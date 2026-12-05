@@ -248,8 +248,9 @@ export type CP = [number, number, number, number];
  *  first and the last point lie ON the main road (fork and merge: the nearest main sample counts, their y is ignored). The builder
  *  limits the grade to 12 % and lifts a deck that crosses another road until 30 m of air lie between them.
  *  `kind`: 'deck' = a steel gantry on piers, may cross over other roads (they pass below as underpasses) · 'mine' = a roofed gallery
- *  in the rock on natural ground, may not cross anything. `hw` = half width in metres (default 14). */
-export interface AltDef { pts: [number, number, number][]; kind: 'deck' | 'mine'; hw?: number }
+ *  in the rock on natural ground, may not cross anything · 'gorge' = a side canyon under the open sky, between rock walls on natural
+ *  ground, may not cross anything either. `hw` = half width in metres (default 14). */
+export interface AltDef { pts: [number, number, number][]; kind: 'deck' | 'mine' | 'gorge'; hw?: number }
 export interface TrackDef {
   id: string;
   name: string;
@@ -274,15 +275,21 @@ export interface TrackDef {
 
 export const TRACKS: TrackDef[] = [
   {
-    // Crossover at (8.2, 6.2): seg 6→7 dives south→north through canyon underpass (-12 m), seg 11→12 soars east→west over viaduct bridge (+18 m)
-    id: 'boonta', name: 'Boonta-Kessel', planet: 'Tatooine', theme: 'desert', type: 'circuit', difficulty: 2, setPieces: { arch: [0.57], gate: [0.76], rotor: [0.92] },
-    desc: 'Der Klassiker: enge Schluchten, eine Überführungsbrücke über den eigenen Canyon-Tunnel und die Todesschanze.',
-    pts: [[0,0,0,36],[5,0,2,32],[9,-1,8,26],[12,1,12,24],[12,4,6,24],[9.5,3.2,-6,26],[7.6,4.2,-12,26],[8.4,8.2,-10,26],[11.5,10,4,28],[14.2,9.2,12,26],[13.5,6.6,18,26],[5.2,6.0,18,26],[3.5,9.5,8,28],[6,12.5,0,36],[2,12,4,26],[-1.5,10,8,24],[-2,6,6,28],[0,4.2,2,26],[-1,2,0,32]],
-    canyons: [[0.14, 0.26], [0.3, 0.42], [0.72, 0.84]],
-    ramps: [{ at: 0.22, len: 40, h: 2.6, gap: 46 }, { at: 0.68, len: 30, h: 2, gap: 0 }],
-    shortcuts: [3],
-    obstacles: [[0.44, 0.52, 9], [0.86, 0.95, 6]],
-    arches: 9,
+    // A figure of eight with two curls (2026-12-05): the viaduct (+18 m) crosses the canyon tunnel (-14 m) at (9.2, 6.4); the south-east curl climbs
+    // over its own road, the west corkscrew dives into a tunnel under its own road. Nebenstrecken: a gorge east around the south-east curl,
+    // a gantry across the north-west. The shortcut cuts the first bend (hint 2 – a hint decides where the two open flats go).
+    id: 'boonta', name: 'Boonta-Kessel', planet: 'Tatooine', theme: 'desert', type: 'circuit', difficulty: 2, setPieces: { arch: [0.41], boulder: [0.645], gate: [0.52, 0.905], rotor: [0.955] },
+    desc: 'Der Klassiker als große Acht: Viadukt über dem eigenen Canyon-Tunnel, zwei Kehrschleifen und die Todesschanze – dazu Seitenschlucht und Hochbahn als Nebenstrecken.',
+    pts: [[0,0,0,36],[5,0,2,32],[6.6,1.6,2,28],[7.6,4.4,-6,26],[9.2,6.4,-14,26],[11.2,8.6,-12,26],[12.8,11.2,-8,26],[15.6,12.6,-4,28],[19.2,12.6,-4,26],[20.7,13.7,2,24],[20.4,15.5,10,24],[18.6,15.9,18,24],[17.5,14.4,24,24],[18.0,12.6,28,24],[19.0,10.4,26,24],[20.6,8.2,22,26],[21.2,5.4,20,26],[19.6,2.6,18,26],[16.6,1.2,18,26],[13.4,1.8,18,26],[11.4,4.2,18,26],[9.2,6.4,18,26],[7.0,8.6,16,26],[5.0,10.8,10,28],[1.6,12.2,8,30],[-2.4,12.2,8,26],[-4.0,13.2,2,24],[-4.2,15.0,-6,24],[-2.6,15.9,-14,24],[-1.2,14.6,-20,24],[-1.6,12.2,-24,24],[-2.6,10.0,-20,24],[-4.0,8.0,-12,26],[-4.4,5.0,-4,26],[-3.0,2.0,2,28],[-1.4,0.4,0,32]],
+    canyons: [[0.105, 0.2], [0.215, 0.275], [0.385, 0.432], [0.625, 0.715], [0.8, 0.885]],
+    ramps: [{ at: 0.235, len: 40, h: 2.6, gap: 46 }, { at: 0.445, len: 30, h: 2, gap: 0 }, { at: 0.565, len: 36, h: 2.4, gap: 40 }],
+    shortcuts: [2],
+    obstacles: [[0.45, 0.53, 9], [0.66, 0.7, 5], [0.9, 0.97, 7]],
+    arches: 12,
+    alts: [
+      { kind: 'gorge', hw: 13, pts: [[19.46,12.697,0],[20.38,12.52,1],[21.7,11.86,2.5],[22.95,11.06,4.5],[24.06,10.09,6],[24.91,8.88,7.5],[25.29,7.46,9],[25.31,5.98,10.5],[25.18,4.51,12],[24.85,3.07,14],[24,1.87,15.5],[22.74,1.11,17],[21.33,0.67,18.5],[19.87,0.44,20],[18.39,0.42,22],[17.487,1.071,0]] },
+      { kind: 'deck', hw: 13, pts: [[7.974,7.513,0],[7.09,7.73,18],[6.28,8.72,17],[5.93,9.95,29],[5.88,10.39,29],[5.84,11.24,28.5],[5.85,12.53,16.5],[5.9,13.82,16],[5.9,15.11,15],[5.73,16.39,13],[4.95,17.35,10.5],[3.68,17.29,7.5],[2.51,16.76,3.5],[1.41,16.08,0],[0.37,15.31,-3],[-0.6,14.45,-5.5],[-1.178,13.723,0]] },
+    ],
   },
   {
     // Crossover at (8.5, 6.2): seg 6→7 climbs over high glacier bridge (+18 m), seg 12→13 dives underneath (-14 m)
@@ -308,15 +315,21 @@ export const TRACKS: TrackDef[] = [
     hazards: [[0.1, 0.9, 8]],
   },
   {
-    // Sprint with red-rock overpass loop at (19, 11.5): seg 7→8 dives low (-44 m), seg 11→12 loops high overhead (-12 m)
-    id: 'dunepass', name: 'Dünenpass-Sprint', planet: 'Tatooine', theme: 'mesa', type: 'sprint', difficulty: 2, setPieces: { boulder: [0.18], arch: [0.46], gate: [0.8] },
-    desc: 'Von den Hochplateaus hinab durch rote Tafelberge – mit großer Canyon-Schleife über dem eigenen Felstunnel.',
-    pts: [[0,0,0,36],[5,0,-2,34],[9,2,-8,28],[11,5,-14,26],[10,8.5,-22,26],[12.5,11.5,-30,28],[16,11.5,-42,26],[21.8,11.5,-44,26],[24.5,9.2,-34,26],[23.5,6.2,-22,26],[19.5,6.5,-12,26],[18.8,9,-12,26],[18.8,14.2,-14,26],[21.5,17,-28,28],[25.5,18.5,-42,30],[29.5,17.5,-50,34],[33.5,18.5,-54,36]],
-    canyons: [[0.1, 0.22], [0.36, 0.46], [0.76, 0.86]],
-    ramps: [{ at: 0.26, len: 40, h: 2.6, gap: 46 }, { at: 0.88, len: 40, h: 2.6, gap: 48 }],
-    shortcuts: [3],
-    obstacles: [[0.3, 0.38, 8], [0.74, 0.82, 8]],
-    arches: 10,
+    // Sprint down from the plateaus (2026-12-05): a first loop crosses over its own tunnel at (19, 11.5), a second, falling loop passes under
+    // its own road at (25.2, 19.6); a long final arc with the finish jump. Nebenstrecken: a gorge that cuts off the first bends, a gallery
+    // through the rock inside the final arc. No shortcut. No rotor on the road beside a Nebenstrecke (a pod that hits it loses 5 s).
+    id: 'dunepass', name: 'Dünenpass-Sprint', planet: 'Tatooine', theme: 'mesa', type: 'sprint', difficulty: 2, setPieces: { boulder: [0.2, 0.86], rotor: [0.43], arch: [0.535], gate: [0.625] },
+    desc: 'Von den Hochplateaus hinab durch rote Tafelberge: zwei Schleifen über und unter der eigenen Bahn, der Zielsprung – mit Seitenschlucht und Stollen als Nebenstrecken.',
+    pts: [[0,0,0,36],[5,0,-2,34],[9,2,-8,28],[11,5,-14,26],[10,8.5,-22,26],[12.5,11.5,-30,28],[16,11.5,-42,26],[21.8,11.5,-44,26],[24.5,9.2,-34,26],[23.5,6.2,-22,26],[19.5,6.5,-12,26],[18.8,9,-12,26],[18.8,14.2,-14,26],[19.6,17.4,-22,26],[22.2,19.4,-30,26],[25.2,19.6,-34,26],[27.8,19.2,-38,26],[29.7,17.4,-44,26],[29.4,15.0,-50,26],[27.4,14.2,-55,26],[25.7,15.4,-60,26],[25.2,17.6,-64,26],[25.2,19.6,-66,26],[25.6,22.4,-70,26],[27.2,25.2,-74,26],[30.6,26.8,-78,28],[34.4,26.2,-82,28],[36.8,23.6,-84,30],[39.4,21.6,-86,34],[43.6,21.2,-88,36]],
+    canyons: [[0.09, 0.135], [0.24, 0.305], [0.48, 0.555], [0.61, 0.71], [0.775, 0.815]],
+    ramps: [{ at: 0.287, len: 40, h: 2.6, gap: 46 }, { at: 0.415, len: 30, h: 2, gap: 0 }, { at: 0.972, len: 40, h: 2.6, gap: 48 }],
+    shortcuts: [],
+    obstacles: [[0.35, 0.4, 8], [0.53, 0.56, 6], [0.84, 0.89, 8]],
+    arches: 12,
+    alts: [
+      { kind: 'gorge', hw: 13, pts: [[8.192,0.973,0],[9.12,1.15,-20],[10.33,1.27,-22.5],[11.55,1.38,-25.5],[12.75,1.61,-28.5],[13.89,2.05,-31],[14.84,2.81,-34],[15.45,3.86,-37],[15.74,5.04,-39.5],[15.83,6.26,-42.5],[15.83,7.48,-45.5],[15.84,8.7,-48],[15.95,9.92,-51],[16.44,11.02,-54],[17.125,11.635,0]] },
+      { kind: 'mine', hw: 13, pts: [[25.271,21.03,0],[25.89,21.7,-79],[26.97,22.14,-80.5],[28.03,21.64,-82.5],[28.86,20.78,-84.5],[29.6,19.84,-87],[30.34,18.9,-89],[31.16,18.03,-90.5],[32.2,17.47,-91.5],[33.35,17.67,-92],[34.29,18.4,-91.5],[35.1,19.28,-91.5],[35.91,20.16,-91],[36.82,20.93,-91],[37.95,21.3,-91.5],[38.82,21.677,0]] },
+    ],
   },
   {
     // Sprint with jungle river loop crossover at (18.5, 9.5): seg 7→8 runs through river tunnel (-12 m), seg 11→12 flies over viaduct (+20 m)
@@ -378,15 +391,21 @@ export const TRACKS: TrackDef[] = [
     hazards: [[0.08, 0.95, 10]],
   },
   {
-    // Suzuka-style Grand Prix figure-8 crossover at (10.5, 8.5)!
-    id: 'mosespa', name: 'Mos-Espa-Arena', planet: 'Tatooine', theme: 'desert', type: 'circuit', difficulty: 3, setPieces: { gate: [0.18], rotor: [0.72], bridge: [0.86] },
-    desc: 'Achterbahn-Rundkurs vor Mos Espa: lange Startgerade, Wüstenschleuse und eine Grand-Prix-Brücke über dem Unterführungstunnel.',
-    pts: [[0,0,0,40],[7,0,0,38],[12.5,-1,4,30],[15.5,1.5,8,26],[15,5,14,26],[12.5,7.2,18,26],[8.2,9.8,18,26],[6.2,13,12,26],[8.5,16,6,28],[13,16.5,2,28],[16.5,14.5,-4,26],[15.5,11.2,-10,26],[12.2,9.4,-14,26],[8.2,7,-14,26],[5,5.5,-6,26],[2.5,8.5,0,28],[0,10.5,2,30],[-2.2,7.2,4,26],[-1.2,3,2,32]],
-    canyons: [[0.14, 0.24], [0.46, 0.56], [0.8, 0.9]],
-    ramps: [{ at: 0.46, len: 40, h: 2.6, gap: 46 }, { at: 0.82, len: 30, h: 2, gap: 0 }],
-    shortcuts: [8],
-    obstacles: [[0.5, 0.58, 8], [0.9, 0.97, 6]],
-    arches: 8,
+    // A roller coaster in front of Mos Espa (2026-12-05): a helix east of the first canyon (bridge over its own tunnel at (15.05, 7.4)), a
+    // climbing loop in the middle that leaves over the Grand Prix bridge at (6.44, 12.18), a wide arc west back to the arena. Nebenstrecken:
+    // a gantry from the first bend over the canyon into the helix (a 70 m hump), a gallery inside the west arc. Shortcut across the loop.
+    id: 'mosespa', name: 'Mos-Espa-Arena', planet: 'Tatooine', theme: 'desert', type: 'circuit', difficulty: 3, setPieces: { arch: [0.14], gate: [0.3], rotor: [0.4], boulder: [0.555], bridge: [0.96] },
+    desc: 'Achterbahn vor Mos Espa: Helix über dem eigenen Tunnel, Wüstenschleuse und Grand-Prix-Brücke – die Hochbahn fliegt über die Schlucht, der Stollen kürzt den Westbogen ab.',
+    pts: [[0,0,0,40],[5.5,0,0,38],[8.8,-0.8,4,30],[11.4,0.4,8,26],[12.9,2.7,12,26],[12.9,5.4,16,26],[14.4,7.3,18,26],[16.7,7.7,18,26],[18.2,6.2,12,26],[17.8,3.9,2,26],[15.9,3.1,-8,26],[14.6,4.6,-14,26],[15.05,7.4,-20,26],[15.8,10,-22,26],[14.6,12.3,-22,26],[11.9,13.5,-18,26],[8.5,13.1,-12,26],[5.8,11.9,-8,26],[3.1,10.8,-4,26],[1.5,8.5,2,26],[2.7,6.2,8,26],[5.4,5,14,26],[8.1,6.2,20,26],[8.9,8.9,26,26],[6.44,12.18,30,26],[5,14.1,30,26],[1.6,15.4,24,26],[-2,14.6,18,28],[-4.6,12,12,28],[-5.6,8,8,28],[-4.8,4.2,4,30],[-2.7,1.3,2,34]],
+    canyons: [[0.1, 0.19], [0.265, 0.325], [0.437, 0.47], [0.52, 0.62], [0.8, 0.87]],
+    ramps: [{ at: 0.445, len: 40, h: 2.6, gap: 46 }, { at: 0.61, len: 30, h: 2, gap: 0 }, { at: 0.845, len: 36, h: 2.4, gap: 40 }],
+    shortcuts: [19],
+    obstacles: [[0.4, 0.44, 7], [0.63, 0.68, 6], [0.88, 0.93, 7]],
+    arches: 12,
+    alts: [
+      { kind: 'deck', hw: 13, pts: [[7.874,-1.116,0],[8.79,-1.39,-6.5],[9.96,-1.09,7],[10.97,-0.44,20.5],[11.39,0,24.5],[11.74,0.49,31],[11.98,0.9,36],[12.31,1.57,44.5],[12.5,1.99,49],[12.77,2.69,54.5],[12.96,3.18,57.5],[13.21,3.82,57.5],[13.72,4.92,44],[14.11,5.54,36],[14.42,5.91,30.5],[14.76,6.21,25.5],[15.44,6.55,17],[16.63,6.58,10],[17.69,6,11],[18.268,5.297,0]] },
+      { kind: 'mine', hw: 13, pts: [[5.504,13.477,0],[4.61,13.73,37.5],[3.35,14.07,35.5],[2.25,13.48,33],[1.26,12.67,30.5],[-0.04,12.59,28],[-1.34,12.74,25.5],[-2.65,12.75,23.5],[-3.57,11.92,22.5],[-3.6,10.62,21.5],[-3.45,9.31,21.5],[-3.49,8.01,21.5],[-4.29,7,21.5],[-4.89,5.92,21.5],[-4.5,4.67,20.5],[-4.173,3.807,0]] },
+    ],
   },
   {
     id: 'howler', name: 'Heulerschlucht-Sprint', planet: 'Ando Prime', theme: 'ice', type: 'sprint', difficulty: 4, setPieces: { icefall: [0.2, 0.55], gate: [0.78] },

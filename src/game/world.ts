@@ -11,6 +11,7 @@ import { addProps, type Emitter } from './props';
 import { addMechProps } from './mechProps';
 import { addFlyers } from './flyers';
 import { addPrison, type Prison } from './prison';
+import { addAmbience, type Ambience } from './ambience';
 import { addSciFi, oceanWindowMaterial } from './scifi';
 import { cactusMaterial, pineMaterial, treeMaterial } from './foliage';
 import { TUNNEL_DECK } from './physics';
@@ -64,8 +65,14 @@ export interface World {
   /** 2026-12-05 – dynamic ground: the relief of the engines' furrows in loose ground (sandDeck.ts). null: the graphics setting is off
    *  or the track has no such ground. The game steps it. */
   sand: SandDeck | null;
-  /** 2026-12-05 – Oovo IV: guard towers, searchlights, floodlights and chevron boards (prison.ts). null on every other world. */
+  /** 2026-12-05 – Oovo IV: guard towers, searchlights, floodlights and chevron boards (prison.ts). On every other world: the
+   *  chevron boards and floodlights at the forks of its Nebenstrecken; null where a track has none. */
   prison: Prison | null;
+  /** 2026-12-05 – what stands beside the road to make the land look lived in (ambience.ts; nothing on a world without a kit). */
+  ambience: Ambience;
+  /** 2026-12-05 – how dark it is, 0 (day) … 1 (night): what burns only at night follows it (the floodlights at the forks, the
+   *  lamps of ambience.ts). The game calls it every frame. */
+  setLight: (k: number) => void;
   /** 2026-12-05 – fluid water: the waves and the foam the pods leave on lakes and sea (waterDeck.ts). null: the graphics setting is
    *  off or the track has no lake. The game steps it. */
   water: WaterDeck | null;
@@ -658,12 +665,17 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   // 2026-12-05 – Oovo IV: guard towers with searchlights, floodlights and chevron boards at the forks of the Nebenstrecken
   // (prison.ts). Before the flight decor, which keeps clear of them.
   let prison: Prison | null = null;
-  if (theme.terrain === 'prison') {
-    prison = addPrison(td, group, disposables, heightAt, gfx.detail, 4711 + td.N, taken);
+  const isPrison = theme.terrain === 'prison';
+  if (isPrison || td.paths.some(p => p.alt)) {
+    prison = addPrison(td, group, disposables, heightAt, gfx.detail, 4711 + td.N, taken, isPrison);
     for (const t of prison.spots.towers) { taken.push({ x: t.x, z: t.z, r: 7 }); tall.push({ x: t.x, z: t.z, r: 7, top: t.y + t.top + 13 }); }
     for (const f of prison.spots.floods) taken.push({ x: f.x, z: f.z, r: 3 });
     for (const b of prison.spots.boards) taken.push({ x: b.x, z: b.z, r: 8 });
   }
+  // 2026-12-05 – what makes the land beside the road look lived in (ambience.ts; Tatooine: camps with tents, pennants, strings of lamps
+  // and fires – on open ground and on the canyon rims). After the fork signage, before the flight decor: both keep clear of each other.
+  const ambience = addAmbience(td, group, disposables, heightAt, gfx.detail, 5381 + td.N, taken);
+  for (const a of ambience.spots.sites) { taken.push({ x: a.x, z: a.z, r: a.r }); tall.push({ x: a.x, z: a.z, r: a.r, top: a.y + a.top }); }
   const flyers = addFlyers(td, theme, group, disposables, (x, z) => groundMin(x, z, 3), gfx.detail, 9173 + td.N, taken, tall);
   keepSpots = false; taken.length = 0; tall.length = 0;
   progress(0.92, 'Belebe Landschaft …'); await yield_();
@@ -733,6 +745,8 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     breakObstacle: obstFx.breakObstacle, setLodBias, setShadowReach,
     group, heightAt, update, flashField: detail.flashField, nearAudio: life.nearAudio, cascades, timings,
     tvCams, glossy, emitters: props.emitters, setPieces, sand: sandDeck, water: waterDeck, prison,
+    ambience,
+    setLight: (k: number) => { if (!isPrison) prison?.setLight(k); ambience.setLight(k); },
     dispose: () => disposables.forEach(d => d.dispose()),
   };
 }

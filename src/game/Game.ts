@@ -258,7 +258,7 @@ export class Game {
     this.cb.onLoading(0.96, 'Wärme Grafik-Pipeline auf …');
     await new Promise(res => setTimeout(res, 0));
     this.updateCamera(0.016);
-    this.world.update(0, this.camera.position, this.pods);
+    this.world.setLight(this.lightLevel); this.world.update(0, this.camera.position, this.pods);
     this.updateVisuals(0.016);
     this.particles.seedWarmup(this.camera.position);
     for (const p of this.pods) if (!p.isPlayer) p.visual?.setDistance(10, true); // expose both near & far LOD once for compilation
@@ -553,7 +553,7 @@ export class Game {
       const water = this.world.water;
       if (water) { water.follow(this.camera); if (this.state === 'race' || this.state === 'post') water.press(this.pods, this.td); water.settle(dt); }
     }
-    this.world.update(this.clock, this.camera.position, this.pods);
+    this.world.setLight(this.lightLevel); this.world.update(this.clock, this.camera.position, this.pods);
     this.sky.uniforms.time.value = this.clock;
     this.weather.update(dt, this.clock, this.camera, frozen, v => this.audio.thunder(v), near => { if (near > 0.5) this.player.shake = Math.min(1, this.player.shake + (near - 0.5) * 0.9); });
     { // roof over the viewer (the player – in the intro the flying camera): fades rain, lens drops, rain audio

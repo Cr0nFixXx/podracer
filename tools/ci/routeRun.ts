@@ -22,13 +22,13 @@ export interface RouteRun {
   wall: number;
 }
 
-export function routeRun(td: TrackData, br: Path, route: number, podNo = 0): RouteRun {
+export function routeRun(td: TrackData, br: Path, route: number, podNo = 0, trace?: (p: PodState, t: number) => void): RouteRun {
   const random = Math.random; let seed = 1234567; Math.random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
   try {
     const S = td.main.samples, N = td.N, closed = td.main.closed, def = td.def;
     const diff = (Object.values(DIFFICULTIES) as { skill: number; speed: number }[])[1];
     const lead = Math.min(450, closed ? 450 : br.mainFrom - td.startIdx - 5), spawn = closed ? ((br.mainFrom - lead) % N + N) % N : br.mainFrom - lead;
-    const pd = ciRoster(TRACKS.indexOf(def), false)[podNo], s = S[spawn], gY = s.y + 0.28;
+    const pd = ciRoster(Math.max(0, TRACKS.findIndex(q => q.id === def.id)), false)[podNo], s = S[spawn], gY = s.y + 0.28; // (by id: tools/ci/altplan.ts builds a copy of the track)
     const pilot = PILOTS.find(p => p.id === pd.pilotId) ?? PILOTS[0], skill = diff.skill * (0.7 + 0.3 * pilot.skill);
     const p: PodState = {
       id: 0, isPlayer: false, def: pd, pilot, stats: effectiveStats(pd.id, undefined), name: pilot.name, color: pilot.color,
@@ -48,7 +48,7 @@ export function routeRun(td: TrackData, br: Path, route: number, podNo = 0): Rou
       aiInputs(p, td, pods, t, null);
       for (let k = 0; k < 2; k++) { stepPod(p, td, h, t, 1, false); collidePods(pods, t, td); }
       for (const ev of p.events) if (ev.type === 'wall' || ev.type === 'obstacle') wall++;
-      p.events.length = 0;
+      p.events.length = 0; trace?.(p, t);
       if (p.dead > 0) { if (t0 >= 0 && !crashed) crashed = t; p.dead -= 1 / 60; if (p.dead <= 0) respawn(p, td); continue; }
       const mi = main(p); let dm = mi - prev; if (closed) dm = ((dm + N / 2) % N + N) % N - N / 2; dist += dm; prev = mi;
       if (t0 < 0 && dist >= d0) t0 = t;

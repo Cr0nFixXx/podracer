@@ -130,7 +130,7 @@ for (const def of TRACKS) {
   if (runs.length && process.env.DEBUG !== '0') console.log(`  tunnels: ${runs.join(' · ')}`);
   if (lifted) console.log(`  deck self-test: ${deckFrames} frames on a tunnel deck (${deckFrames > 20 ? 'ok' : 'FAIL'}), downward teleports: ${teleports}`);
   if (zgN > 200) console.log(`  zero-G: avg ${(zgV / zgN).toFixed(0)} m/s in the tubes vs ${(gV / Math.max(1, gN)).toFixed(0)} m/s outside · ${td.zgRocks.length} boulders, hit ${zgHits} × · tube wall touched ${zgWall} ×`);
-  if (td.paths.some(p => p.alt)) console.log(`  Nebenstrecken: ${td.paths.filter(p => p.alt).map(p => `${p.alt === 'deck' ? 'gantry' : 'gallery'} (path ${p.id}) taken ${altIn.get(p.id) ?? 0} ×, left at its end ${altOut.get(p.id) ?? 0} ×`).join(' · ')}`);
+  if (td.paths.some(p => p.alt)) console.log(`  Nebenstrecken: ${td.paths.filter(p => p.alt).map(p => `${p.alt === 'deck' ? 'gantry' : p.alt === 'gorge' ? 'gorge' : 'gallery'} (path ${p.id}) taken ${altIn.get(p.id) ?? 0} ×, left at its end ${altOut.get(p.id) ?? 0} ×`).join(' · ')}`);
   if (ohIdx >= 0) console.log(`  overhead self-test: ${ohHits} hits registered (${ohHits > 0 ? 'ok' : 'FAIL'})`);
   if (td.snow && snN.some(n => n > 30)) { // who ploughed, who followed (2026-11-23: fresh powder 86 % top speed, a trench 99 %)
     const rows = pods.map((_, k) => ({ k, n: snN[k], cut: snCut[k] / Math.max(1, snN[k]), v: snV[k] / Math.max(1, snN[k]) })).filter(r => r.n > 30).sort((a, b) => a.cut - b.cut);

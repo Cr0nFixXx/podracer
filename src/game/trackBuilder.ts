@@ -104,8 +104,8 @@ export interface Path {
   side: number;
   isCave?: boolean; // subterranean branching cave tube reuniting inside the cave system
   /** 2026-12-05 – Nebenstrecke (`TrackDef.alts`): a long alternative route drawn by the designer. 'deck' = a gantry on piers that may
-   *  cross over other roads, 'mine' = a roofed gallery in the rock. */
-  alt?: 'deck' | 'mine';
+   *  cross over other roads, 'mine' = a roofed gallery in the rock, 'gorge' = a side canyon under the open sky. */
+  alt?: 'deck' | 'mine' | 'gorge';
   /** the side of the main road a Nebenstrecke comes back in from (`side` = the side it leaves on; shortcuts and cave branches use one
    *  side for both ends) */
   sideB?: number;
@@ -711,7 +711,10 @@ export function buildTrack(def: TrackDef): TrackData {
   //    a girder and piers). Where it crosses another road it is lifted until ALT_SEP metres lie between the two; the road below
   //    becomes an `underpass`. It may not cross a zero-G tube, a ramp, a gap or a basin, and never pass below a road;
   //  - 'mine': a roofed gallery in the rock (`tun` 3, MINE_ROOF) between two portals, a rock cutting from each fork mouth to its
-  //    portal; it may not come near another road.
+  //    portal; it may not come near another road;
+  //  - 'gorge': a side canyon under the open sky – the same cutting from each fork mouth, and between the two places where a gallery
+  //    would have its portals the rock rises to canyon walls (`hL` / `hR`, the massif behind them: terrain.ts); it may not come near
+  //    another road either.
   // A route that cannot be built as drawn is left out with a warning – the unit check `alts: both tracks of Oovo IV …` compares what
   // was built with what `data.ts` asks for. Rules for the designer: docs/regeln/strecken.md → "Nebenstrecken".
   // Placed here: after the main road has its final plan and profile and the shortcuts their walls, before tunnels, caves, surfaces,
@@ -770,7 +773,7 @@ export function buildTrack(def: TrackDef): TrackData {
         const a = ss[i], cx = Math.floor(a.x / cell), cz = Math.floor(a.z / cell);
         for (let gx = cx - 2; gx <= cx + 2 && !bad; gx++) for (let gz = cz - 2; gz <= cz + 2 && !bad; gz++) for (const o of grid.get(key(gx, gz)) ?? []) {
           const q = o.q; if (Math.hypot(a.x - q.x, a.z - q.z) >= a.hw + q.hw + 14) continue;
-          if (ad.kind !== 'deck') { bad = `a gallery may not come near another road (its sample ${i}, path ${o.p} sample ${o.j})`; break; }
+          if (ad.kind !== 'deck') { bad = `a ${ad.kind === 'mine' ? 'gallery' : 'gorge'} may not come near another road (its sample ${i}, path ${o.p} sample ${o.j})`; break; }
           if (q.zeroG || q.gap || q.ramp > 0 || q.lake) { bad = `it crosses a tube, ramp, gap or basin (its sample ${i}, path ${o.p} sample ${o.j})`; break; }
           const over = a.y - (q.y + q.ramp);
           if (over < -5) { bad = `it passes below another road (its sample ${i}, path ${o.p} sample ${o.j})`; break; }
@@ -795,17 +798,24 @@ export function buildTrack(def: TrackDef): TrackData {
     const pid = paths.length;
     paths.push({ id: pid, samples: ss, closed: false, length: L2, mainFrom: ia - 12, mainTo: ib + 12, side: sideA, sideB, alt: ad.kind });
     stitchBranch(ss, L2, ia, ib, sideA, pid, false, sideB);
-    if (ad.kind === 'mine') {
+    if (ad.kind === 'mine' || ad.kind === 'gorge') {
       // the portals: where the gallery has left the main road by MINE_GAP metres (edge to edge) – a portal beside the road would
       // stand in it. Between the fork mouth and the portal the road lies open on the moon: a row of rock on both sides like every
       // natural stretch (`rockL` / `rockR`, borderRocks.ts), easing down to a kerb towards the fork mouth.
+      // A gorge has no portals: from the same two places the rock rises to canyon walls over 50 m (as at the ends of a canyon of
+      // the main road) and stays up in between.
       const MINE_GAP = 26, gapTo = (i: number, c: number) => { let m = 1e9; for (let k = -160; k <= 160; k += 2) { const q = Wm(c + k); m = Math.min(m, Math.hypot(q.x - ss[i].x, q.z - ss[i].z) - q.hw); } return m - ss[i].hw; };
       let pa = 45; while (pa < n2 * 0.4 && gapTo(pa, ia) < MINE_GAP) pa++;
       let pb = n2 - 46; while (pb > n2 * 0.6 && gapTo(pb, ib) < MINE_GAP) pb--;
       const distOpen = (i: number, right: boolean) => { for (let k = 0; k <= 18; k++) for (const sg of [-1, 1]) { const j = i + sg * k; if (j < 0 || j >= n2) return k; if (right ? ss[j].openR : ss[j].openL) return k; } return 19; };
       for (let i = 0; i < n2; i++) {
         const s = ss[i];
-        if (i >= pa && i <= pb) { s.roof = MINE_ROOF; s.tun = 3; s.hL = 2; s.hR = 2; continue; } // (the cave rock is the barrier, as in every cave)
+        if (i >= pa && i <= pb && ad.kind === 'mine') { s.roof = MINE_ROOF; s.tun = 3; s.hL = 2; s.hR = 2; continue; } // (the cave rock is the barrier, as in every cave)
+        if (i >= pa && i <= pb) {
+          const tp0 = Math.max(0, Math.min(1, (i - pa) / 25, (pb - i) / 25)), tp = tp0 * tp0 * (3 - 2 * tp0);
+          s.canyon = true; s.hL = 3 + (cliffH(s, -1 - pid) * 0.8 - 3) * tp; s.hR = 3 + (cliffH(s, 1 + pid) * 0.8 - 3) * tp;
+          continue;
+        }
         for (const right of [false, true]) {
           const dO = distOpen(i, right), t = Math.min(1, Math.max(0, dO - 1) / 8), sd = right ? 1 : -1;
           const rows = 2.6 + 2.4 * Math.pow(fbm1(s.s * 0.052 + sd * 31.7 + pid * 13.3), 1.5) + 1.8 * fbm1(s.s * 0.017 + sd * 5.3 + pid * 7.1);
@@ -1020,7 +1030,9 @@ export function buildTrack(def: TrackDef): TrackData {
       // a built deck of the prison moon: a deck that came down onto natural ground stood in a pit of its own).
       if (pa.alt) {
         const n2 = pa.samples.length, solid = (k: number) => { const v = samples[((k % N) + N) % N].surf; return SURFACES[v].flat ? gen.find(g => g > 0) ?? 0 : v; };
-        const mA = solid(pa.mainFrom + 12), mB = solid(pa.mainTo - 12), mid = pa.alt === 'deck' ? 0 : caveSurf;
+        // (a gorge: the firmest natural ground of the world – rock on Tatooine, basalt on the volcano world, snow on Ando Prime)
+        const firm = gen.filter(g => g > 0).sort((a, b) => SURFACES[b].grip * SURFACES[b].vmax - SURFACES[a].grip * SURFACES[a].vmax)[0] ?? caveSurf;
+        const mA = solid(pa.mainFrom + 12), mB = solid(pa.mainTo - 12), mid = pa.alt === 'deck' ? 0 : pa.alt === 'gorge' ? firm : caveSurf;
         for (let i = 0; i < n2; i++) pa.samples[i].surf = i < ALT_END ? mA : i >= n2 - ALT_END ? mB : mid;
       }
     }
@@ -1172,7 +1184,7 @@ export function buildTrack(def: TrackDef): TrackData {
     if (alt) {
       // 2026-12-05 – a Nebenstrecke is long: one obstacle per 450 m (at least two) on alternating sides, half way between centre line
       // and edge, each on the straightest spot within 80 m of its even share of the route (never in a hairpin) – crates on a gantry,
-      // pillars in a gallery.
+      // pillars in a gallery and in a gorge.
       const cnt = Math.max(2, Math.round(paths[p].length / 450));
       for (let c = 0; c < cnt; c++) {
         const i0 = Math.round(ss.length * (0.16 + 0.68 * (c + 0.5) / cnt)); let idx = i0, bc = 1e9;

@@ -7,7 +7,7 @@ import { engineHeat, envLabel, METHANE, resolveEnvironment, weatherOptionsFor, t
 import { clipOutside } from '../../src/game/meshClip';
 import { SnowField, SNOW_CLEAR_PIECE, SNOW_CLEAR_ROCK, SNOW_FLOOR, SNOW_LEAD, SNOW_MAX, SNOW_MIN, TRENCH_VMAX } from '../../src/game/snowField';
 import { borderRocks, ROCK_PROTRUDE, type BorderRock } from '../../src/game/borderRocks';
-import { LAVA_TEX, SURF, SURFACES, WORLD_GRIP, lensSpray, splashes, trackHasSurface, trackSplashes } from '../../src/game/surfaces';
+import { LAVA_TEX, SURF, SURFACES, THEME_SURFACES, WORLD_GRIP, lensSpray, splashes, trackHasSurface, trackSplashes } from '../../src/game/surfaces';
 import { podLayout } from '../../src/game/podLayouts';
 import { cockpitGeo } from '../../src/game/podCockpits';
 import { engineExtent, engineGeo } from '../../src/game/podParts';
@@ -20,7 +20,8 @@ import { ciRoster } from './roster';
 import { routeRun } from './routeRun';
 import { takesBranch } from '../../src/game/physics';
 import { ALT_END, ALT_GRADE, ALT_SEP, MINE_ROOF } from '../../src/game/trackBuilder';
-import { addPrison, prisonSpots, newSearch, stepSearch, sweepPoint, CATCH, SEARCH_REACH, SPOT_R, TOWER_EDGE, TOWER_STEP, TOWER_TOP, type SearchState } from '../../src/game/prison';
+import { addAmbience, ambienceSpots, AMBIENCE, AMB_CLEAR, CAMP_DOWN, CAMP_MAST, CAMP_UP, FIRE_UP, ITEM_DY, ITEM_SLOPE, LOOK_WALL, RIM_BACK, RIM_DEEP, RIM_LEAN, RIM_MAST, SKIRT, TRIPOD } from '../../src/game/ambience';
+import { addPrison, prisonSpots, newSearch, stepSearch, sweepPoint, CATCH, RIM_MAX, SEARCH_REACH, SPOT_R, TOWER_EDGE, TOWER_STEP, TOWER_TOP, type SearchState } from '../../src/game/prison';
 import { ZG_AXIS, ZG_EXIT_FROM, ZG_REACH, aiInputs, applyDamage, bodyToWorld, collidePods, hullWorld, kill, manualReset, podParams, respawn, stepPod, tickRespawn, vaultOver, worldToBody, FX_NONE, HOVER, RESET_COOLDOWN, RESET_WAIT, VAULT_CLAMP, type PodState } from '../../src/game/physics';
 import { ACTIONS, KEY_PRESETS, defaultPad, normalizeKeys, normalizePad, type KeyMap, type PadMap } from '../../src/game/keymap';
 import { DAMAGE_RULES, damageModel, lostMessage, partLamps, partsFx, zoneFactor, type DamageZone } from '../../src/game/podDamage';
@@ -2906,11 +2907,15 @@ const ALT_TRACKS = TRACKS.filter(t => t.alts?.length);
 const altsOf = (id: string) => trackOf(id).paths.filter(p => p.alt);
 const aiOf = (o: Partial<NonNullable<PodState['ai']>>) => ({ skill: 0.6, speedF: 1, lineOff: 0, takeShortcut: false, boostUntil: 0, repairMode: false, noiseT: 0, rubber: 1, ...o }) as NonNullable<PodState['ai']>;
 
-test('alts: both tracks of Oovo IV have a gantry and a gallery – every Nebenstrecke a track defines is built, forks from the main road and comes back to it', () => {
-  eq(ALT_TRACKS.map(t => t.id).join(), 'oovo,executioner', 'tracks with Nebenstrecken:');
+// 2026-12-05, later that day: every world gets Nebenstrecken (gantry, gallery, gorge) – `ALT_TODO` names the tracks that still wait for
+// theirs; the list is deleted when it is empty.
+const ALT_TODO = ['frost', 'magma', 'jungle', 'aquilaris', 'crystal', 'malastare', 'howler', 'methane'];
+test('alts: every track has two Nebenstrecken of two different kinds (gantry, gallery, gorge) – every one a track defines is built, forks from the main road and comes back to it', () => {
+  eq(TRACKS.filter(t => !t.alts?.length).map(t => t.id).join(), ALT_TODO.join(), 'tracks without Nebenstrecken:');
   for (const def of ALT_TRACKS) {
     const td = trackOf(def.id), alts = altsOf(def.id), N = td.N, M = td.main.samples;
     eq(alts.map(p => p.alt).sort().join(), def.alts!.map(a => a.kind).sort().join(), `${def.id}: kinds built –`);
+    ok(alts.length === 2 && alts[0].alt !== alts[1].alt, `${def.id}: ${alts.map(p => p.alt).join(' and ')}`);
     for (const p of alts) {
       const n = p.samples.length, what = `${def.id} path ${p.id}:`;
       ok(p.mainTo - p.mainFrom >= 120 && p.mainFrom >= 98 && p.mainTo <= N - 98, `${what} fork ${p.mainFrom} / merge ${p.mainTo} do not lie within one lap`);
@@ -2938,7 +2943,7 @@ test('alts: a Nebenstrecke is never steeper than 12 % (ALT_GRADE) over 40 m betw
   eq(bad.length, 0, `${bad.slice(0, 6).join(' · ')} –`);
 });
 
-test('alts: a gantry passes at least 30 m (ALT_SEP) above every road it crosses – that road is an underpass there –, a gallery keeps clear of every other road', () => {
+test('alts: a gantry passes at least 30 m (ALT_SEP) above every road it crosses – that road is an underpass there –, a gallery and a gorge keep clear of every other road', () => {
   const bad: string[] = []; let crossing = 0;
   for (const def of ALT_TRACKS) {
     const td = trackOf(def.id);
@@ -2951,7 +2956,7 @@ test('alts: a gantry passes at least 30 m (ALT_SEP) above every road it crosses 
           const q = o.samples[j];
           for (let i = 50; i < n - 50; i += 2) {
             const a = A[i]; if (Math.hypot(a.x - q.x, a.z - q.z) >= a.hw + q.hw) continue;
-            if (p.alt === 'mine') { bad.push(`${def.id}: the gallery (path ${p.id}) @${i} lies in path ${o.id} @${j}`); break scan; }
+            if (p.alt !== 'deck') { bad.push(`${def.id}: the ${p.alt === 'mine' ? 'gallery' : 'gorge'} (path ${p.id}) @${i} lies in path ${o.id} @${j}`); break scan; }
             over = true;
             const air = a.y - (q.y + q.ramp);
             if (air < ALT_SEP - 0.5) { bad.push(`${def.id}: the gantry (path ${p.id}) @${i} is ${air.toFixed(1)} m above path ${o.id} @${j}`); break scan; }
@@ -2964,10 +2969,10 @@ test('alts: a gantry passes at least 30 m (ALT_SEP) above every road it crosses 
     }
   }
   eq(bad.length, 0, `${bad.slice(0, 6).join(' · ')} –`);
-  eq(crossing, 2, 'gantries that cross over a road (one on each track):');
+  ok(crossing >= 2, `only ${crossing} gantries cross over a road (both of Oovo IV do)`);
 });
 
-test('alts: a gantry is built deck on piers between its fork mouths, a gallery lies under 21 m of rock (MINE_ROOF) on the floor of a cave – both carry the surface of the main road in their fork mouths', () => {
+test('alts: a gantry is built deck on piers between its fork mouths, a gallery lies under 21 m of rock (MINE_ROOF) on the floor of a cave, a gorge under the open sky between canyon walls on natural ground – all carry the surface of the main road in their fork mouths', () => {
   for (const def of ALT_TRACKS) {
     const td = trackOf(def.id), N = td.N, M = td.main.samples;
     for (const p of altsOf(def.id)) {
@@ -2977,10 +2982,19 @@ test('alts: a gantry is built deck on piers between its fork mouths, a gallery l
       if (p.alt === 'deck') {
         ok(S.slice(ALT_END, n - ALT_END).every(q => q.bridge && q.surf === 0 && q.hL === 0 && q.hR === 0 && !(q.roof > 0)), `${what} not a bridge of built deck all the way`);
         ok(!S.slice(0, ALT_END).some(q => q.bridge) && !S.slice(n - ALT_END).some(q => q.bridge), `${what} a fork mouth is flagged as bridge (the ground would not be shaped for it)`);
+      } else if (p.alt === 'gorge') {
+        const walled = S.filter(q => q.canyon && q.hL >= 3 && q.hR >= 3 && !q.rockL && !q.rockR), high = S.filter(q => q.hL >= 10 && q.hR >= 10);
+        ok(!S.some(q => q.roof > 0 || q.bridge), `${what} a roof or a bridge in a gorge`);
+        ok(walled.length * DS > p.length * 0.7, `${what} only ${walled.length * DS} m of ${p.length.toFixed(0)} m lie between canyon walls`);
+        ok(high.length * DS > p.length * 0.5, `${what} only ${high.length * DS} m of its walls are 10 m high and more`);
+        ok(walled.every(q => q.surf > 0 && !SURFACES[q.surf].flat && SURFACES[q.surf].grip * SURFACES[q.surf].vmax >= 0.83), `${what} its floor is no firm natural ground`);
+        ok(S[0].hL < 3 && S[0].hR < 3 && S[n - 1].hL < 3 && S[n - 1].hR < 3, `${what} a canyon wall stands in the main road`);
+        // from the fork mouth to the walls: a rock border like every natural stretch
+        ok(S.every(q => q.canyon || ((q.hL === 0 || q.rockL) && (q.hR === 0 || q.rockR))), `${what} a built wall stands before its canyon`);
       } else {
-        const roofed = S.filter(q => q.roof > 0);
+        const roofed = S.filter(q => q.roof > 0), floor = SURF[THEME_SURFACES[def.theme].cave ?? THEME_SURFACES[def.theme].general[0]];
         ok(roofed.length * DS > p.length * 0.7, `${what} only ${roofed.length * DS} m of ${p.length.toFixed(0)} m are roofed`);
-        ok(roofed.every(q => q.roof === MINE_ROOF && q.tun === 3 && q.surf === SURF.regolith), `${what} its roofed part is not a cave of ${MINE_ROOF} m on moon dust`);
+        ok(roofed.every(q => q.roof === MINE_ROOF && q.tun === 3 && q.surf === floor), `${what} its roofed part is not a cave of ${MINE_ROOF} m on the cave floor of its world`);
         ok(!(S[0].roof > 0) && !(S[n - 1].roof > 0), `${what} a portal stands in the main road`);
         // outside the portals: a rock border like every natural stretch, never the built wall of the station
         ok(S.every(q => q.roof > 0 || ((q.hL === 0 || q.rockL) && (q.hR === 0 || q.rockR))), `${what} a built wall stands outside a portal`);
@@ -2989,7 +3003,7 @@ test('alts: a gantry is built deck on piers between its fork mouths, a gallery l
   }
 });
 
-test('alts: obstacles on a Nebenstrecke – one per 450 m (at least two), crates on a gantry and pillars in a gallery, on alternating sides, none in a bend tighter than 150 m', () => {
+test('alts: obstacles on a Nebenstrecke – one per 450 m (at least two), crates on a gantry and pillars in a gallery or a gorge, on alternating sides, none in a bend tighter than 150 m', () => {
   for (const def of ALT_TRACKS) {
     const td = trackOf(def.id);
     for (const p of altsOf(def.id)) {
@@ -3054,7 +3068,7 @@ test('alts: Oovo IV has an ore cavern on the main road of both tracks – a cave
 const PRISON_TRACKS = TRACKS.filter(t => THEMES[t.theme].terrain === 'prison');
 const PRISON_MEMO = new Map<string, (x: number, z: number) => number>();
 const prisonGround = (id: string) => { let h = PRISON_MEMO.get(id); if (!h) { const td = trackOf(id); h = makeTerrainField(td, THEMES[td.def.theme], 7).heightAt; PRISON_MEMO.set(id, h); } return h; };
-const prisonOf = (id: string, detail = 1, taken: { x: number; z: number; r: number }[] = []) => { const td = trackOf(id); return prisonSpots(td, prisonGround(id), detail, 4711 + td.N, taken); };
+const prisonOf = (id: string, detail = 1, taken: { x: number; z: number; r: number }[] = []) => { const td = trackOf(id); return prisonSpots(td, prisonGround(id), detail, 4711 + td.N, taken, THEMES[td.def.theme].terrain === 'prison'); };
 /** metres from a point to the nearest road edge of any path (negative: on a road) */
 const roadGap = (td: TrackData, x: number, z: number) => { let m = Infinity; for (const p of td.paths) for (const q of p.samples) m = Math.min(m, Math.hypot(q.x - x, q.z - z) - q.hw); return m; };
 const openRoad = (s: Sample) => !(s.roof > 0) && !s.zeroG && !s.gap && s.ramp === 0 && !s.bridge && !s.underpass && !s.lake;
@@ -3151,18 +3165,23 @@ test('prison: a searchlight catches the pod that comes into its stretch and lets
   ok(CATCH >= SEARCH_REACH, `a pod is caught within ${CATCH} m, the spot wanders ${SEARCH_REACH} m`);
 });
 
-test('prison: every fork of a Nebenstrecke is lit – a chevron board 140 to 300 m before it on the side the route leaves, two floodlights on its mouth, all clear of the roads', () => {
-  for (const def of PRISON_TRACKS) {
+test('prison: every fork of a Nebenstrecke is lit, on every world – a chevron board 140 to 300 m before it on the side the route leaves, two floodlights on its mouth, all clear of the roads; guard towers only on the prison moon', () => {
+  for (const def of ALT_TRACKS) {
+    if (THEMES[def.theme].terrain !== 'prison') eq(prisonOf(def.id).towers.length, 0, `${def.id}: guard towers off the prison moon –`);
     const td = trackOf(def.id), S = td.main.samples, sp = prisonOf(def.id);
     for (const p of td.paths.filter(q => q.alt)) {
       const ia = p.mainFrom + 12, what = `${def.id} path ${p.id}:`, B = sp.boards.filter(b => b.path === p.id), F = sp.floods.filter(f => f.path === p.id);
       eq(B.length, 1, `${what} chevron boards –`);
       const b = B[0], s = S[b.i], lat = ((b.x - s.x) * s.rx + (b.z - s.z) * s.rz) * p.side;
-      ok(ia - b.i >= 70 && ia - b.i <= 150, `${what} the board stands ${(ia - b.i) * DS} m before the fork`);
+      // (140 to 300 m before the fork; where a tunnel ends just before it: 100 to 520 m)
+      const usual = [75, 80, 90, 100, 110, 120, 130, 140, 148].some(k => { const q = S[ia - k]; return !(q.roof > 0) && !q.zeroG && !q.gap; });
+      ok(ia - b.i >= (usual ? 70 : 50) && ia - b.i <= (usual ? 150 : 260), `${what} the board stands ${(ia - b.i) * DS} m before the fork`);
       ok(b.side === p.side && b.dir === p.side && lat >= s.hw + 2, `${what} the board stands ${lat.toFixed(1)} m from the centre on side ${b.side}, the route leaves on side ${p.side}`);
       ok(roadGap(td, b.x, b.z) >= 1.5, `${what} the board stands ${roadGap(td, b.x, b.z).toFixed(1)} m from a road`);
       ok(Math.sin(b.yaw) * s.tx + Math.cos(b.yaw) * s.tz < -0.9, `${what} the board does not face the pods that come`);
-      ok(b.y >= s.y + 6 && b.y <= s.y + 14, `${what} the board hangs ${(b.y - s.y).toFixed(1)} m above the road`);
+      // (beside the road: 6 to 14 m above it · in a canyon it stands on the rim behind the wall, up to RIM_MAX above the road)
+      const rim = (p.side < 0 ? s.hL : s.hR) >= 4 && !(p.side < 0 ? s.rockL : s.rockR);
+      ok(b.y >= s.y + 6 && b.y <= s.y + (rim ? RIM_MAX : 14), `${what} the board hangs ${(b.y - s.y).toFixed(1)} m above the road${rim ? ' (on the rim of a canyon)' : ''}`);
       eq(F.length, 2, `${what} floodlights –`);
       for (const f of F) {
         ok(roadGap(td, f.x, f.z) >= 3, `${what} a floodlight stands ${roadGap(td, f.x, f.z).toFixed(1)} m from a road`);
@@ -3204,6 +3223,87 @@ test('prison: towers, lamps and lights of a track are built as ten draw calls an
   }
 });
 
+// ---- ambience (2026-12-05, user: "voller, mehr Atmosphäre"): camps beside the road and lookouts on the canyon rims ----
+const AMB_TRACKS = TRACKS.filter(t => AMBIENCE[t.theme]);
+const ambOf = (id: string, detail = 1.6, taken: { x: number; z: number; r: number }[] = []) => { const td = trackOf(id); return ambienceSpots(td, prisonGround(id), detail, 5381 + td.N, taken); };
+test('ambience: every track of a world with a kit gets camps on level ground beside the open road and lookouts on its canyon rims – nothing stands on or near a road, in a footprint that is taken or in the air; a lower detail setting only leaves things out', () => {
+  ok(AMB_TRACKS.length >= 3, `only ${AMB_TRACKS.length} tracks have a kit`);
+  for (const def of TRACKS) {
+    const sp = ambOf(def.id), what = `${def.id}:`;
+    if (!AMBIENCE[def.theme]) { eq(sp.sites.length + sp.items.length, 0, `${what} things on a world without a kit –`); continue; }
+    const td = trackOf(def.id), S = td.main.samples, h = prisonGround(def.id);
+    const camps = sp.sites.filter(q => q.kind === 'camp'), looks = sp.sites.filter(q => q.kind === 'lookout');
+    ok(camps.length >= 4, `${what} only ${camps.length} camps`);
+    ok(looks.length >= 3, `${what} only ${looks.length} lookouts`);
+    if (process.env.DEBUG) console.log(`    ${def.id}: ${camps.length} camps, ${looks.length} lookouts, ${sp.items.length} things (${['tent', 'awning', 'mast', 'fire', 'string', 'jar'].map(k => `${sp.items.filter(q => q.kind === k).length} ${k}`).join(', ')}) · per detail ${[0.4, 0.7, 1, 1.6].map(d => ambOf(def.id, d).sites.length).join(' / ')}`);
+    for (const c of camps) {
+      const s = S[c.i], edgeY = s.y - c.side * s.hw * s.bank;
+      ok(c.y - edgeY <= CAMP_UP + 0.01 && edgeY - c.y <= CAMP_DOWN + 0.01, `${what} the camp at sample ${c.i} lies ${(c.y - edgeY).toFixed(1)} m off the level of the road`);
+      ok((c.side < 0 ? s.hL : s.hR) < ((c.side < 0 ? s.rockL : s.rockR) ? 6.5 : 1.5) && !(s.roof > 0) && !s.bridge, `${what} the camp at sample ${c.i} stands behind a wall, at a roof or at a bridge`);
+      // what stands up reaches above the road, however low the camp lies: a mast shows 8 m of itself and more, a fire burns in a
+      // basket above the level of the road (on a tripod where its ground is no more than 2.2 m below the road)
+      for (const m of sp.items.filter(q => sp.sites[q.site] === c && (q.kind === 'mast' || q.kind === 'fire'))) {
+        const up = m.y + m.h - edgeY, dip = edgeY - m.y;
+        if (m.kind === 'mast') ok(up >= CAMP_MAST[0] - 2.01 && m.h >= CAMP_MAST[0] - 2.01 && m.h < CAMP_MAST[1] + CAMP_DOWN + ITEM_DY + 0.01, `${what} a mast of the camp at sample ${c.i} is ${m.h.toFixed(1)} m high and ends ${up.toFixed(1)} m above the road`);
+        else ok(dip > 2.2 ? Math.abs(up - FIRE_UP) < 0.01 : Math.abs(m.h - TRIPOD) < 0.01, `${what} a fire of the camp at sample ${c.i} burns ${m.h.toFixed(1)} m above its ground, ${up.toFixed(1)} m above the road`);
+      }
+    }
+    ok(td.paths.every((p, n) => p.alt !== 'gorge' || looks.filter(l => l.path === n).length >= 2), `${what} a Seitenschlucht with fewer than two lookouts on its rims`);
+    ok(sp.sites.every(q => q.path === 0 || (q.kind === 'lookout' && td.paths[q.path].alt === 'gorge')), `${what} a site at a road that is neither the main road nor a Seitenschlucht`);
+    for (const l of looks) {
+      const S = td.paths[l.path].samples, s = S[l.i], wall = l.side < 0 ? s.hL : s.hR;
+      ok(wall >= LOOK_WALL && !(s.roof > 0), `${what} the lookout at sample ${l.i} has a wall of ${wall.toFixed(1)} m under it`);
+      const masts = sp.items.filter(q => sp.sites[q.site] === l && q.kind === 'mast');
+      ok(masts.length >= 3, `${what} the lookout at sample ${l.i} has ${masts.length} masts`);
+      // a mast on the rim is seen from the road: it stands just behind the top edge of the wall, and its top is well above the wall
+      for (const m of masts) {
+        const d = Math.hypot(m.x - s.x, m.z - s.z);
+        const j = (m as { i?: number }).i ?? l.i, q = S[j], rim = q.y + wall;
+        ok(m.y + m.h - s.y >= wall * 0.7 + RIM_MAST[0] - 9 && m.h <= RIM_MAST[1] + RIM_DEEP + 0.01 && m.h >= RIM_MAST[0] - 0.01, `${what} a mast of the lookout at sample ${l.i} is ${m.h.toFixed(1)} m high and ends ${(m.y + m.h - rim).toFixed(1)} m above a rim of ${wall.toFixed(1)} m`);
+        ok(d < s.hw + 0.6 + RIM_LEAN * 60 + RIM_BACK + 24, `${what} a mast of the lookout at sample ${l.i} stands ${d.toFixed(0)} m from the road`);
+      }
+    }
+    for (const it of sp.items) {
+      if (it.kind === 'string') { const L = Math.hypot(it.x2 - it.x, it.y2 - it.y, it.z2 - it.z); ok(L > 6 && L < 34 && it.w > 0.8 && it.w < 3, `${what} a string of lamps is ${L.toFixed(1)} m long and sags ${it.w.toFixed(1)} m`); continue; }
+      let gap = 1e9; for (const p of td.paths) for (const q of p.samples) { const g = Math.hypot(q.x - it.x, q.z - it.z) - q.hw; if (g < gap) gap = g; }
+      ok(gap >= AMB_CLEAR - 0.01, `${what} a ${it.kind} stands ${gap.toFixed(1)} m from a road`);
+      // (a tent and an awning stand half way between the highest and the lowest ground under them, their walls reach below that)
+      const g0 = h(it.x, it.z), big = it.kind === 'tent' || it.kind === 'awning';
+      ok(big ? Math.abs(it.y - g0) <= ITEM_SLOPE / 2 + 0.01 && SKIRT >= ITEM_SLOPE / 2 : it.y <= g0 + 0.01 && it.y >= g0 - 2.51, `${what} a ${it.kind} has its foot ${(it.y - g0).toFixed(1)} m off the ground`);
+    }
+    for (let a = 0; a < sp.sites.length; a++) for (let b = a + 1; b < sp.sites.length; b++) { const A = sp.sites[a], B = sp.sites[b]; ok(Math.hypot(A.x - B.x, A.z - B.z) >= A.r + B.r - 0.01, `${what} the sites at samples ${A.i} and ${B.i} overlap`); }
+    eq(JSON.stringify(ambOf(def.id)), JSON.stringify(sp), `${what} two builds differ:`);
+    const s0 = sp.sites[0], moved = ambOf(def.id, 1.6, [{ x: s0.x, z: s0.z, r: 10 }]);
+    ok(!moved.sites.some(q => Math.hypot(q.x - s0.x, q.z - s0.z) < 10 + q.r - 0.01), `${what} a site stands in a footprint that is taken`);
+    const per = [0.4, 0.7, 1, 1.6].map(d => ambOf(def.id, d));
+    for (let k = 1; k < per.length; k++) {
+      ok(per[k].sites.length >= per[k - 1].sites.length && per[k].items.length >= per[k - 1].items.length, `${what} a higher detail setting has fewer sites or things`);
+      const have = new Set(per[k].items.map(q => `${q.kind}:${q.x.toFixed(2)}:${q.z.toFixed(2)}:${q.x2.toFixed(2)}`));
+      ok(per[k - 1].items.every(q => have.has(`${q.kind}:${q.x.toFixed(2)}:${q.z.toFixed(2)}:${q.x2.toFixed(2)}`)), `${what} a lower detail setting moves things instead of leaving them out`);
+    }
+    ok(per[0].sites.length >= 3 && per[0].sites.length < per[3].sites.length, `${what} ${per[0].sites.length} sites at the lowest detail, ${per[3].sites.length} at the highest`);
+  }
+});
+test('ambience: the camps of a track are built as at most eight draw calls and fewer than 60 000 triangles; every instance has a sound matrix; the lamps follow the light level', () => {
+  for (const def of AMB_TRACKS) for (const d of [0.4, 1.6]) {
+    const td = trackOf(def.id), group = new GPU3.Group(), disp: { dispose: () => void }[] = [], what = `${def.id} at detail ${d}:`;
+    const amb = addAmbience(td, group as never, disp, prisonGround(def.id), d, 5381 + td.N);
+    eq(JSON.stringify(amb.spots), JSON.stringify(ambOf(def.id, d)), `${what} it builds something else than ambienceSpots says:`);
+    ok(amb.stats.meshes >= 5 && amb.stats.meshes <= 8 && group.children.length === amb.stats.meshes, `${what} ${amb.stats.meshes} draw calls counted, ${group.children.length} objects in the group`);
+    ok(amb.stats.tris > 2000 && amb.stats.tris < 60000, `${what} ${Math.round(amb.stats.tris)} triangles`);
+    ok(disp.length >= amb.stats.meshes, `${what} only ${disp.length} things to dispose of`);
+    if (process.env.DEBUG) console.log(`    ${what} ${amb.stats.meshes} draw calls, ${Math.round(amb.stats.tris)} triangles – ${group.children.map(o => `${o.name}${(o as unknown as { count?: number }).count ? ' × ' + (o as unknown as { count: number }).count : ''}`).join(', ')}`);
+    const names = group.children.map(o => o.name);
+    for (const n of ['ambience:body', 'ambience:glow', 'ambience:pennants', 'ambience:flames', 'ambience:lamps']) ok(names.includes(n), `${what} no mesh ${n}`);
+    for (const o of group.children) {
+      const im = o as unknown as { isInstancedMesh?: boolean; name: string; count: number; instanceMatrix: { array: Float32Array } };
+      if (!im.isInstancedMesh) continue;
+      for (let k = 0; k < im.count * 16; k++) if (!Number.isFinite(im.instanceMatrix.array[k])) { ok(false, `${what} ${im.name} has a broken matrix`); break; }
+      for (let k = 0; k < im.count; k++) { const a = im.instanceMatrix.array, o16 = k * 16, sx = Math.hypot(a[o16], a[o16 + 1], a[o16 + 2]), sy = Math.hypot(a[o16 + 4], a[o16 + 5], a[o16 + 6]); if (!(sx > 0.3 && sy > 0.3 && sx < 12 && sy < 12)) { ok(false, `${what} instance ${k} of ${im.name} is ${sx.toFixed(2)} × ${sy.toFixed(2)} m`); break; } }
+    }
+    amb.setLight(0.6); amb.setLight(7); amb.update(1.5);
+  }
+});
 test('wake: dust and spray leave along the road – on a climb they rise with it, downhill they sink with it, on the level and across the road they stay level', () => {
   const td = trackOf('oovo'), S = td.main.samples, N = S.length, grade = (i: number) => (S[i + 5].y - S[i - 5].y) / Math.hypot(S[i + 5].x - S[i - 5].x, S[i + 5].z - S[i - 5].z);
   // the steepest climb of the circuit on open ground, and a level place

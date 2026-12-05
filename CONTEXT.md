@@ -69,7 +69,7 @@ A stretch of track with one Untergrund.
 _Avoid_: Abschnitt (that is any stretch), Sektor
 
 **Nebenstrecke**:
-A long alternative route the designer draws: it leaves the main road at a fork, runs on a level of its own and comes back at a merge. Two kinds: **Hochbahn** (a gantry on piers; it may cross over other roads) and **Stollen** (a roofed gallery in the rock).
+A long alternative route the designer draws: it leaves the main road at a fork, runs on a level of its own and comes back at a merge. Three kinds: **Hochbahn** (a gantry on piers; it may cross over other roads), **Stollen** (a roofed gallery in the rock) and **Seitenschlucht** (an open gorge between canyon walls).
 _Avoid_: Abkürzung (that is the short chord between two points of the main road), Alternativroute, Umleitung
 
 **Abkürzung**:
@@ -97,12 +97,28 @@ The lamp of a Wachturm: its spot sweeps a stretch of road and holds a pod that e
 _Avoid_: Spot, Scheinwerfer (that is the player's head lamp)
 
 **Flutlicht**:
-The fixed lamps at the fork of a Nebenstrecke on Oovo IV: two masts with three lamp heads each – cold white at a Hochbahn, sodium yellow at a Stollen.
+The fixed lamps at the fork of a Nebenstrecke: two masts with three lamp heads each – cold white at a Hochbahn, sodium yellow at a Stollen. On Oovo IV they always burn; on every other world they follow the time of day.
 _Avoid_: Suchscheinwerfer (that one moves)
 
 **Pfeiltafel**:
 The violet board with running chevrons before the fork of a Nebenstrecke; it points to the side the route leaves.
 _Avoid_: Kurventafel (the yellow arrow board on the outside of a corner), Schild
+
+**Seitenschlucht**:
+A Nebenstrecke that runs open between canyon walls of its own, away from the main road.
+_Avoid_: Canyon (that is a walled stretch of the main road), Schlucht alone, Stollen (that one has a roof)
+
+**Rennlager**:
+A race-day camp beside the open main road of a Tatooine track: Wimpelmasten with a Lichterkette between them, a sun awning, round tents, fire bowls.
+_Avoid_: Camp, Zeltlager, Dorf (the settlements are landmarks)
+
+**Ausguck**:
+A row of Wimpelmasten with Lichterketten and fire baskets on the rim of a canyon or a Seitenschlucht of a Tatooine track – what a pod down in the canyon sees against the sky.
+_Avoid_: Wachturm (Oovo IV), Tribüne (the built grandstands)
+
+**Wimpelmast**, **Lichterkette**:
+A wooden mast with two or three pennants · a sagging wire with coloured lamps between two masts. The lamps glow faintly by day and burn at night.
+_Avoid_: Fahnenmast, Girlande
 
 **Felsgrenze**:
 The solid border of a natural passage where no canyon wall stands: one line for the physics, as high as the rocks are tall.

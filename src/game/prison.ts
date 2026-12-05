@@ -8,6 +8,8 @@
 // spot an additive disc on the road.
 // `prisonSpots`, `sweepPoint` and `stepSearch` say where everything is and how the lights move (no three.js: the node checks run
 // them on both tracks); `addPrison` builds and moves it.
+// 2026-12-05, later that day: every world has Nebenstrecken now. Their forks get the same chevron board and the same two floodlights
+// (`towers` = false: no guard towers) – and outside the prison moon the floodlights follow the time of day (`Prison.setLight`).
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -33,6 +35,10 @@ const CATCH_LEAD = 25;
 /** How fast a light locks on to a pod and lets it go again (1/s) · how fast it swings from one pod to the next (1/s). */
 const LOCK_UP = 2.4, LOCK_DOWN = 1, SWING = 2.4;
 const GAP_CAP = 16;
+/** A chevron board on the rim of a canyon hangs at most this high above the road (m) – higher up nobody looks. */
+export const RIM_MAX = 40;
+/** How many samples before the fork a chevron board stands: the usual places, and those that are tried when none of them works. */
+const NEAR = [100, 90, 110, 80, 120, 130, 75, 140, 148], FAR = [60, 50, 160, 170, 180, 190, 200, 220, 240, 260];
 
 /** A guard tower: road sample it stands at, side (−1 / 1), foot (y = ground), height of the lamp above the foot, heading of the
  *  cabin (it looks at the road); `a` … `b` = the main samples its spot sweeps, `ca` … `cb` = those in which it follows a pod,
@@ -61,7 +67,7 @@ const hashK = (seed: number, k: number) => (Math.imul(seed ^ 0x9e3779b9, 0x85ebc
  *  the graphics setting (0.2 … 1.6: fewer or more towers – a lower setting only leaves towers out, it moves none; the forks are
  *  always lit); `seed` = any number that is the same for the same track; `taken` = where something stands already (centre and
  *  radius of its footprint, m). */
-export function prisonSpots(td: TrackData, heightAt: (x: number, z: number) => number, detail: number, seed: number, taken: { x: number; z: number; r: number }[] = []): PrisonSpots {
+export function prisonSpots(td: TrackData, heightAt: (x: number, z: number) => number, detail: number, seed: number, taken: { x: number; z: number; r: number }[] = [], withTowers = true): PrisonSpots {
   const S = td.main.samples, N = td.N, closed = td.main.closed;
   const W = (i: number): Sample => S[closed ? ((i % N) + N) % N : Math.max(0, Math.min(N - 1, i))];
   const out: PrisonSpots = { towers: [], floods: [], boards: [] };
@@ -129,11 +135,11 @@ export function prisonSpots(td: TrackData, heightAt: (x: number, z: number) => n
   // of four) and what stands at the forks never moves. Sides: left, right, right, left … counted over the towers that found
   // room – thinned out they still alternate.
   const share = detail < 0.55 ? 0.5 : detail < 0.85 ? 0.75 : 1;
-  for (let k = 0; k < count; k++) {
+  if (withTowers) for (let k = 0; k < count; k++) {
     const t = tryAt((k + 0.5) * step, k, [-1, 1, 1, -1][all.length % 4]);
     if (t && Math.floor((k + 1) * share) > Math.floor(k * share)) out.towers.push(t);
   }
-  if (detail >= 1.25) for (let k = 1; k < count; k += 2) { // (one more in every second gap, on the side that has fewer)
+  if (withTowers && detail >= 1.25) for (let k = 1; k < count; k += 2) { // (one more in every second gap, on the side that has fewer)
     const t = tryAt(k * step, 1000 + k, out.towers.filter(q => q.side < 0).length > out.towers.length / 2 ? 1 : -1);
     if (t) out.towers.push(t);
   }
@@ -147,16 +153,24 @@ export function prisonSpots(td: TrackData, heightAt: (x: number, z: number) => n
     // if that can be helped: the corner's own arrow boards stand there (props.ts: 5 m beyond the edge where the road turns
     // tighter than 160 m), and one board would hide the other
     const cornerOut = (i: number) => { for (let d = -26; d <= 26; d += 2) { const q = W(i + d); if (Math.abs(q.curv) >= 1 / 160 && (q.curv > 0 ? -1 : 1) === sd) return true; } return false; };
-    board: for (const strict of [true, false]) for (const back of [100, 90, 110, 80, 120, 130, 75, 140, 148]) for (const off of [8, 10, 6]) {
-      const i = ia - back; if (i < 2 || (strict && cornerOut(i))) continue;
-      const s = S[i];
-      if (s.roof > 0 || s.zeroG || s.gap || s.bridge || (sd < 0 ? s.openL : s.openR) || (sd < 0 ? s.hL : s.hR) >= 4) continue;
-      const l = s.hw + off, x = s.x + s.rx * sd * l, z = s.z + s.rz * sd * l;
-      if (roadGap(x, z) < 2 || !roomAt(x, z, 4.5)) continue;
-      const foot = ground(x, z, 1.5), y = Math.min(s.y + 13.5, Math.max(s.y + 6.5, Math.max(s.y - sd * s.hw * s.bank, foot) + 8.5));
-      out.boards.push({ path: p.id, i, side: sd, x, y, z, yaw: Math.atan2(-s.tx, -s.tz), dir: sd, foot, off });
-      used.push({ x, z, r: 4.5 });
-      break board;
+    // Where it may stand, the first that works: (0) beside the open road · (1) in a canyon (a wall of 4 m and more on that side)
+    // on the rim behind the wall, where the wall is lowest, up to RIM_MAX metres above the road · (2) on a bridge, on an arm from
+    // under the deck. If none of the usual distances works – a tunnel ends just before the fork – nearer or further away (FAR).
+    board: for (const backs of [NEAR, FAR]) for (const mode of [0, 1, 2]) for (const strict of [true, false]) {
+      let best: ChevronSpot | null = null;
+      for (const back of backs) for (const off of mode === 1 ? [12, 15, 18] : [8, 10, 6]) {
+        const i = ia - back; if (i < 2 || (strict && cornerOut(i))) continue;
+        const s = S[i], wall = (sd < 0 ? s.hL : s.hR) >= 4 && !(sd < 0 ? s.rockL : s.rockR);
+        if (s.roof > 0 || s.zeroG || s.gap || (sd < 0 ? s.openL : s.openR) || wall !== (mode === 1) || !!s.bridge !== (mode === 2)) continue;
+        const l = s.hw + off, x = s.x + s.rx * sd * l, z = s.z + s.rz * sd * l;
+        if (roadGap(x, z) < 2 || !roomAt(x, z, 4.5)) continue;
+        const foot = ground(x, z, 1.5), low = Math.max(s.y + 6.5, Math.max(s.y - sd * s.hw * s.bank, foot) + 8.5), y = mode === 1 ? low : Math.min(s.y + 13.5, low);
+        if (mode === 1 && y > s.y + RIM_MAX) continue;
+        const c: ChevronSpot = { path: p.id, i, side: sd, x, y, z, yaw: Math.atan2(-s.tx, -s.tz), dir: sd, foot, off };
+        if (mode !== 1) { best = c; break; }
+        if (!best || c.y - S[c.i].y < best.y - S[best.i].y) best = c;
+      }
+      if (best) { out.boards.push(best); used.push({ x: best.x, z: best.z, r: 4.5 }); break board; }
     }
     // two floodlights on the mouth: their masts stand on the outer side of the route, one before the mouth and one behind it,
     // and their spots lie on the route between them (under the open sky: a gallery has its own lamps)
@@ -260,12 +274,16 @@ export interface Prison {
   lights: SearchState[];
   /** what was built: meshes (= draw calls) and triangles */
   stats: { meshes: number; tris: number };
+  /** how brightly the floodlights at the forks burn, 0 (day: no beam, no spot, a small glare) … 1 (night). The prison moon never
+   *  calls it: its night does not end. */
+  setLight: (k: number) => void;
 }
 
 /** Builds the towers, floodlights and chevron boards of a track on the prison moon into `group` and returns what moves them.
- *  Ten draw calls whatever the track: three merged meshes for everything that stands, seven instanced ones for lamps and light. */
-export function addPrison(td: TrackData, group: THREE.Group, disp: Disp, heightAt: (x: number, z: number) => number, detail: number, seed: number, taken: { x: number; z: number; r: number }[] = []): Prison {
-  const spots = prisonSpots(td, heightAt, detail, seed, taken), { towers, floods, boards } = spots;
+ *  Ten draw calls whatever the track: three merged meshes for everything that stands, seven instanced ones for lamps and light.
+ *  `withTowers` = false (every world but the prison moon): only what stands at the forks – eight draw calls. */
+export function addPrison(td: TrackData, group: THREE.Group, disp: Disp, heightAt: (x: number, z: number) => number, detail: number, seed: number, taken: { x: number; z: number; r: number }[] = [], withTowers = true): Prison {
+  const spots = prisonSpots(td, heightAt, detail, seed, taken, withTowers), { towers, floods, boards } = spots;
   const S = td.main.samples, N = td.N, closed = td.main.closed;
   const W = (i: number): Sample => S[closed ? ((i % N) + N) % N : Math.max(0, Math.min(N - 1, i))];
   const stats = { meshes: 0, tris: 0 };
@@ -480,5 +498,11 @@ export function addPrison(td: TrackData, group: THREE.Group, disp: Disp, heightA
     if (nT) { housing!.instanceMatrix.needsUpdate = true; lensM!.instanceMatrix.needsUpdate = true; beams!.instanceMatrix.needsUpdate = true; pools!.instanceMatrix.needsUpdate = true; aLight.needsUpdate = true; aGlare.needsUpdate = true; }
   };
   update(0);
-  return { update, spots, lights: states, stats };
+  let lightK = 1;
+  const setLight = (k: number) => {
+    k = Math.max(0, Math.min(1, k)); if (Math.abs(k - lightK) < 0.004) return; lightK = k;
+    for (let i = nT; i < nL; i++) { aLight.setW(i, FLOOD * k); aGlare.setW(i, 2.2 * (0.45 + 0.55 * k)); }
+    aLight.needsUpdate = true; aGlare.needsUpdate = true;
+  };
+  return { update, spots, lights: states, stats, setLight };
 }

@@ -155,6 +155,12 @@ Dazu überall drei **Wetterverläufe**: „Aufziehendes Unwetter" (ruhig → hef
 
 ## Landschaft & Atmosphäre
 
+- **Tatooine neu gebaut (2026-12-05):** alle drei Strecken sind neu entworfen – länger, verzweigter, auf zwei Ebenen, mit je zwei Nebenstrecken.
+  1. **Boonta-Kessel** (Rundkurs, 13,4 km): eine große Acht mit zwei Kehrschleifen, Viadukt über dem eigenen Canyon-Tunnel, Todesschanze; **Seitenschlucht** (2,8 km) und **Hochbahn** (2,5 km), eine Abkürzung.
+  2. **Dünenpass** (Sprint, 13,7 km): von den Hochplateaus hinab durch zwei Schleifen über und unter der eigenen Bahn zum Zielsprung; **Seitenschlucht** (2,2 km) und **Stollen** (2,3 km).
+  3. **Mos-Espa-Arena** (Rundkurs, 13,5 km): Helix über dem eigenen Tunnel, Wüstenschleuse, Grand-Prix-Brücke; die **Hochbahn** (2,0 km) fliegt 70 m hoch über Schlucht und Helix, der **Stollen** (2,5 km) kürzt den Westbogen ab, eine Abkürzung quer durch die innere Schleife.
+  4. **Seitenschlucht** – die dritte Art von Nebenstrecke: eine eigene enge Schlucht abseits der Hauptstrecke. Jede Gabelung ist mit einer violetten Pfeiltafel angekündigt und bei Nacht mit Flutlicht ausgeleuchtet.
+  5. **Renntag in der Wüste:** Rennlager am Streckenrand (Wimpelmasten, Lichterketten, Sonnensegel, Zelte, Feuerschalen) und Ausgucke auf den Schluchträndern; bei Nacht leuchten die Lichterketten und die Feuer. Reine Optik.
 - **Oovo IV neu gebaut (2026-12-05):** beide Strecken des Gefängnismonds sind neu entworfen – weitläufiger, verzweigter, auf mehreren Ebenen.
   1. **Oovo-IV-Gefängnis** (Rundkurs, 17,3 km): ein Kleeblatt aus drei Schleifen, die sich in der Mitte dreimal auf zwei Ebenen kreuzen; zwei Schwerelos-Röhren, vier Tunnel, eine Erzkaverne mit Höhlenabzweig, eine Abkürzung.
   2. **Henker-Sprint** (11,5 km): vom Orbitaldeck 80 m hinab in die Grube; eine Schleife, die sich selbst überquert, zwei Schwerelos-Röhren, drei Abgrund-Sprünge, eine Erzkaverne.

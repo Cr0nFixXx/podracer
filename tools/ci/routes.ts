@@ -19,7 +19,7 @@ const td = buildTrack(def);
 console.log(`${id}: ${(td.N * 2 / 1000).toFixed(2)} km, ${td.paths.length - 1} branch(es) – one rival (${ciRoster(TRACKS.indexOf(def), false)[podNo].id}), flying start\n`);
 console.log('branch              main road        branch           gain     slowest  touched  note');
 for (const br of td.paths.slice(1)) {
-  const kind = br.isCave ? 'cave branch' : br.alt === 'deck' ? 'Nebenstrecke (deck)' : br.alt === 'mine' ? 'Nebenstrecke (mine)' : 'shortcut';
+  const kind = br.isCave ? 'cave branch' : br.alt === 'deck' ? 'Nebenstrecke (deck)' : br.alt ? `Nebenstrecke (${br.alt})` : 'shortcut';
   const mLen = (br.mainTo - br.mainFrom) * 2, a = routeRun(td, br, 0, podNo), b = routeRun(td, br, br.id, podNo);
   const note = b.crashed ? `CRASHED on the branch after ${b.crashed.toFixed(1)} s` : !(b.time === b.time) ? 'NEVER CAME OUT' : b.onBranch < 1 ? 'DID NOT TAKE IT' : a.crashed ? 'crashed on the main road' : '';
   console.log(`${(br.id + ' ' + kind).padEnd(19)} ${(mLen + ' m').padStart(7)} ${a.time.toFixed(1).padStart(6)} s  ${(Math.round(br.length) + ' m').padStart(7)} ${b.time.toFixed(1).padStart(6)} s  ${((a.time - b.time) >= 0 ? '+' : '') + (a.time - b.time).toFixed(1)} s  ${(b.vMin < 1e8 ? b.vMin.toFixed(0) : '–').padStart(4)} m/s  ${String(b.wall).padStart(5)} ×  ${note}`);

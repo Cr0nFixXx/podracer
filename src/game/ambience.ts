@@ -1,0 +1,398 @@
+// ===== Ambience (2026-12-05): what makes the land beside the road look lived in =====
+// Every world gets things of its own beside the road, on top of the decor all worlds share (props.ts, scifi.ts, trackDetail.ts):
+//   Tatooine (desert, mesa) – race-day camps. On open ground beside the road: round tents, an awning, masts with pennants, strings of
+//                             lamps between the masts, fire bowls on tripods. On the rims of the canyons: a row of masts with pennants
+//                             and lamps, fire baskets on tall posts – what a pod down in the canyon sees against the sky.
+// `ambienceSpots` says where everything stands (no three.js objects: the node checks run it on every track); `addAmbience` builds it –
+// one merged body, one mesh of what glows, and one instanced mesh each for the pennants, the flames, the lamps and the light the
+// fires throw on the ground. None of it is a real light (docs/regeln/umwelt.md: the head lamp is the only one). The lamps follow the
+// time of day (`Ambience.setLight`); the fires always burn.
+import * as THREE from 'three/webgpu';
+import * as TSLmod from 'three/tsl';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { DS, mulberry32, type Sample, type TrackData } from './trackBuilder';
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const TSL = TSLmod as any;
+const { abs, hash, instanceIndex, instancedBufferAttribute, length, max, mix, oneMinus, positionGeometry, positionLocal, pow, sin, smoothstep, time, uniform, uv, varying, vec3 } = TSL;
+
+export type AmbKit = 'camp';
+/** Which world has what. A theme that is not listed gets nothing from this file. */
+export const AMBIENCE: Record<string, AmbKit | undefined> = { desert: 'camp', mesa: 'camp' };
+
+/** A camp about every CAMP_STEP metres of road where there is level ground beside it, a lookout about every LOOK_STEP metres of
+ *  canyon (graphics setting "Details" from 1.25; below that four of five, three of five or two of five of the same sites). */
+export const CAMP_STEP = 440, LOOK_STEP = 360;
+/** The middle of a camp lies this far beyond the road edge (m; tried in this order) · radius of its footprint (m). */
+const CAMP_OFF = [24, 30, 36, 20], CAMP_R = 16;
+/** The ground under a camp: highest minus lowest point (m) · how far it may lie below and above the road edge (m) · how far a single
+ *  thing of a site may stand above or below the middle of the site (m). Most land beside an open road lies a few metres below it,
+ *  behind a row of rocks: there the masts are that much longer and the fires burn in baskets on posts – what stands up is what a
+ *  pod sees; tents and awnings are for the camera that flies over the track. */
+export const CAMP_SLOPE = 5, CAMP_DOWN = 9, CAMP_UP = 8, ITEM_DY = 4.5;
+/** The ground under a tent or an awning: highest minus lowest point (m) · how far their walls and posts reach below their foot (m). */
+export const ITEM_SLOPE = 2.6, SKIRT = 1.8;
+/** What a mast of a camp shows above the road (m; above its foot where that lies higher) · height of a fire bowl on its tripod (m) ·
+ *  how far above the road a fire basket on a post burns (m). */
+export const CAMP_MAST: [number, number] = [10.5, 12.5], TRIPOD = 1.45, FIRE_UP = 1.6;
+/** A camp does not stand behind rocks higher than this (m). */
+const ROCK_MAX = 6.5;
+/** A lookout stands on a canyon wall at least this high (m). Its masts stand RIM_BACK metres behind the top edge of the wall – and
+ *  that edge lies RIM_LEAN × the wall's height behind its foot (world.ts, `cliffProf`: 15 m at a height of 25 m. Change both or
+ *  neither: further back the rim hides the masts from the road, further forward they stand in the rock face). The land there lies
+ *  up to RIM_DEEP metres below the rim – the massif behind a wall reaches the height of the rim only 30 to 40 m behind the road
+ *  edge, the cap of the wall bridges the gap –, so a mast has its foot down in that land and is as much longer: what shows above
+ *  the cap is RIM_MAST metres of it. */
+export const LOOK_WALL = 12, RIM_LEAN = 0.6, RIM_BACK = 4, RIM_DEEP = 18;
+export const RIM_MAST: [number, number] = [12, 14.5];
+/** how much larger a pennant is on a canyon rim than in a camp */
+const RIM_FLAG = 1.5;
+const LOOK_R = 24, MAST_GAP = 9;
+/** Nothing of a site stands nearer to a road edge than this (m). */
+export const AMB_CLEAR = 9;
+const GAP_CAP = 16;
+
+export type AmbSiteKind = 'camp' | 'lookout';
+/** A site: its kind, the road it stands at (`path` = index in `TrackData.paths`: the main road or a Seitenschlucht, `i` = the sample
+ *  there), the side of that road (−1 / 1), its middle (y = ground), the radius of its footprint, its heading (it looks at the road),
+ *  how high its tallest thing reaches above `y` (m). */
+export interface AmbSite { kind: AmbSiteKind; path: number; i: number; side: number; x: number; y: number; z: number; r: number; yaw: number; top: number }
+export type AmbItemKind = 'tent' | 'awning' | 'mast' | 'fire' | 'string' | 'jar';
+/** One thing of a site: (x, y, z) = its foot on the ground, `yaw` = its heading, `tint` = which colour of the kit.
+ *  tent: `w` radius, `h` height · awning: `w` width (its depth is two thirds of it), `h` height · mast: `h` height, `w` pennants ·
+ *  fire: `h` height of the bowl above the ground (a tripod below 3 m, a post above), `w` width of the flame · jar: `w` size ·
+ *  string: a string of lamps from (x, y, z) to (x2, y2, z2) – here y is the height of its ends –, `w` = how far it sags. */
+export interface AmbItem { kind: AmbItemKind; site: number; x: number; y: number; z: number; yaw: number; w: number; h: number; tint: number; x2: number; y2: number; z2: number }
+export interface AmbSpots { sites: AmbSite[]; items: AmbItem[] }
+
+const openRoad = (s: Sample) => !(s.roof > 0) && !s.zeroG && !s.gap && s.ramp === 0 && !s.bridge && !s.underpass && !s.lake;
+/** a number 0 … 1 that depends on nothing but `seed` and `k` */
+const rnd01 = (seed: number, k: number) => { let t = (seed + Math.imul(k + 1, 0x9e3779b9)) | 0; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+/** the share of the sites a detail setting keeps */
+const share = (detail: number) => detail >= 1.25 ? 1 : detail >= 0.85 ? 0.8 : detail >= 0.55 ? 0.6 : 0.4;
+
+/** Where the things of this file stand on a track. `heightAt` = terrain height; `detail` = the graphics setting (0.2 … 1.6: a lower
+ *  setting only leaves sites and things out, it moves none); `seed` = any number that is the same for the same track; `taken` =
+ *  where something stands already (centre and radius of its footprint, m); `why` (tools) counts what kept a site from standing. */
+export function ambienceSpots(td: TrackData, heightAt: (x: number, z: number) => number, detail: number, seed: number, taken: { x: number; z: number; r: number }[] = [], why?: Record<string, number>): AmbSpots {
+  const out: AmbSpots = { sites: [], items: [] };
+  if (!AMBIENCE[td.def.theme]) return out;
+  // the road the sites are being set along: the main road first, then every Seitenschlucht (lookouts on its rims)
+  let road = td.main, pathNo = 0;
+  const W = (i: number): Sample => { const S = road.samples, n = S.length; return S[road.closed ? ((i % n) + n) % n : Math.max(0, Math.min(n - 1, i))]; };
+  const N = td.N, closed = td.main.closed;
+  const used = taken.slice(), no = (r: string) => { if (why) why[r] = (why[r] ?? 0) + 1; return false; };
+  const roomAt = (x: number, z: number, r: number) => !used.some(b => (b.x - x) ** 2 + (b.z - z) ** 2 < (b.r + r) ** 2);
+  const idxDist = (a: number, b: number) => { const d = Math.abs(a - b); return closed ? Math.min(d, N - d) : d; };
+  const ground = (x: number, z: number, r: number) => Math.min(heightAt(x, z), heightAt(x + r, z), heightAt(x - r, z), heightAt(x, z + r), heightAt(x, z - r));
+  // metres from a point to the nearest edge of any road, GAP_CAP at most (negative: on a road)
+  const cell = 48, grid = new Map<number, Sample[]>(), key = (cx: number, cz: number) => cx * 100003 + cz; let hwMax = 0;
+  for (const p of td.paths) for (const q of p.samples) { const k = key(Math.floor(q.x / cell), Math.floor(q.z / cell)); let l = grid.get(k); if (!l) { l = []; grid.set(k, l); } l.push(q); if (q.hw > hwMax) hwMax = q.hw; }
+  const ring = Math.ceil((GAP_CAP + hwMax) / cell);
+  const roadGap = (x: number, z: number) => {
+    let m = GAP_CAP; const cx = Math.floor(x / cell), cz = Math.floor(z / cell);
+    for (let gx = cx - ring; gx <= cx + ring; gx++) for (let gz = cz - ring; gz <= cz + ring; gz++) for (const q of grid.get(key(gx, gz)) ?? []) { const d = Math.hypot(q.x - x, q.z - z) - q.hw; if (d < m) m = d; }
+    return m;
+  };
+
+  // every site is worked out for the highest detail setting; `rank` and `lod` then say what a lower one leaves out
+  const all: { site: AmbSite; rank: number; items: (AmbItem & { lod: number })[] }[] = [];
+  const item = (kind: AmbItemKind, x: number, y: number, z: number, yaw: number, w: number, h: number, tint: number, lod = 0, x2 = 0, y2 = 0, z2 = 0) => ({ kind, site: 0, x, y, z, yaw, w, h, tint, x2, y2, z2, lod });
+  // (a string sags as given over 14 m and more, a shorter one less)
+  const string = (a: AmbItem, b: AmbItem, sag: number, tint: number, lod = 0) => item('string', a.x, a.y + a.h * 0.93, a.z, 0, sag * Math.min(1, Math.hypot(b.x - a.x, b.z - a.z) / 14), 0, tint, lod, b.x, b.y + b.h * 0.93, b.z);
+
+  const camp = (i: number, side: number, k: number): boolean => {
+    const s = W(i), wall = side < 0 ? s.hL : s.hR;
+    if (wall >= ((side < 0 ? s.rockL : s.rockR) ? ROCK_MAX : 1.5)) return no('camp: wall or high rocks'); // (behind them nobody sees it)
+    const edgeY = s.y - side * s.hw * s.bank, ox = s.rx * side, oz = s.rz * side, yaw = Math.atan2(-ox, -oz);
+    for (const off of CAMP_OFF) {
+      const l = s.hw + off, x = s.x + ox * l, z = s.z + oz * l;
+      if (roadGap(x, z) < GAP_CAP - 0.01) { no('camp: a road'); continue; }
+      if (!roomAt(x, z, CAMP_R)) { no('camp: taken'); continue; }
+      const y = heightAt(x, z), q = CAMP_R * 0.7, hs = [y, heightAt(x + q, z), heightAt(x - q, z), heightAt(x, z + q), heightAt(x, z - q)];
+      if (Math.max(...hs) - Math.min(...hs) > CAMP_SLOPE) { no('camp: slope'); continue; }
+      if (y > edgeY + CAMP_UP || y < edgeY - CAMP_DOWN) { no(y > edgeY ? 'camp: above the road' : 'camp: below the road'); continue; }
+      const rnd = mulberry32((seed ^ Math.imul(k + 11, 0x2c1b3c6d)) >>> 0), R = (a: number, b: number) => a + (b - a) * rnd();
+      // a place in the camp: `a` metres along the road, `b` metres away from it (0 = the middle of the camp); null where it cannot stand.
+      // What stands up is as much taller as its foot lies below the road: a mast shows its `h` metres above the road, a fire burns
+      // in a basket on a post 1.6 m above it (a bowl on a tripod where the ground is no more than 2.2 m below the road).
+      const put = (kind: AmbItemKind, a: number, b: number, rad: number, w: number, h: number, tint: number, lod = 0, turn = 0) => {
+        const px = x + s.tx * a + ox * b, pz = z + s.tz * a + oz * b;
+        if (roadGap(px, pz) < AMB_CLEAR + rad) return null;
+        // a tent and an awning stand half way between the highest and the lowest ground under them (their walls and posts reach
+        // SKIRT metres below that), everything else on the lowest ground under it
+        const lo = ground(px, pz, rad), hi = Math.max(heightAt(px, pz), heightAt(px + rad, pz), heightAt(px - rad, pz), heightAt(px, pz + rad), heightAt(px, pz - rad));
+        if (hi - lo > (rad > 3 ? ITEM_SLOPE : 2)) return null;
+        const py = rad > 3 ? (hi + lo) / 2 : lo; if (Math.abs(py - y) > ITEM_DY) return null;
+        const dip = Math.max(0, edgeY - py);
+        return item(kind, px, py, pz, yaw + turn, w, kind === 'mast' ? h + dip : kind === 'fire' ? (dip > 2.2 ? dip + FIRE_UP : h) : h, tint, lod);
+      };
+      const tint = Math.floor(R(0, 4)), flip = rnd() < 0.5 ? -1 : 1, items: (AmbItem & { lod: number })[] = [];
+      const mA = put('mast', -R(11, 13), -7, 0.6, 3, R(CAMP_MAST[0], CAMP_MAST[1]), tint), mB = put('mast', R(11, 13), -7, 0.6, 3, R(CAMP_MAST[0], CAMP_MAST[1]), tint + 1);
+      if (!mA || !mB) { no('camp: masts'); continue; } // (no camp without its two masts)
+      items.push(mA, mB, string(mA, mB, R(1.5, 2.3), tint));
+      const mC = put('mast', R(-2, 2), 13, 0.6, 2, R(CAMP_MAST[0] - 2, CAMP_MAST[0] - 1), tint + 2, 1);
+      if (mC) items.push(mC, string(mA, mC, R(1.2, 1.8), tint + 1, 1), string(mB, mC, R(1.2, 1.8), tint + 2, 1));
+      const aw = put('awning', R(-2, 2), -1, 5, R(8, 10), R(3.4, 3.9), tint + 1); if (aw) items.push(aw);
+      const t1 = put('tent', flip * -R(7, 8.5), R(6, 7.5), 4.5, R(3.7, 4.6), R(4.8, 5.8), tint, 0, R(-0.5, 0.5)); if (t1) items.push(t1);
+      if (rnd() < 0.75) { const t2 = put('tent', flip * R(6.5, 8.5), R(6.5, 8), 4.2, R(3.3, 4.1), R(4.4, 5.3), tint + 2, 0, R(-0.5, 0.5)); if (t2) items.push(t2); }
+      const t3 = put('tent', flip * R(-1.5, 1.5), 11.5, 3.6, R(2.9, 3.4), R(4.0, 4.6), tint + 3, 1, R(-0.5, 0.5)); if (t3 && !mC) items.push(t3);
+      const f1 = put('fire', -flip * R(4, 5.5), -8, 1.2, R(1.5, 1.9), TRIPOD, 0); if (f1) items.push(f1);
+      if (rnd() < 0.6) { const f2 = put('fire', flip * R(4, 5.5), -8.5, 1.2, R(1.4, 1.7), TRIPOD, 0, rnd() < 0.5 ? 0 : 1); if (f2) items.push(f2); }
+      for (let j = 0, n = 2 + Math.floor(R(0, 3)); j < n; j++) { const jr = put('jar', R(-4, 4), R(1.5, 4), 0.5, R(0.8, 1.3), 0, j, j < 2 ? 0 : 1); if (jr) items.push(jr); }
+      const site: AmbSite = { kind: 'camp', path: pathNo, i, side, x, y, z, r: CAMP_R, yaw, top: Math.max(mA.y + mA.h, mB.y + mB.h) - y + 1 };
+      all.push({ site, rank: rnd01(seed, k * 2 + 1), items }); used.push({ x, z, r: CAMP_R });
+      return true;
+    }
+    return false;
+  };
+
+  const lookout = (i: number, side: number, k: number): boolean => {
+    // the wall under it: high enough all along the row of masts, no gap in it, no roof over the road (nobody would look up)
+    let H = 0;
+    for (let d = -13; d <= 13; d++) { const q = W(i + d), h = side < 0 ? q.hL : q.hR; if (!openRoad(q) || h < LOOK_WALL * 0.7 || (side < 0 ? q.rockL : q.rockR) || (q.tun ?? 0) > 0) return h >= LOOK_WALL * 0.7 ? no('lookout: roof, gap or rocks') : false; if (h > H) H = h; }
+    const s = W(i); if ((side < 0 ? s.hL : s.hR) < LOOK_WALL) return false;
+    const ox = s.rx * side, oz = s.rz * side, yaw = Math.atan2(-ox, -oz), l = s.hw + 0.6 + RIM_LEAN * H + RIM_BACK, x = s.x + ox * (l + 1), z = s.z + oz * (l + 1);
+    if (roadGap(x, z) < GAP_CAP - 0.01) return no('lookout: a road');
+    if (!roomAt(x, z, LOOK_R)) return no('lookout: taken');
+    const rnd = mulberry32((seed ^ Math.imul(k + 29, 0x2c1b3c6d)) >>> 0), R = (a: number, b: number) => a + (b - a) * rnd();
+    const y = heightAt(x, z), tint = Math.floor(R(0, 4));
+    // a place on the rim: `a` metres along the road on the line of the masts; null where the land is not the top of the wall there
+    const put = (kind: AmbItemKind, a: number, w: number, h: number, t: number, lod = 0) => {
+      const j = i + Math.round(a / DS), q = W(j), hq = side < 0 ? q.hL : q.hR, qx = q.rx * side, qz = q.rz * side, lq = q.hw + 0.6 + RIM_LEAN * H + RIM_BACK;
+      const px = q.x + qx * lq, pz = q.z + qz * lq, rim = q.y - side * q.hw * q.bank + hq - 1;
+      if (roadGap(px, pz) < GAP_CAP - 0.01) { no('lookout mast: a road'); return null; }
+      const py = ground(px, pz, 0.8); if (heightAt(px, pz) - py > 2.5) { no('lookout mast: a cliff'); return null; }
+      if (py < rim - RIM_DEEP || py > rim + 10) { no(py < rim ? 'lookout mast: land far below the rim' : 'lookout mast: land above the rim'); return null; }
+      return item(kind, px, py, pz, yaw, w, h + Math.max(0, rim - py), t, lod);
+    };
+    const masts = [-21, -7, 7, 21].map((a, n) => put('mast', a + R(-1, 1), 3, R(RIM_MAST[0], RIM_MAST[1]), tint + n));
+    // (on the inside of a tight bend the row closes up: no two masts nearer than MAST_GAP)
+    for (let n = 1, last = masts[0]; n < masts.length; n++) { const m = masts[n]; if (!m) continue; if (last && Math.hypot(m.x - last.x, m.z - last.z) < MAST_GAP) { masts[n] = null; no('lookout mast: too near to the next'); } else last = m; }
+    if (masts.filter(m => m).length < 3) return no('lookout: masts');
+    const items: (AmbItem & { lod: number })[] = [];
+    masts.forEach((m, n) => { if (!m) return; items.push(m); const o = masts[n + 1]; if (o) items.push(string(m, o, R(1.6, 2.4), tint + n)); });
+    const f1 = put('fire', (rnd() < 0.5 ? -14 : 14) + R(-1, 1), R(1.9, 2.3), 6.5, 0), f2 = put('fire', R(-1.5, 1.5), R(1.8, 2.1), 6.0, 0, 1);
+    if (f1) items.push(f1); if (f2) items.push(f2);
+    const site: AmbSite = { kind: 'lookout', path: pathNo, i, side, x, y, z, r: LOOK_R, yaw, top: Math.max(...items.filter(q => q.kind === 'mast').map(m => m.y + m.h)) - y + 1 };
+    all.push({ site, rank: rnd01(seed, k * 2), items }); used.push({ x, z, r: LOOK_R });
+    return true;
+  };
+
+  td.paths.forEach((p, pn) => {
+    if (p !== td.main && p.alt !== 'gorge') return;
+    road = p; pathNo = pn;
+    const n = p.samples.length, isMain = p === td.main, k0 = pn * 5000;
+    let nextCamp = 30 + Math.floor(rnd01(seed, 9001 + pn) * 60), nextLook = 30 + Math.floor(rnd01(seed, 9002 + pn) * 40);
+    for (let i = isMain ? 30 : 60, k = k0; i < n - (isMain ? 30 : 60); i += 12, k++) {
+      const s = W(i);
+      if (!openRoad(s) || (isMain && (idxDist(i, td.startIdx) < 45 || (!closed && idxDist(i, td.finishIdx) < 40)))) continue;
+      const first = rnd01(seed, k + 4000) < 0.5 ? -1 : 1;
+      for (const side of [first, -first]) {
+        let mouth = false; for (let d = -40; d <= 40 && !mouth; d += 4) { const q = W(i + d); if (side < 0 ? q.openL : q.openR) mouth = true; }
+        if (mouth) continue; // (the route that leaves there needs the room)
+        if (isMain && i >= nextCamp && camp(i, side, k)) { nextCamp = i + Math.round(CAMP_STEP / DS * (0.8 + 0.4 * rnd01(seed, k + 6000))); break; }
+        if (i >= nextLook && lookout(i, side, k)) { nextLook = i + Math.round(LOOK_STEP / DS * (0.8 + 0.4 * rnd01(seed, k + 7000))); break; }
+      }
+    }
+  });
+  road = td.main; pathNo = 0;
+
+  const keep = share(detail), rich = detail >= 1.25;
+  for (const a of all) {
+    if (a.rank >= keep) continue;
+    const n = out.sites.length; out.sites.push(a.site);
+    for (const it of a.items) if (!it.lod || rich) out.items.push({ kind: it.kind, site: n, x: it.x, y: it.y, z: it.z, yaw: it.yaw, w: it.w, h: it.h, tint: it.tint, x2: it.x2, y2: it.y2, z2: it.z2 });
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- building it ----------------------------------------------------------------
+type Disp = { dispose: () => void }[];
+type RGB = [number, number, number];
+/** cloth: canvas, ochre, rust, indigo, bleached · wood, iron, fired clay, the dark of a tent door */
+const CLOTH: RGB[] = [[0.74, 0.63, 0.45], [0.66, 0.42, 0.18], [0.5, 0.2, 0.11], [0.18, 0.24, 0.4], [0.62, 0.56, 0.5]];
+const WOOD: RGB = [0.3, 0.21, 0.13], IRON: RGB = [0.13, 0.12, 0.11], CLAY: RGB = [0.56, 0.36, 0.23], DOOR: RGB = [0.09, 0.07, 0.06];
+/** the lamps of a string (warm white, amber, red, sea green) · the glow of a fire · embers. Nothing above 2.1: the bloom starts there
+ *  (spec: no overexposure). */
+const BULBS: RGB[] = [[2.1, 1.55, 0.8], [2.1, 0.95, 0.3], [1.9, 0.4, 0.22], [0.45, 1.5, 1.35]];
+const FIRE: RGB = [2.0, 0.95, 0.35], EMBER: RGB = [1.5, 0.42, 0.1];
+/** How much of a lamp / of the glow of a fire / of a flame shows by day (1 = as at night). */
+const LAMP_DAY = 0.07, GLOW_DAY = 0.3, FLAME_DAY = 0.8;
+/** The light a fire throws on the ground at night: factor on what is drawn there, and what is added on top (prison.ts: a spot of
+ *  light is a factor, not an added disc) · radius of that patch (m). */
+const POOL = 2.2, POOL_ADD = 0.05, POOL_R = 8.5;
+
+export interface Ambience {
+  spots: AmbSpots;
+  /** 0 = day … 1 = night: the lamps come on, the fires light the ground */
+  setLight: (k: number) => void;
+  update: (t: number) => void;
+  stats: { meshes: number; tris: number };
+}
+
+export function addAmbience(td: TrackData, group: THREE.Group, disp: Disp, heightAt: (x: number, z: number) => number, detail: number, seed: number, taken: { x: number; z: number; r: number }[] = []): Ambience {
+  const spots = ambienceSpots(td, heightAt, detail, seed, taken), stats = { meshes: 0, tris: 0 };
+  const night = uniform(0);
+  const amb: Ambience = { spots, stats, update: () => { /* everything moves in the shaders */ }, setLight: (k: number) => { night.value = Math.max(0, Math.min(1, k)); } };
+  if (!spots.items.length) return amb;
+  const count = (o: THREE.Object3D, geo: THREE.BufferGeometry, n = 1) => { stats.meshes++; stats.tris += (geo.index ? geo.index.count : geo.attributes.position.count) / 3 * n; group.add(o); };
+  const ONE = new THREE.Vector3(1, 1, 1), UP = new THREE.Vector3(0, 1, 0);
+  const wind = rnd01(seed, 77) * Math.PI * 2; // the pennants of a world all fly the same way
+
+  // ---- what stands: flat-shaded parts with one colour each, merged into a body and into what glows ----
+  const solids: THREE.BufferGeometry[] = [], glows: THREE.BufferGeometry[] = [];
+  const part = (list: THREE.BufferGeometry[], g: THREE.BufferGeometry, col: RGB, m: THREE.Matrix4) => {
+    const n = g.index ? g.toNonIndexed() : g; if (n !== g) g.dispose();
+    n.deleteAttribute('uv'); n.applyMatrix4(m); n.computeVertexNormals();
+    const c = new Float32Array(n.attributes.position.count * 3); for (let i = 0; i < c.length; i += 3) { c[i] = col[0]; c[i + 1] = col[1]; c[i + 2] = col[2]; }
+    n.setAttribute('color', new THREE.BufferAttribute(c, 3)); list.push(n);
+  };
+  /** a place in the frame `base`: moved by x, y, z, turned about the vertical by `ry`, then tilted about its own x axis by `rx` */
+  const at = (base: THREE.Matrix4, x: number, y: number, z: number, ry = 0, rx = 0) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, 0, 'YXZ')), ONE).premultiply(base);
+  const frame = (it: AmbItem) => new THREE.Matrix4().makeRotationY(it.yaw).setPosition(it.x, it.y, it.z);
+  const dim = (c: RGB, k: number): RGB => [c[0] * k, c[1] * k, c[2] * k];
+  const flags: { x: number; y: number; z: number; len: number; hoist: number; col: RGB }[] = [];
+  const flames: { x: number; y: number; z: number; w: number; h: number }[] = [];
+  const lamps: { x: number; y: number; z: number; size: number; col: RGB; fire: number }[] = [];
+  const pools: { x: number; y: number; z: number }[] = [];
+
+  for (const it of spots.items) {
+    const B = frame(it);
+    if (it.kind === 'tent') {
+      // a round tent: wall, cone roof, a band under the eaves, the smoke ring, a dark door towards the road
+      const r = it.w, h = it.h, wall = h * 0.36, c = CLOTH[it.tint % CLOTH.length], c2 = CLOTH[(it.tint + 2) % CLOTH.length];
+      part(solids, new THREE.CylinderGeometry(r, r * 1.03, wall + SKIRT, 10, 1, true), c, at(B, 0, (wall - SKIRT) / 2, 0));
+      part(solids, new THREE.ConeGeometry(r * 1.1, h - wall, 10, 1, true), dim(c, 0.88), at(B, 0, wall + (h - wall) / 2, 0));
+      part(solids, new THREE.CylinderGeometry(r * 1.04, r * 1.04, 0.5, 10, 1, true), c2, at(B, 0, wall - 0.4, 0));
+      part(solids, new THREE.CylinderGeometry(0.26, 0.4, 0.7, 6), WOOD, at(B, 0, h + 0.05, 0));
+      part(solids, new THREE.BoxGeometry(1.5, 2.1, 0.3), DOOR, at(B, 0, 1.0, r * 0.97));
+    } else if (it.kind === 'awning') {
+      // four posts and a cloth in five stripes that sags between them; the edge towards the road hangs lower
+      const w = it.w, d = w * 0.66, h = it.h, n = 5, top = (qz: number) => h + 0.4 - 0.55 * (qz + 1);
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) { const ph = top(sz) + SKIRT; part(solids, new THREE.CylinderGeometry(0.08, 0.11, ph, 5), WOOD, at(B, sx * w / 2, ph / 2 - SKIRT, sz * d / 2)); }
+      for (let k = 0; k < n; k++) {
+        const g = new THREE.PlaneGeometry(w / n, d, 1, 4).rotateX(-Math.PI / 2), p = g.attributes.position, x0 = -w / 2 + (k + 0.5) * w / n;
+        for (let v = 0; v < p.count; v++) { const px = p.getX(v) + x0, pz = p.getZ(v), qx = px / (w / 2), qz = pz / (d / 2); p.setXYZ(v, px, top(qz) - 0.5 * (1 - qx * qx) * (1 - qz * qz), pz); }
+        part(solids, g, CLOTH[(it.tint + (k & 1 ? 2 : 0)) % CLOTH.length], B);
+      }
+    } else if (it.kind === 'mast') {
+      const h = it.h;
+      part(solids, new THREE.CylinderGeometry(0.1, 0.19, h + 1, 6), WOOD, at(B, 0, h / 2 - 0.5, 0));
+      part(solids, new THREE.IcosahedronGeometry(0.24, 0), IRON, at(B, 0, h + 0.15, 0));
+      part(solids, new THREE.CylinderGeometry(0.5, 0.68, 0.6, 6), CLAY, at(B, 0, 0.05, 0));
+      // (on a canyon rim the pennants are half as large again: they are seen from 40 m below)
+      const big = spots.sites[it.site].kind === 'lookout' ? RIM_FLAG : 1;
+      for (let k = 0; k < it.w; k++) flags.push({ x: it.x, y: it.y + h - 0.45 * big - k * 1.6 * big, z: it.z, len: (k ? 2.5 : 3.4) * big, hoist: (k ? 1.0 : 1.3) * big, col: CLOTH[(it.tint + k) % 4] });
+    } else if (it.kind === 'fire') {
+      // an iron bowl full of embers – on a tripod in a camp, on a post on a canyon rim
+      const h = it.h;
+      if (h < 3) for (let k = 0; k < 3; k++) { const a = k * Math.PI * 2 / 3 + 0.4, len = Math.hypot(h, 0.75) + 0.4; part(solids, new THREE.CylinderGeometry(0.05, 0.06, len, 4), IRON, at(B, Math.sin(a) * 0.4, h / 2 - 0.2, Math.cos(a) * 0.4, a, -Math.atan2(0.75, h))); }
+      else { part(solids, new THREE.CylinderGeometry(0.12, 0.2, h + 1, 6), WOOD, at(B, 0, h / 2 - 0.5, 0)); part(solids, new THREE.BoxGeometry(1.5, 0.12, 0.12), IRON, at(B, 0, h - 0.1, 0)); part(solids, new THREE.BoxGeometry(0.12, 0.12, 1.5), IRON, at(B, 0, h - 0.1, 0)); }
+      part(solids, new THREE.CylinderGeometry(0.95, 0.5, 0.62, 9, 1, true), IRON, at(B, 0, h + 0.3, 0));
+      part(solids, new THREE.CircleGeometry(0.5, 9).rotateX(Math.PI / 2), IRON, at(B, 0, h, 0));
+      part(glows, new THREE.CircleGeometry(0.86, 9).rotateX(-Math.PI / 2), EMBER, at(B, 0, h + 0.5, 0));
+      flames.push({ x: it.x, y: it.y + h + 0.42, z: it.z, w: it.w, h: it.w * 1.55 });
+      lamps.push({ x: it.x, y: it.y + h + 0.5 + it.w * 0.55, z: it.z, size: it.w * 2.8, col: FIRE, fire: 1 });
+      if (h < 3) pools.push({ x: it.x, y: it.y, z: it.z });
+    } else if (it.kind === 'jar') {
+      const s = it.w;
+      if (it.tint % 3 === 2) part(solids, new THREE.BoxGeometry(s, s * 0.8, s), WOOD, at(B, 0, s * 0.4 - 0.05, 0, it.tint));
+      else { part(solids, new THREE.CylinderGeometry(0.36 * s, 0.26 * s, 0.9 * s, 7), CLAY, at(B, 0, 0.45 * s - 0.05, 0)); part(solids, new THREE.CylinderGeometry(0.2 * s, 0.33 * s, 0.22 * s, 7), dim(CLAY, 0.8), at(B, 0, 1.0 * s - 0.05, 0)); }
+    } else {
+      // a string of lamps: a wire that sags from mast to mast, a lamp every two metres
+      const A = new THREE.Vector3(it.x, it.y, it.z), E = new THREE.Vector3(it.x2, it.y2, it.z2), L = A.distanceTo(E), seg = 8, n = Math.max(4, Math.round(L / 2.1));
+      const P = (t: number) => new THREE.Vector3().lerpVectors(A, E, t).setY(A.y + (E.y - A.y) * t - it.w * 4 * t * (1 - t));
+      for (let k = 0; k < seg; k++) { const p0 = P(k / seg), p1 = P((k + 1) / seg); part(solids, new THREE.BoxGeometry(0.07, 0.07, p0.distanceTo(p1) + 0.05), IRON, new THREE.Matrix4().lookAt(p0, p1, UP).setPosition(p0.clone().lerp(p1, 0.5))); }
+      for (let k = 1; k < n; k++) { const p = P(k / n); lamps.push({ x: p.x, y: p.y - 0.28, z: p.z, size: 1.25, col: BULBS[(k + it.tint) % BULBS.length], fire: 0 }); }
+    }
+  }
+
+  const bodyMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.88, metalness: 0.04, side: THREE.DoubleSide }), glowMat = new THREE.MeshBasicMaterial({ vertexColors: true });
+  disp.push(bodyMat, glowMat);
+  for (const [name, list, mat] of [['ambience:body', solids, bodyMat], ['ambience:glow', glows, glowMat]] as const) {
+    if (!list.length) continue;
+    const g = mergeGeometries(list, false); list.forEach(x => x.dispose()); if (!g) continue;
+    g.computeBoundingSphere();
+    const mesh = new THREE.Mesh(g, mat); mesh.name = name; mesh.castShadow = mat === bodyMat; mesh.receiveShadow = mat === bodyMat;
+    disp.push(g); count(mesh, g);
+  }
+
+  const inst = (name: string, geo: THREE.BufferGeometry, mat: THREE.Material, n: number, order = 0) => {
+    const im = new THREE.InstancedMesh(geo, mat, n); im.name = name; im.frustumCulled = false; im.castShadow = false; im.receiveShadow = false; im.renderOrder = order;
+    disp.push(geo, mat); count(im, geo, n); return im;
+  };
+  const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), sc = new THREE.Vector3();
+
+  if (flags.length) {
+    // a pennant: a long triangle, hoist at x = 0, point at x = 1. It waves in the vertex shader – more towards its point
+    const pos: number[] = [], C = 6;
+    for (let k = 0; k < C; k++) { const x0 = k / C, x1 = (k + 1) / C, h0 = 0.5 * (1 - x0 * 0.9), h1 = 0.5 * (1 - x1 * 0.9); pos.push(x0, -h0, 0, x1, -h1, 0, x1, h1, 0, x0, -h0, 0, x1, h1, 0, x0, h0, 0); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.computeVertexNormals();
+    const aFlag = new THREE.InstancedBufferAttribute(new Float32Array(flags.length * 4), 4), aTint = new THREE.InstancedBufferAttribute(new Float32Array(flags.length * 3), 3);
+    const mat = new THREE.MeshStandardNodeMaterial({ side: THREE.DoubleSide, roughness: 0.9, metalness: 0 });
+    const fl = instancedBufferAttribute(aFlag), gx = positionGeometry.x;
+    const wave = sin(gx.mul(6.2).sub(time.mul(7.0)).add(fl.z)).mul(0.6).add(sin(gx.mul(2.4).sub(time.mul(2.3)).add(fl.z.mul(1.7))).mul(0.4)).mul(gx).mul(fl.w);
+    mat.positionNode = positionLocal.add(vec3(fl.x, 0, fl.y).mul(wave)).add(vec3(0, gx.mul(gx).mul(fl.w).mul(-0.9), 0));
+    mat.colorNode = varying(instancedBufferAttribute(aTint));
+    const im = inst('ambience:pennants', g, mat, flags.length);
+    flags.forEach((f, i) => {
+      const w = wind + (rnd01(seed, 300 + i) - 0.5) * 0.5, th = w - Math.PI / 2;
+      im.setMatrixAt(i, m4.compose(v.set(f.x, f.y, f.z), q.setFromAxisAngle(UP, th), sc.set(f.len, f.hoist, 1)));
+      aFlag.setXYZW(i, Math.sin(th), Math.cos(th), rnd01(seed, 500 + i) * 6.283, 0.26 + 0.14 * rnd01(seed, 700 + i));
+      aTint.setXYZ(i, f.col[0], f.col[1], f.col[2]);
+    });
+  }
+
+  if (flames.length) {
+    // a flame: two crossed sheets, its shape drawn in the shader – a tongue that narrows upwards, sways and licks, hot in its middle
+    const g = mergeGeometries([new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0), new THREE.PlaneGeometry(1, 1).translate(0, 0.5, 0).rotateY(Math.PI / 2)], false)!;
+    const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false });
+    const u = uv(), t = time.mul(3.4).add(varying(hash(instanceIndex).mul(17.0))), cx = u.x.sub(0.5).mul(2.0);
+    const sway = sin(u.y.mul(5.0).sub(t.mul(1.7))).mul(0.2).add(sin(u.y.mul(11.0).sub(t.mul(2.9)).add(1.3)).mul(0.1)).mul(u.y);
+    const half = pow(oneMinus(u.y), 0.75).mul(0.6).mul(mix(0.72, 1.0, sin(t.mul(2.3).add(u.y.mul(7.0))).mul(0.5).add(0.5)));
+    const d = abs(cx.sub(sway)).div(max(half, 0.001));
+    const body = oneMinus(smoothstep(0.5, 1.0, d)).mul(smoothstep(0.0, 0.05, u.y)), core = oneMinus(smoothstep(0.0, 0.6, d)).mul(oneMinus(u.y));
+    mat.colorNode = mix(vec3(1.7, 0.36, 0.05), vec3(2.0, 1.4, 0.5), core);
+    mat.opacityNode = body.mul(mix(0.5, 1.0, core)).mul(mix(FLAME_DAY, 1.0, night));
+    const im = inst('ambience:flames', g, mat, flames.length, 4);
+    flames.forEach((f, i) => im.setMatrixAt(i, m4.compose(v.set(f.x, f.y, f.z), q.setFromAxisAngle(UP, rnd01(seed, 900 + i) * 3.14), sc.set(f.w, f.h, f.w))));
+  }
+
+  if (pools.length) {
+    // the light of a camp fire on the ground, at night: what is drawn there gets brighter by a factor, a little light is added on top
+    const disc = new THREE.CircleGeometry(1, 24); disc.rotateX(-Math.PI / 2);
+    const r = length(varying(positionGeometry.xz)), ph = varying(hash(instanceIndex).mul(40.0));
+    const shape = oneMinus(smoothstep(0.2, 1.0, r)).mul(sin(time.mul(9.0).add(ph)).mul(0.1).add(0.9)).mul(night);
+    const poolMat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneFactor, fog: false });
+    poolMat.colorNode = vec3(...FIRE).mul(shape).mul(POOL);
+    const pm = inst('ambience:firelight', disc, poolMat, pools.length, 3);
+    const addMat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
+    addMat.colorNode = vec3(...FIRE); addMat.opacityNode = shape.mul(POOL_ADD);
+    const add = inst('ambience:firelight:add', disc, addMat, pools.length, 3); disp.pop(); disp.pop(); disp.push(addMat); // (the disc is on the list already)
+    const X = new THREE.Vector3(), Nn = new THREE.Vector3(), Z = new THREE.Vector3();
+    pools.forEach((p, i) => {
+      // it lies in the plane of the ground under it
+      const e = 3, gy = heightAt(p.x, p.z);
+      Nn.set(heightAt(p.x - e, p.z) - heightAt(p.x + e, p.z), 2 * e, heightAt(p.x, p.z - e) - heightAt(p.x, p.z + e)).normalize();
+      X.set(1, 0, 0).addScaledVector(Nn, -Nn.x).normalize(); Z.crossVectors(X, Nn);
+      pm.setMatrixAt(i, m4.makeBasis(X.multiplyScalar(POOL_R), Nn, Z.multiplyScalar(POOL_R)).setPosition(p.x, gy + 0.35, p.z));
+    });
+    add.instanceMatrix = pm.instanceMatrix;
+  }
+
+  if (lamps.length) {
+    // every lamp and the glow of every fire: a soft disc that faces the camera, with a small hard core (the lamp itself)
+    const n = lamps.length, aPos = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4), aCol = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4);
+    lamps.forEach((l, i) => { aPos.setXYZW(i, l.x, l.y, l.z, l.size); aCol.setXYZW(i, l.col[0], l.col[1], l.col[2], l.fire); });
+    const mat = new THREE.PointsNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true, fog: false });
+    const lp = instancedBufferAttribute(aPos), lc = varying(instancedBufferAttribute(aCol)), gq = length(uv().sub(0.5)).mul(2.0), ph = varying(hash(instanceIndex));
+    const flick = mix(1.0, sin(time.mul(11.0).add(ph.mul(40.0))).mul(0.13).add(sin(time.mul(23.0).add(ph.mul(71.0))).mul(0.07)).add(0.86), lc.w);
+    mat.positionNode = lp.xyz; mat.sizeNode = lp.w;
+    mat.colorNode = lc.xyz.mul(mix(mix(LAMP_DAY, 1.0, night), mix(GLOW_DAY, 1.0, night), lc.w)).mul(flick);
+    mat.opacityNode = pow(max(oneMinus(gq), 0.0), 2.4).mul(0.8).add(oneMinus(smoothstep(0.12, 0.26, gq)).mul(oneMinus(lc.w)));
+    const sp = new THREE.Sprite(mat as never); sp.name = 'ambience:lamps'; sp.count = n; sp.frustumCulled = false; sp.renderOrder = 5;
+    disp.push(mat); stats.meshes++; stats.tris += 2 * n; group.add(sp);
+  }
+  return amb;
+}
