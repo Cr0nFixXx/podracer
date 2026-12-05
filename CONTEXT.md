@@ -68,6 +68,26 @@ _Avoid_: Belag, Textur (that is only its picture), surface (in UI text)
 A stretch of track with one Untergrund.
 _Avoid_: Abschnitt (that is any stretch), Sektor
 
+**Nebenstrecke**:
+A long alternative route the designer draws: it leaves the main road at a fork, runs on a level of its own and comes back at a merge. Two kinds: **Hochbahn** (a gantry on piers; it may cross over other roads) and **Stollen** (a roofed gallery in the rock).
+_Avoid_: Abkürzung (that is the short chord between two points of the main road), Alternativroute, Umleitung
+
+**Abkürzung**:
+A short chord between two nearby stretches of the main road. The builder finds it; a hint in the track definition says where to look.
+_Avoid_: Nebenstrecke (that is long and drawn by hand), Shortcut (in UI text)
+
+**Höhlenabzweig**:
+A side tube that leaves a cave and joins it again further on.
+_Avoid_: Nebenstrecke, Seitenstollen
+
+**Halde**:
+The ridge of rock that covers a Stollen or the Erzkaverne on Oovo IV from outside – the moon has no mountain over its caves.
+_Avoid_: Berm (that is the earth bank beside a built tunnel), Hügel, Massiv
+
+**Erzkaverne**:
+The cave on the main road of both Oovo IV tracks: a mine with steel arches and sodium lamps.
+_Avoid_: Höhle (on Oovo IV), Tunnel
+
 **Felsgrenze**:
 The solid border of a natural passage where no canyon wall stands: one line for the physics, as high as the rocks are tall.
 _Avoid_: Felswand (that is a canyon wall), Leitplanke, Bande

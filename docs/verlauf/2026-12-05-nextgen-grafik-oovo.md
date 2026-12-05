@@ -164,3 +164,79 @@ Auftrag: „mehr und feinerer schnee".
 - `npm run check` grün: 211 Unit-Prüfungen (zwei neue), Pod-Audit, alle 13 Strecken; die Zeilen von Oovo IV und Henker-Sprint sind unverändert.
 
 **Nicht geprüft:** Bildrate · Schneefall und Schneefegen in Bewegung (gesehen wurden Standbilder) · Nacht (ob die Flocken dunkel genug sind) · voller Schneesturm und klares Wetter · Heulerschlucht-Sprint · „Niedrig" und „Mittel" im Bild · „Ultra" am Gaming-PC.
+
+### 7 – Oovo IV: beide Strecken neu gebaut
+Auftrag: „überarbeite die kompletten beiden strecken der welt "Oovo IV" so, dass sie mehr dem Original entsprechen: komplexer, weitläufiger · längere verzweigte alternativ wege/abkürzungen, auch über mehrere ebenen".
+
+**Entscheidung:** beide Strecken sind eigene Entwürfe im verlangten Geist – verzweigt, mehrstöckig, eng, industriell. Streckenführung, Bauten und Namen eines bestehenden Spiels sind nicht nachgebildet (steht auch oben unter „Entscheidungen" und in `docs/regeln/strecken.md` → Worlds).
+
+- **Neuer Baustein: die Nebenstrecke** (`TrackDef.alts`, `AltDef { pts, kind, hw? }`; `trackBuilder.ts`, Block „Nebenstrecken"). Eine Abkürzung ist eine kurze Sehne, die der Builder selbst findet. Eine Nebenstrecke zeichnet der Entwerfer: sie verlässt die Hauptstrecke an einer Gabel, läuft 1,5–2,4 km auf eigener Ebene und mündet wieder ein. Zwei Arten:
+  - **Hochbahn** (`'deck'`): Stahlfahrbahn auf Pfeilern. Sie darf andere Straßen überqueren – der Builder hebt sie, bis 30 m Luft dazwischen liegen (`ALT_SEP`), und die Straße darunter wird zur Unterführung.
+  - **Stollen** (`'mine'`): überdachter Gang im Fels (21 m Fels über der Fahrbahn, `MINE_ROOF`), auf Mondstaub. Er darf nichts kreuzen.
+  - Der Builder erzwingt: höchstens 12 % Steigung (`ALT_GRADE`) · Gabel und Mündung auf freier Hauptstrecke (keine Rampe, Lücke, Schwerelos-Röhre, Brücke, Unterführung und kein anderer Abzweig in der Nähe) · beides innerhalb einer Runde · mindestens 400 m Länge. Was nicht passt, lässt er weg und meldet es (`[track <id>] Nebenstrecke <k> left out: …`).
+  - Hindernisse: eines je 450 m (mindestens zwei) – Kisten auf der Hochbahn, Felspfeiler im Stollen, abwechselnd links und rechts, nie in einer engen Kurve.
+- **Oovo-IV-Gefängnis** (Rundkurs) – ein Kleeblatt: drei Schleifen, die sich um die Mitte dreimal auf zwei Ebenen kreuzen. Höhen jetzt −39 … +39 m; zwei Schwerelos-Röhren (1,18 km und 1,04 km).
+
+  | | vorher | jetzt |
+  |---|---|---|
+  | Länge | 16,1 km | 17,3 km |
+  | Kurven (Zählung der Sim) | 23 | 17 |
+  | Kreuzungen (Viadukt über Unterführung) | 1 | 3 (39 m Höhenabstand) |
+  | Tunnel | 3 | 4 (292–520 m) + Erzkaverne 746 m |
+  | Abzweige | 1 Abkürzung | 1 Abkürzung · 1 Höhlenabzweig · 2 Nebenstrecken |
+
+- **Henker-Sprint** – vom Orbitaldeck hinab in die Grube: eine Schleife, die ihre eigene Straße überquert (35 m darüber), dann bergab. Höhen jetzt −58 … +22 m; zwei Schwerelos-Röhren (1,03 km und 0,80 km), drei Abgrund-Sprünge.
+
+  | | vorher | jetzt |
+  |---|---|---|
+  | Länge | 7,5 km | 11,5 km |
+  | Kurven (Zählung der Sim) | 11 | 15 |
+  | Kreuzungen | 0 | 1 |
+  | Tunnel | 3 | 4 (280–474 m) + Erzkaverne 746 m |
+  | Abzweige | 1 Abkürzung | 2 Nebenstrecken |
+
+- **Die vier Nebenstrecken** (Längen aus `tools/ci/map.ts`, Gewinn aus `tools/ci/routes.ts` mit den Gegnern 0, 3 und 7 – ein Gegner von 900 m vor der Gabel bis zur Mündung, einmal über die Hauptstrecke, einmal über den Abzweig):
+
+  | Nebenstrecke | Länge | ersetzt Hauptstrecke | steilste Stelle | engste Kurve | Gewinn |
+  |---|---|---|---|---|---|
+  | Rundkurs, Hochbahn „Kraterquerung" | 2364 m (2244 m auf Pfeilern) | 2966 m | 11 % | 47 m | 1,8 – 2,6 s |
+  | Rundkurs, Stollen „Alter Stollen" | 1677 m (1430 m überdacht) | 2220 m | 5 % | 94 m | 2,0 – 3,4 s |
+  | Sprint, Stollen | 1499 m (1186 m überdacht) | 1908 m | 11 % | 116 m | 2,0 – 2,5 s |
+  | Sprint, Hochbahn | 2346 m (2226 m auf Pfeilern) | 2678 m | 12 % | 108 m | 4,4 – 5,0 s |
+
+  Die Kraterquerung steigt von +17 auf +39 m, überquert die Hauptstrecke und fällt über zwei Kehren auf −39 m. Die Hochbahn des Sprints steigt von −11 auf +8 m, überquert die Hauptstrecke und fällt am Ende auf −58 m.
+- **Kleine Abzweige des Rundkurses:** die Abkürzung (714 m statt 988 m, engste Kurve 55 m) bringt 0,0 – 0,6 s; der Höhlenabzweig der Erzkaverne (649 m statt 650 m) kostet 1,1 – 2,1 s, Gegner 7 nimmt ihn nicht. Beides steht in `TODO.md`.
+- **Gegner** (`physics.ts → takesBranch`, die EINE Stelle für diese Entscheidung): Abkürzung und Höhlenabzweig nimmt ein Gegner aus Gewohnheit (`takeShortcut`, wie bisher). Über eine Nebenstrecke entscheidet er an jeder Gabel und in jeder Runde neu, der bessere Pilot öfter (20 % + 50 % × Können) – das Feld teilt sich, statt geschlossen einer Linie zu folgen. `ai.route` (Werkzeuge, Unit-Prüfungen) schickt einen Gegner auf genau einen Abzweig.
+- **Bergwerk statt Stationsröhre** (`world.ts`, `CaveRock.mine`, Welt mit `terrain === 'prison'`): Stollen, Erzkaverne und Höhlenabzweig sind aus dem Fels des Mondes gehauen.
+  - Innen: geschichteter Mondfels im gelben Licht von Natriumlampen, Stahlbögen alle 24 m, gelbe Leitstreifen, keine Tropfsteine.
+  - Außen: eine **Halde** – ein rauer Felsrücken von Fuß zu Fuß (das Gelände des Mondes baut kein Massiv über Höhlen), Portale als Stahlrahmen im Fels.
+  - Die Erzkaverne ist die Höhle der Hauptstrecke beider Strecken (`CAVES.oovo`); die Welt hatte vorher keine Höhle.
+- **Karte und Minimap:** Nebenstrecken sind violett (Abkürzung bernstein, Höhlenabzweig cyan), die Streckenwahl nennt sie in der Legende.
+- **Werkzeuge** (neu, Rezept in `docs/regeln/tests.md`):
+  1. `tools/ci/map.ts` – Karte einer Strecke im Raster der Kontrollpunkte (`tools/harness/out/map.html`) und alle Längen, Steigungen und Kurvenradien der Abzweige auf der Konsole.
+  2. `tools/ci/routes.ts` / `routeRun.ts` – lohnt sich ein Abzweig? Zeiten über Hauptstrecke und Abzweig, langsamste Stelle, Berührungen, `CRASHED` / `NEVER CAME OUT` / `DID NOT TAKE IT`.
+  3. `tools/ci/sim.ts` druckt je Strecke `Nebenstrecken: gantry (path n) taken x ×, left at its end y ×` – wie oft das Feld jeden Abzweig nahm und an dessen Ende wieder herauskam.
+- **Was unterwegs schiefging:**
+  1. Ein eingefügter Kontrollpunkt verschob die Mittellinie von allem dahinter (die Mäander des Builders hängen an der Nummer des Segments) – die schon gezeichnete Hochbahn hatte danach eine Kurve von 11 m Radius. Regel: erst `pts` fertig, dann die Nebenstrecken.
+  2. Gabel auf überhöhter Kurve: die Nebenstrecke trifft die Hauptstrecke an deren Kante, und die liegt in einer Schrägkurve Meter über oder unter der Mitte – ein Buckel oder eine 4-m-Senke in der Mündung. Gabeln liegen jetzt auf gerader, ebener Straße; der zweite Punkt liegt in Verlängerung der Mündung.
+  3. Sprint: die vom Builder gefundene Abkürzung lief durch die Mündung des Stollens. Die Strecke hat keine Abkürzung mehr (`shortcuts: []`).
+  4. Sprint: jeder Höhlenabzweig der Erzkaverne hatte einen Knick von 28 m Radius, der Gegner verweigerte ihn. `tryCaveBranch` verwirft auf Oovo IV Abzweige unter 45 m Radius – diese Kaverne hat keinen Abzweig.
+  5. Die Hochbahn stand an ihrer Mündung in einer eigenen Grube: unter gebauter Fahrbahn liegt das Gelände des Mondes 28 m tiefer, unter natürlichem Boden 1,25 m. Die ersten und letzten 60 m einer Nebenstrecke tragen jetzt den Untergrund der Hauptstrecke.
+  6. Dunkle Flecken an der Stollendecke: die Halde war doppelseitig und von innen zu sehen. Sie ist jetzt einseitig.
+  7. Von außen lag der Höhlenabzweig als nackte, lampenhelle Röhre neben der Halde der Kaverne. Jede Röhre des Bergwerks hat jetzt ihre eigene Halde.
+  8. Orange Flecken auf dem Haldenkamm und an Gabel und Mündung des Abzweigs: das raue Gewölbe ragte durch die Halde, und das Höhlenmaterial ist doppelseitig. Das Gewölbe bleibt jetzt 0,6 m unter dem Kamm (`crownMax`) und wird zweimal aus EINER Geometrie gezeichnet – innen beleuchtet (`mine.vault`), außen unbeleuchteter Mondfels (`mine.hull`). Regel in `docs/regeln/grafik.md`.
+
+**Geprüft:**
+
+| Was | Ergebnis |
+|---|---|
+| Unit-Prüfungen `alts: …` (acht neue) | beide Strecken bauen ihre Hochbahn und ihren Stollen, an beiden Enden offen und verknüpft · Steigung ≤ 12 %, keine Kurve unter 45 m · Hochbahn ≥ 30 m über jeder gekreuzten Straße (dort Unterführung), Stollen frei von jeder anderen Straße · Hochbahn = Brücke aus Fahrbahn, Stollen = Höhle unter 21 m Fels auf Mondstaub · Hindernisse (Zahl, Art, Seiten, keine enge Kurve) · ein Gegner auf jeder Nebenstrecke kommt ohne Unfall wieder heraus, 1–6 s schneller · `takesBranch` (Quote nach Können, je Abzweig und Runde, Abkürzung aus Gewohnheit, `ai.route`) · Erzkaverne auf beiden Strecken, kein Abzweig mit Knick |
+| `npm run check` | grün: 220 Unit-Prüfungen, Pod-Audit, alle 13 Strecken. `oovo`: 0 Tote, 0 m in der Wand, kleinster Bodenabstand 0,68 m, 133 m/s im Mittel, langsamster Pod 122 m/s, 0 Teleports nach unten. `executioner`: 0 Tote, 0 m, 0,68 m, 133 m/s, 115 m/s, 0 Teleports |
+| Die anderen 11 Strecken | unverändert gebaut: Hash aller Streckenpunkte, Hindernisse und Bauten gegen den Builder von `HEAD` gleich. Die Sim-Zeilen der fünf Strecken hinter `oovo` weichen in der Tabelle ab (ein gemeinsamer Zufallsstrom) – einzeln gegen `HEAD` gefahren sind alle fünf gleich |
+| Lange Läufe (240 s) und andere Startwerte (`SEED` 42 und 777) | beide Strecken: 0 Tote, `ok`; langsamster Pod 108–121 m/s (der Sprint über 240 s zeigt 48 m/s im Mittel – das Feld ist im Ziel) |
+| Nutzen die Gegner die Nebenstrecken? (volles Feld, 240 s) | Rundkurs: Hochbahn 12 × genommen, 8 × am Ende verlassen (vier waren bei Laufende noch darauf – nach 265 s: 12 × / 12 ×) · Stollen 7 × / 7 ×. Sprint: Stollen 6 × / 6 × · Hochbahn 5 × / 5 × |
+| Bilder im eingebauten Browser, WebGPU (Intel UHD 620) | Stollen innen (Decke ohne Flecken), Stollenportal und Halde neben der Hauptstrecke · Erzkaverne innen an Gabel und Ausgang, der Höhlenabzweig · Kaverne von außen und von oben an beiden Verzweigungen: geschlossener grauer Fels · Hochbahn aus der Ferne auf Pfeilern, ihre Mündung ohne Grube · Sprint: Halde, Kaverne innen, Stollen innen · im Licht der Welt (ohne `tod=day`) dasselbe |
+| WebGL2 (`&webgl`) | gleiches Bild; Konsole in allen Läufen ohne Fehler |
+| Dreiecke der ganzen Szene („Hoch", nicht je Bild) | Rundkurs 3 413 550 → 3 976 746 (+16 %), 491 → 534 Netze · Sprint 2 167 118 → 2 947 756 (+36 %), 442 → 514 Netze |
+
+**Nicht geprüft:** Bildrate · alles von Hand Gefahrene: ob man die Gabeln bei 120 m/s findet und trifft, ob die Hochbahn des Sprints mit 4,4–5,0 s zu viel bringt, die Felspfeiler im Stollen · Bewegung (gesehen wurden Standbilder) · „Ultra" am Gaming-PC · Streckenwahl und Minimap im Bild (die Farben stehen im Code, angesehen wurde die Werkzeug-Karte).

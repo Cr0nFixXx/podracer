@@ -83,7 +83,7 @@ function TrackMap({ id, className }: { id: string; className?: string }) {
         const a = path.samples[i], bb = path.samples[i + 4];
         if (path.id === 0 && a.bridge) continue; // bridges drawn cleanly on top below
         const t = (a.y - minY) / (maxY - minY);
-        ctx.strokeStyle = a.gap ? 'rgba(255,60,60,0.9)' : path.isCave ? '#67e8f9' : path.id ? '#ffd27a' : `hsl(${40 - t * 30}, 90%, ${52 + t * 26}%)`;
+        ctx.strokeStyle = a.gap ? 'rgba(255,60,60,0.9)' : path.isCave ? '#67e8f9' : path.alt ? '#c4b5fd' : path.id ? '#ffd27a' : `hsl(${40 - t * 30}, 90%, ${52 + t * 26}%)`;
         ctx.lineWidth = path.id ? 2.2 : 4; ctx.setLineDash(path.id ? [3, 3] : []);
         ctx.beginPath(); ctx.moveTo(X(a.x), Z(a.z)); ctx.lineTo(X(bb.x), Z(bb.z)); ctx.stroke();
       }
@@ -143,7 +143,7 @@ export function RaceSetup({ profile, update, go, start }: { profile: Profile; up
           <Panel title={track.name}>
             <div className="relative h-[330px] w-full rounded overflow-hidden" style={{ background: `radial-gradient(ellipse at 30% 20%, ${theme.skyHorizon}33, ${theme.skyTop}22 60%, #000a)` }}>
               <TrackMap id={track.id} className="w-full h-full" />
-              <div className="absolute top-3 left-3 text-[10px] uppercase tracking-widest text-stone-300 bg-black/50 px-2 py-1">● Start {track.type === 'sprint' && <span className="text-green-400 ml-2">● Ziel</span>} <span className="text-amber-300 ml-2">┅ Abkürzung</span> {td.crossings.length > 0 && <span className="text-sky-300 ml-2">▬ Brücke</span>} {td.paths.some(p => p.isCave) && <span className="text-cyan-300 ml-2">┅ Höhle</span>} <span className="text-red-400 ml-2">▬ Sprung</span></div>
+              <div className="absolute top-3 left-3 text-[10px] uppercase tracking-widest text-stone-300 bg-black/50 px-2 py-1">● Start {track.type === 'sprint' && <span className="text-green-400 ml-2">● Ziel</span>} <span className="text-amber-300 ml-2">┅ Abkürzung</span> {td.paths.some(p => p.alt) && <span className="text-violet-300 ml-2">┅ Nebenstrecke</span>} {td.crossings.length > 0 && <span className="text-sky-300 ml-2">▬ Brücke</span>} {td.paths.some(p => p.isCave) && <span className="text-cyan-300 ml-2">┅ Höhle</span>} <span className="text-red-400 ml-2">▬ Sprung</span></div>
             </div>
             <p className="text-stone-300 mt-4 leading-relaxed">{track.desc}</p>
             <div className="grid grid-cols-2 @3xl:grid-cols-4 gap-3 mt-4 text-center">

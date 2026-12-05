@@ -17,6 +17,9 @@ import { assembleHero, assembleRival, segFor, skinPoint, visibleIndices, type Br
 import { pickRivals, rivalKit } from '../../src/game/roster';
 import { engineKit, tuneTiers, NO_KIT } from '../../src/game/podKitParts';
 import { ciRoster } from './roster';
+import { routeRun } from './routeRun';
+import { takesBranch } from '../../src/game/physics';
+import { ALT_END, ALT_GRADE, ALT_SEP, MINE_ROOF } from '../../src/game/trackBuilder';
 import { ZG_AXIS, ZG_EXIT_FROM, ZG_REACH, aiInputs, applyDamage, bodyToWorld, collidePods, hullWorld, kill, manualReset, podParams, respawn, stepPod, tickRespawn, vaultOver, worldToBody, FX_NONE, HOVER, RESET_COOLDOWN, RESET_WAIT, VAULT_CLAMP, type PodState } from '../../src/game/physics';
 import { ACTIONS, KEY_PRESETS, defaultPad, normalizeKeys, normalizePad, type KeyMap, type PadMap } from '../../src/game/keymap';
 import { DAMAGE_RULES, damageModel, lostMessage, partLamps, partsFx, zoneFactor, type DamageZone } from '../../src/game/podDamage';
@@ -2897,5 +2900,154 @@ test('bridges: a canyon wall comes down before a bridge begins and rises again b
   eq(bad.length, 0, `${bad.slice(0, 6).join(' · ')} –`);
 });
 
+// ===== Nebenstrecken (2026-12-05) – long alternative routes drawn by the designer (`TrackDef.alts`): a gantry on piers, a gallery in the rock =====
+const ALT_TRACKS = TRACKS.filter(t => t.alts?.length);
+const altsOf = (id: string) => trackOf(id).paths.filter(p => p.alt);
+const aiOf = (o: Partial<NonNullable<PodState['ai']>>) => ({ skill: 0.6, speedF: 1, lineOff: 0, takeShortcut: false, boostUntil: 0, repairMode: false, noiseT: 0, rubber: 1, ...o }) as NonNullable<PodState['ai']>;
+
+test('alts: both tracks of Oovo IV have a gantry and a gallery – every Nebenstrecke a track defines is built, forks from the main road and comes back to it', () => {
+  eq(ALT_TRACKS.map(t => t.id).join(), 'oovo,executioner', 'tracks with Nebenstrecken:');
+  for (const def of ALT_TRACKS) {
+    const td = trackOf(def.id), alts = altsOf(def.id), N = td.N, M = td.main.samples;
+    eq(alts.map(p => p.alt).sort().join(), def.alts!.map(a => a.kind).sort().join(), `${def.id}: kinds built –`);
+    for (const p of alts) {
+      const n = p.samples.length, what = `${def.id} path ${p.id}:`;
+      ok(p.mainTo - p.mainFrom >= 120 && p.mainFrom >= 98 && p.mainTo <= N - 98, `${what} fork ${p.mainFrom} / merge ${p.mainTo} do not lie within one lap`);
+      ok(p.length >= 1200, `${what} ${p.length.toFixed(0)} m is no long alternative`);
+      ok(p.length < (p.mainTo - p.mainFrom) * DS * 0.92, `${what} ${p.length.toFixed(0)} m for ${(p.mainTo - p.mainFrom) * DS} m of main road saves nothing`);
+      // both ends lie in the main road: open towards it and linked to it – and the main road is open towards the branch there
+      for (const [e, mi, side] of [[0, p.mainFrom + 12, p.side], [n - 1, p.mainTo - 12, p.sideB ?? p.side]] as const) {
+        const s = p.samples[e];
+        ok(s.link === 0 && (s.openL || s.openR), `${what} its end ${e} is not open to the main road`);
+        let open = false; for (let k = -20; k <= 20; k++) { const m = M[(((mi + k) % N) + N) % N]; if (m.link === p.id && (side > 0 ? m.openR : m.openL)) open = true; }
+        ok(open, `${what} the main road is closed towards it around ${mi}`);
+      }
+    }
+  }
+});
+
+test('alts: a Nebenstrecke is never steeper than 12 % (ALT_GRADE) over 40 m between its fork mouths, and never tighter than 45 m', () => {
+  const bad: string[] = [];
+  for (const def of ALT_TRACKS) for (const p of altsOf(def.id)) {
+    const S = p.samples, n = S.length;
+    for (let i = ALT_END; i + 20 < n - ALT_END; i += 4) { const g = Math.abs(S[i + 20].y - S[i].y) / (20 * DS); if (g > ALT_GRADE + 0.01) { bad.push(`${def.id} path ${p.id} @${i}: ${(g * 100).toFixed(1)} %`); break; } }
+    const tight = S.slice(20, n - 20).reduce((m, q) => Math.max(m, Math.abs(q.curv)), 0);
+    if (tight > 1 / 45) bad.push(`${def.id} path ${p.id}: a bend of ${(1 / tight).toFixed(0)} m radius`);
+  }
+  eq(bad.length, 0, `${bad.slice(0, 6).join(' · ')} –`);
+});
+
+test('alts: a gantry passes at least 30 m (ALT_SEP) above every road it crosses – that road is an underpass there –, a gallery keeps clear of every other road', () => {
+  const bad: string[] = []; let crossing = 0;
+  for (const def of ALT_TRACKS) {
+    const td = trackOf(def.id);
+    for (const p of altsOf(def.id)) {
+      const A = p.samples, n = A.length, ia = p.mainFrom + 12, ib = p.mainTo - 12; let over = false;
+      for (const o of td.paths) {
+        if (o === p) continue;
+        scan: for (let j = 0; j < o.samples.length; j += 2) {
+          if (o.id === 0 && (Math.abs(j - ia) <= 75 || Math.abs(j - ib) <= 75)) continue; // (the fork and the merge themselves)
+          const q = o.samples[j];
+          for (let i = 50; i < n - 50; i += 2) {
+            const a = A[i]; if (Math.hypot(a.x - q.x, a.z - q.z) >= a.hw + q.hw) continue;
+            if (p.alt === 'mine') { bad.push(`${def.id}: the gallery (path ${p.id}) @${i} lies in path ${o.id} @${j}`); break scan; }
+            over = true;
+            const air = a.y - (q.y + q.ramp);
+            if (air < ALT_SEP - 0.5) { bad.push(`${def.id}: the gantry (path ${p.id}) @${i} is ${air.toFixed(1)} m above path ${o.id} @${j}`); break scan; }
+            if (!q.underpass) { bad.push(`${def.id}: path ${o.id} @${j} lies under the gantry and is no underpass`); break scan; }
+            if (!a.bridge) { bad.push(`${def.id}: the gantry (path ${p.id}) @${i} crosses a road and is no bridge there`); break scan; }
+          }
+        }
+      }
+      if (over) crossing++;
+    }
+  }
+  eq(bad.length, 0, `${bad.slice(0, 6).join(' · ')} –`);
+  eq(crossing, 2, 'gantries that cross over a road (one on each track):');
+});
+
+test('alts: a gantry is built deck on piers between its fork mouths, a gallery lies under 21 m of rock (MINE_ROOF) on the floor of a cave – both carry the surface of the main road in their fork mouths', () => {
+  for (const def of ALT_TRACKS) {
+    const td = trackOf(def.id), N = td.N, M = td.main.samples;
+    for (const p of altsOf(def.id)) {
+      const S = p.samples, n = S.length, what = `${def.id} ${p.alt} (path ${p.id}):`;
+      eq(S[2].surf, M[(p.mainFrom + 12) % N].surf, `${what} surface in the fork mouth –`);
+      eq(S[n - 3].surf, M[(p.mainTo - 12) % N].surf, `${what} surface in the mouth of the merge –`);
+      if (p.alt === 'deck') {
+        ok(S.slice(ALT_END, n - ALT_END).every(q => q.bridge && q.surf === 0 && q.hL === 0 && q.hR === 0 && !(q.roof > 0)), `${what} not a bridge of built deck all the way`);
+        ok(!S.slice(0, ALT_END).some(q => q.bridge) && !S.slice(n - ALT_END).some(q => q.bridge), `${what} a fork mouth is flagged as bridge (the ground would not be shaped for it)`);
+      } else {
+        const roofed = S.filter(q => q.roof > 0);
+        ok(roofed.length * DS > p.length * 0.7, `${what} only ${roofed.length * DS} m of ${p.length.toFixed(0)} m are roofed`);
+        ok(roofed.every(q => q.roof === MINE_ROOF && q.tun === 3 && q.surf === SURF.regolith), `${what} its roofed part is not a cave of ${MINE_ROOF} m on moon dust`);
+        ok(!(S[0].roof > 0) && !(S[n - 1].roof > 0), `${what} a portal stands in the main road`);
+        // outside the portals: a rock border like every natural stretch, never the built wall of the station
+        ok(S.every(q => q.roof > 0 || ((q.hL === 0 || q.rockL) && (q.hR === 0 || q.rockR))), `${what} a built wall stands outside a portal`);
+      }
+    }
+  }
+});
+
+test('alts: obstacles on a Nebenstrecke – one per 450 m (at least two), crates on a gantry and pillars in a gallery, on alternating sides, none in a bend tighter than 150 m', () => {
+  for (const def of ALT_TRACKS) {
+    const td = trackOf(def.id);
+    for (const p of altsOf(def.id)) {
+      const obs = td.obstacles.filter(o => o.path === p.id).sort((a, b) => a.idx - b.idx), what = `${def.id} ${p.alt} (path ${p.id}):`;
+      eq(obs.length, Math.max(2, Math.round(p.length / 450)), `${what} obstacles –`);
+      ok(obs.every(o => o.kind === (p.alt === 'deck' ? 2 : 1)), `${what} kinds ${obs.map(o => o.kind).join()}`);
+      ok(obs.every((o, k) => k === 0 || Math.sign(o.lat) !== Math.sign(obs[k - 1].lat)), `${what} two in a row on the same side`);
+      for (const o of obs) {
+        const s = p.samples[o.idx];
+        ok(Math.abs(s.curv) < 1 / 150, `${what} the obstacle @${o.idx} stands in a bend of ${(1 / Math.abs(s.curv)).toFixed(0)} m`);
+        ok(s.hw - Math.abs(o.lat) - o.r > 3 && s.hw + Math.abs(o.lat) - o.r > 12, `${what} no way past the obstacle @${o.idx}`);
+        ok(o.idx > 60 && o.idx < p.samples.length - 60, `${what} the obstacle @${o.idx} stands in a fork mouth`);
+      }
+    }
+  }
+});
+
+test('alts: a rival sent onto a Nebenstrecke takes it and comes out on the main road again without a crash – 1 to 6 s faster than on the main road', () => {
+  for (const def of ALT_TRACKS) for (const p of altsOf(def.id)) {
+    const td = trackOf(def.id), a = routeRun(td, p, 0), b = routeRun(td, p, p.id), what = `${def.id} ${p.alt} (path ${p.id}):`;
+    eq(a.onBranch, 0, `${what} seconds on it of a rival that was not sent there –`);
+    ok(b.onBranch > 5, `${what} the rival did not take it (${b.onBranch.toFixed(1)} s on it)`);
+    ok(!b.crashed && b.time === b.time, `${what} the rival ${b.crashed ? 'crashed' : 'never came out'}`);
+    const gain = a.time - b.time;
+    ok(gain > 1 && gain < 6, `${what} gain ${gain.toFixed(1)} s (main road ${a.time.toFixed(1)} s, Nebenstrecke ${b.time.toFixed(1)} s)`);
+  }
+});
+
+test('alts: a rival decides for every Nebenstrecke and every lap anew, the better pilot more often (20 % + 50 % × skill) – a shortcut stays with its old habit, and `ai.route` overrides both', () => {
+  const td = trackOf('oovo'), [g, m] = altsOf('oovo'), sc = td.paths.find(p => p.id > 0 && !p.alt && !p.isCave)!;
+  const rate = (skill: number, br: Path) => { let hit = 0, all = 0; for (let k = 0; k < 60; k++) for (let lap = 0; lap < 5; lap++, all++) if (takesBranch(pod({ lap, ai: aiOf({ skill, lineOff: -1 + k / 30 }) }), br)) hit++; return hit / all; };
+  for (const br of [g, m]) {
+    const lo = rate(0.2, br), hi = rate(1, br);
+    ok(lo > 0.2 && lo < 0.4, `path ${br.id}: weak pilots take it ${(lo * 100).toFixed(0)} % of the time (30 %)`);
+    ok(hi > 0.6 && hi < 0.8, `path ${br.id}: the best pilots ${(hi * 100).toFixed(0)} % (70 %)`);
+  }
+  // asked again (it is asked in every frame on the way to the fork): the same answer
+  const p = pod({ lap: 1, ai: aiOf({ lineOff: 0.37 }) });
+  for (let k = 0; k < 5; k++) eq(takesBranch(p, g), takesBranch(p, g));
+  // not the same choice in every lap, and not the same for both Nebenstrecken
+  const laps = (br: Path, lineOff: number) => [0, 1, 2, 3, 4, 5, 6, 7].map(lap => (takesBranch(pod({ lap, ai: aiOf({ lineOff }) }), br) ? 1 : 0)).join('');
+  let varies = 0, differ = 0; for (let k = 0; k < 20; k++) { const a = laps(g, k * 0.09 - 0.9), b = laps(m, k * 0.09 - 0.9); if (a.includes('0') && a.includes('1')) varies++; if (a !== b) differ++; }
+  ok(varies >= 15, `only ${varies} of 20 rivals change their mind over eight laps`);
+  ok(differ >= 15, `${20 - differ} of 20 rivals treat both Nebenstrecken alike`);
+  // shortcut: `takeShortcut` alone, lap after lap
+  eq([0, 1, 2].map(lap => takesBranch(pod({ lap, ai: aiOf({ takeShortcut: true }) }), sc)), [true, true, true]);
+  eq([0, 1, 2].map(lap => takesBranch(pod({ lap, ai: aiOf({ skill: 1 }) }), sc)), [false, false, false]);
+  // tools: `route` names the one branch
+  eq([g, m, sc].map(br => takesBranch(pod({ ai: aiOf({ route: m.id, takeShortcut: true }) }), br)), [false, true, false]);
+  eq([g, m, sc].map(br => takesBranch(pod({ ai: aiOf({ route: 0, skill: 1, takeShortcut: true }) }), br)), [false, false, false]);
+  eq(takesBranch(pod({ isPlayer: true }), g), false, 'a pod without a rival\'s head (the player):');
+});
+
+test('alts: Oovo IV has an ore cavern on the main road of both tracks – a cave (kind 3) of 500 m and more, and no branch tube with a kink', () => {
+  for (const id of ['oovo', 'executioner']) {
+    const td = trackOf(id), cave = td.main.samples.filter(q => q.roof > 0 && q.tun === 3).length * DS;
+    ok(cave >= 500, `${id}: ${cave} m of cavern`);
+    for (const p of td.paths.filter(q => q.isCave)) { const t = p.samples.reduce((m, q) => Math.max(m, Math.abs(q.curv)), 0); ok(t <= 1 / 45, `${id}: the branch tube (path ${p.id}) has a bend of ${(1 / t).toFixed(0)} m`); }
+  }
+});
 console.log(failed ? `\n${failed} unit check(s) FAILED, ${passed} passed.` : `All ${passed} unit checks passed.`);
 process.exit(failed ? 1 : 0);

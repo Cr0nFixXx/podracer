@@ -48,7 +48,7 @@ export interface PodState {
   place: number;
 }
 
-export interface AIState { /** grid lane held for the first seconds (start discipline) */ gridLat?: number; /** 3D snow: lateral aim correction while following a trench (metres) */ trI?: number; dive?: boolean; diveT?: number; diveRoll?: number; stuck?: number; lastT?: number; prevLat?: number; skill: number; speedF: number; lineOff: number; takeShortcut: boolean; boostUntil: number; repairMode: boolean; noiseT: number; rubber: number; }
+export interface AIState { /** grid lane held for the first seconds (start discipline) */ gridLat?: number; /** 3D snow: lateral aim correction while following a trench (metres) */ trI?: number; dive?: boolean; diveT?: number; diveRoll?: number; stuck?: number; lastT?: number; prevLat?: number; skill: number; speedF: number; lineOff: number; takeShortcut: boolean; /** tools and unit checks: the id of the one branch this rival takes (0 = none) – see `takesBranch` */ route?: number; boostUntil: number; repairMode: boolean; noiseT: number; rubber: number; }
 
 export const GRAVITY = 34;
 /** Generous repulsor hover altitude + hard per-engine/cockpit floor gap so no pod part EVER clips into the road! */
@@ -985,6 +985,17 @@ function rotorArmClearance(sp: SetPiece, s: { tx: number; tz: number; rx: number
   return minD;
 }
 
+/** Does this rival take the branch `br` at its fork? A shortcut or a cave branch: its one standing decision (`takeShortcut`). A
+ *  Nebenstrecke (2026-12-05): decided anew for every Nebenstrecke and every lap – by its skill and its own dice (`lineOff`, the number
+ *  every rival is given once) –, so the field splits at each fork instead of all following one line. `ai.route` (tools, unit checks)
+ *  overrides both: the id of the one branch to take, 0 = stay on the main road. */
+export function takesBranch(p: PodState, br: Path): boolean {
+  const ai = p.ai; if (!ai) return false;
+  if (ai.route !== undefined) return ai.route === br.id;
+  if (!br.alt) return ai.takeShortcut;
+  const h = Math.sin(ai.lineOff * 9973.1 + br.id * 78.233 + Math.max(0, p.lap) * 37.719) * 43758.5453;
+  return h - Math.floor(h) < 0.2 + 0.5 * ai.skill;
+}
 export function aiInputs(p: PodState, td: TrackData, pods: PodState[], time: number, player: PodState | null) {
   const ai = p.ai!; const P = podParams(p);
   const adt = Math.min(0.1, Math.max(0, time - (ai.lastT ?? time))); ai.lastT = time;
@@ -1029,14 +1040,14 @@ export function aiInputs(p: PodState, td: TrackData, pods: PodState[], time: num
 
   // Shortcut & branching-cave entry commitment (only at branch ENTRANCE, never at its exit merge!)
   let enteringShortcut = false, entrySide = 0, entryNear = false;
-  if (p.path === 0 && ai.takeShortcut) {
+  if (p.path === 0 && td.paths.length > 1) {
     for (let k = 0; k < 68; k += 2) {
       const idx2 = path.closed ? ((p.idx + k) % n + n) % n : Math.min(n - 1, p.idx + k);
       const s2 = S[idx2];
       if ((s2.openL || s2.openR) && s2.link > 0) {
         const br = td.paths[s2.link];
         const dEnt = Math.abs(idx2 - br.mainFrom), dEntC = path.closed ? Math.min(dEnt, n - dEnt) : dEnt;
-        if (br && dEntC < 52) {
+        if (br && dEntC < 52 && takesBranch(p, br)) {
           entrySide = s2.openR ? 1 : -1; entryNear = k < 18;
           idealLat = entrySide * (entryNear ? s2.hw + 6 : t.hw - 2.0);
           enteringShortcut = true;

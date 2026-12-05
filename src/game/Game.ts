@@ -1200,7 +1200,7 @@ export class Game {
         const ps = path.samples;
         for (let i = 0; i < ps.length; i += 6) { if (i === 0) bc.moveTo(X(ps[i].x), Z(ps[i].z)); else bc.lineTo(X(ps[i].x), Z(ps[i].z)); }
         if (path.closed) bc.closePath();
-        bc.strokeStyle = path.id === 0 ? 'rgba(255,255,255,0.82)' : path.isCave ? 'rgba(110,225,255,0.85)' : 'rgba(255,200,80,0.82)';
+        bc.strokeStyle = path.id === 0 ? 'rgba(255,255,255,0.82)' : path.isCave ? 'rgba(110,225,255,0.85)' : path.alt ? 'rgba(196,181,253,0.9)' : 'rgba(255,200,80,0.82)'; // (violet: a Nebenstrecke)
         bc.lineWidth = path.id === 0 ? 3 : 2; bc.setLineDash(path.id === 0 ? [] : [4, 3]); bc.stroke();
       }
       bc.setLineDash([]);

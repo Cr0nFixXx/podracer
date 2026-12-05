@@ -241,6 +241,15 @@ export const THEMES: Record<string, ThemeDef> = {
 // Control points: [x (100m), z (100m), height m, width m]
 export type CP = [number, number, number, number];
 
+/** 2026-12-05 – Nebenstrecke: a long alternative route that leaves the main road and rejoins it much later, on a level of its own
+ *  (`trackBuilder.ts`, block "Nebenstrecken"). Unlike a shortcut (`shortcuts`: the builder looks for a chord that cuts a bend) its
+ *  course is drawn by the designer – read the points off the map of `tools/ci/map.ts`.
+ *  `pts`: [x, z, y] – x and z in the units of `TrackDef.pts`, y = the height in metres as the map prints it ("sample/height"); the
+ *  first and the last point lie ON the main road (fork and merge: the nearest main sample counts, their y is ignored). The builder
+ *  limits the grade to 12 % and lifts a deck that crosses another road until 30 m of air lie between them.
+ *  `kind`: 'deck' = a steel gantry on piers, may cross over other roads (they pass below as underpasses) · 'mine' = a roofed gallery
+ *  in the rock on natural ground, may not cross anything. `hw` = half width in metres (default 14). */
+export interface AltDef { pts: [number, number, number][]; kind: 'deck' | 'mine'; hw?: number }
 export interface TrackDef {
   id: string;
   name: string;
@@ -254,6 +263,8 @@ export interface TrackDef {
    *  length of the gap behind it (m, 0 = none). 2026-11-25: 2–2.6 m high instead of 4–6 m – see `rampProfile` (trackBuilder.ts). */
   ramps: { at: number; len: number; h: number; gap: number }[];
   shortcuts: number[]; // control point index hints
+  /** Nebenstrecken: long alternative routes drawn by the designer (2026-12-05) */
+  alts?: AltDef[];
   obstacles: [number, number, number][]; // from, to, count
   arches: number;
   difficulty: number; // 1..5
@@ -330,15 +341,19 @@ export const TRACKS: TrackDef[] = [
     arches: 6,
   },
   {
-    // Prison orbital crossover at (13, 12): seg 8→9 low (-12 m), seg 14→15 high (+20 m)
+    // 2026-12-05 – rebuilt as a trefoil: three lobes, three crossings on two levels round the middle (see `docs/verlauf/2026-12-05-nextgen-grafik-oovo.md`)
     id: 'oovo', name: 'Oovo-IV-Gefängnis', planet: 'Oovo IV', theme: 'oovo', type: 'circuit', difficulty: 4, setPieces: { gate: [0.38, 0.72] },
-    desc: 'Hochsicherheits-Gefängnismond: sich kreuzende Orbitaldecks, Druckschleusen und Schwerelosigkeitsröhren über dem Abgrund.',
-    pts: [[0,0,0,34],[6,0,0,30],[10,2,-5,26],[12,5,-5,24],[10,7.5,0,24],[8,10,4,26],[9.5,12.2,-10,26],[16.2,12.2,-12,26],[19.5,10,-8,26],[21.5,12.5,4,26],[20,16,12,26],[15.5,16.5,18,26],[13.2,14.8,20,26],[13,9.2,20,26],[15.5,6.8,10,28],[19,7.5,4,26],[22,10.5,0,26],[21,19,2,26],[17,22,-4,28],[13,25,0,26],[9,24,4,28],[6,20,2,28],[3,17,2,26],[0.5,13.5,4,26],[-1,9.5,0,30],[-1,5,0,32]],
-    canyons: [[0.1,0.2],[0.64,0.74],[0.82,0.92]],
-    ramps: [{ at: 0.6, len: 36, h: 2.6, gap: 44 }, { at: 0.88, len: 36, h: 2.6, gap: 44 }],
-    shortcuts: [20],
-    obstacles: [[0.05,0.12,6],[0.74,0.82,6]],
+    desc: 'Hochsicherheits-Gefängnismond: drei Schleifen, die sich auf zwei Ebenen kreuzen, zwei Schwerelosigkeitsröhren, eine Erzkaverne – und zwei lange Nebenstrecken: die Kraterquerung auf Stelzen und der Alte Stollen durch den Fels.',
+    pts: [[10,0,0,36],[14.6,0.1,0,30],[18,1.9,-3,26],[19.3,5.6,-8,24],[17.8,10.3,-14,24],[15.9,15.6,2,24],[12.1,20.2,18,24],[8.6,22.6,14,24],[4.6,23.2,10,26],[1.2,21.6,6,26],[-0.4,18.2,2,26],[0.4,14.6,-4,24],[3.2,11.9,-10,24],[6.3,10.1,-14,24],[12,9,2,24],[17.7,10.1,18,24],[21.4,11.4,12,24],[23.4,12.8,8,24],[23.2,14.4,6,24],[21.2,14.5,4,24],[19,14.4,2,24],[17.4,16,0,24],[19,17.6,-2,24],[22,17.6,-4,24],[23.9,19.5,-6,26],[22,21.4,-8,26],[17,22.2,-10,26],[13.9,21.4,-12,24],[11.9,20.1,-14,24],[8.1,15.7,2,24],[6.2,10.3,18,24],[6.4,5.2,10,26],[6.3,2.2,4,28],[7.6,0.25,0,34]],
+    canyons: [[0.05,0.118],[0.45,0.51],[0.83,0.885]],
+    ramps: [{ at: 0.3, len: 36, h: 2.6, gap: 44 }, { at: 0.93, len: 36, h: 2.6, gap: 44 }],
+    shortcuts: [9],
+    obstacles: [[0.14,0.2,6],[0.74,0.8,6]],
     arches: 8,
+    alts: [
+      { kind: 'deck', hw: 13, pts: [[22.0,14.56,0],[21.2,15.35,17],[20.95,16.2,23],[21.35,16.95,30],[22.0,17.45,37.5],[22.35,18.1,39],[22.35,18.75,37],[21.75,19.15,32],[20.6,19.15,25.9],[19.4,19.15,19.6],[18.15,19.15,13],[17.87,19.27,11.3],[17.75,19.55,9.7],[17.87,19.83,8],[18.15,19.95,6.4],[19.3,19.95,0.3],[20.4,19.95,-5.5],[20.72,20.08,-7.4],[20.85,20.4,-9.3],[20.72,20.72,-11.1],[20.4,20.85,-13],[19.5,20.72,-19.5],[18.75,20.55,-25],[18.15,20.65,-30],[17.5,21.87,0]] },
+      { kind: 'mine', hw: 13, pts: [[6.7,23.6,0],[5.75,22.7,4],[5.3,21.4,1],[5.25,20.0,-3],[4.5,18.6,-5.5],[3.75,17.3,-6],[3.3,16.1,-4],[2.5,15.1,0],[1.8,14.3,5],[1.45,13.75,9],[1.5,12.55,0]] },
+    ],
   },
   {
     // Crystal canyon sprint with soaring crystal-bridge loop at (13.5, 12.5)
@@ -396,13 +411,19 @@ export const TRACKS: TrackDef[] = [
     hazards: [[0.1, 0.95, 14]],
   },
   {
-    id: 'executioner', name: 'Henker-Sprint', planet: 'Oovo IV', theme: 'oovo', type: 'sprint', difficulty: 5, setPieces: { gate: [0.3, 0.58], rotor: [0.88] },
-    desc: 'Durch die Röhren und Hochsicherheitsschleusen des Gefängnismonds: zwei Schwerelos-Zonen und drei Abgrund-Sprünge.',
-    pts: [[0,0,0,34],[6,0,-4,30],[11,2,-8,26],[13,6,-4,24],[11,10,0,26],[13,14,4,28],[17,15,0,24],[21,13,-6,26],[24,15,-10,28],[23,19,-6,24],[26,22,0,30],[30,21,4,32],[34,23,0,34]],
-    canyons: [[0.12, 0.26], [0.5, 0.62], [0.74, 0.84]],
-    ramps: [{ at: 0.34, len: 36, h: 2.6, gap: 46 }, { at: 0.68, len: 36, h: 2.6, gap: 50 }, { at: 0.9, len: 30, h: 2.3, gap: 40 }],
-    shortcuts: [9],
-    obstacles: [[0.28, 0.34, 8], [0.86, 0.92, 6]],
+    // 2026-12-05 – rebuilt: down from the orbital deck into the pit. The loop crosses its own road at (15, 7.4): the leg 4→5 runs
+    // below (-13 m), the leg 12→13 above it (+17 m).
+    id: 'executioner', name: 'Henker-Sprint', planet: 'Oovo IV', theme: 'oovo', type: 'sprint', difficulty: 5, setPieces: { gate: [0.2, 0.62], rotor: [0.9] },
+    desc: 'Vom Orbitaldeck hinab in die Grube: eine Schleife, die sich selbst überquert, zwei Schwerelos-Röhren, drei Abgrund-Sprünge – und zwei lange Nebenstrecken durch den Stollen und über die Hochbahn.',
+    pts: [[0,0,0,34],[5,0,-2,30],[9.5,0.8,-6,26],[13,3,-10,26],[15,7,-13,24],[14.5,11,-12,26],[11.5,14,-6,26],[7.5,14.5,0,26],[4.5,12,6,24],[4.0,10.2,8,24],[4.2,8.4,10,24],[7,6.2,14,26],[11,6.6,18,26],[17.5,8.5,14,24],[20.5,11.5,6,26],[21,15.5,-2,26],[18.5,18.5,-10,24],[19.5,21.5,-16,24],[23,22.5,-22,26],[27,21,-26,28],[30.5,22.5,-30,30],[34,25,-34,34]],
+    canyons: [[0.05, 0.14], [0.47, 0.54], [0.8, 0.86]],
+    ramps: [{ at: 0.31, len: 36, h: 2.6, gap: 46 }, { at: 0.7, len: 36, h: 2.6, gap: 50 }, { at: 0.93, len: 30, h: 2.3, gap: 40 }],
+    shortcuts: [], // (the two Nebenstrecken are the choices of this track; a builder-found chord would run through the merge of the gallery)
+    obstacles: [[0.16, 0.22, 6], [0.86, 0.92, 6]],
+    alts: [
+      { kind: 'mine', hw: 13, pts: [[14.25,11.77,0],[13.13,12.34,-13],[12.25,12.5,-14],[11.07,12.3,-16],[9.85,11.86,-18],[8.6,11.55,-19],[7.4,11.75,-19],[6.3,12.0,-18],[5.5,11.75,-16],[4.85,11.15,-13],[3.99,10.07,0]] },
+      { kind: 'deck', hw: 13, pts: [[21.33,14.77,0],[21.6,16.3,-5],[22.1,17.5,0],[22.75,18.8,3],[22.9,20.3,5],[22.65,21.6,6],[22.5,22.7,6.5],[22.6,23.9,4],[23.3,24.85,-2],[24.6,25.25,-11],[25.9,24.9,-21],[27.0,24.1,-31],[27.9,23.3,-41],[29.49,22.45,0]] },
+    ],
     arches: 6,
   },
 ];
