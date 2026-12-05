@@ -32,7 +32,7 @@ import { FLIGHT_BAND, FLIGHT_LOOK, FLIGHT_SPEED, buildIntroFlight, type FlightPo
 import { TrackLayer, TRACK_FADE_IN, TRACK_SEG, trackLife } from '../../src/game/groundTracks';
 import { SandField, SAND_DEPTH, SAND_RIM, SAND_SNAP, sandFromTracks, sandGrid, sandRim } from '../../src/game/sandField';
 import { WakeLayer, WaveField, FOAM_LIFE, WAVE_DEPTH, WAVE_RANGE, WAVE_RIM, WAVE_SPEED, foamAfter, waveRim } from '../../src/game/waterField';
-import { ambientCount, snowFlakes, SNOW_CAP, SNOW_SIZE, Particles, DISC, PUFF, STREAK, MOON_DUST_ROOM, MOON_WAKE_REACH, WHIRL_K, WHIRL_R, WHIRL_W, dustShade, moonDustRoom, moonWakeFar, readStyle, whirlOffset, whirlStyle } from '../../src/game/particles';
+import { ambientCount, snowFlakes, SNOW_CAP, SNOW_SIZE, Particles, DISC, PUFF, STREAK, MINE_MOTES, MOON_DUST_ROOM, MOON_WAKE_REACH, WHIRL_K, WHIRL_R, WHIRL_W, dustShade, mineMotes, moonDustRoom, moonWakeFar, readStyle, whirlOffset, whirlStyle } from '../../src/game/particles';
 import { DRIFT_GROUND, DRIFT_SNOW, DRIFT_TINT } from '../../src/game/terrainMaterial';
 import { flyerGeometry, flyerPlan, flyerTotal, FLYERS_BEFORE } from '../../src/game/flyerGeo';
 import { addFlyers, flyerSpots } from '../../src/game/flyers';
@@ -3371,6 +3371,25 @@ test('moon dust: a Gegner\'s wake over regolith is seen from afar – it is thro
   for (let d = 0, last = 1; d <= 300; d += 5) { const f = moonWakeFar(d, true, true); if (f > last + 1e-9) { ok(false, `at ${d} m more of the wake is thrown (${f}) than 5 m closer (${last})`); break; } last = f; }
   // the dust trail and the spray of the other worlds end where they ended; „Niedrig" has the dust trail of before and no room for more
   eq([moonWakeFar(100, false, true), moonWakeFar(100, true, false)], [0, 0], 'share of the wake at 100 m [off regolith · shader detail 0]:');
+});
+
+test('moon dust: dust hangs in the air of the mines of Oovo IV – motes of 8–18 cm that barely move, drawn as strokes while the camera flies past them, in the light of the sodium lamps; none outside a mine, in a cave of another world or with shader detail 0', () => {
+  eq([mineMotes(true, 3, true, true), mineMotes(true, 1, true, true), mineMotes(false, 3, true, true), mineMotes(true, 3, false, true), mineMotes(true, 3, true, false)], [MINE_MOTES, 0, 0, 0, 0],
+    'motes per frame [mine on a moon · station tunnel · open road · cave of another world · shader detail 0]:');
+  ok(MINE_MOTES >= 4 && MINE_MOTES <= 12, `${MINE_MOTES} motes per frame – too few are not seen, too many are a snowfall`);
+  const P = new Particles(1, MOON_DUST_ROOM, 1), shade = dustShade(true, 3, 1, new GPU3.Color());
+  const recs = dustRecords(P, () => { P.alpha.update(1 / 60); for (let i = 0; i < 200; i++) P.mote(DUST_P, DUST_C, shade); });
+  eq(recs.length, 200, 'motes spawned by 200 calls:');
+  ok(recs.every(r => r.style === STREAK), 'a mote is not drawn as a stroke – at 120 m/s a dot is not seen');
+  ok(recs.every(r => r.s0 >= 0.08 - 1e-6 && r.s0 <= 0.18 + 1e-6 && r.s1 <= r.s0), `a mote is ${Math.min(...recs.map(r => r.s0)).toFixed(3)} … ${Math.max(...recs.map(r => r.s0)).toFixed(3)} m wide`);
+  ok(recs.every(r => r.life >= 1 && r.life <= 2), `a mote lives ${Math.min(...recs.map(r => r.life)).toFixed(2)} … ${Math.max(...recs.map(r => r.life)).toFixed(2)} s`);
+  // it hangs: no gravity, no drag, a slow drift
+  ok(recs.every(r => Math.hypot(r.vx, r.vy, r.vz) < 1 && r.grav === 0 && r.drag === 0), 'a mote does not hang in the air');
+  ok(recs.some(r => Math.hypot(r.vx, r.vy, r.vz) > 0.2), 'the motes do not drift at all');
+  // the light of the sodium lamps, and bright enough to show against the dark rock
+  ok(recs.every(r => r.r > r.g * 1.2 && r.g > r.b * 1.2), 'a mote in a mine is not warm');
+  ok(recs.every(r => lumOf(r) > 1.5 * lumOf(DUST_C) && Math.max(r.r, r.g, r.b) < 0.9), `a mote has the brightness ${lumOf(recs[0]).toFixed(2)} (the dust on the ground: ${lumOf(DUST_C).toFixed(2)})`);
+  const P0 = new Particles(1, 0, 0); eq(dustRecords(P0, () => { for (let i = 0; i < 20; i++) P0.mote(DUST_P, DUST_C, shade); }).length, 0, 'motes with shader detail 0:');
 });
 console.log(failed ? `\n${failed} unit check(s) FAILED, ${passed} passed.` : `All ${passed} unit checks passed.`);
 process.exit(failed ? 1 : 0);

@@ -335,3 +335,24 @@ Auftrag: „feiner aufwirbelnder mondstaub".
 **Nicht geprüft:** Bewegung – gesehen wurden Standbilder aus der echten Spielschleife: ob der Wirbel in Bewegung als Wirbel wirkt · Bildrate · „Ultra" am Gaming-PC · der kalte Ton im Stationstunnel der Abkürzung (nur die Unit-Prüfung) · ein volles Feld von acht Pods dicht beieinander am Start (der Pool überschreibt dann die ältesten Partikel).
 
 **Nicht gemacht:** Staubfahnen der Gegner jenseits von 62 m auf den anderen Welten (siehe oben, `TODO.md`).
+
+### 10 – Oovo IV: Staub in der Luft der Bergwerke
+Auftrag: „mehr atmosphere, mehr beklemmung" und „feiner aufwirbelnder mondstaub".
+
+**Entscheidung:** Die Bergwerke waren dunkel und leer. Jetzt hängt Staub in ihrer Luft. Erst live im Browser ausprobiert (ohne Änderung am Code), dann eingebaut, weil das Bild klar gewann: die Höhle bekommt Tiefe, und man sieht das Tempo.
+
+- **Was es ist:** Staubkörner von 8–18 cm, die fast stillstehen und im Licht der Natriumlampen warm leuchten. Weil die Kamera an ihnen vorbeifliegt, erscheinen sie als kurze Striche (`STREAK`, dieselbe Technik wie die Funken).
+- **Wo:** nur in Höhlen (`tun` 3) unter ihrem Dach, nur auf Strecken mit Regolith – also Erzkaverne, Stollen und Höhlenabzweig beider Oovo-Strecken. Die Höhlen der anderen Welten bleiben, wie sie waren.
+- **Wie viele:** 8 je Bild auf „Hoch" (mal Partikel-Einstellung), verteilt über die Höhle 12–140 m voraus, 0,5–16 m über der Fahrbahn; rund 720 gleichzeitig. Kein neuer Zeichenaufruf (weicher Partikel-Pool, der auf diesen Strecken 5200 Plätze mehr hat).
+- **„Niedrig"** (Shader-Detail 0): keine.
+- Code: `Particles.mote`, `mineMotes` / `MINE_MOTES` (`particles.ts`), der Aufruf am Anfang von `Game.updateVisuals`.
+
+**Geprüft:**
+
+| Was | Ergebnis |
+|---|---|
+| Unit-Prüfung `moon dust: dust hangs in the air of the mines …` (neu) | nur im Bergwerk eines Mondes und ab Shader-Detail 1 · 8–18 cm, 1–2 s, ohne Schwerkraft, langsame Drift · als Strich gezeichnet · warm und heller als der Staub am Boden |
+| Bilder im eingebauten Browser, Rundkurs, Erzkaverne (`plough_7400_0_120_1.6_2`) | WebGPU bei voller Auflösung und WebGL2 bei Standard-Auflösung: warme Striche in der ganzen Höhle, 1035 lebende im Harness (das 1,5-mal so viel wirft wie das Spiel); auch von schräg oben angesehen. Konsole ohne Fehler |
+| `npm run check` | grün: 233 Unit-Prüfungen, Pod-Audit, alle 13 Strecken |
+
+**Nicht geprüft:** Bewegung – ob die Striche bei 120 m/s als Staub wirken oder als Funkenregen stören · Stollen und Höhlenabzweig (Nebenstrecken; derselbe Code, kein eigenes Bild) · Bildrate · „Ultra" am Gaming-PC.

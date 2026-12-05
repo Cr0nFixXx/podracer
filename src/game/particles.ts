@@ -57,6 +57,10 @@ export const moonDustRoom = (hasRegolith: boolean, shaderDetail: number) => (has
  *  0 … 1 – 0 off regolith and with shader detail 0 („Niedrig": the dust trail of before, whose pool has no room for wakes out there). */
 export const MOON_WAKE_REACH = 260, MOON_WAKE_FADE = 90;
 export const moonWakeFar = (dist: number, onRegolith: boolean, fine: boolean) => (onRegolith && fine ? Math.min(1, Math.max(0, (MOON_WAKE_REACH - dist) / MOON_WAKE_FADE)) : 0);
+/** Dust hangs in the air of the mines of a moon (2026-12-05): how many motes are spawned ahead of the player per frame at a particle
+ *  amount of 1 – in a cave (`tun` 3) under its roof, on a track with regolith, from shader detail 1. */
+export const MINE_MOTES = 8;
+export const mineMotes = (roofed: boolean, tun: number, hasRegolith: boolean, fine: boolean) => (roofed && tun === 3 && hasRegolith && fine ? MINE_MOTES : 0);
 /** The light the (unlit) moon dust stands in, as a factor on its colour: the sky in the open (`light` 0 … 1, as for the snow); under
  *  a roof the lamps of the place – the sodium yellow of a mine (`tun` 3), the cold white of a station tunnel. */
 export const dustShade = (roofed: boolean, tun: number, light: number, out: THREE.Color) => (!roofed ? out.setRGB(light, light, light) : tun === 3 ? out.setRGB(0.59, 0.41, 0.235) : out.setRGB(0.435, 0.475, 0.56));
@@ -260,7 +264,7 @@ const UP_V = new THREE.Vector3(0, 1, 0), ZERO_V = new THREE.Vector3();
 //  show against the snow. So the thrown snow is a shaded blue-grey mass that lightens as it thins out, with white clumps flying in it.)
 const C_SNOW = new THREE.Color(0.27, 0.35, 0.51), C_SNOW_LIT = new THREE.Color(0.62, 0.69, 0.82), C_CLUMP = new THREE.Color(0.96, 0.98, 1), C_POWDER = new THREE.Color(0.46, 0.54, 0.68);
 /** moon dust, as factors on the wake colour of the regolith: the grains that glint and the dull ones, the wisps, the billows, the haze */
-const MOON_LIGHT = 2.6, MOON_DULL = 1.2, MOON_WISP = 1.25, MOON_BODY = 1.0, MOON_HAZE = 0.9;
+const MOON_LIGHT = 2.6, MOON_DULL = 1.2, MOON_WISP = 1.25, MOON_BODY = 1.0, MOON_HAZE = 0.9, MOON_MOTE = 4.5;
 const C_SPRAY = new THREE.Color(0.74, 0.8, 0.86), C_SPLASH = new THREE.Color(0.86, 0.9, 0.95), C_AB0 = new THREE.Color(2.2, 2.3, 2.6);
 
 export class Particles {
@@ -405,6 +409,15 @@ export class Particles {
       _c.copy(col).multiplyScalar(MOON_HAZE).multiply(shade);
       this.alpha.spawn(_p, _v, 3.8 + Math.random() * 1.4, 3, 8 + Math.random() * 3, _c, _c, alpha * 0.16 * veil, 1.2, -0.08, PUFF);
     }
+  }
+  /** 2026-12-05 – one mote of the dust that hangs in the air of a mine: a speck of 8–18 cm that barely moves. It is drawn as a
+   *  stroke while the camera flies past it (`STREAK`): the air of the mine is seen, and the speed in it. `shade` = the light of the
+   *  place (`dustShade`). Only with shader detail ≥ 1. */
+  mote(p: THREE.Vector3, col: THREE.Color, shade: THREE.Color = WHITE) {
+    if (!this.fine) return;
+    _v.set((Math.random() - 0.5) * 1.2, (Math.random() - 0.5) * 0.5, (Math.random() - 0.5) * 1.2);
+    _c.copy(col).multiplyScalar(MOON_MOTE).multiply(shade);
+    this.alpha.spawn(p, _v, 1.05 + Math.random() * 0.9, 0.08 + Math.random() * 0.1, 0.08, _c, _c, 0.8, 0, 0, STREAK);
   }
   /** Rooster tail of fine spray thrown up from a wet road – taller and denser with speed. */
   spray(p: THREE.Vector3, vel: THREE.Vector3, speed: number, alphaScale = 1, col: THREE.Color = C_SPRAY) {

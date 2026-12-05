@@ -21,7 +21,7 @@ import { buildTrack, type TrackData } from './trackBuilder';
 import { buildWorld, type World, worldTextureSpecs } from './world';
 import { makeSky, sunDirection } from './sky';
 import { buildPodModel, setPodLodScale } from './podModel';
-import { Particles, dustShade, moonDustRoom, moonWakeFar } from './particles';
+import { Particles, dustShade, mineMotes, moonDustRoom, moonWakeFar } from './particles';
 import { PostFX, shaftsOn } from './post';
 import { AudioFX, boostAlarmLevel, type WorldAudioState } from './audio';
 import { buildIntroFlight, type FlightPose, type IntroFlight } from './introFlight';
@@ -123,7 +123,7 @@ export class Game {
   // Pre-allocated scratch math objects (zero per-frame GC allocations!)
   tmpV = new THREE.Vector3(); tmpV2 = new THREE.Vector3(); tmpV3 = new THREE.Vector3();
   tmpQ = new THREE.Quaternion(); tmpQ2 = new THREE.Quaternion(); tmpC = new THREE.Color(); dustCol = new THREE.Color(); barrierGlow = new THREE.Color();
-  private snowLight = 1; private moonShade = new THREE.Color(1, 1, 1);
+  private snowLight = 1; private moonShade = new THREE.Color(1, 1, 1); private moonDusty = false; // (a track with regolith)
   /** methane rain (Malastare): colour of the spray off the wet road and of the flames a boost lights in the rain; null = water */
   private methaneSpray: THREE.Color | null = null; private methaneFlame: THREE.Color | null = null;
   lifeAudio: LifeAudio = { bird: 0, herd: 0, crawler: 0 };
@@ -209,7 +209,8 @@ export class Game {
 
     // particles
     // (room in the soft pool: a powder field for the snow the pods plough up, a track with regolith for the fine moon dust)
-    this.particles = new Particles(gfx.particles, (this.td.snow ? 1400 : 0) + moonDustRoom(trackHasSurface(this.td.paths, 'regolith'), gfx.shaderDetail ?? 1), gfx.shaderDetail ?? 1);
+    this.moonDusty = trackHasSurface(this.td.paths, 'regolith');
+    this.particles = new Particles(gfx.particles, (this.td.snow ? 1400 : 0) + moonDustRoom(this.moonDusty, gfx.shaderDetail ?? 1), gfx.shaderDetail ?? 1);
     this.particles.initAmbient(theme.ambient, build.wind, Math.max(1, build.ambMax / 0.45), build.methane ? METHANE.rain : undefined);
     // 2026-11-23 (user): on Malastare it rains methane – green drops, wetness, spray, lightning and lens drops; the boost sets it alight
     if (build.methane) { this.methaneSpray = new THREE.Color(0.5, 0.72, 0.3); this.methaneFlame = new THREE.Color(METHANE.flame).multiplyScalar(1.25); this.sky.uniforms.flashCol.value.setRGB(...METHANE.flash); }
@@ -633,6 +634,20 @@ export class Game {
           let k = pl.idx + 12 + Math.floor(Math.random() * 60); k = path.closed ? k % S.length : Math.min(S.length - 1, k);
           const s = S[k], a = Math.random() * Math.PI * 2, r = (0.25 + Math.random() * 0.75) * (s.hw + 0.5);
           this.particles.add.spawn(this.tmpV.set(s.x + s.rx * Math.cos(a) * r, s.y + 7 + Math.sin(a) * r * 0.8, s.z + s.rz * Math.cos(a) * r), ZERO, 1.1, 0.2, 0.2, this.barrierGlow, this.barrierGlow, 0.6, 0, 0);
+        }
+      }
+    }
+    // 2026-12-05 – Oovo IV (user: "mehr atmosphere", "feiner aufwirbelnder mondstaub"): dust hangs in the air of the mines. Motes in
+    // the light of the sodium lamps are spawned across the cave ahead of the player and streak past the camera.
+    { const pl = this.player, path = this.td.paths[pl.path], S = path.samples, s0 = S[pl.idx];
+      let n = dt > 0 && s0 ? mineMotes(s0.roof > 0 && !pl.upper, s0.tun ?? 0, this.moonDusty, this.particles.fine) * this.particles.amount * this.particles.rateScale : 0;
+      if (n > 0) {
+        const col = this.wakeColor(surfaceOf(SURF.regolith)) ?? this.dustCol; dustShade(true, 3, 1, this.moonShade);
+        for (n = Math.floor(n) + (Math.random() < n % 1 ? 1 : 0); n > 0; n--) {
+          let k = pl.idx + 6 + Math.floor(Math.random() * 64); k = path.closed ? k % S.length : Math.min(S.length - 1, k);
+          const s = S[k]; if (!(s.roof > 0 && s.tun === 3)) continue; // the cave ends ahead
+          const lat = (Math.random() * 2 - 1) * (s.hw - 1);
+          this.particles.mote(this.tmpV.set(s.x + s.rx * lat, s.y + s.ramp + 0.5 + Math.random() * Math.min(16, s.roof - 2), s.z + s.rz * lat), col, this.moonShade);
         }
       }
     }
