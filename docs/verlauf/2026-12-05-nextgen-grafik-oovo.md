@@ -138,3 +138,29 @@ Auftrag: „echtes fluides wasser (aktuell nur textur), welches wellen wirft und
 - `npm run check` grün: 209 Unit-Prüfungen (neun neue), Pod-Audit, alle 13 Strecken; die Zeilen von Oovo IV und Henker-Sprint sind unverändert.
 
 **Nicht geprüft:** Bildrate · Wellen und Schaum in Bewegung (gesehen wurden Standbilder) · „Ultra" am Gaming-PC · ein volles Feld von elf Pods · Regen und Sturm (höhere Dünung) · die Cockpit-Kamera · ob beim ersten Flug über einen See Pipelines nachkompiliert werden · der zweite See von Aquilaris und der Sumpf von Methan-Derby. **Aufgefallen, nicht verändert:** auf Aquilaris ist das Meer rechts der Strecke aus manchen Blickwinkeln flächig hell (der bedeckte Himmel im Spiegel) – mit ausgeschaltetem Regler sieht es genauso aus.
+
+### 6 – Mehr und feinerer Schnee
+Auftrag: „mehr und feinerer schnee".
+- **Schneefall** (`particles.ts → initAmbient`, Zweig `snow`): vorher bis zu 4200 gleich große, weiche Scheiben von 27 cm (bei Wind 40 cm), alle gleich schnell. Jetzt:
+  - **mehr:** viermal so viele Flocken auf „Hoch" und „Ultra", doppelt so viele auf „Mittel", „Niedrig" unverändert (`snowFlakes`, höchstens 16 000). Im Standardwetter der Eiswelt: 15 600 auf „Ultra", 10 400 auf „Hoch" (vorher 3 900 und 2 600).
+  - **feiner:** jede Flocke hat ihre eigene Breite zwischen 4 und 17 cm; die meisten sind klein (die mittlere 7 cm). Trotz der größeren Zahl bedecken sie weniger Bildfläche als vorher.
+  - **zwei Tiefen:** 55 % der Flocken fallen in einem Kasten von 44 m um die Kamera (feiner Schnee direkt vor der Nase), der Rest füllt die Ferne. Ferne Flocken werden nie kleiner als etwa zwei Pixel, dafür blasser – die Ferne füllt sich mit feinen Tupfern.
+  - **Bewegung:** eigene Fallgeschwindigkeit und eigenes Flattern je Flocke; dazu wirbelt die Luft selbst (benachbarte Flocken werden gemeinsam getragen, bei Wind weiter). Quer zur Blickrichtung wird eine Flocke zum kurzen Strich (höchstens 4,5 × ihre Breite): bei 110 m/s fliegt der Schnee sichtbar auf einen zu, ohne wie Regen auszusehen. Flocken taumeln – ihre Helligkeit schwankt leicht.
+  - **Sichtbarkeit:** weiße Flocken vor weißem Schnee und hellem Himmel sieht man nicht. Jede Flocke hat einen eigenen Ton zwischen schattigem Blaugrau und Weiß; nachts werden sie mit der Szene dunkler.
+- **Schneefegen** (Regler „Dynamischer Boden und Wasser", wie die Sandschleier): der Wind treibt Schleier aus Schnee über Schnee, Pulverschnee, Eis, Eissee, das Gelände der Eiswelt und die 3D-Schneedecke (nicht im Graben). Über blankem Eis ist der Schleier weiß – dort fällt er am stärksten auf.
+- **Aufgewirbelter Schnee** (ab Shader-Details „Mittel"): hinter jedem Pod über Schnee stieben Eiskristalle auf (kleine Tupfer, halb schattig, halb weiß, die langsam sinken), und ein dünner Pulverschleier bleibt drei Sekunden über der Bahn stehen. Beim Pflügen durch Pulverschnee sprüht über der Bugwelle ein feiner Schauer aus Kristallen.
+- **Was der erste Versuch falsch machte:** Flocken von 2–10 cm waren unsichtbar. Ein Punkt der Breite w ist in der Entfernung d nur `w · halbe Bildhöhe / d` Pixel breit – 4 cm in 12 m sind 1,6 Pixel, mit weichem Rand und in Weiß auf Weiß nichts. Erst größere Flocken, eine Mindestgröße in Pixeln und der eigene Ton je Flocke machten den Schneefall sichtbar.
+
+**Geprüft:**
+
+| Was | Ergebnis |
+|---|---|
+| Unit-Prüfungen `finer snow: …` (zwei) | „Niedrig" behält seine Flockenzahl, „Mittel" × 2, „Hoch" und „Ultra" × 4, Regen / Staub / Glut unverändert; die größte Flocke ist schmaler als die alte, die mittlere höchstens ein Viertel davon; alle Flocken zusammen bedecken weniger Fläche als vorher · Schleier auf Schnee, Pulverschnee, Eis und Eissee, über Eis in Weiß; Sand unverändert |
+| Frostspalt-Ring, „Ultra", WebGPU, Standardwetter (Schnee 0,6) | 15 600 Flocken. Im Flug feine graue Striche vor Himmel und Schnee, stehend Tupfer verschiedener Größe; Schneefegen als weiße Schlieren über dem Eis und als weiche helle Bänder über der Schneestrecke; Schneestaub hinter dem Pod |
+| Pulverschneefeld (Flug bis Streckenpunkt 3450) | Graben, Bugwelle, Kristalle über der Bugwelle |
+| WebGL2 (`&webgl`) | gleiches Bild, Konsole ohne Fehler |
+| „Hoch" (`fx=1`) | 10 400 Flocken, kein Schneefegen (der Regler steht dort auf „Aus") |
+
+- `npm run check` grün: 211 Unit-Prüfungen (zwei neue), Pod-Audit, alle 13 Strecken; die Zeilen von Oovo IV und Henker-Sprint sind unverändert.
+
+**Nicht geprüft:** Bildrate · Schneefall und Schneefegen in Bewegung (gesehen wurden Standbilder) · Nacht (ob die Flocken dunkel genug sind) · voller Schneesturm und klares Wetter · Heulerschlucht-Sprint · „Niedrig" und „Mittel" im Bild · „Ultra" am Gaming-PC.

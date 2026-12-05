@@ -67,7 +67,7 @@ export interface SurfaceOpts {
   sand?: SandLook;
   /** 2026-12-05 – drifting sand: colour of the veils the wind drives over this ground and how much of them it carries (0 … 1),
    *  see `driftVeil` in terrainMaterial.ts */
-  drift?: { color: string; amount: number };
+  drift?: { color: string; amount: number; /** how much of the ground's colour a full veil replaces (default `DRIFT_TINT`) */ tint?: number };
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -212,7 +212,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   if (snowAmt > 0) col = mix(col, vec3(0.9, 0.94, 1.0), snowM);
   // ---- dynamic ground (2026-12-05): veils of sand in the wind; a trough is darker than the ground beside it, a rim lighter ----
   const veil: N = o.drift ? driftVeil(wpos, dist).mul(o.drift.amount) : null;
-  if (veil) col = mix(col, color(o.drift!.color), veil.mul(DRIFT_TINT));
+  if (veil) col = mix(col, color(o.drift!.color), veil.mul(o.drift!.tint ?? DRIFT_TINT));
   if (relief) col = col.mul(relief.h.mul(SAND_SHADE).add(1.0));
   if (o.cloud) col = col.mul(cloudShade(o.cloud));
   mat.colorNode = col;

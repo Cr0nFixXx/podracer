@@ -28,6 +28,8 @@ import { FLIGHT_BAND, FLIGHT_LOOK, FLIGHT_SPEED, buildIntroFlight, type FlightPo
 import { TrackLayer, TRACK_FADE_IN, TRACK_SEG, trackLife } from '../../src/game/groundTracks';
 import { SandField, SAND_DEPTH, SAND_RIM, SAND_SNAP, sandFromTracks, sandGrid, sandRim } from '../../src/game/sandField';
 import { WakeLayer, WaveField, FOAM_LIFE, WAVE_DEPTH, WAVE_RANGE, WAVE_RIM, WAVE_SPEED, foamAfter, waveRim } from '../../src/game/waterField';
+import { ambientCount, snowFlakes, SNOW_CAP, SNOW_SIZE } from '../../src/game/particles';
+import { DRIFT_GROUND, DRIFT_SNOW, DRIFT_TINT } from '../../src/game/terrainMaterial';
 import { flyerGeometry, flyerPlan, flyerTotal, FLYERS_BEFORE } from '../../src/game/flyerGeo';
 import { addFlyers, flyerSpots } from '../../src/game/flyers';
 import * as GPU3 from 'three/webgpu';
@@ -2172,6 +2174,37 @@ test('water: a pod close over a lake presses the water under both engine banks �
   eq(SURFACES.filter(s => splashes(s)).map(s => s.id).sort(), ['methane', 'mirror', 'swamp', 'water'], 'surfaces whose water is pressed:');
 });
 
+test('finer snow: „Niedrig" keeps its count of flakes, the other presets get two to four times as many – rain, dust and embers are unchanged', () => {
+  const old = (amount: number, dense: number) => Math.max(1, Math.min(4200, Math.floor(1500 * amount * dense)));
+  for (const dense of [1, 1.73, 2.2]) {
+    eq(ambientCount('snow', PRESETS.low.particles, dense), old(PRESETS.low.particles, dense), `snow on „Niedrig", weather × ${dense}:`);
+    for (const t of ['rain', 'dust', 'embers', 'spores', 'sparkle']) for (const pr of ['low', 'medium', 'high', 'ultra'] as const) eq(ambientCount(t, PRESETS[pr].particles, dense), old(PRESETS[pr].particles, dense), `${t} on ${pr}, weather × ${dense}:`);
+  }
+  const twice = ambientCount('snow', PRESETS.medium.particles, 1.73) / old(PRESETS.medium.particles, 1.73), most = ambientCount('snow', PRESETS.ultra.particles, 1.73) / old(PRESETS.ultra.particles, 1.73);
+  ok(twice > 1.95 && twice < 2.05, `„Mittel": ${twice.toFixed(2)} × the flakes of before, expected 2 ×`);
+  ok(ambientCount('snow', PRESETS.high.particles, 1.73) > 3.9 * old(PRESETS.high.particles, 1.73), `„Hoch": ${ambientCount('snow', PRESETS.high.particles, 1.73)} flakes, before ${old(PRESETS.high.particles, 1.73)}`);
+  ok(most > 3.5, `„Ultra": ${most.toFixed(2)} × the flakes of before`);
+  ok(ambientCount('snow', 3, 3) === SNOW_CAP && ambientCount('snow', 0, 1) === 1, 'the count is not capped or not at least 1');
+  // finer: the widest flake is narrower than the old one (0.27 m); half of the flakes are no wider than a quarter of it
+  // (the width grows with the square of a random number: the median flake has a quarter of the range)
+  const median = SNOW_SIZE[0] + 0.25 * (SNOW_SIZE[1] - SNOW_SIZE[0]);
+  ok(SNOW_SIZE[1] < 0.27 && median <= 0.27 / 3.5, `flakes ${SNOW_SIZE[0]} … ${SNOW_SIZE[1]} m wide, median ${median.toFixed(3)} m – the old flake was 0.27 m`);
+  // … and although there are more of them, they cover less of the picture than the old ones did (mean of the squared width × count)
+  const meanSq = (() => { let s = 0; for (let k = 0; k < 1000; k++) { const h = (k + 0.5) / 1000, w = SNOW_SIZE[0] + h * h * (SNOW_SIZE[1] - SNOW_SIZE[0]); s += w * w; } return s / 1000; })();
+  ok(snowFlakes(1.5) * meanSq < 0.27 * 0.27, `area of the flakes: ${(snowFlakes(1.5) * meanSq).toFixed(4)} m² per old flake of ${(0.27 * 0.27).toFixed(4)} m²`);
+});
+test('finer snow: the wind drives veils of snow over snow, powder and ice – over ice they are snow, not ice', () => {
+  for (const id of ['snow', 'powder', 'ice', 'icelake'] as const) ok((SURFACES[SURF[id]].tex?.drift ?? 0) >= 0.8, `${id}: no spindrift (drift ${SURFACES[SURF[id]].tex?.drift})`);
+  for (const id of ['ice', 'icelake'] as const) {
+    const c = new THREE.Color(SURFACES[SURF[id]].tex?.driftColor ?? '#000000');
+    ok(Math.min(c.r, c.g, c.b) > 0.85, `${id}: the veil is ${SURFACES[SURF[id]].tex?.driftColor} – it must be the white of snow`);
+  }
+  ok(DRIFT_GROUND.includes(THEMES.ice.ground), 'the ground beside the track of the ice world carries no spindrift');
+  ok(DRIFT_SNOW > DRIFT_TINT && DRIFT_SNOW <= 1, `a veil of snow replaces ${DRIFT_SNOW} of the ground's colour, a veil of sand ${DRIFT_TINT} – white on white needs more`);
+  // sand and the dry worlds keep what they had
+  eq([SURFACES[SURF.sand].tex?.drift, SURFACES[SURF.sand].tex?.driftColor, DRIFT_GROUND.includes(THEMES.desert.ground)], [1, undefined, true], 'sand [drift, own colour, ground beside the track]:');
+  ok(!SURFACES[SURF.rock].tex?.drift && !SURFACES[SURF.road].tex?.drift, 'rock or the built road carries veils');
+});
 /* ---- 2026-11-23, user: "Schwerelosigkeitsüberarbeitung: zentrale mittige Anziehung. Wenn gelenkt wird, wird man danach zurückgezogen
  *      so wie im echten Spiel auch (wie ein Gummiband)" ----
  * Decisions: a spring to the tube's centre axis, sideways and in height; steering and climb / sink push the pod up to about 70 % of the

@@ -786,6 +786,7 @@ export class Game {
           if (wet || wk === 'spray') this.particles.spray(this.tmpV, this.tmpV2, sp, (wet ? this.wet : 0.9) * (p.isPlayer ? 1 : 0.85) * near, wet && this.methaneSpray ? this.methaneSpray : undefined);
           else if (wk !== 'none') {
             this.particles.trail(this.tmpV, this.tmpV2, wkCol ?? this.tmpC, sp, (wkCol ? aD / Math.max(0.35, this.dustAmt) : aD) * powder, near);
+            if (sfw.id === 'snow' || sfw.id === 'powder') this.particles.snowDust(this.tmpV, this.tmpV2, sp, (p.isPlayer ? 1 : 0.4) * near, this.snowLight); // ice crystals and powder haze
             if (wk === 'embers' && this.particles.chance(0.22)) this.particles.sparks(this.tmpV, UP, p.vel, 2);
           }
           if (plough > 0.06 && (p.isPlayer || dist < 160)) { // at the nose of the engine, in the upper half of the snow it hits
@@ -882,6 +883,7 @@ export class Game {
       const k = Math.max(0, Math.min(1, (s.rain - 0.1) / 0.3));
       this.dustCol.copy(this.dustBase).lerp(this.tmpC.set('#c9d6e0'), k * 0.75).multiplyScalar(1 - 0.55 * s.dark);
       this.snowLight = 1 - 0.6 * s.dark; // brightness of the (unlit) snow the pods plough up
+      this.particles?.setAmbientLight(this.snowLight); // … and of the flakes that fall
       this.lightLevel = Math.max(0, Math.min(1, (s.dark - 0.35) / 0.2));
       if (this.envInit && this.state === 'race' && this.messageT <= 0) {
         if (s.sev > 0.45 && this.sevPrev <= 0.45) this.showMsg(e.gust === 'dust' ? 'STURM ZIEHT AUF' : e.gust === 'snow' ? 'SCHNEESTURM ZIEHT AUF' : b.methane ? 'METHANGEWITTER ZIEHT AUF' : 'UNWETTER ZIEHT AUF', 2.4);

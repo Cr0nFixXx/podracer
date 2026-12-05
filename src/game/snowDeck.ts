@@ -10,6 +10,7 @@ import * as TSLmod from 'three/tsl';
 import { DS } from './trackBuilder';
 import { SNOW_CELL, SNOW_FLOOR, SNOW_MAX, SNOW_SUB, type SnowField } from './snowField';
 import { macroTexture } from './textures';
+import { DRIFT_SNOW, driftVeil } from './terrainMaterial';
 
 // TSL typings are stricter than the runtime → loosely typed on purpose (see CLAUDE.md)
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -23,7 +24,8 @@ export const SNOW_RIM = 0.34, SNOW_RIM_MAX = 0.8;
 
 export interface SnowDeck { /** uploads the snow field where pods have cut since the last call */ update: () => void }
 
-export function buildSnowDeck(snow: SnowField, geoQ: number, group: THREE.Group, disp: { dispose: () => void }[]): SnowDeck {
+/** `drift` (graphics setting `surfaceSim` > 0): the wind drives veils of loose snow over the drifts (terrainMaterial.ts → `driftVeil`). */
+export function buildSnowDeck(snow: SnowField, geoQ: number, group: THREE.Group, disp: { dispose: () => void }[], drift = false): SnowDeck {
   const texs: { tex: THREE.DataTexture; img: Uint8Array; run: { data: Uint8Array; dirty: boolean } }[] = [];
   const q = geoQ >= 2 ? 1 : 2; // cells per vertex ("Niedrig": every second cell)
   for (const run of snow.runs) {
@@ -57,10 +59,12 @@ export function buildSnowDeck(snow: SnowField, geoQ: number, group: THREE.Group,
     // hollow (+) or crest (−): the neighbours stand higher or lower than this point
     const cav: N = clamp(hx1.add(hx0).add(hz1).add(hz0).sub(h0.mul(4)).mul(4.0), -1.0, 1.0);
     const loose: N = float(1).sub(cut).mul(min(d, float(1.0)));
+    // spindrift (2026-12-05): the wind drives veils of loose snow over the drifts – none in a trench (it is sheltered and packed)
+    const veil: N = drift ? driftVeil(wp, dist).mul(loose) : null;
     const wx: N = cos(a1).mul(sin(b1)).mul(0.045).sub(sin(a1).mul(cos(b1)).mul(0.01)).add(cos(c1).mul(0.011)).mul(loose);
     const wz: N = cos(a1).mul(sin(b1)).mul(0.0175).add(sin(a1).mul(cos(b1)).mul(0.035)).add(cos(c1).mul(0.017)).mul(loose);
     const g1: N = texture(m, wp.mul(1 / 6.3)), g2: N = texture(m, wp.mul(1 / 1.7).add(vec2(0.37, 0.11)));
-    const grain: N = g1.rg.sub(0.5).mul(0.3).add(g2.rg.sub(0.5).mul(0.3)).mul(smoothstep(170.0, 12.0, dist).oneMinus().oneMinus()).mul(loose.mul(0.7).add(0.3));
+    const grain: N = g1.rg.sub(0.5).mul(0.3).add(g2.rg.sub(0.5).mul(0.3)).mul(smoothstep(170.0, 12.0, dist).oneMinus().oneMinus()).mul(loose.mul(0.7).add(0.3)).mul(veil ? float(1).sub(veil.mul(0.6)) : 1);
     const nW: N = normalize(vec3(
       frame.x.mul(gx).add(frame.z.mul(gz)).add(wx).mul(-1).add(grain.x),
       float(1.0),
@@ -77,7 +81,9 @@ export function buildSnowDeck(snow: SnowField, geoQ: number, group: THREE.Group,
     const fresh: N = mix(vec3(0.7, 0.78, 0.91), vec3(0.96, 0.98, 1.0), crest).mul(g1.b.mul(0.07).add(0.95));
     const strata: N = sin(h0.mul(11.0).add(g1.r.mul(3.0))).mul(0.035).mul(steep); // faint layers in a cut face
     const shade: N = float(1).sub(sunk.mul(0.5)).mul(float(1).sub(max(cav, 0.0).mul(0.2))).mul(max(cav.negate(), 0.0).mul(0.06).add(1.0));
-    mat.colorNode = mix(mix(fresh, vec3(0.7, 0.8, 0.94), steep.mul(0.8)), vec3(0.66, 0.76, 0.9), packed).mul(shade).mul(strata.add(1.0));
+    let colN: N = mix(mix(fresh, vec3(0.7, 0.8, 0.94), steep.mul(0.8)), vec3(0.66, 0.76, 0.9), packed).mul(shade).mul(strata.add(1.0));
+    if (veil) colN = mix(colN, vec3(0.97, 0.985, 1.0), veil.mul(DRIFT_SNOW));
+    mat.colorNode = colN;
     const glint: N = smoothstep(0.8, 0.96, g2.b).mul(loose).mul(smoothstep(90.0, 8.0, dist).oneMinus().oneMinus());
     mat.roughnessNode = clamp(mix(mix(float(0.92), float(0.78), steep), float(0.52), packed).sub(glint.mul(0.5)), 0.2, 1.0);
     mat.metalness = 0; mat.envMapIntensity = 0.5; mat.name = 'snow';

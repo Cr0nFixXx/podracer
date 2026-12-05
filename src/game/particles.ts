@@ -17,6 +17,29 @@ const softDisc = () => pow(tslMax(oneMinus(length(uv().sub(0.5)).mul(2.0)), 0.0)
  *    like a ball lit by the sun. Dust, smoke, spray, snow powder, flames.
  *  - `STREAK` (−1): a spark – drawn out along its path across the screen (as a camera with an open shutter sees it). */
 export const DISC = 0, PUFF = 1, STREAK = -1;
+/** 2026-12-05 – finer snow (user: "mehr und feinerer schnee"): how many times more flakes fall than there are other weather particles,
+ *  by the particle setting. A flake is a seventh to two thirds as wide as before (most are small), so even four times as many cover
+ *  less of the screen.
+ *  Below 0.6 („Niedrig") the count stays what it was. */
+export const snowFlakes = (amount: number) => (amount >= 1 ? 4 : amount >= 0.6 ? 2 : 1);
+/** … and the most there are */
+export const SNOW_CAP = 16000;
+/** How many ambient weather particles there are (`initAmbient`): `amount` = the particle setting, `dense` = how thick the weather
+ *  gets in this race (1 … 2.2). */
+export const ambientCount = (type: string, amount: number, dense: number) => {
+  const more = type === 'snow' ? snowFlakes(amount) : 1;
+  return Math.max(1, Math.min(more > 1 ? SNOW_CAP : 4200, Math.floor(1500 * amount * dense * more)));
+};
+/** width of a flake: the smallest and the largest, metres (most are small: the width grows with the square of a random number) ·
+ *  share of the flakes that fall close to the camera (a box of SNOW_NEAR m; the others fill the distance) */
+export const SNOW_SIZE: [number, number] = [0.04, 0.17], SNOW_NEAR_SHARE = 0.55, SNOW_NEAR = 44;
+/** The flakes are unlit and the ice world is bright: a white flake in front of snow or an overcast sky cannot be seen. So every
+ *  flake has its own tone between a shaded blue-grey (it shows against sky and snow) and white (it shows against trees, rock and ice);
+ *  most are on the shaded side. */
+const SNOW_SHADE = new THREE.Color(0.35, 0.43, 0.59), SNOW_LIT = new THREE.Color(1, 1, 1);
+/** a flake that moves across the view is drawn as a short stroke: the way it travels in this many seconds, at most SNOW_STROKE
+ *  times its width (longer and it reads as rain) */
+const SNOW_SHUTTER = 0.005, SNOW_STROKE = 4.5;
 /** What the two pools share: the sun for the shading of the billows, the camera's velocity for the streaks, ONE copy of the scene depth. */
 interface PoolFx { detail: number; big: boolean; sun: N; lit: N; camVel: N; depth: N | null }
 
@@ -189,6 +212,7 @@ export class Particles {
   private ambCam = uniform(new THREE.Vector3());
   private ambTime = uniform(0);
   private ambFade = uniform(1); // 0 under roofs (tunnels, covered shortcuts)
+  private ambLight = uniform(1); // brightness of the (unlit) snow flakes: lower under a dark sky
   private ambVel = uniform(new THREE.Vector3()); private prevCam = new THREE.Vector3(); private camSet = false; private ambN = 1;
   group = new THREE.Group();
   private sun = uniform(new THREE.Vector3(0, 1, 0)); private lit = uniform(1);
@@ -227,6 +251,8 @@ export class Particles {
   setAmbientAmount(f: number) { if (this.ambient) this.ambient.count = Math.max(1, Math.round(this.ambN * Math.max(0, Math.min(1, f)))); }
 
   setAmbientFade(f: number) { this.ambFade.value = f; }
+  /** Brightness of the falling snow (1 = day): the flakes are unlit, at night they would glow. */
+  setAmbientLight(f: number) { this.ambLight.value = f; }
   /** Shattered obstacle: dust burst + sparks (the solid chunks come from DebrisPool). */
   debris(p: THREE.Vector3, vel: THREE.Vector3, col: THREE.Color) { this.dust(p, vel, col, 10); this.sparks(p, UP_V, vel, 10); }
   /** Session 15 – dust trail dragged behind a pod: low, widening puffs; denser, longer and larger with speed. */
@@ -259,6 +285,25 @@ export class Particles {
     }
   }
 
+  /** 2026-12-05 – finer snow: what a pod whirls up over snow besides the billows of `trail`. Ice crystals – small specks thrown up
+   *  and outwards that sink slowly (half of them in the snow's shaded tone, or they would not show against the white ground) – and a
+   *  thin haze of powder that hangs over the track for three seconds. `k` = how much (1 = the player, less for a rival). */
+  snowDust(p: THREE.Vector3, vel: THREE.Vector3, speed: number, k = 1, light = 1) {
+    if (!this.fine) return;
+    const w = Math.min(4.2, 0.8 + speed * 0.028) * k * this.amount * this.rateScale;
+    for (let i = Math.floor(w) + (Math.random() < (w % 1) ? 1 : 0); i > 0; i--) {
+      _v.set((Math.random() - 0.5) * 18, 2 + Math.random() * 7.5, (Math.random() - 0.5) * 18).addScaledVector(vel, 0.72);
+      _p.set(p.x + (Math.random() - 0.5) * 2.6, p.y + Math.random() * 0.5, p.z + (Math.random() - 0.5) * 2.6);
+      _c.copy(Math.random() < 0.5 ? C_SNOW_LIT : C_CLUMP).multiplyScalar(light);
+      this.alpha.spawn(_p, _v, 0.7 + Math.random() * 0.7, 0.09 + Math.random() * 0.1, 0.05, _c, _c, 0.88, 2.0, 6);
+    }
+    if (this.chance(0.16 * k)) {
+      _v.set((Math.random() - 0.5) * 3, 0.5 + Math.random() * 1.1, (Math.random() - 0.5) * 3).addScaledVector(vel, 0.28);
+      _p.set(p.x + (Math.random() - 0.5) * 3, p.y + 0.6, p.z + (Math.random() - 0.5) * 3);
+      _c.copy(C_POWDER).multiplyScalar(light);
+      this.alpha.spawn(_p, _v, 2.4 + Math.random() * 1.4, 2.4, 7.5 + Math.random() * 3.5, _c, _c, 0.085, 1.1, -0.1, PUFF);
+    }
+  }
   /** Rooster tail of fine spray thrown up from a wet road – taller and denser with speed. */
   spray(p: THREE.Vector3, vel: THREE.Vector3, speed: number, alphaScale = 1, col: THREE.Color = C_SPRAY) {
     const want = Math.min(4, 0.7 + speed * 0.018) * this.amount * this.rateScale;
@@ -309,6 +354,12 @@ export class Particles {
       _v.set(vel.x * 0.9 + ox * out + (Math.random() - 0.5) * 6, 6 + Math.random() * 14, vel.z * 0.9 + oz * out + (Math.random() - 0.5) * 6);
       _p.set(p.x + (Math.random() - 0.5) * 1.2, p.y + Math.random() * 0.8, p.z + (Math.random() - 0.5) * 1.2);
       this.alpha.spawn(_p, _v, 0.6 + Math.random() * 0.5, 0.5 + Math.random() * 0.5, 0.3, _c3, _c3, 0.95, 1.6, 24);
+    }
+    if (this.fine) for (let i = cnt(3.5 * k); i > 0; i--) { // 2026-12-05 – ice crystals: a fine spray of specks high above the bow wave
+      const out = 3 + Math.random() * 22;
+      _v.set(vel.x * 0.84 + ox * out + (Math.random() - 0.5) * 9, 9 + Math.random() * 16, vel.z * 0.84 + oz * out + (Math.random() - 0.5) * 9);
+      _p.set(p.x + (Math.random() - 0.5) * 1.6, p.y + Math.random() * 1.2, p.z + (Math.random() - 0.5) * 1.6);
+      this.alpha.spawn(_p, _v, 0.8 + Math.random() * 0.7, 0.08 + Math.random() * 0.1, 0.04, Math.random() < 0.5 ? _c2 : _c3, _c3, 0.9, 1.8, 13);
     }
     for (let i = cnt(0.7 * k); i > 0; i--) { // fine powder
       const out = 1 + Math.random() * 7;
@@ -441,7 +492,7 @@ export class Particles {
   /** `wind` (0..1) slants rain/snow/dust and speeds them up, `dense` scales the count (storms, gusts). */
   /** `tint`: colour of the drops instead of the type's own (methane rain) */
   initAmbient(type: string, wind = 0, dense = 1, tint?: string) {
-    const n = Math.max(1, Math.min(4200, Math.floor(1500 * this.amount * dense))); // Session 16: far denser weather
+    const snow = type === 'snow', n = ambientCount(type, this.amount, dense); // Session 16: far denser weather
     const colors: Record<string, string> = { dust: '#e8c8a0', snow: '#ffffff', embers: '#ff7020', spores: '#d8ff9a', rain: '#cfdcee', sparkle: '#e0b0ff' };
     const vel: Record<string, [number, number, number]> = { dust: [8 + wind * 26, 0.5, 3 + wind * 10], snow: [2 + wind * 18, -4 - wind * 2, 1 + wind * 8], embers: [1 + wind * 6, 3, 0.5], spores: [0.5 + wind * 3, 0.4, 0.3], rain: [1 + wind * 16, -40, 0.5 + wind * 7], sparkle: [0.3, 0.6, 0.2] };
     const add = type === 'embers' || type === 'sparkle' || type === 'spores';
@@ -452,7 +503,26 @@ export class Particles {
     const ph = hash(id.add(7919)).mul(6.2832);
     const t = this.ambTime;
     const drift = vec3(t.mul(v[0]).add(sin(t.add(ph)).mul(0.6)), t.mul(v[1]), t.mul(v[2]).add(cos(t.mul(0.7).add(ph)).mul(0.6)));
-    const wrapped = fract(seedPos.add(drift).sub(this.ambCam).div(span).add(0.5)).sub(0.5).mul(span).add(this.ambCam);
+    let wrapped: N = fract(seedPos.add(drift).sub(this.ambCam).div(span).add(0.5)).sub(0.5).mul(span).add(this.ambCam);
+    // 2026-12-05 – finer snow. Every flake has its own width, its own speed of fall and its own flutter; more than half of them fall
+    // in a small box round the camera (fine snow close by), the rest fills the distance. On top of that the air itself swirls: flakes
+    // near each other are carried the same way (curtains of snow in a gust), further with more wind.
+    let flake: { sz: N; h2: N; tone: N } | null = null;
+    if (snow) {
+      const h1 = hash(id.add(311)), h2 = hash(id.add(5381)), h3 = hash(id.add(9973));
+      const spanS: N = mix(span, float(SNOW_NEAR), step(h1, float(SNOW_NEAR_SHARE)));
+      const seedS: N = vec3(hash(id), hash(id.add(1999)), hash(id.add(4099))).mul(spanS);
+      const fall: N = h2.mul(0.5).add(0.75), carry: N = fall.mul(0.3).add(0.7), swayA: N = h3.mul(0.65).add(0.25), swayF: N = h2.add(0.6);
+      const driftS: N = vec3(
+        t.mul(v[0]).mul(carry).add(sin(t.mul(swayF).add(ph)).mul(swayA)), t.mul(v[1]).mul(fall),
+        t.mul(v[2]).mul(carry).add(cos(t.mul(swayF.mul(0.8)).add(ph)).mul(swayA)));
+      wrapped = fract(seedS.add(driftS).sub(this.ambCam).div(spanS).add(0.5)).sub(0.5).mul(spanS).add(this.ambCam);
+      const swirl = 0.5 + 2.2 * wind;
+      wrapped = wrapped.add(vec3(
+        sin(wrapped.z.mul(0.071).add(t.mul(0.9))), sin(wrapped.x.mul(0.053).add(t.mul(0.7))).mul(0.35), cos(wrapped.x.mul(0.067).sub(t.mul(0.8)))).mul(swirl));
+      const h4 = hash(id.add(1237));
+      flake = { sz: h3.mul(h3).mul(SNOW_SIZE[1] - SNOW_SIZE[0]).add(SNOW_SIZE[0]), h2, tone: h4.mul(h4) };
+    }
     const vz = positionView.z.negate();
     const rain = type === 'rain';
     const baseSz = rain ? 1.2 : type === 'dust' ? 0.24 : type === 'snow' ? 0.27 + wind * 0.13 : 0.2;
@@ -478,6 +548,24 @@ export class Particles {
       const wUv = float(0.046).div(lenV.mul(1.1));
       const streak = oneMinus(smoothstep(wUv.mul(0.45), wUv, across.abs())).mul(oneMinus(smoothstep(0.3, 0.46, along.abs())));
       mat.opacityNode = streak.mul(0.8).mul(smoothstep(2.5, 7.0, vz)).mul(this.ambFade);
+    } else if (flake) {
+      // A flake is never smaller than about two pixels (a point of width w at distance d is w · half the screen height / d pixels
+      // wide) – far away it is enlarged to that and fainter instead, so the distance fills with fine specks. Across the view it is
+      // a short stroke along its way on the screen (as the rain is drawn).
+      const px: N = vz.mul(0.0036), szS: N = tslMax(flake.sz, px), thin: N = clamp(flake.sz.div(px), 0.3, 1.0);
+      const vRel = vec3(v[0], v[1], v[2]).sub(this.ambVel);
+      const pV = cameraViewMatrix.mul(vec4(wrapped, 1.0)).xyz, vV = cameraViewMatrix.mul(vec4(vRel, 0.0)).xyz;
+      const sdir = pV.xy.mul(vV.z).sub(vV.xy.mul(pV.z));
+      const rHat = normalize(pV), vPerp = vV.sub(rHat.mul(dot(vV, rHat)));
+      const lenW: N = clamp(length(vPerp).mul(SNOW_SHUTTER), szS, szS.mul(SNOW_STROKE));
+      const dirV = varying(normalize(sdir.add(vec2(1e-4, 0.0)))), rV = varying(szS.div(lenW).mul(0.5)); // (radius of the flake, in uv of the square)
+      // it tumbles: now its broad side catches the light, now its edge · a stroke spreads its light over its length
+      const lightV = varying(sin(t.mul(flake.h2.mul(5.0).add(3.0)).add(ph)).mul(0.16).add(0.84).mul(thin).mul(sqrt(szS.div(lenW))));
+      mat.sizeNode = tslMin(lenW.mul(1.05), tslMax(vz.sub(2.0), float(0.0)).mul(0.14)).mul(step(float(2.2), vz));
+      const q = uv().sub(0.5), along = dot(q, dirV), across = dot(q, vec2(dirV.y.negate(), dirV.x));
+      const dCap = length(vec2(tslMax(along.abs().sub(float(0.5).sub(rV)), 0.0), across));
+      mat.opacityNode = oneMinus(smoothstep(rV.mul(0.45), rV, dCap)).mul(lightV).mul(0.95).mul(smoothstep(2.5, 7.0, vz)).mul(this.ambFade);
+      mat.colorNode = mix(color(SNOW_SHADE), color(tint ? new THREE.Color(tint) : SNOW_LIT), varying(flake.tone)).mul(this.ambLight);
     } else mat.opacityNode = softDisc().mul(type === 'dust' ? 0.32 : 0.8).mul(smoothstep(2.5, 7.0, vz)).mul(this.ambFade);
     const sp = new THREE.Sprite(mat); sp.count = n; sp.frustumCulled = false;
     this.ambient = sp; this.ambN = n;

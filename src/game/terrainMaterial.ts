@@ -105,11 +105,13 @@ export function glintGrains(wxz: N, dist: N): { m: N; tilt: N } {
 export const WIND_DIR: [number, number] = [0.936, 0.352]; // (where the ambient dust and snow fly to – particles.ts `initAmbient`)
 export const DRIFT: { shift: { value: THREE.Vector2 }; amount: { value: number } } = { shift: uniform(new THREE.Vector2(0, 0)), amount: uniform(0) };
 /** Loose ground beside the track with drifting sand, by the world's kind of ground (`ThemeDef.ground`). */
-export const DRIFT_GROUND = ['sand'];
+export const DRIFT_GROUND = ['sand', 'snow'];
 /** The noise of the veils (0.6 × the slow layer + 0.5 × the fast one) counts as a veil from here … to here – measured on the macro
  *  texture, the sum lies above 0.62 on 30 % of the ground, above 0.67 on 15 % and above 0.73 on 5 %: wisps with a small dense core ·
  *  how much of the ground's colour a full veil replaces. */
 export const DRIFT_EDGE: [number, number] = [0.6, 0.78], DRIFT_TINT = 0.42;
+/** … and a veil of snow (spindrift over snow, powder and ice): white on white needs more to be seen */
+export const DRIFT_SNOW = 0.78;
 export function driftVeil(wxz: N, dist: N): N {
   const m = macroTexture(), sh = DRIFT.shift as unknown as N, amt = DRIFT.amount as unknown as N;
   const p1 = wxz.sub(sh), p2 = wxz.sub(sh.mul(1.7));
@@ -134,6 +136,8 @@ export interface TerrainMatOpts {
   glint?: number;
   /** 2026-12-05: colour of the veils of sand the wind drives over the loose ground layer ('#rrggbb'), see `driftVeil` – none without it */
   drift?: string;
+  /** how much of the ground's colour a full veil replaces (default `DRIFT_TINT`) */
+  driftTint?: number;
 }
 
 export function terrainMaterial(o: TerrainMatOpts) {
@@ -200,7 +204,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
   }
   // drifting sand (2026-12-05): over the loose ground only – not over rock, gravel, a basin or a wet shore
   const veil: N = o.drift ? driftVeil(wp.xz, dist).mul(oneMinus(wK)).mul(oneMinus(wG)).mul(oneMinus(wB)).mul(oneMinus(wetShore)) : null;
-  if (veil) col = mix(col, color(o.drift!), veil.mul(DRIFT_TINT));
+  if (veil) col = mix(col, color(o.drift!), veil.mul(o.driftTint ?? DRIFT_TINT));
 
   col = col
     .mul(mix(float(1), detMid.a.mul(0.34).add(0.83), midF.mul(oneMinus(wK.mul(0.6)))))

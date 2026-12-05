@@ -103,3 +103,7 @@ _Avoid_: Spur, Furche (those are on solid ground), Heckwelle
 **Dünung**:
 The waves of open water that travel with the wind, whether a Racer is there or not.
 _Avoid_: Seegang, Wellengang
+
+**Schneefegen**:
+A thin veil of snow the wind drives over snow and ice – the Sandschleier of the ice world.
+_Avoid_: Verwehung (that lies still against a border), Schneetreiben (that is the snow falling)
