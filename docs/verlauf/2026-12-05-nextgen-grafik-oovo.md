@@ -22,7 +22,7 @@ Zweig: **`nextgen-g`** (Vorgabe des Nutzers: „arbeite ausschließlich in der b
 > * feiner aufwirbelnder mondstaub
 
 ## Entscheidungen (ohne Rückfrage getroffen – der Auftrag lief am Stück)
-- **Teure Effekte hängen an den vorhandenen Reglern:** Shader-Details (0–2), Volumetrie (0–3 – die Sonnenstrahlen sind eine vierte Stufe des vorhandenen Reglers), Partikel, Spiegelungen (SSR). **Ein Regler ist neu: „Dynamischer Boden"** (Aus / Ein / Fein, Abschnitt 4) – was dahinter steckt, kostet CPU-Zeit je Bild und hat an keinem vorhandenen Regler einen Platz. „Ultra" zielt auf den Gaming-PC (i9 + RTX 4090); „Niedrig" und „Mittel" bekommen nichts, was sie langsamer macht.
+- **Teure Effekte hängen an den vorhandenen Reglern:** Shader-Details (0–2), Volumetrie (0–3 – die Sonnenstrahlen sind eine vierte Stufe des vorhandenen Reglers), Partikel, Spiegelungen (SSR). **Ein Regler ist neu: „Dynamischer Boden und Wasser"** (Aus / Ein / Fein, Abschnitte 4 und 5) – was dahinter steckt, kostet CPU-Zeit je Bild und hat an keinem vorhandenen Regler einen Platz. „Ultra" zielt auf den Gaming-PC (i9 + RTX 4090); „Niedrig" und „Mittel" bekommen nichts, was sie langsamer macht.
 - **Keine dynamische Spiegel-Sonde, kein Planarspiegel** für Wasser: beides zeichnet die Szene ein zweites Mal und greift in die Kaskaden-Schatten von „Ultra" ein – auf dem Laptop nicht prüfbar. Spiegelungen bleiben SSR (schärfer, s. u.) plus Himmels-PMREM. Steht als Möglichkeit in `TODO.md`.
 - **Oovo IV „mehr wie das Original":** eigene Entwürfe im verlangten Geist (verzweigt, mehrstöckig, eng, industriell) – keine Nachbildung der Streckenführung oder der Bauten eines bestehenden Spiels.
 
@@ -102,3 +102,39 @@ Zweig: **`nextgen-g`** (Vorgabe des Nutzers: „arbeite ausschließlich in der b
 - `npm run check` grün: 200 Unit-Prüfungen (sieben neue: `sand: …` × 5, die Übergabe der überflogenen Strecke je Triebwerksbank, die Voreinstellungen), Pod-Audit, alle 13 Strecken. Die Zeilen von Oovo IV (8,97 km · 13 Kurven · 1 Abkürzung · 1 Höhlenast · 1 Kreuzung) und Henker-Sprint (Ø 122 m/s) sind unverändert – der Ausgangswert für den Umbau.
 
 **Nicht geprüft:** Bildrate · Furchen und Schleier in Bewegung (gesehen wurden Standbilder) · Sturm- und Staubwetter · Dünen, Asche, Strand und die übrigen Sandstrecken · ein volles Feld von elf Pods · was der Upload und die 3 + 4 zusätzlichen Textur-Zugriffe auf der GPU kosten · „Ultra" am Gaming-PC.
+
+### 5 – Fluides Wasser
+Auftrag: „echtes fluides wasser (aktuell nur textur), welches wellen wirft und auf die pods reagiert".
+- **Was es ist:** Wasser war zwei verschobene Normal-Texturen auf einer ebenen Fläche. Jetzt bewegt sich dreierlei wirklich:
+  - **Dünung** (`swellWaves` in `terrainMaterial.ts`): sechs Wellen von 4,6 bis 41 m Länge laufen mit dem Wind, lange schneller als kurze. Höhe und Neigung kommen aus der Formel – die Fläche wird danach beleuchtet und spiegelt danach den Himmel. Die Höhe folgt dem Wind (`SWELL.amp` 0,6 … 1,1, je Bild aus `Game`); der Spiegelsee bekommt 12 % davon, der Methansee 60 %.
+  - **Kielwasser** (`waterField.ts`, rein; `waterDeck.ts`): ein Feld aus Wellenhöhen im selben 128-m-Kamerafenster wie der Sand (256 × 0,5 m). Jeder Pod, der tief über einer Flüssigkeit fliegt, drückt unter jeder Triebwerksbank eine Mulde (0,3 m) und wirft links und rechts eine Bugwelle auf (0,13 m). Lässt der Druck nach, schwingt das Wasser zurück und schickt Wellenzüge zur Seite; sie laufen mit höchstens 6 m/s und sind nach wenigen Sekunden verlaufen. Wo Wellen sich aufschaukeln, brechen sie und lassen Schaum zurück.
+  - **Schaum:** zwei Streifen aus Flocken hinter den Triebwerken, in der Farbe der Flüssigkeit. Er reißt auf, während er dünner wird, und ist nach 2,3 s weg.
+  - **Stufe „Fein":** die Wasserfläche selbst hebt und senkt sich mit Dünung und Kielwasser. Dafür bekommen Seen ein feines Netz (57 Spalten, eine Reihe je Streckenpunkt, Zellen ≤ 1,6 m bis 12 m neben der Strecke). Auf Aquilaris ist das Meer selbst der See: dort liegt ein feines Band über der Meeresfläche, 46 m beiderseits der Strecke.
+- **Gilt für:** See (Aquilaris), Sumpf (Dschungelfluss, Methan-Derby), Methansee (Methan-Derby), Spiegelsee (Kristallschlucht). **Nicht für Lava** – sie spritzt nicht und bleibt, wie sie war.
+- **Regler:** derselbe wie beim Sand; er heißt jetzt „Dynamischer Boden und Wasser" (Aus / Ein / Fein; „Fein" auf „Ultra", sonst „Aus"). „Ein" = Dünung, Kielwasser und Schaum auf der vorhandenen Fläche; „Fein" = dazu die bewegte Fläche.
+- **Nur Optik:** die Physik kennt das Wasser nicht, eine Welle hebt keinen Pod an. Gischt-Partikel und Tropfen auf der Linse gab es schon; sie bleiben.
+- **Verworfen oder unterwegs geändert:**
+  1. Reine Wellengleichung: ein Kielwasser war EINE Rinne, die zur Seite weglief, dahinter glattes Wasser. Mit einer Rückstellkraft (`WAVE_RING`) schwingt das gedrückte Wasser nach – erst das gibt Wellenzüge.
+  2. Feld mit 0,25-m-Zellen für „Fein": 4,4 ms je Schritt (Node, zwei Kielwasser). Beide Stufen rechnen jetzt mit 0,5 m (1,1 ms); „Fein" unterscheidet sich durch die bewegte Fläche.
+  3. Erster Schaum: gleichmäßig über die Breite eingespeist, linear zerfallend – zwei deckend weiße Bänder, 10 m breit und 400 m lang, hinter jedem Pod. Jetzt schmaler Kern, jede Zelle mit eigenem Anteil (Flocken), schneller Zerfall mit langsamem Ende, im Material von einem feinen Rauschen schattiert.
+  4. Wellenhöhe: zuerst 0,2 m Mulde und 0,09 m Bugwelle – unter einem Pod, der 2,85 m hoch schwebt, zu wenig. Jetzt 0,3 und 0,13 m.
+  5. Kreisende Pods schaukelten das Wasser auf 0,38 m auf (bei 0,2 m Mulde). Jetzt brechen Wellen über 0,36 m.
+  6. Dynamische Spiegel-Sonde oder Planarspiegel: nicht gebaut (zeichnet die Szene ein zweites Mal; steht in `TODO.md`).
+
+**Geprüft:**
+
+| Was | Ergebnis |
+|---|---|
+| Unit-Prüfungen `water: …` (neun) | Mulde, Bugwelle und Schaum einer Triebwerksbank · gehalten statt gepumpt (zweimal drücken ändert nichts) · Ringe laufen nicht schneller als 6 m/s, ein Kielwasser schickt Wellenzüge · ein See ist nach 20 s wieder glatt und das Feld ruht · gleiche Welle bei 30, 60 und 144 Bildern je Sekunde · kreisende Pods schaukeln nichts auf · das Fenster folgt der Kamera in 8-m-Schritten, keine Welle kommt von der anderen Seite herein · Schaum ist nach `FOAM_LIFE` weg · wer drückt: tief fliegende Pods über Flüssigkeit, nicht über Straße, nicht als Wrack |
+| Aquilaris, „Ultra", WebGPU, 1,6 s Flug mit zwei Gegnern | Feld aktiv: 13 724 Zellen in Bewegung, −0,297 … +0,318 m, 6 858 Zellen mit Schaum. Im Bild: Mulde und Bugwelle unter dem Pod, zwei Schaumstreifen aus Flocken, das Kielwasser von der Seite mit Glanzlichtern, die Dünung als Relief; keine Naht zwischen feinem Band und Meeresfläche zu sehen |
+| Sumpf (Dschungelfluss), Methansee (Methan-Derby), Spiegelsee (Kristallschlucht) | je ein Bild: Kielwasser und Schaum in der Farbe der Flüssigkeit; im Spiegelsee verzerrt das Kielwasser die Spiegelung |
+| WebGL2 (`&webgl`), Aquilaris | gleiches Bild |
+| Stufe „Ein" (`sim=1`), Aquilaris | keine feinen Flächen (0 Netze), Kielwasser und Schaum auf der Meeresfläche |
+| Konsole | keine Fehler in allen Läufen |
+| Rechenzeit des Feldes (Browser, Entwicklungs-Laptop) | 1,6 ms je Bild mit drei Kielwassern · 2,0 ms, wenn das ganze Fenster in Bewegung ist (65 536 Zellen) · nichts über Land und auf ruhigem Wasser (das Feld ruht) |
+| Feine Flächen, Aquilaris, „Fein" | 2 Netze, 242 144 Dreiecke |
+| Textur-Upload | 131 KB je Bild, solange sich das Feld ändert |
+
+- `npm run check` grün: 209 Unit-Prüfungen (neun neue), Pod-Audit, alle 13 Strecken; die Zeilen von Oovo IV und Henker-Sprint sind unverändert.
+
+**Nicht geprüft:** Bildrate · Wellen und Schaum in Bewegung (gesehen wurden Standbilder) · „Ultra" am Gaming-PC · ein volles Feld von elf Pods · Regen und Sturm (höhere Dünung) · die Cockpit-Kamera · ob beim ersten Flug über einen See Pipelines nachkompiliert werden · der zweite See von Aquilaris und der Sumpf von Methan-Derby. **Aufgefallen, nicht verändert:** auf Aquilaris ist das Meer rechts der Strecke aus manchen Blickwinkeln flächig hell (der bedeckte Himmel im Spiegel) – mit ausgeschaltetem Regler sieht es genauso aus.

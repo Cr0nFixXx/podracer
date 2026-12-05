@@ -1,13 +1,14 @@
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { detailKindForTheme, detailNormalTexture, macroTexture, type TexSet } from './textures';
+import type { WaveLook } from './waterDeck';
 
 // TSL typings are stricter than the runtime → loosely typed on purpose (see CLAUDE.md)
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
 const {
-  abs, attribute, clamp, color, cross, dot, float, floor, fract, length, max, mix, normalWorld, normalize, oneMinus, positionView, positionWorld,
-  select, sin, smoothstep, step, texture, time, transformNormalToView, uniform, uv, vec2, vec3, vertexColor,
+  abs, attribute, cameraPosition, clamp, color, cos, cross, dot, float, floor, fract, length, max, mix, normalWorld, normalize, oneMinus, positionGeometry,
+  positionLocal, positionView, positionWorld, select, sin, smoothstep, step, texture, time, transformNormalToView, uniform, uv, vec2, vec3, vertexColor,
 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
@@ -254,7 +255,43 @@ export const LIQUIDS: Record<string, LiquidLook> = {
   methane: { deep: '#3f4a10', shallow: '#a8b62c', rough: 0.16, calm: 0.6, cap: 0.25, scum: '#e6ec8c', glow: '#5a6a10' },
   mirror: { deep: '#1c1238', shallow: '#5a3f8e', rough: 0.05, calm: 0.12, cap: 0, metal: 0.55 },
 };
-export function waterMaterial(themeId: string, normTex: THREE.Texture, cloud: number, hole?: { tex: THREE.Texture; x0: number; z0: number; sx: number; sz: number }, look?: LiquidLook) {
+/** 2026-12-05 – fluid water (graphics setting `surfaceSim`; waterField.ts, waterDeck.ts). Open water moves: six swells that travel
+ *  with the wind – real waves with a height, not a scrolling picture. The surface is lit by their slope and, where the mesh is fine
+ *  enough, lifted by them. The game sets `SWELL.amp` every frame (calm … windy). */
+export const SWELL: { amp: { value: number } } = { amp: uniform(0.7) };
+/** the swells of the open sea: direction off the wind (degrees) · length (m) · height of the crest above the mean level (m) */
+const SWELL_WAVES: [number, number, number][] = [[14, 41, 0.11], [-33, 27, 0.09], [52, 17, 0.075], [-9, 11, 0.055], [-58, 7.3, 0.04], [31, 4.6, 0.025]];
+/** the highest the swell can stand above its mean level at `scale` 1 and SWELL.amp 1, metres */
+export const SWELL_TOP = SWELL_WAVES.reduce((a, w) => a + w[2], 0);
+/** What one pixel covers along the view on a level surface is `dist² × SWELL_PIXEL / height of the camera above it` metres (the
+ *  angle of a pixel at 1080 lines and 60° field of view). A swell that is shorter than a few pixels is left out of the slope there:
+ *  sampled once per pixel it would glitter at random – a picture filters itself through its mip levels, a formula does not. */
+const SWELL_PIXEL = 0.001;
+/** Height (metres) and slope (∂h/∂x, ∂h/∂z) of the swell at a point of the water. `scale` = how rough this water is (1 = open sea).
+ *  `foot` (metres a pixel covers, see SWELL_PIXEL) fades the slope of each swell out where it is no longer resolved – without it
+ *  (the vertex stage) all six are returned in full. */
+export function swellWaves(wxz: N, scale: number, foot?: N): { h: N; grad: N } {
+  const wa = Math.atan2(WIND_DIR[1], WIND_DIR[0]); let h: N = float(0), gx: N = float(0), gz: N = float(0);
+  SWELL_WAVES.forEach(([deg, L, a], i) => {
+    const ang = wa + (deg * Math.PI) / 180, dx = Math.cos(ang), dz = Math.sin(ang), k = (2 * Math.PI) / L, w = Math.sqrt(9.81 * k); // (deep water: long swells run faster)
+    const ph: N = wxz.x.mul(dx * k).add(wxz.y.mul(dz * k)).sub(time.mul(w)).add(i * 1.7);
+    h = h.add(sin(ph).mul(a * scale));
+    let c: N = cos(ph).mul(a * k * scale); if (foot) c = c.mul(oneMinus(smoothstep(L / 8, L / 3, foot)));
+    gx = gx.add(c.mul(dx)); gz = gz.add(c.mul(dz));
+  });
+  const amp = SWELL.amp as unknown as N;
+  return { h: h.mul(amp), grad: vec2(gx, gz).mul(amp) };
+}
+/** how much steeper than they are the waves of the field are lit (a wake of a few centimetres has to read at 110 m/s) ·
+ *  how much lighter a crest of one metre is (thin water lets the light through) */
+export const WAKE_SLOPE = 1.5, CREST_TINT = 1.6;
+/** Fluid water for a water material: `swell` = how rough the water is (1 = open sea, 0.1 = a mirror lake) · `sim` = the waves and
+ *  the foam the pods leave (waterDeck.ts; absent: the track has no lake) · `displace` = the mesh is fine enough to be lifted by the
+ *  waves: it carries the vertex attribute `aSwell` (0 … 1: how much of the wave height a vertex takes – 0 at the rim of the sheet)
+ *  and lies in world coordinates · `lift` (metres): the sheet lies over another water surface – it is raised by this much where
+ *  `aSwell` is 1 and no trough reaches deeper, so the surface below never shows through. */
+export interface WaterFx { swell: number; sim?: WaveLook | null; displace?: boolean; lift?: number }
+export function waterMaterial(themeId: string, normTex: THREE.Texture, cloud: number, hole?: { tex: THREE.Texture; x0: number; z0: number; sx: number; sz: number }, look?: LiquidLook, fx?: WaterFx) {
   const mat = new THREE.MeshStandardNodeMaterial({ polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
   const wp = positionWorld.xz; const dist = length(positionView); const m = macroTexture();
   const deep = color(look?.deep ?? (themeId === 'ice' ? '#3f6e8e' : themeId === 'jungle' ? '#12362d' : '#0f5072'));
@@ -269,6 +306,22 @@ export function waterMaterial(themeId: string, normTex: THREE.Texture, cloud: nu
     scumM = smoothstep(0.52, 0.66, texture(m, wp.mul(1 / 64).add(vec2(time.mul(0.0012), 0.0))).g.mul(0.6).add(texture(m, wp.mul(1 / 17)).r.mul(0.4))).mul(0.85);
     col = mix(col, color(look.scum).mul(texture(m, wp.mul(1 / 5)).b.mul(0.5).add(0.7)), scumM);
   }
+  // fluid water: the slope of the real waves (swell, and what the pods have stirred up), their height, the foam of the wakes
+  let grad: N = null, foam: N = null, foamTone: N = null;
+  if (fx) {
+    const foot: N = dist.mul(dist).mul(SWELL_PIXEL).div(max(abs(cameraPosition.y.sub(positionWorld.y)), 1.5));
+    const sw = swellWaves(wp, fx.swell, foot); grad = sw.grad; let crest: N = sw.h.mul(ssInv(260.0, 60.0, dist));
+    if (fx.sim) {
+      const r = fx.sim.ripple(wp, dist); grad = grad.add(r.grad.mul(WAKE_SLOPE)); crest = crest.add(r.h.mul(1.5));
+      // foam breaks up as it thins out: a noise decides where it goes first. And thick foam is not one white – it is bubbles,
+      // lighter and darker ones (a fine noise shades it)
+      const grain: N = texture(m, wp.mul(1 / 3.3).add(vec2(time.mul(0.02), 0.0))).b.mul(0.5).add(texture(m, wp.mul(1 / 0.9)).g.mul(0.5));
+      foam = smoothstep(grain.mul(0.85), grain.mul(0.85).add(0.3), r.foam);
+      foamTone = texture(m, wp.mul(1 / 0.41).sub(vec2(0.0, time.mul(0.012)))).r.mul(0.34).add(0.7);
+    }
+    col = mix(col, shallow.mul(1.12), clamp(crest.mul(CREST_TINT), 0.0, 0.55)).mul(clamp(crest.mul(CREST_TINT * 0.6), -0.3, 0.0).add(1.0));
+    if (foam) col = mix(col, (look?.scum ? mix(color(look.scum), vec3(0.9, 0.94, 0.92), 0.55) : vec3(0.88, 0.93, 0.96)).mul(foamTone), foam.mul(0.9));
+  }
   col = col.mul(cloudShade(cloud));
   mat.colorNode = col;
   if (look?.glow) mat.emissiveNode = color(look.glow).mul(smoothstep(0.45, 0.8, chop).mul(0.6).add(0.15));
@@ -276,14 +329,24 @@ export function waterMaterial(themeId: string, normTex: THREE.Texture, cloud: nu
   const nFade = ssInv(520.0, 30.0, dist);
   const n1 = texture(normTex, wp.mul(1 / 38).add(vec2(time.mul(0.018), time.mul(0.012)))).xy.mul(2).sub(1);
   const n2 = texture(normTex, wp.mul(1 / 15).sub(vec2(time.mul(0.024), time.mul(-0.018)))).xy.mul(2).sub(1);
-  const wxy = n1.mul(0.48).add(n2.mul(0.36).mul(ssInv(180.0, 20.0, dist))).mul(nFade).mul(look ? look.calm : 1);
+  let wxy: N = n1.mul(0.48).add(n2.mul(0.36).mul(ssInv(180.0, 20.0, dist))).mul(nFade).mul(look ? look.calm : 1);
+  if (foam) wxy = wxy.mul(oneMinus(foam.mul(0.6)));
+  if (grad) wxy = wxy.sub(grad); // (a normal leans against the slope)
   mat.normalNode = transformNormalToView(normalize(vec3(wxy.x, float(1.0), wxy.y)));
-  const baseR = mix(mix(float(look ? look.rough : themeId === 'ice' ? 0.2 : 0.14), float(0.52), whitecap), float(0.62), scumM);
+  let baseR: N = mix(mix(float(look ? look.rough : themeId === 'ice' ? 0.2 : 0.14), float(0.52), whitecap), float(0.62), scumM);
+  if (foam) baseR = mix(baseR, float(0.6), foam);
   mat.roughnessNode = mix(baseR, float(look ? Math.max(look.rough, 0.2) : 0.38), smoothstep(45.0, 320.0, dist));
   mat.metalness = look?.metal ?? 0.16; mat.envMapIntensity = 1.05;
   if (hole) { // Session 17: no water where an underwater tunnel breaks through the surface (otherwise the plane would cut through its interior)
     const hv = texture(hole.tex, positionWorld.xz.sub(vec2(hole.x0, hole.z0)).div(vec2(hole.sx, hole.sz))).r;
     mat.opacityNode = oneMinus(smoothstep(0.45, 0.55, hv)); mat.alphaTest = 0.5;
+  }
+  if (fx?.displace) { // the sheet is lifted by the waves (it lies in world coordinates: the raw position is the world position)
+    const pw: N = positionGeometry.xz, d: N = length(positionGeometry.sub(cameraPosition)), lift = fx.lift ?? 0;
+    let y: N = swellWaves(pw, fx.swell).h; if (fx.sim) y = y.add(fx.sim.lift(pw, d));
+    y = y.mul(ssInv(420.0, 150.0, d));
+    if (lift > 0) y = max(y, float(-lift * 0.9)).add(lift);
+    mat.positionNode = positionLocal.add(vec3(0.0, y.mul(attribute('aSwell', 'float')), 0.0));
   }
   return mat;
 }

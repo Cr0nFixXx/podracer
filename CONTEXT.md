@@ -95,3 +95,11 @@ _Avoid_: Fahrspur (that is the flat stripe drawn where the relief is not shown),
 **Sandschleier**:
 A thin veil of grains the wind drives over loose ground.
 _Avoid_: Verwehung (that lies still against a border), Staubwolke (that is thrown up by a Racer)
+
+**Kielwasser**:
+What a Racer leaves on a liquid: the dimple under each engine bank, the bow wave on each side of it, the waves that run off behind, and the foam. Look only.
+_Avoid_: Spur, Furche (those are on solid ground), Heckwelle
+
+**Dünung**:
+The waves of open water that travel with the wind, whether a Racer is there or not.
+_Avoid_: Seegang, Wellengang

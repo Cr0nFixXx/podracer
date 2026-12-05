@@ -5,7 +5,7 @@ import { beginTextureEpoch, generateTextures, hasTextureWorkers, setTextureAniso
 import { makeBeams } from './lights';
 import { makeHeatShields } from './heatShield';
 import { buildGroundTracks, trackLife, TrackLayer, TRACK_SAND_LIFE, type GroundTracks } from './groundTracks';
-import { DRIFT, WIND_DIR } from './terrainMaterial';
+import { DRIFT, SWELL, WIND_DIR } from './terrainMaterial';
 import { DebrisPool } from './debris';
 import { DS, TUNNEL_SHOULDER, roadSurfaceAt, tunnelCeiling } from './trackBuilder';
 import { SURF, WORLD_GRIP, lensSpray, splashes, surfaceOf, surfacePalette, trackSplashes, type SurfaceDef } from './surfaces';
@@ -547,6 +547,10 @@ export class Game {
       if (this.tracks) { if (this.state === 'race' || this.state === 'post') this.tracks.layer.step(this.pods, this.td, this.clock, sand?.sink); this.tracks.update(this.clock); }
       if (sand) sand.settle(dt, this.sandLife);
     }
+    { // fluid water (waterDeck.ts): every pod close over a lake presses the water; what it leaves runs off as waves
+      const water = this.world.water;
+      if (water) { water.follow(this.camera); if (this.state === 'race' || this.state === 'post') water.press(this.pods, this.td); water.settle(dt); }
+    }
     this.world.update(this.clock, this.camera.position, this.pods);
     this.sky.uniforms.time.value = this.clock;
     this.weather.update(dt, this.clock, this.camera, frozen, v => this.audio.thunder(v), near => { if (near > 0.5) this.player.shake = Math.min(1, this.player.shake + (near - 0.5) * 0.9); });
@@ -560,6 +564,7 @@ export class Game {
       const w = this.env.wind, v = (5 + 15 * w) * dt;
       DRIFT.amount.value = Math.min(1, 0.28 + 0.8 * w + 0.35 * this.env.gustAmt) * (0.75 + 0.25 * this.weather.gust) * (1 - 0.8 * this.cover);
       DRIFT.shift.value.x += WIND_DIR[0] * v; DRIFT.shift.value.y += WIND_DIR[1] * v;
+      SWELL.amp.value = Math.min(1.1, 0.6 + 0.5 * w + 0.15 * this.env.gustAmt); // the swell of open water (terrainMaterial.ts `swellWaves`): higher in wind
     }
     if (this.env.wind > 0.6 && this.cover < 0.5 && this.state === 'race') this.player.shake = Math.max(this.player.shake, this.weather.gust * (this.env.wind - 0.5) * 0.22); // storm gusts buffet the pod
     this.updateLens(dt); this.watchStuck(dt);

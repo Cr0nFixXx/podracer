@@ -19,8 +19,9 @@ export interface GfxSettings {
   podDetail?: number;   // 0.5..3 distance scale for detailed rival pods (live)
   weatherFx?: number;   // 0 off · 1 reduced · 2 full: rain/snow particles, gusts, spray, splashes, lens drops (live)
   volumetrics?: number; // 0 off · 1 height fog + light cones · 2 + drifting fog banks · 3 + sun shafts marched through the shadow map (sunShafts.ts)
-  /** 2026-12-05 – dynamic ground: 0 off · 1 on · 2 fine. Loose ground keeps the furrows of the engines as relief (sandField.ts: cells of
-   *  0.5 m | 0.25 m around the camera) and the wind drives veils of sand over it. Takes effect with the next race. */
+  /** 2026-12-05 – dynamic ground and water: 0 off · 1 on · 2 fine. Loose ground keeps the furrows of the engines as relief (sandField.ts:
+   *  cells of 0.5 m | 0.25 m around the camera) and the wind drives veils of sand over it; lakes and the sea carry a swell and the wakes
+   *  of the pods (waterField.ts; 2 = the surface itself is lifted by the waves). Takes effect with the next race. */
   surfaceSim?: number;
   lensFx?: boolean; // sun glare / lens flare + rain droplets on the lens (default on)
   csm?: boolean; // opt-in 2-cascade sun shadows (near 0–112 m + far 112–700 m, sunShadow.ts) – costs one extra shadow pass every second frame

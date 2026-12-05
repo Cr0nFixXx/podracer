@@ -27,6 +27,7 @@ import { PadRepeater, nextFocus, readPadNav, stepRange, type NavRect, type PadSn
 import { FLIGHT_BAND, FLIGHT_LOOK, FLIGHT_SPEED, buildIntroFlight, type FlightPose } from '../../src/game/introFlight';
 import { TrackLayer, TRACK_FADE_IN, TRACK_SEG, trackLife } from '../../src/game/groundTracks';
 import { SandField, SAND_DEPTH, SAND_RIM, SAND_SNAP, sandFromTracks, sandGrid, sandRim } from '../../src/game/sandField';
+import { WakeLayer, WaveField, FOAM_LIFE, WAVE_DEPTH, WAVE_RANGE, WAVE_RIM, WAVE_SPEED, foamAfter, waveRim } from '../../src/game/waterField';
 import { flyerGeometry, flyerPlan, flyerTotal, FLYERS_BEFORE } from '../../src/game/flyerGeo';
 import { addFlyers, flyerSpots } from '../../src/game/flyers';
 import * as GPU3 from 'three/webgpu';
@@ -1994,6 +1995,181 @@ test('dynamic ground: fine on „Ultra", off on the lower presets – a saved �
   eq([sanitizeGfx({ ...d, surfaceSim: 1 }, d).surfaceSim, sanitizeGfx({ ...d, surfaceSim: 9 }, d).surfaceSim, sanitizeGfx({ ...d, surfaceSim: -1 }, d).surfaceSim, sanitizeGfx({ ...d, surfaceSim: 'x' as never }, d).surfaceSim], [1, 2, 0, 0], 'the range is 0 … 2:');
   // the window of both steps is 128 m wide: fine = 0.25 m cells, normal = 0.5 m
   eq([sandGrid(1), sandGrid(2), sandGrid(0)], [{ n: 256, cell: 0.5 }, { n: 512, cell: 0.25 }, null], 'grid of the steps [1, 2, 0]:');
+});
+
+/* ---- 2026-12-05, user: "echtes fluides wasser (aktuell nur textur), welches wellen wirft und auf die pods reagiert" – look only.
+ *      `WaveField` (waterField.ts) is the water round the camera as a height field that obeys the wave equation; `WakeLayer` presses
+ *      it under the engine banks of every pod that flies close over a lake. Pure data – the water material only shows it. */
+/** highest and lowest point of the field, metres */
+function waveSpan(f: WaveField): [number, number] { let lo = 0, hi = 0; for (let i = 0; i < f.h.length; i++) { const v = f.h[i]; if (v < lo) lo = v; if (v > hi) hi = v; } return [lo, hi]; }
+/** flies a pod `metres` along the main road from sample `i0`, `lift` m above its hover height (no physics: the layer only reads
+ *  where the pod is) and lets the wake layer press the water; returns the stretches that changed the water */
+function flyWake(wake: WakeLayer, field: WaveField, td: TrackData, def: string, i0: number, metres: number, lift = 0, dead = 0): number {
+  const S = td.main.samples, p = racer(byId(def), td, i0, 0, S[i0].y + HOVER); p.grounded = lift === 0; p.dead = dead;
+  let n = 0; const v = 100, dt = 1 / 60;
+  for (let d = 0; d <= metres; d += v * dt) {
+    const k = Math.min(S.length - 2, i0 + Math.floor(d / DS)), q = S[k], al = d - (k - i0) * DS;
+    p.pos.x = q.x + q.tx * al; p.pos.z = q.z + q.tz * al; p.idx = k; p.vel.set(q.tx * v, 0, q.tz * v); p.yaw = Math.atan2(q.tx, q.tz); p.groundY = q.y; p.pos.y = q.y + HOVER + lift;
+    n += wake.step([p], td, field);
+  }
+  return n;
+}
+test('water: an engine bank presses a dimple with a bow wave on each side and churns foam – level water further out, nothing outside the window', () => {
+  const f = new WaveField(512, 0.25), hw = 1.2, rw = waveRim(hw);
+  eq(f.press(990, -500, 1010, -500, hw), 0, 'cells changed before the window was placed:');
+  f.moveTo(1000, -500); ok(!f.active, 'a new window is not level');
+  ok(f.press(990, -500, 1010, -500, hw) > 0, 'nothing pressed'); ok(f.active, 'the field does not know that it has work');
+  ok(Math.abs(f.at(1000, -500) + WAVE_DEPTH) < 1e-6, `middle of the dimple: ${f.at(1000, -500).toFixed(3)} m, expected −${WAVE_DEPTH}`);
+  ok(Math.abs(f.at(1000, -500 + hw + rw / 2) - WAVE_RIM) < 0.12 * WAVE_RIM && Math.abs(f.at(1000, -500 - hw - rw / 2) - WAVE_RIM) < 0.12 * WAVE_RIM, `bow wave: ${f.at(1000, -500 + hw + rw / 2).toFixed(3)} / ${f.at(1000, -500 - hw - rw / 2).toFixed(3)} m, expected ${WAVE_RIM} on both sides`);
+  eq([f.at(1000, -500 + hw + rw + 0.6), f.at(1011 + hw + rw, -500), f.foamAt(1000, -500 + hw + rw + 0.6)], [0, 0, 0], 'beyond the bow wave [beside, ahead, foam]:');
+  // foam: every cell of the churned middle takes between half and all of it (clumps), the bow wave a little, the edge of the dimple none
+  // (read at the centres of the cells next to the axis – between cells the clumps are averaged)
+  let least = 1, most = 0; for (let x = 992.125; x <= 1008; x += 0.25) { const v = f.foamAt(x, -500.125); least = Math.min(least, v); most = Math.max(most, v); }
+  ok(least > 0.47 && most > 0.9 && most <= 1, `foam along the middle of the dimple: ${least.toFixed(2)} … ${most.toFixed(2)}, expected 0.5 … 1 in clumps`);
+  ok(f.foamAt(1000, -500 + hw + rw / 2) > 0.05 && f.foamAt(1000, -500 + hw + rw / 2) < 0.3 && f.foamAt(1000, -500 + hw * 0.95) < 0.12, `foam on the bow wave ${f.foamAt(1000, -500 + hw + rw / 2).toFixed(2)}, at the edge of the dimple ${f.foamAt(1000, -500 + hw * 0.95).toFixed(2)}`);
+  // what the shader gets: byte 0 = height (128 = level), byte 1 = foam
+  const i = (((-500 / 0.25) % 512 + 512) % 512) * 512 + (1000 / 0.25) % 512;
+  eq([f.bytes[i * 2], f.bytes[i * 2 + 1] >= 127], [128 - Math.round(WAVE_DEPTH * 127 / WAVE_RANGE), true], 'bytes of a cell in the dimple [height, foam at least half]:');
+  // a pod that flies higher presses less; outside the window nothing is touched
+  const g = new WaveField(512, 0.25); g.moveTo(1000, -500); g.press(990, -500, 1010, -500, hw, 0.5);
+  ok(Math.abs(g.at(1000, -500) + WAVE_DEPTH / 2) < 1e-6, `at half force: ${g.at(1000, -500).toFixed(3)} m`);
+  eq([g.press(2000, 2000, 2010, 2000, hw), g.press(990, -500, 1010, -500, hw, 0)], [0, 0], 'cells changed [outside the window, with no force]:');
+});
+test('water: the water is held down, not pumped – a pod that hovers on the spot keeps one dimple, and a bow wave never fills a dimple', () => {
+  const f = new WaveField(512, 0.25); f.moveTo(0, 0); f.press(-10, 0, 10, 0, 1.2);
+  eq(f.press(-10, 0, 10, 0, 1.2), 0, 'cells changed by pressing the same stretch again:');
+  // a second engine bank beside the first: its bow wave lies where the first dimple is
+  const mid = f.at(0, 0.6); f.press(-10, 2.4, 10, 2.4, 1.2);
+  ok(f.at(0, 0.6) <= mid + 1e-9, `the dimple was ${mid.toFixed(3)} m and is ${f.at(0, 0.6).toFixed(3)} m after a bow wave crossed it`);
+  for (let k = 0; k < 240; k++) { f.press(0, 0, 0, 0, 1.2); f.step(1 / 60); }
+  const [lo, hi] = waveSpan(f);
+  // (the water round the dimple swings: it may dip a little below the dimple's own depth for a moment)
+  ok(lo >= -WAVE_DEPTH * 1.3 && hi < WAVE_DEPTH, `after four seconds of hovering on the spot the water stands between ${lo.toFixed(3)} and ${hi.toFixed(3)} m – no wave may be higher than the dimple is deep`);
+  // … and round a pod that stays the water comes to rest: the dimple is held, nothing is thrown out for ever
+  for (let k = 0; k < 600; k++) { f.press(0, 0, 0, 0, 1.2); f.step(1 / 60); }
+  let far = 0; for (let d = 6; d < 40; d += 0.5) far = Math.max(far, Math.abs(f.at(d, 0)), Math.abs(f.at(0, d)));
+  // (read after a step: the pressed water has sprung back by what one step gives it, a few millimetres)
+  ok(far < 0.1 * WAVE_DEPTH && f.at(0, 0) < -0.95 * WAVE_DEPTH && f.at(0, 0) >= -WAVE_DEPTH - 1e-6, `after fourteen seconds of hovering: dimple ${f.at(0, 0).toFixed(3)} m, highest wave further out ${far.toFixed(3)} m`);
+});
+test('water: the dimple does not stay – it runs off as rings, no faster than WAVE_SPEED, and the water where it was comes to rest; a wake sends out a train of waves', () => {
+  for (const [n, cell] of [[512, 0.25], [256, 0.5]] as const) {
+    const f = new WaveField(n, cell), T = 2; f.moveTo(0, 0); f.press(0, 0, 0, 0, 1.2);
+    for (let k = 0; k < T * 60; k++) f.step(1 / 60);
+    // the front: the furthest point along +x and along the diagonal at which the water moves at all
+    let front = 0, diag = 0, peakAt = 0, peak = 0;
+    for (let d = 0; d < 40; d += cell) {
+      const a = Math.abs(f.at(d, 0.1)), b = Math.abs(f.at(d * Math.SQRT1_2, d * Math.SQRT1_2));
+      if (a > 0.002) front = d; if (b > 0.002) diag = d; if (a > peak) { peak = a; peakAt = d; }
+    }
+    // (nothing outruns WAVE_SPEED; the water swings back – WAVE_RING – so the waves that can be seen travel slower than that, and
+    //  a grid carries waves of a few cells' length slower again: the visible front lies at two thirds of the way or more)
+    const want = 1.2 + waveRim(1.2) + WAVE_SPEED * T, least = want * 0.66;
+    ok(front > least && front < want + 0.8 && diag > least && diag < want + 0.8 && Math.abs(front - diag) < 1.6, `${cell} m cells: after ${T} s the ring has reached ${front.toFixed(1)} m (along x) / ${diag.toFixed(1)} m (diagonal), expected ${least.toFixed(1)} … ${(want + 0.8).toFixed(1)} m in every direction`);
+    // (a ring from ONE point thins out as it widens – the wake of a pod is a line and keeps its height, below)
+    ok(peakAt > 5 && peak > 0.003, `${cell} m cells: the highest wave (${peak.toFixed(4)} m) is ${peakAt.toFixed(1)} m out – the rings should carry it away from the middle`);
+    ok(Math.abs(f.at(0, 0)) < 0.2 * WAVE_DEPTH, `${cell} m cells: the middle still stands at ${f.at(0, 0).toFixed(3)} m`);
+    // the wake of a pod: a second after it has passed, crests AND troughs run off on both sides – a train of waves, not one groove
+    const w = new WaveField(n, cell); w.moveTo(0, 0); w.press(-50, 0, 50, 0, 1.2);
+    for (let k = 0; k < 60; k++) w.step(1 / 60);
+    let crest = 0, trough = 0, turns = 0, last = 0;
+    for (let d = 1; d < 12; d += cell) { const a = w.at(0.1, d), b = w.at(0.1, -d); crest = Math.max(crest, a, b); trough = Math.min(trough, a, b); const sg = a > 0.004 ? 1 : a < -0.004 ? -1 : 0; if (sg && sg !== last) { turns++; last = sg; } }
+    ok(crest > 0.08 * WAVE_DEPTH && trough < -0.08 * WAVE_DEPTH && turns >= 3, `${cell} m cells: beside a wake after one second: crest ${crest.toFixed(3)} m, trough ${trough.toFixed(3)} m, ${turns} changes between crest and trough`);
+  }
+});
+test('water: waves die down – a lake left alone is level again within twenty seconds and the field stops working', () => {
+  const f = new WaveField(256, 0.5); f.moveTo(0, 0);
+  for (let k = 0; k < 6; k++) f.press(-40 + k * 9, -20 + k * 5, -31 + k * 9, -14 + k * 5, 1.1);
+  let after3 = 0, t = 0;
+  for (; t < 20 && f.active; t += 1 / 60) { f.step(1 / 60); if (Math.abs(t - 3) < 1 / 120) { const [lo, hi] = waveSpan(f); after3 = Math.max(-lo, hi); } }
+  ok(after3 > 0.004 && after3 < 0.5 * WAVE_DEPTH, `highest wave after three seconds: ${after3.toFixed(3)} m`);
+  ok(!f.active, 'the field is still working after twenty seconds');
+  let left = 0; for (let i = 0; i < f.h.length; i++) if (f.h[i] !== 0 || f.v[i] !== 0 || f.foam[i] !== 0 || f.bytes[i * 2] !== 128 || f.bytes[i * 2 + 1] !== 0) left++;
+  eq(left, 0, `cells that are not level after ${t.toFixed(1)} s:`);
+  f.dirty = false; f.step(1); ok(!f.dirty, 'a level lake was worked on');
+});
+test('water: the same wave at 30, 60 and 144 frames a second', () => {
+  const run = (fps: number) => {
+    const f = new WaveField(512, 0.25); f.moveTo(0, 0); f.press(-3, 0, 3, 0, 1.2);
+    for (let k = 0; k < Math.round(1.5 * fps); k++) f.step(1 / fps);
+    const row: number[] = []; for (let d = 0; d < 16; d += 0.5) row.push(f.at(0.1, d));
+    return row;
+  };
+  const ref = run(60), top = Math.max(...ref.map(Math.abs)); ok(top > 0.01, `the reference wave is only ${top.toFixed(4)} m high`);
+  for (const fps of [30, 144]) {
+    const row = run(fps), off = Math.max(...row.map((v, k) => Math.abs(v - ref[k])));
+    ok(off < 0.15 * top, `${fps} frames a second: the wave differs by up to ${off.toFixed(4)} m from the one at 60 (its height: ${top.toFixed(4)} m)`);
+  }
+});
+test('water: pods crossing the same water again and again raise no wave higher than what a pod presses – and nothing blows up', () => {
+  for (const [n, cell] of [[512, 0.25], [256, 0.5]] as const) {
+    const f = new WaveField(n, cell); f.moveTo(0, 0); let worst = 0;
+    // four engine banks circling through each other's wakes for ten seconds, at 60 and at 25 frames a second
+    for (const fps of [60, 25]) for (let k = 0, last = [[0, 0], [0, 0], [0, 0], [0, 0]]; k < 10 * fps; k++) {
+      const t = k / fps;
+      for (let b = 0; b < 4; b++) {
+        const a = t * (1.3 + b * 0.4) + b, x = Math.cos(a) * (14 + b * 6), z = Math.sin(a * (b % 2 ? 1 : -1)) * (10 + b * 5);
+        if (k > 0) f.press(last[b][0], last[b][1], x, z, 0.9 + b * 0.2); last[b] = [x, z];
+      }
+      f.step(1 / fps);
+      if (k % 20 === 0) { const [lo, hi] = waveSpan(f); worst = Math.max(worst, -lo, hi); }
+    }
+    ok(Number.isFinite(worst) && worst <= WAVE_DEPTH * 1.6, `${cell} m cells: highest wave ${worst.toFixed(3)} m – a pod presses ${WAVE_DEPTH} m`);
+    let bad = 0; for (let i = 0; i < f.h.length; i++) if (!Number.isFinite(f.h[i]) || !Number.isFinite(f.v[i])) bad++;
+    eq(bad, 0, `${cell} m cells: cells that are not a number:`);
+  }
+});
+test('water: the window follows the camera in steps – water that enters is level, water that stays keeps its waves, no wave comes in from the far side', () => {
+  const f = new WaveField(256, 0.5); f.moveTo(0, 0);
+  eq([f.x0, f.z0, f.size], [-64, -64, 128], 'window [x0, z0, width]:');
+  f.press(20, 10, 30, 10, 1.2); for (let k = 0; k < 30; k++) f.step(1 / 60);
+  const here = [f.at(25, 10), f.at(25, 13), f.foamAt(25, 10)];
+  ok(!f.moveTo(3, -3), 'the window moved for less than half a step'); ok(f.moveTo(17, 0), 'the window did not move');
+  eq([f.x0, f.z0], [-48, -64], 'window after 17 m in x:');
+  eq([f.at(25, 10), f.at(25, 13), f.foamAt(25, 10)], here, 'the wave that stayed in the window [dimple, bow wave, foam]:');
+  f.step(1 / 60); ok(f.at(25, 10) !== here[0], 'the wave stopped when the window moved');
+  // water that left on the low side and comes back is level
+  f.moveTo(160, 0); f.moveTo(0, 0);
+  eq([f.at(25, 10), f.foamAt(25, 10), f.active], [0, 0, false], 'after the window was away and came back [height, foam, working]:');
+  // a wave at the high edge of the window: the low edge is its neighbour in the store, not in the world
+  f.press(60, -30, 60, 30, 1.2); for (let k = 0; k < 240; k++) f.step(1 / 60);
+  let far = 0; for (let z = -40; z <= 40; z += 2) for (let x = -63.5; x < -40; x += 0.5) far = Math.max(far, Math.abs(f.at(x, z)));
+  eq(far, 0, 'highest wave at the low edge after four seconds of waves at the high edge:');
+  // and the edge swallows a wave instead of throwing it back: what is left near it is a fraction of the wave that went in
+  let near = 0; for (let z = -40; z <= 40; z += 2) for (let x = 40; x < 56; x += 0.5) near = Math.max(near, Math.abs(f.at(x, z)));
+  ok(near < 0.25 * WAVE_RIM, `${near.toFixed(3)} m of wave left 8 … 24 m inside the edge, four seconds after a wave ran into it`);
+});
+test('water: foam lies where a pod has churned the water, thins out and is gone after FOAM_LIFE', () => {
+  const f = new WaveField(256, 0.5); f.moveTo(0, 0); f.press(-8, 0, 8, 0, 1.2);
+  // (a cell centre: between the centres the read is a blend of cells)
+  const f0 = f.foamAt(0.25, 0.25); ok(f0 > 0.4 && f0 <= 1, `fresh foam: ${f0}`);
+  for (let k = 0; k < 30; k++) f.step(1 / 60);
+  ok(Math.abs(f.foamAt(0.25, 0.25) - foamAfter(f0, 0.5)) < 0.02 && foamAfter(1, 0.5) < 0.55 && foamAfter(1, 0.5) > 0.35, `foam after half a second: ${f.foamAt(0.25, 0.25).toFixed(3)}, expected ${foamAfter(f0, 0.5).toFixed(3)} (of ${f0.toFixed(2)}) – about half`);
+  ok(FOAM_LIFE > 1.5 && FOAM_LIFE < 3.5 && foamAfter(1, FOAM_LIFE) < 1e-9 && foamAfter(1, FOAM_LIFE * 0.9) > 0, `FOAM_LIFE ${FOAM_LIFE.toFixed(2)} s is not when fresh foam is gone`);
+  for (let k = 0; k < Math.round((FOAM_LIFE - 0.5) * 60) + 6; k++) f.step(1 / 60);
+  let left = 0; for (let i = 0; i < f.foam.length; i++) if (f.foam[i] > 0 || f.bytes[i * 2 + 1] > 0) left++;
+  eq(left, 0, 'cells with foam after its life:');
+});
+test('water: a pod close over a lake presses the water under both engine banks – less when it flies higher, not over a road, not as a wreck', () => {
+  const td = trackOf('aquilaris'), S = td.main.samples, i0 = surfStretch(td, SURF.water) + 5; ok(i0 >= 5, 'aquilaris has no plain stretch of water');
+  const mid = S[i0 + Math.round(30 / DS)], env = podEnvelope(byId('aurora'));
+  const field = () => { const f = new WaveField(512, 0.25); f.moveTo(mid.x, mid.z); return f; };
+  const f = field(), n = flyWake(new WakeLayer(), f, td, 'aurora', i0, 60);
+  ok(n >= 2 * 34, `${n} stretches pressed on 60 m at 100 m/s and 60 frames/s (two engine banks)`);
+  for (const e of [env.engL, env.engR]) {
+    const x = mid.x + mid.rx * e.x, z = mid.z + mid.rz * e.x;
+    ok(Math.abs(f.at(x, z) + WAVE_DEPTH) < 0.02 && f.foamAt(x, z) > 0.45, `under the ${e.x < 0 ? 'left' : 'right'} engine bank: ${f.at(x, z).toFixed(3)} m, foam ${f.foamAt(x, z).toFixed(2)}`);
+  }
+  const [lo] = waveSpan(f); ok(lo >= -WAVE_DEPTH - 1e-6, `deepest point ${lo.toFixed(3)} m`);
+  // one metre higher: a shallower dimple; nine metres higher, a wreck, a road: nothing
+  const g = field(); flyWake(new WakeLayer(), g, td, 'aurora', i0, 60, 1.4);
+  const dip = g.at(mid.x + mid.rx * env.engL.x, mid.z + mid.rz * env.engL.x);
+  ok(dip < -0.2 * WAVE_DEPTH && dip > -0.8 * WAVE_DEPTH, `1.4 m above the hover height the dimple is ${dip.toFixed(3)} m deep`);
+  const high = field(), wreck = field();
+  eq([flyWake(new WakeLayer(), high, td, 'aurora', i0, 60, 9), flyWake(new WakeLayer(), wreck, td, 'aurora', i0, 60, 0, 1), high.active, wreck.active], [0, 0, false, false], 'stretches pressed [nine metres up, as a wreck], water moving [up, wreck]:');
+  const bo = trackOf('boonta'), j0 = surfStretch(bo, SURF.rock) + 5, r = new WaveField(512, 0.25); r.moveTo(bo.main.samples[j0 + 20].x, bo.main.samples[j0 + 20].z);
+  eq([flyWake(new WakeLayer(), r, bo, 'aurora', j0, 60), r.active], [0, false], 'over rock [stretches pressed, water moving]:');
+  // every lake but lava
+  eq(SURFACES.filter(s => splashes(s)).map(s => s.id).sort(), ['methane', 'mirror', 'swamp', 'water'], 'surfaces whose water is pressed:');
 });
 
 /* ---- 2026-11-23, user: "Schwerelosigkeitsüberarbeitung: zentrale mittige Anziehung. Wenn gelenkt wird, wird man danach zurückgezogen
