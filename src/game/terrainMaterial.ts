@@ -6,8 +6,8 @@ import { detailKindForTheme, detailNormalTexture, macroTexture, type TexSet } fr
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
 const {
-  abs, attribute, clamp, color, cross, float, fract, length, max, mix, normalWorld, normalize, oneMinus, positionView, positionWorld,
-  select, sin, smoothstep, texture, time, transformNormalToView, uv, vec2, vec3, vertexColor,
+  abs, attribute, clamp, color, cross, dot, float, floor, fract, length, max, mix, normalWorld, normalize, oneMinus, positionView, positionWorld,
+  select, sin, smoothstep, step, texture, time, transformNormalToView, uv, vec2, vec3, vertexColor,
 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
@@ -78,12 +78,32 @@ export function cloudShade(amount: number): N {
   return oneMinus(smoothstep(0.5, 0.66, n).mul(amount));
 }
 
+/** 2026-12-05 – glint grains: loose, crystalline ground (sand, snow, ice, moon dust) carries a sparse set of mirror grains, each
+ *  tilted its own way. A grain flashes when it throws the sun (or a lamp) at the camera – real specular light: it is shadowed, it
+ *  wanders as the camera moves, and it needs no emissive term. Returns the mask of the grains (0 … 1) and their tilt in tangent
+ *  space (x, y). Grains are `1 / GLINT_CELLS` m apart and fade out where one is smaller than a pixel (30 m).
+ *  A grain is given roughness `GLINT_ROUGH`: not below 0.3, or post.ts would count it as a mirror and trace SSR rays for it. */
+export const GLINT_CELLS = 26, GLINT_ROUGH = 0.3;
+/** Glint grains on the land beside the track, by world (the ground layer of `terrainMaterial`): sand, snow, moon dust, crystal dust,
+ *  volcanic glass. The surfaces of the track carry their own amount (`SurfaceDef.tex.glint`). */
+export const TERRAIN_GLINT: Record<string, number> = { desert: 0.6, mesa: 0.55, ice: 0.9, oovo: 0.55, crystal: 0.6, lava: 0.25, aquilaris: 0.4 };
+export function glintGrains(wxz: N, dist: N): { m: N; tilt: N } {
+  const gp = wxz.mul(GLINT_CELLS), cell = floor(gp), f = fract(gp).sub(0.5);
+  const cm = cell.sub(floor(cell.div(1024.0)).mul(1024.0)); // (the hash repeats every 39 m: small numbers, the same on every GPU)
+  const h1 = fract(sin(dot(cm, vec2(12.9898, 78.233))).mul(43758.5453)), h2 = fract(sin(dot(cm, vec2(39.346, 11.135))).mul(24634.6345));
+  const h3 = fract(h1.mul(91.7).add(h2.mul(17.3)));
+  const grain = step(0.84, h1).mul(oneMinus(smoothstep(0.16, 0.3, length(f)))); // one cell in six carries a grain, a soft disc
+  return { m: grain.mul(ssInv(30.0, 9.0, dist)), tilt: vec2(h2, h3).mul(2).sub(1).mul(0.62) };
+}
+
 export interface TerrainMatOpts {
   themeId: string; ground: TexSet; gravel: TexSet; rock: TexSet; basin: TexSet; layers: TerrainLayers;
   strata: StrataDef | null | undefined; cloud: number; bump: boolean; waterY?: number;
   rockScale?: number; emissive?: string; emissiveIntensity?: number;
   /** Session 20: UV multiplier of the ground layer (mesh UVs tile every 30 m; photo sets need ~11 m) */
   groundScale?: number;
+  /** 2026-12-05: glint grains on the loose ground layer (0 = none … 1), see `glintGrains` */
+  glint?: number;
 }
 
 export function terrainMaterial(o: TerrainMatOpts) {
@@ -129,6 +149,9 @@ export function terrainMaterial(o: TerrainMatOpts) {
   const wK = smoothstep(0.19, 0.35, max(slope, sp.w).add(kT.a.sub(0.5).mul(0.22)).add(mv.sub(0.5).mul(0.1)));
 
   let col: N = mix(mix(mix(gC, rC, wG), bC, wB), kC, wK);
+  // glint grains (2026-12-05): on the loose ground only – not on rock, gravel or a basin
+  let glint: { m: N; tilt: N } | null = null;
+  if (o.bump && (o.glint ?? 0) > 0) { const g = glintGrains(wp.xz, dist); glint = { m: g.m.mul(o.glint!).mul(oneMinus(wK)).mul(oneMinus(wG)).mul(oneMinus(wB)), tilt: g.tilt }; }
   if (o.layers.crestTint) {
     const ct = o.layers.crestTint;
     const cw = clamp(sp.z, 0.0, 1.0).mul(oneMinus(wB)).mul(oneMinus(wK.mul(0.7)));
@@ -159,7 +182,9 @@ export function terrainMaterial(o: TerrainMatOpts) {
     let n: N = mix(mix(mix(dec(gNT), dec(rNT), wG), dec(bNT), wB.mul(0.8)), dec(kNT), wK.mul(0.85));
     const midN = detMid.xy.mul(2).sub(1).mul(midF).mul(oneMinus(wB.mul(0.65))).mul(0.8);
     const fineN = detFine.xy.mul(2).sub(1).mul(microF).mul(0.85);
-    mat.normalNode = xzNormalToView(nW, n.xy.mul(nFade).add(midN).add(fineN), max(n.z, float(0.35)));
+    let nxy: N = n.xy.mul(nFade).add(midN).add(fineN);
+    if (glint) nxy = mix(nxy, glint.tilt, glint.m);
+    mat.normalNode = xzNormalToView(nW, nxy, max(n.z, float(0.35)));
   }
 
   const bR = float(o.layers.basinRough).mul(bNT.a.mul(1.25).add(0.15));
@@ -168,6 +193,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
   if (wy > -1e8 && o.themeId !== 'lava') rough = mix(rough, float(0.24), wetShore.mul(0.7));
   // Distance specular anti-aliasing: glossy frozen lakes & swamps smoothly widen roughness with distance
   rough = mix(rough, max(rough, float(0.42)), smoothstep(45.0, 240.0, dist));
+  if (glint) rough = mix(rough, float(GLINT_ROUGH), glint.m);
   mat.roughnessNode = clamp(rough, 0.14, 1.0);
   if (o.layers.basinMetal > 0) mat.metalnessNode = wB.mul(o.layers.basinMetal);
 

@@ -21,7 +21,7 @@ import { clipOutside } from './meshClip';
 import { buildSnowDeck } from './snowDeck';
 import { buildSetPieces, type SetPieceFx } from './setPieces';
 import { addLandmarks } from './landmarks';
-import { lavaSeaMaterial, layersFor, LIQUIDS, STRATA, terrainMaterial, waterMaterial } from './terrainMaterial';
+import { lavaSeaMaterial, layersFor, LIQUIDS, STRATA, TERRAIN_GLINT, terrainMaterial, waterMaterial } from './terrainMaterial';
 import { hasPbr } from './pbrTex';
 import { buildGroundCover } from './groundCover';
 import { buildSmoke, type SmokeSrc } from './smoke';
@@ -121,6 +121,8 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     snow: theme.id === 'ice' ? 1 : theme.ambient === 'snow' ? 0.7 : 0, macro: 0.14, detail: 0.42, bump, displace: disp,
     micro: 0.92, microScale: [(2 * hwAvg) / 1.7, Math.max(24, hwAvg * 1.4) / 1.7],
     envMapIntensity: theme.road === 'ice' ? 1.6 : 0.65, emissive: theme.barrierColor, emissiveIntensity: 1.2,
+    // glint grains (2026-12-05) in the snow that lies on the built road of a snow world
+    glint: theme.id === 'ice' || theme.ambient === 'snow' ? 0.8 : 0, glintOn: 'snow',
   };
   const roadMat = surfaceMaterial(roadTex, roadOpts);
   let roadFade: THREE.Material | null = null; // the built deck with a noise dissolve: 26 m aprons where it meets a lake / plateau
@@ -141,6 +143,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
       worldUV: true, cloud: theme.clouds * 0.4, parallax: plx * 0.02, layers, macro: 0.2, detail: 0.3, detailScale: 3.7, bump,
       normalScale: t.normal ?? 1, roughness: t.rough ?? 1, metalness: t.metal ?? 0, micro: 0.5, microScale: [5, 5], detailKind: detailKindForTheme(theme.id),
       envMapIntensity: t.env ?? 0.7, wet: t.wet ?? 0, puddles: 0.34, emissive: t.emissive, emissiveIntensity: t.glow ?? 1.5,
+      glint: t.glint ?? 0,
     };
     const m = surfaceMaterial(surfSets[k], so), mb = surfaceMaterial(surfSets[k], { ...so, fade: 'soft' });
     m.name = 'ground'; mb.name = 'groundBlend';
@@ -189,6 +192,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     groundScale: !theme.emissiveGround && hasPbr(PHOTO_GROUND[theme.id]) ? 2.7 : 1, // photo ground: ~11 m tiles instead of 30 m
     layers: TL, strata: STRATA[theme.id], cloud: theme.clouds * 0.45, bump, waterY,
     emissive: theme.emissiveGround ?? '#ff4a10', emissiveIntensity: 1.1,
+    glint: TERRAIN_GLINT[theme.id] ?? 0,
   });
   disposables.push(roadMat, wallMat, groundMat);
   roadMat.name = 'road'; wallMat.name = 'cliff'; groundMat.name = 'terrain'; // (the harness finds meshes by the name of their material)

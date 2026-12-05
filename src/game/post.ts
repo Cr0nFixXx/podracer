@@ -89,9 +89,13 @@ export class PostFX {
       const nNode = scenePass.getTextureNode('normal');
       const mrNode = scenePass.getTextureNode('metalrough');
       const normal = sample((uvN: N) => unpackRGBToNormal(nNode.sample(uvN)));
-      const s = ssr(sceneColor, depthNode, normal, { metalnessNode: mrNode.r, roughnessNode: mrNode.g, camera });
+      // 2026-12-05: `binaryRefine` (shader detail ≥ 1) – a ray that passes behind a surface between two steps still counts as a hit
+      // and is bisected onto the surface: no more gaps in the mirror image of thin things (rails, pylons, pods), and its edges are
+      // sharp instead of stepped. „Ultra" (shader detail 2) also takes half as many steps again.
+      const sd = gfx.shaderDetail ?? 1;
+      const s = ssr(sceneColor, depthNode, normal, { metalnessNode: mrNode.r, roughnessNode: mrNode.g, camera, binaryRefine: sd >= 1 });
       s.resolutionScale = Math.max(0.25, Math.min(1, gfx.reflRes ?? 1)); // adjustable; „Hoch" and „Ultra": 100 % (2026-11-25; 75 % before, 35 % before Session 17)
-      s.quality.value = 0.22;
+      s.quality.value = sd >= 2 ? 0.34 : 0.22;
       s.maxDistance.value = 130; // far enough to catch buildings, walls and other pods in puddles
       s.thickness.value = 3.5;
       s.maxLuminance.value = 2.4;

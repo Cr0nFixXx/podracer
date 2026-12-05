@@ -12,7 +12,7 @@ const {
   oneMinus, smoothstep, texture, uniform, uv, vec2, vec3, vertexColor, floor, fract, min, sin, time,
 } = TSL;
 import { detailNormalTexture, macroTexture, type DetailKind, type TexSet } from './textures';
-import { cloudShade, strataTint, type StrataDef } from './terrainMaterial';
+import { GLINT_ROUGH, cloudShade, glintGrains, strataTint, type StrataDef } from './terrainMaterial';
 
 /* ------------------------------------------------------------------------------------------------
  * High-performance, flicker-free track & cliff surface material (WebGPU + WebGL2 fallback):
@@ -58,6 +58,9 @@ export interface SurfaceOpts {
   fade?: boolean | 'soft';
   /** UVs are world-space (x / tile, z / tile): no edge-based effects (edge snow, edge-locked displacement) */
   worldUV?: boolean;
+  /** 2026-12-05: glint grains (0 = none … 1) – sand, snow, ice, moon dust sparkle in the sun (terrainMaterial.ts → `glintGrains`).
+   *  `glintOn: 'snow'`: only where the material's own snow lies (the road of the ice world). */
+  glint?: number; glintOn?: 'snow';
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -143,7 +146,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
 
   // ---- weather masks (world space, ripple-faded with distance so rain puddles never strobe!) ----
   const wpos = positionWorld.xz; const wetAmt = o.wet ?? 0, snowAmt = o.snow ?? 0; const wetU = WEATHER.wet as unknown as N;
-  let puddle: N = float(0), snowM: N = float(0), ripple: N = vec2(0, 0);
+  let puddle: N = float(0), snowM: N = float(0), ripple: N = vec2(0, 0), glintM: N = null;
   if (wetAmt > 0) {
     const pv = texture(macro, wpos.mul(1 / 70)).b.mul(0.6).add(texture(macro, wpos.mul(1 / 19).add(0.37)).r.mul(0.4));
     const cover = o.puddles ?? 0.3;
@@ -216,6 +219,11 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
     if (o.ledge && o.ledge.amount > 0) n = mix(n, vec3(n.x.mul(0.35), n.y.mul(0.35), 1.0), ledgeM.mul(0.65));
     if (wetAmt > 0) n = mix(n, vec3(ripple, 1.0), puddle);
     if (snowAmt > 0) n = mix(n, vec3(0, 0, 1), snowM.mul(0.78));
+    if ((o.glint ?? 0) > 0) {
+      const g = glintGrains(wpos, dist);
+      glintM = g.m.mul(o.glint!).mul(oneMinus(puddle)); if (o.glintOn === 'snow') glintM = glintM.mul(snowM);
+      n = mix(n, vec3(g.tilt, 1.0), glintM);
+    }
     // Modulate UV kept in compact range via baseUV derivatives so high sAcc never loses precision
     mat.normalNode = safePerturbNormal(normalize(n), baseUV, dist);
   }
@@ -226,6 +234,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   if (wetAmt > 0) rough = mix(rough.mul(oneMinus(wetU.mul(0.5 * wetAmt))), float(0.07), puddle); // glossier wet road + mirror puddles
   if (snowAmt > 0) rough = mix(rough, float(0.65), snowM);
   rough = mix(rough, max(rough, float(0.36)), smoothstep(48.0, 220.0, dist));
+  if (glintM) rough = mix(rough, float(GLINT_ROUGH), glintM);
   mat.roughnessNode = clamp(rough, 0.11, 1.0);
 
   // ---- emissive ----
