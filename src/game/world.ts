@@ -10,6 +10,7 @@ import { borderRocks, ROCK_VARIANTS } from './borderRocks';
 import { addProps, type Emitter } from './props';
 import { addMechProps } from './mechProps';
 import { addFlyers } from './flyers';
+import { addPrison, type Prison } from './prison';
 import { addSciFi, oceanWindowMaterial } from './scifi';
 import { cactusMaterial, pineMaterial, treeMaterial } from './foliage';
 import { TUNNEL_DECK } from './physics';
@@ -63,6 +64,8 @@ export interface World {
   /** 2026-12-05 – dynamic ground: the relief of the engines' furrows in loose ground (sandDeck.ts). null: the graphics setting is off
    *  or the track has no such ground. The game steps it. */
   sand: SandDeck | null;
+  /** 2026-12-05 – Oovo IV: guard towers, searchlights, floodlights and chevron boards (prison.ts). null on every other world. */
+  prison: Prison | null;
   /** 2026-12-05 – fluid water: the waves and the foam the pods leave on lakes and sea (waterDeck.ts). null: the graphics setting is
    *  off or the track has no lake. The game steps it. */
   water: WaterDeck | null;
@@ -652,6 +655,15 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   // flight decor (2026-11-25): craft in the sky of Tatooine, the mesas and Aquilaris, spectator boxes at the start, holo boards on every
   // world. Last of everything that stands: it keeps clear of what is there. (How high a landmark is, nobody says – 260 m is above all of them.)
   for (const lm of landmarks) { taken.push(lm); tall.push({ x: lm.x, z: lm.z, r: lm.r, top: heightAt(lm.x, lm.z) + 260 }); }
+  // 2026-12-05 – Oovo IV: guard towers with searchlights, floodlights and chevron boards at the forks of the Nebenstrecken
+  // (prison.ts). Before the flight decor, which keeps clear of them.
+  let prison: Prison | null = null;
+  if (theme.terrain === 'prison') {
+    prison = addPrison(td, group, disposables, heightAt, gfx.detail, 4711 + td.N, taken);
+    for (const t of prison.spots.towers) { taken.push({ x: t.x, z: t.z, r: 7 }); tall.push({ x: t.x, z: t.z, r: 7, top: t.y + t.top + 13 }); }
+    for (const f of prison.spots.floods) taken.push({ x: f.x, z: f.z, r: 3 });
+    for (const b of prison.spots.boards) taken.push({ x: b.x, z: b.z, r: 8 });
+  }
   const flyers = addFlyers(td, theme, group, disposables, (x, z) => groundMin(x, z, 3), gfx.detail, 9173 + td.N, taken, tall);
   keepSpots = false; taken.length = 0; tall.length = 0;
   progress(0.92, 'Belebe Landschaft …'); await yield_();
@@ -715,12 +727,12 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
         if (dc.pad > 0) { const r = shReach + dc.pad, cast = vis && d2 < r * r; dc.mesh.castShadow = cast; if (dc.lod) dc.lod.castShadow = cast; }
       }
     }
-    props.update(t); detail.update(t); mech.update(t); flyers.update(t); snowDeck?.update();
+    props.update(t); detail.update(t); mech.update(t); flyers.update(t); prison?.update(t, cam, pods); snowDeck?.update();
   };
   return {
     breakObstacle: obstFx.breakObstacle, setLodBias, setShadowReach,
     group, heightAt, update, flashField: detail.flashField, nearAudio: life.nearAudio, cascades, timings,
-    tvCams, glossy, emitters: props.emitters, setPieces, sand: sandDeck, water: waterDeck,
+    tvCams, glossy, emitters: props.emitters, setPieces, sand: sandDeck, water: waterDeck, prison,
     dispose: () => disposables.forEach(d => d.dispose()),
   };
 }

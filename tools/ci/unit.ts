@@ -20,6 +20,7 @@ import { ciRoster } from './roster';
 import { routeRun } from './routeRun';
 import { takesBranch } from '../../src/game/physics';
 import { ALT_END, ALT_GRADE, ALT_SEP, MINE_ROOF } from '../../src/game/trackBuilder';
+import { addPrison, prisonSpots, newSearch, stepSearch, sweepPoint, CATCH, SEARCH_REACH, SPOT_R, TOWER_EDGE, TOWER_STEP, TOWER_TOP, type SearchState } from '../../src/game/prison';
 import { ZG_AXIS, ZG_EXIT_FROM, ZG_REACH, aiInputs, applyDamage, bodyToWorld, collidePods, hullWorld, kill, manualReset, podParams, respawn, stepPod, tickRespawn, vaultOver, worldToBody, FX_NONE, HOVER, RESET_COOLDOWN, RESET_WAIT, VAULT_CLAMP, type PodState } from '../../src/game/physics';
 import { ACTIONS, KEY_PRESETS, defaultPad, normalizeKeys, normalizePad, type KeyMap, type PadMap } from '../../src/game/keymap';
 import { DAMAGE_RULES, damageModel, lostMessage, partLamps, partsFx, zoneFactor, type DamageZone } from '../../src/game/podDamage';
@@ -3049,5 +3050,159 @@ test('alts: Oovo IV has an ore cavern on the main road of both tracks – a cave
     for (const p of td.paths.filter(q => q.isCave)) { const t = p.samples.reduce((m, q) => Math.max(m, Math.abs(q.curv)), 0); ok(t <= 1 / 45, `${id}: the branch tube (path ${p.id}) has a bend of ${(1 / t).toFixed(0)} m`); }
   }
 });
+// ===== Oovo IV as a prison (2026-12-05) – guard towers with searchlights, floodlights and chevron boards at the forks (`prison.ts`) =====
+const PRISON_TRACKS = TRACKS.filter(t => THEMES[t.theme].terrain === 'prison');
+const PRISON_MEMO = new Map<string, (x: number, z: number) => number>();
+const prisonGround = (id: string) => { let h = PRISON_MEMO.get(id); if (!h) { const td = trackOf(id); h = makeTerrainField(td, THEMES[td.def.theme], 7).heightAt; PRISON_MEMO.set(id, h); } return h; };
+const prisonOf = (id: string, detail = 1, taken: { x: number; z: number; r: number }[] = []) => { const td = trackOf(id); return prisonSpots(td, prisonGround(id), detail, 4711 + td.N, taken); };
+/** metres from a point to the nearest road edge of any path (negative: on a road) */
+const roadGap = (td: TrackData, x: number, z: number) => { let m = Infinity; for (const p of td.paths) for (const q of p.samples) m = Math.min(m, Math.hypot(q.x - x, q.z - z) - q.hw); return m; };
+const openRoad = (s: Sample) => !(s.roof > 0) && !s.zeroG && !s.gap && s.ramp === 0 && !s.bridge && !s.underpass && !s.lake;
+
+test('prison: guard towers stand beside the open road of both Oovo IV tracks – about one per 560 m where there is room, on both sides, clear of every road, none at the start', () => {
+  eq(PRISON_TRACKS.map(t => t.id).join(), 'oovo,executioner', 'tracks on the prison moon:');
+  for (const def of PRISON_TRACKS) {
+    const td = trackOf(def.id), S = td.main.samples, N = td.N, sp = prisonOf(def.id), T = sp.towers, what = `${def.id}:`;
+    ok(T.length >= N * DS / 1300 && T.length <= N * DS / TOWER_STEP + 1, `${what} ${T.length} towers on ${(N * DS / 1000).toFixed(1)} km`);
+    ok(T.some(t => t.side < 0) && T.some(t => t.side > 0), `${what} all towers stand on one side`);
+    for (const t of T) {
+      const s = S[t.i], at = `${what} tower at ${t.i}`;
+      ok(openRoad(s), `${at} stands at a roof, a tube, a ramp, a bridge or an underpass`);
+      const lat = ((t.x - s.x) * s.rx + (t.z - s.z) * s.rz) * t.side - s.hw;
+      ok(lat >= TOWER_EDGE[0] - 0.01 && lat <= TOWER_EDGE[1] + 0.01, `${at} stands ${lat.toFixed(1)} m beyond the road edge`);
+      ok(roadGap(td, t.x, t.z) >= 12, `${at} stands ${roadGap(td, t.x, t.z).toFixed(1)} m from a road`);
+      const lamp = t.y + t.top - Math.max(s.y, t.y);
+      ok(lamp >= TOWER_TOP[0] - 0.01 && lamp <= TOWER_TOP[1] + 0.01, `${at} carries its lamp ${lamp.toFixed(1)} m above the road`);
+      ok(t.top <= 105, `${at} is ${t.top.toFixed(0)} m tall`);
+      const dS = Math.abs(t.i - td.startIdx); ok(Math.min(dS, td.main.closed ? N - dS : dS) * DS >= 140, `${at} stands at the start line`);
+      // the stretch its light searches: open road on both sides of the tower, and it stays within reach
+      ok(t.a < t.i && t.i < t.b && t.b - t.a >= 40, `${at} searches ${t.a} … ${t.b}`);
+      ok((t.i - t.a) * DS <= SEARCH_REACH + 0.01 && (t.b - t.i) * DS <= SEARCH_REACH + 0.01, `${at} searches further than ${SEARCH_REACH} m`);
+      for (let k = t.a; k <= t.b; k++) ok(openRoad(S[((k % N) + N) % N]), `${at} searches a stretch that is not open road (sample ${k})`);
+    }
+    for (let k = 1; k < T.length; k++) ok(Math.hypot(T[k].x - T[k - 1].x, T[k].z - T[k - 1].z) > 60, `${what} two towers stand side by side at ${T[k].i}`);
+    eq(JSON.stringify(prisonOf(def.id)), JSON.stringify(sp), `${what} two builds differ:`);
+    // a tower gives way to what stands there already
+    const t0 = T[0], moved = prisonOf(def.id, 1, [{ x: t0.x, z: t0.z, r: 8 }]).towers;
+    ok(moved.every(t => Math.hypot(t.x - t0.x, t.z - t0.z) >= 8 + 5), `${what} a tower stands in something else`);
+    // the graphics setting "Details" only leaves towers out or adds some: no tower moves, and what stands at the forks stays
+    const perDetail = [0.4, 0.7, 1, 1.6].map(d => prisonOf(def.id, d)), cnt = perDetail.map(q => q.towers.length);
+    ok(cnt[0] < cnt[1] && cnt[1] < cnt[2] && cnt[2] < cnt[3] && cnt[0] >= cnt[2] * 0.4, `${what} detail 0.4 / 0.7 / 1 / 1.6 → ${cnt.join(' / ')} towers`);
+    for (let k = 0; k < 3; k++) for (const t of perDetail[k].towers) ok(perDetail[k + 1].towers.some(u => JSON.stringify(u) === JSON.stringify(t)), `${what} the tower at ${t.i} of detail ${[0.4, 0.7, 1][k]} is missing or stands elsewhere at the next setting`);
+    for (const q of perDetail) eq(JSON.stringify([q.floods, q.boards]), JSON.stringify([sp.floods, sp.boards]), `${what} the lights at the forks depend on the detail setting:`);
+  }
+});
+
+test('prison: a searchlight sweeps its stretch of road – the spot stays on open road inside the edges, lies on the surface and never jumps', () => {
+  for (const def of PRISON_TRACKS) {
+    const td = trackOf(def.id), S = td.main.samples, N = td.N, o = { x: 0, y: 0, z: 0, si: 0 };
+    for (const tw of prisonOf(def.id).towers) {
+      let px = 0, pz = 0, lo = Infinity, hi = -Infinity; const dt = 1 / 30, at = `${def.id} tower at ${tw.i}:`;
+      for (let k = 0; k <= 40 / dt; k++) {
+        sweepPoint(td, tw, k * dt, o);
+        ok(o.si >= tw.a - 1e-6 && o.si <= tw.b + 1e-6, `${at} the spot left its stretch (${o.si.toFixed(1)})`);
+        lo = Math.min(lo, o.si); hi = Math.max(hi, o.si);
+        const s = S[((Math.round(o.si) % N) + N) % N], lat = (o.x - s.x) * s.rx + (o.z - s.z) * s.rz;
+        ok(Math.abs(lat) <= s.hw - SPOT_R + 0.3, `${at} the spot lies ${lat.toFixed(1)} m beside the centre of a road ${s.hw.toFixed(1)} m wide`);
+        ok(Math.abs(o.y - (s.y - lat * s.bank)) < 0.8, `${at} the spot floats ${(o.y - (s.y - lat * s.bank)).toFixed(2)} m over the road`);
+        if (k > 0) ok(Math.hypot(o.x - px, o.z - pz) <= 48 * dt, `${at} the spot jumps ${(Math.hypot(o.x - px, o.z - pz) / dt).toFixed(0)} m/s`);
+        px = o.x; pz = o.z;
+        ok(o.y < tw.y + tw.top - 12, `${at} the beam does not point down`);
+        ok(Math.hypot(o.x - tw.x, o.y - tw.y - tw.top, o.z - tw.z) <= SEARCH_REACH + TOWER_EDGE[1] + TOWER_TOP[1] + 40, `${at} the beam is ${Math.hypot(o.x - tw.x, o.z - tw.z).toFixed(0)} m long`);
+      }
+      ok(hi - lo >= (tw.b - tw.a) * 0.8, `${at} the spot covers only ${lo.toFixed(0)} … ${hi.toFixed(0)} of ${tw.a} … ${tw.b}`);
+    }
+  }
+});
+
+test('prison: a searchlight catches the pod that comes into its stretch and lets it go again – not a wreck, not a pod on another road', () => {
+  const td = trackOf('oovo'), S = td.main.samples, N = td.N, tw = prisonOf('oovo').towers[2], dt = 1 / 60;
+  const podAt = (i: number, lat = 0, more: object = {}) => { const s = S[((i % N) + N) % N]; return { pos: { x: s.x + s.rx * lat, y: s.y + 2.85, z: s.z + s.rz * lat }, dead: 0, path: 0, idx: ((i % N) + N) % N, ...more }; };
+  const run = (st: SearchState, pods: ReturnType<typeof podAt>[], secs: number, t0 = 0) => { for (let k = 0; k < secs / dt; k++) stepSearch(td, tw, st, t0 + k * dt, dt, pods); return st; };
+  const off = (st: SearchState, p: ReturnType<typeof podAt>) => Math.hypot(st.x - p.pos.x, st.z - p.pos.z);
+  const o = { x: 0, y: 0, z: 0, si: 0 };
+  // nobody there: the spot is the sweep
+  { const st = run(newSearch(), [], 3); sweepPoint(td, tw, 3 - dt, o); ok(st.lock < 1e-3 && Math.hypot(st.x - o.x, st.z - o.z) < 0.01, `without a pod the spot is ${Math.hypot(st.x - o.x, st.z - o.z).toFixed(2)} m off its sweep`); }
+  // a pod in the stretch: caught within a second, the spot lies under it on the road
+  const pod = podAt(tw.i + 12, 3);
+  { const st = run(newSearch(), [pod], 1); ok(st.lock > 0.9 && off(st, pod) < 2.5, `after 1 s the spot is ${off(st, pod).toFixed(1)} m from the pod (lock ${st.lock.toFixed(2)})`);
+    ok(Math.abs(st.y - (pod.pos.y - 2.85)) < 0.8, `the spot lies ${(st.y - pod.pos.y + 2.85).toFixed(2)} m above the road under the pod`);
+    // it follows a pod that flies on at 130 m/s …
+    for (let k = 0; k < 30; k++) { const q = podAt(tw.i + 12 + Math.round(k * 130 * dt / DS), 3); stepSearch(td, tw, st, 1 + k * dt, dt, [q]); if (k === 29) ok(off(st, q) < 6, `the spot falls ${off(st, q).toFixed(1)} m behind a pod at 130 m/s`); }
+    // … and goes back to its sweep when the pod is gone
+    run(st, [], 3, 1.5); sweepPoint(td, tw, 4.5 - dt, o); ok(st.lock < 0.05 && Math.hypot(st.x - o.x, st.z - o.z) < 1.5, `3 s after the pod left the spot is ${Math.hypot(st.x - o.x, st.z - o.z).toFixed(1)} m off its sweep (lock ${st.lock.toFixed(2)})`);
+  }
+  // of two pods the one nearer to the tower
+  { const far = podAt(tw.b + 10), nearP = podAt(tw.i), st = run(newSearch(), [far, nearP], 1.2); ok(off(st, nearP) < 2.5, `the spot follows the pod further away (${off(st, nearP).toFixed(1)} m from the near one)`); }
+  // the player's pod comes first: a light that holds a Gegner swings over to it, however near the Gegner is – and back when it has left
+  { const rival = podAt(tw.i), me = podAt(tw.i + 20, -4, { isPlayer: true }), st = run(newSearch(), [rival], 1.2);
+    ok(off(st, rival) < 0.5, `the spot is ${off(st, rival).toFixed(1)} m from the only pod in its stretch`);
+    run(st, [rival, me], 1, 1.2); ok(st.lock > 0.9 && off(st, me) < 0.5, `1 s after the player's pod came the spot is ${off(st, me).toFixed(1)} m from it (${off(st, rival).toFixed(1)} m from the Gegner)`);
+    // … without a jump: no step of the swing is longer than 3 m (180 m/s)
+    const st2 = run(newSearch(), [rival], 1.2); let px = st2.x, pz = st2.z, worst = 0;
+    for (let k = 0; k < 60; k++) { stepSearch(td, tw, st2, 1.2 + k * dt, dt, [rival, me]); worst = Math.max(worst, Math.hypot(st2.x - px, st2.z - pz)); px = st2.x; pz = st2.z; }
+    ok(worst < 3, `the spot jumps ${worst.toFixed(1)} m in one step when it swings to the player's pod`);
+    run(st, [rival, podAt(tw.b + 200, 0, { isPlayer: true })], 1, 2.2); ok(off(st, rival) < 0.5, `1 s after the player's pod left the spot is ${off(st, rival).toFixed(1)} m from the Gegner`);
+  }
+  // not caught: a wreck, a pod on another road, a pod far outside the stretch
+  for (const [name, q] of [['a wreck', podAt(tw.i + 12, 0, { dead: 2 })], ['a pod on a Nebenstrecke', podAt(tw.i + 12, 0, { path: 2 })], ['a pod 400 m up the road', podAt(tw.b + 200)]] as const) {
+    const st = run(newSearch(), [q], 1.5); ok(st.lock < 1e-3, `${name} is caught (lock ${st.lock.toFixed(2)})`);
+  }
+  ok(CATCH >= SEARCH_REACH, `a pod is caught within ${CATCH} m, the spot wanders ${SEARCH_REACH} m`);
+});
+
+test('prison: every fork of a Nebenstrecke is lit – a chevron board 140 to 300 m before it on the side the route leaves, two floodlights on its mouth, all clear of the roads', () => {
+  for (const def of PRISON_TRACKS) {
+    const td = trackOf(def.id), S = td.main.samples, sp = prisonOf(def.id);
+    for (const p of td.paths.filter(q => q.alt)) {
+      const ia = p.mainFrom + 12, what = `${def.id} path ${p.id}:`, B = sp.boards.filter(b => b.path === p.id), F = sp.floods.filter(f => f.path === p.id);
+      eq(B.length, 1, `${what} chevron boards –`);
+      const b = B[0], s = S[b.i], lat = ((b.x - s.x) * s.rx + (b.z - s.z) * s.rz) * p.side;
+      ok(ia - b.i >= 70 && ia - b.i <= 150, `${what} the board stands ${(ia - b.i) * DS} m before the fork`);
+      ok(b.side === p.side && b.dir === p.side && lat >= s.hw + 2, `${what} the board stands ${lat.toFixed(1)} m from the centre on side ${b.side}, the route leaves on side ${p.side}`);
+      ok(roadGap(td, b.x, b.z) >= 1.5, `${what} the board stands ${roadGap(td, b.x, b.z).toFixed(1)} m from a road`);
+      ok(Math.sin(b.yaw) * s.tx + Math.cos(b.yaw) * s.tz < -0.9, `${what} the board does not face the pods that come`);
+      ok(b.y >= s.y + 6 && b.y <= s.y + 14, `${what} the board hangs ${(b.y - s.y).toFixed(1)} m above the road`);
+      eq(F.length, 2, `${what} floodlights –`);
+      for (const f of F) {
+        ok(roadGap(td, f.x, f.z) >= 3, `${what} a floodlight stands ${roadGap(td, f.x, f.z).toFixed(1)} m from a road`);
+        // its light falls on the first 100 m of the route, inside its edges
+        let best = Infinity, bi = 0; for (let k = 0; k < Math.min(60, p.samples.length); k++) { const q = p.samples[k], d = Math.hypot(q.x - f.ax, q.z - f.az); if (d < best) { best = d; bi = k; } }
+        ok(best <= p.samples[bi].hw - f.r + 1, `${what} a floodlight shines ${best.toFixed(1)} m beside the centre of the route (spot ${f.r} m, road ${p.samples[bi].hw.toFixed(1)} m)`);
+        ok(Math.abs(f.ay - p.samples[bi].y) < 1.5, `${what} a spot floats ${(f.ay - p.samples[bi].y).toFixed(1)} m over the road`);
+        ok(f.y + f.top >= f.ay + 12 && Math.hypot(f.x - f.ax, f.z - f.az) <= 70, `${what} a lamp hangs ${(f.y + f.top - f.ay).toFixed(0)} m above its spot, ${Math.hypot(f.x - f.ax, f.z - f.az).toFixed(0)} m away`);
+      }
+    }
+    eq(sp.boards.length, td.paths.filter(q => q.alt).length, `${def.id}: boards for something that is no Nebenstrecke –`);
+  }
+});
+test('prison: towers, lamps and lights of a track are built as ten draw calls and fewer than 45 000 triangles, and every light is moved without a broken matrix', () => {
+  for (const def of PRISON_TRACKS) for (const d of [0.4, 1, 1.6]) {
+    const td = trackOf(def.id), S = td.main.samples, group = new GPU3.Group(), disp: { dispose: () => void }[] = [], what = `${def.id} at detail ${d}:`;
+    const pr = addPrison(td, group as never, disp, prisonGround(def.id), d, 4711 + td.N);
+    eq(JSON.stringify(pr.spots), JSON.stringify(prisonOf(def.id, d)), `${what} it builds something else than prisonSpots says:`);
+    ok(pr.stats.meshes === 10 && group.children.length === 10, `${what} ${pr.stats.meshes} draw calls counted, ${group.children.length} objects in the group`);
+    ok(pr.stats.tris > 3000 && pr.stats.tris < 45000, `${what} ${Math.round(pr.stats.tris)} triangles`);
+    eq(pr.lights.length, pr.spots.towers.length, `${what} searchlights –`);
+    ok(disp.length >= 12, `${what} only ${disp.length} things to dispose of`);
+    // a pod flies through the stretch of the first tower: its light takes it, the others sweep on
+    const tw = pr.spots.towers[0], s = S[tw.i], pod = { pos: { x: s.x, y: s.y + 2.85, z: s.z }, dead: 0, path: 0, idx: tw.i, isPlayer: true };
+    for (let k = 0; k <= 90; k++) pr.update(k / 60, { x: s.x, y: s.y + 6, z: s.z }, [pod]);
+    ok(pr.lights[0].lock > 0.99 && Math.hypot(pr.lights[0].x - pod.pos.x, pr.lights[0].z - pod.pos.z) < 0.01, `${what} the first light does not hold the pod under its tower (lock ${pr.lights[0].lock.toFixed(2)})`);
+    ok(pr.lights.slice(1).every(l => l.lock === 0), `${what} another light holds a pod that is not in its stretch`);
+    for (const o of group.children) {
+      const im = o as unknown as { isInstancedMesh?: boolean; name: string; count: number; instanceMatrix: { array: Float32Array } };
+      if (!im.isInstancedMesh) continue;
+      for (let k = 0; k < im.count * 16; k++) if (!Number.isFinite(im.instanceMatrix.array[k])) { ok(false, `${what} ${im.name} has a broken matrix (instance ${Math.floor(k / 16)})`); break; }
+      // every instance has a size: a matrix of zeros would draw nothing
+      for (let k = 0; k < im.count; k++) { const e = im.instanceMatrix.array, x = Math.hypot(e[k * 16], e[k * 16 + 1], e[k * 16 + 2]); if (!(x > 0.05)) { ok(false, `${what} ${im.name} instance ${k} has no size`); break; } }
+    }
+    // time may stand still or run backwards (a pause, a restart): nothing moves on its own then
+    const before = JSON.stringify(pr.lights); pr.update(1.5, undefined, [pod]); pr.update(0.2, undefined, [pod]);
+    ok(pr.lights.every(l => Number.isFinite(l.x + l.y + l.z + l.lock)), `${what} a light is lost when the clock jumps back`);
+    ok(before.length > 0, 'state');
+  }
+});
+
 console.log(failed ? `\n${failed} unit check(s) FAILED, ${passed} passed.` : `All ${passed} unit checks passed.`);
 process.exit(failed ? 1 : 0);

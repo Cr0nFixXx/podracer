@@ -43,6 +43,11 @@ Part of the agent manual (`CLAUDE.md`). Read this before you change `environment
 ## Lights
 - **Lights:** `lights.ts → makeBeams` (one instanced additive cone mesh), `Game.updateLights`; everything scales with `lightLevel` (from `EnvSnap.dark`). Still only ONE real light besides sun/hemisphere. *(S13)*
 - **Lights:** `EnvFx.dark` (0..1, from resolved sky brightness) > 0.45 → `navLights` (one `InstancedMesh`, 5 instances per pod, colours > 1 for gentle bloom) + one player `SpotLight`. No more real lights (every lit material pays per light). *(S12)*
+- **Searchlights and floodlights of Oovo IV are drawn, not lit (`prison.ts`, 2026-12-05, user: "mehr atmosphere, mehr beklemmung").** The rule above stays: no real light is added. A lamp is four drawn things, each ONE instanced mesh over every tower and flood mast of the track, steered by two attributes (`aLight` = colour and strength, `aGlare`): the cone (additive, brighter towards its far end and at its rim), the spot on the road, the glare disc when the lamp looks at the camera, the lens. What had to be learned:
+  - **A spot of light on the ground is a FACTOR on what is drawn there** (`CustomBlending`, `DstColorFactor` + `OneFactor` = dst · (1 + src)): an added disc flattens the ground texture and reads as a sticker. On nearly black ground a factor alone cannot be seen – a second, weak additive layer (`POOL_ADD`, the same instance matrices) makes it read as light there. Look at a new strength on regolith AND on a station deck (the deck must not burn out).
+  - **The chase camera sits inside the cone of the light that holds the player:** the cone thins to 30 % within 8–45 m of the camera, or it lies over a third of the picture as a grey wedge. Do not fade it out entirely – then the light on the own pod has no source.
+  - **Who a searchlight holds is the pure function `stepSearch`** (unit checks `prison:`): it sweeps its stretch of open road, swings to a pod that enters it (`SWING`), holds one pod at a time, never a wreck or a pod on another road, and the player's pod before any Gegner. It needs the pods: `world.update(t, cam, pods)` – a caller that leaves them out sees every light let go.
+  - Sound (an alarm, a drone of the station) is not built.
 
 ## Audio
 - **Audio pause:** only `setPaused` may resume the context; never call `audio.resume()` from input handlers while paused. *(S14)*

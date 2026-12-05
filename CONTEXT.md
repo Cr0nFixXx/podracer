@@ -88,6 +88,22 @@ _Avoid_: Berm (that is the earth bank beside a built tunnel), Hügel, Massiv
 The cave on the main road of both Oovo IV tracks: a mine with steel arches and sodium lamps.
 _Avoid_: Höhle (on Oovo IV), Tunnel
 
+**Wachturm**:
+A guard tower beside the open main road of an Oovo IV track; it carries one Suchscheinwerfer.
+_Avoid_: Gefängnisturm (that is one of the five big towers of the skyline), Mast
+
+**Suchscheinwerfer**:
+The lamp of a Wachturm: its spot sweeps a stretch of road and holds a pod that enters it – the player's pod first.
+_Avoid_: Spot, Scheinwerfer (that is the player's head lamp)
+
+**Flutlicht**:
+The fixed lamps at the fork of a Nebenstrecke on Oovo IV: two masts with three lamp heads each – cold white at a Hochbahn, sodium yellow at a Stollen.
+_Avoid_: Suchscheinwerfer (that one moves)
+
+**Pfeiltafel**:
+The violet board with running chevrons before the fork of a Nebenstrecke; it points to the side the route leaves.
+_Avoid_: Kurventafel (the yellow arrow board on the outside of a corner), Schild
+
 **Felsgrenze**:
 The solid border of a natural passage where no canyon wall stands: one line for the physics, as high as the rocks are tall.
 _Avoid_: Felswand (that is a canyon wall), Leitplanke, Bande

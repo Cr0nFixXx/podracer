@@ -240,3 +240,47 @@ Auftrag: „überarbeite die kompletten beiden strecken der welt "Oovo IV" so, d
 | Dreiecke der ganzen Szene („Hoch", nicht je Bild) | Rundkurs 3 413 550 → 3 976 746 (+16 %), 491 → 534 Netze · Sprint 2 167 118 → 2 947 756 (+36 %), 442 → 514 Netze |
 
 **Nicht geprüft:** Bildrate · alles von Hand Gefahrene: ob man die Gabeln bei 120 m/s findet und trifft, ob die Hochbahn des Sprints mit 4,4–5,0 s zu viel bringt, die Felspfeiler im Stollen · Bewegung (gesehen wurden Standbilder) · „Ultra" am Gaming-PC · Streckenwahl und Minimap im Bild (die Farben stehen im Code, angesehen wurde die Werkzeug-Karte).
+
+### 8 – Oovo IV: Wachtürme, Suchscheinwerfer, Flutlicht
+Auftrag: „mehr atmosphere, mehr beklemmung, mehr star wars".
+
+**Entscheidung:** Beklemmung kommt hier aus Überwachung – ein Gefängnis, das den Pods nachschaut. Türme, Lampen und Tafeln sind eigene Entwürfe; nichts ist einem bestehenden Spiel nachgebaut. Keines der Lichter ist ein echtes Licht (jedes beleuchtete Material zahlt je Licht): Kegel, Lichtfleck und Blendscheibe sind gezeichnet.
+
+- **Neue Datei `src/game/prison.ts`**, eingehängt in `world.ts` für Welten mit `terrain === 'prison'` (`World.prison`). Die Platzierung ist eine reine Funktion (`prisonSpots`), das Verhalten der Lampen auch (`stepSearch`) – beides läuft in den Unit-Prüfungen ohne Grafik.
+- **Wachtürme:** einer je etwa 560 m freier Hauptstrecke, abwechselnd links und rechts, 22–34 m neben dem Fahrbahnrand. Die Lampe hängt 26–34 m über der Fahrbahn; weil das Gelände des Mondes 17–30 m unter der Fahrbahn liegt, sind die Türme 27–63 m hoch. Aufbau: achteckiger Sockel, verjüngter Schaft mit Manschetten, vier Strebepfeiler, Kanzel mit leuchtendem Fensterband, Mast mit rotem Blinklicht.
+  - Kein Turm an Start und Ziel, an Bauten, Tunneln, Röhren, Brücken, Gabelungen und Klippen; 13 m Abstand zu jeder anderen Straße, 160 m zum nächsten Turm.
+  - Zahl nach Detailstufe (Niedrig / Mittel / Hoch / Ultra): Rundkurs 14 / 18 / 26 / 37, Sprint 8 / 11 / 15 / 25. Die Türme einer niedrigeren Stufe stehen auf der höheren an derselben Stelle.
+- **Suchscheinwerfer:** jeder Turm streicht mit einem Lichtfleck (5,5 m Radius) über sein Stück Straße, bis 70 m vor und hinter dem Turm. Kommt ein Pod in dieses Stück, schwenkt der Fleck auf ihn, hält ihn und lässt ihn los, wenn er es verlässt. Der Pod des Spielers geht vor: ein Turm, der einen Gegner hält, schwenkt innerhalb einer Sekunde um. Ein Turm hält immer nur einen Pod; Wracks und Pods auf anderen Straßen hält er nicht.
+- **Flutlicht an jeder Gabelung einer Nebenstrecke:** zwei Masten mit je drei Strahlern an der Außenseite des Abzweigs – kaltweiß an der Hochbahn, natriumgelb am Stollen.
+- **Pfeiltafel:** eine violette Tafel mit fünf laufenden Pfeilen 150–260 m vor jeder Gabelung, auf der Seite, nach der die Nebenstrecke abgeht (Violett ist die Farbe der Nebenstrecken auf der Karte).
+- **Kosten** (alle Türme, Lampen und Lichter einer Strecke zusammen: 10 Zeichenaufrufe):
+
+  | Dreiecke | Niedrig | Mittel | Hoch | Ultra |
+  |---|---|---|---|---|
+  | Rundkurs | 12 988 | 16 284 | 22 812 | 31 892 |
+  | Sprint | 8 172 | 10 596 | 13 828 | 22 132 |
+
+  Das sind auf „Hoch" 0,6 % der Dreiecke der Szene (Rundkurs 3,98 Mio.). Auch „Niedrig" bekommt die Ausstattung – dort sind es 10 Zeichenaufrufe und rund 13 000 Dreiecke mehr als vorher.
+- **Was unterwegs schiefging:**
+  1. Die Zahl der Türme stieg nicht mit der Detailstufe (Sprint: 10 auf „Niedrig", 9 auf „Mittel") – das Raster der Kandidaten wanderte mit dem Abstand. Jetzt werden immer die Türme von „Hoch" berechnet; niedrigere Stufen lassen welche weg, „Ultra" setzt welche dazwischen.
+  2. 17 Türme links, 9 rechts: das feste Seitenmuster zählte Kandidaten, nicht gebaute Türme. Jetzt 14 / 12.
+  3. Der Turm leuchtete weiß (Stahlton zu hell für die flache Sonne). Er hat jetzt das Blaugrau der Station.
+  4. Der Lichtfleck sah aus wie ein Aufkleber: eine aufaddierte Scheibe macht die Bodentextur platt. Er ist jetzt ein Faktor auf das, was dort schon ist – plus ein kleiner aufaddierter Anteil, weil ein Faktor allein auf dem fast schwarzen Mondstaub nicht zu sehen ist.
+  5. Die Pfeiltafel stand hinter einer gelben Kurventafel. Sie steht jetzt nie an der Außenseite einer Kurve unter 160 m Radius.
+  6. Der Kegel legte sich als grauer Keil über ein Drittel des Bildes, wenn die Verfolgerkamera in ihm steckt (der Turm hält den Spieler). Nah an der Kamera (8–45 m) dünnt er auf 30 % aus.
+  7. Der Turm hielt einen Gegner vor dem Spieler statt den Spieler – daher die Regel „Spieler zuerst".
+  8. Im Harness ließ der Turm den Pod im Bild wieder los: der letzte `world.update` des Harness bekam die Pods nicht mit.
+
+**Geprüft:**
+
+| Was | Ergebnis |
+|---|---|
+| Unit-Prüfungen `prison:` (fünf neue) | Türme neben freier Straße beider Strecken, auf beiden Seiten, frei von jeder Straße und jedem Bau; Zahl steigt mit der Detailstufe, niedrigere Stufe = Teilmenge · der Fleck bleibt auf der Fahrbahn und springt nie · ein Turm fängt den Pod in seinem Stück und lässt ihn wieder los (kein Wrack, kein Pod auf anderer Straße), der Spieler geht vor · jede Gabelung hat Pfeiltafel und zwei Flutlichter · 10 Zeichenaufrufe, unter 45 000 Dreiecke, keine kaputte Matrix |
+| `npm run check` | grün: 225 Unit-Prüfungen, Pod-Audit, alle 13 Strecken |
+| Bilder im eingebauten Browser, WebGPU (Intel UHD 620), Rundkurs | Turm vom Gelände und von der Straße · Kegel und Fleck auf Mondstaub und auf einem Deck (nicht ausgebrannt) · ein gefangener Gegner und der gefangene Spieler in der echten Spielschleife (`plough_1262_0_120_1.3_2`, `plough_1548_0_120_1.3_2`) · beide Gabelungen mit Pfeiltafel und Flutlicht |
+| Sprint | Turm mit Kegel und Fleck · Stollen-Gabelung (Pfeiltafel rechts, warmes Flutlicht am Portal) · Hochbahn-Gabelung (Pfeiltafel links, kaltes Flutlicht) |
+| WebGL2 (`&webgl`) | gleiches Bild; Konsole in allen Läufen ohne Fehler |
+
+**Nicht geprüft:** Bildrate · Bewegung (gesehen wurden Standbilder, auch aus der echten Spielschleife): ob das Schwenken ruhig wirkt, ob der Fleck auf dem eigenen Pod stört · „Ultra" am Gaming-PC · Nacht gibt es auf Oovo IV nicht (keine Tageszeiten).
+
+**Nicht gemacht:** Ton (Alarm, Dröhnen der Station) – ohne Lautsprecher nicht zu beurteilen · Himmelsstrahler an den fünf großen Gefängnistürmen der Skyline · ein vorhandener Lichtmast steht direkt neben dem Turm bei Sample 1540 des Rundkurses (nicht versetzt).
