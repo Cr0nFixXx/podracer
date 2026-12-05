@@ -5,6 +5,8 @@ import { ssr } from 'three/examples/jsm/tsl/display/SSRNode.js';
 import { smaa } from 'three/examples/jsm/tsl/display/SMAANode.js';
 import { fxaa } from 'three/examples/jsm/tsl/display/FXAANode.js';
 import type { GfxSettings } from './settings';
+import { makeSunShafts, type SunShafts } from './sunShafts';
+import type { SunShadow } from './sunShadow';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
@@ -30,8 +32,12 @@ const AnyTHREE = THREE as any;
  *  - SSR: opaque-only MRT alpha mask, low-step mirror march, uniform-flow composite, distance/roughness fade.
  *  - Bloom: half-resolution (`0.5×`) + high threshold (`2.1`) → 4× less fillrate, zero overexposure.
  *  - God Rays: 14-tap `textureLoad` sky-depth shafts (0 ms when sun off-axis, zero water/ground streaks).
+ *  - Sun shafts (2026-12-05, volumetrics 3): a half-resolution march through the sun shadow map, added after the bloom (sunShafts.ts).
  *  - `warmup()`: compiles HalfFloat scene + shadow + PostFX pipelines & flushes GPU queue BEFORE countdown!
  */
+/** Sun shafts marched through the shadow map (sunShafts.ts): the fourth step of the volumetrics slider, and only with sun shadows. */
+export const shaftsOn = (g: GfxSettings) => (g.volumetrics ?? 2) >= 3 && g.shadows > 0;
+
 /** frames the warm-up draws before the countdown: the longest chain of nested passes measured is 3 (SSR inside the SMAA input), one in reserve */
 const WARM_FRAMES = 4;
 
@@ -42,13 +48,15 @@ export class PostFX {
   private scenePass: any;
   cine: { uniforms: { time: { value: number }; speed: { value: number }; boost: { value: number }; damage: { value: number }; flash: { value: number }; flow: { value: number } } };
   godRays: { uniforms: { sunPos: { value: THREE.Vector2 }; intensity: { value: number } } } | null = null;
+  /** light and shadow in the air (volumetrics 3 with sun shadows), else null; the game feeds it every frame */
+  shafts: SunShafts | null = null;
   /** Session 11 lens effects: sun glare/flare strength, viewport aspect, rain droplets on the lens (0..1), sun colour */
   lens!: { flare: { value: number }; aspect: { value: number }; rain: { value: number }; sunColor: { value: THREE.Color } | null; /** colour of the drops (white = water; Malastare: methane green) */ rainTint: { value: THREE.Color } };
   /** Exhaust heat-haze plumes (6 slots: player L/R + 2 nearest rival pods L/R): vec4(screenU, screenV, 1/radius, weight 0..1) */
   heat: { plumes: { value: THREE.Vector4 }[]; strength: { value: number } } | null = null;
   private disposables: { dispose?: () => void }[] = [];
 
-  constructor(renderer: THREE.WebGPURenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, gfx: GfxSettings, env: { rain?: number; flare?: boolean } = {}) {
+  constructor(renderer: THREE.WebGPURenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, gfx: GfxSettings, env: { rain?: number; flare?: boolean; /** the sun shadows, for the sun shafts */ sunShadow?: SunShadow | null } = {}) {
     const lensOn = gfx.lensFx ?? true; const flareOn = lensOn && !!env.flare; const rainOn = lensOn && (env.rain ?? 0) > 0.05;
     const u = { time: uniform(0), speed: uniform(0), boost: uniform(0), damage: uniform(0), flash: uniform(0), flow: uniform(0) }; // flow = accumulated airstream phase for lens drops
     this.cine = { uniforms: u };
@@ -77,7 +85,8 @@ export class PostFX {
     }
 
     const sceneColor = scenePass.getTextureNode('output');
-    const needDepth = gfx.ao || gfx.ssr || gfx.godRays || flareOn;
+    const shaftSrc = shaftsOn(gfx) ? env.sunShadow ?? null : null;
+    const needDepth = gfx.ao || gfx.ssr || gfx.godRays || flareOn || !!shaftSrc;
     const depthNode = needDepth ? scenePass.getTextureNode('depth') : null;
     const depthTex: THREE.Texture | null = needDepth ? scenePass.getTexture('depth') : null;
 
@@ -171,6 +180,13 @@ export class PostFX {
       if (typeof (bNode as N).setResolutionScale === 'function') (bNode as N).setResolutionScale(0.5);
       this.disposables.push(bNode);
       col = col.add(bNode);
+    }
+
+    // ---- Sun shafts: light and shadow in the air, marched through the sun shadow map (2026-12-05). After the bloom: the bloom
+    // would evaluate the composite a second time, and the shafts must not glow. ----
+    if (shaftSrc && depthNode) {
+      const sh = makeSunShafts(depthNode, camera, shaftSrc, (gfx.shaderDetail ?? 1) >= 2 ? 32 : 20);
+      col = sh.apply(col); this.shafts = sh; this.disposables.push(sh);
     }
 
     // ---- Lightweight depth-occluded sun shafts (textureLoad inside If/Loop = 100% WGSL valid, 0 ms off-sun) ----

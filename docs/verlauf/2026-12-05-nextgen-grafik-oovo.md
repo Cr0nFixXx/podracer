@@ -22,7 +22,7 @@ Zweig: **`nextgen-g`** (Vorgabe des Nutzers: „arbeite ausschließlich in der b
 > * feiner aufwirbelnder mondstaub
 
 ## Entscheidungen (ohne Rückfrage getroffen – der Auftrag lief am Stück)
-- **Teure Effekte hängen an den vorhandenen Reglern**, es gibt keinen neuen Schalter: Shader-Details (0–2), Volumetrik (0–2), Partikel, Spiegelungen (SSR). „Ultra" zielt auf den Gaming-PC (i9 + RTX 4090); „Niedrig" und „Mittel" bekommen nichts, was sie langsamer macht.
+- **Teure Effekte hängen an den vorhandenen Reglern**, es gibt keinen neuen Schalter: Shader-Details (0–2), Volumetrie (0–3 – die Sonnenstrahlen sind eine vierte Stufe des vorhandenen Reglers), Partikel, Spiegelungen (SSR). „Ultra" zielt auf den Gaming-PC (i9 + RTX 4090); „Niedrig" und „Mittel" bekommen nichts, was sie langsamer macht.
 - **Keine dynamische Spiegel-Sonde, kein Planarspiegel** für Wasser: beides zeichnet die Szene ein zweites Mal und greift in die Kaskaden-Schatten von „Ultra" ein – auf dem Laptop nicht prüfbar. Spiegelungen bleiben SSR (schärfer, s. u.) plus Himmels-PMREM. Steht als Möglichkeit in `TODO.md`.
 - **Oovo IV „mehr wie das Original":** eigene Entwürfe im verlangten Geist (verzweigt, mehrstöckig, eng, industriell) – keine Nachbildung der Streckenführung oder der Bauten eines bestehenden Spiels.
 
@@ -47,3 +47,32 @@ Zweig: **`nextgen-g`** (Vorgabe des Nutzers: „arbeite ausschließlich in der b
 
 **Geprüft:** `npm run check` grün · Bilder im eingebauten Browser: Boonta, Verfolgerkamera und Seitenkamera – vorher (`sd=0`) zwei blasse Streifen, nachher unregelmäßige, schattierte Wolken mit Körnern; Rammen – Funken als dünne Striche; Explosion in drei Zeitschritten; Eiswelt mit „Ultra" (Kaskaden-Schatten, SSR, AO, weiche Kanten) – Schneefahne, keine Konsolenfehler; dasselbe unter WebGL2 (`&webgl`) – Tiefenkopie läuft, gleiches Bild.
 **Nicht geprüft:** Bildrate (Deckel und Pools kosten Füllrate – auf dem Laptop nicht messbar) · der stehende Schleier aus Sicht eines Verfolgers in einem ganzen Feld (nur zwei Gegner im Bild) · Gischt-Tropfen und Sturm-Schwaden im Bild.
+
+### 3 – Volumetrische Sonnenstrahlen und Sonnenschatten
+- **Was es ist** (`sunShafts.ts`): ein Durchgang in halber Auflösung läuft jeden Sehstrahl durch die Schattenkarte der Sonne (eine Karte oder die zwei Kaskaden von „Ultra"; 20 Proben je Strahl, 32 auf „Ultra") und merkt sich, welcher Anteil der Luft davor in der Sonne liegt – auch wenn die Sonne nicht im Bild steht (das können die Bildschirm-Strahlen von bisher nicht; sie bleiben daneben bestehen). Nahe Luft zählt mehr (e^(−t / 110 m)), die Proben stehen dort dichter.
+- **Was man sieht** – es hängt am Bild als Ganzem:
+  - Bild im Schatten mit einer Öffnung (Tunnel, Höhle, Halle): besonnte Luft leuchtet in Sonnenfarbe – Lichtschleier im Tunnelausgang, Licht, das in den Tunnel fällt.
+  - Bild halb im Schatten (Schlucht in der Dämmerung, Wald am Morgen): besonnte Luft leuchtet vor dunklen Flächen – warmes Licht vor fernen Felswänden, leuchtender Nebel zwischen den Bäumen.
+  - Bild im Licht: Luft im Schatten dunkelt ab, was dahinter liegt (Schattenkeile hinter Felsen und Bögen) – bewusst schwach.
+  - Offenes Gelände und geschlossener Tunnel: unverändert. Himmel und Fernlandschaft bekommen nie Licht.
+- **Regler:** vierte Stufe „Voll + Sonnenstrahlen" des Volumetrie-Reglers, Standard nur auf „Ultra" (ein gespeichertes „Ultra"-Profil bekommt die Stufe einmal: `GFX_REV` 3). Braucht eingeschaltete Schatten, lässt sich im Rennen umschalten. Die Stärke folgt Sonne und Wetter: klarer Tag 0,8 · Nebel und Staub bis 1,4 · Mond 0,15 · Gewitter ≈ 0.
+- **Verworfen, alles am selben Tag gemessen:** Licht für alle besonnte Luft · Licht gemessen an der Umgebung des Strahls · Licht in jedem Bild, das nicht überwiegend hell ist – jedes legte einen Schleier über Himmel und Landschaft, sobald die Kamera im Schatten eines Felsens stand (10–85 von 255 heller: ausgewaschen). Nur Abdunkeln und die reine Differenz zur Umgebung: nichts zu sehen. Ein Fehler unterwegs: der Wert „Bild als Ganzes" kam aus der kleinsten Mip-Stufe – bei krummen Bildgrößen ist das nur die Bildmitte (Regel in `docs/regeln/grafik.md`).
+- **Werkzeug:** Harness-Abfragen `vol=3` und `shaftdbg`; der Unterschied „an / aus" wird als Zahlenraster gemessen statt mit dem Auge geschätzt (Rezept in `docs/regeln/tests.md`) – so fiel auf, dass die erste Fassung mit 10 von 255 im Rennen unsichtbar gewesen wäre.
+
+**Geprüft** (eingebauter Browser, echtes WebGPU auf Intel UHD 620; Zahl = Unterschied „Strahlen an / aus" als Mittel über Bildblöcke, 0…255):
+
+| Szene | Ergebnis |
+|---|---|
+| Boonta, Tunnelausgang von innen, Tag, „Ultra" (Kaskaden) | Schleier nur in der Öffnung, bis +51; sonst 0 |
+| dasselbe mit einer Schattenkarte (`vol=3`) | Lichtkeil in der Öffnung, bis +36 |
+| dasselbe unter WebGL2, nach Umschalten im Lauf (Volumetrie 3 → 0 → 3, Schatten aus und an) | bis +47, keine Konsolenfehler |
+| Boonta, Kamera im Schatten eines Felsens, sonniges Gelände | kein Licht; −1 … −11 (Schattenkeil) |
+| Boonta, offenes Gelände (drei Ansichten) | 0 … −3 |
+| Boonta, Dämmerung, Tunnel | Öffnung +15, Luft im Tunnel bis +28 |
+| Boonta, Dämmerung, Schlucht (drei Ansichten) | warmes Licht vor fernem Fels und Bogen +10 … +57, Himmel unverändert |
+| Dschungel, Morgen, Nebelwetter (drei Ansichten) | leuchtender Nebel im Wald bis +57; vor einem Tunnelportal mit +66 zu dicht → Stärke für „halb im Schatten" auf 60 % gesenkt |
+
+- `npm run check` grün (193 Unit-Prüfungen, darunter die neue für Stufe 3 und die einmalige Anhebung).
+- Nach dem Laden wird durch die Strahlen keine Pipeline nachkompiliert: 128 statt 126 Pipelines beim Laden, danach in Verfolgerkamera und 3,4 s Rennen 0 neue – mit und ohne Strahlen. (Die Sonde im Tunnel kompiliert in beiden Fällen 6 nach; steht in `TODO.md`.)
+
+**Nicht geprüft:** Bildrate (halbe Auflösung × 32 Schattenproben, dazu 16 Proben je Pixel beim Einrechnen – nur auf „Ultra") · die Strahlen in Bewegung (Flimmern des Rauschens, An- und Abschwellen beim Ein- und Ausfahren in Schatten – gemessen wurden Standbilder) · Dschungel nach der Abschwächung · Nacht, Schnee- und Staubwetter · andere Strecken als Boonta und Dschungel.

@@ -38,6 +38,13 @@ const CSM_DECOR_REACH = 420;
 
 type Cascade = { shadow: THREE.LightShadow & { autoUpdate: boolean; needsUpdate: boolean } };
 
+/** One sun shadow map as the sun shafts read it (sunShafts.ts, 2026-12-05). */
+export interface ShadowMapRef {
+  /** world → shadow coordinate (three's `shadow.matrix`): x, y in 0 … 1 across the map, z = depth 0 … 1; written whenever the map is rendered */ matrix: THREE.Matrix4;
+  /** the depth map (a comparison sampler) */ depth: THREE.DepthTexture;
+  /** bias and map size are read from it */ shadow: THREE.LightShadow;
+}
+
 export interface SunShadow {
   /** cascaded shadows, or null (one map) */ csm: CSMShadowNode | null;
   /** texel of the single map in metres (the game snaps the shadow box to it), 0 = no shadows */ texel: number;
@@ -47,6 +54,9 @@ export interface SunShadow {
   /** every frame, after the sun and its target have been placed: `centre` = the target, the two axes of the light's plane */
   update(centre: THREE.Vector3, right: THREE.Vector3, up: THREE.Vector3): void;
   /** the camera's field of view changed: the cascades follow */ onFov(): void;
+  /** The shadow maps in use: one – or the near and the far cascade. Empty until the first material has been built (three creates
+   *  the maps then) and when the shadows were off at the start of the race. */
+  maps(): ShadowMapRef[];
   dispose(): void;
 }
 
@@ -110,6 +120,16 @@ export function setupSunShadow(sun: THREE.DirectionalLight, quality: number, cas
       if (tuned && lights[1] && ((frame++ & 1) === 0 || farAt.distanceToSquared(c) > 400)) { lights[1].shadow.needsUpdate = true; farAt.copy(c); }
     },
     onFov() { if (!csm || !csm.camera) return; csm.updateFrustums(); tuned = tune(); },
+    maps() {
+      if (csm) {
+        const lights = (csm as unknown as { lights?: Cascade[] }).lights ?? [];
+        const out = lights.map(l => ({ matrix: l.shadow.matrix, depth: l.shadow.map?.depthTexture as THREE.DepthTexture | null | undefined, shadow: l.shadow as THREE.LightShadow }));
+        return out.length > 0 && out.every(m => !!m.depth) ? out as ShadowMapRef[] : [];
+      }
+      // (the node keeps its render target for good; `sun.shadow.map` is set to null when the quality is switched while the race runs)
+      const depth = (base as { shadowMap?: { depthTexture?: THREE.DepthTexture | null } | null } | null)?.shadowMap?.depthTexture;
+      return depth ? [{ matrix: sun.shadow.matrix, depth, shadow: sun.shadow }] : [];
+    },
     dispose() { csm?.dispose(); base?.dispose?.(); },
   };
 }

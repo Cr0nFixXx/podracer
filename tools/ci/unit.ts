@@ -2134,6 +2134,20 @@ test('resolution: reflections run at full resolution on „Hoch" and „Ultra" �
   eq(sanitizeGfx({ ...d, reflRes: 0.75, rev: undefined }, d).rev, GFX_REV, 'the profile is marked as raised:');
   ok(ENV_MAP_SIZE >= 512, `the sky reflected on pods, ice and water has ${ENV_MAP_SIZE} pixels per cube face`);
 });
+// 2026-12-05: sun shafts marched through the shadow map are the fourth step of the volumetrics slider – „Ultra" only (the lower
+// presets must not get slower). A profile saved as „Ultra" before keeps its stored 2 unless it gets the raise once.
+test('volumetrics: step 3 (sun shafts) is the default of „Ultra" only – and a saved „Ultra" profile gets the raise once', () => {
+  eq([PRESETS.low.volumetrics, PRESETS.medium.volumetrics, PRESETS.high.volumetrics, PRESETS.ultra.volumetrics], [0, 1, 2, 3], 'preset volumetrics [Niedrig, Mittel, Hoch, Ultra]:');
+  const d = defaultProfile().gfx, ultra: GfxSettings = { ...d, preset: 'ultra', ...PRESETS.ultra };
+  eq(sanitizeGfx({ ...ultra, volumetrics: 2, rev: 2 }, d).volumetrics, 3, 'an „Ultra" profile saved before the shafts existed:');
+  eq(sanitizeGfx({ ...ultra, volumetrics: 2, rev: undefined }, d).volumetrics, 3, 'an „Ultra" profile without a revision:');
+  eq(sanitizeGfx({ ...ultra, volumetrics: 2, rev: GFX_REV }, d).volumetrics, 2, 'a step chosen after the raise stays:');
+  eq(sanitizeGfx({ ...ultra, volumetrics: 1, rev: 2 }, d).volumetrics, 1, 'an „Ultra" profile whose player had lowered the fog keeps it:');
+  eq(sanitizeGfx({ ...d, preset: 'high', volumetrics: 2, rev: 2 }, d).volumetrics, 2, '„Hoch" saved before stays at 2:');
+  eq(sanitizeGfx({ ...d, preset: 'custom', volumetrics: 2, rev: 2 }, d).volumetrics, 2, 'a custom profile saved before stays at 2:');
+  eq([sanitizeGfx({ ...d, volumetrics: 3 }, d).volumetrics, sanitizeGfx({ ...d, volumetrics: 9 }, d).volumetrics, sanitizeGfx({ ...d, volumetrics: -1 }, d).volumetrics], [3, 3, 0], 'the range is 0 … 3:');
+  ok(GFX_REV >= 3, `the revision of the saved settings is ${GFX_REV}`);
+});
 test('shadow: reach – one map shades at least 190 m ahead of the pod, the cascades 600 m; scenery throws shadows that far', () => {
   for (const q of [1, 2, 3]) { const b = SH_BOX[q]; ok(b.ext + b.ahead >= 190, `quality ${q}: the map ends ${b.ext + b.ahead} m ahead`); ok(b.ext - b.ahead >= 40, `quality ${q}: only ${b.ext - b.ahead} m behind the pod`); ok(b.ext * 2 / b.map <= 0.25, `quality ${q}: ${(b.ext * 2 / b.map).toFixed(2)} m per texel`); }
   ok(CSM_FAR >= 600 && CSM_FAR * CSM_SPLIT >= 100, `cascades: far ${CSM_FAR} m, near cascade ${(CSM_FAR * CSM_SPLIT).toFixed(0)} m`);

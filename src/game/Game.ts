@@ -21,7 +21,7 @@ import { buildWorld, type World, worldTextureSpecs } from './world';
 import { makeSky, sunDirection } from './sky';
 import { buildPodModel, setPodLodScale } from './podModel';
 import { Particles } from './particles';
-import { PostFX } from './post';
+import { PostFX, shaftsOn } from './post';
 import { AudioFX, boostAlarmLevel, type WorldAudioState } from './audio';
 import { buildIntroFlight, type FlightPose, type IntroFlight } from './introFlight';
 import { HOVER, aiInputs, applyDamage, bodyToWorld, manualReset, podParams, stepPod, tickRespawn, worldToBody, type PodState, collidePods } from './physics';
@@ -80,7 +80,7 @@ export class Game {
   renderer!: THREE.WebGPURenderer; backend = 'WebGL2'; scene = new THREE.Scene(); camera!: THREE.PerspectiveCamera;
   post!: PostFX; world!: World; td!: TrackData; particles!: Particles; audio!: AudioFX;
   sky!: ReturnType<typeof makeSky>; sun!: THREE.DirectionalLight; sunDir = new THREE.Vector3();
-  sunShadow!: SunShadow; csmFov = 0;
+  sunShadow!: SunShadow; csmFov = 0; /** whether the scene pass of `post` carries the reflection targets */ private postSsr = false;
   /** drops on the lens from spray (0 … 1), what this frame's wakes throw at it, does the track have water at all */
   lensWet = 0; private lensSplashIn = 0; private sprayTrack: boolean | null = null;
   env!: EnvFx; weather!: WeatherFx; hemi!: THREE.HemisphereLight; prevRoll = 0;
@@ -240,7 +240,7 @@ export class Game {
       this.tracks = buildGroundTracks(new TrackLayer(forever ? 72000 : 36000), this.scene, this.tracksDisp);
     }
 
-    this.post = new PostFX(r, this.scene, this.camera, gfx, { rain: this.lensRainMax(gfx), flare: build.flare }); this.tintLens(); this.updateLens(0);
+    this.post = new PostFX(r, this.scene, this.camera, gfx, { rain: this.lensRainMax(gfx), flare: build.flare, sunShadow: this.sunShadow }); this.postSsr = gfx.ssr; this.tintLens(); this.updateLens(0);
     this.applyEnv(0);
     this.post.lens.sunColor?.value.set(theme.sunColor);
     this.particles.setScale(h0 * r.getPixelRatio());
@@ -816,11 +816,15 @@ export class Game {
       this.renderer.shadowMap.enabled = on; this.sun.castShadow = on;
       if (on) { this.sunShadow.setQuality(g.shadows); this.sun.shadow.map?.dispose(); (this.sun.shadow as unknown as { map: unknown }).map = null; this.world.setShadowReach(this.sunShadow.reach); }
     }
-    if (Game.POST_KEYS.some(k => g[k] !== prev[k])) { // rebuild the post-processing chain with the new options
-      const old = this.post;
-      this.post = new PostFX(this.renderer, this.scene, this.camera, { ...g, ssr: prev.ssr && g.ssr }, { rain: this.lensRainMax(g), flare: this.envBuild.flare }); this.tintLens(); this.updateLens(0);
-      old.dispose(); // no async warm-up here: it would interleave with running frames and compile pipelines for the wrong target layout
-    }
+    // rebuild the post-processing chain with the new options (the sun shafts: volumetrics step 3, and only with sun shadows)
+    if (Game.POST_KEYS.some(k => g[k] !== prev[k]) || shaftsOn(g) !== shaftsOn(prev)) this.rebuildPost(g, prev.ssr && g.ssr);
+  }
+  /** The post-processing chain built anew while the race runs. `ssr` = whether the scene pass keeps its reflection targets (not live). */
+  private rebuildPost(g: GfxSettings, ssr: boolean) {
+    const old = this.post; this.postSsr = ssr;
+    this.post = new PostFX(this.renderer, this.scene, this.camera, { ...g, ssr }, { rain: this.lensRainMax(g), flare: this.envBuild.flare, sunShadow: this.sunShadow }); this.tintLens(); this.updateLens(0);
+    old.dispose(); // no async warm-up here: it would interleave with running frames and compile pipelines for the wrong target layout
+    this.envDirty = true; // (the sun colour of the lens effects is set by the environment)
   }
 
   /** Sun / moon direction: sky, fog scattering, shadow basis, second sun of the desert worlds. */
@@ -1061,7 +1065,7 @@ export class Game {
     rig.update(this.tmpV, this.sunRight, this.sunUp);
   }
 
-  render(dt: number) {
+  render(dt: number): void {
     const post = this.post; const p = this.player;
     const sp = Math.hypot(p.vel.x, p.vel.z);
     const u = post.cine.uniforms;
@@ -1078,6 +1082,11 @@ export class Game {
       post.godRays.uniforms.intensity.value = sp3.z < 1 ? THREE.MathUtils.smoothstep(facing, 0.05, 0.72) * 0.5 : 0;
       const edge = 1 - THREE.MathUtils.smoothstep(Math.max(Math.abs(sp3.x), Math.abs(sp3.y)), 0.8, 0.98);
       post.lens.flare.value = sp3.z < 1 ? THREE.MathUtils.smoothstep(facing, 0.0, 0.55) * this.env.flare * edge : 0;
+    }
+    // Sun shafts (volumetrics 3): as strong as the direct light (moon and storm sun: faint) and as the air is hazy.
+    if (post.shafts) {
+      if (post.shafts.pending && this.sunShadow.maps().length) { this.rebuildPost(this.profile.gfx, this.postSsr); return this.render(dt); } // (built before the shadow maps existed)
+      post.shafts.set(this.sunDir, this.sun.color, Math.max(0, Math.min(1, (this.sunBaseI - 0.8) / 1.9)) * (0.6 + 0.8 * this.env.volFog)); // (clear day 0.8 · fog, dust storm 1.4 · moon 0.15)
     }
     post.lens.aspect.value = this.camera.aspect;
     if (post.heat) { // heat haze behind player's nozzles (slots 0–1) AND the 2 closest on-screen rival pods (slots 2–5)!

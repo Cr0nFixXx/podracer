@@ -72,3 +72,9 @@ Auftrag und Entscheidungen: [Protokoll](docs/verlauf/2026-11-23-nach-der-probefa
 - [ ] Flug-Deko: Menge am Himmel, Größe der Holo-Tafeln, Kreise und Flackern in Bewegung
 - [ ] Bildrate mit den größeren Schatten- und Spiegelungs-Karten („Hoch", „Ultra")
 - [ ] Röhrenboden auf Oovo IV, Spuren hinter dem Pod bei vollem Tempo, Kamera-Abstand, Teile-Lack an anderen Pods als der Aurora
+
+## 10. „Next-Gen"-Grafik und Oovo IV (2026-12-05, Zweig `nextgen-g`) – was offen ist
+Protokoll: [2026-12-05](docs/verlauf/2026-12-05-nextgen-grafik-oovo.md) (dort je Feature „Nicht geprüft").
+- [ ] **Am Gaming-PC auf „Ultra" fahren** (auf dem Laptop gab es nur Standbilder): Bildrate mit Sonnenstrahlen, großen Partikel-Pools und weichen Kanten · Glitzern in Bewegung · Sonnenstrahlen in Bewegung (flimmert das Rauschen, schwillt der Schleier beim Ein- und Ausfahren in Schatten sichtbar an?). Stellschrauben: `sunShafts.ts` – `SHAFT_GLOW` (Stärke), `SHAFT_BEAM` (Anteil bei „halb im Schatten"), `SHAFT_SHADE` (Schattenkeile), `SHAFT_MAX` (Deckel); Schritte je Strahl in `post.ts`.
+- [ ] Dynamische Spiegel-Sonde oder Planarspiegel für Wasser – bewusst nicht gebaut (zeichnet die Szene ein zweites Mal, greift in die Kaskaden-Schatten ein, auf dem Laptop nicht prüfbar).
+- [ ] Harness, „Ultra", Boonta: die Sonde im Tunnel (`p1135_0_5_40`) kompiliert 6 Pipelines nach dem Laden nach – mit und ohne Sonnenstrahlen. Ob das auch im echten Rennen bei der ersten Tunneleinfahrt passiert (Ruckler), ist nicht untersucht.
