@@ -93,6 +93,8 @@ export const LAVA_TEX = { set: 'lava', kind: 'basalt' as TexKind, pal: ['#0b0605
 export const splashes = (s: SurfaceDef) => !!s.liquid && s.liquid !== 'lava';
 /** Does the track have such a lake? (The drops are compiled into the picture only where they can appear.) */
 export const trackSplashes = (paths: { samples: { surf?: number }[] }[]) => paths.some(p => p.samples.some(q => splashes(surfaceOf(q.surf))));
+/** Does any road of the track run over this Untergrund (e.g. `'regolith'`: the track needs room for moon dust)? */
+export const trackHasSurface = (paths: { samples: { surf?: number }[] }[], id: string) => paths.some(p => p.samples.some(q => surfaceOf(q.surf).id === id));
 /** How much one pod's wake throws at the player's lens, 0 … 1 (1 = a downpour). `lake`: the pod is over a lake; `puddles`: wetness of
  *  a rained-on road (0 … 1, counts half); `ahead` / `side`: where that pod is relative to the player in metres along / across the
  *  player's heading – `null` = the player's own wake. */

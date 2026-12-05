@@ -7,7 +7,7 @@ import { engineHeat, envLabel, METHANE, resolveEnvironment, weatherOptionsFor, t
 import { clipOutside } from '../../src/game/meshClip';
 import { SnowField, SNOW_CLEAR_PIECE, SNOW_CLEAR_ROCK, SNOW_FLOOR, SNOW_LEAD, SNOW_MAX, SNOW_MIN, TRENCH_VMAX } from '../../src/game/snowField';
 import { borderRocks, ROCK_PROTRUDE, type BorderRock } from '../../src/game/borderRocks';
-import { LAVA_TEX, SURF, SURFACES, WORLD_GRIP, lensSpray, splashes, trackSplashes } from '../../src/game/surfaces';
+import { LAVA_TEX, SURF, SURFACES, WORLD_GRIP, lensSpray, splashes, trackHasSurface, trackSplashes } from '../../src/game/surfaces';
 import { podLayout } from '../../src/game/podLayouts';
 import { cockpitGeo } from '../../src/game/podCockpits';
 import { engineExtent, engineGeo } from '../../src/game/podParts';
@@ -24,7 +24,7 @@ import { addPrison, prisonSpots, newSearch, stepSearch, sweepPoint, CATCH, SEARC
 import { ZG_AXIS, ZG_EXIT_FROM, ZG_REACH, aiInputs, applyDamage, bodyToWorld, collidePods, hullWorld, kill, manualReset, podParams, respawn, stepPod, tickRespawn, vaultOver, worldToBody, FX_NONE, HOVER, RESET_COOLDOWN, RESET_WAIT, VAULT_CLAMP, type PodState } from '../../src/game/physics';
 import { ACTIONS, KEY_PRESETS, defaultPad, normalizeKeys, normalizePad, type KeyMap, type PadMap } from '../../src/game/keymap';
 import { DAMAGE_RULES, damageModel, lostMessage, partLamps, partsFx, zoneFactor, type DamageZone } from '../../src/game/podDamage';
-import { buildTrack, frameAt, tunnelCeiling, baySameStretch, zgRockAt, DS, TUNNEL_SHOULDER, type Path, type Sample, type TrackData } from '../../src/game/trackBuilder';
+import { buildTrack, frameAt, roadClimb, tunnelCeiling, baySameStretch, zgRockAt, DS, TUNNEL_SHOULDER, type Path, type Sample, type TrackData } from '../../src/game/trackBuilder';
 import { defaultProfile, effectiveStats, loadProfile, sanitizeCustom, sanitizeGfx, saveProfile, CAMERA_NAMES, ENV_MAP_SIZE, GFX_REV, KIT_SLOTS, MAX_LAPS, PRESETS, type GfxSettings } from '../../src/game/settings';
 import { ALARM_FROM, boostAlarmLevel, boostAlarmVoice } from '../../src/game/audio';
 import { PadRepeater, nextFocus, readPadNav, stepRange, type NavRect, type PadSnapshot } from '../../src/ui/padNav';
@@ -32,7 +32,7 @@ import { FLIGHT_BAND, FLIGHT_LOOK, FLIGHT_SPEED, buildIntroFlight, type FlightPo
 import { TrackLayer, TRACK_FADE_IN, TRACK_SEG, trackLife } from '../../src/game/groundTracks';
 import { SandField, SAND_DEPTH, SAND_RIM, SAND_SNAP, sandFromTracks, sandGrid, sandRim } from '../../src/game/sandField';
 import { WakeLayer, WaveField, FOAM_LIFE, WAVE_DEPTH, WAVE_RANGE, WAVE_RIM, WAVE_SPEED, foamAfter, waveRim } from '../../src/game/waterField';
-import { ambientCount, snowFlakes, SNOW_CAP, SNOW_SIZE } from '../../src/game/particles';
+import { ambientCount, snowFlakes, SNOW_CAP, SNOW_SIZE, Particles, DISC, PUFF, STREAK, MOON_DUST_ROOM, MOON_WAKE_REACH, WHIRL_K, WHIRL_R, WHIRL_W, dustShade, moonDustRoom, moonWakeFar, readStyle, whirlOffset, whirlStyle } from '../../src/game/particles';
 import { DRIFT_GROUND, DRIFT_SNOW, DRIFT_TINT } from '../../src/game/terrainMaterial';
 import { flyerGeometry, flyerPlan, flyerTotal, FLYERS_BEFORE } from '../../src/game/flyerGeo';
 import { addFlyers, flyerSpots } from '../../src/game/flyers';
@@ -3204,5 +3204,173 @@ test('prison: towers, lamps and lights of a track are built as ten draw calls an
   }
 });
 
+test('wake: dust and spray leave along the road – on a climb they rise with it, downhill they sink with it, on the level and across the road they stay level', () => {
+  const td = trackOf('oovo'), S = td.main.samples, N = S.length, grade = (i: number) => (S[i + 5].y - S[i - 5].y) / Math.hypot(S[i + 5].x - S[i - 5].x, S[i + 5].z - S[i - 5].z);
+  // the steepest climb of the circuit on open ground, and a level place
+  let at = -1, best = 0, flat = -1;
+  for (let i = 20; i < N - 20; i++) { if (S[i].roof > 0 || S[i].zeroG || S[i].ramp !== 0 || S[i].gap) continue; const g = grade(i); if (g > best) { best = g; at = i; } if (flat < 0 && Math.abs(g) < 0.001 && Math.abs(grade(i + 3)) < 0.001) flat = i; }
+  ok(best > 0.08 && flat >= 0, `steepest open climb ${(best * 100).toFixed(1)} % at ${at}, level place ${flat} – the check needs a climb of 8 % and a level stretch`);
+  const s = S[at], v = 120, up = roadClimb(td.main, at, s.tx * v, s.tz * v);
+  ok(Math.abs(up - best * v) < 0.25 * best * v, `flying up a climb of ${(best * 100).toFixed(1)} % at ${v} m/s the wake rises with ${up.toFixed(1)} m/s, the road with ${(best * v).toFixed(1)}`);
+  ok(Math.abs(roadClimb(td.main, at, -s.tx * v, -s.tz * v) + up) < 1e-9, 'flying down the same road the wake must sink as fast as it rises going up');
+  ok(Math.abs(roadClimb(td.main, at, s.rx * v, s.rz * v)) < 1e-6 * v, 'a wake thrown across the road must not rise or sink');
+  ok(Math.abs(roadClimb(td.main, flat, S[flat].tx * v, S[flat].tz * v)) < 0.3, `on level road the wake rises with ${roadClimb(td.main, flat, S[flat].tx * v, S[flat].tz * v).toFixed(2)} m/s`);
+  // why: thrown level, the dust of a pod on this climb travels on a quarter of the pod's speed in metres (80 % of it, drag 3.2) and
+  // is that far times the grade under the road when it stops
+  ok(0.25 * v * best > 2, `thrown level the dust would end ${(0.25 * v * best).toFixed(1)} m under this road`);
+  // the seam of a closed road and both ends of an open one
+  for (const i of [0, 1, N - 2, N - 1]) ok(Number.isFinite(roadClimb(td.main, i, S[i].tx * v, S[i].tz * v)) && Math.abs(roadClimb(td.main, i, S[i].tx * v, S[i].tz * v)) < 0.2 * v, `circuit, sample ${i}: ${roadClimb(td.main, i, S[i].tx * v, S[i].tz * v)}`);
+  const sp = trackOf('executioner').main, T = sp.samples;
+  ok(!sp.closed, 'the sprint is an open road');
+  for (const i of [0, 1, T.length - 2, T.length - 1]) ok(Number.isFinite(roadClimb(sp, i, T[i].tx * v, T[i].tz * v)) && Math.abs(roadClimb(sp, i, T[i].tx * v, T[i].tz * v)) < 0.2 * v, `sprint, sample ${i}: ${roadClimb(sp, i, T[i].tx * v, T[i].tz * v)}`);
+});
+// ---- moon dust (2026-12-05, user: "feiner aufwirbelnder mondstaub") ----
+interface DustRec { t0: number; vx: number; vy: number; vz: number; life: number; r: number; g: number; b: number; a: number; drag: number; s0: number; s1: number; grav: number; style: number }
+/** what `fn` spawned into the soft pool, oldest first */
+const dustRecords = (P: Particles, fn: () => void): DustRec[] => {
+  const pool = P.alpha, h0 = pool.head; fn();
+  const out: DustRec[] = [], A = pool.aPos.array, B = pool.aVel.array, C = pool.aC0.array, D = pool.aC1.array, M = pool.aMisc.array;
+  for (let i = h0; i !== pool.head; i = (i + 1) % pool.max) { const k = i * 4; out.push({ t0: A[k + 3], vx: B[k], vy: B[k + 1], vz: B[k + 2], life: B[k + 3], r: C[k], g: C[k + 1], b: C[k + 2], a: C[k + 3], drag: D[k + 3], s0: M[k], s1: M[k + 1], grav: M[k + 2], style: M[k + 3] }); }
+  return out;
+};
+const DUST_P = new GPU3.Vector3(10, 2, -5), DUST_V = new GPU3.Vector3(0, 0, 120), DUST_C = new GPU3.Color('#8a8c92');
+/** `frames` frames of one engine's wake at 120 m/s */
+const moonWake = (P: Particles, frames: number, side = 1, k = 1, far = 0, veil = 1) => dustRecords(P, () => { P.setFrameDt(1 / 60); for (let f = 0; f < frames; f++) { P.alpha.update(1 / 60); P.moonDust(DUST_P, DUST_V, DUST_C, 120, 0.42, side, k, far, veil); } });
+const lumOf = (c: { r: number; g: number; b: number }) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
+
+test('moon dust: over regolith a pod throws fine grains – most of what flies is smaller than 0.14 m, in two tones, and it stays in the air for 1.4 s and longer', () => {
+  const P = new Particles(1, MOON_DUST_ROOM, 1), recs = moonWake(P, 300);
+  const grains = recs.filter(r => r.s0 < 0.14), rest = recs.filter(r => r.s0 >= 0.14);
+  ok(recs.length > 1200, `only ${recs.length} particles in 300 frames of one engine – a wake of fine dust needs four and more per frame`);
+  ok(grains.length > 0.55 * recs.length, `${grains.length} of ${recs.length} particles are grains: most of the moon dust must be fine`);
+  for (const g of grains) {
+    if (!(g.life >= 1.4 - 1e-6 && g.life <= 3)) { ok(false, `a grain lives ${g.life.toFixed(2)} s – moon dust hangs for 1.4 … 3 s`); break; }
+    if (!(g.s0 >= 0.04 && g.s1 <= g.s0)) { ok(false, `a grain is ${g.s0.toFixed(3)} → ${g.s1.toFixed(3)} m wide`); break; }
+    // low gravity: it sinks slowly (the grains of the other worlds' dust fall with 17, ice crystals with 6)
+    if (!(g.grav > 0.8 && g.grav < 4)) { ok(false, `a grain falls with ${g.grav}`); break; }
+    if (!(g.vy > 0)) { ok(false, 'a grain is not thrown up'); break; }
+    // it travels with the pod at first (left behind at once it would never be seen from the cockpit), then the drag stops it
+    if (!(g.vz > 0.6 * 120 && g.vz < 0.9 * 120 && g.drag >= 1.8 && g.drag <= 3.6)) { ok(false, `a grain starts with ${g.vz.toFixed(0)} m/s of the pod's 120, drag ${g.drag}`); break; }
+    if (!(Math.max(g.r, g.g, g.b) - Math.min(g.r, g.g, g.b) < 0.2 * Math.max(g.r, g.g, g.b))) { ok(false, `a grain is not grey: ${g.r.toFixed(2)} ${g.g.toFixed(2)} ${g.b.toFixed(2)}`); break; }
+  }
+  // two tones: grains that glint in the low sun and dull ones (the ground of the moon is nearly black: a grain darker than the wake
+  // colour of the regolith would not show at all)
+  const base = lumOf(DUST_C), light = grains.filter(g => lumOf(g) > base * 1.8).length, dull = grains.filter(g => lumOf(g) > base * 0.9 && lumOf(g) < base * 1.5).length;
+  ok(light > 0.25 * grains.length && dull > 0.25 * grains.length && light + dull === grains.length, `${light} glinting and ${dull} dull grains of ${grains.length}`);
+  // what is not a grain is a wisp or a thin billow: nothing as dense as the dust trail of the other worlds (0.42), nothing as wide
+  // as its puffs – and what grows wider than 2 m is thin, or the wake reads as smoke
+  ok(rest.length > 150, `only ${rest.length} wisps and billows in 300 frames – the wake needs a soft body`);
+  ok(rest.every(r => r.a < 0.34), `a wisp of moon dust has alpha ${Math.max(...rest.map(r => r.a)).toFixed(2)}`);
+  ok(rest.filter(r => r.s1 > 2).every(r => r.a <= 0.2), `a billow of moon dust has alpha ${Math.max(...rest.filter(r => r.s1 > 2).map(r => r.a)).toFixed(2)} – above 0.2 the wake reads as smoke`);
+  ok(rest.filter(r => r.life < 3).every(r => r.s1 <= 6), `a whirl billow grows to ${Math.max(...rest.filter(r => r.life < 3).map(r => r.s1)).toFixed(1)} m`);
+});
+
+test('moon dust: the dust whirls round the wake – grains and billows turn, the two engine banks against each other, and the whirl never dips under the road', () => {
+  // the style of a whirling particle and what the shader reads from it
+  for (const turn of [1, -1]) for (const billow of [false, true]) for (const radius of [0, 0.35, 0.99, 1.4]) {
+    const st = readStyle(whirlStyle(turn, billow, radius));
+    eq([st.whirl, st.turn, st.billow, st.streak], [true, turn, billow ? 1 : 0, false], `style of turn ${turn}, billow ${billow}, radius ${radius}:`);
+    ok(Math.abs(st.radius - Math.min(0.99, radius)) < 1e-6, `radius ${radius} read back as ${st.radius}`);
+  }
+  eq([DISC, PUFF, 0.5, STREAK].map(s => { const st = readStyle(s); return [st.whirl, st.billow, st.streak]; }), [[false, 0, false], [false, 1, false], [false, 0.5, false], [false, 0, true]], 'the styles of before [whirl, billow, streak]:');
+  // what the emitter spawns: all but the haze turns, each bank its own way
+  for (const side of [1, -1]) {
+    const recs = moonWake(new Particles(1, MOON_DUST_ROOM, 1), 200, side), wh = recs.filter(r => readStyle(r.style).whirl);
+    ok(wh.length > 0.85 * recs.length, `engine ${side}: ${wh.length} of ${recs.length} particles whirl`);
+    ok(wh.every(r => readStyle(r.style).turn === side), `engine ${side}: a particle turns the wrong way`);
+    ok(wh.every(r => readStyle(r.style).radius >= 0.3), `engine ${side}: a whirl of radius ${Math.min(...wh.map(r => readStyle(r.style).radius)).toFixed(2)} cannot be seen`);
+    ok(wh.some(r => readStyle(r.style).billow === 1) && wh.some(r => readStyle(r.style).billow === 0), `engine ${side}: grains and billows must both whirl`);
+  }
+  // the way of a whirling particle (the shader works out the same sum)
+  const o: [number, number, number] = [0, 0, 0];
+  for (const style of [whirlStyle(1, false, 0.8), whirlStyle(-1, true, 0.5)]) for (const [vx, vz] of [[0, 100], [70, -70], [-30, 5]]) for (const seed of [0, 0.5, 1]) {
+    const R = WHIRL_R * readStyle(style).radius, what = `style ${style}, travel ${vx}/${vz}, seed ${seed}:`;
+    whirlOffset(0, 3.2, style, vx, vz, seed, o);
+    ok(Math.hypot(o[0], o[1], o[2]) < 1e-9, `${what} at its birth a particle is ${Math.hypot(o[0], o[1], o[2])} m from where it was spawned`);
+    for (let age = 0.05; age <= 3; age += 0.05) {
+      whirlOffset(age, 3.2, style, vx, vz, seed, o);
+      const along = (o[0] * vx + o[2] * vz) / Math.hypot(vx, vz), across = Math.hypot(o[0], o[2]);
+      if (!(Math.abs(along) < 1e-6)) { ok(false, `${what} the whirl moves a particle ${along.toFixed(3)} m along the wake`); break; }
+      if (!(o[1] >= -1e-9)) { ok(false, `${what} ${o[1].toFixed(3)} m under where it was spawned after ${age.toFixed(2)} s`); break; }
+      if (!(across <= R + 1e-6 && o[1] <= 1.2 * R + 1e-6)) { ok(false, `${what} ${across.toFixed(2)} m out and ${o[1].toFixed(2)} m up – the whirl is ${R.toFixed(2)} m wide`); break; }
+    }
+    // it opens: after a second it is more than half as wide as it gets
+    let widest = 0; for (let age = 1; age <= 1 + 2 * Math.PI / WHIRL_W; age += 0.02) { whirlOffset(age, 3.2, style, vx, vz, seed, o); widest = Math.max(widest, Math.hypot(o[0], o[2])); }
+    ok(widest > 0.5 * R, `${what} between 1 s and one turn later the whirl is only ${widest.toFixed(2)} m of ${R.toFixed(2)} m wide`);
+  }
+  // it turns: one turn later a particle is back on the same side, half a turn later on the other
+  const at = (age: number, style: number): [number, number, number] => whirlOffset(age, 2, style, 0, 100, 0.5, [0, 0, 0]);
+  const T = 2 * Math.PI / WHIRL_W, st = whirlStyle(1, false, 0.8), R = WHIRL_R * 0.8, a0 = at(5, st), a1 = at(5 + T, st), ah = at(5 + T / 2, st);
+  ok(Math.hypot(a0[0] - a1[0], a0[1] - a1[1]) < 0.02 * R, `one turn (${T.toFixed(2)} s) later the particle is ${Math.hypot(a0[0] - a1[0], a0[1] - a1[1]).toFixed(3)} m from where it was`);
+  ok(Math.hypot(a0[0] + ah[0], a0[1] + ah[1] - 1.2 * R) < 0.02 * R, 'half a turn later the particle is not on the other side of the whirl');
+  // the left bank is the mirror image of the right one
+  for (const age of [0.3, 1, 2.7]) { const r = at(age, st), l = at(age, whirlStyle(-1, false, 0.8)); ok(Math.abs(r[0] + l[0]) < 1e-9 && Math.abs(r[1] - l[1]) < 1e-9, `after ${age} s the left whirl is not the mirror image of the right one`); }
+  // … and it turns outwards at the ground, up at the outside (the engines blow down and out): the right bank, seen along the travel
+  // direction +z with +x to the right, goes anticlockwise
+  { const p0 = at(5, st), p1 = at(5.02, st), cx = 0, cy = 0.6 * R; ok((p0[0] - cx) * (p1[1] - cy) - (p0[1] - cy) * (p1[0] - cx) > 0, 'the right whirl turns clockwise: its dust would be sucked in at the ground'); }
+  // particles spawned one after the other lie along a spiral: a quarter of a spiral turn later the next one sits a quarter turn further
+  // (seen at the same moment: the later one is younger by the time between them)
+  { const d = Math.PI / 2 / (WHIRL_K - WHIRL_W), q0 = at(5, st), q1 = whirlOffset(5 - d, 2 + d, st, 0, 100, 0.5, [0, 0, 0]); ok(Math.abs(q0[0] * q1[0] + (q0[1] - 0.6 * R) * (q1[1] - 0.6 * R) / 0.36) < 0.02 * R * R, 'particles spawned a quarter of a spiral turn apart are not a quarter turn apart'); }
+});
+
+test('moon dust: a Gegner throws less than the player; far from the camera the grains are left out and the billows are wider and denser instead; a pod close ahead leaves no haze hanging in the way', () => {
+  const fresh = () => new Particles(1, MOON_DUST_ROOM, 1);
+  const full = moonWake(fresh(), 300), rival = moonWake(fresh(), 300, 1, 0.4);
+  ok(rival.length > 0.3 * full.length && rival.length < 0.5 * full.length, `a Gegner (0.4) throws ${rival.length} particles, the player ${full.length}`);
+  // far from the camera a grain is smaller than a pixel: none are spawned, and the wake is a soft band of wider, denser billows
+  const far = moonWake(fresh(), 300, 1, 1, 1), grainsOf = (rs: DustRec[]) => rs.filter(r => r.s0 < 0.14).length, body = (rs: DustRec[]) => rs.filter(r => r.s0 > 1 && r.life < 3);
+  const mean = (rs: DustRec[], f: (r: DustRec) => number) => rs.reduce((s, r) => s + f(r), 0) / Math.max(1, rs.length);
+  eq(grainsOf(far), 0, 'grains behind a pod far away:');
+  ok(body(far).length > 1.6 * body(full).length && mean(body(far), r => r.s0) > 1.4 * mean(body(full), r => r.s0) && mean(body(far), r => r.a) > 1.3 * mean(body(full), r => r.a),
+    `billows far away: ${body(far).length} of ${mean(body(far), r => r.s0).toFixed(2)} m, alpha ${mean(body(far), r => r.a).toFixed(3)} – close by: ${body(full).length} of ${mean(body(full), r => r.s0).toFixed(2)} m, alpha ${mean(body(full), r => r.a).toFixed(3)}`);
+  ok(body(far).every(r => r.a <= 0.2), `a billow far away has alpha ${Math.max(...body(far).map(r => r.a)).toFixed(2)} – above 0.2 the wake reads as smoke`);
+  // … and half way there, half of the grains are left
+  const mid = moonWake(fresh(), 300, 1, 1, 0.5);
+  ok(grainsOf(mid) > 0.4 * grainsOf(full) && grainsOf(mid) < 0.6 * grainsOf(full), `half way: ${grainsOf(mid)} grains, close by ${grainsOf(full)}`);
+  const hazy = full.filter(r => r.life > 3).length, close = moonWake(fresh(), 300, 1, 1, 0, 0);
+  ok(hazy >= 20, `only ${hazy} wisps of haze in 300 frames – the dust must hang over the road after the pod has gone`);
+  ok(close.every(r => r.life <= 3), 'a pod close ahead of the camera leaves haze in the player\'s way');
+  // the particle setting scales it („Mittel" 0.6)
+  const medium = moonWake(new Particles(0.6, MOON_DUST_ROOM, 1), 300);
+  ok(medium.length > 0.5 * full.length && medium.length < 0.72 * full.length, `„Mittel": ${medium.length} particles, „Hoch" ${full.length}`);
+  // no clumps: the particles of one frame are spread back along the pod's way – by up to the 2 m it flies in that frame
+  const P = fresh(); P.setFrameDt(1 / 60); P.alpha.update(1 / 60);
+  const h0 = P.alpha.head; for (let k = 0; k < 40; k++) P.moonDust(DUST_P, DUST_V, DUST_C, 120, 0.42, 1);
+  let zMin = 1e9, zMax = -1e9; for (let i = h0; i < P.alpha.head; i++) { if (P.alpha.aMisc.array[i * 4] > 0.14) continue; const z = P.alpha.aPos.array[i * 4 + 2]; zMin = Math.min(zMin, z); zMax = Math.max(zMax, z); }
+  ok(zMax - zMin > 2.4 + 0.8 && zMax <= DUST_P.z + 1.2 + 1e-3 && zMin >= DUST_P.z - 1.2 - 2 - 1e-3, `the grains of one frame lie ${(DUST_P.z - zMin).toFixed(2)} m behind … ${(zMax - DUST_P.z).toFixed(2)} m ahead of the spawn point – without the spread they would lie within 1.2 m of it; with it up to 3.2 m behind`);
+});
+
+test('moon dust: with shader detail 0 („Niedrig") the wake over regolith is the dust trail of before – billows only, nothing whirls, no room is added to the pool', () => {
+  const amount = PRESETS.low.particles, P0 = new Particles(amount, moonDustRoom(true, 0), 0), Pt = new Particles(amount, 0, 0);
+  eq(P0.alpha.max, Pt.alpha.max, 'size of the soft pool on „Niedrig":');
+  const a = moonWake(P0, 300), b = dustRecords(Pt, () => { Pt.setFrameDt(1 / 60); for (let f = 0; f < 300; f++) { Pt.alpha.update(1 / 60); Pt.trail(DUST_P, DUST_V, DUST_C, 120, 0.42, 1); } });
+  ok(a.length > 200 && a.every(r => r.style === PUFF && r.s0 === 1.5 && Math.abs(r.a - 0.42) < 1e-6), `${a.length} particles; one of them is not the puff of the dust trail`);
+  ok(Math.abs(a.length - b.length) < 0.15 * b.length, `${a.length} particles, the dust trail of before spawns ${b.length}`);
+  // room for the fine dust: only where it flies
+  eq([moonDustRoom(true, 1), moonDustRoom(true, 2), moonDustRoom(false, 2), moonDustRoom(true, 0)], [MOON_DUST_ROOM, MOON_DUST_ROOM, 0, 0], 'room [regolith, „Hoch" · regolith, „Ultra" · no regolith · „Niedrig"]:');
+  eq(new Particles(1, moonDustRoom(true, 1), 1).alpha.max - new Particles(1, 0, 1).alpha.max, MOON_DUST_ROOM, 'more room in the soft pool on „Hoch":');
+  eq(['oovo', 'executioner', 'boonta', 'frost'].map(id => trackHasSurface(trackOf(id).paths, 'regolith')), [true, true, false, false], 'tracks with regolith [oovo, executioner, boonta, frost]:');
+});
+
+test('moon dust: the dust takes the light of the place – grey under the sky, warm and darker under the sodium lamps of a mine, cold and darker in a station tunnel', () => {
+  const c = new GPU3.Color();
+  eq(dustShade(false, 0, 1, c).toArray().map(v => +v.toFixed(3)), [1, 1, 1], 'under the open sky:');
+  eq(dustShade(false, 3, 0.5, c).toArray().map(v => +v.toFixed(3)), [0.5, 0.5, 0.5], 'under a dark sky (no roof):');
+  const mine = dustShade(true, 3, 1, new GPU3.Color()), tunnel = dustShade(true, 1, 1, new GPU3.Color());
+  ok(mine.r > mine.g * 1.2 && mine.g > mine.b * 1.2, `in a mine the dust is ${mine.r.toFixed(2)} ${mine.g.toFixed(2)} ${mine.b.toFixed(2)} – not the warm light of the sodium lamps`);
+  ok(tunnel.b > tunnel.r && tunnel.b >= tunnel.g, `in a station tunnel the dust is ${tunnel.r.toFixed(2)} ${tunnel.g.toFixed(2)} ${tunnel.b.toFixed(2)} – not the cold light of the station`);
+  ok(lumOf(mine) < 0.75 && lumOf(tunnel) < 0.75 && lumOf(mine) > 0.3 && lumOf(tunnel) > 0.3, `under a roof the dust is ${lumOf(mine).toFixed(2)} / ${lumOf(tunnel).toFixed(2)} as bright as outside`);
+  // the sky does not reach under a roof: a dark sky leaves the lamp light as it is
+  eq(dustShade(true, 3, 0.4, c).toArray().map(v => +v.toFixed(3)), mine.toArray().map(v => +v.toFixed(3)), 'in a mine under a dark sky:');
+});
+
+test('moon dust: a Gegner\'s wake over regolith is seen from afar – it is thrown out to 260 m from the camera and thins over the last 90 m; off regolith and with shader detail 0 nothing is thrown out there', () => {
+  eq([16, 62, 100, 170].map(d => moonWakeFar(d, true, true)), [1, 1, 1, 1], 'share of the wake that is thrown [16, 62, 100, 170 m]:');
+  ok(Math.abs(moonWakeFar(215, true, true) - 0.5) < 1e-9, `half way through the fade (215 m) ${moonWakeFar(215, true, true)} of the wake is thrown`);
+  eq([MOON_WAKE_REACH, 400].map(d => moonWakeFar(d, true, true)), [0, 0], 'share of the wake that is thrown [260, 400 m]:');
+  for (let d = 0, last = 1; d <= 300; d += 5) { const f = moonWakeFar(d, true, true); if (f > last + 1e-9) { ok(false, `at ${d} m more of the wake is thrown (${f}) than 5 m closer (${last})`); break; } last = f; }
+  // the dust trail and the spray of the other worlds end where they ended; „Niedrig" has the dust trail of before and no room for more
+  eq([moonWakeFar(100, false, true), moonWakeFar(100, true, false)], [0, 0], 'share of the wake at 100 m [off regolith · shader detail 0]:');
+});
 console.log(failed ? `\n${failed} unit check(s) FAILED, ${passed} passed.` : `All ${passed} unit checks passed.`);
 process.exit(failed ? 1 : 0);

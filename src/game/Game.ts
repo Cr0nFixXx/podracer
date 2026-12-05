@@ -7,8 +7,8 @@ import { makeHeatShields } from './heatShield';
 import { buildGroundTracks, trackLife, TrackLayer, TRACK_SAND_LIFE, type GroundTracks } from './groundTracks';
 import { DRIFT, SWELL, WIND_DIR } from './terrainMaterial';
 import { DebrisPool } from './debris';
-import { DS, TUNNEL_SHOULDER, roadSurfaceAt, tunnelCeiling } from './trackBuilder';
-import { SURF, WORLD_GRIP, lensSpray, splashes, surfaceOf, surfacePalette, trackSplashes, type SurfaceDef } from './surfaces';
+import { DS, TUNNEL_SHOULDER, roadClimb, roadSurfaceAt, tunnelCeiling } from './trackBuilder';
+import { SURF, WORLD_GRIP, lensSpray, splashes, surfaceOf, surfacePalette, trackHasSurface, trackSplashes, type SurfaceDef } from './surfaces';
 import { SnowField } from './snowField';
 import { keysLabel, normalizeKeys, normalizePad, padLabel, padValue, type Action, type KeyMap, type PadMap } from './keymap';
 import { podCollision, podEnvelope } from './podDesigns';
@@ -21,7 +21,7 @@ import { buildTrack, type TrackData } from './trackBuilder';
 import { buildWorld, type World, worldTextureSpecs } from './world';
 import { makeSky, sunDirection } from './sky';
 import { buildPodModel, setPodLodScale } from './podModel';
-import { Particles } from './particles';
+import { Particles, dustShade, moonDustRoom, moonWakeFar } from './particles';
 import { PostFX, shaftsOn } from './post';
 import { AudioFX, boostAlarmLevel, type WorldAudioState } from './audio';
 import { buildIntroFlight, type FlightPose, type IntroFlight } from './introFlight';
@@ -123,7 +123,7 @@ export class Game {
   // Pre-allocated scratch math objects (zero per-frame GC allocations!)
   tmpV = new THREE.Vector3(); tmpV2 = new THREE.Vector3(); tmpV3 = new THREE.Vector3();
   tmpQ = new THREE.Quaternion(); tmpQ2 = new THREE.Quaternion(); tmpC = new THREE.Color(); dustCol = new THREE.Color(); barrierGlow = new THREE.Color();
-  private snowLight = 1;
+  private snowLight = 1; private moonShade = new THREE.Color(1, 1, 1);
   /** methane rain (Malastare): colour of the spray off the wet road and of the flames a boost lights in the rain; null = water */
   private methaneSpray: THREE.Color | null = null; private methaneFlame: THREE.Color | null = null;
   lifeAudio: LifeAudio = { bird: 0, herd: 0, crawler: 0 };
@@ -208,7 +208,8 @@ export class Game {
     this.scene.add(this.world.group);
 
     // particles
-    this.particles = new Particles(gfx.particles, this.td.snow ? 1400 : 0, gfx.shaderDetail ?? 1); // (a powder field: room for the snow the pods plough up)
+    // (room in the soft pool: a powder field for the snow the pods plough up, a track with regolith for the fine moon dust)
+    this.particles = new Particles(gfx.particles, (this.td.snow ? 1400 : 0) + moonDustRoom(trackHasSurface(this.td.paths, 'regolith'), gfx.shaderDetail ?? 1), gfx.shaderDetail ?? 1);
     this.particles.initAmbient(theme.ambient, build.wind, Math.max(1, build.ambMax / 0.45), build.methane ? METHANE.rain : undefined);
     // 2026-11-23 (user): on Malastare it rains methane – green drops, wetness, spray, lightning and lens drops; the boost sets it alight
     if (build.methane) { this.methaneSpray = new THREE.Color(0.5, 0.72, 0.3); this.methaneFlame = new THREE.Color(METHANE.flame).multiplyScalar(1.25); this.sky.uniforms.flashCol.value.setRGB(...METHANE.flash); }
@@ -733,7 +734,13 @@ export class Game {
       // a damaged Gegner smokes wherever the player can see it – also right beside the player's pod (2026-11-25: the smoke began
       // below 40 % and only 22–62 m from the camera, so a Gegner the player had just rammed never showed anything)
       const hurt = !p.isPlayer && dist < 170 && Math.min(p.hpL, p.hpR) < RIVAL_SMOKE;
-      if (emitScale <= 0.02 && !hurt) continue;
+      const sp = Math.hypot(p.vel.x, p.vel.z);
+      if (emitScale <= 0.02 && !hurt) {
+        // 2026-12-05 – everything a Gegner throws is spawned 16 … 62 m from the camera only (the gate above). Moon dust is seen from
+        // afar: over regolith its wake goes on out to 260 m (particles.ts → moonWakeFar)
+        if (!p.isPlayer && dist > 60 && moonWakeFar(dist, surfaceOf(this.td.paths[p.path].samples[p.idx]?.surf).id === 'regolith', this.particles.fine) > 0) this.podWake(p, dist, sp);
+        continue;
+      }
       const back = this.tmpV2.set(-Math.sin(p.yaw), 0, -Math.cos(p.yaw));
       const glowHex = p.isPlayer ? this.profile.custom[p.def.id].colors[2] : p.def.colors[2];
       this.tmpC.set(glowHex).multiplyScalar(0.88);
@@ -755,46 +762,7 @@ export class Game {
         if (p.isPlayer ? hp < 40 : hp < RIVAL_SMOKE && i < 2) this.particles.smoke(this.tmpV3, p.vel, 1 - hp / (p.isPlayer ? 40 : RIVAL_SMOKE), p.isPlayer ? 1 : 0.7 + 1.8 * (1 - hp / RIVAL_SMOKE));
         if ((hp < 20 || p.overheat) && (p.isPlayer || i < 2)) this.particles.fire(this.tmpV3, p.vel, p.isPlayer || hp < 20 ? 1 : rivalVis);
       }
-      const sp = Math.hypot(p.vel.x, p.vel.z);
-      // Every pod drags two dust wakes from under its engines (spray on a wet road); denser and longer with speed.
-      // Session 17: the PLAYER's wakes start under the engines (≥ 15 m ahead of the chase camera) and drift outwards, so they pass left and
-      // right of the cockpit and are actually visible; rivals closer than 24 m ahead of the camera keep only a hint.
-      if (p.grounded && sp > 16 && p.pos.y - p.groundY < HOVER + 2.2 && (p.isPlayer || dist < 260)) {
-        const smp = this.td.paths[p.path].samples[p.idx];
-        const wet = this.envBuild.rainRoad && this.wet > 0.3 && this.wxQ > 0 && !(smp && smp.roof > 0 && !p.upper); // dry inside tunnels
-        const envP = podEnvelope(p.def), cyD = Math.cos(p.yaw), syD = Math.sin(p.yaw);
-        const near = !p.isPlayer && dist < 24 ? 0.3 : 1, aD = (p.isPlayer ? 0.42 : 0.36) * near * this.dustAmt;
-        this.tmpC.copy(this.dustCol).lerp(WHITE_C, 0.3); // a little lighter than the ground, otherwise the wake is invisible on its own surface
-        // 2026-11-23 – 3D snow: `plough` = how much snow stands in the way of the engines (0 in a trench … 1.3 in a fresh 3 m drift).
-        // Fresh powder flies up in a bow wave (particles.plough), in a trench only the light dust of the floor is left.
-        const snowOn = (smp?.surf ?? 0) === SURF.powder && !!this.td.snow, plough = snowOn ? (1 - (p.snowPack ?? 0)) * Math.min(1.3, (p.snowDepth ?? 0) / 2) : 0;
-        const powder = snowOn ? 0.5 + 1.5 * plough : 1;
-        const sfw = surfaceOf(smp?.surf), wk = sfw.liquid && sfw.liquid !== 'lava' && sfw.liquid !== 'methane' ? 'spray' : sfw.wake === 'spray' ? 'dust' : sfw.wake, wkCol = this.wakeColor(sfw);
-        { // 2026-11-23 (user): spray reaches the lens without rain – from the player's own wake and from a pod close ahead (surfaces.ts)
-          const lake = splashes(sfw), pl = this.player;
-          if (lake || wet) {
-            const ax = p.pos.x - pl.pos.x, az = p.pos.z - pl.pos.z, fX = Math.sin(pl.yaw), fZ = Math.cos(pl.yaw);
-            this.lensSplashIn = Math.max(this.lensSplashIn, lensSpray(lake, wet ? this.wet : 0, sp, p.isPlayer ? null : ax * fX + az * fZ, ax * fZ - az * fX));
-          }
-        }
-        for (const e of [envP.engL, envP.engR]) {
-          const lz = p.isPlayer ? (e.frontZ + e.backZ) * 0.5 : e.backZ - 1.2, lx = e.outerX * 1.1, sg = e.x < 0 ? -1 : 1;
-          this.tmpV.set(p.pos.x + lx * cyD + lz * syD, p.groundY + 0.25, p.pos.z - lx * syD + lz * cyD);
-          this.tmpV2.set(p.vel.x + cyD * sg * 11, 0, p.vel.z - syD * sg * 11); // slight outward drift: the wakes pass left and right of the cockpit
-          // Session 20: the wake shows what the pod is flying over – white spray on lakes, coloured dust on sand / snow / ash / mud,
-          // glowing embers over lava, next to nothing on bare ice and metal decks
-          if (wet || wk === 'spray') this.particles.spray(this.tmpV, this.tmpV2, sp, (wet ? this.wet : 0.9) * (p.isPlayer ? 1 : 0.85) * near, wet && this.methaneSpray ? this.methaneSpray : undefined);
-          else if (wk !== 'none') {
-            this.particles.trail(this.tmpV, this.tmpV2, wkCol ?? this.tmpC, sp, (wkCol ? aD / Math.max(0.35, this.dustAmt) : aD) * powder, near);
-            if (sfw.id === 'snow' || sfw.id === 'powder') this.particles.snowDust(this.tmpV, this.tmpV2, sp, (p.isPlayer ? 1 : 0.4) * near, this.snowLight); // ice crystals and powder haze
-            if (wk === 'embers' && this.particles.chance(0.22)) this.particles.sparks(this.tmpV, UP, p.vel, 2);
-          }
-          if (plough > 0.06 && (p.isPlayer || dist < 160)) { // at the nose of the engine, in the upper half of the snow it hits
-            this.tmpV3.set(p.pos.x + e.x * cyD + (e.frontZ - 0.6) * syD, p.groundY + 0.4 + Math.min(2.4, p.snowDepth ?? 0) * 0.6, p.pos.z - e.x * syD + (e.frontZ - 0.6) * cyD);
-            this.particles.plough(this.tmpV3, p.vel, cyD * sg, -syD * sg, plough * (p.isPlayer ? 1 : 0.35) * near, this.snowLight);
-          }
-        }
-      }
+      this.podWake(p, dist, sp);
       // Slide plume: the rear steps out and throws ground material (or spray) sideways + a few skid sparks
       if (p.sliding && (p.isPlayer || (dist > 24 && dist < 120))) {
         this.particles.dust(this.tmpV.set(p.pos.x - Math.sin(p.yaw) * 3, p.groundY + 0.2, p.pos.z - Math.cos(p.yaw) * 3), p.vel, this.dustCol, 2, p.isPlayer ? 1.6 : 0.6);
@@ -808,6 +776,57 @@ export class Game {
       }
       if (p.repairing && p.isPlayer && this.particles.chance(0.26)) {
         this.particles.sparks(this.tmpV.set(p.pos.x, p.pos.y + 0.9, p.pos.z), UP, p.vel, 3);
+      }
+    }
+  }
+
+  /** The two wakes a pod drags from under its engines (spray on a wet road and over water, moon dust over regolith, embers over lava);
+   *  denser and longer with speed. `dist` = the pod's distance from the camera, `sp` = its speed over the ground.
+   *  Session 17: the PLAYER's wakes start under the engines (≥ 15 m ahead of the chase camera) and drift outwards, so they pass left and
+   *  right of the cockpit and are actually visible; rivals closer than 24 m ahead of the camera keep only a hint. */
+  private podWake(p: PodState, dist: number, sp: number) {
+    if (!(p.grounded && sp > 16 && p.pos.y - p.groundY < HOVER + 2.2 && (p.isPlayer || dist < 260))) return;
+    const smp = this.td.paths[p.path].samples[p.idx];
+    const wet = this.envBuild.rainRoad && this.wet > 0.3 && this.wxQ > 0 && !(smp && smp.roof > 0 && !p.upper); // dry inside tunnels
+    const envP = podEnvelope(p.def), cyD = Math.cos(p.yaw), syD = Math.sin(p.yaw);
+    const near = !p.isPlayer && dist < 24 ? 0.3 : 1, aD = (p.isPlayer ? 0.42 : 0.36) * near * this.dustAmt;
+    this.tmpC.copy(this.dustCol).lerp(WHITE_C, 0.3); // a little lighter than the ground, otherwise the wake is invisible on its own surface
+    // 2026-11-23 – 3D snow: `plough` = how much snow stands in the way of the engines (0 in a trench … 1.3 in a fresh 3 m drift).
+    // Fresh powder flies up in a bow wave (particles.plough), in a trench only the light dust of the floor is left.
+    const snowOn = (smp?.surf ?? 0) === SURF.powder && !!this.td.snow, plough = snowOn ? (1 - (p.snowPack ?? 0)) * Math.min(1.3, (p.snowDepth ?? 0) / 2) : 0;
+    const powder = snowOn ? 0.5 + 1.5 * plough : 1;
+    const sfw = surfaceOf(smp?.surf), wk = sfw.liquid && sfw.liquid !== 'lava' && sfw.liquid !== 'methane' ? 'spray' : sfw.wake === 'spray' ? 'dust' : sfw.wake, wkCol = this.wakeColor(sfw);
+    { // 2026-11-23 (user): spray reaches the lens without rain – from the player's own wake and from a pod close ahead (surfaces.ts)
+      const lake = splashes(sfw), pl = this.player;
+      if (lake || wet) {
+        const ax = p.pos.x - pl.pos.x, az = p.pos.z - pl.pos.z, fX = Math.sin(pl.yaw), fZ = Math.cos(pl.yaw);
+        this.lensSplashIn = Math.max(this.lensSplashIn, lensSpray(lake, wet ? this.wet : 0, sp, p.isPlayer ? null : ax * fX + az * fZ, ax * fZ - az * fX));
+      }
+    }
+    // (2026-12-05) the wake leaves along the road, not level: on a climb of 11 % the dust flew into the rising ground
+    const climb = roadClimb(this.td.paths[p.path], p.idx, p.vel.x, p.vel.z);
+    // the light the unlit moon dust stands in: the sun or the sky, whichever is stronger (the sky of a moon is black at noon)
+    const dustLight = Math.max(this.snowLight, Math.min(1, (this.sunBaseI - 0.9) / 1.8));
+    for (const e of [envP.engL, envP.engR]) {
+      const lz = p.isPlayer ? (e.frontZ + e.backZ) * 0.5 : e.backZ - 1.2, lx = e.outerX * 1.1, sg = e.x < 0 ? -1 : 1;
+      this.tmpV.set(p.pos.x + lx * cyD + lz * syD, p.groundY + 0.25, p.pos.z - lx * syD + lz * cyD);
+      this.tmpV2.set(p.vel.x + cyD * sg * 11, climb, p.vel.z - syD * sg * 11); // slight outward drift: the wakes pass left and right of the cockpit
+      // Session 20: the wake shows what the pod is flying over – white spray on lakes, coloured dust on sand / snow / ash / mud,
+      // glowing embers over lava, next to nothing on bare ice and metal decks
+      if (wet || wk === 'spray') this.particles.spray(this.tmpV, this.tmpV2, sp, (wet ? this.wet : 0.9) * (p.isPlayer ? 1 : 0.85) * near, wet && this.methaneSpray ? this.methaneSpray : undefined);
+      else if (wk !== 'none') {
+        const aW = (wkCol ? aD / Math.max(0.35, this.dustAmt) : aD) * powder;
+        // 2026-12-05 – moon dust: over regolith the wake is fine grains and small billows that whirl round it (the two engine
+        // banks against each other) and a haze that stays; it takes the light of the place (sky, mine lamps, station tunnel).
+        // A Gegner throws less; with the distance from the camera (30 … 140 m) the grains go and the billows widen.
+        if (sfw.id === 'regolith') this.particles.moonDust(this.tmpV, this.tmpV2, wkCol ?? this.tmpC, sp, aW * (p.isPlayer ? 1 : moonWakeFar(dist, true, true)), sg, p.isPlayer ? 1 : 0.6, p.isPlayer ? 0 : Math.min(1, Math.max(0, (dist - 30) / 110)), near, dustShade(!!smp && smp.roof > 0 && !p.upper, smp?.tun ?? 0, dustLight, this.moonShade));
+        else this.particles.trail(this.tmpV, this.tmpV2, wkCol ?? this.tmpC, sp, aW, near);
+        if (sfw.id === 'snow' || sfw.id === 'powder') this.particles.snowDust(this.tmpV, this.tmpV2, sp, (p.isPlayer ? 1 : 0.4) * near, this.snowLight); // ice crystals and powder haze
+        if (wk === 'embers' && this.particles.chance(0.22)) this.particles.sparks(this.tmpV, UP, p.vel, 2);
+      }
+      if (plough > 0.06 && (p.isPlayer || dist < 160)) { // at the nose of the engine, in the upper half of the snow it hits
+        this.tmpV3.set(p.pos.x + e.x * cyD + (e.frontZ - 0.6) * syD, p.groundY + 0.4 + Math.min(2.4, p.snowDepth ?? 0) * 0.6, p.pos.z - e.x * syD + (e.frontZ - 0.6) * cyD);
+        this.particles.plough(this.tmpV3, p.vel, cyD * sg, -syD * sg, plough * (p.isPlayer ? 1 : 0.35) * near, this.snowLight);
       }
     }
   }

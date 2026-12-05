@@ -1313,6 +1313,15 @@ export function nearestGlobal(path: Path, x: number, z: number, from = 0, to = -
 }
 
 export interface Frame { idx: number; lat: number; along: number; groundY: number; gap: boolean; zeroG: boolean; hw: number; wallL: number; wallR: number; s: Sample; }
+/** 2026-12-05 – the vertical speed of something that moves along the road at sample `idx` with the horizontal velocity (vx, vz): the
+ *  grade of the road (ramps included) times the speed along it. A wake thrown level flies into a climbing road – on a grade of
+ *  11 % the dust was 3 m under the surface before it had stopped. */
+export function roadClimb(path: Path, idx: number, vx: number, vz: number) {
+  const S = path.samples, n = S.length; if (n < 2) return 0;
+  const at = (k: number) => S[path.closed ? ((k % n) + n) % n : Math.max(0, Math.min(n - 1, k))];
+  const s = at(idx), a = at(idx - 2), b = at(idx + 2), run = Math.hypot(b.x - a.x, b.z - a.z);
+  return run > 0.5 ? ((b.y + b.ramp) - (a.y + a.ramp)) / run * (vx * s.tx + vz * s.tz) : 0;
+}
 export function frameAt(path: Path, idx: number, x: number, z: number): Frame {
   const S = path.samples, n = S.length; const s = S[idx];
   const dx = x - s.x, dz = z - s.z;

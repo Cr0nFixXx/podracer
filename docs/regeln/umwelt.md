@@ -48,6 +48,7 @@ Part of the agent manual (`CLAUDE.md`). Read this before you change `environment
   - **The chase camera sits inside the cone of the light that holds the player:** the cone thins to 30 % within 8–45 m of the camera, or it lies over a third of the picture as a grey wedge. Do not fade it out entirely – then the light on the own pod has no source.
   - **Who a searchlight holds is the pure function `stepSearch`** (unit checks `prison:`): it sweeps its stretch of open road, swings to a pod that enters it (`SWING`), holds one pod at a time, never a wreck or a pod on another road, and the player's pod before any Gegner. It needs the pods: `world.update(t, cam, pods)` – a caller that leaves them out sees every light let go.
   - Sound (an alarm, a drone of the station) is not built.
+- **The lamp tones of the moon dust are set by hand (`particles.ts → dustShade`, 2026-12-05):** the dust is unlit, so under a roof it takes a fixed factor – mine (`tun` 3) 0.59 / 0.41 / 0.235, station tunnel 0.435 / 0.475 / 0.56. Change them when the lamps of those places change, or the dust glows in the wrong colour.
 
 ## Audio
 - **Audio pause:** only `setPaused` may resume the context; never call `audio.resume()` from input handlers while paused. *(S14)*

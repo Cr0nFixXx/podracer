@@ -284,3 +284,54 @@ Auftrag: „mehr atmosphere, mehr beklemmung, mehr star wars".
 **Nicht geprüft:** Bildrate · Bewegung (gesehen wurden Standbilder, auch aus der echten Spielschleife): ob das Schwenken ruhig wirkt, ob der Fleck auf dem eigenen Pod stört · „Ultra" am Gaming-PC · Nacht gibt es auf Oovo IV nicht (keine Tageszeiten).
 
 **Nicht gemacht:** Ton (Alarm, Dröhnen der Station) – ohne Lautsprecher nicht zu beurteilen · Himmelsstrahler an den fünf großen Gefängnistürmen der Skyline · ein vorhandener Lichtmast steht direkt neben dem Turm bei Sample 1540 des Rundkurses (nicht versetzt).
+
+### 9 – Oovo IV: feiner aufwirbelnder Mondstaub
+Auftrag: „feiner aufwirbelnder mondstaub".
+
+**Entscheidung:** Über Regolith ersetzt eine eigene Staubfahne die Staubwolken der anderen Welten. Was fliegt, ist überwiegend fein – Körner statt Ballen. Der Staub wirbelt um die Fahne (ein Wirbel je Triebwerk, die beiden gegenläufig), sinkt in der geringen Schwerkraft langsam und bleibt als dünner Dunst über der Straße stehen.
+
+- **Vier Schichten je Triebwerk** (`Particles.moonDust`, ab Shader-Detail 1; Zahlen für „Hoch" bei vollem Tempo):
+
+  | Schicht | Größe | Lebensdauer | je Bild | Deckkraft (Spieler) |
+  |---|---|---|---|---|
+  | Körner | 6–13 cm | 1,4–2,4 s | 6,5 | 0,9 |
+  | Schleier | 0,35 → 1–1,8 m | 0,9–1,5 s | 3 | 0,25 |
+  | Ballen | 1,4 → 4–5,4 m | 1–1,7 s | 0,9 | 0,13 |
+  | Dunst | 3 → 8–11 m | 3,8–5,2 s | 0,22 | 0,07 |
+
+  Die Hälfte der Körner glänzt in der flachen Sonne (2,6-facher Staubton), die andere Hälfte ist matt (1,2-fach). Dunklere Körner wären auf dem fast schwarzen Boden nicht zu sehen.
+- **Wirbel im Shader:** Körner, Schleier und Ballen drehen sich um die Achse der Fahne. Der Wirbel öffnet sich in der ersten Sekunde auf bis zu 1,7 m, dreht anfangs schnell und dann langsam weiter, taucht nie unter die Straße und liegt entlang der Fahne als Spirale (eine Windung je rund 11 m bei 120 m/s). Die Bahn rechnet die Grafikkarte aus Alter und Startzeit; dieselbe Summe steht als reine Funktion `whirlOffset` in `particles.ts` und läuft in den Unit-Prüfungen.
+- **Licht:** Die Partikel sind unbeleuchtet und bekommen den Ton des Ortes (`dustShade`): Sonne unter freiem Himmel, Natriumgelb im Bergwerk, Kaltweiß im Stationstunnel.
+- **Gegner:** 60 % der Menge. Mit dem Abstand zur Kamera (30 → 140 m) fallen die Körner weg, die Ballen werden breiter und dichter: aus der Ferne ist die Fahne ein weiches Band. Über Regolith wird die Fahne bis 260 m vor der Kamera geworfen und dünnt auf den letzten 90 m aus (`moonWakeFar`).
+- **Platz:** auf Strecken mit Regolith 5200 Plätze mehr im weichen Partikel-Pool (ab Shader-Detail 1, mal Partikel-Einstellung): „Mittel" 4380, „Hoch" 7100, „Ultra" 10 400 statt 1260 / 1900 / 5200. Kein neuer Zeichenaufruf. Der Spieler allein hält bei vollem Tempo auf „Hoch" rund 2200 Partikel in der Luft (4400 Dreiecke), ein Gegner 350 (fern) bis 1300 (nah).
+- **„Niedrig"** (Shader-Detail 0): unverändert die Staubfahne von vorher, kein Wirbel, kein zusätzlicher Platz, Gegner wie bisher nur bis 62 m.
+- **Weniger Fläche als vorher:** Die alte Fahne zeichnete je Triebwerk und Bild 3 Ballen, die auf 4,6–7 m wuchsen. Jetzt sind es höchstens 0,9 Ballen bis 5,4 m, dazu kleine Schleier und winzige Körner – mehr Partikel, weniger überdeckte Bildfläche.
+- **Für alle Welten behoben – Staub an Steigungen:** Staub, Gischt und Schneestaub wurden waagrecht nach hinten geworfen. An 11 % Steigung flog der Staub in den Hang und lag nach 0,2 s rund 1,7 m unter der Fahrbahn. Die Fahne folgt jetzt der Steigung der Straße (`roadClimb` in `trackBuilder.ts`).
+- **Gefunden und nur für Mondstaub geändert:** Alles, was ein Gegner wirft (Abgas, Staub, Gischt), entsteht nur 16–62 m vor der Kamera – eine alte Abkürzung in `Game.updateVisuals`, die für die Abgasflammen gedacht war. Die Staubfahne war für „bis 260 m" geschrieben und kam dort nie an. Für Mondstaub ist das aufgehoben. Auf den anderen Welten nicht: der Pool von „Niedrig" und „Mittel" hat dafür keinen Platz, und jede Welt müsste neu angesehen werden (steht in `TODO.md`).
+- **Was unterwegs schiefging:**
+  1. Der eigene Staub war unsichtbar: Partikel blendeten über ein Achtel ihrer Lebensdauer ein – bei 2 s sind das 0,25 s, dann liegt der Staub schon hinter der Kamera. Wirbelnde Partikel blenden jetzt nach Alter ein (0,07 s).
+  2. Die Farben waren halbiert: der Staub nahm das Licht des Himmels, und der Himmel eines Mondes ist mittags schwarz. Er nimmt jetzt das stärkere von Himmel und Sonne.
+  3. Staub unter der Straße an Steigungen (siehe oben).
+  4. Größere Schleier (bis 2,6 m) sahen aus wie Wattebäusche. Sie sind wieder klein, dafür fliegen mehr Körner.
+  5. Punktlinien und Klumpen im Abstand von 2 m: alle Partikel eines Bildes entstanden an einem Punkt. Jedes wird jetzt um bis zu einen Bildweg zurückgesetzt.
+  6. Die Fahne eines Gegners war aus der Ferne eine Perlenkette – daher das weiche Band.
+  7. Ein Kontrollbild zeigte bei den Gegnern gar keinen Staub: 73 Körner gegen 1819 beim Spieler, und die 73 gehörten dem Spieler. Ursache war die Abkürzung oben.
+  8. Ein Kontrollbild auf dem Sprint zeigte den Spieler ohne Staub: der Testlauf hatte ihn gegen ein Hindernis bei Sample 1223 gesetzt, er stand.
+
+**Geprüft:**
+
+| Was | Ergebnis |
+|---|---|
+| Unit-Prüfungen `moon dust:` (sechs neue) | überwiegend feine Körner in zwei Tönen, 1,4 s und länger in der Luft · der Wirbel dreht, die Triebwerke gegenläufig, nie unter der Straße, als Spirale entlang der Fahne · ein Gegner wirft weniger, fern keine Körner und breitere Ballen, nah vor der Kamera kein Dunst · „Niedrig" = die Fahne von vorher, kein zusätzlicher Platz · Ton nach Ort (Himmel, Bergwerk, Stationstunnel) · Reichweite 260 m nur über Regolith und ab Shader-Detail 1 |
+| Unit-Prüfung `wake:` (neu) | Staub und Gischt steigen an einer Steigung mit der Straße, sinken bergab mit ihr, bleiben in der Ebene und quer zur Straße waagrecht |
+| `npm run check` | grün: 232 Unit-Prüfungen, Pod-Audit, alle 13 Strecken. `oovo`: 0 Tote, 0 m in der Wand, kleinster Bodenabstand 0,68 m, 133 m/s im Mittel. `executioner`: gleich, langsamster Pod 115 m/s |
+| Bilder im eingebauten Browser, WebGPU (Intel UHD 620), „Hoch", echte Spielschleife, Rundkurs | eigene Fahne von hinten an 11 % Steigung, in der Ebene und im Lichtfleck eines Turms (`plough_1800_0_120_1.6_2`, `plough_1700…`, `plough_3500…`) · von der Seite (`plough_1800_0_120_1.6_2_-16`) · Gegner 58 m und 114 m vor der Kamera: weiches Band · Bergwerk bei Sample 7500: warmer Ton · volle Auflösung 1600×900 und Standard 960×540 |
+| Sprint (`executioner`, `plough_4300_0_120_1.6_2`) | eigene Fahne und die Bänder der Gegner 90 und 110 m voraus |
+| WebGL2 (`&webgl`) | gleiches Bild; Konsole in allen Läufen ohne Fehler |
+| „Niedrig" (`&sd=0`) | Pool 1900 wie vorher, kein wirbelndes Partikel unter 1230 lebenden – die Fahne von vorher |
+| Boonta an 6 % Steigung (`plough_232_0_120_1.6_1`, auch von der Seite) | die Staubfahne steht über dem Sand |
+| Messung im Harness | nach 1,6 s mit zwei Gegnern 4983 von 7100 Plätzen belegt. Das Harness wirft 1,5-mal so viel wie das Spiel (es ruft `updateVisuals` zusätzlich auf) |
+
+**Nicht geprüft:** Bewegung – gesehen wurden Standbilder aus der echten Spielschleife: ob der Wirbel in Bewegung als Wirbel wirkt · Bildrate · „Ultra" am Gaming-PC · der kalte Ton im Stationstunnel der Abkürzung (nur die Unit-Prüfung) · ein volles Feld von acht Pods dicht beieinander am Start (der Pool überschreibt dann die ältesten Partikel).
+
+**Nicht gemacht:** Staubfahnen der Gegner jenseits von 62 m auf den anderen Welten (siehe oben, `TODO.md`).

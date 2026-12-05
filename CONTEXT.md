@@ -143,3 +143,11 @@ _Avoid_: Seegang, Wellengang
 **Schneefegen**:
 A thin veil of snow the wind drives over snow and ice – the Sandschleier of the ice world.
 _Avoid_: Verwehung (that lies still against a border), Schneetreiben (that is the snow falling)
+
+**Staubfahne**:
+What a Racer whirls up from loose ground behind each engine bank; over a liquid it is spray. Look only.
+_Avoid_: Staubwolke, Rauch (that comes from a damaged engine), Sandschleier (that one is the wind's)
+
+**Mondstaub**:
+The loose Untergrund of Oovo IV (`regolith` in the code) and the Staubfahne over it: fine grains that whirl round the wake and sink slowly.
+_Avoid_: Sand (on Oovo IV), Asche
