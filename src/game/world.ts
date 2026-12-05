@@ -19,9 +19,11 @@ import { boulderGeometry, pylonGeometry, cactusGeometry, crystalClusterGeometry,
 import { addSkyline, buildTerrain, makeTerrainField, terrainCell, terrainMeshHeight } from './terrain';
 import { clipOutside } from './meshClip';
 import { buildSnowDeck } from './snowDeck';
+import { buildSandDeck, type SandDeck } from './sandDeck';
+import { trackLife } from './groundTracks';
 import { buildSetPieces, type SetPieceFx } from './setPieces';
 import { addLandmarks } from './landmarks';
-import { lavaSeaMaterial, layersFor, LIQUIDS, STRATA, TERRAIN_GLINT, terrainMaterial, waterMaterial } from './terrainMaterial';
+import { DRIFT_GROUND, lavaSeaMaterial, layersFor, LIQUIDS, STRATA, TERRAIN_GLINT, terrainMaterial, waterMaterial } from './terrainMaterial';
 import { hasPbr } from './pbrTex';
 import { buildGroundCover } from './groundCover';
 import { buildSmoke, type SmokeSrc } from './smoke';
@@ -57,6 +59,9 @@ export interface World {
   glossy: THREE.Mesh[];
   emitters: Emitter[];
   setPieces: { update: (t: number, raceTime: number, pods: PodState[], dt: number, frozen: boolean) => SetPieceFx[] };
+  /** 2026-12-05 – dynamic ground: the relief of the engines' furrows in loose ground (sandDeck.ts). null: the graphics setting is off
+   *  or the track has no such ground. The game steps it. */
+  sand: SandDeck | null;
   dispose: () => void;
 }
 
@@ -137,6 +142,11 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const lavaSet = T === 'lava' || td.main.samples.some(q => SURFACES[q.surf]?.liquid === 'lava')
     ? (await generateTextures([{ kind: LAVA_TEX.kind, palette: LAVA_TEX.pal, size: Math.min(gfx.texRes, 1024), seed: 99, emissive: LAVA_TEX.emissive, photo: LAVA_TEX.set }], aniso))[0] : undefined;
   const surfMat = new Map<number, THREE.Material>(), surfBlend = new Map<number, THREE.Material>();
+  // 2026-12-05 – dynamic ground (graphics setting `surfaceSim`): loose ground keeps the furrows of the engines as relief around the
+  // camera (sandDeck.ts), and the wind drives veils of sand over it (`driftVeil`). Without the setting the materials are as before.
+  const sim = gfx.surfaceSim ?? 0;
+  const sandDeck = sim > 0 && td.paths.some(pa => pa.samples.some(q => trackLife(q.surf) > 0)) ? buildSandDeck(sim, disposables) : null;
+  const veilColor = (hex: string) => '#' + new THREE.Color(hex).lerp(new THREE.Color('#ffffff'), 0.3).getHexString(); // (a veil is loose, dry grains: paler than the ground)
   usedSurf.forEach((i, k) => {
     const t = SURFACES[i].tex!;
     const so: SurfaceOpts = {
@@ -144,6 +154,8 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
       normalScale: t.normal ?? 1, roughness: t.rough ?? 1, metalness: t.metal ?? 0, micro: 0.5, microScale: [5, 5], detailKind: detailKindForTheme(theme.id),
       envMapIntensity: t.env ?? 0.7, wet: t.wet ?? 0, puddles: 0.34, emissive: t.emissive, emissiveIntensity: t.glow ?? 1.5,
       glint: t.glint ?? 0,
+      sand: sandDeck && trackLife(i) > 0 ? sandDeck.look : undefined,
+      drift: sim > 0 && t.drift ? { color: veilColor(surfacePalette(theme.id, SURFACES[i])[2]), amount: t.drift } : undefined,
     };
     const m = surfaceMaterial(surfSets[k], so), mb = surfaceMaterial(surfSets[k], { ...so, fade: 'soft' });
     m.name = 'ground'; mb.name = 'groundBlend';
@@ -193,6 +205,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     layers: TL, strata: STRATA[theme.id], cloud: theme.clouds * 0.45, bump, waterY,
     emissive: theme.emissiveGround ?? '#ff4a10', emissiveIntensity: 1.1,
     glint: TERRAIN_GLINT[theme.id] ?? 0,
+    drift: sim > 0 && DRIFT_GROUND.includes(theme.ground) ? veilColor(theme.palette.ground[2]) : undefined,
   });
   disposables.push(roadMat, wallMat, groundMat);
   roadMat.name = 'road'; wallMat.name = 'cliff'; groundMat.name = 'terrain'; // (the harness finds meshes by the name of their material)
@@ -688,7 +701,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   return {
     breakObstacle: obstFx.breakObstacle, setLodBias, setShadowReach,
     group, heightAt, update, flashField: detail.flashField, nearAudio: life.nearAudio, cascades, timings,
-    tvCams, glossy, emitters: props.emitters, setPieces,
+    tvCams, glossy, emitters: props.emitters, setPieces, sand: sandDeck,
     dispose: () => disposables.forEach(d => d.dispose()),
   };
 }

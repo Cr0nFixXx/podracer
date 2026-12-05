@@ -97,8 +97,10 @@ export class TrackLayer {
     I[i + 9] = I[i + 13] = time; I[i + 10] = I[i + 14] = Math.max(1e-3, lf - (time - t0)); // (runs out together with the older edge)
     this.mark(at);
   }
-  /** Once per frame, after the physics: lays the stripes of every pod that flies close over loose ground. Returns the quads laid. */
-  step(pods: PodState[], td: TrackData, time: number): number {
+  /** Once per frame, after the physics: lays the stripes of every pod that flies close over loose ground. Returns the quads laid.
+   *  `sink` (2026-12-05, dynamic sand – sandField.ts) is told every stretch an engine bank has flown over such ground since its last
+   *  cross-section, with the half width of the stripe – also where no new stripe is laid because one lies there already. */
+  step(pods: PodState[], td: TrackData, time: number, sink?: (x0: number, z0: number, x1: number, z1: number, hw: number) => void): number {
     let n = 0;
     for (const p of pods) {
       let st = this.lanes.get(p); if (!st) { st = [lane(), lane()]; this.lanes.set(p, st); }
@@ -114,6 +116,7 @@ export class TrackLayer {
         const ga = roadSurfaceAt(path, p.idx, ax, az), gb = roadSurfaceAt(path, p.idx, bx, bz), ay = ga.y + TRACK_LIFT, by = gb.y + TRACK_LIFT;
         // a jump in position (reset, respawn) or a gap under an edge: start a new stripe instead of drawing a quad across
         const joined = L.on && d2 < seg * seg * 9 && !ga.gap && !gb.gap;
+        if (joined && sink) sink(L.x, L.z, cx, cz, hw);
         if (joined) {
           // 2026-11-25: the newest quad of a stripe GROWS with the pod – its front edge is under the engines in every frame, and
           // when it is `seg` long the next one starts there. (Before, a quad appeared only once the pod was `seg` further on.)

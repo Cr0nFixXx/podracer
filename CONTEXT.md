@@ -87,3 +87,11 @@ _Avoid_: Düne (that is an Untergrund), Schneewehe
 **Schneedecke**:
 The layer of loose snow on a powder snow field. Pods press trails into it; a firm trail is faster.
 _Avoid_: Schneeschicht, Pulverschnee (that is the Untergrund)
+
+**Furche**:
+The trough an engine bank presses into loose ground (sand, moon dust), with a low rim on each side. On sand the wind fills it; on moon dust it stays for the race. Look only.
+_Avoid_: Fahrspur (that is the flat stripe drawn where the relief is not shown), Graben, Rille
+
+**Sandschleier**:
+A thin veil of grains the wind drives over loose ground.
+_Avoid_: Verwehung (that lies still against a border), Staubwolke (that is thrown up by a Racer)

@@ -26,6 +26,7 @@ import { ALARM_FROM, boostAlarmLevel, boostAlarmVoice } from '../../src/game/aud
 import { PadRepeater, nextFocus, readPadNav, stepRange, type NavRect, type PadSnapshot } from '../../src/ui/padNav';
 import { FLIGHT_BAND, FLIGHT_LOOK, FLIGHT_SPEED, buildIntroFlight, type FlightPose } from '../../src/game/introFlight';
 import { TrackLayer, TRACK_FADE_IN, TRACK_SEG, trackLife } from '../../src/game/groundTracks';
+import { SandField, SAND_DEPTH, SAND_RIM, SAND_SNAP, sandFromTracks, sandGrid, sandRim } from '../../src/game/sandField';
 import { flyerGeometry, flyerPlan, flyerTotal, FLYERS_BEFORE } from '../../src/game/flyerGeo';
 import { addFlyers, flyerSpots } from '../../src/game/flyers';
 import * as GPU3 from 'three/webgpu';
@@ -1765,13 +1766,13 @@ function surfStretch(td: TrackData, surf: number, len = 70): number {
 }
 /** flies a pod `metres` along the main road from sample `i0` (`lat` m beside the centre line, no physics: the layer only reads where
  *  the pod is) and lets the layer lay its stripes; returns the quads laid */
-function layTracks(layer: TrackLayer, td: TrackData, def: string, i0: number, metres: number, t0: number, lat = 0, grounded = true): number {
+function layTracks(layer: TrackLayer, td: TrackData, def: string, i0: number, metres: number, t0: number, lat = 0, grounded = true, sink?: (x0: number, z0: number, x1: number, z1: number, hw: number) => void): number {
   const S = td.main.samples, p = racer(byId(def), td, i0, lat, S[i0].y + HOVER); p.grounded = grounded;
   let laid = 0; const v = 100, dt = 1 / 60;
   for (let d = 0, f = 0; d <= metres; d += v * dt, f++) {
     const k = Math.min(S.length - 2, i0 + Math.floor(d / DS)), q = S[k], al = d - (k - i0) * DS;
     p.pos.x = q.x + q.tx * al + q.rx * lat; p.pos.z = q.z + q.tz * al + q.rz * lat; p.idx = k; p.lat = lat; p.vel.set(q.tx * v, 0, q.tz * v); p.yaw = Math.atan2(q.tx, q.tz); p.groundY = q.y; p.pos.y = q.y + HOVER + (grounded ? 0 : 9);
-    laid += layer.step([p], td, t0 + f * dt);
+    laid += layer.step([p], td, t0 + f * dt, sink);
   }
   return laid;
 }
@@ -1854,6 +1855,145 @@ test('tracks: a full layer overwrites its oldest quads – it never grows, never
   let n = 0; for (let k = 0; k < 6; k++) n += layTracks(layer, td, 'mavik', i0, 60, 10 + k, -15 + k * 6);
   ok(n > 24, `${n} quads laid into a layer of 24`); eq(layer.count, 24, 'quads held:'); ok(layer.alive(20) <= 24, 'more visible than the layer holds');
   eq(layer.pos.length, 24 * 4 * 3, 'the buffer grew:');
+});
+
+/* ---- 2026-12-05, user: "dynamischer sand … welcher … auf die pods reagiert" (look only – a pod flies as before) ----
+ * Decisions: the loose ground around the camera is a height field (`SandField`, sandField.ts) – a window of cells that follows the
+ * camera. Every engine bank presses a trough with a rim on each side. The wind wears the rims and fills the trough within the life
+ * of a track (40 s); moon dust keeps both for the whole race. Ground that enters the window gets back the tracks that the tracks
+ * layer still holds, as deep as the wind has left them. */
+const sandSum = (f: SandField) => { let s = 0; for (let i = 0; i < f.h.length; i++) s += Math.abs(f.h[i]); return s; };
+/** the highest point across one side of a stripe that runs along x through z = `z0` (`s` = −1 | 1), metres */
+const sandRimTop = (f: SandField, x: number, z0: number, hw: number, s: number) => { let m = -1; for (let d = hw; d <= hw + sandRim(hw) + 1e-9; d += 0.05) m = Math.max(m, f.at(x, z0 + s * d)); return m; };
+test('sand: an engine bank presses a trough with a rim on each side – level ground further out, nothing outside the window', () => {
+  const f = new SandField(256, 0.25); eq(f.size, 64, 'window, metres:');
+  f.moveTo(1000, 2000);
+  const hw = 0.8, rim = sandRim(hw), n = f.stamp(990, 2000, 1010, 2000, hw);
+  ok(n > 300, `${n} cells changed by a stripe of 20 m`);
+  const mid = f.at(1000, 2000); ok(Math.abs(mid + SAND_DEPTH) < 1e-6, `middle of the stripe: ${mid.toFixed(3)} m, expected −${SAND_DEPTH}`);
+  for (const s of [-1, 1]) {
+    const top = sandRimTop(f, 1000, 2000, hw, s); ok(top > SAND_RIM * 0.8 && top <= SAND_RIM + 1e-6, `rim ${s < 0 ? 'left' : 'right'}: ${top.toFixed(3)} m, expected about ${SAND_RIM}`);
+    eq(f.at(1000, 2000 + s * (hw + rim + 0.6)), 0, 'beside the rim:');
+  }
+  eq(f.at(1010 + hw + rim + 0.6, 2000), 0, 'beyond the end of the stripe:');
+  // the picture the shader reads: 128 = level ground
+  eq([f.byteAt(1000, 2000.1) < 100, f.byteAt(1000, 2001.1) > 140, f.byteAt(1000, 2010)], [true, true, 128], 'bytes [trough < 100, rim > 140, level]:');
+  const before = sandSum(f);
+  eq(f.stamp(1200, 2000, 1220, 2000, hw), 0, 'cells changed by a stripe outside the window:'); eq(sandSum(f), before, 'the field after it:');
+  // a stripe that crosses the edge of the window (it reaches from x = 968 to 1032) is cut there – it does not come back in on the other side
+  f.stamp(1025, 2000, 1045, 2000, hw);
+  ok(f.at(1031.5, 2000) < -0.1, `just inside the edge: ${f.at(1031.5, 2000).toFixed(3)} m`); eq(f.at(968.5, 2000), 0, 'on the far side of the window:');
+});
+test('sand: a second pass digs no deeper, a rim never fills the trough beside it – and a trough cuts through a rim', () => {
+  const f = new SandField(256, 0.25), hw = 0.8, off = hw + sandRim(hw) / 2; f.moveTo(1000, 2000);
+  f.stamp(990, 2000, 1010, 2000, hw); f.stamp(990, 2000, 1010, 2000, hw);
+  ok(Math.abs(f.at(1000, 2000) + SAND_DEPTH) < 1e-6, `after two passes: ${f.at(1000, 2000).toFixed(3)} m`);
+  f.stamp(990, 2000 + off, 1010, 2000 + off, hw); // (the top of its rim falls on the middle of the first trough)
+  ok(Math.abs(f.at(1000, 2000) + SAND_DEPTH) < 1e-6, `the first trough under the rim of the second: ${f.at(1000, 2000).toFixed(3)} m`);
+  ok(Math.abs(f.at(1000, 2000 + off) + SAND_DEPTH) < 0.01, `the second trough, where the rim of the first stood: ${f.at(1000, 2000 + off).toFixed(3)} m`);
+  // an aged stripe is shallower – and it does not lift a fresh one
+  const g = new SandField(256, 0.25); g.moveTo(1000, 2000); g.stamp(990, 2000, 1010, 2000, hw, 0.5);
+  ok(Math.abs(g.at(1000, 2000) + SAND_DEPTH / 2) < 1e-6, `a stripe at half its life: ${g.at(1000, 2000).toFixed(3)} m`);
+  f.stamp(990, 2000, 1010, 2000, hw, 0.5); ok(Math.abs(f.at(1000, 2000) + SAND_DEPTH) < 1e-6, 'an old stripe stamped over a fresh one lifted it');
+});
+test('sand: the wind wears the rims first and fills the trough within the life of a track – moon dust keeps both for the whole race', () => {
+  const f = new SandField(256, 0.25), hw = 0.8; f.moveTo(1000, 2000); f.stamp(990, 2000, 1010, 2000, hw);
+  eq(f.active, true, 'the field has relief:');
+  for (let k = 0; k < 5 * 60; k++) f.relax(1 / 60, 40);
+  const rim5 = sandRimTop(f, 1000, 2000, hw, 1), deep5 = -f.at(1000, 2000);
+  ok(rim5 > 0 && rim5 < SAND_RIM * 0.7, `rim after 5 s: ${rim5.toFixed(3)} m of ${SAND_RIM}`); ok(deep5 > SAND_DEPTH * 0.75, `trough after 5 s: ${deep5.toFixed(3)} m of ${SAND_DEPTH}`);
+  for (let k = 0; k < 15 * 60; k++) f.relax(1 / 60, 40);
+  const deep20 = -f.at(1000, 2000);
+  ok(deep20 > SAND_DEPTH * 0.25 && deep20 < SAND_DEPTH * 0.7, `trough after 20 s: ${deep20.toFixed(3)} m of ${SAND_DEPTH} – expected about half`);
+  ok(sandRimTop(f, 1000, 2000, hw, 1) <= 0, 'the rim still stands after 20 s');
+  for (let k = 0; k < 21 * 60; k++) f.relax(1 / 60, 40);
+  eq(sandSum(f), 0, 'relief left after 41 s:'); ok(f.bytes.every(b => b === 128), 'the picture is not level after 41 s'); eq(f.active, false, 'the field still works after 41 s:');
+  // the frame rate does not matter: 20 s in steps of 1/20 s leave the same trough
+  const s = new SandField(256, 0.25); s.moveTo(1000, 2000); s.stamp(990, 2000, 1010, 2000, hw);
+  for (let k = 0; k < 20 * 20; k++) s.relax(1 / 20, 40);
+  ok(Math.abs(-s.at(1000, 2000) - deep20) < SAND_DEPTH * 0.08, `trough after 20 s at 20 frames/s: ${(-s.at(1000, 2000)).toFixed(3)} m, at 60: ${deep20.toFixed(3)} m`);
+  const g = new SandField(256, 0.25); g.moveTo(1000, 2000); g.stamp(990, 2000, 1010, 2000, hw);
+  const was = sandSum(g); for (let k = 0; k < 1800; k++) g.relax(1, Infinity);
+  eq(sandSum(g), was, 'moon dust after half an hour:');
+});
+test('sand: the window follows the camera in steps – ground that enters is level, ground that stays keeps its furrows', () => {
+  const f = new SandField(256, 0.25), hw = 0.8;
+  const first = f.moveTo(1000, 2000);
+  eq(first, [{ x0: 968, z0: 1968, x1: 1032, z1: 2032 }], 'the first move brings in the whole window:');
+  f.stamp(970, 2000, 1030, 2000, hw);
+  eq(f.moveTo(1003, 2001), [], `a move of less than half a step (${SAND_SNAP} m):`);
+  // 16 m to the right: the ground from x = 1032 to 1048 enters – it lies in the cells that held x = 968 … 984
+  eq(f.moveTo(1016, 2000), [{ x0: 1032, z0: 1968, x1: 1048, z1: 2032 }], 'ground that entered:');
+  ok(Math.abs(f.at(1000, 2000) + SAND_DEPTH) < 1e-6, `a furrow that stayed in the window: ${f.at(1000, 2000).toFixed(3)} m`);
+  eq([f.at(1040, 2000), f.at(1046, 2000)], [0, 0], 'ground that entered (it had a furrow 64 m to the left):');
+  eq(f.at(975, 2000), 0, 'ground that left the window reads level:');
+  // back again: what had left is level now, what stayed is not
+  eq(f.moveTo(1000, 2000), [{ x0: 968, z0: 1968, x1: 984, z1: 2032 }], 'ground that entered on the way back:');
+  eq(f.at(975, 2000), 0, 'the furrow that had left:'); ok(f.at(990, 2000) < -0.1, 'the furrow that stayed is gone');
+  // along z, and diagonally: two strips
+  eq(f.moveTo(1000, 2008), [{ x0: 968, z0: 2032, x1: 1032, z1: 2040 }], 'a step along z:');
+  eq(f.moveTo(1008, 2016).length, 2, 'strips that enter on a diagonal step:');
+  // a jump further than the window is wide: everything is new
+  eq(f.moveTo(5000, 7000), [{ x0: 4968, z0: 6968, x1: 5032, z1: 7032 }], 'a jump:'); eq(sandSum(f), 0, 'relief after the jump:');
+  ok(f.bytes.every(b => b === 128), 'the picture is not level after the jump');
+});
+test('sand: ground that enters the window gets its tracks back from the tracks layer – as deep as the wind has left them', () => {
+  const td = trackOf('boonta'), S = td.main.samples, i0 = surfStretch(td, SURF.sand) + 5, layer = new TrackLayer(4000);
+  const laid = layTracks(layer, td, 'aurora', i0, 80, 10); ok(laid > 20, `${laid} quads on 80 m of sand`);
+  const m = S[i0 + Math.round(40 / DS)], P = layer.pos, I = layer.info;
+  // a point on the centre line of every stripe: the middle of the older edge of each quad, and when the pod was there
+  const mids: [number, number, number][] = []; for (let k = 0; k < layer.count; k++) mids.push([(P[k * 12] + P[k * 12 + 3]) / 2, (P[k * 12 + 2] + P[k * 12 + 5]) / 2, I[k * 16 + 1]]);
+  for (const t of [10.9, 30, 46]) {
+    const f = new SandField(512, 0.25), rects = f.moveTo(m.x, m.z); eq(rects.length, 1, 'rectangles of a fresh window:');
+    const n = sandFromTracks(f, layer, rects, t); ok(n > 300, `${n} cells stamped at ${t} s`);
+    let worst = 0, seen = 0;
+    for (const [x, z, t0] of mids) { if (Math.abs(x - m.x) > 55 || Math.abs(z - m.z) > 55) continue; seen++; worst = Math.max(worst, Math.abs(f.at(x, z) + SAND_DEPTH * (1 - (t - t0) / 40))); }
+    ok(seen > 20, `${seen} stripe points inside the window`);
+    ok(worst < 0.012, `at ${t} s a stripe is up to ${worst.toFixed(3)} m off the depth the wind has left (${(SAND_DEPTH * (1 - (t - 10.4) / 40)).toFixed(3)} m)`);
+  }
+  const late = new SandField(512, 0.25); eq(sandFromTracks(late, layer, late.moveTo(m.x, m.z), 51.5), 0, 'cells stamped after the wind has erased the tracks:'); eq(sandSum(late), 0, 'relief after it:');
+  // only the ground that entered is stamped
+  const part = new SandField(512, 0.25); part.moveTo(m.x, m.z);
+  const r = { x0: m.x - 6, z0: m.z - 6, x1: m.x + 6, z1: m.z + 6 }; ok(sandFromTracks(part, layer, [r], 10.9) > 0, 'nothing stamped into a rectangle on the track');
+  let out = 0; for (let iz = 0; iz < 512; iz++) for (let ix = 0; ix < 512; ix++) { const x = part.x0 + (ix + 0.5) * 0.25, z = part.z0 + (iz + 0.5) * 0.25; if ((x < r.x0 || x > r.x1 || z < r.z0 || z > r.z1) && part.at(x, z) !== 0) out++; }
+  eq(out, 0, 'cells changed outside the rectangle that entered:');
+  // moon dust: a track of half an hour ago comes back in full
+  const oovo = trackOf('oovo'), j0 = surfStretch(oovo, SURF.regolith) + 5, moon = new TrackLayer(4000); layTracks(moon, oovo, 'mavik', j0, 80, 10);
+  const q = oovo.main.samples[j0 + Math.round(40 / DS)], g = new SandField(512, 0.25); ok(sandFromTracks(g, moon, g.moveTo(q.x, q.z), 1810) > 300, 'moon dust: nothing stamped after half an hour');
+  let deep = 0; for (let i = 0; i < g.h.length; i++) deep = Math.min(deep, g.h[i]);
+  ok(Math.abs(deep + SAND_DEPTH) < 1e-6, `moon dust after half an hour: ${deep.toFixed(3)} m, expected −${SAND_DEPTH}`);
+});
+test('tracks: every engine bank hands the stretch it flies over to the sand – without a gap, also on a line that already has a stripe', () => {
+  const td = trackOf('boonta'), i0 = surfStretch(td, SURF.sand) + 5, layer = new TrackLayer(4000);
+  const segs: number[][] = [], sink = (x0: number, z0: number, x1: number, z1: number, hw: number) => { segs.push([x0, z0, x1, z1, hw]); };
+  const quads = layTracks(layer, td, 'aurora', i0, 80, 10, 0, true, sink), first = segs.length;
+  ok(first >= 2 * 40, `${first} stretches handed over on 80 m at 100 m/s and 60 frames/s (two engine banks)`);
+  let long = 0, thin = 0, gap = 0;
+  for (let k = 0; k < first; k++) {
+    const [x0, z0, x1, z1, hw] = segs[k], len = Math.hypot(x1 - x0, z1 - z0);
+    if (!(len > 0) || len > TRACK_SEG + 100 / 60 + 0.01) long++; if (hw < 0.49) thin++;
+    // the stretch before it of the same engine bank: it starts where that one started (it grows) or where that one ended
+    if (k >= 2) { const p = segs[k - 2]; if (Math.hypot(x0 - p[0], z0 - p[1]) > 1e-6 && Math.hypot(x0 - p[2], z0 - p[3]) > 1e-6) gap++; }
+  }
+  eq([long, thin, gap], [0, 0, 0], 'stretches [empty or longer than a cross-section, thinner than an engine, not joined to the one before]:');
+  const again = layTracks(layer, td, 'aurora', i0, 80, 14, 0, true, sink);
+  ok(quads > 20 && again <= quads * 0.15, `${again} new quads on a line that already has ${quads} (the stripe is there)`);
+  eq(segs.length - first, first, 'stretches handed over by the second pod on the same line:');
+  const n0 = segs.length, rock = surfStretch(td, SURF.rock);
+  layTracks(new TrackLayer(4000), td, 'aurora', rock + 5, 80, 10, 0, true, sink); layTracks(new TrackLayer(4000), td, 'aurora', i0, 80, 10, 0, false, sink);
+  eq(segs.length - n0, 0, 'stretches handed over on rock and in the air:');
+});
+test('dynamic ground: fine on „Ultra", off on the lower presets – a saved „Ultra" profile gets it, any other keeps what it had', () => {
+  eq([PRESETS.low.surfaceSim, PRESETS.medium.surfaceSim, PRESETS.high.surfaceSim, PRESETS.ultra.surfaceSim], [0, 0, 0, 2], 'preset [Niedrig, Mittel, Hoch, Ultra]:');
+  const d = defaultProfile().gfx, ultra = { ...d, ...PRESETS.ultra, preset: 'ultra' as const };
+  eq(d.surfaceSim, 0, 'a new profile („Hoch"):');
+  eq(sanitizeGfx({ ...ultra, surfaceSim: undefined }, d).surfaceSim, 2, 'an „Ultra" profile saved before the setting existed:');
+  eq(sanitizeGfx({ ...ultra, surfaceSim: 0 }, d).surfaceSim, 0, 'an „Ultra" profile whose player switched it off:');
+  eq(sanitizeGfx({ ...d, preset: 'high', surfaceSim: undefined }, d).surfaceSim, 0, '„Hoch" saved before:');
+  eq(sanitizeGfx({ ...ultra, preset: 'custom', surfaceSim: undefined }, d).surfaceSim, 0, 'a custom profile saved before:');
+  eq([sanitizeGfx({ ...d, surfaceSim: 1 }, d).surfaceSim, sanitizeGfx({ ...d, surfaceSim: 9 }, d).surfaceSim, sanitizeGfx({ ...d, surfaceSim: -1 }, d).surfaceSim, sanitizeGfx({ ...d, surfaceSim: 'x' as never }, d).surfaceSim], [1, 2, 0, 0], 'the range is 0 … 2:');
+  // the window of both steps is 128 m wide: fine = 0.25 m cells, normal = 0.5 m
+  eq([sandGrid(1), sandGrid(2), sandGrid(0)], [{ n: 256, cell: 0.5 }, { n: 512, cell: 0.25 }, null], 'grid of the steps [1, 2, 0]:');
 });
 
 /* ---- 2026-11-23, user: "Schwerelosigkeitsüberarbeitung: zentrale mittige Anziehung. Wenn gelenkt wird, wird man danach zurückgezogen

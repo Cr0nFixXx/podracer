@@ -7,7 +7,7 @@ import { detailKindForTheme, detailNormalTexture, macroTexture, type TexSet } fr
 const TSL = TSLmod as any;
 const {
   abs, attribute, clamp, color, cross, dot, float, floor, fract, length, max, mix, normalWorld, normalize, oneMinus, positionView, positionWorld,
-  select, sin, smoothstep, step, texture, time, transformNormalToView, uv, vec2, vec3, vertexColor,
+  select, sin, smoothstep, step, texture, time, transformNormalToView, uniform, uv, vec2, vec3, vertexColor,
 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
@@ -96,6 +96,33 @@ export function glintGrains(wxz: N, dist: N): { m: N; tilt: N } {
   return { m: grain.mul(ssInv(30.0, 9.0, dist)), tilt: vec2(h2, h3).mul(2).sub(1).mul(0.62) };
 }
 
+/** 2026-12-05 – drifting sand: the wind drives thin veils of grains over loose ground – soft wisps that snake along the wind, in two
+ *  layers that travel at different speeds, thicker where a gust passes. Returns how much of the ground a veil hides (0 … 1).
+ *  The game sets `DRIFT` every frame: `shift` = the way the veils have travelled (metres, along `WIND_DIR`), `amount` = 0 (still air)
+ *  … 1 (storm). No texture of its own: four reads of the macro noise – its two cloud channels. (Tried and dropped: the ridged
+ *  channel, stretched twelve to one. Its crests are thin straight lines; the veils looked like white paint strokes on the sand.) */
+export const WIND_DIR: [number, number] = [0.936, 0.352]; // (where the ambient dust and snow fly to – particles.ts `initAmbient`)
+export const DRIFT: { shift: { value: THREE.Vector2 }; amount: { value: number } } = { shift: uniform(new THREE.Vector2(0, 0)), amount: uniform(0) };
+/** Loose ground beside the track with drifting sand, by the world's kind of ground (`ThemeDef.ground`). */
+export const DRIFT_GROUND = ['sand'];
+/** The noise of the veils (0.6 × the slow layer + 0.5 × the fast one) counts as a veil from here … to here – measured on the macro
+ *  texture, the sum lies above 0.62 on 30 % of the ground, above 0.67 on 15 % and above 0.73 on 5 %: wisps with a small dense core ·
+ *  how much of the ground's colour a full veil replaces. */
+export const DRIFT_EDGE: [number, number] = [0.6, 0.78], DRIFT_TINT = 0.42;
+export function driftVeil(wxz: N, dist: N): N {
+  const m = macroTexture(), sh = DRIFT.shift as unknown as N, amt = DRIFT.amount as unknown as N;
+  const p1 = wxz.sub(sh), p2 = wxz.sub(sh.mul(1.7));
+  // along and across the wind
+  const a1 = p1.x.mul(WIND_DIR[0]).add(p1.y.mul(WIND_DIR[1])), c1 = p1.y.mul(WIND_DIR[0]).sub(p1.x.mul(WIND_DIR[1]));
+  const a2 = p2.x.mul(WIND_DIR[0]).add(p2.y.mul(WIND_DIR[1])), c2 = p2.y.mul(WIND_DIR[0]).sub(p2.x.mul(WIND_DIR[1]));
+  const bend = texture(m, vec2(a1.mul(1 / 190), c1.mul(1 / 80))).r.sub(0.5).mul(10.0); // the streaks snake: a slow sideways wander, metres
+  const slow = texture(m, vec2(a1.mul(1 / 90), c1.add(bend).mul(1 / 16))).r; // wisps of some 18 m × 3 m, with finer strands in them
+  const fast = texture(m, vec2(a2.mul(1 / 44), c2.add(bend.mul(0.6)).mul(1 / 10)).add(0.37)).g; // a second layer, 11 m × 2.5 m
+  const gust = texture(m, vec2(a1.mul(1 / 330), c1.mul(1 / 210)).add(0.11)).g; // patches in which the sand is on the move
+  const on = smoothstep(amt.mul(-0.45).add(0.62), amt.mul(-0.45).add(0.82), gust);
+  return smoothstep(DRIFT_EDGE[0], DRIFT_EDGE[1], slow.mul(0.6).add(fast.mul(0.5))).mul(on).mul(amt).mul(ssInv(320.0, 120.0, dist));
+}
+
 export interface TerrainMatOpts {
   themeId: string; ground: TexSet; gravel: TexSet; rock: TexSet; basin: TexSet; layers: TerrainLayers;
   strata: StrataDef | null | undefined; cloud: number; bump: boolean; waterY?: number;
@@ -104,6 +131,8 @@ export interface TerrainMatOpts {
   groundScale?: number;
   /** 2026-12-05: glint grains on the loose ground layer (0 = none … 1), see `glintGrains` */
   glint?: number;
+  /** 2026-12-05: colour of the veils of sand the wind drives over the loose ground layer ('#rrggbb'), see `driftVeil` – none without it */
+  drift?: string;
 }
 
 export function terrainMaterial(o: TerrainMatOpts) {
@@ -168,6 +197,9 @@ export function terrainMaterial(o: TerrainMatOpts) {
     const foamCol = o.themeId === 'ice' ? vec3(0.86, 0.93, 1.0) : o.themeId === 'jungle' ? vec3(0.72, 0.82, 0.72) : vec3(0.9, 0.94, 0.97);
     col = mix(col, foamCol, foam.mul(o.themeId === 'aquilaris' ? 0.72 : 0.42));
   }
+  // drifting sand (2026-12-05): over the loose ground only – not over rock, gravel, a basin or a wet shore
+  const veil: N = o.drift ? driftVeil(wp.xz, dist).mul(oneMinus(wK)).mul(oneMinus(wG)).mul(oneMinus(wB)).mul(oneMinus(wetShore)) : null;
+  if (veil) col = mix(col, color(o.drift!), veil.mul(DRIFT_TINT));
 
   col = col
     .mul(mix(float(1), detMid.a.mul(0.34).add(0.83), midF.mul(oneMinus(wK.mul(0.6)))))
@@ -183,6 +215,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
     const midN = detMid.xy.mul(2).sub(1).mul(midF).mul(oneMinus(wB.mul(0.65))).mul(0.8);
     const fineN = detFine.xy.mul(2).sub(1).mul(microF).mul(0.85);
     let nxy: N = n.xy.mul(nFade).add(midN).add(fineN);
+    if (veil) nxy = nxy.mul(oneMinus(veil.mul(0.55))); // (a veil is smooth: it hides the grain of the ground under it)
     if (glint) nxy = mix(nxy, glint.tilt, glint.m);
     mat.normalNode = xzNormalToView(nW, nxy, max(n.z, float(0.35)));
   }

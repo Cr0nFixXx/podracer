@@ -4,7 +4,8 @@ import { WEATHER } from './materials';
 import { beginTextureEpoch, generateTextures, hasTextureWorkers, setTextureAnisotropy, textureStats } from './textures';
 import { makeBeams } from './lights';
 import { makeHeatShields } from './heatShield';
-import { buildGroundTracks, trackLife, TrackLayer, type GroundTracks } from './groundTracks';
+import { buildGroundTracks, trackLife, TrackLayer, TRACK_SAND_LIFE, type GroundTracks } from './groundTracks';
+import { DRIFT, WIND_DIR } from './terrainMaterial';
 import { DebrisPool } from './debris';
 import { DS, TUNNEL_SHOULDER, roadSurfaceAt, tunnelCeiling } from './trackBuilder';
 import { SURF, WORLD_GRIP, lensSpray, splashes, surfaceOf, surfacePalette, trackSplashes, type SurfaceDef } from './surfaces';
@@ -95,6 +96,8 @@ export class Game {
   shields: ReturnType<typeof makeHeatShields> | null = null; private shieldAmt: Float32Array = new Float32Array(0);
   /** tracks the pods leave in loose ground (groundTracks.ts); null on a track without such ground */
   tracks: GroundTracks | null = null; private tracksDisp: { dispose: () => void }[] = [];
+  /** seconds the wind needs to level a furrow in the loose ground of this track (Infinity = moon dust) – for the relief of sandDeck.ts */
+  private sandLife = TRACK_SAND_LIFE;
   private prevNd = 1e9; private closing = 0; private flybyT = 0;
   loadMs: Record<string, number> = {};
   debris = new DebrisPool(); /** sheet metal: Bruchteile and pieces of exploding pods */ scrap = new DebrisPool('plate'); dustAmt = 1;
@@ -238,6 +241,7 @@ export class Game {
     if (this.td.paths.some(pa => pa.samples.some(q => trackLife(q.surf) > 0))) {
       const forever = this.td.paths.some(pa => pa.samples.some(q => trackLife(q.surf) === Infinity));
       this.tracks = buildGroundTracks(new TrackLayer(forever ? 72000 : 36000), this.scene, this.tracksDisp);
+      this.sandLife = forever ? Infinity : TRACK_SAND_LIFE;
     }
 
     this.post = new PostFX(r, this.scene, this.camera, gfx, { rain: this.lensRainMax(gfx), flare: build.flare, sunShadow: this.sunShadow }); this.postSsr = gfx.ssr; this.tintLens(); this.updateLens(0);
@@ -537,7 +541,12 @@ export class Game {
     this.updateVisuals(dt);
     this.updateLights(); this.updateShields(dt);
     this.particles.update(dt, this.camera.position, this.clock); this.debris.update(dt); this.scrap.update(dt);
-    if (this.tracks) { if (this.state === 'race' || this.state === 'post') this.tracks.layer.step(this.pods, this.td, this.clock); this.tracks.update(this.clock); }
+    { // tracks in loose ground: the flat stripes (groundTracks.ts) and, with the dynamic ground, their relief around the camera (sandDeck.ts)
+      const sand = this.world.sand;
+      if (sand) sand.follow(this.camera, this.tracks?.layer ?? null, this.clock);
+      if (this.tracks) { if (this.state === 'race' || this.state === 'post') this.tracks.layer.step(this.pods, this.td, this.clock, sand?.sink); this.tracks.update(this.clock); }
+      if (sand) sand.settle(dt, this.sandLife);
+    }
     this.world.update(this.clock, this.camera.position, this.pods);
     this.sky.uniforms.time.value = this.clock;
     this.weather.update(dt, this.clock, this.camera, frozen, v => this.audio.thunder(v), near => { if (near > 0.5) this.player.shake = Math.min(1, this.player.shake + (near - 0.5) * 0.9); });
@@ -546,6 +555,12 @@ export class Game {
       this.cover += ((ps && ps.roof > 0 && (fly || !pl.upper) ? 1 : 0) - this.cover) * Math.min(1, dt * 5); this.particles.setAmbientFade(1 - this.cover);
     }
     this.applyEnv(dt);
+    { // drifting sand (terrainMaterial.ts `driftVeil`): the veils travel with the wind – faster and thicker in a storm, in pulses with
+      // the gusts, hardly any under a roof
+      const w = this.env.wind, v = (5 + 15 * w) * dt;
+      DRIFT.amount.value = Math.min(1, 0.28 + 0.8 * w + 0.35 * this.env.gustAmt) * (0.75 + 0.25 * this.weather.gust) * (1 - 0.8 * this.cover);
+      DRIFT.shift.value.x += WIND_DIR[0] * v; DRIFT.shift.value.y += WIND_DIR[1] * v;
+    }
     if (this.env.wind > 0.6 && this.cover < 0.5 && this.state === 'race') this.player.shake = Math.max(this.player.shake, this.weather.gust * (this.env.wind - 0.5) * 0.22); // storm gusts buffet the pod
     this.updateLens(dt); this.watchStuck(dt);
     if (this.messageT > 0) this.messageT -= dt; if (this.ramT > 0) this.ramT -= dt;

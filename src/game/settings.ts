@@ -19,6 +19,9 @@ export interface GfxSettings {
   podDetail?: number;   // 0.5..3 distance scale for detailed rival pods (live)
   weatherFx?: number;   // 0 off · 1 reduced · 2 full: rain/snow particles, gusts, spray, splashes, lens drops (live)
   volumetrics?: number; // 0 off · 1 height fog + light cones · 2 + drifting fog banks · 3 + sun shafts marched through the shadow map (sunShafts.ts)
+  /** 2026-12-05 – dynamic ground: 0 off · 1 on · 2 fine. Loose ground keeps the furrows of the engines as relief (sandField.ts: cells of
+   *  0.5 m | 0.25 m around the camera) and the wind drives veils of sand over it. Takes effect with the next race. */
+  surfaceSim?: number;
   lensFx?: boolean; // sun glare / lens flare + rain droplets on the lens (default on)
   csm?: boolean; // opt-in 2-cascade sun shadows (near 0–112 m + far 112–700 m, sunShadow.ts) – costs one extra shadow pass every second frame
   motionBlur: boolean;
@@ -40,11 +43,11 @@ export interface GfxSettings {
 }
 
 export const PRESETS: Record<'low' | 'medium' | 'high' | 'ultra', Omit<GfxSettings, 'preset' | 'fov' | 'showFps' | 'bloomStrength'>> = {
-  low: { renderScale: 0.75, shadows: 0, texRes: 512, parallax: false, ao: false, bloom: false, godRays: false, ssr: false, motionBlur: false, cinematic: false, particles: 0.35, detail: 0.4, geometry: 1, aa: 'none', drawDistance: 0.6, anisotropy: 4, shaderDetail: 0, bumpMapping: true, tessellation: 0, csm: false, lensFx: false, lodBias: 0.6, podDetail: 0.6, weatherFx: 1, volumetrics: 0, reflRes: 0.35 },
-  medium: { renderScale: 1, shadows: 1, texRes: 1024, parallax: false, ao: false, bloom: true, godRays: true, ssr: false, motionBlur: true, cinematic: true, particles: 0.6, detail: 0.7, geometry: 2, aa: 'fxaa', drawDistance: 0.8, anisotropy: 8, shaderDetail: 1, bumpMapping: true, tessellation: 0, csm: false, lensFx: true, lodBias: 0.8, podDetail: 0.8, weatherFx: 1, volumetrics: 1, reflRes: 0.75 },
-  high: { renderScale: 1, shadows: 2, texRes: 1024, parallax: true, ao: false, bloom: true, godRays: true, ssr: true, motionBlur: true, cinematic: true, particles: 1, detail: 1, geometry: 2, aa: 'smaa', drawDistance: 1, anisotropy: 8, shaderDetail: 1, bumpMapping: true, tessellation: 1, csm: false, lensFx: true, lodBias: 1, podDetail: 1, weatherFx: 2, volumetrics: 2, reflRes: 1 },
+  low: { renderScale: 0.75, shadows: 0, texRes: 512, parallax: false, ao: false, bloom: false, godRays: false, ssr: false, motionBlur: false, cinematic: false, particles: 0.35, detail: 0.4, geometry: 1, aa: 'none', drawDistance: 0.6, anisotropy: 4, shaderDetail: 0, bumpMapping: true, tessellation: 0, csm: false, lensFx: false, lodBias: 0.6, podDetail: 0.6, weatherFx: 1, volumetrics: 0, reflRes: 0.35, surfaceSim: 0 },
+  medium: { renderScale: 1, shadows: 1, texRes: 1024, parallax: false, ao: false, bloom: true, godRays: true, ssr: false, motionBlur: true, cinematic: true, particles: 0.6, detail: 0.7, geometry: 2, aa: 'fxaa', drawDistance: 0.8, anisotropy: 8, shaderDetail: 1, bumpMapping: true, tessellation: 0, csm: false, lensFx: true, lodBias: 0.8, podDetail: 0.8, weatherFx: 1, volumetrics: 1, reflRes: 0.75, surfaceSim: 0 },
+  high: { renderScale: 1, shadows: 2, texRes: 1024, parallax: true, ao: false, bloom: true, godRays: true, ssr: true, motionBlur: true, cinematic: true, particles: 1, detail: 1, geometry: 2, aa: 'smaa', drawDistance: 1, anisotropy: 8, shaderDetail: 1, bumpMapping: true, tessellation: 1, csm: false, lensFx: true, lodBias: 1, podDetail: 1, weatherFx: 2, volumetrics: 2, reflRes: 1, surfaceSim: 0 },
   // Session 14: "Ultra" = every option at its maximum (only field of view and bloom strength stay as chosen)
-  ultra: { renderScale: 1.5, shadows: 3, texRes: 2048, parallax: true, ao: true, bloom: true, godRays: true, ssr: true, motionBlur: true, cinematic: true, particles: 1.5, detail: 1.6, geometry: 3, aa: 'smaa', drawDistance: 1.5, anisotropy: 16, shaderDetail: 2, bumpMapping: true, tessellation: 2, csm: true, lensFx: true, lodBias: 2, podDetail: 3, weatherFx: 2, volumetrics: 3, reflRes: 1 },
+  ultra: { renderScale: 1.5, shadows: 3, texRes: 2048, parallax: true, ao: true, bloom: true, godRays: true, ssr: true, motionBlur: true, cinematic: true, particles: 1.5, detail: 1.6, geometry: 3, aa: 'smaa', drawDistance: 1.5, anisotropy: 16, shaderDetail: 2, bumpMapping: true, tessellation: 2, csm: true, lensFx: true, lodBias: 2, podDetail: 3, weatherFx: 2, volumetrics: 3, reflRes: 1, surfaceSim: 2 },
 };
 
 /** Revision of the saved graphics settings. 2 (2026-11-25, user: "Schatten- und Reflektions-Auflösung erhöhen"): the reflections of
@@ -170,6 +173,8 @@ export function sanitizeGfx(g: Partial<GfxSettings> | undefined | null, d: GfxSe
     weatherFx: clampInt(o.weatherFx, 0, 2, d.weatherFx ?? 2),
     // (a save from before GFX_REV 3: „Ultra" stood at the old maximum of 2 – it gets the new step, the sun shafts, once)
     volumetrics: ((v: number) => v === 2 && o.preset === 'ultra' && !(typeof o.rev === 'number' && o.rev >= 3) ? 3 : v)(clampInt(o.volumetrics, 0, 3, d.volumetrics ?? 2)),
+    // (a save from before the setting existed has no value: it gets the one of its preset – „Ultra" has the dynamic ground, the others not)
+    surfaceSim: clampInt(o.surfaceSim, 0, 2, (PRESETS as Record<string, { surfaceSim?: number } | undefined>)[String(o.preset)]?.surfaceSim ?? d.surfaceSim ?? 0),
     lensFx: bool(o.lensFx, d.lensFx ?? true), csm: bool(o.csm, d.csm ?? false),
     motionBlur: bool(o.motionBlur, d.motionBlur), cinematic: bool(o.cinematic, d.cinematic),
     particles: clampNum(o.particles, 0.2, 1.5, d.particles),

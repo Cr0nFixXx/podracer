@@ -34,6 +34,7 @@ export function GfxPanels({ profile, update }: { profile: Profile; update: Upd }
         <Slider label="Schattenqualität" value={g.shadows} min={0} max={3} step={1} onChange={v => set('shadows', v)} fmt={v => ['Aus', '2048 · 195 m', '3072 · 245 m', '4096 · 295 m'][v]} />
         <Slider label="Shader-Details" value={g.shaderDetail ?? 1} min={0} max={2} step={1} onChange={v => set('shaderDetail', v)} fmt={v => ['Niedrig', 'Mittel', 'Hoch'][v]} />
         <Slider label="Tessellation" value={g.tessellation ?? 1} min={0} max={2} step={1} onChange={v => set('tessellation', v)} fmt={v => ['Aus', 'Mittel', 'Hoch'][v]} />
+        <Slider label="Dynamischer Boden (Sand, Mondstaub)" value={g.surfaceSim ?? 0} min={0} max={2} step={1} onChange={v => set('surfaceSim', v)} fmt={v => ['Aus', 'Ein', 'Fein'][v]} />
         <Slider label="Partikel" value={g.particles} min={0.2} max={1.5} step={0.1} onChange={v => set('particles', v)} fmt={v => Math.round(v * 100) + '%'} />
         <Slider label="Wetter-Effekte" value={g.weatherFx ?? 2} min={0} max={2} step={1} onChange={v => set('weatherFx', v)} fmt={v => ['Aus', 'Reduziert', 'Voll'][v]} />
         <Slider label="Volumetrie (Nebel, Lichtkegel, Sonnenstrahlen)" value={g.volumetrics ?? 2} min={0} max={3} step={1} onChange={v => set('volumetrics', v)} fmt={v => ['Aus', 'Einfach', 'Voll', 'Voll + Sonnenstrahlen'][v]} />

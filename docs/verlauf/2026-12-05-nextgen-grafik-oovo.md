@@ -22,7 +22,7 @@ Zweig: **`nextgen-g`** (Vorgabe des Nutzers: „arbeite ausschließlich in der b
 > * feiner aufwirbelnder mondstaub
 
 ## Entscheidungen (ohne Rückfrage getroffen – der Auftrag lief am Stück)
-- **Teure Effekte hängen an den vorhandenen Reglern**, es gibt keinen neuen Schalter: Shader-Details (0–2), Volumetrie (0–3 – die Sonnenstrahlen sind eine vierte Stufe des vorhandenen Reglers), Partikel, Spiegelungen (SSR). „Ultra" zielt auf den Gaming-PC (i9 + RTX 4090); „Niedrig" und „Mittel" bekommen nichts, was sie langsamer macht.
+- **Teure Effekte hängen an den vorhandenen Reglern:** Shader-Details (0–2), Volumetrie (0–3 – die Sonnenstrahlen sind eine vierte Stufe des vorhandenen Reglers), Partikel, Spiegelungen (SSR). **Ein Regler ist neu: „Dynamischer Boden"** (Aus / Ein / Fein, Abschnitt 4) – was dahinter steckt, kostet CPU-Zeit je Bild und hat an keinem vorhandenen Regler einen Platz. „Ultra" zielt auf den Gaming-PC (i9 + RTX 4090); „Niedrig" und „Mittel" bekommen nichts, was sie langsamer macht.
 - **Keine dynamische Spiegel-Sonde, kein Planarspiegel** für Wasser: beides zeichnet die Szene ein zweites Mal und greift in die Kaskaden-Schatten von „Ultra" ein – auf dem Laptop nicht prüfbar. Spiegelungen bleiben SSR (schärfer, s. u.) plus Himmels-PMREM. Steht als Möglichkeit in `TODO.md`.
 - **Oovo IV „mehr wie das Original":** eigene Entwürfe im verlangten Geist (verzweigt, mehrstöckig, eng, industriell) – keine Nachbildung der Streckenführung oder der Bauten eines bestehenden Spiels.
 
@@ -76,3 +76,29 @@ Zweig: **`nextgen-g`** (Vorgabe des Nutzers: „arbeite ausschließlich in der b
 - Nach dem Laden wird durch die Strahlen keine Pipeline nachkompiliert: 128 statt 126 Pipelines beim Laden, danach in Verfolgerkamera und 3,4 s Rennen 0 neue – mit und ohne Strahlen. (Die Sonde im Tunnel kompiliert in beiden Fällen 6 nach; steht in `TODO.md`.)
 
 **Nicht geprüft:** Bildrate (halbe Auflösung × 32 Schattenproben, dazu 16 Proben je Pixel beim Einrechnen – nur auf „Ultra") · die Strahlen in Bewegung (Flimmern des Rauschens, An- und Abschwellen beim Ein- und Ausfahren in Schatten – gemessen wurden Standbilder) · Dschungel nach der Abschwächung · Nacht, Schnee- und Staubwetter · andere Strecken als Boonta und Dschungel.
+
+### 4 – Dynamischer Sand
+- **Was es ist:** loser Boden bekommt ein Relief, das auf die Pods reagiert – zusätzlich zu den flachen Fahrspuren vom 2026-11-23, die in der Ferne weiter gelten.
+  - **Furchen** (`sandField.ts`, rein; `sandDeck.ts`): unter jeder Triebwerksbank drückt sich eine Mulde in den Boden (0,16 m tief, flache Sohle) und wirft links und rechts einen Wall auf (0,07 m). Die Sonne beleuchtet die eine Flanke und beschattet die andere; in der Mulde ist die Riffelung des Sandes glattgestrichen. Ein zweiter Pod auf derselben Linie gräbt nicht tiefer, ein Wall füllt keine Mulde, eine neue Mulde schneidet durch einen alten Wall.
+  - **Wind:** im Sand (auch Dünen, Strand, Asche) verweht das Relief – die Wälle sind nach etwa 17 s weg, die Mulde nach 40 s (so lange lebt auch die flache Spur). Im Mondstaub bleibt alles das ganze Rennen.
+  - **Sandschleier** (`driftVeil` in `terrainMaterial.ts`): der Wind treibt weiche, helle Schleier aus Körnern über Sand, Dünen, Asche und Strand und über den Wüstenboden neben der Strecke – zwei Lagen mit verschiedenem Tempo, in Böen dichter, stärker bei Wind und Sturm, unter einem Dach nur ein Fünftel.
+- **Wie es gebaut ist:** ein quadratisches Fenster von 128 m (512 × 512 Zellen zu 0,25 m; auf Stufe „Ein" 256 × 256 zu 0,5 m) wandert in 8-m-Schritten mit der Kamera, die Mitte 34 m voraus. Die Zellen sind ringförmig adressiert (Weltzelle mod n): beim Wandern wird nichts kopiert, und die Textur (ein Byte je Zelle, Wiederholung) wird ohne Ursprung an `Welt-xz / Fenstergröße` gelesen. Was neu ins Fenster kommt, ist eben und bekommt die Spuren zurück, die der Spuren-Ring noch hält – so tief, wie der Wind sie gelassen hat. Die Materialien der losen Untergründe lesen die Textur dreimal (Höhe und Steigung): **keine neue Geometrie, kein neuer Draw-Call, keine neue Pipeline.** Das Relief blendet 55–95 m vor der Kamera aus.
+- **Regler:** neu „Dynamischer Boden (Sand, Mondstaub)" – Aus / Ein / Fein. Standard „Fein" auf „Ultra", „Aus" auf allen anderen Voreinstellungen: die Vorgabe „niedrigere Stufen werden nicht langsamer" ist streng gelesen, das Feld kostet CPU-Zeit und einen Textur-Upload je Bild. Wirkt ab dem nächsten Rennen. Ein gespeichertes Profil ohne den Wert bekommt den seiner Voreinstellung.
+- **Verworfen:** (1) Schleier aus dem Grat-Kanal des Rauschens, zwölf zu eins in Windrichtung gestreckt – sah aus wie weiße Pinselstriche zum Fluchtpunkt; jetzt zwei weiche Wolken-Kanäle (≈ 5 : 1), die Schwellen aus der gemessenen Verteilung des Rauschens. (2) Relief nur als gekippte Normale – die Sandriffel liefen durch die Furche weiter, sie las sich als Schatten auf dem Boden; jetzt wischt die Mulde das Bild des Bodens aus (`SAND_PRESS`), dazu Tiefe 0,14 → 0,16 m und Wall 0,06 → 0,07 m.
+- **Werkzeug:** Harness-Abfragen `sim=` und `rs=1` (volle Auflösung), `window.__drift`; eine Lupe über dem Spielbild statt Zoom im Screenshot (Rezepte in `docs/regeln/tests.md`).
+
+**Geprüft** (eingebauter Browser, echtes WebGPU auf Intel UHD 620; echte Spielschleife, 1,6 s Rennen mit drei Pods):
+
+| Was | Ergebnis |
+|---|---|
+| Boonta, Sand, „Ultra" | 28 000–38 000 Zellen mit Relief, tiefste −0,16 m, höchste +0,07 m; Furchen als glatte Rinnen mit Wällen in der Verfolger-Ansicht und in der Nahaufnahme; Schleier als weiche Fahnen (Stärke 0,80 im Wetter der Strecke) |
+| dasselbe unter WebGL2 | gleiches Bild, keine Konsolenfehler |
+| Oovo IV, Mondstaub | Furchen als glatte dunkle Rinnen |
+| Wind im Spiel (Boonta) | tiefste Stelle −0,160 → −0,120 (nach 10 s) → −0,079 (20 s, Wälle weg) → eben, das Feld ruht (41 s) |
+| Stufe „Ein" (0,5-m-Zellen) auf „Hoch" | funktioniert; 117 Pipelines vor und nach 1,6 s Rennen (0 neue), keine Konsolenfehler |
+| CPU-Zeit auf dem Laptop: „Fein", drei Pods auf Sand, 96 Bilder | Fenster nachführen 0,18 ms (2,3 ms im Bild mit einem Fensterschritt) · Stempeln 0,16 ms · Wind 0,38 ms – zusammen ≈ 0,7 ms je Bild |
+| Textur-Upload | 262 KB („Fein") oder 65 KB („Ein") je Bild, solange sich das Feld ändert |
+
+- `npm run check` grün: 200 Unit-Prüfungen (sieben neue: `sand: …` × 5, die Übergabe der überflogenen Strecke je Triebwerksbank, die Voreinstellungen), Pod-Audit, alle 13 Strecken. Die Zeilen von Oovo IV (8,97 km · 13 Kurven · 1 Abkürzung · 1 Höhlenast · 1 Kreuzung) und Henker-Sprint (Ø 122 m/s) sind unverändert – der Ausgangswert für den Umbau.
+
+**Nicht geprüft:** Bildrate · Furchen und Schleier in Bewegung (gesehen wurden Standbilder) · Sturm- und Staubwetter · Dünen, Asche, Strand und die übrigen Sandstrecken · ein volles Feld von elf Pods · was der Upload und die 3 + 4 zusätzlichen Textur-Zugriffe auf der GPU kosten · „Ultra" am Gaming-PC.
