@@ -7,7 +7,7 @@ Eine Datei je Aufgabe oder Sitzung, neueste zuerst. Jede Datei hält fest, was g
 
 | Datum | Datei | Inhalt |
 |---|---|---|
-| 2026-12-05 | [2026-12-05-alle-strecken-aufwendiger.md](2026-12-05-alle-strecken-aufwendiger.md) | Alle Strecken aufwendiger, voller, mit zwei Nebenstrecken je Strecke (neu: Seitenschlucht), eigene Atmosphäre je Welt (Tatooine: Rennlager und Ausgucke), vier neue Strecken – Auftrag, Entscheidungen, Stand je Welt |
+| 2026-12-05 | [2026-12-05-alle-strecken-aufwendiger.md](2026-12-05-alle-strecken-aufwendiger.md) | Alle Strecken aufwendiger, voller, mit zwei Nebenstrecken je Strecke (neu: Seitenschlucht), eigene Atmosphäre je Welt (Tatooine: Rennlager und Ausgucke; Ando Prime: Schneekuppeln, Schneestangen mit Lauflicht, Polarlicht), vier neue Strecken – Auftrag, Entscheidungen, Stand je Welt |
 | 2026-12-05 | [2026-12-05-nextgen-grafik-oovo.md](2026-12-05-nextgen-grafik-oovo.md) | „Next-Gen"-Grafik (Glitzer-Körner, schärfere Spiegelungen, Rauch und Staub, volumetrische Sonnenstrahlen, dynamischer Sand, fluides Wasser, Schnee) und Umbau der beiden Oovo-IV-Strecken (Nebenstrecken, Bergwerk, Wachtürme mit Suchscheinwerfern, feiner Mondstaub) – Zweig `nextgen-g` |
 | 2026-11-25 | [2026-11-25-zwischentest.md](2026-11-25-zwischentest.md) | Zwischentest des Nutzers: vier Fehler (Boden der Schwerkraft-Röhre, wachsende Spuren, Teile im Hauptmenü, Rammen), sieben Verbesserungen (Intro-Tempo, kürzere Sprünge, Flug-Deko statt Zeppelinen, Spuren im Sand, nähere Kamera, lackierbare Teile, Schatten- und Reflexions-Auflösung) |
 | 2026-11-23 | [2026-11-23-nach-der-probefahrt.md](2026-11-23-nach-der-probefahrt.md) | Nach der Probefahrt des Nutzers: drei Fehler, Verbesserungen, Streckenanpassungen – Auftrag, Entscheidungen der Fragerunde, Stand |

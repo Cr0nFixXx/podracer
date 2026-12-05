@@ -109,16 +109,28 @@ A Nebenstrecke that runs open between canyon walls of its own, away from the mai
 _Avoid_: Canyon (that is a walled stretch of the main road), Schlucht alone, Stollen (that one has a roof)
 
 **Rennlager**:
-A race-day camp beside the open main road of a Tatooine track: Wimpelmasten with a Lichterkette between them, a sun awning, round tents, fire bowls.
+A race-day camp beside the open main road: Wimpelmasten with a Lichterkette between them and a fire bowl – on Tatooine with a sun awning and round tents, on Ando Prime with Schneekuppeln, drums and crates.
 _Avoid_: Camp, Zeltlager, Dorf (the settlements are landmarks)
 
 **Ausguck**:
-A row of Wimpelmasten with Lichterketten and fire baskets on the rim of a canyon or a Seitenschlucht of a Tatooine track – what a pod down in the canyon sees against the sky.
+A row of Wimpelmasten with Lichterketten and fire baskets on the rim of a canyon or a Seitenschlucht (Tatooine, Ando Prime) – what a pod down in the canyon sees against the sky.
 _Avoid_: Wachturm (Oovo IV), Tribüne (the built grandstands)
 
 **Wimpelmast**, **Lichterkette**:
-A wooden mast with two or three pennants · a sagging wire with coloured lamps between two masts. The lamps glow faintly by day and burn at night.
+A mast (wood on Tatooine, metal on Ando Prime) with two or three pennants · a sagging wire with coloured lamps between two masts. The lamps glow faintly by day and burn at night.
 _Avoid_: Fahnenmast, Girlande
+
+**Schneekuppel**:
+The hut of a Rennlager on Ando Prime: a low dome of snow with a porch; warm light falls out of its doorway.
+_Avoid_: Iglu, Zelt
+
+**Schneestange**, **Lauflicht**:
+A striped marker pole beside the open main road of Ando Prime with a lamp on top – amber on the left of the road, sea green on the right · the lamps of the Schneestangen flashing one after the other: a light that runs ahead along the road.
+_Avoid_: Leitpfosten, Bake (the beacons on the road border), Lichterkette (that one hangs between masts)
+
+**Polarlicht**:
+The curtains of green and violet light in the night sky of Ando Prime; they come and go with the stars.
+_Avoid_: Aurora (that is a pod: Aurora XR-7), Nordlicht
 
 **Felsgrenze**:
 The solid border of a natural passage where no canyon wall stands: one line for the physics, as high as the rocks are tall.

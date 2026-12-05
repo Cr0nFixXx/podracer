@@ -3,6 +3,10 @@
 //   Tatooine (desert, mesa) – race-day camps. On open ground beside the road: round tents, an awning, masts with pennants, strings of
 //                             lamps between the masts, fire bowls on tripods. On the rims of the canyons: a row of masts with pennants
 //                             and lamps, fire baskets on tall posts – what a pod down in the canyon sees against the sky.
+//   Ando Prime (ice)        – the same two kinds of site in the gear of an expedition: snow domes with a lit doorway instead of
+//                             tents, drums and crates, masts of metal. And marker poles all along the open road: striped poles
+//                             9 m beyond the road edge with a lamp on top – amber on the left, sea green on the right – that
+//                             flash one after the other, a light that runs ahead of the pods (what a road in the snow needs).
 // `ambienceSpots` says where everything stands (no three.js objects: the node checks run it on every track); `addAmbience` builds it –
 // one merged body, one mesh of what glows, and one instanced mesh each for the pennants, the flames, the lamps and the light the
 // fires throw on the ground. None of it is a real light (docs/regeln/umwelt.md: the head lamp is the only one). The lamps follow the
@@ -14,11 +18,11 @@ import { DS, mulberry32, type Sample, type TrackData } from './trackBuilder';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { abs, hash, instanceIndex, instancedBufferAttribute, length, max, mix, oneMinus, positionGeometry, positionLocal, pow, sin, smoothstep, time, uniform, uv, varying, vec3 } = TSL;
+const { abs, cameraPosition, clamp, hash, instanceIndex, instancedBufferAttribute, length, max, mix, oneMinus, positionGeometry, positionLocal, pow, sin, smoothstep, step, time, uniform, uv, varying, vec3 } = TSL;
 
-export type AmbKit = 'camp';
+export type AmbKit = 'camp' | 'ice';
 /** Which world has what. A theme that is not listed gets nothing from this file. */
-export const AMBIENCE: Record<string, AmbKit | undefined> = { desert: 'camp', mesa: 'camp' };
+export const AMBIENCE: Record<string, AmbKit | undefined> = { desert: 'camp', mesa: 'camp', ice: 'ice' };
 
 /** A camp about every CAMP_STEP metres of road where there is level ground beside it, a lookout about every LOOK_STEP metres of
  *  canyon (graphics setting "Details" from 1.25; below that four of five, three of five or two of five of the same sites). */
@@ -51,14 +55,24 @@ const LOOK_R = 24, MAST_GAP = 9;
 /** Nothing of a site stands nearer to a road edge than this (m). */
 export const AMB_CLEAR = 9;
 const GAP_CAP = 16;
+/** Marker poles (kit 'ice'): one about every POLE_STEP metres of open road on each side that has no wall (every second one below
+ *  "Details" 1.25) · what a pole shows above the road edge (m; its foot may lie POLE_DOWN m below that edge or POLE_UP m above it) ·
+ *  behind a row of rocks at the road edge – most of the open road of Ando Prime has one – a pole shows POLE_OVER metres above
+ *  the rocks instead, and does not stand behind rocks higher than POLE_ROCK (m) · the light that runs along the poles: one flash
+ *  every POLE_WAVE metres of road, POLE_HZ times a second past every pole – it runs ahead at POLE_WAVE × POLE_HZ = 240 m/s, twice
+ *  as fast as a pod. */
+export const POLE_STEP = 48, POLE_H = 5.5, POLE_DOWN = 10, POLE_UP = 3, POLE_OVER = 2.4, POLE_ROCK = 6.5, POLE_WAVE = 480, POLE_HZ = 0.5;
 
 export type AmbSiteKind = 'camp' | 'lookout';
 /** A site: its kind, the road it stands at (`path` = index in `TrackData.paths`: the main road or a Seitenschlucht, `i` = the sample
  *  there), the side of that road (−1 / 1), its middle (y = ground), the radius of its footprint, its heading (it looks at the road),
  *  how high its tallest thing reaches above `y` (m). */
 export interface AmbSite { kind: AmbSiteKind; path: number; i: number; side: number; x: number; y: number; z: number; r: number; yaw: number; top: number }
-export type AmbItemKind = 'tent' | 'awning' | 'mast' | 'fire' | 'string' | 'jar';
-/** One thing of a site: (x, y, z) = its foot on the ground, `yaw` = its heading, `tint` = which colour of the kit.
+export type AmbItemKind = 'tent' | 'awning' | 'mast' | 'fire' | 'string' | 'jar' | 'dome' | 'pole';
+/** One thing of a site (`site` = index in `sites`; −1 = a marker pole: it belongs to the road, not to a site): (x, y, z) = its foot
+ *  on the ground, `yaw` = its heading, `tint` = which colour of the kit.
+ *  dome: `w` radius, `h` height (a snow dome, its porch looks along `yaw`) · pole: `h` height, `w` = its place in the running
+ *  light (0 … 1), `tint` = 0 on the left of the road, 1 on the right ·
  *  tent: `w` radius, `h` height · awning: `w` width (its depth is two thirds of it), `h` height · mast: `h` height, `w` pennants ·
  *  fire: `h` height of the bowl above the ground (a tripod below 3 m, a post above), `w` width of the flame · jar: `w` size ·
  *  string: a string of lamps from (x, y, z) to (x2, y2, z2) – here y is the height of its ends –, `w` = how far it sags. */
@@ -75,8 +89,8 @@ const share = (detail: number) => detail >= 1.25 ? 1 : detail >= 0.85 ? 0.8 : de
  *  setting only leaves sites and things out, it moves none); `seed` = any number that is the same for the same track; `taken` =
  *  where something stands already (centre and radius of its footprint, m); `why` (tools) counts what kept a site from standing. */
 export function ambienceSpots(td: TrackData, heightAt: (x: number, z: number) => number, detail: number, seed: number, taken: { x: number; z: number; r: number }[] = [], why?: Record<string, number>): AmbSpots {
-  const out: AmbSpots = { sites: [], items: [] };
-  if (!AMBIENCE[td.def.theme]) return out;
+  const out: AmbSpots = { sites: [], items: [] }, kit = AMBIENCE[td.def.theme];
+  if (!kit) return out;
   // the road the sites are being set along: the main road first, then every Seitenschlucht (lookouts on its rims)
   let road = td.main, pathNo = 0;
   const W = (i: number): Sample => { const S = road.samples, n = S.length; return S[road.closed ? ((i % n) + n) % n : Math.max(0, Math.min(n - 1, i))]; };
@@ -133,6 +147,17 @@ export function ambienceSpots(td: TrackData, heightAt: (x: number, z: number) =>
       items.push(mA, mB, string(mA, mB, R(1.5, 2.3), tint));
       const mC = put('mast', R(-2, 2), 13, 0.6, 2, R(CAMP_MAST[0] - 2, CAMP_MAST[0] - 1), tint + 2, 1);
       if (mC) items.push(mC, string(mA, mC, R(1.2, 1.8), tint + 1, 1), string(mB, mC, R(1.2, 1.8), tint + 2, 1));
+      if (kit === 'ice') {
+        // an ice camp: snow domes with a lit doorway, a brazier between them and the road, drums and crates
+        const w1 = R(3.7, 4.5), d1 = put('dome', flip * -R(6.5, 8), R(4.5, 6.5), 4.8, w1, w1 * 0.72, tint, 0, R(-0.5, 0.5)); if (d1) items.push(d1);
+        if (rnd() < 0.8) { const w2 = R(3.1, 3.8), d2 = put('dome', flip * R(6, 8), R(5.5, 7.5), 4.2, w2, w2 * 0.72, tint + 2, 0, R(-0.5, 0.5)); if (d2) items.push(d2); }
+        const w3 = R(2.5, 3), d3 = put('dome', flip * R(-1.5, 1.5), 11.5, 3.4, w3, w3 * 0.72, tint + 3, 1, R(-0.5, 0.5)); if (d3 && !mC) items.push(d3);
+        const f0 = put('fire', R(-1.5, 1.5), -3.5, 1.2, R(1.5, 1.9), TRIPOD, 0); if (f0) items.push(f0);
+        for (let j = 0, n = 3 + Math.floor(R(0, 3)); j < n; j++) { const jr = put('jar', R(-5, 5), R(-1, 2.5), 0.6, R(0.9, 1.3), 0, j, j < 2 ? 0 : 1); if (jr) items.push(jr); }
+        const site: AmbSite = { kind: 'camp', path: pathNo, i, side, x, y, z, r: CAMP_R, yaw, top: Math.max(mA.y + mA.h, mB.y + mB.h) - y + 1 };
+        all.push({ site, rank: rnd01(seed, k * 2 + 1), items }); used.push({ x, z, r: CAMP_R });
+        return true;
+      }
       const aw = put('awning', R(-2, 2), -1, 5, R(8, 10), R(3.4, 3.9), tint + 1); if (aw) items.push(aw);
       const t1 = put('tent', flip * -R(7, 8.5), R(6, 7.5), 4.5, R(3.7, 4.6), R(4.8, 5.8), tint, 0, R(-0.5, 0.5)); if (t1) items.push(t1);
       if (rnd() < 0.75) { const t2 = put('tent', flip * R(6.5, 8.5), R(6.5, 8), 4.2, R(3.3, 4.1), R(4.4, 5.3), tint + 2, 0, R(-0.5, 0.5)); if (t2) items.push(t2); }
@@ -198,12 +223,32 @@ export function ambienceSpots(td: TrackData, heightAt: (x: number, z: number) =>
   });
   road = td.main; pathNo = 0;
 
+  // marker poles (kit 'ice'): along the open main road, on every side that has no wall – nowhere near a camp, a mouth or another road
+  const poles: (AmbItem & { lod: number })[] = [];
+  if (kit === 'ice') for (let i = 40, n = 0, st = Math.round(POLE_STEP / DS); i < N - 40; i += st, n++) {
+    const s = W(i);
+    if (!openRoad(s) || idxDist(i, td.startIdx) < 30 || (!closed && idxDist(i, td.finishIdx) < 30)) { no('pole: no open road'); continue; }
+    for (const side of [-1, 1]) {
+      const rocks = side < 0 ? s.rockL : s.rockR, wall = side < 0 ? s.hL : s.hR;
+      if (wall >= (rocks ? POLE_ROCK : 1.5)) { no(rocks ? 'pole: high rocks' : 'pole: wall'); continue; }
+      let mouth = false; for (let d = -30; d <= 30 && !mouth; d += 6) { const q = W(i + d); if (side < 0 ? q.openL : q.openR) mouth = true; }
+      if (mouth) { no('pole: mouth'); continue; }
+      const l = s.hw + AMB_CLEAR + 0.6, px = s.x + s.rx * side * l, pz = s.z + s.rz * side * l;
+      if (roadGap(px, pz) < AMB_CLEAR) { no('pole: a road'); continue; }
+      if (!roomAt(px, pz, 1)) { no('pole: taken'); continue; }
+      const py = heightAt(px, pz), edgeY = s.y - side * s.hw * s.bank;
+      if (py > edgeY + POLE_UP || py < edgeY - POLE_DOWN) { no(py > edgeY ? 'pole: above the road' : 'pole: below the road'); continue; }
+      poles.push(item('pole', px, py, pz, 0, (i * DS / POLE_WAVE) % 1, Math.max(POLE_H, rocks ? wall + POLE_OVER : 0) + Math.max(0, edgeY - py), side < 0 ? 0 : 1, n & 1));
+    }
+  }
+
   const keep = share(detail), rich = detail >= 1.25;
   for (const a of all) {
     if (a.rank >= keep) continue;
     const n = out.sites.length; out.sites.push(a.site);
     for (const it of a.items) if (!it.lod || rich) out.items.push({ kind: it.kind, site: n, x: it.x, y: it.y, z: it.z, yaw: it.yaw, w: it.w, h: it.h, tint: it.tint, x2: it.x2, y2: it.y2, z2: it.z2 });
   }
+  for (const it of poles) if (!it.lod || rich) out.items.push({ kind: it.kind, site: -1, x: it.x, y: it.y, z: it.z, yaw: it.yaw, w: it.w, h: it.h, tint: it.tint, x2: 0, y2: 0, z2: 0 });
   return out;
 }
 
@@ -217,8 +262,21 @@ const WOOD: RGB = [0.3, 0.21, 0.13], IRON: RGB = [0.13, 0.12, 0.11], CLAY: RGB =
  *  (spec: no overexposure). */
 const BULBS: RGB[] = [[2.1, 1.55, 0.8], [2.1, 0.95, 0.3], [1.9, 0.4, 0.22], [0.45, 1.5, 1.35]];
 const FIRE: RGB = [2.0, 0.95, 0.35], EMBER: RGB = [1.5, 0.42, 0.1];
+/** What a kit is made of: the cloth of tents and pennants · masts · the foot of a mast · the lamps of a string. */
+interface Look { cloth: RGB[]; mast: RGB; foot: RGB; bulbs: RGB[] }
+const LOOKS: Record<AmbKit, Look> = {
+  camp: { cloth: CLOTH, mast: WOOD, foot: CLAY, bulbs: BULBS },
+  // Ando Prime: the orange, red, yellow and blue of an expedition, grey metal, lamps in cold white, ice blue, amber and sea green
+  ice: { cloth: [[0.86, 0.34, 0.07], [0.62, 0.1, 0.08], [0.88, 0.68, 0.12], [0.1, 0.22, 0.46], [0.8, 0.82, 0.86]], mast: [0.36, 0.38, 0.42], foot: [0.2, 0.21, 0.23], bulbs: [[1.75, 1.85, 2.1], [0.5, 1.35, 2.1], [2.1, 0.95, 0.3], [0.45, 1.5, 1.35]] },
+};
+/** a snow dome: its snow, the blocks of its foot and porch · the light in its doorway (not above 2.1) and the lamp over it ·
+ *  a marker pole: its two stripes, its lamps (left of the road, right of the road) */
+const SNOW: RGB = [0.86, 0.9, 0.95], SNOW_SHADE: RGB = [0.66, 0.76, 0.88], DOOR_GLOW: RGB = [1.25, 0.66, 0.24], DOOR_LAMP: RGB = [2.0, 1.25, 0.6];
+const POLE_A: RGB = [0.9, 0.36, 0.06], POLE_B: RGB = [0.09, 0.09, 0.11], POLE_LAMPS: RGB[] = [[2.1, 0.95, 0.3], [0.45, 1.5, 1.35]];
 /** How much of a lamp / of the glow of a fire / of a flame shows by day (1 = as at night). */
 const LAMP_DAY = 0.07, GLOW_DAY = 0.3, FLAME_DAY = 0.8;
+/** A lamp of the running light is drawn as large as at POLE_NEAR metres from there on, out to POLE_FAR times that distance. */
+const POLE_NEAR = 60, POLE_FAR = 3.5;
 /** The light a fire throws on the ground at night: factor on what is drawn there, and what is added on top (prison.ts: a spot of
  *  light is a factor, not an added disc) · radius of that patch (m). */
 const POOL = 2.2, POOL_ADD = 0.05, POOL_R = 8.5;
@@ -233,6 +291,7 @@ export interface Ambience {
 
 export function addAmbience(td: TrackData, group: THREE.Group, disp: Disp, heightAt: (x: number, z: number) => number, detail: number, seed: number, taken: { x: number; z: number; r: number }[] = []): Ambience {
   const spots = ambienceSpots(td, heightAt, detail, seed, taken), stats = { meshes: 0, tris: 0 };
+  const kit = AMBIENCE[td.def.theme] ?? 'camp', look = LOOKS[kit], cloth = look.cloth;
   const night = uniform(0);
   const amb: Ambience = { spots, stats, update: () => { /* everything moves in the shaders */ }, setLight: (k: number) => { night.value = Math.max(0, Math.min(1, k)); } };
   if (!spots.items.length) return amb;
@@ -261,7 +320,7 @@ export function addAmbience(td: TrackData, group: THREE.Group, disp: Disp, heigh
     const B = frame(it);
     if (it.kind === 'tent') {
       // a round tent: wall, cone roof, a band under the eaves, the smoke ring, a dark door towards the road
-      const r = it.w, h = it.h, wall = h * 0.36, c = CLOTH[it.tint % CLOTH.length], c2 = CLOTH[(it.tint + 2) % CLOTH.length];
+      const r = it.w, h = it.h, wall = h * 0.36, c = cloth[it.tint % cloth.length], c2 = cloth[(it.tint + 2) % cloth.length];
       part(solids, new THREE.CylinderGeometry(r, r * 1.03, wall + SKIRT, 10, 1, true), c, at(B, 0, (wall - SKIRT) / 2, 0));
       part(solids, new THREE.ConeGeometry(r * 1.1, h - wall, 10, 1, true), dim(c, 0.88), at(B, 0, wall + (h - wall) / 2, 0));
       part(solids, new THREE.CylinderGeometry(r * 1.04, r * 1.04, 0.5, 10, 1, true), c2, at(B, 0, wall - 0.4, 0));
@@ -274,37 +333,60 @@ export function addAmbience(td: TrackData, group: THREE.Group, disp: Disp, heigh
       for (let k = 0; k < n; k++) {
         const g = new THREE.PlaneGeometry(w / n, d, 1, 4).rotateX(-Math.PI / 2), p = g.attributes.position, x0 = -w / 2 + (k + 0.5) * w / n;
         for (let v = 0; v < p.count; v++) { const px = p.getX(v) + x0, pz = p.getZ(v), qx = px / (w / 2), qz = pz / (d / 2); p.setXYZ(v, px, top(qz) - 0.5 * (1 - qx * qx) * (1 - qz * qz), pz); }
-        part(solids, g, CLOTH[(it.tint + (k & 1 ? 2 : 0)) % CLOTH.length], B);
+        part(solids, g, cloth[(it.tint + (k & 1 ? 2 : 0)) % cloth.length], B);
       }
     } else if (it.kind === 'mast') {
       const h = it.h;
-      part(solids, new THREE.CylinderGeometry(0.1, 0.19, h + 1, 6), WOOD, at(B, 0, h / 2 - 0.5, 0));
+      part(solids, new THREE.CylinderGeometry(0.1, 0.19, h + 1, 6), look.mast, at(B, 0, h / 2 - 0.5, 0));
       part(solids, new THREE.IcosahedronGeometry(0.24, 0), IRON, at(B, 0, h + 0.15, 0));
-      part(solids, new THREE.CylinderGeometry(0.5, 0.68, 0.6, 6), CLAY, at(B, 0, 0.05, 0));
+      part(solids, new THREE.CylinderGeometry(0.5, 0.68, 0.6, 6), look.foot, at(B, 0, 0.05, 0));
       // (on a canyon rim the pennants are half as large again: they are seen from 40 m below)
-      const big = spots.sites[it.site].kind === 'lookout' ? RIM_FLAG : 1;
-      for (let k = 0; k < it.w; k++) flags.push({ x: it.x, y: it.y + h - 0.45 * big - k * 1.6 * big, z: it.z, len: (k ? 2.5 : 3.4) * big, hoist: (k ? 1.0 : 1.3) * big, col: CLOTH[(it.tint + k) % 4] });
+      const big = spots.sites[it.site]?.kind === 'lookout' ? RIM_FLAG : 1;
+      for (let k = 0; k < it.w; k++) flags.push({ x: it.x, y: it.y + h - 0.45 * big - k * 1.6 * big, z: it.z, len: (k ? 2.5 : 3.4) * big, hoist: (k ? 1.0 : 1.3) * big, col: cloth[(it.tint + k) % 4] });
     } else if (it.kind === 'fire') {
       // an iron bowl full of embers – on a tripod in a camp, on a post on a canyon rim
       const h = it.h;
       if (h < 3) for (let k = 0; k < 3; k++) { const a = k * Math.PI * 2 / 3 + 0.4, len = Math.hypot(h, 0.75) + 0.4; part(solids, new THREE.CylinderGeometry(0.05, 0.06, len, 4), IRON, at(B, Math.sin(a) * 0.4, h / 2 - 0.2, Math.cos(a) * 0.4, a, -Math.atan2(0.75, h))); }
-      else { part(solids, new THREE.CylinderGeometry(0.12, 0.2, h + 1, 6), WOOD, at(B, 0, h / 2 - 0.5, 0)); part(solids, new THREE.BoxGeometry(1.5, 0.12, 0.12), IRON, at(B, 0, h - 0.1, 0)); part(solids, new THREE.BoxGeometry(0.12, 0.12, 1.5), IRON, at(B, 0, h - 0.1, 0)); }
+      else { part(solids, new THREE.CylinderGeometry(0.12, 0.2, h + 1, 6), look.mast, at(B, 0, h / 2 - 0.5, 0)); part(solids, new THREE.BoxGeometry(1.5, 0.12, 0.12), IRON, at(B, 0, h - 0.1, 0)); part(solids, new THREE.BoxGeometry(0.12, 0.12, 1.5), IRON, at(B, 0, h - 0.1, 0)); }
       part(solids, new THREE.CylinderGeometry(0.95, 0.5, 0.62, 9, 1, true), IRON, at(B, 0, h + 0.3, 0));
       part(solids, new THREE.CircleGeometry(0.5, 9).rotateX(Math.PI / 2), IRON, at(B, 0, h, 0));
       part(glows, new THREE.CircleGeometry(0.86, 9).rotateX(-Math.PI / 2), EMBER, at(B, 0, h + 0.5, 0));
       flames.push({ x: it.x, y: it.y + h + 0.42, z: it.z, w: it.w, h: it.w * 1.55 });
       lamps.push({ x: it.x, y: it.y + h + 0.5 + it.w * 0.55, z: it.z, size: it.w * 2.8, col: FIRE, fire: 1 });
       if (h < 3) pools.push({ x: it.x, y: it.y, z: it.z });
+    } else if (it.kind === 'dome') {
+      // a snow dome: a flattened half sphere on a ring of blocks that reaches into the ground, a low barrel of a porch towards the
+      // road – dark inside, the warm light of the room behind it in its mouth, a lamp over the door
+      const r = it.w, h = it.h, pr = Math.min(1.25, r * 0.36), pl = 2.1, pz = r * 0.86 + pl;
+      part(solids, new THREE.SphereGeometry(r, 10, 4, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, h / r, 1), SNOW, B);
+      part(solids, new THREE.CylinderGeometry(r * 1.02, r * 1.05, SKIRT + 0.5, 10, 1, true), SNOW_SHADE, at(B, 0, 0.25 - SKIRT / 2, 0));
+      part(solids, new THREE.CylinderGeometry(pr, pr, pl, 8, 1, true, Math.PI / 2, Math.PI).rotateX(Math.PI / 2), SNOW_SHADE, at(B, 0, 0.35, pz - pl / 2));
+      part(solids, new THREE.BoxGeometry(pr * 2, 0.35 + SKIRT, pl), SNOW_SHADE, at(B, 0, (0.35 - SKIRT) / 2, pz - pl / 2));
+      part(solids, new THREE.CircleGeometry(pr * 0.94, 8, 0, Math.PI), DOOR, at(B, 0, 0.35, pz - 0.3));
+      part(glows, new THREE.CircleGeometry(pr * 0.6, 6, 0, Math.PI), DOOR_GLOW, at(B, 0, 0.35, pz - 0.26));
+      const lp = new THREE.Vector3(0, 0.35 + pr + 0.3, pz + 0.1).applyMatrix4(B);
+      lamps.push({ x: lp.x, y: lp.y, z: lp.z, size: 1.7, col: DOOR_LAMP, fire: 0 });
+    } else if (it.kind === 'pole') {
+      // a marker pole: stripes of about 2 m from the top down (four-sided: 300 of them stand along a track), a lamp housing on
+      // top; its lamp is one of the running light
+      const h = it.h, n = Math.max(3, Math.round(h / 2)), L = (h + 0.6) / n;
+      for (let k = 0; k < n; k++) part(solids, new THREE.CylinderGeometry(0.13, 0.15, L, 4, 1, true), k & 1 ? POLE_B : POLE_A, at(B, 0, h - (k + 0.5) * L, 0));
+      part(solids, new THREE.BoxGeometry(0.5, 0.36, 0.5), IRON, at(B, 0, h + 0.18, 0));
+      lamps.push({ x: it.x, y: it.y + h + 0.62, z: it.z, size: 2.9, col: POLE_LAMPS[it.tint & 1], fire: 2 + it.w });
     } else if (it.kind === 'jar') {
       const s = it.w;
-      if (it.tint % 3 === 2) part(solids, new THREE.BoxGeometry(s, s * 0.8, s), WOOD, at(B, 0, s * 0.4 - 0.05, 0, it.tint));
+      if (kit === 'ice') {
+        // drums of fuel (orange, blue) and crates
+        if (it.tint % 3 === 2) part(solids, new THREE.BoxGeometry(s * 1.2, s * 0.8, s), [0.2, 0.25, 0.23], at(B, 0, s * 0.4 - 0.05, 0, it.tint));
+        else { part(solids, new THREE.CylinderGeometry(0.32 * s, 0.32 * s, 0.95 * s, 8), it.tint & 1 ? cloth[3] : cloth[0], at(B, 0, 0.475 * s - 0.05, 0)); part(solids, new THREE.CylinderGeometry(0.335 * s, 0.335 * s, 0.07 * s, 8), IRON, at(B, 0, 0.62 * s, 0)); }
+      } else if (it.tint % 3 === 2) part(solids, new THREE.BoxGeometry(s, s * 0.8, s), WOOD, at(B, 0, s * 0.4 - 0.05, 0, it.tint));
       else { part(solids, new THREE.CylinderGeometry(0.36 * s, 0.26 * s, 0.9 * s, 7), CLAY, at(B, 0, 0.45 * s - 0.05, 0)); part(solids, new THREE.CylinderGeometry(0.2 * s, 0.33 * s, 0.22 * s, 7), dim(CLAY, 0.8), at(B, 0, 1.0 * s - 0.05, 0)); }
     } else {
       // a string of lamps: a wire that sags from mast to mast, a lamp every two metres
       const A = new THREE.Vector3(it.x, it.y, it.z), E = new THREE.Vector3(it.x2, it.y2, it.z2), L = A.distanceTo(E), seg = 8, n = Math.max(4, Math.round(L / 2.1));
       const P = (t: number) => new THREE.Vector3().lerpVectors(A, E, t).setY(A.y + (E.y - A.y) * t - it.w * 4 * t * (1 - t));
       for (let k = 0; k < seg; k++) { const p0 = P(k / seg), p1 = P((k + 1) / seg); part(solids, new THREE.BoxGeometry(0.07, 0.07, p0.distanceTo(p1) + 0.05), IRON, new THREE.Matrix4().lookAt(p0, p1, UP).setPosition(p0.clone().lerp(p1, 0.5))); }
-      for (let k = 1; k < n; k++) { const p = P(k / n); lamps.push({ x: p.x, y: p.y - 0.28, z: p.z, size: 1.25, col: BULBS[(k + it.tint) % BULBS.length], fire: 0 }); }
+      for (let k = 1; k < n; k++) { const p = P(k / n); lamps.push({ x: p.x, y: p.y - 0.28, z: p.z, size: 1.25, col: look.bulbs[(k + it.tint) % look.bulbs.length], fire: 0 }); }
     }
   }
 
@@ -387,10 +469,16 @@ export function addAmbience(td: TrackData, group: THREE.Group, disp: Disp, heigh
     lamps.forEach((l, i) => { aPos.setXYZW(i, l.x, l.y, l.z, l.size); aCol.setXYZW(i, l.col[0], l.col[1], l.col[2], l.fire); });
     const mat = new THREE.PointsNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true, fog: false });
     const lp = instancedBufferAttribute(aPos), lc = varying(instancedBufferAttribute(aCol)), gq = length(uv().sub(0.5)).mul(2.0), ph = varying(hash(instanceIndex));
-    const flick = mix(1.0, sin(time.mul(11.0).add(ph.mul(40.0))).mul(0.13).add(sin(time.mul(23.0).add(ph.mul(71.0))).mul(0.07)).add(0.86), lc.w);
-    mat.positionNode = lp.xyz; mat.sizeNode = lp.w;
-    mat.colorNode = lc.xyz.mul(mix(mix(LAMP_DAY, 1.0, night), mix(GLOW_DAY, 1.0, night), lc.w)).mul(flick);
-    mat.opacityNode = pow(max(oneMinus(gq), 0.0), 2.4).mul(0.8).add(oneMinus(smoothstep(0.12, 0.26, gq)).mul(oneMinus(lc.w)));
+    // (the fourth value of its colour says what a lamp is: 0 a steady lamp, 1 the glow of a fire, 2 + p one of the running light
+    //  of the marker poles, p = its place 0 … 1 in a wave of POLE_WAVE metres)
+    const isRun = step(1.5, lc.w), isFire = step(0.5, lc.w).mul(oneMinus(isRun));
+    const flick = mix(1.0, sin(time.mul(11.0).add(ph.mul(40.0))).mul(0.13).add(sin(time.mul(23.0).add(ph.mul(71.0))).mul(0.07)).add(0.86), isFire);
+    const run = mix(1.0, pow(max(sin(lc.w.sub(2.0).sub(time.mul(POLE_HZ)).mul(6.2832)), 0.0), 3.0).mul(0.6).add(0.4), isRun);
+    // (a lamp of the running light keeps its size in the picture from POLE_NEAR metres on, out to POLE_FAR × that: the row of
+    //  lamps is what shows where the road goes, 300 m ahead it would be a row of single pixels)
+    mat.positionNode = lp.xyz; mat.sizeNode = lp.w.mul(mix(1.0, clamp(length(lp.xyz.sub(cameraPosition)).div(POLE_NEAR), 1.0, POLE_FAR), step(1.5, instancedBufferAttribute(aCol).w)));
+    mat.colorNode = lc.xyz.mul(mix(mix(LAMP_DAY, 1.0, night), mix(GLOW_DAY, 1.0, night), max(isFire, isRun))).mul(flick).mul(run);
+    mat.opacityNode = pow(max(oneMinus(gq), 0.0), 2.4).mul(0.8).add(oneMinus(smoothstep(0.12, 0.26, gq)).mul(oneMinus(isFire)));
     const sp = new THREE.Sprite(mat as never); sp.name = 'ambience:lamps'; sp.count = n; sp.frustumCulled = false; sp.renderOrder = 5;
     disp.push(mat); stats.meshes++; stats.tris += 2 * n; group.add(sp);
   }

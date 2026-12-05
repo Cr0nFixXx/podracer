@@ -77,6 +77,7 @@ if (opt.forks) {
   // what lies where on the main road, in samples and as the lap fraction the fields of a TrackDef are written in
   const what = (f: (q: Sample) => unknown) => { const o: string[] = []; let a = -1; for (let i = 0; i <= N; i++) { const on = i < N && !!f(S[i]); if (on && a < 0) a = i; if (!on && a >= 0) { o.push(`${a}–${i - 1} (${(a / N).toFixed(3)}–${((i - 1) / N).toFixed(3)})`); a = -1; } } return o.join(' ') || '–'; };
   console.log(`  ramps: ${what(q => q.ramp > 0)}\n  gaps: ${what(q => q.gap)}\n  roofed: ${what(q => q.roof > 0)}\n  tubes: ${what(q => q.zeroG)}\n  canyon: ${what(q => q.canyon)}\n  open flats: ${what(q => q.openL || q.openR)}\n  forks and merges: ${what(q => q.link >= 0)}\n  lake: ${what(q => q.lake)}`);
+  console.log(`  wide (half width over ${HW_MAX.toFixed(0)} m – an open flat: no fork there): ${what(q => q.hw > HW_MAX)}`);
   console.log(`  set pieces: ${td.setPieces.map(o => `${o.type} ${o.idx} (${(o.idx / N).toFixed(3)})`).join(' · ') || '–'}\n  obstacles: ${td.obstacles.length} · hazards: ${td.hazards.length}`);
   process.exit(0);
 }

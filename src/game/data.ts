@@ -292,15 +292,23 @@ export const TRACKS: TrackDef[] = [
     ],
   },
   {
-    // Crossover at (8.5, 6.2): seg 6→7 climbs over high glacier bridge (+18 m), seg 12→13 dives underneath (-14 m)
-    id: 'frost', name: 'Frostspalt-Ring', planet: 'Ando Prime', theme: 'ice', type: 'circuit', difficulty: 3, setPieces: { icefall: [0.47], rotor: [0.65], gate: [0.82] },
-    desc: 'Rutschige Eispisten, hohe Gletschertunnel, verzweigte Eishöhlen und eine Brücke quer über die untere Klamm.',
-    pts: [[0,0,0,34],[6,0,-4,30],[10,-2,-10,26],[13.5,-1,-14,24],[15,2.5,-6,24],[13.5,5.5,8,26],[11,6.2,18,26],[5.8,6.2,18,26],[4.5,9.5,10,28],[7.2,12,2,28],[10.5,11,-6,26],[9.2,8.4,-14,26],[8.2,3.6,-14,26],[5.2,2.8,-8,26],[2.8,5.2,-2,26],[0,7,2,28],[-2.8,5.5,4,28],[-3,2.5,2,30],[-1.5,0.8,0,34]],
-    canyons: [[0.1, 0.22], [0.45, 0.56], [0.74, 0.84]],
-    ramps: [{ at: 0.24, len: 36, h: 2.3, gap: 40 }, { at: 0.88, len: 30, h: 2, gap: 0 }],
-    shortcuts: [9],
-    obstacles: [[0.5, 0.6, 10], [0.12, 0.2, 6]],
+    // 2026-12-05 – three crossings on two levels: the high north loop (+19 … +26 m) passes over the first leg (−12 … −8 m) at
+    // (12.2, −1) and (7, −1.1), the glacier bridge (+18 m, west along z ≈ 5) over the return from the ice lake (−14 m) at (7, 5.1).
+    // The powder field lies on the east lobe (seg 5→6), the ice lake on the south lobe (pts 19 … 21). The west hairpin (pts 31 … 40)
+    // is there for the Seitenschlucht: it cuts across its inside. The Hochbahn leaves at the tip of the east lobe and joins the
+    // north loop at its height – it saves the turn back and the first crossing.
+    id: 'frost', name: 'Frostspalt-Ring', planet: 'Ando Prime', theme: 'ice', type: 'circuit', difficulty: 3, setPieces: { icefall: [0.11, 0.47], rotor: [0.65], gate: [0.705] },
+    desc: 'Fünfzehn Kilometer Eis mit drei Kreuzungen: Gletscherbrücke, Pulverschneefeld, Eissee und verzweigte Eishöhle – dazu eine Seitenschlucht im Gletscher und die Hochbahn als Nebenstrecken.',
+    pts: [[0,0,0,34],[4.8,0,-4,30],[8,-1.6,-10,26],[10.8,-0.8,-14,24],[13.6,-1.2,-12,26],[16.2,-0.5,-8,26],[17.4,2.9,-2,26],[16.4,5.2,6,26],[14.4,5.8,12,26],[12.64,4.4,16,26],[12.24,2,19,26],[12.16,-3.2,22,26],[10.4,-4.8,24,26],[8,-4.4,26,26],[6.8,-2.8,26,26],[7.2,1.2,24,26],[8.16,3.2,20,26],[8.48,5.12,18,26],[4.64,4.96,18,26],[3.6,7.6,10,28],[2.8,10,4,28],[4,12.4,-2,28],[6.8,13.2,-8,26],[9.2,12,-12,26],[9.84,9.6,-14,26],[8.64,7.84,-14,26],[7.36,6.72,-14,26],[6.56,2.88,-14,26],[4.16,2.24,-8,26],[2.24,4.16,-2,26],[0,5.6,2,28],[-2.4,6.3,4,26],[-4.8,6.5,4,26],[-7.2,6.5,4,26],[-9.4,5.9,4,26],[-10.9,4.4,3,26],[-11.2,2.4,2,26],[-10.1,0.8,1,26],[-8,0.2,0,26],[-5.6,0.1,0,28],[-3.4,0.05,0,30],[-1.5,0,0,34]],
+    canyons: [[0.095, 0.125], [0.19, 0.225], [0.345, 0.4], [0.44, 0.49], [0.6, 0.7], [0.74, 0.826]],
+    ramps: [{ at: 0.24, len: 36, h: 2.3, gap: 40 }, { at: 0.34, len: 30, h: 2, gap: 0 }],
+    shortcuts: [28],
+    obstacles: [[0.03, 0.09, 5], [0.34, 0.42, 8], [0.58, 0.64, 7]],
     arches: 6,
+    alts: [
+      { kind: 'gorge', hw: 13, pts: [[-5.767,6.544,0],[-6.54,6.05,-1],[-7.68,5.48,-0.5],[-8.77,4.84,0.5],[-9.73,4.01,1],[-10.06,2.83,2],[-9.27,1.86,3],[-8.11,1.33,3.5],[-6.89,0.97,4.5],[-5.67,0.62,5],[-4.906,0.081,0]] },
+      { kind: 'deck', hw: 13, pts: [[17.403,2.885,0],[16.66,3.48,3],[15.59,3.88,7.5],[14.48,3.71,13.5],[13.84,2.79,19],[13.74,1.65,24],[13.79,0.51,27.5],[13.81,-0.64,29],[13.78,-1.16,29.5],[13.67,-1.78,30],[13.24,-2.83,31],[12.47,-3.68,33],[11.604,-4.024,0]] },
+    ],
   },
   {
     // Crossover at (9.5, 7.2): seg 6→7 runs low through basalt gorge (-14 m), seg 12→13 crosses overhead on basalt viaduct (+18 m)
@@ -408,14 +416,23 @@ export const TRACKS: TrackDef[] = [
     ],
   },
   {
-    id: 'howler', name: 'Heulerschlucht-Sprint', planet: 'Ando Prime', theme: 'ice', type: 'sprint', difficulty: 4, setPieces: { icefall: [0.2, 0.55], gate: [0.78] },
-    desc: '80 Höhenmeter bergab durch vereiste Klammen, hohe Gletschertunnel und eine verzweigte Eishöhle.',
-    pts: [[0,0,40,34],[5,1,34,30],[8,4,28,26],[7,8,22,24],[9,11,14,26],[13,12,8,24],[16,10,2,24],[19,11,-4,26],[21,14,-10,24],[19,17,-16,24],[21,20,-22,26],[25,21,-28,28],[29,19,-34,30],[33,20,-40,34]],
-    canyons: [[0.05, 0.3], [0.38, 0.6], [0.68, 0.9]],
-    ramps: [{ at: 0.34, len: 36, h: 2.6, gap: 44 }, { at: 0.64, len: 36, h: 2.6, gap: 48 }],
-    shortcuts: [5],
+    // 2026-12-05 – 116 m downhill (+60 … −56 m) with three crossings: the way back from the east loop passes under the first
+    // descent at (7.8, 10.3), the dive to the south-east under the west bend at (1, 12.7) and under the entry of the east loop
+    // at (5.9, 19.5). The ice lake lies on the first bend (seg 2→3), the powder field on the bottom of the U (seg 25→26). The U
+    // (pts 22 … 29) is there for the Stollen: it cuts across its open side. The Hochbahn leaves before the east loop and climbs
+    // 72 m over three roads to the west leg.
+    id: 'howler', name: 'Heulerschlucht-Sprint', planet: 'Ando Prime', theme: 'ice', type: 'sprint', difficulty: 4, setPieces: { icefall: [0.2, 0.6], gate: [0.66] },
+    desc: '116 Höhenmeter bergab mit drei Kreuzungen: Eissee, vereiste Klammen, verzweigte Eishöhle und ein Pulverschneefeld im Kessel – dazu die Hochbahn über drei Fahrbahnen und ein Stollen als Nebenstrecken.',
+    pts: [[0,0,60,34],[5,0.5,54,30],[8.5,2.5,48,26],[10,6,42,26],[9,9.5,36,26],[6,11.5,30,26],[2.5,11.5,26,26],[0,13.5,22,26],[-0.5,16.5,16,26],[1.5,19,10,26],[5,19.8,6,26],[8.5,18.5,2,26],[10.5,15.5,0,26],[9,12.3,-2,26],[7.2,9.2,-4,26],[5,7,-8,26],[1.5,7.2,-14,26],[-0.8,8.6,-18,26],[-0.8,11,-22,26],[2.2,13.8,-28,26],[3.8,16.3,-31,26],[5.8,17.4,-33,26],[6,21,-36,26],[6.3,24,-38,26],[7.6,26.6,-40,26],[9.6,27.9,-42,26],[14.2,28.2,-44,26],[16.6,27,-46,26],[17.9,24.4,-48,26],[18,21.4,-50,26],[17.4,18.6,-52,28],[18.2,15.6,-54,30],[20.5,13.5,-56,34]],
+    canyons: [[0.05, 0.11], [0.18, 0.27], [0.36, 0.44], [0.55, 0.62], [0.9, 0.97]],
+    ramps: [{ at: 0.27, len: 36, h: 2.6, gap: 44 }, { at: 0.955, len: 36, h: 2.6, gap: 48 }],
+    shortcuts: [],
     obstacles: [[0.15, 0.25, 6], [0.45, 0.55, 6], [0.75, 0.85, 5]],
     arches: 10,
+    alts: [
+      { kind: 'deck', hw: 13, pts: [[2.33,19.455,0],[3.19,19.09,11],[4.62,18.54,11.5],[6.02,17.94,13.5],[6.54,17.7,14],[7.4,17.28,15.5],[8.73,16.54,17.5],[9.97,15.64,23],[10.38,15.23,23],[10.89,14.44,20],[10.82,12.96,25],[9.84,11.81,45],[8.58,10.94,64.5],[8.09,10.65,71.5],[7.72,10.45,72],[7.24,10.21,70.5],[5.86,9.55,50.5],[4.47,8.93,31],[3.08,8.29,14],[2.468,7.591,0]] },
+      { kind: 'mine', hw: 13, pts: [[5.81,23.415,0],[6.75,23.53,-37.5],[7.9,23.18,-41],[9.03,22.78,-45.5],[10.22,22.63,-50],[11.38,22.92,-54.5],[12.39,23.56,-58],[13.3,24.34,-60.5],[14.19,25.15,-62],[15.17,25.85,-63],[16.31,26.18,-64.5],[17.43,25.8,-66.5],[18.013,25.116,0]] },
+    ],
   },
   {
     // High-speed refinery overpass crossover at (11, 10.5)

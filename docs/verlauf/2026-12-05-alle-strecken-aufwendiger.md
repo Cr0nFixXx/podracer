@@ -10,8 +10,8 @@ Vorlage sind die beiden Oovo-IV-Strecken (Protokoll [Next-Gen-Grafik und Oovo IV
 ## Stand je Welt
 | Welt | Strecken | Stand |
 |---|---|---|
-| Tatooine | Boonta-Kessel, Dünenpass, Mos-Espa-Arena | **fertig** (dieser Commit) |
-| Ando Prime | Frostspalt-Ring, Heulerschlucht-Sprint | offen |
+| Tatooine | Boonta-Kessel, Dünenpass, Mos-Espa-Arena | **fertig** (Commit `5a1eadb`) |
+| Ando Prime | Frostspalt-Ring, Heulerschlucht-Sprint | **fertig** (zweiter Commit) |
 | Vulkanwelt | Magma-Inferno + neuer Sprint | offen |
 | Dschungelmond | Dschungelfluss-Sprint + neuer Rundkurs | offen |
 | Aquilaris | Küstenlauf + neuer Sprint | offen |
@@ -28,6 +28,10 @@ Vorlage sind die beiden Oovo-IV-Strecken (Protokoll [Next-Gen-Grafik und Oovo IV
 | Atmosphäre Tatooine | **Rennlager** am offenen Streckenrand, **Ausgucke** auf den Schluchträndern (auch der Seitenschluchten) | ein Renntag in der Wüste: Zelte, Wimpel, Lichterketten, Feuer |
 | Kein Rotor, keine Schleuse neben einer Nebenstrecke | Set-Pieces liegen außerhalb der Hauptstrecken-Stücke, die eine Nebenstrecke umgeht | ein Gegner, der dort hineinfliegt, verliert ≈ 5 s – die Nebenstrecke wäre dann 6–9 s schneller statt 2–5 s |
 | Neue Streckennamen | eigene Namen, keine Namen oder Level eines bestehenden Spiels | Vorgabe des Projekts |
+| Länge der Ando-Prime-Strecken | beide ≈ 15 km (Tatooine: ≈ 13,5 km) | drei Kreuzungen und dazu eine eigene Schleife, in deren Innerem Seitenschlucht bzw. Stollen Platz haben |
+| Atmosphäre Ando Prime | Rennlager und Ausgucke im Zeug einer Expedition (Schneekuppeln statt Zelten), **Schneestangen mit Lauflicht** an der offenen Strecke, **Polarlicht** am Nachthimmel | eine Rennstrecke im Schnee braucht Markierungen; das Polarlicht sieht man von jeder Stelle der Strecke |
+| Hochbahn der Heulerschlucht | die lange Variante (2860 m, +3,3 s) statt der kurzen (1910 m, +4,9 s) | der Auftrag will „längere Alternativwege"; der Gewinn bleibt im Ziel von 2–5 s |
+| Abstand der Schneestangen zur Fahrbahn | 9 m wie alles aus `ambience.ts`; dafür werden ihre Lampen ab 60 m nicht mehr kleiner gezeichnet | auf offenem Grund fliegt ein Pod über den Fahrbahnrand hinaus – durch eine Stange soll er nicht fliegen |
 
 ## Werkzeuge und Builder (für alle Welten)
 - **`kind: 'gorge'`** in `TrackDef.alts` (`trackBuilder.ts`): gebaut wie ein Stollen ohne Dach – zwischen den beiden Stellen, an denen die Route 26 m von der Hauptstrecke weg ist, steigen Schluchtwände auf 80 % der Wandhöhe der Welt. Abstand zu jeder anderen Fahrbahn wie beim Stollen.
@@ -67,3 +71,36 @@ Lager und Ausgucke bei vollen Details (1,6): Boonta 15 + 19 · Dünenpass 18 + 1
 - Gabelungen direkt hinter einem Tunnel oder einer Brücke (Boonta: beide Nebenstrecken; Dünenpass: Stollen; Mos Espa: Stollen gleich hinter der Grand-Prix-Brücke) – die Pfeiltafel steht dort näher oder weiter weg als üblich.
 - Lager und Ausgucke in Bewegung (Wimpel, Flammen, Flackern), auf „Ultra" und mit Schatten; die Bildrate.
 - Pfeiltafel auf dem Schluchtrand und am Brückenausleger: nur über die Unit-Prüfungen, nicht als Bild.
+
+## Ando Prime
+### Was gebaut wurde
+1. **Frostspalt-Ring** (Rundkurs, 9,5 → 15,0 km, 1 → 3 Kreuzungen): Start nach Osten, hinab in die Eishöhlen-Ebene, Ostschleife mit dem Pulverschneefeld, hohe Nordschleife zweimal über die eigene erste Gerade, Gletscherbrücke nach Westen, Südschleife mit dem Eissee, unter der Brücke zurück, verzweigte Eishöhle, weite Westkehre. **Seitenschlucht** 1590 m quer durch das Innere der Westkehre, **Hochbahn** 1612 m von der Spitze der Ostschleife hinauf auf die Nordschleife (spart die Kehre und die erste Kreuzung), Abkürzung 748 m statt 988 m.
+2. **Heulerschlucht-Sprint** (Sprint, 7,2 → 14,8 km, 0 → 3 Kreuzungen): 116 Höhenmeter bergab. Eissee in der ersten Kurve, drei Schleifen über- und untereinander, zum Schluss ein U-förmiger Kessel mit dem Pulverschneefeld, Zielsprung. **Hochbahn** 2860 m – sie steigt 72 m und kreuzt drei Fahrbahnen –, **Stollen** 1828 m quer über die offene Seite des Kessels. Keine Abkürzung.
+3. **Rennlager auf Ando Prime** (`ambience.ts`, Bausatz `ice`): dieselben Plätze wie auf Tatooine, aber im Zeug einer Expedition – **Schneekuppeln** mit Vorbau und erleuchtetem Eingang statt Zelten, Fässer und Kisten, Masten aus Metall mit Wimpeln in Orange, Rot, Gelb und Blau, Lichterketten in Kaltweiß, Eisblau, Bernstein und Seegrün, eine Feuerschale.
+4. **Ausgucke** wie auf Tatooine auf den Rändern der Schluchten und der Seitenschlucht, in den Farben des Bausatzes.
+5. **Schneestangen:** an jeder offenen Seite der Hauptstrecke alle 48 m (unter „Details" 1,25: alle 96 m) eine orange-schwarz gestreifte Stange 9,6 m hinter dem Fahrbahnrand, oben eine Lampe – links bernstein, rechts seegrün. Die Lampen blitzen nacheinander auf: ein **Lauflicht**, das der Strecke mit 240 m/s vorausläuft. Steht am Fahrbahnrand eine Felsreihe (fast überall), ragt die Stange 2,4 m über die Felsen.
+6. **Polarlicht** (`sky.ts`): bei Nacht drei Vorhänge am Himmel – unten scharf und grün, nach oben violett auslaufend, in Strahlen gezogen, langsam wandernd. Es kommt und geht mit den Sternen; Wolken verdecken es.
+
+### Zahlen
+| Strecke | Länge | Nebenstrecke | Länge / umgangen | Gewinn (Pod 0 / 3 / 7) |
+|---|---|---|---|---|
+| Frostspalt | 15,02 km | Seitenschlucht | 1590 m / 2028 m | +2,4 / +2,7 / +3,1 s |
+| | | Hochbahn | 1612 m / 2088 m | +3,7 / +3,9 / +4,1 s |
+| | | Abkürzung | 748 m / 988 m | +0,8 / +0,3 s / nicht genommen |
+| Heuler | 14,79 km | Hochbahn | 2860 m / 3188 m | +3,3 / +3,4 / +3,3 s |
+| | | Stollen | 1828 m / 2248 m | +2,4 / +3,5 / +2,6 s |
+
+Bei vollen Details (1,6): Frostspalt 18 Lager, 17 Ausgucke, 298 Schneestangen · Heuler 16 Lager, 10 Ausgucke, 237 Schneestangen. Gebaut als 7 Draw-Calls und 55 700 (Frostspalt) bzw. 43 300 Dreiecke (bei Details 0,4: 20 600 / 14 600). Das Polarlicht kostet keinen Draw-Call (es steht im Shader der Himmelskuppel).
+
+### Geprüft
+- `npm run check` grün: 237 Unit-Prüfungen (neu: `ambience: Ando Prime …`; die `alts:`-Prüfungen gelten jetzt auch für beide Eis-Strecken), Pod-Audit, Simulation aller 13 Strecken. Zwei alte Prüfungen hingen an festen Stellen des alten Frostspalt-Rings und messen jetzt woanders: Tempo im Pulverschnee auf dem (ebeneren) Feld der Heulerschlucht, Rutschen auf Eis auf dem ruhigsten Schneestück der Strecke.
+- Simulation Heulerschlucht über 150 s: Hochbahn und Stollen je 5 × genommen und 5 × am Ende wieder verlassen, kein Ausfall.
+- Im Harness (WebGPU, Laptop, Standbilder, Stufe „Hoch"): Frostspalt bei Nacht – Polarlicht über der Strecke, Lauflicht der Schneestangen, ein Lager aus der Nähe (Schneekuppel mit Lichtschein im Eingang, Feuerschale, Lichterkette) · Heulerschlucht bei Tag – Gabelung zum Stollen mit Flutlichtmast, Portal, Stollen innen, Hochbahn auf Pfeilern · Frostspalt bei Tag – offene Strecke in der Westschleife mit einer Schneestange (dunkle Streifen, Lampe gut zu sehen).
+
+### Nicht geprüft
+- Von Hand gefahren ist nichts: ob der 72-m-Buckel der Heuler-Hochbahn fair ist; ob man den Abzweig zum Stollen im Kessel findet (er liegt 160 m vor dem Pulverschneefeld).
+- Das Lauflicht und das Polarlicht in Bewegung (nur Standbilder), auf „Ultra" und bei voller Auflösung; das Polarlicht hinter Wolken und bei Schneefall.
+- Heulerschlucht bei Nacht; Seitenschlucht und Hochbahn des Frostspalt-Rings als Bild; die Schneestangen bei Tag nur an einer Stelle.
+- Die Abkürzung des Frostspalt-Rings bringt wenig (+0,3 … +0,8 s), Pod 7 nimmt sie nicht.
+- Im Frostspalt-Ring nahm in der 45-s-Simulation kein Gegner die Seitenschlucht (das Feld erreicht sie in der Zeit nicht); eine längere Simulation dieser Strecke steht aus.
+
