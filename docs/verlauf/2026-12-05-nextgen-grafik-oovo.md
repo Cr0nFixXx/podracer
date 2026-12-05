@@ -332,7 +332,7 @@ Auftrag: „feiner aufwirbelnder mondstaub".
 | Boonta an 6 % Steigung (`plough_232_0_120_1.6_1`, auch von der Seite) | die Staubfahne steht über dem Sand |
 | Messung im Harness | nach 1,6 s mit zwei Gegnern 4983 von 7100 Plätzen belegt. Das Harness wirft 1,5-mal so viel wie das Spiel (es ruft `updateVisuals` zusätzlich auf) |
 
-**Nicht geprüft:** Bewegung – gesehen wurden Standbilder aus der echten Spielschleife: ob der Wirbel in Bewegung als Wirbel wirkt · Bildrate · „Ultra" am Gaming-PC · der kalte Ton im Stationstunnel der Abkürzung (nur die Unit-Prüfung) · ein volles Feld von acht Pods dicht beieinander am Start (der Pool überschreibt dann die ältesten Partikel).
+**Nicht geprüft:** Bewegung – gesehen wurden Standbilder aus der echten Spielschleife: ob der Wirbel in Bewegung als Wirbel wirkt · Bildrate · „Ultra" am Gaming-PC · ein volles Feld von acht Pods dicht beieinander am Start (der Pool überschreibt dann die ältesten Partikel).
 
 **Nicht gemacht:** Staubfahnen der Gegner jenseits von 62 m auf den anderen Welten (siehe oben, `TODO.md`).
 
@@ -355,4 +355,19 @@ Auftrag: „mehr atmosphere, mehr beklemmung" und „feiner aufwirbelnder mondst
 | Bilder im eingebauten Browser, Rundkurs, Erzkaverne (`plough_7400_0_120_1.6_2`) | WebGPU bei voller Auflösung und WebGL2 bei Standard-Auflösung: warme Striche in der ganzen Höhle, 1035 lebende im Harness (das 1,5-mal so viel wirft wie das Spiel); auch von schräg oben angesehen. Konsole ohne Fehler |
 | `npm run check` | grün: 233 Unit-Prüfungen, Pod-Audit, alle 13 Strecken |
 
-**Nicht geprüft:** Bewegung – ob die Striche bei 120 m/s als Staub wirken oder als Funkenregen stören · Stollen und Höhlenabzweig (Nebenstrecken; derselbe Code, kein eigenes Bild) · Bildrate · „Ultra" am Gaming-PC.
+**Nicht geprüft:** Bewegung – ob die Striche bei 120 m/s als Staub wirken oder als Funkenregen stören · Bildrate · „Ultra" am Gaming-PC.
+
+### Nachtrag – Push und letzte Kontrollbilder
+Auftrag: „pushe das ganze. und mach mit den letzten schritten weiter."
+
+- **Gepusht:** `nextgen-g` nach GitHub (`00d36b6..3c7686f`), danach dieser Nachtrag. Der Token des Nutzers wurde nur für den Befehl benutzt, nirgends gespeichert.
+- **Kontrollbilder auf den Nebenwegen des Rundkurses** (bisher „Nicht geprüft"). Der `plough_`-Blick des Harness fährt nur die Hauptstrecke; für die Nebenwege lief dieselbe Spielschleife im Browser von Hand (Pod auf Weg und Sample gesetzt, 1,6 s bei 110 m/s, auf der Mittellinie gehalten):
+
+  | Weg | Bild |
+  |---|---|
+  | Abkürzung, Stationstunnel (Weg 1, Sample 172) | Mondstaub in kaltem Grau, kein Staub in der Luft – richtig, dort ist kein Bergwerk |
+  | Stollen (Weg 3, Sample 330) | warmer Mondstaub und warme Striche in der Luft |
+  | Höhlenabzweig der Erzkaverne (Weg 4, Sample 155) | warmer Mondstaub und warme Striche in der Luft |
+
+  Konsole ohne Fehler. Ein erster Lauf auf Weg 1 endete an einem Hindernis (Sample 185, 4 m neben der Mitte): der Pod stand, also kein Staub.
+- **Weiter offen:** nur, was der Nutzer am Gaming-PC fahren oder entscheiden muss (`TODO.md` Abschnitt 10).
