@@ -35,3 +35,15 @@ Zweig: **`nextgen-g`** (Vorgabe des Nutzers: „arbeite ausschließlich in der b
 
 **Geprüft:** `npm run check` grün · Bild im eingebauten Browser, echtes WebGPU (Intel UHD 620): Dünenpass, Sonde tief über den Dünen mit 22° Blickwinkel – verstreute helle Körner im Nahfeld, zur Ferne auslaufend; Aquilaris im Regen – nasse Piste spiegelt das Startportal, keine Fehler in der Konsole.
 **Nicht geprüft:** Glitzern in Bewegung (nur Standbild) · Schnee, Eis, Mondstaub, Kristall im Bild (gleicher Shader, nur Dünen angesehen) · Bildrate.
+
+### 2 – Rauch und Staub
+- **Drei Arten, ein Partikel zu zeichnen** (`particles.ts`, letzter Wert von `Pool.spawn`): Scheibe wie bisher (Klumpen, Tropfen, Glühen) · **Schwade** – zwei Oktaven Rauschen fressen die Scheibe an, mit dem Alter stärker, jedes Partikel anders gedreht; im weichen Pool wie eine Kugel von der Sonne schattiert (nie heller als die eigene Farbe) · **Strich** – Funken werden entlang ihrer Bahn über den Bildschirm gezogen (≈ 1/36 s Belichtung).
+- **Staubfahne der Pods** in drei Schichten: Schwaden wie bisher, dazu feine Körner auf kurzen Wurfbahnen und ein dünner Schleier, der drei Sekunden in der Luft stehen bleibt. **Gischt:** einzelne Tropfen im Nebel. **Rauch** beschädigter Triebwerke: jede zweite Wolke hinterlässt eine größere, langsame Schwade (ein Band statt einer Perlenkette). **Explosion:** ausgefranster Feuerball, Rauchsäule über dem Wrack (vier Sekunden), brennende Fetzen auf langen Bögen.
+- **Weiche Kanten** ab Shader-Details 1 und Partikelmenge 1 („Hoch", „Ultra"): wo ein Partikel in Boden, Wand oder Pod schneidet, blendet es über 0,2–2 m aus statt in einer Linie zu enden – eine gemeinsame Kopie der Szenentiefe je Bild.
+- **Größen-Deckel:** bisher höchstens 7 % der Bildhöhe in jeder Entfernung – jede Schwade weiter weg war derselbe kleine Ball. Nah an der Kamera bleibt er (Schutz vor bildfüllendem Overdraw), ab 10 m öffnet er auf 10 %, auf „Ultra" auf 15 %.
+- **Pools:** bis Partikelmenge 1 wie bisher; „Ultra" (Menge 1,5): 5200 weiche + 4200 glühende statt 2200 + 3200.
+- **Shader-Details 0 („Niedrig")** zeichnet und erzeugt genau das Bisherige.
+- **Werkzeug:** Harness-Abfrage `sd=0|1|2` (Shader-Details) für Vorher/Nachher-Bilder.
+
+**Geprüft:** `npm run check` grün · Bilder im eingebauten Browser: Boonta, Verfolgerkamera und Seitenkamera – vorher (`sd=0`) zwei blasse Streifen, nachher unregelmäßige, schattierte Wolken mit Körnern; Rammen – Funken als dünne Striche; Explosion in drei Zeitschritten; Eiswelt mit „Ultra" (Kaskaden-Schatten, SSR, AO, weiche Kanten) – Schneefahne, keine Konsolenfehler; dasselbe unter WebGL2 (`&webgl`) – Tiefenkopie läuft, gleiches Bild.
+**Nicht geprüft:** Bildrate (Deckel und Pools kosten Füllrate – auf dem Laptop nicht messbar) · der stehende Schleier aus Sicht eines Verfolgers in einem ganzen Feld (nur zwei Gegner im Bild) · Gischt-Tropfen und Sturm-Schwaden im Bild.

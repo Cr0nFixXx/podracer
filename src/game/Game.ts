@@ -205,7 +205,7 @@ export class Game {
     this.scene.add(this.world.group);
 
     // particles
-    this.particles = new Particles(gfx.particles, this.td.snow ? 1400 : 0); // (a powder field: room for the snow the pods plough up)
+    this.particles = new Particles(gfx.particles, this.td.snow ? 1400 : 0, gfx.shaderDetail ?? 1); // (a powder field: room for the snow the pods plough up)
     this.particles.initAmbient(theme.ambient, build.wind, Math.max(1, build.ambMax / 0.45), build.methane ? METHANE.rain : undefined);
     // 2026-11-23 (user): on Malastare it rains methane – green drops, wetness, spray, lightning and lens drops; the boost sets it alight
     if (build.methane) { this.methaneSpray = new THREE.Color(0.5, 0.72, 0.3); this.methaneFlame = new THREE.Color(METHANE.flame).multiplyScalar(1.25); this.sky.uniforms.flashCol.value.setRGB(...METHANE.flash); }
@@ -601,6 +601,8 @@ export class Game {
 
   updateVisuals(dt = 0.016) {
     this.particles.setFrameDt(dt);
+    // 2026-12-05: the billows of dust and smoke are shaded by the sun – as far as there is direct light (not at night, in a storm, under a roof)
+    this.particles.setLight(this.sunDir, (this.sunBaseI - 0.9) / 1.8 * (1 - this.cover));
     const camPos = this.camera.position;
     // Session 16 – zero-G: drifting star dust in the tube streaks past the camera (sense of speed and of floating)
     { const pl = this.player;
@@ -763,7 +765,7 @@ export class Game {
           // glowing embers over lava, next to nothing on bare ice and metal decks
           if (wet || wk === 'spray') this.particles.spray(this.tmpV, this.tmpV2, sp, (wet ? this.wet : 0.9) * (p.isPlayer ? 1 : 0.85) * near, wet && this.methaneSpray ? this.methaneSpray : undefined);
           else if (wk !== 'none') {
-            this.particles.trail(this.tmpV, this.tmpV2, wkCol ?? this.tmpC, sp, (wkCol ? aD / Math.max(0.35, this.dustAmt) : aD) * powder);
+            this.particles.trail(this.tmpV, this.tmpV2, wkCol ?? this.tmpC, sp, (wkCol ? aD / Math.max(0.35, this.dustAmt) : aD) * powder, near);
             if (wk === 'embers' && this.particles.chance(0.22)) this.particles.sparks(this.tmpV, UP, p.vel, 2);
           }
           if (plough > 0.06 && (p.isPlayer || dist < 160)) { // at the nose of the engine, in the upper half of the snow it hits

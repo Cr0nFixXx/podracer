@@ -1,12 +1,24 @@
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
+import { macroTexture } from './textures';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { cameraViewMatrix, dot, normalize, vec2, clamp, color, cos, exp, float, fract, hash, instanceIndex, instancedBufferAttribute, length, max: tslMax, min: tslMin, mix, oneMinus, positionView, pow, sin, smoothstep, step, uniform, uv, varying, vec3, vec4 } = TSL;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type N = any;
+const { cameraFar, cameraNear, cameraViewMatrix, dot, normalize, vec2, clamp, color, cos, exp, float, fract, hash, instanceIndex, instancedBufferAttribute, length, max: tslMax, min: tslMin, mix, oneMinus, perspectiveDepthToViewZ, positionView, pow, sin, smoothstep, sqrt, step, texture, uniform, uv, varying, vec3, vec4, viewportDepthTexture } = TSL;
 
 /** Soft round disc with early edge falloff (no square corners). */
 const softDisc = () => pow(tslMax(oneMinus(length(uv().sub(0.5)).mul(2.0)), 0.0), 1.7);
+
+/** 2026-12-05 – how a particle is drawn (the last value of `Pool.spawn`). Shader detail 0 draws every one as the plain disc.
+ *  - `DISC` (0): the soft round disc – clumps, drops, glow.
+ *  - 0 … 1 (`PUFF` = 1): a billow – the disc is eaten away by noise, more as it ages, each one turned differently, and it is shaded
+ *    like a ball lit by the sun. Dust, smoke, spray, snow powder, flames.
+ *  - `STREAK` (−1): a spark – drawn out along its path across the screen (as a camera with an open shutter sees it). */
+export const DISC = 0, PUFF = 1, STREAK = -1;
+/** What the two pools share: the sun for the shading of the billows, the camera's velocity for the streaks, ONE copy of the scene depth. */
+interface PoolFx { detail: number; big: boolean; sun: N; lit: N; camVel: N; depth: N | null }
 
 /**
  * High-speed, clear-sightline particle pools (WebGPU + WebGL2):
@@ -28,10 +40,10 @@ class Pool {
   private attrs: THREE.InstancedBufferAttribute[];
   private uTime = uniform(0);
   sprite: THREE.Sprite; mat: THREE.PointsNodeMaterial;
-  constructor(max: number, additive: boolean) {
+  constructor(max: number, additive: boolean, fx: PoolFx) {
     this.max = max;
     const mk = () => { const at = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); at.setUsage(THREE.DynamicDrawUsage); return at; };
-    this.aPos = mk(); this.aVel = mk(); this.aC0 = mk(); this.aC1 = mk(); this.aMisc = mk(); // (p0,t0) (v0,life) (c0,alpha) (c1,drag) (s0,s1,grav,-)
+    this.aPos = mk(); this.aVel = mk(); this.aC0 = mk(); this.aC1 = mk(); this.aMisc = mk(); // (p0,t0) (v0,life) (c0,alpha) (c1,drag) (s0,s1,grav,style)
     this.attrs = [this.aPos, this.aVel, this.aC0, this.aC1, this.aMisc];
     const mat = new THREE.PointsNodeMaterial({
       transparent: true, depthWrite: false, alphaTest: 0.012,
@@ -41,21 +53,80 @@ class Pool {
     const age = this.uTime.sub(A.w), life = tslMax(B.w, float(1e-4)), t = clamp(age.div(life), 0.0, 1.0);
     const alive = step(float(0.0), age).mul(step(age, B.w.sub(1e-5)));
     const k = tslMax(C1.w, float(0.02)), f1 = oneMinus(exp(k.negate().mul(age))).div(k);
-    mat.positionNode = A.xyz.add(B.xyz.mul(f1)).sub(vec3(0, 1, 0).mul(M.z.mul(age.sub(f1)).div(k)));
+    const path: N = A.xyz.add(B.xyz.mul(f1)).sub(vec3(0, 1, 0).mul(M.z.mul(age.sub(f1)).div(k)));
+    const size: N = mix(M.x, M.y, t);
     // Strict camera-plane guard: zero size behind/at camera, max ~16% viewport height when close -> 0 overdraw lag!
     const vz = positionView.z.negate();
-    const rawSz = mix(M.x, M.y, t).mul(1.45).mul(alive);
-    const maxWorldSz = tslMax(vz.sub(1.1), float(0.0)).mul(additive ? 0.16 : 0.14);
-    mat.sizeNode = tslMin(rawSz, maxWorldSz).mul(step(float(1.2), vz));
+    // (2026-12-05, shader detail ≥ 1: the cap – 7 % of the picture's height – made every billow further away than a few metres the same
+    //  small ball, a wake read as a string of beads. Close to the camera it stays; from 10 m it opens to 10 %, with `big` to 15 %.)
+    const capNear = additive ? 0.16 : 0.14, capFar = fx.detail < 1 ? capNear : fx.big ? 0.3 : 0.2;
+    const maxWorldSz = tslMax(vz.sub(1.1), float(0.0)).mul(fx.detail < 1 ? float(capNear) : mix(float(capNear), float(capFar), smoothstep(10.0, 36.0, vz)));
     const nearFade = smoothstep(additive ? 2.0 : 3.0, additive ? 6.0 : 8.5, vz); // Session 17: the player's own dust / spray was invisible (faded out up to 12 m)
-    const c = varying(vec4(mix(C0.xyz, C1.xyz, t), C0.w.mul(tslMin(t.mul(8.0), float(1.0))).mul(oneMinus(t)).mul(alive)));
-    mat.colorNode = c.xyz;
-    mat.opacityNode = c.w.mul(softDisc()).mul(nearFade);
+    const fadeIO: N = C0.w.mul(tslMin(t.mul(8.0), float(1.0))).mul(oneMinus(t)).mul(alive);
+    if (fx.detail < 1) { // shader detail 0: every particle is the plain soft disc of before (nothing here costs more than it did)
+      mat.positionNode = path;
+      mat.sizeNode = tslMin(size.mul(1.45).mul(alive), maxWorldSz).mul(step(float(1.2), vz));
+      const c = varying(vec4(mix(C0.xyz, C1.xyz, t), fadeIO));
+      mat.colorNode = c.xyz;
+      mat.opacityNode = c.w.mul(softDisc()).mul(nearFade);
+    } else {
+      // ---- 2026-12-05: billows, streaks, soft edges (see DISC / PUFF / STREAK) ----
+      const puff: N = clamp(M.w, 0.0, 1.0), streak: N = step(M.w, float(-0.5));
+      const s1: N = hash(instanceIndex), s2: N = hash(instanceIndex.add(7919)), ph: N = s1.mul(6.2832);
+      // a billow drifts on the eddies of the air: a small closed-form swirl that grows from nothing (no state, as the rest of the path)
+      const swirl: N = vec3(sin(age.mul(1.9).add(ph)), sin(age.mul(1.3).add(ph.mul(1.7))).mul(0.55), cos(age.mul(1.6).add(ph.mul(2.3))))
+        .mul(size.mul(0.16)).mul(puff).mul(tslMin(age.mul(1.5), float(1.0)));
+      mat.positionNode = path.add(swirl);
+      // a streak: the particle's velocity against the camera's, across the screen (the same construction as the rain streaks)
+      const eK: N = oneMinus(k.mul(f1)); // = e^(-k·age)
+      const velW: N = B.xyz.mul(eK).sub(vec3(0, 1, 0).mul(M.z.mul(oneMinus(eK)).div(k))).sub(fx.camVel);
+      const pV: N = positionView, vV: N = cameraViewMatrix.mul(vec4(velW, 0.0)).xyz;
+      const sdir: N = pV.xy.mul(vV.z).sub(vV.xy.mul(pV.z));
+      const rHat: N = normalize(pV), vPerp: N = vV.sub(rHat.mul(dot(vV, rHat)));
+      const stretch: N = mix(float(1.0), clamp(length(vPerp).mul(0.028).div(tslMax(size, float(0.02))), 1.0, 7.0), streak); // ≈ 1/36 s of exposure
+      mat.sizeNode = tslMin(size.mul(stretch).mul(1.45).mul(alive), maxWorldSz).mul(step(float(1.2), vz));
+      // per particle, the same at its four corners: colour + alpha · (billow, age, streak, stretch) · (turn, place in the noise) · (sun, soft length)
+      const c = varying(vec4(mix(C0.xyz, C1.xyz, t), fadeIO.div(sqrt(stretch)))); // (a longer streak is not a brighter spark)
+      const vK = varying(vec4(puff, t, streak, stretch));
+      const ang: N = ph.add(age.mul(s2.sub(0.5)).mul(0.9));
+      const vR = varying(vec4(cos(ang), sin(ang), s1.mul(7.31), s2.mul(5.17)));
+      const vS = varying(vec4(cameraViewMatrix.mul(vec4(fx.sun, 0.0)).xyz, clamp(size.mul(0.3), 0.2, 2.0)));
+      const vD = varying(normalize(sdir.add(vec2(1e-4, 0.0))));
+
+      const q: N = uv().sub(0.5), r: N = length(q).mul(2.0);
+      const disc: N = pow(tslMax(oneMinus(r), 0.0), 1.7);
+      // the billow: two octaves of the tiling noise, turned with the particle; the threshold climbs with age – it frays, then dissolves
+      const qr: N = vec2(q.x.mul(vR.x).sub(q.y.mul(vR.y)), q.x.mul(vR.y).add(q.y.mul(vR.x)));
+      const mt = macroTexture();
+      const n1: N = texture(mt, qr.mul(0.42).add(vR.zw)).r, n2: N = texture(mt, qr.mul(1.15).add(vR.wz).add(vK.y.mul(0.12))).g;
+      // (a bell without a core, and the noise decides more than the radius: overlapping billows run into one cloud instead of
+      //  standing side by side as balls)
+      // (a glowing billow is a flame: ragged from the first moment – as a full bell it is an orange ball)
+      const body: N = oneMinus(smoothstep(0.0, 1.0, r)), erode: N = additive ? mix(float(0.3), float(0.72), vK.y) : mix(float(0.1), float(0.6), vK.y);
+      const billow: N = clamp(body.mul(n1.mul(0.6).add(n2.mul(0.4)).mul(additive ? 1.8 : 1.4).add(additive ? 0.2 : 0.3)).sub(erode).div(oneMinus(erode)), 0.0, 1.0);
+      const along: N = dot(q, vD), across: N = dot(q, vec2(vD.y.negate(), vD.x));
+      const line: N = pow(tslMax(oneMinus(across.abs().mul(3.4).mul(vK.w)), 0.0), 1.7).mul(oneMinus(smoothstep(0.2, 0.5, along.abs())));
+      const shape: N = mix(mix(disc, billow, vK.x), line, vK.z);
+      if (additive) mat.colorNode = c.xyz; // glowing: no shading
+      else {
+        // shaded like a ball in the sun (never brighter than the colour it was given – unlit sprites already over-expose on bright
+        // worlds): half-Lambert on a noise-roughened sphere normal; looking towards the sun the thin rim lets the light through
+        const nrm: N = normalize(vec3(q.mul(1.3).add(vec2(n1, n2).sub(0.5).mul(1.6)), sqrt(tslMax(oneMinus(r.mul(r)), 0.0)).mul(0.6).add(0.5)));
+        const lit: N = dot(nrm, vS.xyz).mul(0.5).add(0.5);
+        const through: N = pow(tslMax(vS.z.negate(), 0.0), 2.0).mul(oneMinus(billow)).mul(0.45);
+        mat.colorNode = c.xyz.mul(mix(float(1.0), clamp(mix(float(0.5), float(1.0), lit).add(through), 0.0, 1.0), fx.lit.mul(vK.x)));
+      }
+      let op: N = c.w.mul(shape).mul(nearFade);
+      // soft edges: where a particle cuts into the ground, a wall or a pod it fades over `soft length` instead of ending in a line
+      if (fx.depth) op = op.mul(clamp(perspectiveDepthToViewZ(fx.depth, cameraNear, cameraFar).negate().sub(positionView.z.negate()).div(vS.w), 0.0, 1.0));
+      mat.opacityNode = op;
+    }
     this.mat = mat;
     this.sprite = new THREE.Sprite(mat); this.sprite.count = 0; this.sprite.frustumCulled = false;
     this.sprite.renderOrder = additive ? 5 : 4;
   }
-  spawn(p: THREE.Vector3, v: THREE.Vector3, life: number, s0: number, s1: number, c0: THREE.Color, c1: THREE.Color, a: number, drag: number, grav: number) {
+  /** `style`: `DISC`, `STREAK` or how much of a billow it is (0 … `PUFF`) */
+  spawn(p: THREE.Vector3, v: THREE.Vector3, life: number, s0: number, s1: number, c0: THREE.Color, c1: THREE.Color, a: number, drag: number, grav: number, style = DISC) {
     const i4 = this.head * 4; this.head = (this.head + 1) % this.max;
     if (this.dirty === 0) this.dirtyStart = i4 / 4; if (this.dirty < this.max) this.dirty++;
     const P = this.aPos.array as Float32Array, V = this.aVel.array as Float32Array, A0 = this.aC0.array as Float32Array, A1 = this.aC1.array as Float32Array, M = this.aMisc.array as Float32Array;
@@ -63,7 +134,7 @@ class Pool {
     V[i4] = v.x; V[i4 + 1] = v.y; V[i4 + 2] = v.z; V[i4 + 3] = life;
     A0[i4] = c0.r; A0[i4 + 1] = c0.g; A0[i4 + 2] = c0.b; A0[i4 + 3] = a;
     A1[i4] = c1.r; A1[i4 + 1] = c1.g; A1[i4 + 2] = c1.b; A1[i4 + 3] = drag;
-    M[i4] = s0; M[i4 + 1] = s1; M[i4 + 2] = grav;
+    M[i4] = s0; M[i4 + 1] = s1; M[i4 + 2] = grav; M[i4 + 3] = style;
   }
   update(dt: number) {
     this.time += dt; this.uTime.value = this.time;
@@ -120,13 +191,26 @@ export class Particles {
   private ambFade = uniform(1); // 0 under roofs (tunnels, covered shortcuts)
   private ambVel = uniform(new THREE.Vector3()); private prevCam = new THREE.Vector3(); private camSet = false; private ambN = 1;
   group = new THREE.Group();
-  /** `extraAlpha`: more room in the soft (non-glowing) pool – a track with a powder field needs it for the snow the pods plough up */
-  constructor(amount: number, extraAlpha = 0) {
-    this.amount = amount;
-    this.add = new Pool(Math.min(3200, Math.floor(2400 * amount) + 300), true);
-    this.alpha = new Pool(Math.min(2200, Math.floor(1600 * amount) + 300) + Math.floor(extraAlpha * Math.min(1, amount)), false);
+  private sun = uniform(new THREE.Vector3(0, 1, 0)); private lit = uniform(1);
+  /** Shader detail ≥ 1: the fine layers (grains in the dust, droplets in the spray, the veil that stays in the air, the second billow of
+   *  smoke). With shader detail 0 the emitters spawn exactly what they did before 2026-12-05. */
+  fine: boolean;
+  /** `extraAlpha`: more room in the soft (non-glowing) pool – a track with a powder field needs it for the snow the pods plough up.
+   *  `detail`: shader detail 0–2 (`GfxSettings.shaderDetail`) – 0 plain discs as before 2026-12-05, from 1 billows and streaks. */
+  constructor(amount: number, extraAlpha = 0, detail = 1) {
+    this.amount = amount; this.fine = detail >= 1;
+    // (2026-12-05) Soft edges from a particle amount of 1 („Hoch", „Ultra"). One node for both pools: three copies the scene depth
+    // once per frame for it – at the first particle sprite, after everything opaque. Below that amount nobody pays for the copy.
+    // Pool sizes: as before up to an amount of 1; above it („Ultra", 1.5) there is room for the fine layers of a whole field of pods.
+    const big = amount > 1 && this.fine;
+    const fx: PoolFx = { detail, big, sun: this.sun, lit: this.lit, camVel: this.ambVel, depth: this.fine && amount >= 1 ? viewportDepthTexture() : null };
+    this.add = new Pool(big ? 4200 : Math.min(3200, Math.floor(2400 * amount) + 300), true, fx);
+    this.alpha = new Pool((big ? 5200 : Math.min(2200, Math.floor(1600 * amount) + 300)) + Math.floor(extraAlpha * Math.min(1, amount)), false, fx);
     this.group.add(this.alpha.sprite, this.add.sprite);
   }
+  /** The sun (or moon) for the shading of the billows: `dir` points at it, `k` 0 … 1 = how much direct light there is (0 at night, in
+   *  a storm, under a roof: flat colour as before). */
+  setLight(dir: THREE.Vector3, k: number) { this.sun.value.copy(dir); this.lit.value = Math.max(0, Math.min(1, k)); }
   setScale(h: number) { void h; }
   setFrameDt(dt: number) { this.rateScale = Math.min(1.5, dt * 60); }
   chance(n: number) { return Math.random() < n * this.amount * this.rateScale; }
@@ -146,7 +230,7 @@ export class Particles {
   /** Shattered obstacle: dust burst + sparks (the solid chunks come from DebrisPool). */
   debris(p: THREE.Vector3, vel: THREE.Vector3, col: THREE.Color) { this.dust(p, vel, col, 10); this.sparks(p, UP_V, vel, 10); }
   /** Session 15 – dust trail dragged behind a pod: low, widening puffs; denser, longer and larger with speed. */
-  trail(p: THREE.Vector3, vel: THREE.Vector3, col: THREE.Color, speed: number, alpha: number) {
+  trail(p: THREE.Vector3, vel: THREE.Vector3, col: THREE.Color, speed: number, alpha: number, veil = 1) {
     // The puffs are dragged along in the pod's slipstream (80 % of its velocity, strong drag): they stay between engines and cockpit for
     // the first ~0.3 s – where they are visible – and only then fall behind. (With 20 % they were left behind before they had faded in.)
     const want = Math.min(3, 0.6 + speed * 0.02) * this.amount * this.rateScale;
@@ -154,7 +238,24 @@ export class Particles {
     for (let i = 0; i < n; i++) {
       _v.set((Math.random() - 0.5) * 6, 1.2 + Math.random() * 2.6, (Math.random() - 0.5) * 6).addScaledVector(vel, 0.8);
       _p.set(p.x + (Math.random() - 0.5) * 1.6, p.y, p.z + (Math.random() - 0.5) * 1.6);
-      this.alpha.spawn(_p, _v, 0.8 + Math.random() * 0.7, 1.5, 4.6 + speed * 0.035 + Math.random() * 2.6, col, col, alpha, 3.2, -0.5);
+      this.alpha.spawn(_p, _v, 0.8 + Math.random() * 0.7, 1.5, 4.6 + speed * 0.035 + Math.random() * 2.6, col, col, alpha, 3.2, -0.5, PUFF);
+    }
+    if (!this.fine) return;
+    // 2026-12-05 – two fine layers in the billows. Grains: small specks thrown up and outwards that fall back in short arcs – they
+    // are what makes the wake read as thrown material and not as fog (in the dust's own light colour: darker ones do not show
+    // against the ground) …
+    const wg = Math.min(3.4, 0.5 + speed * 0.026) * this.amount * this.rateScale;
+    for (let i = Math.floor(wg) + (Math.random() < (wg % 1) ? 1 : 0); i > 0; i--) {
+      _v.set((Math.random() - 0.5) * 16, 2.5 + Math.random() * 7, (Math.random() - 0.5) * 16).addScaledVector(vel, 0.74);
+      _p.set(p.x + (Math.random() - 0.5) * 2.4, p.y + Math.random() * 0.3, p.z + (Math.random() - 0.5) * 2.4);
+      this.alpha.spawn(_p, _v, 0.32 + Math.random() * 0.4, 0.15 + Math.random() * 0.17, 0.07, col, col, Math.min(0.9, alpha * 2.4), 1.5, 17);
+    }
+    // … and a thin veil that stays in the air where the pod went through: low, slow, three seconds. It is what a follower flies into, so
+    // it is thin (a fifth of a puff), and `veil` thins it further for a pod close ahead of the camera.
+    if (veil > 0 && this.chance(0.2)) {
+      _v.set((Math.random() - 0.5) * 3, 0.3 + Math.random() * 0.7, (Math.random() - 0.5) * 3).addScaledVector(vel, 0.3);
+      _p.set(p.x + (Math.random() - 0.5) * 2.6, p.y + 0.4, p.z + (Math.random() - 0.5) * 2.6);
+      this.alpha.spawn(_p, _v, 2.1 + Math.random() * 1.2, 2.6, 6.5 + Math.random() * 3, col, col, alpha * 0.2 * veil, 1.2, -0.12, PUFF);
     }
   }
 
@@ -165,7 +266,15 @@ export class Particles {
     for (let i = 0; i < n; i++) {
       _v.set((Math.random() - 0.5) * 7, 2.2 + Math.random() * 3.4 + speed * 0.03, (Math.random() - 0.5) * 7).addScaledVector(vel, 0.78); // carried along in the slipstream
       _p.set(p.x + (Math.random() - 0.5) * 3.2, p.y, p.z + (Math.random() - 0.5) * 3.2);
-      this.alpha.spawn(_p, _v, 0.55 + Math.random() * 0.5, 0.9, 3.6 + speed * 0.028 + Math.random() * 2.5, col, col, 0.3 * alphaScale, 3.0, 7);
+      this.alpha.spawn(_p, _v, 0.55 + Math.random() * 0.5, 0.9, 3.6 + speed * 0.028 + Math.random() * 2.5, col, col, 0.3 * alphaScale, 3.0, 7, 0.8);
+    }
+    if (!this.fine) return;
+    // 2026-12-05: single drops in the mist – small, bright, on ballistic paths (higher and further out than the mist carries)
+    const wd = Math.min(3, 0.4 + speed * 0.02) * this.amount * this.rateScale;
+    for (let i = Math.floor(wd) + (Math.random() < (wd % 1) ? 1 : 0); i > 0; i--) {
+      _v.set((Math.random() - 0.5) * 15, 4 + Math.random() * 8 + speed * 0.025, (Math.random() - 0.5) * 15).addScaledVector(vel, 0.76);
+      _p.set(p.x + (Math.random() - 0.5) * 2.6, p.y + Math.random() * 0.3, p.z + (Math.random() - 0.5) * 2.6);
+      this.alpha.spawn(_p, _v, 0.38 + Math.random() * 0.4, 0.13 + Math.random() * 0.12, 0.06, col, col, Math.min(0.85, 0.6 * alphaScale), 1.3, 19);
     }
   }
   /** Methane rain (2026-11-23): a boost sets the rain behind the engine alight – a flame trail several pod lengths long. `back` =
@@ -176,7 +285,7 @@ export class Particles {
       const sp = 8 + Math.random() * 22;
       _v.copy(baseVel).multiplyScalar(0.6).addScaledVector(back, sp); _v.x += (Math.random() - 0.5) * 5; _v.y += 0.5 + Math.random() * 3.5; _v.z += (Math.random() - 0.5) * 5;
       _p.set(p.x + (Math.random() - 0.5) * 0.7, p.y + (Math.random() - 0.5) * 0.5, p.z + (Math.random() - 0.5) * 0.7);
-      this.add.spawn(_p, _v, 0.4 + Math.random() * 0.45, 1.5 + Math.random() * 0.7, 0.3, col, C_FLAME_OUT, 0.6, 1.5, -3);
+      this.add.spawn(_p, _v, 0.4 + Math.random() * 0.45, 1.5 + Math.random() * 0.7, 0.3, col, C_FLAME_OUT, 0.6, 1.5, -3, 0.7);
     }
   }
   /** 3D snow (2026-11-23): an engine ploughs through a drift. `(ox, oz)` = unit vector pointing outwards from the pod, `amount` 0 … 1.3
@@ -193,7 +302,7 @@ export class Particles {
       const out = 10 + Math.random() * 18;
       _v.set(vel.x * 0.86 + ox * out + (Math.random() - 0.5) * 4, 8 + Math.random() * 12 + sp * 0.03, vel.z * 0.86 + oz * out + (Math.random() - 0.5) * 4);
       _p.set(p.x + (Math.random() - 0.5) * 2 + ox * Math.random() * 1.2, p.y + Math.random() * 1.4, p.z + (Math.random() - 0.5) * 2 + oz * Math.random() * 1.2);
-      this.alpha.spawn(_p, _v, 0.75 + Math.random() * 0.5, 2.6, 6.5 + Math.random() * 3.5, _c, _c2, 0.85, 2.6, 15);
+      this.alpha.spawn(_p, _v, 0.75 + Math.random() * 0.5, 2.6, 6.5 + Math.random() * 3.5, _c, _c2, 0.85, 2.6, 15, 0.75);
     }
     for (let i = cnt(3 * k); i > 0; i--) { // clumps
       const out = 5 + Math.random() * 18;
@@ -205,7 +314,7 @@ export class Particles {
       const out = 1 + Math.random() * 7;
       _v.set(vel.x * 0.6 + ox * out + (Math.random() - 0.5) * 7, 1.5 + Math.random() * 5.5, vel.z * 0.6 + oz * out + (Math.random() - 0.5) * 7);
       _p.set(p.x + (Math.random() - 0.5) * 2.4, p.y + Math.random() * 1.6, p.z + (Math.random() - 0.5) * 2.4);
-      this.alpha.spawn(_p, _v, 1.6 + Math.random() * 1.3, 1.6, 6.5 + Math.random() * 4.5, _c4, _c4, 0.22, 3.0, -0.5);
+      this.alpha.spawn(_p, _v, 1.6 + Math.random() * 1.3, 1.6, 6.5 + Math.random() * 4.5, _c4, _c4, 0.22, 3.0, -0.5, PUFF);
     }
   }
   /** Tiny short-lived splash crown where a rain drop hits the road. */
@@ -238,7 +347,7 @@ export class Particles {
       _p.set(p.x + (Math.random() - 0.5) * 2.6, p.y, p.z + (Math.random() - 0.5) * 2.6);
       const s1 = isImpact ? 5.5 + Math.random() * 3.5 : 2.1 + Math.random() * 1.1;
       const op = (isImpact ? 0.18 : 0.075) * alphaScale;
-      this.alpha.spawn(_p, _v, 0.65 + Math.random() * 0.45, 0.7, s1, col, col, op, 1.6, 0.2);
+      this.alpha.spawn(_p, _v, 0.65 + Math.random() * 0.45, 0.7, s1, col, col, op, 1.6, 0.2, PUFF);
     }
   }
 
@@ -247,7 +356,7 @@ export class Particles {
     for (let i = 0; i < n; i++) {
       _p.set((Math.random() - 0.5) * 18, Math.random() * 14, (Math.random() - 0.5) * 18);
       _v.copy(normal).multiplyScalar(8 + Math.random() * 18).addScaledVector(vel, 0.6).add(_p);
-      this.add.spawn(p, _v, 0.25 + Math.random() * 0.35, 0.42, 0.08, C_SPARK0, C_SPARK1, 0.9, 1.1, 25);
+      this.add.spawn(p, _v, 0.25 + Math.random() * 0.35, 0.42, 0.08, C_SPARK0, C_SPARK1, 0.9, 1.1, 25, STREAK);
     }
   }
 
@@ -256,7 +365,13 @@ export class Particles {
     if (!this.chance(0.24 * alphaScale)) return;
     _v.set((Math.random() - 0.5) * 1.8, 2.2 + Math.random() * 1.6, (Math.random() - 0.5) * 1.8).addScaledVector(vel, 0.28);
     _c.copy(C_SMK_DK).lerp(C_SMK_LT, 1 - dark);
-    this.alpha.spawn(p, _v, 0.9 + Math.random() * 0.5, 0.65, 2.8, _c, _c, 0.16 * alphaScale, 1.2, -1.5);
+    this.alpha.spawn(p, _v, 0.9 + Math.random() * 0.5, 0.65, 2.8, _c, _c, 0.16 * alphaScale, 1.2, -1.5, PUFF);
+    // 2026-12-05: every second puff leaves a larger, slower billow behind that rolls on for two seconds and greys as it thins –
+    // the trail of a damaged engine is a ribbon in the air, not a string of beads
+    if (this.fine && Math.random() < 0.5) {
+      _v.multiplyScalar(0.55); _c2.copy(_c).lerp(C_SMK_LT, 0.6);
+      this.alpha.spawn(p, _v, 1.7 + Math.random() * 0.9, 1.0, 4.4 + Math.random() * 1.8, _c, _c2, 0.1 * alphaScale, 0.8, -1.0, PUFF);
+    }
   }
 
   /** A pod was rammed (2026-11-25): a short burst of fire where it was hit and dark smoke that rises over the pod and stays with it
@@ -266,19 +381,19 @@ export class Particles {
     for (let i = 0; i < nf; i++) {
       _v.set((Math.random() - 0.5) * 8, 2 + Math.random() * 5, (Math.random() - 0.5) * 8).addScaledVector(vel, 0.92);
       _p.set(p.x + (Math.random() - 0.5) * 1.2, p.y + 0.3 + Math.random() * 0.9, p.z + (Math.random() - 0.5) * 1.2);
-      this.add.spawn(_p, _v, 0.16 + Math.random() * 0.16, 1.3 + k, 2.8 + k * 1.2, C_FIRE0, C_FIRE1, 0.75, 1.2, -2);
+      this.add.spawn(_p, _v, 0.16 + Math.random() * 0.16, 1.3 + k, 2.8 + k * 1.2, C_FIRE0, C_FIRE1, 0.75, 1.2, -2, 0.8);
     }
     for (let i = 0; i < ns; i++) {
       _v.set((Math.random() - 0.5) * 6, 3 + Math.random() * 5, (Math.random() - 0.5) * 6).addScaledVector(vel, 0.86);
       _p.set(p.x + (Math.random() - 0.5) * 1.6, p.y + 0.6 + Math.random() * 1.2, p.z + (Math.random() - 0.5) * 1.6);
-      this.alpha.spawn(_p, _v, 0.7 + Math.random() * 0.5, 2, 5.5 + k * 2, C_SMK_DK, C_SMK_LT, 0.5 + 0.2 * k, 0.9, -2);
+      this.alpha.spawn(_p, _v, 0.7 + Math.random() * 0.5, 2, 5.5 + k * 2, C_SMK_DK, C_SMK_LT, 0.5 + 0.2 * k, 0.9, -2, PUFF);
     }
   }
 
   fire(p: THREE.Vector3, vel: THREE.Vector3, alphaScale = 1) {
     if (!this.chance(0.45 * alphaScale)) return;
     _v.set((Math.random() - 0.5) * 2.5, 1.8 + Math.random() * 2.5, (Math.random() - 0.5) * 2.5).addScaledVector(vel, 0.45);
-    this.add.spawn(p, _v, 0.26 + Math.random() * 0.2, 1.3, 0.35, C_FIRE0, C_FIRE1, 0.62 * alphaScale, 1.2, -2.5);
+    this.add.spawn(p, _v, 0.26 + Math.random() * 0.2, 1.3, 0.35, C_FIRE0, C_FIRE1, 0.62 * alphaScale, 1.2, -2.5, 0.8);
   }
 
   shimmer(p: THREE.Vector3, n: THREE.Vector3, col: THREE.Color) {
@@ -293,8 +408,8 @@ export class Particles {
   vent(p: THREE.Vector3, type: string) {
     if (!this.chance(type === 'sparkle' ? 0.15 : 0.16)) return;
     _p.set(p.x + (Math.random() - 0.5) * 3, p.y, p.z + (Math.random() - 0.5) * 3);
-    if (type === 'smoke') { _v.set((Math.random() - 0.5) * 2, 6 + Math.random() * 4, (Math.random() - 0.5) * 2); this.alpha.spawn(_p, _v, 4.0 + Math.random() * 2.0, 4.5, 20, C_VSMK0, C_VSMK1, 0.28, 0.3, -0.5); }
-    else if (type === 'steam') { _v.set((Math.random() - 0.5) * 1.5, 3 + Math.random() * 3, (Math.random() - 0.5) * 1.5); this.alpha.spawn(_p, _v, 3.2 + Math.random() * 1.6, 2.5, 13, C_VSTM0, C_VSTM1, 0.16, 0.4, -0.3); }
+    if (type === 'smoke') { _v.set((Math.random() - 0.5) * 2, 6 + Math.random() * 4, (Math.random() - 0.5) * 2); this.alpha.spawn(_p, _v, 4.0 + Math.random() * 2.0, 4.5, 20, C_VSMK0, C_VSMK1, 0.28, 0.3, -0.5, PUFF); }
+    else if (type === 'steam') { _v.set((Math.random() - 0.5) * 1.5, 3 + Math.random() * 3, (Math.random() - 0.5) * 1.5); this.alpha.spawn(_p, _v, 3.2 + Math.random() * 1.6, 2.5, 13, C_VSTM0, C_VSTM1, 0.16, 0.4, -0.3, PUFF); }
     else if (type === 'embers') { _v.set((Math.random() - 0.5) * 4, 8 + Math.random() * 10, (Math.random() - 0.5) * 4); this.add.spawn(_p, _v, 1.6 + Math.random() * 1.5, 0.48, 0.18, C_VEMB0, C_VEMB1, 0.85, 0.5, 4); }
     else { _v.set((Math.random() - 0.5) * 3, (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 3); _p.set(p.x + (Math.random() - 0.5) * 6, p.y + (Math.random() - 0.5) * 6, p.z + (Math.random() - 0.5) * 6); this.add.spawn(_p, _v, 1.3, 0.42, 0.1, C_VSPK0, C_VSPK1, 0.8, 1, 0); }
   }
@@ -303,11 +418,22 @@ export class Particles {
     const n = Math.min(120, Math.ceil(95 * this.amount));
     for (let i = 0; i < n; i++) {
       _v.set(Math.random() - 0.5, Math.random() - 0.3, Math.random() - 0.5).normalize().multiplyScalar(10 + Math.random() * 28);
-      this.add.spawn(p, _v, 0.42 + Math.random() * 0.6, 2.2 + Math.random() * 2.2, 0.8, C_EXP0, C_EXP1, 0.9, 2.5, 3);
+      this.add.spawn(p, _v, 0.42 + Math.random() * 0.6, 2.2 + Math.random() * 2.2, 0.8, C_EXP0, C_EXP1, 0.9, 2.5, 3, 0.85);
     }
     for (let i = 0; i < n >> 1; i++) {
       _v.set(Math.random() - 0.5, Math.random(), Math.random() - 0.5).normalize().multiplyScalar(5 + Math.random() * 11);
-      this.alpha.spawn(p, _v, 1.3 + Math.random() * 1.1, 2.6, 9, C_EXPS0, C_EXPS1, 0.38, 1.5, -1);
+      this.alpha.spawn(p, _v, 1.3 + Math.random() * 1.1, 2.6, 9, C_EXPS0, C_EXPS1, 0.38, 1.5, -1, PUFF);
+    }
+    if (this.fine) { // 2026-12-05: a column of smoke that stands over the wreck for four seconds, and burning scraps on long arcs
+      for (let i = Math.ceil(10 * Math.min(1.5, this.amount)); i > 0; i--) {
+        _v.set((Math.random() - 0.5) * 5, 1.5 + Math.random() * 4.5, (Math.random() - 0.5) * 5);
+        _p.set(p.x + (Math.random() - 0.5) * 3, p.y + Math.random() * 2, p.z + (Math.random() - 0.5) * 3);
+        this.alpha.spawn(_p, _v, 2.6 + Math.random() * 1.8, 3, 9 + Math.random() * 4, C_EXPS0, C_EXPS1, 0.5, 0.7, -0.8, PUFF);
+      }
+      for (let i = Math.ceil(14 * Math.min(1.5, this.amount)); i > 0; i--) {
+        _v.set(Math.random() - 0.5, Math.random() * 0.9 + 0.1, Math.random() - 0.5).normalize().multiplyScalar(16 + Math.random() * 30);
+        this.add.spawn(p, _v, 0.9 + Math.random() * 0.9, 0.5, 0.16, C_EXP0, C_EXP1, 0.95, 0.5, 26, STREAK);
+      }
     }
     this.sparks(p, UP_V, ZERO_V, 36);
   }
