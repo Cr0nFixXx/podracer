@@ -12,8 +12,8 @@ Vorlage sind die beiden Oovo-IV-Strecken (Protokoll [Next-Gen-Grafik und Oovo IV
 |---|---|---|
 | Tatooine | Boonta-Kessel, Dünenpass, Mos-Espa-Arena | **fertig** (Commit `5a1eadb`) |
 | Ando Prime | Frostspalt-Ring, Heulerschlucht-Sprint | **fertig** (Commit `7fb057a`) |
-| Vulkanwelt | Magma-Inferno, Aschefall-Sprint (neu) | **fertig** (dritter Commit) |
-| Dschungelmond | Dschungelfluss-Sprint + neuer Rundkurs | offen |
+| Vulkanwelt | Magma-Inferno, Aschefall-Sprint (neu) | **fertig** (Commit `5455540`) |
+| Dschungelmond | Dschungelfluss-Sprint, Kronendach-Ring (neu) | **fertig** (vierter Commit) |
 | Aquilaris | Küstenlauf + neuer Sprint | offen |
 | Kristallschluchten | Kristall-Sprint + neuer Rundkurs | offen |
 | Malastare | Malastare-100, Methan-Derby | offen |
@@ -38,6 +38,12 @@ Vorlage sind die beiden Oovo-IV-Strecken (Protokoll [Next-Gen-Grafik und Oovo IV
 | Größe der Glutkegel | groß, bis 28 m | über den Graben hinweg sollen sie von der Fahrbahn aus zu sehen sein |
 | Hochbahn des Aschefall-Sprints | bleibt bei +4,5 / +5,2 / +5,1 s (oberes Ende des Ziels von 2–5 s; die Unit-Grenze 1–6 s für Pod 0 hält) | Planer-Varianten mit längerem Weg waren nicht ausgewogener; ein 10 m höherer Buckel machte sie SCHNELLER (+5,0 / +5,3 / +5,2 s) |
 | Dritte Rampe von Magma (Hüpfer bei `at: 0.9`) | **entfernt**, Magma hat zwei Rampen | der Builder setzte sie 500 m vor das Startfeld in eine Senke der Hügel (Sprung mit Boost 255 m, Unit-Prüfung rot); bei `at: 0.78` / `0.84` landete sie auf der Einmündung der Hochbahn und verdrängte diese |
+| Nebenstrecken des Dschungelmonds | Sprint: Hochbahn + Seitenschlucht · neuer Rundkurs **Kronendach-Ring** (`canopy`): Hochbahn + Stollen; `canopy` steht am Ende von `TRACKS` (Index 14), alle Indizes bleiben | zwei Arten je Strecke, eigene Namen |
+| Atmosphäre Dschungelmond | **Pfahldörfer** statt Rennlager, **Leuchtpilze** an der offenen Strecke (eigener Entwurf, junge Verwandte der Riesenpilze, die das Thema schon hatte); die Leuchtsporen als zweites Partikel-Sprite innerhalb von 8 Draw-Calls | das Dorf des Flussvolks passt in den Urwald; die Pilze zeigen bei Nacht, wohin die Strecke führt |
+| Stollen des Kronendach-Rings | nicht am Sumpf (die Gabelung läge 128 Samples hinter einer Rampe), sondern bei Samples 4868 → 5702 | eine Rampe bleibt 150 Samples und mehr von einer Gabelung weg |
+| Höhle des Dschungelfluss-Sprints | fünfte Schlucht-Strecke `[0.44, 0.495]`, Felsbogen auf 0.41 – die Höhle liegt jetzt auf dem geraderen Stück vor dem dritten Viadukt (3199–3441) | im überhöhten Bogen verfehlten die Gegner den Abzweig. Hingenommen: ein Standardtunnel rückte nach 4420–4690, der Gewinn der Seitenschlucht stieg von +4,1 … +5,1 auf +4,5 … +4,9 s |
+| Hochbahn des Dschungelfluss-Sprints | bleibt bei +1,7 s für Pod 0 – unter dem Ziel von 2 s, innerhalb der Prüfgrenze 1–6 s | Pod 3 und 7 gewinnen +1,9 / +3,3 s |
+| Nicht behoben, in `TODO.md` | Gegner verfehlen Höhlenabzweige bei hohem Tempo; der Stoß an der Hochbahn-Einfahrt des Magma-Inferno | beides betrifft Physik bzw. Builder aller Welten, nicht nur diese |
 | Arbeitsweise | Prüfungen und Doku laufen über **Opus-Subagenten**, Entwurf und Spielcode bleiben in der Hauptsitzung – **Entscheidung des Nutzers** vom 2026-12-08: „nutze für die checks/doku Opus subagents." | – |
 
 ## Werkzeuge und Builder (für alle Welten)
@@ -45,8 +51,8 @@ Vorlage sind die beiden Oovo-IV-Strecken (Protokoll [Next-Gen-Grafik und Oovo IV
 - **Planer `tools/ci/altplan.ts`** (neu): sucht zu einer Strecke Nebenstrecken, die alle Regeln des Builders einhalten, und misst auf Wunsch ihren Zeitgewinn. `forks=1` listet, wo Rampen, Lücken, Tunnel, Schluchten, offene Flächen, Gabelungen, Seen und Set-Pieces der gebauten Strecke wirklich liegen (der Builder verschiebt Rampen und Set-Pieces). Aufruf: `docs/regeln/tests.md`.
 - **Pfeiltafel und Flutlicht für alle Welten** (`prison.ts`: `addPrison(…, withTowers = false)`): die Tafel steht neben der offenen Fahrbahn, sonst auf dem Schluchtrand (höchstens 40 m über der Fahrbahn), sonst an einem Ausleger unter einer Brücke; findet sich im üblichen Abstand kein Platz, näher oder weiter weg. `World.setLight(k)` (jedes Bild aus `Game.lightLevel`) dimmt das Flutlicht am Tag.
 - **`tools/ci/routeRun.ts`**: `routeRun(…, trace)` ruft je Bild eine Funktion auf – so ließ sich finden, wo ein Gegner auf der Hauptstrecke 5 s verliert (Rotor).
-- **Modul `src/game/ambience.ts`** (neu): was nur eine Welt am Streckenrand hat. `ambienceSpots` (rein, ohne three.js – die Unit-Prüfungen rechnen es für jede Strecke) sagt, wo etwas steht; `addAmbience` baut es. Bausätze je Thema (`AMBIENCE`): `camp` für Tatooine, `ice` für Ando Prime, `lava` für die Vulkanwelt.
-- **Neue Strecken stehen am Ende von `TRACKS`** (erste: `ashfall`, Index 13). In `tools/ci/unit.ts` braucht jede neue Strecken-ID einen Eintrag in der Karte `want` der Linsen-Prüfung; die Startfeld-Schleife läuft seit der Vulkanwelt über `TRACKS.length` statt über 13.
+- **Modul `src/game/ambience.ts`** (neu): was nur eine Welt am Streckenrand hat. `ambienceSpots` (rein, ohne three.js – die Unit-Prüfungen rechnen es für jede Strecke) sagt, wo etwas steht; `addAmbience` baut es. Bausätze je Thema (`AMBIENCE`): `camp` für Tatooine, `ice` für Ando Prime, `lava` für die Vulkanwelt, `jungle` für den Dschungelmond.
+- **Neue Strecken stehen am Ende von `TRACKS`** (`ashfall` Index 13, `canopy` Index 14). In `tools/ci/unit.ts` braucht jede neue Strecken-ID einen Eintrag in der Karte `want` der Linsen-Prüfung; die Startfeld-Schleife läuft seit der Vulkanwelt über `TRACKS.length` statt über 13.
 
 ## Tatooine
 ### Was gebaut wurde
@@ -165,3 +171,49 @@ Bei vollen Details (1,6): Frostspalt 18 Lager, 17 Ausgucke, 298 Schneestangen ·
 - Bildrate am Gaming-PC (keine FPS gemessen; der Laptop ist nur der Entwicklungsrechner).
 - Die Hochbahn des Aschefall-Sprints bringt dem Gegner bis +5,2 s – das obere Ende des Ziels.
 
+## Dschungelmond
+### Was gebaut wurde
+1. **Dschungelfluss-Sprint** (`jungle`, Index 4, Sprint, Schwierigkeit 3; neu gebaut, 14,35 km, 3 Kreuzungen, 18 Kurven): ein Fluss vom Hochland ins Delta, 104 m hinab mit einem Anstieg von 40 m in der Mitte. Schleife 1 kommt unter ihrer eigenen Einfahrt zurück; die Viadukt-Schleife steigt und fliegt über die Flussschlucht, durch die sie kam (das Kennzeichen der alten Strecke); der letzte Abstieg taucht unter der ersten Geraden nach Osten hindurch. Sumpf auf der Südseite von Schleife 1, Kiesbank am nördlichen Abstieg. Höhle mit Höhlenabzweig, zwei Rampen mit Lücke (die zweite als Zielsprung). **Hochbahn** (2522 m) steigt auf 80 m und kreuzt die Hauptstrecke dreimal, **Seitenschlucht** (1984 m) mit drei Ausgucken auf ihren Rändern. Keine Abkürzung. Alle x und z = gezeichnetes Layout × 0,8.
+2. **Kronendach-Ring** (`canopy`, **neu**, Index 14 am Ende von `TRACKS`, Rundkurs, Schwierigkeit 3; 14,72 km, 3 Kreuzungen, 21 Kurven): drei Schleifen in einer Reihe. Der Hinweg webt durch sie hindurch – an der ersten Kreuzung über den Rückweg (ein Viadukt in den Wipfeln, +30 m), die Flusswendel hinab (ein voller Kreis, der 30 m tiefer unter der eigenen Einfahrt hindurchführt) und an der dritten durch den Flusstunnel unter dem Rückweg. Sumpf am Fluss in der Ostschleife, Kiesbank in der Westschleife, Höhle mit Höhlenabzweig. **Hochbahn** (2926 m) über die Start-Ziel-Gerade, **Stollen** (1335 m). Keine Abkürzung.
+3. **Set-Pieces außerhalb der umgangenen Stücke:** Sprint – Felsbogen 3018, Felsbrocken 576 und 5544 (die Felsbrocken auf `0.075` und `0.77` verlegt: keiner an einer Gabelung oder Einmündung) · Kronendach – Felsbogen 1557, Felsbrocken 4669.
+4. **Pfahldorf** (`ambience.ts`, Bausatz `jungle`; ersetzt das Rennlager): das Dorf des Flussvolks – eine bis zwei **Pfahlhütten** (Boden 2,3–2,9 m über dem Grund, an einem Hang bis 6,5 m mehr; Wände aus Rohr, erleuchtete Tür, zweistufiges Dach aus Palmblättern mit einem Stoffband, Leiter, Laterne), ein **Einbaum** auf zwei Stämmen zwischen den Hütten, eine Feuerschale, Körbe und Kisten, Bambusmasten mit Wimpeln und Laternenketten in Bernstein, Pink, Jade und Weiß. **Ausgucke** auf den Schluchträndern wie auf den anderen Welten.
+5. **Leuchtpilze** neben der offenen Strecke: alle 48 m ein Büschel, abwechselnd links und rechts (unter „Details" 1,25 jedes zweite) – ein großer Pilz (5,5–8,5 m über der Fahrbahn zu sehen, höher, wo eine Felsreihe davor steht) und zwei kleine; Hutradius mindestens 30 % der Höhe; Jade oder Violett, in Folgen von fünf Büscheln. Die Lamellen leuchten, eine Lampe unter dem Hut atmet (am Tag 22 % ihrer Nachthelligkeit), aus dem großen steigen **Leuchtsporen** (neues Sprite `ambience:spores`, am Tag 30 %). Sie sind junge Verwandte der 70 Riesenpilze, die das Thema schon hatte (`props.ts`). Ein Pilz nimmt der Landschafts-Deko seinen Platz weg (`world.ts`).
+6. **Nachgebessert:** der Einbaum war wie das dritte Zelt der anderen Bausätze gebaut („nur wo der dritte Mast nicht stehen kann") und lag deshalb in keinem Dorf; jetzt liegt er immer zwischen den Hütten vor dem dritten Mast.
+7. **Bausatz verschlankt (2026-12-08):** in der Unit-Prüfung lag der Dschungelfluss-Sprint bei Details 1,6 über der Grenze (62 955 Dreiecke, erlaubt < 60 000). Geändert hat sich nur die Geometrie des Bausatzes `jungle` in `ambience.ts` – keine Konstante, keine Aufstellung, keine Anzahl: Pfahlhütte – Stelzen vierseitig (vorher fünf), die beiden Streben und die Sprossen der Leiter dreiseitige offene Zylinder (vorher Kästen mit je 12 Dreiecken), die Holme der Leiter vierseitige offene Zylinder (vorher Kästen), die dunkle Tür eine Fläche (vorher ein Kasten); Einbaum – seine beiden Stämme ohne Stirnflächen; Leuchtpilz – die KLEINEN eines Büschels mit sechsseitigem Hut und Lamellen (der große: sieben) und vierseitigem Stiel (der große: fünf).
+8. **Builder: `LEGACY_WIDTHS`** (`trackBuilder.ts`): bisher setzte `buildTrack` ein Sample nach dem Bruchteil der Runde auf die Spline (`getPointAt`), las seine Breite aber nach demselben Bruchteil von den Kontrollpunkten ab – als lägen die Punkte gleichmäßig über die Runde verteilt. Wo sie das nicht tun, lag eine offene Fläche (Breite × 1,9) Hunderte Meter neben dem Segment, das `controlPoints` für sie gewählt hatte: im ersten Entwurf des neuen Dschungelfluss-Sprints 1,1 km davor, auf dem Viadukt – eine Brücke von 108 m Breite. Jetzt kommen Ort und Breite aus demselben Spline-Parameter. Die 13 Strecken, die vorher gebaut waren (auch die schon überarbeiteten), stehen in `LEGACY_WIDTHS` und behalten die alte Lesart Bit für Bit (Seen, Gabelungen und Set-Pieces sind darauf abgestimmt); eine Strecke verlässt die Liste nur, wenn sie neu gebaut wird.
+9. **Werkzeuge** (Notizdateien in `tools/ci/out/`, nicht in Git): `_spd`, `_land`, `_forkhw`, `_forkbump`, `_kick`, `_brtrace`, `_simtrace` – `docs/regeln/tests.md`.
+
+### Gabelungen, die einen Pod hochwerfen
+- Ein Pod wechselt dort auf die Nebenstrecke, wo er den Fahrbahnrand überquert, und nimmt sofort die Höhe der neuen Straße an. Die ersten und letzten 20 Samples einer Nebenstrecke liegen auf der Geraden zwischen ihren beiden Enden, die Hauptstrecke behält ihr eigenes Gefälle – wo beide auseinandergehen, ist eine Stufe.
+- Gemessen: die erste Gabelung des neuen Sprints lag auf dem Übergang einer offenen Fläche (halbe Breite 40 → 52 m): +40,6 m/s in einem Bild, 3 s Flug – verlegt. Die Hochbahn-Einfahrt des Magma-Inferno (Gabelung auf 14 % Gefälle): Stufe 2,3 m, +60 m/s, Hüpfer 13 m / 1,1 s – nicht behoben (`TODO.md`). Gute Gabelungen stoßen 0,3–7 m/s.
+- Regel und Messwerkzeug (`_forkbump`): `docs/regeln/strecken.md` → „Nebenstrecken".
+
+### Zahlen
+| Strecke | Länge | Nebenstrecke | Länge / umgangen | Gewinn (Pod 0 / 3 / 7) |
+|---|---|---|---|---|
+| Dschungelfluss | 14,35 km (N = 7192) | Hochbahn | 2522 m / 2928 m (0,86), Samples 1408 → 2872, bis y 80, R 112 m | +1,7 / +1,9 / +3,3 s |
+| | | Seitenschlucht | 1984 m / 2468 m (0,80), Samples 3808 → 5042, steilste 7 %, R 141 m | +4,5 / +4,8 / +4,9 s |
+| | | Höhlenabzweig | 387 m / 408 m | Pod 0 verfehlt ihn / −1,7 / −0,8 s |
+| Kronendach | 14,72 km (N = 7376) | Hochbahn | 2926 m / 3228 m (0,91), Samples 1438 → 3052, R 94 m | +5,0 / +4,8 / +4,6 s |
+| | | Stollen | 1335 m / 1668 m (0,80), Samples 4868 → 5702, 1064 m überdacht, R 125 m | +2,4 / +2,6 / +2,0 s |
+| | | Höhlenabzweig | 380 m / 408 m | −0,8 / −1,7 / −1,4 s |
+
+- **Dschungelfluss:** Kreuzungen Brücke über Tunnel, Höhenabstand 47 / 40 / 46 m; y −57 … 83 m; 1700 m offene Flächen (Sumpf 883–1368, Kies 3938–4404). Tunnel 376–507, 1985–2106, 2308–2427, 4420–4690, 6015–6131 · Höhle 3199–3441 · Brücken 645–777, 2131–2258, 3603–3733 · Rampen 2494 (Lücke 44 m: Flug 99 m bei vollem Tempo, 112 m mit Boost) und 7050 (Lücke 48 m: 120 / 147 m).
+- **Kronendach:** zwei Viadukte (Höhenabstand 41 / 39 m) und eine Brücke über einem Tunnel (42 m); y −29 … 47 m; 2132 m offene Flächen (mit Sumpfbecken). Tunnel 832–1040, 4984–5235, 6738–6873 · Höhle 6023–6265 · Brücken 1614–1761, 2057–2214, 5771–5898 · Rampen 3765 (Lücke 44 m: 117 / 144 m) und 6651 (Hüpfer ohne Lücke: 131 / 168 m). Die Hochbahn führt über die Start-Ziel-Gerade (dort `underpass` auf den Samples 7294–7375 und 0–6; Startlinie bei Sample 30).
+- Ein Höhlenabzweig ist wie überall langsamer als die Hauptstrecke.
+- 150-s-Rennen (11 Pods): Dschungelfluss – kein Ausfall, längster Flug 1,1 s, Hochbahn 6 × genommen / 6 × am Ende verlassen, Seitenschlucht 7 × / 7 ×; die Tabelle zeigt „Schnitt = langsamster = 95 m/s" – ein Artefakt: sind alle Pods eines Sprints im Ziel, ist die Zahl Länge / 150 s (ein Gegner allein fliegt 120–137 m/s). Kronendach – kein Ausfall, Schnitt 124 m/s, langsamster 114 m/s, längster Flug 1,4 s, Hochbahn 10 × genommen (6 × am Ende verlassen), Stollen 7 × / 7 ×.
+- Bausatz, **wie die Unit-Prüfung misst** (ohne belegte Flächen, Notizdatei `_kinds`): Details 1,6 – Dschungelfluss 57 865 Dreiecke (vor der Verschlankung 62 955), Kronendach 49 164 (vorher 54 230); Details 0,4 – Dschungelfluss 20 333, Kronendach 17 530; je 8 Draw-Calls. Ohne belegte Flächen steht mehr als im Spiel: Dschungelfluss 22 Dörfer, 13 Ausgucke, 38 Hütten, 22 Einbäume, 418 Pilze in 146 Büscheln · Kronendach 20 Dörfer, 6 Ausgucke, 37 Hütten, 18 Einbäume, 407 Pilze. Zum Vergleich bei 1,6: Boonta 34 916, Frostspalt 55 704, Magma 36 686. Grenze: ≤ 8 Draw-Calls, < 60 000 Dreiecke.
+- Bausatz **im Spiel** (Browser, mit belegten Flächen): nach der Verschlankung Dschungelfluss auf „Ultra" 8 Draw-Calls / 27 469 Dreiecke · vor der Verschlankung: Harness-Details – Dschungelfluss 8 / 19 681 (15 Dörfer und Ausgucke, 23 Hütten, 107 Pilze), Kronendach 8 / 21 240; „Ultra" (Details 1,6) – Kronendach 8 / 34 879 (16 Dörfer, 28 Hütten, 16 Einbäume, 246 Pilze), Dschungelfluss ≈ 30 000.
+
+### Geprüft
+- Im Harness (in-app-Browser, WebGPU, Laptop, 2026-12-08), beide Strecken bei Tag und Nacht: Hochbahn über dem Kronendach und über der Start-Ziel-Geraden, Seitenschlucht mit den Wimpeln der Ausgucke, Höhlenportal und Mündung des Höhlenabzweigs, Portal und Inneres des Stollens, Dörfer bei Tag und mit Laternenketten bei Nacht, leuchtende Büschel mit Sporen bei Nacht, ein Dorf mit seinem Einbaum auf „Ultra".
+- `npm run check` grün (2026-12-08, zweiter Lauf): Typecheck, alle 244 Unit-Prüfungen, Pod-Audit, Simulation aller 15 Strecken („All tracks passed"). 45-s-Zeilen: Dschungelfluss – kein Ausfall, Schnitt 114 m/s, langsamster 103 m/s, längster Flug 1,1 s · Kronendach – kein Ausfall, Schnitt 124 m/s, langsamster 108 m/s, längster Flug 1,2 s. In 45 s erreichen die Gegner nur die erste Nebenstrecke (Hochbahn: Dschungelfluss 5 ×, Kronendach 7 ×); beide Nebenstrecken decken die 150-s-Rennen ab.
+- Der erste Lauf war in genau einer Prüfung rot: `ambience: the camps of a track are built as at most eight draw calls and fewer than 60 000 triangles; …` – „jungle at detail 1.6: 62955 triangles" (die Prüfung baut den Bausatz ohne belegte Flächen). Grün nach der Verschlankung (Punkt 7).
+- Nach der Verschlankung im Harness auf „Ultra" angesehen: ein Dorf mit zwei Hütten, Leiter, Streben und Einbaum, ein Büschel Pilze – sehen aus wie vorher.
+- Zeitgewinn, Rennen und Bausatz: siehe „Zahlen".
+
+### Nicht geprüft
+- Von Hand gefahren ist nichts; die Strecken in der echten App am Gaming-PC (keine Bildrate gemessen).
+- Pod 0 verfehlt die Mündung des Höhlenabzweigs im Dschungelfluss-Sprint (`TODO.md`).
+- Die Hochbahn des Dschungelfluss-Sprints bringt Pod 0 nur +1,7 s (unter dem Ziel von 2 s).
+- Lauf der Leuchtsporen und Atmen der Pilzlampen in Bewegung (nur Standbilder).

@@ -350,15 +350,23 @@ export const TRACKS: TrackDef[] = [
     ],
   },
   {
-    // Sprint with jungle river loop crossover at (18.5, 9.5): seg 7→8 runs through river tunnel (-12 m), seg 11→12 flies over viaduct (+20 m)
-    id: 'jungle', name: 'Dschungelfluss-Sprint', planet: 'Dschungelmond', theme: 'jungle', type: 'sprint', difficulty: 3, setPieces: { boulder: [0.2], arch: [0.44] },
-    desc: 'Durch dichten Urwald, verzweigte Karsthöhlen und in einer weiten Schleife hoch über die eigene Flussschlucht.',
-    pts: [[0,0,0,32],[4,1,2,28],[6,4,6,24],[4,7,10,22],[6,10,8,24],[10,10,4,30],[12.8,7.8,-4,26],[15.8,9.2,-12,26],[21.2,9.8,-12,26],[23.8,7.5,-2,26],[22.8,4.6,10,26],[19,4.8,18,26],[18.5,7.2,20,26],[18.4,12.4,20,26],[21,15.2,10,28],[25,15.5,4,30],[28.5,13.8,0,28],[31.5,15.5,0,32]],
-    canyons: [[0.14, 0.28], [0.42, 0.54]],
-    ramps: [{ at: 0.32, len: 36, h: 2.6, gap: 44 }, { at: 0.86, len: 40, h: 2.6, gap: 48 }],
-    shortcuts: [2],
-    obstacles: [[0.36, 0.44, 10], [0.78, 0.85, 8]],
-    arches: 6,
+    // 2026-12-08 – rebuilt: a river from the highland to the delta, 104 m down with a climb of 40 m in the middle and three crossings.
+    // Loop 1 (pts 3 … 10) comes back under its own entry; the viaduct loop (pts 14 … 21) climbs and flies over the river gorge it
+    // came through (the old track's signature); the last dive passes under the first eastbound leg. The swamp lies on the south
+    // side of loop 1 (seg 5→6, the longest open segment), the gravel bank on the northern descent (seg 23→24). All x and z are the
+    // drawn layout × 0.8.
+    id: 'jungle', name: 'Dschungelfluss-Sprint', planet: 'Dschungelmond', theme: 'jungle', type: 'sprint', difficulty: 3, setPieces: { boulder: [0.075, 0.77], arch: [0.41] },
+    desc: 'Vom Hochland hinab ins Delta: Sumpf, Karsthöhlen, der Viadukt hoch über der eigenen Flussschlucht und drei Kreuzungen.',
+    pts: [[0.0,0.0,60,34],[3.6,0.16,56,30],[6.4,1.28,50,26],[8.32,3.36,44,26],[8.96,5.92,38,26],[7.84,8.32,32,26],[4.32,9.44,26,26],[2.56,7.68,20,26],[2.4,5.44,14,26],[4.0,3.84,8,26],[6.4,4.0,5,26],[10.0,4.48,2,26],[12.64,4.0,-2,26],[14.88,2.56,-4,26],[17.12,1.44,0,26],[19.36,2.08,8,26],[20.64,4.16,16,26],[19.84,6.4,24,26],[17.6,7.2,30,26],[15.2,6.4,34,26],[13.76,4.48,36,26],[13.28,1.92,36,26],[14.08,-0.32,32,26],[16.16,-1.44,26,26],[19.52,-1.28,20,26],[21.28,-0.16,14,26],[22.88,1.6,8,26],[23.68,4.16,2,26],[23.04,6.72,-4,26],[21.12,8.32,-10,26],[18.56,9.12,-16,26],[16.0,8.96,-21,26],[13.44,8.16,-26,26],[11.68,6.24,-30,26],[10.56,2.72,-33,26],[10.4,0.0,-36,26],[11.52,-2.4,-38,26],[13.92,-3.68,-40,26],[16.8,-4.0,-42,30],[19.84,-3.84,-44,34]],
+    canyons: [[0.06, 0.12], [0.3, 0.36], [0.44, 0.495], [0.56, 0.62], [0.86, 0.92]],
+    ramps: [{ at: 0.4, len: 36, h: 2.6, gap: 44 }, { at: 0.965, len: 36, h: 2.6, gap: 48 }],
+    shortcuts: [],
+    obstacles: [[0.12, 0.2, 6], [0.45, 0.52, 6], [0.76, 0.84, 5]],
+    arches: 8,
+    alts: [
+      { kind: 'deck', hw: 13, pts: [[2.677,7.905,0],[2.91,7.02,28],[3.71,6,33.5],[4.96,5.62,47.5],[6.28,5.51,61],[7.6,5.47,75],[8.43,5.43,79.5],[8.93,5.4,79.5],[10.24,5.26,71.5],[10.83,5.16,65.5],[11.54,5.02,58.5],[12.82,4.67,72.5],[13.49,4.44,76],[14.07,4.23,76],[15.29,3.72,66.5],[16.51,3.2,52.5],[17.75,2.76,39],[19.06,2.61,25],[20.004,2.743,0]] },
+      { kind: 'gorge', hw: 13, pts: [[13.382,1.235,0],[14.09,0.67,49],[15.12,0.05,45],[16.3,0.01,41],[17.49,0.21,37],[18.68,0.09,33],[19.88,0,29],[20.91,0.54,25],[21.41,1.63,21],[21.76,2.78,17],[22.34,3.83,13],[22.99,4.83,9],[23,6.03,5],[22.826,6.938,0]] },
+    ],
   },
   {
     // Ocean figure-8 skyway crossover + two long deep underwater window tubes!
@@ -493,6 +501,24 @@ export const TRACKS: TrackDef[] = [
     alts: [
       { kind: 'gorge', hw: 13, pts: [[6.54,11.613,0],[5.59,11.68,30],[4.41,11.21,30.5],[4,10.05,31],[4.44,8.84,31.5],[5.02,7.68,31.5],[5.41,6.46,32],[5.46,5.17,32.5],[5.41,3.89,33],[5.586,2.991,0]] },
       { kind: 'deck', hw: 13, pts: [[22.725,-1.636,0],[22.58,-0.71,-11.5],[22.2,0.38,-13.5],[21.51,1.29,-10],[20.48,1.79,2],[19.34,1.97,13.5],[18.19,2.05,25],[17.6,2.11,25],[17.05,2.21,25.5],[16.49,2.37,26.5],[15.97,2.62,24.5],[15.14,3.41,12.5],[14.62,4.43,1],[14.23,5.52,-10.5],[13.788,6.378,0]] },
+    ],
+  },
+  {
+    // 2026-12-08 – new: the circuit of the Dschungelmond, three lobes in a row. The outbound road weaves through them – over the
+    // return at the first crossing (a viaduct in the tree tops, +30 m), down the river spiral (a full circle that passes under its
+    // own entry, 30 m lower) and through the river tunnel under the return at the third. The swamp lies along the river on the east
+    // lobe (seg 17→18, the longest open segment), the gravel bank on the west lobe (seg 2→3).
+    id: 'canopy', name: 'Kronendach-Ring', planet: 'Dschungelmond', theme: 'jungle', type: 'circuit', difficulty: 3, setPieces: { arch: [0.2], boulder: [0.6] },
+    desc: 'Drei Schleifen zwischen Baumkronen und Fluss: Viadukt in den Wipfeln, die Flusswendel hinab unter die eigene Bahn, Sumpf und Flusstunnel.',
+    pts: [[4.6,11.6,0,34],[1.8,10.9,2,30],[0.2,8.6,5,26],[0.3,4.6,10,26],[2.2,2.2,15,26],[5.2,1.4,20,26],[8.2,3.0,26,26],[12.6,9.6,32,26],[14.6,10.7,30,26],[17.6,11.1,26,26],[19.3,13.0,20,26],[18.6,15.6,14,26],[16.2,16.4,8,26],[14.4,14.8,3,26],[14.8,12.4,-2,26],[17.4,9.6,-6,26],[22.8,3.4,-10,26],[24.6,1.9,-12,26],[29.4,2.2,-12,26],[31.2,4.8,-8,26],[31.0,8.0,-2,26],[28.8,10.6,6,26],[25.6,11.2,14,26],[22.8,9.8,22,26],[18.2,3.2,27,26],[15.4,2.0,22,26],[12.6,3.2,6,26],[9.6,9.6,-8,26],[7.4,11.4,-3,30]],
+    canyons: [[0.1, 0.16], [0.44, 0.5], [0.8, 0.86]],
+    ramps: [{ at: 0.62, len: 36, h: 2.6, gap: 44 }, { at: 0.93, len: 30, h: 2, gap: 0 }],
+    shortcuts: [],
+    obstacles: [[0.05, 0.1, 5], [0.52, 0.58, 6], [0.7, 0.76, 6]],
+    arches: 8,
+    alts: [
+      { kind: 'deck', hw: 13, pts: [[8.894,4.061,0],[8.81,5,21.5],[8.3,6.48,22.5],[7.56,7.86,24],[6.72,9.19,26],[5.87,10.51,28.5],[5.25,11.51,31],[5.06,11.85,32],[4.42,13.28,31.5],[4.6,14.77,31.5],[6.04,15.31,31],[7.6,15.31,30],[9.16,15.15,28.5],[10.71,14.91,27],[12.25,14.6,26],[13.71,14.04,25.5],[14.424,13.402,0]] },
+      { kind: 'mine', hw: 13, pts: [[30.954,8.585,0],[30.2,9.13,12.5],[29.15,9.62,12],[28.02,9.38,10.5],[26.9,9,10],[25.73,9.01,11],[24.57,9.17,13.5],[23.43,8.94,17],[22.4,8.36,19.5],[21.557,8.026,0]] },
     ],
   },
 ];

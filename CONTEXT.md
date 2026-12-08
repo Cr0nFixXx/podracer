@@ -109,15 +109,15 @@ A Nebenstrecke that runs open between canyon walls of its own, away from the mai
 _Avoid_: Canyon (that is a walled stretch of the main road), Schlucht alone, Stollen (that one has a roof)
 
 **Rennlager**:
-A race-day camp beside the open main road: Wimpelmasten with a Lichterkette between them and a fire bowl – on Tatooine with a sun awning and round tents, on Ando Prime with Schneekuppeln, drums and crates, on the Vulkanwelt with Schutzbunker, Hitzeschilde, drums and crates (a volcano watch).
+A race-day camp beside the open main road: Wimpelmasten with a Lichterkette between them and a fire bowl – on Tatooine with a sun awning and round tents, on Ando Prime with Schneekuppeln, drums and crates, on the Vulkanwelt with Schutzbunker, Hitzeschilde, drums and crates (a volcano watch). On the Dschungelmond its place is taken by the Pfahldorf.
 _Avoid_: Camp, Zeltlager, Dorf (the settlements are landmarks)
 
 **Ausguck**:
-A row of Wimpelmasten with Lichterketten and fire baskets on the rim of a canyon or a Seitenschlucht (Tatooine, Ando Prime, Vulkanwelt) – what a pod down in the canyon sees against the sky.
+A row of Wimpelmasten with Lichterketten and fire baskets on the rim of a canyon or a Seitenschlucht (Tatooine, Ando Prime, Vulkanwelt, Dschungelmond) – what a pod down in the canyon sees against the sky.
 _Avoid_: Wachturm (Oovo IV), Tribüne (the built grandstands)
 
 **Wimpelmast**, **Lichterkette**:
-A mast (wood on Tatooine, metal on Ando Prime and the Vulkanwelt) with two or three pennants · a sagging wire with coloured lamps between two masts. The lamps glow faintly by day and burn at night.
+A mast (wood on Tatooine, metal on Ando Prime and the Vulkanwelt, bamboo on the Dschungelmond) with two or three pennants · a sagging wire with coloured lamps between two masts. The lamps glow faintly by day and burn at night.
 _Avoid_: Fahnenmast, Girlande
 
 **Schneekuppel**:
@@ -155,6 +155,26 @@ _Avoid_: Lavatunnel, Höhle (that is the cave of the main road)
 **Lavagraben**:
 The trench on both sides of every road of the Vulkanwelt: it starts 4 m beyond the road edge and is 14 m deep 30 m beyond it – the road runs on a dam. Whatever stands beside the road stands beyond it.
 _Avoid_: Graben alone (that is the trench a pod cuts into powder snow), Furche (that is pressed by an engine bank), Rinne
+
+**Pfahldorf**:
+The village of the river people beside the open main road of the Dschungelmond – the Rennlager of that world: one or two Pfahlhütten, an Einbaum, a fire bowl, baskets and crates, bamboo masts with pennants and lantern strings.
+_Avoid_: Rennlager (on the Dschungelmond), Dorf alone (the settlements are landmarks), Camp
+
+**Pfahlhütte**:
+A hut on stilts in a Pfahldorf: cane walls, a lit door, a two-tier roof of palm leaves, a ladder, a lantern. The stilts lift its floor about to the height of the road.
+_Avoid_: Hütte alone, Baumhaus, Zelt
+
+**Einbaum**:
+The dugout boat that lies on two logs between the huts of a Pfahldorf.
+_Avoid_: Kanu, Boot
+
+**Leuchtpilz**:
+A glowing mushroom beside the open main road of the Dschungelmond, in clumps of one big and two small ones; its gills shine jade or violet. A young relative of the giant mushrooms of that moon.
+_Avoid_: Riesenpilz (that is the landmark-sized decor), Pilzlampe
+
+**Leuchtspore**:
+A glowing spore that drifts up from a big Leuchtpilz. Look only.
+_Avoid_: Funken, Glühwürmchen
 
 **Polarlicht**:
 The curtains of green and violet light in the night sky of Ando Prime; they come and go with the stars.

@@ -19,8 +19,8 @@ import { engineKit, tuneTiers, NO_KIT } from '../../src/game/podKitParts';
 import { ciRoster } from './roster';
 import { routeRun } from './routeRun';
 import { takesBranch } from '../../src/game/physics';
-import { ALT_END, ALT_GRADE, ALT_SEP, MINE_ROOF } from '../../src/game/trackBuilder';
-import { addAmbience, ambienceSpots, AMBIENCE, AMB_CLEAR, CONE_DOWN, CONE_GROW, CONE_H, CONE_MAX, CONE_OFF, CONE_R, CONE_SLOPE, CONE_SPARKS, CONE_STEP, CONE_UP, LAVA_NEAR, RIM_DEEP_LAVA, POLE_DOWN, POLE_H, POLE_OVER, POLE_ROCK, POLE_STEP, POLE_UP, CAMP_DOWN, CAMP_MAST, CAMP_UP, FIRE_UP, ITEM_DY, ITEM_SLOPE, LOOK_WALL, RIM_BACK, RIM_DEEP, RIM_LEAN, RIM_MAST, SKIRT, TRIPOD } from '../../src/game/ambience';
+import { ALT_END, ALT_GRADE, ALT_SEP, LEGACY_WIDTHS, MINE_ROOF } from '../../src/game/trackBuilder';
+import { addAmbience, ambienceSpots, AMBIENCE, AMB_CLEAR, CONE_DOWN, CONE_GROW, CONE_H, CONE_MAX, CONE_OFF, CONE_R, CONE_SLOPE, CONE_SPARKS, CONE_STEP, CONE_UP, LAVA_NEAR, RIM_DEEP_LAVA, HUT_FLOOR, HUT_LIFT, SHROOM_SPORES, SHROOM_STEP, SHROOM_WIDE, type AmbItem, POLE_DOWN, POLE_H, POLE_OVER, POLE_ROCK, POLE_STEP, POLE_UP, CAMP_DOWN, CAMP_MAST, CAMP_UP, FIRE_UP, ITEM_DY, ITEM_SLOPE, LOOK_WALL, RIM_BACK, RIM_DEEP, RIM_LEAN, RIM_MAST, SKIRT, TRIPOD } from '../../src/game/ambience';
 import { addPrison, prisonSpots, newSearch, stepSearch, sweepPoint, CATCH, RIM_MAX, SEARCH_REACH, SPOT_R, TOWER_EDGE, TOWER_STEP, TOWER_TOP, type SearchState } from '../../src/game/prison';
 import { ZG_AXIS, ZG_EXIT_FROM, ZG_REACH, aiInputs, applyDamage, bodyToWorld, collidePods, hullWorld, kill, manualReset, podParams, respawn, stepPod, tickRespawn, vaultOver, worldToBody, FX_NONE, HOVER, RESET_COOLDOWN, RESET_WAIT, VAULT_CLAMP, type PodState } from '../../src/game/physics';
 import { ACTIONS, KEY_PRESETS, defaultPad, normalizeKeys, normalizePad, type KeyMap, type PadMap } from '../../src/game/keymap';
@@ -1746,7 +1746,7 @@ test('lens: a pod close ahead throws more at the lens than the own wake; none fr
   eq(lensSpray(true, 0, 100, -8, 0), 0, 'a pod behind –'); eq(lensSpray(true, 0, 100, 60, 0), 0, 'a pod 60 m ahead –'); eq(lensSpray(true, 0, 100, 10, 14), 0, 'a pod 14 m to the side –');
 });
 test('lens: the drops are built into the picture on every track with a lake – and only there (dry weather)', () => {
-  const want: Record<string, boolean> = { boonta: false, frost: false, magma: false, dunepass: false, jungle: true, aquilaris: true, oovo: false, crystal: true, malastare: true, mosespa: false, howler: false, methane: true, executioner: false, ashfall: false };
+  const want: Record<string, boolean> = { boonta: false, frost: false, magma: false, dunepass: false, jungle: true, aquilaris: true, oovo: false, crystal: true, malastare: true, mosespa: false, howler: false, methane: true, executioner: false, ashfall: false, canopy: true };
   const bad: string[] = [];
   for (const def of TRACKS) { if (!(def.id in want)) { bad.push(`${def.id}: not listed in this check`); continue; } const has = trackSplashes(trackOf(def.id).paths); if (has !== want[def.id]) bad.push(`${def.id}: ${has}`); }
   eq(bad.length, 0, `${bad.join(' · ')} –`);
@@ -2929,7 +2929,7 @@ const aiOf = (o: Partial<NonNullable<PodState['ai']>>) => ({ skill: 0.6, speedF:
 
 // 2026-12-05, later that day: every world gets Nebenstrecken (gantry, gallery, gorge) – `ALT_TODO` names the tracks that still wait for
 // theirs; the list is deleted when it is empty.
-const ALT_TODO = ['jungle', 'aquilaris', 'crystal', 'malastare', 'methane'];
+const ALT_TODO = ['aquilaris', 'crystal', 'malastare', 'methane'];
 test('alts: every track has two Nebenstrecken of two different kinds (gantry, gallery, gorge) – every one a track defines is built, forks from the main road and comes back to it', () => {
   eq(TRACKS.filter(t => !t.alts?.length).map(t => t.id).join(), ALT_TODO.join(), 'tracks without Nebenstrecken:');
   for (const def of ALT_TRACKS) {
@@ -3041,15 +3041,33 @@ test('alts: obstacles on a Nebenstrecke – one per 450 m (at least two), crates
   }
 });
 
-test('alts: a rival sent onto a Nebenstrecke takes it and comes out on the main road again without a crash – 1 to 6 s faster than on the main road', () => {
+// 2026-12-08: a fork or a merge of a Nebenstrecke must not kick a pod up or down. `KICK_TODO` names the known exceptions (track:path) –
+// the check fails when one of them no longer kicks, so the list cannot rot.
+const KICK_TODO = ['magma:3']; // fork on a 14 % descent: the gantry lies 2.3 m above the road where pods change over – TODO.md
+const KICK_MAX = 15;
+test('alts: a rival sent onto a Nebenstrecke takes it and comes out on the main road again without a crash – 1 to 6 s faster than on the main road; around the fork and the merge its vertical speed changes by no more than 15 m/s from one frame to the next', () => {
+  const kicks: string[] = [], seen = new Set<string>();
   for (const def of ALT_TRACKS) for (const p of altsOf(def.id)) {
-    const td = trackOf(def.id), a = routeRun(td, p, 0), b = routeRun(td, p, p.id), what = `${def.id} ${p.alt} (path ${p.id}):`;
+    // (around the fork: 40 samples before to 60 behind it on the main road, or the first 90 samples of the Nebenstrecke – and likewise around the merge)
+    const n = p.samples.length, key = `${def.id}:${p.id}`; let pv = NaN, kF = 0, kM = 0;
+    const kick = (q: PodState) => {
+      if (q.dead > 0) { pv = NaN; return; }
+      const dv = Number.isNaN(pv) ? 0 : Math.abs(q.vel.y - pv); pv = q.vel.y;
+      if ((q.path === 0 && q.idx >= p.mainFrom - 40 && q.idx <= p.mainFrom + 60) || (q.path === p.id && q.idx < 90)) kF = Math.max(kF, dv);
+      if ((q.path === p.id && q.idx >= n - 90) || (q.path === 0 && q.idx >= p.mainTo - 40 && q.idx <= p.mainTo + 60)) kM = Math.max(kM, dv);
+    };
+    const td = trackOf(def.id), a = routeRun(td, p, 0), b = routeRun(td, p, p.id, 0, kick), what = `${def.id} ${p.alt} (path ${p.id}):`;
+    kicks.push(`${key} ${kF.toFixed(1)}/${kM.toFixed(1)}`); seen.add(key);
+    if (KICK_TODO.includes(key)) ok(Math.max(kF, kM) > KICK_MAX, `${what} no longer kicks (fork ${kF.toFixed(1)} m/s, merge ${kM.toFixed(1)} m/s) – take it off KICK_TODO`);
+    else ok(kF <= KICK_MAX && kM <= KICK_MAX, `${what} the vertical speed of the rival jumps by ${kF.toFixed(1)} m/s within a frame around the fork, by ${kM.toFixed(1)} m/s around the merge`);
     eq(a.onBranch, 0, `${what} seconds on it of a rival that was not sent there –`);
     ok(b.onBranch > 5, `${what} the rival did not take it (${b.onBranch.toFixed(1)} s on it)`);
     ok(!b.crashed && b.time === b.time, `${what} the rival ${b.crashed ? 'crashed' : 'never came out'}`);
     const gain = a.time - b.time;
     ok(gain > 1 && gain < 6, `${what} gain ${gain.toFixed(1)} s (main road ${a.time.toFixed(1)} s, Nebenstrecke ${b.time.toFixed(1)} s)`);
   }
+  if (process.env.DEBUG) console.log(`    kicks (m/s, fork/merge): ${kicks.join(' · ')}`);
+  ok(KICK_TODO.every(k => seen.has(k)), `KICK_TODO names a Nebenstrecke that does not exist: ${KICK_TODO.filter(k => !seen.has(k)).join()}`);
 });
 
 test('alts: a rival decides for every Nebenstrecke and every lap anew, the better pilot more often (20 % + 50 % × skill) – a shortcut stays with its old habit, and `ai.route` overrides both', () => {
@@ -3288,7 +3306,7 @@ test('ambience: every track of a world with a kit gets camps on level ground bes
       let gap = 1e9; for (const p of td.paths) for (const q of p.samples) { const g = Math.hypot(q.x - it.x, q.z - it.z) - q.hw; if (g < gap) gap = g; }
       ok(gap >= AMB_CLEAR - 0.01, `${what} a ${it.kind} stands ${gap.toFixed(1)} m from a road`);
       // (a tent and an awning stand half way between the highest and the lowest ground under them, their walls reach below that)
-      const g0 = h(it.x, it.z), big = it.kind === 'tent' || it.kind === 'awning' || it.kind === 'dome' || it.kind === 'bunker';
+      const g0 = h(it.x, it.z), big = it.kind === 'tent' || it.kind === 'awning' || it.kind === 'dome' || it.kind === 'bunker' || it.kind === 'hut';
       // (a spatter cone stands on the lowest ground under it, at most CONE_SLOPE × its height below its middle)
       ok(big ? Math.abs(it.y - g0) <= ITEM_SLOPE / 2 + 0.01 && SKIRT >= ITEM_SLOPE / 2 : it.y <= g0 + 0.01 && it.y >= g0 - (it.kind === 'cone' ? CONE_SLOPE * it.h + 0.01 : 2.51), `${what} a ${it.kind} (${it.h.toFixed(1)} m high) has its foot ${(it.y - g0).toFixed(1)} m off the ground`);
       // (on the Vulkanwelt a camp stands beyond the trench beside every road: all its things LAVA_NEAR metres from every road edge, its middle 8 m more)
@@ -3390,6 +3408,95 @@ test('ambience: Vulkanwelt – its camps are shelters behind heat shields beyond
     for (const c of cones) for (const q of sp.sites) ok(Math.hypot(c.x - q.x, c.z - q.z) >= c.w + q.r - 0.01, `${what} a spatter cone stands in the ${q.kind} at sample ${q.i}`);
   }
 });
+test('ambience: Dschungelmond – a village of the river people has its two masts and at least one hut on stilts; the floor of a hut lies HUT_FLOOR metres above its foot and as much higher as that lies below the road edge (HUT_LIFT at most); huts, dugout and fire keep from every road what the camps of the other kits keep', () => {
+  const JUNGLE = TRACKS.filter(t => AMBIENCE[t.theme] === 'jungle');
+  ok(JUNGLE.length >= 2, `only ${JUNGLE.length} tracks with the kit of the Dschungelmond`);
+  for (const def of TRACKS) {
+    const sp = ambOf(def.id), what = `${def.id}:`, huts = sp.items.filter(q => q.kind === 'hut'), canoes = sp.items.filter(q => q.kind === 'canoe'), shrooms = sp.items.filter(q => q.kind === 'shroom');
+    if (AMBIENCE[def.theme] !== 'jungle') { eq(huts.length + canoes.length + shrooms.length, 0, `${what} huts, dugouts or glow mushrooms on another world –`); continue; }
+    eq(sp.items.filter(q => q.kind === 'tent' || q.kind === 'awning' || q.kind === 'dome' || q.kind === 'pole' || q.kind === 'bunker' || q.kind === 'shield' || q.kind === 'cone').length, 0, `${what} tents, awnings, snow domes, marker poles, shelters, heat shields or spatter cones on the Dschungelmond –`);
+    const td = trackOf(def.id), camps = sp.sites.filter(q => q.kind === 'camp');
+    if (process.env.DEBUG) console.log(`    ${def.id}: ${camps.length} villages with ${huts.length} huts (floor ${Math.min(...huts.map(q => q.h)).toFixed(1)} … ${Math.max(...huts.map(q => q.h)).toFixed(1)} m), ${canoes.length} dugouts`);
+    ok(huts.length >= camps.length * 1.3 && canoes.length >= camps.length * 0.6, `${what} ${huts.length} huts and ${canoes.length} dugouts in ${camps.length} villages`);
+    for (const c of camps) {
+      const S = td.paths[c.path].samples, s = S[c.i], edgeY = s.y - c.side * s.hw * s.bank, mine = sp.items.filter(q => sp.sites[q.site] === c);
+      ok(mine.filter(q => q.kind === 'mast').length >= 2 && mine.some(q => q.kind === 'hut'), `${what} the village at sample ${c.i} has ${mine.filter(q => q.kind === 'mast').length} masts and ${mine.filter(q => q.kind === 'hut').length} huts`);
+      for (const it of mine) {
+        if (it.kind === 'hut') { const f = it.h - Math.min(Math.max(0, edgeY - it.y), HUT_LIFT); ok(it.h >= HUT_FLOOR[0] - 0.01 && it.h <= HUT_FLOOR[1] + HUT_LIFT + 0.01 && f >= HUT_FLOOR[0] - 0.01 && f <= HUT_FLOOR[1] + 0.01, `${what} a hut of the village at sample ${c.i} has its floor ${it.h.toFixed(1)} m above its foot, ${(it.y + it.h - edgeY).toFixed(1)} m above the road edge`); }
+        if (it.kind !== 'hut' && it.kind !== 'canoe' && it.kind !== 'fire') continue;
+        // (a place in a camp keeps AMB_CLEAR + the radius it claims: 4 m and more for a hut, 2.8 m for a dugout, 1.2 m for a fire)
+        const need = AMB_CLEAR + (it.kind === 'hut' ? 4 : it.kind === 'canoe' ? 2.8 : 1.2);
+        let gap = 1e9; for (const p of td.paths) for (const q of p.samples) { const g = Math.hypot(q.x - it.x, q.z - it.z) - q.hw; if (g < gap) gap = g; }
+        ok(gap >= need - 0.01, `${what} a ${it.kind} of the village at sample ${c.i} stands ${gap.toFixed(1)} m from a road edge (at least ${need.toFixed(1)} m)`);
+      }
+    }
+  }
+});
+test('ambience: Dschungelmond – glow mushrooms stand in clumps of one big one and up to two small ones beside the open road, on both sides and in both colours; every cap is at least SHROOM_WIDE × the height wide, and no cap reaches over a road, into a site or into a fork mouth', () => {
+  for (const def of TRACKS.filter(t => AMBIENCE[t.theme] === 'jungle')) {
+    const sp = ambOf(def.id), what = `${def.id}:`, shrooms = sp.items.filter(q => q.kind === 'shroom'), td = trackOf(def.id), S = td.main.samples, st = Math.round(SHROOM_STEP / DS);
+    ok(shrooms.every(q => q.site === -1), `${what} a glow mushroom that belongs to a site`);
+    const clumps = new Map<number, AmbItem[]>(); for (const q of shrooms) { const l = clumps.get(q.x2) ?? []; l.push(q); clumps.set(q.x2, l); }
+    const low = new Set(ambOf(def.id, 0.7).items.filter(q => q.kind === 'shroom' && q.tint >= 2).map(q => q.x2)).size;
+    let left = 0, right = 0, glow = [0, 0], wide = 1e9;
+    for (const [n, l] of clumps) {
+      const big = l.filter(q => q.tint >= 2), small = l.filter(q => q.tint < 2);
+      ok(big.length === 1 && small.length <= 2, `${what} clump ${n} has ${big.length} big and ${small.length} small mushrooms`);
+      ok(l.every(q => (q.tint & 1) === (l[0].tint & 1)), `${what} clump ${n} glows in two colours`);
+      // its sample of the main road: one every SHROOM_STEP metres from sample 50 on; its side: where the big one stands
+      const i = 50 + n * st, s = S[i], b = big[0] ?? l[0], side = (b.x - s.x) * s.rx + (b.z - s.z) * s.rz < 0 ? -1 : 1;
+      let mouth = false; for (let d = -40; d <= 40; d += 8) { const q = S[i + d]; if (q && (side < 0 ? q.openL : q.openR)) mouth = true; }
+      ok(!mouth && !(s.roof > 0) && !s.bridge && !s.lake, `${what} clump ${n} (sample ${i}) stands at a fork mouth, a roof, a bridge or a lake`);
+      if (side < 0) left++; else right++;
+      glow[l[0].tint & 1]++;
+    }
+    for (const m of shrooms) {
+      wide = Math.min(wide, m.w / m.h);
+      ok(m.w >= SHROOM_WIDE * m.h - 0.01, `${what} a glow mushroom ${m.h.toFixed(1)} m high has a cap of ${m.w.toFixed(1)} m radius – a parasol on a stick`);
+      let gap = 1e9; for (const p of td.paths) for (const q of p.samples) { const g = Math.hypot(q.x - m.x, q.z - m.z) - q.hw; if (g < gap) gap = g; }
+      ok(gap >= m.w + 0.01 && gap >= Math.min(15.5, AMB_CLEAR + m.w - 0.5) - 0.01, `${what} the cap of a glow mushroom (radius ${m.w.toFixed(1)} m) has its middle ${gap.toFixed(1)} m from a road edge`);
+      for (const q of sp.sites) ok(Math.hypot(m.x - q.x, m.z - q.z) >= q.r + m.w - 0.01, `${what} a glow mushroom stands in the ${q.kind} at sample ${q.i}`);
+    }
+    if (process.env.DEBUG) console.log(`    ${def.id}: ${shrooms.length} glow mushrooms in ${clumps.size} clumps (${left} left, ${right} right, ${glow[0]} jade, ${glow[1]} violet; ${low} clumps at detail 0.7), cap radius ≥ ${wide.toFixed(2)} × height`);
+    ok(clumps.size >= 80 && low >= 40 && low < clumps.size * 0.7, `${what} ${clumps.size} clumps of glow mushrooms, ${low} at a lower detail setting (every second candidate is left out there)`);
+    ok(left >= 30 && right >= 30 && glow[0] >= 15 && glow[1] >= 15, `${what} ${left} clumps on the left, ${right} on the right, ${glow[0]} jade and ${glow[1]} violet`);
+  }
+});
+test('ambience: Dschungelmond – nothing of its kit that glows is brighter than 2.1 (where the bloom starts): the glow mesh, the lamps and the spores, at night', () => {
+  // (the colours are read off what addAmbience builds: the vertex colours of the glow mesh, and the colour attributes the colour nodes of the instanced lamps and spores read)
+  const attrsOf = (root: unknown) => { const out: { itemSize: number; array: ArrayLike<number>; count: number }[] = [], seen = new Set<unknown>(); const walk = (o: unknown, depth: number) => { if (!o || typeof o !== 'object' || seen.has(o) || depth > 40) return; seen.add(o); const a = o as { isInstancedBufferAttribute?: boolean; isNode?: boolean; itemSize: number; array: ArrayLike<number>; count: number }; if (a.isInstancedBufferAttribute) { out.push(a); return; } if (!a.isNode && !Array.isArray(o)) return; for (const v of Object.values(o)) walk(v, depth + 1); }; walk(root, 0); return out; };
+  for (const def of TRACKS.filter(t => AMBIENCE[t.theme] === 'jungle')) {
+    const td = trackOf(def.id), group = new GPU3.Group(), disp: { dispose: () => void }[] = [], what = `${def.id}:`;
+    const amb = addAmbience(td, group as never, disp, prisonGround(def.id), 1.6, 5381 + td.N); amb.setLight(1);
+    const glow = group.children.find(o => o.name === 'ambience:glow') as unknown as { geometry: GPU3.BufferGeometry } | undefined;
+    ok(glow, `${what} no glow mesh`);
+    const c = glow!.geometry.getAttribute('color'); let top = 0; for (let k = 0; k < c.count * 3; k++) top = Math.max(top, c.array[k]);
+    ok(top > 1 && top <= 2.1, `${what} the glow mesh is ${top.toFixed(2)} bright at its brightest`);
+    for (const name of ['ambience:lamps', 'ambience:spores']) {
+      const o = group.children.find(q => q.name === name) as unknown as { material: { colorNode: unknown } } | undefined;
+      ok(o, `${what} no ${name}`);
+      const at = attrsOf(o!.material.colorNode); ok(at.length >= 1, `${what} no colour attribute found in the colour node of ${name}`);
+      let hi = 0; for (const a of at) for (let k = 0; k < a.count; k++) for (let j = 0; j < 3; j++) hi = Math.max(hi, a.array[k * a.itemSize + j]);
+      if (process.env.DEBUG) console.log(`    ${what} glow mesh ${top.toFixed(2)}, ${name} ${hi.toFixed(2)} at the brightest`);
+      ok(hi > 1 && hi <= 2.1, `${what} ${name} are ${hi.toFixed(2)} bright at the brightest`);
+    }
+  }
+});
+test('roads: a widened stretch of road (an open flat) never lies on a bridge or an underpass – on every track that reads its widths off the spline (all but LEGACY_WIDTHS, which holds only tracks that exist and none of the Dschungelmond)', () => {
+  const ids = new Set(TRACKS.map(t => t.id));
+  ok([...LEGACY_WIDTHS].every(id => ids.has(id)), `LEGACY_WIDTHS names a track that does not exist: ${[...LEGACY_WIDTHS].filter(id => !ids.has(id)).join()}`);
+  ok(!LEGACY_WIDTHS.has('jungle') && !LEGACY_WIDTHS.has('canopy'), 'a track of the Dschungelmond reads its widths the old way');
+  const fresh = TRACKS.filter(t => !LEGACY_WIDTHS.has(t.id));
+  ok(fresh.length >= 2, `only ${fresh.length} tracks read their widths off the spline`);
+  for (const def of fresh) {
+    // (an open flat as tools/ci/sim.ts counts it: wider than 1.45 × the median half width, or 45 m)
+    const S = trackOf(def.id).main.samples, med = S.map(q => q.hw).sort((a, b) => a - b)[S.length >> 1], wide = S.map((q, i) => ({ q, i })).filter(o => o.q.hw > Math.min(med * 1.45, 45));
+    const bad = wide.filter(o => o.q.bridge || o.q.underpass);
+    if (process.env.DEBUG) console.log(`    ${def.id}: ${wide.length * DS} m of open flats (half width ${Math.max(...S.map(q => q.hw)).toFixed(0)} m at most, median ${med.toFixed(1)} m)`);
+    ok(wide.length * DS >= 400, `${def.id}: only ${wide.length * DS} m of open flats`);
+    eq(bad.length, 0, `${def.id}: open flat on a bridge or an underpass at samples ${bad.slice(0, 6).map(o => o.i).join(', ')} –`);
+  }
+});
 test('ambience: the camps of a track are built as at most eight draw calls and fewer than 60 000 triangles; every instance has a sound matrix; the lamps follow the light level', () => {
   for (const def of AMB_TRACKS) for (const d of [0.4, 1.6]) {
     const td = trackOf(def.id), group = new GPU3.Group(), disp: { dispose: () => void }[] = [], what = `${def.id} at detail ${d}:`;
@@ -3402,6 +3509,9 @@ test('ambience: the camps of a track are built as at most eight draw calls and f
     const names = group.children.map(o => o.name);
     for (const n of ['ambience:body', 'ambience:glow', 'ambience:pennants', 'ambience:flames', 'ambience:lamps']) ok(names.includes(n), `${what} no mesh ${n}`);
     eq(names.includes('ambience:sparks'), AMBIENCE[def.theme] === 'lava', `${what} the fountains of the spatter cones (only on the Vulkanwelt):`);
+    eq(names.includes('ambience:spores'), AMBIENCE[def.theme] === 'jungle', `${what} the spores of the glow mushrooms (only on the Dschungelmond):`);
+    const spores = group.children.find(o => o.name === 'ambience:spores') as unknown as { count: number } | undefined, nBig = amb.spots.items.filter(q => q.kind === 'shroom' && q.tint >= 2).length;
+    if (spores) eq(spores.count, nBig * (d >= 0.85 ? SHROOM_SPORES : Math.round(SHROOM_SPORES * 0.6)), `${what} spores of ${nBig} clumps of glow mushrooms:`);
     const sparks = group.children.find(o => o.name === 'ambience:sparks') as unknown as { count: number } | undefined, nCones = amb.spots.items.filter(q => q.kind === 'cone').length;
     if (sparks) eq(sparks.count, nCones * (d >= 0.85 ? CONE_SPARKS : Math.round(CONE_SPARKS * 0.6)), `${what} lumps of lava in the fountains of ${nCones} spatter cones:`);
     for (const o of group.children) {

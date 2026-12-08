@@ -148,6 +148,13 @@ function hashStr(s: string) { let h = 2166136261; for (let i = 0; i < s.length; 
  *  check against the rest of the layout) and two wide open flats (road ×1.9, no canyon walls) on the longest segments.
  *  `map[i]` = index of the original control point i in the enriched list (shortcut hints refer to original indices). */
 export const TRACK_SCALE = 1.3;
+/** 2026-12-08 – the tracks whose road width is still read the old way. `buildTrack` used to place a sample by the spline (`getPointAt`:
+ *  the fraction of the LAP) but read its width off the control points by that same fraction, as if the points were evenly spaced along
+ *  the lap. Where they are not, an open flat lay hundreds of metres away from the segment `controlPoints` had chosen for it – on the
+ *  first draft of the rebuilt Dschungelfluss-Sprint 1.1 km before it, on the viaduct: a bridge 108 m wide. Now width and place come
+ *  from the same spline parameter. The tracks below were laid out with the old reading – lakes, forks of the Nebenstrecken and set
+ *  pieces are tuned to where their flats lie –, so they keep it, bit for bit. Take a track off this list only when you rebuild it. */
+export const LEGACY_WIDTHS: ReadonlySet<string> = new Set(['boonta', 'frost', 'magma', 'dunepass', 'aquilaris', 'oovo', 'crystal', 'malastare', 'mosespa', 'howler', 'methane', 'executioner', 'ashfall']);
 function controlPoints(def: TrackDef): { pts: { x: number; z: number; y: number; w: number }[]; map: number[] } {
   const raw = !!(globalThis as { NO_EXPAND?: boolean }).NO_EXPAND, sc = raw ? 1 : TRACK_SCALE;
   const base = def.pts.map(([x, z, y, w]) => ({ x: x * 100 * sc, z: z * 100 * sc, y, w: w * WIDTH_SCALE }));
@@ -281,11 +288,13 @@ export function buildTrack(def: TrackDef): TrackData {
   let length = curve.getLength();
   const N = Math.round(length / DS);
   const samples: Sample[] = [];
-  const nP = pts.length;
+  const nP = pts.length, oldWidths = LEGACY_WIDTHS.has(def.id);
   for (let i = 0; i < N; i++) {
     const u = closed ? i / N : i / (N - 1);
-    const p = curve.getPointAt(u);
-    const fi = u * (closed ? nP : nP - 1);
+    // (`getPointAt(u)` is `getPoint(getUtoTmapping(u))`: the place is the same either way, only the width is read at `t` now.
+    //  The second argument is the arc length – what three.js works out itself when it is left away; its types ask for it.)
+    const t = oldWidths ? u : curve.getUtoTmapping(u, u * length), p = oldWidths ? curve.getPointAt(u) : curve.getPoint(t);
+    const fi = t * (closed ? nP : nP - 1);
     const i0 = Math.floor(fi) % nP, i1 = (i0 + 1) % nP, f = fi - Math.floor(fi);
     const w = pts[i0].w + (pts[Math.min(i1, nP - 1)].w - pts[i0].w) * f;
     samples.push(makeSample(p, w / 2 * TRACK_WIDTH, i * DS));

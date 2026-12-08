@@ -13,9 +13,15 @@
 //                             crater, lava running down their flanks and a fountain of glowing lumps that rises and falls.
 //                             Every road of this world runs between two trenches (terrain.ts, LAVA_TRENCH): camps and cones stand
 //                             beyond them, and the masts of a lookout rise out of the trench behind its canyon wall.
+//   Dschungelmond (jungle)  – the two kinds of site as a village of the river people: huts on stilts under a steep roof of palm
+//                             leaves – most land beside a road lies metres below it, the stilts lift the floor to the height of
+//                             the road –, a ladder, a warm light in the doorway, a dugout on two logs, baskets, masts of bamboo
+//                             with lanterns in amber, pink and jade. And glow mushrooms beside the open road: clumps of two or
+//                             three (young ones of the giant mushrooms of this moon), their gills shine jade or violet from
+//                             under the cap, and glowing spores drift up from them.
 // `ambienceSpots` says where everything stands (no three.js objects: the node checks run it on every track); `addAmbience` builds it –
 // one merged body, one mesh of what glows, and one instanced mesh each for the pennants, the flames, the lamps, the light the
-// fires throw on the ground and the lumps of the lava fountains. None of it is a real light (docs/regeln/umwelt.md: the head lamp is the only one). The lamps follow the
+// fires throw on the ground and the lumps of the lava fountains or the spores of the glow mushrooms. None of it is a real light (docs/regeln/umwelt.md: the head lamp is the only one). The lamps follow the
 // time of day (`Ambience.setLight`); the fires always burn.
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
@@ -27,9 +33,9 @@ import { DS, mulberry32, type Sample, type TrackData } from './trackBuilder';
 const TSL = TSLmod as any;
 const { abs, cameraPosition, clamp, fract, hash, instanceIndex, instancedBufferAttribute, length, max, mix, oneMinus, positionGeometry, positionLocal, pow, sin, smoothstep, step, time, uniform, uv, varying, vec3 } = TSL;
 
-export type AmbKit = 'camp' | 'ice' | 'lava';
+export type AmbKit = 'camp' | 'ice' | 'lava' | 'jungle';
 /** Which world has what. A theme that is not listed gets nothing from this file. */
-export const AMBIENCE: Record<string, AmbKit | undefined> = { desert: 'camp', mesa: 'camp', ice: 'ice', lava: 'lava' };
+export const AMBIENCE: Record<string, AmbKit | undefined> = { desert: 'camp', mesa: 'camp', ice: 'ice', lava: 'lava', jungle: 'jungle' };
 
 /** A camp about every CAMP_STEP metres of road where there is level ground beside it, a lookout about every LOOK_STEP metres of
  *  canyon (graphics setting "Details" from 1.25; below that four of five, three of five or two of five of the same sites). */
@@ -86,13 +92,28 @@ export const POLE_STEP = 48, POLE_H = 5.5, POLE_DOWN = 10, POLE_UP = 3, POLE_OVE
  *  and falls. */
 export const CONE_STEP = 110, CONE_OFF: [number, number] = [0, 22], CONE_H: [number, number] = [7, 12], CONE_GROW = 0.9, CONE_MAX = 28, CONE_DOWN = 18, CONE_UP = 3, CONE_SLOPE = 0.45;
 export const CONE_R: [number, number] = [2.2, 0.55], CONE_SPARKS = 16, CONE_JET: [number, number] = [12, 20];
+/** A hut on stilts (kit 'jungle'): its floor lies HUT_FLOOR metres above the ground under it – and as much higher as that ground
+ *  lies below the road edge, HUT_LIFT m at most (the floor is then about level with the road: what a pod sees is the hut, not
+ *  its roof alone) · height of its walls · of the two tiers of its roof (m). */
+export const HUT_FLOOR: [number, number] = [2.3, 2.9], HUT_LIFT = 6.5, HUT_WALL = 2.2, HUT_ROOF: [number, number] = [1.5, 2.0];
+/** Glow mushrooms (kit 'jungle'): one clump about every SHROOM_STEP metres of open road, on alternating sides (every second one
+ *  below "Details" 1.25) · the cap of its big mushroom ends SHROOM_OFF metres beyond the road edge · what that mushroom shows above
+ *  the road edge (m; its foot may lie SHROOM_DOWN m below that edge or SHROOM_UP m above it; behind a row of rocks – most open
+ *  road of the Dschungelmond has one – its cap begins SHROOM_OVER m above the rocks, and it does not stand behind rocks higher
+ *  than POLE_ROCK) · radius of its cap = SHROOM_CAP × that height, and at least SHROOM_WIDE × its whole height: most land beside
+ *  a road lies 5 to 10 m below it, a mushroom there is a giant – with the cap and the stem of one, not a parasol on a stick ·
+ *  the smaller ones of a clump are SHROOM_SMALL times as high above the road ·
+ *  spores that drift up from one clump, SPORE_RISE metres in SPORE_LIFE seconds · the clumps glow in one colour for SHROOM_RUN
+ *  clumps in a row, then in the other. */
+export const SHROOM_STEP = 48, SHROOM_OFF = 9, SHROOM_H: [number, number] = [5.5, 8.5], SHROOM_DOWN = 12, SHROOM_UP = 3, SHROOM_OVER = 2.5, SHROOM_CAP = 0.42, SHROOM_WIDE = 0.3;
+export const SHROOM_SMALL: [number, number] = [0.45, 0.7], SHROOM_SPORES = 7, SPORE_RISE: [number, number] = [5, 10], SPORE_LIFE: [number, number] = [6, 11], SHROOM_RUN = 5;
 
 export type AmbSiteKind = 'camp' | 'lookout';
 /** A site: its kind, the road it stands at (`path` = index in `TrackData.paths`: the main road or a Seitenschlucht, `i` = the sample
  *  there), the side of that road (−1 / 1), its middle (y = ground), the radius of its footprint, its heading (it looks at the road),
  *  how high its tallest thing reaches above `y` (m). */
 export interface AmbSite { kind: AmbSiteKind; path: number; i: number; side: number; x: number; y: number; z: number; r: number; yaw: number; top: number }
-export type AmbItemKind = 'tent' | 'awning' | 'mast' | 'fire' | 'string' | 'jar' | 'dome' | 'pole' | 'bunker' | 'shield' | 'cone';
+export type AmbItemKind = 'tent' | 'awning' | 'mast' | 'fire' | 'string' | 'jar' | 'dome' | 'pole' | 'bunker' | 'shield' | 'cone' | 'hut' | 'canoe' | 'shroom';
 /** One thing of a site (`site` = index in `sites`; −1 = a marker pole: it belongs to the road, not to a site): (x, y, z) = its foot
  *  on the ground, `yaw` = its heading, `tint` = which colour of the kit.
  *  dome: `w` radius, `h` height (a snow dome, its porch looks along `yaw`) · pole: `h` height, `w` = its place in the running
@@ -100,6 +121,9 @@ export type AmbItemKind = 'tent' | 'awning' | 'mast' | 'fire' | 'string' | 'jar'
  *  bunker: `w` radius of its barrel vault, `h` its length (the door looks along `yaw`) · shield: `w` width of the row of heat
  *  shields, `h` their height · cone (`site` −1 like a pole): `w` radius of its foot, `h` height, `tint` = its number, `x2` = the
  *  sample of the main road it stands beside ·
+ *  hut: `w` half the width of its room, `h` height of its floor above its foot (the stilts; the door looks along `yaw`) · canoe: `w`
+ *  its length (it lies along `yaw`) · shroom (`site` −1 like a pole): `w` radius of its cap, `h` height, `yaw` = where it leans to,
+ *  `tint` = the colour it glows in (0 jade, 1 violet) + 2 for the big one of a clump, `x2` = the number of its clump ·
  *  tent: `w` radius, `h` height · awning: `w` width (its depth is two thirds of it), `h` height · mast: `h` height, `w` pennants ·
  *  fire: `h` height of the bowl above the ground (a tripod below 3 m, a post above), `w` width of the flame · jar: `w` size ·
  *  string: a string of lamps from (x, y, z) to (x2, y2, z2) – here y is the height of its ends –, `w` = how far it sags. */
@@ -165,7 +189,7 @@ export function ambienceSpots(td: TrackData, heightAt: (x: number, z: number) =>
         if (hi - lo > (rad > 3 ? ITEM_SLOPE : 2)) return null;
         const py = rad > 3 ? (hi + lo) / 2 : lo; if (Math.abs(py - y) > ITEM_DY) return null;
         const dip = Math.max(0, edgeY - py);
-        return item(kind, px, py, pz, yaw + turn, w, kind === 'mast' ? h + dip : kind === 'fire' ? (dip > 2.2 ? dip + FIRE_UP : h) : h, tint, lod);
+        return item(kind, px, py, pz, yaw + turn, w, kind === 'mast' ? h + dip : kind === 'fire' ? (dip > 2.2 ? dip + FIRE_UP : h) : kind === 'hut' ? h + Math.min(dip, HUT_LIFT) : h, tint, lod);
       };
       const tint = Math.floor(R(0, 4)), flip = rnd() < 0.5 ? -1 : 1, items: (AmbItem & { lod: number })[] = [];
       const mA = put('mast', -R(11, 13), -7, 0.6, 3, R(CAMP_MAST[0], CAMP_MAST[1]), tint), mB = put('mast', R(11, 13), -7, 0.6, 3, R(CAMP_MAST[0], CAMP_MAST[1]), tint + 1);
@@ -191,6 +215,18 @@ export function ambienceSpots(td: TrackData, heightAt: (x: number, z: number) =>
         const sh = put('shield', R(-1.5, 1.5), 10.5, 2.5, R(8.4, 9.6), R(5.6, 7), tint + 1, 0, R(-0.25, 0.25)); if (sh) items.push(sh);
         const f0 = put('fire', R(-1.5, 1.5), -3.5, 1.2, R(1.5, 1.9), TRIPOD, 0); if (f0) items.push(f0);
         for (let j = 0, n = 3 + Math.floor(R(0, 3)); j < n; j++) { const jr = put('jar', R(-5, 5), R(-1, 2), 0.6, R(0.9, 1.3), 0, j, j < 2 ? 0 : 1); if (jr) items.push(jr); }
+        const site: AmbSite = { kind: 'camp', path: pathNo, i, side, x, y, z, r: CAMP_R, yaw, top: Math.max(mA.y + mA.h, mB.y + mB.h) - y + 1 };
+        all.push({ site, rank: rnd01(seed, k * 2 + 1), items }); used.push({ x, z, r: CAMP_R });
+        return true;
+      }
+      if (kit === 'jungle') {
+        // a village of the river people: one or two huts on stilts, a dugout on two logs behind them, a bowl of embers, baskets
+        const w1 = R(2.6, 3.1), h1 = put('hut', flip * -R(6.5, 8), R(4.5, 6), 4.6, w1, R(HUT_FLOOR[0], HUT_FLOOR[1]), tint, 0, R(-0.4, 0.4)); if (h1) items.push(h1);
+        if (rnd() < 0.75) { const w2 = R(2.2, 2.6), h2 = put('hut', flip * R(6.5, 8), R(5, 6.5), 4.0, w2, R(HUT_FLOOR[0], HUT_FLOOR[1]), tint + 2, 0, R(-0.4, 0.4)); if (h2) items.push(h2); }
+        // (the dugout lies between the huts and the third mast, which stands 1.5 m and more behind it – it needs no place of its own)
+        const cn = put('canoe', flip * R(-1.5, 1.5), R(10, 11.5), 2.8, R(5.6, 6.6), 0, tint + 1, 1, Math.PI / 2 + R(-0.3, 0.3)); if (cn) items.push(cn);
+        const f0 = put('fire', R(-1.5, 1.5), -3.5, 1.2, R(1.5, 1.9), TRIPOD, 0); if (f0) items.push(f0);
+        for (let j = 0, n = 3 + Math.floor(R(0, 3)); j < n; j++) { const jr = put('jar', R(-5, 5), R(-1, 2.5), 0.6, R(0.9, 1.3), 0, j, j < 2 ? 0 : 1); if (jr) items.push(jr); }
         const site: AmbSite = { kind: 'camp', path: pathNo, i, side, x, y, z, r: CAMP_R, yaw, top: Math.max(mA.y + mA.h, mB.y + mB.h) - y + 1 };
         all.push({ site, rank: rnd01(seed, k * 2 + 1), items }); used.push({ x, z, r: CAMP_R });
         return true;
@@ -307,6 +343,44 @@ export function ambienceSpots(td: TrackData, heightAt: (x: number, z: number) =>
     }
   }
 
+  // glow mushrooms (kit 'jungle'): clumps beside the open main road on alternating sides – not behind a wall, at a mouth, near
+  // another road or in a camp. A mushroom stands on the lowest ground under its stem and is as much taller as that lies below the road.
+  if (kit === 'jungle') for (let i = 50, n = 0, st = Math.round(SHROOM_STEP / DS); i < N - 50; i += st, n++) {
+    const s = W(i);
+    if (!openRoad(s) || idxDist(i, td.startIdx) < 40 || (!closed && idxDist(i, td.finishIdx) < 40)) { no('shroom: no open road'); continue; }
+    for (const side of n & 1 ? [1, -1] : [-1, 1]) {
+      const rocks = side < 0 ? s.rockL : s.rockR, wall = side < 0 ? s.hL : s.hR;
+      if (wall >= (rocks ? POLE_ROCK : 1.5)) { no(rocks ? 'shroom: high rocks' : 'shroom: wall'); continue; }
+      let mouth = false; for (let d = -40; d <= 40 && !mouth; d += 8) { const q = W(i + d); if (side < 0 ? q.openL : q.openR) mouth = true; }
+      if (mouth) { no('shroom: mouth'); continue; }
+      const edgeY = s.y - side * s.hw * s.bank, glow = rnd01(seed, 31000 + Math.floor(n / SHROOM_RUN)) < 0.5 ? 0 : 1;
+      // one mushroom of the clump: `a` metres along the road, its cap ends `b` metres beyond the road edge; null where it cannot stand
+      const one = (a: number, b: number, show: number, k: number, lod: number) => {
+        // (its size depends on the ground under it, and the ground on where it stands: three rounds settle that. Its cap is a
+        //  third of its radius thick: over a row of rocks the whole cap shows.)
+        let r = SHROOM_CAP * show, h = show, px = 0, pz = 0, py = 0;
+        for (let pass = 0; pass < 3; pass++) {
+          const l = s.hw + b + r; px = s.x + s.tx * a + s.rx * side * l; pz = s.z + s.tz * a + s.rz * side * l; py = ground(px, pz, 0.8);
+          h = Math.max(show, rocks ? wall + SHROOM_OVER + r * 0.35 : 0) + Math.max(0, edgeY - py); r = Math.max(SHROOM_CAP * show, SHROOM_WIDE * h);
+        }
+        if (py > edgeY + SHROOM_UP || py < edgeY - SHROOM_DOWN) { no(py > edgeY ? 'shroom: above the road' : 'shroom: below the road'); return null; }
+        if (roadGap(px, pz) < Math.min(GAP_CAP - 0.5, AMB_CLEAR + r - 0.5)) { no('shroom: a road'); return null; }
+        if (!roomAt(px, pz, r)) { no('shroom: taken'); return null; }
+        return item('shroom', px, py, pz, rnd01(seed, 32000 + n * 7 + k) * 6.283, r, h, glow + (k ? 0 : 2), lod, n);
+      };
+      const h0 = SHROOM_H[0] + (SHROOM_H[1] - SHROOM_H[0]) * rnd01(seed, 33000 + n), big = one(0, SHROOM_OFF, h0, 0, n & 1);
+      if (!big) continue;
+      poles.push(big); used.push({ x: big.x, z: big.z, r: big.w });
+      for (let k = 1; k <= 2; k++) {
+        // (a smaller one stands beside the big one along the road, its cap a little further from the road and lower)
+        const f = SHROOM_SMALL[0] + (SHROOM_SMALL[1] - SHROOM_SMALL[0]) * rnd01(seed, 34000 + n * 3 + k), dir = k === 1 ? 1 : -1, rs = Math.max(SHROOM_CAP * h0 * f, SHROOM_WIDE * (h0 * f + big.h - h0));
+        const sm = one(dir * (big.w + rs + 0.5 + 1.5 * rnd01(seed, 35000 + n * 3 + k)), SHROOM_OFF + 1 + 3.5 * rnd01(seed, 36000 + n * 3 + k), h0 * f, k, k === 1 ? n & 1 : 1);
+        if (sm) { poles.push(sm); used.push({ x: sm.x, z: sm.z, r: sm.w }); }
+      }
+      break;
+    }
+  }
+
   const keep = share(detail), rich = detail >= 1.25;
   for (const a of all) {
     if (a.rank >= keep) continue;
@@ -336,6 +410,9 @@ const LOOKS: Record<AmbKit, Look> = {
   // Vulkanwelt: heat foil in silver, signal yellow, black, signal red and white, dark steel, lamps in cold white, ice blue, pale
   // yellow and green – against the red of the lava
   lava: { cloth: [[0.72, 0.73, 0.71], [0.86, 0.68, 0.08], [0.1, 0.1, 0.11], [0.72, 0.1, 0.06], [0.84, 0.84, 0.82]], mast: [0.2, 0.2, 0.22], foot: [0.12, 0.11, 0.11], bulbs: [[1.6, 1.9, 2.1], [0.5, 1.45, 2.1], [2.0, 1.75, 0.8], [0.55, 1.9, 1.1]] },
+  // Dschungelmond: cloth in saffron, crimson, turquoise, ivory and violet, bamboo on a foot of dark wood, lanterns in amber, pink,
+  // jade and warm white
+  jungle: { cloth: [[0.9, 0.55, 0.1], [0.62, 0.08, 0.12], [0.08, 0.5, 0.52], [0.85, 0.8, 0.66], [0.4, 0.16, 0.5]], mast: [0.55, 0.5, 0.25], foot: [0.2, 0.14, 0.09], bulbs: [[2.1, 1.3, 0.5], [2.0, 0.6, 0.75], [0.6, 1.9, 0.9], [2.1, 1.75, 0.9]] },
 };
 /** a snow dome: its snow, the blocks of its foot and porch · the light in its doorway (not above 2.1) and the lamp over it ·
  *  a marker pole: its two stripes, its lamps (left of the road, right of the road) */
@@ -349,6 +426,17 @@ const CONCRETE: RGB = [0.27, 0.26, 0.26], RIB: RGB = [0.13, 0.125, 0.125], DOOR_
 const SLAG: RGB = [0.03, 0.027, 0.026], SLAG_WARM: RGB = [0.045, 0.03, 0.027], SLAG_HOT: RGB = [0.085, 0.036, 0.025], SLAG_RIM: RGB = [0.17, 0.055, 0.028];
 const LAVA: RGB = [2.0, 0.6, 0.1], LAVA_RUN: RGB = [1.6, 0.4, 0.06], LAVA_GLOW: RGB = [1.9, 0.62, 0.14], CRATER_WALL: RGB = [0.9, 0.2, 0.035];
 const SPARK_HOT: RGB = [2.1, 1.45, 0.55], SPARK_MID: RGB = [2.0, 0.62, 0.12], SPARK_COOL: RGB = [0.85, 0.12, 0.03];
+/** a hut on stilts: its stilts, braces and ladder, the planks of its floor, its walls of woven cane, the palm leaves of its roof
+ *  (lower tier, upper tier) · the warm light in its doorway and the lantern beside the door · a dugout · a basket
+ *  · a glow mushroom: its stem, its veil, the top of its cap (the purple of the giant mushrooms of this moon, and a dark blue) ·
+ *  its gills (jade, violet) – they shine by day as well, so they are no brighter than a wall in the sun –, the glow under its cap,
+ *  a spore. Nothing above 2.1. */
+const STILT: RGB = [0.2, 0.14, 0.09], PLANK: RGB = [0.36, 0.27, 0.16], CANE: RGB = [0.52, 0.42, 0.23], THATCH: RGB = [0.4, 0.33, 0.15], THATCH_TOP: RGB = [0.27, 0.22, 0.1];
+const HUT_GLOW: RGB = [1.3, 0.72, 0.26], HUT_LAMP: RGB = [2.0, 1.3, 0.6], HULL: RGB = [0.24, 0.16, 0.09], BASKET: RGB = [0.56, 0.44, 0.24];
+const STEM: RGB = [0.62, 0.56, 0.42], VEIL: RGB = [0.72, 0.68, 0.55], CAP: RGB[] = [[0.2, 0.04, 0.16], [0.11, 0.05, 0.22]];
+const GILL: RGB[] = [[0.25, 1.15, 0.8], [0.95, 0.4, 1.25]], SHROOM_GLOW: RGB[] = [[0.45, 1.9, 1.25], [1.5, 0.6, 1.95]], SPORE: RGB[] = [[0.6, 2.0, 1.3], [1.6, 0.75, 2.0]];
+/** How much of the glow under a mushroom cap / of a spore shows by day (1 = as at night). */
+const SHROOM_DAY = 0.22, SPORE_DAY = 0.3;
 /** How much of a lamp / of the glow of a fire / of a flame shows by day (1 = as at night). */
 const LAMP_DAY = 0.07, GLOW_DAY = 0.3, FLAME_DAY = 0.8;
 /** A lamp of the running light is drawn as large as at POLE_NEAR metres from there on, out to POLE_FAR times that distance. */
@@ -392,6 +480,7 @@ export function addAmbience(td: TrackData, group: THREE.Group, disp: Disp, heigh
   const lamps: { x: number; y: number; z: number; size: number; col: RGB; fire: number }[] = [];
   const pools: { x: number; y: number; z: number }[] = [];
   const sparks: { x: number; y: number; z: number; size: number; vx: number; vy: number; vz: number; ph: number; rate: number; cph: number }[] = [];
+  const spores: { x: number; y: number; z: number; size: number; rise: number; life: number; ph: number; sway: number; col: RGB }[] = [];
 
   for (const it of spots.items) {
     const B = frame(it);
@@ -517,9 +606,63 @@ export function addAmbience(td: TrackData, group: THREE.Group, disp: Disp, heigh
         const u1 = rnd01(seed, 23000 + id * 31 + k), u2 = rnd01(seed, 24000 + id * 31 + k), u3 = rnd01(seed, 25000 + id * 31 + k), az = u2 * 6.283, lat = 0.5 + 2.2 * u3 * u3;
         sparks.push({ x: it.x + Math.sin(az) * rl * 0.6, y: it.y + yl + 0.3, z: it.z + Math.cos(az) * rl * 0.6, size: 1.2 + 1.2 * u1, vx: Math.sin(az) * lat, vy: CONE_JET[0] + (CONE_JET[1] - CONE_JET[0]) * u1 + Math.sqrt(2 * 9.81 * (h - yl)) * 0.6, vz: Math.cos(az) * lat, ph: (k + u3) / ns, rate, cph });
       }
+    } else if (it.kind === 'hut') {
+      // a hut on stilts: four stilts that reach into the ground, a brace across each side, a floor of planks that juts out towards
+      // the road as a porch, a room of woven cane with a dark doorway – the warm light of the room in it –, a steep roof of palm
+      // leaves in two tiers with a band of cloth in a colour of the kit between them, a ladder from the porch down to the ground,
+      // a lantern beside the door
+      const w = it.w, f = it.h, q = w * 0.86, y1 = f + 0.11 + HUT_WALL, porch = 1.5, wz = w * 0.92;
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) part(solids, new THREE.CylinderGeometry(0.13, 0.17, f + SKIRT, 4, 1, true), STILT, at(B, sx * q, (f - SKIRT) / 2, sz * q));
+      for (const sx of [-1, 1]) part(solids, new THREE.CylinderGeometry(0.07, 0.07, Math.hypot(2 * q, f * 0.7), 3, 1, true).rotateX(Math.PI / 2), STILT, at(B, sx * q, f * 0.5, 0, 0, sx * Math.atan2(f * 0.7, 2 * q)));
+      part(solids, new THREE.BoxGeometry(2 * w + 0.5, 0.22, 2 * w + 0.5 + porch), PLANK, at(B, 0, f, porch / 2));
+      part(solids, new THREE.BoxGeometry(2 * wz, HUT_WALL, 2 * wz), CANE, at(B, 0, f + 0.11 + HUT_WALL / 2, 0));
+      part(solids, new THREE.PlaneGeometry(1.1, 1.75), DOOR, at(B, 0, f + 0.11 + 0.875, wz + 0.06));
+      part(glows, new THREE.PlaneGeometry(0.66, 1.05), HUT_GLOW, at(B, 0, f + 0.11 + 0.7, wz + 0.09));
+      // (a roof with four sides: a cylinder with four corners, turned by an eighth so that its sides lie along the walls)
+      const eave = (wz + 1.0) * Math.SQRT2, mid = w * 0.56 * Math.SQRT2, y2 = y1 - 0.25 + HUT_ROOF[0];
+      part(solids, new THREE.CylinderGeometry(mid, eave, HUT_ROOF[0], 4, 1, true), THATCH, at(B, 0, y2 - HUT_ROOF[0] / 2, 0, Math.PI / 4));
+      part(solids, new THREE.CylinderGeometry(mid * 1.1, mid * 1.1, 0.3, 4, 1, true), cloth[it.tint % cloth.length], at(B, 0, y2 + 0.05, 0, Math.PI / 4));
+      part(solids, new THREE.ConeGeometry(mid * 1.04, HUT_ROOF[1], 4, 1, true), THATCH_TOP, at(B, 0, y2 + 0.1 + HUT_ROOF[1] / 2, 0, Math.PI / 4));
+      // the ladder: two rails and a rung about every 0.9 m; it leans from the edge of the porch out to the ground
+      // (stilts and rails have four sides, braces and rungs three, none has end faces: a village is seen from the road, 15 m and more away)
+      const zt = w + 0.1 + porch, run = Math.max(1.2, f * 0.3), rise = f + 0.6, L = Math.hypot(rise, run), rungs = Math.max(3, Math.min(8, Math.round(L / 0.9)));
+      for (const sx of [-0.36, 0.36]) part(solids, new THREE.CylinderGeometry(0.06, 0.06, L, 4, 1, true), STILT, at(B, sx, f + 0.15 - rise / 2, zt + run / 2, 0, -Math.atan2(run, rise)));
+      for (let k = 1; k <= rungs; k++) { const t = k / (rungs + 1); part(solids, new THREE.CylinderGeometry(0.05, 0.05, 0.72, 3, 1, true).rotateZ(Math.PI / 2), PLANK, at(B, 0, f + 0.15 - t * rise, zt + t * run)); }
+      const lp = new THREE.Vector3(0.95, f + 0.11 + 1.75, wz + 0.3).applyMatrix4(B);
+      lamps.push({ x: lp.x, y: lp.y, z: lp.z, size: 1.7, col: HUT_LAMP, fire: 0 });
+    } else if (it.kind === 'canoe') {
+      // a dugout on two logs: the lower half of a long, slim hull, open on top
+      const L = it.w;
+      part(solids, new THREE.SphereGeometry(1, 6, 3, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2).scale(0.55, 0.5, L / 2), HULL, at(B, 0, 0.85, 0));
+      // (its inside: a dark floor a hand below the rim – the hull has no inner faces)
+      part(solids, new THREE.CircleGeometry(1, 6).rotateX(-Math.PI / 2).scale(0.5, 1, L / 2 * 0.94), [HULL[0] * 0.55, HULL[1] * 0.55, HULL[2] * 0.55], at(B, 0, 0.74, 0));
+      for (const z of [-L * 0.27, L * 0.27]) part(solids, new THREE.CylinderGeometry(0.16, 0.16, 1.7, 5, 1, true).rotateZ(Math.PI / 2), STILT, at(B, 0, 0.2, z));
+    } else if (it.kind === 'shroom') {
+      // a glow mushroom: a pale stem that leans a little and thins towards the cap, a cap that is dark on top, gills that shine
+      // from under it; the big one of a clump has a veil. The glow under the cap is a lamp that breathes, and spores rise from
+      // around the big one.
+      const r = it.w, h = it.h, g = it.tint & 1, big = it.tint >= 2, capH = r * 0.62, yc = h - capH, r0 = 0.1 * r + 0.1, r1 = 0.17 * r + 0.16;
+      const M = at(B, 0, 0, 0, 0, (0.05 + 0.09 * rnd01(seed, 40000 + Math.floor(it.x * 3.1 + it.z * 7.3))) * Math.min(1, 9 / h));
+      const ns = big ? 7 : 6, nst = big ? 5 : 4; // (sides of cap and stem: the small ones of a clump are built lighter)
+      part(solids, new THREE.CylinderGeometry(r0, r1, yc + 1.4, nst, 1, true), STEM, at(M, 0, (yc - 1.4) / 2, 0));
+      if (big) part(solids, new THREE.CylinderGeometry(r0 * 1.15, r0 * 2.4, 0.45, 5, 1, true), VEIL, at(M, 0, yc - r * 0.55, 0));
+      part(solids, new THREE.SphereGeometry(r, ns, 2, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, capH / r, 1), CAP[g], at(M, 0, yc, 0));
+      part(glows, new THREE.CylinderGeometry(r * 0.985, r0 * 1.1, r * 0.2, ns, 1, true), GILL[g], at(M, 0, yc - r * 0.1, 0));
+      const lp = new THREE.Vector3(0, yc - r * 0.3, 0).applyMatrix4(M);
+      lamps.push({ x: lp.x, y: lp.y, z: lp.z, size: r * 3.4, col: SHROOM_GLOW[g], fire: -2 });
+      if (big) for (let k = 0, ns = detail >= 0.85 ? SHROOM_SPORES : Math.round(SHROOM_SPORES * 0.6); k < ns; k++) {
+        const u1 = rnd01(seed, 41000 + it.x2 * 31 + k), u2 = rnd01(seed, 42000 + it.x2 * 31 + k), u3 = rnd01(seed, 43000 + it.x2 * 31 + k), az = u2 * 6.283, d = r * (0.3 + 1.3 * u3);
+        // (it starts on the cap, or beside it at the height of the gills)
+        const p = new THREE.Vector3(Math.sin(az) * d, d < r ? yc + capH * Math.sqrt(1 - (d / r) ** 2) : yc - r * 0.2, Math.cos(az) * d).applyMatrix4(M);
+        spores.push({ x: p.x, y: p.y, z: p.z, size: 0.55 + 0.5 * u1, rise: SPORE_RISE[0] + (SPORE_RISE[1] - SPORE_RISE[0]) * u2, life: SPORE_LIFE[0] + (SPORE_LIFE[1] - SPORE_LIFE[0]) * u3, ph: (k + u1) / ns, sway: 0.6 + 1.2 * u1, col: SPORE[g] });
+      }
     } else if (it.kind === 'jar') {
       const s = it.w;
-      if (kit !== 'camp') {
+      if (kit === 'jungle') {
+        // baskets of woven cane – every second one under a cloth – and crates
+        if (it.tint % 3 === 2) part(solids, new THREE.BoxGeometry(s, s * 0.8, s), WOOD, at(B, 0, s * 0.4 - 0.05, 0, it.tint));
+        else { part(solids, new THREE.CylinderGeometry(0.42 * s, 0.3 * s, 0.75 * s, 7, 1, true), BASKET, at(B, 0, 0.375 * s - 0.05, 0)); part(solids, new THREE.CircleGeometry(0.4 * s, 7).rotateX(-Math.PI / 2), it.tint & 1 ? cloth[(it.tint + 1) % cloth.length] : dim(BASKET, 0.55), at(B, 0, 0.64 * s, 0)); }
+      } else if (kit !== 'camp') {
         // drums of fuel (the first and the fourth colour of the kit) and crates
         if (it.tint % 3 === 2) part(solids, new THREE.BoxGeometry(s * 1.2, s * 0.8, s), [0.2, 0.25, 0.23], at(B, 0, s * 0.4 - 0.05, 0, it.tint));
         else { part(solids, new THREE.CylinderGeometry(0.32 * s, 0.32 * s, 0.95 * s, 8), it.tint & 1 ? cloth[3] : cloth[0], at(B, 0, 0.475 * s - 0.05, 0)); part(solids, new THREE.CylinderGeometry(0.335 * s, 0.335 * s, 0.07 * s, 8), IRON, at(B, 0, 0.62 * s, 0)); }
@@ -614,17 +757,20 @@ export function addAmbience(td: TrackData, group: THREE.Group, disp: Disp, heigh
     const mat = new THREE.PointsNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true, fog: false });
     const lp = instancedBufferAttribute(aPos), lc = varying(instancedBufferAttribute(aCol)), gq = length(uv().sub(0.5)).mul(2.0), ph = varying(hash(instanceIndex));
     // (the fourth value of its colour says what a lamp is: 0 a steady lamp, 1 the glow of a fire, 2 + p one of the running light
-    //  of the marker poles, p = its place 0 … 1 in a wave of POLE_WAVE metres, −1 the glow over the crater of a spatter cone)
-    const isRun = step(1.5, lc.w), isFire = step(0.5, lc.w).mul(oneMinus(isRun)), isLava = step(lc.w, -0.5);
+    //  of the marker poles, p = its place 0 … 1 in a wave of POLE_WAVE metres, −1 the glow over the crater of a spatter cone,
+    //  −2 the glow under the cap of a glow mushroom)
+    const isRun = step(1.5, lc.w), isFire = step(0.5, lc.w).mul(oneMinus(isRun)), isShroom = step(lc.w, -1.5), isLava = step(lc.w, -0.5).mul(oneMinus(isShroom));
+    const shine = mix(1.0, sin(time.mul(0.7).add(ph.mul(40.0))).mul(0.2).add(0.8), isShroom);
     const breathe = mix(1.0, sin(time.mul(1.3).add(ph.mul(40.0))).mul(0.16).add(sin(time.mul(3.1).add(ph.mul(71.0))).mul(0.08)).add(0.76), isLava);
     const flick = mix(1.0, sin(time.mul(11.0).add(ph.mul(40.0))).mul(0.13).add(sin(time.mul(23.0).add(ph.mul(71.0))).mul(0.07)).add(0.86), isFire);
     const run = mix(1.0, pow(max(sin(lc.w.sub(2.0).sub(time.mul(POLE_HZ)).mul(6.2832)), 0.0), 3.0).mul(0.6).add(0.4), isRun);
     // (a lamp of the running light keeps its size in the picture from POLE_NEAR metres on, out to POLE_FAR × that: the row of
     //  lamps is what shows where the road goes, 300 m ahead it would be a row of single pixels)
     mat.positionNode = lp.xyz; mat.sizeNode = lp.w.mul(mix(1.0, clamp(length(lp.xyz.sub(cameraPosition)).div(POLE_NEAR), 1.0, POLE_FAR), step(1.5, instancedBufferAttribute(aCol).w)));
-    // (a lamp shows little by day, the glow of a fire and the running light more; the glow over a crater is as bright by day)
-    mat.colorNode = lc.xyz.mul(mix(mix(mix(LAMP_DAY, 1.0, night), mix(GLOW_DAY, 1.0, night), max(isFire, isRun)), 1.0, isLava)).mul(flick).mul(run).mul(breathe);
-    mat.opacityNode = pow(max(oneMinus(gq), 0.0), 2.4).mul(0.8).add(oneMinus(smoothstep(0.12, 0.26, gq)).mul(oneMinus(max(isFire, isLava))));
+    // (a lamp shows little by day, the glow of a fire and the running light more; the glow over a crater is as bright by day; the
+    //  glow under a mushroom cap is a soft disc like that of a fire, and faint by day)
+    mat.colorNode = lc.xyz.mul(mix(mix(mix(mix(LAMP_DAY, 1.0, night), mix(GLOW_DAY, 1.0, night), max(isFire, isRun)), 1.0, isLava), mix(SHROOM_DAY, 1.0, night), isShroom)).mul(flick).mul(run).mul(breathe).mul(shine);
+    mat.opacityNode = pow(max(oneMinus(gq), 0.0), 2.4).mul(0.8).add(oneMinus(smoothstep(0.12, 0.26, gq)).mul(oneMinus(max(isFire, max(isLava, isShroom)))));
     const sp = new THREE.Sprite(mat as never); sp.name = 'ambience:lamps'; sp.count = n; sp.frustumCulled = false; sp.renderOrder = 5;
     disp.push(mat); stats.meshes++; stats.tris += 2 * n; group.add(sp);
   }
@@ -645,6 +791,22 @@ export function addAmbience(td: TrackData, group: THREE.Group, disp: Disp, heigh
     mat.colorNode = mix(mix(vec3(...SPARK_HOT), vec3(...SPARK_MID), smoothstep(0.0, 0.35, vf)), vec3(...SPARK_COOL), smoothstep(0.45, 1.0, vf));
     mat.opacityNode = pow(max(oneMinus(gq), 0.0), 1.6).mul(va).mul(smoothstep(0.0, 0.05, vf));
     const sp = new THREE.Sprite(mat as never); sp.name = 'ambience:sparks'; sp.count = n; sp.frustumCulled = false; sp.renderOrder = 5;
+    disp.push(mat); stats.meshes++; stats.tris += 2 * n; group.add(sp);
+  }
+
+  if (spores.length) {
+    // the spores of the glow mushrooms: every one rises from its clump – it sways more the higher it gets –, swells, fades and starts
+    // again where it began. `life` = its way from 0 to 1.
+    const n = spores.length, aOrg = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4), aWay = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4), aTint = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3);
+    spores.forEach((q, i) => { aOrg.setXYZW(i, q.x, q.y, q.z, q.size); aWay.setXYZW(i, q.rise, q.life, q.ph, q.sway); aTint.setXYZ(i, q.col[0], q.col[1], q.col[2]); });
+    const mat = new THREE.PointsNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true, fog: false });
+    const so = instancedBufferAttribute(aOrg), sw = instancedBufferAttribute(aWay), gq = length(uv().sub(0.5)).mul(2.0);
+    const life = fract(time.div(sw.y).add(sw.z)), swell = sin(life.mul(Math.PI)), drift = sw.w.mul(life);
+    mat.positionNode = so.xyz.add(vec3(sin(time.mul(0.9).add(sw.z.mul(40.0))).mul(drift), life.mul(sw.x), sin(time.mul(0.7).add(sw.z.mul(71.0))).mul(drift)));
+    mat.sizeNode = so.w.mul(mix(0.55, 1.0, swell));
+    mat.colorNode = varying(instancedBufferAttribute(aTint)).mul(mix(SPORE_DAY, 1.0, night));
+    mat.opacityNode = pow(max(oneMinus(gq), 0.0), 1.8).mul(varying(swell));
+    const sp = new THREE.Sprite(mat as never); sp.name = 'ambience:spores'; sp.count = n; sp.frustumCulled = false; sp.renderOrder = 5;
     disp.push(mat); stats.meshes++; stats.tris += 2 * n; group.add(sp);
   }
   return amb;
