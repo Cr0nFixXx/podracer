@@ -129,11 +129,12 @@ export function RaceSetup({ profile, update, go, start }: { profile: Profile; up
               <option value="all">Alle Planeten</option>
               {planets.map(pl => <option key={pl} value={pl}>{pl}</option>)}
             </select>
-            <div className="flex flex-col gap-1">
+            {/* 17 tracks since 2026-12-05: one line of 22 px each, 3 px apart – the list must fit without scrolling (docs/regeln/ui.md) */}
+            <div className="flex flex-col gap-[3px]">
               {TRACKS.filter(t => (filter === 'all' || t.type === filter) && (planet === 'all' || t.planet === planet)).map(t => (
-                <button key={t.id} onClick={() => set('trackId', t.id)} title={`${t.planet} · ${t.type === 'circuit' ? 'Rundkurs' : 'Sprint'}`} className={`text-left px-2.5 py-[3px] border transition flex items-center gap-2 ${t.id === r.trackId ? 'border-amber-300 bg-amber-400/15' : 'border-stone-700 bg-black/30 hover:border-amber-500/60'}`}>
+                <button key={t.id} onClick={() => set('trackId', t.id)} title={`${t.planet} · ${t.type === 'circuit' ? 'Rundkurs' : 'Sprint'}`} className={`text-left px-2.5 py-[1px] border transition flex items-center gap-2 ${t.id === r.trackId ? 'border-amber-300 bg-amber-400/15' : 'border-stone-700 bg-black/30 hover:border-amber-500/60'}`}>
                   <span className={`w-1.5 h-4 shrink-0 ${t.type === 'circuit' ? 'bg-cyan-400' : 'bg-rose-400'}`} />
-                  <span className="font-display text-amber-100 tracking-wider text-[13px] truncate flex-1 min-w-0">{t.name}</span>
+                  <span className="font-display text-amber-100 tracking-wider text-[12px] leading-[18px] truncate flex-1 min-w-0">{t.name}</span>
                   <span className="text-[9px] text-stone-400 uppercase tracking-wider truncate max-w-[84px]">{t.planet}</span>
                   <span className="text-amber-400 text-[10px] shrink-0">{'◆'.repeat(t.difficulty)}<span className="text-stone-700">{'◆'.repeat(5 - t.difficulty)}</span></span>
                 </button>

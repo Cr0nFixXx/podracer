@@ -20,7 +20,7 @@ import { ciRoster } from './roster';
 import { routeRun } from './routeRun';
 import { takesBranch } from '../../src/game/physics';
 import { ALT_END, ALT_GRADE, ALT_SEP, MINE_ROOF } from '../../src/game/trackBuilder';
-import { addAmbience, ambienceSpots, AMBIENCE, AMB_CLEAR, POLE_DOWN, POLE_H, POLE_OVER, POLE_ROCK, POLE_STEP, POLE_UP, CAMP_DOWN, CAMP_MAST, CAMP_UP, FIRE_UP, ITEM_DY, ITEM_SLOPE, LOOK_WALL, RIM_BACK, RIM_DEEP, RIM_LEAN, RIM_MAST, SKIRT, TRIPOD } from '../../src/game/ambience';
+import { addAmbience, ambienceSpots, AMBIENCE, AMB_CLEAR, CONE_DOWN, CONE_GROW, CONE_H, CONE_MAX, CONE_OFF, CONE_R, CONE_SLOPE, CONE_SPARKS, CONE_STEP, CONE_UP, LAVA_NEAR, RIM_DEEP_LAVA, POLE_DOWN, POLE_H, POLE_OVER, POLE_ROCK, POLE_STEP, POLE_UP, CAMP_DOWN, CAMP_MAST, CAMP_UP, FIRE_UP, ITEM_DY, ITEM_SLOPE, LOOK_WALL, RIM_BACK, RIM_DEEP, RIM_LEAN, RIM_MAST, SKIRT, TRIPOD } from '../../src/game/ambience';
 import { addPrison, prisonSpots, newSearch, stepSearch, sweepPoint, CATCH, RIM_MAX, SEARCH_REACH, SPOT_R, TOWER_EDGE, TOWER_STEP, TOWER_TOP, type SearchState } from '../../src/game/prison';
 import { ZG_AXIS, ZG_EXIT_FROM, ZG_REACH, aiInputs, applyDamage, bodyToWorld, collidePods, hullWorld, kill, manualReset, podParams, respawn, stepPod, tickRespawn, vaultOver, worldToBody, FX_NONE, HOVER, RESET_COOLDOWN, RESET_WAIT, VAULT_CLAMP, type PodState } from '../../src/game/physics';
 import { ACTIONS, KEY_PRESETS, defaultPad, normalizeKeys, normalizePad, type KeyMap, type PadMap } from '../../src/game/keymap';
@@ -258,7 +258,7 @@ test('Gegner draw: every other pod gets its turn, the order changes from race to
 });
 test('CI grid: 11 different pods per track, and every pod is driven on some track', () => {
   const driven = new Set<string>();
-  for (let t = 0; t < 13; t++) { const r = ciRoster(t); eq(r.length, 11, `track ${t}`); eq(new Set(r.map(p => p.id)).size, 11, `track ${t}: different pods`); r.forEach(p => driven.add(p.id)); }
+  for (let t = 0; t < TRACKS.length; t++) { const r = ciRoster(t); eq(r.length, 11, `track ${t}`); eq(new Set(r.map(p => p.id)).size, 11, `track ${t}: different pods`); r.forEach(p => driven.add(p.id)); }
   eq(driven.size, PODS.length, 'pods driven');
 });
 test('CI grid: the old grid (first ten pods + the first again) is still available for A/B runs', () => {
@@ -1746,7 +1746,7 @@ test('lens: a pod close ahead throws more at the lens than the own wake; none fr
   eq(lensSpray(true, 0, 100, -8, 0), 0, 'a pod behind –'); eq(lensSpray(true, 0, 100, 60, 0), 0, 'a pod 60 m ahead –'); eq(lensSpray(true, 0, 100, 10, 14), 0, 'a pod 14 m to the side –');
 });
 test('lens: the drops are built into the picture on every track with a lake – and only there (dry weather)', () => {
-  const want: Record<string, boolean> = { boonta: false, frost: false, magma: false, dunepass: false, jungle: true, aquilaris: true, oovo: false, crystal: true, malastare: true, mosespa: false, howler: false, methane: true, executioner: false };
+  const want: Record<string, boolean> = { boonta: false, frost: false, magma: false, dunepass: false, jungle: true, aquilaris: true, oovo: false, crystal: true, malastare: true, mosespa: false, howler: false, methane: true, executioner: false, ashfall: false };
   const bad: string[] = [];
   for (const def of TRACKS) { if (!(def.id in want)) { bad.push(`${def.id}: not listed in this check`); continue; } const has = trackSplashes(trackOf(def.id).paths); if (has !== want[def.id]) bad.push(`${def.id}: ${has}`); }
   eq(bad.length, 0, `${bad.join(' · ')} –`);
@@ -2929,7 +2929,7 @@ const aiOf = (o: Partial<NonNullable<PodState['ai']>>) => ({ skill: 0.6, speedF:
 
 // 2026-12-05, later that day: every world gets Nebenstrecken (gantry, gallery, gorge) – `ALT_TODO` names the tracks that still wait for
 // theirs; the list is deleted when it is empty.
-const ALT_TODO = ['magma', 'jungle', 'aquilaris', 'crystal', 'malastare', 'methane'];
+const ALT_TODO = ['jungle', 'aquilaris', 'crystal', 'malastare', 'methane'];
 test('alts: every track has two Nebenstrecken of two different kinds (gantry, gallery, gorge) – every one a track defines is built, forks from the main road and comes back to it', () => {
   eq(TRACKS.filter(t => !t.alts?.length).map(t => t.id).join(), ALT_TODO.join(), 'tracks without Nebenstrecken:');
   for (const def of ALT_TRACKS) {
@@ -3255,7 +3255,7 @@ test('ambience: every track of a world with a kit gets camps on level ground bes
     const camps = sp.sites.filter(q => q.kind === 'camp'), looks = sp.sites.filter(q => q.kind === 'lookout');
     ok(camps.length >= 4, `${what} only ${camps.length} camps`);
     ok(looks.length >= 3, `${what} only ${looks.length} lookouts`);
-    if (process.env.DEBUG) console.log(`    ${def.id}: ${camps.length} camps, ${looks.length} lookouts, ${sp.items.length} things (${['tent', 'awning', 'dome', 'mast', 'fire', 'string', 'jar', 'pole'].map(k => `${sp.items.filter(q => q.kind === k).length} ${k}`).join(', ')}) · per detail ${[0.4, 0.7, 1, 1.6].map(d => ambOf(def.id, d).sites.length).join(' / ')}`);
+    if (process.env.DEBUG) console.log(`    ${def.id}: ${camps.length} camps, ${looks.length} lookouts, ${sp.items.length} things (${['tent', 'awning', 'dome', 'bunker', 'shield', 'mast', 'fire', 'string', 'jar', 'pole', 'cone'].map(k => `${sp.items.filter(q => q.kind === k).length} ${k}`).join(', ')}) · per detail ${[0.4, 0.7, 1, 1.6].map(d => ambOf(def.id, d).sites.length).join(' / ')}`);
     for (const c of camps) {
       const s = S[c.i], edgeY = s.y - c.side * s.hw * s.bank;
       ok(c.y - edgeY <= CAMP_UP + 0.01 && edgeY - c.y <= CAMP_DOWN + 0.01, `${what} the camp at sample ${c.i} lies ${(c.y - edgeY).toFixed(1)} m off the level of the road`);
@@ -3279,7 +3279,7 @@ test('ambience: every track of a world with a kit gets camps on level ground bes
       for (const m of masts) {
         const d = Math.hypot(m.x - s.x, m.z - s.z);
         const j = (m as { i?: number }).i ?? l.i, q = S[j], rim = q.y + wall;
-        ok(m.y + m.h - s.y >= wall * 0.7 + RIM_MAST[0] - 9 && m.h <= RIM_MAST[1] + RIM_DEEP + 0.01 && m.h >= RIM_MAST[0] - 0.01, `${what} a mast of the lookout at sample ${l.i} is ${m.h.toFixed(1)} m high and ends ${(m.y + m.h - rim).toFixed(1)} m above a rim of ${wall.toFixed(1)} m`);
+        ok(m.y + m.h - s.y >= wall * 0.7 + RIM_MAST[0] - 9 && m.h <= RIM_MAST[1] + (AMBIENCE[def.theme] === 'lava' ? RIM_DEEP_LAVA : RIM_DEEP) + 0.01 && m.h >= RIM_MAST[0] - 0.01, `${what} a mast of the lookout at sample ${l.i} is ${m.h.toFixed(1)} m high and ends ${(m.y + m.h - rim).toFixed(1)} m above a rim of ${wall.toFixed(1)} m`);
         ok(d < s.hw + 0.6 + RIM_LEAN * 60 + RIM_BACK + 24, `${what} a mast of the lookout at sample ${l.i} stands ${d.toFixed(0)} m from the road`);
       }
     }
@@ -3288,9 +3288,13 @@ test('ambience: every track of a world with a kit gets camps on level ground bes
       let gap = 1e9; for (const p of td.paths) for (const q of p.samples) { const g = Math.hypot(q.x - it.x, q.z - it.z) - q.hw; if (g < gap) gap = g; }
       ok(gap >= AMB_CLEAR - 0.01, `${what} a ${it.kind} stands ${gap.toFixed(1)} m from a road`);
       // (a tent and an awning stand half way between the highest and the lowest ground under them, their walls reach below that)
-      const g0 = h(it.x, it.z), big = it.kind === 'tent' || it.kind === 'awning' || it.kind === 'dome';
-      ok(big ? Math.abs(it.y - g0) <= ITEM_SLOPE / 2 + 0.01 && SKIRT >= ITEM_SLOPE / 2 : it.y <= g0 + 0.01 && it.y >= g0 - 2.51, `${what} a ${it.kind} has its foot ${(it.y - g0).toFixed(1)} m off the ground`);
+      const g0 = h(it.x, it.z), big = it.kind === 'tent' || it.kind === 'awning' || it.kind === 'dome' || it.kind === 'bunker';
+      // (a spatter cone stands on the lowest ground under it, at most CONE_SLOPE × its height below its middle)
+      ok(big ? Math.abs(it.y - g0) <= ITEM_SLOPE / 2 + 0.01 && SKIRT >= ITEM_SLOPE / 2 : it.y <= g0 + 0.01 && it.y >= g0 - (it.kind === 'cone' ? CONE_SLOPE * it.h + 0.01 : 2.51), `${what} a ${it.kind} (${it.h.toFixed(1)} m high) has its foot ${(it.y - g0).toFixed(1)} m off the ground`);
+      // (on the Vulkanwelt a camp stands beyond the trench beside every road: all its things LAVA_NEAR metres from every road edge, its middle 8 m more)
+      if (AMBIENCE[def.theme] === 'lava' && it.site >= 0 && sp.sites[it.site].kind === 'camp') ok(gap >= LAVA_NEAR - 0.01, `${what} a ${it.kind} of the camp at sample ${sp.sites[it.site].i} stands ${gap.toFixed(1)} m from a road edge, inside the trench beside it`);
     }
+    if (AMBIENCE[def.theme] === 'lava') for (const c of camps) { let gap = 1e9; for (const p of td.paths) for (const q of p.samples) { const g = Math.hypot(q.x - c.x, q.z - c.z) - q.hw; if (g < gap) gap = g; } ok(gap >= LAVA_NEAR + 8 - 0.01, `${what} the middle of the camp at sample ${c.i} lies ${gap.toFixed(1)} m from a road edge`); }
     for (let a = 0; a < sp.sites.length; a++) for (let b = a + 1; b < sp.sites.length; b++) { const A = sp.sites[a], B = sp.sites[b]; ok(Math.hypot(A.x - B.x, A.z - B.z) >= A.r + B.r - 0.01, `${what} the sites at samples ${A.i} and ${B.i} overlap`); }
     eq(JSON.stringify(ambOf(def.id)), JSON.stringify(sp), `${what} two builds differ:`);
     const s0 = sp.sites[0], moved = ambOf(def.id, 1.6, [{ x: s0.x, z: s0.z, r: 10 }]);
@@ -3340,6 +3344,52 @@ test('ambience: Ando Prime – its camps are snow domes, and marker poles line t
     ok(pairs >= near.length * 0.5, `${what} only ${pairs} of ${near.length} marker poles on the left follow the one before after ${POLE_STEP} m`);
   }
 });
+test('ambience: Vulkanwelt – its camps are shelters behind heat shields beyond the trench beside the road, and spatter cones stand beside the open road every CONE_STEP metres: each keeps LAVA_NEAR metres between its foot and every road edge, stands on the lowest ground under it, is the taller the lower its ground lies and has a fountain of its own', () => {
+  const LAVA = TRACKS.filter(t => AMBIENCE[t.theme] === 'lava');
+  ok(LAVA.length >= 2, `only ${LAVA.length} tracks with the kit of the Vulkanwelt`);
+  for (const def of TRACKS) {
+    const sp = ambOf(def.id), what = `${def.id}:`, cones = sp.items.filter(q => q.kind === 'cone'), bunkers = sp.items.filter(q => q.kind === 'bunker'), shields = sp.items.filter(q => q.kind === 'shield');
+    if (AMBIENCE[def.theme] !== 'lava') { eq(cones.length + bunkers.length + shields.length, 0, `${what} spatter cones, shelters or heat shields on another world –`); continue; }
+    eq(sp.items.filter(q => q.kind === 'tent' || q.kind === 'awning' || q.kind === 'dome' || q.kind === 'pole').length, 0, `${what} tents, awnings, snow domes or marker poles on the Vulkanwelt –`);
+    const td = trackOf(def.id), S = td.main.samples, camps = sp.sites.filter(q => q.kind === 'camp'), h = prisonGround(def.id);
+    ok(bunkers.length >= camps.length * 1.2 && shields.length >= camps.length * 0.7, `${what} ${bunkers.length} shelters and ${shields.length} rows of heat shields in ${camps.length} camps`);
+    ok(bunkers.every(b => b.w > 2.6 && b.w < 3.8 && b.h > 5.4 && b.h < 9.1) && shields.every(q => q.w > 8.3 && q.w < 9.7 && q.h > 5.5 && q.h < 7.1), `${what} a shelter or a heat shield of an odd size`);
+    const low = ambOf(def.id, 0.7).items.filter(q => q.kind === 'cone').length;
+    ok(cones.length >= 27 && low >= 13 && low <= Math.ceil(cones.length / 2), `${what} ${cones.length} spatter cones, ${low} at a lower detail setting (every second one is left out there)`);
+    ok(cones.every(c => c.site === -1) && sp.items.every(q => q.kind === 'cone' || q.site >= 0), `${what} a spatter cone that belongs to a site, or a thing of a site without one`);
+    let left = 0, right = 0, ring = 0, offLo = 1e9, offHi = -1e9;
+    for (const c of cones) {
+      // the sample of the main road it was set at (x2), and its side of that road
+      const j = c.x2, q = S[j], off = (c.x - q.x) * q.rx + (c.z - q.z) * q.rz, side = off < 0 ? -1 : 1, edgeY = q.y - side * q.hw * q.bank;
+      ok(Number.isInteger(j) && j >= 0 && j < S.length, `${what} a spatter cone at sample ${j}`);
+      ok(!(q.roof > 0) && !q.bridge && !q.lake && (side < 0 ? q.hL : q.hR) < ((side < 0 ? q.rockL : q.rockR) ? POLE_ROCK : 1.5), `${what} the spatter cone at sample ${j} stands at a roof, a bridge, a lake or behind a wall`);
+      eq(Math.round(c.w * 100), Math.round((CONE_R[0] + CONE_R[1] * c.h) * 100), `${what} radius of the spatter cone at sample ${j} (× 100):`);
+      // it stands on the lowest of nine points under it (its middle and eight on the rim of its foot), and the highest is at most CONE_SLOPE × its height above that
+      // (the placement samples the rim with the radius of its previous round – measured 2026-12-08: the ground there differs by up to 0.22 m)
+      const g = [h(c.x, c.z)]; for (let a = 0; a < 8; a++) g.push(h(c.x + Math.sin(a * 0.7854) * c.w, c.z + Math.cos(a * 0.7854) * c.w));
+      const lo = Math.min(...g), hi = Math.max(...g); ring = Math.max(ring, Math.abs(c.y - lo), hi - lo - CONE_SLOPE * c.h);
+      ok(Math.abs(c.y - lo) <= 0.5 && hi - lo <= CONE_SLOPE * c.h + 0.5 && c.y <= g[0] + 0.01, `${what} the spatter cone at sample ${j} (${c.h.toFixed(1)} m high) stands ${(c.y - lo).toFixed(2)} m above the lowest ground under it, which rises ${(hi - lo).toFixed(1)} m`);
+      // as tall as its foot lies below the road, so that the crater shows: its top is above the road edge by what a cone on level ground is high – unless the cap of CONE_MAX holds it down
+      const dip = Math.max(0, edgeY - c.y), h0 = c.h - dip * CONE_GROW, up = c.y + c.h - edgeY;
+      ok(c.y >= edgeY - CONE_DOWN - 0.01 && c.y <= edgeY + CONE_UP + 0.01, `${what} the foot of the spatter cone at sample ${j} lies ${(c.y - edgeY).toFixed(1)} m off the road edge`);
+      ok(c.h <= CONE_MAX + 0.01 && (Math.abs(c.h - CONE_MAX) < 0.01 || (h0 >= CONE_H[0] - 0.01 && h0 <= CONE_H[1] + 0.01)), `${what} the spatter cone at sample ${j} is ${c.h.toFixed(1)} m high with its foot ${dip.toFixed(1)} m below the road edge`);
+      ok(up >= CONE_H[0] - (1 - CONE_GROW) * CONE_DOWN - 0.01, `${what} the crater of the spatter cone at sample ${j} lies ${up.toFixed(1)} m above the road edge`);
+      // beyond the trench: its foot keeps LAVA_NEAR metres from every road edge, and from its own road edge it begins LAVA_NEAR + CONE_OFF metres out
+      let gap = 1e9; for (const p of td.paths) for (const t of p.samples) { const d = Math.hypot(t.x - c.x, t.z - c.z) - t.hw; if (d < gap) gap = d; }
+      ok(gap - c.w >= LAVA_NEAR - 0.5 - 0.01, `${what} the foot of the spatter cone at sample ${j} (radius ${c.w.toFixed(1)} m) lies ${(gap - c.w).toFixed(1)} m from a road edge`);
+      const own = Math.hypot(c.x - q.x, c.z - q.z) - q.hw - c.w - LAVA_NEAR; offLo = Math.min(offLo, own); offHi = Math.max(offHi, own);
+      ok(own >= CONE_OFF[0] - 1.5 && own <= CONE_OFF[1] + 1.5, `${what} the foot of the spatter cone at sample ${j} begins LAVA_NEAR + ${own.toFixed(1)} m beyond its road edge`);
+      if (side < 0) left++; else right++;
+    }
+    if (process.env.DEBUG) console.log(`    ${def.id}: ${cones.length} spatter cones (${left} left, ${right} right, ${low} at detail 0.7), heights ${Math.min(...cones.map(c => c.h)).toFixed(1)} … ${Math.max(...cones.map(c => c.h)).toFixed(1)} m, foot LAVA_NEAR + ${offLo.toFixed(1)} … ${offHi.toFixed(1)} m beyond the road edge, ground under the rim off by ${ring.toFixed(2)} m · ${bunkers.length} shelters and ${shields.length} shield rows in ${camps.length} camps`);
+    ok(left >= 12 && right >= 12, `${what} ${left} spatter cones on the left, ${right} on the right`);
+    // one candidate every CONE_STEP metres of road: no two cones at the same sample, and they follow each other at a multiple of that step
+    const at = cones.map(c => c.x2).sort((a, b) => a - b), st = Math.round(CONE_STEP / DS);
+    ok(at.every((j, k) => k === 0 || (j > at[k - 1] && (j - at[k - 1]) % st === 0)), `${what} spatter cones at samples ${at.join(', ')} – not one every ${CONE_STEP} m`);
+    for (let a = 0; a < cones.length; a++) for (let b = a + 1; b < cones.length; b++) ok(Math.hypot(cones[a].x - cones[b].x, cones[a].z - cones[b].z) >= cones[a].w + cones[b].w - 0.01, `${what} two spatter cones stand in each other`);
+    for (const c of cones) for (const q of sp.sites) ok(Math.hypot(c.x - q.x, c.z - q.z) >= c.w + q.r - 0.01, `${what} a spatter cone stands in the ${q.kind} at sample ${q.i}`);
+  }
+});
 test('ambience: the camps of a track are built as at most eight draw calls and fewer than 60 000 triangles; every instance has a sound matrix; the lamps follow the light level', () => {
   for (const def of AMB_TRACKS) for (const d of [0.4, 1.6]) {
     const td = trackOf(def.id), group = new GPU3.Group(), disp: { dispose: () => void }[] = [], what = `${def.id} at detail ${d}:`;
@@ -3351,6 +3401,9 @@ test('ambience: the camps of a track are built as at most eight draw calls and f
     if (process.env.DEBUG) console.log(`    ${what} ${amb.stats.meshes} draw calls, ${Math.round(amb.stats.tris)} triangles – ${group.children.map(o => `${o.name}${(o as unknown as { count?: number }).count ? ' × ' + (o as unknown as { count: number }).count : ''}`).join(', ')}`);
     const names = group.children.map(o => o.name);
     for (const n of ['ambience:body', 'ambience:glow', 'ambience:pennants', 'ambience:flames', 'ambience:lamps']) ok(names.includes(n), `${what} no mesh ${n}`);
+    eq(names.includes('ambience:sparks'), AMBIENCE[def.theme] === 'lava', `${what} the fountains of the spatter cones (only on the Vulkanwelt):`);
+    const sparks = group.children.find(o => o.name === 'ambience:sparks') as unknown as { count: number } | undefined, nCones = amb.spots.items.filter(q => q.kind === 'cone').length;
+    if (sparks) eq(sparks.count, nCones * (d >= 0.85 ? CONE_SPARKS : Math.round(CONE_SPARKS * 0.6)), `${what} lumps of lava in the fountains of ${nCones} spatter cones:`);
     for (const o of group.children) {
       const im = o as unknown as { isInstancedMesh?: boolean; name: string; count: number; instanceMatrix: { array: Float32Array } };
       if (!im.isInstancedMesh) continue;

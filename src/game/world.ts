@@ -676,6 +676,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   // and fires – on open ground and on the canyon rims). After the fork signage, before the flight decor: both keep clear of each other.
   const ambience = addAmbience(td, group, disposables, heightAt, gfx.detail, 5381 + td.N, taken);
   for (const a of ambience.spots.sites) { taken.push({ x: a.x, z: a.z, r: a.r }); tall.push({ x: a.x, z: a.z, r: a.r, top: a.y + a.top }); }
+  for (const c of ambience.spots.items) if (c.kind === 'cone') taken.push({ x: c.x, z: c.z, r: c.w }); // (a spatter cone has a footprint of its own)
   const flyers = addFlyers(td, theme, group, disposables, (x, z) => groundMin(x, z, 3), gfx.detail, 9173 + td.N, taken, tall);
   keepSpots = false; taken.length = 0; tall.length = 0;
   progress(0.92, 'Belebe Landschaft …'); await yield_();

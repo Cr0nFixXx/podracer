@@ -109,15 +109,15 @@ A Nebenstrecke that runs open between canyon walls of its own, away from the mai
 _Avoid_: Canyon (that is a walled stretch of the main road), Schlucht alone, Stollen (that one has a roof)
 
 **Rennlager**:
-A race-day camp beside the open main road: Wimpelmasten with a Lichterkette between them and a fire bowl – on Tatooine with a sun awning and round tents, on Ando Prime with Schneekuppeln, drums and crates.
+A race-day camp beside the open main road: Wimpelmasten with a Lichterkette between them and a fire bowl – on Tatooine with a sun awning and round tents, on Ando Prime with Schneekuppeln, drums and crates, on the Vulkanwelt with Schutzbunker, Hitzeschilde, drums and crates (a volcano watch).
 _Avoid_: Camp, Zeltlager, Dorf (the settlements are landmarks)
 
 **Ausguck**:
-A row of Wimpelmasten with Lichterketten and fire baskets on the rim of a canyon or a Seitenschlucht (Tatooine, Ando Prime) – what a pod down in the canyon sees against the sky.
+A row of Wimpelmasten with Lichterketten and fire baskets on the rim of a canyon or a Seitenschlucht (Tatooine, Ando Prime, Vulkanwelt) – what a pod down in the canyon sees against the sky.
 _Avoid_: Wachturm (Oovo IV), Tribüne (the built grandstands)
 
 **Wimpelmast**, **Lichterkette**:
-A mast (wood on Tatooine, metal on Ando Prime) with two or three pennants · a sagging wire with coloured lamps between two masts. The lamps glow faintly by day and burn at night.
+A mast (wood on Tatooine, metal on Ando Prime and the Vulkanwelt) with two or three pennants · a sagging wire with coloured lamps between two masts. The lamps glow faintly by day and burn at night.
 _Avoid_: Fahnenmast, Girlande
 
 **Schneekuppel**:
@@ -127,6 +127,34 @@ _Avoid_: Iglu, Zelt
 **Schneestange**, **Lauflicht**:
 A striped marker pole beside the open main road of Ando Prime with a lamp on top – amber on the left of the road, sea green on the right · the lamps of the Schneestangen flashing one after the other: a light that runs ahead along the road.
 _Avoid_: Leitpfosten, Bake (the beacons on the road border), Lichterkette (that one hangs between masts)
+
+**Schutzbunker**:
+The hut of a Rennlager on the Vulkanwelt: a ribbed half barrel of concrete with a dark doorway, cold light behind it and a lamp over the door.
+_Avoid_: Bunker alone, Hütte, Zelt
+
+**Hitzeschild**:
+A panel of gold foil leaning back on struts; three in a row shield a Rennlager on the Vulkanwelt.
+_Avoid_: Plasma-Hitzeschild (that is the glow under a pod over the lava lake), Schutzwand
+
+**Glutkegel**:
+A spatter cone beside the open main road of the Vulkanwelt, 7–28 m high: black slag, a ragged rim, a glowing crater with lava in it.
+_Avoid_: Vulkan (the volcanoes are landmarks), Schlot, Lava-Schlot (that is the hazard on the road)
+
+**Glutader**:
+A vein of glowing lava – down the flank of a Glutkegel, and in the rock of the caves of the Vulkanwelt.
+_Avoid_: Lavastrom, Riss
+
+**Lavafontäne**:
+The lumps of glowing lava a Glutkegel throws up and lets fall, again and again. Look only.
+_Avoid_: Ausbruch (that is the hazard on the road), Funken
+
+**Lavaröhre**:
+The Stollen of Magma-Inferno: it runs under the shore of the lava lake.
+_Avoid_: Lavatunnel, Höhle (that is the cave of the main road)
+
+**Lavagraben**:
+The trench on both sides of every road of the Vulkanwelt: it starts 4 m beyond the road edge and is 14 m deep 30 m beyond it – the road runs on a dam. Whatever stands beside the road stands beyond it.
+_Avoid_: Graben alone (that is the trench a pod cuts into powder snow), Furche (that is pressed by an engine bank), Rinne
 
 **Polarlicht**:
 The curtains of green and violet light in the night sky of Ando Prime; they come and go with the stars.

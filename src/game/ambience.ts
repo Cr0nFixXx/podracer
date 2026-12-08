@@ -7,28 +7,40 @@
 //                             tents, drums and crates, masts of metal. And marker poles all along the open road: striped poles
 //                             9 m beyond the road edge with a lamp on top – amber on the left, sea green on the right – that
 //                             flash one after the other, a light that runs ahead of the pods (what a road in the snow needs).
+//   Vulkanwelt (lava)       – the two kinds of site as a volcano watch: shelters of concrete – half barrels with a cold light in
+//                             the doorway –, a row of heat shields behind them, tanks and crates, lamps in cold colours (the one
+//                             cool thing in a red world). And spatter cones beside the open road: small cones of slag with a glowing
+//                             crater, lava running down their flanks and a fountain of glowing lumps that rises and falls.
+//                             Every road of this world runs between two trenches (terrain.ts, LAVA_TRENCH): camps and cones stand
+//                             beyond them, and the masts of a lookout rise out of the trench behind its canyon wall.
 // `ambienceSpots` says where everything stands (no three.js objects: the node checks run it on every track); `addAmbience` builds it –
-// one merged body, one mesh of what glows, and one instanced mesh each for the pennants, the flames, the lamps and the light the
-// fires throw on the ground. None of it is a real light (docs/regeln/umwelt.md: the head lamp is the only one). The lamps follow the
+// one merged body, one mesh of what glows, and one instanced mesh each for the pennants, the flames, the lamps, the light the
+// fires throw on the ground and the lumps of the lava fountains. None of it is a real light (docs/regeln/umwelt.md: the head lamp is the only one). The lamps follow the
 // time of day (`Ambience.setLight`); the fires always burn.
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { LAVA_TRENCH } from './terrain';
 import { DS, mulberry32, type Sample, type TrackData } from './trackBuilder';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { abs, cameraPosition, clamp, hash, instanceIndex, instancedBufferAttribute, length, max, mix, oneMinus, positionGeometry, positionLocal, pow, sin, smoothstep, step, time, uniform, uv, varying, vec3 } = TSL;
+const { abs, cameraPosition, clamp, fract, hash, instanceIndex, instancedBufferAttribute, length, max, mix, oneMinus, positionGeometry, positionLocal, pow, sin, smoothstep, step, time, uniform, uv, varying, vec3 } = TSL;
 
-export type AmbKit = 'camp' | 'ice';
+export type AmbKit = 'camp' | 'ice' | 'lava';
 /** Which world has what. A theme that is not listed gets nothing from this file. */
-export const AMBIENCE: Record<string, AmbKit | undefined> = { desert: 'camp', mesa: 'camp', ice: 'ice' };
+export const AMBIENCE: Record<string, AmbKit | undefined> = { desert: 'camp', mesa: 'camp', ice: 'ice', lava: 'lava' };
 
 /** A camp about every CAMP_STEP metres of road where there is level ground beside it, a lookout about every LOOK_STEP metres of
  *  canyon (graphics setting "Details" from 1.25; below that four of five, three of five or two of five of the same sites). */
 export const CAMP_STEP = 440, LOOK_STEP = 360;
 /** The middle of a camp lies this far beyond the road edge (m; tried in this order) · radius of its footprint (m). */
 const CAMP_OFF = [24, 30, 36, 20], CAMP_R = 16;
+/** Vulkanwelt: nothing stands nearer to a road edge than LAVA_NEAR metres – beyond the trench that lies beside every road there
+ *  (terrain.ts) and beyond the slope its far end is drawn as (one mesh cell wide: up to 13.75 m at the lowest geometry setting) ·
+ *  the middle of a camp lies this far beyond the road edge. */
+export const LAVA_NEAR = LAVA_TRENCH[1] + 14;
+const CAMP_OFF_LAVA = [54, 62, 70, 58];
 /** The ground under a camp: highest minus lowest point (m) · how far it may lie below and above the road edge (m) · how far a single
  *  thing of a site may stand above or below the middle of the site (m). Most land beside an open road lies a few metres below it,
  *  behind a row of rocks: there the masts are that much longer and the fires burn in baskets on posts – what stands up is what a
@@ -46,8 +58,9 @@ const ROCK_MAX = 6.5;
  *  neither: further back the rim hides the masts from the road, further forward they stand in the rock face). The land there lies
  *  up to RIM_DEEP metres below the rim – the massif behind a wall reaches the height of the rim only 30 to 40 m behind the road
  *  edge, the cap of the wall bridges the gap –, so a mast has its foot down in that land and is as much longer: what shows above
- *  the cap is RIM_MAST metres of it. */
-export const LOOK_WALL = 12, RIM_LEAN = 0.6, RIM_BACK = 4, RIM_DEEP = 18;
+ *  the cap is RIM_MAST metres of it. On the Vulkanwelt the trench of the road lies behind the wall (terrain.ts): the masts rise
+ *  out of it, their feet up to RIM_DEEP_LAVA metres below the rim. */
+export const LOOK_WALL = 12, RIM_LEAN = 0.6, RIM_BACK = 4, RIM_DEEP = 18, RIM_DEEP_LAVA = 64;
 export const RIM_MAST: [number, number] = [12, 14.5];
 /** how much larger a pennant is on a canyon rim than in a camp */
 const RIM_FLAG = 1.5;
@@ -62,17 +75,31 @@ const GAP_CAP = 16;
  *  every POLE_WAVE metres of road, POLE_HZ times a second past every pole – it runs ahead at POLE_WAVE × POLE_HZ = 240 m/s, twice
  *  as fast as a pod. */
 export const POLE_STEP = 48, POLE_H = 5.5, POLE_DOWN = 10, POLE_UP = 3, POLE_OVER = 2.4, POLE_ROCK = 6.5, POLE_WAVE = 480, POLE_HZ = 0.5;
+/** Spatter cones (kit 'lava'): one about every CONE_STEP metres of open road, on alternating sides (every second one below "Details"
+ *  1.25) · its foot begins LAVA_NEAR + CONE_OFF metres beyond the road edge (the land there lies 13 m below the road on average:
+ *  the road is a dam) · a cone is CONE_H metres high where its foot lies level with the road and taller by CONE_GROW × what its foot
+ *  lies below the road edge, at most CONE_MAX m: the crater is what glows, it has to show above the road. Its foot may lie
+ *  CONE_DOWN m below that edge or CONE_UP m above it; the ground under it may rise by CONE_SLOPE × its height from the lowest point
+ *  to the highest (it stands on the lowest) · radius of
+ *  its foot = CONE_R[0] + CONE_R[1] × height · lumps of lava in the fountain of one cone · they leave the lava in the crater at
+ *  CONE_JET m/s (12 m/s rises 7.3 m, 20 m/s 20.4 m) plus what carries them over the rim – times 0.45 … 1, the fountain rises
+ *  and falls. */
+export const CONE_STEP = 110, CONE_OFF: [number, number] = [0, 22], CONE_H: [number, number] = [7, 12], CONE_GROW = 0.9, CONE_MAX = 28, CONE_DOWN = 18, CONE_UP = 3, CONE_SLOPE = 0.45;
+export const CONE_R: [number, number] = [2.2, 0.55], CONE_SPARKS = 16, CONE_JET: [number, number] = [12, 20];
 
 export type AmbSiteKind = 'camp' | 'lookout';
 /** A site: its kind, the road it stands at (`path` = index in `TrackData.paths`: the main road or a Seitenschlucht, `i` = the sample
  *  there), the side of that road (−1 / 1), its middle (y = ground), the radius of its footprint, its heading (it looks at the road),
  *  how high its tallest thing reaches above `y` (m). */
 export interface AmbSite { kind: AmbSiteKind; path: number; i: number; side: number; x: number; y: number; z: number; r: number; yaw: number; top: number }
-export type AmbItemKind = 'tent' | 'awning' | 'mast' | 'fire' | 'string' | 'jar' | 'dome' | 'pole';
+export type AmbItemKind = 'tent' | 'awning' | 'mast' | 'fire' | 'string' | 'jar' | 'dome' | 'pole' | 'bunker' | 'shield' | 'cone';
 /** One thing of a site (`site` = index in `sites`; −1 = a marker pole: it belongs to the road, not to a site): (x, y, z) = its foot
  *  on the ground, `yaw` = its heading, `tint` = which colour of the kit.
  *  dome: `w` radius, `h` height (a snow dome, its porch looks along `yaw`) · pole: `h` height, `w` = its place in the running
  *  light (0 … 1), `tint` = 0 on the left of the road, 1 on the right ·
+ *  bunker: `w` radius of its barrel vault, `h` its length (the door looks along `yaw`) · shield: `w` width of the row of heat
+ *  shields, `h` their height · cone (`site` −1 like a pole): `w` radius of its foot, `h` height, `tint` = its number, `x2` = the
+ *  sample of the main road it stands beside ·
  *  tent: `w` radius, `h` height · awning: `w` width (its depth is two thirds of it), `h` height · mast: `h` height, `w` pennants ·
  *  fire: `h` height of the bowl above the ground (a tripod below 3 m, a post above), `w` width of the flame · jar: `w` size ·
  *  string: a string of lamps from (x, y, z) to (x2, y2, z2) – here y is the height of its ends –, `w` = how far it sags. */
@@ -102,9 +129,8 @@ export function ambienceSpots(td: TrackData, heightAt: (x: number, z: number) =>
   // metres from a point to the nearest edge of any road, GAP_CAP at most (negative: on a road)
   const cell = 48, grid = new Map<number, Sample[]>(), key = (cx: number, cz: number) => cx * 100003 + cz; let hwMax = 0;
   for (const p of td.paths) for (const q of p.samples) { const k = key(Math.floor(q.x / cell), Math.floor(q.z / cell)); let l = grid.get(k); if (!l) { l = []; grid.set(k, l); } l.push(q); if (q.hw > hwMax) hwMax = q.hw; }
-  const ring = Math.ceil((GAP_CAP + hwMax) / cell);
-  const roadGap = (x: number, z: number) => {
-    let m = GAP_CAP; const cx = Math.floor(x / cell), cz = Math.floor(z / cell);
+  const roadGap = (x: number, z: number, cap = GAP_CAP) => {
+    let m = cap; const cx = Math.floor(x / cell), cz = Math.floor(z / cell), ring = Math.ceil((cap + hwMax) / cell);
     for (let gx = cx - ring; gx <= cx + ring; gx++) for (let gz = cz - ring; gz <= cz + ring; gz++) for (const q of grid.get(key(gx, gz)) ?? []) { const d = Math.hypot(q.x - x, q.z - z) - q.hw; if (d < m) m = d; }
     return m;
   };
@@ -119,9 +145,9 @@ export function ambienceSpots(td: TrackData, heightAt: (x: number, z: number) =>
     const s = W(i), wall = side < 0 ? s.hL : s.hR;
     if (wall >= ((side < 0 ? s.rockL : s.rockR) ? ROCK_MAX : 1.5)) return no('camp: wall or high rocks'); // (behind them nobody sees it)
     const edgeY = s.y - side * s.hw * s.bank, ox = s.rx * side, oz = s.rz * side, yaw = Math.atan2(-ox, -oz);
-    for (const off of CAMP_OFF) {
+    for (const off of kit === 'lava' ? CAMP_OFF_LAVA : CAMP_OFF) {
       const l = s.hw + off, x = s.x + ox * l, z = s.z + oz * l;
-      if (roadGap(x, z) < GAP_CAP - 0.01) { no('camp: a road'); continue; }
+      if (kit === 'lava' ? roadGap(x, z, LAVA_NEAR + 9) < LAVA_NEAR + 8 : roadGap(x, z) < GAP_CAP - 0.01) { no('camp: a road'); continue; }
       if (!roomAt(x, z, CAMP_R)) { no('camp: taken'); continue; }
       const y = heightAt(x, z), q = CAMP_R * 0.7, hs = [y, heightAt(x + q, z), heightAt(x - q, z), heightAt(x, z + q), heightAt(x, z - q)];
       if (Math.max(...hs) - Math.min(...hs) > CAMP_SLOPE) { no('camp: slope'); continue; }
@@ -132,7 +158,7 @@ export function ambienceSpots(td: TrackData, heightAt: (x: number, z: number) =>
       // in a basket on a post 1.6 m above it (a bowl on a tripod where the ground is no more than 2.2 m below the road).
       const put = (kind: AmbItemKind, a: number, b: number, rad: number, w: number, h: number, tint: number, lod = 0, turn = 0) => {
         const px = x + s.tx * a + ox * b, pz = z + s.tz * a + oz * b;
-        if (roadGap(px, pz) < AMB_CLEAR + rad) return null;
+        if (kit === 'lava' ? roadGap(px, pz, LAVA_NEAR + 1) < LAVA_NEAR : roadGap(px, pz) < AMB_CLEAR + rad) return null;
         // a tent and an awning stand half way between the highest and the lowest ground under them (their walls and posts reach
         // SKIRT metres below that), everything else on the lowest ground under it
         const lo = ground(px, pz, rad), hi = Math.max(heightAt(px, pz), heightAt(px + rad, pz), heightAt(px - rad, pz), heightAt(px, pz + rad), heightAt(px, pz - rad));
@@ -154,6 +180,17 @@ export function ambienceSpots(td: TrackData, heightAt: (x: number, z: number) =>
         const w3 = R(2.5, 3), d3 = put('dome', flip * R(-1.5, 1.5), 11.5, 3.4, w3, w3 * 0.72, tint + 3, 1, R(-0.5, 0.5)); if (d3 && !mC) items.push(d3);
         const f0 = put('fire', R(-1.5, 1.5), -3.5, 1.2, R(1.5, 1.9), TRIPOD, 0); if (f0) items.push(f0);
         for (let j = 0, n = 3 + Math.floor(R(0, 3)); j < n; j++) { const jr = put('jar', R(-5, 5), R(-1, 2.5), 0.6, R(0.9, 1.3), 0, j, j < 2 ? 0 : 1); if (jr) items.push(jr); }
+        const site: AmbSite = { kind: 'camp', path: pathNo, i, side, x, y, z, r: CAMP_R, yaw, top: Math.max(mA.y + mA.h, mB.y + mB.h) - y + 1 };
+        all.push({ site, rank: rnd01(seed, k * 2 + 1), items }); used.push({ x, z, r: CAMP_R });
+        return true;
+      }
+      if (kit === 'lava') {
+        // a volcano watch: one or two shelters, a row of heat shields behind them, a bowl of embers, tanks and crates
+        const r1 = R(3.1, 3.7), b1 = put('bunker', flip * -R(6.5, 8), R(4, 5.5), 4.8, r1, R(7, 9), tint, 0, R(-0.4, 0.4)); if (b1) items.push(b1);
+        if (rnd() < 0.7) { const r2 = R(2.7, 3.2), b2 = put('bunker', flip * R(6.5, 8), R(4.5, 6), 4.4, r2, R(5.5, 7), tint + 2, 0, R(-0.4, 0.4)); if (b2) items.push(b2); }
+        const sh = put('shield', R(-1.5, 1.5), 10.5, 2.5, R(8.4, 9.6), R(5.6, 7), tint + 1, 0, R(-0.25, 0.25)); if (sh) items.push(sh);
+        const f0 = put('fire', R(-1.5, 1.5), -3.5, 1.2, R(1.5, 1.9), TRIPOD, 0); if (f0) items.push(f0);
+        for (let j = 0, n = 3 + Math.floor(R(0, 3)); j < n; j++) { const jr = put('jar', R(-5, 5), R(-1, 2), 0.6, R(0.9, 1.3), 0, j, j < 2 ? 0 : 1); if (jr) items.push(jr); }
         const site: AmbSite = { kind: 'camp', path: pathNo, i, side, x, y, z, r: CAMP_R, yaw, top: Math.max(mA.y + mA.h, mB.y + mB.h) - y + 1 };
         all.push({ site, rank: rnd01(seed, k * 2 + 1), items }); used.push({ x, z, r: CAMP_R });
         return true;
@@ -188,7 +225,7 @@ export function ambienceSpots(td: TrackData, heightAt: (x: number, z: number) =>
       const px = q.x + qx * lq, pz = q.z + qz * lq, rim = q.y - side * q.hw * q.bank + hq - 1;
       if (roadGap(px, pz) < GAP_CAP - 0.01) { no('lookout mast: a road'); return null; }
       const py = ground(px, pz, 0.8); if (heightAt(px, pz) - py > 2.5) { no('lookout mast: a cliff'); return null; }
-      if (py < rim - RIM_DEEP || py > rim + 10) { no(py < rim ? 'lookout mast: land far below the rim' : 'lookout mast: land above the rim'); return null; }
+      if (py < rim - (kit === 'lava' ? RIM_DEEP_LAVA : RIM_DEEP) || py > rim + 10) { no(py < rim ? 'lookout mast: land far below the rim' : 'lookout mast: land above the rim'); return null; }
       return item(kind, px, py, pz, yaw, w, h + Math.max(0, rim - py), t, lod);
     };
     const masts = [-21, -7, 7, 21].map((a, n) => put('mast', a + R(-1, 1), 3, R(RIM_MAST[0], RIM_MAST[1]), tint + n));
@@ -223,7 +260,8 @@ export function ambienceSpots(td: TrackData, heightAt: (x: number, z: number) =>
   });
   road = td.main; pathNo = 0;
 
-  // marker poles (kit 'ice'): along the open main road, on every side that has no wall – nowhere near a camp, a mouth or another road
+  // what belongs to the road and not to a site (`site` −1) – marker poles (kit 'ice'): along the open main road, on every side
+  // that has no wall – nowhere near a camp, a mouth or another road
   const poles: (AmbItem & { lod: number })[] = [];
   if (kit === 'ice') for (let i = 40, n = 0, st = Math.round(POLE_STEP / DS); i < N - 40; i += st, n++) {
     const s = W(i);
@@ -242,13 +280,40 @@ export function ambienceSpots(td: TrackData, heightAt: (x: number, z: number) =>
     }
   }
 
+  // spatter cones (kit 'lava'): beside the open main road on alternating sides, beyond the trench – not behind a wall, at a mouth,
+  // near another road or in a camp. A cone stands on the lowest ground under it and is taller where that lies below the road.
+  if (kit === 'lava') for (let i = 60, n = 0, st = Math.round(CONE_STEP / DS); i < N - 60; i += st, n++) {
+    const s = W(i);
+    if (!openRoad(s) || idxDist(i, td.startIdx) < 60 || (!closed && idxDist(i, td.finishIdx) < 60)) { no('cone: no open road'); continue; }
+    for (const side of n & 1 ? [1, -1] : [-1, 1]) {
+      const rocks = side < 0 ? s.rockL : s.rockR, wall = side < 0 ? s.hL : s.hR;
+      if (wall >= (rocks ? POLE_ROCK : 1.5)) { no(rocks ? 'cone: high rocks' : 'cone: wall'); continue; }
+      let mouth = false; for (let d = -40; d <= 40 && !mouth; d += 8) { const q = W(i + d); if (side < 0 ? q.openL : q.openR) mouth = true; }
+      if (mouth) { no('cone: mouth'); continue; }
+      const edgeY = s.y - side * s.hw * s.bank, h0 = CONE_H[0] + (CONE_H[1] - CONE_H[0]) * rnd01(seed, 13000 + n), off = LAVA_NEAR + CONE_OFF[0] + (CONE_OFF[1] - CONE_OFF[0]) * rnd01(seed, 12000 + n);
+      // (its size depends on the ground under it, and the ground on where it stands: three rounds settle that)
+      let h = h0, r = CONE_R[0] + CONE_R[1] * h, px = 0, pz = 0, py = 0, top = 0;
+      for (let pass = 0; pass < 3; pass++) {
+        const l = s.hw + off + r; px = s.x + s.rx * side * l; pz = s.z + s.rz * side * l; py = top = heightAt(px, pz);
+        for (let a = 0; a < 8; a++) { const g = heightAt(px + Math.sin(a * 0.7854) * r, pz + Math.cos(a * 0.7854) * r); if (g < py) py = g; if (g > top) top = g; }
+        h = Math.min(CONE_MAX, h0 + Math.max(0, edgeY - py) * CONE_GROW); r = CONE_R[0] + CONE_R[1] * h;
+      }
+      if (py > edgeY + CONE_UP || py < edgeY - CONE_DOWN) { no(py > edgeY ? 'cone: above the road' : 'cone: below the road'); continue; }
+      if (top - py > CONE_SLOPE * h) { no('cone: slope'); continue; }
+      if (roadGap(px, pz, LAVA_NEAR + r + 1) < LAVA_NEAR + r - 0.5) { no('cone: a road'); continue; }
+      if (!roomAt(px, pz, r)) { no('cone: taken'); continue; }
+      poles.push(item('cone', px, py, pz, rnd01(seed, 14000 + n) * 6.283, r, h, n, poles.length & 1, i)); used.push({ x: px, z: pz, r });
+      break;
+    }
+  }
+
   const keep = share(detail), rich = detail >= 1.25;
   for (const a of all) {
     if (a.rank >= keep) continue;
     const n = out.sites.length; out.sites.push(a.site);
     for (const it of a.items) if (!it.lod || rich) out.items.push({ kind: it.kind, site: n, x: it.x, y: it.y, z: it.z, yaw: it.yaw, w: it.w, h: it.h, tint: it.tint, x2: it.x2, y2: it.y2, z2: it.z2 });
   }
-  for (const it of poles) if (!it.lod || rich) out.items.push({ kind: it.kind, site: -1, x: it.x, y: it.y, z: it.z, yaw: it.yaw, w: it.w, h: it.h, tint: it.tint, x2: 0, y2: 0, z2: 0 });
+  for (const it of poles) if (!it.lod || rich) out.items.push({ kind: it.kind, site: -1, x: it.x, y: it.y, z: it.z, yaw: it.yaw, w: it.w, h: it.h, tint: it.tint, x2: it.x2, y2: 0, z2: 0 });
   return out;
 }
 
@@ -268,11 +333,22 @@ const LOOKS: Record<AmbKit, Look> = {
   camp: { cloth: CLOTH, mast: WOOD, foot: CLAY, bulbs: BULBS },
   // Ando Prime: the orange, red, yellow and blue of an expedition, grey metal, lamps in cold white, ice blue, amber and sea green
   ice: { cloth: [[0.86, 0.34, 0.07], [0.62, 0.1, 0.08], [0.88, 0.68, 0.12], [0.1, 0.22, 0.46], [0.8, 0.82, 0.86]], mast: [0.36, 0.38, 0.42], foot: [0.2, 0.21, 0.23], bulbs: [[1.75, 1.85, 2.1], [0.5, 1.35, 2.1], [2.1, 0.95, 0.3], [0.45, 1.5, 1.35]] },
+  // Vulkanwelt: heat foil in silver, signal yellow, black, signal red and white, dark steel, lamps in cold white, ice blue, pale
+  // yellow and green – against the red of the lava
+  lava: { cloth: [[0.72, 0.73, 0.71], [0.86, 0.68, 0.08], [0.1, 0.1, 0.11], [0.72, 0.1, 0.06], [0.84, 0.84, 0.82]], mast: [0.2, 0.2, 0.22], foot: [0.12, 0.11, 0.11], bulbs: [[1.6, 1.9, 2.1], [0.5, 1.45, 2.1], [2.0, 1.75, 0.8], [0.55, 1.9, 1.1]] },
 };
 /** a snow dome: its snow, the blocks of its foot and porch · the light in its doorway (not above 2.1) and the lamp over it ·
  *  a marker pole: its two stripes, its lamps (left of the road, right of the road) */
 const SNOW: RGB = [0.86, 0.9, 0.95], SNOW_SHADE: RGB = [0.66, 0.76, 0.88], DOOR_GLOW: RGB = [1.25, 0.66, 0.24], DOOR_LAMP: RGB = [2.0, 1.25, 0.6];
 const POLE_A: RGB = [0.9, 0.36, 0.06], POLE_B: RGB = [0.09, 0.09, 0.11], POLE_LAMPS: RGB[] = [[2.1, 0.95, 0.3], [0.45, 1.5, 1.35]];
+/** a shelter: its concrete, the ribs on its vault · the cold light in its doorway and the lamp over it · a heat shield: its foil
+ *  · a spatter cone: slag from its foot up to the rim of the crater · the lava in the crater and in the veins on the flanks, the
+ *  glow over the crater, the walls of the crater in the light of the lava, a
+ *  lump of the fountain when it leaves the crater, half way and when it falls back. Nothing above 2.1. */
+const CONCRETE: RGB = [0.27, 0.26, 0.26], RIB: RGB = [0.13, 0.125, 0.125], DOOR_COLD: RGB = [0.5, 1.0, 1.35], DOOR_COLD_LAMP: RGB = [1.5, 1.9, 2.1], FOIL: RGB = [0.78, 0.6, 0.22];
+const SLAG: RGB = [0.03, 0.027, 0.026], SLAG_WARM: RGB = [0.045, 0.03, 0.027], SLAG_HOT: RGB = [0.085, 0.036, 0.025], SLAG_RIM: RGB = [0.17, 0.055, 0.028];
+const LAVA: RGB = [2.0, 0.6, 0.1], LAVA_RUN: RGB = [1.6, 0.4, 0.06], LAVA_GLOW: RGB = [1.9, 0.62, 0.14], CRATER_WALL: RGB = [0.9, 0.2, 0.035];
+const SPARK_HOT: RGB = [2.1, 1.45, 0.55], SPARK_MID: RGB = [2.0, 0.62, 0.12], SPARK_COOL: RGB = [0.85, 0.12, 0.03];
 /** How much of a lamp / of the glow of a fire / of a flame shows by day (1 = as at night). */
 const LAMP_DAY = 0.07, GLOW_DAY = 0.3, FLAME_DAY = 0.8;
 /** A lamp of the running light is drawn as large as at POLE_NEAR metres from there on, out to POLE_FAR times that distance. */
@@ -315,6 +391,7 @@ export function addAmbience(td: TrackData, group: THREE.Group, disp: Disp, heigh
   const flames: { x: number; y: number; z: number; w: number; h: number }[] = [];
   const lamps: { x: number; y: number; z: number; size: number; col: RGB; fire: number }[] = [];
   const pools: { x: number; y: number; z: number }[] = [];
+  const sparks: { x: number; y: number; z: number; size: number; vx: number; vy: number; vz: number; ph: number; rate: number; cph: number }[] = [];
 
   for (const it of spots.items) {
     const B = frame(it);
@@ -373,10 +450,77 @@ export function addAmbience(td: TrackData, group: THREE.Group, disp: Disp, heigh
       for (let k = 0; k < n; k++) part(solids, new THREE.CylinderGeometry(0.13, 0.15, L, 4, 1, true), k & 1 ? POLE_B : POLE_A, at(B, 0, h - (k + 0.5) * L, 0));
       part(solids, new THREE.BoxGeometry(0.5, 0.36, 0.5), IRON, at(B, 0, h + 0.18, 0));
       lamps.push({ x: it.x, y: it.y + h + 0.62, z: it.z, size: 2.9, col: POLE_LAMPS[it.tint & 1], fire: 2 + it.w });
+    } else if (it.kind === 'bunker') {
+      // a shelter: a barrel vault of concrete on a footing that reaches into the ground, two ribs over it, end walls, a dark
+      // doorway towards the road with the cold light of the room behind it, a lamp over the door
+      const r = it.w, L = it.h, y0 = 0.4, dr = Math.min(1.3, r * 0.42);
+      part(solids, new THREE.CylinderGeometry(r, r, L, 8, 1, true, Math.PI / 2, Math.PI).rotateX(Math.PI / 2), CONCRETE, at(B, 0, y0, 0));
+      for (const z of [-L / 4, L / 4]) part(solids, new THREE.CylinderGeometry(r * 1.05, r * 1.05, 0.55, 8, 1, true, Math.PI / 2, Math.PI).rotateX(Math.PI / 2), RIB, at(B, 0, y0, z));
+      for (const z of [-L / 2, L / 2]) part(solids, new THREE.CircleGeometry(r, 8, 0, Math.PI), dim(CONCRETE, 0.86), at(B, 0, y0, z));
+      part(solids, new THREE.BoxGeometry(r * 2 + 0.5, y0 + SKIRT, L + 0.4), dim(CONCRETE, 0.7), at(B, 0, (y0 - SKIRT) / 2, 0));
+      part(solids, new THREE.CircleGeometry(dr, 8, 0, Math.PI), DOOR, at(B, 0, y0, L / 2 + 0.04));
+      part(glows, new THREE.CircleGeometry(dr * 0.62, 6, 0, Math.PI), DOOR_COLD, at(B, 0, y0, L / 2 + 0.08));
+      const lp = new THREE.Vector3(0, y0 + dr + 0.35, L / 2 + 0.2).applyMatrix4(B);
+      lamps.push({ x: lp.x, y: lp.y, z: lp.z, size: 1.7, col: DOOR_COLD_LAMP, fire: 0 });
+    } else if (it.kind === 'shield') {
+      // a row of three heat shields: panels of foil that lean back, each on two struts
+      const w = it.w, h = it.h, pw = (w - 0.6) / 3, lean = 0.2;
+      for (let k = -1; k <= 1; k++) {
+        const x = k * (pw + 0.3);
+        part(solids, new THREE.BoxGeometry(pw, h, 0.14), FOIL, at(B, x, 0.5 + h / 2 * Math.cos(lean), -h / 2 * Math.sin(lean), 0, -lean));
+        for (const sx of [-0.32, 0.32]) { const len = Math.hypot(h * 0.72, h * 0.42) + SKIRT; part(solids, new THREE.CylinderGeometry(0.07, 0.09, len, 4), look.mast, at(B, x + sx * pw, (h * 0.72 - SKIRT) / 2 + 0.3, -h * 0.36 - 0.5, 0, Math.atan2(h * 0.42, h * 0.72))); }
+      }
+    } else if (it.kind === 'cone') {
+      // a spatter cone: rings of slag with an uneven outline (flat-shaded) that get steeper towards the top – black at the foot, dark
+      // red with heat at the ragged rim –, a crater with glowing walls and lava in it, three to five veins of lava down the
+      // flanks; the glow over the crater and the lumps of its fountain
+      const r = it.w, h = it.h, seg = 12, sk = 1.4, id = it.tint;
+      const RING: [number, number, RGB][] = [[1.15, -sk / h, SLAG], [0.74, 0.3, SLAG], [0.48, 0.62, SLAG_WARM], [0.35, 0.86, SLAG_HOT], [0.29, 1, SLAG_RIM]];
+      const jig = (ring: number, k: number) => 0.84 + 0.32 * rnd01(seed, 20000 + id * 97 + ring * 13 + (k % seg));
+      /** corner `k` of ring `j` in the frame of the cone (the rim is ragged: its corners differ in height) */
+      const V = (j: number, k: number): [number, number, number] => { const a = (k % seg) / seg * Math.PI * 2, q = r * RING[j][0] * jig(j, k), y = h * RING[j][1] * (j === 4 ? 0.94 + 0.1 * rnd01(seed, 20500 + id * 97 + (k % seg)) : 1); return [Math.sin(a) * q, y, Math.cos(a) * q]; };
+      const pos: number[] = [], col: number[] = [];
+      const tri = (A: number[], B2: number[], C: number[], cA: RGB, cB: RGB, cC: RGB, k: number) => { pos.push(...A, ...B2, ...C); const m = 0.72 + 0.56 * rnd01(seed, 20800 + id * 97 + k); for (const c of [cA, cB, cC]) col.push(c[0] * m, c[1] * m, c[2] * m); };
+      for (let j = 0; j < 4; j++) for (let k = 0; k < seg; k++) {
+        const A = V(j, k), Bq = V(j, k + 1), C = V(j + 1, k), D = V(j + 1, k + 1), c0 = RING[j][2], c1 = RING[j + 1][2];
+        tri(A, Bq, D, c0, c0, c1, j * 40 + k * 2); tri(A, D, C, c0, c1, c1, j * 40 + k * 2 + 1);
+      }
+      { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.applyMatrix4(B); g.computeVertexNormals(); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); solids.push(g); }
+      // the crater: its walls fall from the rim to the lava, 16 % of the height further down
+      const yl = h * 0.84, rl = r * 0.2, wallPos: number[] = [];
+      for (let k = 0; k < seg; k++) { const a0 = k / seg * Math.PI * 2, a1 = (k + 1) / seg * Math.PI * 2, A = V(4, k), Bq = V(4, k + 1), C = [Math.sin(a0) * rl, yl, Math.cos(a0) * rl], D = [Math.sin(a1) * rl, yl, Math.cos(a1) * rl]; wallPos.push(...A, ...D, ...Bq, ...A, ...C, ...D); }
+      { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(wallPos, 3)); part(glows, g, CRATER_WALL, B); }
+      part(glows, new THREE.CircleGeometry(rl * 1.02, seg).rotateX(-Math.PI / 2), LAVA, at(B, 0, yl + 0.02, 0));
+      for (let k = 0, nr = 3 + (id % 3); k < nr; k++) {
+        // a vein: a strip down one face of every ring, a hand above the slag – from the middle of the upper edge of the face to the
+        // middle of its diagonal to the middle of its lower edge (each face is two triangles: so the strip lies on them). It
+        // narrows on its way down and ends somewhere on the lowest ring.
+        const f = Math.floor((k + rnd01(seed, 21000 + id * 7 + k)) / nr * seg) % seg, w0 = r * (0.045 + 0.035 * rnd01(seed, 21500 + id * 7 + k)), low = 0.3 + 0.5 * rnd01(seed, 21700 + id * 7 + k);
+        const lift = (p: number[]) => { const out = Math.hypot(p[0], p[2]) || 1; return [p[0] + p[0] / out * 0.14, p[1] + 0.1, p[2] + p[2] / out * 0.14]; };
+        const half = (p: number[], q: number[]) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2, (p[2] + q[2]) / 2];
+        const line: number[][] = [half(V(4, f), V(4, f + 1))];
+        for (let j = 3; j >= 0; j--) {
+          const A = V(j, f), Bq = V(j, f + 1), D = V(j + 1, f + 1), dg = half(A, D), lo = half(A, Bq);
+          if (j > 0) line.push(dg, lo); else { const up = line[line.length - 1]; line.push([up[0] + (dg[0] - up[0]) * low * 2, up[1] + (dg[1] - up[1]) * low * 2, up[2] + (dg[2] - up[2]) * low * 2].map((v, q) => low <= 0.5 ? v : dg[q] + (lo[q] - dg[q]) * (low - 0.5) * 2)); if (low > 0.5) line.splice(line.length - 1, 0, dg); }
+        }
+        const t0 = V(4, f), t1 = V(4, f + 1), L = Math.hypot(t1[0] - t0[0], t1[2] - t0[2]) || 1, dx = (t1[0] - t0[0]) / L, dz = (t1[2] - t0[2]) / L, vp: number[] = [];
+        for (let q = 0; q < line.length - 1; q++) {
+          const P0 = lift(line[q]), P1 = lift(line[q + 1]), wa = w0 * (1 - 0.72 * q / (line.length - 1)), wb = w0 * (1 - 0.72 * (q + 1) / (line.length - 1));
+          const A = [P0[0] - dx * wa, P0[1], P0[2] - dz * wa], Bq = [P0[0] + dx * wa, P0[1], P0[2] + dz * wa], C = [P1[0] - dx * wb, P1[1], P1[2] - dz * wb], D = [P1[0] + dx * wb, P1[1], P1[2] + dz * wb];
+          vp.push(...A, ...Bq, ...D, ...A, ...D, ...C);
+        }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(vp, 3)); part(glows, g, LAVA_RUN, B);
+      }
+      lamps.push({ x: it.x, y: it.y + h + 0.6, z: it.z, size: Math.min(14, 6 + r * 0.45), col: LAVA_GLOW, fire: -1 });
+      const rate = 0.5 + 0.5 * rnd01(seed, 22000 + id), cph = rnd01(seed, 22500 + id) * 6.283;
+      for (let k = 0, ns = detail >= 0.85 ? CONE_SPARKS : Math.round(CONE_SPARKS * 0.6); k < ns; k++) {
+        const u1 = rnd01(seed, 23000 + id * 31 + k), u2 = rnd01(seed, 24000 + id * 31 + k), u3 = rnd01(seed, 25000 + id * 31 + k), az = u2 * 6.283, lat = 0.5 + 2.2 * u3 * u3;
+        sparks.push({ x: it.x + Math.sin(az) * rl * 0.6, y: it.y + yl + 0.3, z: it.z + Math.cos(az) * rl * 0.6, size: 1.2 + 1.2 * u1, vx: Math.sin(az) * lat, vy: CONE_JET[0] + (CONE_JET[1] - CONE_JET[0]) * u1 + Math.sqrt(2 * 9.81 * (h - yl)) * 0.6, vz: Math.cos(az) * lat, ph: (k + u3) / ns, rate, cph });
+      }
     } else if (it.kind === 'jar') {
       const s = it.w;
-      if (kit === 'ice') {
-        // drums of fuel (orange, blue) and crates
+      if (kit !== 'camp') {
+        // drums of fuel (the first and the fourth colour of the kit) and crates
         if (it.tint % 3 === 2) part(solids, new THREE.BoxGeometry(s * 1.2, s * 0.8, s), [0.2, 0.25, 0.23], at(B, 0, s * 0.4 - 0.05, 0, it.tint));
         else { part(solids, new THREE.CylinderGeometry(0.32 * s, 0.32 * s, 0.95 * s, 8), it.tint & 1 ? cloth[3] : cloth[0], at(B, 0, 0.475 * s - 0.05, 0)); part(solids, new THREE.CylinderGeometry(0.335 * s, 0.335 * s, 0.07 * s, 8), IRON, at(B, 0, 0.62 * s, 0)); }
       } else if (it.tint % 3 === 2) part(solids, new THREE.BoxGeometry(s, s * 0.8, s), WOOD, at(B, 0, s * 0.4 - 0.05, 0, it.tint));
@@ -470,16 +614,37 @@ export function addAmbience(td: TrackData, group: THREE.Group, disp: Disp, heigh
     const mat = new THREE.PointsNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true, fog: false });
     const lp = instancedBufferAttribute(aPos), lc = varying(instancedBufferAttribute(aCol)), gq = length(uv().sub(0.5)).mul(2.0), ph = varying(hash(instanceIndex));
     // (the fourth value of its colour says what a lamp is: 0 a steady lamp, 1 the glow of a fire, 2 + p one of the running light
-    //  of the marker poles, p = its place 0 … 1 in a wave of POLE_WAVE metres)
-    const isRun = step(1.5, lc.w), isFire = step(0.5, lc.w).mul(oneMinus(isRun));
+    //  of the marker poles, p = its place 0 … 1 in a wave of POLE_WAVE metres, −1 the glow over the crater of a spatter cone)
+    const isRun = step(1.5, lc.w), isFire = step(0.5, lc.w).mul(oneMinus(isRun)), isLava = step(lc.w, -0.5);
+    const breathe = mix(1.0, sin(time.mul(1.3).add(ph.mul(40.0))).mul(0.16).add(sin(time.mul(3.1).add(ph.mul(71.0))).mul(0.08)).add(0.76), isLava);
     const flick = mix(1.0, sin(time.mul(11.0).add(ph.mul(40.0))).mul(0.13).add(sin(time.mul(23.0).add(ph.mul(71.0))).mul(0.07)).add(0.86), isFire);
     const run = mix(1.0, pow(max(sin(lc.w.sub(2.0).sub(time.mul(POLE_HZ)).mul(6.2832)), 0.0), 3.0).mul(0.6).add(0.4), isRun);
     // (a lamp of the running light keeps its size in the picture from POLE_NEAR metres on, out to POLE_FAR × that: the row of
     //  lamps is what shows where the road goes, 300 m ahead it would be a row of single pixels)
     mat.positionNode = lp.xyz; mat.sizeNode = lp.w.mul(mix(1.0, clamp(length(lp.xyz.sub(cameraPosition)).div(POLE_NEAR), 1.0, POLE_FAR), step(1.5, instancedBufferAttribute(aCol).w)));
-    mat.colorNode = lc.xyz.mul(mix(mix(LAMP_DAY, 1.0, night), mix(GLOW_DAY, 1.0, night), max(isFire, isRun))).mul(flick).mul(run);
-    mat.opacityNode = pow(max(oneMinus(gq), 0.0), 2.4).mul(0.8).add(oneMinus(smoothstep(0.12, 0.26, gq)).mul(oneMinus(isFire)));
+    // (a lamp shows little by day, the glow of a fire and the running light more; the glow over a crater is as bright by day)
+    mat.colorNode = lc.xyz.mul(mix(mix(mix(LAMP_DAY, 1.0, night), mix(GLOW_DAY, 1.0, night), max(isFire, isRun)), 1.0, isLava)).mul(flick).mul(run).mul(breathe);
+    mat.opacityNode = pow(max(oneMinus(gq), 0.0), 2.4).mul(0.8).add(oneMinus(smoothstep(0.12, 0.26, gq)).mul(oneMinus(max(isFire, isLava))));
     const sp = new THREE.Sprite(mat as never); sp.name = 'ambience:lamps'; sp.count = n; sp.frustumCulled = false; sp.renderOrder = 5;
+    disp.push(mat); stats.meshes++; stats.tris += 2 * n; group.add(sp);
+  }
+
+  if (sparks.length) {
+    // the fountains of the spatter cones: every lump flies its parabola in the shader, over and over. `tau` = seconds since it left
+    // the crater; the fountain of a cone rises and falls (`env`, taken at the moment the lump left – its path does not change in
+    // flight); a lump that has fallen back to the crater is not drawn until its next turn. White-hot, then orange, then dark red.
+    const n = sparks.length, G = 9.81, aOrg = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4), aVel = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4), aEnv = new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2);
+    sparks.forEach((q, i) => { aOrg.setXYZW(i, q.x, q.y, q.z, q.size); aVel.setXYZW(i, q.vx, q.vy, q.vz, q.ph); aEnv.setXY(i, q.rate, q.cph); });
+    const mat = new THREE.PointsNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, sizeAttenuation: true, fog: false });
+    const so = instancedBufferAttribute(aOrg), sv = instancedBufferAttribute(aVel), se = instancedBufferAttribute(aEnv), gq = length(uv().sub(0.5)).mul(2.0);
+    const T0 = sv.y.mul(2 / G), tau = fract(time.div(T0).add(sv.w)).mul(T0);
+    const k = mix(0.45, 1.0, sin(time.sub(tau).mul(se.x).add(se.y)).mul(0.5).add(0.5)), T = T0.mul(k);
+    const alive = step(tau, T), f = clamp(tau.div(max(T, 0.001)), 0.0, 1.0), vf = varying(f), va = varying(alive);
+    mat.positionNode = so.xyz.add(vec3(sv.x.mul(k).mul(tau), sv.y.mul(k).mul(tau).sub(tau.mul(tau).mul(G / 2)), sv.z.mul(k).mul(tau)));
+    mat.sizeNode = so.w.mul(mix(1.0, 0.5, f)).mul(alive);
+    mat.colorNode = mix(mix(vec3(...SPARK_HOT), vec3(...SPARK_MID), smoothstep(0.0, 0.35, vf)), vec3(...SPARK_COOL), smoothstep(0.45, 1.0, vf));
+    mat.opacityNode = pow(max(oneMinus(gq), 0.0), 1.6).mul(va).mul(smoothstep(0.0, 0.05, vf));
+    const sp = new THREE.Sprite(mat as never); sp.name = 'ambience:sparks'; sp.count = n; sp.frustumCulled = false; sp.renderOrder = 5;
     disp.push(mat); stats.meshes++; stats.tris += 2 * n; group.add(sp);
   }
   return amb;

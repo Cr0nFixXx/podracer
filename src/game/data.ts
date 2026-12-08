@@ -311,16 +311,26 @@ export const TRACKS: TrackDef[] = [
     ],
   },
   {
-    // Crossover at (9.5, 7.2): seg 6→7 runs low through basalt gorge (-14 m), seg 12→13 crosses overhead on basalt viaduct (+18 m)
-    id: 'magma', name: 'Magma-Inferno', planet: 'Vulkanwelt', theme: 'lava', type: 'circuit', difficulty: 4, setPieces: { arch: [0.42], boulder: [0.78] },
-    desc: 'Über Lavaseen, Basaltbrücken und durch ein verzweigtes Vulkan-Höhlensystem mit fünf Kammern.',
-    pts: [[0,0,0,32],[5,1,4,30],[8.5,-0.5,10,26],[12,-1.5,14,24],[14.5,1,8,26],[13.5,4,-4,24],[10,4.8,-14,24],[9.2,9.6,-14,24],[12.5,12,-4,26],[15.5,11,8,28],[15,8,16,26],[12,7.2,18,26],[6.8,7.2,18,26],[4.8,10.5,10,26],[2,12,6,28],[-0.5,9.5,6,24],[1,6.5,4,24],[-1.5,4.5,2,26],[-2,2,0,30]],
-    canyons: [[0.08, 0.2], [0.34, 0.46], [0.72, 0.82]],
-    ramps: [{ at: 0.22, len: 36, h: 2.6, gap: 44 }, { at: 0.5, len: 36, h: 2.6, gap: 44 }, { at: 0.9, len: 30, h: 2, gap: 0 }],
-    shortcuts: [3],
+    // 2026-12-05 – a plateau cut by an L-shaped gorge, and the road bridges it three times: the outbound leg runs through the gorge
+    // (pts 9 … 13, −13 m), the return leg on the plateau (+20 … +22 m) crosses it at (14.4, 3.4), (7, 3.3) and (4.8, 5.1). The lava
+    // lake lies in the south-east (seg 4→5), the ash field in the north (seg 16→17), the cave system in the west arc (pts 26 … 32).
+    // Nebenstrecken: the lava tube (a Stollen) cuts under the shore of the lake, the Hochbahn runs straight across the plateau –
+    // over gorge and viaduct, up to 57 m above the start.
+    // Two ramps only (2026-12-08): a third one late in the lap landed on the last straight, 500 m before the grid. Between its level
+    // stretch and the level stretch of the grid the rolling hills cut a hollow 17 m deep, and a boosted pod flew 255 m into it.
+    id: 'magma', name: 'Magma-Inferno', planet: 'Vulkanwelt', theme: 'lava', type: 'circuit', difficulty: 4, setPieces: { arch: [0.16], boulder: [0.5], gate: [0.44], rotor: [0.36] },
+    desc: 'Fast fünfzehn Kilometer Glut: Lavasee, Basaltklamm mit drei Brücken, Aschefeld und ein verzweigtes Höhlensystem mit fünf Kammern – dazu die Lavaröhre unter dem Seeufer und die Hochbahn über die Klamm als Nebenstrecken.',
+    pts: [[0,0,0,32],[4.5,0,-2,30],[7.5,-1.5,-6,26],[9.5,-4.5,-10,26],[12.5,-7,-12,26],[17.1,-6.6,-12,26],[19.2,-4,-11,26],[19.5,-0.8,-10,26],[18,2,-10,26],[15,3.4,-12,26],[11.6,3.2,-13,24],[8.2,3.4,-13,24],[5.2,3.3,-13,24],[4.6,6,-12,24],[6,9,-4,26],[8.5,11.2,6,26],[11,12,12,26],[15.6,12.4,14,26],[18,10.6,18,26],[18.4,7.6,20,26],[16.8,5.6,20,26],[14.6,3.6,21,26],[12.4,1.8,21,26],[10,1.2,22,26],[8,2.2,22,26],[5.9,4.6,21,26],[3.2,5.8,20,26],[0,6.6,16,26],[-3.2,6.6,12,26],[-6,5.4,8,26],[-7.6,3,4,26],[-7.4,0.4,2,26],[-5,-0.4,0,28],[-2.5,0,0,30]],
+    canyons: [[0.05, 0.1], [0.3, 0.46], [0.62, 0.66], [0.86, 0.92]],
+    ramps: [{ at: 0.2, len: 36, h: 2.6, gap: 44 }, { at: 0.6, len: 36, h: 2.6, gap: 44 }],
+    shortcuts: [7],
     obstacles: [[0.44, 0.52, 9], [0.82, 0.9, 5]],
     arches: 7,
-    hazards: [[0.1, 0.9, 8]],
+    hazards: [[0.1, 0.9, 10]],
+    alts: [
+      { kind: 'mine', hw: 13, pts: [[7.854,-1.64,0],[8.78,-1.6,10],[9.87,-2.04,5.5],[10.97,-2.48,0.5],[12.12,-2.7,-4.5],[13.29,-2.83,-9.5],[14.43,-3.13,-12.5],[15.42,-3.76,-15],[16.27,-4.58,-16.5],[17.2,-5.3,-18],[18.34,-5.31,-20.5],[19.118,-4.84,0]] },
+      { kind: 'deck', hw: 13, pts: [[16.034,4.758,0],[15.11,4.7,24.5],[13.9,4.74,25.5],[12.7,4.86,27.5],[11.5,5,30],[10.3,5.16,32.5],[9.1,5.33,34.5],[7.9,5.51,35],[6.71,5.7,35],[5.51,5.89,43],[4.88,6,51],[4.32,6.09,57],[3.77,6.18,57],[3.12,6.29,56.5],[1.93,6.49,47.5],[0.74,6.69,32],[-0.205,6.728,0]] },
+    ],
   },
   {
     // Sprint down from the plateaus (2026-12-05): a first loop crosses over its own tunnel at (19, 11.5), a second, falling loop passes under
@@ -461,6 +471,29 @@ export const TRACKS: TrackDef[] = [
       { kind: 'deck', hw: 13, pts: [[21.33,14.77,0],[21.6,16.3,-5],[22.1,17.5,0],[22.75,18.8,3],[22.9,20.3,5],[22.65,21.6,6],[22.5,22.7,6.5],[22.6,23.9,4],[23.3,24.85,-2],[24.6,25.25,-11],[25.9,24.9,-21],[27.0,24.1,-31],[27.9,23.3,-41],[29.49,22.45,0]] },
     ],
     arches: 6,
+  },
+  {
+    // 2026-12-05 – new: the sprint of the Vulkanwelt, 122 m down the flank of the volcano with four crossings. Loop 1 (pts 3 … 12)
+    // comes back under the start leg; loop 2 (pts 15 … 24) is the rim of a crater and dives under its own road; after the lava lake
+    // (seg 27→28, the longest open segment: the builder gives the lake to the longest) the road turns back and runs across the crater
+    // floor, under the rim road twice – in the middle of seg 16→17 and of seg 20→21. The ash field lies on the east rim of the crater
+    // (seg 18→19); it is a wide flat only because no neighbouring segment comes within 135 m of another road. All x and z are the
+    // drawn layout × 0.93 (the builder adds a meander to every segment of 330 m and more).
+    // Nebenstrecken: a Seitenschlucht straight through loop 1 (the main road beside it runs through the cave), and the Hochbahn over
+    // the crater rim instead of the tunnel under it.
+    id: 'ashfall', name: 'Aschefall-Sprint', planet: 'Vulkanwelt', theme: 'lava', type: 'sprint', difficulty: 4, setPieces: { boulder: [0.56], arch: [0.52], rotor: [0.62], gate: [0.9] },
+    desc: '122 Höhenmeter die Vulkanflanke hinab mit vier Kreuzungen: Kraterrand mit Aschefeld, Lavasee und der Durchstich über den Kraterboden – dazu eine Seitenschlucht an der Höhle vorbei und die Hochbahn über den Kraterrand als Nebenstrecken.',
+    pts: [[0.0,0.0,70,34],[3.53,0.28,66,30],[6.14,1.4,60,26],[8.0,3.35,54,26],[8.46,5.77,50,26],[8.56,8.0,48,26],[8.0,10.04,46,26],[6.42,11.72,42,26],[3.91,12.18,38,26],[2.05,10.6,34,26],[1.86,8.18,31,26],[3.07,5.95,29,26],[4.74,3.91,27,26],[6.7,2.05,26,26],[8.74,0.19,24,26],[10.97,-1.12,20,26],[13.58,-1.12,15,26],[16.37,0.19,10,26],[17.21,2.42,7,26],[17.02,6.14,3,26],[15.07,7.81,-1,26],[12.46,7.81,-5,26],[11.07,5.95,-9,26],[11.25,3.53,-13,26],[12.28,0.74,-17,26],[12.65,-2.05,-20,26],[14.69,-4.0,-24,26],[17.11,-4.84,-28,26],[21.76,-4.56,-30,26],[23.16,-2.7,-31,26],[21.86,-0.84,-32,26],[19.34,-0.84,-33,26],[16.74,-1.86,-34,26],[14.32,0.37,-35,26],[13.86,3.16,-36,26],[13.76,5.77,-37,26],[13.58,8.93,-39,26],[14.14,11.35,-42,26],[16.18,12.65,-45,26],[18.97,12.83,-48,28],[22.13,12.65,-52,34]],
+    canyons: [[0.06, 0.1], [0.27, 0.33], [0.6, 0.66], [0.9, 0.96]],
+    ramps: [{ at: 0.38, len: 36, h: 2.6, gap: 44 }, { at: 0.97, len: 36, h: 2.6, gap: 48 }],
+    shortcuts: [],
+    obstacles: [[0.12, 0.2, 6], [0.44, 0.52, 6], [0.76, 0.84, 5]],
+    arches: 8,
+    hazards: [[0.08, 0.94, 10]],
+    alts: [
+      { kind: 'gorge', hw: 13, pts: [[6.54,11.613,0],[5.59,11.68,30],[4.41,11.21,30.5],[4,10.05,31],[4.44,8.84,31.5],[5.02,7.68,31.5],[5.41,6.46,32],[5.46,5.17,32.5],[5.41,3.89,33],[5.586,2.991,0]] },
+      { kind: 'deck', hw: 13, pts: [[22.725,-1.636,0],[22.58,-0.71,-11.5],[22.2,0.38,-13.5],[21.51,1.29,-10],[20.48,1.79,2],[19.34,1.97,13.5],[18.19,2.05,25],[17.6,2.11,25],[17.05,2.21,25.5],[16.49,2.37,26.5],[15.97,2.62,24.5],[15.14,3.41,12.5],[14.62,4.43,1],[14.23,5.52,-10.5],[13.788,6.378,0]] },
+    ],
   },
 ];
 

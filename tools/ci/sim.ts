@@ -1,5 +1,5 @@
 // Headless CI check (no browser, no GPU): `npm run check`
-// 13 tracks × 11 AI pods × SECS seconds of real physics (stepPod + aiInputs + hazards). The grid moves on by three pods per track
+// 14 tracks × 11 AI pods × SECS seconds of real physics (stepPod + aiInputs + hazards). The grid moves on by three pods per track
 // (tools/ci/roster.ts), so all 14 pods get driven; ROSTER_OLD=1 runs the Session 19 grid. Pod 0 additionally stress-tests the
 // manual controls (90° roll, lift/dive, handbrake slide). Fails (exit 1) on NaN, wall tunnelling, ground clipping, mass deaths or stuck pods.
 import * as THREE from 'three';
