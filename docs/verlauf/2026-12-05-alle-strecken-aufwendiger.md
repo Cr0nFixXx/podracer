@@ -14,7 +14,7 @@ Vorlage sind die beiden Oovo-IV-Strecken (Protokoll [Next-Gen-Grafik und Oovo IV
 | Ando Prime | Frostspalt-Ring, Heulerschlucht-Sprint | **fertig** (Commit `7fb057a`) |
 | Vulkanwelt | Magma-Inferno, Aschefall-Sprint (neu) | **fertig** (Commit `5455540`) |
 | Dschungelmond | Dschungelfluss-Sprint, Kronendach-Ring (neu) | **fertig** (Commit `07607b9`) |
-| Aquilaris | Aquilaris-Küstenlauf, Hufeisenriff-Sprint (neu) | **fertig** (fünfter Commit) – danach **Pause** auf Wunsch des Nutzers |
+| Aquilaris | Aquilaris-Küstenlauf, Hufeisenriff-Sprint (neu) | **fertig** (`5cfebcd`, gepusht) – danach **Pause** auf Wunsch des Nutzers |
 | Kristallschluchten | Kristall-Sprint + neuer Rundkurs | offen |
 | Malastare | Malastare-100, Methan-Derby | offen |
 
