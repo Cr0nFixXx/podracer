@@ -69,7 +69,7 @@ A stretch of track with one Untergrund.
 _Avoid_: Abschnitt (that is any stretch), Sektor
 
 **Nebenstrecke**:
-A long alternative route the designer draws: it leaves the main road at a fork, runs on a level of its own and comes back at a merge. Three kinds: **Hochbahn** (a gantry on piers; it may cross over other roads), **Stollen** (a roofed gallery in the rock) and **Seitenschlucht** (an open gorge between canyon walls).
+A long alternative route the designer draws: it leaves the main road at a fork, runs on a level of its own and comes back at a merge. Four kinds: **Hochbahn** (a gantry on piers; it may cross over other roads), **Stollen** (a roofed gallery in the rock), **Seitenschlucht** (an open gorge between canyon walls) and **Seeröhre** (a glass tube under the sea; only on a world with a sea).
 _Avoid_: Abkürzung (that is the short chord between two points of the main road), Alternativroute, Umleitung
 
 **Abkürzung**:
@@ -109,7 +109,7 @@ A Nebenstrecke that runs open between canyon walls of its own, away from the mai
 _Avoid_: Canyon (that is a walled stretch of the main road), Schlucht alone, Stollen (that one has a roof)
 
 **Rennlager**:
-A race-day camp beside the open main road: Wimpelmasten with a Lichterkette between them and a fire bowl – on Tatooine with a sun awning and round tents, on Ando Prime with Schneekuppeln, drums and crates, on the Vulkanwelt with Schutzbunker, Hitzeschilde, drums and crates (a volcano watch). On the Dschungelmond its place is taken by the Pfahldorf.
+A race-day camp beside the open main road: Wimpelmasten with a Lichterkette between them and a fire bowl – on Tatooine with a sun awning and round tents, on Ando Prime with Schneekuppeln, drums and crates, on the Vulkanwelt with Schutzbunker, Hitzeschilde, drums and crates (a volcano watch). On the Dschungelmond its place is taken by the Pfahldorf, on Aquilaris by the Küstenwache-Posten.
 _Avoid_: Camp, Zeltlager, Dorf (the settlements are landmarks)
 
 **Ausguck**:
@@ -117,7 +117,7 @@ A row of Wimpelmasten with Lichterketten and fire baskets on the rim of a canyon
 _Avoid_: Wachturm (Oovo IV), Tribüne (the built grandstands)
 
 **Wimpelmast**, **Lichterkette**:
-A mast (wood on Tatooine, metal on Ando Prime and the Vulkanwelt, bamboo on the Dschungelmond) with two or three pennants · a sagging wire with coloured lamps between two masts. The lamps glow faintly by day and burn at night.
+A mast (wood on Tatooine, metal on Ando Prime and the Vulkanwelt, bamboo on the Dschungelmond, painted white on Aquilaris) with two or three pennants · a sagging wire with coloured lamps between two masts. The lamps glow faintly by day and burn at night.
 _Avoid_: Fahnenmast, Girlande
 
 **Schneekuppel**:
@@ -175,6 +175,34 @@ _Avoid_: Riesenpilz (that is the landmark-sized decor), Pilzlampe
 **Leuchtspore**:
 A glowing spore that drifts up from a big Leuchtpilz. Look only.
 _Avoid_: Funken, Glühwürmchen
+
+**Seeröhre**:
+A Nebenstrecke that dives under the sea: behind its portals it ramps down until its roof lies 3.2 m below the water, runs as a glass tube (21 m high, no walls) and comes up again before the merge. Only on a world with a sea (Aquilaris). The main road of each Aquilaris track has its own underwater tunnel as well.
+_Avoid_: Unterwassertunnel (that is the tube of the main road), Röhre alone (the zero-g tubes of Oovo IV and Executioner), Stollen
+
+**Seebrücke**:
+The Hochbahn of the Aquilaris-Küstenlauf: it flies over the harbour bay.
+_Avoid_: Skyway, Viadukt (that is where the main road crosses itself)
+
+**Riffkanal**:
+The Seitenschlucht of the Hufeisenriff-Sprint: it cuts straight through the reef island.
+_Avoid_: Kanal alone, Riffschlucht
+
+**Küstenwache-Posten**:
+The post of the coast guard on the beach beside the open main road of Aquilaris – the Rennlager of that world: white Wimpelmasten with Lichterketten, two Sonnensegel, one or two Seezeichen on their cradle, a boat with a white hull on two logs, a fire bowl, drums and crates. Nothing of it stands lower than 1.2 m above the sea.
+_Avoid_: Rennlager (on Aquilaris), Hafen (that is a loop of the Küstenlauf), Strandlager
+
+**Sonnensegel**:
+A triangular shade sail spanned on posts of different height – the low one towards the road; two stand in a Küstenwache-Posten. (Tatooine's camps have a striped sun awning instead.)
+_Avoid_: Plane, Zelt
+
+**Seezeichen**:
+A sea mark hauled ashore and standing on its cradle in a Küstenwache-Posten: a float in the colour of a fairway below and white above, a small tower, a top mark (can = red, cone = green) and a lamp that still flashes.
+_Avoid_: Boje alone, Leuchtbake (that one stands beside the road)
+
+**Leuchtbake**:
+A beacon beside the open main road of Aquilaris, about every 120 m, sides alternating as in a fairway: red with a can on the left of the direction of travel, green with a cone on the right. White column on a concrete footing, two bands, a gallery, top mark and lamp; its foot may stand in the shallows. Its lamp flashes twice per period.
+_Avoid_: Bake alone (the beacons on the road border), Leuchtturm, Schneestange
 
 **Polarlicht**:
 The curtains of green and violet light in the night sky of Ando Prime; they come and go with the stars.

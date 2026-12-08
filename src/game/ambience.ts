@@ -19,6 +19,12 @@
 //                             with lanterns in amber, pink and jade. And glow mushrooms beside the open road: clumps of two or
 //                             three (young ones of the giant mushrooms of this moon), their gills shine jade or violet from
 //                             under the cap, and glowing spores drift up from them.
+//   Aquilaris (aquilaris)   – the two kinds of site as a post of the coast guard on the beach: a shade sail on three posts, sea
+//                             marks hauled ashore on their cradles (a ball of a float under a small tower, its lamp still
+//                             flashing), a white boat on two logs, drums and crates, masts painted white with pennants in
+//                             sailcloth white, turquoise, coral and navy. And beacons beside the open road, the marks of a
+//                             fairway: red with a can on top to the left, green with a cone to the right, each with a lamp
+//                             that flashes twice and pauses. A beacon may stand in the shallows, its foot on the sea bed.
 // `ambienceSpots` says where everything stands (no three.js objects: the node checks run it on every track); `addAmbience` builds it –
 // one merged body, one mesh of what glows, and one instanced mesh each for the pennants, the flames, the lamps, the light the
 // fires throw on the ground and the lumps of the lava fountains or the spores of the glow mushrooms. None of it is a real light (docs/regeln/umwelt.md: the head lamp is the only one). The lamps follow the
@@ -33,9 +39,9 @@ import { DS, mulberry32, type Sample, type TrackData } from './trackBuilder';
 const TSL = TSLmod as any;
 const { abs, cameraPosition, clamp, fract, hash, instanceIndex, instancedBufferAttribute, length, max, mix, oneMinus, positionGeometry, positionLocal, pow, sin, smoothstep, step, time, uniform, uv, varying, vec3 } = TSL;
 
-export type AmbKit = 'camp' | 'ice' | 'lava' | 'jungle';
+export type AmbKit = 'camp' | 'ice' | 'lava' | 'jungle' | 'sea';
 /** Which world has what. A theme that is not listed gets nothing from this file. */
-export const AMBIENCE: Record<string, AmbKit | undefined> = { desert: 'camp', mesa: 'camp', ice: 'ice', lava: 'lava', jungle: 'jungle' };
+export const AMBIENCE: Record<string, AmbKit | undefined> = { desert: 'camp', mesa: 'camp', ice: 'ice', lava: 'lava', jungle: 'jungle', aquilaris: 'sea' };
 
 /** A camp about every CAMP_STEP metres of road where there is level ground beside it, a lookout about every LOOK_STEP metres of
  *  canyon (graphics setting "Details" from 1.25; below that four of five, three of five or two of five of the same sites). */
@@ -107,13 +113,23 @@ export const HUT_FLOOR: [number, number] = [2.3, 2.9], HUT_LIFT = 6.5, HUT_WALL 
  *  clumps in a row, then in the other. */
 export const SHROOM_STEP = 48, SHROOM_OFF = 9, SHROOM_H: [number, number] = [5.5, 8.5], SHROOM_DOWN = 12, SHROOM_UP = 3, SHROOM_OVER = 2.5, SHROOM_CAP = 0.42, SHROOM_WIDE = 0.3;
 export const SHROOM_SMALL: [number, number] = [0.45, 0.7], SHROOM_SPORES = 7, SPORE_RISE: [number, number] = [5, 10], SPORE_LIFE: [number, number] = [6, 11], SHROOM_RUN = 5;
+/** Beacons (kit 'sea'): one about every BEACON_STEP metres of open road, on alternating sides (every second one below "Details"
+ *  1.25) · what a beacon shows above the road edge (m; its foot may lie BEACON_DOWN m below that edge – in the shallows, on the sea
+ *  bed – or BEACON_UP m above it; behind a row of rocks it shows BEACON_OVER m above the rocks) · its lamp flashes twice every
+ *  1 / BEACON_HZ seconds, the second flash BEACON_GAP of that period after the first · nothing of a site of this kit stands on
+ *  ground lower than SEA_DRY metres above the sea · a sea mark on its cradle: radius of its float, its height (m). */
+export const BEACON_STEP = 120, BEACON_H: [number, number] = [9, 11.5], BEACON_DOWN = 14, BEACON_UP = 3, BEACON_OVER = 4.5, BEACON_HZ = 0.34, BEACON_GAP = 0.17, SEA_DRY = 1.2;
+/** A beacon stands on the lowest ground within a metre of its middle – and nowhere that lies more than this below the ground AT its
+ *  middle (m): not on a steep shore, where half its footing would hang in the air. */
+export const BEACON_SLOPE = 2;
+export const BUOY_R: [number, number] = [1.05, 1.5], BUOY_H: [number, number] = [2.9, 3.9];
 
 export type AmbSiteKind = 'camp' | 'lookout';
 /** A site: its kind, the road it stands at (`path` = index in `TrackData.paths`: the main road or a Seitenschlucht, `i` = the sample
  *  there), the side of that road (−1 / 1), its middle (y = ground), the radius of its footprint, its heading (it looks at the road),
  *  how high its tallest thing reaches above `y` (m). */
 export interface AmbSite { kind: AmbSiteKind; path: number; i: number; side: number; x: number; y: number; z: number; r: number; yaw: number; top: number }
-export type AmbItemKind = 'tent' | 'awning' | 'mast' | 'fire' | 'string' | 'jar' | 'dome' | 'pole' | 'bunker' | 'shield' | 'cone' | 'hut' | 'canoe' | 'shroom';
+export type AmbItemKind = 'tent' | 'awning' | 'mast' | 'fire' | 'string' | 'jar' | 'dome' | 'pole' | 'bunker' | 'shield' | 'cone' | 'hut' | 'canoe' | 'shroom' | 'sail' | 'buoy' | 'beacon';
 /** One thing of a site (`site` = index in `sites`; −1 = a marker pole: it belongs to the road, not to a site): (x, y, z) = its foot
  *  on the ground, `yaw` = its heading, `tint` = which colour of the kit.
  *  dome: `w` radius, `h` height (a snow dome, its porch looks along `yaw`) · pole: `h` height, `w` = its place in the running
@@ -146,6 +162,7 @@ export function ambienceSpots(td: TrackData, heightAt: (x: number, z: number) =>
   let road = td.main, pathNo = 0;
   const W = (i: number): Sample => { const S = road.samples, n = S.length; return S[road.closed ? ((i % n) + n) % n : Math.max(0, Math.min(n - 1, i))]; };
   const N = td.N, closed = td.main.closed;
+  const sea = kit === 'sea' ? (td.seaY ?? -1e9) + SEA_DRY : -1e9; // (kit 'sea': no site on ground the sea covers or washes over)
   const used = taken.slice(), no = (r: string) => { if (why) why[r] = (why[r] ?? 0) + 1; return false; };
   const roomAt = (x: number, z: number, r: number) => !used.some(b => (b.x - x) ** 2 + (b.z - z) ** 2 < (b.r + r) ** 2);
   const idxDist = (a: number, b: number) => { const d = Math.abs(a - b); return closed ? Math.min(d, N - d) : d; };
@@ -176,6 +193,7 @@ export function ambienceSpots(td: TrackData, heightAt: (x: number, z: number) =>
       const y = heightAt(x, z), q = CAMP_R * 0.7, hs = [y, heightAt(x + q, z), heightAt(x - q, z), heightAt(x, z + q), heightAt(x, z - q)];
       if (Math.max(...hs) - Math.min(...hs) > CAMP_SLOPE) { no('camp: slope'); continue; }
       if (y > edgeY + CAMP_UP || y < edgeY - CAMP_DOWN) { no(y > edgeY ? 'camp: above the road' : 'camp: below the road'); continue; }
+      if (Math.min(...hs) < sea) { no('camp: in the sea'); continue; }
       const rnd = mulberry32((seed ^ Math.imul(k + 11, 0x2c1b3c6d)) >>> 0), R = (a: number, b: number) => a + (b - a) * rnd();
       // a place in the camp: `a` metres along the road, `b` metres away from it (0 = the middle of the camp); null where it cannot stand.
       // What stands up is as much taller as its foot lies below the road: a mast shows its `h` metres above the road, a fire burns
@@ -186,7 +204,7 @@ export function ambienceSpots(td: TrackData, heightAt: (x: number, z: number) =>
         // a tent and an awning stand half way between the highest and the lowest ground under them (their walls and posts reach
         // SKIRT metres below that), everything else on the lowest ground under it
         const lo = ground(px, pz, rad), hi = Math.max(heightAt(px, pz), heightAt(px + rad, pz), heightAt(px - rad, pz), heightAt(px, pz + rad), heightAt(px, pz - rad));
-        if (hi - lo > (rad > 3 ? ITEM_SLOPE : 2)) return null;
+        if (hi - lo > (rad > 3 ? ITEM_SLOPE : 2) || lo < sea) return null;
         const py = rad > 3 ? (hi + lo) / 2 : lo; if (Math.abs(py - y) > ITEM_DY) return null;
         const dip = Math.max(0, edgeY - py);
         return item(kind, px, py, pz, yaw + turn, w, kind === 'mast' ? h + dip : kind === 'fire' ? (dip > 2.2 ? dip + FIRE_UP : h) : kind === 'hut' ? h + Math.min(dip, HUT_LIFT) : h, tint, lod);
@@ -215,6 +233,19 @@ export function ambienceSpots(td: TrackData, heightAt: (x: number, z: number) =>
         const sh = put('shield', R(-1.5, 1.5), 10.5, 2.5, R(8.4, 9.6), R(5.6, 7), tint + 1, 0, R(-0.25, 0.25)); if (sh) items.push(sh);
         const f0 = put('fire', R(-1.5, 1.5), -3.5, 1.2, R(1.5, 1.9), TRIPOD, 0); if (f0) items.push(f0);
         for (let j = 0, n = 3 + Math.floor(R(0, 3)); j < n; j++) { const jr = put('jar', R(-5, 5), R(-1, 2), 0.6, R(0.9, 1.3), 0, j, j < 2 ? 0 : 1); if (jr) items.push(jr); }
+        const site: AmbSite = { kind: 'camp', path: pathNo, i, side, x, y, z, r: CAMP_R, yaw, top: Math.max(mA.y + mA.h, mB.y + mB.h) - y + 1 };
+        all.push({ site, rank: rnd01(seed, k * 2 + 1), items }); used.push({ x, z, r: CAMP_R });
+        return true;
+      }
+      if (kit === 'sea') {
+        // a post of the coast guard on the beach: a shade sail towards the road, one or two sea marks hauled ashore, a boat on two
+        // logs behind them, a bowl of embers, drums and crates
+        const sl = put('sail', R(-2, 2), -1, 5, R(8.5, 10.5), R(3.6, 4.2), tint + 1, 0, R(-0.3, 0.3)); if (sl) items.push(sl);
+        const b1 = put('buoy', flip * -R(6.5, 8), R(5, 6.5), 2.2, R(1.25, BUOY_R[1]), R(3.3, BUOY_H[1]), tint, 0, R(0, 6.28)); if (b1) items.push(b1);
+        if (rnd() < 0.7) { const b2 = put('buoy', flip * R(6.5, 8), R(5.5, 7), 2.0, R(BUOY_R[0], 1.3), R(BUOY_H[0], 3.4), tint + 1, 0, R(0, 6.28)); if (b2) items.push(b2); }
+        const bt = put('canoe', flip * R(-1.5, 1.5), R(10, 11.5), 2.8, R(5.6, 6.6), 0, tint + 1, 1, Math.PI / 2 + R(-0.3, 0.3)); if (bt) items.push(bt);
+        const f0 = put('fire', -flip * R(4, 5.5), -8, 1.2, R(1.5, 1.9), TRIPOD, 0); if (f0) items.push(f0);
+        for (let j = 0, n = 3 + Math.floor(R(0, 3)); j < n; j++) { const jr = put('jar', R(-5, 5), R(1.5, 4), 0.6, R(0.9, 1.3), 0, j, j < 2 ? 0 : 1); if (jr) items.push(jr); }
         const site: AmbSite = { kind: 'camp', path: pathNo, i, side, x, y, z, r: CAMP_R, yaw, top: Math.max(mA.y + mA.h, mB.y + mB.h) - y + 1 };
         all.push({ site, rank: rnd01(seed, k * 2 + 1), items }); used.push({ x, z, r: CAMP_R });
         return true;
@@ -261,6 +292,7 @@ export function ambienceSpots(td: TrackData, heightAt: (x: number, z: number) =>
       const px = q.x + qx * lq, pz = q.z + qz * lq, rim = q.y - side * q.hw * q.bank + hq - 1;
       if (roadGap(px, pz) < GAP_CAP - 0.01) { no('lookout mast: a road'); return null; }
       const py = ground(px, pz, 0.8); if (heightAt(px, pz) - py > 2.5) { no('lookout mast: a cliff'); return null; }
+      if (py < sea) { no('lookout mast: in the sea'); return null; }
       if (py < rim - (kit === 'lava' ? RIM_DEEP_LAVA : RIM_DEEP) || py > rim + 10) { no(py < rim ? 'lookout mast: land far below the rim' : 'lookout mast: land above the rim'); return null; }
       return item(kind, px, py, pz, yaw, w, h + Math.max(0, rim - py), t, lod);
     };
@@ -381,6 +413,29 @@ export function ambienceSpots(td: TrackData, heightAt: (x: number, z: number) =>
     }
   }
 
+  // beacons (kit 'sea'): beside the open main road on alternating sides – red to the left, green to the right, the marks of a
+  // fairway. Not behind a wall, at a mouth, near another road, in a camp or on a steep shore (BEACON_SLOPE). A beacon may stand in
+  // the shallows: its foot on the sea bed, as much taller as that lies below the road.
+  if (kit === 'sea') for (let i = 50, n = 0, st = Math.round(BEACON_STEP / DS); i < N - 50; i += st, n++) {
+    const s = W(i);
+    if (!openRoad(s) || idxDist(i, td.startIdx) < 40 || (!closed && idxDist(i, td.finishIdx) < 40)) { no('beacon: no open road'); continue; }
+    for (const side of n & 1 ? [1, -1] : [-1, 1]) {
+      const rocks = side < 0 ? s.rockL : s.rockR, wall = side < 0 ? s.hL : s.hR;
+      if (wall >= (rocks ? POLE_ROCK : 1.5)) { no(rocks ? 'beacon: high rocks' : 'beacon: wall'); continue; }
+      let mouth = false; for (let d = -40; d <= 40 && !mouth; d += 8) { const q = W(i + d); if (side < 0 ? q.openL : q.openR) mouth = true; }
+      if (mouth) { no('beacon: mouth'); continue; }
+      const l = s.hw + AMB_CLEAR + 1.2, px = s.x + s.rx * side * l, pz = s.z + s.rz * side * l;
+      if (roadGap(px, pz) < AMB_CLEAR) { no('beacon: a road'); continue; }
+      if (!roomAt(px, pz, 1.4)) { no('beacon: taken'); continue; }
+      const py = ground(px, pz, 1), edgeY = s.y - side * s.hw * s.bank;
+      if (heightAt(px, pz) - py > BEACON_SLOPE) { no('beacon: steep shore'); continue; }
+      if (py > edgeY + BEACON_UP || py < edgeY - BEACON_DOWN) { no(py > edgeY ? 'beacon: above the road' : 'beacon: below the road'); continue; }
+      const show = BEACON_H[0] + (BEACON_H[1] - BEACON_H[0]) * rnd01(seed, 51000 + n);
+      poles.push(item('beacon', px, py, pz, rnd01(seed, 52000 + n) * 6.283, rnd01(seed, 53000 + n), Math.max(show, rocks ? wall + BEACON_OVER : 0) + Math.max(0, edgeY - py), side < 0 ? 0 : 1, (n >> 1) & 1)); used.push({ x: px, z: pz, r: 1.4 }); // (lod by PAIRS of candidates: a lower detail keeps red and green alike)
+      break;
+    }
+  }
+
   const keep = share(detail), rich = detail >= 1.25;
   for (const a of all) {
     if (a.rank >= keep) continue;
@@ -413,6 +468,9 @@ const LOOKS: Record<AmbKit, Look> = {
   // Dschungelmond: cloth in saffron, crimson, turquoise, ivory and violet, bamboo on a foot of dark wood, lanterns in amber, pink,
   // jade and warm white
   jungle: { cloth: [[0.9, 0.55, 0.1], [0.62, 0.08, 0.12], [0.08, 0.5, 0.52], [0.85, 0.8, 0.66], [0.4, 0.16, 0.5]], mast: [0.55, 0.5, 0.25], foot: [0.2, 0.14, 0.09], bulbs: [[2.1, 1.3, 0.5], [2.0, 0.6, 0.75], [0.6, 1.9, 0.9], [2.1, 1.75, 0.9]] },
+  // Aquilaris: sailcloth white, turquoise, coral, navy and sand, masts painted white on a foot of grey concrete, lamps in cold
+  // white, turquoise, coral and warm white
+  sea: { cloth: [[0.86, 0.86, 0.82], [0.06, 0.5, 0.55], [0.86, 0.3, 0.2], [0.08, 0.16, 0.36], [0.8, 0.7, 0.5]], mast: [0.7, 0.72, 0.72], foot: [0.3, 0.32, 0.34], bulbs: [[1.7, 1.95, 2.1], [0.4, 1.7, 1.9], [2.1, 0.75, 0.5], [2.1, 1.5, 0.7]] },
 };
 /** a snow dome: its snow, the blocks of its foot and porch · the light in its doorway (not above 2.1) and the lamp over it ·
  *  a marker pole: its two stripes, its lamps (left of the road, right of the road) */
@@ -435,6 +493,10 @@ const STILT: RGB = [0.2, 0.14, 0.09], PLANK: RGB = [0.36, 0.27, 0.16], CANE: RGB
 const HUT_GLOW: RGB = [1.3, 0.72, 0.26], HUT_LAMP: RGB = [2.0, 1.3, 0.6], HULL: RGB = [0.24, 0.16, 0.09], BASKET: RGB = [0.56, 0.44, 0.24];
 const STEM: RGB = [0.62, 0.56, 0.42], VEIL: RGB = [0.72, 0.68, 0.55], CAP: RGB[] = [[0.2, 0.04, 0.16], [0.11, 0.05, 0.22]];
 const GILL: RGB[] = [[0.25, 1.15, 0.8], [0.95, 0.4, 1.25]], SHROOM_GLOW: RGB[] = [[0.45, 1.9, 1.25], [1.5, 0.6, 1.95]], SPORE: RGB[] = [[0.6, 2.0, 1.3], [1.6, 0.75, 2.0]];
+/** a beacon and a sea mark: their white paint, their concrete, the two colours of a fairway (left of the road red, right of it
+ *  green) and the lamps in them · the hull of a boat of the coast guard. Nothing above 2.1. */
+const MARK_WHITE: RGB = [0.84, 0.85, 0.84], MARK_FOOT: RGB = [0.34, 0.35, 0.36], MARK: RGB[] = [[0.72, 0.1, 0.08], [0.06, 0.46, 0.2]], MARK_LAMPS: RGB[] = [[2.1, 0.36, 0.26], [0.3, 2.0, 0.75]];
+const BOAT: RGB = [0.82, 0.84, 0.84];
 /** How much of the glow under a mushroom cap / of a spore shows by day (1 = as at night). */
 const SHROOM_DAY = 0.22, SPORE_DAY = 0.3;
 /** How much of a lamp / of the glow of a fire / of a flame shows by day (1 = as at night). */
@@ -633,9 +695,10 @@ export function addAmbience(td: TrackData, group: THREE.Group, disp: Disp, heigh
     } else if (it.kind === 'canoe') {
       // a dugout on two logs: the lower half of a long, slim hull, open on top
       const L = it.w;
-      part(solids, new THREE.SphereGeometry(1, 6, 3, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2).scale(0.55, 0.5, L / 2), HULL, at(B, 0, 0.85, 0));
+      const hull = kit === 'sea' ? BOAT : HULL;
+      part(solids, new THREE.SphereGeometry(1, 6, 3, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2).scale(0.55, 0.5, L / 2), hull, at(B, 0, 0.85, 0));
       // (its inside: a dark floor a hand below the rim – the hull has no inner faces)
-      part(solids, new THREE.CircleGeometry(1, 6).rotateX(-Math.PI / 2).scale(0.5, 1, L / 2 * 0.94), [HULL[0] * 0.55, HULL[1] * 0.55, HULL[2] * 0.55], at(B, 0, 0.74, 0));
+      part(solids, new THREE.CircleGeometry(1, 6).rotateX(-Math.PI / 2).scale(0.5, 1, L / 2 * 0.94), kit === 'sea' ? cloth[it.tint % 4] : dim(HULL, 0.55), at(B, 0, 0.74, 0));
       for (const z of [-L * 0.27, L * 0.27]) part(solids, new THREE.CylinderGeometry(0.16, 0.16, 1.7, 5, 1, true).rotateZ(Math.PI / 2), STILT, at(B, 0, 0.2, z));
     } else if (it.kind === 'shroom') {
       // a glow mushroom: a pale stem that leans a little and thins towards the cap, a cap that is dark on top, gills that shine
@@ -656,6 +719,40 @@ export function addAmbience(td: TrackData, group: THREE.Group, disp: Disp, heigh
         const p = new THREE.Vector3(Math.sin(az) * d, d < r ? yc + capH * Math.sqrt(1 - (d / r) ** 2) : yc - r * 0.2, Math.cos(az) * d).applyMatrix4(M);
         spores.push({ x: p.x, y: p.y, z: p.z, size: 0.55 + 0.5 * u1, rise: SPORE_RISE[0] + (SPORE_RISE[1] - SPORE_RISE[0]) * u2, life: SPORE_LIFE[0] + (SPORE_LIFE[1] - SPORE_LIFE[0]) * u3, ph: (k + u1) / ns, sway: 0.6 + 1.2 * u1, col: SPORE[g] });
       }
+    } else if (it.kind === 'sail') {
+      // a shade sail: a triangle of cloth between three posts of different height – two behind, the low one towards the road –
+      // that sags in its middle, and a smaller one in another colour that overlaps it
+      const w = it.w, d = w * 0.7, h = it.h;
+      const sail = (P: [number, number, number][], sag: number, col: RGB) => {
+        const n = 4, pos: number[] = [], V = (i: number, j: number) => { const b2 = i / n, b3 = j / n, b1 = 1 - b2 - b3; return [P[0][0] * b1 + P[1][0] * b2 + P[2][0] * b3, P[0][1] * b1 + P[1][1] * b2 + P[2][1] * b3 - sag * 27 * b1 * b2 * b3, P[0][2] * b1 + P[1][2] * b2 + P[2][2] * b3]; };
+        for (let i = 0; i < n; i++) for (let j = 0; i + j < n; j++) { pos.push(...V(i, j), ...V(i + 1, j), ...V(i, j + 1)); if (i + j < n - 1) pos.push(...V(i + 1, j), ...V(i + 1, j + 1), ...V(i, j + 1)); }
+        const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); part(solids, g, col, B);
+        for (const p of P) { const ph = p[1] + 0.25 + SKIRT; part(solids, new THREE.CylinderGeometry(0.07, 0.1, ph, 5, 1, true), look.mast, at(B, p[0], ph / 2 - SKIRT, p[2])); }
+      };
+      sail([[-w / 2, h + 0.9, -d / 2], [w / 2, h + 0.2, -d / 2 + 0.6], [-0.4, h - 0.8, d / 2 + 0.5]], 0.5, cloth[it.tint % 4]);
+      sail([[w / 2 + 0.6, h - 0.1, -d / 2 - 0.9], [w / 2 + 1.4, h - 0.9, d / 2 - 0.4], [0.9, h + 0.5, -0.3]], 0.3, cloth[(it.tint + 2) % 4]);
+    } else if (it.kind === 'buoy') {
+      // a sea mark hauled ashore: a float – the lower half in a colour of the fairway, the upper half white, an iron band round it –
+      // in a cradle of timber, a small tower of four legs on it with a top mark and a lamp that still flashes
+      const r = it.w, h = it.h, g = it.tint & 1, yc = r * 0.85 + 0.35, yt = yc + r * 0.62;
+      part(solids, new THREE.CylinderGeometry(r * 0.72, r * 0.92, 0.5 + SKIRT, 6, 1, true), WOOD, at(B, 0, 0.25 - SKIRT / 2, 0));
+      part(solids, new THREE.SphereGeometry(r, 8, 3, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2).scale(1, 0.85, 1), MARK[g], at(B, 0, yc, 0));
+      part(solids, new THREE.SphereGeometry(r, 8, 3, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.85, 1), MARK_WHITE, at(B, 0, yc, 0));
+      part(solids, new THREE.CylinderGeometry(r * 1.03, r * 1.03, 0.16, 8, 1, true), IRON, at(B, 0, yc, 0));
+      part(solids, new THREE.CylinderGeometry(0.14, r * 0.5, h - yt, 4, 1, true), MARK[g], at(B, 0, (h + yt) / 2, 0, Math.PI / 4));
+      part(solids, g ? new THREE.ConeGeometry(0.34, 0.62, 6) : new THREE.CylinderGeometry(0.28, 0.28, 0.5, 6), MARK[g], at(B, 0, h + 0.3, 0));
+      lamps.push({ x: it.x, y: it.y + h + 0.85, z: it.z, size: 2.0, col: MARK_LAMPS[g], fire: -3 - rnd01(seed, 54000 + Math.floor(it.x * 3.1 + it.z * 7.3)) });
+    } else if (it.kind === 'beacon') {
+      // a beacon of the fairway: a white column on a footing of concrete – it may stand in the water –, two bands and a top mark in
+      // its colour (left of the road red with a can, right of it green with a cone), a gallery under the lamp
+      const h = it.h, g = it.tint & 1, hb = Math.min(1.6, h * 0.14);
+      part(solids, new THREE.CylinderGeometry(0.62, 0.7, 1.4 + SKIRT, 6, 1, true), MARK_FOOT, at(B, 0, 0.7 - SKIRT / 2, 0));
+      part(solids, new THREE.CylinderGeometry(0.17, 0.34, h, 6, 1, true), MARK_WHITE, at(B, 0, h / 2, 0));
+      for (const t of [0.62, 0.84]) { const rr = 0.34 - 0.17 * t + 0.035; part(solids, new THREE.CylinderGeometry(rr, rr + 0.02, hb, 6, 1, true), MARK[g], at(B, 0, h * t, 0)); }
+      part(solids, new THREE.CylinderGeometry(0.62, 0.5, 0.14, 8), IRON, at(B, 0, h - 0.5, 0));
+      part(solids, new THREE.CylinderGeometry(0.2, 0.2, 0.42, 6), IRON, at(B, 0, h + 0.2, 0));
+      part(solids, g ? new THREE.ConeGeometry(0.44, 0.8, 6) : new THREE.CylinderGeometry(0.36, 0.36, 0.64, 6), MARK[g], at(B, 0, h + 1.35, 0));
+      lamps.push({ x: it.x, y: it.y + h + 0.66, z: it.z, size: 3.0, col: MARK_LAMPS[g], fire: -3 - it.w });
     } else if (it.kind === 'jar') {
       const s = it.w;
       if (kit === 'jungle') {
@@ -758,18 +855,21 @@ export function addAmbience(td: TrackData, group: THREE.Group, disp: Disp, heigh
     const lp = instancedBufferAttribute(aPos), lc = varying(instancedBufferAttribute(aCol)), gq = length(uv().sub(0.5)).mul(2.0), ph = varying(hash(instanceIndex));
     // (the fourth value of its colour says what a lamp is: 0 a steady lamp, 1 the glow of a fire, 2 + p one of the running light
     //  of the marker poles, p = its place 0 … 1 in a wave of POLE_WAVE metres, −1 the glow over the crater of a spatter cone,
-    //  −2 the glow under the cap of a glow mushroom)
-    const isRun = step(1.5, lc.w), isFire = step(0.5, lc.w).mul(oneMinus(isRun)), isShroom = step(lc.w, -1.5), isLava = step(lc.w, -0.5).mul(oneMinus(isShroom));
+    //  −2 the glow under the cap of a glow mushroom, −3 − p the lamp of a beacon or a sea mark, p = 0 … 1 where it is in its
+    //  rhythm: two flashes, then dark)
+    const isFlash = step(lc.w, -2.5), isRun = step(1.5, lc.w), isFire = step(0.5, lc.w).mul(oneMinus(isRun)), isShroom = step(lc.w, -1.5).mul(oneMinus(isFlash)), isLava = step(lc.w, -0.5).mul(oneMinus(isShroom)).mul(oneMinus(isFlash));
+    const beat = fract(time.mul(BEACON_HZ).sub(lc.w).sub(3.0)), pulse = (at0: number) => oneMinus(smoothstep(0.0, 0.055, abs(beat.sub(at0))));
+    const flash = mix(1.0, max(pulse(0.08), pulse(0.08 + BEACON_GAP)).mul(0.94).add(0.06), isFlash);
     const shine = mix(1.0, sin(time.mul(0.7).add(ph.mul(40.0))).mul(0.2).add(0.8), isShroom);
     const breathe = mix(1.0, sin(time.mul(1.3).add(ph.mul(40.0))).mul(0.16).add(sin(time.mul(3.1).add(ph.mul(71.0))).mul(0.08)).add(0.76), isLava);
     const flick = mix(1.0, sin(time.mul(11.0).add(ph.mul(40.0))).mul(0.13).add(sin(time.mul(23.0).add(ph.mul(71.0))).mul(0.07)).add(0.86), isFire);
     const run = mix(1.0, pow(max(sin(lc.w.sub(2.0).sub(time.mul(POLE_HZ)).mul(6.2832)), 0.0), 3.0).mul(0.6).add(0.4), isRun);
     // (a lamp of the running light keeps its size in the picture from POLE_NEAR metres on, out to POLE_FAR × that: the row of
     //  lamps is what shows where the road goes, 300 m ahead it would be a row of single pixels)
-    mat.positionNode = lp.xyz; mat.sizeNode = lp.w.mul(mix(1.0, clamp(length(lp.xyz.sub(cameraPosition)).div(POLE_NEAR), 1.0, POLE_FAR), step(1.5, instancedBufferAttribute(aCol).w)));
+    mat.positionNode = lp.xyz; mat.sizeNode = lp.w.mul(mix(1.0, clamp(length(lp.xyz.sub(cameraPosition)).div(POLE_NEAR), 1.0, POLE_FAR), max(step(1.5, instancedBufferAttribute(aCol).w), step(instancedBufferAttribute(aCol).w, -2.5))));
     // (a lamp shows little by day, the glow of a fire and the running light more; the glow over a crater is as bright by day; the
     //  glow under a mushroom cap is a soft disc like that of a fire, and faint by day)
-    mat.colorNode = lc.xyz.mul(mix(mix(mix(mix(LAMP_DAY, 1.0, night), mix(GLOW_DAY, 1.0, night), max(isFire, isRun)), 1.0, isLava), mix(SHROOM_DAY, 1.0, night), isShroom)).mul(flick).mul(run).mul(breathe).mul(shine);
+    mat.colorNode = lc.xyz.mul(mix(mix(mix(mix(LAMP_DAY, 1.0, night), mix(GLOW_DAY, 1.0, night), max(isFire, max(isRun, isFlash))), 1.0, isLava), mix(SHROOM_DAY, 1.0, night), isShroom)).mul(flick).mul(run).mul(breathe).mul(shine).mul(flash);
     mat.opacityNode = pow(max(oneMinus(gq), 0.0), 2.4).mul(0.8).add(oneMinus(smoothstep(0.12, 0.26, gq)).mul(oneMinus(max(isFire, max(isLava, isShroom)))));
     const sp = new THREE.Sprite(mat as never); sp.name = 'ambience:lamps'; sp.count = n; sp.frustumCulled = false; sp.renderOrder = 5;
     disp.push(mat); stats.meshes++; stats.tris += 2 * n; group.add(sp);

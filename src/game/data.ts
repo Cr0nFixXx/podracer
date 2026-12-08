@@ -249,8 +249,9 @@ export type CP = [number, number, number, number];
  *  limits the grade to 12 % and lifts a deck that crosses another road until 30 m of air lie between them.
  *  `kind`: 'deck' = a steel gantry on piers, may cross over other roads (they pass below as underpasses) · 'mine' = a roofed gallery
  *  in the rock on natural ground, may not cross anything · 'gorge' = a side canyon under the open sky, between rock walls on natural
- *  ground, may not cross anything either. `hw` = half width in metres (default 14). */
-export interface AltDef { pts: [number, number, number][]; kind: 'deck' | 'mine' | 'gorge'; hw?: number }
+ *  ground, may not cross anything either · 'tube' (2026-12-08, only on a world with a sea) = a glass tube under the sea: the builder
+ *  dives it by itself (the heights `y` are ignored), it may not come near another road. `hw` = half width in metres (default 14). */
+export interface AltDef { pts: [number, number, number][]; kind: 'deck' | 'mine' | 'gorge' | 'tube'; hw?: number }
 export interface TrackDef {
   id: string;
   name: string;
@@ -369,15 +370,24 @@ export const TRACKS: TrackDef[] = [
     ],
   },
   {
-    // Ocean figure-8 skyway crossover + two long deep underwater window tubes!
-    id: 'aquilaris', name: 'Aquilaris-Küstenlauf', planet: 'Aquilaris', theme: 'aquilaris', type: 'circuit', difficulty: 3, setPieces: { rotor: [0.14], bridge: [0.5], gate: [0.84] },
-    desc: 'Rennplattformen über dem Ozean: hohe Panorama-Unterwassertunnel, eine Skyway-Überführung und futuristische Flutschleusen.',
-    pts: [[0,0,0,36],[6,0,2,32],[11,1,4,28],[15.5,3,6,26],[18.5,6.5,4,26],[19,10.5,2,26],[16.5,13.5,8,28],[12.5,13.5,18,26],[11.5,9.5,20,26],[10.5,5.5,18,26],[7.5,3.5,8,26],[5,5.5,-4,26],[6.5,9.2,-12,26],[14.2,9.6,-12,26],[15.5,15,-4,28],[10.5,17,0,28],[5.5,16,2,30],[1.8,12.5,4,26],[0.2,8,2,28],[-0.4,4,0,34]],
-    canyons: [[0.18,0.28],[0.78,0.88]],
-    ramps: [{ at: 0.26, len: 36, h: 2.6, gap: 44 }, { at: 0.88, len: 36, h: 2.3, gap: 40 }],
-    shortcuts: [3],
-    obstacles: [[0.08,0.16,6],[0.76,0.84,6]],
-    arches: 6,
+    // Clover over the ocean (2026-12-08): three island lobes round a triangle of skyways – every skyway starts as the upper road of one
+    // crossing and ends as the lower road of the next (three viaducts). South-west lobe 'Hafen': grid, half-round bay with a sea flat (its
+    // widths are set by hand: no segment there reaches 330 m, so the builder adds no meander), a swerve before the first viaduct (the one
+    // meander – it makes the meander of the second sea flat bulge outwards). South-east lobe 'Riff': jump, sea flat, the one sea tube of
+    // the main road. North lobe 'Lagune': a high rim road with the second jump. Nebenstrecken: the sea bridge across the harbour bay and
+    // the sea tube ('tube') under the lagoon. No shortcut. Rotor, swing bridge and lock gate stand outside both bypassed stretches.
+    id: 'aquilaris', name: 'Aquilaris-Küstenlauf', planet: 'Aquilaris', theme: 'aquilaris', type: 'circuit', difficulty: 3, setPieces: { bridge: [0.33], rotor: [0.62], gate: [0.955] },
+    desc: 'Fünfzehn Kilometer Kleeblatt über dem Ozean: drei Inselschleifen um ein Dreieck aus Hochstraßen, zwei Meeresflächen und eine Seeröhre am Riff – dazu die Seeröhre unter der Lagune und die Seebrücke über die Hafenbucht als Nebenstrecken.',
+    pts: [[8.37,19.27,5.5,36],[4.77,19.27,-12,32],[2.97,19.27,-17,28],[0.81,19.27,-14.9,26],[-1.55,19.27,-6.9,26],[-2.94,18.99,-6.2,26],[-4.12,18.2,-5.6,32],[-4.91,17.02,-5.6,44],[-5.19,15.62,-2.8,44],[-5.19,13.19,-1.7,44],[-4.91,11.79,-2.3,44],[-4.12,10.61,1.7,32],[-2.94,9.82,7,26],[-1.55,9.54,13.1,26],[0.81,9.54,13.8,26],[3.15,9.54,13.2,26],[7.48,9.54,10.8,26],[9.64,9.54,18.1,26],[12.6,9.54,-13.9,26],[15.56,9.54,-9.5,26],[17.37,9.54,-9.3,26],[19.17,9.54,-8.8,26],[20.87,9.54,11.4,26],[22.53,10.22,15.6,26],[23.21,11.88,-2,26],[23.21,16.61,0,26],[22.53,18.27,-5.3,26],[20.87,18.95,-7.2,26],[18.63,18.95,-10.5,26],[16.43,18.95,-13.1,26],[15.25,18.64,-11.7,26],[14.4,17.78,-7,26],[13.5,16.23,11.1,26],[12.6,14.67,18.1,26],[11.12,12.11,1,26],[9.64,9.54,-9.9,26],[8.74,7.98,-3.3,26],[8.15,6.66,11.8,26],[8.06,5.31,10.9,26],[8.06,3.78,6.5,26],[8.06,2.25,2.2,26],[8.75,0.3,5.2,26],[10.4,-0.39,1.4,26],[12.6,-0.54,-2.4,26],[14.8,-0.39,-5.3,26],[16.45,0.3,-7.7,26],[17.14,1.95,-17.6,26],[17.14,3.51,-18.3,26],[17.14,5.04,-15.7,26],[17.05,6.66,-4.4,26],[16.46,7.98,13.6,26],[15.56,9.54,18.8,26],[14.08,12.11,14.1,26],[12.6,14.67,-9.8,26],[11.7,16.23,-2.6,26],[10.62,18.1,10.8,28],[9.77,18.95,6.9,32]],
+    canyons: [[0.395, 0.425], [0.665, 0.686], [0.853, 0.875], [0.955, 0.985]],
+    ramps: [{ at: 0.372, len: 36, h: 2.6, gap: 44 }, { at: 0.77, len: 36, h: 2.6, gap: 44 }],
+    shortcuts: [],
+    obstacles: [[0.245, 0.285, 6], [0.43, 0.465, 5], [0.905, 0.93, 5]],
+    arches: 8,
+    alts: [
+      { kind: 'tube', hw: 13, pts: [[8.054,4.603,0],[8.58,3.85,-14.5],[9.22,2.86,-14],[9.94,1.93,-14],[10.77,1.11,-14],[11.79,0.54,-14],[12.95,0.43,-13.5],[14.05,0.82,-13.5],[15.01,1.49,-13.5],[15.86,2.3,-13],[16.61,3.21,-13],[17.143,3.961,0]] },
+      { kind: 'deck', hw: 13, pts: [[0.9,19.269,0],[-1.336,18.425,4.7],[-2.351,17.885,6.6],[-3.349,17.137,8.3],[-4.072,16.121,9.4],[-4.452,14.933,10],[-4.452,13.685,9.9],[-4.072,12.497,9.1],[-3.349,11.481,7.8],[-2.351,10.733,6],[0.541,9.54,0]] },
+    ],
   },
   {
     // 2026-12-05 – rebuilt as a trefoil: three lobes, three crossings on two levels round the middle (see `docs/verlauf/2026-12-05-nextgen-grafik-oovo.md`)
@@ -519,6 +529,25 @@ export const TRACKS: TrackDef[] = [
     alts: [
       { kind: 'deck', hw: 13, pts: [[8.894,4.061,0],[8.81,5,21.5],[8.3,6.48,22.5],[7.56,7.86,24],[6.72,9.19,26],[5.87,10.51,28.5],[5.25,11.51,31],[5.06,11.85,32],[4.42,13.28,31.5],[4.6,14.77,31.5],[6.04,15.31,31],[7.6,15.31,30],[9.16,15.15,28.5],[10.71,14.91,27],[12.25,14.6,26],[13.71,14.04,25.5],[14.424,13.402,0]] },
       { kind: 'mine', hw: 13, pts: [[30.954,8.585,0],[30.2,9.13,12.5],[29.15,9.62,12],[28.02,9.38,10.5],[26.9,9,10],[25.73,9.01,11],[24.57,9.17,13.5],[23.43,8.94,17],[22.4,8.36,19.5],[21.557,8.026,0]] },
+    ],
+  },
+  {
+    // Horseshoe round a bay (2026-12-08, the sprint of Aquilaris): left leg north with a cliff road swung west round a reef islet (jump),
+    // the bay as half a circle with a sea flat on its first third (widths set by hand – no segment reaches 330 m, so the builder adds no
+    // meander anywhere), the one sea tube of the main road, right leg south with a curl east of the road (under itself first, back over
+    // a viaduct), a second sea flat on a soft swerve and the finish jump. Nebenstrecken: the reef channel ('gorge') straight through the
+    // islet and the sea tube ('tube') under the bay. No shortcut. Swing bridge, rotor and lock gate stand behind the second merge.
+    id: 'reef', name: 'Hufeisenriff-Sprint', planet: 'Aquilaris', theme: 'aquilaris', type: 'sprint', difficulty: 4, setPieces: { bridge: [0.49], rotor: [0.69], gate: [0.815] },
+    desc: 'Ein Hufeisen um die Perlbucht: Klippenstraße um die Riffinsel, Meeresfläche im Buchtbogen, Seeröhre, Korkenzieher-Schleife über das eigene Viadukt und Zielsprung – dazu der Riffkanal durch die Insel und die Seeröhre unter der Bucht als Nebenstrecken.',
+    pts: [[0,19,1.5,36],[0,16.8,6.7,32],[0,14.6,17.6,28],[0,12.5,12.1,26],[-1,10.7,9.6,26],[-2.8,9.4,10.4,26],[-4.2,7.6,12.2,26],[-4.6,5.6,9.4,26],[-4.2,3.6,5.5,26],[-2.8,1.8,4.3,26],[-1,0.5,-20,26],[0,-1.4,-16.9,26],[0,-3.5,-7.8,26],[0,-5.6,-0.3,26],[0,-7.8,1.8,26],[0.39,-10.02,-3.2,32],[1.52,-11.98,-6.5,44],[3.25,-13.43,-1.5,44],[5.37,-14.2,-1.5,44],[7.63,-14.2,11.8,32],[9.75,-13.43,8,26],[11.48,-11.98,-1.1,26],[12.61,-10.02,-14.6,26],[13,-7.8,-21.7,26],[13,-5.7,-20,26],[13,-3.5,-15.9,26],[13.05,-1.4,-15,26],[14,1,-11.6,26],[14.64,2.1,-10.8,26],[16.54,3.2,-8.1,26],[18.45,2.1,9,26],[18.45,-0.1,26,26],[16.54,-1.2,34.9,26],[14.64,-0.1,15.8,26],[14,1,16.7,26],[13,2.73,13.3,26],[12.55,4.8,-1.3,26],[12.5,7,-10.5,26],[13.4,9,-16,32],[14.2,11.1,-6.5,44],[14.2,13.3,-6.5,44],[13.4,15.4,-11.5,44],[12.6,17.4,-9,30],[12.5,19.6,-7.5,34],[12.5,21.8,-7.5,36]],
+    canyons: [[0.152, 0.186], [0.482, 0.505], [0.775, 0.838]],
+    ramps: [{ at: 0.159, len: 36, h: 2.6, gap: 44 }, { at: 0.965, len: 36, h: 2.6, gap: 48 }],
+    shortcuts: [],
+    obstacles: [[0.025, 0.065, 5], [0.66, 0.73, 6], [0.89, 0.925, 5]],
+    arches: 8,
+    alts: [
+      { kind: 'gorge', hw: 13, pts: [[-0.47,11.419,0],[-0.48,10.48,6],[-0.44,9.24,6],[-0.3,8.01,6],[-0.11,6.79,6],[0.09,5.57,5.5],[0.29,4.35,5.5],[0.47,3.12,5.5],[0.63,1.9,5.5],[0.74,0.66,5.5],[0.75,-0.57,5.5],[0.55,-1.79,5.5],[0.053,-2.57,0]] },
+      { kind: 'tube', hw: 13, pts: [[0,-4.721,0],[0.56,-5.46,0],[1.46,-6.3,-0.5],[2.17,-7.29,-0.5],[2.68,-8.41,-1],[3.21,-9.51,-1],[4,-10.44,-1],[5.07,-11.03,-1.5],[6.24,-11.39,-1.5],[7.41,-11.78,-2],[8.5,-12.33,-2],[9.63,-12.79,-2.5],[10.571,-12.865,0]] },
     ],
   },
 ];

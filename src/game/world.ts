@@ -803,7 +803,8 @@ function addViaductPiers(
 
 /** Top-down mask (1 = no water) over the footprints of underwater tunnels where the tube rises above sea level. */
 function tunnelWaterMask(td: TrackData, seaY: number, disp: { dispose: () => void }[]) {
-  const S = td.main.samples; if (!S.some(s => s.tun === 2)) return undefined;
+  // (2026-12-08: the tubes of EVERY path – a Nebenstrecke of the kind 'tube' rises out of the sea at both ends as well)
+  const S = td.paths.flatMap(p => p.samples); if (!S.some(s => s.tun === 2)) return undefined;
   const R = 1024, b = td.bounds, x0 = b.minX - 80, z0 = b.minZ - 80, sx = b.maxX - b.minX + 160, sz = b.maxZ - b.minZ + 160;
   const data = new Uint8Array(R * R * 4);
   for (const s of S) {

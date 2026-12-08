@@ -86,7 +86,7 @@ export const ZG_AXIS = 7;
 export const ZG_UNBANK = 30;
 /** Nebenstrecken (2026-12-05, `TrackDef.alts`): steepest grade of their profile · metres of air a gantry keeps above a road it crosses ·
  *  samples at each end of a gantry that are no bridge yet (fork and merge lie on the ground of the main road) · ceiling of a gallery */
-export const ALT_GRADE = 0.12, ALT_SEP = 30, ALT_END = 30, MINE_ROOF = 21;
+export const ALT_GRADE = 0.12, ALT_SEP = 30, ALT_END = 30, MINE_ROOF = 21, TUBE_ROOF = 21;
 /** A boulder drifting in a zero-G tube (2026-11-23, user decision: a few, every 150–200 m, slow). It swings about a fixed point of the
  *  tube's cross-section: `lat` / `h` = that point (metres beside / above the axis at sample `idx` of the main path), `ax` / `ah` =
  *  how far it swings, `wx` / `wh` = angular speeds (rad/s), `px` / `ph` = phases. `y0` = height of the axis there. Where it is: `zgRockAt`. */
@@ -104,8 +104,9 @@ export interface Path {
   side: number;
   isCave?: boolean; // subterranean branching cave tube reuniting inside the cave system
   /** 2026-12-05 – Nebenstrecke (`TrackDef.alts`): a long alternative route drawn by the designer. 'deck' = a gantry on piers that may
-   *  cross over other roads, 'mine' = a roofed gallery in the rock, 'gorge' = a side canyon under the open sky. */
-  alt?: 'deck' | 'mine' | 'gorge';
+   *  cross over other roads, 'mine' = a roofed gallery in the rock, 'gorge' = a side canyon under the open sky, 'tube' = a glass
+   *  tube under the sea (2026-12-08). */
+  alt?: 'deck' | 'mine' | 'gorge' | 'tube';
   /** the side of the main road a Nebenstrecke comes back in from (`side` = the side it leaves on; shortcuts and cave branches use one
    *  side for both ends) */
   sideB?: number;
@@ -154,7 +155,7 @@ export const TRACK_SCALE = 1.3;
  *  first draft of the rebuilt Dschungelfluss-Sprint 1.1 km before it, on the viaduct: a bridge 108 m wide. Now width and place come
  *  from the same spline parameter. The tracks below were laid out with the old reading – lakes, forks of the Nebenstrecken and set
  *  pieces are tuned to where their flats lie –, so they keep it, bit for bit. Take a track off this list only when you rebuild it. */
-export const LEGACY_WIDTHS: ReadonlySet<string> = new Set(['boonta', 'frost', 'magma', 'dunepass', 'aquilaris', 'oovo', 'crystal', 'malastare', 'mosespa', 'howler', 'methane', 'executioner', 'ashfall']);
+export const LEGACY_WIDTHS: ReadonlySet<string> = new Set(['boonta', 'frost', 'magma', 'dunepass', 'oovo', 'crystal', 'malastare', 'mosespa', 'howler', 'methane', 'executioner', 'ashfall']);
 function controlPoints(def: TrackDef): { pts: { x: number; z: number; y: number; w: number }[]; map: number[] } {
   const raw = !!(globalThis as { NO_EXPAND?: boolean }).NO_EXPAND, sc = raw ? 1 : TRACK_SCALE;
   const base = def.pts.map(([x, z, y, w]) => ({ x: x * 100 * sc, z: z * 100 * sc, y, w: w * WIDTH_SCALE }));
@@ -723,7 +724,11 @@ export function buildTrack(def: TrackDef): TrackData {
   //    portal; it may not come near another road;
   //  - 'gorge': a side canyon under the open sky – the same cutting from each fork mouth, and between the two places where a gallery
   //    would have its portals the rock rises to canyon walls (`hL` / `hR`, the massif behind them: terrain.ts); it may not come near
-  //    another road either.
+  //    another road either;
+  //  - 'tube' (2026-12-08, a world with a sea): a glass tube under the sea (`tun` 2, TUBE_ROOF) as the main road has them. The builder
+  //    dives it by itself – the designer's heights are ignored: level with the line from mouth to mouth as far as the two portals,
+  //    then down in a cosine ramp until its roof lies 3.2 m under the sea, level under the sea, and up again. It may not come near
+  //    another road (the terrain has one height per place: the trench of a tube cannot pass below a road).
   // A route that cannot be built as drawn is left out with a warning – the unit check `alts: both tracks of Oovo IV …` compares what
   // was built with what `data.ts` asks for. Rules for the designer: docs/regeln/strecken.md → "Nebenstrecken".
   // Placed here: after the main road has its final plan and profile and the shortcuts their walls, before tunnels, caves, surfaces,
@@ -733,11 +738,14 @@ export function buildTrack(def: TrackDef): TrackData {
     const sc0 = (globalThis as { NO_EXPAND?: boolean }).NO_EXPAND ? 100 : 100 * TRACK_SCALE;
     const wp = ad.pts.map(([x, z, y]) => ({ x: x * sc0, z: z * sc0, y }));
     if (wp.length < 3) { fail('it needs at least three points'); continue; }
+    if (ad.kind === 'tube' && seaY0 === undefined) { fail('a sea tube needs a world with a sea'); continue; }
     const nearMain = (x: number, z: number) => { let bi = 0, bd = 1e18; for (let i = 0; i < N; i++) { const s = samples[i], d = (s.x - x) ** 2 + (s.z - z) ** 2; if (d < bd) { bd = d; bi = i; } } return bi; };
     const ia = nearMain(wp[0].x, wp[0].z), ib = nearMain(wp[wp.length - 1].x, wp[wp.length - 1].z);
     // (fork and merge lie within one lap: a route across the start line would have to be counted as a lap of its own)
     if (ib - ia < 120 || ia < 110 || ib > N - 110) { fail(`fork ${ia} and merge ${ib} do not fit (the merge lies behind the fork, both away from the start line)`); continue; }
     const Wm = (i: number) => samples[((i % N) + N) % N], A = Wm(ia), B = Wm(ib), aHw = ad.hw ?? 14, wl = wp[wp.length - 2];
+    // (a sea tube takes its heights from the builder: the points lie on the line between its two mouths)
+    if (ad.kind === 'tube') wp.forEach((m, k) => { m.y = A.y + (B.y - A.y) * k / (wp.length - 1); });
     const sideA = ((wp[1].x - A.x) * A.rx + (wp[1].z - A.z) * A.rz) > 0 ? 1 : -1, sideB = ((wl.x - B.x) * B.rx + (wl.z - B.z) * B.rz) > 0 ? 1 : -1;
     // fork and merge need plain road: no ramp, gap, tube, crossing, basin or other fork within reach
     let plain = true;
@@ -766,6 +774,22 @@ export function buildTrack(def: TrackDef): TrackData {
       for (const e of [up, dn]) { for (let i = 1; i < n2; i++) e[i] = Math.min(e[i], e[i - 1] + stepMax); for (let i = n2 - 2; i >= 0; i--) e[i] = Math.min(e[i], e[i + 1] + stepMax); }
       for (let i = 0; i < n2; i++) d[i] = up[i] - dn[i];
     }
+    // the portals of a gallery, a gorge or a sea tube: where the route has left the main road by MINE_GAP metres (edge to edge) – a
+    // portal beside the road would stand in it
+    const MINE_GAP = 26, gapTo = (i: number, c: number) => { let m = 1e9; for (let k = -160; k <= 160; k += 2) { const q = Wm(c + k); m = Math.min(m, Math.hypot(q.x - ss[i].x, q.z - ss[i].z) - q.hw); } return m - ss[i].hw; };
+    let pa = 45; while (pa < n2 * 0.4 && gapTo(pa, ia) < MINE_GAP) pa++;
+    let pb = n2 - 46; while (pb > n2 * 0.6 && gapTo(pb, ib) < MINE_GAP) pb--;
+    if (ad.kind === 'tube') {
+      // the dive: from each portal a cosine ramp down to the level where the roof lies 3.2 m under the sea (as in the tubes of the
+      // main road). Its length: the grade stays under ALT_GRADE, and the crest at the portal takes 12 m for every 1 % of grade (a
+      // pod at 110 m/s leaves a crest that turns down faster) – 13 to 14 m of ramp for every metre of depth.
+      const floorY = seaY0! - (TUBE_ROOF + 3.2), slope = Math.abs(ss[n2 - 1].y - ss[0].y) / ((n2 - 1) * DS);
+      const rampN = (depth: number) => Math.ceil(Math.max(Math.PI / 2 * depth / Math.max(0.04, ALT_GRADE - 0.008 - slope), Math.sqrt(Math.PI * Math.PI / 2 * depth * 1200)) / DS);
+      if (base(pa) < seaY0! + 2 || base(pb) < seaY0! + 2) { fail(`a portal of the sea tube would stand in the sea (${(base(pa) - seaY0!).toFixed(1)} m and ${(base(pb) - seaY0!).toFixed(1)} m above it, 2 m needed)`); continue; }
+      const ea = rampN(base(pa) - floorY), eb = rampN(base(pb) - floorY);
+      if (pb - pa < ea + eb + 40) { fail(`it is too short to dive under the sea: ${(pb - pa) * DS} m between its portals, ${(ea + eb + 40) * DS} m needed`); continue; }
+      for (let i = 0; i < n2; i++) { const w = i <= pa || i >= pb ? 0 : Math.min(1, (i - pa) / ea, (pb - i) / eb); d[i] = (floorY - base(i)) * (0.5 - 0.5 * Math.cos(Math.PI * w)); }
+    }
     for (let i = 0; i < n2; i++) ss[i].y = base(i) + d[i];
     finalizeSamples(ss, false);
     // what the route comes near: every other road – apart from the main road round its own fork and merge
@@ -782,7 +806,7 @@ export function buildTrack(def: TrackDef): TrackData {
         const a = ss[i], cx = Math.floor(a.x / cell), cz = Math.floor(a.z / cell);
         for (let gx = cx - 2; gx <= cx + 2 && !bad; gx++) for (let gz = cz - 2; gz <= cz + 2 && !bad; gz++) for (const o of grid.get(key(gx, gz)) ?? []) {
           const q = o.q; if (Math.hypot(a.x - q.x, a.z - q.z) >= a.hw + q.hw + 14) continue;
-          if (ad.kind !== 'deck') { bad = `a ${ad.kind === 'mine' ? 'gallery' : 'gorge'} may not come near another road (its sample ${i}, path ${o.p} sample ${o.j})`; break; }
+          if (ad.kind !== 'deck') { bad = `a ${ad.kind === 'mine' ? 'gallery' : ad.kind === 'tube' ? 'sea tube' : 'gorge'} may not come near another road (its sample ${i}, path ${o.p} sample ${o.j})`; break; }
           if (q.zeroG || q.gap || q.ramp > 0 || q.lake) { bad = `it crosses a tube, ramp, gap or basin (its sample ${i}, path ${o.p} sample ${o.j})`; break; }
           const over = a.y - (q.y + q.ramp);
           if (over < -5) { bad = `it passes below another road (its sample ${i}, path ${o.p} sample ${o.j})`; break; }
@@ -807,15 +831,14 @@ export function buildTrack(def: TrackDef): TrackData {
     const pid = paths.length;
     paths.push({ id: pid, samples: ss, closed: false, length: L2, mainFrom: ia - 12, mainTo: ib + 12, side: sideA, sideB, alt: ad.kind });
     stitchBranch(ss, L2, ia, ib, sideA, pid, false, sideB);
+    // a sea tube: glass from portal to portal, as the tubes of the main road (the rail runs at the tube wall). From each fork mouth to
+    // its portal the road lies open on its island.
+    if (ad.kind === 'tube') for (let i = pa; i <= pb; i++) { const s = ss[i]; s.roof = TUBE_ROOF; s.tun = 2; s.hL = 0; s.hR = 0; s.canyon = false; s.wallL = s.wallR = s.hw - RAIL_INSET; }
     if (ad.kind === 'mine' || ad.kind === 'gorge') {
-      // the portals: where the gallery has left the main road by MINE_GAP metres (edge to edge) – a portal beside the road would
-      // stand in it. Between the fork mouth and the portal the road lies open on the moon: a row of rock on both sides like every
+      // (the portals `pa` / `pb`: see above.) Between the fork mouth and the portal the road lies open on the moon: a row of rock on both sides like every
       // natural stretch (`rockL` / `rockR`, borderRocks.ts), easing down to a kerb towards the fork mouth.
       // A gorge has no portals: from the same two places the rock rises to canyon walls over 50 m (as at the ends of a canyon of
       // the main road) and stays up in between.
-      const MINE_GAP = 26, gapTo = (i: number, c: number) => { let m = 1e9; for (let k = -160; k <= 160; k += 2) { const q = Wm(c + k); m = Math.min(m, Math.hypot(q.x - ss[i].x, q.z - ss[i].z) - q.hw); } return m - ss[i].hw; };
-      let pa = 45; while (pa < n2 * 0.4 && gapTo(pa, ia) < MINE_GAP) pa++;
-      let pb = n2 - 46; while (pb > n2 * 0.6 && gapTo(pb, ib) < MINE_GAP) pb--;
       const distOpen = (i: number, right: boolean) => { for (let k = 0; k <= 18; k++) for (const sg of [-1, 1]) { const j = i + sg * k; if (j < 0 || j >= n2) return k; if (right ? ss[j].openR : ss[j].openL) return k; } return 19; };
       for (let i = 0; i < n2; i++) {
         const s = ss[i];
@@ -1041,7 +1064,7 @@ export function buildTrack(def: TrackDef): TrackData {
         const n2 = pa.samples.length, solid = (k: number) => { const v = samples[((k % N) + N) % N].surf; return SURFACES[v].flat ? gen.find(g => g > 0) ?? 0 : v; };
         // (a gorge: the firmest natural ground of the world – rock on Tatooine, basalt on the volcano world, snow on Ando Prime)
         const firm = gen.filter(g => g > 0).sort((a, b) => SURFACES[b].grip * SURFACES[b].vmax - SURFACES[a].grip * SURFACES[a].vmax)[0] ?? caveSurf;
-        const mA = solid(pa.mainFrom + 12), mB = solid(pa.mainTo - 12), mid = pa.alt === 'deck' ? 0 : pa.alt === 'gorge' ? firm : caveSurf;
+        const mA = solid(pa.mainFrom + 12), mB = solid(pa.mainTo - 12), mid = pa.alt === 'deck' || pa.alt === 'tube' ? 0 : pa.alt === 'gorge' ? firm : caveSurf;
         for (let i = 0; i < n2; i++) pa.samples[i].surf = i < ALT_END ? mA : i >= n2 - ALT_END ? mB : mid;
       }
     }
@@ -1192,14 +1215,15 @@ export function buildTrack(def: TrackDef): TrackData {
     const ss = paths[p].samples, alt = paths[p].alt;
     if (alt) {
       // 2026-12-05 – a Nebenstrecke is long: one obstacle per 450 m (at least two) on alternating sides, half way between centre line
-      // and edge, each on the straightest spot within 80 m of its even share of the route (never in a hairpin) – crates on a gantry,
-      // pillars in a gallery and in a gorge.
+      // and edge, each on the straightest spot within 80 m of its even share of the route (never in a hairpin) – crates on a gantry
+      // and in a sea tube, pillars in a gallery and in a gorge.
       const cnt = Math.max(2, Math.round(paths[p].length / 450));
       for (let c = 0; c < cnt; c++) {
         const i0 = Math.round(ss.length * (0.16 + 0.68 * (c + 0.5) / cnt)); let idx = i0, bc = 1e9;
         for (let k = -40; k <= 40; k += 4) { const j = Math.max(40, Math.min(ss.length - 41, i0 + k)), cu = Math.abs(ss[j].curv) + Math.abs(k) * 1e-5; if (cu < bc) { bc = cu; idx = j; } }
         const s = ss[idx], lat = (c % 2 ? -1 : 1) * s.hw * 0.5;
-        obstacles.push({ path: p, idx, lat, r: alt === 'deck' ? 2.1 : 2.3, kind: alt === 'deck' ? 2 : 1, x: s.x + s.rx * lat, y: s.y - lat * s.bank + 0.12, z: s.z + s.rz * lat });
+        const built = alt === 'deck' || alt === 'tube';
+        obstacles.push({ path: p, idx, lat, r: built ? 2.1 : 2.3, kind: built ? 2 : 1, x: s.x + s.rx * lat, y: s.y - lat * s.bank + 0.12, z: s.z + s.rz * lat });
       }
       continue;
     }
