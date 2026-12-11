@@ -16,7 +16,7 @@ Vorlage sind die beiden Oovo-IV-Strecken (Protokoll [Next-Gen-Grafik und Oovo IV
 | Dschungelmond | Dschungelfluss-Sprint, Kronendach-Ring (neu) | **fertig** (Commit `07607b9`); Kronendach-Ring am 2026-12-11 als „Krone" neu gezeichnet (Abschnitt unten) |
 | Aquilaris | Aquilaris-Küstenlauf, Hufeisenriff-Sprint (neu) | **fertig** (`5cfebcd`, gepusht) – danach **Pause** auf Wunsch des Nutzers, beendet am 2026-12-11 („mach weiter") |
 | Kristallschluchten | Kristallschlucht-Sprint, Prismen-Ring (neu) | **fertig** (Commit `a193b6c`, nicht gepusht) |
-| Malastare | Malastare-100-Sprint, Methan-Derby | **fertig** (2026-12-11, der Commit nach `a193b6c`, nicht gepusht) – damit ist der Auftrag abgeschlossen (Abschnitt „Abschluss") |
+| Malastare | Malastare-100-Sprint, Methan-Derby | **fertig** (2026-12-11, Commit `9bebaeb`, nicht gepusht) – damit ist der Auftrag abgeschlossen (Abschnitt „Abschluss") |
 
 ## Entscheidungen (ohne Rückfrage getroffen – der Auftrag lief am Stück)
 | Frage | Entscheidung | Grund |
@@ -485,7 +485,7 @@ Der Nutzer will je Strecke einen eigenen, klar unterscheidbaren Umriss. Der alte
 - **Malastare:** Malastare-100-Sprint 13,9 km (eckige Spirale), Methan-Derby 15,3 km (Kreuz) – Pumpstationen, Gasfackeln, Irrlichter.
 
 ### Commits
-`5a1eadb` Tatooine · `7fb057a` Ando Prime (am 2026-12-06 gepusht) · `5455540` Vulkanwelt · `07607b9` Dschungelmond · `5cfebcd` Aquilaris und `70c8030` Nachtrag Git-Stand (am 2026-12-08 gepusht – `origin/nextgen-g` = `70c8030`) · `6f1cf5a` Kronendach-Ring „Krone" · `a193b6c` Kristallschluchten · der Commit nach `a193b6c` Malastare und Abschluss. Alles nach `70c8030` liegt nur lokal; gepusht wird nur auf Wunsch des Nutzers.
+`5a1eadb` Tatooine · `7fb057a` Ando Prime (am 2026-12-06 gepusht) · `5455540` Vulkanwelt · `07607b9` Dschungelmond · `5cfebcd` Aquilaris und `70c8030` Nachtrag Git-Stand (am 2026-12-08 gepusht – `origin/nextgen-g` = `70c8030`) · `6f1cf5a` Kronendach-Ring „Krone" · `a193b6c` Kristallschluchten · `9bebaeb` Malastare und Abschluss. Alles nach `70c8030` liegt nur lokal; gepusht wird nur auf Wunsch des Nutzers.
 
 ### Was offen ist
 In `TODO.md` → Abschnitt 11: zwei unsaubere Einfahrten (`ENTRY_TODO`: frost:2, magma:2) · Gewinne außerhalb von 2–5 s (Dschungelfluss-Hochbahn +1,3 s, Dschungelfluss-Seitenschlucht +5,2 s, Aschefall-Hochbahn +5,0 s, Methan-Hochbahn Pod 7 +1,9 s) · der senkrechte Stoß an der Hochbahn-Einfahrt des Magma-Inferno · 2 von 12 Gegnern blieben im Stollen des Prismen-Rings · Gegner verfehlen Höhlenabzweige · Umriss-Vettern (Frostspalt ↔ Dschungelfluss 0,853, Dünenpass ↔ Henker 0,759) · 587 Rutscher auf dem Methan-Derby · `pui.mjs` / `ppad.mjs` mit Puppeteer · `CLAUDE.md` nennt noch „13-track node physics sim" (nur der Nutzer ändert die Datei).
