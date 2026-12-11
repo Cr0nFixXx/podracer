@@ -514,21 +514,24 @@ export const TRACKS: TrackDef[] = [
     ],
   },
   {
-    // 2026-12-08 – new: the circuit of the Dschungelmond, three lobes in a row. The outbound road weaves through them – over the
-    // return at the first crossing (a viaduct in the tree tops, +30 m), down the river spiral (a full circle that passes under its
-    // own entry, 30 m lower) and through the river tunnel under the return at the third. The swamp lies along the river on the east
-    // lobe (seg 17→18, the longest open segment), the gravel bank on the west lobe (seg 2→3).
-    id: 'canopy', name: 'Kronendach-Ring', planet: 'Dschungelmond', theme: 'jungle', type: 'circuit', difficulty: 3, setPieces: { arch: [0.2], boulder: [0.6] },
-    desc: 'Drei Schleifen zwischen Baumkronen und Fluss: Viadukt in den Wipfeln, die Flusswendel hinab unter die eigene Bahn, Sumpf und Flusstunnel.',
-    pts: [[4.6,11.6,0,34],[1.8,10.9,2,30],[0.2,8.6,5,26],[0.3,4.6,10,26],[2.2,2.2,15,26],[5.2,1.4,20,26],[8.2,3.0,26,26],[12.6,9.6,32,26],[14.6,10.7,30,26],[17.6,11.1,26,26],[19.3,13.0,20,26],[18.6,15.6,14,26],[16.2,16.4,8,26],[14.4,14.8,3,26],[14.8,12.4,-2,26],[17.4,9.6,-6,26],[22.8,3.4,-10,26],[24.6,1.9,-12,26],[29.4,2.2,-12,26],[31.2,4.8,-8,26],[31.0,8.0,-2,26],[28.8,10.6,6,26],[25.6,11.2,14,26],[22.8,9.8,22,26],[18.2,3.2,27,26],[15.4,2.0,22,26],[12.6,3.2,6,26],[9.6,9.6,-8,26],[7.4,11.4,-3,30]],
-    canyons: [[0.1, 0.16], [0.44, 0.5], [0.8, 0.86]],
-    ramps: [{ at: 0.62, len: 36, h: 2.6, gap: 44 }, { at: 0.93, len: 30, h: 2, gap: 0 }],
+    // 2026-12-11 – redrawn as a crown (it lay like the Boonta-Kessel, a lying eight): the base along the river with the grid in its
+    // middle (west half: the swamp, east half: the gravel bank – the two longest open segments), the west side north with the cave and
+    // a jump, three spikes with a loop on each tip – west and east: up and over the own road (viaducts in the tree tops), middle: down
+    // the river spiral and under the own road – two valleys between them and the east side down to the second jump. Nebenstrecken:
+    // the gantry ('deck') straight across the first valley and over the road that climbs out of it, the gallery ('mine') through the
+    // hill in the second valley. No control point may come within 135 m of a point two segments away on the base: the builder then
+    // takes the segments beside it for crossing spans and the swamp moves into a valley.
+    id: 'canopy', name: 'Kronendach-Ring', planet: 'Dschungelmond', theme: 'jungle', type: 'circuit', difficulty: 3, setPieces: { arch: [0.07], boulder: [0.835] },
+    desc: 'Eine Krone im Blätterdach: am Fluss entlang durch Sumpf und Kiesbank, drei Zacken hinauf in die Wipfel und auf jeder Spitze eine Schleife über oder unter der eigenen Bahn.',
+    pts: [[11.16,0,-9.3,36],[9.95,0,-9.3,34],[8.74,0,-8.3,32],[4.65,0,-8.3,30],[3.26,0,-7.9,28],[1.86,0,-9.7,26],[0.54,-0.54,-13,26],[0,-1.86,-16.9,26],[0,-3.81,-23,26],[0,-5.77,-26.8,26],[0,-7.72,-6.6,26],[0,-9.67,-6.4,26],[0,-11.62,-6.4,26],[0,-14.96,9.6,26],[-0.24,-15.69,17.5,26],[-0.86,-16.12,24.2,26],[-1.62,-16.1,30,26],[-2.22,-15.63,35.1,26],[-2.42,-14.9,39.4,26],[-2.14,-14.19,43,26],[0,-11.62,29.8,26],[1.19,-9.84,29.3,26],[2.48,-8.14,26.5,26],[3.92,-6.56,18.1,26],[5.46,-5.07,7.2,26],[6.76,-4.58,0.5,26],[7.83,-5.45,-2.6,26],[8.88,-7.49,-3.1,26],[9.8,-9.58,6.4,26],[10.54,-11.74,25.2,26],[11.16,-13.95,26.9,26],[12.42,-17.16,45.5,26],[12.46,-18.02,39.6,26],[11.97,-18.73,33.2,26],[11.16,-19,26,26],[10.35,-18.73,18.5,26],[9.86,-18.02,10.9,26],[9.9,-17.16,3.5,26],[11.16,-13.95,-4.2,26],[11.78,-11.74,-3.9,26],[12.52,-9.58,-8.5,26],[13.44,-7.49,-16.7,26],[14.49,-5.45,-25.3,26],[15.56,-4.58,-28.7,26],[16.86,-5.07,-27.4,26],[18.4,-6.56,-19.6,26],[19.84,-8.14,-6.2,26],[21.13,-9.84,-2.4,26],[22.32,-11.62,-4.3,26],[24.46,-14.19,10.9,26],[24.74,-14.9,13.9,26],[24.54,-15.63,17,26],[23.94,-16.1,19.9,26],[23.18,-16.12,23.3,26],[22.56,-15.69,27,26],[22.32,-14.96,30.9,26],[22.32,-11.62,27.3,26],[22.32,-9.67,25.7,26],[22.32,-7.72,4.2,26],[22.32,-5.77,-4.8,26],[22.32,-3.81,-6.3,26],[22.32,-1.86,-28,26],[21.78,-0.54,-25.9,26],[20.46,-0,-20.7,26],[19.07,0,-12.7,28],[17.67,0,-4.4,30],[14.69,0,8.4,30],[13.58,0,9.1,32],[12.37,0,-2.2,34]],
+    canyons: [[0.112, 0.16], [0.635, 0.66], [0.815, 0.85]],
+    ramps: [{ at: 0.172, len: 36, h: 2.6, gap: 44 }, { at: 0.875, len: 36, h: 2.6, gap: 44 }],
     shortcuts: [],
-    obstacles: [[0.05, 0.1, 5], [0.52, 0.58, 6], [0.7, 0.76, 6]],
+    obstacles: [[0.075, 0.105, 5], [0.47, 0.53, 6], [0.93, 0.965, 5]],
     arches: 8,
     alts: [
-      { kind: 'deck', hw: 13, pts: [[8.894,4.061,0],[8.81,5,21.5],[8.3,6.48,22.5],[7.56,7.86,24],[6.72,9.19,26],[5.87,10.51,28.5],[5.25,11.51,31],[5.06,11.85,32],[4.42,13.28,31.5],[4.6,14.77,31.5],[6.04,15.31,31],[7.6,15.31,30],[9.16,15.15,28.5],[10.71,14.91,27],[12.25,14.6,26],[13.71,14.04,25.5],[14.424,13.402,0]] },
-      { kind: 'mine', hw: 13, pts: [[30.954,8.585,0],[30.2,9.13,12.5],[29.15,9.62,12],[28.02,9.38,10.5],[26.9,9,10],[25.73,9.01,11],[24.57,9.17,13.5],[23.43,8.94,17],[22.4,8.36,19.5],[21.557,8.026,0]] },
+      { kind: 'deck', hw: 13, pts: [[1.825,-8.97,0],[2.73,-8.73,30.5],[3.91,-8.55,33],[5.08,-8.3,37],[6.2,-7.89,41],[7.31,-7.43,45],[8.47,-7.18,53],[8.99,-7.28,53.5],[9.54,-7.65,54],[10.15,-8.67,42.5],[10.47,-9.82,31],[10.221,-10.75,0]] },
+      { kind: 'mine', hw: 13, pts: [[11.854,-11.502,0],[12.62,-10.94,-7],[13.31,-9.9,-8.5],[13.83,-8.75,-11],[14.37,-7.62,-13],[15.24,-6.75,-14],[16.45,-6.86,-14],[17.54,-7.5,-12],[18.58,-8.2,-10.5],[19.69,-8.79,-9.5],[20.574,-9.076,0]] },
     ],
   },
   {

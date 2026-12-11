@@ -13,8 +13,8 @@ Vorlage sind die beiden Oovo-IV-Strecken (Protokoll [Next-Gen-Grafik und Oovo IV
 | Tatooine | Boonta-Kessel, Dünenpass, Mos-Espa-Arena | **fertig** (Commit `5a1eadb`) |
 | Ando Prime | Frostspalt-Ring, Heulerschlucht-Sprint | **fertig** (Commit `7fb057a`) |
 | Vulkanwelt | Magma-Inferno, Aschefall-Sprint (neu) | **fertig** (Commit `5455540`) |
-| Dschungelmond | Dschungelfluss-Sprint, Kronendach-Ring (neu) | **fertig** (Commit `07607b9`) |
-| Aquilaris | Aquilaris-Küstenlauf, Hufeisenriff-Sprint (neu) | **fertig** (`5cfebcd`, gepusht) – danach **Pause** auf Wunsch des Nutzers |
+| Dschungelmond | Dschungelfluss-Sprint, Kronendach-Ring (neu) | **fertig** (Commit `07607b9`); Kronendach-Ring am 2026-12-11 als „Krone" neu gezeichnet (Abschnitt unten) |
+| Aquilaris | Aquilaris-Küstenlauf, Hufeisenriff-Sprint (neu) | **fertig** (`5cfebcd`, gepusht) – danach **Pause** auf Wunsch des Nutzers, beendet am 2026-12-11 („mach weiter") |
 | Kristallschluchten | Kristall-Sprint + neuer Rundkurs | offen |
 | Malastare | Malastare-100, Methan-Derby | offen |
 
@@ -45,13 +45,16 @@ Vorlage sind die beiden Oovo-IV-Strecken (Protokoll [Next-Gen-Grafik und Oovo IV
 | Hochbahn des Dschungelfluss-Sprints | bleibt bei +1,7 s für Pod 0 – unter dem Ziel von 2 s, innerhalb der Prüfgrenze 1–6 s | Pod 3 und 7 gewinnen +1,9 / +3,3 s |
 | Nicht behoben, in `TODO.md` | Gegner verfehlen Höhlenabzweige bei hohem Tempo; der Stoß an der Hochbahn-Einfahrt des Magma-Inferno | beides betrifft Physik bzw. Builder aller Welten, nicht nur diese |
 | Jede Strecke ein eigener Umriss | vor dem Festlegen eines Layouts wird es mit der Übersicht aller Strecken verglichen (`tools/ci/outlines.ts`, `tools/ci/outlineSim.ts`, jetzt im Repo) | Rückmeldung des Nutzers 2026-12-07/08 zum ersten Aquilaris-Entwurf (einer weiteren liegenden Acht): „warum sieht der strecken verlauf fast identisch zu dem vom dschungelplaneten?" und „Boonta-Kessel sieht auch so aus." |
-| Formenplan | Boonta-Kessel bleibt die liegende Acht · Aquilaris-Küstenlauf = Kleeblatt · Hufeisenriff-Sprint = Hufeisen mit Locke · Kronendach-Ring (in `07607b9` ebenfalls eine liegende Acht) bekommt NACH der Pause einen eigenen Umriss · Ideen für den Rest: Kristall-Rundkurs = vierzackiger Stern oder Chevron, Kristall-Sprint = Zickzack, Malastare-Sprint = Haken, Methan-Derby = Stadion-Oval mit Innenfeld | eine Form je Strecke, die man auf der Karte wiedererkennt |
+| Formenplan | Boonta-Kessel bleibt die liegende Acht · Aquilaris-Küstenlauf = Kleeblatt · Hufeisenriff-Sprint = Hufeisen mit Locke · Kronendach-Ring (in `07607b9` ebenfalls eine liegende Acht) bekommt NACH der Pause einen eigenen Umriss – am 2026-12-11: **Krone** · Ideen für den Rest: Kristall-Rundkurs = vierzackiger Stern oder Chevron, Kristall-Sprint = Zickzack, Malastare-Sprint = Haken, Methan-Derby = Stadion-Oval mit Innenfeld | eine Form je Strecke, die man auf der Karte wiedererkennt |
 | Neue Art von Nebenstrecke für Aquilaris | **Seeröhre** (`kind: 'tube'`): eine Glasröhre unter dem Meer wie die Röhren der Hauptstrecke | die Welt hat ein Meer und schon Unterwasserröhren; ein Stollen im Fels passt nicht auf Inseln |
 | Nebenstrecken von Aquilaris | Küstenlauf: Seeröhre unter der Lagune + Seebrücke über die Hafenbucht · Hufeisenriff: Riffkanal (Seitenschlucht) durch die Insel + Seeröhre unter der Bucht | zwei Arten je Strecke |
 | Name des neuen Sprints | **Hufeisenriff-Sprint** (`reef`, Index 15 am Ende von `TRACKS`), die Bucht heißt Perlbucht | eigene Namen |
 | Atmosphäre Aquilaris | **Posten der Küstenwache** am Strand statt Rennlager, **Leuchtbaken** an der offenen Strecke (rot links, grün rechts wie ein Fahrwasser) | an der Küste markiert man ein Fahrwasser; bei Nacht zeigen die blinkenden Baken den Weg |
 | Ausgucke auf Aquilaris | **keine** – der Bausatz `sea` hat keine Ausgucke; die Unit-Prüfung nimmt ihn mit Namen aus (`noLook`) | der Riffkanal hat zwar Wände bis 29 m, aber das Land neben seinen Rändern fällt zum Meer ab („lookout mast: land far below the rim") |
 | Pause nach Aquilaris | nach dieser Welt: committen, `nextgen-g` pushen, Pause – **Entscheidung des Nutzers** vom 2026-12-08: „mache nach aquilaris erstmal pause und commite/pushe das ganze als zwischenstand." | – |
+| Umriss des Kronendach-Rings (2026-12-11) | **Krone**: eine Basis am Fluss, drei Zacken mit einer Schleife auf jeder Spitze | der Nutzer will je Strecke einen eigenen, klar unterscheidbaren Umriss; die drei Schleifen in einer Reihe lagen wie der Boonta-Kessel als liegende Acht |
+| Länge des Kronendach-Rings | von 14,7 auf 15,6 km | die Täler zwischen den Zacken wurden vertieft, damit beide Nebenstrecken etwa 1,5 km erreichen |
+| Hochbahn des Kronendach-Rings | kreuzt ÜBER die Hauptstrecke, statt im Tal zu bleiben | jeder Kandidat im Tal lief entweder lange 36 m neben der Hauptstrecke her oder hatte an der Einmündung eine Kurve von 70–80 m |
 | Arbeitsweise | Prüfungen und Doku laufen über **Opus-Subagenten**, Entwurf und Spielcode bleiben in der Hauptsitzung – **Entscheidung des Nutzers** vom 2026-12-08: „nutze für die checks/doku Opus subagents." | – |
 
 ## Werkzeuge und Builder (für alle Welten)
@@ -182,7 +185,7 @@ Bei vollen Details (1,6): Frostspalt 18 Lager, 17 Ausgucke, 298 Schneestangen ·
 ## Dschungelmond
 ### Was gebaut wurde
 1. **Dschungelfluss-Sprint** (`jungle`, Index 4, Sprint, Schwierigkeit 3; neu gebaut, 14,35 km, 3 Kreuzungen, 18 Kurven): ein Fluss vom Hochland ins Delta, 104 m hinab mit einem Anstieg von 40 m in der Mitte. Schleife 1 kommt unter ihrer eigenen Einfahrt zurück; die Viadukt-Schleife steigt und fliegt über die Flussschlucht, durch die sie kam (das Kennzeichen der alten Strecke); der letzte Abstieg taucht unter der ersten Geraden nach Osten hindurch. Sumpf auf der Südseite von Schleife 1, Kiesbank am nördlichen Abstieg. Höhle mit Höhlenabzweig, zwei Rampen mit Lücke (die zweite als Zielsprung). **Hochbahn** (2522 m) steigt auf 80 m und kreuzt die Hauptstrecke dreimal, **Seitenschlucht** (1984 m) mit drei Ausgucken auf ihren Rändern. Keine Abkürzung. Alle x und z = gezeichnetes Layout × 0,8.
-2. **Kronendach-Ring** (`canopy`, **neu**, Index 14 am Ende von `TRACKS`, Rundkurs, Schwierigkeit 3; 14,72 km, 3 Kreuzungen, 21 Kurven): drei Schleifen in einer Reihe. Der Hinweg webt durch sie hindurch – an der ersten Kreuzung über den Rückweg (ein Viadukt in den Wipfeln, +30 m), die Flusswendel hinab (ein voller Kreis, der 30 m tiefer unter der eigenen Einfahrt hindurchführt) und an der dritten durch den Flusstunnel unter dem Rückweg. Sumpf am Fluss in der Ostschleife, Kiesbank in der Westschleife, Höhle mit Höhlenabzweig. **Hochbahn** (2926 m) über die Start-Ziel-Gerade, **Stollen** (1335 m). Keine Abkürzung.
+2. **Kronendach-Ring** (`canopy`, **neu**, Index 14 am Ende von `TRACKS`, Rundkurs, Schwierigkeit 3; am 2026-12-11 als „Krone" neu gezeichnet – Abschnitt „Kronendach-Ring: eigener Umriss „Krone"", die Zahlen hier gelten für das alte Layout; 14,72 km, 3 Kreuzungen, 21 Kurven): drei Schleifen in einer Reihe. Der Hinweg webt durch sie hindurch – an der ersten Kreuzung über den Rückweg (ein Viadukt in den Wipfeln, +30 m), die Flusswendel hinab (ein voller Kreis, der 30 m tiefer unter der eigenen Einfahrt hindurchführt) und an der dritten durch den Flusstunnel unter dem Rückweg. Sumpf am Fluss in der Ostschleife, Kiesbank in der Westschleife, Höhle mit Höhlenabzweig. **Hochbahn** (2926 m) über die Start-Ziel-Gerade, **Stollen** (1335 m). Keine Abkürzung.
 3. **Set-Pieces außerhalb der umgangenen Stücke:** Sprint – Felsbogen 3018, Felsbrocken 576 und 5544 (die Felsbrocken auf `0.075` und `0.77` verlegt: keiner an einer Gabelung oder Einmündung) · Kronendach – Felsbogen 1557, Felsbrocken 4669.
 4. **Pfahldorf** (`ambience.ts`, Bausatz `jungle`; ersetzt das Rennlager): das Dorf des Flussvolks – eine bis zwei **Pfahlhütten** (Boden 2,3–2,9 m über dem Grund, an einem Hang bis 6,5 m mehr; Wände aus Rohr, erleuchtete Tür, zweistufiges Dach aus Palmblättern mit einem Stoffband, Leiter, Laterne), ein **Einbaum** auf zwei Stämmen zwischen den Hütten, eine Feuerschale, Körbe und Kisten, Bambusmasten mit Wimpeln und Laternenketten in Bernstein, Pink, Jade und Weiß. **Ausgucke** auf den Schluchträndern wie auf den anderen Welten.
 5. **Leuchtpilze** neben der offenen Strecke: alle 48 m ein Büschel, abwechselnd links und rechts (unter „Details" 1,25 jedes zweite) – ein großer Pilz (5,5–8,5 m über der Fahrbahn zu sehen, höher, wo eine Felsreihe davor steht) und zwei kleine; Hutradius mindestens 30 % der Höhe; Jade oder Violett, in Folgen von fünf Büscheln. Die Lamellen leuchten, eine Lampe unter dem Hut atmet (am Tag 22 % ihrer Nachthelligkeit), aus dem großen steigen **Leuchtsporen** (neues Sprite `ambience:spores`, am Tag 30 %). Sie sind junge Verwandte der 70 Riesenpilze, die das Thema schon hatte (`props.ts`). Ein Pilz nimmt der Landschafts-Deko seinen Platz weg (`world.ts`).
@@ -279,4 +282,51 @@ Bei vollen Details (1,6): Frostspalt 18 Lager, 17 Ausgucke, 298 Schneestangen ·
 - Von Hand gefahren ist nichts.
 
 ### Danach: Pause
-Der Nutzer am 2026-12-08: „mache nach aquilaris erstmal pause und commite/pushe das ganze als zwischenstand." Nach dieser Welt wird committet, `nextgen-g` gepusht und pausiert. Weiter nach der Pause: `HANDOFF.md`.
+Der Nutzer am 2026-12-08: „mache nach aquilaris erstmal pause und commite/pushe das ganze als zwischenstand." Nach dieser Welt wird committet, `nextgen-g` gepusht und pausiert. Weiter nach der Pause: `HANDOFF.md`. **Beendet am 2026-12-11** – der Nutzer: „mach weiter"; weiter mit dem Kronendach-Ring (Abschnitt unten).
+
+## Kronendach-Ring: eigener Umriss „Krone" (2026-12-11)
+Der Nutzer am 2026-12-11: „mach weiter" – die Pause nach Aquilaris ist vorbei. Erster Schritt nach dem Formenplan (Abschnitt Aquilaris): der Kronendach-Ring bekommt einen eigenen Umriss.
+
+### Warum
+Der Nutzer will je Strecke einen eigenen, klar unterscheidbaren Umriss. Der alte Kronendach-Ring (drei Schleifen in einer Reihe) lag wie der Boonta-Kessel als liegende Acht: Ähnlichkeit 0,826 zum Dschungelfluss-Sprint und 0,795 zum Frostspalt-Ring (`outlineSim`, σ = 2).
+
+### Was gebaut wurde
+1. **Umriss „Krone"** (`canopy`, weiter Index 14, Rundkurs, Schwierigkeit 3; `data.ts`): die **Basis** am Fluss entlang mit dem Startfeld in der Mitte – westliche Hälfte der Sumpf (Seefläche Samples 166–477), östliche Hälfte die Kiesbank. Die **Westseite** nach Norden mit der Höhle (927–1169, ein Abzweig) und Sprung 1. Dann **drei Zacken** mit einer Schleife auf jeder Spitze – West und Ost: hinauf und über die eigene Bahn (Viadukte in den Wipfeln), Mitte: die Flusswendel hinab und unter der eigenen Bahn hindurch –, dazwischen **zwei Täler**. Die **Ostseite** hinab zu Sprung 2.
+2. **Nebenstrecken:** **Hochbahn** (`deck`) über das erste Tal; sie kreuzt ÜBER die Hauptstrecke, die aus dem Tal steigt (dort eine Unterführung 3010–3100 auf der Hauptstrecke). **Stollen** (`mine`) durch den Hügel im zweiten Tal. Vorher: Hochbahn über die Start-Ziel-Gerade und ein Stollen.
+3. **Beschreibung für den Spieler** (`desc`): „Eine Krone im Blätterdach: am Fluss entlang durch Sumpf und Kiesbank, drei Zacken hinauf in die Wipfel und auf jeder Spitze eine Schleife über oder unter der eigenen Bahn."
+4. **Bausatz `jungle`:** neue Konstante `SHROOM_SLOPE` 2,5 m in `ambience.ts` (Mängel, Punkt 1).
+5. **Regeln** gelernt und in `docs/regeln/strecken.md` eingetragen (2026-12-11): zwei Kontrollpunkte näher als 135 m, zwei Segmente auseinander, machen die Segmente daneben zu Kreuzungsstrecken (keine offene Fläche, kein Mäander) · eine Nebenstrecke braucht eine Ausbuchtung, die sich um etwa 100–130° dreht – die beiden Ausbuchtungen zuerst planen · `altplan` zeigt je Nachbarschaft nur EINE Route (`from=` / `to=` / `side=`, `verbose=1`) · Leuchtpilze nicht an einer steilen Böschung.
+
+### Zahlen
+| | vorher | Krone |
+|---|---|---|
+| Länge | 14,72 km (N = 7376) | **15,63 km (N = 7827)** |
+| Kreuzungen | 3 | 3 – Brücken 2096–2274, 3420–3599, 6290–6468; Unterführungen 1367–1519, 4234–4388, 5560–5713 |
+| Ähnlichkeit (σ = 2), höchste | 0,826 (Dschungelfluss) | 0,602 (Mos-Espa-Arena) · 0,577 zum Dschungelfluss · 0,538 zum Boonta-Kessel; Median aller Paare 0,520 |
+
+| Nebenstrecke | Länge / umgangen | Hauptstrecke | steilste | engste Kurve | Gewinn (Pod 0 / 3 / 7) |
+|---|---|---|---|---|---|
+| Hochbahn (über das erste Tal) | 1522 m / 1868 m (0,81) | 2378 … 3312 | 8 % | 97 m | +2,7 / +2,8 / +3,0 s |
+| Stollen (durch den Hügel im zweiten Tal) | 1578 m / 1988 m (0,79), 1304 m überdacht | 4458 … 5452 | 2 % | 107 m | +2,5 / +2,2 / +2,9 s |
+
+- Rampen: Sprung 1 1250–1267, Lücke bis 1289 – 123 m bei voller Fahrt, 152 m mit Boost · Sprung 2 6796–6813 – 118 m / 165 m mit Boost.
+- Standardtunnel 1804–1962, 4228–4394, 4972–5121 · Höhle 927–1169 · Unterführung der Hochbahn 3010–3100 · Set-Pieces: Felsbogen 563, Felsbrocken 6539.
+- Bausatz `jungle` (Probe wie die Unit-Prüfung misst, ohne belegte Flächen, nach der Korrektur `SHROOM_SLOPE`): Details 1,6 – 8 Draw-Calls, 48 916 Dreiecke (alter Umriss 49 164; Krone vor der Korrektur 48 956), 21 Dörfer, 3 Ausgucke, 425 Pilze in 150 Büscheln (70 links / 80 rechts, 69 jade / 81 violett) · Details 0,7: 12 Dörfer, 2 Ausgucke, 144 Pilze in 75 Büscheln · Details 0,4: 8 Draw-Calls, 14 579 Dreiecke. Dschungelfluss unverändert: 8 / 57 865, 22 Dörfer, 13 Ausgucke, 418 Pilze in 146 Büscheln.
+- 150-s-Simulation, Kronendach allein (erster Lauf, vor der Korrektur der Pilze): bestanden; Gegner nahmen die Hochbahn 6 ×, den Stollen 7 ×.
+
+### Mängel aus dem ersten Checklauf
+1. **Ein Leuchtpilz stand an einer steilen Böschung:** ein kleiner Pilz eines Büschels bei Sample 482 am Ufer des Sumpfbeckens, sein Fuß 7,0 m unter dem Grund in seiner Mitte (die einzige rote Unit-Prüfung). Behoben: neue Konstante `SHROOM_SLOPE` 2,5 m in `ambience.ts` – kein Pilz, wo der tiefste Grund im Umkreis von 0,8 m um seinen Stiel mehr als das unter dem Grund am Stiel liegt; dieselbe Regel wie `BEACON_SLOPE` auf Aquilaris.
+
+### Geprüft
+- Erster Checklauf (vor der Korrektur der Pilze): Typecheck grün, 248 von 249 Unit-Prüfungen grün (rot: der Pilz), Pod-Audit grün, Simulation aller 16 Strecken „All tracks passed."
+- Kronendach allein, 150 s (erster Lauf): bestanden (Hochbahn 6 ×, Stollen 7 × genommen). Nicht wiederholt – seitdem hat sich nur die Stellung der Pilze geändert.
+- **Zweiter Checklauf (nach der Korrektur der Pilze), alles grün:** Typecheck grün · „All 249 unit checks passed." · Pod-Audit bestanden · Simulation aller 16 Strecken „All tracks passed." (Kronendach: 0 Ausfälle, 0 festgesteckt, Schnitt 115 m/s, 3 Kreuzungen).
+- Neu in `tools/ci/unit.ts` (in der Prüfung der Leuchtpilze, Zahl der Unit-Prüfungen bleibt 249): auf beiden Dschungel-Strecken bei Details 1,6 steht kein Pilz, wo der Grund am Stiel mehr als `SHROOM_SLOPE` (+ 0,01) über seinem Fuß liegt (0 auf `jungle`, 0 auf `canopy`); auf `canopy` muss der Grund `shroom: steep bank` mindestens einmal greifen (bei Details 1,6 einmal).
+
+### Nicht geprüft
+- Wie oft die Gegner den Höhlenabzweig nehmen.
+- Draw-Calls und Dreiecke bei Details 0,7.
+- „Ultra" und Bildrate am Gaming-PC.
+- `npm run build` / `npm run build:web` (Abschlussschritt des Auftrags).
+- Die 150-s-Simulation nach der Korrektur der Pilze.
+- Von Hand gefahren ist nichts.

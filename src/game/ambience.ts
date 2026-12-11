@@ -112,6 +112,9 @@ export const HUT_FLOOR: [number, number] = [2.3, 2.9], HUT_LIFT = 6.5, HUT_WALL 
  *  spores that drift up from one clump, SPORE_RISE metres in SPORE_LIFE seconds · the clumps glow in one colour for SHROOM_RUN
  *  clumps in a row, then in the other. */
 export const SHROOM_STEP = 48, SHROOM_OFF = 9, SHROOM_H: [number, number] = [5.5, 8.5], SHROOM_DOWN = 12, SHROOM_UP = 3, SHROOM_OVER = 2.5, SHROOM_CAP = 0.42, SHROOM_WIDE = 0.3;
+/** A mushroom stands on the lowest ground within 0.8 m of its stem – and nowhere that lies more than this below the ground AT its
+ *  stem (m): not on the steep bank of a swamp basin, where it would hang in the air (Kronendach-Ring, 2026-12-11: 7 m). */
+export const SHROOM_SLOPE = 2.5;
 export const SHROOM_SMALL: [number, number] = [0.45, 0.7], SHROOM_SPORES = 7, SPORE_RISE: [number, number] = [5, 10], SPORE_LIFE: [number, number] = [6, 11], SHROOM_RUN = 5;
 /** Beacons (kit 'sea'): one about every BEACON_STEP metres of open road, on alternating sides (every second one below "Details"
  *  1.25) · what a beacon shows above the road edge (m; its foot may lie BEACON_DOWN m below that edge – in the shallows, on the sea
@@ -376,7 +379,8 @@ export function ambienceSpots(td: TrackData, heightAt: (x: number, z: number) =>
   }
 
   // glow mushrooms (kit 'jungle'): clumps beside the open main road on alternating sides – not behind a wall, at a mouth, near
-  // another road or in a camp. A mushroom stands on the lowest ground under its stem and is as much taller as that lies below the road.
+  // another road, in a camp or on a steep bank (SHROOM_SLOPE). A mushroom stands on the lowest ground under its stem and is as much
+  // taller as that lies below the road.
   if (kit === 'jungle') for (let i = 50, n = 0, st = Math.round(SHROOM_STEP / DS); i < N - 50; i += st, n++) {
     const s = W(i);
     if (!openRoad(s) || idxDist(i, td.startIdx) < 40 || (!closed && idxDist(i, td.finishIdx) < 40)) { no('shroom: no open road'); continue; }
@@ -395,6 +399,7 @@ export function ambienceSpots(td: TrackData, heightAt: (x: number, z: number) =>
           const l = s.hw + b + r; px = s.x + s.tx * a + s.rx * side * l; pz = s.z + s.tz * a + s.rz * side * l; py = ground(px, pz, 0.8);
           h = Math.max(show, rocks ? wall + SHROOM_OVER + r * 0.35 : 0) + Math.max(0, edgeY - py); r = Math.max(SHROOM_CAP * show, SHROOM_WIDE * h);
         }
+        if (heightAt(px, pz) - py > SHROOM_SLOPE) { no('shroom: steep bank'); return null; }
         if (py > edgeY + SHROOM_UP || py < edgeY - SHROOM_DOWN) { no(py > edgeY ? 'shroom: above the road' : 'shroom: below the road'); return null; }
         if (roadGap(px, pz) < Math.min(GAP_CAP - 0.5, AMB_CLEAR + r - 0.5)) { no('shroom: a road'); return null; }
         if (!roomAt(px, pz, r)) { no('shroom: taken'); return null; }

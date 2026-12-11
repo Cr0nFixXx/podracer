@@ -20,7 +20,7 @@ import { ciRoster } from './roster';
 import { routeRun } from './routeRun';
 import { takesBranch } from '../../src/game/physics';
 import { ALT_END, ALT_GRADE, ALT_SEP, LEGACY_WIDTHS, MINE_ROOF, TUBE_ROOF } from '../../src/game/trackBuilder';
-import { addAmbience, ambienceSpots, AMBIENCE, AMB_CLEAR, CONE_DOWN, CONE_GROW, CONE_H, CONE_MAX, CONE_OFF, CONE_R, CONE_SLOPE, CONE_SPARKS, CONE_STEP, CONE_UP, LAVA_NEAR, RIM_DEEP_LAVA, HUT_FLOOR, HUT_LIFT, BEACON_DOWN, BEACON_H, BEACON_OVER, BEACON_SLOPE, BEACON_STEP, BEACON_UP, BUOY_H, BUOY_R, SEA_DRY, SHROOM_SPORES, SHROOM_STEP, SHROOM_WIDE, type AmbItem, POLE_DOWN, POLE_H, POLE_OVER, POLE_ROCK, POLE_STEP, POLE_UP, CAMP_DOWN, CAMP_MAST, CAMP_UP, FIRE_UP, ITEM_DY, ITEM_SLOPE, LOOK_WALL, RIM_BACK, RIM_DEEP, RIM_LEAN, RIM_MAST, SKIRT, TRIPOD } from '../../src/game/ambience';
+import { addAmbience, ambienceSpots, AMBIENCE, AMB_CLEAR, CONE_DOWN, CONE_GROW, CONE_H, CONE_MAX, CONE_OFF, CONE_R, CONE_SLOPE, CONE_SPARKS, CONE_STEP, CONE_UP, LAVA_NEAR, RIM_DEEP_LAVA, HUT_FLOOR, HUT_LIFT, BEACON_DOWN, BEACON_H, BEACON_OVER, BEACON_SLOPE, BEACON_STEP, BEACON_UP, BUOY_H, BUOY_R, SEA_DRY, SHROOM_SLOPE, SHROOM_SPORES, SHROOM_STEP, SHROOM_WIDE, type AmbItem, POLE_DOWN, POLE_H, POLE_OVER, POLE_ROCK, POLE_STEP, POLE_UP, CAMP_DOWN, CAMP_MAST, CAMP_UP, FIRE_UP, ITEM_DY, ITEM_SLOPE, LOOK_WALL, RIM_BACK, RIM_DEEP, RIM_LEAN, RIM_MAST, SKIRT, TRIPOD } from '../../src/game/ambience';
 import { addPrison, prisonSpots, newSearch, stepSearch, sweepPoint, CATCH, RIM_MAX, SEARCH_REACH, SPOT_R, TOWER_EDGE, TOWER_STEP, TOWER_TOP, type SearchState } from '../../src/game/prison';
 import { ZG_AXIS, ZG_EXIT_FROM, ZG_REACH, aiInputs, applyDamage, bodyToWorld, collidePods, hullWorld, kill, manualReset, podParams, respawn, stepPod, tickRespawn, vaultOver, worldToBody, FX_NONE, HOVER, RESET_COOLDOWN, RESET_WAIT, VAULT_CLAMP, type PodState } from '../../src/game/physics';
 import { ACTIONS, KEY_PRESETS, defaultPad, normalizeKeys, normalizePad, type KeyMap, type PadMap } from '../../src/game/keymap';
@@ -3471,6 +3471,11 @@ test('ambience: Dschungelmond – glow mushrooms stand in clumps of one big one 
   for (const def of TRACKS.filter(t => AMBIENCE[t.theme] === 'jungle')) {
     const sp = ambOf(def.id), what = `${def.id}:`, shrooms = sp.items.filter(q => q.kind === 'shroom'), td = trackOf(def.id), S = td.main.samples, st = Math.round(SHROOM_STEP / DS);
     ok(shrooms.every(q => q.site === -1), `${what} a glow mushroom that belongs to a site`);
+    // (2026-12-11: no mushroom on a steep bank – the ground at its stem lies at most SHROOM_SLOPE above its foot; every offender is counted, and on the
+    //  Kronendach-Ring the swamp bank behind its basin makes the placement use that rule)
+    const hg = prisonGround(def.id), bank = shrooms.filter(m => hg(m.x, m.z) - m.y > SHROOM_SLOPE + 0.01);
+    eq(bank.length, 0, `${what} glow mushrooms on a steep bank (${bank.slice(0, 6).map(m => `clump ${m.x2}: ${(hg(m.x, m.z) - m.y).toFixed(1)} m below its stem`).join(' · ')}) –`);
+    if (def.id === 'canopy') { const why: Record<string, number> = {}; ambienceSpots(td, hg, 1.6, 5381 + td.N, [], why); ok((why['shroom: steep bank'] ?? 0) > 0, `${what} no mushroom was kept off a steep bank – the rule is not exercised (${JSON.stringify(why)})`); if (process.env.DEBUG) console.log(`    ${def.id}: ${why['shroom: steep bank']} mushrooms kept off a steep bank`); }
     const clumps = new Map<number, AmbItem[]>(); for (const q of shrooms) { const l = clumps.get(q.x2) ?? []; l.push(q); clumps.set(q.x2, l); }
     const low = new Set(ambOf(def.id, 0.7).items.filter(q => q.kind === 'shroom' && q.tint >= 2).map(q => q.x2)).size;
     let left = 0, right = 0, glow = [0, 0], wide = 1e9;
