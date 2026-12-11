@@ -1039,7 +1039,7 @@ export function aiInputs(p: PodState, td: TrackData, pods: PodState[], time: num
   }
 
   // Shortcut & branching-cave entry commitment (only at branch ENTRANCE, never at its exit merge!)
-  let enteringShortcut = false, entrySide = 0, entryNear = false;
+  let enteringShortcut = false, entrySide = 0, entryNear = false, entryAlt: Path | null = null;
   if (p.path === 0 && td.paths.length > 1) {
     for (let k = 0; k < 68; k += 2) {
       const idx2 = path.closed ? ((p.idx + k) % n + n) % n : Math.min(n - 1, p.idx + k);
@@ -1050,7 +1050,7 @@ export function aiInputs(p: PodState, td: TrackData, pods: PodState[], time: num
         if (br && dEntC < 52 && takesBranch(p, br)) {
           entrySide = s2.openR ? 1 : -1; entryNear = k < 18;
           idealLat = entrySide * (entryNear ? s2.hw + 6 : t.hw - 2.0);
-          enteringShortcut = true;
+          enteringShortcut = true; entryAlt = br.alt ? br : null;
           break;
         }
       }
@@ -1239,7 +1239,15 @@ export function aiInputs(p: PodState, td: TrackData, pods: PodState[], time: num
   const aimS = at(aimLook);
   const aimLim = enteringShortcut ? aimS.hw + 10 : Math.min(aimS.wallL, aimS.wallR) - P.width - 0.7;
   const aimLat = Math.max(-aimLim, Math.min(aimLim, lat));
-  const tx = aimS.x + aimS.rx * aimLat, tz = aimS.z + aimS.rz * aimLat;
+  let tx = aimS.x + aimS.rx * aimLat, tz = aimS.z + aimS.rz * aimLat;
+  // 2026-12-11 – into a Nebenstrecke: its mouth leaves the main road at about 28°, and where the route turns on to the same side
+  // behind it (a chord across a corner) the aim at the edge of the main road – 11° at most – left the rival 14° short: it drifted
+  // 14 m across the branch and hit the nose of the wedge at 127 m/s (Prismen-Ring, Kristallschlucht-Sprint: 127 → 77 m/s). As soon
+  // as the branch lies further out than that aim at the aiming distance, the rival aims at the branch itself.
+  if (entryAlt) {
+    const b = entryAlt.samples[Math.max(0, Math.min(entryAlt.samples.length - 1, aimLook - aheadOf(entryAlt.mainFrom)))];
+    if (((b.x - aimS.x) * aimS.rx + (b.z - aimS.z) * aimS.rz) * entrySide > aimLat * entrySide) { tx = b.x; tz = b.z; }
+  }
   const desired = Math.atan2(tx - p.pos.x, tz - p.pos.z);
   const diff = wrapAngle(desired - p.yaw);
   let steer = Math.max(-1, Math.min(1, -diff * (denseField ? 4.0 : 3.4) + p.yawRate * 0.16));

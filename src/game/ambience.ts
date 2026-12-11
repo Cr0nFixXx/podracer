@@ -25,9 +25,15 @@
 //                             sailcloth white, turquoise, coral and navy. And beacons beside the open road, the marks of a
 //                             fairway: red with a can on top to the left, green with a cone to the right, each with a lamp
 //                             that flashes twice and pauses. A beacon may stand in the shallows, its foot on the sea bed.
+//   Kristallschluchten (crystal) – the two kinds of site as a camp of crystal prospectors: a drill rig – a machine house under a slim
+//                             tower with a red lamp that flashes –, living capsules (six-sided drums on legs, a ramp down to the
+//                             ground, a lit door), open crates of raw crystal that glow, drums, masts of pale steel with pennants
+//                             in lime, white, teal and copper – the one green thing in a violet world. And way crystals beside
+//                             the open road: single cut crystals, upright in a socket of dark metal with three claws, violet or
+//                             ice blue. Their glow swells and fades in a wave that runs against the race, glints rise round them.
 // `ambienceSpots` says where everything stands (no three.js objects: the node checks run it on every track); `addAmbience` builds it –
 // one merged body, one mesh of what glows, and one instanced mesh each for the pennants, the flames, the lamps, the light the
-// fires throw on the ground and the lumps of the lava fountains or the spores of the glow mushrooms. None of it is a real light (docs/regeln/umwelt.md: the head lamp is the only one). The lamps follow the
+// fires throw on the ground and the lumps of the lava fountains or the spores of the glow mushrooms (the glints of the way crystals are drawn as spores). None of it is a real light (docs/regeln/umwelt.md: the head lamp is the only one). The lamps follow the
 // time of day (`Ambience.setLight`); the fires always burn.
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
@@ -39,9 +45,9 @@ import { DS, mulberry32, type Sample, type TrackData } from './trackBuilder';
 const TSL = TSLmod as any;
 const { abs, cameraPosition, clamp, fract, hash, instanceIndex, instancedBufferAttribute, length, max, mix, oneMinus, positionGeometry, positionLocal, pow, sin, smoothstep, step, time, uniform, uv, varying, vec3 } = TSL;
 
-export type AmbKit = 'camp' | 'ice' | 'lava' | 'jungle' | 'sea';
+export type AmbKit = 'camp' | 'ice' | 'lava' | 'jungle' | 'sea' | 'crystal';
 /** Which world has what. A theme that is not listed gets nothing from this file. */
-export const AMBIENCE: Record<string, AmbKit | undefined> = { desert: 'camp', mesa: 'camp', ice: 'ice', lava: 'lava', jungle: 'jungle', aquilaris: 'sea' };
+export const AMBIENCE: Record<string, AmbKit | undefined> = { desert: 'camp', mesa: 'camp', ice: 'ice', lava: 'lava', jungle: 'jungle', aquilaris: 'sea', crystal: 'crystal' };
 
 /** A camp about every CAMP_STEP metres of road where there is level ground beside it, a lookout about every LOOK_STEP metres of
  *  canyon (graphics setting "Details" from 1.25; below that four of five, three of five or two of five of the same sites). */
@@ -126,13 +132,27 @@ export const BEACON_STEP = 120, BEACON_H: [number, number] = [9, 11.5], BEACON_D
  *  middle (m): not on a steep shore, where half its footing would hang in the air. */
 export const BEACON_SLOPE = 2;
 export const BUOY_R: [number, number] = [1.05, 1.5], BUOY_H: [number, number] = [2.9, 3.9];
+/** Way crystals (kit 'crystal'): one about every STELE_STEP metres of open road, on alternating sides (every second pair below
+ *  "Details" 1.25) · what one shows above the road edge (m; its foot may lie STELE_DOWN m below that edge or STELE_UP m above it;
+ *  behind a row of rocks it shows STELE_OVER m above the rocks, and it does not stand behind rocks higher than POLE_ROCK) · radius
+ *  of the crystal at its foot = STELE_R[0] + STELE_R[1] × its height · it stands on the lowest ground within 1.2 m of its middle –
+ *  and nowhere that lies more than STELE_SLOPE m below the ground AT its middle · the way crystals glow in one colour for
+ *  STELE_RUN in a row, then in the other · their glow swells and fades in a wave of STELE_WAVE metres of road that passes every
+ *  crystal STELE_HZ times a second – it runs AGAINST the race at 60 m/s: a pod at 125 m/s meets a crest every two seconds · glints
+ *  round one crystal. */
+export const STELE_STEP = 72, STELE_H: [number, number] = [5.5, 8], STELE_DOWN = 12, STELE_UP = 3, STELE_OVER = 3, STELE_SLOPE = 2.5, STELE_RUN = 4, STELE_WAVE = 360, STELE_HZ = 1 / 6, STELE_GLINTS = 4;
+export const STELE_R: [number, number] = [0.3, 0.032];
+/** A prospectors' camp (kit 'crystal'): what its drill rig shows above the road (m; above its foot where that lies higher) · a
+ *  living capsule: its floor lies CABIN_FLOOR metres above the ground under it – and as much higher as that ground lies below the
+ *  road edge, HUT_LIFT m at most · height of its walls (m). */
+export const RIG_H: [number, number] = [9.5, 11.5], CABIN_FLOOR: [number, number] = [1.1, 1.6], CABIN_WALL = 2.4;
 
 export type AmbSiteKind = 'camp' | 'lookout';
 /** A site: its kind, the road it stands at (`path` = index in `TrackData.paths`: the main road or a Seitenschlucht, `i` = the sample
  *  there), the side of that road (−1 / 1), its middle (y = ground), the radius of its footprint, its heading (it looks at the road),
  *  how high its tallest thing reaches above `y` (m). */
 export interface AmbSite { kind: AmbSiteKind; path: number; i: number; side: number; x: number; y: number; z: number; r: number; yaw: number; top: number }
-export type AmbItemKind = 'tent' | 'awning' | 'mast' | 'fire' | 'string' | 'jar' | 'dome' | 'pole' | 'bunker' | 'shield' | 'cone' | 'hut' | 'canoe' | 'shroom' | 'sail' | 'buoy' | 'beacon';
+export type AmbItemKind = 'tent' | 'awning' | 'mast' | 'fire' | 'string' | 'jar' | 'dome' | 'pole' | 'bunker' | 'shield' | 'cone' | 'hut' | 'canoe' | 'shroom' | 'sail' | 'buoy' | 'beacon' | 'rig' | 'cabin' | 'ore' | 'stele';
 /** One thing of a site (`site` = index in `sites`; −1 = a marker pole: it belongs to the road, not to a site): (x, y, z) = its foot
  *  on the ground, `yaw` = its heading, `tint` = which colour of the kit.
  *  dome: `w` radius, `h` height (a snow dome, its porch looks along `yaw`) · pole: `h` height, `w` = its place in the running
@@ -143,6 +163,10 @@ export type AmbItemKind = 'tent' | 'awning' | 'mast' | 'fire' | 'string' | 'jar'
  *  hut: `w` half the width of its room, `h` height of its floor above its foot (the stilts; the door looks along `yaw`) · canoe: `w`
  *  its length (it lies along `yaw`) · shroom (`site` −1 like a pole): `w` radius of its cap, `h` height, `yaw` = where it leans to,
  *  `tint` = the colour it glows in (0 jade, 1 violet) + 2 for the big one of a clump, `x2` = the number of its clump ·
+ *  rig: `h` height of its tower, `tint` = the colour of its machine house · cabin: `w` radius of its six-sided room, `h` height
+ *  of its floor above its foot (the legs; the door looks along `yaw`) · ore: `w` size of the crate, `tint` = the colour its
+ *  crystals glow in (bit 0) · stele (`site` −1 like a pole): `h` height, `w` = its place in the wave of light (0 … 1), `tint` = the
+ *  colour it glows in (0 violet, 1 ice blue) ·
  *  tent: `w` radius, `h` height · awning: `w` width (its depth is two thirds of it), `h` height · mast: `h` height, `w` pennants ·
  *  fire: `h` height of the bowl above the ground (a tripod below 3 m, a post above), `w` width of the flame · jar: `w` size ·
  *  string: a string of lamps from (x, y, z) to (x2, y2, z2) – here y is the height of its ends –, `w` = how far it sags. */
@@ -210,7 +234,7 @@ export function ambienceSpots(td: TrackData, heightAt: (x: number, z: number) =>
         if (hi - lo > (rad > 3 ? ITEM_SLOPE : 2) || lo < sea) return null;
         const py = rad > 3 ? (hi + lo) / 2 : lo; if (Math.abs(py - y) > ITEM_DY) return null;
         const dip = Math.max(0, edgeY - py);
-        return item(kind, px, py, pz, yaw + turn, w, kind === 'mast' ? h + dip : kind === 'fire' ? (dip > 2.2 ? dip + FIRE_UP : h) : kind === 'hut' ? h + Math.min(dip, HUT_LIFT) : h, tint, lod);
+        return item(kind, px, py, pz, yaw + turn, w, kind === 'mast' || kind === 'rig' ? h + dip : kind === 'fire' ? (dip > 2.2 ? dip + FIRE_UP : h) : kind === 'hut' || kind === 'cabin' ? h + Math.min(dip, HUT_LIFT) : h, tint, lod);
       };
       const tint = Math.floor(R(0, 4)), flip = rnd() < 0.5 ? -1 : 1, items: (AmbItem & { lod: number })[] = [];
       const mA = put('mast', -R(11, 13), -7, 0.6, 3, R(CAMP_MAST[0], CAMP_MAST[1]), tint), mB = put('mast', R(11, 13), -7, 0.6, 3, R(CAMP_MAST[0], CAMP_MAST[1]), tint + 1);
@@ -250,6 +274,19 @@ export function ambienceSpots(td: TrackData, heightAt: (x: number, z: number) =>
         const f0 = put('fire', -flip * R(4, 5.5), -8, 1.2, R(1.5, 1.9), TRIPOD, 0); if (f0) items.push(f0);
         for (let j = 0, n = 3 + Math.floor(R(0, 3)); j < n; j++) { const jr = put('jar', R(-5, 5), R(1.5, 4), 0.6, R(0.9, 1.3), 0, j, j < 2 ? 0 : 1); if (jr) items.push(jr); }
         const site: AmbSite = { kind: 'camp', path: pathNo, i, side, x, y, z, r: CAMP_R, yaw, top: Math.max(mA.y + mA.h, mB.y + mB.h) - y + 1 };
+        all.push({ site, rank: rnd01(seed, k * 2 + 1), items }); used.push({ x, z, r: CAMP_R });
+        return true;
+      }
+      if (kit === 'crystal') {
+        // a camp of crystal prospectors: a drill rig behind, one or two living capsules on legs, open crates of raw crystal towards
+        // the road, a bowl of embers, drums and crates
+        const rg = put('rig', flip * R(-1.5, 1.5), R(8.5, 10), 2.6, 0, R(RIG_H[0], RIG_H[1]), tint, 0, R(-0.4, 0.4)); if (rg) items.push(rg);
+        const w1 = R(2.7, 3.1), c1 = put('cabin', flip * -R(7, 8.5), R(4, 5.5), 4.4, w1, R(CABIN_FLOOR[0], CABIN_FLOOR[1]), tint + 1, 0, R(-0.4, 0.4)); if (c1) items.push(c1);
+        if (rnd() < 0.7) { const w2 = R(2.3, 2.7), c2 = put('cabin', flip * R(7, 8.5), R(4.5, 6), 4.0, w2, R(CABIN_FLOOR[0], CABIN_FLOOR[1]), tint + 3, 0, R(-0.4, 0.4)); if (c2) items.push(c2); }
+        const f0 = put('fire', R(-1.5, 1.5), -3.5, 1.2, R(1.5, 1.9), TRIPOD, 0); if (f0) items.push(f0);
+        for (let j = 0, n = 2 + Math.floor(R(0, 2)); j < n; j++) { const o = put('ore', (j & 1 ? 1 : -1) * R(2.5, 5.5), R(-2.5, 0), 0.9, R(1.2, 1.6), 0, Math.floor(R(0, 4)), j < 1 ? 0 : 1, R(-0.6, 0.6)); if (o) items.push(o); }
+        for (let j = 0, n = 2 + Math.floor(R(0, 3)); j < n; j++) { const jr = put('jar', R(-5, 5), R(0.5, 3), 0.6, R(0.9, 1.3), 0, j, j < 2 ? 0 : 1); if (jr) items.push(jr); }
+        const site: AmbSite = { kind: 'camp', path: pathNo, i, side, x, y, z, r: CAMP_R, yaw, top: Math.max(mA.y + mA.h, mB.y + mB.h, rg ? rg.y + rg.h + 1 : 0) - y + 1 };
         all.push({ site, rank: rnd01(seed, k * 2 + 1), items }); used.push({ x, z, r: CAMP_R });
         return true;
       }
@@ -441,6 +478,29 @@ export function ambienceSpots(td: TrackData, heightAt: (x: number, z: number) =>
     }
   }
 
+  // way crystals (kit 'crystal'): beside the open main road on alternating sides – not behind a wall, at a mouth, near another road,
+  // in a camp or on a steep bank (STELE_SLOPE). A way crystal stands on the lowest ground under it and is as much taller as that
+  // lies below the road.
+  if (kit === 'crystal') for (let i = 50, n = 0, st = Math.round(STELE_STEP / DS); i < N - 50; i += st, n++) {
+    const s = W(i);
+    if (!openRoad(s) || idxDist(i, td.startIdx) < 40 || (!closed && idxDist(i, td.finishIdx) < 40)) { no('stele: no open road'); continue; }
+    for (const side of n & 1 ? [1, -1] : [-1, 1]) {
+      const rocks = side < 0 ? s.rockL : s.rockR, wall = side < 0 ? s.hL : s.hR;
+      if (wall >= (rocks ? POLE_ROCK : 1.5)) { no(rocks ? 'stele: high rocks' : 'stele: wall'); continue; }
+      let mouth = false; for (let d = -40; d <= 40 && !mouth; d += 8) { const q = W(i + d); if (side < 0 ? q.openL : q.openR) mouth = true; }
+      if (mouth) { no('stele: mouth'); continue; }
+      const l = s.hw + AMB_CLEAR + 1.6, px = s.x + s.rx * side * l, pz = s.z + s.rz * side * l;
+      if (roadGap(px, pz) < AMB_CLEAR) { no('stele: a road'); continue; }
+      if (!roomAt(px, pz, 1.8)) { no('stele: taken'); continue; }
+      const py = ground(px, pz, 1.2), edgeY = s.y - side * s.hw * s.bank;
+      if (heightAt(px, pz) - py > STELE_SLOPE) { no('stele: steep bank'); continue; }
+      if (py > edgeY + STELE_UP || py < edgeY - STELE_DOWN) { no(py > edgeY ? 'stele: above the road' : 'stele: below the road'); continue; }
+      const show = STELE_H[0] + (STELE_H[1] - STELE_H[0]) * rnd01(seed, 61000 + n);
+      poles.push(item('stele', px, py, pz, rnd01(seed, 62000 + n) * 6.283, (i * DS / STELE_WAVE) % 1, Math.max(show, rocks ? wall + STELE_OVER : 0) + Math.max(0, edgeY - py), rnd01(seed, 63000 + Math.floor(n / STELE_RUN)) < 0.5 ? 0 : 1, (n >> 1) & 1)); used.push({ x: px, z: pz, r: 1.8 }); // (lod by PAIRS of candidates: a lower detail keeps both sides of the road)
+      break;
+    }
+  }
+
   const keep = share(detail), rich = detail >= 1.25;
   for (const a of all) {
     if (a.rank >= keep) continue;
@@ -476,6 +536,9 @@ const LOOKS: Record<AmbKit, Look> = {
   // Aquilaris: sailcloth white, turquoise, coral, navy and sand, masts painted white on a foot of grey concrete, lamps in cold
   // white, turquoise, coral and warm white
   sea: { cloth: [[0.86, 0.86, 0.82], [0.06, 0.5, 0.55], [0.86, 0.3, 0.2], [0.08, 0.16, 0.36], [0.8, 0.7, 0.5]], mast: [0.7, 0.72, 0.72], foot: [0.3, 0.32, 0.34], bulbs: [[1.7, 1.95, 2.1], [0.4, 1.7, 1.9], [2.1, 0.75, 0.5], [2.1, 1.5, 0.7]] },
+  // Kristallschluchten: the gear of prospectors in lime, white, teal, copper and graphite – lime is the one colour this violet world
+  // does not have –, masts of pale steel on a dark foot, lamps in lime white, ice blue, warm white and magenta
+  crystal: { cloth: [[0.5, 0.74, 0.12], [0.84, 0.84, 0.88], [0.05, 0.42, 0.46], [0.72, 0.36, 0.12], [0.14, 0.14, 0.18]], mast: [0.52, 0.54, 0.6], foot: [0.18, 0.17, 0.22], bulbs: [[1.6, 2.1, 0.9], [0.5, 1.7, 2.1], [2.1, 1.6, 0.9], [2.0, 0.6, 1.6]] },
 };
 /** a snow dome: its snow, the blocks of its foot and porch · the light in its doorway (not above 2.1) and the lamp over it ·
  *  a marker pole: its two stripes, its lamps (left of the road, right of the road) */
@@ -502,6 +565,14 @@ const GILL: RGB[] = [[0.25, 1.15, 0.8], [0.95, 0.4, 1.25]], SHROOM_GLOW: RGB[] =
  *  green) and the lamps in them · the hull of a boat of the coast guard. Nothing above 2.1. */
 const MARK_WHITE: RGB = [0.84, 0.85, 0.84], MARK_FOOT: RGB = [0.34, 0.35, 0.36], MARK: RGB[] = [[0.72, 0.1, 0.08], [0.06, 0.46, 0.2]], MARK_LAMPS: RGB[] = [[2.1, 0.36, 0.26], [0.3, 2.0, 0.75]];
 const BOAT: RGB = [0.82, 0.84, 0.84];
+/** a way crystal and the raw crystal in a crate (violet, ice blue): they are drawn unlit, every face in its own shade (`facet`) –
+ *  they shine by day as well, so the brightest face is no brighter than a wall in the sun – · the glow round a way crystal · a
+ *  glint · the socket of a way crystal and its claws · a living capsule: its shell, the light in its doorway, the lamp over it ·
+ *  the lamp on a drill rig · a crate of raw crystal. Nothing above 2.1. */
+const GEM: RGB[] = [[0.4, 0.1, 0.82], [0.09, 0.44, 0.9]], GEM_GLOW: RGB[] = [[1.45, 0.55, 2.0], [0.4, 1.35, 2.0]], GLINT: RGB[] = [[1.8, 1.4, 2.1], [1.3, 1.95, 2.1]];
+const SOCKET: RGB = [0.11, 0.1, 0.14], CLAW: RGB = [0.3, 0.3, 0.36], SHELL: RGB = [0.76, 0.76, 0.82], CABIN_GLOW: RGB = [1.3, 0.85, 0.4], CABIN_LAMP: RGB = [2.0, 1.45, 0.75], RIG_LAMP: RGB = [2.1, 0.42, 0.22], CRATE: RGB = [0.17, 0.2, 0.22];
+/** How much of the glow round a way crystal shows by day (1 = as at night). */
+const GEM_DAY = 0.1;
 /** How much of the glow under a mushroom cap / of a spore shows by day (1 = as at night). */
 const SHROOM_DAY = 0.22, SPORE_DAY = 0.3;
 /** How much of a lamp / of the glow of a fire / of a flame shows by day (1 = as at night). */
@@ -537,6 +608,19 @@ export function addAmbience(td: TrackData, group: THREE.Group, disp: Disp, heigh
     n.deleteAttribute('uv'); n.applyMatrix4(m); n.computeVertexNormals();
     const c = new Float32Array(n.attributes.position.count * 3); for (let i = 0; i < c.length; i += 3) { c[i] = col[0]; c[i + 1] = col[1]; c[i + 2] = col[2]; }
     n.setAttribute('color', new THREE.BufferAttribute(c, 3)); list.push(n);
+  };
+  /** like `part` into what glows, but every face gets its own shade of `col` (lit from one fixed side: `lo` in the shade … 1). What
+   *  glows is drawn unlit: this is what shows the facets of a cut crystal. */
+  const facet = (g: THREE.BufferGeometry, col: RGB, m: THREE.Matrix4, lo = 0.3) => {
+    const n = g.index ? g.toNonIndexed() : g; if (n !== g) g.dispose();
+    n.deleteAttribute('uv'); n.applyMatrix4(m); n.computeVertexNormals();
+    const p = n.attributes.position, c = new Float32Array(p.count * 3), a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3();
+    for (let i = 0; i + 2 < p.count; i += 3) {
+      a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 1).sub(a); d.fromBufferAttribute(p, i + 2).sub(a); b.cross(d).normalize();
+      const k = lo + (1 - lo) * (0.5 + 0.5 * (b.x * 0.42 + b.y * 0.56 + b.z * 0.71));
+      for (let j = 0; j < 3; j++) { c[(i + j) * 3] = col[0] * k; c[(i + j) * 3 + 1] = col[1] * k; c[(i + j) * 3 + 2] = col[2] * k; }
+    }
+    n.setAttribute('color', new THREE.BufferAttribute(c, 3)); glows.push(n);
   };
   /** a place in the frame `base`: moved by x, y, z, turned about the vertical by `ry`, then tilted about its own x axis by `rx` */
   const at = (base: THREE.Matrix4, x: number, y: number, z: number, ry = 0, rx = 0) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, 0, 'YXZ')), ONE).premultiply(base);
@@ -758,6 +842,71 @@ export function addAmbience(td: TrackData, group: THREE.Group, disp: Disp, heigh
       part(solids, new THREE.CylinderGeometry(0.2, 0.2, 0.42, 6), IRON, at(B, 0, h + 0.2, 0));
       part(solids, g ? new THREE.ConeGeometry(0.44, 0.8, 6) : new THREE.CylinderGeometry(0.36, 0.36, 0.64, 6), MARK[g], at(B, 0, h + 1.35, 0));
       lamps.push({ x: it.x, y: it.y + h + 0.66, z: it.z, size: 3.0, col: MARK_LAMPS[g], fire: -3 - it.w });
+    } else if (it.kind === 'stele') {
+      // a way crystal: a cut six-sided crystal that tapers, ends in a point and leans a little, in a socket of dark metal that
+      // reaches into the ground, held by three claws. Its glow is a lamp of the wave, glints rise round it.
+      const h = it.h, g = it.tint & 1, r = STELE_R[0] + STELE_R[1] * h, sock = Math.min(1.5, 0.7 + h * 0.05), tip = Math.min(2.6, r * 2.8), id = Math.floor(it.x * 3.1 + it.z * 7.3);
+      const M = at(B, 0, 0, 0, 0, (0.02 + 0.06 * rnd01(seed, 64000 + id)) * Math.min(1, 9 / h)), y0 = sock * 0.4, body = h - y0 - tip;
+      part(solids, new THREE.CylinderGeometry(r * 1.5, r * 1.75, sock + SKIRT, 6), SOCKET, at(B, 0, (sock - SKIRT) / 2, 0));
+      for (let k = 0; k < 3; k++) { const a = k * 2.0944 + 0.52; part(solids, new THREE.BoxGeometry(0.2 + r * 0.25, sock * 0.95, r * 0.55), CLAW, at(B, Math.sin(a) * r * 1.05, sock + sock * 0.3, Math.cos(a) * r * 1.05, a)); }
+      facet(new THREE.CylinderGeometry(r * 0.76, r, body, 6, 1, true), GEM[g], at(M, 0, y0 + body / 2, 0));
+      facet(new THREE.ConeGeometry(r * 0.76, tip, 6, 1, true), dim(GEM[g], 1.3), at(M, 0, h - tip / 2, 0));
+      lamps.push({ x: it.x, y: it.y + h * 0.62, z: it.z, size: 3.5 + h * 0.55, col: GEM_GLOW[g], fire: -5 - it.w });
+      for (let k = 0, ns = detail >= 0.85 ? STELE_GLINTS : Math.round(STELE_GLINTS * 0.5); k < ns; k++) {
+        const u1 = rnd01(seed, 65000 + id * 31 + k), u2 = rnd01(seed, 66000 + id * 31 + k), u3 = rnd01(seed, 67000 + id * 31 + k), az = u2 * 6.283, d = r * (1.3 + 1.4 * u3);
+        spores.push({ x: it.x + Math.sin(az) * d, y: it.y + sock + (h - sock) * (0.15 + 0.75 * u1), z: it.z + Math.cos(az) * d, size: 0.4 + 0.4 * u3, rise: 1 + 2.2 * u2, life: 2.2 + 3 * u1, ph: (k + u1) / ns, sway: 0.25 + 0.45 * u3, col: GLINT[g] });
+      }
+    } else if (it.kind === 'rig') {
+      // a drill rig: a machine house in a colour of the kit that reaches into the ground, an iron band round it and a motor on its
+      // roof; beside the motor a slim four-sided tower with two bands and a crown block, a jib on the crown – and a red lamp on
+      // top that flashes
+      const h = it.h, c = cloth[it.tint % cloth.length], hb = 2.3, tx = 0.55, r0 = 1.05, r1 = 0.34;
+      part(solids, new THREE.BoxGeometry(3.6, hb + SKIRT, 2.7), c, at(B, 0, (hb - SKIRT) / 2, 0));
+      part(solids, new THREE.BoxGeometry(3.72, 0.34, 2.82), IRON, at(B, 0, hb * 0.6, 0));
+      part(solids, new THREE.BoxGeometry(1.0, 0.8, 1.1), IRON, at(B, -1.15, hb + 0.4, 0));
+      part(solids, new THREE.CylinderGeometry(0.11, 0.11, 1.5, 5, 1, true), IRON, at(B, -1.35, hb + 1.5, -0.3));
+      part(solids, new THREE.CylinderGeometry(r1, r0, h - hb, 4, 1, true), look.mast, at(B, tx, hb + (h - hb) / 2, 0, Math.PI / 4));
+      for (const t of [0.34, 0.68]) { const rr = r0 - (r0 - r1) * t + 0.05; part(solids, new THREE.CylinderGeometry(rr, rr + 0.03, 0.32, 4, 1, true), IRON, at(B, tx, hb + (h - hb) * t, 0, Math.PI / 4)); }
+      part(solids, new THREE.BoxGeometry(1.05, 0.5, 1.05), c, at(B, tx, h + 0.22, 0));
+      part(solids, new THREE.BoxGeometry(2.3, 0.16, 0.2), IRON, at(B, tx + 0.75, h + 0.55, 0));
+      part(solids, new THREE.CylinderGeometry(0.05, 0.05, 1.5, 3, 1, true), IRON, at(B, tx + 1.75, h - 0.25, 0));
+      const lp = new THREE.Vector3(tx, h + 1.05, 0).applyMatrix4(B);
+      lamps.push({ x: lp.x, y: lp.y, z: lp.z, size: 2.2, col: RIG_LAMP, fire: -3 - rnd01(seed, 68000 + Math.floor(it.x * 3.1 + it.z * 7.3)) });
+    } else if (it.kind === 'cabin') {
+      // a living capsule: a six-sided drum on four legs – they lift its floor to about the height of the road –, a belly and a roof
+      // that taper, a band in a colour of the kit, a dark door towards the road with the warm light of the room in it, a ramp from
+      // the door down to the ground, a dish on the roof, a lamp over the door
+      const r = it.w, f = it.h, wall = CABIN_WALL, c = cloth[it.tint % cloth.length], ap = r * 0.866, T = Math.PI / 6, y0 = f + 0.6;
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+        part(solids, new THREE.CylinderGeometry(0.11, 0.15, f + 0.4 + SKIRT, 4, 1, true), look.mast, at(B, sx * r * 0.6, (f + 0.4 - SKIRT) / 2, sz * r * 0.6));
+        part(solids, new THREE.ConeGeometry(0.44, 0.24, 5, 1, true), IRON, at(B, sx * r * 0.6, 0.1, sz * r * 0.6));
+      }
+      part(solids, new THREE.CylinderGeometry(r, r * 0.6, 0.6, 6, 1, false), dim(SHELL, 0.6), at(B, 0, f + 0.3, 0, T));
+      part(solids, new THREE.CylinderGeometry(r, r, wall, 6, 1, true), SHELL, at(B, 0, y0 + wall / 2, 0, T));
+      part(solids, new THREE.CylinderGeometry(r * 1.025, r * 1.025, 0.44, 6, 1, true), c, at(B, 0, y0 + wall * 0.26, 0, T));
+      part(solids, new THREE.CylinderGeometry(r * 0.48, r, 0.85, 6, 1, false), dim(SHELL, 0.82), at(B, 0, y0 + wall + 0.425, 0, T));
+      part(solids, new THREE.PlaneGeometry(1.1, 1.8), DOOR, at(B, 0, y0 + 0.95, ap + 0.05));
+      part(glows, new THREE.PlaneGeometry(0.62, 0.95), CABIN_GLOW, at(B, 0, y0 + 1.15, ap + 0.08));
+      for (const a of [-1, 1]) part(glows, new THREE.PlaneGeometry(0.9, 0.42), dim(CABIN_GLOW, 0.8), at(B, a * Math.sin(Math.PI / 3) * (ap + 0.05), y0 + wall * 0.68, Math.cos(Math.PI / 3) * (ap + 0.05), a * Math.PI / 3));
+      const run = Math.max(1.8, (y0 + 0.4) * 1.15), L = Math.hypot(y0 + 0.4, run);
+      part(solids, new THREE.BoxGeometry(1.25, 0.1, L), IRON, at(B, 0, (y0 - 0.4) / 2, ap + run / 2, 0, Math.atan2(y0 + 0.4, run)));
+      part(solids, new THREE.CylinderGeometry(0.06, 0.06, 0.7, 4, 1, true), IRON, at(B, r * 0.18, y0 + wall + 1.2, -r * 0.12));
+      part(solids, new THREE.ConeGeometry(0.62, 0.3, 8, 1, true).rotateX(Math.PI), c, at(B, r * 0.18, y0 + wall + 1.6, -r * 0.12, 0.7, 0.75));
+      const lp = new THREE.Vector3(0, y0 + 2.1, ap + 0.28).applyMatrix4(B);
+      lamps.push({ x: lp.x, y: lp.y, z: lp.z, size: 1.7, col: CABIN_LAMP, fire: 0 });
+    } else if (it.kind === 'ore') {
+      // a crate of raw crystal: an open box with an iron rim, three or four rough crystals stand out of it at odd angles – they
+      // glow, and a soft light lies over the crate
+      const s = it.w, g = it.tint & 1, n = 3 + ((it.tint >> 1) & 1), id = Math.floor(it.x * 3.1 + it.z * 7.3);
+      part(solids, new THREE.BoxGeometry(s * 1.3, s * 0.7, s), CRATE, at(B, 0, s * 0.35 - 0.05, 0));
+      part(solids, new THREE.BoxGeometry(s * 1.36, 0.09, s * 1.06), IRON, at(B, 0, s * 0.66, 0));
+      for (let k = 0; k < n; k++) {
+        const u = rnd01(seed, 69000 + id * 7 + k), v2 = rnd01(seed, 69500 + id * 7 + k), hh = s * (0.55 + 0.6 * u), rr = s * (0.13 + 0.07 * v2);
+        const M = at(B, (k / (n - 1) - 0.5) * s * 0.8, s * 0.5, (v2 - 0.5) * s * 0.4, k * 2.4 + u * 2, 0.12 + 0.42 * v2);
+        facet(new THREE.CylinderGeometry(rr * 0.8, rr, hh, 5, 1, true), GEM[g], at(M, 0, hh / 2, 0));
+        facet(new THREE.ConeGeometry(rr * 0.8, rr * 2.2, 5, 1, true), dim(GEM[g], 1.18), at(M, 0, hh + rr * 1.1, 0));
+      }
+      lamps.push({ x: it.x, y: it.y + s * 1.3, z: it.z, size: 3.0, col: GEM_GLOW[g], fire: -2 });
     } else if (it.kind === 'jar') {
       const s = it.w;
       if (kit === 'jungle') {
@@ -860,9 +1009,12 @@ export function addAmbience(td: TrackData, group: THREE.Group, disp: Disp, heigh
     const lp = instancedBufferAttribute(aPos), lc = varying(instancedBufferAttribute(aCol)), gq = length(uv().sub(0.5)).mul(2.0), ph = varying(hash(instanceIndex));
     // (the fourth value of its colour says what a lamp is: 0 a steady lamp, 1 the glow of a fire, 2 + p one of the running light
     //  of the marker poles, p = its place 0 … 1 in a wave of POLE_WAVE metres, −1 the glow over the crater of a spatter cone,
-    //  −2 the glow under the cap of a glow mushroom, −3 − p the lamp of a beacon or a sea mark, p = 0 … 1 where it is in its
-    //  rhythm: two flashes, then dark)
-    const isFlash = step(lc.w, -2.5), isRun = step(1.5, lc.w), isFire = step(0.5, lc.w).mul(oneMinus(isRun)), isShroom = step(lc.w, -1.5).mul(oneMinus(isFlash)), isLava = step(lc.w, -0.5).mul(oneMinus(isShroom)).mul(oneMinus(isFlash));
+    //  −2 the glow under the cap of a glow mushroom, −3 − p the lamp of a beacon, a sea mark or a drill rig, p = 0 … 1 where it is
+    //  in its rhythm: two flashes, then dark; −5 − p the glow round a way crystal, p = its place 0 … 1 in a wave of STELE_WAVE
+    //  metres)
+    const below = step(lc.w, -2.5), isGem = step(lc.w, -4.5), isFlash = below.mul(oneMinus(isGem)), isRun = step(1.5, lc.w), isFire = step(0.5, lc.w).mul(oneMinus(isRun)), isShroom = step(lc.w, -1.5).mul(oneMinus(below)), isLava = step(lc.w, -0.5).mul(oneMinus(isShroom)).mul(oneMinus(below));
+    // (the wave of the way crystals runs against the race: its crest is where p + t × STELE_HZ is a whole number)
+    const swell = mix(1.0, pow(sin(time.mul(STELE_HZ).sub(lc.w).mul(6.2832)).mul(0.5).add(0.5), 2.0).mul(0.68).add(0.32), isGem);
     const beat = fract(time.mul(BEACON_HZ).sub(lc.w).sub(3.0)), pulse = (at0: number) => oneMinus(smoothstep(0.0, 0.055, abs(beat.sub(at0))));
     const flash = mix(1.0, max(pulse(0.08), pulse(0.08 + BEACON_GAP)).mul(0.94).add(0.06), isFlash);
     const shine = mix(1.0, sin(time.mul(0.7).add(ph.mul(40.0))).mul(0.2).add(0.8), isShroom);
@@ -871,11 +1023,11 @@ export function addAmbience(td: TrackData, group: THREE.Group, disp: Disp, heigh
     const run = mix(1.0, pow(max(sin(lc.w.sub(2.0).sub(time.mul(POLE_HZ)).mul(6.2832)), 0.0), 3.0).mul(0.6).add(0.4), isRun);
     // (a lamp of the running light keeps its size in the picture from POLE_NEAR metres on, out to POLE_FAR × that: the row of
     //  lamps is what shows where the road goes, 300 m ahead it would be a row of single pixels)
-    mat.positionNode = lp.xyz; mat.sizeNode = lp.w.mul(mix(1.0, clamp(length(lp.xyz.sub(cameraPosition)).div(POLE_NEAR), 1.0, POLE_FAR), max(step(1.5, instancedBufferAttribute(aCol).w), step(instancedBufferAttribute(aCol).w, -2.5))));
+    mat.positionNode = lp.xyz; mat.sizeNode = lp.w.mul(mix(1.0, clamp(length(lp.xyz.sub(cameraPosition)).div(POLE_NEAR), 1.0, POLE_FAR), max(step(1.5, instancedBufferAttribute(aCol).w), step(instancedBufferAttribute(aCol).w, -2.5).mul(oneMinus(step(instancedBufferAttribute(aCol).w, -4.5))))));
     // (a lamp shows little by day, the glow of a fire and the running light more; the glow over a crater is as bright by day; the
-    //  glow under a mushroom cap is a soft disc like that of a fire, and faint by day)
-    mat.colorNode = lc.xyz.mul(mix(mix(mix(mix(LAMP_DAY, 1.0, night), mix(GLOW_DAY, 1.0, night), max(isFire, max(isRun, isFlash))), 1.0, isLava), mix(SHROOM_DAY, 1.0, night), isShroom)).mul(flick).mul(run).mul(breathe).mul(shine).mul(flash);
-    mat.opacityNode = pow(max(oneMinus(gq), 0.0), 2.4).mul(0.8).add(oneMinus(smoothstep(0.12, 0.26, gq)).mul(oneMinus(max(isFire, max(isLava, isShroom)))));
+    //  glow under a mushroom cap is a soft disc like that of a fire, and faint by day; so is the glow round a way crystal)
+    mat.colorNode = lc.xyz.mul(mix(mix(mix(mix(mix(LAMP_DAY, 1.0, night), mix(GLOW_DAY, 1.0, night), max(isFire, max(isRun, isFlash))), 1.0, isLava), mix(SHROOM_DAY, 1.0, night), isShroom), mix(GEM_DAY, 1.0, night), isGem)).mul(flick).mul(run).mul(breathe).mul(shine).mul(flash).mul(swell);
+    mat.opacityNode = pow(max(oneMinus(gq), 0.0), 2.4).mul(0.8).add(oneMinus(smoothstep(0.12, 0.26, gq)).mul(oneMinus(max(max(isFire, isGem), max(isLava, isShroom)))));
     const sp = new THREE.Sprite(mat as never); sp.name = 'ambience:lamps'; sp.count = n; sp.frustumCulled = false; sp.renderOrder = 5;
     disp.push(mat); stats.meshes++; stats.tris += 2 * n; group.add(sp);
   }

@@ -109,15 +109,15 @@ A Nebenstrecke that runs open between canyon walls of its own, away from the mai
 _Avoid_: Canyon (that is a walled stretch of the main road), Schlucht alone, Stollen (that one has a roof)
 
 **Rennlager**:
-A race-day camp beside the open main road: Wimpelmasten with a Lichterkette between them and a fire bowl – on Tatooine with a sun awning and round tents, on Ando Prime with Schneekuppeln, drums and crates, on the Vulkanwelt with Schutzbunker, Hitzeschilde, drums and crates (a volcano watch). On the Dschungelmond its place is taken by the Pfahldorf, on Aquilaris by the Küstenwache-Posten.
+A race-day camp beside the open main road: Wimpelmasten with a Lichterkette between them and a fire bowl – on Tatooine with a sun awning and round tents, on Ando Prime with Schneekuppeln, drums and crates, on the Vulkanwelt with Schutzbunker, Hitzeschilde, drums and crates (a volcano watch). On the Dschungelmond its place is taken by the Pfahldorf, on Aquilaris by the Küstenwache-Posten, in the Kristallschluchten by the Schürferlager.
 _Avoid_: Camp, Zeltlager, Dorf (the settlements are landmarks)
 
 **Ausguck**:
-A row of Wimpelmasten with Lichterketten and fire baskets on the rim of a canyon or a Seitenschlucht (Tatooine, Ando Prime, Vulkanwelt, Dschungelmond) – what a pod down in the canyon sees against the sky.
+A row of Wimpelmasten with Lichterketten and fire baskets on the rim of a canyon or a Seitenschlucht (Tatooine, Ando Prime, Vulkanwelt, Dschungelmond, Kristallschluchten) – what a pod down in the canyon sees against the sky.
 _Avoid_: Wachturm (Oovo IV), Tribüne (the built grandstands)
 
 **Wimpelmast**, **Lichterkette**:
-A mast (wood on Tatooine, metal on Ando Prime and the Vulkanwelt, bamboo on the Dschungelmond, painted white on Aquilaris) with two or three pennants · a sagging wire with coloured lamps between two masts. The lamps glow faintly by day and burn at night.
+A mast (wood on Tatooine, metal on Ando Prime and the Vulkanwelt, bamboo on the Dschungelmond, painted white on Aquilaris, pale steel in the Kristallschluchten) with two or three pennants · a sagging wire with coloured lamps between two masts. The lamps glow faintly by day and burn at night.
 _Avoid_: Fahnenmast, Girlande
 
 **Schneekuppel**:
@@ -203,6 +203,34 @@ _Avoid_: Boje alone, Leuchtbake (that one stands beside the road)
 **Leuchtbake**:
 A beacon beside the open main road of Aquilaris, about every 120 m, sides alternating as in a fairway: red with a can on the left of the direction of travel, green with a cone on the right. White column on a concrete footing, two bands, a gallery, top mark and lamp; its foot may stand in the shallows. Its lamp flashes twice per period.
 _Avoid_: Bake alone (the beacons on the road border), Leuchtturm, Schneestange
+
+**Prismen-Ring**:
+The circuit of the Kristallschluchten (`prism`, added 2026-12-11): the six-sided cross-section of a rock crystal, driven counter-clockwise, with a Wendel at its east and its west corner.
+_Avoid_: Prisma alone, Kristall-Ring, Hexagon
+
+**Wendel**:
+A stretch where the main road winds round in a helix – a full turn or more – and passes over or under itself (Prismen-Ring: 420° to the left on a tightening radius, 46 m up or down). The Flusswendel of the Kronendach-Ring is one.
+_Avoid_: Helix (in UI text), Spirale, Schleife (that is any loop of a track)
+
+**Schürferlager**:
+The camp of crystal prospectors beside the open main road of the Kristallschluchten – the Rennlager of that world: a Bohrturm, one or two Wohnkapseln, Kristallkisten, a bowl of embers, drums and crates, masts of pale steel with lime, white, teal, copper and graphite pennants.
+_Avoid_: Rennlager (in the Kristallschluchten), Mine, Bergwerk (that is Oovo IV), Camp
+
+**Bohrturm**:
+The drill rig of a Schürferlager: a machine house, a slim four-sided tower with two iron bands, crown block and jib, a red lamp on top that flashes twice and pauses.
+_Avoid_: Bohrinsel, Förderturm, Mast
+
+**Wohnkapsel**:
+The living capsule of a Schürferlager: a six-sided drum on four legs with a coloured band, a lit door, a ramp and a dish.
+_Avoid_: Container, Hütte, Kuppel
+
+**Kristallkiste**:
+An open crate of glowing raw crystal in a Schürferlager.
+_Avoid_: Kiste alone (the plain crates), Erzkiste
+
+**Wegkristall**:
+A single cut six-sided crystal, upright in a dark metal socket with three claws, beside the open main road of the Kristallschluchten – violet or ice blue; its glow swells and fades in a wave that runs against the race. Something made, not a natural crystal.
+_Avoid_: Kristall alone, Kristallcluster (the natural decor), Stele (in UI text), Leuchtbake
 
 **Polarlicht**:
 The curtains of green and violet light in the night sky of Ando Prime; they come and go with the stars.

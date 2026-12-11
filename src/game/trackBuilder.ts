@@ -155,7 +155,7 @@ export const TRACK_SCALE = 1.3;
  *  first draft of the rebuilt Dschungelfluss-Sprint 1.1 km before it, on the viaduct: a bridge 108 m wide. Now width and place come
  *  from the same spline parameter. The tracks below were laid out with the old reading – lakes, forks of the Nebenstrecken and set
  *  pieces are tuned to where their flats lie –, so they keep it, bit for bit. Take a track off this list only when you rebuild it. */
-export const LEGACY_WIDTHS: ReadonlySet<string> = new Set(['boonta', 'frost', 'magma', 'dunepass', 'oovo', 'crystal', 'malastare', 'mosespa', 'howler', 'methane', 'executioner', 'ashfall']);
+export const LEGACY_WIDTHS: ReadonlySet<string> = new Set(['boonta', 'frost', 'magma', 'dunepass', 'oovo', 'malastare', 'mosespa', 'howler', 'methane', 'executioner', 'ashfall']);
 function controlPoints(def: TrackDef): { pts: { x: number; z: number; y: number; w: number }[]; map: number[] } {
   const raw = !!(globalThis as { NO_EXPAND?: boolean }).NO_EXPAND, sc = raw ? 1 : TRACK_SCALE;
   const base = def.pts.map(([x, z, y, w]) => ({ x: x * 100 * sc, z: z * 100 * sc, y, w: w * WIDTH_SCALE }));

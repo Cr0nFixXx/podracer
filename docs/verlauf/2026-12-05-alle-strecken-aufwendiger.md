@@ -15,7 +15,7 @@ Vorlage sind die beiden Oovo-IV-Strecken (Protokoll [Next-Gen-Grafik und Oovo IV
 | Vulkanwelt | Magma-Inferno, Aschefall-Sprint (neu) | **fertig** (Commit `5455540`) |
 | Dschungelmond | Dschungelfluss-Sprint, Kronendach-Ring (neu) | **fertig** (Commit `07607b9`); Kronendach-Ring am 2026-12-11 als „Krone" neu gezeichnet (Abschnitt unten) |
 | Aquilaris | Aquilaris-Küstenlauf, Hufeisenriff-Sprint (neu) | **fertig** (`5cfebcd`, gepusht) – danach **Pause** auf Wunsch des Nutzers, beendet am 2026-12-11 („mach weiter") |
-| Kristallschluchten | Kristall-Sprint + neuer Rundkurs | offen |
+| Kristallschluchten | Kristallschlucht-Sprint, Prismen-Ring (neu) | **fertig** (2026-12-11, Commit nach `6f1cf5a`, nicht gepusht) |
 | Malastare | Malastare-100, Methan-Derby | offen |
 
 ## Entscheidungen (ohne Rückfrage getroffen – der Auftrag lief am Stück)
@@ -55,6 +55,10 @@ Vorlage sind die beiden Oovo-IV-Strecken (Protokoll [Next-Gen-Grafik und Oovo IV
 | Umriss des Kronendach-Rings (2026-12-11) | **Krone**: eine Basis am Fluss, drei Zacken mit einer Schleife auf jeder Spitze | der Nutzer will je Strecke einen eigenen, klar unterscheidbaren Umriss; die drei Schleifen in einer Reihe lagen wie der Boonta-Kessel als liegende Acht |
 | Länge des Kronendach-Rings | von 14,7 auf 15,6 km | die Täler zwischen den Zacken wurden vertieft, damit beide Nebenstrecken etwa 1,5 km erreichen |
 | Hochbahn des Kronendach-Rings | kreuzt ÜBER die Hauptstrecke, statt im Tal zu bleiben | jeder Kandidat im Tal lief entweder lange 36 m neben der Hauptstrecke her oder hatte an der Einmündung eine Kurve von 70–80 m |
+| Kristallschlucht-Sprint (2026-12-11) | 13,6 km statt 8,9 km, die Abkürzung entfällt, die Kristallhöhle rückt vor das Ziel, eigener Umriss **Spitzbogen mit Querbalken** | „wie Oovo IV" und ein Umriss, der keiner anderen Strecke gleicht |
+| Neuer Rundkurs der Kristallschluchten | **Prismen-Ring** (`prism`): Sechseck mit zwei inneren Wendeln, Startfeld auf der Südostseite, Spiegelsee vor der Westwendel, beide Sprünge auf dem Plateau; sein Stollen schlängelt sich absichtlich (Verhältnis 0,88), damit der Gewinn bei etwa 3 s bleibt | eigener Name; der Querschnitt eines Bergkristalls passt zur Welt |
+| Lenkung der Gegner an Gabelungen | **im Spielcode für alle Strecken geändert** (`physics.ts → aiInputs`): ein Gegner, der auf eine Nebenstrecke abbiegt, zielt auf die Nebenstrecke selbst | an der Südgabelung des Prismen-Rings flog er in die Nase des Keils (127 → 77 m/s); nach der Änderung verloren sieben Gabelungen ihren Wandkontakt, keine bekam einen |
+| Bausatz der Kristallschluchten | **Schürferlager** und **Wegkristalle** statt noch mehr natürlicher Kristalle; Limette als Farbe der Lager; die Welle der Wegkristalle läuft gegen das Rennen | die Welt hat schon natürliche Kristalle (Deko, Bodendecker, Wahrzeichen) – am Weg steht deshalb etwas GEMACHTES; Limette ist die eine Farbe, die diese violette Welt nicht hat |
 | Arbeitsweise | Prüfungen und Doku laufen über **Opus-Subagenten**, Entwurf und Spielcode bleiben in der Hauptsitzung – **Entscheidung des Nutzers** vom 2026-12-08: „nutze für die checks/doku Opus subagents." | – |
 
 ## Werkzeuge und Builder (für alle Welten)
@@ -62,8 +66,8 @@ Vorlage sind die beiden Oovo-IV-Strecken (Protokoll [Next-Gen-Grafik und Oovo IV
 - **Planer `tools/ci/altplan.ts`** (neu): sucht zu einer Strecke Nebenstrecken, die alle Regeln des Builders einhalten, und misst auf Wunsch ihren Zeitgewinn. `forks=1` listet, wo Rampen, Lücken, Tunnel, Schluchten, offene Flächen, Gabelungen, Seen und Set-Pieces der gebauten Strecke wirklich liegen (der Builder verschiebt Rampen und Set-Pieces). Aufruf: `docs/regeln/tests.md`.
 - **Pfeiltafel und Flutlicht für alle Welten** (`prison.ts`: `addPrison(…, withTowers = false)`): die Tafel steht neben der offenen Fahrbahn, sonst auf dem Schluchtrand (höchstens 40 m über der Fahrbahn), sonst an einem Ausleger unter einer Brücke; findet sich im üblichen Abstand kein Platz, näher oder weiter weg. `World.setLight(k)` (jedes Bild aus `Game.lightLevel`) dimmt das Flutlicht am Tag.
 - **`tools/ci/routeRun.ts`**: `routeRun(…, trace)` ruft je Bild eine Funktion auf – so ließ sich finden, wo ein Gegner auf der Hauptstrecke 5 s verliert (Rotor).
-- **Modul `src/game/ambience.ts`** (neu): was nur eine Welt am Streckenrand hat. `ambienceSpots` (rein, ohne three.js – die Unit-Prüfungen rechnen es für jede Strecke) sagt, wo etwas steht; `addAmbience` baut es. Bausätze je Thema (`AMBIENCE`): `camp` für Tatooine, `ice` für Ando Prime, `lava` für die Vulkanwelt, `jungle` für den Dschungelmond, `sea` für Aquilaris.
-- **Neue Strecken stehen am Ende von `TRACKS`** (`ashfall` Index 13, `canopy` Index 14, `reef` Index 15). In `tools/ci/unit.ts` braucht jede neue Strecken-ID einen Eintrag in der Karte `want` der Linsen-Prüfung; die Startfeld-Schleife läuft seit der Vulkanwelt über `TRACKS.length` statt über 13.
+- **Modul `src/game/ambience.ts`** (neu): was nur eine Welt am Streckenrand hat. `ambienceSpots` (rein, ohne three.js – die Unit-Prüfungen rechnen es für jede Strecke) sagt, wo etwas steht; `addAmbience` baut es. Bausätze je Thema (`AMBIENCE`): `camp` für Tatooine, `ice` für Ando Prime, `lava` für die Vulkanwelt, `jungle` für den Dschungelmond, `sea` für Aquilaris, `crystal` für die Kristallschluchten.
+- **Neue Strecken stehen am Ende von `TRACKS`** (`ashfall` Index 13, `canopy` Index 14, `reef` Index 15, `prism` Index 16). In `tools/ci/unit.ts` braucht jede neue Strecken-ID einen Eintrag in der Karte `want` der Linsen-Prüfung; die Startfeld-Schleife läuft seit der Vulkanwelt über `TRACKS.length` statt über 13.
 
 ## Tatooine
 ### Was gebaut wurde
@@ -329,4 +333,82 @@ Der Nutzer will je Strecke einen eigenen, klar unterscheidbaren Umriss. Der alte
 - „Ultra" und Bildrate am Gaming-PC.
 - `npm run build` / `npm run build:web` (Abschlussschritt des Auftrags).
 - Die 150-s-Simulation nach der Korrektur der Pilze.
+- Von Hand gefahren ist nichts.
+
+## Kristallschluchten (2026-12-11)
+### Was gebaut wurde
+1. **Kristallschlucht-Sprint** (`crystal`, Index 7, Sprint; neu gezeichnet, 13,64 km, 2 Kreuzungen): ein **Spitzbogen mit Querbalken** – durch das Herz des Bogens, in einer weiten Schleife hinauf auf die Flanke, über den Gipfel und wieder hinab; zweimal über bzw. unter der eigenen Bahn. 61 Kontrollpunkte, Maßstab 0,9 (vorher 17 Punkte, 8,9 km). Spiegelsee im Herz des Bogens, die Kristallhöhle mit Abzweig vor dem Ziel. Die alte Abkürzung entfällt (`shortcuts: []`). **Seitenschlucht** und **Stollen** als Nebenstrecken. Nicht mehr in `LEGACY_WIDTHS`.
+2. **Prismen-Ring** (`prism`, **neu**, Index 16 am Ende von `TRACKS`, Rundkurs – der fehlende Rundkurs der Kristallschluchten; **das Spiel hat jetzt 17 Strecken**): der sechseckige Querschnitt eines Bergkristalls, gegen den Uhrzeigersinn gefahren; die Südhälfte in der Schlucht, die Nordhälfte auf dem Plateau. An der Ost- und der Westecke windet sich die Straße durch eine innere **Wendel** (420° nach links: 210° auf einem Radius von 2,2 Einheiten, 210° auf 1,4 Einheiten) 46 m hinauf und über die eigene Bahn bzw. hinab und unter ihr hindurch. 73 Kontrollpunkte, Maßstab 0,95. Die Runde: Startfeld auf der Südostseite → Ostwendel → Plateauseite mit Sprung 1 und der Gabelung des Stollens → Oberseite mit Sprung 2 und dem Kristallfeld → Nordwestseite mit der Einmündung und dem Spiegelsee → Westwendel → Südwestseite mit Felsbrocken und der Gabelung der Seitenschlucht → Unterseite mit der Höhle → Einmündung → Ziel. **Stollen** (schlängelt sich absichtlich) und **Seitenschlucht**.
+3. **Lenkung der Gegner an Gabelungen** (`physics.ts → aiInputs`, wirkt auf JEDE Strecke): wo eine Nebenstrecke gleich hinter ihrer Mündung auf die Seite dreht, von der sie abging (eine Sehne über eine Ecke), zielte der Gegner auf den Rand der Hauptstrecke (höchstens 11°), während die Mündung mit etwa 28° abgeht – er trieb 14 m quer über die Nebenstrecke und traf die Nase des Keils (127 → 77 m/s; ebenso in der Seitenschlucht des Bogens: langsamster 81 m/s). Weder der Sprung vor der Gabelung noch das `rmin` des Planers – die Mündung baut der Builder. Bild für Bild gefunden mit der Notizdatei `_fork.ts`. **Behoben:** während ein Gegner auf eine Nebenstrecke einfährt (`entryAlt`), zielt er auf die Nebenstrecke selbst, sobald sie im Zielabstand weiter außen liegt als das alte Ziel. Danach an der Nase 0,6 m neben der Mitte statt 7,0 m, kein Tempoverlust. Vorher / nachher: Tabelle unter „Zahlen".
+4. **Bausatz `crystal`** (`ambience.ts`, `AMBIENCE.crystal = 'crystal'`) – **Schürferlager** statt Rennlager, die Lager von Kristallschürfern: ein **Bohrturm** (`rig`: Maschinenhaus in einer Farbe des Bausatzes, schlanker vierseitiger Turm mit zwei Eisenbändern, Turmrolle und Ausleger, oben eine rote Lampe, die zweimal blitzt und pausiert – Lampenart −3 − p wie eine Bake; so viel höher, wie sein Fuß tiefer liegt, `RIG_H` 9,5–11,5 m über der Fahrbahn), ein bis zwei **Wohnkapseln** (`cabin`: sechseckige Trommel auf vier Beinen, wie eine Pfahlhütte um höchstens `HUT_LIFT` angehoben, Boden `CABIN_FLOOR` 1,1–1,6 m, Wände `CABIN_WALL` 2,4 m, ein Band in einer Farbe des Bausatzes, erleuchtete Tür, Rampe, Schüssel), offene **Kristallkisten** mit Rohkristallen (`ore`: leuchtende Kristalle, sanftes Glühen in Lampenart −2), eine Glutschale, Fässer und Kisten, Masten aus hellem Stahl. `LOOKS.crystal`: Tuch Limette, Weiß, Petrol, Kupfer, Graphit; Lampen Limettenweiß, Eisblau, Warmweiß, Magenta. Ausgucke wie auf den anderen Welten.
+5. **Wegkristalle** (`stele`, `site: −1`): ein einzelner geschliffener sechsseitiger Kristall, aufrecht in einem Sockel aus dunklem Metall mit drei Klauen, violett oder eisblau (in Folgen von `STELE_RUN` 4 in einer Farbe), etwa alle `STELE_STEP` 72 m offener Hauptstrecke, abwechselnd links und rechts, `AMB_CLEAR` + 1,6 m jenseits des Fahrbahnrands. Er zeigt sich `STELE_H` 5,5–8 m über dem Fahrbahnrand. Sein Leuchten ist eine Lampe der **neuen Lampenart −5 − p**: es schwillt an und ab in einer Welle von `STELE_WAVE` 360 m, die jeden Kristall `STELE_HZ` 1/6 mal je Sekunde erreicht und mit 60 m/s **gegen das Rennen** läuft (ein Pod mit 125 m/s trifft alle zwei Sekunden einen Kamm); um jeden steigen `STELE_GLINTS` 4 Funkel auf (gezeichnet mit dem Sporen-Mesh). Nicht an einer Böschung steiler als `STELE_SLOPE` 2,5 m.
+6. **Facetten und Helligkeit:** was leuchtet, ist unbeleuchtet gezeichnet (`MeshBasicMaterial`), ein geschliffener Kristall wäre also eine flache Farbe – die neue Hilfsfunktion `facet` gibt jeder Fläche ihre eigene Schattierung (von einer festen Seite beleuchtet, 0,3 … 1). Der erste Wurf (Farbe [0,92, 0,5, 1,3], am Tag 28 % Leuchten) ergab weiße Obelisken mit Hof vor dem Sonnendunst – gegen die Vorgabe „keine Überbelichtung". Jetzt `GEM` [0,4, 0,1, 0,82] / [0,09, 0,44, 0,9], Spitze × 1,3, am Tag `GEM_DAY` 10 %.
+7. **Regeln** gelernt und in `docs/regeln/` eingetragen (2026-12-11): `strecken.md` – offene Flächen und Kreuzungsstrecken an Eckbögen, Reihenfolge der Böden, Seebecken auf einer Steigung, Felsbrocken nicht an Gabelungen und Startpunkten der Messung, Bausatz `crystal`, Lampenarten · `physik-steuerung.md` – Gegner zielen an einer Gabelung auf die Nebenstrecke · `tests.md` – neue Prüfungen, Notizdateien, Indizes.
+
+### Zahlen
+| Strecke | Länge | Nebenstrecke | Länge / umgangen | Gewinn (Pod 0 / 3 / 7) |
+|---|---|---|---|---|
+| Kristallschlucht-Sprint | 13,64 km (N = 6828) | Seitenschlucht | 2278 m / 2708 m (0,84), Hauptstrecke 3058 … 4412 | +4,2 / +3,8 / +3,9 s |
+| | | Stollen | 2379 m / 2708 m (0,88), Hauptstrecke 4698 … 6052 | +3,2 / +2,9 / +2,8 s |
+| Prismen-Ring | 13,10 km (N = 6558) | Stollen | 2537 m / 2888 m (0,88), Hauptstrecke 1728 … 3172 | +2,7 / +2,7 / +2,7 s |
+| | | Seitenschlucht | 2301 m / 2688 m (0,86), Hauptstrecke 5008 … 6352 | +2,9 / +2,9 / +3,0 s |
+
+- Alle vier Nebenstrecken: 0 Wandkontakte (`tools/ci/routes`). Höhlenabzweig: Sprint −1,2 … −1,8 s, Prismen-Ring −1,4 … −1,8 s.
+- **Kristallschlucht-Sprint:** Brücken 2879–3009 und 6108–6237, Unterführungstunnel 513–633 und 1535–1654 · Standardtunnel 160–324 und 1816–2028 · Kristallhöhle 6367–6629 (Abzweig Hauptstrecke 6389 … 6608) · Rampen 1427–1444 und 5428–5445 (Sprünge 130 m / 114 m bei voller Fahrt, 162 / 139 m mit Boost) · Spiegelsee 809–1063 · Set-Pieces Felsbogen 394, Rotor 1775, Schleuse 2826.
+- **Prismen-Ring:** Ostwendel – offene Unterführung 711–820, Brücke 1307–1438 · Westwendel – Brücke 4000–4133, Unterführungstunnel 4613–4733 · Standardtunnel 1840–2039 und 2884–3039 · Höhle 5583–5845 (Abzweig Hauptstrecke 5605 … 5824) · Rampen 1500–1517 und 2110–2127 (Sprünge 92 m / 108 m, mit Boost 99 / 123 m) · Spiegelsee 3279–3566 vor der Westwendel · Kristallfeld 2260–2555 auf der Oberseite · Set-Pieces Schleuse 361, Felsbogen 2641, Rotor 3646.
+- **Umrisse** (`outlineSim`, σ = 2): Kristallschlucht-Sprint am nächsten Mos-Espa-Arena 0,570 · Prismen-Ring am nächsten Methan-Derby 0,417 – weit unter der Zwillingsmarke von etwa 0,8. Die ähnlichsten Paare insgesamt unverändert: Frostspalt ↔ Dschungelfluss 0,853, Dünenpass ↔ Henker 0,759.
+- **Lenkung an Gabelungen, vorher → nachher** (Pod 0, Gewinn; Wandkontakte nur wo vorhanden):
+
+| Strecke | Nebenstrecke | vorher | nachher |
+|---|---|---|---|
+| Boonta-Kessel | Seitenschlucht | +3,2 s (1 ×, langsamster 75 m/s) | +4,7 s (0 ×, 120 m/s) |
+| | Hochbahn | +3,2 s | +3,3 s |
+| Frostspalt | beide | +2,4 / +3,7 s | unverändert |
+| Magma-Inferno | Stollen | +2,3 s (1 ×) | unverändert (1 ×) |
+| | Hochbahn | +3,2 s | +3,4 s |
+| Dünenpass | Seitenschlucht | +2,1 s (1 ×) | +2,5 s (0 ×) |
+| | Stollen | +3,5 s | +3,6 s |
+| Oovo IV | Hochbahn | +2,6 s (2 ×) | +3,3 s (2 ×, langsamster 57 m/s) |
+| | Stollen | +3,4 s | +3,4 s |
+| Mos-Espa-Arena | Hochbahn | +1,9 s (1 ×) | +2,9 s (0 ×) |
+| | Stollen | +1,9 s | +2,0 s |
+| Heulerschlucht | Hochbahn | +3,3 s | +3,6 s |
+| | Stollen | +2,4 s (1 ×) | +3,5 s (0 ×) |
+| Henker | Stollen | +2,5 s (1 ×) | unverändert (1 ×) |
+| | Hochbahn | +4,4 s (1 ×) | +4,9 s (0 ×) |
+| Aschefall | Seitenschlucht | +4,0 s (1 ×) | +4,5 s (0 ×) |
+| | Hochbahn | +4,5 s | +5,0 s |
+| Dschungelfluss | Hochbahn | +1,7 s | +1,3 s |
+| | Seitenschlucht | +4,5 s (1 ×) | +5,2 s (0 ×) |
+| Kronendach | Hochbahn | +2,7 s | +2,8 s |
+| | Stollen | +2,5 s (1 ×) | +2,6 s (1 ×) |
+| Küstenlauf | Seeröhre | +2,8 s | +2,8 s |
+| | Seebrücke | +2,2 s | +2,1 s |
+| Hufeisenriff | beide | +3,0 / +2,6 s | unverändert |
+
+  Sieben Gabelungen verloren ihren Wandkontakt, keine bekam einen; jeder Gewinn bleibt in der Grenze der Unit-Prüfung von 1–6 s. Jetzt außerhalb des Ziels von 2–5 s: Seitenschlucht des Dschungelfluss-Sprints +5,2 s, Hochbahn des Aschefall-Sprints +5,0 s (am Rand), Hochbahn des Dschungelfluss-Sprints +1,3 s → `TODO.md`.
+- **Bausatz `crystal`** (wie die Unit-Prüfung misst, ohne belegte Flächen): 8 Draw-Calls (die Grenze: Körper, Leuchten, Wimpel, Flammen, Feuerschein, Feuerschein additiv, Lampen, Sporen) · Kristallschlucht-Sprint 51 735 Dreiecke bei Details 1,6 (19 940 bei 0,4) · Prismen-Ring 48 642 (12 157 bei 0,4) · je 21 Schürferlager, 10 / 7 Ausgucke, 130 / 131 Wegkristalle (einer je 82 / 77 m offener Strecke). Helligkeit: Leuchten 1,50, Lampen 2,10, Funkel 2,10 – nichts über 2,1.
+- 150-s-Simulation: Sprint – kein Ausfall, Seitenschlucht 6 × genommen (6 × am Ende verlassen), Stollen 7 × / 7 × (der Schnitt von 90 m/s ist das Ende des Sprints vor 150 s; der 45-s-Lauf zeigt 123 m/s) · Prismen-Ring – kein Ausfall, Schnitt 134 m/s, langsamster 123 m/s, Stollen 12 × (10 × am Ende verlassen), Seitenschlucht 6 × / 6 ×.
+
+### Was der Bau gelehrt hat
+1. **Offene Flächen an Eckbögen:** ein Segment kommt nicht in Frage, wenn es oder ein Nachbar eine Kreuzungsstrecke ist; zwei Segmente i und i + 2, die sich auf 135 m nähern, zählen als kreuzend – so jedes Segment eines Eckbogens mit Sehnen unter 135 m, und die lange Gerade daneben wird nie eine offene Fläche (Prismen-Ring: die Flächen landeten auf den schrägen Seiten). Abhilfe: zwei zusätzliche Kontrollpunkte zwischen Bogen und Gerade oder Bogensehnen ab 135 m.
+2. **Reihenfolge der Böden:** `open: ['mirror', 'crystal']` – der ebene Spiegelsee bekommt den längsten sauberen breiten Lauf, das Kristallfeld den nächsten.
+3. **Ein Seebecken liegt auf der mittleren Höhe seines Laufs:** auf einer Steigung lag es 12 m unter der Straße davor und dahinter (Prismen-Ring) – Straße davor und dahinter mit Kontrollpunkten festhalten, Seepunkte von Hand korrigieren.
+4. **Rampen brauchen ebene Fahrbahn:** auf dem Spitzbogen rückte die erste Rampe auf ein ebenes Stück vor der zweiten Unterführung.
+5. **Felsbrocken nicht an Gabelung, Einmündung oder Startpunkt einer Messung:** „12–15 Wandkontakte" in der Seitenschlucht des Bogens waren ein Pod, der in einem Felsbrocken gestartet war.
+
+### Geprüft
+- `npm run check` grün: Typecheck, **252 Unit-Prüfungen** (vorher 250, davon 4 rot, bis sie angepasst waren), Pod-Audit, Simulation aller 17 Strecken (45 s) „All tracks passed".
+- Unit-Prüfungen angepasst: `ALT_TODO` = `['malastare', 'methane']`; `prism` in der Karte `want` der Linsen-Prüfung; Breiten-Prüfung: `crystal` und `prism` nicht mehr in `LEGACY_WIDTHS` (11 IDs übrig), mindestens 6 neu gebaute Strecken.
+- Neue Unit-Prüfungen: „ambience: Kristallschluchten – a camp of crystal prospectors …" und „ambience: Kristallschluchten – way crystals line the open main road …"; die allgemeine Bausatz-Prüfung zählt `cabin` als großes Teil; die Draw-Call-Prüfung kennt `ambience:spores` auf `crystal` (Anzahl = Wegkristalle × `STELE_GLINTS`); die Helligkeits-Prüfung deckt den Bausatz ab.
+- Die Prüfung „alts: a rival sent onto a Nebenstrecke …" hat eine neue Regel „enters without touching the wedge": von 60 Samples vor `mainFrom` bis Sample 80 der Nebenstrecke behält der Gegner ≥ 85 % seines Tempos (`ENTRY_KEEP`) und berührt keine Wand und kein Hindernis – im Routen-Lauf von Pod 0 auf jeder Nebenstrecke jeder Strecke. Bekannte Ausnahmen `ENTRY_TODO = ['frost:2', 'magma:2']` (Seitenschlucht des Frostspalts behält 80 %, keine Wand; Stollen des Magma-Inferno 69 % mit einem Wandkontakt, nur Pod 0); die Prüfung schlägt fehl, sobald eine davon sauber einfährt. Sie ließ sich nicht erst rot zeigen (dazu hätte es das alte `physics.ts` gebraucht).
+- Im Harness (Bilder gesehen): der Sprint bei Tag (Start mit dem Kristallbogen, das Herz des Bogens mit dem See, die Schleuse, der Gipfel), ein Schürferlager bei Tag und bei Nacht (Lichterkette, Feuerschein, erleuchtete Türen, Glühen der Kisten), Wegkristalle bei Tag (beide Farben, Facetten sichtbar, nach der Korrektur keine Überbelichtung) und bei Nacht (weicher Hof), der Prismen-Ring bei Tag (Startfeld, Kristallstraße, Plateau, See voraus, Westwendel mit ihrer Brücke).
+
+### Nicht geprüft
+- Der Prismen-Ring bei Nacht und seine Wendeln von oben.
+- Die Welle der Wegkristalle in Bewegung (nur Standbilder).
+- Der Bausatz bei niedrigen Details im Bild (nur Zahlen).
+- Bildrate auf irgendeinem Rechner (Ziel des Nutzers: RTX 4090 auf „Ultra" – hier nur Dreiecke und Draw-Calls).
+- `npm run build` / `npm run build:web` (Abschlussschritt des Auftrags).
+- Warum 2 von 12 Gegnern den Stollen des Prismen-Rings in der 150-s-Simulation nicht an seinem Ende verließen.
 - Von Hand gefahren ist nichts.
