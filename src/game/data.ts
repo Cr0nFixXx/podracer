@@ -426,15 +426,27 @@ export const TRACKS: TrackDef[] = [
     ],
   },
   {
-    id: 'malastare', name: 'Malastare-100-Sprint', planet: 'Malastare', theme: 'malastare', type: 'sprint', difficulty: 4, setPieces: { rotor: [0.4], gate: [0.72] },
-    desc: 'Dugs Heimatwelt: Methan-Dunst, Raffinerie-Schleusen, Dampfquellen und drei Schanzen über Sumpfschluchten.',
-    pts: [[0,0,0,34],[5,1,2,30],[9,3,6,24],[10,7,10,22],[8,10,6,26],[10,13,2,30],[14,13,-2,24],[17,11,-6,22],[20,12,-4,28],[22,15,0,24],[20,18,4,22],[23,21,6,26],[27,20,2,30],[30,22,0,34]],
-    canyons: [[0.1, 0.24], [0.46, 0.58], [0.74, 0.86]],
-    ramps: [{ at: 0.3, len: 36, h: 2.6, gap: 44 }, { at: 0.64, len: 30, h: 2.3, gap: 0 }, { at: 0.9, len: 36, h: 2.6, gap: 46 }],
-    shortcuts: [6],
-    obstacles: [[0.36, 0.44, 10], [0.66, 0.74, 8]],
+    // 2026-12-11 – redrawn as a square spiral, the pipe run of a refinery (it was a zigzag of 14 points with one shortcut, no
+    // Nebenstrecke): start in the north-west, east along the top (jump 1), then five right-hand corners of 90° inwards – south (a canyon,
+    // the swamp on the lower half of the east side), west (the viaduct over the way out), north (a canyon, the rotor), east across the
+    // methane lake in the heart (the longest segment of the track) – and straight out to the south: jump 2, down into a trench, under the
+    // own road (the only crossing), jump 3 behind the tunnel, the finish. Every corner is an arc of two chords of 179 m: a chord under
+    // 135 m would count as a crossing span and keep the lake off the neighbouring straight. Nebenstrecken: the gantry ('deck') is the chord
+    // of the first corner – it climbs over the second leg and joins it from outside; the gallery ('mine') is the chord of the third corner.
+    // No shortcut. The gate stands behind the grid, the rotor behind the gallery's merge.
+    id: 'malastare', name: 'Malastare-100-Sprint', planet: 'Malastare', theme: 'malastare', type: 'sprint', difficulty: 4, setPieces: { gate: [0.035], rotor: [0.647] },
+    desc: 'Die Rohrtrasse einer Raffinerie als eckige Spirale: fünf rechte Winkel nach innen, über den Methansee im Herzen und unter der eigenen Bahn hindurch ins Ziel – die Hochbahn schneidet die erste Ecke, der Stollen die dritte.',
+    pts: [[0,0,20.6,34],[2.25,0,20,26],[4.32,0,28.1,26],[5.4,0,20.5,26],[6.48,0,20.6,26],[7.65,0,20.6,26],[9.9,0,29,26],[11.7,0,30.4,26],[13.05,0,33.9,26],[14.4,0,37.7,26],[16.2,0,39.3,26],[18,0,34.4,26],[19.8,0,24.2,26],[21.07,0.53,16.1,26],[21.6,1.8,10.2,26],[21.6,4.05,7.5,26],[21.6,6.3,9.6,26],[21.6,7.65,9.5,26],[21.6,8.55,8,26],[21.6,9.45,5.6,26],[21.6,11.25,-0.3,26],[21.6,13.5,-3.4,26],[21.6,18,19.6,26],[21.6,19.8,25.2,26],[21.07,21.07,25.5,26],[19.8,21.6,21.7,26],[18.45,21.6,11.3,26],[17.1,21.6,10.6,26],[15.75,21.6,9.8,26],[14.85,21.6,16.1,26],[13.95,21.6,24.4,26],[13.05,21.6,26.2,26],[11.7,21.6,26.7,26],[9.9,21.6,21.6,26],[8.55,21.6,13.9,26],[7.2,21.6,4.9,26],[5.93,21.07,-2.7,26],[5.4,19.8,-7.1,26],[5.4,17.55,-8.5,26],[5.4,15.3,-7.8,26],[5.4,13.95,-9.8,26],[5.4,13.05,-12.4,26],[5.4,12.15,-15.8,26],[5.4,10.8,-20.7,26],[5.4,9.45,-23.7,26],[5.4,8.1,-23.1,26],[5.93,6.83,-19,26],[7.2,6.3,-12.5,26],[8.37,6.3,-1.9,26],[14.13,6.3,2.5,26],[15.3,6.3,-0.7,26],[16.57,6.83,2,26],[17.1,8.1,4.5,26],[17.1,9.18,-9.1,26],[17.1,10.35,-9.4,26],[17.1,11.52,-9.5,26],[17.1,12.78,0.8,26],[17.1,15.3,-17.6,26],[17.1,18.45,-30.1,26],[17.1,21.6,-21.1,26],[17.1,22.95,-21.1,26],[17.1,23.62,-21.1,26],[17.1,24.3,-21.1,26],[17.1,24.98,-23.8,26],[17.1,25.65,-34,26],[17.1,26.46,-38.6,26],[17.1,27.27,-36.4,26],[17.1,28.08,-23.6,26],[17.1,28.89,-21.1,26],[17.1,29.7,-21.1,34]],
+    canyons: [[0.224, 0.262], [0.557, 0.6], [0.866, 0.915]],
+    ramps: [{ at: 0.0585, len: 36, h: 2.6, gap: 44 }, { at: 0.814, len: 36, h: 2.6, gap: 44 }, { at: 0.9424, len: 30, h: 2.3, gap: 0 }],
+    shortcuts: [],
+    obstacles: [[0.075, 0.1, 6], [0.3, 0.325, 6], [0.84, 0.862, 5]],
     arches: 7,
-    hazards: [[0.08, 0.95, 10]],
+    hazards: [[0.08, 0.95, 12]],
+    alts: [
+      { kind: 'deck', hw: 13, pts: [[11.996,0,0],[12.78,0.49,24.5],[13.94,0.89,25],[15.08,1.37,26.5],[16.08,2.08,28.5],[16.88,3,30],[17.6,4,30.5],[18.41,4.93,30.5],[19.4,5.65,42.5],[20.51,6.2,58.5],[21.15,6.53,62.5],[21.57,6.81,61],[21.89,7.13,55],[22.21,7.84,53.5],[22.1,9.05,38],[21.6,9.824,0]] },
+      { kind: 'mine', hw: 13, pts: [[14.98,21.6,0],[14.22,21.08,10],[13.24,20.48,8],[12.22,19.95,6],[11.12,19.59,3.5],[10,19.33,1],[8.88,19.06,-1],[7.83,18.61,-2.5],[7.04,17.78,-3],[6.68,16.7,-3],[6.57,15.55,-3],[6.53,14.4,-2.5],[6.39,13.26,-2.5],[5.95,12.2,-3],[5.4,11.447,0]] },
+    ],
   },
   {
     // A roller coaster in front of Mos Espa (2026-12-05): a helix east of the first canyon (bridge over its own tunnel at (15.05, 7.4)), a
@@ -473,16 +485,27 @@ export const TRACKS: TrackDef[] = [
     ],
   },
   {
-    // High-speed refinery overpass crossover at (11, 10.5)
-    id: 'methane', name: 'Methan-Derby', planet: 'Malastare', theme: 'malastare', type: 'circuit', difficulty: 3, setPieces: { bridge: [0.22], gate: [0.5], rotor: [0.8] },
-    desc: 'Breite Highspeed-Bögen und Raffinerie-Überführungen über Methan-Felder: Geysire brechen im Takt aus.',
-    pts: [[0,0,0,44],[8,0,2,40],[13.5,2,4,32],[15.5,6,8,30],[14,9.5,16,30],[11.5,10.5,18,30],[7.5,10.8,18,30],[5,14,10,30],[7.5,17.5,4,32],[12.5,17,-4,30],[14.5,14,-10,28],[11.2,12.5,-14,28],[10.6,7.8,-14,28],[13.5,5.5,-6,30],[18.5,8,2,30],[20.5,13,6,30],[18,18,6,32],[11,20,4,34],[4,18.5,2,32],[-0.5,14,0,30],[-2,8.5,2,34],[-1,3,0,40]],
-    canyons: [[0.14, 0.22], [0.72, 0.82]],
-    ramps: [{ at: 0.72, len: 36, h: 2.6, gap: 44 }, { at: 0.9, len: 30, h: 2.3, gap: 0 }],
-    shortcuts: [15],
-    obstacles: [[0.08, 0.16, 6]],
-    arches: 5,
+    // 2026-12-11 – redrawn as a cross, four arms of a refinery (it was an oval of 22 points with one shortcut, no Nebenstrecke): the
+    // road runs round the outline of a plus sign – at the end of every arm it turns back in two corners of 90° (234 m of straight between
+    // them), in every notch between two arms it turns the other way. Start on the south arm heading north (a jump behind the grid), the
+    // methane lake on the south side of the east arm (the longest segment of the lap), the boom bridge at the east end, the north arm
+    // with the gate at its end and the second jump behind it, down a canyon to the swamp on the north side of the west arm, the rotor at
+    // the west end, back along the south arm. The road never crosses itself. Nebenstrecken: the side canyon ('gorge') is the chord of the
+    // north-east notch; the gantry ('deck') is the chord of the south-west notch – it climbs over the south arm and joins it from outside.
+    // No shortcut. Every arm end but the one with the grid carries one set piece; none of them stands beside a bypassed stretch.
+    id: 'methane', name: 'Methan-Derby', planet: 'Malastare', theme: 'malastare', type: 'circuit', difficulty: 3, setPieces: { bridge: [0.21], gate: [0.457], rotor: [0.711] },
+    desc: 'Ein Kreuz aus vier Raffinerie-Armen: Kehre an jedem Ende, rechter Winkel in jeder Kerbe – über den Methansee und durch den Sumpf; Seitenschlucht und Hochbahn schneiden je eine Kerbe ab.',
+    pts: [[2.7,12.6,-3,34],[2.7,10.8,-3.1,26],[2.7,9.18,-3,26],[2.7,8.1,-3,26],[2.7,7.02,0.5,26],[2.7,5.76,5.5,26],[2.7,4.5,8.9,26],[3.23,3.23,10.6,26],[4.5,2.7,11.1,26],[5.67,2.7,13.7,26],[12.78,2.7,-11.8,26],[13.95,2.7,-19.5,26],[15.22,2.17,-22.1,26],[15.75,0.9,-22.9,26],[15.75,-0.9,-22.3,26],[15.22,-2.17,-20.6,26],[13.95,-2.7,-19.1,26],[12.6,-2.7,-17.1,26],[11.25,-2.7,-16.1,26],[10.35,-2.7,-15.8,26],[9.27,-2.7,-15.7,26],[7.65,-2.7,-15.4,26],[6.03,-2.7,-13.8,26],[4.5,-2.7,-10.1,26],[3.23,-3.23,-5.9,26],[2.7,-4.5,0,26],[2.7,-6.12,9.2,26],[2.7,-7.74,18.3,26],[2.7,-9.36,25.6,26],[2.7,-10.35,28.7,26],[2.7,-11.25,30.4,26],[2.7,-12.15,31,26],[2.7,-13.14,30.7,26],[2.7,-13.95,29.7,26],[2.17,-15.22,25.8,26],[0.9,-15.75,21.5,26],[-0.9,-15.75,16.7,26],[-2.17,-15.22,14.4,26],[-2.7,-13.95,13.2,26],[-2.7,-12.87,12.1,26],[-2.7,-11.79,12,26],[-2.7,-10.71,12,26],[-2.7,-9.63,12.1,26],[-2.7,-8.19,7.6,26],[-2.7,-6.75,0.9,26],[-2.7,-5.49,-5.5,26],[-2.7,-4.5,-10.6,26],[-3.23,-3.23,-15.8,26],[-4.5,-2.7,-20,26],[-5.67,-2.7,-23,26],[-7.38,-2.7,-25.1,26],[-12.78,-2.7,-0.3,26],[-13.95,-2.7,3.6,26],[-15.22,-2.17,6.6,26],[-15.75,-0.9,7.7,26],[-15.75,0.9,7,26],[-15.22,2.17,5.7,26],[-13.95,2.7,4.7,26],[-12.6,2.7,4.7,26],[-11.25,2.7,5.5,26],[-10.35,2.7,6.6,26],[-9.27,2.7,8,26],[-7.65,2.7,10,26],[-6.03,2.7,10.5,26],[-4.5,2.7,8.9,26],[-3.23,3.23,5,26],[-2.7,4.5,-0.6,26],[-2.7,6.12,-8.3,26],[-2.7,7.74,-15.7,26],[-2.7,9.36,-21.3,26],[-2.7,10.35,-23.3,26],[-2.7,11.25,-24.1,26],[-2.7,12.15,-23.8,26],[-2.7,13.14,-22.4,26],[-2.7,13.95,-20.6,26],[-2.17,15.22,-16.6,26],[-0.9,15.75,-12.3,26],[0.9,15.75,-7.6,26],[2.17,15.22,-5.3,26],[2.7,13.95,-3.7,26]],
+    canyons: [[0.268, 0.3], [0.36, 0.392], [0.53, 0.575], [0.79, 0.82], [0.855, 0.885]],
+    ramps: [{ at: 0.027, len: 36, h: 2.6, gap: 44 }, { at: 0.507, len: 36, h: 2.6, gap: 44 }],
+    shortcuts: [],
+    obstacles: [[0.275, 0.29, 6], [0.545, 0.56, 5], [0.795, 0.81, 6], [0.935, 0.948, 5]],
+    arches: 6,
     hazards: [[0.1, 0.95, 14]],
+    alts: [
+      { kind: 'gorge', hw: 13, pts: [[11.879,-2.7,0],[11.09,-3.19,-7.5],[9.99,-3.64,-5.5],[9.1,-4.41,-3.5],[8.54,-5.47,-2],[7.84,-6.42,0],[6.79,-6.97,2],[5.66,-7.36,3.5],[4.77,-8.13,5.5],[4.39,-9.25,7.5],[4.02,-10.38,9],[3.24,-11.28,11],[2.7,-12.024,0]] },
+      { kind: 'deck', hw: 13, pts: [[-12.059,2.7,0],[-11.28,3.21,-5],[-10.12,3.56,-4],[-9.02,4.05,-2],[-8.09,4.82,0],[-7.29,5.72,2],[-6.47,6.6,3.5],[-5.49,7.31,3.5],[-4.41,7.84,14],[-3.3,8.33,29],[-2.83,8.61,29],[-2.36,9.07,29],[-2,10.2,20],[-2.21,11.38,4.5],[-2.7,12.155,0]] },
+    ],
   },
   {
     // 2026-12-05 – rebuilt: down from the orbital deck into the pit. The loop crosses its own road at (15, 7.4): the leg 4→5 runs

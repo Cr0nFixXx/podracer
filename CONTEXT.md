@@ -109,15 +109,15 @@ A Nebenstrecke that runs open between canyon walls of its own, away from the mai
 _Avoid_: Canyon (that is a walled stretch of the main road), Schlucht alone, Stollen (that one has a roof)
 
 **Rennlager**:
-A race-day camp beside the open main road: Wimpelmasten with a Lichterkette between them and a fire bowl – on Tatooine with a sun awning and round tents, on Ando Prime with Schneekuppeln, drums and crates, on the Vulkanwelt with Schutzbunker, Hitzeschilde, drums and crates (a volcano watch). On the Dschungelmond its place is taken by the Pfahldorf, on Aquilaris by the Küstenwache-Posten, in the Kristallschluchten by the Schürferlager.
+A race-day camp beside the open main road: Wimpelmasten with a Lichterkette between them and a fire bowl – on Tatooine with a sun awning and round tents, on Ando Prime with Schneekuppeln, drums and crates, on the Vulkanwelt with Schutzbunker, Hitzeschilde, drums and crates (a volcano watch). On the Dschungelmond its place is taken by the Pfahldorf, on Aquilaris by the Küstenwache-Posten, in the Kristallschluchten by the Schürferlager, on Malastare by the Pumpstation.
 _Avoid_: Camp, Zeltlager, Dorf (the settlements are landmarks)
 
 **Ausguck**:
-A row of Wimpelmasten with Lichterketten and fire baskets on the rim of a canyon or a Seitenschlucht (Tatooine, Ando Prime, Vulkanwelt, Dschungelmond, Kristallschluchten) – what a pod down in the canyon sees against the sky.
+A row of Wimpelmasten with Lichterketten and fire baskets on the rim of a canyon or a Seitenschlucht (Tatooine, Ando Prime, Vulkanwelt, Dschungelmond, Kristallschluchten, Malastare) – what a pod down in the canyon sees against the sky.
 _Avoid_: Wachturm (Oovo IV), Tribüne (the built grandstands)
 
 **Wimpelmast**, **Lichterkette**:
-A mast (wood on Tatooine, metal on Ando Prime and the Vulkanwelt, bamboo on the Dschungelmond, painted white on Aquilaris, pale steel in the Kristallschluchten) with two or three pennants · a sagging wire with coloured lamps between two masts. The lamps glow faintly by day and burn at night.
+A mast (wood on Tatooine, metal on Ando Prime and the Vulkanwelt, bamboo on the Dschungelmond, painted white on Aquilaris, pale steel in the Kristallschluchten, weathered steel on Malastare) with two or three pennants · a sagging wire with coloured lamps between two masts. The lamps glow faintly by day and burn at night.
 _Avoid_: Fahnenmast, Girlande
 
 **Schneekuppel**:
@@ -231,6 +231,30 @@ _Avoid_: Kiste alone (the plain crates), Erzkiste
 **Wegkristall**:
 A single cut six-sided crystal, upright in a dark metal socket with three claws, beside the open main road of the Kristallschluchten – violet or ice blue; its glow swells and fades in a wave that runs against the race. Something made, not a natural crystal.
 _Avoid_: Kristall alone, Kristallcluster (the natural decor), Stele (in UI text), Leuchtbake
+
+**Pumpstation**:
+The station of the methane workers beside the open main road of Malastare – the Rennlager of that world: two Wimpelmasten with a Lichterkette, a Fackelturm in place of the third mast, one or two Kugeltanks, one or two Ventilkreuze, drums and crates. Its fire is the flame on the Fackelturm – it has no ember bowl.
+_Avoid_: Rennlager (on Malastare), Raffinerie (the refinery is the theme, not a site), Pumpe alone
+
+**Fackelturm**:
+The flare stack of a Pumpstation: a tapering pipe of dark rusty steel on a concrete foot, with struts, a gallery under the tip and a flared burner on which an orange flame burns; a knock-out drum stands beside it.
+_Avoid_: Schornstein, Lava-Schlot (the hazard on the road), Gasfackel (that one is small and blue)
+
+**Kugeltank**:
+A ball tank of a Pumpstation on six legs, with a band round its middle, a ladder and a valve dome with an amber lamp; on low ground it stands high like a water tower.
+_Avoid_: Tank alone, Gastank, Kessel
+
+**Ventilkreuz**:
+A valve of a Pumpstation: a pipe on a concrete sleeper, the valve with a lime hand wheel, and a post with a green or amber pressure light facing the road.
+_Avoid_: Ventil alone, Hahn, Schieber
+
+**Gasfackel**:
+A small blue methane flame on a pipe out of a concrete cone beside the open main road of Malastare, about every 72 m on alternating sides. It belongs to the road, not to a site.
+_Avoid_: Fackelturm (that is part of a Pumpstation), Fackel alone, Gasflamme
+
+**Irrlicht**:
+A small blue flame of marsh gas that burns ON a lake basin of Malastare – the swamp and the methane lake –, over the road and out on the liquid beyond its edge.
+_Avoid_: Sumpflicht, Leuchtspore (that is the Dschungelmond), Gasfackel
 
 **Polarlicht**:
 The curtains of green and violet light in the night sky of Ando Prime; they come and go with the stars.

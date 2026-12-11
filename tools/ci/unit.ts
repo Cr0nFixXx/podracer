@@ -20,7 +20,7 @@ import { ciRoster } from './roster';
 import { routeRun } from './routeRun';
 import { takesBranch } from '../../src/game/physics';
 import { ALT_END, ALT_GRADE, ALT_SEP, LEGACY_WIDTHS, MINE_ROOF, TUBE_ROOF } from '../../src/game/trackBuilder';
-import { addAmbience, ambienceSpots, AMBIENCE, AMB_CLEAR, CONE_DOWN, CONE_GROW, CONE_H, CONE_MAX, CONE_OFF, CONE_R, CONE_SLOPE, CONE_SPARKS, CONE_STEP, CONE_UP, LAVA_NEAR, RIM_DEEP_LAVA, HUT_FLOOR, HUT_LIFT, BEACON_DOWN, BEACON_H, BEACON_OVER, BEACON_SLOPE, BEACON_STEP, BEACON_UP, BUOY_H, BUOY_R, SEA_DRY, SHROOM_SLOPE, CABIN_FLOOR, RIG_H, STELE_DOWN, STELE_H, STELE_OVER, STELE_GLINTS, STELE_SLOPE, STELE_STEP, STELE_UP, SHROOM_SPORES, SHROOM_STEP, SHROOM_WIDE, type AmbItem, POLE_DOWN, POLE_H, POLE_OVER, POLE_ROCK, POLE_STEP, POLE_UP, CAMP_DOWN, CAMP_MAST, CAMP_UP, FIRE_UP, ITEM_DY, ITEM_SLOPE, LOOK_WALL, RIM_BACK, RIM_DEEP, RIM_LEAN, RIM_MAST, SKIRT, TRIPOD } from '../../src/game/ambience';
+import { addAmbience, ambienceSpots, AMBIENCE, AMB_CLEAR, CONE_DOWN, CONE_GROW, CONE_H, CONE_MAX, CONE_OFF, CONE_R, CONE_SLOPE, CONE_SPARKS, CONE_STEP, CONE_UP, LAVA_NEAR, RIM_DEEP_LAVA, HUT_FLOOR, HUT_LIFT, BEACON_DOWN, BEACON_H, BEACON_OVER, BEACON_SLOPE, BEACON_STEP, BEACON_UP, BUOY_H, BUOY_R, SEA_DRY, SHROOM_SLOPE, CABIN_FLOOR, RIG_H, STELE_DOWN, STELE_H, STELE_OVER, STACK_FLAME, STACK_H, TANK_LEGS, TANK_R, VENT_DOWN, VENT_FLAME, VENT_H, VENT_OVER, VENT_SLOPE, VENT_STEP, VENT_UP, WISP_FLAME, WISP_STEP, WISP_OFF, WISP_SHORE, STELE_GLINTS, STELE_SLOPE, STELE_STEP, STELE_UP, SHROOM_SPORES, SHROOM_STEP, SHROOM_WIDE, type AmbItem, POLE_DOWN, POLE_H, POLE_OVER, POLE_ROCK, POLE_STEP, POLE_UP, CAMP_DOWN, CAMP_MAST, CAMP_UP, FIRE_UP, ITEM_DY, ITEM_SLOPE, LOOK_WALL, RIM_BACK, RIM_DEEP, RIM_LEAN, RIM_MAST, SKIRT, TRIPOD } from '../../src/game/ambience';
 import { addPrison, prisonSpots, newSearch, stepSearch, sweepPoint, CATCH, RIM_MAX, SEARCH_REACH, SPOT_R, TOWER_EDGE, TOWER_STEP, TOWER_TOP, type SearchState } from '../../src/game/prison';
 import { ZG_AXIS, ZG_EXIT_FROM, ZG_REACH, aiInputs, applyDamage, bodyToWorld, collidePods, hullWorld, kill, manualReset, podParams, respawn, stepPod, tickRespawn, vaultOver, worldToBody, FX_NONE, HOVER, RESET_COOLDOWN, RESET_WAIT, VAULT_CLAMP, type PodState } from '../../src/game/physics';
 import { ACTIONS, KEY_PRESETS, defaultPad, normalizeKeys, normalizePad, type KeyMap, type PadMap } from '../../src/game/keymap';
@@ -2923,15 +2923,13 @@ test('bridges: a canyon wall comes down before a bridge begins and rises again b
 });
 
 // ===== Nebenstrecken (2026-12-05) – long alternative routes drawn by the designer (`TrackDef.alts`): a gantry on piers, a gallery in the rock =====
-const ALT_TRACKS = TRACKS.filter(t => t.alts?.length);
+const ALT_TRACKS = TRACKS; // (every track has its Nebenstrecken)
 const altsOf = (id: string) => trackOf(id).paths.filter(p => p.alt);
 const aiOf = (o: Partial<NonNullable<PodState['ai']>>) => ({ skill: 0.6, speedF: 1, lineOff: 0, takeShortcut: false, boostUntil: 0, repairMode: false, noiseT: 0, rubber: 1, ...o }) as NonNullable<PodState['ai']>;
 
-// 2026-12-05, later that day: every world gets Nebenstrecken (gantry, gallery, gorge) – `ALT_TODO` names the tracks that still wait for
-// theirs; the list is deleted when it is empty.
-const ALT_TODO = ['malastare', 'methane'];
+// 2026-12-05, later that day: every world gets Nebenstrecken (gantry, gallery, gorge, sea tube) – since 2026-12-11 every track has its two.
 test('alts: every track has two Nebenstrecken of two different kinds (gantry, gallery, gorge) – every one a track defines is built, forks from the main road and comes back to it', () => {
-  eq(TRACKS.filter(t => !t.alts?.length).map(t => t.id).join(), ALT_TODO.join(), 'tracks without Nebenstrecken:');
+  eq(TRACKS.filter(t => !t.alts?.length).map(t => t.id).join(), '', 'tracks without Nebenstrecken:');
   for (const def of ALT_TRACKS) {
     const td = trackOf(def.id), alts = altsOf(def.id), N = td.N, M = td.main.samples;
     eq(alts.map(p => p.alt).sort().join(), def.alts!.map(a => a.kind).sort().join(), `${def.id}: kinds built –`);
@@ -3352,10 +3350,12 @@ test('ambience: every track of a world with a kit gets camps on level ground bes
     }
     for (const it of sp.items) {
       if (it.kind === 'string') { const L = Math.hypot(it.x2 - it.x, it.y2 - it.y, it.z2 - it.z); ok(L > 6 && L < 34 && it.w > 0.8 && it.w < 3, `${what} a string of lamps is ${L.toFixed(1)} m long and sags ${it.w.toFixed(1)} m`); continue; }
+      // (a will-o'-the-wisp of Malastare floats over the road and the liquid of a lake basin at its level – its own check: „Malastare – gas flares …")
+      if (it.kind === 'wisp') continue;
       let gap = 1e9; for (const p of td.paths) for (const q of p.samples) { const g = Math.hypot(q.x - it.x, q.z - it.z) - q.hw; if (g < gap) gap = g; }
       ok(gap >= AMB_CLEAR - 0.01, `${what} a ${it.kind} stands ${gap.toFixed(1)} m from a road`);
       // (a tent and an awning stand half way between the highest and the lowest ground under them, their walls reach below that)
-      const g0 = h(it.x, it.z), big = it.kind === 'tent' || it.kind === 'awning' || it.kind === 'dome' || it.kind === 'bunker' || it.kind === 'hut' || it.kind === 'sail' || it.kind === 'cabin';
+      const g0 = h(it.x, it.z), big = it.kind === 'tent' || it.kind === 'awning' || it.kind === 'dome' || it.kind === 'bunker' || it.kind === 'hut' || it.kind === 'sail' || it.kind === 'cabin' || it.kind === 'tank';
       // (a spatter cone stands on the lowest ground under it, at most CONE_SLOPE × its height below its middle)
       ok(big ? Math.abs(it.y - g0) <= ITEM_SLOPE / 2 + 0.01 && SKIRT >= ITEM_SLOPE / 2 : it.y <= g0 + 0.01 && it.y >= g0 - (it.kind === 'cone' ? CONE_SLOPE * it.h + 0.01 : 2.51), `${what} a ${it.kind} (${it.h.toFixed(1)} m high) has its foot ${(it.y - g0).toFixed(1)} m off the ground`);
       // (on the Vulkanwelt a camp stands beyond the trench beside every road: all its things LAVA_NEAR metres from every road edge, its middle 8 m more)
@@ -3516,16 +3516,22 @@ test('ambience: Dschungelmond – glow mushrooms stand in clumps of one big one 
     ok(left >= 30 && right >= 30 && glow[0] >= 15 && glow[1] >= 15, `${what} ${left} clumps on the left, ${right} on the right, ${glow[0]} jade and ${glow[1]} violet`);
   }
 });
-test('ambience: Dschungelmond, Aquilaris and Kristallschluchten – nothing of their kits that glows is brighter than 2.1 (where the bloom starts): the glow mesh, the lamps and the spores, at night', () => {
+test('ambience: Dschungelmond, Aquilaris, Kristallschluchten and Malastare – nothing of their kits that glows is brighter than 2.1 (where the bloom starts): the glow mesh, the lamps and the spores, at night; on Malastare the faces of the pressure lights in the glow mesh, drawn unlit and so by day too, are no brighter than ≈ 1.0 – a wall in the sun', () => {
   // (the colours are read off what addAmbience builds: the vertex colours of the glow mesh, and the colour attributes the colour nodes of the instanced lamps and spores read)
   const attrsOf = (root: unknown) => { const out: { itemSize: number; array: ArrayLike<number>; count: number }[] = [], seen = new Set<unknown>(); const walk = (o: unknown, depth: number) => { if (!o || typeof o !== 'object' || seen.has(o) || depth > 40) return; seen.add(o); const a = o as { isInstancedBufferAttribute?: boolean; isNode?: boolean; itemSize: number; array: ArrayLike<number>; count: number }; if (a.isInstancedBufferAttribute) { out.push(a); return; } if (!a.isNode && !Array.isArray(o)) return; for (const v of Object.values(o)) walk(v, depth + 1); }; walk(root, 0); return out; };
-  for (const def of TRACKS.filter(t => AMBIENCE[t.theme] === 'jungle' || AMBIENCE[t.theme] === 'sea' || AMBIENCE[t.theme] === 'crystal')) {
+  for (const def of TRACKS.filter(t => AMBIENCE[t.theme] === 'jungle' || AMBIENCE[t.theme] === 'sea' || AMBIENCE[t.theme] === 'crystal' || AMBIENCE[t.theme] === 'refinery')) {
     const td = trackOf(def.id), group = new GPU3.Group(), disp: { dispose: () => void }[] = [], what = `${def.id}:`;
     const amb = addAmbience(td, group as never, disp, prisonGround(def.id), 1.6, 5381 + td.N); amb.setLight(1);
     const glow = group.children.find(o => o.name === 'ambience:glow') as unknown as { geometry: GPU3.BufferGeometry } | undefined;
     ok(glow, `${what} no glow mesh`);
     const c = glow!.geometry.getAttribute('color'); let top = 0; for (let k = 0; k < c.count * 3; k++) top = Math.max(top, c.array[k]);
     ok(top > 1 && top <= 2.1, `${what} the glow mesh is ${top.toFixed(2)} bright at its brightest`);
+    if (AMBIENCE[def.theme] === 'refinery') {
+      // (the glow mesh of Malastare: the embers in the fire bowls of the lookouts – [1.5, 0.42, 0.1], a fire – and the faces of the pressure lights)
+      let face = 0, faces = 0; for (let k = 0; k < c.count; k++) { const r = c.array[k * 3], g = c.array[k * 3 + 1], b = c.array[k * 3 + 2]; if (Math.abs(r - 1.5) < 1e-3 && Math.abs(g - 0.42) < 1e-3 && Math.abs(b - 0.1) < 1e-3) continue; faces++; face = Math.max(face, r, g, b); }
+      if (process.env.DEBUG) console.log(`    ${what} ${faces} vertices of the glow mesh that are no ember, ${face.toFixed(2)} at the brightest`);
+      ok(faces > 0 && face >= 0.9 && face <= 1.01, `${what} the faces of the pressure lights (unlit, shown the same by day) are ${face.toFixed(2)} bright at the brightest (${faces} vertices)`);
+    }
     for (const name of AMBIENCE[def.theme] === 'jungle' || AMBIENCE[def.theme] === 'crystal' ? ['ambience:lamps', 'ambience:spores'] : ['ambience:lamps']) {
       const o = group.children.find(q => q.name === name) as unknown as { material: { colorNode: unknown } } | undefined;
       ok(o, `${what} no ${name}`);
@@ -3536,12 +3542,13 @@ test('ambience: Dschungelmond, Aquilaris and Kristallschluchten – nothing of t
     }
   }
 });
-test('roads: a widened stretch of road (an open flat) never lies on a bridge or an underpass – on every track that reads its widths off the spline (all but LEGACY_WIDTHS, which holds only tracks that exist and none of the Dschungelmond, of Aquilaris or of the Kristallschluchten)', () => {
+test('roads: a widened stretch of road (an open flat) never lies on a bridge or an underpass – on every track that reads its widths off the spline (all but LEGACY_WIDTHS, which holds only tracks that exist and none of the Dschungelmond, of Aquilaris, of the Kristallschluchten or of Malastare)', () => {
   const ids = new Set(TRACKS.map(t => t.id));
   ok([...LEGACY_WIDTHS].every(id => ids.has(id)), `LEGACY_WIDTHS names a track that does not exist: ${[...LEGACY_WIDTHS].filter(id => !ids.has(id)).join()}`);
-  ok(['jungle', 'canopy', 'aquilaris', 'reef', 'crystal', 'prism'].every(id => !LEGACY_WIDTHS.has(id)), 'a rebuilt track (Dschungelmond, Aquilaris, Kristallschluchten) reads its widths the old way');
+  ok(['jungle', 'canopy', 'aquilaris', 'reef', 'crystal', 'prism', 'malastare', 'methane'].every(id => !LEGACY_WIDTHS.has(id)), 'a rebuilt track (Dschungelmond, Aquilaris, Kristallschluchten, Malastare) reads its widths the old way');
+  eq(LEGACY_WIDTHS.size, 9, 'tracks that read their widths the old way:');
   const fresh = TRACKS.filter(t => !LEGACY_WIDTHS.has(t.id));
-  ok(fresh.length >= 6, `only ${fresh.length} tracks read their widths off the spline`);
+  ok(fresh.length >= 8, `only ${fresh.length} tracks read their widths off the spline`);
   for (const def of fresh) {
     // (an open flat as tools/ci/sim.ts counts it: wider than 1.45 × the median half width, or 45 m)
     const S = trackOf(def.id).main.samples, med = S.map(q => q.hw).sort((a, b) => a - b)[S.length >> 1], wide = S.map((q, i) => ({ q, i })).filter(o => o.q.hw > Math.min(med * 1.45, 45));
@@ -3653,6 +3660,80 @@ test('ambience: Kristallschluchten – way crystals line the open main road abou
     ok(left >= steles.length * 0.25 && right >= steles.length * 0.25, `${what} ${left} way crystals on the left, ${right} on the right`);
     ok(lowB.length >= steles.length * 0.4 && lowB.length <= steles.length * 0.6, `${what} ${lowB.length} of ${steles.length} way crystals at a lower detail setting`);
     ok(lowL >= lowB.length * 0.25 && lowB.length - lowL >= lowB.length * 0.25, `${what} at detail 0.7 ${lowL} way crystals on the left, ${lowB.length - lowL} on the right`);
+  }
+});
+test('ambience: Malastare – a pump station of the methane workers has its two masts and no third, a flare stack whose flame is the only fire of the station, one or two ball tanks on legs and valve crosses; stack and tanks are as much taller or lifted as their foot lies below the road; nothing of a station stands nearer to a road than AMB_CLEAR + its radius; only things of this kit', () => {
+  const REF = TRACKS.filter(t => AMBIENCE[t.theme] === 'refinery');
+  ok(REF.length >= 2, `only ${REF.length} tracks with the kit of Malastare`);
+  const RAD: Record<string, number> = { mast: 0.6, stack: 2.4, tank: 4.0, valve: 0.9, jar: 0.6 };
+  for (const def of TRACKS) {
+    const sp = ambOf(def.id), what = `${def.id}:`, mineKinds = sp.items.filter(q => q.kind === 'stack' || q.kind === 'tank' || q.kind === 'valve' || q.kind === 'vent' || q.kind === 'wisp');
+    if (AMBIENCE[def.theme] !== 'refinery') { eq(mineKinds.length, 0, `${what} flare stacks, ball tanks, valves, gas flares or will-o'-the-wisps on another world –`); continue; }
+    const own = new Set(['mast', 'string', 'jar', 'stack', 'tank', 'valve', 'vent', 'wisp', 'fire']), alien = sp.items.filter(q => !own.has(q.kind));
+    eq(alien.length, 0, `${what} things of another kit (${[...new Set(alien.map(q => q.kind))].join(', ')}) –`);
+    ok(sp.items.filter(q => q.kind === 'fire').every(q => sp.sites[q.site]?.kind === 'lookout'), `${what} a fire bowl in a pump station (its flare stack is its fire)`);
+    const td = trackOf(def.id), camps = sp.sites.filter(q => q.kind === 'camp'), stacks = sp.items.filter(q => q.kind === 'stack'), tanks = sp.items.filter(q => q.kind === 'tank'), valves = sp.items.filter(q => q.kind === 'valve');
+    if (process.env.DEBUG) console.log(`    ${def.id}: ${camps.length} pump stations, ${sp.sites.length - camps.length} lookouts, ${stacks.length} flare stacks, ${tanks.length} ball tanks (belly ${Math.min(...tanks.map(q => q.h)).toFixed(1)} … ${Math.max(...tanks.map(q => q.h)).toFixed(1)} m), ${valves.length} valves`);
+    ok(camps.length >= 15, `${what} only ${camps.length} pump stations`);
+    ok(stacks.length >= camps.length * 0.75 && tanks.length >= camps.length * 1.1 && valves.length >= camps.length, `${what} ${stacks.length} flare stacks, ${tanks.length} ball tanks and ${valves.length} valves in ${camps.length} pump stations`);
+    for (const c of camps) {
+      const S = td.paths[c.path].samples, s = S[c.i], edgeY = s.y - c.side * s.hw * s.bank, mine = sp.items.filter(q => sp.sites[q.site] === c);
+      eq(mine.filter(q => q.kind === 'mast').length, 2, `${what} masts of the pump station at sample ${c.i}:`);
+      ok(mine.filter(q => q.kind === 'stack').length <= 1 && mine.some(q => q.kind === 'tank' || q.kind === 'stack'), `${what} the pump station at sample ${c.i} has ${mine.filter(q => q.kind === 'stack').length} stacks and ${mine.filter(q => q.kind === 'tank').length} tanks`);
+      for (const it of mine) {
+        const dip = Math.max(0, edgeY - it.y);
+        if (it.kind === 'stack') ok(it.h - dip >= STACK_H[0] - 0.01 && it.h - dip <= STACK_H[1] + 0.01 && it.w >= STACK_FLAME[0] - 0.01 && it.w <= STACK_FLAME[1] + 0.01, `${what} the flare stack of the pump station at sample ${c.i} is ${it.h.toFixed(1)} m high with its foot ${dip.toFixed(1)} m below the road edge, flame ${it.w.toFixed(2)} m`);
+        if (it.kind === 'tank') { const f = it.h - Math.min(dip, HUT_LIFT); ok(it.w >= TANK_R[0] - 0.01 && it.w <= TANK_R[1] + 0.01 && f >= TANK_LEGS[0] - 0.01 && f <= TANK_LEGS[1] + 0.01, `${what} a ball tank of the pump station at sample ${c.i}: radius ${it.w.toFixed(2)} m, belly ${it.h.toFixed(1)} m above its foot, ${dip.toFixed(1)} m below the road edge`); }
+        if (!(it.kind in RAD)) continue;
+        const need = AMB_CLEAR + RAD[it.kind];
+        let gap = 1e9; for (const p of td.paths) for (const q of p.samples) { const g = Math.hypot(q.x - it.x, q.z - it.z) - q.hw; if (g < gap) gap = g; }
+        ok(gap >= need - 0.01, `${what} a ${it.kind} of the pump station at sample ${c.i} stands ${gap.toFixed(1)} m from a road edge (at least ${need.toFixed(1)} m)`);
+      }
+    }
+  }
+});
+test("ambience: Malastare – gas flares line the open main road, will-o'-the-wisps burn on the swamp and the methane lake: a flare about every VENT_STEP metres on both sides, VENT_H above the road edge, never on a steep bank and nowhere nearer than AMB_CLEAR to a road; a wisp only over a lake basin of the main road, at its level, between the middle and the edge of the road or beyond the edge on the liquid", () => {
+  for (const def of TRACKS.filter(t => AMBIENCE[t.theme] === 'refinery')) {
+    const sp = ambOf(def.id), what = `${def.id}:`, vents = sp.items.filter(q => q.kind === 'vent'), wisps = sp.items.filter(q => q.kind === 'wisp'), td = trackOf(def.id), S = td.main.samples, h = prisonGround(def.id);
+    const near = (x: number, z: number) => { let j = 0, best = 1e9; for (let i = 0; i < S.length; i++) { const d = (S[i].x - x) ** 2 + (S[i].z - z) ** 2; if (d < best) { best = d; j = i; } } return j; };
+    ok(vents.length > 0 && wisps.length > 0 && [...vents, ...wisps].every(q => q.site === -1), `${what} ${vents.length} gas flares, ${wisps.length} wisps, or one of them belongs to a site`);
+    const steep = vents.filter(b => h(b.x, b.z) - b.y > VENT_SLOPE + 0.01);
+    eq(steep.length, 0, `${what} gas flares on a steep bank (${steep.slice(0, 6).map(b => `${(h(b.x, b.z) - b.y).toFixed(1)} m below its middle`).join(' · ')}) –`);
+    let left = 0, right = 0;
+    for (const b of vents) {
+      const j = near(b.x, b.z), q = S[j], lat = (b.x - q.x) * q.rx + (b.z - q.z) * q.rz, side = lat < 0 ? -1 : 1, edgeY = q.y - side * q.hw * q.bank, dip = Math.max(0, edgeY - b.y);
+      let mouth = false; for (let d = -32; d <= 32; d += 4) { const m = S[j + d]; if (m && (side < 0 ? m.openL : m.openR)) mouth = true; }
+      ok(!(q.roof > 0) && !q.bridge && !q.underpass && !q.lake && q.ramp === 0 && !q.gap && !mouth, `${what} the gas flare at sample ${j} stands at a roof, a bridge, an underpass, a lake, a ramp or a mouth`);
+      ok(b.y >= edgeY - VENT_DOWN - 0.5 && b.y <= edgeY + VENT_UP + 0.5, `${what} the foot of the gas flare at sample ${j} lies ${(b.y - edgeY).toFixed(1)} m off the road edge`);
+      ok(b.h - dip >= VENT_H[0] - 0.5 && b.h - dip <= Math.max(VENT_H[1], POLE_ROCK + VENT_OVER) + 0.5 && b.w >= VENT_FLAME[0] - 0.01 && b.w <= VENT_FLAME[1] + 0.01, `${what} the gas flare at sample ${j} is ${b.h.toFixed(1)} m high with its foot ${dip.toFixed(1)} m below the road edge, flame ${b.w.toFixed(2)} m`);
+      let gap = 1e9; for (const p of td.paths) for (const t of p.samples) { const g = Math.hypot(t.x - b.x, t.z - b.z) - t.hw; if (g < gap) gap = g; }
+      ok(gap >= AMB_CLEAR - 0.01, `${what} the gas flare at sample ${j} stands ${gap.toFixed(1)} m from a road edge`);
+      if (side < 0) left++; else right++;
+    }
+    const open = S.filter(q => !(q.roof > 0) && !q.zeroG && !q.gap && q.ramp === 0 && !q.bridge && !q.underpass && !q.lake).length * DS, lowV = ambOf(def.id, 0.7).items.filter(q => q.kind === 'vent');
+    let lowL = 0; for (const b of lowV) { const j = near(b.x, b.z); if ((b.x - S[j].x) * S[j].rx + (b.z - S[j].z) * S[j].rz < 0) lowL++; }
+    ok(vents.length * VENT_STEP >= open * 0.6 && vents.length * VENT_STEP <= open * 1.05, `${what} ${vents.length} gas flares on ${open} m of open road`);
+    ok(left >= vents.length * 0.25 && right >= vents.length * 0.25, `${what} ${left} gas flares on the left, ${right} on the right`);
+    ok(lowV.length >= vents.length * 0.4 && lowV.length <= vents.length * 0.6 && lowL >= lowV.length * 0.25 && lowV.length - lowL >= lowV.length * 0.25, `${what} ${lowV.length} of ${vents.length} gas flares at detail 0.7, ${lowL} of them on the left`);
+    // the wisps: the lake basins of the main road (runs of open lake samples) – every wisp over one of them, at its level
+    const runs: [number, number][] = []; for (let i = 0; i < S.length; i++) { const q = S[i]; if (!q.lake || q.roof > 0 || q.bridge || q.underpass) continue; const r = runs[runs.length - 1]; if (r && r[1] >= i - 6) r[1] = i; else runs.push([i, i]); }
+    const per = runs.map(() => 0), bad: string[] = []; let onRoad = 0, out = 0;
+    for (const w of wisps) {
+      const j = near(w.x, w.z); let k = -1; for (let d = 0; d <= 6 && k < 0; d++) for (const e of [j - d, j + d]) if (k < 0 && S[e]?.lake && !(S[e].roof > 0) && !S[e].bridge && !S[e].underpass) k = e;
+      if (k < 0) { bad.push(`no lake at sample ${j}`); continue; }
+      // (a wisp lies up to WISP_STEP / 2 along the road from the sample that placed it – the reach of the liquid is taken as the most
+      // within that stretch on its side)
+      const q = S[k], left = (w.x - q.x) * q.rx + (w.z - q.z) * q.rz < 0, lat = Math.abs((w.x - q.x) * q.rx + (w.z - q.z) * q.rz);
+      let far = 0; for (let d = -Math.ceil(WISP_STEP / DS); d <= Math.ceil(WISP_STEP / DS); d++) { const e = S[k + d]; if (e?.lake) far = Math.max(far, (left ? e.lakeL : e.lakeR) ?? 0); }
+      if (Math.abs(w.y - (q.lakeY ?? q.y)) > 0.05) bad.push(`sample ${k}: ${(w.y - (q.lakeY ?? q.y)).toFixed(2)} m off the lake level`);
+      if (lat <= q.hw * WISP_OFF[1] + 0.5) { onRoad++; if (lat < q.hw * WISP_OFF[0] - 0.5) bad.push(`sample ${k}: ${lat.toFixed(1)} m from the middle of a road ${q.hw.toFixed(1)} m wide`); }
+      else { out++; if (!(lat > q.hw && lat - q.hw <= far * 0.8 + 0.5 && far >= WISP_SHORE)) bad.push(`sample ${k}: ${(lat - q.hw).toFixed(1)} m beyond the road edge, the liquid reaches ${far.toFixed(1)} m`); }
+      if (!(w.w >= WISP_FLAME[0] - 0.01 && w.w <= WISP_FLAME[1] + 0.01)) bad.push(`sample ${k}: flame ${w.w.toFixed(2)} m`);
+      const r = runs.findIndex(([a, b]) => k >= a && k <= b); if (r >= 0) per[r]++;
+    }
+    if (process.env.DEBUG) console.log(`    ${def.id}: ${vents.length} gas flares (${left} left, ${right} right; ${lowV.length} at detail 0.7, ${lowL} left) on ${open} m of open road – one per ${(open / vents.length).toFixed(0)} m · ${wisps.length} wisps (${onRoad} over the road, ${out} beyond its edge) over the lake basins ${runs.map((r, n) => `${r[0]}–${r[1]}: ${per[n]}`).join(', ')}`);
+    eq(bad.length, 0, `${what} ${bad.length} wisps out of place (${bad.slice(0, 6).join(' · ')}) –`);
+    ok(runs.length >= 2 && per.every(n => n >= 10), `${what} lake basins of the main road and their wisps: ${runs.map((r, n) => `${r[0]}–${r[1]}: ${per[n]}`).join(', ')}`);
   }
 });
 test('ambience: the camps of a track are built as at most eight draw calls and fewer than 60 000 triangles; every instance has a sound matrix; the lamps follow the light level', () => {

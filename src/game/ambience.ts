@@ -31,6 +31,13 @@
 //                             in lime, white, teal and copper – the one green thing in a violet world. And way crystals beside
 //                             the open road: single cut crystals, upright in a socket of dark metal with three claws, violet or
 //                             ice blue. Their glow swells and fades in a wave that runs against the race, glints rise round them.
+//   Malastare (malastare)   – the two kinds of site as a pump station of the methane workers: a flare stack – a tall pipe with
+//                             three struts, a knock-out drum beside it, and on its tip the flame that is the fire of the station –,
+//                             ball tanks on six legs with a band in a colour of the kit and a ladder, valve crosses towards the
+//                             road (a hand wheel, a pressure light), drums and crates, masts of weathered steel with pennants in
+//                             rust orange, hazard lime, cream and petrol. And gas flares beside the open road: a pipe out of a
+//                             cone of concrete, a small blue flame of methane on its burner. On the swamp and on the methane
+//                             lake will-o'-the-wisps burn: small blue flames of marsh gas on the liquid, towards both shores.
 // `ambienceSpots` says where everything stands (no three.js objects: the node checks run it on every track); `addAmbience` builds it –
 // one merged body, one mesh of what glows, and one instanced mesh each for the pennants, the flames, the lamps, the light the
 // fires throw on the ground and the lumps of the lava fountains or the spores of the glow mushrooms (the glints of the way crystals are drawn as spores). None of it is a real light (docs/regeln/umwelt.md: the head lamp is the only one). The lamps follow the
@@ -45,9 +52,9 @@ import { DS, mulberry32, type Sample, type TrackData } from './trackBuilder';
 const TSL = TSLmod as any;
 const { abs, cameraPosition, clamp, fract, hash, instanceIndex, instancedBufferAttribute, length, max, mix, oneMinus, positionGeometry, positionLocal, pow, sin, smoothstep, step, time, uniform, uv, varying, vec3 } = TSL;
 
-export type AmbKit = 'camp' | 'ice' | 'lava' | 'jungle' | 'sea' | 'crystal';
+export type AmbKit = 'camp' | 'ice' | 'lava' | 'jungle' | 'sea' | 'crystal' | 'refinery';
 /** Which world has what. A theme that is not listed gets nothing from this file. */
-export const AMBIENCE: Record<string, AmbKit | undefined> = { desert: 'camp', mesa: 'camp', ice: 'ice', lava: 'lava', jungle: 'jungle', aquilaris: 'sea', crystal: 'crystal' };
+export const AMBIENCE: Record<string, AmbKit | undefined> = { desert: 'camp', mesa: 'camp', ice: 'ice', lava: 'lava', jungle: 'jungle', aquilaris: 'sea', crystal: 'crystal', malastare: 'refinery' };
 
 /** A camp about every CAMP_STEP metres of road where there is level ground beside it, a lookout about every LOOK_STEP metres of
  *  canyon (graphics setting "Details" from 1.25; below that four of five, three of five or two of five of the same sites). */
@@ -146,13 +153,28 @@ export const STELE_R: [number, number] = [0.3, 0.032];
  *  living capsule: its floor lies CABIN_FLOOR metres above the ground under it – and as much higher as that ground lies below the
  *  road edge, HUT_LIFT m at most · height of its walls (m). */
 export const RIG_H: [number, number] = [9.5, 11.5], CABIN_FLOOR: [number, number] = [1.1, 1.6], CABIN_WALL = 2.4;
+/** A pump station (kit 'refinery'): what its flare stack shows above the road (m; above its foot where that lies higher) – the
+ *  flame burns on its tip, STACK_FLAME metres wide · a ball tank: its radius (m) · its legs: the belly of the ball lies TANK_LEGS
+ *  metres above the ground under it – and as much higher as that ground lies below the road edge, HUT_LIFT m at most. */
+export const STACK_H: [number, number] = [10, 12.5], STACK_FLAME: [number, number] = [1.9, 2.4], TANK_R: [number, number] = [1.9, 2.4], TANK_LEGS: [number, number] = [0.9, 1.3];
+/** Gas flares beside the open main road (kit 'refinery'): one about every VENT_STEP metres, on alternating sides (every second pair
+ *  only from "Details" 1.25) · what one shows above the road edge (m; its foot may lie VENT_DOWN m below that edge or VENT_UP m
+ *  above it; behind a row of rocks it shows VENT_OVER m above the rocks, and it does not stand behind rocks higher than
+ *  POLE_ROCK) · it stands on the lowest ground within 1 m of its middle – and nowhere that lies more than VENT_SLOPE m below the
+ *  ground AT its middle · width of its flame (m). */
+export const VENT_STEP = 72, VENT_H: [number, number] = [3.2, 4.6], VENT_DOWN = 10, VENT_UP = 3, VENT_OVER = 2.2, VENT_SLOPE = 2.5, VENT_FLAME: [number, number] = [1.2, 1.7];
+/** Will-o'-the-wisps (kit 'refinery') over every lake basin the main road crosses – the swamp and the methane lake: one about
+ *  every WISP_STEP metres of road on each side, WISP_OFF × the half width of the road from its middle; from "Details" 1.25 a
+ *  second one out on the liquid beyond the road edge (where it reaches WISP_SHORE m and more beyond it) · width of its flame
+ *  (m; it is 1.6 times as high). */
+export const WISP_STEP = 20, WISP_OFF: [number, number] = [0.58, 0.97], WISP_SHORE = 6, WISP_FLAME: [number, number] = [0.7, 1.3];
 
 export type AmbSiteKind = 'camp' | 'lookout';
 /** A site: its kind, the road it stands at (`path` = index in `TrackData.paths`: the main road or a Seitenschlucht, `i` = the sample
  *  there), the side of that road (−1 / 1), its middle (y = ground), the radius of its footprint, its heading (it looks at the road),
  *  how high its tallest thing reaches above `y` (m). */
 export interface AmbSite { kind: AmbSiteKind; path: number; i: number; side: number; x: number; y: number; z: number; r: number; yaw: number; top: number }
-export type AmbItemKind = 'tent' | 'awning' | 'mast' | 'fire' | 'string' | 'jar' | 'dome' | 'pole' | 'bunker' | 'shield' | 'cone' | 'hut' | 'canoe' | 'shroom' | 'sail' | 'buoy' | 'beacon' | 'rig' | 'cabin' | 'ore' | 'stele';
+export type AmbItemKind = 'tent' | 'awning' | 'mast' | 'fire' | 'string' | 'jar' | 'dome' | 'pole' | 'bunker' | 'shield' | 'cone' | 'hut' | 'canoe' | 'shroom' | 'sail' | 'buoy' | 'beacon' | 'rig' | 'cabin' | 'ore' | 'stele' | 'stack' | 'tank' | 'valve' | 'vent' | 'wisp';
 /** One thing of a site (`site` = index in `sites`; −1 = a marker pole: it belongs to the road, not to a site): (x, y, z) = its foot
  *  on the ground, `yaw` = its heading, `tint` = which colour of the kit.
  *  dome: `w` radius, `h` height (a snow dome, its porch looks along `yaw`) · pole: `h` height, `w` = its place in the running
@@ -167,6 +189,10 @@ export type AmbItemKind = 'tent' | 'awning' | 'mast' | 'fire' | 'string' | 'jar'
  *  of its floor above its foot (the legs; the door looks along `yaw`) · ore: `w` size of the crate, `tint` = the colour its
  *  crystals glow in (bit 0) · stele (`site` −1 like a pole): `h` height, `w` = its place in the wave of light (0 … 1), `tint` = the
  *  colour it glows in (0 violet, 1 ice blue) ·
+ *  stack: `h` height of its tip, `w` width of its flame, `tint` = the colour of its drum · tank: `w` radius of the ball, `h` height
+ *  of its belly above its foot (the legs; the ladder stands on the side `yaw` looks at) · valve: `w` its size, `tint` = the colour of its pressure
+ *  light (bit 0) and of the valve (bit 1) · vent (`site` −1 like a pole): `h` height, `w` width of its flame, `tint` = its band ·
+ *  wisp (`site` −1 like a pole): (x, y, z) = a place on the liquid, `w` = width of its flame ·
  *  tent: `w` radius, `h` height · awning: `w` width (its depth is two thirds of it), `h` height · mast: `h` height, `w` pennants ·
  *  fire: `h` height of the bowl above the ground (a tripod below 3 m, a post above), `w` width of the flame · jar: `w` size ·
  *  string: a string of lamps from (x, y, z) to (x2, y2, z2) – here y is the height of its ends –, `w` = how far it sags. */
@@ -234,14 +260,14 @@ export function ambienceSpots(td: TrackData, heightAt: (x: number, z: number) =>
         if (hi - lo > (rad > 3 ? ITEM_SLOPE : 2) || lo < sea) return null;
         const py = rad > 3 ? (hi + lo) / 2 : lo; if (Math.abs(py - y) > ITEM_DY) return null;
         const dip = Math.max(0, edgeY - py);
-        return item(kind, px, py, pz, yaw + turn, w, kind === 'mast' || kind === 'rig' ? h + dip : kind === 'fire' ? (dip > 2.2 ? dip + FIRE_UP : h) : kind === 'hut' || kind === 'cabin' ? h + Math.min(dip, HUT_LIFT) : h, tint, lod);
+        return item(kind, px, py, pz, yaw + turn, w, kind === 'mast' || kind === 'rig' || kind === 'stack' ? h + dip : kind === 'fire' ? (dip > 2.2 ? dip + FIRE_UP : h) : kind === 'hut' || kind === 'cabin' || kind === 'tank' ? h + Math.min(dip, HUT_LIFT) : h, tint, lod);
       };
       const tint = Math.floor(R(0, 4)), flip = rnd() < 0.5 ? -1 : 1, items: (AmbItem & { lod: number })[] = [];
       const mA = put('mast', -R(11, 13), -7, 0.6, 3, R(CAMP_MAST[0], CAMP_MAST[1]), tint), mB = put('mast', R(11, 13), -7, 0.6, 3, R(CAMP_MAST[0], CAMP_MAST[1]), tint + 1);
       if (!mA || !mB) { no('camp: masts'); continue; } // (no camp without its two masts)
       items.push(mA, mB, string(mA, mB, R(1.5, 2.3), tint));
       const mC = put('mast', R(-2, 2), 13, 0.6, 2, R(CAMP_MAST[0] - 2, CAMP_MAST[0] - 1), tint + 2, 1);
-      if (mC) items.push(mC, string(mA, mC, R(1.2, 1.8), tint + 1, 1), string(mB, mC, R(1.2, 1.8), tint + 2, 1));
+      if (mC && kit !== 'refinery') items.push(mC, string(mA, mC, R(1.2, 1.8), tint + 1, 1), string(mB, mC, R(1.2, 1.8), tint + 2, 1)); // (a pump station has its flare stack there)
       if (kit === 'ice') {
         // an ice camp: snow domes with a lit doorway, a brazier between them and the road, drums and crates
         const w1 = R(3.7, 4.5), d1 = put('dome', flip * -R(6.5, 8), R(4.5, 6.5), 4.8, w1, w1 * 0.72, tint, 0, R(-0.5, 0.5)); if (d1) items.push(d1);
@@ -287,6 +313,18 @@ export function ambienceSpots(td: TrackData, heightAt: (x: number, z: number) =>
         for (let j = 0, n = 2 + Math.floor(R(0, 2)); j < n; j++) { const o = put('ore', (j & 1 ? 1 : -1) * R(2.5, 5.5), R(-2.5, 0), 0.9, R(1.2, 1.6), 0, Math.floor(R(0, 4)), j < 1 ? 0 : 1, R(-0.6, 0.6)); if (o) items.push(o); }
         for (let j = 0, n = 2 + Math.floor(R(0, 3)); j < n; j++) { const jr = put('jar', R(-5, 5), R(0.5, 3), 0.6, R(0.9, 1.3), 0, j, j < 2 ? 0 : 1); if (jr) items.push(jr); }
         const site: AmbSite = { kind: 'camp', path: pathNo, i, side, x, y, z, r: CAMP_R, yaw, top: Math.max(mA.y + mA.h, mB.y + mB.h, rg ? rg.y + rg.h + 1 : 0) - y + 1 };
+        all.push({ site, rank: rnd01(seed, k * 2 + 1), items }); used.push({ x, z, r: CAMP_R });
+        return true;
+      }
+      if (kit === 'refinery') {
+        // a pump station of the methane workers: a flare stack behind – its flame is the fire of the station –, one or two ball
+        // tanks on legs, valve crosses towards the road, drums and crates
+        const st = put('stack', flip * R(-1.5, 1.5), R(8.5, 10), 2.4, R(STACK_FLAME[0], STACK_FLAME[1]), R(STACK_H[0], STACK_H[1]), tint, 0, R(-0.4, 0.4)); if (st) items.push(st);
+        const r1 = R(2.1, TANK_R[1]), t1 = put('tank', flip * -R(7, 8.5), R(4, 5.5), 4.4, r1, R(TANK_LEGS[0], TANK_LEGS[1]), tint + 1, 0, R(-0.9, 0.9)); if (t1) items.push(t1);
+        if (rnd() < 0.5) { const r2 = R(TANK_R[0], 2.1), t2 = put('tank', flip * R(7, 8.5), R(4.5, 6), 4.0, r2, R(TANK_LEGS[0], TANK_LEGS[1]), tint + 3, 0, R(-0.9, 0.9)); if (t2) items.push(t2); }
+        for (let j = 0, n = 1 + Math.floor(R(0, 2)); j < n; j++) { const vl = put('valve', (j & 1 ? 1 : -1) * R(2.5, 5.5), R(-2.5, 0), 0.9, R(1.0, 1.3), 0, Math.floor(R(0, 4)), j < 1 ? 0 : 1, R(-0.6, 0.6)); if (vl) items.push(vl); }
+        for (let j = 0, n = 2 + Math.floor(R(0, 3)); j < n; j++) { const jr = put('jar', R(-5, 5), R(0.5, 3), 0.6, R(0.9, 1.3), 0, j, j < 2 ? 0 : 1); if (jr) items.push(jr); }
+        const site: AmbSite = { kind: 'camp', path: pathNo, i, side, x, y, z, r: CAMP_R, yaw, top: Math.max(mA.y + mA.h, mB.y + mB.h, st ? st.y + st.h + st.w * 2.1 : 0) - y + 1 };
         all.push({ site, rank: rnd01(seed, k * 2 + 1), items }); used.push({ x, z, r: CAMP_R });
         return true;
       }
@@ -501,6 +539,38 @@ export function ambienceSpots(td: TrackData, heightAt: (x: number, z: number) =>
     }
   }
 
+  // gas flares (kit 'refinery'): along the open main road, on alternating sides – nowhere near a station, a mouth or another road
+  if (kit === 'refinery') for (let i = 50, n = 0, st = Math.round(VENT_STEP / DS); i < N - 50; i += st, n++) {
+    const s = W(i);
+    if (!openRoad(s) || idxDist(i, td.startIdx) < 40 || (!closed && idxDist(i, td.finishIdx) < 40)) { no('vent: no open road'); continue; }
+    for (const side of n & 1 ? [1, -1] : [-1, 1]) {
+      const rocks = side < 0 ? s.rockL : s.rockR, wall = side < 0 ? s.hL : s.hR;
+      if (wall >= (rocks ? POLE_ROCK : 1.5)) { no(rocks ? 'vent: high rocks' : 'vent: wall'); continue; }
+      let mouth = false; for (let d = -40; d <= 40 && !mouth; d += 8) { const q = W(i + d); if (side < 0 ? q.openL : q.openR) mouth = true; }
+      if (mouth) { no('vent: mouth'); continue; }
+      const l = s.hw + AMB_CLEAR + 1.2, px = s.x + s.rx * side * l, pz = s.z + s.rz * side * l;
+      if (roadGap(px, pz) < AMB_CLEAR) { no('vent: a road'); continue; }
+      if (!roomAt(px, pz, 1.6)) { no('vent: taken'); continue; }
+      const py = ground(px, pz, 1), edgeY = s.y - side * s.hw * s.bank;
+      if (heightAt(px, pz) - py > VENT_SLOPE) { no('vent: steep bank'); continue; }
+      if (py > edgeY + VENT_UP || py < edgeY - VENT_DOWN) { no(py > edgeY ? 'vent: above the road' : 'vent: below the road'); continue; }
+      const show = VENT_H[0] + (VENT_H[1] - VENT_H[0]) * rnd01(seed, 71000 + n);
+      poles.push(item('vent', px, py, pz, rnd01(seed, 72000 + n) * 6.283, VENT_FLAME[0] + (VENT_FLAME[1] - VENT_FLAME[0]) * rnd01(seed, 73000 + n), Math.max(show, rocks ? wall + VENT_OVER : 0) + Math.max(0, edgeY - py), n % 3, (n >> 1) & 1)); used.push({ x: px, z: pz, r: 1.6 }); // (lod by PAIRS of candidates: a lower detail keeps both sides of the road)
+      break;
+    }
+  }
+  // will-o'-the-wisps (kit 'refinery'): over every lake basin the main road crosses, towards both shores and – with more detail –
+  // out on the liquid beyond the road edge
+  if (kit === 'refinery') for (let i = 0, c = 0, st = Math.max(1, Math.round(WISP_STEP / DS)); i < N; i += st, c++) {
+    const s = W(i); if (!s.lake || s.roof > 0 || s.bridge || s.underpass) continue;
+    for (const side of [-1, 1]) {
+      const k = c * 2 + (side > 0 ? 1 : 0), a = (rnd01(seed, 75000 + k) - 0.5) * WISP_STEP, far = (side < 0 ? s.lakeL : s.lakeR) ?? 0;
+      const l = s.hw * (WISP_OFF[0] + (WISP_OFF[1] - WISP_OFF[0]) * rnd01(seed, 74000 + k)) * side;
+      poles.push(item('wisp', s.x + s.rx * l + s.tx * a, s.lakeY ?? s.y, s.z + s.rz * l + s.tz * a, 0, WISP_FLAME[0] + (WISP_FLAME[1] - WISP_FLAME[0]) * rnd01(seed, 76000 + k), 0, 0, c & 1));
+      if (far >= WISP_SHORE) { const l2 = (s.hw + far * (0.15 + 0.65 * rnd01(seed, 74500 + k))) * side; poles.push(item('wisp', s.x + s.rx * l2 - s.tx * a, s.lakeY ?? s.y, s.z + s.rz * l2 - s.tz * a, 0, WISP_FLAME[0] + (WISP_FLAME[1] - WISP_FLAME[0]) * rnd01(seed, 76200 + k), 0, 0, 1)); }
+    }
+  }
+
   const keep = share(detail), rich = detail >= 1.25;
   for (const a of all) {
     if (a.rank >= keep) continue;
@@ -539,6 +609,9 @@ const LOOKS: Record<AmbKit, Look> = {
   // Kristallschluchten: the gear of prospectors in lime, white, teal, copper and graphite – lime is the one colour this violet world
   // does not have –, masts of pale steel on a dark foot, lamps in lime white, ice blue, warm white and magenta
   crystal: { cloth: [[0.5, 0.74, 0.12], [0.84, 0.84, 0.88], [0.05, 0.42, 0.46], [0.72, 0.36, 0.12], [0.14, 0.14, 0.18]], mast: [0.52, 0.54, 0.6], foot: [0.18, 0.17, 0.22], bulbs: [[1.6, 2.1, 0.9], [0.5, 1.7, 2.1], [2.1, 1.6, 0.9], [2.0, 0.6, 1.6]] },
+  // Malastare: the gear of the methane workers in rust orange, hazard lime, cream, petrol and soot, masts of weathered steel on a
+  // foot of concrete, lamps in amber, lime white, orange and sea green
+  refinery: { cloth: [[0.74, 0.36, 0.09], [0.56, 0.76, 0.13], [0.82, 0.78, 0.62], [0.08, 0.32, 0.36], [0.15, 0.14, 0.13]], mast: [0.4, 0.4, 0.36], foot: [0.3, 0.3, 0.28], bulbs: [[2.1, 1.45, 0.55], [1.5, 2.1, 0.8], [2.1, 0.85, 0.35], [0.5, 1.9, 1.45]] },
 };
 /** a snow dome: its snow, the blocks of its foot and porch · the light in its doorway (not above 2.1) and the lamp over it ·
  *  a marker pole: its two stripes, its lamps (left of the road, right of the road) */
@@ -571,6 +644,11 @@ const BOAT: RGB = [0.82, 0.84, 0.84];
  *  the lamp on a drill rig · a crate of raw crystal. Nothing above 2.1. */
 const GEM: RGB[] = [[0.4, 0.1, 0.82], [0.09, 0.44, 0.9]], GEM_GLOW: RGB[] = [[1.45, 0.55, 2.0], [0.4, 1.35, 2.0]], GLINT: RGB[] = [[1.8, 1.4, 2.1], [1.3, 1.95, 2.1]];
 const SOCKET: RGB = [0.11, 0.1, 0.14], CLAW: RGB = [0.3, 0.3, 0.36], SHELL: RGB = [0.76, 0.76, 0.82], CABIN_GLOW: RGB = [1.3, 0.85, 0.4], CABIN_LAMP: RGB = [2.0, 1.45, 0.75], RIG_LAMP: RGB = [2.1, 0.42, 0.22], CRATE: RGB = [0.17, 0.2, 0.22];
+/** a pipe of rusty steel · the shell of a ball tank and the lamp on it · the face of a pressure light (green, amber: drawn unlit, so
+ *  no brighter than a wall in the sun) and its lamp · a flame of methane: at its rim, in its core – and the glow round it.
+ *  Nothing above 2.1. */
+const PIPE: RGB = [0.27, 0.2, 0.16], TANK: RGB = [0.78, 0.76, 0.66], TANK_LAMP: RGB = [2.1, 1.5, 0.6], GAUGE: RGB[] = [[0.3, 1.0, 0.45], [1.0, 0.62, 0.2]], GAUGE_LAMP: RGB[] = [[0.5, 2.0, 0.75], [2.1, 1.3, 0.4]];
+const GAS_RIM: RGB = [0.12, 0.5, 1.7], GAS_CORE: RGB = [0.75, 1.7, 2.0], GAS_GLOW: RGB = [0.4, 1.25, 2.0];
 /** How much of the glow round a way crystal shows by day (1 = as at night). */
 const GEM_DAY = 0.1;
 /** How much of the glow under a mushroom cap / of a spore shows by day (1 = as at night). */
@@ -627,7 +705,7 @@ export function addAmbience(td: TrackData, group: THREE.Group, disp: Disp, heigh
   const frame = (it: AmbItem) => new THREE.Matrix4().makeRotationY(it.yaw).setPosition(it.x, it.y, it.z);
   const dim = (c: RGB, k: number): RGB => [c[0] * k, c[1] * k, c[2] * k];
   const flags: { x: number; y: number; z: number; len: number; hoist: number; col: RGB }[] = [];
-  const flames: { x: number; y: number; z: number; w: number; h: number }[] = [];
+  const flames: { x: number; y: number; z: number; w: number; h: number; hue: number }[] = []; // (hue: 0 a fire, 1 a flame of methane)
   const lamps: { x: number; y: number; z: number; size: number; col: RGB; fire: number }[] = [];
   const pools: { x: number; y: number; z: number }[] = [];
   const sparks: { x: number; y: number; z: number; size: number; vx: number; vy: number; vz: number; ph: number; rate: number; cph: number }[] = [];
@@ -668,7 +746,7 @@ export function addAmbience(td: TrackData, group: THREE.Group, disp: Disp, heigh
       part(solids, new THREE.CylinderGeometry(0.95, 0.5, 0.62, 9, 1, true), IRON, at(B, 0, h + 0.3, 0));
       part(solids, new THREE.CircleGeometry(0.5, 9).rotateX(Math.PI / 2), IRON, at(B, 0, h, 0));
       part(glows, new THREE.CircleGeometry(0.86, 9).rotateX(-Math.PI / 2), EMBER, at(B, 0, h + 0.5, 0));
-      flames.push({ x: it.x, y: it.y + h + 0.42, z: it.z, w: it.w, h: it.w * 1.55 });
+      flames.push({ x: it.x, y: it.y + h + 0.42, z: it.z, w: it.w, h: it.w * 1.55, hue: 0 });
       lamps.push({ x: it.x, y: it.y + h + 0.5 + it.w * 0.55, z: it.z, size: it.w * 2.8, col: FIRE, fire: 1 });
       if (h < 3) pools.push({ x: it.x, y: it.y, z: it.z });
     } else if (it.kind === 'dome') {
@@ -907,6 +985,72 @@ export function addAmbience(td: TrackData, group: THREE.Group, disp: Disp, heigh
         facet(new THREE.ConeGeometry(rr * 0.8, rr * 2.2, 5, 1, true), dim(GEM[g], 1.18), at(M, 0, hh + rr * 1.1, 0));
       }
       lamps.push({ x: it.x, y: it.y + s * 1.3, z: it.z, size: 3.0, col: GEM_GLOW[g], fire: -2 });
+    } else if (it.kind === 'stack') {
+      // a flare stack: a pipe that tapers, on a foot of concrete that reaches into the ground, three struts, an iron band where they meet it, a
+      // gallery under the tip and a flared burner – the flame on it is the fire of the station, it lights the ground round the
+      // foot; beside the stack a knock-out drum in a colour of the kit on a block of concrete, a pipe from the drum to the stack
+      const h = it.h, c = cloth[it.tint % cloth.length], hs = h * 0.45, spr = 1.7;
+      part(solids, new THREE.CylinderGeometry(0.62, 0.8, 1.5 + SKIRT, 6, 1, true), look.foot, at(B, 0, (1.5 - SKIRT) / 2, 0));
+      part(solids, new THREE.CylinderGeometry(0.2, 0.36, h, 6, 1, true), PIPE, at(B, 0, h / 2, 0));
+      for (let k = 0; k < 3; k++) { const a = k * 2.0944 + 0.5; part(solids, new THREE.CylinderGeometry(0.06, 0.08, Math.hypot(hs + SKIRT, spr), 3, 1, true), look.mast, at(B, Math.sin(a) * (0.28 + spr / 2), (hs - SKIRT) / 2, Math.cos(a) * (0.28 + spr / 2), a, -Math.atan2(spr, hs + SKIRT))); }
+      part(solids, new THREE.CylinderGeometry(0.338, 0.358, 0.3, 6, 1, true), IRON, at(B, 0, hs, 0));
+      part(solids, new THREE.CylinderGeometry(0.8, 0.66, 0.12, 6), IRON, at(B, 0, h * 0.8 + 0.3, 0));
+      part(solids, new THREE.CylinderGeometry(0.46, 0.22, 0.9, 6, 1, true), IRON, at(B, 0, h - 0.45, 0));
+      part(solids, new THREE.CylinderGeometry(0.72, 0.72, 2.7, 8).rotateZ(Math.PI / 2), c, at(B, -2.3, 1.05, 0.2));
+      part(solids, new THREE.CylinderGeometry(0.76, 0.76, 0.22, 8, 1, true).rotateZ(Math.PI / 2), IRON, at(B, -2.3, 1.05, 0.2));
+      part(solids, new THREE.BoxGeometry(1.9, 0.7 + SKIRT, 1.3), look.foot, at(B, -2.3, (0.7 - SKIRT) / 2 - 0.05, 0.2));
+      part(solids, new THREE.CylinderGeometry(0.14, 0.14, 0.85, 5, 1, true).rotateZ(Math.PI / 2), PIPE, at(B, -0.55, 1.05, 0.2));
+      flames.push({ x: it.x, y: it.y + h - 0.15, z: it.z, w: it.w, h: it.w * 2.1, hue: 0 });
+      lamps.push({ x: it.x, y: it.y + h + it.w * 0.7, z: it.z, size: it.w * 2.3, col: FIRE, fire: 1 });
+      pools.push({ x: it.x, y: it.y, z: it.z });
+    } else if (it.kind === 'tank') {
+      // a ball tank: a faceted ball on six legs that reach into the ground, a six-sided ring that braces them, a band in a colour
+      // of the kit round its equator, a riser from its belly into the ground, a ladder that leans against the band, a valve dome on top with a
+      // relief pipe and a lamp
+      const r = it.w, f = it.h, c = cloth[it.tint % cloth.length], cy = f + r * 0.94, top = cy - r * 0.6;
+      for (let k = 0; k < 6; k++) {
+        const a = k * Math.PI / 3 + 0.26, lx = Math.sin(a) * r * 0.74, lz = Math.cos(a) * r * 0.74;
+        part(solids, new THREE.CylinderGeometry(0.12, 0.17, top + SKIRT, 3, 1, true), look.mast, at(B, lx, (top - SKIRT) / 2, lz, a));
+      }
+      part(solids, new THREE.CylinderGeometry(r * 0.76, r * 0.76, 0.14, 6, 1, true), IRON, at(B, 0, f * 0.6, 0, 0.26));
+      part(solids, new THREE.SphereGeometry(r, 10, 6), TANK, at(B, 0, cy, 0));
+      part(solids, new THREE.CylinderGeometry(r * 1.02, r * 1.02, r * 0.2, 10, 1, true), c, at(B, 0, cy, 0, Math.PI / 10));
+      part(solids, new THREE.CylinderGeometry(0.2, 0.2, f + r * 0.1 + SKIRT, 5, 1, true), PIPE, at(B, 0, (f + r * 0.1 - SKIRT) / 2, 0));
+      part(solids, new THREE.CylinderGeometry(0.3, 0.46, 0.44, 6, 1, true), IRON, at(B, 0, cy + r + 0.1, 0));
+      part(solids, new THREE.CircleGeometry(0.3, 6).rotateX(-Math.PI / 2), IRON, at(B, 0, cy + r + 0.32, 0));
+      part(solids, new THREE.CylinderGeometry(0.06, 0.06, 1.1, 3, 1, true), IRON, at(B, 0.16, cy + r + 0.8, 0));
+      const run = Math.max(1.2, cy * 0.32), L = Math.hypot(cy + 0.4, run);
+      part(solids, new THREE.BoxGeometry(0.5, 0.08, L), IRON, at(B, 0, (cy - 0.4) / 2, r * 0.98 + run / 2, 0, Math.atan2(cy + 0.4, run)));
+      const lp = new THREE.Vector3(0, cy + r + 1.45, 0).applyMatrix4(B);
+      lamps.push({ x: lp.x, y: lp.y, z: lp.z, size: 1.9, col: TANK_LAMP, fire: 0 });
+    } else if (it.kind === 'valve') {
+      // a valve cross: a pipe on a sleeper of concrete, the valve in a colour of the kit with a hand wheel on its
+      // stem, a post with a pressure light that looks at the road
+      const sz = it.w, g = it.tint & 1, c = cloth[it.tint & 2 ? 0 : 3], py = 0.3 + 0.24 * sz;
+      part(solids, new THREE.BoxGeometry(sz * 2.1, 0.3 + SKIRT * 0.5, sz * 0.7), look.foot, at(B, 0, (0.3 - SKIRT * 0.5) / 2, 0));
+      part(solids, new THREE.CylinderGeometry(0.2 * sz, 0.2 * sz, 2.4 * sz, 5).rotateZ(Math.PI / 2), PIPE, at(B, 0, py, 0));
+      part(solids, new THREE.BoxGeometry(0.52 * sz, 0.56 * sz, 0.52 * sz), c, at(B, 0, py, 0));
+      part(solids, new THREE.CylinderGeometry(0.05 * sz, 0.05 * sz, 0.6 * sz, 3, 1, true), IRON, at(B, 0, py + 0.55 * sz, 0));
+      part(solids, new THREE.CylinderGeometry(0.36 * sz, 0.36 * sz, 0.07 * sz, 6), cloth[1], at(B, 0, py + 0.86 * sz, 0));
+      part(solids, new THREE.BoxGeometry(0.2 * sz, py + 0.75 * sz + 0.3, 0.14 * sz), IRON, at(B, 0.86 * sz, (py + 0.75 * sz - 0.3) / 2, 0.25 * sz));
+      part(glows, new THREE.PlaneGeometry(0.15 * sz, 0.15 * sz), GAUGE[g], at(B, 0.86 * sz, py + 0.6 * sz, 0.33 * sz));
+      const lp = new THREE.Vector3(0.86 * sz, py + 0.6 * sz, 0.4 * sz).applyMatrix4(B);
+      lamps.push({ x: lp.x, y: lp.y, z: lp.z, size: 1.3, col: GAUGE_LAMP[g], fire: 0 });
+    } else if (it.kind === 'vent') {
+      // a gas flare: a pipe out of a cone of concrete that reaches into the ground, a collar, a band in rust orange or hazard
+      // lime and a flared burner – a small blue flame of methane burns on it
+      const h = it.h;
+      part(solids, new THREE.CylinderGeometry(0.2, 0.58, 0.75 + SKIRT, 5, 1, true), look.foot, at(B, 0, (0.75 - SKIRT) / 2, 0));
+      part(solids, new THREE.CylinderGeometry(0.15, 0.19, h, 5, 1, true), PIPE, at(B, 0, h / 2, 0));
+      part(solids, new THREE.CylinderGeometry(0.17, 0.28, 0.16, 5, 1, true), IRON, at(B, 0, h * 0.4, 0));
+      part(solids, new THREE.CylinderGeometry(0.175, 0.185, 0.5, 5, 1, true), cloth[it.tint ? 1 : 0], at(B, 0, h * 0.68, 0));
+      part(solids, new THREE.CylinderGeometry(0.34, 0.17, 0.5, 5, 1, true), IRON, at(B, 0, h - 0.2, 0));
+      flames.push({ x: it.x, y: it.y + h - 0.05, z: it.z, w: it.w, h: it.w * 1.7, hue: 1 });
+      lamps.push({ x: it.x, y: it.y + h + it.w * 0.6, z: it.z, size: it.w * 2.6, col: GAS_GLOW, fire: 1 });
+    } else if (it.kind === 'wisp') {
+      // a will-o'-the-wisp: a small blue flame of marsh gas that burns on the liquid, and its glow
+      flames.push({ x: it.x, y: it.y + 0.05, z: it.z, w: it.w, h: it.w * 1.6, hue: 1 });
+      lamps.push({ x: it.x, y: it.y + it.w * 0.7, z: it.z, size: it.w * 2.8, col: GAS_GLOW, fire: 1 });
     } else if (it.kind === 'jar') {
       const s = it.w;
       if (kit === 'jungle') {
@@ -973,10 +1117,12 @@ export function addAmbience(td: TrackData, group: THREE.Group, disp: Disp, heigh
     const half = pow(oneMinus(u.y), 0.75).mul(0.6).mul(mix(0.72, 1.0, sin(t.mul(2.3).add(u.y.mul(7.0))).mul(0.5).add(0.5)));
     const d = abs(cx.sub(sway)).div(max(half, 0.001));
     const body = oneMinus(smoothstep(0.5, 1.0, d)).mul(smoothstep(0.0, 0.05, u.y)), core = oneMinus(smoothstep(0.0, 0.6, d)).mul(oneMinus(u.y));
-    mat.colorNode = mix(vec3(1.7, 0.36, 0.05), vec3(2.0, 1.4, 0.5), core);
+    // (a fire is orange with a yellow core, a flame of methane blue with a pale core: `aHue` 0 / 1)
+    const aHue = new THREE.InstancedBufferAttribute(new Float32Array(flames.length), 1), hue = varying(instancedBufferAttribute(aHue));
+    mat.colorNode = mix(mix(vec3(1.7, 0.36, 0.05), vec3(2.0, 1.4, 0.5), core), mix(vec3(...GAS_RIM), vec3(...GAS_CORE), core), hue);
     mat.opacityNode = body.mul(mix(0.5, 1.0, core)).mul(mix(FLAME_DAY, 1.0, night));
     const im = inst('ambience:flames', g, mat, flames.length, 4);
-    flames.forEach((f, i) => im.setMatrixAt(i, m4.compose(v.set(f.x, f.y, f.z), q.setFromAxisAngle(UP, rnd01(seed, 900 + i) * 3.14), sc.set(f.w, f.h, f.w))));
+    flames.forEach((f, i) => { im.setMatrixAt(i, m4.compose(v.set(f.x, f.y, f.z), q.setFromAxisAngle(UP, rnd01(seed, 900 + i) * 3.14), sc.set(f.w, f.h, f.w))); aHue.setX(i, f.hue); });
   }
 
   if (pools.length) {
