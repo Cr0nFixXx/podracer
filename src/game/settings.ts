@@ -112,6 +112,17 @@ export interface Profile {
   player2: PilotSave;
   /** how the window is shared and who gets which device (session.ts) */
   split: SplitConfig;
+  /** 2026-12-12 (online): the field „Server-Adresse" ('' = find it, net/protocol.ts → serverUrl) and the name the others see */
+  online: OnlineSave;
+}
+/** Online: where the relay is and what the player is called in a room. */
+export interface OnlineSave { server: string; name: string }
+export const defaultOnline = (): OnlineSave => ({ server: '', name: 'Pilot' });
+/** A saved online part forced into what the online screen can produce: an address of at most 200 characters, a name of 1 … 16. */
+export function sanitizeOnline(v: unknown, d: OnlineSave): OnlineSave {
+  const o = (v && typeof v === 'object' ? v : {}) as Partial<OnlineSave>;
+  const name = typeof o.name === 'string' ? o.name.replace(/[\u0000-\u001f]/g, '').trim().slice(0, 16) : '';
+  return { server: typeof o.server === 'string' ? o.server.trim().slice(0, 200) : d.server, name: name || d.name };
 }
 
 /** A second pilot's own saved part of the profile (splitscreen). */
@@ -221,7 +232,7 @@ export function sanitizeGfx(g: Partial<GfxSettings> | undefined | null, d: GfxSe
 }
 
 export function defaultProfile(): Profile {
-  return { podId: PODS[0].id, custom: defaultCustoms(), race: { trackId: 'boonta', laps: 3, opponents: 7, difficulty: 1, camera: 0, timeOfDay: 'auto', weather: 'auto' }, gfx: defaultGfx(), volume: 0.6, best: {}, keys: defaultKeys(), pad: defaultPad(), player2: defaultPilot2(), split: defaultSplit() };
+  return { podId: PODS[0].id, custom: defaultCustoms(), race: { trackId: 'boonta', laps: 3, opponents: 7, difficulty: 1, camera: 0, timeOfDay: 'auto', weather: 'auto' }, gfx: defaultGfx(), volume: 0.6, best: {}, keys: defaultKeys(), pad: defaultPad(), player2: defaultPilot2(), split: defaultSplit(), online: defaultOnline() };
 }
 
 export function loadProfile(): Profile {
@@ -237,7 +248,7 @@ export function loadProfile(): Profile {
     const podId = PODS.some(x => x.id === p.podId) ? p.podId! : d.podId; // the menus look the pod up without a fallback
     const best: Record<string, number> = {}; // best times: seconds per track id
     if (p.best && typeof p.best === 'object') for (const [k, v] of Object.entries(p.best)) if (typeof v === 'number' && Number.isFinite(v) && v > 0) best[k] = v;
-    return { podId, custom, race, gfx: sanitizeGfx(p.gfx, d.gfx), volume: clampNum(p.volume, 0, 1, d.volume), best, keys: normalizeKeys(p.keys), pad: normalizePad(p.pad), player2: sanitizePilot(p.player2, d.player2), split: sanitizeSplit(p.split, d.split) };
+    return { podId, custom, race, gfx: sanitizeGfx(p.gfx, d.gfx), volume: clampNum(p.volume, 0, 1, d.volume), best, keys: normalizeKeys(p.keys), pad: normalizePad(p.pad), player2: sanitizePilot(p.player2, d.player2), split: sanitizeSplit(p.split, d.split), online: sanitizeOnline(p.online, d.online) };
   } catch { return d; }
 }
 export function saveProfile(p: Profile) { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* ignore */ } }

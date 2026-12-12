@@ -15,8 +15,10 @@ import { END_PLATE, RING, RING_CHORD, plateBevel } from '../../src/game/podEngin
 import { podCollision, podEnvelope, COCKPIT_SWAY } from '../../src/game/podDesigns';
 import { assembleHero, assembleRival, segFor, skinPoint, visibleIndices, type BreakShow } from '../../src/game/podAssembly';
 import { pickRivals, rivalKit } from '../../src/game/roster';
-import { assignDevices, deviceLabel, splitLock, raceOver, soloSession, splitReady, splitSession, viewFov, viewRects, SPLIT_GRACE } from '../../src/game/session';
+import { assignDevices, deviceLabel, splitLock, raceOver, soloSession, splitReady, splitSession, viewFov, viewRects, onlineSession, HUMAN_COLORS, SPLIT_GRACE } from '../../src/game/session';
 import { engineKit, tuneTiers, NO_KIT } from '../../src/game/podKitParts';
+import { Rooms, normCode, CODE_LEN, MAX_PLAYERS } from '../../server/rooms.mjs';
+import { ClockSync, SnapBuffer, F, FLAG, EXTRAP_MAX, MAX_FIELD, POD_FIELDS, SNAP_JUMP, allReady, buildGrid, cleanSeat, packPod, serverUrl, unpackPod, type Seat } from '../../src/net/protocol';
 import { ciRoster } from './roster';
 import { routeRun } from './routeRun';
 import { takesBranch } from '../../src/game/physics';
@@ -27,7 +29,7 @@ import { ZG_AXIS, ZG_EXIT_FROM, ZG_REACH, aiInputs, applyDamage, bodyToWorld, co
 import { ACTIONS, KEY_PRESETS, defaultPad, normalizeKeys, normalizePad, type KeyMap, type PadMap } from '../../src/game/keymap';
 import { DAMAGE_RULES, damageModel, lostMessage, partLamps, partsFx, zoneFactor, type DamageZone } from '../../src/game/podDamage';
 import { buildTrack, frameAt, roadClimb, tunnelCeiling, baySameStretch, zgRockAt, DS, TUNNEL_SHOULDER, type Path, type Sample, type TrackData } from '../../src/game/trackBuilder';
-import { defaultProfile, effectiveStats, loadProfile, sanitizeCustom, sanitizeGfx, saveProfile, CAMERA_NAMES, ENV_MAP_SIZE, GFX_REV, KIT_SLOTS, MAX_LAPS, PRESETS, type GfxSettings } from '../../src/game/settings';
+import { defaultOnline, defaultProfile, effectiveStats, loadProfile, sanitizeCustom, sanitizeGfx, saveProfile, CAMERA_NAMES, ENV_MAP_SIZE, GFX_REV, KIT_SLOTS, MAX_LAPS, PRESETS, type GfxSettings } from '../../src/game/settings';
 import { ALARM_FROM, boostAlarmLevel, boostAlarmVoice } from '../../src/game/audio';
 import { PadRepeater, nextFocus, readPadNav, stepRange, type NavRect, type PadSnapshot } from '../../src/ui/padNav';
 import { FLIGHT_BAND, FLIGHT_LOOK, FLIGHT_SPEED, buildIntroFlight, type FlightPose } from '../../src/game/introFlight';
@@ -1004,16 +1006,17 @@ test('pod contact: one event per contact – the player gets it whichever of the
 // the road towards the other, or closes in from behind); the engine on the hit side pays; the player's event names the other pod.
 /** two pods on a straight piece of Boonta: `a` left of the centre, `b` right of it, touching; both at 120 m/s along the road.
  *  `va` / `vb`: speed across the road towards the other pod · `ahead`: 0 = side by side … 1 = `b` straight ahead of `a` · `dv`: m/s `a` is faster */
-function ramPair(td: TrackData, va: number, vb: number, o: { ahead?: number; dv?: number; playerIsB?: boolean; bothHuman?: boolean } = {}) {
+function ramPair(td: TrackData, va: number, vb: number, o: { ahead?: number; dv?: number; playerIsB?: boolean; bothHuman?: boolean; remoteB?: boolean } = {}) {
   const S = td.main.samples; let i0 = 0; for (let i = 40, run = 0; i < S.length - 40; i++) { run = Math.abs(S[i].curv) < 2e-4 && !S[i].gap && !S[i].ramp && !S[i].zeroG ? run + 1 : 0; if (run > 40) { i0 = i - 20; break; } }
   const q = S[i0], def = byId('aurora'), R = podCollision(def).halfW * 0.8 * 2, ah = (o.ahead ?? 0) * R * 0.9, gap = Math.sqrt(Math.max(0, (R * 0.9) ** 2 - ah * ah)) / 2;
   const mk = (lat: number, al: number, lv: number, fv: number, isPlayer: boolean) => { const p = racer(def, td, i0, lat, q.y + HOVER); p.isPlayer = isPlayer; p.pos.x += q.tx * al; p.pos.z += q.tz * al; p.vel.set(q.tx * fv + q.rx * lv, 0, q.tz * fv + q.rz * lv); p.invuln = 0; p.dead = 0; p.events.length = 0; return p; };
   const a = mk(-gap, 0, va, 120 + (o.dv ?? 0), !o.playerIsB || !!o.bothHuman), b = mk(gap, ah, -vb, 120, !!o.playerIsB || !!o.bothHuman);
+  if (o.remoteB) b.remote = true; // (online: `b` is computed on another machine)
   collidePods([a, b], 1, td);
   const loss = (p: PodState) => 200 - p.hpL - p.hpR;
   /** hull the engine on the side of the other pod lost / the engine on the far side lost */
   const sides = (p: PodState, other: PodState) => { const right = (other.pos.x - p.pos.x) * Math.cos(p.yaw) - (other.pos.z - p.pos.z) * Math.sin(p.yaw) > 0; return right ? [100 - p.hpR, 100 - p.hpL] : [100 - p.hpL, 100 - p.hpR]; };
-  return { a, b, lossA: loss(a), lossB: loss(b), sidesA: sides(a, b), sidesB: sides(b, a) };
+  return { a, b, s: q, lossA: loss(a), lossB: loss(b), sidesA: sides(a, b), sidesB: sides(b, a) };
 }
 test('ram: the pod that is rammed pays three times what the rammer pays – from the side and from behind, player or Gegner', () => plain(() => {
   const td = trackOf('boonta');
@@ -1061,6 +1064,106 @@ test('split: the Gegner\'s rubber band follows the mean of the humans, and every
   aiInputs(rival, td, [rival, h1, h2], 30, [h1, mk(1000 + 1500, true)]); ok(rival.ai!.rubber > 1.04, `both ahead: rubber ${rival.ai!.rubber}`);
   aiInputs(rival, td, [rival, h1], 30, h1); ok(rival.ai!.rubber > 1.04, 'one human given alone still works');
 });
+
+// ------------------------------------------------------------------ online (2026-12-12, ADR 0004): relay rooms, wire format, smoothing, clock, grid
+test('online: rooms – opening gives a code and place 0; joining gives the next free place and tells the others; a full room, a locked room and an unknown code are refused', () => {
+  let k = 0; const R = new Rooms(() => (k++ * 0.37) % 1);
+  const [[to0, r0]] = R.handle(1, { t: 'create' }); eq(to0, 1); eq(r0.t, 'room'); eq(r0.slot, 0); eq(r0.host, true);
+  const code = r0.code as string; eq(code.length, CODE_LEN); eq(normCode(code.toLowerCase() + ' '), code, 'a code typed in lower case with a space:'); eq(normCode('0OIL'), '', 'a code with letters the relay never gives:');
+  const j = R.handle(2, { t: 'join', code: code.toLowerCase() });
+  eq(j.find(([id]) => id === 2)![1], { t: 'room', code, slot: 1, host: false, peers: [0] }, 'the guest:'); eq(j.find(([id]) => id === 1)![1], { t: 'peer', slot: 1 }, 'the host hears of it:');
+  R.handle(3, { t: 'join', code }); R.handle(4, { t: 'join', code });
+  const full = R.handle(5, { t: 'join', code }); eq(full.length, 1); eq(full[0][1].t, 'error'); ok(String(full[0][1].msg).includes(String(MAX_PLAYERS)), 'a full room says how many fit');
+  eq(R.handle(6, { t: 'join', code: 'ZZZZ' })[0][1].t, 'error', 'unknown code:');
+  R.handle(3, { t: 'leave' }); R.handle(1, { t: 'lock' });
+  eq(R.handle(7, { t: 'join', code })[0][1].t, 'error', 'while a race runs (locked):');
+  R.handle(2, { t: 'unlock' }); eq(R.handle(7, { t: 'join', code })[0][1].t, 'error', 'only the host unlocks:');
+  R.handle(1, { t: 'unlock' }); const back = R.handle(7, { t: 'join', code }).find(([id]) => id === 7)![1]; eq(back.slot, 2, 'a freed place is given again:');
+});
+test('online: rooms – a message goes to everybody else or to one place, with the sender\'s place; a guest leaving is „gone", the host leaving closes the room', () => {
+  const R = new Rooms(); const code = R.handle(1, { t: 'create' })[0][1].code; R.handle(2, { t: 'join', code }); R.handle(3, { t: 'join', code });
+  eq(R.handle(2, { t: 'msg', d: { k: 'x' } }).map(([id, m]) => [id, m]), [[1, { t: 'msg', from: 1, d: { k: 'x' } }], [3, { t: 'msg', from: 1, d: { k: 'x' } }]], 'to everybody else:');
+  eq(R.handle(1, { t: 'msg', to: 2, d: 5 }), [[3, { t: 'msg', from: 0, d: 5 }]], 'to place 2 only:');
+  eq(R.handle(1, { t: 'msg', to: 0, d: 5 }), [], 'not back to the sender:');
+  eq(R.leave(3), [[1, { t: 'gone', slot: 2 }], [2, { t: 'gone', slot: 2 }]], 'a guest leaves:');
+  const c = R.leave(1); eq(c.length, 1); eq(c[0][0], 2); eq(c[0][1].t, 'closed');
+  eq(R.rooms.size, 0, 'rooms left after the host went:'); eq(R.handle(2, { t: 'msg', d: 1 }), [], 'the guest of a closed room is in no room');
+});
+/** |a − b| < tol */
+const nearT = (a: number, b: number, msg = '', tol = 1e-6) => { if (!(Math.abs(a - b) < tol)) throw new Error(`${msg}: expected ${b}, got ${a}`); };
+const netPod = () => {
+  const p = racer(byId('aurora'), trackOf('boonta'), 300, 2, 10); Object.assign(p, { yaw: 3.1, pitch: -0.05, roll: 0.4, rollCtl: 0.7, pitchCtl: -0.3, engYL: 0.12, engYR: -0.08, steer: -0.5, hpL: 63.5, hpR: 88, heat: 0.71, overT: 1.2, lat: -3.25, groundY: 7.1, prog: 2345.5, boosting: true, airbraking: false, grounded: true, finished: true, sliding: true, upper: false, zeroG: false, repairing: true, overheat: true, parts: 5, path: 2, idx: 301, lap: 1, rel: 2000, finishTime: 87.25, dead: 0, invuln: 0.5 });
+  p.vel.set(10.5, -1.25, 99.75); p.input.throttle = 0.8; return p;
+};
+test('online: the state of a pod survives packing – every field the other machines draw and rank by', () => {
+  const p = netPod(), s = packPod(p); eq(s.length, POD_FIELDS); ok(s.every(v => typeof v === 'number' && Number.isFinite(v)), 'a packed state holds something that is not a number');
+  const q = racer(byId('aurora'), trackOf('boonta'), 10, 0, 0); unpackPod(s, q);
+  for (const k of ['yaw', 'pitch', 'roll', 'rollCtl', 'pitchCtl', 'engYL', 'engYR', 'steer', 'hpL', 'hpR', 'heat', 'overT', 'lat', 'groundY', 'prog', 'boosting', 'airbraking', 'grounded', 'finished', 'sliding', 'upper', 'zeroG', 'repairing', 'overheat', 'parts', 'path', 'idx', 'lap', 'rel', 'finishTime', 'dead', 'invuln'] as const)
+    ok(typeof p[k] === 'boolean' ? p[k] === q[k] : Math.abs((p[k] as number) - (q[k] as number)) < 1e-3, `${k}: ${p[k]} → ${q[k]}`);
+  nearT(q.pos.x, p.pos.x, 'x', 0.006); nearT(q.vel.z, 99.75, 'vz'); nearT(q.input.throttle, 0.8, 'throttle'); eq(s[F.id], p.id);
+  ok(JSON.stringify(s).length < 260, `one pod is ${JSON.stringify(s).length} characters on the wire – 14 pods 30 times a second must stay small`);
+});
+test('online: a foreign pod is drawn between its two states around the moment – yaw the short way, carried on at most EXTRAP_MAX past the newest, no gliding across a respawn', () => {
+  const st = (t: number, x: number, yaw: number, vx = 0) => { const s = new Array(POD_FIELDS).fill(0); s[F.x] = x; s[F.yaw] = yaw; s[F.vx] = vx; s[F.flags] = t > 1.05 ? FLAG.boosting : 0; return s; };
+  const B = new SnapBuffer(), o: number[] = [];
+  ok(!B.sample(1, o), 'a buffer without states has nothing to draw');
+  B.push(1.0, st(1.0, 0, 3.0, 100)); B.push(1.1, st(1.1, 10, -3.0, 100)); B.push(1.05, st(1.05, 999, 0)); // (a late packet is dropped)
+  eq(B.size, 2, 'states kept:');
+  B.sample(1.025, o); nearT(o[F.x], 2.5, 'x a quarter of the way'); nearT(o[F.yaw], 3.0 + (2 * Math.PI - 6) / 4, 'yaw a quarter of the way from 3.0 to −3.0 – the short way across π, not through 0');
+  eq(o[F.flags], 0, 'flags from the nearer (older) state:'); B.sample(1.09, o); eq(o[F.flags], FLAG.boosting, 'flags from the nearer (newer) state:');
+  B.sample(1.2, o); nearT(o[F.x], 20, 'carried on 0.1 s at 100 m/s');
+  B.sample(5, o); nearT(o[F.x], 10 + 100 * EXTRAP_MAX, `carried on no farther than ${EXTRAP_MAX} s`);
+  B.sample(0.5, o); nearT(o[F.x], 0, 'before the oldest: the oldest');
+  const J = new SnapBuffer(); J.push(0, st(0, 0, 0)); J.push(0.1, st(0.1, SNAP_JUMP + 50, 0)); J.sample(0.03, o); nearT(o[F.x], 0, 'a respawn: the nearer state, not a glide');
+  B.push(3, st(3, 0, 0)); ok(B.size <= 3, `old states are dropped: ${B.size}`);
+});
+test('online: the clock of the relay is read from the ping answer with the shortest round trip', () => {
+  const C = new ClockSync(); eq(C.offset, 0); ok(!C.ready);
+  C.add(1000, 1300, 5200); C.add(2000, 2040, 6020); C.add(3000, 3200, 7300); // relay ahead by 4000 ms; the second answer was fastest
+  nearT(C.offset, 4000, 'offset (ms)'); nearT(C.rtt, 40, 'round trip (ms)'); ok(C.ready);
+});
+test('online: the host deals the grid – the humans side by side, no Gegner flies a human\'s racer, at most MAX_FIELD pods; a guest\'s seat is checked', () => {
+  const custom = defaultProfile().custom;
+  const seats: Seat[] = [0, 1, 2, 3].map(slot => ({ slot, name: `P${slot}`, podId: PODS[slot].id, custom: custom[PODS[slot].id], ready: slot !== 2 }));
+  ok(!allReady(seats), 'a guest that is not ready'); ok(allReady(seats.map(s => ({ ...s, ready: s.slot === 0 ? false : true }))), 'the host need not be ready');
+  for (const opp of [0, 3, 7, 10, 13]) {
+    const g = buildGrid(seats, opp, () => 0.42), hs = g.flatMap((e, i) => 'h' in e ? [i] : []), ai = g.flatMap(e => 'ai' in e ? [e.ai] : []);
+    eq(hs.length, 4, `${opp} Gegner – humans on the grid:`); eq(g.flatMap(e => 'h' in e ? [e.h] : []), [0, 1, 2, 3], 'humans in slot order:');
+    ok(hs.every((v, i) => i === 0 || v === hs[i - 1] + 1) && hs[0] % 3 === 0, `${opp} Gegner: humans at ${hs} – side by side from the start of a row`);
+    ok(ai.every(id => !seats.some(s => s.podId === id)), 'a Gegner flies a human\'s racer'); ok(g.length <= MAX_FIELD, `${g.length} pods`); eq(new Set(ai).size, ai.length, 'a racer twice among the Gegner');
+  }
+  const c = cleanSeat(2, { name: '  Anakin\u0007Skywalker-Junior ', podId: 'no-such-pod', ready: 1 as unknown as boolean }, custom.aurora);
+  eq([c.slot, c.name, c.podId, c.ready], [2, 'AnakinSkywalker-', PODS[0].id, true]); eq(cleanSeat(1, undefined, custom.aurora).name, 'Spieler 2');
+});
+test('online: the server address – the page\'s own server when it came from one, else this PC on 8787; what the player types is completed', () => {
+  eq(serverUrl('', null), 'ws://localhost:8787', 'the single file:'); eq(serverUrl('', { protocol: 'file:', host: '', port: '' }), 'ws://localhost:8787');
+  eq(serverUrl('', { protocol: 'http:', host: '192.168.0.5:8787', port: '8787' }), 'ws://192.168.0.5:8787', 'the web build from the relay:');
+  eq(serverUrl('', { protocol: 'https:', host: 'race.example.org', port: '' }), 'wss://race.example.org'); eq(serverUrl('', { protocol: 'http:', host: 'localhost:5173', port: '5173' }), 'ws://localhost:8787', 'the dev server:');
+  eq(serverUrl('192.168.0.7', null), 'ws://192.168.0.7:8787'); eq(serverUrl(' 192.168.0.7:9000/ ', null), 'ws://192.168.0.7:9000'); eq(serverUrl('http://gamepc', null), 'ws://gamepc:8787');
+  eq(serverUrl('https://race.example.org/', null), 'wss://race.example.org'); eq(serverUrl('wss://race.example.org:443/ws', null), 'wss://race.example.org:443/ws');
+});
+test('online: the server address and the name survive saving and loading; a broken save gets the defaults', () => {
+  const p0 = defaultProfile(); p0.online = { server: '192.168.0.7:9000', name: 'Sebulba' };
+  store.clear(); saveProfile(p0); eq(loadProfile().online, p0.online);
+  store.clear(); store.set('podracer-profile-v2', JSON.stringify({ ...p0, online: { server: 7, name: '   ' } })); eq(loadProfile().online, defaultOnline());
+  store.clear(); store.set('podracer-profile-v2', JSON.stringify({ ...p0, online: undefined })); eq(loadProfile().online, defaultOnline(), 'a save from before online:');
+});
+test('online: the session of a room – every human in slot order, this machine\'s one with keyboard and every pad, the others flown elsewhere; one colour per place', () => {
+  const p = defaultProfile(), seats: Seat[] = [2, 0, 1].map(slot => ({ slot, name: `P${slot}`, podId: PODS[slot + 3].id, custom: p.custom[PODS[slot + 3].id], ready: true }));
+  const s = onlineSession(p, { client: null as never, slot: 1, host: false, grid: [], seats, loaded: new Set() });
+  eq(s.humans.map(h => [h.slot, h.remote, h.name, h.podId]), [[0, true, 'P0', PODS[3].id], [1, false, 'P1', PODS[4].id], [2, true, 'P2', PODS[5].id]]);
+  eq(s.humans[1].device, { keyboard: true, pad: null }, 'own device:'); eq(s.humans[0].device, { keyboard: false, pad: null }, 'a remote human\'s device:');
+  eq(s.humans[0].keys, null, 'a remote human has no keyboard here'); eq(s.layout, 'solo'); eq(new Set(s.humans.map(h => h.color)).size, 3, 'colours of three places:');
+  eq(HUMAN_COLORS.length, MAX_PLAYERS, 'one colour per place of a room:');
+});
+test('online: in a contact each machine moves and damages only its own pod – a pod computed elsewhere stays as it came, and the own one still pays its share and hears of the hit', () => plain(() => {
+  const td = trackOf('boonta'), ref = ramPair(td, 18, 0), q = ramPair(td, 18, 0, { remoteB: true });
+  eq([q.b.hpL, q.b.hpR], [100, 100], 'the foreign pod\'s hull:');
+  nearT(q.b.vel.x, q.s.tx * 120, 'the foreign pod keeps the speed it came with (x)'); nearT(q.b.vel.z, q.s.tz * 120, 'the foreign pod keeps the speed it came with (z)');
+  nearT(q.lossA, ref.lossA, 'the own pod pays what it pays offline'); nearT(q.a.vel.x, ref.a.vel.x, 'the own pod is pushed as offline (x)'); nearT(q.a.pos.z, ref.a.pos.z, 'and moved as offline (z)');
+  const ea = q.a.events.find(e => e.type === 'pod'); ok(!!ea, 'the own pod does not hear of the contact');
+  nearT(ea!.dealt ?? 0, ref.lossB, 'the hit names what the other pod will lose on its own machine', 0.01); eq(q.b.events.length, 0, 'events of the foreign pod:');
+}));
 
 // ------------------------------------------------------------------ walls: which part of the pod pays (user decision 2026-11-22)
 /** Puts `def` against the right-hand rock wall of a straight piece of canyon on Boonta, moving `into` m/s towards the wall, nose turned

@@ -30,7 +30,10 @@ import { damageModel, lostMessage, partLamps } from './podDamage';
 import { applyAtmosphere } from './atmosphere';
 import type { LifeAudio } from './wildlife';
 import { PlayerView } from './playerView';
-import { raceOver, soloSession, viewFov, viewRects, type RaceSession } from './session';
+import { raceOver, soloSession, viewFov, viewRects, type Human, type NetRace, type RaceSession } from './session';
+import { GO_LEAD, INTERP_DELAY, LOAD_WAIT, SEND_HZ, SnapBuffer, packPod, unpackPod } from '../net/protocol';
+import type { NetMsg } from '../net/lobby';
+import type { RelayMsg } from '../net/client';
 
 const ZERO = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 const NO_KEYS: ReadonlySet<string> = new Set<string>();
@@ -68,7 +71,7 @@ export interface HudState {
   /** splitscreen: whose view this is („Spieler 1") and that human's colour – '' in single player */
   who: string; whoColor: string;
 }
-export interface RaceResult { place: number; name: string; pod: string; color: string; isPlayer: boolean; time: number | null; bestLap: number | null; }
+export interface RaceResult { place: number; name: string; pod: string; color: string; isPlayer: boolean; time: number | null; bestLap: number | null; /** online: the human's place in the room */ slot?: number; /** online: left the race */ out?: boolean; }
 
 interface Callbacks {
   /** `view`: which human's HUD (0 = player 1; splitscreen: one HUD per view) */
@@ -93,6 +96,10 @@ export class Game {
    *  view being worked on – the fields below (`player`, `camera`, `post`, `camMode` …) read and write it. Outside the per-view loops
    *  it is view 1: the test harness (`__podracer.player`, `.camera`, `.post`) sees the game as before. */
   session: RaceSession; views: PlayerView[]; cur: PlayerView; private frameNo = 0;
+  /** 2026-12-12 (online, ADR 0004): the room, null offline. Pods computed elsewhere (`PodState.remote`) follow their states (`bufs`,
+   *  drawn `INTERP_DELAY` s in the past on the relay's clock); `goAt` = the green light on that clock (0 = not yet dealt out). */
+  net: NetRace | null = null; private bufs = new Map<number, SnapBuffer>(); private netRow: number[] = []; private snapAcc = 0;
+  goAt = 0; private netOff: (() => void) | null = null; private waitT = 0; private humanOf = new Map<PodState, Human>(); private outSlots = new Set<number>();
   get split() { return this.views.length > 1; }
   get player() { return this.cur.pod; } set player(v: PodState) { this.cur.pod = v; }
   get camera() { return this.cur.camera; } set camera(v: THREE.PerspectiveCamera) { this.cur.camera = v; }
@@ -163,8 +170,9 @@ export class Game {
 
   constructor(container: HTMLDivElement, profile: Profile, cb: Callbacks, session?: RaceSession) {
     this.container = container; this.cb = cb;
-    this.session = session ?? soloSession(profile);
-    this.views = this.session.humans.map((h, i) => new PlayerView(i, h, profile.race.camera)); this.cur = this.views[0];
+    this.session = session ?? soloSession(profile); this.net = this.session.net ?? null;
+    // (online: a view for this machine's human only – the others fly on their own machines)
+    this.views = this.session.humans.filter(h => !h.remote).map((h, i) => new PlayerView(i, h, profile.race.camera)); this.cur = this.views[0];
     // splitscreen V1 (plan 2026-12-12): no cascaded shadows (CSMShadowNode hangs on ONE camera – each view gets one shadow map of the
     // chosen size) and no dynamic ground and water (sandDeck / waterDeck are a window round one camera with a memory)
     this.profile = this.split ? { ...profile, gfx: Game.splitGfx(profile.gfx) } : profile;
@@ -175,8 +183,10 @@ export class Game {
   viewOf(p: PodState): PlayerView | null { for (const v of this.views) if (v.pod === p) return v; return null; }
   /** runs `fn` with `v` as the current view and puts view 1 back */
   private withView<T>(v: PlayerView, fn: () => T): T { const was = this.cur; this.cur = v; try { return fn(); } finally { this.cur = was; } }
-  /** the human pods */
+  /** the human pods with a view here */
   get humans(): PodState[] { return this.views.map(v => v.pod); }
+  /** every human pod of the race – online also those flown on other machines (not those that left) */
+  get allHumans(): PodState[] { const out: PodState[] = []; for (const [p, h] of this.humanOf) if (!this.outSlots.has(h.slot ?? -1)) out.push(p); return out; }
   /** whether the window is shared right now: not before the first start (the intro flight is full screen in view 1) */
   private splitNow() { return this.split && this.state !== 'intro' && !(this.state === 'loading' && this.cb.intro); }
   /** squared distance from (x, z) to the nearest camera of any view */
@@ -328,7 +338,10 @@ export class Game {
     this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(this.container);
     if (this.cb.intro) this.startIntro(); else { this.state = 'countdown'; this.countdown = 4; }
     this.running = true;
+    if (this.net) this.netOff = this.net.client.on(m => this.onNet(m));
     this.cb.onReady();
+    // online: the host gives the green light once every human has loaded the track (`netClock`)
+    if (this.net) { if (this.net.host) this.net.loaded.add(this.net.slot); else this.net.client.send({ k: 'loaded' } satisfies NetMsg, 0); }
     // Wait one browser paint after hiding the loading overlay so frame 1 dt is smooth & unstalled
     requestAnimationFrame(t0 => {
       if (this.disposed) return;
@@ -362,13 +375,25 @@ export class Game {
 
   createPods() {
     const prof = this.profile; const diff = DIFFICULTIES[prof.race.difficulty];
-    const humans = this.views.map(v => ({ def: PODS.find(p => p.id === v.human.podId) ?? PODS[0], isPlayer: true, view: v as PlayerView | null }));
-    const n = Math.min(MAX_OPPONENTS, prof.race.opponents);
-    const list: { def: typeof PODS[number]; isPlayer: boolean; view: PlayerView | null }[] = [];
-    for (const def of pickRivals(humans.map(h => h.def.id), n)) list.push({ def, isPlayer: false, view: null }); // Session 20: drawn afresh for every race from all other pods
-    // the humans stand side by side in one row of the grid (splitscreen: player 1 left of player 2)
-    const playerGrid = Math.min(n, Math.floor(n * 0.6)), at = humans.length > 1 ? Math.min(Math.floor(playerGrid / 3) * 3, Math.max(0, n - 1)) : playerGrid;
-    const order = list.slice(); order.splice(at, 0, ...humans);
+    type Entry = { def: typeof PODS[number]; isPlayer: boolean; view: PlayerView | null; human: Human | null; remote: boolean };
+    const podDef = (id: string) => PODS.find(p => p.id === id) ?? PODS[0];
+    let order: Entry[];
+    if (this.net) { // online: the grid the host dealt – the same order (and so the same pod ids) on every machine
+      const net = this.net;
+      order = net.grid.map(e => {
+        if ('ai' in e) return { def: podDef(e.ai), isPlayer: false, view: null, human: null, remote: !net.host }; // (the host computes the Gegner)
+        const h = this.session.humans.find(x => x.slot === e.h)!, v = this.views.find(x => x.human === h) ?? null;
+        return { def: podDef(h.podId), isPlayer: !!v, view: v, human: h, remote: !v };
+      });
+    } else {
+      const humans: Entry[] = this.views.map(v => ({ def: podDef(v.human.podId), isPlayer: true, view: v, human: v.human, remote: false }));
+      const n = Math.min(MAX_OPPONENTS, prof.race.opponents);
+      const list: Entry[] = [];
+      for (const def of pickRivals(humans.map(h => h.def.id), n)) list.push({ def, isPlayer: false, view: null, human: null, remote: false }); // Session 20: drawn afresh for every race from all other pods
+      // the humans stand side by side in one row of the grid (splitscreen: player 1 left of player 2)
+      const playerGrid = Math.min(n, Math.floor(n * 0.6)), at = humans.length > 1 ? Math.min(Math.floor(playerGrid / 3) * 3, Math.max(0, n - 1)) : playerGrid;
+      order = list.slice(); order.splice(at, 0, ...humans);
+    }
     const S = this.td.main.samples; const N = this.td.N;
     order.forEach((e, g) => {
       const row = Math.floor(g / 3), col = g % 3;
@@ -376,11 +401,11 @@ export class Game {
       idx = this.td.main.closed ? ((idx % N) + N) % N : Math.max(0, idx);
       const s = S[idx]; const lat = (col - 1) * s.hw * 0.55;
       const pilot = PILOTS.find(p => p.id === e.def.pilotId) ?? PILOTS[0];
-      const custom = e.view ? e.view.human.custom : undefined;
+      const custom = e.human ? e.human.custom : undefined; // (online: a human of another machine in its own paint, on the Gegner's model)
       const colors = custom ? custom.colors : e.def.colors;
       const geo = this.profile.gfx.geometry;
       // player: saved paint, Style-Teile and the Tuning-Teile of the tuning steps · Gegner: paint pattern and Style-Teile by grid slot (look only)
-      const podOpts = e.isPlayer ? { pattern: custom?.pattern, finish: custom?.finish, kit: custom?.kit, tune: custom?.tuning, partColor: custom?.partColor } : { pattern: (g + 1) % 6, kit: rivalKit(g * 31 + e.def.id.length * 7 + e.def.id.charCodeAt(0)) };
+      const podOpts = e.human ? { pattern: custom?.pattern, finish: custom?.finish, kit: custom?.kit, tune: custom?.tuning, partColor: custom?.partColor } : { pattern: (g + 1) % 6, kit: rivalKit(g * 31 + e.def.id.length * 7 + e.def.id.charCodeAt(0)) };
       const vis = buildPodModel(e.def, colors, geo, this.profile.gfx.texRes, !e.isPlayer, podOpts);
       this.scene.add(vis.group);
       const eLat = Math.min(1, Math.abs(lat) / s.hw);
@@ -389,7 +414,7 @@ export class Game {
       const skill = diff.skill * (0.7 + 0.3 * pilot.skill);
       const pod: PodState = {
         id: g, isPlayer: e.isPlayer, def: e.def, pilot, stats: effectiveStats(e.def.id, custom),
-        name: e.view ? e.view.human.name : pilot.name, color: e.view ? e.view.human.color : pilot.color,
+        name: e.human ? e.human.name : pilot.name, color: e.human ? e.human.color : pilot.color,
         pos, vel: new THREE.Vector3(), yaw: Math.atan2(s.tx, s.tz), yawRate: 0, steer: 0,
         path: 0, idx, lat, grounded: true, zeroG: false, air: 0, groundY: gY, prevGroundY: gY,
         engYL: 0, engYR: 0, engVL: 0, engVR: 0, engPL: 0, engPR: 0,
@@ -397,14 +422,16 @@ export class Game {
         hpL: 100, hpR: 100, heat: 0, boosting: false, overheat: false, repairing: false, airbraking: false,
         lap: 0, passedMid: true, rel: 0, prog: 0, finished: false, finishTime: 0, lapStart: 0, lapTimes: [],
         dead: 0, invuln: 0, lastSafePath: 0, lastSafeIdx: idx, wrongWay: 0, roll: 0, pitch: 0, shake: 0, events: [], visual: vis,
-        ai: e.isPlayer ? null : { skill, speedF: diff.speed * (0.93 + 0.09 * pilot.skill), lineOff: Math.random() * 2 - 1, takeShortcut: Math.random() < skill * 0.75, boostUntil: 0, repairMode: false, noiseT: Math.random() * 100, rubber: 1, gridLat: lat },
+        ai: e.human || e.remote ? null : { skill, speedF: diff.speed * (0.93 + 0.09 * pilot.skill), lineOff: Math.random() * 2 - 1, takeShortcut: Math.random() < skill * 0.75, boostUntil: 0, repairMode: false, noiseT: Math.random() * 100, rubber: 1, gridLat: lat },
         place: g + 1,
       };
       const rel = ((idx - this.td.startIdx) % N + N) % N;
       if (this.td.main.closed) { pod.rel = rel; pod.lap = rel > N / 2 ? -1 : 0; pod.prog = pod.lap * N + rel; }
       else { pod.rel = idx - this.td.startIdx; pod.prog = pod.rel; }
+      if (e.remote) pod.remote = true;
       this.pods.push(pod);
       if (e.view) e.view.pod = pod;
+      if (e.human) this.humanOf.set(pod, e.human);
     });
   }
 
@@ -468,7 +495,7 @@ export class Game {
     if (!p) this.pauseNote = '';
     this.paused = p; this.cb.onPause(p);
     for (const v of this.views) {
-      if (p) v.audio?.suspend(); else { v.audio?.resume(); v.prevStartBtn = true; v.prevResetBtn = true; v.prevCamBtn = true; } // (a button held while resuming is not a new press)
+      if (p) { if (!this.net) v.audio?.suspend(); } else { v.audio?.resume(); v.prevStartBtn = true; v.prevResetBtn = true; v.prevCamBtn = true; } // (a button held while resuming is not a new press)
     }
     if (!p) this.lastT = performance.now();
   }
@@ -516,7 +543,7 @@ export class Game {
   loop = (now: number) => {
     if (this.disposed) return;
     this.raf = requestAnimationFrame(this.loop);
-    if (this.paused) return;
+    if (this.paused && !this.net) return; // (online the race goes on under the pause menu – the others are still flying)
     let dt = (now - this.lastT) / 1000; this.lastT = now;
     dt = Math.min(dt, 0.05);
     this.fpsAcc += dt; this.fpsCount++;
@@ -536,26 +563,29 @@ export class Game {
     if (this.state === 'intro') {
       this.flightSpeed = this.flight!.speedAt(this.flightDist); this.flightDist += this.flightSpeed * dt;
     } else if (this.state === 'countdown') {
-      this.countdown -= dt;
+      if (this.net) this.netClock(dt); else this.countdown -= dt;
       const c = Math.ceil(this.countdown);
       if (c !== this.lastBeep && c <= 3 && c >= 1) { this.audio.beep(440, 0.25, 'square', 0.25); this.lastBeep = c; }
       if (this.countdown <= 0) { this.state = 'race'; this.audio.beep(880, 0.6, 'square', 0.3); this.showAll('LOS!', 1.2); for (const p of this.pods) p.lapStart = 0; }
-    } else this.raceTime += dt;
+    } else if (this.net && this.goAt) this.raceTime = Math.max(this.raceTime, (this.net.client.now() - this.goAt) / 1000); // (online: the relay's clock – the same race time on every machine)
+    else this.raceTime += dt;
 
     if (this.state === 'intro') { /* the pods wait; the overlay's button, Enter and the gamepad's Start / A end the intro (RaceView, onKey, usePadNav) */ }
     else for (const v of this.views) { // (a human who is home – or still flying when the race is over – is flown by the autopilot)
       if (v.pod.finished || this.state === 'post') { if (!v.pod.ai) v.pod.ai = AUTO_PILOT(); }
+      else if (this.paused) { const i = v.pod.input; i.throttle = 0; i.brake = 0; i.steer = 0; i.boost = false; i.airbrake = false; i.repair = false; i.pitch = 0; i.roll = 0; } // (online, pause menu open)
       else this.withView(v, () => this.readInput());
     }
-    const humans = this.humans;
+    const humans = this.humans, targets = this.net ? this.allHumans : humans; // (online: the humans of every machine are the Gegner's targets)
     for (const p of this.pods) {
-      if (p.ai && (!p.isPlayer || p.finished || this.state === 'post')) aiInputs(p, this.td, this.pods, this.raceTime, p.isPlayer ? null : humans);
+      if (p.ai && !p.remote && (!p.isPlayer || p.finished || this.state === 'post')) aiInputs(p, this.td, this.pods, this.raceTime, p.isPlayer ? null : targets);
       if (frozen) p.input.boost = false;
     }
+    if (this.net) this.netFollow(); // pods computed elsewhere: their state at the moment INTERP_DELAY s ago
     // physics substeps
     this.acc += dt; const h = 1 / 120; let steps = 0;
     while (this.acc >= h && steps < 6) {
-      for (const p of this.pods) stepPod(p, this.td, h, this.raceTime, this.gripMul, frozen, this.heatMul);
+      for (const p of this.pods) if (!p.remote) stepPod(p, this.td, h, this.raceTime, this.gripMul, frozen, this.heatMul);
       this.podCollisions();
       this.acc -= h; steps++;
     }
@@ -567,7 +597,7 @@ export class Game {
       hz.state = frozen ? 0 : ph < hz.period * hz.duty ? 1 : ph > hz.period - 1 ? 0.5 : 0;
       if (hz.state < 1) continue;
       for (const p of this.pods) {
-        if (p.dead > 0) continue;
+        if (p.dead > 0 || p.remote) continue;
         const dx = p.pos.x - hz.x, dz = p.pos.z - hz.z;
         if (dx * dx + dz * dz > hz.r ** 2 || p.pos.y > hz.y + 18) continue;
         const P = podParams(p);
@@ -591,6 +621,7 @@ export class Game {
     }
     // deaths / finish
     for (const p of this.pods) {
+      if (p.remote) continue; // (its own machine puts it back and sees it home)
       if (tickRespawn(p, this.td, dt) === 'patched') p.visual?.clearMarks?.(); // a pod that comes back from a crash is patched up: parts back, hit marks gone (after a manual reset it is as it was)
       if (!p.finished && !frozen) {
         const done = this.td.main.closed ? p.lap >= this.profile.race.laps : p.rel >= this.td.finishIdx - this.td.startIdx;
@@ -608,12 +639,13 @@ export class Game {
       }
     }
     // the race is over when every human is home – splitscreen: at the latest SPLIT_GRACE s after the first (session.ts)
-    if (this.state === 'race' && raceOver(humans, this.raceTime)) { this.state = 'post'; this.postTimer = 0; }
+    // online: the host decides it for everybody (`end`)
+    if (this.state === 'race' && (!this.net || this.net.host) && raceOver(this.net ? this.allHumans : humans, this.raceTime)) { this.state = 'post'; this.postTimer = 0; }
     // standings (in-place place calculation without cloning array unless finishing/HUD)
     for (const me of humans) {
       let rank = 1;
       for (let i = 0; i < this.pods.length; i++) {
-        const q = this.pods[i]; if (q === me) continue;
+        const q = this.pods[i]; if (q === me || q.dead > 1e8) continue; // (online: a human who left the race)
         const ahead = (q.finished && me.finished) ? q.finishTime < me.finishTime : q.finished ? true : me.finished ? false : q.prog > me.prog;
         if (ahead) rank++;
       }
@@ -627,7 +659,9 @@ export class Game {
         this.finishShown = true;
         const sorted = [...this.pods].sort((a, b) => (a.finished && b.finished) ? a.finishTime - b.finishTime : a.finished ? -1 : b.finished ? 1 : b.prog - a.prog);
         sorted.forEach((p, i) => (p.place = i + 1));
-        this.cb.onFinish(this.results(sorted));
+        const res = this.results(sorted);
+        if (this.net?.host) this.net.client.send({ k: 'end', results: res } satisfies NetMsg);
+        this.cb.onFinish(res);
       }
     }
 
@@ -677,6 +711,62 @@ export class Game {
     if (this.hudTimer > 0.085) { this.hudTimer = 0; for (const v of this.views) this.withView(v, () => this.cb.onHud(this.hud(), v.index)); }
     this.mapTimer += dt;
     if (this.mapTimer > 0.065) { this.mapTimer = 0; for (const v of this.views) this.withView(v, () => this.drawMinimap()); }
+    if (this.net) this.netSend(dt);
+  }
+
+  // ------------------------------------------------------------------------------------------------ online (2026-12-12, ADR 0004)
+  /** Countdown online: the host gives the green light (`go`, on the relay's clock) once every human has loaded – or after LOAD_WAIT s;
+   *  every machine counts down to that moment, so the race time is the same everywhere. */
+  private netClock(dt: number) {
+    const net = this.net!;
+    if (!this.goAt && net.host) {
+      this.waitT += dt;
+      const all = this.session.humans.every(h => this.outSlots.has(h.slot ?? -1) || net.loaded.has(h.slot ?? -1));
+      if (all || this.waitT > LOAD_WAIT) { this.goAt = net.client.now() + GO_LEAD * 1000; net.client.send({ k: 'go', at: this.goAt } satisfies NetMsg); }
+    }
+    if (!this.goAt) { this.countdown = 9; for (const v of this.views) if (v.messageT < 0.2) v.showMsg('WARTE AUF DIE ANDEREN SPIELER …', 0.5); return; }
+    this.countdown = (this.goAt - net.client.now()) / 1000;
+  }
+  /** What the relay passes on during the race: states of foreign pods, the green light, the result, humans who left. */
+  private onNet(m: RelayMsg) {
+    if (m.t === 'gone') { this.dropHuman(m.slot); return; }
+    if (m.t !== 'msg' || !m.d || typeof m.d !== 'object') return;
+    const d = m.d as NetMsg;
+    if (d.k === 'snap') {
+      for (const row of d.p) {
+        const p = this.pods[row[0]]; if (!p || !p.remote || (this.humanOf.get(p)?.slot ?? 0) !== m.from) continue; // (only the machine that computes a pod speaks for it)
+        let b = this.bufs.get(p.id); if (!b) { if (p.dead > 1e8) continue; b = new SnapBuffer(); this.bufs.set(p.id, b); }
+        b.push(d.ts, row); const lt = d.l?.[row[0]]; if (lt) p.lapTimes = lt;
+      }
+    } else if (d.k === 'go' && m.from === 0) this.goAt = d.at;
+    else if (d.k === 'end' && m.from === 0 && !this.finishShown) { this.state = 'post'; this.finishShown = true; this.cb.onFinish(d.results); }
+    else if (d.k === 'quit') this.dropHuman(m.from);
+  }
+  /** Pods computed elsewhere take their state of INTERP_DELAY s ago; one that just blew up blows up here too. */
+  private netFollow() {
+    const t = this.net!.client.now() / 1000 - INTERP_DELAY, row = this.netRow;
+    for (const p of this.pods) {
+      if (!p.remote) continue;
+      const b = this.bufs.get(p.id); if (!b || !b.sample(t, row)) continue;
+      const was = p.dead; unpackPod(row, p);
+      if (was <= 0 && p.dead > 0) p.events.push({ type: 'explode', strength: 1, x: p.pos.x, y: p.pos.y, z: p.pos.z, nx: 0, nz: 0 });
+    }
+  }
+  /** The own pods (the host: also the Gegner) go out SEND_HZ times a second, stamped on the relay's clock. */
+  private netSend(dt: number) {
+    this.snapAcc += dt; if (this.snapAcc < 1 / SEND_HZ) return;
+    this.snapAcc = this.snapAcc > 0.1 ? 0 : this.snapAcc - 1 / SEND_HZ;
+    const rows: number[][] = [], laps: Record<string, number[]> = {};
+    for (const p of this.pods) if (!p.remote) { rows.push(packPod(p)); if (p.lapTimes.length) laps[p.id] = p.lapTimes; }
+    this.net!.client.send({ k: 'snap', ts: this.net!.client.now() / 1000, p: rows, l: laps } satisfies NetMsg);
+  }
+  /** A human left the race (or the room): its pod is gone from the track, the standings and the end of the race. */
+  private dropHuman(slot: number) {
+    if (this.outSlots.has(slot)) return; this.outSlots.add(slot);
+    for (const [p, h] of this.humanOf) if (h.slot === slot && p.remote) {
+      this.bufs.delete(p.id); p.dead = 1e9; p.finished = false;
+      for (const v of this.views) v.showMsg(`${h.name} hat das Rennen verlassen`, 2.5);
+    }
   }
 
   /** The current view's sound: its own engine, hits, boost alarm. World, weather, the Gegner and the countdown play in view 1 only
@@ -760,7 +850,7 @@ export class Game {
   /** distance from a point to the nearest camera of any view */
   private camDist(q: THREE.Vector3) { let d = Infinity; for (const v of this.views) d = Math.min(d, v.camera.position.distanceTo(q)); return d; }
   /** paint of a pod: a human's own, a Gegner's factory colours */
-  private colorsOf(p: PodState): [string, string, string] | string[] { return this.viewOf(p)?.human.custom.colors ?? p.def.colors; }
+  private colorsOf(p: PodState): [string, string, string] | string[] { return this.humanOf.get(p)?.custom.colors ?? p.def.colors; }
 
   /** Particles spawned ahead of the current view's player: star dust in a zero-G tube, motes in a mine, rain bursting on the road. */
   private aheadOfPlayer(dt: number) {
@@ -1361,7 +1451,9 @@ export class Game {
     return sorted.map((q, i) => {
       let time: number | null = q.finished ? q.finishTime : null;
       if (!q.finished) { const avg = Math.max(30, (q.prog * 2) / Math.max(1, this.raceTime)); time = this.raceTime + ((L - q.prog) * 2) / avg; }
-      return { place: i + 1, name: q.name, pod: q.def.name, color: q.color, isPlayer: q.isPlayer, time, bestLap: q.lapTimes.length && this.td.main.closed ? Math.min(...q.lapTimes) : null };
+      const h = this.humanOf.get(q), out = !!h && this.outSlots.has(h.slot ?? -1);
+      if (out) time = null;
+      return { place: i + 1, name: q.name, pod: q.def.name, color: q.color, isPlayer: q.isPlayer || (!!this.net && !!h), time, bestLap: q.lapTimes.length && this.td.main.closed ? Math.min(...q.lapTimes) : null, ...(this.net && h ? { slot: h.slot, out } : {}) };
     }).sort((a, b) => (a.time ?? 1e9) - (b.time ?? 1e9)).map((r, i) => ({ ...r, place: i + 1 }));
   }
 
@@ -1407,16 +1499,17 @@ export class Game {
     ctx.drawImage(vw.mapBg, 0, 0);
     const me = this.player;
     for (let i = 0; i < this.pods.length; i++) {
-      const p = this.pods[i]; if (p === me) continue;
-      ctx.beginPath(); ctx.arc(X(p.pos.x), Z(p.pos.z), p.isPlayer ? 4.5 : 3.5, 0, Math.PI * 2); // (splitscreen: the other human as a ringed dot of its colour)
-      ctx.fillStyle = p.color; ctx.fill(); if (p.isPlayer) { ctx.strokeStyle = '#000000'; ctx.lineWidth = 1.5; ctx.stroke(); }
+      const p = this.pods[i]; if (p === me || p.dead > 1e8) continue;
+      const hum = this.humanOf.has(p); // (splitscreen and online: another human as a ringed dot of its colour)
+      ctx.beginPath(); ctx.arc(X(p.pos.x), Z(p.pos.z), hum ? 4.5 : 3.5, 0, Math.PI * 2);
+      ctx.fillStyle = p.color; ctx.fill(); if (hum) { ctx.strokeStyle = '#000000'; ctx.lineWidth = 1.5; ctx.stroke(); }
     }
     ctx.beginPath(); ctx.arc(X(me.pos.x), Z(me.pos.z), 5, 0, Math.PI * 2);
     ctx.fillStyle = me.color; ctx.fill(); ctx.strokeStyle = '#00d0ff'; ctx.lineWidth = 2; ctx.stroke();
   }
 
   dispose() {
-    this.disposed = true; cancelAnimationFrame(this.raf);
+    this.disposed = true; cancelAnimationFrame(this.raf); this.netOff?.();
     window.removeEventListener('keydown', this.onKey); window.removeEventListener('keyup', this.onKeyUp);
     this.ro?.disconnect();
     for (const v of this.views) v.audio?.dispose();

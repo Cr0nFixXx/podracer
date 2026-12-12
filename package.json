@@ -7,7 +7,7 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "check": "tsc --noEmit -p . && npm run check:unit --silent && npm run check:pods --silent && esbuild tools/ci/sim.ts --bundle --platform=node --format=esm --outfile=tools/ci/out/sim.mjs --log-level=error && node tools/ci/out/sim.mjs",
+    "check": "tsc --noEmit -p . && npm run check:unit --silent && npm run check:pods --silent && esbuild tools/ci/sim.ts --bundle --platform=node --format=esm --outfile=tools/ci/out/sim.mjs --log-level=error && node tools/ci/out/sim.mjs && npm run check:net --silent",
     "check:gpu": "node tools/ci/gpu.mjs",
     "save": "sh tools/save.sh",
     "restore-git": "sh tools/restore-git.sh",
@@ -15,7 +15,9 @@
     "check:unit": "esbuild tools/ci/unit.ts --bundle --platform=node --format=esm --outfile=tools/ci/out/unit.mjs --log-level=error && node tools/ci/out/unit.mjs",
     "harness:build": "node tools/harness/build.mjs",
     "build:web": "vite build --config vite.web.config.ts",
-    "preview:web": "vite preview --config vite.web.config.ts"
+    "preview:web": "vite preview --config vite.web.config.ts",
+    "server": "node server/relay.mjs",
+    "check:net": "node tools/ci/net.mjs"
   },
   "dependencies": {
     "@types/three": "^0.187.0",
@@ -24,7 +26,8 @@
     "react": "19.2.6",
     "react-dom": "19.2.6",
     "tailwind-merge": "3.4.0",
-    "three": "^0.187.0"
+    "three": "^0.187.0",
+    "ws": "^8.23.1"
   },
   "devDependencies": {
     "@tailwindcss/vite": "4.1.17",

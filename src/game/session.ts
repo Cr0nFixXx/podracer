@@ -5,6 +5,8 @@
 import { PODS } from './data';
 import type { PodCustom, Profile } from './settings';
 import type { KeyMap, PadMap } from './keymap';
+import type { NetClient } from '../net/client';
+import type { GridEntry, Seat } from '../net/protocol';
 
 export type SplitLayout = 'stack' | 'side';
 /** What a human steers with: the keyboard and/or the gamepad with this `Gamepad.index` (null = none). */
@@ -12,14 +14,19 @@ export interface Device { keyboard: boolean; pad: number | null }
 export interface Human {
   podId: string; custom: PodCustom; pad: PadMap; /** null = the profile's keyboard layout is not this human's (no shared keyboard) */ keys: KeyMap | null;
   device: Device; /** shown in the standings and the result */ name: string; /** dot on the minimap */ color: string;
+  /** online (2026-12-12): the human's place in the room, and whether it flies on another machine (then it has no view here) */
+  slot?: number; remote?: boolean;
 }
-export interface RaceSession { layout: 'solo' | SplitLayout; humans: Human[] }
+/** Online: the room this race runs in – the connection, this machine's place, whether it is the host, the grid the host dealt, the
+ *  humans, and the places that have loaded the track (filled by the lobby as the messages come – also before `Game` exists). */
+export interface NetRace { client: NetClient; slot: number; host: boolean; grid: GridEntry[]; seats: Seat[]; loaded: Set<number> }
+export interface RaceSession { layout: 'solo' | SplitLayout; humans: Human[]; /** online only */ net?: NetRace }
 export interface ViewRect { x: number; y: number; w: number; h: number }
 
 /** Seconds the race waits for the second human after the first is home; whoever still flies then gets an estimate like the Gegner. */
 export const SPLIT_GRACE = 45;
 /** Colours of the humans on the minimap and in the result (Spieler 1, Spieler 2). */
-export const HUMAN_COLORS = ['#ffffff', '#ffd166'] as const;
+export const HUMAN_COLORS = ['#ffffff', '#ffd166', '#7ee8ff', '#ff8fa3'] as const; // (online: one per place in the room)
 
 /** Devices of the two humans from the connected gamepads (their `Gamepad.index`, in order). Player 1 has the keyboard and – with two
  *  pads – the first pad; player 2 a pad. With one pad only, player 1 flies with the keyboard. `swap` („Tauschen") exchanges what the
@@ -75,6 +82,19 @@ export function splitSession(p: Profile, pads: number[]): RaceSession {
       { podId: p.podId, custom: p.custom[p.podId], pad: p.pad!, keys: d1.keyboard ? p.keys ?? null : null, device: d1, name: 'Spieler 1', color: HUMAN_COLORS[0] },
       { podId: id2, custom: p2.custom[id2], pad: p2.pad, keys: d2.keyboard ? p.keys ?? null : null, device: d2, name: 'Spieler 2', color: HUMAN_COLORS[1] },
     ],
+  };
+}
+
+/** Online: every human of the room in slot order; this machine's one flies with keyboard and every gamepad as in single player, the
+ *  others are `remote` (no view here). Racer and paint come from the seats the host sent with the start. */
+export function onlineSession(p: Profile, net: NetRace): RaceSession {
+  const seats = [...net.seats].sort((a, b) => a.slot - b.slot);
+  return {
+    layout: 'solo', net,
+    humans: seats.map(s => {
+      const me = s.slot === net.slot;
+      return { podId: s.podId, custom: s.custom, pad: p.pad!, keys: me ? p.keys ?? null : null, device: { keyboard: me, pad: null }, name: s.name, color: HUMAN_COLORS[s.slot % HUMAN_COLORS.length], slot: s.slot, remote: !me };
+    }),
   };
 }
 

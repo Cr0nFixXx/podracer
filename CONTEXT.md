@@ -323,9 +323,25 @@ Two Spieler at one screen, each in an Ansicht of its own – Übereinander (defa
 _Avoid_: geteilter Bildschirm, Couch-Koop, lokaler Mehrspieler
 
 **Host**:
-In an online race (designed, not built – `docs/adr/0004`): the Spieler who opened the Raum. That machine computes the Gegner, the race clock, start, finish and result.
+In an online race (`docs/adr/0004`): the Spieler who opened the Raum – Platz 0. That machine computes the Gegner, the race clock, start, finish and result; its lobby is the race setup. When the Host leaves, the Raum closes.
 _Avoid_: Server (that only passes messages on), Leiter, Admin
 
+**Gast**:
+A Spieler who joined a Raum with its code (Platz 1–3). Computes only its own pod, picks its racer and presses „Bereit"; the Host decides everything else.
+_Avoid_: Client (that is `NetClient`, the connection), Mitspieler, Teilnehmer
+
 **Raum**:
-An online race that waits for its Spieler, found by a code on the own small server; four places, the Host picks track, laps, Gegner and weather.
+An online race that waits for its Spieler, found by a **Code** of four characters (letters and digits without 0/O, 1/I/L) on the Relay; four Plätze, the Host picks track, laps, Gegner, Stufe, time of day and weather. Locked while a race runs.
 _Avoid_: Lobby (that is the waiting screen of a Raum), Session (that is `RaceSession` in the code), Match
+
+**Platz**:
+One of the four seats of a Raum (`slot` 0–3, `Seat` in the code): name, racer, paint, „bereit". Platz 0 is the Host. Each Platz has its colour (white, yellow, cyan, pink – `HUMAN_COLORS`).
+_Avoid_: Slot (in UI text), Startplatz (that is the place on the grid)
+
+**Relay**:
+The own small Node server of online play (`server/relay.mjs`, `npm run server`): keeps the Räume, passes messages on, gives its clock for the start. Knows no rules of the game. May serve the web build too.
+_Avoid_: Host (that is a Spieler), Spielserver, Lobby-Server
+
+**Fremder Pod**:
+Online: a pod computed on another machine (`PodState.remote`) – the pods of the other Spieler, and for a Gast also every Gegner. Drawn 100 ms in the past from the states that come in; never stepped, pushed, damaged or put back here.
+_Avoid_: Netzwerk-Pod, Geist, Remote-Pod (in UI text)

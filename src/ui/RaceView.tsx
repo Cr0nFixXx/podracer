@@ -9,11 +9,15 @@ import { GfxPanels } from './GfxPanels';
 import { PadLegend } from './usePadNav';
 import { Background } from './screens';
 import { Hud } from './Hud';
-import { connectedPads, splitSession, viewRects } from '../game/session';
+import { connectedPads, onlineSession, splitSession, viewRects } from '../game/session';
+import type { OnlineLobby } from '../net/lobby';
 
-interface Props { profile: Profile; update: (fn: (p: Profile) => Profile) => void; onExit: () => void; onBest: (trackId: string, t: number) => void; /** 2026-12-12: two humans on one screen */ split?: boolean }
+interface Props { profile: Profile; update: (fn: (p: Profile) => Profile) => void; onExit: () => void; onBest: (trackId: string, t: number) => void; /** 2026-12-12: two humans on one screen */ split?: boolean; /** 2026-12-12: a race of an online room */ online?: OnlineLobby | null }
 
-export default function RaceView({ profile, update, onExit, onBest, split = false }: Props) {
+export default function RaceView({ profile: own, update, onExit, onBest, split = false, online = null }: Props) {
+  // online: the host's race settings, the player's own camera, graphics and controls
+  const net = online?.race ?? null;
+  const profile = net ? { ...own, race: { ...own.race, ...net.cfg } } : own;
   const ref = useRef<HTMLDivElement>(null);
   const mapEls = useRef<(HTMLCanvasElement | null)[]>([]);
   const gameRef = useRef<Game | null>(null);
@@ -38,7 +42,7 @@ export default function RaceView({ profile, update, onExit, onBest, split = fals
 
   useEffect(() => {
     const g = new Game(ref.current!, profile, {
-      intro: runId === 0, // the flight over the track comes before the first start only – „Neustart" and „Nochmal" go straight to the grid
+      intro: runId === 0 && !net, // the flight over the track comes before the first start only – „Neustart" and „Nochmal" go straight to the grid (online: never – the host gives the start)
       onHud: (h, i) => setHuds(prev => { const n = prev.slice(); n[i] = h; return n; }),
       onLoading: (p, msg) => setLoading({ p, msg }),
       onReady: () => setLoading(null),
@@ -46,9 +50,9 @@ export default function RaceView({ profile, update, onExit, onBest, split = fals
       onFinish: (r) => {
         setResults(r);
         const me = r.find(x => x.isPlayer);
-        if (!split && me && me.time && TRACKS.find(t => t.id === profile.race.trackId)) onBest(profile.race.trackId, me.time); // (splitscreen writes no best times)
+        if (!split && !net && me && me.time && TRACKS.find(t => t.id === profile.race.trackId)) onBest(profile.race.trackId, me.time); // (splitscreen and online write no best times)
       },
-    }, split ? splitSession(profile, connectedPads()) : undefined);
+    }, net ? onlineSession(profile, net.net) : split ? splitSession(profile, connectedPads()) : undefined);
     gameRef.current = g; startGfx.current = profile.gfx;
     (window as unknown as { __podracer?: Game }).__podracer = g; // debug / test handle
     g.start().catch(e => { console.error(e); setError(String(e?.message ?? e)); });
@@ -117,11 +121,12 @@ export default function RaceView({ profile, update, onExit, onBest, split = fals
               <div className="flex flex-col gap-3 w-72 text-center m-auto py-10">
                 <div className="font-display text-4xl text-amber-200 tracking-[0.4em] mb-6">PAUSE</div>
                 {gameRef.current?.pauseNote && <div className="text-sm text-amber-300 -mt-3 mb-2" data-pause-note>{gameRef.current.pauseNote}</div>}
+                {net && <div className="text-sm text-amber-300 -mt-3 mb-2" data-pause-note>Online läuft das Rennen weiter – dein Pod rollt aus.</div>}
                 <Btn big pad="default back start" onClick={() => gameRef.current?.setPaused(false)}>Weiter</Btn>
                 <Btn big onClick={() => { gameRef.current?.cycleCamera(); }}>Kamera wechseln</Btn>
                 <Btn big onClick={() => setShowGfx(true)}>Grafik-Einstellungen</Btn>
-                <Btn big onClick={restart}>Neustart</Btn>
-                <Btn big onClick={onExit}>Rennen beenden</Btn>
+                {!net && <Btn big onClick={restart}>Neustart</Btn>}
+                <Btn big onClick={onExit}>{net && !net.net.host ? 'Rennen verlassen' : 'Rennen beenden'}</Btn>
                 {needRestart && <div className="text-[11px] text-amber-300 mt-2">Geänderte Grafik-Einstellungen wirken erst nach „Neustart".</div>}
               </div>
             ) : (
@@ -156,13 +161,14 @@ export default function RaceView({ profile, update, onExit, onBest, split = fals
                     ? <span className="flex-1 min-w-0 truncate"><span className={`font-semibold ${r.isPlayer ? 'text-amber-200' : 'text-white'}`}>{r.name}</span><span className="ml-3 text-xs text-stone-400">{r.pod}</span></span>
                     : <span className="flex-1"><span className={`block font-semibold ${r.isPlayer ? 'text-amber-200' : 'text-white'}`}>{r.name}</span><span className="block text-xs text-stone-400">{r.pod}</span></span>}
                   {r.bestLap && <span className="text-xs text-stone-400 tabular-nums">Beste Runde {fmt(r.bestLap)}</span>}
-                  <span className="font-display tabular-nums text-lg text-white w-32 text-right">{fmt(r.time)}</span>
+                  <span className="font-display tabular-nums text-lg text-white w-32 text-right">{r.out ? <span className="text-sm text-stone-400 uppercase tracking-wider">ausgestiegen</span> : fmt(r.time)}</span>
                 </div>
               ))}
             </div>
             <div className={`flex gap-3 justify-center ${compact ? 'mt-4' : 'mt-8'}`}>
+              {net ? <Btn big pad="default" onClick={onExit}>Zur Lobby</Btn> : <>
               <Btn big pad="default" onClick={restart}>Nochmal</Btn>
-              <Btn big onClick={onExit}>Hauptmenü</Btn>
+              <Btn big onClick={onExit}>Hauptmenü</Btn></>}
             </div>
           </div></Fit>
         </div>

@@ -11,6 +11,8 @@ import { CAMERA_NAMES, fmt } from '../game/Game';
 import { assignDevices, connectedPads, deviceLabel, HUMAN_COLORS, splitLock, splitReady } from '../game/session';
 import { Btn, Panel, Slider, StatBar } from './common';
 import PodPreview from './PodPreview';
+import { OnlineSeats, hostCanStart } from './Online';
+import type { OnlineLobby } from '../net/lobby';
 import bg from '../assets/menu-bg.jpg';
 
 /** Curated livery presets (primary, secondary, engine glow + pattern & finish) */
@@ -68,6 +70,8 @@ export function MainMenu({ profile, go }: { profile: Profile; go: (s: string) =>
           {/* two humans on one screen (2026-12-12) – locked, with the reason, where V1 cannot draw two views */}
           <Btn big disabled={!!lock} onClick={() => go('split')}>Splitscreen</Btn>
           {lock && <div className="-mt-1 text-[11px] text-stone-400 leading-snug" data-split-lock>{lock}</div>}
+          {/* up to four humans over the network, a room on an own small server (2026-12-12, ADR 0004) */}
+          <Btn big onClick={() => go('online')}>Online</Btn>
           <Btn big onClick={() => go('garage')}>Hangar & Tuning</Btn>
           <Btn big onClick={() => go('settings')}>Einstellungen</Btn>
         </div>
@@ -86,7 +90,7 @@ export function MainMenu({ profile, go }: { profile: Profile; go: (s: string) =>
 const trackCache = new Map<string, TrackData>();
 function getTrack(id: string) { if (!trackCache.has(id)) trackCache.set(id, buildTrack(TRACKS.find(t => t.id === id)!)); return trackCache.get(id)!; }
 
-function TrackMap({ id, className }: { id: string; className?: string }) {
+export function TrackMap({ id, className }: { id: string; className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const td = getTrack(id); const c = ref.current!; const ctx = c.getContext('2d')!;
@@ -121,9 +125,9 @@ function TrackMap({ id, className }: { id: string; className?: string }) {
   return <canvas ref={ref} width={520} height={400} className={className} />;
 }
 
-export function RaceSetup({ profile, update, go, start, split = false }: { profile: Profile; update: Upd; go: (s: string) => void; start: () => void; split?: boolean }) {
+export function RaceSetup({ profile, update, go, start, split = false, online = null }: { profile: Profile; update: Upd; go: (s: string) => void; start: () => void; split?: boolean; /** 2026-12-12: the host's lobby of an online room */ online?: OnlineLobby | null }) {
   const r = profile.race;
-  const pads = usePads(), devices = assignDevices(pads, profile.split.swap), ready = !split || splitReady(devices);
+  const pads = usePads(), devices = assignDevices(pads, profile.split.swap), ready = online ? hostCanStart(online) : !split || splitReady(devices);
   const [filter, setFilter] = useState<'all' | 'circuit' | 'sprint'>('all');
   const [planet, setPlanet] = useState('all'); const planets = [...new Set(TRACKS.map(t => t.planet))];
   const track = TRACKS.find(t => t.id === r.trackId)!;
@@ -137,8 +141,8 @@ export function RaceSetup({ profile, update, go, start, split = false }: { profi
       <Fit>
       <div className="relative z-10 flex-1 flex flex-col min-h-0 w-full p-6 max-w-[1720px] mx-auto">
         <div className="flex items-center justify-between mb-4 shrink-0">
-          <h2 className="font-display text-3xl text-amber-200 tracking-[0.3em]">{split ? 'SPLITSCREEN' : 'RENNEN'}</h2>
-          <Btn pad="back" onClick={() => go('menu')}>‹ Zurück</Btn>
+          <h2 className="font-display text-3xl text-amber-200 tracking-[0.3em]">{online ? <>ONLINE · RAUM <span className="text-amber-100" data-room-code>{online.code}</span></> : split ? 'SPLITSCREEN' : 'RENNEN'}</h2>
+          {online ? <Btn pad="back" onClick={() => { online.leave(); go('online'); }}>Raum schließen</Btn> : <Btn pad="back" onClick={() => go('menu')}>‹ Zurück</Btn>}
         </div>
         <div className="grid grid-cols-[330px_1fr_330px] gap-4 flex-1 min-h-0">
           <Panel title="Strecken">
@@ -200,7 +204,7 @@ export function RaceSetup({ profile, update, go, start, split = false }: { profi
                 </select>
               </div>
             </div>
-            {split ? <SplitPlayers profile={profile} update={update} go={go} pads={pads} /> : (<>
+            {online ? <OnlineSeats lobby={online} profile={profile} update={update} go={go} /> : split ? <SplitPlayers profile={profile} update={update} go={go} pads={pads} /> : (<>
             <div className="text-[11px] uppercase tracking-widest text-stone-300 mb-2">Startkamera</div>
             <select value={r.camera} onChange={e => set('camera', parseInt(e.target.value))} className="w-full bg-black/60 border border-stone-600 text-amber-100 p-2 mb-5 text-sm">
               {CAMERA_NAMES.map((c, i) => <option key={c} value={i}>{c}</option>)}
@@ -211,8 +215,9 @@ export function RaceSetup({ profile, update, go, start, split = false }: { profi
               <button onClick={() => go('garage')} className="text-xs text-cyan-300 hover:underline">Pod wechseln / tunen ›</button>
             </div>
             </>)}
-            {!ready && <div className="text-[11px] text-red-300 mb-2 leading-snug" data-split-missing>{devices[0].keyboard || devices[0].pad !== null ? 'Spieler 2' : 'Spieler 1'} hat kein Gamepad – eins anschließen und eine Taste darauf drücken.</div>}
-            <Btn big pad="default start" className="w-full" disabled={!ready} onClick={start}>▶ Start</Btn>
+            {online && !ready && <div className="text-[11px] text-amber-300 mb-2 leading-snug" data-online-wait>Warte, bis alle Gäste „Bereit" gedrückt haben.</div>}
+            {!online && !ready && <div className="text-[11px] text-red-300 mb-2 leading-snug" data-split-missing>{devices[0].keyboard || devices[0].pad !== null ? 'Spieler 2' : 'Spieler 1'} hat kein Gamepad – eins anschließen und eine Taste darauf drücken.</div>}
+            <Btn big pad="default start" className="w-full" disabled={!ready} onClick={() => { if (online) online.startRace(); else start(); }}>▶ Start</Btn>
           </Panel>
         </div>
       </div>
