@@ -307,3 +307,41 @@ _Avoid_: Staubwolke, Rauch (that comes from a damaged engine), Sandschleier (tha
 **Mondstaub**:
 The loose Untergrund of Oovo IV (`regolith` in the code) and the Staubfahne over it: fine grains that whirl round the wake and sink slowly.
 _Avoid_: Sand (on Oovo IV), Asche
+
+### Multiplayer
+
+**Spieler**:
+A human who flies in a race (Spieler 1, Spieler 2; online up to four). Each has a racer, a hangar of its own (paint, Teile, tuning) and a gamepad layout of its own; in the code a `Human` of the `RaceSession`. In single player the one human is shown as „Du".
+_Avoid_: Player (in UI text), Mensch, User, Pilot (that is the racer's character)
+
+**Ansicht**:
+What one Spieler sees at this screen: camera, effects, HUD, minimap, sound – drawn into a canvas of its own (`PlayerView`). Single player has one, splitscreen two.
+_Avoid_: Viewport, Kamera (that is only the camera mode inside an Ansicht), Bildschirmhälfte
+
+**Splitscreen**:
+Two Spieler at one screen, each in an Ansicht of its own – Übereinander (default) or Nebeneinander. Spieler 1 flies with the keyboard (and, with two gamepads, the first one), Spieler 2 with a gamepad; „Tauschen" swaps the devices. Writes no best times.
+_Avoid_: geteilter Bildschirm, Couch-Koop, lokaler Mehrspieler
+
+**Host**:
+In an online race (`docs/adr/0004`): the Spieler who opened the Raum – Platz 0. That machine computes the Gegner, the race clock, start, finish and result; its lobby is the race setup. When the Host leaves, the Raum closes.
+_Avoid_: Server (that only passes messages on), Leiter, Admin
+
+**Gast**:
+A Spieler who joined a Raum with its code (Platz 1–3). Computes only its own pod, picks its racer and presses „Bereit"; the Host decides everything else.
+_Avoid_: Client (that is `NetClient`, the connection), Mitspieler, Teilnehmer
+
+**Raum**:
+An online race that waits for its Spieler, found by a **Code** of four characters (letters and digits without 0/O, 1/I/L) on the Relay; four Plätze, the Host picks track, laps, Gegner, Stufe, time of day and weather. Locked while a race runs.
+_Avoid_: Lobby (that is the waiting screen of a Raum), Session (that is `RaceSession` in the code), Match
+
+**Platz**:
+One of the four seats of a Raum (`slot` 0–3, `Seat` in the code): name, racer, paint, „bereit". Platz 0 is the Host. Each Platz has its colour (white, yellow, cyan, pink – `HUMAN_COLORS`).
+_Avoid_: Slot (in UI text), Startplatz (that is the place on the grid)
+
+**Relay**:
+The own small Node server of online play (`server/relay.mjs`, `npm run server`): keeps the Räume, passes messages on, gives its clock for the start. Knows no rules of the game. May serve the web build too.
+_Avoid_: Host (that is a Spieler), Spielserver, Lobby-Server
+
+**Fremder Pod**:
+Online: a pod computed on another machine (`PodState.remote`) – the pods of the other Spieler, and for a Gast also every Gegner. Drawn 100 ms in the past from the states that come in; never stepped, pushed, damaged or put back here.
+_Avoid_: Netzwerk-Pod, Geist, Remote-Pod (in UI text)

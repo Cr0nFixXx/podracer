@@ -54,6 +54,8 @@ export interface World {
   group: THREE.Group;
   heightAt: (x: number, z: number) => number;
   update: (t: number, cam?: THREE.Vector3, pods?: PodPos[]) => void;
+  /** the parts that follow the camera (planet, ground cover, decor LOD, shadow casters) – splitscreen: once per view before it is drawn */
+  view: (cam: THREE.Vector3) => void;
   flashField: (x: number, y: number, z: number, strength?: number) => void;
   nearAudio: (pos: THREE.Vector3, out: LifeAudio) => void;
   cascades: CascadeSpot[];
@@ -726,9 +728,10 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const setShadowReach = (m: number) => { shReach = Math.max(60, m); };
   // 2026-11-22: the powder snow fields as a layer of snow that keeps the trails of the pods (snowDeck.ts) – only when a race runs on the track
   const snowDeck = td.snow ? buildSnowDeck(td.snow, geoQ, group, disposables, sim > 0) : null;
-  const update = (t: number, cam?: THREE.Vector3, pods?: PodPos[]) => {
-    smoke.update(t); life.update(t, pods);
-    if (cam) {
+  /** what depends on the camera: the planet in the sky, ground cover, decor LOD and who throws shadows (splitscreen: called for
+   *  every view right before it is drawn) */
+  const view = (cam: THREE.Vector3) => {
+    {
       if (planet) planet.position.copy(cam).add(planet.userData.dir as THREE.Vector3);
       cover.update(cam);
       for (let i = 0; i < decorCells.length; i++) {
@@ -740,11 +743,15 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
         if (dc.pad > 0) { const r = shReach + dc.pad, cast = vis && d2 < r * r; dc.mesh.castShadow = cast; if (dc.lod) dc.lod.castShadow = cast; }
       }
     }
+  };
+  const update = (t: number, cam?: THREE.Vector3, pods?: PodPos[]) => {
+    smoke.update(t); life.update(t, pods);
+    if (cam) view(cam);
     props.update(t); detail.update(t); mech.update(t); flyers.update(t); prison?.update(t, cam, pods); snowDeck?.update();
   };
   return {
     breakObstacle: obstFx.breakObstacle, setLodBias, setShadowReach,
-    group, heightAt, update, flashField: detail.flashField, nearAudio: life.nearAudio, cascades, timings,
+    group, heightAt, update, view, flashField: detail.flashField, nearAudio: life.nearAudio, cascades, timings,
     tvCams, glossy, emitters: props.emitters, setPieces, sand: sandDeck, water: waterDeck, prison,
     ambience,
     setLight: (k: number) => { if (!isPrison) prison?.setLight(k); ambience.setLight(k); },

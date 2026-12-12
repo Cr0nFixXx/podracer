@@ -45,6 +45,9 @@ export interface PodState {
   events: { type: 'wall' | 'obstacle' | 'land' | 'explode' | 'pod' | 'fall' | 'field' | 'break' | 'part'; strength: number; x: number; y: number; z: number; nx: number; nz: number; ref?: Obstacle; part?: number; /** 'pod': the other pod of the contact and the hull it lost */ pod?: PodState; dealt?: number }[];
   visual: PodVisual | null;
   ai: AIState | null;
+  /** 2026-12-12 (online): computed on another machine – its state comes over the network (net/protocol.ts); here it is neither stepped
+   *  nor pushed nor damaged (collidePods: each machine resolves only its own pods) */
+  remote?: boolean;
   place: number;
 }
 
@@ -996,7 +999,10 @@ export function takesBranch(p: PodState, br: Path): boolean {
   const h = Math.sin(ai.lineOff * 9973.1 + br.id * 78.233 + Math.max(0, p.lap) * 37.719) * 43758.5453;
   return h - Math.floor(h) < 0.2 + 0.5 * ai.skill;
 }
-export function aiInputs(p: PodState, td: TrackData, pods: PodState[], time: number, player: PodState | null) {
+/** `player`: the human(s) in the race – the rubber band follows their mean progress, and any of them may be rammed (splitscreen:
+ *  two). null in the tools and checks without a human. */
+export function aiInputs(p: PodState, td: TrackData, pods: PodState[], time: number, player: PodState | readonly PodState[] | null) {
+  const humans: readonly PodState[] = player === null ? [] : Array.isArray(player) ? player : [player as PodState];
   const ai = p.ai!; const P = podParams(p);
   const adt = Math.min(0.1, Math.max(0, time - (ai.lastT ?? time))); ai.lastT = time;
   const speed = Math.hypot(p.vel.x, p.vel.z);
@@ -1136,7 +1142,7 @@ export function aiInputs(p: PodState, td: TrackData, pods: PodState[], time: num
     const ah = aheadOf(q.idx);
     if (ah > 0 && ah < 16 && !(time < 4.5 && ai.gridLat !== undefined)) obs.push({ ahead: Math.max(2, ah), lat: q.lat, r: P.width * 1.85 + 1.2, weight: 0.32 }); // (on the grid nobody swerves – they hold their lanes)
     if (time < 7.5 && ai.gridLat !== undefined && ah > 0 && ah < 9 && Math.abs(q.lat - p.lat) < P.width * 1.9 && Math.hypot(p.vel.x, p.vel.z) > Math.hypot(q.vel.x, q.vel.z) - 1) startBlock = true;
-    if (q === player && Math.abs(ah) < 4 && !obs.length && p.pilot.aggression > 0.75 && Math.sin(time * 0.7 + ai.noiseT) > 0.6) ramTarget = q.lat;
+    if (humans.includes(q) && Math.abs(ah) < 4 && !obs.length && p.pilot.aggression > 0.75 && Math.sin(time * 0.7 + ai.noiseT) > 0.6) ramTarget = q.lat;
   }
   if (ramTarget !== null && !enteringShortcut) idealLat = ramTarget;
 
@@ -1275,8 +1281,9 @@ export function aiInputs(p: PodState, td: TrackData, pods: PodState[], time: num
   const hp = Math.min(p.hpL, p.hpR);
   if (hp < 38) ai.repairMode = true; if (hp > 78) ai.repairMode = false;
 
-  if (player) {
-    const gap = (player.prog - p.prog) * 2;
+  if (humans.length) {
+    let prog = 0; for (const h of humans) prog += h.prog; prog /= humans.length;
+    const gap = (prog - p.prog) * 2;
     ai.rubber = 1 + Math.max(-0.05, Math.min(0.06, gap / 6000));
   }
   // Session 10 – AI uses the new controls: glide across gaps, dive back to the road, knife-edge past close obstacles, brake-assisted slides
@@ -1336,7 +1343,10 @@ export function collidePods(ps: PodState[], time: number, td?: TrackData) {
     const ra = podCollision(a.def).halfW * 0.8 * Math.max(0.3, 1 - ka * 0.7), rb = podCollision(b.def).halfW * 0.8 * Math.max(0.3, 1 - kb * 0.7); const R = ra + rb; // (cached shape – no per-pair podParams)
     const d2 = dx * dx + dz * dz; if (d2 > R * R || d2 < 1e-6) continue;
     const d = Math.sqrt(d2); const nx = dx / d, nz = dz / d; const pen = R - d;
-    a.pos.x -= nx * pen / 2; a.pos.z -= nz * pen / 2; b.pos.x += nx * pen / 2; b.pos.z += nz * pen / 2;
+    // online: each machine resolves only its own pods – a pod computed elsewhere (`remote`) is moved, pushed and damaged on its own
+    // machine, which sees the same contact; the own pod takes its half as it would offline
+    const ma = !a.remote, mb = !b.remote; if (!ma && !mb) continue;
+    if (ma) { a.pos.x -= nx * pen / 2; a.pos.z -= nz * pen / 2; } if (mb) { b.pos.x += nx * pen / 2; b.pos.z += nz * pen / 2; }
     const rv = (b.vel.x - a.vel.x) * nx + (b.vel.z - a.vel.z) * nz;
     if (rv < 0) {
       // 2026-11-25 – who rams whom (user: "Gegner nehmen keinen Schaden wenn ich sie ramme, nur ich"). Both used to get the same,
@@ -1353,7 +1363,7 @@ export function collidePods(ps: PodState[], time: number, td?: TrackData) {
         if (A + B > 0.5) sA = A / (A + B);
       }
       const jv = -rv * 0.65;
-      a.vel.x -= nx * jv; a.vel.z -= nz * jv; b.vel.x += nx * jv; b.vel.z += nz * jv;
+      if (ma) { a.vel.x -= nx * jv; a.vel.z -= nz * jv; } if (mb) { b.vel.x += nx * jv; b.vel.z += nz * jv; }
       const ac = a as unknown as { pCd?: number }, bc = b as unknown as { pCd?: number };
       const dmg = Math.min(RAM_MAX, Math.max(0, -rv - RAM_FREE) * RAM_RATE);
       if (dmg > 0 && time - (ac.pCd ?? -1) > 0.2 && time - (bc.pCd ?? -1) > 0.2) {
@@ -1362,12 +1372,15 @@ export function collidePods(ps: PodState[], time: number, td?: TrackData) {
         // the engine on the side of the hit pays; a hit on the nose or the tail goes to both (yaw: local +x = (cos, −sin))
         const sideOf = (p: PodState, ox: number, oz: number): number => { const d = ox * Math.cos(p.yaw) - oz * Math.sin(p.yaw); return Math.abs(d) > 0.5 ? Math.sign(d) : 0; };
         const hpA = a.hpL + a.hpR, hpB = b.hpL + b.hpR;
-        applyDamage(a, sideOf(a, nx, nz), dmg * fA, 'side'); applyDamage(b, sideOf(b, -nx, -nz), dmg * fB, 'side'); // (no sturdy: the hull of the pod that is hit decides nothing here)
-        a.shake = Math.min(1, a.shake + 0.3); b.shake = Math.min(1, b.shake + 0.3);
+        // (no sturdy: the hull of the pod that is hit decides nothing here)
+        if (ma) { applyDamage(a, sideOf(a, nx, nz), dmg * fA, 'side'); a.shake = Math.min(1, a.shake + 0.3); }
+        if (mb) { applyDamage(b, sideOf(b, -nx, -nz), dmg * fB, 'side'); b.shake = Math.min(1, b.shake + 0.3); }
+        // what a foreign pod loses on its own machine (its hull here changes only with its next state)
+        const lostA = ma ? hpA - a.hpL - a.hpR : dmg * fA, lostB = mb ? hpB - b.hpL - b.hpR : dmg * fB;
         // one event per contact (sparks, sound, Treffermarke) – it goes to the player when the player is one of the two. It names
-        // the other pod and the hull that pod lost: the game shows the player what the hit did to it.
-        if (b.isPlayer) b.events.push({ type: 'pod', strength: -rv, x: b.pos.x - nx * rb, y: b.pos.y, z: b.pos.z - nz * rb, nx, nz, pod: a, dealt: hpA - a.hpL - a.hpR });
-        else a.events.push({ type: 'pod', strength: -rv, x: a.pos.x + nx * ra, y: a.pos.y, z: a.pos.z + nz * ra, nx: -nx, nz: -nz, pod: b, dealt: hpB - b.hpL - b.hpR });
+        // the other pod and the hull that pod lost: the game shows the player what the hit did to it. Two humans (splitscreen): both.
+        if (mb && (b.isPlayer || !ma)) b.events.push({ type: 'pod', strength: -rv, x: b.pos.x - nx * rb, y: b.pos.y, z: b.pos.z - nz * rb, nx, nz, pod: a, dealt: lostA });
+        if (ma && (a.isPlayer || !b.isPlayer || !mb)) a.events.push({ type: 'pod', strength: -rv, x: a.pos.x + nx * ra, y: a.pos.y, z: a.pos.z + nz * ra, nx: -nx, nz: -nz, pod: b, dealt: lostB });
       }
     }
   }

@@ -1,5 +1,5 @@
 // ===== Gamepad in the menus (2026-11-23, user request) – the part that touches the page =====
-// One hook, mounted once in `App`: it polls the first gamepad every frame, moves the browser focus between the controls of whatever
+// One hook, mounted once in `App`: it polls every gamepad every frame, moves the browser focus between the controls of whatever
 // screen is showing and presses them for the player. It needs no knowledge of the screens: every visible `button`, `select` and
 // slider that is not covered by an overlay is a target. A screen can mark three roles with data attributes (`Btn pad="…"`):
 //   data-pad-default   gets the focus when the screen appears        data-pad-back   pressed by B
@@ -97,16 +97,25 @@ export function padPath(match: string): NavEvent[] | null {
  *  mouse moves. `document.body.dataset.padCapture` (set by the gamepad binding dialog) silences the navigation. */
 export function usePadNav() {
   useEffect(() => {
-    const rep = new PadRepeater(); let raf = 0, prev: PadSnapshot | undefined, lastCheck = 0, mx = -1, my = -1;
+    // every connected pad drives the menus (2026-12-12, splitscreen: player 2 must reach the setup and the pause too) – one repeater each,
+    // so two pads held at once do not share a repeat clock
+    const pads = new Map<number, { rep: PadRepeater; prev?: PadSnapshot }>(); let raf = 0, lastCheck = 0, mx = -1, my = -1;
     const body = document.body;
     const tick = (now: number) => {
       raf = requestAnimationFrame(tick);
-      let gp: Gamepad | null = null; for (const g of navigator.getGamepads ? navigator.getGamepads() : []) if (g) { gp = g; break; }
-      if (!gp) { prev = undefined; rep.reset(); return; }
-      if (body.dataset.padCapture) { prev = undefined; rep.reset(); return; }
-      const snap = readPadNav(gp, prev); prev = snap;
-      const evs = rep.step(snap, now);
-      if (evs.length) { body.classList.add('pad-nav'); for (const ev of evs) padAct(ev); }
+      const list = navigator.getGamepads ? navigator.getGamepads() : [];
+      const live = new Set<number>();
+      for (const gp of list) {
+        if (!gp) continue;
+        live.add(gp.index);
+        let st = pads.get(gp.index); if (!st) { st = { rep: new PadRepeater() }; pads.set(gp.index, st); }
+        if (body.dataset.padCapture) { st.prev = undefined; st.rep.reset(); continue; }
+        const snap = readPadNav(gp, st.prev); st.prev = snap;
+        const evs = st.rep.step(snap, now);
+        if (evs.length) { body.classList.add('pad-nav'); for (const ev of evs) padAct(ev); }
+      }
+      for (const k of [...pads.keys()]) if (!live.has(k)) pads.delete(k);
+      if (!live.size) return;
       // a new screen appeared (or the focused control went away): put the focus on its default control, so that the next press acts
       if (body.classList.contains('pad-nav') && now - lastCheck > 160) {
         lastCheck = now;

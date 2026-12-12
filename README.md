@@ -42,7 +42,7 @@ Rückwärts (Umkehrschub halten, bis der Pod zurücksetzt) lenkt der Pod wie ein
 
 In der Ansicht „Cockpit" (`C`) sitzt man im Pod und sieht das eigene Cockpit von innen: Armaturenbrett mit drei Warnlampen (Boost, Hitze, Schaden), Scheibenrahmen und die Hände des Piloten – bei jedem Racer anders. Die Cockpits hängen über der Triebwerkslinie: man schaut über die Triebwerke hinweg auf die Strecke. Die freie Sicht ganz ohne Cockpit bietet weiterhin die Ansicht „Motorhaube".
 
-**Gamepad ändern:** Einstellungen → Steuerung → Abschnitt „Gamepad": Aktion anklicken, dann Taste drücken oder Stick bewegen. „Standard" stellt die Belegung aus der Tabelle wieder her.
+**Gamepad ändern:** Einstellungen → Steuerung → Abschnitt „Gamepad": Aktion anklicken, dann Taste drücken oder Stick bewegen. „Standard" stellt die Belegung aus der Tabelle wieder her. Der Umschalter „Spieler 1 | Spieler 2" wählt, wessen Belegung man ändert (Spieler 2 = Splitscreen, siehe unten).
 
 **Tasten ändern:** Einstellungen → Steuerung. Aktion anklicken und die gewünschte Taste drücken (Esc bricht ab). Zwei Vorlagen stehen bereit: „Standard" (Tabelle oben) und „Klassisch" (Pfeiltasten lenken und geben Schub, `I`/`K` Neigen/Anheben, `J`/`L` Rolle). Pause bleibt auf `Esc`/`P`.
 
@@ -102,6 +102,33 @@ Kalte Untergründe (Schnee, Eis, Wasser) kühlen: die Triebwerke heizen dort 10 
 
 **Seen:** In den weiten offenen Passagen fährt man direkt über die Oberfläche von Eissee, Lavasee, Methansee, Sumpf, Spiegelsee oder dem Meer von Aquilaris. Die Fläche ist eben und bis über 100 m breit; Baken und ein Energiefeld markieren den Rand. Hineinfallen kann man nicht.
 
+## Splitscreen (zwei Spieler an einem Bildschirm)
+
+Hauptmenü → **„Splitscreen"**. Zwei Spieler fliegen dasselbe Rennen, jeder in seiner eigenen Bildhälfte mit eigenem HUD, eigener Karte und eigenem Triebwerksklang; die Gegner fliegen wie im Einzelspiel mit (Regler 0–10).
+
+- **Geräte:** Spieler 1 fliegt mit der Tastatur, Spieler 2 mit einem Gamepad. Sind zwei Gamepads angeschlossen, bekommt Spieler 1 zusätzlich das erste. Ohne Gamepad für Spieler 2 lässt sich das Rennen nicht starten – ein Gamepad anschließen und eine Taste darauf drücken (der Browser meldet ein Gamepad erst danach). Eine Tastatur für zwei gibt es nicht.
+- **„⇄ Tauschen"** im Setup vertauscht die Geräte: mit einem Gamepad fliegt dann Spieler 1 mit dem Gamepad und Spieler 2 mit der Tastatur; mit zwei Gamepads tauschen die beiden Gamepads (die Tastatur bleibt bei Spieler 1). Im Setup steht unter jedem Racer, wer womit fliegt („Spieler 1 · Tastatur + Gamepad 1").
+- **Bild:** „Übereinander" (Standard) oder „Nebeneinander", im Setup umschaltbar. Der Intro-Flug läuft bildschirmfüllend; geteilt wird bei „Rennen starten".
+- **Eigener Racer, eigener Hangar:** Spieler 2 wählt seinen Racer im Setup und hat im Hangar (Umschalter „Spieler 1 | Spieler 2" oben) eigene Lackierungen, Teile und eigenes Tuning. Beide dürfen denselben Racer fliegen; die Gegner fliegen nie einen Racer, den ein Spieler gewählt hat.
+- **Gamepad-Belegung von Spieler 2:** Einstellungen → Steuerung → Abschnitt „Gamepad", Umschalter **„Spieler 2"**. Zum Belegen darf man eine Taste an einem beliebigen Gamepad drücken – die Belegung gehört dem Spieler, nicht dem Gerät.
+- **Pause:** **Start** auf dem Gamepad jedes Spielers pausiert (Tastatur: `Esc` / `P`). Alle Gamepads bedienen die Menüs. Geht das Gamepad eines Spielers verloren (Akku, Kabel), pausiert das Rennen mit einem Hinweis – wieder anschließen, dann „Weiter".
+- **Ende:** Das Rennen endet, wenn beide im Ziel sind – spätestens 45 Sekunden nach dem ersten. Wer dann noch fliegt, bekommt eine hochgerechnete Zeit wie die Gegner. Im Ergebnis sind beide Spieler hervorgehoben. **Splitscreen schreibt keine Bestzeiten.**
+- **Grafik:** Splitscreen braucht **WebGPU** – mit WebGL2 (oder „WebGL2 erzwingen") ist der Menüpunkt gesperrt und nennt den Grund. Im Splitscreen sind **Kaskaden-Schatten** und **„Dynamischer Boden und Wasser"** immer aus (beide hängen an einer einzigen Kamera); die gespeicherten Einstellungen bleiben dabei unverändert. Zwei Bilder kosten deutlich mehr Leistung als eines – im Zweifel eine Voreinstellung tiefer wählen.
+- Im Pausemenü wechselt „Kamera wechseln" bisher nur die Kamera von Spieler 1; jeder Spieler wechselt seine eigene mit seiner Taste „Ansicht wechseln" (`C` bzw. Y am Gamepad).
+
+## Online (bis zu vier Spieler im Netz)
+
+Hauptmenü → **„Online"**. Bis zu vier Spieler fliegen dasselbe Rennen, jeder an seinem eigenen PC; die Gegner fliegen mit.
+
+- **Server:** Ein PC startet den kleinen Server: `npm run server` (Port 8787; anderer Port: `PORT=9000 npm run server` oder `npm run server -- 9000`). Er zeigt beim Start seine Adressen im Netz an. Die anderen tragen diese Adresse im Online-Bildschirm unter **„Server-Adresse"** ein (z. B. `192.168.0.5` – `ws://` und `:8787` ergänzt das Spiel). Leer lassen heißt: der Server, von dem die Seite kommt – auf dem Entwicklungsserver dieser PC.
+- **Eine Adresse für alle:** Wer vorher `npm run build:web` baut, bekommt das Spiel vom selben Server: `http://<Adresse des PCs>:8787` im Browser öffnen, „Server-Adresse" leer lassen. Die Datei `dist/index.html` und `npm run dev` brauchen die Adresse von Hand. Eine Seite über `https` braucht einen Server mit TLS (`wss`) – das kann der Server noch nicht.
+- **Raum:** Einer drückt **„Raum öffnen"** und ist der **Host**. Er bekommt einen Code aus vier Zeichen (ohne 0/O, 1/I/L) und sagt ihn den anderen; die tippen ihn ein und drücken **„Beitreten"**. Name und Server-Adresse merkt sich das Spiel.
+- **Lobby:** Der Host wählt Strecke, Runden, Gegner, Stufe, Tageszeit und Wetter. Jeder wählt seinen Racer (mit seiner Lackierung, seinen Teilen und seinem Tuning aus dem Hangar) und drückt **„Bereit"**. Der Host startet, sobald alle bereit sind. Jeder Spieler hat seine Farbe: Weiß, Gelb, Türkis, Rosa.
+- **Rennen:** Der Countdown startet überall gleichzeitig, sobald alle die Strecke geladen haben. Der PC des Hosts rechnet die Gegner und das Ergebnis. Andere Spieler sieht man mit 0,1 s Verzögerung.
+- **Pause:** Online läuft das Rennen weiter – der eigene Pod rollt aus. **„Rennen verlassen"** nimmt den eigenen Pod aus dem Rennen (im Ergebnis „ausgestiegen"); der Host hat stattdessen **„Rennen beenden"** – das beendet es für alle. Verlässt der Host den Raum, ist der Raum für alle zu.
+- **Ende:** Alle sehen dieselbe Ergebnisliste, dann **„Zur Lobby"**. Online gibt es keinen Neustart, keinen Intro-Flug und keine Bestzeiten.
+- **Noch nicht:** Nachträglich beitreten, nach einem Abbruch wieder einsteigen, Splitscreen im Online-Rennen. Getestet ist Online bisher nur mit zwei Browser-Tabs auf einem PC, nicht mit zwei PCs im Netz.
+
 ## Tageszeit & Wetter
 
 Im Menü **Renneinstellungen** gibt es die Auswahlfelder „Tageszeit" und „Wetter". Sie wirken auf alle Strecken außer Oovo IV (Weltraum).
@@ -151,7 +178,7 @@ Dazu überall drei **Wetterverläufe**: „Aufziehendes Unwetter" (ruhig → hef
 
 ## Inhalte
 
-**14 Podracer** (alle freigeschaltet, Tuning mit sichtbaren Tuning-Teilen, frei wählbare Style-Teile, 6 Lackiermuster, 3 Lackfinishes, 8 Vorlagen, individuelle Piloten-Spezies) · **17 Strecken: 9 Rundkurse, 8 Sprints** auf Tatooine, Ando Prime, Vulkanwelt, Dschungelmond, Aquilaris, Oovo IV, Kristallschluchten und Malastare · bis zu 10 Gegner (für jedes Rennen neu aus den 13 anderen Pods ausgelost) mit vorausschauender Korridor-KI und Düsen-Hitzeflimmern, 4 Schwierigkeitsstufen · 6 Kameras.
+**14 Podracer** (alle freigeschaltet, Tuning mit sichtbaren Tuning-Teilen, frei wählbare Style-Teile, 6 Lackiermuster, 3 Lackfinishes, 8 Vorlagen, individuelle Piloten-Spezies) · **17 Strecken: 9 Rundkurse, 8 Sprints** auf Tatooine, Ando Prime, Vulkanwelt, Dschungelmond, Aquilaris, Oovo IV, Kristallschluchten und Malastare · bis zu 10 Gegner (für jedes Rennen neu aus den 13 anderen Pods ausgelost) mit vorausschauender Korridor-KI und Düsen-Hitzeflimmern, 4 Schwierigkeitsstufen · 6 Kameras · **Splitscreen für zwei Spieler** (Tastatur + Gamepad oder zwei Gamepads, übereinander oder nebeneinander; braucht WebGPU).
 
 ## Landschaft & Atmosphäre
 
@@ -256,13 +283,15 @@ Alle Änderungen sind committet (Remote `origin` = `github.com/Cr0nFixXx/podrace
 
 ## Für Entwickler: Prüfbefehle
 
-1. `npm run check` – Typecheck + Unit-Prüfungen (`tools/ci/unit.ts`) + Pod-Audit + Physik-Simulation aller 17 Strecken (11 Pods, 45 s; kein Browser nötig; etwa 1 bis 1,5 Minuten Laufzeit auf zwei CPU-Kernen). Der Typecheck schließt `tools/ci` und `tools/harness` ein. Das Startfeld wandert je Strecke um drei Pods weiter, damit alle 14 gefahren werden; `ROSTER_OLD=1` fährt das alte Feld der ersten zehn Pods (Vergleich mit früheren Tabellen).
+1. `npm run check` – Typecheck + Unit-Prüfungen (`tools/ci/unit.ts`) + Pod-Audit + Physik-Simulation aller 17 Strecken + Online-Server (`check:net`) (11 Pods, 45 s; kein Browser nötig; etwa 1 bis 1,5 Minuten Laufzeit auf zwei CPU-Kernen). Der Typecheck schließt `tools/ci` und `tools/harness` ein. Das Startfeld wandert je Strecke um drei Pods weiter, damit alle 14 gefahren werden; `ROSTER_OLD=1` fährt das alte Feld der ersten zehn Pods (Vergleich mit früheren Tabellen).
 2. `npm run check:pods` – nur das Pod-Audit (ca. 6 s): baut jeden Pod ohne Browser, vergleicht Mesh- und Dreieckszahlen mit `tools/ci/pods-baseline.json` und prüft das Sichtmodell gegen die Kollisionsform und gegen die Hülle je Pod (`src/game/podHulls.json` – gegen sie werden Tunneldecken, Brücken und Bögen geprüft; das Modell darf höchstens 2 cm herausragen, die Hülle höchstens 9 cm größer sein). Nach einer Änderung an einem Pod-Modell die Hüllen neu messen: `HULL=write npm run check:pods`.
 3. `npm run check:gpu` – lädt Strecken im Headless-Chrome mit WebGPU und meldet jeden Shader-/Konsolenfehler (braucht Puppeteer, siehe `docs/regeln/tests.md` → „Test-Setup"). Bei wenig Arbeitsspeicher: `TRACKS=1 QUERY='?tex=256' npm run check:gpu` (eine Strecke, kleine Texturen).
 4. `npm run build` – erzeugt `dist/index.html` (eine Datei, läuft per Doppelklick). `npm run build:web` – erzeugt `build/` (mehrere Dateien für einen Webserver, `vite.web.config.ts`); ansehen mit `npm run preview:web`.
 5. Pods ansehen: `npm run dev`, dann `http://localhost:5173/tools/harness/pods.dev.html` öffnen und in der Browser-Konsole z. B. `await sheet('front')` oder `await show(0)` aufrufen (Befehle im Kopf von `tools/harness/pods.ts`).
 6. Strecken-Aufbau ansehen (Tunnel, Untergründe, Seen, engste Kurven): `npx esbuild tools/ci/info.ts --bundle --platform=node --format=esm --outfile=tools/ci/out/info.mjs --log-level=error && node tools/ci/out/info.mjs frost`. Genauso gebaut werden `tools/ci/map.ts` (Karte einer Strecke von oben mit Streckenpunkten und Höhen, schreibt `tools/harness/out/map.html`) und `tools/ci/routes.ts` (wie viele Sekunden spart ein Gegner auf jedem Abzweig?) – beide mit dem Kürzel der Strecke als Argument, z. B. `node tools/ci/out/routes.mjs oovo`. Einzelheiten: `docs/regeln/tests.md`.
 7. `npm run harness:build` – baut die Test-Seiten für den Headless-Browser (`tools/harness/out/`, auf jedem System; sie liegen nicht in Git).
+8. `npm run server` – startet den Online-Server (`server/relay.mjs`, Port 8787 oder `PORT=…`): Räume mit Code, leitet Nachrichten weiter, liefert `build/` aus, wenn es gebaut ist.
+9. `npm run check:net` – startet den Online-Server auf einem freien Port und spielt mit drei Verbindungen einen Raum durch (öffnen, beitreten, falscher Code, Nachrichten, Uhr, Sperre, verlassen, HTTP); ein paar Sekunden, Teil von `npm run check`.
 
 **Auf GitHub** laufen `npm run check` und beide Builds bei jedem Push auf `dev` und bei jedem Pull Request nach `main` (`.github/workflows/check.yml`, unter „Actions"). Der WebGPU-Check läuft dort nur, wenn man den Lauf von Hand startet und das Häkchen setzt.
 
