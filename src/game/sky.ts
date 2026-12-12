@@ -55,6 +55,23 @@ export function makeSky(theme: ThemeDef, forEnv = false) {
     const cellS = floor(d.mul(210.0)); const sh = h21s(cellS.xy.add(cellS.z.mul(vec2(17.31, 41.7))));
     col = col.add(vec3(0.8, 0.88, 1.0).mul(step(0.9955, sh)).mul(sh.sub(0.9955).mul(180.0).add(0.25)).mul(smoothstep(0.02, 0.35, d.y)).mul(uniforms.stars));
   }
+  // 2026-12-05 – Ando Prime: polar lights in the night sky (user: "mehr Atmosphäre"). Three curtains over the azimuth; each has a
+  // wavy lower edge that drifts, is sharp at that edge and fades upwards (green below, violet above), and is drawn out into rays.
+  // They come and go with the stars, the clouds hide them like the stars, and they stay far below the bloom threshold of 2.1.
+  if (theme.id === 'ice' && theme.stars !== undefined && !forEnv) {
+    const az = atan(d.z, d.x), t = uniforms.time;
+    let glow: N = vec3(0.0);
+    // [elevation of the lower edge (sin), how far it waves, waves round the horizon, drift, phase, azimuth of its middle]
+    for (const [e0, amp, k, w, p, a0] of [[0.2, 0.05, 3, 0.021, 0.4, 0.6], [0.34, 0.07, 2, -0.016, 2.1, 2.4], [0.26, 0.04, 5, 0.012, 4.4, -1.9]]) {
+      const edge = float(e0).add(sin(az.mul(k).add(t.mul(w)).add(p)).mul(amp)).add(sin(az.mul(7.0).sub(t.mul(0.05)).add(p * 2.3)).mul(0.018));
+      const up = d.y.sub(edge);
+      const body = smoothstep(0.0, 0.025, up).mul(exp(up.mul(-6.5)));
+      const rays = sin(az.mul(70.0).add(sin(az.mul(9.0).add(t.mul(0.07)).add(p)).mul(3.0)).add(t.mul(0.25))).mul(0.5).add(0.5).mul(sin(az.mul(23.0).sub(t.mul(0.11)).add(p * 1.7)).mul(0.3).add(0.7));
+      const part = smoothstep(-0.15, 0.6, sin(az.sub(a0).add(Math.PI / 2))); // (the half of the horizon round its middle)
+      glow = glow.add(mix(vec3(0.16, 0.95, 0.5), vec3(0.5, 0.26, 0.9), smoothstep(0.04, 0.36, up)).mul(body).mul(mix(0.4, 1.0, rays.mul(rays))).mul(part));
+    }
+    col = col.add(glow.mul(0.55).mul(uniforms.stars).mul(smoothstep(0.05, 0.16, d.y)).mul(ssInv(0.86, 0.7, d.y)));
+  }
   let covN: N = float(0.0);
   if (theme.clouds > 0.001) {
     const m = macroTexture();

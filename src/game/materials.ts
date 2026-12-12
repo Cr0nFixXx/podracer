@@ -12,7 +12,8 @@ const {
   oneMinus, smoothstep, texture, uniform, uv, vec2, vec3, vertexColor, floor, fract, min, sin, time,
 } = TSL;
 import { detailNormalTexture, macroTexture, type DetailKind, type TexSet } from './textures';
-import { cloudShade, strataTint, type StrataDef } from './terrainMaterial';
+import { DRIFT_TINT, GLINT_ROUGH, cloudShade, driftVeil, glintGrains, strataTint, type StrataDef } from './terrainMaterial';
+import type { SandLook } from './sandDeck';
 
 /* ------------------------------------------------------------------------------------------------
  * High-performance, flicker-free track & cliff surface material (WebGPU + WebGL2 fallback):
@@ -58,11 +59,23 @@ export interface SurfaceOpts {
   fade?: boolean | 'soft';
   /** UVs are world-space (x / tile, z / tile): no edge-based effects (edge snow, edge-locked displacement) */
   worldUV?: boolean;
+  /** 2026-12-05: glint grains (0 = none … 1) – sand, snow, ice, moon dust sparkle in the sun (terrainMaterial.ts → `glintGrains`).
+   *  `glintOn: 'snow'`: only where the material's own snow lies (the road of the ice world). */
+  glint?: number; glintOn?: 'snow';
+  /** 2026-12-05 – dynamic ground: the relief of the furrows the engines press into this ground (sandDeck.ts). Lit like the ground
+   *  itself: the slope of the relief tilts the normal, a trough is a little darker, a rim a little lighter. */
+  sand?: SandLook;
+  /** 2026-12-05 – drifting sand: colour of the veils the wind drives over this ground and how much of them it carries (0 … 1),
+   *  see `driftVeil` in terrainMaterial.ts */
+  drift?: { color: string; amount: number; /** how much of the ground's colour a full veil replaces (default `DRIFT_TINT`) */ tint?: number };
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 const ssInv = (a: number, b: number, x: N) => oneMinus(smoothstep(b, a, x));
+/** dynamic ground: a fresh trough is this much darker than the ground beside it (the loose bright grains are blown out of it) ·
+ *  how much of the ground's own picture – ripples, stones – a fresh trough wipes out */
+export const SAND_SHADE = 0.2, SAND_PRESS = 0.85;
 
 /** Safe derivative TBN that never overflows/NaNs on degenerate UVs and fades smoothly into the horizon. */
 function safePerturbNormal(tsN: N, uvIn: N, dist: N) {
@@ -143,7 +156,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
 
   // ---- weather masks (world space, ripple-faded with distance so rain puddles never strobe!) ----
   const wpos = positionWorld.xz; const wetAmt = o.wet ?? 0, snowAmt = o.snow ?? 0; const wetU = WEATHER.wet as unknown as N;
-  let puddle: N = float(0), snowM: N = float(0), ripple: N = vec2(0, 0);
+  let puddle: N = float(0), snowM: N = float(0), ripple: N = vec2(0, 0), glintM: N = null;
   if (wetAmt > 0) {
     const pv = texture(macro, wpos.mul(1 / 70)).b.mul(0.6).add(texture(macro, wpos.mul(1 / 19).add(0.37)).r.mul(0.4));
     const cover = o.puddles ?? 0.3;
@@ -166,7 +179,12 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   // ---- albedo ----
   const macroV = texture(macro, baseUV.mul(0.0931)).r.mul(0.6).add(texture(macro, baseUV.mul(0.0217).add(0.37)).g.mul(0.4));
   const macroAmt = o.macro ?? 0.22;
-  let col = baseSample.rgb.mul(materialColor).mul(mix(float(1 - macroAmt), float(1 + macroAmt * 0.8), macroV));
+  // ---- dynamic ground (2026-12-05): the relief of the engines' furrows. Where a trough is pressed the picture of the ground is
+  //      gone – its ripples and stones are blown out: the albedo comes from a coarse mip level there, the normal map is flattened ----
+  const relief = o.sand ? o.sand.relief(wpos, dist) : null;
+  const press: N = relief ? clamp(relief.h.negate(), 0.0, 1.0).mul(SAND_PRESS) : null;
+  const albedo: N = press ? mix(baseSample.rgb, texture(set.map, baseUV).level(6.0).rgb, press) : baseSample.rgb;
+  let col = albedo.mul(materialColor).mul(mix(float(1 - macroAmt), float(1 + macroAmt * 0.8), macroV));
   const microAmt = bump ? (o.micro ?? 0) : 0;
   const ms = o.microScale ?? [8, 8];
   const microF = float(microAmt).mul(ssInv(52.0, 6.0, dist));
@@ -192,6 +210,10 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   if (wetAmt > 0) col = col.mul(oneMinus(wetU.mul(0.36 * wetAmt))).mul(mix(float(1), float(0.74), puddle));
   if (wetAmt > 0) col = col.mul(mix(vec3(1.0, 1.0, 1.0), WEATHER.tint as unknown as N, clamp(wetU.mul(0.85 * wetAmt).add(puddle.mul(0.5)), 0.0, 1.0))); // (white while the rain is water)
   if (snowAmt > 0) col = mix(col, vec3(0.9, 0.94, 1.0), snowM);
+  // ---- dynamic ground (2026-12-05): veils of sand in the wind; a trough is darker than the ground beside it, a rim lighter ----
+  const veil: N = o.drift ? driftVeil(wpos, dist).mul(o.drift.amount) : null;
+  if (veil) col = mix(col, color(o.drift!.color), veil.mul(o.drift!.tint ?? DRIFT_TINT));
+  if (relief) col = col.mul(relief.h.mul(SAND_SHADE).add(1.0));
   if (o.cloud) col = col.mul(cloudShade(o.cloud));
   mat.colorNode = col;
 
@@ -216,9 +238,18 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
     if (o.ledge && o.ledge.amount > 0) n = mix(n, vec3(n.x.mul(0.35), n.y.mul(0.35), 1.0), ledgeM.mul(0.65));
     if (wetAmt > 0) n = mix(n, vec3(ripple, 1.0), puddle);
     if (snowAmt > 0) n = mix(n, vec3(0, 0, 1), snowM.mul(0.78));
+    if (veil) n = mix(n, vec3(0, 0, 1), veil.mul(0.55)); // (a veil is smooth: it hides the grain of the ground under it)
+    if (press) n = mix(n, vec3(0, 0, 1), press);
+    if ((o.glint ?? 0) > 0) {
+      const g = glintGrains(wpos, dist);
+      glintM = g.m.mul(o.glint!).mul(oneMinus(puddle)); if (o.glintOn === 'snow') glintM = glintM.mul(snowM);
+      n = mix(n, vec3(g.tilt, 1.0), glintM);
+    }
     // Modulate UV kept in compact range via baseUV derivatives so high sAcc never loses precision
     mat.normalNode = safePerturbNormal(normalize(n), baseUV, dist);
   }
+  // the furrows: a height field over the ground – its slope in world space (x, z) tilts the normal away from the rise
+  if (relief) mat.normalNode = normalize((bump ? mat.normalNode : normalView).sub(cameraViewMatrix.mul(vec4(relief.grad.x, 0.0, relief.grad.y, 0.0)).xyz));
 
   // ---- roughness with distance specular anti-aliasing (kills wet/ice/metal horizon strobing) ----
   let rough: N = normSample.a.mul(materialRoughness);
@@ -226,6 +257,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   if (wetAmt > 0) rough = mix(rough.mul(oneMinus(wetU.mul(0.5 * wetAmt))), float(0.07), puddle); // glossier wet road + mirror puddles
   if (snowAmt > 0) rough = mix(rough, float(0.65), snowM);
   rough = mix(rough, max(rough, float(0.36)), smoothstep(48.0, 220.0, dist));
+  if (glintM) rough = mix(rough, float(GLINT_ROUGH), glintM);
   mat.roughnessNode = clamp(rough, 0.11, 1.0);
 
   // ---- emissive ----

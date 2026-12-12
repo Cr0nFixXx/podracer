@@ -84,6 +84,9 @@ export const rampProfile = (t: number): number => t < RAMP_EASE ? t * t / (RAMP_
 export const ZG_AXIS = 7;
 /** samples (2 m each) over which the road loses its bank before a zero-G tube and gets it back behind it */
 export const ZG_UNBANK = 30;
+/** Nebenstrecken (2026-12-05, `TrackDef.alts`): steepest grade of their profile · metres of air a gantry keeps above a road it crosses ·
+ *  samples at each end of a gantry that are no bridge yet (fork and merge lie on the ground of the main road) · ceiling of a gallery */
+export const ALT_GRADE = 0.12, ALT_SEP = 30, ALT_END = 30, MINE_ROOF = 21, TUBE_ROOF = 21;
 /** A boulder drifting in a zero-G tube (2026-11-23, user decision: a few, every 150–200 m, slow). It swings about a fixed point of the
  *  tube's cross-section: `lat` / `h` = that point (metres beside / above the axis at sample `idx` of the main path), `ax` / `ah` =
  *  how far it swings, `wx` / `wh` = angular speeds (rad/s), `px` / `ph` = phases. `y0` = height of the axis there. Where it is: `zgRockAt`. */
@@ -100,6 +103,13 @@ export interface Path {
   mainTo: number;
   side: number;
   isCave?: boolean; // subterranean branching cave tube reuniting inside the cave system
+  /** 2026-12-05 – Nebenstrecke (`TrackDef.alts`): a long alternative route drawn by the designer. 'deck' = a gantry on piers that may
+   *  cross over other roads, 'mine' = a roofed gallery in the rock, 'gorge' = a side canyon under the open sky, 'tube' = a glass
+   *  tube under the sea (2026-12-08). */
+  alt?: 'deck' | 'mine' | 'gorge' | 'tube';
+  /** the side of the main road a Nebenstrecke comes back in from (`side` = the side it leaves on; shortcuts and cave branches use one
+   *  side for both ends) */
+  sideB?: number;
 }
 
 export interface TrackData {
@@ -139,6 +149,13 @@ function hashStr(s: string) { let h = 2166136261; for (let i = 0; i < s.length; 
  *  check against the rest of the layout) and two wide open flats (road ×1.9, no canyon walls) on the longest segments.
  *  `map[i]` = index of the original control point i in the enriched list (shortcut hints refer to original indices). */
 export const TRACK_SCALE = 1.3;
+/** 2026-12-08 – the tracks whose road width is still read the old way. `buildTrack` used to place a sample by the spline (`getPointAt`:
+ *  the fraction of the LAP) but read its width off the control points by that same fraction, as if the points were evenly spaced along
+ *  the lap. Where they are not, an open flat lay hundreds of metres away from the segment `controlPoints` had chosen for it – on the
+ *  first draft of the rebuilt Dschungelfluss-Sprint 1.1 km before it, on the viaduct: a bridge 108 m wide. Now width and place come
+ *  from the same spline parameter. The tracks below were laid out with the old reading – lakes, forks of the Nebenstrecken and set
+ *  pieces are tuned to where their flats lie –, so they keep it, bit for bit. Take a track off this list only when you rebuild it. */
+export const LEGACY_WIDTHS: ReadonlySet<string> = new Set(['boonta', 'frost', 'magma', 'dunepass', 'oovo', 'mosespa', 'howler', 'executioner', 'ashfall']);
 function controlPoints(def: TrackDef): { pts: { x: number; z: number; y: number; w: number }[]; map: number[] } {
   const raw = !!(globalThis as { NO_EXPAND?: boolean }).NO_EXPAND, sc = raw ? 1 : TRACK_SCALE;
   const base = def.pts.map(([x, z, y, w]) => ({ x: x * 100 * sc, z: z * 100 * sc, y, w: w * WIDTH_SCALE }));
@@ -272,11 +289,13 @@ export function buildTrack(def: TrackDef): TrackData {
   let length = curve.getLength();
   const N = Math.round(length / DS);
   const samples: Sample[] = [];
-  const nP = pts.length;
+  const nP = pts.length, oldWidths = LEGACY_WIDTHS.has(def.id);
   for (let i = 0; i < N; i++) {
     const u = closed ? i / N : i / (N - 1);
-    const p = curve.getPointAt(u);
-    const fi = u * (closed ? nP : nP - 1);
+    // (`getPointAt(u)` is `getPoint(getUtoTmapping(u))`: the place is the same either way, only the width is read at `t` now.
+    //  The second argument is the arc length – what three.js works out itself when it is left away; its types ask for it.)
+    const t = oldWidths ? u : curve.getUtoTmapping(u, u * length), p = oldWidths ? curve.getPointAt(u) : curve.getPoint(t);
+    const fi = t * (closed ? nP : nP - 1);
     const i0 = Math.floor(fi) % nP, i1 = (i0 + 1) % nP, f = fi - Math.floor(fi);
     const w = pts[i0].w + (pts[Math.min(i1, nP - 1)].w - pts[i0].w) * f;
     samples.push(makeSample(p, w / 2 * TRACK_WIDTH, i * DS));
@@ -563,11 +582,15 @@ export function buildTrack(def: TrackDef): TrackData {
   const paths: Path[] = [main];
 
   // Helper: smoothly stitch a branch path's ends onto the banked main-road surface and open shared walls with zero cliff/skirt protrusion
-  const stitchBranch = (ss: Sample[], L2: number, ia: number, ib: number, side: number, pid: number, isCave = false) => {
+  const stitchBranch = (ss: Sample[], L2: number, ia: number, ib: number, sideA: number, pid: number, isCave = false, altSideB?: number) => {
+    const alt = altSideB !== undefined, sideB = altSideB ?? sideA; // (a Nebenstrecke names the side it comes back in from)
     const nearMain: Sample[] = [];
+    // (a Nebenstrecke bypasses kilometres of main road that may come back near its ends on another level: only the main road round
+    //  its fork and its merge counts. For shortcuts and cave branches the old test stays as it was – it compares the ABSOLUTE sample
+    //  index, so it only ever bites for a branch within the first samples of a lap; correcting it would move those forks.)
     for (let k = ia - 65; k <= ib + 65; k++) {
       if (!closed && (k < 0 || k >= N)) continue;
-      if (k > 52 && k < (ib - ia) - 52) continue;
+      if (alt ? k - ia > 65 && k - ia < (ib - ia) - 65 : k > 52 && k < (ib - ia) - 52) continue;
       nearMain.push(samples[((k % N) + N) % N]);
     }
     const closestMain = (x: number, z: number) => {
@@ -592,13 +615,14 @@ export function buildTrack(def: TrackDef): TrackData {
     for (let k = -34; k <= (ib - ia) + 34; k++) {
       if (!closed && (ia + k < 0 || ia + k >= N)) continue;
       if (k > 46 && k < (ib - ia) - 46) continue;
-      const s = samples[(((ia + k) % N) + N) % N];
+      const s = samples[(((ia + k) % N) + N) % N], side = k <= 46 ? sideA : sideB; // (a Nebenstrecke may come back in from the other side)
       const ex = s.x + s.rx * side * s.hw, ez = s.z + s.rz * side * s.hw;
       if (nearestSc(ex, ez) < ss[0].hw + 6) { if (side > 0) s.openR = true; else s.openL = true; s.link = pid; if (!isCave) s.canyon = false; }
     }
     // Open branch inner edge (and outer edge where overlapping wide open-flat main road!) using EACH main sample's true half-width q.hw!
     for (const s of ss) {
       if (s.s > 140 && s.s < L2 - 140) continue;
+      const side = s.s <= 140 ? sideA : sideB;
       const inX = s.x - s.rx * side * s.hw, inZ = s.z - s.rz * side * s.hw;
       const cm = closestMain(inX, inZ);
       if (cm.d < cm.q.hw + 7) { if (side > 0) s.openL = true; else s.openR = true; s.link = 0; }
@@ -688,6 +712,152 @@ export function buildTrack(def: TrackDef): TrackData {
   };
   for (let pi = 1; pi < paths.length; pi++) applyShortcutWalls(paths[pi], SC_ROOF, 1);
 
+  // ---- 2026-12-05: Nebenstrecken (`def.alts`) – long alternative routes on a level of their own ----
+  // A shortcut is a chord the builder finds; a Nebenstrecke is drawn by the designer (points in the units of `def.pts`, read off the
+  // map of tools/ci/map.ts). It leaves the main road as a shortcut does (the same edge points, tucked under the main surface) and
+  // then follows its own points:
+  //  - height = the designer's heights (world metres, as the map shows them), smoothed, the grade limited to ALT_GRADE;
+  //  - 'deck': a gantry – every sample but the first and last ALT_END is a `bridge` (the terrain ignores it, `buildBridges` gives it
+  //    a girder and piers). Where it crosses another road it is lifted until ALT_SEP metres lie between the two; the road below
+  //    becomes an `underpass`. It may not cross a zero-G tube, a ramp, a gap or a basin, and never pass below a road;
+  //  - 'mine': a roofed gallery in the rock (`tun` 3, MINE_ROOF) between two portals, a rock cutting from each fork mouth to its
+  //    portal; it may not come near another road;
+  //  - 'gorge': a side canyon under the open sky – the same cutting from each fork mouth, and between the two places where a gallery
+  //    would have its portals the rock rises to canyon walls (`hL` / `hR`, the massif behind them: terrain.ts); it may not come near
+  //    another road either;
+  //  - 'tube' (2026-12-08, a world with a sea): a glass tube under the sea (`tun` 2, TUBE_ROOF) as the main road has them. The builder
+  //    dives it by itself – the designer's heights are ignored: level with the line from mouth to mouth as far as the two portals,
+  //    then down in a cosine ramp until its roof lies 3.2 m under the sea, level under the sea, and up again. It may not come near
+  //    another road (the terrain has one height per place: the trench of a tube cannot pass below a road).
+  // A route that cannot be built as drawn is left out with a warning – the unit check `alts: both tracks of Oovo IV …` compares what
+  // was built with what `data.ts` asks for. Rules for the designer: docs/regeln/strecken.md → "Nebenstrecken".
+  // Placed here: after the main road has its final plan and profile and the shortcuts their walls, before tunnels, caves, surfaces,
+  // rock borders and bays are laid out (they all keep clear of fork mouths, bridges and underpasses).
+  for (const [ak, ad] of (def.alts ?? []).entries()) {
+    const fail = (why: string) => { console.warn(`[track ${def.id}] Nebenstrecke ${ak} left out: ${why}`); };
+    const sc0 = (globalThis as { NO_EXPAND?: boolean }).NO_EXPAND ? 100 : 100 * TRACK_SCALE;
+    const wp = ad.pts.map(([x, z, y]) => ({ x: x * sc0, z: z * sc0, y }));
+    if (wp.length < 3) { fail('it needs at least three points'); continue; }
+    if (ad.kind === 'tube' && seaY0 === undefined) { fail('a sea tube needs a world with a sea'); continue; }
+    const nearMain = (x: number, z: number) => { let bi = 0, bd = 1e18; for (let i = 0; i < N; i++) { const s = samples[i], d = (s.x - x) ** 2 + (s.z - z) ** 2; if (d < bd) { bd = d; bi = i; } } return bi; };
+    const ia = nearMain(wp[0].x, wp[0].z), ib = nearMain(wp[wp.length - 1].x, wp[wp.length - 1].z);
+    // (fork and merge lie within one lap: a route across the start line would have to be counted as a lap of its own)
+    if (ib - ia < 120 || ia < 110 || ib > N - 110) { fail(`fork ${ia} and merge ${ib} do not fit (the merge lies behind the fork, both away from the start line)`); continue; }
+    const Wm = (i: number) => samples[((i % N) + N) % N], A = Wm(ia), B = Wm(ib), aHw = ad.hw ?? 14, wl = wp[wp.length - 2];
+    // (a sea tube takes its heights from the builder: the points lie on the line between its two mouths)
+    if (ad.kind === 'tube') wp.forEach((m, k) => { m.y = A.y + (B.y - A.y) * k / (wp.length - 1); });
+    const sideA = ((wp[1].x - A.x) * A.rx + (wp[1].z - A.z) * A.rz) > 0 ? 1 : -1, sideB = ((wl.x - B.x) * B.rx + (wl.z - B.z) * B.rz) > 0 ? 1 : -1;
+    // fork and merge need plain road: no ramp, gap, tube, crossing, basin or other fork within reach
+    let plain = true;
+    for (const c of [ia, ib]) for (let k = -40; k <= 50 && plain; k += 2) { const q = Wm(c + k); if (q.gap || q.ramp > 0 || q.zeroG || q.bridge || q.underpass || q.lake || q.openL || q.openR || q.link >= 0) plain = false; }
+    if (!plain) { fail(`fork ${ia} or merge ${ib} is not on plain road (ramp, gap, tube, crossing, basin or another fork within 100 m)`); continue; }
+    const edge = (i: number, side: number, extra: number) => {
+      const s = Wm(i), off = side * (s.hw - aHw * 0.9 + extra), cl = Math.max(-s.hw, Math.min(s.hw, off));
+      return new THREE.Vector3(s.x + s.rx * off, s.y - cl * s.bank + 0.05, s.z + s.rz * off);
+    };
+    const head = [edge(ia - 12, sideA, 0), edge(ia, sideA, 0), edge(ia + 14, sideA, 9), edge(ia + 30, sideA, 26)];
+    const tail = [edge(ib - 30, sideB, 26), edge(ib - 14, sideB, 9), edge(ib, sideB, 0), edge(ib + 12, sideB, 0)];
+    const c3 = new THREE.CatmullRomCurve3([...head, ...wp.slice(1, -1).map(m => new THREE.Vector3(m.x, m.y, m.z)), ...tail], false, 'centripetal');
+    const L2 = c3.getLength(), n2 = Math.round(L2 / DS);
+    if (n2 < 200) { fail('it is shorter than 400 m'); continue; }
+    const ss: Sample[] = [];
+    for (let i = 0; i < n2; i++) ss.push(makeSample(c3.getPointAt(i / (n2 - 1)), aHw, i * DS));
+    // profile: `d` = height above the line from the first to the last sample. Smoothed (crests and dips stay long: a pod at
+    // 110 m/s leaves a crest whose grade changes faster than 1 % in 12 m); then its rise and its fall are limited so that no grade
+    // exceeds ALT_GRADE (the lower envelope of cones – a height the designer asks for too close to an end is simply not reached)
+    const base = (i: number) => ss[0].y + (ss[n2 - 1].y - ss[0].y) * i / (n2 - 1), d = ss.map((q, i) => q.y - base(i));
+    const stepMax = Math.max(0.03, ALT_GRADE - Math.abs(ss[n2 - 1].y - ss[0].y) / ((n2 - 1) * DS)) * DS;
+    for (let pass = 0; pass < 3; pass++) { const src = d.slice(); for (let i = 0; i < n2; i++) { let sum = 0, c = 0; for (let k = -12; k <= 12; k++) { const j = i + k; if (j < 0 || j >= n2) continue; sum += src[j]; c++; } d[i] = sum / c; } }
+    {
+      for (let i = 0; i < n2; i++) if (i < 20 || i > n2 - 21) d[i] = 0;
+      const up = d.map(v => Math.max(0, v)), dn = d.map(v => Math.max(0, -v));
+      for (const e of [up, dn]) { for (let i = 1; i < n2; i++) e[i] = Math.min(e[i], e[i - 1] + stepMax); for (let i = n2 - 2; i >= 0; i--) e[i] = Math.min(e[i], e[i + 1] + stepMax); }
+      for (let i = 0; i < n2; i++) d[i] = up[i] - dn[i];
+    }
+    // the portals of a gallery, a gorge or a sea tube: where the route has left the main road by MINE_GAP metres (edge to edge) – a
+    // portal beside the road would stand in it
+    const MINE_GAP = 26, gapTo = (i: number, c: number) => { let m = 1e9; for (let k = -160; k <= 160; k += 2) { const q = Wm(c + k); m = Math.min(m, Math.hypot(q.x - ss[i].x, q.z - ss[i].z) - q.hw); } return m - ss[i].hw; };
+    let pa = 45; while (pa < n2 * 0.4 && gapTo(pa, ia) < MINE_GAP) pa++;
+    let pb = n2 - 46; while (pb > n2 * 0.6 && gapTo(pb, ib) < MINE_GAP) pb--;
+    if (ad.kind === 'tube') {
+      // the dive: from each portal a cosine ramp down to the level where the roof lies 3.2 m under the sea (as in the tubes of the
+      // main road). Its length: the grade stays under ALT_GRADE, and the crest at the portal takes 12 m for every 1 % of grade (a
+      // pod at 110 m/s leaves a crest that turns down faster) – 13 to 14 m of ramp for every metre of depth.
+      const floorY = seaY0! - (TUBE_ROOF + 3.2), slope = Math.abs(ss[n2 - 1].y - ss[0].y) / ((n2 - 1) * DS);
+      const rampN = (depth: number) => Math.ceil(Math.max(Math.PI / 2 * depth / Math.max(0.04, ALT_GRADE - 0.008 - slope), Math.sqrt(Math.PI * Math.PI / 2 * depth * 1200)) / DS);
+      if (base(pa) < seaY0! + 2 || base(pb) < seaY0! + 2) { fail(`a portal of the sea tube would stand in the sea (${(base(pa) - seaY0!).toFixed(1)} m and ${(base(pb) - seaY0!).toFixed(1)} m above it, 2 m needed)`); continue; }
+      const ea = rampN(base(pa) - floorY), eb = rampN(base(pb) - floorY);
+      if (pb - pa < ea + eb + 40) { fail(`it is too short to dive under the sea: ${(pb - pa) * DS} m between its portals, ${(ea + eb + 40) * DS} m needed`); continue; }
+      for (let i = 0; i < n2; i++) { const w = i <= pa || i >= pb ? 0 : Math.min(1, (i - pa) / ea, (pb - i) / eb); d[i] = (floorY - base(i)) * (0.5 - 0.5 * Math.cos(Math.PI * w)); }
+    }
+    for (let i = 0; i < n2; i++) ss[i].y = base(i) + d[i];
+    finalizeSamples(ss, false);
+    // what the route comes near: every other road – apart from the main road round its own fork and merge
+    let bad = '';
+    {
+      const cell = 52, grid = new Map<number, { q: Sample; p: number; j: number }[]>(), key = (cx: number, cz: number) => cx * 100003 + cz;
+      for (const pa of paths) for (let j = 0; j < pa.samples.length; j += 2) {
+        if (pa === main && (idxDist(j, ia) < 75 || idxDist(j, ib) < 75)) continue;
+        const q = pa.samples[j], k = key(Math.floor(q.x / cell), Math.floor(q.z / cell)); let l = grid.get(k); if (!l) { l = []; grid.set(k, l); } l.push({ q, p: pa.id, j });
+      }
+      // runs of route samples that lie over one and the same stretch of road
+      const runs: { p: number; i0: number; i1: number; need: number; hit: { p: number; j: number }[] }[] = [];
+      for (let i = 50; i < n2 - 50 && !bad; i++) {
+        const a = ss[i], cx = Math.floor(a.x / cell), cz = Math.floor(a.z / cell);
+        for (let gx = cx - 2; gx <= cx + 2 && !bad; gx++) for (let gz = cz - 2; gz <= cz + 2 && !bad; gz++) for (const o of grid.get(key(gx, gz)) ?? []) {
+          const q = o.q; if (Math.hypot(a.x - q.x, a.z - q.z) >= a.hw + q.hw + 14) continue;
+          if (ad.kind !== 'deck') { bad = `a ${ad.kind === 'mine' ? 'gallery' : ad.kind === 'tube' ? 'sea tube' : 'gorge'} may not come near another road (its sample ${i}, path ${o.p} sample ${o.j})`; break; }
+          if (q.zeroG || q.gap || q.ramp > 0 || q.lake) { bad = `it crosses a tube, ramp, gap or basin (its sample ${i}, path ${o.p} sample ${o.j})`; break; }
+          const over = a.y - (q.y + q.ramp);
+          if (over < -5) { bad = `it passes below another road (its sample ${i}, path ${o.p} sample ${o.j})`; break; }
+          let r = runs.find(c => c.p === o.p && i - c.i1 <= 8 && c.hit.some(h => Math.abs(h.j - o.j) < 200));
+          if (!r) { r = { p: o.p, i0: i, i1: i, need: 0, hit: [] }; runs.push(r); }
+          r.i1 = i; r.need = Math.max(r.need, (q.roof > 0 ? q.roof + 11 : ALT_SEP) - over); r.hit.push({ p: o.p, j: o.j });
+        }
+      }
+      // lift the route over each of them (cosine ease that adds 5 % of grade at most) and mark the road below
+      for (const r of runs) {
+        if (bad) break;
+        if (r.need > 0) {
+          const ease = Math.max(60, Math.ceil(r.need * Math.PI / (2 * 0.05 * DS))), a0 = r.i0 - 11, a1 = r.i1 + 11;
+          if (a0 - ease < 20 || a1 + ease > n2 - 21) { bad = `the crossing at its sample ${r.i0} lies too close to an end for ${r.need.toFixed(0)} m more height`; break; }
+          for (let k = a0 - ease; k <= a1 + ease; k++) { const t = k < a0 ? (k - (a0 - ease)) / ease : k > a1 ? ((a1 + ease) - k) / ease : 1; ss[k].y += r.need * (0.5 - 0.5 * Math.cos(Math.PI * t)); }
+        }
+        for (const h of r.hit) { const pa = paths[h.p], P2 = pa.samples, n3 = P2.length; for (let k = -8; k <= 8; k++) { const j = h.j + k; if (pa.closed) P2[((j % n3) + n3) % n3].underpass = true; else if (j >= 0 && j < n3) P2[j].underpass = true; } }
+      }
+    }
+    if (bad) { fail(bad); continue; }
+    if (ad.kind === 'deck') for (let i = ALT_END; i < n2 - ALT_END; i++) ss[i].bridge = true;
+    const pid = paths.length;
+    paths.push({ id: pid, samples: ss, closed: false, length: L2, mainFrom: ia - 12, mainTo: ib + 12, side: sideA, sideB, alt: ad.kind });
+    stitchBranch(ss, L2, ia, ib, sideA, pid, false, sideB);
+    // a sea tube: glass from portal to portal, as the tubes of the main road (the rail runs at the tube wall). From each fork mouth to
+    // its portal the road lies open on its island.
+    if (ad.kind === 'tube') for (let i = pa; i <= pb; i++) { const s = ss[i]; s.roof = TUBE_ROOF; s.tun = 2; s.hL = 0; s.hR = 0; s.canyon = false; s.wallL = s.wallR = s.hw - RAIL_INSET; }
+    if (ad.kind === 'mine' || ad.kind === 'gorge') {
+      // (the portals `pa` / `pb`: see above.) Between the fork mouth and the portal the road lies open on the moon: a row of rock on both sides like every
+      // natural stretch (`rockL` / `rockR`, borderRocks.ts), easing down to a kerb towards the fork mouth.
+      // A gorge has no portals: from the same two places the rock rises to canyon walls over 50 m (as at the ends of a canyon of
+      // the main road) and stays up in between.
+      const distOpen = (i: number, right: boolean) => { for (let k = 0; k <= 18; k++) for (const sg of [-1, 1]) { const j = i + sg * k; if (j < 0 || j >= n2) return k; if (right ? ss[j].openR : ss[j].openL) return k; } return 19; };
+      for (let i = 0; i < n2; i++) {
+        const s = ss[i];
+        if (i >= pa && i <= pb && ad.kind === 'mine') { s.roof = MINE_ROOF; s.tun = 3; s.hL = 2; s.hR = 2; continue; } // (the cave rock is the barrier, as in every cave)
+        if (i >= pa && i <= pb) {
+          const tp0 = Math.max(0, Math.min(1, (i - pa) / 25, (pb - i) / 25)), tp = tp0 * tp0 * (3 - 2 * tp0);
+          s.canyon = true; s.hL = 3 + (cliffH(s, -1 - pid) * 0.8 - 3) * tp; s.hR = 3 + (cliffH(s, 1 + pid) * 0.8 - 3) * tp;
+          continue;
+        }
+        for (const right of [false, true]) {
+          const dO = distOpen(i, right), t = Math.min(1, Math.max(0, dO - 1) / 8), sd = right ? 1 : -1;
+          const rows = 2.6 + 2.4 * Math.pow(fbm1(s.s * 0.052 + sd * 31.7 + pid * 13.3), 1.5) + 1.8 * fbm1(s.s * 0.017 + sd * 5.3 + pid * 7.1);
+          const h = dO > 0 ? 1.2 + (rows - 1.2) * t * t * (3 - 2 * t) : 0;
+          if (right) { s.hR = h; s.rockR = h > 0; } else { s.hL = h; s.rockL = h > 0; }
+        }
+      }
+    }
+  }
+
   const obstacles: Obstacle[] = [];
   const startIdx = START_I, finishIdx = FINISH_I;
   const okSpot = (s: Sample, i: number) => !s.gap && s.ramp === 0 && !s.openL && !s.openR && !samples[(i + 22) % N].gap && samples[(i + 18) % N].ramp === 0;
@@ -753,7 +923,8 @@ export function buildTrack(def: TrackDef): TrackData {
     // (2) Multi-chamber BRANCHING cave systems (Vulkan 5 chambers, Ando Prime 3, Kristall 3, Dschungel 3):
     //     High vaulted ceilings (20.5–22 m → 29–37 m), widened chambers with cave-floor shelves (`caveW`), AND a real diverging
     //     secondary cave tube (`Path.isCave`) that splits off in the cave and reunites further downstream!
-    const CAVES: Record<string, [number, number, number]> = { lava: [520, 12, 5], ice: [300, 9, 3], crystal: [310, 10, 3], jungle: [290, 9, 3] };
+    // (2026-12-05: Oovo IV has an ore cavern on the main road of both tracks – world.ts gives a cave on the prison moon the look of a mine)
+    const CAVES: Record<string, [number, number, number]> = { lava: [520, 12, 5], ice: [300, 9, 3], crystal: [310, 10, 3], jungle: [290, 9, 3], oovo: [420, 10, 4] };
     const cv = CAVES[def.theme];
     const caveBaseRoof = CAVE_ROOF;
     if (cv) {
@@ -820,6 +991,9 @@ export function buildTrack(def: TrackDef): TrackData {
               const bn = Math.round(BL / DS), bss: Sample[] = [];
               for (let k = 0; k < bn; k++) { const pt = bc.getPointAt(k / (bn - 1)); const sm = makeSample(pt, brHw, k * DS); sm.canyon = true; bss.push(sm); }
               finalizeSamples(bss, false);
+              // (2026-12-05: a branch with a kink is no branch – on the inside of a tight, banked bend its points bunch up: R 28 m on the Henker-Sprint.
+              //  Oovo IV only so far: Magma, Kristall and Howler have such a branch and keep their layout – `TODO.md`)
+              if (def.theme === 'oovo' && bss.some(q => Math.abs(q.curv) > 1 / 45)) continue;
               const pid = paths.length;
               const bPath: Path = { id: pid, samples: bss, closed: false, length: BL, mainFrom: brA - 10, mainTo: brB + 10, side, isCave: true };
               paths.push(bPath);
@@ -843,7 +1017,7 @@ export function buildTrack(def: TrackDef): TrackData {
 
     // (3) High-clearance standard tunnels with drivable top deck (22.5 m on Ando Prime, 19.5 m on all other worlds; was 13 m!)
     const stdRoof = STD_ROOF;
-    const want = def.theme === 'aquilaris' ? 0 : ({ oovo: 3, ice: 3, malastare: 4 } as Record<string, number>)[def.theme] ?? 2;
+    const want = def.theme === 'aquilaris' ? 0 : ({ oovo: 4, ice: 3, malastare: 4 } as Record<string, number>)[def.theme] ?? 2;
     const cands: { i: number; len: number; score: number }[] = [];
     for (let i = 40; i < N - 440; i += 12) {
       const len = 130 + Math.floor(rt() * 145);
@@ -883,6 +1057,16 @@ export function buildTrack(def: TrackDef): TrackData {
     for (let pi = 1; pi < paths.length; pi++) {
       const pa = paths[pi], m = samples[((pa.mainFrom % N) + N) % N].surf, sf = pa.isCave ? caveSurf : SURFACES[m].flat ? gen.find(g => g > 0) ?? 0 : m;
       for (const q of pa.samples) q.surf = sf;
+      // 2026-12-05 – a Nebenstrecke: the gantry is a built deck, the gallery has the floor of a cave. The first and last ALT_END samples
+      // lie in the fork mouths and carry the surface of the main road there (the land lies 1.25 m under a natural surface and 28 m under
+      // a built deck of the prison moon: a deck that came down onto natural ground stood in a pit of its own).
+      if (pa.alt) {
+        const n2 = pa.samples.length, solid = (k: number) => { const v = samples[((k % N) + N) % N].surf; return SURFACES[v].flat ? gen.find(g => g > 0) ?? 0 : v; };
+        // (a gorge: the firmest natural ground of the world – rock on Tatooine, basalt on the volcano world, snow on Ando Prime)
+        const firm = gen.filter(g => g > 0).sort((a, b) => SURFACES[b].grip * SURFACES[b].vmax - SURFACES[a].grip * SURFACES[a].vmax)[0] ?? caveSurf;
+        const mA = solid(pa.mainFrom + 12), mB = solid(pa.mainTo - 12), mid = pa.alt === 'deck' || pa.alt === 'tube' ? 0 : pa.alt === 'gorge' ? firm : caveSurf;
+        for (let i = 0; i < n2; i++) pa.samples[i].surf = i < ALT_END ? mA : i >= n2 - ALT_END ? mB : mid;
+      }
     }
     // rivals brake earlier where the grip is low (ice) – the reference speeds assume full grip
     for (const pa of paths) for (const q of pa.samples) { const g = SURFACES[q.surf].grip; if (g < 1) q.vmax *= 0.45 + 0.55 * g; }
@@ -1028,7 +1212,21 @@ export function buildTrack(def: TrackDef): TrackData {
     obstacles.push({ path: 0, idx, lat, r: 2.3, kind: 1, x: s.x + s.rx * lat, y: s.y - lat * s.bank + 0.1, z: s.z + s.rz * lat });
   }
   for (let p = 1; p < paths.length; p++) {
-    const ss = paths[p].samples;
+    const ss = paths[p].samples, alt = paths[p].alt;
+    if (alt) {
+      // 2026-12-05 – a Nebenstrecke is long: one obstacle per 450 m (at least two) on alternating sides, half way between centre line
+      // and edge, each on the straightest spot within 80 m of its even share of the route (never in a hairpin) – crates on a gantry
+      // and in a sea tube, pillars in a gallery and in a gorge.
+      const cnt = Math.max(2, Math.round(paths[p].length / 450));
+      for (let c = 0; c < cnt; c++) {
+        const i0 = Math.round(ss.length * (0.16 + 0.68 * (c + 0.5) / cnt)); let idx = i0, bc = 1e9;
+        for (let k = -40; k <= 40; k += 4) { const j = Math.max(40, Math.min(ss.length - 41, i0 + k)), cu = Math.abs(ss[j].curv) + Math.abs(k) * 1e-5; if (cu < bc) { bc = cu; idx = j; } }
+        const s = ss[idx], lat = (c % 2 ? -1 : 1) * s.hw * 0.5;
+        const built = alt === 'deck' || alt === 'tube';
+        obstacles.push({ path: p, idx, lat, r: built ? 2.1 : 2.3, kind: built ? 2 : 1, x: s.x + s.rx * lat, y: s.y - lat * s.bank + 0.12, z: s.z + s.rz * lat });
+      }
+      continue;
+    }
     const idx = Math.floor(ss.length * 0.52); const s = ss[idx]; const lat = 3.6;
     obstacles.push({ path: p, idx, lat, r: 2.0, kind: 1, x: s.x + s.rx * lat, y: s.y - lat * s.bank + 0.12, z: s.z + s.rz * lat });
   }
@@ -1160,6 +1358,15 @@ export function nearestGlobal(path: Path, x: number, z: number, from = 0, to = -
 }
 
 export interface Frame { idx: number; lat: number; along: number; groundY: number; gap: boolean; zeroG: boolean; hw: number; wallL: number; wallR: number; s: Sample; }
+/** 2026-12-05 – the vertical speed of something that moves along the road at sample `idx` with the horizontal velocity (vx, vz): the
+ *  grade of the road (ramps included) times the speed along it. A wake thrown level flies into a climbing road – on a grade of
+ *  11 % the dust was 3 m under the surface before it had stopped. */
+export function roadClimb(path: Path, idx: number, vx: number, vz: number) {
+  const S = path.samples, n = S.length; if (n < 2) return 0;
+  const at = (k: number) => S[path.closed ? ((k % n) + n) % n : Math.max(0, Math.min(n - 1, k))];
+  const s = at(idx), a = at(idx - 2), b = at(idx + 2), run = Math.hypot(b.x - a.x, b.z - a.z);
+  return run > 0.5 ? ((b.y + b.ramp) - (a.y + a.ramp)) / run * (vx * s.tx + vz * s.tz) : 0;
+}
 export function frameAt(path: Path, idx: number, x: number, z: number): Frame {
   const S = path.samples, n = S.length; const s = S[idx];
   const dx = x - s.x, dz = z - s.z;

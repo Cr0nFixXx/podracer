@@ -225,7 +225,7 @@ export class WeatherFx {
         this.p.copy(cam).addScaledVector(this.fwd, f).addScaledVector(this.right, r).addScaledVector(this.wind, -22);
         this.p.y = cam.y - 3.5 + Math.random() * (snow ? 16 : 9);
         this.v.copy(this.wind).multiplyScalar(20 + Math.random() * 22 + env * 14); this.v.y = snow ? -1.5 : 0.6;
-        this.particles.alpha.spawn(this.p, this.v, 1.3 + Math.random() * 1.1, 4.5, 10 + Math.random() * 4, this.col, this.col, alpha * (0.6 + 0.4 * env), 0.25, 0);
+        this.particles.alpha.spawn(this.p, this.v, 1.3 + Math.random() * 1.1, 4.5, 10 + Math.random() * 4, this.col, this.col, alpha * (0.6 + 0.4 * env), 0.25, 0, 0.7); // (0.7: torn sheets rather than discs – particles.ts → PUFF)
       }
     } else this.gust = 0.2 + 0.2 * Math.sin(t * 0.4);
   }

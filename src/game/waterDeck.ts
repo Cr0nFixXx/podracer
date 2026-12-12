@@ -1,0 +1,76 @@
+// ===== Fluid water, the part that draws (2026-12-05) – the data and the rules are in waterField.ts =====
+// The field's bytes are one texture (two channels: height, foam; n × n, wrap = repeat). A water material reads it at
+// `world xz / window size` – the toroidal addressing of the field and the repeat of the texture are the same thing, so the lookup
+// needs no origin (as the dynamic sand does, sandDeck.ts). From three reads it takes the slope of the waves (they are lit and they
+// mirror the sky like the swell itself), their height (crests are lighter) and the foam. A mesh that is fine enough also reads the
+// height in the vertex stage and is lifted by it. Everything fades out towards the edge of the window and with distance.
+import * as THREE from 'three/webgpu';
+import * as TSLmod from 'three/tsl';
+import { WakeLayer, WaveField, WAVE_RANGE, WAVE_SNAP, waveGrid } from './waterField';
+import type { PodState } from './physics';
+import type { TrackData } from './trackBuilder';
+
+// TSL typings are stricter than the runtime → loosely typed on purpose (see CLAUDE.md)
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const TSL = TSLmod as any;
+const { abs, max, oneMinus, smoothstep, texture, uniform, vec2 } = TSL;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type N = any;
+
+/** the middle of the window lies this far ahead of the camera, metres (along its view, on the ground) */
+export const WAVE_AHEAD = 34;
+/** the waves of the field fade out between these distances from the camera, metres */
+export const WAVE_FADE: [number, number] = [58, 98];
+
+/** What a water material reads (terrainMaterial.ts → `waterMaterial`, option `fx.sim`). */
+export interface WaveLook {
+  /** At a point of the water (`wxz` = world x, z; `dist` = distance from the camera): `grad` = slope of the waves (∂h/∂x, ∂h/∂z),
+   *  `h` = their height in metres, `foam` = 0 … 1. All three are faded already. */
+  ripple: (wxz: N, dist: N) => { grad: N; h: N; foam: N };
+  /** The height alone, metres, for the vertex stage (one read of the largest mip level). */
+  lift: (wxz: N, dist: N) => N;
+}
+export interface WaterDeck {
+  field: WaveField; look: WaveLook;
+  /** Per frame: the window follows the camera. */
+  follow: (cam: THREE.Camera) => void;
+  /** Per frame, after the physics, while a race runs: every pod close over a lake presses the water under its engine banks. */
+  press: (pods: PodState[], td: TrackData) => void;
+  /** Per frame, after it: the waves run, then the upload. */
+  settle: (dt: number) => void;
+}
+
+/** `level` = the graphics setting „Dynamischer Boden und Wasser" (1 | 2). */
+export function buildWaterDeck(level: number, disp: { dispose: () => void }[]): WaterDeck | null {
+  const grid = waveGrid(level); if (!grid) return null;
+  const field = new WaveField(grid.n, grid.cell), wake = new WakeLayer(), { n, cell, size } = field, half = size / 2;
+  const tex = new THREE.DataTexture(field.bytes, n, n, THREE.RGFormat, THREE.UnsignedByteType);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false;
+  tex.colorSpace = THREE.NoColorSpace; tex.needsUpdate = true; field.dirty = false;
+  disp.push(tex);
+  const centre: N = uniform(new THREE.Vector2(0, 0));
+  // (the window moves in steps of WAVE_SNAP: around the point the camera asked for it reaches at least half − WAVE_SNAP / 2; the
+  //  waves themselves are swallowed over the last 6 m – the fade ends before that)
+  const edge0 = half - WAVE_SNAP / 2 - 22, edge1 = half - WAVE_SNAP / 2 - 8, toM = (255 / 127) * WAVE_RANGE;
+  const fade = (wxz: N, dist: N): N => {
+    const d: N = abs(wxz.sub(centre));
+    return oneMinus(smoothstep(edge0, edge1, max(d.x, d.y))).mul(oneMinus(smoothstep(WAVE_FADE[0], WAVE_FADE[1], dist)));
+  };
+  const ripple = (wxz: N, dist: N) => {
+    const uvF: N = wxz.div(size), e = 1 / n;
+    const s0: N = texture(tex, uvF), hx: N = texture(tex, uvF.add(vec2(e, 0))).r, hz: N = texture(tex, uvF.add(vec2(0, e))).r, k = fade(wxz, dist);
+    return { grad: vec2(hx.sub(s0.r), hz.sub(s0.r)).mul(toM / cell).mul(k), h: s0.r.sub(128 / 255).mul(toM).mul(k), foam: s0.g.mul(k) };
+  };
+  const lift = (wxz: N, dist: N): N => texture(tex, wxz.div(size)).level(0).r.sub(128 / 255).mul(toM).mul(fade(wxz, dist));
+  const dir = new THREE.Vector3();
+  return {
+    field, look: { ripple, lift },
+    follow: cam => {
+      cam.getWorldDirection(dir); // (not normalised on the ground: a camera that looks down has its water close by)
+      const x = cam.position.x + dir.x * WAVE_AHEAD, z = cam.position.z + dir.z * WAVE_AHEAD;
+      centre.value.set(x, z); field.moveTo(x, z);
+    },
+    press: (pods, td) => { wake.step(pods, td, field); },
+    settle: dt => { field.step(dt); if (field.dirty) { tex.needsUpdate = true; field.dirty = false; } },
+  };
+}

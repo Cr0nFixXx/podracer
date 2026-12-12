@@ -1,5 +1,5 @@
 // Headless CI check (no browser, no GPU): `npm run check`
-// 13 tracks × 11 AI pods × SECS seconds of real physics (stepPod + aiInputs + hazards). The grid moves on by three pods per track
+// 17 tracks × 11 AI pods × SECS seconds of real physics (stepPod + aiInputs + hazards). The grid moves on by three pods per track
 // (tools/ci/roster.ts), so all 14 pods get driven; ROSTER_OLD=1 runs the Session 19 grid. Pod 0 additionally stress-tests the
 // manual controls (90° roll, lift/dive, handbrake slide). Fails (exit 1) on NaN, wall tunnelling, ground clipping, mass deaths or stuck pods.
 import * as THREE from 'three';
@@ -64,6 +64,7 @@ for (const def of TRACKS) {
   let deaths = 0, nan = 0, wall = 0, clear = 9, airMax = 0, rolls = 0, slides = 0, dives = 0, aiFrames = 0, breaks = 0, ohHits = 0, zgV = 0, zgN = 0, gV = 0, gN = 0, t = 0, worst = '', airDbg = '', air0 = 0, air0Dist = 0;
   const h = 1 / 120, frames = SECS * 60;
   let zgHits = 0, zgWall = 0; // zero-G (2026-11-23): boulders hit, tube wall touched – by all eleven rivals together
+  const altIn = new Map<number, number>(), altOut = new Map<number, number>(), wasPath = pods.map(p => p.path); // Nebenstrecken (2026-12-05): how often the rivals took each one, and came out of it again
   const snN = pods.map(() => 0), snCut = pods.map(() => 0), snV = pods.map(() => 0); // 3D snow: frames on the powder field, how much of the snow ahead was cut, speed
   for (let f = 0; f < frames; f++) {
     t += 1 / 60;
@@ -97,6 +98,7 @@ for (const def of TRACKS) {
       for (const p of pods) { if (p.dead > 0) continue; const dx = p.pos.x - hz.x, dz = p.pos.z - hz.z; if (dx * dx + dz * dz > hz.r ** 2 || p.pos.y > hz.y + 18) continue; const P = podParams(p); if (p.invuln <= 0) applyDamage(p, 'both', 12 / 60 * P.sturdy, 'heat'); p.heat = Math.min(1, p.heat + 0.55 / 60); p.vel.y += 28 / 60; }
     }
     pods.forEach((p, i) => {
+      if (p.path !== wasPath[i]) { if (td.paths[p.path].alt) altIn.set(p.path, (altIn.get(p.path) ?? 0) + 1); else if (td.paths[wasPath[i]].alt && p.dead <= 0) altOut.set(wasPath[i], (altOut.get(wasPath[i]) ?? 0) + 1); wasPath[i] = p.path; }
       for (const ev of p.events) { if (p.zeroG && ev.type === 'obstacle') zgHits++; if (p.zeroG && ev.type === 'field') zgWall++; if (ev.type === 'part') { const b = damageModel(p.def.id).parts[ev.part ?? 0]; partsLost.set(b.label, (partsLost.get(b.label) ?? 0) + 1); } if (ev.type === 'break') breaks++; if (ev.type === 'wall' && ev.nx === 0 && ev.nz === 0 && ev.y > 0 && ohIdx >= 0 && Math.abs(p.idx - ohIdx) < 8) ohHits++; }
       p.events.length = 0;
       if (!isFinite(p.pos.x + p.pos.y + p.pos.z + p.vel.x + p.vel.y + p.vel.z + p.yaw + p.roll + p.pitch)) nan++;
@@ -122,12 +124,13 @@ for (const def of TRACKS) {
   const divePct = dives / Math.max(1, aiFrames) * 100;
   { let turns = 0, sg = 0, wide = 0; const med = S.map(q => q.hw).sort((a, b) => a - b)[N >> 1];
     for (let i = 0; i < N; i++) { const c = S[i].curv, g = Math.abs(c) > 1 / 420 ? Math.sign(c) : 0; if (g !== 0 && g !== sg) turns++; if (g !== 0) sg = g; if (S[i].hw > Math.min(med * 1.45, 45)) wide++; }
-    const nSc = td.paths.filter(p => p.id > 0 && !p.isCave).length, nCv = td.paths.filter(p => p.isCave).length;
+    const nSc = td.paths.filter(p => p.id > 0 && !p.isCave && !p.alt).length, nCv = td.paths.filter(p => p.isCave).length, nAlt = td.paths.filter(p => p.alt).length;
     const cxStr = td.crossings.length ? ` · ${td.crossings.length} crossing(s) (${td.crossings.map(c => `${c.tunnelUnder ? 'bridge+tunnel' : 'viaduct'} Δy=${c.clearance.toFixed(0)}m`).join(', ')})` : '';
-    console.log(`  layout: ${(N * 2 / 1000).toFixed(2)} km · ${turns} corners · ${nSc} shortcut(s) · ${nCv} cave-branch(es)${cxStr} · open flats ${wide * 2} m`); }
+    console.log(`  layout: ${(N * 2 / 1000).toFixed(2)} km · ${turns} corners · ${nSc} shortcut(s) · ${nCv} cave-branch(es)${nAlt ? ` · ${nAlt} Nebenstrecke(n)` : ''}${cxStr} · open flats ${wide * 2} m`); }
   if (runs.length && process.env.DEBUG !== '0') console.log(`  tunnels: ${runs.join(' · ')}`);
   if (lifted) console.log(`  deck self-test: ${deckFrames} frames on a tunnel deck (${deckFrames > 20 ? 'ok' : 'FAIL'}), downward teleports: ${teleports}`);
   if (zgN > 200) console.log(`  zero-G: avg ${(zgV / zgN).toFixed(0)} m/s in the tubes vs ${(gV / Math.max(1, gN)).toFixed(0)} m/s outside · ${td.zgRocks.length} boulders, hit ${zgHits} × · tube wall touched ${zgWall} ×`);
+  if (td.paths.some(p => p.alt)) console.log(`  Nebenstrecken: ${td.paths.filter(p => p.alt).map(p => `${p.alt === 'deck' ? 'gantry' : p.alt === 'gorge' ? 'gorge' : p.alt === 'tube' ? 'sea tube' : 'gallery'} (path ${p.id}) taken ${altIn.get(p.id) ?? 0} ×, left at its end ${altOut.get(p.id) ?? 0} ×`).join(' · ')}`);
   if (ohIdx >= 0) console.log(`  overhead self-test: ${ohHits} hits registered (${ohHits > 0 ? 'ok' : 'FAIL'})`);
   if (td.snow && snN.some(n => n > 30)) { // who ploughed, who followed (2026-11-23: fresh powder 86 % top speed, a trench 99 %)
     const rows = pods.map((_, k) => ({ k, n: snN[k], cut: snCut[k] / Math.max(1, snN[k]), v: snV[k] / Math.max(1, snN[k]) })).filter(r => r.n > 30).sort((a, b) => a.cut - b.cut);

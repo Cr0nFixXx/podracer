@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import { Game } from '../../src/game/Game';
 import { TRACKS } from '../../src/game/data';
 import { PRESETS, defaultProfile } from '../../src/game/settings';
+import { DRIFT } from '../../src/game/terrainMaterial';
+(window as unknown as Record<string, unknown>).__drift = DRIFT; // the wind's veils of sand: `__drift.amount.value = 0` before a render takes them out of the picture
 import { loadPhotoTextures } from '../../src/game/photoAssets';
 import { stepPod, type PodState } from '../../src/game/physics';
 import { makeBoostAlarm } from '../../src/game/audio';
@@ -102,7 +104,7 @@ let g: Game | null = null; let cur = -1;
   if (cur !== i) {
     g?.dispose(); cur = i;
     const prof = defaultProfile(); prof.race.trackId = TRACKS[i].id; prof.race.opponents = 7; prof.gfx.texRes = 1024; if (location.search.includes('webgl')) prof.gfx.backend = 'webgl'; if (location.search.includes('csm')) prof.gfx.csm = true; if (location.search.includes('ssr')) prof.gfx.ssr = true;
-    { const qs = new URLSearchParams(location.search); if (qs.get('tod')) prof.race.timeOfDay = qs.get('tod') as never; if (qs.get('wx')) prof.race.weather = qs.get('wx') as never; if (qs.has('ultra')) Object.assign(prof.gfx, PRESETS.ultra, { preset: 'ultra', texRes: 1024, renderScale: 0.6 }); if (qs.get('tex')) prof.gfx.texRes = +qs.get('tex')!; if (qs.get('pod')) prof.podId = qs.get('pod')!; if (qs.get('fx')) prof.gfx.particles = +qs.get('fx')!; /* fx=1: particle amount of the „Hoch" preset (the harness default is 0.2 – a plume looks five times thinner than in the game) */ /* pod=brute: the player's pod */ /* tex=256: small textures for the WebGPU console check on machines with little RAM */ } prof.gfx.renderScale = 0.6; prof.gfx.shadows = 1;
+    { const qs = new URLSearchParams(location.search); if (qs.get('tod')) prof.race.timeOfDay = qs.get('tod') as never; if (qs.get('wx')) prof.race.weather = qs.get('wx') as never; if (qs.has('ultra')) Object.assign(prof.gfx, PRESETS.ultra, { preset: 'ultra', texRes: 1024, renderScale: 0.6 }); if (qs.get('tex')) prof.gfx.texRes = +qs.get('tex')!; if (qs.get('pod')) prof.podId = qs.get('pod')!; if (qs.get('sd')) prof.gfx.shaderDetail = +qs.get('sd')!; /* sd=0|1|2: shader detail (0: the plain particle discs of before 2026-12-05, 2: soft particle edges) */ if (qs.has('shaftdbg')) (globalThis as { __SHAFT_DEBUG?: boolean }).__SHAFT_DEBUG = true; /* shaftdbg: the sun shafts as a test picture (red = lit share of the view ray, green = mean of its surroundings, blue = air in front of the surface) */ if (qs.get('sim')) prof.gfx.surfaceSim = +qs.get('sim')!; /* sim=0|1|2: dynamic ground (`ultra` has 2) */ if (qs.get('vol')) prof.gfx.volumetrics = +qs.get('vol')!; /* vol=3: sun shafts with ONE shadow map (`ultra` has them with the cascades) */ if (qs.get('fx')) prof.gfx.particles = +qs.get('fx')!; /* fx=1: particle amount of the „Hoch" preset (the harness default is 0.2 – a plume looks five times thinner than in the game) */ /* pod=brute: the player's pod */ /* tex=256: small textures for the WebGPU console check on machines with little RAM */ } prof.gfx.renderScale = 0.6; prof.gfx.shadows = 1; { const rs = new URLSearchParams(location.search).get('rs'); if (rs) prof.gfx.renderScale = +rs; } /* rs=1: the full render resolution (the harness draws at 0.6) – for a close look at fine relief */
     g = new Game(div, prof, { onHud: () => {}, onLoading: () => {}, onFinish: () => {}, onPause: () => {}, onReady: () => {} });
     (window as unknown as Record<string, unknown>).__podracer = g; // debug / test handle, as in the app (RaceView.tsx)
     const tLoad = performance.now(); await g.start(); (window as unknown as Record<string, unknown>).loadInfo = `load=${Math.round(performance.now() - tLoad)}ms ` + JSON.stringify(g.world.timings) + ' ' + JSON.stringify((g as unknown as { loadMs?: unknown }).loadMs ?? {}); g.paused = true; await new Promise(r => setTimeout(r, 400));
@@ -312,7 +314,7 @@ let g: Game | null = null; let cur = -1;
   //  metres in front of the given point; a probe camera has no pod, so the box goes where the camera looks.)
   if (!chase) { const h = Math.hypot(fwd.x, fwd.z) || 1; G.placeShadow(G.camera.position.x, G.camera.position.y, G.camera.position.z, fwd.x / h, fwd.z / h); }
   { const rt = new URLSearchParams(location.search).get('rt'); if (rt) { G.raceTime = +rt; G.applyEnv(0, true); } }
-  G.updateVisuals(); G.updateLights(); G.updateShields(0.5); G.world.update(G.clock + 5, G.camera.position);
+  G.updateVisuals(); G.updateLights(); G.updateShields(0.5); G.world.update(G.clock + 5, G.camera.position, G.pods); // (with the pods: the searchlights of Oovo IV hold them)
   G.world.setPieces.update(G.clock, G.raceTime, G.pods, 0, false); // (views that step the physics themselves never run the game loop: rotors, gates and the boulders of the zero-G tubes would stand where they were built)
   if (location.search.includes('bright') && !G.scene.getObjectByName('dbgAmb')) { const al = new THREE.AmbientLight(0xffffff, 2.5); al.name = 'dbgAmb'; G.scene.add(al); } // diagnostic fill light (caves)
   if (location.search.includes('flash')) { G.sky.uniforms.flash.value = 0.9; G.hemi.intensity = 1.75; }

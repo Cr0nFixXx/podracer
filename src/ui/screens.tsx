@@ -83,7 +83,7 @@ function TrackMap({ id, className }: { id: string; className?: string }) {
         const a = path.samples[i], bb = path.samples[i + 4];
         if (path.id === 0 && a.bridge) continue; // bridges drawn cleanly on top below
         const t = (a.y - minY) / (maxY - minY);
-        ctx.strokeStyle = a.gap ? 'rgba(255,60,60,0.9)' : path.isCave ? '#67e8f9' : path.id ? '#ffd27a' : `hsl(${40 - t * 30}, 90%, ${52 + t * 26}%)`;
+        ctx.strokeStyle = a.gap ? 'rgba(255,60,60,0.9)' : path.isCave ? '#67e8f9' : path.alt ? '#c4b5fd' : path.id ? '#ffd27a' : `hsl(${40 - t * 30}, 90%, ${52 + t * 26}%)`;
         ctx.lineWidth = path.id ? 2.2 : 4; ctx.setLineDash(path.id ? [3, 3] : []);
         ctx.beginPath(); ctx.moveTo(X(a.x), Z(a.z)); ctx.lineTo(X(bb.x), Z(bb.z)); ctx.stroke();
       }
@@ -129,11 +129,12 @@ export function RaceSetup({ profile, update, go, start }: { profile: Profile; up
               <option value="all">Alle Planeten</option>
               {planets.map(pl => <option key={pl} value={pl}>{pl}</option>)}
             </select>
-            <div className="flex flex-col gap-1">
+            {/* 17 tracks since 2026-12-05: one line of 22 px each, 3 px apart – the list must fit without scrolling (docs/regeln/ui.md) */}
+            <div className="flex flex-col gap-[3px]">
               {TRACKS.filter(t => (filter === 'all' || t.type === filter) && (planet === 'all' || t.planet === planet)).map(t => (
-                <button key={t.id} onClick={() => set('trackId', t.id)} title={`${t.planet} · ${t.type === 'circuit' ? 'Rundkurs' : 'Sprint'}`} className={`text-left px-2.5 py-[3px] border transition flex items-center gap-2 ${t.id === r.trackId ? 'border-amber-300 bg-amber-400/15' : 'border-stone-700 bg-black/30 hover:border-amber-500/60'}`}>
+                <button key={t.id} onClick={() => set('trackId', t.id)} title={`${t.planet} · ${t.type === 'circuit' ? 'Rundkurs' : 'Sprint'}`} className={`text-left px-2.5 py-[1px] border transition flex items-center gap-2 ${t.id === r.trackId ? 'border-amber-300 bg-amber-400/15' : 'border-stone-700 bg-black/30 hover:border-amber-500/60'}`}>
                   <span className={`w-1.5 h-4 shrink-0 ${t.type === 'circuit' ? 'bg-cyan-400' : 'bg-rose-400'}`} />
-                  <span className="font-display text-amber-100 tracking-wider text-[13px] truncate flex-1 min-w-0">{t.name}</span>
+                  <span className="font-display text-amber-100 tracking-wider text-[12px] leading-[18px] truncate flex-1 min-w-0">{t.name}</span>
                   <span className="text-[9px] text-stone-400 uppercase tracking-wider truncate max-w-[84px]">{t.planet}</span>
                   <span className="text-amber-400 text-[10px] shrink-0">{'◆'.repeat(t.difficulty)}<span className="text-stone-700">{'◆'.repeat(5 - t.difficulty)}</span></span>
                 </button>
@@ -143,7 +144,7 @@ export function RaceSetup({ profile, update, go, start }: { profile: Profile; up
           <Panel title={track.name}>
             <div className="relative h-[330px] w-full rounded overflow-hidden" style={{ background: `radial-gradient(ellipse at 30% 20%, ${theme.skyHorizon}33, ${theme.skyTop}22 60%, #000a)` }}>
               <TrackMap id={track.id} className="w-full h-full" />
-              <div className="absolute top-3 left-3 text-[10px] uppercase tracking-widest text-stone-300 bg-black/50 px-2 py-1">● Start {track.type === 'sprint' && <span className="text-green-400 ml-2">● Ziel</span>} <span className="text-amber-300 ml-2">┅ Abkürzung</span> {td.crossings.length > 0 && <span className="text-sky-300 ml-2">▬ Brücke</span>} {td.paths.some(p => p.isCave) && <span className="text-cyan-300 ml-2">┅ Höhle</span>} <span className="text-red-400 ml-2">▬ Sprung</span></div>
+              <div className="absolute top-3 left-3 text-[10px] uppercase tracking-widest text-stone-300 bg-black/50 px-2 py-1">● Start {track.type === 'sprint' && <span className="text-green-400 ml-2">● Ziel</span>} <span className="text-amber-300 ml-2">┅ Abkürzung</span> {td.paths.some(p => p.alt) && <span className="text-violet-300 ml-2">┅ Nebenstrecke</span>} {td.crossings.length > 0 && <span className="text-sky-300 ml-2">▬ Brücke</span>} {td.paths.some(p => p.isCave) && <span className="text-cyan-300 ml-2">┅ Höhle</span>} <span className="text-red-400 ml-2">▬ Sprung</span></div>
             </div>
             <p className="text-stone-300 mt-4 leading-relaxed">{track.desc}</p>
             <div className="grid grid-cols-2 @3xl:grid-cols-4 gap-3 mt-4 text-center">

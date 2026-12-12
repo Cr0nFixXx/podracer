@@ -68,6 +68,198 @@ _Avoid_: Belag, Textur (that is only its picture), surface (in UI text)
 A stretch of track with one Untergrund.
 _Avoid_: Abschnitt (that is any stretch), Sektor
 
+**Nebenstrecke**:
+A long alternative route the designer draws: it leaves the main road at a fork, runs on a level of its own and comes back at a merge. Four kinds: **Hochbahn** (a gantry on piers; it may cross over other roads), **Stollen** (a roofed gallery in the rock), **Seitenschlucht** (an open gorge between canyon walls) and **Seeröhre** (a glass tube under the sea; only on a world with a sea).
+_Avoid_: Abkürzung (that is the short chord between two points of the main road), Alternativroute, Umleitung
+
+**Abkürzung**:
+A short chord between two nearby stretches of the main road. The builder finds it; a hint in the track definition says where to look.
+_Avoid_: Nebenstrecke (that is long and drawn by hand), Shortcut (in UI text)
+
+**Höhlenabzweig**:
+A side tube that leaves a cave and joins it again further on.
+_Avoid_: Nebenstrecke, Seitenstollen
+
+**Halde**:
+The ridge of rock that covers a Stollen or the Erzkaverne on Oovo IV from outside – the moon has no mountain over its caves.
+_Avoid_: Berm (that is the earth bank beside a built tunnel), Hügel, Massiv
+
+**Erzkaverne**:
+The cave on the main road of both Oovo IV tracks: a mine with steel arches and sodium lamps.
+_Avoid_: Höhle (on Oovo IV), Tunnel
+
+**Wachturm**:
+A guard tower beside the open main road of an Oovo IV track; it carries one Suchscheinwerfer.
+_Avoid_: Gefängnisturm (that is one of the five big towers of the skyline), Mast
+
+**Suchscheinwerfer**:
+The lamp of a Wachturm: its spot sweeps a stretch of road and holds a pod that enters it – the player's pod first.
+_Avoid_: Spot, Scheinwerfer (that is the player's head lamp)
+
+**Flutlicht**:
+The fixed lamps at the fork of a Nebenstrecke: two masts with three lamp heads each – cold white at a Hochbahn, sodium yellow at a Stollen. On Oovo IV they always burn; on every other world they follow the time of day.
+_Avoid_: Suchscheinwerfer (that one moves)
+
+**Pfeiltafel**:
+The violet board with running chevrons before the fork of a Nebenstrecke; it points to the side the route leaves.
+_Avoid_: Kurventafel (the yellow arrow board on the outside of a corner), Schild
+
+**Seitenschlucht**:
+A Nebenstrecke that runs open between canyon walls of its own, away from the main road.
+_Avoid_: Canyon (that is a walled stretch of the main road), Schlucht alone, Stollen (that one has a roof)
+
+**Rennlager**:
+A race-day camp beside the open main road: Wimpelmasten with a Lichterkette between them and a fire bowl – on Tatooine with a sun awning and round tents, on Ando Prime with Schneekuppeln, drums and crates, on the Vulkanwelt with Schutzbunker, Hitzeschilde, drums and crates (a volcano watch). On the Dschungelmond its place is taken by the Pfahldorf, on Aquilaris by the Küstenwache-Posten, in the Kristallschluchten by the Schürferlager, on Malastare by the Pumpstation.
+_Avoid_: Camp, Zeltlager, Dorf (the settlements are landmarks)
+
+**Ausguck**:
+A row of Wimpelmasten with Lichterketten and fire baskets on the rim of a canyon or a Seitenschlucht (Tatooine, Ando Prime, Vulkanwelt, Dschungelmond, Kristallschluchten, Malastare) – what a pod down in the canyon sees against the sky.
+_Avoid_: Wachturm (Oovo IV), Tribüne (the built grandstands)
+
+**Wimpelmast**, **Lichterkette**:
+A mast (wood on Tatooine, metal on Ando Prime and the Vulkanwelt, bamboo on the Dschungelmond, painted white on Aquilaris, pale steel in the Kristallschluchten, weathered steel on Malastare) with two or three pennants · a sagging wire with coloured lamps between two masts. The lamps glow faintly by day and burn at night.
+_Avoid_: Fahnenmast, Girlande
+
+**Schneekuppel**:
+The hut of a Rennlager on Ando Prime: a low dome of snow with a porch; warm light falls out of its doorway.
+_Avoid_: Iglu, Zelt
+
+**Schneestange**, **Lauflicht**:
+A striped marker pole beside the open main road of Ando Prime with a lamp on top – amber on the left of the road, sea green on the right · the lamps of the Schneestangen flashing one after the other: a light that runs ahead along the road.
+_Avoid_: Leitpfosten, Bake (the beacons on the road border), Lichterkette (that one hangs between masts)
+
+**Schutzbunker**:
+The hut of a Rennlager on the Vulkanwelt: a ribbed half barrel of concrete with a dark doorway, cold light behind it and a lamp over the door.
+_Avoid_: Bunker alone, Hütte, Zelt
+
+**Hitzeschild**:
+A panel of gold foil leaning back on struts; three in a row shield a Rennlager on the Vulkanwelt.
+_Avoid_: Plasma-Hitzeschild (that is the glow under a pod over the lava lake), Schutzwand
+
+**Glutkegel**:
+A spatter cone beside the open main road of the Vulkanwelt, 7–28 m high: black slag, a ragged rim, a glowing crater with lava in it.
+_Avoid_: Vulkan (the volcanoes are landmarks), Schlot, Lava-Schlot (that is the hazard on the road)
+
+**Glutader**:
+A vein of glowing lava – down the flank of a Glutkegel, and in the rock of the caves of the Vulkanwelt.
+_Avoid_: Lavastrom, Riss
+
+**Lavafontäne**:
+The lumps of glowing lava a Glutkegel throws up and lets fall, again and again. Look only.
+_Avoid_: Ausbruch (that is the hazard on the road), Funken
+
+**Lavaröhre**:
+The Stollen of Magma-Inferno: it runs under the shore of the lava lake.
+_Avoid_: Lavatunnel, Höhle (that is the cave of the main road)
+
+**Lavagraben**:
+The trench on both sides of every road of the Vulkanwelt: it starts 4 m beyond the road edge and is 14 m deep 30 m beyond it – the road runs on a dam. Whatever stands beside the road stands beyond it.
+_Avoid_: Graben alone (that is the trench a pod cuts into powder snow), Furche (that is pressed by an engine bank), Rinne
+
+**Pfahldorf**:
+The village of the river people beside the open main road of the Dschungelmond – the Rennlager of that world: one or two Pfahlhütten, an Einbaum, a fire bowl, baskets and crates, bamboo masts with pennants and lantern strings.
+_Avoid_: Rennlager (on the Dschungelmond), Dorf alone (the settlements are landmarks), Camp
+
+**Pfahlhütte**:
+A hut on stilts in a Pfahldorf: cane walls, a lit door, a two-tier roof of palm leaves, a ladder, a lantern. The stilts lift its floor about to the height of the road.
+_Avoid_: Hütte alone, Baumhaus, Zelt
+
+**Einbaum**:
+The dugout boat that lies on two logs between the huts of a Pfahldorf.
+_Avoid_: Kanu, Boot
+
+**Leuchtpilz**:
+A glowing mushroom beside the open main road of the Dschungelmond, in clumps of one big and two small ones; its gills shine jade or violet. A young relative of the giant mushrooms of that moon.
+_Avoid_: Riesenpilz (that is the landmark-sized decor), Pilzlampe
+
+**Leuchtspore**:
+A glowing spore that drifts up from a big Leuchtpilz. Look only.
+_Avoid_: Funken, Glühwürmchen
+
+**Seeröhre**:
+A Nebenstrecke that dives under the sea: behind its portals it ramps down until its roof lies 3.2 m below the water, runs as a glass tube (21 m high, no walls) and comes up again before the merge. Only on a world with a sea (Aquilaris). The main road of each Aquilaris track has its own underwater tunnel as well.
+_Avoid_: Unterwassertunnel (that is the tube of the main road), Röhre alone (the zero-g tubes of Oovo IV and Executioner), Stollen
+
+**Seebrücke**:
+The Hochbahn of the Aquilaris-Küstenlauf: it flies over the harbour bay.
+_Avoid_: Skyway, Viadukt (that is where the main road crosses itself)
+
+**Riffkanal**:
+The Seitenschlucht of the Hufeisenriff-Sprint: it cuts straight through the reef island.
+_Avoid_: Kanal alone, Riffschlucht
+
+**Küstenwache-Posten**:
+The post of the coast guard on the beach beside the open main road of Aquilaris – the Rennlager of that world: white Wimpelmasten with Lichterketten, two Sonnensegel, one or two Seezeichen on their cradle, a boat with a white hull on two logs, a fire bowl, drums and crates. Nothing of it stands lower than 1.2 m above the sea.
+_Avoid_: Rennlager (on Aquilaris), Hafen (that is a loop of the Küstenlauf), Strandlager
+
+**Sonnensegel**:
+A triangular shade sail spanned on posts of different height – the low one towards the road; two stand in a Küstenwache-Posten. (Tatooine's camps have a striped sun awning instead.)
+_Avoid_: Plane, Zelt
+
+**Seezeichen**:
+A sea mark hauled ashore and standing on its cradle in a Küstenwache-Posten: a float in the colour of a fairway below and white above, a small tower, a top mark (can = red, cone = green) and a lamp that still flashes.
+_Avoid_: Boje alone, Leuchtbake (that one stands beside the road)
+
+**Leuchtbake**:
+A beacon beside the open main road of Aquilaris, about every 120 m, sides alternating as in a fairway: red with a can on the left of the direction of travel, green with a cone on the right. White column on a concrete footing, two bands, a gallery, top mark and lamp; its foot may stand in the shallows. Its lamp flashes twice per period.
+_Avoid_: Bake alone (the beacons on the road border), Leuchtturm, Schneestange
+
+**Prismen-Ring**:
+The circuit of the Kristallschluchten (`prism`, added 2026-12-11): the six-sided cross-section of a rock crystal, driven counter-clockwise, with a Wendel at its east and its west corner.
+_Avoid_: Prisma alone, Kristall-Ring, Hexagon
+
+**Wendel**:
+A stretch where the main road winds round in a helix – a full turn or more – and passes over or under itself (Prismen-Ring: 420° to the left on a tightening radius, 46 m up or down). The Flusswendel of the Kronendach-Ring is one.
+_Avoid_: Helix (in UI text), Spirale, Schleife (that is any loop of a track)
+
+**Schürferlager**:
+The camp of crystal prospectors beside the open main road of the Kristallschluchten – the Rennlager of that world: a Bohrturm, one or two Wohnkapseln, Kristallkisten, a bowl of embers, drums and crates, masts of pale steel with lime, white, teal, copper and graphite pennants.
+_Avoid_: Rennlager (in the Kristallschluchten), Mine, Bergwerk (that is Oovo IV), Camp
+
+**Bohrturm**:
+The drill rig of a Schürferlager: a machine house, a slim four-sided tower with two iron bands, crown block and jib, a red lamp on top that flashes twice and pauses.
+_Avoid_: Bohrinsel, Förderturm, Mast
+
+**Wohnkapsel**:
+The living capsule of a Schürferlager: a six-sided drum on four legs with a coloured band, a lit door, a ramp and a dish.
+_Avoid_: Container, Hütte, Kuppel
+
+**Kristallkiste**:
+An open crate of glowing raw crystal in a Schürferlager.
+_Avoid_: Kiste alone (the plain crates), Erzkiste
+
+**Wegkristall**:
+A single cut six-sided crystal, upright in a dark metal socket with three claws, beside the open main road of the Kristallschluchten – violet or ice blue; its glow swells and fades in a wave that runs against the race. Something made, not a natural crystal.
+_Avoid_: Kristall alone, Kristallcluster (the natural decor), Stele (in UI text), Leuchtbake
+
+**Pumpstation**:
+The station of the methane workers beside the open main road of Malastare – the Rennlager of that world: two Wimpelmasten with a Lichterkette, a Fackelturm in place of the third mast, one or two Kugeltanks, one or two Ventilkreuze, drums and crates. Its fire is the flame on the Fackelturm – it has no ember bowl.
+_Avoid_: Rennlager (on Malastare), Raffinerie (the refinery is the theme, not a site), Pumpe alone
+
+**Fackelturm**:
+The flare stack of a Pumpstation: a tapering pipe of dark rusty steel on a concrete foot, with struts, a gallery under the tip and a flared burner on which an orange flame burns; a knock-out drum stands beside it.
+_Avoid_: Schornstein, Lava-Schlot (the hazard on the road), Gasfackel (that one is small and blue)
+
+**Kugeltank**:
+A ball tank of a Pumpstation on six legs, with a band round its middle, a ladder and a valve dome with an amber lamp; on low ground it stands high like a water tower.
+_Avoid_: Tank alone, Gastank, Kessel
+
+**Ventilkreuz**:
+A valve of a Pumpstation: a pipe on a concrete sleeper, the valve with a lime hand wheel, and a post with a green or amber pressure light facing the road.
+_Avoid_: Ventil alone, Hahn, Schieber
+
+**Gasfackel**:
+A small blue methane flame on a pipe out of a concrete cone beside the open main road of Malastare, about every 72 m on alternating sides. It belongs to the road, not to a site.
+_Avoid_: Fackelturm (that is part of a Pumpstation), Fackel alone, Gasflamme
+
+**Irrlicht**:
+A small blue flame of marsh gas that burns ON a lake basin of Malastare – the swamp and the methane lake –, over the road and out on the liquid beyond its edge.
+_Avoid_: Sumpflicht, Leuchtspore (that is the Dschungelmond), Gasfackel
+
+**Polarlicht**:
+The curtains of green and violet light in the night sky of Ando Prime; they come and go with the stars.
+_Avoid_: Aurora (that is a pod: Aurora XR-7), Nordlicht
+
 **Felsgrenze**:
 The solid border of a natural passage where no canyon wall stands: one line for the physics, as high as the rocks are tall.
 _Avoid_: Felswand (that is a canyon wall), Leitplanke, Bande
@@ -87,3 +279,31 @@ _Avoid_: Düne (that is an Untergrund), Schneewehe
 **Schneedecke**:
 The layer of loose snow on a powder snow field. Pods press trails into it; a firm trail is faster.
 _Avoid_: Schneeschicht, Pulverschnee (that is the Untergrund)
+
+**Furche**:
+The trough an engine bank presses into loose ground (sand, moon dust), with a low rim on each side. On sand the wind fills it; on moon dust it stays for the race. Look only.
+_Avoid_: Fahrspur (that is the flat stripe drawn where the relief is not shown), Graben, Rille
+
+**Sandschleier**:
+A thin veil of grains the wind drives over loose ground.
+_Avoid_: Verwehung (that lies still against a border), Staubwolke (that is thrown up by a Racer)
+
+**Kielwasser**:
+What a Racer leaves on a liquid: the dimple under each engine bank, the bow wave on each side of it, the waves that run off behind, and the foam. Look only.
+_Avoid_: Spur, Furche (those are on solid ground), Heckwelle
+
+**Dünung**:
+The waves of open water that travel with the wind, whether a Racer is there or not.
+_Avoid_: Seegang, Wellengang
+
+**Schneefegen**:
+A thin veil of snow the wind drives over snow and ice – the Sandschleier of the ice world.
+_Avoid_: Verwehung (that lies still against a border), Schneetreiben (that is the snow falling)
+
+**Staubfahne**:
+What a Racer whirls up from loose ground behind each engine bank; over a liquid it is spray. Look only.
+_Avoid_: Staubwolke, Rauch (that comes from a damaged engine), Sandschleier (that one is the wind's)
+
+**Mondstaub**:
+The loose Untergrund of Oovo IV (`regolith` in the code) and the Staubfahne over it: fine grains that whirl round the wake and sink slowly.
+_Avoid_: Sand (on Oovo IV), Asche

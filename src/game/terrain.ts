@@ -57,6 +57,11 @@ const PARAMS: Record<string, [number, number, number, number]> = {
   canyon: [18, 400, 1480, 260], mountains: [25, 320, 1650, 500], jungle: [22, 360, 1560, 235], lava: [20, 360, 1480, 320], dunes: [28, 560, 1950, 140],
   prison: [11, 480, 1900, 240], // Session 20: Oovo IV has a real moon surface (regolith plains, craters, distant crater-rim ranges)
 };
+/** Vulkanwelt: on both sides of every road the ground drops into a trench. It starts LAVA_TRENCH[0] m beyond the road edge and is
+ *  LAVA_TRENCH[2] m deep where it ends, LAVA_TRENCH[1] m beyond the edge – there the ground steps back up to the land, where that
+ *  lies higher (also behind a canyon wall: the massif starts beyond the trench). Whatever stands beside a road of this world
+ *  stands beyond the trench or rises out of it (ambience.ts). */
+export const LAVA_TRENCH: [number, number, number] = [4, 30, 14];
 /** Lunar crater field: one crater per 240 m cell (62 % of the cells), bowl + raised rim; returns the height offset in metres. */
 function craters(x: number, z: number) {
   const C = 240, cx = Math.floor(x / C), cz = Math.floor(z / C); let h = 0;
@@ -282,7 +287,7 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7): 
       splat.c = Math.min(1, crest);
     }
     if (s.gap && d < s.hw + 40) h = Math.min(h, s.y - 55 + sstep(s.hw, s.hw + 40, d) * 40);
-    if (T === 'lava' && d < s.hw + 30 && !s.lake) h = Math.min(h, roadLow - sstep(s.hw + 4, s.hw + 30, d) * 14);
+    if (T === 'lava' && d < s.hw + LAVA_TRENCH[1] && !s.lake) h = Math.min(h, roadLow - sstep(s.hw + LAVA_TRENCH[0], s.hw + LAVA_TRENCH[1], d) * LAVA_TRENCH[2]);
     // Session 20: level basins. Lakes / frozen lakes: a bed 1.6 m below the surface out to the shoreline (`lakeL` / `lakeR` beyond the
     // road edge), a bank that always rises above the liquid, then back to the natural ground. Plateaus: flat top, then the mesa edge drops.
     if (s.lake) {

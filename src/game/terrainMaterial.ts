@@ -1,13 +1,14 @@
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { detailKindForTheme, detailNormalTexture, macroTexture, type TexSet } from './textures';
+import type { WaveLook } from './waterDeck';
 
 // TSL typings are stricter than the runtime → loosely typed on purpose (see CLAUDE.md)
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
 const {
-  abs, attribute, clamp, color, cross, float, fract, length, max, mix, normalWorld, normalize, oneMinus, positionView, positionWorld,
-  select, sin, smoothstep, texture, time, transformNormalToView, uv, vec2, vec3, vertexColor,
+  abs, attribute, cameraPosition, clamp, color, cos, cross, dot, float, floor, fract, length, max, mix, normalWorld, normalize, oneMinus, positionGeometry,
+  positionLocal, positionView, positionWorld, select, sin, smoothstep, step, texture, time, transformNormalToView, uniform, uv, vec2, vec3, vertexColor,
 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
@@ -78,12 +79,65 @@ export function cloudShade(amount: number): N {
   return oneMinus(smoothstep(0.5, 0.66, n).mul(amount));
 }
 
+/** 2026-12-05 – glint grains: loose, crystalline ground (sand, snow, ice, moon dust) carries a sparse set of mirror grains, each
+ *  tilted its own way. A grain flashes when it throws the sun (or a lamp) at the camera – real specular light: it is shadowed, it
+ *  wanders as the camera moves, and it needs no emissive term. Returns the mask of the grains (0 … 1) and their tilt in tangent
+ *  space (x, y). Grains are `1 / GLINT_CELLS` m apart and fade out where one is smaller than a pixel (30 m).
+ *  A grain is given roughness `GLINT_ROUGH`: not below 0.3, or post.ts would count it as a mirror and trace SSR rays for it. */
+export const GLINT_CELLS = 26, GLINT_ROUGH = 0.3;
+/** Glint grains on the land beside the track, by world (the ground layer of `terrainMaterial`): sand, snow, moon dust, crystal dust,
+ *  volcanic glass. The surfaces of the track carry their own amount (`SurfaceDef.tex.glint`). */
+export const TERRAIN_GLINT: Record<string, number> = { desert: 0.6, mesa: 0.55, ice: 0.9, oovo: 0.55, crystal: 0.6, lava: 0.25, aquilaris: 0.4 };
+export function glintGrains(wxz: N, dist: N): { m: N; tilt: N } {
+  const gp = wxz.mul(GLINT_CELLS), cell = floor(gp), f = fract(gp).sub(0.5);
+  const cm = cell.sub(floor(cell.div(1024.0)).mul(1024.0)); // (the hash repeats every 39 m: small numbers, the same on every GPU)
+  const h1 = fract(sin(dot(cm, vec2(12.9898, 78.233))).mul(43758.5453)), h2 = fract(sin(dot(cm, vec2(39.346, 11.135))).mul(24634.6345));
+  const h3 = fract(h1.mul(91.7).add(h2.mul(17.3)));
+  const grain = step(0.84, h1).mul(oneMinus(smoothstep(0.16, 0.3, length(f)))); // one cell in six carries a grain, a soft disc
+  return { m: grain.mul(ssInv(30.0, 9.0, dist)), tilt: vec2(h2, h3).mul(2).sub(1).mul(0.62) };
+}
+
+/** 2026-12-05 – drifting sand: the wind drives thin veils of grains over loose ground – soft wisps that snake along the wind, in two
+ *  layers that travel at different speeds, thicker where a gust passes. Returns how much of the ground a veil hides (0 … 1).
+ *  The game sets `DRIFT` every frame: `shift` = the way the veils have travelled (metres, along `WIND_DIR`), `amount` = 0 (still air)
+ *  … 1 (storm). No texture of its own: four reads of the macro noise – its two cloud channels. (Tried and dropped: the ridged
+ *  channel, stretched twelve to one. Its crests are thin straight lines; the veils looked like white paint strokes on the sand.) */
+export const WIND_DIR: [number, number] = [0.936, 0.352]; // (where the ambient dust and snow fly to – particles.ts `initAmbient`)
+export const DRIFT: { shift: { value: THREE.Vector2 }; amount: { value: number } } = { shift: uniform(new THREE.Vector2(0, 0)), amount: uniform(0) };
+/** Loose ground beside the track with drifting sand, by the world's kind of ground (`ThemeDef.ground`). */
+export const DRIFT_GROUND = ['sand', 'snow'];
+/** The noise of the veils (0.6 × the slow layer + 0.5 × the fast one) counts as a veil from here … to here – measured on the macro
+ *  texture, the sum lies above 0.62 on 30 % of the ground, above 0.67 on 15 % and above 0.73 on 5 %: wisps with a small dense core ·
+ *  how much of the ground's colour a full veil replaces. */
+export const DRIFT_EDGE: [number, number] = [0.6, 0.78], DRIFT_TINT = 0.42;
+/** … and a veil of snow (spindrift over snow, powder and ice): white on white needs more to be seen */
+export const DRIFT_SNOW = 0.78;
+export function driftVeil(wxz: N, dist: N): N {
+  const m = macroTexture(), sh = DRIFT.shift as unknown as N, amt = DRIFT.amount as unknown as N;
+  const p1 = wxz.sub(sh), p2 = wxz.sub(sh.mul(1.7));
+  // along and across the wind
+  const a1 = p1.x.mul(WIND_DIR[0]).add(p1.y.mul(WIND_DIR[1])), c1 = p1.y.mul(WIND_DIR[0]).sub(p1.x.mul(WIND_DIR[1]));
+  const a2 = p2.x.mul(WIND_DIR[0]).add(p2.y.mul(WIND_DIR[1])), c2 = p2.y.mul(WIND_DIR[0]).sub(p2.x.mul(WIND_DIR[1]));
+  const bend = texture(m, vec2(a1.mul(1 / 190), c1.mul(1 / 80))).r.sub(0.5).mul(10.0); // the streaks snake: a slow sideways wander, metres
+  const slow = texture(m, vec2(a1.mul(1 / 90), c1.add(bend).mul(1 / 16))).r; // wisps of some 18 m × 3 m, with finer strands in them
+  const fast = texture(m, vec2(a2.mul(1 / 44), c2.add(bend.mul(0.6)).mul(1 / 10)).add(0.37)).g; // a second layer, 11 m × 2.5 m
+  const gust = texture(m, vec2(a1.mul(1 / 330), c1.mul(1 / 210)).add(0.11)).g; // patches in which the sand is on the move
+  const on = smoothstep(amt.mul(-0.45).add(0.62), amt.mul(-0.45).add(0.82), gust);
+  return smoothstep(DRIFT_EDGE[0], DRIFT_EDGE[1], slow.mul(0.6).add(fast.mul(0.5))).mul(on).mul(amt).mul(ssInv(320.0, 120.0, dist));
+}
+
 export interface TerrainMatOpts {
   themeId: string; ground: TexSet; gravel: TexSet; rock: TexSet; basin: TexSet; layers: TerrainLayers;
   strata: StrataDef | null | undefined; cloud: number; bump: boolean; waterY?: number;
   rockScale?: number; emissive?: string; emissiveIntensity?: number;
   /** Session 20: UV multiplier of the ground layer (mesh UVs tile every 30 m; photo sets need ~11 m) */
   groundScale?: number;
+  /** 2026-12-05: glint grains on the loose ground layer (0 = none … 1), see `glintGrains` */
+  glint?: number;
+  /** 2026-12-05: colour of the veils of sand the wind drives over the loose ground layer ('#rrggbb'), see `driftVeil` – none without it */
+  drift?: string;
+  /** how much of the ground's colour a full veil replaces (default `DRIFT_TINT`) */
+  driftTint?: number;
 }
 
 export function terrainMaterial(o: TerrainMatOpts) {
@@ -129,6 +183,9 @@ export function terrainMaterial(o: TerrainMatOpts) {
   const wK = smoothstep(0.19, 0.35, max(slope, sp.w).add(kT.a.sub(0.5).mul(0.22)).add(mv.sub(0.5).mul(0.1)));
 
   let col: N = mix(mix(mix(gC, rC, wG), bC, wB), kC, wK);
+  // glint grains (2026-12-05): on the loose ground only – not on rock, gravel or a basin
+  let glint: { m: N; tilt: N } | null = null;
+  if (o.bump && (o.glint ?? 0) > 0) { const g = glintGrains(wp.xz, dist); glint = { m: g.m.mul(o.glint!).mul(oneMinus(wK)).mul(oneMinus(wG)).mul(oneMinus(wB)), tilt: g.tilt }; }
   if (o.layers.crestTint) {
     const ct = o.layers.crestTint;
     const cw = clamp(sp.z, 0.0, 1.0).mul(oneMinus(wB)).mul(oneMinus(wK.mul(0.7)));
@@ -145,6 +202,9 @@ export function terrainMaterial(o: TerrainMatOpts) {
     const foamCol = o.themeId === 'ice' ? vec3(0.86, 0.93, 1.0) : o.themeId === 'jungle' ? vec3(0.72, 0.82, 0.72) : vec3(0.9, 0.94, 0.97);
     col = mix(col, foamCol, foam.mul(o.themeId === 'aquilaris' ? 0.72 : 0.42));
   }
+  // drifting sand (2026-12-05): over the loose ground only – not over rock, gravel, a basin or a wet shore
+  const veil: N = o.drift ? driftVeil(wp.xz, dist).mul(oneMinus(wK)).mul(oneMinus(wG)).mul(oneMinus(wB)).mul(oneMinus(wetShore)) : null;
+  if (veil) col = mix(col, color(o.drift!), veil.mul(o.driftTint ?? DRIFT_TINT));
 
   col = col
     .mul(mix(float(1), detMid.a.mul(0.34).add(0.83), midF.mul(oneMinus(wK.mul(0.6)))))
@@ -159,7 +219,10 @@ export function terrainMaterial(o: TerrainMatOpts) {
     let n: N = mix(mix(mix(dec(gNT), dec(rNT), wG), dec(bNT), wB.mul(0.8)), dec(kNT), wK.mul(0.85));
     const midN = detMid.xy.mul(2).sub(1).mul(midF).mul(oneMinus(wB.mul(0.65))).mul(0.8);
     const fineN = detFine.xy.mul(2).sub(1).mul(microF).mul(0.85);
-    mat.normalNode = xzNormalToView(nW, n.xy.mul(nFade).add(midN).add(fineN), max(n.z, float(0.35)));
+    let nxy: N = n.xy.mul(nFade).add(midN).add(fineN);
+    if (veil) nxy = nxy.mul(oneMinus(veil.mul(0.55))); // (a veil is smooth: it hides the grain of the ground under it)
+    if (glint) nxy = mix(nxy, glint.tilt, glint.m);
+    mat.normalNode = xzNormalToView(nW, nxy, max(n.z, float(0.35)));
   }
 
   const bR = float(o.layers.basinRough).mul(bNT.a.mul(1.25).add(0.15));
@@ -168,6 +231,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
   if (wy > -1e8 && o.themeId !== 'lava') rough = mix(rough, float(0.24), wetShore.mul(0.7));
   // Distance specular anti-aliasing: glossy frozen lakes & swamps smoothly widen roughness with distance
   rough = mix(rough, max(rough, float(0.42)), smoothstep(45.0, 240.0, dist));
+  if (glint) rough = mix(rough, float(GLINT_ROUGH), glint.m);
   mat.roughnessNode = clamp(rough, 0.14, 1.0);
   if (o.layers.basinMetal > 0) mat.metalnessNode = wB.mul(o.layers.basinMetal);
 
@@ -195,7 +259,43 @@ export const LIQUIDS: Record<string, LiquidLook> = {
   methane: { deep: '#3f4a10', shallow: '#a8b62c', rough: 0.16, calm: 0.6, cap: 0.25, scum: '#e6ec8c', glow: '#5a6a10' },
   mirror: { deep: '#1c1238', shallow: '#5a3f8e', rough: 0.05, calm: 0.12, cap: 0, metal: 0.55 },
 };
-export function waterMaterial(themeId: string, normTex: THREE.Texture, cloud: number, hole?: { tex: THREE.Texture; x0: number; z0: number; sx: number; sz: number }, look?: LiquidLook) {
+/** 2026-12-05 – fluid water (graphics setting `surfaceSim`; waterField.ts, waterDeck.ts). Open water moves: six swells that travel
+ *  with the wind – real waves with a height, not a scrolling picture. The surface is lit by their slope and, where the mesh is fine
+ *  enough, lifted by them. The game sets `SWELL.amp` every frame (calm … windy). */
+export const SWELL: { amp: { value: number } } = { amp: uniform(0.7) };
+/** the swells of the open sea: direction off the wind (degrees) · length (m) · height of the crest above the mean level (m) */
+const SWELL_WAVES: [number, number, number][] = [[14, 41, 0.11], [-33, 27, 0.09], [52, 17, 0.075], [-9, 11, 0.055], [-58, 7.3, 0.04], [31, 4.6, 0.025]];
+/** the highest the swell can stand above its mean level at `scale` 1 and SWELL.amp 1, metres */
+export const SWELL_TOP = SWELL_WAVES.reduce((a, w) => a + w[2], 0);
+/** What one pixel covers along the view on a level surface is `dist² × SWELL_PIXEL / height of the camera above it` metres (the
+ *  angle of a pixel at 1080 lines and 60° field of view). A swell that is shorter than a few pixels is left out of the slope there:
+ *  sampled once per pixel it would glitter at random – a picture filters itself through its mip levels, a formula does not. */
+const SWELL_PIXEL = 0.001;
+/** Height (metres) and slope (∂h/∂x, ∂h/∂z) of the swell at a point of the water. `scale` = how rough this water is (1 = open sea).
+ *  `foot` (metres a pixel covers, see SWELL_PIXEL) fades the slope of each swell out where it is no longer resolved – without it
+ *  (the vertex stage) all six are returned in full. */
+export function swellWaves(wxz: N, scale: number, foot?: N): { h: N; grad: N } {
+  const wa = Math.atan2(WIND_DIR[1], WIND_DIR[0]); let h: N = float(0), gx: N = float(0), gz: N = float(0);
+  SWELL_WAVES.forEach(([deg, L, a], i) => {
+    const ang = wa + (deg * Math.PI) / 180, dx = Math.cos(ang), dz = Math.sin(ang), k = (2 * Math.PI) / L, w = Math.sqrt(9.81 * k); // (deep water: long swells run faster)
+    const ph: N = wxz.x.mul(dx * k).add(wxz.y.mul(dz * k)).sub(time.mul(w)).add(i * 1.7);
+    h = h.add(sin(ph).mul(a * scale));
+    let c: N = cos(ph).mul(a * k * scale); if (foot) c = c.mul(oneMinus(smoothstep(L / 8, L / 3, foot)));
+    gx = gx.add(c.mul(dx)); gz = gz.add(c.mul(dz));
+  });
+  const amp = SWELL.amp as unknown as N;
+  return { h: h.mul(amp), grad: vec2(gx, gz).mul(amp) };
+}
+/** how much steeper than they are the waves of the field are lit (a wake of a few centimetres has to read at 110 m/s) ·
+ *  how much lighter a crest of one metre is (thin water lets the light through) */
+export const WAKE_SLOPE = 1.5, CREST_TINT = 1.6;
+/** Fluid water for a water material: `swell` = how rough the water is (1 = open sea, 0.1 = a mirror lake) · `sim` = the waves and
+ *  the foam the pods leave (waterDeck.ts; absent: the track has no lake) · `displace` = the mesh is fine enough to be lifted by the
+ *  waves: it carries the vertex attribute `aSwell` (0 … 1: how much of the wave height a vertex takes – 0 at the rim of the sheet)
+ *  and lies in world coordinates · `lift` (metres): the sheet lies over another water surface – it is raised by this much where
+ *  `aSwell` is 1 and no trough reaches deeper, so the surface below never shows through. */
+export interface WaterFx { swell: number; sim?: WaveLook | null; displace?: boolean; lift?: number }
+export function waterMaterial(themeId: string, normTex: THREE.Texture, cloud: number, hole?: { tex: THREE.Texture; x0: number; z0: number; sx: number; sz: number }, look?: LiquidLook, fx?: WaterFx) {
   const mat = new THREE.MeshStandardNodeMaterial({ polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
   const wp = positionWorld.xz; const dist = length(positionView); const m = macroTexture();
   const deep = color(look?.deep ?? (themeId === 'ice' ? '#3f6e8e' : themeId === 'jungle' ? '#12362d' : '#0f5072'));
@@ -210,6 +310,22 @@ export function waterMaterial(themeId: string, normTex: THREE.Texture, cloud: nu
     scumM = smoothstep(0.52, 0.66, texture(m, wp.mul(1 / 64).add(vec2(time.mul(0.0012), 0.0))).g.mul(0.6).add(texture(m, wp.mul(1 / 17)).r.mul(0.4))).mul(0.85);
     col = mix(col, color(look.scum).mul(texture(m, wp.mul(1 / 5)).b.mul(0.5).add(0.7)), scumM);
   }
+  // fluid water: the slope of the real waves (swell, and what the pods have stirred up), their height, the foam of the wakes
+  let grad: N = null, foam: N = null, foamTone: N = null;
+  if (fx) {
+    const foot: N = dist.mul(dist).mul(SWELL_PIXEL).div(max(abs(cameraPosition.y.sub(positionWorld.y)), 1.5));
+    const sw = swellWaves(wp, fx.swell, foot); grad = sw.grad; let crest: N = sw.h.mul(ssInv(260.0, 60.0, dist));
+    if (fx.sim) {
+      const r = fx.sim.ripple(wp, dist); grad = grad.add(r.grad.mul(WAKE_SLOPE)); crest = crest.add(r.h.mul(1.5));
+      // foam breaks up as it thins out: a noise decides where it goes first. And thick foam is not one white – it is bubbles,
+      // lighter and darker ones (a fine noise shades it)
+      const grain: N = texture(m, wp.mul(1 / 3.3).add(vec2(time.mul(0.02), 0.0))).b.mul(0.5).add(texture(m, wp.mul(1 / 0.9)).g.mul(0.5));
+      foam = smoothstep(grain.mul(0.85), grain.mul(0.85).add(0.3), r.foam);
+      foamTone = texture(m, wp.mul(1 / 0.41).sub(vec2(0.0, time.mul(0.012)))).r.mul(0.34).add(0.7);
+    }
+    col = mix(col, shallow.mul(1.12), clamp(crest.mul(CREST_TINT), 0.0, 0.55)).mul(clamp(crest.mul(CREST_TINT * 0.6), -0.3, 0.0).add(1.0));
+    if (foam) col = mix(col, (look?.scum ? mix(color(look.scum), vec3(0.9, 0.94, 0.92), 0.55) : vec3(0.88, 0.93, 0.96)).mul(foamTone), foam.mul(0.9));
+  }
   col = col.mul(cloudShade(cloud));
   mat.colorNode = col;
   if (look?.glow) mat.emissiveNode = color(look.glow).mul(smoothstep(0.45, 0.8, chop).mul(0.6).add(0.15));
@@ -217,14 +333,24 @@ export function waterMaterial(themeId: string, normTex: THREE.Texture, cloud: nu
   const nFade = ssInv(520.0, 30.0, dist);
   const n1 = texture(normTex, wp.mul(1 / 38).add(vec2(time.mul(0.018), time.mul(0.012)))).xy.mul(2).sub(1);
   const n2 = texture(normTex, wp.mul(1 / 15).sub(vec2(time.mul(0.024), time.mul(-0.018)))).xy.mul(2).sub(1);
-  const wxy = n1.mul(0.48).add(n2.mul(0.36).mul(ssInv(180.0, 20.0, dist))).mul(nFade).mul(look ? look.calm : 1);
+  let wxy: N = n1.mul(0.48).add(n2.mul(0.36).mul(ssInv(180.0, 20.0, dist))).mul(nFade).mul(look ? look.calm : 1);
+  if (foam) wxy = wxy.mul(oneMinus(foam.mul(0.6)));
+  if (grad) wxy = wxy.sub(grad); // (a normal leans against the slope)
   mat.normalNode = transformNormalToView(normalize(vec3(wxy.x, float(1.0), wxy.y)));
-  const baseR = mix(mix(float(look ? look.rough : themeId === 'ice' ? 0.2 : 0.14), float(0.52), whitecap), float(0.62), scumM);
+  let baseR: N = mix(mix(float(look ? look.rough : themeId === 'ice' ? 0.2 : 0.14), float(0.52), whitecap), float(0.62), scumM);
+  if (foam) baseR = mix(baseR, float(0.6), foam);
   mat.roughnessNode = mix(baseR, float(look ? Math.max(look.rough, 0.2) : 0.38), smoothstep(45.0, 320.0, dist));
   mat.metalness = look?.metal ?? 0.16; mat.envMapIntensity = 1.05;
   if (hole) { // Session 17: no water where an underwater tunnel breaks through the surface (otherwise the plane would cut through its interior)
     const hv = texture(hole.tex, positionWorld.xz.sub(vec2(hole.x0, hole.z0)).div(vec2(hole.sx, hole.sz))).r;
     mat.opacityNode = oneMinus(smoothstep(0.45, 0.55, hv)); mat.alphaTest = 0.5;
+  }
+  if (fx?.displace) { // the sheet is lifted by the waves (it lies in world coordinates: the raw position is the world position)
+    const pw: N = positionGeometry.xz, d: N = length(positionGeometry.sub(cameraPosition)), lift = fx.lift ?? 0;
+    let y: N = swellWaves(pw, fx.swell).h; if (fx.sim) y = y.add(fx.sim.lift(pw, d));
+    y = y.mul(ssInv(420.0, 150.0, d));
+    if (lift > 0) y = max(y, float(-lift * 0.9)).add(lift);
+    mat.positionNode = positionLocal.add(vec3(0.0, y.mul(attribute('aSwell', 'float')), 0.0));
   }
   return mat;
 }
