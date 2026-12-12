@@ -80,6 +80,18 @@ _Avoid_: Nebenstrecke (that is long and drawn by hand), Shortcut (in UI text)
 A side tube that leaves a cave and joins it again further on.
 _Avoid_: Nebenstrecke, Seitenstollen
 
+**Weitsprung**:
+A jump over a gap wider than 90 m from a long, high ramp (Kronendach-Ring: 116 m). A pod clears it at full speed; one that arrives too slow (80 m/s) hits the cliff on the far side and comes back behind the gap.
+_Avoid_: Sprung alone (that is any ramp jump), Mega-Sprung, Boost-Sprung
+
+**Abwurf**:
+An edge where the road ends after a gentle climb and goes on 12–18 m lower; the pod flies off it and comes down about 130 m further on.
+_Avoid_: Klippe (that is the far side of a wide gap), Stufe, Drop (in UI text)
+
+**Kronenpfad**, **Wurzelstollen**, **Farnklamm**:
+The three Nebenstrecken of the Kronendach-Ring (2026-12-12): a Hochbahn on piers in the tree tops through the east bow, a Stollen across the south loop, a Seitenschlucht past the first S. Its cave is the **Wurzelhöhle** (six chambers, two Höhlenabzweige).
+_Avoid_: Flussklamm (the name in the design sheet)
+
 **Halde**:
 The ridge of rock that covers a Stollen or the Erzkaverne on Oovo IV from outside – the moon has no mountain over its caves.
 _Avoid_: Berm (that is the earth bank beside a built tunnel), Hügel, Massiv
@@ -157,7 +169,7 @@ The trench on both sides of every road of the Vulkanwelt: it starts 4 m beyond t
 _Avoid_: Graben alone (that is the trench a pod cuts into powder snow), Furche (that is pressed by an engine bank), Rinne
 
 **Pfahldorf**:
-The village of the river people beside the open main road of the Dschungelmond – the Rennlager of that world: one or two Pfahlhütten, an Einbaum, a fire bowl, baskets and crates, bamboo masts with pennants and lantern strings.
+The village of the river people beside the open main road of the Dschungelmond – the Rennlager of that world: one or two Pfahlhütten (never none), an Einbaum, a fire bowl, baskets and crates, bamboo masts with pennants and lantern strings.
 _Avoid_: Rennlager (on the Dschungelmond), Dorf alone (the settlements are landmarks), Camp
 
 **Pfahlhütte**:
@@ -209,8 +221,7 @@ The circuit of the Kristallschluchten (`prism`, added 2026-12-11): the six-sided
 _Avoid_: Prisma alone, Kristall-Ring, Hexagon
 
 **Wendel**:
-A stretch where the main road winds round in a helix – a full turn or more – and passes over or under itself (Prismen-Ring: 420° to the left on a tightening radius, 46 m up or down). The Flusswendel of the Kronendach-Ring is one.
-_Avoid_: Helix (in UI text), Spirale, Schleife (that is any loop of a track)
+A stretch where the main road winds round in a helix – a full turn or more – and passes over or under itself (Prismen-Ring: 420° to the left on a tightening radius, 46 m up or down)._Avoid_: Helix (in UI text), Spirale, Schleife (that is any loop of a track)
 
 **Schürferlager**:
 The camp of crystal prospectors beside the open main road of the Kristallschluchten – the Rennlager of that world: a Bohrturm, one or two Wohnkapseln, Kristallkisten, a bowl of embers, drums and crates, masts of pale steel with lime, white, teal, copper and graphite pennants.

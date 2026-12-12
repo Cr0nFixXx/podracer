@@ -264,6 +264,17 @@ export interface TrackDef {
   /** jump ramps: where (0 … 1 of the lap; the builder takes the straightest stretch near it), length and height of the ramp (m),
    *  length of the gap behind it (m, 0 = none). 2026-11-25: 2–2.6 m high instead of 4–6 m – see `rampProfile` (trackBuilder.ts). */
   ramps: { at: number; len: number; h: number; gap: number }[];
+  /** Abwürfe (2026-12-12): the road climbs gently by `h` metres (12–18) over `rise` metres (default 260), ends at an edge and goes
+   *  on `h` metres lower – the pod flies off the edge and comes down about 130 m behind it. `at` = where the edge is (0 … 1 of the
+   *  lap; the builder takes the straightest stretch near it, as for a ramp). */
+  drops?: { at: number; h: number; rise?: number }[];
+  /** the cave of THIS track's main road (default: the one of its world, `CAVES` in trackBuilder.ts): length in samples of 2 m,
+   *  depth below the profile (m), number of chambers (from 5 on the cave gets two branch tubes); `at` = lap fraction near which the
+   *  builder looks first (2026-12-12) */
+  cave?: { len: number; depth: number; chambers: number; at?: number };
+  /** the standard tunnels of THIS track (default: the count of its world, each 260–550 m): `n` tunnels in all; the first ones are
+   *  as long as `long` says (metres each), the others 260–550 m (2026-12-12) */
+  tunnels?: { n: number; long?: number[] };
   shortcuts: number[]; // control point index hints
   /** Nebenstrecken: long alternative routes drawn by the designer (2026-12-05) */
   alts?: AltDef[];
@@ -547,24 +558,30 @@ export const TRACKS: TrackDef[] = [
     ],
   },
   {
-    // 2026-12-11 – redrawn as a crown (it lay like the Boonta-Kessel, a lying eight): the base along the river with the grid in its
-    // middle (west half: the swamp, east half: the gravel bank – the two longest open segments), the west side north with the cave and
-    // a jump, three spikes with a loop on each tip – west and east: up and over the own road (viaducts in the tree tops), middle: down
-    // the river spiral and under the own road – two valleys between them and the east side down to the second jump. Nebenstrecken:
-    // the gantry ('deck') straight across the first valley and over the road that climbs out of it, the gallery ('mine') through the
-    // hill in the second valley. No control point may come within 135 m of a point two segments away on the base: the builder then
-    // takes the segments beside it for crossing spans and the swamp moves into a valley.
-    id: 'canopy', name: 'Kronendach-Ring', planet: 'Dschungelmond', theme: 'jungle', type: 'circuit', difficulty: 3, setPieces: { arch: [0.07], boulder: [0.835] },
-    desc: 'Eine Krone im Blätterdach: am Fluss entlang durch Sumpf und Kiesbank, drei Zacken hinauf in die Wipfel und auf jeder Spitze eine Schleife über oder unter der eigenen Bahn.',
-    pts: [[11.16,0,-9.3,36],[9.95,0,-9.3,34],[8.74,0,-8.3,32],[4.65,0,-8.3,30],[3.26,0,-7.9,28],[1.86,0,-9.7,26],[0.54,-0.54,-13,26],[0,-1.86,-16.9,26],[0,-3.81,-23,26],[0,-5.77,-26.8,26],[0,-7.72,-6.6,26],[0,-9.67,-6.4,26],[0,-11.62,-6.4,26],[0,-14.96,9.6,26],[-0.24,-15.69,17.5,26],[-0.86,-16.12,24.2,26],[-1.62,-16.1,30,26],[-2.22,-15.63,35.1,26],[-2.42,-14.9,39.4,26],[-2.14,-14.19,43,26],[0,-11.62,29.8,26],[1.19,-9.84,29.3,26],[2.48,-8.14,26.5,26],[3.92,-6.56,18.1,26],[5.46,-5.07,7.2,26],[6.76,-4.58,0.5,26],[7.83,-5.45,-2.6,26],[8.88,-7.49,-3.1,26],[9.8,-9.58,6.4,26],[10.54,-11.74,25.2,26],[11.16,-13.95,26.9,26],[12.42,-17.16,45.5,26],[12.46,-18.02,39.6,26],[11.97,-18.73,33.2,26],[11.16,-19,26,26],[10.35,-18.73,18.5,26],[9.86,-18.02,10.9,26],[9.9,-17.16,3.5,26],[11.16,-13.95,-4.2,26],[11.78,-11.74,-3.9,26],[12.52,-9.58,-8.5,26],[13.44,-7.49,-16.7,26],[14.49,-5.45,-25.3,26],[15.56,-4.58,-28.7,26],[16.86,-5.07,-27.4,26],[18.4,-6.56,-19.6,26],[19.84,-8.14,-6.2,26],[21.13,-9.84,-2.4,26],[22.32,-11.62,-4.3,26],[24.46,-14.19,10.9,26],[24.74,-14.9,13.9,26],[24.54,-15.63,17,26],[23.94,-16.1,19.9,26],[23.18,-16.12,23.3,26],[22.56,-15.69,27,26],[22.32,-14.96,30.9,26],[22.32,-11.62,27.3,26],[22.32,-9.67,25.7,26],[22.32,-7.72,4.2,26],[22.32,-5.77,-4.8,26],[22.32,-3.81,-6.3,26],[22.32,-1.86,-28,26],[21.78,-0.54,-25.9,26],[20.46,-0,-20.7,26],[19.07,0,-12.7,28],[17.67,0,-4.4,30],[14.69,0,8.4,30],[13.58,0,9.1,32],[12.37,0,-2.2,34]],
-    canyons: [[0.112, 0.16], [0.635, 0.66], [0.815, 0.85]],
-    ramps: [{ at: 0.172, len: 36, h: 2.6, gap: 44 }, { at: 0.875, len: 36, h: 2.6, gap: 44 }],
+    // 2026-12-12 – redrawn again (user: the crown was "zu einfach, zu symmetrisch" – it looked like its name): a nested lap with no
+    // figure in it. From the grid in the west round the narrow west bow (swamp), an S through the middle to the south-west (two tight
+    // corners, two viaducts over the later road), over a third viaduct to the Weitsprung (116 m – its far side is a cliff), the south
+    // loop with the gravel flat and a jump, a second S back through the middle (under the first one twice), the Abwurf (15 m) into the
+    // east bow with the root cave (six chambers, two branch tubes) and its bays, and from the east under the own road back to the grid.
+    // Four crossings, each on another height. Nebenstrecken: the Kronenpfad ('deck', a wave of R 60–100 m through the inside of the
+    // east bow – the main road is slow there, a route flown flat out would gain 8 s), the Wurzelstollen ('mine') across the south loop
+    // and the Farnklamm ('gorge') past the first S. Corners 6, 8, 17 and 23 are sharpened by hand (two helper points 180 m from the
+    // apex): bends of R 250–500 m are flown flat out. The points come from the approved sketch and were tuned by hand.
+    id: 'canopy', name: 'Kronendach-Ring', planet: 'Dschungelmond', theme: 'jungle', type: 'circuit', difficulty: 4, setPieces: { arch: [0.235], boulder: [0.56] },
+    desc: 'Verschlungen unter dem Blätterdach: zweimal im S quer durch die Mitte, viermal über oder unter der eigenen Bahn, Weitsprung über die Schlucht, Abwurf in den Ostbogen und die Wurzelhöhle mit sechs Kammern – dazu Kronenpfad, Wurzelstollen und Farnklamm als Nebenstrecken.',
+    pts: [[1.84,11.05,-2,34],[0,8.39,0,26],[0.2,5.12,2,26],[2.25,2.25,6,26],[4.71,1.43,12,26],[6.75,2.87,22,26],[9.02,4.27,24.6,26],[10.2,5,26,26],[9.52,6.2,25.2,26],[8.39,8.19,24,26],[8.12,9.83,19.6,26],[7.9,11.2,16,26],[6.52,11.12,16,26],[5.32,11.05,16,26],[4.09,12.49,18,26],[1.12,15.17,18,26],[1.23,17.19,8,26],[3.28,19.65,-4,26],[6.75,20.26,-4,26],[8.59,19.86,-4,26],[10.44,19.45,-4,26],[12.23,18.8,3,26],[13.71,17.6,10,26],[14.32,16.51,13.8,26],[15,15.3,18,26],[13.92,14.44,20.6,26],[12.49,13.3,24,26],[12.08,10.85,18,26],[10.64,9.01,6,26],[8.39,8.19,-8,26],[6.35,7.37,-8,26],[5.5,6.56,-6.6,26],[4.5,5.6,-5,26],[5.28,4.46,-5.8,26],[5.53,4.09,-6,26],[6.75,2.87,-10,26],[10.8,-0.8,-8,26],[12.2,-0.78,-8,26],[13.6,-0.75,-8,26],[15.35,0.82,-6,26],[17.81,2.87,-8,26],[17.4,5.53,-10,26],[19.45,7.37,-8,26],[20.47,10.03,-4,26],[18.63,12.28,0,26],[15.97,11.87,0,26],[14.12,12.28,-4,26],[12.49,13.3,-6,26],[10.23,14.12,-6,26],[7.98,14.94,-6,26],[5.73,14.12,-10,26],[4.09,12.49,-12,26]],
+    canyons: [[0.1, 0.128], [0.555, 0.6], [0.94, 0.968]],
+    ramps: [{ at: 0.272, len: 56, h: 6, gap: 116 }, { at: 0.4, len: 36, h: 3, gap: 70 }, { at: 0.915, len: 36, h: 3, gap: 74 }],
+    drops: [{ at: 0.64, h: 15 }],
+    cave: { len: 640, depth: 10, chambers: 6, at: 0.76 },
+    tunnels: { n: 2 },
     shortcuts: [],
-    obstacles: [[0.075, 0.105, 5], [0.47, 0.53, 6], [0.93, 0.965, 5]],
+    obstacles: [[0.5, 0.53, 4], [0.66, 0.685, 4], [0.945, 0.968, 4]],
     arches: 8,
     alts: [
-      { kind: 'deck', hw: 13, pts: [[1.825,-8.97,0],[2.73,-8.73,30.5],[3.91,-8.55,33],[5.08,-8.3,37],[6.2,-7.89,41],[7.31,-7.43,45],[8.47,-7.18,53],[8.99,-7.28,53.5],[9.54,-7.65,54],[10.15,-8.67,42.5],[10.47,-9.82,31],[10.221,-10.75,0]] },
-      { kind: 'mine', hw: 13, pts: [[11.854,-11.502,0],[12.62,-10.94,-7],[13.31,-9.9,-8.5],[13.83,-8.75,-11],[14.37,-7.62,-13],[15.24,-6.75,-14],[16.45,-6.86,-14],[17.54,-7.5,-12],[18.58,-8.2,-10.5],[19.69,-8.79,-9.5],[20.574,-9.076,0]] },
+      { kind: 'deck', hw: 13, pts: [[14.814,0.187,0],[14.84,1.09,-23.5],[14.13,2.09,-11.1],[13.44,2.44,4.4],[12.97,3.08,20.8],[12.69,3.85,33.1],[11.98,4.22,36],[11.31,4.81,36],[11.51,5.66,36],[11.9,6.36,36],[11.75,7.15,36],[11.94,8.02,36],[12.78,8.26,36],[13.61,8.38,36],[14.06,9.09,33.9],[14.53,9.71,29.4],[15.15,10.14,24.5],[15.31,11.28,20.5],[14.72,12.052,0]] },
+      { kind: 'mine', hw: 13, pts: [[1.13,16.692,0],[1.81,17.33,9.5],[2.97,17.85,8.5],[4.22,18.13,7],[5.49,18.3,5.5],[6.76,18.4,5.5],[8.04,18.45,6.5],[9.32,18.47,9],[10.6,18.46,11.5],[11.88,18.42,13],[12.791,18.435,0]] },
+      { kind: 'gorge', hw: 13, pts: [[4.438,1.33,0],[4.85,2.12,21.5],[4.74,3.29,22],[4.26,4.38,23],[3.79,5.47,23.5],[3.73,6.63,24],[4.55,7.45,25],[5.64,7.93,25.5],[6.74,8.39,26],[7.65,9.13,27],[8.109,9.924,0]] },
     ],
   },
   {

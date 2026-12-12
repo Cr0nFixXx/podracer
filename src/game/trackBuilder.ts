@@ -35,6 +35,10 @@ export interface Sample {
   curv: number; // signed curvature (+ right)
   ramp: number; // additional height (ramp)
   gap: boolean;
+  /** 2026-12-12: this gap is the edge of an Abwurf (`TrackDef.drops`) – the road goes on lower right behind it, no chasm is dug */
+  drop?: boolean;
+  /** 2026-12-12: pods come down here from a wide jump or an Abwurf – no obstacle, set piece, tunnel mouth or fork on it */
+  land?: boolean;
   zeroG: boolean;
   canyon: boolean;
   openL: boolean; openR: boolean;
@@ -112,6 +116,12 @@ export interface Path {
   sideB?: number;
 }
 
+export interface Drop { idx: number; h: number; rise: number }
+/** Abwurf (2026-12-12): samples of gap behind the edge · metres behind the edge that stay free for the landing (a pod at boost speed
+ *  comes down about 190 m behind an edge of 18 m) · a gap wider than this many metres counts as a wide jump: its landing stays free
+ *  up to `LAND_FAR` metres behind the lip */
+export const DROP_GAP = 6, DROP_LAND = 230, WIDE_GAP = 50, LAND_FAR = 215;
+
 export interface TrackData {
   /** 2026-11-22: the trails in the powder snow (snowField.ts) – set by whoever runs a race on the track (Game, a unit check); absent: powder is plain powder */
   snow?: import('./snowField').SnowField;
@@ -119,6 +129,8 @@ export interface TrackData {
   seaY?: number; // fixed sea level of ocean worlds (set before the underwater tunnels dip the road)
   overheads?: Overhead[]; // filled by the world builder (trackDetail / start portal), read by stepPod
   crossings: Crossing[]; // grade-separated bridge/tunnel self-crossings
+  /** Abwürfe of the main road (2026-12-12): `idx` = last sample of the upper road, `h` = metres down, `rise` = samples of the climb before it */
+  drops: Drop[];
   paths: Path[];
   main: Path;
   N: number;
@@ -212,7 +224,8 @@ function controlPoints(def: TrackDef): { pts: { x: number; z: number; y: number;
   return { pts: out, map };
 }
 
-function findStraight(S: Sample[], N: number, at: number, closed: boolean, taken: number[], need: number) {
+/** `back` = samples before the place that must be free of crossings too (a ramp: 35; an Abwurf: its whole climb) */
+function findStraight(S: Sample[], N: number, at: number, closed: boolean, taken: number[], need: number, back = 35) {
   // horizontal curvature estimate directly from positions
   const ang = (i: number) => { const a = S[((i - 3) % N + N) % N], b = S[(i % N + N) % N], c = S[((i + 3) % N + N) % N]; const ax = b.x - a.x, az = b.z - a.z, bx = c.x - b.x, bz = c.z - b.z; return Math.abs(Math.atan2(ax * bz - az * bx, ax * bx + az * bz)); };
   let best = Math.floor(at * N), bs = 1e9;
@@ -220,7 +233,7 @@ function findStraight(S: Sample[], N: number, at: number, closed: boolean, taken
     const i0 = Math.floor(at * N) + k; if (!closed && (i0 < 120 || i0 + need > N - 60)) continue;
     if (taken.some(t => Math.abs(t - i0) < need + 60)) continue;
     let crossBad = false;
-    for (let j = -35; j < need + 35; j += 4) { const q = S[((i0 + j) % N + N) % N]; if (q.bridge || q.underpass) { crossBad = true; break; } }
+    for (let j = -back; j < need + 35; j += 4) { const q = S[((i0 + j) % N + N) % N]; if (q.bridge || q.underpass) { crossBad = true; break; } }
     if (crossBad) continue;
     let sc = 0; for (let j = -20; j < need; j += 3) sc += ang(i0 + j);
     sc += Math.abs(k) * 0.0004;
@@ -455,6 +468,19 @@ export function buildTrack(def: TrackDef): TrackData {
     for (let k = 0; k < nr; k++) samples[(i0 + k) % N].ramp = r.h * rampProfile((k + 1) / nr);
     for (let k = 0; k < ng; k++) { const sm = samples[(i0 + nr + k) % N]; sm.gap = true; }
     rampSpans.push([i0, nr + ng]);
+    // (2026-12-12) a wide gap: the pods come down far behind it – that stretch stays free
+    if (r.gap > WIDE_GAP) for (let k = nr + ng; k <= nr + Math.round(LAND_FAR / DS); k++) { const j = i0 + k; if (closed || j < N) samples[j % N].land = true; }
+  }
+  // 2026-12-12 – Abwürfe: an edge on a straight stretch (found like a ramp's), a short gap behind it, free road for the landing.
+  // The climb before the edge is added to the profile together with the hills (below).
+  const drops: Drop[] = [];
+  for (const d of def.drops ?? []) {
+    const lead = 12, nLand = Math.round(DROP_LAND / DS);
+    const rise = Math.round((d.rise ?? 260) / DS);
+    const i0 = findStraight(samples, N, d.at, closed, taken, lead + nLand, rise + 20); taken.push(i0);
+    const edge = (i0 + lead) % N;
+    for (let k = 1; k <= nLand; k++) { const j = edge + k; if (!closed && j >= N) break; const q = samples[j % N]; if (k <= DROP_GAP) { q.gap = true; q.drop = true; } else q.land = true; }
+    drops.push({ idx: edge, h: d.h, rise });
   }
   // ---- Session 20: the wide open flats become surface showpieces – dunes, plateaus, lakes (see surfaces.ts) ----
   const TS = THEME_SURFACES[def.theme], START_I = closed ? 30 : 45, FINISH_I = closed ? START_I : N - 40;
@@ -467,7 +493,9 @@ export function buildTrack(def: TrackDef): TrackData {
     // a sample is usable when it is wide and nothing built is within `m` samples
     const clean = (i: number, m: number) => {
       if (samples[i].hw <= wideLim || nearGrid(i, 130)) return false;
-      for (let k = -m; k <= m; k += 5) { const q = W(i + k); if (q.ramp > 0 || q.gap || q.bridge || q.underpass || q.zeroG) return false; }
+      for (let k = -m; k <= m; k += 5) { const q = W(i + k); if (q.ramp > 0 || q.gap || q.bridge || q.underpass || q.zeroG || q.land) return false; }
+      // (2026-12-12: no basin and no dunes on the climb to an Abwurf – a basin would level it)
+      for (const d of drops) { const k = ((d.idx - i) % N + N) % N; if (k <= d.rise + m) return false; }
       return true;
     };
     const runsFor = (m: number) => { const out: [number, number][] = []; let a = -1; for (let i = 0; i <= N; i++) { const ok = i < N && clean(i, m); if (ok && a < 0) a = i; if (!ok && a >= 0) { if (i - a >= 150) out.push([a, i - 1]); a = -1; } } return out.sort((p, q) => (q[1] - q[0]) - (p[1] - p[0])); };
@@ -507,6 +535,8 @@ export function buildTrack(def: TrackDef): TrackData {
     damp(closed ? 30 : 45, 60, 110);
     if (!closed) damp(N - 30, 50, 110);
     for (const [i0, len] of rampSpans) damp(i0 + Math.round(len / 2), Math.round(len / 2) + 50, 100);
+    // (an Abwurf: no hills from the foot of its climb to the end of its landing)
+    for (const d of drops) { const a = d.idx - d.rise - 15, b = d.idx + Math.round(DROP_LAND / DS); damp(Math.round((a + b) / 2), Math.round((b - a) / 2), 100); }
     for (const c of crossings) {
       damp(Math.round((c.upperFrom + c.upperTo) / 2), Math.round((c.upperTo - c.upperFrom) / 2) + 25, 115);
       damp(Math.round((c.lowerFrom + c.lowerTo) / 2), Math.round((c.lowerTo - c.lowerFrom) / 2) + 25, 115);
@@ -534,6 +564,12 @@ export function buildTrack(def: TrackDef): TrackData {
         bumpSpan(c.lowerFrom, c.lowerTo, -need * 0.44, 135);
       }
       c.clearance = samples[((c.upperIdx % N) + N) % N].y - samples[((c.lowerIdx % N) + N) % N].y;
+    }
+    // 2026-12-12 – Abwurf: the road climbs by `h` over `rise` samples and is level at the edge (a pod leaves it flat, not thrown up);
+    // behind the edge the profile goes on where it was – a circuit stays closed in height.
+    for (const d of drops) for (let k = 0; k <= d.rise; k++) {
+      const j = d.idx - k; if (!closed && j < 0) break;
+      const t = 1 - k / d.rise; samples[((j % N) + N) % N].y += d.h * t * t * (3 - 2 * t);
     }
     // Session 20 (part of the hill logic): dune waves on dune / powder passages, level basins for lakes and plateaus
     if (def.theme === 'aquilaris') seaY0 = samples.reduce((a, q) => a + q.y, 0) / N - 24;
@@ -749,7 +785,7 @@ export function buildTrack(def: TrackDef): TrackData {
     const sideA = ((wp[1].x - A.x) * A.rx + (wp[1].z - A.z) * A.rz) > 0 ? 1 : -1, sideB = ((wl.x - B.x) * B.rx + (wl.z - B.z) * B.rz) > 0 ? 1 : -1;
     // fork and merge need plain road: no ramp, gap, tube, crossing, basin or other fork within reach
     let plain = true;
-    for (const c of [ia, ib]) for (let k = -40; k <= 50 && plain; k += 2) { const q = Wm(c + k); if (q.gap || q.ramp > 0 || q.zeroG || q.bridge || q.underpass || q.lake || q.openL || q.openR || q.link >= 0) plain = false; }
+    for (const c of [ia, ib]) for (let k = -40; k <= 50 && plain; k += 2) { const q = Wm(c + k); if (q.gap || q.ramp > 0 || q.zeroG || q.bridge || q.underpass || q.lake || q.openL || q.openR || q.link >= 0 || q.land) plain = false; }
     if (!plain) { fail(`fork ${ia} or merge ${ib} is not on plain road (ramp, gap, tube, crossing, basin or another fork within 100 m)`); continue; }
     const edge = (i: number, side: number, extra: number) => {
       const s = Wm(i), off = side * (s.hw - aHw * 0.9 + extra), cl = Math.max(-s.hw, Math.min(s.hw, off));
@@ -860,7 +896,7 @@ export function buildTrack(def: TrackDef): TrackData {
 
   const obstacles: Obstacle[] = [];
   const startIdx = START_I, finishIdx = FINISH_I;
-  const okSpot = (s: Sample, i: number) => !s.gap && s.ramp === 0 && !s.openL && !s.openR && !samples[(i + 22) % N].gap && samples[(i + 18) % N].ramp === 0;
+  const okSpot = (s: Sample, i: number) => !s.gap && s.ramp === 0 && !s.openL && !s.openR && !s.land && !samples[(i + 22) % N].gap && samples[(i + 18) % N].ramp === 0;
 
   // ---------- Tunnels, Underwater Tubes, Underpass Tunnels & Branching Cave Systems ----------
   // Generous ceiling heights across all worlds (especially Ando Prime 22–38 m & Aquilaris 19.5 m) so lifts, jumps & 90° rolls feel roomy!
@@ -870,7 +906,7 @@ export function buildTrack(def: TrackDef): TrackData {
     const W = (i: number) => samples[((i % N) + N) % N];
     const clearRun = (i: number, len: number, pad: number) => {
       if (!closed && (i - pad < 0 || i + len + pad >= N)) return false;
-      for (let k = -pad; k <= len + pad; k += 2) { const q = W(i + k); if (q.gap || q.ramp > 0 || q.zeroG || q.bridge || q.underpass || q.openL || q.openR || q.link >= 0 || q.roof > 0 || q.hw > wideLim) return false; }
+      for (let k = -pad; k <= len + pad; k += 2) { const q = W(i + k); if (q.gap || q.ramp > 0 || q.zeroG || q.bridge || q.underpass || q.openL || q.openR || q.link >= 0 || q.roof > 0 || q.hw > wideLim || q.land) return false; }
       return true;
     };
     const awayFromGrid = (i: number, len: number) => idxDist(i + len / 2, startIdx) > 110 + len / 2 && (closed || idxDist(i + len / 2, finishIdx) > 90 + len / 2);
@@ -925,14 +961,17 @@ export function buildTrack(def: TrackDef): TrackData {
     //     secondary cave tube (`Path.isCave`) that splits off in the cave and reunites further downstream!
     // (2026-12-05: Oovo IV has an ore cavern on the main road of both tracks – world.ts gives a cave on the prison moon the look of a mine)
     const CAVES: Record<string, [number, number, number]> = { lava: [520, 12, 5], ice: [300, 9, 3], crystal: [310, 10, 3], jungle: [290, 9, 3], oovo: [420, 10, 4] };
-    const cv = CAVES[def.theme];
+    // (2026-12-12: `TrackDef.cave` gives a track its own cave – longer, more chambers, near a place of the lap; also on a world without one)
+    const own = def.cave, cv: [number, number, number] | undefined = own ? [own.len, own.depth, own.chambers] : CAVES[def.theme];
     const caveBaseRoof = CAVE_ROOF;
     if (cv) {
-      for (const shrink of [1, 0.8, 0.62]) {
+      for (const shrink of own ? [1, 0.9, 0.8, 0.7, 0.62] : [1, 0.8, 0.62]) {
         const LEN = Math.round(cv[0] * shrink), CH = Math.max(2, Math.round(cv[2] * shrink)), DEPTH = cv[1], EASE = 58;
         let best = -1, bs = -1e9;
-        for (const back of [240, 140]) {
+        // (a cave with a wanted place: its middle first within ± 2 % of the lap around it, then ± 6 %, then anywhere)
+        for (const [back, near] of (own?.at !== undefined ? [[240, 0.02], [140, 0.02], [240, 0.06], [140, 0.06], [240, 1], [140, 1]] : [[240, 1], [140, 1]]) as [number, number][]) {
           for (let i = 55; i < N - LEN - 55; i += 8) {
+            if (near < 1 && idxDist(i + LEN / 2, Math.round(own!.at! * N)) > near * N) continue;
             if (!clearRun(i, LEN, 12) || !awayFromGrid(i, LEN) || rampBefore(i, back) || clash(i, LEN, 100)) continue;
             let walls = 0, curv = 0; for (let k = 0; k <= LEN; k += 6) { const q = W(i + k); if (q.hL > 0 || q.hR > 0) walls++; curv += Math.abs(q.curv); }
             const sc = walls * 0.5 - curv * 40 + rt() * 4; if (sc > bs) { bs = sc; best = i; }
@@ -993,7 +1032,8 @@ export function buildTrack(def: TrackDef): TrackData {
               finalizeSamples(bss, false);
               // (2026-12-05: a branch with a kink is no branch – on the inside of a tight, banked bend its points bunch up: R 28 m on the Henker-Sprint.
               //  Oovo IV only so far: Magma, Kristall and Howler have such a branch and keep their layout – `TODO.md`)
-              if (def.theme === 'oovo' && bss.some(q => Math.abs(q.curv) > 1 / 45)) continue;
+              // (2026-12-12: the same for a track's own cave, `TrackDef.cave`)
+              if ((own || def.theme === 'oovo') && bss.some(q => Math.abs(q.curv) > 1 / 45)) continue;
               const pid = paths.length;
               const bPath: Path = { id: pid, samples: bss, closed: false, length: BL, mainFrom: brA - 10, mainTo: brB + 10, side, isCave: true };
               paths.push(bPath);
@@ -1004,7 +1044,12 @@ export function buildTrack(def: TrackDef): TrackData {
           }
           return false;
         };
-        if (chSpans.length >= 5) {
+        if (own && chSpans.length >= 5) {
+          // (a track's own cave: one tube round the first chambers, one round the last ones – whatever the number of chambers)
+          const L = chSpans.length - 1;
+          if (!tryCaveBranch(0, 2)) tryCaveBranch(0, 1);
+          if (!tryCaveBranch(L - 2, L) && !tryCaveBranch(L - 1, L)) tryCaveBranch(L - 2, L - 1);
+        } else if (chSpans.length >= 5) {
           if (!tryCaveBranch(0, 2)) tryCaveBranch(0, 1);
           if (!tryCaveBranch(3, 4)) tryCaveBranch(2, 4);
         } else if (chSpans.length >= 2) {
@@ -1017,7 +1062,23 @@ export function buildTrack(def: TrackDef): TrackData {
 
     // (3) High-clearance standard tunnels with drivable top deck (22.5 m on Ando Prime, 19.5 m on all other worlds; was 13 m!)
     const stdRoof = STD_ROOF;
-    const want = def.theme === 'aquilaris' ? 0 : ({ oovo: 4, ice: 3, malastare: 4 } as Record<string, number>)[def.theme] ?? 2;
+    const want = def.tunnels ? def.tunnels.n : def.theme === 'aquilaris' ? 0 : ({ oovo: 4, ice: 3, malastare: 4 } as Record<string, number>)[def.theme] ?? 2;
+    let placed = 0;
+    // (2026-12-12) the long tunnels of a track (`TrackDef.tunnels.long`) go first: each on the stretch between the most walls with the
+    // fewest bends; where the wanted length does not fit, 85 % of it, then 70 %.
+    for (const metres of def.tunnels?.long ?? []) {
+      if (placed >= want) break;
+      for (const shrink of [1, 0.85, 0.7]) {
+        const len = Math.round(metres * shrink / DS); let best = -1, bs = -1e9;
+        for (let i = 40; i < N - len - 60; i += 6) {
+          if (!clearRun(i, len, 14) || !awayFromGrid(i, len) || clash(i, len, 130)) continue;
+          let walls = 0, curv = 0; for (let k = 0; k <= len; k += 4) { const q = W(i + k); if (q.hL > 0 && q.hR > 0) walls++; curv += Math.abs(q.curv); }
+          const sc = walls / (len / 4) - curv / (len / 4) * 60 + rt() * 0.3; if (sc > bs) { bs = sc; best = i; }
+        }
+        if (best < 0) continue;
+        tunTaken.push({ i: best, len }); roofRun(best, len, stdRoof, 1); placed++; break;
+      }
+    }
     const cands: { i: number; len: number; score: number }[] = [];
     for (let i = 40; i < N - 440; i += 12) {
       const len = 130 + Math.floor(rt() * 145);
@@ -1026,7 +1087,6 @@ export function buildTrack(def: TrackDef): TrackData {
       cands.push({ i, len, score: walls / (len / 2) + rt() * 0.6 });
     }
     cands.sort((a, b) => b.score - a.score);
-    let placed = 0;
     for (const c of cands) { if (placed >= want) break; if (clash(c.i, c.len, 130)) continue; tunTaken.push(c); roofRun(c.i, c.len, stdRoof, 1); placed++; }
   }
 
@@ -1247,7 +1307,7 @@ export function buildTrack(def: TrackDef): TrackData {
   const spOk = (i: number, type: string) => {
     const s = samples[i]; if (!okSpot(s, i) || s.zeroG || s.bridge || s.underpass || s.lake) return false;
     if (closed ? cdist(i, startIdx) < 110 : (i < startIdx + 110 || i > finishIdx - 70)) return false;
-    for (let k = -68; k <= 42; k += 3) { const q = samples[((i + k) % N + N) % N]; if (q.gap || q.ramp > 0 || q.openL || q.openR || q.zeroG || q.roof > 0 || q.bridge || q.underpass) return false; }
+    for (let k = -68; k <= 42; k += 3) { const q = samples[((i + k) % N + N) % N]; if (q.gap || q.ramp > 0 || q.openL || q.openR || q.zeroG || q.roof > 0 || q.bridge || q.underpass || q.land) return false; }
     if (hazards.some(h => cdist(h.idx, i) < 50) || setPieces.some(o => cdist(o.idx, i) < 120)) return false;
     if (obstacles.some(o => o.path === 0 && o.kind < 3 && cdist(o.idx, i) < 45)) return false; // never stack a set piece onto an obstacle field
     return type === 'arch' || type === 'icefall' || type === 'boulder' || Math.abs(s.curv) < 1 / 350;
@@ -1299,7 +1359,7 @@ export function buildTrack(def: TrackDef): TrackData {
     bounds.minY = Math.min(bounds.minY, s.y); bounds.maxY = Math.max(bounds.maxY, s.y);
   }
   for (const o of obstacles) if (o.kind === 2 || (o.kind === 0 && o.r < 2.9)) o.breakable = true; // crates + small rocks
-  return { def, paths, main, N, startIdx, finishIdx, obstacles, obstaclesByPath, hazards, setPieces, arches, bounds, overheads: [], seaY, crossings, zgRocks: buildZgRocks(def, main) };
+  return { def, paths, main, N, startIdx, finishIdx, obstacles, obstaclesByPath, hazards, setPieces, arches, bounds, overheads: [], seaY, crossings, drops, zgRocks: buildZgRocks(def, main) };
 }
 
 function findShortcut(S: Sample[], N: number, fa: number, closed: boolean): [number, number] | null {

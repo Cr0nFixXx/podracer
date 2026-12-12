@@ -332,6 +332,7 @@ export function ambienceSpots(td: TrackData, heightAt: (x: number, z: number) =>
         // a village of the river people: one or two huts on stilts, a dugout on two logs behind them, a bowl of embers, baskets
         const w1 = R(2.6, 3.1), h1 = put('hut', flip * -R(6.5, 8), R(4.5, 6), 4.6, w1, R(HUT_FLOOR[0], HUT_FLOOR[1]), tint, 0, R(-0.4, 0.4)); if (h1) items.push(h1);
         if (rnd() < 0.75) { const w2 = R(2.2, 2.6), h2 = put('hut', flip * R(6.5, 8), R(5, 6.5), 4.0, w2, R(HUT_FLOOR[0], HUT_FLOOR[1]), tint + 2, 0, R(-0.4, 0.4)); if (h2) items.push(h2); }
+        if (!items.some(q => q.kind === 'hut')) { no('camp: huts'); continue; } // (2026-12-12: no village without a hut – masts alone stood on a bank of the redrawn Kronendach-Ring)
         // (the dugout lies between the huts and the third mast, which stands 1.5 m and more behind it – it needs no place of its own)
         const cn = put('canoe', flip * R(-1.5, 1.5), R(10, 11.5), 2.8, R(5.6, 6.6), 0, tint + 1, 1, Math.PI / 2 + R(-0.3, 0.3)); if (cn) items.push(cn);
         const f0 = put('fire', R(-1.5, 1.5), -3.5, 1.2, R(1.5, 1.9), TRIPOD, 0); if (f0) items.push(f0);

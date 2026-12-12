@@ -80,12 +80,19 @@ export function buildIntroFlight(td: TrackData): IntroFlight {
   smooth(h0, h, SMOOTH);
 
   // ---- 3. the camera's path and where it looks ----
+  // (2026-12-12: at the edge of an Abwurf the road goes on `h` metres lower from one sample to the next – the camera keeps the height
+  //  of the edge and sinks to the lower road over the next 180 m, as a pod that flies off the edge does)
+  const sink = new Float32Array(N), SINK = 90;
+  for (const d of td.drops ?? []) {
+    const stepY = S[d.idx].y - S[wrap(d.idx + 1)].y; if (!(stepY > 0)) continue;
+    for (let k = 1; k <= SINK; k++) { const i = d.idx + k; if (!closed && i >= N) break; const t = k / SINK; sink[wrap(i)] += stepY * (1 - t * t * (3 - 2 * t)); }
+  }
   const lookN = Math.round(FLIGHT_LOOK / DS);
   /** point on the centre line at (fractional) sample `f`, raised by `up(i)`; beyond the end of an open path: straight on */
   const point = (f: number, up: (i: number) => number, out: { x: number; y: number; z: number }) => {
     if (!closed && f >= N - 1) { const s = S[N - 1], d = (f - (N - 1)) * DS; out.x = s.x + s.tx * d; out.y = s.y + up(N - 1); out.z = s.z + s.tz * d; return out; }
     const i0 = Math.floor(f), t = f - i0, a = S[wrap(i0)], b = S[wrap(i0 + 1)];
-    out.x = a.x + (b.x - a.x) * t; out.z = a.z + (b.z - a.z) * t; out.y = a.y + (b.y - a.y) * t + up(wrap(i0)) * (1 - t) + up(wrap(i0 + 1)) * t;
+    out.x = a.x + (b.x - a.x) * t; out.z = a.z + (b.z - a.z) * t; out.y = a.y + sink[wrap(i0)] + (b.y + sink[wrap(i0 + 1)] - a.y - sink[wrap(i0)]) * t + up(wrap(i0)) * (1 - t) + up(wrap(i0 + 1)) * t;
     return out;
   };
   const camUp = (i: number) => h[i], lookUp = (i: number) => Math.max(2.5, h[i] * 0.3);

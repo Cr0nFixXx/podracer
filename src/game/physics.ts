@@ -23,6 +23,7 @@ export interface PodState {
   pos: THREE.Vector3; vel: THREE.Vector3; yaw: number; yawRate: number; steer: number;
   path: number; idx: number; lat: number; grounded: boolean; zeroG: boolean; air: number; groundY: number; prevGroundY: number;
   /** race time at which the pod was last on a jump ramp (leaving the ground within 0.1 s of it, it gets `launchVy`) */ rampAt?: number;
+  /** the pod was over a gap of the road in the step before (2026-12-12: the far edge of a wide gap is a cliff – `CLIFF_HIT`) */ overGap?: boolean;
   input: Inputs;
   hpL: number; hpR: number; heat: number; boosting: boolean; overheat: boolean; repairing: boolean; airbraking: boolean;
   lap: number; passedMid: boolean; rel: number; prog: number; finished: boolean; finishTime: number; lapStart: number; lapTimes: number[];
@@ -253,6 +254,8 @@ export function zeroGReach(td: TrackData, p: PodState, halfW: number): { side: n
 export const JUMP_VY: [number, number, number] = [16, 14, 11], JUMP_SLOW = 60, JUMP_MID = 90, JUMP_FAST = 180;
 /** nose up in the air: this share of gravity is carried (it was 0.5 – a jump went twice as far) · and it adds / takes this much at the lip (m/s per full deflection) */
 export const JUMP_GLIDE = 0.25, JUMP_PITCH_UP = 1, JUMP_PITCH_DOWN = 1;
+/** a pod that reaches the far edge of a wide gap lower than this above the road surface has hit the cliff (it rides at `HOVER`) */
+export const CLIFF_HIT = 0.6;
 /** Upward speed (m/s) a pod leaves a ramp with: `speed` over the ground, `pc` −1 (nose down) … 1 (nose up). A very slow pod gets no
  *  more than a ramp gives (0.24 × speed). */
 export function launchVy(speed: number, pc: number): number {
@@ -469,6 +472,14 @@ export function stepPod(p: PodState, td: TrackData, dt: number, time: number, gr
   const targetY = fr.groundY + HOVER + bob + (pc > 0 ? pc * 1.6 : pc * 0.45) + knife * halfSpan * 0.92;
   const wasGrounded = p.grounded, vyIn = p.vel.y; // (the sink rate the pod arrives with – the hover spring below takes a third of it off within this very step)
   let landImpulse = 0;
+  // 2026-12-12 – the far side of a WIDE gap is a cliff (`Sample.land`: only behind a gap wider than `WIDE_GAP`, the tracks with
+  // such a jump). A pod that comes out of the gap with its belly below the road edge has hit the rock face; until now the repulsors
+  // lifted every pod that arrived less than 14 m below the road back onto it – no gap could be missed. Narrow gaps keep that.
+  if (p.overGap && !fr.gap && !offRoad && S.land && p.pos.y < fr.groundY + CLIFF_HIT) {
+    p.overGap = false;
+    p.events.push({ type: 'fall', strength: 1, x: p.pos.x, y: p.pos.y, z: p.pos.z, nx: 0, nz: 0 }); kill(p, 1.6, false); return;
+  }
+  p.overGap = fr.gap;
   p.zeroG = fr.zeroG && !fr.gap;
   if (p.zeroG) {
     // 2026-11-23 – the spring to the axis, in height: climb / sink move the point it pulls to. It damps the speed RELATIVE to the
