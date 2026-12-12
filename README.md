@@ -42,7 +42,7 @@ Rückwärts (Umkehrschub halten, bis der Pod zurücksetzt) lenkt der Pod wie ein
 
 In der Ansicht „Cockpit" (`C`) sitzt man im Pod und sieht das eigene Cockpit von innen: Armaturenbrett mit drei Warnlampen (Boost, Hitze, Schaden), Scheibenrahmen und die Hände des Piloten – bei jedem Racer anders. Die Cockpits hängen über der Triebwerkslinie: man schaut über die Triebwerke hinweg auf die Strecke. Die freie Sicht ganz ohne Cockpit bietet weiterhin die Ansicht „Motorhaube".
 
-**Gamepad ändern:** Einstellungen → Steuerung → Abschnitt „Gamepad": Aktion anklicken, dann Taste drücken oder Stick bewegen. „Standard" stellt die Belegung aus der Tabelle wieder her.
+**Gamepad ändern:** Einstellungen → Steuerung → Abschnitt „Gamepad": Aktion anklicken, dann Taste drücken oder Stick bewegen. „Standard" stellt die Belegung aus der Tabelle wieder her. Der Umschalter „Spieler 1 | Spieler 2" wählt, wessen Belegung man ändert (Spieler 2 = Splitscreen, siehe unten).
 
 **Tasten ändern:** Einstellungen → Steuerung. Aktion anklicken und die gewünschte Taste drücken (Esc bricht ab). Zwei Vorlagen stehen bereit: „Standard" (Tabelle oben) und „Klassisch" (Pfeiltasten lenken und geben Schub, `I`/`K` Neigen/Anheben, `J`/`L` Rolle). Pause bleibt auf `Esc`/`P`.
 
@@ -102,6 +102,20 @@ Kalte Untergründe (Schnee, Eis, Wasser) kühlen: die Triebwerke heizen dort 10 
 
 **Seen:** In den weiten offenen Passagen fährt man direkt über die Oberfläche von Eissee, Lavasee, Methansee, Sumpf, Spiegelsee oder dem Meer von Aquilaris. Die Fläche ist eben und bis über 100 m breit; Baken und ein Energiefeld markieren den Rand. Hineinfallen kann man nicht.
 
+## Splitscreen (zwei Spieler an einem Bildschirm)
+
+Hauptmenü → **„Splitscreen"**. Zwei Spieler fliegen dasselbe Rennen, jeder in seiner eigenen Bildhälfte mit eigenem HUD, eigener Karte und eigenem Triebwerksklang; die Gegner fliegen wie im Einzelspiel mit (Regler 0–10).
+
+- **Geräte:** Spieler 1 fliegt mit der Tastatur, Spieler 2 mit einem Gamepad. Sind zwei Gamepads angeschlossen, bekommt Spieler 1 zusätzlich das erste. Ohne Gamepad für Spieler 2 lässt sich das Rennen nicht starten – ein Gamepad anschließen und eine Taste darauf drücken (der Browser meldet ein Gamepad erst danach). Eine Tastatur für zwei gibt es nicht.
+- **„⇄ Tauschen"** im Setup vertauscht die Geräte: mit einem Gamepad fliegt dann Spieler 1 mit dem Gamepad und Spieler 2 mit der Tastatur; mit zwei Gamepads tauschen die beiden Gamepads (die Tastatur bleibt bei Spieler 1). Im Setup steht unter jedem Racer, wer womit fliegt („Spieler 1 · Tastatur + Gamepad 1").
+- **Bild:** „Übereinander" (Standard) oder „Nebeneinander", im Setup umschaltbar. Der Intro-Flug läuft bildschirmfüllend; geteilt wird bei „Rennen starten".
+- **Eigener Racer, eigener Hangar:** Spieler 2 wählt seinen Racer im Setup und hat im Hangar (Umschalter „Spieler 1 | Spieler 2" oben) eigene Lackierungen, Teile und eigenes Tuning. Beide dürfen denselben Racer fliegen; die Gegner fliegen nie einen Racer, den ein Spieler gewählt hat.
+- **Gamepad-Belegung von Spieler 2:** Einstellungen → Steuerung → Abschnitt „Gamepad", Umschalter **„Spieler 2"**. Zum Belegen darf man eine Taste an einem beliebigen Gamepad drücken – die Belegung gehört dem Spieler, nicht dem Gerät.
+- **Pause:** **Start** auf dem Gamepad jedes Spielers pausiert (Tastatur: `Esc` / `P`). Alle Gamepads bedienen die Menüs. Geht das Gamepad eines Spielers verloren (Akku, Kabel), pausiert das Rennen mit einem Hinweis – wieder anschließen, dann „Weiter".
+- **Ende:** Das Rennen endet, wenn beide im Ziel sind – spätestens 45 Sekunden nach dem ersten. Wer dann noch fliegt, bekommt eine hochgerechnete Zeit wie die Gegner. Im Ergebnis sind beide Spieler hervorgehoben. **Splitscreen schreibt keine Bestzeiten.**
+- **Grafik:** Splitscreen braucht **WebGPU** – mit WebGL2 (oder „WebGL2 erzwingen") ist der Menüpunkt gesperrt und nennt den Grund. Im Splitscreen sind **Kaskaden-Schatten** und **„Dynamischer Boden und Wasser"** immer aus (beide hängen an einer einzigen Kamera); die gespeicherten Einstellungen bleiben dabei unverändert. Zwei Bilder kosten deutlich mehr Leistung als eines – im Zweifel eine Voreinstellung tiefer wählen.
+- Im Pausemenü wechselt „Kamera wechseln" bisher nur die Kamera von Spieler 1; jeder Spieler wechselt seine eigene mit seiner Taste „Ansicht wechseln" (`C` bzw. Y am Gamepad).
+
 ## Tageszeit & Wetter
 
 Im Menü **Renneinstellungen** gibt es die Auswahlfelder „Tageszeit" und „Wetter". Sie wirken auf alle Strecken außer Oovo IV (Weltraum).
@@ -151,7 +165,7 @@ Dazu überall drei **Wetterverläufe**: „Aufziehendes Unwetter" (ruhig → hef
 
 ## Inhalte
 
-**14 Podracer** (alle freigeschaltet, Tuning mit sichtbaren Tuning-Teilen, frei wählbare Style-Teile, 6 Lackiermuster, 3 Lackfinishes, 8 Vorlagen, individuelle Piloten-Spezies) · **17 Strecken: 9 Rundkurse, 8 Sprints** auf Tatooine, Ando Prime, Vulkanwelt, Dschungelmond, Aquilaris, Oovo IV, Kristallschluchten und Malastare · bis zu 10 Gegner (für jedes Rennen neu aus den 13 anderen Pods ausgelost) mit vorausschauender Korridor-KI und Düsen-Hitzeflimmern, 4 Schwierigkeitsstufen · 6 Kameras.
+**14 Podracer** (alle freigeschaltet, Tuning mit sichtbaren Tuning-Teilen, frei wählbare Style-Teile, 6 Lackiermuster, 3 Lackfinishes, 8 Vorlagen, individuelle Piloten-Spezies) · **17 Strecken: 9 Rundkurse, 8 Sprints** auf Tatooine, Ando Prime, Vulkanwelt, Dschungelmond, Aquilaris, Oovo IV, Kristallschluchten und Malastare · bis zu 10 Gegner (für jedes Rennen neu aus den 13 anderen Pods ausgelost) mit vorausschauender Korridor-KI und Düsen-Hitzeflimmern, 4 Schwierigkeitsstufen · 6 Kameras · **Splitscreen für zwei Spieler** (Tastatur + Gamepad oder zwei Gamepads, übereinander oder nebeneinander; braucht WebGPU).
 
 ## Landschaft & Atmosphäre
 

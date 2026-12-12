@@ -307,3 +307,25 @@ _Avoid_: Staubwolke, Rauch (that comes from a damaged engine), Sandschleier (tha
 **Mondstaub**:
 The loose Untergrund of Oovo IV (`regolith` in the code) and the Staubfahne over it: fine grains that whirl round the wake and sink slowly.
 _Avoid_: Sand (on Oovo IV), Asche
+
+### Multiplayer
+
+**Spieler**:
+A human who flies in a race (Spieler 1, Spieler 2; online up to four). Each has a racer, a hangar of its own (paint, Teile, tuning) and a gamepad layout of its own; in the code a `Human` of the `RaceSession`. In single player the one human is shown as „Du".
+_Avoid_: Player (in UI text), Mensch, User, Pilot (that is the racer's character)
+
+**Ansicht**:
+What one Spieler sees at this screen: camera, effects, HUD, minimap, sound – drawn into a canvas of its own (`PlayerView`). Single player has one, splitscreen two.
+_Avoid_: Viewport, Kamera (that is only the camera mode inside an Ansicht), Bildschirmhälfte
+
+**Splitscreen**:
+Two Spieler at one screen, each in an Ansicht of its own – Übereinander (default) or Nebeneinander. Spieler 1 flies with the keyboard (and, with two gamepads, the first one), Spieler 2 with a gamepad; „Tauschen" swaps the devices. Writes no best times.
+_Avoid_: geteilter Bildschirm, Couch-Koop, lokaler Mehrspieler
+
+**Host**:
+In an online race (designed, not built – `docs/adr/0004`): the Spieler who opened the Raum. That machine computes the Gegner, the race clock, start, finish and result.
+_Avoid_: Server (that only passes messages on), Leiter, Admin
+
+**Raum**:
+An online race that waits for its Spieler, found by a code on the own small server; four places, the Host picks track, laps, Gegner and weather.
+_Avoid_: Lobby (that is the waiting screen of a Raum), Session (that is `RaceSession` in the code), Match

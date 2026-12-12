@@ -9,8 +9,9 @@ export function rivalKit(seed: number): { fins: number; intake: number; nozzle: 
 }
 
 /** `n` different Gegner pods in random order (Fisher–Yates with `rnd`, default Math.random). Never the player's pod. */
-export function pickRivals(playerId: string, n: number, rnd: () => number = Math.random): PodDef[] {
-  const pool = PODS.filter(p => p.id !== playerId);
+export function pickRivals(playerId: string | readonly string[], n: number, rnd: () => number = Math.random): PodDef[] {
+  const taken = typeof playerId === 'string' ? [playerId] : playerId; // (splitscreen: no Gegner flies a racer one of the humans flies)
+  const pool = PODS.filter(p => !taken.includes(p.id));
   for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = pool[i]; pool[i] = pool[j]; pool[j] = t; }
   return pool.slice(0, Math.max(0, Math.min(Math.floor(n), pool.length)));
 }

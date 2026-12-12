@@ -108,6 +108,31 @@ export interface Profile {
   best: Record<string, number>;
   keys?: KeyMap; // rebindable keyboard controls (keymap.ts)
   pad?: PadMap;  // rebindable gamepad controls
+  /** 2026-12-12 (splitscreen): player 2 has a profile of its own – racer, hangar (paint, parts, tuning of every pod) and gamepad layout */
+  player2: PilotSave;
+  /** how the window is shared and who gets which device (session.ts) */
+  split: SplitConfig;
+}
+
+/** A second pilot's own saved part of the profile (splitscreen). */
+export interface PilotSave { podId: string; custom: Record<string, PodCustom>; pad: PadMap }
+/** Splitscreen: `layout` stack = over and under (default), side = side by side; `swap` = „Tauschen" (assignDevices in session.ts). */
+export interface SplitConfig { layout: 'stack' | 'side'; swap: boolean }
+const defaultCustoms = () => { const custom: Record<string, PodCustom> = {}; for (const p of PODS) custom[p.id] = { colors: [...p.colors] as [string, string, string], tuning: Object.fromEntries(STAT_KEYS.map(k => [k, 0])) as Record<StatKey, number> }; return custom; };
+export const defaultSplit = (): SplitConfig => ({ layout: 'stack', swap: false });
+/** Player 2 starts on the second racer, in its factory paint, with the default pad layout. */
+export const defaultPilot2 = (): PilotSave => ({ podId: PODS[1].id, custom: defaultCustoms(), pad: defaultPad() });
+/** A saved player 2 forced into what the hangar can produce (as for player 1: every pod of this build, unknown pod → default). */
+export function sanitizePilot(v: unknown, d: PilotSave): PilotSave {
+  const o = (v && typeof v === 'object' ? v : {}) as Partial<PilotSave>;
+  const custom: Record<string, PodCustom> = {};
+  const src = o.custom && typeof o.custom === 'object' ? o.custom as Record<string, Partial<PodCustom>> : {};
+  for (const pod of PODS) custom[pod.id] = sanitizeCustom(src[pod.id], d.custom[pod.id]);
+  return { podId: PODS.some(x => x.id === o.podId) ? o.podId! : d.podId, custom, pad: normalizePad(o.pad && typeof o.pad === 'object' ? o.pad : null) };
+}
+export function sanitizeSplit(v: unknown, d: SplitConfig): SplitConfig {
+  const o = (v && typeof v === 'object' ? v : {}) as Partial<SplitConfig>;
+  return { layout: oneOf(o.layout, ['stack', 'side'] as const, d.layout), swap: bool(o.swap, d.swap) };
 }
 
 const KEY = 'podracer-profile-v2';
@@ -196,9 +221,7 @@ export function sanitizeGfx(g: Partial<GfxSettings> | undefined | null, d: GfxSe
 }
 
 export function defaultProfile(): Profile {
-  const custom: Record<string, PodCustom> = {};
-  for (const p of PODS) custom[p.id] = { colors: [...p.colors] as [string, string, string], tuning: Object.fromEntries(STAT_KEYS.map(k => [k, 0])) as Record<StatKey, number> };
-  return { podId: PODS[0].id, custom, race: { trackId: 'boonta', laps: 3, opponents: 7, difficulty: 1, camera: 0, timeOfDay: 'auto', weather: 'auto' }, gfx: defaultGfx(), volume: 0.6, best: {}, keys: defaultKeys(), pad: defaultPad() };
+  return { podId: PODS[0].id, custom: defaultCustoms(), race: { trackId: 'boonta', laps: 3, opponents: 7, difficulty: 1, camera: 0, timeOfDay: 'auto', weather: 'auto' }, gfx: defaultGfx(), volume: 0.6, best: {}, keys: defaultKeys(), pad: defaultPad(), player2: defaultPilot2(), split: defaultSplit() };
 }
 
 export function loadProfile(): Profile {
@@ -214,7 +237,7 @@ export function loadProfile(): Profile {
     const podId = PODS.some(x => x.id === p.podId) ? p.podId! : d.podId; // the menus look the pod up without a fallback
     const best: Record<string, number> = {}; // best times: seconds per track id
     if (p.best && typeof p.best === 'object') for (const [k, v] of Object.entries(p.best)) if (typeof v === 'number' && Number.isFinite(v) && v > 0) best[k] = v;
-    return { podId, custom, race, gfx: sanitizeGfx(p.gfx, d.gfx), volume: clampNum(p.volume, 0, 1, d.volume), best, keys: normalizeKeys(p.keys), pad: normalizePad(p.pad) };
+    return { podId, custom, race, gfx: sanitizeGfx(p.gfx, d.gfx), volume: clampNum(p.volume, 0, 1, d.volume), best, keys: normalizeKeys(p.keys), pad: normalizePad(p.pad), player2: sanitizePilot(p.player2, d.player2), split: sanitizeSplit(p.split, d.split) };
   } catch { return d; }
 }
 export function saveProfile(p: Profile) { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* ignore */ } }

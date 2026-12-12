@@ -696,6 +696,8 @@ export class Particles {
     this.ambCam.value.copy(cam);
     this.ambTime.value = t;
   }
+  /** splitscreen (2026-12-12): rain and snow round another camera – where it is and how it moves (the streaks) – before its view is drawn */
+  setView(cam: THREE.Vector3, vel: THREE.Vector3) { this.ambCam.value.copy(cam); this.ambVel.value.copy(vel); }
   clear() { this.add.clear(); this.alpha.clear(); }
   dispose() { this.add.dispose(); this.alpha.dispose(); (this.ambient?.material as THREE.Material | undefined)?.dispose(); }
 }

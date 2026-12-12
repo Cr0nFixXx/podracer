@@ -8,6 +8,7 @@ import { effectiveStats, KIT_SLOTS, LIVERY_PATTERNS, MAX_LAPS, MAX_OPPONENTS, PA
 import { buildTrack, type TrackData } from '../game/trackBuilder';
 import { damageModel } from '../game/podDamage';
 import { CAMERA_NAMES, fmt } from '../game/Game';
+import { assignDevices, connectedPads, deviceLabel, HUMAN_COLORS, splitLock, splitReady } from '../game/session';
 import { Btn, Panel, Slider, StatBar } from './common';
 import PodPreview from './PodPreview';
 import bg from '../assets/menu-bg.jpg';
@@ -26,6 +27,18 @@ const LIVERIES: { name: string; colors: [string, string, string]; pattern: numbe
 
 type Upd = (fn: (p: Profile) => Profile) => void;
 
+/** `Gamepad.index` of the connected pads, kept current (a browser lists a pad only after one of its buttons was pressed). */
+function usePads() {
+  const [pads, setPads] = useState<number[]>(() => connectedPads());
+  useEffect(() => {
+    const upd = () => setPads(old => { const n = connectedPads(); return n.join() === old.join() ? old : n; });
+    const t = setInterval(upd, 400);
+    window.addEventListener('gamepadconnected', upd); window.addEventListener('gamepaddisconnected', upd);
+    return () => { clearInterval(t); window.removeEventListener('gamepadconnected', upd); window.removeEventListener('gamepaddisconnected', upd); };
+  }, []);
+  return pads;
+}
+
 export function Background({ dim = 0.55 }: { dim?: number }) {
   return (
     <div className="absolute inset-0 -z-0 overflow-hidden">
@@ -38,6 +51,7 @@ export function Background({ dim = 0.55 }: { dim?: number }) {
 
 export function MainMenu({ profile, go }: { profile: Profile; go: (s: string) => void }) {
   const pod = PODS.find(p => p.id === profile.podId)!;
+  const lock = splitLock(typeof navigator !== 'undefined' && 'gpu' in navigator, profile.gfx.backend);
   return (
     <div className="relative w-full h-full overflow-hidden">
       <Background />
@@ -50,7 +64,10 @@ export function MainMenu({ profile, go }: { profile: Profile; go: (s: string) =>
         <h1 className="w-max font-display text-6xl @3xl:text-8xl font-black text-transparent bg-clip-text bg-gradient-to-b from-amber-100 via-amber-300 to-orange-600 leading-none drop-shadow-[0_0_40px_rgba(251,146,60,0.35)]">PODRACER</h1>
         <div className="font-display text-xl @3xl:text-2xl text-amber-100/90 tracking-[0.4em] mt-2 mb-12">HYPERSPEED LEGENDS</div>
         <div className="flex flex-col gap-3 w-72">
-          <Btn big pad="default start" onClick={() => go('setup')}>Rennen starten</Btn>
+          <Btn big pad="default start" onClick={() => go('solo')}>Rennen starten</Btn>
+          {/* two humans on one screen (2026-12-12) – locked, with the reason, where V1 cannot draw two views */}
+          <Btn big disabled={!!lock} onClick={() => go('split')}>Splitscreen</Btn>
+          {lock && <div className="-mt-1 text-[11px] text-stone-400 leading-snug" data-split-lock>{lock}</div>}
           <Btn big onClick={() => go('garage')}>Hangar & Tuning</Btn>
           <Btn big onClick={() => go('settings')}>Einstellungen</Btn>
         </div>
@@ -104,8 +121,9 @@ function TrackMap({ id, className }: { id: string; className?: string }) {
   return <canvas ref={ref} width={520} height={400} className={className} />;
 }
 
-export function RaceSetup({ profile, update, go, start }: { profile: Profile; update: Upd; go: (s: string) => void; start: () => void }) {
+export function RaceSetup({ profile, update, go, start, split = false }: { profile: Profile; update: Upd; go: (s: string) => void; start: () => void; split?: boolean }) {
   const r = profile.race;
+  const pads = usePads(), devices = assignDevices(pads, profile.split.swap), ready = !split || splitReady(devices);
   const [filter, setFilter] = useState<'all' | 'circuit' | 'sprint'>('all');
   const [planet, setPlanet] = useState('all'); const planets = [...new Set(TRACKS.map(t => t.planet))];
   const track = TRACKS.find(t => t.id === r.trackId)!;
@@ -119,7 +137,7 @@ export function RaceSetup({ profile, update, go, start }: { profile: Profile; up
       <Fit>
       <div className="relative z-10 flex-1 flex flex-col min-h-0 w-full p-6 max-w-[1720px] mx-auto">
         <div className="flex items-center justify-between mb-4 shrink-0">
-          <h2 className="font-display text-3xl text-amber-200 tracking-[0.3em]">RENNEN</h2>
+          <h2 className="font-display text-3xl text-amber-200 tracking-[0.3em]">{split ? 'SPLITSCREEN' : 'RENNEN'}</h2>
           <Btn pad="back" onClick={() => go('menu')}>‹ Zurück</Btn>
         </div>
         <div className="grid grid-cols-[330px_1fr_330px] gap-4 flex-1 min-h-0">
@@ -182,6 +200,7 @@ export function RaceSetup({ profile, update, go, start }: { profile: Profile; up
                 </select>
               </div>
             </div>
+            {split ? <SplitPlayers profile={profile} update={update} go={go} pads={pads} /> : (<>
             <div className="text-[11px] uppercase tracking-widest text-stone-300 mb-2">Startkamera</div>
             <select value={r.camera} onChange={e => set('camera', parseInt(e.target.value))} className="w-full bg-black/60 border border-stone-600 text-amber-100 p-2 mb-5 text-sm">
               {CAMERA_NAMES.map((c, i) => <option key={c} value={i}>{c}</option>)}
@@ -191,7 +210,9 @@ export function RaceSetup({ profile, update, go, start }: { profile: Profile; up
               <div className="font-display text-amber-200 text-lg">{PODS.find(p => p.id === profile.podId)!.name}</div>
               <button onClick={() => go('garage')} className="text-xs text-cyan-300 hover:underline">Pod wechseln / tunen ›</button>
             </div>
-            <Btn big pad="default start" className="w-full" onClick={start}>▶ Start</Btn>
+            </>)}
+            {!ready && <div className="text-[11px] text-red-300 mb-2 leading-snug" data-split-missing>{devices[0].keyboard || devices[0].pad !== null ? 'Spieler 2' : 'Spieler 1'} hat kein Gamepad – eins anschließen und eine Taste darauf drücken.</div>}
+            <Btn big pad="default start" className="w-full" disabled={!ready} onClick={start}>▶ Start</Btn>
           </Panel>
         </div>
       </div>
@@ -200,15 +221,58 @@ export function RaceSetup({ profile, update, go, start }: { profile: Profile; up
   );
 }
 
+/** The splitscreen block of the race setup (2026-12-12): racer and device of each player, „Tauschen", and how the screen is shared.
+ *  Stands where single player has „Startkamera" and „Dein Pod" – about as high, so the setup still fits 1280 × 720 without scrolling. */
+function SplitPlayers({ profile, update, go, pads }: { profile: Profile; update: Upd; go: (s: string) => void; pads: number[] }) {
+  const devices = assignDevices(pads, profile.split.swap);
+  const setSplit = (k: keyof Profile['split'], v: boolean | string) => update(p => ({ ...p, split: { ...p.split, [k]: v } }));
+  const rows = [
+    { id: profile.podId, set: (id: string) => update(p => ({ ...p, podId: id })) },
+    { id: profile.player2.podId, set: (id: string) => update(p => ({ ...p, player2: { ...p.player2, podId: id } })) },
+  ];
+  return (
+    <div className="border-t border-stone-700 pt-3 mb-3" data-split-players>
+      <div className="flex items-center gap-2 mb-1.5">
+        <span className="text-[11px] uppercase tracking-widest text-stone-300 mr-auto">Spieler</span>
+        <button onClick={() => go('garage')} className="text-[11px] text-cyan-300 hover:underline">Hangar ›</button>
+        <button onClick={() => setSplit('swap', !profile.split.swap)} title="Tauscht die Geräte der beiden Spieler" className="px-2 py-0.5 border border-stone-600 text-[10px] uppercase tracking-widest text-stone-300 hover:border-amber-500">⇄ Tauschen</button>
+      </div>
+      {rows.map((row, i) => (
+        <div key={i} className="mb-1.5">
+          <div className="flex items-center gap-2">
+            <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: HUMAN_COLORS[i] }} />
+            <select value={row.id} onChange={e => row.set(e.target.value)} aria-label={`Racer Spieler ${i + 1}`} className="flex-1 min-w-0 bg-black/60 border border-stone-600 text-amber-100 px-2 py-1 text-sm">
+              {PODS.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
+            </select>
+          </div>
+          <div className={`pl-[18px] text-[10px] uppercase tracking-wider ${devices[i].keyboard || devices[i].pad !== null ? 'text-stone-400' : 'text-red-300'}`} data-device={i + 1}>Spieler {i + 1} · {deviceLabel(devices[i], pads)}</div>
+        </div>
+      ))}
+      <div className="flex items-center gap-1 mt-2">
+        <span className="text-[11px] uppercase tracking-widest text-stone-300 mr-auto">Bild</span>
+        {(['stack', 'side'] as const).map(l => (
+          <button key={l} data-layout={l} onClick={() => setSplit('layout', l)} className={`px-2 py-0.5 border text-[10px] uppercase tracking-widest ${profile.split.layout === l ? 'border-amber-300 bg-amber-400/15 text-amber-200' : 'border-stone-700 text-stone-400 hover:border-stone-400'}`}>{l === 'stack' ? 'Übereinander' : 'Nebeneinander'}</button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 const SWATCHES = ['#c2263f', '#d07a1c', '#e8c24a', '#27a36d', '#2d6fd6', '#8a3ad6', '#e6e6ee', '#3a3a3a', '#7a4a2a', '#1fb5c8', '#ff5ad1', '#9fff5a'];
 
 export function Garage({ profile, update, go }: { profile: Profile; update: Upd; go: (s: string) => void }) {
+  // 2026-12-12 (splitscreen): player 2 has a hangar of its own – the switch in the header picks whose pods (paint, Teile, tuning) and
+  // whose racer this screen shows and changes: player 1 = profile.podId / profile.custom, player 2 = profile.player2
+  const [who, setWho] = useState<1 | 2>(1);
+  const lens = who === 1 ? { podId: profile.podId, custom: profile.custom } : profile.player2;
   const [sel, setSel] = useState(profile.podId);
   const pod = PODS.find(p => p.id === sel)!;
   const pilot = PILOTS.find(p => p.id === pod.pilotId)!;
-  const custom = profile.custom[sel];
+  const custom = lens.custom[sel];
   const eff = effectiveStats(sel, custom);
-  const setCustom = (c: typeof custom) => update(p => ({ ...p, custom: { ...p.custom, [sel]: c } }));
+  const setCustom = (c: typeof custom) => update(p => who === 1 ? { ...p, custom: { ...p.custom, [sel]: c } } : { ...p, player2: { ...p.player2, custom: { ...p.player2.custom, [sel]: c } } });
+  const choose = (id: string) => update(p => who === 1 ? { ...p, podId: id } : { ...p, player2: { ...p.player2, podId: id } });
+  const pickWho = (n: 1 | 2) => { setWho(n); setSel(n === 1 ? profile.podId : profile.player2.podId); };
   const setColor = (i: number, v: string) => { const cols = [...custom.colors] as [string, string, string]; cols[i] = v; setCustom({ ...custom, colors: cols }); };
   const setTune = (k: StatKey, v: number) => setCustom({ ...custom, tuning: { ...custom.tuning, [k]: Math.max(0, Math.min(5, v)) } });
   const setKit = (k: keyof PodKit, v: number) => setCustom({ ...custom, kit: { fins: 0, intake: 0, nozzle: 0, canopy: 0, paint: 0, ...(custom.kit ?? {}), [k]: v } });
@@ -223,7 +287,10 @@ export function Garage({ profile, update, go }: { profile: Profile; update: Upd;
       <div className="relative z-10 flex-1 flex flex-col min-h-0 w-full p-6 max-w-[1720px] mx-auto">
         <div className="flex items-center justify-between mb-4 shrink-0">
           <h2 className="font-display text-3xl text-amber-200 tracking-[0.3em]">HANGAR</h2>
-          <div className="flex gap-2"><Btn active={profile.podId === sel} onClick={() => update(p => ({ ...p, podId: sel }))}>{profile.podId === sel ? '✓ Ausgewählt' : 'Diesen Pod fahren'}</Btn><Btn pad="back" onClick={() => go('menu')}>‹ Zurück</Btn></div>
+          <div className="flex gap-2">
+            <div className="flex mr-2" data-garage-player>{([1, 2] as const).map(n => <Btn key={n} active={who === n} onClick={() => pickWho(n)}>Spieler {n}</Btn>)}</div>
+            <Btn active={lens.podId === sel} onClick={() => choose(sel)}>{lens.podId === sel ? '✓ Ausgewählt' : 'Diesen Pod fahren'}</Btn><Btn pad="back" onClick={() => go('menu')}>‹ Zurück</Btn>
+          </div>
         </div>
         <div className="grid grid-cols-[230px_1fr_320px] gap-4 flex-1 min-h-0">
           <Panel title="Racer">
@@ -231,10 +298,10 @@ export function Garage({ profile, update, go }: { profile: Profile; update: Upd;
             <div className="flex flex-col gap-1">
               {PODS.map(p => (
                 <button key={p.id} onClick={() => setSel(p.id)} data-pad-default={p.id === sel ? '' : undefined} className={`text-left px-2.5 py-[5px] border transition flex items-center gap-2 ${p.id === sel ? 'border-amber-300 bg-amber-400/15' : 'border-stone-800 bg-black/30 hover:border-amber-500/50'}`}>
-                  <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: profile.custom[p.id].colors[0], boxShadow: `0 0 8px ${p.colors[2]}` }} />
+                  <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: lens.custom[p.id].colors[0], boxShadow: `0 0 8px ${p.colors[2]}` }} />
                   <span className="font-display text-[13px] leading-4 text-amber-100 whitespace-nowrap">{p.name}</span>
                   <span className="flex-1 text-right text-[9px] leading-4 text-stone-400 whitespace-nowrap overflow-hidden text-ellipsis">{PILOTS.find(x => x.id === p.pilotId)!.name.split(' ')[0]}</span>
-                  {profile.podId === p.id && <span className="text-amber-300 text-[10px] leading-4">●</span>}
+                  {lens.podId === p.id && <span className="text-amber-300 text-[10px] leading-4">●</span>}
                 </button>
               ))}
             </div>

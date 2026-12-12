@@ -15,6 +15,7 @@ import { END_PLATE, RING, RING_CHORD, plateBevel } from '../../src/game/podEngin
 import { podCollision, podEnvelope, COCKPIT_SWAY } from '../../src/game/podDesigns';
 import { assembleHero, assembleRival, segFor, skinPoint, visibleIndices, type BreakShow } from '../../src/game/podAssembly';
 import { pickRivals, rivalKit } from '../../src/game/roster';
+import { assignDevices, deviceLabel, splitLock, raceOver, soloSession, splitReady, splitSession, viewFov, viewRects, SPLIT_GRACE } from '../../src/game/session';
 import { engineKit, tuneTiers, NO_KIT } from '../../src/game/podKitParts';
 import { ciRoster } from './roster';
 import { routeRun } from './routeRun';
@@ -713,6 +714,71 @@ test('profile: every setting the screens can produce survives saving and loading
   }
 });
 
+// ------------------------------------------------------------------ splitscreen (2026-12-12): who flies, with which device, in which part of the window
+test('split: player 2 and the split settings survive saving and loading; a broken save gets the defaults', () => {
+  const p0 = defaultProfile();
+  p0.player2 = { podId: 'halo', custom: { ...p0.player2.custom, halo: { ...p0.player2.custom.halo, colors: ['#112233', '#445566', '#778899'], pattern: 2 } }, pad: { ...p0.player2.pad, boost: [{ b: 3 }] } };
+  p0.split = { layout: 'side', swap: true };
+  store.clear(); saveProfile(p0); const p = loadProfile();
+  eq(p.player2.podId, 'halo'); eq(p.player2.custom.halo.colors, ['#112233', '#445566', '#778899']); eq(p.player2.custom.halo.pattern, 2);
+  eq(p.player2.pad.boost, [{ b: 3 }], 'player 2\'s own pad layout:'); eq(p.split, { layout: 'side', swap: true });
+  ok(p.player2.custom.halo !== p.custom.halo, 'player 2 shares the paint of player 1');
+  store.clear(); store.set('podracer-profile-v2', JSON.stringify({ ...p0, player2: { podId: 'no-such-pod', custom: 7, pad: 'x' }, split: { layout: 'diagonal', swap: 'yes' } }));
+  const q = loadProfile(), d = defaultProfile();
+  eq(q.player2.podId, d.player2.podId, 'unknown pod of player 2:'); eq(q.player2.pad, d.player2.pad); eq(Object.keys(q.player2.custom).sort(), PODS.map(x => x.id).sort());
+  eq(q.split, d.split, 'broken split settings:');
+});
+test('split: devices – player 1 keyboard (+ the first pad when there are two), player 2 a pad; „Tauschen" swaps; without a pad player 2 has none', () => {
+  eq(assignDevices([], false), [{ keyboard: true, pad: null }, { keyboard: false, pad: null }], 'no pad:');
+  eq(assignDevices([2], false), [{ keyboard: true, pad: null }, { keyboard: false, pad: 2 }], 'one pad:');
+  eq(assignDevices([2], true), [{ keyboard: false, pad: 2 }, { keyboard: true, pad: null }], 'one pad, swapped:');
+  eq(assignDevices([0, 1], false), [{ keyboard: true, pad: 0 }, { keyboard: false, pad: 1 }], 'two pads:');
+  eq(assignDevices([0, 1], true), [{ keyboard: true, pad: 1 }, { keyboard: false, pad: 0 }], 'two pads, swapped:');
+  eq(assignDevices([0, 1, 3], false), [{ keyboard: true, pad: 0 }, { keyboard: false, pad: 1 }], 'a third pad is not used:');
+  ok(!splitReady(assignDevices([], false)), 'a race without a device for player 2 must not start'); ok(splitReady(assignDevices([1], false)));
+  eq(assignDevices([0, 3], false).map(d => deviceLabel(d, [0, 3])), ['Tastatur + Gamepad 1', 'Gamepad 2'], 'labels, two pads:');
+  eq(assignDevices([], false).map(d => deviceLabel(d, [])), ['Tastatur', 'kein Gamepad'], 'labels, no pad:');
+  ok(splitLock(false, 'auto') !== '' && splitLock(true, 'webgl') !== '' && splitLock(true, 'auto') === '', 'splitscreen is locked without WebGPU and with WebGL2 forced');
+});
+test('split: the two views tile the window – no gap, no overlap, whole pixels (over and under, side by side, odd sizes)', () => {
+  for (const [w, h] of [[1280, 720], [1023, 601], [801, 1001]] as const) {
+    eq(viewRects('solo', w, h), [{ x: 0, y: 0, w, h }], 'solo:');
+    const [a, b] = viewRects('stack', w, h);
+    eq([a.x, a.y, a.w, b.x, b.y, b.w, a.h + b.h, b.y], [0, 0, w, 0, a.h, w, h, a.h], `stack ${w}×${h}:`); ok(Math.abs(a.h - b.h) <= 1);
+    const [l, r] = viewRects('side', w, h);
+    eq([l.x, l.y, l.h, r.y, r.h, l.w + r.w, r.x], [0, 0, h, 0, h, w, l.w], `side ${w}×${h}:`); ok(Math.abs(l.w - r.w) <= 1);
+    for (const v of [a, b, l, r]) ok([v.x, v.y, v.w, v.h].every(Number.isInteger), 'whole pixels');
+  }
+});
+test('split: field of view – a view wider than 16:9 keeps the horizontal view of 16:9, a narrower one its vertical view', () => {
+  const hor = (fov: number, asp: number) => 2 * Math.atan(Math.tan(fov * Math.PI / 360) * asp) * 180 / Math.PI;
+  near(viewFov(75, 16 / 9), 75); near(viewFov(75, 1.2), 75, 'narrower:'); near(viewFov(75, 0.9), 75, 'portrait:');
+  for (const asp of [2.4, 32 / 9, 4]) ok(Math.abs(hor(viewFov(75, asp), asp) - hor(75, 16 / 9)) < 1e-6, `aspect ${asp.toFixed(2)}: horizontal ${hor(viewFov(75, asp), asp).toFixed(1)}°`);
+  ok(viewFov(75, 32 / 9) < 50, 'over and under at 16:9: the vertical view narrows');
+});
+test('split: the race ends when both are home – at the latest SPLIT_GRACE s after the first', () => {
+  const H = (finished: boolean, finishTime = 0) => ({ finished, finishTime });
+  eq(SPLIT_GRACE, 45);
+  ok(!raceOver([H(false), H(false)], 100)); ok(!raceOver([H(true, 100), H(false)], 144.9)); ok(raceOver([H(true, 100), H(false)], 145));
+  ok(raceOver([H(true, 100), H(true, 120)], 120)); ok(raceOver([H(true, 50)], 50), 'solo: the race ends with the player');
+});
+test('split: sessions – solo is the profile\'s pilot; split adds player 2 with own pod, paint, pad layout and device', () => {
+  const p = defaultProfile(); p.podId = 'aurora'; p.player2 = { ...p.player2, podId: 'manta' }; p.split = { layout: 'side', swap: false };
+  const solo = soloSession(p);
+  eq([solo.layout, solo.humans.length, solo.humans[0].podId, solo.humans[0].name], ['solo', 1, 'aurora', 'Du']);
+  ok(solo.humans[0].custom === p.custom.aurora && solo.humans[0].device.keyboard, 'solo: own paint and the keyboard');
+  const sp = splitSession(p, [0]);
+  eq([sp.layout, sp.humans.map(h => h.podId), sp.humans.map(h => h.name)], ['side', ['aurora', 'manta'], ['Spieler 1', 'Spieler 2']]);
+  ok(sp.humans[1].custom === p.player2.custom.manta && sp.humans[1].pad === p.player2.pad, 'player 2: own paint and pad layout');
+  eq(sp.humans.map(h => h.device), [{ keyboard: true, pad: null }, { keyboard: false, pad: 0 }]);
+  const same = splitSession({ ...p, player2: { ...p.player2, podId: 'aurora' } }, [0, 1]); eq(same.humans.map(h => h.podId), ['aurora', 'aurora'], 'both may fly the same racer:');
+  ok(same.humans[0].color !== same.humans[1].color, 'the two humans have their own colour on the map');
+});
+test('split: Gegner never draw a racer a human flies', () => {
+  for (let s = 1; s <= 30; s++) { const r = pickRivals(['halo', 'manta'], 10, lcg(s)); ok(!r.some(p => p.id === 'halo' || p.id === 'manta'), `seed ${s}`); eq(r.length, Math.min(10, PODS.length - 2)); }
+  eq(pickRivals(['halo', 'halo'], 99, lcg(3)).length, PODS.length - 1, 'both fly the same racer:');
+});
+
 // ------------------------------------------------------------------ tunnel vaults & overheads (the hull round a pod)
 const TRACK_MEMO = new Map<string, TrackData>();
 /** A track, built once for the checks below (they leave it as they found it). */
@@ -938,11 +1004,11 @@ test('pod contact: one event per contact – the player gets it whichever of the
 // the road towards the other, or closes in from behind); the engine on the hit side pays; the player's event names the other pod.
 /** two pods on a straight piece of Boonta: `a` left of the centre, `b` right of it, touching; both at 120 m/s along the road.
  *  `va` / `vb`: speed across the road towards the other pod · `ahead`: 0 = side by side … 1 = `b` straight ahead of `a` · `dv`: m/s `a` is faster */
-function ramPair(td: TrackData, va: number, vb: number, o: { ahead?: number; dv?: number; playerIsB?: boolean } = {}) {
+function ramPair(td: TrackData, va: number, vb: number, o: { ahead?: number; dv?: number; playerIsB?: boolean; bothHuman?: boolean } = {}) {
   const S = td.main.samples; let i0 = 0; for (let i = 40, run = 0; i < S.length - 40; i++) { run = Math.abs(S[i].curv) < 2e-4 && !S[i].gap && !S[i].ramp && !S[i].zeroG ? run + 1 : 0; if (run > 40) { i0 = i - 20; break; } }
   const q = S[i0], def = byId('aurora'), R = podCollision(def).halfW * 0.8 * 2, ah = (o.ahead ?? 0) * R * 0.9, gap = Math.sqrt(Math.max(0, (R * 0.9) ** 2 - ah * ah)) / 2;
   const mk = (lat: number, al: number, lv: number, fv: number, isPlayer: boolean) => { const p = racer(def, td, i0, lat, q.y + HOVER); p.isPlayer = isPlayer; p.pos.x += q.tx * al; p.pos.z += q.tz * al; p.vel.set(q.tx * fv + q.rx * lv, 0, q.tz * fv + q.rz * lv); p.invuln = 0; p.dead = 0; p.events.length = 0; return p; };
-  const a = mk(-gap, 0, va, 120 + (o.dv ?? 0), !o.playerIsB), b = mk(gap, ah, -vb, 120, !!o.playerIsB);
+  const a = mk(-gap, 0, va, 120 + (o.dv ?? 0), !o.playerIsB || !!o.bothHuman), b = mk(gap, ah, -vb, 120, !!o.playerIsB || !!o.bothHuman);
   collidePods([a, b], 1, td);
   const loss = (p: PodState) => 200 - p.hpL - p.hpR;
   /** hull the engine on the side of the other pod lost / the engine on the far side lost */
@@ -977,6 +1043,24 @@ test('ram: the engine on the side of the hit pays – from behind both do; the p
   ok(e!.pod === side.b, 'the event does not name the pod that was hit'); ok(Math.abs((e!.dealt ?? 0) - side.lossB) < 0.01, `the event says the other pod lost ${e!.dealt}, it lost ${side.lossB.toFixed(1)}`);
   eq(side.b.events.length, 0, 'events at the Gegner (one event per contact):');
 }));
+test('ram: two humans that touch both get their event, each naming the other (splitscreen)', () => plain(() => {
+  const q = ramPair(trackOf('boonta'), 18, 0, { playerIsB: true, bothHuman: true });
+  const ea = q.a.events.find(x => x.type === 'pod'), eb = q.b.events.find(x => x.type === 'pod');
+  ok(!!ea && !!eb, `events: a ${q.a.events.length}, b ${q.b.events.length} – both humans should hear of the contact`);
+  ok(ea!.pod === q.b && eb!.pod === q.a, 'each event names the other pod');
+  ok(Math.abs((ea!.dealt ?? 0) - q.lossB) < 0.01 && Math.abs((eb!.dealt ?? 0) - q.lossA) < 0.01, 'what each one dealt');
+}));
+test('split: the Gegner\'s rubber band follows the mean of the humans, and every human can be rammed', () => {
+  const td = trackOf('boonta'), def = byId('aurora'), S = td.main.samples, i0 = 400;
+  const mk = (prog: number, human: boolean) => {
+    const p = racer(def, td, i0, 0, S[i0].y + HOVER); p.isPlayer = human; p.prog = prog;
+    p.ai = human ? null : { skill: 0.8, speedF: 1, lineOff: 0, takeShortcut: false, boostUntil: 0, repairMode: false, noiseT: 0, rubber: 1 }; return p;
+  };
+  const rival = mk(1000, false), h1 = mk(1000 + 1500, true), h2 = mk(1000 - 1500, true);
+  aiInputs(rival, td, [rival, h1, h2], 30, [h1, h2]); near(rival.ai!.rubber, 1, 'humans 3 km ahead and 3 km behind:');
+  aiInputs(rival, td, [rival, h1, h2], 30, [h1, mk(1000 + 1500, true)]); ok(rival.ai!.rubber > 1.04, `both ahead: rubber ${rival.ai!.rubber}`);
+  aiInputs(rival, td, [rival, h1], 30, h1); ok(rival.ai!.rubber > 1.04, 'one human given alone still works');
+});
 
 // ------------------------------------------------------------------ walls: which part of the pod pays (user decision 2026-11-22)
 /** Puts `def` against the right-hand rock wall of a straight piece of canyon on Boonta, moving `into` m/s towards the wall, nose turned

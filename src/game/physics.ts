@@ -996,7 +996,10 @@ export function takesBranch(p: PodState, br: Path): boolean {
   const h = Math.sin(ai.lineOff * 9973.1 + br.id * 78.233 + Math.max(0, p.lap) * 37.719) * 43758.5453;
   return h - Math.floor(h) < 0.2 + 0.5 * ai.skill;
 }
-export function aiInputs(p: PodState, td: TrackData, pods: PodState[], time: number, player: PodState | null) {
+/** `player`: the human(s) in the race – the rubber band follows their mean progress, and any of them may be rammed (splitscreen:
+ *  two). null in the tools and checks without a human. */
+export function aiInputs(p: PodState, td: TrackData, pods: PodState[], time: number, player: PodState | readonly PodState[] | null) {
+  const humans: readonly PodState[] = player === null ? [] : Array.isArray(player) ? player : [player as PodState];
   const ai = p.ai!; const P = podParams(p);
   const adt = Math.min(0.1, Math.max(0, time - (ai.lastT ?? time))); ai.lastT = time;
   const speed = Math.hypot(p.vel.x, p.vel.z);
@@ -1136,7 +1139,7 @@ export function aiInputs(p: PodState, td: TrackData, pods: PodState[], time: num
     const ah = aheadOf(q.idx);
     if (ah > 0 && ah < 16 && !(time < 4.5 && ai.gridLat !== undefined)) obs.push({ ahead: Math.max(2, ah), lat: q.lat, r: P.width * 1.85 + 1.2, weight: 0.32 }); // (on the grid nobody swerves – they hold their lanes)
     if (time < 7.5 && ai.gridLat !== undefined && ah > 0 && ah < 9 && Math.abs(q.lat - p.lat) < P.width * 1.9 && Math.hypot(p.vel.x, p.vel.z) > Math.hypot(q.vel.x, q.vel.z) - 1) startBlock = true;
-    if (q === player && Math.abs(ah) < 4 && !obs.length && p.pilot.aggression > 0.75 && Math.sin(time * 0.7 + ai.noiseT) > 0.6) ramTarget = q.lat;
+    if (humans.includes(q) && Math.abs(ah) < 4 && !obs.length && p.pilot.aggression > 0.75 && Math.sin(time * 0.7 + ai.noiseT) > 0.6) ramTarget = q.lat;
   }
   if (ramTarget !== null && !enteringShortcut) idealLat = ramTarget;
 
@@ -1275,8 +1278,9 @@ export function aiInputs(p: PodState, td: TrackData, pods: PodState[], time: num
   const hp = Math.min(p.hpL, p.hpR);
   if (hp < 38) ai.repairMode = true; if (hp > 78) ai.repairMode = false;
 
-  if (player) {
-    const gap = (player.prog - p.prog) * 2;
+  if (humans.length) {
+    let prog = 0; for (const h of humans) prog += h.prog; prog /= humans.length;
+    const gap = (prog - p.prog) * 2;
     ai.rubber = 1 + Math.max(-0.05, Math.min(0.06, gap / 6000));
   }
   // Session 10 – AI uses the new controls: glide across gaps, dive back to the road, knife-edge past close obstacles, brake-assisted slides
@@ -1365,9 +1369,9 @@ export function collidePods(ps: PodState[], time: number, td?: TrackData) {
         applyDamage(a, sideOf(a, nx, nz), dmg * fA, 'side'); applyDamage(b, sideOf(b, -nx, -nz), dmg * fB, 'side'); // (no sturdy: the hull of the pod that is hit decides nothing here)
         a.shake = Math.min(1, a.shake + 0.3); b.shake = Math.min(1, b.shake + 0.3);
         // one event per contact (sparks, sound, Treffermarke) – it goes to the player when the player is one of the two. It names
-        // the other pod and the hull that pod lost: the game shows the player what the hit did to it.
+        // the other pod and the hull that pod lost: the game shows the player what the hit did to it. Two humans (splitscreen): both.
         if (b.isPlayer) b.events.push({ type: 'pod', strength: -rv, x: b.pos.x - nx * rb, y: b.pos.y, z: b.pos.z - nz * rb, nx, nz, pod: a, dealt: hpA - a.hpL - a.hpR });
-        else a.events.push({ type: 'pod', strength: -rv, x: a.pos.x + nx * ra, y: a.pos.y, z: a.pos.z + nz * ra, nx: -nx, nz: -nz, pod: b, dealt: hpB - b.hpL - b.hpR });
+        if (a.isPlayer || !b.isPlayer) a.events.push({ type: 'pod', strength: -rv, x: a.pos.x + nx * ra, y: a.pos.y, z: a.pos.z + nz * ra, nx: -nx, nz: -nz, pod: b, dealt: hpB - b.hpL - b.hpR });
       }
     }
   }

@@ -10,7 +10,7 @@ import { DebrisPool } from './debris';
 import { DS, TUNNEL_SHOULDER, roadClimb, roadSurfaceAt, tunnelCeiling } from './trackBuilder';
 import { SURF, WORLD_GRIP, lensSpray, splashes, surfaceOf, surfacePalette, trackHasSurface, trackSplashes, type SurfaceDef } from './surfaces';
 import { SnowField } from './snowField';
-import { keysLabel, normalizeKeys, normalizePad, padLabel, padValue, type Action, type KeyMap, type PadMap } from './keymap';
+import { keysLabel, normalizeKeys, padLabel, padValue, type Action, type KeyMap } from './keymap';
 import { podCollision, podEnvelope } from './podDesigns';
 import { WeatherFx } from './weather';
 import { SH_BACK, setupSunShadow, type SunShadow } from './sunShadow';
@@ -29,8 +29,14 @@ import { HOVER, aiInputs, applyDamage, bodyToWorld, manualReset, podParams, step
 import { damageModel, lostMessage, partLamps } from './podDamage';
 import { applyAtmosphere } from './atmosphere';
 import type { LifeAudio } from './wildlife';
+import { PlayerView } from './playerView';
+import { raceOver, soloSession, viewFov, viewRects, type RaceSession } from './session';
 
 const ZERO = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+const NO_KEYS: ReadonlySet<string> = new Set<string>();
+/** the world sound of a view that plays only its own pod (splitscreen: view 2) */
+const QUIET_WORLD: WorldAudioState = { themeId: '', geyser: 0, rotor: 0, rotorHz: 2, crawler: 0, bird: 0, herd: 0 };
+const AUTO_PILOT = () => ({ skill: 0.9, speedF: 0.9, lineOff: 0, takeShortcut: false, boostUntil: 0, repairMode: false, noiseT: 0, rubber: 1 });
 const C_ICE = new THREE.Color('#d8f2ff'), WHITE_C = new THREE.Color(1, 1, 1);
 export { CAMERA_NAMES };
 
@@ -59,11 +65,14 @@ export interface HudState {
   overdrive: number;
   /** Bruchteil lamps of the two damage boxes (screen-left / screen-right), rows 50 / 35 / 20 %: 0 no part · 1 attached · 2 lost */
   partsL: number[]; partsR: number[];
+  /** splitscreen: whose view this is („Spieler 1") and that human's colour – '' in single player */
+  who: string; whoColor: string;
 }
 export interface RaceResult { place: number; name: string; pod: string; color: string; isPlayer: boolean; time: number | null; bestLap: number | null; }
 
 interface Callbacks {
-  onHud: (h: HudState) => void;
+  /** `view`: which human's HUD (0 = player 1; splitscreen: one HUD per view) */
+  onHud: (h: HudState, view: number) => void;
   onLoading: (p: number, msg: string) => void;
   onFinish: (r: RaceResult[]) => void;
   onPause: (p: boolean) => void;
@@ -78,16 +87,45 @@ const HEAD_LAMP = 9000;
 
 export class Game {
   container: HTMLDivElement; profile: Profile; cb: Callbacks;
-  renderer!: THREE.WebGPURenderer; backend = 'WebGL2'; scene = new THREE.Scene(); camera!: THREE.PerspectiveCamera;
-  post!: PostFX; world!: World; td!: TrackData; particles!: Particles; audio!: AudioFX;
+  renderer!: THREE.WebGPURenderer; backend = 'WebGL2'; scene = new THREE.Scene();
+  world!: World; td!: TrackData; particles!: Particles;
+  /** 2026-12-12 (splitscreen): who flies and how the window is shared (session.ts); one view per human (playerView.ts). `cur` is the
+   *  view being worked on – the fields below (`player`, `camera`, `post`, `camMode` …) read and write it. Outside the per-view loops
+   *  it is view 1: the test harness (`__podracer.player`, `.camera`, `.post`) sees the game as before. */
+  session: RaceSession; views: PlayerView[]; cur: PlayerView; private frameNo = 0;
+  get split() { return this.views.length > 1; }
+  get player() { return this.cur.pod; } set player(v: PodState) { this.cur.pod = v; }
+  get camera() { return this.cur.camera; } set camera(v: THREE.PerspectiveCamera) { this.cur.camera = v; }
+  get post() { return this.cur.post; } set post(v: PostFX) { this.cur.post = v; }
+  get audio() { return this.cur.audio; } set audio(v: AudioFX) { this.cur.audio = v; }
+  get padmap() { return this.cur.padmap; }
+  get camMode() { return this.cur.camMode; } set camMode(v: number) { this.cur.camMode = v; }
+  get camYaw() { return this.cur.camYaw; } set camYaw(v: number) { this.cur.camYaw = v; }
+  get camY() { return this.cur.camY; } set camY(v: number) { this.cur.camY = v; }
+  get camInit() { return this.cur.camInit; } set camInit(v: boolean) { this.cur.camInit = v; }
+  get tvIdx() { return this.cur.tvIdx; } set tvIdx(v: number) { this.cur.tvIdx = v; }
+  get flash() { return this.cur.flash; } set flash(v: number) { this.cur.flash = v; }
+  get csmFov() { return this.cur.csmFov; } set csmFov(v: number) { this.cur.csmFov = v; }
+  get message() { return this.cur.message; } set message(v: string) { this.cur.message = v; }
+  get messageT() { return this.cur.messageT; } set messageT(v: number) { this.cur.messageT = v; }
+  get ramPod() { return this.cur.ramPod; } set ramPod(v: PodState | null) { this.cur.ramPod = v; }
+  get ramT() { return this.cur.ramT; } set ramT(v: number) { this.cur.ramT = v; }
+  get lensWet() { return this.cur.lensWet; } set lensWet(v: number) { this.cur.lensWet = v; }
+  get cover() { return this.cur.cover; } set cover(v: number) { this.cur.cover = v; }
+  get headLamp() { return this.cur.headLamp; }
+  get minimap() { return this.cur.minimap; } set minimap(v: HTMLCanvasElement | null) { this.cur.minimap = v; }
+  get prevCamBtn() { return this.cur.prevCamBtn; } set prevCamBtn(v: boolean) { this.cur.prevCamBtn = v; }
+  get prevResetBtn() { return this.cur.prevResetBtn; } set prevResetBtn(v: boolean) { this.cur.prevResetBtn = v; }
+  get prevStartBtn() { return this.cur.prevStartBtn; } set prevStartBtn(v: boolean) { this.cur.prevStartBtn = v; }
+  get prevRoll() { return this.cur.prevRoll; } set prevRoll(v: number) { this.cur.prevRoll = v; }
   sky!: ReturnType<typeof makeSky>; sun!: THREE.DirectionalLight; sunDir = new THREE.Vector3();
-  sunShadow!: SunShadow; csmFov = 0; /** whether the scene pass of `post` carries the reflection targets */ private postSsr = false;
-  /** drops on the lens from spray (0 … 1), what this frame's wakes throw at it, does the track have water at all */
-  lensWet = 0; private lensSplashIn = 0; private sprayTrack: boolean | null = null;
-  env!: EnvFx; weather!: WeatherFx; hemi!: THREE.HemisphereLight; prevRoll = 0;
-  keymap: KeyMap = normalizeKeys(null); padmap: PadMap = normalizePad(null); envLabel = '';
+  sunShadow!: SunShadow; /** whether the scene pass of `post` carries the reflection targets */ private postSsr = false;
+  /** does the track have water at all (spray on the lens) */
+  private sprayTrack: boolean | null = null;
+  env!: EnvFx; weather!: WeatherFx; hemi!: THREE.HemisphereLight;
+  keymap: KeyMap = normalizeKeys(null); envLabel = '';
   fog!: ReturnType<typeof applyAtmosphere>;
-  navLights: THREE.InstancedMesh | null = null; headLamp: THREE.SpotLight | null = null; private tmpM = new THREE.Matrix4();
+  navLights: THREE.InstancedMesh | null = null; private tmpM = new THREE.Matrix4();
   /** Session 13: environment timeline (time of day × weather) + derived runtime state */
   tl!: EnvTimeline; envBuild!: EnvBuild; envInit = false; baseGrip = 1; wet = 0; wetTarget = 0; private sunBaseI = 1; private envI = 0.85; private envLum = 1;
   private sevPrev = 0; private darkPrev = 0; private dustBase = new THREE.Color(); lightLevel = 0;
@@ -98,26 +136,20 @@ export class Game {
   tracks: GroundTracks | null = null; private tracksDisp: { dispose: () => void }[] = [];
   /** seconds the wind needs to level a furrow in the loose ground of this track (Infinity = moon dust) – for the relief of sandDeck.ts */
   private sandLife = TRACK_SAND_LIFE;
-  private prevNd = 1e9; private closing = 0; private flybyT = 0;
   loadMs: Record<string, number> = {};
   debris = new DebrisPool(); /** sheet metal: Bruchteile and pieces of exploding pods */ scrap = new DebrisPool('plate'); dustAmt = 1;
-  /** Session 14: 0..1 how far the player is under a roof (rain, splashes and lens drops fade out); weather-effects quality 0 / 0.5 / 1 */
-  cover = 0; wxQ = 1; envDirty = false;
+  /** Session 14: weather-effects quality 0 / 0.5 / 1 (how far the viewer is under a roof: `PlayerView.cover`) */
+  wxQ = 1; envDirty = false;
   private sunRight = new THREE.Vector3(); private sunUp = new THREE.Vector3();
-  pods: PodState[] = []; player!: PodState;
+  pods: PodState[] = [];
   keys = new Set<string>();
-  running = false; paused = false; disposed = false;
+  running = false; paused = false; disposed = false; /** why the race paused by itself (a gamepad went away) – the pause menu shows it */ pauseNote = '';
   state: 'loading' | 'intro' | 'countdown' | 'race' | 'post' = 'loading';
   /** intro flight (introFlight.ts): the path, metres flown, the camera's pose and its smoothed bank */
   flight: IntroFlight | null = null; flightDist = 0; private flightPose: FlightPose = { x: 0, y: 0, z: 0, lx: 0, ly: 0, lz: 0, roll: 0 }; private flightRoll = 0; private flightSpeed = 0;
   countdown = 4; raceTime = 0; clock = 0; acc = 0; lastT = 0;
-  camMode = 0; camYaw = 0; camY = 0; camInit = false; tvIdx = -1; flash = 0;
   hudTimer = 0; mapTimer = 0; fps = 60; fpsAcc = 0; fpsCount = 0;
-  minimap: HTMLCanvasElement | null = null;
-  private mapBg: HTMLCanvasElement | null = null; private mapW = 0; private mapH = 0;
-  message = ''; messageT = 0; finishShown = false; postTimer = 0;
-  /** 2026-11-25: the Gegner the player last hit and for how long the HUD still shows what the hit did to it */
-  ramPod: PodState | null = null; ramT = 0;
+  finishShown = false; postTimer = 0;
   gripMul = 1; /** engine-heat factor of climate and weather (EnvFx.heat) */ heatMul = 1; private snowAcc = 0; lastBeep = 99;
   raf = 0; ro: ResizeObserver | null = null;
   // Pre-allocated scratch math objects (zero per-frame GC allocations!)
@@ -128,12 +160,27 @@ export class Game {
   private methaneSpray: THREE.Color | null = null; private methaneFlame: THREE.Color | null = null;
   lifeAudio: LifeAudio = { bird: 0, herd: 0, crawler: 0 };
   worldAudio: WorldAudioState = { themeId: 'desert', geyser: 0, rotor: 0, rotorHz: 2, crawler: 0, bird: 0, herd: 0 };
-  prevCamBtn = false; prevResetBtn = false; prevStartBtn = false;
-  /** seconds the player has been standing or flying the wrong way (the HUD then names the reset key once) */ private stuckT = 0; private stuckShown = false;
 
-  constructor(container: HTMLDivElement, profile: Profile, cb: Callbacks) {
-    this.container = container; this.profile = profile; this.cb = cb; this.camMode = profile.race.camera;
+  constructor(container: HTMLDivElement, profile: Profile, cb: Callbacks, session?: RaceSession) {
+    this.container = container; this.cb = cb;
+    this.session = session ?? soloSession(profile);
+    this.views = this.session.humans.map((h, i) => new PlayerView(i, h, profile.race.camera)); this.cur = this.views[0];
+    // splitscreen V1 (plan 2026-12-12): no cascaded shadows (CSMShadowNode hangs on ONE camera – each view gets one shadow map of the
+    // chosen size) and no dynamic ground and water (sandDeck / waterDeck are a window round one camera with a memory)
+    this.profile = this.split ? { ...profile, gfx: Game.splitGfx(profile.gfx) } : profile;
   }
+  /** what splitscreen changes in the graphics settings (see the constructor) */
+  static splitGfx(g: GfxSettings): GfxSettings { return { ...g, csm: false, surfaceSim: 0 }; }
+  /** the view of a human's pod (null for a Gegner) */
+  viewOf(p: PodState): PlayerView | null { for (const v of this.views) if (v.pod === p) return v; return null; }
+  /** runs `fn` with `v` as the current view and puts view 1 back */
+  private withView<T>(v: PlayerView, fn: () => T): T { const was = this.cur; this.cur = v; try { return fn(); } finally { this.cur = was; } }
+  /** the human pods */
+  get humans(): PodState[] { return this.views.map(v => v.pod); }
+  /** whether the window is shared right now: not before the first start (the intro flight is full screen in view 1) */
+  private splitNow() { return this.split && this.state !== 'intro' && !(this.state === 'loading' && this.cb.intro); }
+  /** squared distance from (x, z) to the nearest camera of any view */
+  private camDist2(x: number, z: number) { let d = Infinity; for (const v of this.views) { const c = v.camera.position, dx = c.x - x, dz = c.z - z; d = Math.min(d, dx * dx + dz * dz); } return d; }
 
   async start() {
     const gfx = this.profile.gfx;
@@ -142,7 +189,7 @@ export class Game {
     const tL0 = performance.now();
     const res = resolveEnvironment(THEMES[trackDef.theme], this.profile.race.timeOfDay, this.profile.race.weather);
     const { theme, fx, build } = res;
-    this.env = fx; this.envBuild = build; this.tl = res.timeline; this.envLabel = res.label; this.keymap = normalizeKeys(this.profile.keys); this.padmap = normalizePad(this.profile.pad);
+    this.env = fx; this.envBuild = build; this.tl = res.timeline; this.envLabel = res.label; this.keymap = normalizeKeys(this.profile.keys);
     this.baseGrip = WORLD_GRIP; // 2026-11-23: the surfaces carry it all (surfaces.ts) – the weather still multiplies it
     this.gripMul = this.baseGrip * fx.grip; this.heatMul = fx.heat;
     this.dustBase.set(theme.palette.ground[1]); this.dustCol.copy(this.dustBase);
@@ -157,18 +204,23 @@ export class Game {
     await r.init();
     this.backend = (r.backend as unknown as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'WebGPU' : 'WebGL2';
     if (this.disposed) { r.dispose(); return; }
-    // Keep internal framebuffer bounded to ~1440p-equivalent on 4K/HiDPI screens unless renderScale > 1
+    // splitscreen draws every view into a canvas of its own (THREE.CanvasTarget) – the WebGL2 fallback has no such thing
+    if (this.split && this.backend !== 'WebGPU') { r.dispose(); throw new Error('Splitscreen braucht WebGPU – dieser Browser bietet nur WebGL2.'); }
     const w0 = Math.max(1, this.container.clientWidth), h0 = Math.max(1, this.container.clientHeight);
-    r.setPixelRatio(this.computePixelRatio(w0, h0));
-    r.setSize(w0, h0);
     r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = theme.exposure;
     r.outputColorSpace = THREE.SRGBColorSpace;
     r.shadowMap.enabled = gfx.shadows > 0; r.shadowMap.type = THREE.PCFShadowMap;
     this.renderer = r;
-    this.container.appendChild(r.domElement);
-    r.domElement.style.width = '100%'; r.domElement.style.height = '100%'; r.domElement.style.display = 'block';
-    // near = 0.8 gives crisp 24-bit depth precision across the entire world (zero Z-fighting & zero AO stripes)
-    this.camera = new THREE.PerspectiveCamera(gfx.fov, w0 / h0, 0.8, 9500);
+    // one canvas per view: view 1 draws into the renderer's own, every further view into one of its own (CanvasTarget)
+    this.views.forEach((v, i) => {
+      v.canvas = i === 0 ? r.domElement : document.createElement('canvas');
+      v.target = i === 0 ? r.getCanvasTarget() : new THREE.CanvasTarget(v.canvas);
+      v.canvas.style.position = 'absolute'; v.canvas.style.display = 'block';
+      this.container.appendChild(v.canvas);
+      // near = 0.8 gives crisp 24-bit depth precision across the entire world (zero Z-fighting & zero AO stripes)
+      v.camera = new THREE.PerspectiveCamera(gfx.fov, w0 / h0, 0.8, 9500);
+    });
+    this.layoutViews(w0, h0);
 
     // sky & softened-sun PMREM (prevents pinpoint sun-disc specular flickering on water/ice/metal!)
     this.sky = makeSky(theme, false);
@@ -234,7 +286,7 @@ export class Game {
       this.scene.add(im); this.navLights = im;
       if ((gfx.volumetrics ?? 2) > 0) { this.beams = makeBeams(this.pods.length * 2); this.scene.add(this.beams.mesh); }
       // (2026-11-23: wider and with a flatter falloff – decay 1.7 instead of 2 – so that walls and rock borders 150 m ahead still catch light)
-      const sl = new THREE.SpotLight('#dfeaff', HEAD_LAMP, 0, 0.62, 0.7, 1.7); this.scene.add(sl); this.scene.add(sl.target); this.headLamp = sl;
+      for (const v of this.views) { const sl = new THREE.SpotLight('#dfeaff', HEAD_LAMP, 0, 0.62, 0.7, 1.7); this.scene.add(sl); this.scene.add(sl.target); v.headLamp = sl; } // (one per human)
     }
 
     if (this.td.paths.some(pa => pa.samples.some(q => surfaceOf(q.surf).liquid === 'lava'))) { this.shields = makeHeatShields(this.pods.length); this.shieldAmt = new Float32Array(this.pods.length); this.scene.add(this.shields.mesh); }
@@ -246,24 +298,27 @@ export class Game {
       this.sandLife = forever ? Infinity : TRACK_SAND_LIFE;
     }
 
-    this.post = new PostFX(r, this.scene, this.camera, gfx, { rain: this.lensRainMax(gfx), flare: build.flare, sunShadow: this.sunShadow }); this.postSsr = gfx.ssr; this.tintLens(); this.updateLens(0);
+    for (const v of this.views) this.withView(v, () => {
+      this.post = new PostFX(r, this.scene, this.camera, gfx, { rain: this.lensRainMax(gfx), flare: build.flare, sunShadow: this.sunShadow }); this.tintLens(); this.updateLens(0);
+      this.post.lens.sunColor?.value.set(theme.sunColor);
+      this.audio = new AudioFX(this.profile.volume);
+    });
+    this.postSsr = gfx.ssr;
     this.applyEnv(0);
-    this.post.lens.sunColor?.value.set(theme.sunColor);
-    this.particles.setScale(h0 * r.getPixelRatio());
-    this.audio = new AudioFX(this.profile.volume);
 
     // Full GPU warmup: compile HalfFloat scenePass + shadow + particle + both pod LODs + all PostFX passes & flush VRAM uploads!
     this.loadMs.pods = Math.round(performance.now() - tL0) - this.loadMs.init - this.loadMs.world;
     console.info(`[load] init ${this.loadMs.init} ms · world ${this.loadMs.world} ms (textures ${this.world.timings.texMs} ms, ${textureStats.cached} from cache, ${textureStats.workers} workers${textureStats.jobMs.length ? ', jobs ' + textureStats.jobMs.join('/') + ' ms' : ''}) · pods ${this.loadMs.pods} ms`);
     this.cb.onLoading(0.96, 'Wärme Grafik-Pipeline auf …');
     await new Promise(res => setTimeout(res, 0));
-    this.updateCamera(0.016);
+    for (const v of this.views) this.withView(v, () => this.updateCamera(0.016));
     this.world.setLight(this.lightLevel); this.world.update(0, this.camera.position, this.pods);
     this.updateVisuals(0.016);
     this.particles.seedWarmup(this.camera.position);
     for (const p of this.pods) if (!p.isPlayer) p.visual?.setDistance(10, true); // expose both near & far LOD once for compilation
     this.debris.warm(true); this.scrap.warm(true); // (empty instance pools: only their pipelines get compiled)
-    await this.post.warmup(r);
+    for (const v of this.views) { r.setCanvasTarget(v.target); this.particles.setScale(v.rect.h * r.getPixelRatio()); await v.post.warmup(r); } // (every view: its own chain)
+    r.setCanvasTarget(this.views[0].target);
     this.debris.warm(false); this.scrap.warm(false);
     this.particles.clear();
     for (const p of this.pods) if (!p.isPlayer) p.visual?.setDistance(p.pos.distanceTo(this.camera.position), false);
@@ -282,6 +337,20 @@ export class Game {
     });
   }
 
+  /** Places the canvases of the views in the window (session.ts → viewRects) and sizes them. The pixel budget of `computePixelRatio`
+   *  is that of the whole window – the views share it. A view without a place (view 2 during the intro flight) is hidden. */
+  private layoutViews(w: number, h: number) {
+    const r = this.renderer, rects = viewRects(this.splitNow() ? this.session.layout : 'solo', w, h), pr = this.computePixelRatio(w, h);
+    this.views.forEach((v, i) => {
+      const rc = rects[i]; v.shown = !!rc; v.canvas.style.visibility = rc ? 'visible' : 'hidden';
+      if (!rc) return;
+      v.rect = rc; const st = v.canvas.style; st.left = rc.x + 'px'; st.top = rc.y + 'px'; st.width = rc.w + 'px'; st.height = rc.h + 'px';
+      r.setCanvasTarget(v.target); r.setPixelRatio(pr); r.setSize(rc.w, rc.h, false); // (while it is the current target: the backend drops its old buffers)
+      v.camera.aspect = rc.w / rc.h; v.camera.updateProjectionMatrix();
+    });
+    r.setCanvasTarget(this.views[0].target);
+  }
+
   private computePixelRatio(w: number, h: number) {
     const gfx = this.profile.gfx;
     const raw = Math.min(window.devicePixelRatio || 1, 2) * gfx.renderScale;
@@ -293,12 +362,13 @@ export class Game {
 
   createPods() {
     const prof = this.profile; const diff = DIFFICULTIES[prof.race.difficulty];
-    const playerDef = PODS.find(p => p.id === prof.podId) ?? PODS[0];
+    const humans = this.views.map(v => ({ def: PODS.find(p => p.id === v.human.podId) ?? PODS[0], isPlayer: true, view: v as PlayerView | null }));
     const n = Math.min(MAX_OPPONENTS, prof.race.opponents);
-    const list = [{ def: playerDef, isPlayer: true }];
-    for (const def of pickRivals(playerDef.id, n)) list.push({ def, isPlayer: false }); // Session 20: drawn afresh for every race from all other pods
-    const playerGrid = Math.min(n, Math.floor(n * 0.6));
-    const order = list.slice(1); order.splice(playerGrid, 0, list[0]);
+    const list: { def: typeof PODS[number]; isPlayer: boolean; view: PlayerView | null }[] = [];
+    for (const def of pickRivals(humans.map(h => h.def.id), n)) list.push({ def, isPlayer: false, view: null }); // Session 20: drawn afresh for every race from all other pods
+    // the humans stand side by side in one row of the grid (splitscreen: player 1 left of player 2)
+    const playerGrid = Math.min(n, Math.floor(n * 0.6)), at = humans.length > 1 ? Math.min(Math.floor(playerGrid / 3) * 3, Math.max(0, n - 1)) : playerGrid;
+    const order = list.slice(); order.splice(at, 0, ...humans);
     const S = this.td.main.samples; const N = this.td.N;
     order.forEach((e, g) => {
       const row = Math.floor(g / 3), col = g % 3;
@@ -306,7 +376,7 @@ export class Game {
       idx = this.td.main.closed ? ((idx % N) + N) % N : Math.max(0, idx);
       const s = S[idx]; const lat = (col - 1) * s.hw * 0.55;
       const pilot = PILOTS.find(p => p.id === e.def.pilotId) ?? PILOTS[0];
-      const custom = e.isPlayer ? prof.custom[e.def.id] : undefined;
+      const custom = e.view ? e.view.human.custom : undefined;
       const colors = custom ? custom.colors : e.def.colors;
       const geo = this.profile.gfx.geometry;
       // player: saved paint, Style-Teile and the Tuning-Teile of the tuning steps · Gegner: paint pattern and Style-Teile by grid slot (look only)
@@ -319,7 +389,7 @@ export class Game {
       const skill = diff.skill * (0.7 + 0.3 * pilot.skill);
       const pod: PodState = {
         id: g, isPlayer: e.isPlayer, def: e.def, pilot, stats: effectiveStats(e.def.id, custom),
-        name: e.isPlayer ? 'Du' : pilot.name, color: e.isPlayer ? '#ffffff' : pilot.color,
+        name: e.view ? e.view.human.name : pilot.name, color: e.view ? e.view.human.color : pilot.color,
         pos, vel: new THREE.Vector3(), yaw: Math.atan2(s.tx, s.tz), yawRate: 0, steer: 0,
         path: 0, idx, lat, grounded: true, zeroG: false, air: 0, groundY: gY, prevGroundY: gY,
         engYL: 0, engYR: 0, engVL: 0, engVR: 0, engPL: 0, engPR: 0,
@@ -334,7 +404,7 @@ export class Game {
       if (this.td.main.closed) { pod.rel = rel; pod.lap = rel > N / 2 ? -1 : 0; pod.prog = pod.lap * N + rel; }
       else { pod.rel = idx - this.td.startIdx; pod.prog = pod.rel; }
       this.pods.push(pod);
-      if (e.isPlayer) this.player = pod;
+      if (e.view) e.view.pod = pod;
     });
   }
 
@@ -342,65 +412,76 @@ export class Game {
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
     if (e.repeat) return;
     this.keys.add(e.code);
-    if (this.keymap.view.includes(e.code)) this.cycleCamera();
-    if (this.keymap.reset.includes(e.code)) { e.preventDefault(); this.resetPlayer(); } // (Backspace must not page back in the browser)
+    const kb = this.views.find(v => v.human.device.keyboard) ?? null; // (splitscreen: the keyboard belongs to one human)
+    if (kb && this.keymap.view.includes(e.code)) this.withView(kb, () => this.cycleCamera());
+    if (kb && this.keymap.reset.includes(e.code)) { e.preventDefault(); this.withView(kb, () => this.resetPlayer()); } // (Backspace must not page back in the browser)
     if (this.state === 'intro' && (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space')) { e.preventDefault(); this.beginRace(); return; }
     if (e.code === 'Escape' || e.code === 'KeyP') this.setPaused(!this.paused);
-    if (!this.paused) this.audio?.resume(); // (was unconditional: pressing Esc suspended the audio and resumed it right away)
+    if (!this.paused) for (const v of this.views) v.audio?.resume(); // (was unconditional: pressing Esc suspended the audio and resumed it right away)
   };
   onKeyUp = (e: KeyboardEvent) => { this.keys.delete(e.code); };
 
   /** Intro flight (2026-11-23): the camera flies along the track in a loop, the pods wait on the grid, until `beginRace`. */
   startIntro() {
     this.flight = buildIntroFlight(this.td); this.flightDist = 0; this.flightRoll = 0; this.state = 'intro';
-    this.audio?.setFlyover(true);
+    for (const v of this.views) v.audio?.setFlyover(true);
   }
   /** „Rennen starten": cut from the flight to the starting grid, countdown. Does nothing outside the intro (button, Enter, gamepad can all call it). */
   beginRace() {
     if (this.state !== 'intro' || this.paused) return;
-    this.state = 'countdown'; this.countdown = 4; this.lastBeep = -1; this.camInit = false; this.cover = 0;
-    this.prevStartBtn = true; this.prevResetBtn = true; this.prevCamBtn = true; // (the button that started the race is still held)
-    this.audio.setFlyover(false); this.audio.resume();
-    this.updateCamera(0.016); this.camera.fov = this.profile.gfx.fov; this.camera.updateProjectionMatrix();
+    this.state = 'countdown'; this.countdown = 4; this.lastBeep = -1;
+    if (this.split) this.resize(); // (splitscreen: the intro flight was full screen in view 1 – now the window is shared)
+    for (const v of this.views) this.withView(v, () => {
+      this.camInit = false; this.cover = 0;
+      this.prevStartBtn = true; this.prevResetBtn = true; this.prevCamBtn = true; // (the button that started the race is still held)
+      this.audio.setFlyover(false); this.audio.resume();
+      this.updateCamera(0.016); this.camera.fov = this.fovFor(this.profile.gfx.fov); this.camera.updateProjectionMatrix();
+    });
   }
+  /** the vertical field of view for the current view: in splitscreen a view wider than 16:9 keeps the horizontal view of 16:9 (session.ts) */
+  private fovFor(fov: number) { return this.split ? viewFov(fov, this.camera.aspect) : fov; }
   cycleCamera() { this.camMode = (this.camMode + 1) % CAMERA_NAMES.length; this.camInit = false; this.showMsg(CAMERA_NAMES[this.camMode], 1.2); }
   /** Reset key (2026-11-23): puts the player's pod back on the track – only while the race runs (`manualReset` in physics.ts). */
   resetPlayer() {
     if (this.paused || this.state !== 'race') return;
-    if (manualReset(this.player)) { this.stuckT = 0; this.stuckShown = true; this.showMsg('ZURÜCK AUF DIE STRECKE', 1.6); this.audio.beep(330, 0.18, 'triangle', 0.2); }
+    if (manualReset(this.player)) { this.cur.stuckT = 0; this.cur.stuckShown = true; this.showMsg('ZURÜCK AUF DIE STRECKE', 1.6); this.audio.beep(330, 0.18, 'triangle', 0.2); }
   }
   /** What the player has to press for a reset: the key, and the gamepad button when a gamepad is connected ('' = nothing is bound). */
   private resetHint() {
-    let pad = false; for (const g of navigator.getGamepads ? navigator.getGamepads() : []) if (g) { pad = true; break; }
-    const k = keysLabel(this.keymap.reset), b = padLabel(this.padmap.reset), ks = k === '—' ? '' : k, bs = pad && b !== '—' ? b : '';
+    let pad = false; for (const g of navigator.getGamepads ? navigator.getGamepads() : []) if (g && (!this.split || g.index === this.cur.human.device.pad)) { pad = true; break; }
+    const k = this.cur.human.device.keyboard ? keysLabel(this.keymap.reset) : '—', b = padLabel(this.padmap.reset), ks = k === '—' ? '' : k, bs = pad && b !== '—' ? b : '';
     return ks && bs ? `${ks} / ${bs}` : ks || bs;
   }
   /** Stuck or lost: after three seconds at walking pace or the wrong way round, the HUD names the reset key – once per episode. */
   private watchStuck(dt: number) {
-    const pl = this.player, lost = this.state === 'race' && pl.dead <= 0 && !pl.finished && (Math.hypot(pl.vel.x, pl.vel.z) < 6 || pl.wrongWay > 1.2);
-    if (!lost) { this.stuckT = 0; this.stuckShown = false; return; }
-    this.stuckT += dt;
-    if (this.stuckT > 3 && !this.stuckShown) { this.stuckShown = true; const h = this.resetHint(); if (h) this.showMsg(`${h} = ZURÜCK AUF DIE STRECKE`, 3.5); }
+    const pl = this.player, v = this.cur, lost = this.state === 'race' && pl.dead <= 0 && !pl.finished && (Math.hypot(pl.vel.x, pl.vel.z) < 6 || pl.wrongWay > 1.2);
+    if (!lost) { v.stuckT = 0; v.stuckShown = false; return; }
+    v.stuckT += dt;
+    if (v.stuckT > 3 && !v.stuckShown) { v.stuckShown = true; const h = this.resetHint(); if (h) this.showMsg(`${h} = ZURÜCK AUF DIE STRECKE`, 3.5); }
   }
-  showMsg(m: string, t = 2) { this.message = m; this.messageT = t; }
+  showMsg(m: string, t = 2) { this.cur.showMsg(m, t); }
+  /** a message for every human (start, weather, night) */
+  showAll(m: string, t = 2) { for (const v of this.views) v.showMsg(m, t); }
 
   setPaused(p: boolean) {
     if (this.state === 'loading' || this.state === 'post' && this.finishShown) return;
+    if (!p) this.pauseNote = '';
     this.paused = p; this.cb.onPause(p);
-    if (p) this.audio?.suspend(); else { this.audio?.resume(); this.lastT = performance.now(); this.prevStartBtn = true; this.prevResetBtn = true; this.prevCamBtn = true; } // (a button held while resuming is not a new press)
+    for (const v of this.views) {
+      if (p) v.audio?.suspend(); else { v.audio?.resume(); v.prevStartBtn = true; v.prevResetBtn = true; v.prevCamBtn = true; } // (a button held while resuming is not a new press)
+    }
+    if (!p) this.lastT = performance.now();
   }
 
   resize() {
     if (!this.renderer) return;
     const w = Math.max(1, this.container.clientWidth), h = Math.max(1, this.container.clientHeight);
-    this.renderer.setPixelRatio(this.computePixelRatio(w, h));
-    this.renderer.setSize(w, h); this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
-    const pr = this.renderer.getPixelRatio();
-    this.post?.setSize(w * pr, h * pr); this.particles?.setScale(h * pr);
+    this.layoutViews(w, h); // (the particles' size cap follows the view's height: set per view in `render`)
   }
 
+  /** Input of the current view's human: its keyboard (if it has it) and its gamepad. Single player: keyboard and the first gamepad found. */
   readInput() {
-    const k = this.keys; const inp = this.player.input;
+    const v = this.cur, dev = v.human.device, k = v.human.device.keyboard ? this.keys : NO_KEYS; const inp = this.player.input;
     // Session 10 layout: WASD drive · Space air brake / slide · Shift boost · arrows = attitude (←/→ 90° roll, ↑ dive, ↓ lift)
     const km = this.keymap; const on = (a: Action) => { const c = km[a]; for (let i = 0; i < c.length; i++) if (k.has(c[i])) return 1; return 0; };
     let steer = on('right') - on('left');
@@ -412,8 +493,10 @@ export class Game {
     let roll = on('rollRight') - on('rollLeft');
     let pitch = on('pitchUp') - on('pitchDown');
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
+    // splitscreen: a human whose gamepad is gone pauses the race (it comes back with the same index when it is plugged in again)
+    if (this.split && dev.pad !== null && !pads[dev.pad]?.connected) { if (!this.paused && this.state !== 'post') { this.pauseNote = `Gamepad von ${v.human.name} getrennt – wieder anschließen, dann „Weiter".`; this.setPaused(true); } return; }
     for (const gp of pads) {
-      if (!gp) continue;
+      if (!gp || (this.split && gp.index !== dev.pad)) continue;
       // Session 16: rebindable gamepad mapping (keymap.ts → PadMap); analog triggers / sticks stay analog
       const pm = this.padmap, pv = (a: Action) => padValue(gp, pm[a]);
       const st = pv('right') - pv('left'); if (Math.abs(st) > 0.02) steer = st;
@@ -456,14 +539,17 @@ export class Game {
       this.countdown -= dt;
       const c = Math.ceil(this.countdown);
       if (c !== this.lastBeep && c <= 3 && c >= 1) { this.audio.beep(440, 0.25, 'square', 0.25); this.lastBeep = c; }
-      if (this.countdown <= 0) { this.state = 'race'; this.audio.beep(880, 0.6, 'square', 0.3); this.showMsg('LOS!', 1.2); for (const p of this.pods) p.lapStart = 0; }
+      if (this.countdown <= 0) { this.state = 'race'; this.audio.beep(880, 0.6, 'square', 0.3); this.showAll('LOS!', 1.2); for (const p of this.pods) p.lapStart = 0; }
     } else this.raceTime += dt;
 
     if (this.state === 'intro') { /* the pods wait; the overlay's button, Enter and the gamepad's Start / A end the intro (RaceView, onKey, usePadNav) */ }
-    else if (this.player.finished || this.state === 'post') { if (!this.player.ai) this.player.ai = { skill: 0.9, speedF: 0.9, lineOff: 0, takeShortcut: false, boostUntil: 0, repairMode: false, noiseT: 0, rubber: 1 }; }
-    else this.readInput();
+    else for (const v of this.views) { // (a human who is home – or still flying when the race is over – is flown by the autopilot)
+      if (v.pod.finished || this.state === 'post') { if (!v.pod.ai) v.pod.ai = AUTO_PILOT(); }
+      else this.withView(v, () => this.readInput());
+    }
+    const humans = this.humans;
     for (const p of this.pods) {
-      if (p.ai && (!p.isPlayer || p.finished)) aiInputs(p, this.td, this.pods, this.raceTime, p.isPlayer ? null : this.player);
+      if (p.ai && (!p.isPlayer || p.finished || this.state === 'post')) aiInputs(p, this.td, this.pods, this.raceTime, p.isPlayer ? null : humans);
       if (frozen) p.input.boost = false;
     }
     // physics substeps
@@ -487,21 +573,21 @@ export class Game {
         const P = podParams(p);
         if (p.invuln <= 0) applyDamage(p, 'both', 12 * dt * P.sturdy, 'heat');
         p.heat = Math.min(1, p.heat + 0.55 * dt); p.vel.y += 28 * dt; p.shake = Math.min(1, p.shake + dt * 1.5);
-        if (p.isPlayer && this.messageT <= 0) this.showMsg(this.td.def.theme === 'lava' ? 'LAVA-SCHLOT!' : 'GEYSIR!', 0.8);
+        const pv = this.viewOf(p); if (pv && pv.messageT <= 0) pv.showMsg(this.td.def.theme === 'lava' ? 'LAVA-SCHLOT!' : 'GEYSIR!', 0.8);
       }
     }
     // set pieces
     for (const f of this.world.setPieces.update(this.clock, this.raceTime, this.pods, dt, frozen)) {
-      const d = Math.hypot(f.x - this.player.pos.x, f.z - this.player.pos.z);
-      if (f.type === 'dust') {
-        if (d < 340) this.particles.dust(this.tmpV.set(f.x, f.y, f.z), ZERO, this.dustCol, 18);
-        if (d < 140) { this.player.shake = Math.min(1, this.player.shake + 0.55 * (1 - d / 140)); this.audio.hit(34 * (1 - d / 140)); }
-      } else if (f.type === 'slam') {
-        if (d < 165) { this.player.shake = Math.min(1, this.player.shake + 0.25 * (1 - d / 165)); this.audio.gateSlam(1 - d / 165); }
-      } else if (f.type === 'ice') {
-        if (d < 380) this.particles.dust(this.tmpV.set(f.x, f.y, f.z), ZERO, C_ICE, 22);
-        if (d < 600) this.showMsg('EISBRUCH!', 2);
-      } else if (f.type === 'collapse' && d < 600) this.showMsg('STEINSCHLAG!', 2);
+      let dMin = Infinity; // (the dust is thrown once; shake, sound and message go to every human close enough)
+      for (const v of this.views) this.withView(v, () => {
+        const d = Math.hypot(f.x - this.player.pos.x, f.z - this.player.pos.z); dMin = Math.min(dMin, d);
+        if (f.type === 'dust') { if (d < 140) { this.player.shake = Math.min(1, this.player.shake + 0.55 * (1 - d / 140)); this.audio.hit(34 * (1 - d / 140)); } }
+        else if (f.type === 'slam') { if (d < 165) { this.player.shake = Math.min(1, this.player.shake + 0.25 * (1 - d / 165)); this.audio.gateSlam(1 - d / 165); } }
+        else if (f.type === 'ice') { if (d < 600) this.showMsg('EISBRUCH!', 2); }
+        else if (f.type === 'collapse' && d < 600) this.showMsg('STEINSCHLAG!', 2);
+      });
+      if (f.type === 'dust' && dMin < 340) this.particles.dust(this.tmpV.set(f.x, f.y, f.z), ZERO, this.dustCol, 18);
+      else if (f.type === 'ice' && dMin < 380) this.particles.dust(this.tmpV.set(f.x, f.y, f.z), ZERO, C_ICE, 22);
     }
     // deaths / finish
     for (const p of this.pods) {
@@ -511,22 +597,28 @@ export class Game {
         if (done) {
           p.finished = true; p.finishTime = this.raceTime;
           if (!this.td.main.closed) p.lapTimes.push(this.raceTime);
-          if (p.isPlayer) { this.state = 'post'; this.postTimer = 0; const place = this.pods.filter(q => q.finished).length; this.showMsg(place === 1 ? 'SIEG!' : `ZIEL – Platz ${place}`, 5); this.audio.beep(660, 0.8, 'triangle', 0.3); }
+          const pv = this.viewOf(p);
+          if (pv) { const place = this.pods.filter(q => q.finished).length; pv.showMsg(place === 1 ? 'SIEG!' : `ZIEL – Platz ${place}`, 5); pv.audio.beep(660, 0.8, 'triangle', 0.3); }
         }
       }
-      if (p.isPlayer && this.td.main.closed && p.lapTimes.length && p.lapTimes.length !== (p as unknown as { _lt?: number })._lt) {
-        (p as unknown as { _lt?: number })._lt = p.lapTimes.length;
-        if (!p.finished) this.showMsg(p.lap === this.profile.race.laps - 1 ? 'LETZTE RUNDE!' : `Runde ${p.lap + 1}`, 2);
+      const pv = p.isPlayer && this.td.main.closed ? this.viewOf(p) : null;
+      if (pv && p.lapTimes.length && p.lapTimes.length !== pv.lapsShown) {
+        pv.lapsShown = p.lapTimes.length;
+        if (!p.finished) pv.showMsg(p.lap === this.profile.race.laps - 1 ? 'LETZTE RUNDE!' : `Runde ${p.lap + 1}`, 2);
       }
     }
+    // the race is over when every human is home – splitscreen: at the latest SPLIT_GRACE s after the first (session.ts)
+    if (this.state === 'race' && raceOver(humans, this.raceTime)) { this.state = 'post'; this.postTimer = 0; }
     // standings (in-place place calculation without cloning array unless finishing/HUD)
-    let playerRank = 1;
-    for (let i = 0; i < this.pods.length; i++) {
-      const q = this.pods[i]; if (q === this.player) continue;
-      const ahead = (q.finished && this.player.finished) ? q.finishTime < this.player.finishTime : q.finished ? true : this.player.finished ? false : q.prog > this.player.prog;
-      if (ahead) playerRank++;
+    for (const me of humans) {
+      let rank = 1;
+      for (let i = 0; i < this.pods.length; i++) {
+        const q = this.pods[i]; if (q === me) continue;
+        const ahead = (q.finished && me.finished) ? q.finishTime < me.finishTime : q.finished ? true : me.finished ? false : q.prog > me.prog;
+        if (ahead) rank++;
+      }
+      me.place = rank;
     }
-    this.player.place = playerRank;
 
     if (this.state === 'post') {
       this.postTimer += dt;
@@ -539,12 +631,13 @@ export class Game {
       }
     }
 
-    this.updateCamera(dt);
+    for (const v of this.views) if (v.shown) this.withView(v, () => this.updateCamera(dt));
     this.updateVisuals(dt);
     this.updateLights(); this.updateShields(dt);
     this.particles.update(dt, this.camera.position, this.clock); this.debris.update(dt); this.scrap.update(dt);
+    for (const v of this.views) v.trackCam(dt);
     { // tracks in loose ground: the flat stripes (groundTracks.ts) and, with the dynamic ground, their relief around the camera (sandDeck.ts)
-      const sand = this.world.sand;
+      const sand = this.world.sand; // (splitscreen: no dynamic ground – Game.splitGfx)
       if (sand) sand.follow(this.camera, this.tracks?.layer ?? null, this.clock);
       if (this.tracks) { if (this.state === 'race' || this.state === 'post') this.tracks.layer.step(this.pods, this.td, this.clock, sand?.sink); this.tracks.update(this.clock); }
       if (sand) sand.settle(dt, this.sandLife);
@@ -555,11 +648,15 @@ export class Game {
     }
     this.world.setLight(this.lightLevel); this.world.update(this.clock, this.camera.position, this.pods);
     this.sky.uniforms.time.value = this.clock;
-    this.weather.update(dt, this.clock, this.camera, frozen, v => this.audio.thunder(v), near => { if (near > 0.5) this.player.shake = Math.min(1, this.player.shake + (near - 0.5) * 0.9); });
-    { // roof over the viewer (the player – in the intro the flying camera): fades rain, lens drops, rain audio
-      const pl = this.player, fly = this.state === 'intro', ps = fly ? this.td.main.samples[this.flight!.sampleAt(this.flightDist)] : this.td.paths[pl.path].samples[pl.idx];
-      this.cover += ((ps && ps.roof > 0 && (fly || !pl.upper) ? 1 : 0) - this.cover) * Math.min(1, dt * 5); this.particles.setAmbientFade(1 - this.cover);
+    { // lightning and gust sheets are placed round one camera: in splitscreen the views take turns, frame by frame
+      const wv = this.views[this.split ? this.frameNo++ % this.views.length : 0];
+      this.weather.update(dt, this.clock, wv.camera, frozen, vol => this.views[0].audio.thunder(vol), near => { if (near > 0.5) for (const v of this.views) v.pod.shake = Math.min(1, v.pod.shake + (near - 0.5) * 0.9); });
     }
+    for (const v of this.views) { // roof over the viewer (the player – in the intro the flying camera): fades rain, lens drops, rain audio
+      const pl = v.pod, fly = this.state === 'intro', ps = fly ? this.td.main.samples[this.flight!.sampleAt(this.flightDist)] : this.td.paths[pl.path].samples[pl.idx];
+      v.cover += ((ps && ps.roof > 0 && (fly || !pl.upper) ? 1 : 0) - v.cover) * Math.min(1, dt * 5);
+    }
+    this.particles.setAmbientFade(1 - this.cover);
     this.applyEnv(dt);
     { // drifting sand (terrainMaterial.ts `driftVeil`): the veils travel with the wind – faster and thicker in a storm, in pulses with
       // the gusts, hardly any under a roof
@@ -568,56 +665,65 @@ export class Game {
       DRIFT.shift.value.x += WIND_DIR[0] * v; DRIFT.shift.value.y += WIND_DIR[1] * v;
       SWELL.amp.value = Math.min(1.1, 0.6 + 0.5 * w + 0.15 * this.env.gustAmt); // the swell of open water (terrainMaterial.ts `swellWaves`): higher in wind
     }
-    if (this.env.wind > 0.6 && this.cover < 0.5 && this.state === 'race') this.player.shake = Math.max(this.player.shake, this.weather.gust * (this.env.wind - 0.5) * 0.22); // storm gusts buffet the pod
-    this.updateLens(dt); this.watchStuck(dt);
-    if (this.messageT > 0) this.messageT -= dt; if (this.ramT > 0) this.ramT -= dt;
-    this.flash = Math.max(0, this.flash - dt * 2);
+    for (const v of this.views) this.withView(v, () => {
+      if (this.env.wind > 0.6 && this.cover < 0.5 && this.state === 'race') this.player.shake = Math.max(this.player.shake, this.weather.gust * (this.env.wind - 0.5) * 0.22); // storm gusts buffet the pod
+      this.updateLens(dt); this.watchStuck(dt);
+      if (this.messageT > 0) this.messageT -= dt; if (this.ramT > 0) this.ramT -= dt;
+      this.flash = Math.max(0, this.flash - dt * 2);
+      this.updateAudio(dt);
+    });
 
-    // audio
+    this.hudTimer += dt;
+    if (this.hudTimer > 0.085) { this.hudTimer = 0; for (const v of this.views) this.withView(v, () => this.cb.onHud(this.hud(), v.index)); }
+    this.mapTimer += dt;
+    if (this.mapTimer > 0.065) { this.mapTimer = 0; for (const v of this.views) this.withView(v, () => this.drawMinimap()); }
+  }
+
+  /** The current view's sound: its own engine, hits, boost alarm. World, weather, the Gegner and the countdown play in view 1 only
+   *  (splitscreen: one `AudioFX` per view, plan 2026-12-12). */
+  private updateAudio(dt: number) {
+    const v = this.cur, world = v.index === 0;
     const fly = this.state === 'intro', pp = fly ? this.camera.position : this.player.pos; // the listener: the player's pod – in the intro the flying camera
     let nd = 1e9, os = 0, pack = 0, rvx = 0, rvz = 0;
     for (const p of this.pods) if (p !== this.player && p.dead <= 0) { const d = p.pos.distanceTo(pp); if (d < 70) pack++; if (d < nd) { nd = d; os = Math.hypot(p.vel.x, p.vel.z); rvx = p.vel.x; rvz = p.vel.z; } }
     { // rival audio: Doppler from the closing speed, pack rumble, fly-by whoosh when a pod shoots past within 17 m
-      const cl = dt > 1e-4 && this.prevNd < 1e8 && nd < 1e8 ? Math.max(-80, Math.min(80, (this.prevNd - nd) / dt)) : 0;
-      this.closing += (cl - this.closing) * Math.min(1, dt * 6); this.prevNd = nd; this.audio.setRivals(this.closing, pack);
-      if (nd < 17 && this.clock > this.flybyT) { const rel = Math.hypot(rvx - this.player.vel.x, rvz - this.player.vel.z); if (rel > 9) { this.audio.flyby(Math.min(1, rel / 38) * (1 - nd / 24)); this.flybyT = this.clock + 1.4; } }
+      const cl = dt > 1e-4 && v.prevNd < 1e8 && nd < 1e8 ? Math.max(-80, Math.min(80, (v.prevNd - nd) / dt)) : 0;
+      v.closing += (cl - v.closing) * Math.min(1, dt * 6); v.prevNd = nd; this.audio.setRivals(world ? v.closing : 0, world ? pack : 0);
+      if (nd < 17 && this.clock > v.flybyT) { const rel = Math.hypot(rvx - this.player.vel.x, rvz - this.player.vel.z); if (rel > 9) { this.audio.flyby(Math.min(1, rel / 38) * (1 - nd / 24)); v.flybyT = this.clock + 1.4; } }
     }
     let geyserW = 0, rotorW = 0, rotorHz = 2;
-    for (const hz of this.td.hazards) {
-      if (hz.state <= 0) continue;
-      const d = Math.hypot(hz.x - pp.x, hz.z - pp.z);
-      if (d < 130) geyserW = Math.max(geyserW, (1 - d / 130) * (hz.state >= 1 ? 1 : 0.35));
-    }
-    for (const cs of this.world.cascades) {
-      const d = Math.hypot(cs.x - pp.x, cs.z - pp.z);
-      if (d < 135) geyserW = Math.max(geyserW, (1 - d / 135) * 0.72);
-    }
-    for (const sp of this.td.setPieces) {
-      if (sp.type !== 'rotor' && sp.type !== 'bridge') continue;
-      const d = Math.hypot(sp.x - pp.x, sp.z - pp.z);
-      if (d < 145) {
-        const w = 1 - d / 145;
-        if (w > rotorW) { rotorW = w; rotorHz = sp.type === 'rotor' ? (Math.abs(sp.speed) * sp.arms) / (Math.PI * 2) * 2.2 : 1.4; }
+    if (world) {
+      for (const hz of this.td.hazards) {
+        if (hz.state <= 0) continue;
+        const d = Math.hypot(hz.x - pp.x, hz.z - pp.z);
+        if (d < 130) geyserW = Math.max(geyserW, (1 - d / 130) * (hz.state >= 1 ? 1 : 0.35));
       }
+      for (const cs of this.world.cascades) {
+        const d = Math.hypot(cs.x - pp.x, cs.z - pp.z);
+        if (d < 135) geyserW = Math.max(geyserW, (1 - d / 135) * 0.72);
+      }
+      for (const sp of this.td.setPieces) {
+        if (sp.type !== 'rotor' && sp.type !== 'bridge') continue;
+        const d = Math.hypot(sp.x - pp.x, sp.z - pp.z);
+        if (d < 145) {
+          const w = 1 - d / 145;
+          if (w > rotorW) { rotorW = w; rotorHz = sp.type === 'rotor' ? (Math.abs(sp.speed) * sp.arms) / (Math.PI * 2) * 2.2 : 1.4; }
+        }
+      }
+      this.world.nearAudio(pp, this.lifeAudio);
     }
-    this.world.nearAudio(pp, this.lifeAudio);
-    const wa = this.worldAudio;
-    wa.themeId = this.td.def.theme; wa.geyser = geyserW; wa.rotor = rotorW; wa.rotorHz = rotorHz;
-    wa.bird = this.lifeAudio.bird; wa.herd = this.lifeAudio.herd; wa.crawler = this.lifeAudio.crawler;
+    const wa = world ? this.worldAudio : QUIET_WORLD;
+    if (world) { wa.themeId = this.td.def.theme; wa.geyser = geyserW; wa.rotor = rotorW; wa.rotorHz = rotorHz; wa.bird = this.lifeAudio.bird; wa.herd = this.lifeAudio.herd; wa.crawler = this.lifeAudio.crawler; }
     {
       const pl = this.player, ps = fly ? this.td.main.samples[this.flight!.sampleAt(this.flightDist)] : this.td.paths[pl.path].samples[pl.idx];
       const enc = ps ? (ps.roof > 0 ? 1 : (ps.hL > 0 ? 0.35 : 0) + (ps.hR > 0 ? 0.35 : 0)) : 0; // tunnel / canyon walls → slap-back echo
-      this.audio.setEnv(pl.sliding ? 1 : 0, enc, this.env.rain * (1 - 0.85 * this.cover), Math.min(1, this.env.wind * (0.55 + 0.45 * this.weather.gust) + (this.env.gust !== 'none' ? 0.15 : 0)));
+      this.audio.setEnv(pl.sliding ? 1 : 0, enc, world ? this.env.rain * (1 - 0.85 * this.cover) : 0, world ? Math.min(1, this.env.wind * (0.55 + 0.45 * this.weather.gust) + (this.env.gust !== 'none' ? 0.15 : 0)) : 0);
       const rc = Math.abs(pl.rollCtl ?? 0); if (rc > 0.5 && this.prevRoll <= 0.5) this.audio.whoosh(); this.prevRoll = rc;
     }
     { const pl = this.player; this.audio.setBoostAlarm(this.state === 'race' ? boostAlarmLevel(pl.heat, pl.boosting, pl.overT ?? 0, pl.overheat) : 0); } // warning tone: the boost is close to its maximum
-    this.audio.update(fly ? this.flightSpeed * 0.87 : Math.hypot(this.player.vel.x, this.player.vel.z), fly ? 0 : this.player.input.throttle, !fly && this.player.boosting, nd, os, wa, dt);
-
-    this.hudTimer += dt;
-    if (this.hudTimer > 0.085) { this.hudTimer = 0; this.cb.onHud(this.hud()); }
-    this.mapTimer += dt;
-    if (this.mapTimer > 0.065) { this.mapTimer = 0; this.drawMinimap(); }
+    this.audio.update(fly ? this.flightSpeed * 0.87 : Math.hypot(this.player.vel.x, this.player.vel.z), fly ? 0 : this.player.input.throttle, !fly && this.player.boosting, world ? nd : 1e9, os, wa, dt);
   }
+
 
   podCollisions() { collidePods(this.pods, this.raceTime, this.td); }
 
@@ -625,7 +731,39 @@ export class Game {
     this.particles.setFrameDt(dt);
     // 2026-12-05: the billows of dust and smoke are shaded by the sun – as far as there is direct light (not at night, in a storm, under a roof)
     this.particles.setLight(this.sunDir, (this.sunBaseI - 0.9) / 1.8 * (1 - this.cover));
-    const camPos = this.camera.position;
+    // (splitscreen: what is spawned ahead of the player is spawned ahead of every human; distances count to the nearest camera)
+    for (const view of this.views) this.withView(view, () => this.aheadOfPlayer(dt));
+    for (let i = 0; i < this.world.emitters.length; i++) {
+      const e = this.world.emitters[i];
+      if (this.camDist2(e.x, e.z) < 420 * 420) this.particles.vent(this.tmpV.set(e.x, e.y, e.z), e.type);
+    }
+    for (let i = 0; i < this.td.hazards.length; i++) {
+      const hz = this.td.hazards[i]; if (hz.state <= 0) continue;
+      if (this.camDist2(hz.x, hz.z) > 320 * 320) continue;
+      if (hz.state >= 1) {
+        for (let k = 0; k < 2; k++) this.particles.fire(this.tmpV.set(hz.x + (Math.random() - 0.5) * hz.r, hz.y + 0.5, hz.z + (Math.random() - 0.5) * hz.r), this.tmpV2.set(0, 60, 0));
+        if (Math.random() < 0.25) this.particles.smoke(this.tmpV.set(hz.x, hz.y + 4, hz.z), this.tmpV2.set(0, 20, 0), 0.6);
+      } else if (Math.random() < 0.2) this.particles.sparks(this.tmpV.set(hz.x, hz.y + 0.4, hz.z), UP, ZERO, 2);
+    }
+
+    for (let pi = 0; pi < this.pods.length; pi++) {
+      const p = this.pods[pi];
+      const dist = this.camDist(p.pos);
+      const near = dist < 340;
+      const pv = this.viewOf(p); // (a human's events go to its own view: sound, message, hit marks, ram display)
+      if (p.events.length) { if (pv) this.withView(pv, () => this.podEvents(p, dist, near)); else this.podEvents(p, dist, near); }
+      p.events.length = 0;
+      this.podLook(p, dist);
+    }
+  }
+
+  /** distance from a point to the nearest camera of any view */
+  private camDist(q: THREE.Vector3) { let d = Infinity; for (const v of this.views) d = Math.min(d, v.camera.position.distanceTo(q)); return d; }
+  /** paint of a pod: a human's own, a Gegner's factory colours */
+  private colorsOf(p: PodState): [string, string, string] | string[] { return this.viewOf(p)?.human.custom.colors ?? p.def.colors; }
+
+  /** Particles spawned ahead of the current view's player: star dust in a zero-G tube, motes in a mine, rain bursting on the road. */
+  private aheadOfPlayer(dt: number) {
     // Session 16 – zero-G: drifting star dust in the tube streaks past the camera (sense of speed and of floating)
     { const pl = this.player;
       if (pl.zeroG && dt > 0) {
@@ -660,24 +798,11 @@ export class Game {
         this.particles.splash(this.tmpV.set(x, roadSurfaceAt(path, k, x, z).y + 0.07, z), this.methaneSpray ?? undefined);
       }
     }
-    for (let i = 0; i < this.world.emitters.length; i++) {
-      const e = this.world.emitters[i];
-      const dx = e.x - camPos.x, dz = e.z - camPos.z;
-      if (dx * dx + dz * dz < 420 * 420) this.particles.vent(this.tmpV.set(e.x, e.y, e.z), e.type);
-    }
-    for (let i = 0; i < this.td.hazards.length; i++) {
-      const hz = this.td.hazards[i]; if (hz.state <= 0) continue;
-      const dx = hz.x - camPos.x, dz = hz.z - camPos.z; if (dx * dx + dz * dz > 320 * 320) continue;
-      if (hz.state >= 1) {
-        for (let k = 0; k < 2; k++) this.particles.fire(this.tmpV.set(hz.x + (Math.random() - 0.5) * hz.r, hz.y + 0.5, hz.z + (Math.random() - 0.5) * hz.r), this.tmpV2.set(0, 60, 0));
-        if (Math.random() < 0.25) this.particles.smoke(this.tmpV.set(hz.x, hz.y + 4, hz.z), this.tmpV2.set(0, 20, 0), 0.6);
-      } else if (Math.random() < 0.2) this.particles.sparks(this.tmpV.set(hz.x, hz.y + 0.4, hz.z), UP, ZERO, 2);
-    }
+  }
 
-    for (let pi = 0; pi < this.pods.length; pi++) {
-      const p = this.pods[pi]; const v = p.visual!;
-      const dist = p.pos.distanceTo(camPos);
-      const near = dist < 340;
+  /** What a pod's events of this frame show and sound like (a human's: in its own view – `cur`). */
+  private podEvents(p: PodState, dist: number, near: boolean) {
+    const v = p.visual!;
       for (let ei = 0; ei < p.events.length; ei++) {
         const e = p.events[ei];
         this.tmpV.set(e.x, e.y, e.z);
@@ -706,7 +831,7 @@ export class Game {
         } else if (e.type === 'land') { if (near) this.particles.dust(this.tmpV, p.vel, this.dustCol, 8); if (p.isPlayer) this.audio.hit(e.strength * 0.5); }
         else if (e.type === 'explode') {
           if (dist < 480) { // the pod flies apart in its own colours
-            this.particles.explosion(this.tmpV); const cols = p.isPlayer ? this.profile.custom[p.def.id].colors : p.def.colors;
+            this.particles.explosion(this.tmpV); const cols = this.colorsOf(p);
             this.scrap.spawn(e.x, e.y, e.z, p.groundY, p.vel, this.tmpC.set(cols[0]), 2.6, 9); this.scrap.spawn(e.x, e.y, e.z, p.groundY, p.vel, this.tmpC.set(cols[1]), 2.6, 7);
           }
           if (p.isPlayer) { this.audio.boom(); this.flash = 0.8; this.showMsg('TRIEBWERK ZERSTÖRT!', 2.5); } else if (near) this.audio.hit(40);
@@ -722,17 +847,20 @@ export class Game {
           v.setParts(p.parts ?? 0); bodyToWorld(p, v.body.position.z, v.partBody(e.part ?? 0, this.tmpV));
           if (p.isPlayer || dist < 120) { // sparks and a few plates in the pod's second colour where the part sat (Gegner: only close by)
             this.particles.sparks(this.tmpV, UP, p.vel, 14);
-            this.scrap.spawn(this.tmpV.x, this.tmpV.y, this.tmpV.z, p.groundY, p.vel, this.tmpC.set((p.isPlayer ? this.profile.custom[p.def.id].colors : p.def.colors)[1]), 0.9, 4);
+            this.scrap.spawn(this.tmpV.x, this.tmpV.y, this.tmpV.z, p.groundY, p.vel, this.tmpC.set(this.colorsOf(p)[1]), 0.9, 4);
           }
           if (p.isPlayer) { this.audio.hit(48); this.audio.beep(196, 0.22, 'sawtooth', 0.16); p.shake = Math.min(1, p.shake + 0.35); this.showMsg(lostMessage(damageModel(p.def.id).parts[e.part ?? 0]), 2.2); }
           else if (dist < 120) this.audio.hit(18);
         }
       }
-      p.events.length = 0;
+  }
 
+  /** The model of a pod placed for this frame, and what it throws (exhaust, wakes, smoke, slide plume). */
+  private podLook(p: PodState, dist: number) {
+      const v = p.visual!;
       const alive = p.dead <= 0 && !(p.invuln > 0 && Math.floor(this.clock * 12) % 2 === 0);
       v.group.visible = alive && (p.isPlayer || dist < 520);
-      if (!v.group.visible) continue;
+      if (!v.group.visible) return;
       if (!p.isPlayer) v.setDistance(dist);
       v.group.position.copy(p.pos);
       v.group.rotation.set(0, p.yaw, 0);
@@ -744,7 +872,7 @@ export class Game {
       v.update(this.clock, p.input.throttle, p.boosting ? 1 : 0, p.airbraking ? 1 : 0, p.hpL / 100, p.hpR / 100, p.heat + (p.overT ?? 0) / 3 * 0.25); // overdrive pushes the glow past the limit (yellow-white)
 
       // Skip exhaust/dust particle spawning while stationary on countdown grid; keep rival trails super clean for visibility!
-      if (this.state === 'countdown' || this.state === 'intro') continue;
+      if (this.state === 'countdown' || this.state === 'intro') return;
       const emitScale = p.isPlayer ? 0.85 : (dist > 16 && dist < 68) ? (1 - dist / 68) * 0.22 : 0;
       // a damaged Gegner smokes wherever the player can see it – also right beside the player's pod (2026-11-25: the smoke began
       // below 40 % and only 22–62 m from the camera, so a Gegner the player had just rammed never showed anything)
@@ -754,10 +882,10 @@ export class Game {
         // 2026-12-05 – everything a Gegner throws is spawned 16 … 62 m from the camera only (the gate above). Moon dust is seen from
         // afar: over regolith its wake goes on out to 260 m (particles.ts → moonWakeFar)
         if (!p.isPlayer && dist > 60 && moonWakeFar(dist, surfaceOf(this.td.paths[p.path].samples[p.idx]?.surf).id === 'regolith', this.particles.fine) > 0) this.podWake(p, dist, sp);
-        continue;
+        return;
       }
       const back = this.tmpV2.set(-Math.sin(p.yaw), 0, -Math.cos(p.yaw));
-      const glowHex = p.isPlayer ? this.profile.custom[p.def.id].colors[2] : p.def.colors[2];
+      const glowHex = this.colorsOf(p)[2];
       this.tmpC.set(glowHex).multiplyScalar(0.88);
       const sy = Math.sin(p.yaw), cy = Math.cos(p.yaw), bz = v.body.position.z;
       const rivalVis = p.isPlayer ? 1 : 0.32, roofed = (this.td.paths[p.path]?.samples[p.idx]?.roof ?? 0) > 0;
@@ -792,7 +920,6 @@ export class Game {
       if (p.repairing && p.isPlayer && this.particles.chance(0.26)) {
         this.particles.sparks(this.tmpV.set(p.pos.x, p.pos.y + 0.9, p.pos.z), UP, p.vel, 3);
       }
-    }
   }
 
   /** The two wakes a pod drags from under its engines (spray on a wet road and over water, moon dust over regolith, embers over lava);
@@ -812,10 +939,10 @@ export class Game {
     const powder = snowOn ? 0.5 + 1.5 * plough : 1;
     const sfw = surfaceOf(smp?.surf), wk = sfw.liquid && sfw.liquid !== 'lava' && sfw.liquid !== 'methane' ? 'spray' : sfw.wake === 'spray' ? 'dust' : sfw.wake, wkCol = this.wakeColor(sfw);
     { // 2026-11-23 (user): spray reaches the lens without rain – from the player's own wake and from a pod close ahead (surfaces.ts)
-      const lake = splashes(sfw), pl = this.player;
-      if (lake || wet) {
-        const ax = p.pos.x - pl.pos.x, az = p.pos.z - pl.pos.z, fX = Math.sin(pl.yaw), fZ = Math.cos(pl.yaw);
-        this.lensSplashIn = Math.max(this.lensSplashIn, lensSpray(lake, wet ? this.wet : 0, sp, p.isPlayer ? null : ax * fX + az * fZ, ax * fZ - az * fX));
+      const lake = splashes(sfw);
+      if (lake || wet) for (const view of this.views) { // (every human's lens: its own wake, and a pod close ahead of it)
+        const pl = view.pod, ax = p.pos.x - pl.pos.x, az = p.pos.z - pl.pos.z, fX = Math.sin(pl.yaw), fZ = Math.cos(pl.yaw);
+        view.lensSplashIn = Math.max(view.lensSplashIn, lensSpray(lake, wet ? this.wet : 0, sp, p === pl ? null : ax * fX + az * fZ, ax * fZ - az * fX));
       }
     }
     // (2026-12-05) the wake leaves along the road, not level: on a climb of 11 % the dust flew into the rising ground
@@ -855,8 +982,9 @@ export class Game {
   // (SSR is NOT live: it adds two render targets to the scene pass; pipelines compiled for the old attachment layout become invalid on WebGPU)
   private static readonly POST_KEYS: (keyof GfxSettings)[] = ['bloom', 'bloomStrength', 'ao', 'godRays', 'motionBlur', 'cinematic', 'aa', 'lensFx', 'weatherFx'];
   applyLiveGfx(g: GfxSettings, volume?: number) {
+    if (this.split) g = Game.splitGfx(g);
     const prev = this.profile.gfx; this.profile = { ...this.profile, gfx: g, volume: volume ?? this.profile.volume };
-    if (volume !== undefined) this.audio?.setVolume(volume);
+    if (volume !== undefined) for (const v of this.views) v.audio?.setVolume(volume);
     if (!this.renderer || !this.world || !this.weather || !this.post) return;
     if (g.renderScale !== prev.renderScale) this.resize();
     this.world.setLodBias(g.lodBias ?? 1); setPodLodScale(g.podDetail ?? 1);
@@ -872,7 +1000,7 @@ export class Game {
       if (on) { this.sunShadow.setQuality(g.shadows); this.sun.shadow.map?.dispose(); (this.sun.shadow as unknown as { map: unknown }).map = null; this.world.setShadowReach(this.sunShadow.reach); }
     }
     // rebuild the post-processing chain with the new options (the sun shafts: volumetrics step 3, and only with sun shadows)
-    if (Game.POST_KEYS.some(k => g[k] !== prev[k]) || shaftsOn(g) !== shaftsOn(prev)) this.rebuildPost(g, prev.ssr && g.ssr);
+    if (Game.POST_KEYS.some(k => g[k] !== prev[k]) || shaftsOn(g) !== shaftsOn(prev)) for (const v of this.views) this.withView(v, () => this.rebuildPost(g, prev.ssr && g.ssr));
   }
   /** The post-processing chain built anew while the race runs. `ssr` = whether the scene pass keeps its reflection targets (not live). */
   private rebuildPost(g: GfxSettings, ssr: boolean) {
@@ -911,7 +1039,7 @@ export class Game {
       this.setSunDir(s.dir[0], s.dir[1], s.dir[2]);
       e.rain = s.rain; e.lightning = s.lightning; e.wind = s.wind; e.flare = s.flare; e.dark = s.dark; e.gustAmt = s.gustAmt; e.volFog = s.volFog; e.grip = s.grip;
       this.gripMul = this.baseGrip * s.grip; e.heat = s.heat; this.heatMul = s.heat;
-      if (this.post) { this.post.lens.rain.value = s.rain; this.post.lens.sunColor?.value.setRGB(s.sun[0], s.sun[1], s.sun[2], S); }
+      for (const v of this.views) if (v.post) { v.post.lens.rain.value = s.rain; v.post.lens.sunColor?.value.setRGB(s.sun[0], s.sun[1], s.sun[2], S); }
       this.particles?.setAmbientAmount(s.amb / b.ambMax * this.wxQ);
       this.wetTarget = b.rainRoad ? s.wet : 1;
       const k = Math.max(0, Math.min(1, (s.rain - 0.1) / 0.3));
@@ -920,10 +1048,10 @@ export class Game {
       this.particles?.setAmbientLight(this.snowLight); // … and of the flakes that fall
       this.lightLevel = Math.max(0, Math.min(1, (s.dark - 0.35) / 0.2));
       if (this.envInit && this.state === 'race' && this.messageT <= 0) {
-        if (s.sev > 0.45 && this.sevPrev <= 0.45) this.showMsg(e.gust === 'dust' ? 'STURM ZIEHT AUF' : e.gust === 'snow' ? 'SCHNEESTURM ZIEHT AUF' : b.methane ? 'METHANGEWITTER ZIEHT AUF' : 'UNWETTER ZIEHT AUF', 2.4);
-        else if (s.sev < 0.3 && this.sevPrev >= 0.3) this.showMsg('ES KLART AUF', 2.2);
-        else if (s.dark > 0.5 && this.darkPrev <= 0.5) this.showMsg('NACHT – LICHTER AN', 2.2);
-        else if (s.dark < 0.4 && this.darkPrev >= 0.4) this.showMsg('TAGESANBRUCH', 2.2);
+        if (s.sev > 0.45 && this.sevPrev <= 0.45) this.showAll(e.gust === 'dust' ? 'STURM ZIEHT AUF' : e.gust === 'snow' ? 'SCHNEESTURM ZIEHT AUF' : b.methane ? 'METHANGEWITTER ZIEHT AUF' : 'UNWETTER ZIEHT AUF', 2.4);
+        else if (s.sev < 0.3 && this.sevPrev >= 0.3) this.showAll('ES KLART AUF', 2.2);
+        else if (s.dark > 0.5 && this.darkPrev <= 0.5) this.showAll('NACHT – LICHTER AN', 2.2);
+        else if (s.dark < 0.4 && this.darkPrev >= 0.4) this.showAll('TAGESANBRUCH', 2.2);
       }
       this.sevPrev = s.sev; this.darkPrev = s.dark;
       if (!this.envInit) { this.wet = this.wetTarget; this.envInit = true; }
@@ -962,9 +1090,10 @@ export class Game {
     const im = this.navLights; if (!im) return;
     // (2026-11-23: also inside a tunnel – `cover` is 1 while the player is under a roof. Only in races that have lights at all,
     //  i.e. whose weather or time of day can get dark: `EnvBuild.lights`.)
-    const lv = Math.max(this.lightLevel, this.cover), bm = this.beams, sl = this.headLamp;
+    let cov = 0; for (const v of this.views) cov = Math.max(cov, v.cover);
+    const lv = Math.max(this.lightLevel, cov), bm = this.beams;
     im.visible = lv > 0.01; if (bm) { bm.mesh.visible = lv > 0.01 && !bm.mesh.userData.off; bm.strength.value = lv; }
-    if (lv <= 0.01) { if (sl) sl.intensity = 0; return; }
+    if (lv <= 0.01) { for (const v of this.views) if (v.headLamp) v.headLamp.intensity = 0; return; }
     const m = this.tmpM, q0 = this.tmpQ.identity(), pos = this.tmpV, sc = this.tmpV2, qb = this.tmpQ2; let n = 0, nb = 0;
     for (const p of this.pods) {
       const env = podEnvelope(p.def), dead = p.dead > 0;
@@ -982,8 +1111,8 @@ export class Game {
       put(0, env.cockpit.topY, env.cockpit.z, ((this.clock * 1.3 + p.id * 0.37) % 1) < 0.16 ? 0.22 : 0);
     }
     im.instanceMatrix.needsUpdate = true; if (bm) bm.mesh.instanceMatrix.needsUpdate = true;
-    const pl = this.player;
-    if (sl) {
+    for (const view of this.views) { // every human's own head lamp
+      const pl = view.pod, sl = view.headLamp; if (!sl) continue;
       const fx = Math.sin(pl.yaw), fz = Math.cos(pl.yaw), rx = -fz, rz = fx, st = pl.steer * 9; // beam leads into the corner
       sl.position.set(pl.pos.x + fx * 6, pl.pos.y + 1.6, pl.pos.z + fz * 6);
       sl.target.position.set(pl.pos.x + fx * 60 + rx * st * 1.6, Math.min(pl.groundY, pl.pos.y - 2.5) - pl.pitch * 22, pl.pos.z + fz * 60 + rz * st * 1.6);
@@ -1003,7 +1132,7 @@ export class Game {
   /** Drops on the lens: rain, or spray from lakes and puddles (collected from this frame's wakes in `updateVisuals`). Spray builds
    *  up in half a second and dries off in about three. */
   updateLens(dt: number) {
-    const tgt = this.lensSplashIn; this.lensSplashIn = 0;
+    const tgt = this.cur.lensSplashIn; this.cur.lensSplashIn = 0;
     this.lensWet += tgt > this.lensWet ? (tgt - this.lensWet) * Math.min(1, dt * 2.4) : -Math.min(this.lensWet, dt * 0.2);
     if (this.post) this.post.lens.rain.value = Math.max(this.wxQ > 0 ? this.env.rain * (1 - this.cover) : 0, this.lensWet);
   }
@@ -1098,6 +1227,7 @@ export class Game {
       cam.position.set(p.pos.x + Math.sin(a) * r, p.pos.y + 4 + Math.sin(this.clock * 0.5) * 2, p.pos.z + Math.cos(a) * r);
       cam.up.set(0, 1, 0); cam.lookAt(p.pos);
     }
+    fov = this.fovFor(fov); // (splitscreen: a view wider than 16:9 keeps the horizontal view of 16:9)
     cam.fov += (fov - cam.fov) * Math.min(1, dt * 4); cam.updateProjectionMatrix();
     this.sky.mesh.position.copy(cam.position);
     this.placeShadow(p.pos.x, p.pos.y, p.pos.z, fx, fz);
@@ -1106,7 +1236,7 @@ export class Game {
   /** The shadow box follows the point (the player), its centre `ahead` metres along (fx, fz); snapped to whole texels of the map in
    *  the light's plane (no shimmering shadow edges). The cascades follow the camera by themselves – and its speed-FOV here. */
   placeShadow(x: number, y: number, z: number, fx: number, fz: number) {
-    const rig = this.sunShadow, cam = this.camera;
+    const rig = this.sunShadow, cam = this.camera, sa = this.cur.shadowAt; sa[0] = x; sa[1] = y; sa[2] = z; sa[3] = fx; sa[4] = fz;
     if (rig.csm && rig.csm.camera && Math.abs(cam.fov - this.csmFov) > 1) { this.csmFov = cam.fov; rig.onFov(); }
     if (!this.sun.castShadow) return;
     const ahead = rig.ahead, tx = rig.texel;
@@ -1121,7 +1251,25 @@ export class Game {
     rig.update(this.tmpV, this.sunRight, this.sunUp);
   }
 
+  /** Draws every view into its canvas (single player: the one). */
   render(dt: number): void {
+    for (const v of this.views) if (v.shown) this.withView(v, () => this.renderView(dt));
+    if (this.split) this.renderer.setCanvasTarget(this.views[0].target);
+  }
+
+  /** Draws the current view. In splitscreen everything that hangs on one camera is first set for this view: canvas, sky, the shadow
+   *  box round this human, decor LOD and ground cover, rain round this camera, the cockpit seen from inside only in its own picture. */
+  private renderView(dt: number): void {
+    const view = this.cur, r = this.renderer;
+    if (this.split) {
+      r.setCanvasTarget(view.target);
+      this.sky.mesh.position.copy(this.camera.position);
+      const sa = view.shadowAt; this.placeShadow(sa[0], sa[1], sa[2], sa[3], sa[4]);
+      this.world.view(this.camera.position);
+      this.particles.setView(this.camera.position, view.ambVel); this.particles.setAmbientFade(1 - view.cover);
+      for (const u of this.views) u.pod.visual?.setCockpitView?.(u === view && u.camMode === 2 && this.state !== 'intro');
+    }
+    this.particles.setScale(view.rect.h * r.getPixelRatio()); // (size cap of the particles: a share of the view's height)
     const post = this.post; const p = this.player;
     const sp = Math.hypot(p.vel.x, p.vel.z);
     const u = post.cine.uniforms;
@@ -1141,7 +1289,7 @@ export class Game {
     }
     // Sun shafts (volumetrics 3): as strong as the direct light (moon and storm sun: faint) and as the air is hazy.
     if (post.shafts) {
-      if (post.shafts.pending && this.sunShadow.maps().length) { this.rebuildPost(this.profile.gfx, this.postSsr); return this.render(dt); } // (built before the shadow maps existed)
+      if (post.shafts.pending && this.sunShadow.maps().length) { this.rebuildPost(this.profile.gfx, this.postSsr); return this.renderView(dt); } // (built before the shadow maps existed)
       post.shafts.set(this.sunDir, this.sun.color, Math.max(0, Math.min(1, (this.sunBaseI - 0.8) / 1.9)) * (0.6 + 0.8 * this.env.volFog)); // (clear day 0.8 · fog, dust storm 1.4 · moon 0.15)
     }
     post.lens.aspect.value = this.camera.aspect;
@@ -1176,7 +1324,7 @@ export class Game {
       // Pick the two closest living rival pods within 82 m for slots 2–3 and 4–5 (allocation-free)
       let r1: PodState | null = null, r2: PodState | null = null, d1 = 82 * 82, d2 = 82 * 82;
       for (let i = 0; i < this.pods.length; i++) {
-        const q = this.pods[i]; if (q.isPlayer || q.dead > 0) continue;
+        const q = this.pods[i]; if (q === p || q.dead > 0) continue; // (splitscreen: the other human counts as a rival here)
         const dd = q.pos.distanceToSquared(camP);
         if (dd < d1) { d2 = d1; r2 = r1; d1 = dd; r1 = q; } else if (dd < d2) { d2 = dd; r2 = q; }
       }
@@ -1203,6 +1351,7 @@ export class Game {
       message: this.messageT > 0 ? this.message : '', camName: CAMERA_NAMES[this.camMode], fps: this.fps, backend: this.backend,
       ram: this.ramT > 0 && this.ramPod ? { name: this.ramPod.name, hp: this.ramPod.dead > 0 ? 0 : Math.max(1, Math.round(Math.min(this.ramPod.hpL, this.ramPod.hpR))) } : null,
       standings: [], dead: p.dead > 0, finished: p.finished,
+      who: this.split ? this.cur.human.name : '', whoColor: this.cur.human.color,
       roll: p.rollCtl ?? 0, pitch: p.pitchCtl ?? 0, sliding: !!p.sliding, slideCharge: Math.min(1, (p.slideT ?? 0) / 1.6), airborne: !p.grounded && !p.zeroG, env: this.envLabel, ...this.surfaceHud(), heatEnv: this.heatMul, overdrive: Math.min(1, (p.overT ?? 0) / 3),
     };
   }
@@ -1226,7 +1375,8 @@ export class Game {
     const X = (x: number) => W - (ox + (x - b.minX) * s), Z = (z: number) => oz + (z - b.minZ) * s;
 
     // Bake static track outline once per race onto an offscreen canvas (50× faster minimap!)
-    if (!this.mapBg || this.mapW !== W || this.mapH !== H) {
+    const vw = this.cur;
+    if (!vw.mapBg || vw.mapW !== W || vw.mapH !== H) {
       const bg = document.createElement('canvas'); bg.width = W; bg.height = H;
       const bc = bg.getContext('2d')!;
       for (const path of this.td.paths) {
@@ -1250,30 +1400,31 @@ export class Game {
       const st = this.td.main.samples[this.td.startIdx];
       bc.fillStyle = '#ff4040'; bc.fillRect(X(st.x) - 3, Z(st.z) - 3, 6, 6);
       if (!this.td.main.closed) { const fn = this.td.main.samples[this.td.finishIdx]; bc.fillStyle = '#40ff60'; bc.fillRect(X(fn.x) - 3, Z(fn.z) - 3, 6, 6); }
-      this.mapBg = bg; this.mapW = W; this.mapH = H;
+      vw.mapBg = bg; vw.mapW = W; vw.mapH = H;
     }
 
     ctx.clearRect(0, 0, W, H);
-    ctx.drawImage(this.mapBg, 0, 0);
-    for (let i = 0; i < this.pods.length; i++) {
-      const p = this.pods[i]; if (p.isPlayer) continue;
-      ctx.beginPath(); ctx.arc(X(p.pos.x), Z(p.pos.z), 3.5, 0, Math.PI * 2);
-      ctx.fillStyle = p.color; ctx.fill();
-    }
+    ctx.drawImage(vw.mapBg, 0, 0);
     const me = this.player;
+    for (let i = 0; i < this.pods.length; i++) {
+      const p = this.pods[i]; if (p === me) continue;
+      ctx.beginPath(); ctx.arc(X(p.pos.x), Z(p.pos.z), p.isPlayer ? 4.5 : 3.5, 0, Math.PI * 2); // (splitscreen: the other human as a ringed dot of its colour)
+      ctx.fillStyle = p.color; ctx.fill(); if (p.isPlayer) { ctx.strokeStyle = '#000000'; ctx.lineWidth = 1.5; ctx.stroke(); }
+    }
     ctx.beginPath(); ctx.arc(X(me.pos.x), Z(me.pos.z), 5, 0, Math.PI * 2);
-    ctx.fillStyle = '#ffffff'; ctx.fill(); ctx.strokeStyle = '#00d0ff'; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = me.color; ctx.fill(); ctx.strokeStyle = '#00d0ff'; ctx.lineWidth = 2; ctx.stroke();
   }
 
   dispose() {
     this.disposed = true; cancelAnimationFrame(this.raf);
     window.removeEventListener('keydown', this.onKey); window.removeEventListener('keyup', this.onKeyUp);
     this.ro?.disconnect();
-    this.audio?.dispose();
+    for (const v of this.views) v.audio?.dispose();
     this.pods.forEach(p => p.visual?.dispose());
-    this.weather?.dispose(); this.world?.dispose(); this.particles?.dispose(); this.debris?.dispose(); this.scrap?.dispose(); this.post?.dispose(); this.sunShadow?.dispose(); this.shields?.dispose(); this.tracksDisp.forEach(d => d.dispose());
+    this.weather?.dispose(); this.world?.dispose(); this.particles?.dispose(); this.debris?.dispose(); this.scrap?.dispose(); for (const v of this.views) v.post?.dispose(); this.sunShadow?.dispose(); this.shields?.dispose(); this.tracksDisp.forEach(d => d.dispose());
     this.sky?.mesh.geometry.dispose(); (this.sky?.mesh.material as THREE.Material | undefined)?.dispose();
     (this.scene.environment as THREE.Texture | null)?.dispose();
+    for (const v of this.views) if (v.index > 0 && v.target) { v.target.dispose(); v.canvas?.remove(); } // (a view's own canvas)
     this.renderer?.dispose();
     this.renderer?.domElement.remove();
   }

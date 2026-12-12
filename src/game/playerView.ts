@@ -1,0 +1,41 @@
+// One human's view of a race (2026-12-12, splitscreen): everything that used to be „what the player sees" in `Game` – the pod, the
+// camera, the post-processing chain, the canvas it is drawn into, the camera state, lens, messages, ram display, button edges, minimap,
+// sound. `Game` keeps a list of these (`views`) and works on one at a time (`Game.cur`); its old fields (`player`, `camera`, `post`,
+// `camMode` …) read and write the current view, so the per-view code kept its wording.
+import * as THREE from 'three/webgpu';
+import type { PostFX } from './post';
+import type { AudioFX } from './audio';
+import type { PodState } from './physics';
+import { normalizePad, type PadMap } from './keymap';
+import type { Human, ViewRect } from './session';
+
+export class PlayerView {
+  readonly index: number; readonly human: Human; padmap: PadMap;
+  pod!: PodState; camera!: THREE.PerspectiveCamera; post!: PostFX; audio!: AudioFX;
+  /** where the view is drawn: the renderer's own canvas (view 1) or a canvas of its own (`CanvasTarget`, view 2) */
+  target!: THREE.CanvasTarget; canvas!: HTMLCanvasElement; rect: ViewRect = { x: 0, y: 0, w: 1, h: 1 }; shown = true;
+  camMode: number; camYaw = 0; camY = 0; camInit = false; tvIdx = -1; flash = 0; csmFov = 0;
+  message = ''; messageT = 0;
+  /** the Gegner this human last hit and for how long the HUD still shows what the hit did to it */
+  ramPod: PodState | null = null; ramT = 0;
+  /** drops on the lens (0 … 1), what this frame's wakes throw at it; how far the viewer is under a roof */
+  lensWet = 0; lensSplashIn = 0; cover = 0;
+  prevCamBtn = false; prevResetBtn = false; prevStartBtn = false; stuckT = 0; stuckShown = false;
+  minimap: HTMLCanvasElement | null = null; mapBg: HTMLCanvasElement | null = null; mapW = 0; mapH = 0;
+  /** sound state: knife-edge whoosh, closing speed of the nearest rival, fly-by */
+  prevRoll = 0; prevNd = 1e9; closing = 0; flybyT = 0;
+  headLamp: THREE.SpotLight | null = null;
+  /** where this view wants the sun's shadow box (x, y, z, fx, fz – Game.placeShadow); splitscreen moves it there before drawing */
+  shadowAt = [0, 0, 0, 0, 1];
+  /** laps already announced („Runde 2", „LETZTE RUNDE!") */ lapsShown = 0;
+  /** the camera's smoothed velocity (direction and length of the rain streaks, Particles.setView) */
+  ambVel = new THREE.Vector3(); prevCam = new THREE.Vector3(); camSet = false;
+  constructor(index: number, human: Human, camMode: number) { this.index = index; this.human = human; this.padmap = normalizePad(human.pad); this.camMode = camMode; }
+  showMsg(m: string, t = 2) { this.message = m; this.messageT = t; }
+  /** follows the camera's velocity for the rain streaks of this view */
+  trackCam(dt: number) {
+    const c = this.camera.position;
+    if (dt > 1e-4 && this.camSet) { const vx = (c.x - this.prevCam.x) / dt, vy = (c.y - this.prevCam.y) / dt, vz = (c.z - this.prevCam.z) / dt; if (vx * vx + vy * vy + vz * vz < 300 * 300) { const k = Math.min(1, dt * 8); this.ambVel.x += (vx - this.ambVel.x) * k; this.ambVel.y += (vy - this.ambVel.y) * k; this.ambVel.z += (vz - this.ambVel.z) * k; } }
+    this.prevCam.copy(c); this.camSet = true;
+  }
+}

@@ -46,18 +46,21 @@ export function KeyBindings({ profile, update }: { profile: Profile; update: Upd
   );
 }
 
-/** Session 16 – gamepad mapping: click an action, then press a button or push a stick on the pad. Start (pause) stays fixed. */
+/** Session 16 – gamepad mapping: click an action, then press a button or push a stick on the pad. Start (pause) stays fixed.
+ *  2026-12-12 (splitscreen): a switch „Spieler 1 | Spieler 2" picks whose layout is shown – player 2 keeps its own (profile.player2.pad).
+ *  Any pad may be pressed to bind: the layout belongs to the player, not to a pad. */
 export function PadBindings({ profile, update }: { profile: Profile; update: Upd }) {
-  const pad = normalizePad(profile.pad);
+  const [who, setWho] = useState<1 | 2>(1);
+  const pad = normalizePad(who === 1 ? profile.pad : profile.player2.pad);
   const [listen, setListen] = useState<Action | null>(null);
   const [found, setFound] = useState(false);
-  const setPad = (m: PadMap) => update(p => ({ ...p, pad: m }));
+  const setPad = (m: PadMap) => update(p => who === 1 ? { ...p, pad: m } : { ...p, player2: { ...p.player2, pad: m } });
   useEffect(() => {
     let raf = 0, armed = false; // armed: wait until everything is released, so the click that opened the dialog is not captured
     const tick = () => {
-      const gp = (navigator.getGamepads ? [...navigator.getGamepads()] : []).find(g => !!g) ?? null;
-      setFound(!!gp);
-      if (gp && listen) { const b = readPadBind(gp); if (!b) armed = true; else if (armed) { setPad(bindPad(pad, listen, b)); setListen(null); return; } }
+      const gps = (navigator.getGamepads ? [...navigator.getGamepads()] : []).filter((g): g is Gamepad => !!g);
+      setFound(gps.length > 0);
+      if (gps.length && listen) { let b = null; for (const gp of gps) { b = readPadBind(gp); if (b) break; } if (!b) armed = true; else if (armed) { setPad(bindPad(pad, listen, b)); setListen(null); return; } }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
@@ -69,6 +72,9 @@ export function PadBindings({ profile, update }: { profile: Profile; update: Upd
     <div className="mt-4">
       <div className="flex items-center gap-3 mb-2">
         <span className="font-display text-amber-300 text-sm tracking-[0.3em] uppercase">Gamepad</span>
+        <div className="flex">{([1, 2] as const).map(n => (
+          <button key={n} data-pad-player={n} onClick={() => { setListen(null); setWho(n); }} className={`px-2.5 py-1 text-[11px] border ${who === n ? 'border-amber-400 text-amber-200 bg-amber-900/30' : 'border-stone-700 text-stone-400 hover:border-stone-500'}`}>Spieler {n}</button>
+        ))}</div>
         <span className={`text-[11px] ${found ? 'text-emerald-300' : 'text-stone-500'}`}>{found ? 'verbunden' : 'nicht erkannt – eine Taste am Gamepad drücken'}</span>
         <button onClick={() => { setListen(null); setPad(defaultPad()); }} className="ml-auto px-3 py-1.5 text-xs border border-stone-600 text-stone-300 hover:border-amber-500">Standard</button>
       </div>
