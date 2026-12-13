@@ -692,7 +692,99 @@ const volt: Design = (k) => {
   return { head: P.head, eye: P.eye, anchors: anchors(k, [V(-Math.sin(yaw) * r, cy + 0.07, Math.cos(yaw) * r), V(Math.sin(yaw) * r, cy + 0.07, Math.cos(yaw) * r)]) };
 };
 
-const DESIGNS: Record<string, Design> = { aurora, mavik, rattis, elana, gasvaro, brute, bomquad, aldo, teemo, odo, cyclone, halo, manta, volt };
+// Arena: common instruments and harness, individually lofted tubs and tail assemblies.
+function flightDeck(k: Kit, rows: Row[], lean: number, glass: Glass, gauges: number) {
+  const T = shell(k, rows);
+  seat(k, T.hip, lean);
+  const pilotBody = pilot(k, T.hip, lean);
+  levers(k, pilotBody.hands, T.floorY);
+  dash(k, V(0, T.rimY - 0.04, T.zB - 0.14), Math.min(1.24, T.wMax * 1.23), gauges, 2, -0.57 - lean * 0.55);
+  if (glass === 'bubble') windscreen(k, glass, V(0, T.rimY, (T.zA + T.zB) / 2), T.wMax * 0.925, 0.9, (T.zB - T.zA) * 0.595);
+  else windscreen(k, glass, V(0, T.rimY - 0.072, T.zB - 0.69), T.wMax * 0.88, glass === 'fly' ? 0.38 : 0.57, 0.83);
+  belly(k, T.wMax * 0.67, k.len * 0.49, -T.hBm - 0.02, 0);
+  return { head: pilotBody.head, eye: pilotBody.eye, anchors: tubAnchors(k, T) };
+}
+
+const sirocco: Design = k => {
+  const { pb, hw } = k;
+  const info = flightDeck(k, [
+    [-0.5, 0.36, 0.23, 0.28, 2.4, 0], [-0.34, 0.79, 0.42, 0.42, 2.6, 0], [-0.22, 0.97, 0.27, 0.58, 2.6, 0.51],
+    [0, 1, 0.21, 0.61, 2.5, 0.6], [0.135, 0.81, 0.19, 0.54, 2.6, 0.36], [0.251, 0.61, 0.21, 0.47, 2.3, 0],
+    [0.417, 0.35, 0.107, 0.34, 2.8, 0], [0.5, 0.116, 0.047, 0.138, 2.1, 0],
+  ], 0.31, 'wrap', 3);
+  part(k, 'rudder', V(0, 0.55, -1.43), g => {
+    for (const sd of [-1, 1]) {
+      const m = M4.trs(sd * 0.42, 0.08, -1.42, 0, 0, -sd * 0.44);
+      g.add('hull', fin([[-0.44, 0], [0.56, 0], [-0.31, 1.01], [-0.72, 1.11]], 0.084), m, SEC);
+      g.add('dark', rbox(0.101, 0.091, 0.42), m.clone().multiply(M4.trs(0, 1.04, -0.53, 0.19, 0, 0)));
+      g.add('glow', sphere(0.042, 6, 4), m.clone().multiply(M4.t(0, 1.083, -0.75)));
+    }
+  });
+  for (const sd of [-1, 1]) {
+    const m = M4.trs(sd * hw * 0.901, -0.152, 0.02, -0.085, -sd * 0.155, 0);
+    pb.add('hull', lathe(prof([[0.135, -1.19], [0.225, -0.41], [0.17, 0.68], [0.038, 1.09]]), k.hi ? 16 : 7, 3), m);
+    pb.add('glow', cyl(0.093, 0.093, 0.028, 10).rotateX(HALF), m.clone().multiply(M4.t(0, 0, -1.194)));
+    if (k.hi) for (let i = 0; i < 5; ++i) pb.add('dark', rbox(0.201, 0.071, 0.083), m.clone().multiply(M4.trs(0, 0.185, -0.75 + 0.138 * i, 0.32, 0, 0)));
+  }
+  return info;
+};
+
+const vesper: Design = k => {
+  const info = flightDeck(k, [
+    [-0.5, 0.24, 0.13, 0.12, 2, 0], [-0.34, 0.62, 0.25, 0.4, 2, 0], [-0.17, 0.91, 0.27, 0.59, 2, 0.67],
+    [0, 1, 0.22, 0.62, 2, 0.7], [0.18, 0.913, 0.19, 0.56, 2, 0.59], [0.332, 0.53, 0.19, 0.32, 2, 0], [0.5, 0.061, 0.05, 0.14, 2, 0],
+  ], 0.17, 'bubble', 2);
+  part(k, 'fork', V(0, 0.17, -1.28), g => {
+    for (const sd of [-1, 1]) {
+      const m = M4.trs(sd * 0.44, 0.07, -0.94, 0, 0, -sd * 1.12);
+      g.add('hull', fin([[0.95, 0.28], [-0.53, -0.11], [-1.54, 0.89], [-0.9, 0.87], [-0.32, 0.65]], 0.075), m, SEC);
+      g.add('chrome', tube([V(0, 0, -0.61), V(0, 0.56, -1.14), V(0, 0.89, -1.54)], 0.058, 5, 6), m);
+      g.add('glow', sphere(0.076, 7, 5), m.clone().multiply(M4.t(0, 0.89, -1.54)));
+    }
+  });
+  for (const sd of [-1, 1]) {
+    const m = M4.trs(sd * 0.846, 0.046, 0.35, 0.18, -sd * 0.21, -sd * 0.13, 1.14, 0.33, 1);
+    k.pb.add('hull', torus(1, 0.18, 6, k.hi ? 26 : 10).rotateY(HALF), m, SEC);
+    k.pb.add('glow', torus(1, 0.045, 4, k.hi ? 26 : 10).rotateY(HALF).translate(sd * 0.18, 0, 0), m);
+  }
+  return info;
+};
+
+const kiln: Design = k => {
+  const info = flightDeck(k, [
+    [-0.5, 0.78, 0.31, 0.33, 4, 0], [-0.34, 0.95, 0.44, 0.51, 5, 0], [-0.17, 1, 0.39, 0.61, 5, 0.42],
+    [0, 1, 0.35, 0.62, 4.8, 0.5], [0.16, 0.95, 0.33, 0.61, 4, 0.43], [0.32, 0.87, 0.31, 0.55, 4, 0], [0.5, 0.57, 0.18, 0.37, 3.6, 0],
+  ], 0.11, 'dome', 4);
+  const { pb, hi } = k;
+  part(k, 'bar', V(0, -0.16, 1.76), g => {
+    g.add('steel', tube([V(-1, -0.18, 1), V(-0.85, -0.21, 1.63), V(0, -0.23, 1.89), V(0.85, -0.21, 1.63), V(1, -0.18, 1)], 0.097, hi ? 19 : 9, 7));
+    for (const sd of [-1, 1]) g.add('hazard', rbox(0.22, 0.44, 0.14, 0.05), M4.trs(sd * 0.37, -0.17, 1.812, 0.2, sd * 0.21, 0));
+  });
+  pb.add('steel', tube([V(-0.86, 0.24, -0.74), V(-0.69, 1.117, -0.92), V(0, 1.275, -0.95), V(0.69, 1.117, -0.92), V(0.86, 0.24, -0.74)], 0.069, hi ? 20 : 8, 7));
+  for (const sd of [-1, 1]) {
+    pb.add('hull', rbox(0.195, 0.76, 1.862, 0.063), M4.t(sd * 1.123, -0.16, -0.23), SEC);
+    pb.add('steel', cyl(0.218, 0.218, 1.31, hi ? 14 : 7).rotateX(HALF), M4.t(sd * 0.83, 0.42, -0.68));
+    if (hi) for (let i = 0; i < 6; i++) pb.add('copper', rbox(0.051, 0.51, 0.065), M4.trs(sd * 1.229, -0.154, -0.96 + i * 0.272, 0.266, 0, 0));
+  }
+  return info;
+};
+
+const helix: Design = k => {
+  const info = flightDeck(k, [
+    [-0.5, 0.55, 0.35, 0.31, 2.7, 0], [-0.363, 0.76, 0.37, 0.45, 2.9, 0], [-0.14, 1, 0.21, 0.59, 3, 0.54],
+    [0.015, 0.98, 0.23, 0.58, 3, 0.64], [0.143, 0.81, 0.23, 0.56, 2.9, 0.49], [0.31, 0.58, 0.22, 0.47, 2.6, 0], [0.5, 0.27, 0.15, 0.28, 2.3, 0],
+  ], 0.2, 'fly', 1);
+  k.pb.add('hull', fin([[-1.9, 0.2], [-0.91, 0.16], [-1.32, 1.06], [-1.59, 1.11]], 0.085), undefined, SEC);
+  for (const sd of [-1, 1]) {
+    k.pb.add('dark', tube([V(sd * 0.36, 0.1, 1.03), V(sd * 0.98, 0.14, 0.06), V(sd * 0.83, 0.16, -0.74), V(sd * 0.29, 0.5, -1.33)], 0.083, k.hi ? 14 : 6, 6));
+    const m = M4.trs(sd * 0.8, -0.1, -0.58, 0, -sd * 0.19, 0);
+    k.pb.add('glow', cyl(0.127, 0.147, 1.63, 8).rotateX(HALF), m);
+    for (let i = 0; i <= 5; ++i) k.pb.add('hull', torus(0.163, 0.052, k.hi ? 6 : 3, k.hi ? 14 : 6), m.clone().multiply(M4.t(0, 0, i * 0.312 - 0.78)), SEC);
+  }
+  return info;
+};
+
+const DESIGNS: Record<string, Design> = { aurora, mavik, rattis, elana, gasvaro, brute, bomquad, aldo, teemo, odo, cyclone, halo, manta, volt, sirocco, vesper, kiln, helix };
 
 function lampGeo(at: THREE.Vector3[], n: THREE.Vector3) {
   const q = new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), n.clone().normalize());
@@ -712,6 +804,18 @@ export function cockpitGeo(L: PodLayout, seg: number, head: PilotHead = 'goggles
   if (!design) throw new Error(`No cockpit design "${id}" – add it to DESIGNS in src/game/podCockpits.ts and name it in the pod's layout`);
   const k: Kit = { pb: new PartBuilder(), pp: new PartBuilder(), hw: c.hw, len: c.len, s: c.pilot, seg, d: detail, head, hi: detail >= 1, ultra: detail >= 2, lampAt: [], lampN: V(0, 1, 0), breaks: [] };
   const info = design(k);
+  // Cockpit-specific twin cable reels and ceramic terminals. The release flags
+  // remain on the cable anchor, outside the pilot's hidden geometry.
+  if (k.hi) for (const [index, a] of info.anchors.entries()) {
+    const sd = index === 0 ? -1 : 1, m = M4.trs(a.x + sd * 0.082, a.y, a.z, 0, HALF, 0);
+    k.pb.add('dark', cyl(0.078, 0.088, 0.083, 8).rotateX(HALF), m);
+    k.pb.add('copper', torus(0.062, 0.015, 4, 9), m.clone().multiply(M4.t(0, 0, 0.045 * sd)));
+    k.pb.add('glow', rbox(0.044, 0.019, 0.041), m.clone().multiply(M4.t(0, 0.081, 0)));
+    if (k.ultra) {
+      for (const sign of [-1, 1]) k.pb.add('steel', cyl(0.024, 0.024, 0.012, 6).rotateX(HALF), m.clone().multiply(M4.t(sign * 0.043, 0, sd * 0.049)));
+      k.pb.add('rubber', tube([V(0, 0, 0.008), V(0.16, 0.051, 0.025 * sd), V(0.263, -0.097, 0.067 * sd), V(0.27, -0.25, 0.032 * sd)], 0.019, 11, 5), m);
+    }
+  }
   if (k.lampAt.length !== 3) throw new Error(`cockpit design "${id}" has no dashboard (three live lamps are required)`);
   const out: CockpitGeo = { parts: k.pb.build() as Map<string, THREE.BufferGeometry>, pilot: k.pp.build() as Map<string, THREE.BufferGeometry>, lamps: lampGeo(k.lampAt, k.lampN), lampCount: 3, breakParts: k.breaks, info };
   cockpitCache.set(key, out);

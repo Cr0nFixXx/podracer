@@ -14,6 +14,8 @@ import PodPreview from './PodPreview';
 import { OnlineSeats, hostCanStart } from './Online';
 import type { OnlineLobby } from '../net/lobby';
 import bg from '../assets/menu-bg.jpg';
+import pitBay from '../assets/pit-bay.jpg';
+import { ChevronLeft, ChevronRight, ChevronsRight, Flag, Globe, PanelLeft, Settings, Wrench } from 'lucide-react';
 
 /** Curated livery presets (primary, secondary, engine glow + pattern & finish) */
 const LIVERIES: { name: string; colors: [string, string, string]; pattern: number; finish: PaintFinish }[] = [
@@ -51,37 +53,65 @@ export function Background({ dim = 0.55 }: { dim?: number }) {
   );
 }
 
-export function MainMenu({ profile, go }: { profile: Profile; go: (s: string) => void }) {
-  const pod = PODS.find(p => p.id === profile.podId)!;
+export function MainMenu({ profile, go, update }: { profile: Profile; go: (s: string) => void; update: Upd }) {
+  const pos = PODS.findIndex(p => p.id === profile.podId);
+  const pod = PODS[pos], custom = profile.custom[pod.id];
   const lock = splitLock(typeof navigator !== 'undefined' && 'gpu' in navigator, profile.gfx.backend);
+  const cycle = (dir: number) => update(p => {
+    const index = PODS.findIndex(d => d.id === p.podId);
+    return { ...p, podId: PODS[(index + dir + PODS.length) % PODS.length].id };
+  });
+  useEffect(() => {
+    const key = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+      if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault(); cycle(e.key === 'ArrowLeft' ? -1 : 1);
+      }
+      if (e.key === 'Enter' && !(e.target instanceof HTMLButtonElement)) go('solo');
+    };
+    window.addEventListener('keydown', key);
+    return () => window.removeEventListener('keydown', key);
+  });
+  const menu = [
+    ['solo', 'Rennen starten', Flag], ['split', 'Splitscreen', PanelLeft], ['online', 'Online', Globe],
+    ['garage', 'Hangar & Tuning', Wrench], ['settings', 'Einstellungen', Settings],
+  ] as const;
   return (
-    <div className="relative w-full h-full overflow-hidden">
-      <Background />
-      <Fit>
-      <div className="relative z-10 flex flex-1 min-h-0">
-      {/* 2026-11-23: at 16:9 the title is wider than this half and read "PODRACE": the gradient of `bg-clip-text` is painted only inside
-          the heading's box (→ `w-max` on the h1), and the pod preview lay on top of the overflow (→ `relative z-20` here) */}
-      <div className="relative z-20 flex flex-col justify-center pl-24 w-1/2">
-        <div className="font-display text-amber-400/80 tracking-[0.6em] text-xs mb-3">OUTER RIM CHAMPIONSHIP</div>
-        <h1 className="w-max font-display text-6xl @3xl:text-8xl font-black text-transparent bg-clip-text bg-gradient-to-b from-amber-100 via-amber-300 to-orange-600 leading-none drop-shadow-[0_0_40px_rgba(251,146,60,0.35)]">PODRACER</h1>
-        <div className="font-display text-xl @3xl:text-2xl text-amber-100/90 tracking-[0.4em] mt-2 mb-12">HYPERSPEED LEGENDS</div>
-        <div className="flex flex-col gap-3 w-72">
-          <Btn big pad="default start" onClick={() => go('solo')}>Rennen starten</Btn>
-          {/* two humans on one screen (2026-12-12) – locked, with the reason, where V1 cannot draw two views */}
-          <Btn big disabled={!!lock} onClick={() => go('split')}>Splitscreen</Btn>
-          {lock && <div className="-mt-1 text-[11px] text-stone-400 leading-snug" data-split-lock>{lock}</div>}
-          {/* up to four humans over the network, a room on an own small server (2026-12-12, ADR 0004) */}
-          <Btn big onClick={() => go('online')}>Online</Btn>
-          <Btn big onClick={() => go('garage')}>Hangar & Tuning</Btn>
-          <Btn big onClick={() => go('settings')}>Einstellungen</Btn>
+    <div className="pit-menu relative w-full h-full overflow-hidden">
+      <img className="pit-bay" src={pitBay} alt="" draggable={false} />
+      <div className="bay-shade" />
+      <Fit className="pit-frame">
+        <div className="pit-layout relative flex-1 flex flex-col justify-center">
+          <div className="pit-mark flex items-center">
+            <svg viewBox="0 0 52 24" fill="currentColor" aria-hidden="true"><path d="M0 1h19l7 13 7-13h19l-4 5H36l-10 18L16 6H4zm6 8h9l3 5h-8zm31 0h9l-4 5h-8zM22 1h8l-4 8z" /></svg>
+            Outer Rim Championship
+          </div>
+          <div className="pit-title">
+            <h1 className="font-display w-max">PODRACER</h1>
+            <div className="font-display">HYPERSPEED LEGENDS</div>
+          </div>
+          <nav aria-label="Hauptmenü" className="pit-actions">
+            {menu.map(([key, label, Icon]) => <div key={key}>
+              <button onClick={() => go(key)} disabled={key === 'split' && !!lock}
+                data-pad-default={key === 'solo' ? '' : undefined} data-pad-start={key === 'solo' ? '' : undefined}>
+                <Icon aria-hidden="true" size={22} strokeWidth={2} /><span>{label}</span>
+                {key === 'solo' && <ChevronsRight className="ml-auto" size={24} strokeWidth={2.6} />}
+              </button>
+              {key === 'split' && lock && <div data-split-lock>{lock}</div>}
+            </div>)}
+          </nav>
+          <div className="bay-shadow" aria-hidden="true" />
+          <PodPreview podId={pod.id} colors={custom.colors} pattern={custom.pattern} finish={custom.finish} kit={custom.kit}
+            tune={custom.tuning} partColor={custom.partColor} className="pit-preview" showcase />
+          <div className="pit-selector flex items-center" role="group" aria-label="Aktueller Pod">
+            <button aria-label="Vorheriger Pod" onClick={() => cycle(-1)}><ChevronLeft /></button>
+            <div className="selector-name text-center" aria-live="polite">
+              <div className="flex items-center justify-center">Aktueller Pod</div>
+              <strong className="font-display" key={pod.id}>{pod.name}</strong>
+            </div>
+            <button aria-label="Nächster Pod" onClick={() => cycle(1)}><ChevronRight /></button>
+          </div>
         </div>
-        <div className="mt-12 text-stone-400 text-xs tracking-widest uppercase">Aktueller Pod: <span className="text-amber-300">{pod.name}</span></div>
-      </div>
-      <div className="relative w-1/2">
-        {/* the pod as it is built: paint, Style-Teile and the Tuning-Teile of its tuning steps – as in the hangar and in the race (2026-11-25: the menu showed it bare) */}
-        <PodPreview podId={profile.podId} colors={profile.custom[profile.podId].colors} pattern={profile.custom[profile.podId].pattern} finish={profile.custom[profile.podId].finish} kit={profile.custom[profile.podId].kit} tune={profile.custom[profile.podId].tuning} partColor={profile.custom[profile.podId].partColor} className="absolute inset-0" />
-      </div>
-      </div>
       </Fit>
     </div>
   );
@@ -280,7 +310,7 @@ export function Garage({ profile, update, go }: { profile: Profile; update: Upd;
   const pickWho = (n: 1 | 2) => { setWho(n); setSel(n === 1 ? profile.podId : profile.player2.podId); };
   const setColor = (i: number, v: string) => { const cols = [...custom.colors] as [string, string, string]; cols[i] = v; setCustom({ ...custom, colors: cols }); };
   const setTune = (k: StatKey, v: number) => setCustom({ ...custom, tuning: { ...custom.tuning, [k]: Math.max(0, Math.min(5, v)) } });
-  const setKit = (k: keyof PodKit, v: number) => setCustom({ ...custom, kit: { fins: 0, intake: 0, nozzle: 0, canopy: 0, paint: 0, ...(custom.kit ?? {}), [k]: v } });
+  const setKit = (k: keyof PodKit, v: number) => setCustom({ ...custom, kit: { fins: 0, intake: 0, nozzle: 0, canopy: 0, deck: 0, paint: 0, ...(custom.kit ?? {}), [k]: v } });
   const [tab, setTab] = useState<'lack' | 'teile'>('lack');
   // Schadens-Vorschau: engine health of the preview pod (both sides) and the racer's Bruchteile per step
   const [health, setHealth] = useState(100);
@@ -299,13 +329,12 @@ export function Garage({ profile, update, go }: { profile: Profile; update: Upd;
         </div>
         <div className="grid grid-cols-[230px_1fr_320px] gap-4 flex-1 min-h-0">
           <Panel title="Racer">
-            {/* one line per racer: 14 rows fit the panel without scrolling (pod name left, pilot right) */}
-            <div className="flex flex-col gap-1">
+            <div className="flex flex-col gap-[3px]">
               {PODS.map(p => (
-                <button key={p.id} onClick={() => setSel(p.id)} data-pad-default={p.id === sel ? '' : undefined} className={`text-left px-2.5 py-[5px] border transition flex items-center gap-2 ${p.id === sel ? 'border-amber-300 bg-amber-400/15' : 'border-stone-800 bg-black/30 hover:border-amber-500/50'}`}>
+                <button key={p.id} data-racer={p.id} aria-pressed={p.id === sel} onClick={() => setSel(p.id)} data-pad-default={p.id === sel ? '' : undefined} className={`text-left px-2.5 py-[4px] border transition flex items-center gap-2 ${p.id === sel ? 'border-amber-300 bg-amber-400/15' : 'border-stone-800 bg-black/30 hover:border-amber-500/50'}`}>
                   <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: lens.custom[p.id].colors[0], boxShadow: `0 0 8px ${p.colors[2]}` }} />
                   <span className="font-display text-[13px] leading-4 text-amber-100 whitespace-nowrap">{p.name}</span>
-                  <span className="flex-1 text-right text-[9px] leading-4 text-stone-400 whitespace-nowrap overflow-hidden text-ellipsis">{PILOTS.find(x => x.id === p.pilotId)!.name.split(' ')[0]}</span>
+                  {p.arena ? <span className="ml-auto text-amber-400 text-[10px] tracking-widest font-bold">NEU</span> : <span className="flex-1 text-right text-[10px] leading-4 text-stone-400 whitespace-nowrap overflow-hidden text-ellipsis">{PILOTS.find(x => x.id === p.pilotId)!.name.split(' ')[0]}</span>}
                   {lens.podId === p.id && <span className="text-amber-300 text-[10px] leading-4">●</span>}
                 </button>
               ))}
@@ -316,9 +345,9 @@ export function Garage({ profile, update, go }: { profile: Profile; update: Upd;
               <PodPreview podId={sel} colors={custom.colors} pattern={custom.pattern} finish={custom.finish} kit={custom.kit} tune={custom.tuning} partColor={custom.partColor} health={health} className="absolute inset-0" />
               <div className="absolute top-3 left-4 pointer-events-none">
                 <div className="font-display text-2xl text-amber-100">{pod.name}</div>
-                <div className="text-stone-300 text-xs max-w-md">{pod.desc}</div>
+                <div className="text-stone-200 text-xs max-w-[208px] leading-tight">{pod.desc}</div>
               </div>
-              <div className="absolute bottom-2.5 right-3 text-[10px] uppercase tracking-widest text-stone-400">Ziehen · Mausrad Zoom</div>
+              <div className="absolute bottom-2.5 right-3 text-[10px] uppercase tracking-widest text-stone-300">Ziehen · Mausrad Zoom · Doppelklick Reset</div>
               {/* Schadens-Vorschau: what this racer loses at 50 / 35 / 20 % engine health */}
               <div className="absolute bottom-2 left-3 w-[250px]" data-damage-preview>
                 <div className="flex items-center gap-2 text-[10px] uppercase tracking-widest text-stone-300">
@@ -371,22 +400,22 @@ export function Garage({ profile, update, go }: { profile: Profile; update: Upd;
                   className={`px-1.5 py-1 border text-[10px] ${custom.colors.join() === pod.colors.join() && custom.pattern === undefined && (custom.finish ?? 0) === 0 ? 'border-amber-400 text-amber-200' : 'border-stone-700 text-stone-300 hover:border-stone-400'}`}>Werk</button>
               </div>
               </>) : (
-              <div className="grid grid-cols-2 gap-x-5 gap-y-2.5">
+              <div className="parts-grid grid grid-cols-2 gap-x-4 gap-y-2">
                 {KIT_SLOTS.map(sl => (
-                  <div key={sl.key} className={sl.key === 'paint' ? 'col-span-2 flex items-end gap-4' : undefined}>
+                  <div key={sl.key} className="relative min-w-0">
                     <div>
-                      <div className="text-[10px] uppercase tracking-widest text-stone-300 mb-1">{sl.label}</div>
-                      <div className="flex flex-wrap gap-1">
+                      <div className="text-[11px] uppercase tracking-widest font-semibold text-stone-300 mb-1">{sl.label}</div>
+                      <div className="flex flex-wrap gap-[3px]" role="group" aria-label={sl.label}>
                         {sl.choices.map((c, i) => (
-                          <button key={c} data-kit={`${sl.key}:${i}`} onClick={() => setKit(sl.key, i)} className={`px-1.5 py-0.5 border text-[10px] ${(custom.kit?.[sl.key] ?? 0) === i ? 'border-amber-300 bg-amber-400/15 text-amber-200' : 'border-stone-700 text-stone-300 hover:border-stone-400'}`}>{c}</button>
+                          <button key={c} data-kit={`${sl.key}:${i}`} aria-pressed={(custom.kit?.[sl.key] ?? 0) === i} onClick={() => setKit(sl.key, i)} className={`px-[5px] py-[3px] border text-[11px] leading-3 font-semibold ${(custom.kit?.[sl.key] ?? 0) === i ? 'border-amber-300 bg-amber-400/15 text-amber-200' : 'border-stone-700 text-stone-300 hover:border-stone-400'}`}>{c}</button>
                         ))}
                       </div>
                     </div>
                     {/* the own colour of the add-on parts: picker and swatches, shown with „Eigene Farbe" (2026-11-25) */}
                     {sl.key === 'paint' && (custom.kit?.paint ?? 0) === 3 && (
-                      <div className="flex items-center gap-1.5" data-part-color>
+                      <div className="flex items-center gap-1.5 mt-1" data-part-color>
                         <input type="color" aria-label="Farbe der Teile" value={custom.partColor ?? PART_COLOR} onChange={e => setCustom({ ...custom, partColor: e.target.value })} className="w-6 h-6 bg-transparent cursor-pointer" />
-                        <div className="flex flex-wrap gap-1">{SWATCHES.map(sw => <button key={sw} onClick={() => setCustom({ ...custom, partColor: sw })} className={`w-5 h-5 border ${(custom.partColor ?? PART_COLOR) === sw ? 'border-white scale-110' : 'border-black/50'}`} style={{ background: sw }} />)}</div>
+                        <div className="flex gap-1">{SWATCHES.map(sw => <button key={sw} aria-label={`Lack ${sw}`} onClick={() => setCustom({ ...custom, partColor: sw })} className={`w-3.5 h-4 border ${(custom.partColor ?? PART_COLOR) === sw ? 'border-white scale-110' : 'border-black/50'}`} style={{ background: sw }} />)}</div>
                       </div>
                     )}
                   </div>

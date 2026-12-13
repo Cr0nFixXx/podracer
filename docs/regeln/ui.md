@@ -60,9 +60,9 @@ Part of the agent manual (`CLAUDE.md`). Read this before you change a menu, the 
 - **Graphics panels** are one component (`ui/GfxPanels.tsx`) used by the settings screen and the pause menu. New option → field in `GfxSettings`, value in **all four** `PRESETS` (ultra = maximum), slider/toggle in `GfxPanels`, and – if it can change at runtime – in `Game.LIVE_GFX` + `Game.applyLiveGfx`. *(S14)*
 
 ## Hangar
+- **Arena (2026-12-13):** 18 racer rows, 26 px plus 3 px gap. `PodPreview` frames the projected mesh without the exhaust plume. Drag both axes, wheel to zoom, double click to reset. Fresh profiles feature the first Arena pod; existing saves still select the saved racer. The quick selector in the main menu writes only player 1's choice. An extra `|deck n` suffix in `data-pod-look` means a non-factory add-on is installed.
 - **Hangar preview:** the model is rebuilt only when a part tier changes (`tuneTiers(tune)` in the effect's dependencies of `PodPreview.tsx`) – a tuning step that mounts no new part must not rebuild it. The list is headed "Racer" (glossary: Podracer is the game). *(2026-11-22)*
 - **The player's pod is shown as built wherever it is shown (2026-11-25, user: the main menu showed the pod without its parts):** every `<PodPreview>` and `Game.createPods` get `pattern`, `finish`, `kit` AND `tune` from `profile.custom[podId]`. Each preview writes what it shows into `data-pod-look` (`pod | fins intake nozzle | tier per tuning value | canopy`); `pui.mjs` stores a profile with parts, reloads and fails when the main menu and the hangar differ from it. A new place that shows the player's pod: pass all four.
-- **Hangar pod list:** one line per racer (28 px, pod name left, pilot's first name right) – 14 fit; with more racers make the list denser, never scroll. *(S20 Pods)*
 
 ## Saved profile
 - **Saved profile:** key `podracer-profile-v2`; a v1 save is imported once and never written again (an older build would crash on pod ids it does not know). `loadProfile` validates the pod side (`sanitizeCustom`, unknown `podId` → first pod, unknown track → first track, `MAX_OPPONENTS`). New `PodCustom` fields must be sanitised there. *(S20 Pods)*

@@ -14,10 +14,13 @@ export const STAT_LABELS: Record<StatKey, string> = {
 
 /** The first eight styles are variants of the round turbine builder (podParts.ts); the Session 20 pods have builders of their own
  *  (podEngines.ts): `rotor` open propfan in a guard hoop · `hoop` slim core in a ring wing · `slab` flat plate · `cage` open truss. */
-export type EngineStyle = 'turbine' | 'long' | 'split' | 'heavy' | 'needle' | 'quad' | 'ring' | 'blade' | 'rotor' | 'hoop' | 'slab' | 'cage';
+export type ArenaEngine = 'sail' | 'vortex' | 'forge' | 'spiral';
+export type EngineStyle = 'turbine' | 'long' | 'split' | 'heavy' | 'needle' | 'quad' | 'ring' | 'blade' | 'rotor' | 'hoop' | 'slab' | 'cage' | ArenaEngine;
 
 export interface PodDef {
   id: string;
+  /** The four additions in the Arena hangar. */
+  arena?: boolean;
   name: string;
   pilotId: string;
   desc: string;
@@ -57,6 +60,10 @@ export const PILOTS: PilotDef[] = [
   { id: 'sir', name: 'Sira Lyss', species: 'Nerai', head: 'veil', skin: '#8fc9cf', skill: 0.88, aggression: 0.3, color: '#7af0e0' },
   { id: 'hav', name: 'Havo Dorn', species: 'Brakkan', head: 'horn', skin: '#8a7361', skill: 0.8, aggression: 0.85, color: '#d1a43a' },
   { id: 'ixo', name: 'Ixo Quill', species: 'Synth', head: 'optic', skin: '#9aa3ad', skill: 0.82, aggression: 0.5, color: '#8f7bd6' },
+  { id: 'nara', name: 'Nara Vey', species: 'Mensch', head: 'aero', skin: '#a16e53', skill: 0.91, aggression: 0.56, color: '#f9ae32' },
+  { id: 'sael', name: 'Sael Oryn', species: 'Velari', head: 'veil', skin: '#83bcd1', skill: 0.87, aggression: 0.31, color: '#b392ff' },
+  { id: 'ruk', name: 'Ruk Karo', species: 'Kharun', head: 'horn', skin: '#a56e51', skill: 0.77, aggression: 0.86, color: '#ee7140' },
+  { id: 'eon', name: 'Eon Dax', species: 'Synth', head: 'optic', skin: '#53787f', skill: 0.82, aggression: 0.62, color: '#56e6c4' },
 ];
 
 export const PODS: PodDef[] = [
@@ -130,6 +137,27 @@ export const PODS: PodDef[] = [
     id: 'volt', name: 'Quill Voltspire', pilotId: 'ixo', desc: 'Reaktor-Triebwerke mit vergittertem Plasmafenster und drei Energiebögen – reißt aus dem Stand davon, verträgt aber wenig.',
     stats: { topSpeed: 0.74, accel: 0.92, turn: 0.66, traction: 0.62, airbrake: 0.6, cooling: 0.9, repair: 0.4 },
     colors: ['#34407a', '#c7ccd4', '#b79bff'],
+  },
+  // Arena: append only. Older grids, the second player and saved races use the original order.
+  {
+    id: 'sirocco', arena: true, name: 'Vey Sirocco', pilotId: 'nara', desc: 'Zwei Langstreckenturbinen mit geteilten Luftschaufeln. Schnell auf der Geraden, kurze Bremswege.',
+    stats: { topSpeed: 0.9, accel: 0.73, turn: 0.65, traction: 0.66, airbrake: 0.85, cooling: 0.61, repair: 0.49 },
+    colors: ['#e98312', '#f3e6c4', '#45dcff'],
+  },
+  {
+    id: 'vesper', arena: true, name: 'Oryn Vesper', pilotId: 'sael', desc: 'Hohle Wirbelrotoren und hohe Sichelsegel. Leicht und flink, aber empfindlich gegen Seitentreffer.',
+    stats: { topSpeed: 0.63, accel: 0.77, turn: 0.96, traction: 0.82, airbrake: 0.83, cooling: 0.72, repair: 0.47 },
+    colors: ['#563395', '#dddaff', '#51fff2'],
+  },
+  {
+    id: 'kiln', arena: true, name: 'Karo Kiln', pilotId: 'ruk', desc: 'Schwere Achtkantöfen mit Wabeneinlass und Keramikplatten. Bleibt auch unter Last kühl.',
+    stats: { topSpeed: 0.8, accel: 0.56, turn: 0.51, traction: 0.82, airbrake: 0.6, cooling: 0.94, repair: 0.81 },
+    colors: ['#b9321b', '#39353a', '#ff9324'],
+  },
+  {
+    id: 'helix', arena: true, name: 'Dax Helix', pilotId: 'eon', desc: 'Vier versetzte Impulstriebwerke mit offenen Spulen. Enormer Antritt, wenig Reserve beim Bremsen.',
+    stats: { topSpeed: 0.77, accel: 0.97, turn: 0.78, traction: 0.69, airbrake: 0.46, cooling: 0.57, repair: 0.57 },
+    colors: ['#0f987e', '#e8fcda', '#99ff63'],
   },
 ];
 

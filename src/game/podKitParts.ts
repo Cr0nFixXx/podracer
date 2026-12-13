@@ -1,14 +1,14 @@
 // Tuning-Teile and Style-Teile: extra parts that grow on the hard points of an engine (EngineGeo.hard, podParts.ts).
 // They are added to the engine's material buckets and never replace base geometry; the physics shapes do not change (look only).
 //   Tuning-Teil = follows a tuning value: tier 0 (step 0–1) nothing · tier 1 (step 2–3) the small part · tier 2 (step 4–5) the big one
-//   Style-Teil  = free choice per slot: fins / intake / nozzle, 0 (Werk) .. 3. (The fourth slot, the canopy tint, is a glass material.)
+//   Style-Teil  = free choice per slot: fins / intake / nozzle / deck (0 = Werk). Canopy tint is a glass material.
 // Geometry only – no materials, no three/webgpu, no DOM (this file is bundled into the node CI).
 import * as THREE from 'three';
 import { STAT_KEYS, type StatKey } from './data';
 import { PartBuilder, M4, cyl, extrude, heatAlong, lathe, prof, radial, rbox, sphere, torus, tube, type MatKey } from './podKit';
 import { engineGeo, type EngineSpec, type FlapGeo } from './podParts';
 
-export interface KitSpec { fins: number; intake: number; nozzle: number; /** tier 0..2 per tuning value */ tune: Record<StatKey, number>;
+export interface KitSpec { fins: number; intake: number; nozzle: number; deck?: number; /** tier 0..2 per tuning value */ tune: Record<StatKey, number>;
   /** paint of the add-on parts: 0 Werk (bare metal) · 1 first colour · 2 second colour · 3 the own colour (`PodCustom.partColor`) */ paint?: number }
 export const NO_TUNE = Object.freeze(Object.fromEntries(STAT_KEYS.map(k => [k, 0]))) as Record<StatKey, number>;
 export const NO_KIT: KitSpec = { fins: 0, intake: 0, nozzle: 0, tune: NO_TUNE, paint: 0 };
@@ -16,8 +16,8 @@ export const NO_KIT: KitSpec = { fins: 0, intake: 0, nozzle: 0, tune: NO_TUNE, p
 export function tuneTiers(tuning?: Partial<Record<StatKey, number>>): Record<StatKey, number> {
   return Object.fromEntries(STAT_KEYS.map(k => { const s = tuning?.[k] ?? 0; return [k, s >= 4 ? 2 : s >= 2 ? 1 : 0]; })) as Record<StatKey, number>;
 }
-export const kitKey = (k: KitSpec) => `${k.fins}${k.intake}${k.nozzle}|${STAT_KEYS.map(s => k.tune[s] ?? 0).join('')}|${k.paint ?? 0}`;
-export const isWerk = (k: KitSpec) => !k.fins && !k.intake && !k.nozzle && STAT_KEYS.every(s => !k.tune[s]); // (paint alone is no part)
+export const kitKey = (k: KitSpec) => `${k.fins}${k.intake}${k.nozzle}:${k.deck ?? 0}|${STAT_KEYS.map(s => k.tune[s] ?? 0).join('')}|${k.paint ?? 0}`;
+export const isWerk = (k: KitSpec) => !k.fins && !k.intake && !k.nozzle && !k.deck && STAT_KEYS.every(s => !k.tune[s]); // (paint alone is no part)
 
 /** The kit of one engine: parts per material bucket (engine space) and the engine's air-brake flaps with the kit applied. */
 export interface EngineKit { parts: Map<MatKey, THREE.BufferGeometry>; flaps: FlapGeo[] }
@@ -203,7 +203,7 @@ export function engineKit(spec: EngineSpec, seg: number, kit: KitSpec): EngineKi
       for (const fy of [-0.5, 0, 0.5]) pb.add('steel', rbox(w * 2 + 0.06, 0.02, 0.03, 0.006), M4.t(0, fy * h * 1.3, z + 0.012));
     } else {
       const z = mo.z + 0.06, r = mo.ri * 1.03, tb = 0.012 * s + 0.007;
-      for (const f of [1, 0.66, 0.36]) pb.add('steel', torus(r * f, f === 1 ? tb * 1.8 : tb, 5, seg), M4.t(0, 0, z));
+      for (const f of [1, 0.66, 0.36]) pb.add('steel', torus(r * f, f === 1 ? tb * 1.8 : tb, hi ? 5 : 3, seg), M4.t(0, 0, z));
       pb.add('steel', radial(() => cyl(tb, tb, r * 0.66, 5).translate(0, r * 0.67, z), 8));
     }
   } else if (kit.intake === 2) {
@@ -235,7 +235,7 @@ export function engineKit(spec: EngineSpec, seg: number, kit: KitSpec): EngineKi
       const ro = nz.open + 0.08, zA = nz.z + 0.1, zE = nz.tipZ - 0.55;
       shell('steel', lathe(prof([[ro - 0.04, zE, 1], [ro - 0.01, zE + 0.5], [ro, zA - 0.06], [ro - 0.03, zA, 1]]), seg, 0));
       pb.add('dark', lathe(prof([[ro - 0.06, zA], [ro - 0.04, zA - 0.06], [ro - 0.05, zE + 0.5], [ro - 0.08, zE, 1], [ro - 0.04, zE]]), seg, 0));
-      pb.add('glow', torus(ro - 0.075, 0.018, 5, seg), M4.t(0, 0, zE + 0.03));
+      pb.add('glow', torus(ro - 0.075, 0.018, hi ? 5 : 3, hi ? seg : 10), M4.t(0, 0, zE + 0.03));
       pb.add('steel', radial(() => rbox(0.05, ro - nz.r1 + 0.03, 0.1, 0.012).translate(0, (ro + nz.r1) / 2 - 0.03, zA + 0.05), 4, Math.PI / 4));
     }
   } else if (kit.nozzle === 2) {
@@ -256,15 +256,114 @@ export function engineKit(spec: EngineSpec, seg: number, kit: KitSpec): EngineKi
       }
     } else {
       const n = 12, tw = rc * Math.tan(Math.PI / n) * 0.96;
-      pb.add('steel', torus(rc, 0.03, 5, seg), M4.t(0, 0, zA));
-      shell('steel', radial(() => extrude([[-tw, 0], [tw, 0], [0, tl2]], 0.025, 0.006).rotateX(-HALF).translate(0, rc, zA), n));
+      pb.add('steel', torus(rc, 0.03, hi ? 5 : 3, seg), M4.t(0, 0, zA));
+      shell('steel', radial(() => extrude([[-tw, 0], [tw, 0], [0, tl2]], 0.025, hi ? 0.006 : 0).rotateX(-HALF).translate(0, rc, zA), n));
       pb.add('steel', radial(() => rbox(0.05, Math.max(0.05, rc - nz.r1 + 0.02), 0.08, 0.012).translate(0, (rc + nz.r1) / 2 - 0.02, zA + 0.04), 4, Math.PI / 4));
+    }
+  }
+
+  // Arena parts: keep every plate on the original hard points. The flat engine
+  // carries straight light bars instead of circles; hinges and lenses stay metal/glass.
+  const local = (m: THREE.Matrix4, x: number, y: number, z: number) => m.clone().multiply(M4.t(x, y, z));
+  if (kit.fins === 4) {
+    const h = 0.36 + s * 0.49;
+    for (const v of [-1, 0, 1]) {
+      const height = v ? h * 0.655 : h;
+      const m = M4.trs(v * (flat ? W * 0.4 : s * 0.33), sp.y - (v ? 0.135 : 0.062), sp.zB - 0.04, 0, 0, -v * 0.36);
+      pb.add('hull', wing(0.83, 0.217, height, 0.812, 0.048), m, LIV);
+      if (hi) pb.add('glow', rbox(0.055, 0.034, 0.195), local(m, 0, height, -0.921));
+    }
+  } else if (kit.fins === 5) {
+    for (const sd of [-1, 1]) {
+      const m = flat ? M4.trs(sd * W * 0.52, tl.y - 0.042, tl.z, 0, 0, -sd * 0.49) : onBody(sd * 0.41, tl.y - 0.056, tl.z);
+      for (let i = 0; i < 3; i++) {
+        const h = (0.42 + 0.47 * s) * (1 - i * 0.216);
+        const rot = m.clone().multiply(M4.trs(0, 0, 0.44 - i * 0.08, -0.49 * i, 0, 0));
+        pb.add('hull', hi ? wing(0.36, 0.29, h, 0.12, 0.038) : extrude([[0, 0], [0.36, 0], [0.41, h], [0.12, h]], 0.038, 0).rotateY(HALF), rot, LIV);
+        if (hi) pb.add('copper', rbox(0.044, 0.042, 0.283), local(rot, 0, h, -0.264));
+      }
+      if (hi) pb.add('chrome', cyl(0.092, 0.092, 0.11, 8).rotateZ(HALF), local(m, 0, 0.071, 0.074));
+    }
+  }
+  if (kit.intake === 4 || kit.intake === 5) {
+    const z = mo.z + 0.086, star = kit.intake === 4;
+    if (mo.slot) {
+      const [w, h] = mo.slot;
+      for (let i = -3; i <= 3; ++i) {
+        const angle = star ? (i % 2 ? 0.48 : -0.48) : 0;
+        shell('steel', rbox(star ? 0.081 : 0.127, 2.2 * h, 0.138), M4.trs(i * w * 0.279, 0, z, 0, 0, angle));
+      }
+      for (const f of [-1, 1]) pb.add('glow', rbox(2.09 * w, 0.043, 0.07), M4.t(0, f * h, z + 0.078));
+    } else {
+      const r = mo.ri;
+      shell('dark', torus(r * 1.051, 0.044 * s, hi ? 5 : 3, seg), M4.t(0, 0, z));
+      if (star) {
+        for (let i = 0; i < 6; ++i) {
+          const m = onBody(i * Math.PI / 3, 0.63 * r, z);
+          shell('steel', rbox(0.112 * r, 0.851 * r, 0.117 * r, 0.01), m);
+          if (hi) pb.add('glow', rbox(0.038 * r, 0.44 * r, 0.02), local(m, 0, 0.14 * r, 0.061 * r));
+        }
+        pb.add('chrome', torus(0.265 * r, 0.037, hi ? 4 : 3, seg), M4.t(0, 0, z + 0.04));
+      } else {
+        pb.add('glow', torus(1.021 * r, 0.027 * s, hi ? 5 : 3, seg), M4.t(0, 0, z + 0.04 * s));
+        for (let i = 0; i < 8; i++) {
+          const m = onBody(i * Math.PI * 0.25, 1.023 * r, z - 0.017);
+          shell('steel', rbox(0.15 * r, 0.149 * r, 0.293 * s, 0.01), m);
+          if (hi) pb.add('glow', rbox(0.081 * r, 0.074 * r, 0.045), local(m, 0, 0, 0.143 * s));
+        }
+      }
+    }
+  }
+  if (kit.nozzle === 4 || kit.nozzle === 5) {
+    const z = nz.tipZ - 0.18, r = nz.open + 0.067;
+    const depth = nz.z - z + 0.12, count = nz.slot ? 2 : 6;
+    for (let i = 0; i < count; i++) {
+      const m = onBody(i * 2 * Math.PI / count, r, z + depth / 2);
+      const w = nz.slot ? nz.slot[0] * 1.75 : 0.32 * s;
+      if (kit.nozzle === 4) pb.add('steel', rbox(0.072, 0.054, depth), m);
+      else {
+        shell('steel', rbox(w, 0.073, depth, 0.009), m);
+        if (hi) for (let j = 0; j < 4; j++) pb.add('copper', rbox(1.045 * w, 0.051, 0.047), local(m, 0, 0.049, depth * (j * 0.18 - 0.35)));
+        pb.add('glow', rbox(0.9 * w, 0.032, 0.055), local(m, 0, 0, -depth * 0.5));
+      }
+      if (hi) pb.add('steel', rbox(0.091, r - nz.r0 + 0.036, 0.15), local(m, 0, -(r - nz.r0) * 0.5, depth * 0.5 - 0.08));
+    }
+    if (kit.nozzle === 4) for (let j = 0; j < 3; ++j) {
+      const station = z + depth * (0.056 + j * 0.34);
+      if (nz.slot) for (const sd of [-1, 1]) {
+        const w = nz.slot[0];
+        shell('dark', rbox(2 * w + 0.09, 0.061, 0.12), M4.t(0, sd * r, station));
+        pb.add('glow', rbox(2 * w, 0.026, 0.071), M4.t(0, sd * r, station - 0.044));
+      } else {
+        shell('dark', torus(r, 0.04, hi ? 4 : 3, hi ? seg : 9), M4.t(0, 0, station));
+        if (hi || j === 0) pb.add('glow', torus(r, 0.026, hi ? 4 : 3, hi ? seg : 9), M4.t(0, 0, station - 0.037));
+      }
+    }
+  }
+  if (kit.deck) for (const sd of [-1, 1]) {
+    const m = flat ? M4.t(sd * 0.69 * W, bd.r, zm) : onBody(sd * 0.904, bd.r - 0.024, zm);
+    const length = Math.min(1.63, len);
+    shell('dark', rbox(s * 0.33, 0.132, length, 0.008), m);
+    if (kit.deck === 1) {
+      const anchor = local(m, 0, 0.104, length * 0.29);
+      pb.add('hull', rbox(0.147, 0.225, 0.283, 0.01), anchor, LIV);
+      pb.add('chrome', cyl(0.013, 0.037, s * 0.62, 6), local(anchor, 0, s * 0.31, 0));
+      pb.add('glow', sphere(0.054, 6, 4), local(anchor, 0, s * 0.62, 0));
+    } else if (kit.deck === 2) {
+      const core = local(m, 0, s * 0.196, 0);
+      shell('steel', cyl(0.157 * s, 0.157 * s, length, 10).rotateX(HALF), core);
+      for (const f of hi ? [-0.37, 0, 0.37] : [0]) pb.add(f ? 'copper' : 'glow', torus(s * 0.16, 0.028, 4, hi ? 14 : 7), local(core, 0, 0, length * f));
+    } else if (kit.deck === 3) {
+      for (let i = 0; i < 5; ++i) pb.add('hull', rbox(s * 0.402, s * 0.23, 0.066).rotateX(-0.475), local(m, 0, 0.117 * s, (i - 2) * 0.207 * length), LIV);
+      if (hi) pb.add('glow', rbox(0.038, 0.037, length), local(m, 0.195 * s * sd, 0.092, 0));
     }
   }
 
   const out: EngineKit = { parts: pb.build(), flaps };
   { const hull = out.parts.get('hull'); if (hull) heatAlong(hull, -spec.L / 2, spec.L); } // kit plates and fins glow by their place along the engine
   if (flaps !== eg.flaps) for (const f of flaps) heatAlong(f.geo, -spec.L / 2, spec.L, f.pivot.z);
+  // Keep a long tuning session from retaining every combination ever viewed.
+  if (cache.size >= 96) cache.delete(cache.keys().next().value!);
   cache.set(key, out);
   return out;
 }

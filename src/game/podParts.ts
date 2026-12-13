@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { EngineStyle } from './data';
 import { PartBuilder, M4, blade, boltRing, cyl, extrude, flameGeo, heatAlong, lathe, prof, radial, rbox, sphere, torus, tube, type MatKey } from './podKit';
 import { OWN_ENGINES, OWN_EXTENTS } from './podEngines';
+import { dressEngine } from './podService';
 
 /** Parametric podracer engine. Geometry is merged per material and cached per spec. */
 export interface EngineSpec { L: number; R: number; style: EngineStyle; bands: number; blades: number; spike: boolean; fins: number; }
@@ -73,7 +74,9 @@ export function engineExtent(spec: EngineSpec): EngineExtent {
 const cache = new Map<string, EngineGeo>();
 
 /** Plain and secondary-paint hull parts of an engine take their heat place from where they sit along it (`heatAlong`; flaps are hinge-local). */
-function placeHeat(eg: EngineGeo, L: number) {
+function placeHeat(eg: EngineGeo, spec: EngineSpec, seg: number) {
+  const { L } = spec;
+  if (seg >= 24) dressEngine(eg, spec, seg);
   const hull = eg.parts.get('hull'); if (hull) heatAlong(hull, -L / 2, L);
   for (const bp of eg.breakParts) { const g = bp.parts.get('hull'); if (g) heatAlong(g, -L / 2, L); }
   for (const f of eg.flaps) heatAlong(f.geo, -L / 2, L, f.pivot.z);
@@ -85,7 +88,7 @@ export function engineGeo(spec: EngineSpec, seg: number): EngineGeo {
   const hit = cache.get(key); if (hit) return hit;
   const { L, R, style } = spec;
   const own = OWN_ENGINES[style]; // Session 20 styles have builders of their own (podEngines.ts)
-  if (own) { const made = placeHeat(own(spec, seg), L); cache.set(key, made); return made; }
+  if (own) { const made = placeHeat(own(spec, seg), spec, seg); cache.set(key, made); return made; }
   const pb = new PartBuilder();
   const Z = (t: number) => -L / 2 + t * L;
   const segS = Math.max(10, Math.round(seg * 0.5));
@@ -315,6 +318,6 @@ export function engineGeo(spec: EngineSpec, seg: number): EngineGeo {
       };
     })(),
   };
-  cache.set(key, placeHeat(out, L));
+  cache.set(key, placeHeat(out, spec, seg));
   return out;
 }

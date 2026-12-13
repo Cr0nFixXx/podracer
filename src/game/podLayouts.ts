@@ -75,6 +75,16 @@ const LAYOUTS: Record<string, (def: PodDef) => PodLayout> = {
             pb.add('dark', lathe(prof([[0, -0.5], [0.07, -0.3], [0.08, 0.3], [0, 0.56]]), hi ? 10 : 6, 0), M4.t(tip, -0.34, 7.9));
             pb.add('glow', sphere(0.05, 6, 4), M4.t(tip, -0.34, 8.47));
             if (hi) {
+              // Wing-root maintenance covers and a recessed tip light travel with the wing.
+              const wing = M4.trs(cx, -0.32, 4, 0, 0, -s2 * 0.12);
+              const mount = (x: number, y: number, z: number) => wing.clone().multiply(M4.t(x * s2, y, z));
+              pb.add('dark', rbox(0.156, 0.025, 7.74), mount(0.308, 0.046, 0));
+              pb.add('glow', rbox(0.054, 0.016, 3.7), mount(0.308, 0.063, -1.67));
+              for (const t of [-2.51, -0.54, 1.43, 3.35]) {
+                pb.add('hull', rbox(0.56, 0.028, 0.87), mount(-0.128, 0.045, t));
+                pb.add('steel', rbox(0.53, 0.016, 0.081), mount(-0.128, 0.066, t + 0.34));
+                pb.add('dark', rbox(0.39, 0.027, 0.293), mount(-0.097, 0.064, t - 0.09));
+              }
               for (let i = 0; i < 5; i++) pb.add('steel', rbox(0.016, 0.07, 0.2, 0.004), M4.trs(cx, -0.25, 1.4 + i * 1.3, 0, s2 * 0.3, s2 * -0.12));
               for (const z of [1.6, 6.4]) pb.add('steel', tube([V(sd * 2.5 + s2 * 0.86, -0.72, z), V(cx, -0.38, z)], 0.035, 2, 5));
             }
@@ -335,6 +345,103 @@ LAYOUTS.volt = () => { // Quill Voltspire: two open truss cages round plasma coi
         pb.add('glow', sphere(0.04, 6, 4), M4.t(sd * ex, R + 1.17, ez + 2.8));
         if (hi) for (const h of [0.42, 0.74]) pb.add('dark', torus(0.085 - h * 0.04, 0.014, 5, 10), M4.trs(sd * ex, R + h, ez + 2.8, Math.PI / 2, 0, 0));
         for (const o of [-0.42, 0.42]) rail(pb, [V(sd * ex + o, -R * 0.84, ez + 2.4), V(sd * ex + o, -R - 0.14, ez + 1.9), V(sd * ex + o, -R - 0.14, ez - 1.9), V(sd * ex + o, -R * 0.84, ez - 2.4)], 0.035);
+      }
+    },
+  };
+};
+
+// Arena. The outriggers ride with the banks, not the cockpit. Breaks include
+// their trim, so the light strips and support rods leave with the airfoil.
+LAYOUTS.sirocco = () => {
+  const x = 2.62, z = 3.95;
+  return {
+    engines: pair(spec(9.1, 1.13, 'sail', 5, 18), x, 0, z),
+    cockpit: { hw: 0.93, len: 3.78, y: 1.22, z: -6.45, pilot: 1.02, far: 'fin', topY: 1.21 },
+    binders: MAIN, livery: 5, envelope: { outerX: 4.48 },
+    extraCircles: SIDES.map(sd => ({ x: sd * 3.96, z: z - 1.6, r: 0.52, side: sd })),
+    engineExtras(pb, _layout, hi) {
+      for (const sd of SIDES) {
+        const mount = M4.trs(sd * (x + 0.77), -0.22, z + 1.6, 0, 0, sd * 0.14);
+        if (sd < 0) mount.multiply(M4.mirrorX());
+        pb.brk('sweep' + LR(sd), () => {
+          const wing = extrude([[0, 0], [0.92, 2.24], [1.05, 3.72], [0.77, 4.32], [0, 3.75]], 0.088, 0.023);
+          pb.add('hull', wing.rotateX(-Math.PI / 2), mount, SEC);
+          pb.add('hull', plate([[0, 0], [1.55, 0], [0.34, 0.64], [-0.17, 0.73]], 0.066), mount.clone().multiply(M4.t(0.96, 0, -3.68)));
+          pb.add('dark', rbox(0.13, 0.135, 1.62), mount.clone().multiply(M4.t(0.96, 0, -3.07)));
+          pb.add('glow', rbox(0.11, 0.06, 0.94), mount.clone().multiply(M4.t(1.004, 0.02, -3.17)));
+          if (hi) for (let i = 0; i < 7; i++) pb.add('steel', rbox(0.41, 0.043, 0.075), mount.clone().multiply(M4.trs(0.557, 0.06, -2.06 - 0.2 * i, -0.32, -0.29, 0)));
+        });
+        pb.add('copper', tube([V(sd * x, -0.8, 0.84), V(sd * (x + 0.48), -1.03, 1.61), V(sd * (x + 0.53), -0.9, 4.78)], 0.057, hi ? 12 : 4, 6));
+      }
+    },
+  };
+};
+
+LAYOUTS.vesper = () => {
+  const x = 2.73;
+  return {
+    engines: pair(spec(5.85, 1.17, 'vortex', 3, 11, false), x, 0, 2.75),
+    cockpit: { hw: 0.87, len: 3.6, y: 1.34, z: -5.77, pilot: 0.96, far: 'disc', topY: 1.04 },
+    binders: MAIN, livery: 4, envelope: { outerX: 4.49 },
+    engineExtras(pb, _layout, hi) {
+      for (const sd of SIDES) {
+        const m = M4.trs(sd * (x + 1.08), 0, 2.73, 0, 0, -sd * 0.21);
+        pb.add('steel', rbox(0.33, 0.51, 1.5, 0.08), m);
+        pb.brk('sickle' + LR(sd), () => {
+          const arc: [number, number][] = [[-2.8, 2.53], [-1.68, 1.3], [-1.12, 0.24], [-1.3, -0.59], [-2.27, -1.53], [-0.46, -0.92], [1.81, 0.21], [0.95, 1.11], [-0.68, 1.9]];
+          pb.add('hull', plate(arc, 0.11), m, SEC);
+          pb.add('hull', plate([[-2.54, 2.36], [-0.36, 1.36], [0.92, 0.34], [1.77, 0.21], [0.92, 1.08], [-0.71, 1.87]], 0.137), m);
+          if (hi) for (const f of SIDES) {
+            pb.add('glow', tube([V(f * 0.069, 0.43, 0.75), V(f * 0.069, 1.1, -0.07), V(f * 0.069, 1.59, -1.19)], 0.024, 9, 5), m);
+            for (let i = 0; i < 4; ++i) pb.add('dark', rbox(0.03, 0.21, 0.11), m.clone().multiply(M4.trs(f * 0.076, 0.61 + 0.16 * i, 1.04 - i * 0.234, -0.32, 0, 0)));
+          }
+        });
+      }
+    },
+  };
+};
+
+LAYOUTS.kiln = () => ({
+  engines: pair(spec(6.96, 1.32, 'forge', 4, 12, false), 2.72, -0.12, 3.4),
+  cockpit: { hw: 1.14, len: 3.26, y: 1.32, z: -7.48, pilot: 1.08, far: 'cage', topY: 1.32 },
+  binders: MAIN, livery: 2,
+  engineExtras(pb, _layout, hi) {
+    for (const sd of SIDES) {
+      for (const o of [-0.51, 0.51]) rail(pb, [V(sd * 2.72 + o, -1.25, 5.16), V(sd * 2.72 + o, -1.66, 4.57), V(sd * 2.72 + o, -1.66, 1.48), V(sd * 2.72 + o, -1.16, 0.88)], 0.065);
+      pb.brk('stack' + LR(sd), () => {
+        for (let i = 0; i < 3; i++) {
+          const m = M4.trs(sd * 3.46, 1.29 + i * 0.1, 1.59 + 0.61 * i, -0.32, 0, -sd * 0.2);
+          pb.add('steel', cyl(0.247, 0.184, 1.03 + i * 0.2, 8), m);
+          const cap = m.clone().multiply(M4.t(0, 0.5 + i * 0.1, 0));
+          pb.add('dark', cyl(0.19, 0.19, 0.05, 8), cap);
+          pb.add('glow', cyl(0.115, 0.16, 0.062, 8), cap);
+          if (hi) pb.add('copper', torus(0.224, 0.033, 5, 12).rotateX(Math.PI / 2), cap.clone().multiply(M4.t(0, -0.14, 0)));
+        }
+      });
+    }
+  },
+});
+
+LAYOUTS.helix = () => {
+  const main = spec(8.25, 0.79, 'spiral', 4, 9), upper = spec(5.53, 0.57, 'spiral', 3, 7);
+  return {
+    engines: [...pair(main, 2.05, -0.28, 3.6), ...pair(upper, 3.4, 1.27, 2.1)],
+    cockpit: { hw: 0.78, len: 3.25, y: 0.94, z: -5.64, pilot: 0.93, topY: 1.12, far: 'fin' },
+    binders: [{ a: 0, b: 1 }, { a: 2, b: 3 }], livery: 1,
+    arcLoss: { flux: [1] }, flameOut: { pulseL: [2], pulseR: [3] },
+    engineExtras(pb, _layout, hi) {
+      for (const sd of SIDES) {
+        for (const z of [0.85, 3.23]) {
+          const truss = M4.trs(sd * 2.74, 0.49, z, 0, 0, -sd * 0.72);
+          pb.add('hull', rbox(0.25, 1.46, 0.61, 0.056), truss, SEC);
+          if (hi) for (const f of SIDES) pb.add('copper', rbox(0.071, 1.32, 0.089), truss.clone().multiply(M4.t(0, 0, f * 0.327)));
+        }
+        pb.brk('stabilizer' + LR(sd), () => {
+          const m = M4.trs(sd * 3.72, 1.35, 0.4, 0, 0, -sd * 0.47);
+          pb.add('hull', plate([[-0.71, 0.15], [1.7, 0.08], [0.25, 0.84], [-0.98, 1.27]], 0.086), m, SEC);
+          pb.add('steel', rbox(0.14, 0.097, 1.46), m.clone().multiply(M4.trs(0, 1.06, -0.35, 0.34, 0, 0)));
+          pb.add('glow', sphere(0.072, 7, 4), m.clone().multiply(M4.t(0, 1.29, -1.01)));
+        });
       }
     },
   };

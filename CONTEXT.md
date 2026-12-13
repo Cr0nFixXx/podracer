@@ -11,7 +11,7 @@ The vehicle: two or more engines, the energy binder between them, the control ca
 _Avoid_: Podracer (that is the game), ship, car
 
 **Racer**:
-One pod together with its pilot. There are 14.
+One pod together with its pilot. There are 18.
 _Avoid_: Fahrer, character, pod (when the pilot is meant too)
 
 **Cockpit**:
@@ -37,7 +37,7 @@ A visible part on the pod that follows a tuning step.
 _Avoid_: Upgrade-Teil
 
 **Style-Teil**:
-A freely chosen look part in one of the slots Finnen, Einlass, Düse, Kanzel. It changes no stat.
+A freely chosen look part in one of the slots Finnen, Einlass, Düse, Aufbauten, Kanzel. It changes no stat.
 _Avoid_: Kit, Bodykit, Zubehör
 
 ### Damage

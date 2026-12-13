@@ -2,10 +2,10 @@
 import { PODS, type PodDef } from './data';
 
 /** Style-Teile of a Gegner pod (look only): drawn from `seed`, so the same grid slot of the same race always looks the same. */
-export function rivalKit(seed: number): { fins: number; intake: number; nozzle: number; canopy: number } {
+export function rivalKit(seed: number) {
   let s = (Math.imul(seed | 0, 2654435761) ^ 0x9e3779b9) >>> 0;
-  const next = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return (s >>> 16) & 3; };
-  return { fins: next(), intake: next(), nozzle: next(), canopy: next() };
+  const next = (count: number) => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return (s >>> 16) % count; };
+  return { fins: next(6), intake: next(6), nozzle: next(6), canopy: next(4), deck: next(4) };
 }
 
 /** `n` different Gegner pods in random order (Fisher–Yates with `rnd`, default Math.random). Never the player's pod. */

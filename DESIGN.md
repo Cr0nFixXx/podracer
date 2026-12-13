@@ -78,8 +78,10 @@ Leitidee: **Jeder Racer ist an seinem Cockpit erkennbar – auch als Silhouette.
 | Luftbremse | Bremsklappen | Klappen 25 % größer | + zweites Klappenblatt, das weiter aufgeht |
 | Reparatur | Flanken / Kabelpylon | aufgenietete Panzer-Doppler | + Reparatureinheit mit Gelenkarm und Statuslicht |
 
+**Arena: Fahrwerk und Silhouette.** Sirocco streckt den Rumpf mit zwei Schaufeln und Doppelleitwerk. Vesper hat offene Fächer vor einem tiefen Einlass, eine Kuppel und hohe Sichelsegel. Kiln hat achteckige Mäntel, Wabeneinlässe, Kamine und eine breite Gondel mit Bügel. Bei Helix sind die Spulen zwischen den Schalen sichtbar, die zweite Triebwerksebene sitzt außen und hinten. Alle vier haben eigene abtrennbare Baugruppen. Die Werkstattdetails aller Racer folgen der vorhandenen Materialaufteilung. Im Hauptmenü zeigt ein offenes Raumhafen-Tor den gewählten Pod vor dem Canyon; die echte Geometrie bestimmt den Kameraausschnitt.
+
 - **Farbe sagt, was es ist:** Tuning-Teile sind Technik (Stahl, Kupfer, dunkles Metall, Leuchtbänder). Flächen, die zum Pod gehören sollen – Canards, Steuerflächen, Panzer-Doppler und alle Finnen –, tragen die **Sekundärfarbe** der Lackierung.
-- **Style-Teile** (frei, nur Aussehen) verändern die Silhouette an vier Stellen: **Finnen** (Haifinne · Doppel-Leitwerk · Pfeilflügel), **Einlass** (Gitter · Langer Dorn · Irisblende aus acht verdrehten Lamellen), **Düse** (Lang · Schubvektor-Paddel · Zackenkrone), **Kanzel** (klar · Rauch · Bernstein · Spiegel).
+- **Style-Teile** (frei, nur Aussehen) verändern die Silhouette an fünf Stellen: **Finnen** (Haifinne · Doppel-Leitwerk · Pfeilflügel · Dreizack · Sonnenfächer), **Einlass** (Gitter · Langer Dorn · Irisblende aus acht verdrehten Lamellen · Sternspeichen · Lichtkranz), **Düse** (Lang · Schubvektor-Paddel · Zackenkrone · Ionenringe · Fächerdüse), **Aufbauten** (Messfühler · Kondensatoren · Kiemen), **Kanzel** (klar · Rauch · Bernstein · Spiegel).
 - **Größe folgt dem Triebwerk:** alle Teile skalieren mit dem Rumpfradius; flache Triebwerke (Manta) bekommen flache Varianten (Leisten statt Ringe, Zahnleiste statt Krone). Nichts ragt tiefer als die Bodenklemme oder weiter als 0,55 m über die Kollisionsform.
 - **Gegner** tragen ausgeloste Style-Teile, aber keine Tuning-Teile – so sieht jedes Startfeld anders aus, und der eigene Pod bleibt der am weitesten ausgebaute.
 

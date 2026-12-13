@@ -168,6 +168,14 @@ function buildOpponentFarGeo(def: PodDef, L: PodLayout) {
       pb.add('glow', new THREE.ConeGeometry(R * 0.46, len * 0.55, 7, 1, true).rotateX(-Math.PI / 2), M4.t(em.x, em.y, em.z - len * 0.75));
       // the ring that makes a rotor / ring-wing pod readable from afar (secondary paint)
       if (style === 'rotor' || style === 'hoop') pb.add('hull', torus(ext.side - 0.1, 0.08, 4, 12), M4.t(em.x, em.y, em.z + len * (style === 'rotor' ? 0.36 : 0.06)), [0, 0, 3]);
+      const sd = Math.sign(em.x);
+      if (style === 'sail') pb.add('hull', new THREE.BoxGeometry(0.91, 0.127, 3.44), M4.trs(em.x + sd * 1.28, em.y, em.z - 0.91, 0, -sd * 0.18, 0), [0, 0, 3]);
+      if (style === 'vortex') {
+        pb.add('hull', torus(R * 1.2, 0.23, 4, 10), M4.t(em.x, em.y, em.z + len * 0.38), [0, 0, 3]);
+        pb.add('hull', new THREE.BoxGeometry(0.15, 4.04, 1.01), M4.trs(em.x + sd * 1.15, em.y + 0.51, em.z, -0.49, 0, -sd * 0.19), [0, 0, 3]);
+      }
+      if (style === 'forge') for (let i = 0; i < 3; i++) pb.add('dark', cyl(0.215, 0.172, 1, 5), M4.trs(em.x + sd * 0.77, 1.33 + i * 0.14, em.z - 1.86 + i * 0.61, -0.32));
+      if (style === 'spiral') pb.add('glow', torus(R, 0.057, 3, 7), M4.t(em.x, em.y, em.z));
     }
     const a = new THREE.Vector3(em.x, em.y + R, em.z), b = cp.clone();
     pb.add('dark', tube([a, a.clone().lerp(b, 0.5).add(new THREE.Vector3(0, -0.4, 0)), b], 0.055, 5, 4));

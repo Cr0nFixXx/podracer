@@ -471,6 +471,197 @@ function cageEngine(spec: EngineSpec, seg: number): EngineGeo {
   };
 }
 
+// ------------------------------------------------------------------ Arena drives
+// All four have the same rear connections. Ahead of the bulkhead each drive has
+// a different load-bearing section, intake, rotor and service access.
+const TAU = 2 * Math.PI;
+const atAngle = (a: number, r: number, z: number) => M4.trs(Math.sin(a) * r, Math.cos(a) * r, z, 0, 0, -a);
+type ArenaRotor = Pick<EngineGeo, 'fan' | 'fanMat' | 'fanZ' | 'fanSpin' | 'openRotor'>;
+interface Drive {
+  pb: PartBuilder; spec: EngineSpec; seg: number; hi: boolean; ultra: boolean;
+  Z: (t: number) => number; shell: (points: [number, number, (0 | 1)?][]) => void;
+}
+interface DriveShape {
+  radius: number; lip: number; throat: number; nose: number; exhaust: number;
+  extent: (s: EngineSpec) => EngineExtent;
+  build: (d: Drive) => ArenaRotor;
+}
+
+function turbine({ spec: { R, blades }, Z, hi }: Drive, outer: number, inner: number, z: number, speed: number): ArenaRotor {
+  const n = hi ? blades : Math.min(10, blades);
+  const fan = radial(() => blade(inner * R, outer * R, (outer + inner) * 3.35 * R / n, 0.031 * R, 0.95, 0.34, hi ? 4 : 2), n);
+  return { fan, fanZ: Z(z), fanSpin: speed, fanMat: 'steel' };
+}
+
+/** Sirocco: a deep turbine in two scoops, chrome lip and long fluted spinner. */
+const sail: DriveShape = {
+  radius: 0.94, lip: 1.135, throat: 0.947, nose: 0.125, exhaust: 0.705,
+  extent: ({ R, L }) => ({ coll: R * 1.19, bottom: R * 1.27, side: R * 1.24, top: R * 1.16, halfL: L * 0.5 }),
+  build(d) {
+    const { pb, spec: { R }, Z, shell, hi, seg } = d;
+    shell([[0.705, 0], [0.825, 0.06], [0.935, 0.17], [0.953, 0.26], [0.927, 0.49], [0.95, 0.64], [1.03, 0.77], [1.06, 0.93], [1.09, 0.987], [0.96, 1, 1], [0.94, 0.954], [0.887, 0.865], [0, 0.865]]);
+    pb.add('steel', lathe(prof([[R * 1.08, Z(0.982)], [R * 1.117, Z(0.991)], [R * 1.056, Z(1), 1], [R * 0.96, Z(1)], [R * 0.93, Z(0.978)]]), seg, 0));
+    pb.add('dark', lathe(prof([[0.941 * R, Z(0.982)], [0.88 * R, Z(0.875)], [0, Z(0.875)]]), seg, 0));
+    pb.add('glow', torus(R * 0.925, 0.025, 5, seg), M4.t(0, 0, Z(0.963)));
+    pb.add('chrome', lathe(prof([[R * 0.25, Z(0.883)], [R * 0.243, Z(0.927)], [R * 0.145, Z(0.975)], [R * 0.09, Z(1.063)], [0, Z(1.125)]]), Math.max(10, seg >> 1), 0));
+    pb.add('copper', torus(0.162 * R, 0.022, 5, seg), M4.t(0, 0, Z(0.973)));
+    for (const sign of [-1, 1]) {
+      const a = sign * 1.18;
+      pb.brk(sign < 0 ? 'scoop-' : 'scoop+', () => {
+        const skin = prof([[0.9 * R, Z(0.51)], [1.14 * R, Z(0.69)], [1.225 * R, Z(0.9)], [1.18 * R, Z(0.974), 1], [1.1 * R, Z(0.974)], [1.055 * R, Z(0.85)], [0.885 * R, Z(0.51)]]);
+        pb.add('hull', lathe(skin, Math.max(8, seg >> 1), 3, a - 0.55, 1.1));
+        for (let i = 0; i < 5; i++) {
+          const t = 0.7 + 0.037 * i, h = R * (1.161 + 0.013 * i);
+          pb.add('dark', rbox(R * 0.5, 0.04, 0.15), atAngle(a, h, Z(t)));
+          if (hi) pb.add('chrome', rbox(R * 0.52, 0.041, 0.042), atAngle(a, h + 0.015, Z(t) - 0.072));
+        }
+        pb.add('glow', rbox(0.042, 0.045, 0.96), atAngle(a + 0.4 * sign, R * 1.216, Z(0.881)));
+      });
+      const angle = sign * 0.45;
+      const m = atAngle(angle, R * 0.91, Z(0.41));
+      pb.add('hull', plateYZ([[-2.67, -0.14], [1.95, -0.04], [1.18, 0.24], [-1.48, 0.36]], 0.11), m, SEC);
+      pb.add('dark', rbox(0.19, 0.105, 1.6, 0.03), m.clone().multiply(M4.t(0, 0.009, -0.38)));
+      if (hi) pb.add('copper', tube([V(0, 0.21, 1.31), V(0, 0.324, 0.88), V(0, 0.419, -1.08), V(0, 0.305, -1.7)], 0.04, 15, 6), m);
+    }
+    return turbine(d, 0.895, 0.224, 0.919, 1.18);
+  },
+};
+
+/** Vesper: an annular rotor exposes a deep, luminous throat instead of a spinner. */
+const vortex: DriveShape = {
+  radius: 1, lip: 1.28, throat: 1.08, nose: 0, exhaust: 0.877,
+  extent: ({ R, L }) => ({ coll: 1.32 * R, bottom: 1.39 * R, side: 1.35 * R, top: R * 1.3, halfL: L * 0.5 }),
+  build(d) {
+    const { pb, spec: { R }, hi, seg, Z, shell } = d;
+    shell([[0.877, 0], [0.995, 0.17], [1.025, 0.35], [0.98, 0.5], [1.06, 0.69], [1.25, 0.86], [1.26, 0.96], [1.14, 1], [1.07, 0.978]]);
+    pb.add('dark', lathe(prof([[R * 1.07, Z(0.978)], [R * 1.01, Z(0.91)], [R * 0.57, Z(0.68)], [R * 0.49, Z(0.46)], [R * 0.51, Z(0.21)], [R * 0.71, Z(0.045)]]), seg, 0));
+    for (const [t, r] of [[0.36, 0.49], [0.69, 0.592], [0.965, 1.058]]) pb.add('glow', torus(R * r, R * 0.025, 5, seg), M4.t(0, 0, Z(t)));
+    // Four electrically isolated field shoes with illuminated rims.
+    for (let i = 0; i < 4; ++i) {
+      const a = i * HALF;
+      pb.brk(i === 1 ? 'stator+' : i === 3 ? 'stator-' : 'fixed', () => {
+        const shoe = prof([[R * 1.08, Z(0.697)], [R * 1.306, Z(0.85)], [R * 1.309, Z(0.93)], [R * 1.27, Z(0.977), 1], [R * 1.22, Z(0.985)], [R * 1.17, Z(0.83)], [R, Z(0.697)]]);
+        pb.add('hull', lathe(shoe, seg >> 1, 3, a - 0.63, 1.26));
+        pb.add('glow', lathe(prof([[R * 1.311, Z(0.886)], [R * 1.312, Z(0.903)]]), seg >> 1, 0, a - 0.55, 1.1));
+        if (hi) for (let j = -2; j <= 2; ++j) pb.add('copper', rbox(0.054, 0.06, 0.22), atAngle(a + j * 0.176, R * 1.294, Z(0.852)));
+      });
+    }
+    const rotor = turbine(d, 1.016, 0.5, 0.91, -0.37);
+    const assembly = new PartBuilder();
+    assembly.add('chrome', rotor.fan);
+    assembly.add('chrome', torus(0.5 * R, 0.048 * R, 7, seg));
+    return { ...rotor, fan: assembly.build().get('chrome')!, openRotor: true, fanMat: 'chrome' };
+  },
+};
+
+/** Kiln: faceted pressure vessel, shuttered cheek armour and a ceramic honeycomb. */
+const forge: DriveShape = {
+  radius: 1, lip: 1.08, throat: 0.86, nose: 0.008, exhaust: 0.81,
+  extent: ({ R, L }) => ({ coll: R * 1.19, bottom: R * 1.24, side: R * 1.24, top: R * 1.12, halfL: L * 0.5 }),
+  build(d) {
+    const { pb, spec: { R }, seg, hi, ultra, Z } = d;
+    const oct = Math.PI / 8;
+    pb.add('hull', lathe(prof([[R * 0.81, Z(0)], [R * 1.084, Z(0.14), 1], [R * 1.084, Z(0.74)], [R * 1.167, Z(0.85)], [R * 1.167, Z(0.95)], [R * 1.025, Z(1), 1], [R * 0.95, Z(1)], [R * 0.9, Z(0.88)], [0, Z(0.88)]]), 8, 1, oct));
+    for (const t of [0.16, 0.495, 0.725, 0.86, 0.938]) {
+      const r = R * (t > 0.8 ? 1.185 : 1.108);
+      pb.add(t === 0.86 ? 'hazard' : 'steel', lathe(prof([[r - 0.09, Z(t) - 0.088], [r, Z(t) - 0.055, 1], [r, Z(t) + 0.061, 1], [r - 0.08, Z(t) + 0.085]]), 8, 0, oct));
+    }
+    pb.add('dark', lathe(prof([[R * 0.94, Z(0.989)], [R * 0.86, Z(0.892)], [0, Z(0.892)]]), 8, 0, oct));
+    pb.add('glow', torus(0.738 * R, 0.054, 5, seg), M4.t(0, 0, Z(0.91)));
+    const cell = 0.235 * R;
+    for (let j = -2; j <= 2; j++) for (let i = -2; i <= 2; i++) {
+      const x = (i + (j % 2) * 0.5) * Math.sqrt(3) * cell, y = j * 1.5 * cell;
+      if (Math.hypot(x, y) > R * 0.85) continue;
+      const frame = prof([[cell * 0.97, Z(0.958)], [cell, Z(0.995)], [cell * 0.86, Z(1.003), 1], [cell * 0.82, Z(0.963)]]);
+      pb.add('steel', lathe(frame, 6, 0), M4.t(x, y, 0));
+    }
+    for (const sd of [-1, 1]) pb.brk(sd < 0 ? 'tile-' : 'tile+', () => {
+      for (let i = 0; i < 4; i++) {
+        const m = M4.t(sd * (R + 0.09), 0.014, Z(0.305 + 0.126 * i));
+        pb.add('hull', rbox(0.185, 0.85, 0.803, 0.06), m, SEC);
+        pb.add('hazard', rbox(0.036, 0.11, 0.679), m.clone().multiply(M4.t(sd * 0.088, 0.263, 0)));
+        if (hi) for (const dy of [-0.17, 0, 0.17]) pb.add('dark', rbox(0.031, 0.38, 0.077), m.clone().multiply(M4.trs(sd * 0.095, -0.106, dy, 0.38, 0, 0)));
+        if (ultra) for (const f of [-1, 1]) pb.add('chrome', cyl(0.046, 0.046, 0.041, 6).rotateZ(HALF), m.clone().multiply(M4.t(sd * 0.099, -0.32, f * 0.293)));
+      }
+    });
+    return turbine(d, 0.784, 0.08, 0.927, 0.54);
+  },
+};
+
+/** Helix: exposed luminous core. Two helical conductor runs disappear under both end caps. */
+const spiral: DriveShape = {
+  radius: 0.98, lip: 1.03, throat: 0.76, nose: 0.07, exhaust: 0.66,
+  extent: ({ R, L }) => ({ coll: R * 1.19, bottom: R * 1.28, side: R * 1.22, top: R * 1.14, halfL: L * 0.5 }),
+  build(d) {
+    const { pb, spec: { R, bands }, hi, ultra, Z, shell, seg } = d;
+    shell([[0.66, 0], [0.955, 0.1], [0.98, 0.29, 1], [0.58, 0.306, 1], [0.58, 0.695], [0.93, 0.701, 1], [1.019, 0.846], [0.985, 0.976], [0.8, 1, 1], [0.77, 0.88], [0, 0.88]]);
+    pb.add('glow', lathe(prof([[R * 0.64, Z(0.3)], [R * 0.64, Z(0.7)]]), seg, 0));
+    for (const t of [0.28, 0.708, 0.948]) pb.add('steel', torus(R * 0.98, 0.057 * R, 5, seg), M4.t(0, 0, Z(t)));
+    for (const a of [0, HALF, Math.PI, -HALF]) {
+      pb.add('dark', rbox(0.104, 0.126, Z(0.747) - Z(0.25), 0.026), atAngle(a, 0.97 * R, 0));
+      if (hi) pb.add('hull', rbox(0.067, 0.02, Z(0.716) - Z(0.27)), atAngle(a, 0.97 * R + 0.062, 0), SEC);
+    }
+    const n = hi ? 38 : 16;
+    for (const s of [-1, 1]) {
+      const coil: THREE.Vector3[] = [];
+      for (let i = 0; i <= n; ++i) {
+        const t = i / n, a = 0.65 + t * TAU * (bands - 1) * 0.68;
+        coil.push(V(Math.sin(a) * s * R * 0.804, Math.cos(a) * s * R * 0.804, Z(0.283 + 0.433 * t)));
+      }
+      pb.add(s < 0 ? 'copper' : 'steel', tube(coil, 0.117 * R, n, ultra ? 10 : 5));
+    }
+    pb.add('chrome', lathe(prof([[0.245 * R, Z(0.89)], [0.295 * R, Z(0.988)], [0.116 * R, Z(1.066)], [0, Z(1.07)]]), Math.max(8, seg >> 1), 0));
+    return turbine(d, 0.746, 0.231, 0.929, 1.37);
+  },
+};
+
+function arenaEngine(drive: DriveShape) {
+  return (spec: EngineSpec, seg: number): EngineGeo => {
+    const pb = new PartBuilder(), { R, L } = spec, Z = (t: number) => (t - 0.5) * L;
+    const hi = seg >= 24, ultra = seg >= 40, ext = drive.extent(spec), r = drive.radius * R;
+    const rotor = drive.build({ pb, spec, seg, hi, ultra, Z, shell: pts => {
+      pb.add('hull', lathe(prof(pts.map(([rad, t, hard]) => [rad * R, Z(t), hard])), seg, 1));
+    } });
+    const rN = drive.exhaust * R, nz = roundNozzle(pb, rN, Z(0), L, seg, hi);
+    const { pylon, py } = cablePylon(pb, r, Z(0.545));
+    couplers(pb, r, 0.1 * R, Z(0.493), R);
+    bellyStrip(pb, 0.38 * R, L * 0.46, -r, 0);
+    for (const t of [0.116, 0.198, 0.586]) {
+      if (drive === spiral && t > 0.3) continue;
+      const rr = r * (t === 0.116 ? 0.978 : 1.007);
+      pb.add(t < 0.19 ? 'copper' : 'dark', torus(rr, 0.045 * R, 5, seg), M4.t(0, 0, Z(t)));
+      if (hi) pb.add('steel', torus(rr, 0.014 * R, 4, seg), M4.t(0, 0, Z(t) + 0.065));
+      if (ultra) pb.add('chrome', boltRing(rr + 0.041 * R, 16, 0.023, Z(t), true));
+    }
+    if (drive !== spiral) for (const sd of [-1, 1]) {
+      for (let i = 0; i < (hi ? 3 : 1); i++) {
+        const a = sd * (0.81 + i * 0.096);
+        const point = (t: number, radius: number) => V(Math.sin(a) * radius * r, Math.cos(a) * radius * r, Z(t));
+        pb.add(i === 0 ? 'copper' : 'dark', tube([point(0.08, 0.83), point(0.18, 1.08), point(0.4, 1.115), point(0.662, 1.088), point(0.74, 1)], (i === 0 ? 0.052 : 0.035) * R, hi ? 14 : 6, hi ? 7 : 4));
+      }
+    }
+    const flaps = [-1, 1].map(sd => sideFlap(0.047, 0.48 * R, 0.153 * L, V(sd * (r + 0.037), -0.08, Z(0.251)), -sd));
+    const frontZ = Z(1 + drive.nose);
+    return {
+      ...rotor, ...nz, parts: pb.build(), breakParts: pb.buildBreaks(), flaps, R, L, frontZ, pylon, top: py,
+      binder: V(r + 0.099 * R, R * 0.1, Z(0.493)),
+      hard: {
+        nozzle: { z: Z(0), r0: rN, r1: rN * 1.12, open: rN * 1.38, tipZ: Z(0) - 0.085 * L },
+        mouth: { z: Z(1), r: drive.lip * R, ri: drive.throat * R }, spikeZ: frontZ,
+        body: { zA: Z(0.172), zB: Z(drive === spiral ? 0.309 : 0.68), r },
+        spine: { zA: Z(0.72), zB: Z(0.91), y: drive.lip * R * 0.98 }, tail: { z: Z(0.19), y: r },
+        sideMax: ext.side, bottomMax: ext.bottom,
+      },
+    };
+  };
+}
+
 // ------------------------------------------------------------------ registry
-export const OWN_ENGINES: Partial<Record<EngineStyle, (spec: EngineSpec, seg: number) => EngineGeo>> = { rotor: rotorEngine, hoop: hoopEngine, slab: slabEngine, cage: cageEngine };
-export const OWN_EXTENTS: Partial<Record<EngineStyle, (spec: EngineSpec) => EngineExtent>> = { rotor: rotorExtent, hoop: hoopExtent, slab: slabExtent, cage: cageExtent };
+export const OWN_ENGINES: Partial<Record<EngineStyle, (spec: EngineSpec, seg: number) => EngineGeo>> = {
+  rotor: rotorEngine, hoop: hoopEngine, slab: slabEngine, cage: cageEngine,
+  sail: arenaEngine(sail), vortex: arenaEngine(vortex), forge: arenaEngine(forge), spiral: arenaEngine(spiral),
+};
+export const OWN_EXTENTS: Partial<Record<EngineStyle, (spec: EngineSpec) => EngineExtent>> = {
+  rotor: rotorExtent, hoop: hoopExtent, slab: slabExtent, cage: cageExtent,
+  sail: sail.extent, vortex: vortex.extent, forge: forge.extent, spiral: spiral.extent,
+};

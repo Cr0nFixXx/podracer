@@ -77,6 +77,14 @@ const MODELS: Record<string, DamageModel> = {
     ...pair(50, 'skirt', 'Panzerschürze', undefined, { guard: { side: 0.7 } }), ...pair(35, 'plate', 'Panzerplatte', undefined, { guard: { side: 0.85, front: 0.9 } }), ...pair(20, 'engU', 'Oberes Triebwerk', { vmax: 0.95, accel: 0.93 }, { lost: OUT })] },
   volt: { armor: armor(1.15, 1.2, 1.05, 1.05, 0.55), parts: [ // Quill Voltspire: weak hull that shrugs off heat; its arcs die 3 → 2 → 1 (accel)
     one(0, 50, 'arcA', 'Energiebogen', { accel: 0.95 }, { lost: DEAD }), one(0, 35, 'arcB', 'Energiebogen', { accel: 0.95 }, { lost: DEAD }), one(0, 20, 'mast', 'Entladungsmast', { cool: 0.9 })] },
+  sirocco: { armor: armor(1.07, 1.08, 0.9, 0.98, 1.08), parts: [
+    ...pair(50, 'sweep', 'Flügelspitze', { grip: 0.94 }), ...pair(35, 'scoop', 'Luftschaufel', { accel: 0.92 }), one(0, 20, 'rudder', 'Doppelleitwerk', { turn: 0.91 })] },
+  vesper: { armor: armor(0.86, 1.26, 1.16, 0.95, 0.8), parts: [
+    ...pair(50, 'sickle', 'Sichelsegel', { turn: 0.92 }), one(0, 35, 'fork', 'Heckgabel', { abDecel: 0.91 }), ...pair(20, 'stator', 'Feldsegment', { vmax: 0.93 })] },
+  kiln: { armor: armor(1.12, 1.08, 1.15, 1.12, 0.77), parts: [
+    ...pair(50, 'tile', 'Keramikplatte', undefined, { guard: { side: 0.72 } }), ...pair(35, 'stack', 'Kühlkamin', { cool: 0.91, heatRate: 1.07 }), one(0, 20, 'bar', 'Frontbügel', undefined, { guard: { front: 0.73 } })] },
+  helix: { armor: armor(1.05, 1.17, 1.1, 0.78, 1.18), parts: [
+    ...pair(50, 'stabilizer', 'Leitfläche', { grip: 0.93 }), one(0, 35, 'flux', 'Oberer Energiebogen', { accel: 0.91 }, { lost: DEAD }), ...pair(20, 'pulse', 'Impulstriebwerk', { vmax: 0.92 }, { lost: OUT })] },
 };
 
 /** Schadensmodell of a racer. Every pod id needs its own entry – an unknown id is a bug. */
