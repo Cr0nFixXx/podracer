@@ -240,7 +240,7 @@ export function loadProfile(): Profile {
   const d = defaultProfile();
   try {
     const raw = localStorage.getItem(KEY) ?? localStorage.getItem(KEY_V1);
-    if (!raw) return { ...d, podId: PODS.find(p => p.arena)?.id ?? d.podId };
+    if (!raw) return { ...d, podId: PODS.find(p => p.arena)?.id ?? d.podId, race: { ...d.race, trackId: 'auger' } };
     const p = JSON.parse(raw) as Partial<Profile>;
     const race = sanitizeRace({ ...d.race, ...(p.race || {}) }, d.race);
     // every pod of THIS build gets a valid entry; entries of pods this build does not know are dropped

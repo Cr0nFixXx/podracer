@@ -12,6 +12,7 @@ import { addMechProps } from './mechProps';
 import { addFlyers } from './flyers';
 import { addPrison, type Prison } from './prison';
 import { addAmbience, type Ambience } from './ambience';
+import { addGazza } from './gazza';
 import { addSciFi, oceanWindowMaterial } from './scifi';
 import { cactusMaterial, pineMaterial, treeMaterial } from './foliage';
 import { TUNNEL_DECK } from './physics';
@@ -86,7 +87,7 @@ const yield_ = () => new Promise(r => setTimeout(r, 0));
 /** The large texture sets a world needs – exported so Game can start synthesising them before the renderer is even initialised. */
 /** Session 20: which real photo set (pbrTex.ts) replaces a procedural texture – graded to the palette of the world. */
 const PHOTO_WALL: Record<string, string> = { rock: 'cliff', basalt: 'cliff', snow: 'cliff' };
-const PHOTO_GROUND: Record<string, string> = { desert: 'sand', mesa: 'sand', ice: 'snow', jungle: 'soil', malastare: 'soil', aquilaris: 'sand', oovo: 'regolith', crystal: 'rock' };
+const PHOTO_GROUND: Record<string, string> = { desert: 'sand', mesa: 'sand', ice: 'snow', jungle: 'soil', malastare: 'soil', aquilaris: 'sand', oovo: 'regolith', crystal: 'rock', gazza: 'ore' };
 const PHOTO_BASIN: Record<string, string> = { desert: 'cracked', mesa: 'cracked', ice: 'ice', jungle: 'mud', malastare: 'mud', aquilaris: 'sand', oovo: 'regolith' };
 const OOVO_GROUND = ['#4a4c52', '#6e7078', '#96989e'];
 export function worldTextureSpecs(theme: ThemeDef, gfx: GfxSettings): TexSpec[] {
@@ -168,6 +169,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   usedSurf.forEach((i, k) => {
     const t = SURFACES[i].tex!;
     const so: SurfaceOpts = {
+      vertexColors: i === SURF.iron,
       worldUV: true, cloud: theme.clouds * 0.4, parallax: plx * 0.02, layers, macro: 0.2, detail: 0.3, detailScale: 3.7, bump,
       normalScale: t.normal ?? 1, roughness: t.rough ?? 1, metalness: t.metal ?? 0, micro: 0.5, microScale: [5, 5], detailKind: detailKindForTheme(theme.id),
       envMapIntensity: t.env ?? 0.7, wet: t.wet ?? 0, puddles: 0.34, emissive: t.emissive, emissiveIntensity: t.glow ?? 1.5,
@@ -220,7 +222,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   if (!tubeWall) { caveRock.lit.name = 'caveRock'; disposables.push(caveRock.lit); }
   // 2026-12-05 – Oovo IV: a cave is a mine (`CaveRock.mine`): the moon's own rock instead of the station's wall panels, lit by sodium
   // work lamps instead of the blue of the track.
-  if (theme.terrain === 'prison') {
+  if (theme.terrain === 'prison' || theme.id === 'gazza') {
     const glow = new THREE.MeshBasicMaterial({ color: new THREE.Color(MINE_LAMP).multiplyScalar(1.5), side: THREE.DoubleSide });
     const out = rockMat.clone(); out.side = THREE.DoubleSide; out.name = 'mineRidge';
     const lit = caveMaterial(rockTex, { tile: 15, strata: STRATA[theme.id], normalScale: 1.5, light: { color: new THREE.Color(MINE_LAMP).multiplyScalar(caveGain) } }); lit.name = 'mineRock';
@@ -411,9 +413,20 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
          *  one of its two rows is a shoulder · 2 = apron: no shoulder, one row is an apron · 0 = both kinds) */
         const cut = (k0: number, k1: number, c0: number, c1: number, mat: THREE.Material, order: number | undefined, sd: number, want = 0) => {
           const nc = c1 - c0 + 1, P: number[] = [], U: number[] = [], Nn: number[] = [], F: number[] = [], ind: number[] = [];
+          const oreTint: number[] | undefined = r.sf === SURF.iron ? [] : undefined;
           for (let k = k0; k <= k1; k++) for (let c = c0; c <= c1; c++) {
             const v = (k - kA) * cols + c;
             P.push(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]); U.push(uv[v * 2], uv[v * 2 + 1]); Nn.push(nrm[v * 3], nrm[v * 3 + 1], nrm[v * 3 + 2]); F.push(fade[v]);
+            if (oreTint) {
+              // Pools of light from the mine lamps. Bake rather than adding
+              // hundreds of point lights; use the same tint on the blend strips.
+              const i = idxs[k], s = S[i];
+              const edge = Math.min(1, Math.abs((c - NA) / across * 2 - 1));
+              const lamp = Math.pow(Math.abs(Math.cos(i * Math.PI / 29)), 6);
+              const light = s.tun === 3 ? 0.31 + 0.39 * lamp + edge ** 4 * (0.17 + 0.35 * lamp) : 1 - edge ** 5 * 0.14;
+              if (path.isCave) oreTint.push(light * 0.72, light * 1.19, light * 1.87);
+              else oreTint.push(light, light, light * (s.tun === 3 ? 1.19 : 1));
+            }
           }
           for (let k = k0 + 1; k <= k1; k++) {
             if (S[idxs[k]].gap || S[idxs[k - 1]].gap) continue;
@@ -425,6 +438,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
           const g = new THREE.BufferGeometry();
           g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2));
           g.setAttribute('normal', new THREE.Float32BufferAttribute(Nn, 3)); g.setAttribute('aFade', new THREE.Float32BufferAttribute(F, 1));
+          if (oreTint) g.setAttribute('color', new THREE.Float32BufferAttribute(oreTint, 3));
           g.setIndex(ind);
           batcher.addStrip(g, mat, 5400, false, order);
         };
@@ -638,7 +652,17 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   progress(0.82, 'Platziere Landschaftsdetails …'); await yield_();
   const distToTrack = (x: number, z: number) => nearest(x, z);
   const tall: TallSpot[] = [];
-  const decorCells = scatterDecor(theme, group, td, heightAt, distToTrack, gfx, disposables, rng, rockTex, roadClear, waterY, tall);
+  // Reserve the industrial yards before scattering the smaller rocks and pylons.
+  const smokes: SmokeSrc[] = [];
+  const yard = addGazza(td, field, gfx.detail, taken, group, disposables, smokes, surfSets[usedSurf.indexOf(SURF.salvage)]);
+  if (yard) {
+    for (const site of yard.sites) { taken.push(site); tall.push(site); }
+    taken.push(...yard.feet);
+  }
+  const machinery = yard ? [...yard.sites, ...yard.feet] : [];
+  const decorClear: typeof roadClear = yard ? (x, z, r, margin) =>
+    !machinery.some(s => (s.x - x) ** 2 + (s.z - z) ** 2 < (r + s.r) ** 2) && roadClear(x, z, r, margin) : roadClear;
+  const decorCells = scatterDecor(theme, group, td, heightAt, distToTrack, gfx, disposables, rng, rockTex, decorClear, waterY, tall);
   addArches(td, group, rockMat, disposables, rng, roadClear, heightAt, waterY, T === 'prison');
   // obstacle rocks on the track are the closest rocks of all → HQ boulder (wallMat has no uv repeat: 2.4 rock units per tile)
   const obstRockH = gfx.geometry >= 2 ? heightSampler(rockTex) : undefined;
@@ -647,9 +671,9 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   progress(0.9, 'Platziere Streckendetails …'); await yield_();
   // Session 15: objects are seated on the LOWEST ground point under their footprint (sampling only the centre left them floating on slopes)
   const groundMin = (x: number, z: number, r: number) => Math.min(heightAt(x, z), heightAt(x + r, z), heightAt(x - r, z), heightAt(x, z + r), heightAt(x, z - r));
-  const props = addProps(td, theme, group, gfx, (x, z) => groundMin(x, z, 1.4), disposables, rng, roadClear, roadDispOff);
+  const props = addProps(td, theme, group, gfx, (x, z) => groundMin(x, z, 1.4), disposables, rng, decorClear, roadDispOff);
   addSciFi(td, theme, group as never, disposables, (x, z) => groundMin(x, z, 1.6), roadDispOff);
-  const mech = addMechProps(td, theme, group, disposables, (x, z) => groundMin(x, z, 2.8), roadClear, waterY, gfx.detail);
+  const mech = addMechProps(td, theme, group, disposables, (x, z) => groundMin(x, z, 2.8), decorClear, waterY, gfx.detail);
   const setPieces = buildSetPieces(td, theme, group, disposables, rockMat, (x, z) => groundMin(x, z, 2.5));
   const landRock = surfaceMaterial(rockTex, {
     strata: STRATA[theme.id], ledge: wallLedge, cloud: theme.clouds * 0.4,
@@ -658,7 +682,6 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     emissiveIntensity: theme.id === 'lava' ? 0.8 : theme.id === 'crystal' ? 0.5 : 0,
   });
   disposables.push(landRock);
-  const smokes: SmokeSrc[] = [];
   const cascades = addWaterfalls(td, theme, group, disposables, rng, smokes, landRock);
   const landmarks = addLandmarks(td, theme, group, disposables, field, rng, landRock, props.emitters, smokes);
   // flight decor (2026-11-25): craft in the sky of Tatooine, the mesas and Aquilaris, spectator boxes at the start, holo boards on every
@@ -733,7 +756,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const view = (cam: THREE.Vector3) => {
     {
       if (planet) planet.position.copy(cam).add(planet.userData.dir as THREE.Vector3);
-      cover.update(cam);
+      cover.update(cam); yard?.view(cam, shReach);
       for (let i = 0; i < decorCells.length; i++) {
         const dc = decorCells[i]; const dx = dc.x - cam.x, dz = dc.z - cam.z, d2 = dx * dx + dz * dz;
         const vis = d2 < dc.view2;
@@ -745,7 +768,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     }
   };
   const update = (t: number, cam?: THREE.Vector3, pods?: PodPos[]) => {
-    smoke.update(t); life.update(t, pods);
+    smoke.update(t); life.update(t, pods); yard?.update(t);
     if (cam) view(cam);
     props.update(t); detail.update(t); mech.update(t); flyers.update(t); prison?.update(t, cam, pods); snowDeck?.update();
   };
@@ -754,7 +777,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     group, heightAt, update, view, flashField: detail.flashField, nearAudio: life.nearAudio, cascades, timings,
     tvCams, glossy, emitters: props.emitters, setPieces, sand: sandDeck, water: waterDeck, prison,
     ambience,
-    setLight: (k: number) => { if (!isPrison) prison?.setLight(k); ambience.setLight(k); },
+    setLight: (k: number) => { if (!isPrison) prison?.setLight(k); ambience.setLight(k); yard?.setLight(k); },
     dispose: () => disposables.forEach(d => d.dispose()),
   };
 }
@@ -1354,7 +1377,11 @@ function buildTunnel(
       if ((i - ra) % every === 0) {
         if ((i - ra) % 12 === 0) (mineRun ? mineLamps : lamps).push(new THREE.Matrix4().compose(new THREE.Vector3(s.x, s.y + s.ramp + s.roof - (cave ? 0.9 : 0.45), s.z), new THREE.Quaternion().setFromAxisAngle(upV, Math.atan2(s.tx, s.tz)), new THREE.Vector3(1, 1, 1)));
         if (!cave) ribs.push(arch(s, Wd - 0.15, sea ? 0.32 : 0.38, H - 0.15));
-        else if (mineRun && i > ra + 3 && i < rb - 3) ribs.push(arch(s, Wd - 0.9, 0.5, H - 0.9)); // steel arches hold the roof of a mine
+        else if (mineRun && i > ra + 3 && i < rb - 3) {
+          // An uncut rib at the union would put its foot in the driving lane.
+          const fork = theme.id === 'gazza' && S.slice(Math.max(0, i - 7), i + 8).some(q => q.openL || q.openR || q.link >= 0);
+          if (!fork) ribs.push(arch(s, Wd - 0.9, 0.5, H - 0.9));
+        }
       }
       if (cave && !mineRun && i > ra + 2 && i < rb - 2 && i % 2 === 0) { // ceiling stalactites (tips always >= 22 m above the road)
         const a = Math.round((0.24 + h2(i, 5) * 0.52) * segA), len = 1.3 + h2(i, 9) * 3.0, rr = 0.38 + h2(i, 3) * 0.58, nz = noise(a);

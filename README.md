@@ -7,8 +7,8 @@ Podracer-Rennspiel im Stil von *Star Wars Episode I: Racer*. Läuft komplett im 
 ```bash
 npm install
 npm run dev      # Entwicklungsserver
-npm run build    # erzeugt dist/index.html (alles inline, offline lauffähig, ca. 17,5 MB)
-npm run build:web  # erzeugt den Ordner build/ für einen Webserver (mehrere Dateien, ca. 13 MB)
+npm run build    # erzeugt dist/index.html (alles inline, offline lauffähig, ca. 20,2 MB)
+npm run build:web  # erzeugt den Ordner build/ für einen Webserver (mehrere Dateien, ca. 16 MB)
 ```
 
 `dist/index.html` direkt im Browser öffnen – fertig. Rechts unten im Rennen steht, welcher Renderer läuft (`WebGPU` oder `WebGL2`).
@@ -146,6 +146,7 @@ Im Menü **Renneinstellungen** gibt es die Auswahlfelder „Tageszeit" und „We
 | Welt | Wetter |
 |---|---|
 | Tatooine, Rote Tafelberge | Klar, Sandsturm |
+| Mon Gazza | Klar, Erzstaubsturm, Hüttenrauch |
 | Ando Prime | Klar, Schneeböen, Eisnebel |
 | Vulkanwelt | Klar, Smog, Aschesturm mit Vulkanblitzen |
 | Dschungelmond, Aquilaris, Kristallschluchten | Klar, Regen, Gewitter, Nebel |
@@ -178,7 +179,18 @@ Dazu überall drei **Wetterverläufe**: „Aufziehendes Unwetter" (ruhig → hef
 
 ## Inhalte
 
-**18 Podracer** (alle freigeschaltet, Tuning mit sichtbaren Tuning-Teilen, frei wählbare Style-Teile, 6 Lackiermuster, 3 Lackfinishes, 8 Vorlagen, individuelle Piloten-Spezies) · **17 Strecken: 9 Rundkurse, 8 Sprints** auf Tatooine, Ando Prime, Vulkanwelt, Dschungelmond, Aquilaris, Oovo IV, Kristallschluchten und Malastare · bis zu 10 Gegner (für jedes Rennen neu aus den 17 anderen Pods ausgelost) mit vorausschauender Korridor-KI und Düsen-Hitzeflimmern, 4 Schwierigkeitsstufen · 6 Kameras · **Splitscreen für zwei Spieler** (Tastatur + Gamepad oder zwei Gamepads, übereinander oder nebeneinander; braucht WebGPU).
+**18 Podracer** (alle freigeschaltet, Tuning mit sichtbaren Tuning-Teilen, frei wählbare Style-Teile, 6 Lackiermuster, 3 Lackfinishes, 8 Vorlagen, individuelle Piloten-Spezies) · **19 Strecken: 10 Rundkurse, 9 Sprints** auf Tatooine, Ando Prime, Vulkanwelt, Dschungelmond, Aquilaris, Oovo IV, Kristallschluchten, Malastare und Mon Gazza · bis zu 10 Gegner (für jedes Rennen neu aus den 17 anderen Pods ausgelost) mit vorausschauender Korridor-KI und Düsen-Hitzeflimmern, 4 Schwierigkeitsstufen · 6 Kameras · **Splitscreen für zwei Spieler** (Tastatur + Gamepad oder zwei Gamepads, übereinander oder nebeneinander; braucht WebGPU).
+
+### Mon Gazza: zwei neue Strecken
+
+**Rennen starten → Planet → Mon Gazza.** Neue Spielstände starten mit der Kesselspirale in der Auswahl. Bei vorhandenen Spielständen bleibt die zuletzt gewählte Strecke aktiv. Auf der Karte sind die langen Nebenstrecken violett, die kurzen Seitenstollen türkis. Türkise Schienen markieren die Startrampe, gelbe Pfosten die Landeseite.
+
+| Strecke | Linienführung | Alternativen |
+|---|---|---|
+| Kesselspirale (Rundkurs, 20,72 km) | Vom oberen Grubenrand spiralförmig zum Abbau und auf zwei Brücken wieder hinauf. Die große Mine hat fünf Kammern. | 2,38 km Stollen, 2,55 km Hochbahn und zwei Seitenstollen |
+| Schrottfall-Sprint (19,19 km) | Drei Förderterrassen, zwei kreuzende Kehren und 253 m Höhenverlust bis zur Abwrackwerft. Sechs Kammern schon im ersten Drittel. | 2,37 km Stollen, 2,35 km Seitenschlucht und zwei Seitenstollen |
+
+Beide Strecken haben vier Magnetsprünge. Die Gruben sind 82 bis 106 m breit. Die Schienen geben langsameren Pods mehr Auftrieb. Im Test mit dem Aurora waren es rund 137 m bei Vollgas, bis 171 m mit Boost. Die Sprünge auf anderen Welten sind unverändert. Auf Eisenerz gelten 94 % Haftung und 98 % Höchstgeschwindigkeit, auf Schrottplatten 98 % Haftung und volles Tempo.
 
 ### Arena: vier neue Racer
 
@@ -233,7 +245,7 @@ Im Hauptmenü wechseln die Pfeile am Pod oder die Pfeiltasten links und rechts d
   4. **Bergwerk statt Stationsröhre:** Stollen und Erzkaverne sind aus dem Fels des Mondes gehauen – Stahlbögen, gelbe Natriumlampen, außen eine Halde aus Fels.
   5. **Wachtürme und Suchscheinwerfer:** an der freien Strecke stehen Wachtürme, deren Suchscheinwerfer über die Fahrbahn streichen und Pods verfolgen, die durch ihr Stück fliegen – den eigenen zuerst. Jede Gabelung einer Nebenstrecke ist mit einer violetten Pfeiltafel angekündigt und mit Flutlicht ausgeleuchtet. Reine Optik.
   6. **Feiner Mondstaub:** über dem Mondstaub wirbeln die Triebwerke feine Körner auf, die sich um die Staubfahne drehen, langsam sinken und als dünner Dunst über der Strecke hängen bleiben – grau in der Sonne, gelblich im Bergwerk. Auch die Gegner weit voraus ziehen ihre Fahne. In den Bergwerken hängt Staub in der Luft. Auf „Niedrig" bleibt es bei der einfachen Staubfahne. Reine Optik.
-- **Über-/Unterführungen & Steigungen (neu):** 16 Strecken kreuzen sich auf Hohlkasten-Viaduktbrücken und durch Unterführungstunnel (35–59 m Höhenabstand; bis zu vier Kreuzungen je Strecke); alle 17 Strecken bieten lange Anstiege/Gefälle sowie überhöhte Kurven (bis ca. 21°).
+- **Über-/Unterführungen & Steigungen (neu):** 18 Strecken kreuzen sich auf Hohlkasten-Viaduktbrücken und durch Unterführungstunnel (30–83 m Höhenabstand; bis zu vier Kreuzungen je Strecke); alle 19 Strecken bieten lange Anstiege/Gefälle sowie überhöhte Kurven (bis ca. 21°).
 - **Bedienoberfläche:** alle Menüs haben dieselbe Schriftgröße und wachsen mit dem Fenster (Bezugsgröße 1180 × 720); keine Scrollbalken. In der Streckenwahl filtert ein Auswahlfeld nach Planet; die Karte markiert Brücken, Höhlenabzweige (cyan), Abkürzungen (bernstein) und Nebenstrecken (violett) – so auch die Minimap im Rennen.
 - **Schnellere Folgestarts:** berechnete Texturen werden im Browser gespeichert (IndexedDB); ab dem zweiten Start einer Welt entfällt die Berechnung. `?nocache` an der Adresse schaltet das ab.
 - **Eigene Cockpits (neu):** jeder Racer hat ein unverwechselbares Cockpit – Renn-Tropfen mit Kreisel-Stabilisator (Aurora XR-7), gepanzerter Kriegsschlitten mit Überrollkäfig und Stoßzähnen (Vrak Splitter-X), Spindel mit Kuppel und sechsarmigem Kabelverteiler (Tenroc 6-Fach), fliegende Untertasse (Quadra Lumber), Wurfpfeil mit liegendem Piloten (Hollo Needle), Wespen-Scooter mit Lenker und Stachel (Tyr Vespa), Kühler-Cockpit mit Kiemen und Tanks (Beerak Fireflare), Panzerturm mit offener Luke (Pagali Ironclad), Vogel mit Schwingen und Rückenfinne (Mak Starling), Planierraupe mit Rammbug (Mandrel Ram). Dazu mehr Triebwerksdetails, eigene Anbauteile je Pod und Piloten mit eigener Hautfarbe.
@@ -245,8 +257,8 @@ Im Hauptmenü wechseln die Pfeile am Pod oder die Pfeiltasten links und rechts d
 - **Tuning, das man sieht:** jede der 7 Tuning-Größen baut ab Stufe 2 ein kleines und ab Stufe 4 ein großes Teil an (Nachbrennerring, Kompressorhutzen, Radiatoren, Steuerflächen, Repulsor-Pads, Doppelklappen, Reparatureinheit). Dazu fünf Steckplätze mit **Style-Teilen** im Hangar-Reiter „Teile": Finnen (Haifinne, Doppel-Leitwerk, Pfeilflügel, Dreizack, Sonnenfächer), Einlass (Gitter, Langer Dorn, Irisblende, Sternspeichen, Lichtkranz), Düse (Lang, Schubvektor-Paddel, Zackenkrone, Ionenringe, Fächerdüse), Aufbauten (Messfühler, Kondensatoren, Kiemen), Kanzel (klar, Rauch, Bernstein, Spiegel). Style-Teile ändern nur das Aussehen; Gegner tragen ausgeloste. **Lack der Teile:** im selben Reiter lassen sich die Gehäuse aller Anbauteile – Tuning-Teile und Style-Teile – lackieren: Werk (blankes Metall), Farbe 1, Farbe 2 oder eine eigene Farbe. Rippen, Leitungen, Gitter und Leuchten bleiben, wie sie sind.
 - **Schadensmodell je Racer:** jeder Pod ist an anderen Stellen empfindlich (z. B. Splitter-X: harte Nase, weiche Oberseite; Voltspire: schwache Hülle, aber hitzefest) und verliert eigene **Bruchteile**, wenn ein Triebwerk unter 50 / 35 / 20 % fällt – Flügelplatten, Finnen, Radiatoren, ganze Triebwerke oder Energiebögen. Jedes verlorene Teil kostet 5–10 % Haftung, Wendigkeit, Tempo, Beschleunigung, Bremse oder Kühlung (zusammen höchstens 15 % je Wert); Rammbug und Panzerschürzen fangen stattdessen Treffer ab, bis sie abfallen. Auch an der Felswand zählt, womit man trifft: frontal (steiler als 30° zur Wand) ist es die Nase – harte Nase und Rammbug helfen dann –, ein Streifer zählt als Seite. Reparieren (`R`) heilt die Triebwerke, die Teile kommen erst nach einem Respawn zurück. Die drei Lampen in jeder Schadensanzeige zeigen, was noch dran ist. Man sieht es auch am Pod: Flügel und Finnen reißen ab und fliegen als Blech in Pod-Farbe davon, Ringflügel verlieren Segmente, einzelne Triebwerke gehen aus, Energiebögen erlöschen; Treffer hinterlassen Brandmarken mit blankem Metall. Im Hangar zeigt die **Schadens-Vorschau** (Regler in der Pod-Ansicht), was jeder Racer bei 50 / 35 / 20 % verliert. Auch den Gegnern sieht man ihren Zustand an: verrußte Triebwerke, fehlende Teile, schwache und stotternde Flammen. Hitze und Ruß wandern bei jedem Pod von der Düse nach vorn – auch über Flügel, Finnen und Klappen.
 - **Hangar & Podracer:** 6 Lackiermuster (Klassik, Streifen, Flammen, Rennringe, Chevron, Rallye), 3 Finishes (Klarlack, Metallic, Matt) und 8 Vorlagen neben freier Farbwahl; individuelle Piloten-Spezies, seitengetrennte lose Schadensklappen und Hitzeflimmern auch hinter Gegner-Pods.
-- **Größere Strecken:** alle 17 Kurse sind 7–17 km lang, mit S-Kurven, zwei weiten offenen Flächen je Strecke (bis über 100 m breit) und hohen Tunneln (27 m, Ando Prime 30 m).
-- **Verzweigte Höhlensysteme:** auf Vulkanwelt (2 Gabelungen), Ando Prime, Kristallschluchten, Dschungelmond und Oovo IV (dort als Bergwerk) – eine durchgehende Höhle ohne Lücken, bis 45 m hohe Kammern, in denen die Piste breiter wird, Felssäulen, Leuchtadern und wieder zusammenführende Seitenröhren.
+- **Größere Strecken:** alle 19 Kurse sind 7–21 km lang, mit S-Kurven, zwei weiten offenen Flächen je Strecke (bis über 100 m breit) und hohen Tunneln (27 m, Ando Prime 30 m).
+- **Verzweigte Höhlensysteme:** auf Vulkanwelt (2 Gabelungen), Ando Prime, Kristallschluchten, Dschungelmond, Oovo IV und Mon Gazza (beide als Bergwerk) – eine durchgehende Höhle ohne Lücken, bis 45 m hohe Kammern, in denen die Piste breiter wird, Felssäulen, Leuchtadern und wieder zusammenführende Seitenröhren.
 - **Untergründe, Seen und Plateaus (neu):** jede Strecke wechselt zwischen den Böden ihres Planeten – Sand, Fels und Dünen auf Tatooine; Schnee, Eis und Pulverschnee auf Ando Prime; Basalt, Lavakruste und Asche auf der Vulkanwelt; Waldboden, Schlamm und Kies im Dschungel; Strand, Riff-Fels und Plattform auf Aquilaris; Kristallfelder in den Kristallschluchten. Die offenen Flächen sind Seen (Eis, Lava, Methan, Sumpf, Spiegelsee, Meer) oder Felsplateaus. Jeder Boden fährt sich anders (Tabelle „Untergründe" oben).
 - **Oovo IV mit Mondoberfläche (neu):** grauer Regolith mit Kratern statt Stelzen ins Nichts, dazwischen Stationsdecks; am Himmel ein Gasriese mit Ring.
 - **Echte Foto-Texturen (neu: 15 PBR-Sets):** Fels, Klippen, Sand, Schnee, Eis, Lava, Asche, Waldboden, Schlamm, Kies, Riff, Mondstaub und Metallplatten stammen aus fotografierten Materialien mit echter Normal-Map (1024 px). Die Farbe passt sich weiter der Welt an.
@@ -295,7 +307,7 @@ Alle Änderungen sind committet (Remote `origin` = `github.com/Cr0nFixXx/podrace
 
 ## Für Entwickler: Prüfbefehle
 
-1. `npm run check` – Typecheck + Unit-Prüfungen (`tools/ci/unit.ts`) + Pod-Audit + Physik-Simulation aller 17 Strecken + Online-Server (`check:net`) (11 Pods, 45 s; kein Browser nötig; etwa 1 bis 1,5 Minuten Laufzeit auf zwei CPU-Kernen). Der Typecheck schließt `tools/ci` und `tools/harness` ein. Das Startfeld wandert je Strecke um drei Pods weiter, damit alle 14 gefahren werden; `ROSTER_OLD=1` fährt das alte Feld der ersten zehn Pods (Vergleich mit früheren Tabellen).
+1. `npm run check` – Typecheck + Unit-Prüfungen (`tools/ci/unit.ts`) + Pod-Audit + Physik-Simulation aller 19 Strecken + Online-Server (`check:net`) (11 Pods, 45 s; kein Browser nötig; etwa 1 bis 1,5 Minuten Laufzeit auf zwei CPU-Kernen). Der Typecheck schließt `tools/ci` und `tools/harness` ein. Das Startfeld wandert je Strecke um drei Pods weiter, damit alle 14 gefahren werden; `ROSTER_OLD=1` fährt das alte Feld der ersten zehn Pods (Vergleich mit früheren Tabellen).
 2. `npm run check:pods` – nur das Pod-Audit (ca. 6 s): baut jeden Pod ohne Browser, vergleicht Mesh- und Dreieckszahlen mit `tools/ci/pods-baseline.json` und prüft das Sichtmodell gegen die Kollisionsform und gegen die Hülle je Pod (`src/game/podHulls.json` – gegen sie werden Tunneldecken, Brücken und Bögen geprüft; das Modell darf höchstens 2 cm herausragen, die Hülle höchstens 9 cm größer sein). Nach einer Änderung an einem Pod-Modell die Hüllen neu messen: `HULL=write npm run check:pods`.
 3. `npm run check:gpu` – lädt Strecken im Headless-Chrome mit WebGPU und meldet jeden Shader-/Konsolenfehler (braucht Puppeteer, siehe `docs/regeln/tests.md` → „Test-Setup"). Bei wenig Arbeitsspeicher: `TRACKS=1 QUERY='?tex=256' npm run check:gpu` (eine Strecke, kleine Texturen).
 4. `npm run build` – erzeugt `dist/index.html` (eine Datei, läuft per Doppelklick). `npm run build:web` – erzeugt `build/` (mehrere Dateien für einen Webserver, `vite.web.config.ts`); ansehen mit `npm run preview:web`.
@@ -310,6 +322,8 @@ Alle Änderungen sind committet (Remote `origin` = `github.com/Cr0nFixXx/podrace
 Begriffe des Projekts stehen in `CONTEXT.md`, grundlegende Entscheidungen in `docs/adr/`. Stand und nächster Schritt: `HANDOFF.md`. Regeln für die Arbeit am Code: `CLAUDE.md` und `docs/regeln/`. Was in welcher Sitzung gemacht wurde: `docs/verlauf/`.
 
 ## Bildnachweis
+
+Mon Gazza: eigenes KI-generiertes Hangarbild und zwei KI-generierte Materialvorlagen. Aus den Vorlagen entstanden lokal die PBR-Sätze `ore` und `foundry` (1024², Albedo, Normalen, Umgebungsverdeckung/Rauheit/Höhe). Die Industrieanlagen sind prozedurale 3D-Geometrie.
 
 1. **PBR-Texturen (CC0, gemeinfrei):**
    - [Poly Haven](https://polyhaven.com): `aerial_beach_01` (Sand), `sandstone_cracks` (Fels), `cliff_side` (Klippen, Höhlen), `mud_cracked_dry_03` (Plateau), `burned_ground_01` (Asche), `moon_02` (Mondstaub), `brown_mud_02` (Schlamm), `forest_floor` (Waldboden), `river_small_rocks` (Kies), `metal_plate_02` (Stationsdeck), `coast_land_rocks_01` (Riff).

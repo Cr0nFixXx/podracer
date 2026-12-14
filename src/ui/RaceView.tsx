@@ -101,7 +101,7 @@ export default function RaceView({ profile: own, update, onExit, onBest, split =
 
       {loading && (
         <div className="absolute inset-0 z-20 flex flex-col items-center justify-center">
-          <Background dim={0.65} />
+          <Background dim={0.65} gazza={theme.id === 'gazza'} />
           <div className="relative z-10 text-center">
             <div className="font-display text-amber-400/80 tracking-[0.5em] text-xs mb-2">{theme.name.toUpperCase()} · {track.type === 'circuit' ? 'RUNDKURS' : 'SPRINT'}</div>
             <div className="font-display text-5xl text-amber-100 mb-8 tracking-widest">{track.name}</div>

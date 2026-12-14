@@ -85,7 +85,7 @@ The ridge of rock that covers a Stollen or the Erzkaverne on Oovo IV from outsid
 _Avoid_: Berm (that is the earth bank beside a built tunnel), Hügel, Massiv
 
 **Erzkaverne**:
-The cave on the main road of both Oovo IV tracks: a mine with steel arches and sodium lamps.
+A cave with steel arches and work lamps on Oovo IV or Mon Gazza. On Mon Gazza there are two branching side drifts in each main cave.
 _Avoid_: Höhle (on Oovo IV), Tunnel
 
 **Wachturm**:

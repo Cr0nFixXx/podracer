@@ -15,6 +15,7 @@ import { OnlineSeats, hostCanStart } from './Online';
 import type { OnlineLobby } from '../net/lobby';
 import bg from '../assets/menu-bg.jpg';
 import pitBay from '../assets/pit-bay.jpg';
+import gazzaBay from '../assets/mon-gazza.jpg';
 import { ChevronLeft, ChevronRight, ChevronsRight, Flag, Globe, PanelLeft, Settings, Wrench } from 'lucide-react';
 
 /** Curated livery presets (primary, secondary, engine glow + pattern & finish) */
@@ -43,10 +44,10 @@ function usePads() {
   return pads;
 }
 
-export function Background({ dim = 0.55 }: { dim?: number }) {
+export function Background({ dim = 0.55, gazza = false }: { dim?: number; gazza?: boolean }) {
   return (
     <div className="absolute inset-0 -z-0 overflow-hidden">
-      <img src={bg} className="absolute inset-0 w-full h-full object-cover scale-110 animate-[kenburns_40s_ease-in-out_infinite_alternate]" alt="" />
+      <img src={gazza ? gazzaBay : bg} className="absolute inset-0 w-full h-full object-cover scale-110 animate-[kenburns_40s_ease-in-out_infinite_alternate]" alt="" />
       <div className="absolute inset-0" style={{ background: `linear-gradient(90deg, rgba(0,0,0,${dim + 0.3}) 0%, rgba(0,0,0,${dim}) 50%, rgba(0,0,0,${dim + 0.2}) 100%)` }} />
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_40%,rgba(0,0,0,0.7)_100%)]" />
     </div>
@@ -56,6 +57,8 @@ export function Background({ dim = 0.55 }: { dim?: number }) {
 export function MainMenu({ profile, go, update }: { profile: Profile; go: (s: string) => void; update: Upd }) {
   const pos = PODS.findIndex(p => p.id === profile.podId);
   const pod = PODS[pos], custom = profile.custom[pod.id];
+  const course = TRACKS.find(t => t.id === profile.race.trackId)!;
+  const gazza = course.theme === 'gazza';
   const lock = splitLock(typeof navigator !== 'undefined' && 'gpu' in navigator, profile.gfx.backend);
   const cycle = (dir: number) => update(p => {
     const index = PODS.findIndex(d => d.id === p.podId);
@@ -78,13 +81,13 @@ export function MainMenu({ profile, go, update }: { profile: Profile; go: (s: st
   ] as const;
   return (
     <div className="pit-menu relative w-full h-full overflow-hidden">
-      <img className="pit-bay" src={pitBay} alt="" draggable={false} />
+      <img className="pit-bay" src={gazza ? gazzaBay : pitBay} alt="" draggable={false} />
       <div className="bay-shade" />
       <Fit className="pit-frame">
         <div className="pit-layout relative flex-1 flex flex-col justify-center">
           <div className="pit-mark flex items-center">
             <svg viewBox="0 0 52 24" fill="currentColor" aria-hidden="true"><path d="M0 1h19l7 13 7-13h19l-4 5H36l-10 18L16 6H4zm6 8h9l3 5h-8zm31 0h9l-4 5h-8zM22 1h8l-4 8z" /></svg>
-            Outer Rim Championship
+            {gazza ? 'Mon Gazza' : 'Outer Rim Championship'}
           </div>
           <div className="pit-title">
             <h1 className="font-display w-max">PODRACER</h1>
@@ -94,7 +97,7 @@ export function MainMenu({ profile, go, update }: { profile: Profile; go: (s: st
             {menu.map(([key, label, Icon]) => <div key={key}>
               <button onClick={() => go(key)} disabled={key === 'split' && !!lock}
                 data-pad-default={key === 'solo' ? '' : undefined} data-pad-start={key === 'solo' ? '' : undefined}>
-                <Icon aria-hidden="true" size={22} strokeWidth={2} /><span>{label}</span>
+                <Icon aria-hidden="true" size={22} strokeWidth={2} /><span>{label}{gazza && key === 'solo' && <small className="pit-course">{course.name}</small>}</span>
                 {key === 'solo' && <ChevronsRight className="ml-auto" size={24} strokeWidth={2.6} />}
               </button>
               {key === 'split' && lock && <div data-split-lock>{lock}</div>}
@@ -167,7 +170,7 @@ export function RaceSetup({ profile, update, go, start, split = false, online = 
   const best = profile.best[track.id];
   return (
     <div className="relative w-full h-full overflow-hidden">
-      <Background dim={0.7} />
+      <Background dim={0.7} gazza={track.theme === 'gazza'} />
       <Fit>
       <div className="relative z-10 flex-1 flex flex-col min-h-0 w-full p-6 max-w-[1720px] mx-auto">
         <div className="flex items-center justify-between mb-4 shrink-0">
@@ -176,18 +179,18 @@ export function RaceSetup({ profile, update, go, start, split = false, online = 
         </div>
         <div className="grid grid-cols-[330px_1fr_330px] gap-4 flex-1 min-h-0">
           <Panel title="Strecken">
-            <div className="flex gap-2 mb-4">{(['all', 'circuit', 'sprint'] as const).map(f => <Btn key={f} active={filter === f} onClick={() => setFilter(f)}>{f === 'all' ? 'Alle' : f === 'circuit' ? 'Rundkurs' : 'Sprint'}</Btn>)}</div>
+            <div className="grid grid-cols-[.74fr_1.24fr_1fr] gap-1.5 mb-3">{(['all', 'circuit', 'sprint'] as const).map(f => <Btn key={f} className="px-1!" active={filter === f} onClick={() => setFilter(f)}>{f === 'all' ? 'Alle' : f === 'circuit' ? 'Rundkurs' : 'Sprint'}</Btn>)}</div>
             <select value={planet} onChange={e => setPlanet(e.target.value)} aria-label="Planet" className="w-full bg-black/60 border border-stone-600 text-amber-100 p-2 mb-3 text-sm">
               <option value="all">Alle Planeten</option>
               {planets.map(pl => <option key={pl} value={pl}>{pl}</option>)}
             </select>
-            {/* 17 tracks since 2026-12-05: one line of 22 px each, 3 px apart – the list must fit without scrolling (docs/regeln/ui.md) */}
-            <div className="flex flex-col gap-[3px]">
+            {/* 19 tracks: keep the choices reachable by gamepad without scrolling. */}
+            <div className="flex flex-col gap-[2px]">
               {TRACKS.filter(t => (filter === 'all' || t.type === filter) && (planet === 'all' || t.planet === planet)).map(t => (
-                <button key={t.id} onClick={() => set('trackId', t.id)} title={`${t.planet} · ${t.type === 'circuit' ? 'Rundkurs' : 'Sprint'}`} className={`text-left px-2.5 py-[1px] border transition flex items-center gap-2 ${t.id === r.trackId ? 'border-amber-300 bg-amber-400/15' : 'border-stone-700 bg-black/30 hover:border-amber-500/60'}`}>
+                <button key={t.id} data-track={t.id} aria-pressed={t.id === r.trackId} onClick={() => set('trackId', t.id)} title={`${t.planet} · ${t.type === 'circuit' ? 'Rundkurs' : 'Sprint'}`} className={`text-left px-2.5 py-[1px] border transition flex items-center gap-2 ${t.id === r.trackId ? 'border-amber-300 bg-amber-400/15' : 'border-stone-700 bg-black/30 hover:border-amber-500/60'}`}>
                   <span className={`w-1.5 h-4 shrink-0 ${t.type === 'circuit' ? 'bg-cyan-400' : 'bg-rose-400'}`} />
                   <span className="font-display text-amber-100 tracking-wider text-[12px] leading-[18px] truncate flex-1 min-w-0">{t.name}</span>
-                  <span className="text-[9px] text-stone-400 uppercase tracking-wider truncate max-w-[84px]">{t.planet}</span>
+                  <span className={`text-[10px] uppercase tracking-wider truncate max-w-[75px] ${t.theme === 'gazza' ? 'text-amber-300 font-semibold' : 'text-stone-400'}`}>{t.planet}</span>
                   <span className="text-amber-400 text-[10px] shrink-0">{'◆'.repeat(t.difficulty)}<span className="text-stone-700">{'◆'.repeat(5 - t.difficulty)}</span></span>
                 </button>
               ))}
@@ -195,12 +198,14 @@ export function RaceSetup({ profile, update, go, start, split = false, online = 
           </Panel>
           <Panel title={track.name}>
             <div className="relative h-[330px] w-full rounded overflow-hidden" style={{ background: `radial-gradient(ellipse at 30% 20%, ${theme.skyHorizon}33, ${theme.skyTop}22 60%, #000a)` }}>
-              <TrackMap id={track.id} className="w-full h-full" />
-              <div className="absolute top-3 left-3 text-[10px] uppercase tracking-widest text-stone-300 bg-black/50 px-2 py-1">● Start {track.type === 'sprint' && <span className="text-green-400 ml-2">● Ziel</span>} <span className="text-amber-300 ml-2">┅ Abkürzung</span> {td.paths.some(p => p.alt) && <span className="text-violet-300 ml-2">┅ Nebenstrecke</span>} {td.crossings.length > 0 && <span className="text-sky-300 ml-2">▬ Brücke</span>} {td.paths.some(p => p.isCave) && <span className="text-cyan-300 ml-2">┅ Höhle</span>} <span className="text-red-400 ml-2">▬ Sprung</span></div>
+              <div className="absolute inset-x-0 bottom-0 top-8 flex items-center justify-center">
+                <TrackMap id={track.id} className="w-full h-full object-contain" />
+              </div>
+              <div className="absolute top-1 inset-x-1 text-[10px] uppercase tracking-wider font-semibold text-stone-200 flex flex-wrap justify-center gap-x-3 py-1">● Start {track.type === 'sprint' && <span className="text-green-400">● Ziel</span>} {td.paths.some(p => p.id && !p.alt && !p.isCave) && <span className="text-amber-300">┅ Abkürzung</span>} {td.paths.some(p => p.alt) && <span className="text-violet-300">┅ Nebenstrecke</span>} {td.crossings.length > 0 && <span className="text-sky-300">▬ Brücke</span>} {td.paths.some(p => p.isCave) && <span className="text-cyan-300">┅ Höhle</span>} <span className="text-red-400">▬ Sprung</span></div>
             </div>
             <p className="text-stone-300 mt-4 leading-relaxed">{track.desc}</p>
             <div className="grid grid-cols-2 @3xl:grid-cols-4 gap-3 mt-4 text-center">
-              {[['Länge', (td.main.length / 1000).toFixed(2) + ' km'], ['Sprünge', String(track.ramps.length)], ['Abkürzungen', String(td.paths.length - 1)], ['Bestzeit', best ? fmt(best) : '—']].map(([a, b]) => (
+              {[['Länge', (td.main.length / 1000).toFixed(2) + ' km'], ['Sprünge', String(track.ramps.length)], ['Abzweige', String(td.paths.length - 1)], ['Bestzeit', best ? fmt(best) : '—']].map(([a, b]) => (
                 <div key={a} className="bg-black/40 border border-stone-700 p-2"><div className="text-[10px] uppercase tracking-widest text-stone-400">{a}</div><div className="font-display text-amber-200 text-lg">{b}</div></div>
               ))}
             </div>

@@ -249,6 +249,11 @@ interface CoverType {
 }
 const W: string[] = ['#ffffff', '#ece6da', '#dcd4c6'];
 const SETS: Record<string, CoverType[]> = {
+  gazza: [
+    { geo: 'stone', perKm: 530, bias: 1.9, dMin: 3, dMax: 186, view: 285, scale: [0.27, 1.71], cols: W, slope: 0.95, cluster: 4, clusterR: 7, sink: 0.16, align: 0.8 },
+    { geo: 'stoneGrey', perKm: 285, bias: 1.55, dMin: 9, dMax: 165, view: 295, scale: [0.46, 2.02], cols: W, slope: 0.9, cluster: 3, clusterR: 7, align: 0.82, sink: 0.18 },
+    { geo: 'pebbles', perKm: 505, bias: 1.7, dMin: 0.55, dMax: 39, view: 128, scale: [0.61, 1.87], cols: W, slope: 0.91, cluster: 4, clusterR: 4, align: 1 },
+  ],
   desert: [
     { geo: 'shrubDry', perKm: 520, bias: 2.0, dMin: 4, dMax: 360, view: 185, farView: 520, scale: [0.7, 1.7], cols: W, slope: 0.5, shadow: true, wind: 0.03, cluster: 3, clusterR: 12 },
     { geo: 'agave', perKm: 190, bias: 2.1, dMin: 4, dMax: 180, view: 200, scale: [0.8, 1.6], cols: W, slope: 0.55, cluster: 2, clusterR: 7, wind: 0.02 },

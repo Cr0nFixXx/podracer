@@ -3,6 +3,8 @@
 import * as THREE from 'three';
 import { DIFFICULTIES, PILOTS, PODS, STAT_KEYS, THEMES, TRACKS, type PodDef, type StatKey } from '../../src/game/data';
 import { makeTerrainField, terrainLeafMaker } from '../../src/game/terrain';
+import { addGazza } from '../../src/game/gazza';
+import type { SmokeSrc } from '../../src/game/smoke';
 import { engineHeat, envLabel, METHANE, resolveEnvironment, weatherOptionsFor, type TimeOfDay, type WeatherKind } from '../../src/game/environment';
 import { clipOutside } from '../../src/game/meshClip';
 import { SnowField, SNOW_CLEAR_PIECE, SNOW_CLEAR_ROCK, SNOW_FLOOR, SNOW_LEAD, SNOW_MAX, SNOW_MIN, TRENCH_VMAX } from '../../src/game/snowField';
@@ -1972,7 +1974,7 @@ test('lens: a pod close ahead throws more at the lens than the own wake; none fr
   eq(lensSpray(true, 0, 100, -8, 0), 0, 'a pod behind –'); eq(lensSpray(true, 0, 100, 60, 0), 0, 'a pod 60 m ahead –'); eq(lensSpray(true, 0, 100, 10, 14), 0, 'a pod 14 m to the side –');
 });
 test('lens: the drops are built into the picture on every track with a lake – and only there (dry weather)', () => {
-  const want: Record<string, boolean> = { boonta: false, frost: false, magma: false, dunepass: false, jungle: true, aquilaris: true, oovo: false, crystal: true, malastare: true, mosespa: false, howler: false, methane: true, executioner: false, ashfall: false, canopy: true, reef: true, prism: true };
+  const want: Record<string, boolean> = { boonta: false, frost: false, magma: false, dunepass: false, jungle: true, aquilaris: true, oovo: false, crystal: true, malastare: true, mosespa: false, howler: false, methane: true, executioner: false, ashfall: false, canopy: true, reef: true, prism: true, auger: false, slag: false };
   const bad: string[] = [];
   for (const def of TRACKS) { if (!(def.id in want)) { bad.push(`${def.id}: not listed in this check`); continue; } const has = trackSplashes(trackOf(def.id).paths); if (has !== want[def.id]) bad.push(`${def.id}: ${has}`); }
   eq(bad.length, 0, `${bad.join(' · ')} –`);
@@ -3006,6 +3008,58 @@ function jumpOver(td: TrackData, r: { a: number; b: number; gapEnd: number }, v:
   }
   return { dist: 0, air: 0, vy, v: v0, apex };
 }
+const GAZZA = TRACKS.filter(t => t.theme === 'gazza');
+test('Mon Gazza: two distinct courses, split mine chambers and four powered jumps per course', () => {
+  eq(GAZZA.map(t => [t.id, t.planet, t.type]), [['auger', 'Mon Gazza', 'circuit'], ['slag', 'Mon Gazza', 'sprint']]);
+  for (const def of GAZZA) {
+    const td = trackOf(def.id), M = td.main.samples;
+    ok(td.main.length > 18000 && td.crossings.length >= 2, def.id);
+    ok((def.type === 'circuit' ? M[td.startIdx].y - td.bounds.minY : M[td.startIdx].y - M[td.finishIdx].y) > (td.main.closed ? 110 : 200), 'missing mine descent');
+    eq(td.paths.filter(p => p.alt).map(p => p.alt), td.main.closed ? ['mine', 'deck'] : ['mine', 'gorge']);
+    ok(M.filter(q => q.tun === 3).length * DS >= 1500 && M.filter(q => q.roof > 0).length * DS > 3500, 'missing ore seam');
+    for (const s of ['iron', 'salvage']) ok(trackHasSurface(td.paths, s), `${def.id}: ${s}`);
+    const cuts = td.paths.filter(p => p.isCave);
+    eq(cuts.length, 2, `${def.id} chamber drifts`);
+    for (const cut of cuts) {
+      ok(cut.samples.every(q => q.tun === 3 && q.roof > 0 && Math.abs(q.curv) <= 1 / 45), 'kink or gap in the mine');
+      const rival = routeRun(td, cut, cut.id);
+      ok(rival.onBranch > 2 && !rival.crashed && Number.isFinite(rival.time), `${def.id}: missed drift ${cut.id}`);
+    }
+    const ramps = rampsOf(td);
+    eq(ramps.length, 4, def.id);
+    for (const r of ramps) {
+      ok(M[r.a].lift && (r.gapEnd - r.b) * DS >= 80, 'not a long jump');
+      const a = jumpOver(td, r, 138), b = jumpOver(td, r, 184, { boost: true });
+      ok(a.dist > 129 && b.dist > 160, `${def.id} short flight ${a.dist}/${b.dist}`);
+    }
+  }
+  for (const def of TRACKS.filter(t => t.theme !== 'gazza')) ok(!def.ramps.some(r => r.lift), `powered jump on ${def.id}`);
+});
+test('Mon Gazza: machinery stays clear of every road, moves, and releases its resources', () => {
+  for (const def of GAZZA) {
+    const td = trackOf(def.id), field = makeTerrainField(td, THEMES.gazza, 7);
+    const group = new THREE.Group(), smoke: SmokeSrc[] = [], dispose: { dispose: () => void }[] = [];
+    const works = addGazza(td, field, 1, [], group, dispose, smoke)!;
+    const kinds = new Set(works.sites.map(s => s.kind));
+    eq(kinds.size, 8, 'some machine types never appear');
+    eq([kinds.has('crusher'), kinds.has('stern')], [td.main.closed, !td.main.closed], 'distinct districts');
+    ok(works.feet.length >= 4 && works.feet.length % 2 === 0, 'missing cableway towers');
+    ok(smoke.length >= 3 && works.sites.length >= 70, 'empty district');
+    for (const site of [...works.sites, ...works.feet]) {
+      for (const path of td.paths) for (const s of path.samples) {
+        if ((site.x - s.x) ** 2 + (site.z - s.z) ** 2 < (site.r + s.hw + 4) ** 2) throw new Error(`${def.id}: equipment overlaps path ${path.id}`);
+      }
+    }
+    const meshes = group.getObjectByName('gazza')!.children as THREE.InstancedMesh[];
+    const moving = meshes.filter(m => m.instanceMatrix.usage === THREE.DynamicDrawUsage);
+    ok(moving.length > 0 && moving.length < 16, 'animated batches');
+    const before = moving.map(m => m.instanceMatrix.array.slice());
+    works.update(2.1); works.view(new THREE.Vector3(), 190); works.setLight(1);
+    ok(moving.some((m, i) => m.instanceMatrix.array.some((v, n) => v !== before[i][n])), 'stationary machinery');
+    ok(meshes.every(m => m.instanceMatrix.array.every(Number.isFinite) && dispose.includes(m)), 'bad transform or missing disposer');
+    for (const o of dispose) o.dispose();
+  }
+});
 const JUMP_TRACKS = TRACKS.filter(t => t.ramps.length).map(t => t.id);
 test('jump: at full speed a ramp carries a pod 85–145 m (under a second in the air), with boost at most 190 m – every ramp of every track', () => {
   const bad: string[] = []; let n = 0; const top = podParams(racer(byId('aurora'), trackOf('boonta'), 60, 0, 0)).vmax0;

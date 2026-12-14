@@ -79,6 +79,8 @@ export const SURFACES: SurfaceDef[] = [
   // --- crystal canyons ---
   S({ id: 'crystal', name: 'Kristallfeld', grip: 0.98, vmax: 1, heat: 1, wake: 'none', tex: { set: '', glint: 0.8, kind: 'crystal', tile: 14, pal: ['#4a3478', '#7a5ab8', '#b494e8'], emissive: '#c87aff', rough: 0.5, env: 1.3 } }),
   S({ id: 'mirror', name: 'Spiegelsee', grip: 0.95, vmax: 1, heat: 0.95, flat: true, liquid: 'mirror', wake: 'spray', wakeColor: '#e8dcff' }),
+  S({ id: 'iron', name: 'Eisenerz', grip: 0.94, vmax: 0.98, heat: 1.04, wake: 'dust', wakeColor: '#bb6740', tex: { set: 'ore', kind: 'gravel', tile: 7.5, pal: ['#462a25', '#825038', '#be8156'], normal: 1.16, glint: 0.6 } }),
+  S({ id: 'salvage', name: 'Schrottplatten', grip: 0.98, vmax: 1, heat: 1.07, wake: 'none', tex: { set: 'foundry', kind: 'metal', tile: 11, pal: ['#36302b', '#72635a', '#af9671'], metal: 0.32, rough: 0.7, normal: 0.96 } }),
 ];
 export const SURF: Record<string, number> = Object.fromEntries(SURFACES.map((s, i) => [s.id, i]));
 export const surfaceOf = (i: number | undefined): SurfaceDef => SURFACES[i ?? 0] ?? SURFACES[0];
@@ -108,6 +110,7 @@ export function lensSpray(lake: boolean, puddles: number, speed: number, ahead: 
 /** Which surfaces a world uses: `general` passages alternate in this order, `open` = the two wide open flats, `cave` = cave floor. */
 export interface ThemeSurfaces { general: string[]; open: [string, string]; cave?: string; pal?: Record<string, [string, string, string]> }
 export const THEME_SURFACES: Record<string, ThemeSurfaces> = {
+  gazza: { general: ['iron', 'salvage', 'gravel'], open: ['iron', 'salvage'], cave: 'iron', pal: { gravel: ['#633727', '#9c6647', '#c9936d'] } },
   desert: { general: ['sand', 'rock'], open: ['dunes', 'plateau'] },
   mesa: {
     general: ['rock', 'sand'], open: ['plateau', 'dunes'],

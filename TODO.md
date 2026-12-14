@@ -3,6 +3,7 @@
 Nur offene Punkte, nach Thema. Erledigtes steht im Verlauf: `docs/verlauf/`, je Sitzung unter „Erledigt".
 
 ## 1. Am echten Gerät prüfen (Nutzer) – in der Sandbox rendert nur Software
+- [ ] Mon Gazza auf einer echten WebGPU-Grafikkarte: beide Kurse auf Ultra fahren, besonders die Sprunglandungen und die Einfahrten in die Seitenstollen.
 - [ ] **Auf echter GPU ansehen:** einen hohen Pod (Vrak Splitter-X) im Tunnel an die Decke fliegen – und in eine Sponsor-Brücke und einen Checkpoint-Bogen. Die echten Überkopf-Bauten entstehen erst mit der Welt; geprüft ist die Regel nur an einer künstlichen Brücke und einem künstlichen Bogen
 - [ ] Teile-Kombinationen der 18 Racer am Gaming-PC unter WebGPU prüfen (Maße und Dreiecke prüft das Audit an sechs Sätzen je Pod).
 - [ ] Cockpit-Innenansicht in einem Tunnel sichten (Regen und 90°-Rolle sind gesichtet)

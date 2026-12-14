@@ -200,7 +200,18 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7): 
     // Biome-specific midground landform relief (stays clear of immediate road edge via eFade)
     const eFade = sstep(16, 75, e);
     let crest = 0, wadiGravel = 0;
-    if (isDesert) {
+    if (id === 'gazza') {
+      // Blasted benches inside the pit, broad heaps of tailings below the rail yards.
+      const pit = td.def.type === 'circuit';
+      const radius = Math.hypot(x * 0.89, z * 1.12);
+      const cut = pit ? radius + (n2 - 0.5) * 106 : -z * 0.76 + x * 0.24 + (n2 - 0.5) * 93;
+      const shelf = (terrace(cut / 186, 1) - cut / 186) * 38;
+      const spoil = sstep(0.38, 0.74, n2) * (11 + 28 * n1);
+      const floor = pit ? -94 * (1 - sstep(55, 940, radius)) : 0;
+      open += (floor + shelf + spoil - 11) * eFade;
+      crest = sstep(0.68, 0.8, n2) * eFade;
+      wadiGravel = eFade * sstep(0.38, 0.67, n1) * 0.91;
+    } else if (isDesert) {
       // Sculpted barchan/transverse dune belts + winding gravelly dry wadi washes
       const duneMask = sstep(0.46, 0.68, n1) * eFade;
       const dw = duneWave(x * 0.0085 + z * 0.0032 + n2 * 1.45);
@@ -239,7 +250,7 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7): 
       : sstep(0.34, 0.28, n1) * sstep(30, 75, e);
     if (bas > 0) open += (rg - 7 - amp * 0.17 - open) * bas * 0.86;
 
-    open = Math.min(open, roadLow + Math.max(0, e - 8) * 0.125); // preserve clean racing sightlines
+    open = Math.min(open, roadLow + Math.max(0, e - 8) * (id === 'gazza' ? 0.29 : 0.125)); // preserve clean racing sightlines
     open = Math.max(open, roadLow - Math.max(0, e) * 0.72);      // sculpted road embankment shoulder
 
     // Distant mountain ranges (multi-tiered mesas, alpine horns, karst towers, volcanic cordilleras)
@@ -249,7 +260,8 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7): 
       let shape: number;
       if (T === 'canyon') {
         const rd = ridged(nx + 1.7, nz - 2.2, 5);
-        shape = terrace(rd, id === 'mesa' ? 5 : 4) * 0.88 + n2 * 0.08;
+        shape = terrace(rd, id === 'mesa' ? 5 : id === 'gazza' ? 9 : 4) * 0.88 + n2 * 0.08;
+        if (id === 'gazza') shape *= td.def.type === 'circuit' && Math.hypot(x, z) < 1140 ? 0.19 : 0.82;
       } else if (T === 'jungle') {
         shape = fbm(nx * 1.55, nz * 1.55, 5) * 0.85 + Math.pow(ridged(nx * 2.1, nz * 2.1, 4), 1.6) * 0.42;
       } else {

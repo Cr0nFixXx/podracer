@@ -34,6 +34,7 @@ export interface Sample {
   bank: number; // slope across (y = y - lat*bank)
   curv: number; // signed curvature (+ right)
   ramp: number; // additional height (ramp)
+  lift?: boolean; // magnetically assisted long jump
   gap: boolean;
   zeroG: boolean;
   canyon: boolean;
@@ -452,7 +453,11 @@ export function buildTrack(def: TrackDef): TrackData {
   for (const r of def.ramps) {
     const i0 = findStraight(samples, N, r.at, closed, taken, Math.round((r.len + r.gap + 80) / DS)); taken.push(i0);
     const nr = Math.round(r.len / DS), ng = Math.round(r.gap / DS);
-    for (let k = 0; k < nr; k++) samples[(i0 + k) % N].ramp = r.h * rampProfile((k + 1) / nr);
+    for (let k = 0; k < nr; k++) {
+      const q = samples[(i0 + k) % N];
+      q.ramp = r.h * rampProfile((k + 1) / nr);
+      if (r.lift) q.lift = true;
+    }
     for (let k = 0; k < ng; k++) { const sm = samples[(i0 + nr + k) % N]; sm.gap = true; }
     rampSpans.push([i0, nr + ng]);
   }
@@ -924,7 +929,7 @@ export function buildTrack(def: TrackDef): TrackData {
     //     High vaulted ceilings (20.5–22 m → 29–37 m), widened chambers with cave-floor shelves (`caveW`), AND a real diverging
     //     secondary cave tube (`Path.isCave`) that splits off in the cave and reunites further downstream!
     // (2026-12-05: Oovo IV has an ore cavern on the main road of both tracks – world.ts gives a cave on the prison moon the look of a mine)
-    const CAVES: Record<string, [number, number, number]> = { lava: [520, 12, 5], ice: [300, 9, 3], crystal: [310, 10, 3], jungle: [290, 9, 3], oovo: [420, 10, 4] };
+    const CAVES: Record<string, [number, number, number]> = { lava: [520, 12, 5], ice: [300, 9, 3], crystal: [310, 10, 3], jungle: [290, 9, 3], oovo: [420, 10, 4], gazza: closed ? [1182, 10, 5] : [1091, 10, 6] };
     const cv = CAVES[def.theme];
     const caveBaseRoof = CAVE_ROOF;
     if (cv) {
@@ -958,20 +963,29 @@ export function buildTrack(def: TrackDef): TrackData {
         // Build diverging & reuniting subterranean cave branch tubes between chambers (5-chamber Magma gets 2 splits: 0→2 and 3→4!)
         const tryCaveBranch = (c0: number, c1: number) => {
           if (c0 < 0 || c1 >= chSpans.length || c1 <= c0) return false;
-          const brA = chSpans[c0][0] + Math.round((chSpans[c0][1] - chSpans[c0][0]) * 0.42);
-          const brB = chSpans[c1][0] + Math.round((chSpans[c1][1] - chSpans[c1][0]) * 0.58);
+          const drift = def.theme === 'gazza';
+          const brA = chSpans[c0][0] + Math.round((chSpans[c0][1] - chSpans[c0][0]) * (drift ? 0.27 : 0.42));
+          const brB = chSpans[c1][0] + Math.round((chSpans[c1][1] - chSpans[c1][0]) * (drift ? 0.73 : 0.58));
           if (brB - brA < 82) return false;
           const brHw = 13.5, sA = W(brA), sB = W(brB);
           const prefSide = ((sB.x - sA.x) * sA.rx + (sB.z - sA.z) * sA.rz) >= 0 ? 1 : -1;
           for (const side of [prefSide, -prefSide]) {
-            for (const bow of [40, 28, 20]) {
+            for (const bow of drift ? [64, 55, 47, 41] : [40, 28, 20]) {
               const mkP = (idx: number, extra: number) => {
                 const s = W(idx), off = side * (s.hw - brHw * 0.85 + extra);
                 const cl = Math.max(-s.hw, Math.min(s.hw, off));
                 return new THREE.Vector3(s.x + s.rx * off, s.y - cl * s.bank, s.z + s.rz * off);
               };
               const m1 = Math.round(brA + (brB - brA) * 0.34), m2 = Math.round(brA + (brB - brA) * 0.66);
-              const bcps = [mkP(brA - 10, 0), mkP(brA + 2, 2), mkP(brA + 16, bow * 0.65), mkP(m1, bow), mkP(m2, bow * 0.94), mkP(brB - 16, bow * 0.65), mkP(brB - 2, 2), mkP(brB + 10, 0)];
+              // A haulage drift follows the bend of the ore seam. Its two mouths
+              // move out gradually; a chord through the bend would cut the vault.
+              const bcps = drift ? Array.from({ length: 17 }, (_, i) => {
+                const t = i / 16, idx = Math.round(brA - 10 + t * (brB - brA + 20));
+                const k = Math.min(1, Math.min(t, 1 - t) * 3.8), fade = k * k * (3 - 2 * k);
+                const p = mkP(idx, fade * (bow + 7 * Math.sin(2 * Math.PI * t)));
+                p.y -= Math.sin(t * Math.PI) ** 2 * (c0 === 0 ? 7 : -4);
+                return p;
+              }) : [mkP(brA - 10, 0), mkP(brA + 2, 2), mkP(brA + 16, bow * 0.65), mkP(m1, bow), mkP(m2, bow * 0.94), mkP(brB - 16, bow * 0.65), mkP(brB - 2, 2), mkP(brB + 10, 0)];
               const bc = new THREE.CatmullRomCurve3(bcps, false, 'centripetal');
               const BL = bc.getLength(); if (BL < 130) continue;
               let bad = false;
@@ -993,7 +1007,7 @@ export function buildTrack(def: TrackDef): TrackData {
               finalizeSamples(bss, false);
               // (2026-12-05: a branch with a kink is no branch – on the inside of a tight, banked bend its points bunch up: R 28 m on the Henker-Sprint.
               //  Oovo IV only so far: Magma, Kristall and Howler have such a branch and keep their layout – `TODO.md`)
-              if (def.theme === 'oovo' && bss.some(q => Math.abs(q.curv) > 1 / 45)) continue;
+              if ((def.theme === 'oovo' || def.theme === 'gazza') && bss.some(q => Math.abs(q.curv) > 1 / 45)) continue;
               const pid = paths.length;
               const bPath: Path = { id: pid, samples: bss, closed: false, length: BL, mainFrom: brA - 10, mainTo: brB + 10, side, isCave: true };
               paths.push(bPath);
@@ -1004,7 +1018,10 @@ export function buildTrack(def: TrackDef): TrackData {
           }
           return false;
         };
-        if (chSpans.length >= 5) {
+        if (def.theme === 'gazza' && chSpans.length >= 5) {
+          if (!tryCaveBranch(0, 1)) tryCaveBranch(0, 2);
+          if (!tryCaveBranch(CH - 2, CH - 1)) tryCaveBranch(CH - 3, CH - 1);
+        } else if (chSpans.length >= 5) {
           if (!tryCaveBranch(0, 2)) tryCaveBranch(0, 1);
           if (!tryCaveBranch(3, 4)) tryCaveBranch(2, 4);
         } else if (chSpans.length >= 2) {
@@ -1017,10 +1034,10 @@ export function buildTrack(def: TrackDef): TrackData {
 
     // (3) High-clearance standard tunnels with drivable top deck (22.5 m on Ando Prime, 19.5 m on all other worlds; was 13 m!)
     const stdRoof = STD_ROOF;
-    const want = def.theme === 'aquilaris' ? 0 : ({ oovo: 4, ice: 3, malastare: 4 } as Record<string, number>)[def.theme] ?? 2;
+    const want = def.theme === 'aquilaris' ? 0 : ({ oovo: 4, ice: 3, malastare: 4, gazza: 3 } as Record<string, number>)[def.theme] ?? 2;
     const cands: { i: number; len: number; score: number }[] = [];
     for (let i = 40; i < N - 440; i += 12) {
-      const len = 130 + Math.floor(rt() * 145);
+      const len = def.theme === 'gazza' ? 304 + Math.floor(rt() * 163) : 130 + Math.floor(rt() * 145);
       if (!clearRun(i, len, 14) || !awayFromGrid(i, len)) continue;
       let walls = 0; for (let k = 0; k <= len; k += 2) { const q = W(i + k); if (q.hL > 0 && q.hR > 0) walls++; }
       cands.push({ i, len, score: walls / (len / 2) + rt() * 0.6 });

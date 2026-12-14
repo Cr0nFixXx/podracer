@@ -139,6 +139,9 @@ Leitidee: **Lenken hebt, Tasten neigen.** Der Pod kippt nie von selbst – jede 
 ## 5. Strecken & Bauwerke
 Leitidee: **Der Boden erzählt den Planeten.** Eine Strecke ist kein einheitliches Band mehr: alle paar hundert Meter wechselt, worüber der Pod schwebt – und man sieht und spürt es. *(S20 Strecken)*
 
+**Mon Gazza (2026-12-13):** Der Rundkurs zeichnete sich aus den Bänken einer offenen Grube ab. Die Wendung nach innen und die radiale Ausfahrt machen den Überblick vom Förderviadukt wichtig. Der Sprint fällt von Terrasse zu Terrasse: zwei getrennte Kehrschleifen statt einer Wendel. Große Schaufelräder und die bewegten Backenbrecher markieren den aktiven Abbau. Zwischen den Kränen am Schrottkai stehen alte Schiffshecks mit offenen Triebwerken. Jenseits der Rennpiste liegen Eisenoxid, anthrazitfarbene Adern und gerostete Schrottplatten. Über den Anfahrten zu den Sprüngen laufen Erzloren. Gelbe Leuchten führen durch die Haupthöhle, kaltes Türkis durch die Seitenstollen.
+
+
 Leitidee: **Technik leuchtet schmal und bewegt sich.** Futuristisch wirkt nicht die Menge an Teilen, sondern Licht in Linien, das mit der Fahrtrichtung läuft. *(S16)*
 
 ### Untergründe, Seen, Welten

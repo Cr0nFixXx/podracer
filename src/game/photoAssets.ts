@@ -8,6 +8,13 @@ import sand from '../assets/tex/sand.jpg';
 import soil from '../assets/tex/soil.jpg';
 import { registerPhotos } from './photoTex';
 import { registerPbr, type PbrUrls } from './pbrTex';
+// Mon Gazza: original albedo plates with derived normal and packed relief maps.
+import oreC from '../assets/pbr/ore_c.jpg';
+import oreN from '../assets/pbr/ore_n.jpg';
+import oreP from '../assets/pbr/ore_p.jpg';
+import foundryC from '../assets/pbr/foundry_c.jpg';
+import foundryN from '../assets/pbr/foundry_n.jpg';
+import foundryP from '../assets/pbr/foundry_p.jpg';
 import sand_c from '../assets/pbr/sand_c.jpg';
 import sand_n from '../assets/pbr/sand_n.jpg';
 import sand_p from '../assets/pbr/sand_p.jpg';
@@ -57,6 +64,8 @@ import reef_p from '../assets/pbr/reef_p.jpg';
 
 const PBR: Record<string, PbrUrls> = {
   sand: { c: sand_c, n: sand_n, p: sand_p },
+  ore: { c: oreC, n: oreN, p: oreP },
+  foundry: { c: foundryC, n: foundryN, p: foundryP },
   rock: { c: rock_c, n: rock_n, p: rock_p },
   cliff: { c: cliff_c, n: cliff_n, p: cliff_p },
   cracked: { c: cracked_c, n: cracked_n, p: cracked_p },

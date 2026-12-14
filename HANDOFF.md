@@ -1,6 +1,8 @@
 # HANDOFF
 
 ## Nächster Schritt (zuerst lesen)
+**Mon Gazza (2026-12-13):** Ausgangsstand `arena` lokal auf `01a26c33-15b5-7576-8a89-781d6d2ca30c` als `4c7c225` gesichert. Zwei eigene Strecken am Ende von `TRACKS` (17: `auger`, 18: `slag`). Hauptmenü → Rennen starten → Planet → Mon Gazza. [Strecken, Assets und Prüflauf](docs/verlauf/2026-12-13-mon-gazza.md). Nächster Handtest: die Absprünge und Seitenstollen auf einer Hardware-GPU fahren. Multiplayer-Arbeiten sind davon unabhängig.
+
 **Arena, 2026-12-13:** `arena` direkt von `origin/arena` (`350ad09`). Vier neue Racer (Vey Sirocco, Oryn Vesper, Karo Kiln, Dax Helix), Details an allen 14 bisherigen Pods, neun weitere lackierbare Style-Teile. Hauptmenü: Direktwahl mit den Pfeilen. Hangar → Teile: neuer Steckplatz „Aufbauten“. [Protokoll und Prüfungen](docs/verlauf/2026-12-13-arena-pods.md). Nächster Handtest: die vier neuen Pods mit voller Ausstattung auf echter WebGPU-Hardware fahren. Die offenen Multiplayer-Tests bleiben bestehen.
 
 **Auftrag vom 2026-12-12 (zweiter): Multiplayer – Online GEBAUT.** Auftrag: „setz den multiplayer plan weiter um (online)". Zweig **`multiplayer`**; **nicht gepusht**. Auftrag, Entscheidungen, Zahlen, „Geprüft / Nicht geprüft": [Protokoll](docs/verlauf/2026-12-12-online.md). Stand gegen den Entwurf: [ADR 0004](docs/adr/0004-splitscreen-und-online.md) → „Stand: online built". Offene Punkte: `TODO.md` Abschnitt 13.
@@ -55,6 +57,7 @@ Session 20 lief in zwei Zweigen und ist zusammengeführt ([Merge](docs/verlauf/2
 6. **Skills:** `CLAUDE.md` → „Agent skills" (das Skill-Set liegt in `.agents/skills/`, nicht im Repo; ohne Ticket-Skills).
 
 ## Git-Stand
+- **`01a26c33-15b5-7576-8a89-781d6d2ca30c`**, Basis `origin/arena` (`350ad09`). Nach fehlendem `.git` im gespeicherten Arbeitsbereich die Historie erneut geholt und den vollständigen vorgefundenen Stand der 18 Racer mit identischer Dateistatistik neu gesichert (`4c7c225`). Danach Mon Gazza. Lokal, nicht gepusht. `git log --oneline origin/arena..HEAD`.
 - **`arena`, Basis `350ad09` (2026-12-13):** Modell- und Hangar-Erweiterung lokal; kein Push beauftragt. Vergleich: `git log origin/arena..arena`.
 - **Zweig `multiplayer` (2026-12-12), Online:** auf den Splitscreen-Commit `65dd762` folgt ein Commit „Online …" (Commit folgt nach diesem Doku-Stand), danach `git gc --prune=now`; **nicht gepusht**. Prüfen: `git log --oneline nextgen-g..multiplayer`.
 - **Zweig `multiplayer` (2026-12-12), angelegt von `nextgen-g`** (Stand `e58055d`): Splitscreen – ein Commit „Splitscreen …" auf `multiplayer` (Spike und Schritte 1–8 zusammen – die Schritte wurden nicht einzeln committet), danach `git gc --prune=now`; nicht gepusht. **Nicht gepusht**; gepusht wird nur auf Wunsch des Nutzers. Prüfen: `git log --oneline nextgen-g..multiplayer`.
@@ -85,6 +88,7 @@ Session 20 lief in zwei Zweigen und ist zusammengeführt ([Merge](docs/verlauf/2
 | `CONTEXT.md`, `docs/adr/` | Begriffe, grundlegende Entscheidungen |
 
 ## Verlauf (neueste zuerst)
+- 2026-12-13 – [Mon Gazza: Kesselspirale und Schrottfall-Sprint](docs/verlauf/2026-12-13-mon-gazza.md)
 - 2026-12-13 – [Arena: 18 Racer, Aufbauten und weitere Style-Teile](docs/verlauf/2026-12-13-arena-pods.md)
 - 2026-12-12 – [Multiplayer: Online gebaut – eigener Server mit Räumen, Host rechnet die Gegner, bis 4 Spieler – Zweig `multiplayer`](docs/verlauf/2026-12-12-online.md)
 - 2026-12-12 – [Multiplayer: Splitscreen für zwei Spieler gebaut, Online entworfen (ADR 0004) – Zweig `multiplayer`](docs/verlauf/2026-12-12-splitscreen.md)

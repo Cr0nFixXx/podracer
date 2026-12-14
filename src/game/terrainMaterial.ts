@@ -28,6 +28,7 @@ function xzNormalToView(nW: N, nxy: N, nz: N) {
 
 export interface StrataDef { c: [number, number, number][]; band: number; amount: number }
 export const STRATA: Record<string, StrataDef> = {
+  gazza: { band: 5.2, amount: 0.94, c: [[1.23, 1.11, 0.87], [0.87, 0.59, 0.41], [0.48, 0.43, 0.43], [1.04, 0.82, 0.68]] },
   desert: { band: 8.5, amount: 0.92, c: [[1.15, 1.05, 0.92], [1.02, 0.84, 0.7], [0.86, 0.65, 0.54], [0.72, 0.54, 0.46]] },
   mesa: { band: 6.5, amount: 1.0, c: [[1.18, 1.06, 0.95], [1.04, 0.78, 0.63], [0.84, 0.56, 0.45], [0.68, 0.44, 0.38]] },
   ice: { band: 6, amount: 0.74, c: [[1.08, 1.12, 1.16], [0.9, 0.95, 1.02], [0.74, 0.8, 0.88], [0.64, 0.7, 0.78]] },
@@ -43,6 +44,7 @@ export interface TerrainLayers {
   cliff?: string[]; crestTint?: [number, number, number]; crestRough?: number; ledgeColor?: string; ledgeAmt?: number;
 }
 const LAYERS: Record<string, TerrainLayers> = {
+  gazza: { gravel: ['#392a23', '#745441', '#aa8064'], basin: ['#655141', '#8e6246', '#c58b61'], basinRough: 0.87, basinMetal: 0.05, crestTint: [1.16, 0.99, 0.9], crestRough: 0.71, ledgeColor: '#b86a44', ledgeAmt: 0.64 },
   oovo: { gravel: ['#3c3e44', '#5a5c64', '#7e8088'], basin: ['#2e3036', '#44464e', '#5c5e66'], basinRough: 0.92, basinMetal: 0, cliff: ['#34363c', '#55575f', '#7c7e86'], crestTint: [1.1, 1.1, 1.12], crestRough: 0.9 },
   desert: { gravel: ['#8a694e', '#ab8768', '#cca884'], basin: ['#cfc0a6', '#e6dcc8', '#f8f2e6'], basinRough: 0.86, basinMetal: 0, crestTint: [1.12, 1.08, 1.0], crestRough: 0.88, ledgeColor: '#dfc096', ledgeAmt: 0.55 },
   mesa: { gravel: ['#84523a', '#a86e56', '#ca9476'], basin: ['#d2ba9e', '#e6d4be', '#f6eadc'], basinRough: 0.86, basinMetal: 0, crestTint: [1.14, 1.06, 0.98], crestRough: 0.86, ledgeColor: '#dba078', ledgeAmt: 0.52 },

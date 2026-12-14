@@ -23,6 +23,7 @@ export interface PodState {
   pos: THREE.Vector3; vel: THREE.Vector3; yaw: number; yawRate: number; steer: number;
   path: number; idx: number; lat: number; grounded: boolean; zeroG: boolean; air: number; groundY: number; prevGroundY: number;
   /** race time at which the pod was last on a jump ramp (leaving the ground within 0.1 s of it, it gets `launchVy`) */ rampAt?: number;
+  /** Last ramp had a powered section. Only valid together with rampAt. */ rampLift?: boolean;
   input: Inputs;
   hpL: number; hpR: number; heat: number; boosting: boolean; overheat: boolean; repairing: boolean; airbraking: boolean;
   lap: number; passedMid: boolean; rel: number; prog: number; finished: boolean; finishTime: number; lapStart: number; lapTimes: number[];
@@ -261,6 +262,10 @@ export function launchVy(speed: number, pc: number): number {
   return Math.min(base, 0.24 * speed) + (pc > 0 ? pc * JUMP_PITCH_UP : pc * JUMP_PITCH_DOWN);
 }
 
+// The mine's induction rails add lift at the lip. At low entry speed the pod
+// spends longer on the rail; it gets more help clearing the open cut.
+export const railImpulse = (speed: number) => 2.91 + Math.max(0, Math.min(7.6, (129 - speed) * 0.154));
+
 /** `heatMul` = engine-heat factor of climate and weather (`EnvFx.heat`): while boosting the engines heat up × heatMul, they cool down ÷ heatMul. */
 export function stepPod(p: PodState, td: TrackData, dt: number, time: number, gripMul: number, frozen: boolean, heatMul = 1) {
   const P = podParams(p);
@@ -482,7 +487,7 @@ export function stepPod(p: PodState, td: TrackData, dt: number, time: number, gr
     const k = 155, c = 22;
     p.vel.y += ((targetY - p.pos.y) * k - p.vel.y * c) * dt;
     if (S.ramp > 0) p.vel.y = Math.max(p.vel.y, Math.min(28, (p.groundY - p.prevGroundY) / dt * 0.85)); // (it follows the ramp up)
-    if (S.ramp > 0) p.rampAt = time;
+    if (S.ramp > 0) { p.rampAt = time; p.rampLift = S.lift; }
     p.grounded = true;
   } else {
     // Airborne attitude: nose up = glide (longer jump, costs a little speed), nose down = dive (fast descent)
@@ -491,7 +496,10 @@ export function stepPod(p: PodState, td: TrackData, dt: number, time: number, gr
     // speed and the frame it left in had added up to (2026-11-25)
     // (`rampAt`: behind the lip the road falls back to its level within one sample – at speed the pod is over that sample for a
     //  frame, still held by its repulsors, before it is in the air)
-    if (wasGrounded && p.rampAt !== undefined && time - p.rampAt < 0.1) { p.vel.y = launchVy(hsA, pc); p.rampAt = undefined; }
+    if (wasGrounded && p.rampAt !== undefined && time - p.rampAt < 0.1) {
+      p.vel.y = launchVy(hsA, pc) + (p.rampLift ? railImpulse(hsA) : 0);
+      p.rampAt = undefined; p.rampLift = false;
+    }
     p.vel.y -= GRAVITY * (pc > 0 ? 1 - JUMP_GLIDE * pc * Math.min(1, hsA / 70) : 1 - 1.15 * pc) * dt;
     if (pc > 0) { if (p.vel.y < 0) p.vel.y *= Math.exp(-0.7 * pc * dt); const dr = Math.exp(-0.1 * pc * dt); p.vel.x *= dr; p.vel.z *= dr; }
     p.grounded = false;
@@ -965,6 +973,7 @@ export function respawn(p: PodState, td: TrackData) {
     p.parts = 0; p.fx = undefined; // every Bruchteil is back (ADR 0001: parts return only here)
   }
   p.dead = 0; p.invuln = 2.2; p.grounded = false; p.groundY = s.y; p.prevGroundY = s.y;
+  p.rampAt = undefined; p.rampLift = false;
 }
 
 // ===================== MULTI-OBSTACLE CORRIDOR AI + ROTOR/SET-PIECE TIMING =====================
@@ -1056,7 +1065,9 @@ export function aiInputs(p: PodState, td: TrackData, pods: PodState[], time: num
         if (br && dEntC < 52 && takesBranch(p, br)) {
           entrySide = s2.openR ? 1 : -1; entryNear = k < 18;
           idealLat = entrySide * (entryNear ? s2.hw + 6 : t.hw - 2.0);
-          enteringShortcut = true; entryAlt = br.alt ? br : null;
+          // The wide mine chambers have a moving road edge: follow the drift's
+          // centreline beyond the fork instead of turning back into the chamber.
+          enteringShortcut = true; entryAlt = br.alt || (br.isCave && td.def.theme === 'gazza') ? br : null;
           break;
         }
       }

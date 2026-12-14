@@ -459,7 +459,8 @@ export function addTrackDetail(td: TrackData, theme: ThemeDef, group: THREE.Grou
 
   // ---------------- overhead space-truss sponsor gantries on long straights ----------------
   {
-    const words = ['BOONTA CLASSIC', 'HYPERSPEED', 'WATTO PARTS', 'GALACTIC CUP', 'OUTER RIM GP'];
+    const words = theme.id === 'gazza' ? ['MON GAZZA', 'IRONWORKS', 'ORE TRANSIT', 'GAZZA SALVAGE', 'MINE DISTRICT']
+      : ['BOONTA CLASSIC', 'HYPERSPEED', 'WATTO PARTS', 'GALACTIC CUP', 'OUTER RIM GP'];
     const bannerTex = canvasTex(1024, 128, c => {
       const g = c.createLinearGradient(0, 0, 1024, 0); g.addColorStop(0, '#0f0a05'); g.addColorStop(0.5, '#2b1b08'); g.addColorStop(1, '#0f0a05'); c.fillStyle = g; c.fillRect(0, 0, 1024, 128);
       c.strokeStyle = theme.barrierColor; c.lineWidth = 6; c.strokeRect(6, 6, 1012, 116);

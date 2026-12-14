@@ -26,6 +26,7 @@ export const WEATHER_OPTIONS: [WeatherKind, string][] = (Object.keys(WX_NAMES) a
 /** Climate per world: which weather exists there, what "calm" and "severe" mean for dynamic weather, local names. */
 interface Climate { allowed: Wx[]; calm: [Wx, number]; severe: [Wx, number]; auto: [Wx, number]; names?: Partial<Record<Wx, string>> }
 const CLIMATE: Record<string, Climate> = {
+  gazza: { allowed: ['clear', 'dust', 'fog'], calm: ['clear', 1], severe: ['dust', 0.92], auto: ['dust', 0.27], names: { dust: 'Erzstaubsturm', fog: 'Hüttenrauch' } },
   desert: { allowed: ['clear', 'dust'], calm: ['clear', 1], severe: ['dust', 1], auto: ['dust', 0.45], names: { dust: 'Sandsturm' } },
   mesa: { allowed: ['clear', 'dust'], calm: ['clear', 1], severe: ['dust', 0.9], auto: ['clear', 1], names: { dust: 'Sandsturm' } },
   ice: { allowed: ['clear', 'snow', 'fog'], calm: ['clear', 1], severe: ['snow', 1], auto: ['snow', 0.6], names: { fog: 'Eisnebel' } },
