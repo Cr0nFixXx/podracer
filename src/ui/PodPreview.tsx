@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { PODS, STAT_KEYS } from '../game/data';
-import { tuneTiers } from '../game/podKitParts';
+import { styleKey, tuneTiers } from '../game/podKitParts';
 import { showroom, type PreviewLook } from '../game/showroom';
 import type { StyleSlot } from '../game/styleChoices';
 
@@ -16,7 +16,7 @@ export default function PodPreview({ podId, colors, pattern, finish, kit, tune, 
   const stock = !!frame && pattern === undefined && !finish && colors.every((c, i) => c === def.colors[i])
     && !Object.values(kit ?? {}).some(Boolean) && !Object.values(tiers).some(Boolean);
   const current = useRef({ look: { podId, colors, pattern, finish, kit, tune, partColor }, health, stock, inspect });
-  const key = `${podId}|${kit?.fins ?? 0}${kit?.intake ?? 0}${kit?.nozzle ?? 0}|${STAT_KEYS.map(k => tiers[k]).join('')}|${kit?.canopy ?? 0}${kit?.paint ? `|paint ${kit.paint}${kit.paint === 3 ? ' ' + (partColor ?? '') : ''}` : ''}`;
+  const key = `${podId}|${styleKey(kit)}|${STAT_KEYS.map(k => tiers[k]).join('')}|${kit?.canopy ?? 0}${kit?.paint ? `|paint ${kit.paint}${kit.paint === 3 ? ' ' + (partColor ?? '') : ''}` : ''}`;
 
   useEffect(() => {
     const el = ref.current!;

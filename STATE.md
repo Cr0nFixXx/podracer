@@ -1,7 +1,7 @@
 # Arbeitsstand: Arena / Codex
 
 Basis: `arena` bei `28ef4363a2cd65598a853a230207f0a635fafc5d`.
-Arbeitszweig: `01a279d0-a348-7f10-b551-298310457dbd_Codex`.
+Arbeitszweig: `01a279d0-a348-7f10-b551-298310457dbd_Codex-02`.
 Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
 ## Wiederaufnahme
@@ -14,10 +14,13 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
 - [x] Repository im Projektroot geklont, `HANDOFF.md` gelesen, Arbeitszweig von `arena` angelegt. Vorherigen Viewer separat gesichert. Die Ausgangsversion hat 19 Racer.
 - [x] GPT-01 als ersten neuen Racer in die Spielarchitektur uebertragen: orange/weisse Gondeln, dunkle Axialverdichter mit blauem Lichtring, Kupferleitungen, Seitenfluegel, Pilotenkapsel und Energiebruecke.
-- [ ] Zwei weitere eigenstaendige Racer mit eigenen Bauformen, Piloten und Schadensmodellen.
-- [ ] Zusaetzliche lackierbare Style-Teile im Hangar, inklusive KI, Profil und Pruefungen.
-- [ ] Wetter, Wellen, Schaum, Gischt und physische Reaktion der Wasserflaechen; zaehe Lava mit Kruste; weichere Eisreflexion.
-- [ ] Pruefungen, beide Builds, vollstaendige Dokumentation und letzter Push. Remote-Stand immer mit `git ls-remote origin refs/heads/01a279d0-a348-7f10-b551-298310457dbd_Codex` verifizieren.
+- [x] Erster eigener Entwurf: Silex V3.
+- [x] Nautil IX: zweiter eigener Entwurf mit eigener Bauform, Pilot und Schadensmodell.
+- [x] Zusaetzliche lackierbare Style-Teile im Hangar, inklusive KI, Profil und Pruefungen.
+- [x] Wetter, Wellen, Schaum, Gischt und physische Reaktion der Wasserflaechen; zaehe Lava mit Kruste.
+- [ ] Weichere Eisreflexion.
+- [ ] Pruefungen, beide Builds, vollstaendige Dokumentation und letzter Push. Stand mit `git ls-remote origin "refs/heads/$(git branch --show-current)"` mit `git rev-parse HEAD` vergleichen.
+
 ## GPT-01
 
 - GitHub-Startpunkt `0f71f29` bestaetigt. Vor Codeaenderungen: `npm ci` und kompletter `npm run check` erfolgreich (283 Unit-Checks, 19 Racer, 17 Strecken, Relay).
@@ -30,3 +33,55 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 - Vorheriger GitHub-Stand `a487df9` (GPT-01). Racer Nr. 21 `silex` ist fertig: violett/goldene Dreifachschienen um den freiliegenden Kern, geteilte Nase, Steuersegel und Pilot Zenn Vael. Ausgelegt auf Geschwindigkeit, kurze Bremsreserve.
 - Messung und erneuter Audit: Ultra 69 988 Dreiecke, bis 85 036 mit Teilen. Cockpithoehe, Racer- und Bruchteil-Checks gruen. Werksportraet im Browser aus dem Spiel gerendert und angesehen.
 - Naechster Schritt: zweiter neuer Entwurf mit hochkant stehenden Induktionsringen.
+
+## Neustart nach Sandbox-Reset
+
+- Den vorhandenen Viewer ausserhalb des Projektordners gesichert. `arena` direkt ins Root geklont, HANDOFF.md gelesen und die drei bestaetigten Sicherungscommits des unveraenderten Zweigs `_Codex` bis `5444aa4` per Fast-forward in den neuen Zweig geholt. `arena` selbst bleibt unveraendert.
+- GPT-01 und Silex V3 inklusive Werksbildern sind wieder vorhanden. `npm ci`, Typpruefung, 283 Unit-Checks und der Audit aller 21 Racer bestanden. Der lange Streckenlauf muss beim Abschluss vollstaendig bestaetigt werden.
+- Offen als Naechstes: Racer Nr. 22, danach die Style-Teile. Bei Reset direkt den Arbeitszweig oben klonen, keine fremden Arbeitszweige ersetzen.
+
+## Nautil IX (Racer 22)
+
+- `d430cd7` auf GitHub bestaetigt. Die Pruefung der Wiederherstellung hat auch alle 17 Strecken und den Relay-Test abgeschlossen.
+- `nautil`, Pilotin Tala Ruun: je ein Paar senkrechter Feldringe mit Querachse, Stromschienen und rotem Leuchtkranz pro Gondel. Kurze Kapsel mit Bremskufen, Heckruder, eigene Fahrwerte, drei Schadensstufen, Fernmodell und Werksbild aus dem Spiel (1496 x 1056).
+- Zuerst vier erwartete Fehler ohne den Racer. Danach alle Racer-, Cockpithoehen- und 11 Bruchteiltests, Typpruefung und kompletter Pod-Audit bestanden. Huelle, Form und Messwerte fuer Nautil erzeugt, alte Formen unveraendert. Ultra 91 096 Dreiecke, 107 296 mit Teilen, Fernmodell 692. Vorschau im Browser kontrolliert.
+- Naechster Punkt: neue lackierbare Teile, Kanzeltoenungen, zweistellige Teile-IDs und Hangar-Tests.
+
+## Hangar: Style-Teile
+
+- Nautil-Sicherung `1fcc99e` auf GitHub verifiziert. Angehaengt sind Gleiter, Radiator, Orbit; Visier, Wabe, Klammer; Schubgabel, Kuehlrohre, Helix sowie Kupfer-, Tiefsee- und Opalglas. Alle 22 Racer mit runden und flachen Anschluessen unterstuetzt. Leistungswerte und alte IDs bleiben gleich.
+- Test reproduzierte 50 Kollisionen in den kombinierten IDs. Getrennte zweistellige Werte fuer Cache und Vorschau, alte Kurzschreibweise erhalten. Alle 1728 Geometrie-IDs eindeutig. Profil, Online-Sitz, Gegner, Lackierung, Typen und alle Huelle-/Budgettests gruen; HULL=write wegen neuer Anbauten, keine Form- oder Werksmodell-Baseline veraendert.
+- Browser: GPT-01 im Startmenue; Nautil mit Radiator, Visier, Helix, Opal und eigener Farbe im Hangar gespeichert. 22 Racer und 12 Optionen, kein Verkleinern oder Ueberlauf, alle Ziele der Pad-Navigation erreichbar bei 1280 x 720 und 800 x 1000.
+- Naechster Punkt: Wasser und Wetter, dann Schmelze und Eis. Fuer Browserproben in dieser Sitzung steht Playwright ausserhalb des Repos.
+
+## Wasser: Physik und Wetter
+
+- Teile-Commit `3fc3f8d` auf GitHub bestaetigt. Die freie Wasseroberflaeche hat nun ein eigenes Zeitverhalten: Wind und Regen greifen schnell, die Duenung steigt und klingt langsamer ab. Druck, seitliche Verdraengung und Schaum haengen von Tempo, Boost und Hub jeder Gondel ab; beim Drift drehen beide Druckpunkte mit dem Chassis.
+- Regen erzeugt volumenbilanzierte Impulse im lokalen Hoehenfeld statt nur Tropfen vor der Kamera. Wind versetzt Schaum und foerdert brechende Wellen. Auf trockenem Boden keine Regenarbeit. Die Rennphysik bleibt unabhaengig von Kamera und Grafikoptionen.
+- Vorher fehlgeschlagener Regen-/Windtest ist gruen, alle 12 Wasser- und 2 Schmelze-Checks sowie Typpruefung und Harness-Build bestanden.
+- Weiter mit eigenen Wellen-/Schaumtexturen, Shader, Wellengeometrie und Spritzwasser. Danach Lava und Eisfilter.
+
+## Wasser: Darstellung
+
+- Physik-Stand `84393bb` bestaetigt. Schnee-Normalmap entfernt: eigene nahtlose RGBA-Wellentextur (48 Richtungsanteile, Steigungen, Hoehe und Zellraender). Acht dispersive Schwellbaender mit spitzeren Kuppen, gegeneinander laufende Kapillarwellen, Blickwinkel, Schaumzellen, Regenringe, Wellenbruch und Lichtdurchlass. Lage und Normalen folgen derselben Phase.
+- Auf beiden dynamischen Stufen heben und senken sich die Seeflaechen. Fein: 97 statt 57 Spalten ueber Wasser, Zwischenzeilen alle 1 m; am Rand laeuft der Hub aus. Ohne lokales Feld bleiben Wind und Regen im Material sichtbar.
+- Typen, Texturtest, Harness-Build bestanden. Aquilaris im Browser: WebGL2 klar mit GPT-01 auf Fein und WebGPU Gewitter mit Nautil auf Stufe 1. Einzelbild mit sehr hellen Flaechen bei kleinem Renderziel, nicht wiederholt in den zwei Kontrollbildern ohne Kameraeffekte (SSR an/aus). Nach der Gischt nochmals pruefen.
+- Weiter: Schwall, Tropfen und Nebel statt gleichfoermiger Strahlen, dann Schmelze und Eisfilter.
+
+## Spritzwasser und Gischt
+
+- Vorheriger Wasser-Shader `69ce123` verifiziert. Die See-Gischt nutzt den lokalen Pegel und Luftanteil, die Hub- und Sinkgeschwindigkeit sowie den Fahrtwind. Kurze Schwaelle, einzelne Tropfen auf Flugbahnen und langsam verwehender Spruehnebel bleiben seitlich der Kapsel. Staub und Funken beim Driften auf Fluessigkeit entfernt. Auch trockener Methansee spritzt; nasse Strasse bleibt separat.
+- 14 Wassertests inklusive Partikelrichtungen und Lastabfall bestanden. Typcheck und erneutes Browserbild der Aquilaris-Verfolgung mit SSR, Linseneffekten und Gischt erfolgreich. Die hellen Flaechen im ersten Kontrollbild traten hier nicht auf. Bilder mit reduzierter Aufloesung, keine Hardware-FPS gemessen.
+- Als Naechstes: Lavastrom, Temperatur, Kruste und Auswurf, anschliessend Reflexionen auf Eis.
+
+## Lava: Stroemung und Aufbrechen
+
+- Gischt-Commit `3ad9e12` auf GitHub verifiziert. Zusammentreffende Druckfronten, Temperaturunterschiede und der gerichtete Impuls schneller Triebwerke treiben die Schmelze. Die Aufbruchsflaeche wird mit der Schmelze verfrachtet; sie bleibt nach dem Glutmaximum offen und erstarrt unter Kompression schneller. Wind erhoeht den Waermeverlust.
+- Ein gemeinsamer RGBA8-Upload bleibt erhalten (Hoehe, sichtbare Waerme, zwei Geschwindigkeiten). Verschieben und Spruenge des Feldes beziehen beide Krustenpuffer ein. Typpruefung und drei Schmelzetests gruen, inklusive Abkuehlung nach Wind, Wiedererstarrung, Uebertrag und Stabilitaet.
+- Weiter: Verkrustung, Glutadern und Auswurf sichtbar machen, danach der Filter nur fuer Eis.
+
+## Lavasee und Lavameer
+
+- Vorherige Sicherung `58a3ef6` bestaetigt. Das Lavabild bleibt der Untergrund. Ein eigenes periodisches Relief fuer Basaltschollen bringt unterschiedlich dicke, gefaltete Schichten und Seilstrukturen. Zufuhr, Spreizung, Strudel und Abkuehlung entscheiden, welche Fugen gluehen. Die Oberflaeche verschiebt sich auch vertikal. Die Gondeln schleudern je nach Hitze erkaltende Brocken und kleinere Glutfunken aus.
+- Vier Schmelze- und drei Lava-Tests sowie Typpruefung gruen. Magma-Inferno mit Silex V3 im Browser unter WebGL2 vor und nach Umbau, nach Abschwaechung der Fugen auch unter WebGPU ohne Shaderfehler. Keine Aenderung am Hitzeschild, Boostlimit oder an der festen Lavakruste der Strecke.
+- Naechster Schritt: Eis gezielt filtern, SSR auf Metall und Wasser nicht weichzeichnen. Referenzbild Frostspalt-Ring mit GPT-01 vor dem Filter aufgenommen.

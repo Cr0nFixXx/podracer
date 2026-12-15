@@ -40,12 +40,12 @@ export function buildLavaDeck(level: number, resources: { dispose(): void }[]) {
   };
   return {
     field, look,
-    update(cam: THREE.Camera, dt: number, td: TrackData, pods: PodState[] | null) {
+    update(cam: THREE.Camera, dt: number, td: TrackData, pods: PodState[] | null, wind: number) {
       cam.getWorldDirection(direction);
       field.moveTo(cam.position.x + direction.x * 22, cam.position.z + direction.z * 22);
       low.value.set(field.x0, field.z0);
       if (pods) wake.step(pods, td, field);
-      field.step(dt);
+      field.step(dt, wind);
       if (field.dirty) { field.pack(); tex.needsUpdate = true; }
     },
   };

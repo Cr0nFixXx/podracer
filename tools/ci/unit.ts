@@ -20,7 +20,7 @@ import { podCollision, podEnvelope, COCKPIT_SWAY } from '../../src/game/podDesig
 import { assembleHero, assembleRival, segFor, skinPoint, visibleIndices, type BreakShow } from '../../src/game/podAssembly';
 import { pickRivals, rivalKit } from '../../src/game/roster';
 import { assignDevices, deviceLabel, splitLock, raceOver, soloSession, splitReady, splitSession, viewFov, viewRects, onlineSession, HUMAN_COLORS, SPLIT_GRACE } from '../../src/game/session';
-import { engineKit, tuneTiers, NO_KIT } from '../../src/game/podKitParts';
+import { engineKit, kitKey, tuneTiers, NO_KIT } from '../../src/game/podKitParts';
 import { Rooms, normCode, CODE_LEN, MAX_PLAYERS } from '../../server/rooms.mjs';
 import { ClockSync, SnapBuffer, F, FLAG, EXTRAP_MAX, MAX_FIELD, POD_FIELDS, SNAP_JUMP, allReady, buildGrid, cleanSeat, packPod, serverUrl, unpackPod, type Seat } from '../../src/net/protocol';
 import { ciRoster } from './roster';
@@ -40,6 +40,8 @@ import { FLIGHT_BAND, FLIGHT_LOOK, FLIGHT_SPEED, buildIntroFlight, type FlightPo
 import { TrackLayer, TRACK_FADE_IN, TRACK_SEG, trackLife } from '../../src/game/groundTracks';
 import { SandField, SAND_DEPTH, SAND_RIM, SAND_SNAP, sandFromTracks, sandGrid, sandRim } from '../../src/game/sandField';
 import { LavaField, LAVA_HEIGHT } from '../../src/game/lavaField';
+import { bankPressure, SeaState } from '../../src/game/seaState';
+import { capillaryTile, crustTile } from '../../src/game/liquidDetail';
 import { sandPressure } from '../../src/game/groundTracks';
 import { WakeLayer, WaveField, FOAM_LIFE, WAVE_DEPTH, WAVE_RANGE, WAVE_RIM, WAVE_SPEED, foamAfter, waveRim } from '../../src/game/waterField';
 import { ambientCount, snowFlakes, SNOW_CAP, SNOW_SIZE, Particles, DISC, PUFF, STREAK, MINE_MOTES, MOON_DUST_ROOM, MOON_WAKE_REACH, WHIRL_K, WHIRL_R, WHIRL_W, dustShade, mineMotes, moonDustRoom, moonWakeFar, readStyle, whirlOffset, whirlStyle } from '../../src/game/particles';
@@ -115,7 +117,7 @@ test('cockpit height: the strobe light stays on the visible cockpit, above the p
 });
 
 // ------------------------------------------------------------------ Session 20 / Phase 3: four new racers
-const ARENA_PODS = ['kestrel', 'vanta', 'codex', 'vesper', 'bastion', 'gpt01', 'silex'];
+const ARENA_PODS = ['kestrel', 'vanta', 'codex', 'vesper', 'bastion', 'gpt01', 'silex', 'nautil'];
 const NEW_PODS = ['cyclone', 'halo', 'manta', 'volt', ...ARENA_PODS];
 const podById = (id: string) => { const p = PODS.find(x => x.id === id); if (!p) throw new Error(`pod "${id}" is not in PODS`); return p; };
 test('new racers: each has their own pilot, engine, cockpit and damage model', () => {
@@ -140,7 +142,7 @@ test('new racers: nothing hangs lower than 1.9 m under the pod origin or reaches
   }
 });
 test('new racers: ring wings and rotor hoops stay within 1.85 m of the engine axis', () => {
-  for (const id of ['cyclone', 'halo']) for (const e of podLayout(podById(id)).engines) { const x = engineExtent(e.spec), r = Math.max(x.side, x.bottom); ok(r <= 1.85 + 1e-9, `${id}: ${r.toFixed(3)} m`); }
+  for (const id of ['cyclone', 'halo', 'nautil']) for (const e of podLayout(podById(id)).engines) { const x = engineExtent(e.spec), r = Math.max(x.side, x.bottom); ok(r <= 1.85 + 1e-9, `${id}: ${r.toFixed(3)} m`); }
 });
 test('new racers: the ground clamp is the real cockpit floor (no keel)', () => { for (const id of NEW_PODS) ok(!podLayout(podById(id)).cockpit.keel, id); });
 test('rotors: every close engine has a rotating coloured spinner, including the broken fan', () => {
@@ -217,11 +219,18 @@ test('tuning tiers: step 0–1 shows no part, 2–3 the small one, 4–5 the big
   eq([0, 1, 2, 3, 4, 5].map(s => tuneTiers({ ...ZERO, topSpeed: s }).topSpeed), [0, 0, 1, 1, 2, 2]); eq(tuneTiers(undefined).accel, 0, 'no tuning');
 });
 test('kit: Werk (no Style-Teil, no tuning) adds nothing', () => { for (const p of PODS) eq(kitSize(podLayout(p).engines[0].spec, NO_KIT), 0, p.id); });
+test('kit: double-digit part IDs never alias another geometry', () => {
+  const ids = Array.from({ length: 12 }, (_, i) => i), seen = new Set<string>();
+  for (const fins of ids) for (const intake of ids) for (const nozzle of ids) {
+    seen.add(kitKey({ ...NO_KIT, fins, intake, nozzle }));
+  }
+  eq(seen.size, 12 ** 3);
+});
 test('kit: every Style-Teil choice adds parts of its own on every engine style', () => {
   for (const p of PODS) for (const slot of ['fins', 'intake', 'nozzle'] as const) {
     const s = podLayout(p).engines[0].spec, seen = new Set<string>();
     const count = KIT_SLOTS.find(s => s.key === slot)!.choices.length;
-    eq(count, 9, `${p.id}: factory and eight choices for ${slot}`);
+    eq(count, 12, `${p.id}: factory and eleven choices for ${slot}`);
     for (let c = 1; c < count; c++) {
       ok(kitSize(s, { ...NO_KIT, [slot]: c }) > 0, `${p.id}: ${slot} ${c} adds nothing`);
       if (c > 3) ok(paintedTris(engineKit(s, 28, { ...NO_KIT, paint: 3, [slot]: c }), 4) > 0, `${p.id}: unpainted ${slot} ${c}`);
@@ -267,7 +276,7 @@ test('kit paint: choice and colour survive saving – 0 … 3 and a hex colour; 
   eq(sanitizeCustom({ partColor: 'red' as never }, base).partColor, undefined, 'a colour that is no hex colour:');
   ok(KIT_SLOTS.some(sl => sl.key === 'paint' && sl.choices.length === 4), 'the hangar lists no paint choice for the parts');
 });
-test('kit: Gegner draw every choice 0..8 from a stable seed for every slot', () => {
+test('kit: Gegner draw every choice 0..11 from a stable seed for every slot', () => {
   eq(rivalKit(42), rivalKit(42));
   for (const slot of ['fins', 'intake', 'nozzle', 'canopy'] as const) {
     const count = KIT_SLOTS.find(s => s.key === slot)!.choices.length, seen = new Set<number>();
@@ -280,8 +289,9 @@ test('kit: Gegner draw every choice 0..8 from a stable seed for every slot', () 
 });
 test('kit: new mixed outfits survive sanitizing and the online seat, without changing stats', () => {
   const factory = defaultProfile().custom;
-  for (const id of ['codex', 'vesper', 'bastion', 'manta']) {
-    const kit = { fins: 6, intake: 7, nozzle: 8, canopy: 8, paint: 3 };
+  for (const id of ['codex', 'vesper', 'bastion', 'manta', 'gpt01', 'silex', 'nautil']) for (const kit of [
+    { fins: 6, intake: 7, nozzle: 8, canopy: 8, paint: 3 }, { fins: 11, intake: 10, nozzle: 9, canopy: 11, paint: 3 },
+  ]) {
     const saved = sanitizeCustom({ ...factory[id], kit, partColor: '#e12a8c' }, factory[id]);
     eq(saved.kit, kit, id);
     const seat = cleanSeat(1, { podId: id, custom: saved, ready: true, name: 'Test' }, factory[id]);
@@ -783,8 +793,8 @@ test('profile: a broken colour falls back to that pod\'s own colour', () => {
   eq(loadProfile().custom.aurora.colors, [PODS[0].colors[0], PODS[0].colors[1], '#ABCDEF']);
 });
 test('profile: Style-Teile are clamped into range; a save without them means Werk', () => {
-  saved(V2, { podId: 'aurora', custom: { aurora: { colors: PODS[0].colors, tuning: {}, kit: { fins: 9, intake: -2, nozzle: 2.4, canopy: 'x' } } } });
-  const p = loadProfile(); eq(p.custom.aurora.kit, { fins: 8, intake: 0, nozzle: 2, canopy: 0, paint: 0 }, '(a save from before the part paint has no paint: Werk)'); eq(p.custom.brute.kit, undefined, 'pod without saved parts');
+  saved(V2, { podId: 'aurora', custom: { aurora: { colors: PODS[0].colors, tuning: {}, kit: { fins: 29, intake: -2, nozzle: 2.4, canopy: 'x' } } } });
+  const p = loadProfile(); eq(p.custom.aurora.kit, { fins: 11, intake: 0, nozzle: 2, canopy: 0, paint: 0 }, '(a save from before the part paint has no paint: Werk)'); eq(p.custom.brute.kit, undefined, 'pod without saved parts');
 });
 test('profile: the rival count is clamped to 0..10', () => {
   saved(V2, { race: { opponents: 99 } }); eq(loadProfile().race.opponents, 10);
@@ -2495,12 +2505,89 @@ test('water: a pod close over a lake presses the water under both engine banks �
   eq(SURFACES.filter(s => splashes(s)).map(s => s.id).sort(), ['methane', 'mirror', 'swamp', 'water'], 'surfaces whose water is pressed:');
 });
 
+test('water: the filtered liquid tile has unbiased slopes and bubble walls, not a snow normal', () => {
+  const n = 256, tile = capillaryTile(n);
+  let along = 0, across = 0, walls = 0, water = 0;
+  for (let i=0; i<tile.length; i+=4) {
+    along += tile[i]-128; across += tile[i+1]-128;
+    if (tile[i+3]>192) walls++;
+    if (tile[i+3]===0) water++;
+  }
+  ok(Math.abs(along)+Math.abs(across) < n*n, 'tilted normals');
+  ok(walls > n*n*0.04 && water > n*n*0.37, 'foam is not cellular');
+});
+
+test('water: swell lags gusts; pressure tracks bank height, speed and boost', () => {
+  const sea = new SeaState(); sea.update(0,0.15,0,0);
+  const start = sea.swell;
+  for (let i=0; i<30; i++) sea.update(1/60,1,1,1);
+  ok(sea.wind > 0.8 && sea.rain > 0.8 && sea.swell > start && sea.swell < 1.25, 'different response times');
+  const peak = sea.swell, d = sea.travel;
+  sea.update(0.2,0,0,0); ok(sea.swell > 0.93*peak && sea.travel > d, 'swell persists after wind falls');
+  const base = bankPressure(100,0,false);
+  ok(bankPressure(100,0,true)>base && bankPressure(20,0,false)<base && bankPressure(100,1.2,false)<base, 'bank footprint');
+  eq(bankPressure(120,2.5,true),0);
+});
+
+test('water: wind transports a wake downwind and rain creates bounded waves without a racer', () => {
+  const dry = new WaveField(128, 0.5), storm = new WaveField(128, 0.5);
+  dry.moveTo(0, 0); storm.moveTo(0, 0);
+  for (let i=0; i<60; i++) {
+    dry.step(1/60, { wind: 1, rain: 0 });
+    storm.step(1/60, { wind: 1, rain: 1 });
+  }
+  ok(!dry.active && storm.active, 'only the raining field needs to solve a calm surface');
+  const [low,high] = waveSpan(storm);
+  ok(low < -0.003 && high > 0.003 && Math.max(-low,high) < 0.14, 'rain makes small circular depressions');
+  eq(storm.foam.some(f => f > 0), false, 'raindrops are not foamy wakes');
+  storm.moveTo(1500,-450); ok(!storm.active, 'rain does not wrap across a teleport');
+  const wakeCentre = (wind: number) => {
+    const field = new WaveField(128, 0.5); field.moveTo(0,0); field.press(0,-12,0,12,1.84);
+    for (let i=0; i<24; i++) field.step(1/60, { wind, rain:0 });
+    let mass = 0, x = 0;
+    for (let j=-6;j<6;j+=0.5) for (let k=-9;k<9;k+=0.5) {
+      const f = field.foamAt(j,k); mass += f; x += f*j;
+    }
+    return x/mass;
+  };
+  ok(wakeCentre(1) > wakeCentre(0)+0.15, 'wind must move the foam, not just tint it');
+});
+
 test('water: an advancing bank drives a directed surface current and a stronger wake than a stationary press', () => {
   const f = new WaveField(128, 0.5); f.moveTo(0, 0); f.press(-8, 0, 8, 0, 1.35, 1, 121);
   ok(f.flowX.some(v => v > 0.31) && f.flowZ.some(v => v > 0.32) && f.flowZ.some(v => v < -0.32), 'lateral bow and forward drag');
   for (let i = 0; i < 120; i++) f.step(1/60);
   ok(f.foam.every(v => v >= 0 && v <= 1) && f.flowX.every(Number.isFinite), 'finite transport');
   f.moveTo(800,800); ok(f.flowX.every(v => !v) && f.flowZ.every(v => !v), 'fresh water after teleport');
+});
+
+test('melt: plates, open seams and sloping edges all occur in the cooled skin', () => {
+  const n = 256, tile = crustTile(n);
+  let dark = 0, joints = 0, steep = 0;
+  for (let i=0;i<tile.length;i+=4) {
+    if (tile[i+2]<15) dark++;
+    if (tile[i+2]>160) joints++;
+    if (Math.abs(tile[i]-128)>60) steep++;
+  }
+  ok(dark > n*n*0.42 && joints > n*n*0.06 && steep > n*n*0.16, 'missing thermal relief');
+});
+
+test('melt: crust yields under thrust, remembers fractures and cools faster in a crosswind', () => {
+  const run = (wind: number, frames: number) => {
+    const f = new LavaField(1); f.moveTo(0,0);
+    f.press(-10,0,10,0,1.66,1,117);
+    ok(f.openAt(0,0)>0.76 && f.openAt(0,12)===0,'only touched crust yields');
+    const initial = f.openAt(0,0); f.press(-10,0,10,0,1.66,1,117);
+    eq(f.openAt(0,0),initial,'stationary pressure cannot keep breaking the same crust');
+    for (let i=0;i<frames;i++) f.step(1/60,wind);
+    return f;
+  };
+  const still = run(0,60), windy = run(1,60);
+  ok(still.openAt(0,0)>still.heatAt(0,0),'a crack survives its bright core');
+  ok(windy.heatAt(0,0)<still.heatAt(0,0),'convective cooling');
+  const old = still.openAt(0,0); still.moveTo(8,8); eq(still.openAt(0,0),old,'world-locked crust');
+  still.moveTo(-300,300); eq(still.openAt(-300,300),0,'no wrap');
+  const cold = run(0.5,370); eq(cold.openAt(0,0),0,'solid again');
 });
 
 test('melt: displacement, lateral flow and moving heat persist after an engine has passed', () => {
@@ -4131,6 +4218,22 @@ const dustRecords = (P: Particles, fn: () => void): DustRec[] => {
   return out;
 };
 const DUST_P = new GPU3.Vector3(10, 2, -5), DUST_V = new GPU3.Vector3(0, 0, 120), DUST_C = new GPU3.Color('#8a8c92');
+test('water: bow spray separates sheets, mist and ballistic droplets on each side', () => {
+  const pool = new Particles(1,0,1);
+  const records = (side: number, load: number) => dustRecords(pool, () => {
+    for (let i=0;i<45;i++) pool.bowSpray(DUST_P,DUST_V,side,0,load,0.9,1);
+  });
+  eq(records(1,0).length,0,'no contact');
+  for (const side of [-1,1]) {
+    const all = records(side,1);
+    ok(all.some(r => r.s1 > 3 && r.drag > 2 && r.style === PUFF), 'mist');
+    const drops = all.filter(r=>r.style===STREAK);
+    ok(drops.length > 16 && drops.every(r=>r.grav>9 && r.vy>0 && r.s1<0.18), 'water falls back');
+    ok(all.every(r=>r.vx*side>0 && r.vz>0), 'outward sheet and forward entrainment');
+    ok(records(side,0.34).length < 0.66*all.length, 'a lifted bank produces less spray');
+  }
+  pool.dispose();
+});
 /** `frames` frames of one engine's wake at 120 m/s */
 const moonWake = (P: Particles, frames: number, side = 1, k = 1, far = 0, veil = 1) => dustRecords(P, () => { P.setFrameDt(1 / 60); for (let f = 0; f < frames; f++) { P.alpha.update(1 / 60); P.moonDust(DUST_P, DUST_V, DUST_C, 120, 0.42, side, k, far, veil); } });
 const lumOf = (c: { r: number; g: number; b: number }) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;

@@ -16,6 +16,7 @@ import type { TrackData } from './trackBuilder';
 import { HOVER, type PodState } from './physics';
 import { podEnvelope } from './podDesigns';
 import { splashes, surfaceOf } from './surfaces';
+import { bankPressure, WIND_DIR, type WindForcing } from './seaState';
 
 /** how fast a wave travels, m/s (real ripples of this size are slower; at racing speed they would seem to stand still) */
 export const WAVE_SPEED = 6;
@@ -55,8 +56,6 @@ const BREAK = 0.36;
 const FLAT = 0.35;
 /** width of the bow wave beside a dimple of half width `hw`, metres */
 export const waveRim = (hw: number) => Math.max(0.75, hw * 0.8);
-/** the engines press the water with full force up to this height above their hover height, and not at all from this height, metres */
-const WAKE_NEAR = 0.4, WAKE_FAR = 2.4;
 /** a pod that is further than this from where it was a frame ago was set back: no stretch is pressed across the jump, metres */
 const WAKE_JUMP = 12;
 
@@ -71,6 +70,8 @@ const clump = (cx: number, cz: number) => FOAM_LEAST + (1 - FOAM_LEAST) * ((((cx
 const toByte = (v: number) => { const b = 128 + Math.round(v * (127 / WAVE_RANGE)); return b < 1 ? 1 : b > 255 ? 255 : b; };
 
 export class WaveField {
+  private dropBudget = 0;
+  private seed = 1849333;
   // Local surface currents transport foam independently of wave phase.
   readonly flowX: Float32Array; readonly flowZ: Float32Array;
   private readonly transported: Float32Array;
@@ -136,7 +137,9 @@ export class WaveField {
     const cz0 = Math.max(this.oz + 1, Math.floor((Math.min(z0, z1) - reach) / cell)), cz1 = Math.min(this.oz + n - 2, Math.floor((Math.max(z0, z1) + reach) / cell));
     if (cx0 > cx1 || cz0 > cz1) return 0;
     // (the store holds 32-bit numbers: what is compared with it is rounded the same way, or pressing twice would change it twice)
-    const dx = x1 - x0, dz = z1 - z0, L2 = dx * dx + dz * dz, D = WAVE_DEPTH * k, R = WAVE_RIM * k, kf = Math.fround(k);
+    const dx = x1 - x0, dz = z1 - z0, L2 = dx * dx + dz * dz;
+    const planing = Math.min(1.4, speed / 125);
+    const D = WAVE_DEPTH * k, R = WAVE_RIM * k * (1 + 0.51*planing), kf = Math.fround(k);
     const advance = L2 > 1e-7 ? 1 / Math.sqrt(L2) : 0;
     let changed = 0;
     for (let cz = cz0; cz <= cz1; cz++) {
@@ -149,10 +152,11 @@ export class WaveField {
         if (d < hw) {
           const u = d / hw, tgt = Math.fround(-D * (u <= FLAT ? 1 : 0.5 + 0.5 * Math.cos(Math.PI * (u - FLAT) / (1 - FLAT))));
           if (tgt < nh) { nh = tgt; v[i] = 0; }
-          const c = u / FOAM_CORE, tf = c < 1 ? Math.fround(kf * (1 - c * c) * clump(cx, cz)) : 0;
+          const c = u / FOAM_CORE, tf = c < 1 ? Math.fround(Math.min(1, kf * (1 - c * c) * clump(cx, cz))) : 0;
           if (tf > nf) nf = tf;
         } else {
-          const bell = 0.5 - 0.5 * Math.cos(2 * Math.PI * (d - hw) / rw), tgt = Math.fround(R * bell), tf = Math.fround(FOAM_RIM * k * bell * clump(cx, cz));
+          const bell = 0.5 - 0.5 * Math.cos(2 * Math.PI * (d - hw) / rw), tgt = Math.fround(R * bell);
+          const tf = Math.fround((FOAM_RIM + 0.39*planing) * k * bell * clump(cx, cz));
           if (was >= 0 && tgt > nh) nh = tgt;
           if (tf > nf) nf = tf;
         }
@@ -178,18 +182,51 @@ export class WaveField {
     return changed;
   }
 
+  private random() {
+    this.seed = (Math.imul(1664525, this.seed) + 1013904223) >>> 0;
+    return this.seed / 4294967296;
+  }
+
+  /** Resolve clusters of large drops as zero-net impulses. Individual capillary
+   * rings are smaller than a solver cell and are resolved in the material. */
+  private shower(tau: number, intensity: number) {
+    const { n, cell, v, ox, oz } = this;
+    if (!Number.isFinite(ox) || n < 10) return;
+    this.dropBudget += 192 * intensity * tau;
+    const radius = Math.min(n/2-4, 36/cell);
+    while (this.dropBudget >= 1) {
+      this.dropBudget--;
+      const x = Math.floor(n/2 + (2*this.random()-1)*radius);
+      const z = Math.floor(n/2 + (2*this.random()-1)*radius);
+      const col = mod(x+ox,n), row = mod(z+oz,n), p = row*n+col;
+      const kick = (0.19 + 0.47*this.random()) * Math.min(1, cell*2);
+      v[p] -= kick;
+      v[row*n + (col+1)%n] += kick/4; v[row*n + (col+n-1)%n] += kick/4;
+      v[((row+1)%n)*n+col] += kick/4; v[((row+n-1)%n)*n+col] += kick/4;
+      if (!this.active) { this.bx0 = this.bx1 = x; this.bz0 = this.bz1 = z; }
+      this.bx0 = Math.min(this.bx0,x-1); this.bx1 = Math.max(this.bx1,x+1);
+      this.bz0 = Math.min(this.bz0,z-1); this.bz1 = Math.max(this.bz1,z+1);
+    }
+  }
+
   /** `dt` seconds of water: what is not level runs off as waves at WAVE_SPEED, loses height (WAVE_CALM) and is swallowed at the edge
    *  of the window; foam thins out (FOAM_LIFE). Frames longer than MAX_DT are cut into equal steps, so the picture does not depend
    *  on the frame rate. */
-  step(dt: number) {
-    if (!this.active || !(dt > 0)) return;
+  step(dt: number, weather?: WindForcing) {
+    if (!(dt > 0)) return;
+    const rain = weather?.rain ?? 0;
+    if (!this.active && rain <= 0) return;
     const m = Math.min(MAX_STEPS, Math.ceil(dt / MAX_DT - 1e-9)), tau = Math.min(dt / m, MAX_DT);
-    for (let s = 0; s < m && this.active; s++) this.solve(tau);
+    for (let s = 0; s < m; s++) {
+      if (rain > 0) this.shower(tau, rain);
+      if (this.active) this.solve(tau, weather?.wind ?? 0);
+    }
   }
-  private solve(tau: number) {
+  private solve(tau: number, wind: number) {
     const { n, cell, h, v, v2, foam, bytes, sponge } = this;
     const { flowX, flowZ, transported } = this;
     const drag = Math.exp(-1.58*tau), slope = 1.66*tau/cell;
+    const drift = 0.97*wind*wind, windX = WIND_DIR[0]*drift, windZ = WIND_DIR[1]*drift;
     const K = (WAVE_SPEED * WAVE_SPEED * tau) / (cell * cell), S = (VISCOSITY * tau) / (cell * cell), M = WAVE_RING * WAVE_RING * tau, damp = Math.exp((-2 * tau) / WAVE_CALM);
     const sink = FLOOR * tau, fadeA = FOAM_FAST * tau, fadeB = FOAM_SLOW * tau, tinyH = WAVE_RANGE / 1016, top = WAVE_RANGE * 0.98;
     // a wave reaches one cell further in a step at most
@@ -208,10 +245,12 @@ export class WaveField {
         v2[i] = (vv + K*lap - M*hh + S*(v[l] + v[q] + v[up+c] + v[dn+c] - 4*vv))*sz*sponge[wx];
         const u = flowX[i] = Math.max(-3.8, Math.min(3.8, (flowX[i] + (h[l]-h[q])*slope)*drag));
         const w = flowZ[i] = Math.max(-3.8, Math.min(3.8, (flowZ[i] + (h[dn+c]-h[up+c])*slope)*drag));
-        const f = foam[i], cfl = Math.min(tau / cell, 0.93/(Math.abs(u)+Math.abs(w)+1e-5));
-        const transport = Math.abs(u)*(foam[u > 0 ? l : q]-f) + Math.abs(w)*(foam[(w > 0 ? dn : up)+c]-f);
-        const breaker = Math.max(0, -lap-0.224) * Math.max(0, v2[i]-0.64);
-        transported[i] = Math.min(1, f + transport*cfl + breaker*tau*2.2);
+        const tx = u+windX, tz = w+windZ;
+        const f = foam[i], cfl = Math.min(tau / cell, 0.93/(Math.abs(tx)+Math.abs(tz)+1e-5));
+        const transport = Math.abs(tx)*(foam[tx > 0 ? l : q]-f) + Math.abs(tz)*(foam[(tz > 0 ? dn : up)+c]-f);
+        // Positive vertical motion on a convex lip can entrain air. Wind tears the lip sooner.
+        const breaker = Math.max(0, -lap-0.224+0.086*wind) * Math.max(0, v2[i]-0.64+0.18*wind);
+        transported[i] = Math.min(1, f + transport*cfl + breaker*tau*(2.2+wind));
       }
     }
     let nx0 = n, nx1 = -1, nz0 = n, nz1 = -1, changed = false;
@@ -265,16 +304,17 @@ export class WakeLayer {
       const q = td.paths[p.path]?.samples[p.idx], lift = p.pos.y - p.groundY - HOVER;
       const molten = this.liquid === 'lava';
       const contact = q && !q.gap && !p.zeroG && !(p.dead > 0) && (molten ? surfaceOf(q.surf).liquid === 'lava' : splashes(surfaceOf(q.surf)));
-      const k = contact ? Math.min(1, Math.max(0, (WAKE_FAR - lift) / (WAKE_FAR - WAKE_NEAR))) : 0;
-      if (!(k > 0)) { st[0].on = st[1].on = false; continue; }
-      // (pod layouts: local +x points to (cos yaw, −sin yaw) – here along the way the pod travels, as the tracks in loose ground do)
-      const sp = Math.hypot(p.vel.x, p.vel.z), dx = sp >= 4 ? p.vel.x / sp : Math.sin(p.yaw), dz = sp >= 4 ? p.vel.z / sp : Math.cos(p.yaw), env = podEnvelope(p.def);
+      if (!contact) { st[0].on = st[1].on = false; continue; }
+      // In a slide, the two pressure centres rotate with the chassis, not the velocity.
+      const sp = Math.hypot(p.vel.x, p.vel.z), dx = Math.sin(p.yaw), dz = Math.cos(p.yaw), env = podEnvelope(p.def);
       for (let side = 0; side < 2; side++) {
         const e = side ? env.engR : env.engL, L = st[side], zc = (e.frontZ + e.backZ) / 2, hw = Math.max(0.55, Math.abs(e.outerX) - Math.abs(e.x)) * 0.9;
         const cx = p.pos.x + e.x * dz + zc * dx, cz = p.pos.z - e.x * dx + zc * dz;
         const joined = L.on && (cx - L.x) ** 2 + (cz - L.z) ** 2 < WAKE_JUMP * WAKE_JUMP;
-        const power = molten ? (p.boosting ? 1.22 : 0.5 + Math.min(sp, 110) / 220) : 1;
-        if (field.press(joined ? L.x : cx, joined ? L.z : cz, cx, cz, hw, k * power, sp * (p.boosting ? 1.25 : 1))) n++;
+        const heave = (side ? p.engYR : p.engYL) ?? 0;
+        const force = bankPressure(sp, lift + heave, p.boosting);
+        if (!force) { L.on = false; continue; }
+        if (field.press(joined ? L.x : cx, joined ? L.z : cz, cx, cz, hw, force, sp * (p.boosting ? 1.25 : 1))) n++;
         L.on = true; L.x = cx; L.z = cz;
       }
     }

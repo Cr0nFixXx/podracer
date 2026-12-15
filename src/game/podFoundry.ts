@@ -7,9 +7,9 @@ import { cablePylon, couplers, roundNozzle, sideFlap } from './podEngineKit';
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const pi = Math.PI, sides = [-1, 1];
 const SEC: [number, number, number] = [0, 0, 3];
-const ring = (r: number, z: number, w: number, seg: number) => lathe(prof([
+const ring = (r: number, z: number, w: number, seg: number, mode = 0) => lathe(prof([
   [r - 0.065, z - w/2], [r, z - w/2, 1], [r, z + w/2, 1], [r - 0.065, z + w/2],
-]), seg, 0);
+]), seg, mode);
 const fin = (points: [number, number][], depth: number) => extrude(points, depth, 0.012).rotateY(-pi/2);
 const socket = (a: number, r: number, z: number) => M4.trs(r*Math.sin(a), r*Math.cos(a), z, 0, 0, -a);
 
@@ -158,8 +158,85 @@ function triad({ L, R, blades }: EngineSpec, seg: number): EngineGeo {
     } };
 }
 
-export const foundryEngines = { cryofan, triad };
+// Nautil's induction wheels sit in the YZ plane. Keep the transverse bearing
+// and cable mounts on the core when the outboard wheel breaks away.
+function gyre({ L, R, blades }: EngineSpec, seg: number): EngineGeo {
+  const pb = new PartBuilder(), hi = seg >= 24, ultra = seg >= 40;
+  const rear = -L/2, nose = L/2, hubZ = 0.12;
+  pb.add('dark', lathe(prof([[0.643,rear],[0.786,-2.899],[0.839,-2.162],[0.74,-1.175],[0.643,0.567],
+    [0.74,1.412],[0.942,2.12],[0.97,2.98],[0.91,nose,1],[0.795,nose,1],[0.753,2.674],[0,2.672]]),seg,0));
+  pb.add('hull', lathe(prof([[0.69,-3.17],[0.884,-2.692],[0.884,-1.51],[0.841,-1.45],[0.72,-1.422]]),seg));
+  pb.add('hull', lathe(prof([[0.718,1.253],[0.823,1.461],[1.009,2.432],[1.007,2.803],[0.93,2.841]]),seg));
+  pb.add('hull',ring(1.026,2.342,0.193,seg,3));
+  for (const z of [-2.827,-2.558,-1.534,1.53,2.894,3.041]) {
+    pb.add('chrome',ring(z < -2.7 ? 0.835 : z < 0 ? 0.906 : z < 2 ? 0.867 : 0.991,z,0.062,seg));
+  }
+  pb.add('chrome',lathe(prof([[0.978,3.076],[0.951,3.306],[0.905,nose+0.013],[0.8,nose+0.013],[0.788,3.308]]),seg,0));
+  pb.add('glow',torus(0.776,0.038,6,seg),M4.t(0,0,3.184));
+  for (let i=0;i<9;i++) {
+    const a = i*2*pi/9;
+    pb.add('hull',lathe(prof([[0.961,2.869],[1.016,2.927],[0.971,3.231],[0.928,3.286]]),hi ? 5 : 3,i%3 === 0 ? 3 : 0,a,0.631));
+    if (hi) pb.add('steel',rbox(0.081,0.086,0.32),socket(a+0.664,0.982,3.035));
+    if (ultra) for (let j=0;j<4;j++) pb.add('dark',rbox(0.211,0.047,0.034,0.009),socket(a+0.289,1.004,2.494+j*0.071));
+  }
+  for (let i=0;i<8;i++) pb.add(i%2 ? 'copper' : 'steel',ring(0.748,-1.215+i*0.317,0.121,seg));
+  for (const s of sides) {
+    const axle = (x: number) => M4.trs(s*x,0,hubZ,0,s*pi/2);
+    pb.add('steel',cyl(0.399,0.55,0.551,seg).rotateX(pi/2),axle(0.788));
+    pb.add('dark',cyl(0.382,0.412,0.207,seg).rotateX(pi/2),axle(1.119));
+    pb.add('glow',torus(0.297,0.026,5,seg),axle(1.213));
+    pb.add('chrome',cyl(0.17,0.241,0.132,seg).rotateX(pi/2),axle(1.248));
+    if (hi) pb.add('copper',boltRing(0.342,12,0.026,0.018),axle(1.217));
+    pb.brk(s < 0 ? 'wheel-' : 'wheel+', () => {
+      const rim = axle(1.048), n = Math.max(16,seg);
+      pb.add('dark',torus(1.447,0.171,hi ? 8 : 5,n),rim);
+      pb.add('glow',torus(1.298,0.06,5,n),axle(1.113));
+      pb.add('chrome',torus(1.548,0.061,5,n),axle(1.204));
+      for (let i=0;i<8;i++) {
+        const a = i*pi/4, span = pi/4-0.074;
+        const base = rim.clone().multiply(new THREE.Matrix4().makeRotationZ(-a));
+        const sector = prof([[1.39,-0.151],[1.633,-0.151,1],[1.714,-0.075],[1.708,0.148],
+          [1.625,0.216],[1.432,0.216,1],[1.401,0.118]]);
+        pb.add('hull',lathe(sector,ultra ? 9 : hi ? 5 : 3,i%4 === 1 ? 3 : 0,0,span),base);
+        const inward = (r: number, depth: number) => base.clone().multiply(M4.t(0,r,depth));
+        if (i%2 === 0) {
+          pb.add('steel',rbox(0.171,1.237,0.181,0.026).rotateZ(0.232),inward(0.864,-0.052));
+          pb.add('copper',cyl(0.044,0.055,1.139,7).rotateZ(0.232),inward(0.817,0.072));
+        }
+        if (hi) {
+          pb.add('dark', rbox(0.164,0.393,0.4,0.027),inward(1.469,0.012));
+          pb.add('glow',rbox(0.083,0.223,0.033,0.008),inward(1.492,0.221));
+          pb.add('copper',lathe(prof([[1.53,0.224],[1.489,0.224]]),7,0,0.139,0.454),base);
+        }
+        if (ultra) for (const j of [0.1,0.618]) {
+          pb.add('chrome',cyl(0.031,0.049,0.033,6).rotateX(pi/2),base.clone().multiply(M4.t(1.582*Math.sin(j),1.582*Math.cos(j),0.217)));
+        }
+      }
+    });
+    for (const up of sides) {
+      pb.add('copper',tube([V(0.396*s,0.699*up,-2.316),V(0.491*s,0.743*up,-1.362),
+        V(0.533*s,0.785*up,0.417),V(0.508*s,0.742*up,1.866)],0.064,hi?16:5,6));
+    }
+    pb.add('hull',fin([[-3.38,0.72],[-2.871,0.789],[-1.857,0.287],[-2.906,0.084]],0.139),M4.t(s*0.661,0,0),SEC);
+  }
+  const binder = V(1.38,0,hubZ);
+  couplers(pb,1.288,0,hubZ,1.17);
+  const { pylon, py } = cablePylon(pb,0.878,-2.347);
+  const flaps = sides.map(s => sideFlap(0.096,0.532,1.193,V(s*0.901,-0.059,-1.853),-s));
+  const fan = radial(() => blade(0.178,0.752,0.349,0.046,1.05,0.57,hi ? 3 : 1),blades);
+  const spinner = lathe(prof([[0.181,2.781],[0.234,3.082],[0.212,3.228],[0.097,3.401],[0,3.412]]),seg,0);
+  const jet = roundNozzle(pb,0.647,rear,L,seg,hi);
+  return { parts:pb.build(), breakParts:pb.buildBreaks(), fan, spinner, fanZ:2.943, fanSpin:0.72, openRotor:true,
+    ...jet, binder, flaps, R, L, pylon, top:py, frontZ:3.412, hard:{
+      nozzle:{z:rear,r0:0.669,r1:0.762,tipZ:-L*0.585,open:0.895}, mouth:{z:nose,r:0.937,ri:0.796}, spikeZ:3.412,
+      body:{zA:-2.686,zB:-1.493,r:0.881}, spine:{zA:-0.92,zB:1.196,y:0.739},
+      tail:{z:-2.849,y:0.829},sideMax:1.368,bottomMax:1.631,
+    } };
+}
+
+export const foundryEngines = { cryofan, triad, gyre };
 export const foundryExtents: Record<keyof typeof foundryEngines, (s: EngineSpec) => EngineExtent> = {
   cryofan: ({ L }) => ({ coll: 1.434, side: 1.683, bottom: 1.383, top: 1.28, halfL: L/2 }),
   triad: ({ L }) => ({ coll: 1.261, side: 1.49, bottom: 1.107, top: 1.511, halfL: L/2 }),
+  gyre: ({ L }) => ({ coll: 1.291, side: 1.418, bottom: 1.714, top: 1.01, halfL: L/2 }),
 };

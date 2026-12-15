@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { hasBuiltWall, THEMES, type ThemeDef } from './data';
 import type { GfxSettings } from './settings';
-import { detailKindForTheme, generateTexture, generateTextures, type TexSet, type TexSpec } from './textures';
+import { detailKindForTheme, generateTexture, generateTextures, waterDetailTexture, type TexSet, type TexSpec } from './textures';
 import { caveMaterial, surfaceMaterial, type CaveOpts, type SurfaceOpts } from './materials';
 import { LAVA_TEX, SURF, SURFACES, splashes, surfaceOf, surfacePalette } from './surfaces';
 import { TUNNEL_SHOULDER, mulberry32, tunnelArc, tunnelProfile, type Path, type Sample, type TrackData, type Obstacle } from './trackBuilder';
@@ -630,9 +630,8 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     const lp = new THREE.Mesh(pg, lm); lp.rotation.x = -Math.PI / 2; lp.position.set(cxm, waterY, czm); group.add(lp);
     disposables.push(lm, pg);
   } else if (T === 'jungle' || theme.id === 'ice' || T === 'ocean') {
-    const wt = generateTexture('snow', ['#8899aa', '#99aabb', '#aabbcc'], 512, T === 'ocean' ? 44 : 55, 8);
     // (fluid water: the swell everywhere; the wakes of the pods only where the track comes down to the water – the ocean world)
-    const wm = waterMaterial(theme.id, wt.normalMap, theme.clouds * 0.35, T === 'ocean' ? tunnelWaterMask(td, waterY, disposables) : undefined, undefined, sim > 0 ? { swell: 1, sim: T === 'ocean' ? waterDeck?.look : undefined } : undefined);
+    const wm = waterMaterial(theme.id, waterDetailTexture(), theme.clouds * 0.35, T === 'ocean' ? tunnelWaterMask(td, waterY, disposables) : undefined, undefined, sim > 0 ? { swell: 1, sim: T === 'ocean' ? waterDeck?.look : undefined } : undefined);
     const pg = new THREE.PlaneGeometry(W, D);
     wm.userData.lake = T === 'ocean';
     const wp = new THREE.Mesh(pg, wm); wp.rotation.x = -Math.PI / 2; wp.position.set(cxm, waterY, czm); wp.receiveShadow = true; group.add(wp); glossy.push(wp);
@@ -954,10 +953,16 @@ function buildBridges(
   }
 }
 
-/** Sculpted floor-to-ceiling cavern septum column + glowing split-arrow beacons marking every branching cave Y-junction. */
-/** fluid water, step 2 – the fine sheet of a lake: cells across each half of it out to 12 m beyond the road · wider cells from there
+function joinRows(row: number, cols: number, indices: number[]) {
+  for (let col=0; col<cols-1; col++) {
+    const a = (row-1)*cols + col, b = a+cols;
+    indices.push(a,a+1,b, a+1,b+1,b, a,b,a+1, a+1,b,b+1);
+  }
+}
+
+/** Fluid water: cells across each half of the sheet out to 12 m beyond the road · wider cells from there
  *  to the shore · rows at each end over which the waves run out */
-const FINE_IN = 22, FINE_OUT = 6, FINE_END = 12;
+const FINE_OUT = 6, FINE_END = 12;
 /** the ocean world: the fine sheet reaches this far beyond the road (metres) and is raised by this much (terrainMaterial.ts `WaterFx.lift`) */
 const SEA_SHEET = 46, SEA_LIFT = 0.3;
 /** Session 20: level basins of the open passages – lakes (the pod hovers directly over the liquid), frozen lakes, rock plateaus.
@@ -976,11 +981,12 @@ function buildBasins(
   const beacons: THREE.Matrix4[] = [], upQ = new THREE.Quaternion();
   for (const [ra, rb] of runs) {
     const sf = SURFACES[S[ra].surf], yL = S[ra].lakeY ?? S[ra].y, liquid = sf.liquid, plateau = sf.id === 'plateau';
-    // Fluid water, step 2: the sheet of a lake is fine enough to be lifted by the waves (`aSwell`). On the ocean world the sea itself
+    // Both dynamic levels deform the basin, not the kilometre-wide sea plane. On the ocean world the sea itself
     // is the lake – there the fine sheet lies on the sea plane and is raised by SEA_LIFT, so that no trough shows the plane below.
     const sea = theme.terrain === 'ocean' && liquid === 'water';
-    const fine = liquid === 'lava' ? !!water?.lava : !!water && water.level >= 2 && !!liquid;
-    const inner = liquid === 'lava' && water?.level === 2 ? 42 : FINE_IN;
+    const fine = liquid === 'lava' ? !!water?.lava : !!water && !!liquid;
+    const refine = fine && water?.level === 2;
+    const inner = refine ? 42 : 22;
     const yB = yL + (liquid ? -0.22 : 0.04), y = sea && fine ? (water!.seaY ?? yL - 0.4) + 0.03 : yB;
     for (let i = ra + 6; i <= rb - 6; i += 10) for (const sd of [-1, 1]) {
       const s = S[i], n = S[Math.min(rb, i + 3)], lat = sd * (s.hw - 0.35);
@@ -1002,11 +1008,25 @@ function buildBasins(
         const end = Math.min(1, Math.min(i - ra, rb - i) / FINE_END), along = end * end * (3 - 2 * end);
         for (let c = 0; c < COLS; c++) { const o = Math.max(0, Math.abs(c - (inner + FINE_OUT)) - inner) / FINE_OUT; lift.push(along * (1 - o * o)); }
       }
+      // Subdivide between 2 m track samples on Fine, retaining exact shared
+      // vertices and rim weights. The field can then lift a one-metre wake.
+      if (refine && rows > 0) {
+        const base = (rows-1)*COLS;
+        for (let c=0; c<COLS; c++) {
+          const q = 3*(base+c);
+          const x = (pos[q] + s.x + s.rx*lats[c])*0.5, z = (pos[q+2] + s.z + s.rz*lats[c])*0.5;
+          pos.push(x,y,z); uv.push(x/tile,z/tile); fade.push(1);
+          const weight = lift[base+COLS+c];
+          lift[base+COLS+c] = (weight + lift[base+c])*0.5;
+          lift.push(weight);
+        }
+        joinRows(rows++,COLS,ind);
+      }
       for (const lat of lats) { const x = s.x + s.rx * lat, z = s.z + s.rz * lat; pos.push(x, y, z); uv.push(x / tile, z / tile); fade.push(1); }
       // Every cell is emitted with BOTH windings: where the shore lies beyond the curve radius (hw + shore > R – common on lakes) the
       // strip folds over itself and its triangles face down; single-sided they were culled and left a hole in the lake / plateau.
       // The basin is level and textured in world space, so the overlapping copies are identical – normals are set to +Y below.
-      if (rows > 0) { const r0 = (rows - 1) * COLS, r1 = rows * COLS; for (let c = 0; c < COLS - 1; c++) ind.push(r0 + c, r0 + c + 1, r1 + c, r0 + c + 1, r1 + c + 1, r1 + c, r0 + c, r1 + c, r0 + c + 1, r0 + c + 1, r1 + c, r1 + c + 1); }
+      if (rows > 0) joinRows(rows,COLS,ind);
       if (plateau) { // the mesa edge: a rock face dropping 17 m below the plateau rim on both sides
         acc += 4;
         for (const lat of [lats[0], lats[COLS - 1]]) { const x = s.x + s.rx * lat, z = s.z + s.rz * lat; rim.push(x, y - 0.04, z, x + s.rx * Math.sign(lat) * 2.5, y - 17, z + s.rz * Math.sign(lat) * 2.5); rimUv.push(acc / 18, 0, acc / 18, 17 / 18); }
@@ -1023,7 +1043,7 @@ function buildBasins(
     if (liquid === 'lava' && lavaSet) { const lm = lavaSeaMaterial(lavaSet, water?.lava); lm.name = 'melt'; disp.push(lm); mat = lm; }
     else if (liquid) {
       const fx: WaterFx | undefined = water ? { swell: sea ? 1 : LIQUIDS[liquid]?.calm ?? 0.7, sim: water.look, displace: fine, lift: sea ? SEA_LIFT : 0 } : undefined;
-      const wm = waterMaterial(theme.id, generateTexture('snow', ['#8899aa', '#99aabb', '#aabbcc'], 512, sea ? 44 : 55, 8).normalMap, theme.clouds * 0.35, undefined, LIQUIDS[liquid], fx);
+      const wm = waterMaterial(theme.id, waterDetailTexture(), theme.clouds * 0.35, undefined, LIQUIDS[liquid], fx);
       if (sea) wm.polygonOffset = false; // (it lies on the sea plane, which is pushed back)
       disp.push(wm); mat = wm;
     }
