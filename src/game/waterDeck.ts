@@ -9,6 +9,7 @@ import * as TSLmod from 'three/tsl';
 import { WakeLayer, WaveField, WAVE_RANGE, WAVE_SNAP, waveGrid } from './waterField';
 import type { PodState } from './physics';
 import type { TrackData } from './trackBuilder';
+import type { WindForcing } from './seaState';
 
 // TSL typings are stricter than the runtime → loosely typed on purpose (see CLAUDE.md)
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -37,7 +38,7 @@ export interface WaterDeck {
   /** Per frame, after the physics, while a race runs: every pod close over a lake presses the water under its engine banks. */
   press: (pods: PodState[], td: TrackData) => void;
   /** Per frame, after it: the waves run, then the upload. */
-  settle: (dt: number) => void;
+  settle: (dt: number, weather?: WindForcing) => void;
 }
 
 /** `level` = the graphics setting „Dynamischer Boden und Wasser" (1 | 2). */
@@ -73,6 +74,6 @@ export function buildWaterDeck(level: number, disp: { dispose: () => void }[]): 
       centre.value.set(x, z); field.moveTo(x, z);
     },
     press: (pods, td) => { wake.step(pods, td, field); },
-    settle: dt => { field.step(dt); if (field.dirty) { tex.needsUpdate = true; field.dirty = false; } },
+    settle: (dt, weather) => { field.step(dt, weather); if (field.dirty) { tex.needsUpdate = true; field.dirty = false; } },
   };
 }

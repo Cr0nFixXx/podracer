@@ -40,6 +40,7 @@ import { FLIGHT_BAND, FLIGHT_LOOK, FLIGHT_SPEED, buildIntroFlight, type FlightPo
 import { TrackLayer, TRACK_FADE_IN, TRACK_SEG, trackLife } from '../../src/game/groundTracks';
 import { SandField, SAND_DEPTH, SAND_RIM, SAND_SNAP, sandFromTracks, sandGrid, sandRim } from '../../src/game/sandField';
 import { LavaField, LAVA_HEIGHT } from '../../src/game/lavaField';
+import { bankPressure, SeaState } from '../../src/game/seaState';
 import { sandPressure } from '../../src/game/groundTracks';
 import { WakeLayer, WaveField, FOAM_LIFE, WAVE_DEPTH, WAVE_RANGE, WAVE_RIM, WAVE_SPEED, foamAfter, waveRim } from '../../src/game/waterField';
 import { ambientCount, snowFlakes, SNOW_CAP, SNOW_SIZE, Particles, DISC, PUFF, STREAK, MINE_MOTES, MOON_DUST_ROOM, MOON_WAKE_REACH, WHIRL_K, WHIRL_R, WHIRL_W, dustShade, mineMotes, moonDustRoom, moonWakeFar, readStyle, whirlOffset, whirlStyle } from '../../src/game/particles';
@@ -2501,6 +2502,42 @@ test('water: a pod close over a lake presses the water under both engine banks â
   eq([flyWake(new WakeLayer(), r, bo, 'aurora', j0, 60), r.active], [0, false], 'over rock [stretches pressed, water moving]:');
   // every lake but lava
   eq(SURFACES.filter(s => splashes(s)).map(s => s.id).sort(), ['methane', 'mirror', 'swamp', 'water'], 'surfaces whose water is pressed:');
+});
+
+test('water: swell lags gusts; pressure tracks bank height, speed and boost', () => {
+  const sea = new SeaState(); sea.update(0,0.15,0,0);
+  const start = sea.swell;
+  for (let i=0; i<30; i++) sea.update(1/60,1,1,1);
+  ok(sea.wind > 0.8 && sea.rain > 0.8 && sea.swell > start && sea.swell < 1.25, 'different response times');
+  const peak = sea.swell, d = sea.travel;
+  sea.update(0.2,0,0,0); ok(sea.swell > 0.93*peak && sea.travel > d, 'swell persists after wind falls');
+  const base = bankPressure(100,0,false);
+  ok(bankPressure(100,0,true)>base && bankPressure(20,0,false)<base && bankPressure(100,1.2,false)<base, 'bank footprint');
+  eq(bankPressure(120,2.5,true),0);
+});
+
+test('water: wind transports a wake downwind and rain creates bounded waves without a racer', () => {
+  const dry = new WaveField(128, 0.5), storm = new WaveField(128, 0.5);
+  dry.moveTo(0, 0); storm.moveTo(0, 0);
+  for (let i=0; i<60; i++) {
+    dry.step(1/60, { wind: 1, rain: 0 });
+    storm.step(1/60, { wind: 1, rain: 1 });
+  }
+  ok(!dry.active && storm.active, 'only the raining field needs to solve a calm surface');
+  const [low,high] = waveSpan(storm);
+  ok(low < -0.003 && high > 0.003 && Math.max(-low,high) < 0.14, 'rain makes small circular depressions');
+  eq(storm.foam.some(f => f > 0), false, 'raindrops are not foamy wakes');
+  storm.moveTo(1500,-450); ok(!storm.active, 'rain does not wrap across a teleport');
+  const wakeCentre = (wind: number) => {
+    const field = new WaveField(128, 0.5); field.moveTo(0,0); field.press(0,-12,0,12,1.84);
+    for (let i=0; i<24; i++) field.step(1/60, { wind, rain:0 });
+    let mass = 0, x = 0;
+    for (let j=-6;j<6;j+=0.5) for (let k=-9;k<9;k+=0.5) {
+      const f = field.foamAt(j,k); mass += f; x += f*j;
+    }
+    return x/mass;
+  };
+  ok(wakeCentre(1) > wakeCentre(0)+0.15, 'wind must move the foam, not just tint it');
 });
 
 test('water: an advancing bank drives a directed surface current and a stronger wake than a stationary press', () => {

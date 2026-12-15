@@ -4,6 +4,7 @@ import { detailKindForTheme, detailNormalTexture, macroTexture, type TexSet } fr
 import { deposits, patches } from './groundSampling';
 import type { WaveLook } from './waterDeck';
 import type { LavaLook } from './lavaDeck';
+import { WIND_DIR } from './seaState';
 
 // TSL typings are stricter than the runtime → loosely typed on purpose (see CLAUDE.md)
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -115,7 +116,7 @@ export function glintGrains(wxz: N, dist: N): { m: N; tilt: N } {
  *  The game sets `DRIFT` every frame: `shift` = the way the veils have travelled (metres, along `WIND_DIR`), `amount` = 0 (still air)
  *  … 1 (storm). No texture of its own: four reads of the macro noise – its two cloud channels. (Tried and dropped: the ridged
  *  channel, stretched twelve to one. Its crests are thin straight lines; the veils looked like white paint strokes on the sand.) */
-export const WIND_DIR: [number, number] = [0.936, 0.352]; // (where the ambient dust and snow fly to – particles.ts `initAmbient`)
+export { WIND_DIR };
 export const DRIFT: { shift: { value: THREE.Vector2 }; amount: { value: number } } = { shift: uniform(new THREE.Vector2(0, 0)), amount: uniform(0) };
 /** Loose ground beside the track with drifting sand, by the world's kind of ground (`ThemeDef.ground`). */
 export const DRIFT_GROUND = ['sand', 'snow'];

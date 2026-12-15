@@ -52,3 +52,10 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 - Test reproduzierte 50 Kollisionen in den kombinierten IDs. Getrennte zweistellige Werte fuer Cache und Vorschau, alte Kurzschreibweise erhalten. Alle 1728 Geometrie-IDs eindeutig. Profil, Online-Sitz, Gegner, Lackierung, Typen und alle Huelle-/Budgettests gruen; HULL=write wegen neuer Anbauten, keine Form- oder Werksmodell-Baseline veraendert.
 - Browser: GPT-01 im Startmenue; Nautil mit Radiator, Visier, Helix, Opal und eigener Farbe im Hangar gespeichert. 22 Racer und 12 Optionen, kein Verkleinern oder Ueberlauf, alle Ziele der Pad-Navigation erreichbar bei 1280 x 720 und 800 x 1000.
 - Naechster Punkt: Wasser und Wetter, dann Schmelze und Eis. Fuer Browserproben in dieser Sitzung steht Playwright ausserhalb des Repos.
+
+## Wasser: Physik und Wetter
+
+- Teile-Commit `3fc3f8d` auf GitHub bestaetigt. Die freie Wasseroberflaeche hat nun ein eigenes Zeitverhalten: Wind und Regen greifen schnell, die Duenung steigt und klingt langsamer ab. Druck, seitliche Verdraengung und Schaum haengen von Tempo, Boost und Hub jeder Gondel ab; beim Drift drehen beide Druckpunkte mit dem Chassis.
+- Regen erzeugt volumenbilanzierte Impulse im lokalen Hoehenfeld statt nur Tropfen vor der Kamera. Wind versetzt Schaum und foerdert brechende Wellen. Auf trockenem Boden keine Regenarbeit. Die Rennphysik bleibt unabhaengig von Kamera und Grafikoptionen.
+- Vorher fehlgeschlagener Regen-/Windtest ist gruen, alle 12 Wasser- und 2 Schmelze-Checks sowie Typpruefung und Harness-Build bestanden.
+- Weiter mit eigenen Wellen-/Schaumtexturen, Shader, Wellengeometrie und Spritzwasser. Danach Lava und Eisfilter.

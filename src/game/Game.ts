@@ -7,6 +7,7 @@ import { makeBeams } from './lights';
 import { makeHeatShields } from './heatShield';
 import { buildGroundTracks, trackLife, TrackLayer, TRACK_SAND_LIFE, type GroundTracks } from './groundTracks';
 import { DRIFT, SWELL, WIND_DIR } from './terrainMaterial';
+import { SeaState } from './seaState';
 import { DebrisPool } from './debris';
 import { DS, TUNNEL_SHOULDER, roadClimb, roadSurfaceAt, tunnelCeiling } from './trackBuilder';
 import { SURF, WORLD_GRIP, lensSpray, splashes, surfaceOf, surfacePalette, trackHasSurface, trackSplashes, type SurfaceDef } from './surfaces';
@@ -131,6 +132,7 @@ export class Game {
   /** does the track have water at all (spray on the lens) */
   private sprayTrack: boolean | null = null;
   env!: EnvFx; weather!: WeatherFx; hemi!: THREE.HemisphereLight;
+  private readonly sea = new SeaState();
   keymap: KeyMap = normalizeKeys(null); envLabel = '';
   fog!: ReturnType<typeof applyAtmosphere>;
   navLights: THREE.InstancedMesh | null = null; private tmpM = new THREE.Matrix4();
@@ -316,6 +318,8 @@ export class Game {
     });
     this.postSsr = gfx.ssr;
     this.applyEnv(0);
+    this.sea.update(0, this.env.wind, this.env.rain, 0);
+    SWELL.amp.value = this.sea.swell;
 
     // Full GPU warmup: compile HalfFloat scenePass + shadow + particle + both pod LODs + all PostFX passes & flush VRAM uploads!
     this.loadMs.pods = Math.round(performance.now() - tL0) - this.loadMs.init - this.loadMs.world;
@@ -685,10 +689,6 @@ export class Game {
       if (this.tracks) { if (this.state === 'race' || this.state === 'post') this.tracks.layer.step(this.pods, this.td, this.clock, sand?.sink); this.tracks.update(this.clock); }
       if (sand) sand.settle(dt, this.sandLife);
     }
-    { // fluid water (waterDeck.ts): every pod close over a lake presses the water; what it leaves runs off as waves
-      const water = this.world.water;
-      if (water) { water.follow(this.camera); if (this.state === 'race' || this.state === 'post') water.press(this.pods, this.td); water.settle(dt); }
-    }
     this.world.lava?.update(this.camera, dt, this.td, this.state === 'race' || this.state === 'post' ? this.pods : null);
     this.world.setLight(this.lightLevel); this.world.update(this.clock, this.camera.position, this.pods);
     this.sky.uniforms.time.value = this.clock;
@@ -707,7 +707,17 @@ export class Game {
       const w = this.env.wind, v = (5 + 15 * w) * dt;
       DRIFT.amount.value = Math.min(1, 0.28 + 0.8 * w + 0.35 * this.env.gustAmt) * (0.75 + 0.25 * this.weather.gust) * (1 - 0.8 * this.cover);
       DRIFT.shift.value.x += WIND_DIR[0] * v; DRIFT.shift.value.y += WIND_DIR[1] * v;
-      SWELL.amp.value = Math.min(1.1, 0.6 + 0.5 * w + 0.15 * this.env.gustAmt); // the swell of open water (terrainMaterial.ts `swellWaves`): higher in wind
+      this.sea.update(dt, w, this.env.rain, this.weather.gust * this.env.gustAmt);
+      SWELL.amp.value = this.sea.swell;
+    }
+    const water = this.world.water;
+    if (water) {
+      water.follow(this.camera);
+      if (this.state === 'race' || this.state === 'post') water.press(this.pods, this.td);
+      // Outside a wet basin there is no need to solve rain on an invisible window.
+      const p = this.player, sample = this.td.paths[p.path]?.samples[p.idx];
+      const wet = sample?.lake && !sample.roof && splashes(surfaceOf(sample.surf));
+      water.settle(dt, wet ? this.sea : undefined);
     }
     for (const v of this.views) this.withView(v, () => {
       if (this.env.wind > 0.6 && this.cover < 0.5 && this.state === 'race') this.player.shake = Math.max(this.player.shake, this.weather.gust * (this.env.wind - 0.5) * 0.22); // storm gusts buffet the pod
