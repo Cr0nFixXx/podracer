@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { TexKind } from './data';
+import { capillaryTile } from './liquidDetail';
 import { TileNoise, aeolianWave, blur, clamp01, computeTexture, sstep, type TexBytes } from './texCore';
 import { texGet, texPut } from './texStore';
 import { applyPhotoDetail, hasPhotoFor, photosReady } from './photoTex';
@@ -134,6 +135,12 @@ async function runTextures(specs: TexSpec[], aniso: number): Promise<TexSet[]> {
   const out = specs.map((_sp, i) => cache.get(keys[i])!);
   textureStats.ms = Math.round(performance.now() - t0);
   return out;
+}
+
+let ripples: THREE.DataTexture | undefined;
+/** Linear slopes and bubble walls share the same filtered sample in every basin and on the sea. */
+export function waterDetailTexture() {
+  return ripples ??= toTex(capillaryTile(512), 512, false, 8);
 }
 
 // low-frequency tileable noise used for anti-tiling macro variation & clouds
@@ -286,5 +293,6 @@ export function microTexture() { return detailNormalTexture('grit'); }
 
 /** Live graphics option: anisotropic filtering of all generated texture sets. */
 export function setTextureAnisotropy(a: number) {
+  if (ripples && ripples.anisotropy !== a) { ripples.anisotropy = a; ripples.needsUpdate = true; }
   for (const set of cache.values()) for (const t of [set.map, set.normalMap, set.rhMap, set.emissiveMap]) if (t && t.anisotropy !== a) { t.anisotropy = a; t.needsUpdate = true; }
 }

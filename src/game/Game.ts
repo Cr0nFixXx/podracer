@@ -6,7 +6,7 @@ import { beginTextureEpoch, generateTextures, hasTextureWorkers, setTextureAniso
 import { makeBeams } from './lights';
 import { makeHeatShields } from './heatShield';
 import { buildGroundTracks, trackLife, TrackLayer, TRACK_SAND_LIFE, type GroundTracks } from './groundTracks';
-import { DRIFT, SWELL, WIND_DIR } from './terrainMaterial';
+import { DRIFT, surfaceWeather, WIND_DIR } from './terrainMaterial';
 import { SeaState } from './seaState';
 import { DebrisPool } from './debris';
 import { DS, TUNNEL_SHOULDER, roadClimb, roadSurfaceAt, tunnelCeiling } from './trackBuilder';
@@ -319,7 +319,7 @@ export class Game {
     this.postSsr = gfx.ssr;
     this.applyEnv(0);
     this.sea.update(0, this.env.wind, this.env.rain, 0);
-    SWELL.amp.value = this.sea.swell;
+    surfaceWeather(this.sea,this.clock);
 
     // Full GPU warmup: compile HalfFloat scenePass + shadow + particle + both pod LODs + all PostFX passes & flush VRAM uploads!
     this.loadMs.pods = Math.round(performance.now() - tL0) - this.loadMs.init - this.loadMs.world;
@@ -708,7 +708,7 @@ export class Game {
       DRIFT.amount.value = Math.min(1, 0.28 + 0.8 * w + 0.35 * this.env.gustAmt) * (0.75 + 0.25 * this.weather.gust) * (1 - 0.8 * this.cover);
       DRIFT.shift.value.x += WIND_DIR[0] * v; DRIFT.shift.value.y += WIND_DIR[1] * v;
       this.sea.update(dt, w, this.env.rain, this.weather.gust * this.env.gustAmt);
-      SWELL.amp.value = this.sea.swell;
+      surfaceWeather(this.sea,this.clock);
     }
     const water = this.world.water;
     if (water) {

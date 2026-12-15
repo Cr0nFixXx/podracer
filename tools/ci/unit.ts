@@ -41,6 +41,7 @@ import { TrackLayer, TRACK_FADE_IN, TRACK_SEG, trackLife } from '../../src/game/
 import { SandField, SAND_DEPTH, SAND_RIM, SAND_SNAP, sandFromTracks, sandGrid, sandRim } from '../../src/game/sandField';
 import { LavaField, LAVA_HEIGHT } from '../../src/game/lavaField';
 import { bankPressure, SeaState } from '../../src/game/seaState';
+import { capillaryTile } from '../../src/game/liquidDetail';
 import { sandPressure } from '../../src/game/groundTracks';
 import { WakeLayer, WaveField, FOAM_LIFE, WAVE_DEPTH, WAVE_RANGE, WAVE_RIM, WAVE_SPEED, foamAfter, waveRim } from '../../src/game/waterField';
 import { ambientCount, snowFlakes, SNOW_CAP, SNOW_SIZE, Particles, DISC, PUFF, STREAK, MINE_MOTES, MOON_DUST_ROOM, MOON_WAKE_REACH, WHIRL_K, WHIRL_R, WHIRL_W, dustShade, mineMotes, moonDustRoom, moonWakeFar, readStyle, whirlOffset, whirlStyle } from '../../src/game/particles';
@@ -2502,6 +2503,18 @@ test('water: a pod close over a lake presses the water under both engine banks â
   eq([flyWake(new WakeLayer(), r, bo, 'aurora', j0, 60), r.active], [0, false], 'over rock [stretches pressed, water moving]:');
   // every lake but lava
   eq(SURFACES.filter(s => splashes(s)).map(s => s.id).sort(), ['methane', 'mirror', 'swamp', 'water'], 'surfaces whose water is pressed:');
+});
+
+test('water: the filtered liquid tile has unbiased slopes and bubble walls, not a snow normal', () => {
+  const n = 256, tile = capillaryTile(n);
+  let along = 0, across = 0, walls = 0, water = 0;
+  for (let i=0; i<tile.length; i+=4) {
+    along += tile[i]-128; across += tile[i+1]-128;
+    if (tile[i+3]>192) walls++;
+    if (tile[i+3]===0) water++;
+  }
+  ok(Math.abs(along)+Math.abs(across) < n*n, 'tilted normals');
+  ok(walls > n*n*0.04 && water > n*n*0.37, 'foam is not cellular');
 });
 
 test('water: swell lags gusts; pressure tracks bank height, speed and boost', () => {

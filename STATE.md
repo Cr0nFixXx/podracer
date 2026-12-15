@@ -59,3 +59,10 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 - Regen erzeugt volumenbilanzierte Impulse im lokalen Hoehenfeld statt nur Tropfen vor der Kamera. Wind versetzt Schaum und foerdert brechende Wellen. Auf trockenem Boden keine Regenarbeit. Die Rennphysik bleibt unabhaengig von Kamera und Grafikoptionen.
 - Vorher fehlgeschlagener Regen-/Windtest ist gruen, alle 12 Wasser- und 2 Schmelze-Checks sowie Typpruefung und Harness-Build bestanden.
 - Weiter mit eigenen Wellen-/Schaumtexturen, Shader, Wellengeometrie und Spritzwasser. Danach Lava und Eisfilter.
+
+## Wasser: Darstellung
+
+- Physik-Stand `84393bb` bestaetigt. Schnee-Normalmap entfernt: eigene nahtlose RGBA-Wellentextur (48 Richtungsanteile, Steigungen, Hoehe und Zellraender). Acht dispersive Schwellbaender mit spitzeren Kuppen, gegeneinander laufende Kapillarwellen, Blickwinkel, Schaumzellen, Regenringe, Wellenbruch und Lichtdurchlass. Lage und Normalen folgen derselben Phase.
+- Auf beiden dynamischen Stufen heben und senken sich die Seeflaechen. Fein: 97 statt 57 Spalten ueber Wasser, Zwischenzeilen alle 1 m; am Rand laeuft der Hub aus. Ohne lokales Feld bleiben Wind und Regen im Material sichtbar.
+- Typen, Texturtest, Harness-Build bestanden. Aquilaris im Browser: WebGL2 klar mit GPT-01 auf Fein und WebGPU Gewitter mit Nautil auf Stufe 1. Einzelbild mit sehr hellen Flaechen bei kleinem Renderziel, nicht wiederholt in den zwei Kontrollbildern ohne Kameraeffekte (SSR an/aus). Nach der Gischt nochmals pruefen.
+- Weiter: Schwall, Tropfen und Nebel statt gleichfoermiger Strahlen, dann Schmelze und Eisfilter.
