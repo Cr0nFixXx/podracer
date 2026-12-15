@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { METHANE, resolveEnvironment, type EnvBuild, type EnvFx, type EnvTimeline } from './environment';
 import { WEATHER } from './materials';
+import { warmLakeSurfaces } from './lakeMirror';
 import { beginTextureEpoch, generateTextures, hasTextureWorkers, setTextureAnisotropy, textureStats } from './textures';
 import { makeBeams } from './lights';
 import { makeHeatShields } from './heatShield';
@@ -327,7 +328,14 @@ export class Game {
     this.particles.seedWarmup(this.camera.position);
     for (const p of this.pods) if (!p.isPlayer) p.visual?.setDistance(10, true); // expose both near & far LOD once for compilation
     this.debris.warm(true); this.scrap.warm(true); // (empty instance pools: only their pipelines get compiled)
-    for (const v of this.views) { r.setCanvasTarget(v.target); this.particles.setScale(v.rect.h * r.getPixelRatio()); await v.post.warmup(r); } // (every view: its own chain)
+    const restoreLakes = warmLakeSurfaces(this.world);
+    try {
+      for (const v of this.views) {
+        r.setCanvasTarget(v.target); this.particles.setScale(v.rect.h * r.getPixelRatio());
+        v.post.mirror?.warmup(v.camera, this.pods);
+        await v.post.warmup(r);
+      }
+    } finally { restoreLakes(); }
     r.setCanvasTarget(this.views[0].target);
     this.debris.warm(false); this.scrap.warm(false);
     this.particles.clear();
@@ -666,6 +674,7 @@ export class Game {
     }
 
     for (const v of this.views) if (v.shown) this.withView(v, () => this.updateCamera(dt));
+    if (!frozen) this.td.snow?.settle(dt, this.env.wind);
     this.updateVisuals(dt);
     this.updateLights(); this.updateShields(dt);
     this.particles.update(dt, this.camera.position, this.clock); this.debris.update(dt); this.scrap.update(dt);
@@ -960,7 +969,7 @@ export class Game {
       v.setEngineMotion(eyL, eyR, 0, 0, 0); // engines lift as a whole – no extra tilt
       v.setCockpitSway?.(p.ckX ?? 0, p.ckY ?? 0, p.ckZ ?? 0);
       v.setParts(p.parts ?? 0); // lost Bruchteile are gone from the model (all of them return on respawn)
-      v.update(this.clock, p.input.throttle, p.boosting ? 1 : 0, p.airbraking ? 1 : 0, p.hpL / 100, p.hpR / 100, p.heat + (p.overT ?? 0) / 3 * 0.25); // overdrive pushes the glow past the limit (yellow-white)
+      v.update(this.clock, p.input.throttle, p.boosting ? 1 : 0, p.airbraking ? 1 : 0, p.hpL / 100, p.hpR / 100, p.heat + (p.overT ?? 0) / 3 * 0.25, p); // overdrive pushes the glow past the limit (yellow-white)
 
       // Skip exhaust/dust particle spawning while stationary on countdown grid; keep rival trails super clean for visibility!
       if (this.state === 'countdown' || this.state === 'intro') return;

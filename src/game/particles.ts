@@ -282,6 +282,9 @@ export class Particles {
   ambient: THREE.Sprite | null = null;
   private ambCam = uniform(new THREE.Vector3());
   private ambTime = uniform(0);
+  private windTravel = uniform(new THREE.Vector2());
+  private windVelocity = uniform(new THREE.Vector2());
+  private airPulse = uniform(0);
   private ambFade = uniform(1); // 0 under roofs (tunnels, covered shortcuts)
   private ambLight = uniform(1); // brightness of the (unlit) snow flakes: lower under a dark sky
   private ambVel = uniform(new THREE.Vector3()); private prevCam = new THREE.Vector3(); private camSet = false; private ambN = 1;
@@ -322,6 +325,14 @@ export class Particles {
   /** 0..1 share of the ambient weather particles that is drawn (rain getting heavier, snow easing off …). */
   setAmbientAmount(f: number) { if (this.ambient) this.ambient.count = Math.max(1, Math.round(this.ambN * Math.max(0, Math.min(1, f)))); }
 
+  /** Integrate in metres: a changing wind must not teleport all drops. */
+  windStep(dt: number, x: number, z: number, gust: number) {
+    const w = this.windVelocity.value as THREE.Vector2;
+    const f = 1 - Math.exp(-dt*2.35);
+    w.x += (x-w.x)*f; w.y += (z-w.y)*f;
+    this.windTravel.value.addScaledVector(w, dt);
+    this.airPulse.value += (gust-this.airPulse.value)*f;
+  }
   setAmbientFade(f: number) { this.ambFade.value = f; }
   /** Brightness of the falling snow (1 = day): the flakes are unlit, at night they would glow. */
   setAmbientLight(f: number) { this.ambLight.value = f; }
@@ -458,7 +469,9 @@ export class Particles {
     // 2026-12-05: single drops in the mist – small, bright, on ballistic paths (higher and further out than the mist carries)
     const wd = Math.min(3, 0.4 + speed * 0.02) * this.amount * this.rateScale;
     for (let i = Math.floor(wd) + (Math.random() < (wd % 1) ? 1 : 0); i > 0; i--) {
-      _v.set((Math.random() - 0.5) * 15, 4 + Math.random() * 8 + speed * 0.025, (Math.random() - 0.5) * 15).addScaledVector(vel, 0.76);
+      const dir = 1/Math.max(1, Math.hypot(vel.x, vel.z));
+      const fan = (Math.random() > 0.5 ? 1 : -1)*(2.1 + Math.random()*Math.min(13, speed*0.112));
+      _v.set(vel.z*dir*fan, 2.45 + Math.random()*6.1 + speed*0.028, -vel.x*dir*fan).addScaledVector(vel, 0.68);
       _p.set(p.x + (Math.random() - 0.5) * 2.6, p.y + Math.random() * 0.3, p.z + (Math.random() - 0.5) * 2.6);
       this.alpha.spawn(_p, _v, 0.38 + Math.random() * 0.4, 0.13 + Math.random() * 0.12, 0.06, col, col, Math.min(0.85, 0.6 * alphaScale), 1.3, 19);
     }
@@ -644,8 +657,11 @@ export class Particles {
     const id = instanceIndex; const span = float(type === 'rain' ? 64.0 : type === 'snow' && wind > 0.3 ? 96.0 : 150.0);
     const seedPos = vec3(hash(id), hash(id.add(1999)), hash(id.add(4099))).mul(span);
     const ph = hash(id.add(7919)).mul(6.2832);
-    const t = this.ambTime;
-    const drift = vec3(t.mul(v[0]).add(sin(t.add(ph)).mul(0.6)), t.mul(v[1]), t.mul(v[2]).add(cos(t.mul(0.7).add(ph)).mul(0.6)));
+    const t = this.ambTime, rain = type === 'rain';
+    const mass = hash(id.add(2213)), terminal = rain ? mass.mul(0.45).add(0.76) : float(1);
+    const sail = rain ? oneMinus(mass.mul(0.42)) : hash(id.add(8031)).mul(0.413).add(0.81);
+    const travel = this.windTravel.mul(sail);
+    const drift = vec3(travel.x.add(sin(t.add(ph)).mul(0.46)), t.mul(v[1]).mul(terminal), travel.y.add(cos(t.mul(0.7).add(ph)).mul(0.46)));
     let wrapped: N = fract(seedPos.add(drift).sub(this.ambCam).div(span).add(0.5)).sub(0.5).mul(span).add(this.ambCam);
     // 2026-12-05 – finer snow. Every flake has its own width, its own speed of fall and its own flutter; more than half of them fall
     // in a small box round the camera (fine snow close by), the rest fills the distance. On top of that the air itself swirls: flakes
@@ -659,17 +675,22 @@ export class Particles {
       const seedS: N = vec3(hash(id), hash(id.add(1999)), hash(id.add(4099))).mul(spanS);
       const fall: N = h2.mul(0.5).add(0.75), carry: N = fall.mul(0.3).add(0.7), swayA: N = h3.mul(0.65).add(0.25), swayF: N = h2.add(0.6);
       const driftS: N = vec3(
-        t.mul(v[0]).mul(carry).add(sin(t.mul(swayF).add(ph)).mul(swayA)), t.mul(v[1]).mul(fall),
-        t.mul(v[2]).mul(carry).add(cos(t.mul(swayF.mul(0.8)).add(ph)).mul(swayA)));
+        travel.x.mul(carry).add(sin(t.mul(swayF).add(ph)).mul(swayA)), t.mul(v[1]).mul(fall),
+        travel.y.mul(carry).add(cos(t.mul(swayF.mul(0.8)).add(ph)).mul(swayA)));
       wrapped = fract(seedS.add(driftS).sub(this.ambCam).div(spanS).add(0.5)).sub(0.5).mul(spanS).add(this.ambCam);
-      const swirl = 0.5 + 2.2 * wind;
+      const swirl = this.airPulse.mul(2.26).add(0.63 + 0.92*wind);
       wrapped = wrapped.add(vec3(
         sin(wrapped.z.mul(0.071).add(t.mul(0.9))), sin(wrapped.x.mul(0.053).add(t.mul(0.7))).mul(0.35), cos(wrapped.x.mul(0.067).sub(t.mul(0.8)))).mul(swirl));
       const h4 = hash(id.add(1237));
       flake = { sz: h3.mul(h3).mul(SNOW_SIZE[1] - SNOW_SIZE[0]).add(SNOW_SIZE[0]).mul(oneMinus(inner.mul(0.38))), h2, tone: h4.mul(h4) };
     }
+    // Swirls move whole pockets of air rather than jittering each particle.
+    const eddy = sin(wrapped.z.mul(0.182).sub(t.mul(1.42))).add(cos(wrapped.x.mul(0.216).add(t.mul(0.977))));
+    const mixWind = this.airPulse.mul(0.77).add(0.38);
+    if (!rain) wrapped = wrapped.add(vec3(eddy, eddy.mul(0.56), sin(wrapped.y.mul(0.331).add(t))).mul(mixWind));
+    const gustOpacity = varying(eddy.mul(mixWind).mul(0.117).add(0.833));
+    const vx = this.windVelocity.x.mul(sail), vzWind = this.windVelocity.y.mul(sail);
     const vz = positionView.z.negate();
-    const rain = type === 'rain';
     const baseSz = rain ? 1.2 : type === 'dust' ? 0.24 : type === 'snow' ? 0.27 + wind * 0.13 : 0.2;
     const mat = new THREE.PointsNodeMaterial({
       transparent: true, depthWrite: false, alphaTest: 0.02,
@@ -678,11 +699,12 @@ export class Particles {
     mat.positionNode = wrapped;
     // Never expand into giant screen-filling quads when ambient particles cross camera.position!
     mat.sizeNode = tslMin(float(baseSz), tslMax(vz.sub(2.0), float(0.0)).mul(rain ? 0.1 : 0.05)).mul(step(float(2.2), vz));
-    mat.colorNode = color(new THREE.Color(tint ?? colors[type]).multiplyScalar(add ? 1.3 : 1));
+    const ambientTint = color(new THREE.Color(tint ?? colors[type]).multiplyScalar(add ? 1.3 : 1));
+    mat.colorNode = ambientTint;
     if (rain) {
       // Session 13: each drop is motion-blurred along its SCREEN-SPACE velocity relative to the camera (rain velocity − pod velocity):
       // standing → near-vertical wind-slanted lines; fast → long streaks rushing past the edges, short dots straight ahead.
-      const vRel = vec3(v[0], v[1], v[2]).sub(this.ambVel);
+      const vRel = vec3(vx, terminal.mul(v[1]), vzWind).sub(this.ambVel);
       const pV = cameraViewMatrix.mul(vec4(wrapped, 1.0)).xyz, vV = cameraViewMatrix.mul(vec4(vRel, 0.0)).xyz;
       const sdir = pV.xy.mul(vV.z).sub(vV.xy.mul(pV.z));                 // d/dt of the projected position (up to a positive factor)
       const rHat = normalize(pV), vPerp = vV.sub(rHat.mul(dot(vV, rHat)));
@@ -690,15 +712,19 @@ export class Particles {
       const dirV = varying(normalize(sdir.add(vec2(1e-4, 0.0)))), lenV = varying(lenW);
       mat.sizeNode = tslMin(lenW.mul(1.1), tslMax(vz.sub(2.0), float(0.0)).mul(0.14)).mul(step(float(2.2), vz));
       const q = uv().sub(0.5), along = dot(q, dirV), across = dot(q, vec2(dirV.y.negate(), dirV.x));
-      const wUv = float(0.046).div(lenV.mul(1.1));
+      const px = tslMax(float(0.011), vz.mul(this.pixelWorld).mul(0.215));
+      const width = varying(mass.mul(0.022).add(0.012));
+      const wUv = tslMax(width, px).div(lenV.mul(1.1));
       const streak = oneMinus(smoothstep(wUv.mul(0.45), wUv, across.abs())).mul(oneMinus(smoothstep(0.3, 0.46, along.abs())));
-      mat.opacityNode = streak.mul(0.8).mul(smoothstep(2.5, 7.0, vz)).mul(this.ambFade);
+      const taper = smoothstep(-0.43, 0.39, along).mul(0.68).add(0.41);
+      mat.opacityNode = streak.mul(taper).mul(clamp(width.div(px), 0.27, 1)).mul(gustOpacity).mul(smoothstep(2.5, 7.0, vz)).mul(this.ambFade);
+      mat.colorNode = ambientTint.mul(varying(terminal)).mul(this.ambLight.mul(0.55).add(0.45));
     } else if (flake) {
       // A flake is never smaller than about two pixels (a point of width w at distance d is w · half the screen height / d pixels
       // wide) – far away it is enlarged to that and fainter instead, so the distance fills with fine specks. Across the view it is
       // a short stroke along its way on the screen (as the rain is drawn).
       const px: N = tslMax(vz.mul(this.pixelWorld), float(0.001)), szS: N = tslMax(flake.sz, px), thin: N = clamp(flake.sz.div(px), 0.34, 1.0);
-      const vRel = vec3(v[0], v[1], v[2]).sub(this.ambVel);
+      const vRel = vec3(vx, flake.h2.mul(0.5).add(0.75).mul(v[1]), vzWind).sub(this.ambVel);
       const pV = cameraViewMatrix.mul(vec4(wrapped, 1.0)).xyz, vV = cameraViewMatrix.mul(vec4(vRel, 0.0)).xyz;
       const sdir = pV.xy.mul(vV.z).sub(vV.xy.mul(pV.z));
       const rHat = normalize(pV), vPerp = vV.sub(rHat.mul(dot(vV, rHat)));
@@ -711,9 +737,9 @@ export class Particles {
       const dCap = length(vec2(tslMax(along.abs().sub(float(0.5).sub(rV)), 0.0), across));
       const tumble = varying(cos(t.mul(2.2).add(ph)).mul(0.13).add(0.87));
       const cap = rV.mul(tumble);
-      mat.opacityNode = oneMinus(smoothstep(cap.mul(0.32), cap, dCap)).mul(lightV).mul(smoothstep(2.5, 6.2, vz)).mul(this.ambFade);
+      mat.opacityNode = oneMinus(smoothstep(cap.mul(0.32), cap, dCap)).mul(lightV).mul(gustOpacity).mul(smoothstep(2.5, 6.2, vz)).mul(this.ambFade);
       mat.colorNode = mix(color(SNOW_SHADE), color(tint ? new THREE.Color(tint) : SNOW_LIT), varying(flake.tone)).mul(this.ambLight);
-    } else mat.opacityNode = softDisc().mul(type === 'dust' ? 0.32 : 0.8).mul(smoothstep(2.5, 7.0, vz)).mul(this.ambFade);
+    } else mat.opacityNode = softDisc().mul(type === 'dust' ? 0.32 : 0.8).mul(gustOpacity).mul(smoothstep(2.5, 7.0, vz)).mul(this.ambFade);
     const sp = new THREE.Sprite(mat); sp.count = n; sp.frustumCulled = false;
     this.ambient = sp; this.ambN = n;
     this.group.add(sp);

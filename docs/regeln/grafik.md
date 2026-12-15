@@ -6,6 +6,7 @@ Part of the agent manual (`CLAUDE.md`). Read this before you change the renderer
 - Design intent: `DESIGN.md` → „Grafik & Effekte". Sky, fog, rain and lights: `umwelt.md`. Pod materials and the shared Gegner pipelines: also `pods.md`.
 
 ## Renderer and TSL
+- **2026-12-15:** `LakeMirror` preallocates at the real viewport size and draws the warmup on its own layer with both LODs exposed. `warmLakeSurfaces` temporarily disables frustum culling for representative basin, snow, transition and portal materials. Restore it in `finally`. Do not use randomly rotated sampling on painted kerb atlases. Negative livery tags on pilot geometry are joint ids, not paint.
 - Renderer/node classes from `three/webgpu`, TSL from `three/tsl`. **No `ShaderMaterial` / `onBeforeCompile` / `EffectComposer`.** *(≤ S9)*
 - WGSL strictness: no constant `smoothstep(a,b,x)` with `a >= b` → `ssInv`. Keep all `.sample()` calls in uniform control flow; inside `If`/`Loop` use `textureLoad(...)` (for depth) or `.level(0)` / `.grad(dx, dy)`. In `Fn((_params, builder) => ...)`, `builder` is the **2nd** argument. *(≤ S9)*
 - **Pattern on an instanced mesh: `positionGeometry`, not `positionLocal`.** On an `InstancedMesh`, `positionLocal` is already multiplied by the instance matrix (metres in the mesh's space, for a world-space instance: world metres). A pattern built on it scales with the instance and wanders with its position – the heat shield came out as a black disc. `positionGeometry` is the untouched vertex. *(2026-11-23)*

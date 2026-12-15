@@ -348,7 +348,9 @@ export function Garage({ profile, update, go }: { profile: Profile; update: Upd;
   const setColor = (i: number, v: string) => { const cols = [...custom.colors] as [string, string, string]; cols[i] = v; setCustom({ ...custom, colors: cols }); };
   const setTune = (k: StatKey, v: number) => setCustom({ ...custom, tuning: { ...custom.tuning, [k]: Math.max(0, Math.min(5, v)) } });
   const [inspect, setInspect] = useState<StyleSlot>();
+  const [pilotView, setPilotView] = useState(false);
   const setKit = (k: keyof PodKit, v: number) => {
+    setPilotView(false);
     if (k !== 'paint') setInspect(k);
     setCustom({ ...custom, kit: { fins: 0, intake: 0, nozzle: 0, canopy: 0, paint: 0, ...(custom.kit ?? {}), [k]: v } });
   };
@@ -383,13 +385,13 @@ export function Garage({ profile, update, go }: { profile: Profile; update: Upd;
           </Panel>
           <div className="flex flex-col gap-4 min-h-0">
             <div className="relative flex-1 min-h-[210px] border border-amber-500/20 bg-black/40 clip-corner overflow-hidden">
-              <PodPreview podId={sel} colors={custom.colors} pattern={custom.pattern} finish={custom.finish} kit={custom.kit} tune={custom.tuning} partColor={custom.partColor} health={health} inspect={tab === 'teile' ? inspect : undefined} className="absolute inset-0" />
+              <PodPreview podId={sel} colors={custom.colors} pattern={custom.pattern} finish={custom.finish} kit={custom.kit} tune={custom.tuning} partColor={custom.partColor} health={health} inspect={pilotView ? 'pilot' : tab === 'teile' ? inspect : undefined} className="absolute inset-0" />
               <div className="absolute top-3 left-4 pointer-events-none">
                 <div className="font-display text-2xl text-amber-100">{pod.name}</div>
               </div>
               <div className="absolute bottom-2.5 right-3 text-[10px] uppercase tracking-widest text-stone-400">Ziehen · Mausrad Zoom</div>
               {/* Schadens-Vorschau: what this racer loses at 50 / 35 / 20 % engine health */}
-              <div className="absolute bottom-2 left-3 w-[250px]" data-damage-preview>
+              <div className="absolute bottom-2 left-3 w-[250px]" data-damage-preview hidden={pilotView}>
                 <div className="flex items-center gap-2 text-[10px] uppercase tracking-widest text-stone-300">
                   <span className="shrink-0">Schadens-Vorschau</span>
                   <input type="range" min={0} max={100} step={5} value={100 - health} onChange={e => setHealth(100 - parseInt(e.target.value))} className="flex-1 min-w-0 accent-red-500" aria-label="Schadens-Vorschau" />
@@ -440,14 +442,19 @@ export function Garage({ profile, update, go }: { profile: Profile; update: Upd;
                   className={`px-1.5 py-1 border text-[10px] ${custom.colors.join() === pod.colors.join() && custom.pattern === undefined && (custom.finish ?? 0) === 0 ? 'border-amber-400 text-amber-200' : 'border-stone-700 text-stone-300 hover:border-stone-400'}`}>Werk</button>
               </div>
               </>) : (
-                <StyleParts slot={inspect ?? 'fins'} onSlot={setInspect} kit={custom.kit} select={setKit}
+                <StyleParts slot={inspect ?? 'fins'} onSlot={slot => { setPilotView(false); setInspect(slot); }} kit={custom.kit} select={setKit}
                   swatches={SWATCHES} color={custom.partColor} setColor={partColor => setCustom({ ...custom, partColor })}
                   reset={() => { setCustom({ ...custom, kit: undefined }); setInspect(undefined); }} />
               )}
             </Panel>
           </div>
           <div className="flex flex-col gap-5">
-            <Panel title="Pilot">
+            <Panel title="Pilot" action={
+              <button type="button" data-pilot-camera aria-pressed={pilotView} onClick={() => setPilotView(v => !v)}
+                className="ml-auto border border-amber-400/40 px-3 py-1 font-sans text-xs font-semibold tracking-wide text-amber-100 hover:bg-amber-400/15 aria-pressed:bg-amber-400 aria-pressed:text-black">
+                {pilotView ? 'Gesamtansicht' : 'Nahansicht'}
+              </button>
+            }>
               <div className="flex items-center gap-4">
                 <div className="w-14 h-14 rounded-full flex items-center justify-center font-display text-xl text-black" style={{ background: pilot.color }}>{pilot.name[0]}</div>
                 <div><div className="font-display text-amber-100 text-lg">{pilot.name}</div><div className="text-xs text-stone-400">{pilot.species} · Können {Math.round(pilot.skill * 100)} · Aggression {Math.round(pilot.aggression * 100)}</div></div>

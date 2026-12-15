@@ -19,7 +19,10 @@ export interface CockpitInfo {
   /** where the cockpit camera sits (inside the head) */ eye: THREE.Vector3;
   /** left / right control-cable anchor */ anchors: [THREE.Vector3, THREE.Vector3];
 }
+export interface ArmRig { shoulder: THREE.Vector3; elbow: THREE.Vector3; hand: THREE.Vector3; pivot?: THREE.Vector3 }
+export interface PilotRig { hip: THREE.Vector3; neck: THREE.Vector3; arms: ArmRig[]; yoke?: THREE.Vector3 }
 export interface CockpitGeo {
+  rig: PilotRig;
   /** everything except the pilot's body */ parts: Map<string, THREE.BufferGeometry>;
   /** head, torso, upper arms */ pilot: Map<string, THREE.BufferGeometry>;
   /** live dash lamps (boost, heat, damage): one geometry of `lampCount` discs with LAMP_VERTS vertices each and a `color` attribute */
@@ -38,6 +41,7 @@ const HALF = Math.PI / 2;
 /** Tub cross-section row: z (-0.5 rear .. 0.5 front, × len), half width, top height, bottom depth (× hw), super-ellipse exponent, opening 0..0.85 */
 type Row = [number, number, number, number, number, number];
 interface Kit {
+  rig?: PilotRig;
   pb: PartBuilder; pp: PartBuilder; hw: number; len: number; s: number; seg: number; d: CockpitDetail; head: PilotHead;
   /** fine parts only on full / ultra builds */ hi: boolean; ultra: boolean;
   lampAt: THREE.Vector3[]; lampN: THREE.Vector3; breaks: BreakPart[];
@@ -114,6 +118,7 @@ function seat(k: Kit, hip: THREE.Vector3, lean = 0) {
 /** Pilot figure. `lean` > 0 = leaning back (rad). `reach` = hand targets in cockpit space (default: on the control levers). */
 function pilot(k: Kit, hip: THREE.Vector3, lean = 0, reach?: [THREE.Vector3, THREE.Vector3]): Pilot {
   const s = k.s, lite = k.d === 0, pp = k.pp;
+  pp.joint = 1;
   const base = new THREE.Matrix4().compose(hip, new THREE.Quaternion().setFromEuler(new THREE.Euler(-lean, 0, 0)), V(s, s, s));
   const at = (m: THREE.Matrix4) => base.clone().multiply(m);
   const W = (p: THREE.Vector3) => p.clone().applyMatrix4(base);
@@ -130,6 +135,9 @@ function pilot(k: Kit, hip: THREE.Vector3, lean = 0, reach?: [THREE.Vector3, THR
     pp.add('glow', rbox(0.05, 0.02, 0.012, 0.004), at(M4.trs(-0.03, 0.42, 0.224, 0.22, 0, 0)));
   }
   const head = V(0, 0.71, 0.17), kind = k.head, hs = lite ? 8 : 16, hr = lite ? 6 : 12;
+  pp.joint = 2;
+  const rig: PilotRig = { hip, neck: W(V(0, 0.562, 0.127)), arms: [] };
+  k.rig = rig;
   if (kind === 'snout') { // elongated predatory snout, swept brow horns, leather cap, big goggles
     pp.add('skin', sphere(0.115, hs, hr), at(M4.trs(head.x, head.y, head.z + 0.03, 0.18, 0, 0, 0.88, 0.92, 1.38)));
     pp.add('leather', sphere(0.124, hs, lite ? 5 : 10, 0, Math.PI * 2, 0, Math.PI * 0.55), at(M4.trs(head.x, head.y + 0.02, head.z - 0.02, -0.3, 0, 0, 0.94, 0.95, 1.15)));
@@ -200,17 +208,48 @@ function pilot(k: Kit, hip: THREE.Vector3, lean = 0, reach?: [THREE.Vector3, THR
       pp.add('visor', sphere(0.041, lite ? 6 : 12, lite ? 4 : 8, 0, Math.PI * 2, 0, HALF), at(M4.trs(head.x + sd * 0.052, head.y + 0.03, head.z + 0.128, HALF, 0, 0, 1, 0.45, 1)));
     }
   }
+  if (k.ultra) {
+    const helmet = kind === 'aero' || kind === 'dome' || kind === 'goggles';
+    const mount = (x: number, y: number, z: number) => at(M4.t(x, head.y + y, head.z + z));
+    const wide = helmet ? 0.138 : 0.112;
+    // The comms hardware follows the head, including the lower microphone arm.
+    for (const side of [-1, 1]) {
+      pp.add('rubber', cyl(0.053, 0.052, 0.031, 12).rotateZ(HALF), mount(side*wide, 0.014, -0.029));
+      pp.add('chrome', cyl(0.038, 0.038, 0.034, 12).rotateZ(HALF), mount(side*(wide+0.006), 0.014, -0.029));
+      pp.add('dark', cyl(0.025, 0.025, 0.035, 8).rotateZ(HALF), mount(side*(wide+0.009), 0.014, -0.029));
+      pp.add('glow', sphere(0.006, 6, 4), mount(side*(wide+0.027), 0.014, -0.029));
+      if (helmet) {
+        pp.add('dark', tube([V(side*0.134,0.044,-0.037),V(side*0.111,0.094,0.023),V(side*0.036,0.097,0.115)],0.013,9,5), mount(0,0,0));
+        pp.add('steel', rbox(0.021, 0.039, 0.061), mount(side*0.092, -0.067, 0.074));
+      }
+    }
+    pp.add('dark', tube([V(wide+0.014,0.013,-0.034),V(wide+0.019,-0.041,0.08),V(0.081,-0.073,0.157),V(0.032,-0.066,0.18)], 0.008, 11, 5), mount(0,0,0));
+    pp.add('rubber', rbox(0.049,0.024,0.029), mount(0.027,-0.066,0.179));
+    if (kind === 'aero') {
+      pp.add('suit', sphere(0.092, 16, 6), at(M4.trs(0, head.y-0.068, head.z+0.081, -0.2, 0, 0, 1, 0.56, 0.91)));
+      for (let j = -2; j <= 2; j++) pp.add('dark', rbox(0.009,0.033,0.014), mount(j*0.016,-0.071,0.157));
+    }
+  }
   // arms: shoulder → elbow belongs to the pilot body, elbow → hand + glove stays visible in the cockpit camera
   const hands: THREE.Vector3[] = [];
   [-1, 1].forEach((sd, i) => {
     const sh = W(V(sd * 0.22, 0.46, 0.09)), hd = reach ? reach[i].clone() : W(V(sd * 0.21, 0.31, 0.5));
     const el = sh.clone().lerp(hd, 0.5).add(V(sd * 0.09 * s, -0.11 * s, -0.02 * s));
+    rig.arms.push({ shoulder: sh, elbow: el, hand: hd });
+    pp.joint = 3 + i*3; k.pb.joint = 4 + i*3;
     if (!lite) pp.add('suit', sphere(0.085 * s, 12, 10), M4.t(sh.x, sh.y, sh.z));
     pp.add('suit', tube([sh, sh.clone().lerp(el, 0.55), el], 0.055 * s, lite ? 3 : 8, lite ? 5 : 10));
     k.pb.add('suit', tube([el, el.clone().lerp(hd, 0.55), hd], 0.05 * s, lite ? 3 : 8, lite ? 5 : 10));
+    if (k.hi) k.pb.add('dark', sphere(0.058*s, 8, 5), M4.t(el.x, el.y, el.z));
+    k.pb.joint = 5 + i*3;
     k.pb.add('leather', sphere(0.062 * s, lite ? 6 : 12, lite ? 5 : 10), M4.trs(hd.x, hd.y, hd.z + 0.02 * s, 0, 0, 0, 1, 0.9, 1.2));
+    if (k.ultra) {
+      for (let j = 0; j < 4; j++) k.pb.add('rubber', rbox(0.068*s, 0.017*s, 0.037*s, 0.005), M4.t(hd.x-sd*0.019*s, hd.y+(j-1.5)*0.021*s, hd.z+0.071*s));
+      k.pb.add('copper', rbox(0.078*s, 0.026*s, 0.063*s, 0.008), M4.t(hd.x, hd.y+0.046*s, hd.z+0.015*s));
+    }
     hands.push(hd);
   });
+  pp.joint = 1; k.pb.joint = 0;
   if (k.ultra) {
     // chest telemetry pack, shoulder webbing and the oxygen hose give the pilot mass and a place in the machine.
     pp.add('dark', rbox(0.25 * s, 0.21 * s, 0.1 * s, 0.025), at(M4.trs(0, 0.33, 0.19, 0.18)));
@@ -220,17 +259,21 @@ function pilot(k: Kit, hip: THREE.Vector3, lean = 0, reach?: [THREE.Vector3, THR
     pp.add('rubber', tube([V(0.1, 0.54, 0.09), V(0.2, 0.42, 0.14), V(0.19, 0.22, 0.13)], 0.014 * s, 10, 5).applyMatrix4(base));
     k.pb.add('chrome', torus(0.037 * s, 0.01, 5, 10), at(M4.trs(-0.14, 0.45, 0.08, 0, HALF, 0.23)));
   }
+  pp.joint = 0;
   return { head: W(head), eye: W(V(0, head.y + 0.03, head.z + 0.03)), hands };
 }
 
 /** Control levers under the hands. */
 function levers(k: Kit, hands: THREE.Vector3[], floorY: number) {
   if (!k.hi) return;
-  for (const hd of hands) {
+  for (const [i, hd] of hands.entries()) {
     const b = V(hd.x, floorY + 0.05, hd.z + 0.1);
+    k.rig!.arms[i].pivot = b;
+    k.pb.joint = 5+i*3;
     k.pb.add('steel', tube([b, V(hd.x, (b.y + hd.y) / 2, hd.z + 0.08), V(hd.x, hd.y - 0.07, hd.z)], 0.022, 8, 6));
     k.pb.add('rubber', cyl(0.032, 0.032, 0.12, 10), M4.t(hd.x, hd.y - 0.06, hd.z));
     k.pb.add('glow', sphere(0.018, 8, 6), M4.t(hd.x, hd.y + 0.01, hd.z + 0.03));
+    k.pb.joint = 0;
     if (k.ultra) {
       k.pb.add('steel', rbox(0.12, 0.026, 0.16, 0.008), M4.t(hd.x, floorY + 0.018, hd.z + 0.12));
       for (const z of [-0.05, 0.02]) k.pb.add('chrome', cyl(0.012, 0.012, 0.026, 6), M4.t(hd.x, floorY + 0.048, hd.z + 0.12 + z));
@@ -413,9 +456,12 @@ const rattis: Design = (k) => {
   // handlebars on a steering stem; the pilot leans forward and grips them
   const hb = V(0, hip.y + 0.36 * k.s, hip.z + 0.56 * k.s), grip: [THREE.Vector3, THREE.Vector3] = [V(-0.27, hb.y, hb.z - 0.05), V(0.27, hb.y, hb.z - 0.05)];
   pb.add('steel', tube([V(0, 0.22 * hw, hb.z + 0.12), V(0, hb.y - 0.1, hb.z + 0.04), hb], 0.03, 6, 6));
+  pb.joint = 5;
   pb.add('chrome', tube([grip[0], V(-0.12, hb.y + 0.03, hb.z + 0.02), hb, V(0.12, hb.y + 0.03, hb.z + 0.02), grip[1]], 0.022, k.hi ? 14 : 6, 6));
   for (const g of grip) pb.add('rubber', cyl(0.03, 0.03, 0.14, k.hi ? 10 : 6), M4.trs(g.x, g.y, g.z, 0, 0, HALF));
+  pb.joint = 0;
   const P = pilot(k, hip, -0.42, grip);
+  k.rig!.yoke = hb;
   dash(k, V(0, hb.y - 0.06, hb.z + 0.16), 0.26, 2, 0, -1.1); // small binnacle between the bars
   windscreen(k, 'fly', V(0, hb.y - 0.12, hb.z + 0.02), 0.34, 0.42, 0.36);
   // stinger tail (Bruchteil) and two small vanes
@@ -969,7 +1015,8 @@ export function cockpitGeo(L: PodLayout, seg: number, head: PilotHead = 'goggles
   const info = design(k);
   if (k.hi) cableWinches(k.pb, info.anchors, k.ultra);
   if (k.lampAt.length !== 3) throw new Error(`cockpit design "${id}" has no dashboard (three live lamps are required)`);
-  const out: CockpitGeo = { parts: k.pb.build() as Map<string, THREE.BufferGeometry>, pilot: k.pp.build() as Map<string, THREE.BufferGeometry>, lamps: lampGeo(k.lampAt, k.lampN), lampCount: 3, breakParts: k.breaks, info };
+  if (!k.rig) throw new Error(`Missing pilot in ${id}`);
+  const out: CockpitGeo = { rig: k.rig, parts: k.pb.build() as Map<string, THREE.BufferGeometry>, pilot: k.pp.build() as Map<string, THREE.BufferGeometry>, lamps: lampGeo(k.lampAt, k.lampN), lampCount: 3, breakParts: k.breaks, info };
   cockpitCache.set(key, out);
   return out;
 }

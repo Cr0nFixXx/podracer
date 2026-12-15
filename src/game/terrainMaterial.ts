@@ -348,8 +348,10 @@ export function waterMaterial(themeId: string, normTex: THREE.Texture, cloud: nu
       // foam breaks up as it thins out: a noise decides where it goes first. And thick foam is not one white – it is bubbles,
       // lighter and darker ones (a fine noise shades it)
       const grain: N = texture(m, wp.mul(1 / 3.3).add(vec2(time.mul(0.02), 0.0))).b.mul(0.5).add(texture(m, wp.mul(1 / 0.9)).g.mul(0.5));
-      foam = smoothstep(grain.mul(0.85), grain.mul(0.85).add(0.3), r.foam);
-      foamTone = texture(m, wp.mul(1 / 0.41).sub(vec2(0.0, time.mul(0.012)))).r.mul(0.34).add(0.7);
+      const churn = smoothstep(0.115, 0.41, length(r.grad)).mul(smoothstep(-0.03, 0.08, r.h));
+      foam = smoothstep(grain.mul(0.641), grain.mul(0.641).add(0.39), r.foam.add(churn.mul(0.36)));
+      const cells = texture(m, wp.mul(1 / 0.68).add(r.grad.mul(0.31)).sub(vec2(0.0, time.mul(0.049))));
+      foamTone = cells.r.mul(0.336).add(cells.b.mul(0.271)).add(0.598);
     }
     col = mix(col, shallow.mul(1.12), clamp(crest.mul(CREST_TINT), 0.0, 0.55)).mul(clamp(crest.mul(CREST_TINT * 0.6), -0.3, 0.0).add(1.0));
     if (foam) col = mix(col, (look?.scum ? mix(color(look.scum), vec3(0.9, 0.94, 0.92), 0.55) : vec3(0.88, 0.93, 0.96)).mul(foamTone), foam.mul(0.9));
@@ -421,10 +423,16 @@ export function lavaSeaMaterial(lava: TexSet, sim?: LavaLook) {
   let heat = clamp(vein.mul(patch.mul(0.8).add(0.5)).mul(region), 0.0, 1.0);
   if (wake) {
     // The darker folded shell piles up at the sides. Tears reveal fresh yellow melt before cooling to basalt.
-    const tears = texture(m, wp.mul(0.44).add(wake.flow).sub(flow)).g;
+    const fracture = texture(m, wp.mul(0.44).add(wake.flow).sub(flow));
+    const tears = fracture.g;
     const torn = smoothstep(0.065, 0.92, wake.heat.mul(e2.mul(0.45).add(tears.mul(0.92)).add(0.228)).add(length(wake.flow).mul(0.51)));
     const lip = smoothstep(0.025, 0.16, wake.rise);
     heat = mix(heat.mul(oneMinus(lip.mul(0.72))), tears.mul(0.328).add(0.672), torn);
+    // Dark floating crust islands close from the edges inward. Their cracks
+    // remain luminous until the simulated surface heat falls under the solidus.
+    const freezing = ssInv(0.623, 0.124, wake.heat).mul(smoothstep(0.017, 0.12, wake.heat));
+    const cracks = smoothstep(0.721, 0.873, fracture.b.add(length(wake.slope).mul(0.191)));
+    heat = mix(heat, cracks.mul(0.794).add(0.026), freezing.mul(0.847));
     nxy = nxy.mul(oneMinus(torn.mul(0.59))).sub(wake.slope.mul(1.78));
     const p = positionGeometry.xz;
     const displacement = convection(p).height.add(sim!.lift(p)).mul(attribute('aSwell', 'float'));
