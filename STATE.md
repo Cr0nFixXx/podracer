@@ -1,7 +1,7 @@
 # Arbeitsstand: Arena / Codex
 
 Basis: `arena` bei `28ef4363a2cd65598a853a230207f0a635fafc5d`.
-Arbeitszweig: `01a279d0-a348-7f10-b551-298310457dbd_Codex`.
+Arbeitszweig: `01a279d0-a348-7f10-b551-298310457dbd_Codex-02`.
 Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
 ## Wiederaufnahme
@@ -14,10 +14,12 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
 - [x] Repository im Projektroot geklont, `HANDOFF.md` gelesen, Arbeitszweig von `arena` angelegt. Vorherigen Viewer separat gesichert. Die Ausgangsversion hat 19 Racer.
 - [x] GPT-01 als ersten neuen Racer in die Spielarchitektur uebertragen: orange/weisse Gondeln, dunkle Axialverdichter mit blauem Lichtring, Kupferleitungen, Seitenfluegel, Pilotenkapsel und Energiebruecke.
-- [ ] Zwei weitere eigenstaendige Racer mit eigenen Bauformen, Piloten und Schadensmodellen.
+- [x] Erster eigener Entwurf: Silex V3.
+- [ ] Zweiter eigener Entwurf mit eigener Bauform, Pilot und Schadensmodell.
 - [ ] Zusaetzliche lackierbare Style-Teile im Hangar, inklusive KI, Profil und Pruefungen.
 - [ ] Wetter, Wellen, Schaum, Gischt und physische Reaktion der Wasserflaechen; zaehe Lava mit Kruste; weichere Eisreflexion.
-- [ ] Pruefungen, beide Builds, vollstaendige Dokumentation und letzter Push. Remote-Stand immer mit `git ls-remote origin refs/heads/01a279d0-a348-7f10-b551-298310457dbd_Codex` verifizieren.
+- [ ] Pruefungen, beide Builds, vollstaendige Dokumentation und letzter Push. Stand mit `git ls-remote origin "refs/heads/$(git branch --show-current)"` mit `git rev-parse HEAD` vergleichen.
+
 ## GPT-01
 
 - GitHub-Startpunkt `0f71f29` bestaetigt. Vor Codeaenderungen: `npm ci` und kompletter `npm run check` erfolgreich (283 Unit-Checks, 19 Racer, 17 Strecken, Relay).
@@ -30,3 +32,9 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 - Vorheriger GitHub-Stand `a487df9` (GPT-01). Racer Nr. 21 `silex` ist fertig: violett/goldene Dreifachschienen um den freiliegenden Kern, geteilte Nase, Steuersegel und Pilot Zenn Vael. Ausgelegt auf Geschwindigkeit, kurze Bremsreserve.
 - Messung und erneuter Audit: Ultra 69 988 Dreiecke, bis 85 036 mit Teilen. Cockpithoehe, Racer- und Bruchteil-Checks gruen. Werksportraet im Browser aus dem Spiel gerendert und angesehen.
 - Naechster Schritt: zweiter neuer Entwurf mit hochkant stehenden Induktionsringen.
+
+## Neustart nach Sandbox-Reset
+
+- Den vorhandenen Viewer ausserhalb des Projektordners gesichert. `arena` direkt ins Root geklont, HANDOFF.md gelesen und die drei bestaetigten Sicherungscommits des unveraenderten Zweigs `_Codex` bis `5444aa4` per Fast-forward in den neuen Zweig geholt. `arena` selbst bleibt unveraendert.
+- GPT-01 und Silex V3 inklusive Werksbildern sind wieder vorhanden. `npm ci`, Typpruefung, 283 Unit-Checks und der Audit aller 21 Racer bestanden. Der lange Streckenlauf muss beim Abschluss vollstaendig bestaetigt werden.
+- Offen als Naechstes: Racer Nr. 22, danach die Style-Teile. Bei Reset direkt den Arbeitszweig oben klonen, keine fremden Arbeitszweige ersetzen.
