@@ -60,6 +60,29 @@ const LR = (sd: number) => (sd < 0 ? 'L' : 'R');
 /** thin plate in the YZ plane (points [z, y]), `t` thick */
 const plate = (pts: [number, number][], t: number) => { const g = extrude(pts, t, Math.min(0.012, t * 0.3)); g.rotateY(-Math.PI / 2); return g; };
 
+/** Branch 01a27251 – universal mechanical detail layer for EVERY pod (hi builds only: player + Ultra rivals).
+ *  Per engine: copper coolant pipe, steel conduit, vent boxes, bolt ring, hazard band, antenna, pitot, skid rail,
+ *  cable clamps and a nav light. Kept inside the engine radius so physics shapes and hull stay honest. */
+export function mechDetail(pb: PartBuilder, L: PodLayout, hi: boolean) {
+  if (!hi) return;
+  for (const e of L.engines) {
+    const sd = e.x < 0 ? -1 : 1, x = e.x, y = e.y, z = e.z, R = e.spec.R, Ln = e.spec.L;
+    const zA = z - Ln * 0.42, zB = z + Ln * 0.38;
+    pb.add('copper', tube([V(x, y + R * 0.82, zA), V(x + sd * R * 0.12, y + R * 0.95, z), V(x, y + R * 0.82, zB)], 0.028, 10, 5));
+    pb.add('steel', tube([V(x + sd * R * 0.55, y - R * 0.25, zA), V(x + sd * R * 0.62, y - R * 0.1, z), V(x + sd * R * 0.55, y - R * 0.25, zB)], 0.022, 8, 5));
+    pb.add('dark', rbox(R * 0.5, R * 0.16, Ln * 0.16, 0.02), M4.t(x - sd * R * 0.2, y + R * 0.88, z - Ln * 0.28));
+    pb.add('dark', rbox(R * 0.42, R * 0.14, Ln * 0.13, 0.02), M4.t(x - sd * R * 0.2, y + R * 0.88, z + Ln * 0.22));
+    pb.add('steel', torus(R * 0.99, 0.016, 4, 18), M4.t(x, y, z + Ln * 0.47));
+    pb.add('hazard', torus(R * 1.01, 0.02, 4, 18), M4.t(x, y, z - Ln * 0.05));
+    pb.add('chrome', lathe(prof([[0.014, 0], [0.008, 0.3], [0, 0.42]]), 6, 0), M4.t(x + sd * R * 0.3, y + R * 0.95, z - Ln * 0.38));
+    pb.add('glow', sphere(0.022, 6, 4), M4.t(x + sd * R * 0.3, y + R * 0.95 + 0.42, z - Ln * 0.38));
+    pb.add('chrome', tube([V(x + sd * R * 0.7, y + R * 0.2, z + Ln * 0.5), V(x + sd * R * 0.78, y + R * 0.2, z + Ln * 0.62)], 0.012, 2, 4));
+    pb.add('steel', tube([V(x - sd * R * 0.3, y - R * 0.92, zA), V(x - sd * R * 0.3, y - R * 1.0, z), V(x - sd * R * 0.3, y - R * 0.92, zB)], 0.02, 8, 5));
+    for (const fz of [-0.25, 0.05, 0.3]) pb.add('dark', sphere(0.03, 6, 4), M4.t(x, y + R * 0.86, z + Ln * fz));
+    pb.add('glow', sphere(0.026, 6, 4), M4.t(x + sd * R * 0.95, y + R * 0.35, z + Ln * 0.1));
+  }
+}
+
 const LAYOUTS: Record<string, (def: PodDef) => PodLayout> = {
   aurora: () => {
     const s = spec(9, 1.15, 'turbine', 6, 18);
@@ -351,6 +374,99 @@ LAYOUTS.vanta = () => ({
   cockpit: { hw: 1.17, len: 3.24, y: 1.05, z: -6.64, pilot: 0.94, far: 'ring', topY: 1.14 },
   binders: [{ a: 0, b: 1 }, { a: 0, b: 1, zOff: -1.63 }], arcLoss: { bridge: [1] }, livery: 4,
 });
+
+// ---- Branch 01a27251: Codex-01 AURA (AURA-9 Vortex) – twin turbines, copper intake lips, double binder, full cable harness ----
+LAYOUTS.codex = () => {
+  const s = spec(9, 1.15, 'turbine', 6, 18), ex = 2.6, ez = 3.6;
+  return {
+    engines: pair(s, ex, 0, ez), cockpit: { hw: 0.95, len: 3.6, y: 1.0, z: -6.4, pilot: 1, far: 'fin' },
+    binders: [{ a: 0, b: 1 }, { a: 0, b: 1, zOff: -1.4 }], arcLoss: { arcB: [1] }, livery: 0,
+    engineExtras: (pb, _L, hi) => {
+      for (const sd of SIDES) {
+        const x = sd * ex;
+        // copper intake lip + intake guard ring with spokes
+        pb.add('copper', torus(1.18, 0.07, 6, hi ? 28 : 14), M4.t(x, 0, ez + 4.55));
+        pb.add('steel', torus(1.05, 0.035, 5, hi ? 24 : 12), M4.t(x, 0, ez + 4.62));
+        if (hi) for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2; pb.add('steel', tube([V(x + Math.cos(a) * 0.2, Math.sin(a) * 0.2, ez + 4.6), V(x + Math.cos(a) * 1.02, Math.sin(a) * 1.02, ez + 4.6)], 0.02, 2, 4)); }
+        // dorsal + ventral fins (secondary paint), tail feathers around the nozzle
+        pb.brk('fin' + LR(sd), () => { // Bruchteil
+          pb.add('hull', plate([[ez + 2.2, 1.12], [ez + 0.6, 1.12], [ez + 0.75, 1.62], [ez + 1.9, 1.58]], 0.06), M4.t(x, 0, 0), SEC);
+          pb.add('hull', plate([[ez + 1.8, -1.12], [ez + 0.8, -1.12], [ez + 0.95, -1.5], [ez + 1.6, -1.48]], 0.05), M4.t(x, 0, 0), SEC);
+        });
+        for (const a of [0, 2.1, -2.1]) pb.add('hull', plate([[0, 0], [0.85, 0], [0.1, 0.38], [-0.25, 0.36]], 0.03), M4.trs(x + Math.sin(a) * 0.55, Math.cos(a) * 0.55, ez - 4.6, 0, 0, -a), SEC);
+        // binder pylons + discharge masts where the double binder couples
+        pb.add('chrome', cyl(0.03, 0.05, 0.9, 6), M4.t(x - sd * 0.55, 1.15, ez + 0.4));
+        pb.add('glow', sphere(0.04, 6, 4), M4.t(x - sd * 0.55, 1.62, ez + 0.4));
+        // control-cable harness: three tubes from engine flank towards the cockpit
+        for (let i = 0; i < 3; i++) pb.add(i === 1 ? 'copper' : 'dark', tube([V(x - sd * 0.9, 0.55 + i * 0.18, ez - 1.2), V(x - sd * 1.5, 0.35 + i * 0.16, ez - 3.4), V(x - sd * 1.9, 0.5 + i * 0.14, ez - 5.6)], 0.032, hi ? 12 : 5, 5));
+        if (hi) { pb.add('glow', rbox(0.03, 0.03, 1.6, 0.008), M4.t(x, -1.18, ez + 0.6)); for (const z of [ez - 1.5, ez + 2.5]) pb.add('chrome', cyl(0.03, 0.03, 0.05, 6), M4.t(x, 1.16, z)); }
+      }
+    },
+  };
+};
+
+// ---- Branch 01a27251: Zenith VX-2 – futuristic needle racer, plasma keel, wingtip light bands, double binder ----
+LAYOUTS.zenith = () => {
+  const s = spec(8.6, 0.68, 'needle', 6, 12), ex = 1.9, ez = 3.4;
+  return {
+    engines: pair(s, ex, 0, ez), cockpit: { hw: 0.8, len: 3.0, y: 0.95, z: -6.0, pilot: 0.95, far: 'fin', topY: 1.5 },
+    binders: [{ a: 0, b: 1 }, { a: 0, b: 1, zOff: 1.2 }], arcLoss: { arcA: [0] }, livery: 1,
+    engineExtras: (pb, _L, hi) => {
+      for (const sd of SIDES) {
+        const x = sd * ex;
+        // plasma keel: glowing ventral blade under each needle
+        pb.brk('keel' + LR(sd), () => { // Bruchteil
+          pb.add('glow', plate([[ez + 2.6, -0.62], [ez - 1.8, -0.62], [ez - 1.2, -0.78], [ez + 2.0, -0.78]], 0.025), M4.t(x, 0, 0));
+          pb.add('dark', plate([[ez + 2.6, -0.5], [ez - 1.8, -0.5], [ez - 1.2, -0.58], [ez + 2.0, -0.58]], 0.03), M4.t(x, 0, 0));
+        });
+        // swept wingtip light bands (secondary paint) + tip glow
+        const w = extrude([[0, 0], [0.55, 0.4], [0.6, 0.62], [0.36, 0.58], [0, 0.3]], 0.03, 0.01); w.rotateX(-Math.PI / 2);
+        const m = M4.trs(x + sd * 0.75, 0, ez + 1.2, 0, 0, sd * 0.12); if (sd < 0) m.multiply(M4.mirrorX());
+        pb.add('hull', w, m, SEC);
+        pb.add('glow', sphere(0.035, 6, 4), M4.t(x + sd * 1.28, 0.62, ez + 1.35));
+        // dorsal spine fin + tail feathers
+        pb.add('hull', plate([[ez + 1.6, 0.66], [ez - 0.6, 0.66], [ez - 0.2, 1.15], [ez + 1.1, 1.12]], 0.04), M4.t(x, 0, 0), SEC);
+        for (const a of [0, 2.1, -2.1]) pb.add('hull', plate([[0, 0], [0.8, 0], [0.08, 0.34], [-0.2, 0.32]], 0.028), M4.trs(x + Math.sin(a) * 0.5, Math.cos(a) * 0.5, ez - 4.3, 0, 0, -a), SEC);
+        // long pitot + binder discharge spikes
+        pb.add('chrome', tube([V(x + sd * 0.5, 0.05, ez + 4.3), V(x + sd * 0.52, 0.05, ez + 5.6)], 0.016, 2, 5));
+        pb.add('chrome', lathe(prof([[0.05, 0], [0.03, 0.3], [0, 0.55]]), hi ? 8 : 5, 0), M4.trs(x - sd * 0.45, 0.6, ez + 0.8, 0, sd * -Math.PI / 2, 0));
+        if (hi) for (let i = 0; i < 4; i++) pb.add('steel', rbox(0.014, 0.06, 0.18, 0.004), M4.trs(x, 0.62, ez - 0.5 + i * 0.9, 0, sd * 0.3, 0));
+      }
+    },
+  };
+};
+
+// ---- Branch 01a27251: Eclipse IX – stealth heavyweight, split engines under carbon shells, violet plasma eyes ----
+LAYOUTS.eclipse = () => {
+  const s = spec(8, 1.45, 'split', 7, 20, false), ex = 2.5, ez = 2.6;
+  return {
+    engines: pair(s, ex, 0, ez), cockpit: { hw: 1.05, len: 3.2, y: 1.1, z: -6.8, pilot: 1.02, far: 'cage', topY: 1.6 },
+    binders: MAIN, livery: 5,
+    engineExtras: (pb, _L, hi) => {
+      for (const sd of SIDES) {
+        const x = sd * ex;
+        // carbon shell plates over the split engines (secondary paint) + armour skirts
+        pb.brk('shell' + LR(sd), () => { // Bruchteil
+          pb.add('hull', rbox(1.9, 0.08, 5.2, 0.03), M4.trs(x, 1.32, ez + 0.4, 0, 0, sd * 0.06), SEC);
+          pb.add('hull', rbox(1.9, 0.08, 4.6, 0.03), M4.trs(x, -1.32, ez + 0.4, 0, 0, sd * -0.06), SEC);
+        });
+        pb.add('steel', rbox(0.07, 1.6, 3.6, 0.025), M4.trs(x + sd * 1.35, -0.4, ez, 0, 0, sd * 0.08));
+        // violet plasma eyes: two glowing slits at the intake
+        pb.brk('eye' + LR(sd), () => { // Bruchteil
+          pb.add('glow', rbox(0.5, 0.05, 0.03, 0.01), M4.t(x - 0.35, 0.55, ez + 4.05));
+          pb.add('glow', rbox(0.5, 0.05, 0.03, 0.01), M4.t(x + 0.35, 0.55, ez + 4.05));
+        });
+        pb.add('dark', rbox(1.4, 0.12, 0.06, 0.02), M4.t(x, 0.85, ez + 4.02));
+        // intake guard spikes + rear heat vanes
+        for (const [ax, ay] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) pb.add('chrome', lathe(prof([[0.07, 0], [0.04, 0.3], [0, 0.75]]), hi ? 8 : 5, 0), M4.trs(x + ax * 1.05, ay * 1.05, ez + 4.3, ay * -0.16, ax * 0.16, 0));
+        for (const a of SIDES) pb.add('hull', plate([[0, 0], [1.2, 0], [1.0, 0.45], [0.1, 0.38]], 0.035), M4.trs(x + a * 0.8, 0.9, ez - 4.1, 0, 0, a * -0.7), SEC);
+        // cable pylon with status lights between engine and cockpit
+        pb.add('steel', tube([V(x - sd * 1.0, 0.6, ez - 1.4), V(x - sd * 1.4, 0.9, ez - 3.2)], 0.045, 6, 5));
+        if (hi) { pb.add('glow', sphere(0.03, 6, 4), M4.t(x - sd * 1.4, 0.95, ez - 3.2)); for (const z of [ez - 0.5, ez + 2.2]) pb.add('chrome', cyl(0.035, 0.035, 0.04, 6), M4.t(x, 1.38, z)); }
+      }
+    },
+  };
+};
 
 /** Layout of a pod. Every pod id needs its own entry – an unknown id is a bug (it used to build the Mandrel Ram silently). */
 export function podLayout(def: PodDef): PodLayout {

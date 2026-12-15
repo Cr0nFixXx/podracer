@@ -46,10 +46,10 @@ export function hullMaterial(c1: string, c2: string, glow: string, livery: numbe
   const tex = hullTextures(texSize);
   const mat = new THREE.MeshPhysicalNodeMaterial();
   const baseMet = finish === 1 ? 0.88 : finish === 2 ? 0.2 : 0.48;
-  const baseRgh = finish === 1 ? 0.17 : finish === 2 ? 0.62 : 0.32;
+  const baseRgh = finish === 1 ? 0.26 : finish === 2 ? 0.62 : 0.38; // Branch 01a27251: less mirror paint
   const baseCoat = finish === 1 ? 0.95 : finish === 2 ? 0.06 : 0.84;
   mat.color = new THREE.Color(c1); mat.metalness = baseMet; mat.roughness = baseRgh;
-  mat.clearcoat = baseCoat; mat.clearcoatRoughness = finish === 2 ? 0.45 : 0.12; mat.envMapIntensity = finish === 1 ? 1.2 : 0.95;
+  mat.clearcoat = baseCoat; mat.clearcoatRoughness = finish === 2 ? 0.45 : 0.22; mat.envMapIntensity = finish === 1 ? 1.0 : 0.85;
   const u = {
     uPaint2: uniform(new THREE.Color(c2)), uPaint3: uniform(new THREE.Color(partColor)), uGlowCol: uniform(new THREE.Color(glow)), uWear: uniform(0.28),
     uScorch: uniform(0), uHeat: uniform(0), uGrime: uniform(0.75), uLivery: uniform(livery),
@@ -234,15 +234,16 @@ export function sharedPodMaterials(texSize: number) {
   const carbon = carbonTexture().clone(); carbon.repeat.set(9, 9); carbon.needsUpdate = true;
   const hazard = hazardTexture().clone(); hazard.repeat.set(5, 5); hazard.needsUpdate = true;
   const m: Partial<Record<MatKey, THREE.Material>> = {
-    chrome: new THREE.MeshStandardMaterial({ color: '#e2e6ec', metalness: 0.96, roughness: 0.17, envMapIntensity: 1.12, normalMap: t.normal, normalScale: new THREE.Vector2(0.13, 0.13) }),
-    steel: new THREE.MeshStandardMaterial({ color: '#8d929b', metalness: 0.9, roughness: 0.42, roughnessMap: t.mask, envMapIntensity: 1.08, normalMap: t.normal, normalScale: new THREE.Vector2(0.34, 0.34) }),
-    dark: new THREE.MeshStandardMaterial({ color: '#202228', metalness: 0.76, roughness: 0.56, roughnessMap: t.mask, envMapIntensity: 0.94, normalMap: t.normal, normalScale: new THREE.Vector2(0.42, 0.42) }),
-    copper: new THREE.MeshStandardMaterial({ color: '#b9713d', metalness: 0.95, roughness: 0.31, envMapIntensity: 1.08, normalMap: t.normal, normalScale: new THREE.Vector2(0.25, 0.25) }),
+    // Branch 01a27251: rougher + dimmer env – chrome/visor glittered mirror-sharp before
+    chrome: new THREE.MeshStandardMaterial({ color: '#e2e6ec', metalness: 0.96, roughness: 0.3, envMapIntensity: 0.9, normalMap: t.normal, normalScale: new THREE.Vector2(0.13, 0.13) }),
+    steel: new THREE.MeshStandardMaterial({ color: '#8d929b', metalness: 0.9, roughness: 0.46, roughnessMap: t.mask, envMapIntensity: 0.92, normalMap: t.normal, normalScale: new THREE.Vector2(0.34, 0.34) }),
+    dark: new THREE.MeshStandardMaterial({ color: '#202228', metalness: 0.76, roughness: 0.58, roughnessMap: t.mask, envMapIntensity: 0.85, normalMap: t.normal, normalScale: new THREE.Vector2(0.42, 0.42) }),
+    copper: new THREE.MeshStandardMaterial({ color: '#b9713d', metalness: 0.95, roughness: 0.38, envMapIntensity: 0.92, normalMap: t.normal, normalScale: new THREE.Vector2(0.25, 0.25) }),
     rubber: new THREE.MeshStandardMaterial({ color: '#151517', metalness: 0.08, roughness: 0.65, normalMap: braid, normalScale: new THREE.Vector2(0.7, 0.7) }),
-    carbon: new THREE.MeshStandardMaterial({ map: carbon, metalness: 0.32, roughness: 0.28, envMapIntensity: 1.04, normalMap: t.normal, normalScale: new THREE.Vector2(0.16, 0.16) }),
+    carbon: new THREE.MeshStandardMaterial({ map: carbon, metalness: 0.32, roughness: 0.34, envMapIntensity: 0.9, normalMap: t.normal, normalScale: new THREE.Vector2(0.16, 0.16) }),
     interior: new THREE.MeshStandardMaterial({ map: it.map, emissiveMap: it.emissive, emissive: '#ffffff', emissiveIntensity: 0.85, roughness: 0.72, metalness: 0.1, side: THREE.DoubleSide }),
     leather: new THREE.MeshStandardMaterial({ color: '#4a3226', roughness: 0.74, metalness: 0.0 }),
-    visor: new THREE.MeshStandardMaterial({ color: '#0e1a24', metalness: 0.92, roughness: 0.14, envMapIntensity: 1.25 }),
+    visor: new THREE.MeshStandardMaterial({ color: '#0e1a24', metalness: 0.92, roughness: 0.24, envMapIntensity: 1.0 }),
     hazard: new THREE.MeshStandardMaterial({ map: hazard, roughness: 0.52, metalness: 0.22 }),
   };
   for (const mat of Object.values(m)) mat!.userData.shared = true;

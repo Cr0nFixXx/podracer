@@ -59,6 +59,10 @@ export const PILOTS: PilotDef[] = [
   { id: 'ixo', name: 'Ixo Quill', species: 'Synth', head: 'optic', skin: '#9aa3ad', skill: 0.82, aggression: 0.5, color: '#8f7bd6' },
   { id: 'ney', name: 'Neya Sorn', species: 'Mensch', head: 'aero', skin: '#a56848', skill: 0.92, aggression: 0.57, color: '#ffad29' },
   { id: 'ril', name: 'Ril Vey', species: 'Nerai', head: 'veil', skin: '#79b4c6', skill: 0.85, aggression: 0.75, color: '#d77dff' },
+  // Branch 01a27251: pilots of Codex-01 and the two new futuristic pods
+  { id: 'aura', name: 'AURA Codex', species: 'Mensch', head: 'goggles', skin: '#c98d5f', skill: 0.94, aggression: 0.5, color: '#ff7a1a' },
+  { id: 'zen', name: 'Zena Korv', species: 'Nerai', head: 'veil', skin: '#8fc9cf', skill: 0.9, aggression: 0.35, color: '#ff5a7a' },
+  { id: 'eko', name: 'Eko Voss', species: 'Synth', head: 'optic', skin: '#9aa3ad', skill: 0.87, aggression: 0.62, color: '#b79bff' },
 ];
 
 export const PODS: PodDef[] = [
@@ -142,6 +146,22 @@ export const PODS: PodDef[] = [
     id: 'vanta', name: 'Vanta Rift', pilotId: 'ril', desc: 'Geteilte Plasmaklauen und Doppelbogen. Agil in engen Schluchten.',
     stats: { topSpeed: 0.66, accel: 0.83, turn: 0.94, traction: 0.78, airbrake: 0.84, cooling: 0.6, repair: 0.49 },
     colors: ['#e5e3d9', '#a81835', '#cd6aff'],
+  },
+  // ---- Branch 01a27251: Codex-01 (AURA-9 Vortex) + two new futuristic pods (appended: old order must not move) ----
+  {
+    id: 'codex', name: 'Codex-01 AURA', pilotId: 'aura', desc: 'Der AURA-9 Vortex: Twin-Ion-Turbinen mit Kupfer-Einlasslippen, Doppel-Energy-Binder und voll verkabeltem Cockpit. Ausgewogen, schnell, präzise.',
+    stats: { topSpeed: 0.82, accel: 0.8, turn: 0.78, traction: 0.72, airbrake: 0.74, cooling: 0.68, repair: 0.62 },
+    colors: ['#ff7a1a', '#d9dde3', '#35e0ff'],
+  },
+  {
+    id: 'zenith', name: 'Zenith VX-2', pilotId: 'zen', desc: 'Futuristischer Nadel-Racer mit Plasma-Kiel, Flügelspitzen-Lichtbändern und Doppelbinder. Tanzt durch Schluchten, steht auf der Bremse.',
+    stats: { topSpeed: 0.7, accel: 0.74, turn: 0.96, traction: 0.88, airbrake: 0.93, cooling: 0.7, repair: 0.58 },
+    colors: ['#e8ecf2', '#c2263f', '#ff5a7a'],
+  },
+  {
+    id: 'eclipse', name: 'Eclipse IX', pilotId: 'eko', desc: 'Stealth-Schwergewicht: geteilte Split-Triebwerke unter Carbon-Schalen, violette Plasma-Augen. Langsam in Kurven, unaufhaltsam auf der Geraden.',
+    stats: { topSpeed: 0.93, accel: 0.68, turn: 0.52, traction: 0.64, airbrake: 0.58, cooling: 0.78, repair: 0.7 },
+    colors: ['#1c1e24', '#8a8f9a', '#b79bff'],
   },
 ];
 

@@ -278,12 +278,12 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   let rough: N = sampleN.a.mul(materialRoughness).mul(mix(float(0.84), float(1.16), broad));
   if (relief) rough = mix(rough, float(0.54), press).add(relief.crest.mul(0.13));
   if (o.ledge && o.ledge.amount > 0) rough = mix(rough, float(o.ledge.rough ?? 0.8), ledgeM);
-  if (wetAmt > 0) rough = mix(rough.mul(oneMinus(wetU.mul(0.5 * wetAmt))), float(0.055), puddle); // glossier wet road + crisp mirror puddles
+  if (wetAmt > 0) rough = mix(rough.mul(oneMinus(wetU.mul(0.5 * wetAmt))), float(0.16), puddle); // Branch 01a27251: puddles less mirror-like (glitter)
   if (snowAmt > 0) rough = mix(rough, float(0.65), snowM);
-  rough = mix(rough, max(rough, float(0.36)), smoothstep(48.0, 220.0, dist));
+  rough = mix(rough, max(rough, float(0.55)), smoothstep(30.0, 160.0, dist)); // Branch 01a27251: earlier distance roughness
   if (glintM) rough = mix(rough, float(GLINT_ROUGH), glintM);
-  if (microT) rough = clamp(rough.add(microT.a.sub(0.5).mul(microF).mul(0.09)), 0.11, 1.0);
-  mat.roughnessNode = clamp(rough, 0.11, 1.0);
+  if (microT) rough = clamp(rough.add(microT.a.sub(0.5).mul(microF).mul(0.09)), 0.25, 1.0);
+  mat.roughnessNode = clamp(rough, 0.25, 1.0);
 
   // ---- emissive ----
   if (set.emissiveMap) mat.emissiveNode = texture(set.emissiveMap, pUV).rgb.mul(color(o.emissive ?? '#ffffff')).mul(o.emissiveIntensity ?? 1.6);
@@ -364,7 +364,7 @@ export function caveMaterial(set: TexSet, o: CaveOpts) {
   const tilt = vec3(0, sX.y, sX.x).mul(w.x).add(vec3(sY.x, 0, sY.y).mul(w.y)).add(vec3(sZ.x, sZ.y, 0).mul(w.z)).mul(ssInv(440.0, 110.0, dist));
   mat.normalNode = normalize(normalize(normalView).add(cameraViewMatrix.mul(vec4(tilt, 0.0)).xyz));
   const rough = sX.z.mul(w.x).add(sY.z.mul(w.y)).add(sZ.z.mul(w.z)).mul(materialRoughness);
-  mat.roughnessNode = clamp(mix(rough, max(rough, float(0.36)), smoothstep(48.0, 220.0, dist)), 0.11, 1.0);
+  mat.roughnessNode = clamp(mix(rough, max(rough, float(0.55)), smoothstep(30.0, 160.0, dist)), 0.25, 1.0); // Branch 01a27251
 
   let em: N | null = set.emissiveMap ? tri(set.emissiveMap).rgb.mul(color(o.emissive ?? '#ffffff')).mul(o.emissiveIntensity ?? 1.6) : null;
   if (o.light) {

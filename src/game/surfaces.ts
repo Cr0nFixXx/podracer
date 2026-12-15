@@ -44,16 +44,16 @@ const S = (d: SurfaceDef) => d;
 export const SURFACES: SurfaceDef[] = [
   S({ id: 'road', name: 'Rennpiste', grip: 1, vmax: 1, heat: 1, wake: 'dust' }),
   // --- desert worlds ---
-  S({ id: 'sand', name: 'Sand', grip: 0.9, vmax: 0.98, heat: 1, wake: 'dust', tex: { set: 'sand', glint: 0.6, drift: 1, kind: 'sand', tile: 9, pal: ['#b88a58', '#d8ae78', '#efcf9a'] } }),
-  S({ id: 'dunes', name: 'Dünen · tiefer Sand', grip: 0.85, vmax: 0.91, heat: 1, dune: 1.5, wake: 'dust', tex: { set: 'sand', glint: 0.75, drift: 1, kind: 'sand', tile: 15, pal: ['#c49660', '#e2ba82', '#f6daa8'], normal: 1.5 } }),
+  S({ id: 'sand', name: 'Sand', grip: 0.9, vmax: 0.98, heat: 1, wake: 'dust', tex: { set: 'sand', glint: 0.36, drift: 1, kind: 'sand', tile: 9, pal: ['#b88a58', '#d8ae78', '#efcf9a'] } }),
+  S({ id: 'dunes', name: 'Dünen · tiefer Sand', grip: 0.85, vmax: 0.91, heat: 1, dune: 1.5, wake: 'dust', tex: { set: 'sand', glint: 0.45, drift: 1, kind: 'sand', tile: 15, pal: ['#c49660', '#e2ba82', '#f6daa8'], normal: 1.5 } }),
   S({ id: 'rock', name: 'Fels', grip: 1, vmax: 1, heat: 1, wake: 'dust', tex: { set: 'rock', kind: 'rock', tile: 12, pal: ['#8a5a3a', '#b47e54', '#d8a878'], normal: 1.2 } }),
   S({ id: 'plateau', name: 'Felsplateau', grip: 1, vmax: 1, heat: 1, flat: true, wake: 'dust', tex: { set: 'cracked', kind: 'cracked', tile: 11, pal: ['#a07a5a', '#c8a480', '#e8cca8'], normal: 1.2 } }),
   // --- ice world ---
-  S({ id: 'snow', name: 'Schnee', grip: 0.86, vmax: 0.97, heat: 0.9, wake: 'dust', wakeColor: '#eef4fa', tex: { set: 'snow', glint: 0.85, drift: 0.9, kind: 'snow', tile: 8, pal: ['#b4c6d8', '#e2ecf5', '#ffffff'], rough: 0.9 } }),
+  S({ id: 'snow', name: 'Schnee', grip: 0.86, vmax: 0.97, heat: 0.9, wake: 'dust', wakeColor: '#eef4fa', tex: { set: 'snow', glint: 0.5, drift: 0.9, kind: 'snow', tile: 8, pal: ['#b4c6d8', '#e2ecf5', '#ffffff'], rough: 0.9 } }),
   // (2026-11-23, 3D snow: the powder field is 1–3 m of drifts. Fresh it holds a pod at 86 %; in a trench: snowField.ts → TRENCH_VMAX)
-  S({ id: 'powder', name: 'Pulverschnee', grip: 0.78, vmax: 0.86, heat: 0.9, dune: 0.9, wake: 'dust', wakeColor: '#f4f8fc', tex: { set: 'powder', glint: 1, drift: 1, kind: 'snow', tile: 11, pal: ['#c0d0e0', '#eaf1f8', '#ffffff'], rough: 0.95, normal: 1.3 } }),
-  S({ id: 'ice', name: 'Eis', grip: 0.45, vmax: 1, slip: 0.6, heat: 0.9, wake: 'none', tex: { set: 'ice', glint: 0.4, drift: 0.85, driftColor: '#f2f7fc', kind: 'ice', tile: 12, pal: ['#4f7da0', '#86b4d2', '#cfe8f8'], rough: 0.42, env: 1.5 } }),
-  S({ id: 'icelake', name: 'Eissee', grip: 0.45, vmax: 1, slip: 0.6, heat: 0.9, flat: true, wake: 'none', tex: { set: 'ice', glint: 0.45, drift: 0.9, driftColor: '#f2f7fc', kind: 'ice', tile: 22, pal: ['#2c5878', '#5c8eb0', '#a8d0e8'], rough: 0.26, env: 1.6, normal: 0.7 } }),
+  S({ id: 'powder', name: 'Pulverschnee', grip: 0.78, vmax: 0.86, heat: 0.9, dune: 0.9, wake: 'dust', wakeColor: '#f4f8fc', tex: { set: 'powder', glint: 0.6, drift: 1, kind: 'snow', tile: 11, pal: ['#c0d0e0', '#eaf1f8', '#ffffff'], rough: 0.95, normal: 1.3 } }),
+  S({ id: 'ice', name: 'Eis', grip: 0.45, vmax: 1, slip: 0.6, heat: 0.9, wake: 'none', tex: { set: 'ice', glint: 0.24, drift: 0.85, driftColor: '#f2f7fc', kind: 'ice', tile: 12, pal: ['#4f7da0', '#86b4d2', '#cfe8f8'], rough: 0.5, env: 1.1 } }),
+  S({ id: 'icelake', name: 'Eissee', grip: 0.45, vmax: 1, slip: 0.6, heat: 0.9, flat: true, wake: 'none', tex: { set: 'ice', glint: 0.27, drift: 0.9, driftColor: '#f2f7fc', kind: 'ice', tile: 22, pal: ['#2c5878', '#5c8eb0', '#a8d0e8'], rough: 0.36, env: 1.1, normal: 0.7 } }),
   // --- volcano world ---
   S({ id: 'basalt', name: 'Basalt', grip: 1, vmax: 1, heat: 1.1, wake: 'dust', tex: { set: 'rock', kind: 'basalt', tile: 12, pal: ['#16110f', '#2c221e', '#463830'], normal: 1.3 } }),
   // (2026-11-23: the crust is the generated columnar basalt – dark plates, glowing joints – and no longer the flowing-lava photo:
@@ -71,10 +71,10 @@ export const SURFACES: SurfaceDef[] = [
   S({ id: 'methane', name: 'Methansee', grip: 0.95, vmax: 0.96, heat: 1.15, flat: true, liquid: 'methane', wake: 'spray', wakeColor: '#d8e08a' }),
   // --- Aquilaris ---
   S({ id: 'water', name: 'See', grip: 0.96, vmax: 1, heat: 0.9, flat: true, liquid: 'water', wake: 'spray', wakeColor: '#eef6fa' }),
-  S({ id: 'beach', name: 'Strand', grip: 0.9, vmax: 0.96, heat: 1, wake: 'dust', tex: { set: 'sand', glint: 0.65, drift: 0.7, kind: 'sand', tile: 8, pal: ['#c8b898', '#e0d0b0', '#f0e4c8'] } }),
+  S({ id: 'beach', name: 'Strand', grip: 0.9, vmax: 0.96, heat: 1, wake: 'dust', tex: { set: 'sand', glint: 0.39, drift: 0.7, kind: 'sand', tile: 8, pal: ['#c8b898', '#e0d0b0', '#f0e4c8'] } }),
   S({ id: 'reef', name: 'Riff-Fels', grip: 1, vmax: 1, heat: 1, wake: 'spray', wakeColor: '#dfe8ea', tex: { set: 'reef', kind: 'rock', tile: 9, pal: ['#4e4a40', '#7a7464', '#a49c88'], wet: 0.4 } }),
   // --- Oovo IV ---
-  S({ id: 'regolith', name: 'Mondstaub', grip: 0.9, vmax: 0.97, heat: 1, wake: 'dust', wakeColor: '#8a8c92', tex: { set: 'regolith', glint: 0.6, kind: 'gravel', tile: 12, pal: ['#4a4c52', '#6e7078', '#96989e'] } }),
+  S({ id: 'regolith', name: 'Mondstaub', grip: 0.9, vmax: 0.97, heat: 1, wake: 'dust', wakeColor: '#8a8c92', tex: { set: 'regolith', glint: 0.36, kind: 'gravel', tile: 12, pal: ['#4a4c52', '#6e7078', '#96989e'] } }),
   S({ id: 'deck', name: 'Stationsdeck', grip: 1, vmax: 1, heat: 1, wake: 'none', tex: { set: 'plate', kind: 'oovoRoad', tile: 10, pal: ['#4c5460', '#78828f', '#a8b2be'], metal: 0.35, rough: 0.62, env: 1.2 } }),
   // --- crystal canyons ---
   S({ id: 'crystal', name: 'Kristallfeld', grip: 0.98, vmax: 1, heat: 1, wake: 'none', tex: { set: '', glint: 0.8, kind: 'crystal', tile: 14, pal: ['#4a3478', '#7a5ab8', '#b494e8'], emissive: '#c87aff', rough: 0.5, env: 1.3 } }),

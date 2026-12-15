@@ -85,17 +85,17 @@ export function cloudShade(amount: number): N {
  *  wanders as the camera moves, and it needs no emissive term. Returns the mask of the grains (0 … 1) and their tilt in tangent
  *  space (x, y). Grains are `1 / GLINT_CELLS` m apart and fade out where one is smaller than a pixel (30 m).
  *  A grain is deliberately rough enough to sit outside the SSR mirror gate: reflections stay on puddles, ice and metal. */
-export const GLINT_CELLS = 22, GLINT_ROUGH = 0.44;
+export const GLINT_CELLS = 22, GLINT_ROUGH = 0.62; // Branch 01a27251: rougher grains – mirror glitter read as noise, not as light
 /** Glint grains on the land beside the track, by world (the ground layer of `terrainMaterial`): sand, snow, moon dust, crystal dust,
  *  volcanic glass. The surfaces of the track carry their own amount (`SurfaceDef.tex.glint`). */
-export const TERRAIN_GLINT: Record<string, number> = { desert: 0.6, mesa: 0.55, ice: 0.9, oovo: 0.55, crystal: 0.6, lava: 0.25, aquilaris: 0.4 };
+export const TERRAIN_GLINT: Record<string, number> = { desert: 0.36, mesa: 0.33, ice: 0.55, oovo: 0.33, crystal: 0.36, lava: 0.15, aquilaris: 0.24 };
 export function glintGrains(wxz: N, dist: N): { m: N; tilt: N } {
   const gp = wxz.mul(GLINT_CELLS), cell = floor(gp), f = fract(gp).sub(0.5);
   const cm = cell.sub(floor(cell.div(1024.0)).mul(1024.0)); // (the hash repeats every 39 m: small numbers, the same on every GPU)
   const h1 = fract(sin(dot(cm, vec2(12.9898, 78.233))).mul(43758.5453)), h2 = fract(sin(dot(cm, vec2(39.346, 11.135))).mul(24634.6345));
   const h3 = fract(h1.mul(91.7).add(h2.mul(17.3)));
-  const grain = step(0.92, h1).mul(oneMinus(smoothstep(0.13, 0.28, length(f)))); // sparse, small grains – no glitter carpet
-  return { m: grain.mul(ssInv(24.0, 7.0, dist)).mul(0.68), tilt: vec2(h2, h3).mul(2).sub(1).mul(0.4) };
+  const grain = step(0.965, h1).mul(oneMinus(smoothstep(0.13, 0.28, length(f)))); // Branch 01a27251: sparser grains – no glitter carpet
+  return { m: grain.mul(ssInv(18.0, 5.0, dist)).mul(0.5), tilt: vec2(h2, h3).mul(2).sub(1).mul(0.4) };
 }
 
 /** 2026-12-05 – drifting sand: the wind drives thin veils of grains over loose ground – soft wisps that snake along the wind, in two
@@ -143,17 +143,21 @@ export interface TerrainMatOpts {
 
 export function terrainMaterial(o: TerrainMatOpts) {
   // Texture budget (WebGPU <= 16/stage incl. env + shadow): 10–11 bindings, zero derivative TBN artifacts.
-  const mat = new THREE.MeshStandardNodeMaterial(); mat.roughness = 1; mat.metalness = 0; mat.envMapIntensity = 0.78;
+  const mat = new THREE.MeshStandardNodeMaterial(); mat.roughness = 1; mat.metalness = 0; mat.envMapIntensity = 0.5; // Branch 01a27251: less env sheen – the plastic look came from the mirror-like ground
   const wp = positionWorld, nW = normalize(normalWorld); const dist = length(positionView);
   const sp = attribute('aSplat', 'vec4');
-  const uvG = uv().mul(o.groundScale ?? 1); const m = macroTexture();
+  const m = macroTexture();
+  // Branch 01a27251 – de-tiling: warp the ground UV by macro noise so the square repeat never reads as a grid,
+  // and blend the rotated second sample over most of the ground instead of only in the breaks.
+  const warp = texture(m, uv().mul(0.031)).rg.mul(2).sub(1);
+  const uvG = uv().mul(o.groundScale ?? 1).add(warp.mul(0.09));
   const mv = texture(m, uv().mul(0.0931)).r.mul(0.6).add(texture(m, uv().mul(0.0217).add(0.37)).g.mul(0.4));
   const gT = texture(o.ground.map, uvG), gNT = texture(o.ground.normalMap, uvG);
   // A second, rotated ground sample with its own normal. It covers the identical square repeat without a third texture set.
   const altG = vec2(uvG.x.mul(0.417).add(uvG.y.mul(0.139)), uvG.y.mul(0.403).sub(uvG.x.mul(0.072))).add(vec2(0.271, 0.593));
   const gT2 = texture(o.ground.map, altG), gNT2 = texture(o.ground.normalMap, altG);
   const gBreak = smoothstep(0.18, 0.76, mv.mul(0.72).add(0.14));
-  const gAlt = gBreak.mul(0.62);
+  const gAlt = gBreak.mul(0.85);
   const gAlb = mix(gT.rgb, gT2.rgb, gAlt), gNrm = mix(gNT, gNT2, gAlt.mul(0.64));
   const uvR = wp.xz.mul(1 / 7.2); const rT = texture(o.gravel.map, uvR), rNT = texture(o.gravel.normalMap, uvR);
   const uvB = wp.xz.mul(1 / 17.5); const bT = texture(o.basin.map, uvB), bNT = texture(o.basin.normalMap, uvB);
@@ -191,10 +195,11 @@ export function terrainMaterial(o: TerrainMatOpts) {
 
   let col: N = mix(mix(mix(gC, rC, wG), bC, wB), kC, wK);
   // Large patches drift from warm dry ground to dark, mineral-rich soil. No extra texture read.
-  const tintShift = mv.sub(0.5).mul(0.13);
+  // Branch 01a27251: stronger large-scale variation – the ground read as one flat colour before.
+  const tintShift = mv.sub(0.5).mul(0.22);
   const patchy = smoothstep(0.2, 0.8, gBreak.add(mv.sub(0.5).mul(0.22)));
   col = col.mul(vec3(float(1).add(tintShift), float(1).add(tintShift.mul(0.27)), float(1).sub(tintShift.mul(0.62))));
-  col = mix(col, col.mul(vec3(0.88, 0.87, 0.83)), patchy.mul(0.18).mul(oneMinus(wK)));
+  col = mix(col, col.mul(vec3(0.82, 0.81, 0.76)), patchy.mul(0.32).mul(oneMinus(wK)));
   // glint grains (2026-12-05): on the loose ground only – not on rock, gravel or a basin
   let glint: { m: N; tilt: N } | null = null;
   if (o.bump && (o.glint ?? 0) > 0) { const g = glintGrains(wp.xz, dist); glint = { m: g.m.mul(o.glint!).mul(oneMinus(wK)).mul(oneMinus(wG)).mul(oneMinus(wB)), tilt: g.tilt }; }
@@ -241,11 +246,12 @@ export function terrainMaterial(o: TerrainMatOpts) {
   let rough: N = mix(mix(mix(gNrm.a, rNT.a, wG), bR, wB), mix(kNT.a, float(0.76), ledgeW), wK)
     .mul(mix(float(0.92), float(1.08), mv));
   if (o.layers.crestRough !== undefined) rough = mix(rough, float(o.layers.crestRough), clamp(sp.z, 0.0, 1.0).mul(0.45));
-  if (wy > -1e8 && o.themeId !== 'lava') rough = mix(rough, float(0.21), wetShore.mul(0.7));
+  if (wy > -1e8 && o.themeId !== 'lava') rough = mix(rough, float(0.34), wetShore.mul(0.7));
   // Distance specular anti-aliasing: glossy frozen lakes & swamps smoothly widen roughness with distance
-  rough = mix(rough, max(rough, float(0.42)), smoothstep(45.0, 240.0, dist));
+  // Branch 01a27251: earlier + stronger – distant ground glittered because roughness stayed mirror-low.
+  rough = mix(rough, max(rough, float(0.6)), smoothstep(30.0, 160.0, dist));
   if (glint) rough = mix(rough, float(GLINT_ROUGH), glint.m);
-  mat.roughnessNode = clamp(rough, 0.14, 1.0);
+  mat.roughnessNode = clamp(rough, 0.3, 1.0);
   if (o.layers.basinMetal > 0) mat.metalnessNode = wB.mul(o.layers.basinMetal);
 
   let em: N = null;

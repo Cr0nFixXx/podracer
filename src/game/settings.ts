@@ -66,9 +66,9 @@ export const PAINT_FINISHES = ['Klarlack', 'Metallic', 'Matt'] as const;
 /** Style-Teile of a pod: one choice per slot, 0 = Werk (factory look). Look only – they never change how the pod drives. */
 export interface PodKit { fins: number; intake: number; nozzle: number; canopy: number; /** paint of the add-on parts, see KitSpec.paint */ paint?: number }
 export const KIT_SLOTS: { key: keyof PodKit; label: string; choices: readonly string[] }[] = [
-  { key: 'fins', label: 'Finnen', choices: ['Werk', 'Haifinne', 'Doppelleitwerk', 'Pfeilflügel', 'Delta', 'Bogen'] },
-  { key: 'intake', label: 'Einlass', choices: ['Werk', 'Gitter', 'Langer Dorn', 'Irisblende', 'Speichen', 'Halo'] },
-  { key: 'nozzle', label: 'Düse', choices: ['Werk', 'Lang', 'Vektorpaddel', 'Zackenkrone', 'Ionenring', 'Fächer'] },
+  { key: 'fins', label: 'Finnen', choices: ['Werk', 'Haifinne', 'Doppelleitwerk', 'Pfeilflügel', 'Delta', 'Bogen', 'Klingenflügel'] },
+  { key: 'intake', label: 'Einlass', choices: ['Werk', 'Gitter', 'Langer Dorn', 'Irisblende', 'Speichen', 'Halo', 'Plasmaauge'] },
+  { key: 'nozzle', label: 'Düse', choices: ['Werk', 'Lang', 'Vektorpaddel', 'Zackenkrone', 'Ionenring', 'Fächer', 'Ionenlanze'] },
   { key: 'canopy', label: 'Kanzel', choices: ['Klar', 'Rauch', 'Bernstein', 'Spiegel', 'Polar', 'Violett'] },
   // 2026-11-25 (user: "Tuning-Teile auch lackierbar machen"): the shells of all add-on parts – Tuning-Teile and Style-Teile
   { key: 'paint', label: 'Lack der Teile', choices: ['Werk (Metall)', 'Farbe 1', 'Farbe 2', 'Eigene Farbe'] },

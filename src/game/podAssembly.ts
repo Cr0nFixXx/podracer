@@ -8,7 +8,7 @@ import { M4, PartBuilder, cyl, heatAlong, lathe, prof, rbox, tube, torus, type M
 import { engineExtent, engineGeo, type BreakPart, type EngineGeo } from './podParts';
 import { engineKit, NO_KIT, type KitSpec } from './podKitParts';
 import { cockpitGeo, type CockpitDetail } from './podCockpits';
-import { podLayout, type Extras, type PodLayout } from './podLayouts';
+import { mechDetail, podLayout, type Extras, type PodLayout } from './podLayouts';
 import { damageModel, type DamageModel } from './podDamage';
 
 const BINDER_PTS = 18;
@@ -292,7 +292,7 @@ function base(def: PodDef, seg: number, head: PilotHead, isOpponent: boolean) {
   const hood = new THREE.Vector3(0, sumY / Math.max(1, L.engines.length) + topY * 0.35 + 0.35, frontZ - 1.2);
   // pod extras: built fresh per model (the callers merge or dispose them); their Bruchteile (`pb.brk`) come as sets of their own
   const hi = seg >= 24; // full detail: player pod, Gegner on Ultra
-  const build = (fn?: Extras): ExtraSet => { const pb = new PartBuilder(); fn?.(pb, L, hi); return { parts: pb.build() as Map<string, THREE.BufferGeometry>, breaks: pb.buildBreaks() }; };
+  const build = (fn?: Extras): ExtraSet => { const pb = new PartBuilder(); fn?.(pb, L, hi); mechDetail(pb, L, hi); return { parts: pb.build() as Map<string, THREE.BufferGeometry>, breaks: pb.buildBreaks() }; };
   const b: Base = { layout: L, bodyZ: -L.cockpit.z * 0.25, exhaustLocal, eye, hood };
   const model = damageModel(def.id);
   return { b, ck, engineExtras: build(L.engineExtras), model, wanted: new Set(model.parts.map(p => p.id)) as ReadonlySet<string> };

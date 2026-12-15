@@ -111,7 +111,7 @@ test('cockpit height: the strobe light stays on the visible cockpit, above the p
 });
 
 // ------------------------------------------------------------------ Session 20 / Phase 3: four new racers
-const NEW_PODS = ['cyclone', 'halo', 'manta', 'volt', 'kestrel', 'vanta'];
+const NEW_PODS = ['cyclone', 'halo', 'manta', 'volt', 'kestrel', 'vanta', 'codex', 'zenith', 'eclipse']; // (+ Branch 01a27251)
 const podById = (id: string) => { const p = PODS.find(x => x.id === id); if (!p) throw new Error(`pod "${id}" is not in PODS`); return p; };
 test('new racers: each has their own pilot, engine, cockpit and damage model', () => {
   for (const id of NEW_PODS) {
@@ -119,7 +119,7 @@ test('new racers: each has their own pilot, engine, cockpit and damage model', (
     ok(PILOTS.some(x => x.id === p.pilotId), `${id}: pilot "${p.pilotId}" is not in PILOTS`);
     eq(PODS.filter(x => x.pilotId === p.pilotId).length, 1, `${id}: pods sharing its pilot`);
   }
-  eq(PODS.length, 16, 'pods');
+  eq(PODS.length, 19, 'pods'); // Branch 01a27251: + Codex-01, Zenith VX-2, Eclipse IX
   for (const id of ['kestrel', 'vanta']) {
     const layout = podLayout(podById(id));
     eq(layout.cockpit.design, id, 'independent cockpit');

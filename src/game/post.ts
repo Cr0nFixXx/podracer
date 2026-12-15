@@ -106,10 +106,10 @@ export class PostFX {
       const s = ssr(sceneColor, depthNode, normal, { metalnessNode: mrNode.r, roughnessNode: mrNode.g, camera, binaryRefine: sd >= 1 });
       s.resolutionScale = Math.max(0.25, Math.min(1, gfx.reflRes ?? 1)); // adjustable; „Hoch" and „Ultra": 100 % (2026-11-25; 75 % before, 35 % before Session 17)
       s.quality.value = sd >= 2 ? 0.76 : sd === 1 ? 0.46 : 0.22;
-      s.maxDistance.value = 92; // closer, better-distributed ray steps instead of a soft smear at the horizon
+      s.maxDistance.value = 70; // Branch 01a27251: shorter – long rays smeared the horizon
       s.thickness.value = sd >= 2 ? 0.3 : 0.58;
       s.maxLuminance.value = 3.25;
-      s.intensity.value = 1;
+      s.intensity.value = 0.85; // Branch 01a27251: dimmer – SSR glittered against the sky probe
       s.screenEdgeFade.value = 0.075;
       s.screenEdgeFadeBlack = true;
       s.blurQuality = 1; // the sharp mask below only lets mirror-like surfaces through
@@ -129,7 +129,8 @@ export class PostFX {
         const border = min(screenUV, oneMinus(screenUV));
         const fade = ssInv(102.0, 42.0, vz).mul(smoothstep(0.0, 0.07, min(border.x, border.y))).mul(step(d, 0.9998));
         // Only puddles / polished metal / mirror ice survive this roughness gate; sand grains cannot turn into a noisy mirror.
-        const w = fade.mul(hit).mul(smoothstep(0.028, 0.42, mr.r)).mul(ssInv(0.255, 0.055, mr.g));
+        // Branch 01a27251: tighter gate (roughness < 0.2) – the old 0.255 let rough ground shimmer.
+        const w = fade.mul(hit).mul(smoothstep(0.028, 0.42, mr.r)).mul(ssInv(0.2, 0.04, mr.g));
         const safeR = clamp(r.rgb, vec3(0.0), vec3(3.1));
         return vec4(b.mul(oneMinus(w.mul(mr.b.mul(0.15).add(0.11)))).add(safeR.mul(w.mul(0.84))), 1.0);
       })();

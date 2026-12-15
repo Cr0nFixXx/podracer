@@ -280,6 +280,16 @@ export function engineKit(spec: EngineSpec, seg: number, kit: KitSpec): EngineKi
       pb.add('hull', plateYZ([[-0.4, -0.43], [0.41, -0.43], [0.106, 0.267], [-0.142, 0.248]], 0.129), M4.t(sd * radius, sp.y, pivot), LIV);
       pb.add('dark', cyl(0.089, 0.109, 0.179, 8), M4.trs(sd * radius, sp.y + 0.183, pivot, 0, 0, HALF));
     }
+  } else if (kit.fins === 6) {
+    // Branch 01a27251 – Klingenflügel: twin swept blade fins with glowing leading edges and tip lights
+    const h = clamp(0.75 * bd.r + 0.35, 0.55, 1.3);
+    for (const sd of [-1, 1]) {
+      const root = flat ? M4.trs(sd * W * 0.35, tl.y - 0.04, tl.z + 0.4, 0, 0, -sd * 0.35) : onBody(sd * 0.5, tl.y - 0.04, tl.z + 0.4);
+      pb.add('hull', plateYZ([[0.9, 0], [0, 0], [-0.55, h], [-0.1, h * 1.02]], 0.05), root, LIV);
+      pb.add('glow', rbox(0.03, 0.03, 0.85, 0.008), root.clone().multiply(M4.trs(0, h * 0.92, -0.28, 0.35, 0, 0)));
+      pb.add('steel', rbox(0.05, 0.04, 0.4, 0.01), root.clone().multiply(M4.t(0, 0.02, 0.3)));
+      if (hi) pb.add('glow', sphere(0.03, 6, 4), root.clone().multiply(M4.t(0, h * 1.02, -0.5)));
+    }
   }
 
   // Three intake spokes lock to a floating inner bearing. Halo leaves the compressor unobstructed.
@@ -300,6 +310,23 @@ export function engineKit(spec: EngineSpec, seg: number, kit: KitSpec): EngineKi
       const plate = (dx: number, dy: number) => extrude([[-dx, 0], [dx, 0], [dx * 0.87, dy], [-dx * 1.51, dy]], 0.129 * s, 0).translate(0, ri, z - 0.049);
       shell('steel', radial(() => plate(s * (halo ? 0.048 : 0.088), mo.r - ri - 0.033), halo ? 6 : 3, 0.258));
       if (hi) pb.add('chrome', boltRing(ri, 9, 0.023, z + 0.087));
+    }
+  }
+
+  // Branch 01a27251 – Plasmaauge: glowing intake ring with inner plasma disc and chrome corona
+  if (kit.intake === 6) {
+    const z = mo.z + 0.08;
+    if (mo.slot) {
+      const [w, h] = mo.slot;
+      pb.add('glow', rbox(w * 1.9, h * 1.5, 0.02, 0.006), M4.t(0, 0, z));
+      pb.add('steel', rbox(w * 2 + 0.08, h * 2 + 0.08, 0.03, 0.008), M4.t(0, 0, z - 0.01));
+      if (hi) for (let i = -2; i <= 2; i++) pb.add('dark', rbox(0.03, h * 1.7, 0.035, 0.006), M4.t(i * w * 0.42, 0, z + 0.01));
+    } else {
+      const ri = mo.ri * 1.02;
+      pb.add('glow', torus(ri, 0.035 * s + 0.012, hi ? 5 : 4, hi ? seg : 12), M4.t(0, 0, z));
+      pb.add('glow', cyl(ri * 0.55, ri * 0.55, 0.015, hi ? seg : 10).rotateX(HALF), M4.t(0, 0, z + 0.01));
+      pb.add('chrome', torus(ri * 1.05, 0.018 * s + 0.006, 4, hi ? seg : 10), M4.t(0, 0, z - 0.03)); // Branch 01a27251: 1.05 – 1.12 hung below the clamp on hoop engines
+      if (hi) pb.add('dark', radial(() => rbox(0.03, ri * 0.4, 0.02, 0.006).translate(0, ri * 0.75, z + 0.02), 6));
     }
   }
 
@@ -329,6 +356,23 @@ export function engineKit(spec: EngineSpec, seg: number, kit: KitSpec): EngineKi
       } else {
         pb.add('glow', radial(() => rbox(0.039, 0.033, length * 0.76).translate(0, radius + 0.033, tip + length * 0.39), n));
       }
+    }
+  }
+
+  // Branch 01a27251 – Ionenlanze: long glowing ion spike behind the nozzle with collar rings
+  if (kit.nozzle === 6) {
+    const zA = nz.z + 0.06, zE = nz.tipZ - 0.85;
+    if (nz.slot) {
+      const [w] = nz.slot;
+      pb.add('glow', rbox(w * 1.2, 0.05, zA - zE, 0.01), M4.t(0, 0, (zA + zE) / 2));
+      pb.add('steel', rbox(w * 1.5, 0.03, 0.1, 0.008), M4.t(0, 0, zA));
+      pb.add('chrome', lathe(prof([[0.05, zE], [0.02, zE + 0.4], [0, zE + 0.7]]), 8, 0), M4.t(0, 0, 0));
+    } else {
+      const ro = nz.open + 0.05;
+      pb.add('glow', lathe(prof([[ro * 0.55, zA], [ro * 0.4, zE + 0.5], [0.02, zE]]), hi ? seg : 10, 0), M4.t(0, 0, 0));
+      pb.add('steel', torus(ro, 0.025, 5, seg), M4.t(0, 0, zA));
+      pb.add('copper', torus(ro * 0.8, 0.018, 4, seg), M4.t(0, 0, zA - 0.18));
+      if (hi) pb.add('chrome', radial(() => rbox(0.04, ro - nz.r1 + 0.02, 0.06, 0.01).translate(0, (ro + nz.r1) / 2, zA + 0.03), 4, Math.PI / 4));
     }
   }
 

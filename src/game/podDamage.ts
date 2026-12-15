@@ -81,6 +81,13 @@ const MODELS: Record<string, DamageModel> = {
     ...pair(50, 'scoop', 'Luftsammler', { cool: 0.94 }), ...pair(35, 'sail', 'Stabilisator', { turn: 0.93 }), one(0, 20, 'diffuser', 'Heckdiffusor', { grip: 0.91 })] },
   vanta: { armor: armor(1.16, 0.87, 1.13, 1.01, 0.93), parts: [
     ...pair(50, 'talon', 'Plasmaklaue', { grip: 0.93 }), one(0, 35, 'bridge', 'Hilfsbogen', { accel: 0.91 }, { lost: DEAD }), ...pair(20, 'vane', 'Gleitkufe', { turn: 0.94 })] },
+  // ---- Branch 01a27251: Codex-01, Zenith VX-2, Eclipse IX ----
+  codex: { armor: armor(1.0, 1.1, 1.0, 0.95, 0.9), parts: [ // Codex-01: fins tear off (turn), gyro fails, second binder arc dies
+    ...pair(50, 'fin', 'Dorsalfinne', { turn: 0.94 }), one(0, 35, 'gyro', 'Kreisel-Stabilisator', { turn: 0.92 }), one(0, 20, 'arcB', 'Energiebogen', { accel: 0.93 }, { lost: DEAD })] },
+  zenith: { armor: armor(0.95, 1.05, 1.05, 0.9, 0.85), parts: [ // Zenith VX-2: plasma keel shears (grip), probe bends, dorsal fin snaps
+    ...pair(50, 'keel', 'Plasma-Kiel', { grip: 0.94 }), one(0, 35, 'probe', 'Nasensonde', { turn: 0.94 }), one(0, 20, 'fin', 'Rückenfinne', { turn: 0.92 })] },
+  eclipse: { armor: armor(0.85, 1.0, 1.1, 1.05, 1.0), parts: [ // Eclipse IX: carbon shells crack (grip), sensor masts snap, plasma eyes go dark
+    ...pair(50, 'shell', 'Carbon-Schale', { grip: 0.94 }), ...pair(35, 'mast', 'Sensor-Mast', { turn: 0.95 }), ...pair(20, 'eye', 'Plasma-Augen', { accel: 0.94 }, { lost: DEAD })] },
 };
 
 /** Schadensmodell of a racer. Every pod id needs its own entry – an unknown id is a bug. */

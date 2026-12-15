@@ -836,7 +836,79 @@ const vanta: Design = k => {
   return { head: P.head, eye: P.eye, anchors: anchors(k, [V(-1.063, 0.246, 1.092), V(1.063, 0.246, 1.092)]) };
 };
 
-const DESIGNS: Record<string, Design> = { aurora, mavik, rattis, elana, gasvaro, brute, bomquad, aldo, teemo, odo, cyclone, halo, manta, volt, kestrel, vanta };
+/** Codex-01 AURA – orange/cyan works racer: wrap screen, twin headrest fairings, gyro tail, cable anchor pylons. */
+const codex: Design = (k) => {
+  const { hw, len, pb } = k;
+  const T = shell(k, [[-0.5, 0.12, 0.1, 0.1, 2.2, 0], [-0.44, 0.52, 0.36, 0.36, 2.3, 0], [-0.34, 0.86, 0.46, 0.52, 2.5, 0], [-0.22, 0.99, 0.42, 0.58, 2.6, 0.5], [-0.06, 1, 0.38, 0.59, 2.6, 0.6], [0.08, 0.95, 0.38, 0.56, 2.6, 0.5], [0.2, 0.82, 0.44, 0.49, 2.4, 0], [0.34, 0.56, 0.38, 0.38, 2.3, 0], [0.45, 0.26, 0.2, 0.2, 2.2, 0], [0.5, 0.05, 0.05, 0.05, 2, 0]]);
+  seat(k, T.hip); const P = pilot(k, T.hip); levers(k, P.hands, T.floorY);
+  dash(k, V(0, T.rimY - 0.06, T.zB - 0.2), Math.min(T.wMax * 1.35, 1.45), 5, 1);
+  windscreen(k, 'wrap', V(0, T.rimY - 0.2, T.zB - 0.38 * (T.zB - T.zA)), T.wMax * 0.95, 0.74, 0.8);
+  for (const sd of [-1, 1]) {
+    pb.add('hull', loft([{ z: -0.62, w: 0.02, hT: 0.02, hB: 0.02 }, { z: -0.4, w: 0.13, hT: 0.2, hB: 0.1 }, { z: -0.1, w: 0.17, hT: 0.3, hB: 0.12 }, { z: 0.16, w: 0.13, hT: 0.2, hB: 0.1 }, { z: 0.3, w: 0.03, hT: 0.04, hB: 0.03 }], k.hi ? 12 : 6, 3), M4.t(sd * hw * 0.42, T.rimY + 0.06, T.zA + 0.1));
+    pb.add('copper', tube([V(sd * hw * 0.55, 0.1, -len * 0.42), V(sd * hw * 0.62, 0.16, -len * 0.1), V(sd * hw * 0.55, 0.1, len * 0.3)], 0.03, k.hi ? 12 : 5, 5));
+    if (k.hi) pb.add('glow', sphere(0.035, 6, 4), M4.t(sd * hw * 0.5, 0, -len * 0.47));
+  }
+  const gz = -len * 0.5 - 0.42;
+  pb.add('steel', tube([V(0, 0.1, -len * 0.5 + 0.2), V(0, 0.16, gz + 0.2)], 0.045, 4, 6));
+  part(k, 'gyro', V(0, 0.16, gz), g => {
+    g.add('chrome', torus(0.26, 0.022, 6, k.hi ? 22 : 10), M4.t(0, 0.16, gz));
+    g.add('chrome', torus(0.2, 0.02, 6, k.hi ? 20 : 10), M4.trs(0, 0.16, gz, 0, HALF, 0));
+    g.add('dark', sphere(0.11, k.hi ? 12 : 6, k.hi ? 8 : 4), M4.t(0, 0.16, gz));
+    g.add('glow', torus(0.115, 0.012, 5, k.hi ? 16 : 8), M4.trs(0, 0.16, gz, HALF, 0, 0));
+  });
+  belly(k, T.wMax * 1.05, len * 0.5, -T.hBm - 0.03, 0);
+  pb.add('chrome', lathe(prof([[0.05 * hw, 0], [0.035 * hw, 0.14], [0, 0.34]]), k.hi ? 14 : 6, 0), M4.t(0, 0, len * 0.5 - 0.02));
+  return { head: P.head, eye: P.eye, anchors: tubAnchors(k, T) };
+};
+
+/** Zenith VX-2 – white/red dart: bubble canopy, dorsal fin, nose probe, wingtip light bars. */
+const zenith: Design = (k) => {
+  const { hw, len, pb } = k;
+  const T = shell(k, [[-0.5, 0.1, 0.1, 0.1, 2.2, 0], [-0.42, 0.52, 0.34, 0.3, 2.4, 0], [-0.3, 0.84, 0.44, 0.46, 2.6, 0], [-0.2, 0.96, 0.42, 0.52, 2.6, 0.42], [-0.04, 1, 0.38, 0.54, 2.6, 0.5], [0.1, 0.92, 0.38, 0.5, 2.6, 0.4], [0.2, 0.76, 0.4, 0.42, 2.4, 0], [0.34, 0.46, 0.3, 0.3, 2.3, 0], [0.45, 0.2, 0.15, 0.15, 2.2, 0], [0.5, 0.06, 0.05, 0.05, 2, 0]]);
+  const hip = V(0, T.floorY * 0.42, T.hip.z - 0.04), lean = 0.42;
+  seat(k, hip, lean); const P = pilot(k, hip, lean, [V(-0.2 * k.s, hip.y + 0.26, hip.z + 0.6), V(0.2 * k.s, hip.y + 0.26, hip.z + 0.6)]); levers(k, P.hands, T.floorY);
+  dash(k, V(0, T.rimY - 0.05, T.zB - 0.12), Math.min(T.wMax * 1.25, 1.05), 3, 1, -0.75);
+  windscreen(k, 'bubble', V(0, T.rimY - 0.04, (T.zA + T.zB) * 0.5 - 0.02), T.wMax * 0.82, 0.52, (T.zB - T.zA) * 0.58);
+  part(k, 'probe', V(0, 0, len * 0.5 + 0.5), g => {
+    g.add('chrome', lathe(prof([[0.05, 0], [0.032, 0.25], [0.02, 0.9], [0, 1.15]]), k.hi ? 12 : 6, 0), M4.t(0, 0, len * 0.5 - 0.04));
+    g.add('dark', torus(0.05, 0.016, 5, k.hi ? 12 : 6), M4.t(0, 0, len * 0.5 + 0.2));
+    g.add('glow', sphere(0.022, 6, 4), M4.t(0, 0, len * 0.5 + 1.1));
+  });
+  part(k, 'fin', V(0, T.rimY + 0.5, -len * 0.3), g => {
+    g.add('hull', fin([[0, 0], [0.95, 0], [0.4, 0.95], [0.08, 0.98]], 0.05), M4.t(0, 0.28 * hw, -len * 0.5 + 0.12), SEC);
+    if (k.hi) g.add('glow', sphere(0.03, 6, 4), M4.t(0, 0.28 * hw + 0.98, -len * 0.5 + 0.22));
+  });
+  for (const sd of [-1, 1]) {
+    pb.add('glow', rbox(0.03, 0.03, 0.5, 0.008), M4.t(sd * hw * 0.95, 0.05, len * 0.28));
+    if (k.hi) for (let i = 0; i < 3; i++) pb.add('dark', rbox(0.02, 0.12 * hw, 0.16, 0.006), M4.trs(sd * hw * 0.97, -0.02, -len * 0.16 + i * 0.2, 0, sd * 0.5, 0));
+  }
+  belly(k, T.wMax * 0.9, len * 0.5, -T.hBm - 0.02, 0);
+  return { head: P.head, eye: P.eye, anchors: tubAnchors(k, T) };
+};
+
+/** Eclipse IX – dark stealth tub: low dome, armoured brow, twin sensor masts, violet glow strip. */
+const eclipse: Design = (k) => {
+  const { hw, len, pb } = k;
+  const T = shell(k, [[-0.5, 0.14, 0.12, 0.12, 2.2, 0], [-0.44, 0.55, 0.36, 0.36, 2.3, 0], [-0.34, 0.88, 0.46, 0.5, 2.5, 0], [-0.22, 1, 0.42, 0.56, 2.6, 0.55], [-0.06, 1, 0.38, 0.57, 2.6, 0.6], [0.08, 0.95, 0.38, 0.54, 2.6, 0.5], [0.2, 0.82, 0.42, 0.47, 2.4, 0], [0.34, 0.56, 0.36, 0.36, 2.3, 0], [0.45, 0.26, 0.2, 0.2, 2.2, 0], [0.5, 0.05, 0.05, 0.05, 2, 0]]);
+  seat(k, T.hip); const P = pilot(k, T.hip); levers(k, P.hands, T.floorY);
+  dash(k, V(0, T.rimY - 0.06, T.zB - 0.2), Math.min(T.wMax * 1.3, 1.4), 4, 1);
+  windscreen(k, 'dome', V(0, T.rimY - 0.1, T.zB - 0.3 * (T.zB - T.zA)), T.wMax * 0.9, 0.55, 0.7);
+  // armoured brow over the screen + violet glow strip
+  pb.add('dark', rbox(T.wMax * 1.1, 0.09, 0.22, 0.03), M4.trs(0, T.rimY + 0.12, T.zB - 0.32, -0.2, 0, 0));
+  pb.add('glow', rbox(T.wMax * 0.9, 0.025, 0.03, 0.008), M4.t(0, T.rimY + 0.06, T.zB - 0.24));
+  // twin sensor masts (Bruchteil) + rear armour spine
+  for (const sd of [-1, 1]) part(k, 'mast' + (sd < 0 ? 'L' : 'R'), V(sd * hw * 0.5, T.rimY + 0.4, -len * 0.28), g => {
+    g.add('chrome', lathe(prof([[0.03, 0], [0.02, 0.35], [0, 0.5]]), k.hi ? 10 : 6, 0), M4.t(sd * hw * 0.5, T.rimY + 0.05, -len * 0.28));
+    g.add('glow', sphere(0.028, 6, 4), M4.t(sd * hw * 0.5, T.rimY + 0.57, -len * 0.28));
+    g.add('dark', torus(0.045, 0.014, 5, k.hi ? 12 : 6), M4.t(sd * hw * 0.5, T.rimY + 0.3, -len * 0.28));
+  });
+  pb.add('hull', fin([[0, 0], [1.1, 0], [0.5, 0.5], [0.1, 0.52]], 0.05), M4.t(0, 0.3 * hw, -len * 0.5 + 0.1), SEC);
+  belly(k, T.wMax * 1.05, len * 0.5, -T.hBm - 0.03, 0);
+  if (k.hi) for (const sd of [-1, 1]) pb.add('glow', sphere(0.04, 8, 6), M4.t(sd * hw * 0.5, 0, -len * 0.47));
+  return { head: P.head, eye: P.eye, anchors: tubAnchors(k, T) };
+};
+
+const DESIGNS: Record<string, Design> = { aurora, mavik, rattis, elana, gasvaro, brute, bomquad, aldo, teemo, odo, cyclone, halo, manta, volt, kestrel, vanta, codex, zenith, eclipse };
 
 function lampGeo(at: THREE.Vector3[], n: THREE.Vector3) {
   const q = new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), n.clone().normalize());
