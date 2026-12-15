@@ -18,7 +18,7 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 - [x] Nautil IX: zweiter eigener Entwurf mit eigener Bauform, Pilot und Schadensmodell.
 - [x] Zusaetzliche lackierbare Style-Teile im Hangar, inklusive KI, Profil und Pruefungen.
 - [x] Wetter, Wellen, Schaum, Gischt und physische Reaktion der Wasserflaechen; zaehe Lava mit Kruste.
-- [ ] Drehpunkt der zweiten Luftbremsklappe korrigieren (Nautil IX).
+- [x] Drehpunkt der zweiten Luftbremsklappe korrigiert (Nautil IX und alle Doppelklappen).
 - [ ] Weichere Eisreflexion.
 - [ ] Pruefungen, beide Builds, vollstaendige Dokumentation und letzter Push. Stand mit `git ls-remote origin "refs/heads/$(git branch --show-current)"` mit `git rev-parse HEAD` vergleichen.
 
@@ -92,3 +92,8 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 - `arena` direkt ins gesicherte Projektroot geklont. PR #7 hat `_Codex-02` (`25383bc`) bereits in `_Codex` (`f790910`) integriert. Beide Baeume sind identisch. Neuer Zweig `_Codex-03` per Fast-forward auf diesen Merge gesetzt. `arena` und die alten Zweige bleiben stehen.
 - `HANDOFF.md` und die Fachregeln gelesen. `npm ci` und der Typecheck bestanden. Der erste vollstaendige Lauf von `npm run check` stoppt in den Unit-Checks: 289 gruen, 1 Fehler. Die aeussere Klappe von Nautil IX sitzt mit grosser Luftbremse 6 cm von ihrem Drehpunkt entfernt. Pod-Audit, Strecken und Relay dadurch noch nicht erreicht.
 - Als Naechstes den Drehpunkt der Doppelklappe reparieren, dann nur die Reflexionen auf Eis filtern. Alle drei Racer, Style-Teile und beide Fluidsysteme sind im wiederhergestellten Stand vorhanden.
+
+## Doppelklappen
+
+- GitHub bestaetigt `61393fe`. Der zusaetzliche Test zeigt den gemeinsamen Drehpunkt schon am ersten Racer, der bestehende Test den Abstand am Nautil IX. Die zweite Klappe und ihr Stift haben jetzt eine eigene Achse an der Vorderkante. Der Versatz liegt im Drehpunkt statt in der rotierenden Geometrie. Der geschlossene Abstand bleibt 12 mm.
+- Beide Treffermarken-Tests, der komplette Audit aller 22 Racer, Typecheck und `git diff --check` bestanden. Keine Toleranz, Fahrphysik oder Referenzdatei geaendert. Naechster Punkt: Eisfilter.

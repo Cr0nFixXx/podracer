@@ -632,6 +632,21 @@ test('pod pose: a world point lands in the body space of THIS step (same frame a
   const hit = frame(now).localToWorld(local.clone()), m = worldToBody(now, bodyZ, hit.clone());
   close(m.z, local.z, 'the mark slid along the pod');
 });
+test('Treffermarken: each double brake has two independent hinge axes with a 12 mm gap at rest', () => {
+  const kit = { ...NO_KIT, tune: { ...NO_KIT.tune, airbrake: 2 } };
+  for (const p of PODS) for (const { spec } of podLayout(p).engines) {
+    const { flaps } = engineKit(spec, 28, kit), n = engineGeo(spec, 28).flaps.length;
+    eq(flaps.length, n * 2, p.id);
+    for (let i = 0; i < n; i++) {
+      const inner = flaps[i], outer = flaps[i + n], out = -inner.sign;
+      const a = new THREE.Box3().setFromBufferAttribute(inner.geo.attributes.position as THREE.BufferAttribute);
+      const b = new THREE.Box3().setFromBufferAttribute(outer.geo.attributes.position as THREE.BufferAttribute);
+      ok(out * (outer.pivot.x - inner.pivot.x) > 0, `${p.id}: outer leaf still rotates around the inner hinge`);
+      const gap = out > 0 ? b.min.x - a.max.x : a.min.x - b.max.x;
+      ok(Math.abs(gap + out * (outer.pivot.x - inner.pivot.x) - 0.012) < 1e-5, `${p.id}: wrong closed clearance`);
+    }
+  }
+});
 test('Treffermarken: the flaps of the player pod are built in the space of their engine bank (a mark burns a flap only where the flap really is)', () => {
   const kit = { ...NO_KIT, tune: { ...NO_KIT.tune, airbrake: 2 } }; // with the double flaps of the Luftbremse tuning as well
   for (const p of PODS) for (const k of [NO_KIT, kit]) {
