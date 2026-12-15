@@ -115,3 +115,10 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 - Eisfilter `9bc378b` auf GitHub bestaetigt. Vergleich gegen `4a51bcc` im kompilierten Spiel-Harness mit identischer Shaderzeit, Kamerafahrt, Profil und Zufallsfolge (WebGL2, Ausgabe 752 x 422). Geaenderte Pixel: Eissee 2109, Eispiste 949, Aquilaris mit Nautil IX 0. Der zentrale Pod-Ausschnitt blieb in beiden Eisproben pixelgleich. Ohne fixierte Zeit veraendert sich auch das Wasser zwischen Aufnahmen.
 - `npm run build:web` (89 Dateien) und `npm run build` (`dist/index.html`, 25 658 114 Bytes) bestanden. Web-Vorschau liefert HTTP 200. Die generierten Dateien sind ignoriert und werden nicht committet.
 - Zuletzt: Ergebnis von `npm run check` nach dem Filter, Produktionsmenue inklusive Laden der Teile sowie Stichproben unter Boost abwarten. Nur danach die uebrige Doku aktualisieren und abschliessend sichern.
+
+## Abschlusspruefung
+
+- `206c072` auf GitHub bestaetigt. `npm run check` nach beiden Builds: Exit 0, Typen und 292 Unit-Checks gruen, 22 Racer bestanden den Audit, alle 17 Strecken bestanden die Simulation, Relay mit HTTP 200. Offline-Start der Einzeldatei mit GPT-01 ohne Browserfehler.
+- Browserprobe im Web-Build bei 1280 x 720: GPT-01, Silex V3, Nautil IX durchgeschaltet, alle 22 Racer und pro Steckplatz 12 Optionen plus vier Lackoptionen gefunden. Radiator, Wabe, Helix, Opal und Farbe 1 am Nautil nach Neuladen wiederhergestellt. Frostspalt-Ring im Setup gewaehlt.
+- Harness auf Fein mit Boost: Silex V3 auf Magma-Inferno (WebGL2) und Nautil IX auf Aquilaris im Gewitter (WebGPU). Beide ohne Shaderfehler. Kein FPS-Benchmark auf echter Hardware.
+- Alle Codeaufgaben und Pruefungen abgeschlossen. Letzter Schritt: Dokumentation zusammenfuehren und final pushen.
