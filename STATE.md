@@ -109,3 +109,9 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 - Sicherung `7d9a1f4` auf GitHub bestaetigt. Gefrorene Oberflaechen tragen eine Kennung im vorhandenen Spiegelpuffer. Nur auf Eis nutzt der SSR-Filter die vier Nachbarstrahlen fuer eine weiche Kante. Auf dem Eissee werden zudem Farbe und Deckung der gespiegelten Pods und Baken gemeinsam gefiltert. Kein Vollbildfilter, keine neue Renderstufe, keine geringere Spiegelaufloesung. Diese Auswahl gilt auch nach dem Neuaufbau der Effekte im Pausenmenue.
 - Neue Materialpruefung schlug vor der Aenderung auf Eis fehl und besteht jetzt. Typpruefung, Harness-Build, `git diff --check`, WebGL2 am Eissee und auf der Eispiste sowie WebGPU am Eissee bestanden. GPT-01, Frostspalt-Ring, `chase_3860_0_45`: Seespiegel 0,72; Bildvergleich zeigt weichere Baken und gespiegelte Steuerseile, Pod selbst unveraendert. Softwareadapter, reduzierte Testaufloesung. Aquilaris wird zusaetzlich mit fixierter Shaderzeit verglichen.
 - Offen nur noch Abschlusspruefungen mit beiden Builds, komplette Doku und abschliessender Commit mit verifiziertem Push.
+
+## Bildvergleich und Builds
+
+- Eisfilter `9bc378b` auf GitHub bestaetigt. Vergleich gegen `4a51bcc` im kompilierten Spiel-Harness mit identischer Shaderzeit, Kamerafahrt, Profil und Zufallsfolge (WebGL2, Ausgabe 752 x 422). Geaenderte Pixel: Eissee 2109, Eispiste 949, Aquilaris mit Nautil IX 0. Der zentrale Pod-Ausschnitt blieb in beiden Eisproben pixelgleich. Ohne fixierte Zeit veraendert sich auch das Wasser zwischen Aufnahmen.
+- `npm run build:web` (89 Dateien) und `npm run build` (`dist/index.html`, 25 658 114 Bytes) bestanden. Web-Vorschau liefert HTTP 200. Die generierten Dateien sind ignoriert und werden nicht committet.
+- Zuletzt: Ergebnis von `npm run check` nach dem Filter, Produktionsmenue inklusive Laden der Teile sowie Stichproben unter Boost abwarten. Nur danach die uebrige Doku aktualisieren und abschliessend sichern.
