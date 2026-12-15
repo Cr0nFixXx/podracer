@@ -102,13 +102,13 @@ export class LavaField {
 
   private solve() {
     const { n, h, vx, vz, hot, nextX, nextZ, nextHeat } = this;
-    const k = DT / this.cell, gravity = k * 9.81, spread = k * 0.26 / this.cell;
+    const k = DT / this.cell, gravity = k * 13, spread = k * 0.34 / this.cell; // Branch 01a27251: faster, more turbulent lava flow
     // No uniform current needs solving. Grow the touched region by the largest stencil radius per step.
     const left = this.left = Math.max(1, this.left - 2), right = this.right = Math.min(n - 2, this.right + 2);
     const top = this.top = Math.max(1, this.top - 2), bottom = this.bottom = Math.min(n - 2, this.bottom + 2);
     // Staggered pressure gradient and viscous drag: cooler material moves less easily.
     for (let z = top; z <= bottom; z++) for (let i = z * n + left, end = z * n + right; i <= end; i++) {
-      const drag = 1 - DT * (2.5 - 1.36 * hot[i]);
+      const drag = 1 - DT * (2.2 - 1.5 * hot[i]); // Branch 01a27251: hot lava runs much more fluid than cold crust
       const ux = vx[i] * (1 - 4 * spread) + (vx[i - 1] + vx[i + 1] + vx[i - n] + vx[i + n]) * spread;
       const uz = vz[i] * (1 - 4 * spread) + (vz[i - 1] + vz[i + 1] + vz[i - n] + vz[i + n]) * spread;
       nextX[i] = bound((ux + gravity * (h[i] - h[i + 1])) * drag, MAX_V);
@@ -122,7 +122,7 @@ export class LavaField {
       const zVel = (nextZ[i] + nextZ[i - n]) * 0.5 + 0.24;
       const t = hot[i], adv = Math.abs(x) * (hot[x < 0 ? i + 1 : i - 1] - t) + Math.abs(zVel) * (hot[zVel < 0 ? i + n : i - n] - t);
       const diffusion = (hot[i - 1] + hot[i + 1] + hot[i - n] + hot[i + n] - 4 * t) * spread * 0.58;
-      nextHeat[i] = Math.max(0, (t + k * adv + diffusion) * 0.988 - 0.00032);
+      nextHeat[i] = Math.max(0, (t + k * adv + diffusion) * 0.992 - 0.00032); // Branch 01a27251: heat stays longer – the lava glows instead of cooling out
     }
     this.vx = nextX; this.vz = nextZ; this.hot = nextHeat;
     this.nextX = vx; this.nextZ = vz; this.nextHeat = hot;

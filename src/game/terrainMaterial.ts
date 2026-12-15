@@ -47,7 +47,7 @@ const LAYERS: Record<string, TerrainLayers> = {
   oovo: { gravel: ['#3c3e44', '#5a5c64', '#7e8088'], basin: ['#2e3036', '#44464e', '#5c5e66'], basinRough: 0.92, basinMetal: 0, cliff: ['#34363c', '#55575f', '#7c7e86'], crestTint: [1.1, 1.1, 1.12], crestRough: 0.9 },
   desert: { gravel: ['#8a694e', '#ab8768', '#cca884'], basin: ['#cfc0a6', '#e6dcc8', '#f8f2e6'], basinRough: 0.86, basinMetal: 0, crestTint: [1.12, 1.08, 1.0], crestRough: 0.88, ledgeColor: '#dfc096', ledgeAmt: 0.55 },
   mesa: { gravel: ['#84523a', '#a86e56', '#ca9476'], basin: ['#d2ba9e', '#e6d4be', '#f6eadc'], basinRough: 0.86, basinMetal: 0, crestTint: [1.14, 1.06, 0.98], crestRough: 0.86, ledgeColor: '#dba078', ledgeAmt: 0.52 },
-  ice: { gravel: ['#525e6a', '#748290', '#9aa8b6'], basin: ['#427496', '#76a6c8', '#bedef4'], basinRough: 0.22, basinMetal: 0.08, cliff: ['#384452', '#586878', '#8292a4'], crestTint: [1.06, 1.09, 1.14], crestRough: 0.58, ledgeColor: '#eef5fc', ledgeAmt: 0.55 }, // Branch 01a27251: ledge 0.85 striped the walls
+  ice: { gravel: ['#525e6a', '#748290', '#9aa8b6'], basin: ['#427496', '#76a6c8', '#bedef4'], basinRough: 0.3, basinMetal: 0.08, cliff: ['#384452', '#586878', '#8292a4'], crestTint: [1.06, 1.09, 1.14], crestRough: 0.58, ledgeColor: '#eef5fc', ledgeAmt: 0.55 }, // Branch 01a27251: ledge 0.85 striped the walls
   jungle: { gravel: ['#463c2c', '#645642', '#86745e'], basin: ['#1f3316', '#314e26', '#4a6c36'], basinRough: 0.34, basinMetal: 0, crestTint: [1.08, 1.12, 0.94], crestRough: 0.76, ledgeColor: '#3b6824', ledgeAmt: 0.5 },
   malastare: { gravel: ['#48483b', '#666654', '#888872'], basin: ['#141e18', '#213022', '#344630'], basinRough: 0.18, basinMetal: 0.04, crestTint: [1.1, 1.08, 0.92], crestRough: 0.78, ledgeColor: '#566430', ledgeAmt: 0.58 },
   lava: { gravel: ['#14100f', '#261c18', '#3c2c24'], basin: ['#0b0806', '#160f0b', '#261812'], basinRough: 0.38, basinMetal: 0.04, basinEmissive: '#ff5210', crestTint: [1.16, 1.02, 0.94], crestRough: 0.9, ledgeColor: '#2a1e1a', ledgeAmt: 0.4 },
@@ -257,8 +257,11 @@ export function terrainMaterial(o: TerrainMatOpts) {
   let em: N = null;
   if (o.ground.emissiveMap) em = texture(o.ground.emissiveMap, uvG).rgb.mul(color(o.emissive ?? '#ffffff')).mul(o.emissiveIntensity ?? 1.05).mul(oneMinus(wK));
   if (o.layers.basinEmissive) {
-    const pulse = sin(time.mul(1.4).add(wp.x.mul(0.04))).mul(0.1).add(0.92);
-    const be = color(o.layers.basinEmissive).mul(ssInv(0.32, 0.1, bT.a)).mul(1.85).mul(pulse).mul(wB);
+    // Branch 01a27251: flowing lava – the glow travels with the macro flow field and breaks into fine cracks instead of pulsing flat
+    const flow = texture(m, wp.xz.mul(1 / 60).add(vec2(time.mul(0.012), time.mul(0.008)))).r.mul(0.6).add(texture(m, wp.xz.mul(1 / 14).sub(vec2(time.mul(0.02), 0.0))).g.mul(0.4));
+    const pulse = sin(time.mul(2.2).add(wp.x.mul(0.06)).add(flow.mul(6.0))).mul(0.16).add(0.9);
+    const cracks = texture(m, wp.xz.mul(1 / 3.1).add(vec2(time.mul(0.015), time.mul(-0.01)))).b.mul(0.35).add(0.8);
+    const be = color(o.layers.basinEmissive).mul(ssInv(0.32, 0.1, bT.a)).mul(1.85).mul(pulse).mul(cracks).mul(wB);
     em = em ? em.add(be) : be;
   }
   if (wy > -1e8 && o.themeId === 'lava') {
@@ -282,8 +285,9 @@ export const LIQUIDS: Record<string, LiquidLook> = {
  *  with the wind – real waves with a height, not a scrolling picture. The surface is lit by their slope and, where the mesh is fine
  *  enough, lifted by them. The game sets `SWELL.amp` every frame (calm … windy). */
 export const SWELL: { amp: { value: number } } = { amp: uniform(0.7) };
-/** the swells of the open sea: direction off the wind (degrees) · length (m) · height of the crest above the mean level (m) */
-const SWELL_WAVES: [number, number, number][] = [[14, 41, 0.11], [-33, 27, 0.09], [52, 17, 0.075], [-9, 11, 0.055], [-58, 7.3, 0.04], [31, 4.6, 0.025]];
+/** the swells of the open sea: direction off the wind (degrees) · length (m) · height of the crest above the mean level (m)
+ *  Branch 01a27251: 10 waves instead of 6 – the short chop (2.2 / 1.4 / 0.9 m) is what makes the surface read as rough water, not as a swell picture */
+const SWELL_WAVES: [number, number, number][] = [[14, 41, 0.13], [-33, 27, 0.105], [52, 17, 0.09], [-9, 11, 0.065], [-58, 7.3, 0.048], [31, 4.6, 0.03], [78, 2.2, 0.016], [-72, 1.4, 0.011], [5, 0.9, 0.007], [110, 3.1, 0.013]];
 /** the highest the swell can stand above its mean level at `scale` 1 and SWELL.amp 1, metres */
 export const SWELL_TOP = SWELL_WAVES.reduce((a, w) => a + w[2], 0);
 /** What one pixel covers along the view on a level surface is `dist² × SWELL_PIXEL / height of the camera above it` metres (the
@@ -321,8 +325,12 @@ export function waterMaterial(themeId: string, normTex: THREE.Texture, cloud: nu
   const shallow = color(look?.shallow ?? (themeId === 'ice' ? '#82b4d4' : themeId === 'jungle' ? '#285e4c' : '#268cb0'));
   const swell = texture(m, wp.mul(1 / 220).add(vec2(time.mul(0.007), time.mul(0.004)))).r;
   const chop = texture(m, wp.mul(1 / 46).sub(vec2(time.mul(0.014), time.mul(-0.011)))).g;
-  const whitecap = smoothstep(0.73, 0.88, swell.mul(0.55).add(chop.mul(0.55))).mul(look ? look.cap : themeId === 'aquilaris' ? 0.5 : 0.2).mul(ssInv(700.0, 80.0, dist));
+  // Branch 01a27251: fine surface detail (1/7 m + 1/2.2 m grain) – the water used to read as one flat colour with a swell on top
+  const fine = texture(m, wp.mul(1 / 7).add(vec2(time.mul(0.03), time.mul(-0.022)))).b;
+  const grain = texture(m, wp.mul(1 / 2.2).sub(vec2(time.mul(0.05), time.mul(0.04)))).r;
+  const whitecap = smoothstep(0.73, 0.88, swell.mul(0.55).add(chop.mul(0.55))).mul(look ? look.cap : themeId === 'aquilaris' ? 0.5 : 0.2).mul(ssInv(700.0, 80.0, dist)).mul(grain.mul(0.5).add(0.65));
   let col = mix(deep, shallow, smoothstep(0.28, 0.74, swell.mul(0.7).add(chop.mul(0.3))));
+  col = col.mul(fine.mul(0.14).add(0.93));
   col = mix(col, look?.scum ? color(look.scum) : vec3(0.86, 0.92, 0.96), whitecap);
   let scumM: N = float(0);
   if (look?.scum) { // drifting mats of algae / foam: static world-space patches, slowly breathing
@@ -341,6 +349,8 @@ export function waterMaterial(themeId: string, normTex: THREE.Texture, cloud: nu
       const grain: N = texture(m, wp.mul(1 / 3.3).add(vec2(time.mul(0.02), 0.0))).b.mul(0.5).add(texture(m, wp.mul(1 / 0.9)).g.mul(0.5));
       foam = smoothstep(grain.mul(0.85), grain.mul(0.85).add(0.3), r.foam);
       foamTone = texture(m, wp.mul(1 / 0.41).sub(vec2(0.0, time.mul(0.012)))).r.mul(0.34).add(0.7);
+      // Branch 01a27251: gischt edge – a second, finer breakup so the foam fringe reads as spray, not as a painted strip
+      foam = foam.mul(texture(m, wp.mul(1 / 0.55).add(vec2(time.mul(0.06), time.mul(-0.05)))).g.mul(0.45).add(0.62));
     }
     col = mix(col, shallow.mul(1.12), clamp(crest.mul(CREST_TINT), 0.0, 0.55)).mul(clamp(crest.mul(CREST_TINT * 0.6), -0.3, 0.0).add(1.0));
     if (foam) col = mix(col, (look?.scum ? mix(color(look.scum), vec3(0.9, 0.94, 0.92), 0.55) : vec3(0.88, 0.93, 0.96)).mul(foamTone), foam.mul(0.9));
@@ -352,7 +362,8 @@ export function waterMaterial(themeId: string, normTex: THREE.Texture, cloud: nu
   const nFade = ssInv(520.0, 30.0, dist);
   const n1 = texture(normTex, wp.mul(1 / 38).add(vec2(time.mul(0.018), time.mul(0.012)))).xy.mul(2).sub(1);
   const n2 = texture(normTex, wp.mul(1 / 15).sub(vec2(time.mul(0.024), time.mul(-0.018)))).xy.mul(2).sub(1);
-  let wxy: N = n1.mul(0.48).add(n2.mul(0.36).mul(ssInv(180.0, 20.0, dist))).mul(nFade).mul(look ? look.calm : 1);
+  const n3 = texture(normTex, wp.mul(1 / 4.5).add(vec2(time.mul(0.045), time.mul(-0.038)))).xy.mul(2).sub(1); // Branch 01a27251: fine chop normal – structure at arm's length
+  let wxy: N = n1.mul(0.48).add(n2.mul(0.36).mul(ssInv(180.0, 20.0, dist))).add(n3.mul(0.24).mul(ssInv(90.0, 14.0, dist))).mul(nFade).mul(look ? look.calm : 1);
   if (foam) wxy = wxy.mul(oneMinus(foam.mul(0.6)));
   if (grad) wxy = wxy.sub(grad); // (a normal leans against the slope)
   mat.normalNode = transformNormalToView(normalize(vec3(wxy.x, float(1.0), wxy.y)));

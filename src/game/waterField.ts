@@ -18,20 +18,20 @@ import { podEnvelope } from './podDesigns';
 import { splashes, surfaceOf } from './surfaces';
 
 /** how fast a wave travels, m/s (real ripples of this size are slower; at racing speed they would seem to stand still) */
-export const WAVE_SPEED = 6;
+export const WAVE_SPEED = 6; // Branch 01a27251: stays 6 – faster waves break the frame-rate independence test (phase error grows with speed)
 /** depth of the dimple under an engine bank · height of the bow wave beside it, metres · the height that 127 steps of a byte stand for */
-export const WAVE_DEPTH = 0.3, WAVE_RIM = 0.13, WAVE_RANGE = 0.6;
+export const WAVE_DEPTH = 0.34, WAVE_RIM = 0.17, WAVE_RANGE = 0.6; // Branch 01a27251: deeper dimple + higher bow wave = more gischt
 /** seconds in which a wave loses 63 % of its height */
-export const WAVE_CALM = 3;
+export const WAVE_CALM = 3.6; // Branch 01a27251: wakes ring longer
 /** Foam thins out fast at first and slowly at the end: it loses FOAM_FAST of itself and FOAM_SLOW of the full amount per second –
  *  a dense white strip for a third of a second behind the engines, patches for a second more, gone after FOAM_LIFE seconds. */
-const FOAM_FAST = 1.4, FOAM_SLOW = 0.06;
+const FOAM_FAST = 1.15, FOAM_SLOW = 0.045; // Branch 01a27251: foam lives longer – a real gischt trail behind the engines
 export const FOAM_LIFE = Math.log(1 + FOAM_FAST / FOAM_SLOW) / FOAM_FAST;
 /** foam after `t` seconds of what was `f0` */
 export const foamAfter = (f0: number, t: number) => Math.max(0, (f0 + FOAM_SLOW / FOAM_FAST) * Math.exp(-FOAM_FAST * t) - FOAM_SLOW / FOAM_FAST);
 /** the water is churned white over this share of a dimple's half width · foam on the bow wave, relative to that · the least a cell
  *  gets of it (every cell of the water takes its own share between this and all of it – foam lies in clumps, not as a painted band) */
-const FOAM_CORE = 0.8, FOAM_RIM = 0.22, FOAM_LEAST = 0.5;
+const FOAM_CORE = 0.9, FOAM_RIM = 0.3, FOAM_LEAST = 0.5; // Branch 01a27251: more foam over the dimple and on the bow wave
 /** the window moves in steps of this many metres (a multiple of every cell size) */
 export const WAVE_SNAP = 8;
 /** the longest step of the solver, seconds: longer frames are cut into steps of at most this (at most MAX_STEPS of them – a frame
