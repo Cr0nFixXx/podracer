@@ -1,7 +1,7 @@
 # Arbeitsstand: Arena / Codex
 
 Basis: `arena` bei `28ef4363a2cd65598a853a230207f0a635fafc5d`.
-Arbeitszweig: `01a279d0-a348-7f10-b551-298310457dbd_Codex-02`.
+Arbeitszweig: `01a279d0-a348-7f10-b551-298310457dbd_Codex-03`.
 Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
 ## Wiederaufnahme
@@ -18,6 +18,7 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 - [x] Nautil IX: zweiter eigener Entwurf mit eigener Bauform, Pilot und Schadensmodell.
 - [x] Zusaetzliche lackierbare Style-Teile im Hangar, inklusive KI, Profil und Pruefungen.
 - [x] Wetter, Wellen, Schaum, Gischt und physische Reaktion der Wasserflaechen; zaehe Lava mit Kruste.
+- [ ] Drehpunkt der zweiten Luftbremsklappe korrigieren (Nautil IX).
 - [ ] Weichere Eisreflexion.
 - [ ] Pruefungen, beide Builds, vollstaendige Dokumentation und letzter Push. Stand mit `git ls-remote origin "refs/heads/$(git branch --show-current)"` mit `git rev-parse HEAD` vergleichen.
 
@@ -85,3 +86,9 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 - Vorherige Sicherung `58a3ef6` bestaetigt. Das Lavabild bleibt der Untergrund. Ein eigenes periodisches Relief fuer Basaltschollen bringt unterschiedlich dicke, gefaltete Schichten und Seilstrukturen. Zufuhr, Spreizung, Strudel und Abkuehlung entscheiden, welche Fugen gluehen. Die Oberflaeche verschiebt sich auch vertikal. Die Gondeln schleudern je nach Hitze erkaltende Brocken und kleinere Glutfunken aus.
 - Vier Schmelze- und drei Lava-Tests sowie Typpruefung gruen. Magma-Inferno mit Silex V3 im Browser unter WebGL2 vor und nach Umbau, nach Abschwaechung der Fugen auch unter WebGPU ohne Shaderfehler. Keine Aenderung am Hitzeschild, Boostlimit oder an der festen Lavakruste der Strecke.
 - Naechster Schritt: Eis gezielt filtern, SSR auf Metall und Wasser nicht weichzeichnen. Referenzbild Frostspalt-Ring mit GPT-01 vor dem Filter aufgenommen.
+
+## Wiederaufnahme nach dem zweiten Reset
+
+- `arena` direkt ins gesicherte Projektroot geklont. PR #7 hat `_Codex-02` (`25383bc`) bereits in `_Codex` (`f790910`) integriert. Beide Baeume sind identisch. Neuer Zweig `_Codex-03` per Fast-forward auf diesen Merge gesetzt. `arena` und die alten Zweige bleiben stehen.
+- `HANDOFF.md` und die Fachregeln gelesen. `npm ci` und der Typecheck bestanden. Der erste vollstaendige Lauf von `npm run check` stoppt in den Unit-Checks: 289 gruen, 1 Fehler. Die aeussere Klappe von Nautil IX sitzt mit grosser Luftbremse 6 cm von ihrem Drehpunkt entfernt. Pod-Audit, Strecken und Relay dadurch noch nicht erreicht.
+- Als Naechstes den Drehpunkt der Doppelklappe reparieren, dann nur die Reflexionen auf Eis filtern. Alle drei Racer, Style-Teile und beide Fluidsysteme sind im wiederhergestellten Stand vorhanden.
