@@ -456,6 +456,45 @@ export class Particles {
     _c.copy(col).multiplyScalar(MOON_MOTE).multiply(shade);
     this.alpha.spawn(p, _v, 1.05 + Math.random() * 0.9, 0.08 + Math.random() * 0.1, 0.08, _c, _c, 0.8, 0, 0, STREAK);
   }
+  /** A bank peels a thin, fast sheet off its bow. The dense fragments travel
+   * ballistically; only the aerosol gets carried far downwind. */
+  bowSpray(p: THREE.Vector3, vel: THREE.Vector3, ox: number, oz: number, load: number,
+    wind: number, light: number, tint: THREE.Color = C_SPRAY) {
+    const speed = Math.hypot(vel.x,vel.z), run = Math.min(1.45,speed/105);
+    const impact = Math.min(1, Math.max(0, -vel.y/14));
+    const rate = Math.min(1.6,load*(0.43+0.66*run+0.47*impact)) * this.rateScale*this.amount;
+    if (!(rate > 0)) return;
+    const drift = this.windVelocity.value;
+    const count = (n: number) => Math.floor(n*rate+Math.random());
+    const side = Math.min(1.2, Math.max(0.72,1+(ox*vel.x+oz*vel.z)*0.009));
+    const burst = (2.95 + run*4.1 + 3.12*impact)*side;
+    _c.copy(tint).lerp(C_SPLASH,0.24).multiplyScalar(light);
+    _c2.copy(_c).multiplyScalar(0.68);
+    _c3.copy(_c).lerp(WHITE,0.22*light);
+    const emit = (distance: number, forward: number, lateral: number, up: number, gust: number) => {
+      // Distribute births over the last frame's sweep rather than one ball per frame.
+      const back = Math.random()*this.rateScale/60;
+      _p.set(p.x+ox*distance-vel.x*back,p.y+0.04+Math.random()*0.21,p.z+oz*distance-vel.z*back);
+      _v.set(forward*vel.x+ox*lateral+drift.x*gust,up,forward*vel.z+oz*lateral+drift.y*gust);
+    };
+    for (let i=count(2.61); i>0; i--) {
+      const u = Math.random();
+      emit(u*0.67,0.78+0.105*u,5+u*8,burst*(1.15-0.6*u),0.064);
+      this.alpha.spawn(_p,_v,0.36+0.25*u,0.36,1.63+u*1.03,_c3,_c2,0.62,1.9,15,0.93);
+    }
+    if (!this.fine) return;
+    for (let i=count(4.52+1.45*wind); i>0; i--) {
+      const u = Math.random(), spray = 0.58 + Math.random()*0.94;
+      emit(u*1.06,0.69+0.204*u,6.21+12.8*u,burst*spray,0.135);
+      const r = 0.057+Math.random()*0.133;
+      this.alpha.spawn(_p,_v,0.38+0.27*spray,r,r*0.5,_c3,_c,0.9,1.32,18,i%3 ? STREAK : DISC);
+    }
+    for (let i=count(0.93+0.85*wind); i>0; i--) {
+      emit(0.62,0.57,4.21+Math.random()*5.4,1.43+Math.random()*2.64,0.39);
+      this.alpha.spawn(_p,_v,1.06+Math.random()*0.68,0.94,4.76+2.86*wind,_c,_c2,0.157,2.97,-0.16,PUFF);
+    }
+  }
+
   /** Rooster tail of fine spray thrown up from a wet road – taller and denser with speed. */
   spray(p: THREE.Vector3, vel: THREE.Vector3, speed: number, alphaScale = 1, col: THREE.Color = C_SPRAY) {
     const want = Math.min(4, 0.7 + speed * 0.018) * this.amount * this.rateScale;

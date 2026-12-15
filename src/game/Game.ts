@@ -7,7 +7,7 @@ import { makeBeams } from './lights';
 import { makeHeatShields } from './heatShield';
 import { buildGroundTracks, trackLife, TrackLayer, TRACK_SAND_LIFE, type GroundTracks } from './groundTracks';
 import { DRIFT, surfaceWeather, WIND_DIR } from './terrainMaterial';
-import { SeaState } from './seaState';
+import { bankPressure, SeaState } from './seaState';
 import { DebrisPool } from './debris';
 import { DS, TUNNEL_SHOULDER, roadClimb, roadSurfaceAt, tunnelCeiling } from './trackBuilder';
 import { SURF, WORLD_GRIP, lensSpray, splashes, surfaceOf, surfacePalette, trackHasSurface, trackSplashes, type SurfaceDef } from './surfaces';
@@ -275,7 +275,9 @@ export class Game {
     // particles
     // (room in the soft pool: a powder field for the snow the pods plough up, a track with regolith for the fine moon dust)
     this.moonDusty = trackHasSurface(this.td.paths, 'regolith');
-    this.particles = new Particles(gfx.particles, (this.td.snow ? 1400 : 0) + moonDustRoom(this.moonDusty, gfx.shaderDetail ?? 1), gfx.shaderDetail ?? 1);
+    this.sprayTrack = trackSplashes(this.td.paths);
+    const sprayRoom = this.sprayTrack && gfx.shaderDetail > 0 ? 1900 : 0;
+    this.particles = new Particles(gfx.particles, sprayRoom + (this.td.snow ? 1400 : 0) + moonDustRoom(this.moonDusty, gfx.shaderDetail ?? 1), gfx.shaderDetail ?? 1);
     this.particles.initAmbient(theme.ambient, build.wind, Math.max(1, build.ambMax / 0.45), build.methane ? METHANE.rain : undefined);
     // 2026-11-23 (user): on Malastare it rains methane – green drops, wetness, spray, lightning and lens drops; the boost sets it alight
     if (build.methane) { this.methaneSpray = new THREE.Color(0.5, 0.72, 0.3); this.methaneFlame = new THREE.Color(METHANE.flame).multiplyScalar(1.25); this.sky.uniforms.flashCol.value.setRGB(...METHANE.flash); }
@@ -1017,7 +1019,7 @@ export class Game {
       }
       this.podWake(p, dist, sp);
       // Slide plume: the rear steps out and throws ground material (or spray) sideways + a few skid sparks
-      if (p.sliding && (p.isPlayer || (dist > 24 && dist < 120))) {
+      if (p.sliding && !surfaceOf(this.td.paths[p.path].samples[p.idx]?.surf).liquid && (p.isPlayer || (dist > 24 && dist < 120))) {
         this.particles.dust(this.tmpV.set(p.pos.x - Math.sin(p.yaw) * 3, p.groundY + 0.2, p.pos.z - Math.cos(p.yaw) * 3), p.vel, this.dustCol, 2, p.isPlayer ? 1.6 : 0.6);
         if (p.isPlayer && this.particles.chance(0.45)) this.particles.sparks(this.tmpV.set(p.pos.x, p.groundY + 0.3, p.pos.z), UP, p.vel, 2);
       }
@@ -1047,9 +1049,8 @@ export class Game {
     // Fresh powder flies up in a bow wave (particles.plough), in a trench only the light dust of the floor is left.
     const snowOn = (smp?.surf ?? 0) === SURF.powder && !!this.td.snow, plough = snowOn ? (1 - (p.snowPack ?? 0)) * Math.min(1.3, (p.snowDepth ?? 0) / 2) : 0;
     const powder = snowOn ? 0.5 + 1.5 * plough : 1;
-    const sfw = surfaceOf(smp?.surf), wk = sfw.liquid && sfw.liquid !== 'lava' && sfw.liquid !== 'methane' ? 'spray' : sfw.wake === 'spray' ? 'dust' : sfw.wake, wkCol = this.wakeColor(sfw);
+    const sfw = surfaceOf(smp?.surf), lake = splashes(sfw), wk = sfw.wake, wkCol = this.wakeColor(sfw);
     { // 2026-11-23 (user): spray reaches the lens without rain – from the player's own wake and from a pod close ahead (surfaces.ts)
-      const lake = splashes(sfw);
       if (lake || wet) for (const view of this.views) { // (every human's lens: its own wake, and a pod close ahead of it)
         const pl = view.pod, ax = p.pos.x - pl.pos.x, az = p.pos.z - pl.pos.z, fX = Math.sin(pl.yaw), fZ = Math.cos(pl.yaw);
         view.lensSplashIn = Math.max(view.lensSplashIn, lensSpray(lake, wet ? this.wet : 0, sp, p === pl ? null : ax * fX + az * fZ, ax * fZ - az * fX));
@@ -1065,7 +1066,16 @@ export class Game {
       this.tmpV2.set(p.vel.x + cyD * sg * 11, climb, p.vel.z - syD * sg * 11); // slight outward drift: the wakes pass left and right of the cockpit
       // Session 20: the wake shows what the pod is flying over – white spray on lakes, coloured dust on sand / snow / ash / mud,
       // glowing embers over lava, next to nothing on bare ice and metal decks
-      if (wet || wk === 'spray') this.particles.spray(this.tmpV, this.tmpV2, sp, (wet ? this.wet : 0.9) * (p.isPlayer ? 1 : 0.85) * near, wet && this.methaneSpray ? this.methaneSpray : undefined);
+      if (lake && !smp.gap && !p.zeroG) {
+        const field = this.world.water?.field;
+        const rise = field?.at(this.tmpV.x,this.tmpV.z) ?? 0;
+        const heave = (sg < 0 ? p.engYL : p.engYR) ?? 0;
+        const load = bankPressure(sp,p.pos.y-p.groundY-HOVER+heave-rise,p.boosting);
+        const aeration = field?.foamAt(this.tmpV.x,this.tmpV.z) ?? 0;
+        this.tmpV.y = (smp.lakeY ?? p.groundY) - 0.087 + rise;
+        const amount = load*(0.93+0.31*aeration)*near*(p.isPlayer ? 1 : 0.53);
+        this.particles.bowSpray(this.tmpV,p.vel,cyD*sg,-syD*sg,amount,this.sea.wind,this.snowLight,wkCol ?? undefined);
+      } else if (wet) this.particles.spray(this.tmpV, this.tmpV2, sp, this.wet * (p.isPlayer ? 1 : 0.85) * near, this.methaneSpray ?? undefined);
       else if (wk !== 'none') {
         const aW = (wkCol ? aD / Math.max(0.35, this.dustAmt) : aD) * powder;
         // 2026-12-05 – moon dust: over regolith the wake is fine grains and small billows that whirl round it (the two engine

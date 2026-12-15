@@ -66,3 +66,9 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 - Auf beiden dynamischen Stufen heben und senken sich die Seeflaechen. Fein: 97 statt 57 Spalten ueber Wasser, Zwischenzeilen alle 1 m; am Rand laeuft der Hub aus. Ohne lokales Feld bleiben Wind und Regen im Material sichtbar.
 - Typen, Texturtest, Harness-Build bestanden. Aquilaris im Browser: WebGL2 klar mit GPT-01 auf Fein und WebGPU Gewitter mit Nautil auf Stufe 1. Einzelbild mit sehr hellen Flaechen bei kleinem Renderziel, nicht wiederholt in den zwei Kontrollbildern ohne Kameraeffekte (SSR an/aus). Nach der Gischt nochmals pruefen.
 - Weiter: Schwall, Tropfen und Nebel statt gleichfoermiger Strahlen, dann Schmelze und Eisfilter.
+
+## Spritzwasser und Gischt
+
+- Vorheriger Wasser-Shader `69ce123` verifiziert. Die See-Gischt nutzt den lokalen Pegel und Luftanteil, die Hub- und Sinkgeschwindigkeit sowie den Fahrtwind. Kurze Schwaelle, einzelne Tropfen auf Flugbahnen und langsam verwehender Spruehnebel bleiben seitlich der Kapsel. Staub und Funken beim Driften auf Fluessigkeit entfernt. Auch trockener Methansee spritzt; nasse Strasse bleibt separat.
+- 14 Wassertests inklusive Partikelrichtungen und Lastabfall bestanden. Typcheck und erneutes Browserbild der Aquilaris-Verfolgung mit SSR, Linseneffekten und Gischt erfolgreich. Die hellen Flaechen im ersten Kontrollbild traten hier nicht auf. Bilder mit reduzierter Aufloesung, keine Hardware-FPS gemessen.
+- Als Naechstes: Lavastrom, Temperatur, Kruste und Auswurf, anschliessend Reflexionen auf Eis.

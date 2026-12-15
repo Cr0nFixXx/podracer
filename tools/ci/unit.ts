@@ -4189,6 +4189,22 @@ const dustRecords = (P: Particles, fn: () => void): DustRec[] => {
   return out;
 };
 const DUST_P = new GPU3.Vector3(10, 2, -5), DUST_V = new GPU3.Vector3(0, 0, 120), DUST_C = new GPU3.Color('#8a8c92');
+test('water: bow spray separates sheets, mist and ballistic droplets on each side', () => {
+  const pool = new Particles(1,0,1);
+  const records = (side: number, load: number) => dustRecords(pool, () => {
+    for (let i=0;i<45;i++) pool.bowSpray(DUST_P,DUST_V,side,0,load,0.9,1);
+  });
+  eq(records(1,0).length,0,'no contact');
+  for (const side of [-1,1]) {
+    const all = records(side,1);
+    ok(all.some(r => r.s1 > 3 && r.drag > 2 && r.style === PUFF), 'mist');
+    const drops = all.filter(r=>r.style===STREAK);
+    ok(drops.length > 16 && drops.every(r=>r.grav>9 && r.vy>0 && r.s1<0.18), 'water falls back');
+    ok(all.every(r=>r.vx*side>0 && r.vz>0), 'outward sheet and forward entrainment');
+    ok(records(side,0.34).length < 0.66*all.length, 'a lifted bank produces less spray');
+  }
+  pool.dispose();
+});
 /** `frames` frames of one engine's wake at 120 m/s */
 const moonWake = (P: Particles, frames: number, side = 1, k = 1, far = 0, veil = 1) => dustRecords(P, () => { P.setFrameDt(1 / 60); for (let f = 0; f < frames; f++) { P.alpha.update(1 / 60); P.moonDust(DUST_P, DUST_V, DUST_C, 120, 0.42, side, k, far, veil); } });
 const lumOf = (c: { r: number; g: number; b: number }) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b;
