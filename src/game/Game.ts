@@ -309,7 +309,7 @@ export class Game {
     }
 
     for (const v of this.views) this.withView(v, () => {
-      this.post = new PostFX(r, this.scene, this.camera, gfx, { rain: this.lensRainMax(gfx), flare: build.flare, sunShadow: this.sunShadow }); this.tintLens(); this.updateLens(0);
+      this.post = new PostFX(r, this.scene, this.camera, gfx, { rain: this.lensRainMax(gfx), flare: build.flare, sunShadow: this.sunShadow, lakes: !this.split && this.world.glossy.length > 0 }); this.tintLens(); this.updateLens(0);
       this.post.lens.sunColor?.value.set(theme.sunColor);
       this.audio = new AudioFX(this.profile.volume);
     });
@@ -1099,7 +1099,7 @@ export class Game {
   /** The post-processing chain built anew while the race runs. `ssr` = whether the scene pass keeps its reflection targets (not live). */
   private rebuildPost(g: GfxSettings, ssr: boolean) {
     const old = this.post; this.postSsr = ssr;
-    this.post = new PostFX(this.renderer, this.scene, this.camera, { ...g, ssr }, { rain: this.lensRainMax(g), flare: this.envBuild.flare, sunShadow: this.sunShadow }); this.tintLens(); this.updateLens(0);
+    this.post = new PostFX(this.renderer, this.scene, this.camera, { ...g, ssr }, { rain: this.lensRainMax(g), flare: this.envBuild.flare, sunShadow: this.sunShadow, lakes: !this.split && this.world.glossy.length > 0 }); this.tintLens(); this.updateLens(0);
     old.dispose(); // no async warm-up here: it would interleave with running frames and compile pipelines for the wrong target layout
     this.envDirty = true; // (the sun colour of the lens effects is set by the environment)
   }
@@ -1426,6 +1426,7 @@ export class Game {
       if (r2 && emitPod(r2, 4, 82, 0.85)) anyHaze = true;
       hz.strength.value += ((anyHaze ? 1 : 0) - hz.strength.value) * Math.min(1, dt * 6);
     }
+    post.mirror?.draw(this.camera, p, this.pods, this.td);
     post.render();
   }
 

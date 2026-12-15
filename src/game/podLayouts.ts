@@ -352,6 +352,24 @@ LAYOUTS.vanta = () => ({
   binders: [{ a: 0, b: 1 }, { a: 0, b: 1, zOff: -1.63 }], arcLoss: { bridge: [1] }, livery: 4,
 });
 
+LAYOUTS.codex = () => ({
+  engines: pair(spec(6.26, 1.27, 'compressor', 4, 26), 2.99, 0, 3.48),
+  cockpit: { hw: 1.102, len: 4.77, y: 1.26, z: -7.71, pilot: 1.29, topY: 1.76, far: 'fin' },
+  binders: MAIN, livery: 0,
+});
+
+LAYOUTS.vesper = () => ({
+  engines: pair(spec(7.56, 0.81, 'scythe', 3, 12, false), 2.58, 0.03, 3.65),
+  cockpit: { hw: 0.95, len: 3.68, y: 1.06, z: -6.59, pilot: 0.94, topY: 1.32, far: 'disc' },
+  binders: [{ a: 0, b: 1 }, { a: 0, b: 1, zOff: -2.31 }], arcLoss: { field: [1] }, livery: 1,
+});
+
+LAYOUTS.bastion = () => ({
+  engines: pair(spec(8.14, 1.21, 'stack', 5, 16, false), 2.78, -0.04, 4.23),
+  cockpit: { hw: 1.25, len: 3.88, y: 1.35, z: -6.52, pilot: 1.1, topY: 1.44, far: 'cage' },
+  binders: MAIN, livery: 3,
+});
+
 /** Layout of a pod. Every pod id needs its own entry – an unknown id is a bug (it used to build the Mandrel Ram silently). */
 export function podLayout(def: PodDef): PodLayout {
   const make = LAYOUTS[def.id];

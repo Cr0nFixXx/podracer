@@ -2,11 +2,12 @@ import { useEffect, useRef } from 'react';
 import { PODS, STAT_KEYS } from '../game/data';
 import { tuneTiers } from '../game/podKitParts';
 import { showroom, type PreviewLook } from '../game/showroom';
+import type { StyleSlot } from '../game/styleChoices';
 
-interface Props extends PreviewLook { health?: number; className?: string; autoRotate?: boolean; outside?: boolean }
+interface Props extends PreviewLook { health?: number; className?: string; autoRotate?: boolean; outside?: boolean; inspect?: StyleSlot }
 const frames = import.meta.glob<string>('../assets/lineup/*.webp', { eager: true, query: '?url', import: 'default' });
 
-export default function PodPreview({ podId, colors, pattern, finish, kit, tune, partColor, health = 100, className, autoRotate = true, outside = false }: Props) {
+export default function PodPreview({ podId, colors, pattern, finish, kit, tune, partColor, health = 100, className, autoRotate = true, outside = false, inspect }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const view = useRef<ReturnType<typeof showroom> | null>(null);
   const tiers = tuneTiers(tune);
@@ -14,7 +15,7 @@ export default function PodPreview({ podId, colors, pattern, finish, kit, tune, 
   const frame = frames[`../assets/lineup/${podId}.webp`];
   const stock = !!frame && pattern === undefined && !finish && colors.every((c, i) => c === def.colors[i])
     && !Object.values(kit ?? {}).some(Boolean) && !Object.values(tiers).some(Boolean);
-  const current = useRef({ look: { podId, colors, pattern, finish, kit, tune, partColor }, health, stock });
+  const current = useRef({ look: { podId, colors, pattern, finish, kit, tune, partColor }, health, stock, inspect });
   const key = `${podId}|${kit?.fins ?? 0}${kit?.intake ?? 0}${kit?.nozzle ?? 0}|${STAT_KEYS.map(k => tiers[k]).join('')}|${kit?.canopy ?? 0}${kit?.paint ? `|paint ${kit.paint}${kit.paint === 3 ? ' ' + (partColor ?? '') : ''}` : ''}`;
 
   useEffect(() => {
@@ -32,7 +33,8 @@ export default function PodPreview({ podId, colors, pattern, finish, kit, tune, 
       view.current = stage;
       try { await stage.start(retry); } catch { retry(); return; }
       if (live && stage === view.current) {
-        stage.show(current.current.look, current.current.stock); stage.damage(current.current.health);
+        stage.show(current.current.look, current.current.stock && !current.current.inspect); stage.damage(current.current.health);
+        if (current.current.inspect) stage.inspect(current.current.inspect);
       }
     };
     // Don't compile a renderer during a discarded mount, or before the menu can paint.
@@ -43,9 +45,13 @@ export default function PodPreview({ podId, colors, pattern, finish, kit, tune, 
   useEffect(() => {
     current.current.look = { podId, colors, pattern, finish, kit, tune, partColor };
     current.current.stock = stock;
-    if (ref.current?.dataset.driver) view.current?.show(current.current.look, stock && health === 100);
+    if (ref.current?.dataset.driver) view.current?.show(current.current.look, stock && !inspect && health === 100);
   }, [key, colors, pattern, finish, partColor, stock]); // geometry depends on the tuning tier, not every stat step
   useEffect(() => { current.current.health = health; view.current?.damage(health); }, [health]);
+  useEffect(() => {
+    current.current.inspect = inspect;
+    view.current?.inspect(inspect);
+  }, [inspect, podId]);
 
   return <div ref={ref} data-pod-look={key} className={`pod-preview ${className ?? ''}`} aria-label={`${def.name}, 3D-Ansicht`}>
     {frame && <img key={podId} alt="" fetchPriority="high" src={frame} draggable={false} className="factory-frame pointer-events-none absolute inset-0 h-full w-full object-contain"/>}

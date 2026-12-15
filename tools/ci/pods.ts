@@ -11,6 +11,7 @@
 import * as THREE from 'three';
 import fs from 'node:fs';
 import { PILOTS, PODS, STAT_KEYS, type PodDef } from '../../src/game/data';
+import { styleChoices } from '../../src/game/styleChoices';
 import { tuneTiers, NO_KIT, type KitSpec } from '../../src/game/podKitParts';
 import { podCollision, podEnvelope, HULL_SLAB } from '../../src/game/podDesigns';
 import { assembleHero, assembleRival, segFor } from '../../src/game/podAssembly';
@@ -162,7 +163,9 @@ for (const def of PODS) {
   // tolerances round the physics shapes and inside the Ultra budget; a Gegner with Style-Teile must not cost more than before the overhaul.
   let kitTris = 0, kitMeshes = 0, kitWide = -9, kitLow = -9, kitRival = 0;
   let kitTop = Math.max(hq.L.max.y, hq.R.max.y); // top of the engine sides over all outfits
-  for (const [ci, tier] of [[1, 1], [2, 2], [3, 2], [4, 2], [5, 2]] as const) {
+  const styles = Math.max(styleChoices.fins.length, styleChoices.intake.length, styleChoices.nozzle.length);
+  for (let ci = 1; ci < styles; ci++) {
+    const tier = ci === 1 ? 1 : 2;
     const kit: KitSpec = { fins: ci, intake: ci, nozzle: ci, tune: tuneTiers(Object.fromEntries(STAT_KEYS.map(k => [k, tier * 2]))) };
     const k = hero(def, 3, kit, clouds), kr = rival(def, 2, { ...kit, tune: NO_KIT.tune });
     kitTris = Math.max(kitTris, k.tris); kitMeshes = Math.max(kitMeshes, k.meshes); kitRival = Math.max(kitRival, kr.near.tris);

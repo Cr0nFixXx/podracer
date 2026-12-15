@@ -3,6 +3,7 @@ import { PODS } from './data';
 import { damageModel, partsDue } from './podDamage';
 import { podEnvelope } from './podDesigns';
 import { buildPodModel, type PodLook, type PodVisual } from './podModel';
+import type { StyleSlot } from './styleChoices';
 
 export interface PreviewLook extends PodLook { podId: string; colors: [string, string, string] }
 
@@ -78,6 +79,7 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
   let width = 0, height = 0, dragging = false, lastX = 0, lastY = 0, lastInput = 0, zoom = 1;
   const startAngle = outside ? -0.685 : -0.783;
   let angle = startAngle, pitch = outside ? 0.221 : 0.254;
+  let focus: [number, number] | undefined, pinned = false;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const resize = () => {
     width = Math.max(1, el.clientWidth); height = Math.max(1, el.clientHeight);
@@ -99,10 +101,10 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
       const u = (ca * x + sa * z) / depth, v = (cp * y - sp * pz) / depth;
       minX = Math.min(minX, u); maxX = Math.max(maxX, u); minY = Math.min(minY, v); maxY = Math.max(maxY, v);
     }
-    const gate = Math.max((maxX - minX) * height / width / (outside ? 0.907 : 0.85), (maxY - minY) / (outside ? 0.655 : 0.631), 0.165) / zoom;
+    const gate = Math.max((maxX - minX) * height / width / (outside ? 0.907 : 0.852), (maxY - minY) / (outside ? 0.655 : 0.656), 0.165) / zoom;
     camera.position.set(0, sp * d, cp * d); camera.lookAt(0, 0, 0);
     camera.fov = T.MathUtils.radToDeg(2 * Math.atan(gate / 2));
-    camera.setViewOffset(width, height, height * (minX + maxX) / (2 * gate), -height * ((minY + maxY) / (2 * gate) + (outside ? 0 : 0.002)), width, height);
+    camera.setViewOffset(width, height, height * (minX + maxX) / (2 * gate) - (outside ? 0 : width * 0.039), -height * (minY + maxY) / (2 * gate), width, height);
     shadows.rotation.y = yaw;
     pod.group.rotation.set(0, yaw, bank, 'YXZ');
     pod.group.position.y = Math.sin(t * 1.65) * 0.068;
@@ -117,14 +119,19 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
     if (!pod || document.hidden || (!dirty && (!live || now - prev < 20))) return;
     const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
     if (live) tick += dt;
-    if (live && !outside && !dragging && now - lastInput > 2800) angle += dt * 0.192;
+    if (focus) {
+      const ease = live ? 1 - Math.exp(-dt*9.5) : 1;
+      angle += (focus[0] - angle)*ease;
+      pitch += (focus[1] - pitch)*ease;
+      if (Math.abs(focus[0]-angle) + Math.abs(focus[1]-pitch) < 0.001) focus = undefined;
+    } else if (live && !pinned && !outside && !dragging && now - lastInput > 3100) angle += dt * 0.192;
     pose(tick); renderer.render(scene, camera);
     if (dirty) { el.dataset.rendered = id; dirty = false; }
   };
   const events = new AbortController(), { signal } = events;
   el.addEventListener('pointerdown', e => {
     if (e.button !== 0) return;
-    dragging = true; lastX = e.clientX; lastY = e.clientY; el.setPointerCapture(e.pointerId);
+    dragging = true; focus = undefined; lastX = e.clientX; lastY = e.clientY; el.setPointerCapture(e.pointerId);
   }, { signal });
   el.addEventListener('pointermove', e => {
     if (!dragging) return;
@@ -139,7 +146,7 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
     e.preventDefault(); zoom = T.MathUtils.clamp(zoom * Math.exp(-T.MathUtils.clamp(e.deltaY, -180, 180) * 0.0012), 0.69, outside ? 1.4 : 2.6);
     lastInput = performance.now(); dirty = true;
   }, { signal, passive: false });
-  el.addEventListener('dblclick', () => { zoom = 1; pitch = outside ? 0.221 : 0.254; angle = startAngle; dirty = true; }, { signal });
+  el.addEventListener('dblclick', () => { zoom = 1; focus = undefined; pitch = outside ? 0.221 : 0.254; angle = startAngle; dirty = true; }, { signal });
 
   return {
     async start(lost: () => void) {
@@ -161,7 +168,7 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
     show(look: PreviewLook, stock = false) {
       if (pod) { scene.remove(pod.group); pod.dispose(); pod = undefined; }
       activate = undefined;
-      if (id !== look.podId) { zoom = 1; angle = startAngle; pitch = outside ? 0.221 : 0.254; }
+      if (id !== look.podId) { zoom = 1; angle = startAngle; pitch = outside ? 0.221 : 0.254; focus = undefined; }
       id = look.podId;
       // CPU rasterizers can take seconds to compile dozens of PBR pipelines. Keep the exact factory
       // frame until the user rotates, zooms, damages or customises the pod. Never flatten a custom build.
@@ -184,6 +191,19 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
       });
       patches[2].scale.set(4.35, 6.91, 1); patches[2].position.set(-0.33, y - 0.817, env.cockpit.z + 0.6);
       dirty = true;
+    },
+    inspect(slot?: StyleSlot) {
+      if (outside) return;
+      pinned = !!slot;
+      if (!slot) { focus = undefined; return; }
+      activate?.();
+      const views: Record<StyleSlot, [number, number]> = {
+        intake: [-0.471, 0.213], nozzle: [-2.462, 0.325], fins: [-1.091, 0.39], canopy: [-2.335, 0.458],
+      };
+      const [target, y] = views[slot];
+      const turn = Math.PI*2;
+      focus = [target + Math.round((angle - target) / turn)*turn, y];
+      lastInput = performance.now(); dirty = true;
     },
     damage(hp: number) {
       health = hp; if (hp !== 100) activate?.();

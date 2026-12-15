@@ -111,7 +111,7 @@ test('cockpit height: the strobe light stays on the visible cockpit, above the p
 });
 
 // ------------------------------------------------------------------ Session 20 / Phase 3: four new racers
-const NEW_PODS = ['cyclone', 'halo', 'manta', 'volt', 'kestrel', 'vanta'];
+const NEW_PODS = ['cyclone', 'halo', 'manta', 'volt', 'kestrel', 'vanta', 'codex', 'vesper', 'bastion'];
 const podById = (id: string) => { const p = PODS.find(x => x.id === id); if (!p) throw new Error(`pod "${id}" is not in PODS`); return p; };
 test('new racers: each has their own pilot, engine, cockpit and damage model', () => {
   for (const id of NEW_PODS) {
@@ -119,8 +119,8 @@ test('new racers: each has their own pilot, engine, cockpit and damage model', (
     ok(PILOTS.some(x => x.id === p.pilotId), `${id}: pilot "${p.pilotId}" is not in PILOTS`);
     eq(PODS.filter(x => x.pilotId === p.pilotId).length, 1, `${id}: pods sharing its pilot`);
   }
-  eq(PODS.length, 16, 'pods');
-  for (const id of ['kestrel', 'vanta']) {
+  eq(PODS.length, 19, 'pods');
+  for (const id of ['kestrel', 'vanta', 'codex', 'vesper', 'bastion']) {
     const layout = podLayout(podById(id));
     eq(layout.cockpit.design, id, 'independent cockpit');
     eq(PODS.filter(p => podLayout(p).engines[0].spec.style === layout.engines[0].spec.style).length, 1, 'unique turbine');
@@ -205,12 +205,14 @@ test('kit: Werk (no Style-Teil, no tuning) adds nothing', () => { for (const p o
 test('kit: every Style-Teil choice adds parts of its own on every engine style', () => {
   for (const p of PODS) for (const slot of ['fins', 'intake', 'nozzle'] as const) {
     const s = podLayout(p).engines[0].spec, seen = new Set<string>();
-    for (let c = 1; c <= 5; c++) {
+    const count = KIT_SLOTS.find(s => s.key === slot)!.choices.length;
+    eq(count, 9, `${p.id}: factory and eight choices for ${slot}`);
+    for (let c = 1; c < count; c++) {
       ok(kitSize(s, { ...NO_KIT, [slot]: c }) > 0, `${p.id}: ${slot} ${c} adds nothing`);
       if (c > 3) ok(paintedTris(engineKit(s, 28, { ...NO_KIT, paint: 3, [slot]: c }), 4) > 0, `${p.id}: unpainted ${slot} ${c}`);
       seen.add(kitPrint(s, { ...NO_KIT, [slot]: c }));
     }
-    eq(seen.size, 5, `${p.id}: different ${slot} choices`);
+    eq(seen.size, count - 1, `${p.id}: different ${slot} choices`);
   }
 });
 test('kit: every tuning value shows a part at tier 1 and more at tier 2 on every engine style', () => {
@@ -250,10 +252,28 @@ test('kit paint: choice and colour survive saving – 0 … 3 and a hex colour; 
   eq(sanitizeCustom({ partColor: 'red' as never }, base).partColor, undefined, 'a colour that is no hex colour:');
   ok(KIT_SLOTS.some(sl => sl.key === 'paint' && sl.choices.length === 4), 'the hangar lists no paint choice for the parts');
 });
-test('kit: Gegner get their Style-Teile from a seeded draw (same seed = same parts, every value 0..5)', () => {
-  eq(rivalKit(42), rivalKit(42)); const seen = new Set<number>();
-  for (let s = 0; s < 60; s++) { const k = rivalKit(s); for (const v of [k.fins, k.intake, k.nozzle, k.canopy]) { ok(Number.isInteger(v) && v >= 0 && v <= 5, `seed ${s}: ${v}`); seen.add(v); } }
-  eq(seen.size, 6, 'values ever drawn');
+test('kit: Gegner draw every choice 0..8 from a stable seed for every slot', () => {
+  eq(rivalKit(42), rivalKit(42));
+  for (const slot of ['fins', 'intake', 'nozzle', 'canopy'] as const) {
+    const count = KIT_SLOTS.find(s => s.key === slot)!.choices.length, seen = new Set<number>();
+    for (let s = 0; s < 160; s++) {
+      const v = rivalKit(s)[slot];
+      ok(Number.isInteger(v) && v >= 0 && v < count, `seed ${s}: ${v}`); seen.add(v);
+    }
+    eq(seen.size, count, `${slot}: values ever drawn`);
+  }
+});
+test('kit: new mixed outfits survive sanitizing and the online seat, without changing stats', () => {
+  const factory = defaultProfile().custom;
+  for (const id of ['codex', 'vesper', 'bastion', 'manta']) {
+    const kit = { fins: 6, intake: 7, nozzle: 8, canopy: 8, paint: 3 };
+    const saved = sanitizeCustom({ ...factory[id], kit, partColor: '#e12a8c' }, factory[id]);
+    eq(saved.kit, kit, id);
+    const seat = cleanSeat(1, { podId: id, custom: saved, ready: true, name: 'Test' }, factory[id]);
+    eq(seat.custom.kit, kit, `${id}: transmitted`);
+    eq(seat.custom.partColor, '#e12a8c');
+    eq(effectiveStats(id, saved), effectiveStats(id, factory[id]));
+  }
 });
 
 // ------------------------------------------------------------------ who races: Gegner draw (game) and the CI grid
@@ -661,9 +681,9 @@ const store = new Map<string, string>();
 const V1 = 'podracer-profile-v1', V2 = 'podracer-profile-v2';
 const saved = (key: string, data: unknown) => { store.clear(); store.set(key, JSON.stringify(data)); };
 
-test('profile: a new pilot starts in the Kestrel with a custom entry for each racer', () => {
+test('profile: a new pilot starts in the CODEX-01 with a custom entry for each racer', () => {
   store.clear(); const p = loadProfile();
-  eq(p.podId, 'kestrel'); eq(Object.keys(p.custom).sort(), PODS.map(x => x.id).sort());
+  eq(p.podId, 'codex'); eq(Object.keys(p.custom).sort(), PODS.map(x => x.id).sort());
 });
 test('profile: a save of the old v1 key is imported (pod choice, colours and tuning survive)', () => {
   saved(V1, { podId: 'mavik', custom: { mavik: { colors: ['#112233', '#445566', '#778899'], tuning: { topSpeed: 3 } } } });
@@ -697,7 +717,7 @@ test('profile: a broken colour falls back to that pod\'s own colour', () => {
 });
 test('profile: Style-Teile are clamped into range; a save without them means Werk', () => {
   saved(V2, { podId: 'aurora', custom: { aurora: { colors: PODS[0].colors, tuning: {}, kit: { fins: 9, intake: -2, nozzle: 2.4, canopy: 'x' } } } });
-  const p = loadProfile(); eq(p.custom.aurora.kit, { fins: 5, intake: 0, nozzle: 2, canopy: 0, paint: 0 }, '(a save from before the part paint has no paint: Werk)'); eq(p.custom.brute.kit, undefined, 'pod without saved parts');
+  const p = loadProfile(); eq(p.custom.aurora.kit, { fins: 8, intake: 0, nozzle: 2, canopy: 0, paint: 0 }, '(a save from before the part paint has no paint: Werk)'); eq(p.custom.brute.kit, undefined, 'pod without saved parts');
 });
 test('profile: the rival count is clamped to 0..10', () => {
   saved(V2, { race: { opponents: 99 } }); eq(loadProfile().race.opponents, 10);

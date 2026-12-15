@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { braidNormal, carbonTexture, hazardTexture, hullTextures, interiorTextures } from './podTextures';
 import type { MatKey } from './podKit';
+import type { styleChoices } from './styleChoices';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
@@ -194,7 +195,7 @@ function boltLook(f: any, y: any, t: any): [any, any] {
   // Session 17: finer and several at once – a hair-thin core plus four thin arcs that wander independently across the ribbon and
   // flicker on and off on their own; bright pulses still race from engine to engine.
   const c = y.mul(2).sub(1), ac = oneMinus(abs(c));
-  const core = pow(ac, 26.0).mul(0.85), halo = pow(ac, 2.6).mul(0.13);
+  const core = pow(ac, 17.0).mul(0.92), halo = pow(ac, 2.9).mul(0.36);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let arcs: any = float(0.0);
   const A: [number, number, number, number, number][] = [[21, 33, 47, 58, 0.5], [17, -41, 61, 77, 0.62], [29, 52, 39, -66, 0.72], [13, -27, 71, 93, 0.8]];
@@ -205,7 +206,7 @@ function boltLook(f: any, y: any, t: any): [any, any] {
   });
   const pulse = pow(sin(f.mul(9.0).sub(t.mul(24.0))).mul(0.5).add(0.5), 6.0).mul(0.8);
   const ends = smoothstep(0.0, 0.05, f).mul(ssInv(1.0, 0.95, f));
-  return [clamp(core.add(arcs).mul(0.9), 0.0, 1.0), core.add(halo).add(arcs.mul(0.95)).mul(pulse.add(0.75)).mul(ends)];
+  return [clamp(core.add(arcs.mul(0.71)).mul(0.73), 0.0, 1.0), core.add(halo).add(arcs.mul(0.95)).mul(pulse.add(0.75)).mul(ends)];
 }
 
 export function sharedOpponentBinderMaterial() {
@@ -250,10 +251,11 @@ export function sharedPodMaterials(texSize: number) {
   return m;
 }
 
-/** All six canopy tints share the shader; only colour, opacity, metalness and roughness vary. */
-const CANOPY: [string, number, number, number][] = [
+/** All canopy tints share the shader; only colour, opacity, metalness and roughness vary. */
+const CANOPY: [string, number, number, number][] & { length: typeof styleChoices.canopy.length } = [
   ['#9fd4ff', 0.28, 0.1, 0.12], ['#20262e', 0.62, 0.2, 0.16], ['#ffab3d', 0.42, 0.15, 0.12],
   ['#dfe9f2', 0.86, 1.0, 0.05], ['#13cfeb', 0.65, 0.62, 0.095], ['#8b41c6', 0.61, 0.42, 0.13],
+  ['#1eb999', 0.63, 0.37, 0.108], ['#bb1736', 0.71, 0.54, 0.104], ['#ffcb64', 0.78, 0.91, 0.069],
 ];
 const canopyCache: (THREE.MeshStandardMaterial | undefined)[] = [];
 export function canopyGlass(tint: number) {

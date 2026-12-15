@@ -111,6 +111,24 @@ body.pad-nav .pad-legend { display: block; }
 .offline-note { display: none; position: absolute; bottom: 16%; right: 8%; color: #ffffffe0; text-shadow: 0 1px 3px #120e08; font-size: 13px; }
 .pod-preview[data-driver="offline"] .offline-note { display: block; }
 .pod-preview[data-rendered] canvas { animation: pod-in .24s ease-out both; }
+.style-options button {
+  border: 1px solid #4b4339; color: #ded9d3; padding: 3px 9px; font-size: 12px; font-weight: 600;
+  white-space: nowrap; transition: background-color .16s, border-color .16s, color .16s;
+}
+.style-options button[data-slot] {
+  padding: 3px 8px 5px; color: #bfb7ac; text-align: left; border: none; border-bottom: 2px solid #524530;
+}
+.style-options button[data-slot][aria-pressed=true] { background: linear-gradient(0deg, #ffb41428, transparent); }
+.style-options button[data-kit] svg { opacity: .83; }
+.style-options button[data-kit^="paint:"] { padding-inline: 6px; }
+.style-options button:hover { border-color: #d19f55; color: #ffe6ad; background-color: #ffca5011; }
+.style-options button[aria-pressed=true] { color: #ffdc72; background: #ffba1820; border-color: #ffca50; }
+.style-options [data-part-color] button { padding: 0; border-color: #151410; }
+.style-options [data-part-color] button[aria-pressed=true] { border-color: white; transform: scale(1.1); }
+.glass-sample {
+  width: 26px; height: 12px; border-radius: 68% 35% 2px 1px;
+  background-image: linear-gradient(125deg,#0007,transparent 46%,#fff9 49%,transparent 61%,#0006);
+}
 .quick-select { bottom: 7.6%; left: 66.5%; transform: translateX(-50%); animation: reveal-menu .7s .16s both; }
 .quick-select button { transform: skew(-9deg); width: 40px; height: 38px; }
 .quick-select button svg { width: 23px; height: 23px; stroke-width: 2.1; }

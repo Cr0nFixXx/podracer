@@ -105,7 +105,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
   const texSize = texRes >= 2048 && !isOpponent ? 2048 : 1024;
   const fin = opts?.finish ?? 0;
   const kit: KitSpec = { fins: opts?.kit?.fins ?? 0, intake: opts?.kit?.intake ?? 0, nozzle: opts?.kit?.nozzle ?? 0, tune: tuneTiers(opts?.tune), paint: opts?.kit?.paint ?? 0 };
-  // the canopy tint is a Style-Teil too: one of four shared glass materials (same shader, no extra pipeline)
+  // Shared canopy materials use the same shader, without an extra pipeline per tint.
   const shared: Record<string, THREE.Material> = { ...(sharedPodMaterials(texSize) as Record<string, THREE.Material>), glass: canopyGlass(opts?.kit?.canopy ?? 0) };
   const glowCol = new THREE.Color(colors[2]);
   const pilot = PILOTS.find(p => p.id === def.pilotId) ?? PILOTS[0];

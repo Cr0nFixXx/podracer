@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { detailKindForTheme, detailNormalTexture, macroTexture, type TexSet } from './textures';
+import { deposits, patches } from './groundSampling';
 import type { WaveLook } from './waterDeck';
 import type { LavaLook } from './lavaDeck';
 
@@ -8,7 +9,7 @@ import type { LavaLook } from './lavaDeck';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
 const {
-  abs, attribute, cameraPosition, clamp, color, cos, cross, dot, float, floor, fract, length, max, mix, normalWorld, normalize, oneMinus, positionGeometry,
+  abs, attribute, cameraPosition, clamp, color, cos, cross, dot, float, floor, fract, fwidth, length, max, mix, normalWorld, normalize, oneMinus, positionGeometry,
   positionLocal, positionView, positionWorld, select, sin, smoothstep, step, texture, time, transformNormalToView, uniform, uv, vec2, vec3, vertexColor,
 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -59,8 +60,13 @@ export const layersFor = (id: string): TerrainLayers => LAYERS[id] ?? { gravel: 
 export function strataTint(def: StrataDef | null | undefined): N {
   if (!def) return vec3(1);
   const wp = positionWorld; const m = macroTexture();
-  const warp = texture(m, wp.xz.mul(1 / 180)).r.mul(1.65).add(texture(m, wp.xz.mul(1 / 46)).g.mul(0.38));
-  const yBand = wp.y.div(def.band).add(warp);
+  const ridge = texture(m, wp.xz.mul(1 / 180));
+  const fault = texture(m, wp.xz.add(wp.y.mul(vec2(0.33, -0.46))).mul(1 / 47));
+  const warp = ridge.r.mul(1.65).add(fault.g.mul(0.38));
+  // Vary bed thickness along a cliff. Subpixel layers fade into the matrix
+  // rather than crawling along the distant skyline.
+  const altitude = wp.y.div(def.band);
+  const yBand = altitude.add(warp).add(sin(altitude.mul(1.627).add(ridge.g.mul(3.4))).mul(0.191)).add(fault.r.sub(0.5).mul(0.197));
   const b = fract(yBand);
   const cols = def.c.map(c => vec3(c[0], c[1], c[2]));
   let t = mix(cols[0], cols[1], smoothstep(0.2, 0.27, b));
@@ -68,8 +74,12 @@ export function strataTint(def: StrataDef | null | undefined): N {
   if (cols[3]) t = mix(t, cols[3], smoothstep(0.76, 0.83, b));
   const seam1 = oneMinus(smoothstep(0.0, 0.024, abs(b.sub(0.49)))).mul(0.3);
   const seam2 = oneMinus(smoothstep(0.0, 0.018, abs(b.sub(0.79)))).mul(0.2);
-  t = t.mul(oneMinus(max(seam1, seam2)));
-  return mix(vec3(1), t, def.amount);
+  const narrow = abs(fract(yBand.mul(4.31).add(fault.r.mul(0.45))).sub(0.5));
+  const visible = ssInv(0.14, 0.022, fwidth(yBand));
+  const breakUp = smoothstep(0.29, 0.697, fault.b);
+  const crumb = ssInv(0.093, 0.009, narrow).mul(0.327).mul(visible).mul(breakUp);
+  t = t.mul(oneMinus(max(seam1, seam2).mul(visible))).mul(oneMinus(crumb));
+  return mix(vec3(1), t, float(def.amount).mul(ridge.g.mul(0.552).add(0.619)));
 }
 
 export function cloudShade(amount: number): N {
@@ -85,7 +95,7 @@ export function cloudShade(amount: number): N {
  *  wanders as the camera moves, and it needs no emissive term. Returns the mask of the grains (0 … 1) and their tilt in tangent
  *  space (x, y). Grains are `1 / GLINT_CELLS` m apart and fade out where one is smaller than a pixel (30 m).
  *  A grain is deliberately rough enough to sit outside the SSR mirror gate: reflections stay on puddles, ice and metal. */
-export const GLINT_CELLS = 22, GLINT_ROUGH = 0.44;
+export const GLINT_CELLS = 22, GLINT_ROUGH = 0.59;
 /** Glint grains on the land beside the track, by world (the ground layer of `terrainMaterial`): sand, snow, moon dust, crystal dust,
  *  volcanic glass. The surfaces of the track carry their own amount (`SurfaceDef.tex.glint`). */
 export const TERRAIN_GLINT: Record<string, number> = { desert: 0.6, mesa: 0.55, ice: 0.9, oovo: 0.55, crystal: 0.6, lava: 0.25, aquilaris: 0.4 };
@@ -95,7 +105,9 @@ export function glintGrains(wxz: N, dist: N): { m: N; tilt: N } {
   const h1 = fract(sin(dot(cm, vec2(12.9898, 78.233))).mul(43758.5453)), h2 = fract(sin(dot(cm, vec2(39.346, 11.135))).mul(24634.6345));
   const h3 = fract(h1.mul(91.7).add(h2.mul(17.3)));
   const grain = step(0.92, h1).mul(oneMinus(smoothstep(0.13, 0.28, length(f)))); // sparse, small grains – no glitter carpet
-  return { m: grain.mul(ssInv(24.0, 7.0, dist)).mul(0.68), tilt: vec2(h2, h3).mul(2).sub(1).mul(0.4) };
+  const pixel = fwidth(gp);
+  const resolved = ssInv(0.57, 0.19, max(pixel.x, pixel.y));
+  return { m: grain.mul(resolved).mul(ssInv(16.0, 4.0, dist)).mul(0.46), tilt: vec2(h2, h3).mul(2).sub(1).mul(0.21) };
 }
 
 /** 2026-12-05 – drifting sand: the wind drives thin veils of grains over loose ground – soft wisps that snake along the wind, in two
@@ -148,30 +160,31 @@ export function terrainMaterial(o: TerrainMatOpts) {
   const sp = attribute('aSplat', 'vec4');
   const uvG = uv().mul(o.groundScale ?? 1); const m = macroTexture();
   const mv = texture(m, uv().mul(0.0931)).r.mul(0.6).add(texture(m, uv().mul(0.0217).add(0.37)).g.mul(0.4));
-  const gT = texture(o.ground.map, uvG), gNT = texture(o.ground.normalMap, uvG);
-  // A second, rotated ground sample with its own normal. It covers the identical square repeat without a third texture set.
-  const altG = vec2(uvG.x.mul(0.417).add(uvG.y.mul(0.139)), uvG.y.mul(0.403).sub(uvG.x.mul(0.072))).add(vec2(0.271, 0.593));
-  const gT2 = texture(o.ground.map, altG), gNT2 = texture(o.ground.normalMap, altG);
-  const gBreak = smoothstep(0.18, 0.76, mv.mul(0.72).add(0.14));
-  const gAlt = gBreak.mul(0.62);
-  const gAlb = mix(gT.rgb, gT2.rgb, gAlt), gNrm = mix(gNT, gNT2, gAlt.mul(0.64));
-  const uvR = wp.xz.mul(1 / 7.2); const rT = texture(o.gravel.map, uvR), rNT = texture(o.gravel.normalMap, uvR);
-  const uvB = wp.xz.mul(1 / 17.5); const bT = texture(o.basin.map, uvB), bNT = texture(o.basin.normalMap, uvB);
-  const ts = o.rockScale ?? 1 / 25;
+  const kind = detailKindForTheme(o.themeId);
+  const warp = texture(m, wp.xz.mul(1 / 76)).rg.sub(0.5);
+  const ground = patches(uvG.add(warp.mul(0.146)), 0.426).sample(o.ground);
+  const gT = ground.albedo, gNrm = ground.normal;
+  const dust = deposits(m, wp.xz, kind, gT.a, float(0.951));
+  const bed = wp.xz.add(warp.mul(3.78)).add(dust.drift.mul(1.144));
+  const uvR = bed.mul(1 / 7.2); const rT = texture(o.gravel.map, uvR), rNT = texture(o.gravel.normalMap, uvR);
+  const basin = patches(bed.mul(1 / 17.5), 0.68).sample(o.basin);
+  const bT = basin.albedo, bNT = basin.normal;
+  const ts = o.rockScale ?? 1 / 19;
   // Smooth continuous bi-planar rock blend (no hard 45° select() mipmap discontinuity!)
   const wx = nW.x.mul(nW.x), wz = nW.z.mul(nW.z); const invSw = float(1.0).div(wx.add(wz).add(1e-4));
   const bx = wx.mul(invSw), bz = wz.mul(invSw);
-  const uvKx = wp.zy.mul(ts), uvKz = wp.xy.mul(ts);
+  const rockWarp = texture(m, wp.xz.add(wp.y.mul(0.571)).mul(1/139)).rg.sub(0.5);
+  const uvKx = wp.zy.mul(ts).add(rockWarp.mul(0.57)), uvKz = wp.xy.mul(ts).sub(rockWarp.mul(0.631));
   const kT = texture(o.rock.map, uvKx).mul(bx).add(texture(o.rock.map, uvKz).mul(bz));
   const kNT = texture(o.rock.normalMap, uvKx).mul(bx).add(texture(o.rock.normalMap, uvKz).mul(bz));
 
-  const dTex = detailNormalTexture(detailKindForTheme(o.themeId));
-  const detMid = texture(dTex, wp.xz.mul(1 / 9.5));
-  const detFine = texture(dTex, wp.xz.mul(1 / 1.75));
+  const dTex = detailNormalTexture(kind);
+  const detMid = texture(dTex, wp.xz.mul(1 / 9.5).add(warp.mul(0.35)));
+  const detFine = texture(dTex, wp.xz.mul(1 / 1.75).add(dust.drift.mul(0.25)));
   const midF = float(o.bump ? 0.48 : 0).mul(ssInv(210.0, 26.0, dist));
   const microF = float(o.bump ? 0.58 : 0).mul(ssInv(50.0, 6.0, dist));
 
-  const gC = gAlb.mul(mix(float(0.72), float(1.24), mv));
+  const gC = gT.rgb.mul(mix(float(0.71), float(1.19), mv)).mul(dust.tone);
   const rC = rT.rgb.mul(mix(float(0.84), float(1.14), mv));
   const bC = bT.rgb.mul(mix(float(0.88), float(1.1), mv));
   let kC: N = kT.rgb.mul(strataTint(o.strata));
@@ -182,7 +195,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
     ledgeW = ssInv(0.46, 0.2, slope).mul(smoothstep(0.32, 0.68, kT.a.add(mv.mul(0.25)))).mul(o.layers.ledgeAmt!);
     kC = mix(kC, color(o.layers.ledgeColor).mul(mix(float(0.85), float(1.1), mv)), ledgeW);
   }
-  const wG = smoothstep(0.34, 0.64, sp.x.add(rT.a.sub(gT.a).mul(0.72)));
+  const wG = smoothstep(0.34, 0.64, sp.x.add(rT.a.sub(gT.a).mul(0.72)).add(dust.bed.mul(0.297)));
   const wB = smoothstep(0.38, 0.6, sp.y.add(bT.a.sub(0.5).mul(0.28)).add(mv.sub(0.5).mul(0.24))).mul(ssInv(0.2, 0.06, slope));
   // Rock by steepness. `sp.w` = the slope of the steepest face that meets in the vertex (terrain.ts): a steep face is rock in all its
   // corners, also where the vertex normal is flat (foot and rim of a low cliff) – read from the normal alone, such faces ran out
@@ -192,7 +205,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
   let col: N = mix(mix(mix(gC, rC, wG), bC, wB), kC, wK);
   // Large patches drift from warm dry ground to dark, mineral-rich soil. No extra texture read.
   const tintShift = mv.sub(0.5).mul(0.13);
-  const patchy = smoothstep(0.2, 0.8, gBreak.add(mv.sub(0.5).mul(0.22)));
+  const patchy = smoothstep(0.22, 0.74, dust.bed.add(mv.sub(0.5).mul(0.22)));
   col = col.mul(vec3(float(1).add(tintShift), float(1).add(tintShift.mul(0.27)), float(1).sub(tintShift.mul(0.62))));
   col = mix(col, col.mul(vec3(0.88, 0.87, 0.83)), patchy.mul(0.18).mul(oneMinus(wK)));
   // glint grains (2026-12-05): on the loose ground only – not on rock, gravel or a basin
@@ -234,6 +247,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
     let nxy: N = n.xy.mul(nFade).add(midN).add(fineN);
     if (veil) nxy = nxy.mul(oneMinus(veil.mul(0.55))); // (a veil is smooth: it hides the grain of the ground under it)
     if (glint) nxy = mix(nxy, glint.tilt, glint.m);
+    if (o.layers.basinRough < 0.3) nxy = nxy.mul(oneMinus(wB.mul(0.942)));
     mat.normalNode = xzNormalToView(nW, nxy, max(n.z, float(0.35)));
   }
 
@@ -241,6 +255,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
   let rough: N = mix(mix(mix(gNrm.a, rNT.a, wG), bR, wB), mix(kNT.a, float(0.76), ledgeW), wK)
     .mul(mix(float(0.92), float(1.08), mv));
   if (o.layers.crestRough !== undefined) rough = mix(rough, float(o.layers.crestRough), clamp(sp.z, 0.0, 1.0).mul(0.45));
+  rough = max(rough, oneMinus(wB).mul(float(0.621).add(dust.bed.mul(0.163))));
   if (wy > -1e8 && o.themeId !== 'lava') rough = mix(rough, float(0.21), wetShore.mul(0.7));
   // Distance specular anti-aliasing: glossy frozen lakes & swamps smoothly widen roughness with distance
   rough = mix(rough, max(rough, float(0.42)), smoothstep(45.0, 240.0, dist));
@@ -249,7 +264,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
   if (o.layers.basinMetal > 0) mat.metalnessNode = wB.mul(o.layers.basinMetal);
 
   let em: N = null;
-  if (o.ground.emissiveMap) em = texture(o.ground.emissiveMap, uvG).rgb.mul(color(o.emissive ?? '#ffffff')).mul(o.emissiveIntensity ?? 1.05).mul(oneMinus(wK));
+  if (ground.emission) em = ground.emission.mul(color(o.emissive ?? '#ffffff')).mul(o.emissiveIntensity ?? 1.05).mul(oneMinus(wK));
   if (o.layers.basinEmissive) {
     const pulse = sin(time.mul(1.4).add(wp.x.mul(0.04))).mul(0.1).add(0.92);
     const be = color(o.layers.basinEmissive).mul(ssInv(0.32, 0.1, bT.a)).mul(1.85).mul(pulse).mul(wB);
@@ -346,11 +361,16 @@ export function waterMaterial(themeId: string, normTex: THREE.Texture, cloud: nu
   const nFade = ssInv(520.0, 30.0, dist);
   const n1 = texture(normTex, wp.mul(1 / 38).add(vec2(time.mul(0.018), time.mul(0.012)))).xy.mul(2).sub(1);
   const n2 = texture(normTex, wp.mul(1 / 15).sub(vec2(time.mul(0.024), time.mul(-0.018)))).xy.mul(2).sub(1);
-  let wxy: N = n1.mul(0.48).add(n2.mul(0.36).mul(ssInv(180.0, 20.0, dist))).mul(nFade).mul(look ? look.calm : 1);
+  const calm = look ? look.calm : 0.89;
+  // Let broad waves and wakes bend the reflected image. Fade ripples before
+  // the normal changes appreciably within a single pixel.
+  const pixels = length(fwidth(wp));
+  const detail = ssInv(0.163, 0.019, pixels).mul(ssInv(93.0, 9.0, dist));
+  let wxy: N = n1.mul(0.156).add(n2.mul(0.072).mul(detail)).mul(nFade).mul(calm);
   if (foam) wxy = wxy.mul(oneMinus(foam.mul(0.6)));
   if (grad) wxy = wxy.sub(grad); // (a normal leans against the slope)
   mat.normalNode = transformNormalToView(normalize(vec3(wxy.x, float(1.0), wxy.y)));
-  let baseR: N = mix(mix(float(look ? look.rough : themeId === 'ice' ? 0.2 : 0.14), float(0.52), whitecap), float(0.62), scumM);
+  let baseR: N = mix(mix(float(look ? look.rough : themeId === 'ice' ? 0.14 : 0.096), float(0.52), whitecap), float(0.62), scumM);
   if (foam) baseR = mix(baseR, float(0.6), foam);
   mat.roughnessNode = mix(baseR, float(look ? Math.max(look.rough, 0.2) : 0.38), smoothstep(45.0, 320.0, dist));
   mat.metalness = look?.metal ?? 0.16; mat.envMapIntensity = 1.05;

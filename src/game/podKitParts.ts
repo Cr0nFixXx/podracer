@@ -1,7 +1,7 @@
 // Tuning-Teile and Style-Teile: extra parts that grow on the hard points of an engine (EngineGeo.hard, podParts.ts).
 // They are added to the engine's material buckets and never replace base geometry; the physics shapes do not change (look only).
 //   Tuning-Teil = follows a tuning value: tier 0 (step 0–1) nothing · tier 1 (step 2–3) the small part · tier 2 (step 4–5) the big one
-//   Style-Teil  = free choice per slot: fins / intake / nozzle, 0 (Werk) .. 3. (The fourth slot, the canopy tint, is a glass material.)
+//   Style-Teil  = free choice per slot: fins / intake / nozzle, 0 (Werk) .. 8. (The fourth slot, the canopy tint, is a glass material.)
 // Geometry only – no materials, no three/webgpu, no DOM (this file is bundled into the node CI).
 import * as THREE from 'three';
 import { STAT_KEYS, type StatKey } from './data';
@@ -328,6 +328,135 @@ export function engineKit(spec: EngineSpec, seg: number, kit: KitSpec): EngineKi
         if (hi) pb.add('copper', torus(radius, 0.036, 5, seg), M4.t(0, 0, tip + 0.114));
       } else {
         pb.add('glow', radial(() => rbox(0.039, 0.033, length * 0.76).translate(0, radius + 0.033, tip + length * 0.39), n));
+      }
+    }
+  }
+
+  // The dorsal kits sit forward of the steering saddle. Narrow and stacked
+  // engines use the same stations, but the flat ones have a wider mounting rail.
+  if (kit.fins >= 6) {
+    const span = clamp(sp.zB - sp.zA, 0.56, 1.85), top = sp.y, z = sp.zA + 0.49*span;
+    const w = flat ? W * 0.68 : Math.min(0.57 * s, hp.sideMax * 0.61);
+    const h = clamp(s * 0.813, 0.56, 1.12);
+    const sheet = (pts: [number, number][], width: number) => extrude(pts, width, hi ? 0.009 : 0).rotateY(-HALF);
+    pb.add('dark', rbox(w*1.42, 0.147, span*0.774, 0.01), M4.t(0, top - 0.027, z));
+    if (kit.fins === 6) { // split forward fork with inset lamp rails
+      for (const sd of [-1, 1]) {
+        const frame = M4.trs(sd*w*0.23, top-0.04, z, 0, 0, -sd*0.316);
+        pb.add('hull', sheet([[-0.44*span, 0], [0.21*span, 0], [0.61*span, h], [0.403*span, h], [0, 0.513*h]], 0.087), frame, LIV);
+        pb.add('glow', sheet([[-0.36*span, 0.13*h], [0, 0.512*h], [0.415*span, 0.97*h], [0.362*span, 0.951*h]], 0.097), frame);
+        if (hi) {
+          pb.add('copper', cyl(0.092, 0.099, 0.119, 12).rotateZ(HALF), frame.clone().multiply(M4.t(0, 0.134, 0)));
+          pb.add('chrome', rbox(0.121, 0.051, span*0.22), frame.clone().multiply(M4.t(0, h, 0.506*span)));
+        }
+      }
+    } else if (kit.fins === 7) { // elevated, two-storey transverse stabiliser
+      for (const sd of [-1, 1]) {
+        const at = M4.t(sd * 0.61*w, top - 0.276*s, z);
+        shell('dark', sheet([[0, 0], [0.37*span, 0], [0.031, h*1.091], [-0.27*span, h*1.091]], 0.066), at);
+        if (hi) pb.add('chrome', cyl(0.025, 0.039, h*0.86, 7), M4.trs(sd*0.61*w, top+0.35*h, z-0.17*span, -0.42));
+      }
+      const y = top + 1.091*h - 0.276*s;
+      pb.add('hull', rbox(2.24*w, 0.074, 0.459*span).rotateX(0.173), M4.t(0, y, z-0.137*span), LIV);
+      pb.add('steel', rbox(1.33*w, 0.04, 0.224*span), M4.t(0, y-0.176, z-0.085*span));
+      pb.add('glow', rbox(1.77*w, 0.038, 0.038), M4.t(0, y+0.043, z-0.371*span));
+    } else if (kit.fins === 8) { // staggered central keel and two swept winglets
+      for (const sd of [-1, 0, 1]) {
+        const size = (sd ? 0.66 : 1.177)*h;
+        const m = M4.trs(sd*w*0.582, top - (sd ? 0.147*s : 0.02), z, 0, 0, -sd*0.56);
+        pb.add('hull', sheet([[-0.54*span, -0.042], [0.397*span, -0.042], [-0.377*span, size], [-0.766*span, size]], 0.076), m, LIV);
+        shell('steel', sheet([[-0.766*span, size], [-0.38*span, size], [-0.29*span, size*0.86], [-0.726*span, size*0.855]], 0.091), m);
+        if (hi) pb.add('glow', sphere(0.043, 8, 5), m.clone().multiply(M4.t(0, size-0.023, -0.765*span)));
+      }
+    }
+  }
+
+  // Three intake profiles. The oval lens and scoop versions of a slot follow
+  // its width and height rather than the much smaller fan in its centre.
+  if (kit.intake >= 6) {
+    const z = mo.z + 0.161, w = mo.slot?.[0] ?? mo.ri, h = mo.slot?.[1] ?? mo.ri;
+    const n = hi ? Math.max(18, seg) : 9;
+    if (kit.intake === 6) {
+      if (mo.slot) {
+        for (const sd of [-1, 1]) {
+          shell('steel', rbox(2.073*w, 0.08, 0.256), M4.t(0, sd*h, z-0.092));
+          for (const k of [-1, 0, 1]) pb.add('hull', rbox(w*0.481, h*0.586, 0.047), M4.trs(k*w*0.655, sd*h*0.769, z, sd*0.981), LIV);
+        }
+      } else {
+        const vane = () => extrude([[-0.183*w, 0.59*h], [0.164*w, 0.58*h], [0.332*w, h], [-0.061*w, h]], s*0.076, hi ? 0.011 : 0)
+          .rotateX(-0.448).translate(0, h * 0.165, z + h*0.357);
+        // radial() supplies its own aLiv, so force these housings through the paint override.
+        shell('steel', radial(vane, 8));
+        pb.add('copper', torus(w, 0.027*s, hi ? 5 : 3, n), M4.t(0, 0, z-0.109));
+        if (hi) pb.add('dark', radial(() => rbox(0.082*s, 0.141*s, 0.244).translate(0, w, z-0.117), 8));
+      }
+    } else if (kit.intake === 7) {
+      const r = mo.slot ? h : mo.r;
+      const seat = (sd: number) => mo.slot ? M4.t(sd*0.741*w, r-0.085*s, z) : onBody(sd*0.437, r - 0.067*s, z);
+      for (const sd of [-1, 1]) {
+        const m = seat(sd);
+        shell('dark', plateYZ([[-0.487, -0.036], [0.425, -0.14*s], [0.658, 0.131*s], [-0.111, 0.188*s]], s*0.289), m);
+        pb.add('glow', rbox(0.171*s, 0.029, 0.14), m.clone().multiply(M4.trs(0, 0.081*s, 0.609, -0.77)));
+        if (hi) for (let i = 0; i < 5; i++) pb.add('steel', rbox(0.243*s, 0.043, 0.055), m.clone().multiply(M4.trs(0, 0.191*s - 0.008*i, i*0.102, 0.213)));
+      }
+      pb.add('hull', rbox(0.798*w, 0.075, 0.653).rotateX(0.128), M4.t(0, r+0.012, z+0.069), LIV);
+      if (!mo.slot) pb.add('dark', rbox(0.231*w, 0.184, 0.247), M4.t(0, r-0.09, z-0.135));
+    } else if (kit.intake === 8) {
+      const lens = (r: number, d: number) => torus(r, d, hi ? 6 : 3, n).scale(w, h, s);
+      shell('dark', lens(0.593, 0.087), M4.t(0, 0, z+0.072));
+      pb.add('glow', lens(0.563, 0.038), M4.t(0, 0, z+0.145*s+0.01));
+      for (const dir of [-1, 1]) {
+        pb.add('hull', rbox(w*0.514, 0.068*s, 0.283), M4.t(dir*w*0.802, 0, z-0.04), LIV);
+        pb.add('hull', rbox(0.068*s, h*0.514, 0.283), M4.t(0, dir*h*0.802, z-0.04), LIV);
+        if (hi) for (const p of [-1, 1]) pb.add('chrome', cyl(0.048*s, 0.051*s, 0.112, 8).rotateX(HALF), M4.t(dir*w*0.413, p*h*0.413, z+0.138));
+      }
+    }
+  }
+
+  // These housings go around the moving petals; their inside stays outside
+  // nz.open even under boost. Rings become rails on a rectangular outlet.
+  if (kit.nozzle >= 6) {
+    const length = nz.z - nz.tipZ + 0.289*s;
+    const tip = nz.z - length;
+    const r = Math.min(nz.open + 0.102*s, hp.bottomMax - 0.061*s);
+    const w = nz.slot?.[0] ?? r, n = hi ? seg : 9;
+    const crossbar = (z: number, gauge: number, light: boolean) => {
+      if (nz.slot) for (const sd of [-1, 1]) {
+        const m = M4.t(0, sd*r, z), plate = rbox(w*2.14, 2*gauge, 2*gauge, 0.005);
+        if (light) pb.add('glow', plate, m); else shell('steel', plate, m);
+      } else {
+        const ring = torus(r, gauge, hi ? 6 : 3, n);
+        if (light) pb.add('glow', ring, M4.t(0, 0, z)); else shell('steel', ring, M4.t(0, 0, z));
+      }
+    };
+    if (kit.nozzle === 6) {
+      const nBlades = nz.slot ? 8 : 10;
+      for (let j = 0; j < nBlades; j++) {
+        const sd = (j & 1) ? 1 : -1;
+        const m = nz.slot ? M4.trs((Math.floor(j/2)-1.5)*w*0.501, sd*r, nz.z, 0, 0, sd > 0 ? 0 : Math.PI) : onBody(j * Math.PI*2/nBlades, r, nz.z);
+        const sweep = (nz.slot ? 0.126 : 0.26)*s, bladeW = nz.slot ? w*0.343 : s*0.297;
+        shell('steel', extrude([[-bladeW*0.5, -0.072], [bladeW*0.5, -0.072], [sweep+bladeW*0.318, length*0.904], [sweep-bladeW*0.46, length]], 0.049*s, 0).rotateX(-HALF), m);
+        pb.add('dark', rbox(0.124*s, Math.max(0.121, 2*(r-nz.r1)+0.058), 0.134, 0.009), m.clone().multiply(M4.t(0, nz.r1-r, 0.058)));
+        if (hi) pb.add('glow', rbox(bladeW*0.68, 0.018, 0.046), m.clone().multiply(M4.t(sweep*0.877, 0.025*s, -length*0.895)));
+      }
+    } else {
+      const cage = kit.nozzle === 7;
+      const t = cage ? tip - s*0.237 : tip;
+      crossbar(t, 0.063*s, false);
+      if (!cage) { crossbar(t+length*0.523, 0.048*s, false); crossbar(t+0.267*length, 0.029*s, true); }
+      if (hi || !cage) crossbar(t-0.051*s, 0.032*s, true);
+      const span = nz.z - t + 0.157;
+      for (let i = 0; i < (cage ? 8 : 4); i++) {
+        const f = i%2 ? 1 : -1, side = cage ? Math.floor(i/2)*0.583-0.873 : i < 2 ? -0.831 : 0.831;
+        const root = nz.slot ? M4.trs(w*side, r*f, t, 0, 0, f > 0 ? 0 : Math.PI) : onBody((i+0.5)*Math.PI/(cage ? 4 : 2), r, t);
+        const loc = (y: number, z: number) => root.clone().multiply(M4.t(0,y,z));
+        shell('dark', rbox((cage ? 0.073 : 0.198)*s, 0.072*s, span), loc(0,span/2));
+        const depth = Math.max(0.124, r-nz.r1+0.09);
+        pb.add('steel', rbox(0.106*s, depth, 0.135, 0.01), loc(0.037-depth*0.5, span-0.063));
+        if (hi) {
+          pb.add('copper', cyl(0.031*s, 0.028*s, span*0.746, 7).rotateX(HALF), loc(0.057*s,span*0.487));
+          pb.add('chrome', cyl(0.04*s, 0.043*s, 0.073*s, 6), loc(0.059*s, span*0.819));
+        }
       }
     }
   }

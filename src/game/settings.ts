@@ -1,4 +1,5 @@
 import { DIFFICULTIES, PODS, STAT_KEYS, TRACKS, type StatKey } from './data';
+import { styleChoices } from './styleChoices';
 
 import type { TimeOfDay, WeatherKind } from './environment';
 import { defaultKeys, defaultPad, normalizeKeys, normalizePad, type KeyMap, type PadMap } from './keymap';
@@ -66,10 +67,10 @@ export const PAINT_FINISHES = ['Klarlack', 'Metallic', 'Matt'] as const;
 /** Style-Teile of a pod: one choice per slot, 0 = Werk (factory look). Look only – they never change how the pod drives. */
 export interface PodKit { fins: number; intake: number; nozzle: number; canopy: number; /** paint of the add-on parts, see KitSpec.paint */ paint?: number }
 export const KIT_SLOTS: { key: keyof PodKit; label: string; choices: readonly string[] }[] = [
-  { key: 'fins', label: 'Finnen', choices: ['Werk', 'Haifinne', 'Doppelleitwerk', 'Pfeilflügel', 'Delta', 'Bogen'] },
-  { key: 'intake', label: 'Einlass', choices: ['Werk', 'Gitter', 'Langer Dorn', 'Irisblende', 'Speichen', 'Halo'] },
-  { key: 'nozzle', label: 'Düse', choices: ['Werk', 'Lang', 'Vektorpaddel', 'Zackenkrone', 'Ionenring', 'Fächer'] },
-  { key: 'canopy', label: 'Kanzel', choices: ['Klar', 'Rauch', 'Bernstein', 'Spiegel', 'Polar', 'Violett'] },
+  { key: 'fins', label: 'Finnen', choices: styleChoices.fins },
+  { key: 'intake', label: 'Einlass', choices: styleChoices.intake },
+  { key: 'nozzle', label: 'Düse', choices: styleChoices.nozzle },
+  { key: 'canopy', label: 'Kanzel', choices: styleChoices.canopy },
   // 2026-11-25 (user: "Tuning-Teile auch lackierbar machen"): the shells of all add-on parts – Tuning-Teile and Style-Teile
   { key: 'paint', label: 'Lack der Teile', choices: ['Werk (Metall)', 'Farbe 1', 'Farbe 2', 'Eigene Farbe'] },
 ];
@@ -239,7 +240,7 @@ export function loadProfile(): Profile {
   const d = defaultProfile();
   try {
     const raw = localStorage.getItem(KEY) ?? localStorage.getItem(KEY_V1);
-    if (!raw) return { ...d, podId: 'kestrel' };
+    if (!raw) return { ...d, podId: 'codex' };
     const p = JSON.parse(raw) as Partial<Profile>;
     const race = sanitizeRace({ ...d.race, ...(p.race || {}) }, d.race);
     // every pod of THIS build gets a valid entry; entries of pods this build does not know are dropped

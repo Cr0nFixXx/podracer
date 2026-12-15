@@ -20,10 +20,10 @@ export function Btn({ children, onClick, active, className = '', big, disabled, 
   );
 }
 
-export function Panel({ children, className = '', title }: { children: ReactNode; className?: string; title?: string }) {
+export function Panel({ children, className = '', title, action }: { children: ReactNode; className?: string; title?: string; action?: ReactNode }) {
   return (
     <div className={`bg-gradient-to-b from-stone-900/85 to-black/85 border border-amber-500/25 backdrop-blur-md clip-corner p-4 ${className}`}>
-      {title && <div className="font-display text-amber-300 text-sm tracking-[0.3em] uppercase mb-3 flex items-center gap-3"><span className="w-6 h-px bg-amber-400" />{title}</div>}
+      {title && <div className="font-display text-amber-300 text-sm tracking-[0.3em] uppercase mb-3 flex items-center gap-3"><span className="w-6 h-px bg-amber-400" />{title}{action}</div>}
       {children}
     </div>
   );

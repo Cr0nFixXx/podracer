@@ -89,7 +89,7 @@ export function buildSnowDeck(snow: SnowField, geoQ: number, group: THREE.Group,
     if (veil) colN = mix(colN, vec3(0.97, 0.985, 1.0), veil.mul(DRIFT_SNOW));
     mat.colorNode = colN.mul(fleck.g.sub(0.5).mul(close).mul(0.13).add(1)).mul(mix(vec3(1), vec3(0.79, 0.9, 1.0), packed.mul(sunk)));
     const glint: N = smoothstep(0.72, 0.9, fleck.b).mul(loose).mul(close);
-    mat.roughnessNode = clamp(mix(mix(float(0.89), float(0.71), steep), float(0.4), packed).sub(glint.mul(0.34)), 0.39, 1.0);
+    mat.roughnessNode = clamp(mix(mix(float(0.89), float(0.71), steep), float(0.46), packed).sub(glint.mul(0.158)), 0.45, 1.0);
     mat.metalness = 0; mat.envMapIntensity = 0.5; mat.name = 'snow';
     disp.push(mat);
 

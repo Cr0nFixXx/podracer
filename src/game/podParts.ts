@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { EngineStyle } from './data';
 import { PartBuilder, M4, blade, boltRing, cyl, extrude, flameGeo, heatAlong, lathe, prof, radial, rbox, sphere, torus, tube, type MatKey } from './podKit';
 import { OWN_ENGINES, OWN_EXTENTS } from './podEngines';
+import { driveTrain } from './podMechanics';
 
 /** Parametric podracer engine. Geometry is merged per material and cached per spec. */
 export interface EngineSpec { L: number; R: number; style: EngineStyle; bands: number; blades: number; spike: boolean; fins: number; }
@@ -75,14 +76,15 @@ const cache = new Map<string, EngineGeo>();
 /** Refit the service ports on every design. The mounts use the same hard points as add-ons, including the flat intakes.
  *  All of this merges at cache creation. A distant rival still draws the original cheap geometry. */
 function refit(eg: EngineGeo, spec: EngineSpec, seg: number) {
-  if (seg < 24) return eg;
+  if (seg < 20) return eg;
   const { body, nozzle, mouth } = eg.hard, pb = new PartBuilder();
+  driveTrain(pb, eg, seg);
   const ultra = seg >= 40, z = body.zA * 0.548 + body.zB * 0.452;
   const s = Math.max(0.46, Math.min(1.04, body.r)), width = 0.42 * s;
   const len = Math.max(0.47, Math.min(1.18, (body.zB - body.zA) * 0.53));
   const V = (x: number, y: number, zz: number) => new THREE.Vector3(x, y, zz);
   const HALF = Math.PI / 2;
-  for (const dir of [-1, 1]) {
+  if (seg >= 24) for (const dir of [-1, 1]) {
     const a = dir * 0.756;
     const anchor = body.slot ? M4.t(dir * body.slot[0] * 0.65, body.slot[1], z) : M4.trs(body.r * Math.sin(a), body.r * Math.cos(a), z, 0, 0, -a);
     const loc = (x: number, y: number, dz: number) => anchor.clone().multiply(M4.t(x, y, dz));

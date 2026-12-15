@@ -6,6 +6,7 @@
 //   `detail`: 0 = lite (Gegner below Ultra: silhouette + simple pilot) · 1 = full · 2 = ultra extras.
 //   The pilot's head, torso and upper arms go into `pilot` (the cockpit camera hides them); forearms and hands stay in `parts`.
 import * as THREE from 'three';
+import { cableWinches } from './podMechanics';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { PilotHead } from './data';
 import { PartBuilder, M4, boltRing, cyl, extrude, lathe, loft, loftRim, prof, rbox, sphere, torus, tube, type MatKey, type Section } from './podKit';
@@ -836,7 +837,117 @@ const vanta: Design = k => {
   return { head: P.head, eye: P.eye, anchors: anchors(k, [V(-1.063, 0.246, 1.092), V(1.063, 0.246, 1.092)]) };
 };
 
-const DESIGNS: Record<string, Design> = { aurora, mavik, rattis, elana, gasvaro, brute, bomquad, aldo, teemo, odo, cyclone, halo, manta, volt, kestrel, vanta };
+// CODEX-01: the viewer's open boat with a small windscreen, two outrigger jets,
+// swept rudders, orange head fairing and a whip aerial on its trailing edge.
+const codex: Design = k => {
+  const { pb, hw, hi } = k;
+  const t = shell(k, [
+    [-0.5, 0.258, 0.163, 0.142, 2.7, 0], [-0.41, 0.672, 0.291, 0.357, 2.3, 0], [-0.251, 0.914, 0.56, 0.519, 2.4, 0],
+    [-0.172, 0.979, 0.517, 0.552, 2.5, 0.481], [-0.051, 1, 0.416, 0.561, 2.25, 0.639], [0.106, 0.95, 0.394, 0.511, 2.3, 0.57],
+    [0.173, 0.886, 0.353, 0.461, 2.4, 0], [0.357, 0.596, 0.244, 0.384, 2.2, 0], [0.5, 0.148, 0.073, 0.128, 2.9, 0],
+  ]);
+  seat(k, t.hip, 0.13); const p = pilot(k, t.hip, 0.13); levers(k, p.hands, t.floorY);
+  dash(k, V(0, t.rimY - 0.063, t.zB - 0.263), 1.14, 2, 2);
+  windscreen(k, 'wrap', V(0, t.rimY - 0.09, 0.184), 0.867, 0.457, 0.944);
+  pb.add('dark', fin([[-2.34, 0.068], [-1.181, 0.243], [-0.913, 0.843], [-1.19, 0.884]], 0.526), M4.t(0, 0.035, 0));
+  pb.add('hull', fin([[-2.304, 0.128], [-1.233, 0.98], [-0.974, 0.923], [-1.409, 0.548]], 0.414));
+  pb.add('steel', rbox(0.32, 0.135, 0.101, 0.029), M4.t(0, -0.038, 2.355));
+  pb.add('glow', rbox(0.23, 0.028, 0.036), M4.t(0, -0.036, 2.411));
+  for (const s of [-1, 1]) {
+    const x = s * hw;
+    pb.add('dark', fin([[-2.417, 0.094], [-2.09, 0.312], [-0.286, -0.342], [-1.104, -0.484]], 0.251), M4.t(x * 0.88, 0, 0));
+    part(k, s < 0 ? 'rudderL' : 'rudderR', V(x, 0.486, -1.994), g => {
+      const root = M4.trs(x * 0.873, 0, 0, 0, 0, -s * 0.168);
+      g.add('hull', fin([[-2.701, 1.096], [-2.372, 1.09], [-0.625, -0.234], [-1.35, -0.132]], 0.116), root);
+      g.add('hull', fin([[-2.132, 0.555], [-1.754, 0.622], [-1.586, 0.491], [-1.985, 0.411]], 0.13), root, SEC);
+      g.add('chrome', fin([[-2.735, 1.127], [-2.391, 1.111], [-2.272, 1.021], [-2.621, 0.994]], 0.152), root);
+    });
+    pb.add('steel', cyl(0.154, 0.225, 1.83, hi ? 18 : 8).rotateX(HALF), M4.trs(0.91*x, -0.219, -1.493, 0.171));
+    pb.add('dark', cyl(0.251, 0.244, 0.245, 12).rotateX(HALF), M4.t(0.91*x, -0.073, -2.274));
+    pb.add('glow', torus(0.154, 0.027, 5, hi ? 22 : 8), M4.t(0.91*x, -0.073, -2.402));
+    pb.add('dark', tube([V(0.191*x, -0.088, 2.311), V(0.818*x, -0.163, 1.039), V(x, -0.226, -0.103), V(0.925*x, -0.194, -1.52)], 0.055, hi ? 23 : 8, 6));
+    if (hi) {
+      pb.add('chrome', tube([V(0.43*x, -0.154, 1.974), V(0.832*x, -0.232, 1.013), V(x, -0.327, -0.114), V(0.911*x, -0.294, -1.462)], 0.031, 17, 6));
+      pb.add('copper', tube([V(0.721*x, 0.203, 1.077), V(0.98*x, 0.145, 0.328), V(x, 0.113, -0.527), V(0.921*x, 0.076, -1.291)], 0.028, 21, 6));
+      for (let i = 0; i < 5; i++) pb.add('steel', rbox(0.049, 0.157, 0.037), M4.trs(x * 1.028, 0.031, -0.166 + i * 0.089, -0.47));
+    }
+  }
+  part(k, 'trim', V(0, 1.107, -1.773), g => {
+    g.add('steel', cyl(0.011, 0.039, 1.256, 7), M4.trs(0, 1.084, -1.923, -0.452));
+    g.add('glow', sphere(0.029, 7, 4), M4.t(0, 1.644, -2.197));
+  });
+  belly(k, 0.92, 2.188, -t.hBm - 0.043, -0.127);
+  return { head: p.head, eye: p.eye, anchors: anchors(k, [V(-0.76, 0.199, 1.142), V(0.76, 0.199, 1.142)]) };
+};
+
+// Vesper: an oval pressure cabin, swept split booms, an annular thruster and two feelers.
+const vesper: Design = k => {
+  const { pb, hi } = k;
+  const t = shell(k, [
+    [-0.5, 0.352, 0.274, 0.318, 2, 0], [-0.339, 0.774, 0.441, 0.418, 2, 0], [-0.252, 0.85, 0.47, 0.521, 2, 0.44],
+    [-0.1, 0.959, 0.38, 0.578, 2, 0.6], [0.069, 1, 0.354, 0.553, 2, 0.581], [0.204, 0.922, 0.371, 0.49, 2, 0],
+    [0.394, 0.45, 0.179, 0.297, 2.27, 0], [0.5, 0.071, 0.041, 0.085, 2.1, 0],
+  ]);
+  seat(k, t.hip, 0.292); const p = pilot(k, t.hip, 0.292); levers(k, p.hands, t.floorY);
+  dash(k, V(0, t.rimY - 0.053, t.zB - 0.258), 0.995, 2, 1);
+  windscreen(k, 'bubble', V(0, 0.233, -0.22), 0.796, 0.768, 1.201);
+  pb.add('steel', torus(0.326, 0.061, 6, hi ? 22 : 9), M4.t(0, 0, -1.828));
+  pb.add('dark', cyl(0.305, 0.294, 0.191, hi ? 22 : 9).rotateX(HALF), M4.t(0, 0, -1.83));
+  pb.add('glow', torus(0.216, 0.039, 5, hi ? 16 : 7), M4.t(0, 0, -1.926));
+  for (const s of [-1, 1]) {
+    const wing = M4.trs(0.695*s, 0, 0, 0, s * -0.219, -s * 0.382);
+    pb.add('hull', fin([[-2.389, 0.87], [-0.989, 0.294], [0.732, 0.085], [0.293, -0.197], [-1.351, -0.016]], 0.182), wing);
+    pb.add('hull', fin([[-2.415, 0.904], [-1.301, 0.416], [-1.526, 0.192]], 0.211), wing, SEC);
+    pb.add('glow', tube([V(0, 0.072, -1.437), V(0, -0.092, -0.771), V(0, -0.184, 0.291)], 0.036, 9, 5), wing);
+    part(k, s < 0 ? 'whiskerL' : 'whiskerR', V(s, 0, 1.394), g => {
+      g.add('hull', fin([[0.284, 0.183], [2.331, -0.183], [0.665, -0.317]], 0.155), M4.trs(0.858*s, -0.017, 0, 0, 0.149*s), SEC);
+      g.add('chrome', cyl(0.033, 0.067, 1.672, 6).rotateX(HALF), M4.trs(1.079*s, -0.161, 1.452, 0.069, 0.15*s));
+      g.add('glow', sphere(0.058, 7, 5), M4.t(1.208*s, -0.217, 2.293));
+    });
+    if (hi) for (const i of [0, 1, 2]) pb.add(i === 1 ? 'copper' : 'dark', tube([V(0.332*s, -0.074, -1.794), V(0.91*s, 0.11 - 0.067*i, -0.569), V(0.941*s, 0.047 - 0.061*i, 0.386)], 0.031, 19, 6));
+  }
+  belly(k, 0.806, 1.398, -t.hBm - 0.015, 0);
+  return { head: p.head, eye: p.eye, anchors: tubAnchors(k, t) };
+};
+
+// Bastion: industrial tug with a twin roll bar, radiator ears and a wide rear aerofoil.
+const bastion: Design = k => {
+  const { pb, hi } = k;
+  const t = shell(k, [
+    [-0.5, 0.687, 0.234, 0.325, 5.2, 0], [-0.363, 0.981, 0.497, 0.52, 5.8, 0], [-0.219, 1, 0.455, 0.541, 5.2, 0.47],
+    [0, 0.948, 0.391, 0.513, 4.5, 0.538], [0.121, 0.869, 0.354, 0.484, 4.3, 0.446], [0.239, 0.848, 0.377, 0.458, 5.4, 0],
+    [0.43, 0.723, 0.252, 0.336, 5.4, 0], [0.5, 0.571, 0.147, 0.188, 6.5, 0],
+  ]);
+  seat(k, t.hip); const p = pilot(k, t.hip); levers(k, p.hands, t.floorY);
+  dash(k, V(0, t.rimY - 0.074, t.zB - 0.313), 1.398, 4, 2);
+  windscreen(k, 'wrap', V(0, 0.277, 0.139), 0.946, 0.628, 0.942);
+  for (const z of [-1.217, -0.92]) pb.add('dark', torus(0.713, 0.072, 6, hi ? 22 : 10, Math.PI), M4.t(0, 0.424, z));
+  pb.add('steel', rbox(1.528, 0.151, 0.216, 0.037), M4.t(0, -0.112, 1.919));
+  pb.add('hazard', rbox(0.849, 0.107, 0.049), M4.t(0, -0.092, 2.036));
+  pb.add('interior', rbox(1.413, 0.389, 0.062), M4.t(0, -0.039, -1.944));
+  for (let i = -4; i <= 4; i++) pb.add('chrome', rbox(0.032, 0.326, 0.04), M4.t(0.146*i, -0.046, -1.986));
+  for (const s of [-1, 1]) {
+    pb.add('dark', rbox(0.37, 0.625, 1.623, 0.074), M4.t(s*1.138, -0.145, -0.743));
+    part(k, s < 0 ? 'ductL' : 'ductR', V(1.282*s, 0.068, -0.705), g => {
+      g.add('hull', rbox(0.46, 0.54, 1.061, 0.083), M4.t(1.302*s, 0.072, -0.794), SEC);
+      g.add('dark', rbox(0.039, 0.375, 0.843), M4.t(s*1.533, 0.072, -0.794));
+      for (let j = -3; j <= 3; j++) g.add('steel', rbox(0.113, 0.365, 0.036).rotateY(s*0.61), M4.t(1.57*s, 0.071, -0.798 + 0.113*j));
+      g.add('glow', rbox(0.297, 0.064, 0.041), M4.t(s*1.302, 0.224, -1.342));
+    });
+    pb.add('steel', tube([V(1.177*s, -0.389, -1.383), V(1.211*s, -0.397, 0.039), V(0.992*s, -0.286, 1.165), V(0.648*s, -0.179, 1.913)], 0.086, hi ? 16 : 6, 6));
+    pb.add('dark', fin([[-2.182, 0.756], [-1.23, 0.093], [-1.971, 0.048]], 0.115), M4.t(0.838*s, 0, 0));
+    if (hi) for (let i = 0; i < 4; i++) pb.add('steel', cyl(0.069, 0.078, 0.291, 7).rotateZ(HALF), M4.t(s * 0.917, 0.382, -1.247 + i * 0.289));
+  }
+  part(k, 'rail', V(0, 0.784, -2.015), g => {
+    g.add('hull', rbox(3.164, 0.143, 0.507, 0.039), M4.trs(0, 0.742, -2.064, 0.173));
+    g.add('glow', rbox(2.619, 0.048, 0.061), M4.t(0, 0.772, -2.313));
+    for (const s of [-1, 1]) g.add('hull', rbox(0.089, 0.32, 0.719, 0.02), M4.t(1.555*s, 0.762, -2.072), SEC);
+  });
+  belly(k, 1.563, 2.394, -t.hBm - 0.027, 0);
+  return { head: p.head, eye: p.eye, anchors: anchors(k, [V(-0.809, 0.327, 1.352), V(0.809, 0.327, 1.352)]) };
+};
+
+const DESIGNS: Record<string, Design> = { aurora, mavik, rattis, elana, gasvaro, brute, bomquad, aldo, teemo, odo, cyclone, halo, manta, volt, kestrel, vanta, codex, vesper, bastion };
 
 function lampGeo(at: THREE.Vector3[], n: THREE.Vector3) {
   const q = new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), n.clone().normalize());
@@ -856,6 +967,7 @@ export function cockpitGeo(L: PodLayout, seg: number, head: PilotHead = 'goggles
   if (!design) throw new Error(`No cockpit design "${id}" – add it to DESIGNS in src/game/podCockpits.ts and name it in the pod's layout`);
   const k: Kit = { pb: new PartBuilder(), pp: new PartBuilder(), hw: c.hw, len: c.len, s: c.pilot, seg, d: detail, head, hi: detail >= 1, ultra: detail >= 2, lampAt: [], lampN: V(0, 1, 0), breaks: [] };
   const info = design(k);
+  if (k.hi) cableWinches(k.pb, info.anchors, k.ultra);
   if (k.lampAt.length !== 3) throw new Error(`cockpit design "${id}" has no dashboard (three live lamps are required)`);
   const out: CockpitGeo = { parts: k.pb.build() as Map<string, THREE.BufferGeometry>, pilot: k.pp.build() as Map<string, THREE.BufferGeometry>, lamps: lampGeo(k.lampAt, k.lampN), lampCount: 3, breakParts: k.breaks, info };
   cockpitCache.set(key, out);
