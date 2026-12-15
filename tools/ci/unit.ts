@@ -46,6 +46,7 @@ import { sandPressure } from '../../src/game/groundTracks';
 import { WakeLayer, WaveField, FOAM_LIFE, WAVE_DEPTH, WAVE_RANGE, WAVE_RIM, WAVE_SPEED, foamAfter, waveRim } from '../../src/game/waterField';
 import { ambientCount, snowFlakes, SNOW_CAP, SNOW_SIZE, Particles, DISC, PUFF, STREAK, MINE_MOTES, MOON_DUST_ROOM, MOON_WAKE_REACH, WHIRL_K, WHIRL_R, WHIRL_W, dustShade, mineMotes, moonDustRoom, moonWakeFar, readStyle, whirlOffset, whirlStyle } from '../../src/game/particles';
 import { DRIFT_GROUND, DRIFT_SNOW, DRIFT_TINT } from '../../src/game/terrainMaterial';
+import { surfaceMaterial } from '../../src/game/materials';
 import { flyerGeometry, flyerPlan, flyerTotal, FLYERS_BEFORE } from '../../src/game/flyerGeo';
 import { addFlyers, flyerSpots } from '../../src/game/flyers';
 import * as GPU3 from 'three/webgpu';
@@ -631,6 +632,21 @@ test('pod pose: a world point lands in the body space of THIS step (same frame a
   const now = { ...pose, pos: pose.pos.clone().add(new THREE.Vector3(Math.sin(pose.yaw), 0, Math.cos(pose.yaw)).multiplyScalar(100 / 60)) };
   const hit = frame(now).localToWorld(local.clone()), m = worldToBody(now, bodyZ, hit.clone());
   close(m.z, local.z, 'the mark slid along the pod');
+});
+test('Treffermarken: each double brake has two independent hinge axes with a 12 mm gap at rest', () => {
+  const kit = { ...NO_KIT, tune: { ...NO_KIT.tune, airbrake: 2 } };
+  for (const p of PODS) for (const { spec } of podLayout(p).engines) {
+    const { flaps } = engineKit(spec, 28, kit), n = engineGeo(spec, 28).flaps.length;
+    eq(flaps.length, n * 2, p.id);
+    for (let i = 0; i < n; i++) {
+      const inner = flaps[i], outer = flaps[i + n], out = -inner.sign;
+      const a = new THREE.Box3().setFromBufferAttribute(inner.geo.attributes.position as THREE.BufferAttribute);
+      const b = new THREE.Box3().setFromBufferAttribute(outer.geo.attributes.position as THREE.BufferAttribute);
+      ok(out * (outer.pivot.x - inner.pivot.x) > 0, `${p.id}: outer leaf still rotates around the inner hinge`);
+      const gap = out > 0 ? b.min.x - a.max.x : a.min.x - b.max.x;
+      ok(Math.abs(gap + out * (outer.pivot.x - inner.pivot.x) - 0.012) < 1e-5, `${p.id}: wrong closed clearance`);
+    }
+  }
 });
 test('Treffermarken: the flaps of the player pod are built in the space of their engine bank (a mark burns a flap only where the flap really is)', () => {
   const kit = { ...NO_KIT, tune: { ...NO_KIT.tune, airbrake: 2 } }; // with the double flaps of the Luftbremse tuning as well
@@ -2931,6 +2947,19 @@ test('resolution: reflections run at full resolution on „Hoch" and „Ultra" �
   eq(sanitizeGfx({ ...d, reflRes: 0.6, rev: GFX_REV }, d).reflRes, 0.6, 'a value chosen after the raise stays:');
   eq(sanitizeGfx({ ...d, reflRes: 0.75, rev: undefined }, d).rev, GFX_REV, 'the profile is marked as raised:');
   ok(ENV_MAP_SIZE >= 512, `the sky reflected on pods, ice and water has ${ENV_MAP_SIZE} pixels per cube face`);
+});
+test('ice reflections: both ice surfaces and their soft transitions opt in, wet decks and snow do not', () => {
+  const map = new GPU3.Texture();
+  for (const id of ['ice', 'icelake', 'snow', 'powder', 'road'] as const) {
+    const frozen = id === 'ice' || id === 'icelake';
+    const formation = SURFACES[SURF[id]].tex?.kind === 'ice' ? 'ice' : id === 'road' ? 'deck' : 'sediment';
+    for (const fade of [undefined, 'soft'] as const) {
+      const mat = surfaceMaterial({ map, normalMap: map, rhMap: map }, { formation, fade, wet: 1, bump: false });
+      eq(!!mat.userData.ice, frozen, `${id} (${fade ?? 'solid'}): ice reflection marker`);
+      mat.dispose();
+    }
+  }
+  map.dispose();
 });
 // 2026-12-05: sun shafts marched through the shadow map are the fourth step of the volumetrics slider – „Ultra" only (the lower
 // presets must not get slower). A profile saved as „Ultra" before keeps its stored 2 unless it gets the raise once.

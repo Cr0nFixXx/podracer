@@ -296,6 +296,12 @@ _Avoid_: Spur, Furche (those are on solid ground), Heckwelle
 The waves of open water that travel with the wind, whether a Racer is there or not.
 _Avoid_: Seegang, Wellengang
 
+**Gischt**:
+The spray thrown into the air beside an engine bank: a short sheet, falling drops and drifting mist. Schaum stays on the surface.
+
+**Seespiegel**:
+The extra reflection of nearby Racers and beacons on a lake. It complements the screen-space reflections of the scenery. Only frozen surfaces soften both reflections.
+
 **Schneefegen**:
 A thin veil of snow the wind drives over snow and ice – the Sandschleier of the ice world.
 _Avoid_: Verwehung (that lies still against a border), Schneetreiben (that is the snow falling)

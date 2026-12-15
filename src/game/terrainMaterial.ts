@@ -198,6 +198,8 @@ export function terrainMaterial(o: TerrainMatOpts) {
   }
   const wG = smoothstep(0.34, 0.64, sp.x.add(rT.a.sub(gT.a).mul(0.72)).add(dust.bed.mul(0.297)));
   const wB = smoothstep(0.38, 0.6, sp.y.add(bT.a.sub(0.5).mul(0.28)).add(mv.sub(0.5).mul(0.24))).mul(ssInv(0.2, 0.06, slope));
+  // Only the frozen basin layer, not the snow and rocks sharing this material.
+  if (o.themeId === 'ice') mat.userData.iceMask = step(0.5, wB);
   // Rock by steepness. `sp.w` = the slope of the steepest face that meets in the vertex (terrain.ts): a steep face is rock in all its
   // corners, also where the vertex normal is flat (foot and rim of a low cliff) – read from the normal alone, such faces ran out
   // into sand: rock teeth along every low cliff (2026-11-23). The change to the other layers lies on the flat ground beside it.

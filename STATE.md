@@ -1,8 +1,12 @@
 # Arbeitsstand: Arena / Codex
 
 Basis: `arena` bei `28ef4363a2cd65598a853a230207f0a635fafc5d`.
-Arbeitszweig: `01a279d0-a348-7f10-b551-298310457dbd_Codex-02`.
+Arbeitszweig: `01a279d0-a348-7f10-b551-298310457dbd_Codex-03`.
 Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
+
+**Abgeschlossen.** Letzter Code-Commit: `9bc378b`. Verifizierte Test-Sicherung: `a6f652c`.
+Abschlussbericht: [Racer, Fluessigkeiten und Eis](docs/verlauf/2026-12-15-arena-finale.md).
+Nach einem Reset den Arbeitszweig oben statt `arena` laden. Die Zwischenstaende unten sind historisch.
 
 ## Wiederaufnahme
 
@@ -18,8 +22,9 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 - [x] Nautil IX: zweiter eigener Entwurf mit eigener Bauform, Pilot und Schadensmodell.
 - [x] Zusaetzliche lackierbare Style-Teile im Hangar, inklusive KI, Profil und Pruefungen.
 - [x] Wetter, Wellen, Schaum, Gischt und physische Reaktion der Wasserflaechen; zaehe Lava mit Kruste.
-- [ ] Weichere Eisreflexion.
-- [ ] Pruefungen, beide Builds, vollstaendige Dokumentation und letzter Push. Stand mit `git ls-remote origin "refs/heads/$(git branch --show-current)"` mit `git rev-parse HEAD` vergleichen.
+- [x] Drehpunkt der zweiten Luftbremsklappe korrigiert (Nautil IX und alle Doppelklappen).
+- [x] Weichere Eisreflexion.
+- [x] Pruefungen, beide Builds und vollstaendige Dokumentation. Den abschliessenden Push durch Vergleich von `git ls-remote origin "refs/heads/$(git branch --show-current)"` mit `git rev-parse HEAD` verifizieren.
 
 ## GPT-01
 
@@ -85,3 +90,44 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 - Vorherige Sicherung `58a3ef6` bestaetigt. Das Lavabild bleibt der Untergrund. Ein eigenes periodisches Relief fuer Basaltschollen bringt unterschiedlich dicke, gefaltete Schichten und Seilstrukturen. Zufuhr, Spreizung, Strudel und Abkuehlung entscheiden, welche Fugen gluehen. Die Oberflaeche verschiebt sich auch vertikal. Die Gondeln schleudern je nach Hitze erkaltende Brocken und kleinere Glutfunken aus.
 - Vier Schmelze- und drei Lava-Tests sowie Typpruefung gruen. Magma-Inferno mit Silex V3 im Browser unter WebGL2 vor und nach Umbau, nach Abschwaechung der Fugen auch unter WebGPU ohne Shaderfehler. Keine Aenderung am Hitzeschild, Boostlimit oder an der festen Lavakruste der Strecke.
 - Naechster Schritt: Eis gezielt filtern, SSR auf Metall und Wasser nicht weichzeichnen. Referenzbild Frostspalt-Ring mit GPT-01 vor dem Filter aufgenommen.
+
+## Wiederaufnahme nach dem zweiten Reset
+
+- `arena` direkt ins gesicherte Projektroot geklont. PR #7 hat `_Codex-02` (`25383bc`) bereits in `_Codex` (`f790910`) integriert. Beide Baeume sind identisch. Neuer Zweig `_Codex-03` per Fast-forward auf diesen Merge gesetzt. `arena` und die alten Zweige bleiben stehen.
+- `HANDOFF.md` und die Fachregeln gelesen. `npm ci` und der Typecheck bestanden. Der erste vollstaendige Lauf von `npm run check` stoppt in den Unit-Checks: 289 gruen, 1 Fehler. Die aeussere Klappe von Nautil IX sitzt mit grosser Luftbremse 6 cm von ihrem Drehpunkt entfernt. Pod-Audit, Strecken und Relay dadurch noch nicht erreicht.
+- Als Naechstes den Drehpunkt der Doppelklappe reparieren, dann nur die Reflexionen auf Eis filtern. Alle drei Racer, Style-Teile und beide Fluidsysteme sind im wiederhergestellten Stand vorhanden.
+
+## Doppelklappen
+
+- GitHub bestaetigt `61393fe`. Der zusaetzliche Test zeigt den gemeinsamen Drehpunkt schon am ersten Racer, der bestehende Test den Abstand am Nautil IX. Die zweite Klappe und ihr Stift haben jetzt eine eigene Achse an der Vorderkante. Der Versatz liegt im Drehpunkt statt in der rotierenden Geometrie. Der geschlossene Abstand bleibt 12 mm.
+- Beide Treffermarken-Tests, der komplette Audit aller 22 Racer, Typecheck und `git diff --check` bestanden. Keine Toleranz, Fahrphysik oder Referenzdatei geaendert. Naechster Punkt: Eisfilter.
+
+## Wiederaufnahme bei 4a51bcc
+
+- Den separaten Viewer ausserhalb des Arbeitsbaums gesichert, `arena` erneut direkt ins Root geklont und `HANDOFF.md` gelesen. `git ls-remote` bestaetigt `4a51bcc` auf dem eigenen Zweig `_Codex-03`. Er enthaelt `arena`, die bisherigen Codex-Sicherungen einschliesslich PR #7 und die Klappenreparatur. Diesen Zweig fortsetzen, nichts auf `arena` schreiben.
+- `npm ci`, `npm run harness:build` und `npm run check` vor der Aenderung erfolgreich: Typen, 291 Unit-Checks, 22 Racer einschliesslich GPT-01, Silex V3 und Nautil IX, 17 Strecken und Relay. HTTP 404 vor `build:web` ist der erwartete Fall ohne Web-Build.
+- Offen: Reflexionen von Eis (Fahrbahn und Eissee) leicht glaetten, einschliesslich des separaten Pod-Spiegels. Danach Abschlusspruefung und Doku. Bei erneutem Reset diesen Zweig laden, nicht die alten Zwischenstaende erneut integrieren.
+
+## Eisreflexionen
+
+- Sicherung `7d9a1f4` auf GitHub bestaetigt. Gefrorene Oberflaechen tragen eine Kennung im vorhandenen Spiegelpuffer. Nur auf Eis nutzt der SSR-Filter die vier Nachbarstrahlen fuer eine weiche Kante. Auf dem Eissee werden zudem Farbe und Deckung der gespiegelten Pods und Baken gemeinsam gefiltert. Kein Vollbildfilter, keine neue Renderstufe, keine geringere Spiegelaufloesung. Diese Auswahl gilt auch nach dem Neuaufbau der Effekte im Pausenmenue.
+- Neue Materialpruefung schlug vor der Aenderung auf Eis fehl und besteht jetzt. Typpruefung, Harness-Build, `git diff --check`, WebGL2 am Eissee und auf der Eispiste sowie WebGPU am Eissee bestanden. GPT-01, Frostspalt-Ring, `chase_3860_0_45`: Seespiegel 0,72; Bildvergleich zeigt weichere Baken und gespiegelte Steuerseile, Pod selbst unveraendert. Softwareadapter, reduzierte Testaufloesung. Aquilaris wird zusaetzlich mit fixierter Shaderzeit verglichen.
+- Offen nur noch Abschlusspruefungen mit beiden Builds, komplette Doku und abschliessender Commit mit verifiziertem Push.
+
+## Bildvergleich und Builds
+
+- Eisfilter `9bc378b` auf GitHub bestaetigt. Vergleich gegen `4a51bcc` im kompilierten Spiel-Harness mit identischer Shaderzeit, Kamerafahrt, Profil und Zufallsfolge (WebGL2, Ausgabe 752 x 422). Geaenderte Pixel: Eissee 2109, Eispiste 949, Aquilaris mit Nautil IX 0. Der zentrale Pod-Ausschnitt blieb in beiden Eisproben pixelgleich. Ohne fixierte Zeit veraendert sich auch das Wasser zwischen Aufnahmen.
+- `npm run build:web` (89 Dateien) und `npm run build` (`dist/index.html`, 25 658 114 Bytes) bestanden. Web-Vorschau liefert HTTP 200. Die generierten Dateien sind ignoriert und werden nicht committet.
+- Zuletzt: Ergebnis von `npm run check` nach dem Filter, Produktionsmenue inklusive Laden der Teile sowie Stichproben unter Boost abwarten. Nur danach die uebrige Doku aktualisieren und abschliessend sichern.
+
+## Abschlusspruefung
+
+- `206c072` auf GitHub bestaetigt. `npm run check` nach beiden Builds: Exit 0, Typen und 292 Unit-Checks gruen, 22 Racer bestanden den Audit, alle 17 Strecken bestanden die Simulation, Relay mit HTTP 200. Offline-Start der Einzeldatei mit GPT-01 ohne Browserfehler.
+- Browserprobe im Web-Build bei 1280 x 720: GPT-01, Silex V3, Nautil IX durchgeschaltet, alle 22 Racer und pro Steckplatz 12 Optionen plus vier Lackoptionen gefunden. Radiator, Wabe, Helix, Opal und Farbe 1 am Nautil nach Neuladen wiederhergestellt. Frostspalt-Ring im Setup gewaehlt.
+- Harness auf Fein mit Boost: Silex V3 auf Magma-Inferno (WebGL2) und Nautil IX auf Aquilaris im Gewitter (WebGPU). Beide ohne Shaderfehler. Kein FPS-Benchmark auf echter Hardware.
+- Alle Codeaufgaben und Pruefungen abgeschlossen. Letzter Schritt: Dokumentation zusammenfuehren und final pushen.
+
+## Abschluss
+
+- `a6f652c` auf GitHub bestaetigt. Stand, Bedienung, Teile-IDs, Wetterkopplung und Spiegelung in `HANDOFF.md`, `README.md`, `DESIGN.md`, den Fachregeln und dem Abschlussbericht dokumentiert. Offene Hardwareproben stehen in `TODO.md`.
+- Kein Merge in `arena`. Die aktuelle Abschlussrevision ist die Spitze des Arbeitszweigs. Der letzte Commit enthaelt nur die Doku; der getestete Spielcode bleibt unveraendert.

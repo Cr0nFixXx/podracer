@@ -159,8 +159,11 @@ export function engineKit(spec: EngineSpec, seg: number, kit: KitSpec): EngineKi
     flaps = eg.flaps.map(f => ({ ...f, geo: f.geo.clone().scale(1, 1.25, 1.25) }));
     if (T.airbrake >= 2) for (const f of eg.flaps) {
       f.geo.computeBoundingBox(); const bb = f.geo.boundingBox!, th = bb.max.x - bb.min.x, h = bb.max.y - bb.min.y, out = -f.sign;
-      flaps.push({ geo: f.geo.clone().scale(1, 0.9, 0.7).translate(out * (th + 0.012), 0, 0), pivot: f.pivot, sign: f.sign, gain: 1.6 });
-      pb.add('chrome', cyl(0.02, 0.02, h * 1.1, 6), M4.t(f.pivot.x + out * (th + 0.03), f.pivot.y, f.pivot.z + 0.02));
+      // Offset the hinge, not the leaf in hinge space: the 12 mm gap stays put as the outer leaf swings open.
+      const pivot = f.pivot.clone();
+      pivot.x += out * (th + 0.012);
+      flaps.push({ geo: f.geo.clone().scale(1, 0.9, 0.7), pivot, sign: f.sign, gain: 1.6 });
+      pb.add('chrome', cyl(0.02, 0.02, h * 1.1, 6), M4.t(pivot.x, pivot.y, pivot.z));
       pb.add('chrome', cyl(0.016, 0.016, 0.3, 5).rotateX(HALF), M4.t(f.pivot.x + out * (th * 0.5 + 0.02), f.pivot.y + h * 0.62, f.pivot.z - 0.2));
     }
   }
