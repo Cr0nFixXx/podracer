@@ -6,6 +6,8 @@ Nach Thema geordnet. Hinter jedem Punkt steht die Sitzung, aus der er stammt (`S
 Episode-I-Racer: sonnenverbrannt, mechanisch, abgenutzt – **weit, plastisch und belebt**. Offene Landschaften mit dreistufigen Horizont-Silhouetten, gestufte Schluchten mit Wasser-/Lavafällen und Hängekabeln, reagierende Tierwelt. **Kein Filmkorn, kein überstrahlender Bloom.** *(≤ S9)*
 
 ## 2. Bedienoberfläche & HUD
+
+**Arena (2026-12-13):** Im Hauptmenü steht der ausgewählte Racer vor der Rennstrecke, statt auf einer abgeschnittenen Drehscheibe. Eine freie Sichtlinie verbindet Einlass, Energiebogen, Leitungen und Cockpit. Tageslicht, Horizontreflexe und weiche Schatten binden ihn an die Kulisse. Die gelbe Markierung signalisiert die aktive Aktion. Unten rechts wechselt man den Pod, ohne den Hangar öffnen zu müssen. Auf schmalen Bildschirmen liegen Titel, Modell, Auswahl und Menü untereinander.
 Leitidee: **Alles auf einen Blick, in jedem Fenster.** Kein Scrollen, keine abgeschnittenen Elemente; lieber Reiter und kompakte Zeilen als lange Seiten. *(S14)*
 
 Schwarz/Dunkelbraun, Glas-Panels, Amber-Akzent (`#ffb040`), Orbitron + Rajdhani, abgeschrägte Ecken. HUD `FPS · WebGPU/WebGL2` + gecachte Offscreen-Minimap. *(≤ S9)*
@@ -31,6 +33,10 @@ Schwarz/Dunkelbraun, Glas-Panels, Amber-Akzent (`#ffb040`), Orbitron + Rajdhani,
 - **Online (2026-12-12):** eigener Bildschirm „ONLINE" in der Art des Setups – zwei Tafeln („Verbindung": Name, Server-Adresse, Racer · „Raum": „Raum öffnen", Code-Feld mit breit gesperrten Großbuchstaben, „Beitreten"); Fehler und Hinweise rot. Im Raum steht der Code im Titel („ONLINE · RAUM K7QX"). Der Host sieht das gewohnte Rennen-Setup mit einem Block „Spieler" statt Kamera und Pod; der Gast drei Tafeln: Spieler, die Strecke des Hosts (Karte, Werte), „Dein Pod" mit großem „Bereit". Jeder Platz ist eine Zeile mit Farbpunkt (Weiß, Gelb `#ffd166`, Türkis `#7ee8ff`, Rosa `#ff8fa3`), Name (eigener in Amber, „(du)"), Racer und Zustand („Host" amber, „bereit" grün, „wartet" grau); ein freier Platz gestrichelt mit „frei". Ergebnis online: dieselbe Liste auf allen Rechnern, ausgestiegene Spieler mit „ausgestiegen" statt Zeit, ein Knopf „Zur Lobby". *(2026-12-12)*
 
 ## 3. Racer (Pods)
+
+**Detailoffensive (2026-12-14):** Jeder Racer soll wie gewartete Technik aussehen, nicht wie eine glatte Huelle. Die gemeinsame Textur traegt Servicebleche, Dichtungen, Verschuesse, Kabel und Kuehlgitter. Lack plattet in Stufen ab: Klarlack, Farbe, Grundierung, Metall. Die physischen Anbauten folgen bei jedem Triebwerk demselben mechanischen Rhythmus: Getriebe oben, verschraubte Ringe, Kuehlerklappen seitlich, Radiator unten, Hydraulik hinten. Sie sitzen an vorhandenen Hardpoints und respektieren die Fluegel- und Duesenvarianten. Das Cockpit zeigt dieselbe Werkstattlogik mit Gurten, Schienen und Praezisionsinstrumenten. Details sind reine Optik.
+
+**Kestrel VX-9:** Gelbe Einlassglocken, dunkle Bänder, zweistufiger Verdichter, frei liegende Leitungen und zwei nach außen geneigte Hecksegel. Luftsammler, Stabilisatoren und Diffusor sind Bruchteile. **Vanta Rift:** Weißrote Plasmaklauen umfassen violette Induktionszellen. Die schwebende Ringgondel greift das Motiv wieder auf. Auf Klauenverlust folgen der Ausfall des Hilfsbogens und abgerissene Gleitkufen. Beide haben eigene LOD-Silhouetten, Cockpits und Schadensmodelle.
 ### Cockpits, Triebwerke, Teile, Schaden (S20 Pods)
 
 Leitidee: **Jeder Racer ist an seinem Cockpit erkennbar – auch als Silhouette.** Form zuerst, Kleinteile danach; kein Cockpit teilt sich mehr Wanne, Scheibe oder Heck mit einem anderen.
@@ -79,7 +85,7 @@ Leitidee: **Jeder Racer ist an seinem Cockpit erkennbar – auch als Silhouette.
 | Reparatur | Flanken / Kabelpylon | aufgenietete Panzer-Doppler | + Reparatureinheit mit Gelenkarm und Statuslicht |
 
 - **Farbe sagt, was es ist:** Tuning-Teile sind Technik (Stahl, Kupfer, dunkles Metall, Leuchtbänder). Flächen, die zum Pod gehören sollen – Canards, Steuerflächen, Panzer-Doppler und alle Finnen –, tragen die **Sekundärfarbe** der Lackierung.
-- **Style-Teile** (frei, nur Aussehen) verändern die Silhouette an vier Stellen: **Finnen** (Haifinne · Doppel-Leitwerk · Pfeilflügel), **Einlass** (Gitter · Langer Dorn · Irisblende aus acht verdrehten Lamellen), **Düse** (Lang · Schubvektor-Paddel · Zackenkrone), **Kanzel** (klar · Rauch · Bernstein · Spiegel).
+- **Style-Teile** (frei, nur Aussehen) verändern die Silhouette an vier Stellen: **Finnen** (Haifinne · Doppelleitwerk · Pfeilflügel · Delta · Bogen), **Einlass** (Gitter · Langer Dorn · Irisblende aus acht verdrehten Lamellen · Speichen · Halo), **Düse** (Lang · Vektorpaddel · Zackenkrone · Ionenring · Fächer), **Kanzel** (klar · Rauch · Bernstein · Spiegel · Polar · Violett).
 - **Größe folgt dem Triebwerk:** alle Teile skalieren mit dem Rumpfradius; flache Triebwerke (Manta) bekommen flache Varianten (Leisten statt Ringe, Zahnleiste statt Krone). Nichts ragt tiefer als die Bodenklemme oder weiter als 0,55 m über die Kollisionsform.
 - **Gegner** tragen ausgeloste Style-Teile, aber keine Tuning-Teile – so sieht jedes Startfeld anders aus, und der eigene Pod bleibt der am weitesten ausgebaute.
 
@@ -324,6 +330,8 @@ Leitidee: **Wetter verändert die Lesbarkeit, nie die Fairness.** Sicht wird wei
 - **Wetterverlauf:** Übergänge dauern rund eine Minute und werden einmal angesagt („GEWITTER ZIEHT AUF"); nie abrupte Sprünge in Sicht oder Haftung. *(S12)*
 
 ## 8. Grafik & Effekte
+
+**Arena (2026-12-13):** Sand zeichnet die Druckspur jeder Triebwerksbank auf. Auf dem Lavasee selbst werden Höhe, gerichteter Fluss und freigelegte Glut simuliert. Die Kruste an den Rändern einer Spur schiebt sich hoch, die Mitte kühlt mit der Strömung ab. Das ferne Lavameer nutzt nur die großen Konvektionswellen. Die Felder sind visuell; Geschwindigkeits-, Schadens- und Temperaturregeln bleiben unabhängig von den Grafikeinstellungen. Rauch hat stärker abgeschattete Kerne, Staub rollt nach außen. Das Schneefeld hat eine dritte nahe Schicht; die Flockenbreite berücksichtigt die Auflösung jeder Ansicht.
 ### Post-Processing & Grafik-Stabilität (`post`, `materials`, `terrainMaterial`, `trackMesh`)
 
 - **Symmetrisches Depth-AO:** 4-Paar-Konkavitäts-AO via `textureLoad` (Ebenen = exakt 1,0 ohne Streifen, keine Halos an Silhouetten/Gras, 0 MRT, immun gegen Partikel/Flammen, Distanz-Fade 32–95 m). *(≤ S9)*

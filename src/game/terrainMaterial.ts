@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { detailKindForTheme, detailNormalTexture, macroTexture, type TexSet } from './textures';
 import type { WaveLook } from './waterDeck';
+import type { LavaLook } from './lavaDeck';
 
 // TSL typings are stricter than the runtime → loosely typed on purpose (see CLAUDE.md)
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -83,8 +84,8 @@ export function cloudShade(amount: number): N {
  *  tilted its own way. A grain flashes when it throws the sun (or a lamp) at the camera – real specular light: it is shadowed, it
  *  wanders as the camera moves, and it needs no emissive term. Returns the mask of the grains (0 … 1) and their tilt in tangent
  *  space (x, y). Grains are `1 / GLINT_CELLS` m apart and fade out where one is smaller than a pixel (30 m).
- *  A grain is given roughness `GLINT_ROUGH`: not below 0.3, or post.ts would count it as a mirror and trace SSR rays for it. */
-export const GLINT_CELLS = 26, GLINT_ROUGH = 0.3;
+ *  A grain is deliberately rough enough to sit outside the SSR mirror gate: reflections stay on puddles, ice and metal. */
+export const GLINT_CELLS = 22, GLINT_ROUGH = 0.44;
 /** Glint grains on the land beside the track, by world (the ground layer of `terrainMaterial`): sand, snow, moon dust, crystal dust,
  *  volcanic glass. The surfaces of the track carry their own amount (`SurfaceDef.tex.glint`). */
 export const TERRAIN_GLINT: Record<string, number> = { desert: 0.6, mesa: 0.55, ice: 0.9, oovo: 0.55, crystal: 0.6, lava: 0.25, aquilaris: 0.4 };
@@ -93,8 +94,8 @@ export function glintGrains(wxz: N, dist: N): { m: N; tilt: N } {
   const cm = cell.sub(floor(cell.div(1024.0)).mul(1024.0)); // (the hash repeats every 39 m: small numbers, the same on every GPU)
   const h1 = fract(sin(dot(cm, vec2(12.9898, 78.233))).mul(43758.5453)), h2 = fract(sin(dot(cm, vec2(39.346, 11.135))).mul(24634.6345));
   const h3 = fract(h1.mul(91.7).add(h2.mul(17.3)));
-  const grain = step(0.84, h1).mul(oneMinus(smoothstep(0.16, 0.3, length(f)))); // one cell in six carries a grain, a soft disc
-  return { m: grain.mul(ssInv(30.0, 9.0, dist)), tilt: vec2(h2, h3).mul(2).sub(1).mul(0.62) };
+  const grain = step(0.92, h1).mul(oneMinus(smoothstep(0.13, 0.28, length(f)))); // sparse, small grains – no glitter carpet
+  return { m: grain.mul(ssInv(24.0, 7.0, dist)).mul(0.68), tilt: vec2(h2, h3).mul(2).sub(1).mul(0.4) };
 }
 
 /** 2026-12-05 – drifting sand: the wind drives thin veils of grains over loose ground – soft wisps that snake along the wind, in two
@@ -148,6 +149,12 @@ export function terrainMaterial(o: TerrainMatOpts) {
   const uvG = uv().mul(o.groundScale ?? 1); const m = macroTexture();
   const mv = texture(m, uv().mul(0.0931)).r.mul(0.6).add(texture(m, uv().mul(0.0217).add(0.37)).g.mul(0.4));
   const gT = texture(o.ground.map, uvG), gNT = texture(o.ground.normalMap, uvG);
+  // A second, rotated ground sample with its own normal. It covers the identical square repeat without a third texture set.
+  const altG = vec2(uvG.x.mul(0.417).add(uvG.y.mul(0.139)), uvG.y.mul(0.403).sub(uvG.x.mul(0.072))).add(vec2(0.271, 0.593));
+  const gT2 = texture(o.ground.map, altG), gNT2 = texture(o.ground.normalMap, altG);
+  const gBreak = smoothstep(0.18, 0.76, mv.mul(0.72).add(0.14));
+  const gAlt = gBreak.mul(0.62);
+  const gAlb = mix(gT.rgb, gT2.rgb, gAlt), gNrm = mix(gNT, gNT2, gAlt.mul(0.64));
   const uvR = wp.xz.mul(1 / 7.2); const rT = texture(o.gravel.map, uvR), rNT = texture(o.gravel.normalMap, uvR);
   const uvB = wp.xz.mul(1 / 17.5); const bT = texture(o.basin.map, uvB), bNT = texture(o.basin.normalMap, uvB);
   const ts = o.rockScale ?? 1 / 25;
@@ -164,7 +171,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
   const midF = float(o.bump ? 0.48 : 0).mul(ssInv(210.0, 26.0, dist));
   const microF = float(o.bump ? 0.58 : 0).mul(ssInv(50.0, 6.0, dist));
 
-  const gC = gT.rgb.mul(mix(float(0.72), float(1.24), mv));
+  const gC = gAlb.mul(mix(float(0.72), float(1.24), mv));
   const rC = rT.rgb.mul(mix(float(0.84), float(1.14), mv));
   const bC = bT.rgb.mul(mix(float(0.88), float(1.1), mv));
   let kC: N = kT.rgb.mul(strataTint(o.strata));
@@ -183,6 +190,11 @@ export function terrainMaterial(o: TerrainMatOpts) {
   const wK = smoothstep(0.19, 0.35, max(slope, sp.w).add(kT.a.sub(0.5).mul(0.22)).add(mv.sub(0.5).mul(0.1)));
 
   let col: N = mix(mix(mix(gC, rC, wG), bC, wB), kC, wK);
+  // Large patches drift from warm dry ground to dark, mineral-rich soil. No extra texture read.
+  const tintShift = mv.sub(0.5).mul(0.13);
+  const patchy = smoothstep(0.2, 0.8, gBreak.add(mv.sub(0.5).mul(0.22)));
+  col = col.mul(vec3(float(1).add(tintShift), float(1).add(tintShift.mul(0.27)), float(1).sub(tintShift.mul(0.62))));
+  col = mix(col, col.mul(vec3(0.88, 0.87, 0.83)), patchy.mul(0.18).mul(oneMinus(wK)));
   // glint grains (2026-12-05): on the loose ground only – not on rock, gravel or a basin
   let glint: { m: N; tilt: N } | null = null;
   if (o.bump && (o.glint ?? 0) > 0) { const g = glintGrains(wp.xz, dist); glint = { m: g.m.mul(o.glint!).mul(oneMinus(wK)).mul(oneMinus(wG)).mul(oneMinus(wB)), tilt: g.tilt }; }
@@ -216,7 +228,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
   if (o.bump) {
     const dec = (t: N) => t.xyz.mul(2).sub(1);
     const nFade = ssInv(750.0, 140.0, dist); // distance normal attenuation eliminates horizon specular shimmer
-    let n: N = mix(mix(mix(dec(gNT), dec(rNT), wG), dec(bNT), wB.mul(0.8)), dec(kNT), wK.mul(0.85));
+    let n: N = mix(mix(mix(dec(gNrm), dec(rNT), wG), dec(bNT), wB.mul(0.8)), dec(kNT), wK.mul(0.85));
     const midN = detMid.xy.mul(2).sub(1).mul(midF).mul(oneMinus(wB.mul(0.65))).mul(0.8);
     const fineN = detFine.xy.mul(2).sub(1).mul(microF).mul(0.85);
     let nxy: N = n.xy.mul(nFade).add(midN).add(fineN);
@@ -226,9 +238,10 @@ export function terrainMaterial(o: TerrainMatOpts) {
   }
 
   const bR = float(o.layers.basinRough).mul(bNT.a.mul(1.25).add(0.15));
-  let rough: N = mix(mix(mix(gNT.a, rNT.a, wG), bR, wB), mix(kNT.a, float(0.76), ledgeW), wK);
+  let rough: N = mix(mix(mix(gNrm.a, rNT.a, wG), bR, wB), mix(kNT.a, float(0.76), ledgeW), wK)
+    .mul(mix(float(0.92), float(1.08), mv));
   if (o.layers.crestRough !== undefined) rough = mix(rough, float(o.layers.crestRough), clamp(sp.z, 0.0, 1.0).mul(0.45));
-  if (wy > -1e8 && o.themeId !== 'lava') rough = mix(rough, float(0.24), wetShore.mul(0.7));
+  if (wy > -1e8 && o.themeId !== 'lava') rough = mix(rough, float(0.21), wetShore.mul(0.7));
   // Distance specular anti-aliasing: glossy frozen lakes & swamps smoothly widen roughness with distance
   rough = mix(rough, max(rough, float(0.42)), smoothstep(45.0, 240.0, dist));
   if (glint) rough = mix(rough, float(GLINT_ROUGH), glint.m);
@@ -360,29 +373,51 @@ export function waterMaterial(themeId: string, normTex: THREE.Texture, cloud: nu
  *  surfaces.ts) – a dark skin with glowing veins. Two layers of it drift against each other (the veins shear and never line up twice),
  *  slow large patches decide where the skin is thin, and the melt shines dimly through everywhere. Before, the liquid showed generated
  *  basalt plates with glowing joints, which is the look of the solid crust (the crust has it now). */
-export function lavaSeaMaterial(lava: TexSet) {
+function convection(p: N) {
+  const a = p.x.mul(0.31).add(p.y.mul(0.18)).sub(time.mul(0.47));
+  const b = p.y.mul(0.65).sub(p.x.mul(0.23)).add(time.mul(0.69));
+  const u = cos(a).mul(0.118), v = cos(b).mul(0.047);
+  return { height: sin(a).mul(0.118).add(sin(b).mul(0.047)), grad: vec2(u.mul(0.31).sub(v.mul(0.23)), u.mul(0.18).add(v.mul(0.65))) };
+}
+
+export function lavaSeaMaterial(lava: TexSet, sim?: LavaLook) {
   const mat = new THREE.MeshStandardNodeMaterial({ polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
   const wp = positionWorld.xz; const dist = length(positionView); const m = macroTexture();
   const flow = vec2(time.mul(0.03), time.mul(0.018)); // layer 1 creeps at ≈ 1.4 m/s, layer 2 against it at ≈ 0.5 m/s
   const warp = texture(m, wp.mul(1 / 140).add(flow.mul(0.15))).rg.sub(0.5).mul(0.3);
-  const uv1 = wp.mul(1 / 40).add(flow).add(warp);
-  const uv2 = wp.mul(1 / 17).sub(flow.mul(0.85)).add(warp.mul(1.4));
+  const wake = sim?.read(wp), current = convection(wp);
+  // The two skins slide at different velocities; transverse flow splits them at the edge of a pressure wave.
+  const shear = wake ? current.grad.mul(0.53).sub(wake.flow.mul(0.14)) : current.grad.mul(0.53);
+  const uv1 = wp.mul(1 / 40).add(flow).add(warp).add(shear);
+  const uv2 = wp.mul(1 / 17).sub(flow.mul(0.85)).add(warp.mul(1.4)).sub(shear.mul(1.3));
   const glowTex = lava.emissiveMap ?? lava.map;
   const c1 = texture(lava.map, uv1), e1 = texture(glowTex, uv1).r, e2 = texture(glowTex, uv2).r;
   const n1 = texture(lava.normalMap, uv1).xy.mul(2).sub(1), n2 = texture(lava.normalMap, uv2).xy.mul(2).sub(1);
-  const nxy = n1.mul(0.6).add(n2.mul(0.4)).mul(ssInv(480.0, 40.0, dist)).mul(0.8);
+  let nxy = n1.mul(0.6).add(n2.mul(0.4)).mul(ssInv(480.0, 40.0, dist)).mul(0.68).sub(current.grad);
   // thin skin in slow patches of 60–200 m (they drift too); the far sea keeps light and dark regions instead of an even carpet
   const patch = smoothstep(0.3, 0.72, texture(m, wp.mul(1 / 95).sub(flow.mul(0.2))).g);
   const region = texture(m, wp.mul(1 / 620)).b.mul(0.7).add(0.55);
   const vein = clamp(max(e1, e2.mul(0.85)).mul(1.5), 0.0, 1.0);
-  const heat = clamp(vein.mul(patch.mul(0.8).add(0.5)).mul(region), 0.0, 1.0);
+  let heat = clamp(vein.mul(patch.mul(0.8).add(0.5)).mul(region), 0.0, 1.0);
+  if (wake) {
+    // The darker folded shell piles up at the sides. Tears reveal fresh yellow melt before cooling to basalt.
+    const tears = texture(m, wp.mul(0.44).add(wake.flow).sub(flow)).g;
+    const torn = smoothstep(0.065, 0.92, wake.heat.mul(e2.mul(0.45).add(tears.mul(0.92)).add(0.228)).add(length(wake.flow).mul(0.51)));
+    const lip = smoothstep(0.025, 0.16, wake.rise);
+    heat = mix(heat.mul(oneMinus(lip.mul(0.72))), tears.mul(0.328).add(0.672), torn);
+    nxy = nxy.mul(oneMinus(torn.mul(0.59))).sub(wake.slope.mul(1.78));
+    const p = positionGeometry.xz;
+    const displacement = convection(p).height.add(sim!.lift(p)).mul(attribute('aSwell', 'float'));
+    mat.positionNode = positionLocal.add(vec3(0, displacement, 0));
+  }
   const hotCore = smoothstep(0.5, 0.95, heat);
   const melt = patch.mul(0.42).add(0.12).mul(region); // the glow under the skin
   mat.colorNode = mix(c1.rgb.mul(0.7), vec3(0.3, 0.07, 0.02), clamp(heat.add(melt.mul(0.5)), 0.0, 1.0));
   mat.normalNode = transformNormalToView(normalize(vec3(nxy.x, float(1.0), nxy.y)));
-  mat.roughnessNode = mix(float(0.74), float(0.3), heat);
-  mat.metalness = 0.04; mat.envMapIntensity = 0.65;
+  mat.roughnessNode = mix(float(0.76), float(0.17), heat);
+  mat.metalness = 0.04; mat.envMapIntensity = 0.84;
   const pulse = sin(time.mul(1.6).add(wp.x.mul(0.03)).add(wp.y.mul(0.02))).mul(0.1).add(0.92);
-  mat.emissiveNode = mix(color('#d83a08'), color('#ffa634'), hotCore).mul(heat).mul(1.9).add(color('#a82404').mul(melt)).mul(pulse);
+  mat.emissiveNode = mix(color('#d33104'), color('#ff9d27'), hotCore).mul(heat).mul(1.78).add(color('#a82404').mul(melt)).mul(pulse);
+  if (wake) mat.emissiveNode = (mat.emissiveNode as N).add(color('#ffad43').mul(wake.heat).mul(0.37));
   return mat;
 }

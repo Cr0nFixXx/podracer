@@ -9,6 +9,8 @@ import { buildTrack, type TrackData } from '../game/trackBuilder';
 import { damageModel } from '../game/podDamage';
 import { CAMERA_NAMES, fmt } from '../game/Game';
 import { assignDevices, connectedPads, deviceLabel, HUMAN_COLORS, splitLock, splitReady } from '../game/session';
+import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, ChevronsRight, Columns2, CornerDownLeft, Globe, Maximize, Minimize, Settings, Volume2, VolumeX, Wrench } from 'lucide-react';
+import dusk from '../assets/arena-dusk.jpg';
 import { Btn, Panel, Slider, StatBar } from './common';
 import PodPreview from './PodPreview';
 import { OnlineSeats, hostCanStart } from './Online';
@@ -51,40 +53,103 @@ export function Background({ dim = 0.55 }: { dim?: number }) {
   );
 }
 
-export function MainMenu({ profile, go }: { profile: Profile; go: (s: string) => void }) {
-  const pod = PODS.find(p => p.id === profile.podId)!;
-  const lock = splitLock(typeof navigator !== 'undefined' && 'gpu' in navigator, profile.gfx.backend);
-  return (
-    <div className="relative w-full h-full overflow-hidden">
-      <Background />
-      <Fit>
-      <div className="relative z-10 flex flex-1 min-h-0">
-      {/* 2026-11-23: at 16:9 the title is wider than this half and read "PODRACE": the gradient of `bg-clip-text` is painted only inside
-          the heading's box (→ `w-max` on the h1), and the pod preview lay on top of the overflow (→ `relative z-20` here) */}
-      <div className="relative z-20 flex flex-col justify-center pl-24 w-1/2">
-        <div className="font-display text-amber-400/80 tracking-[0.6em] text-xs mb-3">OUTER RIM CHAMPIONSHIP</div>
-        <h1 className="w-max font-display text-6xl @3xl:text-8xl font-black text-transparent bg-clip-text bg-gradient-to-b from-amber-100 via-amber-300 to-orange-600 leading-none drop-shadow-[0_0_40px_rgba(251,146,60,0.35)]">PODRACER</h1>
-        <div className="font-display text-xl @3xl:text-2xl text-amber-100/90 tracking-[0.4em] mt-2 mb-12">HYPERSPEED LEGENDS</div>
-        <div className="flex flex-col gap-3 w-72">
-          <Btn big pad="default start" onClick={() => go('solo')}>Rennen starten</Btn>
-          {/* two humans on one screen (2026-12-12) – locked, with the reason, where V1 cannot draw two views */}
-          <Btn big disabled={!!lock} onClick={() => go('split')}>Splitscreen</Btn>
-          {lock && <div className="-mt-1 text-[11px] text-stone-400 leading-snug" data-split-lock>{lock}</div>}
-          {/* up to four humans over the network, a room on an own small server (2026-12-12, ADR 0004) */}
-          <Btn big onClick={() => go('online')}>Online</Btn>
-          <Btn big onClick={() => go('garage')}>Hangar & Tuning</Btn>
-          <Btn big onClick={() => go('settings')}>Einstellungen</Btn>
+function RaceFlag() {
+  return <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+    <path d="m2.5 22 5-20" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"/>
+    <path d="M9 3c5-2.9 8.5 3 14 .3L20.5 14c-5.1 2.8-9.2-3.2-14-.3L9 3Z" fill="none" stroke="currentColor" strokeWidth="1.2"/>
+    <path d="m9 3 3.8-.6-1 3.8-3.7.4zm6.9.4 3.7.7-.9 3.5-3.6-.6zM11.8 6l3.3.9-.8 3.5-3.4-.9zM18.7 7.6l3.5-.6-.8 3.6-3.6.5zM7.4 10l3.5-.5-.9 3.6-3.5.6zm6.9.4 3.5.7-.9 3.5-3.5-.6z"/>
+  </svg>;
+}
+
+const startItems = [
+  { id: 'solo', title: 'Rennen starten', Icon: RaceFlag },
+  { id: 'split', title: 'Splitscreen', Icon: Columns2 },
+  { id: 'online', title: 'Online', Icon: Globe },
+  { id: 'garage', title: 'Hangar & Tuning', Icon: Wrench },
+  { id: 'settings', title: 'Einstellungen', Icon: Settings },
+];
+
+export function MainMenu({ profile, update, go }: { profile: Profile; update: Upd; go: (s: string) => void }) {
+  const index = PODS.findIndex(p => p.id === profile.podId), pod = PODS[index];
+  const custom = profile.custom[pod.id];
+  const lock = splitLock('gpu' in navigator, profile.gfx.backend);
+  const [full, setFull] = useState(!!document.fullscreenElement);
+  const [wide, setWide] = useState(false);
+  const [active, setActive] = useState('solo');
+  const nav = useRef<HTMLElement>(null), volume = useRef(profile.volume || 0.6);
+  const switchPod = (delta: number) => update(p => {
+    const k = PODS.findIndex(d => d.id === p.podId);
+    return { ...p, podId: PODS[(k + delta + PODS.length) % PODS.length].id };
+  });
+  const expand = async () => {
+    if (wide) { setWide(false); return; }
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await document.documentElement.requestFullscreen();
+    } catch { setWide(true); }
+  };
+  useEffect(() => {
+    const refresh = () => setFull(!!document.fullscreenElement);
+    const keys = (e: KeyboardEvent) => {
+      if (e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.key === 'Escape') setWide(false);
+      const choices = Array.from(nav.current?.querySelectorAll('button:not([disabled])') ?? []) as HTMLButtonElement[];
+      if (!choices.length || wide) return;
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+        e.preventDefault();
+        const c = choices.findIndex(b => b.dataset.action === active);
+        choices[(c + (e.key === 'ArrowDown' ? 1 : -1) + choices.length) % choices.length].focus();
+      } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+        e.preventDefault(); switchPod(e.key === 'ArrowLeft' ? -1 : 1);
+      } else if (e.key === 'Enter' && document.activeElement === document.body) choices.find(b => b.dataset.action === active)?.click();
+    };
+    window.addEventListener('keydown', keys); document.addEventListener('fullscreenchange', refresh);
+    return () => { window.removeEventListener('keydown', keys); document.removeEventListener('fullscreenchange', refresh); };
+  }, [active, wide]);
+
+  return <main className={`arena absolute inset-0 isolate overflow-hidden select-none ${wide ? 'cinema' : ''}`}>
+    <img className="arena-landscape absolute inset-0 h-full w-full object-cover" src={dusk} alt="" fetchPriority="high"/>
+    <div className="arena-shade absolute inset-0" />
+    <div className="arena-wind pointer-events-none absolute inset-0" aria-hidden="true" />
+    <Fit>
+      <div className="launch absolute inset-0">
+        <div className="arena-heading absolute z-10">
+          <div className="arena-kicker flex items-center"><span aria-hidden="true"/>Outer Rim Championship</div>
+          <h1 className="w-max">PODRACER</h1>
+          <div className="arena-subtitle">Hyperspeed Legends</div>
         </div>
-        <div className="mt-12 text-stone-400 text-xs tracking-widest uppercase">Aktueller Pod: <span className="text-amber-300">{pod.name}</span></div>
+        <PodPreview outside podId={pod.id} colors={custom.colors} pattern={custom.pattern} finish={custom.finish} kit={custom.kit} tune={custom.tuning} partColor={custom.partColor} className="launch-model absolute" />
+        <nav ref={nav} className="launch-nav absolute flex flex-col" onMouseLeave={() => setActive((document.activeElement as HTMLElement)?.dataset.action ?? 'solo')} aria-label="Hauptmenü">
+          {startItems.map(({ id, Icon, title }) => <button type="button" key={id} data-action={id}
+            data-pad-default={id === 'solo' ? '' : undefined} data-pad-start={id === 'solo' ? '' : undefined}
+            className={`launch-item ${active === id ? 'highlight' : ''}`} onFocus={() => setActive(id)} onMouseEnter={() => setActive(id)}
+            onClick={() => go(id)} disabled={id === 'split' && !!lock} title={id === 'split' && lock ? lock : undefined}>
+            <Icon/><span>{title}</span><ChevronsRight className="launch-chevron"/>
+          </button>)}
+          {lock && <div data-split-lock>{lock}</div>}
+        </nav>
+        <div className="launch-tools absolute flex">
+          <button type="button" title={profile.volume ? 'Spielton aus' : 'Spielton an'} onClick={() => {
+            if (profile.volume) volume.current = profile.volume;
+            update(p => ({ ...p, volume: p.volume ? 0 : volume.current }));
+          }}>{profile.volume ? <Volume2/> : <VolumeX/>}</button>
+          <button type="button" title={wide || full ? 'Vollbild verlassen' : 'Vollbild'} onClick={expand}>{wide || full ? <Minimize/> : <Maximize/>}</button>
+        </div>
+        <div className="quick-select absolute flex items-center justify-center">
+          <button type="button" onClick={() => switchPod(-1)} aria-label="Vorheriger Pod"><ChevronLeft/></button>
+          <div className="pod-caption text-center">
+            <div className="pod-caption-label">Aktueller Pod</div>
+            <div aria-live="polite" className="pod-caption-name"><span key={pod.id}>{pod.name}</span></div>
+          </div>
+          <button type="button" onClick={() => switchPod(1)} aria-label="Nächster Pod"><ChevronRight/></button>
+        </div>
+        <div className="menu-keys absolute flex items-center" aria-hidden="true">
+          <kbd><ArrowUp/></kbd><kbd><ArrowDown/></kbd>Auswahl
+          <kbd><CornerDownLeft/></kbd>Bestätigen
+        </div>
       </div>
-      <div className="relative w-1/2">
-        {/* the pod as it is built: paint, Style-Teile and the Tuning-Teile of its tuning steps – as in the hangar and in the race (2026-11-25: the menu showed it bare) */}
-        <PodPreview podId={profile.podId} colors={profile.custom[profile.podId].colors} pattern={profile.custom[profile.podId].pattern} finish={profile.custom[profile.podId].finish} kit={profile.custom[profile.podId].kit} tune={profile.custom[profile.podId].tuning} partColor={profile.custom[profile.podId].partColor} className="absolute inset-0" />
-      </div>
-      </div>
-      </Fit>
-    </div>
-  );
+    </Fit>
+  </main>;
 }
 
 const trackCache = new Map<string, TrackData>();
@@ -299,12 +364,11 @@ export function Garage({ profile, update, go }: { profile: Profile; update: Upd;
         </div>
         <div className="grid grid-cols-[230px_1fr_320px] gap-4 flex-1 min-h-0">
           <Panel title="Racer">
-            {/* one line per racer: 14 rows fit the panel without scrolling (pod name left, pilot right) */}
-            <div className="flex flex-col gap-1">
+            <div className="flex flex-col gap-[3px]">
               {PODS.map(p => (
-                <button key={p.id} onClick={() => setSel(p.id)} data-pad-default={p.id === sel ? '' : undefined} className={`text-left px-2.5 py-[5px] border transition flex items-center gap-2 ${p.id === sel ? 'border-amber-300 bg-amber-400/15' : 'border-stone-800 bg-black/30 hover:border-amber-500/50'}`}>
+                <button key={p.id} onClick={() => setSel(p.id)} data-pad-default={p.id === sel ? '' : undefined} className={`text-left px-2 py-[5px] border transition flex items-center gap-2 ${p.id === sel ? 'border-amber-300 bg-amber-400/15' : 'border-stone-800 bg-black/30 hover:border-amber-500/50'}`}>
                   <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: lens.custom[p.id].colors[0], boxShadow: `0 0 8px ${p.colors[2]}` }} />
-                  <span className="font-display text-[13px] leading-4 text-amber-100 whitespace-nowrap">{p.name}</span>
+                  <span className="font-display font-semibold text-[12px] leading-4 text-amber-100 whitespace-nowrap">{p.name}</span>
                   <span className="flex-1 text-right text-[9px] leading-4 text-stone-400 whitespace-nowrap overflow-hidden text-ellipsis">{PILOTS.find(x => x.id === p.pilotId)!.name.split(' ')[0]}</span>
                   {lens.podId === p.id && <span className="text-amber-300 text-[10px] leading-4">●</span>}
                 </button>
@@ -371,14 +435,14 @@ export function Garage({ profile, update, go }: { profile: Profile; update: Upd;
                   className={`px-1.5 py-1 border text-[10px] ${custom.colors.join() === pod.colors.join() && custom.pattern === undefined && (custom.finish ?? 0) === 0 ? 'border-amber-400 text-amber-200' : 'border-stone-700 text-stone-300 hover:border-stone-400'}`}>Werk</button>
               </div>
               </>) : (
-              <div className="grid grid-cols-2 gap-x-5 gap-y-2.5">
+              <div className="grid grid-cols-2 gap-x-3 gap-y-1.5">
                 {KIT_SLOTS.map(sl => (
                   <div key={sl.key} className={sl.key === 'paint' ? 'col-span-2 flex items-end gap-4' : undefined}>
                     <div>
                       <div className="text-[10px] uppercase tracking-widest text-stone-300 mb-1">{sl.label}</div>
-                      <div className="flex flex-wrap gap-1">
+                      <div className={sl.key === 'paint' ? 'flex gap-1' : 'grid grid-cols-3 gap-0.5'}>
                         {sl.choices.map((c, i) => (
-                          <button key={c} data-kit={`${sl.key}:${i}`} onClick={() => setKit(sl.key, i)} className={`px-1.5 py-0.5 border text-[10px] ${(custom.kit?.[sl.key] ?? 0) === i ? 'border-amber-300 bg-amber-400/15 text-amber-200' : 'border-stone-700 text-stone-300 hover:border-stone-400'}`}>{c}</button>
+                          <button key={c} data-kit={`${sl.key}:${i}`} aria-pressed={(custom.kit?.[sl.key] ?? 0) === i} onClick={() => setKit(sl.key, i)} className={`px-1 py-0.5 border text-[11px] font-semibold leading-4 whitespace-nowrap ${(custom.kit?.[sl.key] ?? 0) === i ? 'border-amber-300 bg-amber-400/15 text-amber-200' : 'border-stone-700 text-stone-300 hover:border-stone-400'}`}>{c}</button>
                         ))}
                       </div>
                     </div>

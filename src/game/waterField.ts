@@ -228,13 +228,16 @@ interface Bank { on: boolean; x: number; z: number }
  *  stretch each of its two engine banks has flown since the last frame to the field. A pod that hovers on the spot holds its dimple. */
 export class WakeLayer {
   private last = new WeakMap<PodState, [Bank, Bank]>();
+  constructor(private readonly liquid: 'water' | 'lava' = 'water') {}
   /** Returns the stretches that changed the water. */
-  step(pods: PodState[], td: TrackData, field: WaveField): number {
+  step(pods: PodState[], td: TrackData, field: Pick<WaveField, 'press'>): number {
     let n = 0;
     for (const p of pods) {
       let st = this.last.get(p); if (!st) { st = [{ on: false, x: 0, z: 0 }, { on: false, x: 0, z: 0 }]; this.last.set(p, st); }
       const q = td.paths[p.path]?.samples[p.idx], lift = p.pos.y - p.groundY - HOVER;
-      const k = q && !q.gap && !p.zeroG && !(p.dead > 0) && splashes(surfaceOf(q.surf)) ? Math.min(1, Math.max(0, (WAKE_FAR - lift) / (WAKE_FAR - WAKE_NEAR))) : 0;
+      const molten = this.liquid === 'lava';
+      const contact = q && !q.gap && !p.zeroG && !(p.dead > 0) && (molten ? surfaceOf(q.surf).liquid === 'lava' : splashes(surfaceOf(q.surf)));
+      const k = contact ? Math.min(1, Math.max(0, (WAKE_FAR - lift) / (WAKE_FAR - WAKE_NEAR))) : 0;
       if (!(k > 0)) { st[0].on = st[1].on = false; continue; }
       // (pod layouts: local +x points to (cos yaw, −sin yaw) – here along the way the pod travels, as the tracks in loose ground do)
       const sp = Math.hypot(p.vel.x, p.vel.z), dx = sp >= 4 ? p.vel.x / sp : Math.sin(p.yaw), dz = sp >= 4 ? p.vel.z / sp : Math.cos(p.yaw), env = podEnvelope(p.def);
@@ -242,7 +245,8 @@ export class WakeLayer {
         const e = side ? env.engR : env.engL, L = st[side], zc = (e.frontZ + e.backZ) / 2, hw = Math.max(0.55, Math.abs(e.outerX) - Math.abs(e.x)) * 0.9;
         const cx = p.pos.x + e.x * dz + zc * dx, cz = p.pos.z - e.x * dx + zc * dz;
         const joined = L.on && (cx - L.x) ** 2 + (cz - L.z) ** 2 < WAKE_JUMP * WAKE_JUMP;
-        if (field.press(joined ? L.x : cx, joined ? L.z : cz, cx, cz, hw, k)) n++;
+        const power = molten ? (p.boosting ? 1.22 : 0.5 + Math.min(sp, 110) / 220) : 1;
+        if (field.press(joined ? L.x : cx, joined ? L.z : cz, cx, cz, hw, k * power)) n++;
         L.on = true; L.x = cx; L.z = cz;
       }
     }

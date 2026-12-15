@@ -25,14 +25,15 @@ export const SAND_FADE: [number, number] = [55, 95];
 export interface SandLook {
   /** Relief at a point of the ground (`wxz` = world x, z; `dist` = distance from the camera): `grad` = its slope (∂h/∂x, ∂h/∂z),
    *  `h` = its height in troughs (−1 = a fresh trough … 0 = level … about +0.4 = a fresh rim). Both are faded already. */
-  relief: (wxz: N, dist: N) => { grad: N; h: N };
+  relief: (wxz: N, dist: N) => { grad: N; h: N; crest: N };
+  lift?: (wxz: N) => N;
 }
 export interface SandDeck {
   field: SandField; look: SandLook;
   /** Per frame, before the tracks layer steps: the window follows the camera; ground that entered gets back the tracks the layer holds. */
   follow: (cam: THREE.Camera, layer: TrackLayer | null, time: number) => void;
   /** what `TrackLayer.step` is given: a stretch an engine bank has flown over loose ground */
-  sink: (x0: number, z0: number, x1: number, z1: number, hw: number) => void;
+  sink: (x0: number, z0: number, x1: number, z1: number, hw: number, pressure: number) => void;
   /** Per frame, after it: the wind (`life` = seconds a track lives on this ground, Infinity = moon dust), then the upload. */
   settle: (dt: number, life: number) => void;
 }
@@ -48,16 +49,21 @@ export function buildSandDeck(level: number, disp: { dispose: () => void }[]): S
   const centre: N = uniform(new THREE.Vector2(0, 0));
   // (the window moves in steps of SAND_SNAP: around the point the camera asked for it reaches at least half − SAND_SNAP / 2)
   const edge0 = half - SAND_SNAP / 2 - 14, edge1 = half - SAND_SNAP / 2 - 2, toM = (255 / 127) * SAND_RANGE;
+  const edge = (p: N) => { const d = abs(p.sub(centre)); return oneMinus(smoothstep(edge0, edge1, max(d.x, d.y))); };
+  const lift = (p: N) => texture(tex, p.div(size)).level(0).r.sub(128 / 255).mul(toM).mul(edge(p));
   const relief = (wxz: N, dist: N) => {
     const uvF: N = wxz.div(size), e = 1 / n;
     const h0: N = texture(tex, uvF).r, hx: N = texture(tex, uvF.add(vec2(e, 0))).r, hz: N = texture(tex, uvF.add(vec2(0, e))).r;
-    const d: N = abs(wxz.sub(centre));
-    const k: N = oneMinus(smoothstep(edge0, edge1, max(d.x, d.y))).mul(oneMinus(smoothstep(SAND_FADE[0], SAND_FADE[1], dist)));
-    return { grad: vec2(hx.sub(h0), hz.sub(h0)).mul(toM / cell).mul(k), h: h0.sub(128 / 255).mul(toM / SAND_DEPTH).mul(k) };
+    const k = edge(wxz).mul(oneMinus(smoothstep(SAND_FADE[0], SAND_FADE[1], dist)));
+    const h = h0.sub(128 / 255).mul(toM / SAND_DEPTH).mul(k);
+    const x0 = level >= 2 ? texture(tex, uvF.sub(vec2(e, 0))).r : h0;
+    const z0 = level >= 2 ? texture(tex, uvF.sub(vec2(0, e))).r : h0;
+    const grad = vec2(hx.sub(x0), hz.sub(z0)).mul(toM / (level >= 2 ? 2 * cell : cell)).mul(k);
+    return { grad, h, crest: smoothstep(0.015, 0.37, h) };
   };
   const dir = new THREE.Vector3();
   return {
-    field, look: { relief },
+    field, look: { relief, lift: level >= 2 ? lift : undefined },
     follow: (cam, layer, time) => {
       cam.getWorldDirection(dir); // (not normalised on the ground: a camera that looks down has its ground close by)
       const x = cam.position.x + dir.x * SAND_AHEAD, z = cam.position.z + dir.z * SAND_AHEAD;
@@ -65,7 +71,7 @@ export function buildSandDeck(level: number, disp: { dispose: () => void }[]): S
       const rects = field.moveTo(x, z);
       if (rects.length && layer) sandFromTracks(field, layer, rects, time);
     },
-    sink: (x0, z0, x1, z1, hw) => { field.stamp(x0, z0, x1, z1, hw); },
+    sink: (x0, z0, x1, z1, hw, pressure) => { field.stamp(x0, z0, x1, z1, hw, pressure); },
     settle: (dt, life) => { field.relax(dt, life); if (field.dirty) { tex.needsUpdate = true; field.dirty = false; } },
   };
 }

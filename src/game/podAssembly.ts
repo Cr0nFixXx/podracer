@@ -38,13 +38,13 @@ function buildFlexCables(L: PodLayout, seg: number, anchors: [THREE.Vector3, THR
   const cp = new THREE.Vector3(0, L.cockpit.y, L.cockpit.z);
   const up = new THREE.Vector3(0, 1, 0);
   const list: THREE.BufferGeometry[] = [];
-  const tagFlex = (g: THREE.BufferGeometry, isR: number, pA: THREE.Vector3, pB: THREE.Vector3) => {
+  const tagFlex = (g: THREE.BufferGeometry, isR: number, pA: THREE.Vector3, pB: THREE.Vector3, sleeve = 0) => {
     const p = g.attributes.position; const n = p.count;
     const liv = new Float32Array(n * 3);
     const dz = pA.z - pB.z || 1;
     for (let i = 0; i < n; i++) {
       const w = Math.max(0, Math.min(1, (p.getZ(i) - pB.z) / dz));
-      liv[i * 3] = isR; liv[i * 3 + 1] = w; liv[i * 3 + 2] = 0;
+      liv[i * 3] = isR; liv[i * 3 + 1] = w; liv[i * 3 + 2] = sleeve;
     }
     g.setAttribute('aLiv', new THREE.BufferAttribute(liv, 3));
     if (!g.attributes.normal) g.computeVertexNormals();
@@ -62,23 +62,36 @@ function buildFlexCables(L: PodLayout, seg: number, anchors: [THREE.Vector3, THR
     const rearZ = eg.exhaustZ + 0.12 * eg.L, topY = Math.max(eg.top, engineExtent(em.spec).top) + 0.14;
     const v1 = new THREE.Vector3(em.x, em.y + topY + 0.1, em.z + rearZ - 0.3);
     const v2 = new THREE.Vector3(em.x, em.y + topY, em.z + rearZ + (eg.pylon.z - rearZ) * 0.5);
-    const dist = v1.distanceTo(b); const sag = 0.3 + dist * 0.03;
-    for (const [r, off, s, rad] of [[0.055, 0, 1, 6], [0.024, 0.12, 1.18, 4]] as [number, number, number, number][]) {
+    const aft = eg.pylon.z < -0.25 * eg.L;
+    if (aft) { v1.y = a.y - 0.23; v2.y = a.y - 0.087; }
+    const dist = v1.distanceTo(b), sag = 0.25 + dist * 0.043;
+    const hoses = [[0.058, 0, 1, 6], [0.033, 0.136, 1.45, 4]];
+    if (seg >= 40 && L.engines.length === 2) hoses.push([0.021, -0.075, 1.73, 4]);
+    for (const [r, off, s, rad] of hoses) {
       const pts: THREE.Vector3[] = []; const ox = off * (isR ? -1 : 1);
       for (let i = 0; i <= 8; i++) {
         const t = i / 8; const p = b.clone().lerp(v1, t);
-        p.y -= sag * s * 4 * t * (1 - t) * (1 - 0.35 * t); // sag eases out towards the saddle so the cable clears the rear rim
+        p.y -= sag * s * 4 * t * (1 - t) * (1 - 0.35 * t);
+        if (aft) p.y -= 0.465 * Math.sin(Math.PI * t) ** 2;
         p.x += ox * Math.sin(t * Math.PI * 0.5);
         pts.push(p);
       }
       pts.push(v1.clone().lerp(v2, 0.5).add(new THREE.Vector3(ox, 0, 0)), v2.clone().add(new THREE.Vector3(ox, 0, 0)), a.clone().add(new THREE.Vector3(ox * 0.5, 0.03, 0)));
-      tagFlex(tube(pts, r, Math.max(16, Math.round(seg * 0.8)), rad), isR, v1, b);
+      tagFlex(tube(pts, r, Math.max(16, Math.round(seg * 0.8)), rad), isR, v1, b, off < 0 ? 0.45 : 0);
+      if (seg >= 40 && off === 0) {
+        const path = new THREE.CatmullRomCurve3(pts);
+        for (const f of [0.039, 0.102, 0.287, 0.49, 0.649]) {
+          const q = new THREE.Quaternion().setFromUnitVectors(up, path.getTangent(f));
+          const clamp = cyl(0.078, 0.081, f < 0.11 ? 0.169 : 0.066, 8).applyQuaternion(q);
+          const c = path.getPoint(f); tagFlex(clamp.translate(c.x, c.y, c.z), isR, v1, b, 1);
+        }
+      }
     }
     for (const [p, q] of [[a, v2], [b, v1]] as [THREE.Vector3, THREE.Vector3][]) {
       const dir = q.clone().sub(p).normalize();
       const fg = cyl(0.085, 0.07, 0.24, 7);
       fg.applyMatrix4(new THREE.Matrix4().compose(p.clone().addScaledVector(dir, 0.12), new THREE.Quaternion().setFromUnitVectors(up, dir), new THREE.Vector3(1, 1, 1)));
-      tagFlex(fg, isR, v1, b);
+      tagFlex(fg, isR, v1, b, 0.72);
     }
     for (const sp of [v1, v2]) { const cl = torus(0.085, 0.022, 5, 8); cl.rotateY(Math.PI / 2); cl.translate(sp.x, sp.y - 0.02, sp.z); tagFlex(cl, isR, v1, b); } // cable clips on the nacelle
   }
@@ -168,6 +181,10 @@ function buildOpponentFarGeo(def: PodDef, L: PodLayout) {
       pb.add('glow', new THREE.ConeGeometry(R * 0.46, len * 0.55, 7, 1, true).rotateX(-Math.PI / 2), M4.t(em.x, em.y, em.z - len * 0.75));
       // the ring that makes a rotor / ring-wing pod readable from afar (secondary paint)
       if (style === 'rotor' || style === 'hoop') pb.add('hull', torus(ext.side - 0.1, 0.08, 4, 12), M4.t(em.x, em.y, em.z + len * (style === 'rotor' ? 0.36 : 0.06)), [0, 0, 3]);
+      if (style === 'sunburst') pb.add('glow', torus(R * 0.81, 0.051, 3, 12), M4.t(em.x, em.y, em.z + len * 0.5));
+      if (style === 'talon') for (const s of [-1, 1]) {
+        pb.add('hull', new THREE.BoxGeometry(0.68, 0.28, len * 0.49), M4.trs(em.x, em.y + s * 1.18, em.z + len * 0.32, -s * 0.18), [0, 0.5, 3]);
+      }
     }
     const a = new THREE.Vector3(em.x, em.y + R, em.z), b = cp.clone();
     pb.add('dark', tube([a, a.clone().lerp(b, 0.5).add(new THREE.Vector3(0, -0.4, 0)), b], 0.055, 5, 4));

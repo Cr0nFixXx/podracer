@@ -5,9 +5,9 @@
 // The rival starts 900 m before the fork (flying start), alone on the track, with the skill of the middle difficulty; `ai.route`
 // (physics.ts → takesBranch) tells it which branch to take (tools/ci/routeRun.ts). Prints per branch: length of both routes, time on
 // both, the gain, the slowest moment on the branch – and whether the rival crashed or never came out (then the branch is not flyable
-// as built). Second argument: the number of the pod in the track's CI grid (default 0).
+// as built). Second argument: offset from the track's fixed benchmark racer (default 0).
 import { TRACKS } from '../../src/game/data';
-import { ciRoster } from './roster';
+import { routeRacer } from './roster';
 import { buildTrack } from '../../src/game/trackBuilder';
 import { routeRun } from './routeRun';
 
@@ -16,7 +16,7 @@ if (!def) { console.error('unknown track', id); process.exit(1); }
 const podNo = Number(process.argv[3] ?? 0);
 
 const td = buildTrack(def);
-console.log(`${id}: ${(td.N * 2 / 1000).toFixed(2)} km, ${td.paths.length - 1} branch(es) – one rival (${ciRoster(TRACKS.indexOf(def), false)[podNo].id}), flying start\n`);
+console.log(`${id}: ${(td.N * 2 / 1000).toFixed(2)} km, ${td.paths.length - 1} branch(es) – one rival (${routeRacer(TRACKS.indexOf(def), podNo).id}), flying start\n`);
 console.log('branch              main road        branch           gain     slowest  touched  note');
 for (const br of td.paths.slice(1)) {
   const kind = br.isCave ? 'cave branch' : br.alt === 'deck' ? 'Nebenstrecke (deck)' : br.alt ? `Nebenstrecke (${br.alt})` : 'shortcut';

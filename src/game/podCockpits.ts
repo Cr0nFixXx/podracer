@@ -88,6 +88,26 @@ function seat(k: Kit, hip: THREE.Vector3, lean = 0) {
   k.pb.add('leather', rbox(0.56, 0.12, 0.5, 0.05), m(0, -0.06, 0.08, 0));
   k.pb.add('leather', rbox(0.56, 0.7, 0.12, 0.06), m(0, 0.3 * Math.cos(lean), -0.2 - 0.3 * Math.sin(lean), -0.15));
   if (k.hi) k.pb.add('leather', rbox(0.3, 0.2, 0.12, 0.05), m(0, 0.78 * Math.cos(lean), -0.27 - 0.78 * Math.sin(lean), -0.15));
+  if (k.ultra) {
+    // The works racer has a bolted bucket, side bolsters and a five-point harness. It is visible in the cockpit camera.
+    for (const sd of [-1, 1]) {
+      k.pb.add('leather', rbox(0.085, 0.17, 0.43, 0.034), m(sd * 0.303, 0.13, 0.06, 0));
+      k.pb.add('dark', rbox(0.043, 0.044, 0.59, 0.009), m(sd * 0.252, -0.045, 0.01, 0));
+      k.pb.add('steel', rbox(0.058, 0.04, 0.42, 0.008), m(sd * 0.304, 0.055, 0.035, 0));
+      for (const zz of [-0.12, 0, 0.12]) k.pb.add('chrome', cyl(0.011, 0.014, 0.022, 6).rotateZ(HALF), m(sd * 0.344, 0.177, 0.055 + zz, 0));
+      k.pb.add('rubber', rbox(0.068, 0.29, 0.027, 0.01), m(sd * 0.143, 0.401 * Math.cos(lean), -0.04, -0.3));
+    }
+    k.pb.add('rubber', rbox(0.083, 0.24, 0.029, 0.01), m(0, 0.224, 0.23, -0.12));
+    k.pb.add('steel', rbox(0.085, 0.069, 0.033, 0.01), m(0, 0.264, 0.251, -0.12));
+    k.pb.add('glow', rbox(0.032, 0.011, 0.008), m(0.025, 0.268, 0.269, -0.12));
+    k.pb.add('chrome', rbox(0.15, 0.022, 0.024, 0.006), m(0, 0.108, 0.196, -0.25));
+  }
+  if (k.seg >= 24) for (const sd of [-1, 1]) {
+    const x = 0.244 * sd;
+    k.pb.add('steel', tube([V(x, 0.027, -0.164), V(x, 0.495, -0.238), V(x * 0.52, 0.75, -0.309)], 0.021, 9, 5), m(0, 0, 0, 0));
+    k.pb.add('dark', rbox(0.078, 0.159, 0.246), m(x, 0.47, -0.19, -0.15));
+    if (k.ultra) for (let j = 0; j < 4; j++) k.pb.add('chrome', cyl(0.016, 0.016, 0.021, 6), m(x, 0.125 + j * 0.09, -0.289 - j * 0.013, HALF));
+  }
 }
 
 /** Pilot figure. `lean` > 0 = leaning back (rad). `reach` = hand targets in cockpit space (default: on the control levers). */
@@ -190,6 +210,15 @@ function pilot(k: Kit, hip: THREE.Vector3, lean = 0, reach?: [THREE.Vector3, THR
     k.pb.add('leather', sphere(0.062 * s, lite ? 6 : 12, lite ? 5 : 10), M4.trs(hd.x, hd.y, hd.z + 0.02 * s, 0, 0, 0, 1, 0.9, 1.2));
     hands.push(hd);
   });
+  if (k.ultra) {
+    // chest telemetry pack, shoulder webbing and the oxygen hose give the pilot mass and a place in the machine.
+    pp.add('dark', rbox(0.25 * s, 0.21 * s, 0.1 * s, 0.025), at(M4.trs(0, 0.33, 0.19, 0.18)));
+    pp.add('copper', torus(0.055 * s, 0.014, 5, 10), at(M4.trs(0.075, 0.37, 0.244, HALF)));
+    pp.add('glow', sphere(0.021 * s, 6, 4), at(M4.trs(-0.061, 0.356, 0.251)));
+    for (const sd of [-1, 1]) pp.add('rubber', rbox(0.07 * s, 0.3 * s, 0.025 * s, 0.008), at(M4.trs(sd * 0.13, 0.35, 0.145, 0, 0, sd * 0.24)));
+    pp.add('rubber', tube([V(0.1, 0.54, 0.09), V(0.2, 0.42, 0.14), V(0.19, 0.22, 0.13)], 0.014 * s, 10, 5).applyMatrix4(base));
+    k.pb.add('chrome', torus(0.037 * s, 0.01, 5, 10), at(M4.trs(-0.14, 0.45, 0.08, 0, HALF, 0.23)));
+  }
   return { head: W(head), eye: W(V(0, head.y + 0.03, head.z + 0.03)), hands };
 }
 
@@ -201,6 +230,11 @@ function levers(k: Kit, hands: THREE.Vector3[], floorY: number) {
     k.pb.add('steel', tube([b, V(hd.x, (b.y + hd.y) / 2, hd.z + 0.08), V(hd.x, hd.y - 0.07, hd.z)], 0.022, 8, 6));
     k.pb.add('rubber', cyl(0.032, 0.032, 0.12, 10), M4.t(hd.x, hd.y - 0.06, hd.z));
     k.pb.add('glow', sphere(0.018, 8, 6), M4.t(hd.x, hd.y + 0.01, hd.z + 0.03));
+    if (k.ultra) {
+      k.pb.add('steel', rbox(0.12, 0.026, 0.16, 0.008), M4.t(hd.x, floorY + 0.018, hd.z + 0.12));
+      for (const z of [-0.05, 0.02]) k.pb.add('chrome', cyl(0.012, 0.012, 0.026, 6), M4.t(hd.x, floorY + 0.048, hd.z + 0.12 + z));
+      k.pb.add('rubber', tube([V(hd.x + 0.045, hd.y - 0.16, hd.z), V(hd.x + 0.075, hd.y - 0.26, hd.z - 0.06), V(hd.x + 0.045, floorY + 0.06, hd.z + 0.03)], 0.012, 10, 5));
+    }
   }
 }
 
@@ -225,10 +259,23 @@ function dash(k: Kit, pos: THREE.Vector3, dw: number, gauges: number, screens = 
     }
     for (let i = left; i < gauges; i++) { dial(x, i); x += step; }
     k.pb.add('chrome', rbox(dw + 0.03, 0.02, 0.02, 0.006), D.clone().multiply(M4.t(0, 0.03, -0.165)));
+    if (k.seg >= 24) for (const side of [-1, 1]) {
+      k.pb.add('steel', rbox(0.028, 0.021, 0.283), D.clone().multiply(M4.t(side * (dw / 2 - 0.02), 0.033, 0)));
+      for (let i = 0; i < 4; i++) k.pb.add(i % 2 ? 'copper' : 'chrome', cyl(0.009, 0.014, 0.02, 6), D.clone().multiply(M4.t(side * (dw / 2 - 0.02), 0.047, (i - 1.5) * 0.076)));
+    }
     if (k.ultra) { // Ultra: a row of toggle switches with tell-tales along the top edge and two grab rails
       const nT = Math.max(4, Math.round(dw / 0.07));
       for (let i = 0; i < nT; i++) { const tx = (i - (nT - 1) / 2) * (dw * 0.86 / nT); k.pb.add('chrome', rbox(0.012, 0.03, 0.012, 0.002), D.clone().multiply(M4.trs(tx, 0.044, 0.14, (i % 3 - 1) * 0.35, 0, 0))); if (i % 2 === 0) k.pb.add('glow', rbox(0.014, 0.006, 0.014, 0.001), D.clone().multiply(M4.t(tx, 0.034, 0.115))); }
       for (const sd of [-1, 1]) k.pb.add('chrome', tube([V(sd * dw * 0.52, 0.0, -0.14).applyMatrix4(D), V(sd * dw * 0.56, 0.06, 0).applyMatrix4(D), V(sd * dw * 0.52, 0.0, 0.14).applyMatrix4(D)], 0.012, 8, 5));
+      // two guarded rotary selectors and a mechanical trim wheel: an analogue layer between the screens
+      for (const [sx, r] of [[-0.11, 0.025], [0.11, 0.021]] as const) {
+        k.pb.add('steel', cyl(r, r, 0.018, 12), D.clone().multiply(M4.trs(sx, 0.047, -0.07, HALF)));
+        k.pb.add('chrome', rbox(0.005, 0.013, r * 0.68, 0.001), D.clone().multiply(M4.trs(sx, 0.062, -0.09, 0, 0, 0.35)));
+        for (let i = 0; i < 6; i++) k.pb.add('dark', rbox(0.002, 0.003, r * 0.75, 0), D.clone().multiply(M4.trs(sx + Math.cos(i / 6 * Math.PI * 2) * r * 1.2, 0.05, -0.07 + Math.sin(i / 6 * Math.PI * 2) * r)));
+      }
+      k.pb.add('chrome', cyl(0.05, 0.05, 0.021, 14).rotateX(HALF), D.clone().multiply(M4.t(0, 0.046, 0.025)));
+      for (let i = 0; i < 9; i++) k.pb.add('copper', rbox(0.004, 0.003, 0.018, 0), D.clone().multiply(M4.trs(Math.cos(i / 9 * Math.PI * 2) * 0.042, 0.055, 0.024 + Math.sin(i / 9 * Math.PI * 2) * 0.042)));
+      for (const [x, z] of [[0, 0.15], [0, -0.15], [dw * 0.42, 0.15], [-dw * 0.42, 0.15]] as const) k.pb.add('chrome', cyl(0.007, 0.007, 0.012, 6), D.clone().multiply(M4.t(x, 0.032, z)));
     }
   }
   k.lampN.set(0, 1, 0).transformDirection(D);
@@ -239,6 +286,15 @@ type Glass = 'dome' | 'wrap' | 'bubble' | 'fly';
 /** Windscreen with chrome frame, centred at `pos`, scaled (sx wide, sy high, sz long). */
 function windscreen(k: Kit, kind: Glass, pos: THREE.Vector3, sx: number, sy: number, sz: number) {
   const m = M4.trs(pos.x, pos.y, pos.z, 0, 0, 0, sx, sy, sz), ws = k.d === 0 ? 12 : 28, hs = k.d === 0 ? 5 : 10;
+  if (k.ultra) {
+    // hinge shoes and wiper spindles clamp the screen to the hull instead of letting it hover.
+    for (const sd of [-1, 1]) {
+      k.pb.add('dark', rbox(0.1 * sx, 0.06 * sy, 0.15 * sz, 0.018), m.clone().multiply(M4.t(sd * 0.91, 0.02, -0.27)));
+      k.pb.add('chrome', cyl(0.018, 0.022, 0.05, 7).rotateZ(HALF), m.clone().multiply(M4.t(sd * 0.99, 0.055, -0.26)));
+    }
+    k.pb.add('steel', cyl(0.012, 0.017, 0.2 * sx, 6), m.clone().multiply(M4.trs(-0.25, 0.11, -0.35, 0, 0.28, 1.0)));
+    k.pb.add('rubber', rbox(0.035, 0.012, 0.22 * sy, 0.004), m.clone().multiply(M4.trs(-0.18, 0.16, -0.34, 0, -0.3, 1.08)));
+  }
   if (kind === 'bubble') { // full canopy over the pilot
     k.pb.add('glass', sphere(1, ws, hs, 0, Math.PI * 2, 0, HALF), m);
     if (k.hi) { k.pb.add('chrome', torus(1, 0.02, 6, 28), m.clone().multiply(new THREE.Matrix4().makeRotationX(HALF))); k.pb.add('chrome', torus(1, 0.014, 5, 20, Math.PI), m); }
@@ -692,7 +748,95 @@ const volt: Design = (k) => {
   return { head: P.head, eye: P.eye, anchors: anchors(k, [V(-Math.sin(yaw) * r, cy + 0.07, Math.cos(yaw) * r), V(Math.sin(yaw) * r, cy + 0.07, Math.cos(yaw) * r)]) };
 };
 
-const DESIGNS: Record<string, Design> = { aurora, mavik, rattis, elana, gasvaro, brute, bomquad, aldo, teemo, odo, cyclone, halo, manta, volt };
+/** A long needle nose, inset windscreen, swept tail sails and a removable diffuser. */
+const kestrel: Design = k => {
+  const { pb, hw, len, hi } = k;
+  const t = shell(k, [
+    [-0.5, 0.55, 0.27, 0.27, 3.4, 0], [-0.423, 0.88, 0.49, 0.376, 3.5, 0], [-0.316, 0.96, 0.508, 0.51, 3, 0],
+    [-0.227, 1, 0.48, 0.554, 3.25, 0.51], [-0.05, 0.948, 0.394, 0.536, 3.2, 0.616], [0.079, 0.826, 0.34, 0.44, 2.71, 0.48],
+    [0.169, 0.695, 0.306, 0.359, 2.46, 0], [0.317, 0.408, 0.208, 0.274, 2.23, 0], [0.485, 0.155, 0.087, 0.118, 2.37, 0], [0.5, 0.1, 0.05, 0.06, 2.4, 0],
+  ]);
+  seat(k, t.hip, 0.136); const P = pilot(k, t.hip, 0.136); levers(k, P.hands, t.floorY);
+  dash(k, V(0, t.rimY - 0.049, t.zB - 0.263), 1.11, 4, 1);
+  windscreen(k, 'wrap', V(0, t.rimY - 0.117, 0.017), 0.81, 0.729, 0.927);
+  pb.add('dark', torus(0.622, 0.065, 5, hi ? 26 : 10, Math.PI), M4.trs(0, 0.401, t.zA + 0.08, -0.145));
+  pb.add('hull', rbox(0.351, 0.135, 0.185, 0.032), M4.t(0, 1.009, t.zA), SEC);
+  pb.add('glow', rbox(0.223, 0.034, 0.02), M4.t(0, 1.012, t.zA - 0.093));
+  for (const s of [-1, 1]) {
+    const sx = hw * s;
+    const side = (x: number, y: number, z: number, tilt = 0) => M4.trs(x * sx, y, z, 0, 0, -s * tilt);
+    pb.add('dark', fin([[-2, 0.007], [-1.286, 0.568], [-0.157, 0.215], [0.192, 0], [-0.54, -0.167]], 0.204), side(0.864, 0, 0));
+    part(k, s < 0 ? 'sailL' : 'sailR', V(sx, 0.721, -1.62), g => {
+      const root = side(0.829, 0.1, 0, 0.372);
+      g.add('hull', fin([[-2.531, 1.293], [-1.965, 1.251], [-0.346, 0.104], [-0.675, 0.028], [-1.95, 0.092]], 0.095), root);
+      g.add('hull', fin([[-2.328, 0.993], [-1.62, 1.017], [-1.32, 0.795], [-2.223, 0.785]], 0.132), root, SEC);
+      g.add('steel', fin([[-2.567, 1.343], [-1.951, 1.282], [-1.821, 1.18], [-2.482, 1.184]], 0.133), root);
+      g.add('glow', sphere(0.052, 6, 4), root.clone().multiply(M4.t(0, 1.289, -2.505)));
+    });
+    pb.add('hull', loft([
+      { z: -1.709, w: 0.047, hT: 0.115, hB: 0.092 }, { z: -1.029, w: 0.23, hT: 0.234, hB: 0.181 },
+      { z: -0.441, w: 0.18, hT: 0.129, hB: 0.116 }, { z: 0.561, w: 0.021, hT: 0.038, hB: 0.043 },
+    ], hi ? 16 : 7, 0), side(0.925, -0.165, 0));
+    pb.add('steel', cyl(0.157, 0.205, 0.4, hi ? 14 : 7).rotateX(HALF), side(0.294, 0.03, -2.084));
+    pb.add('dark', cyl(0.191, 0.194, 0.055, 12).rotateX(HALF), side(0.294, 0.03, -2.292));
+    pb.add('glow', torus(0.129, 0.031, 5, hi ? 16 : 9), side(0.294, 0.03, -2.317));
+    if (hi) {
+      for (let j = 0; j < 3; j++) {
+        const y = 0.091 + j * 0.05;
+        pb.add(j === 1 ? 'copper' : 'dark', tube([V(0.744 * sx, y, -1.74), V(1.068 * sx, y, -0.732), V(0.94 * sx, y, -0.071), V(0.761 * sx, y * 0.51, 0.669)], 0.021, 15, 6));
+      }
+      for (let j = 0; j < 5; j++) pb.add('dark', rbox(0.378, 0.037, 0.043), M4.trs(s * 0.316, 0.408 + j * 0.032, -1.941 + j * 0.115, -0.48));
+      pb.add('glow', rbox(0.059, 0.052, 0.407), M4.trs(s * 0.301, 0.012, 1.703, 0, -s * 0.376));
+    }
+  }
+  part(k, 'diffuser', V(0, -0.285, -2.161), g => {
+    g.add('hull', rbox(1.395, 0.127, 0.441, 0.039), M4.t(0, -0.278, -2.122), SEC);
+    for (let j = -4; j <= 4; j++) g.add('steel', rbox(0.034, 0.231, 0.41), M4.trs(j * 0.15, -0.423, -2.147, -0.35));
+  });
+  belly(k, hw * 1.06, len * 0.421, -t.hBm - 0.034, -0.39);
+  return { head: P.head, eye: P.eye, anchors: tubAnchors(k, t) };
+};
+
+/** A low lenticular cockpit nested in an inclined split repulsor ring. */
+const vanta: Design = k => {
+  const { pb, hw, hi } = k;
+  const t = shell(k, [
+    [-0.5, 0.13, 0.13, 0.16, 2, 0], [-0.39, 0.59, 0.39, 0.344, 2, 0], [-0.305, 0.86, 0.42, 0.411, 2.27, 0],
+    [-0.146, 0.956, 0.374, 0.49, 2.18, 0.57], [0, 1, 0.351, 0.505, 2.12, 0.615], [0.169, 0.938, 0.334, 0.447, 2.41, 0.49],
+    [0.308, 0.739, 0.366, 0.319, 2.4, 0], [0.449, 0.373, 0.235, 0.192, 2.44, 0], [0.5, 0.099, 0.106, 0.061, 2, 0],
+  ]);
+  seat(k, t.hip, 0.211); const P = pilot(k, t.hip, 0.211); levers(k, P.hands, t.floorY);
+  dash(k, V(0, t.rimY - 0.042, t.zB - 0.37), 1.214, 2, 2);
+  windscreen(k, 'bubble', V(0, t.rimY - 0.058, -0.074), 0.937, 0.867, 1.14);
+  const hoop = (r: number, w: number) => torus(r, w, hi ? 7 : 4, hi ? 38 : 15).scale(1, 1.285, 1).rotateX(1.383);
+  pb.add('hull', hoop(1.351, 0.123), undefined, SEC);
+  pb.add('glow', hoop(1.447, 0.036));
+  pb.add('steel', hoop(1.254, 0.051));
+  for (const s of [-1, 1]) {
+    const sx = s * hw;
+    for (const f of [-1, 1]) {
+      const m = M4.trs(sx * 0.88, 0.147 * f, 0.784 * f, 0, -s * f * 0.426, 0);
+      pb.add('hull', rbox(0.771, 0.125, 0.34, 0.039), m);
+      if (hi) for (const j of [-1, 1]) pb.add('steel', rbox(0.773, 0.087, 0.035), m.clone().multiply(M4.t(0, 0, j * 0.184)));
+    }
+    const root = M4.trs(s * 1.362, -0.028, -0.13, 0, 0, s * 0.33);
+    part(k, `vane${s < 0 ? 'L' : 'R'}`, V(s * 1.43, -0.192, -0.452), g => {
+      g.add('hull', fin([[-1.478, -0.624], [-0.31, -0.053], [0.752, 0.147], [0.48, -0.195], [-0.842, -0.599]], 0.21), root);
+      g.add('hull', fin([[-1.095, -0.478], [-0.666, -0.24], [-0.341, -0.433], [-0.753, -0.59]], 0.241), root, SEC);
+      g.add('glow', tube([V(0, -0.635, -1.4), V(0, -0.624, -0.853), V(0, -0.21, 0.41)], 0.026, 9, 5), root);
+    });
+    pb.add('dark', fin([[-1.364, -0.16], [-1.522, 0.47], [-1.176, 0.419], [-0.294, 0.03]], 0.189), M4.t(sx * 0.607, 0, 0));
+    pb.add('glow', sphere(0.123, 9, 5), M4.trs(sx * 0.606, 0.219, -1.453, 0, 0, 0, 0.53, 1.26, 1));
+    if (hi) for (let j = 0; j < 6; j++) {
+      const a = j * 0.091, m = M4.trs(s * Math.cos(a) * 1.339, -Math.sin(a) * 0.325, -Math.sin(a) * 1.731, 0.18, a * s * -0.79);
+      pb.add('chrome', rbox(0.264, 0.287, 0.059), m);
+    }
+  }
+  belly(k, 1.027, 1.142, -t.hBm - 0.034, 0);
+  return { head: P.head, eye: P.eye, anchors: anchors(k, [V(-1.063, 0.246, 1.092), V(1.063, 0.246, 1.092)]) };
+};
+
+const DESIGNS: Record<string, Design> = { aurora, mavik, rattis, elana, gasvaro, brute, bomquad, aldo, teemo, odo, cyclone, halo, manta, volt, kestrel, vanta };
 
 function lampGeo(at: THREE.Vector3[], n: THREE.Vector3) {
   const q = new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), n.clone().normalize());

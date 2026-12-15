@@ -72,7 +72,8 @@ export class PostFX {
         normal: vec4(packNormalToRGB(normalView), opaqueAlpha),
         // .r = REFLECTIVITY, not plain metalness: SSRNode discards pixels with 0 here, which removed every reflection from puddles,
         // wet roads and ice (all non-metals). Smooth dielectrics (roughness < 0.3) now reflect too.
-        metalrough: vec4(max(metalness, ssInv(0.3, 0.1, roughness).mul(0.7)), roughness, float(0.0), opaqueAlpha),
+        // Suppress the ray itself, not just the composite, for brushed metal too rough to mirror anything.
+        metalrough: vec4(max(metalness.mul(ssInv(0.36, 0.235, roughness)), ssInv(0.235, 0.06, roughness).mul(0.86)), roughness, metalness, opaqueAlpha),
       });
       const keepOpaque = new THREE.BlendMode(THREE.NormalBlending);
       mrtNode.setBlendMode('normal', keepOpaque);
@@ -104,14 +105,14 @@ export class PostFX {
       const sd = gfx.shaderDetail ?? 1;
       const s = ssr(sceneColor, depthNode, normal, { metalnessNode: mrNode.r, roughnessNode: mrNode.g, camera, binaryRefine: sd >= 1 });
       s.resolutionScale = Math.max(0.25, Math.min(1, gfx.reflRes ?? 1)); // adjustable; „Hoch" and „Ultra": 100 % (2026-11-25; 75 % before, 35 % before Session 17)
-      s.quality.value = sd >= 2 ? 0.34 : 0.22;
-      s.maxDistance.value = 130; // far enough to catch buildings, walls and other pods in puddles
-      s.thickness.value = 3.5;
-      s.maxLuminance.value = 2.4;
-      s.intensity.value = 0.85;
-      s.screenEdgeFade.value = 0.28;
+      s.quality.value = sd >= 2 ? 0.76 : sd === 1 ? 0.46 : 0.22;
+      s.maxDistance.value = 92; // closer, better-distributed ray steps instead of a soft smear at the horizon
+      s.thickness.value = sd >= 2 ? 0.3 : 0.58;
+      s.maxLuminance.value = 3.25;
+      s.intensity.value = 1;
+      s.screenEdgeFade.value = 0.075;
       s.screenEdgeFadeBlack = true;
-      s.blurQuality = 2; // smoother (less speckle) reflections
+      s.blurQuality = 1; // the sharp mask below only lets mirror-like surfaces through
       this.disposables.push(s);
       const ssrTex = (s as N).getTextureNode ? (s as N).getTextureNode() : s;
       const prev = col;
@@ -122,10 +123,15 @@ export class PostFX {
         const vz = perspectiveDepthToViewZ(d, camNear, camFar).negate();
         const mr = mrNode.sample(screenUV);
         const r = ssrTex.sample(screenUV);
-        const fade = ssInv(110.0, 35.0, vz).mul(ssInv(0.38, 0.14, mr.g)).mul(smoothstep(0.08, 0.25, mr.r)).mul(step(d, 0.9998));
-        const w = clamp(r.a.mul(fade).mul(0.8), 0.0, 0.8);
-        const safeR = clamp(r.rgb, vec3(0.0), vec3(2.2));
-        return vec4(b.add(safeR.mul(w)), 1.0);
+        // r187 stores hit distance in alpha, NOT coverage. Ray colour already includes grazing-angle attenuation.
+        // Replace part of the sky probe on hits, preserving it on misses and at the edge of the viewport.
+        const hit = smoothstep(0.01, 0.18, r.a).mul(ssInv(96.0, 34.0, r.a));
+        const border = min(screenUV, oneMinus(screenUV));
+        const fade = ssInv(102.0, 42.0, vz).mul(smoothstep(0.0, 0.07, min(border.x, border.y))).mul(step(d, 0.9998));
+        // Only puddles / polished metal / mirror ice survive this roughness gate; sand grains cannot turn into a noisy mirror.
+        const w = fade.mul(hit).mul(smoothstep(0.028, 0.42, mr.r)).mul(ssInv(0.255, 0.055, mr.g));
+        const safeR = clamp(r.rgb, vec3(0.0), vec3(3.1));
+        return vec4(b.mul(oneMinus(w.mul(mr.b.mul(0.15).add(0.11)))).add(safeR.mul(w.mul(0.84))), 1.0);
       })();
     }
 
@@ -149,13 +155,15 @@ export class PostFX {
           // World-proportional screen pixel radius (clamped 2..18 px so close surfaces never stall texture cache)
           const rPx = clamp(float(280.0).div(max(vz0, float(3.0))), float(2.0), float(18.0));
           const maxJump = max(float(1.6), vz0.mul(0.065)); // halo rejection threshold
-          const bias = max(float(0.045), vz0.mul(0.0022));  // blocks 24-bit depth self-occlusion completely
+          const bias = max(float(0.022), vz0.mul(0.0022));
           const occ = float(0.0).toVar();
           for (let k = 0; k < dirs.length; k++) {
             const rad = rPx.mul(k < 2 ? 0.62 : 1.0);
             const off = vec2(dirs[k][0], dirs[k][1]).mul(rad);
-            const pA = clamp(ivec2(vec2(px0).add(off)), ivec2(0), maxPx);
-            const pB = clamp(ivec2(vec2(px0).sub(off)), ivec2(0), maxPx);
+            // Round once so opposite taps stay exactly symmetric even on slopes.
+            const delta = ivec2(floor(off.add(0.5)));
+            const pA = clamp(px0.add(delta), ivec2(0), maxPx);
+            const pB = clamp(px0.sub(delta), ivec2(0), maxPx);
             const dA = float(textureLoad(depthTex, pA));
             const dB = float(textureLoad(depthTex, pB));
             const zA = perspectiveDepthToViewZ(dA, camNear, camFar).negate();
@@ -260,7 +268,7 @@ export class PostFX {
       }
       const base = vec3(src.sample(uvS).level(0).rgb).toVar();
       if (motion) {
-        const bs = u.speed.mul(smoothstep(0.2, 0.65, r)).mul(0.028);
+        const bs = u.speed.mul(smoothstep(0.27, 0.68, r)).mul(0.018);
         If(bs.greaterThan(0.0015), () => {
           const acc = vec3(base).toVar();
           Loop(4, ({ i }: { i: N }) => {
@@ -272,7 +280,7 @@ export class PostFX {
       }
       let g: N = base;
       if (cineOn) {
-        const ca = u.speed.mul(0.003).add(u.damage.mul(0.005)).mul(smoothstep(0.22, 0.78, r));
+        const ca = u.speed.mul(0.0013).add(u.damage.mul(0.004)).mul(smoothstep(0.33, 0.78, r));
         const caCol = vec3(base).toVar();
         If(ca.greaterThan(0.0005), () => {
           const uvR = clamp(uvv.sub(c.mul(ca).mul(1.6)), vec2(0.001), vec2(0.999));

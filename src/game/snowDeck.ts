@@ -64,11 +64,15 @@ export function buildSnowDeck(snow: SnowField, geoQ: number, group: THREE.Group,
     const wx: N = cos(a1).mul(sin(b1)).mul(0.045).sub(sin(a1).mul(cos(b1)).mul(0.01)).add(cos(c1).mul(0.011)).mul(loose);
     const wz: N = cos(a1).mul(sin(b1)).mul(0.0175).add(sin(a1).mul(cos(b1)).mul(0.035)).add(cos(c1).mul(0.017)).mul(loose);
     const g1: N = texture(m, wp.mul(1 / 6.3)), g2: N = texture(m, wp.mul(1 / 1.7).add(vec2(0.37, 0.11)));
-    const grain: N = g1.rg.sub(0.5).mul(0.3).add(g2.rg.sub(0.5).mul(0.3)).mul(smoothstep(170.0, 12.0, dist).oneMinus().oneMinus()).mul(loose.mul(0.7).add(0.3)).mul(veil ? float(1).sub(veil.mul(0.6)) : 1);
+    const grain: N = g1.rg.sub(0.5).mul(0.24).add(g2.rg.sub(0.5).mul(0.27)).mul(smoothstep(12.0, 170.0, dist).oneMinus()).mul(loose.mul(0.7).add(0.3)).mul(veil ? float(1).sub(veil.mul(0.6)) : 1);
+    // Small wind-cut sastrugi, softened in the distance and flattened by the pod's passage.
+    const close = smoothstep(8, 52, dist).oneMinus();
+    const fleck = geoQ >= 2 ? texture(m, wp.mul(vec2(0.46, 1.9)).add(g1.rg.mul(0.23))) : g2;
+    const tilt = grain.add(fleck.rg.sub(0.5).mul(close.mul(loose).mul(0.41)));
     const nW: N = normalize(vec3(
-      frame.x.mul(gx).add(frame.z.mul(gz)).add(wx).mul(-1).add(grain.x),
+      frame.x.mul(gx).add(frame.z.mul(gz)).add(wx).mul(-1).add(tilt.x),
       float(1.0),
-      frame.y.mul(gx).add(frame.w.mul(gz)).add(wz).mul(-1).add(grain.y),
+      frame.y.mul(gx).add(frame.w.mul(gz)).add(wz).mul(-1).add(tilt.y),
     ));
     mat.normalNode = transformNormalToView(nW);
     // Fresh snow is brightest on the crests of the drifts and a little bluer in the hollows between them (less sky reaches them) –
@@ -83,9 +87,9 @@ export function buildSnowDeck(snow: SnowField, geoQ: number, group: THREE.Group,
     const shade: N = float(1).sub(sunk.mul(0.5)).mul(float(1).sub(max(cav, 0.0).mul(0.2))).mul(max(cav.negate(), 0.0).mul(0.06).add(1.0));
     let colN: N = mix(mix(fresh, vec3(0.7, 0.8, 0.94), steep.mul(0.8)), vec3(0.66, 0.76, 0.9), packed).mul(shade).mul(strata.add(1.0));
     if (veil) colN = mix(colN, vec3(0.97, 0.985, 1.0), veil.mul(DRIFT_SNOW));
-    mat.colorNode = colN;
-    const glint: N = smoothstep(0.8, 0.96, g2.b).mul(loose).mul(smoothstep(90.0, 8.0, dist).oneMinus().oneMinus());
-    mat.roughnessNode = clamp(mix(mix(float(0.92), float(0.78), steep), float(0.52), packed).sub(glint.mul(0.5)), 0.2, 1.0);
+    mat.colorNode = colN.mul(fleck.g.sub(0.5).mul(close).mul(0.13).add(1)).mul(mix(vec3(1), vec3(0.79, 0.9, 1.0), packed.mul(sunk)));
+    const glint: N = smoothstep(0.72, 0.9, fleck.b).mul(loose).mul(close);
+    mat.roughnessNode = clamp(mix(mix(float(0.89), float(0.71), steep), float(0.4), packed).sub(glint.mul(0.34)), 0.39, 1.0);
     mat.metalness = 0; mat.envMapIntensity = 0.5; mat.name = 'snow';
     disp.push(mat);
 

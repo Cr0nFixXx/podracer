@@ -147,12 +147,24 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   mat.userData.scroll = scroll;
 
   const baseUV = uv().mul(vec2(rx, ry)).add(scroll);
+  const macro = macroTexture();
+  // Domain warp + a second, rotated sample of the same PBR set: one texture binding, two scales.
+  // Long bends hide the square repeat; the larger, rotated layer breaks up identical pebbles and furrows.
+  const mWarp = texture(macro, baseUV.mul(vec2(0.0117, 0.0155)).add(vec2(0.117, 0.361)));
+  const warp = o.worldUV ? float(0.019) : float(0.006);
+  const warpedBase = baseUV.add(vec2(mWarp.g.sub(0.5), mWarp.b.sub(0.5)).mul(warp));
   const plx = o.parallax ?? 0;
-  const pUV = plx > 0 ? pomUV(set.map, baseUV, plx, o.layers ?? 10) : baseUV;
+  const pUV = plx > 0 ? pomUV(set.map, warpedBase, plx, o.layers ?? 10) : warpedBase;
   const dist = length(positionView);
   const baseSample = texture(set.map, pUV);
   const normSample = texture(set.normalMap, pUV);
-  const macro = macroTexture();
+  const breakUV = vec2(pUV.x.mul(0.433).add(pUV.y.mul(0.161)), pUV.y.mul(0.407).sub(pUV.x.mul(0.069))).add(vec2(0.271, 0.593));
+  const altSample = texture(set.map, breakUV);
+  const altNorm = texture(set.normalMap, breakUV);
+  const breakPatch = smoothstep(0.2, 0.72, mWarp.r.mul(0.55).add(mWarp.g.mul(0.45)));
+  const anti = breakPatch.mul(o.worldUV ? 0.78 : 0.54);
+  const sampleH = mix(baseSample.a, altSample.a, anti.mul(0.52));
+  const sampleN = mix(normSample, altNorm, anti.mul(0.72));
 
   // ---- weather masks (world space, ripple-faded with distance so rain puddles never strobe!) ----
   const wpos = positionWorld.xz; const wetAmt = o.wet ?? 0, snowAmt = o.snow ?? 0; const wetU = WEATHER.wet as unknown as N;
@@ -160,7 +172,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   if (wetAmt > 0) {
     const pv = texture(macro, wpos.mul(1 / 70)).b.mul(0.6).add(texture(macro, wpos.mul(1 / 19).add(0.37)).r.mul(0.4));
     const cover = o.puddles ?? 0.3;
-    puddle = smoothstep(1 - cover, 1 - cover + 0.08, pv.add(float(0.5).sub(baseSample.a).mul(0.3))).mul(wetU.mul(wetAmt));
+    puddle = smoothstep(1 - cover, 1 - cover + 0.08, pv.add(float(0.5).sub(sampleH).mul(0.3))).mul(wetU.mul(wetAmt));
     if (o.rain) {
       const ripFade = ssInv(42.0, 6.0, dist);
       const g = wpos.mul(0.6), cell = floor(g), f = fract(g);
@@ -177,19 +189,26 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   }
 
   // ---- albedo ----
-  const macroV = texture(macro, baseUV.mul(0.0931)).r.mul(0.6).add(texture(macro, baseUV.mul(0.0217).add(0.37)).g.mul(0.4));
+  const macroV = mWarp.r.mul(0.6).add(texture(macro, baseUV.mul(0.0217).add(0.37)).g.mul(0.4));
   const macroAmt = o.macro ?? 0.22;
+  const broad = smoothstep(0.16, 0.84, macroV.add(mWarp.b.sub(0.5).mul(0.12)));
+  const tintShift = mWarp.b.sub(0.5).mul(0.17);
+  const scuffed = smoothstep(0.58, 0.88, mWarp.g.add(mWarp.r.mul(0.22)));
+  const mixedAlbedo = mix(baseSample.rgb, altSample.rgb, anti);
   // ---- dynamic ground (2026-12-05): the relief of the engines' furrows. Where a trough is pressed the picture of the ground is
   //      gone – its ripples and stones are blown out: the albedo comes from a coarse mip level there, the normal map is flattened ----
   const relief = o.sand ? o.sand.relief(wpos, dist) : null;
   const press: N = relief ? clamp(relief.h.negate(), 0.0, 1.0).mul(SAND_PRESS) : null;
-  const albedo: N = press ? mix(baseSample.rgb, texture(set.map, baseUV).level(6.0).rgb, press) : baseSample.rgb;
-  let col = albedo.mul(materialColor).mul(mix(float(1 - macroAmt), float(1 + macroAmt * 0.8), macroV));
+  const albedo: N = press ? mix(mixedAlbedo, texture(set.map, baseUV).level(6.0).rgb, press) : mixedAlbedo;
+  let col = albedo.mul(materialColor).mul(mix(float(1 - macroAmt), float(1 + macroAmt * 0.8), macroV))
+    .mul(mix(float(0.9), float(1.11), broad))
+    .mul(vec3(float(1).add(tintShift), float(1).add(tintShift.mul(0.32)), float(1).sub(tintShift.mul(0.72))));
+  col = mix(col, col.mul(vec3(0.88, 0.86, 0.82)), scuffed.mul(0.23));
   const microAmt = bump ? (o.micro ?? 0) : 0;
   const ms = o.microScale ?? [8, 8];
   const microF = float(microAmt).mul(ssInv(52.0, 6.0, dist));
   const microT = microAmt > 0 ? texture(detailNormalTexture(o.detailKind ?? 'grit'), pUV.mul(vec2(ms[0], ms[1]))) : null;
-  if (microT) col = col.mul(mix(float(1), microT.a.mul(0.54).add(0.73), microF));
+  if (microT) col = col.mul(mix(float(1), microT.a.mul(0.66).add(0.67), microF));
   if (o.vertexColors) col = col.mul(vertexColor());
 
   let triBlend = float(0), ledgeM: N = float(0);
@@ -204,7 +223,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   }
   if (o.strata) col = col.mul(strataTint(o.strata));
   if (o.ledge && o.ledge.amount > 0) {
-    ledgeM = smoothstep(0.46, 0.78, nw.y.add(baseSample.a.sub(0.5).mul(0.28)).add(macroV.sub(0.5).mul(0.2))).mul(o.ledge.amount);
+    ledgeM = smoothstep(0.46, 0.78, nw.y.add(sampleH.sub(0.5).mul(0.28)).add(macroV.sub(0.5).mul(0.2))).mul(o.ledge.amount);
     col = mix(col, color(o.ledge.color).mul(mix(float(0.82), float(1.12), macroV)), ledgeM);
   }
   if (wetAmt > 0) col = col.mul(oneMinus(wetU.mul(0.36 * wetAmt))).mul(mix(float(1), float(0.74), puddle));
@@ -213,14 +232,18 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   // ---- dynamic ground (2026-12-05): veils of sand in the wind; a trough is darker than the ground beside it, a rim lighter ----
   const veil: N = o.drift ? driftVeil(wpos, dist).mul(o.drift.amount) : null;
   if (veil) col = mix(col, color(o.drift!.color), veil.mul(o.drift!.tint ?? DRIFT_TINT));
-  if (relief) col = col.mul(relief.h.mul(SAND_SHADE).add(1.0));
+  if (relief) {
+    // Freshly excavated grains stay visible on the lips, unlike the smoothed bed of the trench.
+    const deposits = (microT ? microT.a : macroV).sub(0.38).mul(relief.crest);
+    col = col.mul(relief.h.mul(SAND_SHADE).add(1.0)).mul(deposits.mul(0.53).add(1));
+  }
   if (o.cloud) col = col.mul(cloudShade(o.cloud));
   mat.colorNode = col;
 
   // ---- NaN-safe, flicker-free normal mapping ----
   if (bump) {
     const ns = o.normalScale ?? 1;
-    const nT = normSample.xyz.mul(2).sub(1);
+    const nT = sampleN.xyz.mul(2).sub(1);
     const detStr = o.detail ?? 0.42;
     let nxy = nT.xy.mul(ns);
     if (detStr > 0.01) {
@@ -242,7 +265,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
     if (press) n = mix(n, vec3(0, 0, 1), press);
     if ((o.glint ?? 0) > 0) {
       const g = glintGrains(wpos, dist);
-      glintM = g.m.mul(o.glint!).mul(oneMinus(puddle)); if (o.glintOn === 'snow') glintM = glintM.mul(snowM);
+      glintM = g.m.mul(o.glint!).mul(oneMinus(puddle)).mul(0.72); if (o.glintOn === 'snow') glintM = glintM.mul(snowM);
       n = mix(n, vec3(g.tilt, 1.0), glintM);
     }
     // Modulate UV kept in compact range via baseUV derivatives so high sAcc never loses precision
@@ -252,12 +275,14 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   if (relief) mat.normalNode = normalize((bump ? mat.normalNode : normalView).sub(cameraViewMatrix.mul(vec4(relief.grad.x, 0.0, relief.grad.y, 0.0)).xyz));
 
   // ---- roughness with distance specular anti-aliasing (kills wet/ice/metal horizon strobing) ----
-  let rough: N = normSample.a.mul(materialRoughness);
+  let rough: N = sampleN.a.mul(materialRoughness).mul(mix(float(0.84), float(1.16), broad));
+  if (relief) rough = mix(rough, float(0.54), press).add(relief.crest.mul(0.13));
   if (o.ledge && o.ledge.amount > 0) rough = mix(rough, float(o.ledge.rough ?? 0.8), ledgeM);
-  if (wetAmt > 0) rough = mix(rough.mul(oneMinus(wetU.mul(0.5 * wetAmt))), float(0.07), puddle); // glossier wet road + mirror puddles
+  if (wetAmt > 0) rough = mix(rough.mul(oneMinus(wetU.mul(0.5 * wetAmt))), float(0.055), puddle); // glossier wet road + crisp mirror puddles
   if (snowAmt > 0) rough = mix(rough, float(0.65), snowM);
   rough = mix(rough, max(rough, float(0.36)), smoothstep(48.0, 220.0, dist));
   if (glintM) rough = mix(rough, float(GLINT_ROUGH), glintM);
+  if (microT) rough = clamp(rough.add(microT.a.sub(0.5).mul(microF).mul(0.09)), 0.11, 1.0);
   mat.roughnessNode = clamp(rough, 0.11, 1.0);
 
   // ---- emissive ----
@@ -283,6 +308,11 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
     const amp = Math.min(0.08, o.displace! * 0.22);
     const edgeLock = smoothstep(0.0, 0.14, min(uv().x, oneMinus(uv().x)));
     mat.positionNode = positionLocal.add(normalLocal.mul(texture(set.map, baseUV).level(2).a.mul(amp).mul(edgeLock)));
+  }
+  if (o.sand?.lift && o.worldUV) {
+    // The shoulder and road grids share positions. Limit the cut to less than their clearance over the terrain.
+    const lift = o.sand.lift(positionLocal.xz);
+    mat.positionNode = positionLocal.add(vec3(0, max(lift.mul(0.65), float(-0.044)), 0));
   }
   return mat;
 }

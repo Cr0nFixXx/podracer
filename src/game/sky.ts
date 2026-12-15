@@ -76,7 +76,8 @@ export function makeSky(theme: ThemeDef, forEnv = false) {
   if (theme.clouds > 0.001) {
     const m = macroTexture();
     const cuv = d.xz.div(max(d.y, 0.0).add(0.1)).mul(0.26).add(vec2(uniforms.time.mul(0.0025), uniforms.time.mul(0.0014)));
-    const cn = texture(m, cuv).r.mul(0.65).add(texture(m, cuv.mul(2.3).add(0.37)).g.mul(0.35));
+    const ridge = texture(m, cuv), wisps = texture(m, cuv.mul(2.3).add(0.37));
+    const cn = ridge.r.mul(0.65).add(wisps.g.mul(0.35));
     const cov = smoothstep(oneMinus(uniforms.clouds), oneMinus(uniforms.clouds).add(0.34), cn);
     // Cloud albedo is lit by the ambient sky level: white by day, dark at night / under ash skies (was a constant 48 % white)
     const hc = new THREE.Color(theme.skyHorizon), tc = new THREE.Color(theme.skyTop);
@@ -84,6 +85,18 @@ export function makeSky(theme: ThemeDef, forEnv = false) {
     uniforms.cloudLit.value = lit;
     let cc = mix(uniforms.horizon.mul(1.08), vec3(uniforms.cloudLit), 0.48).mul(pow(sd, 4.0).mul(0.45).add(0.75));
     cc = mix(cc, uniforms.sunColor.mul(1.3), pow(sd, 12.0).mul(0.55));
+    if (!forEnv && !isPrison) {
+      // A sheared upper layer drifts over the lower cloud deck. It is lit by the same day/night timeline.
+      const shear = ridge.gb.sub(0.5).mul(0.18);
+      const silk = texture(m, cuv.mul(vec2(1.7, 5.4)).add(shear).sub(uniforms.time.mul(0.0021)));
+      const cover = smoothstep(0.475, 0.76, silk.r.mul(0.66).add(wisps.r.mul(0.34)));
+      const high = cover.mul(smoothstep(0.021, 0.159, d.y)).mul(uniforms.clouds.mul(0.21).add(0.117));
+      col = mix(col, mix(cc, uniforms.sunColor, pow(sd, 11).mul(0.45)), high);
+      const thickness = cn.mul(0.48).add(silk.g.mul(0.29)).add(ridge.b.mul(0.23));
+      const sunward = texture(m, cuv.add(uniforms.sunDir.xz.mul(0.029))).r;
+      const folds = smoothstep(0.31, 0.78, thickness.sub(sunward.sub(ridge.r).mul(0.78)));
+      cc = cc.mul(mix(vec3(1.005, 0.997, 0.977), vec3(0.57, 0.626, 0.731), folds));
+    }
     col = mix(col, cc, cov.mul(smoothstep(0.0, 0.16, d.y)).mul(0.85));
     covN = cov;
   }

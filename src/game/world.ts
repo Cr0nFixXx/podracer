@@ -23,6 +23,7 @@ import { clipOutside } from './meshClip';
 import { buildSnowDeck } from './snowDeck';
 import { buildSandDeck, type SandDeck } from './sandDeck';
 import { buildWaterDeck, type WaterDeck, type WaveLook } from './waterDeck';
+import { buildLavaDeck, type LavaDeck, type LavaLook } from './lavaDeck';
 import { trackLife } from './groundTracks';
 import { buildSetPieces, type SetPieceFx } from './setPieces';
 import { addLandmarks } from './landmarks';
@@ -78,6 +79,7 @@ export interface World {
   /** 2026-12-05 – fluid water: the waves and the foam the pods leave on lakes and sea (waterDeck.ts). null: the graphics setting is
    *  off or the track has no lake. The game steps it. */
   water: WaterDeck | null;
+  lava: LavaDeck | null;
   dispose: () => void;
 }
 
@@ -164,6 +166,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const sandDeck = sim > 0 && td.paths.some(pa => pa.samples.some(q => trackLife(q.surf) > 0)) ? buildSandDeck(sim, disposables) : null;
   // … and water is fluid: lakes and sea carry real swell, and the wakes of the pods run off as waves with foam (waterDeck.ts)
   const waterDeck = sim > 0 && td.paths.some(pa => pa.samples.some(q => splashes(surfaceOf(q.surf)))) ? buildWaterDeck(sim, disposables) : null;
+  const lavaDeck = sim > 0 && lavaSet && td.main.samples.some(q => surfaceOf(q.surf).liquid === 'lava') ? buildLavaDeck(sim, disposables) : null;
   const veilColor = (hex: string) => '#' + new THREE.Color(hex).lerp(new THREE.Color('#ffffff'), 0.3).getHexString(); // (a veil is loose, dry grains: paler than the ground)
   usedSurf.forEach((i, k) => {
     const t = SURFACES[i].tex!;
@@ -573,7 +576,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   // ---- elevated overpass viaduct bridges where the track crosses over itself ----
   buildBridges(td, group, abutmentMetal, wallMat, theme, disposables, heightAt, roadClear, waterY);
   // ---- Session 20: lakes, frozen lakes and plateaus of the open passages ----
-  buildBasins(td, group, theme, surfMat, wallMat, abutmentMetal, disposables, glossy, lavaSet, sim > 0 ? { level: sim, look: waterDeck?.look ?? null, seaY: T === 'ocean' ? waterY : undefined } : undefined);
+  buildBasins(td, group, theme, surfMat, wallMat, abutmentMetal, disposables, glossy, lavaSet, sim > 0 ? { level: sim, look: waterDeck?.look ?? null, seaY: T === 'ocean' ? waterY : undefined, lava: lavaDeck?.look } : undefined);
 
   // ---- flush ramp-conforming warning chevrons (sit directly on curved ramp slope + bank, never float!) ----
   {
@@ -752,7 +755,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   return {
     breakObstacle: obstFx.breakObstacle, setLodBias, setShadowReach,
     group, heightAt, update, view, flashField: detail.flashField, nearAudio: life.nearAudio, cascades, timings,
-    tvCams, glossy, emitters: props.emitters, setPieces, sand: sandDeck, water: waterDeck, prison,
+    tvCams, glossy, emitters: props.emitters, setPieces, sand: sandDeck, water: waterDeck, lava: lavaDeck, prison,
     ambience,
     setLight: (k: number) => { if (!isPrison) prison?.setLight(k); ambience.setLight(k); },
     dispose: () => disposables.forEach(d => d.dispose()),
@@ -956,7 +959,7 @@ function buildBasins(
   td: TrackData, group: THREE.Group, theme: ThemeDef, surfMat: Map<number, THREE.Material>, rockMat: THREE.Material, metalMat: THREE.Material,
   disp: { dispose: () => void }[], glossy: THREE.Mesh[], lavaSet?: TexSet,
   /** fluid water (graphics setting `surfaceSim`): its step, the waves of the pods (null: none on this track), the level of the sea on an ocean world */
-  water?: { level: number; look: WaveLook | null; seaY?: number },
+  water?: { level: number; look: WaveLook | null; seaY?: number; lava?: LavaLook },
 ) {
   const S = td.main.samples, N = S.length;
   const runs: [number, number][] = []; let a0 = -1;
@@ -967,7 +970,9 @@ function buildBasins(
     const sf = SURFACES[S[ra].surf], yL = S[ra].lakeY ?? S[ra].y, liquid = sf.liquid, plateau = sf.id === 'plateau';
     // Fluid water, step 2: the sheet of a lake is fine enough to be lifted by the waves (`aSwell`). On the ocean world the sea itself
     // is the lake – there the fine sheet lies on the sea plane and is raised by SEA_LIFT, so that no trough shows the plane below.
-    const sea = theme.terrain === 'ocean' && liquid === 'water', fine = !!water && water.level >= 2 && !!liquid && liquid !== 'lava';
+    const sea = theme.terrain === 'ocean' && liquid === 'water';
+    const fine = liquid === 'lava' ? !!water?.lava : !!water && water.level >= 2 && !!liquid;
+    const inner = liquid === 'lava' && water?.level === 2 ? 42 : FINE_IN;
     const yB = yL + (liquid ? -0.22 : 0.04), y = sea && fine ? (water!.seaY ?? yL - 0.4) + 0.03 : yB;
     for (let i = ra + 6; i <= rb - 6; i += 10) for (const sd of [-1, 1]) {
       const s = S[i], n = S[Math.min(rb, i + 3)], lat = sd * (s.hw - 0.35);
@@ -979,15 +984,15 @@ function buildBasins(
     }
     if (sea && !fine) continue; // Aquilaris: the track comes down to sea level – the ocean itself is the lake
     const pos: number[] = [], uv: number[] = [], ind: number[] = [], fade: number[] = [], rim: number[] = [], rimUv: number[] = [], rimInd: number[] = [], lift: number[] = [];
-    const tile = sf.tex?.tile ?? 20, COLS = fine ? 2 * (FINE_IN + FINE_OUT) + 1 : 9; let rows = 0, acc = 0;
+    const tile = sf.tex?.tile ?? 20, COLS = fine ? 2 * (inner + FINE_OUT) + 1 : 9; let rows = 0, acc = 0;
     for (let i = ra; i <= rb; i = i === rb ? rb + 1 : Math.min(rb, i + (fine ? 1 : 2))) {
       const s = S[i], L = sea ? Math.max(s.lakeL ?? 0, SEA_SHEET) : s.lakeL ?? 0, R = sea ? Math.max(s.lakeR ?? 0, SEA_SHEET) : s.lakeR ?? 0, mrg = plateau || sea ? 0 : 9;
       let lats = [-(s.hw + L + mrg), -(s.hw + L * 0.5), -s.hw, -s.hw * 0.5, 0, s.hw * 0.5, s.hw, s.hw + R * 0.5, s.hw + R + mrg];
       if (fine) { // cells of at most 1.6 m to 12 m beyond the road, wider and wider out to the shore; the waves run out at the rim and at both ends
-        const half = (ext: number) => { const A = s.hw + Math.min(12, ext), o: number[] = []; for (let k = 1; k <= FINE_IN; k++) o.push((A * k) / FINE_IN); for (let k = 1; k <= FINE_OUT; k++) o.push(A + (s.hw + ext - A) * ((1.6 ** k - 1) / (1.6 ** FINE_OUT - 1))); return o; };
+        const half = (ext: number) => { const A = s.hw + Math.min(12, ext), o: number[] = []; for (let k = 1; k <= inner; k++) o.push((A * k) / inner); for (let k = 1; k <= FINE_OUT; k++) o.push(A + (s.hw + ext - A) * ((1.6 ** k - 1) / (1.6 ** FINE_OUT - 1))); return o; };
         lats = [...half(L + mrg).reverse().map(v => -v), 0, ...half(R + mrg)];
         const end = Math.min(1, Math.min(i - ra, rb - i) / FINE_END), along = end * end * (3 - 2 * end);
-        for (let c = 0; c < COLS; c++) { const o = Math.max(0, Math.abs(c - (FINE_IN + FINE_OUT)) - FINE_IN) / FINE_OUT; lift.push(along * (1 - o * o)); }
+        for (let c = 0; c < COLS; c++) { const o = Math.max(0, Math.abs(c - (inner + FINE_OUT)) - inner) / FINE_OUT; lift.push(along * (1 - o * o)); }
       }
       for (const lat of lats) { const x = s.x + s.rx * lat, z = s.z + s.rz * lat; pos.push(x, y, z); uv.push(x / tile, z / tile); fade.push(1); }
       // Every cell is emitted with BOTH windings: where the shore lies beyond the curve radius (hw + shore > R – common on lakes) the
@@ -1007,7 +1012,7 @@ function buildBasins(
     g.setAttribute('aFade', new THREE.Float32BufferAttribute(fade, 1)); g.setIndex(ind); disp.push(g);
     if (fine) g.setAttribute('aSwell', new THREE.Float32BufferAttribute(lift, 1));
     let mat: THREE.Material;
-    if (liquid === 'lava' && lavaSet) { const lm = lavaSeaMaterial(lavaSet); disp.push(lm); mat = lm; }
+    if (liquid === 'lava' && lavaSet) { const lm = lavaSeaMaterial(lavaSet, water?.lava); lm.name = 'melt'; disp.push(lm); mat = lm; }
     else if (liquid) {
       const fx: WaterFx | undefined = water ? { swell: sea ? 1 : LIQUIDS[liquid]?.calm ?? 0.7, sim: water.look, displace: fine, lift: sea ? SEA_LIFT : 0 } : undefined;
       const wm = waterMaterial(theme.id, generateTexture('snow', ['#8899aa', '#99aabb', '#aabbcc'], 512, sea ? 44 : 55, 8).normalMap, theme.clouds * 0.35, undefined, LIQUIDS[liquid], fx);

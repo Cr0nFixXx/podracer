@@ -14,7 +14,7 @@ export const STAT_LABELS: Record<StatKey, string> = {
 
 /** The first eight styles are variants of the round turbine builder (podParts.ts); the Session 20 pods have builders of their own
  *  (podEngines.ts): `rotor` open propfan in a guard hoop · `hoop` slim core in a ring wing · `slab` flat plate · `cage` open truss. */
-export type EngineStyle = 'turbine' | 'long' | 'split' | 'heavy' | 'needle' | 'quad' | 'ring' | 'blade' | 'rotor' | 'hoop' | 'slab' | 'cage';
+export type EngineStyle = 'turbine' | 'long' | 'split' | 'heavy' | 'needle' | 'quad' | 'ring' | 'blade' | 'rotor' | 'hoop' | 'slab' | 'cage' | 'sunburst' | 'talon';
 
 export interface PodDef {
   id: string;
@@ -57,6 +57,8 @@ export const PILOTS: PilotDef[] = [
   { id: 'sir', name: 'Sira Lyss', species: 'Nerai', head: 'veil', skin: '#8fc9cf', skill: 0.88, aggression: 0.3, color: '#7af0e0' },
   { id: 'hav', name: 'Havo Dorn', species: 'Brakkan', head: 'horn', skin: '#8a7361', skill: 0.8, aggression: 0.85, color: '#d1a43a' },
   { id: 'ixo', name: 'Ixo Quill', species: 'Synth', head: 'optic', skin: '#9aa3ad', skill: 0.82, aggression: 0.5, color: '#8f7bd6' },
+  { id: 'ney', name: 'Neya Sorn', species: 'Mensch', head: 'aero', skin: '#a56848', skill: 0.92, aggression: 0.57, color: '#ffad29' },
+  { id: 'ril', name: 'Ril Vey', species: 'Nerai', head: 'veil', skin: '#79b4c6', skill: 0.85, aggression: 0.75, color: '#d77dff' },
 ];
 
 export const PODS: PodDef[] = [
@@ -130,6 +132,16 @@ export const PODS: PodDef[] = [
     id: 'volt', name: 'Quill Voltspire', pilotId: 'ixo', desc: 'Reaktor-Triebwerke mit vergittertem Plasmafenster und drei Energiebögen – reißt aus dem Stand davon, verträgt aber wenig.',
     stats: { topSpeed: 0.74, accel: 0.92, turn: 0.66, traction: 0.62, airbrake: 0.6, cooling: 0.9, repair: 0.4 },
     colors: ['#34407a', '#c7ccd4', '#b79bff'],
+  },
+  {
+    id: 'kestrel', name: 'Kestrel VX-9', pilotId: 'ney', desc: 'Zweistufige Verdichter und offene Turbinen. Schnell auf langen Geraden.',
+    stats: { topSpeed: 0.91, accel: 0.82, turn: 0.64, traction: 0.67, airbrake: 0.71, cooling: 0.57, repair: 0.58 },
+    colors: ['#ffac14', '#262b32', '#55caff'],
+  },
+  {
+    id: 'vanta', name: 'Vanta Rift', pilotId: 'ril', desc: 'Geteilte Plasmaklauen und Doppelbogen. Agil in engen Schluchten.',
+    stats: { topSpeed: 0.66, accel: 0.83, turn: 0.94, traction: 0.78, airbrake: 0.84, cooling: 0.6, repair: 0.49 },
+    colors: ['#e5e3d9', '#a81835', '#cd6aff'],
   },
 ];
 

@@ -4,7 +4,7 @@ import { PODS, type PodDef } from './data';
 /** Style-Teile of a Gegner pod (look only): drawn from `seed`, so the same grid slot of the same race always looks the same. */
 export function rivalKit(seed: number): { fins: number; intake: number; nozzle: number; canopy: number } {
   let s = (Math.imul(seed | 0, 2654435761) ^ 0x9e3779b9) >>> 0;
-  const next = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return (s >>> 16) & 3; };
+  const next = () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return Math.floor(6 * (s / 4294967296)); };
   return { fins: next(), intake: next(), nozzle: next(), canopy: next() };
 }
 

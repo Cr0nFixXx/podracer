@@ -77,6 +77,10 @@ const MODELS: Record<string, DamageModel> = {
     ...pair(50, 'skirt', 'Panzerschürze', undefined, { guard: { side: 0.7 } }), ...pair(35, 'plate', 'Panzerplatte', undefined, { guard: { side: 0.85, front: 0.9 } }), ...pair(20, 'engU', 'Oberes Triebwerk', { vmax: 0.95, accel: 0.93 }, { lost: OUT })] },
   volt: { armor: armor(1.15, 1.2, 1.05, 1.05, 0.55), parts: [ // Quill Voltspire: weak hull that shrugs off heat; its arcs die 3 → 2 → 1 (accel)
     one(0, 50, 'arcA', 'Energiebogen', { accel: 0.95 }, { lost: DEAD }), one(0, 35, 'arcB', 'Energiebogen', { accel: 0.95 }, { lost: DEAD }), one(0, 20, 'mast', 'Entladungsmast', { cool: 0.9 })] },
+  kestrel: { armor: armor(0.82, 1.04, 1.08, 0.96, 1.15), parts: [
+    ...pair(50, 'scoop', 'Luftsammler', { cool: 0.94 }), ...pair(35, 'sail', 'Stabilisator', { turn: 0.93 }), one(0, 20, 'diffuser', 'Heckdiffusor', { grip: 0.91 })] },
+  vanta: { armor: armor(1.16, 0.87, 1.13, 1.01, 0.93), parts: [
+    ...pair(50, 'talon', 'Plasmaklaue', { grip: 0.93 }), one(0, 35, 'bridge', 'Hilfsbogen', { accel: 0.91 }, { lost: DEAD }), ...pair(20, 'vane', 'Gleitkufe', { turn: 0.94 })] },
 };
 
 /** Schadensmodell of a racer. Every pod id needs its own entry – an unknown id is a bug. */
