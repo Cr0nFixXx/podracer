@@ -41,7 +41,7 @@ import { TrackLayer, TRACK_FADE_IN, TRACK_SEG, trackLife } from '../../src/game/
 import { SandField, SAND_DEPTH, SAND_RIM, SAND_SNAP, sandFromTracks, sandGrid, sandRim } from '../../src/game/sandField';
 import { LavaField, LAVA_HEIGHT } from '../../src/game/lavaField';
 import { bankPressure, SeaState } from '../../src/game/seaState';
-import { capillaryTile } from '../../src/game/liquidDetail';
+import { capillaryTile, crustTile } from '../../src/game/liquidDetail';
 import { sandPressure } from '../../src/game/groundTracks';
 import { WakeLayer, WaveField, FOAM_LIFE, WAVE_DEPTH, WAVE_RANGE, WAVE_RIM, WAVE_SPEED, foamAfter, waveRim } from '../../src/game/waterField';
 import { ambientCount, snowFlakes, SNOW_CAP, SNOW_SIZE, Particles, DISC, PUFF, STREAK, MINE_MOTES, MOON_DUST_ROOM, MOON_WAKE_REACH, WHIRL_K, WHIRL_R, WHIRL_W, dustShade, mineMotes, moonDustRoom, moonWakeFar, readStyle, whirlOffset, whirlStyle } from '../../src/game/particles';
@@ -2559,6 +2559,17 @@ test('water: an advancing bank drives a directed surface current and a stronger 
   for (let i = 0; i < 120; i++) f.step(1/60);
   ok(f.foam.every(v => v >= 0 && v <= 1) && f.flowX.every(Number.isFinite), 'finite transport');
   f.moveTo(800,800); ok(f.flowX.every(v => !v) && f.flowZ.every(v => !v), 'fresh water after teleport');
+});
+
+test('melt: plates, open seams and sloping edges all occur in the cooled skin', () => {
+  const n = 256, tile = crustTile(n);
+  let dark = 0, joints = 0, steep = 0;
+  for (let i=0;i<tile.length;i+=4) {
+    if (tile[i+2]<15) dark++;
+    if (tile[i+2]>160) joints++;
+    if (Math.abs(tile[i]-128)>60) steep++;
+  }
+  ok(dark > n*n*0.42 && joints > n*n*0.06 && steep > n*n*0.16, 'missing thermal relief');
 });
 
 test('melt: crust yields under thrust, remembers fractures and cools faster in a crosswind', () => {

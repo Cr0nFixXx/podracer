@@ -17,7 +17,8 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 - [x] Erster eigener Entwurf: Silex V3.
 - [x] Nautil IX: zweiter eigener Entwurf mit eigener Bauform, Pilot und Schadensmodell.
 - [x] Zusaetzliche lackierbare Style-Teile im Hangar, inklusive KI, Profil und Pruefungen.
-- [ ] Wetter, Wellen, Schaum, Gischt und physische Reaktion der Wasserflaechen; zaehe Lava mit Kruste; weichere Eisreflexion.
+- [x] Wetter, Wellen, Schaum, Gischt und physische Reaktion der Wasserflaechen; zaehe Lava mit Kruste.
+- [ ] Weichere Eisreflexion.
 - [ ] Pruefungen, beide Builds, vollstaendige Dokumentation und letzter Push. Stand mit `git ls-remote origin "refs/heads/$(git branch --show-current)"` mit `git rev-parse HEAD` vergleichen.
 
 ## GPT-01
@@ -78,3 +79,9 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 - Gischt-Commit `3ad9e12` auf GitHub verifiziert. Zusammentreffende Druckfronten, Temperaturunterschiede und der gerichtete Impuls schneller Triebwerke treiben die Schmelze. Die Aufbruchsflaeche wird mit der Schmelze verfrachtet; sie bleibt nach dem Glutmaximum offen und erstarrt unter Kompression schneller. Wind erhoeht den Waermeverlust.
 - Ein gemeinsamer RGBA8-Upload bleibt erhalten (Hoehe, sichtbare Waerme, zwei Geschwindigkeiten). Verschieben und Spruenge des Feldes beziehen beide Krustenpuffer ein. Typpruefung und drei Schmelzetests gruen, inklusive Abkuehlung nach Wind, Wiedererstarrung, Uebertrag und Stabilitaet.
 - Weiter: Verkrustung, Glutadern und Auswurf sichtbar machen, danach der Filter nur fuer Eis.
+
+## Lavasee und Lavameer
+
+- Vorherige Sicherung `58a3ef6` bestaetigt. Das Lavabild bleibt der Untergrund. Ein eigenes periodisches Relief fuer Basaltschollen bringt unterschiedlich dicke, gefaltete Schichten und Seilstrukturen. Zufuhr, Spreizung, Strudel und Abkuehlung entscheiden, welche Fugen gluehen. Die Oberflaeche verschiebt sich auch vertikal. Die Gondeln schleudern je nach Hitze erkaltende Brocken und kleinere Glutfunken aus.
+- Vier Schmelze- und drei Lava-Tests sowie Typpruefung gruen. Magma-Inferno mit Silex V3 im Browser unter WebGL2 vor und nach Umbau, nach Abschwaechung der Fugen auch unter WebGPU ohne Shaderfehler. Keine Aenderung am Hitzeschild, Boostlimit oder an der festen Lavakruste der Strecke.
+- Naechster Schritt: Eis gezielt filtern, SSR auf Metall und Wasser nicht weichzeichnen. Referenzbild Frostspalt-Ring mit GPT-01 vor dem Filter aufgenommen.

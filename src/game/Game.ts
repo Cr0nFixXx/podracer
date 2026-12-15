@@ -1083,8 +1083,13 @@ export class Game {
         // A Gegner throws less; with the distance from the camera (30 … 140 m) the grains go and the billows widen.
         if (sfw.id === 'regolith') this.particles.moonDust(this.tmpV, this.tmpV2, wkCol ?? this.tmpC, sp, aW * (p.isPlayer ? 1 : moonWakeFar(dist, true, true)), sg, p.isPlayer ? 1 : 0.6, p.isPlayer ? 0 : Math.min(1, Math.max(0, (dist - 30) / 110)), near, dustShade(!!smp && smp.roof > 0 && !p.upper, smp?.tun ?? 0, dustLight, this.moonShade));
         else if (sfw.liquid === 'lava' && this.particles.fine) {
-          this.particles.ejecta(this.tmpV, this.tmpV2, sp, sg, near);
-          if (this.particles.chance(0.31)) this.particles.smoke(this.tmpV, this.tmpV2, 0.71, near);
+          const melt = this.world.lava?.field;
+          const x = this.tmpV.x - 0.026*p.vel.x, z = this.tmpV.z - 0.026*p.vel.z;
+          const fracture = melt?.openAt(x,z) ?? 0;
+          const hot = Math.min(1,(p.boosting ? 0.53 : 0.17)+fracture*0.58+(melt?.heatAt(x,z) ?? 0)*0.49);
+          this.tmpV.y += melt?.at(x,z) ?? 0;
+          this.particles.ejecta(this.tmpV,this.tmpV2,sp,sg,near*(0.84+hot),hot);
+          if (this.particles.chance(0.23+hot*0.23)) this.particles.smoke(this.tmpV,this.tmpV2,0.71,near);
         } else this.particles.trail(this.tmpV, this.tmpV2, wkCol ?? this.tmpC, sp, aW, near, sg);
         if (sfw.id === 'snow' || sfw.id === 'powder') this.particles.snowDust(this.tmpV, this.tmpV2, sp, (p.isPlayer ? 1 : 0.4) * near, this.snowLight); // ice crystals and powder haze
         if (wk === 'embers' && this.particles.chance(0.22)) this.particles.sparks(this.tmpV, UP, p.vel, 2);

@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
-import { detailKindForTheme, detailNormalTexture, macroTexture, type TexSet } from './textures';
+import { detailKindForTheme, detailNormalTexture, lavaDetailTexture, macroTexture, type TexSet } from './textures';
 import { deposits, patches } from './groundSampling';
 import type { WaveLook } from './waterDeck';
 import type { LavaLook } from './lavaDeck';
@@ -435,22 +435,26 @@ export function waterMaterial(themeId: string, normTex: THREE.Texture, cloud: nu
  *  slow large patches decide where the skin is thin, and the melt shines dimly through everywhere. Before, the liquid showed generated
  *  basalt plates with glowing joints, which is the look of the solid crust (the crust has it now). */
 function convection(p: N) {
-  const a = p.x.mul(0.31).add(p.y.mul(0.18)).sub(time.mul(0.47));
-  const b = p.y.mul(0.65).sub(p.x.mul(0.23)).add(time.mul(0.69));
-  const u = cos(a).mul(0.118), v = cos(b).mul(0.047);
-  return { height: sin(a).mul(0.118).add(sin(b).mul(0.047)), grad: vec2(u.mul(0.31).sub(v.mul(0.23)), u.mul(0.18).add(v.mul(0.65))) };
+  const t = SWELL.clock;
+  const a = p.x.mul(0.31).add(p.y.mul(0.18)).sub(t.mul(0.47));
+  const b = p.y.mul(0.65).sub(p.x.mul(0.23)).add(t.mul(0.69));
+  const c = p.x.mul(0.84).add(p.y.mul(0.51)).sub(t.mul(0.83)).add(sin(b).mul(0.38));
+  const w = cos(c).mul(0.061), u = cos(a).mul(0.136), v = cos(b).mul(w.mul(0.38).add(0.068));
+  const height = sin(a).mul(0.136).add(sin(b).mul(0.068)).add(sin(c).mul(0.061));
+  const grad = vec2(u.mul(0.31).sub(v.mul(0.23)).add(w.mul(0.84)), u.mul(0.18).add(v.mul(0.65)).add(w.mul(0.51)));
+  return { height, grad };
 }
 
 export function lavaSeaMaterial(lava: TexSet, sim?: LavaLook) {
   const mat = new THREE.MeshStandardNodeMaterial({ polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
   const wp = positionWorld.xz; const dist = length(positionView); const m = macroTexture();
-  const flow = vec2(time.mul(0.03), time.mul(0.018)); // layer 1 creeps at ≈ 1.4 m/s, layer 2 against it at ≈ 0.5 m/s
+  const flow = vec2(SWELL.clock.mul(0.03), SWELL.clock.mul(0.018));
   const warp = texture(m, wp.mul(1 / 140).add(flow.mul(0.15))).rg.sub(0.5).mul(0.3);
   const wake = sim?.read(wp), current = convection(wp);
   // The two skins slide at different velocities; transverse flow splits them at the edge of a pressure wave.
-  const shear = wake ? current.grad.mul(0.53).sub(wake.flow.mul(0.14)) : current.grad.mul(0.53);
-  const uv1 = wp.mul(1 / 40).add(flow).add(warp).add(shear);
-  const uv2 = wp.mul(1 / 17).sub(flow.mul(0.85)).add(warp.mul(1.4)).sub(shear.mul(1.3));
+  const shear = wake ? current.grad.mul(0.29).sub(wake.flow.mul(0.078)) : current.grad.mul(0.29);
+  const uv1 = wp.mul(1/36).sub(flow).add(warp).add(shear);
+  const uv2 = wp.mul(1/14).add(flow.mul(0.83)).add(warp.mul(1.4)).sub(shear.mul(1.3));
   const glowTex = lava.emissiveMap ?? lava.map;
   const c1 = texture(lava.map, uv1), e1 = texture(glowTex, uv1).r, e2 = texture(glowTex, uv2).r;
   const n1 = texture(lava.normalMap, uv1).xy.mul(2).sub(1), n2 = texture(lava.normalMap, uv2).xy.mul(2).sub(1);
@@ -458,33 +462,52 @@ export function lavaSeaMaterial(lava: TexSet, sim?: LavaLook) {
   // thin skin in slow patches of 60–200 m (they drift too); the far sea keeps light and dark regions instead of an even carpet
   const patch = smoothstep(0.3, 0.72, texture(m, wp.mul(1 / 95).sub(flow.mul(0.2))).g);
   const region = texture(m, wp.mul(1 / 620)).b.mul(0.7).add(0.55);
-  const vein = clamp(max(e1, e2.mul(0.85)).mul(1.5), 0.0, 1.0);
-  let heat = clamp(vein.mul(patch.mul(0.8).add(0.5)).mul(region), 0.0, 1.0);
+  // Cooled rafts travel with the background current, slower than exposed
+  // melt. Distortion from rising plumes and the pod's pressure tears them up.
+  const skin = lavaDetailTexture();
+  const coords = (p: N) => p.sub(vec2(0.46,0.24).mul(SWELL.clock)).mul(vec2(0.027,0.039));
+  const fold = texture(m,wp.mul(1/21).sub(flow.mul(0.84)).add(warp));
+  const sheet = texture(skin,coords(wp).add(shear.mul(0.48)).add(fold.rg.sub(0.5).mul(0.051)));
+  const fragment = texture(skin,uv2.mul(1.62).add(sheet.rg.mul(0.028)));
+  const rope = texture(detailNormalTexture('lava'),wp.mul(0.153).add(warp).sub(flow.mul(2.13)));
+  const close = ssInv(106,17,dist);
+  const vein = max(e1,e2.mul(0.82));
+  // Only seams fed by a hot channel remain bright. Old seams weld shut in
+  // groups instead of outlining every polygon with the same intensity.
+  const supply = smoothstep(0.274,0.833,fold.g.mul(0.45).add(vein.mul(0.76)).add(patch.mul(0.436)));
+  const splits = max(sheet.b,fragment.b.mul(0.39).mul(close)).mul(supply.mul(0.82).add(0.18));
+  const cooled = sheet.a.mul(0.63).add(fragment.a.mul(0.2)).add(rope.a.mul(0.17));
+  const thin = smoothstep(0.163,0.702,vein.mul(1.27).add(patch.mul(0.37)).add(current.height.mul(0.44)).sub(cooled.mul(0.69)));
+  const exposed = max(splits.mul(0.89),thin);
+  let heat = clamp(exposed.mul(region.mul(0.59).add(0.46)).add(vein.mul(0.19)),0,1);
+  nxy = nxy.add(sheet.rg.sub(0.5).mul(0.61).add(rope.rg.sub(0.5).mul(0.44)).mul(close).mul(oneMinus(thin.mul(0.62))));
   if (wake) {
     // The darker folded shell piles up at the sides. Tears reveal fresh yellow melt before cooling to basalt.
     const fracture = texture(m, wp.mul(0.44).add(wake.flow).sub(flow));
-    const tears = fracture.g;
-    const torn = smoothstep(0.065, 0.92, wake.heat.mul(e2.mul(0.45).add(tears.mul(0.92)).add(0.228)).add(length(wake.flow).mul(0.51)));
-    const lip = smoothstep(0.025, 0.16, wake.rise);
-    heat = mix(heat.mul(oneMinus(lip.mul(0.72))), tears.mul(0.328).add(0.672), torn);
+    const tears = fracture.g.mul(0.62).add(fragment.b.mul(0.38));
+    const torn = smoothstep(0.097,0.94,wake.heat.mul(e2.mul(0.32).add(tears.mul(0.79)).add(0.34)).add(length(wake.flow).mul(0.66)));
+    const lip = smoothstep(0.025,0.16,wake.rise);
+    heat = mix(heat.mul(oneMinus(lip.mul(0.69))),tears.mul(0.51).add(0.49),torn);
     // Dark floating crust islands close from the edges inward. Their cracks
     // remain luminous until the simulated surface heat falls under the solidus.
     const freezing = ssInv(0.623, 0.124, wake.heat).mul(smoothstep(0.017, 0.12, wake.heat));
-    const cracks = smoothstep(0.721, 0.873, fracture.b.add(length(wake.slope).mul(0.191)));
-    heat = mix(heat, cracks.mul(0.794).add(0.026), freezing.mul(0.847));
+    const cracks = max(fragment.b,smoothstep(0.721,0.873,fracture.b.add(length(wake.slope).mul(0.191))));
+    heat = mix(heat,cracks.mul(0.794).add(0.026),freezing.mul(0.847));
     nxy = nxy.mul(oneMinus(torn.mul(0.59))).sub(wake.slope.mul(1.78));
     const p = positionGeometry.xz;
-    const displacement = convection(p).height.add(sim!.lift(p)).mul(attribute('aSwell', 'float'));
+    const lift = texture(skin,coords(p)).level(2);
+    const ridges = lift.a.sub(lift.b).mul(0.094);
+    const displacement = clamp(convection(p).height.add(ridges).add(sim!.lift(p)),-0.58,0.589).mul(attribute('aSwell', 'float'));
     mat.positionNode = positionLocal.add(vec3(0, displacement, 0));
   }
-  const hotCore = smoothstep(0.5, 0.95, heat);
-  const melt = patch.mul(0.42).add(0.12).mul(region); // the glow under the skin
-  mat.colorNode = mix(c1.rgb.mul(0.7), vec3(0.3, 0.07, 0.02), clamp(heat.add(melt.mul(0.5)), 0.0, 1.0));
+  const hotCore = smoothstep(0.54,0.99,heat);
+  const basalt = mix(vec3(0.009,0.006,0.006),vec3(0.067,0.045,0.034),cooled);
+  mat.colorNode = mix(basalt.add(c1.rgb.mul(0.26)),vec3(0.28,0.055,0.012),heat);
   mat.normalNode = transformNormalToView(normalize(vec3(nxy.x, float(1.0), nxy.y)));
   mat.roughnessNode = mix(float(0.76), float(0.17), heat);
   mat.metalness = 0.04; mat.envMapIntensity = 0.84;
-  const pulse = sin(time.mul(1.6).add(wp.x.mul(0.03)).add(wp.y.mul(0.02))).mul(0.1).add(0.92);
-  mat.emissiveNode = mix(color('#d33104'), color('#ff9d27'), hotCore).mul(heat).mul(1.78).add(color('#a82404').mul(melt)).mul(pulse);
-  if (wake) mat.emissiveNode = (mat.emissiveNode as N).add(color('#ffad43').mul(wake.heat).mul(0.37));
+  const pulse = sin(SWELL.clock.mul(1.6).add(wp.x.mul(0.073)).add(wp.y.mul(0.092))).mul(0.071).add(0.92);
+  const radiance = mix(color('#cb2806'), color('#ffab33'), hotCore).mul(heat).mul(1.63);
+  mat.emissiveNode = radiance.add(color('#a72b06').mul(patch.mul(0.069).add(0.034))).mul(pulse);
   return mat;
 }

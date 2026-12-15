@@ -373,14 +373,22 @@ export class Particles {
   }
 
   /** A hot droplet turns into dark scoria as it falls. Only the brief molten core adds light. */
-  ejecta(p: THREE.Vector3, vel: THREE.Vector3, speed: number, side: number, strength: number) {
-    if (!this.fine || !this.chance(Math.min(0.83, speed / 138) * strength)) return;
-    const inv = side / Math.max(1, speed), spread = 1.5 + Math.random() * 4;
+  ejecta(p: THREE.Vector3, vel: THREE.Vector3, speed: number, side: number, strength: number, exposure = 0) {
+    if (!this.fine || !this.chance(Math.min(0.88,speed/138)*strength)) return;
+    const inv = side / Math.max(1, speed), spread = 2.9+Math.random()*6.7;
     _p.copy(p).addScaledVector(vel, -Math.random() * this.rateScale / 60);
-    _v.set(vel.z * inv * spread, 3 + Math.random() * 5.5, -vel.x * inv * spread).addScaledVector(vel, 0.38);
-    const size = 0.14 + Math.random() * 0.29;
-    this.alpha.spawn(_p, _v, 0.78, size, size * 0.61, C_FIRE0, C_SMK_DK, 0.88, 2.3, 13);
-    this.add.spawn(_p, _v, 0.39, size * 1.46, 0.08, C_VEMB0, C_VEMB1, 0.7, 2.3, 13, STREAK);
+    _v.set(vel.z*inv*spread,3.74+Math.random()*(5.6+exposure*3),-vel.x*inv*spread).addScaledVector(vel,0.59);
+    const size = 0.136 + Math.random()*0.251;
+    _c.copy(C_VEMB1).lerp(C_FIRE0,exposure);
+    this.alpha.spawn(_p,_v,0.89,size,size*0.91,_c,C_SMK_DK,0.96,1.86,15);
+    this.add.spawn(_p,_v,0.273+exposure*0.22,size*1.23,0.075,C_VEMB0,C_VEMB1,0.58,1.86,15,STREAK);
+    // Hot droplets shed smaller streaks that are quickly caught by the wind.
+    for (let i=0;i<Math.floor(exposure*3);i++) {
+      _v.x += this.windVelocity.value.x*0.081 + Math.random()*4-2;
+      _v.z += this.windVelocity.value.y*0.081 + Math.random()*4-2;
+      _v.y += Math.random()*1.3;
+      this.add.spawn(_p,_v,0.413,0.117,0.022,C_VEMB0,C_VEMB1,0.69,2.6,13,STREAK);
+    }
   }
 
   /** 2026-12-05 – finer snow: what a pod whirls up over snow besides the billows of `trail`. Ice crystals – small specks thrown up
