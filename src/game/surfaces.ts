@@ -53,7 +53,7 @@ export const SURFACES: SurfaceDef[] = [
   // (2026-11-23, 3D snow: the powder field is 1–3 m of drifts. Fresh it holds a pod at 86 %; in a trench: snowField.ts → TRENCH_VMAX)
   S({ id: 'powder', name: 'Pulverschnee', grip: 0.78, vmax: 0.86, heat: 0.9, dune: 0.9, wake: 'dust', wakeColor: '#f4f8fc', tex: { set: 'powder', glint: 0.6, drift: 1, kind: 'snow', tile: 11, pal: ['#c0d0e0', '#eaf1f8', '#ffffff'], rough: 0.95, normal: 1.3 } }),
   S({ id: 'ice', name: 'Eis', grip: 0.45, vmax: 1, slip: 0.6, heat: 0.9, wake: 'none', tex: { set: 'ice', glint: 0.24, drift: 0.85, driftColor: '#f2f7fc', kind: 'ice', tile: 12, pal: ['#4f7da0', '#86b4d2', '#cfe8f8'], rough: 0.5, env: 1.1 } }),
-  S({ id: 'icelake', name: 'Eissee', grip: 0.45, vmax: 1, slip: 0.6, heat: 0.9, flat: true, wake: 'none', tex: { set: 'ice', glint: 0.27, drift: 0.9, driftColor: '#f2f7fc', kind: 'ice', tile: 22, pal: ['#2c5878', '#5c8eb0', '#a8d0e8'], rough: 0.36, env: 1.1, normal: 0.7 } }),
+  S({ id: 'icelake', name: 'Eissee', grip: 0.45, vmax: 1, slip: 0.6, heat: 0.9, flat: true, wake: 'none', tex: { set: 'ice', glint: 0.27, drift: 0.9, driftColor: '#f2f7fc', kind: 'ice', tile: 22, pal: ['#2c5878', '#5c8eb0', '#a8d0e8'], rough: 0.45, env: 0.9, normal: 0.7 } }),
   // --- volcano world ---
   S({ id: 'basalt', name: 'Basalt', grip: 1, vmax: 1, heat: 1.1, wake: 'dust', tex: { set: 'rock', kind: 'basalt', tile: 12, pal: ['#16110f', '#2c221e', '#463830'], normal: 1.3 } }),
   // (2026-11-23: the crust is the generated columnar basalt – dark plates, glowing joints – and no longer the flowing-lava photo:

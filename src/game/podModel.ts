@@ -299,7 +299,17 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
       if (rg.length) hiders.push(new Hider(bm, rg));
     });
   }
-  const setCockpitSway = (x: number, y: number, z: number) => { ckGrp.position.set(x, y, z); ckGrp.rotation.z = -x * COCKPIT_SWAY.roll; ckGrp.rotation.x = z * COCKPIT_SWAY.pitch; cabCk.value.set(x, y, z); };
+  // Branch 01a27251 – animated pilot: breathing bob, look-into-the-turn yaw and a damage shudder on top of the cable sway
+  let lastDmgL = 1, lastDmgR = 1; // health fractions from the last update() – the sway needs them outside update's scope
+  const setCockpitSway = (x: number, y: number, z: number) => {
+    const t = performance.now() / 1000, dmg = Math.max(0, 0.55 - Math.min(lastDmgL, lastDmgR)) / 0.55;
+    const breathe = Math.sin(t * 1.9) * 0.006 + Math.sin(t * 7.3) * 0.002 * dmg;
+    ckGrp.position.set(x, y + breathe, z);
+    ckGrp.rotation.z = -x * COCKPIT_SWAY.roll + Math.sin(t * 11.7) * 0.004 * dmg;
+    ckGrp.rotation.x = z * COCKPIT_SWAY.pitch + Math.sin(t * 1.9 + 0.6) * 0.006;
+    ckGrp.rotation.y = Math.sin(t * 0.45) * 0.05 + x * 0.35; // the pilot looks into the turn
+    cabCk.value.set(x, y, z);
+  };
   let inside = false;
   const setCockpitView = (on: boolean) => {
     if (on === inside) return; inside = on;
@@ -311,8 +321,11 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
   const eyeWorld = (out: THREE.Vector3) => ckGrp.localToWorld(out.copy(A.eye));
 
   const setEngineMotion = (yL: number, yR: number, pitchL: number, pitchR: number, rollBank: number) => {
-    if (engines[0]) { engines[0].position.y = heroPivots[0].y + yL; engines[0].rotation.set(pitchL, 0, rollBank * 0.22); }
-    if (engines[1]) { engines[1].position.y = heroPivots[1].y + yR; engines[1].rotation.set(pitchR, 0, rollBank * 0.22); }
+    // Branch 01a27251 – soft-body damage: a hurt bank sags, tilts and shudders instead of staying rigid
+    const t = performance.now() / 1000;
+    const sagL = Math.max(0, 0.55 - lastDmgL) / 0.55, sagR = Math.max(0, 0.55 - lastDmgR) / 0.55;
+    if (engines[0]) { engines[0].position.y = heroPivots[0].y + yL - sagL * 0.07 + Math.sin(t * 13.7) * 0.006 * sagL; engines[0].rotation.set(pitchL + sagL * 0.05, 0, rollBank * 0.22 + sagL * 0.06); }
+    if (engines[1]) { engines[1].position.y = heroPivots[1].y + yR - sagR * 0.07 + Math.sin(t * 15.1 + 1) * 0.006 * sagR; engines[1].rotation.set(pitchR + sagR * 0.05, 0, rollBank * 0.22 - sagR * 0.06); }
     cabLift.value.set(yL, yR);
     if (binderU?.uLift) binderU.uLift.value.set(binderSwap ? yR : yL, binderSwap ? yL : yR);
   };
@@ -321,7 +334,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
   /** flame material: time, colour (`hc`) and power – called per frame, so no array is built for the four of them */
   const setFx = (m: THREE.Material, t: number, power: number) => { const u = m.userData.u as FxU; u.uTime.value = t; u.uColor.value.copy(hc); u.uPower.value = power; };
   const update = (t: number, throttle: number, boost: number, airbrake: number, dmgL: number, dmgR: number, heat: number) => {
-    podSharedTime.value = t;
+    podSharedTime.value = t; lastDmgL = dmgL; lastDmgR = dmgR; // Branch 01a27251: soft-body state for the cockpit sway
     const fl = 0.35 + throttle * 0.75 + boost * 0.8;
     const spL = dmgL < 0.15 ? 0.35 + 0.55 * Math.abs(Math.sin(t * 41)) : 1;
     const spR = dmgR < 0.15 ? 0.35 + 0.55 * Math.abs(Math.sin(t * 47 + 1)) : 1;

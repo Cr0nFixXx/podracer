@@ -87,7 +87,7 @@ const MODELS: Record<string, DamageModel> = {
   zenith: { armor: armor(0.95, 1.05, 1.05, 0.9, 0.85), parts: [ // Zenith VX-2: plasma keel shears (grip), probe bends, dorsal fin snaps
     ...pair(50, 'keel', 'Plasma-Kiel', { grip: 0.94 }), one(0, 35, 'probe', 'Nasensonde', { turn: 0.94 }), one(0, 20, 'fin', 'Rückenfinne', { turn: 0.92 })] },
   eclipse: { armor: armor(0.85, 1.0, 1.1, 1.05, 1.0), parts: [ // Eclipse IX: carbon shells crack (grip), sensor masts snap, plasma eyes go dark
-    ...pair(50, 'shell', 'Carbon-Schale', { grip: 0.94 }), ...pair(35, 'mast', 'Sensor-Mast', { turn: 0.95 }), ...pair(20, 'eye', 'Plasma-Augen', { accel: 0.94 }, { lost: DEAD })] },
+    ...pair(50, 'shell', 'Carbon-Schale', { grip: 0.94 }), ...pair(35, 'mast', 'Sensor-Mast', { turn: 0.95 }), ...pair(20, 'eye', 'Plasma-Augen', { accel: 0.94 })] }, // Branch 01a27251: the eyes drop off – so they must not say "erloschen"
 };
 
 /** Schadensmodell of a racer. Every pod id needs its own entry – an unknown id is a bug. */

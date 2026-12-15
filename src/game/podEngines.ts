@@ -90,12 +90,13 @@ function rotorEngine(spec: EngineSpec, seg: number): EngineGeo {
   pb.add('hull', lathe(prof(pts), seg, 1));
   const rHub = bodyR(0.82) * R;
   pb.add('steel', lathe(prof([[rHub, Z(0.82), 1], [rHub * 1.04, Z(0.835)], [rHub * 0.98, zR - 0.09, 1], [rHub * 0.7, zR - 0.09]]), seg, 0)); // hub collar
-  pb.add('chrome', lathe(prof([[0.4 * R, zR + 0.08, 1], [0.37 * R, zR + 0.2], [0.24 * R, Z(0.97)], [0.1 * R, Z(1.0) + 0.02 * L], [0, Z(1.0) + 0.045 * L]]), Math.max(10, Math.round(seg * 0.5)), 0)); // spinner
+  const spinner = lathe(prof([[0.4 * R, zR + 0.08, 1], [0.37 * R, zR + 0.2], [0.24 * R, Z(0.97)], [0.1 * R, Z(1.0) + 0.02 * L], [0, Z(1.0) + 0.045 * L]]), Math.max(10, Math.round(seg * 0.5)), 0); spinner.translate(0, 0, -zR); // Branch 01a27251: spinner turns with the rotor (added to the fan below)
 
   // the rotor: broad scimitar blades on a hub disc (its own turning mesh)
   const fpb = new PartBuilder();
   fpb.add('steel', radial(() => blade(0.36 * R, Rh - 0.13, 0.46 * R, 0.05 * R, 0.95, 0.3, 3), Math.max(3, spec.blades)));
   fpb.add('steel', cyl(0.42 * R, 0.44 * R, 0.17, Math.max(12, Math.round(seg * 0.6))).rotateX(HALF));
+  fpb.add('steel', spinner); // Branch 01a27251: the spinner turns with the rotor
   const fan = fpb.build().get('steel')!; fan.computeBoundingSphere();
   // the same rotor with one blade torn off (Bruchteil "Rotorblatt")
   const nBl = Math.max(3, spec.blades);

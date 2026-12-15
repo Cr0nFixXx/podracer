@@ -83,7 +83,7 @@ export function buildSnowDeck(snow: SnowField, geoQ: number, group: THREE.Group,
     const sunk: N = clamp(d.sub(h0).mul(1 / SNOW_MAX), 0.0, 1.0);
     const crest: N = clamp(d.sub(1.0).mul(0.5), 0.0, 1.0);
     const fresh: N = mix(vec3(0.7, 0.78, 0.91), vec3(0.96, 0.98, 1.0), crest).mul(g1.b.mul(0.07).add(0.95));
-    const strata: N = sin(h0.mul(11.0).add(g1.r.mul(3.0))).mul(0.035).mul(steep); // faint layers in a cut face
+    const strata: N = sin(h0.mul(4.0).add(g1.r.mul(3.0))).mul(0.015).mul(steep); // Branch 01a27251: 11.0/0.035 striped the snow cut faces
     const shade: N = float(1).sub(sunk.mul(0.5)).mul(float(1).sub(max(cav, 0.0).mul(0.2))).mul(max(cav.negate(), 0.0).mul(0.06).add(1.0));
     let colN: N = mix(mix(fresh, vec3(0.7, 0.8, 0.94), steep.mul(0.8)), vec3(0.66, 0.76, 0.9), packed).mul(shade).mul(strata.add(1.0));
     if (veil) colN = mix(colN, vec3(0.97, 0.985, 1.0), veil.mul(DRIFT_SNOW));

@@ -391,7 +391,7 @@ LAYOUTS.codex = () => {
         // dorsal + ventral fins (secondary paint), tail feathers around the nozzle
         pb.brk('fin' + LR(sd), () => { // Bruchteil
           pb.add('hull', plate([[ez + 2.2, 1.12], [ez + 0.6, 1.12], [ez + 0.75, 1.62], [ez + 1.9, 1.58]], 0.06), M4.t(x, 0, 0), SEC);
-          pb.add('hull', plate([[ez + 1.8, -1.12], [ez + 0.8, -1.12], [ez + 0.95, -1.5], [ez + 1.6, -1.48]], 0.05), M4.t(x, 0, 0), SEC);
+          pb.add('hull', plate([[ez + 1.8, -1.12], [ez + 0.8, -1.12], [ez + 0.95, -1.3], [ez + 1.6, -1.28]], 0.05), M4.t(x, 0, 0), SEC); // Branch 01a27251: -1.5 hung below the clamp
         });
         for (const a of [0, 2.1, -2.1]) pb.add('hull', plate([[0, 0], [0.85, 0], [0.1, 0.38], [-0.25, 0.36]], 0.03), M4.trs(x + Math.sin(a) * 0.55, Math.cos(a) * 0.55, ez - 4.6, 0, 0, -a), SEC);
         // binder pylons + discharge masts where the double binder couples
@@ -421,9 +421,9 @@ LAYOUTS.zenith = () => {
         });
         // swept wingtip light bands (secondary paint) + tip glow
         const w = extrude([[0, 0], [0.55, 0.4], [0.6, 0.62], [0.36, 0.58], [0, 0.3]], 0.03, 0.01); w.rotateX(-Math.PI / 2);
-        const m = M4.trs(x + sd * 0.75, 0, ez + 1.2, 0, 0, sd * 0.12); if (sd < 0) m.multiply(M4.mirrorX());
+        const m = M4.trs(x + sd * 0.5, 0, ez + 1.2, 0, 0, sd * 0.12); if (sd < 0) m.multiply(M4.mirrorX()); // Branch 01a27251: closer in – wingtips were wider than the collision shape
         pb.add('hull', w, m, SEC);
-        pb.add('glow', sphere(0.035, 6, 4), M4.t(x + sd * 1.28, 0.62, ez + 1.35));
+        pb.add('glow', sphere(0.035, 6, 4), M4.t(x + sd * 0.98, 0.62, ez + 1.35));
         // dorsal spine fin + tail feathers
         pb.add('hull', plate([[ez + 1.6, 0.66], [ez - 0.6, 0.66], [ez - 0.2, 1.15], [ez + 1.1, 1.12]], 0.04), M4.t(x, 0, 0), SEC);
         for (const a of [0, 2.1, -2.1]) pb.add('hull', plate([[0, 0], [0.8, 0], [0.08, 0.34], [-0.2, 0.32]], 0.028), M4.trs(x + Math.sin(a) * 0.5, Math.cos(a) * 0.5, ez - 4.3, 0, 0, -a), SEC);
@@ -440,7 +440,7 @@ LAYOUTS.zenith = () => {
 LAYOUTS.eclipse = () => {
   const s = spec(8, 1.45, 'split', 7, 20, false), ex = 2.5, ez = 2.6;
   return {
-    engines: pair(s, ex, 0, ez), cockpit: { hw: 1.05, len: 3.2, y: 1.1, z: -6.8, pilot: 1.02, far: 'cage', topY: 1.6 },
+    engines: pair(s, ex, 0, ez), cockpit: { hw: 1.05, len: 3.2, y: 1.25, z: -6.8, pilot: 1.02, far: 'cage', topY: 1.6 }, // Branch 01a27251: y 1.1 – the pilot's eye sat below the split engines' top
     binders: MAIN, livery: 5,
     engineExtras: (pb, _L, hi) => {
       for (const sd of SIDES) {

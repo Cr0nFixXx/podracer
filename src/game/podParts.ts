@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { EngineStyle } from './data';
 import { PartBuilder, M4, blade, boltRing, cyl, extrude, flameGeo, heatAlong, lathe, prof, radial, rbox, sphere, torus, tube, type MatKey } from './podKit';
 import { OWN_ENGINES, OWN_EXTENTS } from './podEngines';
@@ -237,15 +238,20 @@ export function engineGeo(spec: EngineSpec, seg: number): EngineGeo {
   const thr = rf * 0.95 * R, faceZ = Z(0.915);
   pb.add('steel', lathe(prof([[split ? rf * 0.97 * R : thr, split ? Z(bodyEnd) : Z(1.0)], [rf * 0.885 * R, split ? Z(bodyEnd - 0.01) : Z(0.992)], [rf * 0.86 * R, split ? Z(bodyEnd - 0.03) : Z(0.97)], [rf * 0.86 * R, faceZ, 1], [rf * 0.6 * R, faceZ]]), seg, 0));
   pb.add('dark', lathe(prof([[rf * 0.6 * R, faceZ], [0.2 * R, faceZ]]), seg, 0));
-  if (spec.spike) pb.add('chrome', lathe(prof([[0.22 * R, faceZ, 1], [0.2 * R, faceZ + L * 0.03], [0.12 * R, Z(1.0)], [0.015 * R, Z(1.0) + L * 0.26]]), segS, 0));
-  else pb.add('chrome', lathe(prof([[0.22 * R, faceZ, 1], [0.21 * R, faceZ + L * 0.035], [0.14 * R, faceZ + L * 0.07], [0.0, faceZ + L * 0.085]]), segS, 0));
+  // Branch 01a27251: the spinner is part of the TURNING fan (merged below), not of the static hull – it used to stand still while the blades turned
+  const spinnerGeo = spec.spike
+    ? lathe(prof([[0.22 * R, faceZ, 1], [0.2 * R, faceZ + L * 0.03], [0.12 * R, Z(1.0)], [0.015 * R, Z(1.0) + L * 0.26]]), segS, 0)
+    : lathe(prof([[0.22 * R, faceZ, 1], [0.21 * R, faceZ + L * 0.035], [0.14 * R, faceZ + L * 0.07], [0.0, faceZ + L * 0.085]]), segS, 0);
   const detailHi = seg >= 24;
   if (!split && detailHi) pb.add('chrome', boltRing(rf * 0.985 * R, Math.round(seg * 0.5), 0.02 * R, Z(1.0) - 0.01));
   if (style === 'heavy' || style === 'turbine') pb.add('hazard', torus(rf * 1.005 * R, 0.022 * R, 5, seg), M4.t(0, 0, Z(0.965)));
 
-  // fan (rotating) – twisted blades
+  // fan (rotating) – twisted blades + spinner cone (one turning part, like in the demo)
   const nb = detailHi ? spec.blades : Math.max(8, Math.round(spec.blades * 0.65)); const rMid = 0.52 * R;
-  const fan = radial(() => blade(0.21 * R, 0.83 * rf * R, (Math.PI * 2 * rMid / nb) * 1.25, 0.03 * R, 1.0, 0.38, 3), nb);
+  const fanBlades = radial(() => blade(0.21 * R, 0.83 * rf * R, (Math.PI * 2 * rMid / nb) * 1.25, 0.03 * R, 1.0, 0.38, 3), nb);
+  const fanZ0 = faceZ + 0.06 * L * 0.5;
+  spinnerGeo.translate(0, 0, -fanZ0); // fan mesh sits at fanZ0: the spinner must be fan-local
+  const fan = mergeGeometries([fanBlades, spinnerGeo], false)!; fanBlades.dispose(); spinnerGeo.dispose();
   fan.computeBoundingSphere();
 
   // ---------------- exhaust nozzle ----------------
@@ -409,7 +415,7 @@ export function engineGeo(spec: EngineSpec, seg: number): EngineGeo {
 
   const rn = 0.5 * R;
   const out: EngineGeo = {
-    parts: pb.build(), fan, fanZ: faceZ + 0.06 * L * 0.5,
+    parts: pb.build(), fan, fanZ: fanZ0, fanMat: 'steel', // Branch 01a27251: blades + spinner share the steel fan material
     flaps, petals, flameOuter: flameGeo(rn, L * 0.75, Math.max(12, Math.round(seg * 0.5))), flameCore: flameGeo(rn * 0.42, L * 0.38, 12), flameZ: Z(0.07) - 0.02,
     exhaustZ: Z(0) - 0.12 * L, pylon: new THREE.Vector3(0, py + 0.06, Z(0.58)), frontZ: Z(1.0), top: py, R, L,
     binder: new THREE.Vector3(R * 0.97, R * 0.2, L * 0.12), breakParts: pb.buildBreaks(),

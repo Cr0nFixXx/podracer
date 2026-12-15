@@ -698,7 +698,8 @@ export class Game {
       const w = this.env.wind, v = (5 + 15 * w) * dt;
       DRIFT.amount.value = Math.min(1, 0.28 + 0.8 * w + 0.35 * this.env.gustAmt) * (0.75 + 0.25 * this.weather.gust) * (1 - 0.8 * this.cover);
       DRIFT.shift.value.x += WIND_DIR[0] * v; DRIFT.shift.value.y += WIND_DIR[1] * v;
-      SWELL.amp.value = Math.min(1.1, 0.6 + 0.5 * w + 0.15 * this.env.gustAmt); // the swell of open water (terrainMaterial.ts `swellWaves`): higher in wind
+      const podSpeed = Math.hypot(this.player.vel.x, this.player.vel.z); // Branch 01a27251: fluid response – a fast pod stirs the water up
+      SWELL.amp.value = Math.min(1.25, 0.6 + 0.5 * w + 0.15 * this.env.gustAmt + Math.min(0.3, podSpeed / 400)); // the swell of open water (terrainMaterial.ts `swellWaves`): higher in wind + behind the pod
     }
     for (const v of this.views) this.withView(v, () => {
       if (this.env.wind > 0.6 && this.cover < 0.5 && this.state === 'race') this.player.shake = Math.max(this.player.shake, this.weather.gust * (this.env.wind - 0.5) * 0.22); // storm gusts buffet the pod
