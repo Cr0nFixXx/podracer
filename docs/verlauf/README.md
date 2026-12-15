@@ -7,6 +7,7 @@ Eine Datei je Aufgabe oder Sitzung, neueste zuerst. Jede Datei hält fest, was g
 
 | Datum | Datei | Inhalt |
 |---|---|---|
+| 2026-12-15 | [2026-12-15-arena-finale.md](2026-12-15-arena-finale.md) | 22 Racer, neue Style-Teile, Wasser und Wetter, Lavakruste, selektiver Eisfilter und Abschlussprüfung |
 | 2026-12-15 | [2026-12-15-codex.md](2026-12-15-codex.md) | CODEX-01, Vesper K-6, Bastion R-4, Tuning und Streckenmaterialien |
 | 2026-12-14 | [2026-12-14-strecken-texturen.md](2026-12-14-strecken-texturen.md) | Strecken: gebrochene Texturkacheln, vielfältigere Bodenfarben und strengere, schärfere Reflexionen |
 | 2026-12-14 | [2026-12-14-pod-detail.md](2026-12-14-pod-detail.md) | Pods detailreicher: Servicebleche, mehrstufiger Lackabrieb, mechanische Anbauten an allen Triebwerken, Renngurte und Pilotausruestung |

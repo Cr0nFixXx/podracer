@@ -3,10 +3,10 @@
 Nur offene Punkte, nach Thema. Erledigtes steht im Verlauf: `docs/verlauf/`, je Sitzung unter „Erledigt".
 
 ## 1. Am echten Gerät prüfen (Nutzer) – in der Sandbox rendert nur Software
-- [ ] Frostspalt-Ring: erste Anfahrt und Überquerung des Eissees auf Hoch und Ultra mit/ohne SSR vergleichen. Shaderzahlen im Software-Test sind stabil, die maximalen Framezeiten auf der Ziel-GPU sind noch offen.
+- [ ] **[Arena-Finale](docs/verlauf/2026-12-15-arena-finale.md) auf der Ziel-GPU:** erste Anfahrt und Überquerung des Eissees im Frostspalt-Ring auf „Hoch“ und „Ultra“ mit/ohne SSR vergleichen. Auf weiche gespiegelte Baken, scharfe Pod-Kanten und die längste Bildzeit achten. Mit mehreren Racern auch Gischt im Gewitter auf Aquilaris und die abkühlende Spur im Magma-Inferno prüfen.
 - [ ] **Arena (2026-12-13):** Auf echter GPU die Bildzeiten auf „Hoch“ und „Ultra“ vergleichen: Magma-Inferno über der Schmelze mit mehreren Pods, Pulverschnee auf Ando Prime, Dünen auf Boonta. Je eine Runde mit Kestrel VX-9 und Vanta Rift sowie die Teile am zweiten Controller testen.
 - [ ] **Auf echter GPU ansehen:** einen hohen Pod (Vrak Splitter-X) im Tunnel an die Decke fliegen – und in eine Sponsor-Brücke und einen Checkpoint-Bogen. Die echten Überkopf-Bauten entstehen erst mit der Welt; geprüft ist die Regel nur an einer künstlichen Brücke und einem künstlichen Bogen
-- [ ] Teile-Kombinationen am Gaming-PC durchklicken (gesichtet sind 7; Maße und Dreiecke prüft das Audit an acht Sätzen je Pod)
+- [ ] Weitere gemischte Style-Teile mit dem Gamepad ausprobieren. Der Audit prüft die Werksteile und elf Anbausätze je Racer; Radiator, Wabe, Helix und Opal am Nautil IX sind im Browser bestätigt.
 - [ ] Cockpit-Innenansicht in einem Tunnel sichten (Regen und 90°-Rolle sind gesichtet)
 - [ ] **Neu seit dem 2026-11-22 – ansehen:** (1) Brandmarken bei Dorn Manta, Lyss Halo-9, Tarn Cyclone: sitzen sie jetzt auf Flanke, Ring und Rotor-Reif? (2) Lyss Halo-9 mit verlorenen Ringsegmenten aus der Nähe: Schnittkanten sauber? (3) Start eines Rennens: kein Ruckler mehr im ersten Bild des Countdowns (Einstellung „Hoch" oder „Ultra", WebGPU)
 

@@ -6,6 +6,7 @@ Part of the agent manual (`CLAUDE.md`). Read this before you change `environment
 - Design intent: `DESIGN.md` → „Umwelt: Tageszeit, Wetter, Licht" and „Audio".
 
 ## Environment: one entry point
+- **Water and wind (2026-12-15):** `Game` feeds resolved wind, rain and gust strength into `SeaState`. Update it once, not once per camera. Surface animation, foam transport and spray use the filtered wind. Wind also accelerates lava cooling. Do not feed rain impulses to a dry field or derive the racing grip from the render grid. See `grafik.md` for the material and field layout.
 - **`environment.ts` owns everything about time of day and weather.** `resolveEnvironment(theme, tod, wx)` → `{ theme, fx, build, timeline, label }`. `theme`/`fx` = state at t = 0, `build` = union of everything the timeline can reach (rain road shader, lens rain, bolt mesh, stars, lights, ambient particle type, brightest sky for the PMREM). Anything that must exist at compile time has to come from `build`, never from the start state. *(S13)*
 - **Realism table `CLIMATE`** (allowed weather, calm/severe, auto, local names). New world → add a row; the menu (`weatherOptionsFor`) and `sanitizeEnv` follow automatically. Never offer weather that does not fit the world. *(S13)*
 - **Adding a blended parameter:** field in `EnvSnap` (+ `NUM`/`COL` list, `snapOf`, `emptySnap`) → apply it in `Game.applyEnv`. Colours in `EnvSnap` are sRGB triples (`setRGB(r, g, b, THREE.SRGBColorSpace)`). *(S13)*

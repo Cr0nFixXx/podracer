@@ -4,6 +4,10 @@ Basis: `arena` bei `28ef4363a2cd65598a853a230207f0a635fafc5d`.
 Arbeitszweig: `01a279d0-a348-7f10-b551-298310457dbd_Codex-03`.
 Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
+**Abgeschlossen.** Letzter Code-Commit: `9bc378b`. Verifizierte Test-Sicherung: `a6f652c`.
+Abschlussbericht: [Racer, Fluessigkeiten und Eis](docs/verlauf/2026-12-15-arena-finale.md).
+Nach einem Reset den Arbeitszweig oben statt `arena` laden. Die Zwischenstaende unten sind historisch.
+
 ## Wiederaufnahme
 
 1. Branch auschecken, `git log -6 --oneline` und `git status -sb` pruefen.
@@ -20,7 +24,7 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 - [x] Wetter, Wellen, Schaum, Gischt und physische Reaktion der Wasserflaechen; zaehe Lava mit Kruste.
 - [x] Drehpunkt der zweiten Luftbremsklappe korrigiert (Nautil IX und alle Doppelklappen).
 - [x] Weichere Eisreflexion.
-- [ ] Pruefungen, beide Builds, vollstaendige Dokumentation und letzter Push. Stand mit `git ls-remote origin "refs/heads/$(git branch --show-current)"` mit `git rev-parse HEAD` vergleichen.
+- [x] Pruefungen, beide Builds und vollstaendige Dokumentation. Den abschliessenden Push durch Vergleich von `git ls-remote origin "refs/heads/$(git branch --show-current)"` mit `git rev-parse HEAD` verifizieren.
 
 ## GPT-01
 
@@ -122,3 +126,8 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 - Browserprobe im Web-Build bei 1280 x 720: GPT-01, Silex V3, Nautil IX durchgeschaltet, alle 22 Racer und pro Steckplatz 12 Optionen plus vier Lackoptionen gefunden. Radiator, Wabe, Helix, Opal und Farbe 1 am Nautil nach Neuladen wiederhergestellt. Frostspalt-Ring im Setup gewaehlt.
 - Harness auf Fein mit Boost: Silex V3 auf Magma-Inferno (WebGL2) und Nautil IX auf Aquilaris im Gewitter (WebGPU). Beide ohne Shaderfehler. Kein FPS-Benchmark auf echter Hardware.
 - Alle Codeaufgaben und Pruefungen abgeschlossen. Letzter Schritt: Dokumentation zusammenfuehren und final pushen.
+
+## Abschluss
+
+- `a6f652c` auf GitHub bestaetigt. Stand, Bedienung, Teile-IDs, Wetterkopplung und Spiegelung in `HANDOFF.md`, `README.md`, `DESIGN.md`, den Fachregeln und dem Abschlussbericht dokumentiert. Offene Hardwareproben stehen in `TODO.md`.
+- Kein Merge in `arena`. Die aktuelle Abschlussrevision ist die Spitze des Arbeitszweigs. Der letzte Commit enthaelt nur die Doku; der getestete Spielcode bleibt unveraendert.

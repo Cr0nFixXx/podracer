@@ -1,6 +1,12 @@
 # HANDOFF
 
 ## Nächster Schritt (zuerst lesen)
+**2026-12-15, Arena: 22 Racer, Wasser, Lava und Eis abgeschlossen.** [Abschlussbericht](docs/verlauf/2026-12-15-arena-finale.md) und [Sicherungen](STATE.md). Nach einem Reset `01a279d0-a348-7f10-b551-298310457dbd_Codex-03` auschecken. `arena` ist die Basis, nicht der fertige Stand. Die offenen Schritte in den älteren Abschnitten unten gehören zu früheren Aufträgen.
+
+- Neue Profile starten mit GPT-01. Daneben stehen Silex V3 und Nautil IX sowie zwölf Optionen je Style-Steckplatz im Hangar. Gespeicherte Auswahlen bleiben erhalten.
+- `npm run check`: 292 Unit-Checks, 22 Racer, 17 Strecken und Relay (HTTP 200) bestanden. Einzeldatei und Web-Build getestet. Der Eisfilter betrifft nur die Reflexion, nicht das gesamte Bild.
+- Noch am Zielgerät prüfen: Bildzeiten beim ersten Seeübergang und Gischt bei mehreren Racern auf „Hoch“ und „Ultra“. Siehe `TODO.md` Abschnitt 1.
+
 **2026-12-15, Fahrphysik:** [Änderungen und Prüfungen](docs/verlauf/2026-12-15-codex.md). Ausgangsstand `d0e3739` auf `origin/01a27251-10e1-7e0a-934f-ef79c288a6a4_codex-01` bestätigt. Die anschließenden Änderungen liegen auf demselben Zweig lokal. **Nicht stillschweigend erneut pushen.** Nächster Test: Bildzeiten bei der ersten Seeanfahrt auf der Ziel-GPU messen; in der Software-WebGPU-Probe blieb die Pipelinezahl konstant.
 
 **2026-12-15, Sicherung:** Der wiederhergestellte Arbeitsbaum entspricht dem Git-Baum von `37e4421` (19 Racer). Eigener Zweig `01a27251-10e1-7e0a-934f-ef79c288a6a4_codex-01`. Stand vor den Änderungen an Seen, Fahrbahn, Spinnern, Piloten, Strukturphysik und Wetter: [Protokoll](docs/verlauf/2026-12-15-codex.md).
@@ -57,6 +63,7 @@ Session 20 lief in zwei Zweigen und ist zusammengeführt ([Merge](docs/verlauf/2
 6. **Skills:** `CLAUDE.md` → „Agent skills" (das Skill-Set liegt in `.agents/skills/`, nicht im Repo; ohne Ticket-Skills).
 
 ## Git-Stand
+- **2026-12-15, Arena:** `28ef436` als Basis, `f790910` inkl. PR #7, `4a51bcc` für die Luftbremse, `9bc378b` für Eis, Testprotokoll `a6f652c`. Fortsetzung und Abschluss ausschließlich auf dem eigenen Zweig `01a279d0-a348-7f10-b551-298310457dbd_Codex-03`, kein Merge zurück nach `arena`.
 - **Zweig `multiplayer` (2026-12-12), Online:** auf den Splitscreen-Commit `65dd762` folgt ein Commit „Online …" (Commit folgt nach diesem Doku-Stand), danach `git gc --prune=now`; **nicht gepusht**. Prüfen: `git log --oneline nextgen-g..multiplayer`.
 - **Zweig `multiplayer` (2026-12-12), angelegt von `nextgen-g`** (Stand `e58055d`): Splitscreen – ein Commit „Splitscreen …" auf `multiplayer` (Spike und Schritte 1–8 zusammen – die Schritte wurden nicht einzeln committet), danach `git gc --prune=now`; nicht gepusht. **Nicht gepusht**; gepusht wird nur auf Wunsch des Nutzers. Prüfen: `git log --oneline nextgen-g..multiplayer`.
 - **Zweig `nextgen-g`, Auftrag „alle Strecken" (2026-12-05):** Commits nach `b70495b`, je Welt einer – `5a1eadb` Tatooine · `7fb057a` Ando Prime · `5455540` Vulkanwelt · `07607b9` Dschungelmond · Aquilaris: Commit `5cfebcd`, gepusht: ja (`origin/nextgen-g` = `5cfebcd`, 2026-12-08) (Zwischenstand vor der Pause, auf Wunsch des Nutzers vom 2026-12-08) · `70c8030` Nachtrag Git-Stand (gepusht am 2026-12-08) · `6f1cf5a` Kronendach-Ring „Krone" · `a193b6c` Kristallschluchten · `9bebaeb` Malastare und Abschluss · `e94fe3e` Nachtrag Git-Stand – **am 2026-12-12 auf Wunsch des Nutzers gepusht („Ja, pushen"): alle Commits bis `e94fe3e`, dazu der Nachtrag zu diesem Push; `origin/nextgen-g` = `nextgen-g`, nichts liegt nur lokal.** **Am 2026-12-06 auf Wunsch des Nutzers gepusht** („pushe schon einmal die beiden fertigen welten"): damals `origin/nextgen-g` = `7fb057a`. Sonst pusht dieser Auftrag nur auf Wunsch des Nutzers. `git log --oneline origin/nextgen-g..nextgen-g` zeigt, was nur lokal liegt.
@@ -86,6 +93,8 @@ Session 20 lief in zwei Zweigen und ist zusammengeführt ([Merge](docs/verlauf/2
 | `CONTEXT.md`, `docs/adr/` | Begriffe, grundlegende Entscheidungen |
 
 ## Verlauf (neueste zuerst)
+- 2026-12-15: [Arena: GPT-01, Silex V3, Nautil IX, Style-Teile, Wasser, Lava und Eisreflexionen](docs/verlauf/2026-12-15-arena-finale.md)
+- 2026-12-15: [Fahrphysik, Piloten und 19 Racer vor dieser Runde](docs/verlauf/2026-12-15-codex.md)
 - 2026-12-12 – [Multiplayer: Online gebaut – eigener Server mit Räumen, Host rechnet die Gegner, bis 4 Spieler – Zweig `multiplayer`](docs/verlauf/2026-12-12-online.md)
 - 2026-12-12 – [Multiplayer: Splitscreen für zwei Spieler gebaut, Online entworfen (ADR 0004) – Zweig `multiplayer`](docs/verlauf/2026-12-12-splitscreen.md)
 - 2026-12-05 – [Alle Strecken aufwendiger, voller, mit Nebenstrecken; vier neue Strecken (fertig: Tatooine, Ando Prime, Vulkanwelt mit dem neuen Aschefall-Sprint und Dschungelmond mit dem neuen Kronendach-Ring, Aquilaris mit dem neuen Hufeisenriff-Sprint fertig; Kronendach-Ring als „Krone" neu gezeichnet, Kristallschluchten mit dem neuen Prismen-Ring und Malastare fertig – abgeschlossen am 2026-12-11)](docs/verlauf/2026-12-05-alle-strecken-aufwendiger.md)
