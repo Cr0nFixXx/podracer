@@ -2,6 +2,8 @@ import * as THREE from 'three';
 import type { EngineStyle } from './data';
 import { PartBuilder, M4, blade, boltRing, cyl, extrude, flameGeo, heatAlong, lathe, prof, radial, rbox, sphere, torus, tube, type MatKey } from './podKit';
 import { OWN_ENGINES, OWN_EXTENTS } from './podEngines';
+import { fitSpinner } from './rotor';
+import { driveTrain } from './podMechanics';
 
 /** Parametric podracer engine. Geometry is merged per material and cached per spec. */
 export interface EngineSpec { L: number; R: number; style: EngineStyle; bands: number; blades: number; spike: boolean; fins: number; }
@@ -27,7 +29,7 @@ export interface HardPoints {
 export interface EngineGeo {
   parts: Map<MatKey, THREE.BufferGeometry>;
   /** the turning part: turbine fan, open rotor or armature (its own mesh on the player pod) */
-  fan: THREE.BufferGeometry; fanZ: number;
+  spinner: THREE.BufferGeometry; fan: THREE.BufferGeometry; fanZ: number;
   /** material of the fan (default 'dark') and how fast it turns compared with a turbine fan (default 1) */
   fanMat?: MatKey; fanSpin?: number;
   /** the fan is a big open rotor: a Gegner pod shows it as its own turning mesh too instead of merging it into the static parts */
@@ -72,6 +74,120 @@ export function engineExtent(spec: EngineSpec): EngineExtent {
 
 const cache = new Map<string, EngineGeo>();
 
+/** Refit the service ports on every design. The mounts use the same hard points as add-ons, including the flat intakes.
+ *  All of this merges at cache creation. A distant rival still draws the original cheap geometry. */
+function refit(eg: EngineGeo, spec: EngineSpec, seg: number) {
+  fitSpinner(eg, spec);
+  if (seg < 20) return eg;
+  const { body, nozzle, mouth } = eg.hard, pb = new PartBuilder();
+  driveTrain(pb, eg, seg);
+  const ultra = seg >= 40, z = body.zA * 0.548 + body.zB * 0.452;
+  const s = Math.max(0.46, Math.min(1.04, body.r)), width = 0.42 * s;
+  const len = Math.max(0.47, Math.min(1.18, (body.zB - body.zA) * 0.53));
+  const V = (x: number, y: number, zz: number) => new THREE.Vector3(x, y, zz);
+  const HALF = Math.PI / 2;
+  if (seg >= 24) for (const dir of [-1, 1]) {
+    const a = dir * 0.756;
+    const anchor = body.slot ? M4.t(dir * body.slot[0] * 0.65, body.slot[1], z) : M4.trs(body.r * Math.sin(a), body.r * Math.cos(a), z, 0, 0, -a);
+    const loc = (x: number, y: number, dz: number) => anchor.clone().multiply(M4.t(x, y, dz));
+    pb.add('dark', rbox(width, 0.15 * s, len, 0.032), loc(0, 0.04 * s, 0));
+    pb.add('steel', rbox(width * 1.021, 0.041, len * 0.182), loc(0, 0.106 * s, -0.4 * len));
+    for (let i = 0; i < 6; i++) {
+      const dz = (i * 0.11 - 0.19) * len;
+      pb.add('steel', rbox(width * 0.8, 0.041, len * 0.041).rotateX(0.45), loc(0, 0.118 * s, dz));
+    }
+    pb.add('glow', rbox(width * 0.56, 0.022, 0.038), loc(0, 0.121 * s, 0.437 * len));
+    const p = eg.pylon;
+    const end = new THREE.Vector3(0.065 * dir, p.y - 0.16, p.z);
+    const base = new THREE.Vector3(-0.24 * dir * s, 0.067 * s, -0.291 * len).applyMatrix4(anchor);
+    const mid = base.clone().lerp(end, 0.52); mid.y = Math.max(end.y - 0.038, mid.y + s * 0.135);
+    pb.add('copper', tube([base, mid, end], s * 0.033, ultra ? 18 : 8, ultra ? 7 : 5));
+    pb.add('chrome', cyl(0.039 * s, 0.058 * s, 0.125 * s, 7), loc(-0.231 * dir * s, 0.067 * s, -0.291 * len));
+    if (ultra) {
+      pb.add('dark', tube([base.clone().add(new THREE.Vector3(0, 0, 0.111)), mid.clone().add(new THREE.Vector3(0, 0, 0.132)), end.clone().add(new THREE.Vector3(0, 0, 0.112))], s * 0.048, 16, 6));
+      for (const x of [-0.36, 0.36]) pb.add('chrome', cyl(0.021, 0.024, 0.028, 6), loc(width * x, 0.108 * s + 0.022, -0.4 * len));
+      if (dir === 1) for (let j = 0; j < 3; j++) pb.add('copper', torus(0.083 - 0.008 * j, 0.014, 5, 14), M4.trs(0, p.y - 0.263 + j * 0.047, p.z, Math.PI / 2));
+    }
+  }
+  if (ultra && !mouth.slot) {
+    const ri = mouth.ri;
+    pb.add('glow', torus(ri * 0.982, ri * 0.013, 5, seg), M4.t(0, 0, mouth.z - 0.019));
+    pb.add('dark', radial(() => rbox(ri * 0.063, ri * 0.087, 0.117).translate(0, ri * 1.014, mouth.z - 0.037), 12));
+    pb.add('chrome', boltRing(ri * 1.011, 12, 0.017, mouth.z + 0.021));
+    pb.add('chrome', radial(() => cyl(0.024, 0.024, 0.349, 6).rotateX(1.73).translate(0, nozzle.r0, nozzle.z + 0.153), 14));
+    pb.add('copper', torus(nozzle.r0, 0.027, 5, seg), M4.t(0, 0, nozzle.z + 0.028));
+  }
+  // ---- ultra outfit: service machinery that belongs to every engine family ----
+  // It sits on the same hard points as the wings and nozzles, so narrow, flat, ringed and truss engines all get a version.
+  if (ultra) {
+    const flat = body.slot, topY = flat ? flat[1] : body.r;
+    const zr = body.zA + (body.zB - body.zA) * (0.17 + (spec.style.length % 4) * 0.014);
+    const zm = body.zA + (body.zB - body.zA) * 0.48;
+    const zf = body.zA + (body.zB - body.zA) * 0.78;
+    const at = (a: number, r: number, zz: number) => M4.trs(Math.sin(a) * r, Math.cos(a) * r, zz, 0, 0, -a);
+    const local = (m: THREE.Matrix4, x: number, y: number, zz: number) => m.clone().multiply(M4.t(x, y, zz));
+    // auxiliary gearbox with a bolted lid, oil filler and braided feed
+    if (flat) {
+      for (const sd of [-1, 1]) {
+        const x = sd * flat[0] * 0.73;
+        pb.add('dark', rbox(0.23 * s, 0.095 * s, 0.55 * s, 0.025), M4.t(x, topY + 0.045 * s, zr));
+        pb.add('steel', rbox(0.19 * s, 0.027 * s, 0.39 * s, 0.012), M4.t(x, topY + 0.098 * s, zr));
+        for (let k = 0; k < 4; k++) pb.add('chrome', cyl(0.012, 0.014, 0.021, 6), M4.t(x + (k % 2 ? 0.074 : -0.074) * s, topY + 0.117 * s, zr + (k > 1 ? 0.15 : -0.15) * s));
+        pb.add('rubber', cyl(0.044 * s, 0.044 * s, 0.075 * s, 10), M4.t(x - 0.05 * s, topY + 0.117 * s, zr + 0.06 * s));
+        pb.add('copper', tube([V(x - 0.05 * s, topY + 0.119 * s, zr + 0.06 * s), V(x - 0.065 * s, topY + 0.08 * s, zr - 0.25 * s), V(x - 0.042 * s, topY + 0.02 * s, zf)], 0.018 * s, 12, 5));
+      }
+    } else {
+      pb.add('dark', rbox(0.3 * s, 0.12 * s, 0.5 * s, 0.03), M4.t(0, topY * 0.94, zr));
+      pb.add('steel', rbox(0.245 * s, 0.033 * s, 0.37 * s, 0.012), M4.t(0, topY * 0.94 + 0.061 * s, zr));
+      pb.add('rubber', cyl(0.057 * s, 0.057 * s, 0.088 * s, 10), M4.t(0.085 * s, topY * 0.94 + 0.08 * s, zr - 0.06 * s));
+      pb.add('copper', tube([V(0.085 * s, topY * 0.94 + 0.08 * s, zr - 0.06 * s), V(0.22 * s, topY * 0.81, zr - 0.27 * s), V(0.28 * s, topY * 0.49, zf - 0.06 * s)], 0.016 * s, 12, 5));
+      for (let k = 0; k < 4; k++) pb.add('chrome', cyl(0.012, 0.014, 0.021, 6), M4.t((k % 2 ? 0.075 : -0.075) * s, topY * 0.94 + 0.08 * s, zr + (k > 1 ? 0.14 : -0.14) * s));
+      pb.add('glow', rbox(0.13 * s, 0.02 * s, 0.022), M4.t(0, topY * 0.94 + 0.069 * s, zr + 0.225 * s));
+    }
+    // hinged cooling cassettes on both flanks: base, shutter, hinge pins and a safety latch
+    for (const sd of [-1, 1]) {
+      const a = flat ? sd * 0.764 : sd * 1.02;
+      const anchor = flat ? M4.t(sd * body.slot![0] * 0.86, 0.03, zm) : at(a, body.r * 0.985, zm);
+      pb.add('dark', flat ? rbox(0.055 * s, 0.22 * s, 0.57 * s, 0.025) : rbox(0.27 * s, 0.096 * s, 0.58 * s, 0.022), anchor);
+      const face = local(anchor, 0, flat ? 0 : 0.052 * s, 0);
+      pb.add('steel', flat ? rbox(0.024 * s, 0.185 * s, 0.48 * s, 0.009) : rbox(0.23 * s, 0.026 * s, 0.49 * s, 0.009), local(face, 0, flat ? 0.035 : 0.014, 0));
+      for (let k = 0; k < 6; k++) pb.add(k % 2 ? 'steel' : 'dark', rbox(flat ? 0.034 * s : 0.2 * s, 0.018 * s, 0.042 * s, 0.005), local(face, 0, flat ? 0.05 : 0.032, (k - 2.5) * 0.075 * s));
+      for (const e of [-1, 1]) pb.add('chrome', cyl(0.018 * s, 0.018 * s, 0.15 * s, 7).rotateX(HALF), local(anchor, flat ? 0.055 * s : 0.14 * s, flat ? 0.13 * s : 0.03 * s, e * 0.27 * s).multiply(M4.trs(0, 0, e * 0.04)));
+      pb.add('glow', rbox(0.07 * s, 0.016 * s, 0.019 * s), local(anchor, flat ? 0.032 * s : 0.02 * s, flat ? 0.13 * s : 0.096 * s, 0));
+      pb.add('hazard', rbox(flat ? 0.06 * s : 0.17 * s, 0.006, 0.055 * s), local(face, 0, flat ? 0.08 : 0.037 * s, 0.205 * s));
+    }
+    // underbody radiator stack: protected frame, six heat-exchange blades and a drain bolt
+    const under = at(Math.PI, body.r * 0.87, zm);
+    pb.add('dark', rbox(0.34 * s, 0.07 * s, 0.48 * s, 0.02), under);
+    for (let k = 0; k < 6; k++) pb.add(k % 2 ? 'steel' : 'dark', rbox(0.28 * s, 0.019 * s, 0.36 * s, 0.004), local(under, 0, -0.049 * s, (k - 2.5) * 0.045 * s));
+    pb.add('chrome', cyl(0.021, 0.026, 0.045, 7), local(under, 0.15 * s, -0.035 * s, 0.17 * s));
+    // two reinforcement collars, each bolted and paired with a replaceable wear strip
+    for (const [zc, rr] of [[zr + 0.05 * s, Math.min(body.r, topY) * 1.01], [zf - 0.02 * s, Math.min(body.r, topY) * 0.99]]) {
+      pb.add('dark', flat ? rbox(0.73 * s, 0.05 * s, 0.075 * s, 0.012) : torus(rr, 0.018 * s, 4, seg), flat ? M4.t(0, topY * 0.6, zc) : M4.t(0, 0, zc));
+      if (!flat) pb.add('steel', boltRing(rr * 1.006, 18, 0.012 * s, zc + 0.052 * s));
+      pb.add('steel', flat ? rbox(0.7 * s, 0.009, 0.028 * s) : torus(rr * 1.012, 0.008 * s, 4, seg), flat ? M4.t(0, topY * 0.6 - 0.029 * s, zc) : M4.t(0, 0, zc + 0.021 * s));
+    }
+    // remote hydraulic pack and sleeved pressure lines
+    const hangerA = flat ? M4.t(body.slot![0] * 0.58, topY * 0.45, zf) : at(0.42, body.r * 0.92, zf);
+    pb.add('dark', rbox(0.16 * s, 0.11 * s, 0.3 * s, 0.025), hangerA);
+    pb.add('copper', cyl(0.054 * s, 0.054 * s, 0.17 * s, 10).rotateX(HALF), local(hangerA, 0, 0.076 * s, 0));
+    pb.add('steel', cyl(0.02 * s, 0.02 * s, 0.25 * s, 7).rotateX(HALF), local(hangerA, 0.073 * s, 0.077 * s, 0.045 * s));
+    pb.add('chrome', tube([V(0, 0, 0), V(0.105 * s, 0.035 * s, -0.09 * s), V(0.14 * s, -0.02 * s, -0.19 * s)].map(v => v.applyMatrix4(hangerA)), 0.012 * s, 10, 5));
+    pb.add('glow', sphere(0.022 * s, 6, 4), local(hangerA, 0.02 * s, 0.105 * s, 0.12 * s));
+    // small guarded sensor mast on the crown, away from the control-cable eye
+    if (!flat) {
+      const mast = at(0.47, Math.min(body.r * 0.95, topY * 0.94), zr - 0.22 * s);
+      pb.add('dark', rbox(0.16 * s, 0.07 * s, 0.19 * s), mast);
+      pb.add('chrome', cyl(0.009, 0.012, 0.22 * s, 6), local(mast, 0, 0.12 * s, 0));
+      pb.add('dark', sphere(0.033 * s, 8, 5), local(mast, 0, 0.245 * s, 0));
+      pb.add('glow', sphere(0.018 * s, 6, 4), local(mast, 0, 0.268 * s, 0));
+    }
+  }
+  for (const [mat, g] of eg.parts) pb.add(mat, g);
+  eg.parts = pb.build();
+  return eg;
+}
+
 /** Plain and secondary-paint hull parts of an engine take their heat place from where they sit along it (`heatAlong`; flaps are hinge-local). */
 function placeHeat(eg: EngineGeo, L: number) {
   const hull = eg.parts.get('hull'); if (hull) heatAlong(hull, -L / 2, L);
@@ -85,7 +201,7 @@ export function engineGeo(spec: EngineSpec, seg: number): EngineGeo {
   const hit = cache.get(key); if (hit) return hit;
   const { L, R, style } = spec;
   const own = OWN_ENGINES[style]; // Session 20 styles have builders of their own (podEngines.ts)
-  if (own) { const made = placeHeat(own(spec, seg), L); cache.set(key, made); return made; }
+  if (own) { const made = placeHeat(refit(own(spec, seg), spec, seg), L); cache.set(key, made); return made; }
   const pb = new PartBuilder();
   const Z = (t: number) => -L / 2 + t * L;
   const segS = Math.max(10, Math.round(seg * 0.5));
@@ -125,8 +241,9 @@ export function engineGeo(spec: EngineSpec, seg: number): EngineGeo {
   const thr = rf * 0.95 * R, faceZ = Z(0.915);
   pb.add('steel', lathe(prof([[split ? rf * 0.97 * R : thr, split ? Z(bodyEnd) : Z(1.0)], [rf * 0.885 * R, split ? Z(bodyEnd - 0.01) : Z(0.992)], [rf * 0.86 * R, split ? Z(bodyEnd - 0.03) : Z(0.97)], [rf * 0.86 * R, faceZ, 1], [rf * 0.6 * R, faceZ]]), seg, 0));
   pb.add('dark', lathe(prof([[rf * 0.6 * R, faceZ], [0.2 * R, faceZ]]), seg, 0));
-  if (spec.spike) pb.add('chrome', lathe(prof([[0.22 * R, faceZ, 1], [0.2 * R, faceZ + L * 0.03], [0.12 * R, Z(1.0)], [0.015 * R, Z(1.0) + L * 0.26]]), segS, 0));
-  else pb.add('chrome', lathe(prof([[0.22 * R, faceZ, 1], [0.21 * R, faceZ + L * 0.035], [0.14 * R, faceZ + L * 0.07], [0.0, faceZ + L * 0.085]]), segS, 0));
+  const spinner = lathe(prof(spec.spike
+    ? [[0.22 * R, faceZ, 1], [0.2 * R, faceZ + L * 0.03], [0.12 * R, Z(1.0)], [0.015 * R, Z(1.0) + L * 0.26]]
+    : [[0.22 * R, faceZ, 1], [0.21 * R, faceZ + L * 0.035], [0.14 * R, faceZ + L * 0.07], [0.0, faceZ + L * 0.085]]), segS, 0);
   const detailHi = seg >= 24;
   if (!split && detailHi) pb.add('chrome', boltRing(rf * 0.985 * R, Math.round(seg * 0.5), 0.02 * R, Z(1.0) - 0.01));
   if (style === 'heavy' || style === 'turbine') pb.add('hazard', torus(rf * 1.005 * R, 0.022 * R, 5, seg), M4.t(0, 0, Z(0.965)));
@@ -297,7 +414,7 @@ export function engineGeo(spec: EngineSpec, seg: number): EngineGeo {
 
   const rn = 0.5 * R;
   const out: EngineGeo = {
-    parts: pb.build(), fan, fanZ: faceZ + 0.06 * L * 0.5,
+    parts: pb.build(), spinner, fan, fanZ: faceZ + 0.06 * L * 0.5,
     flaps, petals, flameOuter: flameGeo(rn, L * 0.75, Math.max(12, Math.round(seg * 0.5))), flameCore: flameGeo(rn * 0.42, L * 0.38, 12), flameZ: Z(0.07) - 0.02,
     exhaustZ: Z(0) - 0.12 * L, pylon: new THREE.Vector3(0, py + 0.06, Z(0.58)), frontZ: Z(1.0), top: py, R, L,
     binder: new THREE.Vector3(R * 0.97, R * 0.2, L * 0.12), breakParts: pb.buildBreaks(),
@@ -315,6 +432,6 @@ export function engineGeo(spec: EngineSpec, seg: number): EngineGeo {
       };
     })(),
   };
-  cache.set(key, placeHeat(out, L));
+  cache.set(key, placeHeat(refit(out, spec, seg), L));
   return out;
 }

@@ -54,8 +54,8 @@ export function generateTexture(kind: TexKind, palette: string[], size: number, 
 }
 
 // ---------- Session 13: parallel synthesis in Web Workers (cuts the dominant part of the loading time) ----------
-export interface TexSpec { kind: TexKind; palette: string[]; size: number; seed: number; emissive?: string; /** Session 20: real PBR photo set (pbrTex.ts), graded to `palette`; the procedural `kind` is the fallback (node CI, `?nophoto`) */ photo?: string; grade?: number }
-const specKey = (s: TexSpec) => texKey(s.kind, s.palette, s.size, s.seed, s.emissive) + (hasPbr(s.photo) ? `|photo:${s.photo}:${s.grade ?? 1}` : '');
+export interface TexSpec { kind: TexKind; natural?: boolean; palette: string[]; size: number; seed: number; emissive?: string; /** Session 20: real PBR photo set (pbrTex.ts), graded to `palette`; the procedural `kind` is the fallback (node CI, `?nophoto`) */ photo?: string; grade?: number }
+const specKey = (s: TexSpec) => texKey(s.kind, s.palette, s.size, s.seed, s.emissive) + (s.natural ? '|natural' : '') + (hasPbr(s.photo) ? `|photo:${s.photo}:${s.grade ?? 1}` : '');
 let workerFactory: (() => Worker) | null = null;
 /** The app registers an inlined worker (main.tsx); without a factory (test harness, node) everything runs synchronously. */
 export function setTextureWorkerFactory(f: (() => Worker) | null) { workerFactory = f; }
@@ -108,7 +108,7 @@ async function runTextures(specs: TexSpec[], aniso: number): Promise<TexSet[]> {
       await new Promise<void>((resolve, reject) => {
         let next = 0, done = 0; const ws: Worker[] = [];
         const fail = (e: unknown) => { ws.forEach(w => w.terminate()); reject(e); };
-        const feed = (w: Worker) => { if (next >= todo.length) { w.terminate(); return; } const i = todo[next++], sp = specs[i]; w.postMessage({ id: i, kind: sp.kind, palette: sp.palette, size: sp.size, seed: sp.seed, emissive: sp.emissive }); };
+        const feed = (w: Worker) => { if (next >= todo.length) { w.terminate(); return; } const i = todo[next++], sp = specs[i]; w.postMessage({ id: i, kind: sp.kind, palette: sp.palette, size: sp.size, seed: sp.seed, emissive: sp.emissive, natural: sp.natural }); };
         for (let k = 0; k < n; k++) {
           const w = workerFactory!(); ws.push(w);
           w.onerror = e => fail(e);
@@ -125,7 +125,7 @@ async function runTextures(specs: TexSpec[], aniso: number): Promise<TexSet[]> {
   }
   for (const i of todo) {
     if (cache.has(keys[i])) continue;
-    const sp = specs[i], b = computeTexture(sp.kind, sp.palette, sp.size, sp.seed, sp.emissive);
+    const sp = specs[i], b = computeTexture(sp.kind, sp.palette, sp.size, sp.seed, sp.emissive, sp.natural);
     cache.set(keys[i], wrap(b, sp.size, aniso, sp.kind)); fresh.push([storeKey(keys[i]), b]);
     await new Promise(r => setTimeout(r, 0)); // keep the loading bar alive
   }

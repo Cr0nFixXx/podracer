@@ -110,7 +110,7 @@ const KERB_RED = [0.64, 0.1, 0.07], KERB_WHITE = [0.87, 0.86, 0.82], KERB_BLUE =
 export interface TexBytes { map: Uint8Array; nrm: Uint8Array; rh: Uint8Array; em?: Uint8Array }
 
 /** RGBA byte maps of one texture set: map (sRGB albedo + height), nrm (normal + roughness), rh (height/roughness/cavity), em (emissive). */
-export function computeTexture(kind: TexKind, palette: string[], size: number, seed: number, emissiveColor?: string): TexBytes {
+export function computeTexture(kind: TexKind, palette: string[], size: number, seed: number, emissiveColor?: string, natural = false): TexBytes {
   const N = new TileNoise(seed);
   const cols = palette.map(hexToRgb);
   const H = new Float32Array(size * size);
@@ -314,6 +314,8 @@ export function computeTexture(kind: TexKind, palette: string[], size: number, s
             r = r - crustRim * 0.22;
           }
 
+          // A missing photo on a natural section must never fall back to a painted road.
+          if (natural) break;
           // Shoulder grime + worn boundary line + sculpted serrated rumble kerbs
           const dirt = sstep(0.13, 0.04, edge);
           t -= dirt * 0.14; r += dirt * 0.07;

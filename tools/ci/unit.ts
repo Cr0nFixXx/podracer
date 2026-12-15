@@ -1,6 +1,10 @@
 // Headless unit checks for pure game logic (part of `npm run check`). No framework: tiny test / expect helpers.
 // Env: ONLY=<substring> runs only the tests whose name contains it.
 import * as THREE from 'three';
+import { Chassis } from '../../src/game/softBody';
+import { softSkin } from '../../src/game/softSkin';
+import { pilotMotion } from '../../src/game/pilotMotion';
+import { RotorClock } from '../../src/game/rotor';
 import { DIFFICULTIES, PILOTS, PODS, STAT_KEYS, THEMES, TRACKS, type PodDef, type StatKey } from '../../src/game/data';
 import { makeTerrainField, terrainLeafMaker } from '../../src/game/terrain';
 import { engineHeat, envLabel, METHANE, resolveEnvironment, weatherOptionsFor, type TimeOfDay, type WeatherKind } from '../../src/game/environment';
@@ -35,6 +39,8 @@ import { PadRepeater, nextFocus, readPadNav, stepRange, type NavRect, type PadSn
 import { FLIGHT_BAND, FLIGHT_LOOK, FLIGHT_SPEED, buildIntroFlight, type FlightPose } from '../../src/game/introFlight';
 import { TrackLayer, TRACK_FADE_IN, TRACK_SEG, trackLife } from '../../src/game/groundTracks';
 import { SandField, SAND_DEPTH, SAND_RIM, SAND_SNAP, sandFromTracks, sandGrid, sandRim } from '../../src/game/sandField';
+import { LavaField, LAVA_HEIGHT } from '../../src/game/lavaField';
+import { sandPressure } from '../../src/game/groundTracks';
 import { WakeLayer, WaveField, FOAM_LIFE, WAVE_DEPTH, WAVE_RANGE, WAVE_RIM, WAVE_SPEED, foamAfter, waveRim } from '../../src/game/waterField';
 import { ambientCount, snowFlakes, SNOW_CAP, SNOW_SIZE, Particles, DISC, PUFF, STREAK, MINE_MOTES, MOON_DUST_ROOM, MOON_WAKE_REACH, WHIRL_K, WHIRL_R, WHIRL_W, dustShade, mineMotes, moonDustRoom, moonWakeFar, readStyle, whirlOffset, whirlStyle } from '../../src/game/particles';
 import { DRIFT_GROUND, DRIFT_SNOW, DRIFT_TINT } from '../../src/game/terrainMaterial';
@@ -109,15 +115,21 @@ test('cockpit height: the strobe light stays on the visible cockpit, above the p
 });
 
 // ------------------------------------------------------------------ Session 20 / Phase 3: four new racers
-const NEW_PODS = ['cyclone', 'halo', 'manta', 'volt'];
+const NEW_PODS = ['cyclone', 'halo', 'manta', 'volt', 'kestrel', 'vanta', 'codex', 'vesper', 'bastion'];
 const podById = (id: string) => { const p = PODS.find(x => x.id === id); if (!p) throw new Error(`pod "${id}" is not in PODS`); return p; };
-test('new racers: Cyclone, Halo, Manta and Voltspire are in the roster, each with a pilot of its own', () => {
+test('new racers: each has their own pilot, engine, cockpit and damage model', () => {
   for (const id of NEW_PODS) {
     const p = podById(id);
     ok(PILOTS.some(x => x.id === p.pilotId), `${id}: pilot "${p.pilotId}" is not in PILOTS`);
     eq(PODS.filter(x => x.pilotId === p.pilotId).length, 1, `${id}: pods sharing its pilot`);
   }
-  eq(PODS.length, 14, 'pods');
+  eq(PODS.length, 19, 'pods');
+  for (const id of ['kestrel', 'vanta', 'codex', 'vesper', 'bastion']) {
+    const layout = podLayout(podById(id));
+    eq(layout.cockpit.design, id, 'independent cockpit');
+    eq(PODS.filter(p => podLayout(p).engines[0].spec.style === layout.engines[0].spec.style).length, 1, 'unique turbine');
+    ok(damageModel(id).parts.length >= 5, 'missing damage stages');
+  }
 });
 test('new racers: nothing hangs lower than 1.9 m under the pod origin or reaches further out than 4.6 m', () => {
   for (const id of NEW_PODS) {
@@ -130,10 +142,20 @@ test('new racers: ring wings and rotor hoops stay within 1.85 m of the engine ax
   for (const id of ['cyclone', 'halo']) for (const e of podLayout(podById(id)).engines) { const x = engineExtent(e.spec), r = Math.max(x.side, x.bottom); ok(r <= 1.85 + 1e-9, `${id}: ${r.toFixed(3)} m`); }
 });
 test('new racers: the ground clamp is the real cockpit floor (no keel)', () => { for (const id of NEW_PODS) ok(!podLayout(podById(id)).cockpit.keel, id); });
-test('Cyclone: the big rotors turn on Gegner pods too (one own mesh per engine, not merged into the static parts)', () => {
-  const p = podById('cyclone'), a = assembleRival(p, 14, 'maul', p.colors);
-  for (const b of a.banks) eq(b.rotors.length, 1, `rotors of bank ${b.side}`);
-  for (const b of assembleRival(PODS[0], 14, 'goggles', PODS[0].colors).banks) eq(b.rotors.length, 0, `${PODS[0].id} (enclosed fan) rotors`);
+test('rotors: every close engine has a rotating coloured spinner, including the broken fan', () => {
+  for (const pod of PODS) {
+    const a = assembleRival(pod, 14, 'goggles', pod.colors);
+    const rotors = a.banks.flatMap(b => b.rotors);
+    eq(rotors.length, podLayout(pod).engines.length, pod.id);
+    for (const r of rotors) for (const geo of [r.geo, r.lost]) if (geo) {
+      const first = geo.userData.capStart, c = geo.attributes.color;
+      ok(first > 0 && first < c.count, `${pod.id}: spinner missing`);
+      ok(c.count === geo.attributes.position.count, 'all blades and hub have colours');
+      const tones = new Set<number>(); for (let i = first; i < c.count; i++) tones.add(c.getX(i));
+      ok(tones.size >= 2, `${pod.id}: timing stripe missing`);
+    }
+    a.owned.forEach(g => g.dispose());
+  }
 });
 test('Voltspire: its three arcs are one binder mesh and stay 2.5 m behind the engine fronts (free view from the hood camera)', () => {
   const p = podById('volt'), L = podLayout(p); eq(L.binders.length, 3, 'arcs in the layout');
@@ -197,8 +219,14 @@ test('kit: Werk (no Style-Teil, no tuning) adds nothing', () => { for (const p o
 test('kit: every Style-Teil choice adds parts of its own on every engine style', () => {
   for (const p of PODS) for (const slot of ['fins', 'intake', 'nozzle'] as const) {
     const s = podLayout(p).engines[0].spec, seen = new Set<string>();
-    for (let c = 1; c <= 3; c++) { ok(kitSize(s, { ...NO_KIT, [slot]: c }) > 0, `${p.id}: ${slot} ${c} adds nothing`); seen.add(kitPrint(s, { ...NO_KIT, [slot]: c })); }
-    eq(seen.size, 3, `${p.id}: different ${slot} choices`);
+    const count = KIT_SLOTS.find(s => s.key === slot)!.choices.length;
+    eq(count, 9, `${p.id}: factory and eight choices for ${slot}`);
+    for (let c = 1; c < count; c++) {
+      ok(kitSize(s, { ...NO_KIT, [slot]: c }) > 0, `${p.id}: ${slot} ${c} adds nothing`);
+      if (c > 3) ok(paintedTris(engineKit(s, 28, { ...NO_KIT, paint: 3, [slot]: c }), 4) > 0, `${p.id}: unpainted ${slot} ${c}`);
+      seen.add(kitPrint(s, { ...NO_KIT, [slot]: c }));
+    }
+    eq(seen.size, count - 1, `${p.id}: different ${slot} choices`);
   }
 });
 test('kit: every tuning value shows a part at tier 1 and more at tier 2 on every engine style', () => {
@@ -238,10 +266,28 @@ test('kit paint: choice and colour survive saving – 0 … 3 and a hex colour; 
   eq(sanitizeCustom({ partColor: 'red' as never }, base).partColor, undefined, 'a colour that is no hex colour:');
   ok(KIT_SLOTS.some(sl => sl.key === 'paint' && sl.choices.length === 4), 'the hangar lists no paint choice for the parts');
 });
-test('kit: Gegner get their Style-Teile from a seeded draw (same seed = same parts, every value 0..3)', () => {
-  eq(rivalKit(42), rivalKit(42)); const seen = new Set<number>();
-  for (let s = 0; s < 60; s++) { const k = rivalKit(s); for (const v of [k.fins, k.intake, k.nozzle, k.canopy]) { ok(Number.isInteger(v) && v >= 0 && v <= 3, `seed ${s}: ${v}`); seen.add(v); } }
-  eq(seen.size, 4, 'values ever drawn');
+test('kit: Gegner draw every choice 0..8 from a stable seed for every slot', () => {
+  eq(rivalKit(42), rivalKit(42));
+  for (const slot of ['fins', 'intake', 'nozzle', 'canopy'] as const) {
+    const count = KIT_SLOTS.find(s => s.key === slot)!.choices.length, seen = new Set<number>();
+    for (let s = 0; s < 160; s++) {
+      const v = rivalKit(s)[slot];
+      ok(Number.isInteger(v) && v >= 0 && v < count, `seed ${s}: ${v}`); seen.add(v);
+    }
+    eq(seen.size, count, `${slot}: values ever drawn`);
+  }
+});
+test('kit: new mixed outfits survive sanitizing and the online seat, without changing stats', () => {
+  const factory = defaultProfile().custom;
+  for (const id of ['codex', 'vesper', 'bastion', 'manta']) {
+    const kit = { fins: 6, intake: 7, nozzle: 8, canopy: 8, paint: 3 };
+    const saved = sanitizeCustom({ ...factory[id], kit, partColor: '#e12a8c' }, factory[id]);
+    eq(saved.kit, kit, id);
+    const seat = cleanSeat(1, { podId: id, custom: saved, ready: true, name: 'Test' }, factory[id]);
+    eq(seat.custom.kit, kit, `${id}: transmitted`);
+    eq(seat.custom.partColor, '#e12a8c');
+    eq(effectiveStats(id, saved), effectiveStats(id, factory[id]));
+  }
 });
 
 // ------------------------------------------------------------------ who races: Gegner draw (game) and the CI grid
@@ -641,6 +687,57 @@ test('Treffermarke: a ring segment that has broken off gets no mark (Lyss Halo-9
   ok(!(r > 1.6 && ang > 0.19 && ang < 0.94), `arc gone: the mark is still on it (${r.toFixed(2)} m, ${(ang * 57.3).toFixed(0)}° from the top)`);
 });
 
+test('structure: a local shock is elastic below yield; only the struck bank takes a permanent set', () => {
+  const def = byId('codex');
+  const simulate = (damage: number, fps: number) => {
+    const frame = new Chassis(def); frame.strike(-1, 'side', damage, 0);
+    for (let i = 0; i < fps*2; i++) frame.advance(1/fps, false);
+    return frame;
+  };
+  const small = simulate(1, 60), a = simulate(32, 30), b = simulate(32, 120);
+  eq(small.drag, 0); eq(a.cages[1].version, 0); eq(a.cages[2].version, 0);
+  ok(a.drag > 0 && a.drag < 0.02, 'residual strain contributes drag');
+  eq([...a.cages[0].pos], [...b.cages[0].pos], 'fixed-step result');
+  const c = a.cages[0];
+  ok(c.flank(c.box.x - c.box.rx, c.box.z + 0.2*c.box.rz) < 0, 'contact support did not shrink');
+  const before = a.drag;
+  for (let i = 0; i < 180; i++) a.advance(1/60, true);
+  ok(a.drag < before, 'repair should ease the permanent strain');
+  for (let j = 0; j < 40; j++) { a.strike(-1, 'side', 70, 0); a.advance(0.04, false); }
+  ok(c.delta.every(x => Math.abs(x) < 0.5), 'bounded under repeated impacts');
+});
+test('structure: age, heat and respawn do not silently cross-contaminate the model cache', () => {
+  const def = byId('codex'), p = pod({ def });
+  applyDamage(p, -1, 15, 'heat'); eq(p.structure, undefined);
+  applyDamage(p, -1, 32, 'front'); p.structure!.advance(0.05, false);
+  const a = assembleHero(def, 20, headOf(def)), b = assembleHero(def, 20, headOf(def));
+  const skin = softSkin(a), vertices = (m: typeof a) => m.banks[0].buckets.get('hull')!.attributes.position.array;
+  skin(p.structure); ok(vertices(a).some((x,i) => Math.abs(x - vertices(b)[i]) > 0.01), 'dented skin');
+  const td = buildTrack(TRACKS[0]); p.lastSafeIdx = td.startIdx; p.lastSafePath = 0; p.manualReset = true; respawn(p, td); ok(!!p.structure, 'manual reset keeps damage');
+  respawn(p, td); eq(p.structure, undefined); skin(p.structure);
+  ok(vertices(a).every((x,i) => x === vertices(b)[i]), 'respawn restores exactly the unmodified model');
+  for (const m of [a,b]) m.owned.forEach(g => g.dispose());
+});
+test('structure: steering moves both hands and the head of every pilot, but never the dashboard', () => {
+  for (const def of PODS) {
+    const a = assembleHero(def, 20, headOf(def)), move = pilotMotion(a, 0), changed = new Set<number>();
+    const neutral = [...a.cockpit.values()].map(g => g.attributes.position.array.slice());
+    move(0, 0, 0, 0, 0, 0, 0); move(0.12, 1, 1, 1, 0, 0.12, 0.32);
+    [...a.cockpit.values()].forEach((g, j) => {
+      const pos = g.attributes.position.array;
+      ok(pos.every(Number.isFinite), `finite pose: ${def.id}`);
+      for (let k = 0; k < pos.length; k++) if (Math.abs(pos[k]-neutral[j][k]) > 0.00001) changed.add(-g.attributes.aLiv.getZ(Math.floor(k/3)));
+    });
+    ok(!changed.has(0) && changed.has(2) && changed.has(5) && changed.has(8), `${def.id}: ${[...changed]}`);
+    a.owned.forEach(g => g.dispose());
+  }
+});
+test('structure: the spinner does not jump backwards when lifting off late in a race', () => {
+  const clk = new RotorClock(); clk.step(1001, 1, 0); const a = clk.step(1001.02, 1, 0);
+  const b = clk.step(1001.04, 0, 0);
+  ok(b > 0 && b < a && b > a*0.8, 'continuous RPM'); eq(clk.step(1001.04, 1, 1), 0);
+});
+
 // ------------------------------------------------------------------ saved profile (localStorage)
 const store = new Map<string, string>();
 (globalThis as unknown as { localStorage: unknown }).localStorage = {
@@ -649,9 +746,9 @@ const store = new Map<string, string>();
 const V1 = 'podracer-profile-v1', V2 = 'podracer-profile-v2';
 const saved = (key: string, data: unknown) => { store.clear(); store.set(key, JSON.stringify(data)); };
 
-test('profile: without saved data every pod has a custom entry and the first pod is selected', () => {
+test('profile: a new pilot starts in the CODEX-01 with a custom entry for each racer', () => {
   store.clear(); const p = loadProfile();
-  eq(p.podId, PODS[0].id); eq(Object.keys(p.custom).sort(), PODS.map(x => x.id).sort());
+  eq(p.podId, 'codex'); eq(Object.keys(p.custom).sort(), PODS.map(x => x.id).sort());
 });
 test('profile: a save of the old v1 key is imported (pod choice, colours and tuning survive)', () => {
   saved(V1, { podId: 'mavik', custom: { mavik: { colors: ['#112233', '#445566', '#778899'], tuning: { topSpeed: 3 } } } });
@@ -685,7 +782,7 @@ test('profile: a broken colour falls back to that pod\'s own colour', () => {
 });
 test('profile: Style-Teile are clamped into range; a save without them means Werk', () => {
   saved(V2, { podId: 'aurora', custom: { aurora: { colors: PODS[0].colors, tuning: {}, kit: { fins: 9, intake: -2, nozzle: 2.4, canopy: 'x' } } } });
-  const p = loadProfile(); eq(p.custom.aurora.kit, { fins: 3, intake: 0, nozzle: 2, canopy: 0, paint: 0 }, '(a save from before the part paint has no paint: Werk)'); eq(p.custom.brute.kit, undefined, 'pod without saved parts');
+  const p = loadProfile(); eq(p.custom.aurora.kit, { fins: 8, intake: 0, nozzle: 2, canopy: 0, paint: 0 }, '(a save from before the part paint has no paint: Werk)'); eq(p.custom.brute.kit, undefined, 'pod without saved parts');
 });
 test('profile: the rival count is clamped to 0..10', () => {
   saved(V2, { race: { opponents: 99 } }); eq(loadProfile().race.opponents, 10);
@@ -1399,6 +1496,18 @@ test('snow: one pod cuts a trench in a single pass – down to the floor under i
   ok(Math.abs(H(mid + 60, 0) - D(mid + 60, 0)) < 0.02, 'far ahead of the pod the snow should be untouched');
   ok(snow.packAt(0, i, q.x, q.z) > 0.9, `cut on the line: ${snow.packAt(0, i, q.x, q.z).toFixed(2)}, expected > 0.9`);
   void q;
+});
+test('snow: powder pushed aside is bounded, settles and does not regenerate from a compacted floor', () => {
+  const [td,snow,i] = snowTrack(), q = td.main.samples[i];
+  const r = snow.runAt(0,i)!;
+  const volume = () => r.bank.reduce((sum,v) => sum + v, 0);
+  snow.stamp(0,i,q.x,q.z,2.7,1,81);
+  const moved = volume();
+  ok(moved > 0 && r.bank.every(x => x >= 0 && x <= 0.781), 'powder transported to a bounded shoulder');
+  snow.stamp(0,i,q.x,q.z,2.7,1,81);
+  ok(volume() < moved*1.4, 'no additional full bank from an empty trench');
+  for (let k = 0; k < 120; k++) snow.settle(1/60,1);
+  ok(volume() < moved*0.65, 'wind and gravity settle the bank');
 });
 test('snow: fresh powder holds a pod at 86 % of its top speed, in the trench of a pod ahead it runs at 99 % – its own trench does not help it', () => {
   eq(SURFACES[SURF.powder].vmax, 0.86, 'top speed factor of fresh powder:'); eq(TRENCH_VMAX, 0.99, 'top speed factor in a trench:');
@@ -2195,15 +2304,16 @@ test('tracks: every engine bank hands the stretch it flies over to the sand – 
   layTracks(new TrackLayer(4000), td, 'aurora', rock + 5, 80, 10, 0, true, sink); layTracks(new TrackLayer(4000), td, 'aurora', i0, 80, 10, 0, false, sink);
   eq(segs.length - n0, 0, 'stretches handed over on rock and in the air:');
 });
-test('dynamic ground: fine on „Ultra", off on the lower presets – a saved „Ultra" profile gets it, any other keeps what it had', () => {
-  eq([PRESETS.low.surfaceSim, PRESETS.medium.surfaceSim, PRESETS.high.surfaceSim, PRESETS.ultra.surfaceSim], [0, 0, 0, 2], 'preset [Niedrig, Mittel, Hoch, Ultra]:');
+test('dynamic ground: on at High, fine at Ultra, existing choices are kept', () => {
+  eq([PRESETS.low.surfaceSim, PRESETS.medium.surfaceSim, PRESETS.high.surfaceSim, PRESETS.ultra.surfaceSim], [0, 0, 1, 2], 'preset [Niedrig, Mittel, Hoch, Ultra]:');
   const d = defaultProfile().gfx, ultra = { ...d, ...PRESETS.ultra, preset: 'ultra' as const };
-  eq(d.surfaceSim, 0, 'a new profile („Hoch"):');
+  eq(d.surfaceSim, 1, 'a new profile (High):');
   eq(sanitizeGfx({ ...ultra, surfaceSim: undefined }, d).surfaceSim, 2, 'an „Ultra" profile saved before the setting existed:');
   eq(sanitizeGfx({ ...ultra, surfaceSim: 0 }, d).surfaceSim, 0, 'an „Ultra" profile whose player switched it off:');
-  eq(sanitizeGfx({ ...d, preset: 'high', surfaceSim: undefined }, d).surfaceSim, 0, '„Hoch" saved before:');
+  eq(sanitizeGfx({ ...d, preset: 'high', surfaceSim: undefined }, d).surfaceSim, 1, 'High without the option:');
+  eq(sanitizeGfx({ ...d, preset: 'high', surfaceSim: 0 }, d).surfaceSim, 0, 'High with the option off:');
   eq(sanitizeGfx({ ...ultra, preset: 'custom', surfaceSim: undefined }, d).surfaceSim, 0, 'a custom profile saved before:');
-  eq([sanitizeGfx({ ...d, surfaceSim: 1 }, d).surfaceSim, sanitizeGfx({ ...d, surfaceSim: 9 }, d).surfaceSim, sanitizeGfx({ ...d, surfaceSim: -1 }, d).surfaceSim, sanitizeGfx({ ...d, surfaceSim: 'x' as never }, d).surfaceSim], [1, 2, 0, 0], 'the range is 0 … 2:');
+  eq([sanitizeGfx({ ...d, surfaceSim: 1 }, d).surfaceSim, sanitizeGfx({ ...d, surfaceSim: 9 }, d).surfaceSim, sanitizeGfx({ ...d, surfaceSim: -1 }, d).surfaceSim, sanitizeGfx({ ...d, surfaceSim: 'x' as never }, d).surfaceSim], [1, 2, 0, 1], 'the range is 0 … 2:');
   // the window of both steps is 128 m wide: fine = 0.25 m cells, normal = 0.5 m
   eq([sandGrid(1), sandGrid(2), sandGrid(0)], [{ n: 256, cell: 0.5 }, { n: 512, cell: 0.25 }, null], 'grid of the steps [1, 2, 0]:');
 });
@@ -2215,7 +2325,7 @@ test('dynamic ground: fine on „Ultra", off on the lower presets – a saved �
 function waveSpan(f: WaveField): [number, number] { let lo = 0, hi = 0; for (let i = 0; i < f.h.length; i++) { const v = f.h[i]; if (v < lo) lo = v; if (v > hi) hi = v; } return [lo, hi]; }
 /** flies a pod `metres` along the main road from sample `i0`, `lift` m above its hover height (no physics: the layer only reads
  *  where the pod is) and lets the wake layer press the water; returns the stretches that changed the water */
-function flyWake(wake: WakeLayer, field: WaveField, td: TrackData, def: string, i0: number, metres: number, lift = 0, dead = 0): number {
+function flyWake(wake: WakeLayer, field: WaveField | LavaField, td: TrackData, def: string, i0: number, metres: number, lift = 0, dead = 0): number {
   const S = td.main.samples, p = racer(byId(def), td, i0, 0, S[i0].y + HOVER); p.grounded = lift === 0; p.dead = dead;
   let n = 0; const v = 100, dt = 1 / 60;
   for (let d = 0; d <= metres; d += v * dt) {
@@ -2383,6 +2493,44 @@ test('water: a pod close over a lake presses the water under both engine banks �
   eq(SURFACES.filter(s => splashes(s)).map(s => s.id).sort(), ['methane', 'mirror', 'swamp', 'water'], 'surfaces whose water is pressed:');
 });
 
+test('water: an advancing bank drives a directed surface current and a stronger wake than a stationary press', () => {
+  const f = new WaveField(128, 0.5); f.moveTo(0, 0); f.press(-8, 0, 8, 0, 1.35, 1, 121);
+  ok(f.flowX.some(v => v > 0.31) && f.flowZ.some(v => v > 0.32) && f.flowZ.some(v => v < -0.32), 'lateral bow and forward drag');
+  for (let i = 0; i < 120; i++) f.step(1/60);
+  ok(f.foam.every(v => v >= 0 && v <= 1) && f.flowX.every(Number.isFinite), 'finite transport');
+  f.moveTo(800,800); ok(f.flowX.every(v => !v) && f.flowZ.every(v => !v), 'fresh water after teleport');
+});
+
+test('melt: displacement, lateral flow and moving heat persist after an engine has passed', () => {
+  const f = new LavaField(2); f.moveTo(0, 0);
+  ok(f.press(-8, 0, 8, 0, 1.2, 1) > 0, 'no lava changed');
+  ok(f.at(0, 0) < -0.17 && f.at(0, 1.6) > 0.08, 'trough and lip');
+  const heat = f.heatAt(0, 0), outside = f.heatAt(0, 1.5);
+  for (let i = 0; i < 22; i++) f.step(1 / 60);
+  ok(f.heatAt(0, 0) < heat && f.heatAt(0, 1.5) > outside, 'heat must cool and travel sideways');
+  ok(Math.abs(f.at(0, 3)) > 0.001, 'no wave outside the pressed area');
+  const old = f.at(1, 0); f.moveTo(-8, 0);
+  eq(f.at(1, 0), old, 'a moving window carries the wake');
+  for (let i = 0; i < 90; i++) { f.press(-6, 2, 5, -1, 1.3, 1.2); f.step(i % 2 ? 0.05 : 0.004); }
+  ok(f.h.every(v => Number.isFinite(v) && Math.abs(v) <= LAVA_HEIGHT + 1e-6), 'unstable melt');
+  f.moveTo(790, 370); eq(f.active, false, 'no wrap after teleport');
+  eq(f.at(790, 370), 0, 'fresh ground');
+});
+test('melt: both banks stir a lava lake, not the air, a wreck or ordinary water', () => {
+  const td = trackOf('magma'), i = surfStretch(td, SURF.lavalake) + 4;
+  const field = new LavaField(2), mid = td.main.samples[i + 15]; field.moveTo(mid.x, mid.z);
+  eq(flyWake(new WakeLayer('lava'), field, td, 'aurora', i, 50, 8), 0);
+  eq(flyWake(new WakeLayer('lava'), field, td, 'aurora', i, 50, 0, 1), 0);
+  ok(flyWake(new WakeLayer('lava'), field, td, 'aurora', i, 50) >= 54, 'missing engine strokes');
+  for (const e of [podEnvelope(PODS[0]).engL, podEnvelope(PODS[0]).engR]) ok(field.heatAt(mid.x + mid.rx * e.x, mid.z + mid.rz * e.x) > 0.2, 'cold wake');
+  const sea = trackOf('aquilaris'), j = surfStretch(sea, SURF.water) + 5, q = sea.main.samples[j]; field.moveTo(q.x, q.z);
+  eq(flyWake(new WakeLayer('lava'), field, sea, 'aurora', j, 50), 0);
+});
+test('sand: engine speed, boost and lift modulate furrow depth', () => {
+  const fast = sandPressure(100, 0, false);
+  ok(fast > sandPressure(22, 0, false) && fast > sandPressure(100, 1, false), 'hover and height');
+  ok(sandPressure(100, 0, true) > fast && fast === 1, 'boost vs cruising');
+});
 test('finer snow: „Niedrig" keeps its count of flakes, the other presets get two to four times as many – rain, dust and embers are unchanged', () => {
   const old = (amount: number, dense: number) => Math.max(1, Math.min(4200, Math.floor(1500 * amount * dense)));
   for (const dense of [1, 1.73, 2.2]) {

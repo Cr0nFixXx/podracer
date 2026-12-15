@@ -372,8 +372,15 @@ export function buildGroundCover(td: TrackData, theme: ThemeDef, gfx: GfxSetting
         qy.setFromAxisAngle(up, rng() * Math.PI * 2); q.multiply(qy);
         const key = Math.floor(x / CELL) + ',' + Math.floor(z / CELL); let cell = byCell.get(key);
         if (!cell) { cell = { m: [], c: [], x: (Math.floor(x / CELL) + 0.5) * CELL, z: (Math.floor(z / CELL) + 0.5) * CELL }; byCell.set(key, cell); }
-        cell.m.push(new THREE.Matrix4().compose(pos.set(x, cov.y - (t.sink ?? 0.02) * sc, z), q, scl.set(sc, sc * (0.85 + rng() * 0.3), sc)));
-        const cc = new THREE.Color(t.cols ? t.cols[Math.floor(rng() * t.cols.length)] : '#ffffff').multiplyScalar(0.85 + rng() * 0.25); cell.c.push(cc);
+        // Keep placement and the shared random stream intact. Coherent patches of
+        // sheltered, fuller growth alternate with dry vegetation and exposed scree.
+        const pocket = 0.5 + 0.25 * Math.sin(0.039*x + 0.062*z) + 0.25 * Math.cos(0.076*x - 0.03*z);
+        const aspect = 0.79 + h2(x, z) * 0.42;
+        const lift = (0.85 + rng() * 0.3) * (built.rock ? 1.13 - pocket * 0.38 : 0.72 + pocket * 0.54);
+        cell.m.push(new THREE.Matrix4().compose(pos.set(x, cov.y - (t.sink ?? 0.02) * sc, z), q, scl.set(sc * aspect, sc * lift, sc / aspect)));
+        const cc = new THREE.Color(t.cols ? t.cols[Math.floor(rng() * t.cols.length)] : '#ffffff').multiplyScalar(0.81 + rng() * 0.26);
+        cc.r *= 1.11 - pocket*0.241; cc.g *= 0.941 + pocket*0.137; cc.b *= 0.827 + pocket*0.218;
+        cell.c.push(cc);
         placed++;
       }
     }

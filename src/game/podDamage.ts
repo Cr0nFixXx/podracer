@@ -77,6 +77,19 @@ const MODELS: Record<string, DamageModel> = {
     ...pair(50, 'skirt', 'Panzerschürze', undefined, { guard: { side: 0.7 } }), ...pair(35, 'plate', 'Panzerplatte', undefined, { guard: { side: 0.85, front: 0.9 } }), ...pair(20, 'engU', 'Oberes Triebwerk', { vmax: 0.95, accel: 0.93 }, { lost: OUT })] },
   volt: { armor: armor(1.15, 1.2, 1.05, 1.05, 0.55), parts: [ // Quill Voltspire: weak hull that shrugs off heat; its arcs die 3 → 2 → 1 (accel)
     one(0, 50, 'arcA', 'Energiebogen', { accel: 0.95 }, { lost: DEAD }), one(0, 35, 'arcB', 'Energiebogen', { accel: 0.95 }, { lost: DEAD }), one(0, 20, 'mast', 'Entladungsmast', { cool: 0.9 })] },
+  kestrel: { armor: armor(0.82, 1.04, 1.08, 0.96, 1.15), parts: [
+    ...pair(50, 'scoop', 'Luftsammler', { cool: 0.94 }), ...pair(35, 'sail', 'Stabilisator', { turn: 0.93 }), one(0, 20, 'diffuser', 'Heckdiffusor', { grip: 0.91 })] },
+  vanta: { armor: armor(1.16, 0.87, 1.13, 1.01, 0.93), parts: [
+    ...pair(50, 'talon', 'Plasmaklaue', { grip: 0.93 }), one(0, 35, 'bridge', 'Hilfsbogen', { accel: 0.91 }, { lost: DEAD }), ...pair(20, 'vane', 'Gleitkufe', { turn: 0.94 })] },
+  codex: { armor: armor(1.08, 0.93, 1.09, 0.88, 1.01), parts: [
+    ...pair(50, 'runner', 'Einlasskufe', undefined, { guard: { front: 0.73, belly: 0.8 } }),
+    ...pair(35, 'rudder', 'Seitenruder', { turn: 0.94 }), one(0, 20, 'trim', 'Trimmantenne', { grip: 0.93 })] },
+  vesper: { armor: armor(1.11, 1.17, 0.86, 0.9, 1.18), parts: [
+    ...pair(50, 'sickle', 'Sichelflügel', { grip: 0.94 }), one(0, 35, 'field', 'Feldbrücke', { accel: 0.92 }, { lost: DEAD }),
+    ...pair(20, 'whisker', 'Leitfühler', { turn: 0.95 })] },
+  bastion: { armor: armor(0.76, 1.16, 1.21, 1.09, 0.83), parts: [
+    ...pair(50, 'apron', 'Prallschürze', undefined, { guard: { side: 0.63 } }), ...pair(35, 'duct', 'Luftkanal', { cool: 0.93 }),
+    one(0, 20, 'rail', 'Heckleitwerk', { abDecel: 0.91 })] },
 };
 
 /** Schadensmodell of a racer. Every pod id needs its own entry – an unknown id is a bug. */

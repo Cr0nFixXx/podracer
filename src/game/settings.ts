@@ -1,4 +1,5 @@
 import { DIFFICULTIES, PODS, STAT_KEYS, TRACKS, type StatKey } from './data';
+import { styleChoices } from './styleChoices';
 
 import type { TimeOfDay, WeatherKind } from './environment';
 import { defaultKeys, defaultPad, normalizeKeys, normalizePad, type KeyMap, type PadMap } from './keymap';
@@ -46,7 +47,7 @@ export interface GfxSettings {
 export const PRESETS: Record<'low' | 'medium' | 'high' | 'ultra', Omit<GfxSettings, 'preset' | 'fov' | 'showFps' | 'bloomStrength'>> = {
   low: { renderScale: 0.75, shadows: 0, texRes: 512, parallax: false, ao: false, bloom: false, godRays: false, ssr: false, motionBlur: false, cinematic: false, particles: 0.35, detail: 0.4, geometry: 1, aa: 'none', drawDistance: 0.6, anisotropy: 4, shaderDetail: 0, bumpMapping: true, tessellation: 0, csm: false, lensFx: false, lodBias: 0.6, podDetail: 0.6, weatherFx: 1, volumetrics: 0, reflRes: 0.35, surfaceSim: 0 },
   medium: { renderScale: 1, shadows: 1, texRes: 1024, parallax: false, ao: false, bloom: true, godRays: true, ssr: false, motionBlur: true, cinematic: true, particles: 0.6, detail: 0.7, geometry: 2, aa: 'fxaa', drawDistance: 0.8, anisotropy: 8, shaderDetail: 1, bumpMapping: true, tessellation: 0, csm: false, lensFx: true, lodBias: 0.8, podDetail: 0.8, weatherFx: 1, volumetrics: 1, reflRes: 0.75, surfaceSim: 0 },
-  high: { renderScale: 1, shadows: 2, texRes: 1024, parallax: true, ao: false, bloom: true, godRays: true, ssr: true, motionBlur: true, cinematic: true, particles: 1, detail: 1, geometry: 2, aa: 'smaa', drawDistance: 1, anisotropy: 8, shaderDetail: 1, bumpMapping: true, tessellation: 1, csm: false, lensFx: true, lodBias: 1, podDetail: 1, weatherFx: 2, volumetrics: 2, reflRes: 1, surfaceSim: 0 },
+  high: { renderScale: 1, shadows: 2, texRes: 1024, parallax: true, ao: false, bloom: true, godRays: true, ssr: true, motionBlur: true, cinematic: true, particles: 1, detail: 1, geometry: 2, aa: 'smaa', drawDistance: 1, anisotropy: 8, shaderDetail: 1, bumpMapping: true, tessellation: 1, csm: false, lensFx: true, lodBias: 1, podDetail: 1, weatherFx: 2, volumetrics: 2, reflRes: 1, surfaceSim: 1 },
   // Session 14: "Ultra" = every option at its maximum (only field of view and bloom strength stay as chosen)
   ultra: { renderScale: 1.5, shadows: 3, texRes: 2048, parallax: true, ao: true, bloom: true, godRays: true, ssr: true, motionBlur: true, cinematic: true, particles: 1.5, detail: 1.6, geometry: 3, aa: 'smaa', drawDistance: 1.5, anisotropy: 16, shaderDetail: 2, bumpMapping: true, tessellation: 2, csm: true, lensFx: true, lodBias: 2, podDetail: 3, weatherFx: 2, volumetrics: 3, reflRes: 1, surfaceSim: 2 },
 };
@@ -66,10 +67,10 @@ export const PAINT_FINISHES = ['Klarlack', 'Metallic', 'Matt'] as const;
 /** Style-Teile of a pod: one choice per slot, 0 = Werk (factory look). Look only – they never change how the pod drives. */
 export interface PodKit { fins: number; intake: number; nozzle: number; canopy: number; /** paint of the add-on parts, see KitSpec.paint */ paint?: number }
 export const KIT_SLOTS: { key: keyof PodKit; label: string; choices: readonly string[] }[] = [
-  { key: 'fins', label: 'Finnen', choices: ['Werk', 'Haifinne', 'Doppel-Leitwerk', 'Pfeilflügel'] },
-  { key: 'intake', label: 'Einlass', choices: ['Werk', 'Gitter', 'Langer Dorn', 'Irisblende'] },
-  { key: 'nozzle', label: 'Düse', choices: ['Werk', 'Lang', 'Schubvektor-Paddel', 'Zackenkrone'] },
-  { key: 'canopy', label: 'Kanzel', choices: ['Klar', 'Rauch', 'Bernstein', 'Spiegel'] },
+  { key: 'fins', label: 'Finnen', choices: styleChoices.fins },
+  { key: 'intake', label: 'Einlass', choices: styleChoices.intake },
+  { key: 'nozzle', label: 'Düse', choices: styleChoices.nozzle },
+  { key: 'canopy', label: 'Kanzel', choices: styleChoices.canopy },
   // 2026-11-25 (user: "Tuning-Teile auch lackierbar machen"): the shells of all add-on parts – Tuning-Teile and Style-Teile
   { key: 'paint', label: 'Lack der Teile', choices: ['Werk (Metall)', 'Farbe 1', 'Farbe 2', 'Eigene Farbe'] },
 ];
@@ -210,8 +211,8 @@ export function sanitizeGfx(g: Partial<GfxSettings> | undefined | null, d: GfxSe
     weatherFx: clampInt(o.weatherFx, 0, 2, d.weatherFx ?? 2),
     // (a save from before GFX_REV 3: „Ultra" stood at the old maximum of 2 – it gets the new step, the sun shafts, once)
     volumetrics: ((v: number) => v === 2 && o.preset === 'ultra' && !(typeof o.rev === 'number' && o.rev >= 3) ? 3 : v)(clampInt(o.volumetrics, 0, 3, d.volumetrics ?? 2)),
-    // (a save from before the setting existed has no value: it gets the one of its preset – „Ultra" has the dynamic ground, the others not)
-    surfaceSim: clampInt(o.surfaceSim, 0, 2, (PRESETS as Record<string, { surfaceSim?: number } | undefined>)[String(o.preset)]?.surfaceSim ?? d.surfaceSim ?? 0),
+    // Explicit choices survive an upgrade, including a player's decision to switch the fields off.
+    surfaceSim: clampInt(o.surfaceSim, 0, 2, (PRESETS as Record<string, { surfaceSim?: number } | undefined>)[String(o.preset)]?.surfaceSim ?? (o.preset === 'custom' ? 0 : d.surfaceSim ?? 0)),
     lensFx: bool(o.lensFx, d.lensFx ?? true), csm: bool(o.csm, d.csm ?? false),
     motionBlur: bool(o.motionBlur, d.motionBlur), cinematic: bool(o.cinematic, d.cinematic),
     particles: clampNum(o.particles, 0.2, 1.5, d.particles),
@@ -239,7 +240,7 @@ export function loadProfile(): Profile {
   const d = defaultProfile();
   try {
     const raw = localStorage.getItem(KEY) ?? localStorage.getItem(KEY_V1);
-    if (!raw) return d;
+    if (!raw) return { ...d, podId: 'codex' };
     const p = JSON.parse(raw) as Partial<Profile>;
     const race = sanitizeRace({ ...d.race, ...(p.race || {}) }, d.race);
     // every pod of THIS build gets a valid entry; entries of pods this build does not know are dropped

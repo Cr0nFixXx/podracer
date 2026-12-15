@@ -408,8 +408,8 @@ export function terrainLeafMaker(field: TerrainField, theme: ThemeDef): (x0: num
       uvs[k * 2] = x / 30; uvs[k * 2 + 1] = z / 30;
       // Macro Laplacian curvature AO: concave gullies & cliff feet darken softly, sunlit ridges lift gently
       const lap = (hc - (hl + hr + hd + hu) * 0.25) / Math.max(3, c);
-      const ao = Math.max(0.74, Math.min(1.12, 1 + lap * 0.55));
-      const v = (0.82 + fbm(x * 0.004, z * 0.004, 3) * 0.36) * ao;
+      const ao = Math.max(0.59, Math.min(1.14, 1 + lap * 0.84));
+      const v = (0.71 + fbm(x * 0.004, z * 0.004, 3) * 0.466) * ao;
       const hue = (fbm(x * 0.0017 + 5, z * 0.0017, 2) - 0.5) * hueAmt * 2;
       col[k * 3] = v * (1 + hue); col[k * 3 + 1] = v; col[k * 3 + 2] = v * (1 - hue * 1.2);
       const ks = (j + 1) * E + (i + 1);
@@ -480,7 +480,7 @@ export function addSkyline(theme: ThemeDef, group: THREE.Group, disp: { dispose:
     { r: 1.3, amp: 1.5, mixTop: 0.12, dark: 0.91, seed: 9.7 },
   ];
   layers.forEach((L, li) => {
-    const seg = 420, R = half * L.r; const pos: number[] = [], col: number[] = [], idx: number[] = [];
+    const seg = 1480, R = half * L.r; const pos: number[] = [], col: number[] = [], idx: number[] = [];
     const cBot = fog.clone(), cTop = fog.clone().lerp(top, L.mixTop).multiplyScalar(L.dark);
     for (let i = 0; i <= seg; i++) {
       const a = (i / seg) * Math.PI * 2; const px = Math.cos(a) * 3.2 + L.seed, pz = Math.sin(a) * 3.2;
@@ -502,9 +502,22 @@ export function addSkyline(theme: ThemeDef, group: THREE.Group, disp: { dispose:
         const mult = theme.terrain === 'mountains' ? 1.38 : 0.92;
         h = (140 + Math.pow(ridged(px * 1.55, pz * 1.55, 6), 1.12) * 780 * mult) * L.amp;
       }
-      const x = ext.cx + Math.cos(a) * R, z = ext.cz + Math.sin(a) * R;
-      pos.push(x, avgY - 420, z, x, avgY + h, z); col.push(cBot.r, cBot.g, cBot.b, cTop.r, cTop.g, cTop.b);
-      if (i > 0) { const k = i * 2; idx.push(k - 2, k - 1, k, k - 1, k + 1, k); }
+      // A folded ridge instead of a uniformly tinted cutout. Soft scree at
+      // the foot, broken rock high up and uneven snow caps on Ando Prime.
+      const bite = ridged(px * 17, pz * 17, 3);
+      h *= 1 + (bite - 0.4) * (theme.terrain === 'canyon' ? 0.073 : 0.162);
+      const bands = [0, 0.45, 0.72, 0.893 + bite * 0.07, 1];
+      for (let j = 0; j < bands.length; j++) {
+        const f = bands[j], ridge = ridged(px * 4.1 + f, pz * 4.1 - f, 4);
+        const r = R * (1 - (1-f) * (0.025 + 0.043 * ridge));
+        const x = ext.cx + Math.cos(a) * r, z = ext.cz + Math.sin(a) * r;
+        const v = cBot.clone().lerp(cTop, f);
+        const folds = (ridge - 0.411) * 0.36 + (bite - 0.4) * 0.134;
+        v.multiplyScalar(1 + folds * f * (1 - li * 0.29));
+        if (theme.id === 'ice' && j >= 3) v.lerp(fog, Math.min(0.731, (j === 4 ? 0.49 : 0.321) * (ridge + 0.627)));
+        pos.push(x, avgY - 420 + f*(h + 420), z); col.push(v.r, v.g, v.b);
+        if (i && j) { const k = i * bands.length + j, p = k - bands.length; idx.push(p - 1, p, k - 1, p, k, k - 1); }
+      }
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeBoundingSphere();
     const m = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide });

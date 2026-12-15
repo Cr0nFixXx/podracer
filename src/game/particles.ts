@@ -79,14 +79,14 @@ export const ambientCount = (type: string, amount: number, dense: number) => {
 };
 /** width of a flake: the smallest and the largest, metres (most are small: the width grows with the square of a random number) ·
  *  share of the flakes that fall close to the camera (a box of SNOW_NEAR m; the others fill the distance) */
-export const SNOW_SIZE: [number, number] = [0.04, 0.17], SNOW_NEAR_SHARE = 0.55, SNOW_NEAR = 44;
+export const SNOW_SIZE: [number, number] = [0.024, 0.133], SNOW_NEAR_SHARE = 0.61, SNOW_NEAR = 42;
 /** The flakes are unlit and the ice world is bright: a white flake in front of snow or an overcast sky cannot be seen. So every
  *  flake has its own tone between a shaded blue-grey (it shows against sky and snow) and white (it shows against trees, rock and ice);
  *  most are on the shaded side. */
 const SNOW_SHADE = new THREE.Color(0.35, 0.43, 0.59), SNOW_LIT = new THREE.Color(1, 1, 1);
 /** a flake that moves across the view is drawn as a short stroke: the way it travels in this many seconds, at most SNOW_STROKE
  *  times its width (longer and it reads as rain) */
-const SNOW_SHUTTER = 0.005, SNOW_STROKE = 4.5;
+const SNOW_SHUTTER = 0.0036, SNOW_STROKE = 3.8;
 /** What the two pools share: the sun for the shading of the billows, the camera's velocity for the streaks, ONE copy of the scene depth. */
 interface PoolFx { detail: number; big: boolean; sun: N; lit: N; camVel: N; depth: N | null }
 
@@ -180,12 +180,20 @@ class Pool {
       // the billow: two octaves of the tiling noise, turned with the particle; the threshold climbs with age – it frays, then dissolves
       const qr: N = vec2(q.x.mul(vR.x).sub(q.y.mul(vR.y)), q.x.mul(vR.y).add(q.y.mul(vR.x)));
       const mt = macroTexture();
-      const n1: N = texture(mt, qr.mul(0.42).add(vR.zw)).r, n2: N = texture(mt, qr.mul(1.15).add(vR.wz).add(vK.y.mul(0.12))).g;
+      const curl: N = texture(mt, qr.mul(0.42).add(vR.zw));
+      const n1: N = curl.r;
+      const eddy = qr.mul(1.15).add(vR.wz).add(vK.y.mul(0.12));
+      // The growing outer folds of a smoke plume turn at a different speed to its core.
+      const folded = additive ? eddy : eddy.add(curl.gb.sub(0.5).mul(vK.y.mul(0.21).add(0.05)));
+      const n2: N = texture(mt, folded).g;
+      const density = !additive && fx.detail >= 2
+        ? n1.mul(0.48).add(n2.mul(0.34)).add(texture(mt, folded.mul(2.94).sub(vK.y.mul(0.32))).r.mul(0.18))
+        : n1.mul(0.6).add(n2.mul(0.4));
       // (a bell without a core, and the noise decides more than the radius: overlapping billows run into one cloud instead of
       //  standing side by side as balls)
       // (a glowing billow is a flame: ragged from the first moment – as a full bell it is an orange ball)
       const body: N = oneMinus(smoothstep(0.0, 1.0, r)), erode: N = additive ? mix(float(0.3), float(0.72), vK.y) : mix(float(0.1), float(0.6), vK.y);
-      const billow: N = clamp(body.mul(n1.mul(0.6).add(n2.mul(0.4)).mul(additive ? 1.8 : 1.4).add(additive ? 0.2 : 0.3)).sub(erode).div(oneMinus(erode)), 0.0, 1.0);
+      const billow: N = clamp(body.mul(density.mul(additive ? 1.8 : 1.74).add(additive ? 0.2 : 0.17)).sub(erode).div(oneMinus(erode)), 0.0, 1.0);
       const along: N = dot(q, vD), across: N = dot(q, vec2(vD.y.negate(), vD.x));
       const line: N = pow(tslMax(oneMinus(across.abs().mul(3.4).mul(vK.w)), 0.0), 1.7).mul(oneMinus(smoothstep(0.2, 0.5, along.abs())));
       const shape: N = mix(mix(disc, billow, vK.x), line, vK.z);
@@ -196,7 +204,9 @@ class Pool {
         const nrm: N = normalize(vec3(q.mul(1.3).add(vec2(n1, n2).sub(0.5).mul(1.6)), sqrt(tslMax(oneMinus(r.mul(r)), 0.0)).mul(0.6).add(0.5)));
         const lit: N = dot(nrm, vS.xyz).mul(0.5).add(0.5);
         const through: N = pow(tslMax(vS.z.negate(), 0.0), 2.0).mul(oneMinus(billow)).mul(0.45);
-        mat.colorNode = c.xyz.mul(mix(float(1.0), clamp(mix(float(0.5), float(1.0), lit).add(through), 0.0, 1.0), fx.lit.mul(vK.x)));
+        const optical = billow.mul(density).mul(0.24);
+        const scatter = lit.mul(0.49).add(0.55).sub(optical).add(through);
+        mat.colorNode = c.xyz.mul(mix(float(1), clamp(scatter, 0.32, 1.0), fx.lit.mul(vK.x)));
       }
       let op: N = c.w.mul(shape).mul(nearFade);
       // soft edges: where a particle cuts into the ground, a wall or a pod it fades over `soft length` instead of ending in a line
@@ -272,6 +282,9 @@ export class Particles {
   ambient: THREE.Sprite | null = null;
   private ambCam = uniform(new THREE.Vector3());
   private ambTime = uniform(0);
+  private windTravel = uniform(new THREE.Vector2());
+  private windVelocity = uniform(new THREE.Vector2());
+  private airPulse = uniform(0);
   private ambFade = uniform(1); // 0 under roofs (tunnels, covered shortcuts)
   private ambLight = uniform(1); // brightness of the (unlit) snow flakes: lower under a dark sky
   private ambVel = uniform(new THREE.Vector3()); private prevCam = new THREE.Vector3(); private camSet = false; private ambN = 1;
@@ -296,7 +309,8 @@ export class Particles {
   /** The sun (or moon) for the shading of the billows: `dir` points at it, `k` 0 … 1 = how much direct light there is (0 at night, in
    *  a storm, under a roof: flat colour as before). */
   setLight(dir: THREE.Vector3, k: number) { this.sun.value.copy(dir); this.lit.value = Math.max(0, Math.min(1, k)); }
-  setScale(h: number) { void h; }
+  private pixelWorld = uniform(0.003);
+  setScale(h: number) { this.pixelWorld.value = Math.min(0.005, Math.max(0.0011, 3.45 / Math.max(1, h))); }
   setFrameDt(dt: number) { this.rateScale = Math.min(1.5, dt * 60); }
   chance(n: number) { return Math.random() < n * this.amount * this.rateScale; }
 
@@ -311,13 +325,22 @@ export class Particles {
   /** 0..1 share of the ambient weather particles that is drawn (rain getting heavier, snow easing off …). */
   setAmbientAmount(f: number) { if (this.ambient) this.ambient.count = Math.max(1, Math.round(this.ambN * Math.max(0, Math.min(1, f)))); }
 
+  /** Integrate in metres: a changing wind must not teleport all drops. */
+  windStep(dt: number, x: number, z: number, gust: number) {
+    const w = this.windVelocity.value as THREE.Vector2;
+    const f = 1 - Math.exp(-dt*2.35);
+    w.x += (x-w.x)*f; w.y += (z-w.y)*f;
+    this.windTravel.value.addScaledVector(w, dt);
+    this.airPulse.value += (gust-this.airPulse.value)*f;
+  }
   setAmbientFade(f: number) { this.ambFade.value = f; }
   /** Brightness of the falling snow (1 = day): the flakes are unlit, at night they would glow. */
   setAmbientLight(f: number) { this.ambLight.value = f; }
   /** Shattered obstacle: dust burst + sparks (the solid chunks come from DebrisPool). */
   debris(p: THREE.Vector3, vel: THREE.Vector3, col: THREE.Color) { this.dust(p, vel, col, 10); this.sparks(p, UP_V, vel, 10); }
   /** Session 15 – dust trail dragged behind a pod: low, widening puffs; denser, longer and larger with speed. */
-  trail(p: THREE.Vector3, vel: THREE.Vector3, col: THREE.Color, speed: number, alpha: number, veil = 1) {
+  trail(p: THREE.Vector3, vel: THREE.Vector3, col: THREE.Color, speed: number, alpha: number, veil = 1, side = 1) {
+    const back = this.rateScale / 60, turbulence = Math.min(1, speed / 105);
     // The puffs are dragged along in the pod's slipstream (80 % of its velocity, strong drag): they stay between engines and cockpit for
     // the first ~0.3 s – where they are visible – and only then fall behind. (With 20 % they were left behind before they had faded in.)
     const want = Math.min(3, 0.6 + speed * 0.02) * this.amount * this.rateScale;
@@ -325,7 +348,9 @@ export class Particles {
     for (let i = 0; i < n; i++) {
       _v.set((Math.random() - 0.5) * 6, 1.2 + Math.random() * 2.6, (Math.random() - 0.5) * 6).addScaledVector(vel, 0.8);
       _p.set(p.x + (Math.random() - 0.5) * 1.6, p.y, p.z + (Math.random() - 0.5) * 1.6);
-      this.alpha.spawn(_p, _v, 0.8 + Math.random() * 0.7, 1.5, 4.6 + speed * 0.035 + Math.random() * 2.6, col, col, alpha, 3.2, -0.5, PUFF);
+      if (this.fine) _p.addScaledVector(vel, -Math.random() * back);
+      const style = this.fine && i % 2 === 0 ? whirlStyle(side, true, turbulence * (0.47 + 0.42 * Math.random())) : PUFF;
+      this.alpha.spawn(_p, _v, 0.8 + Math.random() * 0.7, 1.5, 4.6 + speed * 0.035 + Math.random() * 2.6, col, col, style === PUFF ? alpha : alpha * 0.78, 3.2, -0.5, style);
     }
     if (!this.fine) return;
     // 2026-12-05 – two fine layers in the billows. Grains: small specks thrown up and outwards that fall back in short arcs – they
@@ -335,7 +360,8 @@ export class Particles {
     for (let i = Math.floor(wg) + (Math.random() < (wg % 1) ? 1 : 0); i > 0; i--) {
       _v.set((Math.random() - 0.5) * 16, 2.5 + Math.random() * 7, (Math.random() - 0.5) * 16).addScaledVector(vel, 0.74);
       _p.set(p.x + (Math.random() - 0.5) * 2.4, p.y + Math.random() * 0.3, p.z + (Math.random() - 0.5) * 2.4);
-      this.alpha.spawn(_p, _v, 0.32 + Math.random() * 0.4, 0.15 + Math.random() * 0.17, 0.07, col, col, Math.min(0.9, alpha * 2.4), 1.5, 17);
+      _p.addScaledVector(vel, -Math.random() * back);
+      this.alpha.spawn(_p, _v, 0.32 + Math.random() * 0.4, 0.094 + Math.random() * 0.133, 0.054, col, col, Math.min(0.9, alpha * 2.4), 1.5, 17, whirlStyle(side, false, 0.17 + 0.34 * turbulence));
     }
     // … and a thin veil that stays in the air where the pod went through: low, slow, three seconds. It is what a follower flies into, so
     // it is thin (a fifth of a puff), and `veil` thins it further for a pod close ahead of the camera.
@@ -344,6 +370,17 @@ export class Particles {
       _p.set(p.x + (Math.random() - 0.5) * 2.6, p.y + 0.4, p.z + (Math.random() - 0.5) * 2.6);
       this.alpha.spawn(_p, _v, 2.1 + Math.random() * 1.2, 2.6, 6.5 + Math.random() * 3, col, col, alpha * 0.2 * veil, 1.2, -0.12, PUFF);
     }
+  }
+
+  /** A hot droplet turns into dark scoria as it falls. Only the brief molten core adds light. */
+  ejecta(p: THREE.Vector3, vel: THREE.Vector3, speed: number, side: number, strength: number) {
+    if (!this.fine || !this.chance(Math.min(0.83, speed / 138) * strength)) return;
+    const inv = side / Math.max(1, speed), spread = 1.5 + Math.random() * 4;
+    _p.copy(p).addScaledVector(vel, -Math.random() * this.rateScale / 60);
+    _v.set(vel.z * inv * spread, 3 + Math.random() * 5.5, -vel.x * inv * spread).addScaledVector(vel, 0.38);
+    const size = 0.14 + Math.random() * 0.29;
+    this.alpha.spawn(_p, _v, 0.78, size, size * 0.61, C_FIRE0, C_SMK_DK, 0.88, 2.3, 13);
+    this.add.spawn(_p, _v, 0.39, size * 1.46, 0.08, C_VEMB0, C_VEMB1, 0.7, 2.3, 13, STREAK);
   }
 
   /** 2026-12-05 – finer snow: what a pod whirls up over snow besides the billows of `trail`. Ice crystals – small specks thrown up
@@ -432,7 +469,9 @@ export class Particles {
     // 2026-12-05: single drops in the mist – small, bright, on ballistic paths (higher and further out than the mist carries)
     const wd = Math.min(3, 0.4 + speed * 0.02) * this.amount * this.rateScale;
     for (let i = Math.floor(wd) + (Math.random() < (wd % 1) ? 1 : 0); i > 0; i--) {
-      _v.set((Math.random() - 0.5) * 15, 4 + Math.random() * 8 + speed * 0.025, (Math.random() - 0.5) * 15).addScaledVector(vel, 0.76);
+      const dir = 1/Math.max(1, Math.hypot(vel.x, vel.z));
+      const fan = (Math.random() > 0.5 ? 1 : -1)*(2.1 + Math.random()*Math.min(13, speed*0.112));
+      _v.set(vel.z*dir*fan, 2.45 + Math.random()*6.1 + speed*0.028, -vel.x*dir*fan).addScaledVector(vel, 0.68);
       _p.set(p.x + (Math.random() - 0.5) * 2.6, p.y + Math.random() * 0.3, p.z + (Math.random() - 0.5) * 2.6);
       this.alpha.spawn(_p, _v, 0.38 + Math.random() * 0.4, 0.13 + Math.random() * 0.12, 0.06, col, col, Math.min(0.85, 0.6 * alphaScale), 1.3, 19);
     }
@@ -536,7 +575,9 @@ export class Particles {
     // the trail of a damaged engine is a ribbon in the air, not a string of beads
     if (this.fine && Math.random() < 0.5) {
       _v.multiplyScalar(0.55); _c2.copy(_c).lerp(C_SMK_LT, 0.6);
-      this.alpha.spawn(p, _v, 1.7 + Math.random() * 0.9, 1.0, 4.4 + Math.random() * 1.8, _c, _c2, 0.1 * alphaScale, 0.8, -1.0, PUFF);
+      _p.copy(p).addScaledVector(vel, -Math.random() * this.rateScale / 60);
+      const swirl = whirlStyle(Math.random() < 0.5 ? -1 : 1, true, 0.3 + dark * 0.32);
+      this.alpha.spawn(_p, _v, 1.7 + Math.random() * 0.9, 1.0, 4.4 + Math.random() * 1.8, _c, _c2, 0.13 * alphaScale, 0.8, -1.0, swirl);
     }
   }
 
@@ -616,8 +657,11 @@ export class Particles {
     const id = instanceIndex; const span = float(type === 'rain' ? 64.0 : type === 'snow' && wind > 0.3 ? 96.0 : 150.0);
     const seedPos = vec3(hash(id), hash(id.add(1999)), hash(id.add(4099))).mul(span);
     const ph = hash(id.add(7919)).mul(6.2832);
-    const t = this.ambTime;
-    const drift = vec3(t.mul(v[0]).add(sin(t.add(ph)).mul(0.6)), t.mul(v[1]), t.mul(v[2]).add(cos(t.mul(0.7).add(ph)).mul(0.6)));
+    const t = this.ambTime, rain = type === 'rain';
+    const mass = hash(id.add(2213)), terminal = rain ? mass.mul(0.45).add(0.76) : float(1);
+    const sail = rain ? oneMinus(mass.mul(0.42)) : hash(id.add(8031)).mul(0.413).add(0.81);
+    const travel = this.windTravel.mul(sail);
+    const drift = vec3(travel.x.add(sin(t.add(ph)).mul(0.46)), t.mul(v[1]).mul(terminal), travel.y.add(cos(t.mul(0.7).add(ph)).mul(0.46)));
     let wrapped: N = fract(seedPos.add(drift).sub(this.ambCam).div(span).add(0.5)).sub(0.5).mul(span).add(this.ambCam);
     // 2026-12-05 – finer snow. Every flake has its own width, its own speed of fall and its own flutter; more than half of them fall
     // in a small box round the camera (fine snow close by), the rest fills the distance. On top of that the air itself swirls: flakes
@@ -625,21 +669,28 @@ export class Particles {
     let flake: { sz: N; h2: N; tone: N } | null = null;
     if (snow) {
       const h1 = hash(id.add(311)), h2 = hash(id.add(5381)), h3 = hash(id.add(9973));
-      const spanS: N = mix(span, float(SNOW_NEAR), step(h1, float(SNOW_NEAR_SHARE)));
+      // Three independently wrapped volumes keep pin-sized powder near the viewer at racing speed.
+      const inner = step(h1, float(0.16));
+      const spanS: N = mix(mix(span, float(SNOW_NEAR), step(h1, float(SNOW_NEAR_SHARE))), float(25), inner);
       const seedS: N = vec3(hash(id), hash(id.add(1999)), hash(id.add(4099))).mul(spanS);
       const fall: N = h2.mul(0.5).add(0.75), carry: N = fall.mul(0.3).add(0.7), swayA: N = h3.mul(0.65).add(0.25), swayF: N = h2.add(0.6);
       const driftS: N = vec3(
-        t.mul(v[0]).mul(carry).add(sin(t.mul(swayF).add(ph)).mul(swayA)), t.mul(v[1]).mul(fall),
-        t.mul(v[2]).mul(carry).add(cos(t.mul(swayF.mul(0.8)).add(ph)).mul(swayA)));
+        travel.x.mul(carry).add(sin(t.mul(swayF).add(ph)).mul(swayA)), t.mul(v[1]).mul(fall),
+        travel.y.mul(carry).add(cos(t.mul(swayF.mul(0.8)).add(ph)).mul(swayA)));
       wrapped = fract(seedS.add(driftS).sub(this.ambCam).div(spanS).add(0.5)).sub(0.5).mul(spanS).add(this.ambCam);
-      const swirl = 0.5 + 2.2 * wind;
+      const swirl = this.airPulse.mul(2.26).add(0.63 + 0.92*wind);
       wrapped = wrapped.add(vec3(
         sin(wrapped.z.mul(0.071).add(t.mul(0.9))), sin(wrapped.x.mul(0.053).add(t.mul(0.7))).mul(0.35), cos(wrapped.x.mul(0.067).sub(t.mul(0.8)))).mul(swirl));
       const h4 = hash(id.add(1237));
-      flake = { sz: h3.mul(h3).mul(SNOW_SIZE[1] - SNOW_SIZE[0]).add(SNOW_SIZE[0]), h2, tone: h4.mul(h4) };
+      flake = { sz: h3.mul(h3).mul(SNOW_SIZE[1] - SNOW_SIZE[0]).add(SNOW_SIZE[0]).mul(oneMinus(inner.mul(0.38))), h2, tone: h4.mul(h4) };
     }
+    // Swirls move whole pockets of air rather than jittering each particle.
+    const eddy = sin(wrapped.z.mul(0.182).sub(t.mul(1.42))).add(cos(wrapped.x.mul(0.216).add(t.mul(0.977))));
+    const mixWind = this.airPulse.mul(0.77).add(0.38);
+    if (!rain) wrapped = wrapped.add(vec3(eddy, eddy.mul(0.56), sin(wrapped.y.mul(0.331).add(t))).mul(mixWind));
+    const gustOpacity = varying(eddy.mul(mixWind).mul(0.117).add(0.833));
+    const vx = this.windVelocity.x.mul(sail), vzWind = this.windVelocity.y.mul(sail);
     const vz = positionView.z.negate();
-    const rain = type === 'rain';
     const baseSz = rain ? 1.2 : type === 'dust' ? 0.24 : type === 'snow' ? 0.27 + wind * 0.13 : 0.2;
     const mat = new THREE.PointsNodeMaterial({
       transparent: true, depthWrite: false, alphaTest: 0.02,
@@ -648,11 +699,12 @@ export class Particles {
     mat.positionNode = wrapped;
     // Never expand into giant screen-filling quads when ambient particles cross camera.position!
     mat.sizeNode = tslMin(float(baseSz), tslMax(vz.sub(2.0), float(0.0)).mul(rain ? 0.1 : 0.05)).mul(step(float(2.2), vz));
-    mat.colorNode = color(new THREE.Color(tint ?? colors[type]).multiplyScalar(add ? 1.3 : 1));
+    const ambientTint = color(new THREE.Color(tint ?? colors[type]).multiplyScalar(add ? 1.3 : 1));
+    mat.colorNode = ambientTint;
     if (rain) {
       // Session 13: each drop is motion-blurred along its SCREEN-SPACE velocity relative to the camera (rain velocity − pod velocity):
       // standing → near-vertical wind-slanted lines; fast → long streaks rushing past the edges, short dots straight ahead.
-      const vRel = vec3(v[0], v[1], v[2]).sub(this.ambVel);
+      const vRel = vec3(vx, terminal.mul(v[1]), vzWind).sub(this.ambVel);
       const pV = cameraViewMatrix.mul(vec4(wrapped, 1.0)).xyz, vV = cameraViewMatrix.mul(vec4(vRel, 0.0)).xyz;
       const sdir = pV.xy.mul(vV.z).sub(vV.xy.mul(pV.z));                 // d/dt of the projected position (up to a positive factor)
       const rHat = normalize(pV), vPerp = vV.sub(rHat.mul(dot(vV, rHat)));
@@ -660,15 +712,19 @@ export class Particles {
       const dirV = varying(normalize(sdir.add(vec2(1e-4, 0.0)))), lenV = varying(lenW);
       mat.sizeNode = tslMin(lenW.mul(1.1), tslMax(vz.sub(2.0), float(0.0)).mul(0.14)).mul(step(float(2.2), vz));
       const q = uv().sub(0.5), along = dot(q, dirV), across = dot(q, vec2(dirV.y.negate(), dirV.x));
-      const wUv = float(0.046).div(lenV.mul(1.1));
+      const px = tslMax(float(0.011), vz.mul(this.pixelWorld).mul(0.215));
+      const width = varying(mass.mul(0.022).add(0.012));
+      const wUv = tslMax(width, px).div(lenV.mul(1.1));
       const streak = oneMinus(smoothstep(wUv.mul(0.45), wUv, across.abs())).mul(oneMinus(smoothstep(0.3, 0.46, along.abs())));
-      mat.opacityNode = streak.mul(0.8).mul(smoothstep(2.5, 7.0, vz)).mul(this.ambFade);
+      const taper = smoothstep(-0.43, 0.39, along).mul(0.68).add(0.41);
+      mat.opacityNode = streak.mul(taper).mul(clamp(width.div(px), 0.27, 1)).mul(gustOpacity).mul(smoothstep(2.5, 7.0, vz)).mul(this.ambFade);
+      mat.colorNode = ambientTint.mul(varying(terminal)).mul(this.ambLight.mul(0.55).add(0.45));
     } else if (flake) {
       // A flake is never smaller than about two pixels (a point of width w at distance d is w · half the screen height / d pixels
       // wide) – far away it is enlarged to that and fainter instead, so the distance fills with fine specks. Across the view it is
       // a short stroke along its way on the screen (as the rain is drawn).
-      const px: N = vz.mul(0.0036), szS: N = tslMax(flake.sz, px), thin: N = clamp(flake.sz.div(px), 0.3, 1.0);
-      const vRel = vec3(v[0], v[1], v[2]).sub(this.ambVel);
+      const px: N = tslMax(vz.mul(this.pixelWorld), float(0.001)), szS: N = tslMax(flake.sz, px), thin: N = clamp(flake.sz.div(px), 0.34, 1.0);
+      const vRel = vec3(vx, flake.h2.mul(0.5).add(0.75).mul(v[1]), vzWind).sub(this.ambVel);
       const pV = cameraViewMatrix.mul(vec4(wrapped, 1.0)).xyz, vV = cameraViewMatrix.mul(vec4(vRel, 0.0)).xyz;
       const sdir = pV.xy.mul(vV.z).sub(vV.xy.mul(pV.z));
       const rHat = normalize(pV), vPerp = vV.sub(rHat.mul(dot(vV, rHat)));
@@ -679,9 +735,11 @@ export class Particles {
       mat.sizeNode = tslMin(lenW.mul(1.05), tslMax(vz.sub(2.0), float(0.0)).mul(0.14)).mul(step(float(2.2), vz));
       const q = uv().sub(0.5), along = dot(q, dirV), across = dot(q, vec2(dirV.y.negate(), dirV.x));
       const dCap = length(vec2(tslMax(along.abs().sub(float(0.5).sub(rV)), 0.0), across));
-      mat.opacityNode = oneMinus(smoothstep(rV.mul(0.45), rV, dCap)).mul(lightV).mul(0.95).mul(smoothstep(2.5, 7.0, vz)).mul(this.ambFade);
+      const tumble = varying(cos(t.mul(2.2).add(ph)).mul(0.13).add(0.87));
+      const cap = rV.mul(tumble);
+      mat.opacityNode = oneMinus(smoothstep(cap.mul(0.32), cap, dCap)).mul(lightV).mul(gustOpacity).mul(smoothstep(2.5, 6.2, vz)).mul(this.ambFade);
       mat.colorNode = mix(color(SNOW_SHADE), color(tint ? new THREE.Color(tint) : SNOW_LIT), varying(flake.tone)).mul(this.ambLight);
-    } else mat.opacityNode = softDisc().mul(type === 'dust' ? 0.32 : 0.8).mul(smoothstep(2.5, 7.0, vz)).mul(this.ambFade);
+    } else mat.opacityNode = softDisc().mul(type === 'dust' ? 0.32 : 0.8).mul(gustOpacity).mul(smoothstep(2.5, 7.0, vz)).mul(this.ambFade);
     const sp = new THREE.Sprite(mat); sp.count = n; sp.frustumCulled = false;
     this.ambient = sp; this.ambN = n;
     this.group.add(sp);

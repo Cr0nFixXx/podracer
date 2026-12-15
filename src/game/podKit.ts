@@ -36,6 +36,9 @@ function flipWinding(g: THREE.BufferGeometry) {
 
 /** Collects geometry per material key and merges every bucket into one geometry (one draw call). */
 export class PartBuilder {
+  /** Non-painted pilot geometry stores its joint in an unused negative livery id.
+   * It survives batching and the cockpit camera's existing draw-range cut. */
+  joint = 0;
   buckets = new Map<MatKey, THREE.BufferGeometry[]>();
   /** Bruchteile: geometry added inside `brk(id, …)` goes into a set of its own (`buildBreaks`), never into `build()` */
   private breaks = new Map<string, PartBuilder>();
@@ -62,6 +65,10 @@ export class PartBuilder {
   add(key: MatKey, g: THREE.BufferGeometry, m?: THREE.Matrix4, liv: [number, number, number] = [0, 0, 0]) {
     if (this.into) { this.into.add(key, g, m, liv); return this; }
     const geo = ensureAttrs(g, liv);
+    if (this.joint) {
+      const tag = geo.attributes.aLiv;
+      for (let i = 0; i < tag.count; i++) tag.setZ(i, -this.joint);
+    }
     if (m) { geo.applyMatrix4(m); if (m.determinant() < 0) flipWinding(geo); }
     let list = this.buckets.get(key); if (!list) { list = []; this.buckets.set(key, list); }
     list.push(geo);

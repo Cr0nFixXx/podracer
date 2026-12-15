@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { METHANE, resolveEnvironment, type EnvBuild, type EnvFx, type EnvTimeline } from './environment';
 import { WEATHER } from './materials';
+import { warmLakeSurfaces } from './lakeMirror';
 import { beginTextureEpoch, generateTextures, hasTextureWorkers, setTextureAnisotropy, textureStats } from './textures';
 import { makeBeams } from './lights';
 import { makeHeatShields } from './heatShield';
@@ -309,7 +310,7 @@ export class Game {
     }
 
     for (const v of this.views) this.withView(v, () => {
-      this.post = new PostFX(r, this.scene, this.camera, gfx, { rain: this.lensRainMax(gfx), flare: build.flare, sunShadow: this.sunShadow }); this.tintLens(); this.updateLens(0);
+      this.post = new PostFX(r, this.scene, this.camera, gfx, { rain: this.lensRainMax(gfx), flare: build.flare, sunShadow: this.sunShadow, lakes: !this.split && this.world.glossy.length > 0 }); this.tintLens(); this.updateLens(0);
       this.post.lens.sunColor?.value.set(theme.sunColor);
       this.audio = new AudioFX(this.profile.volume);
     });
@@ -327,7 +328,14 @@ export class Game {
     this.particles.seedWarmup(this.camera.position);
     for (const p of this.pods) if (!p.isPlayer) p.visual?.setDistance(10, true); // expose both near & far LOD once for compilation
     this.debris.warm(true); this.scrap.warm(true); // (empty instance pools: only their pipelines get compiled)
-    for (const v of this.views) { r.setCanvasTarget(v.target); this.particles.setScale(v.rect.h * r.getPixelRatio()); await v.post.warmup(r); } // (every view: its own chain)
+    const restoreLakes = warmLakeSurfaces(this.world);
+    try {
+      for (const v of this.views) {
+        r.setCanvasTarget(v.target); this.particles.setScale(v.rect.h * r.getPixelRatio());
+        v.post.mirror?.warmup(v.camera, this.pods);
+        await v.post.warmup(r);
+      }
+    } finally { restoreLakes(); }
     r.setCanvasTarget(this.views[0].target);
     this.debris.warm(false); this.scrap.warm(false);
     this.particles.clear();
@@ -666,6 +674,7 @@ export class Game {
     }
 
     for (const v of this.views) if (v.shown) this.withView(v, () => this.updateCamera(dt));
+    if (!frozen) this.td.snow?.settle(dt, this.env.wind);
     this.updateVisuals(dt);
     this.updateLights(); this.updateShields(dt);
     this.particles.update(dt, this.camera.position, this.clock); this.debris.update(dt); this.scrap.update(dt);
@@ -680,6 +689,7 @@ export class Game {
       const water = this.world.water;
       if (water) { water.follow(this.camera); if (this.state === 'race' || this.state === 'post') water.press(this.pods, this.td); water.settle(dt); }
     }
+    this.world.lava?.update(this.camera, dt, this.td, this.state === 'race' || this.state === 'post' ? this.pods : null);
     this.world.setLight(this.lightLevel); this.world.update(this.clock, this.camera.position, this.pods);
     this.sky.uniforms.time.value = this.clock;
     { // lightning and gust sheets are placed round one camera: in splitscreen the views take turns, frame by frame
@@ -959,7 +969,7 @@ export class Game {
       v.setEngineMotion(eyL, eyR, 0, 0, 0); // engines lift as a whole – no extra tilt
       v.setCockpitSway?.(p.ckX ?? 0, p.ckY ?? 0, p.ckZ ?? 0);
       v.setParts(p.parts ?? 0); // lost Bruchteile are gone from the model (all of them return on respawn)
-      v.update(this.clock, p.input.throttle, p.boosting ? 1 : 0, p.airbraking ? 1 : 0, p.hpL / 100, p.hpR / 100, p.heat + (p.overT ?? 0) / 3 * 0.25); // overdrive pushes the glow past the limit (yellow-white)
+      v.update(this.clock, p.input.throttle, p.boosting ? 1 : 0, p.airbraking ? 1 : 0, p.hpL / 100, p.hpR / 100, p.heat + (p.overT ?? 0) / 3 * 0.25, p); // overdrive pushes the glow past the limit (yellow-white)
 
       // Skip exhaust/dust particle spawning while stationary on countdown grid; keep rival trails super clean for visibility!
       if (this.state === 'countdown' || this.state === 'intro') return;
@@ -1052,7 +1062,10 @@ export class Game {
         // banks against each other) and a haze that stays; it takes the light of the place (sky, mine lamps, station tunnel).
         // A Gegner throws less; with the distance from the camera (30 … 140 m) the grains go and the billows widen.
         if (sfw.id === 'regolith') this.particles.moonDust(this.tmpV, this.tmpV2, wkCol ?? this.tmpC, sp, aW * (p.isPlayer ? 1 : moonWakeFar(dist, true, true)), sg, p.isPlayer ? 1 : 0.6, p.isPlayer ? 0 : Math.min(1, Math.max(0, (dist - 30) / 110)), near, dustShade(!!smp && smp.roof > 0 && !p.upper, smp?.tun ?? 0, dustLight, this.moonShade));
-        else this.particles.trail(this.tmpV, this.tmpV2, wkCol ?? this.tmpC, sp, aW, near);
+        else if (sfw.liquid === 'lava' && this.particles.fine) {
+          this.particles.ejecta(this.tmpV, this.tmpV2, sp, sg, near);
+          if (this.particles.chance(0.31)) this.particles.smoke(this.tmpV, this.tmpV2, 0.71, near);
+        } else this.particles.trail(this.tmpV, this.tmpV2, wkCol ?? this.tmpC, sp, aW, near, sg);
         if (sfw.id === 'snow' || sfw.id === 'powder') this.particles.snowDust(this.tmpV, this.tmpV2, sp, (p.isPlayer ? 1 : 0.4) * near, this.snowLight); // ice crystals and powder haze
         if (wk === 'embers' && this.particles.chance(0.22)) this.particles.sparks(this.tmpV, UP, p.vel, 2);
       }
@@ -1095,7 +1108,7 @@ export class Game {
   /** The post-processing chain built anew while the race runs. `ssr` = whether the scene pass keeps its reflection targets (not live). */
   private rebuildPost(g: GfxSettings, ssr: boolean) {
     const old = this.post; this.postSsr = ssr;
-    this.post = new PostFX(this.renderer, this.scene, this.camera, { ...g, ssr }, { rain: this.lensRainMax(g), flare: this.envBuild.flare, sunShadow: this.sunShadow }); this.tintLens(); this.updateLens(0);
+    this.post = new PostFX(this.renderer, this.scene, this.camera, { ...g, ssr }, { rain: this.lensRainMax(g), flare: this.envBuild.flare, sunShadow: this.sunShadow, lakes: !this.split && this.world.glossy.length > 0 }); this.tintLens(); this.updateLens(0);
     old.dispose(); // no async warm-up here: it would interleave with running frames and compile pipelines for the wrong target layout
     this.envDirty = true; // (the sun colour of the lens effects is set by the environment)
   }
@@ -1422,6 +1435,7 @@ export class Game {
       if (r2 && emitPod(r2, 4, 82, 0.85)) anyHaze = true;
       hz.strength.value += ((anyHaze ? 1 : 0) - hz.strength.value) * Math.min(1, dt * 6);
     }
+    post.mirror?.draw(this.camera, p, this.pods, this.td);
     post.render();
   }
 

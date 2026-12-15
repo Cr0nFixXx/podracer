@@ -14,6 +14,7 @@ const {
 import { detailNormalTexture, macroTexture, type DetailKind, type TexSet } from './textures';
 import { DRIFT_TINT, GLINT_ROUGH, cloudShade, driftVeil, glintGrains, strataTint, type StrataDef } from './terrainMaterial';
 import type { SandLook } from './sandDeck';
+import { deposits, patches } from './groundSampling';
 
 /* ------------------------------------------------------------------------------------------------
  * High-performance, flicker-free track & cliff surface material (WebGPU + WebGL2 fallback):
@@ -25,6 +26,8 @@ import type { SandLook } from './sandDeck';
  * ---------------------------------------------------------------------------------------------- */
 
 export interface SurfaceOpts {
+  /** Only unbuilt surfaces can rotate. Deck rails, lights and painted lanes stay continuous. */
+  formation?: 'sediment' | 'rock' | 'ice' | 'deck';
   repeat?: [number, number];
   parallax?: number;
   layers?: number;
@@ -93,7 +96,7 @@ function safePerturbNormal(tsN: N, uvIn: N, dist: N) {
 }
 
 /** Fast 6–12 step adaptive POM with secant refinement & strict epsilon guard. */
-function pomUV(mapWithH: THREE.Texture, uvIn: N, scale: number, maxLayers: number) {
+function pomUV(mapWithH: THREE.Texture, uvIn: N, scale: number, maxLayers: number, field?: ReturnType<typeof patches>) {
   const baseL = Math.max(4, Math.min(6, Math.round(maxLayers * 0.45)));
   const peakL = baseL * 2;
   return Fn(() => {
@@ -118,17 +121,26 @@ function pomUV(mapWithH: THREE.Texture, uvIn: N, scale: number, maxLayers: numbe
       const P = clamp(Vt.xy.div(max(Vt.z, 0.35)), vec2(-1.4), vec2(1.4)).mul(scale).mul(fade);
       const dUv = P.div(layers);
       const cur = vec2(uvIn).toVar();
+      const depth = (p: N) => oneMinus(field ? field.height(mapWithH, p.sub(uvIn), duv1, duv2) : texture(mapWithH, p).grad(duv1, duv2).a);
+      // Three taps per height on organic surfaces. A predictor/corrector is
+      // sufficient below Ultra; reserve the full occlusion march for Ultra.
+      if (field && maxLayers < 12) {
+        const near = depth(uvIn).toVar();
+        const refined = depth(uvIn.sub(P.mul(near)));
+        out.assign(uvIn.sub(P.mul(mix(near, refined, 0.68))));
+        return;
+      }
       const curDepth = float(0).toVar();
-      const h = float(1).sub(texture(mapWithH, cur).grad(duv1, duv2).a).toVar();
+      const h = depth(cur).toVar();
       Loop({ start: 0, end: peakL }, ({ i }: { i: N }) => {
         If(curDepth.greaterThanEqual(h).or(float(i).greaterThanEqual(layers)), () => { Break(); });
         cur.subAssign(dUv);
-        h.assign(float(1).sub(texture(mapWithH, cur).grad(duv1, duv2).a));
+        h.assign(depth(cur));
         curDepth.addAssign(layerDepth);
       });
       const prev = cur.add(dUv);
       const after = h.sub(curDepth);
-      const before = float(1).sub(texture(mapWithH, prev).grad(duv1, duv2).a).sub(curDepth).add(layerDepth);
+      const before = depth(prev).sub(curDepth).add(layerDepth);
       const w = clamp(after.div(after.sub(before).add(1e-5)), 0.0, 1.0);
       out.assign(mix(cur, prev, w));
     });
@@ -147,12 +159,22 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   mat.userData.scroll = scroll;
 
   const baseUV = uv().mul(vec2(rx, ry)).add(scroll);
-  const plx = o.parallax ?? 0;
-  const pUV = plx > 0 ? pomUV(set.map, baseUV, plx, o.layers ?? 10) : baseUV;
-  const dist = length(positionView);
-  const baseSample = texture(set.map, pUV);
-  const normSample = texture(set.normalMap, pUV);
   const macro = macroTexture();
+  const ice = o.formation === 'ice', rock = o.formation === 'rock';
+  const natural = ice || rock || o.formation === 'sediment';
+  // Deck UVs include coloured kerbs at u=0 and u=1. Never rotate these atlas
+  // borders through the middle of an ice or mud racing lane.
+  const scatter = rock || (natural && o.worldUV);
+  const mWarp = texture(macro, baseUV.mul(vec2(0.0763, 0.0955)).add(vec2(0.117, 0.361)));
+  const warpedBase = scatter ? baseUV.add(mWarp.rg.sub(0.5).mul(rock ? 0.176 : 0.125)) : baseUV;
+  const field = scatter ? patches(warpedBase, rock ? 0.142 : ice ? 0.81 : 0.46) : undefined;
+  const plx = o.parallax ?? 0;
+  const pUV = plx > 0 ? pomUV(set.map, warpedBase, plx, o.layers ?? 10, field) : warpedBase;
+  const dist = length(positionView);
+  const sampleSet = field?.sample(set, plx ? pUV.sub(warpedBase) : undefined);
+  const baseSample = sampleSet?.albedo ?? texture(set.map, pUV);
+  const sampleN = sampleSet?.normal ?? texture(set.normalMap, pUV);
+  const sampleH = baseSample.a;
 
   // ---- weather masks (world space, ripple-faded with distance so rain puddles never strobe!) ----
   const wpos = positionWorld.xz; const wetAmt = o.wet ?? 0, snowAmt = o.snow ?? 0; const wetU = WEATHER.wet as unknown as N;
@@ -160,14 +182,14 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   if (wetAmt > 0) {
     const pv = texture(macro, wpos.mul(1 / 70)).b.mul(0.6).add(texture(macro, wpos.mul(1 / 19).add(0.37)).r.mul(0.4));
     const cover = o.puddles ?? 0.3;
-    puddle = smoothstep(1 - cover, 1 - cover + 0.08, pv.add(float(0.5).sub(baseSample.a).mul(0.3))).mul(wetU.mul(wetAmt));
+    puddle = smoothstep(1 - cover, 1 - cover + 0.08, pv.add(float(0.5).sub(sampleH).mul(0.3))).mul(wetU.mul(wetAmt));
     if (o.rain) {
       const ripFade = ssInv(42.0, 6.0, dist);
       const g = wpos.mul(0.6), cell = floor(g), f = fract(g);
       const r1 = fract(sin(dot(cell, vec2(127.1, 311.7))).mul(43758.5453)), r2 = fract(sin(dot(cell, vec2(269.5, 183.3))).mul(43758.5453));
       const age = fract(time.mul(0.85).add(r1.mul(7.0))); const dv = f.sub(vec2(r1.mul(0.5).add(0.25), r2.mul(0.5).add(0.25))); const dd = length(dv);
       const ring = sin(dd.sub(age.mul(0.45)).mul(36.0)).mul(ssInv(0.08, 0.0, abs(dd.sub(age.mul(0.45))))).mul(oneMinus(age));
-      ripple = dv.div(dd.add(1e-3)).mul(ring).mul(0.28).mul(puddle).mul(ripFade);
+      ripple = dv.div(dd.add(1e-3)).mul(ring).mul(0.061).mul(puddle).mul(ripFade);
     }
   }
   if (snowAmt > 0) {
@@ -177,19 +199,33 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   }
 
   // ---- albedo ----
-  const macroV = texture(macro, baseUV.mul(0.0931)).r.mul(0.6).add(texture(macro, baseUV.mul(0.0217).add(0.37)).g.mul(0.4));
+  const macroV = mWarp.r.mul(0.6).add(texture(macro, baseUV.mul(0.0217).add(0.37)).g.mul(0.4));
   const macroAmt = o.macro ?? 0.22;
+  const broad = smoothstep(0.16, 0.84, macroV.add(mWarp.b.sub(0.5).mul(0.12)));
+  const tintShift = mWarp.b.sub(0.5).mul(0.17);
+  const scuffed = smoothstep(0.58, 0.88, mWarp.g.add(mWarp.r.mul(0.22)));
+  const mixedAlbedo = baseSample.rgb;
   // ---- dynamic ground (2026-12-05): the relief of the engines' furrows. Where a trough is pressed the picture of the ground is
   //      gone – its ripples and stones are blown out: the albedo comes from a coarse mip level there, the normal map is flattened ----
   const relief = o.sand ? o.sand.relief(wpos, dist) : null;
   const press: N = relief ? clamp(relief.h.negate(), 0.0, 1.0).mul(SAND_PRESS) : null;
-  const albedo: N = press ? mix(baseSample.rgb, texture(set.map, baseUV).level(6.0).rgb, press) : baseSample.rgb;
-  let col = albedo.mul(materialColor).mul(mix(float(1 - macroAmt), float(1 + macroAmt * 0.8), macroV));
+  const albedo: N = press ? mix(mixedAlbedo, texture(set.map, baseUV).level(6.0).rgb, press) : mixedAlbedo;
+  let col = albedo.mul(materialColor).mul(mix(float(1 - macroAmt), float(1 + macroAmt * 0.8), macroV))
+    .mul(mix(float(0.9), float(1.11), broad))
+    .mul(vec3(float(1).add(tintShift), float(1).add(tintShift.mul(0.32)), float(1).sub(tintShift.mul(0.72))));
+  col = mix(col, col.mul(vec3(0.88, 0.86, 0.82)), scuffed.mul(0.23));
+  const strata = o.formation ? deposits(macro, rock ? positionWorld.xz.add(positionWorld.y.mul(vec2(0.21, 0.713))) : wpos,
+    o.detailKind ?? 'grit', sampleH, float(ice ? 0.245 : rock ? 0.559 : natural ? 1 : 0.493)) : null;
+  if (strata) {
+    const cavity = smoothstep(0.12, 0.67, sampleH).mul(0.194).add(0.828);
+    col = col.mul(strata.tone).mul(cavity);
+  }
   const microAmt = bump ? (o.micro ?? 0) : 0;
   const ms = o.microScale ?? [8, 8];
   const microF = float(microAmt).mul(ssInv(52.0, 6.0, dist));
-  const microT = microAmt > 0 ? texture(detailNormalTexture(o.detailKind ?? 'grit'), pUV.mul(vec2(ms[0], ms[1]))) : null;
-  if (microT) col = col.mul(mix(float(1), microT.a.mul(0.54).add(0.73), microF));
+  const localUV = strata ? warpedBase.add(strata.drift.mul(0.073)) : warpedBase;
+  const microT = microAmt > 0 ? texture(detailNormalTexture(o.detailKind ?? 'grit'), localUV.mul(vec2(ms[0], ms[1]))) : null;
+  if (microT) col = col.mul(mix(float(1), microT.a.mul(0.66).add(0.67), microF));
   if (o.vertexColors) col = col.mul(vertexColor());
 
   let triBlend = float(0), ledgeM: N = float(0);
@@ -204,7 +240,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   }
   if (o.strata) col = col.mul(strataTint(o.strata));
   if (o.ledge && o.ledge.amount > 0) {
-    ledgeM = smoothstep(0.46, 0.78, nw.y.add(baseSample.a.sub(0.5).mul(0.28)).add(macroV.sub(0.5).mul(0.2))).mul(o.ledge.amount);
+    ledgeM = smoothstep(0.46, 0.78, nw.y.add(sampleH.sub(0.5).mul(0.28)).add(macroV.sub(0.5).mul(0.2))).mul(o.ledge.amount);
     col = mix(col, color(o.ledge.color).mul(mix(float(0.82), float(1.12), macroV)), ledgeM);
   }
   if (wetAmt > 0) col = col.mul(oneMinus(wetU.mul(0.36 * wetAmt))).mul(mix(float(1), float(0.74), puddle));
@@ -213,18 +249,24 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   // ---- dynamic ground (2026-12-05): veils of sand in the wind; a trough is darker than the ground beside it, a rim lighter ----
   const veil: N = o.drift ? driftVeil(wpos, dist).mul(o.drift.amount) : null;
   if (veil) col = mix(col, color(o.drift!.color), veil.mul(o.drift!.tint ?? DRIFT_TINT));
-  if (relief) col = col.mul(relief.h.mul(SAND_SHADE).add(1.0));
+  if (relief) {
+    // Freshly excavated grains stay visible on the lips, unlike the smoothed bed of the trench.
+    const deposits = (microT ? microT.a : macroV).sub(0.38).mul(relief.crest);
+    col = col.mul(relief.h.mul(SAND_SHADE).add(1.0)).mul(deposits.mul(0.53).add(1));
+  }
   if (o.cloud) col = col.mul(cloudShade(o.cloud));
   mat.colorNode = col;
 
   // ---- NaN-safe, flicker-free normal mapping ----
   if (bump) {
     const ns = o.normalScale ?? 1;
-    const nT = normSample.xyz.mul(2).sub(1);
+    const nT = sampleN.xyz.mul(2).sub(1);
     const detStr = o.detail ?? 0.42;
     let nxy = nT.xy.mul(ns);
     if (detStr > 0.01) {
-      const dT = texture(set.normalMap, pUV.mul(o.detailScale ?? 5.3).add(0.13)).xy.mul(2).sub(1);
+      // A repeated normal from the lane atlas would also repeat the raised kerbs.
+      const detailMap = !scatter && natural ? detailNormalTexture(o.detailKind ?? 'grit') : set.normalMap;
+      const dT = texture(detailMap, localUV.mul(o.detailScale ?? 5.3).add(0.13)).xy.mul(2).sub(1);
       nxy = nxy.add(dT.mul(detStr).mul(ssInv(64.0, 6.0, dist)));
     }
     if (microT) nxy = nxy.add(microT.xy.mul(2).sub(1).mul(microF).mul(0.85));
@@ -236,13 +278,14 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
       n = mix(n, tn, triBlend.mul(0.8));
     }
     if (o.ledge && o.ledge.amount > 0) n = mix(n, vec3(n.x.mul(0.35), n.y.mul(0.35), 1.0), ledgeM.mul(0.65));
-    if (wetAmt > 0) n = mix(n, vec3(ripple, 1.0), puddle);
+    if (ice) n = mix(vec3(0, 0, 1), n, float(0.038).add(oneMinus(smoothstep(0.4, 0.85, sampleH)).mul(0.278)));
+    if (wetAmt > 0) n = mix(n, vec3(ripple, 1.0), smoothstep(0.08, 0.73, puddle));
     if (snowAmt > 0) n = mix(n, vec3(0, 0, 1), snowM.mul(0.78));
     if (veil) n = mix(n, vec3(0, 0, 1), veil.mul(0.55)); // (a veil is smooth: it hides the grain of the ground under it)
     if (press) n = mix(n, vec3(0, 0, 1), press);
     if ((o.glint ?? 0) > 0) {
       const g = glintGrains(wpos, dist);
-      glintM = g.m.mul(o.glint!).mul(oneMinus(puddle)); if (o.glintOn === 'snow') glintM = glintM.mul(snowM);
+      glintM = g.m.mul(o.glint!).mul(oneMinus(puddle)).mul(ice ? 0.035 : 0.52); if (o.glintOn === 'snow') glintM = glintM.mul(snowM);
       n = mix(n, vec3(g.tilt, 1.0), glintM);
     }
     // Modulate UV kept in compact range via baseUV derivatives so high sAcc never loses precision
@@ -252,16 +295,20 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   if (relief) mat.normalNode = normalize((bump ? mat.normalNode : normalView).sub(cameraViewMatrix.mul(vec4(relief.grad.x, 0.0, relief.grad.y, 0.0)).xyz));
 
   // ---- roughness with distance specular anti-aliasing (kills wet/ice/metal horizon strobing) ----
-  let rough: N = normSample.a.mul(materialRoughness);
+  let rough: N = sampleN.a.mul(materialRoughness).mul(mix(float(0.84), float(1.16), broad));
+  if (natural && !ice) rough = max(rough, float(rock ? 0.674 : 0.614).add(strata!.bed.mul(0.17)));
+  if (ice) rough = mix(float(0.075), float(0.365), oneMinus(smoothstep(0.568, 0.918, sampleH)));
+  if (relief) rough = mix(rough, float(0.54), press).add(relief.crest.mul(0.13));
   if (o.ledge && o.ledge.amount > 0) rough = mix(rough, float(o.ledge.rough ?? 0.8), ledgeM);
-  if (wetAmt > 0) rough = mix(rough.mul(oneMinus(wetU.mul(0.5 * wetAmt))), float(0.07), puddle); // glossier wet road + mirror puddles
+  if (wetAmt > 0) rough = mix(rough.mul(oneMinus(wetU.mul(0.5 * wetAmt))), float(0.055), puddle); // glossier wet road + crisp mirror puddles
   if (snowAmt > 0) rough = mix(rough, float(0.65), snowM);
   rough = mix(rough, max(rough, float(0.36)), smoothstep(48.0, 220.0, dist));
   if (glintM) rough = mix(rough, float(GLINT_ROUGH), glintM);
-  mat.roughnessNode = clamp(rough, 0.11, 1.0);
+  if (microT && !ice) rough = rough.add(microT.a.sub(0.5).mul(microF).mul(0.09).mul(oneMinus(puddle)));
+  mat.roughnessNode = clamp(rough, 0.067, 1.0);
 
   // ---- emissive ----
-  if (set.emissiveMap) mat.emissiveNode = texture(set.emissiveMap, pUV).rgb.mul(color(o.emissive ?? '#ffffff')).mul(o.emissiveIntensity ?? 1.6);
+  if (set.emissiveMap) mat.emissiveNode = (sampleSet?.emission ?? texture(set.emissiveMap, pUV).rgb).mul(color(o.emissive ?? '#ffffff')).mul(o.emissiveIntensity ?? 1.6);
 
   // ---- edge-tapered road micro-relief (0 at uv.x=0/1 so road-to-skirt & kerb seams never crack open) ----
   if (o.fade === 'soft') {
@@ -283,6 +330,11 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
     const amp = Math.min(0.08, o.displace! * 0.22);
     const edgeLock = smoothstep(0.0, 0.14, min(uv().x, oneMinus(uv().x)));
     mat.positionNode = positionLocal.add(normalLocal.mul(texture(set.map, baseUV).level(2).a.mul(amp).mul(edgeLock)));
+  }
+  if (o.sand?.lift && o.worldUV) {
+    // The shoulder and road grids share positions. Limit the cut to less than their clearance over the terrain.
+    const lift = o.sand.lift(positionLocal.xz);
+    mat.positionNode = positionLocal.add(vec3(0, max(lift.mul(0.65), float(-0.044)), 0));
   }
   return mat;
 }
@@ -313,14 +365,17 @@ export function caveMaterial(set: TexSet, o: CaveOpts) {
   mat.roughness = 1; mat.metalness = 0; mat.side = THREE.DoubleSide; mat.envMapIntensity = Math.min(1.15, o.envMapIntensity ?? 0.85);
   const pw = positionWorld, k = 1 / o.tile, dist = length(positionView), macro = macroTexture();
   const bw = pow(abs(normalWorldGeometry), vec3(4.0)), w = bw.div(bw.x.add(bw.y).add(bw.z).add(1e-5));
-  const ux = pw.zy.mul(k), uy = pw.xz.mul(k), uz = pw.xy.mul(k);
+  const bend = texture(macro, pw.xz.add(pw.y.mul(vec2(0.681, -0.37))).mul(1 / 77)).rg.sub(0.5);
+  const ux = pw.zy.mul(k).add(bend.mul(0.37)), uy = pw.xz.mul(k).sub(bend.mul(0.47)), uz = pw.xy.mul(k).add(bend.yx.mul(0.57));
   const tri = (t: THREE.Texture): N => texture(t, ux).mul(w.x).add(texture(t, uy).mul(w.y)).add(texture(t, uz).mul(w.z));
 
   const macroAmt = o.macro ?? 0.3;
   const macroV = texture(macro, uy.mul(0.0931).add(pw.y.mul(0.004))).r.mul(0.6).add(texture(macro, uz.mul(0.0217).add(0.37)).g.mul(0.4));
   let col: N = tri(set.map).rgb.mul(mix(float(1 - macroAmt), float(1 + macroAmt * 0.8), macroV));
   if (o.strata) col = col.mul(strataTint(o.strata));
-  mat.colorNode = col;
+  // Cool seepage in recesses and a warmer crust across projecting ledges.
+  const seep = smoothstep(0.48, 0.746, texture(macro, pw.xz.mul(0.042).add(pw.y.mul(0.008))).r.add(bend.x.mul(0.21)));
+  mat.colorNode = col.mul(mix(vec3(1.024, 0.992, 0.969), vec3(0.639, 0.721, 0.784), seep));
 
   // Relief: per projection the slope along (u, v) of the normal map, plus a finer copy of it close to the camera; z carries the roughness.
   const ns = o.normalScale ?? 1, detStr = o.detail ?? 0.5, dFade = ssInv(64.0, 6.0, dist).mul(detStr);
@@ -334,7 +389,7 @@ export function caveMaterial(set: TexSet, o: CaveOpts) {
   const tilt = vec3(0, sX.y, sX.x).mul(w.x).add(vec3(sY.x, 0, sY.y).mul(w.y)).add(vec3(sZ.x, sZ.y, 0).mul(w.z)).mul(ssInv(440.0, 110.0, dist));
   mat.normalNode = normalize(normalize(normalView).add(cameraViewMatrix.mul(vec4(tilt, 0.0)).xyz));
   const rough = sX.z.mul(w.x).add(sY.z.mul(w.y)).add(sZ.z.mul(w.z)).mul(materialRoughness);
-  mat.roughnessNode = clamp(mix(rough, max(rough, float(0.36)), smoothstep(48.0, 220.0, dist)), 0.11, 1.0);
+  mat.roughnessNode = clamp(rough.sub(seep.mul(0.148)), 0.52, 1.0);
 
   let em: N | null = set.emissiveMap ? tri(set.emissiveMap).rgb.mul(color(o.emissive ?? '#ffffff')).mul(o.emissiveIntensity ?? 1.6) : null;
   if (o.light) {

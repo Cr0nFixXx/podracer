@@ -13,7 +13,7 @@ import type { TrackData } from './trackBuilder';
 // TSL typings are stricter than the runtime → loosely typed on purpose (see CLAUDE.md)
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { abs, max, oneMinus, smoothstep, texture, uniform, vec2 } = TSL;
+const { abs, float, max, oneMinus, smoothstep, texture, uniform, vec2 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 
@@ -59,7 +59,9 @@ export function buildWaterDeck(level: number, disp: { dispose: () => void }[]): 
   const ripple = (wxz: N, dist: N) => {
     const uvF: N = wxz.div(size), e = 1 / n;
     const s0: N = texture(tex, uvF), hx: N = texture(tex, uvF.add(vec2(e, 0))).r, hz: N = texture(tex, uvF.add(vec2(0, e))).r, k = fade(wxz, dist);
-    return { grad: vec2(hx.sub(s0.r), hz.sub(s0.r)).mul(toM / cell).mul(k), h: s0.r.sub(128 / 255).mul(toM).mul(k), foam: s0.g.mul(k) };
+    const bx = texture(tex, uvF.sub(vec2(e, 0))).r, bz = texture(tex, uvF.sub(vec2(0, e))).r;
+    const foam = s0.g.add(max(float(0), s0.r.mul(4).sub(hx.add(hz).add(bx).add(bz))).mul(0.28));
+    return { grad: vec2(hx.sub(bx), hz.sub(bz)).mul(toM / (2*cell)).mul(k), h: s0.r.sub(128 / 255).mul(toM).mul(k), foam: foam.mul(k) };
   };
   const lift = (wxz: N, dist: N): N => texture(tex, wxz.div(size)).level(0).r.sub(128 / 255).mul(toM).mul(fade(wxz, dist));
   const dir = new THREE.Vector3();
