@@ -115,7 +115,7 @@ test('cockpit height: the strobe light stays on the visible cockpit, above the p
 });
 
 // ------------------------------------------------------------------ Session 20 / Phase 3: four new racers
-const ARENA_PODS = ['kestrel', 'vanta', 'codex', 'vesper', 'bastion', 'gpt01', 'silex'];
+const ARENA_PODS = ['kestrel', 'vanta', 'codex', 'vesper', 'bastion', 'gpt01', 'silex', 'nautil'];
 const NEW_PODS = ['cyclone', 'halo', 'manta', 'volt', ...ARENA_PODS];
 const podById = (id: string) => { const p = PODS.find(x => x.id === id); if (!p) throw new Error(`pod "${id}" is not in PODS`); return p; };
 test('new racers: each has their own pilot, engine, cockpit and damage model', () => {
@@ -140,7 +140,7 @@ test('new racers: nothing hangs lower than 1.9 m under the pod origin or reaches
   }
 });
 test('new racers: ring wings and rotor hoops stay within 1.85 m of the engine axis', () => {
-  for (const id of ['cyclone', 'halo']) for (const e of podLayout(podById(id)).engines) { const x = engineExtent(e.spec), r = Math.max(x.side, x.bottom); ok(r <= 1.85 + 1e-9, `${id}: ${r.toFixed(3)} m`); }
+  for (const id of ['cyclone', 'halo', 'nautil']) for (const e of podLayout(podById(id)).engines) { const x = engineExtent(e.spec), r = Math.max(x.side, x.bottom); ok(r <= 1.85 + 1e-9, `${id}: ${r.toFixed(3)} m`); }
 });
 test('new racers: the ground clamp is the real cockpit floor (no keel)', () => { for (const id of NEW_PODS) ok(!podLayout(podById(id)).cockpit.keel, id); });
 test('rotors: every close engine has a rotating coloured spinner, including the broken fan', () => {

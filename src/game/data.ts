@@ -15,7 +15,7 @@ export const STAT_LABELS: Record<StatKey, string> = {
 /** The first eight styles are variants of the round turbine builder (podParts.ts); the Session 20 pods have builders of their own
  *  (podEngines.ts): `rotor` open propfan in a guard hoop · `hoop` slim core in a ring wing · `slab` flat plate · `cage` open truss. */
 export type EngineStyle = 'turbine' | 'long' | 'split' | 'heavy' | 'needle' | 'quad' | 'ring' | 'blade' | 'rotor' | 'hoop' | 'slab' | 'cage' | 'sunburst' | 'talon'
-  | 'compressor' | 'scythe' | 'stack' | 'cryofan' | 'triad';
+  | 'compressor' | 'scythe' | 'stack' | 'cryofan' | 'triad' | 'gyre';
 
 export interface PodDef {
   id: string;
@@ -65,6 +65,7 @@ export const PILOTS: PilotDef[] = [
   { id: 'dag', name: 'Dagan Vosch', species: 'Brakkan', head: 'horn', skin: '#af8b6c', skill: 0.77, aggression: 0.88, color: '#ff6043' },
   { id: 'iri', name: 'Iri Kaan', species: 'Synth', head: 'optic', skin: '#809bb2', skill: 0.87, aggression: 0.42, color: '#ff6b26' },
   { id: 'zen', name: 'Zenn Vael', species: 'Veyr', head: 'veil', skin: '#9379ad', skill: 0.92, aggression: 0.68, color: '#bf8afb' },
+  { id: 'tal', name: 'Tala Ruun', species: 'Pelagi', head: 'crest', skin: '#61bfc8', skill: 0.89, aggression: 0.32, color: '#43dfb2' },
 ];
 
 export const PODS: PodDef[] = [
@@ -173,6 +174,11 @@ export const PODS: PodDef[] = [
     id: 'silex', name: 'Silex V3', pilotId: 'zen', desc: 'Drei offene Induktionsschienen je Turbine. Enormer Topspeed, aber wenig Reserve beim Bremsen.',
     stats: { topSpeed: 0.96, accel: 0.81, turn: 0.57, traction: 0.6, airbrake: 0.47, cooling: 0.63, repair: 0.53 },
     colors: ['#6823ac', '#ebc77d', '#deff52'],
+  },
+  {
+    id: 'nautil', name: 'Nautil IX', pilotId: 'tal', desc: 'Ein umgebauter Hafenschlepper von Aquilaris. Senkrechte Feldringe halten die Linie, breite Kufen bremsen hart.',
+    stats: { topSpeed: 0.68, accel: 0.84, turn: 0.82, traction: 0.94, airbrake: 0.96, cooling: 0.49, repair: 0.54 },
+    colors: ['#008b83', '#ffdf94', '#ff505d'],
   },
 ];
 

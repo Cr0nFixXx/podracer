@@ -15,7 +15,7 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 - [x] Repository im Projektroot geklont, `HANDOFF.md` gelesen, Arbeitszweig von `arena` angelegt. Vorherigen Viewer separat gesichert. Die Ausgangsversion hat 19 Racer.
 - [x] GPT-01 als ersten neuen Racer in die Spielarchitektur uebertragen: orange/weisse Gondeln, dunkle Axialverdichter mit blauem Lichtring, Kupferleitungen, Seitenfluegel, Pilotenkapsel und Energiebruecke.
 - [x] Erster eigener Entwurf: Silex V3.
-- [ ] Zweiter eigener Entwurf mit eigener Bauform, Pilot und Schadensmodell.
+- [x] Nautil IX: zweiter eigener Entwurf mit eigener Bauform, Pilot und Schadensmodell.
 - [ ] Zusaetzliche lackierbare Style-Teile im Hangar, inklusive KI, Profil und Pruefungen.
 - [ ] Wetter, Wellen, Schaum, Gischt und physische Reaktion der Wasserflaechen; zaehe Lava mit Kruste; weichere Eisreflexion.
 - [ ] Pruefungen, beide Builds, vollstaendige Dokumentation und letzter Push. Stand mit `git ls-remote origin "refs/heads/$(git branch --show-current)"` mit `git rev-parse HEAD` vergleichen.
@@ -38,3 +38,10 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 - Den vorhandenen Viewer ausserhalb des Projektordners gesichert. `arena` direkt ins Root geklont, HANDOFF.md gelesen und die drei bestaetigten Sicherungscommits des unveraenderten Zweigs `_Codex` bis `5444aa4` per Fast-forward in den neuen Zweig geholt. `arena` selbst bleibt unveraendert.
 - GPT-01 und Silex V3 inklusive Werksbildern sind wieder vorhanden. `npm ci`, Typpruefung, 283 Unit-Checks und der Audit aller 21 Racer bestanden. Der lange Streckenlauf muss beim Abschluss vollstaendig bestaetigt werden.
 - Offen als Naechstes: Racer Nr. 22, danach die Style-Teile. Bei Reset direkt den Arbeitszweig oben klonen, keine fremden Arbeitszweige ersetzen.
+
+## Nautil IX (Racer 22)
+
+- `d430cd7` auf GitHub bestaetigt. Die Pruefung der Wiederherstellung hat auch alle 17 Strecken und den Relay-Test abgeschlossen.
+- `nautil`, Pilotin Tala Ruun: je ein Paar senkrechter Feldringe mit Querachse, Stromschienen und rotem Leuchtkranz pro Gondel. Kurze Kapsel mit Bremskufen, Heckruder, eigene Fahrwerte, drei Schadensstufen, Fernmodell und Werksbild aus dem Spiel (1496 x 1056).
+- Zuerst vier erwartete Fehler ohne den Racer. Danach alle Racer-, Cockpithoehen- und 11 Bruchteiltests, Typpruefung und kompletter Pod-Audit bestanden. Huelle, Form und Messwerte fuer Nautil erzeugt, alte Formen unveraendert. Ultra 91 096 Dreiecke, 107 296 mit Teilen, Fernmodell 692. Vorschau im Browser kontrolliert.
+- Naechster Punkt: neue lackierbare Teile, Kanzeltoenungen, zweistellige Teile-IDs und Hangar-Tests.
