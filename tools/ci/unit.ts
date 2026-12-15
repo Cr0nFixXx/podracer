@@ -1,6 +1,10 @@
 // Headless unit checks for pure game logic (part of `npm run check`). No framework: tiny test / expect helpers.
 // Env: ONLY=<substring> runs only the tests whose name contains it.
 import * as THREE from 'three';
+import { Chassis } from '../../src/game/softBody';
+import { softSkin } from '../../src/game/softSkin';
+import { pilotMotion } from '../../src/game/pilotMotion';
+import { RotorClock } from '../../src/game/rotor';
 import { DIFFICULTIES, PILOTS, PODS, STAT_KEYS, THEMES, TRACKS, type PodDef, type StatKey } from '../../src/game/data';
 import { makeTerrainField, terrainLeafMaker } from '../../src/game/terrain';
 import { engineHeat, envLabel, METHANE, resolveEnvironment, weatherOptionsFor, type TimeOfDay, type WeatherKind } from '../../src/game/environment';
@@ -681,6 +685,57 @@ test('Treffermarke: a ring segment that has broken off gets no mark (Lyss Halo-9
   geo.setDrawRange(0, n); skinPoint(geo, e.off.x, e.off.y, up[0], up[1], e.off.z, e.geo.L * 0.5 + 0.3, v);
   const ang = Math.atan2(Math.abs(v.x - e.off.x), v.y - e.off.y), r = Math.hypot(v.x - e.off.x, v.y - e.off.y);
   ok(!(r > 1.6 && ang > 0.19 && ang < 0.94), `arc gone: the mark is still on it (${r.toFixed(2)} m, ${(ang * 57.3).toFixed(0)}° from the top)`);
+});
+
+test('structure: a local shock is elastic below yield; only the struck bank takes a permanent set', () => {
+  const def = byId('codex');
+  const simulate = (damage: number, fps: number) => {
+    const frame = new Chassis(def); frame.strike(-1, 'side', damage, 0);
+    for (let i = 0; i < fps*2; i++) frame.advance(1/fps, false);
+    return frame;
+  };
+  const small = simulate(1, 60), a = simulate(32, 30), b = simulate(32, 120);
+  eq(small.drag, 0); eq(a.cages[1].version, 0); eq(a.cages[2].version, 0);
+  ok(a.drag > 0 && a.drag < 0.02, 'residual strain contributes drag');
+  eq([...a.cages[0].pos], [...b.cages[0].pos], 'fixed-step result');
+  const c = a.cages[0];
+  ok(c.flank(c.box.x - c.box.rx, c.box.z + 0.2*c.box.rz) < 0, 'contact support did not shrink');
+  const before = a.drag;
+  for (let i = 0; i < 180; i++) a.advance(1/60, true);
+  ok(a.drag < before, 'repair should ease the permanent strain');
+  for (let j = 0; j < 40; j++) { a.strike(-1, 'side', 70, 0); a.advance(0.04, false); }
+  ok(c.delta.every(x => Math.abs(x) < 0.5), 'bounded under repeated impacts');
+});
+test('structure: age, heat and respawn do not silently cross-contaminate the model cache', () => {
+  const def = byId('codex'), p = pod({ def });
+  applyDamage(p, -1, 15, 'heat'); eq(p.structure, undefined);
+  applyDamage(p, -1, 32, 'front'); p.structure!.advance(0.05, false);
+  const a = assembleHero(def, 20, headOf(def)), b = assembleHero(def, 20, headOf(def));
+  const skin = softSkin(a), vertices = (m: typeof a) => m.banks[0].buckets.get('hull')!.attributes.position.array;
+  skin(p.structure); ok(vertices(a).some((x,i) => Math.abs(x - vertices(b)[i]) > 0.01), 'dented skin');
+  const td = buildTrack(TRACKS[0]); p.lastSafeIdx = td.startIdx; p.lastSafePath = 0; p.manualReset = true; respawn(p, td); ok(!!p.structure, 'manual reset keeps damage');
+  respawn(p, td); eq(p.structure, undefined); skin(p.structure);
+  ok(vertices(a).every((x,i) => x === vertices(b)[i]), 'respawn restores exactly the unmodified model');
+  for (const m of [a,b]) m.owned.forEach(g => g.dispose());
+});
+test('structure: steering moves both hands and the head of every pilot, but never the dashboard', () => {
+  for (const def of PODS) {
+    const a = assembleHero(def, 20, headOf(def)), move = pilotMotion(a, 0), changed = new Set<number>();
+    const neutral = [...a.cockpit.values()].map(g => g.attributes.position.array.slice());
+    move(0, 0, 0, 0, 0, 0, 0); move(0.12, 1, 1, 1, 0, 0.12, 0.32);
+    [...a.cockpit.values()].forEach((g, j) => {
+      const pos = g.attributes.position.array;
+      ok(pos.every(Number.isFinite), `finite pose: ${def.id}`);
+      for (let k = 0; k < pos.length; k++) if (Math.abs(pos[k]-neutral[j][k]) > 0.00001) changed.add(-g.attributes.aLiv.getZ(Math.floor(k/3)));
+    });
+    ok(!changed.has(0) && changed.has(2) && changed.has(5) && changed.has(8), `${def.id}: ${[...changed]}`);
+    a.owned.forEach(g => g.dispose());
+  }
+});
+test('structure: the spinner does not jump backwards when lifting off late in a race', () => {
+  const clk = new RotorClock(); clk.step(1001, 1, 0); const a = clk.step(1001.02, 1, 0);
+  const b = clk.step(1001.04, 0, 0);
+  ok(b > 0 && b < a && b > a*0.8, 'continuous RPM'); eq(clk.step(1001.04, 1, 1), 0);
 });
 
 // ------------------------------------------------------------------ saved profile (localStorage)

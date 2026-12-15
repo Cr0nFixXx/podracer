@@ -5,12 +5,25 @@ import { damageModel } from './podDamage';
 import { tuneTiers, type KitSpec } from './podKitParts';
 import type { StatKey } from './data';
 import { LAMP_VERTS } from './podCockpits';
+import { softSkin } from './softSkin';
+import { pilotMotion } from './pilotMotion';
+import type { Chassis } from './softBody';
 import { RotorClock } from './rotor';
 import { COCKPIT_SWAY } from './podDesigns';
 import {
   binderMaterial, cableFlexMaterial, flameMaterial, hullMaterial, podSharedTime,
   sharedOpponentBinderMaterial, sharedOpponentFlameMaterial, sharedOpponentHullMaterial,
   sharedPodMaterials, skinMaterial, suitMaterial, canopyGlass, type FxU, type HullU, petalMaterial, HIT_MARKS } from './podMaterials';
+
+interface Driver { steer: number; roll: number; shake: number; structure?: Chassis }
+
+function rig(model: ReturnType<typeof assembleHero> | ReturnType<typeof assembleRival>, phase: number) {
+  const pose = pilotMotion(model, phase), deform = softSkin(model);
+  return (t: number, throttle: number, boost: number, brake: number, driver?: Driver) => {
+    pose(t, driver?.steer ?? 0, throttle, boost, brake, driver?.roll ?? 0, driver?.shake ?? 0);
+    deform(driver?.structure);
+  };
+}
 
 export interface PodVisual {
   group: THREE.Group;
@@ -21,7 +34,7 @@ export interface PodVisual {
   exhaustLocal: THREE.Vector3[];
   eye: THREE.Vector3;
   hood: THREE.Vector3;
-  update: (t: number, throttle: number, boost: number, airbrake: number, dmgL: number, dmgR: number, heat: number) => void;
+  update: (t: number, throttle: number, boost: number, airbrake: number, dmgL: number, dmgR: number, heat: number, driver?: Driver) => void;
   /** Applies dynamic left/right engine vertical heave & pitch (moves engines, binder & control cables seamlessly!) */
   setEngineMotion: (yL: number, yR: number, pitchL: number, pitchR: number, rollBank: number) => void;
   /** Switches automatic distance LOD & shadow casting on opponent pods (use forceAll=true for shader warmup) */
@@ -120,6 +133,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
   // ==================== SHARED-PIPELINE, ARTICULATED 2-LOD OPPONENT POD ====================
   if (isOpponent) {
     const A = assembleRival(def, seg, pilot.head, colors, opts?.pattern, kit);
+    const animate = rig(A, pilot.skill*27);
     body.position.z = A.bodyZ;
     const oppHull = sharedOpponentHullMaterial(1024);
     const oppFlame = sharedOpponentFlameMaterial();
@@ -196,7 +210,8 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
       for (const b of binderMeshes) { b.m.position.y = b.y + (yL + yR) * 0.5; b.m.rotation.z = Math.atan2(yR - yL, spanX); }
     };
     // rivals: nozzle petals open with boost (shared material, per-mesh userData). `dmgL` / `dmgR` are HEALTH fractions like on the player pod.
-    const update = (t: number, throttle = 0, boost = 0, _airbrake = 0, dmgL = 1, dmgR = 1) => {
+    const update = (t: number, throttle = 0, boost = 0, airbrake = 0, dmgL = 1, dmgR = 1, _heat = 0, driver?: Driver) => {
+      if (nearGrp.visible) animate(t, throttle, boost, airbrake, driver);
       podSharedTime.value = t; oppOpen += (boost - oppOpen) * 0.14;
       if (nearGrp.visible) { // damage look: soot per engine side, weaker and sputtering plumes below 35 % / 15 % health
         const hpMin = Math.min(dmgL, dmgR);
@@ -220,6 +235,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
 
   // ==================== FULL HERO PLAYER / HANGAR POD ====================
   const A = assembleHero(def, seg, pilot.head, kit);
+  const animate = rig(A, pilot.skill*27);
   body.position.z = A.bodyZ;
   const liv = opts?.pattern !== undefined && opts.pattern >= 0 ? opts.pattern : A.layout.livery;
   const hullL = hullMaterial(colors[0], colors[1], colors[2], liv, texSize, fin, opts?.partColor);
@@ -325,8 +341,9 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
   let boostK = 0, flapT = 0, glowH = 0;
   /** flame material: time, colour (`hc`) and power – called per frame, so no array is built for the four of them */
   const setFx = (m: THREE.Material, t: number, power: number) => { const u = m.userData.u as FxU; u.uTime.value = t; u.uColor.value.copy(hc); u.uPower.value = power; };
-  const update = (t: number, throttle: number, boost: number, airbrake: number, dmgL: number, dmgR: number, heat: number) => {
+  const update = (t: number, throttle: number, boost: number, airbrake: number, dmgL: number, dmgR: number, heat: number, driver?: Driver) => {
     podSharedTime.value = t;
+    animate(t, throttle, boost, airbrake, driver);
     const fl = 0.35 + throttle * 0.75 + boost * 0.8;
     const spL = dmgL < 0.15 ? 0.35 + 0.55 * Math.abs(Math.sin(t * 41)) : 1;
     const spR = dmgR < 0.15 ? 0.35 + 0.55 * Math.abs(Math.sin(t * 47 + 1)) : 1;

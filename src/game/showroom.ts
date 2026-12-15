@@ -1,4 +1,5 @@
 import * as T from 'three/webgpu';
+import { Chassis } from './softBody';
 import { PODS } from './data';
 import { damageModel, partsDue } from './podDamage';
 import { podEnvelope } from './podDesigns';
@@ -75,6 +76,16 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
   shadows.add(...patches); scene.add(shadows);
   const binder = new T.PointLight(0x7bc4ff, 7.4, 5, 1.64);
   let pod: PodVisual | undefined, id = '', health = 100, length = 17, pts: Float32Array = new Float32Array(0);
+  const driver = { steer: 0, roll: 0, shake: 0, structure: undefined as Chassis | undefined };
+  const previewDamage = () => {
+    driver.structure = undefined;
+    if (!pod || health >= 100) return;
+    const frame = new Chassis(PODS.find(def => def.id === id)!);
+    frame.strike(-1, 'side', (100-health)*0.48, 0);
+    frame.strike(1, 'front', 0, (100-health)*0.414);
+    for (let i = 0; i < 12; i++) frame.advance(1/120, false);
+    driver.structure = frame;
+  };
   let activate: (() => void) | undefined;
   let width = 0, height = 0, dragging = false, lastX = 0, lastY = 0, lastInput = 0, zoom = 1;
   const startAngle = outside ? -0.685 : -0.783;
@@ -110,7 +121,9 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
     pod.group.position.y = Math.sin(t * 1.65) * 0.068;
     const sw = Math.sin(t * 1.2) * 0.092;
     pod.setEngineMotion(sw, -sw, 0, 0, 0); binder.intensity = 8.8 + Math.sin(31 * t) * 1.45;
-    pod.update(t, 0.36, 0, 0, health / 100, health / 100, 0.057);
+    driver.steer = 0.43*Math.sin(t*1.49);
+    driver.roll = sw;
+    pod.update(t, 0.36, 0, 0, health / 100, health / 100, 0.057, driver);
   };
   const loop = (now: number) => {
     if (disposed) return;
@@ -182,7 +195,7 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
       const def = PODS.find(d => d.id === id)!;
       const env = podEnvelope(def); length = env.length;
       pod = buildPodModel(def, look.colors, 3, 1024, false, look);
-      pts = framePoints(pod);
+      pts = framePoints(pod); previewDamage();
       const z = (env.engL.frontZ + env.engL.backZ) / 2;
       binder.color.set(look.colors[2]); binder.position.set(0, 0.63, z + 1.4); pod.group.add(binder);
       scene.add(pod.group); pod.setParts(partsDue(damageModel(id), health, health));
@@ -209,7 +222,8 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
     },
     damage(hp: number) {
       health = hp; if (hp !== 100) activate?.();
-      if (pod) pod.setParts(partsDue(damageModel(id), hp, hp)); dirty = true;
+      if (pod) { pod.setParts(partsDue(damageModel(id), hp, hp)); previewDamage(); }
+      dirty = true;
     },
     dispose() {
       disposed = true; events.abort(); cancelAnimationFrame(raf); observer.disconnect();

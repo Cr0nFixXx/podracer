@@ -3,6 +3,7 @@ import type { PilotDef, PodDef, StatKey } from './data';
 import { DS, TUNNEL_SHOULDER, ZG_AXIS, boulderState, tunnelCeiling, bridgeSwing, frameAt, gateDrop, nearestGlobal, nearestOnPath, roadSurfaceAt, rotorAngle, tunnelProfile, zgRockAt, type Obstacle, type Path, type Sample, type SetPiece, type TrackData } from './trackBuilder';
 export { ZG_AXIS };
 import type { PodVisual } from './podModel';
+import { Chassis } from './softBody';
 import { COCKPIT_SWAY, podCollision, podEnvelope, type PodEnvelope } from './podDesigns';
 import { STAMP_EVERY, TRENCH_GRIP, TRENCH_VMAX } from './snowField';
 import { surfaceOf } from './surfaces';
@@ -38,6 +39,7 @@ export interface PodState {
   /** Session 20: lost Bruchteile (bit i = part i of the racer's Schadensmodell is gone) and the handling multipliers that follow
    *  from them (undefined = intact). Both change only in `applyDamage` (a part breaks) and `respawn` (all parts return). */
   parts?: number; fx?: PodFx;
+  structure?: Chassis;
   /** 2026-11-23, reset key: the pod is off the track because the player asked for it (`manualReset`) – `respawn` then repairs nothing;
    *  seconds until the key works again. */
   manualReset?: boolean; resetCd?: number;
@@ -175,12 +177,17 @@ export function vaultOver(td: TrackData, path: Path, idx: number, pts: Float32Ar
   }
   return over;
 }
-export function applyDamage(p: PodState, side: number | 'both', amount: number, zone: DamageZone) {
+export function applyDamage(p: PodState, side: number | 'both', amount: number, zone: DamageZone, wx?: number, wz?: number) {
   const m = DAMAGE_RULES.armor || DAMAGE_RULES.parts ? damageModel(p.def.id) : null;
   let aL = side === 'both' || side < 0 ? amount : side > 0 ? 0 : amount * 0.5;
   let aR = side === 'both' || side > 0 ? amount : side < 0 ? 0 : amount * 0.5;
   if (m && DAMAGE_RULES.armor) { const mask = p.parts ?? 0; aL *= zoneFactor(m, mask, -1, zone); aR *= zoneFactor(m, mask, 1, zone); }
   p.hpL -= aL; p.hpR -= aR;
+  if (amount > 0.1 && zone !== 'heat' && m && !p.remote) {
+    const frame = p.structure ??= new Chassis(p.def);
+    const point = wx !== undefined && wz !== undefined ? worldToBody(p, frame.bodyZ, new THREE.Vector3(wx, p.pos.y, wz)) : undefined;
+    frame.strike(side, zone, aL, aR, point);
+  }
   if (!m || !DAMAGE_RULES.parts || p.hpL <= 0 || p.hpR <= 0) return; // (a pod about to explode loses everything at once: no single parts)
   const due = partsDue(m, p.hpL, p.hpR) & ~(p.parts ?? 0);
   if (!due) return;
@@ -266,6 +273,7 @@ export function stepPod(p: PodState, td: TrackData, dt: number, time: number, gr
   const P = podParams(p);
   const inp = p.input;
   if (p.dead > 0) return;
+  if (!frozen) p.structure?.advance(dt, inp.repair);
   // Session 20: the ground under the pod changes the handling – for the player and the rivals alike (surfaces.ts). Airborne and
   // in zero-G only the heat factor applies (the hot air over a lava lake, the cold over ice).
   const SF = surfaceOf(td.paths[p.path]?.samples[p.idx]?.surf), onSurf = p.grounded && !p.zeroG;
@@ -383,6 +391,7 @@ export function stepPod(p: PodState, td: TrackData, dt: number, time: number, gr
 
   // thrust
   let vmaxE = P.vmax * sfVmax * (0.72 + 0.28 * hp) * (p.boosting ? 1.32 : 1) * (p.repairing ? 0.55 : 1) * (p.zeroG ? 1.28 : 1); // Session 16: zero-G = no drag → faster
+  if (p.structure) vmaxE *= 1 - p.structure.drag;
   if (p.isPlayer === false && p.ai) vmaxE *= p.ai.speedF * p.ai.rubber;
   if (!frozen) {
     if (inp.throttle > 0) {
@@ -544,7 +553,15 @@ export function stepPod(p: PodState, td: TrackData, dt: number, time: number, gr
       const cs = path.samples[nearestOnPath(path, wx, wz, p.idx, 8, 8)];
       if (cs.gap) continue;
       const lat = (wx - cs.x) * cs.rx + (wz - cs.z) * cs.rz; const sg = lat >= 0 ? 1 : -1;
-      const pen = Math.abs(lat) + c.r - (sg > 0 ? cs.wallR : cs.wallL);
+      // Change the support radius only at the struck slice. Factory collision
+      // circles are shared by other drivers and must stay immutable.
+      let support = c.r;
+      if (p.structure) {
+        const box = p.structure.cages[c.side < 0 ? 0 : c.side > 0 ? 1 : 2];
+        const normalX = sg*(cs.rx*cy - cs.rz*sy);
+        support += Math.abs(normalX)*box.flank(c.x + normalX*c.r, c.z-p.structure.bodyZ);
+      }
+      const pen = Math.abs(lat) + support - (sg > 0 ? cs.wallR : cs.wallL);
       if (pen > best) {
         best = pen; nx = -cs.rx * sg; nz = -cs.rz * sg; hx = wx - nx * c.r; hz = wz - nz * c.r; side = c.side;
         const hW = sg > 0 ? cs.hR : cs.hL, rock = hW > 0 && !!(sg > 0 ? cs.rockR : cs.rockL), cliff = hW > 0 && !rock;
@@ -568,7 +585,7 @@ export function stepPod(p: PodState, td: TrackData, dt: number, time: number, gr
         if (vt > 4 && p.invuln <= 0 && !(wc.wCd! > 0)) {
           wc.wCd = 0.2;
           const dmg = Math.min(28, Math.max(0, vt - 9) * 0.7 * P.sturdy);
-          applyDamage(p, side, dmg, zone);
+          applyDamage(p, side, dmg, zone, hx, hz);
           p.shake = Math.min(1, p.shake + vt * 0.02);
           p.events.push({ type: 'wall', strength: vt, x: hx, y: p.pos.y, z: hz, nx, nz });
         }
@@ -798,7 +815,7 @@ function collideObstacle(p: PodState, o: Obstacle, sturdy: number, floating = fa
     const vn = p.vel.x * nx + p.vel.z * nz;
     // Session 14: small rocks and cargo crates shatter when hit at speed – the pod ploughs through and pays with a little hull damage
     if (o.breakable && vn < -5 && Math.hypot(p.vel.x, p.vel.z) > 38) {
-      if (p.invuln <= 0) { const dmg = (4 + o.r * 2.6) * sturdy * (p.isPlayer ? 1 : 0.6); applyDamage(p, c.side, dmg, hitZone(p, nx, nz)); }
+      if (p.invuln <= 0) { const dmg = (4 + o.r * 2.6) * sturdy * (p.isPlayer ? 1 : 0.6); applyDamage(p, c.side, dmg, hitZone(p, nx, nz), o.x + nx*o.r, o.z + nz*o.r); }
       p.vel.x *= 0.93; p.vel.z *= 0.93; p.shake = Math.min(1, p.shake + 0.35);
       p.events.push({ type: 'break', strength: o.r, x: o.x, y: o.y, z: o.z, nx, nz, ref: o });
       o.broken = true; o.x = 1e9; o.z = 1e9; o.lat = 1e6; // moved out of the world: every other system (AI lanes, collisions) ignores it from now on
@@ -812,7 +829,7 @@ function collideObstacle(p: PodState, o: Obstacle, sturdy: number, floating = fa
       if (p.invuln <= 0 && !(pc.obCd! > 0)) {
         pc.obCd = 0.35;
         const dmg = Math.min(38, Math.max(0, -vn - 6) * 0.9 * sturdy) * (p.isPlayer ? 1 : 0.45);
-        applyDamage(p, c.side, dmg, hitZone(p, nx, nz));
+        applyDamage(p, c.side, dmg, hitZone(p, nx, nz), o.x + nx*o.r, o.z + nz*o.r);
         p.shake = Math.min(1, p.shake + 0.5);
         p.events.push({ type: 'obstacle', strength: -vn, x: o.x + nx * o.r, y: p.pos.y, z: o.z + nz * o.r, nx, nz });
       }
@@ -827,7 +844,7 @@ function collideSetPieces(p: PodState, td: TrackData, time: number, sturdy: numb
     if (p.invuln > 0) return;
     const hp = p as unknown as { spHit?: number }; if (time - (hp.spHit ?? -9) < 0.7) return; hp.spHit = time;
     if (!p.isPlayer) dmg *= 0.45;
-    applyDamage(p, side, dmg, zone ?? hitZone(p, nx, nz));
+    applyDamage(p, side, dmg, zone ?? hitZone(p, nx, nz), x, z);
     p.shake = Math.min(1, p.shake + 0.45); p.events.push({ type: 'obstacle', strength, x, y: p.pos.y, z, nx, nz });
   };
   for (const sp of td.setPieces) {
@@ -962,7 +979,7 @@ export function respawn(p: PodState, td: TrackData) {
   p.vel.set(s.tx * 35, 0, s.tz * 35);
   if (!keep) {
     p.hpL = Math.max(p.hpL, 55); p.hpR = Math.max(p.hpR, 55); p.heat = 0; p.overheat = false; p.overT = 0;
-    p.parts = 0; p.fx = undefined; // every Bruchteil is back (ADR 0001: parts return only here)
+    p.parts = 0; p.fx = undefined; p.structure = undefined; // every Bruchteil is back (ADR 0001: parts return only here)
   }
   p.dead = 0; p.invuln = 2.2; p.grounded = false; p.groundY = s.y; p.prevGroundY = s.y;
 }
