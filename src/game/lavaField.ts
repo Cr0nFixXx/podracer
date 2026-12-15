@@ -108,11 +108,21 @@ export class LavaField {
     const top = this.top = Math.max(1, this.top - 2), bottom = this.bottom = Math.min(n - 2, this.bottom + 2);
     // Staggered pressure gradient and viscous drag: cooler material moves less easily.
     for (let z = top; z <= bottom; z++) for (let i = z * n + left, end = z * n + right; i <= end; i++) {
-      const drag = 1 - DT * (2.5 - 1.36 * hot[i]);
-      const ux = vx[i] * (1 - 4 * spread) + (vx[i - 1] + vx[i + 1] + vx[i - n] + vx[i + n]) * spread;
-      const uz = vz[i] * (1 - 4 * spread) + (vz[i - 1] + vz[i + 1] + vz[i - n] + vz[i + n]) * spread;
-      nextX[i] = bound((ux + gravity * (h[i] - h[i + 1])) * drag, MAX_V);
-      nextZ[i] = bound((uz + gravity * (h[i] - h[i + n])) * drag, MAX_V);
+      // Shear-thinning melt: a cold film resists motion until pressure or
+      // shear breaks the crust open. Upwind flux transports momentum, too.
+      const x = vx[i], w = vz[i], cold = (1 - hot[i])**2;
+      const shear = (Math.abs(x-vx[i-n]) + Math.abs(w-vz[i-1]))/this.cell;
+      const viscosity = spread*(0.42 + 1.83*cold/(1 + shear));
+      const drag = 1 - DT*(1.15 + 1.94*cold);
+      const j = x > 0 ? i-1 : i+1, l = w > 0 ? i-n : i+n;
+      const ux = x + (vx[i-1]+vx[i+1]+vx[i-n]+vx[i+n]-4*x)*viscosity
+        + k*(Math.abs(x)*(vx[j]-x)+Math.abs(w)*(vx[l]-x));
+      const uz = w + (vz[i-1]+vz[i+1]+vz[i-n]+vz[i+n]-4*w)*viscosity
+        + k*(Math.abs(x)*(vz[j]-w)+Math.abs(w)*(vz[l]-w));
+      const px = (ux + gravity*(h[i]-h[i+1]))*drag, pz = (uz + gravity*(h[i]-h[i+n]))*drag;
+      const yieldFactor = Math.max(0, 1 - 0.086*DT*cold / (Math.sqrt(px*px+pz*pz) + 1e-6));
+      nextX[i] = bound(px*yieldFactor, MAX_V);
+      nextZ[i] = bound(pz*yieldFactor, MAX_V);
     }
     // Continuity, then upwind transport of the torn crust with the melt. No read ever crosses a window edge.
     for (let z = top; z <= bottom; z++) for (let i = z * n + left, end = z * n + right; i <= end; i++) {
@@ -122,7 +132,9 @@ export class LavaField {
       const zVel = (nextZ[i] + nextZ[i - n]) * 0.5 + 0.24;
       const t = hot[i], adv = Math.abs(x) * (hot[x < 0 ? i + 1 : i - 1] - t) + Math.abs(zVel) * (hot[zVel < 0 ? i + n : i - n] - t);
       const diffusion = (hot[i - 1] + hot[i + 1] + hot[i - n] + hot[i + n] - 4 * t) * spread * 0.58;
-      nextHeat[i] = Math.max(0, (t + k * adv + diffusion) * 0.988 - 0.00032);
+      const radiativeLoss = DT*(0.39*t + 0.53*t**4);
+      const fissure = Math.min(0.27, Math.max(0, out-0.12)*0.46);
+      nextHeat[i] = Math.min(1, Math.max(0, t + k*adv + diffusion - radiativeLoss - 0.00032 + fissure*DT));
     }
     this.vx = nextX; this.vz = nextZ; this.hot = nextHeat;
     this.nextX = vx; this.nextZ = vz; this.nextHeat = hot;

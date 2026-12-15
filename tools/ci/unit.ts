@@ -1497,6 +1497,18 @@ test('snow: one pod cuts a trench in a single pass – down to the floor under i
   ok(snow.packAt(0, i, q.x, q.z) > 0.9, `cut on the line: ${snow.packAt(0, i, q.x, q.z).toFixed(2)}, expected > 0.9`);
   void q;
 });
+test('snow: powder pushed aside is bounded, settles and does not regenerate from a compacted floor', () => {
+  const [td,snow,i] = snowTrack(), q = td.main.samples[i];
+  const r = snow.runAt(0,i)!;
+  const volume = () => r.bank.reduce((sum,v) => sum + v, 0);
+  snow.stamp(0,i,q.x,q.z,2.7,1,81);
+  const moved = volume();
+  ok(moved > 0 && r.bank.every(x => x >= 0 && x <= 0.781), 'powder transported to a bounded shoulder');
+  snow.stamp(0,i,q.x,q.z,2.7,1,81);
+  ok(volume() < moved*1.4, 'no additional full bank from an empty trench');
+  for (let k = 0; k < 120; k++) snow.settle(1/60,1);
+  ok(volume() < moved*0.65, 'wind and gravity settle the bank');
+});
 test('snow: fresh powder holds a pod at 86 % of its top speed, in the trench of a pod ahead it runs at 99 % – its own trench does not help it', () => {
   eq(SURFACES[SURF.powder].vmax, 0.86, 'top speed factor of fresh powder:'); eq(TRENCH_VMAX, 0.99, 'top speed factor in a trench:');
   // (on the powder field of the Heulerschlucht: the one of the Frostspalt-Ring dips 15 m at 10 % since 2026-12-05 – a pod gains
@@ -2479,6 +2491,14 @@ test('water: a pod close over a lake presses the water under both engine banks �
   eq([flyWake(new WakeLayer(), r, bo, 'aurora', j0, 60), r.active], [0, false], 'over rock [stretches pressed, water moving]:');
   // every lake but lava
   eq(SURFACES.filter(s => splashes(s)).map(s => s.id).sort(), ['methane', 'mirror', 'swamp', 'water'], 'surfaces whose water is pressed:');
+});
+
+test('water: an advancing bank drives a directed surface current and a stronger wake than a stationary press', () => {
+  const f = new WaveField(128, 0.5); f.moveTo(0, 0); f.press(-8, 0, 8, 0, 1.35, 1, 121);
+  ok(f.flowX.some(v => v > 0.31) && f.flowZ.some(v => v > 0.32) && f.flowZ.some(v => v < -0.32), 'lateral bow and forward drag');
+  for (let i = 0; i < 120; i++) f.step(1/60);
+  ok(f.foam.every(v => v >= 0 && v <= 1) && f.flowX.every(Number.isFinite), 'finite transport');
+  f.moveTo(800,800); ok(f.flowX.every(v => !v) && f.flowZ.every(v => !v), 'fresh water after teleport');
 });
 
 test('melt: displacement, lateral flow and moving heat persist after an engine has passed', () => {

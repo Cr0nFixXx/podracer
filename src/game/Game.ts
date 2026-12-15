@@ -674,6 +674,7 @@ export class Game {
     }
 
     for (const v of this.views) if (v.shown) this.withView(v, () => this.updateCamera(dt));
+    if (!frozen) this.td.snow?.settle(dt, this.env.wind);
     this.updateVisuals(dt);
     this.updateLights(); this.updateShields(dt);
     this.particles.update(dt, this.camera.position, this.clock); this.debris.update(dt); this.scrap.update(dt);

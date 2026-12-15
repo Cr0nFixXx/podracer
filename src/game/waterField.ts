@@ -71,6 +71,9 @@ const clump = (cx: number, cz: number) => FOAM_LEAST + (1 - FOAM_LEAST) * ((((cx
 const toByte = (v: number) => { const b = 128 + Math.round(v * (127 / WAVE_RANGE)); return b < 1 ? 1 : b > 255 ? 255 : b; };
 
 export class WaveField {
+  // Local surface currents transport foam independently of wave phase.
+  readonly flowX: Float32Array; readonly flowZ: Float32Array;
+  private readonly transported: Float32Array;
   readonly n: number; readonly cell: number; /** width of the window, metres */ readonly size: number;
   /** metres above (+) or below (−) the level of the lake · metres per second upwards · foam (0 … 1), n × n each */
   readonly h: Float32Array; readonly v: Float32Array; readonly foam: Float32Array;
@@ -84,6 +87,7 @@ export class WaveField {
   private bx0 = 0; private bx1 = -1; private bz0 = 0; private bz1 = -1;
   private readonly v2: Float32Array; private readonly sponge: Float32Array;
   constructor(n: number, cell: number) {
+    this.flowX = new Float32Array(n*n); this.flowZ = new Float32Array(n*n); this.transported = new Float32Array(n*n);
     this.n = n; this.cell = cell; this.size = n * cell;
     this.h = new Float32Array(n * n); this.v = new Float32Array(n * n); this.v2 = new Float32Array(n * n); this.foam = new Float32Array(n * n);
     this.bytes = new Uint8Array(n * n * 2); for (let i = 0; i < n * n; i++) this.bytes[i * 2] = 128;
@@ -96,7 +100,7 @@ export class WaveField {
   /** Is anything moving, or is there foam? A level lake costs nothing. */
   get active() { return this.bx1 >= this.bx0; }
 
-  private level(i: number) { this.h[i] = 0; this.v[i] = 0; this.foam[i] = 0; this.bytes[i * 2] = 128; this.bytes[i * 2 + 1] = 0; }
+  private level(i: number) { this.flowX[i] = this.flowZ[i] = 0; this.h[i] = 0; this.v[i] = 0; this.foam[i] = 0; this.bytes[i * 2] = 128; this.bytes[i * 2 + 1] = 0; }
   /** Centres the window on (x, z), in steps of WAVE_SNAP metres. Water that enters is level. Returns whether the window moved. */
   moveTo(x: number, z: number): boolean {
     const { n, cell, size } = this, step = WAVE_SNAP / cell;
@@ -105,6 +109,7 @@ export class WaveField {
     const dx = tx - this.ox, dz = tz - this.oz;
     this.ox = tx; this.oz = tz; this.dirty = true;
     if (!(Math.abs(dx) < n && Math.abs(dz) < n)) {
+      this.flowX.fill(0); this.flowZ.fill(0);
       this.h.fill(0); this.v.fill(0); this.foam.fill(0); for (let i = 0; i < n * n; i++) { this.bytes[i * 2] = 128; this.bytes[i * 2 + 1] = 0; }
       this.bx1 = this.bz1 = -1; this.bx0 = this.bz0 = 0; return true;
     }
@@ -124,7 +129,7 @@ export class WaveField {
    *  each side, and foam where the water is churned. `k` (0 … 1) scales all three – a pod that flies higher presses less. The water
    *  is held down, not pushed: a dimple is never made shallower and a bow wave never fills one, so a pod that hovers on the spot
    *  does not pump the lake up. Only cells inside the window are touched. Returns the cells changed. */
-  press(x0: number, z0: number, x1: number, z1: number, hw: number, k = 1): number {
+  press(x0: number, z0: number, x1: number, z1: number, hw: number, k = 1, speed = 0): number {
     if (!(k > 0) || !(hw > 0) || Number.isNaN(this.ox)) return 0;
     const { n, cell, h, v, foam, bytes } = this, rw = waveRim(hw), reach = hw + rw;
     const cx0 = Math.max(this.ox + 1, Math.floor((Math.min(x0, x1) - reach) / cell)), cx1 = Math.min(this.ox + n - 2, Math.floor((Math.max(x0, x1) + reach) / cell));
@@ -132,6 +137,7 @@ export class WaveField {
     if (cx0 > cx1 || cz0 > cz1) return 0;
     // (the store holds 32-bit numbers: what is compared with it is rounded the same way, or pressing twice would change it twice)
     const dx = x1 - x0, dz = z1 - z0, L2 = dx * dx + dz * dz, D = WAVE_DEPTH * k, R = WAVE_RIM * k, kf = Math.fround(k);
+    const advance = L2 > 1e-7 ? 1 / Math.sqrt(L2) : 0;
     let changed = 0;
     for (let cz = cz0; cz <= cz1; cz++) {
       const pz = (cz + 0.5) * cell - z0, row = mod(cz, n) * n;
@@ -151,6 +157,15 @@ export class WaveField {
           if (tf > nf) nf = tf;
         }
         if (nh === was && nf === wasF) continue;
+        if (advance && speed > 0) {
+          // The new bow displaces a sheet outwards. Repeated stamps on an
+          // already depressed cell cannot continually accelerate the water.
+          const j = Math.min(1, Math.abs(nh-was)*4) * Math.min(1.33, speed/106);
+          const out = 2.54 / Math.max(0.34, d);
+          this.flowX[i] += (ex*out + dx*advance*0.91 - this.flowX[i])*j*0.72;
+          this.flowZ[i] += (ez*out + dz*advance*0.91 - this.flowZ[i])*j*0.72;
+          if (d >= hw) v[i] = Math.max(v[i], 0.71*j);
+        }
         h[i] = nh; foam[i] = nf; bytes[i * 2] = toByte(nh); bytes[i * 2 + 1] = Math.round(nf * 255); changed++;
       }
     }
@@ -173,6 +188,8 @@ export class WaveField {
   }
   private solve(tau: number) {
     const { n, cell, h, v, v2, foam, bytes, sponge } = this;
+    const { flowX, flowZ, transported } = this;
+    const drag = Math.exp(-1.58*tau), slope = 1.66*tau/cell;
     const K = (WAVE_SPEED * WAVE_SPEED * tau) / (cell * cell), S = (VISCOSITY * tau) / (cell * cell), M = WAVE_RING * WAVE_RING * tau, damp = Math.exp((-2 * tau) / WAVE_CALM);
     const sink = FLOOR * tau, fadeA = FOAM_FAST * tau, fadeB = FOAM_SLOW * tau, tinyH = WAVE_RANGE / 1016, top = WAVE_RANGE * 0.98;
     // a wave reaches one cell further in a step at most
@@ -184,7 +201,17 @@ export class WaveField {
       for (let wx = x0; wx <= x1; wx++) {
         let c = cBase + wx; if (c >= n) c -= n;
         const i = o + c, l = o + (c === 0 ? n - 1 : c - 1), q = o + (c + 1 === n ? 0 : c + 1), hh = h[i], vv = v[i];
-        v2[i] = (vv + K * (h[l] + h[q] + h[up + c] + h[dn + c] - 4 * hh) - M * hh + S * (v[l] + v[q] + v[up + c] + v[dn + c] - 4 * vv)) * sz * sponge[wx];
+        // Nine-point Laplacian reduces axis-aligned ringing on diagonal wakes.
+        const axial = h[l] + h[q] + h[up+c] + h[dn+c] - 4*hh;
+        const diagonals = h[up+l-o] + h[up+q-o] + h[dn+l-o] + h[dn+q-o] - 4*hh;
+        const lap = (4*axial + diagonals)/6;
+        v2[i] = (vv + K*lap - M*hh + S*(v[l] + v[q] + v[up+c] + v[dn+c] - 4*vv))*sz*sponge[wx];
+        const u = flowX[i] = Math.max(-3.8, Math.min(3.8, (flowX[i] + (h[l]-h[q])*slope)*drag));
+        const w = flowZ[i] = Math.max(-3.8, Math.min(3.8, (flowZ[i] + (h[dn+c]-h[up+c])*slope)*drag));
+        const f = foam[i], cfl = Math.min(tau / cell, 0.93/(Math.abs(u)+Math.abs(w)+1e-5));
+        const transport = Math.abs(u)*(foam[u > 0 ? l : q]-f) + Math.abs(w)*(foam[(w > 0 ? dn : up)+c]-f);
+        const breaker = Math.max(0, -lap-0.224) * Math.max(0, v2[i]-0.64);
+        transported[i] = Math.min(1, f + transport*cfl + breaker*tau*2.2);
       }
     }
     let nx0 = n, nx1 = -1, nz0 = n, nz1 = -1, changed = false;
@@ -193,13 +220,14 @@ export class WaveField {
       const o = r * n;
       for (let wx = x0; wx <= x1; wx++) {
         let c = cBase + wx; if (c >= n) c -= n;
-        const i = o + c; let nv = v2[i], nh = h[i] + nv * tau, nf = foam[i];
+        const i = o + c; let nv = v2[i], nh = h[i] + nv * tau, nf = transported[i];
         nh = nh > sink ? nh - sink : nh < -sink ? nh + sink : 0;
         if (nh > BREAK) { nh = BREAK + (nh - BREAK) * 0.5; nv *= 0.5; if (nf < 0.7) nf = 0.7; } else if (nh < -BREAK) { nh = -BREAK + (nh + BREAK) * 0.5; nv *= 0.5; }
         if (nh > top) { nh = top; nv = 0; } else if (nh < -top) { nh = -top; nv = 0; }
         if (nh < tinyH && nh > -tinyH && nv < FLOOR && nv > -FLOOR) nh = nv = 0;
         if (nf > 0) { nf -= nf * fadeA + fadeB; if (nf < 0) nf = 0; }
         h[i] = nh; v[i] = nv; foam[i] = nf;
+        if (nh === 0 && nv === 0 && nf === 0) flowX[i] = flowZ[i] = 0;
         const b = toByte(nh), bf = Math.round(nf * 255);
         if (bytes[i * 2] !== b) { bytes[i * 2] = b; changed = true; }
         if (bytes[i * 2 + 1] !== bf) { bytes[i * 2 + 1] = bf; changed = true; }
@@ -246,7 +274,7 @@ export class WakeLayer {
         const cx = p.pos.x + e.x * dz + zc * dx, cz = p.pos.z - e.x * dx + zc * dz;
         const joined = L.on && (cx - L.x) ** 2 + (cz - L.z) ** 2 < WAKE_JUMP * WAKE_JUMP;
         const power = molten ? (p.boosting ? 1.22 : 0.5 + Math.min(sp, 110) / 220) : 1;
-        if (field.press(joined ? L.x : cx, joined ? L.z : cz, cx, cz, hw, k * power)) n++;
+        if (field.press(joined ? L.x : cx, joined ? L.z : cz, cx, cz, hw, k * power, sp * (p.boosting ? 1.25 : 1))) n++;
         L.on = true; L.x = cx; L.z = cz;
       }
     }

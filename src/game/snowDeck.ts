@@ -1,14 +1,11 @@
 // ===== The powder snow as a real layer of drifts, 1 to 3 m deep, with the trenches the pods cut through it =====
 // 2026-11-23 (user: "viel höherer Schnee, richtig 3D"; the step before, 2026-11-22: 0.58 m with pressed trails).
-// One grid mesh per powder run (snowField.ts), lying on the road and reaching a little beyond its edges. Both cell arrays of the run
-// go into ONE two-channel texture: R = how much is cut away (changes), G = height of the drift (fixed). The vertex shader lifts the
-// mesh to the height the snow has now – exactly `SnowField.heightAt` – and throws a shoulder up beside a fresh cut; the fragment
-// shader takes the slope from the same texture (the walls of a trench stay crisp between the vertices) and shades fresh snow, cut
-// faces and the floor of a trench differently. The texture is uploaded again whenever a pod has cut (`update`).
+// One grid per powder run. RGBA stores cut, fresh depth and displaced bank height.
+// The same displaced heights feed vertex positions and central-difference normals.
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { DS } from './trackBuilder';
-import { SNOW_CELL, SNOW_FLOOR, SNOW_MAX, SNOW_SUB, type SnowField } from './snowField';
+import { PILE_LIMIT, SNOW_CELL, SNOW_FLOOR, SNOW_MAX, SNOW_SUB, type SnowField } from './snowField';
 import { macroTexture } from './textures';
 import { DRIFT_SNOW, driftVeil } from './terrainMaterial';
 
@@ -19,19 +16,18 @@ const { attribute, clamp, cos, float, length, max, min, mix, normalize, position
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 
-/** height of the shoulder thrown up beside a cut, as a share of the snow that stood there (at most SNOW_RIM_MAX metres) */
-export const SNOW_RIM = 0.34, SNOW_RIM_MAX = 0.8;
-
 export interface SnowDeck { /** uploads the snow field where pods have cut since the last call */ update: () => void }
 
 /** `drift` (graphics setting `surfaceSim` > 0): the wind drives veils of loose snow over the drifts (terrainMaterial.ts → `driftVeil`). */
 export function buildSnowDeck(snow: SnowField, geoQ: number, group: THREE.Group, disp: { dispose: () => void }[], drift = false): SnowDeck {
-  const texs: { tex: THREE.DataTexture; img: Uint8Array; run: { data: Uint8Array; dirty: boolean } }[] = [];
+  const texs: { tex: THREE.DataTexture; img: Uint8Array; run: { data: Uint8Array; bank: Float32Array; dirty: boolean } }[] = [];
   const q = geoQ >= 2 ? 1 : 2; // cells per vertex ("Niedrig": every second cell)
   for (const run of snow.runs) {
     const { nx, nz, W, samples: S, a, n } = run, cz = DS / SNOW_SUB;
-    const img = new Uint8Array(nx * nz * 2); for (let k = 0; k < nx * nz; k++) { img[k * 2] = run.data[k]; img[k * 2 + 1] = run.depth[k]; }
-    const tex = new THREE.DataTexture(img, nx, nz, THREE.RGFormat, THREE.UnsignedByteType);
+    // One RGBA upload: cut, undisturbed depth and transported bank height.
+    const img = new Uint8Array(nx * nz * 4);
+    for (let k = 0; k < nx*nz; k++) { img[k*4] = run.data[k]; img[k*4+1] = run.depth[k]; img[k*4+2] = Math.round(run.bank[k]*255/PILE_LIMIT); }
+    const tex = new THREE.DataTexture(img, nx, nz, THREE.RGBAFormat, THREE.UnsignedByteType);
     tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping; tex.generateMipmaps = false; tex.needsUpdate = true;
     texs.push({ tex, img, run }); disp.push(tex);
 
@@ -42,15 +38,14 @@ export function buildSnowDeck(snow: SnowField, geoQ: number, group: THREE.Group,
     const tf = (du: number, dv: number): N => texture(tex, uv().add(vec2(du / nx, dv / nz)));
     /** height of the snow in metres from one texel (r = cut, g = drift): SnowField.heightAt */
     // (the cut is sharpened: bilinear filtering spreads the wall of a trench over a whole cell – this halves it)
-    const H = (t: N): N => { const d: N = t.g.mul(SNOW_MAX); return d.sub(d.sub(min(d, float(SNOW_FLOOR))).mul(smoothstep(0.15, 0.85, t.r))); };
+    const H = (t: N): N => { const d: N = t.g.mul(SNOW_MAX); return d.sub(d.sub(min(d, float(SNOW_FLOOR))).mul(smoothstep(0.15, 0.85, t.r))).add(t.b.mul(PILE_LIMIT)); };
     const wp: N = positionLocal.xz; // (the mesh is built in world coordinates)
     const a1: N = wp.x.mul(0.9).add(wp.y.mul(0.35)), b1: N = wp.y.mul(0.7).sub(wp.x.mul(0.2)), c1: N = wp.x.mul(0.11).add(wp.y.mul(0.17));
     // vertex: the snow as it stands now, a shoulder thrown up beside a cut, low wind-blown ripples on untouched snow
     {
-      const t0 = tv(0, 0), d0: N = t0.g.mul(SNOW_MAX), around = tv(2, 0).r.add(tv(-2, 0).r).add(tv(0, 2).r).add(tv(0, -2).r).mul(0.25);
-      const rim = max(around.sub(t0.r), 0.0).mul(min(d0.mul(SNOW_RIM * 2.2), float(SNOW_RIM_MAX * 2.2)));
+      const t0 = tv(0, 0), d0: N = t0.g.mul(SNOW_MAX);
       const ripples = sin(a1).mul(sin(b1)).mul(0.05).add(sin(c1).mul(0.1)).mul(float(1).sub(t0.r)).mul(min(d0, float(1.0)));
-      mat.positionNode = positionLocal.add(vec3(0, H(t0).add(rim).add(ripples), 0));
+      mat.positionNode = positionLocal.add(vec3(0, H(t0).add(ripples), 0));
     }
     // fragment: slope of the snow surface from the same texture (across = right vector, along = tangent), ripples, fine grain
     const f0: N = tf(0, 0), cut: N = f0.r, d: N = f0.g.mul(SNOW_MAX), dist: N = length(positionView), m = macroTexture();
@@ -87,7 +82,7 @@ export function buildSnowDeck(snow: SnowField, geoQ: number, group: THREE.Group,
     const shade: N = float(1).sub(sunk.mul(0.5)).mul(float(1).sub(max(cav, 0.0).mul(0.2))).mul(max(cav.negate(), 0.0).mul(0.06).add(1.0));
     let colN: N = mix(mix(fresh, vec3(0.7, 0.8, 0.94), steep.mul(0.8)), vec3(0.66, 0.76, 0.9), packed).mul(shade).mul(strata.add(1.0));
     if (veil) colN = mix(colN, vec3(0.97, 0.985, 1.0), veil.mul(DRIFT_SNOW));
-    mat.colorNode = colN.mul(fleck.g.sub(0.5).mul(close).mul(0.13).add(1)).mul(mix(vec3(1), vec3(0.79, 0.9, 1.0), packed.mul(sunk)));
+    mat.colorNode = colN.mul(f0.b.mul(0.097).add(1)).mul(fleck.g.sub(0.5).mul(close).mul(0.13).add(1)).mul(mix(vec3(1), vec3(0.79, 0.9, 1.0), packed.mul(sunk)));
     const glint: N = smoothstep(0.72, 0.9, fleck.b).mul(loose).mul(close);
     mat.roughnessNode = clamp(mix(mix(float(0.89), float(0.71), steep), float(0.46), packed).sub(glint.mul(0.158)), 0.45, 1.0);
     mat.metalness = 0; mat.envMapIntensity = 0.5; mat.name = 'snow';
@@ -122,5 +117,12 @@ export function buildSnowDeck(snow: SnowField, geoQ: number, group: THREE.Group,
       const mesh = new THREE.Mesh(g, mat); mesh.receiveShadow = true; mesh.name = 'snowDeck'; group.add(mesh); disp.push(g);
     }
   }
-  return { update: () => { for (const t of texs) if (t.run.dirty) { const d = t.run.data, im = t.img; for (let k = 0; k < d.length; k++) im[k * 2] = d[k]; t.tex.needsUpdate = true; t.run.dirty = false; } } };
+  return { update: () => {
+    for (const { tex, img, run } of texs) if (run.dirty) {
+      for (let k = 0; k < run.data.length; k++) {
+        img[k*4] = run.data[k]; img[k*4+2] = Math.round(run.bank[k]*255/PILE_LIMIT);
+      }
+      tex.needsUpdate = true; run.dirty = false;
+    }
+  } };
 }

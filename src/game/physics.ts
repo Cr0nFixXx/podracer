@@ -296,7 +296,7 @@ export function stepPod(p: PodState, td: TrackData, dt: number, time: number, gr
       const cuts = Math.min(6, Math.floor(p.snowS / STAMP_EVERY)); p.snowS = Math.min(STAMP_EVERY, p.snowS - cuts * STAMP_EVERY);
       for (let k = 0; k < cuts; k++) {
         const back = k * step / cuts, cx = nx - fx * back, cz = nz - fz * back;
-        snow.stamp(p.path, p.idx, cx - rx * off, cz - rz * off, rad, 1); snow.stamp(p.path, p.idx, cx + rx * off, cz + rz * off, rad, 1);
+        snow.stamp(p.path, p.idx, cx - rx * off, cz - rz * off, rad, 1, v); snow.stamp(p.path, p.idx, cx + rx * off, cz + rz * off, rad, 1, v);
       }
     }
     // slow or standing (after a reset, a crash): the repulsors blow a pit free under the whole pod within a third of a second –

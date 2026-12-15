@@ -27,8 +27,12 @@ export const SNOW_LEAD = 20, SNOW_CLEAR_PIECE = 16, SNOW_CLEAR_ROCK = 8;
 export const TRENCH_VMAX = 0.99, TRENCH_GRIP = 0.95;
 /** a pod cuts once per this many metres of flight (several times per step at racing speed – the trench has no gaps) */
 export const STAMP_EVERY = 1;
+export const PILE_LIMIT = 0.78;
 
 export interface SnowRun {
+  /** Loose powder displaced onto the banks, in metres. Distinct from the hard floor. */
+  bank: Float32Array;
+  active: Set<number>;
   /** path id, the samples of that path, first sample of the run, number of samples */ path: number; samples: Sample[]; a: number; n: number;
   /** half width of the grid in metres; grid size across / along */ W: number; nx: number; nz: number;
   /** nx · nz cells, a row runs across the track: how much is cut away (0 … 255) */ data: Uint8Array;
@@ -67,7 +71,8 @@ export class SnowField {
           if (n >= 8) {
             let W = 0; for (let k = a; k < i; k++) W = Math.max(W, S[k].hw); W = Math.ceil(W + 4);
             const nx = Math.ceil(2 * W / SNOW_CELL), nz = n * SNOW_SUB;
-            const run: SnowRun = { path: p.id, samples: S, a, n, W, nx, nz, data: new Uint8Array(nx * nz), depth: new Uint8Array(nx * nz), dirty: true };
+            const run: SnowRun = { path: p.id, samples: S, a, n, W, nx, nz, data: new Uint8Array(nx * nz), depth: new Uint8Array(nx * nz),
+              bank: new Float32Array(nx*nz), active: new Set(), dirty: true };
             this.drifts(run, td, this.runs.length * 31 + Math.round(Math.abs(S[a].x) * 0.7 + Math.abs(S[a].z) * 0.3) % 977); this.runs.push(run); // (every field its own drifts)
           }
           a = -1;
@@ -110,7 +115,7 @@ export class SnowField {
   }
   runAt(path: number, idx: number): SnowRun | null { for (const r of this.runs) if (r.path === path && idx >= r.a && idx < r.a + r.n) return r; return null; }
   /** bilinear read of one of the two cell arrays at a world point near sample `idx`, 0 … 1 */
-  private read(r: SnowRun, d: Uint8Array, idx: number, x: number, z: number): number {
+  private read(r: SnowRun, d: Uint8Array | Float32Array, idx: number, x: number, z: number): number {
     const s = r.samples[idx], dx = x - s.x, dz = z - s.z;
     const u = Math.max(0, Math.min(r.nx - 1, (dx * s.rx + dz * s.rz + r.W) / SNOW_CELL - 0.5)), v = Math.max(0, Math.min(r.nz - 1, (idx - r.a + (dx * s.tx + dz * s.tz) / DS) * SNOW_SUB - 0.5 + SNOW_SUB / 2));
     const i = Math.min(r.nx - 2, Math.floor(u)), j = Math.min(r.nz - 2, Math.floor(v)), fu = u - i, fv = v - j, k = j * r.nx + i;
@@ -125,11 +130,11 @@ export class SnowField {
   heightAt(path: number, idx: number, x: number, z: number): number {
     const r = this.runAt(path, idx); if (!r) return 0;
     const h = this.read(r, r.depth, idx, x, z) * SNOW_MAX;
-    return h - (h - Math.min(h, SNOW_FLOOR)) * this.read(r, r.data, idx, x, z);
+    return h - (h - Math.min(h, SNOW_FLOOR)) * this.read(r, r.data, idx, x, z) + 255*this.read(r, r.bank, idx, x, z);
   }
   /** Cuts the snow away in a disc of radius `r` metres around a world point: the inner 60 % lose `amount` (0..1) of what still
    *  stands, the rim less – with `amount` 1 one stamp leaves a trench with steep walls. */
-  stamp(path: number, idx: number, x: number, z: number, r: number, amount: number) {
+  stamp(path: number, idx: number, x: number, z: number, r: number, amount: number, speed = 0) {
     const run = this.runAt(path, idx); if (!run) return;
     const s = run.samples[idx], dx = x - s.x, dz = z - s.z, cz = DS / SNOW_SUB;
     const u = (dx * s.rx + dz * s.rz + run.W) / SNOW_CELL, v = (idx - run.a + (dx * s.tx + dz * s.tz) / DS) * SNOW_SUB + SNOW_SUB / 2;
@@ -137,14 +142,64 @@ export class SnowField {
     for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
       const q = Math.sqrt(((i + 0.5 - u) * SNOW_CELL) ** 2 + ((j + 0.5 - v) * cz) ** 2); if (q >= r) continue;
       const f = 1 - sstep(0.6 * r, r, q), k = j * run.nx + i;
-      run.data[k] = Math.min(255, run.data[k] + (255 - run.data[k]) * amount * f + 0.5);
+      const old = run.data[k];
+      run.data[k] = Math.min(255, old + (255 - old) * amount * f + 0.5);
+      const swept = run.bank[k] * amount * f;
+      run.bank[k] -= swept;
+      // Part of the displaced volume compacts in place or becomes airborne.
+      // A second pass on an empty trench must not manufacture another bank.
+      const removed = (run.data[k]-old)/255 * Math.max(0, run.depth[k]/255*SNOW_MAX-SNOW_FLOOR) + swept;
+      if (removed < 0.001) continue;
+      const side = i+0.5 < u ? -1 : 1;
+      const edge = Math.round(u-0.5 + side*(r/SNOW_CELL+0.537));
+      const volume = removed * (0.31 - Math.min(160, speed)*0.00088);
+      const shift = speed > 55 ? 1 : 0;
+      for (let row = 0; row < 2; row++) {
+        const target = (j+row*shift)*run.nx + edge + side*row;
+        if (edge < 1 || edge >= run.nx-1 || target >= run.bank.length || run.data[target] > 163 || run.depth[target] < 62) continue;
+        run.bank[target] = Math.min(PILE_LIMIT, run.bank[target] + volume*(row ? 0.33 : 0.67));
+        run.active.add(target);
+      }
     }
     run.dirty = true;
+  }
+  /** Only moving deposits relax. Above the angle of repose, the loose fraction
+   * avalanches towards the lower neighbour; wind packs exposed banks faster. */
+  private carry = 0;
+  settle(dt: number, wind: number) {
+    this.carry += Math.min(0.1, dt);
+    while (this.carry >= 1/30) {
+      this.carry -= 1/30;
+      for (const r of this.runs) {
+        if (!r.active.size) continue;
+        const { bank, nx, depth, data } = r;
+        const top = (i: number) => depth[i] * (1 - data[i]/255) * SNOW_MAX/255 + bank[i];
+        const next: number[] = [];
+        for (const k of r.active) {
+          bank[k] *= 0.991 - 0.014*wind;
+          if (bank[k] < 0.003) { bank[k] = 0; r.active.delete(k); continue; }
+          let j = k;
+          for (const adj of [k-1, k+1, k-nx, k+nx]) {
+            if (adj < 0 || adj >= bank.length || depth[adj] < 62 || data[adj] > 163 || Math.abs(adj%nx-k%nx) > 1) continue;
+            if (top(adj) < top(j)) j = adj;
+          }
+          const spill = Math.min(bank[k]*0.25, PILE_LIMIT-bank[j], (top(k)-top(j)-0.54)*0.18);
+          if (spill > 0.00001) { bank[j] += spill; bank[k] -= spill; next.push(j); }
+        }
+        for (const k of next) r.active.add(k);
+        r.dirty = true;
+      }
+    }
   }
   /** Fresh snow: every cell fills up by `amount` (0..1 of the whole scale). */
   snowIn(amount: number) {
     const d8 = Math.round(amount * 255); if (d8 <= 0) return;
-    for (const r of this.runs) { const d = r.data; for (let k = 0; k < d.length; k++) d[k] = d[k] > d8 ? d[k] - d8 : 0; r.dirty = true; }
+    for (const r of this.runs) {
+      const d = r.data;
+      for (let k = 0; k < d.length; k++) d[k] = d[k] > d8 ? d[k] - d8 : 0;
+      for (const k of r.active) r.bank[k] *= Math.max(0, 1 - amount);
+      r.dirty = true;
+    }
   }
   /** The trench a pod of half width `half` should take through the row of sample `idx`: an offset from the centre line (within
    *  ±`lim`, at most `reach` m from `lat0`, where the pod is) at which the snow under both of its engine banks is cut. A trench close
