@@ -106,7 +106,60 @@ function cryofan({ R, L, blades }: EngineSpec, seg: number): EngineGeo {
     } };
 }
 
-export const foundryEngines = { cryofan };
+// Silex: separated induction rails in a triangular cage. The central rotor can
+// be seen from both ends of the vanes; their folded feet support the gearbox.
+function triad({ L, R, blades }: EngineSpec, seg: number): EngineGeo {
+  const pb = new PartBuilder(), hi = seg >= 24, ultra = seg >= 40, rear = -L/2;
+  const rim = 2.49;
+  pb.add('hull', lathe(prof([[0.589,rear],[0.794,-3.68],[0.812,-2.88],[0.674,-2.393],[0.638,-1.16]]),seg));
+  pb.add('dark', lathe(prof([[0.64,-1.525],[0.67,-0.908],[0.414,-0.687],[0.417,1.402],[0.842,1.804],[0.874,2.431],[0.805,rim],[0.72,rim,1],[0.681,2.05],[0,2.034]]),seg,0));
+  pb.add('hull',ring(0.89,2.109,0.51,seg));
+  pb.add('glow',torus(0.712,0.032,6,seg),M4.t(0,0,2.387));
+  for (const s of [-3.58,-2.987,-2.38,-1.34,1.87,2.36]) pb.add('chrome',ring(s < -2.5 ? 0.818 : s < 0 ? 0.697 : 0.89,s,0.061,seg));
+  for (let i=0;i<7;i++) pb.add(i%2 ? 'glow':'copper',ring(0.493,-0.4+i*0.263,0.116,seg));
+  for (let i=0;i<3;i++) {
+    const a = i*2*pi/3, mount = socket(a,0,0);
+    const point = (r: number,z: number,x = 0) => mount.clone().multiply(M4.t(x,r,z));
+    pb.brk(i === 0 ? 'crest' : i === 1 ? 'spar+' : 'spar-',() => {
+      pb.add('dark',fin([[-2.72,0.7],[-1.06,1.218],[2.72,1.193],[4.313,0.872],[1.601,0.796],[1.337,0.409],[-1.133,0.464]],0.377),mount);
+      pb.add('hull',fin([[-2.892,0.675],[-1.433,1.304],[1.168,1.508],[4.488,0.909],[2.018,0.975],[-0.696,0.942]],0.404),mount);
+      pb.add('hull',fin([[1.236,1.497],[1.891,1.382],[4.428,0.913],[3.231,1.012]],0.435),mount,SEC);
+      pb.add('hull',fin([[-1.2,0.919],[-0.99,1.382],[-0.58,1.402],[-0.832,0.935]],0.452),mount,SEC);
+      pb.add('glow',fin([[1.28,1.075],[4.111,0.931],[2.254,1.123],[1.321,1.157]],0.448),mount);
+      pb.add('steel',rbox(0.554,0.119,0.464),point(1.326,-0.792));
+      for (const s of sides) {
+        pb.add('copper',tube([V(0.15*s,0.648,-2.77),V(0.258*s,1.052,-1.138),V(0.236*s,1.001,0.596),V(0.167*s,0.81,1.94)],0.051,hi?22:6,6),mount);
+        if (hi) for (let j=0;j<6;j++) pb.add('steel',rbox(0.083,0.27,0.067).rotateX(-0.42),point(1.18+j*0.026,-0.42+j*0.2,s*0.201));
+      }
+      if (ultra) for (let j=0;j<8;j++) {
+        const z = 1.553 + 0.268*j, y = 1.498 - (z-1.237)*0.184;
+        pb.add('dark',rbox(0.257,0.061,0.13,0.009), point(y,z));
+        pb.add('chrome',cyl(0.018,0.033,0.038,6),point(y+0.039,z));
+      }
+    });
+    const coupler = point(0.53,0.44);
+    pb.add('steel',cyl(0.119,0.103,2.229,hi?11:6).rotateX(pi/2),coupler);
+    pb.add('glow',rbox(0.093,0.147,1.87),point(0.548,0.44,0.096));
+    pb.add('chrome',cyl(0.044,0.067,1.087,7).rotateX(pi/2),point(0.794,-3.356));
+  }
+  const binder = V(1.053,0,1.938);
+  couplers(pb,0.878,0,binder.z,1.15);
+  const {py,pylon} = cablePylon(pb,0.801,-3.295);
+  const fan = radial(() => blade(0.174,0.708,0.307,0.052,1.17,0.413,hi?3:1),blades);
+  const spinner = lathe(prof([[0.202,2.208],[0.237,2.436],[0.111,2.751],[0.05,3.051],[0,3.119]]),seg,0);
+  const flaps = sides.map(s => sideFlap(0.055,0.511,1.407,V(s*0.727,0.021,-1.773),-s));
+  const jet = roundNozzle(pb,0.584,rear,L,seg,hi);
+  return { parts:pb.build(),breakParts:pb.buildBreaks(),fan,spinner,fanZ:2.244,fanSpin:0.52,fanMat:'copper',openRotor:true,
+    ...jet, binder, flaps, R,L,pylon,top:py,frontZ:4.5,hard:{
+      nozzle:{ z:rear,r0:0.615,r1:0.686,tipZ:-L*0.585,open:0.822 },
+      mouth:{ z:rim,r:0.854,ri:0.71 },spikeZ:3.119,
+      body:{ zA:-3.141,zB:-1.437,r:0.759 },spine:{ zA:-0.766,zB:1.01,y:1.438 },
+      tail:{ z:-3.195,y:0.801 },sideMax:1.482,bottomMax:1.107,
+    } };
+}
+
+export const foundryEngines = { cryofan, triad };
 export const foundryExtents: Record<keyof typeof foundryEngines, (s: EngineSpec) => EngineExtent> = {
   cryofan: ({ L }) => ({ coll: 1.434, side: 1.683, bottom: 1.383, top: 1.28, halfL: L/2 }),
+  triad: ({ L }) => ({ coll: 1.261, side: 1.49, bottom: 1.107, top: 1.511, halfL: L/2 }),
 };

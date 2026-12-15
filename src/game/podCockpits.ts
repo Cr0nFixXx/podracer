@@ -1041,7 +1041,38 @@ const gpt01: Design = k => {
   return { head:p.head,eye:p.eye,anchors:anchors(k,[V(-1.14,0.016,0.994),V(1.14,0.016,0.994)]) };
 };
 
-const DESIGNS: Record<string, Design> = { aurora, mavik, rattis, elana, gasvaro, brute, bomquad, aldo, teemo, odo, cyclone, halo, manta, volt, kestrel, vanta, codex, vesper, bastion, gpt01 };
+// A long split prow over a very small saddle. Both spars cradle the pilot up to the dash.
+const silex: Design = k => {
+  const { pb, hi } = k;
+  const t = shell(k, [
+    [-0.5,0.237,0.245,0.252,2,0],[-0.342,0.668,0.637,0.426,2,0],[-0.224,0.83,0.474,0.566,2.7,0.473],
+    [-0.03,0.975,0.298,0.599,2.8,0.683],[0.078,0.871,0.292,0.551,2.4,0.557],
+    [0.188,0.695,0.311,0.38,2.2,0],[0.273,0.431,0.271,0.264,2,0],[0.41,0.09,0.072,0.079,2,0],
+  ]);
+  seat(k,t.hip,0.235); const p = pilot(k,t.hip,0.235); levers(k,p.hands,t.floorY);
+  dash(k,V(0,t.rimY-0.034,t.zB-0.249),1.051,3,1);
+  windscreen(k,'wrap',V(0,0.187,-0.061),0.713,0.567,1.19);
+  for (const s of [-1,1]) {
+    const yoke = M4.trs(0.742*s,0,0,0,-s*0.146,0.38*s);
+    pb.add('hull',fin([[-1.232,0.045],[0.411,-0.229],[2.735,0.188],[1.547,0.214],[0.333,0.094]],0.248),yoke);
+    pb.add('hull',fin([[0.174,-0.141],[2.68,0.167],[1.324,-0.141]],0.265),yoke,SEC);
+    pb.add('glow',fin([[1.527,0.177],[2.54,0.186],[1.501,0.113]],0.279),yoke);
+    pb.add('steel',tube([V(0.38*s,0.002,-1.717), V(0.88*s,-0.112,-0.608),V(0.709*s,-0.156,0.664),V(s*0.51,0.039,1.36)],0.083,hi?19:7,6));
+    pb.add('copper',cyl(0.071,0.128,0.951,9).rotateX(HALF),M4.t(0.661*s,-0.032,0.65));
+    pb.add('hull',fin([[-2.571,0.645],[-1.856,0.592],[0.062,0.087],[-1.558,0.032]],0.118),M4.trs(0.726*s,0,0,0,-0.236*s,-0.71*s),SEC);
+    if (hi) for (let j=0;j<5;j++) pb.add('chrome',rbox(0.089,0.212,0.073),M4.trs(s*0.8,0.093,-0.831+j*0.131,-0.532));
+  }
+  part(k,'sail',V(0,1.02,-2.079),g => {
+    g.add('hull',fin([[-2.796,1.515],[-2.226,1.515],[-1.174,0.32],[-1.923,0.126]],0.228));
+    g.add('hull',fin([[-2.723,1.487],[-2.39,1.487],[-1.83,0.617]],0.255),undefined,SEC);
+    g.add('glow',rbox(0.182,0.039,0.416),M4.t(0,1.537,-2.541));
+  });
+  for (const r of [0.113,0.198]) pb.add('glow',torus(r,0.029,5,hi?22:8),M4.t(0,-0.073,-2.412));
+  belly(k,0.611,1.457,-t.hBm-0.029,-0.3);
+  return { head:p.head,eye:p.eye,anchors:anchors(k,[V(-0.663,0.044,1.113),V(0.663,0.044,1.113)]) };
+};
+
+const DESIGNS: Record<string, Design> = { aurora, mavik, rattis, elana, gasvaro, brute, bomquad, aldo, teemo, odo, cyclone, halo, manta, volt, kestrel, vanta, codex, vesper, bastion, gpt01, silex };
 
 function lampGeo(at: THREE.Vector3[], n: THREE.Vector3) {
   const q = new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), n.clone().normalize());

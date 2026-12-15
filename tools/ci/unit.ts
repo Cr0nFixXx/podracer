@@ -115,7 +115,7 @@ test('cockpit height: the strobe light stays on the visible cockpit, above the p
 });
 
 // ------------------------------------------------------------------ Session 20 / Phase 3: four new racers
-const ARENA_PODS = ['kestrel', 'vanta', 'codex', 'vesper', 'bastion', 'gpt01'];
+const ARENA_PODS = ['kestrel', 'vanta', 'codex', 'vesper', 'bastion', 'gpt01', 'silex'];
 const NEW_PODS = ['cyclone', 'halo', 'manta', 'volt', ...ARENA_PODS];
 const podById = (id: string) => { const p = PODS.find(x => x.id === id); if (!p) throw new Error(`pod "${id}" is not in PODS`); return p; };
 test('new racers: each has their own pilot, engine, cockpit and damage model', () => {

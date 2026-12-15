@@ -15,7 +15,7 @@ export const STAT_LABELS: Record<StatKey, string> = {
 /** The first eight styles are variants of the round turbine builder (podParts.ts); the Session 20 pods have builders of their own
  *  (podEngines.ts): `rotor` open propfan in a guard hoop · `hoop` slim core in a ring wing · `slab` flat plate · `cage` open truss. */
 export type EngineStyle = 'turbine' | 'long' | 'split' | 'heavy' | 'needle' | 'quad' | 'ring' | 'blade' | 'rotor' | 'hoop' | 'slab' | 'cage' | 'sunburst' | 'talon'
-  | 'compressor' | 'scythe' | 'stack' | 'cryofan';
+  | 'compressor' | 'scythe' | 'stack' | 'cryofan' | 'triad';
 
 export interface PodDef {
   id: string;
@@ -64,6 +64,7 @@ export const PILOTS: PilotDef[] = [
   { id: 'oru', name: 'Oru Nahl', species: 'Ithari', head: 'crest', skin: '#7ad6c2', skill: 0.94, aggression: 0.31, color: '#34ebbe' },
   { id: 'dag', name: 'Dagan Vosch', species: 'Brakkan', head: 'horn', skin: '#af8b6c', skill: 0.77, aggression: 0.88, color: '#ff6043' },
   { id: 'iri', name: 'Iri Kaan', species: 'Synth', head: 'optic', skin: '#809bb2', skill: 0.87, aggression: 0.42, color: '#ff6b26' },
+  { id: 'zen', name: 'Zenn Vael', species: 'Veyr', head: 'veil', skin: '#9379ad', skill: 0.92, aggression: 0.68, color: '#bf8afb' },
 ];
 
 export const PODS: PodDef[] = [
@@ -167,6 +168,11 @@ export const PODS: PodDef[] = [
     id: 'gpt01', name: 'GPT-01', pilotId: 'iri', desc: 'Zwei Kryoturbinen aus Ando Prime. Die Kupferkühler halten den Schub auch auf langen Geraden.',
     stats: { topSpeed: 0.86, accel: 0.76, turn: 0.62, traction: 0.75, airbrake: 0.65, cooling: 0.92, repair: 0.48 },
     colors: ['#ff580c', '#fff6e5', '#38ceff'],
+  },
+  {
+    id: 'silex', name: 'Silex V3', pilotId: 'zen', desc: 'Drei offene Induktionsschienen je Turbine. Enormer Topspeed, aber wenig Reserve beim Bremsen.',
+    stats: { topSpeed: 0.96, accel: 0.81, turn: 0.57, traction: 0.6, airbrake: 0.47, cooling: 0.63, repair: 0.53 },
+    colors: ['#6823ac', '#ebc77d', '#deff52'],
   },
 ];
 

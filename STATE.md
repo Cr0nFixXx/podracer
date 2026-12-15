@@ -24,3 +24,9 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 - `gpt01` ist Nr. 20. Port der Viewer-Geometrie in die native Spiel-Pipeline statt eines starren GLB: 25 Schaufeln je Seite, Kuehlrohre, emaillierte 01, Kapsel mit seitlichen Winden, Bruchteile in drei Stufen, eigener Pilot Iri Kaan. Neuprofile starten damit, vorhandene Auswahlen bleiben erhalten. CODEX-01 ist weiter ein separater Racer.
 - Geprueft: Typecheck, gezielte Unit-Checks, neu vermessene Huelle, Pod-Audit, transparentes Werksbild aus dem echten Showroom. Ultra 80 432 Dreiecke ohne Teile, 96 248 mit Teilen.
 - Naechster Punkt: zwei weitere neue Racer, danach Style-Teile. Wann ein Stand auf dem Server ist, zeigt der Vergleich von HEAD mit `git ls-remote`.
+
+## Silex V3
+
+- Vorheriger GitHub-Stand `a487df9` (GPT-01). Racer Nr. 21 `silex` ist fertig: violett/goldene Dreifachschienen um den freiliegenden Kern, geteilte Nase, Steuersegel und Pilot Zenn Vael. Ausgelegt auf Geschwindigkeit, kurze Bremsreserve.
+- Messung und erneuter Audit: Ultra 69 988 Dreiecke, bis 85 036 mit Teilen. Cockpithoehe, Racer- und Bruchteil-Checks gruen. Werksportraet im Browser aus dem Spiel gerendert und angesehen.
+- Naechster Schritt: zweiter neuer Entwurf mit hochkant stehenden Induktionsringen.

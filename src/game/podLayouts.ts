@@ -376,6 +376,12 @@ LAYOUTS.gpt01 = () => ({
   binders: MAIN, livery: 0,
 });
 
+LAYOUTS.silex = () => ({
+  engines: pair(spec(9, 0.815, 'triad', 7, 11, false), 2.64, -0.04, 4.24),
+  cockpit: { hw: 0.917, len: 4.78, y: 1.43, z: -7.36, pilot: 1.086, far: 'fin', topY: 1.582 },
+  binders: MAIN, livery: 2,
+});
+
 /** Layout of a pod. Every pod id needs its own entry – an unknown id is a bug (it used to build the Mandrel Ram silently). */
 export function podLayout(def: PodDef): PodLayout {
   const make = LAYOUTS[def.id];
