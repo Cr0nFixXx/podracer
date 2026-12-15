@@ -87,10 +87,13 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
     driver.structure = frame;
   };
   let activate: (() => void) | undefined;
+  let pending: ReturnType<typeof setTimeout> | undefined;
+  let gl: WebGL2RenderingContext | undefined, fence: WebGLSync | null = null;
   let width = 0, height = 0, dragging = false, lastX = 0, lastY = 0, lastInput = 0, zoom = 1;
   const startAngle = outside ? -0.685 : -0.783;
   let angle = startAngle, pitch = outside ? 0.221 : 0.254;
-  let focus: [number, number] | undefined, pinned = false;
+  let focus: [number, number] | undefined, pinned = false, closeUp = false;
+  const subject = new T.Vector3();
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const resize = () => {
     width = Math.max(1, el.clientWidth); height = Math.max(1, el.clientHeight);
@@ -124,6 +127,15 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
     driver.steer = 0.43*Math.sin(t*1.49);
     driver.roll = sw;
     pod.update(t, 0.36, 0, 0, health / 100, health / 100, 0.057, driver);
+    if (closeUp) {
+      // Aim at the cockpit's measured eye rather than the centre of the vehicle.
+      pod.body.localToWorld(subject.copy(pod.eye));
+      subject.y -= 0.139;
+      camera.clearViewOffset(); camera.aspect = width/height; camera.fov = 31;
+      camera.position.copy(subject);
+      camera.position.y += sp*2.59/zoom; camera.position.z += cp*2.59/zoom;
+      camera.lookAt(subject); camera.updateProjectionMatrix();
+    }
   };
   const loop = (now: number) => {
     if (disposed) return;
@@ -132,15 +144,20 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
     // must not freeze after dragging. Pace software draws instead of queuing them.
     const live = !reduce && animated;
     if (!pod || document.hidden || (!dirty && (!live || now - prev < (software ? 360 : 20)))) return;
+    if (gl && fence) {
+      if (gl.clientWaitSync(fence, 0, 0) === gl.TIMEOUT_EXPIRED) return;
+      gl.deleteSync(fence); fence = null;
+    }
     const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
     if (live) tick += software ? Math.min(0.1, dt * 2) : dt;
     if (focus) {
-      const ease = live ? 1 - Math.exp(-dt*9.5) : 1;
+      const ease = live && !software ? 1 - Math.exp(-dt*9.5) : 1;
       angle += (focus[0] - angle)*ease;
       pitch += (focus[1] - pitch)*ease;
       if (Math.abs(focus[0]-angle) + Math.abs(focus[1]-pitch) < 0.001) focus = undefined;
     } else if (live && !software && !pinned && !outside && !dragging && now - lastInput > 3100) angle += dt * 0.192;
     pose(tick); renderer.render(scene, camera);
+    if (gl) { fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); }
     if (dirty) { el.dataset.rendered = id; dirty = false; }
   };
   const events = new AbortController(), { signal } = events;
@@ -177,19 +194,24 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
         software = !!info && /swiftshader|llvmpipe|software rasterizer/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
       }
       el.dataset.driver = software ? 'cpu' : 'gpu';
-      if (software) key.castShadow = false;
+      if (software) {
+        key.castShadow = false;
+        if (!backend.isWebGPUBackend) gl = renderer.getContext() as WebGL2RenderingContext;
+      }
       el.appendChild(canvas); resize(); observer.observe(el); raf = requestAnimationFrame(loop);
     },
     show(look: PreviewLook, stock = false) {
+      clearTimeout(pending);
       if (pod) { scene.remove(pod.group); pod.dispose(); pod = undefined; }
       activate = undefined;
       if (id !== look.podId) { zoom = 1; angle = startAngle; pitch = outside ? 0.221 : 0.254; focus = undefined; }
       id = look.podId;
-      // CPU rasterizers can take seconds to compile dozens of PBR pipelines. Keep the exact factory
-      // frame until the user rotates, zooms, damages or customises the pod. Never flatten a custom build.
+      // Debounce quick browsing on software GL. An idle selection must still
+      // become a live 3D model, with actual spinning hubs and moving pilot.
       if (software && stock) {
         delete el.dataset.rendered;
         activate = () => this.show(look);
+        if (!reduce && animated) pending = setTimeout(() => activate?.(), 1400);
         return;
       }
       const def = PODS.find(d => d.id === id)!;
@@ -207,9 +229,16 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
       patches[2].scale.set(4.35, 6.91, 1); patches[2].position.set(-0.33, y - 0.817, env.cockpit.z + 0.6);
       dirty = true;
     },
-    inspect(slot?: StyleSlot) {
+    inspect(slot?: StyleSlot | 'pilot') {
       if (outside) return;
       pinned = !!slot;
+      const was = closeUp;
+      closeUp = slot === 'pilot';
+      if (was !== closeUp) { zoom = 1; dirty = true; }
+      if (slot === 'pilot') {
+        activate?.(); focus = undefined; angle = -0.83; pitch = 0.364; dirty = true;
+        return;
+      }
       if (!slot) { focus = undefined; return; }
       activate?.();
       const views: Record<StyleSlot, [number, number]> = {
@@ -227,6 +256,8 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
     },
     dispose() {
       disposed = true; events.abort(); cancelAnimationFrame(raf); observer.disconnect();
+      clearTimeout(pending);
+      if (gl && fence) gl.deleteSync(fence);
       pod?.dispose(); plane.dispose(); shade.map?.dispose(); shade.dispose(); key.shadow.dispose(); environment.dispose();
       canvas.remove(); delete el.dataset.rendered; delete el.dataset.driver;
       void renderer.dispose().catch(() => {});

@@ -208,6 +208,28 @@ function pilot(k: Kit, hip: THREE.Vector3, lean = 0, reach?: [THREE.Vector3, THR
       pp.add('visor', sphere(0.041, lite ? 6 : 12, lite ? 4 : 8, 0, Math.PI * 2, 0, HALF), at(M4.trs(head.x + sd * 0.052, head.y + 0.03, head.z + 0.128, HALF, 0, 0, 1, 0.45, 1)));
     }
   }
+  if (k.ultra) {
+    const helmet = kind === 'aero' || kind === 'dome' || kind === 'goggles';
+    const mount = (x: number, y: number, z: number) => at(M4.t(x, head.y + y, head.z + z));
+    const wide = helmet ? 0.138 : 0.112;
+    // The comms hardware follows the head, including the lower microphone arm.
+    for (const side of [-1, 1]) {
+      pp.add('rubber', cyl(0.053, 0.052, 0.031, 12).rotateZ(HALF), mount(side*wide, 0.014, -0.029));
+      pp.add('chrome', cyl(0.038, 0.038, 0.034, 12).rotateZ(HALF), mount(side*(wide+0.006), 0.014, -0.029));
+      pp.add('dark', cyl(0.025, 0.025, 0.035, 8).rotateZ(HALF), mount(side*(wide+0.009), 0.014, -0.029));
+      pp.add('glow', sphere(0.006, 6, 4), mount(side*(wide+0.027), 0.014, -0.029));
+      if (helmet) {
+        pp.add('dark', tube([V(side*0.134,0.044,-0.037),V(side*0.111,0.094,0.023),V(side*0.036,0.097,0.115)],0.013,9,5), mount(0,0,0));
+        pp.add('steel', rbox(0.021, 0.039, 0.061), mount(side*0.092, -0.067, 0.074));
+      }
+    }
+    pp.add('dark', tube([V(wide+0.014,0.013,-0.034),V(wide+0.019,-0.041,0.08),V(0.081,-0.073,0.157),V(0.032,-0.066,0.18)], 0.008, 11, 5), mount(0,0,0));
+    pp.add('rubber', rbox(0.049,0.024,0.029), mount(0.027,-0.066,0.179));
+    if (kind === 'aero') {
+      pp.add('suit', sphere(0.092, 16, 6), at(M4.trs(0, head.y-0.068, head.z+0.081, -0.2, 0, 0, 1, 0.56, 0.91)));
+      for (let j = -2; j <= 2; j++) pp.add('dark', rbox(0.009,0.033,0.014), mount(j*0.016,-0.071,0.157));
+    }
+  }
   // arms: shoulder → elbow belongs to the pilot body, elbow → hand + glove stays visible in the cockpit camera
   const hands: THREE.Vector3[] = [];
   [-1, 1].forEach((sd, i) => {

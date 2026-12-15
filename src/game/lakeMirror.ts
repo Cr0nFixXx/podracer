@@ -103,12 +103,14 @@ export class LakeMirror {
   dispose() { this.members.clear(); this.scene.remove(this.ambient); this.target.dispose(); }
 }
 
-/** Expose one example of each actual lake material to the main MRT during load. */
+/** One representative per material in the main MRT, including the little flat
+ * cave portals first seen on the approach to the ice lake, and its beacons. */
 export function warmLakeSurfaces(world: World) {
+  const beforeLake = new Set(['groundBlend', 'ground', 'caveRockFlat', 'caveRock', 'melt']);
   const saved: THREE.Mesh[] = [], seen = new Set<THREE.Material | THREE.Material[]>();
   const candidates = [...world.glossy];
   world.group.traverseVisible(obj => {
-    if (obj instanceof THREE.Mesh && (obj.name === 'snowDeck' || obj.material.name === 'groundBlend' || obj.material.name === 'ground')) candidates.push(obj);
+    if (obj instanceof THREE.Mesh && (obj.name === 'snowDeck' || obj.layers.isEnabled(MIRROR_LAYER) || beforeLake.has(obj.material.name))) candidates.push(obj);
   });
   for (const mesh of candidates) {
     if (!mesh.frustumCulled || seen.has(mesh.material)) continue;

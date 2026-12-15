@@ -3,9 +3,10 @@
 Nur offene Punkte, nach Thema. Erledigtes steht im Verlauf: `docs/verlauf/`, je Sitzung unter „Erledigt".
 
 ## 1. Am echten Gerät prüfen (Nutzer) – in der Sandbox rendert nur Software
+- [ ] Frostspalt-Ring: erste Anfahrt und Überquerung des Eissees auf Hoch und Ultra mit/ohne SSR vergleichen. Shaderzahlen im Software-Test sind stabil, die maximalen Framezeiten auf der Ziel-GPU sind noch offen.
 - [ ] **Arena (2026-12-13):** Auf echter GPU die Bildzeiten auf „Hoch“ und „Ultra“ vergleichen: Magma-Inferno über der Schmelze mit mehreren Pods, Pulverschnee auf Ando Prime, Dünen auf Boonta. Je eine Runde mit Kestrel VX-9 und Vanta Rift sowie die Teile am zweiten Controller testen.
 - [ ] **Auf echter GPU ansehen:** einen hohen Pod (Vrak Splitter-X) im Tunnel an die Decke fliegen – und in eine Sponsor-Brücke und einen Checkpoint-Bogen. Die echten Überkopf-Bauten entstehen erst mit der Welt; geprüft ist die Regel nur an einer künstlichen Brücke und einem künstlichen Bogen
-- [ ] Teile-Kombinationen am Gaming-PC durchklicken (gesichtet sind 7; Maße und Dreiecke prüft das Audit an fünf Sätzen je Pod)
+- [ ] Teile-Kombinationen am Gaming-PC durchklicken (gesichtet sind 7; Maße und Dreiecke prüft das Audit an acht Sätzen je Pod)
 - [ ] Cockpit-Innenansicht in einem Tunnel sichten (Regen und 90°-Rolle sind gesichtet)
 - [ ] **Neu seit dem 2026-11-22 – ansehen:** (1) Brandmarken bei Dorn Manta, Lyss Halo-9, Tarn Cyclone: sitzen sie jetzt auf Flanke, Ring und Rotor-Reif? (2) Lyss Halo-9 mit verlorenen Ringsegmenten aus der Nähe: Schnittkanten sauber? (3) Start eines Rennens: kein Ruckler mehr im ersten Bild des Countdowns (Einstellung „Hoch" oder „Ultra", WebGPU)
 
@@ -77,7 +78,6 @@ Auftrag und Entscheidungen: [Protokoll](docs/verlauf/2026-11-23-nach-der-probefa
 ## 10. „Next-Gen"-Grafik und Oovo IV (2026-12-05, Zweig `nextgen-g`) – was offen ist
 Protokoll: [2026-12-05](docs/verlauf/2026-12-05-nextgen-grafik-oovo.md) (dort je Feature „Nicht geprüft").
 - [ ] **Am Gaming-PC auf „Ultra" fahren** (auf dem Laptop gab es nur Standbilder): Bildrate mit Sonnenstrahlen, großen Partikel-Pools und weichen Kanten · Glitzern in Bewegung · Sonnenstrahlen in Bewegung (flimmert das Rauschen, schwillt der Schleier beim Ein- und Ausfahren in Schatten sichtbar an?). Stellschrauben: `sunShafts.ts` – `SHAFT_GLOW` (Stärke), `SHAFT_BEAM` (Anteil bei „halb im Schatten"), `SHAFT_SHADE` (Schattenkeile), `SHAFT_MAX` (Deckel); Schritte je Strahl in `post.ts`.
-- [ ] Dynamische Spiegel-Sonde oder Planarspiegel für Wasser – bewusst nicht gebaut (zeichnet die Szene ein zweites Mal, greift in die Kaskaden-Schatten ein, auf dem Laptop nicht prüfbar).
 - [ ] Harness, „Ultra", Boonta: die Sonde im Tunnel (`p1135_0_5_40`) kompiliert 6 Pipelines nach dem Laden nach – mit und ohne Sonnenstrahlen. Ob das auch im echten Rennen bei der ersten Tunneleinfahrt passiert (Ruckler), ist nicht untersucht.
 - [ ] **Dynamischer Sand am Gaming-PC fahren** („Ultra"; Boonta und Dünenpass, Oovo IV für Mondstaub): sind die Furchen in Bewegung ruhig (kein Flimmern am Rand des Fensters, kein Sprung beim 8-m-Schritt), wirken die Sandschleier wie Wind oder wie ein Muster, das über den Boden rutscht? Stellschrauben: `sandField.ts` – `SAND_DEPTH`, `SAND_RIM`, `SAND_SPREAD`; `materials.ts` – `SAND_SHADE` (Helligkeit von Mulde und Wall), `SAND_PRESS` (wie stark die Mulde die Riffel glättet); `terrainMaterial.ts` – `DRIFT_TINT`, `DRIFT_EDGE`; Stärke der Schleier nach Wind in `Game.update` (`DRIFT.amount`). Nie gesehen: Sturm, Staubwetter, Dünen, Asche, Strand, ein volles Feld.
 - [ ] Dynamischer Boden auf „Hoch": steht auf „Aus" (strenge Lesart von „niedrigere Stufen werden nicht langsamer"). Die Stufe „Ein" (0,5-m-Zellen, 65 KB Upload je Bild; CPU-Zeit nicht gemessen) wäre ein Kandidat – Entscheidung des Nutzers nach der Probefahrt.

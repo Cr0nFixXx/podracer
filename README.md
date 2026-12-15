@@ -180,11 +180,15 @@ Dazu überall drei **Wetterverläufe**: „Aufziehendes Unwetter" (ruhig → hef
 
 ## Inhalte
 
+**Piloten und Struktur:** Im Hangar öffnet **Pilot → Nahansicht** die animierte Fahreransicht. Mit der Maus drehen und zoomen; „Gesamtansicht“ führt zurück. Die Schadensvorschau zeigt beispielhafte Einschläge vorne und seitlich. Im Rennen hängt die Verformung von der Trefferposition, der Panzerung und dem Impuls ab. Die Reparatur richtet die Verkleidung allmählich zurück. Abgerissene Teile und gebrochene Streben bleiben bis zum Wiederaufbau nach einem Crash beschädigt. Manuelles Zurücksetzen repariert nicht.
+
 **Neue Racer:** Der Kestrel VX-9 von Neya Sorn hat zwei offene Verdichter, frei liegende Kühlschlangen und abwerfbare Hecksegel. Neue Profile starten mit Sena Rydes **CODEX-01**. Außerdem neu: Oru Nahls wendiger **Vesper K-6** mit Sichelflügeln und Dagan Voschs gepanzerter **Bastion R-4**. Ril Veys Vanta Rift hat geteilte Plasmaklauen, zwei Energiebögen und eine Ringgondel. Bestehende Profile behalten ihren aktiven Pod. Beide sind im Hangar für Spieler 1 und 2 verfügbar.
 
 **19 Podracer** (alle freigeschaltet, Tuning mit sichtbaren Tuning-Teilen, frei wählbare Style-Teile, 6 Lackiermuster, 3 Lackfinishes, 8 Vorlagen, individuelle Piloten-Spezies) · **17 Strecken: 9 Rundkurse, 8 Sprints** auf Tatooine, Ando Prime, Vulkanwelt, Dschungelmond, Aquilaris, Oovo IV, Kristallschluchten und Malastare · bis zu 10 Gegner (für jedes Rennen neu aus den 18 anderen Pods ausgelost) mit vorausschauender Korridor-KI und Düsen-Hitzeflimmern, 4 Schwierigkeitsstufen · 6 Kameras · **Splitscreen für zwei Spieler** (Tastatur + Gamepad oder zwei Gamepads, übereinander oder nebeneinander; braucht WebGPU).
 
 ## Landschaft & Atmosphäre
+
+**Oberflächen:** Unter „Grafik“ die Dynamik für Sand, Wasser und Lava einschalten. Ein Pod schiebt Strömung und Schaum vor sich her. Lava transportiert Wärme und Impuls und bekommt beim Abkühlen eine dunkle Kruste. Pulverschnee häuft sich neben der Spur an und sackt mit der Zeit zusammen. Bei Wetterwechseln folgt der Niederschlag den Böen. Die vereinfachte Splitscreen-Ansicht nutzt weiterhin keine dynamischen Wasserfelder und keinen zweiten Seespiegel.
 
 - **Tatooine neu gebaut (2026-12-05):** alle drei Strecken sind neu entworfen – länger, verzweigter, auf zwei Ebenen, mit je zwei Nebenstrecken.
   1. **Boonta-Kessel** (Rundkurs, 13,4 km): eine große Acht mit zwei Kehrschleifen, Viadukt über dem eigenen Canyon-Tunnel, Todesschanze; **Seitenschlucht** (2,8 km) und **Hochbahn** (2,5 km), eine Abkürzung.
@@ -282,7 +286,7 @@ Dazu überall drei **Wetterverläufe**: „Aufziehendes Unwetter" (ruhig → hef
 | WebGL2 erzwingen | statt WebGPU |
 | Static Batching | Streckengeometrie gebündelt (weniger Draw-Calls) – bei Grafikfehlern ausschalten |
 | Ambient Occlusion (AO) | artefaktfreie Kontaktschatten an Kanten, Curbs, Klippenfüßen und Pods (bis 95 m) |
-| Screen Space Reflections | optionale Echtzeit-Spiegelungen auf nahen Metall-/Glanzflächen (in Ultra standardmäßig aus für maximale FPS) |
+| Screen Space Reflections | optionale Echtzeit-Spiegelungen auf nahen Metall-/Glanzflächen (auf Hoch und Ultra an; ein separater Spiegel zeigt nahe Pods auf Seen im Einzelbild) |
 | Detail-Dichte / Geometrie | Menge & Feinheit von Bewuchs, Sektor-Deko, Podracer-LODs und Gelände |
 
 ## Git: Stand und Sicherung
@@ -312,6 +316,8 @@ Alle Änderungen sind committet (Remote `origin` = `github.com/Cr0nFixXx/podrace
 Begriffe des Projekts stehen in `CONTEXT.md`, grundlegende Entscheidungen in `docs/adr/`. Stand und nächster Schritt: `HANDOFF.md`. Regeln für die Arbeit am Code: `CLAUDE.md` und `docs/regeln/`. Was in welcher Sitzung gemacht wurde: `docs/verlauf/`.
 
 ## Bildnachweis
+
+`wash` kombiniert die Sandtextur aus dem eigenen CODEX-01-Modell mit dem Sandscan unten.
 
 1. **PBR-Texturen (CC0, gemeinfrei):**
    - [Poly Haven](https://polyhaven.com): `aerial_beach_01` (Sand), `sandstone_cracks` (Fels), `cliff_side` (Klippen, Höhlen), `mud_cracked_dry_03` (Plateau), `burned_ground_01` (Asche), `moon_02` (Mondstaub), `brown_mud_02` (Schlamm), `forest_floor` (Waldboden), `river_small_rocks` (Kies), `metal_plate_02` (Stationsdeck), `coast_land_rocks_01` (Riff).

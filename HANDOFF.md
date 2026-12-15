@@ -1,6 +1,8 @@
 # HANDOFF
 
 ## Nächster Schritt (zuerst lesen)
+**2026-12-15, Fahrphysik:** [Änderungen und Prüfungen](docs/verlauf/2026-12-15-codex.md). Ausgangsstand `d0e3739` auf `origin/01a27251-10e1-7e0a-934f-ef79c288a6a4_codex-01` bestätigt. Die anschließenden Änderungen liegen auf demselben Zweig lokal. **Nicht stillschweigend erneut pushen.** Nächster Test: Bildzeiten bei der ersten Seeanfahrt auf der Ziel-GPU messen; in der Software-WebGPU-Probe blieb die Pipelinezahl konstant.
+
 **2026-12-15, Sicherung:** Der wiederhergestellte Arbeitsbaum entspricht dem Git-Baum von `37e4421` (19 Racer). Eigener Zweig `01a27251-10e1-7e0a-934f-ef79c288a6a4_codex-01`. Stand vor den Änderungen an Seen, Fahrbahn, Spinnern, Piloten, Strukturphysik und Wetter: [Protokoll](docs/verlauf/2026-12-15-codex.md).
 
 **Auftrag vom 2026-12-12 (zweiter): Multiplayer – Online GEBAUT.** Auftrag: „setz den multiplayer plan weiter um (online)". Zweig **`multiplayer`**; **nicht gepusht**. Auftrag, Entscheidungen, Zahlen, „Geprüft / Nicht geprüft": [Protokoll](docs/verlauf/2026-12-12-online.md). Stand gegen den Entwurf: [ADR 0004](docs/adr/0004-splitscreen-und-online.md) → „Stand: online built". Offene Punkte: `TODO.md` Abschnitt 13.

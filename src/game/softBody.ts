@@ -8,7 +8,7 @@ export const RINGS = 6, SPOKES = 8;
 const DT = 1 / 120, N = RINGS * SPOKES, TAU = 2*Math.PI;
 const clamp = (v: number, l: number, h: number) => Math.max(l, Math.min(h, v));
 export type CageBox = { x: number; y: number; z: number; rx: number; ry: number; rz: number };
-type Beam = { a: number; b: number; original: number; rest: number; compliance: number; lambda: number; broken: boolean };
+type Beam = { a: number; b: number; original: number; rest: number; compliance: number; lambda: number; fatigue: number; broken: boolean };
 export type Contact = { x: number; y: number; z: number };
 
 export class CrushCage {
@@ -36,7 +36,7 @@ export class CrushCage {
     const connect = (u: number, v: number, compliance: number) => {
       const a = 3*u, b = 3*v, p = this.rest;
       const rest = Math.hypot(p[a]-p[b], p[a+1]-p[b+1], p[a+2]-p[b+2]);
-      this.beams.push({ a, b, rest, original: rest, compliance: compliance / (DT*DT), lambda: 0, broken: false });
+      this.beams.push({ a, b, rest, original: rest, compliance: compliance / (DT*DT), lambda: 0, fatigue: 0, broken: false });
     };
     for (let s = 0; s < RINGS; s++) for (let j = 0; j < SPOKES; j++) {
       const a = s*SPOKES+j, b = s*SPOKES+(j+1)%SPOKES;
@@ -104,7 +104,13 @@ export class CrushCage {
         const yieldLength = (strain - Math.sign(strain)*0.068)*beam.original;
         beam.rest = clamp(beam.rest + 0.43*yieldLength, beam.original*0.61, beam.original*1.23);
       }
-      if (Math.abs(strain) > 0.359 && Math.abs(len-beam.original) > 0.238) { beam.broken = true; this.broken++; }
+      // Only repeated excursions above the elastic range fatigue a joint.
+      // Restoring pressure straightens it but never reconnects a torn beam.
+      const overload = Math.max(0, Math.abs(strain) - 0.089);
+      beam.fatigue += overload*overload*10;
+      if (beam.fatigue >= 1 || (Math.abs(strain) > 0.359 && Math.abs(len-beam.original) > 0.238)) {
+        beam.broken = true; this.broken++;
+      }
       if (repair) beam.rest = beam.original+(beam.rest-beam.original)*mend;
     }
     let worst = 0, motion = 0;

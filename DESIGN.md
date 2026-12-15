@@ -34,6 +34,8 @@ Schwarz/Dunkelbraun, Glas-Panels, Amber-Akzent (`#ffb040`), Orbitron + Rajdhani,
 
 ## 3. Racer (Pods)
 
+**Stand 2026-12-15:** CODEX-01 (orange Doppelturbinen), Vesper K-6 (Sicheln) und Bastion R-4 (Doppelschächte) ergänzen das Feld. Neun Positionen pro Style-Slot inklusive Werk. Spinner und Schaufeln bilden pro Triebwerk eine Einheit mit asymmetrischem Kontrollstreifen. Der Pilot folgt mit Blick und Oberkörper der Lenkung, seine Hände bleiben an den Hebeln. Drei in sich verformbare Bereiche pro Pod: Motorbank links, rechts und Cockpit. Das tragende Fahrgestell folgt weiterhin der Hover-Physik.
+
 **Detailoffensive (2026-12-14):** Jeder Racer soll wie gewartete Technik aussehen, nicht wie eine glatte Huelle. Die gemeinsame Textur traegt Servicebleche, Dichtungen, Verschuesse, Kabel und Kuehlgitter. Lack plattet in Stufen ab: Klarlack, Farbe, Grundierung, Metall. Die physischen Anbauten folgen bei jedem Triebwerk demselben mechanischen Rhythmus: Getriebe oben, verschraubte Ringe, Kuehlerklappen seitlich, Radiator unten, Hydraulik hinten. Sie sitzen an vorhandenen Hardpoints und respektieren die Fluegel- und Duesenvarianten. Das Cockpit zeigt dieselbe Werkstattlogik mit Gurten, Schienen und Praezisionsinstrumenten. Details sind reine Optik.
 
 **Kestrel VX-9:** Gelbe Einlassglocken, dunkle Bänder, zweistufiger Verdichter, frei liegende Leitungen und zwei nach außen geneigte Hecksegel. Luftsammler, Stabilisatoren und Diffusor sind Bruchteile. **Vanta Rift:** Weißrote Plasmaklauen umfassen violette Induktionszellen. Die schwebende Ringgondel greift das Motiv wieder auf. Auf Klauenverlust folgen der Ausfall des Hilfsbogens und abgerissene Gleitkufen. Beide haben eigene LOD-Silhouetten, Cockpits und Schadensmodelle.
@@ -330,6 +332,8 @@ Leitidee: **Wetter verändert die Lesbarkeit, nie die Fairness.** Sicht wird wei
 - **Wetterverlauf:** Übergänge dauern rund eine Minute und werden einmal angesagt („GEWITTER ZIEHT AUF"); nie abrupte Sprünge in Sicht oder Haftung. *(S12)*
 
 ## 8. Grafik & Effekte
+
+**Stand 2026-12-15:** Das feste Deck hat Randmarkierungen in Fahrtrichtung. Nur natürliche PBR-Flächen dürfen gedrehte Texturfelder benutzen. See und Höhleneingang werden schon beim Start geladen. Der ebene Spiegel sieht nur die nahen Pods und Baken. Die restliche Umgebung spiegelt sich über SSR und die Himmelsprobe. Böen verschieben ganze Niederschlagsfelder und wehen bodennahe Schwaden über die Fahrbahn.
 
 **Arena (2026-12-13):** Sand zeichnet die Druckspur jeder Triebwerksbank auf. Auf dem Lavasee selbst werden Höhe, gerichteter Fluss und freigelegte Glut simuliert. Die Kruste an den Rändern einer Spur schiebt sich hoch, die Mitte kühlt mit der Strömung ab. Das ferne Lavameer nutzt nur die großen Konvektionswellen. Die Felder sind visuell; Geschwindigkeits-, Schadens- und Temperaturregeln bleiben unabhängig von den Grafikeinstellungen. Rauch hat stärker abgeschattete Kerne, Staub rollt nach außen. Das Schneefeld hat eine dritte nahe Schicht; die Flockenbreite berücksichtigt die Auflösung jeder Ansicht.
 ### Post-Processing & Grafik-Stabilität (`post`, `materials`, `terrainMaterial`, `trackMesh`)
