@@ -138,10 +138,20 @@ test('new racers: ring wings and rotor hoops stay within 1.85 m of the engine ax
   for (const id of ['cyclone', 'halo']) for (const e of podLayout(podById(id)).engines) { const x = engineExtent(e.spec), r = Math.max(x.side, x.bottom); ok(r <= 1.85 + 1e-9, `${id}: ${r.toFixed(3)} m`); }
 });
 test('new racers: the ground clamp is the real cockpit floor (no keel)', () => { for (const id of NEW_PODS) ok(!podLayout(podById(id)).cockpit.keel, id); });
-test('Cyclone: the big rotors turn on Gegner pods too (one own mesh per engine, not merged into the static parts)', () => {
-  const p = podById('cyclone'), a = assembleRival(p, 14, 'maul', p.colors);
-  for (const b of a.banks) eq(b.rotors.length, 1, `rotors of bank ${b.side}`);
-  for (const b of assembleRival(PODS[0], 14, 'goggles', PODS[0].colors).banks) eq(b.rotors.length, 0, `${PODS[0].id} (enclosed fan) rotors`);
+test('rotors: every close engine has a rotating coloured spinner, including the broken fan', () => {
+  for (const pod of PODS) {
+    const a = assembleRival(pod, 14, 'goggles', pod.colors);
+    const rotors = a.banks.flatMap(b => b.rotors);
+    eq(rotors.length, podLayout(pod).engines.length, pod.id);
+    for (const r of rotors) for (const geo of [r.geo, r.lost]) if (geo) {
+      const first = geo.userData.capStart, c = geo.attributes.color;
+      ok(first > 0 && first < c.count, `${pod.id}: spinner missing`);
+      ok(c.count === geo.attributes.position.count, 'all blades and hub have colours');
+      const tones = new Set<number>(); for (let i = first; i < c.count; i++) tones.add(c.getX(i));
+      ok(tones.size >= 2, `${pod.id}: timing stripe missing`);
+    }
+    a.owned.forEach(g => g.dispose());
+  }
 });
 test('Voltspire: its three arcs are one binder mesh and stay 2.5 m behind the engine fronts (free view from the hood camera)', () => {
   const p = podById('volt'), L = podLayout(p); eq(L.binders.length, 3, 'arcs in the layout');

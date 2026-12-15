@@ -78,8 +78,8 @@ function compressor({ R, L, blades }: EngineSpec, seg: number): EngineGeo {
   turn('dark', [[0.48, 0.964], [0.08, 0.964], [-0.09, 1.023], [-0.099, 1.079], [-0.04, 1.146], [0.05, 1.19], [0.19, 1.206]]);
   turn('chrome', [[0.04, 0.981], [-0.112, 1.032], [-0.115, 1.071], [-0.091, 1.114]]);
   turn('glow', [[0.136, 0.962], [0.039, 0.952], [0.018, 0.968]]);
-  turn('chrome', [[-0.515, 0], [-0.487, 0.056], [-0.304, 0.18], [-0.08, 0.255], [0.074, 0.294], [0.2, 0.339], [0.387, 0.314]]);
-  turn('hull', [[-0.342, 0.169], [-0.261, 0.215], [-0.147, 0.251]]);
+  const spinner = lathe(prof([[0.314, z(0.387)], [0.339, z(0.2)], [0.294, z(0.074)], [0.255, z(-0.08)],
+    [0.251, z(-0.147)], [0.215, z(-0.261)], [0.169, z(-0.342)], [0.056, z(-0.487)], [0, z(-0.515)]]), seg, 0);
   pb.add('glow', band(z(0.05), 0.307, 0.038, seg));
   codexCowl(pb, seg, nose);
   const fan = radial(() => blade(0.255, 0.962, 0.288, 0.031, 1.23, 0.785, hi ? 3 : 1), blades);
@@ -131,7 +131,7 @@ function compressor({ R, L, blades }: EngineSpec, seg: number): EngineGeo {
   const { pylon, py } = cablePylon(pb, 0.915, z(4.07));
   const flaps = sides.map(s => sideFlap(0.063, 0.337, 1.22, V(s * 1.073, -0.192, z(3.724)), -s));
   const jet = roundNozzle(pb, 0.563, -nose, L, seg, hi);
-  return { parts: pb.build(), breakParts: pb.buildBreaks(), fan, fanZ: z(0.264), fanMat: 'dark', fanSpin: 0.76, openRotor: true,
+  return { parts: pb.build(), breakParts: pb.buildBreaks(), fan, spinner, fanZ: z(0.264), fanMat: 'dark', fanSpin: 0.76, openRotor: true,
     ...jet, binder, flaps, R, L, pylon, top: py, frontZ: z(-0.515), hard: {
       nozzle: { z: -nose, r0: 0.588, r1: 0.642, tipZ: -nose - L * 0.085, open: 0.798 },
       mouth: { z: nose + 0.102, r: 1.16, ri: 0.965 }, spikeZ: z(-0.515),
@@ -150,7 +150,7 @@ function scythe({ R, L, blades }: EngineSpec, seg: number): EngineGeo {
   pb.add('hull', lathe(prof([[0.423, 1.25], [0.847, 1.862], [0.986, 2.464], [0.994, 2.648], [0.956, 3.187], [0.791, b], [0.709, b - 0.05]]), seg));
   pb.add('steel', lathe(prof([[0.819, b - 0.095], [0.801, b + 0.037], [0.698, b + 0.069], [0.675, b - 0.07], [0.835, 2.755], [0.767, 1.912]]), seg));
   pb.add('glow', torus(0.678, 0.022, 5, seg), M4.t(0, 0, b - 0.109));
-  pb.add('chrome', lathe(prof([[0.161, 2.022], [0.184, 3.283], [0.152, 3.651], [0, 3.99]]), seg));
+  const spinner = lathe(prof([[0.161, 2.022], [0.184, 3.283], [0.152, 3.651], [0, 3.99]]), seg);
   const fan = radial(() => blade(0.14, 0.697, 0.22, 0.029, 1.03, 0.25, hi ? 3 : 1), blades);
   const coil = hi ? 10 : 5;
   for (let j = 0; j < coil; j++) {
@@ -198,7 +198,7 @@ function scythe({ R, L, blades }: EngineSpec, seg: number): EngineGeo {
   const { pylon, py } = cablePylon(pb, 0.765, -2.32);
   const jet = roundNozzle(pb, 0.472, a, L, seg, hi);
   const flaps = sides.map(s => sideFlap(0.058, 0.277, 1.64, V(s * 0.892, -0.298, -1.5), -s));
-  return { parts: pb.build(), breakParts: pb.buildBreaks(), fan, fanZ: b - 0.441, fanMat: 'steel', fanSpin: 0.62,
+  return { parts: pb.build(), breakParts: pb.buildBreaks(), fan, spinner, fanZ: b - 0.441, fanMat: 'steel', fanSpin: 0.62,
     ...jet, binder, flaps, R, L, pylon, top: py, frontZ: 4.586, hard: {
       nozzle: { z: a, r0: 0.502, r1: 0.583, tipZ: a - 0.085*L, open: 0.666 }, mouth: { z: b + 0.069, r: 0.816, ri: 0.669 }, spikeZ: 3.99,
       body: { zA: -2.839, zB: -1.764, r: 0.755 }, spine: { zA: -1.415, zB: 1.034, y: 0.64 }, tail: { z: -3.203, y: 0.669 },
@@ -246,7 +246,7 @@ function stack({ R, L, blades }: EngineSpec, seg: number): EngineGeo {
   pb.add('dark', cyl(0.628, 0.587, 0.67, seg).rotateX(HALF), M4.t(0, 0, 3.535));
   pb.add('steel', lathe(prof([[0.612, 3.55], [0.674, 4.317, 1], [0.553, 4.32, 1], [0.532, 3.812]]), seg, 0));
   pb.add('glow', band(4.301, 0.621, 0.089, seg));
-  pb.add('copper', cyl(0.082, 0.154, 0.453, 10).rotateX(HALF), M4.t(0, 0, 4.11));
+  const spinner = cyl(0.082, 0.154, 0.453, 10).rotateX(HALF).translate(0, 0, 4.11);
   for (const s of sides) {
     const mount = M4.t(s * 1.206, 0, 0);
     pb.brk(`apron${s < 0 ? '-' : '+'}`, () => {
@@ -271,7 +271,7 @@ function stack({ R, L, blades }: EngineSpec, seg: number): EngineGeo {
   const { pylon, py } = cablePylon(pb, 1.161, -1.49);
   const flaps = sides.map(s => sideFlap(0.056, 0.709, 1.583, V(s * 1.377, 0.19, -1.53), -s));
   const jet = roundNozzle(pb, 0.793, a, L, seg, hi);
-  return { parts: pb.build(), breakParts: pb.buildBreaks(), fan, fanZ: 4.164, fanMat: 'chrome', fanSpin: 0.52, ...jet,
+  return { parts: pb.build(), breakParts: pb.buildBreaks(), fan, spinner, fanZ: 4.164, fanMat: 'chrome', fanSpin: 0.52, ...jet,
     binder: V(1.38, -0.15, 0.167), flaps, R, L, pylon, top: py, frontZ: b + 0.29, hard: {
       nozzle: { z: a, r0: 0.818, r1: 0.871, tipZ: a - L * 0.085, open: 1.117 }, mouth: { z: b + 0.22, r: 1.37, ri: 0.847, slot: [1.121, 1.327] },
       spikeZ: b + 0.29, body: { zA: -2.32, zB: 0.741, r: 1.18, slot: [1.21, 1.171] },

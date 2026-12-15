@@ -5,6 +5,7 @@ import { damageModel } from './podDamage';
 import { tuneTiers, type KitSpec } from './podKitParts';
 import type { StatKey } from './data';
 import { LAMP_VERTS } from './podCockpits';
+import { RotorClock } from './rotor';
 import { COCKPIT_SWAY } from './podDesigns';
 import {
   binderMaterial, cableFlexMaterial, flameMaterial, hullMaterial, podSharedTime,
@@ -47,6 +48,8 @@ export interface PodVisual {
   dispose: () => void;
 }
 
+const rotorMetal = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.69, roughness: 0.31, envMapIntensity: 1.16 });
+rotorMetal.userData.shared = true;
 const SHADOW_KEYS = new Set<string>(['hull', 'steel', 'dark', 'chrome', 'carbon']);
 /** pseudo Bruchteil id of the pilot's body in the cockpit meshes (hidden by the cockpit camera) */
 const PILOT = '#pilot';
@@ -104,6 +107,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
   const seg = segFor(quality, isOpponent);
   const texSize = texRes >= 2048 && !isOpponent ? 2048 : 1024;
   const fin = opts?.finish ?? 0;
+  const shaft = new RotorClock();
   const kit: KitSpec = { fins: opts?.kit?.fins ?? 0, intake: opts?.kit?.intake ?? 0, nozzle: opts?.kit?.nozzle ?? 0, tune: tuneTiers(opts?.tune), paint: opts?.kit?.paint ?? 0 };
   // Shared canopy materials use the same shader, without an extra pipeline per tint.
   const shared: Record<string, THREE.Material> = { ...(sharedPodMaterials(texSize) as Record<string, THREE.Material>), glass: canopyGlass(opts?.kit?.canopy ?? 0) };
@@ -152,7 +156,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
       oppPivots.push(bank.pivot);
       const grp = new THREE.Group(); grp.position.copy(bank.pivot); nearGrp.add(grp); engines.push(grp);
       addBuckets(bank.buckets, grp, bi);
-      for (const r of bank.rotors) { const rm = new THREE.Mesh(r.geo, shared[r.mat] ?? shared.dark); rm.position.copy(r.pos); rm.castShadow = false; rm.receiveShadow = true; grp.add(rm); oppRotors.push({ m: rm, spin: r.spin, engine: r.engine, geo: r.geo, lost: r.lost }); }
+      for (const r of bank.rotors) { const rm = new THREE.Mesh(r.geo, rotorMetal); rm.name = `Rotor-${r.engine}`; rm.rotation.z = r.engine*0.7; rm.position.copy(r.pos); rm.castShadow = false; rm.receiveShadow = true; grp.add(rm); oppRotors.push({ m: rm, spin: r.spin, engine: r.engine, geo: r.geo, lost: r.lost }); }
       if (bank.petals) { const pm = new THREE.Mesh(bank.petals, petalMaterial()); pm.userData.open = 0; grp.add(pm); oppPetals.push(pm); }
       if (bank.flames) {
         const fm = new THREE.Mesh(bank.flames, oppFlame); fm.renderOrder = 2; fm.userData.power = 1; grp.add(fm); plumes.push({ m: fm, side: bank.side });
@@ -200,7 +204,8 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
         for (let i = 0; i < plumes.length; i++) { const hp = plumes[i].side < 0 ? dmgL : dmgR; plumes[i].m.userData.power = (hp < 0.35 ? 0.55 + 0.45 * hp / 0.35 : 1) * (hp < 0.15 ? 0.35 + 0.55 * Math.abs(Math.sin(t * (41 + i * 6))) : 1); }
       }
       const o = 0.1 * throttle + 0.9 * oppOpen; for (let i = 0; i < oppPetals.length; i++) oppPetals[i].userData.open = o;
-      if (oppRotors.length && nearGrp.visible) { const ang = t * (16 + throttle * 42); for (let i = 0; i < oppRotors.length; i++) oppRotors[i].m.rotation.z = ang * oppRotors[i].spin + i * 0.7; }
+      const angle = shaft.step(t, throttle, boost);
+      if (nearGrp.visible) for (const r of oppRotors) if (!engineOut[r.engine]) r.m.rotation.z += angle*r.spin;
     };
     // Bruchteile: geometry is cut out of the shared-material meshes (no extra draws, no extra pipelines); a rotor swaps to its damaged twin
     const engineOut = A.layout.engines.map(() => false);
@@ -261,7 +266,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     const engGrp = new THREE.Group(); engGrp.position.copy(bank.pivot); body.add(engGrp); engines.push(engGrp);
     const hull = side < 0 ? hullL : hullR;
     for (const { index, off, geo: eg, flaps: egFlaps } of bank.engines) {
-      const fan = new THREE.Mesh(eg.fan, shared[eg.fanMat ?? 'dark'] ?? shared.dark); fan.position.set(off.x, off.y, off.z + eg.fanZ);
+      const fan = new THREE.Mesh(eg.fan, rotorMetal); fan.name = `Rotor-${index}`; fan.rotation.z = index*0.7; fan.position.set(off.x, off.y, off.z + eg.fanZ);
       fan.castShadow = !!eg.openRotor; fan.receiveShadow = !!eg.openRotor; fan.userData.spin = eg.fanSpin ?? 1; fan.userData.engine = index; engGrp.add(fan); fans.push(fan); fanGeo[index] = { fan: eg.fan, lost: eg.fanLost }; // a big open rotor throws a shadow, an enclosed fan does not
       { const pm = new THREE.Mesh(eg.petals, petalMaterial()); pm.position.copy(off); pm.userData.open = 0; pm.castShadow = false; engGrp.add(pm); petals.push(pm); }
       for (const f of egFlaps) { // a flap turns on a hinge group; its geometry stays in bank space, so the hull's Treffermarken land on it where they should
@@ -334,8 +339,8 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     const pw = 0.55 + throttle * 0.45 + boost * 0.5;
     setFx(flameL, t, pw * spL); setFx(coreL, t, pw * spL); setFx(flameR, t, pw * spR); setFx(coreR, t, pw * spR);
     glow.color.copy(hc).multiplyScalar(1.1 + boost * 0.3);
-    const fanAng = t * (16 + throttle * 42);
-    for (let i = 0; i < fans.length; i++) if (!engineOut[fans[i].userData.engine as number]) fans[i].rotation.z = fanAng * (fans[i].userData.spin as number) + i * 0.7; // (a dead engine's fan stands still)
+    const angle = shaft.step(t, throttle, boost);
+    for (const fan of fans) if (!engineOut[fan.userData.engine]) fan.rotation.z += angle * fan.userData.spin;
     // Session 13: on a badly damaged pod the air-brake flaps rattle loose in the airstream
     // (dmgL / dmgR are HEALTH fractions: 1 = intact – the first version read them as damage and rattled on every healthy pod)
     // Per-engine battle damage: below 55 % HP on an engine, THAT engine's cowling flaps bend ajar, twist & shudder in the airstream!

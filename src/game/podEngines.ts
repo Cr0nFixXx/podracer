@@ -32,7 +32,7 @@ function rotorEngine(spec: EngineSpec, seg: number): EngineGeo {
   pb.add('hull', lathe(prof(pts), seg, 1));
   const rHub = bodyR(0.82) * R;
   pb.add('steel', lathe(prof([[rHub, Z(0.82), 1], [rHub * 1.04, Z(0.835)], [rHub * 0.98, zR - 0.09, 1], [rHub * 0.7, zR - 0.09]]), seg, 0)); // hub collar
-  pb.add('chrome', lathe(prof([[0.4 * R, zR + 0.08, 1], [0.37 * R, zR + 0.2], [0.24 * R, Z(0.97)], [0.1 * R, Z(1.0) + 0.02 * L], [0, Z(1.0) + 0.045 * L]]), Math.max(10, Math.round(seg * 0.5)), 0)); // spinner
+  const spinner = lathe(prof([[0.4 * R, zR + 0.08, 1], [0.37 * R, zR + 0.2], [0.24 * R, Z(0.97)], [0.1 * R, Z(1.0) + 0.02 * L], [0, Z(1.0) + 0.045 * L]]), Math.max(10, Math.round(seg * 0.5)), 0);
 
   // the rotor: broad scimitar blades on a hub disc (its own turning mesh)
   const fpb = new PartBuilder();
@@ -94,7 +94,7 @@ function rotorEngine(spec: EngineSpec, seg: number): EngineGeo {
   const flaps = [-1, 1].map(sd => sideFlap(0.05 * R, 0.6 * R, 0.2 * L, V(sd * (R + 0.075 * R), 0.05 * R, Z(0.28)), -sd));
   const nz = roundNozzle(pb, 0.66 * R, Z(0), L, seg, hi);
   return {
-    parts: pb.build(), fan, fanLost, fanZ: zR, fanMat: 'steel', fanSpin: 0.36, openRotor: true, flaps, ...nz,
+    parts: pb.build(), fan, fanLost, spinner, fanZ: zR, fanMat: 'steel', fanSpin: 0.36, openRotor: true, flaps, ...nz,
     pylon, frontZ: Z(1.0) + 0.045 * L, top: py, R, L, binder: V(R * 0.97, R * 0.2, Z(0.45)), breakParts: pb.buildBreaks(),
     hard: {
       nozzle: { z: Z(0), r0: 0.7 * R, r1: bodyR(0.3 / L) * R, open: 0.92 * R, tipZ: Z(0) - 0.085 * L },
@@ -129,7 +129,7 @@ function hoopEngine(spec: EngineSpec, seg: number): EngineGeo {
   pb.add('hull', lathe(prof(pts), seg, 1));
   pb.add('steel', lathe(prof([[rf * 0.95 * R, Z(1.0)], [rf * 0.885 * R, Z(0.992)], [rf * 0.86 * R, Z(0.97)], [rf * 0.86 * R, faceZ, 1], [rf * 0.6 * R, faceZ]]), seg, 0));
   pb.add('dark', lathe(prof([[rf * 0.6 * R, faceZ], [0.2 * R, faceZ]]), seg, 0));
-  pb.add('chrome', lathe(prof([[0.22 * R, faceZ, 1], [0.2 * R, faceZ + 0.03 * L], [0.12 * R, Z(1.0)], [0.02 * R, Z(1.0) + 0.14 * L], [0, Z(1.0) + 0.16 * L]]), segS, 0));
+  const spinner = lathe(prof([[0.22 * R, faceZ, 1], [0.2 * R, faceZ + 0.03 * L], [0.12 * R, Z(1.0)], [0.02 * R, Z(1.0) + 0.14 * L], [0, Z(1.0) + 0.16 * L]]), segS, 0);
   const nb = hi ? spec.blades : Math.max(8, Math.round(spec.blades * 0.65));
   const fan = radial(() => blade(0.21 * R, 0.83 * rf * R, (Math.PI * 2 * 0.52 * R / nb) * 1.25, 0.03 * R, 1.0, 0.38, 3), nb); fan.computeBoundingSphere();
   for (const tb of [0.14, 0.3, 0.74, 0.86]) pb.add('steel', torus(bodyR(tb) * R + 0.01, 0.028 * R + 0.006, 6, seg), M4.t(0, 0, Z(tb)));
@@ -194,7 +194,7 @@ function hoopEngine(spec: EngineSpec, seg: number): EngineGeo {
   const flaps = [-1, 1].map(sd => sideFlap(0.04, 0.3 * Rw, 0.36 * c, V(sd * (Rw + 0.068), 0, zH), -sd));
   const nz = roundNozzle(pb, 0.74 * R, Z(0), L, seg, hi);
   return {
-    parts: pb.build(), fan, fanZ: faceZ + 0.03 * L, flaps, ...nz,
+    parts: pb.build(), fan, spinner, fanZ: faceZ + 0.03 * L, flaps, ...nz,
     pylon, frontZ: Z(1.0), top: py, R, L, binder: V(Rw + 0.07, 0, zB), breakParts: pb.buildBreaks(),
     hard: {
       nozzle: { z: Z(0), r0: 0.78 * R, r1: bodyR(0.3 / L) * R, open: 1.03 * R, tipZ: Z(0) - 0.085 * L },
@@ -244,7 +244,7 @@ function slabEngine(spec: EngineSpec, seg: number): EngineGeo {
   for (const sx of [-1, 1]) pb.add('steel', rbox(0.05, mh * 2 + 0.08, 0.12, 0.015), M4.t(sx * (mw + 0.02), 0.01 * R, zF + 0.01));
   const rFan = Math.min(mh * 0.94, 0.3), nv = hi ? 4 : 2;
   for (const sx of [-1, 1]) for (let i = 0; i < nv; i++) pb.add('steel', rbox(0.022, mh * 1.9, 0.07, 0.006), M4.trs(sx * (rFan + 0.14 + (i / nv) * (mw - rFan - 0.2)), 0.01 * R, zF + 0.035, 0, sx * 0.3, 0));
-  pb.add('chrome', lathe(prof([[0.09, zF + 0.05, 1], [0.07, zF + 0.12], [0, zF + 0.3]]), 10, 0), M4.t(0, 0.01 * R, 0));
+  const spinner = lathe(prof([[0.09, zF + 0.05, 1], [0.07, zF + 0.12], [0, zF + 0.3]]), 10, 0);
   pb.add('glow', rbox(mw * 1.7, 0.016, 0.02, 0.004), M4.t(0, 0.01 * R + mh * 0.82, zF + 0.035));
   const nb = Math.max(6, Math.round(spec.blades * (hi ? 1 : 0.7)));
   const fan = radial(() => blade(0.08, rFan, (Math.PI * 2 * 0.6 * rFan / nb) * 1.2, 0.012, 1.0, 0.4, 3), nb); fan.computeBoundingSphere();
@@ -304,7 +304,7 @@ function slabEngine(spec: EngineSpec, seg: number): EngineGeo {
 
   const flaps = [-1, 1].map(sd => sideFlap(0.04, 0.6, 0.11 * L, V(sd * (finX + 0.058), finY + 0.42, Z(0.15)), -sd)); // split rudders: each opens outwards
   return {
-    parts: pb.build(), fan, fanZ: zF + 0.06, flaps, petals, flameOuter, flameCore, flameZ: z0 - 0.05, exhaustZ: z0 - 0.12 * L,
+    parts: pb.build(), fan, spinner, fanZ: zF + 0.06, flaps, petals, flameOuter, flameCore, flameZ: z0 - 0.05, exhaustZ: z0 - 0.12 * L,
     pylon, frontZ: zF, top: py, R, L, binder: V(W + 0.05, 0, Z(0.6)), breakParts: pb.buildBreaks(),
     hard: {
       nozzle: { z: z0, r0: hs + 0.06, r1: 0.9 * R, open: 1.5 * hs + 0.09, tipZ: z0 - 0.045 * L, slot: [ws, hs] },
@@ -340,7 +340,7 @@ function cageEngine(spec: EngineSpec, seg: number): EngineGeo {
   pb.add('dark', lathe(prof([[R - 0.05, Z(0.9)], [R - 0.12, Z(0.84)], [0.62 * R, Z(0.76), 1], [0.14 * R, Z(0.76)]]), seg, 0));
   pb.add('glow', torus(R - 0.03, 0.02, 5, seg), M4.t(0, 0, Z(1.0) + 0.005));
   pb.add('glow', torus(0.6 * R, 0.014, 5, segC), M4.t(0, 0, Z(0.762)));
-  pb.add('chrome', lathe(prof([[0.16 * R, Z(0.76), 1], [0.14 * R, Z(0.93)], [0.05 * R, Z(1.0) + 0.04 * L], [0, Z(1.0) + 0.1 * L]]), segC, 0));
+  const spinner = lathe(prof([[0.16 * R, Z(0.76), 1], [0.14 * R, Z(0.93)], [0.05 * R, Z(1.0) + 0.04 * L], [0, Z(1.0) + 0.1 * L]]), segC, 0);
   pb.add('steel', radial(() => rbox(0.03, 0.8 * R, 0.16, 0.008).translate(0, 0.56 * R, Z(0.93)), 3));
   pb.add('steel', torus(Rc + 0.012, 0.03, 6, seg), M4.t(0, 0, Z(0.7)));
 
@@ -402,7 +402,7 @@ function cageEngine(spec: EngineSpec, seg: number): EngineGeo {
   const flaps = [-1, 1].map(sd => sideFlap(0.04, 0.5 * R, 0.18 * L, V(sd * (Rc + 0.035), 0, Z(0.87)), -sd)); // air brakes on the flanks of the front cowl
   const nz = roundNozzle(pb, 0.6 * R, Z(0), L, seg, hi);
   return {
-    parts: pb.build(), fan, fanZ: Z(0.5), fanMat: 'copper', fanSpin: 0.6, flaps, ...nz,
+    parts: pb.build(), fan, spinner, fanZ: Z(0.5), fanMat: 'copper', fanSpin: 0.6, flaps, ...nz,
     pylon, frontZ: Z(1.0) + 0.1 * L, top: py, R, L, binder: V(R + 0.3, 0, zB), breakParts: [],
     hard: {
       nozzle: { z: Z(0), r0: 0.64 * R, r1: 0.83 * R, open: 0.83 * R, tipZ: Z(0) - 0.085 * L },
@@ -443,10 +443,10 @@ function sunburstEngine(spec: EngineSpec, seg: number): EngineGeo {
     pb.add('glow', torus(0.59 * R, 0.054, 5, seg), M4.t(0, 0, Z(0.871)));
     pb.add('steel', boltRing(0.947 * R, 22, 0.019, Z(1.001)));
   }
-  skin('dark', [[0.22, 0.954], [0.209, 0.996], [0.161, 1.016], [0.076, 1.029], [0, 1.03]]);
+  const spinner = lathe(prof([[0.22*R, Z(0.954)], [0.209*R, Z(0.996)], [0.161*R, Z(1.016)], [0.076*R, Z(1.029)], [0.081, Z(1.037)], [0, Z(1.037)]]), seg, 0);
   pb.add('glow', torus(0.174 * R, 0.021, 5, seg), M4.t(0, 0, Z(1.011)));
   pb.add('chrome', torus(0.205 * R, 0.022, 5, seg), M4.t(0, 0, Z(0.997)));
-  pb.add('hull', cyl(0.081, 0.131, 0.134, 10).rotateX(HALF), M4.t(0, 0, Z(1.027)));
+
 
   // Couples of machined bands bracket the exposed winding pack. Segmented fairings leave the pipework visible.
   for (const t of [0.12, 0.244, 0.339, 0.53, 0.609, 0.681]) {
@@ -505,7 +505,7 @@ function sunburstEngine(spec: EngineSpec, seg: number): EngineGeo {
   const flaps = [-1, 1].map(s => sideFlap(0.058, 0.59 * R, 0.16 * L, V(s * 1.035 * R, 0, Z(0.88)), -s));
   const nozzle = roundNozzle(pb, R * 0.68, Z(0), L, seg, hi);
   return {
-    parts: pb.build(), breakParts: pb.buildBreaks(), fan: f.build().get('steel')!, fanMat: 'dark', fanZ: Z(0.927), fanSpin: 0.79,
+    parts: pb.build(), breakParts: pb.buildBreaks(), fan: f.build().get('steel')!, fanMat: 'dark', spinner, fanZ: Z(0.927), fanSpin: 0.79,
     ...nozzle, binder, flaps, pylon, R, L, frontZ: Z(1.05), top: py,
     hard: {
       nozzle: { z: Z(0), r0: R * 0.72, r1: R * 0.77, open: R * 0.94, tipZ: Z(-0.085) },
@@ -556,7 +556,7 @@ function talonEngine(spec: EngineSpec, seg: number): EngineGeo {
   const z = Z(0.831), rot = new PartBuilder();
   pb.add('dark', lathe(prof([[0.687, Z(0.628)], [0.54, Z(0.77)], [0.289, Z(0.824)]]), seg, 0));
   pb.add('glow', sphere(0.474, seg, hi ? 16 : 7), M4.t(0, 0, z));
-  pb.add('visor', sphere(0.373, seg, hi ? 12 : 6), M4.t(0, 0, z + 0.222));
+  const spinner = sphere(0.373, seg, hi ? 12 : 6).translate(0, 0, z + 0.222);
   pb.add('glow', torus(0.231, 0.027, 5, seg), M4.t(0, 0, z + 0.517));
   for (const t of [0.74, 0.929]) {
     pb.add('steel', torus(0.998, 0.066, 6, seg), M4.t(0, 0, Z(t)));
@@ -575,7 +575,7 @@ function talonEngine(spec: EngineSpec, seg: number): EngineGeo {
   const nz = roundNozzle(pb, 0.616, Z(0), L, seg, hi);
   bellyStrip(pb, 0.426, L * 0.23, -R, Z(0.296));
   return {
-    parts: pb.build(), fan: rot.build().get('chrome')!, fanZ: z, fanMat: 'chrome', fanSpin: 0.37, openRotor: true,
+    parts: pb.build(), fan: rot.build().get('chrome')!, spinner, fanZ: z, fanMat: 'chrome', fanSpin: 0.37, openRotor: true,
     ...nz, flaps, pylon, R, L, top: py, binder, frontZ: Z(1.112), breakParts: pb.buildBreaks(),
     hard: {
       nozzle: { z: Z(0), r0: 0.655, r1: 0.79, open: 0.859, tipZ: Z(-0.085) },

@@ -162,9 +162,12 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   const macro = macroTexture();
   const ice = o.formation === 'ice', rock = o.formation === 'rock';
   const natural = ice || rock || o.formation === 'sediment';
+  // Deck UVs include coloured kerbs at u=0 and u=1. Never rotate these atlas
+  // borders through the middle of an ice or mud racing lane.
+  const scatter = rock || (natural && o.worldUV);
   const mWarp = texture(macro, baseUV.mul(vec2(0.0763, 0.0955)).add(vec2(0.117, 0.361)));
-  const warpedBase = natural ? baseUV.add(mWarp.rg.sub(0.5).mul(rock ? 0.176 : 0.125)) : baseUV;
-  const field = natural ? patches(warpedBase, rock ? 0.142 : ice ? 0.81 : 0.46) : undefined;
+  const warpedBase = scatter ? baseUV.add(mWarp.rg.sub(0.5).mul(rock ? 0.176 : 0.125)) : baseUV;
+  const field = scatter ? patches(warpedBase, rock ? 0.142 : ice ? 0.81 : 0.46) : undefined;
   const plx = o.parallax ?? 0;
   const pUV = plx > 0 ? pomUV(set.map, warpedBase, plx, o.layers ?? 10, field) : warpedBase;
   const dist = length(positionView);
@@ -261,7 +264,9 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
     const detStr = o.detail ?? 0.42;
     let nxy = nT.xy.mul(ns);
     if (detStr > 0.01) {
-      const dT = texture(set.normalMap, localUV.mul(o.detailScale ?? 5.3).add(0.13)).xy.mul(2).sub(1);
+      // A repeated normal from the lane atlas would also repeat the raised kerbs.
+      const detailMap = !scatter && natural ? detailNormalTexture(o.detailKind ?? 'grit') : set.normalMap;
+      const dT = texture(detailMap, localUV.mul(o.detailScale ?? 5.3).add(0.13)).xy.mul(2).sub(1);
       nxy = nxy.add(dT.mul(detStr).mul(ssInv(64.0, 6.0, dist)));
     }
     if (microT) nxy = nxy.add(microT.xy.mul(2).sub(1).mul(microF).mul(0.85));

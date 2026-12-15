@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import { METHANE, resolveEnvironment, type EnvBuild, type EnvFx, type EnvTimeline } from './environment';
 import { WEATHER } from './materials';
+import { warmLakeSurfaces } from './lakeMirror';
 import { beginTextureEpoch, generateTextures, hasTextureWorkers, setTextureAnisotropy, textureStats } from './textures';
 import { makeBeams } from './lights';
 import { makeHeatShields } from './heatShield';
@@ -327,7 +328,14 @@ export class Game {
     this.particles.seedWarmup(this.camera.position);
     for (const p of this.pods) if (!p.isPlayer) p.visual?.setDistance(10, true); // expose both near & far LOD once for compilation
     this.debris.warm(true); this.scrap.warm(true); // (empty instance pools: only their pipelines get compiled)
-    for (const v of this.views) { r.setCanvasTarget(v.target); this.particles.setScale(v.rect.h * r.getPixelRatio()); await v.post.warmup(r); } // (every view: its own chain)
+    const restoreLakes = warmLakeSurfaces(this.world);
+    try {
+      for (const v of this.views) {
+        r.setCanvasTarget(v.target); this.particles.setScale(v.rect.h * r.getPixelRatio());
+        v.post.mirror?.warmup(v.camera, this.pods);
+        await v.post.warmup(r);
+      }
+    } finally { restoreLakes(); }
     r.setCanvasTarget(this.views[0].target);
     this.debris.warm(false); this.scrap.warm(false);
     this.particles.clear();

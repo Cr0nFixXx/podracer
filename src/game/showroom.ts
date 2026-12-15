@@ -115,16 +115,18 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
   const loop = (now: number) => {
     if (disposed) return;
     raf = requestAnimationFrame(loop);
-    const live = !software && !reduce && animated;
-    if (!pod || document.hidden || (!dirty && (!live || now - prev < 20))) return;
+    // Keep stock software thumbnails inexpensive, but an activated 3D preview
+    // must not freeze after dragging. Pace software draws instead of queuing them.
+    const live = !reduce && animated;
+    if (!pod || document.hidden || (!dirty && (!live || now - prev < (software ? 360 : 20)))) return;
     const dt = Math.min(0.05, (now - prev) / 1000); prev = now;
-    if (live) tick += dt;
+    if (live) tick += software ? Math.min(0.1, dt * 2) : dt;
     if (focus) {
       const ease = live ? 1 - Math.exp(-dt*9.5) : 1;
       angle += (focus[0] - angle)*ease;
       pitch += (focus[1] - pitch)*ease;
       if (Math.abs(focus[0]-angle) + Math.abs(focus[1]-pitch) < 0.001) focus = undefined;
-    } else if (live && !pinned && !outside && !dragging && now - lastInput > 3100) angle += dt * 0.192;
+    } else if (live && !software && !pinned && !outside && !dragging && now - lastInput > 3100) angle += dt * 0.192;
     pose(tick); renderer.render(scene, camera);
     if (dirty) { el.dataset.rendered = id; dirty = false; }
   };

@@ -500,7 +500,7 @@ export interface RivalBank {
   side: -1 | 1; pivot: THREE.Vector3;
   /** merged engines of this side incl. enclosed fans + flaps (static) */ buckets: Map<string, THREE.BufferGeometry>;
   petals: THREE.BufferGeometry | null; flames: THREE.BufferGeometry | null;
-  /** open rotors (EngineGeo.openRotor) stay separate – empty for every enclosed fan */ rotors: RivalRotor[];
+  /** Near rivals also spin the hub and blades as one unit. */ rotors: RivalRotor[];
 }
 export interface RivalAssembly extends Base {
   /** always two entries: left, right */
@@ -545,8 +545,7 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
       }
       const ek = engineKit(em.spec, seg, kit);
       for (const [k, g] of ek.parts) pushC(T, k, g, emM, k === 'glow' ? outOf.get(index) : undefined);
-      if (eg.openRotor) rotors.push({ geo: eg.fan, pos: new THREE.Vector3(ox, oy, oz + eg.fanZ), mat: eg.fanMat ?? 'dark', spin: eg.fanSpin ?? 1, engine: index, lost: eg.fanLost });
-      else pushC(T, eg.fanMat ?? 'dark', eg.fan, M4.t(ox, oy, oz + eg.fanZ));
+      rotors.push({ geo: eg.fan, pos: new THREE.Vector3(ox, oy, oz + eg.fanZ), mat: eg.fanMat ?? 'dark', spin: eg.fanSpin ?? 1, engine: index, lost: eg.fanLost });
       for (const f of ek.flaps) pushC(T, 'hull', f.geo, M4.t(ox + f.pivot.x, oy + f.pivot.y, oz + f.pivot.z));
       const fo = eg.flameOuter.clone(); fo.applyMatrix4(M4.t(ox, oy, oz + eg.flameZ)); fls.push(fo);
       flameAt.set(index, { bank: banks.length, start: flameN, count: fo.index!.count }); flameN += fo.index!.count;
