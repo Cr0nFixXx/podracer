@@ -370,6 +370,12 @@ LAYOUTS.bastion = () => ({
   binders: MAIN, livery: 3,
 });
 
+LAYOUTS.gpt01 = () => ({
+  engines: pair(spec(5.93, 1.27, 'cryofan', 8, 25), 2.91, 0, 3.28),
+  cockpit: { hw: 1.04, len: 4.32, y: 1.31, z: -8.76, pilot: 1.1, far: 'fin', topY: 1.19 },
+  binders: MAIN, livery: 0,
+});
+
 /** Layout of a pod. Every pod id needs its own entry – an unknown id is a bug (it used to build the Mandrel Ram silently). */
 export function podLayout(def: PodDef): PodLayout {
   const make = LAYOUTS[def.id];

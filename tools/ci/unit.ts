@@ -115,7 +115,8 @@ test('cockpit height: the strobe light stays on the visible cockpit, above the p
 });
 
 // ------------------------------------------------------------------ Session 20 / Phase 3: four new racers
-const NEW_PODS = ['cyclone', 'halo', 'manta', 'volt', 'kestrel', 'vanta', 'codex', 'vesper', 'bastion'];
+const ARENA_PODS = ['kestrel', 'vanta', 'codex', 'vesper', 'bastion', 'gpt01'];
+const NEW_PODS = ['cyclone', 'halo', 'manta', 'volt', ...ARENA_PODS];
 const podById = (id: string) => { const p = PODS.find(x => x.id === id); if (!p) throw new Error(`pod "${id}" is not in PODS`); return p; };
 test('new racers: each has their own pilot, engine, cockpit and damage model', () => {
   for (const id of NEW_PODS) {
@@ -123,8 +124,8 @@ test('new racers: each has their own pilot, engine, cockpit and damage model', (
     ok(PILOTS.some(x => x.id === p.pilotId), `${id}: pilot "${p.pilotId}" is not in PILOTS`);
     eq(PODS.filter(x => x.pilotId === p.pilotId).length, 1, `${id}: pods sharing its pilot`);
   }
-  eq(PODS.length, 19, 'pods');
-  for (const id of ['kestrel', 'vanta', 'codex', 'vesper', 'bastion']) {
+  eq(PODS.length, 10 + NEW_PODS.length, 'pods');
+  for (const id of ARENA_PODS) {
     const layout = podLayout(podById(id));
     eq(layout.cockpit.design, id, 'independent cockpit');
     eq(PODS.filter(p => podLayout(p).engines[0].spec.style === layout.engines[0].spec.style).length, 1, 'unique turbine');
@@ -746,9 +747,10 @@ const store = new Map<string, string>();
 const V1 = 'podracer-profile-v1', V2 = 'podracer-profile-v2';
 const saved = (key: string, data: unknown) => { store.clear(); store.set(key, JSON.stringify(data)); };
 
-test('profile: a new pilot starts in the CODEX-01 with a custom entry for each racer', () => {
+test('profile: a new pilot starts in the GPT-01 without replacing a returning pilot', () => {
   store.clear(); const p = loadProfile();
-  eq(p.podId, 'codex'); eq(Object.keys(p.custom).sort(), PODS.map(x => x.id).sort());
+  eq(p.podId, 'gpt01'); eq(Object.keys(p.custom).sort(), PODS.map(x => x.id).sort());
+  saved(V2, { podId: 'codex' }); eq(loadProfile().podId, 'codex');
 });
 test('profile: a save of the old v1 key is imported (pod choice, colours and tuning survive)', () => {
   saved(V1, { podId: 'mavik', custom: { mavik: { colors: ['#112233', '#445566', '#778899'], tuning: { topSpeed: 3 } } } });

@@ -15,7 +15,7 @@
     "far meshes",
     "far tris"
   ],
-  "measured": "2026-12-15: spinner, rigged elbows, pilot headsets, respirators and pilot view",
+  "measured": "2026-12-15: Native GPT-01 cryofan and pressure capsule; measured factory and all kit outfits.",
   "rows": [
     ["aurora",42,27742,44,45658,44,84592,32,14612,36,43900,3,444],
     ["brute",39,27062,41,44534,43,84868,30,16052,33,42776,3,492],
@@ -35,7 +35,8 @@
     ["vanta",40,26138,42,40450,44,73832,30,14224,34,38692,3,596],
     ["codex",39,28924,41,55808,43,94870,29,16538,33,54050,3,600],
     ["vesper",40,25126,42,41514,44,75252,30,13266,34,39756,3,412],
-    ["bastion",44,30118,46,45290,46,71160,34,19768,38,43532,3,460]
+    ["bastion",44,30118,46,45290,46,71160,34,19768,38,43532,3,460],
+    ["gpt01",38,25690,40,43790,42,80432,29,13516,32,42032,3,624]
   ],
   "budgetRef": { "note": "Session 19 numbers (before the pod overhaul, measured in the browser at commit d7b9c4b). Budget reference for the old pods: never edit.", "rows": [
     ["aurora",40,26132,40,39692,40,51068,31,22184,31,23824,3,544],

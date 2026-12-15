@@ -90,6 +90,9 @@ const MODELS: Record<string, DamageModel> = {
   bastion: { armor: armor(0.76, 1.16, 1.21, 1.09, 0.83), parts: [
     ...pair(50, 'apron', 'Prallschürze', undefined, { guard: { side: 0.63 } }), ...pair(35, 'duct', 'Luftkanal', { cool: 0.93 }),
     one(0, 20, 'rail', 'Heckleitwerk', { abDecel: 0.91 })] },
+  gpt01: { armor: armor(1.01, 0.95, 1.13, 1.07, 0.78), parts: [
+    ...pair(50, 'foil', 'Leitblech', { grip: 0.95 }), ...pair(35, 'tail', 'Leitflosse', { turn: 0.93 }),
+    one(0, 20, 'radiator', 'Kryokühler', { cool: 0.9, heatRate: 1.07 })] },
 };
 
 /** Schadensmodell of a racer. Every pod id needs its own entry – an unknown id is a bug. */

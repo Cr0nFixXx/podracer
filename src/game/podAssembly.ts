@@ -187,7 +187,8 @@ function buildOpponentFarGeo(def: PodDef, L: PodLayout) {
       pb.add('glow', new THREE.ConeGeometry(R * 0.46, len * 0.55, 7, 1, true).rotateX(-Math.PI / 2), M4.t(em.x, em.y, em.z - len * 0.75));
       // the ring that makes a rotor / ring-wing pod readable from afar (secondary paint)
       if (style === 'rotor' || style === 'hoop') pb.add('hull', torus(ext.side - 0.1, 0.08, 4, 12), M4.t(em.x, em.y, em.z + len * (style === 'rotor' ? 0.36 : 0.06)), [0, 0, 3]);
-      if (style === 'sunburst' || style === 'compressor') pb.add('glow', torus(R * 0.81, 0.051, 3, 12), M4.t(em.x, em.y, em.z + len * 0.5));
+      if (style === 'sunburst' || style === 'compressor' || style === 'cryofan') pb.add('glow', torus(R * 0.81, 0.051, 3, 12), M4.t(em.x, em.y, em.z + len * 0.5));
+      if (style === 'cryofan') pb.add('hull', new THREE.BoxGeometry(0.18, 0.671, 0.89), M4.trs(em.x, em.y + 1.265, em.z - 1.067, 0.52), [0, 0, 3]);
       if (style === 'scythe') for (const s of [-1, 1]) {
         pb.add('hull', new THREE.BoxGeometry(0.21, 0.36, 4.789), M4.trs(em.x + s * 0.818, em.y + 1.023, em.z + 1.99, -0.155, 0.107*s, -0.642*s), [0, 0.5, 3]);
         pb.add('hull', new THREE.BoxGeometry(0.168, 0.349, 2.151), M4.trs(em.x + s * 0.731, em.y - 0.749, em.z - 3.054, -0.425, 0, -0.35*s));

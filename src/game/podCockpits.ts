@@ -993,7 +993,55 @@ const bastion: Design = k => {
   return { head: p.head, eye: p.eye, anchors: anchors(k, [V(-0.809, 0.327, 1.352), V(0.809, 0.327, 1.352)]) };
 };
 
-const DESIGNS: Record<string, Design> = { aurora, mavik, rattis, elana, gasvaro, brute, bomquad, aldo, teemo, odo, cyclone, halo, manta, volt, kestrel, vanta, codex, vesper, bastion };
+// GPT-01: swept pressure capsule. The two winches sit in the wing roots, not on the nose.
+const gpt01: Design = k => {
+  const { pb, hi } = k;
+  const t = shell(k, [
+    [-0.5,0.634,0.314,0.291,3.8,0],[-0.337,0.922,0.441,0.46,3.1,0],[-0.188,0.968,0.433,0.54,3.2,0.52],
+    [0,0.912,0.394,0.558,3.4,0.626],[0.183,0.698,0.29,0.551,3.1,0.386],[0.289,0.535,0.198,0.514,3.6,0],
+    [0.451,0.314,0.064,0.406,4.4,0],[0.5,0.253,0.04,0.335,4.7,0],
+  ]);
+  seat(k,t.hip,0.171); const p = pilot(k,t.hip,0.171); levers(k,p.hands,t.floorY);
+  dash(k,V(0,t.rimY-0.054,t.zB-0.29),1.051,2,1);
+  windscreen(k,'bubble',V(0,0.231,-0.186),0.751,0.761,1.322);
+  pb.add('dark',rbox(0.486,0.21,0.124),M4.t(0,-0.167,2.166));
+  pb.add('glow',rbox(0.327,0.038,0.037),M4.t(0,-0.197,2.224));
+  for (const s of [-1,1]) {
+    const x = s*1.14, at = (z: number) => M4.t(x,0,z);
+    const tubeZ = (r: number, length: number) => cyl(r,r,length,hi?20:9).rotateX(HALF);
+    pb.add('dark',tubeZ(0.341,2.877),at(-0.589));
+    pb.add('hull',tubeZ(0.389,1.029),at(0.167));
+    pb.add('hull',tubeZ(0.397,0.147),at(0.391),SEC);
+    pb.add('steel',tubeZ(0.351,0.126),at(0.779));
+    for (const z of [0.853,-2.029]) {
+      pb.add('glow',torus(0.239,0.033,5,hi?24:10), at(z));
+      pb.add('steel',tubeZ(0.18,0.138),at(z));
+    }
+    const blade = (shape: [number,number][], depth: number) => extrude(shape,depth,0.014).rotateX(HALF);
+    const wing = s < 0 ? M4.mirrorX() : M4.t(0,0,0);
+    pb.add('dark',blade([[0.62,0.642],[1.249,0.67],[2.202,-1.668],[0.682,-1.88]],0.171),wing);
+    part(k,s < 0 ? 'wingL' : 'wingR',V(s*1.89,0,-1.14), g => {
+      g.add('hull',blade([[1.238,0.672],[2.332,-1.341],[2.233,-1.95],[1.216,-1.51]],0.234),wing,SEC);
+      g.add('hull',blade([[1.241,0.697],[1.442,0.553],[2.372,-1.287],[2.312,-1.492],[1.332,0.019]],0.28),wing);
+      g.add('steel',rbox(0.102,0.42,0.648,0.028),M4.trs(2.287*s,0,-1.62,0.22,-s*0.122));
+    });
+    const tail = M4.trs(s*0.973,0,0,0,0,-s*0.318);
+    part(k,s < 0 ? 'tailL' : 'tailR',V(x,0.528,-1.49),g => {
+      g.add('hull',fin([[-0.073,0.19],[-1.7,1.12],[-2.18,1.12],[-1.491,0.192]],0.123),tail,SEC);
+      g.add('hull',fin([[-1.41,0.935],[-1.728,1.111],[-2.146,1.111],[-2.061,0.935]],0.15),tail);
+    });
+    pb.add('copper',tube([V(x,-0.24,0.68),V(x*0.831,-0.315,0.961),V(0.522*s,-0.287,0.899)],0.06,hi?14:5,6));
+    if (hi) for (let i=0;i<4;i++) pb.add('chrome',tubeZ(0.357,0.033),at(-0.71-i*0.271));
+  }
+  part(k,'radiator',V(0,0.451,-1.766),g => {
+    g.add('dark',rbox(1.126,0.199,0.605),M4.t(0,0.468,-1.707));
+    for (let i=0;i<6;i++) g.add('steel',rbox(0.96-i*0.036,0.121,0.048),M4.trs(0,0.562,-1.49-i*0.088,0.34));
+  });
+  belly(k,0.814,2.427,-t.hBm-0.027,0);
+  return { head:p.head,eye:p.eye,anchors:anchors(k,[V(-1.14,0.016,0.994),V(1.14,0.016,0.994)]) };
+};
+
+const DESIGNS: Record<string, Design> = { aurora, mavik, rattis, elana, gasvaro, brute, bomquad, aldo, teemo, odo, cyclone, halo, manta, volt, kestrel, vanta, codex, vesper, bastion, gpt01 };
 
 function lampGeo(at: THREE.Vector3[], n: THREE.Vector3) {
   const q = new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), n.clone().normalize());
