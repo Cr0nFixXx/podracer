@@ -46,6 +46,7 @@ import { sandPressure } from '../../src/game/groundTracks';
 import { WakeLayer, WaveField, FOAM_LIFE, WAVE_DEPTH, WAVE_RANGE, WAVE_RIM, WAVE_SPEED, foamAfter, waveRim } from '../../src/game/waterField';
 import { ambientCount, snowFlakes, SNOW_CAP, SNOW_SIZE, Particles, DISC, PUFF, STREAK, MINE_MOTES, MOON_DUST_ROOM, MOON_WAKE_REACH, WHIRL_K, WHIRL_R, WHIRL_W, dustShade, mineMotes, moonDustRoom, moonWakeFar, readStyle, whirlOffset, whirlStyle } from '../../src/game/particles';
 import { DRIFT_GROUND, DRIFT_SNOW, DRIFT_TINT } from '../../src/game/terrainMaterial';
+import { surfaceMaterial } from '../../src/game/materials';
 import { flyerGeometry, flyerPlan, flyerTotal, FLYERS_BEFORE } from '../../src/game/flyerGeo';
 import { addFlyers, flyerSpots } from '../../src/game/flyers';
 import * as GPU3 from 'three/webgpu';
@@ -2946,6 +2947,19 @@ test('resolution: reflections run at full resolution on „Hoch" and „Ultra" �
   eq(sanitizeGfx({ ...d, reflRes: 0.6, rev: GFX_REV }, d).reflRes, 0.6, 'a value chosen after the raise stays:');
   eq(sanitizeGfx({ ...d, reflRes: 0.75, rev: undefined }, d).rev, GFX_REV, 'the profile is marked as raised:');
   ok(ENV_MAP_SIZE >= 512, `the sky reflected on pods, ice and water has ${ENV_MAP_SIZE} pixels per cube face`);
+});
+test('ice reflections: both ice surfaces and their soft transitions opt in, wet decks and snow do not', () => {
+  const map = new GPU3.Texture();
+  for (const id of ['ice', 'icelake', 'snow', 'powder', 'road'] as const) {
+    const frozen = id === 'ice' || id === 'icelake';
+    const formation = SURFACES[SURF[id]].tex?.kind === 'ice' ? 'ice' : id === 'road' ? 'deck' : 'sediment';
+    for (const fade of [undefined, 'soft'] as const) {
+      const mat = surfaceMaterial({ map, normalMap: map, rhMap: map }, { formation, fade, wet: 1, bump: false });
+      eq(!!mat.userData.ice, frozen, `${id} (${fade ?? 'solid'}): ice reflection marker`);
+      mat.dispose();
+    }
+  }
+  map.dispose();
 });
 // 2026-12-05: sun shafts marched through the shadow map are the fourth step of the volumetrics slider – „Ultra" only (the lower
 // presets must not get slower). A profile saved as „Ultra" before keeps its stored 2 unless it gets the raise once.

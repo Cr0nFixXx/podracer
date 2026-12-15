@@ -161,6 +161,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   const baseUV = uv().mul(vec2(rx, ry)).add(scroll);
   const macro = macroTexture();
   const ice = o.formation === 'ice', rock = o.formation === 'rock';
+  if (ice) mat.userData.ice = true;
   const natural = ice || rock || o.formation === 'sediment';
   // Deck UVs include coloured kerbs at u=0 and u=1. Never rotate these atlas
   // borders through the middle of an ice or mud racing lane.

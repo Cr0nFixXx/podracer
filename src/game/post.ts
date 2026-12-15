@@ -21,20 +21,27 @@ const {
 type N = any;
 const ssInv = (a: number, b: number, x: N) => oneMinus(smoothstep(b, a, x));
 
-/** Keep the centre ray unblurred. Its four neighbours decide whether a hit is
- * isolated (a firefly) or a genuine reflected edge. A hole is filled only when
- * surrounded by four hits. r187 puts ray distance, not opacity, into alpha. */
-function resolveMirror(tex: N, scale: number, sceneColor: N, sd: number) {
+// Blue in the existing RGBA8 mirror buffer: 0..1/2 metal, 5/8..3/4 icy ground,
+// 7/8 frozen lake, 1 liquid. Leave gaps for UNORM rounding at each boundary.
+const ICE_SPREAD = 0.58;
+const frozen = (tag: N) => step(0.5625, tag).mul(oneMinus(step(0.9375, tag)));
+
+/** Four neighbours reject isolated rays and repair small holes. On ice, reuse
+ * that cross for a light blur. r187 stores distance, not opacity, in alpha. */
+function resolveMirror(tex: N, scale: number, sceneColor: N, sd: number, ice: N, mrNode: N) {
   const ray = (at: N) => tex.sample(at).level(0);
   const confidence = (r: N) => smoothstep(0.024, 0.183, r.a).mul(ssInv(96.0, 54.0, r.a));
   const center = ray(screenUV), hit = confidence(center);
-  if (sd < 1) return { rgb: center.rgb, hit };
+  if (sd < 1 && !ice) return { rgb: center.rgb, hit };
   const pixel = vec2(1).div(vec2(textureSize(sceneColor)).mul(scale));
   const stepX = vec2(pixel.x, 0), stepY = vec2(0, pixel.y);
-  const cross = [screenUV.sub(stepX), screenUV.add(stepX), screenUV.sub(stepY), screenUV.add(stepY)].map(ray);
+  const cross = [screenUV.sub(stepX), screenUV.add(stepX), screenUV.sub(stepY), screenUV.add(stepY)];
   let count = float(0), sum = vec3(0), peak = vec3(0);
-  for (const r of cross) {
-    const weight = confidence(r);
+  for (const at of cross) {
+    const r = ray(at);
+    let weight = confidence(r);
+    // Do not borrow a metal reflection from the pod at the edge of a lake.
+    if (ice) weight = weight.mul(mix(float(1), frozen(mrNode.sample(at).level(0).b), ice));
     count = count.add(weight);
     sum = sum.add(r.rgb.mul(weight));
     peak = max(peak, r.rgb.mul(weight));
@@ -42,7 +49,26 @@ function resolveMirror(tex: N, scale: number, sceneColor: N, sd: number) {
   const trusted = smoothstep(0.15, 1.67, count);
   const fill = smoothstep(3.33, 3.97, count).mul(oneMinus(hit));
   const clean = min(center.rgb, peak.mul(1.45).add(0.119));
-  return { rgb: mix(clean, sum.div(max(count, 1)), fill), hit: hit.mul(trusted).add(fill.mul(0.88)) };
+  const rgb = sd < 1 ? center.rgb : mix(clean, sum.div(max(count, 1)), fill);
+  const coverage = sd < 1 ? hit : hit.mul(trusted).add(fill.mul(0.88));
+  if (!ice) return { rgb, hit: coverage };
+  const spread = ice.mul(ICE_SPREAD).mul(trusted);
+  const side = count.mul(0.25).mul(spread);
+  const total = coverage.mul(oneMinus(spread)).add(side);
+  return { rgb: mix(rgb, sum.div(max(count, 0.001)), side.div(max(total, 0.001))), hit: total };
+}
+
+/** Pod undersides and beacons come from a separate premultiplied target. Filter
+ * colour and coverage together, at its own resolution, before compositing. */
+function resolvePlane(target: THREE.Texture, ice: N) {
+  const tex = texture(target), uv = vec2(screenUV.x, oneMinus(screenUV.y));
+  const center = tex.sample(uv);
+  if (!ice) return center;
+  const d = vec2(0.75).div(vec2(textureSize(tex)));
+  const e = vec2(d.x, d.y.negate());
+  const around = tex.sample(uv.add(d)).add(tex.sample(uv.sub(d)))
+    .add(tex.sample(uv.add(e))).add(tex.sample(uv.sub(e)));
+  return mix(center, around.mul(0.25), ice.mul(ICE_SPREAD));
 }
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const AnyTHREE = THREE as any;
@@ -82,7 +108,7 @@ export class PostFX {
   heat: { plumes: { value: THREE.Vector4 }[]; strength: { value: number } } | null = null;
   private disposables: { dispose?: () => void }[] = [];
 
-  constructor(renderer: THREE.WebGPURenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, gfx: GfxSettings, env: { rain?: number; flare?: boolean; lakes?: boolean; /** the sun shadows, for the sun shafts */ sunShadow?: SunShadow | null } = {}) {
+  constructor(renderer: THREE.WebGPURenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, gfx: GfxSettings, env: { rain?: number; flare?: boolean; lakes?: boolean; ice?: boolean; /** the sun shadows, for the sun shafts */ sunShadow?: SunShadow | null } = {}) {
     const lensOn = gfx.lensFx ?? true; const flareOn = lensOn && !!env.flare; const rainOn = lensOn && (env.rain ?? 0) > 0.05;
     const u = { time: uniform(0), speed: uniform(0), boost: uniform(0), damage: uniform(0), flash: uniform(0), flow: uniform(0) }; // flow = accumulated airstream phase for lens drops
     this.cine = { uniforms: u };
@@ -101,8 +127,14 @@ export class PostFX {
       // clear coat into a new ray direction. Micro normals still light the PBR pass.
       const mirrorNormal = normalize(mix(normalViewGeometry, normalView, mix(float(0.69), float(0.29), metalness)));
       const reflectivity = max(metalness.mul(ssInv(0.303, 0.168, roughness)), ssInv(0.218, 0.094, roughness).mul(0.91));
-      // Reserve the top half of blue for the basin flag without a fourth MRT.
-      const tag = Fn((_p: N, builder: N) => builder.material?.userData?.lake ? float(1) : metalness.mul(0.5))();
+      const tag = Fn((_p: N, builder: N) => {
+        const data = builder.material?.userData;
+        if (data?.lake) return float(env.ice && data.ice ? 0.875 : 1);
+        const regular = metalness.mul(0.5);
+        if (!env.ice || !(data?.ice || data?.iceMask)) return regular;
+        const road = metalness.mul(0.125).add(0.625);
+        return data.ice ? road : mix(regular, road, data.iceMask);
+      })();
       const mrtNode = mrt({
         output,
         normal: vec4(packNormalToRGB(mirrorNormal), opaqueAlpha),
@@ -159,17 +191,19 @@ export class PostFX {
         const d = depthNode.sample(screenUV).r;
         const vz = perspectiveDepthToViewZ(d, camNear, camFar).negate();
         const mr = mrNode.sample(screenUV);
-        const r = resolveMirror(ssrTex, s.resolutionScale, sceneColor, sd);
+        const ice = env.ice ? frozen(mr.b) : null;
+        const r = resolveMirror(ssrTex, s.resolutionScale, sceneColor, sd, ice, mrNode);
         const border = min(screenUV, oneMinus(screenUV));
         const fade = ssInv(102.0, 42.0, vz).mul(smoothstep(0.0, 0.07, min(border.x, border.y))).mul(step(d, 0.9998));
         // Only puddles / polished metal / mirror ice survive this roughness gate; sand grains cannot turn into a noisy mirror.
         const w = fade.mul(r.hit).mul(smoothstep(0.061, 0.425, mr.r)).mul(ssInv(0.287, 0.102, mr.g));
         const safeR = clamp(r.rgb, vec3(0.0), vec3(2.72));
-        const lake = smoothstep(0.7, 0.95, mr.b);
-        const metal = mr.b.mul(2).mul(oneMinus(lake));
+        const lake = ice ? step(0.8125, mr.b) : smoothstep(0.7, 0.95, mr.b);
+        const rawMetal = ice ? mix(mr.b.mul(2), clamp(mr.b.sub(0.625).mul(8), 0, 1), ice) : mr.b.mul(2);
+        const metal = rawMetal.mul(oneMinus(lake));
         const lit = b.mul(oneMinus(w.mul(metal.mul(0.187).add(0.193)))).add(safeR.mul(w.mul(0.867)));
         if (!this.mirror) return vec4(lit, 1);
-        const plane = texture(this.mirror.target.texture, vec2(screenUV.x, oneMinus(screenUV.y)));
+        const plane = resolvePlane(this.mirror.target.texture, ice);
         const coverage = this.mirror.amount.mul(lake).mul(fade).mul(ssInv(0.287, 0.102, mr.g));
         // Target colour is premultiplied. Don't add two copies of the same pod.
         return vec4(lit.mul(oneMinus(plane.a.mul(coverage))).add(clamp(plane.rgb, vec3(0), vec3(2.18)).mul(coverage)), 1);

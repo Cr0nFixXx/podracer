@@ -19,7 +19,7 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 - [x] Zusaetzliche lackierbare Style-Teile im Hangar, inklusive KI, Profil und Pruefungen.
 - [x] Wetter, Wellen, Schaum, Gischt und physische Reaktion der Wasserflaechen; zaehe Lava mit Kruste.
 - [x] Drehpunkt der zweiten Luftbremsklappe korrigiert (Nautil IX und alle Doppelklappen).
-- [ ] Weichere Eisreflexion.
+- [x] Weichere Eisreflexion.
 - [ ] Pruefungen, beide Builds, vollstaendige Dokumentation und letzter Push. Stand mit `git ls-remote origin "refs/heads/$(git branch --show-current)"` mit `git rev-parse HEAD` vergleichen.
 
 ## GPT-01
@@ -103,3 +103,9 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 - Den separaten Viewer ausserhalb des Arbeitsbaums gesichert, `arena` erneut direkt ins Root geklont und `HANDOFF.md` gelesen. `git ls-remote` bestaetigt `4a51bcc` auf dem eigenen Zweig `_Codex-03`. Er enthaelt `arena`, die bisherigen Codex-Sicherungen einschliesslich PR #7 und die Klappenreparatur. Diesen Zweig fortsetzen, nichts auf `arena` schreiben.
 - `npm ci`, `npm run harness:build` und `npm run check` vor der Aenderung erfolgreich: Typen, 291 Unit-Checks, 22 Racer einschliesslich GPT-01, Silex V3 und Nautil IX, 17 Strecken und Relay. HTTP 404 vor `build:web` ist der erwartete Fall ohne Web-Build.
 - Offen: Reflexionen von Eis (Fahrbahn und Eissee) leicht glaetten, einschliesslich des separaten Pod-Spiegels. Danach Abschlusspruefung und Doku. Bei erneutem Reset diesen Zweig laden, nicht die alten Zwischenstaende erneut integrieren.
+
+## Eisreflexionen
+
+- Sicherung `7d9a1f4` auf GitHub bestaetigt. Gefrorene Oberflaechen tragen eine Kennung im vorhandenen Spiegelpuffer. Nur auf Eis nutzt der SSR-Filter die vier Nachbarstrahlen fuer eine weiche Kante. Auf dem Eissee werden zudem Farbe und Deckung der gespiegelten Pods und Baken gemeinsam gefiltert. Kein Vollbildfilter, keine neue Renderstufe, keine geringere Spiegelaufloesung. Diese Auswahl gilt auch nach dem Neuaufbau der Effekte im Pausenmenue.
+- Neue Materialpruefung schlug vor der Aenderung auf Eis fehl und besteht jetzt. Typpruefung, Harness-Build, `git diff --check`, WebGL2 am Eissee und auf der Eispiste sowie WebGPU am Eissee bestanden. GPT-01, Frostspalt-Ring, `chase_3860_0_45`: Seespiegel 0,72; Bildvergleich zeigt weichere Baken und gespiegelte Steuerseile, Pod selbst unveraendert. Softwareadapter, reduzierte Testaufloesung. Aquilaris wird zusaetzlich mit fixierter Shaderzeit verglichen.
+- Offen nur noch Abschlusspruefungen mit beiden Builds, komplette Doku und abschliessender Commit mit verifiziertem Push.
