@@ -97,3 +97,9 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
 - GitHub bestaetigt `61393fe`. Der zusaetzliche Test zeigt den gemeinsamen Drehpunkt schon am ersten Racer, der bestehende Test den Abstand am Nautil IX. Die zweite Klappe und ihr Stift haben jetzt eine eigene Achse an der Vorderkante. Der Versatz liegt im Drehpunkt statt in der rotierenden Geometrie. Der geschlossene Abstand bleibt 12 mm.
 - Beide Treffermarken-Tests, der komplette Audit aller 22 Racer, Typecheck und `git diff --check` bestanden. Keine Toleranz, Fahrphysik oder Referenzdatei geaendert. Naechster Punkt: Eisfilter.
+
+## Wiederaufnahme bei 4a51bcc
+
+- Den separaten Viewer ausserhalb des Arbeitsbaums gesichert, `arena` erneut direkt ins Root geklont und `HANDOFF.md` gelesen. `git ls-remote` bestaetigt `4a51bcc` auf dem eigenen Zweig `_Codex-03`. Er enthaelt `arena`, die bisherigen Codex-Sicherungen einschliesslich PR #7 und die Klappenreparatur. Diesen Zweig fortsetzen, nichts auf `arena` schreiben.
+- `npm ci`, `npm run harness:build` und `npm run check` vor der Aenderung erfolgreich: Typen, 291 Unit-Checks, 22 Racer einschliesslich GPT-01, Silex V3 und Nautil IX, 17 Strecken und Relay. HTTP 404 vor `build:web` ist der erwartete Fall ohne Web-Build.
+- Offen: Reflexionen von Eis (Fahrbahn und Eissee) leicht glaetten, einschliesslich des separaten Pod-Spiegels. Danach Abschlusspruefung und Doku. Bei erneutem Reset diesen Zweig laden, nicht die alten Zwischenstaende erneut integrieren.
