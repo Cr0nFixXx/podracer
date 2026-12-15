@@ -691,7 +691,7 @@ export class Game {
       if (this.tracks) { if (this.state === 'race' || this.state === 'post') this.tracks.layer.step(this.pods, this.td, this.clock, sand?.sink); this.tracks.update(this.clock); }
       if (sand) sand.settle(dt, this.sandLife);
     }
-    this.world.lava?.update(this.camera, dt, this.td, this.state === 'race' || this.state === 'post' ? this.pods : null);
+    this.world.lava?.update(this.camera, dt, this.td, this.state === 'race' || this.state === 'post' ? this.pods : null, this.sea.wind);
     this.world.setLight(this.lightLevel); this.world.update(this.clock, this.camera.position, this.pods);
     this.sky.uniforms.time.value = this.clock;
     { // lightning and gust sheets are placed round one camera: in splitscreen the views take turns, frame by frame

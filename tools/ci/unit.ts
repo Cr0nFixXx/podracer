@@ -2561,6 +2561,24 @@ test('water: an advancing bank drives a directed surface current and a stronger 
   f.moveTo(800,800); ok(f.flowX.every(v => !v) && f.flowZ.every(v => !v), 'fresh water after teleport');
 });
 
+test('melt: crust yields under thrust, remembers fractures and cools faster in a crosswind', () => {
+  const run = (wind: number, frames: number) => {
+    const f = new LavaField(1); f.moveTo(0,0);
+    f.press(-10,0,10,0,1.66,1,117);
+    ok(f.openAt(0,0)>0.76 && f.openAt(0,12)===0,'only touched crust yields');
+    const initial = f.openAt(0,0); f.press(-10,0,10,0,1.66,1,117);
+    eq(f.openAt(0,0),initial,'stationary pressure cannot keep breaking the same crust');
+    for (let i=0;i<frames;i++) f.step(1/60,wind);
+    return f;
+  };
+  const still = run(0,60), windy = run(1,60);
+  ok(still.openAt(0,0)>still.heatAt(0,0),'a crack survives its bright core');
+  ok(windy.heatAt(0,0)<still.heatAt(0,0),'convective cooling');
+  const old = still.openAt(0,0); still.moveTo(8,8); eq(still.openAt(0,0),old,'world-locked crust');
+  still.moveTo(-300,300); eq(still.openAt(-300,300),0,'no wrap');
+  const cold = run(0.5,370); eq(cold.openAt(0,0),0,'solid again');
+});
+
 test('melt: displacement, lateral flow and moving heat persist after an engine has passed', () => {
   const f = new LavaField(2); f.moveTo(0, 0);
   ok(f.press(-8, 0, 8, 0, 1.2, 1) > 0, 'no lava changed');

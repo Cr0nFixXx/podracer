@@ -72,3 +72,9 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 - Vorheriger Wasser-Shader `69ce123` verifiziert. Die See-Gischt nutzt den lokalen Pegel und Luftanteil, die Hub- und Sinkgeschwindigkeit sowie den Fahrtwind. Kurze Schwaelle, einzelne Tropfen auf Flugbahnen und langsam verwehender Spruehnebel bleiben seitlich der Kapsel. Staub und Funken beim Driften auf Fluessigkeit entfernt. Auch trockener Methansee spritzt; nasse Strasse bleibt separat.
 - 14 Wassertests inklusive Partikelrichtungen und Lastabfall bestanden. Typcheck und erneutes Browserbild der Aquilaris-Verfolgung mit SSR, Linseneffekten und Gischt erfolgreich. Die hellen Flaechen im ersten Kontrollbild traten hier nicht auf. Bilder mit reduzierter Aufloesung, keine Hardware-FPS gemessen.
 - Als Naechstes: Lavastrom, Temperatur, Kruste und Auswurf, anschliessend Reflexionen auf Eis.
+
+## Lava: Stroemung und Aufbrechen
+
+- Gischt-Commit `3ad9e12` auf GitHub verifiziert. Zusammentreffende Druckfronten, Temperaturunterschiede und der gerichtete Impuls schneller Triebwerke treiben die Schmelze. Die Aufbruchsflaeche wird mit der Schmelze verfrachtet; sie bleibt nach dem Glutmaximum offen und erstarrt unter Kompression schneller. Wind erhoeht den Waermeverlust.
+- Ein gemeinsamer RGBA8-Upload bleibt erhalten (Hoehe, sichtbare Waerme, zwei Geschwindigkeiten). Verschieben und Spruenge des Feldes beziehen beide Krustenpuffer ein. Typpruefung und drei Schmelzetests gruen, inklusive Abkuehlung nach Wind, Wiedererstarrung, Uebertrag und Stabilitaet.
+- Weiter: Verkrustung, Glutadern und Auswurf sichtbar machen, danach der Filter nur fuer Eis.
