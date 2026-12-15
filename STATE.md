@@ -1,8 +1,20 @@
 # Arbeitsstand: Arena / Codex
 
 Basis: `arena` bei `28ef4363a2cd65598a853a230207f0a635fafc5d`.
-Arbeitszweig: `01a279d0-a348-7f10-b551-298310457dbd_Codex-03`.
+Arbeitszweig: `01a279d0-a348-7f10-b551-298310457dbd_Codex-04`.
 Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
+
+## Aktueller Auftrag: Fahrgefuehl, Strecken und Modelle
+
+Der alte Zweig `_Codex-03` wurde mit PR #8 in `_Codex` integriert. Der Git-Baum des Merge-Commits `d7d7822` ist identisch mit `43bedc2`. Nach dem Reset fehlte nur `.git`; Wiederherstellung ohne Ueberschreiben der Projektdateien. Eigener Folgebranch `_Codex-04` ab `d7d7822`. `HANDOFF.md` und die Fachregeln gelesen. Vor jeder weiteren Arbeit HEAD und den gleichnamigen GitHub-Zweig abgleichen.
+
+1. Kabel in der Cockpitansicht und Anschluesse an den Gondeln.
+2. Gitternetz auf Materialien und Rauschen auf Wasser.
+3. Himmel, Kurvenleitschilder, Fahrbahndetails, Vegetation und Felsen.
+4. Duennere Tragflaechen, Quadra Lumber, neuer Nautil IX, Hover und Boost.
+5. Tests und beide Builds, Doku und letzter Push.
+
+## Archiv: voriger Auftrag auf _Codex-03
 
 **Abgeschlossen.** Letzter Code-Commit: `9bc378b`. Verifizierte Test-Sicherung: `a6f652c`.
 Abschlussbericht: [Racer, Fluessigkeiten und Eis](docs/verlauf/2026-12-15-arena-finale.md).
