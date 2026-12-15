@@ -16,7 +16,7 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 - [x] GPT-01 als ersten neuen Racer in die Spielarchitektur uebertragen: orange/weisse Gondeln, dunkle Axialverdichter mit blauem Lichtring, Kupferleitungen, Seitenfluegel, Pilotenkapsel und Energiebruecke.
 - [x] Erster eigener Entwurf: Silex V3.
 - [x] Nautil IX: zweiter eigener Entwurf mit eigener Bauform, Pilot und Schadensmodell.
-- [ ] Zusaetzliche lackierbare Style-Teile im Hangar, inklusive KI, Profil und Pruefungen.
+- [x] Zusaetzliche lackierbare Style-Teile im Hangar, inklusive KI, Profil und Pruefungen.
 - [ ] Wetter, Wellen, Schaum, Gischt und physische Reaktion der Wasserflaechen; zaehe Lava mit Kruste; weichere Eisreflexion.
 - [ ] Pruefungen, beide Builds, vollstaendige Dokumentation und letzter Push. Stand mit `git ls-remote origin "refs/heads/$(git branch --show-current)"` mit `git rev-parse HEAD` vergleichen.
 
@@ -45,3 +45,10 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 - `nautil`, Pilotin Tala Ruun: je ein Paar senkrechter Feldringe mit Querachse, Stromschienen und rotem Leuchtkranz pro Gondel. Kurze Kapsel mit Bremskufen, Heckruder, eigene Fahrwerte, drei Schadensstufen, Fernmodell und Werksbild aus dem Spiel (1496 x 1056).
 - Zuerst vier erwartete Fehler ohne den Racer. Danach alle Racer-, Cockpithoehen- und 11 Bruchteiltests, Typpruefung und kompletter Pod-Audit bestanden. Huelle, Form und Messwerte fuer Nautil erzeugt, alte Formen unveraendert. Ultra 91 096 Dreiecke, 107 296 mit Teilen, Fernmodell 692. Vorschau im Browser kontrolliert.
 - Naechster Punkt: neue lackierbare Teile, Kanzeltoenungen, zweistellige Teile-IDs und Hangar-Tests.
+
+## Hangar: Style-Teile
+
+- Nautil-Sicherung `1fcc99e` auf GitHub verifiziert. Angehaengt sind Gleiter, Radiator, Orbit; Visier, Wabe, Klammer; Schubgabel, Kuehlrohre, Helix sowie Kupfer-, Tiefsee- und Opalglas. Alle 22 Racer mit runden und flachen Anschluessen unterstuetzt. Leistungswerte und alte IDs bleiben gleich.
+- Test reproduzierte 50 Kollisionen in den kombinierten IDs. Getrennte zweistellige Werte fuer Cache und Vorschau, alte Kurzschreibweise erhalten. Alle 1728 Geometrie-IDs eindeutig. Profil, Online-Sitz, Gegner, Lackierung, Typen und alle Huelle-/Budgettests gruen; HULL=write wegen neuer Anbauten, keine Form- oder Werksmodell-Baseline veraendert.
+- Browser: GPT-01 im Startmenue; Nautil mit Radiator, Visier, Helix, Opal und eigener Farbe im Hangar gespeichert. 22 Racer und 12 Optionen, kein Verkleinern oder Ueberlauf, alle Ziele der Pad-Navigation erreichbar bei 1280 x 720 und 800 x 1000.
+- Naechster Punkt: Wasser und Wetter, dann Schmelze und Eis. Fuer Browserproben in dieser Sitzung steht Playwright ausserhalb des Repos.
