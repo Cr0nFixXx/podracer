@@ -32,6 +32,11 @@ Der alte Zweig `_Codex-03` wurde mit PR #8 in `_Codex` integriert. Der Git-Baum 
 - Vorheriger Stand `52d2d9e` auf GitHub bestaetigt. Gemeinsames duennes Fluegelprofil mit schmaler werdender Kante und kleiner Fase. An Tragflaechen, Rudern, Tuningteilen, Endplatten und Cockpitfluegeln eingesetzt. Radiatorrippen und Luftbremsen separat verschlankt. Gehaeuse bleiben tragend.
 - Neue Dickenpruefung, beide Scharniertests, 22 Pod-Audits und Typecheck gruen. Huellen und Dreieckszahlen nachgemessen, Kollisionsformen und Budgets unveraendert. Weiter: Quadra Lumber ohne Geruest.
 
+### Quadra Lumber
+
+- Vorheriger Stand `b4d7a68` auf GitHub bestaetigt. Keine senkrechten Pfeiler und diagonalen Streben mehr. Beide oberen Gondeln haben unabhaengige Schwingphasen innerhalb der bestehenden Huelle, zusaetzlich zur Bewegung der unteren Gondeln. Rotoren, Klappen, Abgas, Seile und die X-Kopplung folgen der jeweiligen Aufhaengung. Die Schadensbaenke bleiben erhalten.
+- Quadra-Test, Typcheck, kompletter 22er Audit mit nachgemessenen Huellen und neues transparentes Werksbild aus dem Showroom bestanden. Naechste Teilaufgabe: Nautil IX neu konstruieren.
+
 ## Archiv: voriger Auftrag auf _Codex-03
 
 **Abgeschlossen.** Letzter Code-Commit: `9bc378b`. Verifizierte Test-Sicherung: `a6f652c`.

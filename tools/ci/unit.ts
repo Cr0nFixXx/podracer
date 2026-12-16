@@ -218,6 +218,21 @@ test('airfoils: thin tip, thicker root and unchanged structural housings', () =>
   fin.dispose(); box.dispose();
 });
 test('Quadra Lumber keeps its X: binders between different engine pairs stay separate meshes', () => {
+  const def = podById('bomquad');
+  const quad = assembleHero(def, 28, 'dome');
+  ok(!quad.layout.engineExtras && quad.layout.floatingStack, 'rigid struts between turbines');
+  for (const bank of quad.banks) for (const g of bank.buckets.values()) {
+    const dy = g.morphAttributes.position?.[0];
+    ok(dy && dy.count % 2 === 0, 'unmatched suspension halves');
+    eq(dy!.getY(0),0,'lower bank should follow steering');
+    ok(dy!.getY(dy!.count-1)<-0.14,'upper turbine has no independent travel');
+  }
+  eq(quad.cables.morphAttributes.position?.length, 2, 'left and right cable lifts');
+  for (const [i,g] of quad.binders.entries()) {
+    const delta = g.morphAttributes.position![0];
+    eq(delta.getY(i ? delta.count - 1 : 0), 0, 'lower end of arc moved');
+  }
+  quad.owned.forEach(g => g.dispose());
   const p = podById('bomquad'); eq(assembleHero(p, 28, 'dome').binders.length, 2); eq(assembleRival(p, 14, 'dome', p.colors).binders.length, 2);
 });
 test('Lyss Halo-9: the end plate of a ring segment stays inside the skin of the ring (a plain bar stood up to 4 cm proud at both edges)', () => {

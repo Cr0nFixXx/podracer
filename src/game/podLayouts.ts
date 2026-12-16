@@ -31,6 +31,8 @@ export interface PodLayout {
   };
   /** energy binders; the first one is the pod's main coupling */
   binders: BinderLink[];
+  /** Two matching pairs, ordered lower left/right then upper left/right. */
+  floatingStack?: boolean;
   livery: number;
   /** extra parts that ride with the engine banks (split by side: keep every part on one side of x = 0) */
   engineExtras?: Extras;
@@ -132,18 +134,7 @@ const LAYOUTS: Record<string, (def: PodDef) => PodLayout> = {
     return {
       engines: [{ spec: s, x: -2.3, y: -0.35, z: 3 }, { spec: s, x: 2.3, y: -0.35, z: 3 }, { spec: s, x: -2.3, y: 2.05, z: 3 }, { spec: s, x: 2.3, y: 2.05, z: 3 }],
       cockpit: { hw: 1.0, len: 2.4, ...raised(0.2, 0.65), z: -6, pilot: 0.95, far: 'disc' }, binders: [{ a: 0, b: 3 }, { a: 2, b: 1 }], arcLoss: { arcL: [0], arcR: [1] }, livery: 3,
-      engineExtras: (pb, _L, hi) => {
-        for (const sd of SIDES) {
-          for (const z of [1.0, 4.8]) pb.add('steel', tube([V(sd * 2.3, 0.35, z), V(sd * 2.3, 1.35, z)], 0.08, 4, 6));
-          // Session 20: cross bracing between the stacked engines and chrome lightning rods where the X of binders couples
-          pb.add('steel', tube([V(sd * 2.3, 0.34, 1.0), V(sd * 2.3, 1.36, 4.8)], 0.035, 2, 5));
-          pb.add('steel', tube([V(sd * 2.3, 1.36, 1.0), V(sd * 2.3, 0.34, 4.8)], 0.035, 2, 5));
-          for (const y of [-0.35, 2.05]) {
-            pb.add('chrome', lathe(prof([[0.06, 0], [0.035, 0.3], [0, 0.62]]), hi ? 8 : 5, 0), M4.trs(sd * (2.3 - 0.6), y + 0.13, 3.91, 0, sd * -Math.PI / 2, 0));
-            if (hi) pb.add('copper', torus(0.1, 0.022, 5, 12), M4.trs(sd * (2.3 - 0.7), y + 0.13, 3.91, 0, Math.PI / 2, 0));
-          }
-        }
-      },
+      floatingStack: true,
     };
   },
   mavik: () => {

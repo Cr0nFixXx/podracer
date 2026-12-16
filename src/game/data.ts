@@ -85,7 +85,7 @@ export const PODS: PodDef[] = [
     colors: ['#27a36d', '#e8d27a', '#5affb4'],
   },
   {
-    id: 'bomquad', name: 'Quadra Lumber', pilotId: 'bom', desc: 'Vier schlanke Triebwerke im Quadrat, gekoppelt über ein X aus Energieblitzen. Wild, aber schnell.',
+    id: 'bomquad', name: 'Quadra Lumber', pilotId: 'bom', desc: 'Vier frei schwebende Turbinen. Gekreuzte Energiebrücken halten den Verbund ohne starres Gerüst.',
     stats: { topSpeed: 0.85, accel: 0.55, turn: 0.4, traction: 0.4, airbrake: 0.45, cooling: 0.8, repair: 0.7 },
     colors: ['#c9b23a', '#5d4a2c', '#fff07a'],
   },

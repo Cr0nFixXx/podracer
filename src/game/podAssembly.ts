@@ -44,6 +44,39 @@ export function socketOffset(anchor: THREE.Vector3, cockpit: THREE.Object3D, vie
     .applyQuaternion(cockpit.quaternion).add(cockpit.position).sub(anchor);
 }
 
+// The upper pair can move inward without extending the measured hull. Relative
+// morphs preserve the shared damage bank and cost no per-frame mesh uploads.
+export const STACK_TRAVEL = 0.158;
+export const stackPhase = (side: number, t: number) => 0.5 + 0.34*Math.sin(t*(2.48 + side*0.28) + side) + 0.16*Math.sin(t*5.1 - side*1.7);
+function suspensionTarget(g: THREE.BufferGeometry, side: number, weight: (i: number) => number) {
+  const n = g.attributes.position.count, delta = new Float32Array(3*n);
+  for (let i = 0; i < n; i++) delta[3*i+1] = -STACK_TRAVEL * weight(i);
+  g.morphTargetsRelative = true;
+  (g.morphAttributes.position ??= []).push(new THREE.BufferAttribute(delta, 3));
+  (g.userData.suspension ??= []).push(side);
+}
+
+function stackTargets(a: HeroAssembly | RivalAssembly) {
+  // Both identical engines use the same kit. Damage only hides indices.
+  for (const b of a.banks) {
+    const parts = [...b.buckets.values()];
+    if ('rotors' in b) { if (b.petals) parts.push(b.petals); if (b.flames) parts.push(b.flames); }
+    for (const geo of parts) {
+      const start = geo.attributes.position.count / 2;
+      suspensionTarget(geo, b.side, i => i >= start ? 1 : 0);
+    }
+  }
+  a.binders.forEach((link, j) => {
+    const geo = 'geo' in link ? link.geo : link;
+    suspensionTarget(geo, j === 0 ? 1 : -1, i => j === 0 ? geo.attributes.uv.getX(i) : 1 - geo.attributes.uv.getX(i));
+  });
+  if ('cables' in a) {
+    const tags = a.cables.attributes.aLiv;
+    for (const side of [-1,1]) suspensionTarget(a.cables, side,
+      i => i >= tags.count/2 && tags.getX(i) === (side + 1)/2 ? tags.getY(i) : 0);
+  }
+}
+
 function buildFlexCables(L: PodLayout, seg: number, anchors: [THREE.Vector3, THREE.Vector3]) {
   const cp = new THREE.Vector3(0, L.cockpit.y, L.cockpit.z);
   const up = new THREE.Vector3(0, 1, 0);
@@ -510,7 +543,9 @@ export function assembleHero(def: PodDef, seg: number, head: PilotHead, kit: Kit
     binders.push(g); owned.push(g);
   }
   layoutBreaks(L, wanted, br, arcAt);
-  return { ...b, banks, cockpit, pilotStart, lamps, lampCount: ck.lampCount, viewScale, cables, cableAnchors, binders, breaks: br.map, owned };
+  const assembly = { ...b, banks, cockpit, pilotStart, lamps, lampCount: ck.lampCount, viewScale, cables, cableAnchors, binders, breaks: br.map, owned };
+  if (L.floatingStack) stackTargets(assembly);
+  return assembly;
 }
 
 // ------------------------------------------------------------------ rival pod (shared pipelines: paint + glow are baked into vertex colours)
@@ -527,7 +562,7 @@ export interface RivalAssembly extends Base {
   banks: RivalBank[];
   /** cockpit + all extras + cables (body space) */
   cockpit: Map<string, THREE.BufferGeometry>;
-  moveCables: (left: number, right: number) => void;
+  moveCables: (left: number, right: number, t?: number) => void;
   binders: { geo: THREE.BufferGeometry; baseY: number }[];
   /** x distance between the binder ends (for the binder tilt when the engines heave) */
   spanX: number;
@@ -611,10 +646,11 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
   // A near rival shares a shader and a draw with the cockpit; update only the tail of this buffer.
   const pos = cockpit.get('dark')!.getAttribute('position') as THREE.BufferAttribute;
   const first = pos.count - cableRest.length / 2;
-  const moveCables = (left: number, right: number) => {
+  const moveCables = (left: number, right: number, t = 0) => {
     for (let j = 0; j < cableRest.length; j += 2) {
       const w = cableRest[j + 1];
-      pos.setY(first + j / 2, cableRest[j] + Math.abs(w) * (w < 0 ? left : right));
+      const drop = L.floatingStack && j >= cableRest.length/2 ? STACK_TRAVEL * stackPhase(Math.sign(w), t) : 0;
+      pos.setY(first + j / 2, cableRest[j] + Math.abs(w) * ((w < 0 ? left : right) - drop));
     }
     pos.clearUpdateRanges(); pos.addUpdateRange(3 * first, (pos.count - first) * 3); pos.needsUpdate = true;
   };
@@ -643,5 +679,7 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
   const far0 = buildOpponentFarGeo(def, L);
   const hull = bakeHullVertexColors(far0.hull.clone(), colors[0], colors[1], liv); owned.push(hull);
   const glow = bakeSolidColor(far0.glow.clone(), glowBoost); owned.push(glow);
-  return { ...b, banks, cockpit, moveCables, binders, spanX, far: { hull, dark: far0.dark, glow }, breaks: br.map, owned };
+  const assembly = { ...b, banks, cockpit, moveCables, binders, spanX, far: { hull, dark: far0.dark, glow }, breaks: br.map, owned };
+  if (L.floatingStack) stackTargets(assembly);
+  return assembly;
 }
