@@ -6,6 +6,12 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
 ## Aktueller Auftrag: Fahrgefuehl, Strecken und Modelle
 
+### Wiederaufnahme bei 01c447b
+
+- Die Sandbox enthielt `43bedc2` ohne Git-Verzeichnis. Dateien mit der Revision verglichen, ausserhalb des Projekts gesichert und den eigenen Folgebranch `_Codex-04` im Projektstamm wiederhergestellt. `git ls-remote` bestaetigt `01c447b`. `arena` und der PR-8-Merge bleiben unveraendert.
+- `npm ci` und `npm run harness:build` erfolgreich. Typen und alle 301 Unit-Checks bestanden, einschliesslich Kabelanker, Quadra, Fluegel, Federung, Boost, Wasser, Kurvenlichter, Vegetation und der vorher fehlerhaften Tunnelprobe. Die Simulation laeuft getrennt von den weiteren Codeaenderungen.
+- Weiter: regionale Felsformationen und Bruchstruktur, Lichtstimmung und feinere Sterne, Browserproben und Abschluss. Dokumentation bis dahin nur hier.
+
 ### Wiederaufnahme bei 63e67af und Tunnelboden
 
 - Git-Zweig `_Codex-04` auf GitHub geprueft. Der Arbeitsbaum ohne Git-Daten entsprach wieder `43bedc2`. Vor Wiederherstellung Kopie ausserhalb des Projekts gesichert, dann nur den geprueften Unterschied zum aktuellen Zweig uebernommen. Arbeitsbaum danach sauber. Die bisherigen Arbeiten an den Fahrzeugen, Materialien, Leuchttafeln, Boden und Vegetation sind enthalten.
