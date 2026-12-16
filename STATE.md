@@ -6,6 +6,12 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
 ## Aktueller Auftrag: Fahrgefuehl, Strecken und Modelle
 
+### Schlussfahrt und Builds von `ded4eea`
+
+- `git ls-remote` bestaetigt `ded4eea`. Endfassung der Huelsen und Seile mit dem vorherigen Bild verglichen. Auch GPT-01 bei Nacht auf Boonta mit 96 Fahrschritten und Wechsel zwischen Verfolger und Cockpit ohne Shaderfehler. In allen drei Fahrproben Augenversatz 0, Achsenabweichung < 1e-12. Bei der beschleunigten Quadra auf Aquilaris nach 0,7 s Boost Druck 0,995; Abfall nach dem Loslassen auf 0,571 nach 0,1 s. Ruhige offene Wasserflaeche und getrennte Triebwerke kontrolliert.
+- Dschungelfluss: Kurvenpfeile an der Aussenseite, wechselndes Bodenprofil, Bewuchs und gestaffelte Kronen in der Tagprobe unter WebGPU kontrolliert. Boonta nachts mit Leuchtsignalen, Sternen und Gestein sowie Wasser auf Aquilaris unter WebGL2. Reduzierte Testeinstellungen, keine Hardware-FPS.
+- `npm run build:web` (89 Dateien, 20 035 028 Bytes) und `npm run build` (25 915 098 Bytes) bestanden. Noch das Endergebnis von `npm run check`, Profil- und Offlineprobe, Vergleich der Leuchtrichtung und Gewitterbild kontrollieren. Dann die uebrige Doku zusammenfuehren und den Endstand pushen.
+
 ### Huelsen im Sitzrahmen
 
 - Vorheriger Stand `dc8a647` auf GitHub bestaetigt. Den Kabeltest um die tatsaechlichen Punkte des linken und rechten Anschlussrings erweitert. Zuerst rot am Aurora mit 0,130574 m Abweichung bei Lenkeinschlag und Innenansicht mit Faktor 3,2. Der Mittelpunkt allein war kein ausreichender Test.
