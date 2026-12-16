@@ -15,7 +15,7 @@
     "far meshes",
     "far tris"
   ],
-  "measured": "Quadra Lumber: four free nacelles with no structural couplers",
+  "measured": "Nautil IX open inline engines, detachable cooler banks, skids and split tail",
   "rows": [
     ["aurora",42,27726,44,45642,44,84576,32,14596,36,43884,3,444],
     ["brute",39,27046,41,44518,43,84852,30,16036,33,42760,3,492],
@@ -38,7 +38,7 @@
     ["bastion",44,30102,46,45274,46,71144,34,19752,38,43516,3,460],
     ["gpt01",38,25674,40,43774,42,80416,29,13500,32,42016,3,624],
     ["silex",40,25190,42,36498,44,69972,31,13760,34,34740,3,528],
-    ["nautil",40,32706,42,51366,44,90696,31,19644,34,49608,3,692]
+    ["nautil",42,29554,42,56822,44,92828,34,17676,34,55064,3,600]
   ],
   "budgetRef": { "note": "Session 19 numbers (before the pod overhaul, measured in the browser at commit d7b9c4b). Budget reference for the old pods: never edit.", "rows": [
     ["aurora",40,26132,40,39692,40,51068,31,22184,31,23824,3,544],

@@ -375,7 +375,7 @@ LAYOUTS.silex = () => ({
 
 LAYOUTS.nautil = () => ({
   engines: pair(spec(6.72, 0.914, 'gyre', 6, 15, false), 2.96, 0.04, 3.79),
-  cockpit: { hw: 1.19, len: 3.62, y: 1.43, z: -7.06, pilot: 1.03, topY: 1.36, far: 'disc' },
+  cockpit: { hw: 1.19, len: 3.62, y: 1.43, z: -7.06, pilot: 1.03, topY: 1.36, far: 'fin' },
   binders: MAIN, livery: 1,
 });
 

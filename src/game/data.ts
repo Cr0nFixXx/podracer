@@ -176,7 +176,7 @@ export const PODS: PodDef[] = [
     colors: ['#6823ac', '#ebc77d', '#deff52'],
   },
   {
-    id: 'nautil', name: 'Nautil IX', pilotId: 'tal', desc: 'Ein umgebauter Hafenschlepper von Aquilaris. Senkrechte Feldringe halten die Linie, breite Kufen bremsen hart.',
+    id: 'nautil', name: 'Nautil IX', pilotId: 'tal', desc: 'Offene Kolbenbänke, Kupferleitungen und tiefe Leitkiele. Ein wendiger Küstenrenner mit kräftigen Luftbremsen.',
     stats: { topSpeed: 0.68, accel: 0.84, turn: 0.82, traction: 0.94, airbrake: 0.96, cooling: 0.49, repair: 0.54 },
     colors: ['#008b83', '#ffdf94', '#ff505d'],
   },

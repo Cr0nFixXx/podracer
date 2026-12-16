@@ -37,6 +37,11 @@ Der alte Zweig `_Codex-03` wurde mit PR #8 in `_Codex` integriert. Der Git-Baum 
 - Vorheriger Stand `b4d7a68` auf GitHub bestaetigt. Keine senkrechten Pfeiler und diagonalen Streben mehr. Beide oberen Gondeln haben unabhaengige Schwingphasen innerhalb der bestehenden Huelle, zusaetzlich zur Bewegung der unteren Gondeln. Rotoren, Klappen, Abgas, Seile und die X-Kopplung folgen der jeweiligen Aufhaengung. Die Schadensbaenke bleiben erhalten.
 - Quadra-Test, Typcheck, kompletter 22er Audit mit nachgemessenen Huellen und neues transparentes Werksbild aus dem Showroom bestanden. Naechste Teilaufgabe: Nautil IX neu konstruieren.
 
+### Nautil IX, offener Kuestenrenner
+
+- Vorheriger Stand `980a60d` auf GitHub bestaetigt. Keine seitlichen Raeder oder Querachsen mehr. Offene Wellen, beidseitig vier Zylinder je Gondel, Gummischlaeuche, Kupfer, Leitkiele und ein axialer Verdichter. Neue offene Steuerkanzel, geteilter Bug, Kufen, Ueberrollbuegel, V-Leitwerk. Kuehlbank statt Feldring als Bruchteil, Fernmodell und Werksansicht neu, GPT-01-Werksbild ebenfalls aktualisiert.
+- Alle 22 Modelle im Audit, vier Racer-Tests und Typen gruen. Ultra Nautil: 92 828 Dreiecke ab Werk, bis 108 644 mit Anbauten. Beide Bilder aus dem Showroom geprueft. Weiter: Hub und Boost.
+
 ## Archiv: voriger Auftrag auf _Codex-03
 
 **Abgeschlossen.** Letzter Code-Commit: `9bc378b`. Verifizierte Test-Sicherung: `a6f652c`.

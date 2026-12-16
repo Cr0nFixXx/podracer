@@ -1072,47 +1072,51 @@ const silex: Design = k => {
   return { head:p.head,eye:p.eye,anchors:anchors(k,[V(-0.663,0.044,1.113),V(0.663,0.044,1.113)]) };
 };
 
-// Nautil is a buoy-shaped pressure cabin with two sponsons on pivoting spars.
+// Aquilaris hydrofoil: a low split bow, open roll cage and twin folding skids.
 const nautil: Design = k => {
   const { pb, hi } = k;
   const t = shell(k, [
-    [-0.5,0.26,0.19,0.27,2,0],[-0.405,0.713,0.398,0.475,2,0],[-0.287,0.888,0.467,0.538,2.1,0.33],
-    [-0.071,1,0.304,0.561,2.1,0.558],[0.094,0.968,0.281,0.57,2.2,0.596],
-    [0.262,0.829,0.27,0.443,2.4,0],[0.418,0.564,0.213,0.279,2,0],[0.5,0.25,0.1,0.13,2,0],
+    [-0.5,0.44,0.276,0.292,3.4,0],[-0.418,0.732,0.501,0.472,3,0],[-0.289,0.811,0.461,0.54,2.9,0.331],
+    [-0.047,0.847,0.309,0.583,2.58,0.587],[0.111,0.745,0.284,0.541,2.42,0.552],
+    [0.234,0.678,0.28,0.461,3,0],[0.359,0.432,0.24,0.282,2.58,0],[0.5,0.102,0.049,0.132,3,0],
   ]);
-  seat(k,t.hip,0.11);
-  const p = pilot(k,t.hip,0.11);
+  seat(k,t.hip,0.153);
+  const p = pilot(k,t.hip,0.153);
   levers(k,p.hands,t.floorY);
-  dash(k,V(0,t.rimY-0.067,t.zB-0.181),1.282,4,2);
-  windscreen(k,'dome',V(0,0.279,0.247),0.955,0.66,0.831);
-  pb.add('hull',torus(1,0.075,6,hi?36:16),M4.trs(0,-0.141,0,HALF,0,0,1.193,1.749,1),SEC);
+  dash(k,V(0,t.rimY-0.065,t.zB-0.136),1.175,4,2);
+  windscreen(k,'wrap',V(0,0.321,0.232),0.824,0.544,0.814);
+  pb.add('steel',tube([V(-0.786,0.178,-0.968),V(-0.571,0.935,-1.041),V(0,1.159,-1.193),V(0.571,0.935,-1.041),V(0.786,0.178,-0.968)],0.069,hi?24:10,7));
   for (const side of [-1,1]) {
-    for (const z of [-0.671,0.481]) {
-      pb.add('steel',cyl(0.102,0.152,0.632,9).rotateZ(HALF),M4.t(side*1.175,-0.027,z));
-      pb.add('copper',tube([V(0.918*side,0.039,z),V(1.202*side,0.153,z),V(1.435*side,-0.044,z)],0.049,hi?10:4,6));
-    }
-    part(k,side < 0 ? 'floatL' : 'floatR',V(side*1.461,-0.081,-0.228),g => {
-      const shoe = M4.trs(side*1.439,-0.141,0,0,-side*0.067,-side*0.221);
-      g.add('hull',fin([[-1.746,0.049],[-1.131,0.492],[-0.571,0.482],[1.374,0.079],[0.916,-0.175],[-1.608,-0.225]],0.368),shoe);
-      g.add('hull',fin([[-1.63,0.025],[-1.379,0.215],[1.27,0.053],[0.765,-0.068]],0.393),shoe,SEC);
-      g.add('glow',rbox(0.405,0.054,1.72),shoe.clone().multiply(M4.t(0,-0.107,-0.313)));
-      g.add('steel',torus(0.187,0.042,5,hi?16:8),shoe.clone().multiply(M4.t(0,0.034,-1.659)));
-      if (hi) for (let j=0;j<6;j++) g.add('dark',rbox(0.385,0.169,0.06),shoe.clone().multiply(M4.trs(0,0.324-j*0.02,-0.934+0.155*j,0.45)));
+    const x = (v: number) => side*v;
+    const line = (r: number, y: number, z: number, len: number) => M4.trs(x(r), y, z, HALF, 0, 0, 1, len, 1);
+    pb.add('steel',cyl(0.098,0.128,1,8),line(0.706,0.039,0.89,1.032));
+    pb.add('chrome',torus(0.123,0.024,6,14),M4.t(x(0.706),0.039,1.313));
+    for (const z of [-0.872,0.476]) pb.add('steel',cyl(0.079,0.137,0.704,9).rotateZ(HALF),M4.t(x(1.143),-0.147,z));
+    for (const dz of [0,0.112]) pb.add(dz?'rubber':'copper',tube([V(x(0.649),0.057,1.281),V(x(0.982),0.124+dz,0.57),
+      V(x(1.332),0.182+dz,0.081),V(x(1.177),0.441+dz,-0.634),V(x(0.815),0.261,-1.307)],0.049,hi?24:10,6));
+    part(k,side < 0 ? 'floatL' : 'floatR',V(x(1.41),-0.167,-0.245),g => {
+      const sail = M4.trs(x(1.412),-0.139,0,0,-side*0.082,-side*0.323);
+      g.add('hull',fin([[-1.731,-0.22],[-1.282,0.392],[-0.483,0.262],[1.392,0.053],[0.873,-0.172]],0.129),sail);
+      g.add('hull',fin([[-1.638,-0.154],[-1.245,0.371],[-0.981,0.293],[-1.284,-0.148]],0.161),sail,SEC);
+      g.add('steel',rbox(0.124,0.079,2.423,0.009),sail.clone().multiply(M4.t(0,-0.174,-0.361)));
+      g.add('glow',rbox(0.102,0.039,0.913),sail.clone().multiply(M4.t(0,-0.231,-0.84)));
+      if (hi) for (let i=0;i<5;i++) g.add('chrome',cyl(0.022,0.022,0.132,6).rotateZ(HALF),sail.clone().multiply(M4.t(0,-0.037,0.128*i)));
     });
-    pb.add('dark',cyl(0.167,0.241,0.67,12).rotateX(HALF),M4.t(side*0.728,0.022,1.08));
-    pb.add('chrome',torus(0.181,0.037,5,18),M4.t(side*0.728,0.022,1.344));
-    pb.add('glow',torus(0.117,0.018,5,18),M4.t(side*0.728,0.022,1.414));
+    pb.add('hull',fin([[-1.901,0.081],[-1.684,0.521],[-1.242,0.519],[-0.577,-0.228]],0.17),M4.t(x(0.536),0,0),SEC);
+    if (hi) for (let i=0;i<5;i++) pb.add('dark',rbox(0.241,0.076,0.055),M4.trs(x(0.329),0.384,-1.587+0.089*i,-0.31));
+    pb.add('glow',rbox(0.356,0.043,0.055), M4.t(x(0.258),0.038,-1.83));
   }
-  part(k,'vane',V(0,0.814,-1.409),g => {
-    g.add('hull',fin([[-1.997,0.054],[-1.932,1.234],[-1.637,1.281],[-0.738,0.353],[-1.32,0.038]],0.177));
-    g.add('hull',fin([[-1.914,1.09],[-1.925,1.226],[-1.64,1.275],[-1.405,1.028]],0.199),undefined,SEC);
-    g.add('copper',torus(0.226,0.052,5,hi?22:8),M4.trs(0,0.677,-1.515,0,HALF));
-    g.add('glow',cyl(0.156,0.156,0.233,hi?20:8).rotateZ(HALF),M4.t(0,0.677,-1.515));
+  part(k,'vane',V(0,0.748,-1.41),g => {
+    for (const s of [-1,1]) {
+      const root = M4.trs(s*0.28,0,0,0,0,-s*0.48);
+      g.add('hull',fin([[-1.952,1.174],[-1.719,1.239],[-0.961,0.339],[-1.384,0.208]],0.112),root);
+      g.add('hull',fin([[-1.938,1.167],[-1.716,1.227],[-1.579,1.055],[-1.86,1.012]],0.151),root,SEC);
+    }
+    g.add('steel',rbox(1.495,0.04,0.355),M4.trs(0,0.883,-1.665,-0.109));
   });
-  belly(k,1.133,1.56,-t.hBm-0.019,0.018);
-  return { head:p.head, eye:p.eye, anchors:anchors(k,[V(-0.728,0.022,1.446),V(0.728,0.022,1.446)]) };
+  belly(k,1.11,1.502,-t.hBm-0.019,0.018);
+  return { head:p.head, eye:p.eye, anchors:anchors(k,[V(-0.706,0.039,1.41),V(0.706,0.039,1.41)]) };
 };
-
 const DESIGNS: Record<string, Design> = { aurora, mavik, rattis, elana, gasvaro, brute, bomquad, aldo, teemo, odo, cyclone, halo, manta, volt, kestrel, vanta, codex, vesper, bastion, gpt01, silex, nautil };
 
 function lampGeo(at: THREE.Vector3[], n: THREE.Vector3) {

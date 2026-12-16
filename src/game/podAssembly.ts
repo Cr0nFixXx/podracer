@@ -232,7 +232,9 @@ function buildOpponentFarGeo(def: PodDef, L: PodLayout) {
       if (style === 'sunburst' || style === 'compressor' || style === 'cryofan') pb.add('glow', torus(R * 0.81, 0.051, 3, 12), M4.t(em.x, em.y, em.z + len * 0.5));
       if (style === 'cryofan') pb.add('hull', new THREE.BoxGeometry(0.18, 0.671, 0.89), M4.trs(em.x, em.y + 1.265, em.z - 1.067, 0.52), [0, 0, 3]);
       if (style === 'gyre') for (const s of [-1, 1]) {
-        pb.add('hull', torus(1.49, 0.233, 4, 12), M4.trs(em.x + s * 1.048, em.y, em.z + 0.12, 0, Math.PI / 2));
+        pb.add('hull', new THREE.BoxGeometry(0.34,0.68,2.5), M4.t(em.x + s*0.859, em.y + 0.16, em.z), [0,0,3]);
+        pb.add('hull', new THREE.BoxGeometry(0.095,0.83,2.39), M4.trs(em.x + s*0.51, em.y - 1.013, em.z - 0.393,-0.22));
+        pb.add('dark', new THREE.BoxGeometry(0.153,0.131,3.14), M4.t(em.x + s*1.148, em.y + 0.147, em.z));
       }
       if (style === 'triad') for (let i=0;i<3;i++) {
         const a = i*2*Math.PI/3;
