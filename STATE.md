@@ -6,6 +6,12 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
 ## Aktueller Auftrag: Fahrgefuehl, Strecken und Modelle
 
+### Wiederaufnahme am letzten GitHub-Stand `a213487`
+
+- Der ausgelieferte Stand ohne `.git` stimmte mit dem Baum von `43bedc2` ueberein. Vor dem Wechsel gegen diesen Baum geprueft: keine lokalen Aenderungen und keine zusaetzlichen Quelldateien. PR #8 ist bereits in `d7d7822` enthalten. Der eingerichtete Folgebranch `_Codex-04` auf GitHub ist neuer. Arbeitsbaum und Git-Historie auf `a213487` zurueckgeholt, `git ls-remote` und `git status -sb` bestaetigen denselben Stand. `arena` bleibt unberuehrt.
+- `HANDOFF.md`, Fachregeln und die bestehenden Sicherungen geprueft. Code fuer Winden, Motorsaettel und Sitzkamera, Material- und Wasserfilter, Quadra und Nautil, Federung und Schubrampe sowie das Strecken- und Himmelspaket vorhanden. Harness neu gebaut, Werksbilder von GPT-01, Quadra und Nautil geprueft. Keine bereits vorhandene Aenderung neu eingebaut.
+- Weiter mit erneuter Verifikation der auf GitHub vorhandenen Fassung und ausstehender Abschlussdokumentation. Aeltere Punkte unterhalb dieser Notiz sind chronologische Sicherungen, keine neuen Teilaufgaben.
+
 ### Gesamtpruefung von 2517e21
 
 - Letzte Codeaenderung `2517e21` auf GitHub verifiziert. `npm run build:web` (89 Dateien, 20 035 064 Bytes), `npm run build` (25 915 131 Bytes) und `npm run check` mit Exit 0. 310 Unit-Checks, Typen, Audit aller 22 Racer, alle 17 Strecken und Relay mit HTTP 200 bestanden.
