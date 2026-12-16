@@ -25,7 +25,7 @@ import { addSkyline, buildTerrain, makeTerrainField, terrainCell, terrainMeshHei
 import { clipOutside } from './meshClip';
 import { buildSnowDeck } from './snowDeck';
 import { buildSandDeck, type SandDeck } from './sandDeck';
-import { buildWaterDeck, type WaterDeck, type WaveLook } from './waterDeck';
+import { buildWaterDeck, liquidPlane, type WaterDeck, type WaveLook } from './waterDeck';
 import { buildLavaDeck, type LavaDeck, type LavaLook } from './lavaDeck';
 import { trackLife } from './groundTracks';
 import { buildSetPieces, type SetPieceFx } from './setPieces';
@@ -638,16 +638,14 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   // ---- TSL animated water / molten lava planes + architectural viaduct piers ----
   if (T === 'lava') {
     const lm = lavaSeaMaterial(lavaSet!);
-    const pg = new THREE.PlaneGeometry(W, D);
-    const lp = new THREE.Mesh(pg, lm); lp.rotation.x = -Math.PI / 2; lp.position.set(cxm, waterY, czm); group.add(lp);
-    disposables.push(lm, pg);
+    const lp = liquidPlane(W, D, lm); lp.position.set(cxm, waterY, czm); group.add(lp);
+    disposables.push(lm, lp.geometry);
   } else if (T === 'jungle' || theme.id === 'ice' || T === 'ocean') {
     // (fluid water: the swell everywhere; the wakes of the pods only where the track comes down to the water – the ocean world)
     const wm = waterMaterial(theme.id, waterDetailTexture(), theme.clouds * 0.35, T === 'ocean' ? tunnelWaterMask(td, waterY, disposables) : undefined, undefined, sim > 0 ? { swell: 1, sim: T === 'ocean' ? waterDeck?.look : undefined } : undefined);
-    const pg = new THREE.PlaneGeometry(W, D);
     wm.userData.lake = T === 'ocean';
-    const wp = new THREE.Mesh(pg, wm); wp.rotation.x = -Math.PI / 2; wp.position.set(cxm, waterY, czm); wp.receiveShadow = true; group.add(wp); glossy.push(wp);
-    disposables.push(wm, pg);
+    const wp = liquidPlane(W, D, wm); wp.position.set(cxm, waterY, czm); wp.receiveShadow = true; group.add(wp); glossy.push(wp);
+    disposables.push(wm, wp.geometry);
     if (T === 'ocean') addViaductPiers(td, group, abutmentMetal, disposables, 44, s => s.bridge || s.tun === 2 ? null : ({ bot: waterY - 8, top: s.y - 1.2, w: s.hw * 1.65, r: 1.9 }), roadClear);
   } else if (T === 'prison') {
     addAsteroidBelt(td, group, rockMat, disposables, rng);

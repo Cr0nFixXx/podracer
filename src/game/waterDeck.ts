@@ -23,6 +23,14 @@ export const WAVE_AHEAD = 34;
 /** the waves of the field fade out between these distances from the camera, metres */
 export const WAVE_FADE: [number, number] = [58, 98];
 
+/** Background water and lava behind the local, displaced XZ sheets. */
+export function liquidPlane(width: number, depth: number, material: THREE.Material) {
+  // Liquid shaders already derive Y-up normals in world XZ. Rotating the mesh
+  // would rotate those normals a second time, unlike the displaced lake grid.
+  const plane = new THREE.PlaneGeometry(width, depth).rotateX(-Math.PI / 2);
+  return new THREE.Mesh(plane, material);
+}
+
 /** What a water material reads (terrainMaterial.ts → `waterMaterial`, option `fx.sim`). */
 export interface WaveLook {
   /** At a point of the water (`wxz` = world x, z; `dist` = distance from the camera): `grad` = slope of the waves (∂h/∂x, ∂h/∂z),

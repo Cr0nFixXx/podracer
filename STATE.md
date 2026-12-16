@@ -6,6 +6,12 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
 ## Aktueller Auftrag: Fahrgefuehl, Strecken und Modelle
 
+### Beleuchtung der Wasser- und Lavagrundflaeche
+
+- GitHub `867c626` bestaetigt. Ausgangslauf einschliesslich aller 17 Strecken und Relay mit HTTP 200 gruen. Bei 140-146 m/s auf Aquilaris Seespiegel, SSR, Gischt und bewegtes Wellenband einzeln verglichen. Die graue Faerbung ist ohne Spiegelungen auf der Grundflaeche sichtbar: deren Mesh drehte die bereits in Welt-XZ berechneten Normalen nochmals um 90 Grad. Gleiches Problem beim Lavameer.
+- `liquidPlane` legt die Ebene direkt horizontal in die Geometrie. Die Objektrotation bleibt neutral. Der Regressionstest verglich Basis und bewegte Flaeche: vorher Skalarprodukt nahe 0, danach 1. Alle 16 Wassertests gruen. WebGL2 bei `plough_1108_0_110_1.4_0_0_1` mit Quadra Lumber, Basis allein: Saettigung im gleichen Ausschnitt von 0,141 auf 0,595 (Wellenband 0,587). Keine Abweichung zum korrekt ausgerichteten Kontrollbild. Keine Aenderung an der Physik.
+- Weiter: harte weisse Schaumstreifen und grosse runde Spruehflecken aus der schnellen Testfahrt auflockern, ohne Rauschen in offenes Wasser einzutragen. Anschliessend Kabel, Fahrgefuehl, Strecken und Abschluss pruefen.
+
 ### Wiederaufnahme bei c0963b8
 
 - Der lokale Baum ohne Git-Metadaten stimmte mit `43bedc2` ueberein. Den Inhalt vor dem Wechsel verglichen. PR #8 liegt in `d7d7822`; der eigene Zweig `_Codex-04` auf GitHub lag bei `c0963b8`. Im Projektstamm ohne Verlust lokaler Arbeiten wiederhergestellt. `HANDOFF.md` und die Fachregeln gelesen.
