@@ -6,6 +6,12 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
 ## Aktueller Auftrag: Fahrgefuehl, Strecken und Modelle
 
+### Fortsetzung ab a8e2f48
+
+- Nach dem Reset stimmte der lokale Baum mit `43bedc2` ueberein, ohne `.git`. Unveraenderte Dateien verglichen, Git-Verlauf wiederhergestellt und den neuesten Stand `a8e2f48` auf `origin/01a279d0-a348-7f10-b551-298310457dbd_Codex-04` uebernommen. Weiter ausschliesslich auf diesem Zweig. Die ersten Arbeiten sind damit nicht verloren.
+- Bestaetigt: Kabel und Motoranschluesse, Material- und Wasserfilter, schlanke Profile, Quadra-Aufhaengung, Nautil-Neubau, Hover, Boost, KI-Abgleich und Himmel. `npm run harness:build` sowie `npm run check` vor weiteren Aenderungen gruen: 297 Unit-Checks, Audit aller 22 Racer, Simulation aller 17 Strecken, Relay (HTTP 200).
+- Offen: Kurvenleuchten, Bodenrelief und Geroell, Vegetation und Gestein, Atmosphaere. Zuletzt Kontrollfahrten, beide Builds und Dokumentation. Fruehere Eintraege unten sind historisch.
+
 ### Fortsetzung ab 0e28ef4
 
 - GitHub bestaetigt `_Codex-04` bei `0e28ef4`. Das Projekt enthielt lokal den vollstaendigen Baum von `43bedc2` ohne Git-Daten. Unveraenderten Inhalt mit Git verglichen, Kopie der betroffenen Dateien extern gesichert und nur die 30 Aenderungen vom eigenen Folgebranch wiederhergestellt. `arena` und die alten Zweige bleiben unveraendert.
