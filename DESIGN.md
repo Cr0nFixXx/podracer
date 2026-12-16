@@ -34,7 +34,9 @@ Schwarz/Dunkelbraun, Glas-Panels, Amber-Akzent (`#ffb040`), Orbitron + Rajdhani,
 
 ## 3. Racer (Pods)
 
-**Arena, 22 Racer:** Der orange-weiße GPT-01 hat dunkle Axialverdichter, kupferne Kühlkreise und eine Kapsel mit seitlichen Winden. Der violett-goldene Silex V3 legt drei Schienen um einen offenen Kern und trägt ein geteiltes Cockpit mit Steuersegeln. Beim türkisfarbenen Nautil IX drehen sich die Feldringe quer zur Fahrtrichtung. Die breite, kurze Kapsel hat Bremskufen und ein Heckruder. Auch die Fernmodelle unterscheiden sich an diesen Formen.
+**Arena, 22 Racer:** Der orange-weiße GPT-01 hat dunkle Axialverdichter, kupferne Kühlkreise und eine Kapsel mit seitlichen Winden. Der violett-goldene Silex V3 legt drei Schienen um einen offenen Kern und trägt ein geteiltes Cockpit mit Steuersegeln. Der türkisfarbene Nautil IX zeigt seine längs liegende Welle, offene Kolbenbänke, Leitungen und schmale Kiele. Die flache Nase und die außen liegenden Winden lassen beide Motoren im Blick. Bei der Quadra Lumber trennen freie Zwischenräume die vier Gondeln. Das Blitz-X bleibt ihr Erkennungszeichen.
+
+**Bauteile:** An Flügeln, Finnen und Klappen endet der Materialquerschnitt mit einer feinen Kante. Tragende Gehäuse bleiben kräftig. Auf dem Triebwerksrücken sitzt ein flacher Sattel mit seitlichen Backen, Schelle und Dichtung. Nur das frei hängende Seil biegt sich, die Endhülsen bleiben an den Anschlüssen.
 
 **Stand 2026-12-15:** CODEX-01 (orange Doppelturbinen), Vesper K-6 (Sicheln) und Bastion R-4 (Doppelschächte) ergänzen das Feld. Zwölf Positionen pro Style-Slot inklusive Werk bzw. Klar. Spinner und Schaufeln bilden pro Triebwerk eine Einheit mit asymmetrischem Kontrollstreifen. Der Pilot folgt mit Blick und Oberkörper der Lenkung, seine Hände bleiben an den Hebeln. Drei in sich verformbare Bereiche pro Pod: Motorbank links, rechts und Cockpit. Das tragende Fahrgestell folgt weiterhin der Hover-Physik.
 
@@ -121,6 +123,8 @@ Leitidee: **Jeder Racer ist an seinem Cockpit erkennbar – auch als Silhouette.
 - **Boost:** Triebwerksklappen klappen ~30° auf, Nachbrenner-Kern, Hitzebalken steigt. *(S15)*
 
 ## 4. Flug, Steuerung & Kamera
+
+**2026-12-16:** Langsame Hubbewegung, kurze Impulse und ortsfeste Bodenwellen überlagern sich. Federung und Cockpitpendel übertragen die Bewegung, keine zufällige Verschiebung des Auges. Der Boost baut Druck schneller auf, als er ihn abbaut. Schub, Düsenglut, Klang, Sprühfahne und Blickwinkel folgen dem Druck statt einem binären Schalter.
 Leitidee: **Lenken hebt, Tasten neigen.** Der Pod kippt nie von selbst – jede Schräglage ist entweder die Straße (Überhöhung, Steigung) oder eine bewusste Eingabe. *(S10)*
 
 | Manöver | Eingabe | Wirkung | Preis |
@@ -145,6 +149,8 @@ Leitidee: **Lenken hebt, Tasten neigen.** Der Pod kippt nie von selbst – jede 
 - **Freie Sicht & klare Hindernisse:** Keine grauen Rauchschwaden aus intakten Düsen; Bodenstaub bleibt flach und transparent (im Windschatten < 24 m ausgeblendet). Streckenhindernisse (~7–8 je Strecke, ≥ 52 m Abstand) tragen leuchtende Boden-Warnringe, gelb-schwarze Warnflächen und hohe orange-rote Warnbaken. *(≤ S9)*
 
 ## 5. Strecken & Bauwerke
+
+**Kurven und Boden:** Vier versetzt aufleuchtende gelbe Pfeile zeigen von der Kurvenaußenseite zum Ausgang. Der dunkle Träger mit festem Leuchtrahmen bleibt zwischen zwei Impulsen lesbar. Auf freien Pisten modulieren flache Rinnen und Rippen das Profil. Geröll liegt in kleinen Gruppen auf der geneigten Fläche, nicht auf der Fahrspurmitte. Rampen, Stollen und Seeübergänge behalten ihre Höhen.
 Leitidee: **Der Boden erzählt den Planeten.** Eine Strecke ist kein einheitliches Band mehr: alle paar hundert Meter wechselt, worüber der Pod schwebt – und man sieht und spürt es. *(S20 Strecken)*
 
 Leitidee: **Technik leuchtet schmal und bewegt sich.** Futuristisch wirkt nicht die Menge an Teilen, sondern Licht in Linien, das mit der Fahrtrichtung läuft. *(S16)*
@@ -245,6 +251,8 @@ Leitidee: **Technik leuchtet schmal und bewegt sich.** Futuristisch wirkt nicht 
 | Banner | Unterkante ≥ 16 m über der Fahrbahn; Traversen sind massiv | S14 |
 
 ## 6. Landschaft & Leben
+
+**2026-12-16:** Die Dschungelsilhouette besteht aus überlappenden Schirmkronen, darunter gebogene Stämme mit Brettwurzeln, Fächerpalmen und niedrige Rosetten. Wind bewegt die Blattspitzen stärker als die Basis. Schiefer, Kappen, Basaltsäulen und Küstenstufen unterscheiden die Welten auch aus der Ferne.
 Leitidee: **Silhouette vor Textur** – jede Form muss aus 300 m als Gestein, Baum oder Bauwerk lesbar sein; keine glatten Drehkörper, keine Kugel-Blobs. *(S9)*
 
 | Asset | Formregeln | Varianten |
@@ -304,6 +312,8 @@ Regeln: kein Flieger tiefer als 60 m über der Fahrbahn, keiner durch einen Tafe
 | Kristall / Aquilaris | `crystal` / `beach` | Kristall-Spaltstufen / Atoll-Inseln, Felsnadeln, Uferschaum, Küsten-Wasserfälle |
 
 ## 7. Umwelt: Tageszeit, Wetter, Licht
+
+**Himmel und Luftperspektive:** Über der tieferen Wolkendecke zieht eine dünne zweite Schicht. Der Sonnenstand bestimmt Gegenlicht, Randlicht und Dunstfarbe. Sterne treten unter Wolken und zum Horizont zurück. Die Mondoberfläche dreht sich mit ihrer Lichtquelle. Farbige Nebelschleier folgen den tiefen Geländeformen.
 Leitidee: **Jede Welt hat ihr eigenes Klima, und es lebt.** Wetter und Tageszeit ändern sich langsam (rund eine Minute je Übergang), werden einmal angesagt und bleiben fair. *(S13)*
 
 Leitidee: **Wetter verändert die Lesbarkeit, nie die Fairness.** Sicht wird weicher und stimmungsvoller, aber Fahrbahnkante, Hindernis-Baken und Vordermann bleiben immer erkennbar. *(S11)*
@@ -335,6 +345,8 @@ Leitidee: **Wetter verändert die Lesbarkeit, nie die Fairness.** Sicht wird wei
 - **Wetterverlauf:** Übergänge dauern rund eine Minute und werden einmal angesagt („GEWITTER ZIEHT AUF"); nie abrupte Sprünge in Sicht oder Haftung. *(S12)*
 
 ## 8. Grafik & Effekte
+
+**Ruhige Oberflächen:** Unterbrochene Fugen, schmale Serviceleuchten und diagonal versetztes Carbon ersetzen regelmäßige Punkt- und Leuchtraster. Auf Wasser bestimmen die langen Wellen die Silhouette. Kurze Wellen und Regenringe werden unterhalb der Pixelauflösung ausgeblendet. Die feinste Zellstruktur liegt im Schaum, nicht auf dem offenen Wasser.
 
 **Stand 2026-12-15:** Das feste Deck hat Randmarkierungen in Fahrtrichtung. Nur natürliche PBR-Flächen dürfen gedrehte Texturfelder benutzen. See und Höhleneingang werden schon beim Start geladen. Der ebene Spiegel sieht nur die nahen Pods und Baken. Die restliche Umgebung spiegelt sich über SSR und die Himmelsprobe. Böen verschieben ganze Niederschlagsfelder und wehen bodennahe Schwaden über die Fahrbahn.
 

@@ -6,6 +6,16 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
 ## Aktueller Auftrag: Fahrgefuehl, Strecken und Modelle
 
+**Abgeschlossen am 2026-12-16.** [Aenderungen, Messungen und Grenzen](docs/verlauf/2026-12-16-fahrgefuehl-und-strecken.md). Letzte Codeaenderung `ded4eea`. Gepruefte Zwischenstaende `c6dab95` und `9a3e08c` auf GitHub bestaetigt. Der Abschlusscommit enthaelt nur Dokumentation.
+
+1. Nach einem Reset die Spitze von `01a279d0-a348-7f10-b551-298310457dbd_Codex-04` mit `git ls-remote` pruefen. Nicht den alten Stand von `_Codex-03` oder `arena` neu einspielen.
+2. `HANDOFF.md` und den Abschlussbericht lesen. Zum Wiederaufbau `npm ci`, `npm run build:web`, `npm run build`, `npm run check`. Browser-Harness: `npm run harness:build`.
+3. Offen sind manuelle Geraeteproben in `TODO.md`, keine weiteren Codeaufgaben aus diesem Auftrag. Bei Folgeauftraegen weiter zuerst hier dokumentieren, dann committen, pushen und die entfernte SHA pruefen.
+
+## Chronologische Sicherungen (neueste zuerst)
+
+Die folgenden Eintraege beschreiben Zwischenstaende. Ihr damaliger naechster Schritt ist durch den Abschluss oben abgeloest.
+
 ### Freigabepruefung
 
 - GitHub hat `c6dab95` bestaetigt. `npm run check` auf der letzten Codefassung `ded4eea`: Typen, alle 310 Unit-Checks, alle 22 Pod-Audits, 17 Streckensimulationen und Relay inkl. HTTP 200 bestanden. Beide Builds und der Start von `dist/index.html` im Offline-Browser sind gruen.

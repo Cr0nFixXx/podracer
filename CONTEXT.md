@@ -11,12 +11,21 @@ The vehicle: two or more engines, the energy binder between them, the control ca
 _Avoid_: Podracer (that is the game), ship, car
 
 **Racer**:
-One pod together with its pilot. There are 16.
+One pod together with its pilot. There are 22.
 _Avoid_: Fahrer, character, pod (when the pilot is meant too)
 
 **Cockpit**:
 The gondola the pilot sits in; it hangs on the cables behind the engines.
 _Avoid_: Kanzel (that is only the glass), capsule, cabin
+
+**Motorsattel**:
+The low load-bearing part on a turbine that houses the cable gland. The matching attachment on the cockpit is the Winde.
+
+**Boostdruck**:
+The pressure that builds after opening the boost valve and decays after closing it. It drives thrust and effects. It is not the measured engine heat.
+
+**Kurvenleittafel**:
+An amber board outside a sharp bend. Its running chevrons follow the turn, unlike the fork signs that indicate a choice of route.
 
 **Gegner**:
 A racer flown by the AI.
