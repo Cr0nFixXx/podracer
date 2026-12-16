@@ -399,13 +399,18 @@ export function waterMaterial(themeId: string, normTex: THREE.Texture, cloud: nu
   const steep = length(body.grad).mul(0.88).add(crest.mul(0.48));
   const caps = smoothstep(0.574,0.875,steep.add(long.b.mul(0.25)).add(short.b.mul(0.086)).add(wind.mul(0.22)))
     .mul(look?.cap ?? (ocean ? 1 : 0.41)).mul(ssInv(244,57,dist)).mul(smoothstep(0.17,0.74,wind));
-  const tear = texture(m,wp.sub(drift.mul(0.334)).mul(1/6.4).add(current.mul(0.28))).g;
-  const edge = tear.mul(0.42).add(short.b.mul(0.217)).sub(lace.mul(0.159)).add(0.076);
+  const eddies = texture(m,wp.sub(drift.mul(0.334)).mul(1/6.4).add(current.mul(0.28)));
+  const tear = eddies.g;
   let foam = caps.mul(0.76).mul(tear.mul(0.76).add(0.43));
   if (wake) {
-    const churn = smoothstep(0.09,0.39,length(wake.grad)).mul(smoothstep(-0.05,0.1,wake.h));
-    const bubbly = smoothstep(edge.mul(0.64),edge.add(0.224),wake.foam.add(churn.mul(0.57)));
-    foam = max(foam,bubbly);
+    // Keep a translucent path through the aerated dimple. Only torn crest
+    // patches turn white; a saturated field must not paint two solid rails.
+    const churn = smoothstep(0.11,0.42,length(wake.grad)).mul(smoothstep(-0.05,0.1,wake.h));
+    const holes = smoothstep(0.28,0.72,tear.mul(0.52).add(eddies.r.mul(0.33)).add(short.b.mul(0.15)));
+    const edge = holes.mul(0.32).add(0.13).sub(lace.mul(0.08));
+    const bubbly = smoothstep(edge,edge.add(0.49),wake.foam.add(churn.mul(0.39)));
+    const film = mix(float(0.44),float(0.91),oneMinus(holes)).mul(smoothstep(-0.29,0.1,wake.h).mul(0.38).add(0.62));
+    foam = max(foam,bubbly.mul(film));
   }
   foam = clamp(foam.mul(lace.mul(0.52).add(0.76)),0,1);
   const tilt = grad.add(slope.mul(choppy)).add(rainNormal).mul(oneMinus(foam.mul(0.59)));

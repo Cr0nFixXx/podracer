@@ -4562,6 +4562,9 @@ test('water: bow spray separates sheets, mist and ballistic droplets on each sid
   for (const side of [-1,1]) {
     const all = records(side,1);
     ok(all.some(r => r.s1 > 3 && r.drag > 2 && r.style === PUFF), 'mist');
+    const sheets = all.filter(r => r.s1 > 0.5 && r.grav > 9);
+    ok(sheets.length > 10 && sheets.every(r => r.a < 0.4 && r.s1 < 1.65), 'dense spray expands into opaque discs');
+    ok(all.every(r => r.s1 < 3 || r.a < 0.12), 'mist hides the wake');
     const drops = all.filter(r=>r.style===STREAK);
     ok(drops.length > 16 && drops.every(r=>r.grav>9 && r.vy>0 && r.s1<0.18), 'water falls back');
     ok(all.every(r=>r.vx*side>0 && r.vz>0), 'outward sheet and forward entrainment');

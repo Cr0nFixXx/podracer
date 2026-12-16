@@ -6,6 +6,12 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
 ## Aktueller Auftrag: Fahrgefuehl, Strecken und Modelle
 
+### Gischt und Schaum bei Renntempo
+
+- GitHub `5dc2df6` bestaetigt. Die Drucksimulation bleibt unveraendert. Das Material laesst durch dichte Schaumstreifen teilweise die Wasserfarbe durchscheinen. Brechende Kuppen, Neigung und die bestehenden gefilterten Wirbel steuern die Deckung, ohne offene Wasserstellen mit einem Zellraster zu ueberziehen. Kleinere, durchscheinende Spritzer statt grosser runder Wolken. Der feine Nebel bleibt laenger sichtbar als die schweren Tropfen.
+- Neue Bedingung im Test fuer die Gischt vor der Aenderung rot, alle 16 Wassertests und Typen jetzt gruen. WebGL2 Aquilaris mit Quadra und aktivem Boost bei 146 m/s: Anteil ueber 83 Prozent Grauwert im gleichen Kielwasser-Ausschnitt (340 x 105 ab 230/345) von 17,8 auf 1,1 Prozent gesunken. Reflektierte Motoren zwischen den Spuren erkennbar. Harness ohne Shaderfehler, keine Hardware-FPS.
+- Naechster Punkt: Die Cockpitprobe bestaetigt die Seilanker, zeigt aber noch knapp 2 cm zufaelligen Versatz des Auges bei Lastwechseln. Sitzperspektive stabilisieren, anschliessend Kontrollfahrten und Abschluss.
+
 ### Beleuchtung der Wasser- und Lavagrundflaeche
 
 - GitHub `867c626` bestaetigt. Ausgangslauf einschliesslich aller 17 Strecken und Relay mit HTTP 200 gruen. Bei 140-146 m/s auf Aquilaris Seespiegel, SSR, Gischt und bewegtes Wellenband einzeln verglichen. Die graue Faerbung ist ohne Spiegelungen auf der Grundflaeche sichtbar: deren Mesh drehte die bereits in Welt-XZ berechneten Normalen nochmals um 90 Grad. Gleiches Problem beim Lavameer.

@@ -485,10 +485,12 @@ export class Particles {
       _p.set(p.x+ox*distance-vel.x*back,p.y+0.04+Math.random()*0.21,p.z+oz*distance-vel.z*back);
       _v.set(forward*vel.x+ox*lateral+drift.x*gust,up,forward*vel.z+oz*lateral+drift.y*gust);
     };
-    for (let i=count(2.61); i>0; i--) {
+    // At race speed a large opaque puff reads as a bead. Keep the heavy
+    // fragments small and let the lighter mist carry the continuous veil.
+    for (let i=count(3.25); i>0; i--) {
       const u = Math.random();
-      emit(u*0.67,0.78+0.105*u,5+u*8,burst*(1.15-0.6*u),0.064);
-      this.alpha.spawn(_p,_v,0.36+0.25*u,0.36,1.63+u*1.03,_c3,_c2,0.62,1.9,15,0.93);
+      emit(u*0.83,0.78+0.105*u,4.2+u*9.8,burst*(1.1-0.67*u),0.064);
+      this.alpha.spawn(_p,_v,0.31+0.21*u,0.18+0.09*u,0.91+u*0.69,_c3,_c2,0.37-0.13*u,1.9,15,PUFF);
     }
     if (!this.fine) return;
     for (let i=count(4.52+1.45*wind); i>0; i--) {
@@ -499,7 +501,7 @@ export class Particles {
     }
     for (let i=count(0.93+0.85*wind); i>0; i--) {
       emit(0.62,0.57,4.21+Math.random()*5.4,1.43+Math.random()*2.64,0.39);
-      this.alpha.spawn(_p,_v,1.06+Math.random()*0.68,0.94,4.76+2.86*wind,_c,_c2,0.157,2.97,-0.16,PUFF);
+      this.alpha.spawn(_p,_v,1.06+Math.random()*0.68,1.26,4.76+2.86*wind,_c,_c2,0.106,2.97,-0.16,PUFF);
     }
   }
 
