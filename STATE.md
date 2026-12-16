@@ -6,6 +6,13 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
 ## Aktueller Auftrag: Fahrgefuehl, Strecken und Modelle
 
+### Sitzkamera und Lenkprobe
+
+- `7c66c83` auf GitHub bestaetigt. Auch die WebGPU-Probe des Grundmeers (Aquilaris im Gewitter ohne dynamisches Wellenband, Nautil IX, 142 m/s) verlief ohne Shaderfehler.
+- Seilenden und Cockpitaufnahmen waren im wiederhergestellten Stand bereits verbunden. Die Kamera hatte aber eine eigene zufaellige Translation und zielte bei Pendelbewegung am Cockpit vorbei. `seatCamera` uebernimmt jetzt Auge und Orientierung vom ungezoomten Cockpitrahmen. Es gibt keine zusaetzliche Zufallsverschiebung im Sitz. Federung, Cockpitpendel und der langsame FOV-Wechsel bleiben. Spiel und Pod-Harness teilen die gleiche Kamerafunktion.
+- Der erweiterte Seiltest prueft beide Anker aller 22 Racer in einer gedrehten, verschobenen Hierarchie, mit Lenkanschlaegen und beiden Skalierungen. Typen, Test, Harness und Diff-Check bestanden. Browserprobe ueber 104 Schritte mit zwei Lenkwechseln und Kamerawechseln: Quadra auf Frostspalt mit WebGL2 vorher 0,01967 m Augenversatz und Richtungsdifferenz 0,198; jetzt 0 m und < 1e-12. Nautil im Dschungel mit WebGPU ebenfalls 0 m und < 1e-12. Maximaler Seilendfehler unter 0,000001 m. Boostdruck 0,995 nach 0,7 s, danach 0,568 / 0,185 / 0,004 bei 0,1 / 0,3 / 1 s.
+- Naechster Punkt: Streckenproben mit Kurvenlicht, Builds, Gesamtpruefung, Abschlussdoku und Git-Abgleich.
+
 ### Gischt und Schaum bei Renntempo
 
 - GitHub `5dc2df6` bestaetigt. Die Drucksimulation bleibt unveraendert. Das Material laesst durch dichte Schaumstreifen teilweise die Wasserfarbe durchscheinen. Brechende Kuppen, Neigung und die bestehenden gefilterten Wirbel steuern die Deckung, ohne offene Wasserstellen mit einem Zellraster zu ueberziehen. Kleinere, durchscheinende Spritzer statt grosser runder Wolken. Der feine Nebel bleibt laenger sichtbar als die schweren Tropfen.

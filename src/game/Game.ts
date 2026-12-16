@@ -31,7 +31,7 @@ import { HOVER, boostThrust, updateBoostPressure, aiInputs, applyDamage, bodyToW
 import { damageModel, lostMessage, partLamps } from './podDamage';
 import { applyAtmosphere } from './atmosphere';
 import type { LifeAudio } from './wildlife';
-import { PlayerView } from './playerView';
+import { PlayerView, seatCamera } from './playerView';
 import { raceOver, soloSession, viewFov, viewRects, type Human, type NetRace, type RaceSession } from './session';
 import { GO_LEAD, INTERP_DELAY, LOAD_WAIT, SEND_HZ, SnapBuffer, packPod, unpackPod } from '../net/protocol';
 import type { NetMsg } from '../net/lobby';
@@ -1343,14 +1343,17 @@ export class Game {
       // Camera update precedes podLook. Read this physics step's pendulum, not the last render's.
       if (mode === 2) p.visual?.setCockpitSway?.(p.ckX ?? 0, p.ckY ?? 0, p.ckZ ?? 0);
       const v = p.visual!; v.group.position.copy(p.pos); v.group.rotation.set(0, p.yaw, 0); v.body.rotation.set(p.pitch, 0, p.roll); v.group.updateMatrixWorld(true);
-      const src = mode === 2 ? v.eye : v.hood;
-      if (mode === 2 && v.eyeWorld) v.eyeWorld(this.tmpV); // the eye rides with the swaying cockpit
-      else { this.tmpV.copy(src); v.body.localToWorld(this.tmpV); }
-      cam.position.set(this.tmpV.x + sx * 0.5, this.tmpV.y + sy * 0.5, this.tmpV.z);
-      v.body.getWorldQuaternion(this.tmpQ);
-      cam.up.copy(UP).applyQuaternion(this.tmpQ);
-      this.tmpV2.set(0, src.y - (mode === 2 ? 3.2 : 0.45), 60); v.body.localToWorld(this.tmpV2); // cockpit: look slightly down over the dashboard
-      cam.lookAt(this.tmpV2);
+      if (mode === 2) {
+        // Random translation here made even a correctly anchored cable jump in the driver's view.
+        seatCamera(cam, v.cockpitFrame ?? v.body, v.eye);
+      } else {
+        v.body.localToWorld(this.tmpV.copy(v.hood));
+        cam.position.set(this.tmpV.x + sx * 0.5, this.tmpV.y + sy * 0.5, this.tmpV.z);
+        v.body.getWorldQuaternion(this.tmpQ);
+        cam.up.copy(UP).applyQuaternion(this.tmpQ);
+        v.body.localToWorld(this.tmpV2.set(0, v.hood.y - 0.45, 60));
+        cam.lookAt(this.tmpV2);
+      }
       fov += 4;
     } else if (mode === 4) {
       const cams = this.world.tvCams; let best = this.tvIdx, bd = 1e9;

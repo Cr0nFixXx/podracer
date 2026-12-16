@@ -9,6 +9,17 @@ import type { PodState } from './physics';
 import { normalizePad, type PadMap } from './keymap';
 import type { Human, ViewRect } from './session';
 
+/** Seat, dashboard and sockets share one rigid frame. The view enlargement is
+ * about the eye, so use the parent frame, not its scaled cockpit meshes. */
+export function seatCamera(cam: THREE.PerspectiveCamera, frame: THREE.Object3D, eye: THREE.Vector3) {
+  frame.localToWorld(cam.position.copy(eye));
+  frame.getWorldQuaternion(cam.quaternion);
+  cam.up.set(0, 1, 0).applyQuaternion(cam.quaternion);
+  // Racers face +Z, Three cameras face -Z. Keep the existing dashboard angle.
+  cam.rotateY(Math.PI);
+  cam.rotateX(-Math.atan2(3.2, 60 - eye.z));
+}
+
 export class PlayerView {
   readonly index: number; readonly human: Human; padmap: PadMap;
   pod!: PodState; camera!: THREE.PerspectiveCamera; post!: PostFX; audio!: AudioFX;

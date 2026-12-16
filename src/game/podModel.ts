@@ -61,8 +61,8 @@ export interface PodVisual {
   /** hero pod: `true` = cockpit camera. The pilot's body is hidden and the cockpit is enlarged about his eye, so the dashboard,
    *  frame and his hands stay in view although they sit inside the camera's 0.8 m near plane (the picture is unchanged). */
   setCockpitView?: (inside: boolean) => void;
-  /** hero pod: world position of the pilot's eye (rides with the cockpit pendulum) */
-  eyeWorld?: (out: THREE.Vector3) => THREE.Vector3;
+  /** Hero only: the moving seat before the near-plane enlargement. */
+  cockpitFrame?: THREE.Group;
   /** Shows the pod without its lost Bruchteile (bit i = part i of the racer's Schadensmodell is gone, `PodState.parts`): their
    *  triangles are cut out of the draw, their engines flame out, their rotor loses a blade, their energy arc dies. 0 = intact. */
   setParts: (mask: number) => void;
@@ -366,8 +366,6 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     for (const h of hiders) if (h.set(PILOT, on)) h.apply(); // the pilot is cut out of the cockpit meshes like a lost part
     for (const { k, m } of ckMeshes) if (SHADOW_KEYS.has(k)) m.castShadow = !on; // the enlarged cockpit must not throw an enlarged shadow
   };
-  const eyeWorld = (out: THREE.Vector3) => ckGrp.localToWorld(out.copy(A.eye));
-
   const setEngineMotion = (yL: number, yR: number, pitchL: number, pitchR: number, rollBank: number) => {
     if (engines[0]) { engines[0].position.y = heroPivots[0].y + yL; engines[0].rotation.set(pitchL, 0, rollBank * 0.22); }
     if (engines[1]) { engines[1].position.y = heroPivots[1].y + yR; engines[1].rotation.set(pitchR, 0, rollBank * 0.22); }
@@ -457,5 +455,5 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
   const clearMarks = () => { for (const h of hulls) for (const u of h) u.value.set(0, 0, 0, 0); };
   const dispose = () => { own.forEach(m => m.dispose()); A.owned.forEach(g => g.dispose()); };
   const exhaustWorld = bindExhaust(A, body, engines);
-  return { group, body, engines, exhaustLocal: A.exhaustLocal, exhaustWorld, eye: A.eye, hood: A.hood, update, setEngineMotion, setDistance: () => {}, setCockpitSway, setCockpitView, eyeWorld, setParts, engineOut, partBody, hitMark, clearMarks, dispose };
+  return { group, body, engines, exhaustLocal: A.exhaustLocal, exhaustWorld, eye: A.eye, cockpitFrame: ckGrp, hood: A.hood, update, setEngineMotion, setDistance: () => {}, setCockpitSway, setCockpitView, setParts, engineOut, partBody, hitMark, clearMarks, dispose };
 }

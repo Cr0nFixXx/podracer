@@ -10,6 +10,7 @@ import { fanPalmGeometry, outcropGeometry } from '../../src/game/decorGeo';
 import { softSkin } from '../../src/game/softSkin';
 import { pilotMotion } from '../../src/game/pilotMotion';
 import { RotorClock } from '../../src/game/rotor';
+import { seatCamera } from '../../src/game/playerView';
 import { DIFFICULTIES, PILOTS, PODS, STAT_KEYS, THEMES, TRACKS, type PodDef, type StatKey } from '../../src/game/data';
 import { makeTerrainField, terrainLeafMaker } from '../../src/game/terrain';
 import { engineHeat, envLabel, METHANE, resolveEnvironment, weatherOptionsFor, type TimeOfDay, type WeatherKind } from '../../src/game/environment';
@@ -194,14 +195,25 @@ test('control cables: the entire first ring is pinned and the motor fitting sits
     const a = assembleHero(p, 28, PILOTS.find(q => q.id === p.pilotId)!.head);
     const tags = a.cables.getAttribute('aLiv');
     for (let i = 0; i <= 6; i++) eq(tags.getY(i), 0, `${p.id} first ring vertex ${i}`);
-    const cockpit = new THREE.Group(), view = new THREE.Group(); cockpit.add(view);
+    const body = new THREE.Group(), cockpit = new THREE.Group(), view = new THREE.Group();
+    body.add(cockpit); cockpit.add(view);
+    const cam = new THREE.PerspectiveCamera(79, 16/9, 0.8, 9500);
+    const resting = a.cableAnchors.map(anchor => anchor.clone().sub(a.eye).normalize());
+    seatCamera(cam, cockpit, a.eye);
+    for (const dir of resting) dir.applyQuaternion(cam.quaternion.clone().invert());
     for (const steer of [-1, 0, 1]) for (const scale of [a.viewScale, 1]) {
-      cockpit.position.set(steer * 0.41, -0.083, 0.31);
-      cockpit.rotation.set(0.028, 0, -0.083 * steer);
+      body.position.set(-712, 86, 1804); body.rotation.set(0.19, steer * 1.35, steer * 0.71);
+      cockpit.position.set(steer * 1.9, -0.35, 0.9);
+      cockpit.rotation.set(0.063, 0, -0.266 * steer);
       view.scale.setScalar(scale); view.position.copy(a.eye).multiplyScalar(1 - scale);
-      for (const anchor of a.cableAnchors) {
+      seatCamera(cam, cockpit, a.eye);
+      ok(cam.position.distanceTo(view.localToWorld(a.eye.clone())) < 1e-7, `${p.id}: moving eye`);
+      for (const [i, anchor] of a.cableAnchors.entries()) {
         const moved = socketOffset(anchor, cockpit, view, new THREE.Vector3()).add(anchor);
-        ok(moved.distanceTo(view.localToWorld(anchor.clone())) < 1e-6, `${p.id}: cable lost socket at ${steer}/${scale}`);
+        const world = body.localToWorld(moved);
+        ok(world.distanceTo(view.localToWorld(anchor.clone())) < 1e-6, `${p.id}: cable lost socket at ${steer}/${scale}`);
+        const dir = world.sub(cam.position).normalize().applyQuaternion(cam.quaternion.clone().invert());
+        ok(dir.distanceTo(resting[i]) < 1e-6, `${p.id}: socket moved in cockpit view at ${steer}/${scale}`);
       }
     }
     for (const b of a.banks) for (const { geo } of b.engines) {
