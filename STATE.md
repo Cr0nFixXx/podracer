@@ -6,6 +6,13 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
 ## Aktueller Auftrag: Fahrgefuehl, Strecken und Modelle
 
+### Freigabepruefung
+
+- GitHub hat `c6dab95` bestaetigt. `npm run check` auf der letzten Codefassung `ded4eea`: Typen, alle 310 Unit-Checks, alle 22 Pod-Audits, 17 Streckensimulationen und Relay inkl. HTTP 200 bestanden. Beide Builds und der Start von `dist/index.html` im Offline-Browser sind gruen.
+- Web-Build bei 1280 x 720: neues Profil GPT-01, alle 22 Racer vorhanden. Wechsel zu Quadra Lumber und Nautil IX, 12 Optionen je Steckplatz. Orbit, Visier, Kuehlrohre und Opal (11:9:10, Glas 11) am Nautil nach Neuladen erhalten. Dschungelfluss-Sprint im Rennmenue gewaehlt.
+- WebGL2 auf Dschungelfluss, `p198_0_4.5_30`: 13 Links- und 27 Rechtstafeln, 2785 Geroell- und 3107 Unterwuchsinstanzen in der Szene bei reduzierter Detailstufe. Pfeilphasen mit 0,54 s Abstand im Bild verglichen. WebGPU Aquilaris mit GPT-01 im Gewitter, 135 m/s und Druck 0,995. Keine Shaderfehler.
+- Alle technischen Teilaufgaben abgeschlossen. Verbleibend: Abschlussdoku, Commit und Push mit SHA-Vergleich. Kein Merge nach `arena`.
+
 ### Schlussfahrt und Builds von `ded4eea`
 
 - `git ls-remote` bestaetigt `ded4eea`. Endfassung der Huelsen und Seile mit dem vorherigen Bild verglichen. Auch GPT-01 bei Nacht auf Boonta mit 96 Fahrschritten und Wechsel zwischen Verfolger und Cockpit ohne Shaderfehler. In allen drei Fahrproben Augenversatz 0, Achsenabweichung < 1e-12. Bei der beschleunigten Quadra auf Aquilaris nach 0,7 s Boost Druck 0,995; Abfall nach dem Loslassen auf 0,571 nach 0,1 s. Ruhige offene Wasserflaeche und getrennte Triebwerke kontrolliert.
