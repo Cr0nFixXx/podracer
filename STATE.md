@@ -6,6 +6,12 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
 ## Aktueller Auftrag: Fahrgefuehl, Strecken und Modelle
 
+### Fortsetzung ab 58ab88e
+
+- Die Sandbox war ohne Git-Metadaten wieder bei `43bedc2` (inzwischen ueber PR #8 zusammengefuehrt). Die Quellen vor dem Wechsel gesichert und mit dem alten Git-Baum verglichen. Der eigene Folgebranch `_Codex-04` ist im Projektstamm wiederhergestellt. Entfernte Spitze `58ab88e` und lokaler HEAD waren identisch. Keine fremde Auswahl ueberschrieben.
+- `HANDOFF.md`, Regeln, Code, Werksbilder und Zwischenstaende geprueft. Die Aenderungen fuer Seile, Anschluesse, Profile, Quadra, Nautil, Hover, Boost, Materialien, Wasser, Himmel, Kurven, Boden und Vegetation sind enthalten. Vor weiteren Aenderungen: Harness-Build, Typen und 308 Unit-Tests gruen.
+- Noch offen: Am Nautil treffen die Strahlen aus dem Auge zu beiden Auslaessen und Winden auf das Armaturenbrett oder den vorderen Rahmen. Auf allen drei Qualitaetsstufen reproduziert. Sitz und Bug darauf abstimmen, erneut messen und im Rennen pruefen. Dann Gesamtpruefung, beide Builds, Doku und verifizierter letzter Push. Fruehere Eintraege sind historisch.
+
 ### Streckenproben
 
 - Kamerastand `81bbc57` auf GitHub bestaetigt. Im kompilierten Harness (800 x 450, Renderfaktor 0,82, reduzierte Detailstufe, SSR ein) die Kurvenpfeile bei 0 und 0,54 s verglichen. Boonta nachts mit GPT-01, WebGL2: 15 linke und 21 rechte Tafeln. Dschungelfluss tagsueber mit Nautil IX, WebGPU: 13 links und 27 rechts. Laufrichtung, Tag-/Nachthimmel, Bewuchs und Felsraender angesehen, beide Proben ohne Shaderfehler.
