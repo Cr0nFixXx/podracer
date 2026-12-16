@@ -197,7 +197,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     strata: hasBuiltWall(theme) ? undefined : STRATA[theme.id], ledge: wallLedge, detailKind: detailKindForTheme(theme.id),
     cloud: theme.clouds * 0.4, parallax: plx * 0.045, layers, normalScale: 1.5,
     macro: 0.3, detail: 0.62, bump, displace: 0, micro: 0.65, microScale: [18 / 1.7, 18 / 1.7],
-    emissive: theme.id === 'crystal' ? '#c87aff' : theme.id === 'oovo' ? '#a060ff' : '#ff5a10',
+    emissive: theme.id === 'crystal' ? '#c87aff' : theme.id === 'oovo' ? '#89d5ff' : '#ff5a10',
     emissiveIntensity: theme.id === 'crystal' ? 0.8 : theme.id === 'oovo' ? 0.95 : 1.35,
   };
   const wallMat = surfaceMaterial(wallTex, wallOpts);

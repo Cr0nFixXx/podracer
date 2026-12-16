@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { Chassis } from '../../src/game/softBody';
 import { turnGuides } from '../../src/game/turnGuides';
 import { bedHeight, canScatter, gritTile } from '../../src/game/roadBed';
+import { computeTexture } from '../../src/game/texCore';
 import { fanPalmGeometry, outcropGeometry } from '../../src/game/decorGeo';
 import { softSkin } from '../../src/game/softSkin';
 import { pilotMotion } from '../../src/game/pilotMotion';
@@ -984,6 +985,30 @@ test('curve lights: both directions face approaching traffic, outside the racing
   }
   eq(directions.size, 2);
   eq(turnGuides(trackOf('boonta'), () => false).length, 0, 'blocked by neighbouring route');
+});
+
+test('night materials: industrial plates have staggered joints, not a square grid of recesses', () => {
+  const size = 256;
+  for (const kind of ['oovoRoad','cityRoad','metal'] as const) {
+    const { rh } = computeTexture(kind, THEMES.oovo.palette.road, size, 11);
+    // A continuous row of deep grooves gives a black line every 1/8 tile.
+    for (let row = 0; row < size; row++) {
+      let groove = 0;
+      for (let x = 24; x < size-24; x++) if (rh[4*(row*size+x)] < 115) groove++;
+      ok(groove < size*0.39, `${kind}: ${groove} deep texels in row ${row}`);
+    }
+  }
+});
+test('night materials: Oovo wall light is confined to service strips, not glowing cells', () => {
+  const { em } = computeTexture('oovoWall', THEMES.oovo.palette.wall, 256, 22);
+  let lit = 0, activeRows = 0;
+  for (let y = 0; y < 256; y++) {
+    let count = 0;
+    for (let x = 0; x < 256; x++) if (em![(y*256+x)*4+2] > 13) count++;
+    if (count) activeRows++;
+    lit += count;
+  }
+  ok(lit > 120 && activeRows < 24, `${lit} lights across ${activeRows} rows`);
 });
 
 test('geology: each world has rooted, distinct rock beds with matching distant silhouettes', () => {

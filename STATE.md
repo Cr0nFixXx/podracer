@@ -6,6 +6,12 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
 ## Aktueller Auftrag: Fahrgefuehl, Strecken und Modelle
 
+### Technische Texturen bei Nacht
+
+- `6bbf746` auf GitHub bestaetigt. In der Oovo-IV-Probe leuchtete vorher jede Materialzelle auf. `computeTexture` nutzt jetzt zwei versetzte Serviceleisten mit geringem Streulicht. Auf Oovo IV, am Stadtdeck von Malastare und auf Metall sind Plattenbreiten, Laengen und Fugen gegeneinander versetzt. Niedrigere Kanten, entkoppelte Lueftungsschlitze, unveraenderte Richtungsmarkierungen. Der Quellhash invalidiert die bisherigen Texturen im Browsercache.
+- Beide neuen Tests waren zunaechst rot (202 tiefe Texel quer in der ersten Reihe; Licht in 243 von 256 Zeilen). Beide und alle 15 Wassertests, Typen, Harness und Diff-Check gruen. WebGPU-Probe mit Quadra Lumber in der Oovo-IV-Roehre bei `chase_158_0_85`: durchgehende Orientierung statt Leuchtpunktraster, keine Shaderfehler. Ein wegen paralleler Softwaregrafik beendeter Diagnoselauf wurde erfolgreich wiederholt.
+- Weiter: feinerer Nachthimmel und Luftperspektive, Abschlusspruefungen, Doku und finaler Push.
+
 ### Regionale Felsbaenke und Bruchkanten
 
 - `a3d381a` auf GitHub bestaetigt. Der wiederhergestellte Ausgangsstand bestand auch den Audit aller 22 Racer, alle 17 Strecken und den Relay-Test (ohne Web-Build HTTP 404).
