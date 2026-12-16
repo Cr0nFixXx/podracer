@@ -7,6 +7,8 @@ import { caveMaterial, surfaceMaterial, type CaveOpts, type SurfaceOpts } from '
 import { LAVA_TEX, SURF, SURFACES, splashes, surfaceOf, surfacePalette } from './surfaces';
 import { TUNNEL_SHOULDER, mulberry32, tunnelArc, tunnelProfile, type Path, type Sample, type TrackData, type Obstacle } from './trackBuilder';
 import { borderRocks, ROCK_VARIANTS } from './borderRocks';
+import { bedHeight, canScatter } from './roadBed';
+import { roadChips } from './roadChips';
 import { MIRROR_LAYER } from './lakeMirror';
 import { addProps, type Emitter } from './props';
 import { addMechProps } from './mechProps';
@@ -140,6 +142,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const wallLedge = TL.ledgeColor && TL.ledgeAmt ? { color: TL.ledgeColor, amount: TL.ledgeAmt, rough: theme.id === 'ice' ? 0.66 : 0.86 } : undefined;
   const roadOpts: SurfaceOpts = {
     formation: theme.road === 'ice' ? 'ice' : theme.road === 'mud' ? 'sediment' : 'deck', detailKind: detailKindForTheme(theme.id),
+    aggregate: theme.road === 'mud' ? 0.76 : theme.road === 'road' || theme.road === 'lavaRoad' ? 0.51 : 0,
     cloud: theme.clouds * 0.4, parallax: plx * 0.026, layers,
     wet: theme.ambient === 'rain' ? 0.85 : theme.road === 'mud' ? 0.14 : 0,
     puddles: theme.ambient === 'rain' ? 0.38 : 0.24, rain: theme.ambient === 'rain',
@@ -174,6 +177,8 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     const t = SURFACES[i].tex!;
     const so: SurfaceOpts = {
       formation: t.kind === 'ice' ? 'ice' : t.kind === 'oovoRoad' ? 'deck' : 'sediment',
+      aggregate: SURFACES[i].flat || t.kind === 'ice' || t.kind === 'snow' || i === SURF.deck ? 0 :
+        i === SURF.gravel || i === SURF.rock || i === SURF.basalt ? 1 : i === SURF.dunes ? 0.26 : 0.69,
       worldUV: true, cloud: theme.clouds * 0.4, parallax: plx * 0.02, layers, macro: 0.2, detail: 0.3, detailScale: 3.7, bump,
       normalScale: t.normal ?? 1, roughness: t.rough ?? 1, metalness: t.metal ?? 0, micro: 0.5, microScale: [5, 5], detailKind: detailKindForTheme(theme.id),
       envMapIntensity: t.env ?? 0.7, wet: t.wet ?? 0, puddles: 0.34, emissive: t.emissive, emissiveIntensity: t.glow ?? 1.5,
@@ -252,6 +257,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   progress(0.35, 'Baue Strecke & Schluchten …'); await yield_();
   const tTrack0 = performance.now();
   const maxStep = geoQ >= 3 ? 2 : geoQ === 2 ? 3 : 5;
+  const chips = roadChips(theme.id, gfx.detail);
   const across = (geoQ >= 3 ? 26 : geoQ === 2 ? 18 : 12) + ((gfx.tessellation ?? 0) >= 2 ? 8 : (gfx.tessellation ?? 0) > 0 ? 4 : 0);
 
   // Sculpted stratified canyon wall profile: basal scree toe -> undercut face -> stepped bench -> overhang -> upper bench -> rounded rim
@@ -315,7 +321,8 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
       const flag = pv.gap !== b.gap || pv.canyon !== b.canyon || pv.openL !== b.openL || pv.openR !== b.openR || pv.bridge !== b.bridge || b.ramp > 0 || pv.ramp > 0 || pv.surf !== b.surf;
       const dy = Math.abs((b.y + b.ramp) - (a.y + a.ramp)) + Math.abs(b.bank - a.bank) * b.hw;
       if (flag && i - 1 > last) { idxs.push(i - 1); last = i - 1; }
-      if (flag || i - last >= maxStep || turn > 0.02 || dy > 0.36) { idxs.push(i); last = i; }
+      const spacing = canScatter(b) ? maxStep-1 : maxStep;
+      if (flag || i - last >= spacing || turn > 0.02 || dy > 0.36) { idxs.push(i); last = i; }
     }
     if (path.closed) idxs.push(0); else if (idxs[idxs.length - 1] !== n - 1) idxs.push(n - 1);
 
@@ -344,7 +351,9 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
           const f = a / across, lat = -s.hw + f * 2 * s.hw, e = Math.abs(f * 2 - 1);
           const lip = !tile && e > lipStart ? 0.18 * (e - lipStart) / (1 - lipStart) : 0;
           const x = s.x + s.rx * lat, z = s.z + s.rz * lat;
-          pos.push(x, tuck(k, x, z, s.y + s.ramp - lat * s.bank + (1 - e * e) * 0.2 + lip + lift), z);
+          // Shared by both sides of every material transition; never offset the kerb seam.
+          const bed = bedHeight(s, x, z, lat);
+          pos.push(x, tuck(k, x, z, s.y + s.ramp - lat * s.bank + (1 - e * e) * 0.2 + lip + lift + bed), z);
           if (tile) uv.push(x / tile, z / tile); else uv.push(f, vAccs[k]);
         }
       };
@@ -401,6 +410,9 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
           kinds.push(wL > 0 ? es!.k[0] : 0, wR > 0 ? es!.k[1] : 0);
           for (let j = NA - 1; j >= 0; j--) shoulder(q, -1, wL, es ? es.k[0] : 0, j, f, lift);
           row(k, lift, tile, pos, uv);
+          if (k > r.a+1 && k < r.b && (path.id === 0 || (idxs[k] > 70 && idxs[k] < n-70))) {
+            chips.scatter(S[idxs[k-1]], q, pos, (k-kA-1)*cols+NA, cols, across);
+          }
           for (let a = 0; a <= across; a++) fade.push(f);
           for (let j = 0; j < NA; j++) shoulder(q, 1, wR, es ? es.k[1] : 0, j, f, lift);
         }
@@ -648,6 +660,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const tall: TallSpot[] = [];
   const decorCells = scatterDecor(theme, group, td, heightAt, distToTrack, gfx, disposables, rng, rockTex, roadClear, waterY, tall);
   decorCells.push(...shoulderScree(edgeStrips, edgeY, field.edgeDist, rockMat, group, gfx, disposables));
+  decorCells.push(...chips.build(group, disposables));
   addArches(td, group, rockMat, disposables, rng, roadClear, heightAt, waterY, T === 'prison');
   // obstacle rocks on the track are the closest rocks of all → HQ boulder (wallMat has no uv repeat: 2.4 rock units per tile)
   const obstRockH = gfx.geometry >= 2 ? heightSampler(rockTex) : undefined;

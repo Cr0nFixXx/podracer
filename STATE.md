@@ -6,6 +6,12 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
 ## Aktueller Auftrag: Fahrgefuehl, Strecken und Modelle
 
+### Erosion, Fahrbahnen und Geroell
+
+- `866520a` verifiziert. Dichtes lokales Gitter auf geeigneten Naturstreifen. Die Mulden und Rippen aus `roadBed.ts` steuern Fahrbahnhoehe, Fahrspuren und die Federung menschlicher Fahrer. Konservative Kollisionshuelle und KI-Linie bleiben unveraendert. Keine Auslenkung an Kanten, auf den Ladeplatten, Rampen, Spruengen, Abzweigen, in Tunneln oder auf fluessigen Flaechen.
+- Eigene kachelbare 512er Mineraltextur mit Neigung, Einschluessen und freiliegenden Splittern. Filterung nach Pixelabdeckung. `roadChips.ts` setzt flache Splitter auf die tatsaechlichen Dreiecke der geneigten aeusseren Fahrbahn, mit eigenem Zufallsstrom und Sektor-Culling.
+- Typcheck, Harness, je zwei Profil- und Federungstests, sieben Spur-, sechs Sand- und drei Sprungtests bestanden. Bilder mit reduzierter Aufloesung auf Dschungelfluss (WebGL2, 3741 Splitter) und Boonta (WebGPU, Geometrie 3, Fein mit Boost, 3762 Splitter), keine Shaderfehler. Weiter mit Vegetation, Gestein und Atmosphaere.
+
 ### Kurvenleuchten
 
 - `e3ef190` auf GitHub bestaetigt. `turnGuides` bewertet die vorzeichenrichtige Kruemmung ueber 52 m und setzt Tafeln an die Aussenseite gut einsehbarer Kurven. Die bisherigen Tafeln fehlten an Felsreihen. Die neuen stehen auch darueber; Abzweige, Spruenge, Tunnel, Seen und Kreuzungen bleiben frei. Vier gelbe Pfeile laufen mit der Rennzeit in Kurvenrichtung. Keine spiegelverkehrten Instanzen oder zusaetzlichen Punktlichter.

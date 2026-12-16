@@ -7,6 +7,7 @@ import { Chassis } from './softBody';
 import { COCKPIT_SWAY, podCollision, podEnvelope, type PodEnvelope } from './podDesigns';
 import { STAMP_EVERY, TRENCH_GRIP, TRENCH_VMAX } from './snowField';
 import { surfaceOf } from './surfaces';
+import { bedHeight } from './roadBed';
 import { DAMAGE_RULES, FX_NONE, damageModel, partsDue, partsFx, zoneFactor, type DamageZone, type PodFx } from './podDamage';
 export { FX_NONE, type DamageZone, type PodFx };
 
@@ -501,7 +502,8 @@ export function stepPod(p: PodState, td: TrackData, dt: number, time: number, gr
   const gap = fr.gap || offRoad;
   p.prevGroundY = p.groundY;
   p.groundY = fr.groundY;
-  const bob = autonomous ? Math.sin(time * 2.8 + p.id) * 0.1 : hoverPulse(time, p.id, p.pos.x, p.pos.z, sp, SF.grip);
+  const bob = autonomous ? Math.sin(time * 2.8 + p.id) * 0.1 : hoverPulse(time, p.id, p.pos.x, p.pos.z, sp, SF.grip)
+    + (p.grounded && !frozen ? bedHeight(S, p.pos.x, p.pos.z, fr.lat) : 0);
   // Lift key raises the repulsor height (+1.6 m), dive key presses the pod down (-0.45 m); a knife-edge roll needs half the engine span as clearance
   const targetY = fr.groundY + HOVER + bob + (pc > 0 ? pc * 1.6 : pc * 0.45) + knife * halfSpan * 0.92;
   const wasGrounded = p.grounded, vyIn = p.vel.y; // (the sink rate the pod arrives with – the hover spring below takes a third of it off within this very step)

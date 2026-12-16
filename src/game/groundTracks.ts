@@ -10,6 +10,7 @@ import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { roadSurfaceAt, type TrackData } from './trackBuilder';
 import { SURFACES } from './surfaces';
+import { bedHeight } from './roadBed';
 import { podEnvelope } from './podDesigns';
 import { HOVER, type PodState } from './physics';
 import { macroTexture } from './textures';
@@ -118,7 +119,9 @@ export class TrackLayer {
         const cx = p.pos.x + e.x * dz + zc * dx, cz = p.pos.z - e.x * dx + zc * dz, d2 = (cx - L.x) ** 2 + (cz - L.z) ** 2;
         if (L.on && d2 < TRACK_MIN * TRACK_MIN) continue;
         const ax = cx - hw * dz, az = cz + hw * dx, bx = cx + hw * dz, bz = cz - hw * dx;
-        const ga = roadSurfaceAt(path, p.idx, ax, az), gb = roadSurfaceAt(path, p.idx, bx, bz), ay = ga.y + TRACK_LIFT, by = gb.y + TRACK_LIFT;
+        const ga = roadSurfaceAt(path, p.idx, ax, az), gb = roadSurfaceAt(path, p.idx, bx, bz);
+        const ay = ga.y + TRACK_LIFT + bedHeight(q!, ax, az, (ax-q!.x)*q!.rx + (az-q!.z)*q!.rz);
+        const by = gb.y + TRACK_LIFT + bedHeight(q!, bx, bz, (bx-q!.x)*q!.rx + (bz-q!.z)*q!.rz);
         // a jump in position (reset, respawn) or a gap under an edge: start a new stripe instead of drawing a quad across
         const joined = L.on && d2 < seg * seg * 9 && !ga.gap && !gb.gap;
         const pressure = life === Infinity ? 1 : sandPressure(v, p.pos.y - p.groundY - HOVER, p.boosting);

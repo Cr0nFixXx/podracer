@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { Chassis } from '../../src/game/softBody';
 import { turnGuides } from '../../src/game/turnGuides';
+import { bedHeight, canScatter, gritTile } from '../../src/game/roadBed';
 import { softSkin } from '../../src/game/softSkin';
 import { pilotMotion } from '../../src/game/pilotMotion';
 import { RotorClock } from '../../src/game/rotor';
@@ -982,6 +983,40 @@ test('curve lights: both directions face approaching traffic, outside the racing
   }
   eq(directions.size, 2);
   eq(turnGuides(trackOf('boonta'), () => false).length, 0, 'blocked by neighbouring route');
+});
+
+test('road bed: bounded relief and debris stop at protected course features and road seams', () => {
+  const natural = { ...trackOf('jungle').main.samples[0], hw: 24, s: 123, lvl: 0, surf: SURF.soil,
+    gap: false, ramp: 0, openL: false, openR: false, roof: 0, lake: false, bridge: false, zeroG: false, underpass: false };
+  ok(canScatter(natural));
+  for (const k of ['gap','ramp','openL','openR','roof','lake','bridge','zeroG','underpass','lvl']) {
+    const s = { ...natural, [k]: 1 };
+    eq(bedHeight(s,41,217,7), 0, k); ok(!canScatter(s), k);
+  }
+  for (const surf of [SURF.deck,SURF.powder,SURF.ice,SURF.icelake,SURF.water,SURF.methane,SURF.lavalake]) {
+    const s = { ...natural, surf };
+    eq(bedHeight(s,41,217,7), 0, `surface ${surf}`); ok(!canScatter(s));
+  }
+  let lo = 0, hi = 0;
+  for (let j=0;j<800;j++) {
+    const h = bedHeight(natural,123.45,j,7);
+    lo = Math.min(h,lo); hi = Math.max(h,hi);
+    eq(bedHeight(natural,123.45,j,j%2 ? -24 : 24),0,'edge moved');
+  }
+  ok(hi <= 0.06 && lo >= -0.18 && hi-lo > 0.14, `bed range ${lo}..${hi}`);
+});
+test('road bed: granular relief tile wraps without a slope seam or DC tilt', () => {
+  const n = 256, bytes = gritTile(n);
+  for (let axis=0; axis<2; axis++) {
+    let sum=0, change=0, seam=0;
+    for(let i=0; i<n*n; i++) {
+      const at = axis ? i+n : (i%n === n-1 ? i-n+1 : i+1);
+      const d = Math.abs(bytes[4*i+axis]-bytes[4*(at%(n*n))+axis]);
+      if (axis ? at>=n*n : i%n === n-1) seam+=d;
+      sum += bytes[4*i+axis]; change+=d;
+    }
+    ok(Math.abs(sum/(n*n)-128)<1.5 && change>n*n && seam*n < change*2.25, `axis ${axis}, ${seam*n/change}`);
+  }
 });
 /** The corners of a pod's hull in the world, worked out the way its MODEL is drawn (podModel: group → body → engine banks / cockpit
  *  group, three.js matrices) – on purpose not with physics' own `hullWorld`. Returns x, y, z triples (overwritten by the next call). */

@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import type { TexKind } from './data';
 import { capillaryTile, crustTile } from './liquidDetail';
+import { gritTile } from './roadBed';
 import { TileNoise, aeolianWave, blur, clamp01, computeTexture, sstep, type TexBytes } from './texCore';
 import { texGet, texPut } from './texStore';
 import { applyPhotoDetail, hasPhotoFor, photosReady } from './photoTex';
@@ -138,6 +139,10 @@ async function runTextures(specs: TexSpec[], aniso: number): Promise<TexSet[]> {
 }
 
 let ripples: THREE.DataTexture | undefined;
+let grit: THREE.DataTexture | undefined;
+export function aggregateTexture() {
+  return grit ??= toTex(gritTile(512), 512, false, 8);
+}
 let rafts: THREE.DataTexture | undefined;
 export function lavaDetailTexture() {
   return rafts ??= toTex(crustTile(512), 512, false, 8);

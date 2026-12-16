@@ -11,7 +11,7 @@ const {
   normalLocal, normalView, normalViewGeometry, normalWorldGeometry, normalize, positionLocal, positionView, positionWorld, pow,
   oneMinus, smoothstep, texture, uniform, uv, vec2, vec3, vertexColor, floor, fract, min, sin, time,
 } = TSL;
-import { detailNormalTexture, macroTexture, type DetailKind, type TexSet } from './textures';
+import { aggregateTexture, detailNormalTexture, macroTexture, type DetailKind, type TexSet } from './textures';
 import { DRIFT_TINT, GLINT_ROUGH, cloudShade, driftVeil, glintGrains, strataTint, type StrataDef } from './terrainMaterial';
 import type { SandLook } from './sandDeck';
 import { deposits, patches } from './groundSampling';
@@ -41,6 +41,8 @@ export interface SurfaceOpts {
   macro?: number;
   detail?: number;
   detailScale?: number;
+  /** Fraction of exposed stone in this road's loose sediment. */
+  aggregate?: number;
   detailKind?: DetailKind;
   triplanar?: { set: TexSet; scale: number; tint?: string };
   ledge?: { color: string; amount: number; rough?: number };
@@ -222,6 +224,23 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
     const cavity = smoothstep(0.12, 0.67, sampleH).mul(0.194).add(0.828);
     col = col.mul(strata.tone).mul(cavity);
   }
+  // Veins of dark alluvium run through lighter granular ridges. Warp in world
+  // metres, not along tile boundaries; filter away subpixel fragments.
+  let gravel: N = null, exposure: N = null;
+  if (o.aggregate) {
+    const drift = texture(macro, wpos.mul(0.0087)).rg.sub(0.5);
+    const soil = texture(macro, wpos.mul(vec2(0.032,0.071)).add(drift.mul(0.47)));
+    const gritUV = wpos.mul(1/6.8).add(drift.mul(0.49)).add(soil.rg.mul(0.049));
+    gravel = texture(aggregateTexture(), gritUV).bias(0.32);
+    const deposits = smoothstep(0.398,0.646,soil.g.mul(0.72).add(soil.b.mul(0.28)));
+    const ridges = soil.r.sub(0.48).mul(0.78).add(deposits.mul(0.19)).sub(0.08);
+    const lane = o.worldUV ? float(1) : smoothstep(0.03,0.125,min(uv().x,oneMinus(uv().x)));
+    const dry = lane.mul(oneMinus(puddle)).mul(o.aggregate);
+    const resolvable = ssInv(0.062,0.009,length(fwidth(gritUV)));
+    exposure = dry.mul(resolvable).mul(deposits.mul(0.83).add(0.17));
+    const mineral = gravel.b.mul(1.66).sub(0.87).mul(gravel.a).mul(exposure);
+    col = col.mul(float(1).add(ridges.mul(dry)).add(mineral));
+  }
   const microAmt = bump ? (o.micro ?? 0) : 0;
   const ms = o.microScale ?? [8, 8];
   const localUV = strata ? warpedBase.add(strata.drift.mul(0.073)) : warpedBase;
@@ -296,7 +315,12 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
       n = mix(n, vec3(g.tilt, 1.0), glintM);
     }
     // Modulate UV kept in compact range via baseUV derivatives so high sAcc never loses precision
-    mat.normalNode = safePerturbNormal(normalize(n), baseUV, dist);
+    const roadNormal = safePerturbNormal(normalize(n), baseUV, dist);
+    mat.normalNode = roadNormal;
+    if (gravel) {
+      const slope = gravel.rg.sub(128/255).mul(exposure).mul(0.89);
+      mat.normalNode = normalize(roadNormal.add(cameraViewMatrix.mul(vec4(slope.x,0,slope.y,0)).xyz));
+    }
   }
   // the furrows: a height field over the ground – its slope in world space (x, z) tilts the normal away from the rise
   if (relief) mat.normalNode = normalize((bump ? mat.normalNode : normalView).sub(cameraViewMatrix.mul(vec4(relief.grad.x, 0.0, relief.grad.y, 0.0)).xyz));
@@ -304,6 +328,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   // ---- roughness with distance specular anti-aliasing (kills wet/ice/metal horizon strobing) ----
   let rough: N = sampleN.a.mul(materialRoughness).mul(mix(float(0.84), float(1.16), broad));
   if (natural && !ice) rough = max(rough, float(rock ? 0.674 : 0.614).add(strata!.bed.mul(0.17)));
+  if (gravel) rough = mix(rough,float(0.84),exposure.mul(gravel.a));
   if (ice) rough = mix(float(0.075), float(0.365), oneMinus(smoothstep(0.568, 0.918, sampleH)));
   if (relief) rough = mix(rough, float(0.54), press).add(relief.crest.mul(0.13));
   if (o.ledge && o.ledge.amount > 0) rough = mix(rough, float(o.ledge.rough ?? 0.8), ledgeM);
