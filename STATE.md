@@ -6,6 +6,12 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
 ## Aktueller Auftrag: Fahrgefuehl, Strecken und Modelle
 
+### Endkontrolle des GitHub-Stands `56cf53c`
+
+- Die ausgelieferte Arbeitskopie ohne Git-Daten entsprach `43bedc2`. Unveraenderte Quellen vor der Wiederherstellung verglichen, dann den eigenen Zweig `_Codex-04` aus GitHub geladen. `git ls-remote` bestaetigt `56cf53c`. Alle bisherigen Codeaenderungen bis `2517e21` darin enthalten. `HANDOFF.md`, dieses Arbeitsprotokoll und Fachregeln gelesen.
+- Vor neuen Aenderungen: `npm run harness:build`, `npm run check` mit 310 Unit-Checks, 22 Racer-Audits, 17 Strecken und Relay (HTTP 200) gruen. Die Werksbilder zeigen vier getrennte Quadra-Motoren und die offenen Nautil-Baenke. Die Endgewichte der 156 Hauptseile ueber alle drei Spielerdetailstufen sind korrekt.
+- Restfehler in der Kabelprobe: der Mittelpunkt der Aufnahme stimmt, aber die Huelse wird nur verschoben. Die Punkte des ersten Seilrings weichen bei Drehung und Vergroesserung in der Sitzansicht bis zu 0,131 m vom zugehoerigen Cockpitrahmen ab. Naechster Schritt: Ring selbst einschliesslich Drehung und Ansichtsskalierung festhalten, im Spiel testen und dokumentieren. Dann Abschlussdoku und letzter Push.
+
 ### Wiederaufnahme am letzten GitHub-Stand `a213487`
 
 - Der ausgelieferte Stand ohne `.git` stimmte mit dem Baum von `43bedc2` ueberein. Vor dem Wechsel gegen diesen Baum geprueft: keine lokalen Aenderungen und keine zusaetzlichen Quelldateien. PR #8 ist bereits in `d7d7822` enthalten. Der eingerichtete Folgebranch `_Codex-04` auf GitHub ist neuer. Arbeitsbaum und Git-Historie auf `a213487` zurueckgeholt, `git ls-remote` und `git status -sb` bestaetigen denselben Stand. `arena` bleibt unberuehrt.
