@@ -11,9 +11,11 @@ export function capillaryTile(n: number) {
   // Integer wave vectors close over the tile. Short waves have less height,
   // but span a broader fan about the wind than the long swells do.
   for (let j=0; j<48; j++) {
-    const f = 5*Math.pow(20,j/48), angle = (random()-0.5)*(0.61+j/23);
+    // A gravity/capillary spectrum, not constant energy per octave. The shortest
+    // bands contribute to roughness, rather than turning into bright individual pixels.
+    const f = 4*Math.pow(13,j/48), angle = (random()-0.5)*(0.72+j/24);
     const kx = Math.round(f*Math.cos(angle)), ky = Math.round(f*Math.sin(angle));
-    const offset = Math.floor(n*random()), strength = (0.53+0.62*random()) * (1-0.42*j/48);
+    const offset = Math.floor(n*random()), strength = (0.53+0.62*random()) / (1 + (f/13)**2);
     const ax = strength*kx/f, az = strength*ky/f, height = strength*6/f;
     for (let y=0; y<n; y++) {
       let phase = offset+y*ky;

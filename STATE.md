@@ -21,6 +21,12 @@ Der alte Zweig `_Codex-03` wurde mit PR #8 in `_Codex` integriert. Der Git-Baum 
 - Vorher: erster Ring am Aurora hatte Gewicht 0.002617 statt 0. Neue Kabelprobe mit Lenkanschlag und Kameraskalierung bei allen 22 Racern gruen. Geometrie und Huellen neu gemessen, alle 22 Audits gruen, keine andere Kollisionsform. Der ungedrosselte erste Gesamtlauf wurde beim parallelen Vite-Start vom Speicherlimit beendet. Abschlusslauf separat ausfuehren.
 - Weiter: Texturfilter und Wasser, danach Modelle, Fahrgefuehl, Strecken und Abschluss.
 
+### Texturen und ruhigeres Wasser
+
+- Kabelstand `326b798` auf GitHub bestaetigt, zusaetzliche WebGL2-Cockpitprobe mit GPT-01 bei eingeschlagener Lenkung. Die Gitterwirkung wurde an den Quellen reduziert: keine mehrfach verkleinerten Randmarkierungen und Plattenfugen in den Normalen, versetzte und vorgefilterte Feinstruktur, Ausblenden unterhalb der Pixelgroesse. Den zweiten Satz Miniatur-Blechfugen am Pod entfernt, weniger Kunststoffglanz.
+- Die kurzen Wasserwellen rollen spektral ab. Zellraender liegen nur im Schaum. Wellenbruch haengt vom Wind ab, Regenringe enden vor ihren Zellraendern. Die langen Wellen, Stroemung, SSR und Gischt bleiben erhalten. Neuer Test vorher rot (0.332), jetzt 0.044 und 0.081 fuer die beiden Achsen. 15 Wassertests gruen.
+- Bildproben WebGL2: Nacht auf Boonta, Aquilaris bei klarem Wetter. Im gleichen 252x115-Ausschnitt fiel die mittlere absolute zweite Helligkeitsdifferenz von 3.905 auf 1.153. Aquilaris mit Gewitter und Boost in WebGPU ohne Shaderfehler. Naechster Schritt: Tragflaechen, Quadra Lumber und Nautil IX.
+
 ## Archiv: voriger Auftrag auf _Codex-03
 
 **Abgeschlossen.** Letzter Code-Commit: `9bc378b`. Verifizierte Test-Sicherung: `a6f652c`.

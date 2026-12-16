@@ -7,7 +7,7 @@ const TSL = TSLmod as any;
 /** `tint` (2026-11-23, methane rain on Malastare): colour of the wetness – a multiplier on wet ground and puddles. White = water. */
 export const WEATHER: { wet: { value: number }; tint: { value: THREE.Color } } = { wet: TSL.uniform(1), tint: TSL.uniform(new THREE.Color(1, 1, 1)) };
 const {
-  Break, Fn, If, Loop, abs, attribute, cameraViewMatrix, clamp, color, cross, dFdx, dFdy, dot, float, inverseSqrt, length, materialColor, materialRoughness, max, mix, vec4,
+  Break, Fn, If, Loop, abs, attribute, cameraViewMatrix, clamp, color, cross, dFdx, dFdy, dot, float, fwidth, inverseSqrt, length, materialColor, materialRoughness, max, mix, vec4,
   normalLocal, normalView, normalViewGeometry, normalWorldGeometry, normalize, positionLocal, positionView, positionWorld, pow,
   oneMinus, smoothstep, texture, uniform, uv, vec2, vec3, vertexColor, floor, fract, min, sin, time,
 } = TSL;
@@ -186,11 +186,12 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
     puddle = smoothstep(1 - cover, 1 - cover + 0.08, pv.add(float(0.5).sub(sampleH).mul(0.3))).mul(wetU.mul(wetAmt));
     if (o.rain) {
       const ripFade = ssInv(42.0, 6.0, dist);
-      const g = wpos.mul(0.6), cell = floor(g), f = fract(g);
+      const g = wpos.mul(0.6).add(mWarp.rg.mul(0.81)), cell = floor(g), f = fract(g);
       const r1 = fract(sin(dot(cell, vec2(127.1, 311.7))).mul(43758.5453)), r2 = fract(sin(dot(cell, vec2(269.5, 183.3))).mul(43758.5453));
       const age = fract(time.mul(0.85).add(r1.mul(7.0))); const dv = f.sub(vec2(r1.mul(0.5).add(0.25), r2.mul(0.5).add(0.25))); const dd = length(dv);
       const ring = sin(dd.sub(age.mul(0.45)).mul(36.0)).mul(ssInv(0.08, 0.0, abs(dd.sub(age.mul(0.45))))).mul(oneMinus(age));
-      ripple = dv.div(dd.add(1e-3)).mul(ring).mul(0.061).mul(puddle).mul(ripFade);
+      const inside = ssInv(0.5, 0.373, max(abs(f.x.sub(0.5)),abs(f.y.sub(0.5))));
+      ripple = dv.div(dd.add(1e-3)).mul(ring).mul(0.051).mul(puddle).mul(ripFade).mul(inside);
     }
   }
   if (snowAmt > 0) {
@@ -223,9 +224,11 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   }
   const microAmt = bump ? (o.micro ?? 0) : 0;
   const ms = o.microScale ?? [8, 8];
-  const microF = float(microAmt).mul(ssInv(52.0, 6.0, dist));
   const localUV = strata ? warpedBase.add(strata.drift.mul(0.073)) : warpedBase;
-  const microT = microAmt > 0 ? texture(detailNormalTexture(o.detailKind ?? 'grit'), localUV.mul(vec2(ms[0], ms[1]))) : null;
+  // Never multiply the lane atlas (kerbs, panel gaps, drain slots) into the fine relief.
+  const microUV = localUV.mul(vec2(ms[0], ms[1])).add(mWarp.gb.mul(0.57));
+  const microF = float(microAmt).mul(ssInv(50.0, 5.0, dist)).mul(ssInv(0.097, 0.016, length(fwidth(microUV))));
+  const microT = microAmt > 0 ? texture(detailNormalTexture(o.detailKind ?? 'grit'), microUV).bias(0.54) : null;
   if (microT) col = col.mul(mix(float(1), microT.a.mul(0.66).add(0.67), microF));
   if (o.vertexColors) col = col.mul(vertexColor());
 
@@ -266,8 +269,11 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
     let nxy = nT.xy.mul(ns);
     if (detStr > 0.01) {
       // A repeated normal from the lane atlas would also repeat the raised kerbs.
-      const detailMap = !scatter && natural ? detailNormalTexture(o.detailKind ?? 'grit') : set.normalMap;
-      const dT = texture(detailMap, localUV.mul(o.detailScale ?? 5.3).add(0.13)).xy.mul(2).sub(1);
+      const detailMap = scatter ? set.normalMap : detailNormalTexture(o.detailKind ?? 'grit');
+      const plane = localUV.mul(o.detailScale ?? 5.3);
+      const spun = vec2(plane.x.mul(0.8).sub(plane.y.mul(0.6)),plane.x.mul(0.6).add(plane.y.mul(0.8)));
+      const d = texture(detailMap, spun.add(mWarp.rg.mul(0.617))).bias(0.38).xy.mul(2).sub(1);
+      const dT = vec2(d.x.mul(0.8).add(d.y.mul(0.6)), d.y.mul(0.8).sub(d.x.mul(0.6)));
       nxy = nxy.add(dT.mul(detStr).mul(ssInv(64.0, 6.0, dist)));
     }
     if (microT) nxy = nxy.add(microT.xy.mul(2).sub(1).mul(microF).mul(0.85));

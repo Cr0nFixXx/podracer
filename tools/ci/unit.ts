@@ -2554,6 +2554,20 @@ test('water: the filtered liquid tile has unbiased slopes and bubble walls, not 
   ok(walls > n*n*0.04 && water > n*n*0.37, 'foam is not cellular');
 });
 
+test('water: capillary slopes have no high-frequency lattice, including across the wrap seam', () => {
+  const n = 256, tex = capillaryTile(n);
+  for (const c of [0, 1]) {
+    let variance = 0, edges = 0;
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const at = (i: number, j: number) => tex[((j % n) * n + i % n) * 4 + c];
+      const v = at(x, y);
+      variance += (v - 128) ** 2;
+      edges += (v - at(x + 1, y)) ** 2 + (v - at(x, y + 1)) ** 2;
+    }
+    ok(variance > n*n*64, 'capillary slopes lost all relief');
+    ok(edges < 0.085 * variance, `unresolved slopes: ${edges / variance}`);
+  }
+});
 test('water: swell lags gusts; pressure tracks bank height, speed and boost', () => {
   const sea = new SeaState(); sea.update(0,0.15,0,0);
   const start = sea.swell;

@@ -270,8 +270,10 @@ export function detailNormalTexture(kind: DetailKind): THREE.DataTexture {
           break;
         }
         default: {
-          N.worley(u, v, 40, w); const peb = 1 - sstep(0.0, 0.45, w[0]);
-          const cr = (1 - sstep(0.0, 0.025, w[1] - w[0])) * 0.3;
+          const warp = N.noise(u*6, v*6, 6) - 0.5;
+          N.worley(u + warp * 0.045, v + N.noise(v*7,u*7,7)*0.04 - 0.02, 39, w);
+          const peb = (1 - sstep(0.0, 0.45, w[0])) * sstep(0.14, 0.64, w[3]);
+          const cr = (1 - sstep(0.0, 0.061, w[1] - w[0])) * 0.143 * sstep(0.09, 0.32, warp);
           const f = N.fbm(u, v, 16, 4);
           h = peb * (0.45 + w[2] * 0.55) * 0.68 + f * 0.32 - cr;
           a = clamp01(0.5 + (w[2] - 0.5) * 0.55 * peb + (f - 0.5) * 0.45 - (1 - peb) * 0.08 - cr * 0.25);
@@ -281,10 +283,11 @@ export function detailNormalTexture(kind: DetailKind): THREE.DataTexture {
     }
   }
   const d = new Uint8Array(S * S * 4);
-  const nStr = kind === 'sastrugi' || kind === 'lava' || kind === 'crystal' ? 3.8 : 3.2;
+  const smooth = blur(H, S, 1);
+  const nStr = kind === 'sastrugi' || kind === 'lava' || kind === 'crystal' ? 3.12 : 2.72;
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
     const i = y * S + x; const xm = (x - 1 + S) % S, xp = (x + 1) % S, ym = ((y - 1 + S) % S) * S, yp = ((y + 1) % S) * S;
-    const gx = H[y * S + xp] - H[y * S + xm], gy = H[yp + x] - H[ym + x];
+    const gx = smooth[y * S + xp] - smooth[y * S + xm], gy = smooth[yp + x] - smooth[ym + x];
     let nx = -gx * nStr, ny = -gy * nStr, nz = 1; const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l;
     d[i * 4] = (nx * 0.5 + 0.5) * 255; d[i * 4 + 1] = (ny * 0.5 + 0.5) * 255; d[i * 4 + 2] = (nz * 0.5 + 0.5) * 255; d[i * 4 + 3] = A[i] * 255;
   }

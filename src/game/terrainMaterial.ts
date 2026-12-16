@@ -181,9 +181,11 @@ export function terrainMaterial(o: TerrainMatOpts) {
 
   const dTex = detailNormalTexture(kind);
   const detMid = texture(dTex, wp.xz.mul(1 / 9.5).add(warp.mul(0.35)));
-  const detFine = texture(dTex, wp.xz.mul(1 / 1.75).add(dust.drift.mul(0.25)));
-  const midF = float(o.bump ? 0.48 : 0).mul(ssInv(210.0, 26.0, dist));
-  const microF = float(o.bump ? 0.58 : 0).mul(ssInv(50.0, 6.0, dist));
+  const fineUV = vec2(wp.x.mul(0.83).sub(wp.z.mul(0.558)), wp.x.mul(0.558).add(wp.z.mul(0.83)))
+    .mul(1 / 1.93).add(dust.drift.mul(0.31));
+  const detFine = texture(dTex, fineUV).bias(0.61);
+  const midF = float(o.bump ? 0.38 : 0).mul(ssInv(182.0, 22.0, dist));
+  const microF = float(o.bump ? 0.46 : 0).mul(ssInv(48.0, 6.0, dist)).mul(ssInv(0.088,0.016,length(fwidth(fineUV))));
 
   const gC = gT.rgb.mul(mix(float(0.71), float(1.19), mv)).mul(dust.tone);
   const rC = rT.rgb.mul(mix(float(0.84), float(1.14), mv));
@@ -332,12 +334,13 @@ export const WAKE_SLOPE = 1.24, CREST_TINT = 1.23;
 function rainSlopes(tile: THREE.Texture, coord: N, detail: N) {
   const key = floor(coord);
   const data = texture(tile, key.mul(0.0179)).level(0);
-  const q = fract(coord).sub(0.5).add(data.xy.sub(0.5).mul(0.193));
+  const q = fract(coord).sub(0.5).add(data.xy.sub(0.5).mul(0.29));
   const age = fract(data.z.mul(13.17).add(SWELL.clock.mul(1.43)));
   const r = length(q), phase = r.sub(age.mul(0.318));
-  const env = ssInv(0.093,0.015,abs(phase)).mul(oneMinus(age)).mul(smoothstep(0,0.084,age));
-  const ripple = sin(phase.mul(97)).mul(env).mul(detail).mul(SWELL.rain);
-  return q.mul(ripple.mul(0.23).div(max(0.031,r)));
+  const env = ssInv(0.093,0.015,abs(phase)).mul(oneMinus(age)).mul(smoothstep(0,0.084,age))
+    .mul(ssInv(0.349,0.264,r));
+  const ripple = sin(phase.mul(62)).mul(env).mul(detail).mul(SWELL.rain);
+  return q.mul(ripple.mul(0.112).div(max(0.031,r)));
 }
 /** Fluid water for a water material: `swell` = how rough the water is (1 = open sea, 0.1 = a mirror lake) · `sim` = the waves and
  *  the foam the pods leave (waterDeck.ts; absent: the track has no lake) · `displace` = the mesh is fine enough to be lifted by the
@@ -354,7 +357,7 @@ export function waterMaterial(themeId: string, normTex: THREE.Texture, cloud: nu
   const { wind, travel, rain } = SWELL;
   const drift = vec2(WIND_DIR[0],WIND_DIR[1]).mul(travel);
   const windFrame = (p: N) => vec2(dot(p,vec2(WIND_DIR[0],WIND_DIR[1])),dot(p,vec2(-WIND_DIR[1],WIND_DIR[0])));
-  const pixels = length(fwidth(wp)), detail = ssInv(0.159,0.024,pixels).mul(ssInv(113,24,dist));
+  const pixels = length(fwidth(wp)), detail = ssInv(0.092,0.012,pixels).mul(ssInv(85,19,dist));
   const foot = dist.mul(dist).mul(SWELL_PIXEL).div(max(abs(cameraPosition.y.sub(positionWorld.y)),1.5));
   const body = swellWaves(wp, fx?.swell ?? calm, foot);
   const wake = fx?.sim?.ripple(wp,dist);
@@ -368,21 +371,22 @@ export function waterMaterial(themeId: string, normTex: THREE.Texture, cloud: nu
   const uvA = windFrame(wp.sub(drift).add(current));
   const long = texture(normTex,uvA.mul(1/28.7));
   const crossFlow = windFrame(wp.sub(drift.mul(0.52)).sub(current.mul(0.56)));
-  const short = texture(normTex,vec2(crossFlow.x.add(crossFlow.y.mul(0.56)),crossFlow.y.sub(crossFlow.x.mul(0.56))).mul(1/10.3));
-  const fine = texture(normTex,windFrame(wp.sub(drift.mul(0.27))).mul(1/3.71).add(short.rg.mul(0.037)));
+  const short = texture(normTex,vec2(crossFlow.x.add(crossFlow.y.mul(0.56)),crossFlow.y.sub(crossFlow.x.mul(0.56))).mul(1/12.9)).bias(0.58);
+  const fine = texture(normTex,windFrame(wp.sub(drift.mul(0.27))).mul(1/4.89).add(short.rg.mul(0.037))).bias(0.87);
   const crossSlope = short.rg.sub(0.5);
   const crossWind = vec2(crossSlope.x.sub(crossSlope.y.mul(0.56)),crossSlope.y.add(crossSlope.x.mul(0.56)));
-  const ripple = long.rg.sub(0.5).mul(0.54).add(crossWind.mul(0.31)).add(fine.rg.sub(0.5).mul(0.209).mul(detail));
+  const resolved = ssInv(0.37,0.055,pixels);
+  const ripple = long.rg.sub(0.5).mul(0.34).add(crossWind.mul(0.172).mul(resolved)).add(fine.rg.sub(0.5).mul(0.079).mul(detail));
   const slope = vec2(ripple.x.mul(WIND_DIR[0]).sub(ripple.y.mul(WIND_DIR[1])),ripple.x.mul(WIND_DIR[1]).add(ripple.y.mul(WIND_DIR[0])));
-  const choppy = wind.mul(0.88).add(0.42).mul(calm).mul(ssInv(276,32,dist));
-  const rainNormal = rainSlopes(normTex,wp.mul(0.84),detail);
+  const choppy = wind.mul(0.98).add(0.23).mul(calm).mul(ssInv(232,28,dist));
+  const rainNormal = rainSlopes(normTex,windFrame(wp).mul(0.84).add(patch.rg.mul(0.79)),detail);
 
   // Breaking crests, torn foam sheets and air bubbles all move at different
   // speeds. Leave smooth, highly reflective patches between breakers.
-  const lace = short.a.mul(0.49).add(fine.a.mul(0.51));
+  const lace = mix(float(0.33),short.a.mul(0.42).add(fine.a.mul(0.58)),detail);
   const steep = length(body.grad).mul(0.88).add(crest.mul(0.48));
-  const caps = smoothstep(0.584,0.848,steep.add(long.b.mul(0.33)).add(short.b.mul(0.18)).add(wind.mul(0.131)))
-    .mul(look?.cap ?? (ocean ? 1 : 0.41)).mul(ssInv(283,62,dist));
+  const caps = smoothstep(0.574,0.875,steep.add(long.b.mul(0.25)).add(short.b.mul(0.086)).add(wind.mul(0.22)))
+    .mul(look?.cap ?? (ocean ? 1 : 0.41)).mul(ssInv(244,57,dist)).mul(smoothstep(0.17,0.74,wind));
   const tear = texture(m,wp.sub(drift.mul(0.334)).mul(1/6.4).add(current.mul(0.28))).g;
   const edge = tear.mul(0.42).add(short.b.mul(0.217)).sub(lace.mul(0.159)).add(0.076);
   let foam = caps.mul(0.76).mul(tear.mul(0.76).add(0.43));
@@ -412,7 +416,8 @@ export function waterMaterial(themeId: string, normTex: THREE.Texture, cloud: nu
   const air = look?.scum ? mix(color(look.scum),vec3(0.86,0.937,0.92),0.59) : vec3(0.794,0.897,0.94);
   mat.colorNode = mix(col,air.mul(lace.mul(0.364).add(0.71)),foam).mul(cloudShade(cloud));
   if (look?.glow) mat.emissiveNode = color(look.glow).mul(smoothstep(0.45,0.8,tear).mul(0.65).add(0.15));
-  const rough = float(look?.rough ?? (themeId === 'ice' ? 0.131 : 0.097)).add(wind.mul(calm*0.054)).add(rain.mul(0.015));
+  const rough = float(look?.rough ?? (themeId === 'ice' ? 0.114 : 0.083)).add(wind.mul(calm*0.05)).add(rain.mul(0.013))
+    .add(oneMinus(resolved).mul(0.039));
   const base = mix(rough,float(look ? Math.max(look.rough,0.22) : 0.344),smoothstep(42,231,dist));
   mat.roughnessNode = mix(base,float(0.629),max(scum,foam));
   mat.metalnessNode = oneMinus(foam).mul(look?.metal ?? 0.081);
