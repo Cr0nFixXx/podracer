@@ -224,6 +224,15 @@ export function applyDamage(p: PodState, side: number | 'both', amount: number, 
 /** Zone of a hit whose contact normal (nx, nz) points from the obstacle to the pod: head-on = front, anything else = side. */
 function hitZone(p: PodState, nx: number, nz: number): DamageZone { return nx * Math.sin(p.yaw) + nz * Math.cos(p.yaw) < -0.5 ? 'front' : 'side'; }
 
+/** A nose strike crushes structure instead of throwing a racer back down the lane.
+ * Keep the tangential component and the original glancing response. */
+export function rebound(p: PodState, nx: number, nz: number, speedIn: number, restitution: number) {
+  const alignment = -(nx*Math.sin(p.yaw) + nz*Math.cos(p.yaw));
+  const crush = THREE.MathUtils.smoothstep(alignment, 0.51, 0.94);
+  const impulse = speedIn * (1 + restitution*(1-crush) + 0.055*crush);
+  p.vel.x += nx*impulse; p.vel.z += nz*impulse;
+}
+
 export function podParams(p: PodState) {
   const s = p.stats, f = p.fx ?? FX_NONE;
   return {
@@ -608,7 +617,7 @@ export function stepPod(p: PodState, td: TrackData, dt: number, time: number, gr
         p.vel.x += nx * vt * 1.15; p.vel.z += nz * vt * 1.15;
         if (vt > 2) p.events.push({ type: 'field', strength: vt, x: hx, y: p.pos.y, z: hz, nx, nz });
       } else if (vt > 0) {
-        p.vel.x += nx * vt * 1.35; p.vel.z += nz * vt * 1.35;
+        rebound(p, nx, nz, vt, 0.35);
         const scrub = 1 - Math.min(0.35, vt * 0.012 + 0.01); p.vel.x *= scrub; p.vel.z *= scrub;
         const d = wrapAngle(Math.atan2(S.tx, S.tz) - p.yaw);
         const zone = hitZone(p, nx, nz); // which part of the pod met the wall – read before the nose is turned along it: head-on (steeper than 30° to the wall) = 'front', as for obstacles
@@ -857,7 +866,7 @@ function collideObstacle(p: PodState, o: Obstacle, sturdy: number, floating = fa
     }
     p.pos.x += nx * (R - d); p.pos.z += nz * (R - d);
     if (vn < 0) {
-      p.vel.x -= nx * vn * 1.5; p.vel.z -= nz * vn * 1.5;
+      rebound(p, nx, nz, -vn, 0.5);
       if (vn < -4) { const sc = Math.max(0.6, 1 + vn * 0.004); p.vel.x *= sc; p.vel.z *= sc; }
       const pc = p as unknown as { obCd?: number };
       if (p.invuln <= 0 && !(pc.obCd! > 0)) {
@@ -898,7 +907,7 @@ function collideSetPieces(p: PodState, td: TrackData, time: number, sturdy: numb
           p.pos.x += nx * (R - d); p.pos.z += nz * (R - d);
           const vax = -uz * sp.speed * t, vaz = ux * sp.speed * t;
           const vn = (p.vel.x - vax) * nx + (p.vel.z - vaz) * nz;
-          if (vn < 0) { p.vel.x -= nx * vn * 1.7; p.vel.z -= nz * vn * 1.7; if (vn < -5) hurt(Math.min(16, (-vn - 5) * 0.6 * sturdy), c.side, qx, qz, nx, nz, -vn); }
+          if (vn < 0) { rebound(p, nx, nz, -vn, 0.7); if (vn < -5) hurt(Math.min(16, (-vn - 5) * 0.6 * sturdy), c.side, qx, qz, nx, nz, -vn); }
         }
       }
     } else if (sp.type === 'gate') {
@@ -913,7 +922,7 @@ function collideSetPieces(p: PodState, td: TrackData, time: number, sturdy: numb
         if (!blocked) continue;
         const nx = s.tx * sgn, nz = s.tz * sgn; p.pos.x += nx * pen; p.pos.z += nz * pen;
         const vn = p.vel.x * nx + p.vel.z * nz;
-        if (vn < 0) { p.vel.x -= nx * vn * 1.5; p.vel.z -= nz * vn * 1.5; if (vn < -5) hurt(Math.min(24, (-vn - 5) * 0.8 * sturdy), c.side, wx, wz, nx, nz, -vn); }
+        if (vn < 0) { rebound(p, nx, nz, -vn, 0.5); if (vn < -5) hurt(Math.min(24, (-vn - 5) * 0.8 * sturdy), c.side, wx, wz, nx, nz, -vn); }
         break;
       }
     } else if (sp.type === 'boulder') {
@@ -930,7 +939,7 @@ function collideSetPieces(p: PodState, td: TrackData, time: number, sturdy: numb
         const nx = dx / d, nz = dz / d;
         p.pos.x += nx * (R - d); p.pos.z += nz * (R - d);
         const vn = p.vel.x * nx + p.vel.z * nz;
-        if (vn < 0) { p.vel.x -= nx * vn * 1.5; p.vel.z -= nz * vn * 1.5; }
+        if (vn < 0) { rebound(p, nx, nz, -vn, 0.5); }
         hurt(Math.min(22, (Math.max(0, -vn) + 8) * 0.7 * sturdy), c.side, bx, bz, nx, nz, Math.max(12, -vn));
         break;
       }
@@ -950,7 +959,7 @@ function collideSetPieces(p: PodState, td: TrackData, time: number, sturdy: numb
           if (d < 1e-3) { nx = s.tx; nz = s.tz; } else { nx /= d; nz /= d; }
           p.pos.x += nx * (R - d); p.pos.z += nz * (R - d);
           const vn = p.vel.x * nx + p.vel.z * nz;
-          if (vn < 0) { p.vel.x -= nx * vn * 1.55; p.vel.z -= nz * vn * 1.55; if (vn < -5) hurt(Math.min(18, (-vn - 5) * 0.65 * sturdy), c.side, qx, qz, nx, nz, -vn); }
+          if (vn < 0) { rebound(p, nx, nz, -vn, 0.55); if (vn < -5) hurt(Math.min(18, (-vn - 5) * 0.65 * sturdy), c.side, qx, qz, nx, nz, -vn); }
         }
       }
     } else if (sp.state === 1) {
@@ -1414,7 +1423,8 @@ export function collidePods(ps: PodState[], time: number, td?: TrackData) {
         const A = Math.max(0, la * nr) + (nt > 0 ? Math.max(0, dvt) * nt : 0), B = Math.max(0, -lb * nr) + (nt < 0 ? Math.max(0, -dvt) * -nt : 0);
         if (A + B > 0.5) sA = A / (A + B);
       }
-      const jv = -rv * 0.65;
+      const closingHeadOn = Math.min(nx*Math.sin(a.yaw)+nz*Math.cos(a.yaw), -nx*Math.sin(b.yaw)-nz*Math.cos(b.yaw));
+      const jv = -rv * (0.65 - 0.123*THREE.MathUtils.smoothstep(closingHeadOn, 0.52, 0.94));
       if (ma) { a.vel.x -= nx * jv; a.vel.z -= nz * jv; } if (mb) { b.vel.x += nx * jv; b.vel.z += nz * jv; }
       const ac = a as unknown as { pCd?: number }, bc = b as unknown as { pCd?: number };
       const dmg = Math.min(RAM_MAX, Math.max(0, -rv - RAM_FREE) * RAM_RATE);

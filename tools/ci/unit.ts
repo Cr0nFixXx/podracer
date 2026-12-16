@@ -2,6 +2,7 @@
 // Env: ONLY=<substring> runs only the tests whose name contains it.
 import * as THREE from 'three';
 import { Chassis } from '../../src/game/softBody';
+import { rebound } from '../../src/game/physics';
 import { turnGuides } from '../../src/game/turnGuides';
 import { bedHeight, canScatter, gritTile } from '../../src/game/roadBed';
 import { computeTexture } from '../../src/game/texCore';
@@ -882,6 +883,12 @@ test('Treffermarke: a ring segment that has broken off gets no mark (Lyss Halo-9
   ok(!(r > 1.6 && ang > 0.19 && ang < 0.94), `arc gone: the mark is still on it (${r.toFixed(2)} m, ${(ang * 57.3).toFixed(0)}° from the top)`);
 });
 
+test('structure: the front absorbs speed without erasing tangential motion', () => {
+  const p=pod({ yaw: 0 }); p.vel.set(4,1,130);
+  rebound(p,0,-1,130,0.5);
+  ok(p.vel.z < 0 && p.vel.z > -8); eq(p.vel.x,4); eq(p.vel.y,1);
+  rebound(p,-1,0,4,0.5); near(p.vel.x,-2);
+});
 test('structure: a local shock is elastic below yield; only the struck bank takes a permanent set', () => {
   const def = byId('codex');
   const simulate = (damage: number, fps: number) => {

@@ -39,7 +39,7 @@ const armor = (front: number, side: number, top: number, belly: number, heat: nu
 const pair = (step: Bruchteil['step'], id: string, label: string, fx?: Fx, x: Extra = {}): Bruchteil[] => ([-1, 1] as const).map(side => ({ id: id + (side < 0 ? 'L' : 'R'), label, side, step, ...(fx ? { fx } : {}), ...x }));
 /** a single part on one side or in the centre */
 const one = (side: Bruchteil['side'], step: Bruchteil['step'], id: string, label: string, fx?: Fx, x: Extra = {}): Bruchteil => ({ id, label, side, step, ...(fx ? { fx } : {}), ...x });
-const OUT = 'ausgefallen', DEAD = 'erloschen'; // for what stays on the pod and only stops working (an engine flames out, an arc dies) – a part that breaks off is 'abgerissen'
+const OUT = 'ausgefallen', DEAD = 'instabil'; // for what stays on the pod and only stops working (an engine flames out, a coupling weakens) – a part that breaks off is 'abgerissen'
 
 // One Schadensmodell per racer (pod id). Zones: front · side · top · belly · heat. Each HUD box has exactly one Bruchteil per step.
 const MODELS: Record<string, DamageModel> = {
@@ -71,11 +71,11 @@ const MODELS: Record<string, DamageModel> = {
   // ---- multi-engine racers and the special one
   gasvaro: { armor: armor(1.1, 1.1, 1.05, 1.05, 1.1), parts: [ // Tenroc 6-Fach: thin skin; single engines flame out one by one (speed, accel)
     ...pair(50, 'engC', 'Oberes Triebwerk', { vmax: 0.95, accel: 0.95 }, { lost: OUT }), ...pair(35, 'engB', 'Äußeres Triebwerk', { vmax: 0.95, accel: 0.95 }, { lost: OUT }), ...pair(20, 'manifold', 'Verteilerrohr', { accel: 0.95 }, { lost: 'geplatzt' })] },
-  bomquad: { armor: armor(1.1, 1.0, 0.9, 1.0, 1.0), parts: [ // Quadra Lumber: a ring shroud cracks (turn), one arc of the X dies (accel)
+  bomquad: { armor: armor(1.1, 1.0, 0.9, 1.0, 1.0), parts: [ // Quadra Lumber: a ring shroud cracks (turn), one coupling of the X weakens (accel)
     ...pair(50, 'shroud', 'Ringschürze', { turn: 0.94 }), ...pair(35, 'arc', 'Energieblitz', { accel: 0.93 }, { lost: DEAD }), ...pair(20, 'arm', 'Ausleger', { grip: 0.95 })] },
   teemo: { armor: armor(1.0, 1.25, 1.0, 1.0, 1.1), parts: [ // Pagali Ironclad: skirts and plates take the first hits, then fall; an upper engine goes late
     ...pair(50, 'skirt', 'Panzerschürze', undefined, { guard: { side: 0.7 } }), ...pair(35, 'plate', 'Panzerplatte', undefined, { guard: { side: 0.85, front: 0.9 } }), ...pair(20, 'engU', 'Oberes Triebwerk', { vmax: 0.95, accel: 0.93 }, { lost: OUT })] },
-  volt: { armor: armor(1.15, 1.2, 1.05, 1.05, 0.55), parts: [ // Quill Voltspire: weak hull that shrugs off heat; its arcs die 3 → 2 → 1 (accel)
+  volt: { armor: armor(1.15, 1.2, 1.05, 1.05, 0.55), parts: [ // Quill Voltspire: weak hull that shrugs off heat; its redundant arcs lose power (accel)
     one(0, 50, 'arcA', 'Energiebogen', { accel: 0.95 }, { lost: DEAD }), one(0, 35, 'arcB', 'Energiebogen', { accel: 0.95 }, { lost: DEAD }), one(0, 20, 'mast', 'Entladungsmast', { cool: 0.9 })] },
   kestrel: { armor: armor(0.82, 1.04, 1.08, 0.96, 1.15), parts: [
     ...pair(50, 'scoop', 'Luftsammler', { cool: 0.94 }), ...pair(35, 'sail', 'Stabilisator', { turn: 0.93 }), one(0, 20, 'diffuser', 'Heckdiffusor', { grip: 0.91 })] },

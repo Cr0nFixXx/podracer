@@ -212,10 +212,8 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     const spanX = A.spanX;
     if (A.layout.floatingStack) for (const r of oppRotors) if (r.engine >= 2) r.m.userData.upperSide = r.engine === 2 ? -1 : 1;
     const binderMeshes: { m: THREE.Mesh; y: number }[] = [];
-    A.binders.forEach((b, bi) => {
+    A.binders.forEach(b => {
       const bm = new THREE.Mesh(b.geo, oppBinder); bm.position.y = b.baseY; bm.renderOrder = 3; nearGrp.add(bm); binderMeshes.push({ m: bm, y: b.baseY });
-      const rg: PartRange[] = []; for (const [id, sh] of A.breaks) for (const a of sh.arcs) if (a.binder === bi) rg.push({ id, start: a.start, count: a.count }); // arcs that can die
-      if (rg.length) hiders.push(new Hider(bm, rg));
     });
 
     // Far LOD (> 48 m): 3 shared-material draws
@@ -360,10 +358,8 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
   let binderU: FxU | null = null; const binderSwap = false;
   if (A.binders.length) { // one material, one mesh per binder (X on the Quadra Lumber)
     const bMat = binderMaterial(glowCol); own.push(bMat); binderU = bMat.userData.u as FxU;
-    A.binders.forEach((g, bi) => {
+    A.binders.forEach(g => {
       const bm = new THREE.Mesh(g, bMat); bm.renderOrder = 3; body.add(bm);
-      const rg: PartRange[] = []; for (const [id, sh] of A.breaks) for (const a of sh.arcs) if (a.binder === bi) rg.push({ id, start: a.start, count: a.count }); // arcs that can die
-      if (rg.length) hiders.push(new Hider(bm, rg));
     });
   }
   const syncSockets = () => {
@@ -437,7 +433,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     uC.uScorch.value = Math.min(0.6, (1 - Math.min(dmgL, dmgR)) * 0.6); uC.uWear.value = 0.28 + (1 - Math.min(dmgL, dmgR)) * 0.3;
     if (binderU) {
       binderU.uTime.value = t; binderU.uColor.value.copy(hc);
-      binderU.uPower.value = (0.55 + throttle * 0.35 + boost * 0.6) * Math.min(1, Math.min(dmgL, dmgR) * 3);
+      binderU.uPower.value = (0.55 + throttle * 0.35 + boost * 0.6) * (0.69 + 0.31*Math.min(1,Math.min(dmgL,dmgR)*3));
     }
     // dash lamps: boost (cyan while boosting) · heat (green → amber → red, blinks near the limit) · damage (worse engine side)
     const blink = Math.sin(t * 14) > 0 ? 1 : 0.25, hpMin = Math.min(dmgL, dmgR);
@@ -445,7 +441,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     if (heat > 0.85) setLamp(1, 2.6 * blink, 0.16 * blink, 0.05); else if (heat > 0.55) setLamp(1, 2.2, 1.1, 0.08); else setLamp(1, 0.12, 1.3, 0.25);
     if (hpMin < 0.3) setLamp(2, 2.6 * blink, 0.14 * blink, 0.06); else if (hpMin < 0.6) setLamp(2, 2.2, 1.1, 0.08); else setLamp(2, 0.12, 1.3, 0.25);
   };
-  // Bruchteile: geometry is cut out of its meshes (no extra draws), engines flame out, a rotor swaps to its damaged twin, arcs die
+  // Bruchteile: geometry is cut out of its meshes (no extra draws), engines flame out, a rotor swaps to its damaged twin; the energy link stays live
   const setParts = partsSwitch(def.id, A.breaks, hiders, (_id, lost, sh) => {
     for (const e of sh.engines) engineOut[e] = lost;
     for (const e of sh.fans) { const fg = fanGeo[e], fm = fans.find(f => f.userData.engine === e); if (fg?.lost && fm) fm.geometry = lost ? fg.lost : fg.fan; }

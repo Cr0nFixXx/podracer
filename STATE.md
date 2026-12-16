@@ -10,6 +10,10 @@ Nach Reset nur die Spitze von `_Codex-05` laden. Zuerst diese Sicherungen und `H
 
 ## Sicherungen Codex-05
 
+### Verformung und Abprall
+
+- Auf GitHub bestaetigter Ausgangsstand: `b271645`. Drei Kaefige mit je 80 statt 48 Punkten und nachgiebigen Laengstraegern, Torsion, mitverformte Bremsblaetter und Cockpitmetalle. Aeussere Serviceklappen fallen mit der zweiten Stufe bei hoher Detailqualitaet ab. Koppelfehler melden Instabilitaet, die Energiebruecke bleibt sichtbar. Frontal normaler Reststoss 5,5 Prozent an festen Hindernissen; Streifverhalten bleibt. Typen, 5 Struktur-, 11 Bruchteil-, 3 Ramm- und 4 Schadenstests sowie 22 Racer-Audits bestanden.
+
 ### Antriebe, Spinner, Steuerung
 
 - Auf GitHub bestaetigter Ausgangsstand: `f4602ea`. Spinner und Schaufeln gemeinsam unterhalb der optischen Ruecklaufgrenze. Im Hangar unter Lack Werk und fuenf generierte Spinnertexturen inklusive Profil, Vorschau und beschaedigtem Rotor. Gedaempfte Lenkklappen innen, beidseitige Bremse. Gondeln je Seite 4,4 bis 13,2 cm weiter aussen innerhalb der bestehenden Spieltoleranzen, ohne Aenderung der Kollisionskreise. HULL=write und Audit 22 Racer, Dreh-, Sitz-, Abgas- und Kabelpruefungen bestanden.

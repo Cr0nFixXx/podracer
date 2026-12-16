@@ -2,9 +2,9 @@ import type { PodDef } from './data';
 import type { DamageZone } from './podDamage';
 import { podLayout } from './podLayouts';
 
-/** Six cross-sections of eight nodes. The centreline follows the existing rigid
+/** Eight cross-sections of ten nodes. The centreline follows the existing rigid
  * hover solver, while these masses move relative to it at a fixed 120 Hz. */
-export const RINGS = 6, SPOKES = 8;
+export const RINGS = 8, SPOKES = 10;
 const DT = 1 / 120, N = RINGS * SPOKES, TAU = 2*Math.PI;
 const clamp = (v: number, l: number, h: number) => Math.max(l, Math.min(h, v));
 export type CageBox = { x: number; y: number; z: number; rx: number; ry: number; rz: number };
@@ -46,6 +46,8 @@ export class CrushCage {
         connect(a, a-SPOKES, 0.00032);
         connect(a, b-SPOKES, 0.00066); connect(b, a-SPOKES, 0.00066);
       }
+      // Longitudinal stringers resist kinks until a front crumple zone yields.
+      if (s > 1 && !(j % 2)) connect(a, a-2*SPOKES, s >= RINGS-2 ? 0.0026 : 0.0011);
     }
   }
 
@@ -65,9 +67,11 @@ export class CrushCage {
       const d2 = (p[i]/rx - cx)**2 + (p[i+1]/ry - cy)**2 + 3.74*(p[i+2]/rz - cz)**2;
       const falloff = Math.exp(-d2*(az ? 0.78 : 1.63));
       const f = impulse*falloff*this.invMass[id];
+      const shear = (cx*p[i+1]/ry - cy*p[i]/rx)*f*0.26;
       this.vel[i] -= f*(ax + p[i]/rx * 0.32);
       this.vel[i+1] -= f*(ay + p[i+1]/ry * 0.32);
-      this.vel[i+2] -= f*az;
+      this.vel[i+2] -= f*az*(1 + 0.27*cz) + shear;
+      this.vel[i+1] += shear*0.61;
     }
     this.active = 1.25;
   }

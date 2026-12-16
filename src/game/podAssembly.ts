@@ -346,9 +346,11 @@ class Breaks {
 }
 /** Which Bruchteil a break part of an engine builder is on the bank of `side` (undefined = plain geometry there): flank parts
  *  ('…-' / '…+') count only on the pod's outer flank; the id gets the side's suffix. */
-function engineBreakId(bpId: string, side: -1 | 1, wanted: ReadonlySet<string>) {
+function engineBreakId(bpId: string, side: -1 | 1, wanted: ReadonlySet<string>, model: DamageModel) {
   const flank = bpId.endsWith('-') ? -1 : bpId.endsWith('+') ? 1 : 0;
   if (flank && flank !== side) return undefined;
+  // The outer vent assembly shears off with the bank's second damage stage.
+  if (bpId === 'vent-' || bpId === 'vent+') return model.parts.find(p => p.step === 35 && (!p.side || p.side === side))?.id;
   const id = (flank ? bpId.slice(0, -1) : bpId) + (side < 0 ? 'L' : 'R');
   return wanted.has(id) ? id : undefined;
 }
@@ -527,7 +529,7 @@ export function assembleHero(def: PodDef, seg: number, head: PilotHead, kit: Kit
       const eg = engineGeo(em.spec, seg); const emM = M4.t(off.x, off.y, off.z);
       for (const [k, g] of eg.parts) { const gc = g.clone(); gc.applyMatrix4(emM); T.push(k, gc, k === 'glow' ? outOf.get(index) : undefined); } // (the lights of an engine that can flame out go with it)
       for (const bp of eg.breakParts) { // Bruchteile of the engine itself (slats, shroud, ring arcs …)
-        const id = engineBreakId(bp.id, side, wanted);
+        const id = engineBreakId(bp.id, side, wanted, model);
         for (const [k, g] of bp.parts) { const gc = g.clone(); gc.applyMatrix4(emM); T.push(k, gc, id); }
         if (id) br.at(id, em.x + bp.center.x, em.y + bp.center.y, em.z + bp.center.z);
       }
@@ -625,7 +627,7 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
       const eg = engineGeo(em.spec, seg); const emM = M4.t(ox, oy, oz);
       for (const [k, g] of eg.parts) pushC(T, k, g, emM, k === 'glow' ? outOf.get(index) : undefined);
       for (const bp of eg.breakParts) {
-        const id = engineBreakId(bp.id, side, wanted);
+        const id = engineBreakId(bp.id, side, wanted, model);
         for (const [k, g] of bp.parts) pushC(T, k, g, emM, id);
         if (id) br.at(id, em.x + bp.center.x, em.y + bp.center.y, em.z + bp.center.z);
       }
