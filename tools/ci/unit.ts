@@ -23,7 +23,7 @@ import { cockpitGeo } from '../../src/game/podCockpits';
 import { engineExtent, engineGeo } from '../../src/game/podParts';
 import { END_PLATE, RING, RING_CHORD, plateBevel } from '../../src/game/podEngines';
 import { podCollision, podEnvelope, COCKPIT_SWAY } from '../../src/game/podDesigns';
-import { assembleHero, assembleRival, segFor, skinPoint, socketOffset, visibleIndices, type BreakShow } from '../../src/game/podAssembly';
+import { assembleHero, assembleRival, bindExhaust, segFor, skinPoint, socketOffset, stackPhase, STACK_TRAVEL, visibleIndices, type BreakShow } from '../../src/game/podAssembly';
 import { pickRivals, rivalKit } from '../../src/game/roster';
 import { assignDevices, deviceLabel, splitLock, raceOver, soloSession, splitReady, splitSession, viewFov, viewRects, onlineSession, HUMAN_COLORS, SPLIT_GRACE } from '../../src/game/session';
 import { engineKit, kitKey, tuneTiers, NO_KIT } from '../../src/game/podKitParts';
@@ -221,6 +221,38 @@ test('airfoils: thin tip, thicker root and unchanged structural housings', () =>
   const box = foil(shape,0.42,0); box.computeBoundingBox();
   ok(Math.abs(box.boundingBox!.max.z - 0.21) < 1e-5, 'load bearing duct narrowed');
   fin.dispose(); box.dispose();
+});
+test('exhaust: world position and jet axis follow both stacked banks through pitch, roll and LOD changes', () => {
+  const def = podById('bomquad');
+  for (const a of [assembleHero(def, 28, 'dome'), assembleRival(def, 14, 'dome', def.colors)]) {
+    const root = new THREE.Group(), body = new THREE.Group(), near = new THREE.Group();
+    root.add(body); body.add(near);
+    root.position.set(40, 3.1, -9); root.rotation.y = 1.37;
+    body.position.z = a.bodyZ; body.rotation.set(-0.28, 0, 1.15);
+    const banks = a.banks.map(b => {
+      const node = new THREE.Group(); near.add(node);
+      node.position.copy(b.pivot); node.position.y += b.side * 0.32;
+      node.rotation.set(0.17 * b.side, 0, 0.07);
+      return node;
+    });
+    const nozzle = bindExhaust(a, body, banks, near);
+    const at = new THREE.Vector3(), axis = new THREE.Vector3(), haze = new THREE.Vector3();
+    for (const t of [0.1, 0.8, 1.7]) for (let i = 0; i < 4; i++) {
+      const exit = a.exhaustLocal[i], bi = exit.x < 0 ? 0 : 1;
+      const b = a.banks[bi], local = exit.clone().sub(b.pivot);
+      if (i >= 2) local.y -= STACK_TRAVEL * stackPhase(b.side, t);
+      const expected = banks[bi].localToWorld(local.clone());
+      nozzle(i, t, at, axis);
+      ok(at.distanceTo(expected) < 1e-6, `engine ${i} exhaust detached at ${t}`);
+      nozzle(i, t, haze, undefined, 2.2);
+      local.z -= 2.2;
+      ok(haze.distanceTo(banks[bi].localToWorld(local)) < 1e-6 && haze.distanceTo(at.addScaledVector(axis, 2.2)) < 1e-6, 'jet axis missed heat haze');
+    }
+    near.visible = false;
+    nozzle(3, 2, at);
+    ok(at.distanceTo(body.localToWorld(a.exhaustLocal[3].clone())) < 1e-6, 'far LOD used a stale bank transform');
+    a.owned.forEach(g => g.dispose());
+  }
 });
 test('Quadra Lumber keeps its X: binders between different engine pairs stay separate meshes', () => {
   const def = podById('bomquad');

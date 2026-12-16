@@ -48,6 +48,26 @@ export function socketOffset(anchor: THREE.Vector3, cockpit: THREE.Object3D, vie
 // morphs preserve the shared damage bank and cost no per-frame mesh uploads.
 export const STACK_TRAVEL = 0.158;
 export const stackPhase = (side: number, t: number) => 0.5 + 0.34*Math.sin(t*(2.48 + side*0.28) + side) + 0.16*Math.sin(t*5.1 - side*1.7);
+
+/** Bind once in bank coordinates. The far model is rigid, so never sample its
+ * hidden near banks. A positive trail offset goes aft along the nozzle axis. */
+export function bindExhaust(model: HeroAssembly | RivalAssembly, body: THREE.Object3D, engines: THREE.Object3D[], near?: THREE.Object3D) {
+  const sockets = model.exhaustLocal.map((exit, i) => {
+    const side = sideOf(exit.x), bank = model.banks.findIndex(b => b.side === side);
+    const offset = exit.clone().sub(model.banks[bank].pivot);
+    return { exit, offset, side, bank: engines[bank], upper: model.layout.floatingStack && i >= 2 };
+  });
+  return (i: number, time: number, point: THREE.Vector3, axis?: THREE.Vector3, trail = 0) => {
+    const s = sockets[i], articulated = near?.visible !== false;
+    const frame = articulated ? s.bank : body;
+    point.copy(articulated ? s.offset : s.exit);
+    if (articulated && s.upper) point.y -= STACK_TRAVEL * stackPhase(s.side, time);
+    point.z -= trail;
+    frame.localToWorld(point);
+    axis?.set(0, 0, -1).transformDirection(frame.matrixWorld);
+  };
+}
+
 function suspensionTarget(g: THREE.BufferGeometry, side: number, weight: (i: number) => number) {
   const n = g.attributes.position.count, delta = new Float32Array(3*n);
   for (let i = 0; i < n; i++) delta[3*i+1] = -STACK_TRAVEL * weight(i);

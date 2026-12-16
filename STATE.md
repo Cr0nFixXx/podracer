@@ -6,6 +6,13 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
 ## Aktueller Auftrag: Fahrgefuehl, Strecken und Modelle
 
+### Abgas an den schwebenden Motoren
+
+- `2e70306` auf GitHub bestaetigt. Die Ausgangspruefung hat zusaetzlich alle 17 Strecken und den Relay-Test bestanden (HTTP 404 ohne Web-Build ist erlaubt).
+- `bindExhaust` haelt die Austrittspunkte im Raum der bewegten Triebwerksbaenke. Partikel, Rauch, Funken und Hitzeflimmern folgen derselben Transformation einschliesslich Nickwinkel, Rolle und unabhaengiger Phase der oberen Quadra-Gondeln. Das starre Fernmodell liest keine veraltete Nahpose, ausgefallene Motoren erzeugen keinen Hitzeschleier.
+- Typen, `git diff --check` und die neue Probe `exhaust:` fuer Spieler, Gegner, alle vier Duesen und Fernwechsel bestanden. Der erste gemeinsame Testlauf mit Browser erreichte das Zeitlimit; die Einzelprobe war gruen. WebGL2-Cockpit auf dem Frostspalt-Ring bei Lenkung links, Mitte, rechts: gemessene Abweichung der vier Partikelachsen von den Rotorzentren unter 1e-10 m. Keine Shaderfehler.
+- Weiter: Kernstrahl beim Ein- und Ausschalten mit dem Druck regeln, Abschlusspruefungen und Doku.
+
 ### Wiederaufnahme bei 2d5a07c
 
 - Die lokale Sandbox enthielt den Baum von `43bedc2` ohne Git-Daten. Vor dem Wechsel Dateien mit der Revision abgeglichen und ausserhalb des Projektordners gesichert. Der Nachfolger des PR-8-Merges liegt auf `_Codex-04`: `git ls-remote` und lokaler HEAD bestaetigen `2d5a07c`.

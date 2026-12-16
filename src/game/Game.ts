@@ -996,15 +996,13 @@ export class Game {
         if (!p.isPlayer && dist > 60 && moonWakeFar(dist, surfaceOf(this.td.paths[p.path].samples[p.idx]?.surf).id === 'regolith', this.particles.fine) > 0) this.podWake(p, dist, sp);
         return;
       }
-      const back = this.tmpV2.set(-Math.sin(p.yaw), 0, -Math.cos(p.yaw));
+      const back = this.tmpV2;
       const glowHex = this.colorsOf(p)[2];
       this.tmpC.set(glowHex).multiplyScalar(0.88);
-      const sy = Math.sin(p.yaw), cy = Math.cos(p.yaw), bz = v.body.position.z;
       const rivalVis = p.isPlayer ? 1 : 0.32, roofed = (this.td.paths[p.path]?.samples[p.idx]?.roof ?? 0) > 0;
       for (let i = 0; i < v.exhaustLocal.length; i++) {
-        const loc = v.exhaustLocal[i]; const lz = loc.z + bz;
-        const eLift = loc.x < 0 ? eyL : eyR;
-        this.tmpV3.set(p.pos.x + loc.x * cy + lz * sy, p.pos.y + (loc.y + eLift) * Math.cos(p.roll) + loc.x * Math.sin(p.roll) - lz * p.pitch, p.pos.z - loc.x * sy + lz * cy);
+        const loc = v.exhaustLocal[i];
+        v.exhaustWorld(i, this.clock, this.tmpV3, back);
         if (v.engineOut[i]) { if (p.isPlayer || dist < 160) this.particles.smoke(this.tmpV3, p.vel, 0.85, rivalVis); continue; } // a flamed-out engine only trails smoke
         // methane rain is flammable: a boost sets it alight – green flames in the exhaust and a flame trail behind every engine
         const burn = !!this.methaneFlame && p.boosting && this.env.rain > 0.15 && !(roofed && !p.upper);
@@ -1432,15 +1430,14 @@ export class Game {
       for (let k = 0; k < P.length; k++) P[k].value.set(-2, -2, 30, 0);
       const emitPod = (pod: PodState, slot: number, maxDist: number, scale: number) => {
         const v = pod.visual; if (!v || pod.dead > 0) return false;
-        const sy = Math.sin(pod.yaw), cy = Math.cos(pod.yaw), bz = v.body.position.z, cr = Math.cos(pod.roll), sr = Math.sin(pod.roll);
         const podSpd = Math.hypot(pod.vel.x, pod.vel.z);
         const w0 = Math.min(1, 0.25 + pod.input.throttle * 0.55 + (0.55 * boostThrust(pod)) + pod.heat * 0.4) * (1 - 0.6 * Math.min(1, podSpd / 105)) * scale;
         if (w0 < 0.03) return false;
         let gotL = false, gotR = false, any = false;
         for (let i = 0; i < v.exhaustLocal.length && !(gotL && gotR); i++) {
-          const loc = v.exhaustLocal[i], left = loc.x < 0; if (left ? gotL : gotR) continue;
-          const lz = loc.z + bz - 2.2, ly = loc.y + (left ? pod.engYL ?? 0 : pod.engYR ?? 0), x = loc.x * cr - ly * sr, y = loc.x * sr + ly * cr - lz * pod.pitch;
-          this.tmpV3.set(pod.pos.x + x * cy + lz * sy, pod.pos.y + y, pod.pos.z - x * sy + lz * cy);
+          const left = v.exhaustLocal[i].x < 0;
+          if (v.engineOut[i] || (left ? gotL : gotR)) continue;
+          v.exhaustWorld(i, this.clock, this.tmpV3, undefined, 2.2);
           const dist = this.tmpV3.distanceTo(camP);
           if (dist > 3 && dist < maxDist) {
             this.tmpV3.project(this.camera);
