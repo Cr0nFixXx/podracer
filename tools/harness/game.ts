@@ -10,6 +10,20 @@ import { makeBoostAlarm } from '../../src/game/audio';
 if (!location.search.includes('nophoto')) void loadPhotoTextures();
 const div = document.createElement('div'); div.style.cssText = 'width:1280px;height:720px;position:fixed;left:0;top:0'; document.body.style.margin = '0'; document.body.appendChild(div);
 let g: Game | null = null; let cur = -1;
+
+// The harness pauses the RAF loop. A paused Game.update also clears throttle
+// and boost, so supply input only for the duration of a synchronous step.
+function driveFrame(game: Game, keys: Set<string>) {
+  const paused = game.paused, previous = game.keys;
+  try {
+    game.keys = keys;
+    game.paused = false;
+    game.update(1 / 60);
+  } finally {
+    game.keys = previous;
+    game.paused = paused;
+  }
+}
 // Boost alarm without speakers (2026-11-23): renders the alarm's voice at one level on an offline audio context and measures it –
 // loudness, pulses per second, pitch, how much of the time it sounds, and the largest step between two samples (a click shows there).
 // `tools/harness/palarm.mjs` prints the table. No track needs to be loaded.
@@ -229,26 +243,33 @@ let g: Game | null = null; let cur = -1;
     G.td.snow?.snowIn(9); // an untouched field for every view (the trenches of an earlier view would still be there)
     { const g0 = S[G.td.startIdx]; for (const q of G.pods) if (q !== pl && !riv.includes(q)) { q.pos.set(g0.x, g0.y + 2.85, g0.z); q.vel.set(0, 0, 0); q.path = 0; q.idx = G.td.startIdx; } } // rivals of an earlier view: back to the start
     put(pl, start, lat); riv.forEach((q, k) => put(q, start + 22 * (k + 1), lat - 9 * (k + 1)));
-    G.state = 'race'; (G as unknown as { keys: Set<string> }).keys.add('KeyW');
+    G.state = 'race';
     // `?hold=ArrowUp,…`: further keys held down for the whole flight (2026-11-25: sink in a zero-G tube)
-    const held = (new URLSearchParams(location.search).get('hold') ?? '').split(',').filter(Boolean); for (const c of held) (G as unknown as { keys: Set<string> }).keys.add(c);
+    const held = new Set(['KeyW', ...(new URLSearchParams(location.search).get('hold') ?? '').split(',').filter(Boolean)]);
     // a 7th value of 1: the player (and the rivals of this view) boost for the last 0.7 s – flames, heat, alarm
     const boostFrom = b0 === '1' ? secs * 60 - 42 : 1e9;
-    for (let k = 0; k < secs * 60; k++) { if (k >= boostFrom) { (G as unknown as { keys: Set<string> }).keys.add('ShiftLeft'); for (const q of riv) { q.heat = 0; if (q.ai) q.ai.boostUntil = G.raceTime + 2; } } G.update(1 / 60); hold(pl, lat); riv.forEach((q, j) => hold(q, lat - 9 * (j + 1))); if (k % 2 === 0) G.updateVisuals(); }
-    (G as unknown as { keys: Set<string> }).keys.delete('ShiftLeft'); for (const c of held) (G as unknown as { keys: Set<string> }).keys.delete(c);
+    for (let k = 0; k < secs * 60; k++) {
+      if (k >= boostFrom) {
+        held.add('ShiftLeft');
+        for (const q of riv) { q.heat = 0; if (q.ai) q.ai.boostUntil = G.raceTime + 2; }
+      }
+      driveFrame(G, held);
+      hold(pl, lat); riv.forEach((q, j) => hold(q, lat - 9 * (j + 1)));
+    }
     G.updateVisuals(); G.updateLens(1); for (let k = 0; k < 10; k++) G.updateCamera(0.5); // (the lens keeps what the weather and the wake put on it)
     chase = true;
     // a 6th value: instead of the chase camera, a camera that many metres to the right of the pod (negative: left), 14 m ahead of it, looking back at it
     if (side) { const s = S[pl.idx]; G.camera.position.set(pl.pos.x + s.rx * side + s.tx * 14, pl.pos.y + 1.6, pl.pos.z + s.rz * side + s.tz * 14); G.camera.up.set(0, 1, 0); G.camera.lookAt(pl.pos.x - s.tx * 4, pl.pos.y - 0.6, pl.pos.z - s.tz * 4); G.camera.fov = 62; }
-    (window as unknown as Record<string, unknown>).coverInfo = `probe plough: player at sample ${pl.idx}, ${Math.hypot(pl.vel.x, pl.vel.z).toFixed(0)} m/s, ${(pl.pos.y - pl.groundY).toFixed(2)} m above the ground${pl.zeroG ? ' (zero-G)' : ''}, snow ahead ${(pl.snowDepth ?? 0).toFixed(2)} m, cut ${(pl.snowPack ?? 0).toFixed(2)}`;
+    (window as unknown as Record<string, unknown>).coverInfo = `probe plough: player at sample ${pl.idx}, ${Math.hypot(pl.vel.x, pl.vel.z).toFixed(0)} m/s, ${(pl.pos.y - pl.groundY).toFixed(2)} m above the ground${pl.zeroG ? ' (zero-G)' : ''}, snow ahead ${(pl.snowDepth ?? 0).toFixed(2)} m, cut ${(pl.snowPack ?? 0).toFixed(2)}, boostSpool=${(pl.boostSpool ?? 0).toFixed(3)}`;
   } else if (view.startsWith('ram_')) { // 2026-11-25: ram_<idx>[_<rams>[_<m/s across>]] – the player rams the Gegner flying beside it, in the REAL
     // game loop: sparks and smoke at the Gegner, the Treffermarke on its hull, the HUD line. Before every ram the two are put side
     // by side again (the Gegner 11 m ahead of the chase camera's left edge: both are in the picture).
     const [, i0, n0, v0] = view.split('_'); const S = G.td.main.samples, N = S.length, pl = G.player, rv = G.pods.find(q => q !== pl)!, rams = +(n0 ?? 1), across = +(v0 ?? 18), speed = 110;
     const put = (q: PodState, idx: number, la: number, al: number) => { const s = S[((idx % N) + N) % N]; q.pos.set(s.x + s.rx * la + s.tx * al, s.y + s.ramp + 2.85, s.z + s.rz * la + s.tz * al); q.yaw = Math.atan2(s.tx, s.tz); q.yawRate = 0; q.vel.set(s.tx * speed, 0, s.tz * speed); q.path = 0; q.idx = ((idx % N) + N) % N; q.dead = 0; q.invuln = 0; q.grounded = true; q.inRoof = s.roof > 0; q.upper = false; };
     { const g0 = S[G.td.startIdx]; for (const q of G.pods) if (q !== pl && q !== rv) { q.pos.set(g0.x, g0.y + 2.85, g0.z); q.vel.set(0, 0, 0); q.path = 0; q.idx = G.td.startIdx; } }
-    G.state = 'race'; (G as unknown as { keys: Set<string> }).keys.add('KeyW');
-    put(pl, +i0, -5, 0); put(rv, +i0, 5, 0); for (let k = 0; k < 30; k++) { G.update(1 / 60); put(pl, pl.idx, -5, 0); put(rv, pl.idx, 5, 0); }
+    G.state = 'race';
+    const held = new Set(['KeyW']);
+    put(pl, +i0, -5, 0); put(rv, +i0, 5, 0); for (let k = 0; k < 30; k++) { driveFrame(G, held); put(pl, pl.idx, -5, 0); put(rv, pl.idx, 5, 0); }
     const log: string[] = [];
     for (let r = 0; r < rams; r++) {
       const at = pl.idx; put(pl, at, -5, 0); put(rv, at, 5, 0);
@@ -259,7 +280,7 @@ let g: Game | null = null; let cur = -1;
           const s = S[pl.idx], vt = pl.vel.x * s.tx + pl.vel.z * s.tz; pl.vel.x = s.tx * vt + s.rx * across; pl.vel.z = s.tz * vt + s.rz * across;
           const q = S[rv.idx], al = (rv.pos.x - q.x) * q.tx + (rv.pos.z - q.z) * q.tz, vr = Math.hypot(rv.vel.x, rv.vel.z); rv.pos.x = q.x + q.tx * al + q.rx * 5; rv.pos.z = q.z + q.tz * al + q.rz * 5; rv.vel.x = q.tx * vr; rv.vel.z = q.tz * vr; rv.yaw = Math.atan2(q.tx, q.tz);
         }
-        G.update(1 / 60); if (k % 2 === 0) G.updateVisuals();
+        driveFrame(G, held);
         hit = hit || pl.hpL + pl.hpR < h0[0] || rv.hpL + rv.hpR < h0[1];
       }
       log.push(`ram ${r + 1}: player −${(h0[0] - pl.hpL - pl.hpR).toFixed(1)}, Gegner −${(h0[1] - rv.hpL - rv.hpR).toFixed(1)}`);
@@ -305,8 +326,11 @@ let g: Game | null = null; let cur = -1;
     G.startIntro(); G.flightDist = +view.slice(4); for (let k = 0; k < 12; k++) G.updateCamera(0.5);
     chase = true;
     (window as unknown as Record<string, unknown>).coverInfo = `intro flight at ${G.flightDist} m of ${G.flight!.length} m: sample ${G.flight!.sampleAt(G.flightDist)}, ${G.flight!.heightAt(G.flight!.sampleAt(G.flightDist)).toFixed(1)} m above the road, ${G.flight!.speedAt(G.flightDist).toFixed(0)} m/s`;
-  } else if (view === 'r') { // 3.4 s of real racing (AI + player idle) so exhaust/dust particles, banking and engine heave are live
-    G.state = 'race'; (G as unknown as { keys: Set<string> }).keys.add('KeyW'); for (let k = 0; k < 170; k++) { G.update(1 / 60); if (k % 3 === 0) G.updateVisuals(); } G.updateCamera(0.5);
+  } else if (view === 'r') { // real racing so exhaust, banking and engine heave are live
+    G.state = 'race';
+    const held = new Set(['KeyW']);
+    for (let k = 0; k < 170; k++) driveFrame(G, held);
+    G.updateCamera(0.5);
   } else { G.updateCamera(0.5); }
   if (!chase) G.camera.fov = 70; G.camera.updateProjectionMatrix(); G.sky.mesh.position.copy(G.camera.position);
   const fwd = G.camera.getWorldDirection(new THREE.Vector3());

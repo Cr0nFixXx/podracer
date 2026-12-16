@@ -6,6 +6,12 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
 ## Aktueller Auftrag: Fahrgefuehl, Strecken und Modelle
 
+### Browserproben und Eingabe im Testmodus
+
+- `27c0cb1` auf GitHub bestaetigt. Stichproben ohne Shaderfehler: WebGPU Dschungelfluss bei Morgendaemmerung/Nebel (Nautil IX), Boonta nachts (Quadra Lumber); WebGL2 Aquilaris tagsueber mit SSR (GPT-01), Oovo-IV-Roehre nachts (Silex V3). Schwebende obere Triebwerke, Cockpit, Leuchttafeln, Wasser und dunkle Decks angesehen. Beide Produktionsbuilds bestanden.
+- Die Testfahrt `plough_` meldete trotz gesetzter Shift-Taste `boostSpool=0`. Ursache war der pausierte Harness, der in `Game.update` alle Tasten neutralisierte. Das betrifft die Testaufnahme, nicht das fahrbare Spiel. Alte `plough_`-Bilder allein belegen deshalb keinen Boost.
+- `driveFrame` gibt nur den synchronen Schritt frei und stellt Pause und Tasten auch bei Fehlern wieder her. Der Harness zeigt den Druck an. Doppelte Partikelemission in Schleifen entfernt. Die Typpruefung ist gruen. Noch offen: korrigierte Boostproben auf beiden Backends, Gesamtergebnis und Dokumentation.
+
 ### Nachbrenner und Druckwirkung
 
 - GitHub hat `6529513` bestaetigt. Der neue Test `afterburner:` schlug zuerst fehl: noch eine Sekunde nach dem Loslassen war voller weisser Ausstoss moeglich. Jetzt steuert der Druck Haeufigkeit, Geschwindigkeit, Breite, Lebensdauer und Deckung des Kerns. Unterhalb der Schwelle bleibt nur die normale Abgasfarbe.
