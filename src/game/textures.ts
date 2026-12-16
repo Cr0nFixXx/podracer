@@ -5,7 +5,7 @@ import { gritTile } from './roadBed';
 import { TileNoise, aeolianWave, blur, clamp01, computeTexture, sstep, type TexBytes } from './texCore';
 import { texGet, texPut } from './texStore';
 import { applyPhotoDetail, hasPhotoFor, photosReady } from './photoTex';
-import { hasPbr, pbrBytes } from './pbrTex';
+import { hasPbr, packedPhotoKey, pbrBytes } from './pbrTex';
 
 export interface TexSet {
   map: THREE.Texture;       // RGB = sRGB albedo (with baked multi-scale cavity AO), A = packed height
@@ -57,7 +57,8 @@ export function generateTexture(kind: TexKind, palette: string[], size: number, 
 
 // ---------- Session 13: parallel synthesis in Web Workers (cuts the dominant part of the loading time) ----------
 export interface TexSpec { kind: TexKind; natural?: boolean; palette: string[]; size: number; seed: number; emissive?: string; /** Session 20: real PBR photo set (pbrTex.ts), graded to `palette`; the procedural `kind` is the fallback (node CI, `?nophoto`) */ photo?: string; grade?: number }
-const specKey = (s: TexSpec) => texKey(s.kind, s.palette, s.size, s.seed, s.emissive) + (s.natural ? '|natural' : '') + (hasPbr(s.photo) ? `|photo:${s.photo}:${s.grade ?? 1}` : '');
+const specKey = (s: TexSpec) => hasPbr(s.photo) ? packedPhotoKey(s.photo!, s.size, s.palette, s.grade)!
+  : texKey(s.kind, s.palette, s.size, s.seed, s.emissive) + (s.natural ? '|natural' : '');
 let workerFactory: (() => Worker) | null = null;
 /** The app registers an inlined worker (main.tsx); without a factory (test harness, node) everything runs synchronously. */
 export function setTextureWorkerFactory(f: (() => Worker) | null) { workerFactory = f; }
@@ -88,21 +89,35 @@ async function runTextures(specs: TexSpec[], aniso: number): Promise<TexSet[]> {
   const keys = specs.map(specKey); keys.forEach(touch);
   const todo: number[] = []; const seen = new Set<string>();
   specs.forEach((_s, i) => { if (!cache.has(keys[i]) && !seen.has(keys[i])) { seen.add(keys[i]); todo.push(i); } });
-  // 0) photo sets: decoded and packed on the main thread (fast – no synthesis), never stored in IndexedDB
+  todo.sort((a, b) => specs[b].size - specs[a].size);
+  textureStats.workers = 0; textureStats.jobMs = []; textureStats.cached = 0;
+  const diskKey = (i: number) => hasPbr(specs[i].photo) ? keys[i] : storeKey(keys[i]);
+  const fresh: [string, TexBytes][] = [];
+  // Read packed photos before starting any JPEG decoding or colour grading.
+  if (storeOn && todo.length) {
+    const hit = await texGet(todo.map(diskKey));
+    for (let q = todo.length - 1; q >= 0; q--) {
+      const i = todo[q], b = hit.get(diskKey(i)), sp = specs[i];
+      const photo = hasPbr(sp.photo), size = photo ? Math.min(sp.size, 1024) : sp.size;
+      if (!b || b.map.length !== size*size*4 || b.nrm.length !== b.map.length ||
+          (b.em && b.em.length !== b.map.length) || (b.rh.length !== 4 && b.rh.length !== b.map.length)) continue;
+      cache.set(keys[i], wrap(b, size, aniso, photo ? undefined : sp.kind));
+      todo.splice(q, 1); textureStats.cached++;
+    }
+  }
   for (let q = todo.length - 1; q >= 0; q--) {
     const i = todo[q], sp = specs[i]; if (!hasPbr(sp.photo)) continue;
     const sz = Math.min(sp.size, 1024), b = await pbrBytes(sp.photo!, sz, sp.palette, sp.grade ?? 1);
-    if (b) { cache.set(keys[i], wrap(b, sz, aniso)); todo.splice(q, 1); }
-  }
-  todo.sort((a, b) => specs[b].size - specs[a].size);
-  textureStats.workers = 0; textureStats.jobMs = []; textureStats.cached = 0;
-  // 1) persistent cache
-  if (storeOn && todo.length) {
-    const hit = await texGet(todo.map(i => storeKey(keys[i])));
-    for (let q = todo.length - 1; q >= 0; q--) { const i = todo[q], b = hit.get(storeKey(keys[i])); if (b) { cache.set(keys[i], wrap(b, specs[i].size, aniso, specs[i].kind)); todo.splice(q, 1); textureStats.cached++; } }
+    if (b) {
+      cache.set(keys[i], wrap(b, sz, aniso)); fresh.push([diskKey(i), b]); todo.splice(q, 1);
+    }
   }
   // 2) synthesise the rest: worker pool, or the calling thread as fallback
-  const fresh: [string, TexBytes][] = [];
+  const generated = (i: number, bytes: TexBytes) => {
+    cache.set(keys[i], wrap(bytes, specs[i].size, aniso, specs[i].kind));
+    // A network failure must never replace a photo in the persistent store.
+    if (!hasPbr(specs[i].photo)) fresh.push([diskKey(i), bytes]);
+  };
   const cores = typeof navigator !== 'undefined' ? navigator.hardwareConcurrency || 4 : 1;
   const n = workerFactory && typeof Worker !== 'undefined' ? Math.min(todo.length, Math.min(6, Math.max(2, cores - 1))) : 0; // the main thread mostly waits → 2 workers even on dual-core
   if (n >= 2) {
@@ -116,7 +131,7 @@ async function runTextures(specs: TexSpec[], aniso: number): Promise<TexSet[]> {
           w.onerror = e => fail(e);
           w.onmessage = (e: MessageEvent<TexBytes & { id: number; ms: number }>) => {
             const d = e.data, i = d.id, b: TexBytes = d.em ? { map: d.map, nrm: d.nrm, rh: d.rh, em: d.em } : { map: d.map, nrm: d.nrm, rh: d.rh };
-            textureStats.jobMs.push(d.ms); cache.set(keys[i], wrap(b, specs[i].size, aniso, specs[i].kind)); fresh.push([storeKey(keys[i]), b]);
+            textureStats.jobMs.push(d.ms); generated(i, b);
             if (++done === todo.length) { ws.forEach(x => x.terminate()); resolve(); } else feed(w);
           };
           feed(w);
@@ -128,7 +143,7 @@ async function runTextures(specs: TexSpec[], aniso: number): Promise<TexSet[]> {
   for (const i of todo) {
     if (cache.has(keys[i])) continue;
     const sp = specs[i], b = computeTexture(sp.kind, sp.palette, sp.size, sp.seed, sp.emissive, sp.natural);
-    cache.set(keys[i], wrap(b, sp.size, aniso, sp.kind)); fresh.push([storeKey(keys[i]), b]);
+    generated(i, b);
     await new Promise(r => setTimeout(r, 0)); // keep the loading bar alive
   }
   // 3) write new sets to the persistent cache a little later (never delays the race start)

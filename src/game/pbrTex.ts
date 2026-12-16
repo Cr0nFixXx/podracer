@@ -8,12 +8,32 @@ import type { TexBytes } from './texCore';
 
 export interface PbrUrls { c: string; n: string; p: string; e?: string }
 const sets = new Map<string, PbrUrls>();
-export function registerPbr(all: Record<string, PbrUrls>) { for (const [k, v] of Object.entries(all)) sets.set(k, v); }
+const signatures = new Map<string, string>();
+export function registerPbr(all: Record<string, PbrUrls>) {
+  for (const [k, v] of Object.entries(all)) { sets.set(k, v); signatures.delete(k); }
+}
 export const hasPbr = (name: string | undefined) => !!name && sets.has(name) && typeof document !== 'undefined';
+
+// The web build uses hashed URLs, but the offline build inlines entire JPEGs.
+// Fingerprint each set once; never use a multi-megabyte URL as an IndexedDB key.
+export function packedPhotoKey(name: string, size: number, palette: string[], grade = 1) {
+  const source = sets.get(name);
+  if (!source) return null;
+  let hash = signatures.get(name);
+  if (!hash) {
+    let value = 2166136261;
+    for (const text of [pbrBytes.toString(), source.c, source.n, source.p, source.e ?? '']) {
+      for (let j = 0; j < text.length; j++) value = Math.imul(value ^ text.charCodeAt(j), 16777619);
+    }
+    hash = (value >>> 0).toString(36);
+    signatures.set(name, hash);
+  }
+  return `pbr-v1|${name}|${hash}|${Math.min(1024, size)}|${palette.join(',')}|${grade}`;
+}
 
 const pix = new Map<string, Promise<Uint8ClampedArray | null>>();
 function pixels(url: string, size: number): Promise<Uint8ClampedArray | null> {
-  const key = size + '|' + url.length + '|' + url.slice(-48);
+  const key = size + '|' + url;
   let p = pix.get(key);
   if (!p) {
     p = new Promise<Uint8ClampedArray | null>(res => {
@@ -37,7 +57,7 @@ const hex = (h: string) => { const n = parseInt(h.slice(1), 16); return [(n >> 1
 export async function pbrBytes(name: string, size: number, palette: string[], gradeAmt = 1): Promise<TexBytes | null> {
   const u = sets.get(name); if (!u || typeof document === 'undefined') return null;
   const [c, n, p, e] = await Promise.all([pixels(u.c, size), pixels(u.n, size), pixels(u.p, size), u.e ? pixels(u.e, size) : Promise.resolve(null)]);
-  if (!c || !n || !p) return null;
+  if (!c || !n || !p || (u.e && !e)) return null;
   const N = size * size, map = new Uint8Array(N * 4), nrm = new Uint8Array(N * 4), rh = new Uint8Array([128, 200, 255, 255]); // rh: 1×1 (unused by the materials)
   // --- colour grade: per-channel gain so the photo's mean hits the palette mid tone, shadows lean to the dark, lights to the bright tone
   let mr = 0, mg = 0, mb = 0; for (let i = 0; i < N * 4; i += 16) { mr += c[i]; mg += c[i + 1]; mb += c[i + 2]; }

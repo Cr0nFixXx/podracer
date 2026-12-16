@@ -10,6 +10,12 @@ Nach Reset nur die Spitze von `_Codex-05` laden. Zuerst diese Sicherungen und `H
 
 ## Sicherungen Codex-05
 
+### Wiederaufnahme und Texturcache
+
+- Ausgangsstand `b069242` auf GitHub bestaetigt. Der lokale Baum ohne Git entsprach `57e21e0`. PR #9 ist im eigenen Folgebranch `_Codex-05` enthalten. Kein Ueberschreiben des Sammelzweigs. `HANDOFF.md` und Sicherungen gelesen. Eingangslauf: 314 Unit-Checks, 22 Racer, 17 Strecken und Netzwerk HTTP 200 gruen. Duenenpass, Fernwirkungen, Spinner, Klappen, Schaden, Wasser und Abgas sind bereits im Branch.
+- IndexedDB speichert jetzt auch die fertig gepackten, nach Welt eingefärbten PBR-Sets. Hash aus Ressourcen und Packlogik, separate Eintraege nach Palette, Zielgroesse und Farbstaerke. Keine dauerhafte Uebernahme von Ersatzmaterial bei fehlgeschlagenem Fotoload. Vier echte Sets (Kies, Erde, Sand, Lava, 1024 px) in Chromium neu geladen: zuvor 0 Treffer / 492 ms, jetzt 4 Treffer / 90 ms, gleiche Stichproben inklusive Emission. Nur die Texturzeit, kein gesamter Rennstart. Schluesseltest und Typen gruen.
+- Weiter: Schatten und Licht, dann Strecken, Vegetation, Luftverkehr und Oovo IV. Abschlussdoku erst am Ende.
+
 ### Verformung und Abprall
 
 - Auf GitHub bestaetigter Ausgangsstand: `b271645`. Drei Kaefige mit je 80 statt 48 Punkten und nachgiebigen Laengstraegern, Torsion, mitverformte Bremsblaetter und Cockpitmetalle. Aeussere Serviceklappen fallen mit der zweiten Stufe bei hoher Detailqualitaet ab. Koppelfehler melden Instabilitaet, die Energiebruecke bleibt sichtbar. Frontal normaler Reststoss 5,5 Prozent an festen Hindernissen; Streifverhalten bleibt. Typen, 5 Struktur-, 11 Bruchteil-, 3 Ramm- und 4 Schadenstests sowie 22 Racer-Audits bestanden.

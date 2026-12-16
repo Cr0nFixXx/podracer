@@ -6,6 +6,7 @@ import { rebound } from '../../src/game/physics';
 import { turnGuides } from '../../src/game/turnGuides';
 import { bedHeight, canScatter, gritTile } from '../../src/game/roadBed';
 import { computeTexture } from '../../src/game/texCore';
+import { packedPhotoKey, registerPbr } from '../../src/game/pbrTex';
 import { starAtlas } from '../../src/game/sky';
 import { emergentTree, fanPalmGeometry, mesaGeometry, outcropGeometry } from '../../src/game/decorGeo';
 import { softSkin } from '../../src/game/softSkin';
@@ -1120,6 +1121,20 @@ test('curve lights: both directions face approaching traffic, outside the racing
   }
   eq(directions.size, 2);
   eq(turnGuides(trackOf('boonta'), () => false).length, 0, 'blocked by neighbouring route');
+});
+
+test('packed photos: keys distinguish image revisions, grades and output sizes without retaining embedded URLs', () => {
+  const palette = ['#012345', '#456789', '#abcdef'];
+  const photo = { c: 'A'.repeat(4096), n: 'n', p: 'p' };
+  registerPbr({ fixture: photo });
+  const k = packedPhotoKey('fixture', 1024, palette)!;
+  ok(k.length < 128);
+  eq(k, packedPhotoKey('fixture', 2048, palette));
+  ok(k !== packedPhotoKey('fixture', 512, palette));
+  ok(k !== packedPhotoKey('fixture', 1024, palette, 0));
+  ok(k !== packedPhotoKey('fixture', 1024, [...palette].reverse()));
+  registerPbr({ fixture: { ...photo, c: 'B' + photo.c.slice(1) } });
+  ok(k !== packedPhotoKey('fixture', 1024, palette));
 });
 
 test('night sky: sparse subpixel stars, continuous mip filtering and a bounded shared atlas', () => {
