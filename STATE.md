@@ -6,6 +6,12 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
 ## Aktueller Auftrag: Fahrgefuehl, Strecken und Modelle
 
+### Fortsetzung ab 0e28ef4
+
+- GitHub bestaetigt `_Codex-04` bei `0e28ef4`. Das Projekt enthielt lokal den vollstaendigen Baum von `43bedc2` ohne Git-Daten. Unveraenderten Inhalt mit Git verglichen, Kopie der betroffenen Dateien extern gesichert und nur die 30 Aenderungen vom eigenen Folgebranch wiederhergestellt. `arena` und die alten Zweige bleiben unveraendert.
+- Vorhanden: separate Kabelanker und flache Saettel, ruhigere Materialien und Wasser, duenne Profile, vier frei schwebende Quadra-Triebwerke, Nautil mit offener Mechanik, menschliche Hover-/Boostkurven und neuer Himmel. Modellbilder, Aufhaengung und Profilcode geprueft. `npm run harness:build` bestanden. Vollstaendiger Ausgangstest laeuft separat.
+- Weiter: animierte Kurvenleitschilder (bisher fast nur an Leitplanken), unregelmaessiger Boden, Vegetation und Gestein, Atmosphaere. Danach alle Tests, beide Builds und Abschlussdokumentation. Nach jedem Block `STATE.md` zuerst, gezielte Dateien committen, pushen und Zweigspitze pruefen.
+
 Der alte Zweig `_Codex-03` wurde mit PR #8 in `_Codex` integriert. Der Git-Baum des Merge-Commits `d7d7822` ist identisch mit `43bedc2`. Nach dem Reset fehlte nur `.git`; Wiederherstellung ohne Ueberschreiben der Projektdateien. Eigener Folgebranch `_Codex-04` ab `d7d7822`. `HANDOFF.md` und die Fachregeln gelesen. Vor jeder weiteren Arbeit HEAD und den gleichnamigen GitHub-Zweig abgleichen.
 
 1. Kabel in der Cockpitansicht und Anschluesse an den Gondeln.
