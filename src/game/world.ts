@@ -1853,7 +1853,10 @@ function scatterDecor(
         break;
       }
       case 'mesas': {
-        for (let v = 0; v < 2; v++) place(mesaGeometry(3 + v * 5, gq >= 2 ? 48 : 30), rockMat, 21, 300, 2200, 52, 165, { foot: 1.65, scaleY: [0.5, 1.15], yOff: -0.03, shadow: false });
+        for (let v = 0; v < 2; v++) {
+          const mesa = mesaGeometry(3 + v * 5, gq >= 2 ? 48 : 30);
+          place(mesa, rockMat, 21, 300, 2200, 52, 165, { foot: mesa.userData.footprint, scaleY: [0.5, 1.15], yOff: -0.03, shadow: false });
+        }
         break;
       }
       case 'cacti': {

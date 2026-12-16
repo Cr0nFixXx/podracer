@@ -6,7 +6,7 @@ import { turnGuides } from '../../src/game/turnGuides';
 import { bedHeight, canScatter, gritTile } from '../../src/game/roadBed';
 import { computeTexture } from '../../src/game/texCore';
 import { starAtlas } from '../../src/game/sky';
-import { emergentTree, fanPalmGeometry, outcropGeometry } from '../../src/game/decorGeo';
+import { emergentTree, fanPalmGeometry, mesaGeometry, outcropGeometry } from '../../src/game/decorGeo';
 import { softSkin } from '../../src/game/softSkin';
 import { pilotMotion } from '../../src/game/pilotMotion';
 import { RotorClock } from '../../src/game/rotor';
@@ -1138,6 +1138,13 @@ test('night materials: Oovo wall light is confined to service strips, not glowin
   ok(lit > 120 && activeRows < 24, `${lit} lights across ${activeRows} rows`);
 });
 
+test('geology: the entire mesa skirt stays in its placement footprint at every quality', () => {
+  for (const seed of [3,8]) for (const sides of [30,48]) {
+    const g = mesaGeometry(seed, sides), p = g.getAttribute('position');
+    for (let i=0; i<p.count; i++) ok(Math.hypot(p.getX(i), p.getZ(i)) <= g.userData.footprint, 'mesa overhang');
+    g.dispose();
+  }
+});
 test('geology: each world has rooted, distinct rock beds with matching distant silhouettes', () => {
   const silhouettes = new Set<string>();
   for (const theme of Object.keys(THEMES)) {

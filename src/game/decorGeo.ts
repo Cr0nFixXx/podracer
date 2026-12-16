@@ -253,6 +253,12 @@ export function mesaGeometry(seed: number, radial = 44): THREE.BufferGeometry {
     return [Math.cos(a) * rad, y, Math.sin(a) * rad];
   }, [0, 1.012, 0]);
   g.name = 'mesa'; // (the harness finds it by name)
+  // The footprint is not the nominal radius: erosion, lobes and the talus
+  // skirt can put a toe more than two radii away from the axis.
+  const p = g.getAttribute('position');
+  let radius = 0;
+  for (let i = 0; i < p.count; i++) radius = Math.max(radius, Math.hypot(p.getX(i), p.getZ(i)));
+  g.userData.footprint = radius;
   return g;
 }
 
