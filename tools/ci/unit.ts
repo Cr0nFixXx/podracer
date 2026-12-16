@@ -5,6 +5,7 @@ import { Chassis } from '../../src/game/softBody';
 import { turnGuides } from '../../src/game/turnGuides';
 import { bedHeight, canScatter, gritTile } from '../../src/game/roadBed';
 import { computeTexture } from '../../src/game/texCore';
+import { starAtlas } from '../../src/game/sky';
 import { fanPalmGeometry, outcropGeometry } from '../../src/game/decorGeo';
 import { softSkin } from '../../src/game/softSkin';
 import { pilotMotion } from '../../src/game/pilotMotion';
@@ -987,6 +988,19 @@ test('curve lights: both directions face approaching traffic, outside the racing
   eq(turnGuides(trackOf('boonta'), () => false).length, 0, 'blocked by neighbouring route');
 });
 
+test('night sky: sparse subpixel stars, continuous mip filtering and a bounded shared atlas', () => {
+  const sky = starAtlas();
+  ok(sky === starAtlas() && sky.generateMipmaps && sky.minFilter === THREE.LinearMipmapLinearFilter);
+  const data = sky.image.data as Uint8Array, pixels = sky.image.width * sky.image.height;
+  const stride = data.length/pixels;
+  let bright = 0, faint = 0;
+  for (let i = 0; i < data.length; i += stride) {
+    const light = data[i] + data[i+1];
+    if (light > 40) bright++; else if (light > 2) faint++;
+  }
+  ok(faint > bright && bright > 1200 && bright < pixels*0.002, `${bright} large highlights of ${pixels}`);
+  ok(data.byteLength < 10*1024*1024, 'oversized sky texture');
+});
 test('night materials: industrial plates have staggered joints, not a square grid of recesses', () => {
   const size = 256;
   for (const kind of ['oovoRoad','cityRoad','metal'] as const) {

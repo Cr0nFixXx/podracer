@@ -6,6 +6,12 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
 ## Aktueller Auftrag: Fahrgefuehl, Strecken und Modelle
 
+### Luftperspektive und Nachthimmel
+
+- `12cda1a` bestaetigt. Feine kuehle und warme Sternspuren in einem gemeinsamen 3072 x 1536 RG-Atlas mit Mipmaps statt der grossen Lichtflecken. Der Mond bekommt eine gekruemmte Lichtgrenze und Oberflaechendetails. Mehr Himmelsfarbe am Tag und Gegenschein in der Daemmerung. Farbige, windversetzte Dunstschichten nutzen die zwei vorhandenen Nebelabfragen und bleiben im Nahbereich aus. Keine Luftschicht im Weltraum.
+- Neue Atlas-Probe zuerst rot (20 529 helle Texel von 2 097 152), jetzt gruen (3852 von 4 718 592, 9 MiB). Nachtwetter-, Volumetrie-, Typ- und Harnesspruefung bestanden. WebGPU nachts auf Boonta sowie WebGL2 bei Nebel und Morgendaemmerung auf dem Dschungelfluss mit Nautil IX ohne Shaderfehler. Das Dschungelbild enthaelt 2005 zusaetzliche Kronen und 4005 Unterwuchsinstanzen bei Testdetail 0,58.
+- Bei der Durchsicht gefunden: Die oberen Gondeln der Quadra bewegen bereits ihre Abgasmeshes, der separate Partikelausstoss rechnet aber noch mit statischen Duese-Koordinaten. Diesen Restpunkt vor der Schlusspruefung korrigieren.
+
 ### Technische Texturen bei Nacht
 
 - `6bbf746` auf GitHub bestaetigt. In der Oovo-IV-Probe leuchtete vorher jede Materialzelle auf. `computeTexture` nutzt jetzt zwei versetzte Serviceleisten mit geringem Streulicht. Auf Oovo IV, am Stadtdeck von Malastare und auf Metall sind Plattenbreiten, Laengen und Fugen gegeneinander versetzt. Niedrigere Kanten, entkoppelte Lueftungsschlitze, unveraenderte Richtungsmarkierungen. Der Quellhash invalidiert die bisherigen Texturen im Browsercache.

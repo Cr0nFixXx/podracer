@@ -36,29 +36,31 @@ function skyTile(bytes: Uint8Array, w: number, h: number) {
   return map;
 }
 
-/** Gaussian stellar discs replace square hash cells. Sample latitude uniformly
- * on the sphere, not in the image, to avoid polar bands. */
-function starAtlas() {
+/** Store cool and warm flux separately, not RGB plus unused alpha. This gives
+ * smaller discs at nearly the old byte budget and colour-correct mip filtering. */
+export function starAtlas() {
   if (stars) return stars;
-  const w=2048,h=1024,data=new Uint8Array(w*h*4);
+  const w = 3072, h = 1536, data = new Uint8Array(w*h*2);
   let seed = 711020;
   const rnd = () => (seed = Math.imul(seed,1664525)+1013904223 >>> 0) / 4294967296;
-  for (let i=0;i<6800;i++) {
+  for (let i = 0; i < 5600; i++) {
     const x = rnd()*w, lat = Math.asin(2*rnd()-1), y = h*(0.5+lat/Math.PI);
-    const intensity = 0.09 + 0.91*rnd()**3, width = 0.28 + intensity * 0.82, tint=rnd();
-    for(let dy=-3;dy<=3;dy++) for(let dx=-3;dx<=3;dx++) {
+    const intensity = 0.065 + 0.88*rnd()**4, width = 0.207 + intensity*0.341, tint = rnd()**2;
+    const azimuth = Math.max(0.26, Math.cos(lat));
+    for (let dy=-2; dy<=2; dy++) for (let dx=-4; dx<=4; dx++) {
       const px = Math.floor(x)+dx, py = Math.floor(y)+dy;
       if (py<0 || py>=h) continue;
-      const dist = ((px-x)*Math.max(0.41,Math.cos(lat)))**2+(py-y)**2;
-      const a = intensity*255*(Math.exp(-dist/width)+0.057*Math.exp(-dist/4));
-      const off = (py*w+(px+w)%w)*4;
-      data[off]=Math.min(255,data[off]+a*(0.64+0.36*tint));
-      data[off+1]=Math.min(255,data[off+1]+a*0.84);
-      data[off+2]=Math.min(255,data[off+2]+a*(1-0.4*tint**4));
-      data[off+3]=255;
+      const dist = ((px+0.5-x)*azimuth)**2 + (py+0.5-y)**2;
+      const a = intensity*255*(Math.exp(-dist/width) + 0.012*intensity*Math.exp(-dist/2.1));
+      const off = (py*w+(px+w)%w)*2;
+      data[off] = Math.min(255,data[off]+a*(1-tint));
+      data[off+1] = Math.min(255,data[off+1]+a*tint);
     }
   }
-  return stars = skyTile(data,w,h);
+  stars = skyTile(data,w,h);
+  stars.format = THREE.RGFormat;
+  stars.wrapT = THREE.ClampToEdgeWrapping;
+  return stars;
 }
 
 export function sunDirection(theme: ThemeDef) {
@@ -73,9 +75,8 @@ export function sunDirection2(theme: ThemeDef) {
 
 /**
  * Fast procedural sky dome (TSL):
- *  - Uses 2 samples of pre-baked `macroTexture()` for clouds instead of 6-octave ALU noise (~8× faster).
- *  - Only compiles the starfield / asteroid belt / ringed gas-giant branch on Oovo IV (`prison`).
- *  - `forEnv = true` omits razor-sharp 12× HDR sun discs so PMREM reflections never strobe on glossy/bumpy surfaces!
+ *  - The weather timeline lights two drifting cloud layers. Oovo IV keeps its belt and gas giant.
+ *  - Environment captures omit tiny stars and hard solar discs to avoid strobing on reflective surfaces.
  */
 export function makeSky(theme: ThemeDef, forEnv = false) {
   const isPrison = theme.terrain === 'prison';
@@ -97,10 +98,10 @@ export function makeSky(theme: ThemeDef, forEnv = false) {
   const sd = max(dot(d, normalize(uniforms.sunDir)), 0.0);
   let col = mix(uniforms.horizon, uniforms.top, pow(max(d.y, 0.0), 0.55));
   col = mix(col, uniforms.horizon.mul(0.6), ssInv(0.0, -0.25, d.y));
-  // Smooth solar corona; omit pinpoint 12× HDR disc in PMREM so reflections stay silky & flicker-free
+  // Smooth solar corona; omit the pinpoint disc from the reflection probe.
   col = col.add(uniforms.sunColor.mul(pow(sd, 6.0).mul(0.26).add(pow(sd, forEnv ? 24.0 : 64.0).mul(forEnv ? 0.37 : 0.57)).mul(oneMinus(uniforms.stars.mul(0.85)))));
 
-  // Night starfield (twinkle-free hash stars, hidden by clouds and near the horizon)
+  // Night sky is attenuated by the cloud decks and the horizon below.
   const nightMix = isPrison ? float(1) : uniforms.stars;
   const altitude = max(d.y, 0);
   const sunFade = oneMinus(nightMix);
@@ -109,18 +110,25 @@ export function makeSky(theme: ThemeDef, forEnv = false) {
     const dusk = ssInv(0.48,0.075,uniforms.sunDir.y).mul(sunFade);
     const haze = exp(altitude.mul(-5.7)).mul(smoothstep(-0.04,0.056,d.y));
     const amber = mix(uniforms.horizon,vec3(1,0.361,0.087),dusk.mul(0.71));
-    col = mix(col, uniforms.top.mul(vec3(0.74,0.94,1.16)),smoothstep(0.08,0.75,d.y).mul(sunFade).mul(0.36));
+    // Less blue at grazing angles, a violet counterglow opposite a low sun.
+    const zenith = uniforms.top.mul(vec3(0.61,0.839,1.103));
+    const counter = max(dot(d,uniforms.sunDir.negate()),0);
+    const belt = exp(altitude.sub(0.168).pow2().mul(-58)).mul(dusk).mul(counter).mul(0.34);
+    col = mix(col,zenith,smoothstep(0.054,0.67,d.y).mul(sunFade).mul(0.59));
+    col = mix(col,vec3(0.53,0.184,0.242),belt);
     col = col.add(amber.mul(haze).mul(pow(sd,4).mul(0.38).add(0.09)).mul(sunFade));
   }
   if ((theme.stars !== undefined || isPrison) && !forEnv) {
     const uvSky = vec2(atan(d.z,d.x).mul(1/(2*Math.PI)).add(0.5),asin(d.y.clamp(-1,1)).mul(1/Math.PI).add(0.5));
-    const field = texture(starAtlas(),uvSky).rgb;
+    const flux = texture(starAtlas(),uvSky).rg;
+    const field = vec3(0.651,0.779,1).mul(flux.x).add(vec3(1,0.78,0.51).mul(flux.y));
     const skyPos = d.xz.add(d.y.mul(vec2(0.361,0.74)));
     const dust = texture(cloudAtlas(),skyPos.mul(0.55)), filaments = texture(cloudAtlas(),skyPos.mul(1.92));
     const latitude = dot(d,vec3(0.281,0.891,-0.356)).add(dust.r.sub(0.5).mul(0.178));
-    const band = exp(latitude.mul(latitude).mul(-18)).mul(dust.r.mul(0.65).add(filaments.b.mul(0.35)));
-    const nebula = mix(vec3(0.035,0.066,0.173),vec3(0.158,0.068,0.127),dust.g);
-    col = col.add(field.mul(1.82).add(nebula.mul(band)).mul(nightMix).mul(smoothstep(0.014,0.228,d.y)));
+    const lane = exp(latitude.add(filaments.g.sub(0.5).mul(0.117)).pow2().mul(-372));
+    const band = exp(latitude.pow2().mul(-16)).mul(dust.r.mul(0.65).add(filaments.b.mul(0.35))).mul(oneMinus(lane.mul(0.64)));
+    const nebula = mix(vec3(0.026,0.047,0.132),vec3(0.111,0.052,0.095),dust.g);
+    col = col.add(field.mul(1.12).add(nebula.mul(band)).mul(nightMix).mul(smoothstep(0.042,0.257,d.y)));
   }
   if (theme.id === 'ice' && theme.stars !== undefined && !forEnv) {
     const az = atan(d.z, d.x), t = uniforms.time;
@@ -176,13 +184,19 @@ export function makeSky(theme: ThemeDef, forEnv = false) {
     const sun = smoothstep(0.99926,0.99951,sd).mul(4.4).mul(sunFade);
     col = col.add(uniforms.sunColor.mul(sun).mul(transmission));
     if (!isPrison && theme.stars !== undefined) {
-      const moonD = length(cross(d,uniforms.sunDir)).mul(15.9);
-      const disk = ssInv(1.02,0.944,moonD).mul(step(0.9,sd));
-      const maria = texture(macroTexture(),d.xy.add(d.z.mul(vec2(0.389,0.73))).mul(5.77));
-      const face = normalize(d.sub(uniforms.sunDir.mul(sd)).mul(15.9).add(vec3(0,0.023,0.433)));
-      const phase = smoothstep(-0.52,0.56,face.x.add(face.z.mul(0.49)));
-      const lunar = vec3(0.592,0.741,1).mul(maria.r.mul(0.67).add(maria.b.mul(0.23)).add(0.47));
-      col = mix(col,mix(uniforms.top.mul(1.21),lunar,phase),disk.mul(nightMix).mul(transmission));
+      // Light a sphere in its own tangent frame so the terminator curves and
+      // the surface features stay attached as the moon changes azimuth.
+      const east = normalize(cross(vec3(0,1,0),uniforms.sunDir).add(vec3(0.00001,0,0)));
+      const north = cross(uniforms.sunDir,east);
+      const face = vec2(dot(d,east),dot(d,north)).mul(18.4);
+      const r2 = dot(face,face), disk = ssInv(1.051,0.932,r2).mul(step(0.9,sd));
+      const nz = max(oneMinus(r2),0).sqrt();
+      const maria = texture(macroTexture(),face.mul(0.18).add(0.398));
+      const phase = dot(vec3(face,nz),vec3(-0.839,0.33,0.436)).add(maria.g.sub(0.5).mul(0.12));
+      const albedo = smoothstep(0.32,0.68,maria.r).mul(0.51).add(maria.b.mul(0.34)).add(0.47);
+      const lunar = vec3(0.569,0.727,1).mul(albedo).mul(smoothstep(-0.11,0.71,phase).mul(0.88).add(0.046));
+      const glow = exp(r2.mul(-0.098)).mul(nightMix).mul(transmission).mul(step(0.9,sd));
+      col = mix(col.add(vec3(0.023,0.045,0.096).mul(glow)),lunar,disk.mul(nightMix).mul(transmission));
     }
     if (hasSun2) {
       const sdB = max(dot(d, normalize(uniforms.sunDir2)), 0.0);
