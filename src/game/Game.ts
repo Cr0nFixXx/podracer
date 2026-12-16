@@ -27,11 +27,11 @@ import { Particles, dustShade, mineMotes, moonDustRoom, moonWakeFar } from './pa
 import { PostFX, shaftsOn } from './post';
 import { AudioFX, boostAlarmLevel, type WorldAudioState } from './audio';
 import { buildIntroFlight, type FlightPose, type IntroFlight } from './introFlight';
-import { HOVER, aiInputs, applyDamage, bodyToWorld, manualReset, podParams, stepPod, tickRespawn, worldToBody, type PodState, collidePods } from './physics';
+import { HOVER, boostThrust, updateBoostPressure, aiInputs, applyDamage, bodyToWorld, manualReset, podParams, stepPod, tickRespawn, worldToBody, type PodState, collidePods } from './physics';
 import { damageModel, lostMessage, partLamps } from './podDamage';
 import { applyAtmosphere } from './atmosphere';
 import type { LifeAudio } from './wildlife';
-import { PlayerView } from './playerView';
+import { PlayerView, seatCamera } from './playerView';
 import { raceOver, soloSession, viewFov, viewRects, type Human, type NetRace, type RaceSession } from './session';
 import { GO_LEAD, INTERP_DELAY, LOAD_WAIT, SEND_HZ, SnapBuffer, packPod, unpackPod } from '../net/protocol';
 import type { NetMsg } from '../net/lobby';
@@ -595,7 +595,7 @@ export class Game {
       if (p.ai && !p.remote && (!p.isPlayer || p.finished || this.state === 'post')) aiInputs(p, this.td, this.pods, this.raceTime, p.isPlayer ? null : targets);
       if (frozen) p.input.boost = false;
     }
-    if (this.net) this.netFollow(); // pods computed elsewhere: their state at the moment INTERP_DELAY s ago
+    if (this.net) this.netFollow(dt, frozen); // pods computed elsewhere: their state at the moment INTERP_DELAY s ago
     // physics substeps
     this.acc += dt; const h = 1 / 120; let steps = 0;
     while (this.acc >= h && steps < 6) {
@@ -765,12 +765,14 @@ export class Game {
     else if (d.k === 'quit') this.dropHuman(m.from);
   }
   /** Pods computed elsewhere take their state of INTERP_DELAY s ago; one that just blew up blows up here too. */
-  private netFollow() {
+  private netFollow(dt: number, frozen: boolean) {
     const t = this.net!.client.now() / 1000 - INTERP_DELAY, row = this.netRow;
     for (const p of this.pods) {
       if (!p.remote) continue;
       const b = this.bufs.get(p.id); if (!b || !b.sample(t, row)) continue;
       const was = p.dead; unpackPod(row, p);
+      // The relay carries valve state, not nozzle pressure. Remote racers skip stepPod.
+      updateBoostPressure(p, dt, frozen);
       if (was <= 0 && p.dead > 0) p.events.push({ type: 'explode', strength: 1, x: p.pos.x, y: p.pos.y, z: p.pos.z, nx: 0, nz: 0 });
     }
   }
@@ -833,7 +835,7 @@ export class Game {
       const rc = Math.abs(pl.rollCtl ?? 0); if (rc > 0.5 && this.prevRoll <= 0.5) this.audio.whoosh(); this.prevRoll = rc;
     }
     { const pl = this.player; this.audio.setBoostAlarm(this.state === 'race' ? boostAlarmLevel(pl.heat, pl.boosting, pl.overT ?? 0, pl.overheat) : 0); } // warning tone: the boost is close to its maximum
-    this.audio.update(fly ? this.flightSpeed * 0.87 : Math.hypot(this.player.vel.x, this.player.vel.z), fly ? 0 : this.player.input.throttle, !fly && this.player.boosting, world ? nd : 1e9, os, wa, dt);
+    this.audio.update(fly ? this.flightSpeed * 0.87 : Math.hypot(this.player.vel.x, this.player.vel.z), fly ? 0 : this.player.input.throttle, fly ? 0 : boostThrust(this.player), world ? nd : 1e9, os, wa, dt);
   }
 
 
@@ -981,7 +983,8 @@ export class Game {
       v.setEngineMotion(eyL, eyR, 0, 0, 0); // engines lift as a whole – no extra tilt
       v.setCockpitSway?.(p.ckX ?? 0, p.ckY ?? 0, p.ckZ ?? 0);
       v.setParts(p.parts ?? 0); // lost Bruchteile are gone from the model (all of them return on respawn)
-      v.update(this.clock, p.input.throttle, p.boosting ? 1 : 0, p.airbraking ? 1 : 0, p.hpL / 100, p.hpR / 100, p.heat + (p.overT ?? 0) / 3 * 0.25, p); // overdrive pushes the glow past the limit (yellow-white)
+      const thrust = boostThrust(p);
+      v.update(this.clock, p.input.throttle, thrust, p.airbraking ? 1 : 0, p.hpL / 100, p.hpR / 100, p.heat + (p.overT ?? 0) / 3 * 0.25, p); // overdrive pushes the glow past the limit (yellow-white)
 
       // Skip exhaust/dust particle spawning while stationary on countdown grid; keep rival trails super clean for visibility!
       if (this.state === 'countdown' || this.state === 'intro') return;
@@ -996,20 +999,19 @@ export class Game {
         if (!p.isPlayer && dist > 60 && moonWakeFar(dist, surfaceOf(this.td.paths[p.path].samples[p.idx]?.surf).id === 'regolith', this.particles.fine) > 0) this.podWake(p, dist, sp);
         return;
       }
-      const back = this.tmpV2.set(-Math.sin(p.yaw), 0, -Math.cos(p.yaw));
+      const back = this.tmpV2;
       const glowHex = this.colorsOf(p)[2];
       this.tmpC.set(glowHex).multiplyScalar(0.88);
-      const sy = Math.sin(p.yaw), cy = Math.cos(p.yaw), bz = v.body.position.z;
       const rivalVis = p.isPlayer ? 1 : 0.32, roofed = (this.td.paths[p.path]?.samples[p.idx]?.roof ?? 0) > 0;
+      const methane = this.env.rain > 0.15 && !(roofed && !p.upper) && thrust > 0.02 ? this.methaneFlame : null;
+      if (methane) this.tmpC.lerp(methane, 0.75 * thrust);
       for (let i = 0; i < v.exhaustLocal.length; i++) {
-        const loc = v.exhaustLocal[i]; const lz = loc.z + bz;
-        const eLift = loc.x < 0 ? eyL : eyR;
-        this.tmpV3.set(p.pos.x + loc.x * cy + lz * sy, p.pos.y + (loc.y + eLift) * Math.cos(p.roll) + loc.x * Math.sin(p.roll) - lz * p.pitch, p.pos.z - loc.x * sy + lz * cy);
+        const loc = v.exhaustLocal[i];
+        v.exhaustWorld(i, this.clock, this.tmpV3, back);
         if (v.engineOut[i]) { if (p.isPlayer || dist < 160) this.particles.smoke(this.tmpV3, p.vel, 0.85, rivalVis); continue; } // a flamed-out engine only trails smoke
         // methane rain is flammable: a boost sets it alight – green flames in the exhaust and a flame trail behind every engine
-        const burn = !!this.methaneFlame && p.boosting && this.env.rain > 0.15 && !(roofed && !p.upper);
-        if (burn) { this.tmpC.lerp(this.methaneFlame!, 0.75); this.particles.flameTrail(this.tmpV3, back, p.vel, this.methaneFlame!, p.isPlayer ? 1 : 0.5); }
-        if (emitScale > 0.02) this.particles.exhaust(this.tmpV3, back, p.vel, this.tmpC, p.input.throttle, p.boosting ? 1 : 0, emitScale);
+        if (methane) this.particles.flameTrail(this.tmpV3, back, p.vel, methane, thrust * (p.isPlayer ? 1 : 0.5));
+        if (emitScale > 0.02) this.particles.exhaust(this.tmpV3, back, p.vel, this.tmpC, p.input.throttle, thrust, emitScale);
         // close to the heat limit the engines spit sparks (more while overdriving)
         if (p.heat > 0.86 && (p.isPlayer || dist < 160) && this.particles.chance((p.heat - 0.86) * 4 + (p.overT ?? 0) * 0.5)) this.particles.sparks(this.tmpV3, back, p.vel, 3);
         const hp = loc.x < 0 ? p.hpL : p.hpR;
@@ -1070,7 +1072,7 @@ export class Game {
         const field = this.world.water?.field;
         const rise = field?.at(this.tmpV.x,this.tmpV.z) ?? 0;
         const heave = (sg < 0 ? p.engYL : p.engYR) ?? 0;
-        const load = bankPressure(sp,p.pos.y-p.groundY-HOVER+heave-rise,p.boosting);
+        const load = bankPressure(sp, p.pos.y - p.groundY - HOVER + heave - rise, boostThrust(p));
         const aeration = field?.foamAt(this.tmpV.x,this.tmpV.z) ?? 0;
         this.tmpV.y = (smp.lakeY ?? p.groundY) - 0.087 + rise;
         const amount = load*(0.93+0.31*aeration)*near*(p.isPlayer ? 1 : 0.53);
@@ -1086,7 +1088,7 @@ export class Game {
           const melt = this.world.lava?.field;
           const x = this.tmpV.x - 0.026*p.vel.x, z = this.tmpV.z - 0.026*p.vel.z;
           const fracture = melt?.openAt(x,z) ?? 0;
-          const hot = Math.min(1,(p.boosting ? 0.53 : 0.17)+fracture*0.58+(melt?.heatAt(x,z) ?? 0)*0.49);
+          const hot = Math.min(1, 0.17 + 0.36*boostThrust(p) + fracture*0.58 + (melt?.heatAt(x,z) ?? 0)*0.49);
           this.tmpV.y += melt?.at(x,z) ?? 0;
           this.particles.ejecta(this.tmpV,this.tmpV2,sp,sg,near*(0.84+hot),hot);
           if (this.particles.chance(0.23+hot*0.23)) this.particles.smoke(this.tmpV,this.tmpV2,0.71,near);
@@ -1203,7 +1205,7 @@ export class Game {
     this.pods.forEach((p, i) => {
       const over = p.dead <= 0 && surfaceOf(this.td.paths[p.path]?.samples[p.idx]?.surf).liquid === 'lava' && p.pos.y - p.groundY < HOVER + 7;
       const a = this.shieldAmt[i] = Math.max(0, Math.min(1, this.shieldAmt[i] + (over ? dt * 4.5 : -dt * 2.2)));
-      A[i] = a * a * (3 - 2 * a) * (p.boosting ? 1.35 : 1);
+      A[i] = a * a * (3 - 2 * a) * (1 + 0.35 * boostThrust(p));
       if (a <= 0) { m.makeScale(0, 0, 0); sh.mesh.setMatrixAt(i, m); return; }
       any = true;
       const env = podEnvelope(p.def), front = Math.max(env.engL.frontZ, env.engR.frontZ) + 1.0, back = front - env.length - 1.4;
@@ -1249,7 +1251,7 @@ export class Game {
       sl.position.set(pl.pos.x + fx * 6, pl.pos.y + 1.6, pl.pos.z + fz * 6);
       sl.target.position.set(pl.pos.x + fx * 60 + rx * st * 1.6, Math.min(pl.groundY, pl.pos.y - 2.5) - pl.pitch * 22, pl.pos.z + fz * 60 + rz * st * 1.6);
       const hurt = Math.min(pl.hpL, pl.hpR) < 35 ? (Math.sin(this.clock * 47) > 0.2 ? 1 : 0.35) : 1;
-      sl.intensity = pl.dead > 0 ? 0 : HEAD_LAMP * lv * (pl.boosting ? 1.2 : 1) * hurt;
+      sl.intensity = pl.dead > 0 ? 0 : HEAD_LAMP * lv * (1 + boostThrust(pl)*0.2) * hurt;
     }
   }
 
@@ -1303,7 +1305,7 @@ export class Game {
     const p = this.player; const cam = this.camera; const gfx = this.profile.gfx;
     p.visual?.setCockpitView?.(this.camMode === 2); // Session 20: the cockpit camera sits in the pilot's head and shows the cockpit from inside (see PodVisual.setCockpitView)
     const sp = Math.hypot(p.vel.x, p.vel.z); const vmax = podParams(p).vmax0; // (undamaged top speed: lost parts must not widen the view)
-    let fov = gfx.fov + Math.min(1.3, sp / vmax) * 16 + (p.boosting ? 8 : 0) + (p.zeroG ? 8 : 0); // zero-G: wider view = more sense of speed
+    let fov = gfx.fov + Math.min(1.3, sp / vmax) * 16 + boostThrust(p) * 8 + (p.zeroG ? 8 : 0); // zero-G: wider view = more sense of speed
     const velYaw = sp > 8 ? Math.atan2(p.vel.x, p.vel.z) : p.yaw;
     let dy = velYaw - p.yaw; while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2;
     const tgtYaw = p.yaw + dy * 0.45;
@@ -1311,7 +1313,7 @@ export class Game {
     let d = tgtYaw - this.camYaw; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
     this.camYaw += d * Math.min(1, dt * 5.5);
     this.camY += (p.pos.y - this.camY) * Math.min(1, dt * (p.grounded ? 7 : 3.5));
-    const shake = p.shake * 0.5 + Math.min(1, sp / 180) * 0.032 + (p.boosting ? 0.045 : 0)
+    const shake = p.shake * 0.5 + Math.min(1, sp / 180) * 0.032 + boostThrust(p) * 0.042
       + (1 - (p.snowPack ?? 0)) * Math.min(1.3, (p.snowDepth ?? 0) / 2) * 0.05; // 3D snow: the pod shudders while it ploughs fresh powder (0 in a trench, off the field)
     const sx = (Math.random() - 0.5) * shake, sy = (Math.random() - 0.5) * shake;
     const fx = Math.sin(this.camYaw), fz = Math.cos(this.camYaw);
@@ -1319,7 +1321,7 @@ export class Game {
     if (mode === 0 || mode === 1) {
       // (2026-11-25, user: "etwas nähere Verfolger-Cam" – it was 13.5 m + up to 5 m with speed, 4.5 m high: 16.2 m at full speed, now 14.5 m.
       //  The far camera is unchanged.)
-      const dist = mode === 0 ? CHASE_DIST + Math.min(4, sp * 0.018) - (p.boosting ? 1.5 : 0) : 24 + Math.min(5, sp * 0.02) - (p.boosting ? 1.5 : 0); const hgt = mode === 0 ? CHASE_HEIGHT : 7.6;
+      const dist = mode === 0 ? CHASE_DIST + Math.min(4, sp * 0.018) - boostThrust(p) * 1.5 : 24 + Math.min(5, sp * 0.02) - boostThrust(p) * 1.5; const hgt = mode === 0 ? CHASE_HEIGHT : 7.6;
       cam.position.set(p.pos.x - fx * dist + sx, this.camY + hgt + sy, p.pos.z - fz * dist);
       const gy = p.zeroG ? -1e9 : this.world.heightAt(cam.position.x, cam.position.z);
       const S = this.td.paths[p.path].samples[p.idx];
@@ -1338,15 +1340,20 @@ export class Game {
       cam.lookAt(p.pos.x + fx * 16, p.pos.y + (mode === 0 ? 1.6 : 2.3), p.pos.z + fz * 16);
       cam.rotateZ(-p.roll * 0.2 + (p.zeroG ? Math.sin(this.clock * 0.6) * 0.25 : 0));
     } else if (mode === 2 || mode === 3) {
+      // Camera update precedes podLook. Read this physics step's pendulum, not the last render's.
+      if (mode === 2) p.visual?.setCockpitSway?.(p.ckX ?? 0, p.ckY ?? 0, p.ckZ ?? 0);
       const v = p.visual!; v.group.position.copy(p.pos); v.group.rotation.set(0, p.yaw, 0); v.body.rotation.set(p.pitch, 0, p.roll); v.group.updateMatrixWorld(true);
-      const src = mode === 2 ? v.eye : v.hood;
-      if (mode === 2 && v.eyeWorld) v.eyeWorld(this.tmpV); // the eye rides with the swaying cockpit
-      else { this.tmpV.copy(src); v.body.localToWorld(this.tmpV); }
-      cam.position.set(this.tmpV.x + sx * 0.5, this.tmpV.y + sy * 0.5, this.tmpV.z);
-      v.body.getWorldQuaternion(this.tmpQ);
-      cam.up.copy(UP).applyQuaternion(this.tmpQ);
-      this.tmpV2.set(0, src.y - (mode === 2 ? 3.2 : 0.45), 60); v.body.localToWorld(this.tmpV2); // cockpit: look slightly down over the dashboard
-      cam.lookAt(this.tmpV2);
+      if (mode === 2) {
+        // Random translation here made even a correctly anchored cable jump in the driver's view.
+        seatCamera(cam, v.cockpitFrame ?? v.body, v.eye);
+      } else {
+        v.body.localToWorld(this.tmpV.copy(v.hood));
+        cam.position.set(this.tmpV.x + sx * 0.5, this.tmpV.y + sy * 0.5, this.tmpV.z);
+        v.body.getWorldQuaternion(this.tmpQ);
+        cam.up.copy(UP).applyQuaternion(this.tmpQ);
+        v.body.localToWorld(this.tmpV2.set(0, v.hood.y - 0.45, 60));
+        cam.lookAt(this.tmpV2);
+      }
       fov += 4;
     } else if (mode === 4) {
       const cams = this.world.tvCams; let best = this.tvIdx, bd = 1e9;
@@ -1406,7 +1413,7 @@ export class Game {
     const sp = Math.hypot(p.vel.x, p.vel.z);
     const u = post.cine.uniforms;
     u.time.value = this.clock; u.speed.value = Math.min(1.5, sp / 150) * (this.camMode === 4 ? 0.2 : 1);
-    u.boost.value += ((p.boosting ? 1 : 0) - u.boost.value) * Math.min(1, dt * 5);
+    u.boost.value += ((boostThrust(p)) - u.boost.value) * Math.min(1, dt * 5);
     u.damage.value = Math.max(0, 1 - Math.min(p.hpL, p.hpR) / 40) * 0.8;
     u.flash.value = this.flash; u.flow.value += dt * (0.35 + 1.9 * Math.min(1, sp / 150));
     if (post.godRays) {
@@ -1430,15 +1437,14 @@ export class Game {
       for (let k = 0; k < P.length; k++) P[k].value.set(-2, -2, 30, 0);
       const emitPod = (pod: PodState, slot: number, maxDist: number, scale: number) => {
         const v = pod.visual; if (!v || pod.dead > 0) return false;
-        const sy = Math.sin(pod.yaw), cy = Math.cos(pod.yaw), bz = v.body.position.z, cr = Math.cos(pod.roll), sr = Math.sin(pod.roll);
         const podSpd = Math.hypot(pod.vel.x, pod.vel.z);
-        const w0 = Math.min(1, 0.25 + pod.input.throttle * 0.55 + (pod.boosting ? 0.55 : 0) + pod.heat * 0.4) * (1 - 0.6 * Math.min(1, podSpd / 105)) * scale;
+        const w0 = Math.min(1, 0.25 + pod.input.throttle * 0.55 + (0.55 * boostThrust(pod)) + pod.heat * 0.4) * (1 - 0.6 * Math.min(1, podSpd / 105)) * scale;
         if (w0 < 0.03) return false;
         let gotL = false, gotR = false, any = false;
         for (let i = 0; i < v.exhaustLocal.length && !(gotL && gotR); i++) {
-          const loc = v.exhaustLocal[i], left = loc.x < 0; if (left ? gotL : gotR) continue;
-          const lz = loc.z + bz - 2.2, ly = loc.y + (left ? pod.engYL ?? 0 : pod.engYR ?? 0), x = loc.x * cr - ly * sr, y = loc.x * sr + ly * cr - lz * pod.pitch;
-          this.tmpV3.set(pod.pos.x + x * cy + lz * sy, pod.pos.y + y, pod.pos.z - x * sy + lz * cy);
+          const left = v.exhaustLocal[i].x < 0;
+          if (v.engineOut[i] || (left ? gotL : gotR)) continue;
+          v.exhaustWorld(i, this.clock, this.tmpV3, undefined, 2.2);
           const dist = this.tmpV3.distanceTo(camP);
           if (dist > 3 && dist < maxDist) {
             this.tmpV3.project(this.camera);

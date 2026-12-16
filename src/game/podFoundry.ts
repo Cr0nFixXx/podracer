@@ -1,6 +1,6 @@
 // Engine-space stations run from the intake towards the exhaust; the game looks down +Z.
 import * as THREE from 'three';
-import { PartBuilder, M4, blade, boltRing, cyl, extrude, lathe, prof, radial, rbox, torus, tube, type MatKey } from './podKit';
+import { PartBuilder, M4, blade, boltRing, cyl, foil, lathe, prof, radial, rbox, torus, tube, type MatKey } from './podKit';
 import type { EngineExtent, EngineGeo, EngineSpec } from './podParts';
 import { cablePylon, couplers, roundNozzle, sideFlap } from './podEngineKit';
 
@@ -10,7 +10,7 @@ const SEC: [number, number, number] = [0, 0, 3];
 const ring = (r: number, z: number, w: number, seg: number, mode = 0) => lathe(prof([
   [r - 0.065, z - w/2], [r, z - w/2, 1], [r, z + w/2, 1], [r - 0.065, z + w/2],
 ]), seg, mode);
-const fin = (points: [number, number][], depth: number) => extrude(points, depth, 0.012).rotateY(-pi/2);
+const fin = (points: [number, number][], depth: number) => foil(points, depth, 0.012).rotateY(-pi/2);
 const socket = (a: number, r: number, z: number) => M4.trs(r*Math.sin(a), r*Math.cos(a), z, 0, 0, -a);
 
 // The viewer's eight individual orange plates, carried on an open heat exchanger.
@@ -158,72 +158,82 @@ function triad({ L, R, blades }: EngineSpec, seg: number): EngineGeo {
     } };
 }
 
-// Nautil's induction wheels sit in the YZ plane. Keep the transverse bearing
-// and cable mounts on the core when the outboard wheel breaks away.
+// Twin tidal drives. The intake, narrow pressure shaft and exhaust bell stay
+// axial. A detachable bank of heat exchangers hangs beside the exposed shaft.
 function gyre({ L, R, blades }: EngineSpec, seg: number): EngineGeo {
   const pb = new PartBuilder(), hi = seg >= 24, ultra = seg >= 40;
-  const rear = -L/2, nose = L/2, hubZ = 0.12;
-  pb.add('dark', lathe(prof([[0.643,rear],[0.786,-2.899],[0.839,-2.162],[0.74,-1.175],[0.643,0.567],
-    [0.74,1.412],[0.942,2.12],[0.97,2.98],[0.91,nose,1],[0.795,nose,1],[0.753,2.674],[0,2.672]]),seg,0));
-  pb.add('hull', lathe(prof([[0.69,-3.17],[0.884,-2.692],[0.884,-1.51],[0.841,-1.45],[0.72,-1.422]]),seg));
-  pb.add('hull', lathe(prof([[0.718,1.253],[0.823,1.461],[1.009,2.432],[1.007,2.803],[0.93,2.841]]),seg));
-  pb.add('hull',ring(1.026,2.342,0.193,seg,3));
-  for (const z of [-2.827,-2.558,-1.534,1.53,2.894,3.041]) {
-    pb.add('chrome',ring(z < -2.7 ? 0.835 : z < 0 ? 0.906 : z < 2 ? 0.867 : 0.991,z,0.062,seg));
+  const rear = -L / 2, nose = L / 2, n = hi ? 12 : 7;
+  const shaft = (r: number, len: number) => cyl(r,r,len,n).rotateX(pi/2);
+  pb.add('dark',lathe(prof([[0.64,rear],[0.77,-3.02],[0.85,-2.71],[0.83,-1.56],
+    [0.53,-1.29],[0.43,-0.75],[0.44,0.92],[0.64,1.43],[0.97,2.035],[0.97,3.12],
+    [0.84,nose],[0.738,nose,1],[0.75,2.722],[0,2.721]]),seg,0));
+  pb.add('hull',lathe(prof([[0.681,-3.255],[0.902,-2.676],[0.883,-1.536],[0.752,-1.44]]),seg));
+  for (const z of [-3.053,-2.843,-1.487,1.422,1.522,1.758,2.061,3.174]) {
+    const r = z < -3 ? 0.81 : z < 0 ? 0.898 : z < 1.6 ? 0.741 : z < 2 ? 0.901 : 0.989;
+    pb.add(z === 1.522 ? 'copper' : 'steel',ring(r,z,0.089,seg));
   }
-  pb.add('chrome',lathe(prof([[0.978,3.076],[0.951,3.306],[0.905,nose+0.013],[0.8,nose+0.013],[0.788,3.308]]),seg,0));
-  pb.add('glow',torus(0.776,0.038,6,seg),M4.t(0,0,3.184));
-  for (let i=0;i<9;i++) {
-    const a = i*2*pi/9;
-    pb.add('hull',lathe(prof([[0.961,2.869],[1.016,2.927],[0.971,3.231],[0.928,3.286]]),hi ? 5 : 3,i%3 === 0 ? 3 : 0,a,0.631));
-    if (hi) pb.add('steel',rbox(0.081,0.086,0.32),socket(a+0.664,0.982,3.035));
-    if (ultra) for (let j=0;j<4;j++) pb.add('dark',rbox(0.211,0.047,0.034,0.009),socket(a+0.289,1.004,2.494+j*0.071));
+  // Four swept vanes around the axial fan, each cut back to show the stator.
+  for (let i=0; i<4; i++) {
+    const a = i*pi/2 - 0.698, span = 1.396;
+    pb.add('hull',lathe(prof([[0.703,1.497],[1.033,2.068],[1.092,2.947],[1.048,3.106],[0.963,3.153]]),hi?12:6,i%2?0:3,a,span));
+    pb.add('hull',lathe(prof([[1.063,2.511],[1.082,2.669]]),hi?12:6,i%2?3:0,a,span));
+    const seam = a+span+0.087;
+    pb.add('steel',rbox(0.107,0.123,1.13,0.01),socket(seam,0.994,2.554));
+    pb.add('glow',rbox(0.045,0.023,0.659),socket(seam,1.062,2.716));
+    if (hi) for (let k=0;k<5;k++) pb.add('dark',rbox(0.142,0.061,0.276,0.006),socket(a+0.315+k*0.198,1.031,2.269));
   }
-  for (let i=0;i<8;i++) pb.add(i%2 ? 'copper' : 'steel',ring(0.748,-1.215+i*0.317,0.121,seg));
+  pb.add('chrome',lathe(prof([[0.975,3.116],[0.97,3.226],[0.859,3.391],[0.774,3.388],[0.748,3.282]]),seg,0));
+  pb.add('glow',torus(0.756,0.026,5,seg),M4.t(0,0,3.213));
+  if (hi) pb.add('steel',boltRing(0.84,18,0.024,0.015),M4.t(0,0,3.396));
+  for (let j = 0; j < 10; j++) {
+    const z = -1.25 + j*0.276;
+    pb.add(j%3===1?'copper':'steel',ring(0.586,z,0.093,hi?20:12));
+    if (hi) pb.add('glow',ring(0.488,z+0.087,0.031,16));
+  }
   for (const s of sides) {
-    const axle = (x: number) => M4.trs(s*x,0,hubZ,0,s*pi/2);
-    pb.add('steel',cyl(0.399,0.55,0.551,seg).rotateX(pi/2),axle(0.788));
-    pb.add('dark',cyl(0.382,0.412,0.207,seg).rotateX(pi/2),axle(1.119));
-    pb.add('glow',torus(0.297,0.026,5,seg),axle(1.213));
-    pb.add('chrome',cyl(0.17,0.241,0.132,seg).rotateX(pi/2),axle(1.248));
-    if (hi) pb.add('copper',boltRing(0.342,12,0.026,0.018),axle(1.217));
-    pb.brk(s < 0 ? 'wheel-' : 'wheel+', () => {
-      const rim = axle(1.048), n = Math.max(16,seg);
-      pb.add('dark',torus(1.447,0.171,hi ? 8 : 5,n),rim);
-      pb.add('glow',torus(1.298,0.06,5,n),axle(1.113));
-      pb.add('chrome',torus(1.548,0.061,5,n),axle(1.204));
-      for (let i=0;i<8;i++) {
-        const a = i*pi/4, span = pi/4-0.074;
-        const base = rim.clone().multiply(new THREE.Matrix4().makeRotationZ(-a));
-        const sector = prof([[1.39,-0.151],[1.633,-0.151,1],[1.714,-0.075],[1.708,0.148],
-          [1.625,0.216],[1.432,0.216,1],[1.401,0.118]]);
-        pb.add('hull',lathe(sector,ultra ? 9 : hi ? 5 : 3,i%4 === 1 ? 3 : 0,0,span),base);
-        const inward = (r: number, depth: number) => base.clone().multiply(M4.t(0,r,depth));
-        if (i%2 === 0) {
-          pb.add('steel',rbox(0.171,1.237,0.181,0.026).rotateZ(0.232),inward(0.864,-0.052));
-          pb.add('copper',cyl(0.044,0.055,1.139,7).rotateZ(0.232),inward(0.817,0.072));
-        }
-        if (hi) {
-          pb.add('dark', rbox(0.164,0.393,0.4,0.027),inward(1.469,0.012));
-          pb.add('glow',rbox(0.083,0.223,0.033,0.008),inward(1.492,0.221));
-          pb.add('copper',lathe(prof([[1.53,0.224],[1.489,0.224]]),7,0,0.139,0.454),base);
-        }
-        if (ultra) for (const j of [0.1,0.618]) {
-          pb.add('chrome',cyl(0.031,0.049,0.033,6).rotateX(pi/2),base.clone().multiply(M4.t(1.582*Math.sin(j),1.582*Math.cos(j),0.217)));
-        }
+    // Longeron, suspended pressure canisters and the flexible cooling circuit.
+    for (const v of [-1,1]) {
+      const at = (z: number) => M4.t(s*0.466,v*0.473,z);
+      pb.add('steel',shaft(0.118,3.58),at(-0.047));
+      pb.add('copper',shaft(0.129,1.723),at(-0.131));
+      for (const z of [-1.227,0.943]) pb.add('chrome',shaft(0.157,0.124),at(z));
+      pb.add('rubber',tube([V(s*0.71,v*0.417,1.876),V(s*1.119,v*0.471,1.428),
+        V(s*1.289,v*0.413,0.584),V(s*1.127,v*0.406,-0.412),V(s*1.294,v*0.289,-1.15),V(s*0.742,v*0.3,-1.92)],0.082,ultra?32:hi?20:9,n));
+      pb.add('copper',tube([V(s*0.483,v*0.539,-2.571),V(s*0.721,v*0.661,-1.379),
+        V(s*0.565,v*0.866,-0.392),V(s*0.472,v*0.706,1.098),V(s*0.41,v*0.721,1.895)],0.054,hi?20:8,hi?8:5));
+      if (hi) for (const z of [-1.17,0.54,1.382]) {
+        const x = z<1 ? 1.27 : 1.132;
+        pb.add('chrome',shaft(0.104,0.117),M4.t(s*x,v*(z<0 ? 0.291 : z>1 ? 0.477 : 0.412),z));
       }
-    });
-    for (const up of sides) {
-      pb.add('copper',tube([V(0.396*s,0.699*up,-2.316),V(0.491*s,0.743*up,-1.362),
-        V(0.533*s,0.785*up,0.417),V(0.508*s,0.742*up,1.866)],0.064,hi?16:5,6));
     }
-    pb.add('hull',fin([[-3.38,0.72],[-2.871,0.789],[-1.857,0.287],[-2.906,0.084]],0.139),M4.t(s*0.661,0,0),SEC);
+    pb.brk(s < 0 ? 'cooler-' : 'cooler+', () => {
+      pb.add('steel',rbox(0.56,0.142,2.69,0.011),M4.t(s*0.746,-0.46,0));
+      for (let j=0;j<4;j++) {
+        const z = -0.983 + 0.634*j;
+        const joint = (h: number) => M4.trs(s*(0.805+0.29*h),h,z,0,0,-s*0.282);
+        pb.add('dark',cyl(0.213,0.247,0.731,n),joint(-0.101));
+        pb.add('steel',cyl(0.13,0.13,0.608,n),joint(0.22));
+        pb.add('hull',cyl(0.214,0.226,0.181,n),joint(0.538),SEC);
+        pb.add('copper',cyl(0.167,0.214,0.099,n),joint(0.689));
+        if (hi) {
+          for (let k=0;k<6;k++) pb.add(k===4?'copper':'steel',cyl(0.241,0.245,0.036,n),joint(-0.372+k*0.101));
+          pb.add('chrome',cyl(0.09,0.121,0.081,n),joint(0.776));
+          pb.add('rubber',tube([V(s*1.023,0.774,z),V(s*0.86,0.919,z+0.092),V(s*0.49,0.613,z+0.106)],0.041,8,6));
+        }
+        if (ultra) for (let k=0;k<6;k++) pb.add('chrome',cyl(0.014,0.02,0.035,6),joint(0.621).multiply(M4.t(0.182*Math.cos(k*pi/3),0,0.182*Math.sin(k*pi/3))));
+      }
+      pb.add('hull',fin([[-1.45,-0.341],[1.116,-0.353],[1.359,-0.472],[-0.872,-0.629],[-1.477,-0.574]],0.115),M4.t(s*1.051,0,0));
+    });
+    pb.add('hull',fin([[-3.421,1.037],[-2.891,1.028],[-1.361,0.386],[-2.95,0.223]],0.082),M4.trs(s*0.591,0,0,0,0,-s*0.392),SEC);
+    pb.add('dark',fin([[-2.341,-0.324],[-1.382,-0.397],[1.681,-0.539],[1.307,-1.018],[-1.472,-1.617],[-2.044,-1.617]],0.12),M4.trs(s*0.391,0,0,0,0,s*0.141));
+    pb.add('hull',fin([[-2.06,-1.228],[1.289,-0.82],[0.94,-1.079],[-1.517,-1.636],[-2.071,-1.639]],0.15),M4.trs(s*0.391,0,0,0,0,s*0.141));
+    pb.add('glow',rbox(0.058,0.029,0.554),M4.t(s*0.615,-1.539,-1.778));
   }
-  const binder = V(1.38,0,hubZ);
-  couplers(pb,1.288,0,hubZ,1.17);
+  const binder = V(1.148,0.064,2.036);
+  couplers(pb,1.027,0.064,2.036,0.94);
   const { pylon, py } = cablePylon(pb,0.878,-2.347);
-  const flaps = sides.map(s => sideFlap(0.096,0.532,1.193,V(s*0.901,-0.059,-1.853),-s));
-  const fan = radial(() => blade(0.178,0.752,0.349,0.046,1.05,0.57,hi ? 3 : 1),blades);
+  const flaps = sides.map(s => sideFlap(0.069,0.478,1.139,V(s*0.933,-0.089,-1.853),-s));
+  const fan = radial(() => blade(0.178,0.745,0.341,0.034,1.05,0.56,hi?3:1),blades);
   const spinner = lathe(prof([[0.181,2.781],[0.234,3.082],[0.212,3.228],[0.097,3.401],[0,3.412]]),seg,0);
   const jet = roundNozzle(pb,0.647,rear,L,seg,hi);
   return { parts:pb.build(), breakParts:pb.buildBreaks(), fan, spinner, fanZ:2.943, fanSpin:0.72, openRotor:true,

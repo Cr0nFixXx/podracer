@@ -33,7 +33,74 @@ function mergeAll(lists: Lists, owned: THREE.BufferGeometry[], where: string, ea
   return out;
 }
 
-/** Build flexible control cables tagged with `aLiv = (isRight, tEngine, 0)` so they follow moving engine pylons on GPU! */
+/** Blend only along the free span. The ferrules at either end must remain rigid. */
+function cableWeight(z: number, start: number, end: number) {
+  const sleeve = 0.27; // the 24 cm gland plus its angled lip
+  return THREE.MathUtils.clamp((z - start - sleeve) / Math.max(0.1, end - start - sleeve - 0.12), 0, 1);
+}
+
+/** Joint transform in body space. The seat view enlarges the cabin about the
+ * eye. Homogeneous weight 1/scale keeps the projected free span unchanged when
+ * interpolating between that enlarged mount and the real engine (weight 1). */
+export function socketFrame(cockpit: THREE.Object3D, view: THREE.Object3D, out: THREE.Matrix4) {
+  cockpit.updateMatrix();
+  view.updateMatrix();
+  return out.multiplyMatrices(cockpit.matrix, view.matrix).multiplyScalar(1 / view.scale.x);
+}
+
+// The upper pair can move inward without extending the measured hull. Relative
+// morphs preserve the shared damage bank and cost no per-frame mesh uploads.
+export const STACK_TRAVEL = 0.158;
+export const stackPhase = (side: number, t: number) => 0.5 + 0.34*Math.sin(t*(2.48 + side*0.28) + side) + 0.16*Math.sin(t*5.1 - side*1.7);
+
+/** Bind once in bank coordinates. The far model is rigid, so never sample its
+ * hidden near banks. A positive trail offset goes aft along the nozzle axis. */
+export function bindExhaust(model: HeroAssembly | RivalAssembly, body: THREE.Object3D, engines: THREE.Object3D[], near?: THREE.Object3D) {
+  const sockets = model.exhaustLocal.map((exit, i) => {
+    const side = sideOf(exit.x), bank = model.banks.findIndex(b => b.side === side);
+    const offset = exit.clone().sub(model.banks[bank].pivot);
+    return { exit, offset, side, bank: engines[bank], upper: model.layout.floatingStack && i >= 2 };
+  });
+  return (i: number, time: number, point: THREE.Vector3, axis?: THREE.Vector3, trail = 0) => {
+    const s = sockets[i], articulated = near?.visible !== false;
+    const frame = articulated ? s.bank : body;
+    point.copy(articulated ? s.offset : s.exit);
+    if (articulated && s.upper) point.y -= STACK_TRAVEL * stackPhase(s.side, time);
+    point.z -= trail;
+    frame.localToWorld(point);
+    axis?.set(0, 0, -1).transformDirection(frame.matrixWorld);
+  };
+}
+
+function suspensionTarget(g: THREE.BufferGeometry, side: number, weight: (i: number) => number) {
+  const n = g.attributes.position.count, delta = new Float32Array(3*n);
+  for (let i = 0; i < n; i++) delta[3*i+1] = -STACK_TRAVEL * weight(i);
+  g.morphTargetsRelative = true;
+  (g.morphAttributes.position ??= []).push(new THREE.BufferAttribute(delta, 3));
+  (g.userData.suspension ??= []).push(side);
+}
+
+function stackTargets(a: HeroAssembly | RivalAssembly) {
+  // Both identical engines use the same kit. Damage only hides indices.
+  for (const b of a.banks) {
+    const parts = [...b.buckets.values()];
+    if ('rotors' in b) { if (b.petals) parts.push(b.petals); if (b.flames) parts.push(b.flames); }
+    for (const geo of parts) {
+      const start = geo.attributes.position.count / 2;
+      suspensionTarget(geo, b.side, i => i >= start ? 1 : 0);
+    }
+  }
+  a.binders.forEach((link, j) => {
+    const geo = 'geo' in link ? link.geo : link;
+    suspensionTarget(geo, j === 0 ? 1 : -1, i => j === 0 ? geo.attributes.uv.getX(i) : 1 - geo.attributes.uv.getX(i));
+  });
+  if ('cables' in a) {
+    const tags = a.cables.attributes.aLiv;
+    for (const side of [-1,1]) suspensionTarget(a.cables, side,
+      i => i >= tags.count/2 && tags.getX(i) === (side + 1)/2 ? tags.getY(i) : 0);
+  }
+}
+
 function buildFlexCables(L: PodLayout, seg: number, anchors: [THREE.Vector3, THREE.Vector3]) {
   const cp = new THREE.Vector3(0, L.cockpit.y, L.cockpit.z);
   const up = new THREE.Vector3(0, 1, 0);
@@ -41,9 +108,8 @@ function buildFlexCables(L: PodLayout, seg: number, anchors: [THREE.Vector3, THR
   const tagFlex = (g: THREE.BufferGeometry, isR: number, pA: THREE.Vector3, pB: THREE.Vector3, sleeve = 0) => {
     const p = g.attributes.position; const n = p.count;
     const liv = new Float32Array(n * 3);
-    const dz = pA.z - pB.z || 1;
     for (let i = 0; i < n; i++) {
-      const w = Math.max(0, Math.min(1, (p.getZ(i) - pB.z) / dz));
+      const w = cableWeight(p.getZ(i), pB.z, pA.z);
       liv[i * 3] = isR; liv[i * 3 + 1] = w; liv[i * 3 + 2] = sleeve;
     }
     g.setAttribute('aLiv', new THREE.BufferAttribute(liv, 3));
@@ -59,11 +125,11 @@ function buildFlexCables(L: PodLayout, seg: number, anchors: [THREE.Vector3, THR
     // Session 14: the old cable ran in a straight sagging line from the cockpit to the pylon at 58 % of the engine length – straight
     // THROUGH the rear half of the nacelle. It is now routed around it: free-hanging span to a saddle just above/behind the rear rim,
     // then clipped along the top of the nacelle to the pylon (that part moves rigidly with the engine).
-    const rearZ = eg.exhaustZ + 0.12 * eg.L, topY = Math.max(eg.top, engineExtent(em.spec).top) + 0.14;
-    const v1 = new THREE.Vector3(em.x, em.y + topY + 0.1, em.z + rearZ - 0.3);
+    const rearZ = eg.exhaustZ + 0.12 * eg.L, topY = Math.max(eg.pylon.y + 0.044, engineExtent(em.spec).top + 0.126);
+    const v1 = new THREE.Vector3(em.x, em.y + topY, em.z + rearZ - 0.19);
     const v2 = new THREE.Vector3(em.x, em.y + topY, em.z + rearZ + (eg.pylon.z - rearZ) * 0.5);
     const aft = eg.pylon.z < -0.25 * eg.L;
-    if (aft) { v1.y = a.y - 0.23; v2.y = a.y - 0.087; }
+    if (aft) { v1.y = a.y + 0.052; v2.y = a.y + 0.043; }
     const dist = v1.distanceTo(b), sag = 0.25 + dist * 0.043;
     const hoses = [[0.058, 0, 1, 6], [0.033, 0.136, 1.45, 4]];
     if (seg >= 40 && L.engines.length === 2) hoses.push([0.021, -0.075, 1.73, 4]);
@@ -76,7 +142,7 @@ function buildFlexCables(L: PodLayout, seg: number, anchors: [THREE.Vector3, THR
         p.x += ox * Math.sin(t * Math.PI * 0.5);
         pts.push(p);
       }
-      pts.push(v1.clone().lerp(v2, 0.5).add(new THREE.Vector3(ox, 0, 0)), v2.clone().add(new THREE.Vector3(ox, 0, 0)), a.clone().add(new THREE.Vector3(ox * 0.5, 0.03, 0)));
+      pts.push(v1.clone().lerp(v2, 0.5).add(new THREE.Vector3(ox, 0, 0)), v2.clone().add(new THREE.Vector3(ox, 0, 0)), a.clone().add(new THREE.Vector3(ox * 0.36, 0, 0)));
       tagFlex(tube(pts, r, Math.max(16, Math.round(seg * 0.8)), rad), isR, v1, b, off < 0 ? 0.45 : 0);
       if (seg >= 40 && off === 0) {
         const path = new THREE.CatmullRomCurve3(pts);
@@ -93,7 +159,7 @@ function buildFlexCables(L: PodLayout, seg: number, anchors: [THREE.Vector3, THR
       fg.applyMatrix4(new THREE.Matrix4().compose(p.clone().addScaledVector(dir, 0.12), new THREE.Quaternion().setFromUnitVectors(up, dir), new THREE.Vector3(1, 1, 1)));
       tagFlex(fg, isR, v1, b, 0.72);
     }
-    for (const sp of [v1, v2]) { const cl = torus(0.085, 0.022, 5, 8); cl.rotateY(Math.PI / 2); cl.translate(sp.x, sp.y - 0.02, sp.z); tagFlex(cl, isR, v1, b); } // cable clips on the nacelle
+    for (const sp of [v1, v2]) { const cl = torus(0.076, 0.022, 5, 8); cl.translate(sp.x, sp.y, sp.z); tagFlex(cl, isR, v1, b, 0.71); }
   }
   const mg = mergeGeometries(list, false)!; list.forEach(x => x.dispose());
   mg.computeBoundingSphere(); mg.boundingSphere!.radius += 1.2;
@@ -190,7 +256,9 @@ function buildOpponentFarGeo(def: PodDef, L: PodLayout) {
       if (style === 'sunburst' || style === 'compressor' || style === 'cryofan') pb.add('glow', torus(R * 0.81, 0.051, 3, 12), M4.t(em.x, em.y, em.z + len * 0.5));
       if (style === 'cryofan') pb.add('hull', new THREE.BoxGeometry(0.18, 0.671, 0.89), M4.trs(em.x, em.y + 1.265, em.z - 1.067, 0.52), [0, 0, 3]);
       if (style === 'gyre') for (const s of [-1, 1]) {
-        pb.add('hull', torus(1.49, 0.233, 4, 12), M4.trs(em.x + s * 1.048, em.y, em.z + 0.12, 0, Math.PI / 2));
+        pb.add('hull', new THREE.BoxGeometry(0.34,0.68,2.5), M4.t(em.x + s*0.859, em.y + 0.16, em.z), [0,0,3]);
+        pb.add('hull', new THREE.BoxGeometry(0.095,0.83,2.39), M4.trs(em.x + s*0.51, em.y - 1.013, em.z - 0.393,-0.22));
+        pb.add('dark', new THREE.BoxGeometry(0.153,0.131,3.14), M4.t(em.x + s*1.148, em.y + 0.147, em.z));
       }
       if (style === 'triad') for (let i=0;i<3;i++) {
         const a = i*2*Math.PI/3;
@@ -414,6 +482,7 @@ export interface HeroAssembly extends Base {
   viewScale: number;
   /** GPU-flexing control cables (aLiv = isRight, weight, 0) */
   cables: THREE.BufferGeometry;
+  cableAnchors: THREE.Vector3[];
   /** one ribbon per energy binder */
   binders: THREE.BufferGeometry[];
   /** what every Bruchteil of the racer's Schadensmodell shows on this model (key = Bruchteil id) */
@@ -488,6 +557,7 @@ export function assembleHero(def: PodDef, seg: number, head: PilotHead, kit: Kit
   let lamps: THREE.BufferGeometry | null = null;
   if (ck.lamps) { lamps = ck.lamps.clone(); lamps.applyMatrix4(ckM); lamps.computeBoundingSphere(); owned.push(lamps); }
   const cables = buildFlexCables(L, seg, ck.info.anchors); owned.push(cables);
+  const cableAnchors = ck.info.anchors.map(p => p.clone().applyMatrix4(ckM));
   const binders: THREE.BufferGeometry[] = []; const arcAt = new Map<number, { binder: number; start: number; count: number; x: number; y: number; z: number }>();
   for (const group of binderGroups(L)) { // one mesh per engine pair (two for the X of the Quadra Lumber, one for the three arcs of the Voltspire)
     let at = 0;
@@ -499,7 +569,9 @@ export function assembleHero(def: PodDef, seg: number, head: PilotHead, kit: Kit
     binders.push(g); owned.push(g);
   }
   layoutBreaks(L, wanted, br, arcAt);
-  return { ...b, banks, cockpit, pilotStart, lamps, lampCount: ck.lampCount, viewScale, cables, binders, breaks: br.map, owned };
+  const assembly = { ...b, banks, cockpit, pilotStart, lamps, lampCount: ck.lampCount, viewScale, cables, cableAnchors, binders, breaks: br.map, owned };
+  if (L.floatingStack) stackTargets(assembly);
+  return assembly;
 }
 
 // ------------------------------------------------------------------ rival pod (shared pipelines: paint + glow are baked into vertex colours)
@@ -514,8 +586,9 @@ export interface RivalBank {
 export interface RivalAssembly extends Base {
   /** always two entries: left, right */
   banks: RivalBank[];
-  /** cockpit + all extras + static cables (body space) */
+  /** cockpit + all extras + cables (body space) */
   cockpit: Map<string, THREE.BufferGeometry>;
+  moveCables: (left: number, right: number, t?: number) => void;
   binders: { geo: THREE.BufferGeometry; baseY: number }[];
   /** x distance between the binder ends (for the binder tilt when the engines heave) */
   spanX: number;
@@ -581,16 +654,32 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
   for (const [k, g] of ck.pilot) pushC(T, k, g, ckM);
   const cp = new THREE.Vector3(0, L.cockpit.y, L.cockpit.z);
   const cabPB = new PartBuilder();
+  const cableRest: number[] = [];
   for (const em of L.engines) {
     const eg = engineGeo(em.spec, seg);
     const a = eg.pylon.clone().add(new THREE.Vector3(em.x, em.y, em.z));
     const anc = ck.info.anchors[em.x < 0 ? 0 : 1].clone().add(cp);
-    const mid = a.clone().lerp(anc, 0.5); mid.y -= 0.55;
-    cabPB.add('dark', tube([anc, mid, a], 0.055, 8, 5));
+    const rear = new THREE.Vector3(em.x, Math.max(a.y, em.y + engineExtent(em.spec).top) + 0.09, em.z + eg.exhaustZ + 0.12 * eg.L - 0.2);
+    const mid = rear.clone().lerp(anc, 0.5); mid.y -= 0.38;
+    const hose = tube([anc, mid, rear, a], 0.055, 8, 5);
+    const p = hose.attributes.position;
+    for (let i = 0; i < p.count; i++) cableRest.push(p.getY(i), (em.x < 0 ? -1 : 1) * cableWeight(p.getZ(i), anc.z, rear.z));
+    cabPB.add('dark', hose);
   }
   for (const [k, g] of cabPB.build()) { pushC(T, k, g); g.dispose(); }
   br.tags(T, 'cockpit');
   const cockpit = mergeAll(T.lists, owned, `${def.id} rival cockpit`, bake);
+  // A near rival shares a shader and a draw with the cockpit; update only the tail of this buffer.
+  const pos = cockpit.get('dark')!.getAttribute('position') as THREE.BufferAttribute;
+  const first = pos.count - cableRest.length / 2;
+  const moveCables = (left: number, right: number, t = 0) => {
+    for (let j = 0; j < cableRest.length; j += 2) {
+      const w = cableRest[j + 1];
+      const drop = L.floatingStack && j >= cableRest.length/2 ? STACK_TRAVEL * stackPhase(Math.sign(w), t) : 0;
+      pos.setY(first + j / 2, cableRest[j] + Math.abs(w) * ((w < 0 ? left : right) - drop));
+    }
+    pos.clearUpdateRanges(); pos.addUpdateRange(3 * first, (pos.count - first) * 3); pos.needsUpdate = true;
+  };
 
   const binders: { geo: THREE.BufferGeometry; baseY: number }[] = []; let spanX = 4.6;
   const arcAt = new Map<number, { binder: number; start: number; count: number; x: number; y: number; z: number }>();
@@ -616,5 +705,7 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
   const far0 = buildOpponentFarGeo(def, L);
   const hull = bakeHullVertexColors(far0.hull.clone(), colors[0], colors[1], liv); owned.push(hull);
   const glow = bakeSolidColor(far0.glow.clone(), glowBoost); owned.push(glow);
-  return { ...b, banks, cockpit, binders, spanX, far: { hull, dark: far0.dark, glow }, breaks: br.map, owned };
+  const assembly = { ...b, banks, cockpit, moveCables, binders, spanX, far: { hull, dark: far0.dark, glow }, breaks: br.map, owned };
+  if (L.floatingStack) stackTargets(assembly);
+  return assembly;
 }

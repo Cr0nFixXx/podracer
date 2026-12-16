@@ -1,6 +1,14 @@
 # HANDOFF
 
 ## Nächster Schritt (zuerst lesen)
+**2026-12-16, Fahrgefühl, Strecken und Modelle abgeschlossen.** Aktueller Arbeitszweig: `01a279d0-a348-7f10-b551-298310457dbd_Codex-04`. Nach einem Reset zuerst [STATE.md](STATE.md) und den [Abschlussbericht](docs/verlauf/2026-12-16-fahrgefuehl-und-strecken.md) lesen. Die älteren Branchangaben unten sind historisch.
+
+- Cockpit und Kabel teilen den Sitzrahmen. Die Aufnahmen bleiben auch bei Lenkeinschlag und Ansichtswechseln fest. Quadra Lumber hat vier getrennte Motoren, Nautil IX offene Kühlbänke. Schlanke Flügel, unregelmäßige Federung und verzögerter Schubaufbau sind aktiv.
+- Gefilterte Nachtmaterialien und Wasserflächen, neue Himmel, laufende Kurvenpfeile, Bodenprofil und Geröll, Felsgruppen und gestaffelter Dschungelbewuchs. Die 17 Strecken behalten ihre Strecken-IDs und Verzweigungen.
+- `npm run check`: 310 Unit-Checks, 22 Racer, 17 Strecken, Relay HTTP 200. Web-Build und Offline-Datei bestanden. Nächste Geräteprobe: [TODO.md](TODO.md), Abschnitt 1. Keine Hardware-FPS aus dem Software-Harness ableiten.
+
+## Frühere Aufträge
+
 **2026-12-15, Arena: 22 Racer, Wasser, Lava und Eis abgeschlossen.** [Abschlussbericht](docs/verlauf/2026-12-15-arena-finale.md) und [Sicherungen](STATE.md). Nach einem Reset `01a279d0-a348-7f10-b551-298310457dbd_Codex-03` auschecken. `arena` ist die Basis, nicht der fertige Stand. Die offenen Schritte in den älteren Abschnitten unten gehören zu früheren Aufträgen.
 
 - Neue Profile starten mit GPT-01. Daneben stehen Silex V3 und Nautil IX sowie zwölf Optionen je Style-Steckplatz im Hangar. Gespeicherte Auswahlen bleiben erhalten.
@@ -63,6 +71,7 @@ Session 20 lief in zwei Zweigen und ist zusammengeführt ([Merge](docs/verlauf/2
 6. **Skills:** `CLAUDE.md` → „Agent skills" (das Skill-Set liegt in `.agents/skills/`, nicht im Repo; ohne Ticket-Skills).
 
 ## Git-Stand
+- **2026-12-16:** PR #8 ist in `d7d7822` enthalten. Der eigene Folgebranch `_Codex-04` enthält alle Sicherungen, einschließlich `2517e21` (Dschungelkronen), `ded4eea` (Kabelhülsen) und `9a3e08c` (Prüfungen). Kein Merge oder Push nach `arena`.
 - **2026-12-15, Arena:** `28ef436` als Basis, `f790910` inkl. PR #7, `4a51bcc` für die Luftbremse, `9bc378b` für Eis, Testprotokoll `a6f652c`. Fortsetzung und Abschluss ausschließlich auf dem eigenen Zweig `01a279d0-a348-7f10-b551-298310457dbd_Codex-03`, kein Merge zurück nach `arena`.
 - **Zweig `multiplayer` (2026-12-12), Online:** auf den Splitscreen-Commit `65dd762` folgt ein Commit „Online …" (Commit folgt nach diesem Doku-Stand), danach `git gc --prune=now`; **nicht gepusht**. Prüfen: `git log --oneline nextgen-g..multiplayer`.
 - **Zweig `multiplayer` (2026-12-12), angelegt von `nextgen-g`** (Stand `e58055d`): Splitscreen – ein Commit „Splitscreen …" auf `multiplayer` (Spike und Schritte 1–8 zusammen – die Schritte wurden nicht einzeln committet), danach `git gc --prune=now`; nicht gepusht. **Nicht gepusht**; gepusht wird nur auf Wunsch des Nutzers. Prüfen: `git log --oneline nextgen-g..multiplayer`.
@@ -93,6 +102,7 @@ Session 20 lief in zwei Zweigen und ist zusammengeführt ([Merge](docs/verlauf/2
 | `CONTEXT.md`, `docs/adr/` | Begriffe, grundlegende Entscheidungen |
 
 ## Verlauf (neueste zuerst)
+- 2026-12-16: [Kabel, Modelle, Fahrgefühl, Wasser, Himmel und Streckendetails](docs/verlauf/2026-12-16-fahrgefuehl-und-strecken.md)
 - 2026-12-15: [Arena: GPT-01, Silex V3, Nautil IX, Style-Teile, Wasser, Lava und Eisreflexionen](docs/verlauf/2026-12-15-arena-finale.md)
 - 2026-12-15: [Fahrphysik, Piloten und 19 Racer vor dieser Runde](docs/verlauf/2026-12-15-codex.md)
 - 2026-12-12 – [Multiplayer: Online gebaut – eigener Server mit Räumen, Host rechnet die Gegner, bis 4 Spieler – Zweig `multiplayer`](docs/verlauf/2026-12-12-online.md)

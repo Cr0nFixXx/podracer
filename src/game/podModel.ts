@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { PILOTS, type PodDef } from './data';
-import { assembleHero, assembleRival, segFor, skinPoint, visibleIndices, type BreakShow, type PartRange } from './podAssembly';
+import { assembleHero, assembleRival, bindExhaust, segFor, skinPoint, socketFrame, stackPhase, STACK_TRAVEL, visibleIndices, type BreakShow, type PartRange } from './podAssembly';
 import { damageModel } from './podDamage';
 import { tuneTiers, type KitSpec } from './podKitParts';
 import type { StatKey } from './data';
@@ -17,6 +17,22 @@ import {
 
 interface Driver { steer: number; roll: number; shake: number; structure?: Chassis }
 
+function floatingEngines(root: THREE.Group) {
+  const morphs: { values: number[]; sides: number[] }[] = [];
+  const movers: { obj: THREE.Object3D; rest: number; side: number }[] = [];
+  root.traverse(obj => {
+    if (obj instanceof THREE.Mesh && obj.geometry.userData.suspension) {
+      morphs.push({ values: obj.morphTargetInfluences!, sides: obj.geometry.userData.suspension });
+    }
+    if (obj.userData.upperSide) movers.push({ obj, rest: obj.position.y, side: obj.userData.upperSide });
+  });
+  return (t: number) => {
+    const l = stackPhase(-1, t), r = stackPhase(1, t);
+    for (const m of morphs) for (let i = 0; i < m.sides.length; i++) m.values[i] = m.sides[i] < 0 ? l : r;
+    for (const m of movers) m.obj.position.y = m.rest - (m.side < 0 ? l : r) * STACK_TRAVEL;
+  };
+}
+
 function rig(model: ReturnType<typeof assembleHero> | ReturnType<typeof assembleRival>, phase: number) {
   const pose = pilotMotion(model, phase), deform = softSkin(model);
   return (t: number, throttle: number, boost: number, brake: number, driver?: Driver) => {
@@ -30,8 +46,9 @@ export interface PodVisual {
   body: THREE.Group;
   /** Left [0] & right [1] articulated engine assemblies (dynamically heave & pitch when steering!) */
   engines: THREE.Object3D[];
-  /** exhaust exits in body-local space (with side tag: x < 0 = left, x > 0 = right) */
+  /** Rest positions for indexing and side tags. Use exhaustWorld for emission. */
   exhaustLocal: THREE.Vector3[];
+  exhaustWorld: ReturnType<typeof bindExhaust>;
   eye: THREE.Vector3;
   hood: THREE.Vector3;
   update: (t: number, throttle: number, boost: number, airbrake: number, dmgL: number, dmgR: number, heat: number, driver?: Driver) => void;
@@ -44,8 +61,8 @@ export interface PodVisual {
   /** hero pod: `true` = cockpit camera. The pilot's body is hidden and the cockpit is enlarged about his eye, so the dashboard,
    *  frame and his hands stay in view although they sit inside the camera's 0.8 m near plane (the picture is unchanged). */
   setCockpitView?: (inside: boolean) => void;
-  /** hero pod: world position of the pilot's eye (rides with the cockpit pendulum) */
-  eyeWorld?: (out: THREE.Vector3) => THREE.Vector3;
+  /** Hero only: the moving seat before the near-plane enlargement. */
+  cockpitFrame?: THREE.Group;
   /** Shows the pod without its lost Bruchteile (bit i = part i of the racer's Schadensmodell is gone, `PodState.parts`): their
    *  triangles are cut out of the draw, their engines flame out, their rotor loses a blade, their energy arc dies. 0 = intact. */
   setParts: (mask: number) => void;
@@ -181,6 +198,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     // Cockpit + cables + extras
     addBuckets(A.cockpit, nearGrp, 'cockpit');
     const spanX = A.spanX;
+    if (A.layout.floatingStack) for (const r of oppRotors) if (r.engine >= 2) r.m.userData.upperSide = r.engine === 2 ? -1 : 1;
     const binderMeshes: { m: THREE.Mesh; y: number }[] = [];
     A.binders.forEach((b, bi) => {
       const bm = new THREE.Mesh(b.geo, oppBinder); bm.position.y = b.baseY; bm.renderOrder = 3; nearGrp.add(bm); binderMeshes.push({ m: bm, y: b.baseY });
@@ -203,15 +221,21 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
       if (useNear) for (let i = 0; i < shadowMeshes.length; i++) shadowMeshes[i].castShadow = wantSh;
       else fhM.castShadow = wantSh;
     };
+    const floatStack = A.layout.floatingStack ? floatingEngines(nearGrp) : undefined;
+    let left = 0, right = 0;
     const setEngineMotion = (yL: number, yR: number, pitchL: number, pitchR: number, rollBank: number) => {
       if (!nearGrp.visible) return;
+      left = yL; right = yR;
       if (engines[0]) { engines[0].position.y = oppPivots[0].y + yL; engines[0].rotation.set(pitchL, 0, rollBank * 0.22); }
       if (engines[1]) { engines[1].position.y = oppPivots[1].y + yR; engines[1].rotation.set(pitchR, 0, rollBank * 0.22); }
       for (const b of binderMeshes) { b.m.position.y = b.y + (yL + yR) * 0.5; b.m.rotation.z = Math.atan2(yR - yL, spanX); }
     };
     // rivals: nozzle petals open with boost (shared material, per-mesh userData). `dmgL` / `dmgR` are HEALTH fractions like on the player pod.
     const update = (t: number, throttle = 0, boost = 0, airbrake = 0, dmgL = 1, dmgR = 1, _heat = 0, driver?: Driver) => {
-      if (nearGrp.visible) animate(t, throttle, boost, airbrake, driver);
+      if (nearGrp.visible) {
+        animate(t, throttle, boost, airbrake, driver);
+        A.moveCables(left, right, t); floatStack?.(t);
+      }
       podSharedTime.value = t; oppOpen += (boost - oppOpen) * 0.14;
       if (nearGrp.visible) { // damage look: soot per engine side, weaker and sputtering plumes below 35 % / 15 % health
         const hpMin = Math.min(dmgL, dmgR);
@@ -230,7 +254,8 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     });
     const partBody = (i: number, out: THREE.Vector3) => { const sh = A.breaks.get(damageModel(def.id).parts[i]?.id ?? ''); return sh ? out.copy(sh.center) : out.set(0, 0, 0); };
     const dispose = () => { A.owned.forEach(g => g.dispose()); };
-    return { group, body, engines, exhaustLocal: A.exhaustLocal, eye: A.eye, hood: A.hood, update, setEngineMotion, setDistance, setParts, engineOut, partBody, dispose };
+    const exhaustWorld = bindExhaust(A, body, engines, nearGrp);
+    return { group, body, engines, exhaustLocal: A.exhaustLocal, exhaustWorld, eye: A.eye, hood: A.hood, update, setEngineMotion, setDistance, setParts, engineOut, partBody, dispose };
   }
 
   // ==================== FULL HERO PLAYER / HANGAR POD ====================
@@ -246,7 +271,8 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
   const flameL = flameMaterial(glowCol, false), coreL = flameMaterial(glowCol, true);
   const flameR = flameMaterial(glowCol, false), coreR = flameMaterial(glowCol, true);
   const cabMat = cableFlexMaterial();
-  const cabLift = cabMat.userData.uLift as { value: THREE.Vector2 }; const cabCk = cabMat.userData.uCk as { value: THREE.Vector3 };
+  const cabLift = cabMat.userData.uLift as { value: THREE.Vector2 };
+  const cabMount = cabMat.userData.mount as { value: THREE.Matrix4 };
   const own: THREE.Material[] = [hullL, hullR, hullC, glow, flameL, coreL, flameR, coreR, cabMat];
   const matFor = (k: string, hull: THREE.Material) => (k === 'hull' ? hull : k === 'glow' ? glow : k === 'suit' ? suit : k === 'skin' ? skin : shared[k]);
 
@@ -282,6 +308,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     const engGrp = new THREE.Group(); engGrp.position.copy(bank.pivot); body.add(engGrp); engines.push(engGrp);
     const hull = side < 0 ? hullL : hullR;
     for (const { index, off, geo: eg, flaps: egFlaps } of bank.engines) {
+      const firstChild = engGrp.children.length;
       const fan = new THREE.Mesh(eg.fan, rotorMetal); fan.name = `Rotor-${index}`; fan.rotation.z = index*0.7; fan.position.set(off.x, off.y, off.z + eg.fanZ);
       fan.castShadow = !!eg.openRotor; fan.receiveShadow = !!eg.openRotor; fan.userData.spin = eg.fanSpin ?? 1; fan.userData.engine = index; engGrp.add(fan); fans.push(fan); fanGeo[index] = { fan: eg.fan, lost: eg.fanLost }; // a big open rotor throws a shadow, an enclosed fan does not
       { const pm = new THREE.Mesh(eg.petals, petalMaterial()); pm.position.copy(off); pm.userData.open = 0; pm.castShadow = false; engGrp.add(pm); petals.push(pm); }
@@ -292,6 +319,9 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
       for (const core of [false, true]) {
         const m = new THREE.Mesh(core ? eg.flameCore : eg.flameOuter, side < 0 ? (core ? coreL : flameL) : (core ? coreR : flameR));
         m.position.set(off.x, off.y, off.z + eg.flameZ); m.renderOrder = 2; engGrp.add(m); flames.push({ m, side, engine: index });
+      }
+      if (A.layout.floatingStack && index >= 2) {
+        for (let i = firstChild; i < engGrp.children.length; i++) engGrp.children[i].userData.upperSide = side;
       }
     }
     skins[bi] = addMeshes(bank.buckets, engGrp, hull, bi).find(x => x.k === 'hull')?.m.geometry;
@@ -320,17 +350,22 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
       if (rg.length) hiders.push(new Hider(bm, rg));
     });
   }
-  const setCockpitSway = (x: number, y: number, z: number) => { ckGrp.position.set(x, y, z); ckGrp.rotation.z = -x * COCKPIT_SWAY.roll; ckGrp.rotation.x = z * COCKPIT_SWAY.pitch; cabCk.value.set(x, y, z); };
+  const syncSockets = () => {
+    socketFrame(ckGrp, ckView, cabMount.value);
+  };
+  const setCockpitSway = (x: number, y: number, z: number) => {
+    ckGrp.position.set(x, y, z); ckGrp.rotation.set(z * COCKPIT_SWAY.pitch, 0, -x * COCKPIT_SWAY.roll);
+    syncSockets();
+  };
   let inside = false;
   const setCockpitView = (on: boolean) => {
     if (on === inside) return; inside = on;
     const kS = on ? A.viewScale : 1;
     ckView.scale.setScalar(kS); ckView.position.copy(A.eye).multiplyScalar(1 - kS); // p → eye + k·(p − eye)
+    syncSockets();
     for (const h of hiders) if (h.set(PILOT, on)) h.apply(); // the pilot is cut out of the cockpit meshes like a lost part
     for (const { k, m } of ckMeshes) if (SHADOW_KEYS.has(k)) m.castShadow = !on; // the enlarged cockpit must not throw an enlarged shadow
   };
-  const eyeWorld = (out: THREE.Vector3) => ckGrp.localToWorld(out.copy(A.eye));
-
   const setEngineMotion = (yL: number, yR: number, pitchL: number, pitchR: number, rollBank: number) => {
     if (engines[0]) { engines[0].position.y = heroPivots[0].y + yL; engines[0].rotation.set(pitchL, 0, rollBank * 0.22); }
     if (engines[1]) { engines[1].position.y = heroPivots[1].y + yR; engines[1].rotation.set(pitchR, 0, rollBank * 0.22); }
@@ -338,12 +373,14 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     if (binderU?.uLift) binderU.uLift.value.set(binderSwap ? yR : yL, binderSwap ? yL : yR);
   };
 
+  const floatStack = A.layout.floatingStack ? floatingEngines(body) : undefined;
   let boostK = 0, flapT = 0, glowH = 0;
   /** flame material: time, colour (`hc`) and power – called per frame, so no array is built for the four of them */
   const setFx = (m: THREE.Material, t: number, power: number) => { const u = m.userData.u as FxU; u.uTime.value = t; u.uColor.value.copy(hc); u.uPower.value = power; };
   const update = (t: number, throttle: number, boost: number, airbrake: number, dmgL: number, dmgR: number, heat: number, driver?: Driver) => {
     podSharedTime.value = t;
     animate(t, throttle, boost, airbrake, driver);
+    floatStack?.(t);
     const fl = 0.35 + throttle * 0.75 + boost * 0.8;
     const spL = dmgL < 0.15 ? 0.35 + 0.55 * Math.abs(Math.sin(t * 41)) : 1;
     const spR = dmgR < 0.15 ? 0.35 + 0.55 * Math.abs(Math.sin(t * 47 + 1)) : 1;
@@ -417,5 +454,6 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
   };
   const clearMarks = () => { for (const h of hulls) for (const u of h) u.value.set(0, 0, 0, 0); };
   const dispose = () => { own.forEach(m => m.dispose()); A.owned.forEach(g => g.dispose()); };
-  return { group, body, engines, exhaustLocal: A.exhaustLocal, eye: A.eye, hood: A.hood, update, setEngineMotion, setDistance: () => {}, setCockpitSway, setCockpitView, eyeWorld, setParts, engineOut, partBody, hitMark, clearMarks, dispose };
+  const exhaustWorld = bindExhaust(A, body, engines);
+  return { group, body, engines, exhaustLocal: A.exhaustLocal, exhaustWorld, eye: A.eye, cockpitFrame: ckGrp, hood: A.hood, update, setEngineMotion, setDistance: () => {}, setCockpitSway, setCockpitView, setParts, engineOut, partBody, hitMark, clearMarks, dispose };
 }

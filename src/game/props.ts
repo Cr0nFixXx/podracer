@@ -4,6 +4,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { ThemeDef } from './data';
 import type { GfxSettings } from './settings';
 import type { Sample, TrackData } from './trackBuilder';
+import { turnGuides } from './turnGuides';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
@@ -53,43 +54,51 @@ export function addProps(td: TrackData, theme: ThemeDef, group: THREE.Group, gfx
   };
   const mtx = (x: number, y: number, z: number, yaw: number, sx = 1, sy = 1, sz = 1) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(UP, yaw), new THREE.Vector3(sx, sy, sz));
 
-  // ---------- 1. corner arrow boards with back backing plate & twin braced masts ----------
+  // Race-clock driven light guides. Red is the luminous stencil; green is
+  // the fixed rail. The cutouts are mip-filtered before the pulse is applied.
   {
-    const tex = canvasTex(512, 128, c => {
-      c.fillStyle = '#0e1014'; c.fillRect(0, 0, 512, 128);
+    const tex = canvasTex(1024, 256, c => {
+      c.fillStyle = '#000'; c.fillRect(0, 0, 1024, 256);
+      c.fillStyle = '#f00';
       for (let k = 0; k < 4; k++) {
-        const x0 = 28 + k * 120;
-        c.fillStyle = k % 2 === 0 ? '#ffcc1a' : '#ff9f14';
-        c.beginPath(); c.moveTo(x0, 14); c.lineTo(x0 + 60, 64); c.lineTo(x0, 114); c.lineTo(x0 + 38, 114); c.lineTo(x0 + 98, 64); c.lineTo(x0 + 38, 14); c.closePath(); c.fill();
+        const x = 67 + k * 232;
+        c.beginPath(); c.moveTo(x, 32); c.lineTo(x+91, 32); c.lineTo(x+204, 128);
+        c.lineTo(x+91, 224); c.lineTo(x, 224); c.lineTo(x+108, 128); c.closePath(); c.fill();
       }
-      // Subtle weathered scuffs
-      for (let i = 0; i < 140; i++) { c.fillStyle = `rgba(20,16,12,${0.12 * h2(i, 7)})`; c.fillRect(h2(i, 8) * 512, h2(i, 9) * 128, 3 + h2(i, 10) * 10, 2); }
-      c.strokeStyle = '#ffcc1a'; c.lineWidth = 8; c.strokeRect(4, 4, 504, 120);
-    });
-    const mat = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: '#ffffff', emissiveIntensity: 0.55, roughness: 0.48, side: THREE.DoubleSide });
+      c.fillStyle = '#0f0';
+      for (const y of [6,240]) { c.fillRect(32,y,420,10); c.fillRect(572,y,420,10); }
+      for (const x of [11,1001]) c.fillRect(x,44,12,168);
+    }, false);
+    const mat = new THREE.MeshBasicNodeMaterial(); mat.name = 'curveLight';
+    const t = TSL.uniform(0), uv = TSL.uv(), mask = TSL.texture(tex, uv);
+    const phase = TSL.floor(uv.x.mul(4)).mul(Math.PI/2).sub(t.mul(5.64));
+    const pulse = TSL.pow(TSL.cos(phase).mul(0.5).add(0.5), 2.65);
+    const amber = TSL.mix(vec3(0.94,0.246,0.016), vec3(2.71,1.73,0.37), pulse);
+    mat.colorNode = vec3(0.009,0.014,0.021).add(amber.mul(mask.r)).add(vec3(0.96,0.405,0.026).mul(mask.g));
+    anim.push(clock => { t.value = clock; });
     disp.push(mat, tex);
-    const boards: THREE.Matrix4[] = [], backs: THREE.Matrix4[] = [], posts: THREE.Matrix4[] = [];
-    let lastI = -100;
-    for (let i = 0; i < N; i += 4) {
-      const s = S[i]; if (Math.abs(s.curv) < 1 / 160 || i - lastI < 22 || nearStart(i)) continue;
-      const side = s.curv > 0 ? -1 : 1;
-      if (!sideOK(s, side)) continue;
-      const off = s.hw + 5; const x = s.x + s.rx * side * off, z = s.z + s.rz * side * off;
-      if (!clear(x, z, 3.5, 0.3)) continue;
-      lastI = i;
-      const top = s.y - side * s.hw * s.bank + 4.6;
-      boards.push(new THREE.Matrix4().compose(new THREE.Vector3(x, top, z), faceOncoming(s), new THREE.Vector3(s.curv > 0 ? -7.2 : 7.2, 1.8, 1)));
-      backs.push(new THREE.Matrix4().compose(new THREE.Vector3(x + s.tx * 0.12, top, z + s.tz * 0.12), faceOncoming(s), new THREE.Vector3(7.4, 1.95, 0.16)));
-      const yaw = yawOf(s);
-      for (const o of [-2.6, 2.6]) {
-        const px = x + Math.cos(yaw) * o, pz = z - Math.sin(yaw) * o, gy = postBaseY(s, side, px, pz), hgt = Math.max(2, top - gy);
-        posts.push(mtx(px, gy + hgt / 2, pz, yaw, 1, hgt, 1));
+    const boards: THREE.Matrix4[][] = [[], []], backs: THREE.Matrix4[] = [], posts: THREE.Matrix4[] = [];
+    for (const { path, idx, x, y, z, yaw, turn } of turnGuides(td, clear)) {
+      const s = td.paths[path].samples[idx], side = -turn;
+      const sn = Math.sin(yaw), cs = Math.cos(yaw);
+      boards[turn > 0 ? 1 : 0].push(mtx(x,y,z,yaw));
+      backs.push(mtx(x-sn*0.205,y,z-cs*0.205,yaw,9.58,2.63,0.34));
+      for (const off of [-3.12,3.12]) {
+        const px = x + cs*off - sn*0.43, pz = z - sn*off - cs*0.43;
+        const base = postBaseY(s, side, px, pz), h = y + 0.89 - base;
+        posts.push(mtx(px,base+h/2,pz,yaw,1,h,1));
+        backs.push(mtx(px,y-1.35,pz,yaw,0.59,0.74,0.62));
       }
-      if (floatWorld) backs.push(mtx(x - s.rx * side * 2.6, s.y - side * s.hw * s.bank - 0.85, z - s.rz * side * 2.6, yaw, 5.8, 0.45, 5.8));
+      if (floatWorld) backs.push(mtx(x-s.rx*side*3.05,s.y-side*s.hw*s.bank-1.17,z-s.rz*side*3.05,yawOf(s),12.7,0.61,6.4));
     }
-    inst(new THREE.PlaneGeometry(1, 1), mat, boards, false);
+    for (const [side, matrices] of boards.entries()) {
+      const panel = new THREE.PlaneGeometry(9.35, 2.4);
+      if (side === 0) for (let i=0; i<4; i++) panel.attributes.uv.setX(i, 1-panel.attributes.uv.getX(i));
+      const lights = inst(panel, mat, matrices, false);
+      if (lights) { lights.name = side ? 'guideRight' : 'guideLeft'; lights.receiveShadow = false; }
+    }
     inst(new THREE.BoxGeometry(1, 1, 1), darkMetal, backs, false);
-    inst(new THREE.CylinderGeometry(0.14, 0.18, 1, 8), darkMetal, posts, false);
+    inst(new THREE.CylinderGeometry(0.18, 0.24, 1, 8), metal, posts, false);
   }
 
   // ---------- distance / sector marker boards (every ~500 m) ----------

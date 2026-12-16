@@ -26,6 +26,6 @@ export class SeaState implements WindForcing {
 
 /** Relative repulsor pressure. The raised bank in a turn leaves a weaker
  * track. An engine idling over a lake still supports the craft's weight. */
-export function bankPressure(speed: number, clearance: number, boosting: boolean) {
-  return (0.41 + 0.59*sat(speed/99)) * sat((2.4-clearance)/2) * (boosting ? 1.15 : 1);
+export function bankPressure(speed: number, clearance: number, boost: number) {
+  return (0.41 + 0.59*sat(speed/99)) * sat((2.4-clearance)/2) * (1 + 0.15*boost);
 }

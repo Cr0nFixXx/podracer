@@ -51,6 +51,11 @@ In der Ansicht „Cockpit" (`C`) sitzt man im Pod und sieht das eigene Cockpit v
 **Anzeige im Rennen:** unten links zeigt ein Pod-Symbol die Fluglage (dreht sich bei der Rolle, Pfeil für Anheben/Neigen). Der Balken darunter füllt sich im Slide – ist er gelb, gibt es beim Loslassen den Extra-Schub. Unter der Karte stehen Tageszeit und Wetter.
 
 ### Flugmanöver
+
+**Schweben und Boost:** Die Gondeln federn beim Lenken unterschiedlich ein. Unebenheiten sind bei höherem Tempo deutlicher zu spüren. Im Cockpit bleibt die Kamera am Sitz, die Kabelhülsen bewegen sich mit den Winden. Beim Wechsel mit `C` bleiben die Anschlüsse sichtbar verbunden.
+
+`Shift` baut Schub auf, statt sofort auf volle Leistung zu schalten. Nach 0,3 Sekunden liegen aus dem Leerlauf rund 97 % des Zusatzschubs an. Nach dem Loslassen aus Volllast bleiben nach 0,3 Sekunden noch rund 9 %. Hitze und Warnsignal reagieren weiter direkt. Überhitzung oder Reparatur unterbrechen den Schub.
+
 1. **Slide / Drift:** `Leertaste` halten und lenken – die Haftung lässt weich nach, das Heck bricht aus und schwingt herum, der Pod driftet weit auf seinem Schwung (bis etwa 60° quer). Gegenlenken fängt ihn ab; nach dem Loslassen greift er über etwa eine halbe Sekunde wieder. Nach einem langen Slide loslassen und Schub geben: kurzer Extra-Schub (Balken unter der Fluglage-Anzeige wird gelb).
 2. **Weiter springen:** auf der Rampe und in der Luft `↓` halten – der Pod hebt die Nase und gleitet (über einer Lücke rund 15–25 % weiter, kostet etwas Tempo). Ein Sprung trägt bei vollem Tempo rund 90–125 m (knapp eine Sekunde in der Luft), mit Boost 100–160 m.
 3. **Schneller landen:** in der Luft `↑` halten – der Pod taucht ab (direkt an der Rampenkante gedrückt reicht das nur knapp über eine 50-m-Lücke). Am Boden drückt `↑` den Pod tiefer und gibt mehr Haftung.
@@ -133,6 +138,8 @@ Hauptmenü → **„Online"**. Bis zu vier Spieler fliegen dasselbe Rennen, jede
 
 ## Tageszeit & Wetter
 
+Am Tag ziehen unterschiedlich hohe Wolkenschichten durch den Himmel. In der Dämmerung leuchten Wolkenränder und der Dunst über dem Gelände. Nachts sind die Sterne feiner, der Mond hat eine sichtbare Lichtgrenze. Auf Aquilaris bleiben bei klarem Wetter glatte Bereiche zwischen langen Wellen; im Gewitter nehmen Windwellen, Regenringe und Gischt zu.
+
 Im Menü **Renneinstellungen** gibt es die Auswahlfelder „Tageszeit" und „Wetter". Sie wirken auf alle Strecken außer Oovo IV (Weltraum).
 
 | Tageszeit | Wirkung |
@@ -182,13 +189,21 @@ Dazu überall drei **Wetterverläufe**: „Aufziehendes Unwetter" (ruhig → hef
 
 **Piloten und Struktur:** Im Hangar öffnet **Pilot → Nahansicht** die animierte Fahreransicht. Mit der Maus drehen und zoomen; „Gesamtansicht“ führt zurück. Die Schadensvorschau zeigt beispielhafte Einschläge vorne und seitlich. Im Rennen hängt die Verformung von der Trefferposition, der Panzerung und dem Impuls ab. Die Reparatur richtet die Verkleidung allmählich zurück. Abgerissene Teile und gebrochene Streben bleiben bis zum Wiederaufbau nach einem Crash beschädigt. Manuelles Zurücksetzen repariert nicht.
 
-**Neu im Hangar:** Neue Profile starten mit dem **GPT-01** von Iri Kaan. Die beiden orange-weißen Kryoturbinen tragen blaue Lichtringe und freiliegende Kupferleitungen. **Silex V3** von Zenn Vael setzt mit drei offenen Induktionsschienen auf Höchstgeschwindigkeit. **Nautil IX** von Tala Ruun hat senkrechte Feldringe, viel Traktion und starke Luftbremsen. Alle drei haben eigene Cockpits, Schadensmodelle und Fernansichten. Gespeicherte Profile behalten ihren Racer.
+**Im Hangar:** Neue Profile starten mit dem **GPT-01** von Iri Kaan. Die beiden orange-weißen Kryoturbinen tragen blaue Lichtringe und freiliegende Kupferleitungen. **Silex V3** von Zenn Vael setzt mit drei offenen Induktionsschienen auf Höchstgeschwindigkeit. Gespeicherte Profile behalten ihren Racer.
+
+- **Quadra Lumber:** Vier frei schwebende Turbinen mit zwei gekreuzten Energiebrücken. Das starre Gestell ist entfernt. Die oberen Motoren bewegen sich gegenüber den unteren, die Kabel und Abgasstrahlen folgen ihnen.
+- **Nautil IX:** Zwei offene Antriebe mit freiliegenden Kolbenbänken, Schläuchen, Kupferleitungen und tiefen Leitkielen ersetzen die Seitenräder. Tala Ruun sitzt höher und sieht über die flachere Instrumententafel hinweg auf beide Antriebe.
+- **Alle Racer:** Tragflächen, Finnen und Bremsblätter laufen dünner aus. Die Seile enden in flachen Motorsätteln mit Klemmringen statt auf hohen Stützen.
 
 **Ebenfalls verfügbar:** Sena Rydes CODEX-01 ist ein anderer Racer als GPT-01. Auch Vesper K-6, Bastion R-4, Kestrel VX-9 und Vanta Rift bleiben im Hangar beider Spieler wählbar.
 
 **22 Podracer** (alle freigeschaltet, Tuning mit sichtbaren Tuning-Teilen, frei wählbare Style-Teile, 6 Lackiermuster, 3 Lackfinishes, 8 Vorlagen, individuelle Piloten-Spezies) · **17 Strecken: 9 Rundkurse, 8 Sprints** auf Tatooine, Ando Prime, Vulkanwelt, Dschungelmond, Aquilaris, Oovo IV, Kristallschluchten und Malastare · bis zu 10 Gegner (für jedes Rennen neu aus den 21 anderen Pods ausgelost) mit vorausschauender Korridor-KI und Düsen-Hitzeflimmern, 4 Schwierigkeitsstufen · 6 Kameras · **Splitscreen für zwei Spieler** (Tastatur + Gamepad oder zwei Gamepads, übereinander oder nebeneinander; braucht WebGPU).
 
 ## Landschaft & Atmosphäre
+
+**Kurven lesen:** An gut einsehbaren, scharfen Kurven laufen vier gelbe Pfeile auf der Außenseite in Richtung des Kurvenausgangs. Die Tafeln an Abzweigungen behalten ihre eigene Markierung.
+
+**Fahrbahn und Umgebung:** Flache Mulden, Rippen und eingelagertes Gestein wechseln mit Geröll am Rand. Auf dem Dschungelmond wachsen Fächerpalmen, Lianen und Unterholz unter großen Schirmkronen. Die Felsformationen unterscheiden sich je nach Welt. Industrielle Böden, Cockpitpolster und Carbon zeigen besonders bei Nacht weniger regelmäßige Raster.
 
 **Oberflächen:** Unter **Einstellungen → Grafik & Ton** die Option **Dynamik: Sand, Wasser, Lava** auf „Ein“ oder „Fein“ stellen und ein neues Rennen starten. Bei Wind entstehen kurze Wellen; die lange Dünung klingt nach einer Böe langsamer ab. Regen schlägt Ringe ins Wasser. Tief fliegende Triebwerke werfen bei hohem Tempo Gischt auf, Schaum und Tropfen treiben mit der Strömung weiter. In der Lava reißen Schollen auf, werden mitgeführt und erstarren beim Abkühlen. Im Splitscreen entfallen lokale Felder und der separate Seespiegel.
 
@@ -306,7 +321,7 @@ Dazu überall drei **Wetterverläufe**: „Aufziehendes Unwetter" (ruhig → hef
 
 ## Git: Stand und Sicherung
 
-**Arena mit 22 Racern:** Den Stand dieser Runde gibt es auf `01a279d0-a348-7f10-b551-298310457dbd_Codex-03`. Der Zweig enthält `arena` als Basis. Für die Wiederaufnahme nach einem Reset zuerst [STATE.md](STATE.md) und [HANDOFF.md](HANDOFF.md) lesen. [Änderungen und Tests](docs/verlauf/2026-12-15-arena-finale.md).
+**Aktueller Spielstand:** `01a279d0-a348-7f10-b551-298310457dbd_Codex-04`. Für die Wiederaufnahme nach einem Reset zuerst [STATE.md](STATE.md) und [HANDOFF.md](HANDOFF.md) lesen. [Änderungen und Tests](docs/verlauf/2026-12-16-fahrgefuehl-und-strecken.md).
 
 Alle Änderungen sind committet (Remote `origin` = `github.com/Cr0nFixXx/podracer`). Session 20 besteht aus zwei Teilen: **Strecken** (Branch `B`, per Pull Request #1 in `main`) und **Pods** (Branch `new_pods`, per Pull Request #2 in `main`). `main` enthält beide; die Weiterarbeit liegt im Zweig `dev`.
 

@@ -2,9 +2,15 @@
 // Env: ONLY=<substring> runs only the tests whose name contains it.
 import * as THREE from 'three';
 import { Chassis } from '../../src/game/softBody';
+import { turnGuides } from '../../src/game/turnGuides';
+import { bedHeight, canScatter, gritTile } from '../../src/game/roadBed';
+import { computeTexture } from '../../src/game/texCore';
+import { starAtlas } from '../../src/game/sky';
+import { emergentTree, fanPalmGeometry, outcropGeometry } from '../../src/game/decorGeo';
 import { softSkin } from '../../src/game/softSkin';
 import { pilotMotion } from '../../src/game/pilotMotion';
 import { RotorClock } from '../../src/game/rotor';
+import { seatCamera } from '../../src/game/playerView';
 import { DIFFICULTIES, PILOTS, PODS, STAT_KEYS, THEMES, TRACKS, type PodDef, type StatKey } from '../../src/game/data';
 import { makeTerrainField, terrainLeafMaker } from '../../src/game/terrain';
 import { engineHeat, envLabel, METHANE, resolveEnvironment, weatherOptionsFor, type TimeOfDay, type WeatherKind } from '../../src/game/environment';
@@ -13,11 +19,12 @@ import { SnowField, SNOW_CLEAR_PIECE, SNOW_CLEAR_ROCK, SNOW_FLOOR, SNOW_LEAD, SN
 import { borderRocks, ROCK_PROTRUDE, type BorderRock } from '../../src/game/borderRocks';
 import { LAVA_TEX, SURF, SURFACES, THEME_SURFACES, WORLD_GRIP, lensSpray, splashes, trackHasSurface, trackSplashes } from '../../src/game/surfaces';
 import { podLayout } from '../../src/game/podLayouts';
+import { foil } from '../../src/game/podKit';
 import { cockpitGeo } from '../../src/game/podCockpits';
 import { engineExtent, engineGeo } from '../../src/game/podParts';
 import { END_PLATE, RING, RING_CHORD, plateBevel } from '../../src/game/podEngines';
 import { podCollision, podEnvelope, COCKPIT_SWAY } from '../../src/game/podDesigns';
-import { assembleHero, assembleRival, segFor, skinPoint, visibleIndices, type BreakShow } from '../../src/game/podAssembly';
+import { assembleHero, assembleRival, bindExhaust, segFor, skinPoint, socketFrame, stackPhase, STACK_TRAVEL, visibleIndices, type BreakShow } from '../../src/game/podAssembly';
 import { pickRivals, rivalKit } from '../../src/game/roster';
 import { assignDevices, deviceLabel, splitLock, raceOver, soloSession, splitReady, splitSession, viewFov, viewRects, onlineSession, HUMAN_COLORS, SPLIT_GRACE } from '../../src/game/session';
 import { engineKit, kitKey, tuneTiers, NO_KIT } from '../../src/game/podKitParts';
@@ -25,7 +32,7 @@ import { Rooms, normCode, CODE_LEN, MAX_PLAYERS } from '../../server/rooms.mjs';
 import { ClockSync, SnapBuffer, F, FLAG, EXTRAP_MAX, MAX_FIELD, POD_FIELDS, SNAP_JUMP, allReady, buildGrid, cleanSeat, packPod, serverUrl, unpackPod, type Seat } from '../../src/net/protocol';
 import { ciRoster } from './roster';
 import { routeRun } from './routeRun';
-import { takesBranch } from '../../src/game/physics';
+import { takesBranch, boostThrust, spoolBoost, hoverPulse } from '../../src/game/physics';
 import { ALT_END, ALT_GRADE, ALT_SEP, LEGACY_WIDTHS, MINE_ROOF, TUBE_ROOF } from '../../src/game/trackBuilder';
 import { addAmbience, ambienceSpots, AMBIENCE, AMB_CLEAR, CONE_DOWN, CONE_GROW, CONE_H, CONE_MAX, CONE_OFF, CONE_R, CONE_SLOPE, CONE_SPARKS, CONE_STEP, CONE_UP, LAVA_NEAR, RIM_DEEP_LAVA, HUT_FLOOR, HUT_LIFT, BEACON_DOWN, BEACON_H, BEACON_OVER, BEACON_SLOPE, BEACON_STEP, BEACON_UP, BUOY_H, BUOY_R, SEA_DRY, SHROOM_SLOPE, CABIN_FLOOR, RIG_H, STELE_DOWN, STELE_H, STELE_OVER, STACK_FLAME, STACK_H, TANK_LEGS, TANK_R, VENT_DOWN, VENT_FLAME, VENT_H, VENT_OVER, VENT_SLOPE, VENT_STEP, VENT_UP, WISP_FLAME, WISP_STEP, WISP_OFF, WISP_SHORE, STELE_GLINTS, STELE_SLOPE, STELE_STEP, STELE_UP, SHROOM_SPORES, SHROOM_STEP, SHROOM_WIDE, type AmbItem, POLE_DOWN, POLE_H, POLE_OVER, POLE_ROCK, POLE_STEP, POLE_UP, CAMP_DOWN, CAMP_MAST, CAMP_UP, FIRE_UP, ITEM_DY, ITEM_SLOPE, LOOK_WALL, RIM_BACK, RIM_DEEP, RIM_LEAN, RIM_MAST, SKIRT, TRIPOD } from '../../src/game/ambience';
 import { addPrison, prisonSpots, newSearch, stepSearch, sweepPoint, CATCH, RIM_MAX, SEARCH_REACH, SPOT_R, TOWER_EDGE, TOWER_STEP, TOWER_TOP, type SearchState } from '../../src/game/prison';
@@ -42,10 +49,11 @@ import { SandField, SAND_DEPTH, SAND_RIM, SAND_SNAP, sandFromTracks, sandGrid, s
 import { LavaField, LAVA_HEIGHT } from '../../src/game/lavaField';
 import { bankPressure, SeaState } from '../../src/game/seaState';
 import { capillaryTile, crustTile } from '../../src/game/liquidDetail';
+import { liquidPlane } from '../../src/game/waterDeck';
 import { sandPressure } from '../../src/game/groundTracks';
 import { WakeLayer, WaveField, FOAM_LIFE, WAVE_DEPTH, WAVE_RANGE, WAVE_RIM, WAVE_SPEED, foamAfter, waveRim } from '../../src/game/waterField';
 import { ambientCount, snowFlakes, SNOW_CAP, SNOW_SIZE, Particles, DISC, PUFF, STREAK, MINE_MOTES, MOON_DUST_ROOM, MOON_WAKE_REACH, WHIRL_K, WHIRL_R, WHIRL_W, dustShade, mineMotes, moonDustRoom, moonWakeFar, readStyle, whirlOffset, whirlStyle } from '../../src/game/particles';
-import { DRIFT_GROUND, DRIFT_SNOW, DRIFT_TINT } from '../../src/game/terrainMaterial';
+import { DRIFT_GROUND, DRIFT_SNOW, DRIFT_TINT, STRATA } from '../../src/game/terrainMaterial';
 import { surfaceMaterial } from '../../src/game/materials';
 import { flyerGeometry, flyerPlan, flyerTotal, FLYERS_BEFORE } from '../../src/game/flyerGeo';
 import { addFlyers, flyerSpots } from '../../src/game/flyers';
@@ -182,7 +190,167 @@ test('Voltspire: its engines are mostly closed – painted outer skin covers at 
   const share = skin / (2 * Math.PI * s.R * s.L);
   ok(share >= 0.65, `outer skin covers ${(share * 100).toFixed(0)} % of the barrel`);
 });
+test('control cables: the entire first ring is pinned and the motor fitting sits low on its saddle', () => {
+  for (const p of PODS) {
+    const a = assembleHero(p, 28, PILOTS.find(q => q.id === p.pilotId)!.head);
+    const tags = a.cables.getAttribute('aLiv');
+    const positions = a.cables.getAttribute('position');
+    const rings: THREE.Vector3[][] = [[], []];
+    // Sample the actual collar vertices. A centre-only test misses the sleeve
+    // visibly rotating or changing diameter relative to its cockpit winch.
+    for (let i = 0; i < tags.count; i++) {
+      const bank = tags.getX(i);
+      const pt = new THREE.Vector3().fromBufferAttribute(positions, i);
+      if (pt.distanceTo(a.cableAnchors[bank]) > 0.1) continue;
+      eq(tags.getY(i), 0, `${p.id} first ring vertex ${i}`);
+      rings[bank].push(pt);
+    }
+    ok(rings.every(r => r.length >= 7), `${p.id}: missing ring`);
+    const body = new THREE.Group(), cockpit = new THREE.Group(), view = new THREE.Group();
+    body.add(cockpit); cockpit.add(view);
+    const cam = new THREE.PerspectiveCamera(79, 16/9, 0.8, 9500);
+    const resting = a.cableAnchors.map(anchor => anchor.clone().sub(a.eye).normalize());
+    seatCamera(cam, cockpit, a.eye);
+    for (const dir of resting) dir.applyQuaternion(cam.quaternion.clone().invert());
+    for (const steer of [-1, 0, 1]) for (const scale of [a.viewScale, 1]) {
+      body.position.set(-712, 86, 1804); body.rotation.set(0.19, steer * 1.35, steer * 0.71);
+      cockpit.position.set(steer * 1.9, -0.35, 0.9);
+      cockpit.rotation.set(0.063, 0, -0.266 * steer);
+      view.scale.setScalar(scale); view.position.copy(a.eye).multiplyScalar(1 - scale);
+      seatCamera(cam, cockpit, a.eye);
+      ok(cam.position.distanceTo(view.localToWorld(a.eye.clone())) < 1e-7, `${p.id}: moving eye`);
+      const mount = socketFrame(cockpit, view, new THREE.Matrix4());
+      for (const [i, anchor] of a.cableAnchors.entries()) {
+        const moved = anchor.clone().applyMatrix4(mount);
+        const world = body.localToWorld(moved);
+        ok(world.distanceTo(view.localToWorld(anchor.clone())) < 1e-6, `${p.id}: cable lost socket at ${steer}/${scale}`);
+        for (const pt of rings[i]) {
+          const rendered = body.localToWorld(pt.clone().applyMatrix4(mount));
+          const slip = rendered.distanceTo(view.localToWorld(pt.clone()));
+          ok(slip < 1e-6, `${p.id}: sleeve moved ${slip} m on side ${i} at ${steer}/${scale}`);
+        }
+        const dir = world.sub(cam.position).normalize().applyQuaternion(cam.quaternion.clone().invert());
+        ok(dir.distanceTo(resting[i]) < 1e-6, `${p.id}: socket moved in cockpit view at ${steer}/${scale}`);
+      }
+      // A rigidly magnified start must not bow the cable or reverse it toward the motor.
+      const eye = a.eye.clone().applyMatrix4(cockpit.matrix);
+      for (let j = 0; j < tags.count; j += 13) {
+        const w = tags.getY(j), pt = new THREE.Vector3().fromBufferAttribute(positions, j);
+        const motor = pt.clone(); motor.y += tags.getX(j) ? 0.5 : -0.3;
+        const expected = pt.clone().applyMatrix4(cockpit.matrix).lerp(motor, w).sub(eye).normalize();
+        const q = new THREE.Vector4(pt.x, pt.y, pt.z, 1).applyMatrix4(mount)
+          .lerp(new THREE.Vector4(motor.x, motor.y, motor.z, 1), w);
+        const ray = new THREE.Vector3(q.x, q.y, q.z).divideScalar(q.w).sub(eye).normalize();
+        ok(expected.distanceTo(ray) < 1e-6, `${p.id}: magnification distorted span at ${j}`);
+      }
+    }
+    for (const b of a.banks) for (const { geo } of b.engines) {
+      ok(geo.pylon.y < geo.top + 0.01, `${p.id}: socket must be enclosed, not above its housing`);
+    }
+    a.owned.forEach(g => g.dispose());
+  }
+});
+test('cockpit sight: Nautil IX keeps both winches and both drives in view at every detail level', () => {
+  const def = podById('nautil'), head = PILOTS.find(p => p.id === def.pilotId)!.head;
+  const material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+  for (const quality of [1, 2, 3]) {
+    const a = assembleHero(def, segFor(quality, false), head);
+    // Mirror the seat view: omit the hidden pilot and transparent glazing. Scale
+    // around the real eye so the near plane matches the game, not the showroom.
+    const frame = new THREE.Group();
+    frame.scale.setScalar(a.viewScale);
+    frame.position.copy(a.eye).multiplyScalar(1 - a.viewScale);
+    for (const [key, g] of a.cockpit) {
+      if (key === 'glass') continue;
+      g.setDrawRange(0, a.pilotStart.get(key) ?? Infinity);
+      const mesh = new THREE.Mesh(g, material); mesh.name = key; frame.add(mesh);
+    }
+    frame.updateMatrixWorld();
+    const camera = new THREE.PerspectiveCamera(79, 16 / 9, 0.8, 9500);
+    seatCamera(camera, new THREE.Group(), a.eye);
+    camera.updateMatrixWorld();
+    function visible(target: THREE.Vector3, label: string, clearance = 0) {
+      const ndc = target.clone().project(camera);
+      ok(Math.abs(ndc.x) < 1 && Math.abs(ndc.y) < 1 && ndc.z > -1, `${label} outside the view`);
+      const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(ndc.x, ndc.y), camera);
+      ray.near = camera.near / ray.ray.direction.dot(camera.getWorldDirection(new THREE.Vector3()));
+      ray.far = a.eye.distanceTo(target) - clearance;
+      const hit = ray.intersectObject(frame, true)[0];
+      ok(!hit, `quality ${quality}: ${label} obscured by ${hit?.object.name}`);
+    }
+    for (const bank of a.banks) for (const { index, off, geo } of bank.engines) {
+      for (const lift of [0, -0.22, 1.1]) {
+        const heave = new THREE.Vector3(0, lift, 0);
+        visible(a.exhaustLocal[index].clone().add(heave), `outlet ${index} at ${lift}`);
+        visible(geo.pylon.clone().add(off).add(bank.pivot).add(heave), `saddle ${index} at ${lift}`);
+      }
+      visible(frame.localToWorld(a.cableAnchors[index].clone()), `winch ${index}`, 0.23 * a.viewScale);
+    }
+    a.owned.forEach(g => g.dispose());
+  }
+  material.dispose();
+});
+test('airfoils: thin tip, thicker root and unchanged structural housings', () => {
+  const shape: [number, number][] = [[0,0],[1,0],[0.6,1],[0.3,1]];
+  const fin = foil(shape, 0.12), p = fin.attributes.position;
+  let tip = 0, root = 0;
+  for (let i=0; i<p.count; i++) {
+    if (p.getY(i)>0.95) tip = Math.max(tip, Math.abs(p.getZ(i)));
+    else root = Math.max(root, Math.abs(p.getZ(i)));
+  }
+  ok(root > 0.03 && root < 0.05 && tip < 0.65*root, 'sheet is thick or untapered');
+  const box = foil(shape,0.42,0); box.computeBoundingBox();
+  ok(Math.abs(box.boundingBox!.max.z - 0.21) < 1e-5, 'load bearing duct narrowed');
+  fin.dispose(); box.dispose();
+});
+test('exhaust: world position and jet axis follow both stacked banks through pitch, roll and LOD changes', () => {
+  const def = podById('bomquad');
+  for (const a of [assembleHero(def, 28, 'dome'), assembleRival(def, 14, 'dome', def.colors)]) {
+    const root = new THREE.Group(), body = new THREE.Group(), near = new THREE.Group();
+    root.add(body); body.add(near);
+    root.position.set(40, 3.1, -9); root.rotation.y = 1.37;
+    body.position.z = a.bodyZ; body.rotation.set(-0.28, 0, 1.15);
+    const banks = a.banks.map(b => {
+      const node = new THREE.Group(); near.add(node);
+      node.position.copy(b.pivot); node.position.y += b.side * 0.32;
+      node.rotation.set(0.17 * b.side, 0, 0.07);
+      return node;
+    });
+    const nozzle = bindExhaust(a, body, banks, near);
+    const at = new THREE.Vector3(), axis = new THREE.Vector3(), haze = new THREE.Vector3();
+    for (const t of [0.1, 0.8, 1.7]) for (let i = 0; i < 4; i++) {
+      const exit = a.exhaustLocal[i], bi = exit.x < 0 ? 0 : 1;
+      const b = a.banks[bi], local = exit.clone().sub(b.pivot);
+      if (i >= 2) local.y -= STACK_TRAVEL * stackPhase(b.side, t);
+      const expected = banks[bi].localToWorld(local.clone());
+      nozzle(i, t, at, axis);
+      ok(at.distanceTo(expected) < 1e-6, `engine ${i} exhaust detached at ${t}`);
+      nozzle(i, t, haze, undefined, 2.2);
+      local.z -= 2.2;
+      ok(haze.distanceTo(banks[bi].localToWorld(local)) < 1e-6 && haze.distanceTo(at.addScaledVector(axis, 2.2)) < 1e-6, 'jet axis missed heat haze');
+    }
+    near.visible = false;
+    nozzle(3, 2, at);
+    ok(at.distanceTo(body.localToWorld(a.exhaustLocal[3].clone())) < 1e-6, 'far LOD used a stale bank transform');
+    a.owned.forEach(g => g.dispose());
+  }
+});
 test('Quadra Lumber keeps its X: binders between different engine pairs stay separate meshes', () => {
+  const def = podById('bomquad');
+  const quad = assembleHero(def, 28, 'dome');
+  ok(!quad.layout.engineExtras && quad.layout.floatingStack, 'rigid struts between turbines');
+  for (const bank of quad.banks) for (const g of bank.buckets.values()) {
+    const dy = g.morphAttributes.position?.[0];
+    ok(dy && dy.count % 2 === 0, 'unmatched suspension halves');
+    eq(dy!.getY(0),0,'lower bank should follow steering');
+    ok(dy!.getY(dy!.count-1)<-0.14,'upper turbine has no independent travel');
+  }
+  eq(quad.cables.morphAttributes.position?.length, 2, 'left and right cable lifts');
+  for (const [i,g] of quad.binders.entries()) {
+    const delta = g.morphAttributes.position![0];
+    eq(delta.getY(i ? delta.count - 1 : 0), 0, 'lower end of arc moved');
+  }
+  quad.owned.forEach(g => g.dispose());
   const p = podById('bomquad'); eq(assembleHero(p, 28, 'dome').binders.length, 2); eq(assembleRival(p, 14, 'dome', p.colors).binders.length, 2);
 });
 test('Lyss Halo-9: the end plate of a ring segment stays inside the skin of the ring (a plain bar stood up to 4 cm proud at both edges)', () => {
@@ -910,6 +1078,169 @@ test('split: Gegner never draw a racer a human flies', () => {
 const TRACK_MEMO = new Map<string, TrackData>();
 /** A track, built once for the checks below (they leave it as they found it). */
 function trackOf(id: string) { let td = TRACK_MEMO.get(id); if (!td) { td = buildTrack(TRACKS.find(t => t.id === id)!); TRACK_MEMO.set(id, td); } return td; }
+
+test('curve lights: both directions face approaching traffic, outside the racing line on all tracks', () => {
+  const directions = new Set<number>();
+  for (const def of TRACKS) {
+    const td = trackOf(def.id), signs = turnGuides(td, () => true);
+    ok(signs.some(p => p.path === 0), `${def.id}: no guides on the main course`);
+    const last = new Map<number, number>();
+    for (const p of signs) {
+      const s = td.paths[p.path].samples[p.idx];
+      directions.add(p.turn);
+      ok(p.turn * s.curv > 0, `${def.id}: chevrons point the wrong way`);
+      ok(Math.sin(p.yaw) * s.tx + Math.cos(p.yaw) * s.tz < -0.52, 'board faces away');
+      ok(Math.cos(p.yaw) * s.rx - Math.sin(p.yaw) * s.rz > 0.52, 'face has mirrored horizontal axis');
+      ok(((p.x-s.x)*s.rx + (p.z-s.z)*s.rz)*p.turn <= -s.hw-4.5, 'board over the lane');
+      ok(!(s.openL || s.openR || s.roof || s.zeroG || s.gap || s.ramp || s.lake || s.underpass), 'board in a protected area');
+      ok(p.idx - (last.get(p.path) ?? -100) >= 17, 'guides too close together');
+      last.set(p.path,p.idx);
+    }
+  }
+  eq(directions.size, 2);
+  eq(turnGuides(trackOf('boonta'), () => false).length, 0, 'blocked by neighbouring route');
+});
+
+test('night sky: sparse subpixel stars, continuous mip filtering and a bounded shared atlas', () => {
+  const sky = starAtlas();
+  ok(sky === starAtlas() && sky.generateMipmaps && sky.minFilter === THREE.LinearMipmapLinearFilter);
+  const data = sky.image.data as Uint8Array, pixels = sky.image.width * sky.image.height;
+  const stride = data.length/pixels;
+  let bright = 0, faint = 0;
+  for (let i = 0; i < data.length; i += stride) {
+    const light = data[i] + data[i+1];
+    if (light > 40) bright++; else if (light > 2) faint++;
+  }
+  ok(faint > bright && bright > 1200 && bright < pixels*0.002, `${bright} large highlights of ${pixels}`);
+  ok(data.byteLength < 10*1024*1024, 'oversized sky texture');
+});
+test('night materials: industrial plates have staggered joints, not a square grid of recesses', () => {
+  const size = 256;
+  for (const kind of ['oovoRoad','cityRoad','metal'] as const) {
+    const { rh } = computeTexture(kind, THEMES.oovo.palette.road, size, 11);
+    // A continuous row of deep grooves gives a black line every 1/8 tile.
+    for (let row = 0; row < size; row++) {
+      let groove = 0;
+      for (let x = 24; x < size-24; x++) if (rh[4*(row*size+x)] < 115) groove++;
+      ok(groove < size*0.39, `${kind}: ${groove} deep texels in row ${row}`);
+    }
+  }
+});
+test('night materials: Oovo wall light is confined to service strips, not glowing cells', () => {
+  const { em } = computeTexture('oovoWall', THEMES.oovo.palette.wall, 256, 22);
+  let lit = 0, activeRows = 0;
+  for (let y = 0; y < 256; y++) {
+    let count = 0;
+    for (let x = 0; x < 256; x++) if (em![(y*256+x)*4+2] > 13) count++;
+    if (count) activeRows++;
+    lit += count;
+  }
+  ok(lit > 120 && activeRows < 24, `${lit} lights across ${activeRows} rows`);
+});
+
+test('geology: each world has rooted, distinct rock beds with matching distant silhouettes', () => {
+  const silhouettes = new Set<string>();
+  for (const theme of Object.keys(THEMES)) {
+    for (const seed of [47, 112]) {
+      const a = outcropGeometry(theme, seed), b = outcropGeometry(theme, seed, true);
+      for (const g of [a,b]) {
+        const p = g.attributes.position;
+        ok(p.count / 3 <= (g === a ? 720 : 180), `${theme}: rock budget`);
+        for (const key of ['normal','uv','color']) {
+          const attr = g.getAttribute(key);
+          ok(attr.count === p.count && attr.array.every(Number.isFinite), `${theme}: invalid ${key}`);
+        }
+        for (let i = 0; i < p.count; i++) {
+          ok(Math.hypot(p.getX(i), p.getZ(i)) < 1.5, `${theme}: outside placement footprint`);
+          ok(g.attributes.normal.getX(i)**2 + g.attributes.normal.getY(i)**2 + g.attributes.normal.getZ(i)**2 > 0.98,
+            `${theme}: degenerate facet ${i}`);
+        }
+        g.computeBoundingBox();
+        ok(g.boundingBox!.min.y < -0.1 && g.boundingBox!.max.y > 0.49, `${theme}: not seated`);
+      }
+      ok(Math.abs(a.boundingBox!.max.y - b.boundingBox!.max.y) < 0.065, `${theme}: LOD height jump`);
+      const repeat = outcropGeometry(theme, seed);
+      eq(Array.from(a.attributes.position.array), Array.from(repeat.attributes.position.array));
+      if (seed === 47) silhouettes.add(Array.from(a.attributes.position.array.slice(0,96)).join(','));
+      a.dispose(); b.dispose(); repeat.dispose();
+    }
+    ok(STRATA[theme], `${theme}: missing mineral layers`);
+  }
+  eq(silhouettes.size, Object.keys(THEMES).length, 'distinct regional forms');
+});
+test('groves: giant trees have layered crowns inside their reserved footprint without moving the ruins', () => {
+  for (const height of [132, 161, 194]) {
+    let draws = 0;
+    const tree = emergentTree(height, () => (Math.sin(++draws * height) + 1) * 0.5);
+    eq(draws, 42, 'landmark random stream changed');
+    const p = tree.attributes.position, color = tree.attributes.color;
+    let lower = 0, upper = 0, root = false;
+    for (let i = 0; i < p.count; i++) {
+      const r = Math.hypot(p.getX(i), p.getZ(i)), h = p.getY(i);
+      ok(Number.isFinite(h) && r <= 82, 'outside landmark footprint');
+      if (h < 0 && r > 20) root = true;
+      if (r < 23 || color.getY(i) < color.getX(i) * 1.3) continue;
+      if (h < height * 0.73) lower++;
+      if (h > height * 0.93) upper++;
+    }
+    ok(root && lower > 20 && upper > 20, 'missing root, lower tier or upper crown');
+    ok(p.count / 3 <= 2264, 'more triangles than the former landmark');
+    tree.dispose();
+  }
+});
+test('groves: folded palm crowns and their distance twins stay rooted, bounded and deterministic', () => {
+  for (const seed of [83, 139]) {
+    const tree = fanPalmGeometry(seed), twin = fanPalmGeometry(seed,true), copy = fanPalmGeometry(seed);
+    const inspect = (g: THREE.BufferGeometry) => {
+      const p = g.attributes.position;
+      eq(g.attributes.color.count,p.count); eq(g.attributes.uv.count,p.count);
+      let top = 0, radius = 0, root = 0;
+      for (let i=0; i<p.count; i++) {
+        top = Math.max(top,p.getY(i)); root = Math.min(root,p.getY(i));
+        radius = Math.max(radius,Math.hypot(p.getX(i),p.getZ(i)));
+      }
+      ok(top > 9 && root < -0.3 && radius < 6.8, `${seed}: ${top} high, ${root} root, ${radius} wide`);
+      return top;
+    };
+    ok(Math.abs(inspect(tree)-inspect(twin)) < 0.7, 'canopy jumps when changing LOD');
+    ok(tree.attributes.position.count/3 < 580 && twin.attributes.position.count < tree.attributes.position.count*0.48);
+    eq(Array.from(tree.attributes.position.array),Array.from(copy.attributes.position.array));
+    for (const g of [tree,twin,copy]) g.dispose();
+  }
+});
+test('road bed: bounded relief and debris stop at protected course features and road seams', () => {
+  const natural = { ...trackOf('jungle').main.samples[0], hw: 24, s: 123, lvl: 0, surf: SURF.soil,
+    gap: false, ramp: 0, openL: false, openR: false, roof: 0, lake: false, bridge: false, zeroG: false, underpass: false };
+  ok(canScatter(natural));
+  for (const k of ['gap','ramp','openL','openR','roof','tun','lake','bridge','zeroG','underpass','lvl']) {
+    const s = { ...natural, [k]: 1 };
+    eq(bedHeight(s,41,217,7), 0, k); ok(!canScatter(s), k);
+  }
+  for (const surf of [SURF.deck,SURF.powder,SURF.ice,SURF.icelake,SURF.water,SURF.methane,SURF.lavalake]) {
+    const s = { ...natural, surf };
+    eq(bedHeight(s,41,217,7), 0, `surface ${surf}`); ok(!canScatter(s));
+  }
+  let lo = 0, hi = 0;
+  for (let j=0;j<800;j++) {
+    const h = bedHeight(natural,123.45,j,7);
+    lo = Math.min(h,lo); hi = Math.max(h,hi);
+    eq(bedHeight(natural,123.45,j,j%2 ? -24 : 24),0,'edge moved');
+  }
+  ok(hi <= 0.06 && lo >= -0.18 && hi-lo > 0.14, `bed range ${lo}..${hi}`);
+});
+test('road bed: granular relief tile wraps without a slope seam or DC tilt', () => {
+  const n = 256, bytes = gritTile(n);
+  for (let axis=0; axis<2; axis++) {
+    let sum=0, change=0, seam=0;
+    for(let i=0; i<n*n; i++) {
+      const at = axis ? i+n : (i%n === n-1 ? i-n+1 : i+1);
+      const d = Math.abs(bytes[4*i+axis]-bytes[4*(at%(n*n))+axis]);
+      if (axis ? at>=n*n : i%n === n-1) seam+=d;
+      sum += bytes[4*i+axis]; change+=d;
+    }
+    ok(Math.abs(sum/(n*n)-128)<1.5 && change>n*n && seam*n < change*2.25, `axis ${axis}, ${seam*n/change}`);
+  }
+});
 /** The corners of a pod's hull in the world, worked out the way its MODEL is drawn (podModel: group → body → engine banks / cockpit
  *  group, three.js matrices) – on purpose not with physics' own `hullWorld`. Returns x, y, z triples (overwritten by the next call). */
 const RIG = (() => { const group = new THREE.Group(), body = new THREE.Group(), bankL = new THREE.Group(), bankR = new THREE.Group(), ck = new THREE.Group(); group.add(body); body.add(bankL, bankR, ck); return { group, body, bankL, bankR, ck, v: new THREE.Vector3(), out: new Float32Array(3 * 512) }; })();
@@ -1425,6 +1756,30 @@ test('clipOutside: a square cut by a plane keeps exactly the half outside, witho
 // ---- climate and weather change the boost (2026-11-22, user decision: only the engine heat, ±10–25 %, Gegner too) ----
 /** The engine-heat factor of a world at a time of day and a weather (1 = neutral, below 1 = the engines stay cooler). */
 const envHeat = (theme: string, tod: TimeOfDay, wx: WeatherKind) => resolveEnvironment(THEMES[theme], tod, wx).fx.heat;
+test('suspension: boost pressure ramps smoothly at different tick rates and decays on release', () => {
+  for (const fps of [30,60,120]) {
+    let k = 0;
+    for (let i=0;i<fps/2;i++) {
+      const next = spoolBoost(k,true,1/fps);
+      ok(next>k && next<=1 && next-k<0.24); k=next;
+    }
+    ok(boostThrust({boostSpool:k,boosting:true})>0.996);
+    k=spoolBoost(k,false,0.1);
+    const residual=boostThrust({boostSpool:k,boosting:false});
+    ok(residual>0.5 && residual<0.7, 'discontinuous release');
+    ok(spoolBoost(k,false,0.9)<0.005);
+  }
+});
+test('suspension: uneven ground modulates hover without uncontrolled lift or camera noise', () => {
+  let hi=0,lo=0;
+  for(let i=0;i<600;i++) {
+    const v=hoverPulse(i/60,0,i*1.33,i*0.4,120,0.72);
+    hi=Math.max(hi,v); lo=Math.min(lo,v);
+    ok(Math.abs(v)<0.34);
+    eq(hoverPulse(i,0,0,0,0,0.5),hoverPulse(i,0,80,-93,0,1));
+  }
+  ok(hi-lo>0.32);
+});
 test('boost climate: rain, storm, snow and the night cool the engines; a dust or ash storm heats them', () => {
   const dayClear = envHeat('jungle', 'day', 'clear');
   ok(envHeat('jungle', 'day', 'rain') < dayClear - 0.05, `jungle rain ${envHeat('jungle', 'day', 'rain')} against clear ${dayClear}`);
@@ -2521,6 +2876,22 @@ test('water: a pod close over a lake presses the water under both engine banks �
   eq(SURFACES.filter(s => splashes(s)).map(s => s.id).sort(), ['methane', 'mirror', 'swamp', 'water'], 'surfaces whose water is pressed:');
 });
 
+test('water: sea and displaced sheet transform the same world-space swell normal into view space', () => {
+  const mat = new GPU3.MeshBasicMaterial(), mesh = liquidPlane(1100, 600, mat);
+  mesh.position.set(-680, -24.9, 1814); mesh.updateMatrixWorld();
+  const camera = new GPU3.PerspectiveCamera();
+  camera.position.set(-674, -18, 1803); camera.lookAt(mesh.position); camera.updateMatrixWorld();
+  const view = camera.matrixWorldInverse;
+  const modelView = new GPU3.Matrix4().multiplyMatrices(view, mesh.matrixWorld);
+  for (const normal of [new GPU3.Vector3(0, 1, 0), new GPU3.Vector3(0.17, 1, -0.21).normalize()]) {
+    const dot = normal.clone().transformDirection(view).dot(normal.clone().transformDirection(modelView));
+    ok(dot > 0.999999, `double rotation at the edge of the wave grid: dot=${dot}`);
+  }
+  mesh.geometry.computeBoundingBox();
+  const span = mesh.geometry.boundingBox!.getSize(new GPU3.Vector3());
+  ok(span.y < 1e-6 && span.x === 1100 && span.z === 600, 'sea geometry not horizontal');
+  mesh.geometry.dispose(); mat.dispose();
+});
 test('water: the filtered liquid tile has unbiased slopes and bubble walls, not a snow normal', () => {
   const n = 256, tile = capillaryTile(n);
   let along = 0, across = 0, walls = 0, water = 0;
@@ -2533,6 +2904,20 @@ test('water: the filtered liquid tile has unbiased slopes and bubble walls, not 
   ok(walls > n*n*0.04 && water > n*n*0.37, 'foam is not cellular');
 });
 
+test('water: capillary slopes have no high-frequency lattice, including across the wrap seam', () => {
+  const n = 256, tex = capillaryTile(n);
+  for (const c of [0, 1]) {
+    let variance = 0, edges = 0;
+    for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+      const at = (i: number, j: number) => tex[((j % n) * n + i % n) * 4 + c];
+      const v = at(x, y);
+      variance += (v - 128) ** 2;
+      edges += (v - at(x + 1, y)) ** 2 + (v - at(x, y + 1)) ** 2;
+    }
+    ok(variance > n*n*64, 'capillary slopes lost all relief');
+    ok(edges < 0.085 * variance, `unresolved slopes: ${edges / variance}`);
+  }
+});
 test('water: swell lags gusts; pressure tracks bank height, speed and boost', () => {
   const sea = new SeaState(); sea.update(0,0.15,0,0);
   const start = sea.swell;
@@ -2540,9 +2925,10 @@ test('water: swell lags gusts; pressure tracks bank height, speed and boost', ()
   ok(sea.wind > 0.8 && sea.rain > 0.8 && sea.swell > start && sea.swell < 1.25, 'different response times');
   const peak = sea.swell, d = sea.travel;
   sea.update(0.2,0,0,0); ok(sea.swell > 0.93*peak && sea.travel > d, 'swell persists after wind falls');
-  const base = bankPressure(100,0,false);
-  ok(bankPressure(100,0,true)>base && bankPressure(20,0,false)<base && bankPressure(100,1.2,false)<base, 'bank footprint');
-  eq(bankPressure(120,2.5,true),0);
+  const base = bankPressure(100,0,0);
+  ok(bankPressure(100,0,1)>base && bankPressure(20,0,0)<base && bankPressure(100,1.2,0)<base, 'bank footprint');
+  eq(bankPressure(120,2.5,1),0);
+  ok(Math.abs(bankPressure(100,0,0.5) - base*1.075) < 1e-8, 'half pressure in the wake');
 });
 
 test('water: wind transports a wake downwind and rain creates bounded waves without a racer', () => {
@@ -2632,9 +3018,10 @@ test('melt: both banks stir a lava lake, not the air, a wreck or ordinary water'
   eq(flyWake(new WakeLayer('lava'), field, sea, 'aurora', j, 50), 0);
 });
 test('sand: engine speed, boost and lift modulate furrow depth', () => {
-  const fast = sandPressure(100, 0, false);
-  ok(fast > sandPressure(22, 0, false) && fast > sandPressure(100, 1, false), 'hover and height');
-  ok(sandPressure(100, 0, true) > fast && fast === 1, 'boost vs cruising');
+  const fast = sandPressure(100, 0, 0);
+  ok(fast > sandPressure(22, 0, 0) && fast > sandPressure(100, 1, 0), 'hover and height');
+  ok(sandPressure(100, 0, 1) > fast && fast === 1, 'boost vs cruising');
+  eq(sandPressure(100, 0, 0.5), 1.115, 'half pressure on sand');
 });
 test('finer snow: „Niedrig" keeps its count of flakes, the other presets get two to four times as many – rain, dust and embers are unchanged', () => {
   const old = (amount: number, dense: number) => Math.max(1, Math.min(4200, Math.floor(1500 * amount * dense)));
@@ -4247,6 +4634,25 @@ const dustRecords = (P: Particles, fn: () => void): DustRec[] => {
   return out;
 };
 const DUST_P = new GPU3.Vector3(10, 2, -5), DUST_V = new GPU3.Vector3(0, 0, 120), DUST_C = new GPU3.Color('#8a8c92');
+test('afterburner: the core fades with pressure and cannot keep firing on a tiny residual', () => {
+  const pool = new Particles(1, 0, 1), jet = pool.add, back = new GPU3.Vector3(0, 0, -1);
+  const random = Math.random;
+  const sample = (pressure: number) => {
+    const start = jet.head;
+    pool.exhaust(DUST_P, back, DUST_V, DUST_C, 1, pressure);
+    for (let i = start; i < jet.head; i++) {
+      if (jet.aC0.getX(i) > 2) return { alpha: jet.aC0.getW(i), width: jet.aMisc.getX(i), life: jet.aVel.getW(i) };
+    }
+  };
+  try {
+    Math.random = () => 0.21;
+    const residual = boostThrust({ boosting: false, boostSpool: spoolBoost(1, false, 1) });
+    ok(residual > 0 && !sample(residual), 'white core is still firing one second after release');
+    const mid = sample(0.5), full = sample(1);
+    ok(mid && full && mid.alpha < full.alpha && mid.width < full.width && mid.life < full.life, 'partial pressure must not emit a full jet');
+    ok(!sample(0), 'closed valve');
+  } finally { Math.random = random; pool.dispose(); }
+});
 test('water: bow spray separates sheets, mist and ballistic droplets on each side', () => {
   const pool = new Particles(1,0,1);
   const records = (side: number, load: number) => dustRecords(pool, () => {
@@ -4256,6 +4662,9 @@ test('water: bow spray separates sheets, mist and ballistic droplets on each sid
   for (const side of [-1,1]) {
     const all = records(side,1);
     ok(all.some(r => r.s1 > 3 && r.drag > 2 && r.style === PUFF), 'mist');
+    const sheets = all.filter(r => r.s1 > 0.5 && r.grav > 9);
+    ok(sheets.length > 10 && sheets.every(r => r.a < 0.4 && r.s1 < 1.65), 'dense spray expands into opaque discs');
+    ok(all.every(r => r.s1 < 3 || r.a < 0.12), 'mist hides the wake');
     const drops = all.filter(r=>r.style===STREAK);
     ok(drops.length > 16 && drops.every(r=>r.grav>9 && r.vy>0 && r.s1<0.18), 'water falls back');
     ok(all.every(r=>r.vx*side>0 && r.vz>0), 'outward sheet and forward entrainment');

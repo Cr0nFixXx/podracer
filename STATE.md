@@ -1,8 +1,280 @@
 # Arbeitsstand: Arena / Codex
 
 Basis: `arena` bei `28ef4363a2cd65598a853a230207f0a635fafc5d`.
-Arbeitszweig: `01a279d0-a348-7f10-b551-298310457dbd_Codex-03`.
+Arbeitszweig: `01a279d0-a348-7f10-b551-298310457dbd_Codex-04`.
 Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
+
+## Aktueller Auftrag: Fahrgefuehl, Strecken und Modelle
+
+**Abgeschlossen am 2026-12-16.** [Aenderungen, Messungen und Grenzen](docs/verlauf/2026-12-16-fahrgefuehl-und-strecken.md). Letzte Codeaenderung `ded4eea`. Gepruefte Zwischenstaende `c6dab95` und `9a3e08c` auf GitHub bestaetigt. Der Abschlusscommit enthaelt nur Dokumentation.
+
+1. Nach einem Reset die Spitze von `01a279d0-a348-7f10-b551-298310457dbd_Codex-04` mit `git ls-remote` pruefen. Nicht den alten Stand von `_Codex-03` oder `arena` neu einspielen.
+2. `HANDOFF.md` und den Abschlussbericht lesen. Zum Wiederaufbau `npm ci`, `npm run build:web`, `npm run build`, `npm run check`. Browser-Harness: `npm run harness:build`.
+3. Offen sind manuelle Geraeteproben in `TODO.md`, keine weiteren Codeaufgaben aus diesem Auftrag. Bei Folgeauftraegen weiter zuerst hier dokumentieren, dann committen, pushen und die entfernte SHA pruefen.
+
+## Chronologische Sicherungen (neueste zuerst)
+
+Die folgenden Eintraege beschreiben Zwischenstaende. Ihr damaliger naechster Schritt ist durch den Abschluss oben abgeloest.
+
+### Freigabepruefung
+
+- GitHub hat `c6dab95` bestaetigt. `npm run check` auf der letzten Codefassung `ded4eea`: Typen, alle 310 Unit-Checks, alle 22 Pod-Audits, 17 Streckensimulationen und Relay inkl. HTTP 200 bestanden. Beide Builds und der Start von `dist/index.html` im Offline-Browser sind gruen.
+- Web-Build bei 1280 x 720: neues Profil GPT-01, alle 22 Racer vorhanden. Wechsel zu Quadra Lumber und Nautil IX, 12 Optionen je Steckplatz. Orbit, Visier, Kuehlrohre und Opal (11:9:10, Glas 11) am Nautil nach Neuladen erhalten. Dschungelfluss-Sprint im Rennmenue gewaehlt.
+- WebGL2 auf Dschungelfluss, `p198_0_4.5_30`: 13 Links- und 27 Rechtstafeln, 2785 Geroell- und 3107 Unterwuchsinstanzen in der Szene bei reduzierter Detailstufe. Pfeilphasen mit 0,54 s Abstand im Bild verglichen. WebGPU Aquilaris mit GPT-01 im Gewitter, 135 m/s und Druck 0,995. Keine Shaderfehler.
+- Alle technischen Teilaufgaben abgeschlossen. Verbleibend: Abschlussdoku, Commit und Push mit SHA-Vergleich. Kein Merge nach `arena`.
+
+### Schlussfahrt und Builds von `ded4eea`
+
+- `git ls-remote` bestaetigt `ded4eea`. Endfassung der Huelsen und Seile mit dem vorherigen Bild verglichen. Auch GPT-01 bei Nacht auf Boonta mit 96 Fahrschritten und Wechsel zwischen Verfolger und Cockpit ohne Shaderfehler. In allen drei Fahrproben Augenversatz 0, Achsenabweichung < 1e-12. Bei der beschleunigten Quadra auf Aquilaris nach 0,7 s Boost Druck 0,995; Abfall nach dem Loslassen auf 0,571 nach 0,1 s. Ruhige offene Wasserflaeche und getrennte Triebwerke kontrolliert.
+- Dschungelfluss: Kurvenpfeile an der Aussenseite, wechselndes Bodenprofil, Bewuchs und gestaffelte Kronen in der Tagprobe unter WebGPU kontrolliert. Boonta nachts mit Leuchtsignalen, Sternen und Gestein sowie Wasser auf Aquilaris unter WebGL2. Reduzierte Testeinstellungen, keine Hardware-FPS.
+- `npm run build:web` (89 Dateien, 20 035 028 Bytes) und `npm run build` (25 915 098 Bytes) bestanden. Noch das Endergebnis von `npm run check`, Profil- und Offlineprobe, Vergleich der Leuchtrichtung und Gewitterbild kontrollieren. Dann die uebrige Doku zusammenfuehren und den Endstand pushen.
+
+### Huelsen im Sitzrahmen
+
+- Vorheriger Stand `dc8a647` auf GitHub bestaetigt. Den Kabeltest um die tatsaechlichen Punkte des linken und rechten Anschlussrings erweitert. Zuerst rot am Aurora mit 0,130574 m Abweichung bei Lenkeinschlag und Innenansicht mit Faktor 3,2. Der Mittelpunkt allein war kein ausreichender Test.
+- `socketFrame` kombiniert Cockpitbewegung und vergroesserte Sitzansicht. Die Materialposition interpoliert in homogenen Koordinaten zum unvergroesserten Motoranschluss. Damit rotieren Huelse und Kabelrand mit der Winde, ohne den freien Seilverlauf durch die Ansichtsvergroesserung zu verziehen. Gewicht 0 ueber die gesamte Huelse, Gewicht 1 am Motorsattel. Keine zusaetzlichen Meshes, kein Absenken der Kamera-Nahgrenze.
+- Typpruefung, neuer Kabeltest, Harness und `git diff --check` gruen. Separate Messung an 936 Posen (156 Hauptseile, drei Lenkstellungen, je zwei Ansichten) mit weniger als 1e-12 m Rechenabweichung. 96 Fahrschritte mit Lenk- und Kamerawechseln je Probe, Augenversatz 0: Quadra Lumber auf Aquilaris unter WebGL2 und Nautil IX auf dem Dschungelfluss unter WebGPU. Keine Shaderfehler.
+- Weiter mit den letzten Bild- und Produktionspruefungen und der Doku. Keine aelteren Zweige neu einspielen.
+
+### Endkontrolle des GitHub-Stands `56cf53c`
+
+- Die ausgelieferte Arbeitskopie ohne Git-Daten entsprach `43bedc2`. Unveraenderte Quellen vor der Wiederherstellung verglichen, dann den eigenen Zweig `_Codex-04` aus GitHub geladen. `git ls-remote` bestaetigt `56cf53c`. Alle bisherigen Codeaenderungen bis `2517e21` darin enthalten. `HANDOFF.md`, dieses Arbeitsprotokoll und Fachregeln gelesen.
+- Vor neuen Aenderungen: `npm run harness:build`, `npm run check` mit 310 Unit-Checks, 22 Racer-Audits, 17 Strecken und Relay (HTTP 200) gruen. Die Werksbilder zeigen vier getrennte Quadra-Motoren und die offenen Nautil-Baenke. Die Endgewichte der 156 Hauptseile ueber alle drei Spielerdetailstufen sind korrekt.
+- Restfehler in der Kabelprobe: der Mittelpunkt der Aufnahme stimmt, aber die Huelse wird nur verschoben. Die Punkte des ersten Seilrings weichen bei Drehung und Vergroesserung in der Sitzansicht bis zu 0,131 m vom zugehoerigen Cockpitrahmen ab. Naechster Schritt: Ring selbst einschliesslich Drehung und Ansichtsskalierung festhalten, im Spiel testen und dokumentieren. Dann Abschlussdoku und letzter Push.
+
+### Wiederaufnahme am letzten GitHub-Stand `a213487`
+
+- Der ausgelieferte Stand ohne `.git` stimmte mit dem Baum von `43bedc2` ueberein. Vor dem Wechsel gegen diesen Baum geprueft: keine lokalen Aenderungen und keine zusaetzlichen Quelldateien. PR #8 ist bereits in `d7d7822` enthalten. Der eingerichtete Folgebranch `_Codex-04` auf GitHub ist neuer. Arbeitsbaum und Git-Historie auf `a213487` zurueckgeholt, `git ls-remote` und `git status -sb` bestaetigen denselben Stand. `arena` bleibt unberuehrt.
+- `HANDOFF.md`, Fachregeln und die bestehenden Sicherungen geprueft. Code fuer Winden, Motorsaettel und Sitzkamera, Material- und Wasserfilter, Quadra und Nautil, Federung und Schubrampe sowie das Strecken- und Himmelspaket vorhanden. Harness neu gebaut, Werksbilder von GPT-01, Quadra und Nautil geprueft. Keine bereits vorhandene Aenderung neu eingebaut.
+- Weiter mit erneuter Verifikation der auf GitHub vorhandenen Fassung und ausstehender Abschlussdokumentation. Aeltere Punkte unterhalb dieser Notiz sind chronologische Sicherungen, keine neuen Teilaufgaben.
+
+### Gesamtpruefung von 2517e21
+
+- Letzte Codeaenderung `2517e21` auf GitHub verifiziert. `npm run build:web` (89 Dateien, 20 035 064 Bytes), `npm run build` (25 915 131 Bytes) und `npm run check` mit Exit 0. 310 Unit-Checks, Typen, Audit aller 22 Racer, alle 17 Strecken und Relay mit HTTP 200 bestanden.
+- Web-Build in Chromium (1365 x 768): frisches Profil mit GPT-01, Hangarwechsel zu Quadra und Nautil, Teile 9/10/11 mit Kanzel 10 nach Neuladen identisch, Rennen mit Dschungelfluss-Sprint und Startkamera Cockpit eingestellt. `dist/index.html` auch offline gestartet. Keine Browserfehler in diesen Proben. Keine Bildzeiten auf einer Hardware-GPU gemessen.
+- Offen nur noch die Abschlussdokumentation und der verifizierte letzte Push. Keine weiteren Aenderungen an der getesteten Spiellogik geplant.
+
+### Kronen ueber dem Waldsaum
+
+- GitHub `29d6dc7` bestaetigt. Die sehr runden, nahezu glatten Kronen der Dschungel-Landmarken sind jetzt gestaffelte Schirme an einem gekruemmten, gerippten Stamm mit Brettwurzeln, neun verzweigten Aesten und Farbverlauf. Die bisherigen Standort- und Hoehenregeln sowie 42 Zufallsabrufe je Baum bleiben erhalten, damit sich nachfolgende Ruinen und Tiere nicht verschieben.
+- Der neue Test stoppte den ersten Entwurf bei 2330 Dreiecken. Jetzt 2176 statt vormals 2264, eine statt zwei Materialgruppen. 110 zusaetzlich vermessene Baeume: groesster Radius 72,17 m bei 82 m reservierter Flaeche. Beide Baumtests, Geologie, Typen, Harness und Diff-Check gruen. WebGL2-Vorher/Nachher bei `p198_0_4.5_30` auf dem Dschungelfluss geprueft.
+- Nur noch Abschlusspruefung, beide Builds, komplette Doku und verifizierter letzter Push. Die frueheren Zwischenstaende sind historisch.
+
+### Kontrollfahrten ab bfcc315
+
+- `bfcc315` auf GitHub bestaetigt. Im aktuellen Harness (800 x 450, Renderfaktor 0,82) auf Aquilaris die Quadra Lumber bei klarem Wetter mit WebGL2 und den Nautil IX im Gewitter mit WebGPU geprueft. Auf beiden nach 0,7 s Boost Druck 0,995. Die Wellen sind zusammenhaengend, die Gischt bleibt auf die Fahrspur beschraenkt. Bei langsamer Fahrt sind alle vier Quadra-Triebwerke einzeln zu sehen. Keine Shaderfehler.
+- WebGPU-Nachtfahrt auf Boonta mit Quadra in Sitzansicht, 96 Lenkschritte samt Kamerawechsel: Versatz am Auge 0, Achsenabweichung < 1e-12. Querstreben fehlen, beide Blitzboegen bleiben getrennt. Geprueft: Profil-, Quadra-, Federungs-, Nachbrenner- und Auslass-Tests. In einer 60-Hz-Probe erreicht der Schub nach 0,1 s 55 Prozent, nach 0,3 s 97 Prozent. Beim Abschalten aus Volllast verbleiben 61 bzw. 9 Prozent.
+- Dschungelfluss tagsueber (WebGL2, GPT-01) bei `p198_0_4.5_30` und `chase_293_0_72`: Leuchttafeln, Steine und Waldsaum sichtbar. Ueber dem Wald steht noch ein auffaellig kugelfoermiger Riesenbaum mit geradem Stamm. Diesen Landmarken-Typ ueberarbeiten, dann Abschlusspruefung, Doku und letzter Push.
+
+### Cockpitmaterialien bei Nacht
+
+- `174f3b7` auf GitHub geprueft. Im Inneren aller Cockpits die kontrastreichen Rauten samt Punktreihen durch unterschiedlich breite, abgenutzte Polsterbahnen ersetzt. Carbon ist ein durchgehendes, diagonal versetztes Gewebe mit geringerer Wiederholung ohne daruebergelegte Metallfugen. Anzeigen und Emissivtextur bleiben erhalten.
+- Im Testbild der Polsterung (1024 x 604) gingen die hellen Punkte mit Rotwert >95 von 3809 auf 0 zurueck, die mittlere horizontale Differenz im Carbon von 2,20 auf 0,61. Beide Texturen vor/nach im Browser geprueft. WebGPU-Nachtfahrt Nautil IX (Oovo IV) mit 96 Lenk- und Kameraschritten: beide Gondeln sichtbar, Augenversatz 0, keine Shaderfehler. 16 Wasser-, zwei Nachtmaterialtests und Typen gruen.
+- Naechster Schritt: Kontrollfahrten mit Wasser, Quadra und Streckendetails, Gesamtpruefung und Abschlussdoku.
+
+### Nautil: freie Sicht aus dem Sitz
+
+- `0e59877` auf GitHub bestaetigt. Unveraenderter Ausgangslauf: 308 Unit-Checks, 22 Racer, 17 Strecken und HTTP 200 gruen. Der neue Strahltest traf zuerst bereits bei Qualitaet 1 die Instrumententafel vor dem linken Auslass.
+- Sitz inklusive Pilot und Hebeln hoeher und weiter vorn, Instrumente, Scheibe und Bug flacher, die beiden Winden mit ihren Leitungen weiter aussen. Keine kuenstliche Kameraverschiebung. Die Sicht auf beide Winden, Auslaesse und Motorsaettel ist auf drei Detailstufen bei abgesenkten, ruhenden und angehobenen Gondeln frei. Nur Nautils Cockpit-Huelle musste neu vermessen werden. Werksbild aus dem Showroom neu gerendert.
+- 13 Cockpitpruefungen, Kabeltest, Typen, unveraenderte Dreieckszahlen und 22er Audit bestanden. Im Dschungelfluss unter WebGL2 sind nun beide Triebwerke sichtbar. 96 Fahrschritte mit Lenkwechsel und Umschalten der Kamera: Augenversatz 0, Richtungsfehler unter 1e-12. Keine Shaderfehler.
+- Naechster Punkt: im Vergleichsbild sichtbare regelmaessige Punktreihen der Cockpitpolster und hart gekacheltes Carbon auflockern. Danach Kontrollfahrten und Abschlussdoku.
+
+### Abgleich ab 8a744e1
+
+- Den unveraenderten, lokal ausgelieferten Baum von `43bedc2` mit Git verglichen und den neueren eigenen Zweig `_Codex-04` bei `8a744e1` wiederhergestellt. Die Spitze wurde mit `git ls-remote` bestaetigt. Kein Merge und kein Wechsel auf eine aeltere Kopie. `HANDOFF.md` und die bisherigen Sicherungen gelesen.
+- Werke, Test-Harness und Modellaufbau geprueft. Die Messung an Nautil IX trifft aus dem echten Auge bei allen drei Detailstufen die dunkle Instrumententraegerkante auf dem Weg zu den Auslaessen. Unter Last verdecken weitere Teile der Front die Sicht. Das ist von der bereits gesicherten Kabel- und Kamera-Korrektur unabhaengig.
+- Naechster Schritt: Regressionstest und freie Sicht auf Anschluesse und Motoren beim Nautil, danach Kontrollfahrten, beide Builds, Gesamtpruefung, Abschlussdoku und letzter Push.
+
+### Fortsetzung ab 58ab88e
+
+- Die Sandbox war ohne Git-Metadaten wieder bei `43bedc2` (inzwischen ueber PR #8 zusammengefuehrt). Die Quellen vor dem Wechsel gesichert und mit dem alten Git-Baum verglichen. Der eigene Folgebranch `_Codex-04` ist im Projektstamm wiederhergestellt. Entfernte Spitze `58ab88e` und lokaler HEAD waren identisch. Keine fremde Auswahl ueberschrieben.
+- `HANDOFF.md`, Regeln, Code, Werksbilder und Zwischenstaende geprueft. Die Aenderungen fuer Seile, Anschluesse, Profile, Quadra, Nautil, Hover, Boost, Materialien, Wasser, Himmel, Kurven, Boden und Vegetation sind enthalten. Vor weiteren Aenderungen: Harness-Build, Typen und 308 Unit-Tests gruen.
+- Noch offen: Am Nautil treffen die Strahlen aus dem Auge zu beiden Auslaessen und Winden auf das Armaturenbrett oder den vorderen Rahmen. Auf allen drei Qualitaetsstufen reproduziert. Sitz und Bug darauf abstimmen, erneut messen und im Rennen pruefen. Dann Gesamtpruefung, beide Builds, Doku und verifizierter letzter Push. Fruehere Eintraege sind historisch.
+
+### Streckenproben
+
+- Kamerastand `81bbc57` auf GitHub bestaetigt. Im kompilierten Harness (800 x 450, Renderfaktor 0,82, reduzierte Detailstufe, SSR ein) die Kurvenpfeile bei 0 und 0,54 s verglichen. Boonta nachts mit GPT-01, WebGL2: 15 linke und 21 rechte Tafeln. Dschungelfluss tagsueber mit Nautil IX, WebGPU: 13 links und 27 rechts. Laufrichtung, Tag-/Nachthimmel, Bewuchs und Felsraender angesehen, beide Proben ohne Shaderfehler.
+- In der Sitzansicht des Nautil IX ist die Verbindung stabil, aber die Oberkante der Instrumententafel verdeckt selbst die Oberseite der Triebwerke. Strahlprobe aus dem Pilotenauge bestaetigt den Treffer am dunklen Instrumententraeger. Vor der Abschlusspruefung die Sichtlinie dieses Cockpits verbessern. Keine Aenderung an den uebrigen Cockpits geplant.
+
+### Sitzkamera und Lenkprobe
+
+- `7c66c83` auf GitHub bestaetigt. Auch die WebGPU-Probe des Grundmeers (Aquilaris im Gewitter ohne dynamisches Wellenband, Nautil IX, 142 m/s) verlief ohne Shaderfehler.
+- Seilenden und Cockpitaufnahmen waren im wiederhergestellten Stand bereits verbunden. Die Kamera hatte aber eine eigene zufaellige Translation und zielte bei Pendelbewegung am Cockpit vorbei. `seatCamera` uebernimmt jetzt Auge und Orientierung vom ungezoomten Cockpitrahmen. Es gibt keine zusaetzliche Zufallsverschiebung im Sitz. Federung, Cockpitpendel und der langsame FOV-Wechsel bleiben. Spiel und Pod-Harness teilen die gleiche Kamerafunktion.
+- Der erweiterte Seiltest prueft beide Anker aller 22 Racer in einer gedrehten, verschobenen Hierarchie, mit Lenkanschlaegen und beiden Skalierungen. Typen, Test, Harness und Diff-Check bestanden. Browserprobe ueber 104 Schritte mit zwei Lenkwechseln und Kamerawechseln: Quadra auf Frostspalt mit WebGL2 vorher 0,01967 m Augenversatz und Richtungsdifferenz 0,198; jetzt 0 m und < 1e-12. Nautil im Dschungel mit WebGPU ebenfalls 0 m und < 1e-12. Maximaler Seilendfehler unter 0,000001 m. Boostdruck 0,995 nach 0,7 s, danach 0,568 / 0,185 / 0,004 bei 0,1 / 0,3 / 1 s.
+- Naechster Punkt: Streckenproben mit Kurvenlicht, Builds, Gesamtpruefung, Abschlussdoku und Git-Abgleich.
+
+### Gischt und Schaum bei Renntempo
+
+- GitHub `5dc2df6` bestaetigt. Die Drucksimulation bleibt unveraendert. Das Material laesst durch dichte Schaumstreifen teilweise die Wasserfarbe durchscheinen. Brechende Kuppen, Neigung und die bestehenden gefilterten Wirbel steuern die Deckung, ohne offene Wasserstellen mit einem Zellraster zu ueberziehen. Kleinere, durchscheinende Spritzer statt grosser runder Wolken. Der feine Nebel bleibt laenger sichtbar als die schweren Tropfen.
+- Neue Bedingung im Test fuer die Gischt vor der Aenderung rot, alle 16 Wassertests und Typen jetzt gruen. WebGL2 Aquilaris mit Quadra und aktivem Boost bei 146 m/s: Anteil ueber 83 Prozent Grauwert im gleichen Kielwasser-Ausschnitt (340 x 105 ab 230/345) von 17,8 auf 1,1 Prozent gesunken. Reflektierte Motoren zwischen den Spuren erkennbar. Harness ohne Shaderfehler, keine Hardware-FPS.
+- Naechster Punkt: Die Cockpitprobe bestaetigt die Seilanker, zeigt aber noch knapp 2 cm zufaelligen Versatz des Auges bei Lastwechseln. Sitzperspektive stabilisieren, anschliessend Kontrollfahrten und Abschluss.
+
+### Beleuchtung der Wasser- und Lavagrundflaeche
+
+- GitHub `867c626` bestaetigt. Ausgangslauf einschliesslich aller 17 Strecken und Relay mit HTTP 200 gruen. Bei 140-146 m/s auf Aquilaris Seespiegel, SSR, Gischt und bewegtes Wellenband einzeln verglichen. Die graue Faerbung ist ohne Spiegelungen auf der Grundflaeche sichtbar: deren Mesh drehte die bereits in Welt-XZ berechneten Normalen nochmals um 90 Grad. Gleiches Problem beim Lavameer.
+- `liquidPlane` legt die Ebene direkt horizontal in die Geometrie. Die Objektrotation bleibt neutral. Der Regressionstest verglich Basis und bewegte Flaeche: vorher Skalarprodukt nahe 0, danach 1. Alle 16 Wassertests gruen. WebGL2 bei `plough_1108_0_110_1.4_0_0_1` mit Quadra Lumber, Basis allein: Saettigung im gleichen Ausschnitt von 0,141 auf 0,595 (Wellenband 0,587). Keine Abweichung zum korrekt ausgerichteten Kontrollbild. Keine Aenderung an der Physik.
+- Weiter: harte weisse Schaumstreifen und grosse runde Spruehflecken aus der schnellen Testfahrt auflockern, ohne Rauschen in offenes Wasser einzutragen. Anschliessend Kabel, Fahrgefuehl, Strecken und Abschluss pruefen.
+
+### Wiederaufnahme bei c0963b8
+
+- Der lokale Baum ohne Git-Metadaten stimmte mit `43bedc2` ueberein. Den Inhalt vor dem Wechsel verglichen. PR #8 liegt in `d7d7822`; der eigene Zweig `_Codex-04` auf GitHub lag bei `c0963b8`. Im Projektstamm ohne Verlust lokaler Arbeiten wiederhergestellt. `HANDOFF.md` und die Fachregeln gelesen.
+- Im gesicherten Spiel vorhanden: doppelt verankerte Seile und flache Motorsaettel, schlankere Profile, vier schwebende Quadra-Turbinen, offener Nautil-Motor, Hover und Druckrampe, gefilterte Materialien, Himmel, Kurventafeln, Bodenerosion, Bewuchs und regionale Felsbaenke. Werksbilder der beiden Umbauten und GPT-01 angesehen. Harness-Build, Typen, 307 Unit-Checks und alle 22 Pod-Audits bestanden.
+- Weiter: Aquilaris bei Tempo mit/ohne Spiegelung, Gischt und Wellenband vergleichen. Danach Cockpit und Strecken in Bewegung kontrollieren, beide Builds und Gesamtlauf, Abschlussdoku und letzter Push. Die Eintraege darunter sind historische Sicherungen.
+
+### Fortsetzung bei f3c4420
+
+- Die Sandbox war ohne Git-Metadaten auf `43bedc2`. Vor dem Wechsel den gesamten Arbeitsbaum gegen diesen Commit verglichen (keine lokalen Aenderungen). `_Codex-03` ist in PR #8 enthalten. Die aktuelle eigene Fortsetzung ist `_Codex-04` bei `f3c4420`, per `git ls-remote` bestaetigt und wieder im Root. Keine fremden Zweige geaendert.
+- `HANDOFF.md`, Fachregeln und Verlauf geprueft. `npm ci`, Harness-Build, Typpruefung, alle 307 Unit-Checks und der Audit aller 22 Racer erfolgreich. Neue Werksansichten von GPT-01, Quadra Lumber und Nautil IX kontrolliert. Vorhandene Aenderungen an Kabelfuehrung, Modellen, Federung, Boost, Nachtmaterialien, Himmel, Leuchttafeln, Boden und Bewuchs nicht ueberschreiben.
+- Weiter: graue Wasserstellen bei schneller Fahrt eingrenzen, Kabel und Wasser mit dem aktuellen Spiel nochmals pruefen, Gesamtlauf und Abschlussdoku. Historische Zwischenstaende darunter sind keine neuen Aufgaben.
+
+### Gesamtlauf und Druckmessung
+
+- GitHub `6044882` verifiziert. `npm run check`: 307 Unit-Checks, alle 22 Racer, 17 Strecken, Relay und HTTP 200 bestanden. Beide Builds erfolgreich. Einzeldatei offline und Web-Build gestartet. Im Hangar Quadra und Nautil geprueft, am Nautil Radiator, Klammer, Schubgabel und Tiefsee gewaehlt und nach Neuladen identisch wiedergefunden.
+- Neuer Harness funktioniert: `boostSpool` bei Aquilaris mit Quadra Lumber (WebGL2) und Dschungelfluss mit Nautil IX (WebGPU) jeweils 0.995 nach 0.7 s Shift; nach Loslassen 0.568 / 0.185 / 0.004 nach 0.1 / 0.3 / 1.0 s. Tasten und Pause wiederhergestellt, keine Shaderfehler.
+- Sichtpruefung: bei hohem Tempo auf Aquilaris in der WebGL2-Probe einzelne flache graue Stellen im Wasser gefunden. Vor dem Abschluss durch Vergleich der Spiegelungs- und Wasserpassagen eingrenzen. Zuletzt Doku und finaler Push.
+
+### Browserproben und Eingabe im Testmodus
+
+- `27c0cb1` auf GitHub bestaetigt. Stichproben ohne Shaderfehler: WebGPU Dschungelfluss bei Morgendaemmerung/Nebel (Nautil IX), Boonta nachts (Quadra Lumber); WebGL2 Aquilaris tagsueber mit SSR (GPT-01), Oovo-IV-Roehre nachts (Silex V3). Schwebende obere Triebwerke, Cockpit, Leuchttafeln, Wasser und dunkle Decks angesehen. Beide Produktionsbuilds bestanden.
+- Die Testfahrt `plough_` meldete trotz gesetzter Shift-Taste `boostSpool=0`. Ursache war der pausierte Harness, der in `Game.update` alle Tasten neutralisierte. Das betrifft die Testaufnahme, nicht das fahrbare Spiel. Alte `plough_`-Bilder allein belegen deshalb keinen Boost.
+- `driveFrame` gibt nur den synchronen Schritt frei und stellt Pause und Tasten auch bei Fehlern wieder her. Der Harness zeigt den Druck an. Doppelte Partikelemission in Schleifen entfernt. Die Typpruefung ist gruen. Noch offen: korrigierte Boostproben auf beiden Backends, Gesamtergebnis und Dokumentation.
+
+### Nachbrenner und Druckwirkung
+
+- GitHub hat `6529513` bestaetigt. Der neue Test `afterburner:` schlug zuerst fehl: noch eine Sekunde nach dem Loslassen war voller weisser Ausstoss moeglich. Jetzt steuert der Druck Haeufigkeit, Geschwindigkeit, Breite, Lebensdauer und Deckung des Kerns. Unterhalb der Schwelle bleibt nur die normale Abgasfarbe.
+- Derselbe kontinuierliche Druck steuert Methanflammen, Gischt, Schmelze und Spuren im Sand. Online folgt die Darstellung fremder Racer der gepufferten Ventilstellung ohne Protokollaenderung. Hitze und Alarm folgen weiterhin der Taste, Abschaltung und Reparatur trennen den Schub sofort.
+- Typen, `git diff --check`, der Kernstrahltest, 2 Federungs-, 15 Wasser- und 6 Sandtests bestanden. Naechster Schritt: Browser- und Abschlusspruefungen, beide Builds und Doku.
+
+### Abgas an den schwebenden Motoren
+
+- `2e70306` auf GitHub bestaetigt. Die Ausgangspruefung hat zusaetzlich alle 17 Strecken und den Relay-Test bestanden (HTTP 404 ohne Web-Build ist erlaubt).
+- `bindExhaust` haelt die Austrittspunkte im Raum der bewegten Triebwerksbaenke. Partikel, Rauch, Funken und Hitzeflimmern folgen derselben Transformation einschliesslich Nickwinkel, Rolle und unabhaengiger Phase der oberen Quadra-Gondeln. Das starre Fernmodell liest keine veraltete Nahpose, ausgefallene Motoren erzeugen keinen Hitzeschleier.
+- Typen, `git diff --check` und die neue Probe `exhaust:` fuer Spieler, Gegner, alle vier Duesen und Fernwechsel bestanden. Der erste gemeinsame Testlauf mit Browser erreichte das Zeitlimit; die Einzelprobe war gruen. WebGL2-Cockpit auf dem Frostspalt-Ring bei Lenkung links, Mitte, rechts: gemessene Abweichung der vier Partikelachsen von den Rotorzentren unter 1e-10 m. Keine Shaderfehler.
+- Weiter: Kernstrahl beim Ein- und Ausschalten mit dem Druck regeln, Abschlusspruefungen und Doku.
+
+### Wiederaufnahme bei 2d5a07c
+
+- Die lokale Sandbox enthielt den Baum von `43bedc2` ohne Git-Daten. Vor dem Wechsel Dateien mit der Revision abgeglichen und ausserhalb des Projektordners gesichert. Der Nachfolger des PR-8-Merges liegt auf `_Codex-04`: `git ls-remote` und lokaler HEAD bestaetigen `2d5a07c`.
+- `HANDOFF.md`, Fachregeln und bisherige Eintraege gelesen. Der Stand enthaelt Kabel- und Materialkorrektur, schlanke Profile, Quadra und Nautil, Federung und Boost, Himmel, Leuchttafeln, Bodenprofil, Vegetation und Felsen. `npm ci`, `npm run harness:build`, Typpruefung, 305 Unit-Checks und 22 Pod-Audits bestanden. Die Ausgangssimulation der 17 Strecken laeuft.
+- Noch offen: die Partikel und das Hitzeflimmern aus den bewegten Duesenpositionen ableiten, den weissen Kernstrahl mit dem Boostdruck auslaufen lassen, Endproben, beide Builds und Abschlussdoku. Nur diesen Zweig fortsetzen.
+
+### Wiederaufnahme bei 5ac5214
+
+- Nach dem Reset war das Root ohne `.git`, der Inhalt exakt wie `43bedc2`. Dateien zuerst verglichen und ausserhalb des Projekts gesichert. Den auf GitHub bestaetigten Stand `5ac5214` von `_Codex-04` mitsamt Verlauf ins Root zurueckgeholt. `_Codex-03` ist in PR #8 enthalten. Kein Reset oder Merge auf dem Server.
+- `npm ci`, Harness-Build, Typen, alle 305 Unit-Checks und Audit der 22 Racer am wiederhergestellten Stand bestanden. Die Werksansichten von Quadra, Nautil und GPT-01 zeigen die neuen Formen. Die 17 Strecken und Relay laufen als Teil des unveraenderten Ausgangstests.
+- Restaufgaben der Durchsicht: Partikel der tatsaechlichen Gondellage nachfuehren; den weissen Booststrahl an den abklingenden Druck statt an den kleinsten positiven Restwert koppeln. Anschliessend finale Browser- und Buildproben und die Doku. Die aelteren Eintraege darunter beschreiben die bereits gesicherten Arbeiten.
+
+### Luftperspektive und Nachthimmel
+
+- `12cda1a` bestaetigt. Feine kuehle und warme Sternspuren in einem gemeinsamen 3072 x 1536 RG-Atlas mit Mipmaps statt der grossen Lichtflecken. Der Mond bekommt eine gekruemmte Lichtgrenze und Oberflaechendetails. Mehr Himmelsfarbe am Tag und Gegenschein in der Daemmerung. Farbige, windversetzte Dunstschichten nutzen die zwei vorhandenen Nebelabfragen und bleiben im Nahbereich aus. Keine Luftschicht im Weltraum.
+- Neue Atlas-Probe zuerst rot (20 529 helle Texel von 2 097 152), jetzt gruen (3852 von 4 718 592, 9 MiB). Nachtwetter-, Volumetrie-, Typ- und Harnesspruefung bestanden. WebGPU nachts auf Boonta sowie WebGL2 bei Nebel und Morgendaemmerung auf dem Dschungelfluss mit Nautil IX ohne Shaderfehler. Das Dschungelbild enthaelt 2005 zusaetzliche Kronen und 4005 Unterwuchsinstanzen bei Testdetail 0,58.
+- Bei der Durchsicht gefunden: Die oberen Gondeln der Quadra bewegen bereits ihre Abgasmeshes, der separate Partikelausstoss rechnet aber noch mit statischen Duese-Koordinaten. Diesen Restpunkt vor der Schlusspruefung korrigieren.
+
+### Technische Texturen bei Nacht
+
+- `6bbf746` auf GitHub bestaetigt. In der Oovo-IV-Probe leuchtete vorher jede Materialzelle auf. `computeTexture` nutzt jetzt zwei versetzte Serviceleisten mit geringem Streulicht. Auf Oovo IV, am Stadtdeck von Malastare und auf Metall sind Plattenbreiten, Laengen und Fugen gegeneinander versetzt. Niedrigere Kanten, entkoppelte Lueftungsschlitze, unveraenderte Richtungsmarkierungen. Der Quellhash invalidiert die bisherigen Texturen im Browsercache.
+- Beide neuen Tests waren zunaechst rot (202 tiefe Texel quer in der ersten Reihe; Licht in 243 von 256 Zeilen). Beide und alle 15 Wassertests, Typen, Harness und Diff-Check gruen. WebGPU-Probe mit Quadra Lumber in der Oovo-IV-Roehre bei `chase_158_0_85`: durchgehende Orientierung statt Leuchtpunktraster, keine Shaderfehler. Ein wegen paralleler Softwaregrafik beendeter Diagnoselauf wurde erfolgreich wiederholt.
+- Weiter: feinerer Nachthimmel und Luftperspektive, Abschlusspruefungen, Doku und finaler Push.
+
+### Regionale Felsbaenke und Bruchkanten
+
+- `a3d381a` auf GitHub bestaetigt. Der wiederhergestellte Ausgangsstand bestand auch den Audit aller 22 Racer, alle 17 Strecken und den Relay-Test (ohne Web-Build HTTP 404).
+- `outcropGeometry` bildet je nach Welt andere, verkippte Bruchgruppen: ausgewitterte Kappen, kompakte Basaltsaeulen, Schiefer oder niedrige Kuestenstufen. Eigene Mineralfarben, abgedunkelte Fuesse, Flaechenprojektion und zugehoerige Fernmodelle. Zwei eigene Zufallsfolgen, Sektor-Culling und gepruefter Abstand zur Strecke. Schichtgrenzen auf den Felsen laufen versetzt entlang von Bruechen und werden bei kleiner Pixelabdeckung gefiltert. Auch Oovo IV hat eigene Schichten, technische Waende bleiben davon frei.
+- Geometriepruefung fuer alle neun Landschaftsthemen: beide Seeds, gleiche Wiederholung, Grundflaeche < 1,5, normale Facetten, Fernwechsel < 0,065 Hoehendifferenz. Die erste Dschungelvariante ueberschritt das Budget; jetzt maximal 720 Dreiecke nah und 168 fern. Typen, Geologie, Palmen, beide Fahrbahntests und Harness bestanden. WebGL2-Nahbild auf Boonta nach Feinabstimmung, WebGPU-Probe der ersten Fassung auf Oovo IV, keine Shaderfehler.
+- Weiter: Die Oovo-IV-Probe zeigt noch ein Raster blauer Lichtpunkte im Rohr und auf dem Metallboden. Anschliessend feinere Sterne und Luftperspektive, Endtests und Doku.
+
+### Wiederaufnahme bei 01c447b
+
+- Die Sandbox enthielt `43bedc2` ohne Git-Verzeichnis. Dateien mit der Revision verglichen, ausserhalb des Projekts gesichert und den eigenen Folgebranch `_Codex-04` im Projektstamm wiederhergestellt. `git ls-remote` bestaetigt `01c447b`. `arena` und der PR-8-Merge bleiben unveraendert.
+- `npm ci` und `npm run harness:build` erfolgreich. Typen und alle 301 Unit-Checks bestanden, einschliesslich Kabelanker, Quadra, Fluegel, Federung, Boost, Wasser, Kurvenlichter, Vegetation und der vorher fehlerhaften Tunnelprobe. Die Simulation laeuft getrennt von den weiteren Codeaenderungen.
+- Weiter: regionale Felsformationen und Bruchstruktur, Lichtstimmung und feinere Sterne, Browserproben und Abschluss. Dokumentation bis dahin nur hier.
+
+### Wiederaufnahme bei 63e67af und Tunnelboden
+
+- Git-Zweig `_Codex-04` auf GitHub geprueft. Der Arbeitsbaum ohne Git-Daten entsprach wieder `43bedc2`. Vor Wiederherstellung Kopie ausserhalb des Projekts gesichert, dann nur den geprueften Unterschied zum aktuellen Zweig uebernommen. Arbeitsbaum danach sauber. Die bisherigen Arbeiten an den Fahrzeugen, Materialien, Leuchttafeln, Boden und Vegetation sind enthalten.
+- Ausgangspruefung: 300 Unit-Checks bestanden, 1 Fehler. Beim testweisen Oeffnen des Tunneldachs aenderte der neue Untergrund den Federweg um 4 cm, obwohl das Tunneldeck unveraendert blieb. `dryRoad` schuetzt jetzt den Tunneltyp unabhaengig von der Dachhoehe. Neue Probe fuer `tun` vor dem Fix rot, danach gruen. Keine Testtoleranz geaendert.
+- Typen, Harness-Build, 2 Boden-, 1 Tunnel-, 1 Kabel-, 1 Quadra-, 2 Federungs-, 1 Vegetations-, 1 Kurven- und 15 Wassertests sowie `git diff --check` bestanden. Offen: regionale Felsen, Atmosphaere mit feineren Sternen, Gesamtpruefungen, beide Builds und Abschlussdoku.
+
+### Vegetation
+
+- `d2ed23e` auf GitHub bestaetigt. Zwischen Baumkronen und Farnen wachsen neue Faecherpalmen mit gefalteten Blaettern, Luftwurzeln, Lianen und einem passenden Fernmodell. Dichtere, farblich gestaffelte Waldsaeume auf Dschungelmond. Eigene Pflanzungen auch auf Aquilaris und Malastare. Bodenrosetten nach Biom gefaerbt, von kleinen alpinen Horsten bis zum grossen tropischen Unterwuchs. Wind bewegt die Wipfel, die Wurzeln bleiben fest. Eigene Seeds fuer die zusaetzlichen Gruppen.
+- Geometrie-/Fernmodelltest, Typen, Harness und `git diff --check` gruen. Dschungelfluss mit Nautil IX unter WebGL2 und WebGPU geprueft. Bei Test-Detail 0,55 auf dem gesamten Kurs 1500 neue Palmen, 1901 zusaetzliche Kronenbaeume und 3797 Rosetten, jeweils mit Entfernungsausblendung. Kein Shaderfehler. Weiter: Gestein, Himmel und Luft, Endtests und Doku.
+
+### Erosion, Fahrbahnen und Geroell
+
+- `866520a` verifiziert. Dichtes lokales Gitter auf geeigneten Naturstreifen. Die Mulden und Rippen aus `roadBed.ts` steuern Fahrbahnhoehe, Fahrspuren und die Federung menschlicher Fahrer. Konservative Kollisionshuelle und KI-Linie bleiben unveraendert. Keine Auslenkung an Kanten, auf den Ladeplatten, Rampen, Spruengen, Abzweigen, in Tunneln oder auf fluessigen Flaechen.
+- Eigene kachelbare 512er Mineraltextur mit Neigung, Einschluessen und freiliegenden Splittern. Filterung nach Pixelabdeckung. `roadChips.ts` setzt flache Splitter auf die tatsaechlichen Dreiecke der geneigten aeusseren Fahrbahn, mit eigenem Zufallsstrom und Sektor-Culling.
+- Typcheck, Harness, je zwei Profil- und Federungstests, sieben Spur-, sechs Sand- und drei Sprungtests bestanden. Bilder mit reduzierter Aufloesung auf Dschungelfluss (WebGL2, 3741 Splitter) und Boonta (WebGPU, Geometrie 3, Fein mit Boost, 3762 Splitter), keine Shaderfehler. Weiter mit Vegetation, Gestein und Atmosphaere.
+
+### Kurvenleuchten
+
+- `e3ef190` auf GitHub bestaetigt. `turnGuides` bewertet die vorzeichenrichtige Kruemmung ueber 52 m und setzt Tafeln an die Aussenseite gut einsehbarer Kurven. Die bisherigen Tafeln fehlten an Felsreihen. Die neuen stehen auch darueber; Abzweige, Spruenge, Tunnel, Seen und Kreuzungen bleiben frei. Vier gelbe Pfeile laufen mit der Rennzeit in Kurvenrichtung. Keine spiegelverkehrten Instanzen oder zusaetzlichen Punktlichter.
+- Geprueft: 463 Standorte mit Gelaendefreigabe auf den 17 Hauptkursen (6 bis 43 je Strecke), neuer Richtungstest, Typecheck und Harness-Build. Dschungelfluss tagsueber mit Nautil IX unter WebGL2, Boonta nachts unter WebGPU. Zwei Bildzustaende der Lichtsequenz verglichen. Der Nachthimmel zeigt zu grosse helle Sterne, beim Atmosphaerenpass nachjustieren.
+- Weiter: Fahrbahnprofil, Geroell, Vegetation, Fels und Atmosphaere. Die bisherigen Sicherungen unten bleiben erhalten.
+
+### Fortsetzung ab a8e2f48
+
+- Nach dem Reset stimmte der lokale Baum mit `43bedc2` ueberein, ohne `.git`. Unveraenderte Dateien verglichen, Git-Verlauf wiederhergestellt und den neuesten Stand `a8e2f48` auf `origin/01a279d0-a348-7f10-b551-298310457dbd_Codex-04` uebernommen. Weiter ausschliesslich auf diesem Zweig. Die ersten Arbeiten sind damit nicht verloren.
+- Bestaetigt: Kabel und Motoranschluesse, Material- und Wasserfilter, schlanke Profile, Quadra-Aufhaengung, Nautil-Neubau, Hover, Boost, KI-Abgleich und Himmel. `npm run harness:build` sowie `npm run check` vor weiteren Aenderungen gruen: 297 Unit-Checks, Audit aller 22 Racer, Simulation aller 17 Strecken, Relay (HTTP 200).
+- Offen: Kurvenleuchten, Bodenrelief und Geroell, Vegetation und Gestein, Atmosphaere. Zuletzt Kontrollfahrten, beide Builds und Dokumentation. Fruehere Eintraege unten sind historisch.
+
+### Fortsetzung ab 0e28ef4
+
+- GitHub bestaetigt `_Codex-04` bei `0e28ef4`. Das Projekt enthielt lokal den vollstaendigen Baum von `43bedc2` ohne Git-Daten. Unveraenderten Inhalt mit Git verglichen, Kopie der betroffenen Dateien extern gesichert und nur die 30 Aenderungen vom eigenen Folgebranch wiederhergestellt. `arena` und die alten Zweige bleiben unveraendert.
+- Vorhanden: separate Kabelanker und flache Saettel, ruhigere Materialien und Wasser, duenne Profile, vier frei schwebende Quadra-Triebwerke, Nautil mit offener Mechanik, menschliche Hover-/Boostkurven und neuer Himmel. Modellbilder, Aufhaengung und Profilcode geprueft. `npm run harness:build` bestanden. Vollstaendiger Ausgangstest laeuft separat.
+- Weiter: animierte Kurvenleitschilder (bisher fast nur an Leitplanken), unregelmaessiger Boden, Vegetation und Gestein, Atmosphaere. Danach alle Tests, beide Builds und Abschlussdokumentation. Nach jedem Block `STATE.md` zuerst, gezielte Dateien committen, pushen und Zweigspitze pruefen.
+
+Der alte Zweig `_Codex-03` wurde mit PR #8 in `_Codex` integriert. Der Git-Baum des Merge-Commits `d7d7822` ist identisch mit `43bedc2`. Nach dem Reset fehlte nur `.git`; Wiederherstellung ohne Ueberschreiben der Projektdateien. Eigener Folgebranch `_Codex-04` ab `d7d7822`. `HANDOFF.md` und die Fachregeln gelesen. Vor jeder weiteren Arbeit HEAD und den gleichnamigen GitHub-Zweig abgleichen.
+
+1. Kabel in der Cockpitansicht und Anschluesse an den Gondeln.
+2. Gitternetz auf Materialien und Rauschen auf Wasser.
+3. Himmel, Kurvenleitschilder, Fahrbahndetails, Vegetation und Felsen.
+4. Duennere Tragflaechen, Quadra Lumber, neuer Nautil IX, Hover und Boost.
+5. Tests und beide Builds, Doku und letzter Push.
+
+### 2026-12-16: Cockpit und Kabel
+
+- Ausgangspunkt `0fd3ea6` vom eigenen Zweig auf GitHub bestaetigt. Der lokale Stand vor der Wiederaufnahme entsprach `43bedc2`, abgesehen von der fehlenden Git-Metadatenbank. Diese wiederhergestellt, ohne die Spielquellen zu ersetzen.
+- Ursache: Nur die Translation des Cockpits erreichte die Kabel. Die Kamera las zusaetzlich die Pendelposition des vorigen Bildes. Jetzt werden die beiden Anker einschliesslich Rotation und ansichtsabhaengiger Skalierung um das Auge in den Koerperraum transformiert. Die Endringe bleiben starr. Niedrige Sattelgehaeuse mit Metallverschraubung ersetzen die Stelzen; nahe Gegner fuehren die Kabel mit den Motoren mit.
+- Vorher: erster Ring am Aurora hatte Gewicht 0.002617 statt 0. Neue Kabelprobe mit Lenkanschlag und Kameraskalierung bei allen 22 Racern gruen. Geometrie und Huellen neu gemessen, alle 22 Audits gruen, keine andere Kollisionsform. Der ungedrosselte erste Gesamtlauf wurde beim parallelen Vite-Start vom Speicherlimit beendet. Abschlusslauf separat ausfuehren.
+- Weiter: Texturfilter und Wasser, danach Modelle, Fahrgefuehl, Strecken und Abschluss.
+
+### Texturen und ruhigeres Wasser
+
+- Kabelstand `326b798` auf GitHub bestaetigt, zusaetzliche WebGL2-Cockpitprobe mit GPT-01 bei eingeschlagener Lenkung. Die Gitterwirkung wurde an den Quellen reduziert: keine mehrfach verkleinerten Randmarkierungen und Plattenfugen in den Normalen, versetzte und vorgefilterte Feinstruktur, Ausblenden unterhalb der Pixelgroesse. Den zweiten Satz Miniatur-Blechfugen am Pod entfernt, weniger Kunststoffglanz.
+- Die kurzen Wasserwellen rollen spektral ab. Zellraender liegen nur im Schaum. Wellenbruch haengt vom Wind ab, Regenringe enden vor ihren Zellraendern. Die langen Wellen, Stroemung, SSR und Gischt bleiben erhalten. Neuer Test vorher rot (0.332), jetzt 0.044 und 0.081 fuer die beiden Achsen. 15 Wassertests gruen.
+- Bildproben WebGL2: Nacht auf Boonta, Aquilaris bei klarem Wetter. Im gleichen 252x115-Ausschnitt fiel die mittlere absolute zweite Helligkeitsdifferenz von 3.905 auf 1.153. Aquilaris mit Gewitter und Boost in WebGPU ohne Shaderfehler. Naechster Schritt: Tragflaechen, Quadra Lumber und Nautil IX.
+
+### Schlankere Fluegel und Tuning-Teile
+
+- Vorheriger Stand `52d2d9e` auf GitHub bestaetigt. Gemeinsames duennes Fluegelprofil mit schmaler werdender Kante und kleiner Fase. An Tragflaechen, Rudern, Tuningteilen, Endplatten und Cockpitfluegeln eingesetzt. Radiatorrippen und Luftbremsen separat verschlankt. Gehaeuse bleiben tragend.
+- Neue Dickenpruefung, beide Scharniertests, 22 Pod-Audits und Typecheck gruen. Huellen und Dreieckszahlen nachgemessen, Kollisionsformen und Budgets unveraendert. Weiter: Quadra Lumber ohne Geruest.
+
+### Quadra Lumber
+
+- Vorheriger Stand `b4d7a68` auf GitHub bestaetigt. Keine senkrechten Pfeiler und diagonalen Streben mehr. Beide oberen Gondeln haben unabhaengige Schwingphasen innerhalb der bestehenden Huelle, zusaetzlich zur Bewegung der unteren Gondeln. Rotoren, Klappen, Abgas, Seile und die X-Kopplung folgen der jeweiligen Aufhaengung. Die Schadensbaenke bleiben erhalten.
+- Quadra-Test, Typcheck, kompletter 22er Audit mit nachgemessenen Huellen und neues transparentes Werksbild aus dem Showroom bestanden. Naechste Teilaufgabe: Nautil IX neu konstruieren.
+
+### Nautil IX, offener Kuestenrenner
+
+- Vorheriger Stand `980a60d` auf GitHub bestaetigt. Keine seitlichen Raeder oder Querachsen mehr. Offene Wellen, beidseitig vier Zylinder je Gondel, Gummischlaeuche, Kupfer, Leitkiele und ein axialer Verdichter. Neue offene Steuerkanzel, geteilter Bug, Kufen, Ueberrollbuegel, V-Leitwerk. Kuehlbank statt Feldring als Bruchteil, Fernmodell und Werksansicht neu, GPT-01-Werksbild ebenfalls aktualisiert.
+- Alle 22 Modelle im Audit, vier Racer-Tests und Typen gruen. Ultra Nautil: 92 828 Dreiecke ab Werk, bis 108 644 mit Anbauten. Beide Bilder aus dem Showroom geprueft. Weiter: Hub und Boost.
+
+### Federung und Nachbrenner
+
+- Vorheriger Stand `f2253fe` auf GitHub bestaetigt. Geschwindigkeit, Grip und Position modulieren den schwingenden Schwebezustand. Versetzte Gondelimpulse und niedrigere Daempfung statt zufaelliger Kameraspruenge. Der Boost baut seinen Druck exponentiell auf und langsamer ab. Schub, Motorhub, Sichtfeld, Verfolgerabstand, Abgas und Audio folgen. Hitze, Alarm, Reparatur, Abschaltung und Respawn bleiben sofort wirksam.
+- Zwei neue Federungs-/Drucktests und je drei Klima-, Lava- und Sprungtests bestanden. Audio-Harness auf analogen Druck umgestellt; Typcheck bestanden. Weiter: Tag-/Nachthimmel und Lichtsignale, Fahrbahn, Vegetation und Fels.
+
+### Tages- und Nachthimmel
+
+- Vorheriger Stand `6d2cc30` auf GitHub bestaetigt. Kontinuierlicher Tag-Nacht-Wechsel mit eigenem zweischichtigem Wolkenfeld, warmem Dunst bei tief stehender Sonne, Wolkenrandlicht und abgeschwaechten Sonnenscheiben. Die Nacht hat einen beschatteten Mond, eine galaktische Staubspur und weich gefilterte, auf der Himmelskugel verteilte Sterne statt quadratischer Zellen. Polarlicht und Oovo-IV-Planet bleiben erhalten.
+- Typpruefung und Harness-Build bestanden. Sichtpruefung mit den neuen Leitschildern im naechsten Schritt.
+
+### KI an Abzweigungen
+
+- Vorheriger Stand `2f3624b` auf GitHub bestaetigt. Die erste Vollpruefung fand 83 statt mindestens 85 Prozent Eingangstempo in Mos Espa. Auch eine alleinige Ruecknahme der KI-Schubrampe reichte auf der Henker-Hochbahn nicht. Die KI nutzt jetzt ihre kalibrierten Hub- und Boostparameter, waehrend die sichtbare Druckkurve erhalten bleibt. Das dynamische Fahrgefuehl gilt fuer menschliche Fahrer. Alle Nebenstrecken im gezielten Eingangstest bestanden, keine Toleranz geaendert.
+
+## Archiv: voriger Auftrag auf _Codex-03
 
 **Abgeschlossen.** Letzter Code-Commit: `9bc378b`. Verifizierte Test-Sicherung: `a6f652c`.
 Abschlussbericht: [Racer, Fluessigkeiten und Eis](docs/verlauf/2026-12-15-arena-finale.md).

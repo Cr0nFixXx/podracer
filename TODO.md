@@ -3,6 +3,7 @@
 Nur offene Punkte, nach Thema. Erledigtes steht im Verlauf: `docs/verlauf/`, je Sitzung unter „Erledigt".
 
 ## 1. Am echten Gerät prüfen (Nutzer) – in der Sandbox rendert nur Software
+- [ ] **[Fahrgefühl und Strecken](docs/verlauf/2026-12-16-fahrgefuehl-und-strecken.md):** Mit Gamepad im Cockpit des Nautil IX und der Quadra gegenlenken, zwischen Cockpit und Verfolger wechseln und kurze Booststöße vergleichen. Auf der Ziel-GPU „Hoch“ und „Ultra“ auf dem Dschungelfluss und Aquilaris mit mehreren Gegnern vergleichen: Bildzeiten, Übergang der Baumkronen und Wasser bei Gegenlicht.
 - [ ] **[Arena-Finale](docs/verlauf/2026-12-15-arena-finale.md) auf der Ziel-GPU:** erste Anfahrt und Überquerung des Eissees im Frostspalt-Ring auf „Hoch“ und „Ultra“ mit/ohne SSR vergleichen. Auf weiche gespiegelte Baken, scharfe Pod-Kanten und die längste Bildzeit achten. Mit mehreren Racern auch Gischt im Gewitter auf Aquilaris und die abkühlende Spur im Magma-Inferno prüfen.
 - [ ] **Arena (2026-12-13):** Auf echter GPU die Bildzeiten auf „Hoch“ und „Ultra“ vergleichen: Magma-Inferno über der Schmelze mit mehreren Pods, Pulverschnee auf Ando Prime, Dünen auf Boonta. Je eine Runde mit Kestrel VX-9 und Vanta Rift sowie die Teile am zweiten Controller testen.
 - [ ] **Auf echter GPU ansehen:** einen hohen Pod (Vrak Splitter-X) im Tunnel an die Decke fliegen – und in eine Sponsor-Brücke und einen Checkpoint-Bogen. Die echten Überkopf-Bauten entstehen erst mit der Welt; geprüft ist die Regel nur an einer künstlichen Brücke und einem künstlichen Bogen

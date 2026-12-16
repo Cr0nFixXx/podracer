@@ -70,6 +70,69 @@ function flat(g: THREE.BufferGeometry) { const ng = g.index ? g.toNonIndexed() :
 function smooth(g: THREE.BufferGeometry) { const ng = g.index ? g.toNonIndexed() : g; if (ng !== g) g.dispose(); return ng; }
 function merge(parts: THREE.BufferGeometry[]) { const g = mergeGeometries(parts)!; parts.forEach(p => p.dispose()); g.computeBoundingSphere(); return g; }
 
+/** The fault direction is shared across the blocks of an outcrop. Sandstone
+ * recedes below its harder cap; broken schist leans and basalt splits vertically. */
+interface Bed {
+  height: number; depth: number; lean: number; shelf: number; cap: number;
+  faces: number; count: number; mineral: V3;
+}
+const BEDS: Record<string, Bed> = {
+  desert:    { height: 0.89, depth: 0.93, lean:  0.06, shelf: 0.21, cap: 0.81, faces:  9, count: 5, mineral: [1.24,1.05,0.83] },
+  mesa:      { height: 1.31, depth: 0.79, lean: -0.03, shelf: 0.28, cap: 0.96, faces:  8, count: 4, mineral: [1.30,0.93,0.72] },
+  ice:       { height: 1.58, depth: 0.52, lean:  0.21, shelf: 0.04, cap: 0.32, faces:  6, count: 6, mineral: [1.14,1.29,1.49] },
+  lava:      { height: 1.44, depth: 0.86, lean:  0.03, shelf: 0.03, cap: 0.93, faces:  6, count: 7, mineral: [1.29,1.04,0.96] },
+  jungle:    { height: 1.17, depth: 1.08, lean:  0.08, shelf: 0.12, cap: 0.44, faces:  8, count: 5, mineral: [0.77,1.18,0.69] },
+  aquilaris: { height: 0.81, depth: 0.73, lean: -0.18, shelf: 0.23, cap: 0.71, faces:  8, count: 5, mineral: [1.38,1.42,1.27] },
+  oovo:      { height: 0.96, depth: 0.74, lean:  0.15, shelf: 0.08, cap: 0.57, faces:  7, count: 5, mineral: [1.04,1.12,1.22] },
+  crystal:   { height: 1.78, depth: 0.43, lean: -0.24, shelf: 0.02, cap: 0.14, faces:  5, count: 6, mineral: [1.26,1.06,1.51] },
+  malastare: { height: 0.73, depth: 1.19, lean:  0.13, shelf: 0.18, cap: 0.63, faces:  8, count: 5, mineral: [1.24,1.30,0.78] },
+};
+
+export function outcropGeometry(region: string, seed: number, far = false) {
+  const bed = BEDS[region] ?? BEDS.desert, random = rng(seed), pieces: THREE.BufferGeometry[] = [];
+  const strike = random() * TAU, dip = (random() - 0.5) * 0.21;
+  for (let i = 0; i < bed.count; i++) {
+    // Derive the entire block before choosing a tessellation. Near and far
+    // meshes share the same fractures, base, peak positions and footprint.
+    const axis = i * 2.4 + strike, phase = random() * TAU;
+    const reach = i ? 0.36 + 0.265 * random() : 0;
+    const cx = reach * Math.cos(axis), cz = reach * Math.sin(axis) * 0.75;
+    const width = i ? 0.253 + 0.125 * random() : 0.493;
+    const top = bed.height * (i ? 0.26 + 0.57 * random() : 0.93 + 0.14 * random());
+    const split = 0.27 + 0.32 * random(), tint = 0.82 + random() * 0.23;
+    const lean = bed.lean * top, cut = bed.shelf * (i ? 0.36 : 0.84), cap = bed.cap * (0.74 + 0.23 * random());
+    const section = far ? [[-0.24,1.31],[0.71,0.85],[0.946,cap]] : [
+      [-0.24,1.36], [0.076,1.093], [split-0.073,0.955-cut], [split,0.943],
+      [split+0.09,0.894], [0.734,0.819-cut*0.47], [0.817,0.832], [0.946,cap],
+    ];
+    const radial = far ? 4 : bed.faces;
+    const block = flat(ringSurface(radial, section.length, (a, j) => {
+      const [t, r] = section[j];
+      const angle = a + phase;
+      const cleft = Math.max(0, Math.cos(2*angle + phase + t)) ** 6;
+      const broken = 1 + 0.112 * Math.cos(3*angle + phase) + 0.112 * Math.sin(5*angle + t*4.8) - 0.19 * cleft;
+      const x = Math.cos(angle) * width * r * broken, z = Math.sin(angle) * width * bed.depth * r * broken;
+      const tilt = ((dip + 0.23*Math.cos(phase)) * x + 0.25 * z - cleft * top * 0.117) * sstep(0, 0.27, t);
+      return [cx + x + lean*t, top*t + tilt, cz + z];
+    }, [cx + lean, top * 1.023, cz], [cx, -top * 0.251, cz]));
+    // Box projection keeps the top faces and cut edges at the same texel density.
+    const p = block.attributes.position, n = block.attributes.normal, uv = block.attributes.uv;
+    for (let k = 0; k < p.count; k++) {
+      const x = Math.abs(n.getX(k)), y = Math.abs(n.getY(k)), z = Math.abs(n.getZ(k));
+      uv.setXY(k, (x > y && x > z ? p.getZ(k) : p.getX(k)) * 0.63, (y > x && y > z ? p.getZ(k) : p.getY(k)) * 0.63);
+    }
+    pieces.push(paint(block, (x,y,z,ny) => {
+      const lift = sstep(-0.07, top * 0.57, y);
+      const shade = (0.43 + lift*0.51) * tint * (0.94 + Math.min(ny,0) * 0.24);
+      const vein = sstep(0.29, 0.69, fbm(x*3 + seed, z*3 + y*0.84, 3)) * (0.33 + Math.max(ny,0)*0.67);
+      return bed.mineral.map(c => shade * lerp(1, c, vein)) as V3;
+    }));
+  }
+  const geo = merge(pieces);
+  geo.name = far ? 'outcropFar' : 'outcrop';
+  return geo;
+}
+
 /** Fractured boulder: domain-warped noise body, sliced by random cleavage planes (crisp flat facets), bedding ledges, settled flat base. */
 export function rockGeometry(detail: number, seed: number, stretch = 1): THREE.BufferGeometry {
   const g = new THREE.IcosahedronGeometry(1, detail);
@@ -304,6 +367,59 @@ export function snowPineGeometry(seed: number, quality: number, lod = false): TH
   return merge(parts);
 }
 
+/** Distant rainforest landmarks. Keep the existing random stream (six roots,
+ * four values per bough), so the ruins and wildlife after them stay in place. */
+export function emergentTree(height: number, random: () => number) {
+  const parts: THREE.BufferGeometry[] = [];
+  const axis = (t: number): V3 => [Math.sin(5*t)*8*t, height*t, Math.sin(8*t)*4*t];
+  const wood = (x: number, y: number, z: number): V3 => {
+    const m = 0.55 + n3(x*0.16, y*0.025, z*0.16);
+    return [0.079*m, 0.05*m + 0.045*(1-sstep(0, 62, y)), 0.024*m];
+  };
+  parts.push(paint(smooth(ringSurface(16, 10, (a, j) => {
+    const t = j/9, [x, y, z] = axis(t);
+    const r = 10.6 - 8.8*t + (4 + 3*Math.cos(a*6))*Math.exp(-8*t) + Math.sin(5*a+t*6);
+    return [x+r*Math.cos(a), y-5*(1-t), z+r*Math.sin(a)];
+  })), wood));
+  for (let i = 0; i < 6; i++) {
+    const a = i*TAU/6 + random()*0.48, x = Math.cos(a), z = Math.sin(a);
+    parts.push(paint(smooth(tube([[32*x,-8,32*z], [16*x,13,16*z], axis(0.32)], [5,6.6,3.5], 6)), wood));
+  }
+
+  function crown(center: V3, size: number, tint: number, large: boolean) {
+    const [x,y,z] = center;
+    const g = new THREE.IcosahedronGeometry(1, large ? 1 : 0), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const dx = p.getX(i), dy = p.getY(i), dz = p.getZ(i);
+      const n = n3(dx*2+x, dy*1.8+y, dz*2+z) - 0.5;
+      const r = size * (1 + n*0.66);
+      p.setXYZ(i, x+dx*r, y + size*(dy*(dy < 0 ? 0.25 : 0.49)+0.32*n+0.12*dx), z+dz*r*0.87);
+    }
+    g.computeVertexNormals();
+    parts.push(paint(g, (px,py,pz) => {
+      const light = sstep(-0.27,0.48,(py-y)/size) * (0.56+0.53*vn(px*0.13,pz*0.13));
+      return [0.017 + light*(0.057+tint*0.082), 0.052 + light*(0.17+tint*0.106), 0.023 + light*0.041];
+    }));
+  }
+  for (let i = 0; i < 9; i++) {
+    const a = i*2.4 + 0.63*random(), radius = 17 + 7*random();
+    const level = 0.59 + i*0.057 + random()*0.035, tint = random();
+    const foot = axis(level - 0.26), dx = Math.cos(a), dz = Math.sin(a);
+    const point = (r: number, y: number, side = 0): V3 =>
+      [foot[0]+r*dx-side*dz, height*y, foot[2]+r*dz+side*dx];
+    const span = 44 - 1.35*i, elbow = point(span*0.48,level-0.09,4);
+    const tip = point(span,level), fork = point(span*0.76,level-0.031,-15);
+    parts.push(paint(smooth(tube([foot,elbow,point(span*0.81,level-0.062),tip],[4.7,3.3,2.1,1.3],6)),wood));
+    parts.push(paint(smooth(tube([elbow,point(span*0.65,level-0.073,-8),fork],[2.6,1.8,1],5)),wood));
+    crown(tip, radius, tint, true);
+    crown(fork, radius*0.65, tint*0.8, false);
+    crown(point(span-7,level+0.024,11),radius*0.67,tint,false);
+    if (i % 2) crown(point(span*0.58,level-0.019),radius*0.86,tint,false);
+  }
+  crown(axis(1), 22, 0.64, true);
+  return merge(parts);
+}
+
 export function jungleTreeGeometry(seed: number, quality: number, lod = false): THREE.BufferGeometry {
   const r = rng(seed * 211 + 9); const parts: THREE.BufferGeometry[] = [];
   const bend = (t: number): V3 => [Math.sin(t * 2.4 + 0.4) * 0.55 * t, t * 12.4, Math.cos(t * 1.9) * 0.35 * t - 0.35 * t];
@@ -377,6 +493,65 @@ export function jungleTreeGeometry(seed: number, quality: number, lod = false): 
     parts.push(paint(plainUV(smooth(tube([[x, y, z], [x + (r() - 0.5) * 0.5, y - len * 0.5, z + (r() - 0.5) * 0.5], [x + (r() - 0.5) * 0.8, y - len, z + (r() - 0.5) * 0.8]], [0.07, 0.06, 0.035], 3, true))), (_x, yy) => { const m = 0.7 + h2(yy * 2.3, k) * 0.5; return [0.08 * m, 0.2 * m, 0.07 * m]; }));
   }
   return merge(parts.map(g => g.index ? smooth(g) : g));
+}
+
+/** A crown of folded blades. The midrib has its own brighter vertices, the
+ * sides hang below it. Identical random draws preserve the silhouette at LOD. */
+export function fanCrown(seed: number, segments: number, low = false) {
+  const r = rng(seed), leaves = low ? 9 : 13;
+  const pos: number[] = [], col: number[] = [];
+  for (let k = 0; k < leaves; k++) {
+    const angle = k * 2.4 + r() * 0.36, sin = Math.sin(angle), cos = Math.cos(angle);
+    const rank = k / leaves, curl = (r() - 0.5) * 0.32;
+    const reach = (1 - rank * 0.57) * (0.88 + r() * 0.24);
+    const length = low ? reach * 1.42 : reach * 4.58;
+    const arch = low ? 1.31 : 2.01, tip = low ? 0.35 + rank * 1.39 : rank * 4.67 - 1.86;
+    const tint = 0.57 + 0.62*rank + r()*0.22;
+    const width = (low ? 0.34 : 0.84) * (0.77 + r()*0.48);
+    const vertex = (j: number, side: number) => {
+      const t = j / segments, bend = t * t * length * curl;
+      const w = width * (0.019 + Math.pow(Math.max(0, Math.sin(t*Math.PI)), 0.71)) * (1 - 0.18*t);
+      const offset = bend + side*w;
+      const y = arch*3*t*(1-t) + tip*t - Math.abs(side)*w*(0.42 + t*0.42) + side*w*curl;
+      pos.push(cos*length*t - sin*offset,y,sin*length*t + cos*offset);
+      const tone = tint * (side ? 0.84 + 0.11*side : 1.23) * (0.54+t*0.46);
+      col.push((0.044+rank*0.122)*tone,(0.224+rank*0.225)*tone,(0.087-rank*0.047)*tone);
+    };
+    for (let i=0; i<segments; i++) for (const side of [-1,0]) {
+      vertex(i,side); vertex(i,side+1); vertex(i+1,side);
+      vertex(i+1,side); vertex(i,side+1); vertex(i+1,side+1);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+  g.computeVertexNormals();
+  return g;
+}
+
+/** A second, intermediate canopy between the large jungle trees and ferns. */
+export function fanPalmGeometry(seed: number, lod = false) {
+  const r = rng(seed*211 + 33), h = 9.7 + r()*4.8;
+  const lean = (r()-0.5)*2.2, root: V3 = [0,-0.67,0], top: V3 = [lean,h,0.24];
+  const trunk = tube([root,[0,0.5,0],[lean*0.25,0.34*h,-0.27],[lean*0.87,h*0.76,0.08],top],
+    [0.96,0.58,0.367,0.273,0.34],lod ? 5 : 8);
+  const parts = [paint(barkUV(smooth(trunk)),(_x,y) => [0.81,0.72,0.51 + 0.06*y/h])];
+  const crown = fanCrown(seed,lod ? 2 : 5).translate(...top);
+  crown.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(crown.attributes.position.count*2),2));
+  parts.push(plainUV(crown));
+  if (!lod) {
+    for (let j=0;j<5;j++) {
+      const a = j*TAU/5, c = Math.cos(a), s = Math.sin(a);
+      const rootSpur = tube([[c*1.68,-0.53,s*1.68],[c*0.94,0.69,s*0.94],[0.09*lean,2,0]], [0.168,0.318,0.113],4);
+      parts.push(paint(barkUV(smooth(rootSpur)),()=>[0.48,0.61,0.36]));
+    }
+    for (let j=0;j<4;j++) {
+      const x = lean+(r()-0.5)*0.36, z = 0.24+(r()-0.5)*0.43, dx = 0.32+r();
+      const line = tube([[x,h,z],[x+dx,h-1.57,z+0.26],[x+dx*0.87,h-3.8-r()*2.4,z+0.19]], [0.082,0.054,0.024],3);
+      parts.push(paint(plainUV(smooth(line)),()=>[0.071,0.145,0.029]));
+    }
+  }
+  return merge(parts);
 }
 
 /** Ribbed saguaro with rounded crown and curved, upturned arms. Height ≈ 4.6. */

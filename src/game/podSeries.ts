@@ -1,6 +1,6 @@
 // The three independent engine families share only the actuators and stops used by the race.
 import * as THREE from 'three';
-import { PartBuilder, M4, blade, boltRing, cyl, extrude, lathe, loft, prof, radial, rbox, sphere, torus, tube, type MatKey } from './podKit';
+import { PartBuilder, M4, blade, boltRing, cyl, foil, lathe, loft, prof, radial, rbox, sphere, torus, tube, type MatKey } from './podKit';
 import type { EngineExtent, EngineGeo, EngineSpec } from './podParts';
 import { cablePylon, couplers, roundNozzle, sideFlap } from './podEngineKit';
 
@@ -8,7 +8,7 @@ const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const HALF = Math.PI * 0.5, TAU = Math.PI * 2;
 const SEC: [number, number, number] = [0, 0, 3];
 const sides = [-1, 1];
-const fin = (points: [number, number][], t: number) => extrude(points, t, 0.012).rotateY(-HALF);
+const fin = (points: [number, number][], t: number) => foil(points, t, 0.012).rotateY(-HALF);
 const around = (r: number, a: number, z: number) => M4.trs(r * Math.sin(a), r * Math.cos(a), z, 0, 0, -a);
 const band = (z: number, r: number, w: number, seg: number) => lathe(prof([
   [r * 0.92, z - w / 2], [r, z - w / 2, 1], [r, z + w / 2, 1], [r * 0.92, z + w / 2],

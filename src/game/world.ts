@@ -7,6 +7,8 @@ import { caveMaterial, surfaceMaterial, type CaveOpts, type SurfaceOpts } from '
 import { LAVA_TEX, SURF, SURFACES, splashes, surfaceOf, surfacePalette } from './surfaces';
 import { TUNNEL_SHOULDER, mulberry32, tunnelArc, tunnelProfile, type Path, type Sample, type TrackData, type Obstacle } from './trackBuilder';
 import { borderRocks, ROCK_VARIANTS } from './borderRocks';
+import { bedHeight, canScatter } from './roadBed';
+import { roadChips } from './roadChips';
 import { MIRROR_LAYER } from './lakeMirror';
 import { addProps, type Emitter } from './props';
 import { addMechProps } from './mechProps';
@@ -18,12 +20,12 @@ import { cactusMaterial, pineMaterial, treeMaterial } from './foliage';
 import { TUNNEL_DECK } from './physics';
 import { addTrackDetail } from './trackDetail';
 import { GROUND_ORDER, StaticBatcher } from './trackMesh';
-import { boulderGeometry, pylonGeometry, cactusGeometry, crystalClusterGeometry, jungleTreeGeometry, mesaGeometry, pineGeometry, rockGeometry, snowPineGeometry, spireGeometry } from './decorGeo';
+import { boulderGeometry, fanPalmGeometry, outcropGeometry, pylonGeometry, cactusGeometry, crystalClusterGeometry, jungleTreeGeometry, mesaGeometry, pineGeometry, rockGeometry, snowPineGeometry, spireGeometry } from './decorGeo';
 import { addSkyline, buildTerrain, makeTerrainField, terrainCell, terrainMeshHeight } from './terrain';
 import { clipOutside } from './meshClip';
 import { buildSnowDeck } from './snowDeck';
 import { buildSandDeck, type SandDeck } from './sandDeck';
-import { buildWaterDeck, type WaterDeck, type WaveLook } from './waterDeck';
+import { buildWaterDeck, liquidPlane, type WaterDeck, type WaveLook } from './waterDeck';
 import { buildLavaDeck, type LavaDeck, type LavaLook } from './lavaDeck';
 import { trackLife } from './groundTracks';
 import { buildSetPieces, type SetPieceFx } from './setPieces';
@@ -140,6 +142,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const wallLedge = TL.ledgeColor && TL.ledgeAmt ? { color: TL.ledgeColor, amount: TL.ledgeAmt, rough: theme.id === 'ice' ? 0.66 : 0.86 } : undefined;
   const roadOpts: SurfaceOpts = {
     formation: theme.road === 'ice' ? 'ice' : theme.road === 'mud' ? 'sediment' : 'deck', detailKind: detailKindForTheme(theme.id),
+    aggregate: theme.road === 'mud' ? 0.76 : theme.road === 'road' || theme.road === 'lavaRoad' ? 0.51 : 0,
     cloud: theme.clouds * 0.4, parallax: plx * 0.026, layers,
     wet: theme.ambient === 'rain' ? 0.85 : theme.road === 'mud' ? 0.14 : 0,
     puddles: theme.ambient === 'rain' ? 0.38 : 0.24, rain: theme.ambient === 'rain',
@@ -174,6 +177,8 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     const t = SURFACES[i].tex!;
     const so: SurfaceOpts = {
       formation: t.kind === 'ice' ? 'ice' : t.kind === 'oovoRoad' ? 'deck' : 'sediment',
+      aggregate: SURFACES[i].flat || t.kind === 'ice' || t.kind === 'snow' || i === SURF.deck ? 0 :
+        i === SURF.gravel || i === SURF.rock || i === SURF.basalt ? 1 : i === SURF.dunes ? 0.26 : 0.69,
       worldUV: true, cloud: theme.clouds * 0.4, parallax: plx * 0.02, layers, macro: 0.2, detail: 0.3, detailScale: 3.7, bump,
       normalScale: t.normal ?? 1, roughness: t.rough ?? 1, metalness: t.metal ?? 0, micro: 0.5, microScale: [5, 5], detailKind: detailKindForTheme(theme.id),
       envMapIntensity: t.env ?? 0.7, wet: t.wet ?? 0, puddles: 0.34, emissive: t.emissive, emissiveIntensity: t.glow ?? 1.5,
@@ -189,10 +194,10 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   // Note: displace=0 on wallMat keeps road-to-skirt joints, cliffs, tunnels, arches & pillars 100% seam-free!
   const wallOpts: SurfaceOpts = {
     formation: hasBuiltWall(theme) ? 'deck' : 'rock',
-    strata: STRATA[theme.id], ledge: wallLedge, detailKind: detailKindForTheme(theme.id),
+    strata: hasBuiltWall(theme) ? undefined : STRATA[theme.id], ledge: wallLedge, detailKind: detailKindForTheme(theme.id),
     cloud: theme.clouds * 0.4, parallax: plx * 0.045, layers, normalScale: 1.5,
     macro: 0.3, detail: 0.62, bump, displace: 0, micro: 0.65, microScale: [18 / 1.7, 18 / 1.7],
-    emissive: theme.id === 'crystal' ? '#c87aff' : theme.id === 'oovo' ? '#a060ff' : '#ff5a10',
+    emissive: theme.id === 'crystal' ? '#c87aff' : theme.id === 'oovo' ? '#89d5ff' : '#ff5a10',
     emissiveIntensity: theme.id === 'crystal' ? 0.8 : theme.id === 'oovo' ? 0.95 : 1.35,
   };
   const wallMat = surfaceMaterial(wallTex, wallOpts);
@@ -201,7 +206,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   // Rock that GREW – boulders, rock rows, arches, obstacle rocks, stones – has the world's rock, not its wall: on Aquilaris and
   // Oovo IV the wall is built (`hasBuiltWall`), there `rockMat` is a material of its own (name `rock`), elsewhere it IS `wallMat`.
   const builtWall = hasBuiltWall(theme), rockTex = builtWall ? cliffTex : wallTex;
-  const rockMat = builtWall ? surfaceMaterial(rockTex, { ...wallOpts, formation: 'rock' }) : wallMat;
+  const rockMat = builtWall ? surfaceMaterial(rockTex, { ...wallOpts, formation: 'rock', strata: STRATA[theme.id] }) : wallMat;
   if (builtWall) { rockMat.name = 'rock'; disposables.push(rockMat); }
   // Rock inside tunnels and caves: the walls' photo set projected in world space, lit by the tunnel's own lamps (`caveMaterial`).
   // `lit` reads the baked light per vertex (vault, shelves, end walls), `flat` has a fixed amount (instanced stalactites).
@@ -252,6 +257,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   progress(0.35, 'Baue Strecke & Schluchten …'); await yield_();
   const tTrack0 = performance.now();
   const maxStep = geoQ >= 3 ? 2 : geoQ === 2 ? 3 : 5;
+  const chips = roadChips(theme.id, gfx.detail);
   const across = (geoQ >= 3 ? 26 : geoQ === 2 ? 18 : 12) + ((gfx.tessellation ?? 0) >= 2 ? 8 : (gfx.tessellation ?? 0) > 0 ? 4 : 0);
 
   // Sculpted stratified canyon wall profile: basal scree toe -> undercut face -> stepped bench -> overhang -> upper bench -> rounded rim
@@ -315,7 +321,8 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
       const flag = pv.gap !== b.gap || pv.canyon !== b.canyon || pv.openL !== b.openL || pv.openR !== b.openR || pv.bridge !== b.bridge || b.ramp > 0 || pv.ramp > 0 || pv.surf !== b.surf;
       const dy = Math.abs((b.y + b.ramp) - (a.y + a.ramp)) + Math.abs(b.bank - a.bank) * b.hw;
       if (flag && i - 1 > last) { idxs.push(i - 1); last = i - 1; }
-      if (flag || i - last >= maxStep || turn > 0.02 || dy > 0.36) { idxs.push(i); last = i; }
+      const spacing = canScatter(b) ? maxStep-1 : maxStep;
+      if (flag || i - last >= spacing || turn > 0.02 || dy > 0.36) { idxs.push(i); last = i; }
     }
     if (path.closed) idxs.push(0); else if (idxs[idxs.length - 1] !== n - 1) idxs.push(n - 1);
 
@@ -344,7 +351,9 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
           const f = a / across, lat = -s.hw + f * 2 * s.hw, e = Math.abs(f * 2 - 1);
           const lip = !tile && e > lipStart ? 0.18 * (e - lipStart) / (1 - lipStart) : 0;
           const x = s.x + s.rx * lat, z = s.z + s.rz * lat;
-          pos.push(x, tuck(k, x, z, s.y + s.ramp - lat * s.bank + (1 - e * e) * 0.2 + lip + lift), z);
+          // Shared by both sides of every material transition; never offset the kerb seam.
+          const bed = bedHeight(s, x, z, lat);
+          pos.push(x, tuck(k, x, z, s.y + s.ramp - lat * s.bank + (1 - e * e) * 0.2 + lip + lift + bed), z);
           if (tile) uv.push(x / tile, z / tile); else uv.push(f, vAccs[k]);
         }
       };
@@ -401,6 +410,9 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
           kinds.push(wL > 0 ? es!.k[0] : 0, wR > 0 ? es!.k[1] : 0);
           for (let j = NA - 1; j >= 0; j--) shoulder(q, -1, wL, es ? es.k[0] : 0, j, f, lift);
           row(k, lift, tile, pos, uv);
+          if (k > r.a+1 && k < r.b && (path.id === 0 || (idxs[k] > 70 && idxs[k] < n-70))) {
+            chips.scatter(S[idxs[k-1]], q, pos, (k-kA-1)*cols+NA, cols, across);
+          }
           for (let a = 0; a <= across; a++) fade.push(f);
           for (let j = 0; j < NA; j++) shoulder(q, 1, wR, es ? es.k[1] : 0, j, f, lift);
         }
@@ -626,16 +638,14 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   // ---- TSL animated water / molten lava planes + architectural viaduct piers ----
   if (T === 'lava') {
     const lm = lavaSeaMaterial(lavaSet!);
-    const pg = new THREE.PlaneGeometry(W, D);
-    const lp = new THREE.Mesh(pg, lm); lp.rotation.x = -Math.PI / 2; lp.position.set(cxm, waterY, czm); group.add(lp);
-    disposables.push(lm, pg);
+    const lp = liquidPlane(W, D, lm); lp.position.set(cxm, waterY, czm); group.add(lp);
+    disposables.push(lm, lp.geometry);
   } else if (T === 'jungle' || theme.id === 'ice' || T === 'ocean') {
     // (fluid water: the swell everywhere; the wakes of the pods only where the track comes down to the water – the ocean world)
     const wm = waterMaterial(theme.id, waterDetailTexture(), theme.clouds * 0.35, T === 'ocean' ? tunnelWaterMask(td, waterY, disposables) : undefined, undefined, sim > 0 ? { swell: 1, sim: T === 'ocean' ? waterDeck?.look : undefined } : undefined);
-    const pg = new THREE.PlaneGeometry(W, D);
     wm.userData.lake = T === 'ocean';
-    const wp = new THREE.Mesh(pg, wm); wp.rotation.x = -Math.PI / 2; wp.position.set(cxm, waterY, czm); wp.receiveShadow = true; group.add(wp); glossy.push(wp);
-    disposables.push(wm, pg);
+    const wp = liquidPlane(W, D, wm); wp.position.set(cxm, waterY, czm); wp.receiveShadow = true; group.add(wp); glossy.push(wp);
+    disposables.push(wm, wp.geometry);
     if (T === 'ocean') addViaductPiers(td, group, abutmentMetal, disposables, 44, s => s.bridge || s.tun === 2 ? null : ({ bot: waterY - 8, top: s.y - 1.2, w: s.hw * 1.65, r: 1.9 }), roadClear);
   } else if (T === 'prison') {
     addAsteroidBelt(td, group, rockMat, disposables, rng);
@@ -648,6 +658,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const tall: TallSpot[] = [];
   const decorCells = scatterDecor(theme, group, td, heightAt, distToTrack, gfx, disposables, rng, rockTex, roadClear, waterY, tall);
   decorCells.push(...shoulderScree(edgeStrips, edgeY, field.edgeDist, rockMat, group, gfx, disposables));
+  decorCells.push(...chips.build(group, disposables));
   addArches(td, group, rockMat, disposables, rng, roadClear, heightAt, waterY, T === 'prison');
   // obstacle rocks on the track are the closest rocks of all → HQ boulder (wallMat has no uv repeat: 2.4 rock units per tile)
   const obstRockH = gfx.geometry >= 2 ? heightSampler(rockTex) : undefined;
@@ -1761,7 +1772,8 @@ function scatterDecor(
   disp.push(rockMat);
   const decorCells: DecorCell[] = [];
   // Sector-chunked + distance/shadow-culled InstancedMesh placement: skips distant sectors & shadows beyond the shadow box!
-  const place = (geo: THREE.BufferGeometry, mat: THREE.Material, count: number, dMin: number, dMax: number, sMin: number, sMax: number, opts: { foot?: number; yOff?: number; tilt?: number; air?: number; shadow?: boolean; scaleY?: [number, number]; colors?: string[]; keepDry?: boolean; view?: number; lod?: { geo: THREE.BufferGeometry; dist: number } } = {}) => {
+  const place = (geo: THREE.BufferGeometry, mat: THREE.Material, count: number, dMin: number, dMax: number, sMin: number, sMax: number, opts: { seed?: number; bank?: boolean; foot?: number; yOff?: number; tilt?: number; air?: number; shadow?: boolean; scaleY?: [number, number]; colors?: string[]; keepDry?: boolean; view?: number; lod?: { geo: THREE.BufferGeometry; dist: number } } = {}) => {
+    const random = opts.seed === undefined ? rng : mulberry32(opts.seed);
     count = Math.floor(count * det * dens); // Session 18: density follows the (longer) track + 20 % more decoration
     if (count <= 0) { geo.dispose(); opts.lod?.geo.dispose(); return; }
     geo.computeBoundingBox(); const geoTop = geo.boundingBox!.max.y;
@@ -1771,24 +1783,28 @@ function scatterDecor(
     let placed = 0, tries = 0;
     while (placed < count && tries < count * 20) {
       tries++;
-      const s = td.main.samples[Math.floor(rng() * td.N)];
-      const ang = rng() * Math.PI * 2; const dist = dMin + Math.pow(rng(), 1.5) * (dMax - dMin);
+      const s = td.main.samples[Math.floor(random() * td.N)];
+      // In a grove, bias planting towards the verge and leave intermittent
+      // clearings. Radial scattering alone tends to hide trees behind hills.
+      if (opts.bank && (s.openL || s.openR || s.gap || s.lake || s.roof || s.bridge || s.underpass)) continue;
+      const ang = opts.bank ? Math.atan2(s.rz,s.rx) + (random()<0.5 ? 0 : Math.PI) : random()*Math.PI*2;
+      const dist = dMin + Math.pow(random(), 1.5) * (dMax - dMin);
       const x = s.x + Math.cos(ang) * (dist + s.hw), z = s.z + Math.sin(ang) * (dist + s.hw);
-      const nn = near(x, z); const size = sMin + rng() * (sMax - sMin);
+      const nn = near(x, z); const size = sMin + random() * (sMax - sMin);
       if (nn.d < nn.s.hw + dMin * 0.5) continue;
       if (!opts.air && !roadClear(x, z, size * (opts.foot ?? 1.4), 2)) continue;
-      let gy = opts.air ? nn.s.y + opts.air * (0.5 + rng()) : heightAt(x, z);
+      let gy = opts.air ? nn.s.y + opts.air * (0.5 + random()) : heightAt(x, z);
       if (!opts.air) { const fr = Math.min(16, size * (opts.foot ?? 1.4) * 0.55); gy = Math.min(gy, heightAt(x + fr, z), heightAt(x - fr, z), heightAt(x, z + fr), heightAt(x, z - fr)); } // seat on the lowest point of the footprint
       if (opts.keepDry && !opts.air && gy < waterY + 0.3) continue;
       const y = gy + (opts.yOff ?? 0) * size;
-      const sy = opts.scaleY ? opts.scaleY[0] + rng() * (opts.scaleY[1] - opts.scaleY[0]) : 1;
-      e.set((rng() - 0.5) * (opts.tilt ?? 0), rng() * Math.PI * 2, (rng() - 0.5) * (opts.tilt ?? 0)); q.setFromEuler(e);
+      const sy = opts.scaleY ? opts.scaleY[0] + random() * (opts.scaleY[1] - opts.scaleY[0]) : 1;
+      e.set((random() - 0.5) * (opts.tilt ?? 0), random() * Math.PI * 2, (random() - 0.5) * (opts.tilt ?? 0)); q.setFromEuler(e);
       const chunk = (count > 80 || !!opts.lod) && !opts.air;
       const sxI = Math.floor(x / SEC), szI = Math.floor(z / SEC);
       const key = chunk ? `${sxI},${szI}` : 'all';
       let sec = sectors.get(key); if (!sec) { sec = { m: [], c: [], cx: (sxI + 0.5) * SEC, cz: (szI + 0.5) * SEC }; sectors.set(key, sec); }
       sec.m.push(new THREE.Matrix4().compose(v.set(x, y, z), q, sc.set(size, size * sy, size)));
-      if (opts.colors) sec.c.push(new THREE.Color(opts.colors[Math.floor(rng() * opts.colors.length)]));
+      if (opts.colors) sec.c.push(new THREE.Color(opts.colors[Math.floor(random() * opts.colors.length)]));
       if (!opts.air) { const top = y + geoTop * size * sy; if (top > nn.s.y + 30) tall.push({ x, z, r: size * (opts.foot ?? 1.4), top }); }
       placed++;
     }
@@ -1798,6 +1814,7 @@ function scatterDecor(
     for (const [k, sec] of sectors) {
       const im = new THREE.InstancedMesh(geo, mat, sec.m.length);
       for (let i = 0; i < sec.m.length; i++) { im.setMatrixAt(i, sec.m[i]); if (sec.c.length) im.setColorAt(i, sec.c[i]); }
+      if (geo.name) im.name = geo.name;
       im.castShadow = cast && k === 'all'; im.receiveShadow = true; im.computeBoundingSphere(); group.add(im);
       if (k !== 'all') {
         const cell: DecorCell = { mesh: im, x: sec.cx, z: sec.cz, view2: (viewD + pad) ** 2, pad: cast ? pad : 0 };
@@ -1898,6 +1915,47 @@ function scatterDecor(
         const pm = new THREE.MeshStandardMaterial({ color: '#606878', metalness: 0.9, roughness: 0.28, emissive: theme.barrierColor, emissiveIntensity: 0.38 }); disp.push(pm);
         place(pylonGeometry(), pm, 90, 30, 900, 1, 2, { foot: 3.2 }); break;
       }
+    }
+  }
+  // Exposed beds outside the clear zone. Separate seeds keep all existing
+  // landmarks, trees and approach signs in the same places on every preset.
+  const bedding = layersFor(theme.id);
+  const shelfMat = surfaceMaterial(wallTex, {
+    formation: 'rock', strata: STRATA[theme.id], detailKind: detailKindForTheme(theme.id),
+    vertexColors: true, bump: gfx.bumpMapping ?? true, normalScale: 1.14, cloud: theme.clouds * 0.35,
+    ledge: bedding.ledgeColor && bedding.ledgeAmt ? { color: bedding.ledgeColor, amount: bedding.ledgeAmt * 0.52 } : undefined,
+    emissive: theme.id === 'lava' ? '#ef4711' : '#974bcb',
+    emissiveIntensity: theme.id === 'lava' ? 0.66 : theme.id === 'crystal' ? 0.42 : 0,
+  });
+  disp.push(shelfMat);
+  for (const seed of [47,112]) {
+    const large = seed === 112;
+    place(outcropGeometry(theme.id, seed, gq < 2), shelfMat, large ? 92 : 148,
+      large ? 33 : 13, large ? 247 : 103, large ? 6.3 : 2.9, large ? 11.7 : 6.4, {
+        seed: 51300 + seed, bank: true, foot: 1.55, yOff: -0.014, view: 624, scaleY: [0.78,1.21],
+        lod: gq < 2 ? undefined : { geo: outcropGeometry(theme.id, seed, true), dist: large ? 199 : 118 },
+      });
+  }
+  // Fill the near banks without moving the old trees, pylons or wrecks. The
+  // dry-foot test also keeps these groves off water-world causeways.
+  if (typeof document !== 'undefined' && ['jungle','aquilaris','malastare'].includes(theme.id)) {
+    const lush = theme.id === 'jungle', palms = treeMaterial(disp);
+    const colors = lush ? ['#a2d2a1','#daefad','#a7d9ce','#e4faca'] :
+      theme.id === 'aquilaris' ? ['#82debd','#dbfac2'] : ['#c6ba79','#ffbe7c'];
+    for (const seed of lush ? [83,139] : [83]) {
+      const geo = fanPalmGeometry(seed); geo.name = 'groveFan';
+      place(geo, palms, lush ? 525 : 258, 11, lush ? 172 : 138, 0.79, lush ? 2.22 : 1.47, {
+        seed: seed*12 + td.N, bank: true, foot: 6.9, keepDry: true, colors, scaleY: [0.78,1.31],
+        view: 613, lod: { geo: fanPalmGeometry(seed,true), dist: 165 },
+      });
+    }
+    if (lush) {
+      const crown = jungleTreeGeometry(62, 1); crown.name = 'groveCrown';
+      place(crown, palms, 1330, 17, 83, 0.97, 2.45, {
+        seed: 63177, bank: true, foot: 10.9, keepDry: true, scaleY: [0.82,1.26],
+        colors: ['#b4d4a8','#86c9ae','#deef94','#739a82'], view: 684, shadow: false,
+        lod: { geo: jungleTreeGeometry(62, 1, true), dist: 141 },
+      });
     }
   }
   return decorCells;

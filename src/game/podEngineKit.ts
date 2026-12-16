@@ -42,12 +42,18 @@ export function roundNozzle(pb: PartBuilder, rN: number, z0: number, L: number, 
     flameOuter: flameGeo(rn, L * 0.75, Math.max(12, Math.round(seg * 0.5))), flameCore: flameGeo(rn * 0.42, L * 0.38, 12), flameZ: zi - 0.02, exhaustZ: z0 - 0.12 * L,
   };
 }
-/** Cable pylon on the spine (body top at `topR`): returns the cable anchor and the height of the pylon top. */
+/** Recessed tow socket with a load-spreading saddle, tapered gland and compression collar. */
 export function cablePylon(pb: PartBuilder, topR: number, z: number) {
-  const py = topR + 0.42;
-  pb.add('steel', rbox(0.16, 0.46, 0.34, 0.04), M4.t(0, topR + 0.2, z));
-  pb.add('chrome', torus(0.1, 0.03, 8, 16), M4.trs(0, py + 0.06, z, 0, HALF, 0));
-  return { py, pylon: V(0, py + 0.06, z) };
+  const y = topR + 0.176;
+  pb.add('dark', rbox(0.53, 0.162, 0.798, 0.025), M4.t(0, topR + 0.026, z + 0.06));
+  for (const s of [-1, 1]) {
+    pb.add('steel', rbox(0.107, 0.184, 0.655, 0.01), M4.trs(0.164*s, topR + 0.12, z + 0.049, -0.085, 0, 0.24*s));
+    pb.add('chrome', cyl(0.045, 0.045, 0.061, 6), M4.t(0.186*s, topR + 0.193, z + 0.202));
+  }
+  pb.add('steel', cyl(0.156, 0.124, 0.46, 10).rotateX(HALF), M4.t(0, y, z));
+  pb.add('chrome', torus(0.128, 0.026, 5, 10), M4.t(0, y, z - 0.179));
+  pb.add('dark', cyl(0.109, 0.079, 0.214, 9).rotateX(HALF), M4.t(0, y, z - 0.283));
+  return { py: y + 0.157, pylon: V(0, y, z - 0.264) };
 }
 /** Induction couplers of the energy binder on both flanks (the bolt anchors at the one that faces the partner engine). */
 export function couplers(pb: PartBuilder, x: number, y: number, z: number, s: number) {
@@ -59,7 +65,7 @@ export function couplers(pb: PartBuilder, x: number, y: number, z: number, s: nu
 }
 /** Air-brake flap: a plate hinged at its front edge (`pivot`) that swings out about the vertical axis. `sign` = -1 opens towards +x. */
 export function sideFlap(w: number, h: number, len: number, pivot: THREE.Vector3, sign: number): FlapGeo {
-  const g = rbox(w, h, len, 0.015).translate(0, 0, -len / 2);
+  const g = rbox(w * 0.64, h, len, 0.007).translate(0, 0, -len / 2);
   return { geo: new PartBuilder().add('hull', g, undefined, SEC).build().get('hull')!, pivot, sign };
 }
 /** Belly repulsor: dark plate with a glow strip. */

@@ -9,7 +9,7 @@ const TSL = TSLmod as any;
 const {
   userData: userDataN, floor: floorN, abs, attribute, clamp, cos, cross, dFdx, dFdy, dot, float, fract, fwidth, inverseSqrt, length,
   materialColor, materialMetalness, materialRoughness, max, min, mix,
-  normalView, normalViewGeometry, normalize, oneMinus, positionLocal, positionView, positionViewDirection, pow, select, sin, smoothstep, step, texture, uniform, uv, vec2, vec3, vertexColor,
+  normalView, normalViewGeometry, normalize, oneMinus, positionLocal, positionView, positionViewDirection, pow, select, sin, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4, vertexColor,
 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
@@ -48,9 +48,9 @@ export function hullMaterial(c1: string, c2: string, glow: string, livery: numbe
   const mat = new THREE.MeshPhysicalNodeMaterial();
   const baseMet = finish === 1 ? 0.88 : finish === 2 ? 0.2 : 0.48;
   const baseRgh = finish === 1 ? 0.17 : finish === 2 ? 0.62 : 0.32;
-  const baseCoat = finish === 1 ? 0.95 : finish === 2 ? 0.06 : 0.84;
+  const baseCoat = finish === 1 ? 0.82 : finish === 2 ? 0.06 : 0.55;
   mat.color = new THREE.Color(c1); mat.metalness = baseMet; mat.roughness = baseRgh;
-  mat.clearcoat = baseCoat; mat.clearcoatRoughness = finish === 2 ? 0.45 : 0.12; mat.envMapIntensity = finish === 1 ? 1.2 : 0.95;
+  mat.clearcoat = baseCoat; mat.clearcoatRoughness = finish === 2 ? 0.45 : 0.19; mat.envMapIntensity = finish === 1 ? 1.2 : 0.95;
   const u = {
     uPaint2: uniform(new THREE.Color(c2)), uPaint3: uniform(new THREE.Color(partColor)), uGlowCol: uniform(new THREE.Color(glow)), uWear: uniform(0.28),
     uScorch: uniform(0), uHeat: uniform(0), uGrime: uniform(0.75), uLivery: uniform(livery),
@@ -117,10 +117,11 @@ export function hullMaterial(c1: string, c2: string, glow: string, livery: numbe
   mat.metalnessNode = mix(mix(mix(materialMetalness, float(0.16), scuffed), float(0.95), deepChip).mul(oneMinus(hScorch.mul(0.7))).mul(oneMinus(hGrime.mul(0.25))).mul(oneMinus(oil.mul(0.38))), float(0.95), hBare);
   mat.clearcoatNode = float(baseCoat).mul(oneMinus(scuffed)).mul(oneMinus(deepChip)).mul(oneMinus(hGrime.mul(0.64))).mul(oneMinus(hScorch)).mul(oneMinus(hBare)).mul(oneMinus(oil));
   mat.clearcoatRoughnessNode = clamp(brushing.mul(0.2).add(mat.clearcoatRoughness).add(hGrime.mul(0.14)).add(scuffed.mul(0.19)), 0.085, 0.8);
-  const panelNormal = safeHullNormal(tex.normal, tuv, 1.04);
-  const microNormal = safeHullNormal(tex.normal, tuv.mul(6.37).add(0.183), 0.29);
-  mat.normalNode = normalize(mix(panelNormal, microNormal, 0.28));
-  mat.clearcoatNormalNode = normalize(mix(normalViewGeometry, mix(panelNormal, microNormal, 0.19), 0.6));
+  // A second copy of the panel atlas at 6.37x repeated every seam in the clear coat.
+  // Leave the brushing in roughness and use the actual panel relief just once.
+  const panelNormal = safeHullNormal(tex.normal, tuv, 0.77);
+  mat.normalNode = panelNormal;
+  mat.clearcoatNormalNode = normalize(mix(normalViewGeometry, panelNormal, 0.46));
   // Session 17 – heat glow as the overheating indicator: it starts dull red at the nozzle (a = 0) and creeps forward along the engine as
   // the heat rises; the local temperature fades towards the front, so the colour runs yellow-white → orange → dark red and only reaches the
   // binder mount faintly at the limit.
@@ -160,7 +161,7 @@ export function sharedOpponentHullMaterial(texSize: number) {
   mat.colorNode = col.mul(hMask.r.mul(0.96).add(0.04));
   mat.roughnessNode = clamp(mix(mix(hMask.g.mul(0.18).add(0.22), hMask.g.mul(0.26).add(0.28), hWear), float(0.34), hDeep).add(hGrime.mul(0.32)).add(hScorch.mul(0.42)), 0.14, 1.0);
   mat.metalnessNode = mix(mix(float(0.48), float(0.16), hWear), float(0.94), hDeep).mul(oneMinus(hGrime.mul(0.28))).mul(oneMinus(hScorch.mul(0.7)));
-  mat.normalNode = normalize(mix(safeHullNormal(tex.normal, tuv, 0.76), safeHullNormal(tex.normal, tuv.mul(6.37).add(0.183), 0.21), 0.23));
+  mat.normalNode = safeHullNormal(tex.normal, tuv, 0.61);
   mat.emissiveNode = vec3(1.0, 0.68, 0.28).mul(hDec.b.mul(0.9));
   mat.userData.shared = true;
   oppHullCache.set(texSize, mat);
@@ -232,7 +233,7 @@ export function sharedPodMaterials(texSize: number) {
   const hit = sharedCache.get(texSize); if (hit) return hit;
   const t = hullTextures(texSize); const it = interiorTextures();
   const braid = braidNormal().clone(); braid.repeat.set(26, 6); braid.needsUpdate = true;
-  const carbon = carbonTexture().clone(); carbon.repeat.set(9, 9); carbon.needsUpdate = true;
+  const carbon = carbonTexture().clone(); carbon.repeat.set(3, 3); carbon.needsUpdate = true;
   const hazard = hazardTexture().clone(); hazard.repeat.set(5, 5); hazard.needsUpdate = true;
   const m: Partial<Record<MatKey, THREE.Material>> = {
     chrome: new THREE.MeshStandardMaterial({ color: '#e2e6ec', metalness: 0.96, roughness: 0.17, envMapIntensity: 1.12, normalMap: t.normal, normalScale: new THREE.Vector2(0.13, 0.13) }),
@@ -240,7 +241,7 @@ export function sharedPodMaterials(texSize: number) {
     dark: new THREE.MeshStandardMaterial({ color: '#202228', metalness: 0.76, roughness: 0.56, roughnessMap: t.mask, envMapIntensity: 0.94, normalMap: t.normal, normalScale: new THREE.Vector2(0.42, 0.42) }),
     copper: new THREE.MeshStandardMaterial({ color: '#b9713d', metalness: 0.95, roughness: 0.31, envMapIntensity: 1.08, normalMap: t.normal, normalScale: new THREE.Vector2(0.25, 0.25) }),
     rubber: new THREE.MeshStandardMaterial({ color: '#151517', metalness: 0.08, roughness: 0.65, normalMap: braid, normalScale: new THREE.Vector2(0.7, 0.7) }),
-    carbon: new THREE.MeshStandardMaterial({ map: carbon, metalness: 0.32, roughness: 0.28, envMapIntensity: 1.04, normalMap: t.normal, normalScale: new THREE.Vector2(0.16, 0.16) }),
+    carbon: new THREE.MeshStandardMaterial({ map: carbon, metalness: 0.27, roughness: 0.39, envMapIntensity: 1.04 }),
     interior: new THREE.MeshStandardMaterial({ map: it.map, emissiveMap: it.emissive, emissive: '#ffffff', emissiveIntensity: 0.85, roughness: 0.72, metalness: 0.1, side: THREE.DoubleSide }),
     leather: new THREE.MeshStandardMaterial({ color: '#4a3226', roughness: 0.74, metalness: 0.0 }),
     visor: new THREE.MeshStandardMaterial({ color: '#0e1a24', metalness: 0.92, roughness: 0.14, envMapIntensity: 1.25 }),
@@ -327,10 +328,14 @@ export function cableFlexMaterial() {
   mat.colorNode = mix(materialColor, vec3(0.51, 0.359, 0.194), fitting);
   mat.metalnessNode = mix(float(0.14), float(0.88), fitting);
   mat.roughnessNode = mix(float(0.57), float(0.256), fitting);
-  const lift = mix(uLift.x, uLift.y, L.x).mul(L.y);
-  const uCk = uniform(new THREE.Vector3()); // cockpit sway: the cockpit end of every cable follows it, the engine end stays
-  mat.positionNode = positionLocal.add(vec3(0.0, lift, 0.0)).add(uCk.mul(oneMinus(clamp(L.y, 0.0, 1.0))));
-  mat.userData.uCk = uCk;
+  const lift = mix(uLift.x, uLift.y, L.x);
+  const mount = uniform(new THREE.Matrix4());
+  // Move every vertex of the collar with the winch, not just its centre.
+  const socket = mount.mul(vec4(positionLocal, 1));
+  const motor = vec4(positionLocal.add(vec3(0, lift, 0)), 1);
+  const span = mix(socket, motor, L.y);
+  mat.positionNode = span.xyz.div(span.w);
+  mat.userData.mount = mount;
   mat.normalNode = safeHullNormal(braid, uv().mul(vec2(26.0, 6.0)), 0.65);
   mat.userData.uLift = uLift;
   return mat;

@@ -97,7 +97,7 @@ const MODELS: Record<string, DamageModel> = {
     ...pair(50, 'spar', 'Induktionsschiene', { accel: 0.94 }), one(0, 35, 'sail', 'Steuersegel', { turn: 0.91 }),
     ...pair(20, 'crest', 'Feldkamm', { vmax: 0.94 })] },
   nautil: { armor: armor(1.08, 0.81, 1.04, 0.88, 1.23), parts: [
-    ...pair(50, 'wheel', 'Feldring', { grip: 0.93 }, { guard: { side: 0.84 } }),
+    ...pair(50, 'cooler', 'Kühlbank', { grip: 0.93 }, { guard: { side: 0.84 } }),
     ...pair(35, 'float', 'Bremskufe', { abDecel: 0.94 }), one(0, 20, 'vane', 'Heckruder', { turn: 0.91 })] },
 };
 

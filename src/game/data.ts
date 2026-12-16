@@ -85,7 +85,7 @@ export const PODS: PodDef[] = [
     colors: ['#27a36d', '#e8d27a', '#5affb4'],
   },
   {
-    id: 'bomquad', name: 'Quadra Lumber', pilotId: 'bom', desc: 'Vier schlanke Triebwerke im Quadrat, gekoppelt über ein X aus Energieblitzen. Wild, aber schnell.',
+    id: 'bomquad', name: 'Quadra Lumber', pilotId: 'bom', desc: 'Vier frei schwebende Turbinen. Gekreuzte Energiebrücken halten den Verbund ohne starres Gerüst.',
     stats: { topSpeed: 0.85, accel: 0.55, turn: 0.4, traction: 0.4, airbrake: 0.45, cooling: 0.8, repair: 0.7 },
     colors: ['#c9b23a', '#5d4a2c', '#fff07a'],
   },
@@ -176,7 +176,7 @@ export const PODS: PodDef[] = [
     colors: ['#6823ac', '#ebc77d', '#deff52'],
   },
   {
-    id: 'nautil', name: 'Nautil IX', pilotId: 'tal', desc: 'Ein umgebauter Hafenschlepper von Aquilaris. Senkrechte Feldringe halten die Linie, breite Kufen bremsen hart.',
+    id: 'nautil', name: 'Nautil IX', pilotId: 'tal', desc: 'Offene Kolbenbänke, Kupferleitungen und tiefe Leitkiele. Ein wendiger Küstenrenner mit kräftigen Luftbremsen.',
     stats: { topSpeed: 0.68, accel: 0.84, turn: 0.82, traction: 0.94, airbrake: 0.96, cooling: 0.49, repair: 0.54 },
     colors: ['#008b83', '#ffdf94', '#ff505d'],
   },
