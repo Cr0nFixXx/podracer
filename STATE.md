@@ -6,6 +6,11 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
 ## Aktueller Auftrag: Fahrgefuehl, Strecken und Modelle
 
+### Streckenproben
+
+- Kamerastand `81bbc57` auf GitHub bestaetigt. Im kompilierten Harness (800 x 450, Renderfaktor 0,82, reduzierte Detailstufe, SSR ein) die Kurvenpfeile bei 0 und 0,54 s verglichen. Boonta nachts mit GPT-01, WebGL2: 15 linke und 21 rechte Tafeln. Dschungelfluss tagsueber mit Nautil IX, WebGPU: 13 links und 27 rechts. Laufrichtung, Tag-/Nachthimmel, Bewuchs und Felsraender angesehen, beide Proben ohne Shaderfehler.
+- In der Sitzansicht des Nautil IX ist die Verbindung stabil, aber die Oberkante der Instrumententafel verdeckt selbst die Oberseite der Triebwerke. Strahlprobe aus dem Pilotenauge bestaetigt den Treffer am dunklen Instrumententraeger. Vor der Abschlusspruefung die Sichtlinie dieses Cockpits verbessern. Keine Aenderung an den uebrigen Cockpits geplant.
+
 ### Sitzkamera und Lenkprobe
 
 - `7c66c83` auf GitHub bestaetigt. Auch die WebGPU-Probe des Grundmeers (Aquilaris im Gewitter ohne dynamisches Wellenband, Nautil IX, 142 m/s) verlief ohne Shaderfehler.
