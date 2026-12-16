@@ -1265,7 +1265,7 @@ export class Game {
    *  up in half a second and dries off in about three. */
   updateLens(dt: number) {
     const tgt = this.cur.lensSplashIn; this.cur.lensSplashIn = 0;
-    this.lensWet += tgt > this.lensWet ? (tgt - this.lensWet) * Math.min(1, dt * 2.4) : -Math.min(this.lensWet, dt * 0.2);
+    this.lensWet += tgt > this.lensWet ? (tgt - this.lensWet) * Math.min(1, dt * 4.6) : -Math.min(this.lensWet, dt * 0.18);
     if (this.post) this.post.lens.rain.value = Math.max(this.wxQ > 0 ? this.env.rain * (1 - this.cover) : 0, this.lensWet);
   }
 

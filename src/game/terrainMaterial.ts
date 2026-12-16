@@ -339,20 +339,21 @@ export function swellWaves(wxz: N, scale: number, foot?: N): { h: N; grad: N } {
 }
 /** how much steeper than they are the waves of the field are lit (a wake of a few centimetres has to read at 110 m/s) ·
  *  how much lighter a crest of one metre is (thin water lets the light through) */
-export const WAKE_SLOPE = 1.24, CREST_TINT = 1.23;
+export const WAKE_SLOPE = 1.42, CREST_TINT = 1.23;
 
 /** A staggered layer of raindrop rings. The envelope is zero before reaching
  * the cell border or wrapping time, and fades below a pixel. */
-function rainSlopes(tile: THREE.Texture, coord: N, detail: N) {
+export function rainSlopes(tile: THREE.Texture, coord: N, detail: N) {
   const key = floor(coord);
   const data = texture(tile, key.mul(0.0179)).level(0);
-  const q = fract(coord).sub(0.5).add(data.xy.sub(0.5).mul(0.29));
-  const age = fract(data.z.mul(13.17).add(SWELL.clock.mul(1.43)));
+  const offset = fract(data.xy.mul(vec2(13.3, 21.7))).sub(0.5).mul(0.39);
+  const q = fract(coord).sub(0.5).add(offset);
+  const age = fract(data.z.mul(23.17).add(SWELL.clock.mul(data.y.mul(0.91).add(1.09))));
   const r = length(q), phase = r.sub(age.mul(0.318));
   const env = ssInv(0.093,0.015,abs(phase)).mul(oneMinus(age)).mul(smoothstep(0,0.084,age))
-    .mul(ssInv(0.349,0.264,r));
+    .mul(ssInv(0.304,0.218,r));
   const ripple = sin(phase.mul(62)).mul(env).mul(detail).mul(SWELL.rain);
-  return q.mul(ripple.mul(0.112).div(max(0.031,r)));
+  return q.mul(ripple.mul(0.163).div(max(0.031,r)));
 }
 /** Fluid water for a water material: `swell` = how rough the water is (1 = open sea, 0.1 = a mirror lake) · `sim` = the waves and
  *  the foam the pods leave (waterDeck.ts; absent: the track has no lake) · `displace` = the mesh is fine enough to be lifted by the
@@ -391,7 +392,9 @@ export function waterMaterial(themeId: string, normTex: THREE.Texture, cloud: nu
   const ripple = long.rg.sub(0.5).mul(0.34).add(crossWind.mul(0.172).mul(resolved)).add(fine.rg.sub(0.5).mul(0.079).mul(detail));
   const slope = vec2(ripple.x.mul(WIND_DIR[0]).sub(ripple.y.mul(WIND_DIR[1])),ripple.x.mul(WIND_DIR[1]).add(ripple.y.mul(WIND_DIR[0])));
   const choppy = wind.mul(0.98).add(0.23).mul(calm).mul(ssInv(232,28,dist));
-  const rainNormal = rainSlopes(normTex,windFrame(wp).mul(0.84).add(patch.rg.mul(0.79)),detail);
+  const drops = ssInv(0.24,0.055,pixels).mul(ssInv(55,14,dist));
+  const rainNormal = rainSlopes(m,windFrame(wp).mul(0.91).add(patch.rg.mul(1.93)),drops)
+    .add(rainSlopes(m,wp.yx.mul(1.53).add(patch.gb.mul(1.16)),drops).yx.mul(0.7));
 
   // Breaking crests, torn foam sheets and air bubbles all move at different
   // speeds. Leave smooth, highly reflective patches between breakers.
@@ -399,8 +402,9 @@ export function waterMaterial(themeId: string, normTex: THREE.Texture, cloud: nu
   const steep = length(body.grad).mul(0.88).add(crest.mul(0.48));
   const caps = smoothstep(0.574,0.875,steep.add(long.b.mul(0.25)).add(short.b.mul(0.086)).add(wind.mul(0.22)))
     .mul(look?.cap ?? (ocean ? 1 : 0.41)).mul(ssInv(244,57,dist)).mul(smoothstep(0.17,0.74,wind));
-  const eddies = texture(m,wp.sub(drift.mul(0.334)).mul(1/6.4).add(current.mul(0.28)));
-  const tear = eddies.g;
+  const eddies = texture(m,windFrame(wp.sub(drift.mul(0.334))).mul(1/7.9).add(current.mul(0.28)).add(patch.gb.mul(0.54)));
+  // Avoid projecting the high frequency, square eddy texture into methane light.
+  const tear = mix(eddies.g, long.b, look?.glow ? 0.64 : 0.1);
   let foam = caps.mul(0.76).mul(tear.mul(0.76).add(0.43));
   if (wake) {
     // Keep a translucent path through the aerated dimple. Only torn crest
@@ -427,12 +431,13 @@ export function waterMaterial(themeId: string, normTex: THREE.Texture, cloud: nu
   if (ocean) col = col.add(vec3(0.016,0.19,0.123).mul(smoothstep(0.038,0.47,crest)).mul(long.b.add(0.35)));
   let scum: N = float(0);
   if (look?.scum) {
-    scum = smoothstep(0.52,0.687,patch.r.mul(0.61).add(tear.mul(0.39))).mul(0.8);
-    col = mix(col,color(look.scum).mul(short.b.mul(0.6).add(0.61)),scum);
+    const film = texture(m,windFrame(wp).mul(1/43).add(patch.rg.mul(0.48)).sub(drift.mul(0.011))).r;
+    scum = smoothstep(0.49,0.72,patch.r.mul(0.35).add(film.mul(0.48)).add(tear.mul(0.17))).mul(look.glow ? 0.42 : 0.8);
+    col = mix(col,color(look.scum).mul(long.b.mul(0.34).add(0.65)),scum);
   }
   const air = look?.scum ? mix(color(look.scum),vec3(0.86,0.937,0.92),0.59) : vec3(0.794,0.897,0.94);
   mat.colorNode = mix(col,air.mul(lace.mul(0.364).add(0.71)),foam).mul(cloudShade(cloud));
-  if (look?.glow) mat.emissiveNode = color(look.glow).mul(smoothstep(0.45,0.8,tear).mul(0.65).add(0.15));
+  if (look?.glow) mat.emissiveNode = color(look.glow).mul(scum.mul(0.57).add(foam.mul(0.22)).add(0.12));
   const rough = float(look?.rough ?? (themeId === 'ice' ? 0.114 : 0.083)).add(wind.mul(calm*0.05)).add(rain.mul(0.013))
     .add(oneMinus(resolved).mul(0.039));
   const base = mix(rough,float(look ? Math.max(look.rough,0.22) : 0.344),smoothstep(42,231,dist));
@@ -446,7 +451,7 @@ export function waterMaterial(themeId: string, normTex: THREE.Texture, cloud: nu
   if (fx?.displace) { // the sheet is lifted by the waves (it lies in world coordinates: the raw position is the world position)
     const pw: N = positionGeometry.xz, d: N = length(positionGeometry.sub(cameraPosition)), lift = fx.lift ?? 0;
     let y: N = swellWaves(pw, fx.swell).h; if (fx.sim) y = y.add(fx.sim.lift(pw, d));
-    y = clamp(y,-0.56,0.58).mul(ssInv(420.0, 150.0, d));
+    y = clamp(y,-0.68,0.94).mul(ssInv(460.0, 180.0, d));
     if (lift > 0) y = max(y, float(-lift * 0.9)).add(lift);
     mat.positionNode = positionLocal.add(vec3(0.0, y.mul(attribute('aSwell', 'float')), 0.0));
   }

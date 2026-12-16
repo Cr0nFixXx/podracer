@@ -10,6 +10,10 @@ Nach Reset nur die Spitze von `_Codex-05` laden. Zuerst diese Sicherungen und `H
 
 ## Sicherungen Codex-05
 
+### Sturm und Seen
+
+- Auf GitHub bestaetigter Ausgangsstand: `1d6f3e4`. Gedrehte, verformte Methanfilme statt Leuchten des fein gekachelten Wirbelfeldes. Regentropfen in zwei Massstaeben auf Wasser, bei Regen auch auf Naturpisten und nassem Deck. Hoehere anhaltende Sturmwellen mit langsamerem Aufbau, staerkere Linsenspritzer, vormultiplizierter Neunpunktfilter fuer gespiegelte Pods auf Wasser und Eis. Methan-Derby bei Regen mit SSR und Linse unter WebGL2 ohne Shaderfehler. Typen, 5 Linsentests und Duenungstest gruen.
+
 ### Fernes Rennfeld und Abgas
 
 - Auf GitHub bestaetigter Ausgangsstand: `5bfc970`. Fruehausstieg nach 62 m entfernt. Dosierte Gischt und Staub nach Shaderdetail bis 156/270/385 m, doppelseitige animierte Fernduesen mit Ausfallmaske. Zweites gedampftes Wellenfeld mit 2 m Zellen (512 m auf Fein), ohne doppelte Regenarbeit. Hoehere Bugwellen bei Fahrt. Kuerzere Flammen und Kernfunken, wandernde Kompressionszellen und gebrochenes Hitzeflimmern. 17 Wasser-Tests, Drucktest und Typen gruen. Aquilaris mit drei Gegnern unter WebGL2 bis 154 m, 1288 entfernte Schaumzellen, keine Shaderfehler.

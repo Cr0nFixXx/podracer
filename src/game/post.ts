@@ -23,7 +23,7 @@ const ssInv = (a: number, b: number, x: N) => oneMinus(smoothstep(b, a, x));
 
 // Blue in the existing RGBA8 mirror buffer: 0..1/2 metal, 5/8..3/4 icy ground,
 // 7/8 frozen lake, 1 liquid. Leave gaps for UNORM rounding at each boundary.
-const ICE_SPREAD = 0.58;
+const ICE_SPREAD = 0.72;
 const frozen = (tag: N) => step(0.5625, tag).mul(oneMinus(step(0.9375, tag)));
 
 /** Four neighbours reject isolated rays and repair small holes. On ice, reuse
@@ -63,12 +63,16 @@ function resolveMirror(tex: N, scale: number, sceneColor: N, sd: number, ice: N,
 function resolvePlane(target: THREE.Texture, ice: N) {
   const tex = texture(target), uv = vec2(screenUV.x, oneMinus(screenUV.y));
   const center = tex.sample(uv);
-  if (!ice) return center;
-  const d = vec2(0.75).div(vec2(textureSize(tex)));
+  const px = vec2(1).div(vec2(textureSize(tex)));
+  const d = px.mul(0.92);
   const e = vec2(d.x, d.y.negate());
   const around = tex.sample(uv.add(d)).add(tex.sample(uv.sub(d)))
     .add(tex.sample(uv.add(e))).add(tex.sample(uv.sub(e)));
-  return mix(center, around.mul(0.25), ice.mul(ICE_SPREAD));
+  const dx = vec2(px.x.mul(1.7), 0), dy = vec2(0, px.y.mul(2.15));
+  const outer = tex.sample(uv.add(dx)).add(tex.sample(uv.sub(dx)))
+    .add(tex.sample(uv.add(dy))).add(tex.sample(uv.sub(dy)));
+  const filtered = around.mul(0.17).add(outer.mul(0.08));
+  return mix(center, filtered, ice ? mix(float(0.73), float(0.82), ice) : float(0.73));
 }
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const AnyTHREE = THREE as any;
@@ -299,9 +303,9 @@ export class PostFX {
         const h21 = (p: N) => fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453));
         const asp = vec2(aspectU, 1.0);
         const spd = clamp(u.speed, 0.0, 1.0);                                   // 0 = standing … 1 = 150 m/s
-        const wG = oneMinus(smoothstep(0.2, 0.6, spd)), wR = smoothstep(0.15, 0.55, spd);
+        const wG = oneMinus(smoothstep(0.25, 0.78, spd)), wR = smoothstep(0.11, 0.47, spd);
         // (1) beads: swell, sit, evaporate – fewer as the airstream blows them off
-        const p1 = uvv.mul(asp).mul(9.0); const id1 = floor(p1); const f1 = fract(p1).sub(0.5);
+        const p1 = uvv.mul(asp).mul(10.8); const id1 = floor(p1); const f1 = fract(p1).sub(0.5);
         const rn = h21(id1), rn2 = h21(id1.add(17.3));
         const life = fract(u.time.mul(0.11).mul(rn2.mul(0.8).add(0.6)).add(rn));
         const rad = rn2.mul(0.14).add(0.09).mul(smoothstep(0.0, 0.08, life)).mul(ssInv(1.0, 0.55, life)).add(0.0005);

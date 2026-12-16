@@ -9,10 +9,10 @@ export const WEATHER: { wet: { value: number }; tint: { value: THREE.Color } } =
 const {
   Break, Fn, If, Loop, abs, attribute, cameraViewMatrix, clamp, color, cross, dFdx, dFdy, dot, float, fwidth, inverseSqrt, length, materialColor, materialRoughness, max, mix, vec4,
   normalLocal, normalView, normalViewGeometry, normalWorldGeometry, normalize, positionLocal, positionView, positionWorld, pow,
-  oneMinus, smoothstep, texture, uniform, uv, vec2, vec3, vertexColor, floor, fract, min, sin, time,
+  oneMinus, smoothstep, texture, uniform, uv, vec2, vec3, vertexColor, min,
 } = TSL;
 import { aggregateTexture, detailNormalTexture, macroTexture, type DetailKind, type TexSet } from './textures';
-import { DRIFT_TINT, GLINT_ROUGH, cloudShade, driftVeil, glintGrains, strataTint, type StrataDef } from './terrainMaterial';
+import { rainSlopes, DRIFT_TINT, GLINT_ROUGH, cloudShade, driftVeil, glintGrains, strataTint, type StrataDef } from './terrainMaterial';
 import type { SandLook } from './sandDeck';
 import { deposits, patches } from './groundSampling';
 
@@ -187,13 +187,10 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
     const cover = o.puddles ?? 0.3;
     puddle = smoothstep(1 - cover, 1 - cover + 0.08, pv.add(float(0.5).sub(sampleH).mul(0.3))).mul(wetU.mul(wetAmt));
     if (o.rain) {
-      const ripFade = ssInv(42.0, 6.0, dist);
-      const g = wpos.mul(0.6).add(mWarp.rg.mul(0.81)), cell = floor(g), f = fract(g);
-      const r1 = fract(sin(dot(cell, vec2(127.1, 311.7))).mul(43758.5453)), r2 = fract(sin(dot(cell, vec2(269.5, 183.3))).mul(43758.5453));
-      const age = fract(time.mul(0.85).add(r1.mul(7.0))); const dv = f.sub(vec2(r1.mul(0.5).add(0.25), r2.mul(0.5).add(0.25))); const dd = length(dv);
-      const ring = sin(dd.sub(age.mul(0.45)).mul(36.0)).mul(ssInv(0.08, 0.0, abs(dd.sub(age.mul(0.45))))).mul(oneMinus(age));
-      const inside = ssInv(0.5, 0.373, max(abs(f.x.sub(0.5)),abs(f.y.sub(0.5))));
-      ripple = dv.div(dd.add(1e-3)).mul(ring).mul(0.051).mul(puddle).mul(ripFade).mul(inside);
+      const ripFade = ssInv(48, 11, dist).mul(ssInv(0.28, 0.06, length(fwidth(wpos))));
+      const hit = wpos.mul(0.89).add(mWarp.rg.mul(0.66));
+      const cross = vec2(hit.x.add(hit.y.mul(0.79)), hit.y.sub(hit.x.mul(0.79)));
+      ripple = rainSlopes(macro, hit, ripFade).add(rainSlopes(macro,cross.mul(1.21),ripFade).mul(0.64));
     }
   }
   if (snowAmt > 0) {
@@ -305,7 +302,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
     }
     if (o.ledge && o.ledge.amount > 0) n = mix(n, vec3(n.x.mul(0.35), n.y.mul(0.35), 1.0), ledgeM.mul(0.65));
     if (ice) n = mix(vec3(0, 0, 1), n, float(0.038).add(oneMinus(smoothstep(0.4, 0.85, sampleH)).mul(0.278)));
-    if (wetAmt > 0) n = mix(n, vec3(ripple, 1.0), smoothstep(0.08, 0.73, puddle));
+    if (wetAmt > 0) n = normalize(mix(n, vec3(0,0,1), smoothstep(0.08,0.73,puddle)).add(vec3(ripple,0)));
     if (snowAmt > 0) n = mix(n, vec3(0, 0, 1), snowM.mul(0.78));
     if (veil) n = mix(n, vec3(0, 0, 1), veil.mul(0.55)); // (a veil is smooth: it hides the grain of the ground under it)
     if (press) n = mix(n, vec3(0, 0, 1), press);
