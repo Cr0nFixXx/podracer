@@ -6,6 +6,12 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
 ## Aktueller Auftrag: Fahrgefuehl, Strecken und Modelle
 
+### Wiederaufnahme bei 2d5a07c
+
+- Die lokale Sandbox enthielt den Baum von `43bedc2` ohne Git-Daten. Vor dem Wechsel Dateien mit der Revision abgeglichen und ausserhalb des Projektordners gesichert. Der Nachfolger des PR-8-Merges liegt auf `_Codex-04`: `git ls-remote` und lokaler HEAD bestaetigen `2d5a07c`.
+- `HANDOFF.md`, Fachregeln und bisherige Eintraege gelesen. Der Stand enthaelt Kabel- und Materialkorrektur, schlanke Profile, Quadra und Nautil, Federung und Boost, Himmel, Leuchttafeln, Bodenprofil, Vegetation und Felsen. `npm ci`, `npm run harness:build`, Typpruefung, 305 Unit-Checks und 22 Pod-Audits bestanden. Die Ausgangssimulation der 17 Strecken laeuft.
+- Noch offen: die Partikel und das Hitzeflimmern aus den bewegten Duesenpositionen ableiten, den weissen Kernstrahl mit dem Boostdruck auslaufen lassen, Endproben, beide Builds und Abschlussdoku. Nur diesen Zweig fortsetzen.
+
 ### Wiederaufnahme bei 5ac5214
 
 - Nach dem Reset war das Root ohne `.git`, der Inhalt exakt wie `43bedc2`. Dateien zuerst verglichen und ausserhalb des Projekts gesichert. Den auf GitHub bestaetigten Stand `5ac5214` von `_Codex-04` mitsamt Verlauf ins Root zurueckgeholt. `_Codex-03` ist in PR #8 enthalten. Kein Reset oder Merge auf dem Server.
