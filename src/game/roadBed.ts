@@ -8,7 +8,8 @@ function ease(x: number) {
 
 /** The snow deck, liquid basins and built features already own their heights. */
 function dryRoad(s: Sample) {
-  return !(s.gap || s.lake || s.lvl || s.zeroG || s.ramp || s.roof || s.bridge || s.underpass || s.openL || s.openR ||
+  // Tunnel decks stay level even if the ceiling is open or lifted independently.
+  return !(s.gap || s.lake || s.lvl || s.zeroG || s.ramp || s.tun || s.roof || s.bridge || s.underpass || s.openL || s.openR ||
     SURFACES[s.surf]?.flat || s.surf === SURF.ice || s.surf === SURF.powder || s.surf === SURF.deck);
 }
 

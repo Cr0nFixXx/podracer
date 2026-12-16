@@ -6,6 +6,12 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
 ## Aktueller Auftrag: Fahrgefuehl, Strecken und Modelle
 
+### Wiederaufnahme bei 63e67af und Tunnelboden
+
+- Git-Zweig `_Codex-04` auf GitHub geprueft. Der Arbeitsbaum ohne Git-Daten entsprach wieder `43bedc2`. Vor Wiederherstellung Kopie ausserhalb des Projekts gesichert, dann nur den geprueften Unterschied zum aktuellen Zweig uebernommen. Arbeitsbaum danach sauber. Die bisherigen Arbeiten an den Fahrzeugen, Materialien, Leuchttafeln, Boden und Vegetation sind enthalten.
+- Ausgangspruefung: 300 Unit-Checks bestanden, 1 Fehler. Beim testweisen Oeffnen des Tunneldachs aenderte der neue Untergrund den Federweg um 4 cm, obwohl das Tunneldeck unveraendert blieb. `dryRoad` schuetzt jetzt den Tunneltyp unabhaengig von der Dachhoehe. Neue Probe fuer `tun` vor dem Fix rot, danach gruen. Keine Testtoleranz geaendert.
+- Typen, Harness-Build, 2 Boden-, 1 Tunnel-, 1 Kabel-, 1 Quadra-, 2 Federungs-, 1 Vegetations-, 1 Kurven- und 15 Wassertests sowie `git diff --check` bestanden. Offen: regionale Felsen, Atmosphaere mit feineren Sternen, Gesamtpruefungen, beide Builds und Abschlussdoku.
+
 ### Vegetation
 
 - `d2ed23e` auf GitHub bestaetigt. Zwischen Baumkronen und Farnen wachsen neue Faecherpalmen mit gefalteten Blaettern, Luftwurzeln, Lianen und einem passenden Fernmodell. Dichtere, farblich gestaffelte Waldsaeume auf Dschungelmond. Eigene Pflanzungen auch auf Aquilaris und Malastare. Bodenrosetten nach Biom gefaerbt, von kleinen alpinen Horsten bis zum grossen tropischen Unterwuchs. Wind bewegt die Wipfel, die Wurzeln bleiben fest. Eigene Seeds fuer die zusaetzlichen Gruppen.

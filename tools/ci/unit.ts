@@ -1010,7 +1010,7 @@ test('road bed: bounded relief and debris stop at protected course features and 
   const natural = { ...trackOf('jungle').main.samples[0], hw: 24, s: 123, lvl: 0, surf: SURF.soil,
     gap: false, ramp: 0, openL: false, openR: false, roof: 0, lake: false, bridge: false, zeroG: false, underpass: false };
   ok(canScatter(natural));
-  for (const k of ['gap','ramp','openL','openR','roof','lake','bridge','zeroG','underpass','lvl']) {
+  for (const k of ['gap','ramp','openL','openR','roof','tun','lake','bridge','zeroG','underpass','lvl']) {
     const s = { ...natural, [k]: 1 };
     eq(bedHeight(s,41,217,7), 0, k); ok(!canScatter(s), k);
   }
