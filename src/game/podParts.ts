@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { EngineStyle } from './data';
-import { PartBuilder, M4, blade, boltRing, cyl, extrude, flameGeo, heatAlong, lathe, prof, radial, rbox, sphere, torus, tube, type MatKey } from './podKit';
+import { PartBuilder, M4, blade, boltRing, cyl, foil, flameGeo, heatAlong, lathe, prof, radial, rbox, sphere, torus, tube, type MatKey } from './podKit';
 import { OWN_ENGINES, OWN_EXTENTS } from './podEngines';
 import { fitSpinner } from './rotor';
 import { driveTrain } from './podMechanics';
@@ -394,7 +394,7 @@ export function engineGeo(spec: EngineSpec, seg: number): EngineGeo {
   }
   if (style === 'blade') {
     for (const sd of [-1, 1]) {
-      const g = extrude([[0, 0], [1.25 * R, -0.25 * L], [1.3 * R, -0.42 * L], [0.0, -0.6 * L]], 0.05 * R, 0.015);
+      const g = foil([[0, 0], [1.25 * R, -0.25 * L], [1.3 * R, -0.42 * L], [0.0, -0.6 * L]], 0.05 * R, 0.015);
       g.rotateX(-Math.PI / 2); if (sd < 0) g.scale(-1, 1, 1);
       pb.brk('blade' + (sd < 0 ? '-' : '+'), () => pb.add('hull', g, M4.t(sd * bodyR(0.6) * R * 0.9, 0, Z(0.8)), [0, 0, 3])); // Bruchteil on the outer flank
     }
@@ -406,7 +406,7 @@ export function engineGeo(spec: EngineSpec, seg: number): EngineGeo {
   {
     const fr = bodyR(0.5) * R; const len = 0.22 * L;
     for (const sd of [-1, 1]) {
-      const g = rbox(0.045 * R, 0.62 * R, len, 0.015).translate(0, 0, -len / 2);
+      const g = rbox(0.032 * R, 0.62 * R, len, 0.007).translate(0, 0, -len / 2);
       const gg = new PartBuilder().add('hull', g, undefined, [0, 0, 3]).build().get('hull')!;
       flaps.push({ geo: gg, pivot: new THREE.Vector3(sd * (fr + 0.06 * R), 0.05 * R, Z(0.62)), sign: -sd });
     }

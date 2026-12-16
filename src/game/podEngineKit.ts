@@ -65,7 +65,7 @@ export function couplers(pb: PartBuilder, x: number, y: number, z: number, s: nu
 }
 /** Air-brake flap: a plate hinged at its front edge (`pivot`) that swings out about the vertical axis. `sign` = -1 opens towards +x. */
 export function sideFlap(w: number, h: number, len: number, pivot: THREE.Vector3, sign: number): FlapGeo {
-  const g = rbox(w, h, len, 0.015).translate(0, 0, -len / 2);
+  const g = rbox(w * 0.64, h, len, 0.007).translate(0, 0, -len / 2);
   return { geo: new PartBuilder().add('hull', g, undefined, SEC).build().get('hull')!, pivot, sign };
 }
 /** Belly repulsor: dark plate with a glow strip. */

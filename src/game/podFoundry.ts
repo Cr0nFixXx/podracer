@@ -1,6 +1,6 @@
 // Engine-space stations run from the intake towards the exhaust; the game looks down +Z.
 import * as THREE from 'three';
-import { PartBuilder, M4, blade, boltRing, cyl, extrude, lathe, prof, radial, rbox, torus, tube, type MatKey } from './podKit';
+import { PartBuilder, M4, blade, boltRing, cyl, foil, lathe, prof, radial, rbox, torus, tube, type MatKey } from './podKit';
 import type { EngineExtent, EngineGeo, EngineSpec } from './podParts';
 import { cablePylon, couplers, roundNozzle, sideFlap } from './podEngineKit';
 
@@ -10,7 +10,7 @@ const SEC: [number, number, number] = [0, 0, 3];
 const ring = (r: number, z: number, w: number, seg: number, mode = 0) => lathe(prof([
   [r - 0.065, z - w/2], [r, z - w/2, 1], [r, z + w/2, 1], [r - 0.065, z + w/2],
 ]), seg, mode);
-const fin = (points: [number, number][], depth: number) => extrude(points, depth, 0.012).rotateY(-pi/2);
+const fin = (points: [number, number][], depth: number) => foil(points, depth, 0.012).rotateY(-pi/2);
 const socket = (a: number, r: number, z: number) => M4.trs(r*Math.sin(a), r*Math.cos(a), z, 0, 0, -a);
 
 // The viewer's eight individual orange plates, carried on an open heat exchanger.

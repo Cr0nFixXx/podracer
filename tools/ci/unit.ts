@@ -13,6 +13,7 @@ import { SnowField, SNOW_CLEAR_PIECE, SNOW_CLEAR_ROCK, SNOW_FLOOR, SNOW_LEAD, SN
 import { borderRocks, ROCK_PROTRUDE, type BorderRock } from '../../src/game/borderRocks';
 import { LAVA_TEX, SURF, SURFACES, THEME_SURFACES, WORLD_GRIP, lensSpray, splashes, trackHasSurface, trackSplashes } from '../../src/game/surfaces';
 import { podLayout } from '../../src/game/podLayouts';
+import { foil } from '../../src/game/podKit';
 import { cockpitGeo } from '../../src/game/podCockpits';
 import { engineExtent, engineGeo } from '../../src/game/podParts';
 import { END_PLATE, RING, RING_CHORD, plateBevel } from '../../src/game/podEngines';
@@ -202,6 +203,19 @@ test('control cables: the entire first ring is pinned and the motor fitting sits
     }
     a.owned.forEach(g => g.dispose());
   }
+});
+test('airfoils: thin tip, thicker root and unchanged structural housings', () => {
+  const shape: [number, number][] = [[0,0],[1,0],[0.6,1],[0.3,1]];
+  const fin = foil(shape, 0.12), p = fin.attributes.position;
+  let tip = 0, root = 0;
+  for (let i=0; i<p.count; i++) {
+    if (p.getY(i)>0.95) tip = Math.max(tip, Math.abs(p.getZ(i)));
+    else root = Math.max(root, Math.abs(p.getZ(i)));
+  }
+  ok(root > 0.03 && root < 0.05 && tip < 0.65*root, 'sheet is thick or untapered');
+  const box = foil(shape,0.42,0); box.computeBoundingBox();
+  ok(Math.abs(box.boundingBox!.max.z - 0.21) < 1e-5, 'load bearing duct narrowed');
+  fin.dispose(); box.dispose();
 });
 test('Quadra Lumber keeps its X: binders between different engine pairs stay separate meshes', () => {
   const p = podById('bomquad'); eq(assembleHero(p, 28, 'dome').binders.length, 2); eq(assembleRival(p, 14, 'dome', p.colors).binders.length, 2);

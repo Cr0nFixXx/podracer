@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { cableWinches } from './podMechanics';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { PilotHead } from './data';
-import { PartBuilder, M4, boltRing, cyl, extrude, lathe, loft, loftRim, prof, rbox, sphere, torus, tube, type MatKey, type Section } from './podKit';
+import { PartBuilder, M4, boltRing, cyl, foil, lathe, loft, loftRim, prof, rbox, sphere, torus, tube, type MatKey, type Section } from './podKit';
 import type { BreakPart } from './podParts';
 import type { PodLayout } from './podLayouts';
 
@@ -371,7 +371,7 @@ function belly(k: Kit, w: number, l: number, y: number, z: number) {
   if (k.ultra) for (const sx of [-1, 1]) for (let i = 0; i < 4; i++) k.pb.add('chrome', cyl(0.022, 0.022, 0.016, 6), M4.t(sx * w * 0.42, y - 0.04, z + (i - 1.5) * l * 0.26)); // Ultra: emitter studs
 }
 /** Thin swept plate (fin / winglet): polygon in the YZ plane (points [z, y]), `t` thick, painted in the secondary colour. */
-function fin(pts: [number, number][], t: number) { const g = extrude(pts, t, Math.min(0.012, t * 0.3)); g.rotateY(-HALF); return g; }
+function fin(pts: [number, number][], t: number) { const g = foil(pts, t, Math.min(0.012, t * 0.3)); g.rotateY(-HALF); return g; }
 const SEC: [number, number, number] = [0, 0, 3];
 /** A Bruchteil: built into its own part set. */
 function part(k: Kit, id: string, center: THREE.Vector3, build: (pb: PartBuilder) => void) {
@@ -482,7 +482,7 @@ const elana: Design = (k) => {
   pb.add('chrome', lathe(prof([[0.07, 0], [0.05, 0.16], [0.012, 0.42], [0, 0.46]]), k.hi ? 12 : 6, 0), M4.trs(0, -0.03, len * 0.5 - 0.03, 0.2, 0, 0)); // down-turned beak
   // swept winglets (Bruchteile: grip) and the long dorsal fin (Bruchteil: turn)
   for (const sd of [-1, 1]) part(k, sd < 0 ? 'wingL' : 'wingR', V(sd * hw * 1.3, 0, -0.1 * len), g => {
-    const w = extrude([[0, 0], [0.78, 0.62], [0.86, 0.92], [0.52, 0.86], [0, 0.46]], 0.035, 0.01); w.rotateX(-HALF); // x = outwards, shape +y = backwards
+    const w = foil([[0, 0], [0.78, 0.62], [0.86, 0.92], [0.52, 0.86], [0, 0.46]], 0.035, 0.01); w.rotateX(-HALF); // x = outwards, shape +y = backwards
     const m = M4.trs(sd * hw * 0.9, 0.02, 0.12 * len, 0, 0, sd * 0.14); if (sd < 0) m.multiply(M4.mirrorX());
     g.add('hull', w, m, SEC);
     if (k.hi) g.add('glow', sphere(0.028, 6, 4), M4.t(sd * (hw * 0.9 + 0.84), 0.13, 0.12 * len - 0.9));
@@ -732,7 +732,7 @@ const manta: Design = (k) => {
   windscreen(k, 'wrap', V(0, T.rimY - 0.2, T.zB - 0.36 * (T.zB - T.zA)), T.wMax * 0.9, 0.66, 0.86);
   // delta wing plates from the nose to the stern tips (Bruchteile: grip)
   for (const sd of [-1, 1]) part(k, sd < 0 ? 'deltaL' : 'deltaR', V(sd * hw * 1.1, 0, -0.2 * len), g => {
-    const w = extrude([[0, 0], [0.62 * hw, 0.74 * len], [0.7 * hw, 0.9 * len], [0, 0.82 * len]], 0.04, 0.012); w.rotateX(-HALF); // x = outwards, shape +y = backwards
+    const w = foil([[0, 0], [0.62 * hw, 0.74 * len], [0.7 * hw, 0.9 * len], [0, 0.82 * len]], 0.04, 0.012); w.rotateX(-HALF); // x = outwards, shape +y = backwards
     const m = M4.trs(sd * hw * 0.5, -0.06, 0.4 * len, 0, 0, sd * -0.07); if (sd < 0) m.multiply(M4.mirrorX());
     g.add('hull', w, m, SEC);
     if (k.hi) g.add('glow', sphere(0.03, 6, 4), M4.t(sd * hw * 1.18, -0.11, -0.47 * len));
@@ -1017,7 +1017,7 @@ const gpt01: Design = k => {
       pb.add('glow',torus(0.239,0.033,5,hi?24:10), at(z));
       pb.add('steel',tubeZ(0.18,0.138),at(z));
     }
-    const blade = (shape: [number,number][], depth: number) => extrude(shape,depth,0.014).rotateX(HALF);
+    const blade = (shape: [number,number][], depth: number) => foil(shape,depth,0.014,'x').rotateX(HALF);
     const wing = s < 0 ? M4.mirrorX() : M4.t(0,0,0);
     pb.add('dark',blade([[0.62,0.642],[1.249,0.67],[2.202,-1.668],[0.682,-1.88]],0.171),wing);
     part(k,s < 0 ? 'wingL' : 'wingR',V(s*1.89,0,-1.14), g => {

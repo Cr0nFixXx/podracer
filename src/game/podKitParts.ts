@@ -5,7 +5,7 @@
 // Geometry only – no materials, no three/webgpu, no DOM (this file is bundled into the node CI).
 import * as THREE from 'three';
 import { STAT_KEYS, type StatKey } from './data';
-import { PartBuilder, M4, boltRing, cyl, extrude, heatAlong, lathe, prof, radial, rbox, sphere, torus, tube, type MatKey } from './podKit';
+import { PartBuilder, M4, boltRing, cyl, extrude, foil, heatAlong, lathe, prof, radial, rbox, sphere, torus, tube, type MatKey } from './podKit';
 import { engineGeo, type EngineSpec, type FlapGeo } from './podParts';
 
 export interface KitSpec { fins: number; intake: number; nozzle: number; /** tier 0..2 per tuning value */ tune: Record<StatKey, number>;
@@ -34,11 +34,11 @@ const SEC: [number, number, number] = [0, 0, 3]; // solid secondary paint
 const PAINT_MODES: ([number, number, number] | null)[] = [null, [0, 0, 0], SEC, [0, 0, 4]];
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 /** thin plate in the YZ plane (points [z, y]), `t` thick */
-const plateYZ = (pts: [number, number][], t: number) => extrude(pts, t, Math.min(0.012, t * 0.3)).rotateY(-HALF);
+const plateYZ = (pts: [number, number][], t: number) => foil(pts, t, Math.min(0.012, t * 0.3)).rotateY(-HALF);
 /** a part built standing on y = 0 and pointing +y → onto the body at angle `a` from the top, radius `r`, station `z` */
 const onBody = (a: number, r: number, z: number) => M4.trs(Math.sin(a) * r, Math.cos(a) * r, z, 0, 0, -a);
 /** swept plate standing on y = 0: root chord `cr` running towards -z from z = 0, tip chord `ct` at height `span`, leading edge swept back by `sweep` */
-const wing = (cr: number, ct: number, span: number, sweep: number, t: number) => extrude([[0, 0], [cr, 0], [sweep + ct, span], [sweep, span]], t, Math.min(0.01, t * 0.3)).rotateY(HALF);
+const wing = (cr: number, ct: number, span: number, sweep: number, t: number) => foil([[0, 0], [cr, 0], [sweep + ct, span], [sweep, span]], t, Math.min(0.01, t * 0.3)).rotateY(HALF);
 
 const EMPTY = new Map<MatKey, THREE.BufferGeometry>();
 const cache = new Map<string, EngineKit>();
@@ -346,7 +346,7 @@ export function engineKit(spec: EngineSpec, seg: number, kit: KitSpec): EngineKi
     const span = clamp(sp.zB - sp.zA, 0.56, 1.85), top = sp.y, z = sp.zA + 0.49*span;
     const w = flat ? W * 0.68 : Math.min(0.57 * s, hp.sideMax * 0.61);
     const h = clamp(s * 0.813, 0.56, 1.12);
-    const sheet = (pts: [number, number][], width: number) => extrude(pts, width, hi ? 0.009 : 0).rotateY(-HALF);
+    const sheet = (pts: [number, number][], width: number) => foil(pts, width, hi ? 0.009 : 0).rotateY(-HALF);
     pb.add('dark', rbox(w*1.42, 0.147, span*0.774, 0.01), M4.t(0, top - 0.027, z));
     if (kit.fins === 6) { // split forward fork with inset lamp rails
       for (const sd of [-1, 1]) {
@@ -365,7 +365,7 @@ export function engineKit(spec: EngineSpec, seg: number, kit: KitSpec): EngineKi
         if (hi) pb.add('chrome', cyl(0.025, 0.039, h*0.86, 7), M4.trs(sd*0.61*w, top+0.35*h, z-0.17*span, -0.42));
       }
       const y = top + 1.091*h - 0.276*s;
-      pb.add('hull', rbox(2.24*w, 0.074, 0.459*span).rotateX(0.173), M4.t(0, y, z-0.137*span), LIV);
+      pb.add('hull', rbox(2.24*w, 0.038, 0.459*span).rotateX(0.173), M4.t(0, y, z-0.137*span), LIV);
       pb.add('steel', rbox(1.33*w, 0.04, 0.224*span), M4.t(0, y-0.176, z-0.085*span));
       pb.add('glow', rbox(1.77*w, 0.038, 0.038), M4.t(0, y+0.043, z-0.371*span));
     } else if (kit.fins === 8) { // staggered central keel and two swept winglets
@@ -388,15 +388,15 @@ export function engineKit(spec: EngineSpec, seg: number, kit: KitSpec): EngineKi
     } else if (kit.fins === 10) { // Five raked radiator plates and a coolant feed.
       for (let j=0;j<5;j++) {
         const size = h*(0.98-0.109*j), p = M4.t(0,top,z+span*(j-2)*0.177);
-        pb.add('hull',sheet([[-0.07*span,0],[0.06*span,0],[-0.144*span,size],[-0.241*span,size]],1.074*w),p,LIV);
-        if (hi) pb.add('steel',rbox(1.14*w,0.048*s,0.119*span),p.clone().multiply(M4.t(0,size,-0.19*span)));
+        pb.add('hull',extrude([[-0.033*span,0],[0.034*span,0],[-0.167*span,size],[-0.212*span,size]],1.074*w,0.004).rotateY(-HALF),p,LIV);
+        if (hi) pb.add('steel',rbox(1.14*w,0.024*s,0.061*span),p.clone().multiply(M4.t(0,size,-0.19*span)));
       }
       for (const sd of [-1,1]) pb.add('copper',cyl(0.052*s,0.041*s,span,hi?10:5).rotateX(HALF),M4.t(sd*w*0.52,top+0.153*h,z-0.044*span));
     } else if (kit.fins === 11) { // Orbit: hollow, upright signal disc between two shoes.
       const r = 0.464*h, mount = M4.trs(0,top+r,z,0,HALF);
       const hoop = (r: number, d: number) => torus(r,d,hi?6:3,hi?24:10);
-      shell('steel',hoop(r,0.087*s),mount);
-      pb.add('glow',hoop(r-0.086*s,0.027*s),mount);
+      shell('steel',hoop(r,0.051*s),mount);
+      pb.add('glow',hoop(r-0.05*s,0.017*s),mount);
       pb.add('hull',rbox(0.139*s,0.071*s,2*r),M4.t(0,top+r,z),LIV);
       for (const sd of [-1,1]) pb.add('hull',rbox(w*0.87,r*0.47,0.169*s,0.01),M4.t(0,top+r*0.138,z+sd*r*0.576),LIV);
     }
@@ -414,7 +414,7 @@ export function engineKit(spec: EngineSpec, seg: number, kit: KitSpec): EngineKi
           for (const k of [-1, 0, 1]) pb.add('hull', rbox(w*0.481, h*0.586, 0.047), M4.trs(k*w*0.655, sd*h*0.769, z, sd*0.981), LIV);
         }
       } else {
-        const vane = () => extrude([[-0.183*w, 0.59*h], [0.164*w, 0.58*h], [0.332*w, h], [-0.061*w, h]], s*0.076, hi ? 0.011 : 0)
+        const vane = () => foil([[-0.183*w, 0.59*h], [0.164*w, 0.58*h], [0.332*w, h], [-0.061*w, h]], s*0.076, hi ? 0.011 : 0)
           .rotateX(-0.448).translate(0, h * 0.165, z + h*0.357);
         // radial() supplies its own aLiv, so force these housings through the paint override.
         shell('steel', radial(vane, 8));
@@ -520,7 +520,7 @@ export function engineKit(spec: EngineSpec, seg: number, kit: KitSpec): EngineKi
         const shoe = Math.max(0.118, r-nz.r0+0.082);
         shell('steel',rbox(w*1.31,shoe,0.18,0.012),base.clone().multiply(M4.t(0,-shoe/2+0.032,0.04)));
         for (const side of [-1,1]) {
-          const fin = extrude([[0,0.119],[0.58*w,0.119],[0.833*w,-length*1.19],[0.592*w,-length*0.969]],0.074*s,hi?0.009:0).rotateX(HALF);
+          const fin = foil([[0,0.119],[0.58*w,0.119],[0.833*w,-length*1.19],[0.592*w,-length*0.969]],0.074*s,hi?0.009:0).rotateX(HALF);
           pb.add('hull',fin,side===1 ? base : base.clone().multiply(M4.mirrorX()),LIV);
           pb.add('glow',rbox(0.145*w,0.085*s,0.067),base.clone().multiply(M4.t(side*0.714*w,0,-length*0.971)));
         }

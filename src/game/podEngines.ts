@@ -4,7 +4,7 @@
 // Engine space: +z = forward (intake), -z = exhaust, +y = up; the engine axis is the z axis.
 import * as THREE from 'three';
 import type { EngineStyle } from './data';
-import { PartBuilder, M4, blade, boltRing, cyl, extrude, flameGeo, lathe, loft, prof, radial, rbox, sphere, torus, tube, type Section } from './podKit';
+import { PartBuilder, M4, blade, boltRing, cyl, foil, flameGeo, lathe, loft, prof, radial, rbox, sphere, torus, tube, type Section } from './podKit';
 import type { EngineExtent, EngineGeo, EngineSpec } from './podParts';
 
 import { petalsFrom, roundNozzle, cablePylon, couplers, sideFlap, bellyStrip } from './podEngineKit';
@@ -211,7 +211,7 @@ function hoopEngine(spec: EngineSpec, seg: number): EngineGeo {
 const SLAB_W = 3;
 function slabExtent({ R, L }: EngineSpec): EngineExtent { const W = SLAB_W * R; return { coll: W + 0.12, bottom: R + 0.14, side: W + 0.56, top: R + 0.05, halfL: L * 0.5 }; }
 /** thin plate in the YZ plane (points [z, y]), `t` thick */
-const plateYZ = (pts: [number, number][], t: number) => { const g = extrude(pts, t, plateBevel(t)); g.rotateY(-HALF); return g; };
+const plateYZ = (pts: [number, number][], t: number) => { const g = foil(pts, t, plateBevel(t)); g.rotateY(-HALF); return g; };
 /** Lip flaps of a slot nozzle (upper and lower row of `n` panels): they open up / down when the nozzle is wide open. */
 function slotPetals(ws: number, hs: number, zH: number, zT: number, swing: number, n: number) {
   const pos: number[] = [], pet: number[] = [], idx: number[] = [];

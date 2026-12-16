@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import type { PodDef } from './data';
 import type { EngineSpec } from './podParts';
 import { CAGE_ARC_STEP } from './podEngines';
-import { type PartBuilder, M4, cyl, extrude, lathe, prof, rbox, sphere, torus, tube } from './podKit';
+import { type PartBuilder, M4, cyl, foil, lathe, prof, rbox, sphere, torus, tube } from './podKit';
 
 export interface EngineMount { spec: EngineSpec; x: number; y: number; z: number; }
 /** Energy binder between two engines (indices into `engines`). `zOff` shifts both ends along the engines (m): several arcs on one pair. */
@@ -58,7 +58,7 @@ const SIDES = [-1, 1];
 /** suffix of a paired Bruchteil id: left engine side (x < 0) / right */
 const LR = (sd: number) => (sd < 0 ? 'L' : 'R');
 /** thin plate in the YZ plane (points [z, y]), `t` thick */
-const plate = (pts: [number, number][], t: number) => { const g = extrude(pts, t, Math.min(0.012, t * 0.3)); g.rotateY(-Math.PI / 2); return g; };
+const plate = (pts: [number, number][], t: number) => { const g = foil(pts, t, Math.min(0.012, t * 0.3)); g.rotateY(-Math.PI / 2); return g; };
 
 const LAYOUTS: Record<string, (def: PodDef) => PodLayout> = {
   aurora: () => {
@@ -92,7 +92,7 @@ const LAYOUTS: Record<string, (def: PodDef) => PodLayout> = {
       engines: pair(s, 2.4, 0, 2), cockpit: { hw: 1.1, len: 3.0, ...raised(0.25, 1.0), z: -9, pilot: 1.05, far: 'cage' }, binders: MAIN, livery: 2,
       engineExtras: (pb, _L, hi) => {
         // the big shark fin stays on the left engine only (Vrak's trademark)
-        const fin = extrude([[0, 0], [2.2, 0], [2.7, 2.7], [1.6, 2.7]], 0.12, 0.03); fin.rotateY(Math.PI / 2);
+        const fin = foil([[0, 0], [2.2, 0], [2.7, 2.7], [1.6, 2.7]], 0.12, 0.03); fin.rotateY(Math.PI / 2);
         pb.brk('fin', () => { pb.add('hull', fin, M4.t(-2.4, 1.45, 1.2), SEC); pb.add('steel', rbox(0.3, 0.4, 1.6, 0.05), M4.t(-2.4, 1.6, 0.2)); }); // Bruchteil
         for (const sd of SIDES) {
           // Session 20: four intake guard spikes and an armoured skid plate per engine, a stub fin on the right one
@@ -230,7 +230,7 @@ const LAYOUTS: Record<string, (def: PodDef) => PodLayout> = {
         for (const sd of SIDES) {
           // Session 20: three tail feathers fanned around each nozzle and a slim winglet like the cockpit's
           for (const a of [0, 2.1, -2.1]) pb.add('hull', plate([[0, 0], [0.95, 0], [0.1, 0.42], [-0.3, 0.4]], 0.03), M4.trs(sd * 2 + Math.sin(a) * 0.62, Math.cos(a) * 0.62, -0.9, 0, 0, -a), SEC);
-          const w = extrude([[0, 0], [0.5, 0.42], [0.54, 0.66], [0.34, 0.62], [0, 0.32]], 0.03, 0.01); w.rotateX(-Math.PI / 2);
+          const w = foil([[0, 0], [0.5, 0.42], [0.54, 0.66], [0.34, 0.62], [0, 0.32]], 0.03, 0.01); w.rotateX(-Math.PI / 2);
           const m = M4.trs(sd * 2.7, 0, 4.4, 0, 0, sd * 0.1); if (sd < 0) m.multiply(M4.mirrorX());
           pb.add('hull', w, m, SEC);
           if (hi) pb.add('chrome', torus(0.8, 0.02, 5, 22), M4.t(sd * 2, 0, 4.9));

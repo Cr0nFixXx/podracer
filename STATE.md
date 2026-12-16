@@ -27,6 +27,11 @@ Der alte Zweig `_Codex-03` wurde mit PR #8 in `_Codex` integriert. Der Git-Baum 
 - Die kurzen Wasserwellen rollen spektral ab. Zellraender liegen nur im Schaum. Wellenbruch haengt vom Wind ab, Regenringe enden vor ihren Zellraendern. Die langen Wellen, Stroemung, SSR und Gischt bleiben erhalten. Neuer Test vorher rot (0.332), jetzt 0.044 und 0.081 fuer die beiden Achsen. 15 Wassertests gruen.
 - Bildproben WebGL2: Nacht auf Boonta, Aquilaris bei klarem Wetter. Im gleichen 252x115-Ausschnitt fiel die mittlere absolute zweite Helligkeitsdifferenz von 3.905 auf 1.153. Aquilaris mit Gewitter und Boost in WebGPU ohne Shaderfehler. Naechster Schritt: Tragflaechen, Quadra Lumber und Nautil IX.
 
+### Schlankere Fluegel und Tuning-Teile
+
+- Vorheriger Stand `52d2d9e` auf GitHub bestaetigt. Gemeinsames duennes Fluegelprofil mit schmaler werdender Kante und kleiner Fase. An Tragflaechen, Rudern, Tuningteilen, Endplatten und Cockpitfluegeln eingesetzt. Radiatorrippen und Luftbremsen separat verschlankt. Gehaeuse bleiben tragend.
+- Neue Dickenpruefung, beide Scharniertests, 22 Pod-Audits und Typecheck gruen. Huellen und Dreieckszahlen nachgemessen, Kollisionsformen und Budgets unveraendert. Weiter: Quadra Lumber ohne Geruest.
+
 ## Archiv: voriger Auftrag auf _Codex-03
 
 **Abgeschlossen.** Letzter Code-Commit: `9bc378b`. Verifizierte Test-Sicherung: `a6f652c`.
