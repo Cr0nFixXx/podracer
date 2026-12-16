@@ -47,6 +47,11 @@ Der alte Zweig `_Codex-03` wurde mit PR #8 in `_Codex` integriert. Der Git-Baum 
 - Vorheriger Stand `f2253fe` auf GitHub bestaetigt. Geschwindigkeit, Grip und Position modulieren den schwingenden Schwebezustand. Versetzte Gondelimpulse und niedrigere Daempfung statt zufaelliger Kameraspruenge. Der Boost baut seinen Druck exponentiell auf und langsamer ab. Schub, Motorhub, Sichtfeld, Verfolgerabstand, Abgas und Audio folgen. Hitze, Alarm, Reparatur, Abschaltung und Respawn bleiben sofort wirksam.
 - Zwei neue Federungs-/Drucktests und je drei Klima-, Lava- und Sprungtests bestanden. Audio-Harness auf analogen Druck umgestellt; Typcheck bestanden. Weiter: Tag-/Nachthimmel und Lichtsignale, Fahrbahn, Vegetation und Fels.
 
+### Tages- und Nachthimmel
+
+- Vorheriger Stand `6d2cc30` auf GitHub bestaetigt. Kontinuierlicher Tag-Nacht-Wechsel mit eigenem zweischichtigem Wolkenfeld, warmem Dunst bei tief stehender Sonne, Wolkenrandlicht und abgeschwaechten Sonnenscheiben. Die Nacht hat einen beschatteten Mond, eine galaktische Staubspur und weich gefilterte, auf der Himmelskugel verteilte Sterne statt quadratischer Zellen. Polarlicht und Oovo-IV-Planet bleiben erhalten.
+- Typpruefung und Harness-Build bestanden. Sichtpruefung mit den neuen Leitschildern im naechsten Schritt.
+
 ## Archiv: voriger Auftrag auf _Codex-03
 
 **Abgeschlossen.** Letzter Code-Commit: `9bc378b`. Verifizierte Test-Sicherung: `a6f652c`.
