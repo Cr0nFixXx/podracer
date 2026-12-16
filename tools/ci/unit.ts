@@ -6,7 +6,7 @@ import { turnGuides } from '../../src/game/turnGuides';
 import { bedHeight, canScatter, gritTile } from '../../src/game/roadBed';
 import { computeTexture } from '../../src/game/texCore';
 import { starAtlas } from '../../src/game/sky';
-import { fanPalmGeometry, outcropGeometry } from '../../src/game/decorGeo';
+import { emergentTree, fanPalmGeometry, outcropGeometry } from '../../src/game/decorGeo';
 import { softSkin } from '../../src/game/softSkin';
 import { pilotMotion } from '../../src/game/pilotMotion';
 import { RotorClock } from '../../src/game/rotor';
@@ -1139,6 +1139,26 @@ test('geology: each world has rooted, distinct rock beds with matching distant s
     ok(STRATA[theme], `${theme}: missing mineral layers`);
   }
   eq(silhouettes.size, Object.keys(THEMES).length, 'distinct regional forms');
+});
+test('groves: giant trees have layered crowns inside their reserved footprint without moving the ruins', () => {
+  for (const height of [132, 161, 194]) {
+    let draws = 0;
+    const tree = emergentTree(height, () => (Math.sin(++draws * height) + 1) * 0.5);
+    eq(draws, 42, 'landmark random stream changed');
+    const p = tree.attributes.position, color = tree.attributes.color;
+    let lower = 0, upper = 0, root = false;
+    for (let i = 0; i < p.count; i++) {
+      const r = Math.hypot(p.getX(i), p.getZ(i)), h = p.getY(i);
+      ok(Number.isFinite(h) && r <= 82, 'outside landmark footprint');
+      if (h < 0 && r > 20) root = true;
+      if (r < 23 || color.getY(i) < color.getX(i) * 1.3) continue;
+      if (h < height * 0.73) lower++;
+      if (h > height * 0.93) upper++;
+    }
+    ok(root && lower > 20 && upper > 20, 'missing root, lower tier or upper crown');
+    ok(p.count / 3 <= 2264, 'more triangles than the former landmark');
+    tree.dispose();
+  }
 });
 test('groves: folded palm crowns and their distance twins stay rooted, bounded and deterministic', () => {
   for (const seed of [83, 139]) {

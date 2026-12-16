@@ -367,6 +367,59 @@ export function snowPineGeometry(seed: number, quality: number, lod = false): TH
   return merge(parts);
 }
 
+/** Distant rainforest landmarks. Keep the existing random stream (six roots,
+ * four values per bough), so the ruins and wildlife after them stay in place. */
+export function emergentTree(height: number, random: () => number) {
+  const parts: THREE.BufferGeometry[] = [];
+  const axis = (t: number): V3 => [Math.sin(5*t)*8*t, height*t, Math.sin(8*t)*4*t];
+  const wood = (x: number, y: number, z: number): V3 => {
+    const m = 0.55 + n3(x*0.16, y*0.025, z*0.16);
+    return [0.079*m, 0.05*m + 0.045*(1-sstep(0, 62, y)), 0.024*m];
+  };
+  parts.push(paint(smooth(ringSurface(16, 10, (a, j) => {
+    const t = j/9, [x, y, z] = axis(t);
+    const r = 10.6 - 8.8*t + (4 + 3*Math.cos(a*6))*Math.exp(-8*t) + Math.sin(5*a+t*6);
+    return [x+r*Math.cos(a), y-5*(1-t), z+r*Math.sin(a)];
+  })), wood));
+  for (let i = 0; i < 6; i++) {
+    const a = i*TAU/6 + random()*0.48, x = Math.cos(a), z = Math.sin(a);
+    parts.push(paint(smooth(tube([[32*x,-8,32*z], [16*x,13,16*z], axis(0.32)], [5,6.6,3.5], 6)), wood));
+  }
+
+  function crown(center: V3, size: number, tint: number, large: boolean) {
+    const [x,y,z] = center;
+    const g = new THREE.IcosahedronGeometry(1, large ? 1 : 0), p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      const dx = p.getX(i), dy = p.getY(i), dz = p.getZ(i);
+      const n = n3(dx*2+x, dy*1.8+y, dz*2+z) - 0.5;
+      const r = size * (1 + n*0.66);
+      p.setXYZ(i, x+dx*r, y + size*(dy*(dy < 0 ? 0.25 : 0.49)+0.32*n+0.12*dx), z+dz*r*0.87);
+    }
+    g.computeVertexNormals();
+    parts.push(paint(g, (px,py,pz) => {
+      const light = sstep(-0.27,0.48,(py-y)/size) * (0.56+0.53*vn(px*0.13,pz*0.13));
+      return [0.017 + light*(0.057+tint*0.082), 0.052 + light*(0.17+tint*0.106), 0.023 + light*0.041];
+    }));
+  }
+  for (let i = 0; i < 9; i++) {
+    const a = i*2.4 + 0.63*random(), radius = 17 + 7*random();
+    const level = 0.59 + i*0.057 + random()*0.035, tint = random();
+    const foot = axis(level - 0.26), dx = Math.cos(a), dz = Math.sin(a);
+    const point = (r: number, y: number, side = 0): V3 =>
+      [foot[0]+r*dx-side*dz, height*y, foot[2]+r*dz+side*dx];
+    const span = 44 - 1.35*i, elbow = point(span*0.48,level-0.09,4);
+    const tip = point(span,level), fork = point(span*0.76,level-0.031,-15);
+    parts.push(paint(smooth(tube([foot,elbow,point(span*0.81,level-0.062),tip],[4.7,3.3,2.1,1.3],6)),wood));
+    parts.push(paint(smooth(tube([elbow,point(span*0.65,level-0.073,-8),fork],[2.6,1.8,1],5)),wood));
+    crown(tip, radius, tint, true);
+    crown(fork, radius*0.65, tint*0.8, false);
+    crown(point(span-7,level+0.024,11),radius*0.67,tint,false);
+    if (i % 2) crown(point(span*0.58,level-0.019),radius*0.86,tint,false);
+  }
+  crown(axis(1), 22, 0.64, true);
+  return merge(parts);
+}
+
 export function jungleTreeGeometry(seed: number, quality: number, lod = false): THREE.BufferGeometry {
   const r = rng(seed * 211 + 9); const parts: THREE.BufferGeometry[] = [];
   const bend = (t: number): V3 => [Math.sin(t * 2.4 + 0.4) * 0.55 * t, t * 12.4, Math.cos(t * 1.9) * 0.35 * t - 0.35 * t];

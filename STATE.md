@@ -6,6 +6,12 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
 ## Aktueller Auftrag: Fahrgefuehl, Strecken und Modelle
 
+### Kronen ueber dem Waldsaum
+
+- GitHub `29d6dc7` bestaetigt. Die sehr runden, nahezu glatten Kronen der Dschungel-Landmarken sind jetzt gestaffelte Schirme an einem gekruemmten, gerippten Stamm mit Brettwurzeln, neun verzweigten Aesten und Farbverlauf. Die bisherigen Standort- und Hoehenregeln sowie 42 Zufallsabrufe je Baum bleiben erhalten, damit sich nachfolgende Ruinen und Tiere nicht verschieben.
+- Der neue Test stoppte den ersten Entwurf bei 2330 Dreiecken. Jetzt 2176 statt vormals 2264, eine statt zwei Materialgruppen. 110 zusaetzlich vermessene Baeume: groesster Radius 72,17 m bei 82 m reservierter Flaeche. Beide Baumtests, Geologie, Typen, Harness und Diff-Check gruen. WebGL2-Vorher/Nachher bei `p198_0_4.5_30` auf dem Dschungelfluss geprueft.
+- Nur noch Abschlusspruefung, beide Builds, komplette Doku und verifizierter letzter Push. Die frueheren Zwischenstaende sind historisch.
+
 ### Kontrollfahrten ab bfcc315
 
 - `bfcc315` auf GitHub bestaetigt. Im aktuellen Harness (800 x 450, Renderfaktor 0,82) auf Aquilaris die Quadra Lumber bei klarem Wetter mit WebGL2 und den Nautil IX im Gewitter mit WebGPU geprueft. Auf beiden nach 0,7 s Boost Druck 0,995. Die Wellen sind zusammenhaengend, die Gischt bleibt auf die Fahrspur beschraenkt. Bei langsamer Fahrt sind alle vier Quadra-Triebwerke einzeln zu sehen. Keine Shaderfehler.
