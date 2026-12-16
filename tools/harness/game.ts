@@ -390,10 +390,10 @@ let g: Game | null = null; let cur = -1;
   const a = new AudioFX(0.6); if (!a.ctx) return 'audio: no AudioContext';
   await a.ctx.resume(); const an = a.ctx.createAnalyser(); an.fftSize = 2048; a.master.connect(an); const buf = new Float32Array(an.fftSize);
   const peak = async (ms: number, tick: () => void) => { let pk = 0; const t0 = performance.now(); while (performance.now() - t0 < ms) { tick(); an.getFloatTimeDomainData(buf); for (const v of buf) pk = Math.max(pk, Math.abs(v)); await new Promise(r => setTimeout(r, 40)); } return pk; };
-  const idle = await peak(900, () => a.update(60, 0.5, false, 1e9, 0, undefined, 0.04));
-  a.setRivals(20, 3); const rival = await peak(900, () => a.update(60, 0.5, false, 12, 110, undefined, 0.04));
-  a.setRivals(0, 0); await peak(500, () => a.update(60, 0.5, false, 1e9, 0, undefined, 0.04));
-  a.thunder(1); const thunder = await peak(1500, () => a.update(60, 0.5, false, 1e9, 0, undefined, 0.04));
+  const idle = await peak(900, () => a.update(60, 0.5, 0, 1e9, 0, undefined, 0.04));
+  a.setRivals(20, 3); const rival = await peak(900, () => a.update(60, 0.5, 0, 12, 110, undefined, 0.04));
+  a.setRivals(0, 0); await peak(500, () => a.update(60, 0.5, 0, 1e9, 0, undefined, 0.04));
+  a.thunder(1); const thunder = await peak(1500, () => a.update(60, 0.5, 0, 1e9, 0, undefined, 0.04));
   return `audio state=${a.ctx.state} peak idle=${idle.toFixed(3)} rivalNear=${rival.toFixed(3)} thunder=${thunder.toFixed(3)}`;
 };
 /** Texture synthesis benchmark without any rendering: main thread vs. worker pool (out/texWorker.js). */

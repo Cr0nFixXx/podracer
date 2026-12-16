@@ -26,7 +26,7 @@ import { Rooms, normCode, CODE_LEN, MAX_PLAYERS } from '../../server/rooms.mjs';
 import { ClockSync, SnapBuffer, F, FLAG, EXTRAP_MAX, MAX_FIELD, POD_FIELDS, SNAP_JUMP, allReady, buildGrid, cleanSeat, packPod, serverUrl, unpackPod, type Seat } from '../../src/net/protocol';
 import { ciRoster } from './roster';
 import { routeRun } from './routeRun';
-import { takesBranch } from '../../src/game/physics';
+import { takesBranch, boostThrust, spoolBoost, hoverPulse } from '../../src/game/physics';
 import { ALT_END, ALT_GRADE, ALT_SEP, LEGACY_WIDTHS, MINE_ROOF, TUBE_ROOF } from '../../src/game/trackBuilder';
 import { addAmbience, ambienceSpots, AMBIENCE, AMB_CLEAR, CONE_DOWN, CONE_GROW, CONE_H, CONE_MAX, CONE_OFF, CONE_R, CONE_SLOPE, CONE_SPARKS, CONE_STEP, CONE_UP, LAVA_NEAR, RIM_DEEP_LAVA, HUT_FLOOR, HUT_LIFT, BEACON_DOWN, BEACON_H, BEACON_OVER, BEACON_SLOPE, BEACON_STEP, BEACON_UP, BUOY_H, BUOY_R, SEA_DRY, SHROOM_SLOPE, CABIN_FLOOR, RIG_H, STELE_DOWN, STELE_H, STELE_OVER, STACK_FLAME, STACK_H, TANK_LEGS, TANK_R, VENT_DOWN, VENT_FLAME, VENT_H, VENT_OVER, VENT_SLOPE, VENT_STEP, VENT_UP, WISP_FLAME, WISP_STEP, WISP_OFF, WISP_SHORE, STELE_GLINTS, STELE_SLOPE, STELE_STEP, STELE_UP, SHROOM_SPORES, SHROOM_STEP, SHROOM_WIDE, type AmbItem, POLE_DOWN, POLE_H, POLE_OVER, POLE_ROCK, POLE_STEP, POLE_UP, CAMP_DOWN, CAMP_MAST, CAMP_UP, FIRE_UP, ITEM_DY, ITEM_SLOPE, LOOK_WALL, RIM_BACK, RIM_DEEP, RIM_LEAN, RIM_MAST, SKIRT, TRIPOD } from '../../src/game/ambience';
 import { addPrison, prisonSpots, newSearch, stepSearch, sweepPoint, CATCH, RIM_MAX, SEARCH_REACH, SPOT_R, TOWER_EDGE, TOWER_STEP, TOWER_TOP, type SearchState } from '../../src/game/prison';
@@ -1475,6 +1475,30 @@ test('clipOutside: a square cut by a plane keeps exactly the half outside, witho
 // ---- climate and weather change the boost (2026-11-22, user decision: only the engine heat, ±10–25 %, Gegner too) ----
 /** The engine-heat factor of a world at a time of day and a weather (1 = neutral, below 1 = the engines stay cooler). */
 const envHeat = (theme: string, tod: TimeOfDay, wx: WeatherKind) => resolveEnvironment(THEMES[theme], tod, wx).fx.heat;
+test('suspension: boost pressure ramps smoothly at different tick rates and decays on release', () => {
+  for (const fps of [30,60,120]) {
+    let k = 0;
+    for (let i=0;i<fps/2;i++) {
+      const next = spoolBoost(k,true,1/fps);
+      ok(next>k && next<=1 && next-k<0.24); k=next;
+    }
+    ok(boostThrust({boostSpool:k,boosting:true})>0.996);
+    k=spoolBoost(k,false,0.1);
+    const residual=boostThrust({boostSpool:k,boosting:false});
+    ok(residual>0.5 && residual<0.7, 'discontinuous release');
+    ok(spoolBoost(k,false,0.9)<0.005);
+  }
+});
+test('suspension: uneven ground modulates hover without uncontrolled lift or camera noise', () => {
+  let hi=0,lo=0;
+  for(let i=0;i<600;i++) {
+    const v=hoverPulse(i/60,0,i*1.33,i*0.4,120,0.72);
+    hi=Math.max(hi,v); lo=Math.min(lo,v);
+    ok(Math.abs(v)<0.34);
+    eq(hoverPulse(i,0,0,0,0,0.5),hoverPulse(i,0,80,-93,0,1));
+  }
+  ok(hi-lo>0.32);
+});
 test('boost climate: rain, storm, snow and the night cool the engines; a dust or ash storm heats them', () => {
   const dayClear = envHeat('jungle', 'day', 'clear');
   ok(envHeat('jungle', 'day', 'rain') < dayClear - 0.05, `jungle rain ${envHeat('jungle', 'day', 'rain')} against clear ${dayClear}`);

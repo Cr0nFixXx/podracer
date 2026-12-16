@@ -42,6 +42,11 @@ Der alte Zweig `_Codex-03` wurde mit PR #8 in `_Codex` integriert. Der Git-Baum 
 - Vorheriger Stand `980a60d` auf GitHub bestaetigt. Keine seitlichen Raeder oder Querachsen mehr. Offene Wellen, beidseitig vier Zylinder je Gondel, Gummischlaeuche, Kupfer, Leitkiele und ein axialer Verdichter. Neue offene Steuerkanzel, geteilter Bug, Kufen, Ueberrollbuegel, V-Leitwerk. Kuehlbank statt Feldring als Bruchteil, Fernmodell und Werksansicht neu, GPT-01-Werksbild ebenfalls aktualisiert.
 - Alle 22 Modelle im Audit, vier Racer-Tests und Typen gruen. Ultra Nautil: 92 828 Dreiecke ab Werk, bis 108 644 mit Anbauten. Beide Bilder aus dem Showroom geprueft. Weiter: Hub und Boost.
 
+### Federung und Nachbrenner
+
+- Vorheriger Stand `f2253fe` auf GitHub bestaetigt. Geschwindigkeit, Grip und Position modulieren den schwingenden Schwebezustand. Versetzte Gondelimpulse und niedrigere Daempfung statt zufaelliger Kameraspruenge. Der Boost baut seinen Druck exponentiell auf und langsamer ab. Schub, Motorhub, Sichtfeld, Verfolgerabstand, Abgas und Audio folgen. Hitze, Alarm, Reparatur, Abschaltung und Respawn bleiben sofort wirksam.
+- Zwei neue Federungs-/Drucktests und je drei Klima-, Lava- und Sprungtests bestanden. Audio-Harness auf analogen Druck umgestellt; Typcheck bestanden. Weiter: Tag-/Nachthimmel und Lichtsignale, Fahrbahn, Vegetation und Fels.
+
 ## Archiv: voriger Auftrag auf _Codex-03
 
 **Abgeschlossen.** Letzter Code-Commit: `9bc378b`. Verifizierte Test-Sicherung: `a6f652c`.
