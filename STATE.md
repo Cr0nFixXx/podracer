@@ -6,6 +6,12 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
 ## Aktueller Auftrag: Fahrgefuehl, Strecken und Modelle
 
+### Cockpitmaterialien bei Nacht
+
+- `174f3b7` auf GitHub geprueft. Im Inneren aller Cockpits die kontrastreichen Rauten samt Punktreihen durch unterschiedlich breite, abgenutzte Polsterbahnen ersetzt. Carbon ist ein durchgehendes, diagonal versetztes Gewebe mit geringerer Wiederholung ohne daruebergelegte Metallfugen. Anzeigen und Emissivtextur bleiben erhalten.
+- Im Testbild der Polsterung (1024 x 604) gingen die hellen Punkte mit Rotwert >95 von 3809 auf 0 zurueck, die mittlere horizontale Differenz im Carbon von 2,20 auf 0,61. Beide Texturen vor/nach im Browser geprueft. WebGPU-Nachtfahrt Nautil IX (Oovo IV) mit 96 Lenk- und Kameraschritten: beide Gondeln sichtbar, Augenversatz 0, keine Shaderfehler. 16 Wasser-, zwei Nachtmaterialtests und Typen gruen.
+- Naechster Schritt: Kontrollfahrten mit Wasser, Quadra und Streckendetails, Gesamtpruefung und Abschlussdoku.
+
 ### Nautil: freie Sicht aus dem Sitz
 
 - `0e59877` auf GitHub bestaetigt. Unveraenderter Ausgangslauf: 308 Unit-Checks, 22 Racer, 17 Strecken und HTTP 200 gruen. Der neue Strahltest traf zuerst bereits bei Qualitaet 1 die Instrumententafel vor dem linken Auslass.
