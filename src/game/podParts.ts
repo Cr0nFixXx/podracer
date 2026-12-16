@@ -4,6 +4,7 @@ import { PartBuilder, M4, blade, boltRing, cyl, extrude, flameGeo, heatAlong, la
 import { OWN_ENGINES, OWN_EXTENTS } from './podEngines';
 import { fitSpinner } from './rotor';
 import { driveTrain } from './podMechanics';
+import { cablePylon } from './podEngineKit';
 
 /** Parametric podracer engine. Geometry is merged per material and cached per spec. */
 export interface EngineSpec { L: number; R: number; style: EngineStyle; bands: number; blades: number; spike: boolean; fins: number; }
@@ -333,9 +334,8 @@ export function engineGeo(spec: EngineSpec, seg: number): EngineGeo {
   const bellyR = bodyR(0.5) * R;
   pb.add('dark', rbox(0.34 * R, 0.08 * R, 0.5 * L, 0.03), M4.t(0, -bellyR - 0.02 * R, Z(0.5)));
   pb.add('glow', rbox(0.2 * R, 0.03 * R, 0.44 * L, 0.01), M4.t(0, -bellyR - 0.07 * R, Z(0.5)));
-  const topR = bodyR(0.58) * R; const py = topR + 0.42;
-  pb.add('steel', rbox(0.16, 0.46, 0.34, 0.04), M4.t(0, topR + 0.2, Z(0.58)));
-  pb.add('chrome', torus(0.1, 0.03, 8, 16), M4.trs(0, py + 0.06, Z(0.58), 0, Math.PI / 2, 0));
+  const topR = bodyR(0.58) * R;
+  const { pylon, py } = cablePylon(pb, topR, Z(0.58));
   pb.add('dark', cyl(0.025, 0.025, 0.5, 6), M4.trs(0.18 * R, bodyR(0.85) * R + 0.22, Z(0.85), 0.25, 0, 0));
   pb.add('glow', sphere(0.045, 8, 6), M4.t(0.18 * R, bodyR(0.85) * R + 0.47, Z(0.85) + 0.06));
   // Lateral plasma-binder induction coupler rings + copper field coils on both flanks (around Z = +0.12·L where the energy bolt anchors!)
@@ -416,7 +416,7 @@ export function engineGeo(spec: EngineSpec, seg: number): EngineGeo {
   const out: EngineGeo = {
     parts: pb.build(), spinner, fan, fanZ: faceZ + 0.06 * L * 0.5,
     flaps, petals, flameOuter: flameGeo(rn, L * 0.75, Math.max(12, Math.round(seg * 0.5))), flameCore: flameGeo(rn * 0.42, L * 0.38, 12), flameZ: Z(0.07) - 0.02,
-    exhaustZ: Z(0) - 0.12 * L, pylon: new THREE.Vector3(0, py + 0.06, Z(0.58)), frontZ: Z(1.0), top: py, R, L,
+    exhaustZ: Z(0) - 0.12 * L, pylon, frontZ: Z(1.0), top: py, R, L,
     binder: new THREE.Vector3(R * 0.97, R * 0.2, L * 0.12), breakParts: pb.buildBreaks(),
     hard: (() => { // (data only – the geometry above does not depend on it)
       const ext = engineExtent(spec), t3 = 0.3 / L;

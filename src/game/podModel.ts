@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { PILOTS, type PodDef } from './data';
-import { assembleHero, assembleRival, segFor, skinPoint, visibleIndices, type BreakShow, type PartRange } from './podAssembly';
+import { assembleHero, assembleRival, segFor, skinPoint, socketOffset, visibleIndices, type BreakShow, type PartRange } from './podAssembly';
 import { damageModel } from './podDamage';
 import { tuneTiers, type KitSpec } from './podKitParts';
 import type { StatKey } from './data';
@@ -205,6 +205,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     };
     const setEngineMotion = (yL: number, yR: number, pitchL: number, pitchR: number, rollBank: number) => {
       if (!nearGrp.visible) return;
+      A.moveCables(yL, yR);
       if (engines[0]) { engines[0].position.y = oppPivots[0].y + yL; engines[0].rotation.set(pitchL, 0, rollBank * 0.22); }
       if (engines[1]) { engines[1].position.y = oppPivots[1].y + yR; engines[1].rotation.set(pitchR, 0, rollBank * 0.22); }
       for (const b of binderMeshes) { b.m.position.y = b.y + (yL + yR) * 0.5; b.m.rotation.z = Math.atan2(yR - yL, spanX); }
@@ -246,7 +247,8 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
   const flameL = flameMaterial(glowCol, false), coreL = flameMaterial(glowCol, true);
   const flameR = flameMaterial(glowCol, false), coreR = flameMaterial(glowCol, true);
   const cabMat = cableFlexMaterial();
-  const cabLift = cabMat.userData.uLift as { value: THREE.Vector2 }; const cabCk = cabMat.userData.uCk as { value: THREE.Vector3 };
+  const cabLift = cabMat.userData.uLift as { value: THREE.Vector2 };
+  const cabCk = cabMat.userData.uCk as { value: THREE.Vector3 }[];
   const own: THREE.Material[] = [hullL, hullR, hullC, glow, flameL, coreL, flameR, coreR, cabMat];
   const matFor = (k: string, hull: THREE.Material) => (k === 'hull' ? hull : k === 'glow' ? glow : k === 'suit' ? suit : k === 'skin' ? skin : shared[k]);
 
@@ -320,12 +322,19 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
       if (rg.length) hiders.push(new Hider(bm, rg));
     });
   }
-  const setCockpitSway = (x: number, y: number, z: number) => { ckGrp.position.set(x, y, z); ckGrp.rotation.z = -x * COCKPIT_SWAY.roll; ckGrp.rotation.x = z * COCKPIT_SWAY.pitch; cabCk.value.set(x, y, z); };
+  const syncSockets = () => {
+    for (let i = 0; i < 2; i++) socketOffset(A.cableAnchors[i], ckGrp, ckView, cabCk[i].value);
+  };
+  const setCockpitSway = (x: number, y: number, z: number) => {
+    ckGrp.position.set(x, y, z); ckGrp.rotation.set(z * COCKPIT_SWAY.pitch, 0, -x * COCKPIT_SWAY.roll);
+    syncSockets();
+  };
   let inside = false;
   const setCockpitView = (on: boolean) => {
     if (on === inside) return; inside = on;
     const kS = on ? A.viewScale : 1;
     ckView.scale.setScalar(kS); ckView.position.copy(A.eye).multiplyScalar(1 - kS); // p → eye + k·(p − eye)
+    syncSockets();
     for (const h of hiders) if (h.set(PILOT, on)) h.apply(); // the pilot is cut out of the cockpit meshes like a lost part
     for (const { k, m } of ckMeshes) if (SHADOW_KEYS.has(k)) m.castShadow = !on; // the enlarged cockpit must not throw an enlarged shadow
   };

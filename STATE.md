@@ -14,6 +14,13 @@ Der alte Zweig `_Codex-03` wurde mit PR #8 in `_Codex` integriert. Der Git-Baum 
 4. Duennere Tragflaechen, Quadra Lumber, neuer Nautil IX, Hover und Boost.
 5. Tests und beide Builds, Doku und letzter Push.
 
+### 2026-12-16: Cockpit und Kabel
+
+- Ausgangspunkt `0fd3ea6` vom eigenen Zweig auf GitHub bestaetigt. Der lokale Stand vor der Wiederaufnahme entsprach `43bedc2`, abgesehen von der fehlenden Git-Metadatenbank. Diese wiederhergestellt, ohne die Spielquellen zu ersetzen.
+- Ursache: Nur die Translation des Cockpits erreichte die Kabel. Die Kamera las zusaetzlich die Pendelposition des vorigen Bildes. Jetzt werden die beiden Anker einschliesslich Rotation und ansichtsabhaengiger Skalierung um das Auge in den Koerperraum transformiert. Die Endringe bleiben starr. Niedrige Sattelgehaeuse mit Metallverschraubung ersetzen die Stelzen; nahe Gegner fuehren die Kabel mit den Motoren mit.
+- Vorher: erster Ring am Aurora hatte Gewicht 0.002617 statt 0. Neue Kabelprobe mit Lenkanschlag und Kameraskalierung bei allen 22 Racern gruen. Geometrie und Huellen neu gemessen, alle 22 Audits gruen, keine andere Kollisionsform. Der ungedrosselte erste Gesamtlauf wurde beim parallelen Vite-Start vom Speicherlimit beendet. Abschlusslauf separat ausfuehren.
+- Weiter: Texturfilter und Wasser, danach Modelle, Fahrgefuehl, Strecken und Abschluss.
+
 ## Archiv: voriger Auftrag auf _Codex-03
 
 **Abgeschlossen.** Letzter Code-Commit: `9bc378b`. Verifizierte Test-Sicherung: `a6f652c`.

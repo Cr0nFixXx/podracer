@@ -328,8 +328,9 @@ export function cableFlexMaterial() {
   mat.metalnessNode = mix(float(0.14), float(0.88), fitting);
   mat.roughnessNode = mix(float(0.57), float(0.256), fitting);
   const lift = mix(uLift.x, uLift.y, L.x).mul(L.y);
-  const uCk = uniform(new THREE.Vector3()); // cockpit sway: the cockpit end of every cable follows it, the engine end stays
-  mat.positionNode = positionLocal.add(vec3(0.0, lift, 0.0)).add(uCk.mul(oneMinus(clamp(L.y, 0.0, 1.0))));
+  const uCk = [uniform(new THREE.Vector3()), uniform(new THREE.Vector3())];
+  const anchor = mix(uCk[0], uCk[1], L.x);
+  mat.positionNode = positionLocal.add(vec3(0.0, lift, 0.0)).add(anchor.mul(oneMinus(L.y)));
   mat.userData.uCk = uCk;
   mat.normalNode = safeHullNormal(braid, uv().mul(vec2(26.0, 6.0)), 0.65);
   mat.userData.uLift = uLift;

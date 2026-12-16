@@ -17,7 +17,7 @@ import { cockpitGeo } from '../../src/game/podCockpits';
 import { engineExtent, engineGeo } from '../../src/game/podParts';
 import { END_PLATE, RING, RING_CHORD, plateBevel } from '../../src/game/podEngines';
 import { podCollision, podEnvelope, COCKPIT_SWAY } from '../../src/game/podDesigns';
-import { assembleHero, assembleRival, segFor, skinPoint, visibleIndices, type BreakShow } from '../../src/game/podAssembly';
+import { assembleHero, assembleRival, segFor, skinPoint, socketOffset, visibleIndices, type BreakShow } from '../../src/game/podAssembly';
 import { pickRivals, rivalKit } from '../../src/game/roster';
 import { assignDevices, deviceLabel, splitLock, raceOver, soloSession, splitReady, splitSession, viewFov, viewRects, onlineSession, HUMAN_COLORS, SPLIT_GRACE } from '../../src/game/session';
 import { engineKit, kitKey, tuneTiers, NO_KIT } from '../../src/game/podKitParts';
@@ -181,6 +181,27 @@ test('Voltspire: its engines are mostly closed – painted outer skin covers at 
   }
   const share = skin / (2 * Math.PI * s.R * s.L);
   ok(share >= 0.65, `outer skin covers ${(share * 100).toFixed(0)} % of the barrel`);
+});
+test('control cables: the entire first ring is pinned and the motor fitting sits low on its saddle', () => {
+  for (const p of PODS) {
+    const a = assembleHero(p, 28, PILOTS.find(q => q.id === p.pilotId)!.head);
+    const tags = a.cables.getAttribute('aLiv');
+    for (let i = 0; i <= 6; i++) eq(tags.getY(i), 0, `${p.id} first ring vertex ${i}`);
+    const cockpit = new THREE.Group(), view = new THREE.Group(); cockpit.add(view);
+    for (const steer of [-1, 0, 1]) for (const scale of [a.viewScale, 1]) {
+      cockpit.position.set(steer * 0.41, -0.083, 0.31);
+      cockpit.rotation.set(0.028, 0, -0.083 * steer);
+      view.scale.setScalar(scale); view.position.copy(a.eye).multiplyScalar(1 - scale);
+      for (const anchor of a.cableAnchors) {
+        const moved = socketOffset(anchor, cockpit, view, new THREE.Vector3()).add(anchor);
+        ok(moved.distanceTo(view.localToWorld(anchor.clone())) < 1e-6, `${p.id}: cable lost socket at ${steer}/${scale}`);
+      }
+    }
+    for (const b of a.banks) for (const { geo } of b.engines) {
+      ok(geo.pylon.y < geo.top + 0.01, `${p.id}: socket must be enclosed, not above its housing`);
+    }
+    a.owned.forEach(g => g.dispose());
+  }
 });
 test('Quadra Lumber keeps its X: binders between different engine pairs stay separate meshes', () => {
   const p = podById('bomquad'); eq(assembleHero(p, 28, 'dome').binders.length, 2); eq(assembleRival(p, 14, 'dome', p.colors).binders.length, 2);
