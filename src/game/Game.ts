@@ -988,17 +988,14 @@ export class Game {
 
       // Skip exhaust/dust particle spawning while stationary on countdown grid; keep rival trails super clean for visibility!
       if (this.state === 'countdown' || this.state === 'intro') return;
-      const emitScale = p.isPlayer ? 0.85 : (dist > 16 && dist < 68) ? (1 - dist / 68) * 0.22 : 0;
+      const reach = this.profile.gfx.shaderDetail >= 2 ? 385 : this.particles.fine ? 270 : 156;
+      const falloff = 1 - THREE.MathUtils.smoothstep(dist, 0.58*reach, reach);
+      const emitScale = p.isPlayer ? 0.85 : falloff * (dist < 16 ? 0.078 : 0.27);
       // a damaged Gegner smokes wherever the player can see it – also right beside the player's pod (2026-11-25: the smoke began
       // below 40 % and only 22–62 m from the camera, so a Gegner the player had just rammed never showed anything)
       const hurt = !p.isPlayer && dist < 170 && Math.min(p.hpL, p.hpR) < RIVAL_SMOKE;
       const sp = Math.hypot(p.vel.x, p.vel.z);
-      if (emitScale <= 0.02 && !hurt) {
-        // 2026-12-05 – everything a Gegner throws is spawned 16 … 62 m from the camera only (the gate above). Moon dust is seen from
-        // afar: over regolith its wake goes on out to 260 m (particles.ts → moonWakeFar)
-        if (!p.isPlayer && dist > 60 && moonWakeFar(dist, surfaceOf(this.td.paths[p.path].samples[p.idx]?.surf).id === 'regolith', this.particles.fine) > 0) this.podWake(p, dist, sp);
-        return;
-      }
+      if (!emitScale && !hurt) return;
       const back = this.tmpV2;
       const glowHex = this.colorsOf(p)[2];
       this.tmpC.set(glowHex).multiplyScalar(0.88);
@@ -1019,7 +1016,8 @@ export class Game {
         if (p.isPlayer ? hp < 40 : hp < RIVAL_SMOKE && i < 2) this.particles.smoke(this.tmpV3, p.vel, 1 - hp / (p.isPlayer ? 40 : RIVAL_SMOKE), p.isPlayer ? 1 : 0.7 + 1.8 * (1 - hp / RIVAL_SMOKE));
         if ((hp < 20 || p.overheat) && (p.isPlayer || i < 2)) this.particles.fire(this.tmpV3, p.vel, p.isPlayer || hp < 20 ? 1 : rivalVis);
       }
-      this.podWake(p, dist, sp);
+      // Keep the fluid field continuous. Thin only the distant airborne layer.
+      if (p.isPlayer || dist < 74 || Math.random() < 0.47*falloff) this.podWake(p, dist, sp);
       // Slide plume: the rear steps out and throws ground material (or spray) sideways + a few skid sparks
       if (p.sliding && !surfaceOf(this.td.paths[p.path].samples[p.idx]?.surf).liquid && (p.isPlayer || (dist > 24 && dist < 120))) {
         this.particles.dust(this.tmpV.set(p.pos.x - Math.sin(p.yaw) * 3, p.groundY + 0.2, p.pos.z - Math.cos(p.yaw) * 3), p.vel, this.dustCol, 2, p.isPlayer ? 1.6 : 0.6);
@@ -1041,7 +1039,7 @@ export class Game {
    *  Session 17: the PLAYER's wakes start under the engines (≥ 15 m ahead of the chase camera) and drift outwards, so they pass left and
    *  right of the cockpit and are actually visible; rivals closer than 24 m ahead of the camera keep only a hint. */
   private podWake(p: PodState, dist: number, sp: number) {
-    if (!(p.grounded && sp > 16 && p.pos.y - p.groundY < HOVER + 2.2 && (p.isPlayer || dist < 260))) return;
+    if (!(p.grounded && sp > 16 && p.pos.y - p.groundY < HOVER + 2.2)) return;
     const smp = this.td.paths[p.path].samples[p.idx];
     const wet = this.envBuild.rainRoad && this.wet > 0.3 && this.wxQ > 0 && !(smp && smp.roof > 0 && !p.upper); // dry inside tunnels
     const envP = podEnvelope(p.def), cyD = Math.cos(p.yaw), syD = Math.sin(p.yaw);

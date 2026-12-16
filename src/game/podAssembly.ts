@@ -235,22 +235,22 @@ function buildOpponentFarGeo(def: PodDef, L: PodLayout) {
   const hit = oppFarCache.get(def.id); if (hit) return hit;
   const pb = new PartBuilder();
   const cp = new THREE.Vector3(0, L.cockpit.y, L.cockpit.z);
-  for (const em of L.engines) {
+  for (const [index, em] of L.engines.entries()) {
     const { L: len, R, style } = em.spec, ext = engineExtent(em.spec);
     if (style === 'stack') {
       for (const sy of [-1, 1]) {
         pb.add('hull', new THREE.BoxGeometry(2.42, 1.338, len), M4.t(em.x, em.y + sy * 0.73, em.z), [0, 0.5, 1]);
         pb.add('dark', new THREE.BoxGeometry(2.084, 0.68, 0.068), M4.t(em.x, em.y + sy * 0.91, em.z + len / 2));
       }
-      pb.add('glow', new THREE.ConeGeometry(0.71, len * 0.54, 6, 1, true).rotateX(-Math.PI / 2), M4.t(em.x, em.y, em.z - len * 0.75));
+      pb.add('glow', new THREE.ConeGeometry(0.71, len * 0.54, 6, 1, true).rotateX(-Math.PI / 2), M4.t(em.x, em.y, em.z - len * 0.75), [index + 1, 0, 0]);
     } else if (style === 'slab') { // flat plate with a wide flat flame
       pb.add('hull', rbox(ext.side * 1.8, R * 2, len, 0.12, 1), M4.t(em.x, em.y, em.z), [0, 0.5, 1]);
       pb.add('dark', rbox(ext.side * 1.5, R * 1.2, 0.1, 0.02), M4.t(em.x, em.y, em.z + len * 0.5));
-      pb.add('glow', new THREE.ConeGeometry(R * 0.6, len * 0.5, 6, 1, true).rotateX(-Math.PI / 2), M4.trs(em.x, em.y, em.z - len * 0.74, 0, 0, 0, ext.side * 1.3 / R, 1, 1));
+      pb.add('glow', new THREE.ConeGeometry(R * 0.6, len * 0.5, 6, 1, true).rotateX(-Math.PI / 2), M4.trs(em.x, em.y, em.z - len * 0.74, 0, 0, 0, ext.side * 1.3 / R, 1, 1), [index + 1, 0, 0]);
     } else {
       pb.add('hull', lathe(prof([[R * 0.72, -len * 0.5, 1], [R, -len * 0.35], [R, len * 0.42], [R * 0.88, len * 0.5, 1]]), 9, 1), M4.t(em.x, em.y, em.z));
       pb.add('dark', new THREE.CircleGeometry(R * 0.84, 9), M4.t(em.x, em.y, em.z + len * 0.49));
-      pb.add('glow', new THREE.ConeGeometry(R * 0.46, len * 0.55, 7, 1, true).rotateX(-Math.PI / 2), M4.t(em.x, em.y, em.z - len * 0.75));
+      pb.add('glow', new THREE.ConeGeometry(R * 0.46, len * 0.55, 7, 1, true).rotateX(-Math.PI / 2), M4.t(em.x, em.y, em.z - len * 0.75), [index + 1, 0, 0]);
       // the ring that makes a rotor / ring-wing pod readable from afar (secondary paint)
       if (style === 'rotor' || style === 'hoop') pb.add('hull', torus(ext.side - 0.1, 0.08, 4, 12), M4.t(em.x, em.y, em.z + len * (style === 'rotor' ? 0.36 : 0.06)), [0, 0, 3]);
       if (style === 'sunburst' || style === 'compressor' || style === 'cryofan') pb.add('glow', torus(R * 0.81, 0.051, 3, 12), M4.t(em.x, em.y, em.z + len * 0.5));

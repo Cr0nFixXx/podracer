@@ -338,8 +338,12 @@ export class PostFX {
         const asp2 = vec2(aspectU, 1.0);
         const fall = (hp: N) => { const dd = uvv.sub(hp.xy).mul(asp2).mul(hp.z); return exp(dot(dd, dd).negate()).mul(hp.w); };
         const amt = clamp(fall(heatP[0]).add(fall(heatP[1])).add(fall(heatP[2])).add(fall(heatP[3])).add(fall(heatP[4])).add(fall(heatP[5])), 0.0, 1.35).mul(heatS);
-        const wob = vec2(sin(uvv.y.mul(240.0).add(u.time.mul(31.0))).add(sin(uvv.y.mul(97.0).sub(u.time.mul(17.0)))), sin(uvv.x.mul(210.0).sub(u.time.mul(26.0))));
-        uvS = clamp(uvS.add(wob.mul(amt).mul(0.00068)), vec2(0.001), vec2(0.999)); // crisp subtle distortion, never smears sightline
+        const plume = uvv.mul(asp2);
+        const curl = sin(plume.x.mul(137).add(plume.y.mul(73)).sub(u.time.mul(13)));
+        const rise = plume.y.mul(186).add(u.time.mul(19)).add(curl.mul(2.6));
+        const wob = vec2(sin(rise).add(sin(rise.mul(0.41).add(plume.x.mul(92))).mul(0.56)),
+          sin(plume.x.mul(191).add(curl).sub(u.time.mul(12))).mul(0.83));
+        uvS = clamp(uvS.add(wob.div(asp2).mul(amt).mul(0.00104)), vec2(0.001), vec2(0.999));
       }
       const base = vec3(src.sample(uvS).level(0).rgb).toVar();
       if (motion) {

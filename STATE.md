@@ -10,6 +10,10 @@ Nach Reset nur die Spitze von `_Codex-05` laden. Zuerst diese Sicherungen und `H
 
 ## Sicherungen Codex-05
 
+### Fernes Rennfeld und Abgas
+
+- Auf GitHub bestaetigter Ausgangsstand: `5bfc970`. Fruehausstieg nach 62 m entfernt. Dosierte Gischt und Staub nach Shaderdetail bis 156/270/385 m, doppelseitige animierte Fernduesen mit Ausfallmaske. Zweites gedampftes Wellenfeld mit 2 m Zellen (512 m auf Fein), ohne doppelte Regenarbeit. Hoehere Bugwellen bei Fahrt. Kuerzere Flammen und Kernfunken, wandernde Kompressionszellen und gebrochenes Hitzeflimmern. 17 Wasser-Tests, Drucktest und Typen gruen. Aquilaris mit drei Gegnern unter WebGL2 bis 154 m, 1288 entfernte Schaumzellen, keine Shaderfehler.
+
 ### Duenenpass frei
 
 - Auf GitHub bestaetigter Ausgangsstand: `751f9ab`. Vorher: Mesa-Fuss an der letzten Stollenzufahrt durchquerte die Hauptfahrbahn bei 5217 bis 5238 (10 Treffer). Der gemessene groesste XZ-Radius aller vertices ersetzt die Annahme 1.65. Hochaufgeloeste Geometrie, Kamera auf 5175 und 5203, gleiche 298 Querstrahlen an Hauptweg und Pfad 2 nachher ohne Treffer. Beide Geologietests gruen. Weiter mit Ferneffekten und Abgas.

@@ -11,7 +11,7 @@ import type { Chassis } from './softBody';
 import { RotorClock } from './rotor';
 import { COCKPIT_SWAY } from './podDesigns';
 import {
-  binderMaterial, cableFlexMaterial, flameMaterial, hullMaterial, podSharedTime,
+  binderMaterial, cableFlexMaterial, distantExhaust, flameMaterial, hullMaterial, podSharedTime,
   sharedOpponentBinderMaterial, sharedOpponentFlameMaterial, sharedOpponentHullMaterial,
   sharedPodMaterials, skinMaterial, suitMaterial, canopyGlass, type FxU, type HullU, petalMaterial, HIT_MARKS } from './podMaterials';
 
@@ -210,7 +210,9 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     const farGrp = new THREE.Group(); farGrp.visible = false; body.add(farGrp);
     const fhM = new THREE.Mesh(A.far.hull, getOppFarHull()); fhM.receiveShadow = true; farGrp.add(fhM);
     farGrp.add(new THREE.Mesh(A.far.dark, shared.dark));
-    farGrp.add(new THREE.Mesh(A.far.glow, oppGlow));
+    const farLight = new THREE.Mesh(A.far.glow, distantExhaust());
+    farLight.userData.power = 1; farLight.userData.lost = 0;
+    farGrp.add(farLight);
 
     const setDistance = (d: number, forceAll = false) => {
       if (forceAll) { nearGrp.visible = true; farGrp.visible = true; return; }
@@ -237,6 +239,8 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
         A.moveCables(left, right, t); floatStack?.(t);
       }
       podSharedTime.value = t; oppOpen += (boost - oppOpen) * 0.14;
+      farLight.userData.power = 0.61 + 0.27*throttle + 0.29*oppOpen;
+      farLight.userData.lost = engineOut.reduce((mask, lost, i) => lost ? mask | (1 << i) : mask, 0);
       if (nearGrp.visible) { // damage look: soot per engine side, weaker and sputtering plumes below 35 % / 15 % health
         const hpMin = Math.min(dmgL, dmgR);
         for (let i = 0; i < sootMeshes.length; i++) { const s = sootMeshes[i]; s.m.userData.scorch = s.where === 'cockpit' ? Math.min(0.6, (1 - hpMin) * 0.6) : Math.min(1, (1 - (A.banks[s.where].side < 0 ? dmgL : dmgR)) * 1.1); }
@@ -381,7 +385,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     podSharedTime.value = t;
     animate(t, throttle, boost, airbrake, driver);
     floatStack?.(t);
-    const fl = 0.35 + throttle * 0.75 + boost * 0.8;
+    const fl = 0.26 + throttle * 0.53 + boost * 0.31;
     const spL = dmgL < 0.15 ? 0.35 + 0.55 * Math.abs(Math.sin(t * 41)) : 1;
     const spR = dmgR < 0.15 ? 0.35 + 0.55 * Math.abs(Math.sin(t * 47 + 1)) : 1;
     for (let i = 0; i < flames.length; i++) {

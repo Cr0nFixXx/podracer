@@ -41,6 +41,7 @@ export interface WaveLook {
 }
 export interface WaterDeck {
   field: WaveField; look: WaveLook;
+  farField: WaveField;
   /** Per frame: the window follows the camera. */
   follow: (cam: THREE.Camera) => void;
   /** Per frame, after the physics, while a race runs: every pod close over a lake presses the water under its engine banks. */
@@ -52,7 +53,28 @@ export interface WaterDeck {
 /** `level` = the graphics setting „Dynamischer Boden und Wasser" (1 | 2). */
 export function buildWaterDeck(level: number, disp: { dispose: () => void }[]): WaterDeck | null {
   const grid = waveGrid(level); if (!grid) return null;
-  const field = new WaveField(grid.n, grid.cell), wake = new WakeLayer(), { n, cell, size } = field, half = size / 2;
+  // A coarse wake cascade follows the race pack. Keep the 50 cm near grid for
+  // drops and the camera pod; no rain simulation on the remote grid.
+  const near = cascade(new WaveField(grid.n, grid.cell), WAVE_AHEAD, WAVE_FADE, disp);
+  const far = cascade(new WaveField(level > 1 ? 256 : 192, 2), level > 1 ? 146 : 102, [191, 386], disp);
+  return {
+    field: near.field, farField: far.field,
+    follow(cam) { near.follow(cam); far.follow(cam); },
+    press(pods, td) { near.press(pods, td); far.press(pods, td); },
+    settle(dt, weather) { near.settle(dt, weather); far.settle(dt); },
+    look: {
+      ripple(x, d) {
+        const a = near.look.ripple(x, d), b = far.look.ripple(x, d);
+        const outer = oneMinus(near.fade(x, d));
+        return { grad: a.grad.add(b.grad.mul(outer)), h: a.h.add(b.h.mul(outer)), foam: a.foam.add(b.foam.mul(outer)) };
+      },
+      lift: (x, d) => near.look.lift(x, d).add(far.look.lift(x, d).mul(oneMinus(near.fade(x, d)))),
+    },
+  };
+}
+
+function cascade(field: WaveField, ahead: number, range: [number, number], disp: { dispose: () => void }[]) {
+  const wake = new WakeLayer('water', field.cell), { n, cell, size } = field, half = size / 2;
   const tex = new THREE.DataTexture(field.bytes, n, n, THREE.RGFormat, THREE.UnsignedByteType);
   tex.wrapS = tex.wrapT = THREE.RepeatWrapping; tex.magFilter = tex.minFilter = THREE.LinearFilter; tex.generateMipmaps = false;
   tex.colorSpace = THREE.NoColorSpace; tex.needsUpdate = true; field.dirty = false;
@@ -63,7 +85,7 @@ export function buildWaterDeck(level: number, disp: { dispose: () => void }[]): 
   const edge0 = half - WAVE_SNAP / 2 - 22, edge1 = half - WAVE_SNAP / 2 - 8, toM = (255 / 127) * WAVE_RANGE;
   const fade = (wxz: N, dist: N): N => {
     const d: N = abs(wxz.sub(centre));
-    return oneMinus(smoothstep(edge0, edge1, max(d.x, d.y))).mul(oneMinus(smoothstep(WAVE_FADE[0], WAVE_FADE[1], dist)));
+    return oneMinus(smoothstep(edge0, edge1, max(d.x, d.y))).mul(oneMinus(smoothstep(range[0], range[1], dist)));
   };
   const ripple = (wxz: N, dist: N) => {
     const uvF: N = wxz.div(size), e = 1 / n;
@@ -75,13 +97,13 @@ export function buildWaterDeck(level: number, disp: { dispose: () => void }[]): 
   const lift = (wxz: N, dist: N): N => texture(tex, wxz.div(size)).level(0).r.sub(128 / 255).mul(toM).mul(fade(wxz, dist));
   const dir = new THREE.Vector3();
   return {
-    field, look: { ripple, lift },
-    follow: cam => {
+    field, fade, look: { ripple, lift },
+    follow: (cam: THREE.Camera) => {
       cam.getWorldDirection(dir); // (not normalised on the ground: a camera that looks down has its water close by)
-      const x = cam.position.x + dir.x * WAVE_AHEAD, z = cam.position.z + dir.z * WAVE_AHEAD;
+      const x = cam.position.x + dir.x * ahead, z = cam.position.z + dir.z * ahead;
       centre.value.set(x, z); field.moveTo(x, z);
     },
-    press: (pods, td) => { wake.step(pods, td, field); },
-    settle: (dt, weather) => { field.step(dt, weather); if (field.dirty) { tex.needsUpdate = true; field.dirty = false; } },
+    press: (pods: PodState[], td: TrackData) => { wake.step(pods, td, field); },
+    settle: (dt: number, weather?: WindForcing) => { field.step(dt, weather); if (field.dirty) { tex.needsUpdate = true; field.dirty = false; } },
   };
 }
