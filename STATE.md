@@ -1,10 +1,21 @@
 # Arbeitsstand: Arena / Codex
 
 Basis: `arena` bei `28ef4363a2cd65598a853a230207f0a635fafc5d`.
-Arbeitszweig: `01a279d0-a348-7f10-b551-298310457dbd_Codex-04`.
+Arbeitszweig: `01a279d0-a348-7f10-b551-298310457dbd_Codex-05`.
 Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
-## Aktueller Auftrag: Fahrgefuehl, Strecken und Modelle
+## Auftrag: Rennfeld, Antriebe, Wetter und Mondstrecken
+
+Nach Reset nur die Spitze von `_Codex-05` laden. Zuerst diese Sicherungen und `HANDOFF.md` lesen. Zwischenstaende hier, danach Commit und Push auf diesen Zweig mit `git ls-remote` pruefen. Uebrige Doku erst zum Abschluss. Keine Aenderungen auf `arena` oder dem Sammelzweig.
+
+## Sicherungen Codex-05
+
+### Ausgangspunkt
+
+- Lokaler Stand ohne Git gegen `57e21e0` geprueft. PR #9 ist in `e025ec4` enthalten, gleicher Dateibaum. Neuer Arbeitszweig `_Codex-05` von diesem Merge. Regeln gelesen, Harness gebaut, Eingangslauf gestartet.
+- Reihenfolge: Duenenpass und Fernwirkung der Gegner, Spinner und Steuerung, Schaden und Ausstoss, Fluessigkeiten und Spiegelungen, Schatten und Cache, Landschaft und Leitsystem, Oovo und Flugverkehr, Abschlusspruefung. Die Eintraege des frueheren Auftrags unten sind historisch.
+
+## Archiv Codex-04: Fahrgefuehl, Strecken und Modelle
 
 **Abgeschlossen am 2026-12-16.** [Aenderungen, Messungen und Grenzen](docs/verlauf/2026-12-16-fahrgefuehl-und-strecken.md). Letzte Codeaenderung `ded4eea`. Gepruefte Zwischenstaende `c6dab95` und `9a3e08c` auf GitHub bestaetigt. Der Abschlusscommit enthaelt nur Dokumentation.
 
