@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { Chassis } from '../../src/game/softBody';
 import { turnGuides } from '../../src/game/turnGuides';
 import { bedHeight, canScatter, gritTile } from '../../src/game/roadBed';
+import { fanPalmGeometry } from '../../src/game/decorGeo';
 import { softSkin } from '../../src/game/softSkin';
 import { pilotMotion } from '../../src/game/pilotMotion';
 import { RotorClock } from '../../src/game/rotor';
@@ -985,6 +986,26 @@ test('curve lights: both directions face approaching traffic, outside the racing
   eq(turnGuides(trackOf('boonta'), () => false).length, 0, 'blocked by neighbouring route');
 });
 
+test('groves: folded palm crowns and their distance twins stay rooted, bounded and deterministic', () => {
+  for (const seed of [83, 139]) {
+    const tree = fanPalmGeometry(seed), twin = fanPalmGeometry(seed,true), copy = fanPalmGeometry(seed);
+    const inspect = (g: THREE.BufferGeometry) => {
+      const p = g.attributes.position;
+      eq(g.attributes.color.count,p.count); eq(g.attributes.uv.count,p.count);
+      let top = 0, radius = 0, root = 0;
+      for (let i=0; i<p.count; i++) {
+        top = Math.max(top,p.getY(i)); root = Math.min(root,p.getY(i));
+        radius = Math.max(radius,Math.hypot(p.getX(i),p.getZ(i)));
+      }
+      ok(top > 9 && root < -0.3 && radius < 6.8, `${seed}: ${top} high, ${root} root, ${radius} wide`);
+      return top;
+    };
+    ok(Math.abs(inspect(tree)-inspect(twin)) < 0.7, 'canopy jumps when changing LOD');
+    ok(tree.attributes.position.count/3 < 580 && twin.attributes.position.count < tree.attributes.position.count*0.48);
+    eq(Array.from(tree.attributes.position.array),Array.from(copy.attributes.position.array));
+    for (const g of [tree,twin,copy]) g.dispose();
+  }
+});
 test('road bed: bounded relief and debris stop at protected course features and road seams', () => {
   const natural = { ...trackOf('jungle').main.samples[0], hw: 24, s: 123, lvl: 0, surf: SURF.soil,
     gap: false, ramp: 0, openL: false, openR: false, roof: 0, lake: false, bridge: false, zeroG: false, underpass: false };

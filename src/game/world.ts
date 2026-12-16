@@ -20,7 +20,7 @@ import { cactusMaterial, pineMaterial, treeMaterial } from './foliage';
 import { TUNNEL_DECK } from './physics';
 import { addTrackDetail } from './trackDetail';
 import { GROUND_ORDER, StaticBatcher } from './trackMesh';
-import { boulderGeometry, pylonGeometry, cactusGeometry, crystalClusterGeometry, jungleTreeGeometry, mesaGeometry, pineGeometry, rockGeometry, snowPineGeometry, spireGeometry } from './decorGeo';
+import { boulderGeometry, fanPalmGeometry, pylonGeometry, cactusGeometry, crystalClusterGeometry, jungleTreeGeometry, mesaGeometry, pineGeometry, rockGeometry, snowPineGeometry, spireGeometry } from './decorGeo';
 import { addSkyline, buildTerrain, makeTerrainField, terrainCell, terrainMeshHeight } from './terrain';
 import { clipOutside } from './meshClip';
 import { buildSnowDeck } from './snowDeck';
@@ -1774,7 +1774,8 @@ function scatterDecor(
   disp.push(rockMat);
   const decorCells: DecorCell[] = [];
   // Sector-chunked + distance/shadow-culled InstancedMesh placement: skips distant sectors & shadows beyond the shadow box!
-  const place = (geo: THREE.BufferGeometry, mat: THREE.Material, count: number, dMin: number, dMax: number, sMin: number, sMax: number, opts: { foot?: number; yOff?: number; tilt?: number; air?: number; shadow?: boolean; scaleY?: [number, number]; colors?: string[]; keepDry?: boolean; view?: number; lod?: { geo: THREE.BufferGeometry; dist: number } } = {}) => {
+  const place = (geo: THREE.BufferGeometry, mat: THREE.Material, count: number, dMin: number, dMax: number, sMin: number, sMax: number, opts: { seed?: number; bank?: boolean; foot?: number; yOff?: number; tilt?: number; air?: number; shadow?: boolean; scaleY?: [number, number]; colors?: string[]; keepDry?: boolean; view?: number; lod?: { geo: THREE.BufferGeometry; dist: number } } = {}) => {
+    const random = opts.seed === undefined ? rng : mulberry32(opts.seed);
     count = Math.floor(count * det * dens); // Session 18: density follows the (longer) track + 20 % more decoration
     if (count <= 0) { geo.dispose(); opts.lod?.geo.dispose(); return; }
     geo.computeBoundingBox(); const geoTop = geo.boundingBox!.max.y;
@@ -1784,24 +1785,28 @@ function scatterDecor(
     let placed = 0, tries = 0;
     while (placed < count && tries < count * 20) {
       tries++;
-      const s = td.main.samples[Math.floor(rng() * td.N)];
-      const ang = rng() * Math.PI * 2; const dist = dMin + Math.pow(rng(), 1.5) * (dMax - dMin);
+      const s = td.main.samples[Math.floor(random() * td.N)];
+      // In a grove, bias planting towards the verge and leave intermittent
+      // clearings. Radial scattering alone tends to hide trees behind hills.
+      if (opts.bank && (s.openL || s.openR || s.gap || s.lake || s.roof || s.bridge || s.underpass)) continue;
+      const ang = opts.bank ? Math.atan2(s.rz,s.rx) + (random()<0.5 ? 0 : Math.PI) : random()*Math.PI*2;
+      const dist = dMin + Math.pow(random(), 1.5) * (dMax - dMin);
       const x = s.x + Math.cos(ang) * (dist + s.hw), z = s.z + Math.sin(ang) * (dist + s.hw);
-      const nn = near(x, z); const size = sMin + rng() * (sMax - sMin);
+      const nn = near(x, z); const size = sMin + random() * (sMax - sMin);
       if (nn.d < nn.s.hw + dMin * 0.5) continue;
       if (!opts.air && !roadClear(x, z, size * (opts.foot ?? 1.4), 2)) continue;
-      let gy = opts.air ? nn.s.y + opts.air * (0.5 + rng()) : heightAt(x, z);
+      let gy = opts.air ? nn.s.y + opts.air * (0.5 + random()) : heightAt(x, z);
       if (!opts.air) { const fr = Math.min(16, size * (opts.foot ?? 1.4) * 0.55); gy = Math.min(gy, heightAt(x + fr, z), heightAt(x - fr, z), heightAt(x, z + fr), heightAt(x, z - fr)); } // seat on the lowest point of the footprint
       if (opts.keepDry && !opts.air && gy < waterY + 0.3) continue;
       const y = gy + (opts.yOff ?? 0) * size;
-      const sy = opts.scaleY ? opts.scaleY[0] + rng() * (opts.scaleY[1] - opts.scaleY[0]) : 1;
-      e.set((rng() - 0.5) * (opts.tilt ?? 0), rng() * Math.PI * 2, (rng() - 0.5) * (opts.tilt ?? 0)); q.setFromEuler(e);
+      const sy = opts.scaleY ? opts.scaleY[0] + random() * (opts.scaleY[1] - opts.scaleY[0]) : 1;
+      e.set((random() - 0.5) * (opts.tilt ?? 0), random() * Math.PI * 2, (random() - 0.5) * (opts.tilt ?? 0)); q.setFromEuler(e);
       const chunk = (count > 80 || !!opts.lod) && !opts.air;
       const sxI = Math.floor(x / SEC), szI = Math.floor(z / SEC);
       const key = chunk ? `${sxI},${szI}` : 'all';
       let sec = sectors.get(key); if (!sec) { sec = { m: [], c: [], cx: (sxI + 0.5) * SEC, cz: (szI + 0.5) * SEC }; sectors.set(key, sec); }
       sec.m.push(new THREE.Matrix4().compose(v.set(x, y, z), q, sc.set(size, size * sy, size)));
-      if (opts.colors) sec.c.push(new THREE.Color(opts.colors[Math.floor(rng() * opts.colors.length)]));
+      if (opts.colors) sec.c.push(new THREE.Color(opts.colors[Math.floor(random() * opts.colors.length)]));
       if (!opts.air) { const top = y + geoTop * size * sy; if (top > nn.s.y + 30) tall.push({ x, z, r: size * (opts.foot ?? 1.4), top }); }
       placed++;
     }
@@ -1811,6 +1816,7 @@ function scatterDecor(
     for (const [k, sec] of sectors) {
       const im = new THREE.InstancedMesh(geo, mat, sec.m.length);
       for (let i = 0; i < sec.m.length; i++) { im.setMatrixAt(i, sec.m[i]); if (sec.c.length) im.setColorAt(i, sec.c[i]); }
+      if (geo.name) im.name = geo.name;
       im.castShadow = cast && k === 'all'; im.receiveShadow = true; im.computeBoundingSphere(); group.add(im);
       if (k !== 'all') {
         const cell: DecorCell = { mesh: im, x: sec.cx, z: sec.cz, view2: (viewD + pad) ** 2, pad: cast ? pad : 0 };
@@ -1911,6 +1917,28 @@ function scatterDecor(
         const pm = new THREE.MeshStandardMaterial({ color: '#606878', metalness: 0.9, roughness: 0.28, emissive: theme.barrierColor, emissiveIntensity: 0.38 }); disp.push(pm);
         place(pylonGeometry(), pm, 90, 30, 900, 1, 2, { foot: 3.2 }); break;
       }
+    }
+  }
+  // Fill the near banks without moving the old trees, pylons or wrecks. The
+  // dry-foot test also keeps these groves off water-world causeways.
+  if (typeof document !== 'undefined' && ['jungle','aquilaris','malastare'].includes(theme.id)) {
+    const lush = theme.id === 'jungle', palms = treeMaterial(disp);
+    const colors = lush ? ['#a2d2a1','#daefad','#a7d9ce','#e4faca'] :
+      theme.id === 'aquilaris' ? ['#82debd','#dbfac2'] : ['#c6ba79','#ffbe7c'];
+    for (const seed of lush ? [83,139] : [83]) {
+      const geo = fanPalmGeometry(seed); geo.name = 'groveFan';
+      place(geo, palms, lush ? 525 : 258, 11, lush ? 172 : 138, 0.79, lush ? 2.22 : 1.47, {
+        seed: seed*12 + td.N, bank: true, foot: 6.9, keepDry: true, colors, scaleY: [0.78,1.31],
+        view: 613, lod: { geo: fanPalmGeometry(seed,true), dist: 165 },
+      });
+    }
+    if (lush) {
+      const crown = jungleTreeGeometry(62, 1); crown.name = 'groveCrown';
+      place(crown, palms, 1330, 17, 83, 0.97, 2.45, {
+        seed: 63177, bank: true, foot: 10.9, keepDry: true, scaleY: [0.82,1.26],
+        colors: ['#b4d4a8','#86c9ae','#deef94','#739a82'], view: 684, shadow: false,
+        lod: { geo: jungleTreeGeometry(62, 1, true), dist: 141 },
+      });
     }
   }
   return decorCells;

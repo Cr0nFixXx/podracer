@@ -379,6 +379,65 @@ export function jungleTreeGeometry(seed: number, quality: number, lod = false): 
   return merge(parts.map(g => g.index ? smooth(g) : g));
 }
 
+/** A crown of folded blades. The midrib has its own brighter vertices, the
+ * sides hang below it. Identical random draws preserve the silhouette at LOD. */
+export function fanCrown(seed: number, segments: number, low = false) {
+  const r = rng(seed), leaves = low ? 9 : 13;
+  const pos: number[] = [], col: number[] = [];
+  for (let k = 0; k < leaves; k++) {
+    const angle = k * 2.4 + r() * 0.36, sin = Math.sin(angle), cos = Math.cos(angle);
+    const rank = k / leaves, curl = (r() - 0.5) * 0.32;
+    const reach = (1 - rank * 0.57) * (0.88 + r() * 0.24);
+    const length = low ? reach * 1.42 : reach * 4.58;
+    const arch = low ? 1.31 : 2.01, tip = low ? 0.35 + rank * 1.39 : rank * 4.67 - 1.86;
+    const tint = 0.57 + 0.62*rank + r()*0.22;
+    const width = (low ? 0.34 : 0.84) * (0.77 + r()*0.48);
+    const vertex = (j: number, side: number) => {
+      const t = j / segments, bend = t * t * length * curl;
+      const w = width * (0.019 + Math.pow(Math.max(0, Math.sin(t*Math.PI)), 0.71)) * (1 - 0.18*t);
+      const offset = bend + side*w;
+      const y = arch*3*t*(1-t) + tip*t - Math.abs(side)*w*(0.42 + t*0.42) + side*w*curl;
+      pos.push(cos*length*t - sin*offset,y,sin*length*t + cos*offset);
+      const tone = tint * (side ? 0.84 + 0.11*side : 1.23) * (0.54+t*0.46);
+      col.push((0.044+rank*0.122)*tone,(0.224+rank*0.225)*tone,(0.087-rank*0.047)*tone);
+    };
+    for (let i=0; i<segments; i++) for (const side of [-1,0]) {
+      vertex(i,side); vertex(i,side+1); vertex(i+1,side);
+      vertex(i+1,side); vertex(i,side+1); vertex(i+1,side+1);
+    }
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3));
+  g.setAttribute('color',new THREE.Float32BufferAttribute(col,3));
+  g.computeVertexNormals();
+  return g;
+}
+
+/** A second, intermediate canopy between the large jungle trees and ferns. */
+export function fanPalmGeometry(seed: number, lod = false) {
+  const r = rng(seed*211 + 33), h = 9.7 + r()*4.8;
+  const lean = (r()-0.5)*2.2, root: V3 = [0,-0.67,0], top: V3 = [lean,h,0.24];
+  const trunk = tube([root,[0,0.5,0],[lean*0.25,0.34*h,-0.27],[lean*0.87,h*0.76,0.08],top],
+    [0.96,0.58,0.367,0.273,0.34],lod ? 5 : 8);
+  const parts = [paint(barkUV(smooth(trunk)),(_x,y) => [0.81,0.72,0.51 + 0.06*y/h])];
+  const crown = fanCrown(seed,lod ? 2 : 5).translate(...top);
+  crown.setAttribute('uv',new THREE.BufferAttribute(new Float32Array(crown.attributes.position.count*2),2));
+  parts.push(plainUV(crown));
+  if (!lod) {
+    for (let j=0;j<5;j++) {
+      const a = j*TAU/5, c = Math.cos(a), s = Math.sin(a);
+      const rootSpur = tube([[c*1.68,-0.53,s*1.68],[c*0.94,0.69,s*0.94],[0.09*lean,2,0]], [0.168,0.318,0.113],4);
+      parts.push(paint(barkUV(smooth(rootSpur)),()=>[0.48,0.61,0.36]));
+    }
+    for (let j=0;j<4;j++) {
+      const x = lean+(r()-0.5)*0.36, z = 0.24+(r()-0.5)*0.43, dx = 0.32+r();
+      const line = tube([[x,h,z],[x+dx,h-1.57,z+0.26],[x+dx*0.87,h-3.8-r()*2.4,z+0.19]], [0.082,0.054,0.024],3);
+      parts.push(paint(plainUV(smooth(line)),()=>[0.071,0.145,0.029]));
+    }
+  }
+  return merge(parts);
+}
+
 /** Ribbed saguaro with rounded crown and curved, upturned arms. Height ≈ 4.6. */
 export function cactusGeometry(seed: number): THREE.BufferGeometry {
   const r = rng(seed * 7 + 1); const parts: THREE.BufferGeometry[] = [];

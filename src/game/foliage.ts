@@ -1,5 +1,7 @@
 // ===== Session 18: HQ foliage – tree atlas (real bark photo + drawn leaf sprigs with alpha) and its material =====
 import * as THREE from 'three';
+import { MeshStandardNodeMaterial } from 'three/webgpu';
+import { cos, positionGeometry, positionLocal, sin, smoothstep, time, vec3 } from 'three/tsl';
 import { photoImage } from './photoTex';
 
 /** Atlas layout (1024 × 512), also used by decorGeo.jungleTreeGeometry:
@@ -52,7 +54,13 @@ export function treeMaterial(disp: { dispose: () => void }[]) {
   x.fillStyle = '#fff'; x.fillRect(512, 0, 512, 40); ax.fillStyle = '#fff'; ax.fillRect(512, 0, 512, 40);
   const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; map.anisotropy = 4;
   const alphaMap = new THREE.CanvasTexture(a); alphaMap.anisotropy = 4;
-  const m = new THREE.MeshStandardMaterial({ color: '#ffffff', vertexColors: true, roughness: 0.86, map, alphaMap, alphaTest: 0.4, side: THREE.DoubleSide });
+  const m = new MeshStandardNodeMaterial({ color: '#ffffff', vertexColors: true, roughness: 0.84, map, alphaMap, alphaTest: 0.4, side: THREE.DoubleSide });
+  // Use world phase for a moving breeze and original tree height for the
+  // weight. Roots do not move and distant twins follow the same gust.
+  const weight = smoothstep(2.7,13,positionGeometry.y);
+  const gust = positionLocal.x.mul(0.038).add(positionLocal.z.mul(0.046)).add(time.mul(1.17));
+  const rustle = sin(gust.mul(1.82).add(positionGeometry.x.mul(1.14))).mul(0.087);
+  m.positionNode = positionLocal.add(vec3(sin(gust).mul(0.298),rustle,cos(gust.mul(0.91)).mul(0.174)).mul(weight));
   disp.push(m, map, alphaMap);
   return m;
 }

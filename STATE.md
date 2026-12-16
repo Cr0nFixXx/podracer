@@ -6,6 +6,11 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
 ## Aktueller Auftrag: Fahrgefuehl, Strecken und Modelle
 
+### Vegetation
+
+- `d2ed23e` auf GitHub bestaetigt. Zwischen Baumkronen und Farnen wachsen neue Faecherpalmen mit gefalteten Blaettern, Luftwurzeln, Lianen und einem passenden Fernmodell. Dichtere, farblich gestaffelte Waldsaeume auf Dschungelmond. Eigene Pflanzungen auch auf Aquilaris und Malastare. Bodenrosetten nach Biom gefaerbt, von kleinen alpinen Horsten bis zum grossen tropischen Unterwuchs. Wind bewegt die Wipfel, die Wurzeln bleiben fest. Eigene Seeds fuer die zusaetzlichen Gruppen.
+- Geometrie-/Fernmodelltest, Typen, Harness und `git diff --check` gruen. Dschungelfluss mit Nautil IX unter WebGL2 und WebGPU geprueft. Bei Test-Detail 0,55 auf dem gesamten Kurs 1500 neue Palmen, 1901 zusaetzliche Kronenbaeume und 3797 Rosetten, jeweils mit Entfernungsausblendung. Kein Shaderfehler. Weiter: Gestein, Himmel und Luft, Endtests und Doku.
+
 ### Erosion, Fahrbahnen und Geroell
 
 - `866520a` verifiziert. Dichtes lokales Gitter auf geeigneten Naturstreifen. Die Mulden und Rippen aus `roadBed.ts` steuern Fahrbahnhoehe, Fahrspuren und die Federung menschlicher Fahrer. Konservative Kollisionshuelle und KI-Linie bleiben unveraendert. Keine Auslenkung an Kanten, auf den Ladeplatten, Rampen, Spruengen, Abzweigen, in Tunneln oder auf fluessigen Flaechen.
