@@ -6,6 +6,12 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
 ## Aktueller Auftrag: Fahrgefuehl, Strecken und Modelle
 
+### Abgleich ab 8a744e1
+
+- Den unveraenderten, lokal ausgelieferten Baum von `43bedc2` mit Git verglichen und den neueren eigenen Zweig `_Codex-04` bei `8a744e1` wiederhergestellt. Die Spitze wurde mit `git ls-remote` bestaetigt. Kein Merge und kein Wechsel auf eine aeltere Kopie. `HANDOFF.md` und die bisherigen Sicherungen gelesen.
+- Werke, Test-Harness und Modellaufbau geprueft. Die Messung an Nautil IX trifft aus dem echten Auge bei allen drei Detailstufen die dunkle Instrumententraegerkante auf dem Weg zu den Auslaessen. Unter Last verdecken weitere Teile der Front die Sicht. Das ist von der bereits gesicherten Kabel- und Kamera-Korrektur unabhaengig.
+- Naechster Schritt: Regressionstest und freie Sicht auf Anschluesse und Motoren beim Nautil, danach Kontrollfahrten, beide Builds, Gesamtpruefung, Abschlussdoku und letzter Push.
+
 ### Fortsetzung ab 58ab88e
 
 - Die Sandbox war ohne Git-Metadaten wieder bei `43bedc2` (inzwischen ueber PR #8 zusammengefuehrt). Die Quellen vor dem Wechsel gesichert und mit dem alten Git-Baum verglichen. Der eigene Folgebranch `_Codex-04` ist im Projektstamm wiederhergestellt. Entfernte Spitze `58ab88e` und lokaler HEAD waren identisch. Keine fremde Auswahl ueberschrieben.
