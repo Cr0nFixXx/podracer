@@ -16,7 +16,7 @@ export default function PodPreview({ podId, colors, pattern, finish, kit, tune, 
   const stock = !!frame && pattern === undefined && !finish && colors.every((c, i) => c === def.colors[i])
     && !Object.values(kit ?? {}).some(Boolean) && !Object.values(tiers).some(Boolean);
   const current = useRef({ look: { podId, colors, pattern, finish, kit, tune, partColor }, health, stock, inspect });
-  const key = `${podId}|${styleKey(kit)}|${STAT_KEYS.map(k => tiers[k]).join('')}|${kit?.canopy ?? 0}${kit?.paint ? `|paint ${kit.paint}${kit.paint === 3 ? ' ' + (partColor ?? '') : ''}` : ''}`;
+  const key = `${podId}|${styleKey(kit)}|${STAT_KEYS.map(k => tiers[k]).join('')}|${kit?.canopy ?? 0}${kit?.spinner ? `|hub ${kit.spinner}` : ''}${kit?.paint ? `|paint ${kit.paint}${kit.paint === 3 ? ' ' + (partColor ?? '') : ''}` : ''}`;
 
   useEffect(() => {
     const el = ref.current!;

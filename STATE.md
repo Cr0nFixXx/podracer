@@ -10,6 +10,10 @@ Nach Reset nur die Spitze von `_Codex-05` laden. Zuerst diese Sicherungen und `H
 
 ## Sicherungen Codex-05
 
+### Antriebe, Spinner, Steuerung
+
+- Auf GitHub bestaetigter Ausgangsstand: `f4602ea`. Spinner und Schaufeln gemeinsam unterhalb der optischen Ruecklaufgrenze. Im Hangar unter Lack Werk und fuenf generierte Spinnertexturen inklusive Profil, Vorschau und beschaedigtem Rotor. Gedaempfte Lenkklappen innen, beidseitige Bremse. Gondeln je Seite 4,4 bis 13,2 cm weiter aussen innerhalb der bestehenden Spieltoleranzen, ohne Aenderung der Kollisionskreise. HULL=write und Audit 22 Racer, Dreh-, Sitz-, Abgas- und Kabelpruefungen bestanden.
+
 ### Sturm und Seen
 
 - Auf GitHub bestaetigter Ausgangsstand: `1d6f3e4`. Gedrehte, verformte Methanfilme statt Leuchten des fein gekachelten Wirbelfeldes. Regentropfen in zwei Massstaeben auf Wasser, bei Regen auch auf Naturpisten und nassem Deck. Hoehere anhaltende Sturmwellen mit langsamerem Aufbau, staerkere Linsenspritzer, vormultiplizierter Neunpunktfilter fuer gespiegelte Pods auf Wasser und Eis. Methan-Derby bei Regen mit SSR und Linse unter WebGL2 ohne Shaderfehler. Typen, 5 Linsentests und Duenungstest gruen.

@@ -4,6 +4,7 @@ import { KeyBindings, PadBindings } from './KeyBindings';
 import { resolveEnvironment, sanitizeEnv, timeOptionsFor, weatherOptionsFor, type TimeOfDay, type WeatherKind } from '../game/environment';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DIFFICULTIES, PILOTS, PODS, STAT_KEYS, STAT_LABELS, THEMES, TRACKS, type StatKey } from '../game/data';
+import { SPINNER_LOOKS } from '../game/rotor';
 import { effectiveStats, LIVERY_PATTERNS, MAX_LAPS, MAX_OPPONENTS, PAINT_FINISHES, type PaintFinish, type PodKit, type Profile } from '../game/settings';
 import { buildTrack, type TrackData } from '../game/trackBuilder';
 import { damageModel } from '../game/podDamage';
@@ -351,7 +352,7 @@ export function Garage({ profile, update, go }: { profile: Profile; update: Upd;
   const [pilotView, setPilotView] = useState(false);
   const setKit = (k: keyof PodKit, v: number) => {
     setPilotView(false);
-    if (k !== 'paint') setInspect(k);
+    if (k !== 'paint') setInspect(k === 'spinner' ? 'intake' : k);
     setCustom({ ...custom, kit: { fins: 0, intake: 0, nozzle: 0, canopy: 0, paint: 0, ...(custom.kit ?? {}), [k]: v } });
   };
   const [tab, setTab] = useState<'lack' | 'teile'>('lack');
@@ -440,6 +441,12 @@ export function Garage({ profile, update, go }: { profile: Profile; update: Upd;
                 ))}
                 <button onClick={() => setCustom({ ...custom, colors: [...pod.colors] as [string, string, string], pattern: undefined, finish: 0 })}
                   className={`px-1.5 py-1 border text-[10px] ${custom.colors.join() === pod.colors.join() && custom.pattern === undefined && (custom.finish ?? 0) === 0 ? 'border-amber-400 text-amber-200' : 'border-stone-700 text-stone-300 hover:border-stone-400'}`}>Werk</button>
+              </div>
+              <div className="flex items-center gap-1 mt-2" role="group" aria-label="Spinner-Textur">
+                <span className="text-[10px] uppercase tracking-widest text-stone-400 mr-1">Spinner</span>
+                {SPINNER_LOOKS.map((label, i) => <button key={label} data-spinner={i} aria-pressed={(custom.kit?.spinner ?? 0) === i}
+                  className="px-2 py-1 border text-[11px] text-stone-300 border-stone-700 hover:border-white aria-pressed:border-amber-300 aria-pressed:text-amber-300 aria-pressed:bg-amber-400/15"
+                  onClick={() => setKit('spinner', i)}>{label}</button>)}
               </div>
               </>) : (
                 <StyleParts slot={inspect ?? 'fins'} onSlot={slot => { setPilotView(false); setInspect(slot); }} kit={custom.kit} select={setKit}

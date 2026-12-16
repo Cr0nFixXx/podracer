@@ -9,7 +9,7 @@ import { starAtlas } from '../../src/game/sky';
 import { emergentTree, fanPalmGeometry, mesaGeometry, outcropGeometry } from '../../src/game/decorGeo';
 import { softSkin } from '../../src/game/softSkin';
 import { pilotMotion } from '../../src/game/pilotMotion';
-import { RotorClock } from '../../src/game/rotor';
+import { RotorClock, shaftAdvance, spinnerMap, servoTarget, SPINNER_LOOKS } from '../../src/game/rotor';
 import { seatCamera } from '../../src/game/playerView';
 import { DIFFICULTIES, PILOTS, PODS, STAT_KEYS, THEMES, TRACKS, type PodDef, type StatKey } from '../../src/game/data';
 import { makeTerrainField, terrainLeafMaker } from '../../src/game/terrain';
@@ -926,6 +926,20 @@ test('structure: steering moves both hands and the head of every pilot, but neve
     ok(!changed.has(0) && changed.has(2) && changed.has(5) && changed.has(8), `${def.id}: ${[...changed]}`);
     a.owned.forEach(g => g.dispose());
   }
+});
+test('rotors: blade advance cannot alias backwards, spinner finishes persist and steering is differential', () => {
+  for (const n of [5,12,24,32]) for (const speed of [0.01,1.4,3]) {
+    const delta = shaftAdvance(speed,1,n); ok(delta>0 && delta<Math.PI/n, 'reverse alias');
+  }
+  ok(servoTarget(-1,1,0) > servoTarget(1,1,0));
+  eq(servoTarget(1,-1,1),1); eq(servoTarget(-1,-1,1),1);
+  const hashes = new Set<number>(), base = defaultProfile().custom.gpt01;
+  for (let i=1; i<SPINNER_LOOKS.length; i++) {
+    const t=spinnerMap(i); const data=t.image.data as Uint8Array;
+    hashes.add(data.reduce((h,k)=>Math.imul(h^k,16777619),0)); t.dispose();
+    eq(sanitizeCustom({...base,kit:{fins:0,intake:0,nozzle:0,canopy:0,spinner:i}},base).kit?.spinner,i);
+  }
+  eq(hashes.size,SPINNER_LOOKS.length-1);
 });
 test('structure: the spinner does not jump backwards when lifting off late in a race', () => {
   const clk = new RotorClock(); clk.step(1001, 1, 0); const a = clk.step(1001.02, 1, 0);

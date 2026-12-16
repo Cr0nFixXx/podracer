@@ -364,9 +364,13 @@ interface Base {
   /** the pilot's eye (body space, cockpit at rest) = where the cockpit camera sits; `hood` = the free view over the engines */
   eye: THREE.Vector3; hood: THREE.Vector3;
 }
-type ExtraSet = { parts: Map<string, THREE.BufferGeometry>; breaks: BreakPart[] };
+type ExtraSet = { parts: Map<string, THREE.BufferGeometry>; breaks: BreakPart[]; spread: number };
 function base(def: PodDef, seg: number, head: PilotHead, isOpponent: boolean) {
   const L = podLayout(def);
+  // Spread both visible banks and their hardpoints together. Leave the driving
+  // circles as calibrated; the separate swept tunnel hull is measured anew.
+  const spread = def.id === 'rattis' ? 0.044 : ['elana','manta','bastion'].includes(def.id) ? 0.081 : 0.132;
+  for (const em of L.engines) em.x += Math.sign(em.x)*spread;
   const exhaustLocal: THREE.Vector3[] = [];
   let frontZ = -Infinity, topY = 0, sumY = 0;
   for (const em of L.engines) {
@@ -379,7 +383,7 @@ function base(def: PodDef, seg: number, head: PilotHead, isOpponent: boolean) {
   const hood = new THREE.Vector3(0, sumY / Math.max(1, L.engines.length) + topY * 0.35 + 0.35, frontZ - 1.2);
   // pod extras: built fresh per model (the callers merge or dispose them); their Bruchteile (`pb.brk`) come as sets of their own
   const hi = seg >= 24; // full detail: player pod, Gegner on Ultra
-  const build = (fn?: Extras): ExtraSet => { const pb = new PartBuilder(); fn?.(pb, L, hi); return { parts: pb.build() as Map<string, THREE.BufferGeometry>, breaks: pb.buildBreaks() }; };
+  const build = (fn?: Extras): ExtraSet => { const pb = new PartBuilder(); fn?.(pb, podLayout(def), hi); return { parts: pb.build() as Map<string, THREE.BufferGeometry>, breaks: pb.buildBreaks(), spread }; };
   const b: Base = { pilotRig: ck.rig, layout: L, bodyZ: -L.cockpit.z * 0.25, exhaustLocal, eye, hood };
   const model = damageModel(def.id);
   return { b, ck, engineExtras: build(L.engineExtras), model, wanted: new Set(model.parts.map(p => p.id)) as ReadonlySet<string> };
@@ -395,7 +399,7 @@ function bankSpan(mounts: { em: { z: number; spec: { L: number } } }[]): [number
  *  that bank's lists, relative to its pivot. Extras that are Bruchteile go in whole, tagged with their id.
  *  `span`: the bank's rear end and length (`bankSpan`) – their plain and secondary-paint hull parts get their heat place from it. */
 function addSideExtras(T: Tagged, extras: ExtraSet, side: -1 | 1, piv: THREE.Vector3, model: DamageModel, br: Breaks, span: [number, number]) {
-  const shift = M4.t(-piv.x, -piv.y, -piv.z);
+  const shift = M4.t(side*extras.spread - piv.x, -piv.y, -piv.z);
   for (const [k, eg] of extras.parts) {
     const idx = eg.index!.array; const pos = eg.attributes.position;
     const keep: number[] = [];
@@ -409,7 +413,7 @@ function addSideExtras(T: Tagged, extras: ExtraSet, side: -1 | 1, piv: THREE.Vec
     const part = model.parts.find(p => p.id === bp.id);
     if ((part && part.side !== 0 ? part.side : sideOf(bp.center.x)) !== side) continue;
     for (const [k, g] of bp.parts) { const c = g.clone(); if (k === 'hull') heatAlong(c, span[0], span[1]); c.applyMatrix4(shift); T.push(k, c, part?.id); }
-    if (part) br.at(part.id, bp.center.x, bp.center.y, bp.center.z);
+    if (part) br.at(part.id, bp.center.x + side*extras.spread, bp.center.y, bp.center.z);
   }
 }
 function disposeExtras(e: ExtraSet) { for (const g of e.parts.values()) g.dispose(); for (const bp of e.breaks) for (const g of bp.parts.values()) g.dispose(); }
