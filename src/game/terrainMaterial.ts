@@ -31,6 +31,7 @@ function xzNormalToView(nW: N, nxy: N, nz: N) {
 
 export interface StrataDef { c: [number, number, number][]; band: number; amount: number }
 export const STRATA: Record<string, StrataDef> = {
+  oovo: { band: 11.2, amount: 0.65, c: [[1.14, 1.18, 1.19], [0.69, 0.74, 0.84], [0.91, 0.92, 0.98], [0.73, 0.68, 0.64]] },
   desert: { band: 8.5, amount: 0.92, c: [[1.15, 1.05, 0.92], [1.02, 0.84, 0.7], [0.86, 0.65, 0.54], [0.72, 0.54, 0.46]] },
   mesa: { band: 6.5, amount: 1.0, c: [[1.18, 1.06, 0.95], [1.04, 0.78, 0.63], [0.84, 0.56, 0.45], [0.68, 0.44, 0.38]] },
   ice: { band: 6, amount: 0.74, c: [[1.08, 1.12, 1.16], [0.9, 0.95, 1.02], [0.74, 0.8, 0.88], [0.64, 0.7, 0.78]] },
@@ -68,18 +69,29 @@ export function strataTint(def: StrataDef | null | undefined): N {
   // rather than crawling along the distant skyline.
   const altitude = wp.y.div(def.band);
   const yBand = altitude.add(warp).add(sin(altitude.mul(1.627).add(ridge.g.mul(3.4))).mul(0.191)).add(fault.r.sub(0.5).mul(0.197));
-  const b = fract(yBand);
+  // Displace sediment layers along intermittent, tilted joints. Avoid periodic
+  // straight lines, including the former discontinuity at fract(yBand) = 0.
+  const fracture = fault.g.sub(0.52).add(ridge.b.sub(0.5).mul(0.42));
+  const strata = yBand.add(smoothstep(-0.036,0.036,fracture).mul(fault.b).mul(0.32));
+  const b = fract(strata);
   const cols = def.c.map(c => vec3(c[0], c[1], c[2]));
   let t = mix(cols[0], cols[1], smoothstep(0.2, 0.27, b));
   t = mix(t, cols[2], smoothstep(0.5, 0.57, b));
   if (cols[3]) t = mix(t, cols[3], smoothstep(0.76, 0.83, b));
+  t = mix(t, cols[0], smoothstep(0.91,1.0,b));
   const seam1 = oneMinus(smoothstep(0.0, 0.024, abs(b.sub(0.49)))).mul(0.3);
   const seam2 = oneMinus(smoothstep(0.0, 0.018, abs(b.sub(0.79)))).mul(0.2);
-  const narrow = abs(fract(yBand.mul(4.31).add(fault.r.mul(0.45))).sub(0.5));
-  const visible = ssInv(0.14, 0.022, fwidth(yBand));
+  const narrow = abs(fract(strata.mul(4.31).add(fault.r.mul(0.45))).sub(0.5));
+  const footprint = fwidth(strata);
+  const visible = ssInv(0.14, 0.022, footprint);
   const breakUp = smoothstep(0.29, 0.697, fault.b);
   const crumb = ssInv(0.093, 0.009, narrow).mul(0.327).mul(visible).mul(breakUp);
-  t = t.mul(oneMinus(max(seam1, seam2).mul(visible))).mul(oneMinus(crumb));
+  const split = ssInv(0.028, 0.001, abs(fracture)).mul(breakUp).mul(visible);
+  const lip = ssInv(0.024, 0.003, abs(fracture.sub(0.034))).mul(breakUp).mul(visible);
+  t = t.mul(oneMinus(max(seam1, seam2).mul(visible))).mul(oneMinus(crumb))
+    .mul(oneMinus(split.mul(0.37))).add(cols[0].mul(lip.mul(0.156)));
+  const average = cols.reduce((acc, c) => acc.add(c)).div(cols.length);
+  t = mix(t, average, smoothstep(0.092, 0.4, footprint));
   return mix(vec3(1), t, float(def.amount).mul(ridge.g.mul(0.552).add(0.619)));
 }
 

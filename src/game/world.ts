@@ -20,7 +20,7 @@ import { cactusMaterial, pineMaterial, treeMaterial } from './foliage';
 import { TUNNEL_DECK } from './physics';
 import { addTrackDetail } from './trackDetail';
 import { GROUND_ORDER, StaticBatcher } from './trackMesh';
-import { boulderGeometry, fanPalmGeometry, pylonGeometry, cactusGeometry, crystalClusterGeometry, jungleTreeGeometry, mesaGeometry, pineGeometry, rockGeometry, snowPineGeometry, spireGeometry } from './decorGeo';
+import { boulderGeometry, fanPalmGeometry, outcropGeometry, pylonGeometry, cactusGeometry, crystalClusterGeometry, jungleTreeGeometry, mesaGeometry, pineGeometry, rockGeometry, snowPineGeometry, spireGeometry } from './decorGeo';
 import { addSkyline, buildTerrain, makeTerrainField, terrainCell, terrainMeshHeight } from './terrain';
 import { clipOutside } from './meshClip';
 import { buildSnowDeck } from './snowDeck';
@@ -194,7 +194,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   // Note: displace=0 on wallMat keeps road-to-skirt joints, cliffs, tunnels, arches & pillars 100% seam-free!
   const wallOpts: SurfaceOpts = {
     formation: hasBuiltWall(theme) ? 'deck' : 'rock',
-    strata: STRATA[theme.id], ledge: wallLedge, detailKind: detailKindForTheme(theme.id),
+    strata: hasBuiltWall(theme) ? undefined : STRATA[theme.id], ledge: wallLedge, detailKind: detailKindForTheme(theme.id),
     cloud: theme.clouds * 0.4, parallax: plx * 0.045, layers, normalScale: 1.5,
     macro: 0.3, detail: 0.62, bump, displace: 0, micro: 0.65, microScale: [18 / 1.7, 18 / 1.7],
     emissive: theme.id === 'crystal' ? '#c87aff' : theme.id === 'oovo' ? '#a060ff' : '#ff5a10',
@@ -206,7 +206,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   // Rock that GREW – boulders, rock rows, arches, obstacle rocks, stones – has the world's rock, not its wall: on Aquilaris and
   // Oovo IV the wall is built (`hasBuiltWall`), there `rockMat` is a material of its own (name `rock`), elsewhere it IS `wallMat`.
   const builtWall = hasBuiltWall(theme), rockTex = builtWall ? cliffTex : wallTex;
-  const rockMat = builtWall ? surfaceMaterial(rockTex, { ...wallOpts, formation: 'rock' }) : wallMat;
+  const rockMat = builtWall ? surfaceMaterial(rockTex, { ...wallOpts, formation: 'rock', strata: STRATA[theme.id] }) : wallMat;
   if (builtWall) { rockMat.name = 'rock'; disposables.push(rockMat); }
   // Rock inside tunnels and caves: the walls' photo set projected in world space, lit by the tunnel's own lamps (`caveMaterial`).
   // `lit` reads the baked light per vertex (vault, shelves, end walls), `flat` has a fixed amount (instanced stalactites).
@@ -1918,6 +1918,25 @@ function scatterDecor(
         place(pylonGeometry(), pm, 90, 30, 900, 1, 2, { foot: 3.2 }); break;
       }
     }
+  }
+  // Exposed beds outside the clear zone. Separate seeds keep all existing
+  // landmarks, trees and approach signs in the same places on every preset.
+  const bedding = layersFor(theme.id);
+  const shelfMat = surfaceMaterial(wallTex, {
+    formation: 'rock', strata: STRATA[theme.id], detailKind: detailKindForTheme(theme.id),
+    vertexColors: true, bump: gfx.bumpMapping ?? true, normalScale: 1.14, cloud: theme.clouds * 0.35,
+    ledge: bedding.ledgeColor && bedding.ledgeAmt ? { color: bedding.ledgeColor, amount: bedding.ledgeAmt * 0.52 } : undefined,
+    emissive: theme.id === 'lava' ? '#ef4711' : '#974bcb',
+    emissiveIntensity: theme.id === 'lava' ? 0.66 : theme.id === 'crystal' ? 0.42 : 0,
+  });
+  disp.push(shelfMat);
+  for (const seed of [47,112]) {
+    const large = seed === 112;
+    place(outcropGeometry(theme.id, seed, gq < 2), shelfMat, large ? 92 : 148,
+      large ? 33 : 13, large ? 247 : 103, large ? 6.3 : 2.9, large ? 11.7 : 6.4, {
+        seed: 51300 + seed, bank: true, foot: 1.55, yOff: -0.014, view: 624, scaleY: [0.78,1.21],
+        lod: gq < 2 ? undefined : { geo: outcropGeometry(theme.id, seed, true), dist: large ? 199 : 118 },
+      });
   }
   // Fill the near banks without moving the old trees, pylons or wrecks. The
   // dry-foot test also keeps these groves off water-world causeways.

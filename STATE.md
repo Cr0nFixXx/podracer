@@ -6,6 +6,13 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
 ## Aktueller Auftrag: Fahrgefuehl, Strecken und Modelle
 
+### Regionale Felsbaenke und Bruchkanten
+
+- `a3d381a` auf GitHub bestaetigt. Der wiederhergestellte Ausgangsstand bestand auch den Audit aller 22 Racer, alle 17 Strecken und den Relay-Test (ohne Web-Build HTTP 404).
+- `outcropGeometry` bildet je nach Welt andere, verkippte Bruchgruppen: ausgewitterte Kappen, kompakte Basaltsaeulen, Schiefer oder niedrige Kuestenstufen. Eigene Mineralfarben, abgedunkelte Fuesse, Flaechenprojektion und zugehoerige Fernmodelle. Zwei eigene Zufallsfolgen, Sektor-Culling und gepruefter Abstand zur Strecke. Schichtgrenzen auf den Felsen laufen versetzt entlang von Bruechen und werden bei kleiner Pixelabdeckung gefiltert. Auch Oovo IV hat eigene Schichten, technische Waende bleiben davon frei.
+- Geometriepruefung fuer alle neun Landschaftsthemen: beide Seeds, gleiche Wiederholung, Grundflaeche < 1,5, normale Facetten, Fernwechsel < 0,065 Hoehendifferenz. Die erste Dschungelvariante ueberschritt das Budget; jetzt maximal 720 Dreiecke nah und 168 fern. Typen, Geologie, Palmen, beide Fahrbahntests und Harness bestanden. WebGL2-Nahbild auf Boonta nach Feinabstimmung, WebGPU-Probe der ersten Fassung auf Oovo IV, keine Shaderfehler.
+- Weiter: Die Oovo-IV-Probe zeigt noch ein Raster blauer Lichtpunkte im Rohr und auf dem Metallboden. Anschliessend feinere Sterne und Luftperspektive, Endtests und Doku.
+
 ### Wiederaufnahme bei 01c447b
 
 - Die Sandbox enthielt `43bedc2` ohne Git-Verzeichnis. Dateien mit der Revision verglichen, ausserhalb des Projekts gesichert und den eigenen Folgebranch `_Codex-04` im Projektstamm wiederhergestellt. `git ls-remote` bestaetigt `01c447b`. `arena` und der PR-8-Merge bleiben unveraendert.

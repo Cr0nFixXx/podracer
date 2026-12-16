@@ -70,6 +70,69 @@ function flat(g: THREE.BufferGeometry) { const ng = g.index ? g.toNonIndexed() :
 function smooth(g: THREE.BufferGeometry) { const ng = g.index ? g.toNonIndexed() : g; if (ng !== g) g.dispose(); return ng; }
 function merge(parts: THREE.BufferGeometry[]) { const g = mergeGeometries(parts)!; parts.forEach(p => p.dispose()); g.computeBoundingSphere(); return g; }
 
+/** The fault direction is shared across the blocks of an outcrop. Sandstone
+ * recedes below its harder cap; broken schist leans and basalt splits vertically. */
+interface Bed {
+  height: number; depth: number; lean: number; shelf: number; cap: number;
+  faces: number; count: number; mineral: V3;
+}
+const BEDS: Record<string, Bed> = {
+  desert:    { height: 0.89, depth: 0.93, lean:  0.06, shelf: 0.21, cap: 0.81, faces:  9, count: 5, mineral: [1.24,1.05,0.83] },
+  mesa:      { height: 1.31, depth: 0.79, lean: -0.03, shelf: 0.28, cap: 0.96, faces:  8, count: 4, mineral: [1.30,0.93,0.72] },
+  ice:       { height: 1.58, depth: 0.52, lean:  0.21, shelf: 0.04, cap: 0.32, faces:  6, count: 6, mineral: [1.14,1.29,1.49] },
+  lava:      { height: 1.44, depth: 0.86, lean:  0.03, shelf: 0.03, cap: 0.93, faces:  6, count: 7, mineral: [1.29,1.04,0.96] },
+  jungle:    { height: 1.17, depth: 1.08, lean:  0.08, shelf: 0.12, cap: 0.44, faces:  8, count: 5, mineral: [0.77,1.18,0.69] },
+  aquilaris: { height: 0.81, depth: 0.73, lean: -0.18, shelf: 0.23, cap: 0.71, faces:  8, count: 5, mineral: [1.38,1.42,1.27] },
+  oovo:      { height: 0.96, depth: 0.74, lean:  0.15, shelf: 0.08, cap: 0.57, faces:  7, count: 5, mineral: [1.04,1.12,1.22] },
+  crystal:   { height: 1.78, depth: 0.43, lean: -0.24, shelf: 0.02, cap: 0.14, faces:  5, count: 6, mineral: [1.26,1.06,1.51] },
+  malastare: { height: 0.73, depth: 1.19, lean:  0.13, shelf: 0.18, cap: 0.63, faces:  8, count: 5, mineral: [1.24,1.30,0.78] },
+};
+
+export function outcropGeometry(region: string, seed: number, far = false) {
+  const bed = BEDS[region] ?? BEDS.desert, random = rng(seed), pieces: THREE.BufferGeometry[] = [];
+  const strike = random() * TAU, dip = (random() - 0.5) * 0.21;
+  for (let i = 0; i < bed.count; i++) {
+    // Derive the entire block before choosing a tessellation. Near and far
+    // meshes share the same fractures, base, peak positions and footprint.
+    const axis = i * 2.4 + strike, phase = random() * TAU;
+    const reach = i ? 0.36 + 0.265 * random() : 0;
+    const cx = reach * Math.cos(axis), cz = reach * Math.sin(axis) * 0.75;
+    const width = i ? 0.253 + 0.125 * random() : 0.493;
+    const top = bed.height * (i ? 0.26 + 0.57 * random() : 0.93 + 0.14 * random());
+    const split = 0.27 + 0.32 * random(), tint = 0.82 + random() * 0.23;
+    const lean = bed.lean * top, cut = bed.shelf * (i ? 0.36 : 0.84), cap = bed.cap * (0.74 + 0.23 * random());
+    const section = far ? [[-0.24,1.31],[0.71,0.85],[0.946,cap]] : [
+      [-0.24,1.36], [0.076,1.093], [split-0.073,0.955-cut], [split,0.943],
+      [split+0.09,0.894], [0.734,0.819-cut*0.47], [0.817,0.832], [0.946,cap],
+    ];
+    const radial = far ? 4 : bed.faces;
+    const block = flat(ringSurface(radial, section.length, (a, j) => {
+      const [t, r] = section[j];
+      const angle = a + phase;
+      const cleft = Math.max(0, Math.cos(2*angle + phase + t)) ** 6;
+      const broken = 1 + 0.112 * Math.cos(3*angle + phase) + 0.112 * Math.sin(5*angle + t*4.8) - 0.19 * cleft;
+      const x = Math.cos(angle) * width * r * broken, z = Math.sin(angle) * width * bed.depth * r * broken;
+      const tilt = ((dip + 0.23*Math.cos(phase)) * x + 0.25 * z - cleft * top * 0.117) * sstep(0, 0.27, t);
+      return [cx + x + lean*t, top*t + tilt, cz + z];
+    }, [cx + lean, top * 1.023, cz], [cx, -top * 0.251, cz]));
+    // Box projection keeps the top faces and cut edges at the same texel density.
+    const p = block.attributes.position, n = block.attributes.normal, uv = block.attributes.uv;
+    for (let k = 0; k < p.count; k++) {
+      const x = Math.abs(n.getX(k)), y = Math.abs(n.getY(k)), z = Math.abs(n.getZ(k));
+      uv.setXY(k, (x > y && x > z ? p.getZ(k) : p.getX(k)) * 0.63, (y > x && y > z ? p.getZ(k) : p.getY(k)) * 0.63);
+    }
+    pieces.push(paint(block, (x,y,z,ny) => {
+      const lift = sstep(-0.07, top * 0.57, y);
+      const shade = (0.43 + lift*0.51) * tint * (0.94 + Math.min(ny,0) * 0.24);
+      const vein = sstep(0.29, 0.69, fbm(x*3 + seed, z*3 + y*0.84, 3)) * (0.33 + Math.max(ny,0)*0.67);
+      return bed.mineral.map(c => shade * lerp(1, c, vein)) as V3;
+    }));
+  }
+  const geo = merge(pieces);
+  geo.name = far ? 'outcropFar' : 'outcrop';
+  return geo;
+}
+
 /** Fractured boulder: domain-warped noise body, sliced by random cleavage planes (crisp flat facets), bedding ledges, settled flat base. */
 export function rockGeometry(detail: number, seed: number, stretch = 1): THREE.BufferGeometry {
   const g = new THREE.IcosahedronGeometry(1, detail);

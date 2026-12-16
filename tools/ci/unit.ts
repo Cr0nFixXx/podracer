@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { Chassis } from '../../src/game/softBody';
 import { turnGuides } from '../../src/game/turnGuides';
 import { bedHeight, canScatter, gritTile } from '../../src/game/roadBed';
-import { fanPalmGeometry } from '../../src/game/decorGeo';
+import { fanPalmGeometry, outcropGeometry } from '../../src/game/decorGeo';
 import { softSkin } from '../../src/game/softSkin';
 import { pilotMotion } from '../../src/game/pilotMotion';
 import { RotorClock } from '../../src/game/rotor';
@@ -49,7 +49,7 @@ import { capillaryTile, crustTile } from '../../src/game/liquidDetail';
 import { sandPressure } from '../../src/game/groundTracks';
 import { WakeLayer, WaveField, FOAM_LIFE, WAVE_DEPTH, WAVE_RANGE, WAVE_RIM, WAVE_SPEED, foamAfter, waveRim } from '../../src/game/waterField';
 import { ambientCount, snowFlakes, SNOW_CAP, SNOW_SIZE, Particles, DISC, PUFF, STREAK, MINE_MOTES, MOON_DUST_ROOM, MOON_WAKE_REACH, WHIRL_K, WHIRL_R, WHIRL_W, dustShade, mineMotes, moonDustRoom, moonWakeFar, readStyle, whirlOffset, whirlStyle } from '../../src/game/particles';
-import { DRIFT_GROUND, DRIFT_SNOW, DRIFT_TINT } from '../../src/game/terrainMaterial';
+import { DRIFT_GROUND, DRIFT_SNOW, DRIFT_TINT, STRATA } from '../../src/game/terrainMaterial';
 import { surfaceMaterial } from '../../src/game/materials';
 import { flyerGeometry, flyerPlan, flyerTotal, FLYERS_BEFORE } from '../../src/game/flyerGeo';
 import { addFlyers, flyerSpots } from '../../src/game/flyers';
@@ -986,6 +986,36 @@ test('curve lights: both directions face approaching traffic, outside the racing
   eq(turnGuides(trackOf('boonta'), () => false).length, 0, 'blocked by neighbouring route');
 });
 
+test('geology: each world has rooted, distinct rock beds with matching distant silhouettes', () => {
+  const silhouettes = new Set<string>();
+  for (const theme of Object.keys(THEMES)) {
+    for (const seed of [47, 112]) {
+      const a = outcropGeometry(theme, seed), b = outcropGeometry(theme, seed, true);
+      for (const g of [a,b]) {
+        const p = g.attributes.position;
+        ok(p.count / 3 <= (g === a ? 720 : 180), `${theme}: rock budget`);
+        for (const key of ['normal','uv','color']) {
+          const attr = g.getAttribute(key);
+          ok(attr.count === p.count && attr.array.every(Number.isFinite), `${theme}: invalid ${key}`);
+        }
+        for (let i = 0; i < p.count; i++) {
+          ok(Math.hypot(p.getX(i), p.getZ(i)) < 1.5, `${theme}: outside placement footprint`);
+          ok(g.attributes.normal.getX(i)**2 + g.attributes.normal.getY(i)**2 + g.attributes.normal.getZ(i)**2 > 0.98,
+            `${theme}: degenerate facet ${i}`);
+        }
+        g.computeBoundingBox();
+        ok(g.boundingBox!.min.y < -0.1 && g.boundingBox!.max.y > 0.49, `${theme}: not seated`);
+      }
+      ok(Math.abs(a.boundingBox!.max.y - b.boundingBox!.max.y) < 0.065, `${theme}: LOD height jump`);
+      const repeat = outcropGeometry(theme, seed);
+      eq(Array.from(a.attributes.position.array), Array.from(repeat.attributes.position.array));
+      if (seed === 47) silhouettes.add(Array.from(a.attributes.position.array.slice(0,96)).join(','));
+      a.dispose(); b.dispose(); repeat.dispose();
+    }
+    ok(STRATA[theme], `${theme}: missing mineral layers`);
+  }
+  eq(silhouettes.size, Object.keys(THEMES).length, 'distinct regional forms');
+});
 test('groves: folded palm crowns and their distance twins stay rooted, bounded and deterministic', () => {
   for (const seed of [83, 139]) {
     const tree = fanPalmGeometry(seed), twin = fanPalmGeometry(seed,true), copy = fanPalmGeometry(seed);
