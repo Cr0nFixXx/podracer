@@ -6,6 +6,12 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
 ## Aktueller Auftrag: Fahrgefuehl, Strecken und Modelle
 
+### Wiederaufnahme bei 5ac5214
+
+- Nach dem Reset war das Root ohne `.git`, der Inhalt exakt wie `43bedc2`. Dateien zuerst verglichen und ausserhalb des Projekts gesichert. Den auf GitHub bestaetigten Stand `5ac5214` von `_Codex-04` mitsamt Verlauf ins Root zurueckgeholt. `_Codex-03` ist in PR #8 enthalten. Kein Reset oder Merge auf dem Server.
+- `npm ci`, Harness-Build, Typen, alle 305 Unit-Checks und Audit der 22 Racer am wiederhergestellten Stand bestanden. Die Werksansichten von Quadra, Nautil und GPT-01 zeigen die neuen Formen. Die 17 Strecken und Relay laufen als Teil des unveraenderten Ausgangstests.
+- Restaufgaben der Durchsicht: Partikel der tatsaechlichen Gondellage nachfuehren; den weissen Booststrahl an den abklingenden Druck statt an den kleinsten positiven Restwert koppeln. Anschliessend finale Browser- und Buildproben und die Doku. Die aelteren Eintraege darunter beschreiben die bereits gesicherten Arbeiten.
+
 ### Luftperspektive und Nachthimmel
 
 - `12cda1a` bestaetigt. Feine kuehle und warme Sternspuren in einem gemeinsamen 3072 x 1536 RG-Atlas mit Mipmaps statt der grossen Lichtflecken. Der Mond bekommt eine gekruemmte Lichtgrenze und Oberflaechendetails. Mehr Himmelsfarbe am Tag und Gegenschein in der Daemmerung. Farbige, windversetzte Dunstschichten nutzen die zwei vorhandenen Nebelabfragen und bleiben im Nahbereich aus. Keine Luftschicht im Weltraum.
