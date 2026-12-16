@@ -9,7 +9,7 @@ const TSL = TSLmod as any;
 const {
   userData: userDataN, floor: floorN, abs, attribute, clamp, cos, cross, dFdx, dFdy, dot, float, fract, fwidth, inverseSqrt, length,
   materialColor, materialMetalness, materialRoughness, max, min, mix,
-  normalView, normalViewGeometry, normalize, oneMinus, positionLocal, positionView, positionViewDirection, pow, select, sin, smoothstep, step, texture, uniform, uv, vec2, vec3, vertexColor,
+  normalView, normalViewGeometry, normalize, oneMinus, positionLocal, positionView, positionViewDirection, pow, select, sin, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4, vertexColor,
 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
@@ -328,11 +328,14 @@ export function cableFlexMaterial() {
   mat.colorNode = mix(materialColor, vec3(0.51, 0.359, 0.194), fitting);
   mat.metalnessNode = mix(float(0.14), float(0.88), fitting);
   mat.roughnessNode = mix(float(0.57), float(0.256), fitting);
-  const lift = mix(uLift.x, uLift.y, L.x).mul(L.y);
-  const uCk = [uniform(new THREE.Vector3()), uniform(new THREE.Vector3())];
-  const anchor = mix(uCk[0], uCk[1], L.x);
-  mat.positionNode = positionLocal.add(vec3(0.0, lift, 0.0)).add(anchor.mul(oneMinus(L.y)));
-  mat.userData.uCk = uCk;
+  const lift = mix(uLift.x, uLift.y, L.x);
+  const mount = uniform(new THREE.Matrix4());
+  // Move every vertex of the collar with the winch, not just its centre.
+  const socket = mount.mul(vec4(positionLocal, 1));
+  const motor = vec4(positionLocal.add(vec3(0, lift, 0)), 1);
+  const span = mix(socket, motor, L.y);
+  mat.positionNode = span.xyz.div(span.w);
+  mat.userData.mount = mount;
   mat.normalNode = safeHullNormal(braid, uv().mul(vec2(26.0, 6.0)), 0.65);
   mat.userData.uLift = uLift;
   return mat;

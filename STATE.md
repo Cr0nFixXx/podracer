@@ -6,6 +6,13 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
 ## Aktueller Auftrag: Fahrgefuehl, Strecken und Modelle
 
+### Huelsen im Sitzrahmen
+
+- Vorheriger Stand `dc8a647` auf GitHub bestaetigt. Den Kabeltest um die tatsaechlichen Punkte des linken und rechten Anschlussrings erweitert. Zuerst rot am Aurora mit 0,130574 m Abweichung bei Lenkeinschlag und Innenansicht mit Faktor 3,2. Der Mittelpunkt allein war kein ausreichender Test.
+- `socketFrame` kombiniert Cockpitbewegung und vergroesserte Sitzansicht. Die Materialposition interpoliert in homogenen Koordinaten zum unvergroesserten Motoranschluss. Damit rotieren Huelse und Kabelrand mit der Winde, ohne den freien Seilverlauf durch die Ansichtsvergroesserung zu verziehen. Gewicht 0 ueber die gesamte Huelse, Gewicht 1 am Motorsattel. Keine zusaetzlichen Meshes, kein Absenken der Kamera-Nahgrenze.
+- Typpruefung, neuer Kabeltest, Harness und `git diff --check` gruen. Separate Messung an 936 Posen (156 Hauptseile, drei Lenkstellungen, je zwei Ansichten) mit weniger als 1e-12 m Rechenabweichung. 96 Fahrschritte mit Lenk- und Kamerawechseln je Probe, Augenversatz 0: Quadra Lumber auf Aquilaris unter WebGL2 und Nautil IX auf dem Dschungelfluss unter WebGPU. Keine Shaderfehler.
+- Weiter mit den letzten Bild- und Produktionspruefungen und der Doku. Keine aelteren Zweige neu einspielen.
+
 ### Endkontrolle des GitHub-Stands `56cf53c`
 
 - Die ausgelieferte Arbeitskopie ohne Git-Daten entsprach `43bedc2`. Unveraenderte Quellen vor der Wiederherstellung verglichen, dann den eigenen Zweig `_Codex-04` aus GitHub geladen. `git ls-remote` bestaetigt `56cf53c`. Alle bisherigen Codeaenderungen bis `2517e21` darin enthalten. `HANDOFF.md`, dieses Arbeitsprotokoll und Fachregeln gelesen.

@@ -35,13 +35,17 @@ function mergeAll(lists: Lists, owned: THREE.BufferGeometry[], where: string, ea
 
 /** Blend only along the free span. The ferrules at either end must remain rigid. */
 function cableWeight(z: number, start: number, end: number) {
-  return THREE.MathUtils.clamp((z - start - 0.22) / Math.max(0.1, end - start - 0.34), 0, 1);
+  const sleeve = 0.27; // the 24 cm gland plus its angled lip
+  return THREE.MathUtils.clamp((z - start - sleeve) / Math.max(0.1, end - start - sleeve - 0.12), 0, 1);
 }
 
-export function socketOffset(anchor: THREE.Vector3, cockpit: THREE.Object3D, view: THREE.Object3D, out: THREE.Vector3) {
-  // Body space, including the cockpit camera's enlargement about the pilot eye.
-  return out.copy(anchor).multiply(view.scale).add(view.position)
-    .applyQuaternion(cockpit.quaternion).add(cockpit.position).sub(anchor);
+/** Joint transform in body space. The seat view enlarges the cabin about the
+ * eye. Homogeneous weight 1/scale keeps the projected free span unchanged when
+ * interpolating between that enlarged mount and the real engine (weight 1). */
+export function socketFrame(cockpit: THREE.Object3D, view: THREE.Object3D, out: THREE.Matrix4) {
+  cockpit.updateMatrix();
+  view.updateMatrix();
+  return out.multiplyMatrices(cockpit.matrix, view.matrix).multiplyScalar(1 / view.scale.x);
 }
 
 // The upper pair can move inward without extending the measured hull. Relative

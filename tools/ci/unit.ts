@@ -24,7 +24,7 @@ import { cockpitGeo } from '../../src/game/podCockpits';
 import { engineExtent, engineGeo } from '../../src/game/podParts';
 import { END_PLATE, RING, RING_CHORD, plateBevel } from '../../src/game/podEngines';
 import { podCollision, podEnvelope, COCKPIT_SWAY } from '../../src/game/podDesigns';
-import { assembleHero, assembleRival, bindExhaust, segFor, skinPoint, socketOffset, stackPhase, STACK_TRAVEL, visibleIndices, type BreakShow } from '../../src/game/podAssembly';
+import { assembleHero, assembleRival, bindExhaust, segFor, skinPoint, socketFrame, stackPhase, STACK_TRAVEL, visibleIndices, type BreakShow } from '../../src/game/podAssembly';
 import { pickRivals, rivalKit } from '../../src/game/roster';
 import { assignDevices, deviceLabel, splitLock, raceOver, soloSession, splitReady, splitSession, viewFov, viewRects, onlineSession, HUMAN_COLORS, SPLIT_GRACE } from '../../src/game/session';
 import { engineKit, kitKey, tuneTiers, NO_KIT } from '../../src/game/podKitParts';
@@ -194,7 +194,18 @@ test('control cables: the entire first ring is pinned and the motor fitting sits
   for (const p of PODS) {
     const a = assembleHero(p, 28, PILOTS.find(q => q.id === p.pilotId)!.head);
     const tags = a.cables.getAttribute('aLiv');
-    for (let i = 0; i <= 6; i++) eq(tags.getY(i), 0, `${p.id} first ring vertex ${i}`);
+    const positions = a.cables.getAttribute('position');
+    const rings: THREE.Vector3[][] = [[], []];
+    // Sample the actual collar vertices. A centre-only test misses the sleeve
+    // visibly rotating or changing diameter relative to its cockpit winch.
+    for (let i = 0; i < tags.count; i++) {
+      const bank = tags.getX(i);
+      const pt = new THREE.Vector3().fromBufferAttribute(positions, i);
+      if (pt.distanceTo(a.cableAnchors[bank]) > 0.1) continue;
+      eq(tags.getY(i), 0, `${p.id} first ring vertex ${i}`);
+      rings[bank].push(pt);
+    }
+    ok(rings.every(r => r.length >= 7), `${p.id}: missing ring`);
     const body = new THREE.Group(), cockpit = new THREE.Group(), view = new THREE.Group();
     body.add(cockpit); cockpit.add(view);
     const cam = new THREE.PerspectiveCamera(79, 16/9, 0.8, 9500);
@@ -208,12 +219,29 @@ test('control cables: the entire first ring is pinned and the motor fitting sits
       view.scale.setScalar(scale); view.position.copy(a.eye).multiplyScalar(1 - scale);
       seatCamera(cam, cockpit, a.eye);
       ok(cam.position.distanceTo(view.localToWorld(a.eye.clone())) < 1e-7, `${p.id}: moving eye`);
+      const mount = socketFrame(cockpit, view, new THREE.Matrix4());
       for (const [i, anchor] of a.cableAnchors.entries()) {
-        const moved = socketOffset(anchor, cockpit, view, new THREE.Vector3()).add(anchor);
+        const moved = anchor.clone().applyMatrix4(mount);
         const world = body.localToWorld(moved);
         ok(world.distanceTo(view.localToWorld(anchor.clone())) < 1e-6, `${p.id}: cable lost socket at ${steer}/${scale}`);
+        for (const pt of rings[i]) {
+          const rendered = body.localToWorld(pt.clone().applyMatrix4(mount));
+          const slip = rendered.distanceTo(view.localToWorld(pt.clone()));
+          ok(slip < 1e-6, `${p.id}: sleeve moved ${slip} m on side ${i} at ${steer}/${scale}`);
+        }
         const dir = world.sub(cam.position).normalize().applyQuaternion(cam.quaternion.clone().invert());
         ok(dir.distanceTo(resting[i]) < 1e-6, `${p.id}: socket moved in cockpit view at ${steer}/${scale}`);
+      }
+      // A rigidly magnified start must not bow the cable or reverse it toward the motor.
+      const eye = a.eye.clone().applyMatrix4(cockpit.matrix);
+      for (let j = 0; j < tags.count; j += 13) {
+        const w = tags.getY(j), pt = new THREE.Vector3().fromBufferAttribute(positions, j);
+        const motor = pt.clone(); motor.y += tags.getX(j) ? 0.5 : -0.3;
+        const expected = pt.clone().applyMatrix4(cockpit.matrix).lerp(motor, w).sub(eye).normalize();
+        const q = new THREE.Vector4(pt.x, pt.y, pt.z, 1).applyMatrix4(mount)
+          .lerp(new THREE.Vector4(motor.x, motor.y, motor.z, 1), w);
+        const ray = new THREE.Vector3(q.x, q.y, q.z).divideScalar(q.w).sub(eye).normalize();
+        ok(expected.distanceTo(ray) < 1e-6, `${p.id}: magnification distorted span at ${j}`);
       }
     }
     for (const b of a.banks) for (const { geo } of b.engines) {

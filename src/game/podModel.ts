@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { PILOTS, type PodDef } from './data';
-import { assembleHero, assembleRival, bindExhaust, segFor, skinPoint, socketOffset, stackPhase, STACK_TRAVEL, visibleIndices, type BreakShow, type PartRange } from './podAssembly';
+import { assembleHero, assembleRival, bindExhaust, segFor, skinPoint, socketFrame, stackPhase, STACK_TRAVEL, visibleIndices, type BreakShow, type PartRange } from './podAssembly';
 import { damageModel } from './podDamage';
 import { tuneTiers, type KitSpec } from './podKitParts';
 import type { StatKey } from './data';
@@ -272,7 +272,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
   const flameR = flameMaterial(glowCol, false), coreR = flameMaterial(glowCol, true);
   const cabMat = cableFlexMaterial();
   const cabLift = cabMat.userData.uLift as { value: THREE.Vector2 };
-  const cabCk = cabMat.userData.uCk as { value: THREE.Vector3 }[];
+  const cabMount = cabMat.userData.mount as { value: THREE.Matrix4 };
   const own: THREE.Material[] = [hullL, hullR, hullC, glow, flameL, coreL, flameR, coreR, cabMat];
   const matFor = (k: string, hull: THREE.Material) => (k === 'hull' ? hull : k === 'glow' ? glow : k === 'suit' ? suit : k === 'skin' ? skin : shared[k]);
 
@@ -351,7 +351,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     });
   }
   const syncSockets = () => {
-    for (let i = 0; i < 2; i++) socketOffset(A.cableAnchors[i], ckGrp, ckView, cabCk[i].value);
+    socketFrame(ckGrp, ckView, cabMount.value);
   };
   const setCockpitSway = (x: number, y: number, z: number) => {
     ckGrp.position.set(x, y, z); ckGrp.rotation.set(z * COCKPIT_SWAY.pitch, 0, -x * COCKPIT_SWAY.roll);
