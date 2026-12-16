@@ -383,7 +383,10 @@ export function stepPod(p: PodState, td: TrackData, dt: number, time: number, gr
   p.heat = Math.max(0, p.heat);
   const cut = frozen || p.repairing || p.overheat || p.dead > 0;
   p.boostSpool = cut ? 0 : spoolBoost(p.boostSpool ?? 0, p.boosting, dt);
-  const thrust = boostThrust(p);
+  // AI predicts entry speed from binary boost windows. Keep that calibration
+  // for propulsion; its visible drive pressure still spools like a human's.
+  const autonomous = !!p.ai && !p.isPlayer;
+  const thrust = autonomous ? Number(p.boosting) : boostThrust(p);
   if (p.repairing) { p.hpL = Math.min(100, p.hpL + P.repair * dt); p.hpR = Math.min(100, p.hpR + P.repair * dt); }
 
   // turning
@@ -498,7 +501,7 @@ export function stepPod(p: PodState, td: TrackData, dt: number, time: number, gr
   const gap = fr.gap || offRoad;
   p.prevGroundY = p.groundY;
   p.groundY = fr.groundY;
-  const bob = hoverPulse(time, p.id, p.pos.x, p.pos.z, sp, SF.grip);
+  const bob = autonomous ? Math.sin(time * 2.8 + p.id) * 0.1 : hoverPulse(time, p.id, p.pos.x, p.pos.z, sp, SF.grip);
   // Lift key raises the repulsor height (+1.6 m), dive key presses the pod down (-0.45 m); a knife-edge roll needs half the engine span as clearance
   const targetY = fr.groundY + HOVER + bob + (pc > 0 ? pc * 1.6 : pc * 0.45) + knife * halfSpan * 0.92;
   const wasGrounded = p.grounded, vyIn = p.vel.y; // (the sink rate the pod arrives with – the hover spring below takes a third of it off within this very step)
@@ -739,7 +742,7 @@ export function stepPod(p: PodState, td: TrackData, dt: number, time: number, gr
   const oscB = Math.sin(time * 4.2 + p.id * 2.3 + 2.2) * 0.1 + Math.cos(time * 2.0 + p.id) * 0.05;
   const boostLift = thrust * 0.14;
   const pressure = Math.sin(time*7.617 + p.id*0.7) * 0.053 + Math.sin(time*3.7 + p.id*2.72)*0.038;
-  const chop = (0.54 + Math.min(1,sp/122) + thrust*0.38) * (1 - zg);
+  const chop = autonomous ? 0 : (0.54 + Math.min(1,sp/122) + thrust*0.38) * (1 - zg);
   const sagA = p.hpL < 35 ? -(1 - p.hpL / 35) * 0.22 : 0;
   const sagB = p.hpR < 35 ? -(1 - p.hpR / 35) * 0.22 : 0;
   // Asymmetric travel: outer turbine climbs prominently (+0.92 m), inner turbine tucks crisply (-0.50 m) into the apex
@@ -747,12 +750,12 @@ export function stepPod(p: PodState, td: TrackData, dt: number, time: number, gr
   // Pure vertical travel: the outer turbine lifts as a whole (+1.1 m), the inner one settles slightly (-0.22 m) – no engine pitch/roll
   const flA = zg * Math.sin(time * 1.1 + p.id) * 0.22, flB = zg * Math.sin(time * 0.9 + p.id + 2.4) * 0.22; // engines bob independently in zero-G
   // Session 17: more travel – outer engine +1.5 m, inner one -0.5 m, livelier idle bob
-  const tgtA = (driveA >= 0 ? driveA * 1.5 : driveA * 0.5) + oscA * 1.62 + chop*(pressure + 0.041*Math.sin(time*10.61)) + boostLift + sagA + flA;
-  const tgtB = (driveB >= 0 ? driveB * 1.5 : driveB * 0.5) + oscB * 1.62 + chop*(-pressure + 0.047*Math.cos(time*9.37)) + boostLift + sagB + flB;
+  const tgtA = (driveA >= 0 ? driveA * 1.5 : driveA * 0.5) + oscA * (autonomous ? 1.5 : 1.62) + chop*(pressure + 0.041*Math.sin(time*10.61)) + boostLift + sagA + flA;
+  const tgtB = (driveB >= 0 ? driveB * 1.5 : driveB * 0.5) + oscB * (autonomous ? 1.5 : 1.62) + chop*(-pressure + 0.047*Math.cos(time*9.37)) + boostLift + sagB + flB;
 
   let yA = p.engYL ?? 0, yB = p.engYR ?? 0, vA = p.engVL ?? 0, vB = p.engVR ?? 0;
   if (landImpulse > 0) { const j = -Math.min(5.2, landImpulse * 0.18); vA += j; vB += j; }
-  const w0 = 11.5, damp = 2 * 0.61 * w0;
+  const w0 = 11.5, damp = 2 * (autonomous ? 0.66 : 0.61) * w0;
   vA += ((tgtA - yA) * (w0 * w0) - vA * damp) * dt; yA += vA * dt;
   vB += ((tgtB - yB) * (w0 * w0) - vB * damp) * dt; yB += vB * dt;
 

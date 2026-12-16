@@ -52,6 +52,10 @@ Der alte Zweig `_Codex-03` wurde mit PR #8 in `_Codex` integriert. Der Git-Baum 
 - Vorheriger Stand `6d2cc30` auf GitHub bestaetigt. Kontinuierlicher Tag-Nacht-Wechsel mit eigenem zweischichtigem Wolkenfeld, warmem Dunst bei tief stehender Sonne, Wolkenrandlicht und abgeschwaechten Sonnenscheiben. Die Nacht hat einen beschatteten Mond, eine galaktische Staubspur und weich gefilterte, auf der Himmelskugel verteilte Sterne statt quadratischer Zellen. Polarlicht und Oovo-IV-Planet bleiben erhalten.
 - Typpruefung und Harness-Build bestanden. Sichtpruefung mit den neuen Leitschildern im naechsten Schritt.
 
+### KI an Abzweigungen
+
+- Vorheriger Stand `2f3624b` auf GitHub bestaetigt. Die erste Vollpruefung fand 83 statt mindestens 85 Prozent Eingangstempo in Mos Espa. Auch eine alleinige Ruecknahme der KI-Schubrampe reichte auf der Henker-Hochbahn nicht. Die KI nutzt jetzt ihre kalibrierten Hub- und Boostparameter, waehrend die sichtbare Druckkurve erhalten bleibt. Das dynamische Fahrgefuehl gilt fuer menschliche Fahrer. Alle Nebenstrecken im gezielten Eingangstest bestanden, keine Toleranz geaendert.
+
 ## Archiv: voriger Auftrag auf _Codex-03
 
 **Abgeschlossen.** Letzter Code-Commit: `9bc378b`. Verifizierte Test-Sicherung: `a6f652c`.
