@@ -222,6 +222,46 @@ test('control cables: the entire first ring is pinned and the motor fitting sits
     a.owned.forEach(g => g.dispose());
   }
 });
+test('cockpit sight: Nautil IX keeps both winches and both drives in view at every detail level', () => {
+  const def = podById('nautil'), head = PILOTS.find(p => p.id === def.pilotId)!.head;
+  const material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+  for (const quality of [1, 2, 3]) {
+    const a = assembleHero(def, segFor(quality, false), head);
+    // Mirror the seat view: omit the hidden pilot and transparent glazing. Scale
+    // around the real eye so the near plane matches the game, not the showroom.
+    const frame = new THREE.Group();
+    frame.scale.setScalar(a.viewScale);
+    frame.position.copy(a.eye).multiplyScalar(1 - a.viewScale);
+    for (const [key, g] of a.cockpit) {
+      if (key === 'glass') continue;
+      g.setDrawRange(0, a.pilotStart.get(key) ?? Infinity);
+      const mesh = new THREE.Mesh(g, material); mesh.name = key; frame.add(mesh);
+    }
+    frame.updateMatrixWorld();
+    const camera = new THREE.PerspectiveCamera(79, 16 / 9, 0.8, 9500);
+    seatCamera(camera, new THREE.Group(), a.eye);
+    camera.updateMatrixWorld();
+    function visible(target: THREE.Vector3, label: string, clearance = 0) {
+      const ndc = target.clone().project(camera);
+      ok(Math.abs(ndc.x) < 1 && Math.abs(ndc.y) < 1 && ndc.z > -1, `${label} outside the view`);
+      const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(ndc.x, ndc.y), camera);
+      ray.near = camera.near / ray.ray.direction.dot(camera.getWorldDirection(new THREE.Vector3()));
+      ray.far = a.eye.distanceTo(target) - clearance;
+      const hit = ray.intersectObject(frame, true)[0];
+      ok(!hit, `quality ${quality}: ${label} obscured by ${hit?.object.name}`);
+    }
+    for (const bank of a.banks) for (const { index, off, geo } of bank.engines) {
+      for (const lift of [0, -0.22, 1.1]) {
+        const heave = new THREE.Vector3(0, lift, 0);
+        visible(a.exhaustLocal[index].clone().add(heave), `outlet ${index} at ${lift}`);
+        visible(geo.pylon.clone().add(off).add(bank.pivot).add(heave), `saddle ${index} at ${lift}`);
+      }
+      visible(frame.localToWorld(a.cableAnchors[index].clone()), `winch ${index}`, 0.23 * a.viewScale);
+    }
+    a.owned.forEach(g => g.dispose());
+  }
+  material.dispose();
+});
 test('airfoils: thin tip, thicker root and unchanged structural housings', () => {
   const shape: [number, number][] = [[0,0],[1,0],[0.6,1],[0.3,1]];
   const fin = foil(shape, 0.12), p = fin.attributes.position;

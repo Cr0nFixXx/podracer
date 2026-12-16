@@ -1077,22 +1077,25 @@ const nautil: Design = k => {
   const { pb, hi } = k;
   const t = shell(k, [
     [-0.5,0.44,0.276,0.292,3.4,0],[-0.418,0.732,0.501,0.472,3,0],[-0.289,0.811,0.461,0.54,2.9,0.331],
-    [-0.047,0.847,0.309,0.583,2.58,0.587],[0.111,0.745,0.284,0.541,2.42,0.552],
-    [0.234,0.678,0.28,0.461,3,0],[0.359,0.432,0.24,0.282,2.58,0],[0.5,0.102,0.049,0.132,3,0],
+    [-0.047,0.847,0.309,0.583,2.58,0.587],[0.111,0.745,0.236,0.541,2.42,0.552],
+    [0.234,0.678,0.151,0.461,3,0],[0.359,0.432,0.097,0.282,2.58,0],[0.5,0.102,0.049,0.132,3,0],
   ]);
-  seat(k,t.hip,0.153);
-  const p = pilot(k,t.hip,0.153);
+  // Raise the actual bucket, not just the camera. Keep the screen below the
+  // sightline to a lowered engine even with the cockpit enlarged around the eye.
+  const hip = V(0, 0.042, -0.446);
+  seat(k,hip,0.153);
+  const p = pilot(k,hip,0.153);
   levers(k,p.hands,t.floorY);
-  dash(k,V(0,t.rimY-0.065,t.zB-0.136),1.175,4,2);
-  windscreen(k,'wrap',V(0,0.321,0.232),0.824,0.544,0.814);
+  dash(k,V(0,0.157,0.544),1.175,4,2);
+  windscreen(k,'wrap',V(0,0.181,0.162),0.824,0.293,0.718);
   pb.add('steel',tube([V(-0.786,0.178,-0.968),V(-0.571,0.935,-1.041),V(0,1.159,-1.193),V(0.571,0.935,-1.041),V(0.786,0.178,-0.968)],0.069,hi?24:10,7));
   for (const side of [-1,1]) {
     const x = (v: number) => side*v;
     const line = (r: number, y: number, z: number, len: number) => M4.trs(x(r), y, z, HALF, 0, 0, 1, len, 1);
-    pb.add('steel',cyl(0.098,0.128,1,8),line(0.706,0.039,0.89,1.032));
-    pb.add('chrome',torus(0.123,0.024,6,14),M4.t(x(0.706),0.039,1.313));
+    pb.add('steel',cyl(0.098,0.128,1,8),line(0.839,0.116,0.748,0.964));
+    pb.add('chrome',torus(0.123,0.024,6,14),M4.t(x(0.839),0.116,1.145));
     for (const z of [-0.872,0.476]) pb.add('steel',cyl(0.079,0.137,0.704,9).rotateZ(HALF),M4.t(x(1.143),-0.147,z));
-    for (const dz of [0,0.112]) pb.add(dz?'rubber':'copper',tube([V(x(0.649),0.057,1.281),V(x(0.982),0.124+dz,0.57),
+    for (const dz of [0,0.112]) pb.add(dz?'rubber':'copper',tube([V(x(0.859),0.109,1.078),V(x(0.982),0.124+dz,0.57),
       V(x(1.332),0.182+dz,0.081),V(x(1.177),0.441+dz,-0.634),V(x(0.815),0.261,-1.307)],0.049,hi?24:10,6));
     part(k,side < 0 ? 'floatL' : 'floatR',V(x(1.41),-0.167,-0.245),g => {
       const sail = M4.trs(x(1.412),-0.139,0,0,-side*0.082,-side*0.323);
@@ -1115,7 +1118,7 @@ const nautil: Design = k => {
     g.add('steel',rbox(1.495,0.04,0.355),M4.trs(0,0.883,-1.665,-0.109));
   });
   belly(k,1.11,1.502,-t.hBm-0.019,0.018);
-  return { head:p.head, eye:p.eye, anchors:anchors(k,[V(-0.706,0.039,1.41),V(0.706,0.039,1.41)]) };
+  return { head:p.head, eye:p.eye, anchors:anchors(k,[V(-0.839,0.189,1.23),V(0.839,0.189,1.23)]) };
 };
 const DESIGNS: Record<string, Design> = { aurora, mavik, rattis, elana, gasvaro, brute, bomquad, aldo, teemo, odo, cyclone, halo, manta, volt, kestrel, vanta, codex, vesper, bastion, gpt01, silex, nautil };
 

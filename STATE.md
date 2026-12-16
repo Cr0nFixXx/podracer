@@ -6,6 +6,13 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
 ## Aktueller Auftrag: Fahrgefuehl, Strecken und Modelle
 
+### Nautil: freie Sicht aus dem Sitz
+
+- `0e59877` auf GitHub bestaetigt. Unveraenderter Ausgangslauf: 308 Unit-Checks, 22 Racer, 17 Strecken und HTTP 200 gruen. Der neue Strahltest traf zuerst bereits bei Qualitaet 1 die Instrumententafel vor dem linken Auslass.
+- Sitz inklusive Pilot und Hebeln hoeher und weiter vorn, Instrumente, Scheibe und Bug flacher, die beiden Winden mit ihren Leitungen weiter aussen. Keine kuenstliche Kameraverschiebung. Die Sicht auf beide Winden, Auslaesse und Motorsaettel ist auf drei Detailstufen bei abgesenkten, ruhenden und angehobenen Gondeln frei. Nur Nautils Cockpit-Huelle musste neu vermessen werden. Werksbild aus dem Showroom neu gerendert.
+- 13 Cockpitpruefungen, Kabeltest, Typen, unveraenderte Dreieckszahlen und 22er Audit bestanden. Im Dschungelfluss unter WebGL2 sind nun beide Triebwerke sichtbar. 96 Fahrschritte mit Lenkwechsel und Umschalten der Kamera: Augenversatz 0, Richtungsfehler unter 1e-12. Keine Shaderfehler.
+- Naechster Punkt: im Vergleichsbild sichtbare regelmaessige Punktreihen der Cockpitpolster und hart gekacheltes Carbon auflockern. Danach Kontrollfahrten und Abschlussdoku.
+
 ### Abgleich ab 8a744e1
 
 - Den unveraenderten, lokal ausgelieferten Baum von `43bedc2` mit Git verglichen und den neueren eigenen Zweig `_Codex-04` bei `8a744e1` wiederhergestellt. Die Spitze wurde mit `git ls-remote` bestaetigt. Kein Merge und kein Wechsel auf eine aeltere Kopie. `HANDOFF.md` und die bisherigen Sicherungen gelesen.
