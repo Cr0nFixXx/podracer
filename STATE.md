@@ -6,6 +6,12 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
 ## Aktueller Auftrag: Fahrgefuehl, Strecken und Modelle
 
+### Gesamtlauf und Druckmessung
+
+- GitHub `6044882` verifiziert. `npm run check`: 307 Unit-Checks, alle 22 Racer, 17 Strecken, Relay und HTTP 200 bestanden. Beide Builds erfolgreich. Einzeldatei offline und Web-Build gestartet. Im Hangar Quadra und Nautil geprueft, am Nautil Radiator, Klammer, Schubgabel und Tiefsee gewaehlt und nach Neuladen identisch wiedergefunden.
+- Neuer Harness funktioniert: `boostSpool` bei Aquilaris mit Quadra Lumber (WebGL2) und Dschungelfluss mit Nautil IX (WebGPU) jeweils 0.995 nach 0.7 s Shift; nach Loslassen 0.568 / 0.185 / 0.004 nach 0.1 / 0.3 / 1.0 s. Tasten und Pause wiederhergestellt, keine Shaderfehler.
+- Sichtpruefung: bei hohem Tempo auf Aquilaris in der WebGL2-Probe einzelne flache graue Stellen im Wasser gefunden. Vor dem Abschluss durch Vergleich der Spiegelungs- und Wasserpassagen eingrenzen. Zuletzt Doku und finaler Push.
+
 ### Browserproben und Eingabe im Testmodus
 
 - `27c0cb1` auf GitHub bestaetigt. Stichproben ohne Shaderfehler: WebGPU Dschungelfluss bei Morgendaemmerung/Nebel (Nautil IX), Boonta nachts (Quadra Lumber); WebGL2 Aquilaris tagsueber mit SSR (GPT-01), Oovo-IV-Roehre nachts (Silex V3). Schwebende obere Triebwerke, Cockpit, Leuchttafeln, Wasser und dunkle Decks angesehen. Beide Produktionsbuilds bestanden.
