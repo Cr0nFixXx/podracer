@@ -6,6 +6,12 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
 ## Aktueller Auftrag: Fahrgefuehl, Strecken und Modelle
 
+### Fortsetzung bei f3c4420
+
+- Die Sandbox war ohne Git-Metadaten auf `43bedc2`. Vor dem Wechsel den gesamten Arbeitsbaum gegen diesen Commit verglichen (keine lokalen Aenderungen). `_Codex-03` ist in PR #8 enthalten. Die aktuelle eigene Fortsetzung ist `_Codex-04` bei `f3c4420`, per `git ls-remote` bestaetigt und wieder im Root. Keine fremden Zweige geaendert.
+- `HANDOFF.md`, Fachregeln und Verlauf geprueft. `npm ci`, Harness-Build, Typpruefung, alle 307 Unit-Checks und der Audit aller 22 Racer erfolgreich. Neue Werksansichten von GPT-01, Quadra Lumber und Nautil IX kontrolliert. Vorhandene Aenderungen an Kabelfuehrung, Modellen, Federung, Boost, Nachtmaterialien, Himmel, Leuchttafeln, Boden und Bewuchs nicht ueberschreiben.
+- Weiter: graue Wasserstellen bei schneller Fahrt eingrenzen, Kabel und Wasser mit dem aktuellen Spiel nochmals pruefen, Gesamtlauf und Abschlussdoku. Historische Zwischenstaende darunter sind keine neuen Aufgaben.
+
 ### Gesamtlauf und Druckmessung
 
 - GitHub `6044882` verifiziert. `npm run check`: 307 Unit-Checks, alle 22 Racer, 17 Strecken, Relay und HTTP 200 bestanden. Beide Builds erfolgreich. Einzeldatei offline und Web-Build gestartet. Im Hangar Quadra und Nautil geprueft, am Nautil Radiator, Klammer, Schubgabel und Tiefsee gewaehlt und nach Neuladen identisch wiedergefunden.
