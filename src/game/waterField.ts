@@ -13,7 +13,7 @@
 //
 // Pure data, no three.js: the node checks use it (tools/ci/unit.ts, "water: …").
 import type { TrackData } from './trackBuilder';
-import { HOVER, type PodState } from './physics';
+import { boostThrust, HOVER, type PodState } from './physics';
 import { podEnvelope } from './podDesigns';
 import { splashes, surfaceOf } from './surfaces';
 import { bankPressure, WIND_DIR, type WindForcing } from './seaState';
@@ -306,15 +306,16 @@ export class WakeLayer {
       const contact = q && !q.gap && !p.zeroG && !(p.dead > 0) && (molten ? surfaceOf(q.surf).liquid === 'lava' : splashes(surfaceOf(q.surf)));
       if (!contact) { st[0].on = st[1].on = false; continue; }
       // In a slide, the two pressure centres rotate with the chassis, not the velocity.
+      const pressure = boostThrust(p);
       const sp = Math.hypot(p.vel.x, p.vel.z), dx = Math.sin(p.yaw), dz = Math.cos(p.yaw), env = podEnvelope(p.def);
       for (let side = 0; side < 2; side++) {
         const e = side ? env.engR : env.engL, L = st[side], zc = (e.frontZ + e.backZ) / 2, hw = Math.max(0.55, Math.abs(e.outerX) - Math.abs(e.x)) * 0.9;
         const cx = p.pos.x + e.x * dz + zc * dx, cz = p.pos.z - e.x * dx + zc * dz;
         const joined = L.on && (cx - L.x) ** 2 + (cz - L.z) ** 2 < WAKE_JUMP * WAKE_JUMP;
         const heave = (side ? p.engYR : p.engYL) ?? 0;
-        const force = bankPressure(sp, lift + heave, p.boosting);
+        const force = bankPressure(sp, lift + heave, pressure);
         if (!force) { L.on = false; continue; }
-        if (field.press(joined ? L.x : cx, joined ? L.z : cz, cx, cz, hw, force, sp * (p.boosting ? 1.25 : 1))) n++;
+        if (field.press(joined ? L.x : cx, joined ? L.z : cz, cx, cz, hw, force, sp * (1 + 0.25 * pressure))) n++;
         L.on = true; L.x = cx; L.z = cz;
       }
     }

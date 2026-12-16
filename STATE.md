@@ -6,6 +6,12 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
 ## Aktueller Auftrag: Fahrgefuehl, Strecken und Modelle
 
+### Nachbrenner und Druckwirkung
+
+- GitHub hat `6529513` bestaetigt. Der neue Test `afterburner:` schlug zuerst fehl: noch eine Sekunde nach dem Loslassen war voller weisser Ausstoss moeglich. Jetzt steuert der Druck Haeufigkeit, Geschwindigkeit, Breite, Lebensdauer und Deckung des Kerns. Unterhalb der Schwelle bleibt nur die normale Abgasfarbe.
+- Derselbe kontinuierliche Druck steuert Methanflammen, Gischt, Schmelze und Spuren im Sand. Online folgt die Darstellung fremder Racer der gepufferten Ventilstellung ohne Protokollaenderung. Hitze und Alarm folgen weiterhin der Taste, Abschaltung und Reparatur trennen den Schub sofort.
+- Typen, `git diff --check`, der Kernstrahltest, 2 Federungs-, 15 Wasser- und 6 Sandtests bestanden. Naechster Schritt: Browser- und Abschlusspruefungen, beide Builds und Doku.
+
 ### Abgas an den schwebenden Motoren
 
 - `2e70306` auf GitHub bestaetigt. Die Ausgangspruefung hat zusaetzlich alle 17 Strecken und den Relay-Test bestanden (HTTP 404 ohne Web-Build ist erlaubt).

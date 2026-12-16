@@ -27,7 +27,7 @@ import { Particles, dustShade, mineMotes, moonDustRoom, moonWakeFar } from './pa
 import { PostFX, shaftsOn } from './post';
 import { AudioFX, boostAlarmLevel, type WorldAudioState } from './audio';
 import { buildIntroFlight, type FlightPose, type IntroFlight } from './introFlight';
-import { HOVER, boostThrust, aiInputs, applyDamage, bodyToWorld, manualReset, podParams, stepPod, tickRespawn, worldToBody, type PodState, collidePods } from './physics';
+import { HOVER, boostThrust, updateBoostPressure, aiInputs, applyDamage, bodyToWorld, manualReset, podParams, stepPod, tickRespawn, worldToBody, type PodState, collidePods } from './physics';
 import { damageModel, lostMessage, partLamps } from './podDamage';
 import { applyAtmosphere } from './atmosphere';
 import type { LifeAudio } from './wildlife';
@@ -595,7 +595,7 @@ export class Game {
       if (p.ai && !p.remote && (!p.isPlayer || p.finished || this.state === 'post')) aiInputs(p, this.td, this.pods, this.raceTime, p.isPlayer ? null : targets);
       if (frozen) p.input.boost = false;
     }
-    if (this.net) this.netFollow(); // pods computed elsewhere: their state at the moment INTERP_DELAY s ago
+    if (this.net) this.netFollow(dt, frozen); // pods computed elsewhere: their state at the moment INTERP_DELAY s ago
     // physics substeps
     this.acc += dt; const h = 1 / 120; let steps = 0;
     while (this.acc >= h && steps < 6) {
@@ -765,12 +765,14 @@ export class Game {
     else if (d.k === 'quit') this.dropHuman(m.from);
   }
   /** Pods computed elsewhere take their state of INTERP_DELAY s ago; one that just blew up blows up here too. */
-  private netFollow() {
+  private netFollow(dt: number, frozen: boolean) {
     const t = this.net!.client.now() / 1000 - INTERP_DELAY, row = this.netRow;
     for (const p of this.pods) {
       if (!p.remote) continue;
       const b = this.bufs.get(p.id); if (!b || !b.sample(t, row)) continue;
       const was = p.dead; unpackPod(row, p);
+      // The relay carries valve state, not nozzle pressure. Remote racers skip stepPod.
+      updateBoostPressure(p, dt, frozen);
       if (was <= 0 && p.dead > 0) p.events.push({ type: 'explode', strength: 1, x: p.pos.x, y: p.pos.y, z: p.pos.z, nx: 0, nz: 0 });
     }
   }
@@ -981,7 +983,8 @@ export class Game {
       v.setEngineMotion(eyL, eyR, 0, 0, 0); // engines lift as a whole – no extra tilt
       v.setCockpitSway?.(p.ckX ?? 0, p.ckY ?? 0, p.ckZ ?? 0);
       v.setParts(p.parts ?? 0); // lost Bruchteile are gone from the model (all of them return on respawn)
-      v.update(this.clock, p.input.throttle, boostThrust(p), p.airbraking ? 1 : 0, p.hpL / 100, p.hpR / 100, p.heat + (p.overT ?? 0) / 3 * 0.25, p); // overdrive pushes the glow past the limit (yellow-white)
+      const thrust = boostThrust(p);
+      v.update(this.clock, p.input.throttle, thrust, p.airbraking ? 1 : 0, p.hpL / 100, p.hpR / 100, p.heat + (p.overT ?? 0) / 3 * 0.25, p); // overdrive pushes the glow past the limit (yellow-white)
 
       // Skip exhaust/dust particle spawning while stationary on countdown grid; keep rival trails super clean for visibility!
       if (this.state === 'countdown' || this.state === 'intro') return;
@@ -1000,14 +1003,15 @@ export class Game {
       const glowHex = this.colorsOf(p)[2];
       this.tmpC.set(glowHex).multiplyScalar(0.88);
       const rivalVis = p.isPlayer ? 1 : 0.32, roofed = (this.td.paths[p.path]?.samples[p.idx]?.roof ?? 0) > 0;
+      const methane = this.env.rain > 0.15 && !(roofed && !p.upper) && thrust > 0.02 ? this.methaneFlame : null;
+      if (methane) this.tmpC.lerp(methane, 0.75 * thrust);
       for (let i = 0; i < v.exhaustLocal.length; i++) {
         const loc = v.exhaustLocal[i];
         v.exhaustWorld(i, this.clock, this.tmpV3, back);
         if (v.engineOut[i]) { if (p.isPlayer || dist < 160) this.particles.smoke(this.tmpV3, p.vel, 0.85, rivalVis); continue; } // a flamed-out engine only trails smoke
         // methane rain is flammable: a boost sets it alight – green flames in the exhaust and a flame trail behind every engine
-        const burn = !!this.methaneFlame && p.boosting && this.env.rain > 0.15 && !(roofed && !p.upper);
-        if (burn) { this.tmpC.lerp(this.methaneFlame!, 0.75); this.particles.flameTrail(this.tmpV3, back, p.vel, this.methaneFlame!, p.isPlayer ? 1 : 0.5); }
-        if (emitScale > 0.02) this.particles.exhaust(this.tmpV3, back, p.vel, this.tmpC, p.input.throttle, boostThrust(p), emitScale);
+        if (methane) this.particles.flameTrail(this.tmpV3, back, p.vel, methane, thrust * (p.isPlayer ? 1 : 0.5));
+        if (emitScale > 0.02) this.particles.exhaust(this.tmpV3, back, p.vel, this.tmpC, p.input.throttle, thrust, emitScale);
         // close to the heat limit the engines spit sparks (more while overdriving)
         if (p.heat > 0.86 && (p.isPlayer || dist < 160) && this.particles.chance((p.heat - 0.86) * 4 + (p.overT ?? 0) * 0.5)) this.particles.sparks(this.tmpV3, back, p.vel, 3);
         const hp = loc.x < 0 ? p.hpL : p.hpR;
@@ -1068,7 +1072,7 @@ export class Game {
         const field = this.world.water?.field;
         const rise = field?.at(this.tmpV.x,this.tmpV.z) ?? 0;
         const heave = (sg < 0 ? p.engYL : p.engYR) ?? 0;
-        const load = bankPressure(sp,p.pos.y-p.groundY-HOVER+heave-rise,p.boosting);
+        const load = bankPressure(sp, p.pos.y - p.groundY - HOVER + heave - rise, boostThrust(p));
         const aeration = field?.foamAt(this.tmpV.x,this.tmpV.z) ?? 0;
         this.tmpV.y = (smp.lakeY ?? p.groundY) - 0.087 + rise;
         const amount = load*(0.93+0.31*aeration)*near*(p.isPlayer ? 1 : 0.53);
@@ -1084,7 +1088,7 @@ export class Game {
           const melt = this.world.lava?.field;
           const x = this.tmpV.x - 0.026*p.vel.x, z = this.tmpV.z - 0.026*p.vel.z;
           const fracture = melt?.openAt(x,z) ?? 0;
-          const hot = Math.min(1,(p.boosting ? 0.53 : 0.17)+fracture*0.58+(melt?.heatAt(x,z) ?? 0)*0.49);
+          const hot = Math.min(1, 0.17 + 0.36*boostThrust(p) + fracture*0.58 + (melt?.heatAt(x,z) ?? 0)*0.49);
           this.tmpV.y += melt?.at(x,z) ?? 0;
           this.particles.ejecta(this.tmpV,this.tmpV2,sp,sg,near*(0.84+hot),hot);
           if (this.particles.chance(0.23+hot*0.23)) this.particles.smoke(this.tmpV,this.tmpV2,0.71,near);

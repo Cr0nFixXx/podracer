@@ -2808,9 +2808,10 @@ test('water: swell lags gusts; pressure tracks bank height, speed and boost', ()
   ok(sea.wind > 0.8 && sea.rain > 0.8 && sea.swell > start && sea.swell < 1.25, 'different response times');
   const peak = sea.swell, d = sea.travel;
   sea.update(0.2,0,0,0); ok(sea.swell > 0.93*peak && sea.travel > d, 'swell persists after wind falls');
-  const base = bankPressure(100,0,false);
-  ok(bankPressure(100,0,true)>base && bankPressure(20,0,false)<base && bankPressure(100,1.2,false)<base, 'bank footprint');
-  eq(bankPressure(120,2.5,true),0);
+  const base = bankPressure(100,0,0);
+  ok(bankPressure(100,0,1)>base && bankPressure(20,0,0)<base && bankPressure(100,1.2,0)<base, 'bank footprint');
+  eq(bankPressure(120,2.5,1),0);
+  ok(Math.abs(bankPressure(100,0,0.5) - base*1.075) < 1e-8, 'half pressure in the wake');
 });
 
 test('water: wind transports a wake downwind and rain creates bounded waves without a racer', () => {
@@ -2900,9 +2901,10 @@ test('melt: both banks stir a lava lake, not the air, a wreck or ordinary water'
   eq(flyWake(new WakeLayer('lava'), field, sea, 'aurora', j, 50), 0);
 });
 test('sand: engine speed, boost and lift modulate furrow depth', () => {
-  const fast = sandPressure(100, 0, false);
-  ok(fast > sandPressure(22, 0, false) && fast > sandPressure(100, 1, false), 'hover and height');
-  ok(sandPressure(100, 0, true) > fast && fast === 1, 'boost vs cruising');
+  const fast = sandPressure(100, 0, 0);
+  ok(fast > sandPressure(22, 0, 0) && fast > sandPressure(100, 1, 0), 'hover and height');
+  ok(sandPressure(100, 0, 1) > fast && fast === 1, 'boost vs cruising');
+  eq(sandPressure(100, 0, 0.5), 1.115, 'half pressure on sand');
 });
 test('finer snow: „Niedrig" keeps its count of flakes, the other presets get two to four times as many – rain, dust and embers are unchanged', () => {
   const old = (amount: number, dense: number) => Math.max(1, Math.min(4200, Math.floor(1500 * amount * dense)));
@@ -4515,6 +4517,25 @@ const dustRecords = (P: Particles, fn: () => void): DustRec[] => {
   return out;
 };
 const DUST_P = new GPU3.Vector3(10, 2, -5), DUST_V = new GPU3.Vector3(0, 0, 120), DUST_C = new GPU3.Color('#8a8c92');
+test('afterburner: the core fades with pressure and cannot keep firing on a tiny residual', () => {
+  const pool = new Particles(1, 0, 1), jet = pool.add, back = new GPU3.Vector3(0, 0, -1);
+  const random = Math.random;
+  const sample = (pressure: number) => {
+    const start = jet.head;
+    pool.exhaust(DUST_P, back, DUST_V, DUST_C, 1, pressure);
+    for (let i = start; i < jet.head; i++) {
+      if (jet.aC0.getX(i) > 2) return { alpha: jet.aC0.getW(i), width: jet.aMisc.getX(i), life: jet.aVel.getW(i) };
+    }
+  };
+  try {
+    Math.random = () => 0.21;
+    const residual = boostThrust({ boosting: false, boostSpool: spoolBoost(1, false, 1) });
+    ok(residual > 0 && !sample(residual), 'white core is still firing one second after release');
+    const mid = sample(0.5), full = sample(1);
+    ok(mid && full && mid.alpha < full.alpha && mid.width < full.width && mid.life < full.life, 'partial pressure must not emit a full jet');
+    ok(!sample(0), 'closed valve');
+  } finally { Math.random = random; pool.dispose(); }
+});
 test('water: bow spray separates sheets, mist and ballistic droplets on each side', () => {
   const pool = new Particles(1,0,1);
   const records = (side: number, load: number) => dustRecords(pool, () => {

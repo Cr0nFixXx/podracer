@@ -12,7 +12,7 @@ import { roadSurfaceAt, type TrackData } from './trackBuilder';
 import { SURFACES } from './surfaces';
 import { bedHeight } from './roadBed';
 import { podEnvelope } from './podDesigns';
-import { HOVER, type PodState } from './physics';
+import { boostThrust, HOVER, type PodState } from './physics';
 import { macroTexture } from './textures';
 
 // TSL typings are stricter than the runtime → loosely typed on purpose (see CLAUDE.md)
@@ -35,8 +35,8 @@ const TRACK_MIN = 0.2;
 /** how long the wind needs to erase a track in sand (seconds) */
 export const TRACK_SAND_LIFE = 40;
 /** Pressure on loose grains. Full depth at 100 m/s, overdrive throws higher banks. */
-export function sandPressure(speed: number, lift: number, boost: boolean): number {
-  return (0.42 + Math.min(1, Math.max(0, speed / 100)) * 0.58 + (boost ? 0.23 : 0)) * Math.max(0, 1 - Math.max(0, lift) * 0.48);
+export function sandPressure(speed: number, lift: number, boost: number): number {
+  return (0.42 + Math.min(1, Math.max(0, speed / 100)) * 0.58 + boost * 0.23) * Math.max(0, 1 - Math.max(0, lift) * 0.48);
 }
 const LIFE: Record<string, number> = { sand: TRACK_SAND_LIFE, dunes: TRACK_SAND_LIFE, beach: TRACK_SAND_LIFE, ash: TRACK_SAND_LIFE, regolith: Infinity };
 /** how dark the stripe is, relative to sand: the dark grounds need more or a track does not show at all.
@@ -124,7 +124,7 @@ export class TrackLayer {
         const by = gb.y + TRACK_LIFT + bedHeight(q!, bx, bz, (bx-q!.x)*q!.rx + (bz-q!.z)*q!.rz);
         // a jump in position (reset, respawn) or a gap under an edge: start a new stripe instead of drawing a quad across
         const joined = L.on && d2 < seg * seg * 9 && !ga.gap && !gb.gap;
-        const pressure = life === Infinity ? 1 : sandPressure(v, p.pos.y - p.groundY - HOVER, p.boosting);
+        const pressure = life === Infinity ? 1 : sandPressure(v, p.pos.y - p.groundY - HOVER, boostThrust(p));
         if (joined && sink) sink(L.x, L.z, cx, cz, hw, pressure);
         if (joined) {
           // 2026-11-25: the newest quad of a stripe GROWS with the pod – its front edge is under the engines in every frame, and

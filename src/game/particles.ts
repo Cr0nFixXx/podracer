@@ -581,10 +581,12 @@ export class Particles {
       _v.copy(back).multiplyScalar(18 + power * 26 + Math.random() * 8).add(baseVel).addScaledVector(_p, 3.2);
       this.add.spawn(p, _v, 0.08 + Math.random() * 0.07 + boost * 0.05, 0.45 + boost * 0.38, 0.1, col, C_EXH1, 0.36, 2.2, 0);
     }
-    // afterburner: a white-hot core jet while boosting
-    if (boost > 0 && Math.random() < 0.7 * this.rateScale * scale) {
-      _v.copy(back).multiplyScalar(62 + Math.random() * 16).add(baseVel);
-      this.add.spawn(p, _v, 0.13 + Math.random() * 0.05, 0.62, 0.14, C_AB0, col, 0.5, 1.2, 0);
+    // Stored pressure decays asymptotically. A residual mist must not keep
+    // emitting full-size white cores after the pilot closes the valve.
+    const core = THREE.MathUtils.smoothstep(boost, 0.045, 1);
+    if (core > 0 && this.chance(0.7 * core * scale)) {
+      _v.copy(back).multiplyScalar(42 + 20 * core + Math.random() * 16).add(baseVel);
+      this.add.spawn(p, _v, 0.07 + 0.06 * core + Math.random() * 0.05, 0.26 + 0.36 * core, 0.14, C_AB0, col, 0.5 * core, 1.2, 0);
     }
   }
 

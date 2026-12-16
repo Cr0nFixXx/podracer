@@ -58,12 +58,15 @@ export interface PodState {
 export interface AIState { /** grid lane held for the first seconds (start discipline) */ gridLat?: number; /** 3D snow: lateral aim correction while following a trench (metres) */ trI?: number; dive?: boolean; diveT?: number; diveRoll?: number; stuck?: number; lastT?: number; prevLat?: number; skill: number; speedF: number; lineOff: number; takeShortcut: boolean; /** tools and unit checks: the id of the one branch this rival takes (0 = none) – see `takesBranch` */ route?: number; boostUntil: number; repairMode: boolean; noiseT: number; rubber: number; }
 
 export const GRAVITY = 34;
-/** Generous repulsor hover altitude + hard per-engine/cockpit floor gap so no pod part EVER clips into the road! */
 /** Valve position and stored thrust are separate. The heat sensor and alarm
  * see the switch immediately. Rotor pressure builds and bleeds independently. */
 export function spoolBoost(previous: number, open: boolean, dt: number) {
   const target = open ? 1 : 0;
   return target + (previous - target) * Math.exp(-dt * (open ? 7.6 : 5.6));
+}
+export function updateBoostPressure(p: PodState, dt: number, frozen: boolean) {
+  const cut = frozen || p.repairing || p.overheat || p.dead > 0;
+  p.boostSpool = cut ? 0 : spoolBoost(p.boostSpool ?? 0, p.boosting, dt);
 }
 export function boostThrust(p: Pick<PodState, 'boostSpool' | 'boosting'>) {
   const k = p.boostSpool ?? (p.boosting ? 1 : 0);
@@ -382,8 +385,7 @@ export function stepPod(p: PodState, td: TrackData, dt: number, time: number, gr
   } else if (!p.boosting && (p.overT ?? 0) > 0 && p.heat < 0.9) p.overT = Math.max(0, p.overT! - dt * 1.5);
   if (p.overheat && p.heat < 0.55) { p.overheat = false; p.overT = 0; }
   p.heat = Math.max(0, p.heat);
-  const cut = frozen || p.repairing || p.overheat || p.dead > 0;
-  p.boostSpool = cut ? 0 : spoolBoost(p.boostSpool ?? 0, p.boosting, dt);
+  updateBoostPressure(p, dt, frozen);
   // AI predicts entry speed from binary boost windows. Keep that calibration
   // for propulsion; its visible drive pressure still spools like a human's.
   const autonomous = !!p.ai && !p.isPlayer;
