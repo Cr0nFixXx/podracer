@@ -2,6 +2,7 @@
 // Env: ONLY=<substring> runs only the tests whose name contains it.
 import * as THREE from 'three';
 import { Chassis } from '../../src/game/softBody';
+import { turnGuides } from '../../src/game/turnGuides';
 import { softSkin } from '../../src/game/softSkin';
 import { pilotMotion } from '../../src/game/pilotMotion';
 import { RotorClock } from '../../src/game/rotor';
@@ -960,6 +961,28 @@ test('split: Gegner never draw a racer a human flies', () => {
 const TRACK_MEMO = new Map<string, TrackData>();
 /** A track, built once for the checks below (they leave it as they found it). */
 function trackOf(id: string) { let td = TRACK_MEMO.get(id); if (!td) { td = buildTrack(TRACKS.find(t => t.id === id)!); TRACK_MEMO.set(id, td); } return td; }
+
+test('curve lights: both directions face approaching traffic, outside the racing line on all tracks', () => {
+  const directions = new Set<number>();
+  for (const def of TRACKS) {
+    const td = trackOf(def.id), signs = turnGuides(td, () => true);
+    ok(signs.some(p => p.path === 0), `${def.id}: no guides on the main course`);
+    const last = new Map<number, number>();
+    for (const p of signs) {
+      const s = td.paths[p.path].samples[p.idx];
+      directions.add(p.turn);
+      ok(p.turn * s.curv > 0, `${def.id}: chevrons point the wrong way`);
+      ok(Math.sin(p.yaw) * s.tx + Math.cos(p.yaw) * s.tz < -0.52, 'board faces away');
+      ok(Math.cos(p.yaw) * s.rx - Math.sin(p.yaw) * s.rz > 0.52, 'face has mirrored horizontal axis');
+      ok(((p.x-s.x)*s.rx + (p.z-s.z)*s.rz)*p.turn <= -s.hw-4.5, 'board over the lane');
+      ok(!(s.openL || s.openR || s.roof || s.zeroG || s.gap || s.ramp || s.lake || s.underpass), 'board in a protected area');
+      ok(p.idx - (last.get(p.path) ?? -100) >= 17, 'guides too close together');
+      last.set(p.path,p.idx);
+    }
+  }
+  eq(directions.size, 2);
+  eq(turnGuides(trackOf('boonta'), () => false).length, 0, 'blocked by neighbouring route');
+});
 /** The corners of a pod's hull in the world, worked out the way its MODEL is drawn (podModel: group → body → engine banks / cockpit
  *  group, three.js matrices) – on purpose not with physics' own `hullWorld`. Returns x, y, z triples (overwritten by the next call). */
 const RIG = (() => { const group = new THREE.Group(), body = new THREE.Group(), bankL = new THREE.Group(), bankR = new THREE.Group(), ck = new THREE.Group(); group.add(body); body.add(bankL, bankR, ck); return { group, body, bankL, bankR, ck, v: new THREE.Vector3(), out: new Float32Array(3 * 512) }; })();

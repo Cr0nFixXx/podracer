@@ -6,6 +6,12 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
 ## Aktueller Auftrag: Fahrgefuehl, Strecken und Modelle
 
+### Kurvenleuchten
+
+- `e3ef190` auf GitHub bestaetigt. `turnGuides` bewertet die vorzeichenrichtige Kruemmung ueber 52 m und setzt Tafeln an die Aussenseite gut einsehbarer Kurven. Die bisherigen Tafeln fehlten an Felsreihen. Die neuen stehen auch darueber; Abzweige, Spruenge, Tunnel, Seen und Kreuzungen bleiben frei. Vier gelbe Pfeile laufen mit der Rennzeit in Kurvenrichtung. Keine spiegelverkehrten Instanzen oder zusaetzlichen Punktlichter.
+- Geprueft: 463 Standorte mit Gelaendefreigabe auf den 17 Hauptkursen (6 bis 43 je Strecke), neuer Richtungstest, Typecheck und Harness-Build. Dschungelfluss tagsueber mit Nautil IX unter WebGL2, Boonta nachts unter WebGPU. Zwei Bildzustaende der Lichtsequenz verglichen. Der Nachthimmel zeigt zu grosse helle Sterne, beim Atmosphaerenpass nachjustieren.
+- Weiter: Fahrbahnprofil, Geroell, Vegetation, Fels und Atmosphaere. Die bisherigen Sicherungen unten bleiben erhalten.
+
 ### Fortsetzung ab a8e2f48
 
 - Nach dem Reset stimmte der lokale Baum mit `43bedc2` ueberein, ohne `.git`. Unveraenderte Dateien verglichen, Git-Verlauf wiederhergestellt und den neuesten Stand `a8e2f48` auf `origin/01a279d0-a348-7f10-b551-298310457dbd_Codex-04` uebernommen. Weiter ausschliesslich auf diesem Zweig. Die ersten Arbeiten sind damit nicht verloren.
