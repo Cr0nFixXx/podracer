@@ -6,6 +6,12 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
 ## Aktueller Auftrag: Fahrgefuehl, Strecken und Modelle
 
+### Kontrollfahrten ab bfcc315
+
+- `bfcc315` auf GitHub bestaetigt. Im aktuellen Harness (800 x 450, Renderfaktor 0,82) auf Aquilaris die Quadra Lumber bei klarem Wetter mit WebGL2 und den Nautil IX im Gewitter mit WebGPU geprueft. Auf beiden nach 0,7 s Boost Druck 0,995. Die Wellen sind zusammenhaengend, die Gischt bleibt auf die Fahrspur beschraenkt. Bei langsamer Fahrt sind alle vier Quadra-Triebwerke einzeln zu sehen. Keine Shaderfehler.
+- WebGPU-Nachtfahrt auf Boonta mit Quadra in Sitzansicht, 96 Lenkschritte samt Kamerawechsel: Versatz am Auge 0, Achsenabweichung < 1e-12. Querstreben fehlen, beide Blitzboegen bleiben getrennt. Geprueft: Profil-, Quadra-, Federungs-, Nachbrenner- und Auslass-Tests. In einer 60-Hz-Probe erreicht der Schub nach 0,1 s 55 Prozent, nach 0,3 s 97 Prozent. Beim Abschalten aus Volllast verbleiben 61 bzw. 9 Prozent.
+- Dschungelfluss tagsueber (WebGL2, GPT-01) bei `p198_0_4.5_30` und `chase_293_0_72`: Leuchttafeln, Steine und Waldsaum sichtbar. Ueber dem Wald steht noch ein auffaellig kugelfoermiger Riesenbaum mit geradem Stamm. Diesen Landmarken-Typ ueberarbeiten, dann Abschlusspruefung, Doku und letzter Push.
+
 ### Cockpitmaterialien bei Nacht
 
 - `174f3b7` auf GitHub geprueft. Im Inneren aller Cockpits die kontrastreichen Rauten samt Punktreihen durch unterschiedlich breite, abgenutzte Polsterbahnen ersetzt. Carbon ist ein durchgehendes, diagonal versetztes Gewebe mit geringerer Wiederholung ohne daruebergelegte Metallfugen. Anzeigen und Emissivtextur bleiben erhalten.
