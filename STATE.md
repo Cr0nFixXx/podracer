@@ -10,6 +10,10 @@ Nach Reset nur die Spitze von `_Codex-05` laden. Zuerst diese Sicherungen und `H
 
 ## Sicherungen Codex-05
 
+### Wiederaufnahme und Diagnose
+
+- Auf GitHub bestaetigter Ausgangsstand: `13dd1cc`. Lieferstand 57e21e0 gegen die Arbeitskopie verglichen. Zweig nach PR 9 im Root wiederhergestellt. npm run check: 310 Unit-Checks, 22 Racer, 17 Strecken, HTTP 200. Letzter Duenenpass-Abzweig: Pfad 2 bei Sample 5188. Terrain-Messung mit neun Kombinationen von Geometrie und Sichtweite unter der Fahrbahn, daher auch die zusaetzlichen Aufbauten pruefen. Gegner verlieren bei rund 62 m fast alle Effekte durch einen gemeinsamen Fruehausstieg. Naechster Schritt: Einfahrt und Ferneffekte.
+
 ### Ausgangspunkt
 
 - Lokaler Stand ohne Git gegen `57e21e0` geprueft. PR #9 ist in `e025ec4` enthalten, gleicher Dateibaum. Neuer Arbeitszweig `_Codex-05` von diesem Merge. Regeln gelesen, Harness gebaut, Eingangslauf gestartet.
