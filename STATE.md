@@ -6,6 +6,12 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
 ## Aktueller Auftrag: Fahrgefuehl, Strecken und Modelle
 
+### Wiederaufnahme bei c0963b8
+
+- Der lokale Baum ohne Git-Metadaten stimmte mit `43bedc2` ueberein. Den Inhalt vor dem Wechsel verglichen. PR #8 liegt in `d7d7822`; der eigene Zweig `_Codex-04` auf GitHub lag bei `c0963b8`. Im Projektstamm ohne Verlust lokaler Arbeiten wiederhergestellt. `HANDOFF.md` und die Fachregeln gelesen.
+- Im gesicherten Spiel vorhanden: doppelt verankerte Seile und flache Motorsaettel, schlankere Profile, vier schwebende Quadra-Turbinen, offener Nautil-Motor, Hover und Druckrampe, gefilterte Materialien, Himmel, Kurventafeln, Bodenerosion, Bewuchs und regionale Felsbaenke. Werksbilder der beiden Umbauten und GPT-01 angesehen. Harness-Build, Typen, 307 Unit-Checks und alle 22 Pod-Audits bestanden.
+- Weiter: Aquilaris bei Tempo mit/ohne Spiegelung, Gischt und Wellenband vergleichen. Danach Cockpit und Strecken in Bewegung kontrollieren, beide Builds und Gesamtlauf, Abschlussdoku und letzter Push. Die Eintraege darunter sind historische Sicherungen.
+
 ### Fortsetzung bei f3c4420
 
 - Die Sandbox war ohne Git-Metadaten auf `43bedc2`. Vor dem Wechsel den gesamten Arbeitsbaum gegen diesen Commit verglichen (keine lokalen Aenderungen). `_Codex-03` ist in PR #8 enthalten. Die aktuelle eigene Fortsetzung ist `_Codex-04` bei `f3c4420`, per `git ls-remote` bestaetigt und wieder im Root. Keine fremden Zweige geaendert.
