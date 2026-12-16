@@ -6,6 +6,12 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
 ## Aktueller Auftrag: Fahrgefuehl, Strecken und Modelle
 
+### Gesamtpruefung von 2517e21
+
+- Letzte Codeaenderung `2517e21` auf GitHub verifiziert. `npm run build:web` (89 Dateien, 20 035 064 Bytes), `npm run build` (25 915 131 Bytes) und `npm run check` mit Exit 0. 310 Unit-Checks, Typen, Audit aller 22 Racer, alle 17 Strecken und Relay mit HTTP 200 bestanden.
+- Web-Build in Chromium (1365 x 768): frisches Profil mit GPT-01, Hangarwechsel zu Quadra und Nautil, Teile 9/10/11 mit Kanzel 10 nach Neuladen identisch, Rennen mit Dschungelfluss-Sprint und Startkamera Cockpit eingestellt. `dist/index.html` auch offline gestartet. Keine Browserfehler in diesen Proben. Keine Bildzeiten auf einer Hardware-GPU gemessen.
+- Offen nur noch die Abschlussdokumentation und der verifizierte letzte Push. Keine weiteren Aenderungen an der getesteten Spiellogik geplant.
+
 ### Kronen ueber dem Waldsaum
 
 - GitHub `29d6dc7` bestaetigt. Die sehr runden, nahezu glatten Kronen der Dschungel-Landmarken sind jetzt gestaffelte Schirme an einem gekruemmten, gerippten Stamm mit Brettwurzeln, neun verzweigten Aesten und Farbverlauf. Die bisherigen Standort- und Hoehenregeln sowie 42 Zufallsabrufe je Baum bleiben erhalten, damit sich nachfolgende Ruinen und Tiere nicht verschieben.
