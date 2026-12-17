@@ -6,6 +6,12 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
 ## Auftrag: Rennfeld, Antriebe, Wetter und Mondstrecken
 
+### Wiederaufnahme bei `aed9a89`
+
+- Den Projektordner ohne Git-Daten gegen `57e21e0` geprueft, keine ungesicherten Aenderungen. Der neuere, auf GitHub bestaetigte Zweig `_Codex-05` enthaelt PR #9 und die in diesem Auftrag angeforderten Arbeiten. Arbeitsbaum und Git-Historie im Projektstamm wiederhergestellt. `HANDOFF.md`, Fachregeln und bisherigen Abschlussbericht gelesen.
+- Vor einer weiteren Aenderung `npm run harness:build`, `git diff --check` und `npm run check` erfolgreich: 333 Unit-Checks, 22 Racer, 17 Strecken und Netzwerk mit HTTP 200. Vorhandene Codefassung unveraendert seit `17fbe56`.
+- Noch zu pruefen: neue Fahrbilder mit echten Gegnern, Duenenpass, Methan, Lampen und Oovo. Der Cache speichert die grossen PBR-Sets, erzeugt nach einem Seitenwechsel aber die prozeduralen Oberflaechenkarten (Regionalrelief, Geroell, Wellen und Lava) neu. Diese unveraenderlichen Karten zusaetzlich wiederverwenden, mit kaltem Start und deaktiviertem Cache vergleichen. Dann Builds, Testlauf und Doku abschliessen. Aeltere Eintraege sind historisch.
+
 ### Wiederherstellung und Gegenprobe auf `11bedcd`
 
 - Die Sandbox ohne Git-Historie war beim Stand `57e21e0`. Vor dem Wechsel alle Dateien gegen diese Version geprueft und den neueren eigenen Zweig `_Codex-05` (`11bedcd`) direkt im Projektstamm wiederhergestellt. Kein Ueberschreiben anderer Arbeitszweige. Aeltere Sicherungen und der bisherige Abschlussbericht bleiben als Verlauf erhalten.
