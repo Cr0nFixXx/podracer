@@ -8,6 +8,7 @@ import type { GfxSettings } from './settings';
 import { makeSunShafts, type SunShafts } from './sunShafts';
 import type { SunShadow } from './sunShadow';
 import { LakeMirror } from './lakeMirror';
+import { visorTile } from './visor';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
@@ -297,45 +298,38 @@ export class PostFX {
     const hasRays = !!(gfx.godRays && depthTex);
     const cinematic = Fn(() => {
       const uvv = screenUV; const c = uvv.sub(0.5); const r = length(c);
-      // ---- Rain on the lens: swelling/evaporating beads + running drops with wet trails; each drop refracts the scene (screen y is down) ----
-      let uvS: N = uvv, dropM: N = null;
+      let uvS: N = uvv, dropM: N = null, rim: N = null;
       if (rainOn) {
-        const h21 = (p: N) => fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453));
-        const asp = vec2(aspectU, 1.0);
-        const spd = clamp(u.speed, 0.0, 1.0);                                   // 0 = standing … 1 = 150 m/s
-        const wG = oneMinus(smoothstep(0.25, 0.78, spd)), wR = smoothstep(0.11, 0.47, spd);
-        // (1) beads: swell, sit, evaporate – fewer as the airstream blows them off
-        const p1 = uvv.mul(asp).mul(10.8); const id1 = floor(p1); const f1 = fract(p1).sub(0.5);
-        const rn = h21(id1), rn2 = h21(id1.add(17.3));
-        const life = fract(u.time.mul(0.11).mul(rn2.mul(0.8).add(0.6)).add(rn));
-        const rad = rn2.mul(0.14).add(0.09).mul(smoothstep(0.0, 0.08, life)).mul(ssInv(1.0, 0.55, life)).add(0.0005);
-        const dv1 = f1.sub(vec2(rn, rn2).sub(0.5).mul(0.5));
-        const m1 = oneMinus(smoothstep(rad.mul(0.55), rad, length(dv1))).mul(step(rn, rainU.mul(0.9).mul(oneMinus(spd.mul(0.6)))));
-        // (2) slow: drops run down the lens under gravity and leave a wet trail
-        const p2 = vec2(uvv.x.mul(aspectU).mul(14.0), uvv.y.mul(2.2));
-        const rc = h21(vec2(floor(p2.x), 3.7));
-        const s2 = fract(p2.y.sub(u.time.mul(rc.mul(0.5).add(0.35))).add(rc.mul(7.0)));
-        const fx2 = fract(p2.x).sub(0.5).add(sin(p2.y.mul(9.0).add(rc.mul(20.0))).mul(0.12));
-        const dvh = vec2(fx2, s2.sub(0.8).mul(6.36));
-        const on2 = step(rc, rainU.mul(0.75)).mul(wG);
-        const m2 = oneMinus(smoothstep(0.08, 0.16, length(dvh))).mul(on2);
-        const trail = oneMinus(smoothstep(0.02, 0.06, abs(fx2))).mul(smoothstep(0.2, 0.8, s2)).mul(step(s2, 0.8)).mul(on2).mul(0.45);
-        // (3) fast: the airstream drives drops radially outwards from the screen centre; tails get longer with speed
-        const cc = uvv.sub(0.5).mul(asp); const rr = length(cc).add(1e-4); const er = cc.div(rr), et = vec2(er.y.negate(), er.x);
-        const aa = atan(cc.y, cc.x).div(6.2832).add(0.5).mul(30.0);
-        const rc3 = h21(vec2(floor(aa), 9.1));
-        const s3 = fract(rr.mul(2.6).sub(u.flow.mul(rc3.mul(0.6).add(0.7))).add(rc3.mul(5.0)));
-        const tx = fract(aa).sub(0.5).mul(rr.mul(6.2832 / 30.0)), ry = s3.sub(0.8).div(2.6); // tangential / radial offset from the drop head
-        const on3 = step(rc3, rainU.mul(0.85)).mul(wR).mul(smoothstep(0.1, 0.24, rr));
-        const m3 = oneMinus(smoothstep(0.007, 0.014, length(vec2(tx, ry)))).mul(on3);
-        const tail3 = oneMinus(smoothstep(0.0015, 0.005, abs(tx))).mul(smoothstep(float(0.65).sub(spd.mul(0.4)), 0.8, s3)).mul(step(s3, 0.8)).mul(on3).mul(0.5);
-        const off = dv1.div(asp).div(9.0).mul(m1).mul(2.2)
-          .add(vec2(dvh.x.div(aspectU.mul(14.0)), dvh.y.div(14.0)).mul(m2).mul(2.0))
-          .add(vec2(fx2.div(aspectU.mul(14.0)), 0.0).mul(trail).mul(1.5))
-          .add(et.mul(tx).add(er.mul(ry)).div(asp).mul(m3).mul(2.4))
-          .add(et.mul(tx).div(asp).mul(tail3).mul(1.6));
-        uvS = clamp(uvv.sub(off), vec2(0.001), vec2(0.999));
-        dropM = max(max(max(m1, m2), trail), max(m3, tail3));
+        const asp = vec2(aspectU, 1), cc = c.mul(asp), rr = max(length(cc), 0.0001);
+        const speed = smoothstep(0.16, 0.72, u.speed);
+        const wet = clamp(rainU, 0, 1);
+        // Decode a premultiplied patch. Each drop has a different birth time;
+        // a weather change fades the patch rather than switching cells on/off.
+        const patch = (texel: N, clock: N) => {
+          const seed = texel.a.div(max(texel.b, 0.00392));
+          const age = fract(clock.add(seed));
+          const life = smoothstep(0, 0.095, age).mul(ssInv(1, 0.54, age));
+          const amount = life.mul(smoothstep(0, 0.66, wet)).mul(wet.mul(0.47).add(0.53));
+          return vec3(texel.rg.sub(128 / 255).mul(2), texel.b).mul(amount);
+        };
+        const field = vec2(1 / 2.4, 1 / 1.2);
+        const beads = patch(texture(visorTile(false), cc.mul(field).add(0.5)), u.time.mul(0.215));
+        const moving = visorTile(true);
+        const gravityUV = vec2(cc.x.add(sin(cc.y.mul(9)).mul(0.013)), cc.y.sub(u.time.mul(0.206)));
+        const gravity = patch(texture(moving, gravityUV.mul(field).add(0.23)), u.time.mul(0.33));
+        // A continuous polar lookup carries curved trails outwards without
+        // repeating a slot every twelve degrees. Fixed LOD across the seam.
+        const angle = atan(cc.y, cc.x.add(0.00001)).div(Math.PI*2).add(0.5);
+        const airUV = vec2(angle.add(sin(rr.mul(6)).mul(0.006)), rr.mul(1.21).sub(u.flow.mul(0.44)));
+        const flying = patch(texture(moving, airUV).level(0.72), u.flow.mul(0.43));
+        const radial = cc.div(rr), tangent = vec2(radial.y.negate(), radial.x);
+        const streak = vec3(tangent.mul(flying.x).add(radial.mul(flying.y)), flying.z).mul(smoothstep(0.15, 0.41, rr));
+        const drops = beads.mul(oneMinus(speed.mul(0.36))).add(mix(gravity, streak, speed))
+          .mul(smoothstep(0.063, 0.44, rr).mul(0.62).add(0.38));
+        const offset = clamp(drops.xy, -1, 1);
+        dropM = clamp(drops.z, 0, 1);
+        rim = smoothstep(0.25, 0.73, dot(offset, vec2(-0.41, 0.91))).mul(0.15);
+        uvS = clamp(uvv.sub(offset.mul(0.017).div(asp)), vec2(0.001), vec2(0.999));
       }
       // ---- Heat haze: shimmering exhaust refraction behind player AND nearest rival pods (pure UV offset, 0 extra taps, 0 branches!) ----
       if (lensOn) {
@@ -423,7 +417,10 @@ export class PostFX {
         }
         g = g.add(fl.mul(I));
       }
-      if (dropM) g = g.mul(mix(vec3(1.0, 1.0, 1.0), vec3(rainTintU).mul(1.1), dropM)); // a drop is 10 % brighter – and takes the colour of the rain
+      if (dropM) {
+        const tint = mix(vec3(1), vec3(rainTintU), float(0.48));
+        g = g.mul(mix(vec3(1), tint.mul(0.966), dropM)).add(tint.mul(rim));
+      }
       g = g.mul(oneMinus(pow(r.mul(1.2), 2.6).mul(vignette * 0.7)));
       return vec4(max(min(g.add(vec3(1.0, 0.9, 0.8).mul(u.flash)), vec3(12.0)), vec3(0.0)), 1.0);
     })();

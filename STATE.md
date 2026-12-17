@@ -10,6 +10,12 @@ Nach Reset nur die Spitze von `_Codex-05` laden. Zuerst diese Sicherungen und `H
 
 ## Sicherungen Codex-05
 
+### Methanregen und Linsenspritzer
+
+- Wiederaufnahme `3dfd032` von GitHub bestaetigt. Neben dem bereits korrigierten Methanfilm gab es ein Bildschirmraster: je ein Tropfen in einer Zelle und 30 feste Strahlen im Fahrtwind. `visor.ts` erzeugt beim ersten Bedarf zwei wiederverwendete, mip-gefilterte Brechungsfelder mit unregelmaessigen Tropfen, kleineren Satelliten und auslaufenden Spuren. Der vorhandene Kamera-Pass liest sie nach Alter, Schwerkraft und Fahrtwind. Der Fahrtkorridor bleibt besser erkennbar. Die Kamera behaelt ihre Gischt, den gruenen Methanton, Tunnelausblendung und den Schalter fuer Linseneffekte. Kein neuer Vollbildpass oder Upload pro Frame.
+- Vorher/Nachher bei `chase_952_0_10` auf dem Methan-Derby, Gewitter, WebGL2, je gegen dasselbe Bild ohne Visierregen. Normierter Rasteranteil bei 10,8 Perioden je Bildhoehe (Fenster +/- 0,25): horizontal 0,409 auf 0,090, vertikal 0,451 auf 0,063. Anteil merklich veraenderter Pixel 4,14 auf 5,83 Prozent. Die Tropfen wurden also nicht einfach entfernt. `chase_952_0_125` und WebGPU mit Nautil IX bei 135 m/s unter Boost ohne Shaderfehler.
+- Neue Linsenprobe, alle sechs `lens:`-Checks, Typpruefung, Harness-Build und `git diff --check` gruen. Als Naechstes: Hangar- und Rennfeldkontrolle, letzte Integrationschecks, beide Builds, Doku und finaler Push.
+
 ### Kontrolllauf ab `d998def`
 
 - Die gelieferte Arbeitskopie ohne `.git` war mit `57e21e0` identisch. Im Projektstamm die Historie und den aktuellen Arbeitszweig `_Codex-05` von GitHub wiederhergestellt. `git ls-remote` bestaetigt `d998def`. Keine lokalen Quelldateien verworfen, keine Aenderungen am Sammelzweig oder `arena`. `HANDOFF.md`, `STATE.md` und Fachregeln gelesen.

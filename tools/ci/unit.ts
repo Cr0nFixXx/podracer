@@ -67,6 +67,7 @@ import { addFlyers, flyerSpots } from '../../src/game/flyers';
 import * as GPU3 from 'three/webgpu';
 import { setupSunShadow, CSM_FAR, CSM_SPLIT, SH_BACK, SH_BOX } from '../../src/game/sunShadow';
 import { RaceLights } from '../../src/game/raceLights';
+import { visorTile } from '../../src/game/visor';
 
 let failed = 0, passed = 0;
 const ONLY = process.env.ONLY;
@@ -2593,6 +2594,35 @@ test('alarm: a held boost on the plain deck – the alarm starts at least 0.6 s 
 });
 
 // ---- drops on the lens from spray (2026-11-23, user: „Wasserspritzer auf der Linse auch bei Fahrten über Wasser/Pfützen, wenn es nicht regnet") ----
+test('lens: the visor has scattered, filtered beads and wet trails rather than a periodic screen grid', () => {
+  for (const moving of [false, true]) {
+    const map = visorTile(moving);
+    ok(visorTile(moving) === map && map.generateMipmaps, 'reuse the filtered drop field');
+    eq([map.wrapS, map.wrapT], [THREE.RepeatWrapping, THREE.RepeatWrapping]);
+    const { width, height } = map.image;
+    const data = map.image.data!;
+    const rows = new Float64Array(height), cols = new Float64Array(width);
+    let coverage = 0, tilted = 0;
+    for (let y=0, k=0; y<height; y++) for (let x=0; x<width; x++, k+=4) {
+      const alpha = data[k+2] / 255;
+      if (!alpha) continue;
+      rows[y] += alpha; cols[x] += alpha; coverage += alpha;
+      if (Math.abs(data[k]-128) + Math.abs(data[k+1]-128) > 15) tilted++;
+    }
+    const wet = coverage/(width*height);
+    ok(wet > 0.02 && wet < 0.18 && tilted > 0.36*coverage, `drop coverage/refraction ${wet}, ${tilted}`);
+    // The former grid had a strong peak at 10.8 cycles per viewport height.
+    for (const line of [rows, cols]) for (let period=1; period<=2; period++) {
+      let re = 0, im = 0;
+      for (let i=0; i<line.length; i++) {
+        const phase = i*2*Math.PI*10.8*period*1.2/height;
+        re += line[i]*Math.cos(phase); im += line[i]*Math.sin(phase);
+      }
+      const peak = Math.hypot(re, im)/coverage;
+      ok(peak < 0.2, `regular droplet pattern ${peak}`);
+    }
+  }
+});
 test('lens: every lake but lava (and the frozen lake) throws drops at the lens; solid ground never does', () => {
   const wet = SURFACES.filter(splashes).map(s => s.id).sort();
   eq(wet.join(','), ['methane', 'mirror', 'swamp', 'water'].sort().join(','), 'surfaces that splash –');
