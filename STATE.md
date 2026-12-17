@@ -10,6 +10,12 @@ Nach Reset nur die Spitze von `_Codex-05` laden. Zuerst diese Sicherungen und `H
 
 ## Sicherungen Codex-05
 
+### Abgleich der Rennfassung `78c6f16`
+
+- Projektlieferung ohne Git-Daten vor dem Wechsel gegen `57e21e0` verglichen. Der Baum war unveraendert. PR #9 liegt in `e025ec4`, die eigene Arbeit bis `78c6f16` in `_Codex-05`. Diesen Zweig im Projektstamm wiederhergestellt und mit `git ls-remote` bestaetigt. Keine Aenderungen auf `arena` oder dem Sammelzweig.
+- `HANDOFF.md`, die Sicherungen und Fachregeln gelesen. `npm run check` erfolgreich: TypeScript, 327 Unit-Checks, Audit aller 22 Racer, 17 Strecken und Relay (HTTP 200). `npm run harness:build` bestanden. Die Codeaenderungen aus den vorigen Sicherungen sind vorhanden.
+- Noch zu pruefen: Fernwirkungen mit mehreren Gegnern, beleuchteter Tunnel und beide Oovo-Kurse auf dem aktuellen Stand. Danach beide Produktionsbuilds, Dokumentation, letzter Commit und SHA-Vergleich.
+
 ### Spinnerauswahl und Fahrproben
 
 - `2826ccf` auf GitHub bestaetigt. Die sechs Spinner standen im Reiter Lack bislang als reine Beschriftungen, und der Einlass-Fokus war nur im Reiter Teile aktiv. Jetzt haben die fuenf Texturen eine Miniatur aus derselben Musterfunktion wie das 3D-Material. Bei Auswahl zeigt die Kamera die echte bewegte Achse aus der Naehe. Nah- und Gesamtansicht sind umschaltbar; der Pilot hat weiterhin seine eigene Nahansicht.
