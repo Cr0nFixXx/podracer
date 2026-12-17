@@ -10,6 +10,13 @@ Nach Reset nur die Spitze von `_Codex-05` laden. Zuerst diese Sicherungen und `H
 
 ## Sicherungen Codex-05
 
+### Letzte Fahrproben der wiederhergestellten Fassung
+
+- Sicherung `3bb42db` auf GitHub bestaetigt. Stichproben der Spielfassung `17fbe56` im frisch gebauten Harness (Chromium, Softwareadapter, 800 x 450, Renderfaktor 0,77). Alle vier Szenen ohne Shader- oder Browserfehler.
+- Duenenpass-Sprint, WebGL2, GPT-01: von der Hauptstrecke `p5199_0_4_40` und im Abzweig `p24_0_4_55_2_0_1` freie Einfahrt, gestaffelte Leuchtboegen und keine den Weg versperrende Mesa. Methan-Derby, WebGL2, Quadra Lumber: Gewitter bei Nacht mit Linsentropfen, vier Geradeaustafeln, keine Palmrosetten.
+- Aquilaris, WebGPU, Nautil IX, drei Gegner, Gewitter: 136 m/s, Druck 0,995, vier Geradeaustafeln, grobes Feld mit 256 x 256 Zellen, beide lokalen Schattenkarten 512 x 512. Entferntester Pod 147 m von der Kamera. Oovo-IV-Gefaengnis, WebGPU: elf Asteroiden, sechs Stations- und neun Wrackinstanzen in der Szene, nicht zugleich im Sichtfeld.
+- Die Wiederholung bestaetigt den dokumentierten Stand. Keine weiteren Codeaenderungen erforderlich. Abschlussbericht und Fachregeln aktualisieren und mit finalem SHA-Abgleich pushen.
+
 ### Abschlussabgleich nach Reset bei `82ef252`
 
 - Lokale Arbeitskopie ohne Git-Metadaten gegen den vorherigen Stand `57e21e0` geprueft, keine ungesicherten Aenderungen. Den neueren, auf GitHub bestaetigten Arbeitszweig `_Codex-05` mit PR #9 in den Projektstamm uebernommen. Seine Quellen sind identisch mit Code-Commit `17fbe56`. Weder den Sammelzweig noch `arena` veraendert. HANDOFF, Sicherungen und Fachregeln gelesen.
