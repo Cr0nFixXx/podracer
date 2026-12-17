@@ -6,6 +6,12 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
 ## Auftrag: Rennfeld, Antriebe, Wetter und Mondstrecken
 
+### Rendererproben der Freigabefassung
+
+- GitHub bestaetigt `5e54dad`. Der Spielcode ist unveraendert seit `343bd91`. Neu gebauter Harness, 800 x 450, Renderfaktor 0,77, Shaderdetail 2, Oberflaechendynamik Fein. Keine Fehler auf den beiden Software-Backends.
+- Aquilaris, WebGPU, Quadra im Gewitter mit zwei Gegnern (`lead=98`): 133 m/s, Druck 0,995. Wieder 67 aktive Schaumabfragen jenseits 110 m, Abgas und Gischt bis 209 m, Fernfeld 256 x 256 und zwei lokale Schattenkarten 512 x 512. Methan-Derby bei Nacht im Gewitter, Nautil IX, WebGL2: keine Palmrosetten, vier Geradeaustafeln, kein sichtbares regelmaessiges Tropfenraster.
+- Alle Code- und Testschritte fertig. Ausstehend: Abschlussdoku mit exakten Build- und Testdaten, GitHub-Endabgleich. Kein Hardware-Benchmark.
+
 ### Produktionspruefung `343bd91`
 
 - GitHub bestaetigt `343bd91`. `npm run build:web` (89 Dateien, 20 059 220 Bytes), `npm run build` (`dist/index.html`, 25 939 384 Bytes), `npm run harness:build` und `npm run check` bestanden. Typen, 336 Unit-Checks, alle 22 Racer-Audits, 17 Strecken und Relay mit HTTP 200 gruen.
