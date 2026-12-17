@@ -90,7 +90,8 @@ export const ALT_GRADE = 0.12, ALT_SEP = 30, ALT_END = 30, MINE_ROOF = 21, TUBE_
 /** A boulder drifting in a zero-G tube (2026-11-23, user decision: a few, every 150–200 m, slow). It swings about a fixed point of the
  *  tube's cross-section: `lat` / `h` = that point (metres beside / above the axis at sample `idx` of the main path), `ax` / `ah` =
  *  how far it swings, `wx` / `wh` = angular speeds (rad/s), `px` / `ph` = phases. `y0` = height of the axis there. Where it is: `zgRockAt`. */
-export interface ZgRock { idx: number; lat: number; h: number; r: number; ax: number; ah: number; wx: number; wh: number; px: number; ph: number; y0: number; seed: number }
+export const ASTEROID_SHAPES = 4;
+export interface ZgRock { idx: number; lat: number; h: number; r: number; ax: number; ah: number; wx: number; wh: number; px: number; ph: number; y0: number; seed: number; shape: number }
 /** Periodic eruption zone (methane geyser / lava vent). state: 0 idle, 0.5 warning, 1 erupting (set by Game). */
 export interface Hazard { idx: number; lat: number; r: number; x: number; y: number; z: number; period: number; phase: number; duty: number; state: number; }
 
@@ -1396,14 +1397,14 @@ function buildZgRocks(def: TrackDef, main: Path): ZgRock[] {
     if (on && a < 0) a = i;
     if (!on && a >= 0) {
       for (let k = a + 40 + Math.floor(rnd(a, 0) * 12); k <= i - 1 - 40; k += 75 + Math.floor(rnd(k, 1) * 26)) {
-        const s = S[k], R = s.hw + 1.4, r = 1.6 + rnd(k, 2) * 1.4;
+        const s = S[k], R = s.hw + 1.4, r = 2.56 + rnd(k, 2) * 1.98;
         const ang = rnd(k, 3) * Math.PI * 2, d0 = Math.min(9, R * 0.3) * Math.sqrt(rnd(k, 4)); // its resting point: within 9 m of the axis
-        const ax = 2.5 + rnd(k, 5) * 2.5, ah = 1.5 + rnd(k, 6) * 2, room = Math.max(0, R - r - 1.5 - d0);
+        const ax = 3.15 + rnd(k, 5) * 2.27, ah = 1.8 + rnd(k, 6) * 1.98, room = Math.max(0, R - r - 2.3 - d0);
         const f = Math.min(1, room / Math.hypot(ax, ah)); // (a narrow tube: it swings less)
         const crown = 0.2 + 0.08; // frameAt's road surface on the centre line
         // (2026-11-25: never into the deck – the axis is only ZG_AXIS above the road; the lowest point of a boulder stays 1.2 m above it)
-        const h0 = Math.max(Math.sin(ang) * d0, -ZG_AXIS + r + 1.2 + ah * f);
-        out.push({ idx: k, lat: Math.cos(ang) * d0, h: h0, r, ax: ax * f, ah: ah * f, wx: 0.22 + rnd(k, 7) * 0.18, wh: 0.22 + rnd(k, 8) * 0.18, px: rnd(k, 9) * 6.283, ph: rnd(k, 10) * 6.283, y0: s.y + s.ramp + crown + ZG_AXIS, seed: Math.floor(rnd(k, 11) * 1000) });
+        const h0 = Math.max(Math.sin(ang) * d0, -ZG_AXIS + r + 1.65 + ah * f);
+        out.push({ idx: k, lat: Math.cos(ang) * d0, h: h0, r, ax: ax * f, ah: ah * f, wx: 0.22 + rnd(k, 7) * 0.151, wh: 0.22 + rnd(k, 8) * 0.155, px: rnd(k, 9) * 6.283, ph: rnd(k, 10) * 6.283, y0: s.y + s.ramp + crown + ZG_AXIS, seed: Math.floor(rnd(k, 11) * 1000), shape: out.length % ASTEROID_SHAPES });
       }
       a = -1;
     }
@@ -1412,8 +1413,13 @@ function buildZgRocks(def: TrackDef, main: Path): ZgRock[] {
 }
 /** Where a boulder of a zero-G tube is at `time`: world position, and its offset from the axis (metres beside / above it). */
 export function zgRockAt(td: TrackData, k: ZgRock, time: number) {
-  const s = td.main.samples[k.idx], lat = k.lat + k.ax * Math.sin(k.wx * time + k.px), h = k.h + k.ah * Math.sin(k.wh * time + k.ph);
-  return { x: s.x + s.rx * lat, y: k.y0 + h, z: s.z + s.rz * lat, lat, h };
+  // Coupled, bounded harmonics. Use race time, not incremental mesh offsets:
+  // a rival predicting an arrival must see the same orbit as the collision test.
+  const s = td.main.samples[k.idx], a = k.wx*time+k.px, b = k.wh*time+k.ph;
+  const lat = k.lat + k.ax * (0.82*Math.sin(a) + 0.18*Math.cos(a + b));
+  const h = k.h + k.ah * (0.8*Math.sin(b) + 0.2*Math.sin(1.64*a - k.ph));
+  const along = Math.min(1.72, k.ax*0.36) * Math.sin(0.63*b - k.px);
+  return { x: s.x + s.rx * lat + s.tx * along, y: k.y0 + h, z: s.z + s.rz * lat + s.tz * along, lat, h, along };
 }
 
 /** Fast exact rendered road-surface elevation under any world point `(x, z)` (used for 5-point pod ground collision). */

@@ -8,7 +8,7 @@ import { bedHeight, canScatter, gritTile } from '../../src/game/roadBed';
 import { computeTexture } from '../../src/game/texCore';
 import { packedPhotoKey, registerPbr } from '../../src/game/pbrTex';
 import { starAtlas } from '../../src/game/sky';
-import { emergentTree, fanPalmGeometry, hasFanPalms, jungleTreeGeometry, mesaGeometry, outcropGeometry } from '../../src/game/decorGeo';
+import { asteroidGeometry, emergentTree, fanPalmGeometry, hasFanPalms, jungleTreeGeometry, mesaGeometry, outcropGeometry } from '../../src/game/decorGeo';
 import { softSkin } from '../../src/game/softSkin';
 import { pilotMotion } from '../../src/game/pilotMotion';
 import { RotorClock, shaftAdvance, spinnerMap, servoTarget, SPINNER_LOOKS } from '../../src/game/rotor';
@@ -3237,6 +3237,19 @@ test('zerog: the pod cannot dive through the deck of a tube – held down it set
   }
   for (const id of ['oovo', 'executioner']) { const td = trackOf(id); for (const r of td.zgRocks) for (let t = 0; t <= 60; t += 0.5) { const q = zgRockAt(td, r, t), deck = frameAt(td.main, r.idx, q.x, q.z).groundY; ok(q.y - r.r >= deck + 0.5, `${id}: the boulder at sample ${r.idx} hangs ${(q.y - r.r - deck).toFixed(1)} m above the deck at ${t} s – it must float clear of it`); } }
 });
+test('zerog: every asteroid profile has a distinct silhouette inside its physical radius', () => {
+  const sizes = new Set<string>();
+  for (const shape of new Set(trackOf('oovo').zgRocks.map(r => r.shape))) {
+    const rock = asteroidGeometry(shape), pos = rock.attributes.position;
+    const v = new THREE.Vector3(); let radius = 0;
+    for (let i = 0; i < pos.count; i++) radius = Math.max(radius, v.fromBufferAttribute(pos, i).length());
+    ok(Math.abs(radius - 1) < 1e-5, `profile ${shape} radius ${radius}`);
+    rock.computeBoundingBox();
+    sizes.add(rock.boundingBox!.getSize(v).toArray().map(n => n.toFixed(1)).join('/'));
+    rock.dispose();
+  }
+  eq(sizes.size, 4, 'unique asteroid bounds');
+});
 test('zerog: every tube has a few boulders, 150–200 m apart, drifting slowly and never through the wall', () => {
   for (const id of ['oovo', 'executioner']) {
     const td = trackOf(id), S = td.main.samples; ok(td.zgRocks.length > 0, `${id}: no boulders`);
@@ -3245,11 +3258,14 @@ test('zerog: every tube has a few boulders, 150–200 m apart, drifting slowly a
       ok(rocks.length >= Math.floor((len - 300) / 200) && rocks.length <= Math.ceil(len / 150), `${id} tube ${w} (${len} m): ${rocks.length} boulders`);
       for (let k = 1; k < rocks.length; k++) { const d = (rocks[k].idx - rocks[k - 1].idx) * DS; ok(d >= 150 && d <= 200, `${id} tube ${w}: ${d} m between two boulders – expected 150 … 200`); }
       ok(rocks[0].idx - z.a >= 40 && z.b - rocks[rocks.length - 1].idx >= 40, `${id} tube ${w}: a boulder within 80 m of the tube's end`);
+      ok(rocks.some(r => r.r > 3.2), `${id}: tube ${w} has no large asteroids`);
+      ok(new Set(rocks.map(r => r.shape)).size >= 3, `${id}: repeated asteroid profile`);
       for (const r of rocks) {
-        ok(r.r >= 1.5 && r.r <= 3.2, `${id}: boulder radius ${r.r}`);
+        ok(r.r >= 2.5 && r.r <= 4.6, `${id}: boulder radius ${r.r}`);
         const R = S[r.idx].hw + 1.4; let vmax = 0, prev = zgRockAt(td, r, 0);
         for (let t = 0.25; t <= 60; t += 0.25) {
-          const q = zgRockAt(td, r, t); vmax = Math.max(vmax, Math.hypot(q.lat - prev.lat, q.h - prev.h) / 0.25); prev = q;
+          const q = zgRockAt(td, r, t); vmax = Math.max(vmax, Math.hypot(q.x - prev.x, q.y - prev.y, q.z - prev.z) / 0.25); prev = q;
+          ok(Math.abs(q.along) <= 1.8, 'asteroid left its assigned station');
           ok(Math.hypot(q.lat, q.h) + r.r < R - 0.5, `${id}: the boulder at sample ${r.idx} reaches the tube wall at ${t} s (${Math.hypot(q.lat, q.h).toFixed(1)} m + ${r.r} m of ${R.toFixed(1)} m)`);
           ok(Math.abs(q.y - (frameAt(td.main, r.idx, S[r.idx].x, S[r.idx].z).groundY + ZG_AXIS + q.h)) < 0.5, 'the boulder\'s world height does not match its offset from the axis');
         }

@@ -133,6 +133,41 @@ export function outcropGeometry(region: string, seed: number, far = false) {
   return geo;
 }
 
+/** Free-floating basalt: shard, contact binary, plate, brecciated block.
+ * The physics radius is the enclosing sphere, including the broken lips. */
+export function asteroidGeometry(shape: number) {
+  const g = new THREE.IcosahedronGeometry(1, 7);
+  const p = g.attributes.position, colors = new Float32Array(p.count*3);
+  const phase = 7.3*shape;
+  let radius = 0;
+  for (let i=0; i<p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const seam = n3(2.7*x, 2.7*y+phase, 2.7*z);
+    const grain = n3(8*x+phase,8*y,8*z);
+    const vein = 1 - sstep(0.01, 0.085, Math.abs(seam-0.44));
+    const crust = 0.87 + 0.18*seam + 0.12*grain - 0.081*vein;
+    let a=x, b=y, c=z;
+    if (shape === 0) {
+      a *= 1.18; b *= 0.83 - 0.24*x; c = 0.72*z + 0.13*y;
+    } else if (shape === 1) {
+      const neck = 0.58 + 0.41*sstep(0,0.49,Math.abs(x+0.11));
+      b = y*neck + 0.18*x; c *= neck;
+    } else if (shape === 2) {
+      b = Math.min(0.45 - x*0.21, Math.max(-0.53, y*0.74)); c = z*0.9 + 0.11*x;
+    } else {
+      a = Math.min(0.72 + y*0.21, x); b = Math.max(-0.68 - z*0.18, y); c = Math.min(z, 0.65 - x*0.26);
+    }
+    p.setXYZ(i,a*crust,b*crust,c*crust);
+    radius = Math.max(radius,Math.hypot(a,b,c)*crust);
+    const shade = 0.32 + 0.34*grain + 0.22*seam;
+    colors.set([shade + vein*0.36, shade*0.94 + vein*0.12, shade*0.91], i*3);
+  }
+  g.setAttribute('color',new THREE.BufferAttribute(colors,3));
+  g.scale(1/radius,1/radius,1/radius);
+  g.computeVertexNormals();
+  return g;
+}
+
 /** Fractured boulder: domain-warped noise body, sliced by random cleavage planes (crisp flat facets), bedding ledges, settled flat base. */
 export function rockGeometry(detail: number, seed: number, stretch = 1): THREE.BufferGeometry {
   const g = new THREE.IcosahedronGeometry(1, detail);

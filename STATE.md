@@ -10,6 +10,12 @@ Nach Reset nur die Spitze von `_Codex-05` laden. Zuerst diese Sicherungen und `H
 
 ## Sicherungen Codex-05
 
+### Oovo IV: Himmel und Asteroiden
+
+- `4a5dc8b` auf GitHub bestaetigt. Der Eingangslauf hat einschliesslich 17 Strecken und Relay (HTTP 200) bestanden. Die flache zusaetzliche Scheibe samt Strichen im Himmel ist entfernt. Der beleuchtete Ringplanet in `world.ts` bleibt erhalten.
+- Vier Asteroidenformen mit Bruchflaechen und Erzadern, unterschiedlichem Taumeln und Drift auf drei Achsen. Das Gefaengnis hat elf, der Henker-Sprint neun Brocken, Radien gemessen 2,60 bis 4,31 m. Renderer, Kollision und KI nutzen `zgRockAt` mit Rennzeit. Die Aufteilung in vier instanzierte Gruppen aendert weder die Anzahl noch die Startabstaende.
+- Neue Groessenprobe schlug zunaechst in Roehre 0 fehl. Jetzt neun `zerog:`-Tests inklusive Modellradius, Deckabstand, Seitenwand und KI, Typpruefung und Harness gruen. WebGL2 Aufnahmen 455/464 und WebGPU 551/1050 ohne Shaderfehler. Weiter: Krater, Stationen und Wracks.
+
 ### Abgleich mit `d67d6f2`
 
 - Das gelieferte Projekt ohne Git-Daten entsprach `57e21e0`. Unveraenderten Inhalt vor dem Wechsel geprueft, den eigenen Folgebranch `_Codex-05` im Root wiederhergestellt und entfernte Spitze `d67d6f2` bestaetigt. `HANDOFF.md`, Fachregeln und Sicherungen gelesen. Nichts in den Sammelzweig oder `arena` uebertragen.
