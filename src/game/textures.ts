@@ -4,8 +4,8 @@ import { capillaryTile, crustTile } from './liquidDetail';
 import { gritTile } from './roadBed';
 import { stampImpacts } from './impacts';
 import { TileNoise, aeolianWave, blur, clamp01, computeTexture, sstep, type TexBytes } from './texCore';
-import { texGet, texPut } from './texStore';
-import { applyPhotoDetail, hasPhotoFor, photosReady } from './photoTex';
+import { texGet, texPut, textureFingerprint } from './texStore';
+import { applyPhotoDetail, photoDetailSuffix, photosReady } from './photoTex';
 import { hasPbr, packedPhotoKey, pbrBytes } from './pbrTex';
 
 export interface TexSet {
@@ -38,11 +38,9 @@ export function beginTextureEpoch() {
     usedIn.delete(k);
   }
 }
-const texKey = (kind: TexKind, palette: string[], size: number, seed: number, emissive?: string) => `${kind}|${palette.join(',')}|${size}|${seed}|${emissive ?? ''}`;
-function wrap(b: TexBytes, size: number, aniso: number, kind?: TexKind): TexSet {
-  let map = b.map, nrm = b.nrm;
-  if (kind && hasPhotoFor(kind)) { map = b.map.slice(); nrm = b.nrm.slice(); applyPhotoDetail(kind, size, map, nrm); } // copies: the originals go to the persistent cache
-  const set: TexSet = { map: toTex(map, size, true, aniso), normalMap: toTex(nrm, size, false, aniso), rhMap: toTex(b.rh, b.rh.length === 4 ? 1 : size, false, aniso) }; // (photo sets carry a 1×1 rh – no material reads it)
+const texKey = (kind: TexKind, palette: string[], size: number, seed: number, emissive?: string) => `${kind}|${palette.join(',')}|${size}|${seed}|${emissive ?? ''}${photoDetailSuffix(kind)}`;
+function wrap(b: TexBytes, size: number, aniso: number): TexSet {
+  const set: TexSet = { map: toTex(b.map, size, true, aniso), normalMap: toTex(b.nrm, size, false, aniso), rhMap: toTex(b.rh, b.rh.length === 4 ? 1 : size, false, aniso) }; // (photo sets carry a 1×1 rh – no material reads it)
   if (b.em) set.emissiveMap = toTex(b.em, size, true, aniso);
   return set;
 }
@@ -51,7 +49,9 @@ function wrap(b: TexBytes, size: number, aniso: number, kind?: TexKind): TexSet 
 export function generateTexture(kind: TexKind, palette: string[], size: number, seed: number, aniso = 8, emissiveColor?: string): TexSet {
   const key = texKey(kind, palette, size, seed, emissiveColor); touch(key);
   const c = cache.get(key); if (c) return c;
-  const set = wrap(computeTexture(kind, palette, size, seed, emissiveColor), size, aniso, kind);
+  const bytes = computeTexture(kind, palette, size, seed, emissiveColor);
+  applyPhotoDetail(kind, size, bytes.map, bytes.nrm);
+  const set = wrap(bytes, size, aniso);
   cache.set(key, set);
   return set;
 }
@@ -70,7 +70,7 @@ export function setTextureCacheEnabled(on: boolean) { storeOn = on; }
 /** The cache key carries a hash of the synthesis code itself – any change to texCore.ts invalidates old entries automatically. */
 let codeHash = '';
 function storeKey(k: string) {
-  if (!codeHash) { const src = computeTexture.toString() + TileNoise.toString() + blur.toString() + aeolianWave.toString(); let h = 2166136261; for (let i = 0; i < src.length; i++) { h ^= src.charCodeAt(i); h = Math.imul(h, 16777619); } codeHash = (h >>> 0).toString(36); }
+  codeHash ||= textureFingerprint(computeTexture.toString(), TileNoise.toString(), blur.toString(), aeolianWave.toString());
   return codeHash + '|' + k;
 }
 
@@ -85,7 +85,7 @@ export function generateTextures(specs: TexSpec[], aniso: number): Promise<TexSe
   return p;
 }
 async function runTextures(specs: TexSpec[], aniso: number): Promise<TexSet[]> {
-  await photosReady(); // photo detail is applied when a set is wrapped into GPU textures
+  await photosReady(); // the successfully loaded detail layers determine the final keys
   const t0 = performance.now();
   const keys = specs.map(specKey); keys.forEach(touch);
   const todo: number[] = []; const seen = new Set<string>();
@@ -102,7 +102,7 @@ async function runTextures(specs: TexSpec[], aniso: number): Promise<TexSet[]> {
       const photo = hasPbr(sp.photo), size = photo ? Math.min(sp.size, 1024) : sp.size;
       if (!b || b.map.length !== size*size*4 || b.nrm.length !== b.map.length ||
           (b.em && b.em.length !== b.map.length) || (b.rh.length !== 4 && b.rh.length !== b.map.length)) continue;
-      cache.set(keys[i], wrap(b, size, aniso, photo ? undefined : sp.kind));
+      cache.set(keys[i], wrap(b, size, aniso));
       todo.splice(q, 1); textureStats.cached++;
     }
   }
@@ -115,7 +115,10 @@ async function runTextures(specs: TexSpec[], aniso: number): Promise<TexSet[]> {
   }
   // 2) synthesise the rest: worker pool, or the calling thread as fallback
   const generated = (i: number, bytes: TexBytes) => {
-    cache.set(keys[i], wrap(bytes, specs[i].size, aniso, specs[i].kind));
+    // Only fresh worker/synthesis buffers are mutable. Store the finished maps,
+    // not the base that would require two copies and a per-pixel pass on reload.
+    applyPhotoDetail(specs[i].kind, specs[i].size, bytes.map, bytes.nrm);
+    cache.set(keys[i], wrap(bytes, specs[i].size, aniso));
     // A network failure must never replace a photo in the persistent store.
     if (!hasPbr(specs[i].photo)) fresh.push([diskKey(i), bytes]);
   };

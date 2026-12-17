@@ -2,6 +2,15 @@
 // Two stores: `sets` (key → byte maps) and `meta` (key → time + size) so pruning never has to load the big arrays.
 import type { TexBytes } from './texCore';
 
+/** Keep inlined image data and shader/synthesis sources out of IndexedDB keys. */
+export function textureFingerprint(...parts: string[]) {
+  let hash = 2166136261;
+  for (const part of parts) {
+    for (let i = 0; i < part.length; i++) hash = Math.imul(hash ^ part.charCodeAt(i), 16777619);
+  }
+  return (hash >>> 0).toString(36);
+}
+
 const DB = 'podracer-textures', SETS = 'sets', META = 'meta', MAX_BYTES = 420 * 1024 * 1024;
 let dbP: Promise<IDBDatabase | null> | null = null;
 function open(): Promise<IDBDatabase | null> {

@@ -8,6 +8,7 @@ import { bedHeight, canScatter, forkSoil, gritTile } from '../../src/game/roadBe
 import { DustFront } from '../../src/game/dustFront';
 import { computeTexture } from '../../src/game/texCore';
 import { packedPhotoKey, registerPbr } from '../../src/game/pbrTex';
+import { photoDetailSuffix } from '../../src/game/photoTex';
 import { starAtlas } from '../../src/game/sky';
 import { asteroidGeometry, emergentTree, fanPalmGeometry, hasFanPalms, jungleTreeGeometry, mesaGeometry, outcropGeometry } from '../../src/game/decorGeo';
 import { softSkin } from '../../src/game/softSkin';
@@ -1133,6 +1134,16 @@ test('curve lights: both directions face approaching traffic, outside the racing
   eq(turnGuides(trackOf('boonta'), () => false).length, 0, 'blocked by neighbouring route');
 });
 
+test('packed photos: a baked detail layer cannot alias a raw tile or a different image or strength', () => {
+  const sources = new Map<string, string>();
+  eq(photoDetailSuffix('sand', sources), '', 'missing detail must use the procedural key');
+  sources.set('rock', 'version1');
+  const a = photoDetailSuffix('rock', sources);
+  ok(a && a !== photoDetailSuffix('basalt', sources), 'same photo, different strength');
+  sources.set('rock', 'version2');
+  ok(a !== photoDetailSuffix('rock', sources), 'image change left the old key valid');
+  eq(photoDetailSuffix('ice', sources), '', 'unrelated surfaces must keep their key');
+});
 test('packed photos: keys distinguish image revisions, grades and output sizes without retaining embedded URLs', () => {
   const palette = ['#012345', '#456789', '#abcdef'];
   const photo = { c: 'A'.repeat(4096), n: 'n', p: 'p' };

@@ -5,6 +5,7 @@
 // colour variation, but its average colour becomes the palette's mid tone (so Tatooine rock stays warm and Ando Prime ice stays blue).
 // Browser only (canvas). Without registered sets (node CI, `?nophoto`) the procedural kind of the request is used instead.
 import type { TexBytes } from './texCore';
+import { textureFingerprint } from './texStore';
 
 export interface PbrUrls { c: string; n: string; p: string; e?: string }
 const sets = new Map<string, PbrUrls>();
@@ -21,11 +22,7 @@ export function packedPhotoKey(name: string, size: number, palette: string[], gr
   if (!source) return null;
   let hash = signatures.get(name);
   if (!hash) {
-    let value = 2166136261;
-    for (const text of [pbrBytes.toString(), source.c, source.n, source.p, source.e ?? '']) {
-      for (let j = 0; j < text.length; j++) value = Math.imul(value ^ text.charCodeAt(j), 16777619);
-    }
-    hash = (value >>> 0).toString(36);
+    hash = textureFingerprint(pbrBytes.toString(), source.c, source.n, source.p, source.e ?? '');
     signatures.set(name, hash);
   }
   return `pbr-v1|${name}|${hash}|${Math.min(1024, size)}|${palette.join(',')}|${grade}`;

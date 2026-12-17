@@ -10,6 +10,13 @@ Nach Reset nur die Spitze von `_Codex-05` laden. Zuerst diese Sicherungen und `H
 
 ## Sicherungen Codex-05
 
+### Fertige Mischtexturen und erweiterte Stollenprobe
+
+- Vorherige Sicherung `75541d2` auf GitHub bestaetigt. Letzte Duenenpass-Abzweigung bei Geometrie 3, Detail 1,6: Eingang und Inneres mit Kamera auf 24/55/85 von Pfad 2 kontrolliert. Die rote Flaeche aus der Ferne ist die Kurvenaussenwand. 2666 Querstrahlen auf Hauptweg 5130 bis 5319 und ganzem Pfad 2: keine Mesa im Weg. Alle 30 Treffer liegen an den fuenf vorgesehenen Hindernissen (Samples 281, 404, 540, 751, 866; seitlich +/-6,5 m). Keine zusaetzliche Sperre an der Abzweigung.
+- Bei wiederholtem Start wurden Fotodetails auf prozeduralen Sets trotz Cache-Treffer erneut pixelweise eingemischt. Jetzt gehen die fertigen Farb-, Hoehen- und Normaldaten in IndexedDB. Ein kurzer Fingerabdruck aus Bild, Aufbereitungslogik und Staerke trennt sie von alten Karten und photolosen Ersatztexturen. Keine doppelten Kopien pro Neuberechnung.
+- Chromium, 512 px, Sand, Basalt, Schlamm und PBR-Kies, drei Warmstarts vor/nach: 119/112/119 ms gegen 44/44/56 ms. Vier Cache-Treffer pro Durchgang, zuvor drei Detaildurchlaeufe, jetzt null. Alle vier Pruefsummen ueber die vollstaendigen Farb- und Normalmaps identisch. Nur die Texturvorbereitung, keine Gesamt-Ladezeiten. Beide `packed photos:`-Checks, TypeScript und Diff-Check gruen.
+- Naechster Schritt: Produktionslauf auf diesem Stand, Hangar und Offline-Start, Abschlussdokumentation und finaler Push.
+
 ### Fahrprobe: Rennfeld, Licht und Mondkurse
 
 - `1deed7d` auf GitHub bestaetigt. Im kompilierten Harness bei 800 x 450 mit reduzierten Einstellungen geprueft. Boonta mit drei Gegnern und Boost unter WebGL2: Ausstoss und Staub bis 137 m gemessen. Zwei aktive lokale 512er Schattenkarten an den Antrieben, im Tunnel bei Sample 852 an den Deckenlampen etwa 22 m ueber dem Pod.
