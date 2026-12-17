@@ -10,6 +10,13 @@ Nach Reset nur die Spitze von `_Codex-05` laden. Zuerst diese Sicherungen und `H
 
 ## Sicherungen Codex-05
 
+### Fernstrahlen von hinten
+
+- Portalstand `37b423f` verifiziert. Das Ausblenden der Kegelspitze war von der Seite korrekt, erzeugte genau von hinten jedoch ein dunkles Zentrum. In kleinen Renderzielen konnten beide Duesen zwischen den Pixelmitten verschwinden.
+- `podAssembly.ts` speichert pro Auslass den radialen Versatz zur eigenen Achse im bestehenden Attribut. `distantExhaust` gibt zu kleinen Kegelraendern eine begrenzte Mindestabdeckung aus Sichtfeld, Tiefe und tatsaechlicher Viewporthoehe; die Spitze wird nicht verschoben. Von hinten wird der heisse Kern sichtbar, von der Seite bleibt das Ende weich. Keine zusaetzliche Geometrie, keine zusaetzlichen Draws und keine laengere Boostflamme. Die Ausfallmaske pro Motor und die Kopplung bleiben getrennt.
+- Der neue Test war zuerst am Aurora rot. Beide `exhaust:`-Pruefungen, Typen, Harness und Diff-Check gruen. Kontrollbilder (Aquilaris, 720 x 405, intern 547 px breit, 78 Grad): aktive gegen abgeschaltete Duesen bei 96 / 173 / 243 m in Fahrtrichtung unterschieden sich unter WebGL2 vor dem Filter in 14 / 16 / 0, danach in 22 / 46 / 23 Pixeln. WebGPU danach 23 / 48 / 23. Messung in getrennten Bildausschnitten bei unveraenderter Kamerapose, mindestens 12 Helligkeitsstufen in einem Kanal. Beide Renderer ohne Shaderfehler.
+- Naechster Schritt: letzte Funktions- und Bildproben, Produktionsbuilds, Gesamtlauf und Doku. Keine offenen Codepunkte aus dem Abgleich bei `e7a310a`.
+
 ### Duenenpass: Orientierung an der letzten Abzweigung
 
 - `6525491` auf GitHub bestaetigt. Die Mesa stand seit `5bfc970` nicht mehr im Weg. Mit Geometrie 3 und Detail 1,6 war die stark beleuchtete Kurvenaussenwand aus dem Anflug aber praktisch nicht vom Fels neben dem Portal zu unterscheiden. Nur der Stollen in der Mesa bekommt nun weniger Umgebungslicht, neun nach hinten gestaffelte Boegen, paarige Lichtleisten und sechs mit der Rennzeit laufende Wegweiser an der Aussenseite. Alle Stuetzen ausserhalb der Fahrbahnbreite. Keine neuen Kollisionskoerper oder Aenderungen am Streckenverlauf.

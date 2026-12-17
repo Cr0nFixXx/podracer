@@ -293,6 +293,16 @@ function buildOpponentFarGeo(def: PodDef, L: PodLayout) {
   }
   const built = pb.build();
   const out = { hull: built.get('hull')!, dark: built.get('dark')!, glow: built.get('glow')! };
+  // Pack the vector from each nozzle axis in the unused tag components. The
+  // shader can widen a subpixel rim without moving the tip, arc or intake.
+  const { position, aLiv, uv } = out.glow.attributes;
+  for (let i = 0; i < position.count; i++) {
+    const id = aLiv.getX(i);
+    if (id === 0 || uv.getY(i) === 1) continue;
+    const engine = L.engines[id - 1];
+    aLiv.setXYZ(i, id, position.getX(i) - engine.x, position.getY(i) - engine.y);
+  }
+  out.glow.boundingSphere!.radius += 1.08;
   oppFarCache.set(def.id, out);
   return out;
 }

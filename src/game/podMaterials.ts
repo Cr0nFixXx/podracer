@@ -8,7 +8,7 @@ import type { styleChoices } from './styleChoices';
 const TSL = TSLmod as any;
 const {
   userData: userDataN, floor: floorN, abs, attribute, clamp, cos, cross, dFdx, dFdy, dot, float, fract, fwidth, inverseSqrt, length,
-  materialColor, materialMetalness, materialRoughness, max, min, mix,
+  cameraProjectionMatrix, materialColor, materialMetalness, materialRoughness, max, min, mix, modelViewMatrix, viewportSize,
   normalView, normalViewGeometry, normalize, oneMinus, positionLocal, positionView, positionViewDirection, pow, select, sin, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4, vertexColor,
 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -187,12 +187,27 @@ let distantGlow: THREE.MeshBasicNodeMaterial | undefined;
 export function distantExhaust() {
   if (distantGlow) return distantGlow;
   const m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false });
-  const id = attribute('aLiv','vec3').x, jet = step(0.5,id), t = uv().y;
+  const tag = attribute('aLiv','vec3'), id = tag.x, jet = step(0.5,id), t = uv().y;
   const pressure = userDataN('power','float');
+  // At shallow viewing angles a 30 cm outlet can fall between pixel centres.
+  // Use the current render viewport (also correct for split views and SSR).
+  const depth = modelViewMatrix.mul(vec4(positionLocal, 1)).z.negate();
+  const pixel = depth.mul(2).div(max(1, viewportSize.y.mul(cameraProjectionMatrix.element(1).y)));
+  const radius = length(tag.yz);
+  const extra = clamp(pixel.mul(1.32).sub(radius), 0, 1.08);
+  m.positionNode = positionLocal.add(vec3(tag.yz.mul(extra.div(max(radius, 0.01))), 0));
+
+  // The point of a cone lies over the centre of the nozzle when seen from
+  // behind. Show a hot core there while retaining the side-on tail fade.
+  const axis = normalize(modelViewMatrix.mul(vec4(0,0,-1,0)).xyz);
+  const rear = smoothstep(0.78, 0.99, dot(axis, positionViewDirection));
+  const core = smoothstep(0.01, 0.54, t);
+  const density = mix(oneMinus(smoothstep(0.11,1,t)), core.mul(0.57).add(0.43), rear);
   const live = oneMinus(userDataN('lost','float').div(pow(2, max(0,id.sub(1)))).floor().mod(2));
   const flicker = sin(t.mul(15).sub(podSharedTime.mul(20)).add(id)).mul(0.11).add(0.89);
-  m.colorNode = mix(vertexColor(), vec3(1.25,1.17,1), jet.mul(oneMinus(t)).mul(0.7)).mul(pressure.mul(0.43).add(1));
-  m.opacityNode = mix(float(1),live.mul(flicker).mul(oneMinus(smoothstep(0.11,1,t))).mul(pressure),jet);
+  const white = mix(oneMinus(t).mul(0.7), core.mul(0.74), rear);
+  m.colorNode = mix(vertexColor(), vec3(1.25,1.17,1), jet.mul(white)).mul(pressure.mul(0.43).add(1));
+  m.opacityNode = mix(float(1),live.mul(flicker).mul(density).mul(pressure).clamp(),jet);
   m.forceSinglePass = true; m.userData.shared = true;
   return distantGlow = m;
 }

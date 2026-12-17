@@ -313,6 +313,29 @@ test('airfoils: thin tip, thicker root and unchanged structural housings', () =>
   ok(Math.abs(box.boundingBox!.max.z - 0.21) < 1e-5, 'load bearing duct narrowed');
   fin.dispose(); box.dispose();
 });
+test('exhaust: far jets keep a separate radial footprint per live nozzle without scaling the binder', () => {
+  for (const def of PODS) {
+    const a = assembleRival(def, 14, PILOTS.find(q => q.id === def.pilotId)!.head, def.colors);
+    const { position, aLiv: tag, uv } = a.far.glow.attributes;
+    const rims = new Set<number>(), tips = new Set<number>();
+    for (let j = 0; j < position.count; j++) {
+      const id = tag.getX(j), dx = tag.getY(j), dy = tag.getZ(j);
+      if (!id) {
+        ok(dx === 0 && dy === 0, `${def.id}: coupling or intake would expand`);
+        continue;
+      }
+      const engine = a.layout.engines[id - 1];
+      ok(!!engine, `${def.id}: invalid nozzle id ${id}`);
+      ok(Math.hypot(position.getX(j) - dx - engine.x, position.getY(j) - dy - engine.y) < 1e-5,
+        `${def.id}: exhaust ${id} no longer centred on its own nozzle`);
+      if (uv.getY(j) === 0 && Math.hypot(dx,dy) > 0.1) rims.add(id);
+      if (uv.getY(j) === 1 && Math.hypot(dx,dy) < 1e-5) tips.add(id);
+    }
+    eq([rims.size, tips.size], [a.layout.engines.length, a.layout.engines.length], `${def.id}: active jets`);
+    a.owned.forEach(g => g.dispose());
+  }
+});
+
 test('exhaust: world position and jet axis follow both stacked banks through pitch, roll and LOD changes', () => {
   const def = podById('bomquad');
   for (const a of [assembleHero(def, 28, 'dome'), assembleRival(def, 14, 'dome', def.colors)]) {
