@@ -10,6 +10,12 @@ Nach Reset nur die Spitze von `_Codex-05` laden. Zuerst diese Sicherungen und `H
 
 ## Sicherungen Codex-05
 
+### Fortsetzung der Mond- und Bodenrunde
+
+- Arbeitskopie ohne Git-Metadaten mit `57e21e0` verglichen, den neueren eigenen Zweig `_Codex-05` aus GitHub in den Projektstamm geholt und Remote-Spitze `fbddb1d` bestaetigt. `HANDOFF.md`, die Fachregeln und dieses Protokoll gelesen. Der Zweig enthaelt die unten gesicherten Korrekturen bis einschliesslich Flugverkehr. Keine Uebernahme aus einem fremden Zweig. `arena` bleibt unveraendert.
+- `npm run harness:build` und die 317 Unit-Checks des Ausgangsstands gruen. Ausgangsbilder fuer Oovo IV und den Duenenpass mit festem Seed vorbereitet. In Oovo ist die zweite Scheibe im Himmelsmaterial unabhaengig vom Ringplaneten aus `world.ts`; alle Asteroiden nutzen dasselbe Kugelmesh.
+- Offen: Asteroiden und Himmel, Krater und Mondstationen, aufbrechende Bodenboeen, plastischere Pisten und natuerliche Uebergaenge. Dann Kontrollfahrten, beide Builds und abschliessende Doku. Weiter nur auf `_Codex-05`.
+
 ### Luftverkehr
 
 - GitHub `eb548d6` bestaetigt. Das fliegende Segelschiff samt Modell entfernt, die Wasserfahrzeuge bleiben. Auf den Verkehrswelten hoechstens 24 Flugobjekte einschliesslich Zuschauerboxen und Tafeln, statt bisher bis 133 bei voller Detaildichte. Keine zusaetzlichen Zufallskreise mehr. Andere Welten eine kleine Faehre bzw. auf Oovo zwei Patrouillen.
