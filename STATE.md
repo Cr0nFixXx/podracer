@@ -10,6 +10,12 @@ Nach Reset nur die Spitze von `_Codex-05` laden. Zuerst diese Sicherungen und `H
 
 ## Sicherungen Codex-05
 
+### Oovo IV: Startschleusen und Wrackfelder
+
+- `eb34eaa` verifiziert. Beide Oovo-Kurse tragen nun Ringstationen mit Schleuse, Leuchtsegmenten, Antennen und Solarkollektoren sowie abgestuerzte Schlepper mit offenen Streben und Triebwerken. Truemmerplatten liegen einzeln auf der tatsaechlichen Gelaendehoehe. Stationen und Wracks werden gegen alle Fahrwege und belegte Standorte geprueft und fuer den Luftverkehr reserviert. Maximal fuenf instanzierte Zeichnungen fuer die Anlagen inklusive Truemmer.
+- Drei Mondtests sowie Typen und Harness bestanden. In der Testszene auf dem Gefaengniskurs sechs Stationen, zehn Wracks und 140 Platten; auf dem Henker-Sprint fuenf Stationen und vier Wracks. WebGL2 und WebGPU ohne Shaderfehler. Nahbilder der Anlagen und Bild der uebrigen Mondlandschaft kontrolliert.
+- Als Naechstes: flache Windschleier sparsamer und in raeumlichen Schueben, dann Fahrbahnrelief und Uebergaenge. Danach Abschlusspruefungen und Dokumentation.
+
 ### Oovo IV: Einschlagfelder
 
 - Vorherige Sicherung `36a2b08` verifiziert. Zwei ueberlagerte Einschlagfelder erzeugen asymmetrische Krater, abgestufte Haenge, Auswurfsaeume und in grossen Becken eine zentrale Erhebung. Die Verformung setzt erst neben der Piste ein. Die Metallboeden und -waende behalten ihre eigenen Materialien.

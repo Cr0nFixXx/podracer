@@ -17,6 +17,7 @@ import { DIFFICULTIES, PILOTS, PODS, STAT_KEYS, THEMES, TRACKS, type PodDef, typ
 import { makeTerrainField, terrainLeafMaker } from '../../src/game/terrain';
 import { detailKindForTheme, detailNormalTexture } from '../../src/game/textures';
 import { impactSection } from '../../src/game/impacts';
+import { depotGeometry, lunarSites } from '../../src/game/lunarWorks';
 import { engineHeat, envLabel, METHANE, resolveEnvironment, weatherOptionsFor, type TimeOfDay, type WeatherKind } from '../../src/game/environment';
 import { clipOutside } from '../../src/game/meshClip';
 import { SnowField, SNOW_CLEAR_PIECE, SNOW_CLEAR_ROCK, SNOW_FLOOR, SNOW_LEAD, SNOW_MAX, SNOW_MIN, TRENCH_VMAX } from '../../src/game/snowField';
@@ -2110,6 +2111,31 @@ test('layout: the road never folds over itself – on every track the half width
 // The terrain material blends rock in where the ground is steep. It read the vertex normal alone – a central difference, flat at the
 // foot and at the rim of a low cliff – so steep faces ran out into sand at such corners: a row of rock teeth along every low cliff
 // (seen on Boonta). Now every vertex carries the slope of the steepest face that meets in it (attribute aSplat, w).
+test('lunar: stations and wrecks fit their reservations, clear all roads and skip other planets', () => {
+  for (const id of ['oovo', 'executioner', 'frost']) {
+    const td = trackOf(id);
+    const sites = lunarSites(td, () => 0, () => true, []);
+    if (id === 'frost') { eq(sites.length, 0); continue; }
+    ok(sites.filter(s => s.station).length >= 3 && sites.filter(s => !s.station).length >= 4, `${id}: empty landscape`);
+    eq(lunarSites(td, () => 0, () => false, []).length, 0, 'rejected site was placed');
+    eq(lunarSites(td, () => 0, () => true, [{ x: 0, z: 0, r: 1e6 }]).length, 0, 'site overlaps another asset');
+    for (const [i, site] of sites.entries()) {
+      ok(sites.slice(0,i).every(p => Math.hypot(site.x-p.x,site.z-p.z) > site.r+p.r));
+      for (const path of td.paths) for (const p of path.samples) {
+        ok(Math.hypot(site.x-p.x, site.z-p.z) > p.hw+site.r+5, `${id} site ${i} over path ${path.id}`);
+      }
+    }
+    for (const station of [true, false]) {
+      const radius = sites.find(s => s.station === station)!.r;
+      for (const g of depotGeometry(station)) {
+        const p = g.attributes.position;
+        ok(p.count < 24000, 'site exceeds budget');
+        for (let i=0; i<p.count; i++) ok(Math.hypot(p.getX(i),p.getZ(i)) < radius, `asset outside footprint ${radius}`);
+        g.dispose();
+      }
+    }
+  }
+});
 test('lunar: a terraced crater has a deep centre, raised lip, tapering apron and no height step outside it', () => {
   const profile = (t: number) => impactSection(t, 0);
   ok(profile(0) < -0.19 && profile(1) > 0.08 && profile(1.25) > profile(1.5));
