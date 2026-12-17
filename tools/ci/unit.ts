@@ -1295,6 +1295,23 @@ test('road bed: bounded relief and debris stop at protected course features and 
   }
   ok(hi <= 0.06 && lo >= -0.18 && hi-lo > 0.14, `bed range ${lo}..${hi}`);
 });
+test('road bed: short washed ridges break up the long camber within the hover clearance', () => {
+  const s = { ...trackOf('boonta').main.samples[200], hw: 30, s: 156, surf: SURF.soil };
+  const h = (z: number) => bedHeight(s, 123.45, z, 7);
+  let energy = 0;
+  for (let i=0; i<800; i++) {
+    const v = h(i), curvature = h(i-2) + h(i+2) - 2*v;
+    ok(v >= -0.18 && v <= 0.06 && Math.abs(h(i+1)-v) < 0.14, `unsafe step at ${i}: ${v}`);
+    energy += curvature*curvature;
+  }
+  ok(Math.sqrt(energy/800) > 0.03, 'no relief between the long undulations');
+  ok(canScatter({ ...s, surf: SURF.dunes }), 'no loose chips on dry dune flanks');
+  ok(!canScatter({ ...s, s: 800 }), 'debris on a repair strip');
+  for (const surf of [SURF.dunes, SURF.beach, SURF.ash, SURF.sand, SURF.regolith]) {
+    const ground = { ...s, surf };
+    for (let i=0; i<1000; i++) ok(bedHeight(ground, i*1.44, -i, 4) > -0.14, 'stripe below deck');
+  }
+});
 test('road bed: granular relief tile wraps without a slope seam or DC tilt', () => {
   const n = 256, bytes = gritTile(n);
   for (let axis=0; axis<2; axis++) {

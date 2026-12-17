@@ -144,7 +144,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const roadOpts: SurfaceOpts = {
     formation: theme.road === 'ice' ? 'ice' : theme.road === 'mud' ? 'sediment' : 'deck', detailKind: T === 'prison' ? 'grit' : detailKindForTheme(theme.id),
     aggregate: theme.road === 'mud' ? 0.76 : theme.road === 'road' || theme.road === 'lavaRoad' ? 0.51 : 0,
-    cloud: theme.clouds * 0.4, parallax: plx * 0.026, layers,
+    cloud: theme.clouds * 0.4, parallax: plx * (theme.road === 'mud' || theme.road === 'road' ? 0.033 : 0.026), layers,
     wet: theme.ambient === 'rain' ? 0.85 : theme.road === 'mud' ? 0.14 : 0,
     puddles: theme.ambient === 'rain' ? 0.38 : 0.24, rain: theme.ambient === 'rain',
     snow: theme.id === 'ice' ? 1 : theme.ambient === 'snow' ? 0.7 : 0, macro: 0.14, detail: 0.42, bump, displace: disp,
@@ -180,7 +180,8 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
       formation: t.kind === 'ice' ? 'ice' : t.kind === 'oovoRoad' ? 'deck' : 'sediment',
       aggregate: SURFACES[i].flat || t.kind === 'ice' || t.kind === 'snow' || i === SURF.deck ? 0 :
         i === SURF.gravel || i === SURF.rock || i === SURF.basalt ? 1 : i === SURF.dunes ? 0.26 : 0.69,
-      worldUV: true, cloud: theme.clouds * 0.4, parallax: plx * 0.02, layers, macro: 0.2, detail: 0.3, detailScale: 3.7, bump,
+      worldUV: true, cloud: theme.clouds * 0.4, parallax: plx * (t.kind === 'ice' || SURFACES[i].flat ? 0.02 : 0.034),
+      layers, macro: 0.2, detail: 0.36, detailScale: 3.7, bump,
       normalScale: t.normal ?? 1, roughness: t.rough ?? 1, metalness: t.metal ?? 0, micro: 0.5, microScale: [5, 5], detailKind: i === SURF.deck ? 'grit' : detailKindForTheme(theme.id),
       envMapIntensity: t.env ?? 0.7, wet: t.wet ?? (theme.ambient === 'rain' ? 0.4 : 0), rain: theme.ambient === 'rain', puddles: 0.34, emissive: t.emissive, emissiveIntensity: t.glow ?? 1.5,
       glint: t.glint ?? 0,
@@ -259,7 +260,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const tTrack0 = performance.now();
   const maxStep = geoQ >= 3 ? 2 : geoQ === 2 ? 3 : 5;
   const chips = roadChips(theme.id, gfx.detail);
-  const across = (geoQ >= 3 ? 26 : geoQ === 2 ? 18 : 12) + ((gfx.tessellation ?? 0) >= 2 ? 8 : (gfx.tessellation ?? 0) > 0 ? 4 : 0);
+  const across = (geoQ >= 3 ? 32 : geoQ === 2 ? 22 : 14) + ((gfx.tessellation ?? 0) >= 2 ? 8 : (gfx.tessellation ?? 0) > 0 ? 4 : 0);
 
   // Sculpted stratified canyon wall profile: basal scree toe -> undercut face -> stepped bench -> overhang -> upper bench -> rounded rim
   const cliffProf: [number, number][] = [
@@ -322,7 +323,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
       const flag = pv.gap !== b.gap || pv.canyon !== b.canyon || pv.openL !== b.openL || pv.openR !== b.openR || pv.bridge !== b.bridge || b.ramp > 0 || pv.ramp > 0 || pv.surf !== b.surf;
       const dy = Math.abs((b.y + b.ramp) - (a.y + a.ramp)) + Math.abs(b.bank - a.bank) * b.hw;
       if (flag && i - 1 > last) { idxs.push(i - 1); last = i - 1; }
-      const spacing = canScatter(b) ? maxStep-1 : maxStep;
+      const spacing = canScatter(b) ? (b.surf === SURF.road ? Math.max(1, maxStep-1) : geoQ > 1 ? 1 : 3) : maxStep;
       if (flag || i - last >= spacing || turn > 0.02 || dy > 0.36) { idxs.push(i); last = i; }
     }
     if (path.closed) idxs.push(0); else if (idxs[idxs.length - 1] !== n - 1) idxs.push(n - 1);
@@ -380,7 +381,12 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
         if (c === 2) return;
         if (c === 0) {
           const pos: number[] = [], uv: number[] = [];
-          for (let k = r.a; k <= last; k++) row(k, 0, 0, pos, uv);
+          for (let k = r.a; k <= last; k++) {
+            row(k, 0, 0, pos, uv);
+            if (roadOpts.aggregate && k > r.a+1 && k < r.b && (path.id === 0 || (idxs[k] > 70 && idxs[k] < n-70))) {
+              chips.scatter(S[idxs[k-1]], S[idxs[k]], pos, (k-r.a-1)*(across+1), across+1, across);
+            }
+          }
           emit(r.a, last, pos, uv, roadMat);
           // apron: next to a lake / plateau the deck dissolves over 26 m instead of ending in a straight edge
           for (const [nb, dir] of [[prev, -1], [next, 1]] as const) {

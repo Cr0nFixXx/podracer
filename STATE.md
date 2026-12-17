@@ -10,6 +10,12 @@ Nach Reset nur die Spitze von `_Codex-05` laden. Zuerst diese Sicherungen und `H
 
 ## Sicherungen Codex-05
 
+### Untergrund, Parallax und Schutt
+
+- `2430a44` auf GitHub verifiziert. Zusaetzliche gebrochene Querrippen und Mulden ueber die gemeinsame Funktion fuer Gitter, Schwebefederung und Spuren. Laengs dichter auf offenem Naturgrund, quer je nach Geometriedetail 14/22/32 Basissegmente. Gerollte, flache Splitter jetzt auch teilweise auf der Fahrlinie sowie an geeigneten Pisten und Duenen. Instanzen ohne Kollision, dunklere Basis, andere Groessenverteilung. Geroell liegt auf dem geneigten Dreieck. Eigene hoehenverschobene Mineraltextur, staerkeres POM auf unversiegeltem Boden.
+- Der neue Profiltest war zunaechst rot. Mittlere quadratische Kruemmungsamplitude (Wurzel, 2 m Abstand im Erdprofil) von 0,01861 auf 0,04965 m. Nach der ersten Fassung zwei Spurpunkte unter der Sollhoehe: negative Mulden auf lockeren Boeden laufen nun vor der 14-cm-Grenze aus. Keine Toleranz gelockert. Drei Boden-, sieben Spur-, sechs Sand-, zwei Federungs- und Windtest sowie Typecheck und Diff-Check bestanden.
+- WebGL2 Dschungelfluss, reduzierte Einstellungen, `p192_0_2_39` und `p198_19_1.8_17` ohne Shaderfehler. 6919 statt 3566 kleine Steine in der gesamten Szene, nicht gleichzeitig sichtbar. Weiter mit Materialgrenzen und abschliessenden Kontrollen.
+
 ### Boeen auf der Piste
 
 - `5b48cbc` auf GitHub bestaetigt. Im Nahbereich die flachen Sandzeichnungen durch einzelne Partikelgruppen mit Pausen ersetzt. `DustFront` startet an einer geneigten Stelle der Strecke, getrennt pro Ansicht. Groessere Partikel steigen mit unterschiedlicher Geschwindigkeit auf, waehrend bodennahe neben ihnen verwehen. Die Wetterdecke bei Staub erzeugt nur am Boeengipfel noch einzelne hoehere Wolken. Fernspur deutlich reduziert, Schneefegen separat beibehalten.
