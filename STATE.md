@@ -10,6 +10,14 @@ Nach Reset nur die Spitze von `_Codex-05` laden. Zuerst diese Sicherungen und `H
 
 ## Sicherungen Codex-05
 
+### Freigabe von `17fbe56`
+
+- Code-Commit auf GitHub bestaetigt. `npm run check` mit Exit 0: Typen, 333 Unit-Checks, 22 Racer-Audits, alle 17 Strecken und Relay HTTP 200 bestanden. `npm run harness:build`, `npm run build:web` (89 Dateien, 20 057 976 Bytes), `npm run build` (25 938 105 Bytes) und `git diff --check` gruen. Der erste Einzeldateibau wurde unter Speicherlast beendet; Wiederholung separat mit begrenztem Node-Heap und zwei Go-Threads erfolgreich.
+- Standalone-Datei offline, Web-Build mit Chromium bei 1280 x 720. GPT-01 als Startauswahl. Quadra Lumber, alle sechs Spinneroptionen, Komet in der direkten Rotoransicht, danach Orbit und Kuehlrohre gewaehlt. Nach Neuladen exakt dieselbe Kombination. Duenenpass im Setup ausgewaehlt. Keine Browserfehler.
+- WebGL2: Duenenpass 5199 und Pfad 2 bei 24 und 85 kontrolliert, Stolleneingang frei und Leuchtboegen sichtbar. Boonta mit drei Gegnern: Ausstoss bis 141 m, Staub bis 140 m erfasst. Methansee nachts bei Gewitter mit Linse, vier Geradeaustafeln, keine Palmrosetten. WebGPU: Oovo-IV-Gefaengnis mit elf Brocken, sechs Stationen, neun Wracks. Aquilaris nach Gischtkorrektur erneut unter WebGPU geprueft. Alle mit reduzierter Aufloesung und ohne Shaderfehler, keine Hardware-FPS.
+- Texturmessung ueber drei Seitenaufrufe im gleichen Chromium-Profil, sechs Sets zu 512 px. Ohne Worker: 2386 ms kalt, 96 und 61 ms mit je sechs IndexedDB-Treffern. Pruefsummen von Farbdaten, Normalen und vorhandener Emission identisch. Einzelmessung der Texturarbeit, keine Zeit fuer den ganzen Rennstart.
+- Jetzt ausschliesslich Doku finalisieren und den Abschlusscommit mit GitHub vergleichen. Alle Spielaufgaben des aktuellen Auftrags sind im Zweig.
+
 ### Hoehe und Schaum am entfernten Gischtemitter
 
 - Ausgangsstand `d47162c` auf GitHub bestaetigt. `waterDeck.sampleWake` ueberblendet die simulierte Hoehe und den Schaum beider Wellenfelder mit denselben Fensterrand- und Entfernungsgewichten wie die Darstellung. `Game.podWake` nutzt das Ergebnis fuer den Austrittspunkt, den Druck und die Luftbeimischung. Ein wiederverwendetes Ergebnis, keine GPU-Ruecklesung. Die reine Nahfeldprobe lieferte bisher ausserhalb ihres Fensters immer null.
