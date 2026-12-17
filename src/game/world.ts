@@ -9,6 +9,7 @@ import { TUNNEL_SHOULDER, mulberry32, tunnelArc, tunnelProfile, type Path, type 
 import { borderRocks, ROCK_VARIANTS } from './borderRocks';
 import { bedHeight, canScatter, forkSoil } from './roadBed';
 import { roadChips } from './roadChips';
+import { galleryGuides } from './turnGuides';
 import { MIRROR_LAYER } from './lakeMirror';
 import { addProps, type Emitter } from './props';
 import { addMechProps } from './mechProps';
@@ -232,6 +233,15 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const caveRock: CaveRock = tubeWall ? { lit: tubeWall, flatMat: tubeWall, flat: () => tubeWall }
     : { lit: caveMaterial(wallTex, { ...caveOpts, light: { color: lampLight } }), flatMat: null, flat() { if (!this.flatMat) { this.flatMat = caveMaterial(wallTex, { ...caveOpts, light: { color: lampLight, level: 0.6 } }); this.flatMat.name = 'caveRockFlat'; disposables.push(this.flatMat); } return this.flatMat; } };
   if (!tubeWall) { caveRock.lit.name = 'caveRock'; disposables.push(caveRock.lit); }
+  if (theme.id === 'mesa' && td.paths.some(p => p.alt === 'mine')) {
+    // The open desert's strong diffuse fill made a shaded tunnel look like
+    // sunlit rock. Cut the diffuse fill but retain the light of the fixtures.
+    const inner = caveMaterial(wallTex, { ...caveOpts, envMapIntensity: 0.19, light: { color: lampLight } });
+    inner.colorNode = inner.colorNode!.mul(0.16);
+    inner.name = 'caveRock';
+    caveRock.gallery = inner;
+    disposables.push(inner);
+  }
   // 2026-12-05 – Oovo IV: a cave is a mine (`CaveRock.mine`): the moon's own rock instead of the station's wall panels, lit by sodium
   // work lamps instead of the blue of the track.
   if (theme.terrain === 'prison') {
@@ -1190,6 +1200,7 @@ const CAVE_LIGHT = [1.5, 0.12];
 const MINE_LAMP = '#ffb060';
 interface CaveRock {
   lit: THREE.Material; flatMat: THREE.Material | null; flat(): THREE.Material;
+  gallery?: THREE.Material;
   /** 2026-12-05 – Oovo IV: a cave (the ore cavern of the main road, the gallery of a Nebenstrecke) is a MINE in the moon's rock, not a
    *  station tube. `lit` = its rock inside (lit by its work lamps like the caves of the other worlds; double-sided: floors, end walls),
    *  `vault` = the same for the vault, seen from INSIDE only, `hull` = the back of the vault: the moon's unlit rock, seen from outside
@@ -1255,6 +1266,10 @@ function buildTunnel(
     rg.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(s.x, s.y + s.ramp + 1.5, s.z), new THREE.Quaternion().setFromAxisAngle(upV, Math.atan2(s.tx, s.tz)), new THREE.Vector3(1, 1, 1)));
     const out = rg.toNonIndexed(); rg.dispose(); return out;
   };
+  for (const { idx, offset } of galleryGuides(theme.id, path)) {
+    const s = S[idx];
+    ribs.push(arch(s, offset + 0.33, 0.61, s.roof - 0.95));
+  }
   const bermFootUp = (s: Sample, lat: number) => {
     if (floatWorld) return -6;
     const wx = s.x + s.rx * lat, wz = s.z + s.rz * lat, roadAtLat = s.y + s.ramp - lat * s.bank;
@@ -1501,7 +1516,7 @@ function buildTunnel(
   const add = (g: THREE.BufferGeometry, m: THREE.Material, cast = false) => { const o = new THREE.Mesh(g, m); o.castShadow = cast; o.receiveShadow = true; group.add(o); return o; };
   const m2 = (mat as THREE.MeshStandardMaterial).clone(); m2.side = THREE.DoubleSide; disp.push(m2); // rock seen from OUTSIDE (berms, headwalls)
   const sg = geo(shell); if (shell.ind.length || winInd.length) add(sg, rock.lit, true);
-  const inRock = mine?.lit ?? rock.lit; // (the rock inside a cave: on Oovo IV that of a mine)
+  const inRock = mine?.lit ?? (path.alt === 'mine' ? rock.gallery : undefined) ?? rock.lit;
   if (caveShell.ind.length) { const g = geo(caveShell); add(g, mine?.vault ?? inRock, true); if (mine) add(g, mine.hull); }
   if (caveEnd.ind.length) add(geo(caveEnd), inRock, true);
   if (caveFloor.ind.length) add(geo(caveFloor), inRock, false);

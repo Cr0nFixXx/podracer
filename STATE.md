@@ -10,6 +10,12 @@ Nach Reset nur die Spitze von `_Codex-05` laden. Zuerst diese Sicherungen und `H
 
 ## Sicherungen Codex-05
 
+### Duenenpass: Orientierung an der letzten Abzweigung
+
+- `6525491` auf GitHub bestaetigt. Die Mesa stand seit `5bfc970` nicht mehr im Weg. Mit Geometrie 3 und Detail 1,6 war die stark beleuchtete Kurvenaussenwand aus dem Anflug aber praktisch nicht vom Fels neben dem Portal zu unterscheiden. Nur der Stollen in der Mesa bekommt nun weniger Umgebungslicht, neun nach hinten gestaffelte Boegen, paarige Lichtleisten und sechs mit der Rennzeit laufende Wegweiser an der Aussenseite. Alle Stuetzen ausserhalb der Fahrbahnbreite. Keine neuen Kollisionskoerper oder Aenderungen am Streckenverlauf.
+- Vergleich WebGL2 (Hauptweg 5199, Nebenstrecke 2 bei 24/55/85), WebGPU bei Daemmerung am Portal. Neue Sichtprobe im Browser bei Geometrie 2: 255 Querstrahlen auf dem befahrbaren Innenstreifen von Pfad 2 bei 12 bis 180 in 1,5 / 4 / 7,8 m Hoehe, keine Treffer. Alle fuenf `terrain:`-Checks, Typpruefung, Harness und Diff-Check gruen.
+- Als Naechstes die Darstellung direkt von hinten: Bei fixer Kameralage und 547 Pixeln Renderbreite hat das Abschalten der Duesen am fernsten der drei Testgegner keinen Pixel geaendert (243 m in Fahrtrichtung). Am LOD-Mesh selbst waren die Kegel vorhanden. Danach Produktions- und Fahrpruefung, Doku, abschliessender Push.
+
 ### Wiederaufnahme und Fernmodellpruefung bei `e7a310a`
 
 - Gelieferter Arbeitsbaum ohne `.git` war identisch mit `57e21e0`. `_Codex-05` aus GitHub in den Projektstamm geholt, Vorgeschichte und Spitze `e7a310a` verifiziert. Alle Codeaenderungen bis `5113d3a` sind enthalten. `HANDOFF.md`, Fachregeln und bestehende Sicherungen gelesen. Kein Merge nach `arena`.

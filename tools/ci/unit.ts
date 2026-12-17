@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { Chassis } from '../../src/game/softBody';
 import { rebound } from '../../src/game/physics';
-import { turnGuides } from '../../src/game/turnGuides';
+import { galleryGuides, turnGuides } from '../../src/game/turnGuides';
 import { bedHeight, canScatter, forkSoil, gritTile } from '../../src/game/roadBed';
 import { DustFront } from '../../src/game/dustFront';
 import { computeTexture } from '../../src/game/texCore';
@@ -2229,6 +2229,36 @@ test('lunar: regolith gets a separate pitted relief, not the industrial or grave
   for (let i=3; i<d.length; i+=4) { if (d[i]<78) pits++; if (d[i]>175) rims++; }
   ok(pits>500 && pits<d.length/30 && rims>500, `pits ${pits}, rims ${rims}`);
 });
+test('terrain: the last Dunepass gallery has visible depth cues and clear steering width', () => {
+  const td = trackOf('dunepass');
+  const path = td.paths.find(p => p.alt === 'mine')!;
+  const frames = galleryGuides(td.def.theme, path);
+  const first = path.samples.findIndex(s => s.roof > 0);
+  eq(frames[0].idx, first, 'lights should begin at the opening');
+  ok(frames.length >= 6 && frames[frames.length - 1].idx >= first + 64, 'no depth beyond the arch');
+  let boards = 0;
+  for (const { idx, offset, board } of frames) {
+    const s = path.samples[idx];
+    ok(s.roof > 0 && s.tun === 3 && !s.openL && !s.openR && offset > s.hw + 0.5, `pillar in the lane at ${idx}`);
+    if (!board) continue;
+    boards++;
+    const q = path.samples[board.idx];
+    ok(q.curv * board.side < 0, 'arrow points away from the bend');
+    for (const edge of [-1, 1]) {
+      const x = board.x + edge * Math.cos(board.yaw) * board.width / 2;
+      const z = board.z - edge * Math.sin(board.yaw) * board.width / 2;
+      for (let k = -3; k <= 3; k++) {
+        const kq = path.samples[board.idx+k];
+        const lat = ((x-kq.x)*kq.rx + (z-kq.z)*kq.rz) * board.side;
+        ok(lat > kq.hw + 0.21, `board crosses shoulder at ${board.idx}, width ${lat}`);
+      }
+    }
+  }
+  ok(boards >= 2, 'the bend looks like a closed head wall');
+  eq(galleryGuides(td.def.theme, td.main).length, 0);
+  eq(galleryGuides('prison', path).length, 0);
+});
+
 test('terrain: the last Dunepass fork carries sand continuously over the bank into the mine', () => {
   const { main, paths } = trackOf('dunepass');
   const branch = paths.find(p => p.alt === 'mine')!;

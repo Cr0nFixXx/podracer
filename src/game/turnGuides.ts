@@ -1,4 +1,4 @@
-import type { Sample, TrackData } from './trackBuilder';
+import type { Path, Sample, TrackData } from './trackBuilder';
 
 export const GUIDE_WIDTH = 15.6;
 interface Guide {
@@ -8,6 +8,32 @@ interface Guide {
 
 function available(s: Sample) {
   return !s.openL && !s.openR && !s.roof && !s.zeroG && !s.gap && !s.ramp && !s.bridge && !s.underpass;
+}
+
+/** In the red mesa cutting the first bend fills the silhouette of the portal.
+ * Reveal the depth with receding pairs of lamps, not a board across the lane. */
+export function galleryGuides(theme: string, path: Path) {
+  if (theme !== 'mesa' || path.alt !== 'mine') return [];
+  const samples = path.samples, first = samples.findIndex(s => s.tun === 3 && s.roof > 0);
+  if (first < 0) return [];
+  const frames = [];
+  for (let idx = first; idx <= first + 96; idx += 12) {
+    const s = samples[idx];
+    if (!s?.roof || s.tun !== 3 || s.openL || s.openR) break;
+    const ahead = samples[idx + 6];
+    let board;
+    if (ahead?.roof && Math.abs(ahead.curv) > 1/300) {
+      const side = ahead.curv < 0 ? 1 : -1;
+      const lat = side * (ahead.hw + 1.59);
+      // Tangential, turned slightly towards the approach. Even the leading
+      // corner remains on the rock shelf under the full road bank.
+      const yaw = Math.atan2(-side * ahead.rx - 0.225 * ahead.tx, -side * ahead.rz - 0.225 * ahead.tz);
+      board = { idx: idx + 6, side, yaw, width: 8.4,
+        x: ahead.x + lat * ahead.rx, y: ahead.y - lat * ahead.bank + 5.5, z: ahead.z + lat * ahead.rz };
+    }
+    frames.push({ idx, offset: s.hw + 1.87, board });
+  }
+  return frames;
 }
 
 /** The outside of a turn is visible before the apex. Use signed curvature over

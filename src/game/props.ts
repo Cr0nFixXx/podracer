@@ -4,7 +4,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { ThemeDef } from './data';
 import type { GfxSettings } from './settings';
 import type { Sample, TrackData } from './trackBuilder';
-import { GUIDE_WIDTH, turnGuides } from './turnGuides';
+import { galleryGuides, GUIDE_WIDTH, turnGuides } from './turnGuides';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
@@ -98,6 +98,26 @@ export function addProps(td: TrackData, theme: ThemeDef, group: THREE.Group, gfx
         if (s.lake) backs.push(mtx(px,base+0.95,pz,yaw,3.51,1.58,3.24));
       }
       if (floatWorld && !s.lake) backs.push(mtx(x-s.rx*side*5.3,s.y-side*s.hw*s.bank-1.17,z-s.rz*side*5.3,yawOf(s),19.5,0.61,9.6));
+    }
+    const portal: THREE.Matrix4[] = [];
+    for (const path of td.paths) for (const { idx, offset, board } of galleryGuides(theme.id, path)) {
+      const s = path.samples[idx], yaw = Math.atan2(s.tx, s.tz);
+      for (const side of [-1, 1]) {
+        const lat = side * offset, x = s.x + s.rx * lat, z = s.z + s.rz * lat;
+        const y = s.y - lat * s.bank;
+        const front = (h: number, depth: number, width: number, height: number) =>
+          mtx(x-s.tx*depth, y+h, z-s.tz*depth, yaw, width, height, 0.36);
+        backs.push(front(5.25, 0.39, 1.23, 9.15));
+        portal.push(front(5.83, 0.601, 0.62, 5.14), front(2.36, 0.601, 0.68, 0.57));
+      }
+      if (!board) continue;
+      const { side, x, y, z, width } = board;
+      boards[side > 0 ? 0 : 1].push(mtx(x,y,z,board.yaw,width/GUIDE_WIDTH,0.66,1));
+      backs.push(mtx(x-0.25*Math.sin(board.yaw),y,z-0.25*Math.cos(board.yaw),board.yaw,width+0.3,2.66,0.43));
+    }
+    if (portal.length) {
+      const lights = inst(new THREE.BoxGeometry(1,1,1),cyanGlow,portal,false)!;
+      lights.name = 'portalDepth'; lights.receiveShadow = false;
     }
     for (const [side, matrices] of boards.entries()) {
       if (!matrices.length) continue;
