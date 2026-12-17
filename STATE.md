@@ -10,6 +10,12 @@ Nach Reset nur die Spitze von `_Codex-05` laden. Zuerst diese Sicherungen und `H
 
 ## Sicherungen Codex-05
 
+### Abgleich mit `d67d6f2`
+
+- Das gelieferte Projekt ohne Git-Daten entsprach `57e21e0`. Unveraenderten Inhalt vor dem Wechsel geprueft, den eigenen Folgebranch `_Codex-05` im Root wiederhergestellt und entfernte Spitze `d67d6f2` bestaetigt. `HANDOFF.md`, Fachregeln und Sicherungen gelesen. Nichts in den Sammelzweig oder `arena` uebertragen.
+- Die Aenderungen bis `fbddb1d` sind vorhanden: Duenenpass, Fernwirkungen, Spinner, Mechanik, Schaden, Wasser, Wetter, Spiegelung, Cache, Schatten, Vegetation, Leitsystem und Flugrouten. Eingangspruefung: Harness, Typen, 317 Unit-Checks und Audit aller 22 Racer gruen. Die bisherige Fassung des Spiel-Harness fuer Bildvergleiche gesichert.
+- Naechster Punkt: vier Roehren auf Oovo IV mit eindeutig geformten groesseren Asteroiden und laufzeitabhaengiger Drift; zweite Planetenscheibe entfernen. Danach Krater und Stationen, Staub, Pisten und Uebergaenge. Nach jedem Schritt hier dokumentieren und Push verifizieren.
+
 ### Fortsetzung der Mond- und Bodenrunde
 
 - Arbeitskopie ohne Git-Metadaten mit `57e21e0` verglichen, den neueren eigenen Zweig `_Codex-05` aus GitHub in den Projektstamm geholt und Remote-Spitze `fbddb1d` bestaetigt. `HANDOFF.md`, die Fachregeln und dieses Protokoll gelesen. Der Zweig enthaelt die unten gesicherten Korrekturen bis einschliesslich Flugverkehr. Keine Uebernahme aus einem fremden Zweig. `arena` bleibt unveraendert.
