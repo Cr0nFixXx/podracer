@@ -17,7 +17,8 @@ import { FlapServos, RotorClock, shaftAdvance, spinnerMap, servoTarget, SPINNER_
 import { seatCamera } from '../../src/game/playerView';
 import { DIFFICULTIES, PILOTS, PODS, STAT_KEYS, THEMES, TRACKS, type PodDef, type StatKey } from '../../src/game/data';
 import { makeTerrainField, terrainLeafMaker } from '../../src/game/terrain';
-import { detailKindForTheme, detailNormalTexture } from '../../src/game/textures';
+import { detailKindForTheme, detailNormalTexture, surfaceTileKey } from '../../src/game/textures';
+import { isSurfaceTile } from '../../src/game/texStore';
 import { impactSection } from '../../src/game/impacts';
 import { depotGeometry, lunarSites } from '../../src/game/lunarWorks';
 import { engineHeat, envLabel, METHANE, resolveEnvironment, weatherOptionsFor, type TimeOfDay, type WeatherKind } from '../../src/game/environment';
@@ -1201,6 +1202,19 @@ test('curve lights: both directions face approaching traffic, outside the racing
   }
   eq([...directions].sort(), [-1,0,1]);
   eq(turnGuides(trackOf('boonta'), () => false).length, 0, 'blocked by neighbouring route');
+});
+
+test('surface cache: different generators cannot alias, partial and incompatible tile entries miss', () => {
+  const ids = ['aggregate', 'capillary', 'basalt', 'grit', 'beach', 'lava', 'regolith'] as const;
+  const keys = ids.map(id => surfaceTileKey(id));
+  eq(new Set(keys).size, ids.length);
+  eq(keys[0], surfaceTileKey('aggregate'));
+  ok(keys.every(k => k.length < 80 && k.startsWith('tile:')));
+  const tile = new Uint8Array(512*512*4);
+  ok(isSurfaceTile(tile));
+  for (const broken of [null, tile.subarray(1), new Uint8ClampedArray(tile.buffer), { map: tile }]) {
+    ok(!isSurfaceTile(broken), 'invalid cached surface accepted');
+  }
 });
 
 test('packed photos: a baked detail layer cannot alias a raw tile or a different image or strength', () => {

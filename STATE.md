@@ -6,6 +6,12 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
 ## Auftrag: Rennfeld, Antriebe, Wetter und Mondstrecken
 
+### Detailkarten dauerhaft wiederverwenden
+
+- GitHub `6fe5775` bestaetigt. `texStore` liest zusaetzlich einzelne validierte 512er RGBA-Karten aus demselben 420-MiB-Budget. `restoreSurfaceTiles` startet parallel zur Erzeugung der Weltdaten. Die Kennung trennt Regionalrelief, Geroell, Kapillarwellen und Basalt nach Kartentyp, Groesse und Generatorfassung. Keine gespeicherten Live-Wellen, Bewegungen oder Schadensdaten. Bei fehlendem Speicher oder ungueltigen Bytes greift der bisherige Generator.
+- Neue Cache-Probe, beide PBR-Tests, TypeScript, Harness und Diff-Check gruen. Vorher hatten beim zweiten Aufruf nur die sechs grossen Maps Treffer. Chromium ohne Worker, 512er Texturtest Aquilaris: 1844 ms kalt, 88 ms erneut mit 6 Sets und 3 Detailkarten, 1647 ms ohne Cache. Zusatzprobe Vulkan inkl. Wellen und Kruste: 2743 / 93 / 2234 ms, 5 Sets und 4 Karten. Identische Pruefsummen in allen drei Durchlaeufen pro Probe. Nur Zeiten fuer die Texturarbeit, nicht das ganze Rennen.
+- Die Eingangsproben bestaetigen die freie Einfahrt im Duenenpass aus zwei Richtungen und einen rasterfreien Methansee bei Nacht. Aquilaris mit drei Gegnern bei Gewitter unter WebGPU: Fernfeld 256 x 256, 62 Schaumabfragen jenseits von 110 m, Ausstoss bis 149,5 m, zwei 512er Schattenkarten. Oovo IV hat im Test elf driftende Brocken und sechs Stationsinstanzen. Als Naechstes Staub und Lichtwirkung im aktuellen Bild sowie die Produktionsversion pruefen, danach Abschlussdoku und Push.
+
 ### Wiederaufnahme bei `aed9a89`
 
 - Den Projektordner ohne Git-Daten gegen `57e21e0` geprueft, keine ungesicherten Aenderungen. Der neuere, auf GitHub bestaetigte Zweig `_Codex-05` enthaelt PR #9 und die in diesem Auftrag angeforderten Arbeiten. Arbeitsbaum und Git-Historie im Projektstamm wiederhergestellt. `HANDOFF.md`, Fachregeln und bisherigen Abschlussbericht gelesen.

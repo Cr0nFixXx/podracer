@@ -2,9 +2,9 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { hasBuiltWall, THEMES, type ThemeDef } from './data';
 import type { GfxSettings } from './settings';
-import { detailKindForTheme, generateTexture, generateTextures, waterDetailTexture, type TexSet, type TexSpec } from './textures';
+import { detailKindForTheme, generateTexture, generateTextures, restoreSurfaceTiles, waterDetailTexture, type TexSet, type TexSpec } from './textures';
 import { caveMaterial, surfaceMaterial, type CaveOpts, type SurfaceOpts } from './materials';
-import { LAVA_TEX, SURF, SURFACES, splashes, surfaceOf, surfacePalette } from './surfaces';
+import { LAVA_TEX, SURF, SURFACES, surfaceOf, surfacePalette, trackSplashes } from './surfaces';
 import { TUNNEL_SHOULDER, mulberry32, tunnelArc, tunnelProfile, type Path, type Sample, type TrackData, type Obstacle } from './trackBuilder';
 import { borderRocks, ROCK_VARIANTS } from './borderRocks';
 import { bedHeight, canScatter, forkSoil } from './roadBed';
@@ -125,16 +125,20 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const TL = layersFor(theme.id);
   const specs = worldTextureSpecs(theme, gfx);
   const texJob = generateTextures(specs, aniso);
+  const T = theme.terrain;
+  const hasLake = trackSplashes(td.paths);
+  const hasMelt = td.main.samples.some(q => surfaceOf(q.surf).liquid === 'lava');
+  const tileJob = restoreSurfaceTiles(theme.id, hasLake || T === 'jungle' || T === 'ocean' || theme.id === 'ice', T === 'lava' || hasMelt);
   const field = makeTerrainField(td, theme, terrainCell(gfx.geometry)); const { heightAt, nearest, avgY } = field;
   // (2026-11-25) Whoever asks „is this spot clear of the road?" and hears yes, puts something there – rocks, trees, towers, decks.
   // The spots are kept, so that what is placed last (the holo boards and spectator boxes of flyers.ts) does not stand inside them.
   const taken: { x: number; z: number; r: number }[] = []; let keepSpots = true; // (only while the world is built)
   const roadClear = (x: number, z: number, r: number, margin?: number) => { const ok = field.roadClear(x, z, r, margin); if (ok && keepSpots && r >= 1.5) taken.push({ x, z, r }); return ok; };
-  const [roadTex, wallTex, groundTex, gravelTex, basinTex, cliffT] = await texJob; const cliffTex = cliffT ?? wallTex;
+  const [[roadTex, wallTex, groundTex, gravelTex, basinTex, cliffT]] = await Promise.all([texJob, tileJob]);
+  const cliffTex = cliffT ?? wallTex;
   const texMs = Math.round(performance.now() - tTex0);
   await yield_();
 
-  const T = theme.terrain;
   const waterY = T === 'lava' ? Math.min(avgY - 14, td.bounds.minY - 8) : (T === 'jungle' || theme.id === 'ice') ? Math.min(avgY - 12, td.bounds.minY - 12) : T === 'ocean' ? (td.seaY ?? avgY - 26) : -1e9;
 
   const plx = gfx.parallax && (gfx.shaderDetail ?? 1) > 0 ? 1 : 0; const layers = (gfx.shaderDetail ?? 1) >= 2 ? 14 : 8;
@@ -164,7 +168,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   // vertex attribute `aFade` (materials.ts, `fade: 'soft'`): where one surface runs into the next, and on the shoulders of a natural
   // road. (Before: one material with a hard noise dissolve – the transitions were cut-out blotches.)
   // molten lava (lake on the track, sea around the terrain): the flowing-lava photo set – see LAVA_TEX in surfaces.ts
-  const lavaSet = T === 'lava' || td.main.samples.some(q => SURFACES[q.surf]?.liquid === 'lava')
+  const lavaSet = T === 'lava' || hasMelt
     ? (await generateTextures([{ kind: LAVA_TEX.kind, palette: LAVA_TEX.pal, size: Math.min(gfx.texRes, 1024), seed: 99, emissive: LAVA_TEX.emissive, photo: LAVA_TEX.set }], aniso))[0] : undefined;
   const surfMat = new Map<number, THREE.Material>(), surfBlend = new Map<number, THREE.Material>();
   // 2026-12-05 – dynamic ground (graphics setting `surfaceSim`): loose ground keeps the furrows of the engines as relief around the
@@ -172,8 +176,8 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const sim = gfx.surfaceSim ?? 0;
   const sandDeck = sim > 0 && td.paths.some(pa => pa.samples.some(q => trackLife(q.surf) > 0)) ? buildSandDeck(sim, disposables) : null;
   // … and water is fluid: lakes and sea carry real swell, and the wakes of the pods run off as waves with foam (waterDeck.ts)
-  const waterDeck = sim > 0 && td.paths.some(pa => pa.samples.some(q => splashes(surfaceOf(q.surf)))) ? buildWaterDeck(sim, disposables) : null;
-  const lavaDeck = sim > 0 && lavaSet && td.main.samples.some(q => surfaceOf(q.surf).liquid === 'lava') ? buildLavaDeck(sim, disposables) : null;
+  const waterDeck = sim > 0 && hasLake ? buildWaterDeck(sim, disposables) : null;
+  const lavaDeck = sim > 0 && lavaSet && hasMelt ? buildLavaDeck(sim, disposables) : null;
   const veilColor = (hex: string) => '#' + new THREE.Color(hex).lerp(new THREE.Color('#ffffff'), 0.3).getHexString(); // (a veil is loose, dry grains: paler than the ground)
   usedSurf.forEach((i, k) => {
     const t = SURFACES[i].tex!;

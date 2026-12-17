@@ -2,9 +2,9 @@ import * as THREE from 'three';
 import type { TexKind } from './data';
 import { capillaryTile, crustTile } from './liquidDetail';
 import { gritTile } from './roadBed';
-import { stampImpacts } from './impacts';
+import { impactSection, stampImpacts } from './impacts';
 import { TileNoise, aeolianWave, blur, clamp01, computeTexture, sstep, type TexBytes } from './texCore';
-import { texGet, texPut, textureFingerprint } from './texStore';
+import { readTiles, SURFACE_SIZE, texGet, texPut, textureFingerprint } from './texStore';
 import { applyPhotoDetail, photoDetailSuffix, photosReady } from './photoTex';
 import { hasPbr, packedPhotoKey, pbrBytes } from './pbrTex';
 
@@ -157,19 +157,54 @@ async function runTextures(specs: TexSpec[], aniso: number): Promise<TexSet[]> {
   return out;
 }
 
-let ripples: THREE.DataTexture | undefined;
-let grit: THREE.DataTexture | undefined;
-export function aggregateTexture() {
-  return grit ??= toTex(gritTile(512), 512, false, 8);
+type SurfaceTile = DetailKind | 'aggregate' | 'basalt' | 'capillary';
+const surfaceTiles = new Map<SurfaceTile, THREE.DataTexture>();
+let tileRevision = '';
+export function surfaceTileKey(kind: SurfaceTile) {
+  tileRevision ||= textureFingerprint(...[gritTile, capillaryTile, crustTile, regionalTile,
+    stampImpacts, impactSection, TileNoise, aeolianWave, blur, clamp01, sstep].map(fn => fn.toString()));
+  return `tile:${kind}:${SURFACE_SIZE}:${tileRevision}`;
 }
-let rafts: THREE.DataTexture | undefined;
-export function lavaDetailTexture() {
-  return rafts ??= toTex(crustTile(512), 512, false, 8);
+
+/** Read only immutable material inputs, never live foam, flow or damage. The
+ * lookup runs alongside world generation and may lose a race to a sync caller. */
+export async function restoreSurfaceTiles(theme: string, water: boolean, lava: boolean) {
+  if (!storeOn) return 0;
+  const wanted = new Set<SurfaceTile>([detailKindForTheme(theme), 'aggregate', 'grit']);
+  if (water) wanted.add('capillary');
+  if (lava) { wanted.add('basalt'); wanted.add('lava'); }
+  const missing = [...wanted].filter(kind => !surfaceTiles.has(kind));
+  const records = await readTiles(missing.map(surfaceTileKey));
+  let count = 0;
+  for (const kind of missing) {
+    const bytes = records.get(surfaceTileKey(kind));
+    if (!bytes || surfaceTiles.has(kind)) continue;
+    surfaceTiles.set(kind, toTex(bytes, SURFACE_SIZE, false, 8));
+    count++;
+  }
+  return count;
 }
-/** Linear slopes and bubble walls share the same filtered sample in every basin and on the sea. */
-export function waterDetailTexture() {
-  return ripples ??= toTex(capillaryTile(512), 512, false, 8);
+
+const pendingTiles = new Map<string, Uint8Array>();
+function surfaceTile(kind: SurfaceTile) {
+  const hit = surfaceTiles.get(kind); if (hit) return hit;
+  const data = kind === 'aggregate' ? gritTile(SURFACE_SIZE) : kind === 'capillary' ? capillaryTile(SURFACE_SIZE)
+    : kind === 'basalt' ? crustTile(SURFACE_SIZE) : regionalTile(kind);
+  const tile = toTex(data, SURFACE_SIZE, false, 8);
+  surfaceTiles.set(kind, tile);
+  if (storeOn) {
+    if (!pendingTiles.size) setTimeout(() => {
+      if (storeOn) void texPut([...pendingTiles]);
+      pendingTiles.clear();
+    }, 2500);
+    pendingTiles.set(surfaceTileKey(kind), data);
+  }
+  return tile;
 }
+
+export const aggregateTexture = () => surfaceTile('aggregate');
+export const lavaDetailTexture = () => surfaceTile('basalt');
+export const waterDetailTexture = () => surfaceTile('capillary');
 
 // low-frequency tileable noise used for anti-tiling macro variation & clouds
 let macroTex: THREE.DataTexture | null = null;
@@ -211,7 +246,7 @@ export function spriteTexture() {
  *  - 'beach'   (Aquilaris): wave-rippled coastal sand + shell fragments
  */
 export type DetailKind = 'grit' | 'dunes' | 'sastrugi' | 'humus' | 'lava' | 'crystal' | 'beach' | 'regolith';
-const detailCache = new Map<DetailKind, THREE.DataTexture>();
+export const detailNormalTexture = (kind: DetailKind) => surfaceTile(kind);
 
 export function detailKindForTheme(themeId: string): DetailKind {
   switch (themeId) {
@@ -226,9 +261,8 @@ export function detailKindForTheme(themeId: string): DetailKind {
   }
 }
 
-export function detailNormalTexture(kind: DetailKind): THREE.DataTexture {
-  const hit = detailCache.get(kind); if (hit) return hit;
-  const S = 512; const seedMap: Record<DetailKind, number> = { grit: 777, dunes: 1301, sastrugi: 2113, humus: 3049, lava: 4211, crystal: 5381, beach: 6421, regolith: 9311 };
+function regionalTile(kind: DetailKind) {
+  const S = SURFACE_SIZE; const seedMap: Record<DetailKind, number> = { grit: 777, dunes: 1301, sastrugi: 2113, humus: 3049, lava: 4211, crystal: 5381, beach: 6421, regolith: 9311 };
   const N = new TileNoise(seedMap[kind]); const w: number[] = [0, 0, 0, 0];
   const H = new Float32Array(S * S), A = new Float32Array(S * S);
   for (let y = 0; y < S; y++) {
@@ -324,15 +358,13 @@ export function detailNormalTexture(kind: DetailKind): THREE.DataTexture {
     let nx = -gx * nStr, ny = -gy * nStr, nz = 1; const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l;
     d[i * 4] = (nx * 0.5 + 0.5) * 255; d[i * 4 + 1] = (ny * 0.5 + 0.5) * 255; d[i * 4 + 2] = (nz * 0.5 + 0.5) * 255; d[i * 4 + 3] = A[i] * 255;
   }
-  const tex = toTex(d, S, false, 8);
-  detailCache.set(kind, tex);
-  return tex;
+  return d;
 }
 
 export function microTexture() { return detailNormalTexture('grit'); }
 
 /** Live graphics option: anisotropic filtering of all generated texture sets. */
 export function setTextureAnisotropy(a: number) {
-  for (const t of [ripples, rafts]) if (t && t.anisotropy !== a) { t.anisotropy = a; t.needsUpdate = true; }
+  for (const t of surfaceTiles.values()) if (t.anisotropy !== a) { t.anisotropy = a; t.needsUpdate = true; }
   for (const set of cache.values()) for (const t of [set.map, set.normalMap, set.rhMap, set.emissiveMap]) if (t && t.anisotropy !== a) { t.anisotropy = a; t.needsUpdate = true; }
 }
