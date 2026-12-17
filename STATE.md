@@ -6,6 +6,12 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
 ## Auftrag: Rennfeld, Antriebe, Wetter und Mondstrecken
 
+### Wiederherstellung und Gegenprobe auf `11bedcd`
+
+- Die Sandbox ohne Git-Historie war beim Stand `57e21e0`. Vor dem Wechsel alle Dateien gegen diese Version geprueft und den neueren eigenen Zweig `_Codex-05` (`11bedcd`) direkt im Projektstamm wiederhergestellt. Kein Ueberschreiben anderer Arbeitszweige. Aeltere Sicherungen und der bisherige Abschlussbericht bleiben als Verlauf erhalten.
+- Den Code gegen die aktuelle Aufgabenliste abgeglichen. Die Rennfeld-, Antriebs-, Wetter- und Mondstrecken-Aenderungen ab PR #9 sind in diesem Zweig bereits enthalten. `npm run harness:build`, `npm run check` mit 333 Unit-Checks, 22 Racer-Audits, 17 Strecken und Relay HTTP 200 sowie `git diff --check` bestanden.
+- Weiter: letzte Einfahrt, Fernwirkung, Licht, Methan und Oovo im neu gebauten Browser-Harness pruefen. Beim erneuten Laden den Ressourcenpfad kontrollieren, Restfehler beheben, Produktionspruefungen und Abschlussdoku sichern.
+
 **Abgeschlossen am 2026-12-17.** [Abschlussbericht mit Aenderungen, Tests und Grenzen](docs/verlauf/2026-12-17-rennfeld-und-mondstrecken.md). Letzte Codefassung `17fbe56`, Freigabe `82ef252`. Nach Wiederherstellung erneut geprueft und als `3bb42db` und `52ad008` auf GitHub bestaetigt. Die Abschlussrevision enthaelt nur Dokumentation.
 
 - [x] Fernstrahlen, Staub, zweites Wellenfeld und Gischt, Duenenpass, Spinner und Methanraster.
