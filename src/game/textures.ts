@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import type { TexKind } from './data';
 import { capillaryTile, crustTile } from './liquidDetail';
 import { gritTile } from './roadBed';
+import { stampImpacts } from './impacts';
 import { TileNoise, aeolianWave, blur, clamp01, computeTexture, sstep, type TexBytes } from './texCore';
 import { texGet, texPut } from './texStore';
 import { applyPhotoDetail, hasPhotoFor, photosReady } from './photoTex';
@@ -206,11 +207,12 @@ export function spriteTexture() {
  *  - 'crystal' (Kristallschluchten): geometric mineral cleavage steps & facets
  *  - 'beach'   (Aquilaris): wave-rippled coastal sand + shell fragments
  */
-export type DetailKind = 'grit' | 'dunes' | 'sastrugi' | 'humus' | 'lava' | 'crystal' | 'beach';
+export type DetailKind = 'grit' | 'dunes' | 'sastrugi' | 'humus' | 'lava' | 'crystal' | 'beach' | 'regolith';
 const detailCache = new Map<DetailKind, THREE.DataTexture>();
 
 export function detailKindForTheme(themeId: string): DetailKind {
   switch (themeId) {
+    case 'oovo': return 'regolith';
     case 'desert': case 'mesa': return 'dunes';
     case 'ice': return 'sastrugi';
     case 'jungle': case 'malastare': return 'humus';
@@ -223,7 +225,7 @@ export function detailKindForTheme(themeId: string): DetailKind {
 
 export function detailNormalTexture(kind: DetailKind): THREE.DataTexture {
   const hit = detailCache.get(kind); if (hit) return hit;
-  const S = 512; const seedMap: Record<DetailKind, number> = { grit: 777, dunes: 1301, sastrugi: 2113, humus: 3049, lava: 4211, crystal: 5381, beach: 6421 };
+  const S = 512; const seedMap: Record<DetailKind, number> = { grit: 777, dunes: 1301, sastrugi: 2113, humus: 3049, lava: 4211, crystal: 5381, beach: 6421, regolith: 9311 };
   const N = new TileNoise(seedMap[kind]); const w: number[] = [0, 0, 0, 0];
   const H = new Float32Array(S * S), A = new Float32Array(S * S);
   for (let y = 0; y < S; y++) {
@@ -232,6 +234,13 @@ export function detailNormalTexture(kind: DetailKind): THREE.DataTexture {
       const u = x / S; const i = y * S + x;
       let h = 0.5, a = 0.5;
       switch (kind) {
+        case 'regolith': {
+          const dust = N.fbm(u,v,15,4)-0.5;
+          const gravel = Math.max(0, N.noise(u*97,v*97,97)-0.64);
+          h = 0.5 + dust*0.32 + gravel*0.42;
+          a = 0.5 + dust*0.34 + gravel*0.52;
+          break;
+        }
         case 'dunes': {
           const wp = N.fbm(u, v, 4, 3) * 1.9;
           const r1 = aeolianWave(u * 14 + v * 4 + wp);
@@ -303,6 +312,7 @@ export function detailNormalTexture(kind: DetailKind): THREE.DataTexture {
     }
   }
   const d = new Uint8Array(S * S * 4);
+  if (kind === 'regolith') stampImpacts(H,A,S);
   const smooth = blur(H, S, 1);
   const nStr = kind === 'sastrugi' || kind === 'lava' || kind === 'crystal' ? 3.12 : 2.72;
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {

@@ -15,6 +15,8 @@ import { RotorClock, shaftAdvance, spinnerMap, servoTarget, SPINNER_LOOKS } from
 import { seatCamera } from '../../src/game/playerView';
 import { DIFFICULTIES, PILOTS, PODS, STAT_KEYS, THEMES, TRACKS, type PodDef, type StatKey } from '../../src/game/data';
 import { makeTerrainField, terrainLeafMaker } from '../../src/game/terrain';
+import { detailKindForTheme, detailNormalTexture } from '../../src/game/textures';
+import { impactSection } from '../../src/game/impacts';
 import { engineHeat, envLabel, METHANE, resolveEnvironment, weatherOptionsFor, type TimeOfDay, type WeatherKind } from '../../src/game/environment';
 import { clipOutside } from '../../src/game/meshClip';
 import { SnowField, SNOW_CLEAR_PIECE, SNOW_CLEAR_ROCK, SNOW_FLOOR, SNOW_LEAD, SNOW_MAX, SNOW_MIN, TRENCH_VMAX } from '../../src/game/snowField';
@@ -2108,6 +2110,23 @@ test('layout: the road never folds over itself – on every track the half width
 // The terrain material blends rock in where the ground is steep. It read the vertex normal alone – a central difference, flat at the
 // foot and at the rim of a low cliff – so steep faces ran out into sand at such corners: a row of rock teeth along every low cliff
 // (seen on Boonta). Now every vertex carries the slope of the steepest face that meets in it (attribute aSplat, w).
+test('lunar: a terraced crater has a deep centre, raised lip, tapering apron and no height step outside it', () => {
+  const profile = (t: number) => impactSection(t, 0);
+  ok(profile(0) < -0.19 && profile(1) > 0.08 && profile(1.25) > profile(1.5));
+  ok(impactSection(0, 1) > profile(0) && impactSection(0, 1) < 0, 'central uplift in large pits');
+  eq(profile(1.68), 0);
+  for (let i = 1; i <= 180; i++) ok(Math.abs(profile(i/100)-profile((i-1)/100)) < 0.02, `height jump at ${i}`);
+});
+test('lunar: regolith gets a separate pitted relief, not the industrial or gravel normal map', () => {
+  const kind = detailKindForTheme('oovo');
+  eq(kind, 'regolith');
+  const tile = detailNormalTexture(kind);
+  ok(tile.generateMipmaps && tile === detailNormalTexture(kind), 'regolith should be filtered and reused');
+  const d = tile.image.data as Uint8Array;
+  let pits = 0, rims = 0;
+  for (let i=3; i<d.length; i+=4) { if (d[i]<78) pits++; if (d[i]>175) rims++; }
+  ok(pits>500 && pits<d.length/30 && rims>500, `pits ${pits}, rims ${rims}`);
+});
 test('terrain: every face of the terrain mesh is at least as rocky in all three corners as it is steep (no sand teeth on cliffs)', () => {
   const td = trackOf('boonta'), theme = THEMES[td.def.theme], leaf = terrainLeafMaker(makeTerrainField(td, theme, 7), theme);
   const S = td.main.samples; let faces = 0, steep = 0; const bad: string[] = [];

@@ -141,7 +141,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const hwAvg = td.main.samples.reduce((acc, q) => acc + q.hw, 0) / td.N;
   const wallLedge = TL.ledgeColor && TL.ledgeAmt ? { color: TL.ledgeColor, amount: TL.ledgeAmt, rough: theme.id === 'ice' ? 0.66 : 0.86 } : undefined;
   const roadOpts: SurfaceOpts = {
-    formation: theme.road === 'ice' ? 'ice' : theme.road === 'mud' ? 'sediment' : 'deck', detailKind: detailKindForTheme(theme.id),
+    formation: theme.road === 'ice' ? 'ice' : theme.road === 'mud' ? 'sediment' : 'deck', detailKind: T === 'prison' ? 'grit' : detailKindForTheme(theme.id),
     aggregate: theme.road === 'mud' ? 0.76 : theme.road === 'road' || theme.road === 'lavaRoad' ? 0.51 : 0,
     cloud: theme.clouds * 0.4, parallax: plx * 0.026, layers,
     wet: theme.ambient === 'rain' ? 0.85 : theme.road === 'mud' ? 0.14 : 0,
@@ -180,7 +180,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
       aggregate: SURFACES[i].flat || t.kind === 'ice' || t.kind === 'snow' || i === SURF.deck ? 0 :
         i === SURF.gravel || i === SURF.rock || i === SURF.basalt ? 1 : i === SURF.dunes ? 0.26 : 0.69,
       worldUV: true, cloud: theme.clouds * 0.4, parallax: plx * 0.02, layers, macro: 0.2, detail: 0.3, detailScale: 3.7, bump,
-      normalScale: t.normal ?? 1, roughness: t.rough ?? 1, metalness: t.metal ?? 0, micro: 0.5, microScale: [5, 5], detailKind: detailKindForTheme(theme.id),
+      normalScale: t.normal ?? 1, roughness: t.rough ?? 1, metalness: t.metal ?? 0, micro: 0.5, microScale: [5, 5], detailKind: i === SURF.deck ? 'grit' : detailKindForTheme(theme.id),
       envMapIntensity: t.env ?? 0.7, wet: t.wet ?? (theme.ambient === 'rain' ? 0.4 : 0), rain: theme.ambient === 'rain', puddles: 0.34, emissive: t.emissive, emissiveIntensity: t.glow ?? 1.5,
       glint: t.glint ?? 0,
       sand: sandDeck && trackLife(i) > 0 ? sandDeck.look : undefined,
@@ -194,7 +194,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   // Note: displace=0 on wallMat keeps road-to-skirt joints, cliffs, tunnels, arches & pillars 100% seam-free!
   const wallOpts: SurfaceOpts = {
     formation: hasBuiltWall(theme) ? 'deck' : 'rock',
-    strata: hasBuiltWall(theme) ? undefined : STRATA[theme.id], ledge: wallLedge, detailKind: detailKindForTheme(theme.id),
+    strata: hasBuiltWall(theme) ? undefined : STRATA[theme.id], ledge: wallLedge, detailKind: T === 'prison' ? 'grit' : detailKindForTheme(theme.id),
     cloud: theme.clouds * 0.4, parallax: plx * 0.045, layers, normalScale: 1.5,
     macro: 0.3, detail: 0.62, bump, displace: 0, micro: 0.65, microScale: [18 / 1.7, 18 / 1.7],
     emissive: theme.id === 'crystal' ? '#c87aff' : theme.id === 'oovo' ? '#89d5ff' : '#ff5a10',

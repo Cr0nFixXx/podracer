@@ -10,6 +10,12 @@ Nach Reset nur die Spitze von `_Codex-05` laden. Zuerst diese Sicherungen und `H
 
 ## Sicherungen Codex-05
 
+### Oovo IV: Einschlagfelder
+
+- Vorherige Sicherung `36a2b08` verifiziert. Zwei ueberlagerte Einschlagfelder erzeugen asymmetrische Krater, abgestufte Haenge, Auswurfsaeume und in grossen Becken eine zentrale Erhebung. Die Verformung setzt erst neben der Piste ein. Die Metallboeden und -waende behalten ihre eigenen Materialien.
+- Eigene periodische Regolithstruktur aus Staub, Splittern und 330 kleinen Einschlaegen. Gemeinsamer Profilquerschnitt mit der Geometrie, vorhandener Detail-Sampler und Mipmaps statt zusaetzlicher Texturbindung. Die erste Probe meldete noch die allgemeine Kiesnormalmap. Nun beide `lunar:`-Tests, Terrain-Test, Typen, Harness und Diff-Check gruen. Krater aus der Hoehe und Ansicht 1050 unter WebGL2 ohne Shaderfehler geprueft.
+- Weiter: Mondstationen und teilversunkene Wracks abseits aller Fahrlinien, danach Boden und Boeen.
+
 ### Oovo IV: Himmel und Asteroiden
 
 - `4a5dc8b` auf GitHub bestaetigt. Der Eingangslauf hat einschliesslich 17 Strecken und Relay (HTTP 200) bestanden. Die flache zusaetzliche Scheibe samt Strichen im Himmel ist entfernt. Der beleuchtete Ringplanet in `world.ts` bleibt erhalten.

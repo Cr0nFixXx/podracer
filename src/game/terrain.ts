@@ -4,6 +4,7 @@ import type { GfxSettings } from './settings';
 import type { Sample, TrackData } from './trackBuilder';
 import type { StaticBatcher } from './trackMesh';
 import { SURFACES } from './surfaces';
+import { impactSection } from './impacts';
 
 /* ------------------------------------------------------------------------------------------------
  * Open terrain model:
@@ -62,15 +63,20 @@ const PARAMS: Record<string, [number, number, number, number]> = {
  *  lies higher (also behind a canyon wall: the massif starts beyond the trench). Whatever stands beside a road of this world
  *  stands beyond the trench or rises out of it (ambience.ts). */
 export const LAVA_TRENCH: [number, number, number] = [4, 30, 14];
-/** Lunar crater field: one crater per 240 m cell (62 % of the cells), bowl + raised rim; returns the height offset in metres. */
-function craters(x: number, z: number) {
-  const C = 240, cx = Math.floor(x / C), cz = Math.floor(z / C); let h = 0;
+/** Large impacts and their younger satellite field. Candidate cells have
+ * fixed centres; no random state is shared with track or prop placement. */
+function craters(x: number, z: number, C: number, seed: number) {
+  const cx = Math.floor(x / C), cz = Math.floor(z / C); let h = 0;
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
-    const gx = cx + i, gz = cz + j, r0 = h2(gx * 1.37 + 3.1, gz * 2.11 - 7.7); if (r0 > 0.62) continue;
-    const R = 26 + 78 * h2(gx + 11.3, gz - 4.9) ** 2, ox = (gx + 0.2 + 0.6 * h2(gx - 2.2, gz + 8.4)) * C, oz = (gz + 0.2 + 0.6 * h2(gx + 5.6, gz + 1.3)) * C;
-    const t = Math.hypot(x - ox, z - oz) / R; if (t > 1.9) continue;
-    const depth = R * 0.2;
-    h += t < 1 ? depth * (t * t * (1.25 - 0.25 * t * t) - 1) + depth * 0.24 * t * t * t : depth * 0.24 * (1 - sstep(1, 1.9, t)) ** 2; // bowl → rim → apron
+    const gx = cx + i, gz = cz + j, r0 = h2(gx*1.37+seed, gz*2.11-7.7); if (r0 > 0.68) continue;
+    const R = C*(0.151 + 0.278*h2(gx+11.3, gz-seed)**2);
+    const dx = (x - (gx+0.17+0.66*h2(gx-seed,gz+8.4))*C)/R;
+    const dz = (z - (gz+0.17+0.66*h2(gx+5.6,gz+seed))*C)/R;
+    if (dx*dx+dz*dz > 3.8) continue;
+    const a = Math.atan2(dz,dx) + r0*13;
+    const rays = Math.sin(a*7) + 0.49*Math.cos(a*19) + 0.36*Math.sin(a*31);
+    const t = Math.hypot(dx + dz*(r0-0.34)*0.21, dz) * (1 + 0.026*rays);
+    h += R*impactSection(t, sstep(54,94,R))*(1 + 0.165*rays*sstep(0.44,1,t));
   }
   return h;
 }
@@ -223,8 +229,8 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7): 
       wadiGravel = chan * 0.65;
     } else if (T === 'prison') {
       // Lunar surface: gently rolling regolith plains pocked with craters (kept clear of the track), ejecta gravel on the rims
-      const cr = craters(x, z) * eFade;
-      open += cr; crest = sstep(0.5, 4, cr) * 0.8; wadiGravel = sstep(0.3, 3, Math.abs(cr)) * 0.5;
+      const cr = eFade ? (craters(x,z,246,3.1) + craters(x,z,86,17.9))*eFade : 0;
+      open += cr; crest = sstep(0.33, 3.15, cr); wadiGravel = sstep(0.4, 3.3, Math.abs(cr))*0.68;
     } else if (T === 'lava') {
       // Collapsed glowing volcanic rift channels & jagged aa-lava pressure ridges
       const rift = sstep(0.44, 0.72, fbm(x * 0.0035 + 3, z * 0.0035, 4));

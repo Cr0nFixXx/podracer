@@ -192,11 +192,12 @@ export function terrainMaterial(o: TerrainMatOpts) {
   const kNT = texture(o.rock.normalMap, uvKx).mul(bx).add(texture(o.rock.normalMap, uvKz).mul(bz));
 
   const dTex = detailNormalTexture(kind);
-  const detMid = texture(dTex, wp.xz.mul(1 / 9.5).add(warp.mul(0.35)));
+  const lunar = kind === 'regolith';
+  const detMid = texture(dTex, wp.xz.mul(lunar ? 1 / 91 : 1 / 9.5).add(warp.mul(lunar ? 0.048 : 0.35)));
   const fineUV = vec2(wp.x.mul(0.83).sub(wp.z.mul(0.558)), wp.x.mul(0.558).add(wp.z.mul(0.83)))
     .mul(1 / 1.93).add(dust.drift.mul(0.31));
   const detFine = texture(dTex, fineUV).bias(0.61);
-  const midF = float(o.bump ? 0.38 : 0).mul(ssInv(182.0, 22.0, dist));
+  const midF = float(o.bump ? (lunar ? 0.88 : 0.38) : 0).mul(ssInv(lunar ? 370 : 182, 22, dist));
   const microF = float(o.bump ? 0.46 : 0).mul(ssInv(48.0, 6.0, dist)).mul(ssInv(0.088,0.016,length(fwidth(fineUV))));
 
   const gC = gT.rgb.mul(mix(float(0.71), float(1.19), mv)).mul(dust.tone);
@@ -220,6 +221,11 @@ export function terrainMaterial(o: TerrainMatOpts) {
   const wK = smoothstep(0.19, 0.35, max(slope, sp.w).add(kT.a.sub(0.5).mul(0.22)).add(mv.sub(0.5).mul(0.1)));
 
   let col: N = mix(mix(mix(gC, rC, wG), bC, wB), kC, wK);
+  if (lunar) {
+    const rim = smoothstep(0.18,0.91,sp.z);
+    const ejecta = mix(vec3(0.84,0.89,1.04),vec3(1.34,1.29,1.21),rim);
+    col = col.mul(ejecta).mul(mix(float(1), detMid.a.mul(0.84).add(0.58), midF));
+  }
   // Large patches drift from warm dry ground to dark, mineral-rich soil. No extra texture read.
   const tintShift = mv.sub(0.5).mul(0.13);
   const patchy = smoothstep(0.22, 0.74, dust.bed.add(mv.sub(0.5).mul(0.22)));
