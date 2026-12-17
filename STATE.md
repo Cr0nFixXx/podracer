@@ -10,6 +10,13 @@ Nach Reset nur die Spitze von `_Codex-05` laden. Zuerst diese Sicherungen und `H
 
 ## Sicherungen Codex-05
 
+### Fahrprobe: Rennfeld, Licht und Mondkurse
+
+- `1deed7d` auf GitHub bestaetigt. Im kompilierten Harness bei 800 x 450 mit reduzierten Einstellungen geprueft. Boonta mit drei Gegnern und Boost unter WebGL2: Ausstoss und Staub bis 137 m gemessen. Zwei aktive lokale 512er Schattenkarten an den Antrieben, im Tunnel bei Sample 852 an den Deckenlampen etwa 22 m ueber dem Pod.
+- Aquilaris bei Gewitter mit WebGPU, Linseneffekt, Kaskaden und Dynamik Fein: alle drei entfernten Modelle mit Strahl, Ausstoss und Gischt bis 137 m. Bei Abstaenden 45/92/134 m Hoechstwerte des Schaums im groben Feld von 0,834/0,699/0,892 im Umkreis von 10 m je Gegner. Zwei aktive 1024er Schattenkarten. Testweise reduzierte Sonnenkarten, keine Messung der Hardware-Bildrate.
+- Oovo IV unter WebGL2: zwei aktive lokale Schattenkarten im Tunnel, 11 Brocken in der Szene, sechs Stationen und neun Wracks. Henker-Sprint unter WebGPU: neun Brocken, fuenf Stationen und drei Wracks. Szenenzaehlung mit reduzierten Details, nicht alle Objekte gleichzeitig im Bild. Auch die Methan- und Duenenpass-Proben liefen ohne Shaderfehler.
+- Weiter: verbleibende Sichtpruefung und Endkontrolle von Profil, Cache und beiden Builds. Zum Abschluss die uebrige Doku schreiben, verifiziert auf `_Codex-05` pushen.
+
 ### Abgleich der Rennfassung `78c6f16`
 
 - Projektlieferung ohne Git-Daten vor dem Wechsel gegen `57e21e0` verglichen. Der Baum war unveraendert. PR #9 liegt in `e025ec4`, die eigene Arbeit bis `78c6f16` in `_Codex-05`. Diesen Zweig im Projektstamm wiederhergestellt und mit `git ls-remote` bestaetigt. Keine Aenderungen auf `arena` oder dem Sammelzweig.
