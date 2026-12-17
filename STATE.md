@@ -10,6 +10,12 @@ Nach Reset nur die Spitze von `_Codex-05` laden. Zuerst diese Sicherungen und `H
 
 ## Sicherungen Codex-05
 
+### Spinnerauswahl und Fahrproben
+
+- `2826ccf` auf GitHub bestaetigt. Die sechs Spinner standen im Reiter Lack bislang als reine Beschriftungen, und der Einlass-Fokus war nur im Reiter Teile aktiv. Jetzt haben die fuenf Texturen eine Miniatur aus derselben Musterfunktion wie das 3D-Material. Bei Auswahl zeigt die Kamera die echte bewegte Achse aus der Naehe. Nah- und Gesamtansicht sind umschaltbar; der Pilot hat weiterhin seine eigene Nahansicht.
+- Chromium mit GPT-01: alle sechs Ziele in 1280 x 720 und 800 x 1000 erreichbar. Keine unerreichbaren Gamepad-Ziele im Portraet. Eiskern mit Helix nach Neuladen wiederhergestellt. Quadra Lumber mit Komet bei 5 Prozent Restzustand: Energiebruecken weiterhin an. Typpruefung, beide Rotor- und alle fuenf Strukturtests sowie Diff-Check bestanden.
+- Nebenzweig der letzten Duenenpass-Gabelung unter WebGL2 mit Geometrie 3, Detail 1,6, Proben `p5199_0_4_40` und `p24_0_4_55_2_0_1` ohne blockierenden Mesa-Fuss. Aquilaris mit drei Gegnern, Gewitter, WebGPU und Fein unter Boost ohne Shaderfehler (135 m/s). Naechster Schritt: letzte Fern-, Licht- und Mondproben und Produktionslauf. Doku erst dann vervollstaendigen.
+
 ### Methanregen und Linsenspritzer
 
 - Wiederaufnahme `3dfd032` von GitHub bestaetigt. Neben dem bereits korrigierten Methanfilm gab es ein Bildschirmraster: je ein Tropfen in einer Zelle und 30 feste Strahlen im Fahrtwind. `visor.ts` erzeugt beim ersten Bedarf zwei wiederverwendete, mip-gefilterte Brechungsfelder mit unregelmaessigen Tropfen, kleineren Satelliten und auslaufenden Spuren. Der vorhandene Kamera-Pass liest sie nach Alter, Schwerkraft und Fahrtwind. Der Fahrtkorridor bleibt besser erkennbar. Die Kamera behaelt ihre Gischt, den gruenen Methanton, Tunnelausblendung und den Schalter fuer Linseneffekte. Kein neuer Vollbildpass oder Upload pro Frame.

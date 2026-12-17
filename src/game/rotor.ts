@@ -21,8 +21,9 @@ export function spinnerUVs(g: THREE.BufferGeometry) {
   return g;
 }
 
-export function spinnerMap(id: number) {
-  const n = 256, bytes = new Uint8Array(n*n*4);
+// The menu swatches and the rotating cap use the same engraved pattern.
+export function spinnerPixels(id: number, n: number) {
+  const bytes = new Uint8Array(n*n*4);
   for (let j=0; j<n; j++) for (let i=0; i<n; i++) {
     const x=(2*i+1)/n-1, y=(2*j+1)/n-1, r=Math.hypot(x,y), a=Math.atan2(y,x);
     const phase = Math.cos(a-6.7*r);
@@ -37,7 +38,12 @@ export function spinnerMap(id: number) {
     const offset=4*(j*n+i), brushed=r<1 ? 0.949+0.05*Math.sin(r*393) : 1;
     bytes[offset]=(rgb>>16)*brushed; bytes[offset+1]=((rgb>>8)&255)*brushed; bytes[offset+2]=(rgb&255)*brushed; bytes[offset+3]=255;
   }
-  const map = new THREE.DataTexture(bytes,n,n);
+  return bytes;
+}
+
+export function spinnerMap(id: number) {
+  const n = 256;
+  const map = new THREE.DataTexture(spinnerPixels(id,n),n,n);
   map.colorSpace=THREE.SRGBColorSpace; map.generateMipmaps=true;
   map.minFilter=THREE.LinearMipmapLinearFilter; map.magFilter=THREE.LinearFilter; map.needsUpdate=true;
   return map;

@@ -1,10 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { PODS, STAT_KEYS } from '../game/data';
 import { styleKey, tuneTiers } from '../game/podKitParts';
-import { showroom, type PreviewLook } from '../game/showroom';
-import type { StyleSlot } from '../game/styleChoices';
+import { showroom, type Inspection, type PreviewLook } from '../game/showroom';
 
-interface Props extends PreviewLook { health?: number; className?: string; autoRotate?: boolean; outside?: boolean; inspect?: StyleSlot | 'pilot' }
+interface Props extends PreviewLook { health?: number; className?: string; autoRotate?: boolean; outside?: boolean; inspect?: Inspection }
 const frames = import.meta.glob<string>('../assets/lineup/*.webp', { eager: true, query: '?url', import: 'default' });
 
 export default function PodPreview({ podId, colors, pattern, finish, kit, tune, partColor, health = 100, className, autoRotate = true, outside = false, inspect }: Props) {
