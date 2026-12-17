@@ -10,6 +10,12 @@ Nach Reset nur die Spitze von `_Codex-05` laden. Zuerst diese Sicherungen und `H
 
 ## Sicherungen Codex-05
 
+### Schatten und lokale Beleuchtung
+
+- GitHub `1bebb2c` bestaetigt; Ausgangslauf auch mit 17 Strecken und Relay gruen. Sonnenlicht mit ortsfestem gewichteten Neunpunkt-PCF statt pixelweise gedrehtem Muster, erste Ultra-Kaskade dichter am Fahrer, weniger Normalenversatz nahe der Kamera. Der Filter bleibt beim Klonen der Kaskaden erhalten.
+- `RaceLights` haelt zwei echte, farbige Spots fuer die bewegten Duesen. An der Tunneldecke wechseln sie auf die vorhandenen alternierenden Deckenleuchten. Tote Antriebe leuchten nicht. Ab Schattenstufe 2 zwei Schattenkarten (512 bzw. 1024), je ein Licht pro Fahrer im Splitscreen. Keine neue Licht- oder Materialvariante beim Tunneldurchflug.
+- Neuer Test zunaechst ohne Pool fehlgeschlagen, dann vier Schattentests, Typen und Harness gruen. Dschungel nachts unter WebGL2 und Aquilaris mit Boost, Shaderdetail 2 und Kaskaden unter WebGPU mit zwei aktiven lokalen Schattenkarten ohne Shaderfehler. Reduzierte Aufloesung und verkleinerte Sonnenkarten im Browser, kein Hardware-Benchmark.
+
 ### Wiederaufnahme der Licht- und Mondrunde
 
 - `3f1d0ca` auf GitHub bestaetigt. Lokalen Lieferstand ohne `.git` gegen `57e21e0` geprueft, dann den bereits weiterentwickelten eigenen Zweig `_Codex-05` im Root wiederhergestellt. `HANDOFF.md`, Fachregeln und die Sicherungen unten gelesen. Die bisherigen Arbeiten am Rennfeld, Duenenpass, Methan, Cockpit, Schaden und Texturcache sind enthalten.

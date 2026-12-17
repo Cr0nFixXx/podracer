@@ -1486,8 +1486,8 @@ function buildTunnel(
   if (veinB.ind.length) add(geo(veinB), mine?.glow ?? lm);
   if (ribs.length) { const rg = mergeGeometries(ribs)!; ribs.forEach(x => x.dispose()); const rm = new THREE.Mesh(rg, ribMat); rm.receiveShadow = true; group.add(rm); disp.push(rg); }
   const lg = new THREE.BoxGeometry(1.3, 0.28, 3.4); disp.push(lg);
-  if (lamps.length) { const im = new THREE.InstancedMesh(lg, lm, lamps.length); lamps.forEach((mm, i) => im.setMatrixAt(i, mm)); group.add(im); }
-  if (mineLamps.length && mine) { const im = new THREE.InstancedMesh(lg, mine.glow, mineLamps.length); mineLamps.forEach((mm, i) => im.setMatrixAt(i, mm)); group.add(im); }
+  if (lamps.length) { const im = new THREE.InstancedMesh(lg, lm, lamps.length); im.name = 'vaultLamp'; lamps.forEach((mm, i) => im.setMatrixAt(i, mm)); group.add(im); }
+  if (mineLamps.length && mine) { const im = new THREE.InstancedMesh(lg, mine.glow, mineLamps.length); im.name = 'mineLamp'; mineLamps.forEach((mm, i) => im.setMatrixAt(i, mm)); group.add(im); }
   if (tites.length) { const tg = new THREE.ConeGeometry(1, 1, 6); disp.push(tg); const im = new THREE.InstancedMesh(tg, rock.flat(), tites.length); tites.forEach((mm, i) => im.setMatrixAt(i, mm)); im.receiveShadow = true; group.add(im); }
 }
 

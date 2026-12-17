@@ -61,6 +61,7 @@ import { flyerGeometry, flyerPlan, flyerTotal, FLYERS_BEFORE } from '../../src/g
 import { addFlyers, flyerSpots } from '../../src/game/flyers';
 import * as GPU3 from 'three/webgpu';
 import { setupSunShadow, CSM_FAR, CSM_SPLIT, SH_BACK, SH_BOX } from '../../src/game/sunShadow';
+import { RaceLights } from '../../src/game/raceLights';
 
 let failed = 0, passed = 0;
 const ONLY = process.env.ONLY;
@@ -3358,7 +3359,40 @@ test('shadow: cascades – every piece of ground the player sees up to 690 m lie
   ok(n > 1500, `only ${n} points were tested`);
   eq(bad.length, 0, `${bad.length} of ${n} · ${bad.slice(0, 3).join(' · ')} –`);
 });
-test('shadow: one map – the ground inside the map lies inside its depth range under any sun, in every shadow quality', () => {
+test('shadow: sun filter survives CSM cloning, local pools follow actual nozzles and alternate tunnel lamps', () => {
+  const scene = new GPU3.Scene(), sun = new GPU3.DirectionalLight();
+  const rig = setupSunShadow(sun, 3, false);
+  ok(sun.shadow.radius > 1 && 'filterNode' in sun.shadow.clone(), 'missing stable PCF kernel');
+  const lamps = new GPU3.InstancedMesh(new GPU3.BoxGeometry(), new GPU3.MeshBasicMaterial(), 2);
+  lamps.name = 'vaultLamp';
+  for (let i = 0; i < 2; i++) lamps.setMatrixAt(i, new GPU3.Matrix4().makeTranslation(0, 24, 48+i*24));
+  scene.add(lamps);
+  const pool = new RaceLights(scene);
+  const outlets = [new GPU3.Vector3(-2, 3, 1), new GPU3.Vector3(2, 3, 1)];
+  const racer = { pos: new GPU3.Vector3(0, 3, 0), input: { throttle: 1 }, dead: 0, boostSpool: 1,
+    visual: { exhaustLocal: outlets, engineOut: [false, false], exhaustWorld(i: number, t: number, p: THREE.Vector3, axis: THREE.Vector3) {
+      p.copy(outlets[i]); p.y += t; axis.set(0,0,-1);
+    } } };
+  const pilot = racer as unknown as PodState;
+  pool.quality(3);
+  pool.update(pilot, pilot, 0.5, 1, 0xff9933, 0xff9933);
+  for (const [i, light] of pool.spots.entries()) {
+    ok(light.position.x === outlets[i].x && light.position.y === 3.5 && light.intensity > 0, 'nozzle position');
+    ok(light.castShadow && light.shadow.mapSize.x >= 512, 'no local shadow');
+  }
+  racer.visual.engineOut[1] = true;
+  pool.update(pilot, pilot, 0.6, 1, 0xff9933, 0xff9933);
+  ok(pool.spots[1].intensity === 0 && pool.spots[0].intensity > 0, 'dead drive lighting');
+  racer.pos.z = 60;
+  pool.update(pilot, pilot, 0.7, 1, 0xff9933, 0xff9933);
+  ok(pool.spots.every(l => l.position.y > 22 && l.intensity > 0 && l.target.position.y < 4), 'vault positions');
+  pool.quality(0);
+  ok(pool.spots.every(l => !l.castShadow), 'local shadows stayed on');
+  pool.dispose(); rig.dispose();
+  ok(!scene.children.some(o => o instanceof GPU3.SpotLight));
+  lamps.geometry.dispose(); lamps.material.dispose(); lamps.dispose();
+});
+test('shadow: one map – the ground inside the map lies inside its depth range under any sun, at every shadow quality', () => {
   const bad: string[] = []; let n = 0;
   for (const q of [1, 2, 3]) {
     const scene = new GPU3.Scene(), sun = new GPU3.DirectionalLight(0xffffff, 1); scene.add(sun, sun.target);

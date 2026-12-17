@@ -4,6 +4,7 @@ import { WEATHER } from './materials';
 import { warmLakeSurfaces } from './lakeMirror';
 import { beginTextureEpoch, generateTextures, hasTextureWorkers, setTextureAnisotropy, textureStats } from './textures';
 import { makeBeams } from './lights';
+import { RaceLights } from './raceLights';
 import { makeHeatShields } from './heatShield';
 import { buildGroundTracks, trackLife, TrackLayer, TRACK_SAND_LIFE, type GroundTracks } from './groundTracks';
 import { DRIFT, surfaceWeather, WIND_DIR } from './terrainMaterial';
@@ -133,6 +134,7 @@ export class Game {
   private sprayTrack: boolean | null = null;
   env!: EnvFx; weather!: WeatherFx; hemi!: THREE.HemisphereLight;
   private readonly sea = new SeaState();
+  private raceLights?: RaceLights;
   keymap: KeyMap = normalizeKeys(null); envLabel = '';
   fog!: ReturnType<typeof applyAtmosphere>;
   navLights: THREE.InstancedMesh | null = null; private tmpM = new THREE.Matrix4();
@@ -291,6 +293,8 @@ export class Game {
     this.cb.onLoading(0.92, 'Montiere Podracer …');
     await new Promise(res => setTimeout(res, 0));
     this.createPods();
+    this.raceLights = new RaceLights(this.scene);
+    this.raceLights.quality(gfx.shadows);
     // Session 12: pods switch their lights on when the sky is dark (night, volcano, deep space):
     // 2 headlights + red/green wingtip markers + cockpit strobe per pod in ONE instanced draw; the player also gets a real spot light.
     if (build.lights) {
@@ -331,6 +335,7 @@ export class Game {
     for (const v of this.views) this.withView(v, () => this.updateCamera(0.016));
     this.world.setLight(this.lightLevel); this.world.update(0, this.camera.position, this.pods);
     this.updateVisuals(0.016);
+    this.updateLights();
     this.particles.seedWarmup(this.camera.position);
     for (const p of this.pods) if (!p.isPlayer) p.visual?.setDistance(10, true); // expose both near & far LOD once for compilation
     this.debris.warm(true); this.scrap.warm(true); // (empty instance pools: only their pipelines get compiled)
@@ -1125,6 +1130,7 @@ export class Game {
     if (g.shadows !== prev.shadows && !this.sunShadow.csm) { // sun shadows on/off + resolution and range (cascaded shadows stay as built)
       const on = g.shadows > 0;
       this.renderer.shadowMap.enabled = on; this.sun.castShadow = on;
+      this.raceLights?.quality(g.shadows);
       if (on) { this.sunShadow.setQuality(g.shadows); this.sun.shadow.map?.dispose(); (this.sun.shadow as unknown as { map: unknown }).map = null; this.world.setShadowReach(this.sunShadow.reach); }
     }
     // rebuild the post-processing chain with the new options (the sun shafts: volumetrics step 3, and only with sun shadows)
@@ -1219,6 +1225,8 @@ export class Game {
   /** Running lights (fade in with darkness): headlights with soft volumetric beams at both engine noses, wingtip markers, cockpit strobe.
    *  The player's lamp is a real spot light: it follows steering and pitch, brightens with boost and flickers on a damaged engine. */
   updateLights() {
+    const a = this.views[0].pod, b = this.views[1]?.pod ?? a;
+    this.raceLights?.update(a, b, this.clock, this.lightLevel, this.colorsOf(a)[2], this.colorsOf(b)[2]);
     const im = this.navLights; if (!im) return;
     // (2026-11-23: also inside a tunnel – `cover` is 1 while the player is under a roof. Only in races that have lights at all,
     //  i.e. whose weather or time of day can get dark: `EnvBuild.lights`.)
@@ -1560,6 +1568,7 @@ export class Game {
     window.removeEventListener('keydown', this.onKey); window.removeEventListener('keyup', this.onKeyUp);
     this.ro?.disconnect();
     for (const v of this.views) v.audio?.dispose();
+    this.raceLights?.dispose();
     this.pods.forEach(p => p.visual?.dispose());
     this.weather?.dispose(); this.world?.dispose(); this.particles?.dispose(); this.debris?.dispose(); this.scrap?.dispose(); for (const v of this.views) v.post?.dispose(); this.sunShadow?.dispose(); this.shields?.dispose(); this.tracksDisp.forEach(d => d.dispose());
     this.sky?.mesh.geometry.dispose(); (this.sky?.mesh.material as THREE.Material | undefined)?.dispose();
