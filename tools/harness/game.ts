@@ -210,9 +210,16 @@ function driveFrame(game: Game, keys: Set<string>) {
     const a = W(i0), b = W(i0 + ahead);
     G.camera.position.set(a.x + a.rx * lat, a.y + a.ramp - lat * a.bank + hh, a.z + a.rz * lat); G.camera.lookAt(b.x + b.rx * lLat, b.y + b.ramp - lLat * b.bank + lH, b.z + b.rz * lLat);
     (window as unknown as Record<string, unknown>).coverInfo = `probe idx=${i0} roof=${a.roof} tun=${a.tun ?? 0} hw=${a.hw.toFixed(1)} bank=${a.bank.toFixed(3)} surf=${(a as unknown as { surf?: number }).surf ?? '-'}`;
-  } else if (view === 'n') { // towards the gas giant in the sky of Oovo IV (Session 20)
-    const a = G.td.main.samples[300]; let dir: THREE.Vector3 | null = null; G.scene.traverse(o => { if (o.userData.dir) dir = o.userData.dir as THREE.Vector3; });
-    G.camera.position.set(a.x, a.y + 5, a.z); if (dir) G.camera.lookAt(a.x + (dir as THREE.Vector3).x, a.y + 5 + (dir as THREE.Vector3).y * 0.6, a.z + (dir as THREE.Vector3).z);
+  } else if (view === 'n') { // The old sample 300 now lies under a roof on Oovo IV.
+    const open = G.td.main.samples.filter(q => !q.roof && !q.zeroG && !q.underpass && !q.gap);
+    const a = open.reduce((best, q) => q.y > best.y ? q : best, open[0] ?? G.td.main.samples[0]);
+    const direction = new THREE.Vector3();
+    G.scene.traverse(o => { if (o.userData.dir?.isVector3) direction.copy(o.userData.dir); });
+    G.camera.position.set(a.x, a.y + 28, a.z);
+    if (direction.lengthSq() > 0) {
+      direction.y *= 0.64;
+      G.camera.lookAt(direction.add(G.camera.position));
+    }
   } else if (view === 'top' || view === 'topw' || view === 'topf') { // the player's pod pushed up against the vault of the first standard tunnel (top: at the crown, nose up · topw: beside the wall, level · topf: as topw, seen from the front – both engine sides under the flank of the vault) – no part of the model may stand in the shell
     const S = G.td.main.samples; let a0 = S.findIndex((q, j) => j > 50 && q.roof > 0 && q.tun === 1); if (a0 < 0) a0 = 100;
     const s = S[a0 + 45], pl = G.player, wall = view !== 'top', lat = wall ? s.wallR - 6 : 0, x0 = s.x + s.rx * lat, z0 = s.z + s.rz * lat, speed = wall ? 100 : 0;
@@ -234,7 +241,9 @@ function driveFrame(game: Game, keys: Set<string>) {
     { const W = (G as unknown as { weather?: { update: (dt: number, t: number, cam: THREE.Camera, frozen: boolean, thunder: (v: number) => void, near: (v: number) => void) => void } }).weather; if (W) for (let k = 0; k < 90; k++) { G.clock += 1 / 30; W.update(1 / 30, G.clock, G.camera, false, () => {}, () => {}); } }
   } else if (view.startsWith('plough_')) { // 3D snow (2026-11-23): plough_<idx>[_<lat>[_<speed m/s>[_<seconds>[_<rivals>[_<side camera m>[_<boost 0|1>]]]]]] – the player flies the last
     // seconds up to that sample in the REAL game loop (physics, particles, camera), held on its line `lat` m beside the centre:
-    // it cuts its trench and throws the snow up. `rivals` (0–3): that many rivals fly ahead of it, 45 m apart, 9 m further left each.
+    // Use ?lead=284 for distant wake probes. Default spacing is the original 22 samples (44 m).
+    const lead = Number(new URLSearchParams(location.search).get('lead'));
+    const spacing = Number.isFinite(lead) && lead > 0 ? Math.max(1, Math.round(Math.min(lead, 500) / 2)) : 22;
     const [, i0, l0, v0, t0, r0, c0, b0] = view.split('_'); const S = G.td.main.samples, N = S.length, lat = +(l0 ?? 0), speed = +(v0 ?? 110), secs = +(t0 ?? 1.6), nRiv = Math.min(3, +(r0 ?? 0)), side = +(c0 ?? 0), pl = G.player;
     const W = (k: number) => S[((k % N) + N) % N];
     const put = (q: PodState, idx: number, la: number) => { const s = W(idx); q.pos.set(s.x + s.rx * la, s.y + s.ramp + 2.85, s.z + s.rz * la); q.yaw = Math.atan2(s.tx, s.tz); q.yawRate = 0; q.vel.set(s.tx * speed, 0, s.tz * speed); q.path = 0; q.idx = ((idx % N) + N) % N; q.dead = 0; q.invuln = 0; q.grounded = true; q.inRoof = s.roof > 0; q.upper = false; };
@@ -242,7 +251,7 @@ function driveFrame(game: Game, keys: Set<string>) {
     const start = +i0 - Math.round(secs * speed / 2), riv = G.pods.filter(q => q !== pl).slice(0, nRiv);
     G.td.snow?.snowIn(9); // an untouched field for every view (the trenches of an earlier view would still be there)
     { const g0 = S[G.td.startIdx]; for (const q of G.pods) if (q !== pl && !riv.includes(q)) { q.pos.set(g0.x, g0.y + 2.85, g0.z); q.vel.set(0, 0, 0); q.path = 0; q.idx = G.td.startIdx; } } // rivals of an earlier view: back to the start
-    put(pl, start, lat); riv.forEach((q, k) => put(q, start + 22 * (k + 1), lat - 9 * (k + 1)));
+    put(pl, start, lat); riv.forEach((q, k) => put(q, start + spacing * (k + 1), lat - 9 * (k + 1)));
     G.state = 'race';
     // `?hold=ArrowUp,…`: further keys held down for the whole flight (2026-11-25: sink in a zero-G tube)
     const held = new Set(['KeyW', ...(new URLSearchParams(location.search).get('hold') ?? '').split(',').filter(Boolean)]);

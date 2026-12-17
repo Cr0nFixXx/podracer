@@ -6,6 +6,11 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
 ## Auftrag: Rennfeld, Antriebe, Wetter und Mondstrecken
 
+### Wiederholbare Sichtpruefungen
+
+- GitHub `900a37b` bestaetigt. `tools/harness/game.ts` waehlt fuer die Planetenansicht `n` einen offenen hohen Abschnitt statt des inzwischen ueberdachten Samples 300. Bei `plough_` setzt `?lead=284` die Startabstaende der Gegner in Metern. Ohne Parameter bleibt der bisherige Abstand von 22 Samples erhalten. Keine Aenderung an Fahrverhalten oder Streckenlayout.
+- Typen und Harness bestanden. Oovo-IV-Gefaengnis unter WebGPU mit `n` und `plough_2566_0_93_1_1_0_1`, `lead=284`: elf Asteroiden in vier Formen, sechs Stationen, acht Wracks und 112 lose Platten in dieser Szene (reduzierte Detailstufe). Positive Staubemission bei 274 m und Abgas bei 276 m, keine Shaderfehler. Naechster Schritt: Produktionspruefungen und abschliessende Dokumentation.
+
 ### Fernstaub auf Oovo IV
 
 - `765f2a3` auf GitHub verifiziert. Die separate Regolith-Daempfung beendete auf Ultra den sichtbaren Mondstaub bei 260 m, obwohl die uebrigen Effekte bis 385 m reichten. Ein neuer Test war bei 300 m zunaechst rot. Das Fernband verwendet jetzt dieselbe Ultra-Reichweite wie die Abgaspartikel. Die letzten 90 m laufen weich aus. Die mittlere Stufe bleibt unveraendert, unsichtbare Partikel werden ausgelassen.
