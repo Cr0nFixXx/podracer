@@ -166,6 +166,7 @@ export class Game {
   raf = 0; ro: ResizeObserver | null = null;
   // Pre-allocated scratch math objects (zero per-frame GC allocations!)
   tmpV = new THREE.Vector3(); tmpV2 = new THREE.Vector3(); tmpV3 = new THREE.Vector3();
+  private readonly spraySample = { height: 0, foam: 0 };
   tmpQ = new THREE.Quaternion(); tmpQ2 = new THREE.Quaternion(); tmpC = new THREE.Color(); dustCol = new THREE.Color(); barrierGlow = new THREE.Color();
   private snowLight = 1; private moonShade = new THREE.Color(1, 1, 1); private moonDusty = false; // (a track with regolith)
   /** methane rain (Malastare): colour of the spray off the wet road and of the flames a boost lights in the rain; null = water */
@@ -1077,11 +1078,11 @@ export class Game {
       // Session 20: the wake shows what the pod is flying over – white spray on lakes, coloured dust on sand / snow / ash / mud,
       // glowing embers over lava, next to nothing on bare ice and metal decks
       if (lake && !smp.gap && !p.zeroG) {
-        const field = this.world.water?.field;
-        const rise = field?.at(this.tmpV.x,this.tmpV.z) ?? 0;
+        const wake = this.world.water?.sampleWake(this.tmpV.x, this.tmpV.z, this.camera.position.distanceTo(this.tmpV), this.spraySample);
+        const rise = wake?.height ?? 0;
         const heave = (sg < 0 ? p.engYL : p.engYR) ?? 0;
         const load = bankPressure(sp, p.pos.y - p.groundY - HOVER + heave - rise, boostThrust(p));
-        const aeration = field?.foamAt(this.tmpV.x,this.tmpV.z) ?? 0;
+        const aeration = wake?.foam ?? 0;
         this.tmpV.y = (smp.lakeY ?? p.groundY) - 0.087 + rise;
         const amount = load*(0.93+0.31*aeration)*near*(p.isPlayer ? 1 : 0.53);
         this.particles.bowSpray(this.tmpV,p.vel,cyD*sg,-syD*sg,amount,this.sea.wind,this.snowLight,wkCol ?? undefined);

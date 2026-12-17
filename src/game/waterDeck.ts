@@ -42,6 +42,8 @@ export interface WaveLook {
 export interface WaterDeck {
   field: WaveField; look: WaveLook;
   farField: WaveField;
+  /** Particle emitters reuse one result per game; no per-bank GPU readback. */
+  sampleWake(x: number, z: number, distance: number, out: WakeSample): WakeSample;
   /** Per frame: the window follows the camera. */
   follow: (cam: THREE.Camera) => void;
   /** Per frame, after the physics, while a race runs: every pod close over a lake presses the water under its engine banks. */
@@ -49,6 +51,8 @@ export interface WaterDeck {
   /** Per frame, after it: the waves run, then the upload. */
   settle: (dt: number, weather?: WindForcing) => void;
 }
+
+interface WakeSample { height: number; foam: number }
 
 /** `level` = the graphics setting „Dynamischer Boden und Wasser" (1 | 2). */
 export function buildWaterDeck(level: number, disp: { dispose: () => void }[]): WaterDeck | null {
@@ -59,6 +63,19 @@ export function buildWaterDeck(level: number, disp: { dispose: () => void }[]): 
   const far = cascade(new WaveField(level > 1 ? 256 : 192, 2), level > 1 ? 146 : 102, [191, 386], disp);
   return {
     field: near.field, farField: far.field,
+    sampleWake(x, z, distance, out) {
+      // Match the rendered crossfade. Summing the fields unweighted would
+      // double the wake close to the camera, where both grids contain it.
+      const a = near.weight(x, z, distance);
+      const b = (1 - a) * far.weight(x, z, distance);
+      out.height = a ? near.field.at(x, z) * a : 0;
+      out.foam = a ? near.field.foamAt(x, z) * a : 0;
+      if (b) {
+        out.height += b * far.field.at(x, z);
+        out.foam += b * far.field.foamAt(x, z);
+      }
+      return out;
+    },
     follow(cam) { near.follow(cam); far.follow(cam); },
     press(pods, td) { near.press(pods, td); far.press(pods, td); },
     settle(dt, weather) { near.settle(dt, weather); far.settle(dt); },
@@ -87,6 +104,11 @@ function cascade(field: WaveField, ahead: number, range: [number, number], disp:
     const d: N = abs(wxz.sub(centre));
     return oneMinus(smoothstep(edge0, edge1, max(d.x, d.y))).mul(oneMinus(smoothstep(range[0], range[1], dist)));
   };
+  function weight(x: number, z: number, distance: number) {
+    const edge = Math.max(Math.abs(x - centre.value.x), Math.abs(z - centre.value.y));
+    return (1 - THREE.MathUtils.smoothstep(edge, edge0, edge1)) *
+      (1 - THREE.MathUtils.smoothstep(distance, range[0], range[1]));
+  }
   const ripple = (wxz: N, dist: N) => {
     const uvF: N = wxz.div(size), e = 1 / n;
     const s0: N = texture(tex, uvF), hx: N = texture(tex, uvF.add(vec2(e, 0))).r, hz: N = texture(tex, uvF.add(vec2(0, e))).r, k = fade(wxz, dist);
@@ -97,7 +119,7 @@ function cascade(field: WaveField, ahead: number, range: [number, number], disp:
   const lift = (wxz: N, dist: N): N => texture(tex, wxz.div(size)).level(0).r.sub(128 / 255).mul(toM).mul(fade(wxz, dist));
   const dir = new THREE.Vector3();
   return {
-    field, fade, look: { ripple, lift },
+    field, fade, weight, look: { ripple, lift },
     follow: (cam: THREE.Camera) => {
       cam.getWorldDirection(dir); // (not normalised on the ground: a camera that looks down has its water close by)
       const x = cam.position.x + dir.x * ahead, z = cam.position.z + dir.z * ahead;

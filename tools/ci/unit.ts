@@ -3220,6 +3220,30 @@ test('water: a rival 200 metres ahead drives a travelling wake beyond the near g
   }
   resources.forEach(d => d.dispose());
 });
+test('water: bow spray follows the blended height and foam, even beyond the near wake', () => {
+  const resources: { dispose(): void }[] = [];
+  const cam = new GPU3.PerspectiveCamera(); // looking along -Z
+  const sample = { height: 0, foam: 0 };
+  for (const level of [1, 2]) {
+    const deck = buildWaterDeck(level, resources)!;
+    deck.follow(cam);
+    deck.field.h.fill(0.1); deck.field.foam.fill(0.8);
+    deck.farField.h.fill(-0.2); deck.farField.foam.fill(0.3);
+    let last = 1;
+    for (let d = 10; d <= 180; d++) {
+      deck.sampleWake(0, -d, d, sample);
+      ok(sample.foam <= last + 1e-6 && (d === 10 || last - sample.foam < 0.06), `popping spray at ${d} m`);
+      const weight = (sample.foam - 0.3) / 0.5;
+      ok(Math.abs(sample.height - (0.3*weight - 0.2)) < 1e-6, 'mixed height and aeration differently');
+      if (d === 10) ok(Math.abs(sample.foam - 0.8) < 1e-6, 'doubled near spray');
+      last = sample.foam;
+    }
+    ok(Math.abs(last - 0.3) < 1e-6, 'lost remote spray');
+    deck.sampleWake(0, -500, 500, sample);
+    eq([sample.height, sample.foam], [0, 0], 'no stale spray outside both windows');
+  }
+  resources.forEach(r => r.dispose());
+});
 test('water: sea and displaced sheet transform the same world-space swell normal into view space', () => {
   const mat = new GPU3.MeshBasicMaterial(), mesh = liquidPlane(1100, 600, mat);
   mesh.position.set(-680, -24.9, 1814); mesh.updateMatrixWorld();

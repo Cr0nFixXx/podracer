@@ -10,6 +10,12 @@ Nach Reset nur die Spitze von `_Codex-05` laden. Zuerst diese Sicherungen und `H
 
 ## Sicherungen Codex-05
 
+### Hoehe und Schaum am entfernten Gischtemitter
+
+- Ausgangsstand `d47162c` auf GitHub bestaetigt. `waterDeck.sampleWake` ueberblendet die simulierte Hoehe und den Schaum beider Wellenfelder mit denselben Fensterrand- und Entfernungsgewichten wie die Darstellung. `Game.podWake` nutzt das Ergebnis fuer den Austrittspunkt, den Druck und die Luftbeimischung. Ein wiederverwendetes Ergebnis, keine GPU-Ruecklesung. Die reine Nahfeldprobe lieferte bisher ausserhalb ihres Fensters immer null.
+- Neuer Test fuer beide Dynamikstufen zuerst rot (fehlende Abfrage), dann gruen: voller Nahanteil, stetiger Uebergang, Fernanteil und keine Altwerte hinter beiden Feldern. In der WebGPU-Probe auf Aquilaris bei Gewitter mit Nautil IX und drei Gegnern 72 Gischtabfragen mit Schaum jenseits von 110 m. Hoechster Schaumanteil dort 0,753, maximale absolute Auslenkung 0,191 m. Fernster Gegner am Ende 139 m entfernt. Beide lokalen Schattenkarten 512 px aktiv. Keine Shaderfehler. `git diff --check` und Harness-Build bestanden.
+- Das erste kombinierte Zeitfenster fuer Wasser- und Typpruefung war waehrend mehrerer Softwaregrafikproben zu kurz. Isolierte neue Probe erfolgreich. Gesamtlauf und beide Builds sind separat angesetzt. Danach Profil, Offline-Start, Gesamtbericht und verifizierter letzter Push. Uebrige Codeaufgaben sind enthalten.
+
 ### Abgleich der aktuellen Rennfassung bei `6ff195b`
 
 - Der Arbeitsbaum ohne Git-Historie entsprach `57e21e0`. Vor dem Wechsel gegen diese Revision geprueft. Den neueren eigenen Zweig `_Codex-05` mit allen Zwischenstaenden direkt im Projektstamm wiederhergestellt. `git ls-remote` bestaetigt `6ff195b`, PR #9 ist im Zweig enthalten. Keine Aenderung an `arena` oder dem Sammelzweig.
