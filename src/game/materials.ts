@@ -12,7 +12,7 @@ const {
   oneMinus, smoothstep, texture, uniform, uv, vec2, vec3, vertexColor, min,
 } = TSL;
 import { aggregateTexture, detailNormalTexture, macroTexture, type DetailKind, type TexSet } from './textures';
-import { rainSlopes, DRIFT_TINT, GLINT_ROUGH, cloudShade, driftVeil, glintGrains, strataTint, type StrataDef } from './terrainMaterial';
+import { rainSlopes, DRIFT_SNOW, DRIFT_TINT, GLINT_ROUGH, cloudShade, driftVeil, glintGrains, strataTint, type StrataDef } from './terrainMaterial';
 import type { SandLook } from './sandDeck';
 import { deposits, patches } from './groundSampling';
 
@@ -267,7 +267,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   if (wetAmt > 0) col = col.mul(mix(vec3(1.0, 1.0, 1.0), WEATHER.tint as unknown as N, clamp(wetU.mul(0.85 * wetAmt).add(puddle.mul(0.5)), 0.0, 1.0))); // (white while the rain is water)
   if (snowAmt > 0) col = mix(col, vec3(0.9, 0.94, 1.0), snowM);
   // ---- dynamic ground (2026-12-05): veils of sand in the wind; a trough is darker than the ground beside it, a rim lighter ----
-  const veil: N = o.drift ? driftVeil(wpos, dist).mul(o.drift.amount) : null;
+  const veil: N = o.drift ? driftVeil(wpos, dist, o.drift.tint === DRIFT_SNOW).mul(o.drift.amount) : null;
   if (veil) col = mix(col, color(o.drift!.color), veil.mul(o.drift!.tint ?? DRIFT_TINT));
   if (relief) {
     // Freshly excavated grains stay visible on the lips, unlike the smoothed bed of the trench.

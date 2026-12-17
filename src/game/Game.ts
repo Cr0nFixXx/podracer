@@ -712,7 +712,8 @@ export class Game {
     { // drifting sand (terrainMaterial.ts `driftVeil`): the veils travel with the wind – faster and thicker in a storm, in pulses with
       // the gusts, hardly any under a roof
       const w = this.env.wind, v = (5 + 15 * w) * dt;
-      DRIFT.amount.value = Math.min(1, 0.28 + 0.8 * w + 0.35 * this.env.gustAmt) * (0.75 + 0.25 * this.weather.gust) * (1 - 0.8 * this.cover);
+      const airborne = this.td.def.theme === 'ice' ? 1 : this.wxQ * (1 - this.env.rain) * Math.min(1, w * 3);
+      DRIFT.amount.value = Math.min(1, 0.28 + 0.8 * w + 0.35 * this.env.gustAmt) * (0.75 + 0.25 * this.weather.gust) * (1 - 0.8 * this.cover) * airborne;
       DRIFT.shift.value.x += WIND_DIR[0] * v; DRIFT.shift.value.y += WIND_DIR[1] * v;
       this.sea.update(dt, w, this.env.rain, this.weather.gust * this.env.gustAmt);
       surfaceWeather(this.sea,this.clock);
@@ -883,6 +884,10 @@ export class Game {
 
   /** Particles spawned ahead of the current view's player: star dust in a zero-G tube, motes in a mine, rain bursting on the road. */
   private aheadOfPlayer(dt: number) {
+    if (this.wxQ && this.cover < 0.5 && this.state === 'race' && (this.world.sand || this.env.gust === 'dust')) {
+      const p = this.player, wind = this.env.wind * this.wxQ * (1 - this.env.rain);
+      this.cur.dust.step(dt, this.td.paths[p.path], p.idx, this.weather.wind, wind, this.weather.gust, this.particles, this.dustCol);
+    }
     // Session 16 – zero-G: drifting star dust in the tube streaks past the camera (sense of speed and of floating)
     { const pl = this.player;
       if (pl.zeroG && dt > 0) {

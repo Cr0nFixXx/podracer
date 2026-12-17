@@ -10,6 +10,12 @@ Nach Reset nur die Spitze von `_Codex-05` laden. Zuerst diese Sicherungen und `H
 
 ## Sicherungen Codex-05
 
+### Boeen auf der Piste
+
+- `5b48cbc` auf GitHub bestaetigt. Im Nahbereich die flachen Sandzeichnungen durch einzelne Partikelgruppen mit Pausen ersetzt. `DustFront` startet an einer geneigten Stelle der Strecke, getrennt pro Ansicht. Groessere Partikel steigen mit unterschiedlicher Geschwindigkeit auf, waehrend bodennahe neben ihnen verwehen. Die Wetterdecke bei Staub erzeugt nur am Boeengipfel noch einzelne hoehere Wolken. Fernspur deutlich reduziert, Schneefegen separat beibehalten.
+- Eigener Zufallsstrom und zeitbasierte Abstaende. Kein Aufwirbeln ueber Seen, Eis, Deck, Mondstaub oder unter Tunneldecken. Windprobe bei 30/60/144 Hz auf ebener Referenz, zwei Schneefegen-Checks, Typen und Diff-Check bestanden. WebGL2-Vergleich auf Boonta `plough_228_0_77_1.55` im Sandsturm: die hellen flaechigen Pinselstriche sind verschwunden. Den Endstand mit dem neuen Boden noch einmal pruefen.
+- Weiter: Relief, kleine nicht kollidierende Steine und Schutt, anschliessend Materialuebergaenge und Endpruefungen.
+
 ### Abgleich und Eingangstest ab `6c5b5c8`
 
 - Lokale Sandbox ohne Git-Metadaten gegen den vollstaendigen Baum von `57e21e0` geprueft. Die unveraenderte Kopie mit der verifizierten Spitze `6c5b5c8` von `_Codex-05` wiedervereinigt. `HANDOFF.md`, Fachregeln und gesicherte Schritte gelesen. Keine Aenderung am Sammelzweig und an `arena`.

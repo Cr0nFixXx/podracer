@@ -5,6 +5,7 @@ import { Chassis } from '../../src/game/softBody';
 import { rebound } from '../../src/game/physics';
 import { turnGuides } from '../../src/game/turnGuides';
 import { bedHeight, canScatter, gritTile } from '../../src/game/roadBed';
+import { DustFront } from '../../src/game/dustFront';
 import { computeTexture } from '../../src/game/texCore';
 import { packedPhotoKey, registerPbr } from '../../src/game/pbrTex';
 import { starAtlas } from '../../src/game/sky';
@@ -4806,6 +4807,34 @@ const dustRecords = (P: Particles, fn: () => void): DustRec[] => {
   return out;
 };
 const DUST_P = new GPU3.Vector3(10, 2, -5), DUST_V = new GPU3.Vector3(0, 0, 120), DUST_C = new GPU3.Color('#8a8c92');
+test('wind dust: intermittent lifted fronts, bounded at any frame rate, absent in tunnels and on water', () => {
+  const path = trackOf('boonta').main, tiles = path.samples.slice(165,310);
+  const probe = (fps: number, wind: number, surf = SURF.sand, roof = 0) => {
+    // A level reference isolates loft from the slope and bank velocity.
+    const road = { ...path, samples: tiles.map(s => ({ ...s, surf, roof, y: 0, bank: 0, tun: 0, gap: false, lake: false, bridge: false })) };
+    const dust = new DustFront(43), particles = new Particles(1, 0, 1);
+    const dir = new GPU3.Vector3(1,0,0);
+    let inactive = 0;
+    const events = dustRecords(particles, () => {
+      for (let j=0; j<fps*9; j++) {
+        const before = particles.alpha.head;
+        dust.step(1/fps, road, 0, dir, wind, 0.92, particles, DUST_C);
+        if (before === particles.alpha.head) inactive++;
+      }
+    });
+    ok(inactive > 0.67*fps*9, 'constant dust emission');
+    particles.dispose();
+    return events;
+  };
+  const full = probe(60,1);
+  ok(full.length > 15 && full.length < 170, `unexpected amount: ${full.length}`);
+  ok(full.every(q => q.vx > 0 && q.a <= 0.17 && q.s1 > q.s0));
+  ok(full.some(q => q.vy > 1.6) && full.some(q => q.vy < 0.7), 'no height variation');
+  for (const rate of [30,144]) ok(Math.abs(probe(rate,1).length-full.length) <= 3, `rate ${rate}`);
+  eq(probe(60,0).length,0,'still wind');
+  eq(probe(60,1,SURF.sand,8).length,0,'under roof');
+  for (const id of ['road','water','ice','snow','regolith','lavalake']) eq(probe(60,1,SURF[id]).length,0,id);
+});
 test('afterburner: the core fades with pressure and cannot keep firing on a tiny residual', () => {
   const pool = new Particles(1, 0, 1), jet = pool.add, back = new GPU3.Vector3(0, 0, -1);
   const random = Math.random;

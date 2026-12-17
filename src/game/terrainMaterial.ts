@@ -135,10 +135,10 @@ export const DRIFT_GROUND = ['sand', 'snow'];
 /** The noise of the veils (0.6 × the slow layer + 0.5 × the fast one) counts as a veil from here … to here – measured on the macro
  *  texture, the sum lies above 0.62 on 30 % of the ground, above 0.67 on 15 % and above 0.73 on 5 %: wisps with a small dense core ·
  *  how much of the ground's colour a full veil replaces. */
-export const DRIFT_EDGE: [number, number] = [0.6, 0.78], DRIFT_TINT = 0.42;
+export const DRIFT_EDGE: [number, number] = [0.6, 0.78], DRIFT_TINT = 0.18;
 /** … and a veil of snow (spindrift over snow, powder and ice): white on white needs more to be seen */
 export const DRIFT_SNOW = 0.78;
-export function driftVeil(wxz: N, dist: N): N {
+export function driftVeil(wxz: N, dist: N, snow = false): N {
   const m = macroTexture(), sh = DRIFT.shift as unknown as N, amt = DRIFT.amount as unknown as N;
   const p1 = wxz.sub(sh), p2 = wxz.sub(sh.mul(1.7));
   // along and across the wind
@@ -149,7 +149,12 @@ export function driftVeil(wxz: N, dist: N): N {
   const fast = texture(m, vec2(a2.mul(1 / 44), c2.add(bend.mul(0.6)).mul(1 / 10)).add(0.37)).g; // a second layer, 11 m × 2.5 m
   const gust = texture(m, vec2(a1.mul(1 / 330), c1.mul(1 / 210)).add(0.11)).g; // patches in which the sand is on the move
   const on = smoothstep(amt.mul(-0.45).add(0.62), amt.mul(-0.45).add(0.82), gust);
-  return smoothstep(DRIFT_EDGE[0], DRIFT_EDGE[1], slow.mul(0.6).add(fast.mul(0.5))).mul(on).mul(amt).mul(ssInv(320.0, 120.0, dist));
+  const density = slow.mul(0.6).add(fast.mul(0.5));
+  // Snow still sweeps the ice. For dust this is only a distant contact trace,
+  // tapering out before the actual moving billows near the cockpit.
+  const cover = snow ? smoothstep(DRIFT_EDGE[0], DRIFT_EDGE[1], density)
+    : smoothstep(0.71, 0.87, density).mul(smoothstep(58, 128, dist)).mul(smoothstep(0.42, 0.72, gust));
+  return cover.mul(on).mul(amt).mul(ssInv(320.0, 120.0, dist));
 }
 
 export interface TerrainMatOpts {
@@ -251,7 +256,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
     col = mix(col, foamCol, foam.mul(o.themeId === 'aquilaris' ? 0.72 : 0.42));
   }
   // drifting sand (2026-12-05): over the loose ground only – not over rock, gravel, a basin or a wet shore
-  const veil: N = o.drift ? driftVeil(wp.xz, dist).mul(oneMinus(wK)).mul(oneMinus(wG)).mul(oneMinus(wB)).mul(oneMinus(wetShore)) : null;
+  const veil: N = o.drift ? driftVeil(wp.xz, dist, o.driftTint === DRIFT_SNOW).mul(oneMinus(wK)).mul(oneMinus(wG)).mul(oneMinus(wB)).mul(oneMinus(wetShore)) : null;
   if (veil) col = mix(col, color(o.drift!), veil.mul(o.driftTint ?? DRIFT_TINT));
 
   col = col

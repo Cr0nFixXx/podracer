@@ -8,6 +8,7 @@ import type { AudioFX } from './audio';
 import type { PodState } from './physics';
 import { normalizePad, type PadMap } from './keymap';
 import type { Human, ViewRect } from './session';
+import { DustFront } from './dustFront';
 
 /** Seat, dashboard and sockets share one rigid frame. The view enlargement is
  * about the eye, so use the parent frame, not its scaled cockpit meshes. */
@@ -41,7 +42,11 @@ export class PlayerView {
   /** laps already announced („Runde 2", „LETZTE RUNDE!") */ lapsShown = 0;
   /** the camera's smoothed velocity (direction and length of the rain streaks, Particles.setView) */
   ambVel = new THREE.Vector3(); prevCam = new THREE.Vector3(); camSet = false;
-  constructor(index: number, human: Human, camMode: number) { this.index = index; this.human = human; this.padmap = normalizePad(human.pad); this.camMode = camMode; }
+  readonly dust: DustFront;
+  constructor(index: number, human: Human, camMode: number) {
+    this.index = index; this.human = human; this.padmap = normalizePad(human.pad); this.camMode = camMode;
+    this.dust = new DustFront(8421 + index);
+  }
   showMsg(m: string, t = 2) { this.message = m; this.messageT = t; }
   /** follows the camera's velocity for the rain streaks of this view */
   trackCam(dt: number) {
