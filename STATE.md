@@ -6,6 +6,13 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
 ## Auftrag: Rennfeld, Antriebe, Wetter und Mondstrecken
 
+### Vorladen von Wolken und Makrostruktur
+
+- `6b312a6` auf GitHub bestaetigt. Die gemeinsame 512er Wolkenkarte und die 256er Makrostruktur werden jetzt aus IndexedDB parallel zur Renderer-Initialisierung gelesen, vor dem Bau des Himmels und der Umgebungsreflexion. Beide behalten die bisherigen Filter. Keine Speicherung des Wetterzustands. Eigene Generator- und Groessenkennungen; defekte Eintraege werden einzeln neu erzeugt. `?nocache` bleibt funktionsfaehig.
+- Der neue Groessentest schlug zuerst fuer 256 px fehl. Beide Cache-Tests, Sternatlas, Typen und `git diff --check` bestanden. Chromium mit Seitenwechsel im selben Profil, isoliert fuer die zwei Karten: 304 ms kalt, 7,1 und 16,6 ms warm (je zwei Treffer), nach fehlerhafter Wolkenkarte ein Treffer, mit Cache aus null Treffer. Identische Pruefsummen bei allen fuenf Aufrufen. Keine Aussage ueber die gesamte Rennladezeit.
+- Kontrollfahrten am wiederhergestellten Ausgangsstand vor dieser reinen Cacheaenderung: Duenenpass vom Hauptweg und im Stollen frei. Aquilaris im Gewitter mit zwei Gegnern: Ausstoss, Gischt und aktive Schaumproben bis 209 m, zwei lokale Schattenkarten mit 512 px. Oovo IV: nur der Ringplanet, 11 Asteroiden, 5 Stations- und 9 Wrackinstanzen, bei 270 m Mondstaub und bei 271 m Abgas gemessen. Methan-Derby ohne Palmrosetten und ohne sichtbares Tropfenraster. WebGL2 und WebGPU ohne Shaderfehler bei reduzierter Last.
+- Noch die neuen Produktionsbuilds und die vollstaendige Pruefung der geaenderten Fassung durchfuehren, dann die Abschlussdokumentation nachziehen.
+
 ### Abgleich mit `8401d7a`
 
 - Auslieferung ohne Git-Daten vor dem Wechsel gegen `57e21e0` geprueft. Wir arbeiten direkt auf dem eigenen Zweig `_Codex-05`, inklusive PR #9 und aller bisherigen Sicherungen. `git ls-remote` und HEAD bestaetigen `8401d7a`. Keine Quellen von anderen Zweigen ersetzt.

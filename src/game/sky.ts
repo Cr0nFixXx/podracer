@@ -1,8 +1,7 @@
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import type { ThemeDef } from './data';
-import { TileNoise } from './texCore';
-import { macroTexture } from './textures';
+import { cloudAtlas, macroTexture } from './textures';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
@@ -11,23 +10,7 @@ const { asin, atan, cameraProjectionMatrix, cross, dot, exp, float, max, mix, mo
 type N = any;
 const ssInv = (a: number, b: number, x: N) => oneMinus(smoothstep(b, a, x));
 
-// Shared across skies and environment captures. Each channel has its own
-// wandering domain; the two cloud decks then drift at different altitudes.
-let vapour: THREE.DataTexture | undefined, stars: THREE.DataTexture | undefined;
-function cloudAtlas() {
-  if (vapour) return vapour;
-  const n = 512, data = new Uint8Array(n*n*4), noise = new TileNoise(8523);
-  for (let i = 0; i < n*n; i++) {
-    const x = (i % n)/n, z = Math.floor(i/n)/n;
-    const u = x + (noise.fbm(x,z,4,3)-0.5)*0.113;
-    const v = z + (noise.fbm(x+0.16,z-0.44,5,3)-0.5)*0.093;
-    data[i*4] = 255*noise.fbm(u,v,6,6);
-    data[i*4+1] = 255*noise.fbm(u+0.34,v-0.37,17,4);
-    data[i*4+2] = 255*noise.ridged(u,v,9,5);
-    data[i*4+3] = 255;
-  }
-  return vapour = skyTile(data,n,n);
-}
+let stars: THREE.DataTexture | undefined;
 function skyTile(bytes: Uint8Array, w: number, h: number) {
   const map = new THREE.DataTexture(bytes,w,h);
   map.wrapS = map.wrapT = THREE.RepeatWrapping;

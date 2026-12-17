@@ -157,10 +157,17 @@ async function runTextures(specs: TexSpec[], aniso: number): Promise<TexSet[]> {
   return out;
 }
 
-type SurfaceTile = DetailKind | 'aggregate' | 'basalt' | 'capillary';
+type SurfaceTile = DetailKind | 'aggregate' | 'basalt' | 'capillary' | 'cloud' | 'macro';
 const surfaceTiles = new Map<SurfaceTile, THREE.DataTexture>();
-let tileRevision = '';
+const tileSize = (kind: SurfaceTile) => kind === 'macro' ? 256 : SURFACE_SIZE;
+const wrapTile = (kind: SurfaceTile, bytes: Uint8Array) =>
+  toTex(bytes, tileSize(kind), false, kind === 'cloud' ? 1 : kind === 'macro' ? 4 : 8);
+let tileRevision = '', skyRevision = '';
 export function surfaceTileKey(kind: SurfaceTile) {
+  if (kind === 'cloud' || kind === 'macro') {
+    skyRevision ||= textureFingerprint(cloudBytes.toString(), macroBytes.toString(), TileNoise.toString());
+    return `tile:${kind}:${tileSize(kind)}:${skyRevision}`;
+  }
   tileRevision ||= textureFingerprint(...[gritTile, capillaryTile, crustTile, regionalTile,
     stampImpacts, impactSection, TileNoise, aeolianWave, blur, clamp01, sstep].map(fn => fn.toString()));
   return `tile:${kind}:${SURFACE_SIZE}:${tileRevision}`;
@@ -168,29 +175,37 @@ export function surfaceTileKey(kind: SurfaceTile) {
 
 /** Read only immutable material inputs, never live foam, flow or damage. The
  * lookup runs alongside world generation and may lose a race to a sync caller. */
-export async function restoreSurfaceTiles(theme: string, water: boolean, lava: boolean) {
+async function restoreTiles(wanted: Iterable<SurfaceTile>) {
   if (!storeOn) return 0;
-  const wanted = new Set<SurfaceTile>([detailKindForTheme(theme), 'aggregate', 'grit']);
-  if (water) wanted.add('capillary');
-  if (lava) { wanted.add('basalt'); wanted.add('lava'); }
   const missing = [...wanted].filter(kind => !surfaceTiles.has(kind));
-  const records = await readTiles(missing.map(surfaceTileKey));
+  const records = await readTiles(new Map(missing.map(k => [surfaceTileKey(k), tileSize(k)])));
   let count = 0;
   for (const kind of missing) {
     const bytes = records.get(surfaceTileKey(kind));
     if (!bytes || surfaceTiles.has(kind)) continue;
-    surfaceTiles.set(kind, toTex(bytes, SURFACE_SIZE, false, 8));
+    surfaceTiles.set(kind, wrapTile(kind, bytes));
     count++;
   }
   return count;
 }
 
+// The sky and its reflection probe are created before the rest of the world.
+export const restoreSkyTiles = () => restoreTiles(['cloud', 'macro']);
+
+export function restoreSurfaceTiles(theme: string, water: boolean, lava: boolean) {
+  const wanted = new Set<SurfaceTile>([detailKindForTheme(theme), 'aggregate', 'grit']);
+  if (water) wanted.add('capillary');
+  if (lava) { wanted.add('basalt'); wanted.add('lava'); }
+  return restoreTiles(wanted);
+}
+
 const pendingTiles = new Map<string, Uint8Array>();
 function surfaceTile(kind: SurfaceTile) {
   const hit = surfaceTiles.get(kind); if (hit) return hit;
-  const data = kind === 'aggregate' ? gritTile(SURFACE_SIZE) : kind === 'capillary' ? capillaryTile(SURFACE_SIZE)
+  const data = kind === 'cloud' ? cloudBytes(tileSize(kind)) : kind === 'macro' ? macroBytes(tileSize(kind))
+    : kind === 'aggregate' ? gritTile(SURFACE_SIZE) : kind === 'capillary' ? capillaryTile(SURFACE_SIZE)
     : kind === 'basalt' ? crustTile(SURFACE_SIZE) : regionalTile(kind);
-  const tile = toTex(data, SURFACE_SIZE, false, 8);
+  const tile = wrapTile(kind, data);
   surfaceTiles.set(kind, tile);
   if (storeOn) {
     if (!pendingTiles.size) setTimeout(() => {
@@ -205,18 +220,32 @@ function surfaceTile(kind: SurfaceTile) {
 export const aggregateTexture = () => surfaceTile('aggregate');
 export const lavaDetailTexture = () => surfaceTile('basalt');
 export const waterDetailTexture = () => surfaceTile('capillary');
+export const cloudAtlas = () => surfaceTile('cloud');
+export const macroTexture = () => surfaceTile('macro');
+
+// Only the static noise channels are cached. Wind, time and lighting stay live.
+function cloudBytes(n: number) {
+  const data = new Uint8Array(n*n*4), noise = new TileNoise(8523);
+  for (let i = 0; i < n*n; i++) {
+    const x = (i % n)/n, z = Math.floor(i/n)/n;
+    const u = x + (noise.fbm(x,z,4,3)-0.5)*0.113;
+    const v = z + (noise.fbm(x+0.16,z-0.44,5,3)-0.5)*0.093;
+    data[i*4] = 255*noise.fbm(u,v,6,6);
+    data[i*4+1] = 255*noise.fbm(u+0.34,v-0.37,17,4);
+    data[i*4+2] = 255*noise.ridged(u,v,9,5);
+    data[i*4+3] = 255;
+  }
+  return data;
+}
 
 // low-frequency tileable noise used for anti-tiling macro variation & clouds
-let macroTex: THREE.DataTexture | null = null;
-export function macroTexture() {
-  if (macroTex) return macroTex;
-  const s = 256; const N = new TileNoise(4242); const d = new Uint8Array(s * s * 4);
+function macroBytes(s: number) {
+  const N = new TileNoise(4242); const d = new Uint8Array(s * s * 4);
   for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) {
     const u = x / s, v = y / s; const i = (y * s + x) * 4;
     d[i] = N.fbm(u, v, 4, 5) * 255; d[i + 1] = N.fbm(u + 0.37, v + 0.71, 2, 4) * 255; d[i + 2] = N.ridged(u, v, 3, 4) * 255; d[i + 3] = 255;
   }
-  macroTex = toTex(d, s, false, 4);
-  return macroTex;
+  return d;
 }
 
 export function cloneSet(s: TexSet, rx: number, ry: number): TexSet {
@@ -365,6 +394,6 @@ export function microTexture() { return detailNormalTexture('grit'); }
 
 /** Live graphics option: anisotropic filtering of all generated texture sets. */
 export function setTextureAnisotropy(a: number) {
-  for (const t of surfaceTiles.values()) if (t.anisotropy !== a) { t.anisotropy = a; t.needsUpdate = true; }
+  for (const [kind, t] of surfaceTiles) if (kind !== 'cloud' && kind !== 'macro' && t.anisotropy !== a) { t.anisotropy = a; t.needsUpdate = true; }
   for (const set of cache.values()) for (const t of [set.map, set.normalMap, set.rhMap, set.emissiveMap]) if (t && t.anisotropy !== a) { t.anisotropy = a; t.needsUpdate = true; }
 }

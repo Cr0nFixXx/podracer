@@ -28,13 +28,13 @@ function open(): Promise<IDBDatabase | null> {
 const done = (tx: IDBTransaction) => new Promise<void>(res => { tx.oncomplete = () => res(); tx.onerror = () => res(); tx.onabort = () => res(); });
 
 export const SURFACE_SIZE = 512;
-export function isSurfaceTile(value: unknown): value is Uint8Array {
-  return value instanceof Uint8Array && value.byteLength === SURFACE_SIZE * SURFACE_SIZE * 4;
+export function isSurfaceTile(value: unknown, size = SURFACE_SIZE): value is Uint8Array {
+  return value instanceof Uint8Array && value.byteLength === size * size * 4;
 }
 
 /** Raw linear tiles and packed photo sets share one space budget, but must
  * never be substituted for one another, even on a partially written cache. */
-async function readEntries<T>(keys: string[], accepts: (value: unknown) => value is T) {
+async function readEntries<T>(keys: string[], accepts: (value: unknown, key: string) => value is T) {
   const out = new Map<string, T>();
   if (!keys.length) return out;
   const db = await open(); if (!db) return out;
@@ -42,14 +42,15 @@ async function readEntries<T>(keys: string[], accepts: (value: unknown) => value
     const tx = db.transaction(SETS, 'readonly'), st = tx.objectStore(SETS);
     for (const k of keys) {
       const rq = st.get(k);
-      rq.onsuccess = () => { if (accepts(rq.result)) out.set(k, rq.result); };
+      rq.onsuccess = () => { if (accepts(rq.result, k)) out.set(k, rq.result); };
     }
     await done(tx);
   } catch { /* cache unavailable → synthesise */ }
   return out;
 }
 
-export const readTiles = (keys: string[]) => readEntries(keys, isSurfaceTile);
+export const readTiles = (sizes: Map<string, number>) => readEntries([...sizes.keys()],
+  (value, key): value is Uint8Array => isSurfaceTile(value, sizes.get(key)));
 export const texGet = (keys: string[]) => readEntries(keys, (value): value is TexBytes => {
   const v = value as Partial<TexBytes> | null;
   return v?.map instanceof Uint8Array && v.nrm instanceof Uint8Array && v.rh instanceof Uint8Array &&

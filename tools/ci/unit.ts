@@ -1217,6 +1217,16 @@ test('surface cache: different generators cannot alias, partial and incompatible
   }
 });
 
+test('surface cache: macro noise and cloud layers validate their own sizes and keys', () => {
+  const small = new Uint8Array(256 * 256 * 4), large = new Uint8Array(512 * 512 * 4);
+  ok(isSurfaceTile(small, 256), 'the 256 px terrain noise is regenerated on every page load');
+  ok(!isSurfaceTile(small, 512) && !isSurfaceTile(large, 256), 'mixed sky and terrain resolutions');
+  ok(!isSurfaceTile(small.subarray(1), 256), 'partial macro texture accepted');
+  const keys = (['cloud', 'macro', 'capillary', 'grit'] as const).map(k => surfaceTileKey(k));
+  eq(new Set(keys).size, 4);
+  ok(keys[0].includes(':512:') && keys[1].includes(':256:'), 'missing size in atlas identity');
+});
+
 test('packed photos: a baked detail layer cannot alias a raw tile or a different image or strength', () => {
   const sources = new Map<string, string>();
   eq(photoDetailSuffix('sand', sources), '', 'missing detail must use the procedural key');
