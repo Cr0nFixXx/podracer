@@ -10,6 +10,12 @@ Nach Reset nur die Spitze von `_Codex-05` laden. Zuerst diese Sicherungen und `H
 
 ## Sicherungen Codex-05
 
+### Endkontrolle ab `91dbfd8`
+
+- Die gelieferte Arbeitskopie ohne Git-Daten mit `57e21e0` verglichen (identisch, keine ungesicherten Quellen). Den eigenen Branch `_Codex-05` auf GitHub gefunden und im Projektstamm wiederhergestellt. `git ls-remote` bestaetigt `91dbfd8`, letzter Code darin `5113d3a`. Alle unten protokollierten Teilaufgaben sind enthalten. Kein Eingriff in `arena` oder den Sammelzweig.
+- Erneut `npm ci`, `npm run harness:build` und `npm run check` erfolgreich: Typen, 330 Unit-Checks, 22 Racer, alle 17 Strecken, Relay HTTP 200. `HANDOFF.md`, Fachregeln und die Sicherungen gelesen. Referenzbundle fuer den direkten Bildvergleich ausserhalb des Repos aufbewahrt.
+- Noch offen: Einfahrt der letzten Nebenstrecke des Duenenpass-Sprints aus der Anflugperspektive lesbarer machen, Fernstrahlen bei kleinem Bild pruefen. Danach Produktions-, Browser- und Fahrtests, vollstaendige Doku und abschliessender Push.
+
 ### Cache, Licht und Streckenbilder
 
 - `5113d3a` bestaetigt. Browserprobe mit den echten Bildquellen und IndexedDB (Sand, Schlamm, Basalt, Kies, Eis und Lava, je 512 px ohne Worker): erster Aufruf 1461 ms, danach 73,3 und 57,7 ms mit je sechs Treffern und identischen Pruefsummen der Farb- und Normaldaten. Das sind nur die sechs Textursaetze, keine Rennladezeiten.
