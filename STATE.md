@@ -6,6 +6,12 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
 ## Auftrag: Rennfeld, Antriebe, Wetter und Mondstrecken
 
+### Produktionspruefung `343bd91`
+
+- GitHub bestaetigt `343bd91`. `npm run build:web` (89 Dateien, 20 059 220 Bytes), `npm run build` (`dist/index.html`, 25 939 384 Bytes), `npm run harness:build` und `npm run check` bestanden. Typen, 336 Unit-Checks, alle 22 Racer-Audits, 17 Strecken und Relay mit HTTP 200 gruen.
+- Beide Ausgaben in Chromium gestartet, Einzeldatei offline ohne Netzwerk. Im Web-Build bei 1280 x 720: sechs Spinneroberflaechen, Nahansicht Eiskern an Quadra Lumber, Radiator und Helix montiert. Nach Neuladen waren `bomquad`, Teile 10 / 0 / 11 und Spinner 5 unveraendert. Duenenpass-Sprint gewaehlt. Keine Browserfehler.
+- Rest: Abschluss der Rendererproben nach der Cache-Erweiterung, Abschlussdokumentation und verifizierter Push. Keine ungesicherten Codeaenderungen.
+
 ### Vorladen von Wolken und Makrostruktur
 
 - `6b312a6` auf GitHub bestaetigt. Die gemeinsame 512er Wolkenkarte und die 256er Makrostruktur werden jetzt aus IndexedDB parallel zur Renderer-Initialisierung gelesen, vor dem Bau des Himmels und der Umgebungsreflexion. Beide behalten die bisherigen Filter. Keine Speicherung des Wetterzustands. Eigene Generator- und Groessenkennungen; defekte Eintraege werden einzeln neu erzeugt. `?nocache` bleibt funktionsfaehig.
