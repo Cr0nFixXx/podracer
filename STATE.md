@@ -6,6 +6,16 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
 ## Auftrag: Rennfeld, Antriebe, Wetter und Mondstrecken
 
+**Abgeschlossen am 2026-12-17.** [Abschlussbericht mit Aenderungen, Tests und Grenzen](docs/verlauf/2026-12-17-rennfeld-und-mondstrecken.md). Letzte Codefassung `17fbe56`, Freigabe `82ef252`. Nach Wiederherstellung erneut geprueft und als `3bb42db` und `52ad008` auf GitHub bestaetigt. Die Abschlussrevision enthaelt nur Dokumentation.
+
+- [x] Fernstrahlen, Staub, zweites Wellenfeld und Gischt, Duenenpass, Spinner und Methanraster.
+- [x] Schattenfilter, lokale Schattenlichter, fertige PBR- und Mischtexturen im Cache.
+- [x] Lenk- und Bremsklappen, Motorabstand, Antriebe, Verformung und Teileverlust, Abprall und aktive Kopplung.
+- [x] Wasser und Regen, Leittafeln, Vegetation, Oovo IV, Flugkorridore, Windstaub und Gelaende.
+- [x] 333 Unit-Checks, 22 Pod-Audits, 17 Strecken, Netzwerk, beide Builds, UI- und Renderproben. Offene Hardwaretests stehen in `TODO.md`.
+
+Die folgenden Sicherungen sind historische Zwischenstaende. Ihr jeweiliger naechster Schritt ist durch den Abschluss oben abgeloest.
+
 Nach Reset nur die Spitze von `_Codex-05` laden. Zuerst diese Sicherungen und `HANDOFF.md` lesen. Zwischenstaende hier, danach Commit und Push auf diesen Zweig mit `git ls-remote` pruefen. Uebrige Doku erst zum Abschluss. Keine Aenderungen auf `arena` oder dem Sammelzweig.
 
 ## Sicherungen Codex-05

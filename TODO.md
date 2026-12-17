@@ -3,6 +3,7 @@
 Nur offene Punkte, nach Thema. Erledigtes steht im Verlauf: `docs/verlauf/`, je Sitzung unter „Erledigt".
 
 ## 1. Am echten Gerät prüfen (Nutzer) – in der Sandbox rendert nur Software
+- [ ] **[Rennfeld und Mondstrecken](docs/verlauf/2026-12-17-rennfeld-und-mondstrecken.md):** Auf der Ziel-GPU mit vollem Feld die Bildzeiten der neuen Schattenlichter und des Fernwassers vergleichen. Einen Kalt- und Warmstart derselben Strecke messen. Auf dem Methansee bei Nacht Linsentropfen und im letzten Stollen des Dünenpasses Lesbarkeit bei hohem Tempo prüfen.
 - [ ] **[Fahrgefühl und Strecken](docs/verlauf/2026-12-16-fahrgefuehl-und-strecken.md):** Mit Gamepad im Cockpit des Nautil IX und der Quadra gegenlenken, zwischen Cockpit und Verfolger wechseln und kurze Booststöße vergleichen. Auf der Ziel-GPU „Hoch“ und „Ultra“ auf dem Dschungelfluss und Aquilaris mit mehreren Gegnern vergleichen: Bildzeiten, Übergang der Baumkronen und Wasser bei Gegenlicht.
 - [ ] **[Arena-Finale](docs/verlauf/2026-12-15-arena-finale.md) auf der Ziel-GPU:** erste Anfahrt und Überquerung des Eissees im Frostspalt-Ring auf „Hoch“ und „Ultra“ mit/ohne SSR vergleichen. Auf weiche gespiegelte Baken, scharfe Pod-Kanten und die längste Bildzeit achten. Mit mehreren Racern auch Gischt im Gewitter auf Aquilaris und die abkühlende Spur im Magma-Inferno prüfen.
 - [ ] **Arena (2026-12-13):** Auf echter GPU die Bildzeiten auf „Hoch“ und „Ultra“ vergleichen: Magma-Inferno über der Schmelze mit mehreren Pods, Pulverschnee auf Ando Prime, Dünen auf Boonta. Je eine Runde mit Kestrel VX-9 und Vanta Rift sowie die Teile am zweiten Controller testen.
@@ -31,8 +32,8 @@ Nur offene Punkte, nach Thema. Erledigtes steht im Verlauf: `docs/verlauf/`, je 
 
 ## 5. Strecken & Optik
 - [ ] **3D-Schnee – Feinschliff nach der Probefahrt** (seit 2026-11-23, löst die Schneedecke vom 2026-11-22 ab): Stärke und Farbe der Schneefahne, Schärfe der Grabenwände, Bildrate auf dem Feld, die Zahlen (frisch 86 % / Graben 99 % Höchsttempo) – alles nur in Software-Bildern gesehen. Offen: sollen auch normale Schnee-Abschnitte Schnee zum Pflügen bekommen (der Nutzer wählte nur die Pulverschnee-Felder)?
-- [ ] **Büsche und Sträucher** der Bodendeckung sind einfarbige Klumpen (Farne, Gräser und Steine haben seit 2026-11-23 Textur – `groundCover.ts`, Regel in `docs/regeln/grafik.md`)
-- [ ] **Tunnel und Höhlen – Rest:** die Felswände leuchten seit 2026-11-23 im Licht der Lampen, **Fahrbahn und Pods aber nicht** (Lavahöhle: die Fahrbahn bleibt schwarz); der **Oovo-Tunnel** ist fast schwarz (blaue Punkte, kaum Wandzeichnung – war schon vorher so). Nicht angesehen: Unterführungen, Höhlen von Frostspalt und Howler, Malastare, Methan, Executioner
+- [ ] Bei schnellem Wechsel zwischen Nah- und Fernmodell die runderen Strauchkronen und Blattzweige auf dem Dschungelmond prüfen. Reicht die Farbvariation im Unterholz aus?
+- [ ] Helligkeit der Fahrbahn unter den neuen lokalen Deckenlichtern auf der Ziel-GPU kontrollieren, besonders Lavahöhle, Oovo IV und Unterführungen. Den Wechsel zwischen Düsenlicht und Lampe bei langsamer Fahrt prüfen.
 - [ ] **Aquilaris – Stadtmauern:** die Oberkanten der Metallwände sind moosgrün getönt; von oben ist das ein breites grünes Kachelband. So gewollt? (Felsen, Felsreihen und steiles Gelände haben seit 2026-11-23 echten Fels)
 
 ## 6. Spieltiefe
@@ -49,7 +50,7 @@ Nur offene Punkte, nach Thema. Erledigtes steht im Verlauf: `docs/verlauf/`, je 
 - [ ] `tools/harness/shot.mjs` und `tools/harness/app.mjs` (Playwright) ruft nichts mehr auf, seit `run.sh` gelöscht ist – `pshot.mjs` / `papp.mjs` (Puppeteer) ersetzen sie. Löschen?
 
 ## 8. Vom Nutzer am 2026-11-22 bestellt – was davon noch offen ist
-- [ ] **Textur- und Terrainübergänge – Rest.** Gebaut am 2026-11-23 ([Protokoll](docs/verlauf/2026-11-23-uebergaenge-felsreihen-buchten.md)): (1) Pistenrand ↔ Gelände (eine Naturpiste hat keinen sichtbaren Rand mehr), (2) weiche Wechsel der Untergründe und Verwehungen, (3) im Gelände: Felswände ohne gestreckte Textur, Kappen gehen ins Gelände über, steile Flächen sind durchgehend Fels (keine Felszähne), Aquilaris und Oovo IV haben echten Fels statt Wandplatten. **Offen:** die Ufer der Becken (Seen, Plateaus) · die Schwellen der übrigen Geländeschichten (Kies, Beckenboden) · Schnee auf Felsbändern nach Höhe · gemischter Boden zusammen mit Spiegelungen (SSR) nie gesehen
+- [ ] **Textur- und Terrainübergänge:** Die neuen Mischzonen für Ufer, Kies, Beckenboden und Felsbänder bei flachem Gegenlicht und mit SSR auf der Ziel-GPU vergleichen. Frühere Änderungen: [Pistenrand und Gelände](docs/verlauf/2026-11-23-uebergaenge-felsreihen-buchten.md).
 - [ ] **Offenere Abschnitte – Rest.** Gebaut: Felsgrenzen statt Leitplanken (2026-11-22), Reihen einzelner Felsen und **Buchten** – zwischen zwei Felsgrenzen öffnet und schließt sich die Piste um bis zu 18 m je Seite (2026-11-23). **Offen:** (1) beide Seiten öffnen sich gemeinsam – unabhängige Seiten brauchen `wallL` / `wallR` statt `hw` in Gegner-Linie, Fahrbahn-Netz, Gelände und Schneedecke (`docs/regeln/strecken.md` → „Bays"); (2) Seen und Plateaus haben weiter Baken mit Energiefeld; (3) über dem Fels drückt weiter das (aufblitzende) Energiefeld zurück – gewollt?; (4) die Kollision ist die glatte Linie, die Felsen ragen bis 0,25 m hinein und werfen keine Schatten; (5) alles nur in Software-Bildern und in der KI-Simulation geprüft – die Probefahrt steht aus
 
 ## 9. Vom Nutzer am 2026-11-23 bestellt (nach der Probefahrt) – was davon noch offen ist
@@ -67,7 +68,7 @@ Auftrag und Entscheidungen: [Protokoll](docs/verlauf/2026-11-23-nach-der-probefa
 - [x] Schwerelosigkeit: Feder zur Röhrenmitte, Nase folgt der Röhre; wenige treibende Brocken – **bitte ausprobieren:** fühlt sich das Gummiband richtig an (Stärke, Überschwingen)?
 - [ ] Sprünge auf den sechs Schlucht-Strecken: Lücken 70–90 m, ein weiter Sprung (nur mit Boost), ein Abwurf
 - [x] Untergründe „deutlich" (Eis 45 % Haftung …) – **bitte fahren:** Eissee (Frostspalt, Heuler-Schlucht), Schlamm, Dünen
-- [x] Flug-Deko: Segelbarke, Zuschauer-Logen, Frachter, Wolkenwagen, Transporter, Holo-Werbetafeln statt Zeppelinen; 20 % weniger – **bitte ansehen:** Größe der Holo-Tafeln (25 m), Transporter statt zweitem Frachter über Aquilaris, wirken die Kreise natürlich?
+- [ ] Neue Flugstraßen in Bewegung sichten: Ist die Staffelung über Aquilaris und den Tafelbergen in der Intro-Kamera gut erkennbar?
 
 **Zwischentest des Nutzers vom 2026-11-25** – alle elf Punkte gebaut ([Protokoll](docs/verlauf/2026-11-25-zwischentest.md)), offen ist nur die Probefahrt. **Bitte fahren** (Tabelle mit Stellschrauben im Protokoll unter „Nicht geprüft – bitte selbst fahren"):
 - [ ] Rammen: Stärke recht (der Gerammte verliert bis 24, der Rammende ein Drittel davon)? HUD-Zeile „Treffer · Name · %", Rauch des Gegners

@@ -38,6 +38,8 @@ Schwarz/Dunkelbraun, Glas-Panels, Amber-Akzent (`#ffb040`), Orbitron + Rajdhani,
 
 **Bauteile:** An Flügeln, Finnen und Klappen endet der Materialquerschnitt mit einer feinen Kante. Tragende Gehäuse bleiben kräftig. Auf dem Triebwerksrücken sitzt ein flacher Sattel mit seitlichen Backen, Schelle und Dichtung. Nur das frei hängende Seil biegt sich, die Endhülsen bleiben an den Anschlüssen.
 
+**Rotor und Klappen:** Das Muster sitzt auf dem Spinner, nicht auf den Schaufeln. Die sechs Optionen im Lack-Reiter öffnen die drehende Nahansicht. Das Gehäuse bleibt fest. Klappen reagieren links und rechts getrennt auf die Lenkung, auf die Bremse gemeinsam. Sie verformen sich bei Treffern mit der Motorbank. Die Kopplung kann an Leistung verlieren, verschwindet aber nicht bei einer Schadensstufe.
+
 **Stand 2026-12-15:** CODEX-01 (orange Doppelturbinen), Vesper K-6 (Sicheln) und Bastion R-4 (Doppelschächte) ergänzen das Feld. Zwölf Positionen pro Style-Slot inklusive Werk bzw. Klar. Spinner und Schaufeln bilden pro Triebwerk eine Einheit mit asymmetrischem Kontrollstreifen. Der Pilot folgt mit Blick und Oberkörper der Lenkung, seine Hände bleiben an den Hebeln. Drei in sich verformbare Bereiche pro Pod: Motorbank links, rechts und Cockpit. Das tragende Fahrgestell folgt weiterhin der Hover-Physik.
 
 **Detailoffensive (2026-12-14):** Jeder Racer soll wie gewartete Technik aussehen, nicht wie eine glatte Huelle. Die gemeinsame Textur traegt Servicebleche, Dichtungen, Verschuesse, Kabel und Kuehlgitter. Lack plattet in Stufen ab: Klarlack, Farbe, Grundierung, Metall. Die physischen Anbauten folgen bei jedem Triebwerk demselben mechanischen Rhythmus: Getriebe oben, verschraubte Ringe, Kuehlerklappen seitlich, Radiator unten, Hydraulik hinten. Sie sitzen an vorhandenen Hardpoints und respektieren die Fluegel- und Duesenvarianten. Das Cockpit zeigt dieselbe Werkstattlogik mit Gurten, Schienen und Praezisionsinstrumenten. Details sind reine Optik.
@@ -150,7 +152,7 @@ Leitidee: **Lenken hebt, Tasten neigen.** Der Pod kippt nie von selbst – jede 
 
 ## 5. Strecken & Bauwerke
 
-**Kurven und Boden:** Vier versetzt aufleuchtende gelbe Pfeile zeigen von der Kurvenaußenseite zum Ausgang. Der dunkle Träger mit festem Leuchtrahmen bleibt zwischen zwei Impulsen lesbar. Auf freien Pisten modulieren flache Rinnen und Rippen das Profil. Geröll liegt in kleinen Gruppen auf der geneigten Fläche, nicht auf der Fahrspurmitte. Rampen, Stollen und Seeübergänge behalten ihre Höhen.
+**Kurven und Boden:** Sechs versetzt aufleuchtende gelbe Pfeile zeigen von der Kurvenaußenseite zum Ausgang. Längere, aufgeständerte Tafeln führen auch über offene Passagen. Geradeausmarken sind kühlblau. Am letzten Dünenpass-Abzweig zeigen hintereinanderliegende Lichtbögen die Tiefe des Stollens. Kurze Querrippen und Erosionsrinnen treffen auf mineralische Reliefs. Aufgelockerter Schutt folgt dem tatsächlichen Dreieck der Fahrbahn und bleibt ohne Kollision. Staub löst sich in einzelnen Wirbeln, statt gleichmäßig über die gesamte Fläche zu laufen.
 Leitidee: **Der Boden erzählt den Planeten.** Eine Strecke ist kein einheitliches Band mehr: alle paar hundert Meter wechselt, worüber der Pod schwebt – und man sieht und spürt es. *(S20 Strecken)*
 
 Leitidee: **Technik leuchtet schmal und bewegt sich.** Futuristisch wirkt nicht die Menge an Teilen, sondern Licht in Linien, das mit der Fahrtrichtung läuft. *(S16)*
@@ -177,7 +179,7 @@ Leitidee: **Technik leuchtet schmal und bewegt sich.** Futuristisch wirkt nicht 
 | Flüssigkeiten | Eissee: blankes dunkles Eis, spiegelt den Himmel · Lavasee und Lavameer: flüssige Schmelze – dunkle Haut mit hellen, fließenden Glutadern, darunter schimmert die Glut durch; zwei Lagen treiben gegeneinander (seit 2026-11-23, vorher sah der See wie Kruste aus) · Methansee: gelbgrün, milchig · Sumpf: dunkles Wasser mit Algenflecken · Spiegelsee: fast schwarzviolett, glatt · Meer: der Ozean von Aquilaris selbst | S20 Strecken |
 | Plateau | heller, rissiger Lehmboden; am Rand fällt eine Felskante 17 m ab | S20 Strecken |
 | Lavakruste | fester Boden: dunkle Basaltplatten, in den Fugen glüht es orange – stellenweise, wo die Kruste dünn ist. Nichts fließt (seit 2026-11-23, vorher lag hier das Foto der fließenden Lava) | 2026-11-23 |
-| Oovo IV | Mond statt Leere: grauer Regolith, Krater, flache Kraterränder am Horizont; Stationsdecks aus hellen Metallplatten; Gasriese mit Ring tief am Himmel; flache Sonne (19°) für lange Schatten | S20 Strecken |
+| Oovo IV | Terrassierte Einschläge mit Auswurfsäumen und strukturiertem Regolith, beleuchtete Ringstationen und abgestürzte Schlepper mit verstreuten Platten. Vier taumelnde Asteroidenformen in den Röhren. Nur der räumliche Ringplanet am Himmel. |
 | Malastare | Metall-Renndeck mit Lichtlinien statt Schotter – Industrie-/Raffineriewelt | S16 |
 | Malastare – Wetter | düster (rund 30 % weniger Licht als die anderen Welten hatten), der Himmel schmutzig gelbgrün. Es regnet Methan: giftgrüne Tropfen, grün-gelber Dunst, grüne Nässe und Pfützen, grüne Linsentropfen, grünliche Blitze. Ein Boost im Regen zündet ihn: grüne Flammenfahnen hinter den Triebwerken | 2026-11-23 |
 
@@ -265,18 +267,17 @@ Leitidee: **Silhouette vor Textur** – jede Form muss aus 300 m als Gestein, Ba
 | Eis / Kristall | 5–8 sechseckige Prismen mit exzentrischer Spitze, Bruchstücke am Fuß, flat-shaded, leicht emissiv | 2 |
 | Saguaro | 8 Rippen, runde Kuppe, 2–3 aufgebogene Arme | 2 |
 
-**Flug-Deko (2026-11-25)** – bekannte Vorbilder, so genau wie die Silhouette es aus 300 m braucht; sie ersetzt die Rennluftschiffe und ist 20 % seltener:
+**Flugverkehr:** Wenige feste Routen statt vieler unabhängiger Kreise. Geraden und weiche Umkehrbögen verlaufen in mehreren Ebenen. Pro Verkehrswelt höchstens 24 Objekte aus dem Flugplan einschließlich Tafeln und Logen.
 
 | Asset | Wo | Formregeln | Bewegung |
 |---|---|---|---|
-| Segelbarke | Tatooine, Tafelberge | 32 m langer Rumpf mit hochgezogenem Bug, zwei rote Sonnensegel breiter als der Rumpf, Deckshaus, Reling | kreist mit 6–10 m/s |
-| Leichter Frachter | Tatooine, Tafelberge | Untertasse, zwei Mandibeln nach vorn, Cockpit-Röhre allein an Steuerbord, Radarschüssel, blaues Triebwerksband am Heck | kreist mit 14–26 m/s, neigt sich in die Kurve |
+| Leichter Frachter | Tatooine, Tafelberge | Untertasse, zwei Mandibeln nach vorn, Cockpit-Röhre allein an Steuerbord, Radarschüssel, blaues Triebwerksband am Heck | folgt einer von bis zu drei festen Routen und neigt sich in der Wende |
 | Zuschauer-Loge | Tatooine, Tafelberge – an der Start-Geraden | ovale Schwebeplattform mit Brüstung, sechs Zuschauer, Steuerpult | steigt 9–17 m auf und ab |
-| Wolkenwagen | Aquilaris | zwei orange Kapseln mit dunkler Kanzel, Triebwerk dazwischen | kreist mit 22–38 m/s, stark geneigt |
-| Transporter | Aquilaris | weiße Muschelschale, bunte Frachtkisten darunter, Triebwerke am Heck | kreist mit 5–9 m/s, weit weg |
-| Holo-Werbetafel | alle Welten, 8–10 je Strecke | schwebender Projektor-Balken, darüber eine durchscheinende dunkle Scheibe 25 × 14 m mit Rahmen, Zeichen und Schrift in Licht; vier Motive | flackert leicht |
+| Wolkenwagen | Aquilaris | zwei orange Kapseln mit dunkler Kanzel, Triebwerk dazwischen | schnelle Flugstraße mit Kurvenneigung |
+| Transporter | Aquilaris | weiße Muschelschale, bunte Frachtkisten darunter, Triebwerke am Heck | eigene langsamere Flugstraße |
+| Holo-Werbetafel | alle Welten, nach Dichte | schwebender Projektor-Balken, darüber eine durchscheinende dunkle Scheibe 25 × 14 m mit Rahmen, Zeichen und Schrift in Licht; vier Motive | flackert leicht |
 
-Regeln: kein Flieger tiefer als 60 m über der Fahrbahn, keiner durch einen Tafelberg; Tafeln und Logen nie an Tunnel, Rampe, Lücke oder Schwerelosigkeit und nie in etwas, das schon dort steht.
+Die Flughöhe berücksichtigt alle überquerten Fahrbahnen, Nebenstrecken und hohen Geländeobjekte. Tafeln und Logen bleiben außerhalb von Tunneln, Rampen, Lücken und Schwerelosigkeitsröhren. An Land werden Fächerpalmen nur in passenden Biomen eingesetzt, nicht auf Malastare.
 
 | Thema | Gestaltung | Stand |
 |---|---|---|
@@ -346,6 +347,10 @@ Leitidee: **Wetter verändert die Lesbarkeit, nie die Fairness.** Sicht wird wei
 
 ## 8. Grafik & Effekte
 
+**Rennfeld:** Der Fernstrahl erhält einen kleinen hellen Kern statt eines längeren Lichtkegels. Staub und Gischt werden mit der Entfernung seltener. Ein zweites Wellenfeld trägt die physische Spur weiter. Regen zeichnet unregelmäßige, brechende Tropfen und kurze Schlieren auf die Linse. Schaum und schräg versetzte Strömungsfilme unterbrechen das Methan, ohne sichtbares Zellenraster.
+
+**Licht:** Zwei lokale Schattenlichter wechseln zwischen den bewegten Düsen und Lampen in der Nähe. Die Sonnenkarte nutzt ein festes, gewichtetes Filtermuster statt rotierender Punktproben. Heiße Abgaszellen, feine Funken und das gebrochene Flimmern hinter der Düse ersetzen einen Teil der bisherigen Strahllänge.
+
 **Ruhige Oberflächen:** Unterbrochene Fugen, schmale Serviceleuchten und diagonal versetztes Carbon ersetzen regelmäßige Punkt- und Leuchtraster. Auf Wasser bestimmen die langen Wellen die Silhouette. Kurze Wellen und Regenringe werden unterhalb der Pixelauflösung ausgeblendet. Die feinste Zellstruktur liegt im Schaum, nicht auf dem offenen Wasser.
 
 **Stand 2026-12-15:** Das feste Deck hat Randmarkierungen in Fahrtrichtung. Nur natürliche PBR-Flächen dürfen gedrehte Texturfelder benutzen. See und Höhleneingang werden schon beim Start geladen. Der ebene Spiegel sieht nur die nahen Pods und Baken. Die restliche Umgebung spiegelt sich über SSR und die Himmelsprobe. Böen verschieben ganze Niederschlagsfelder und wehen bodennahe Schwaden über die Fahrbahn.
@@ -370,7 +375,7 @@ Leitidee: **Wetter verändert die Lesbarkeit, nie die Fairness.** Sicht wird wei
 | Foto-Sets | echte Materialien (Farbe, Normal-Map, Rauheit, Höhe). Die Struktur kommt vom Foto, die Farbe wird auf die Palette der Welt gezogen | S20 Strecken |
 
 - **Staubfahne:** flach und bodennah, in Bodenfarbe, wird nach hinten breiter und blasser (Deckkraft ≤ 0,13); nie höher als die Triebwerke. Bei Nässe weißgraue Gischt stattdessen. *(S15)*
-- **Spiegelungen:** SSR liefert die sichtbare Umgebung. Der Seespiegel ergänzt nahe Racer und Baken. Auf Eis erhalten nur die Reflexionen eine weiche Kante. Das Eisrelief, die Fahrzeuge selbst und Spiegelungen auf flüssigem Wasser, Lack und Metall behalten ihre Schärfe.
+- **Spiegelungen:** SSR liefert die sichtbare Umgebung. Der Seespiegel ergänzt nahe Racer und Baken mit weichen Konturen auf Wasser und etwas stärkerer Streuung auf Eis. Nur die gefrorenen Flächen glätten zusätzlich die SSR-Umgebung. Die direkten Fahrzeug- und Bodenfarben bleiben scharf.
 - **Foto-Detail:** echte Fotos liefern Feinstruktur (Risse, Körnung, Rippel), nie die Farbe – Farbe, Schichtung und Stimmung kommen weiter aus der Palette der Welt. So bleibt roter Fels rot und Dschungelfels grün, bekommt aber echte Oberfläche. *(S18)*
 - **Leistung ohne Bildverlust:** Partikel-Flugbahnen rechnet die GPU; ferne Bäume/Felsnadeln nutzen gleichförmige LOD-Zwillinge; Kaskaden-Schatten sind eine Option, kein Standard. *(S10)*
 
