@@ -10,6 +10,12 @@ Nach Reset nur die Spitze von `_Codex-05` laden. Zuerst diese Sicherungen und `H
 
 ## Sicherungen Codex-05
 
+### Wiederaufnahme und Fernmodellpruefung bei `e7a310a`
+
+- Gelieferter Arbeitsbaum ohne `.git` war identisch mit `57e21e0`. `_Codex-05` aus GitHub in den Projektstamm geholt, Vorgeschichte und Spitze `e7a310a` verifiziert. Alle Codeaenderungen bis `5113d3a` sind enthalten. `HANDOFF.md`, Fachregeln und bestehende Sicherungen gelesen. Kein Merge nach `arena`.
+- Frisch ausgefuehrt: `npm ci`, `npm run harness:build` und `npm run check` gruen mit Typen, 330 Unit-Checks, allen 22 Racern, 17 Strecken und Relay HTTP 200. Die Fernmodelle haben markierte, aber schmale offene Strahlkegel (kleinster Basisradius 0,23 m). Der Blick genau in die Duese trifft die ausgeblendete Kegelspitze. Auf kleinen Renderzielen droht dort ein Aussetzer.
+- Offen: letzte Stolleneinfahrt am Duenenpass aus dem Anflug lesbarer machen, Deckung der Fernstrahlen verbessern und pruefen. Dann Abschlussproben, beide Builds und Doku. Alte Zwischeneintraege weiter unten sind historisch.
+
 ### Endkontrolle ab `91dbfd8`
 
 - Die gelieferte Arbeitskopie ohne Git-Daten mit `57e21e0` verglichen (identisch, keine ungesicherten Quellen). Den eigenen Branch `_Codex-05` auf GitHub gefunden und im Projektstamm wiederhergestellt. `git ls-remote` bestaetigt `91dbfd8`, letzter Code darin `5113d3a`. Alle unten protokollierten Teilaufgaben sind enthalten. Kein Eingriff in `arena` oder den Sammelzweig.
