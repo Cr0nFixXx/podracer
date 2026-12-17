@@ -1108,19 +1108,22 @@ test('curve lights: both directions face approaching traffic, outside the racing
     const td = trackOf(def.id), signs = turnGuides(td, () => true);
     ok(signs.some(p => p.path === 0), `${def.id}: no guides on the main course`);
     const last = new Map<number, number>();
+    const open = td.main.samples.filter(q => q.lake);
+    if (open.length) ok(signs.filter(q => q.path === 0 && td.main.samples[q.idx].lake).length >= 2, `${def.id}: unmarked open passage`);
     for (const p of signs) {
       const s = td.paths[p.path].samples[p.idx];
       directions.add(p.turn);
-      ok(p.turn * s.curv > 0, `${def.id}: chevrons point the wrong way`);
+      if (p.turn) ok(p.turn * s.curv > 0 && p.side === -p.turn, `${def.id}: chevrons point the wrong way`);
+      else ok(s.lake && Math.abs(s.curv) < 0.002, `${def.id}: straight marker on a sharp bend`);
       ok(Math.sin(p.yaw) * s.tx + Math.cos(p.yaw) * s.tz < -0.52, 'board faces away');
       ok(Math.cos(p.yaw) * s.rx - Math.sin(p.yaw) * s.rz > 0.52, 'face has mirrored horizontal axis');
-      ok(((p.x-s.x)*s.rx + (p.z-s.z)*s.rz)*p.turn <= -s.hw-4.5, 'board over the lane');
-      ok(!(s.openL || s.openR || s.roof || s.zeroG || s.gap || s.ramp || s.lake || s.underpass), 'board in a protected area');
+      ok(((p.x-s.x)*s.rx + (p.z-s.z)*s.rz)*p.side >= s.hw+8, 'board over the lane');
+      ok(!(s.openL || s.openR || s.roof || s.zeroG || s.gap || s.ramp || s.bridge || s.underpass), 'board in a protected area');
       ok(p.idx - (last.get(p.path) ?? -100) >= 17, 'guides too close together');
       last.set(p.path,p.idx);
     }
   }
-  eq(directions.size, 2);
+  eq([...directions].sort(), [-1,0,1]);
   eq(turnGuides(trackOf('boonta'), () => false).length, 0, 'blocked by neighbouring route');
 });
 

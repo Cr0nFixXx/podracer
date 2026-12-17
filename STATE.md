@@ -10,6 +10,12 @@ Nach Reset nur die Spitze von `_Codex-05` laden. Zuerst diese Sicherungen und `H
 
 ## Sicherungen Codex-05
 
+### Leitsystem ueber offenen Passagen
+
+- `e925de1` bestaetigt. Auch die Tunnelprobe mit GPT-01 unter einer echten Deckenleuchte (Dschungelfluss 460) hat zwei lokale Schattenkarten ohne Shaderfehler erzeugt.
+- Die 9,35 m breite Vierertafel ist durch sechs animierte Pfeile auf 15,6 x 3,58 m ersetzt. Auf Seen und Plateaus eigene, weiter aussen stehende Sockel. Kalte Vorwaertspfeile auf Geraden, gelbes Lauflicht in Kurvenrichtung. Pruefung zuerst rot auf Boonta, jetzt gruen fuer alle 17 Strecken inkl. geschuetzter Abschnitte und Abstaende.
+- Typen und Harness gruen. Aquilaris in WebGL2 mit Quadra und drei Gegnern, Gischt und Spiegelungen: 15 Tafeln, davon vier Geradeausmarken; Bild der See-Einfahrt kontrolliert. Naechster Schritt: weichere Pflanzen und keine Palmen auf Malastare.
+
 ### Schatten und lokale Beleuchtung
 
 - GitHub `1bebb2c` bestaetigt; Ausgangslauf auch mit 17 Strecken und Relay gruen. Sonnenlicht mit ortsfestem gewichteten Neunpunkt-PCF statt pixelweise gedrehtem Muster, erste Ultra-Kaskade dichter am Fahrer, weniger Normalenversatz nahe der Kamera. Der Filter bleibt beim Klonen der Kaskaden erhalten.
