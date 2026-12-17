@@ -10,6 +10,12 @@ Nach Reset nur die Spitze von `_Codex-05` laden. Zuerst diese Sicherungen und `H
 
 ## Sicherungen Codex-05
 
+### Kontrolllauf ab `d998def`
+
+- Die gelieferte Arbeitskopie ohne `.git` war mit `57e21e0` identisch. Im Projektstamm die Historie und den aktuellen Arbeitszweig `_Codex-05` von GitHub wiederhergestellt. `git ls-remote` bestaetigt `d998def`. Keine lokalen Quelldateien verworfen, keine Aenderungen am Sammelzweig oder `arena`. `HANDOFF.md`, `STATE.md` und Fachregeln gelesen.
+- Vor neuen Aenderungen `npm run check` und `npm run harness:build` gruen: 326 Unit-Checks, 22 Racer, 17 Strecken, Relay HTTP 200. Die bisherigen Arbeiten an Duenenpass, Antrieben, Fernwirkungen, Physik, Oberflaechen und Oovo IV sind enthalten.
+- Referenz unter WebGL2 im Methan-Derby bei Gewitter: `chase_952_0_10`, dasselbe Bild mit nur dem Linsentropfenwert auf null, dann `chase_952_0_125`. Ohne Shaderfehler. Naechster Schritt: Visier ohne Zell- und Speichenmuster, danach letzte Integrationspruefungen, Builds und Doku.
+
 ### Schlusspruefung ab `e12e7e9`
 
 - Die lokale Lieferung ohne Git-Daten entsprach unveraendert `57e21e0`. Den eigenen Nachfolger `_Codex-05` im Projektstamm wiederhergestellt, Spitze `e12e7e9` mit GitHub verglichen. `HANDOFF.md`, Fachregeln und Sicherungen geprueft. Der Stand enthaelt die bisherigen Aenderungen an Rennfeld, Luftbremsen, Rotoren, Schaden, Licht und Cache sowie den Strecken inklusive der korrigierten letzten Duenenpass-Gabelung.
