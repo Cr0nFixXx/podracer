@@ -10,6 +10,11 @@ Nach Reset nur die Spitze von `_Codex-05` laden. Zuerst diese Sicherungen und `H
 
 ## Sicherungen Codex-05
 
+### Spinner, Teile und Energiesicherung im Produktionsspiel
+
+- GitHub bestaetigt `294f9b5`. `dist/index.html` offline und `build/` ueber HTTP mit GPT-01 gestartet. Im Produktionshangar 22 Racer und sechs Spinner sichtbar. Eiskern in der echten Rotor-Nahansicht geprueft. Nach Wechsel zum Teile-Reiter und Neuladen blieben Radiator, Wabe, Helix, Opal und Eiskern zusammen erhalten (`gpt01|10:10:11|0000000|11|hub 5`). Bei 5 Prozent Zustand der Quadra mit Komet blieben beide Energiebruecken sichtbar. Alle sechs Spinner im Hochformat erreichbar. Keine Browserfehler.
+- Im Codeabgleich noch eine Luecke gefunden: die neuen Lenk- und Bremsklappen bewegen sich beim Spieler, die Nahmodelle der Gegner enthalten aber statisch zusammengefasste Klappen. Diese auf denselben Servoantrieb umstellen, ohne die Zahl der Draws zu erhoehen. Parallel laufende Fahrproben betreffen den Stand vor dieser Ergaenzung. Danach Code erneut pruefen, Gesamtdoku und letzter Push.
+
 ### Abgleich der Spielfassung bei `b549caa`
 
 - Die Arbeitskopie ohne Git-Metadaten stimmte vor dem Wechsel mit `57e21e0` ueberein. Nur die eigene Fortsetzung `_Codex-05` wiederhergestellt. `git ls-remote` bestaetigt `b549caa`. `HANDOFF.md`, Fachregeln und Zwischenstaende geprueft; alle bisherigen Codeaenderungen bis `553c97c` sind enthalten. Kein Merge, keine Aenderung an `arena`.
