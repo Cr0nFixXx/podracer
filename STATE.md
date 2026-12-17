@@ -10,6 +10,13 @@ Nach Reset nur die Spitze von `_Codex-05` laden. Zuerst diese Sicherungen und `H
 
 ## Sicherungen Codex-05
 
+### Fahrbahn- und Gelaendeuebergaenge
+
+- `521da8a` verifiziert. Gemeinsame, hoehenabhaengige Mischfunktion mit begrenztem Kontrast und voller Deckung an den Enden. Sand, lose Erde, Strassenschultern und Wechsel zwischen Passagen laufen jetzt ueber die Breite des vorhandenen Streifens aus. Die feinste Struktur klingt unterhalb der Pixelaufloesung ab. Kies- und Beckengewichte nutzen die vorhandene Randzeile benachbarter Gelaendekacheln. An Gabelungen werden nur die Materialgewichte weicher, die Hoehe und die Kollisionsbahn aendern sich nicht.
+- Ufer und Geroell laufen unregelmaessiger aus. Fels hat eine zusaetzliche Projektion fuer flache Kanten, die Auflage auf Eisbaendern beruecksichtigt die Hoehe. Verdeckter Beckenboden glaenzt und leuchtet nicht mehr durch Gestein. Keine neue Texturbindung oder Renderstufe.
+- Test `terrain: split` reproduzierte zuerst die harte Grenze. Jetzt beide Terrain-Tests, Typen, Harness und Diff-Check gruen. WebGL2-Vergleich mit festen Kameras auf Boonta und Dschungelfluss: weichere Raender, keine Shaderfehler. Bei `p107_0_8_31_0_0_-2` sank das 95. Perzentil des Helligkeitssprungs benachbarter Zeilen im Uebergang von 2,45 auf 1,00 (8 Bit, einzelne Stichprobe). WebGPU mit Parallax und SSR auf Frostspalt `p110_0_4_42` und am Eissee `chase_3860_0_58` bestanden.
+- Weiter mit der Kontrolle des Duenenpasses, Rennfeld und der uebrigen Spielpfade sowie beiden Builds und Doku. Zwischenstaende weiter nur hier sichern.
+
 ### Abgleich mit `68a3627`
 
 - Lieferstand ohne Git-Metadaten vor dem Wechsel mit `57e21e0` verglichen: unveraendert. Die neuere eigene GitHub-Spitze `68a3627` von `_Codex-05` einschliesslich aller bisherigen Rennfeld-, Licht-, Modell-, Wetter-, Mond- und Bodenarbeiten im Projektstamm wiederhergestellt. `arena` und Sammelzweig nicht angefasst. `HANDOFF.md`, diese Sicherungen und die Fachregeln gelesen.

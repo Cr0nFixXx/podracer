@@ -14,7 +14,7 @@ const {
 import { aggregateTexture, detailNormalTexture, macroTexture, type DetailKind, type TexSet } from './textures';
 import { rainSlopes, DRIFT_SNOW, DRIFT_TINT, GLINT_ROUGH, cloudShade, driftVeil, glintGrains, strataTint, type StrataDef } from './terrainMaterial';
 import type { SandLook } from './sandDeck';
-import { deposits, patches } from './groundSampling';
+import { deposits, patches, settleEdge } from './groundSampling';
 
 /* ------------------------------------------------------------------------------------------------
  * High-performance, flicker-free track & cliff surface material (WebGPU + WebGL2 fallback):
@@ -351,12 +351,13 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
 
   // ---- edge-tapered road micro-relief (0 at uv.x=0/1 so road-to-skirt & kerb seams never crack open) ----
   if (o.fade === 'soft') {
-    // Alpha = how far `aFade` lies above a noise threshold. The threshold is low in the hollows of the surface's own relief (sand
-    // gathers between the stones first) and wanders in patches of about 9 m and 2.5 m; the rim of every patch is `SOFT` wide, so
-    // no edge is cut out. aFade = 1 → alpha 1 everywhere (joins the solid strip without a seam), aFade = 0 → alpha 0.
-    const SOFT = 0.38;
-    const fz = clamp(texture(macro, wpos.mul(1 / 9.1)).r.mul(0.62).add(texture(macro, wpos.mul(1 / 2.6).add(0.21)).g.mul(0.3)).add(baseSample.a.sub(0.5).mul(0.34)).sub(0.06).mul(1.25), 0.0, 1.0);
-    mat.opacityNode = smoothstep(0.0, SOFT, attribute('aFade', 'float').mul(1 + SOFT).sub(fz));
+    // Anchor deposits in metres even where road UVs switch between tile sets.
+    const wash = texture(macro, wpos.mul(1 / 24.7));
+    const edge = texture(macro, wpos.mul(1 / 5.3).add(wash.rg.mul(0.54)));
+    const resolved = ssInv(0.93, 0.08, length(fwidth(wpos)));
+    const hollows = float(0.5).sub(sampleH).mul(0.78).add(edge.g.sub(0.5).mul(1.24));
+    const profile = wash.r.sub(0.5).mul(2.16).add(hollows.mul(resolved));
+    mat.opacityNode = settleEdge(attribute('aFade', 'float'), profile, ssInv(278, 62, dist));
     mat.transparent = true; mat.alphaTest = 0.012; mat.depthWrite = true;
     mat.userData.ground = true; // (post.ts: counts as opaque in the SSR buffers – it IS the ground where it is visible)
   } else if (o.fade) {

@@ -244,7 +244,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     caveRock.mine = { lit, vault, hull, top: rockMat, out, glow }; disposables.push(glow, out, lit, vault, hull);
   }
   const groundMat = terrainMaterial({
-    themeId: theme.id, ground: groundTex, gravel: gravelTex, basin: basinTex, rock: cliffTex,
+    themeId: theme.id, ground: groundTex, gravel: gravelTex, basin: basinTex, rock: cliffTex, meanElevation: avgY,
     groundScale: !theme.emissiveGround && hasPbr(PHOTO_GROUND[theme.id]) ? 2.7 : 1, // photo ground: ~11 m tiles instead of 30 m
     layers: TL, strata: STRATA[theme.id], cloud: theme.clouds * 0.45, bump, waterY,
     emissive: theme.emissiveGround ?? '#ff4a10', emissiveIntensity: 1.1,

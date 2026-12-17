@@ -7,6 +7,14 @@ import type { TexSet, DetailKind } from './textures';
 type N = any;
 const { abs, clamp, dFdx, dFdy, dot, float, floor, fract, mix, normalize, oneMinus, smoothstep, step, texture, vec2, vec3, vec4 } = TSLmod as N;
 
+/** Move material into the lower layer's hollows only within the transition.
+ * Bounded contrast keeps coverage monotone and the 0/1 endpoints exact. */
+export function settleEdge(coverage: N, contrast: N, detail: N) {
+  const t = clamp(coverage, 0, 1);
+  const offset = clamp(contrast, -0.87, 0.87).mul(detail);
+  return smoothstep(0, 1, t.add(t.mul(oneMinus(t)).mul(offset)));
+}
+
 /** A triangle's three corners reference three patches of one scan. Neighbours
  * share the transforms on their common edge; the third weight goes to zero.
  * Gradients belong to the continuous surface, not to the jumps in the hash. */

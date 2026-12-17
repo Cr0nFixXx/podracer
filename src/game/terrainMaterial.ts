@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { detailKindForTheme, detailNormalTexture, lavaDetailTexture, macroTexture, type TexSet } from './textures';
-import { deposits, patches } from './groundSampling';
+import { deposits, patches, settleEdge } from './groundSampling';
 import type { WaveLook } from './waterDeck';
 import type { LavaLook } from './lavaDeck';
 import { WIND_DIR, type SeaState } from './seaState';
@@ -160,7 +160,7 @@ export function driftVeil(wxz: N, dist: N, snow = false): N {
 export interface TerrainMatOpts {
   themeId: string; ground: TexSet; gravel: TexSet; rock: TexSet; basin: TexSet; layers: TerrainLayers;
   strata: StrataDef | null | undefined; cloud: number; bump: boolean; waterY?: number;
-  rockScale?: number; emissive?: string; emissiveIntensity?: number;
+  rockScale?: number; emissive?: string; emissiveIntensity?: number; meanElevation?: number;
   /** Session 20: UV multiplier of the ground layer (mesh UVs tile every 30 m; photo sets need ~11 m) */
   groundScale?: number;
   /** 2026-12-05: glint grains on the loose ground layer (0 = none … 1), see `glintGrains` */
@@ -188,13 +188,14 @@ export function terrainMaterial(o: TerrainMatOpts) {
   const basin = patches(bed.mul(1 / 17.5), 0.68).sample(o.basin);
   const bT = basin.albedo, bNT = basin.normal;
   const ts = o.rockScale ?? 1 / 19;
-  // Smooth continuous bi-planar rock blend (no hard 45° select() mipmap discontinuity!)
-  const wx = nW.x.mul(nW.x), wz = nW.z.mul(nW.z); const invSw = float(1.0).div(wx.add(wz).add(1e-4));
-  const bx = wx.mul(invSw), bz = wz.mul(invSw);
+  // A steep face can share a flat rim vertex. Include a top projection so
+  // horizontal ledges do not go black where both wall weights approach zero.
+  const bx = nW.x.mul(nW.x), bz = nW.z.mul(nW.z), by = nW.y.mul(nW.y);
   const rockWarp = texture(m, wp.xz.add(wp.y.mul(0.571)).mul(1/139)).rg.sub(0.5);
   const uvKx = wp.zy.mul(ts).add(rockWarp.mul(0.57)), uvKz = wp.xy.mul(ts).sub(rockWarp.mul(0.631));
-  const kT = texture(o.rock.map, uvKx).mul(bx).add(texture(o.rock.map, uvKz).mul(bz));
-  const kNT = texture(o.rock.normalMap, uvKx).mul(bx).add(texture(o.rock.normalMap, uvKz).mul(bz));
+  const uvKy = bed.mul(ts).add(rockWarp.mul(0.27));
+  const rockSample = (map: THREE.Texture) => texture(map, uvKx).mul(bx).add(texture(map, uvKz).mul(bz)).add(texture(map, uvKy).mul(by));
+  const kT = rockSample(o.rock.map), kNT = rockSample(o.rock.normalMap);
 
   const dTex = detailNormalTexture(kind);
   const lunar = kind === 'regolith';
@@ -211,19 +212,26 @@ export function terrainMaterial(o: TerrainMatOpts) {
   let kC: N = kT.rgb.mul(strataTint(o.strata));
 
   const slope = oneMinus(clamp(nW.y, 0.0, 1.0));
+  const resolved = ssInv(2.4, 0.16, length(fwidth(wp.xz)));
   let ledgeW: N = float(0);
   if (o.layers.ledgeColor && (o.layers.ledgeAmt ?? 0) > 0) {
-    ledgeW = ssInv(0.46, 0.2, slope).mul(smoothstep(0.32, 0.68, kT.a.add(mv.mul(0.25)))).mul(o.layers.ledgeAmt!);
+    const snowline = o.themeId === 'ice' ? smoothstep(-25, 65, wp.y.sub(o.meanElevation ?? 0).add(mv.sub(0.5).mul(34))) : float(0);
+    const crest = kT.a.add(mv.mul(0.2)).add(snowline.mul(0.29));
+    ledgeW = ssInv(0.49, 0.13, slope).mul(smoothstep(0.22, 0.81, crest)).mul(o.layers.ledgeAmt!);
     kC = mix(kC, color(o.layers.ledgeColor).mul(mix(float(0.85), float(1.1), mv)), ledgeW);
   }
-  const wG = smoothstep(0.34, 0.64, sp.x.add(rT.a.sub(gT.a).mul(0.72)).add(dust.bed.mul(0.297)));
-  const wB = smoothstep(0.38, 0.6, sp.y.add(bT.a.sub(0.5).mul(0.28)).add(mv.sub(0.5).mul(0.24))).mul(ssInv(0.2, 0.06, slope));
-  // Only the frozen basin layer, not the snow and rocks sharing this material.
-  if (o.themeId === 'ice') mat.userData.iceMask = step(0.5, wB);
+  const gravelBias = rT.a.sub(gT.a).mul(1.56).add(dust.bed.sub(0.17).mul(0.65));
+  const wG = settleEdge(sp.x.sub(0.055).mul(1.17), gravelBias, resolved);
+  const substrate = mix(gT.a, rT.a, wG);
+  const basinBias = bT.a.sub(substrate).mul(1.25).add(mv.sub(0.5).mul(0.89));
+  const wB = settleEdge(sp.y, basinBias, resolved).mul(ssInv(0.26, 0.035, slope));
   // Rock by steepness. `sp.w` = the slope of the steepest face that meets in the vertex (terrain.ts): a steep face is rock in all its
   // corners, also where the vertex normal is flat (foot and rim of a low cliff) – read from the normal alone, such faces ran out
   // into sand: rock teeth along every low cliff (2026-11-23). The change to the other layers lies on the flat ground beside it.
-  const wK = smoothstep(0.19, 0.35, max(slope, sp.w).add(kT.a.sub(0.5).mul(0.22)).add(mv.sub(0.5).mul(0.1)));
+  const stoneBias = kT.a.sub(mix(substrate, bT.a, wB)).mul(1.17).add(rockWarp.x.mul(0.72));
+  const wK = settleEdge(max(slope, sp.w).sub(0.095).div(0.255), stoneBias, resolved);
+  const exposedBasin = wB.mul(oneMinus(wK));
+  if (o.themeId === 'ice') mat.userData.iceMask = step(0.5, exposedBasin);
 
   let col: N = mix(mix(mix(gC, rC, wG), bC, wB), kC, wK);
   if (lunar) {
@@ -248,7 +256,8 @@ export function terrainMaterial(o: TerrainMatOpts) {
   const wy = o.waterY ?? -1e9;
   if (wy > -1e8 && o.themeId !== 'lava') {
     const dh = wp.y.sub(wy);
-    wetShore = ssInv(2.8, 0.0, dh).mul(smoothstep(-1.5, 0.0, dh));
+    const tide = dh.add(warp.y.mul(1.45)).add(gT.a.sub(0.5).mul(resolved).mul(0.52));
+    wetShore = ssInv(3.42, 0.05, tide).mul(smoothstep(-1.61, -0.16, tide)).mul(ssInv(0.63, 0.22, slope));
     const waveOff = sin(wp.x.mul(0.22).add(time.mul(1.7))).mul(0.22).add(mv.sub(0.5).mul(0.55));
     const foam = ssInv(0.75, 0.06, abs(dh.sub(0.15).add(waveOff))).mul(ssInv(0.55, 0.15, slope));
     col = col.mul(mix(float(1.0), float(0.66), wetShore));
@@ -275,7 +284,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
     let nxy: N = n.xy.mul(nFade).add(midN).add(fineN);
     if (veil) nxy = nxy.mul(oneMinus(veil.mul(0.55))); // (a veil is smooth: it hides the grain of the ground under it)
     if (glint) nxy = mix(nxy, glint.tilt, glint.m);
-    if (o.layers.basinRough < 0.3) nxy = nxy.mul(oneMinus(wB.mul(0.942)));
+    if (o.layers.basinRough < 0.3) nxy = nxy.mul(oneMinus(exposedBasin.mul(0.942)));
     mat.normalNode = xzNormalToView(nW, nxy, max(n.z, float(0.35)));
   }
 
@@ -283,19 +292,19 @@ export function terrainMaterial(o: TerrainMatOpts) {
   let rough: N = mix(mix(mix(gNrm.a, rNT.a, wG), bR, wB), mix(kNT.a, float(0.76), ledgeW), wK)
     .mul(mix(float(0.92), float(1.08), mv));
   if (o.layers.crestRough !== undefined) rough = mix(rough, float(o.layers.crestRough), clamp(sp.z, 0.0, 1.0).mul(0.45));
-  rough = max(rough, oneMinus(wB).mul(float(0.621).add(dust.bed.mul(0.163))));
+  rough = max(rough, oneMinus(exposedBasin).mul(float(0.621).add(dust.bed.mul(0.163))));
   if (wy > -1e8 && o.themeId !== 'lava') rough = mix(rough, float(0.21), wetShore.mul(0.7));
   // Distance specular anti-aliasing: glossy frozen lakes & swamps smoothly widen roughness with distance
   rough = mix(rough, max(rough, float(0.42)), smoothstep(45.0, 240.0, dist));
   if (glint) rough = mix(rough, float(GLINT_ROUGH), glint.m);
   mat.roughnessNode = clamp(rough, 0.14, 1.0);
-  if (o.layers.basinMetal > 0) mat.metalnessNode = wB.mul(o.layers.basinMetal);
+  if (o.layers.basinMetal > 0) mat.metalnessNode = exposedBasin.mul(o.layers.basinMetal);
 
   let em: N = null;
   if (ground.emission) em = ground.emission.mul(color(o.emissive ?? '#ffffff')).mul(o.emissiveIntensity ?? 1.05).mul(oneMinus(wK));
   if (o.layers.basinEmissive) {
     const pulse = sin(time.mul(1.4).add(wp.x.mul(0.04))).mul(0.1).add(0.92);
-    const be = color(o.layers.basinEmissive).mul(ssInv(0.32, 0.1, bT.a)).mul(1.85).mul(pulse).mul(wB);
+    const be = color(o.layers.basinEmissive).mul(ssInv(0.32, 0.1, bT.a)).mul(1.85).mul(pulse).mul(exposedBasin);
     em = em ? em.add(be) : be;
   }
   if (wy > -1e8 && o.themeId === 'lava') {

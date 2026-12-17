@@ -2171,6 +2171,33 @@ test('lunar: regolith gets a separate pitted relief, not the industrial or grave
   for (let i=3; i<d.length; i+=4) { if (d[i]<78) pits++; if (d[i]>175) rims++; }
   ok(pits>500 && pits<d.length/30 && rims>500, `pits ${pits}, rims ${rims}`);
 });
+test('terrain: split gravel and basin masks soften across adjacent leaves without changing heights', () => {
+  // Put an abrupt bank exactly on a tile join. Both leaves must sample the
+  // neighbour, not clamp the filter at the last column of their own mesh.
+  const field = makeTerrainField(trackOf('boonta'), THEMES.desert, 7);
+  field.heightAt = (x, z) => {
+    field.splat.g = x < 0 ? 1 : 0;
+    field.splat.b = 1 - field.splat.g;
+    field.splat.c = 0;
+    return 0.25 * z;
+  };
+  for (const size of [72, 112, 220]) {
+    const leaf = terrainLeafMaker(field, THEMES.desert);
+    const l = leaf(-size, 0, size), r = leaf(0, 0, size);
+    const a = l.attributes.aSplat, b = r.attributes.aSplat;
+    for (let j = 0; j < 17; j++) {
+      const x = 17*j + 16, y = 17*j;
+      eq(a.getX(x), b.getX(y), 'gravel seam');
+      eq(a.getY(x), b.getY(y), 'basin seam');
+      ok(a.getX(x) > 0.04 && a.getX(x) < 0.29, `${size}: gravel ended abruptly: ${a.getX(x)}`);
+      ok(Math.abs(a.getX(x) + a.getY(x) - 1) < 1e-6, 'material coverage was lost');
+      eq([a.getX(x-2),b.getY(y+2)], [1,1], 'undisturbed interiors');
+      eq(r.attributes.position.getY(y), j * size / 64, 'surface height changed');
+    }
+    l.dispose(); r.dispose();
+  }
+});
+
 test('terrain: every face of the terrain mesh is at least as rocky in all three corners as it is steep (no sand teeth on cliffs)', () => {
   const td = trackOf('boonta'), theme = THEMES[td.def.theme], leaf = terrainLeafMaker(makeTerrainField(td, theme, 7), theme);
   const S = td.main.samples; let faces = 0, steep = 0; const bad: string[] = [];
