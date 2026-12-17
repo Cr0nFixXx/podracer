@@ -10,6 +10,11 @@ Nach Reset nur die Spitze von `_Codex-05` laden. Zuerst diese Sicherungen und `H
 
 ## Sicherungen Codex-05
 
+### Luftverkehr
+
+- GitHub `eb548d6` bestaetigt. Das fliegende Segelschiff samt Modell entfernt, die Wasserfahrzeuge bleiben. Auf den Verkehrswelten hoechstens 24 Flugobjekte einschliesslich Zuschauerboxen und Tafeln, statt bisher bis 133 bei voller Detaildichte. Keine zusaetzlichen Zufallskreise mehr. Andere Welten eine kleine Faehre bzw. auf Oovo zwei Patrouillen.
+- Feste Korridore ab Streckenstationen, lange Geraden und stetige Umkehrboegen, Versatz nach Flugplan, Hoehenstaffelung und Abstand zu Landschaft und Nebenstrecken. Vier aktualisierte Flugtests auf allen Strecken inkl. Trennung, Hoehen, Ausrichtung und Modellbudget bestanden. Typen und Harness gruen. Weiter: Asteroiden und Mondlandschaft.
+
 ### Vegetation
 
 - `f2559f9` verifiziert. Faecherpalmen nur auf Aquilaris und Dschungelmond, auch niedrige Palmrosetten auf Malastare entfernt. Die dortigen Schilf-, Gras-, Pilz- und Buschgruppen bleiben erhalten.

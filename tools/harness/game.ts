@@ -304,7 +304,7 @@ function driveFrame(game: Game, keys: Set<string>) {
     }
     chase = true;
   } else if (view.startsWith('flyer_')) { // 2026-11-25: flyer_<kind>[_<metres away>[_<azimuth °>[_<elevation °>[_<which one>]]]] – a camera beside a craft of
-    // the flight decor (barge, freighter, cloudCar, transport, box, holo): in a race they are far away, this shows the model.
+    // the flight decor (freighter, cloudCar, transport, box, holo): in a race they are far away, this shows the model.
     // Azimuth 0 = from straight ahead of it, 90 = from its starboard side, 180 = from astern.
     const [, kind, d0, a0, e0, i0] = view.split('_'); const im = G.scene.getObjectByName('flyer:' + kind) as THREE.InstancedMesh | undefined;
     G.world.update(G.clock + 5, G.camera.position); // (the picture is taken at this time – the craft fly on)

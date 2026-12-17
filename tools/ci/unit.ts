@@ -58,6 +58,7 @@ import { ambientCount, snowFlakes, SNOW_CAP, SNOW_SIZE, Particles, DISC, PUFF, S
 import { DRIFT_GROUND, DRIFT_SNOW, DRIFT_TINT, STRATA } from '../../src/game/terrainMaterial';
 import { surfaceMaterial } from '../../src/game/materials';
 import { flyerGeometry, flyerPlan, flyerTotal, FLYERS_BEFORE } from '../../src/game/flyerGeo';
+import { laneDistance, lanePose } from '../../src/game/flightLanes';
 import { addFlyers, flyerSpots } from '../../src/game/flyers';
 import * as GPU3 from 'three/webgpu';
 import { setupSunShadow, CSM_FAR, CSM_SPLIT, SH_BACK, SH_BOX } from '../../src/game/sunShadow';
@@ -3539,20 +3540,17 @@ test('landing: a normal landing costs nothing – 30 m/s (a ramp jump) and 36 m/
   ok(jumpEv === 1 && fallEv === 1, `every landing still reports itself (dust, sound, shake): ${jumpEv} and ${fallEv} events`);
 });
 
-// ---- flight decor (2026-11-25) ----
-// User, 2026-11-23: "bekannte Modelle so genau wie möglich nachbauen" – Tatooine and the mesas: sail barge, rising spectator boxes as in
-// the Mos Espa arena, light freighter (saucer with a side cockpit); Aquilaris: cloud car (two pods) and freighter; holo billboards on
-// all worlds. User, 2026-11-25: "der Himmel ist teilweise ziemlich voll mit Zeppelinen. Verringere die Anzahl der Flug-Deko um 20 % –
-// ersetze aber sonst wie geplant."
-test('flyers: 20 % fewer than the airships at every detail and track length – and each world gets the kinds that were planned for it', () => {
+// Shared air routes replace the old single-craft orbits and sail barges.
+test('flyers: reduced active traffic, no sails, local models and a hard cap on long tracks', () => {
   for (const scale of [0.4, 1, 1.92, 2.6, 4.16]) { // detail × track length, as `place()` scaled the airships
     const before = Math.floor(FLYERS_BEFORE * scale);
     for (const id of ['desert', 'mesa', 'aquilaris']) {
       const pl = flyerPlan(id, true, scale), sum = Object.values(pl).reduce((a, b) => a + b, 0);
-      ok(sum <= Math.floor(before * 0.8) && sum >= Math.floor(before * 0.8) - 1, `${id} at scale ${scale}: ${sum} flyers, ${before} airships before – expected 20 % fewer (${Math.floor(before * 0.8)})`);
-      eq(flyerTotal(scale), Math.floor(before * 0.8), `flyerTotal(${scale}):`);
-      if (id === 'aquilaris') { ok(pl.cloudCar > 0 && pl.transport > 0 && pl.holo > 0, `${id}: ${JSON.stringify(pl)}`); eq([pl.barge, pl.freighter, pl.box], [0, 0, 0], `${id} has no desert craft:`); }
-      else { ok(pl.barge > 0 && pl.freighter > 0 && pl.box > 0 && pl.holo > 0, `${id}: ${JSON.stringify(pl)}`); eq([pl.cloudCar, pl.transport], [0, 0], `${id} has no Aquilaris craft:`); ok(pl.box <= 8, `${id}: ${pl.box} spectator boxes round the start – at most 8`); }
+      eq(sum, flyerTotal(scale), 'allocation');
+      ok(sum <= 24 && sum <= Math.floor(before*0.44), 'busy sky');
+      ok(!('barge' in pl), 'flying sail barge');
+      if (id === 'aquilaris') { ok(pl.cloudCar > 0 && pl.transport > 0 && pl.holo > 0, `${id}: ${JSON.stringify(pl)}`); eq([pl.freighter, pl.box], [0, 0], `${id} has no desert craft:`); }
+      else { ok(pl.freighter > 0 && pl.box > 0 && pl.holo > 0, `${id}: ${JSON.stringify(pl)}`); eq([pl.cloudCar, pl.transport], [0, 0], `${id} has no Aquilaris craft:`); ok(pl.box <= 8, `${id}: ${pl.box} spectator boxes round the start – at most 8`); }
       ok(pl.holo <= 10, `${id}: ${pl.holo} holo boards – at most 10 a track`);
     }
     for (const id of Object.keys(THEMES)) if (!['desert', 'mesa', 'aquilaris'].includes(id)) {
@@ -3569,7 +3567,7 @@ test('flyers: holo boards hover beside open road on every world, spectator boxes
     const idxDist = (a: number, b: number) => { const d = Math.abs(a - b); return td.main.closed ? Math.min(d, N - d) : d; };
     for (const detail of [0.4, 1, 1.6]) {
       const sp = flyerSpots(td, theme, () => -1e4, detail, 9173 + N, []);
-      const craft = ['barge', 'freighter', 'cloudCar', 'transport'] as const;
+      const craft = ['freighter', 'cloudCar', 'transport'] as const;
       if (process.env.DEBUG && detail === 1) console.log(`  ${tr.id.padEnd(12)} ${theme.id.padEnd(10)} plan ${JSON.stringify(sp.plan)} → boards ${sp.boards.length} at ${sp.boards.map(b => b.i).join(' ')}, boxes ${sp.boxes.length}, craft ${craft.map(k => sp.craft[k]?.length ?? 0).join(' / ')}`);
       // holo boards: on every world, never where the road is roofed, weightless, missing or a ramp – and not where pods come flying
       ok(sp.boards.length >= 2 && sp.boards.length <= 10, `${tr.id} at detail ${detail}: ${sp.boards.length} holo boards (planned ${sp.plan.holo})`);
@@ -3596,14 +3594,23 @@ test('flyers: holo boards hover beside open road on every world, spectator boxes
           ok(!(s.roof > 0) && !s.zeroG && !s.gap && s.ramp === 0, `${tr.id}: spectator box at sample ${b.i} on a roofed, weightless or missing road`);
         }
       } else eq(sp.boxes.length, 0, `${tr.id}: spectator boxes on a world without them:`);
-      // craft: as many as planned, and above every piece of road inside and near their circle (the intro flight passes 20–35 m above the road)
+      // craft: as many as planned, and above every piece of road near each corridor (the intro flight passes 20–35 m above the road)
       for (const kind of craft) {
         const list = sp.craft[kind] ?? []; eq(list.length, sp.plan[kind], `${tr.id} at detail ${detail}: ${kind} –`);
         for (const c of list) {
-          let top = -1e9; for (let i = 0; i < N; i += 3) { const s = S[i]; if (Math.hypot(s.x - c.x, s.z - c.z) < c.r + 120) top = Math.max(top, s.y); }
-          ok(top < -1e8 || c.y - c.bob >= top + 55, `${tr.id}: a ${kind} flies ${(c.y - c.bob - top).toFixed(0)} m above the highest road under its circle`);
-          ok(Math.abs(c.w) * c.r >= 4 && Math.abs(c.w) * c.r <= 40, `${tr.id}: a ${kind} flies at ${(Math.abs(c.w) * c.r).toFixed(0)} m/s`);
+          let top = -1e9;
+          for (const path of td.paths) for (let i=0; i<path.samples.length; i+=3) {
+            const s = path.samples[i];
+            if (laneDistance(c.route,s.x,s.z)<120) top=Math.max(top,s.y);
+          }
+          ok(top < -1e8 || c.y-c.bob >= top+55, `${tr.id}: low ${kind}`);
+          ok(c.speed>=4 && c.speed<=40 && c.route.half>500, `${tr.id}: route speed/length`);
         }
+      }
+      if (theme.decor.includes('flyers' as never)) {
+        const vehicles = craft.flatMap(k=>sp.craft[k] ?? []);
+        const levels = new Set(vehicles.map(c=>c.y));
+        ok(levels.size >= 2 && levels.size <= 4, `${tr.id}: flight levels`);
       }
       if (theme.decor.includes('flyers' as never)) ok(craft.reduce((n, k) => n + (sp.craft[k]?.length ?? 0), 0) > 0, `${tr.id}: no craft in the sky`);
       else eq(craft.reduce((n, k) => n + (sp.craft[k]?.length ?? 0), 0), 0, `${tr.id}: craft in a sky that had no airships:`);
@@ -3612,11 +3619,12 @@ test('flyers: holo boards hover beside open road on every world, spectator boxes
     eq(JSON.stringify(flyerSpots(td, theme, () => -1e4, 1, 9173 + N, [])), JSON.stringify(flyerSpots(td, theme, () => -1e4, 1, 9173 + N, [])), `${tr.id}: two builds differ:`);
     // a table mountain under a craft's circle, higher than the craft flies: the craft flies somewhere else or 30 m above it
     if (theme.decor.includes('flyers' as never)) {
-      const a = flyerSpots(td, theme, () => -1e4, 1, 9173 + N, []), kind = (['barge', 'cloudCar'] as const).find(k => a.craft[k]?.length)!, c0 = a.craft[kind]![0];
-      const rock = { x: c0.x + c0.r, z: c0.z, r: 90, top: c0.y + 40 }, b = flyerSpots(td, theme, () => -1e4, 1, 9173 + N, [], [rock]);
-      ok(Math.abs(Math.hypot(rock.x - c0.x, rock.z - c0.z) - c0.r) < rock.r, `${tr.id}: the test rock does not stand under the first ${kind}`);
-      for (const k of ['barge', 'freighter', 'cloudCar', 'transport'] as const) for (const c of b.craft[k] ?? []) {
-        const crosses = Math.abs(Math.hypot(rock.x - c.x, rock.z - c.z) - c.r) < rock.r + 45;
+      const a = flyerSpots(td, theme, () => -1e4, 1, 9173 + N, []), kind = (['freighter', 'cloudCar'] as const).find(k => a.craft[k]?.length)!, c0 = a.craft[kind]![0];
+      const probe = lanePose(c0.route,0);
+      const rock = { x:probe.x, z:probe.z, r:90, top:c0.y+40 }, b = flyerSpots(td,theme,()=>-1e4,1,9173+N,[],[rock]);
+      ok(laneDistance(c0.route,rock.x,rock.z)<0.01, 'test landmark not on lane');
+      for (const k of ['freighter', 'cloudCar', 'transport'] as const) for (const c of b.craft[k] ?? []) {
+        const crosses = laneDistance(c.route,rock.x,rock.z) < rock.r + 45;
         ok(!crosses || c.y - c.bob >= rock.top + 29.9, `${tr.id}: a ${k} flies through a table mountain (its top ${rock.top.toFixed(0)} m, the craft at ${c.y.toFixed(0)} m)`);
       }
     }
@@ -3628,29 +3636,28 @@ test('flyers: holo boards hover beside open road on every world, spectator boxes
 
 // Movement (2026-11-26): the pictures are stills. What a still cannot show – that a craft flies nose first, leans into its turn and
 // stays at its height, that a box rises and sinks – is read from the matrices `update(t)` writes.
-test('flyers: every craft flies nose first round its circle at its speed and leans into the turn; a spectator box rises and sinks at its place', () => {
+test('flyers: every craft follows its lane nose first and banks on the returning bends; a spectator box rises and sinks at its place', () => {
   const m = new GPU3.Matrix4(), m2 = new GPU3.Matrix4(), e = m.elements, e2 = m2.elements; let craft = 0, boxes = 0;
   for (const id of ['boonta', 'dunepass', 'aquilaris']) {
     const tr = TRACKS.find(t => t.id === id)!, td = trackOf(id), group = new GPU3.Group();
     const fl = addFlyers(td, THEMES[tr.theme], group as never, [], () => -1e4, 1, 9173 + td.N);
     const mesh = (name: string) => group.children.find(c => c.name === name) as unknown as GPU3.InstancedMesh | undefined;
-    for (const kind of ['barge', 'freighter', 'cloudCar', 'transport'] as const) {
+    for (const kind of ['freighter', 'cloudCar', 'transport'] as const) {
       const list = fl.spots.craft[kind] ?? [], im = mesh('flyer:' + kind); if (!list.length) continue;
       ok(!!im && im.count === list.length, `${id}: ${list.length} ${kind} planned, mesh has ${im?.count}`);
-      for (const t of [0, 7.3, 211]) for (let i = 0; i < list.length; i++) {
+      for (const t of [0, 7.3, 28, 41.2, 63, 81, 123, 176.4, 211, 278, 333, 521]) for (let i = 0; i < list.length; i++) {
         const c = list[i], dt = 0.2;
         fl.update(t); im!.getMatrixAt(i, m); fl.update(t + dt); im!.getMatrixAt(i, m2);
         const vx = (e2[12] - e[12]) / dt, vz = (e2[14] - e[14]) / dt, v = Math.hypot(vx, vz), sc = Math.hypot(e[8], e[9], e[10]);
         // nose (+z of the model) along the way it moves
         const nose = (e[8] * vx + e[10] * vz) / (Math.hypot(e[8], e[10]) * v);
         ok(nose > 0.995, `${id}: ${kind} ${i} at ${t} s flies ${(Math.acos(Math.min(1, nose)) * 57.3).toFixed(0)}° off its nose`);
-        ok(Math.abs(v - Math.abs(c.w) * c.r) < 0.03 * v + 0.1, `${id}: ${kind} ${i} moves at ${v.toFixed(1)} m/s, its circle says ${(Math.abs(c.w) * c.r).toFixed(1)} m/s`);
-        // on its circle, at its height
-        ok(Math.abs(Math.hypot(e[12] - c.x, e[14] - c.z) - c.r) < 0.01, `${id}: ${kind} ${i} left its circle`);
-        ok(Math.abs(e[13] - c.y) <= c.bob + 0.01, `${id}: ${kind} ${i} at ${e[13].toFixed(1)} m, its height is ${c.y.toFixed(1)} ± ${c.bob.toFixed(1)} m`);
-        // its top (+y of the model) tips towards the centre of the circle, by a few degrees
-        const ux = e[4] / sc, uy = e[5] / sc, uz = e[6] / sc, inward = (ux * (c.x - e[12]) + uz * (c.z - e[14])) / c.r, lean = Math.acos(Math.min(1, uy));
-        ok(inward > 0 && lean > 0.015 && lean < 0.35, `${id}: ${kind} ${i} leans ${(lean * 57.3).toFixed(1)}° ${inward > 0 ? 'into' : 'out of'} its turn`);
+        ok(Math.abs(v-c.speed)<0.03*v+0.1, `wrong speed: ${v} vs ${c.speed}`);
+        ok(laneDistance(c.route,e[12],e[14])<0.01, `${kind} left the corridor`);
+        ok(Math.abs(e[13]-c.y)<=c.bob+0.01, `${kind} changed level`);
+        const pose = lanePose(c.route,c.offset+c.speed*t);
+        const lean = Math.acos(Math.min(1,e[5]/sc));
+        ok(lean < 0.35 && (pose.bank>0.8 ? lean>0.015 : pose.bank!==0 || lean<0.001), 'unexpected bank');
         ok(Math.abs(sc - c.size) < 1e-3, `${id}: ${kind} ${i} drawn at × ${sc.toFixed(2)}, planned × ${c.size.toFixed(2)}`);
         craft++;
       }
@@ -3670,11 +3677,9 @@ test('flyers: every craft flies nose first round its circle at its speed and lea
   if (process.env.DEBUG) console.log(`   ${craft} craft poses, ${boxes} spectator boxes`);
   ok(craft > 300 && boxes >= 12, `only ${craft} craft poses and ${boxes} boxes were looked at`);
 });
-test('flyers: the models have the shapes they are named after (sail barge, saucer freighter with a side cockpit, twin-pod cloud car, transport, spectator box, holo board)', () => {
+test('flyers: the models have the shapes they are named after (saucer freighter with a side cockpit, twin-pod cloud car, transport, spectator box, holo board)', () => {
   const box = (g: GPU3.BufferGeometry) => { g.computeBoundingBox(); const b = g.boundingBox!; return { x0: b.min.x, x1: b.max.x, y0: b.min.y, y1: b.max.y, z0: b.min.z, z1: b.max.z, w: b.max.x - b.min.x, h: b.max.y - b.min.y, l: b.max.z - b.min.z }; };
-  /** widest extent in x of the vertices inside a slab of y */
-  const widthAt = (g: GPU3.BufferGeometry, y0: number, y1: number) => { const p = g.attributes.position; let lo = 1e9, hi = -1e9; for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y >= y0 && y <= y1) { lo = Math.min(lo, p.getX(i)); hi = Math.max(hi, p.getX(i)); } } return hi - lo; };
-  for (const kind of ['barge', 'freighter', 'box', 'cloudCar', 'transport', 'holo'] as const) {
+  for (const kind of ['freighter', 'box', 'cloudCar', 'transport', 'holo'] as const) {
     const { body, glow } = flyerGeometry(kind), tris = triCount(body);
     ok(tris > 60 && tris < 9000, `${kind}: ${tris} triangles`); ok(!!body.attributes.color && !!body.attributes.normal, `${kind}: no vertex colours / normals`);
     const p = body.attributes.position; for (let i = 0; i < p.count * 3; i++) if (!Number.isFinite(p.array[i])) throw new Error(`${kind}: a vertex is not a number`);
@@ -3683,9 +3688,6 @@ test('flyers: the models have the shapes they are named after (sail barge, sauce
     { let vol = 0; const P = p.array as Float32Array; for (let t = 0; t < p.count * 3; t += 9) vol += (P[t] * (P[t + 4] * P[t + 8] - P[t + 5] * P[t + 7]) - P[t + 1] * (P[t + 3] * P[t + 8] - P[t + 5] * P[t + 6]) + P[t + 2] * (P[t + 3] * P[t + 7] - P[t + 4] * P[t + 6])) / 6;
       body.computeBoundingBox(); const sz = body.boundingBox!.getSize(new GPU3.Vector3()), share = vol / (sz.x * sz.y * sz.z); ok(share > 0.03, `${kind}: the triangles enclose ${vol.toFixed(1)} m³ (${(share * 100).toFixed(0)} % of the bounding box) – a part is inside out`); }
   }
-  { const g = flyerGeometry('barge').body, b = box(g); // Khetanna: 30 m long, the two sails stand wider than the hull and high above the deck
-    ok(b.l > 28 && b.l < 34, `barge: ${b.l.toFixed(1)} m long`); const hull = widthAt(g, -0.5, 1.5), sails = widthAt(g, 6, 12);
-    ok(hull > 6 && hull < 9, `barge: hull ${hull.toFixed(1)} m wide`); ok(sails > hull * 1.3, `barge: sails ${sails.toFixed(1)} m wide over a hull of ${hull.toFixed(1)} m`); ok(b.y1 > 9, `barge: top at ${b.y1.toFixed(1)} m – the sails stand high above the deck`); }
   { const g = flyerGeometry('freighter').body, b = box(g); // saucer, two mandibles forward, the cockpit on the starboard side
     ok(b.w > 24 && b.w < 32, `freighter: ${b.w.toFixed(1)} m wide`); ok(b.z1 > 1.5 * -b.z0, `freighter: reaches ${b.z1.toFixed(1)} m forward, ${(-b.z0).toFixed(1)} m back – no mandibles`);
     // (nose towards +z, y up: starboard is −x)

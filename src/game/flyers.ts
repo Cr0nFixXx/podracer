@@ -1,12 +1,5 @@
-// ===== Flight decor in the world (2026-11-25): who flies where, how it moves, what the holo boards show =====
-// Replaces the airships (`case 'balloons'` in world.ts: 40 × detail × track length, standing still in the sky). The models and the
-// count per world come from flyerGeo.ts (`flyerPlan`: 20 % fewer than the airships).
-//   craft           – fly slow circles round an anchor point beside the track, 60 m and more above every road below the circle
-//                     (the intro flight passes 20–35 m above the road), nose along the path, leaning into the turn
-//   spectator boxes – hover beside the road round the start line and rise and sink like the lifts of the Mos Espa arena
-//   holo boards     – hover beyond the road edge on every world, their picture turned towards the pods that come
-// `flyerSpots` says where everything is (no three.js, the node checks run it on every track); `addFlyers` builds and moves it:
-// at most 12 instanced draw calls a track, no shadows, under 100 instance matrices written per frame.
+// Fixed, shared freight and passenger routes plus spectator boxes and holograms.
+import { airRoute, lanePose, type Lane } from './flightLanes';
 import * as THREE from 'three';
 import type { ThemeDef } from './data';
 import { mulberry32, type Sample, type TrackData } from './trackBuilder';
@@ -15,28 +8,19 @@ import { flyerGeometry, flyerPlan, HOLO_W, type FlyerPlan } from './flyerGeo';
 type Disp = { dispose: () => void }[];
 const UP = new THREE.Vector3(0, 1, 0), FWD = new THREE.Vector3(0, 0, 1);
 
-export type CraftKind = 'barge' | 'freighter' | 'cloudCar' | 'transport';
-const CRAFT_KINDS: CraftKind[] = ['barge', 'freighter', 'cloudCar', 'transport'];
-/** How a kind of craft flies: distance of its anchor from the road edge, height above the highest road under its circle, radius
- *  of the circle (m), speed (m/s), size factor, lean into the turn (rad), colour of what glows, tints of the single craft
- *  (multiply the vertex colours). */
-const CRAFT: Record<CraftKind, { dist: [number, number]; high: [number, number]; radius: [number, number]; speed: [number, number]; size: [number, number]; bank: number; glow: string; tints: string[] }> = {
-  barge: { dist: [150, 900], high: [70, 130], radius: [220, 480], speed: [6, 10], size: [0.95, 1.25], bank: 0.03, glow: '#ffb060', tints: ['#ffffff', '#fff0d8', '#e8ecff', '#ffe0c8'] },
-  freighter: { dist: [200, 1100], high: [110, 220], radius: [300, 650], speed: [14, 26], size: [0.9, 1.3], bank: 0.12, glow: '#58b4ff', tints: ['#ffffff', '#eef2ff', '#fff4e4', '#e4e8ec'] },
-  cloudCar: { dist: [80, 500], high: [60, 120], radius: [140, 320], speed: [22, 38], size: [1.7, 2.3], bank: 0.3, glow: '#ffb868', tints: ['#ffffff', '#ffffff', '#fff2c0', '#e8f0ff'] },
-  transport: { dist: [400, 1400], high: [180, 300], radius: [500, 900], speed: [5, 9], size: [0.55, 0.8], bank: 0.02, glow: '#58b4ff', tints: ['#ffffff', '#f2f4f6', '#fff6ea'] },
+export type CraftKind = 'freighter' | 'cloudCar' | 'transport';
+const CRAFT_KINDS: CraftKind[] = ['freighter', 'cloudCar', 'transport'];
+const CRAFT: Record<CraftKind, { speed: number; size: [number, number]; bank: number; glow: string; tints: string[] }> = {
+  freighter: { speed: 21, size: [0.88,1.09], bank: 0.13, glow: '#58b4ff', tints: ['#ffffff','#ede3ce','#e3eafa'] },
+  cloudCar: { speed: 32, size: [1.39,1.84], bank: 0.24, glow: '#ffb868', tints: ['#ffffff','#ffd7c6','#fff4e4'] },
+  transport: { speed: 12, size: [0.54,0.69], bank: 0.055, glow: '#58b4ff', tints: ['#eaeef2','#d9dcde'] },
 };
 /** Size of a holo board in the world: the picture of the model (10 × 5.6 m) times this. The roads are 70–110 m wide and a board
  *  stands beyond the edge – at 16 m width it was a speck from the middle of the road. · Size of a spectator box. */
 export const HOLO_SIZE = 2.5, BOX_SIZE = 1.4;
 /** Different pictures on the holo boards. */
 export const HOLO_ADS = 4;
-/** A craft passes this far above what stands under its circle (m). */
-export const CLEAR = 30;
-
-/** A craft: centre of its circle, flight height, radius, angular speed (rad/s, the sign is the direction), start angle, size,
- *  how far it bobs up and down (m), which tint. */
-export interface CraftPath { x: number; y: number; z: number; r: number; w: number; ph: number; size: number; bob: number; tint: number }
+export interface CraftPath { route: Lane; y: number; offset: number; speed: number; size: number; bob: number; tint: number }
 /** A spectator box: road sample it stands at, side (−1 / 1), lowest position, heading, how far it rises (m), how fast (rad/s). */
 export interface BoxSpot { i: number; side: number; x: number; y: number; z: number; yaw: number; rise: number; w: number; ph: number }
 /** A holo board: road sample, side, position of the projector, heading of the picture, which picture. */
@@ -66,29 +50,24 @@ export function flyerSpots(td: TrackData, theme: ThemeDef, heightAt: (x: number,
   const rampNear = (i: number) => { for (let k = -130; k <= 40; k += 2) if (W(i + k).ramp > 0 || W(i + k).gap) return true; return false; };
   const startNear = (i: number, n: number) => { const d = Math.abs(i - td.startIdx); return Math.min(d, td.main.closed ? N - d : d) < n || (!td.main.closed && Math.abs(i - td.finishIdx) < n); };
 
-  // ---------- craft: circles round an anchor ----------
+  const lanes: Lane[] = [];
   for (const kind of CRAFT_KINDS) {
     const n = plan[kind]; if (!n) continue;
     const P = CRAFT[kind], list: CraftPath[] = out.craft[kind] = [];
-    for (let c = 0; c < n; c++) {
-      // Up to six tries for a circle on which nothing reaches up to the craft; if there is none, the one that needs the least lift.
-      let best: { x: number; z: number; r: number; y: number; lift: number } | null = null;
-      for (let tr = 0; tr < 6; tr++) {
-        const s = S[Math.floor(rnd() * N)], ang = rnd() * Math.PI * 2, d = P.dist[0] + Math.pow(rnd(), 1.5) * (P.dist[1] - P.dist[0]) + s.hw;
-        const r = P.radius[0] + rnd() * (P.radius[1] - P.radius[0]), x = s.x + Math.cos(ang) * d, z = s.z + Math.sin(ang) * d;
-        // its height counts from the highest road inside and near the circle and from the ground under the circle …
-        let ground = s.y; const reach = (r + 120) ** 2;
-        for (let i = 0; i < N; i += 3) { const q = S[i]; if ((q.x - x) ** 2 + (q.z - z) ** 2 < reach && q.y > ground) ground = q.y; }
-        for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2; ground = Math.max(ground, heightAt(x + Math.cos(a) * r, z + Math.sin(a) * r)); }
-        const want = ground + P.high[0] + rnd() * (P.high[1] - P.high[0]);
-        // … and what stands under the circle (table mountain, rock needle, landmark) is cleared by 30 m
-        let over = -Infinity; for (const b of tall) if (Math.abs(Math.hypot(b.x - x, b.z - z) - r) < b.r + 45 && b.top > over) over = b.top;
-        const y = Math.max(want, over + CLEAR), lift = y - want;
-        if (!best || lift < best.lift) best = { x, z, r, y, lift };
-        if (lift === 0) break;
+    const routes = Math.min(n, kind === 'freighter' ? 3 : kind === 'cloudCar' ? 2 : 1);
+    for (let j=0; j<routes; j++) {
+      const route = airRoute(td,lanes.length,heightAt,tall);
+      // Check the levels in ascending order: terrain can lift a low depot
+      // above the next one, but must never produce crossing lanes at grade.
+      for (const other of lanes.sort((a,b) => a.y-b.y)) {
+        if (Math.abs(route.y-other.y)<21) route.y = other.y + 22;
       }
-      const { x, z, r, y } = best!, speed = P.speed[0] + rnd() * (P.speed[1] - P.speed[0]), bob = 1 + rnd() * 2;
-      list.push({ x, z, y: y + bob, r, w: (rnd() < 0.5 ? -1 : 1) * speed / r, ph: rnd() * Math.PI * 2, size: P.size[0] + rnd() * (P.size[1] - P.size[0]), bob, tint: Math.floor(rnd() * P.tints.length) });
+      lanes.push(route);
+      const count = Math.ceil((n-j)/routes), speed = P.speed + 1.37*j;
+      for (let k=0; k<count; k++) {
+        const offset = (k + 0.31 + 0.09*j)*route.length/count;
+        list.push({ route, y:route.y, offset, speed, bob:0.53, size:P.size[0]+rnd()*(P.size[1]-P.size[0]), tint:Math.floor(rnd()*P.tints.length) });
+      }
     }
   }
 
@@ -185,10 +164,9 @@ export function addFlyers(td: TrackData, theme: ThemeDef, group: THREE.Group, di
     if (body.instanceColor) body.instanceColor.needsUpdate = true;
     updates.push(t => {
       for (let i = 0; i < n; i++) {
-        const f = fly[i], a = f.ph + f.w * t, dir = Math.sign(f.w);
-        // on the circle at angle a; it flies along the tangent (−sin, cos) × dir and leans towards the centre
-        q.setFromAxisAngle(UP, Math.atan2(-Math.sin(a) * dir, Math.cos(a) * dir)); q2.setFromAxisAngle(FWD, dir * P.bank); q.multiply(q2);
-        m4.compose(v.set(f.x + Math.cos(a) * f.r, f.y + Math.sin(t * 0.21 + f.ph) * f.bob, f.z + Math.sin(a) * f.r), q, sc.setScalar(f.size));
+        const f = fly[i], p = lanePose(f.route, f.offset+f.speed*t);
+        q.setFromAxisAngle(UP,p.yaw); q2.setFromAxisAngle(FWD,P.bank*p.bank); q.multiply(q2);
+        m4.compose(v.set(p.x,f.y+Math.sin(t*0.21+i)*f.bob,p.z),q,sc.setScalar(f.size));
         body.setMatrixAt(i, m4); glow?.setMatrixAt(i, m4);
       }
       body.instanceMatrix.needsUpdate = true; if (glow) glow.instanceMatrix.needsUpdate = true;
