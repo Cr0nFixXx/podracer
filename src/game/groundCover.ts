@@ -45,9 +45,15 @@ function lumpy(g: THREE.BufferGeometry, amp: number, seed: number) {
 }
 const shade = (c: RGB, f: number): RGB => [c[0] * f, c[1] * f, c[2] * f];
 
-/** Clean 8-triangle volumetric dome impostor for distant bushes (zero crossed-plane Z-fighting!) */
+/** A scalloped silhouette and continuous normals replace the hexagonal dome. */
 function bushImpostor(w: number, h: number, baseCol: RGB, topCol: RGB) {
-  const g = new THREE.SphereGeometry(w, 6, 3, 0, Math.PI * 2, 0, Math.PI * 0.55);
+  const g = new THREE.SphereGeometry(w, 10, 4, 0, Math.PI * 2, 0, Math.PI * 0.55);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i), y = p.getY(i);
+    const k = 1 + 0.13*Math.sin(x*5+z*3)*Math.cos(y*5);
+    p.setXYZ(i, x*k, y*k, z*k);
+  }
   g.scale(1, h / Math.max(0.1, w), 1);
   return part(g, null, (_x, y) => {
     const f = Math.min(1, Math.max(0, y / h));
@@ -153,7 +159,14 @@ function bush(seed: number, leaf: RGB) {
   const list: THREE.BufferGeometry[] = []; const nb = 4 + Math.floor(h2(seed, 1) * 3);
   for (let k = 0; k < nb; k++) {
     const r = 0.44 + h2(k, seed) * 0.42, a = h2(k + 5, seed) * 6.28, d = k ? 0.34 + h2(k + 9, seed) * 0.38 : 0;
-    list.push(part(lumpy(new THREE.IcosahedronGeometry(1, 1), 0.36, seed + k), M(Math.cos(a) * d, r * 0.84 + (k ? 0 : 0.16), Math.sin(a) * d, 0, 0, 0, r, r * 0.84, r), (_x, y) => shade(leaf, 0.5 + 0.68 * Math.min(1, Math.max(0, y / 1.35))), false));
+    const tuft = new THREE.SphereGeometry(1, 9, 6), p = tuft.attributes.position;
+    for (let j=0; j<p.count; j++) {
+      const x=p.getX(j), y=p.getY(j), z=p.getZ(j);
+      const m = 1 + 0.137*Math.sin(x*5.6 + seed+k)*Math.cos(z*4.2 - 3*y) + 0.08*Math.sin((x+z)*7.1+k);
+      p.setXYZ(j,x*m,y*m,z*m);
+    }
+    list.push(part(tuft, M(Math.cos(a)*d, r*0.84 + (k ? 0 : 0.16), Math.sin(a)*d, 0,a,0,r,r*0.84,r),
+      (x,y,z) => shade(leaf, 0.42+0.63*Math.min(1, Math.max(0,y/1.35))+0.086*Math.sin(6*x+11*z+2*y)), true));
   }
   return merge(list);
 }
@@ -303,7 +316,6 @@ SETS.mesa = SETS.desert;
 const FLORA: Record<string, [number, number, number, string[]]> = {
   jungle: [480, 2.68, 86, ['#c3ffba','#fff49a','#91dbb7','#bbef94']],
   aquilaris: [176, 1.54, 76, ['#addecb','#fcfbd7','#71cecd']],
-  malastare: [143, 1.92, 103, ['#cec05a','#fa9a59','#a2bf4b']],
   crystal: [94, 1.36, 90, ['#de7ef6','#c5adec','#9cdcf8']],
   desert: [39, 1.04, 71, ['#ffb37d','#f6cf87']],
   mesa: [63, 1.24, 79, ['#ffba6b','#ddde93']],

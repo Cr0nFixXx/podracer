@@ -10,6 +10,11 @@ Nach Reset nur die Spitze von `_Codex-05` laden. Zuerst diese Sicherungen und `H
 
 ## Sicherungen Codex-05
 
+### Vegetation
+
+- `f2559f9` verifiziert. Faecherpalmen nur auf Aquilaris und Dschungelmond, auch niedrige Palmrosetten auf Malastare entfernt. Die dortigen Schilf-, Gras-, Pilz- und Buschgruppen bleiben erhalten.
+- Mehrstufige runde Kronenkerne, mehr Blattzweige auch im Fernmodell, weiche Normalen am Riesenbaum, gerippte Kiefernetagen und organische Straeucher mit gewelltem Umriss statt harter Facetten. Drei Hain-Tests inkl. Geometriebudget und Biomen, Typpruefung und Diff-Check gruen. Methan-Derby bei Regen nachts mit aktiven SSR und Linse unter WebGL2: keine Palmeninstanzen, keine Shaderfehler. Weiter mit Flugverkehr.
+
 ### Leitsystem ueber offenen Passagen
 
 - `e925de1` bestaetigt. Auch die Tunnelprobe mit GPT-01 unter einer echten Deckenleuchte (Dschungelfluss 460) hat zwei lokale Schattenkarten ohne Shaderfehler erzeugt.

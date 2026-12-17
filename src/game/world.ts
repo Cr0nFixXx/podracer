@@ -20,7 +20,7 @@ import { cactusMaterial, pineMaterial, treeMaterial } from './foliage';
 import { TUNNEL_DECK } from './physics';
 import { addTrackDetail } from './trackDetail';
 import { GROUND_ORDER, StaticBatcher } from './trackMesh';
-import { boulderGeometry, fanPalmGeometry, outcropGeometry, pylonGeometry, cactusGeometry, crystalClusterGeometry, jungleTreeGeometry, mesaGeometry, pineGeometry, rockGeometry, snowPineGeometry, spireGeometry } from './decorGeo';
+import { boulderGeometry, fanPalmGeometry, hasFanPalms, outcropGeometry, pylonGeometry, cactusGeometry, crystalClusterGeometry, jungleTreeGeometry, mesaGeometry, pineGeometry, rockGeometry, snowPineGeometry, spireGeometry } from './decorGeo';
 import { addSkyline, buildTerrain, makeTerrainField, terrainCell, terrainMeshHeight } from './terrain';
 import { clipOutside } from './meshClip';
 import { buildSnowDeck } from './snowDeck';
@@ -1941,10 +1941,10 @@ function scatterDecor(
   }
   // Fill the near banks without moving the old trees, pylons or wrecks. The
   // dry-foot test also keeps these groves off water-world causeways.
-  if (typeof document !== 'undefined' && ['jungle','aquilaris','malastare'].includes(theme.id)) {
+  if (typeof document !== 'undefined' && hasFanPalms(theme.id)) {
     const lush = theme.id === 'jungle', palms = treeMaterial(disp);
     const colors = lush ? ['#a2d2a1','#daefad','#a7d9ce','#e4faca'] :
-      theme.id === 'aquilaris' ? ['#82debd','#dbfac2'] : ['#c6ba79','#ffbe7c'];
+      ['#82debd','#dbfac2'];
     for (const seed of lush ? [83,139] : [83]) {
       const geo = fanPalmGeometry(seed); geo.name = 'groveFan';
       place(geo, palms, lush ? 525 : 258, 11, lush ? 172 : 138, 0.79, lush ? 2.22 : 1.47, {

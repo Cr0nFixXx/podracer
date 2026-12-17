@@ -8,7 +8,7 @@ import { bedHeight, canScatter, gritTile } from '../../src/game/roadBed';
 import { computeTexture } from '../../src/game/texCore';
 import { packedPhotoKey, registerPbr } from '../../src/game/pbrTex';
 import { starAtlas } from '../../src/game/sky';
-import { emergentTree, fanPalmGeometry, mesaGeometry, outcropGeometry } from '../../src/game/decorGeo';
+import { emergentTree, fanPalmGeometry, hasFanPalms, jungleTreeGeometry, mesaGeometry, outcropGeometry } from '../../src/game/decorGeo';
 import { softSkin } from '../../src/game/softSkin';
 import { pilotMotion } from '../../src/game/pilotMotion';
 import { RotorClock, shaftAdvance, spinnerMap, servoTarget, SPINNER_LOOKS } from '../../src/game/rotor';
@@ -1233,6 +1233,21 @@ test('groves: giant trees have layered crowns inside their reserved footprint wi
     ok(root && lower > 20 && upper > 20, 'missing root, lower tier or upper crown');
     ok(p.count / 3 <= 2264, 'more triangles than the former landmark');
     tree.dispose();
+  }
+});
+test('groves: tropical palms are absent on Malastare; canopy detail preserves smooth edges and far silhouette', () => {
+  eq(Object.keys(THEMES).filter(hasFanPalms).sort(), ['aquilaris','jungle']);
+  for (const seed of [5,13,62]) {
+    const near = jungleTreeGeometry(seed,2), far = jungleTreeGeometry(seed,2,true);
+    near.computeBoundingBox(); far.computeBoundingBox();
+    ok(Math.abs(near.boundingBox!.max.y-far.boundingBox!.max.y) < 5, 'abrupt height change');
+    ok(near.attributes.position.count < 9000 && far.attributes.position.count < 2700, 'unbounded canopy');
+    ok(far.attributes.position.count > 1200, 'low resolution canopy');
+    for (const g of [near,far]) {
+      const n = g.attributes.normal;
+      for (let i=0;i<n.count;i+=17) ok(Math.abs(Math.hypot(n.getX(i),n.getY(i),n.getZ(i))-1)<0.002, 'invalid leaf normal');
+      g.dispose();
+    }
   }
 });
 test('groves: folded palm crowns and their distance twins stay rooted, bounded and deterministic', () => {
