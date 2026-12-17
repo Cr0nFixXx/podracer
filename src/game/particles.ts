@@ -51,12 +51,16 @@ export const whirlOffset = (age: number, t0: number, style: number, vx: number, 
  *  throws thousands. None with shader detail 0 – there the wake is the dust trail of before. */
 export const MOON_DUST_ROOM = 5200;
 export const moonDustRoom = (hasRegolith: boolean, shaderDetail: number) => (hasRegolith && shaderDetail >= 1 ? MOON_DUST_ROOM : 0);
-/** A Gegner's moon dust is seen from afar (2026-12-05). Everything else a Gegner throws – exhaust, the dust trail and the spray of
- *  the other worlds – is spawned 16 … 62 m from the camera only (`Game.updateVisuals`); its wake over regolith goes on out to
- *  `MOON_WAKE_REACH` and thins over the last `MOON_WAKE_FADE` metres, so it does not pop in. Returns the share of it that is thrown,
- *  0 … 1 – 0 off regolith and with shader detail 0 („Niedrig": the dust trail of before, whose pool has no room for wakes out there). */
+export const rivalTrailReach = (detail: number) => detail >= 2 ? 385 : detail >= 1 ? 270 : 156;
+
+/** Keep the regular fine-particle budget, but on Ultra let the broad lunar
+ * billows follow the full pack. Detail 0 uses the plain dust emitter instead. */
 export const MOON_WAKE_REACH = 260, MOON_WAKE_FADE = 90;
-export const moonWakeFar = (dist: number, onRegolith: boolean, fine: boolean) => (onRegolith && fine ? Math.min(1, Math.max(0, (MOON_WAKE_REACH - dist) / MOON_WAKE_FADE)) : 0);
+export function moonWakeFar(dist: number, onRegolith: boolean, detail: number) {
+  if (!onRegolith || detail < 1) return 0;
+  const reach = detail >= 2 ? rivalTrailReach(detail) : MOON_WAKE_REACH;
+  return THREE.MathUtils.clamp((reach - dist) / MOON_WAKE_FADE, 0, 1);
+}
 /** Dust hangs in the air of the mines of a moon (2026-12-05): how many motes are spawned ahead of the player per frame at a particle
  *  amount of 1 – in a cave (`tun` 3) under its roof, on a track with regolith, from shader detail 1. */
 export const MINE_MOTES = 8;

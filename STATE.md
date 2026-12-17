@@ -6,6 +6,12 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
 ## Auftrag: Rennfeld, Antriebe, Wetter und Mondstrecken
 
+### Fernstaub auf Oovo IV
+
+- `765f2a3` auf GitHub verifiziert. Die separate Regolith-Daempfung beendete auf Ultra den sichtbaren Mondstaub bei 260 m, obwohl die uebrigen Effekte bis 385 m reichten. Ein neuer Test war bei 300 m zunaechst rot. Das Fernband verwendet jetzt dieselbe Ultra-Reichweite wie die Abgaspartikel. Die letzten 90 m laufen weich aus. Die mittlere Stufe bleibt unveraendert, unsichtbare Partikel werden ausgelassen.
+- Acht Mondstaubtests, TypeScript, Harness und `git diff --check` bestanden. Reale Emissionsprobe in Chromium: Boonta mit drei Gegnern Ausstoss und Pistenstaub bei rund 154 m. Oovo-IV-Gefaengnis mit einem weiter vorgesetzten Gegner auf Regolith, Shaderdetail 2: positive Deckkraft 0,36 jenseits von 270 m, gemessene Mondstaubemission bis 276 m und Abgasemission bis 292 m, keine Shaderfehler. Die Reichweiten sind Emitterabstaende, keine garantierte Sichtweite durch Berge oder Kurven.
+- Der alte Blick `n` des Test-Harness endet an der Tunneldecke, nicht am Himmel. Diesen Testblick und die Fernfeldprobe reproduzierbar machen. Danach Builds und Abschluss.
+
 ### Detailkarten dauerhaft wiederverwenden
 
 - GitHub `6fe5775` bestaetigt. `texStore` liest zusaetzlich einzelne validierte 512er RGBA-Karten aus demselben 420-MiB-Budget. `restoreSurfaceTiles` startet parallel zur Erzeugung der Weltdaten. Die Kennung trennt Regionalrelief, Geroell, Kapillarwellen und Basalt nach Kartentyp, Groesse und Generatorfassung. Keine gespeicherten Live-Wellen, Bewegungen oder Schadensdaten. Bei fehlendem Speicher oder ungueltigen Bytes greift der bisherige Generator.

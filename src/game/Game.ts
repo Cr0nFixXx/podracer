@@ -24,7 +24,7 @@ import { buildTrack, type TrackData } from './trackBuilder';
 import { buildWorld, type World, worldTextureSpecs } from './world';
 import { makeSky, sunDirection } from './sky';
 import { buildPodModel, setPodLodScale } from './podModel';
-import { Particles, dustShade, mineMotes, moonDustRoom, moonWakeFar } from './particles';
+import { Particles, dustShade, mineMotes, moonDustRoom, moonWakeFar, rivalTrailReach } from './particles';
 import { PostFX, shaftsOn } from './post';
 import { AudioFX, boostAlarmLevel, type WorldAudioState } from './audio';
 import { buildIntroFlight, type FlightPose, type IntroFlight } from './introFlight';
@@ -999,7 +999,7 @@ export class Game {
 
       // Skip exhaust/dust particle spawning while stationary on countdown grid; keep rival trails super clean for visibility!
       if (this.state === 'countdown' || this.state === 'intro') return;
-      const reach = this.profile.gfx.shaderDetail >= 2 ? 385 : this.particles.fine ? 270 : 156;
+      const reach = rivalTrailReach(this.profile.gfx.shaderDetail);
       const falloff = 1 - THREE.MathUtils.smoothstep(dist, 0.58*reach, reach);
       const emitScale = p.isPlayer ? 0.85 : falloff * (dist < 16 ? 0.078 : 0.27);
       // a damaged Gegner smokes wherever the player can see it – also right beside the player's pod (2026-11-25: the smoke began
@@ -1061,6 +1061,8 @@ export class Game {
     const snowOn = (smp?.surf ?? 0) === SURF.powder && !!this.td.snow, plough = snowOn ? (1 - (p.snowPack ?? 0)) * Math.min(1.3, (p.snowDepth ?? 0) / 2) : 0;
     const powder = snowOn ? 0.5 + 1.5 * plough : 1;
     const sfw = surfaceOf(smp?.surf), lake = splashes(sfw), wk = sfw.wake, wkCol = this.wakeColor(sfw);
+    const regolith = sfw.id === 'regolith';
+    const dustOpacity = p.isPlayer || !this.particles.fine ? 1 : moonWakeFar(dist, regolith, this.profile.gfx.shaderDetail);
     { // 2026-11-23 (user): spray reaches the lens without rain – from the player's own wake and from a pod close ahead (surfaces.ts)
       if (lake || wet) for (const view of this.views) { // (every human's lens: its own wake, and a pod close ahead of it)
         const pl = view.pod, ax = p.pos.x - pl.pos.x, az = p.pos.z - pl.pos.z, fX = Math.sin(pl.yaw), fZ = Math.cos(pl.yaw);
@@ -1092,8 +1094,11 @@ export class Game {
         // 2026-12-05 – moon dust: over regolith the wake is fine grains and small billows that whirl round it (the two engine
         // banks against each other) and a haze that stays; it takes the light of the place (sky, mine lamps, station tunnel).
         // A Gegner throws less; with the distance from the camera (30 … 140 m) the grains go and the billows widen.
-        if (sfw.id === 'regolith') this.particles.moonDust(this.tmpV, this.tmpV2, wkCol ?? this.tmpC, sp, aW * (p.isPlayer ? 1 : moonWakeFar(dist, true, true)), sg, p.isPlayer ? 1 : 0.6, p.isPlayer ? 0 : Math.min(1, Math.max(0, (dist - 30) / 110)), near, dustShade(!!smp && smp.roof > 0 && !p.upper, smp?.tun ?? 0, dustLight, this.moonShade));
-        else if (sfw.liquid === 'lava' && this.particles.fine) {
+        if (regolith) {
+          if (dustOpacity > 0) this.particles.moonDust(this.tmpV, this.tmpV2, wkCol ?? this.tmpC, sp, aW * dustOpacity, sg,
+            p.isPlayer ? 1 : 0.6, p.isPlayer ? 0 : THREE.MathUtils.clamp((dist - 30) / 110, 0, 1), near,
+            dustShade(!!smp && smp.roof > 0 && !p.upper, smp?.tun ?? 0, dustLight, this.moonShade));
+        } else if (sfw.liquid === 'lava' && this.particles.fine) {
           const melt = this.world.lava?.field;
           const x = this.tmpV.x - 0.026*p.vel.x, z = this.tmpV.z - 0.026*p.vel.z;
           const fracture = melt?.openAt(x,z) ?? 0;

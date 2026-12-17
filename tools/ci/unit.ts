@@ -5262,13 +5262,19 @@ test('moon dust: the dust takes the light of the place – grey under the sky, w
   eq(dustShade(true, 3, 0.4, c).toArray().map(v => +v.toFixed(3)), mine.toArray().map(v => +v.toFixed(3)), 'in a mine under a dark sky:');
 });
 
+test('moon dust: Ultra keeps the distant wake visible with the other trails instead of going dark at 260 m', () => {
+  ok(moonWakeFar(300, true, 2) > 0.8, 'invisible dust from distant Ultra opponent');
+  ok(Math.abs(moonWakeFar(340, true, 2) - 0.5) < 1e-9, 'fade should be continuous');
+  eq(moonWakeFar(385, true, 2), 0, 'no opacity outside the particle budget');
+});
+
 test('moon dust: a Gegner\'s wake over regolith is seen from afar – it is thrown out to 260 m from the camera and thins over the last 90 m; off regolith and with shader detail 0 nothing is thrown out there', () => {
-  eq([16, 62, 100, 170].map(d => moonWakeFar(d, true, true)), [1, 1, 1, 1], 'share of the wake that is thrown [16, 62, 100, 170 m]:');
-  ok(Math.abs(moonWakeFar(215, true, true) - 0.5) < 1e-9, `half way through the fade (215 m) ${moonWakeFar(215, true, true)} of the wake is thrown`);
-  eq([MOON_WAKE_REACH, 400].map(d => moonWakeFar(d, true, true)), [0, 0], 'share of the wake that is thrown [260, 400 m]:');
-  for (let d = 0, last = 1; d <= 300; d += 5) { const f = moonWakeFar(d, true, true); if (f > last + 1e-9) { ok(false, `at ${d} m more of the wake is thrown (${f}) than 5 m closer (${last})`); break; } last = f; }
-  // the dust trail and the spray of the other worlds end where they ended; „Niedrig" has the dust trail of before and no room for more
-  eq([moonWakeFar(100, false, true), moonWakeFar(100, true, false)], [0, 0], 'share of the wake at 100 m [off regolith · shader detail 0]:');
+  eq([16, 62, 100, 170].map(d => moonWakeFar(d, true, 1)), [1, 1, 1, 1], 'share of the wake that is thrown [16, 62, 100, 170 m]:');
+  ok(Math.abs(moonWakeFar(215, true, 1) - 0.5) < 1e-9, `half way through the fade (215 m) ${moonWakeFar(215, true, 1)} of the wake is thrown`);
+  eq([MOON_WAKE_REACH, 400].map(d => moonWakeFar(d, true, 1)), [0, 0], 'share of the wake that is thrown [260, 400 m]:');
+  for (let d = 0, last = 1; d <= 300; d += 5) { const f = moonWakeFar(d, true, 1); if (f > last + 1e-9) { ok(false, `at ${d} m more of the wake is thrown (${f}) than 5 m closer (${last})`); break; } last = f; }
+  // At detail 0 regolith uses the plain trail, not the fine moon-dust layer.
+  eq([moonWakeFar(100, false, 1), moonWakeFar(100, true, 0)], [0, 0], 'share of the wake at 100 m [off regolith · shader detail 0]:');
 });
 
 test('moon dust: dust hangs in the air of the mines of Oovo IV – motes of 8–18 cm that barely move, drawn as strokes while the camera flies past them, in the light of the sodium lamps; none outside a mine, in a cave of another world or with shader detail 0', () => {
