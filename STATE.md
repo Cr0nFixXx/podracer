@@ -10,6 +10,11 @@ Nach Reset nur die Spitze von `_Codex-05` laden. Zuerst diese Sicherungen und `H
 
 ## Sicherungen Codex-05
 
+### Wiederaufnahme der Licht- und Mondrunde
+
+- `3f1d0ca` auf GitHub bestaetigt. Lokalen Lieferstand ohne `.git` gegen `57e21e0` geprueft, dann den bereits weiterentwickelten eigenen Zweig `_Codex-05` im Root wiederhergestellt. `HANDOFF.md`, Fachregeln und die Sicherungen unten gelesen. Die bisherigen Arbeiten am Rennfeld, Duenenpass, Methan, Cockpit, Schaden und Texturcache sind enthalten.
+- Harness gebaut, 315 Unit-Checks und alle 22 Pod-Audits vor weiteren Aenderungen bestanden. Kontrollfahrten fuer Dschungel und Oovo vorbereitet. Naechster Schritt: weichere Schatten, begrenzter Pool dynamischer Lichtquellen an bewegten Auslaessen und Tunnelleuchten. Danach Landschaft, Leittafeln, Flugkorridore, Oovo IV und Abschluss.
+
 ### Wiederaufnahme und Texturcache
 
 - Ausgangsstand `b069242` auf GitHub bestaetigt. Der lokale Baum ohne Git entsprach `57e21e0`. PR #9 ist im eigenen Folgebranch `_Codex-05` enthalten. Kein Ueberschreiben des Sammelzweigs. `HANDOFF.md` und Sicherungen gelesen. Eingangslauf: 314 Unit-Checks, 22 Racer, 17 Strecken und Netzwerk HTTP 200 gruen. Duenenpass, Fernwirkungen, Spinner, Klappen, Schaden, Wasser und Abgas sind bereits im Branch.
