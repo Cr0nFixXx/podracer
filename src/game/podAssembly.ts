@@ -585,7 +585,7 @@ export function assembleHero(def: PodDef, seg: number, head: PilotHead, kit: Kit
 export interface RivalRotor { geo: THREE.BufferGeometry; pos: THREE.Vector3; mat: MatKey; spin: number; /** index into layout.engines */ engine: number; /** the rotor with a blade torn off */ lost?: THREE.BufferGeometry }
 export interface RivalBank {
   side: -1 | 1; pivot: THREE.Vector3;
-  /** merged engines of this side incl. enclosed fans + flaps (static) */ buckets: Map<string, THREE.BufferGeometry>;
+  /** Merged engines; the hull's aFlap holds pivot X/Z and signed hinge gain. */ buckets: Map<string, THREE.BufferGeometry>;
   petals: THREE.BufferGeometry | null; flames: THREE.BufferGeometry | null;
   /** Near rivals also spin the hub and blades as one unit. */ rotors: RivalRotor[];
 }
@@ -610,7 +610,13 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
   const { b, ck, engineExtras, model, wanted } = base(def, seg, head, true); const L = b.layout; const owned: THREE.BufferGeometry[] = [];
   const liv = pattern !== undefined && pattern >= 0 ? pattern : L.livery;
   const glowCol = new THREE.Color(colors[2]), glowBoost = glowCol.clone().multiplyScalar(1.2);
-  const bake = (k: string, mg: THREE.BufferGeometry) => { if (k === 'hull') bakeHullVertexColors(mg, colors[0], colors[1], liv); else if (k === 'glow') bakeSolidColor(mg, glowBoost); };
+  const bake = (k: string, mg: THREE.BufferGeometry) => {
+    if (k === 'hull') {
+      bakeHullVertexColors(mg, colors[0], colors[1], liv);
+      // The cockpit shares this pipeline. Zero gain keeps non-flap vertices fixed.
+      mg.setAttribute('aFlap', new THREE.BufferAttribute(new Float32Array(mg.attributes.position.count * 3), 3));
+    } else if (k === 'glow') bakeSolidColor(mg, glowBoost);
+  };
   const pushC = (T: Tagged, k: string, g: THREE.BufferGeometry, m?: THREE.Matrix4, id?: string) => { const c = g.clone(); if (m) c.applyMatrix4(m); T.push(k, c, id); };
   const br = new Breaks(); const flameAt = new Map<number, { bank: number; start: number; count: number }>(); const outOf = flameOutOf(L, wanted);
 
@@ -622,6 +628,7 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
     for (const { em } of sideMs) { piv.x += em.x; piv.y += em.y; piv.z += em.z; }
     if (sideMs.length) piv.divideScalar(sideMs.length);
     const T = new Tagged(); const fls: THREE.BufferGeometry[] = []; const pts: THREE.BufferGeometry[] = []; const rotors: RivalRotor[] = []; let flameN = 0;
+    const hinges: { first: number; end: number; x: number; z: number; gain: number }[] = [];
     for (const { em, index } of sideMs) {
       const ox = em.x - piv.x, oy = em.y - piv.y, oz = em.z - piv.z;
       const eg = engineGeo(em.spec, seg); const emM = M4.t(ox, oy, oz);
@@ -634,7 +641,11 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
       const ek = engineKit(em.spec, seg, kit);
       for (const [k, g] of ek.parts) pushC(T, k, g, emM, k === 'glow' ? outOf.get(index) : undefined);
       rotors.push({ geo: eg.fan, pos: new THREE.Vector3(ox, oy, oz + eg.fanZ), mat: eg.fanMat ?? 'dark', spin: eg.fanSpin ?? 1, engine: index, lost: eg.fanLost });
-      for (const f of ek.flaps) pushC(T, 'hull', f.geo, M4.t(ox + f.pivot.x, oy + f.pivot.y, oz + f.pivot.z));
+      for (const f of ek.flaps) {
+        const first = T.count('hull'), x = ox + f.pivot.x, z = oz + f.pivot.z;
+        pushC(T, 'hull', f.geo, M4.t(x, oy + f.pivot.y, z));
+        hinges.push({ first, end: T.count('hull'), x, z, gain: f.sign * (f.gain ?? 1) });
+      }
       const fo = eg.flameOuter.clone(); fo.applyMatrix4(M4.t(ox, oy, oz + eg.flameZ)); fls.push(fo);
       flameAt.set(index, { bank: banks.length, start: flameN, count: fo.index!.count }); flameN += fo.index!.count;
       pts.push(eg.petals.clone().translate(ox, oy, oz));
@@ -642,6 +653,11 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
     addSideExtras(T, engineExtras, side, piv, model, br, bankSpan(sideMs)); // Session 20: Gegner extras heave with their engines too (wings, struts)
     br.tags(T, banks.length);
     const buckets = mergeAll(T.lists, owned, `${def.id} rival bank ${side}`, bake);
+    // Bind the original index runs once, before damage ever hides a range.
+    const hull = buckets.get('hull')!;
+    for (const h of hinges) for (let j = h.first; j < h.end; j++) {
+      hull.attributes.aFlap.setXYZ(hull.index!.getX(j), h.x, h.z, h.gain);
+    }
     let petals: THREE.BufferGeometry | null = null, flames: THREE.BufferGeometry | null = null;
     if (pts.length) { petals = mergeGeometries(pts, false)!; pts.forEach(x => x.dispose()); owned.push(petals); }
     if (fls.length) { flames = mergeGeometries(fls, false)!; fls.forEach(x => x.dispose()); bakeSolidColor(flames, glowCol); flames.computeBoundingSphere(); owned.push(flames); }

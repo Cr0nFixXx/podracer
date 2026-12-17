@@ -143,6 +143,17 @@ export function sharedOpponentHullMaterial(texSize: number) {
   const tex = hullTextures(texSize);
   const mat = new THREE.MeshStandardNodeMaterial({ vertexColors: true });
   mat.metalness = 0.48; mat.roughness = 0.28; mat.envMapIntensity = 0.92;
+  // Operate on the deformed, suspended hull in bank space. One shared draw
+  // rotates the normals and vertices around each leaf's own vertical pin.
+  mat.positionNode = TSL.Fn(() => {
+    const hinge = attribute('aFlap', 'vec3');
+    const pivot = vec3(hinge.x, 0, hinge.y);
+    const angle = hinge.z.mul(userDataN('flapAngle', 'float'));
+    const c = cos(angle), s = sin(angle);
+    const turn = (p: N) => vec3(p.x.mul(c).add(p.z.mul(s)), p.y, p.z.mul(c).sub(p.x.mul(s)));
+    TSL.normalLocal.assign(turn(TSL.normalLocal));
+    return turn(positionLocal.sub(pivot)).add(pivot);
+  })();
   const tuv = uv();
   const hMask = texture(tex.mask, tuv), hDec = texture(tex.decal, tuv);
   const hDetail = texture(tex.normal, tuv).a, hWear = smoothstep(0.64, 0.79, hMask.b);

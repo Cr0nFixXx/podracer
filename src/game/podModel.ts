@@ -8,7 +8,7 @@ import { LAMP_VERTS } from './podCockpits';
 import { softSkin } from './softSkin';
 import { pilotMotion } from './pilotMotion';
 import type { Chassis } from './softBody';
-import { RotorClock, shaftAdvance, spinnerMap, spinnerUVs, servoTarget } from './rotor';
+import { FlapServos, RotorClock, shaftAdvance, spinnerMap, spinnerUVs } from './rotor';
 import { COCKPIT_SWAY } from './podDesigns';
 import {
   binderMaterial, cableFlexMaterial, distantExhaust, flameMaterial, hullMaterial, podSharedTime,
@@ -64,7 +64,7 @@ export interface PodVisual {
   /** Hero only: the moving seat before the near-plane enlargement. */
   cockpitFrame?: THREE.Group;
   /** Shows the pod without its lost Bruchteile (bit i = part i of the racer's Schadensmodell is gone, `PodState.parts`): their
-   *  triangles are cut out of the draw, their engines flame out, their rotor loses a blade, their energy arc dies. 0 = intact. */
+   *  triangles are cut out of the draw, engines flame out and rotors lose blades. The energy link stays live. 0 = intact. */
   setParts: (mask: number) => void;
   /** engines that have flamed out (same order as `exhaustLocal`) */
   engineOut: boolean[];
@@ -139,6 +139,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
   const texSize = texRes >= 2048 && !isOpponent ? 2048 : 1024;
   const fin = opts?.finish ?? 0;
   const shaft = new RotorClock();
+  const servos = new FlapServos();
   const spinner = opts?.kit?.spinner ?? 0;
   if (spinner && !rotorLooks.has(spinner)) {
     const mat = rotorMetal.clone(); mat.map = spinnerMap(spinner); mat.userData.shared = true;
@@ -185,7 +186,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
         m.castShadow = cast; m.receiveShadow = !fx;
         if (cast) shadowMeshes.push(m);
         if (k === 'glass') m.renderOrder = 1;
-        if (k === 'hull') { m.userData.scorch = 0; sootMeshes.push({ m, where }); } // (the shared hull material reads it – every mesh on it must define it)
+        if (k === 'hull') { m.userData.scorch = 0; m.userData.flapAngle = 0; sootMeshes.push({ m, where }); }
         parent.add(m);
         const rg = rangesIn(A.breaks, where, k); if (rg.length) hiders.push(new Hider(m, rg));
       }
@@ -244,8 +245,12 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     };
     // rivals: nozzle petals open with boost (shared material, per-mesh userData). `dmgL` / `dmgR` are HEALTH fractions like on the player pod.
     const update = (t: number, throttle = 0, boost = 0, airbrake = 0, dmgL = 1, dmgR = 1, _heat = 0, driver?: Driver) => {
+      servos.step(t, driver?.steer ?? 0, driver?.input?.brake ?? 0, airbrake);
       if (nearGrp.visible) {
         animate(t, throttle, boost, airbrake, driver);
+        for (const { m, where } of sootMeshes) {
+          if (where !== 'cockpit') m.userData.flapAngle = servos.angle(A.banks[where].side);
+        }
         A.moveCables(left, right, t); floatStack?.(t);
       }
       podSharedTime.value = t; oppOpen += (boost - oppOpen) * 0.14;
@@ -386,7 +391,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
   };
 
   const floatStack = A.layout.floatingStack ? floatingEngines(body) : undefined;
-  let boostK = 0, flapT = 0, glowH = 0, steerL = 0, steerR = 0;
+  let boostK = 0, glowH = 0;
   /** flame material: time, colour (`hc`) and power – called per frame, so no array is built for the four of them */
   const setFx = (m: THREE.Material, t: number, power: number) => { const u = m.userData.u as FxU; u.uTime.value = t; u.uColor.value.copy(hc); u.uPower.value = power; };
   const update = (t: number, throttle: number, boost: number, airbrake: number, dmgL: number, dmgR: number, heat: number, driver?: Driver) => {
@@ -411,18 +416,13 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     // (dmgL / dmgR are HEALTH fractions: 1 = intact – the first version read them as damage and rattled on every healthy pod)
     // Per-engine battle damage: below 55 % HP on an engine, THAT engine's cowling flaps bend ajar, twist & shudder in the airstream!
     const dmgFL = Math.max(0, 0.55 - dmgL) / 0.55, dmgFR = Math.max(0, 0.55 - dmgR) / 0.55;
-    const dtF = Math.max(0, Math.min(0.1, t - flapT)); flapT = t;
+    const dtF = servos.step(t, driver?.steer ?? 0, driver?.input?.brake ?? 0, airbrake);
     boostK += (boost - boostK) * Math.min(1, dtF * (boost > boostK ? 9 : 4));
-    const demand = driver?.steer ?? 0;
-    const brake = Math.max(airbrake, (driver?.input?.brake ?? 0)*0.82);
-    const fServo = 1 - Math.exp(-dtF * (brake ? 14 : 8));
-    steerL += (servoTarget(-1,demand,brake) - steerL)*fServo;
-    steerR += (servoTarget(1,demand,brake) - steerR)*fServo;
     const open = 0.1 * throttle + 0.9 * boostK * (1 + 0.04 * Math.sin(t * 43));
     for (let i = 0; i < petals.length; i++) petals[i].userData.open = open;
     for (let i = 0; i < flaps.length; i++) {
       const flp = flaps[i], df = flp.side < 0 ? dmgFL : dmgFR;
-      flp.m.rotation.y = flp.sign * ((flp.side < 0 ? steerL : steerR) * 1.05 * flp.gain + (df > 0 ? (0.18 + 0.14 * Math.sin(t * 39 + i * 2.1)) * df : 0));
+      flp.m.rotation.y = flp.sign * (servos.angle(flp.side) * flp.gain + (df > 0 ? (0.18 + 0.14 * Math.sin(t * 39 + i * 2.1)) * df : 0));
       flp.m.rotation.z = df > 0.25 ? flp.sign * (df - 0.25) * 0.34 : 0; // bent hinge droop when badly damaged
     }
     // The hull glow lags the heat value (metal warms up slowly and stays hot for a while) – a readable overheating indicator

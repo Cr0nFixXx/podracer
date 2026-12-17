@@ -10,6 +10,13 @@ Nach Reset nur die Spitze von `_Codex-05` laden. Zuerst diese Sicherungen und `H
 
 ## Sicherungen Codex-05
 
+### Bewegliche Lenk- und Bremsklappen auch an Gegnern
+
+- GitHub `8fe473e` bestaetigt. Zuerst fehlgeschlagener Test: im zusammengefassten Nahmodell der Gegner gab es keine Scharnierdaten. Jetzt speichert das Rumpfmesh je Blatt die Scharnierachse und den vorzeichenbehafteten Ausschlag. Der gemeinsame Shader dreht Position und Normale nach der Federung und Verformung. Feste Teile bleiben unbewegt. Keine zusaetzlichen Meshes oder Draws. Spieler und Gegner verwenden denselben zeitbasierten Servoantrieb, auch bei Wechseln der Detailstufe.
+- Typpruefung, beide `servos:`-Tests bei 30/60/144 Hz, Harness und Diff-Check gruen. Fahrprobe mit drei Gegnern auf Boonta (WebGL2) und Aquilaris (WebGPU): nach 0,4 s Lenken innen etwa 0,59 rad, nach Gegenlenken Seiten getauscht, bei voller Luftbremse beide Seiten etwa 1,05 rad. Cockpitwinkel immer 0. Bei der ersten Browserprobe wurde der kleine Restwinkel nach vorheriger KI-Lenkung faelschlich als Fehler gewertet. Pruefung auf zeitabhaengiges Abklingen statt sofortiges Springen auf null bestaetigt. Keine Shaderfehler.
+- Die Fernproben zeigen Staub und Ausstoss bis 140 m, die drei Gegner im Gewitter bei 46/92/136 m mit getrennten Fernstrahlen und Schaumspitzen 0,855/0,764/0,802 im Grobfeld. Boonta: zwei 512er Schattenkarten an den Auslaessen, im Tunnel 22/23 m ueber dem Pod. Aquilaris: 1024er lokale Karten. Reduzierte Sonnenkarten und Renderaufloesung fuer Softwareadapter.
+- Offen: die restlichen Streckenbilder und Cachemessung auswerten, den optischen Eindruck einer geschlossenen Felswand am befahrbaren Duenenpass-Stollen abklaeren. Danach Gesamtpruefung, Abschlussdoku, Push.
+
 ### Spinner, Teile und Energiesicherung im Produktionsspiel
 
 - GitHub bestaetigt `294f9b5`. `dist/index.html` offline und `build/` ueber HTTP mit GPT-01 gestartet. Im Produktionshangar 22 Racer und sechs Spinner sichtbar. Eiskern in der echten Rotor-Nahansicht geprueft. Nach Wechsel zum Teile-Reiter und Neuladen blieben Radiator, Wabe, Helix, Opal und Eiskern zusammen erhalten (`gpt01|10:10:11|0000000|11|hub 5`). Bei 5 Prozent Zustand der Quadra mit Komet blieben beide Energiebruecken sichtbar. Alle sechs Spinner im Hochformat erreichbar. Keine Browserfehler.

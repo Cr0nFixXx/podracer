@@ -60,6 +60,25 @@ export function servoTarget(side: number, steering: number, brake: number) {
   return 0.59*inside + (1-0.59*inside)*THREE.MathUtils.clamp(brake,0,1);
 }
 
+/** Player and near rivals drive the same servos, even when a rival changes LOD. */
+export class FlapServos {
+  private last = 0;
+  private left = 0;
+  private right = 0;
+
+  step(time: number, steering: number, brake: number, airbrake: number) {
+    const dt = THREE.MathUtils.clamp(time - this.last, 0, 0.1);
+    this.last = time;
+    const demand = Math.max(airbrake, brake * 0.82);
+    const f = 1 - Math.exp(-dt * (demand ? 14 : 8));
+    this.left += (servoTarget(-1, steering, demand) - this.left) * f;
+    this.right += (servoTarget(1, steering, demand) - this.right) * f;
+    return dt;
+  }
+
+  angle(side: number) { return 1.05 * (side < 0 ? this.left : this.right); }
+}
+
 /** The hub is modelled in engine space; the blades live at z=0 in fan space.
  * Bake the spinner and its asymmetric timing stripe into the moving draw, not
  * the cowl. Both states of a broken propeller share that same spinner. */

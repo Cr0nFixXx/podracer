@@ -13,7 +13,7 @@ import { starAtlas } from '../../src/game/sky';
 import { asteroidGeometry, emergentTree, fanPalmGeometry, hasFanPalms, jungleTreeGeometry, mesaGeometry, outcropGeometry } from '../../src/game/decorGeo';
 import { softSkin } from '../../src/game/softSkin';
 import { pilotMotion } from '../../src/game/pilotMotion';
-import { RotorClock, shaftAdvance, spinnerMap, servoTarget, SPINNER_LOOKS } from '../../src/game/rotor';
+import { FlapServos, RotorClock, shaftAdvance, spinnerMap, servoTarget, SPINNER_LOOKS } from '../../src/game/rotor';
 import { seatCamera } from '../../src/game/playerView';
 import { DIFFICULTIES, PILOTS, PODS, STAT_KEYS, THEMES, TRACKS, type PodDef, type StatKey } from '../../src/game/data';
 import { makeTerrainField, terrainLeafMaker } from '../../src/game/terrain';
@@ -940,6 +940,52 @@ test('structure: steering moves both hands and the head of every pilot, but neve
       for (let k = 0; k < pos.length; k++) if (Math.abs(pos[k]-neutral[j][k]) > 0.00001) changed.add(-g.attributes.aLiv.getZ(Math.floor(k/3)));
     });
     ok(!changed.has(0) && changed.has(2) && changed.has(5) && changed.has(8), `${def.id}: ${[...changed]}`);
+    a.owned.forEach(g => g.dispose());
+  }
+});
+test('servos: steering reverses smoothly, braking opens both banks and discharge follows elapsed time', () => {
+  for (const hz of [30, 60, 144]) {
+    const servo = new FlapServos();
+    for (let k = 1; k <= hz; k++) servo.step(k/hz, 1, 0, 0);
+    const open = servo.angle(-1);
+    ok(open > 0.61 && open < 0.62 && !servo.angle(1), 'only the inside bank steers');
+    servo.step(1, -1, 0, 0);
+    eq(servo.angle(-1), open, 'an extra render without time cannot move a flap');
+    for (let k = 1; k <= hz/2; k++) servo.step(1 + k/hz, -1, 0, 0);
+    ok(Math.abs(servo.angle(-1) - open*Math.exp(-4)) < 1e-8 && servo.angle(1) > 0.59, 'residual or reversal');
+    for (let k = 1; k <= hz/2; k++) servo.step(1.5 + k/hz, 0, 0, 1);
+    ok(servo.angle(-1) > 1.04 && servo.angle(1) > 1.04, 'airbrake must open both banks');
+    for (let k = 1; k <= hz/2; k++) servo.step(2 + k/hz, 0, 1, 0);
+    ok(Math.abs(servo.angle(1) - 1.05*0.82) < 0.001, 'normal brake must not be a full airbrake');
+  }
+});
+test('servos: near rivals keep both steering hinges and the extra brake leaves inside their shared hull draw', () => {
+  const kit = { ...NO_KIT, tune: { ...NO_KIT.tune, airbrake: 2 } };
+  for (const id of ['gpt01', 'nautil', 'bomquad', 'manta']) {
+    const def = podById(id);
+    const a = assembleRival(def, 28, headOf(def), def.colors, undefined, kit);
+    for (const bank of a.banks) {
+      const hull = bank.buckets.get('hull')!;
+      const hinges = hull.getAttribute('aFlap');
+      ok(hinges && hinges.count === hull.attributes.position.count, `${id}: missing hinge data`);
+      let tagged = 0, moving = 0, secondary = 0;
+      for (let i = 0; i < hinges.count; i++) {
+        const gain = hinges.getZ(i);
+        if (!gain) continue;
+        tagged++;
+        if (Math.abs(gain) > 1) secondary++;
+        const dz = hull.attributes.position.getZ(i) - hinges.getY(i);
+        if (dz < -0.1) {
+          const dx = hull.attributes.position.getX(i) - hinges.getX(i);
+          const turn = servoTarget(bank.side, -bank.side, 0) * gain;
+          ok((dx * (Math.cos(turn) - 1) + dz * Math.sin(turn)) * gain < 0, `${id}: inverted leaf`);
+          moving++;
+        }
+      }
+      ok(moving > 0 && secondary > 0 && tagged < hinges.count, `${id}: only flap vertices must move`);
+    }
+    const cabin = a.cockpit.get('hull')!.getAttribute('aFlap');
+    ok(cabin && cabin.array.every(n => n === 0), `${id}: moving cockpit`);
     a.owned.forEach(g => g.dispose());
   }
 });
