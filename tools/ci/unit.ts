@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { Chassis } from '../../src/game/softBody';
 import { rebound } from '../../src/game/physics';
 import { turnGuides } from '../../src/game/turnGuides';
-import { bedHeight, canScatter, gritTile } from '../../src/game/roadBed';
+import { bedHeight, canScatter, forkSoil, gritTile } from '../../src/game/roadBed';
 import { DustFront } from '../../src/game/dustFront';
 import { computeTexture } from '../../src/game/texCore';
 import { packedPhotoKey, registerPbr } from '../../src/game/pbrTex';
@@ -2170,6 +2170,43 @@ test('lunar: regolith gets a separate pitted relief, not the industrial or grave
   let pits = 0, rims = 0;
   for (let i=3; i<d.length; i+=4) { if (d[i]<78) pits++; if (d[i]>175) rims++; }
   ok(pits>500 && pits<d.length/30 && rims>500, `pits ${pits}, rims ${rims}`);
+});
+test('terrain: the last Dunepass fork carries sand continuously over the bank into the mine', () => {
+  const { main, paths } = trackOf('dunepass');
+  const branch = paths.find(p => p.alt === 'mine')!;
+  const s = branch.samples[36];
+  eq(SURFACES[s.surf].id, 'rock');
+  const original = s.y;
+  const samples = Array.from({ length: 105 }, (_, i) => {
+    const lat = s.hw - i * 0.25;
+    return forkSoil(main, branch, 36, s.x + lat * s.rx, s.z + lat * s.rz, s.y - lat * s.bank);
+  });
+  eq(samples[0]?.cover, 1, 'sand lost inside the overlap');
+  eq(samples[104]?.cover, 0, 'sand continued into the gallery');
+  ok(samples.filter(p => p && p.cover > 0.1 && p.cover < 0.9).length >= 15, 'material step too narrow');
+  for (let i = 1; i < samples.length; i++) {
+    const a = samples[i-1]!, b = samples[i]!;
+    ok(b.cover <= a.cover + 1e-5 && a.cover - b.cover < 0.055, `edge coverage jumps at ${i}`);
+    ok(Math.abs(a.y - b.y) < 0.075, `branch ledge at ${i}`);
+  }
+  eq(s.y, original, 'rendering changed the collision path');
+  eq(forkSoil(main, branch, 111, s.x, s.z, s.y), null, 'blend escaped the junction');
+  eq(forkSoil(main, main, 0, s.x, s.z, s.y), null, 'main deck was altered');
+});
+test('terrain: a high bank cannot pull a lower fork above its own driving plane', () => {
+  for (const def of TRACKS) {
+    const { main, paths } = trackOf(def.id);
+    for (const path of paths.slice(1)) for (let j = 0; j < 70; j += 2) {
+      for (const i of [j, path.samples.length - 1 - j]) {
+        const s = path.samples[i];
+        for (const fraction of [-1, -0.5, 0, 0.5, 1]) {
+          const lat = s.hw * fraction, y = s.y - lat*s.bank + (1-fraction*fraction)*0.2;
+          const joint = forkSoil(main, path, i, s.x + s.rx*lat, s.z + s.rz*lat, y);
+          if (joint) ok(joint.y <= y + 1e-6, `${def.id}:${path.id}:${i} raised ${joint.y-y} m`);
+        }
+      }
+    }
+  }
 });
 test('terrain: split gravel and basin masks soften across adjacent leaves without changing heights', () => {
   // Put an abrupt bank exactly on a tile join. Both leaves must sample the

@@ -1,4 +1,4 @@
-import type { Sample } from './trackBuilder';
+import { DS, frameAt, nearestOnPath, type Path, type Sample } from './trackBuilder';
 import { SURF, SURFACES } from './surfaces';
 
 function ease(x: number) {
@@ -16,6 +16,35 @@ function dryRoad(s: Sample) {
 export function canScatter(s: Sample) {
   return dryRoad(s) && s.surf !== SURF.snow &&
     Math.abs(((s.s + 1300) % 1400)-700) > 12;
+}
+
+/** Measure across the actual parent road, not along the branch. Its material
+ * runs onto the spur until both decks have separated, even on a banked turn. */
+export function forkSoil(main: Path, path: Path, i: number, x: number, z: number, y: number) {
+  if (path.alt !== 'mine' && path.alt !== 'gorge') return null;
+  const tail = path.samples.length - 1 - i, inward = Math.min(i, tail);
+  if (inward >= 70) return null;
+  const start = i < tail, s = path.samples[i];
+  const soil = path.samples[start ? 0 : path.samples.length - 1].surf;
+  if (!soil || !s.surf || s.roof || s.gap || s.bridge || s.ramp || s.lake) return null;
+  const guess = start ? path.mainFrom + i : path.mainTo - tail;
+  const idx = nearestOnPath(main, x, z, guess, 42, 42);
+  const f = frameAt(main, idx, x, z);
+  if (f.s.surf !== soil || f.gap || f.s.lake || f.s.bridge) return null;
+  const edge = Math.abs(f.lat) - f.hw;
+  const k = ease((70-inward)/14);
+  const cover = k * (1 - ease((edge-1.3)/10));
+  if (edge >= 11.3) return { y, cover: 0 };
+  // Extend the bank's tangent over the join. The old nearest-row step cut
+  // visible teeth through the branch wherever the parent was climbing.
+  const next = main.samples[(idx + (f.along >= 0 ? 1 : -1) + main.samples.length) % main.samples.length];
+  const t = Math.min(1, Math.abs(f.along) / DS);
+  const bank = f.s.bank + t * (next.bank - f.s.bank);
+  const level = f.s.y + t * (next.y - f.s.y) - f.lat * bank;
+  const tucked = Math.min(y, level - 0.12);
+  // Only cut into a raised branch. Never lift a low spur to a higher road.
+  const seam = Math.min(y, tucked + (level - tucked) * ease((edge + 4) / 4));
+  return { y: y + (seam-y) * k * (1-ease(edge/9)), cover };
 }
 
 /** Shallow erosion measured in metres. The mesh and the player's suspension

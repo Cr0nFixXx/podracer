@@ -10,6 +10,11 @@ Nach Reset nur die Spitze von `_Codex-05` laden. Zuerst diese Sicherungen und `H
 
 ## Sicherungen Codex-05
 
+### Duenenpass: letzte Stollenzufahrt
+
+- `c385c16` auf GitHub bestaetigt. Die Mesa selbst war durch `5bfc970` bereits von der Piste entfernt. Im schraegen Anflug `p24_0_4_55_2_0_1` endete der Sand trotzdem in einer Treppenkante. `forkSoil` vergleicht nun den Abstand zur durchgehenden Hauptfahrbahn, interpoliert ihre Querneigung und laesst Sand auf der steinigen Nebenstrecke weich auslaufen. Der zusaetzliche Auftrag nutzt das vorhandene Mischmaterial. Keine Aenderung der Streckenpunkte, Fahrphysik oder der Tunnelhuelle.
+- Der neue Hoehentest deckte im ersten Entwurf ein Anheben tieferer Abzweige auf. Jetzt nur Abtrag, keine Erhoehung durch die Anpassung. Alle vier `terrain:`-Checks, Typpruefung und `git diff --check` bestanden. WebGL2, Geometrie 3, Detail 1,6: Hauptweg 5160 bis 5258 und Pfad 2 von 0 bis 107. 414 Querstrahlen (1,5 und 4 m), kein Treffer in 800 Gruppen inkl. Mesa, Terrain und Tunnelwand. Durchfahrt, Belag und Galerie im Bild kontrolliert.
+- Naechster Punkt: Visierregen. Im eingefrorenen Gewitterbild auf dem Methansee verschwindet das gruene Punktmuster bei Abschalten nur der Linsentropfen. Die Wellen und die Reaktion des Wassers dabei nicht abschalten. Anschliessend Kontrollfahrten und Doku.
 ### Schlussrunde ab `49a23f8`
 
 - Die Arbeitskopie ohne Git-Historie entsprach `57e21e0`. Nach Pruefung den bereits weiterentwickelten eigenen Zweig `_Codex-05` bis `49a23f8` in den Projektstamm geholt und die SHA gegen GitHub geprueft. Keine Aenderung an `arena` oder am Sammelzweig. Alle frueheren Arbeitspakete bis `209c250` enthalten. Keine Neuentwicklung auf dem alten Stand.

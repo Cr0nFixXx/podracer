@@ -7,7 +7,7 @@ import { caveMaterial, surfaceMaterial, type CaveOpts, type SurfaceOpts } from '
 import { LAVA_TEX, SURF, SURFACES, splashes, surfaceOf, surfacePalette } from './surfaces';
 import { TUNNEL_SHOULDER, mulberry32, tunnelArc, tunnelProfile, type Path, type Sample, type TrackData, type Obstacle } from './trackBuilder';
 import { borderRocks, ROCK_VARIANTS } from './borderRocks';
-import { bedHeight, canScatter } from './roadBed';
+import { bedHeight, canScatter, forkSoil } from './roadBed';
 import { roadChips } from './roadChips';
 import { MIRROR_LAYER } from './lakeMirror';
 import { addProps, type Emitter } from './props';
@@ -347,15 +347,17 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
         return Math.min(y, bq.y + bq.ramp - lat * bq.bank - 0.12);
       };
       /** one cross row of vertices; `tile` > 0 = natural ground (world-space UVs, no kerb lip), 0 = built deck (u across, v along) */
-      const row = (k: number, lift: number, tile: number, pos: number[], uv: number[]) => {
+      const row = (k: number, lift: number, tile: number, pos: number[], uv: number[], apron?: number[]) => {
         const s = S[idxs[k]], lipStart = 1 - 2 / across;
         for (let a = 0; a <= across; a++) {
           const f = a / across, lat = -s.hw + f * 2 * s.hw, e = Math.abs(f * 2 - 1);
           const lip = !tile && e > lipStart ? 0.18 * (e - lipStart) / (1 - lipStart) : 0;
           const x = s.x + s.rx * lat, z = s.z + s.rz * lat;
           // Shared by both sides of every material transition; never offset the kerb seam.
-          const bed = bedHeight(s, x, z, lat);
-          pos.push(x, tuck(k, x, z, s.y + s.ramp - lat * s.bank + (1 - e * e) * 0.2 + lip + lift + bed), z);
+          const bed = s.y + s.ramp - lat * s.bank + (1 - e * e) * 0.2 + lip + bedHeight(s, x, z, lat);
+          const seam = tile && path.alt ? forkSoil(td.main, path, idxs[k], x, z, bed) : null;
+          pos.push(x, seam ? seam.y + lift : tuck(k, x, z, bed + lift), z);
+          if (apron) apron.push(seam?.cover ?? 0);
           if (tile) uv.push(x / tile, z / tile); else uv.push(f, vAccs[k]);
         }
       };
@@ -460,6 +462,23 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
         cut(r.a, last, 0, cL, blend, GROUND_ORDER.BODY, -1, 1); cut(r.a, last, cR, cols - 1, blend, GROUND_ORDER.BODY, 1, 1);
         cut(r.a, last, 0, cL, solid, undefined, -1, 2); cut(r.a, last, cR, cols - 1, solid, undefined, 1, 2);
       });
+
+      // Continue the parent's world-space deposit across the inside of a fork.
+      // Keep a solid layer underneath; transparent holes must never expose terrain.
+      if ((path.alt === 'mine' || path.alt === 'gorge') && runs.length > 1) {
+        for (const start of [true, false]) {
+          const mouth = start ? runs[0] : runs[runs.length - 1];
+          const blend = surfBlend.get(mouth.sf);
+          if (!blend || cls(mouth.sf) !== 1) continue;
+          const lo = start ? 0 : span(K - 1, -1, 0, 144);
+          const hi = start ? span(0, 1, K - 1, 144) : K - 1;
+          const pos: number[] = [], uv: number[] = [], fade: number[] = [];
+          for (let k = lo; k <= hi; k++) {
+            row(k, 0.12 + roadDispOff, SURFACES[mouth.sf].tex!.tile, pos, uv, fade);
+          }
+          if (fade.some(f => f > 0)) emit(lo, hi, pos, uv, blend, fade, GROUND_ORDER.FORK);
+        }
+      }
     }
 
     // ---- sculpted 3-tier road embankment skirts & stratified canyon walls ----
