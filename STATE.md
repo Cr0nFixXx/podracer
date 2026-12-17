@@ -10,6 +10,12 @@ Nach Reset nur die Spitze von `_Codex-05` laden. Zuerst diese Sicherungen und `H
 
 ## Sicherungen Codex-05
 
+### Wiederherstellung und Produktionslauf ab `553c97c`
+
+- Vor dem Wechsel den ausgelieferten Stand ohne Git-Daten vollstaendig mit `57e21e0` verglichen. Keine lokalen Quellaenderungen. Aktuelle eigene Fortsetzung `_Codex-05` vom Server im Projektstamm wiederhergestellt, `553c97c` per `git ls-remote` bestaetigt. `HANDOFF.md`, Fachregeln und Sicherungen gelesen. Kein Merge nach `arena` oder in den Sammelzweig.
+- Auf diesem Stand `npm run check` erfolgreich: 328 Unit-Checks, Typen, 22 Pod-Audits, alle 17 Strecken, Relay HTTP 200. `npm run harness:build`, `npm run build:web` (89 Dateien, 20 054 602 Bytes) und `npm run build` (25 934 713 Bytes) bestanden. Beide Einstiege starten mit GPT-01.
+- Offen: Spinner und Teile in der Produktionsfassung nach Neuladen kontrollieren, letzte Rennproben auswerten, Dokumentation und finaler Push. Die technischen Zwischenstaende einschliesslich des Fotocaches sind auf dem Zweig vorhanden.
+
 ### Fertige Mischtexturen und erweiterte Stollenprobe
 
 - Vorherige Sicherung `75541d2` auf GitHub bestaetigt. Letzte Duenenpass-Abzweigung bei Geometrie 3, Detail 1,6: Eingang und Inneres mit Kamera auf 24/55/85 von Pfad 2 kontrolliert. Die rote Flaeche aus der Ferne ist die Kurvenaussenwand. 2666 Querstrahlen auf Hauptweg 5130 bis 5319 und ganzem Pfad 2: keine Mesa im Weg. Alle 30 Treffer liegen an den fuenf vorgesehenen Hindernissen (Samples 281, 404, 540, 751, 866; seitlich +/-6,5 m). Keine zusaetzliche Sperre an der Abzweigung.
