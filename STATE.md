@@ -10,6 +10,11 @@ Nach Reset nur die Spitze von `_Codex-05` laden. Zuerst diese Sicherungen und `H
 
 ## Sicherungen Codex-05
 
+### Wiederaufnahme der letzten Bildkontrolle bei `3c24f8d`
+
+- Der lokale Arbeitsbaum ohne Git entsprach exakt `57e21e0`, keine eigenen ungesicherten Dateien. Die neuere GitHub-Spitze von `_Codex-05` im Projektstamm wiederhergestellt, mit `git ls-remote` verglichen und `HANDOFF.md` sowie Fachregeln gelesen. Keine Ruecknahme der vorhandenen Arbeit, kein Push auf `arena` oder den Sammelzweig.
+- Vor dem Eingriff: `npm run check` mit 324 Unit-Checks, Typen, 22 Racern, 17 Strecken und Relay (HTTP 200) erfolgreich. `npm run harness:build` gruen. Die zuletzt offenen Punkte in diesem Zweig sind die sichtbare Gabelungsnaht beim Duenenpass und das Punktmuster bei Methanregen, danach Abschlusspruefungen und Doku.
+
 ### Rennfeld und Stollenzufahrt nach `209c250`
 
 - GitHub bestaetigt `209c250`. Duenenpass mit Geometrie 3, Detail 1,6: 414 Querstrahlen ueber den befahrbaren Innenbereich (Hauptstrecke 5160 bis 5258 und Stollenpfad 2 von 0 bis 107, 1,5 und 4 m hoch). Kein Treffer in den 74 Mesa-Gruppen, auch zusammen mit Terrain, Fels, Hoehle und Tunnelwand kein Treffer in 798 Gruppen. Vier Kameras inkl. `p24_0_4_55_2_0_1` und `p58_0_4_42_2_0_1` bestaetigen die Durchfahrt. In der schraegen Ansicht ist noch eine gezackte Materialgrenze zwischen den beiden Pisten zu sehen.
