@@ -10,6 +10,12 @@ Nach Reset nur die Spitze von `_Codex-05` laden. Zuerst diese Sicherungen und `H
 
 ## Sicherungen Codex-05
 
+### Schlussrunde ab `49a23f8`
+
+- Die Arbeitskopie ohne Git-Historie entsprach `57e21e0`. Nach Pruefung den bereits weiterentwickelten eigenen Zweig `_Codex-05` bis `49a23f8` in den Projektstamm geholt und die SHA gegen GitHub geprueft. Keine Aenderung an `arena` oder am Sammelzweig. Alle frueheren Arbeitspakete bis `209c250` enthalten. Keine Neuentwicklung auf dem alten Stand.
+- `HANDOFF.md` und Fachregeln gelesen. `npm run harness:build` und `npm run check` auf der gelieferten Spitze bestanden: 324 Unit-Checks, TypeScript, 22 Racer, 17 Strecken, Relay HTTP 200. Referenzbundle fuer reproduzierbare Vorher-/Nachher-Proben ausserhalb des Arbeitsbaums gespeichert.
+- Letzte offene Punkte: sichtbarer Belagwechsel am Duenenpass (Hauptweg 5188, Stollenpfad 2), regelmaessige Muster auf dem Methansee bei Regen, abschliessende Fahr- und Profilpruefungen, Builds und Gesamtdokumentation.
+
 ### Wiederaufnahme der letzten Bildkontrolle bei `3c24f8d`
 
 - Der lokale Arbeitsbaum ohne Git entsprach exakt `57e21e0`, keine eigenen ungesicherten Dateien. Die neuere GitHub-Spitze von `_Codex-05` im Projektstamm wiederhergestellt, mit `git ls-remote` verglichen und `HANDOFF.md` sowie Fachregeln gelesen. Keine Ruecknahme der vorhandenen Arbeit, kein Push auf `arena` oder den Sammelzweig.
