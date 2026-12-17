@@ -1,6 +1,6 @@
 # Arena: Rennfeld, Antriebe, Wetter und Mondstrecken
 
-Arbeitszweig `01a279d0-a348-7f10-b551-298310457dbd_Codex-05`, aufgebaut auf dem Merge von PR #9 (`e025ec4`). Die letzte Codefassung ist `17fbe56`. Die gespeicherte Freigabe `82ef252` wurde nach dem Reset mit der lokalen Auslieferung verglichen und im Projektstamm wiederhergestellt. [STATE.md](../../STATE.md) dokumentiert die einzelnen Sicherungen. Kein Merge auf `arena`.
+Arbeitszweig `01a279d0-a348-7f10-b551-298310457dbd_Codex-05`, aufgebaut auf dem Merge von PR #9 (`e025ec4`). Letzte Codefassung `343bd91`, Prüfungen `5e54dad` und `760155f`. Die ausgelieferte Arbeitskopie ohne Git-Daten wurde vor der Wiederherstellung mit `57e21e0` verglichen. Der neuere Zweig wurde im Projektstamm wiederhergestellt. [STATE.md](../../STATE.md) dokumentiert die Sicherungen. Kein Merge auf `arena`.
 
 ## Erledigt
 
@@ -23,6 +23,8 @@ Ein ortsfester, gewichteter Neunpunktfilter glättet die Sonnen- und Kaskadensch
 
 IndexedDB enthält auch fertig gepackte PBR-Fotos und prozedurale Texturen mit eingemischtem Fotodetail. Quelle, Aufbereitungslogik, Farbwelt, Stärke und Zielgröße trennen die Einträge. Fehlt ein Foto, ersetzt das vorläufige Material nicht die fertige Version im persistenten Speicher. Der Cache ist optional und auf 420 MiB begrenzt. `?nocache` umgeht ihn.
 
+`765f2a3` ergänzt die regionalen Detailkarten, Mineralstruktur, Kapillarwellen und Basaltschollen. `343bd91` lädt die Wolkenkarte (512 × 512) und die Makrostruktur (256 × 256) bereits parallel zur Renderer-Initialisierung. Damit profitieren der Himmel und die erste Umgebungsreflexion vom Cache. Gespeichert werden nur statische Kartendaten. Die animierte Beleuchtung, Wellen, Schaum und Wetter bleiben live.
+
 ### Wetter und Fahrbahn
 
 - Der Methanfilm verwendet gegeneinander verdrehte und verzerrte Strukturen. Ein zweites Raster kam vom Visier. Zwei wiederverwendete, gefilterte Texturen für Tropfen und Laufspuren ersetzen das starre Bildschirmraster. Regen trifft See und Fahrbahn. Gischt gelangt stärker auf die Kamera, besonders hinter einem anderen Racer.
@@ -40,7 +42,26 @@ Flugverkehr nutzt feste, höhengestaffelte Korridore mit geraden Abschnitten und
 
 ## Prüfungen
 
-Erneut auf derselben Spielrevision ausgeführt, Sicherungen `3bb42db` und `52ad008`:
+### Letzter Stand
+
+1. `npm run check` mit 336 Unit-Checks, Typprüfung, Audit aller 22 Racer, 17 Strecken und Relay (HTTP 200) bestanden. `npm run harness:build` und `git diff --check` bestanden.
+2. `npm run build:web`: 89 Dateien mit 20 059 220 Bytes. `npm run build`: 25 939 384 Bytes. Offline-Start in Chromium ohne Netzwerk. Im Web-Build bei 1280 × 720 sechs Spinneroptionen und die Eiskern-Nahansicht geprüft. Quadra Lumber, Radiator, Helix und Eiskern nach Neuladen identisch, Dünenpass-Sprint gewählt.
+3. Isolierter Test der beiden neuen Karten mit Seitenwechsel: 304 ms beim ersten Aufruf, 7,1 und 16,6 ms bei zwei Treffern. Ein auf ein Byte gekürzter Wolkeneintrag führte zu genau einem Treffer und korrekter Neuberechnung der Wolken. Mit deaktiviertem Cache null Treffer. Alle fünf Aufrufe lieferten dieselben Prüfsummen. Keine Messung der kompletten Ladezeit.
+
+Zusätzliche Browserproben bei 800 × 450, Renderfaktor 0,77, Shaderdetail 2 und Dynamik „Fein“, reduzierter Geometrie- und Texturauflösung. WebGPU und WebGL2 auf Softwareadaptern, keine Shaderfehler. Emissionsabstände sind gemessene Stichproben, nicht die Ausblendgrenzen.
+
+| Kurs | Probe | Befund |
+|---|---|---|
+| Dünenpass, WebGL2 | `p5199_0_4_40` und `p24_0_4_55_2_0_1` | Fahrbahn und Stolleneinfahrt frei |
+| Aquilaris, WebGPU | Gewitter, `lead=98`, `plough_1108_0_105_1_2_0_1` | 133 m/s, Abgas und Gischt bei 209 m, 67 aktive Schaumproben über 110 m, Fernfeld 256², zwei Schattenkarten 512² |
+| Methan-Derby, WebGL2 | Gewitter nachts, `chase_952_0_10` | Kein erkennbares Raster im Vergleichsbild, vier Geradeaustafeln und keine Palmrosetten |
+| Oovo-IV-Gefängnis, WebGPU | `n` und `plough_2566_0_93_1_1_0_1`, `lead=284` | Nur der Ringplanet, elf Asteroiden, fünf Stationen, neun Wracks und 126 Platten in der Szene; Staub bei 270 m, Abgas bei 271 m |
+
+Dünenpass und Oovo wurden mit `8401d7a` geprüft. Die Fahrproben auf Aquilaris und dem Methan-Derby wurden nach der reinen Cache-Erweiterung mit `343bd91` wiederholt. Der frühere 62-m-Abbruch ist entfernt. Der Regolith hat auf Shaderdetail 2 jetzt ebenfalls das Fernband bis 385 m, auf Detail 1 weiterhin 260 m.
+
+### Vorherige Freigabe
+
+Messungen von `17fbe56`, Sicherungen `3bb42db` und `52ad008`:
 
 1. `npm run check`: TypeScript, **333 Unit-Checks, 22 Racer-Audits, 17 Strecken und Relay HTTP 200** bestanden. `npm run harness:build` und `git diff --check` erfolgreich.
 2. `npm run build:web`: 89 Dateien, 20 057 976 Bytes. `npm run build`: 25 938 105 Bytes. Offline-Datei und Web-Build mit einem frischen Profil gestartet. Quadra Lumber mit Eiskern, Radiator und Helix ausgewählt. Nach Neuladen waren Racer und alle drei Optionen erhalten. Dünenpass-Sprint im Setup ausgewählt.

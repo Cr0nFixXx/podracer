@@ -6,6 +6,14 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
 ## Auftrag: Rennfeld, Antriebe, Wetter und Mondstrecken
 
+**Abschluss 2026-12-17:** [Bericht, Messungen und Grenzen](docs/verlauf/2026-12-17-rennfeld-und-mondstrecken.md). Letzte Codefassung `343bd91`. GitHub hat die Produktions- und Rendererproben `5e54dad` und `760155f` bestaetigt. Die Ergaenzungen nach dem ersten Abschluss enthalten den Detailkarten- und Himmelscache, die Ultra-Reichweite fuer Mondstaub und reproduzierbare Fernfeldproben.
+
+1. Wiederaufnahme nach einem Reset: Spitze von `01a279d0-a348-7f10-b551-298310457dbd_Codex-05` ueber `git ls-remote` pruefen und diesen Branch laden. Nicht auf die aeltere Sandbox-Version zurueckgehen.
+2. Verifiziert: 336 Unit-Checks, 22 Racer, 17 Strecken, Netzwerk, Offline-Datei und Web-Build. `HANDOFF.md` nennt die offenen Geraeteproben. Kein Merge auf `arena` oder `_Codex`.
+3. Der letzte Commit aktualisiert nur die Doku. Die Notizen darunter beschreiben fruehere Sicherungen, keine weiteren offenen Codeaufgaben.
+
+## Sicherungen (neueste zuerst)
+
 ### Rendererproben der Freigabefassung
 
 - GitHub bestaetigt `5e54dad`. Der Spielcode ist unveraendert seit `343bd91`. Neu gebauter Harness, 800 x 450, Renderfaktor 0,77, Shaderdetail 2, Oberflaechendynamik Fein. Keine Fehler auf den beiden Software-Backends.

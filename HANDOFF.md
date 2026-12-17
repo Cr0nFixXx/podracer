@@ -5,7 +5,8 @@
 
 - **Spiel:** Sichtbare Antriebe und Kielwasser auch bei entfernten Gegnern, freie Einfahrt im Dünenpass, sechs Spinneroberflächen im Hangar unter „Lack“, Lenkklappen und überarbeitetes Schadensmodell. Die Energiekopplung bleibt bei Schäden aktiv.
 - **Strecken:** Mondstationen, Wrackfelder, Krater und treibende Asteroiden auf Oovo IV. Überarbeitete Schatten, Materialcache, Linsentropfen, Seen, Leittafeln, Flugrouten, Vegetation und Bodenprofile.
-- **Prüfungen:** `npm run check` inklusive 333 Unit-Checks, 22 Racer, 17 Strecken und Relay HTTP 200 bestanden. Einzeldatei offline, Web-Build, Hangar sowie WebGPU und WebGL2 in Chromium getestet. Noch am Zielgerät zu messen: Bildzeiten bei hoher Last und komplette Rennstarts, siehe `TODO.md` Abschnitt 1.
+- **Prüfungen:** `npm run check` inklusive 336 Unit-Checks, 22 Racer, 17 Strecken und Relay HTTP 200 bestanden. Einzeldatei offline, Web-Build, Hangar sowie WebGPU und WebGL2 in Chromium getestet. Noch am Zielgerät zu messen: Bildzeiten bei hoher Last und komplette Rennstarts, siehe `TODO.md` Abschnitt 1.
+- **Letzte Ergänzungen:** Der Browser lädt Wolken, Makrostruktur, regionale Reliefkarten, Geröll und Flüssigkeitsdetails erneut aus IndexedDB. Unter Ultra nutzt auch Mondstaub das Fernband bis 385 m. Gemessene Stichproben: aktives Kielwasser bei 209 m, Mondstaub bei 270 m. Für große Gegnerabstände im Harness `?lead=284` nutzen.
 
 ## Frühere Aufträge
 
@@ -77,7 +78,7 @@ Session 20 lief in zwei Zweigen und ist zusammengeführt ([Merge](docs/verlauf/2
 6. **Skills:** `CLAUDE.md` → „Agent skills" (das Skill-Set liegt in `.agents/skills/`, nicht im Repo; ohne Ticket-Skills).
 
 ## Git-Stand
-- **2026-12-17:** `_Codex-05` enthält PR #9 (`e025ec4`), die Spieländerungen bis `17fbe56`, die Freigabe `82ef252` und die Abschlussproben `3bb42db` und `52ad008`. Kein Merge auf `arena` oder den Sammelzweig.
+- **2026-12-17:** `_Codex-05` enthält PR #9 (`e025ec4`), die erste Freigabe `82ef252` sowie `765f2a3` (Detailkarten), `900a37b` (Fernstaub), `8401d7a` (Harness) und `343bd91` (Himmel und Makrostruktur). Prüfungen `5e54dad` und `760155f`. Kein Merge auf `arena` oder den Sammelzweig.
 - **2026-12-16:** PR #8 ist in `d7d7822` enthalten. Der eigene Folgebranch `_Codex-04` enthält alle Sicherungen, einschließlich `2517e21` (Dschungelkronen), `ded4eea` (Kabelhülsen) und `9a3e08c` (Prüfungen). Kein Merge oder Push nach `arena`.
 - **2026-12-15, Arena:** `28ef436` als Basis, `f790910` inkl. PR #7, `4a51bcc` für die Luftbremse, `9bc378b` für Eis, Testprotokoll `a6f652c`. Fortsetzung und Abschluss ausschließlich auf dem eigenen Zweig `01a279d0-a348-7f10-b551-298310457dbd_Codex-03`, kein Merge zurück nach `arena`.
 - **Zweig `multiplayer` (2026-12-12), Online:** auf den Splitscreen-Commit `65dd762` folgt ein Commit „Online …" (Commit folgt nach diesem Doku-Stand), danach `git gc --prune=now`; **nicht gepusht**. Prüfen: `git log --oneline nextgen-g..multiplayer`.
