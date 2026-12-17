@@ -10,6 +10,13 @@ Nach Reset nur die Spitze von `_Codex-05` laden. Zuerst diese Sicherungen und `H
 
 ## Sicherungen Codex-05
 
+### Abschlussabgleich nach Reset bei `82ef252`
+
+- Lokale Arbeitskopie ohne Git-Metadaten gegen den vorherigen Stand `57e21e0` geprueft, keine ungesicherten Aenderungen. Den neueren, auf GitHub bestaetigten Arbeitszweig `_Codex-05` mit PR #9 in den Projektstamm uebernommen. Seine Quellen sind identisch mit Code-Commit `17fbe56`. Weder den Sammelzweig noch `arena` veraendert. HANDOFF, Sicherungen und Fachregeln gelesen.
+- Erneut bestanden: `npm run harness:build`, `npm run build:web` (89 Dateien, 20 057 976 Bytes), `npm run build` (`dist/index.html`, 25 938 105 Bytes), `npm run check` (Typen, 333 Unit-Checks, 22 Pod-Audits, alle 17 Strecken und Relay inklusive HTTP 200), `git diff --check`.
+- Chromium: Einzeldatei offline und Web-Build mit GPT-01 gestartet. In der Rotoransicht der Quadra Lumber Eiskern gewaehlt, Radiator und Helix angebaut. Alle sechs Spinneroptionen vorhanden; `10:0:11` und `hub 5` nach Neuladen unveraendert. Duenenpass-Sprint eingestellt. Keine Browserfehler.
+- Letzte Stichproben: Duenenpass, Aquilaris mit drei Gegnern, Methan-Derby und Oovo IV. Danach nur die Abschlussdokumentation und verifizierter Push. Alte Sicherungstexte darunter sind historisch.
+
 ### Freigabe von `17fbe56`
 
 - Code-Commit auf GitHub bestaetigt. `npm run check` mit Exit 0: Typen, 333 Unit-Checks, 22 Racer-Audits, alle 17 Strecken und Relay HTTP 200 bestanden. `npm run harness:build`, `npm run build:web` (89 Dateien, 20 057 976 Bytes), `npm run build` (25 938 105 Bytes) und `git diff --check` gruen. Der erste Einzeldateibau wurde unter Speicherlast beendet; Wiederholung separat mit begrenztem Node-Heap und zwei Go-Threads erfolgreich.
