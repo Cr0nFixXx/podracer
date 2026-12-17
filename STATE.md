@@ -10,6 +10,12 @@ Nach Reset nur die Spitze von `_Codex-05` laden. Zuerst diese Sicherungen und `H
 
 ## Sicherungen Codex-05
 
+### Wiederaufnahme bei 3f26335
+
+- Arbeitsbaum ohne Git gegen `57e21e0` verglichen und den eigenen Branch `_Codex-05` im Projektstamm wiederhergestellt. Die entfernte Spitze `3f26335` enthaelt die unten protokollierten Spielaenderungen inklusive der Stationen auf beiden Mondkursen. Weder `arena` noch der Sammelzweig wurden veraendert.
+- `HANDOFF.md`, Sicherungen und Fachregeln geprueft. Aktueller Harness gebaut und Referenzfassung zum Bildvergleich gesichert. Typen und 321 Unit-Checks vor den Aenderungen bestanden. Vollstaendigen Lauf einschliesslich aller Strecken auch nach den Aenderungen pruefen.
+- Offen: vereinzelte aufsteigende Staubboeen statt flacher Streifen, staerkeres Bodenprofil mit kleinem Geroell sowie bessere Materialuebergaenge. Danach Kontrollfahrten, beide Builds und Abschlussdokumentation.
+
 ### Oovo IV: Startschleusen und Wrackfelder
 
 - `eb34eaa` verifiziert. Beide Oovo-Kurse tragen nun Ringstationen mit Schleuse, Leuchtsegmenten, Antennen und Solarkollektoren sowie abgestuerzte Schlepper mit offenen Streben und Triebwerken. Truemmerplatten liegen einzeln auf der tatsaechlichen Gelaendehoehe. Stationen und Wracks werden gegen alle Fahrwege und belegte Standorte geprueft und fuer den Luftverkehr reserviert. Maximal fuenf instanzierte Zeichnungen fuer die Anlagen inklusive Truemmer.
