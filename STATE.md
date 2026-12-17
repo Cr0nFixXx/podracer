@@ -10,6 +10,12 @@ Nach Reset nur die Spitze von `_Codex-05` laden. Zuerst diese Sicherungen und `H
 
 ## Sicherungen Codex-05
 
+### Schlusspruefung ab `e12e7e9`
+
+- Die lokale Lieferung ohne Git-Daten entsprach unveraendert `57e21e0`. Den eigenen Nachfolger `_Codex-05` im Projektstamm wiederhergestellt, Spitze `e12e7e9` mit GitHub verglichen. `HANDOFF.md`, Fachregeln und Sicherungen geprueft. Der Stand enthaelt die bisherigen Aenderungen an Rennfeld, Luftbremsen, Rotoren, Schaden, Licht und Cache sowie den Strecken inklusive der korrigierten letzten Duenenpass-Gabelung.
+- Ausgangspruefung vor weiteren Eingriffen: `npm run check` (326 Unit-Checks, Typen, Audit der 22 Racer, alle 17 Strecken, Relay HTTP 200) und `npm run harness:build` erfolgreich. Unveraendertes Referenzbundle fuer Vorher/Nachher ausserhalb des Arbeitsbaums gesichert.
+- Naechster Schritt: regelmaessige Tropfenmuster auf dem Visier im Methanregen beseitigen. Danach Renn- und Hangarkontrolle, Produktionspruefung, Doku und abschliessender Push. Keine Aenderungen an `arena`.
+
 ### Duenenpass: letzte Stollenzufahrt
 
 - `c385c16` auf GitHub bestaetigt. Die Mesa selbst war durch `5bfc970` bereits von der Piste entfernt. Im schraegen Anflug `p24_0_4_55_2_0_1` endete der Sand trotzdem in einer Treppenkante. `forkSoil` vergleicht nun den Abstand zur durchgehenden Hauptfahrbahn, interpoliert ihre Querneigung und laesst Sand auf der steinigen Nebenstrecke weich auslaufen. Der zusaetzliche Auftrag nutzt das vorhandene Mischmaterial. Keine Aenderung der Streckenpunkte, Fahrphysik oder der Tunnelhuelle.
