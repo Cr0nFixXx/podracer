@@ -10,6 +10,12 @@ Nach Reset nur die Spitze von `_Codex-05` laden. Zuerst diese Sicherungen und `H
 
 ## Sicherungen Codex-05
 
+### Wiederaufnahme am 17.12. bei `172fe29`
+
+- Den abgegebenen Arbeitsbaum ohne Git-Historie gegen `57e21e0` geprueft (identisch), danach den eigenen neueren Zweig `_Codex-05` mit der auf GitHub bestaetigten Spitze `172fe29` ins Projektroot zurueckgeholt. `HANDOFF.md`, Sicherungen und Fachregeln gelesen. Keine neuen Aenderungen am Sammelzweig oder an `arena`.
+- `npm run harness:build` und der unabhaengige Eingangslauf von `npm run check` erfolgreich: Typen, 323 Unit-Checks, Audit der 22 Racer, alle 17 Strecken und Relay mit HTTP 200. Eingangsbundle fuer Vergleichsbilder gesichert. Die folgenden Eintraege sind die vorhandenen Arbeitsschritte, keine neu zu implementierenden Auftraege.
+- Offen: weichere Uebergaenge von Fahrbahn und Gelaendeschichten, erneute Sicht- und Funktionsproben (insbesondere Duenenpass und Gegner in der Ferne), Builds und Schlussdoku.
+
 ### Untergrund, Parallax und Schutt
 
 - `2430a44` auf GitHub verifiziert. Zusaetzliche gebrochene Querrippen und Mulden ueber die gemeinsame Funktion fuer Gitter, Schwebefederung und Spuren. Laengs dichter auf offenem Naturgrund, quer je nach Geometriedetail 14/22/32 Basissegmente. Gerollte, flache Splitter jetzt auch teilweise auf der Fahrlinie sowie an geeigneten Pisten und Duenen. Instanzen ohne Kollision, dunklere Basis, andere Groessenverteilung. Geroell liegt auf dem geneigten Dreieck. Eigene hoehenverschobene Mineraltextur, staerkeres POM auf unversiegeltem Boden.
