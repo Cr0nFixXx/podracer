@@ -10,6 +10,12 @@ Nach Reset nur die Spitze von `_Codex-05` laden. Zuerst diese Sicherungen und `H
 
 ## Sicherungen Codex-05
 
+### Cache, Licht und Streckenbilder
+
+- `5113d3a` bestaetigt. Browserprobe mit den echten Bildquellen und IndexedDB (Sand, Schlamm, Basalt, Kies, Eis und Lava, je 512 px ohne Worker): erster Aufruf 1461 ms, danach 73,3 und 57,7 ms mit je sechs Treffern und identischen Pruefsummen der Farb- und Normaldaten. Das sind nur die sechs Textursaetze, keine Rennladezeiten.
+- WebGL2: Methansee nachts bei Gewitter mit unregelmaessigen Tropfen und vier Geradeausmarken. Auf Oovo IV am Gefaengnis elf Brocken, sechs Stationen, acht Wracks, auf dem Henker-Sprint unter WebGPU neun Brocken, fuenf Stationen, drei Wracks. Szenenzaehlung bei reduziertem Detail. Im Himmel nur der modellierte Ringplanet. Sichtproben an Hauptweg und Einfahrt des Duenenpass-Stollens (Hauptweg 5199, Pfad 2 bei 24, Geometrie 3) ohne blockierenden Mesa-Fuss. Keine Shaderfehler.
+- Noch verbessern: Aus der Anflugperspektive wirkt die beleuchtete Kurvenwand im Stollen trotz freier Durchfahrt wie eine rote Sperre. Fahrtrichtung und Tiefe direkt im Portal lesbarer machen. Im Rennfeld die direkt von hinten gesehenen Abgasstrahlen auf kleine Bildschirmgroesse pruefen. Danach Endpruefung und Abschlussdokumentation.
+
 ### Bewegliche Lenk- und Bremsklappen auch an Gegnern
 
 - GitHub `8fe473e` bestaetigt. Zuerst fehlgeschlagener Test: im zusammengefassten Nahmodell der Gegner gab es keine Scharnierdaten. Jetzt speichert das Rumpfmesh je Blatt die Scharnierachse und den vorzeichenbehafteten Ausschlag. Der gemeinsame Shader dreht Position und Normale nach der Federung und Verformung. Feste Teile bleiben unbewegt. Keine zusaetzlichen Meshes oder Draws. Spieler und Gegner verwenden denselben zeitbasierten Servoantrieb, auch bei Wechseln der Detailstufe.
