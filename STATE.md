@@ -10,6 +10,12 @@ Nach Reset nur die Spitze von `_Codex-05` laden. Zuerst diese Sicherungen und `H
 
 ## Sicherungen Codex-05
 
+### Abgleich der Spielfassung bei `b549caa`
+
+- Die Arbeitskopie ohne Git-Metadaten stimmte vor dem Wechsel mit `57e21e0` ueberein. Nur die eigene Fortsetzung `_Codex-05` wiederhergestellt. `git ls-remote` bestaetigt `b549caa`. `HANDOFF.md`, Fachregeln und Zwischenstaende geprueft; alle bisherigen Codeaenderungen bis `553c97c` sind enthalten. Kein Merge, keine Aenderung an `arena`.
+- Unabhaengiger Lauf in der frischen Umgebung bestanden: `npm run check` mit 328 Unit-Checks, 22 Racer-Audits, 17 Strecken und Relay HTTP 200. `npm run harness:build`, `npm run build:web` (89 Dateien), `npm run build` (25 934 713 Bytes) erfolgreich.
+- Die offenen Abschlussproben laufen mit den gebauten Versionen: Werk / Spinner / Anbauteile nach Neuladen, Schaden, Fernwirkung und Licht im Rennen, letzte Duenenpass-Zufahrt, Mondstrecken und Methan. Anschliessend nur noch bestaetigte Restfehler, Gesamtdoku und Push auf den Zweig oben.
+
 ### Wiederherstellung und Produktionslauf ab `553c97c`
 
 - Vor dem Wechsel den ausgelieferten Stand ohne Git-Daten vollstaendig mit `57e21e0` verglichen. Keine lokalen Quellaenderungen. Aktuelle eigene Fortsetzung `_Codex-05` vom Server im Projektstamm wiederhergestellt, `553c97c` per `git ls-remote` bestaetigt. `HANDOFF.md`, Fachregeln und Sicherungen gelesen. Kein Merge nach `arena` oder in den Sammelzweig.
