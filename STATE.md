@@ -10,6 +10,12 @@ Nach Reset nur die Spitze von `_Codex-05` laden. Zuerst diese Sicherungen und `H
 
 ## Sicherungen Codex-05
 
+### Rennfeld und Stollenzufahrt nach `209c250`
+
+- GitHub bestaetigt `209c250`. Duenenpass mit Geometrie 3, Detail 1,6: 414 Querstrahlen ueber den befahrbaren Innenbereich (Hauptstrecke 5160 bis 5258 und Stollenpfad 2 von 0 bis 107, 1,5 und 4 m hoch). Kein Treffer in den 74 Mesa-Gruppen, auch zusammen mit Terrain, Fels, Hoehle und Tunnelwand kein Treffer in 798 Gruppen. Vier Kameras inkl. `p24_0_4_55_2_0_1` und `p58_0_4_42_2_0_1` bestaetigen die Durchfahrt. In der schraegen Ansicht ist noch eine gezackte Materialgrenze zwischen den beiden Pisten zu sehen.
+- Drei Gegner im kompilierten Harness: Boonta im Sandsturm unter WebGL2 mit Ausstoss- und Staubemission bis 156 m. Aquilaris im Gewitter mit SSR, Linse, Shaderdetail 2 und Dynamik Fein unter WebGPU: aktive Fernstrahlen und Gischt bis ca. 150 m; rund 0,32 m Wellenhub und 0,78 Schaum im Bereich des Gegners bei 148 m. Oovo IV in der Roehre und an der Station (sechs Stationen, acht Wracks, 112 Platten bei Testdetails) ohne Shaderfehler. Methan-Derby bei Nacht ohne Palmen. Reduzierte Bild- und Texturaufloesung. Ein externer Testfilter wurde zuerst am falschen Harness-Abschnitt angesetzt; nach Korrektur alle genannten Proben gruen, im Spiel kein solcher Eingriff.
+- Noch die Naht an der Abzweigung und das sichtbare Punktmuster bei Methanregen klaeren. Danach Endtests, Abschlussdokumentation und Push.
+
 ### Fahrbahn- und Gelaendeuebergaenge
 
 - `521da8a` verifiziert. Gemeinsame, hoehenabhaengige Mischfunktion mit begrenztem Kontrast und voller Deckung an den Enden. Sand, lose Erde, Strassenschultern und Wechsel zwischen Passagen laufen jetzt ueber die Breite des vorhandenen Streifens aus. Die feinste Struktur klingt unterhalb der Pixelaufloesung ab. Kies- und Beckengewichte nutzen die vorhandene Randzeile benachbarter Gelaendekacheln. An Gabelungen werden nur die Materialgewichte weicher, die Hoehe und die Kollisionsbahn aendern sich nicht.
