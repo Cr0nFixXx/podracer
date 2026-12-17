@@ -6,6 +6,12 @@ Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
 ## Auftrag: Rennfeld, Antriebe, Wetter und Mondstrecken
 
+### Abgleich mit `8401d7a`
+
+- Auslieferung ohne Git-Daten vor dem Wechsel gegen `57e21e0` geprueft. Wir arbeiten direkt auf dem eigenen Zweig `_Codex-05`, inklusive PR #9 und aller bisherigen Sicherungen. `git ls-remote` und HEAD bestaetigen `8401d7a`. Keine Quellen von anderen Zweigen ersetzt.
+- Vor weiteren Aenderungen: `HANDOFF.md`, Verlauf, Fachregeln und den aktiven Code gegen den Auftrag geprueft. `npm run harness:build`, `git diff --check` und `npm run check` bestanden: 335 Unit-Checks, 22 Racer-Audits, alle 17 Strecken und Relay HTTP 200. Die Fahrproben mit dem neuen `lead`-Parameter laufen.
+- Noch offen: Beim Wiederladen entsteht vor dem Weltbau erneut die aufwendige Wolkenkarte. Wiederverwendung der statischen Himmelsdaten pruefen, die Fahrbilder auswerten und die beiden Produktionsbuilds sowie die Abschlussdoku auf dem neuesten Stand sichern.
+
 ### Wiederholbare Sichtpruefungen
 
 - GitHub `900a37b` bestaetigt. `tools/harness/game.ts` waehlt fuer die Planetenansicht `n` einen offenen hohen Abschnitt statt des inzwischen ueberdachten Samples 300. Bei `plough_` setzt `?lead=284` die Startabstaende der Gegner in Metern. Ohne Parameter bleibt der bisherige Abstand von 22 Samples erhalten. Keine Aenderung an Fahrverhalten oder Streckenlayout.
