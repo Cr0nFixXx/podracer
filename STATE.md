@@ -10,6 +10,12 @@ Nach Reset nur die Spitze von `_Codex-05` laden. Zuerst diese Sicherungen und `H
 
 ## Sicherungen Codex-05
 
+### Abgleich und Eingangstest ab `6c5b5c8`
+
+- Lokale Sandbox ohne Git-Metadaten gegen den vollstaendigen Baum von `57e21e0` geprueft. Die unveraenderte Kopie mit der verifizierten Spitze `6c5b5c8` von `_Codex-05` wiedervereinigt. `HANDOFF.md`, Fachregeln und gesicherte Schritte gelesen. Keine Aenderung am Sammelzweig und an `arena`.
+- `npm run check` einschliesslich Typen, 321 Unit-Checks, 22 Racer, 17 Strecken und Relay HTTP 200 erfolgreich. Harness gebaut, Referenzbundle fuer dieselben Testkameras gesichert. Rennfeld, Antrieb, Schatten, Cache, Wetter, Schilder, Verkehr und Mondkurse bereits in diesem Zweig vorhanden.
+- Naechste Schritte: selektive Boeen ueber losem Grund, Relief/Geroell, Uebergaenge, Kontrollfahrten und beide Builds. Nur hier den Zwischenstand notieren und nach jedem Schritt den Push pruefen.
+
 ### Wiederaufnahme bei 3f26335
 
 - Arbeitsbaum ohne Git gegen `57e21e0` verglichen und den eigenen Branch `_Codex-05` im Projektstamm wiederhergestellt. Die entfernte Spitze `3f26335` enthaelt die unten protokollierten Spielaenderungen inklusive der Stationen auf beiden Mondkursen. Weder `arena` noch der Sammelzweig wurden veraendert.
