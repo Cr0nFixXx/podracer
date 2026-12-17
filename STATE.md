@@ -10,6 +10,12 @@ Nach Reset nur die Spitze von `_Codex-05` laden. Zuerst diese Sicherungen und `H
 
 ## Sicherungen Codex-05
 
+### Abgleich mit `68a3627`
+
+- Lieferstand ohne Git-Metadaten vor dem Wechsel mit `57e21e0` verglichen: unveraendert. Die neuere eigene GitHub-Spitze `68a3627` von `_Codex-05` einschliesslich aller bisherigen Rennfeld-, Licht-, Modell-, Wetter-, Mond- und Bodenarbeiten im Projektstamm wiederhergestellt. `arena` und Sammelzweig nicht angefasst. `HANDOFF.md`, diese Sicherungen und die Fachregeln gelesen.
+- Eingangslauf `npm run check`: Typen, 323 Unit-Checks, 22 Racer, alle 17 Strecken und Relay HTTP 200 bestanden. Harness gebaut, Eingangsbundle fuer Vergleichsfahrten gesichert.
+- Zuerst die Uebergaenge zwischen Untergruenden, Schultern und Gelaendeschichten verbessern. Dann die Ferneffekte realer Gegner, Duenenpass und uebrige Aenderungen im Browser kontrollieren und beide Builds sowie Abschlussdoku sichern. Die folgenden Eintraege sind historisch.
+
 ### Wiederaufnahme am 17.12. bei `172fe29`
 
 - Den abgegebenen Arbeitsbaum ohne Git-Historie gegen `57e21e0` geprueft (identisch), danach den eigenen neueren Zweig `_Codex-05` mit der auf GitHub bestaetigten Spitze `172fe29` ins Projektroot zurueckgeholt. `HANDOFF.md`, Sicherungen und Fachregeln gelesen. Keine neuen Aenderungen am Sammelzweig oder an `arena`.
