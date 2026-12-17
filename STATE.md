@@ -10,6 +10,12 @@ Nach Reset nur die Spitze von `_Codex-05` laden. Zuerst diese Sicherungen und `H
 
 ## Sicherungen Codex-05
 
+### Abgleich der aktuellen Rennfassung bei `6ff195b`
+
+- Der Arbeitsbaum ohne Git-Historie entsprach `57e21e0`. Vor dem Wechsel gegen diese Revision geprueft. Den neueren eigenen Zweig `_Codex-05` mit allen Zwischenstaenden direkt im Projektstamm wiederhergestellt. `git ls-remote` bestaetigt `6ff195b`, PR #9 ist im Zweig enthalten. Keine Aenderung an `arena` oder dem Sammelzweig.
+- `HANDOFF.md`, `STATE.md`, Fachregeln und Implementierung geprueft. `npm run harness:build` und `npm run check` erfolgreich: Typen, 332 Unit-Checks, 22 Racer, alle 17 Strecken, Netzwerk inklusive HTTP 200.
+- Bei der Endkontrolle fehlt der Anschluss des Gischtemitters an das Fernfeld: Die GPU liest beide Felder, `Game.podWake` liest nur `world.water.field`. Bei mehr als 100 m liegt die Oberflaeche der Gegner ausserhalb dieses Fensters. Naechster Schritt: Spritzhoehe und Schaum der Gischt aus beiden Fenstern mit demselben Uebergang ablesen. Dann Endproben, Builds, Projektdoku und letzter Push. Die Eintraege darunter sind historische Zwischenstaende.
+
 ### Fernstrahlen von hinten
 
 - Portalstand `37b423f` verifiziert. Das Ausblenden der Kegelspitze war von der Seite korrekt, erzeugte genau von hinten jedoch ein dunkles Zentrum. In kleinen Renderzielen konnten beide Duesen zwischen den Pixelmitten verschwinden.
