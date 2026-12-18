@@ -133,6 +133,41 @@ export function outcropGeometry(region: string, seed: number, far = false) {
   return geo;
 }
 
+/** Free-floating basalt: shard, contact binary, plate, brecciated block.
+ * The physics radius is the enclosing sphere, including the broken lips. */
+export function asteroidGeometry(shape: number) {
+  const g = new THREE.IcosahedronGeometry(1, 7);
+  const p = g.attributes.position, colors = new Float32Array(p.count*3);
+  const phase = 7.3*shape;
+  let radius = 0;
+  for (let i=0; i<p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
+    const seam = n3(2.7*x, 2.7*y+phase, 2.7*z);
+    const grain = n3(8*x+phase,8*y,8*z);
+    const vein = 1 - sstep(0.01, 0.085, Math.abs(seam-0.44));
+    const crust = 0.87 + 0.18*seam + 0.12*grain - 0.081*vein;
+    let a=x, b=y, c=z;
+    if (shape === 0) {
+      a *= 1.18; b *= 0.83 - 0.24*x; c = 0.72*z + 0.13*y;
+    } else if (shape === 1) {
+      const neck = 0.58 + 0.41*sstep(0,0.49,Math.abs(x+0.11));
+      b = y*neck + 0.18*x; c *= neck;
+    } else if (shape === 2) {
+      b = Math.min(0.45 - x*0.21, Math.max(-0.53, y*0.74)); c = z*0.9 + 0.11*x;
+    } else {
+      a = Math.min(0.72 + y*0.21, x); b = Math.max(-0.68 - z*0.18, y); c = Math.min(z, 0.65 - x*0.26);
+    }
+    p.setXYZ(i,a*crust,b*crust,c*crust);
+    radius = Math.max(radius,Math.hypot(a,b,c)*crust);
+    const shade = 0.32 + 0.34*grain + 0.22*seam;
+    colors.set([shade + vein*0.36, shade*0.94 + vein*0.12, shade*0.91], i*3);
+  }
+  g.setAttribute('color',new THREE.BufferAttribute(colors,3));
+  g.scale(1/radius,1/radius,1/radius);
+  g.computeVertexNormals();
+  return g;
+}
+
 /** Fractured boulder: domain-warped noise body, sliced by random cleavage planes (crisp flat facets), bedding ledges, settled flat base. */
 export function rockGeometry(detail: number, seed: number, stretch = 1): THREE.BufferGeometry {
   const g = new THREE.IcosahedronGeometry(1, detail);
@@ -253,6 +288,12 @@ export function mesaGeometry(seed: number, radial = 44): THREE.BufferGeometry {
     return [Math.cos(a) * rad, y, Math.sin(a) * rad];
   }, [0, 1.012, 0]);
   g.name = 'mesa'; // (the harness finds it by name)
+  // The footprint is not the nominal radius: erosion, lobes and the talus
+  // skirt can put a toe more than two radii away from the axis.
+  const p = g.getAttribute('position');
+  let radius = 0;
+  for (let i = 0; i < p.count; i++) radius = Math.max(radius, Math.hypot(p.getX(i), p.getZ(i)));
+  g.userData.footprint = radius;
   return g;
 }
 
@@ -312,7 +353,7 @@ function plainUV(g: THREE.BufferGeometry) { const uv = g.attributes.uv as THREE.
 
 /** Emergent rainforest tree (Session 18, HQ): buttress roots, bent trunk and forked boughs with a real bark texture, a dark canopy core
  *  and a shell of alpha-tested LEAF-SPRIG CARDS around every canopy lobe (16 per lobe at high quality), hanging lianas.
- *  `lod = true` → far model: same silhouette from plain lobes only (no cards), ~1/3 of the triangles. Material: foliage.ts → treeMaterial. */
+ *  `lod = true` → far model: same silhouette from rounded lobes with a thin fringe of sprigs, ~1/3 of the triangles. Material: foliage.ts → treeMaterial. */
 /** Session 20 – HQ snow pine (Ando Prime): bark-photo trunk, 10 whorls of drooping needle-branch cards (alpha, pine atlas of
  *  foliage.pineMaterial), a hanging side card per branch for depth, and snow sheets lying on the branches. ~700 triangles.
  *  `lod` = far twin for the same material: four plain cone tiers, green below / snow on top. Height 11 (like pineGeometry). */
@@ -322,7 +363,14 @@ export function snowPineGeometry(seed: number, quality: number, lod = false): TH
   if (lod) {
     for (let k = 0; k < 4; k++) {
       const f = k / 3, y0 = 1.9 + f * 6.3, rad = lerp(2.7, 0.8, f), h = lerp(3.4, 2.5, f);
-      parts.push(paint(plainUV(flat(new THREE.ConeGeometry(rad, h, 7, 1, true).translate(0, y0 + h / 2, 0))), (x, _y, z, ny) => { const d = Math.hypot(x, z) / rad; return d < 0.74 && ny > 0.1 ? [0.84, 0.89, 0.95] : [0.06 + d * 0.04, 0.17 + d * 0.07, 0.11 + d * 0.02]; }));
+      const skirt = new THREE.ConeGeometry(rad,h,11,2,true);
+      const pos = skirt.attributes.position;
+      for (let j=0; j<pos.count; j++) {
+        const x = pos.getX(j), z = pos.getZ(j), a = Math.atan2(z,x);
+        const spread = 0.91 + 0.09*Math.sin(a*5 + k*1.7);
+        pos.setXYZ(j, x*spread, pos.getY(j) - 0.21*Math.hypot(x,z)*spread, z*spread);
+      }
+      parts.push(paint(plainUV(smooth(skirt.translate(0, y0 + h / 2, 0))), (x, _y, z, ny) => { const d = Math.hypot(x, z) / rad; return d < 0.74 && ny > 0.1 ? [0.84, 0.89, 0.95] : [0.06 + d * 0.04, 0.17 + d * 0.07, 0.11 + d * 0.02]; }));
     }
     return merge(parts);
   }
@@ -394,8 +442,9 @@ export function emergentTree(height: number, random: () => number) {
       const n = n3(dx*2+x, dy*1.8+y, dz*2+z) - 0.5;
       const r = size * (1 + n*0.66);
       p.setXYZ(i, x+dx*r, y + size*(dy*(dy < 0 ? 0.25 : 0.49)+0.32*n+0.12*dx), z+dz*r*0.87);
+      const up = dy*1.28+0.43, len = Math.hypot(dx,up,dz);
+      g.attributes.normal.setXYZ(i,dx/len,up/len,dz/len);
     }
-    g.computeVertexNormals();
     parts.push(paint(g, (px,py,pz) => {
       const light = sstep(-0.27,0.48,(py-y)/size) * (0.56+0.53*vn(px*0.13,pz*0.13));
       return [0.017 + light*(0.057+tint*0.082), 0.052 + light*(0.17+tint*0.106), 0.023 + light*0.041];
@@ -451,7 +500,8 @@ export function jungleTreeGeometry(seed: number, quality: number, lod = false): 
   lobes.push({ c: [top[0], top[1] + 3.2, top[2]], r: 3.6 }, { c: [top[0] + 1.2, top[1] + 1.4, top[2] - 1.0], r: 3.0 });
   const hue = r();
   const lobe = (cx: number, cy: number, cz: number, rad: number, detail: number, sy: number, tint: number, core: boolean) => {
-    const g = new THREE.IcosahedronGeometry(1, detail); const p = g.attributes.position as THREE.BufferAttribute, nrm = g.attributes.normal as THREE.BufferAttribute; const col = new Float32Array(p.count * 3);
+    const g = new THREE.SphereGeometry(1, detail ? 9 : 7, detail ? 5 : 4);
+    const p = g.attributes.position, nrm = g.attributes.normal; const col = new Float32Array(p.count * 3);
     for (let i = 0; i < p.count; i++) {
       const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
       const n = 0.62 + n3(x * 1.7 + cx, y * 1.7 + cy, z * 1.7 + cz) * 0.84, under = y < 0 ? 0.5 : 1;
@@ -476,10 +526,10 @@ export function jungleTreeGeometry(seed: number, quality: number, lod = false): 
       cP.push(cx + (ax * a + vx * b) * size, cy + (ay * a + vy * b) * size, cz + (az * a + vz * b) * size); cN.push(nx, ny, nz); cU.push(uu, vv); cC.push(cr, cg, cb);
     }
   };
-  const nCards = lod ? 0 : quality >= 2 ? 16 : quality === 1 ? 11 : 7;
+  const nCards = lod ? 3 : quality >= 2 ? 22 : quality === 1 ? 15 : 9;
   for (const l of lobes) {
     const sy = 0.66 + r() * 0.2, tint = r();
-    parts.push(lod ? lobe(l.c[0], l.c[1], l.c[2], l.r * 1.12, 0, sy, tint, false) : lobe(l.c[0], l.c[1], l.c[2], l.r * 0.8, 0, sy, tint, true));
+    parts.push(lobe(...l.c, l.r * (lod ? 1.04 : 0.88), lod ? 0 : 1, sy, tint, !lod));
     for (let k = 0; k < nCards; k++) {
       const th = r() * TAU, dy = -0.35 + r() * 1.35, hr = Math.sqrt(Math.max(0.05, 1 - Math.min(1, dy * dy))), dx = Math.cos(th) * hr, dz = Math.sin(th) * hr, dl = Math.hypot(dx, dy, dz);
       const rr = l.r * (0.72 + r() * 0.4);
@@ -528,6 +578,8 @@ export function fanCrown(seed: number, segments: number, low = false) {
   g.computeVertexNormals();
   return g;
 }
+
+export const hasFanPalms = (theme: string) => theme === 'jungle' || theme === 'aquilaris';
 
 /** A second, intermediate canopy between the large jungle trees and ferns. */
 export function fanPalmGeometry(seed: number, lod = false) {

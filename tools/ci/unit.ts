@@ -2,17 +2,25 @@
 // Env: ONLY=<substring> runs only the tests whose name contains it.
 import * as THREE from 'three';
 import { Chassis } from '../../src/game/softBody';
-import { turnGuides } from '../../src/game/turnGuides';
-import { bedHeight, canScatter, gritTile } from '../../src/game/roadBed';
+import { rebound } from '../../src/game/physics';
+import { galleryGuides, turnGuides } from '../../src/game/turnGuides';
+import { bedHeight, canScatter, forkSoil, gritTile } from '../../src/game/roadBed';
+import { DustFront } from '../../src/game/dustFront';
 import { computeTexture } from '../../src/game/texCore';
+import { packedPhotoKey, registerPbr } from '../../src/game/pbrTex';
+import { photoDetailSuffix } from '../../src/game/photoTex';
 import { starAtlas } from '../../src/game/sky';
-import { emergentTree, fanPalmGeometry, outcropGeometry } from '../../src/game/decorGeo';
+import { asteroidGeometry, emergentTree, fanPalmGeometry, hasFanPalms, jungleTreeGeometry, mesaGeometry, outcropGeometry } from '../../src/game/decorGeo';
 import { softSkin } from '../../src/game/softSkin';
 import { pilotMotion } from '../../src/game/pilotMotion';
-import { RotorClock } from '../../src/game/rotor';
+import { FlapServos, RotorClock, shaftAdvance, spinnerMap, servoTarget, SPINNER_LOOKS } from '../../src/game/rotor';
 import { seatCamera } from '../../src/game/playerView';
 import { DIFFICULTIES, PILOTS, PODS, STAT_KEYS, THEMES, TRACKS, type PodDef, type StatKey } from '../../src/game/data';
 import { makeTerrainField, terrainLeafMaker } from '../../src/game/terrain';
+import { detailKindForTheme, detailNormalTexture, surfaceTileKey } from '../../src/game/textures';
+import { isSurfaceTile } from '../../src/game/texStore';
+import { impactSection } from '../../src/game/impacts';
+import { depotGeometry, lunarSites } from '../../src/game/lunarWorks';
 import { engineHeat, envLabel, METHANE, resolveEnvironment, weatherOptionsFor, type TimeOfDay, type WeatherKind } from '../../src/game/environment';
 import { clipOutside } from '../../src/game/meshClip';
 import { SnowField, SNOW_CLEAR_PIECE, SNOW_CLEAR_ROCK, SNOW_FLOOR, SNOW_LEAD, SNOW_MAX, SNOW_MIN, TRENCH_VMAX } from '../../src/game/snowField';
@@ -49,16 +57,19 @@ import { SandField, SAND_DEPTH, SAND_RIM, SAND_SNAP, sandFromTracks, sandGrid, s
 import { LavaField, LAVA_HEIGHT } from '../../src/game/lavaField';
 import { bankPressure, SeaState } from '../../src/game/seaState';
 import { capillaryTile, crustTile } from '../../src/game/liquidDetail';
-import { liquidPlane } from '../../src/game/waterDeck';
+import { buildWaterDeck, liquidPlane } from '../../src/game/waterDeck';
 import { sandPressure } from '../../src/game/groundTracks';
 import { WakeLayer, WaveField, FOAM_LIFE, WAVE_DEPTH, WAVE_RANGE, WAVE_RIM, WAVE_SPEED, foamAfter, waveRim } from '../../src/game/waterField';
 import { ambientCount, snowFlakes, SNOW_CAP, SNOW_SIZE, Particles, DISC, PUFF, STREAK, MINE_MOTES, MOON_DUST_ROOM, MOON_WAKE_REACH, WHIRL_K, WHIRL_R, WHIRL_W, dustShade, mineMotes, moonDustRoom, moonWakeFar, readStyle, whirlOffset, whirlStyle } from '../../src/game/particles';
 import { DRIFT_GROUND, DRIFT_SNOW, DRIFT_TINT, STRATA } from '../../src/game/terrainMaterial';
 import { surfaceMaterial } from '../../src/game/materials';
 import { flyerGeometry, flyerPlan, flyerTotal, FLYERS_BEFORE } from '../../src/game/flyerGeo';
+import { laneDistance, lanePose } from '../../src/game/flightLanes';
 import { addFlyers, flyerSpots } from '../../src/game/flyers';
 import * as GPU3 from 'three/webgpu';
 import { setupSunShadow, CSM_FAR, CSM_SPLIT, SH_BACK, SH_BOX } from '../../src/game/sunShadow';
+import { RaceLights } from '../../src/game/raceLights';
+import { visorTile } from '../../src/game/visor';
 
 let failed = 0, passed = 0;
 const ONLY = process.env.ONLY;
@@ -303,6 +314,29 @@ test('airfoils: thin tip, thicker root and unchanged structural housings', () =>
   ok(Math.abs(box.boundingBox!.max.z - 0.21) < 1e-5, 'load bearing duct narrowed');
   fin.dispose(); box.dispose();
 });
+test('exhaust: far jets keep a separate radial footprint per live nozzle without scaling the binder', () => {
+  for (const def of PODS) {
+    const a = assembleRival(def, 14, PILOTS.find(q => q.id === def.pilotId)!.head, def.colors);
+    const { position, aLiv: tag, uv } = a.far.glow.attributes;
+    const rims = new Set<number>(), tips = new Set<number>();
+    for (let j = 0; j < position.count; j++) {
+      const id = tag.getX(j), dx = tag.getY(j), dy = tag.getZ(j);
+      if (!id) {
+        ok(dx === 0 && dy === 0, `${def.id}: coupling or intake would expand`);
+        continue;
+      }
+      const engine = a.layout.engines[id - 1];
+      ok(!!engine, `${def.id}: invalid nozzle id ${id}`);
+      ok(Math.hypot(position.getX(j) - dx - engine.x, position.getY(j) - dy - engine.y) < 1e-5,
+        `${def.id}: exhaust ${id} no longer centred on its own nozzle`);
+      if (uv.getY(j) === 0 && Math.hypot(dx,dy) > 0.1) rims.add(id);
+      if (uv.getY(j) === 1 && Math.hypot(dx,dy) < 1e-5) tips.add(id);
+    }
+    eq([rims.size, tips.size], [a.layout.engines.length, a.layout.engines.length], `${def.id}: active jets`);
+    a.owned.forEach(g => g.dispose());
+  }
+});
+
 test('exhaust: world position and jet axis follow both stacked banks through pitch, roll and LOD changes', () => {
   const def = podById('bomquad');
   for (const a of [assembleHero(def, 28, 'dome'), assembleRival(def, 14, 'dome', def.colors)]) {
@@ -882,6 +916,12 @@ test('Treffermarke: a ring segment that has broken off gets no mark (Lyss Halo-9
   ok(!(r > 1.6 && ang > 0.19 && ang < 0.94), `arc gone: the mark is still on it (${r.toFixed(2)} m, ${(ang * 57.3).toFixed(0)}° from the top)`);
 });
 
+test('structure: the front absorbs speed without erasing tangential motion', () => {
+  const p=pod({ yaw: 0 }); p.vel.set(4,1,130);
+  rebound(p,0,-1,130,0.5);
+  ok(p.vel.z < 0 && p.vel.z > -8); eq(p.vel.x,4); eq(p.vel.y,1);
+  rebound(p,-1,0,4,0.5); near(p.vel.x,-2);
+});
 test('structure: a local shock is elastic below yield; only the struck bank takes a permanent set', () => {
   const def = byId('codex');
   const simulate = (damage: number, fps: number) => {
@@ -926,6 +966,66 @@ test('structure: steering moves both hands and the head of every pilot, but neve
     ok(!changed.has(0) && changed.has(2) && changed.has(5) && changed.has(8), `${def.id}: ${[...changed]}`);
     a.owned.forEach(g => g.dispose());
   }
+});
+test('servos: steering reverses smoothly, braking opens both banks and discharge follows elapsed time', () => {
+  for (const hz of [30, 60, 144]) {
+    const servo = new FlapServos();
+    for (let k = 1; k <= hz; k++) servo.step(k/hz, 1, 0, 0);
+    const open = servo.angle(-1);
+    ok(open > 0.61 && open < 0.62 && !servo.angle(1), 'only the inside bank steers');
+    servo.step(1, -1, 0, 0);
+    eq(servo.angle(-1), open, 'an extra render without time cannot move a flap');
+    for (let k = 1; k <= hz/2; k++) servo.step(1 + k/hz, -1, 0, 0);
+    ok(Math.abs(servo.angle(-1) - open*Math.exp(-4)) < 1e-8 && servo.angle(1) > 0.59, 'residual or reversal');
+    for (let k = 1; k <= hz/2; k++) servo.step(1.5 + k/hz, 0, 0, 1);
+    ok(servo.angle(-1) > 1.04 && servo.angle(1) > 1.04, 'airbrake must open both banks');
+    for (let k = 1; k <= hz/2; k++) servo.step(2 + k/hz, 0, 1, 0);
+    ok(Math.abs(servo.angle(1) - 1.05*0.82) < 0.001, 'normal brake must not be a full airbrake');
+  }
+});
+test('servos: near rivals keep both steering hinges and the extra brake leaves inside their shared hull draw', () => {
+  const kit = { ...NO_KIT, tune: { ...NO_KIT.tune, airbrake: 2 } };
+  for (const id of ['gpt01', 'nautil', 'bomquad', 'manta']) {
+    const def = podById(id);
+    const a = assembleRival(def, 28, headOf(def), def.colors, undefined, kit);
+    for (const bank of a.banks) {
+      const hull = bank.buckets.get('hull')!;
+      const hinges = hull.getAttribute('aFlap');
+      ok(hinges && hinges.count === hull.attributes.position.count, `${id}: missing hinge data`);
+      let tagged = 0, moving = 0, secondary = 0;
+      for (let i = 0; i < hinges.count; i++) {
+        const gain = hinges.getZ(i);
+        if (!gain) continue;
+        tagged++;
+        if (Math.abs(gain) > 1) secondary++;
+        const dz = hull.attributes.position.getZ(i) - hinges.getY(i);
+        if (dz < -0.1) {
+          const dx = hull.attributes.position.getX(i) - hinges.getX(i);
+          const turn = servoTarget(bank.side, -bank.side, 0) * gain;
+          ok((dx * (Math.cos(turn) - 1) + dz * Math.sin(turn)) * gain < 0, `${id}: inverted leaf`);
+          moving++;
+        }
+      }
+      ok(moving > 0 && secondary > 0 && tagged < hinges.count, `${id}: only flap vertices must move`);
+    }
+    const cabin = a.cockpit.get('hull')!.getAttribute('aFlap');
+    ok(cabin && cabin.array.every(n => n === 0), `${id}: moving cockpit`);
+    a.owned.forEach(g => g.dispose());
+  }
+});
+test('rotors: blade advance cannot alias backwards, spinner finishes persist and steering is differential', () => {
+  for (const n of [5,12,24,32]) for (const speed of [0.01,1.4,3]) {
+    const delta = shaftAdvance(speed,1,n); ok(delta>0 && delta<Math.PI/n, 'reverse alias');
+  }
+  ok(servoTarget(-1,1,0) > servoTarget(1,1,0));
+  eq(servoTarget(1,-1,1),1); eq(servoTarget(-1,-1,1),1);
+  const hashes = new Set<number>(), base = defaultProfile().custom.gpt01;
+  for (let i=1; i<SPINNER_LOOKS.length; i++) {
+    const t=spinnerMap(i); const data=t.image.data as Uint8Array;
+    hashes.add(data.reduce((h,k)=>Math.imul(h^k,16777619),0)); t.dispose();
+    eq(sanitizeCustom({...base,kit:{fins:0,intake:0,nozzle:0,canopy:0,spinner:i}},base).kit?.spinner,i);
+  }
+  eq(hashes.size,SPINNER_LOOKS.length-1);
 });
 test('structure: the spinner does not jump backwards when lifting off late in a race', () => {
   const clk = new RotorClock(); clk.step(1001, 1, 0); const a = clk.step(1001.02, 1, 0);
@@ -1085,20 +1185,70 @@ test('curve lights: both directions face approaching traffic, outside the racing
     const td = trackOf(def.id), signs = turnGuides(td, () => true);
     ok(signs.some(p => p.path === 0), `${def.id}: no guides on the main course`);
     const last = new Map<number, number>();
+    const open = td.main.samples.filter(q => q.lake);
+    if (open.length) ok(signs.filter(q => q.path === 0 && td.main.samples[q.idx].lake).length >= 2, `${def.id}: unmarked open passage`);
     for (const p of signs) {
       const s = td.paths[p.path].samples[p.idx];
       directions.add(p.turn);
-      ok(p.turn * s.curv > 0, `${def.id}: chevrons point the wrong way`);
+      if (p.turn) ok(p.turn * s.curv > 0 && p.side === -p.turn, `${def.id}: chevrons point the wrong way`);
+      else ok(s.lake && Math.abs(s.curv) < 0.002, `${def.id}: straight marker on a sharp bend`);
       ok(Math.sin(p.yaw) * s.tx + Math.cos(p.yaw) * s.tz < -0.52, 'board faces away');
       ok(Math.cos(p.yaw) * s.rx - Math.sin(p.yaw) * s.rz > 0.52, 'face has mirrored horizontal axis');
-      ok(((p.x-s.x)*s.rx + (p.z-s.z)*s.rz)*p.turn <= -s.hw-4.5, 'board over the lane');
-      ok(!(s.openL || s.openR || s.roof || s.zeroG || s.gap || s.ramp || s.lake || s.underpass), 'board in a protected area');
+      ok(((p.x-s.x)*s.rx + (p.z-s.z)*s.rz)*p.side >= s.hw+8, 'board over the lane');
+      ok(!(s.openL || s.openR || s.roof || s.zeroG || s.gap || s.ramp || s.bridge || s.underpass), 'board in a protected area');
       ok(p.idx - (last.get(p.path) ?? -100) >= 17, 'guides too close together');
       last.set(p.path,p.idx);
     }
   }
-  eq(directions.size, 2);
+  eq([...directions].sort(), [-1,0,1]);
   eq(turnGuides(trackOf('boonta'), () => false).length, 0, 'blocked by neighbouring route');
+});
+
+test('surface cache: different generators cannot alias, partial and incompatible tile entries miss', () => {
+  const ids = ['aggregate', 'capillary', 'basalt', 'grit', 'beach', 'lava', 'regolith'] as const;
+  const keys = ids.map(id => surfaceTileKey(id));
+  eq(new Set(keys).size, ids.length);
+  eq(keys[0], surfaceTileKey('aggregate'));
+  ok(keys.every(k => k.length < 80 && k.startsWith('tile:')));
+  const tile = new Uint8Array(512*512*4);
+  ok(isSurfaceTile(tile));
+  for (const broken of [null, tile.subarray(1), new Uint8ClampedArray(tile.buffer), { map: tile }]) {
+    ok(!isSurfaceTile(broken), 'invalid cached surface accepted');
+  }
+});
+
+test('surface cache: macro noise and cloud layers validate their own sizes and keys', () => {
+  const small = new Uint8Array(256 * 256 * 4), large = new Uint8Array(512 * 512 * 4);
+  ok(isSurfaceTile(small, 256), 'the 256 px terrain noise is regenerated on every page load');
+  ok(!isSurfaceTile(small, 512) && !isSurfaceTile(large, 256), 'mixed sky and terrain resolutions');
+  ok(!isSurfaceTile(small.subarray(1), 256), 'partial macro texture accepted');
+  const keys = (['cloud', 'macro', 'capillary', 'grit'] as const).map(k => surfaceTileKey(k));
+  eq(new Set(keys).size, 4);
+  ok(keys[0].includes(':512:') && keys[1].includes(':256:'), 'missing size in atlas identity');
+});
+
+test('packed photos: a baked detail layer cannot alias a raw tile or a different image or strength', () => {
+  const sources = new Map<string, string>();
+  eq(photoDetailSuffix('sand', sources), '', 'missing detail must use the procedural key');
+  sources.set('rock', 'version1');
+  const a = photoDetailSuffix('rock', sources);
+  ok(a && a !== photoDetailSuffix('basalt', sources), 'same photo, different strength');
+  sources.set('rock', 'version2');
+  ok(a !== photoDetailSuffix('rock', sources), 'image change left the old key valid');
+  eq(photoDetailSuffix('ice', sources), '', 'unrelated surfaces must keep their key');
+});
+test('packed photos: keys distinguish image revisions, grades and output sizes without retaining embedded URLs', () => {
+  const palette = ['#012345', '#456789', '#abcdef'];
+  const photo = { c: 'A'.repeat(4096), n: 'n', p: 'p' };
+  registerPbr({ fixture: photo });
+  const k = packedPhotoKey('fixture', 1024, palette)!;
+  ok(k.length < 128);
+  eq(k, packedPhotoKey('fixture', 2048, palette));
+  ok(k !== packedPhotoKey('fixture', 512, palette));
+  ok(k !== packedPhotoKey('fixture', 1024, palette, 0));
+  ok(k !== packedPhotoKey('fixture', 1024, [...palette].reverse()));
+  registerPbr({ fixture: { ...photo, c: 'B' + photo.c.slice(1) } });
+  ok(k !== packedPhotoKey('fixture', 1024, palette));
 });
 
 test('night sky: sparse subpixel stars, continuous mip filtering and a bounded shared atlas', () => {
@@ -1138,6 +1288,13 @@ test('night materials: Oovo wall light is confined to service strips, not glowin
   ok(lit > 120 && activeRows < 24, `${lit} lights across ${activeRows} rows`);
 });
 
+test('geology: the entire mesa skirt stays in its placement footprint at every quality', () => {
+  for (const seed of [3,8]) for (const sides of [30,48]) {
+    const g = mesaGeometry(seed, sides), p = g.getAttribute('position');
+    for (let i=0; i<p.count; i++) ok(Math.hypot(p.getX(i), p.getZ(i)) <= g.userData.footprint, 'mesa overhang');
+    g.dispose();
+  }
+});
 test('geology: each world has rooted, distinct rock beds with matching distant silhouettes', () => {
   const silhouettes = new Set<string>();
   for (const theme of Object.keys(THEMES)) {
@@ -1188,6 +1345,21 @@ test('groves: giant trees have layered crowns inside their reserved footprint wi
     tree.dispose();
   }
 });
+test('groves: tropical palms are absent on Malastare; canopy detail preserves smooth edges and far silhouette', () => {
+  eq(Object.keys(THEMES).filter(hasFanPalms).sort(), ['aquilaris','jungle']);
+  for (const seed of [5,13,62]) {
+    const near = jungleTreeGeometry(seed,2), far = jungleTreeGeometry(seed,2,true);
+    near.computeBoundingBox(); far.computeBoundingBox();
+    ok(Math.abs(near.boundingBox!.max.y-far.boundingBox!.max.y) < 5, 'abrupt height change');
+    ok(near.attributes.position.count < 9000 && far.attributes.position.count < 2700, 'unbounded canopy');
+    ok(far.attributes.position.count > 1200, 'low resolution canopy');
+    for (const g of [near,far]) {
+      const n = g.attributes.normal;
+      for (let i=0;i<n.count;i+=17) ok(Math.abs(Math.hypot(n.getX(i),n.getY(i),n.getZ(i))-1)<0.002, 'invalid leaf normal');
+      g.dispose();
+    }
+  }
+});
 test('groves: folded palm crowns and their distance twins stay rooted, bounded and deterministic', () => {
   for (const seed of [83, 139]) {
     const tree = fanPalmGeometry(seed), twin = fanPalmGeometry(seed,true), copy = fanPalmGeometry(seed);
@@ -1227,6 +1399,23 @@ test('road bed: bounded relief and debris stop at protected course features and 
     eq(bedHeight(natural,123.45,j,j%2 ? -24 : 24),0,'edge moved');
   }
   ok(hi <= 0.06 && lo >= -0.18 && hi-lo > 0.14, `bed range ${lo}..${hi}`);
+});
+test('road bed: short washed ridges break up the long camber within the hover clearance', () => {
+  const s = { ...trackOf('boonta').main.samples[200], hw: 30, s: 156, surf: SURF.soil };
+  const h = (z: number) => bedHeight(s, 123.45, z, 7);
+  let energy = 0;
+  for (let i=0; i<800; i++) {
+    const v = h(i), curvature = h(i-2) + h(i+2) - 2*v;
+    ok(v >= -0.18 && v <= 0.06 && Math.abs(h(i+1)-v) < 0.14, `unsafe step at ${i}: ${v}`);
+    energy += curvature*curvature;
+  }
+  ok(Math.sqrt(energy/800) > 0.03, 'no relief between the long undulations');
+  ok(canScatter({ ...s, surf: SURF.dunes }), 'no loose chips on dry dune flanks');
+  ok(!canScatter({ ...s, s: 800 }), 'debris on a repair strip');
+  for (const surf of [SURF.dunes, SURF.beach, SURF.ash, SURF.sand, SURF.regolith]) {
+    const ground = { ...s, surf };
+    for (let i=0; i<1000; i++) ok(bedHeight(ground, i*1.44, -i, 4) > -0.14, 'stripe below deck');
+  }
 });
 test('road bed: granular relief tile wraps without a slope seam or DC tilt', () => {
   const n = 256, bytes = gritTile(n);
@@ -2045,6 +2234,142 @@ test('layout: the road never folds over itself – on every track the half width
 // The terrain material blends rock in where the ground is steep. It read the vertex normal alone – a central difference, flat at the
 // foot and at the rim of a low cliff – so steep faces ran out into sand at such corners: a row of rock teeth along every low cliff
 // (seen on Boonta). Now every vertex carries the slope of the steepest face that meets in it (attribute aSplat, w).
+test('lunar: stations and wrecks fit their reservations, clear all roads and skip other planets', () => {
+  for (const id of ['oovo', 'executioner', 'frost']) {
+    const td = trackOf(id);
+    const sites = lunarSites(td, () => 0, () => true, []);
+    if (id === 'frost') { eq(sites.length, 0); continue; }
+    ok(sites.filter(s => s.station).length >= 3 && sites.filter(s => !s.station).length >= 4, `${id}: empty landscape`);
+    eq(lunarSites(td, () => 0, () => false, []).length, 0, 'rejected site was placed');
+    eq(lunarSites(td, () => 0, () => true, [{ x: 0, z: 0, r: 1e6 }]).length, 0, 'site overlaps another asset');
+    for (const [i, site] of sites.entries()) {
+      ok(sites.slice(0,i).every(p => Math.hypot(site.x-p.x,site.z-p.z) > site.r+p.r));
+      for (const path of td.paths) for (const p of path.samples) {
+        ok(Math.hypot(site.x-p.x, site.z-p.z) > p.hw+site.r+5, `${id} site ${i} over path ${path.id}`);
+      }
+    }
+    for (const station of [true, false]) {
+      const radius = sites.find(s => s.station === station)!.r;
+      for (const g of depotGeometry(station)) {
+        const p = g.attributes.position;
+        ok(p.count < 24000, 'site exceeds budget');
+        for (let i=0; i<p.count; i++) ok(Math.hypot(p.getX(i),p.getZ(i)) < radius, `asset outside footprint ${radius}`);
+        g.dispose();
+      }
+    }
+  }
+});
+test('lunar: a terraced crater has a deep centre, raised lip, tapering apron and no height step outside it', () => {
+  const profile = (t: number) => impactSection(t, 0);
+  ok(profile(0) < -0.19 && profile(1) > 0.08 && profile(1.25) > profile(1.5));
+  ok(impactSection(0, 1) > profile(0) && impactSection(0, 1) < 0, 'central uplift in large pits');
+  eq(profile(1.68), 0);
+  for (let i = 1; i <= 180; i++) ok(Math.abs(profile(i/100)-profile((i-1)/100)) < 0.02, `height jump at ${i}`);
+});
+test('lunar: regolith gets a separate pitted relief, not the industrial or gravel normal map', () => {
+  const kind = detailKindForTheme('oovo');
+  eq(kind, 'regolith');
+  const tile = detailNormalTexture(kind);
+  ok(tile.generateMipmaps && tile === detailNormalTexture(kind), 'regolith should be filtered and reused');
+  const d = tile.image.data as Uint8Array;
+  let pits = 0, rims = 0;
+  for (let i=3; i<d.length; i+=4) { if (d[i]<78) pits++; if (d[i]>175) rims++; }
+  ok(pits>500 && pits<d.length/30 && rims>500, `pits ${pits}, rims ${rims}`);
+});
+test('terrain: the last Dunepass gallery has visible depth cues and clear steering width', () => {
+  const td = trackOf('dunepass');
+  const path = td.paths.find(p => p.alt === 'mine')!;
+  const frames = galleryGuides(td.def.theme, path);
+  const first = path.samples.findIndex(s => s.roof > 0);
+  eq(frames[0].idx, first, 'lights should begin at the opening');
+  ok(frames.length >= 6 && frames[frames.length - 1].idx >= first + 64, 'no depth beyond the arch');
+  let boards = 0;
+  for (const { idx, offset, board } of frames) {
+    const s = path.samples[idx];
+    ok(s.roof > 0 && s.tun === 3 && !s.openL && !s.openR && offset > s.hw + 0.5, `pillar in the lane at ${idx}`);
+    if (!board) continue;
+    boards++;
+    const q = path.samples[board.idx];
+    ok(q.curv * board.side < 0, 'arrow points away from the bend');
+    for (const edge of [-1, 1]) {
+      const x = board.x + edge * Math.cos(board.yaw) * board.width / 2;
+      const z = board.z - edge * Math.sin(board.yaw) * board.width / 2;
+      for (let k = -3; k <= 3; k++) {
+        const kq = path.samples[board.idx+k];
+        const lat = ((x-kq.x)*kq.rx + (z-kq.z)*kq.rz) * board.side;
+        ok(lat > kq.hw + 0.21, `board crosses shoulder at ${board.idx}, width ${lat}`);
+      }
+    }
+  }
+  ok(boards >= 2, 'the bend looks like a closed head wall');
+  eq(galleryGuides(td.def.theme, td.main).length, 0);
+  eq(galleryGuides('prison', path).length, 0);
+});
+
+test('terrain: the last Dunepass fork carries sand continuously over the bank into the mine', () => {
+  const { main, paths } = trackOf('dunepass');
+  const branch = paths.find(p => p.alt === 'mine')!;
+  const s = branch.samples[36];
+  eq(SURFACES[s.surf].id, 'rock');
+  const original = s.y;
+  const samples = Array.from({ length: 105 }, (_, i) => {
+    const lat = s.hw - i * 0.25;
+    return forkSoil(main, branch, 36, s.x + lat * s.rx, s.z + lat * s.rz, s.y - lat * s.bank);
+  });
+  eq(samples[0]?.cover, 1, 'sand lost inside the overlap');
+  eq(samples[104]?.cover, 0, 'sand continued into the gallery');
+  ok(samples.filter(p => p && p.cover > 0.1 && p.cover < 0.9).length >= 15, 'material step too narrow');
+  for (let i = 1; i < samples.length; i++) {
+    const a = samples[i-1]!, b = samples[i]!;
+    ok(b.cover <= a.cover + 1e-5 && a.cover - b.cover < 0.055, `edge coverage jumps at ${i}`);
+    ok(Math.abs(a.y - b.y) < 0.075, `branch ledge at ${i}`);
+  }
+  eq(s.y, original, 'rendering changed the collision path');
+  eq(forkSoil(main, branch, 111, s.x, s.z, s.y), null, 'blend escaped the junction');
+  eq(forkSoil(main, main, 0, s.x, s.z, s.y), null, 'main deck was altered');
+});
+test('terrain: a high bank cannot pull a lower fork above its own driving plane', () => {
+  for (const def of TRACKS) {
+    const { main, paths } = trackOf(def.id);
+    for (const path of paths.slice(1)) for (let j = 0; j < 70; j += 2) {
+      for (const i of [j, path.samples.length - 1 - j]) {
+        const s = path.samples[i];
+        for (const fraction of [-1, -0.5, 0, 0.5, 1]) {
+          const lat = s.hw * fraction, y = s.y - lat*s.bank + (1-fraction*fraction)*0.2;
+          const joint = forkSoil(main, path, i, s.x + s.rx*lat, s.z + s.rz*lat, y);
+          if (joint) ok(joint.y <= y + 1e-6, `${def.id}:${path.id}:${i} raised ${joint.y-y} m`);
+        }
+      }
+    }
+  }
+});
+test('terrain: split gravel and basin masks soften across adjacent leaves without changing heights', () => {
+  // Put an abrupt bank exactly on a tile join. Both leaves must sample the
+  // neighbour, not clamp the filter at the last column of their own mesh.
+  const field = makeTerrainField(trackOf('boonta'), THEMES.desert, 7);
+  field.heightAt = (x, z) => {
+    field.splat.g = x < 0 ? 1 : 0;
+    field.splat.b = 1 - field.splat.g;
+    field.splat.c = 0;
+    return 0.25 * z;
+  };
+  for (const size of [72, 112, 220]) {
+    const leaf = terrainLeafMaker(field, THEMES.desert);
+    const l = leaf(-size, 0, size), r = leaf(0, 0, size);
+    const a = l.attributes.aSplat, b = r.attributes.aSplat;
+    for (let j = 0; j < 17; j++) {
+      const x = 17*j + 16, y = 17*j;
+      eq(a.getX(x), b.getX(y), 'gravel seam');
+      eq(a.getY(x), b.getY(y), 'basin seam');
+      ok(a.getX(x) > 0.04 && a.getX(x) < 0.29, `${size}: gravel ended abruptly: ${a.getX(x)}`);
+      ok(Math.abs(a.getX(x) + a.getY(x) - 1) < 1e-6, 'material coverage was lost');
+      eq([a.getX(x-2),b.getY(y+2)], [1,1], 'undisturbed interiors');
+      eq(r.attributes.position.getY(y), j * size / 64, 'surface height changed');
+    }
+    l.dispose(); r.dispose();
+  }
+});
+
 test('terrain: every face of the terrain mesh is at least as rocky in all three corners as it is steep (no sand teeth on cliffs)', () => {
   const td = trackOf('boonta'), theme = THEMES[td.def.theme], leaf = terrainLeafMaker(makeTerrainField(td, theme, 7), theme);
   const S = td.main.samples; let faces = 0, steep = 0; const bad: string[] = [];
@@ -2403,6 +2728,35 @@ test('alarm: a held boost on the plain deck – the alarm starts at least 0.6 s 
 });
 
 // ---- drops on the lens from spray (2026-11-23, user: „Wasserspritzer auf der Linse auch bei Fahrten über Wasser/Pfützen, wenn es nicht regnet") ----
+test('lens: the visor has scattered, filtered beads and wet trails rather than a periodic screen grid', () => {
+  for (const moving of [false, true]) {
+    const map = visorTile(moving);
+    ok(visorTile(moving) === map && map.generateMipmaps, 'reuse the filtered drop field');
+    eq([map.wrapS, map.wrapT], [THREE.RepeatWrapping, THREE.RepeatWrapping]);
+    const { width, height } = map.image;
+    const data = map.image.data!;
+    const rows = new Float64Array(height), cols = new Float64Array(width);
+    let coverage = 0, tilted = 0;
+    for (let y=0, k=0; y<height; y++) for (let x=0; x<width; x++, k+=4) {
+      const alpha = data[k+2] / 255;
+      if (!alpha) continue;
+      rows[y] += alpha; cols[x] += alpha; coverage += alpha;
+      if (Math.abs(data[k]-128) + Math.abs(data[k+1]-128) > 15) tilted++;
+    }
+    const wet = coverage/(width*height);
+    ok(wet > 0.02 && wet < 0.18 && tilted > 0.36*coverage, `drop coverage/refraction ${wet}, ${tilted}`);
+    // The former grid had a strong peak at 10.8 cycles per viewport height.
+    for (const line of [rows, cols]) for (let period=1; period<=2; period++) {
+      let re = 0, im = 0;
+      for (let i=0; i<line.length; i++) {
+        const phase = i*2*Math.PI*10.8*period*1.2/height;
+        re += line[i]*Math.cos(phase); im += line[i]*Math.sin(phase);
+      }
+      const peak = Math.hypot(re, im)/coverage;
+      ok(peak < 0.2, `regular droplet pattern ${peak}`);
+    }
+  }
+});
 test('lens: every lake but lava (and the frozen lake) throws drops at the lens; solid ground never does', () => {
   const wet = SURFACES.filter(splashes).map(s => s.id).sort();
   eq(wet.join(','), ['methane', 'mirror', 'swamp', 'water'].sort().join(','), 'surfaces that splash –');
@@ -2876,6 +3230,44 @@ test('water: a pod close over a lake presses the water under both engine banks �
   eq(SURFACES.filter(s => splashes(s)).map(s => s.id).sort(), ['methane', 'mirror', 'swamp', 'water'], 'surfaces whose water is pressed:');
 });
 
+test('water: a rival 200 metres ahead drives a travelling wake beyond the near grid', () => {
+  const td = trackOf('aquilaris'), idx = surfStretch(td, SURF.water) + 5;
+  const s = td.main.samples[idx];
+  const resources: { dispose: () => void }[] = [];
+  for (const level of [1, 2]) {
+    const deck = buildWaterDeck(level, resources)!, cam = new GPU3.PerspectiveCamera();
+    cam.position.set(s.x - s.tx*200, s.y+6, s.z-s.tz*200); cam.lookAt(s.x,s.y,s.z);
+    deck.follow(cam);
+    ok(flyWake(new WakeLayer('water', 2), deck.farField, td, 'aurora', idx, 30) > 0, 'no wake on remote grid');
+    deck.settle(1/60);
+    ok(deck.farField.active && !deck.field.active && deck.farField.foam.some(v => v > 0.1), 'missing distant foam');
+  }
+  resources.forEach(d => d.dispose());
+});
+test('water: bow spray follows the blended height and foam, even beyond the near wake', () => {
+  const resources: { dispose(): void }[] = [];
+  const cam = new GPU3.PerspectiveCamera(); // looking along -Z
+  const sample = { height: 0, foam: 0 };
+  for (const level of [1, 2]) {
+    const deck = buildWaterDeck(level, resources)!;
+    deck.follow(cam);
+    deck.field.h.fill(0.1); deck.field.foam.fill(0.8);
+    deck.farField.h.fill(-0.2); deck.farField.foam.fill(0.3);
+    let last = 1;
+    for (let d = 10; d <= 180; d++) {
+      deck.sampleWake(0, -d, d, sample);
+      ok(sample.foam <= last + 1e-6 && (d === 10 || last - sample.foam < 0.06), `popping spray at ${d} m`);
+      const weight = (sample.foam - 0.3) / 0.5;
+      ok(Math.abs(sample.height - (0.3*weight - 0.2)) < 1e-6, 'mixed height and aeration differently');
+      if (d === 10) ok(Math.abs(sample.foam - 0.8) < 1e-6, 'doubled near spray');
+      last = sample.foam;
+    }
+    ok(Math.abs(last - 0.3) < 1e-6, 'lost remote spray');
+    deck.sampleWake(0, -500, 500, sample);
+    eq([sample.height, sample.foam], [0, 0], 'no stale spray outside both windows');
+  }
+  resources.forEach(r => r.dispose());
+});
 test('water: sea and displaced sheet transform the same world-space swell normal into view space', () => {
   const mat = new GPU3.MeshBasicMaterial(), mesh = liquidPlane(1100, 600, mat);
   mesh.position.set(-680, -24.9, 1814); mesh.updateMatrixWorld();
@@ -3160,6 +3552,19 @@ test('zerog: the pod cannot dive through the deck of a tube – held down it set
   }
   for (const id of ['oovo', 'executioner']) { const td = trackOf(id); for (const r of td.zgRocks) for (let t = 0; t <= 60; t += 0.5) { const q = zgRockAt(td, r, t), deck = frameAt(td.main, r.idx, q.x, q.z).groundY; ok(q.y - r.r >= deck + 0.5, `${id}: the boulder at sample ${r.idx} hangs ${(q.y - r.r - deck).toFixed(1)} m above the deck at ${t} s – it must float clear of it`); } }
 });
+test('zerog: every asteroid profile has a distinct silhouette inside its physical radius', () => {
+  const sizes = new Set<string>();
+  for (const shape of new Set(trackOf('oovo').zgRocks.map(r => r.shape))) {
+    const rock = asteroidGeometry(shape), pos = rock.attributes.position;
+    const v = new THREE.Vector3(); let radius = 0;
+    for (let i = 0; i < pos.count; i++) radius = Math.max(radius, v.fromBufferAttribute(pos, i).length());
+    ok(Math.abs(radius - 1) < 1e-5, `profile ${shape} radius ${radius}`);
+    rock.computeBoundingBox();
+    sizes.add(rock.boundingBox!.getSize(v).toArray().map(n => n.toFixed(1)).join('/'));
+    rock.dispose();
+  }
+  eq(sizes.size, 4, 'unique asteroid bounds');
+});
 test('zerog: every tube has a few boulders, 150–200 m apart, drifting slowly and never through the wall', () => {
   for (const id of ['oovo', 'executioner']) {
     const td = trackOf(id), S = td.main.samples; ok(td.zgRocks.length > 0, `${id}: no boulders`);
@@ -3168,11 +3573,14 @@ test('zerog: every tube has a few boulders, 150–200 m apart, drifting slowly a
       ok(rocks.length >= Math.floor((len - 300) / 200) && rocks.length <= Math.ceil(len / 150), `${id} tube ${w} (${len} m): ${rocks.length} boulders`);
       for (let k = 1; k < rocks.length; k++) { const d = (rocks[k].idx - rocks[k - 1].idx) * DS; ok(d >= 150 && d <= 200, `${id} tube ${w}: ${d} m between two boulders – expected 150 … 200`); }
       ok(rocks[0].idx - z.a >= 40 && z.b - rocks[rocks.length - 1].idx >= 40, `${id} tube ${w}: a boulder within 80 m of the tube's end`);
+      ok(rocks.some(r => r.r > 3.2), `${id}: tube ${w} has no large asteroids`);
+      ok(new Set(rocks.map(r => r.shape)).size >= 3, `${id}: repeated asteroid profile`);
       for (const r of rocks) {
-        ok(r.r >= 1.5 && r.r <= 3.2, `${id}: boulder radius ${r.r}`);
+        ok(r.r >= 2.5 && r.r <= 4.6, `${id}: boulder radius ${r.r}`);
         const R = S[r.idx].hw + 1.4; let vmax = 0, prev = zgRockAt(td, r, 0);
         for (let t = 0.25; t <= 60; t += 0.25) {
-          const q = zgRockAt(td, r, t); vmax = Math.max(vmax, Math.hypot(q.lat - prev.lat, q.h - prev.h) / 0.25); prev = q;
+          const q = zgRockAt(td, r, t); vmax = Math.max(vmax, Math.hypot(q.x - prev.x, q.y - prev.y, q.z - prev.z) / 0.25); prev = q;
+          ok(Math.abs(q.along) <= 1.8, 'asteroid left its assigned station');
           ok(Math.hypot(q.lat, q.h) + r.r < R - 0.5, `${id}: the boulder at sample ${r.idx} reaches the tube wall at ${t} s (${Math.hypot(q.lat, q.h).toFixed(1)} m + ${r.r} m of ${R.toFixed(1)} m)`);
           ok(Math.abs(q.y - (frameAt(td.main, r.idx, S[r.idx].x, S[r.idx].z).groundY + ZG_AXIS + q.h)) < 0.5, 'the boulder\'s world height does not match its offset from the axis');
         }
@@ -3301,7 +3709,40 @@ test('shadow: cascades – every piece of ground the player sees up to 690 m lie
   ok(n > 1500, `only ${n} points were tested`);
   eq(bad.length, 0, `${bad.length} of ${n} · ${bad.slice(0, 3).join(' · ')} –`);
 });
-test('shadow: one map – the ground inside the map lies inside its depth range under any sun, in every shadow quality', () => {
+test('shadow: sun filter survives CSM cloning, local pools follow actual nozzles and alternate tunnel lamps', () => {
+  const scene = new GPU3.Scene(), sun = new GPU3.DirectionalLight();
+  const rig = setupSunShadow(sun, 3, false);
+  ok(sun.shadow.radius > 1 && 'filterNode' in sun.shadow.clone(), 'missing stable PCF kernel');
+  const lamps = new GPU3.InstancedMesh(new GPU3.BoxGeometry(), new GPU3.MeshBasicMaterial(), 2);
+  lamps.name = 'vaultLamp';
+  for (let i = 0; i < 2; i++) lamps.setMatrixAt(i, new GPU3.Matrix4().makeTranslation(0, 24, 48+i*24));
+  scene.add(lamps);
+  const pool = new RaceLights(scene);
+  const outlets = [new GPU3.Vector3(-2, 3, 1), new GPU3.Vector3(2, 3, 1)];
+  const racer = { pos: new GPU3.Vector3(0, 3, 0), input: { throttle: 1 }, dead: 0, boostSpool: 1,
+    visual: { exhaustLocal: outlets, engineOut: [false, false], exhaustWorld(i: number, t: number, p: THREE.Vector3, axis: THREE.Vector3) {
+      p.copy(outlets[i]); p.y += t; axis.set(0,0,-1);
+    } } };
+  const pilot = racer as unknown as PodState;
+  pool.quality(3);
+  pool.update(pilot, pilot, 0.5, 1, 0xff9933, 0xff9933);
+  for (const [i, light] of pool.spots.entries()) {
+    ok(light.position.x === outlets[i].x && light.position.y === 3.5 && light.intensity > 0, 'nozzle position');
+    ok(light.castShadow && light.shadow.mapSize.x >= 512, 'no local shadow');
+  }
+  racer.visual.engineOut[1] = true;
+  pool.update(pilot, pilot, 0.6, 1, 0xff9933, 0xff9933);
+  ok(pool.spots[1].intensity === 0 && pool.spots[0].intensity > 0, 'dead drive lighting');
+  racer.pos.z = 60;
+  pool.update(pilot, pilot, 0.7, 1, 0xff9933, 0xff9933);
+  ok(pool.spots.every(l => l.position.y > 22 && l.intensity > 0 && l.target.position.y < 4), 'vault positions');
+  pool.quality(0);
+  ok(pool.spots.every(l => !l.castShadow), 'local shadows stayed on');
+  pool.dispose(); rig.dispose();
+  ok(!scene.children.some(o => o instanceof GPU3.SpotLight));
+  lamps.geometry.dispose(); lamps.material.dispose(); lamps.dispose();
+});
+test('shadow: one map – the ground inside the map lies inside its depth range under any sun, at every shadow quality', () => {
   const bad: string[] = []; let n = 0;
   for (const q of [1, 2, 3]) {
     const scene = new GPU3.Scene(), sun = new GPU3.DirectionalLight(0xffffff, 1); scene.add(sun, sun.target);
@@ -3430,20 +3871,17 @@ test('landing: a normal landing costs nothing – 30 m/s (a ramp jump) and 36 m/
   ok(jumpEv === 1 && fallEv === 1, `every landing still reports itself (dust, sound, shake): ${jumpEv} and ${fallEv} events`);
 });
 
-// ---- flight decor (2026-11-25) ----
-// User, 2026-11-23: "bekannte Modelle so genau wie möglich nachbauen" – Tatooine and the mesas: sail barge, rising spectator boxes as in
-// the Mos Espa arena, light freighter (saucer with a side cockpit); Aquilaris: cloud car (two pods) and freighter; holo billboards on
-// all worlds. User, 2026-11-25: "der Himmel ist teilweise ziemlich voll mit Zeppelinen. Verringere die Anzahl der Flug-Deko um 20 % –
-// ersetze aber sonst wie geplant."
-test('flyers: 20 % fewer than the airships at every detail and track length – and each world gets the kinds that were planned for it', () => {
+// Shared air routes replace the old single-craft orbits and sail barges.
+test('flyers: reduced active traffic, no sails, local models and a hard cap on long tracks', () => {
   for (const scale of [0.4, 1, 1.92, 2.6, 4.16]) { // detail × track length, as `place()` scaled the airships
     const before = Math.floor(FLYERS_BEFORE * scale);
     for (const id of ['desert', 'mesa', 'aquilaris']) {
       const pl = flyerPlan(id, true, scale), sum = Object.values(pl).reduce((a, b) => a + b, 0);
-      ok(sum <= Math.floor(before * 0.8) && sum >= Math.floor(before * 0.8) - 1, `${id} at scale ${scale}: ${sum} flyers, ${before} airships before – expected 20 % fewer (${Math.floor(before * 0.8)})`);
-      eq(flyerTotal(scale), Math.floor(before * 0.8), `flyerTotal(${scale}):`);
-      if (id === 'aquilaris') { ok(pl.cloudCar > 0 && pl.transport > 0 && pl.holo > 0, `${id}: ${JSON.stringify(pl)}`); eq([pl.barge, pl.freighter, pl.box], [0, 0, 0], `${id} has no desert craft:`); }
-      else { ok(pl.barge > 0 && pl.freighter > 0 && pl.box > 0 && pl.holo > 0, `${id}: ${JSON.stringify(pl)}`); eq([pl.cloudCar, pl.transport], [0, 0], `${id} has no Aquilaris craft:`); ok(pl.box <= 8, `${id}: ${pl.box} spectator boxes round the start – at most 8`); }
+      eq(sum, flyerTotal(scale), 'allocation');
+      ok(sum <= 24 && sum <= Math.floor(before*0.44), 'busy sky');
+      ok(!('barge' in pl), 'flying sail barge');
+      if (id === 'aquilaris') { ok(pl.cloudCar > 0 && pl.transport > 0 && pl.holo > 0, `${id}: ${JSON.stringify(pl)}`); eq([pl.freighter, pl.box], [0, 0], `${id} has no desert craft:`); }
+      else { ok(pl.freighter > 0 && pl.box > 0 && pl.holo > 0, `${id}: ${JSON.stringify(pl)}`); eq([pl.cloudCar, pl.transport], [0, 0], `${id} has no Aquilaris craft:`); ok(pl.box <= 8, `${id}: ${pl.box} spectator boxes round the start – at most 8`); }
       ok(pl.holo <= 10, `${id}: ${pl.holo} holo boards – at most 10 a track`);
     }
     for (const id of Object.keys(THEMES)) if (!['desert', 'mesa', 'aquilaris'].includes(id)) {
@@ -3460,7 +3898,7 @@ test('flyers: holo boards hover beside open road on every world, spectator boxes
     const idxDist = (a: number, b: number) => { const d = Math.abs(a - b); return td.main.closed ? Math.min(d, N - d) : d; };
     for (const detail of [0.4, 1, 1.6]) {
       const sp = flyerSpots(td, theme, () => -1e4, detail, 9173 + N, []);
-      const craft = ['barge', 'freighter', 'cloudCar', 'transport'] as const;
+      const craft = ['freighter', 'cloudCar', 'transport'] as const;
       if (process.env.DEBUG && detail === 1) console.log(`  ${tr.id.padEnd(12)} ${theme.id.padEnd(10)} plan ${JSON.stringify(sp.plan)} → boards ${sp.boards.length} at ${sp.boards.map(b => b.i).join(' ')}, boxes ${sp.boxes.length}, craft ${craft.map(k => sp.craft[k]?.length ?? 0).join(' / ')}`);
       // holo boards: on every world, never where the road is roofed, weightless, missing or a ramp – and not where pods come flying
       ok(sp.boards.length >= 2 && sp.boards.length <= 10, `${tr.id} at detail ${detail}: ${sp.boards.length} holo boards (planned ${sp.plan.holo})`);
@@ -3487,14 +3925,23 @@ test('flyers: holo boards hover beside open road on every world, spectator boxes
           ok(!(s.roof > 0) && !s.zeroG && !s.gap && s.ramp === 0, `${tr.id}: spectator box at sample ${b.i} on a roofed, weightless or missing road`);
         }
       } else eq(sp.boxes.length, 0, `${tr.id}: spectator boxes on a world without them:`);
-      // craft: as many as planned, and above every piece of road inside and near their circle (the intro flight passes 20–35 m above the road)
+      // craft: as many as planned, and above every piece of road near each corridor (the intro flight passes 20–35 m above the road)
       for (const kind of craft) {
         const list = sp.craft[kind] ?? []; eq(list.length, sp.plan[kind], `${tr.id} at detail ${detail}: ${kind} –`);
         for (const c of list) {
-          let top = -1e9; for (let i = 0; i < N; i += 3) { const s = S[i]; if (Math.hypot(s.x - c.x, s.z - c.z) < c.r + 120) top = Math.max(top, s.y); }
-          ok(top < -1e8 || c.y - c.bob >= top + 55, `${tr.id}: a ${kind} flies ${(c.y - c.bob - top).toFixed(0)} m above the highest road under its circle`);
-          ok(Math.abs(c.w) * c.r >= 4 && Math.abs(c.w) * c.r <= 40, `${tr.id}: a ${kind} flies at ${(Math.abs(c.w) * c.r).toFixed(0)} m/s`);
+          let top = -1e9;
+          for (const path of td.paths) for (let i=0; i<path.samples.length; i+=3) {
+            const s = path.samples[i];
+            if (laneDistance(c.route,s.x,s.z)<120) top=Math.max(top,s.y);
+          }
+          ok(top < -1e8 || c.y-c.bob >= top+55, `${tr.id}: low ${kind}`);
+          ok(c.speed>=4 && c.speed<=40 && c.route.half>500, `${tr.id}: route speed/length`);
         }
+      }
+      if (theme.decor.includes('flyers' as never)) {
+        const vehicles = craft.flatMap(k=>sp.craft[k] ?? []);
+        const levels = new Set(vehicles.map(c=>c.y));
+        ok(levels.size >= 2 && levels.size <= 4, `${tr.id}: flight levels`);
       }
       if (theme.decor.includes('flyers' as never)) ok(craft.reduce((n, k) => n + (sp.craft[k]?.length ?? 0), 0) > 0, `${tr.id}: no craft in the sky`);
       else eq(craft.reduce((n, k) => n + (sp.craft[k]?.length ?? 0), 0), 0, `${tr.id}: craft in a sky that had no airships:`);
@@ -3503,11 +3950,12 @@ test('flyers: holo boards hover beside open road on every world, spectator boxes
     eq(JSON.stringify(flyerSpots(td, theme, () => -1e4, 1, 9173 + N, [])), JSON.stringify(flyerSpots(td, theme, () => -1e4, 1, 9173 + N, [])), `${tr.id}: two builds differ:`);
     // a table mountain under a craft's circle, higher than the craft flies: the craft flies somewhere else or 30 m above it
     if (theme.decor.includes('flyers' as never)) {
-      const a = flyerSpots(td, theme, () => -1e4, 1, 9173 + N, []), kind = (['barge', 'cloudCar'] as const).find(k => a.craft[k]?.length)!, c0 = a.craft[kind]![0];
-      const rock = { x: c0.x + c0.r, z: c0.z, r: 90, top: c0.y + 40 }, b = flyerSpots(td, theme, () => -1e4, 1, 9173 + N, [], [rock]);
-      ok(Math.abs(Math.hypot(rock.x - c0.x, rock.z - c0.z) - c0.r) < rock.r, `${tr.id}: the test rock does not stand under the first ${kind}`);
-      for (const k of ['barge', 'freighter', 'cloudCar', 'transport'] as const) for (const c of b.craft[k] ?? []) {
-        const crosses = Math.abs(Math.hypot(rock.x - c.x, rock.z - c.z) - c.r) < rock.r + 45;
+      const a = flyerSpots(td, theme, () => -1e4, 1, 9173 + N, []), kind = (['freighter', 'cloudCar'] as const).find(k => a.craft[k]?.length)!, c0 = a.craft[kind]![0];
+      const probe = lanePose(c0.route,0);
+      const rock = { x:probe.x, z:probe.z, r:90, top:c0.y+40 }, b = flyerSpots(td,theme,()=>-1e4,1,9173+N,[],[rock]);
+      ok(laneDistance(c0.route,rock.x,rock.z)<0.01, 'test landmark not on lane');
+      for (const k of ['freighter', 'cloudCar', 'transport'] as const) for (const c of b.craft[k] ?? []) {
+        const crosses = laneDistance(c.route,rock.x,rock.z) < rock.r + 45;
         ok(!crosses || c.y - c.bob >= rock.top + 29.9, `${tr.id}: a ${k} flies through a table mountain (its top ${rock.top.toFixed(0)} m, the craft at ${c.y.toFixed(0)} m)`);
       }
     }
@@ -3519,29 +3967,28 @@ test('flyers: holo boards hover beside open road on every world, spectator boxes
 
 // Movement (2026-11-26): the pictures are stills. What a still cannot show – that a craft flies nose first, leans into its turn and
 // stays at its height, that a box rises and sinks – is read from the matrices `update(t)` writes.
-test('flyers: every craft flies nose first round its circle at its speed and leans into the turn; a spectator box rises and sinks at its place', () => {
+test('flyers: every craft follows its lane nose first and banks on the returning bends; a spectator box rises and sinks at its place', () => {
   const m = new GPU3.Matrix4(), m2 = new GPU3.Matrix4(), e = m.elements, e2 = m2.elements; let craft = 0, boxes = 0;
   for (const id of ['boonta', 'dunepass', 'aquilaris']) {
     const tr = TRACKS.find(t => t.id === id)!, td = trackOf(id), group = new GPU3.Group();
     const fl = addFlyers(td, THEMES[tr.theme], group as never, [], () => -1e4, 1, 9173 + td.N);
     const mesh = (name: string) => group.children.find(c => c.name === name) as unknown as GPU3.InstancedMesh | undefined;
-    for (const kind of ['barge', 'freighter', 'cloudCar', 'transport'] as const) {
+    for (const kind of ['freighter', 'cloudCar', 'transport'] as const) {
       const list = fl.spots.craft[kind] ?? [], im = mesh('flyer:' + kind); if (!list.length) continue;
       ok(!!im && im.count === list.length, `${id}: ${list.length} ${kind} planned, mesh has ${im?.count}`);
-      for (const t of [0, 7.3, 211]) for (let i = 0; i < list.length; i++) {
+      for (const t of [0, 7.3, 28, 41.2, 63, 81, 123, 176.4, 211, 278, 333, 521]) for (let i = 0; i < list.length; i++) {
         const c = list[i], dt = 0.2;
         fl.update(t); im!.getMatrixAt(i, m); fl.update(t + dt); im!.getMatrixAt(i, m2);
         const vx = (e2[12] - e[12]) / dt, vz = (e2[14] - e[14]) / dt, v = Math.hypot(vx, vz), sc = Math.hypot(e[8], e[9], e[10]);
         // nose (+z of the model) along the way it moves
         const nose = (e[8] * vx + e[10] * vz) / (Math.hypot(e[8], e[10]) * v);
         ok(nose > 0.995, `${id}: ${kind} ${i} at ${t} s flies ${(Math.acos(Math.min(1, nose)) * 57.3).toFixed(0)}° off its nose`);
-        ok(Math.abs(v - Math.abs(c.w) * c.r) < 0.03 * v + 0.1, `${id}: ${kind} ${i} moves at ${v.toFixed(1)} m/s, its circle says ${(Math.abs(c.w) * c.r).toFixed(1)} m/s`);
-        // on its circle, at its height
-        ok(Math.abs(Math.hypot(e[12] - c.x, e[14] - c.z) - c.r) < 0.01, `${id}: ${kind} ${i} left its circle`);
-        ok(Math.abs(e[13] - c.y) <= c.bob + 0.01, `${id}: ${kind} ${i} at ${e[13].toFixed(1)} m, its height is ${c.y.toFixed(1)} ± ${c.bob.toFixed(1)} m`);
-        // its top (+y of the model) tips towards the centre of the circle, by a few degrees
-        const ux = e[4] / sc, uy = e[5] / sc, uz = e[6] / sc, inward = (ux * (c.x - e[12]) + uz * (c.z - e[14])) / c.r, lean = Math.acos(Math.min(1, uy));
-        ok(inward > 0 && lean > 0.015 && lean < 0.35, `${id}: ${kind} ${i} leans ${(lean * 57.3).toFixed(1)}° ${inward > 0 ? 'into' : 'out of'} its turn`);
+        ok(Math.abs(v-c.speed)<0.03*v+0.1, `wrong speed: ${v} vs ${c.speed}`);
+        ok(laneDistance(c.route,e[12],e[14])<0.01, `${kind} left the corridor`);
+        ok(Math.abs(e[13]-c.y)<=c.bob+0.01, `${kind} changed level`);
+        const pose = lanePose(c.route,c.offset+c.speed*t);
+        const lean = Math.acos(Math.min(1,e[5]/sc));
+        ok(lean < 0.35 && (pose.bank>0.8 ? lean>0.015 : pose.bank!==0 || lean<0.001), 'unexpected bank');
         ok(Math.abs(sc - c.size) < 1e-3, `${id}: ${kind} ${i} drawn at × ${sc.toFixed(2)}, planned × ${c.size.toFixed(2)}`);
         craft++;
       }
@@ -3561,11 +4008,9 @@ test('flyers: every craft flies nose first round its circle at its speed and lea
   if (process.env.DEBUG) console.log(`   ${craft} craft poses, ${boxes} spectator boxes`);
   ok(craft > 300 && boxes >= 12, `only ${craft} craft poses and ${boxes} boxes were looked at`);
 });
-test('flyers: the models have the shapes they are named after (sail barge, saucer freighter with a side cockpit, twin-pod cloud car, transport, spectator box, holo board)', () => {
+test('flyers: the models have the shapes they are named after (saucer freighter with a side cockpit, twin-pod cloud car, transport, spectator box, holo board)', () => {
   const box = (g: GPU3.BufferGeometry) => { g.computeBoundingBox(); const b = g.boundingBox!; return { x0: b.min.x, x1: b.max.x, y0: b.min.y, y1: b.max.y, z0: b.min.z, z1: b.max.z, w: b.max.x - b.min.x, h: b.max.y - b.min.y, l: b.max.z - b.min.z }; };
-  /** widest extent in x of the vertices inside a slab of y */
-  const widthAt = (g: GPU3.BufferGeometry, y0: number, y1: number) => { const p = g.attributes.position; let lo = 1e9, hi = -1e9; for (let i = 0; i < p.count; i++) { const y = p.getY(i); if (y >= y0 && y <= y1) { lo = Math.min(lo, p.getX(i)); hi = Math.max(hi, p.getX(i)); } } return hi - lo; };
-  for (const kind of ['barge', 'freighter', 'box', 'cloudCar', 'transport', 'holo'] as const) {
+  for (const kind of ['freighter', 'box', 'cloudCar', 'transport', 'holo'] as const) {
     const { body, glow } = flyerGeometry(kind), tris = triCount(body);
     ok(tris > 60 && tris < 9000, `${kind}: ${tris} triangles`); ok(!!body.attributes.color && !!body.attributes.normal, `${kind}: no vertex colours / normals`);
     const p = body.attributes.position; for (let i = 0; i < p.count * 3; i++) if (!Number.isFinite(p.array[i])) throw new Error(`${kind}: a vertex is not a number`);
@@ -3574,9 +4019,6 @@ test('flyers: the models have the shapes they are named after (sail barge, sauce
     { let vol = 0; const P = p.array as Float32Array; for (let t = 0; t < p.count * 3; t += 9) vol += (P[t] * (P[t + 4] * P[t + 8] - P[t + 5] * P[t + 7]) - P[t + 1] * (P[t + 3] * P[t + 8] - P[t + 5] * P[t + 6]) + P[t + 2] * (P[t + 3] * P[t + 7] - P[t + 4] * P[t + 6])) / 6;
       body.computeBoundingBox(); const sz = body.boundingBox!.getSize(new GPU3.Vector3()), share = vol / (sz.x * sz.y * sz.z); ok(share > 0.03, `${kind}: the triangles enclose ${vol.toFixed(1)} m³ (${(share * 100).toFixed(0)} % of the bounding box) – a part is inside out`); }
   }
-  { const g = flyerGeometry('barge').body, b = box(g); // Khetanna: 30 m long, the two sails stand wider than the hull and high above the deck
-    ok(b.l > 28 && b.l < 34, `barge: ${b.l.toFixed(1)} m long`); const hull = widthAt(g, -0.5, 1.5), sails = widthAt(g, 6, 12);
-    ok(hull > 6 && hull < 9, `barge: hull ${hull.toFixed(1)} m wide`); ok(sails > hull * 1.3, `barge: sails ${sails.toFixed(1)} m wide over a hull of ${hull.toFixed(1)} m`); ok(b.y1 > 9, `barge: top at ${b.y1.toFixed(1)} m – the sails stand high above the deck`); }
   { const g = flyerGeometry('freighter').body, b = box(g); // saucer, two mandibles forward, the cockpit on the starboard side
     ok(b.w > 24 && b.w < 32, `freighter: ${b.w.toFixed(1)} m wide`); ok(b.z1 > 1.5 * -b.z0, `freighter: reaches ${b.z1.toFixed(1)} m forward, ${(-b.z0).toFixed(1)} m back – no mandibles`);
     // (nose towards +z, y up: starboard is −x)
@@ -4634,6 +5076,34 @@ const dustRecords = (P: Particles, fn: () => void): DustRec[] => {
   return out;
 };
 const DUST_P = new GPU3.Vector3(10, 2, -5), DUST_V = new GPU3.Vector3(0, 0, 120), DUST_C = new GPU3.Color('#8a8c92');
+test('wind dust: intermittent lifted fronts, bounded at any frame rate, absent in tunnels and on water', () => {
+  const path = trackOf('boonta').main, tiles = path.samples.slice(165,310);
+  const probe = (fps: number, wind: number, surf = SURF.sand, roof = 0) => {
+    // A level reference isolates loft from the slope and bank velocity.
+    const road = { ...path, samples: tiles.map(s => ({ ...s, surf, roof, y: 0, bank: 0, tun: 0, gap: false, lake: false, bridge: false })) };
+    const dust = new DustFront(43), particles = new Particles(1, 0, 1);
+    const dir = new GPU3.Vector3(1,0,0);
+    let inactive = 0;
+    const events = dustRecords(particles, () => {
+      for (let j=0; j<fps*9; j++) {
+        const before = particles.alpha.head;
+        dust.step(1/fps, road, 0, dir, wind, 0.92, particles, DUST_C);
+        if (before === particles.alpha.head) inactive++;
+      }
+    });
+    ok(inactive > 0.67*fps*9, 'constant dust emission');
+    particles.dispose();
+    return events;
+  };
+  const full = probe(60,1);
+  ok(full.length > 15 && full.length < 170, `unexpected amount: ${full.length}`);
+  ok(full.every(q => q.vx > 0 && q.a <= 0.17 && q.s1 > q.s0));
+  ok(full.some(q => q.vy > 1.6) && full.some(q => q.vy < 0.7), 'no height variation');
+  for (const rate of [30,144]) ok(Math.abs(probe(rate,1).length-full.length) <= 3, `rate ${rate}`);
+  eq(probe(60,0).length,0,'still wind');
+  eq(probe(60,1,SURF.sand,8).length,0,'under roof');
+  for (const id of ['road','water','ice','snow','regolith','lavalake']) eq(probe(60,1,SURF[id]).length,0,id);
+});
 test('afterburner: the core fades with pressure and cannot keep firing on a tiny residual', () => {
   const pool = new Particles(1, 0, 1), jet = pool.add, back = new GPU3.Vector3(0, 0, -1);
   const random = Math.random;
@@ -4802,13 +5272,19 @@ test('moon dust: the dust takes the light of the place – grey under the sky, w
   eq(dustShade(true, 3, 0.4, c).toArray().map(v => +v.toFixed(3)), mine.toArray().map(v => +v.toFixed(3)), 'in a mine under a dark sky:');
 });
 
+test('moon dust: Ultra keeps the distant wake visible with the other trails instead of going dark at 260 m', () => {
+  ok(moonWakeFar(300, true, 2) > 0.8, 'invisible dust from distant Ultra opponent');
+  ok(Math.abs(moonWakeFar(340, true, 2) - 0.5) < 1e-9, 'fade should be continuous');
+  eq(moonWakeFar(385, true, 2), 0, 'no opacity outside the particle budget');
+});
+
 test('moon dust: a Gegner\'s wake over regolith is seen from afar – it is thrown out to 260 m from the camera and thins over the last 90 m; off regolith and with shader detail 0 nothing is thrown out there', () => {
-  eq([16, 62, 100, 170].map(d => moonWakeFar(d, true, true)), [1, 1, 1, 1], 'share of the wake that is thrown [16, 62, 100, 170 m]:');
-  ok(Math.abs(moonWakeFar(215, true, true) - 0.5) < 1e-9, `half way through the fade (215 m) ${moonWakeFar(215, true, true)} of the wake is thrown`);
-  eq([MOON_WAKE_REACH, 400].map(d => moonWakeFar(d, true, true)), [0, 0], 'share of the wake that is thrown [260, 400 m]:');
-  for (let d = 0, last = 1; d <= 300; d += 5) { const f = moonWakeFar(d, true, true); if (f > last + 1e-9) { ok(false, `at ${d} m more of the wake is thrown (${f}) than 5 m closer (${last})`); break; } last = f; }
-  // the dust trail and the spray of the other worlds end where they ended; „Niedrig" has the dust trail of before and no room for more
-  eq([moonWakeFar(100, false, true), moonWakeFar(100, true, false)], [0, 0], 'share of the wake at 100 m [off regolith · shader detail 0]:');
+  eq([16, 62, 100, 170].map(d => moonWakeFar(d, true, 1)), [1, 1, 1, 1], 'share of the wake that is thrown [16, 62, 100, 170 m]:');
+  ok(Math.abs(moonWakeFar(215, true, 1) - 0.5) < 1e-9, `half way through the fade (215 m) ${moonWakeFar(215, true, 1)} of the wake is thrown`);
+  eq([MOON_WAKE_REACH, 400].map(d => moonWakeFar(d, true, 1)), [0, 0], 'share of the wake that is thrown [260, 400 m]:');
+  for (let d = 0, last = 1; d <= 300; d += 5) { const f = moonWakeFar(d, true, 1); if (f > last + 1e-9) { ok(false, `at ${d} m more of the wake is thrown (${f}) than 5 m closer (${last})`); break; } last = f; }
+  // At detail 0 regolith uses the plain trail, not the fine moon-dust layer.
+  eq([moonWakeFar(100, false, 1), moonWakeFar(100, true, 0)], [0, 0], 'share of the wake at 100 m [off regolith · shader detail 0]:');
 });
 
 test('moon dust: dust hangs in the air of the mines of Oovo IV – motes of 8–18 cm that barely move, drawn as strokes while the camera flies past them, in the light of the sodium lamps; none outside a mine, in a cave of another world or with shader detail 0', () => {

@@ -1,7 +1,7 @@
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { detailKindForTheme, detailNormalTexture, lavaDetailTexture, macroTexture, type TexSet } from './textures';
-import { deposits, patches } from './groundSampling';
+import { deposits, patches, settleEdge } from './groundSampling';
 import type { WaveLook } from './waterDeck';
 import type { LavaLook } from './lavaDeck';
 import { WIND_DIR, type SeaState } from './seaState';
@@ -135,10 +135,10 @@ export const DRIFT_GROUND = ['sand', 'snow'];
 /** The noise of the veils (0.6 × the slow layer + 0.5 × the fast one) counts as a veil from here … to here – measured on the macro
  *  texture, the sum lies above 0.62 on 30 % of the ground, above 0.67 on 15 % and above 0.73 on 5 %: wisps with a small dense core ·
  *  how much of the ground's colour a full veil replaces. */
-export const DRIFT_EDGE: [number, number] = [0.6, 0.78], DRIFT_TINT = 0.42;
+export const DRIFT_EDGE: [number, number] = [0.6, 0.78], DRIFT_TINT = 0.18;
 /** … and a veil of snow (spindrift over snow, powder and ice): white on white needs more to be seen */
 export const DRIFT_SNOW = 0.78;
-export function driftVeil(wxz: N, dist: N): N {
+export function driftVeil(wxz: N, dist: N, snow = false): N {
   const m = macroTexture(), sh = DRIFT.shift as unknown as N, amt = DRIFT.amount as unknown as N;
   const p1 = wxz.sub(sh), p2 = wxz.sub(sh.mul(1.7));
   // along and across the wind
@@ -149,13 +149,18 @@ export function driftVeil(wxz: N, dist: N): N {
   const fast = texture(m, vec2(a2.mul(1 / 44), c2.add(bend.mul(0.6)).mul(1 / 10)).add(0.37)).g; // a second layer, 11 m × 2.5 m
   const gust = texture(m, vec2(a1.mul(1 / 330), c1.mul(1 / 210)).add(0.11)).g; // patches in which the sand is on the move
   const on = smoothstep(amt.mul(-0.45).add(0.62), amt.mul(-0.45).add(0.82), gust);
-  return smoothstep(DRIFT_EDGE[0], DRIFT_EDGE[1], slow.mul(0.6).add(fast.mul(0.5))).mul(on).mul(amt).mul(ssInv(320.0, 120.0, dist));
+  const density = slow.mul(0.6).add(fast.mul(0.5));
+  // Snow still sweeps the ice. For dust this is only a distant contact trace,
+  // tapering out before the actual moving billows near the cockpit.
+  const cover = snow ? smoothstep(DRIFT_EDGE[0], DRIFT_EDGE[1], density)
+    : smoothstep(0.71, 0.87, density).mul(smoothstep(58, 128, dist)).mul(smoothstep(0.42, 0.72, gust));
+  return cover.mul(on).mul(amt).mul(ssInv(320.0, 120.0, dist));
 }
 
 export interface TerrainMatOpts {
   themeId: string; ground: TexSet; gravel: TexSet; rock: TexSet; basin: TexSet; layers: TerrainLayers;
   strata: StrataDef | null | undefined; cloud: number; bump: boolean; waterY?: number;
-  rockScale?: number; emissive?: string; emissiveIntensity?: number;
+  rockScale?: number; emissive?: string; emissiveIntensity?: number; meanElevation?: number;
   /** Session 20: UV multiplier of the ground layer (mesh UVs tile every 30 m; photo sets need ~11 m) */
   groundScale?: number;
   /** 2026-12-05: glint grains on the loose ground layer (0 = none … 1), see `glintGrains` */
@@ -183,20 +188,22 @@ export function terrainMaterial(o: TerrainMatOpts) {
   const basin = patches(bed.mul(1 / 17.5), 0.68).sample(o.basin);
   const bT = basin.albedo, bNT = basin.normal;
   const ts = o.rockScale ?? 1 / 19;
-  // Smooth continuous bi-planar rock blend (no hard 45° select() mipmap discontinuity!)
-  const wx = nW.x.mul(nW.x), wz = nW.z.mul(nW.z); const invSw = float(1.0).div(wx.add(wz).add(1e-4));
-  const bx = wx.mul(invSw), bz = wz.mul(invSw);
+  // A steep face can share a flat rim vertex. Include a top projection so
+  // horizontal ledges do not go black where both wall weights approach zero.
+  const bx = nW.x.mul(nW.x), bz = nW.z.mul(nW.z), by = nW.y.mul(nW.y);
   const rockWarp = texture(m, wp.xz.add(wp.y.mul(0.571)).mul(1/139)).rg.sub(0.5);
   const uvKx = wp.zy.mul(ts).add(rockWarp.mul(0.57)), uvKz = wp.xy.mul(ts).sub(rockWarp.mul(0.631));
-  const kT = texture(o.rock.map, uvKx).mul(bx).add(texture(o.rock.map, uvKz).mul(bz));
-  const kNT = texture(o.rock.normalMap, uvKx).mul(bx).add(texture(o.rock.normalMap, uvKz).mul(bz));
+  const uvKy = bed.mul(ts).add(rockWarp.mul(0.27));
+  const rockSample = (map: THREE.Texture) => texture(map, uvKx).mul(bx).add(texture(map, uvKz).mul(bz)).add(texture(map, uvKy).mul(by));
+  const kT = rockSample(o.rock.map), kNT = rockSample(o.rock.normalMap);
 
   const dTex = detailNormalTexture(kind);
-  const detMid = texture(dTex, wp.xz.mul(1 / 9.5).add(warp.mul(0.35)));
+  const lunar = kind === 'regolith';
+  const detMid = texture(dTex, wp.xz.mul(lunar ? 1 / 91 : 1 / 9.5).add(warp.mul(lunar ? 0.048 : 0.35)));
   const fineUV = vec2(wp.x.mul(0.83).sub(wp.z.mul(0.558)), wp.x.mul(0.558).add(wp.z.mul(0.83)))
     .mul(1 / 1.93).add(dust.drift.mul(0.31));
   const detFine = texture(dTex, fineUV).bias(0.61);
-  const midF = float(o.bump ? 0.38 : 0).mul(ssInv(182.0, 22.0, dist));
+  const midF = float(o.bump ? (lunar ? 0.88 : 0.38) : 0).mul(ssInv(lunar ? 370 : 182, 22, dist));
   const microF = float(o.bump ? 0.46 : 0).mul(ssInv(48.0, 6.0, dist)).mul(ssInv(0.088,0.016,length(fwidth(fineUV))));
 
   const gC = gT.rgb.mul(mix(float(0.71), float(1.19), mv)).mul(dust.tone);
@@ -205,21 +212,33 @@ export function terrainMaterial(o: TerrainMatOpts) {
   let kC: N = kT.rgb.mul(strataTint(o.strata));
 
   const slope = oneMinus(clamp(nW.y, 0.0, 1.0));
+  const resolved = ssInv(2.4, 0.16, length(fwidth(wp.xz)));
   let ledgeW: N = float(0);
   if (o.layers.ledgeColor && (o.layers.ledgeAmt ?? 0) > 0) {
-    ledgeW = ssInv(0.46, 0.2, slope).mul(smoothstep(0.32, 0.68, kT.a.add(mv.mul(0.25)))).mul(o.layers.ledgeAmt!);
+    const snowline = o.themeId === 'ice' ? smoothstep(-25, 65, wp.y.sub(o.meanElevation ?? 0).add(mv.sub(0.5).mul(34))) : float(0);
+    const crest = kT.a.add(mv.mul(0.2)).add(snowline.mul(0.29));
+    ledgeW = ssInv(0.49, 0.13, slope).mul(smoothstep(0.22, 0.81, crest)).mul(o.layers.ledgeAmt!);
     kC = mix(kC, color(o.layers.ledgeColor).mul(mix(float(0.85), float(1.1), mv)), ledgeW);
   }
-  const wG = smoothstep(0.34, 0.64, sp.x.add(rT.a.sub(gT.a).mul(0.72)).add(dust.bed.mul(0.297)));
-  const wB = smoothstep(0.38, 0.6, sp.y.add(bT.a.sub(0.5).mul(0.28)).add(mv.sub(0.5).mul(0.24))).mul(ssInv(0.2, 0.06, slope));
-  // Only the frozen basin layer, not the snow and rocks sharing this material.
-  if (o.themeId === 'ice') mat.userData.iceMask = step(0.5, wB);
+  const gravelBias = rT.a.sub(gT.a).mul(1.56).add(dust.bed.sub(0.17).mul(0.65));
+  const wG = settleEdge(sp.x.sub(0.055).mul(1.17), gravelBias, resolved);
+  const substrate = mix(gT.a, rT.a, wG);
+  const basinBias = bT.a.sub(substrate).mul(1.25).add(mv.sub(0.5).mul(0.89));
+  const wB = settleEdge(sp.y, basinBias, resolved).mul(ssInv(0.26, 0.035, slope));
   // Rock by steepness. `sp.w` = the slope of the steepest face that meets in the vertex (terrain.ts): a steep face is rock in all its
   // corners, also where the vertex normal is flat (foot and rim of a low cliff) – read from the normal alone, such faces ran out
   // into sand: rock teeth along every low cliff (2026-11-23). The change to the other layers lies on the flat ground beside it.
-  const wK = smoothstep(0.19, 0.35, max(slope, sp.w).add(kT.a.sub(0.5).mul(0.22)).add(mv.sub(0.5).mul(0.1)));
+  const stoneBias = kT.a.sub(mix(substrate, bT.a, wB)).mul(1.17).add(rockWarp.x.mul(0.72));
+  const wK = settleEdge(max(slope, sp.w).sub(0.095).div(0.255), stoneBias, resolved);
+  const exposedBasin = wB.mul(oneMinus(wK));
+  if (o.themeId === 'ice') mat.userData.iceMask = step(0.5, exposedBasin);
 
   let col: N = mix(mix(mix(gC, rC, wG), bC, wB), kC, wK);
+  if (lunar) {
+    const rim = smoothstep(0.18,0.91,sp.z);
+    const ejecta = mix(vec3(0.84,0.89,1.04),vec3(1.34,1.29,1.21),rim);
+    col = col.mul(ejecta).mul(mix(float(1), detMid.a.mul(0.84).add(0.58), midF));
+  }
   // Large patches drift from warm dry ground to dark, mineral-rich soil. No extra texture read.
   const tintShift = mv.sub(0.5).mul(0.13);
   const patchy = smoothstep(0.22, 0.74, dust.bed.add(mv.sub(0.5).mul(0.22)));
@@ -237,7 +256,8 @@ export function terrainMaterial(o: TerrainMatOpts) {
   const wy = o.waterY ?? -1e9;
   if (wy > -1e8 && o.themeId !== 'lava') {
     const dh = wp.y.sub(wy);
-    wetShore = ssInv(2.8, 0.0, dh).mul(smoothstep(-1.5, 0.0, dh));
+    const tide = dh.add(warp.y.mul(1.45)).add(gT.a.sub(0.5).mul(resolved).mul(0.52));
+    wetShore = ssInv(3.42, 0.05, tide).mul(smoothstep(-1.61, -0.16, tide)).mul(ssInv(0.63, 0.22, slope));
     const waveOff = sin(wp.x.mul(0.22).add(time.mul(1.7))).mul(0.22).add(mv.sub(0.5).mul(0.55));
     const foam = ssInv(0.75, 0.06, abs(dh.sub(0.15).add(waveOff))).mul(ssInv(0.55, 0.15, slope));
     col = col.mul(mix(float(1.0), float(0.66), wetShore));
@@ -245,7 +265,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
     col = mix(col, foamCol, foam.mul(o.themeId === 'aquilaris' ? 0.72 : 0.42));
   }
   // drifting sand (2026-12-05): over the loose ground only – not over rock, gravel, a basin or a wet shore
-  const veil: N = o.drift ? driftVeil(wp.xz, dist).mul(oneMinus(wK)).mul(oneMinus(wG)).mul(oneMinus(wB)).mul(oneMinus(wetShore)) : null;
+  const veil: N = o.drift ? driftVeil(wp.xz, dist, o.driftTint === DRIFT_SNOW).mul(oneMinus(wK)).mul(oneMinus(wG)).mul(oneMinus(wB)).mul(oneMinus(wetShore)) : null;
   if (veil) col = mix(col, color(o.drift!), veil.mul(o.driftTint ?? DRIFT_TINT));
 
   col = col
@@ -264,7 +284,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
     let nxy: N = n.xy.mul(nFade).add(midN).add(fineN);
     if (veil) nxy = nxy.mul(oneMinus(veil.mul(0.55))); // (a veil is smooth: it hides the grain of the ground under it)
     if (glint) nxy = mix(nxy, glint.tilt, glint.m);
-    if (o.layers.basinRough < 0.3) nxy = nxy.mul(oneMinus(wB.mul(0.942)));
+    if (o.layers.basinRough < 0.3) nxy = nxy.mul(oneMinus(exposedBasin.mul(0.942)));
     mat.normalNode = xzNormalToView(nW, nxy, max(n.z, float(0.35)));
   }
 
@@ -272,19 +292,19 @@ export function terrainMaterial(o: TerrainMatOpts) {
   let rough: N = mix(mix(mix(gNrm.a, rNT.a, wG), bR, wB), mix(kNT.a, float(0.76), ledgeW), wK)
     .mul(mix(float(0.92), float(1.08), mv));
   if (o.layers.crestRough !== undefined) rough = mix(rough, float(o.layers.crestRough), clamp(sp.z, 0.0, 1.0).mul(0.45));
-  rough = max(rough, oneMinus(wB).mul(float(0.621).add(dust.bed.mul(0.163))));
+  rough = max(rough, oneMinus(exposedBasin).mul(float(0.621).add(dust.bed.mul(0.163))));
   if (wy > -1e8 && o.themeId !== 'lava') rough = mix(rough, float(0.21), wetShore.mul(0.7));
   // Distance specular anti-aliasing: glossy frozen lakes & swamps smoothly widen roughness with distance
   rough = mix(rough, max(rough, float(0.42)), smoothstep(45.0, 240.0, dist));
   if (glint) rough = mix(rough, float(GLINT_ROUGH), glint.m);
   mat.roughnessNode = clamp(rough, 0.14, 1.0);
-  if (o.layers.basinMetal > 0) mat.metalnessNode = wB.mul(o.layers.basinMetal);
+  if (o.layers.basinMetal > 0) mat.metalnessNode = exposedBasin.mul(o.layers.basinMetal);
 
   let em: N = null;
   if (ground.emission) em = ground.emission.mul(color(o.emissive ?? '#ffffff')).mul(o.emissiveIntensity ?? 1.05).mul(oneMinus(wK));
   if (o.layers.basinEmissive) {
     const pulse = sin(time.mul(1.4).add(wp.x.mul(0.04))).mul(0.1).add(0.92);
-    const be = color(o.layers.basinEmissive).mul(ssInv(0.32, 0.1, bT.a)).mul(1.85).mul(pulse).mul(wB);
+    const be = color(o.layers.basinEmissive).mul(ssInv(0.32, 0.1, bT.a)).mul(1.85).mul(pulse).mul(exposedBasin);
     em = em ? em.add(be) : be;
   }
   if (wy > -1e8 && o.themeId === 'lava') {
@@ -339,20 +359,21 @@ export function swellWaves(wxz: N, scale: number, foot?: N): { h: N; grad: N } {
 }
 /** how much steeper than they are the waves of the field are lit (a wake of a few centimetres has to read at 110 m/s) ·
  *  how much lighter a crest of one metre is (thin water lets the light through) */
-export const WAKE_SLOPE = 1.24, CREST_TINT = 1.23;
+export const WAKE_SLOPE = 1.42, CREST_TINT = 1.23;
 
 /** A staggered layer of raindrop rings. The envelope is zero before reaching
  * the cell border or wrapping time, and fades below a pixel. */
-function rainSlopes(tile: THREE.Texture, coord: N, detail: N) {
+export function rainSlopes(tile: THREE.Texture, coord: N, detail: N) {
   const key = floor(coord);
   const data = texture(tile, key.mul(0.0179)).level(0);
-  const q = fract(coord).sub(0.5).add(data.xy.sub(0.5).mul(0.29));
-  const age = fract(data.z.mul(13.17).add(SWELL.clock.mul(1.43)));
+  const offset = fract(data.xy.mul(vec2(13.3, 21.7))).sub(0.5).mul(0.39);
+  const q = fract(coord).sub(0.5).add(offset);
+  const age = fract(data.z.mul(23.17).add(SWELL.clock.mul(data.y.mul(0.91).add(1.09))));
   const r = length(q), phase = r.sub(age.mul(0.318));
   const env = ssInv(0.093,0.015,abs(phase)).mul(oneMinus(age)).mul(smoothstep(0,0.084,age))
-    .mul(ssInv(0.349,0.264,r));
+    .mul(ssInv(0.304,0.218,r));
   const ripple = sin(phase.mul(62)).mul(env).mul(detail).mul(SWELL.rain);
-  return q.mul(ripple.mul(0.112).div(max(0.031,r)));
+  return q.mul(ripple.mul(0.163).div(max(0.031,r)));
 }
 /** Fluid water for a water material: `swell` = how rough the water is (1 = open sea, 0.1 = a mirror lake) · `sim` = the waves and
  *  the foam the pods leave (waterDeck.ts; absent: the track has no lake) · `displace` = the mesh is fine enough to be lifted by the
@@ -391,7 +412,9 @@ export function waterMaterial(themeId: string, normTex: THREE.Texture, cloud: nu
   const ripple = long.rg.sub(0.5).mul(0.34).add(crossWind.mul(0.172).mul(resolved)).add(fine.rg.sub(0.5).mul(0.079).mul(detail));
   const slope = vec2(ripple.x.mul(WIND_DIR[0]).sub(ripple.y.mul(WIND_DIR[1])),ripple.x.mul(WIND_DIR[1]).add(ripple.y.mul(WIND_DIR[0])));
   const choppy = wind.mul(0.98).add(0.23).mul(calm).mul(ssInv(232,28,dist));
-  const rainNormal = rainSlopes(normTex,windFrame(wp).mul(0.84).add(patch.rg.mul(0.79)),detail);
+  const drops = ssInv(0.24,0.055,pixels).mul(ssInv(55,14,dist));
+  const rainNormal = rainSlopes(m,windFrame(wp).mul(0.91).add(patch.rg.mul(1.93)),drops)
+    .add(rainSlopes(m,wp.yx.mul(1.53).add(patch.gb.mul(1.16)),drops).yx.mul(0.7));
 
   // Breaking crests, torn foam sheets and air bubbles all move at different
   // speeds. Leave smooth, highly reflective patches between breakers.
@@ -399,8 +422,9 @@ export function waterMaterial(themeId: string, normTex: THREE.Texture, cloud: nu
   const steep = length(body.grad).mul(0.88).add(crest.mul(0.48));
   const caps = smoothstep(0.574,0.875,steep.add(long.b.mul(0.25)).add(short.b.mul(0.086)).add(wind.mul(0.22)))
     .mul(look?.cap ?? (ocean ? 1 : 0.41)).mul(ssInv(244,57,dist)).mul(smoothstep(0.17,0.74,wind));
-  const eddies = texture(m,wp.sub(drift.mul(0.334)).mul(1/6.4).add(current.mul(0.28)));
-  const tear = eddies.g;
+  const eddies = texture(m,windFrame(wp.sub(drift.mul(0.334))).mul(1/7.9).add(current.mul(0.28)).add(patch.gb.mul(0.54)));
+  // Avoid projecting the high frequency, square eddy texture into methane light.
+  const tear = mix(eddies.g, long.b, look?.glow ? 0.64 : 0.1);
   let foam = caps.mul(0.76).mul(tear.mul(0.76).add(0.43));
   if (wake) {
     // Keep a translucent path through the aerated dimple. Only torn crest
@@ -427,12 +451,13 @@ export function waterMaterial(themeId: string, normTex: THREE.Texture, cloud: nu
   if (ocean) col = col.add(vec3(0.016,0.19,0.123).mul(smoothstep(0.038,0.47,crest)).mul(long.b.add(0.35)));
   let scum: N = float(0);
   if (look?.scum) {
-    scum = smoothstep(0.52,0.687,patch.r.mul(0.61).add(tear.mul(0.39))).mul(0.8);
-    col = mix(col,color(look.scum).mul(short.b.mul(0.6).add(0.61)),scum);
+    const film = texture(m,windFrame(wp).mul(1/43).add(patch.rg.mul(0.48)).sub(drift.mul(0.011))).r;
+    scum = smoothstep(0.49,0.72,patch.r.mul(0.35).add(film.mul(0.48)).add(tear.mul(0.17))).mul(look.glow ? 0.42 : 0.8);
+    col = mix(col,color(look.scum).mul(long.b.mul(0.34).add(0.65)),scum);
   }
   const air = look?.scum ? mix(color(look.scum),vec3(0.86,0.937,0.92),0.59) : vec3(0.794,0.897,0.94);
   mat.colorNode = mix(col,air.mul(lace.mul(0.364).add(0.71)),foam).mul(cloudShade(cloud));
-  if (look?.glow) mat.emissiveNode = color(look.glow).mul(smoothstep(0.45,0.8,tear).mul(0.65).add(0.15));
+  if (look?.glow) mat.emissiveNode = color(look.glow).mul(scum.mul(0.57).add(foam.mul(0.22)).add(0.12));
   const rough = float(look?.rough ?? (themeId === 'ice' ? 0.114 : 0.083)).add(wind.mul(calm*0.05)).add(rain.mul(0.013))
     .add(oneMinus(resolved).mul(0.039));
   const base = mix(rough,float(look ? Math.max(look.rough,0.22) : 0.344),smoothstep(42,231,dist));
@@ -446,7 +471,7 @@ export function waterMaterial(themeId: string, normTex: THREE.Texture, cloud: nu
   if (fx?.displace) { // the sheet is lifted by the waves (it lies in world coordinates: the raw position is the world position)
     const pw: N = positionGeometry.xz, d: N = length(positionGeometry.sub(cameraPosition)), lift = fx.lift ?? 0;
     let y: N = swellWaves(pw, fx.swell).h; if (fx.sim) y = y.add(fx.sim.lift(pw, d));
-    y = clamp(y,-0.56,0.58).mul(ssInv(420.0, 150.0, d));
+    y = clamp(y,-0.68,0.94).mul(ssInv(460.0, 180.0, d));
     if (lift > 0) y = max(y, float(-lift * 0.9)).add(lift);
     mat.positionNode = positionLocal.add(vec3(0.0, y.mul(attribute('aSwell', 'float')), 0.0));
   }

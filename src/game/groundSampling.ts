@@ -7,6 +7,14 @@ import type { TexSet, DetailKind } from './textures';
 type N = any;
 const { abs, clamp, dFdx, dFdy, dot, float, floor, fract, mix, normalize, oneMinus, smoothstep, step, texture, vec2, vec3, vec4 } = TSLmod as N;
 
+/** Move material into the lower layer's hollows only within the transition.
+ * Bounded contrast keeps coverage monotone and the 0/1 endpoints exact. */
+export function settleEdge(coverage: N, contrast: N, detail: N) {
+  const t = clamp(coverage, 0, 1);
+  const offset = clamp(contrast, -0.87, 0.87).mul(detail);
+  return smoothstep(0, 1, t.add(t.mul(oneMinus(t)).mul(offset)));
+}
+
 /** A triangle's three corners reference three patches of one scan. Neighbours
  * share the transforms on their common edge; the third weight goes to zero.
  * Gradients belong to the continuous surface, not to the jumps in the hash. */
@@ -61,6 +69,7 @@ export function patches(q: N, rotation: number) {
 // Mineral tints in linear light, not baked shadows. Every world has its own
 // silt / exposed substrate contrast. Masks in metres survive joins in the road mesh.
 const weathering: Record<DetailKind, [number, number, number]> = {
+  regolith: [0.42, 0.466, 0.624],
   dunes: [0.55, 0.381, 0.284], beach: [0.63, 0.537, 0.417], humus: [0.426, 0.654, 0.31],
   lava: [0.863, 0.412, 0.266], crystal: [0.439, 0.421, 0.856], grit: [0.485, 0.524, 0.612],
   sastrugi: [0.554, 0.737, 0.862],

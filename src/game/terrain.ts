@@ -4,6 +4,7 @@ import type { GfxSettings } from './settings';
 import type { Sample, TrackData } from './trackBuilder';
 import type { StaticBatcher } from './trackMesh';
 import { SURFACES } from './surfaces';
+import { impactSection } from './impacts';
 
 /* ------------------------------------------------------------------------------------------------
  * Open terrain model:
@@ -62,15 +63,20 @@ const PARAMS: Record<string, [number, number, number, number]> = {
  *  lies higher (also behind a canyon wall: the massif starts beyond the trench). Whatever stands beside a road of this world
  *  stands beyond the trench or rises out of it (ambience.ts). */
 export const LAVA_TRENCH: [number, number, number] = [4, 30, 14];
-/** Lunar crater field: one crater per 240 m cell (62 % of the cells), bowl + raised rim; returns the height offset in metres. */
-function craters(x: number, z: number) {
-  const C = 240, cx = Math.floor(x / C), cz = Math.floor(z / C); let h = 0;
+/** Large impacts and their younger satellite field. Candidate cells have
+ * fixed centres; no random state is shared with track or prop placement. */
+function craters(x: number, z: number, C: number, seed: number) {
+  const cx = Math.floor(x / C), cz = Math.floor(z / C); let h = 0;
   for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
-    const gx = cx + i, gz = cz + j, r0 = h2(gx * 1.37 + 3.1, gz * 2.11 - 7.7); if (r0 > 0.62) continue;
-    const R = 26 + 78 * h2(gx + 11.3, gz - 4.9) ** 2, ox = (gx + 0.2 + 0.6 * h2(gx - 2.2, gz + 8.4)) * C, oz = (gz + 0.2 + 0.6 * h2(gx + 5.6, gz + 1.3)) * C;
-    const t = Math.hypot(x - ox, z - oz) / R; if (t > 1.9) continue;
-    const depth = R * 0.2;
-    h += t < 1 ? depth * (t * t * (1.25 - 0.25 * t * t) - 1) + depth * 0.24 * t * t * t : depth * 0.24 * (1 - sstep(1, 1.9, t)) ** 2; // bowl → rim → apron
+    const gx = cx + i, gz = cz + j, r0 = h2(gx*1.37+seed, gz*2.11-7.7); if (r0 > 0.68) continue;
+    const R = C*(0.151 + 0.278*h2(gx+11.3, gz-seed)**2);
+    const dx = (x - (gx+0.17+0.66*h2(gx-seed,gz+8.4))*C)/R;
+    const dz = (z - (gz+0.17+0.66*h2(gx+5.6,gz+seed))*C)/R;
+    if (dx*dx+dz*dz > 3.8) continue;
+    const a = Math.atan2(dz,dx) + r0*13;
+    const rays = Math.sin(a*7) + 0.49*Math.cos(a*19) + 0.36*Math.sin(a*31);
+    const t = Math.hypot(dx + dz*(r0-0.34)*0.21, dz) * (1 + 0.026*rays);
+    h += R*impactSection(t, sstep(54,94,R))*(1 + 0.165*rays*sstep(0.44,1,t));
   }
   return h;
 }
@@ -223,8 +229,8 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7): 
       wadiGravel = chan * 0.65;
     } else if (T === 'prison') {
       // Lunar surface: gently rolling regolith plains pocked with craters (kept clear of the track), ejecta gravel on the rims
-      const cr = craters(x, z) * eFade;
-      open += cr; crest = sstep(0.5, 4, cr) * 0.8; wadiGravel = sstep(0.3, 3, Math.abs(cr)) * 0.5;
+      const cr = eFade ? (craters(x,z,246,3.1) + craters(x,z,86,17.9))*eFade : 0;
+      open += cr; crest = sstep(0.33, 3.15, cr); wadiGravel = sstep(0.4, 3.3, Math.abs(cr))*0.68;
     } else if (T === 'lava') {
       // Collapsed glowing volcanic rift channels & jagged aa-lava pressure ridges
       const rift = sstep(0.44, 0.72, fbm(x * 0.0035 + 3, z * 0.0035, 4));
@@ -273,17 +279,15 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7): 
       const ch = dm < foot
         ? roadLow + (rim - 3 - roadLow) * Math.pow(wallFrac(Math.max(0, dm - s.hw) / Math.max(0.5, H / 25)), 1.48)
         : rim + rimTerrace - sstep(foot, foot + 175 + H * 3.1, dm) * Math.max(0, rim - open);
-      if (ch > h + 0.5) {
-        if (writeSplat) splat.b = 0;
-        talus = 1 - sstep(foot, foot + 45, dm);
-      }
+      talus = sstep(0, 2.4, ch - open) * (1 - sstep(foot, foot + 45, dm));
       h = Math.max(h, ch);
     }
     if (writeSplat) {
-      const shoulder = (1 - sstep(2.5, 15, e)) * 0.88;
-      const patch = sstep(0.62, 0.74, n2) * 0.72 * (1 - fr);
+      // Let fans of grit recede unevenly instead of tracing the road outline.
+      const shoulder = (1 - sstep(1.5, 13 + 14 * n2, e)) * 0.88;
+      const patch = sstep(0.55, 0.79, n2) * 0.72 * (1 - fr);
       splat.g = Math.max(shoulder, patch, wadiGravel, talus * 0.55);
-      splat.b = Math.min(splat.b > 0 || !(H > 0 && h > open + 0.5) ? bas * (1 - fr) : 0, 1);
+      splat.b = bas * (1 - fr) * (1 - sstep(0, 2.4, h - open));
       splat.c = Math.min(1, crest);
     }
     if (s.gap && d < s.hw + 40) h = Math.min(h, s.y - 55 + sstep(s.hw, s.hw + 40, d) * 40);
@@ -297,7 +301,11 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7): 
         const bank = yL + 1.1 + (vnoise(x * 0.05, z * 0.05) - 0.3) * 1.6;
         h = e < ext + 5 ? yL - 1.6 + (bank - (yL - 1.6)) * sstep(ext - 6, ext + 5, e) : h + (Math.max(h, bank) - h) * (1 - sstep(ext + 5, ext + 60, e));
       }
-      if (writeSplat) { splat.g = Math.max(splat.g, 1 - sstep(ext + 4, ext + 30, e)); splat.b = 0; }
+      if (writeSplat) {
+        const shore = sstep(ext - 2, ext + 38, e + 12 * (n2 - 0.5));
+        splat.g = Math.max(splat.g, 1 - shore);
+        splat.b *= shore;
+      }
     }
     return h;
   };
@@ -319,7 +327,15 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7): 
     if (k1 > 90) return evalWithSample(x, z, s0, d0, writeSplat); // the other road is too far away to matter
     const h1 = evalWithSample(x, z, s1, d1, writeSplat) + k1, g = splat.g, b = splat.b, c = splat.c;
     const h0 = k0 > 90 ? 1e9 : evalWithSample(x, z, s0, d0, writeSplat) + k0;
-    if (h1 < h0) { wS = s1; wK = k1; if (writeSplat) { splat.g = g; splat.b = b; splat.c = c; } return h1; }
+    // A fork still takes the lower height, but a close vote should not flip
+    // every material from one side to the other at a single mesh vertex.
+    if (writeSplat) {
+      const t = sstep(-3, 3, h0 - h1);
+      splat.g += (g - splat.g) * t;
+      splat.b += (b - splat.b) * t;
+      splat.c += (c - splat.c) * t;
+    }
+    if (h1 < h0) { wS = s1; wK = k1; return h1; }
     wK = k0; return h0;
   };
   // 2026-11-23 – a bridge deck is a ceiling for the ground. Bridge samples take no part in shaping it (the ground belongs to the road
@@ -391,8 +407,15 @@ export function terrainLeafMaker(field: TerrainField, theme: ThemeDef): (x0: num
   for (let j = 0; j < R; j++) for (let i = 0; i < R; i++) { const a = j * n + i, b = (j + 1) * n + i, c = (j + 1) * n + i + 1, d = j * n + i + 1; baseIdx.push(a, b, d, b, c, d); }
   const edges: number[][] = [[], [], [], []];
   for (let i = 0; i < n; i++) { edges[0].push(i); edges[1].push((n - 1) * n + i); edges[2].push(i * n); edges[3].push(i * n + n - 1); }
+  // Filter the one-cell halo shared by adjacent tiles. Keep the actual bed
+  // and the steepest incident slope sharp for clearance and cliff coverage.
+  const fringe = (channel: Float32Array, i: number, blend: number) => {
+    const axial = channel[i-1] + channel[i+1] + channel[i-E] + channel[i+E];
+    const corners = channel[i-E-1] + channel[i-E+1] + channel[i+E-1] + channel[i+E+1];
+    return channel[i] + blend * (2 * axial + corners - 12 * channel[i]) / 16;
+  };
   return (x0, z0, sz) => {
-    const c = sz / R;
+    const c = sz / R, feather = Math.min(0.84, 4.8 / c);
     for (let j = 0; j < E; j++) for (let i = 0; i < E; i++) {
       const k0 = j * E + i; hg[k0] = field.heightAt(x0 + (i - 1) * c, z0 + (j - 1) * c);
       sg[k0] = field.splat.g; sb[k0] = field.splat.b; sc[k0] = field.splat.c;
@@ -423,7 +446,8 @@ export function terrainLeafMaker(field: TerrainField, theme: ThemeDef): (x0: num
       const steep = Math.max(
         faceSlope(hr - hc, hu - hc, c), faceSlope(hc - hl, hA - hl, c), faceSlope(hu - hA, hu - hc, c),
         faceSlope(hB - hd, hc - hd, c), faceSlope(hr - hc, hr - hB, c), faceSlope(hc - hl, hc - hd, c));
-      spl[k * 4] = sg[ks]; spl[k * 4 + 1] = sb[ks]; spl[k * 4 + 2] = localCrest; spl[k * 4 + 3] = steep;
+      spl[k * 4] = fringe(sg, ks, feather); spl[k * 4 + 1] = fringe(sb, ks, feather);
+      spl[k * 4 + 2] = localCrest; spl[k * 4 + 3] = steep;
     }
     const idx = baseIdx.slice(); let v = n * n; const drop = c * 0.5 + 2.5;
     for (const e of edges) {

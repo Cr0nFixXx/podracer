@@ -139,7 +139,7 @@ export class WaveField {
     // (the store holds 32-bit numbers: what is compared with it is rounded the same way, or pressing twice would change it twice)
     const dx = x1 - x0, dz = z1 - z0, L2 = dx * dx + dz * dz;
     const planing = Math.min(1.4, speed / 125);
-    const D = WAVE_DEPTH * k, R = WAVE_RIM * k * (1 + 0.51*planing), kf = Math.fround(k);
+    const D = WAVE_DEPTH * k, R = WAVE_RIM * k * (1 + 0.94*planing), kf = Math.fround(k);
     const advance = L2 > 1e-7 ? 1 / Math.sqrt(L2) : 0;
     let changed = 0;
     for (let cz = cz0; cz <= cz1; cz++) {
@@ -168,7 +168,7 @@ export class WaveField {
           const out = 2.54 / Math.max(0.34, d);
           this.flowX[i] += (ex*out + dx*advance*0.91 - this.flowX[i])*j*0.72;
           this.flowZ[i] += (ez*out + dz*advance*0.91 - this.flowZ[i])*j*0.72;
-          if (d >= hw) v[i] = Math.max(v[i], 0.71*j);
+          if (d >= hw) v[i] = Math.max(v[i], 0.89*j);
         }
         h[i] = nh; foam[i] = nf; bytes[i * 2] = toByte(nh); bytes[i * 2 + 1] = Math.round(nf * 255); changed++;
       }
@@ -295,7 +295,7 @@ interface Bank { on: boolean; x: number; z: number }
  *  stretch each of its two engine banks has flown since the last frame to the field. A pod that hovers on the spot holds its dimple. */
 export class WakeLayer {
   private last = new WeakMap<PodState, [Bank, Bank]>();
-  constructor(private readonly liquid: 'water' | 'lava' = 'water') {}
+  constructor(private readonly liquid: 'water' | 'lava' = 'water', private readonly cell = 0) {}
   /** Returns the stretches that changed the water. */
   step(pods: PodState[], td: TrackData, field: Pick<WaveField, 'press'>): number {
     let n = 0;
@@ -315,7 +315,7 @@ export class WakeLayer {
         const heave = (side ? p.engYR : p.engYL) ?? 0;
         const force = bankPressure(sp, lift + heave, pressure);
         if (!force) { L.on = false; continue; }
-        if (field.press(joined ? L.x : cx, joined ? L.z : cz, cx, cz, hw, force, sp * (1 + 0.25 * pressure))) n++;
+        if (field.press(joined ? L.x : cx, joined ? L.z : cz, cx, cz, Math.max(hw, this.cell * 1.07), force, sp * (1 + 0.25 * pressure))) n++;
         L.on = true; L.x = cx; L.z = cz;
       }
     }

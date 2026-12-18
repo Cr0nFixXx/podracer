@@ -2,8 +2,9 @@ import * as THREE from 'three/webgpu';
 import { METHANE, resolveEnvironment, type EnvBuild, type EnvFx, type EnvTimeline } from './environment';
 import { WEATHER } from './materials';
 import { warmLakeSurfaces } from './lakeMirror';
-import { beginTextureEpoch, generateTextures, hasTextureWorkers, setTextureAnisotropy, textureStats } from './textures';
+import { beginTextureEpoch, generateTextures, hasTextureWorkers, restoreSkyTiles, setTextureAnisotropy, textureStats } from './textures';
 import { makeBeams } from './lights';
+import { RaceLights } from './raceLights';
 import { makeHeatShields } from './heatShield';
 import { buildGroundTracks, trackLife, TrackLayer, TRACK_SAND_LIFE, type GroundTracks } from './groundTracks';
 import { DRIFT, surfaceWeather, WIND_DIR } from './terrainMaterial';
@@ -23,7 +24,7 @@ import { buildTrack, type TrackData } from './trackBuilder';
 import { buildWorld, type World, worldTextureSpecs } from './world';
 import { makeSky, sunDirection } from './sky';
 import { buildPodModel, setPodLodScale } from './podModel';
-import { Particles, dustShade, mineMotes, moonDustRoom, moonWakeFar } from './particles';
+import { Particles, dustShade, mineMotes, moonDustRoom, moonWakeFar, rivalTrailReach } from './particles';
 import { PostFX, shaftsOn } from './post';
 import { AudioFX, boostAlarmLevel, type WorldAudioState } from './audio';
 import { buildIntroFlight, type FlightPose, type IntroFlight } from './introFlight';
@@ -133,6 +134,7 @@ export class Game {
   private sprayTrack: boolean | null = null;
   env!: EnvFx; weather!: WeatherFx; hemi!: THREE.HemisphereLight;
   private readonly sea = new SeaState();
+  private raceLights?: RaceLights;
   keymap: KeyMap = normalizeKeys(null); envLabel = '';
   fog!: ReturnType<typeof applyAtmosphere>;
   navLights: THREE.InstancedMesh | null = null; private tmpM = new THREE.Matrix4();
@@ -164,6 +166,7 @@ export class Game {
   raf = 0; ro: ResizeObserver | null = null;
   // Pre-allocated scratch math objects (zero per-frame GC allocations!)
   tmpV = new THREE.Vector3(); tmpV2 = new THREE.Vector3(); tmpV3 = new THREE.Vector3();
+  private readonly spraySample = { height: 0, foam: 0 };
   tmpQ = new THREE.Quaternion(); tmpQ2 = new THREE.Quaternion(); tmpC = new THREE.Color(); dustCol = new THREE.Color(); barrierGlow = new THREE.Color();
   private snowLight = 1; private moonShade = new THREE.Color(1, 1, 1); private moonDusty = false; // (a track with regolith)
   /** methane rain (Malastare): colour of the spray off the wet road and of the flames a boost lights in the rain; null = water */
@@ -214,7 +217,7 @@ export class Game {
     if (hasTextureWorkers()) void generateTextures(worldTextureSpecs(theme, gfx), gfx.anisotropy ?? 8).catch(() => { /* buildWorld retries */ });
     this.cb.onLoading(0.01, 'Initialisiere Renderer …');
     const r = new THREE.WebGPURenderer({ antialias: false, powerPreference: 'high-performance', forceWebGL: gfx.backend === 'webgl' });
-    await r.init();
+    await Promise.all([r.init(), restoreSkyTiles()]);
     this.backend = (r.backend as unknown as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'WebGPU' : 'WebGL2';
     if (this.disposed) { r.dispose(); return; }
     // splitscreen draws every view into a canvas of its own (THREE.CanvasTarget) – the WebGL2 fallback has no such thing
@@ -291,6 +294,8 @@ export class Game {
     this.cb.onLoading(0.92, 'Montiere Podracer …');
     await new Promise(res => setTimeout(res, 0));
     this.createPods();
+    this.raceLights = new RaceLights(this.scene);
+    this.raceLights.quality(gfx.shadows);
     // Session 12: pods switch their lights on when the sky is dark (night, volcano, deep space):
     // 2 headlights + red/green wingtip markers + cockpit strobe per pod in ONE instanced draw; the player also gets a real spot light.
     if (build.lights) {
@@ -331,6 +336,7 @@ export class Game {
     for (const v of this.views) this.withView(v, () => this.updateCamera(0.016));
     this.world.setLight(this.lightLevel); this.world.update(0, this.camera.position, this.pods);
     this.updateVisuals(0.016);
+    this.updateLights();
     this.particles.seedWarmup(this.camera.position);
     for (const p of this.pods) if (!p.isPlayer) p.visual?.setDistance(10, true); // expose both near & far LOD once for compilation
     this.debris.warm(true); this.scrap.warm(true); // (empty instance pools: only their pipelines get compiled)
@@ -707,7 +713,8 @@ export class Game {
     { // drifting sand (terrainMaterial.ts `driftVeil`): the veils travel with the wind – faster and thicker in a storm, in pulses with
       // the gusts, hardly any under a roof
       const w = this.env.wind, v = (5 + 15 * w) * dt;
-      DRIFT.amount.value = Math.min(1, 0.28 + 0.8 * w + 0.35 * this.env.gustAmt) * (0.75 + 0.25 * this.weather.gust) * (1 - 0.8 * this.cover);
+      const airborne = this.td.def.theme === 'ice' ? 1 : this.wxQ * (1 - this.env.rain) * Math.min(1, w * 3);
+      DRIFT.amount.value = Math.min(1, 0.28 + 0.8 * w + 0.35 * this.env.gustAmt) * (0.75 + 0.25 * this.weather.gust) * (1 - 0.8 * this.cover) * airborne;
       DRIFT.shift.value.x += WIND_DIR[0] * v; DRIFT.shift.value.y += WIND_DIR[1] * v;
       this.sea.update(dt, w, this.env.rain, this.weather.gust * this.env.gustAmt);
       surfaceWeather(this.sea,this.clock);
@@ -878,6 +885,10 @@ export class Game {
 
   /** Particles spawned ahead of the current view's player: star dust in a zero-G tube, motes in a mine, rain bursting on the road. */
   private aheadOfPlayer(dt: number) {
+    if (this.wxQ && this.cover < 0.5 && this.state === 'race' && (this.world.sand || this.env.gust === 'dust')) {
+      const p = this.player, wind = this.env.wind * this.wxQ * (1 - this.env.rain);
+      this.cur.dust.step(dt, this.td.paths[p.path], p.idx, this.weather.wind, wind, this.weather.gust, this.particles, this.dustCol);
+    }
     // Session 16 – zero-G: drifting star dust in the tube streaks past the camera (sense of speed and of floating)
     { const pl = this.player;
       if (pl.zeroG && dt > 0) {
@@ -988,17 +999,14 @@ export class Game {
 
       // Skip exhaust/dust particle spawning while stationary on countdown grid; keep rival trails super clean for visibility!
       if (this.state === 'countdown' || this.state === 'intro') return;
-      const emitScale = p.isPlayer ? 0.85 : (dist > 16 && dist < 68) ? (1 - dist / 68) * 0.22 : 0;
+      const reach = rivalTrailReach(this.profile.gfx.shaderDetail);
+      const falloff = 1 - THREE.MathUtils.smoothstep(dist, 0.58*reach, reach);
+      const emitScale = p.isPlayer ? 0.85 : falloff * (dist < 16 ? 0.078 : 0.27);
       // a damaged Gegner smokes wherever the player can see it – also right beside the player's pod (2026-11-25: the smoke began
       // below 40 % and only 22–62 m from the camera, so a Gegner the player had just rammed never showed anything)
       const hurt = !p.isPlayer && dist < 170 && Math.min(p.hpL, p.hpR) < RIVAL_SMOKE;
       const sp = Math.hypot(p.vel.x, p.vel.z);
-      if (emitScale <= 0.02 && !hurt) {
-        // 2026-12-05 – everything a Gegner throws is spawned 16 … 62 m from the camera only (the gate above). Moon dust is seen from
-        // afar: over regolith its wake goes on out to 260 m (particles.ts → moonWakeFar)
-        if (!p.isPlayer && dist > 60 && moonWakeFar(dist, surfaceOf(this.td.paths[p.path].samples[p.idx]?.surf).id === 'regolith', this.particles.fine) > 0) this.podWake(p, dist, sp);
-        return;
-      }
+      if (!emitScale && !hurt) return;
       const back = this.tmpV2;
       const glowHex = this.colorsOf(p)[2];
       this.tmpC.set(glowHex).multiplyScalar(0.88);
@@ -1019,7 +1027,8 @@ export class Game {
         if (p.isPlayer ? hp < 40 : hp < RIVAL_SMOKE && i < 2) this.particles.smoke(this.tmpV3, p.vel, 1 - hp / (p.isPlayer ? 40 : RIVAL_SMOKE), p.isPlayer ? 1 : 0.7 + 1.8 * (1 - hp / RIVAL_SMOKE));
         if ((hp < 20 || p.overheat) && (p.isPlayer || i < 2)) this.particles.fire(this.tmpV3, p.vel, p.isPlayer || hp < 20 ? 1 : rivalVis);
       }
-      this.podWake(p, dist, sp);
+      // Keep the fluid field continuous. Thin only the distant airborne layer.
+      if (p.isPlayer || dist < 74 || Math.random() < 0.47*falloff) this.podWake(p, dist, sp);
       // Slide plume: the rear steps out and throws ground material (or spray) sideways + a few skid sparks
       if (p.sliding && !surfaceOf(this.td.paths[p.path].samples[p.idx]?.surf).liquid && (p.isPlayer || (dist > 24 && dist < 120))) {
         this.particles.dust(this.tmpV.set(p.pos.x - Math.sin(p.yaw) * 3, p.groundY + 0.2, p.pos.z - Math.cos(p.yaw) * 3), p.vel, this.dustCol, 2, p.isPlayer ? 1.6 : 0.6);
@@ -1041,7 +1050,7 @@ export class Game {
    *  Session 17: the PLAYER's wakes start under the engines (≥ 15 m ahead of the chase camera) and drift outwards, so they pass left and
    *  right of the cockpit and are actually visible; rivals closer than 24 m ahead of the camera keep only a hint. */
   private podWake(p: PodState, dist: number, sp: number) {
-    if (!(p.grounded && sp > 16 && p.pos.y - p.groundY < HOVER + 2.2 && (p.isPlayer || dist < 260))) return;
+    if (!(p.grounded && sp > 16 && p.pos.y - p.groundY < HOVER + 2.2)) return;
     const smp = this.td.paths[p.path].samples[p.idx];
     const wet = this.envBuild.rainRoad && this.wet > 0.3 && this.wxQ > 0 && !(smp && smp.roof > 0 && !p.upper); // dry inside tunnels
     const envP = podEnvelope(p.def), cyD = Math.cos(p.yaw), syD = Math.sin(p.yaw);
@@ -1052,6 +1061,8 @@ export class Game {
     const snowOn = (smp?.surf ?? 0) === SURF.powder && !!this.td.snow, plough = snowOn ? (1 - (p.snowPack ?? 0)) * Math.min(1.3, (p.snowDepth ?? 0) / 2) : 0;
     const powder = snowOn ? 0.5 + 1.5 * plough : 1;
     const sfw = surfaceOf(smp?.surf), lake = splashes(sfw), wk = sfw.wake, wkCol = this.wakeColor(sfw);
+    const regolith = sfw.id === 'regolith';
+    const dustOpacity = p.isPlayer || !this.particles.fine ? 1 : moonWakeFar(dist, regolith, this.profile.gfx.shaderDetail);
     { // 2026-11-23 (user): spray reaches the lens without rain – from the player's own wake and from a pod close ahead (surfaces.ts)
       if (lake || wet) for (const view of this.views) { // (every human's lens: its own wake, and a pod close ahead of it)
         const pl = view.pod, ax = p.pos.x - pl.pos.x, az = p.pos.z - pl.pos.z, fX = Math.sin(pl.yaw), fZ = Math.cos(pl.yaw);
@@ -1069,11 +1080,11 @@ export class Game {
       // Session 20: the wake shows what the pod is flying over – white spray on lakes, coloured dust on sand / snow / ash / mud,
       // glowing embers over lava, next to nothing on bare ice and metal decks
       if (lake && !smp.gap && !p.zeroG) {
-        const field = this.world.water?.field;
-        const rise = field?.at(this.tmpV.x,this.tmpV.z) ?? 0;
+        const wake = this.world.water?.sampleWake(this.tmpV.x, this.tmpV.z, this.camera.position.distanceTo(this.tmpV), this.spraySample);
+        const rise = wake?.height ?? 0;
         const heave = (sg < 0 ? p.engYL : p.engYR) ?? 0;
         const load = bankPressure(sp, p.pos.y - p.groundY - HOVER + heave - rise, boostThrust(p));
-        const aeration = field?.foamAt(this.tmpV.x,this.tmpV.z) ?? 0;
+        const aeration = wake?.foam ?? 0;
         this.tmpV.y = (smp.lakeY ?? p.groundY) - 0.087 + rise;
         const amount = load*(0.93+0.31*aeration)*near*(p.isPlayer ? 1 : 0.53);
         this.particles.bowSpray(this.tmpV,p.vel,cyD*sg,-syD*sg,amount,this.sea.wind,this.snowLight,wkCol ?? undefined);
@@ -1083,8 +1094,11 @@ export class Game {
         // 2026-12-05 – moon dust: over regolith the wake is fine grains and small billows that whirl round it (the two engine
         // banks against each other) and a haze that stays; it takes the light of the place (sky, mine lamps, station tunnel).
         // A Gegner throws less; with the distance from the camera (30 … 140 m) the grains go and the billows widen.
-        if (sfw.id === 'regolith') this.particles.moonDust(this.tmpV, this.tmpV2, wkCol ?? this.tmpC, sp, aW * (p.isPlayer ? 1 : moonWakeFar(dist, true, true)), sg, p.isPlayer ? 1 : 0.6, p.isPlayer ? 0 : Math.min(1, Math.max(0, (dist - 30) / 110)), near, dustShade(!!smp && smp.roof > 0 && !p.upper, smp?.tun ?? 0, dustLight, this.moonShade));
-        else if (sfw.liquid === 'lava' && this.particles.fine) {
+        if (regolith) {
+          if (dustOpacity > 0) this.particles.moonDust(this.tmpV, this.tmpV2, wkCol ?? this.tmpC, sp, aW * dustOpacity, sg,
+            p.isPlayer ? 1 : 0.6, p.isPlayer ? 0 : THREE.MathUtils.clamp((dist - 30) / 110, 0, 1), near,
+            dustShade(!!smp && smp.roof > 0 && !p.upper, smp?.tun ?? 0, dustLight, this.moonShade));
+        } else if (sfw.liquid === 'lava' && this.particles.fine) {
           const melt = this.world.lava?.field;
           const x = this.tmpV.x - 0.026*p.vel.x, z = this.tmpV.z - 0.026*p.vel.z;
           const fracture = melt?.openAt(x,z) ?? 0;
@@ -1127,6 +1141,7 @@ export class Game {
     if (g.shadows !== prev.shadows && !this.sunShadow.csm) { // sun shadows on/off + resolution and range (cascaded shadows stay as built)
       const on = g.shadows > 0;
       this.renderer.shadowMap.enabled = on; this.sun.castShadow = on;
+      this.raceLights?.quality(g.shadows);
       if (on) { this.sunShadow.setQuality(g.shadows); this.sun.shadow.map?.dispose(); (this.sun.shadow as unknown as { map: unknown }).map = null; this.world.setShadowReach(this.sunShadow.reach); }
     }
     // rebuild the post-processing chain with the new options (the sun shafts: volumetrics step 3, and only with sun shadows)
@@ -1221,6 +1236,8 @@ export class Game {
   /** Running lights (fade in with darkness): headlights with soft volumetric beams at both engine noses, wingtip markers, cockpit strobe.
    *  The player's lamp is a real spot light: it follows steering and pitch, brightens with boost and flickers on a damaged engine. */
   updateLights() {
+    const a = this.views[0].pod, b = this.views[1]?.pod ?? a;
+    this.raceLights?.update(a, b, this.clock, this.lightLevel, this.colorsOf(a)[2], this.colorsOf(b)[2]);
     const im = this.navLights; if (!im) return;
     // (2026-11-23: also inside a tunnel – `cover` is 1 while the player is under a roof. Only in races that have lights at all,
     //  i.e. whose weather or time of day can get dark: `EnvBuild.lights`.)
@@ -1267,7 +1284,7 @@ export class Game {
    *  up in half a second and dries off in about three. */
   updateLens(dt: number) {
     const tgt = this.cur.lensSplashIn; this.cur.lensSplashIn = 0;
-    this.lensWet += tgt > this.lensWet ? (tgt - this.lensWet) * Math.min(1, dt * 2.4) : -Math.min(this.lensWet, dt * 0.2);
+    this.lensWet += tgt > this.lensWet ? (tgt - this.lensWet) * Math.min(1, dt * 4.6) : -Math.min(this.lensWet, dt * 0.18);
     if (this.post) this.post.lens.rain.value = Math.max(this.wxQ > 0 ? this.env.rain * (1 - this.cover) : 0, this.lensWet);
   }
 
@@ -1562,6 +1579,7 @@ export class Game {
     window.removeEventListener('keydown', this.onKey); window.removeEventListener('keyup', this.onKeyUp);
     this.ro?.disconnect();
     for (const v of this.views) v.audio?.dispose();
+    this.raceLights?.dispose();
     this.pods.forEach(p => p.visual?.dispose());
     this.weather?.dispose(); this.world?.dispose(); this.particles?.dispose(); this.debris?.dispose(); this.scrap?.dispose(); for (const v of this.views) v.post?.dispose(); this.sunShadow?.dispose(); this.shields?.dispose(); this.tracksDisp.forEach(d => d.dispose());
     this.sky?.mesh.geometry.dispose(); (this.sky?.mesh.material as THREE.Material | undefined)?.dispose();

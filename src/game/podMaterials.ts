@@ -8,7 +8,7 @@ import type { styleChoices } from './styleChoices';
 const TSL = TSLmod as any;
 const {
   userData: userDataN, floor: floorN, abs, attribute, clamp, cos, cross, dFdx, dFdy, dot, float, fract, fwidth, inverseSqrt, length,
-  materialColor, materialMetalness, materialRoughness, max, min, mix,
+  cameraProjectionMatrix, materialColor, materialMetalness, materialRoughness, max, min, mix, modelViewMatrix, viewportSize,
   normalView, normalViewGeometry, normalize, oneMinus, positionLocal, positionView, positionViewDirection, pow, select, sin, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4, vertexColor,
 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -143,6 +143,17 @@ export function sharedOpponentHullMaterial(texSize: number) {
   const tex = hullTextures(texSize);
   const mat = new THREE.MeshStandardNodeMaterial({ vertexColors: true });
   mat.metalness = 0.48; mat.roughness = 0.28; mat.envMapIntensity = 0.92;
+  // Operate on the deformed, suspended hull in bank space. One shared draw
+  // rotates the normals and vertices around each leaf's own vertical pin.
+  mat.positionNode = TSL.Fn(() => {
+    const hinge = attribute('aFlap', 'vec3');
+    const pivot = vec3(hinge.x, 0, hinge.y);
+    const angle = hinge.z.mul(userDataN('flapAngle', 'float'));
+    const c = cos(angle), s = sin(angle);
+    const turn = (p: N) => vec3(p.x.mul(c).add(p.z.mul(s)), p.y, p.z.mul(c).sub(p.x.mul(s)));
+    TSL.normalLocal.assign(turn(TSL.normalLocal));
+    return turn(positionLocal.sub(pivot)).add(pivot);
+  })();
   const tuv = uv();
   const hMask = texture(tex.mask, tuv), hDec = texture(tex.decal, tuv);
   const hDetail = texture(tex.normal, tuv).a, hWear = smoothstep(0.64, 0.79, hMask.b);
@@ -170,6 +181,36 @@ export function sharedOpponentHullMaterial(texSize: number) {
 
 /** SINGLE shared exhaust-plume pipeline for ALL AI opponent pods (glow colour baked in vertexColor). */
 let oppFlameCache: THREE.MeshBasicNodeMaterial | null = null;
+let distantGlow: THREE.MeshBasicNodeMaterial | undefined;
+/** The far mesh also contains the coupling. Only its tagged exhaust cones
+ * taper, pulse and turn off individually. UV.y increases towards the tip. */
+export function distantExhaust() {
+  if (distantGlow) return distantGlow;
+  const m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, transparent: true, depthWrite: false });
+  const tag = attribute('aLiv','vec3'), id = tag.x, jet = step(0.5,id), t = uv().y;
+  const pressure = userDataN('power','float');
+  // At shallow viewing angles a 30 cm outlet can fall between pixel centres.
+  // Use the current render viewport (also correct for split views and SSR).
+  const depth = modelViewMatrix.mul(vec4(positionLocal, 1)).z.negate();
+  const pixel = depth.mul(2).div(max(1, viewportSize.y.mul(cameraProjectionMatrix.element(1).y)));
+  const radius = length(tag.yz);
+  const extra = clamp(pixel.mul(1.32).sub(radius), 0, 1.08);
+  m.positionNode = positionLocal.add(vec3(tag.yz.mul(extra.div(max(radius, 0.01))), 0));
+
+  // The point of a cone lies over the centre of the nozzle when seen from
+  // behind. Show a hot core there while retaining the side-on tail fade.
+  const axis = normalize(modelViewMatrix.mul(vec4(0,0,-1,0)).xyz);
+  const rear = smoothstep(0.78, 0.99, dot(axis, positionViewDirection));
+  const core = smoothstep(0.01, 0.54, t);
+  const density = mix(oneMinus(smoothstep(0.11,1,t)), core.mul(0.57).add(0.43), rear);
+  const live = oneMinus(userDataN('lost','float').div(pow(2, max(0,id.sub(1)))).floor().mod(2));
+  const flicker = sin(t.mul(15).sub(podSharedTime.mul(20)).add(id)).mul(0.11).add(0.89);
+  const white = mix(oneMinus(t).mul(0.7), core.mul(0.74), rear);
+  m.colorNode = mix(vertexColor(), vec3(1.25,1.17,1), jet.mul(white)).mul(pressure.mul(0.43).add(1));
+  m.opacityNode = mix(float(1),live.mul(flicker).mul(density).mul(pressure).clamp(),jet);
+  m.forceSinglePass = true; m.userData.shared = true;
+  return distantGlow = m;
+}
 export function sharedOpponentFlameMaterial() {
   if (oppFlameCache) return oppFlameCache;
   const mat = new THREE.MeshBasicNodeMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
@@ -292,10 +333,13 @@ export function flameMaterial(color: THREE.Color, core: boolean) {
   const w1 = sin(ang.mul(3.0).add(t.mul(9.0)).sub(u.uTime.mul(22.0))).mul(0.5).add(0.5);
   const w2 = cos(ang.mul(5.0).sub(t.mul(17.0)).add(u.uTime.mul(31.0))).mul(0.5).add(0.5);
   const fl = w1.mul(0.6).add(w2.mul(0.4));
-  const dia = pow(abs(sin(t.mul(19.0).sub(u.uTime.mul(3.0)))), 3.0).mul(0.45).add(0.55);
+  // Narrow mixing streaks and stationary compression cells around a hotter core.
+  const phase = ang.mul(6).add(t.mul(13)).sub(u.uTime.mul(9));
+  const shear = sin(phase.add(w2.mul(2.3))).mul(0.13).add(0.87);
+  const dia = pow(abs(sin(t.mul(15.0).add(t.mul(t).mul(8)).add(w1.mul(0.28)))), 5.0).mul(0.42).add(0.58).mul(shear);
   const fade = pow(clamp(oneMinus(t), 0.0, 1.0), 1.35).mul(smoothstep(0.0, 0.05, t.add(0.01)));
   const edge = pow(abs(dot(normalViewGeometry, positionViewDirection)), 1.35);
-  mat.colorNode = mix(u.uColor, vec3(1.0, 0.96, 0.9), oneMinus(t).mul(0.7 * coreF));
+  mat.colorNode = mix(u.uColor, vec3(1.14, 1.07, 0.94), oneMinus(t).mul(coreF ? 0.92 : 0.15).mul(dia));
   mat.opacityNode = clamp(fade.mul(edge).mul(fl.mul(0.75).add(0.42)).mul(mix(float(1), dia, 0.25 + 0.4 * coreF)).mul(u.uPower), 0.0, 1.0);
   mat.userData.u = u;
   return mat;

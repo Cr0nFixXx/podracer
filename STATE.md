@@ -1,10 +1,378 @@
 # Arbeitsstand: Arena / Codex
 
 Basis: `arena` bei `28ef4363a2cd65598a853a230207f0a635fafc5d`.
-Arbeitszweig: `01a279d0-a348-7f10-b551-298310457dbd_Codex-04`.
+Arbeitszweig: `01a279d0-a348-7f10-b551-298310457dbd_Codex-05`.
 Nur auf diesem Zweig fortsetzen. Keine Zugangsdaten in Dateien oder Remote-URLs.
 
-## Aktueller Auftrag: Fahrgefuehl, Strecken und Modelle
+## Auftrag: Rennfeld, Antriebe, Wetter und Mondstrecken
+
+**Abschluss 2026-12-17:** [Bericht, Messungen und Grenzen](docs/verlauf/2026-12-17-rennfeld-und-mondstrecken.md). Letzte Codefassung `343bd91`. GitHub hat die Produktions- und Rendererproben `5e54dad` und `760155f` bestaetigt. Die Ergaenzungen nach dem ersten Abschluss enthalten den Detailkarten- und Himmelscache, die Ultra-Reichweite fuer Mondstaub und reproduzierbare Fernfeldproben.
+
+1. Wiederaufnahme nach einem Reset: Spitze von `01a279d0-a348-7f10-b551-298310457dbd_Codex-05` ueber `git ls-remote` pruefen und diesen Branch laden. Nicht auf die aeltere Sandbox-Version zurueckgehen.
+2. Verifiziert: 336 Unit-Checks, 22 Racer, 17 Strecken, Netzwerk, Offline-Datei und Web-Build. `HANDOFF.md` nennt die offenen Geraeteproben. Kein Merge auf `arena` oder `_Codex`.
+3. Der letzte Commit aktualisiert nur die Doku. Die Notizen darunter beschreiben fruehere Sicherungen, keine weiteren offenen Codeaufgaben.
+
+## Sicherungen (neueste zuerst)
+
+### Rendererproben der Freigabefassung
+
+- GitHub bestaetigt `5e54dad`. Der Spielcode ist unveraendert seit `343bd91`. Neu gebauter Harness, 800 x 450, Renderfaktor 0,77, Shaderdetail 2, Oberflaechendynamik Fein. Keine Fehler auf den beiden Software-Backends.
+- Aquilaris, WebGPU, Quadra im Gewitter mit zwei Gegnern (`lead=98`): 133 m/s, Druck 0,995. Wieder 67 aktive Schaumabfragen jenseits 110 m, Abgas und Gischt bis 209 m, Fernfeld 256 x 256 und zwei lokale Schattenkarten 512 x 512. Methan-Derby bei Nacht im Gewitter, Nautil IX, WebGL2: keine Palmrosetten, vier Geradeaustafeln, kein sichtbares regelmaessiges Tropfenraster.
+- Alle Code- und Testschritte fertig. Ausstehend: Abschlussdoku mit exakten Build- und Testdaten, GitHub-Endabgleich. Kein Hardware-Benchmark.
+
+### Produktionspruefung `343bd91`
+
+- GitHub bestaetigt `343bd91`. `npm run build:web` (89 Dateien, 20 059 220 Bytes), `npm run build` (`dist/index.html`, 25 939 384 Bytes), `npm run harness:build` und `npm run check` bestanden. Typen, 336 Unit-Checks, alle 22 Racer-Audits, 17 Strecken und Relay mit HTTP 200 gruen.
+- Beide Ausgaben in Chromium gestartet, Einzeldatei offline ohne Netzwerk. Im Web-Build bei 1280 x 720: sechs Spinneroberflaechen, Nahansicht Eiskern an Quadra Lumber, Radiator und Helix montiert. Nach Neuladen waren `bomquad`, Teile 10 / 0 / 11 und Spinner 5 unveraendert. Duenenpass-Sprint gewaehlt. Keine Browserfehler.
+- Rest: Abschluss der Rendererproben nach der Cache-Erweiterung, Abschlussdokumentation und verifizierter Push. Keine ungesicherten Codeaenderungen.
+
+### Vorladen von Wolken und Makrostruktur
+
+- `6b312a6` auf GitHub bestaetigt. Die gemeinsame 512er Wolkenkarte und die 256er Makrostruktur werden jetzt aus IndexedDB parallel zur Renderer-Initialisierung gelesen, vor dem Bau des Himmels und der Umgebungsreflexion. Beide behalten die bisherigen Filter. Keine Speicherung des Wetterzustands. Eigene Generator- und Groessenkennungen; defekte Eintraege werden einzeln neu erzeugt. `?nocache` bleibt funktionsfaehig.
+- Der neue Groessentest schlug zuerst fuer 256 px fehl. Beide Cache-Tests, Sternatlas, Typen und `git diff --check` bestanden. Chromium mit Seitenwechsel im selben Profil, isoliert fuer die zwei Karten: 304 ms kalt, 7,1 und 16,6 ms warm (je zwei Treffer), nach fehlerhafter Wolkenkarte ein Treffer, mit Cache aus null Treffer. Identische Pruefsummen bei allen fuenf Aufrufen. Keine Aussage ueber die gesamte Rennladezeit.
+- Kontrollfahrten am wiederhergestellten Ausgangsstand vor dieser reinen Cacheaenderung: Duenenpass vom Hauptweg und im Stollen frei. Aquilaris im Gewitter mit zwei Gegnern: Ausstoss, Gischt und aktive Schaumproben bis 209 m, zwei lokale Schattenkarten mit 512 px. Oovo IV: nur der Ringplanet, 11 Asteroiden, 5 Stations- und 9 Wrackinstanzen, bei 270 m Mondstaub und bei 271 m Abgas gemessen. Methan-Derby ohne Palmrosetten und ohne sichtbares Tropfenraster. WebGL2 und WebGPU ohne Shaderfehler bei reduzierter Last.
+- Noch die neuen Produktionsbuilds und die vollstaendige Pruefung der geaenderten Fassung durchfuehren, dann die Abschlussdokumentation nachziehen.
+
+### Abgleich mit `8401d7a`
+
+- Auslieferung ohne Git-Daten vor dem Wechsel gegen `57e21e0` geprueft. Wir arbeiten direkt auf dem eigenen Zweig `_Codex-05`, inklusive PR #9 und aller bisherigen Sicherungen. `git ls-remote` und HEAD bestaetigen `8401d7a`. Keine Quellen von anderen Zweigen ersetzt.
+- Vor weiteren Aenderungen: `HANDOFF.md`, Verlauf, Fachregeln und den aktiven Code gegen den Auftrag geprueft. `npm run harness:build`, `git diff --check` und `npm run check` bestanden: 335 Unit-Checks, 22 Racer-Audits, alle 17 Strecken und Relay HTTP 200. Die Fahrproben mit dem neuen `lead`-Parameter laufen.
+- Noch offen: Beim Wiederladen entsteht vor dem Weltbau erneut die aufwendige Wolkenkarte. Wiederverwendung der statischen Himmelsdaten pruefen, die Fahrbilder auswerten und die beiden Produktionsbuilds sowie die Abschlussdoku auf dem neuesten Stand sichern.
+
+### Wiederholbare Sichtpruefungen
+
+- GitHub `900a37b` bestaetigt. `tools/harness/game.ts` waehlt fuer die Planetenansicht `n` einen offenen hohen Abschnitt statt des inzwischen ueberdachten Samples 300. Bei `plough_` setzt `?lead=284` die Startabstaende der Gegner in Metern. Ohne Parameter bleibt der bisherige Abstand von 22 Samples erhalten. Keine Aenderung an Fahrverhalten oder Streckenlayout.
+- Typen und Harness bestanden. Oovo-IV-Gefaengnis unter WebGPU mit `n` und `plough_2566_0_93_1_1_0_1`, `lead=284`: elf Asteroiden in vier Formen, sechs Stationen, acht Wracks und 112 lose Platten in dieser Szene (reduzierte Detailstufe). Positive Staubemission bei 274 m und Abgas bei 276 m, keine Shaderfehler. Naechster Schritt: Produktionspruefungen und abschliessende Dokumentation.
+
+### Fernstaub auf Oovo IV
+
+- `765f2a3` auf GitHub verifiziert. Die separate Regolith-Daempfung beendete auf Ultra den sichtbaren Mondstaub bei 260 m, obwohl die uebrigen Effekte bis 385 m reichten. Ein neuer Test war bei 300 m zunaechst rot. Das Fernband verwendet jetzt dieselbe Ultra-Reichweite wie die Abgaspartikel. Die letzten 90 m laufen weich aus. Die mittlere Stufe bleibt unveraendert, unsichtbare Partikel werden ausgelassen.
+- Acht Mondstaubtests, TypeScript, Harness und `git diff --check` bestanden. Reale Emissionsprobe in Chromium: Boonta mit drei Gegnern Ausstoss und Pistenstaub bei rund 154 m. Oovo-IV-Gefaengnis mit einem weiter vorgesetzten Gegner auf Regolith, Shaderdetail 2: positive Deckkraft 0,36 jenseits von 270 m, gemessene Mondstaubemission bis 276 m und Abgasemission bis 292 m, keine Shaderfehler. Die Reichweiten sind Emitterabstaende, keine garantierte Sichtweite durch Berge oder Kurven.
+- Der alte Blick `n` des Test-Harness endet an der Tunneldecke, nicht am Himmel. Diesen Testblick und die Fernfeldprobe reproduzierbar machen. Danach Builds und Abschluss.
+
+### Detailkarten dauerhaft wiederverwenden
+
+- GitHub `6fe5775` bestaetigt. `texStore` liest zusaetzlich einzelne validierte 512er RGBA-Karten aus demselben 420-MiB-Budget. `restoreSurfaceTiles` startet parallel zur Erzeugung der Weltdaten. Die Kennung trennt Regionalrelief, Geroell, Kapillarwellen und Basalt nach Kartentyp, Groesse und Generatorfassung. Keine gespeicherten Live-Wellen, Bewegungen oder Schadensdaten. Bei fehlendem Speicher oder ungueltigen Bytes greift der bisherige Generator.
+- Neue Cache-Probe, beide PBR-Tests, TypeScript, Harness und Diff-Check gruen. Vorher hatten beim zweiten Aufruf nur die sechs grossen Maps Treffer. Chromium ohne Worker, 512er Texturtest Aquilaris: 1844 ms kalt, 88 ms erneut mit 6 Sets und 3 Detailkarten, 1647 ms ohne Cache. Zusatzprobe Vulkan inkl. Wellen und Kruste: 2743 / 93 / 2234 ms, 5 Sets und 4 Karten. Identische Pruefsummen in allen drei Durchlaeufen pro Probe. Nur Zeiten fuer die Texturarbeit, nicht das ganze Rennen.
+- Die Eingangsproben bestaetigen die freie Einfahrt im Duenenpass aus zwei Richtungen und einen rasterfreien Methansee bei Nacht. Aquilaris mit drei Gegnern bei Gewitter unter WebGPU: Fernfeld 256 x 256, 62 Schaumabfragen jenseits von 110 m, Ausstoss bis 149,5 m, zwei 512er Schattenkarten. Oovo IV hat im Test elf driftende Brocken und sechs Stationsinstanzen. Als Naechstes Staub und Lichtwirkung im aktuellen Bild sowie die Produktionsversion pruefen, danach Abschlussdoku und Push.
+
+### Wiederaufnahme bei `aed9a89`
+
+- Den Projektordner ohne Git-Daten gegen `57e21e0` geprueft, keine ungesicherten Aenderungen. Der neuere, auf GitHub bestaetigte Zweig `_Codex-05` enthaelt PR #9 und die in diesem Auftrag angeforderten Arbeiten. Arbeitsbaum und Git-Historie im Projektstamm wiederhergestellt. `HANDOFF.md`, Fachregeln und bisherigen Abschlussbericht gelesen.
+- Vor einer weiteren Aenderung `npm run harness:build`, `git diff --check` und `npm run check` erfolgreich: 333 Unit-Checks, 22 Racer, 17 Strecken und Netzwerk mit HTTP 200. Vorhandene Codefassung unveraendert seit `17fbe56`.
+- Noch zu pruefen: neue Fahrbilder mit echten Gegnern, Duenenpass, Methan, Lampen und Oovo. Der Cache speichert die grossen PBR-Sets, erzeugt nach einem Seitenwechsel aber die prozeduralen Oberflaechenkarten (Regionalrelief, Geroell, Wellen und Lava) neu. Diese unveraenderlichen Karten zusaetzlich wiederverwenden, mit kaltem Start und deaktiviertem Cache vergleichen. Dann Builds, Testlauf und Doku abschliessen. Aeltere Eintraege sind historisch.
+
+### Wiederherstellung und Gegenprobe auf `11bedcd`
+
+- Die Sandbox ohne Git-Historie war beim Stand `57e21e0`. Vor dem Wechsel alle Dateien gegen diese Version geprueft und den neueren eigenen Zweig `_Codex-05` (`11bedcd`) direkt im Projektstamm wiederhergestellt. Kein Ueberschreiben anderer Arbeitszweige. Aeltere Sicherungen und der bisherige Abschlussbericht bleiben als Verlauf erhalten.
+- Den Code gegen die aktuelle Aufgabenliste abgeglichen. Die Rennfeld-, Antriebs-, Wetter- und Mondstrecken-Aenderungen ab PR #9 sind in diesem Zweig bereits enthalten. `npm run harness:build`, `npm run check` mit 333 Unit-Checks, 22 Racer-Audits, 17 Strecken und Relay HTTP 200 sowie `git diff --check` bestanden.
+- Weiter: letzte Einfahrt, Fernwirkung, Licht, Methan und Oovo im neu gebauten Browser-Harness pruefen. Beim erneuten Laden den Ressourcenpfad kontrollieren, Restfehler beheben, Produktionspruefungen und Abschlussdoku sichern.
+
+**Abgeschlossen am 2026-12-17.** [Abschlussbericht mit Aenderungen, Tests und Grenzen](docs/verlauf/2026-12-17-rennfeld-und-mondstrecken.md). Letzte Codefassung `17fbe56`, Freigabe `82ef252`. Nach Wiederherstellung erneut geprueft und als `3bb42db` und `52ad008` auf GitHub bestaetigt. Die Abschlussrevision enthaelt nur Dokumentation.
+
+- [x] Fernstrahlen, Staub, zweites Wellenfeld und Gischt, Duenenpass, Spinner und Methanraster.
+- [x] Schattenfilter, lokale Schattenlichter, fertige PBR- und Mischtexturen im Cache.
+- [x] Lenk- und Bremsklappen, Motorabstand, Antriebe, Verformung und Teileverlust, Abprall und aktive Kopplung.
+- [x] Wasser und Regen, Leittafeln, Vegetation, Oovo IV, Flugkorridore, Windstaub und Gelaende.
+- [x] 333 Unit-Checks, 22 Pod-Audits, 17 Strecken, Netzwerk, beide Builds, UI- und Renderproben. Offene Hardwaretests stehen in `TODO.md`.
+
+Die folgenden Sicherungen sind historische Zwischenstaende. Ihr jeweiliger naechster Schritt ist durch den Abschluss oben abgeloest.
+
+Nach Reset nur die Spitze von `_Codex-05` laden. Zuerst diese Sicherungen und `HANDOFF.md` lesen. Zwischenstaende hier, danach Commit und Push auf diesen Zweig mit `git ls-remote` pruefen. Uebrige Doku erst zum Abschluss. Keine Aenderungen auf `arena` oder dem Sammelzweig.
+
+## Sicherungen Codex-05
+
+### Letzte Fahrproben der wiederhergestellten Fassung
+
+- Sicherung `3bb42db` auf GitHub bestaetigt. Stichproben der Spielfassung `17fbe56` im frisch gebauten Harness (Chromium, Softwareadapter, 800 x 450, Renderfaktor 0,77). Alle vier Szenen ohne Shader- oder Browserfehler.
+- Duenenpass-Sprint, WebGL2, GPT-01: von der Hauptstrecke `p5199_0_4_40` und im Abzweig `p24_0_4_55_2_0_1` freie Einfahrt, gestaffelte Leuchtboegen und keine den Weg versperrende Mesa. Methan-Derby, WebGL2, Quadra Lumber: Gewitter bei Nacht mit Linsentropfen, vier Geradeaustafeln, keine Palmrosetten.
+- Aquilaris, WebGPU, Nautil IX, drei Gegner, Gewitter: 136 m/s, Druck 0,995, vier Geradeaustafeln, grobes Feld mit 256 x 256 Zellen, beide lokalen Schattenkarten 512 x 512. Entferntester Pod 147 m von der Kamera. Oovo-IV-Gefaengnis, WebGPU: elf Asteroiden, sechs Stations- und neun Wrackinstanzen in der Szene, nicht zugleich im Sichtfeld.
+- Die Wiederholung bestaetigt den dokumentierten Stand. Keine weiteren Codeaenderungen erforderlich. Abschlussbericht und Fachregeln aktualisieren und mit finalem SHA-Abgleich pushen.
+
+### Abschlussabgleich nach Reset bei `82ef252`
+
+- Lokale Arbeitskopie ohne Git-Metadaten gegen den vorherigen Stand `57e21e0` geprueft, keine ungesicherten Aenderungen. Den neueren, auf GitHub bestaetigten Arbeitszweig `_Codex-05` mit PR #9 in den Projektstamm uebernommen. Seine Quellen sind identisch mit Code-Commit `17fbe56`. Weder den Sammelzweig noch `arena` veraendert. HANDOFF, Sicherungen und Fachregeln gelesen.
+- Erneut bestanden: `npm run harness:build`, `npm run build:web` (89 Dateien, 20 057 976 Bytes), `npm run build` (`dist/index.html`, 25 938 105 Bytes), `npm run check` (Typen, 333 Unit-Checks, 22 Pod-Audits, alle 17 Strecken und Relay inklusive HTTP 200), `git diff --check`.
+- Chromium: Einzeldatei offline und Web-Build mit GPT-01 gestartet. In der Rotoransicht der Quadra Lumber Eiskern gewaehlt, Radiator und Helix angebaut. Alle sechs Spinneroptionen vorhanden; `10:0:11` und `hub 5` nach Neuladen unveraendert. Duenenpass-Sprint eingestellt. Keine Browserfehler.
+- Letzte Stichproben: Duenenpass, Aquilaris mit drei Gegnern, Methan-Derby und Oovo IV. Danach nur die Abschlussdokumentation und verifizierter Push. Alte Sicherungstexte darunter sind historisch.
+
+### Freigabe von `17fbe56`
+
+- Code-Commit auf GitHub bestaetigt. `npm run check` mit Exit 0: Typen, 333 Unit-Checks, 22 Racer-Audits, alle 17 Strecken und Relay HTTP 200 bestanden. `npm run harness:build`, `npm run build:web` (89 Dateien, 20 057 976 Bytes), `npm run build` (25 938 105 Bytes) und `git diff --check` gruen. Der erste Einzeldateibau wurde unter Speicherlast beendet; Wiederholung separat mit begrenztem Node-Heap und zwei Go-Threads erfolgreich.
+- Standalone-Datei offline, Web-Build mit Chromium bei 1280 x 720. GPT-01 als Startauswahl. Quadra Lumber, alle sechs Spinneroptionen, Komet in der direkten Rotoransicht, danach Orbit und Kuehlrohre gewaehlt. Nach Neuladen exakt dieselbe Kombination. Duenenpass im Setup ausgewaehlt. Keine Browserfehler.
+- WebGL2: Duenenpass 5199 und Pfad 2 bei 24 und 85 kontrolliert, Stolleneingang frei und Leuchtboegen sichtbar. Boonta mit drei Gegnern: Ausstoss bis 141 m, Staub bis 140 m erfasst. Methansee nachts bei Gewitter mit Linse, vier Geradeaustafeln, keine Palmrosetten. WebGPU: Oovo-IV-Gefaengnis mit elf Brocken, sechs Stationen, neun Wracks. Aquilaris nach Gischtkorrektur erneut unter WebGPU geprueft. Alle mit reduzierter Aufloesung und ohne Shaderfehler, keine Hardware-FPS.
+- Texturmessung ueber drei Seitenaufrufe im gleichen Chromium-Profil, sechs Sets zu 512 px. Ohne Worker: 2386 ms kalt, 96 und 61 ms mit je sechs IndexedDB-Treffern. Pruefsummen von Farbdaten, Normalen und vorhandener Emission identisch. Einzelmessung der Texturarbeit, keine Zeit fuer den ganzen Rennstart.
+- Jetzt ausschliesslich Doku finalisieren und den Abschlusscommit mit GitHub vergleichen. Alle Spielaufgaben des aktuellen Auftrags sind im Zweig.
+
+### Hoehe und Schaum am entfernten Gischtemitter
+
+- Ausgangsstand `d47162c` auf GitHub bestaetigt. `waterDeck.sampleWake` ueberblendet die simulierte Hoehe und den Schaum beider Wellenfelder mit denselben Fensterrand- und Entfernungsgewichten wie die Darstellung. `Game.podWake` nutzt das Ergebnis fuer den Austrittspunkt, den Druck und die Luftbeimischung. Ein wiederverwendetes Ergebnis, keine GPU-Ruecklesung. Die reine Nahfeldprobe lieferte bisher ausserhalb ihres Fensters immer null.
+- Neuer Test fuer beide Dynamikstufen zuerst rot (fehlende Abfrage), dann gruen: voller Nahanteil, stetiger Uebergang, Fernanteil und keine Altwerte hinter beiden Feldern. In der WebGPU-Probe auf Aquilaris bei Gewitter mit Nautil IX und drei Gegnern 72 Gischtabfragen mit Schaum jenseits von 110 m. Hoechster Schaumanteil dort 0,753, maximale absolute Auslenkung 0,191 m. Fernster Gegner am Ende 139 m entfernt. Beide lokalen Schattenkarten 512 px aktiv. Keine Shaderfehler. `git diff --check` und Harness-Build bestanden.
+- Das erste kombinierte Zeitfenster fuer Wasser- und Typpruefung war waehrend mehrerer Softwaregrafikproben zu kurz. Isolierte neue Probe erfolgreich. Gesamtlauf und beide Builds sind separat angesetzt. Danach Profil, Offline-Start, Gesamtbericht und verifizierter letzter Push. Uebrige Codeaufgaben sind enthalten.
+
+### Abgleich der aktuellen Rennfassung bei `6ff195b`
+
+- Der Arbeitsbaum ohne Git-Historie entsprach `57e21e0`. Vor dem Wechsel gegen diese Revision geprueft. Den neueren eigenen Zweig `_Codex-05` mit allen Zwischenstaenden direkt im Projektstamm wiederhergestellt. `git ls-remote` bestaetigt `6ff195b`, PR #9 ist im Zweig enthalten. Keine Aenderung an `arena` oder dem Sammelzweig.
+- `HANDOFF.md`, `STATE.md`, Fachregeln und Implementierung geprueft. `npm run harness:build` und `npm run check` erfolgreich: Typen, 332 Unit-Checks, 22 Racer, alle 17 Strecken, Netzwerk inklusive HTTP 200.
+- Bei der Endkontrolle fehlt der Anschluss des Gischtemitters an das Fernfeld: Die GPU liest beide Felder, `Game.podWake` liest nur `world.water.field`. Bei mehr als 100 m liegt die Oberflaeche der Gegner ausserhalb dieses Fensters. Naechster Schritt: Spritzhoehe und Schaum der Gischt aus beiden Fenstern mit demselben Uebergang ablesen. Dann Endproben, Builds, Projektdoku und letzter Push. Die Eintraege darunter sind historische Zwischenstaende.
+
+### Fernstrahlen von hinten
+
+- Portalstand `37b423f` verifiziert. Das Ausblenden der Kegelspitze war von der Seite korrekt, erzeugte genau von hinten jedoch ein dunkles Zentrum. In kleinen Renderzielen konnten beide Duesen zwischen den Pixelmitten verschwinden.
+- `podAssembly.ts` speichert pro Auslass den radialen Versatz zur eigenen Achse im bestehenden Attribut. `distantExhaust` gibt zu kleinen Kegelraendern eine begrenzte Mindestabdeckung aus Sichtfeld, Tiefe und tatsaechlicher Viewporthoehe; die Spitze wird nicht verschoben. Von hinten wird der heisse Kern sichtbar, von der Seite bleibt das Ende weich. Keine zusaetzliche Geometrie, keine zusaetzlichen Draws und keine laengere Boostflamme. Die Ausfallmaske pro Motor und die Kopplung bleiben getrennt.
+- Der neue Test war zuerst am Aurora rot. Beide `exhaust:`-Pruefungen, Typen, Harness und Diff-Check gruen. Kontrollbilder (Aquilaris, 720 x 405, intern 547 px breit, 78 Grad): aktive gegen abgeschaltete Duesen bei 96 / 173 / 243 m in Fahrtrichtung unterschieden sich unter WebGL2 vor dem Filter in 14 / 16 / 0, danach in 22 / 46 / 23 Pixeln. WebGPU danach 23 / 48 / 23. Messung in getrennten Bildausschnitten bei unveraenderter Kamerapose, mindestens 12 Helligkeitsstufen in einem Kanal. Beide Renderer ohne Shaderfehler.
+- Naechster Schritt: letzte Funktions- und Bildproben, Produktionsbuilds, Gesamtlauf und Doku. Keine offenen Codepunkte aus dem Abgleich bei `e7a310a`.
+
+### Duenenpass: Orientierung an der letzten Abzweigung
+
+- `6525491` auf GitHub bestaetigt. Die Mesa stand seit `5bfc970` nicht mehr im Weg. Mit Geometrie 3 und Detail 1,6 war die stark beleuchtete Kurvenaussenwand aus dem Anflug aber praktisch nicht vom Fels neben dem Portal zu unterscheiden. Nur der Stollen in der Mesa bekommt nun weniger Umgebungslicht, neun nach hinten gestaffelte Boegen, paarige Lichtleisten und sechs mit der Rennzeit laufende Wegweiser an der Aussenseite. Alle Stuetzen ausserhalb der Fahrbahnbreite. Keine neuen Kollisionskoerper oder Aenderungen am Streckenverlauf.
+- Vergleich WebGL2 (Hauptweg 5199, Nebenstrecke 2 bei 24/55/85), WebGPU bei Daemmerung am Portal. Neue Sichtprobe im Browser bei Geometrie 2: 255 Querstrahlen auf dem befahrbaren Innenstreifen von Pfad 2 bei 12 bis 180 in 1,5 / 4 / 7,8 m Hoehe, keine Treffer. Alle fuenf `terrain:`-Checks, Typpruefung, Harness und Diff-Check gruen.
+- Als Naechstes die Darstellung direkt von hinten: Bei fixer Kameralage und 547 Pixeln Renderbreite hat das Abschalten der Duesen am fernsten der drei Testgegner keinen Pixel geaendert (243 m in Fahrtrichtung). Am LOD-Mesh selbst waren die Kegel vorhanden. Danach Produktions- und Fahrpruefung, Doku, abschliessender Push.
+
+### Wiederaufnahme und Fernmodellpruefung bei `e7a310a`
+
+- Gelieferter Arbeitsbaum ohne `.git` war identisch mit `57e21e0`. `_Codex-05` aus GitHub in den Projektstamm geholt, Vorgeschichte und Spitze `e7a310a` verifiziert. Alle Codeaenderungen bis `5113d3a` sind enthalten. `HANDOFF.md`, Fachregeln und bestehende Sicherungen gelesen. Kein Merge nach `arena`.
+- Frisch ausgefuehrt: `npm ci`, `npm run harness:build` und `npm run check` gruen mit Typen, 330 Unit-Checks, allen 22 Racern, 17 Strecken und Relay HTTP 200. Die Fernmodelle haben markierte, aber schmale offene Strahlkegel (kleinster Basisradius 0,23 m). Der Blick genau in die Duese trifft die ausgeblendete Kegelspitze. Auf kleinen Renderzielen droht dort ein Aussetzer.
+- Offen: letzte Stolleneinfahrt am Duenenpass aus dem Anflug lesbarer machen, Deckung der Fernstrahlen verbessern und pruefen. Dann Abschlussproben, beide Builds und Doku. Alte Zwischeneintraege weiter unten sind historisch.
+
+### Endkontrolle ab `91dbfd8`
+
+- Die gelieferte Arbeitskopie ohne Git-Daten mit `57e21e0` verglichen (identisch, keine ungesicherten Quellen). Den eigenen Branch `_Codex-05` auf GitHub gefunden und im Projektstamm wiederhergestellt. `git ls-remote` bestaetigt `91dbfd8`, letzter Code darin `5113d3a`. Alle unten protokollierten Teilaufgaben sind enthalten. Kein Eingriff in `arena` oder den Sammelzweig.
+- Erneut `npm ci`, `npm run harness:build` und `npm run check` erfolgreich: Typen, 330 Unit-Checks, 22 Racer, alle 17 Strecken, Relay HTTP 200. `HANDOFF.md`, Fachregeln und die Sicherungen gelesen. Referenzbundle fuer den direkten Bildvergleich ausserhalb des Repos aufbewahrt.
+- Noch offen: Einfahrt der letzten Nebenstrecke des Duenenpass-Sprints aus der Anflugperspektive lesbarer machen, Fernstrahlen bei kleinem Bild pruefen. Danach Produktions-, Browser- und Fahrtests, vollstaendige Doku und abschliessender Push.
+
+### Cache, Licht und Streckenbilder
+
+- `5113d3a` bestaetigt. Browserprobe mit den echten Bildquellen und IndexedDB (Sand, Schlamm, Basalt, Kies, Eis und Lava, je 512 px ohne Worker): erster Aufruf 1461 ms, danach 73,3 und 57,7 ms mit je sechs Treffern und identischen Pruefsummen der Farb- und Normaldaten. Das sind nur die sechs Textursaetze, keine Rennladezeiten.
+- WebGL2: Methansee nachts bei Gewitter mit unregelmaessigen Tropfen und vier Geradeausmarken. Auf Oovo IV am Gefaengnis elf Brocken, sechs Stationen, acht Wracks, auf dem Henker-Sprint unter WebGPU neun Brocken, fuenf Stationen, drei Wracks. Szenenzaehlung bei reduziertem Detail. Im Himmel nur der modellierte Ringplanet. Sichtproben an Hauptweg und Einfahrt des Duenenpass-Stollens (Hauptweg 5199, Pfad 2 bei 24, Geometrie 3) ohne blockierenden Mesa-Fuss. Keine Shaderfehler.
+- Noch verbessern: Aus der Anflugperspektive wirkt die beleuchtete Kurvenwand im Stollen trotz freier Durchfahrt wie eine rote Sperre. Fahrtrichtung und Tiefe direkt im Portal lesbarer machen. Im Rennfeld die direkt von hinten gesehenen Abgasstrahlen auf kleine Bildschirmgroesse pruefen. Danach Endpruefung und Abschlussdokumentation.
+
+### Bewegliche Lenk- und Bremsklappen auch an Gegnern
+
+- GitHub `8fe473e` bestaetigt. Zuerst fehlgeschlagener Test: im zusammengefassten Nahmodell der Gegner gab es keine Scharnierdaten. Jetzt speichert das Rumpfmesh je Blatt die Scharnierachse und den vorzeichenbehafteten Ausschlag. Der gemeinsame Shader dreht Position und Normale nach der Federung und Verformung. Feste Teile bleiben unbewegt. Keine zusaetzlichen Meshes oder Draws. Spieler und Gegner verwenden denselben zeitbasierten Servoantrieb, auch bei Wechseln der Detailstufe.
+- Typpruefung, beide `servos:`-Tests bei 30/60/144 Hz, Harness und Diff-Check gruen. Fahrprobe mit drei Gegnern auf Boonta (WebGL2) und Aquilaris (WebGPU): nach 0,4 s Lenken innen etwa 0,59 rad, nach Gegenlenken Seiten getauscht, bei voller Luftbremse beide Seiten etwa 1,05 rad. Cockpitwinkel immer 0. Bei der ersten Browserprobe wurde der kleine Restwinkel nach vorheriger KI-Lenkung faelschlich als Fehler gewertet. Pruefung auf zeitabhaengiges Abklingen statt sofortiges Springen auf null bestaetigt. Keine Shaderfehler.
+- Die Fernproben zeigen Staub und Ausstoss bis 140 m, die drei Gegner im Gewitter bei 46/92/136 m mit getrennten Fernstrahlen und Schaumspitzen 0,855/0,764/0,802 im Grobfeld. Boonta: zwei 512er Schattenkarten an den Auslaessen, im Tunnel 22/23 m ueber dem Pod. Aquilaris: 1024er lokale Karten. Reduzierte Sonnenkarten und Renderaufloesung fuer Softwareadapter.
+- Offen: die restlichen Streckenbilder und Cachemessung auswerten, den optischen Eindruck einer geschlossenen Felswand am befahrbaren Duenenpass-Stollen abklaeren. Danach Gesamtpruefung, Abschlussdoku, Push.
+
+### Spinner, Teile und Energiesicherung im Produktionsspiel
+
+- GitHub bestaetigt `294f9b5`. `dist/index.html` offline und `build/` ueber HTTP mit GPT-01 gestartet. Im Produktionshangar 22 Racer und sechs Spinner sichtbar. Eiskern in der echten Rotor-Nahansicht geprueft. Nach Wechsel zum Teile-Reiter und Neuladen blieben Radiator, Wabe, Helix, Opal und Eiskern zusammen erhalten (`gpt01|10:10:11|0000000|11|hub 5`). Bei 5 Prozent Zustand der Quadra mit Komet blieben beide Energiebruecken sichtbar. Alle sechs Spinner im Hochformat erreichbar. Keine Browserfehler.
+- Im Codeabgleich noch eine Luecke gefunden: die neuen Lenk- und Bremsklappen bewegen sich beim Spieler, die Nahmodelle der Gegner enthalten aber statisch zusammengefasste Klappen. Diese auf denselben Servoantrieb umstellen, ohne die Zahl der Draws zu erhoehen. Parallel laufende Fahrproben betreffen den Stand vor dieser Ergaenzung. Danach Code erneut pruefen, Gesamtdoku und letzter Push.
+
+### Abgleich der Spielfassung bei `b549caa`
+
+- Die Arbeitskopie ohne Git-Metadaten stimmte vor dem Wechsel mit `57e21e0` ueberein. Nur die eigene Fortsetzung `_Codex-05` wiederhergestellt. `git ls-remote` bestaetigt `b549caa`. `HANDOFF.md`, Fachregeln und Zwischenstaende geprueft; alle bisherigen Codeaenderungen bis `553c97c` sind enthalten. Kein Merge, keine Aenderung an `arena`.
+- Unabhaengiger Lauf in der frischen Umgebung bestanden: `npm run check` mit 328 Unit-Checks, 22 Racer-Audits, 17 Strecken und Relay HTTP 200. `npm run harness:build`, `npm run build:web` (89 Dateien), `npm run build` (25 934 713 Bytes) erfolgreich.
+- Die offenen Abschlussproben laufen mit den gebauten Versionen: Werk / Spinner / Anbauteile nach Neuladen, Schaden, Fernwirkung und Licht im Rennen, letzte Duenenpass-Zufahrt, Mondstrecken und Methan. Anschliessend nur noch bestaetigte Restfehler, Gesamtdoku und Push auf den Zweig oben.
+
+### Wiederherstellung und Produktionslauf ab `553c97c`
+
+- Vor dem Wechsel den ausgelieferten Stand ohne Git-Daten vollstaendig mit `57e21e0` verglichen. Keine lokalen Quellaenderungen. Aktuelle eigene Fortsetzung `_Codex-05` vom Server im Projektstamm wiederhergestellt, `553c97c` per `git ls-remote` bestaetigt. `HANDOFF.md`, Fachregeln und Sicherungen gelesen. Kein Merge nach `arena` oder in den Sammelzweig.
+- Auf diesem Stand `npm run check` erfolgreich: 328 Unit-Checks, Typen, 22 Pod-Audits, alle 17 Strecken, Relay HTTP 200. `npm run harness:build`, `npm run build:web` (89 Dateien, 20 054 602 Bytes) und `npm run build` (25 934 713 Bytes) bestanden. Beide Einstiege starten mit GPT-01.
+- Offen: Spinner und Teile in der Produktionsfassung nach Neuladen kontrollieren, letzte Rennproben auswerten, Dokumentation und finaler Push. Die technischen Zwischenstaende einschliesslich des Fotocaches sind auf dem Zweig vorhanden.
+
+### Fertige Mischtexturen und erweiterte Stollenprobe
+
+- Vorherige Sicherung `75541d2` auf GitHub bestaetigt. Letzte Duenenpass-Abzweigung bei Geometrie 3, Detail 1,6: Eingang und Inneres mit Kamera auf 24/55/85 von Pfad 2 kontrolliert. Die rote Flaeche aus der Ferne ist die Kurvenaussenwand. 2666 Querstrahlen auf Hauptweg 5130 bis 5319 und ganzem Pfad 2: keine Mesa im Weg. Alle 30 Treffer liegen an den fuenf vorgesehenen Hindernissen (Samples 281, 404, 540, 751, 866; seitlich +/-6,5 m). Keine zusaetzliche Sperre an der Abzweigung.
+- Bei wiederholtem Start wurden Fotodetails auf prozeduralen Sets trotz Cache-Treffer erneut pixelweise eingemischt. Jetzt gehen die fertigen Farb-, Hoehen- und Normaldaten in IndexedDB. Ein kurzer Fingerabdruck aus Bild, Aufbereitungslogik und Staerke trennt sie von alten Karten und photolosen Ersatztexturen. Keine doppelten Kopien pro Neuberechnung.
+- Chromium, 512 px, Sand, Basalt, Schlamm und PBR-Kies, drei Warmstarts vor/nach: 119/112/119 ms gegen 44/44/56 ms. Vier Cache-Treffer pro Durchgang, zuvor drei Detaildurchlaeufe, jetzt null. Alle vier Pruefsummen ueber die vollstaendigen Farb- und Normalmaps identisch. Nur die Texturvorbereitung, keine Gesamt-Ladezeiten. Beide `packed photos:`-Checks, TypeScript und Diff-Check gruen.
+- Naechster Schritt: Produktionslauf auf diesem Stand, Hangar und Offline-Start, Abschlussdokumentation und finaler Push.
+
+### Fahrprobe: Rennfeld, Licht und Mondkurse
+
+- `1deed7d` auf GitHub bestaetigt. Im kompilierten Harness bei 800 x 450 mit reduzierten Einstellungen geprueft. Boonta mit drei Gegnern und Boost unter WebGL2: Ausstoss und Staub bis 137 m gemessen. Zwei aktive lokale 512er Schattenkarten an den Antrieben, im Tunnel bei Sample 852 an den Deckenlampen etwa 22 m ueber dem Pod.
+- Aquilaris bei Gewitter mit WebGPU, Linseneffekt, Kaskaden und Dynamik Fein: alle drei entfernten Modelle mit Strahl, Ausstoss und Gischt bis 137 m. Bei Abstaenden 45/92/134 m Hoechstwerte des Schaums im groben Feld von 0,834/0,699/0,892 im Umkreis von 10 m je Gegner. Zwei aktive 1024er Schattenkarten. Testweise reduzierte Sonnenkarten, keine Messung der Hardware-Bildrate.
+- Oovo IV unter WebGL2: zwei aktive lokale Schattenkarten im Tunnel, 11 Brocken in der Szene, sechs Stationen und neun Wracks. Henker-Sprint unter WebGPU: neun Brocken, fuenf Stationen und drei Wracks. Szenenzaehlung mit reduzierten Details, nicht alle Objekte gleichzeitig im Bild. Auch die Methan- und Duenenpass-Proben liefen ohne Shaderfehler.
+- Weiter: verbleibende Sichtpruefung und Endkontrolle von Profil, Cache und beiden Builds. Zum Abschluss die uebrige Doku schreiben, verifiziert auf `_Codex-05` pushen.
+
+### Abgleich der Rennfassung `78c6f16`
+
+- Projektlieferung ohne Git-Daten vor dem Wechsel gegen `57e21e0` verglichen. Der Baum war unveraendert. PR #9 liegt in `e025ec4`, die eigene Arbeit bis `78c6f16` in `_Codex-05`. Diesen Zweig im Projektstamm wiederhergestellt und mit `git ls-remote` bestaetigt. Keine Aenderungen auf `arena` oder dem Sammelzweig.
+- `HANDOFF.md`, die Sicherungen und Fachregeln gelesen. `npm run check` erfolgreich: TypeScript, 327 Unit-Checks, Audit aller 22 Racer, 17 Strecken und Relay (HTTP 200). `npm run harness:build` bestanden. Die Codeaenderungen aus den vorigen Sicherungen sind vorhanden.
+- Noch zu pruefen: Fernwirkungen mit mehreren Gegnern, beleuchteter Tunnel und beide Oovo-Kurse auf dem aktuellen Stand. Danach beide Produktionsbuilds, Dokumentation, letzter Commit und SHA-Vergleich.
+
+### Spinnerauswahl und Fahrproben
+
+- `2826ccf` auf GitHub bestaetigt. Die sechs Spinner standen im Reiter Lack bislang als reine Beschriftungen, und der Einlass-Fokus war nur im Reiter Teile aktiv. Jetzt haben die fuenf Texturen eine Miniatur aus derselben Musterfunktion wie das 3D-Material. Bei Auswahl zeigt die Kamera die echte bewegte Achse aus der Naehe. Nah- und Gesamtansicht sind umschaltbar; der Pilot hat weiterhin seine eigene Nahansicht.
+- Chromium mit GPT-01: alle sechs Ziele in 1280 x 720 und 800 x 1000 erreichbar. Keine unerreichbaren Gamepad-Ziele im Portraet. Eiskern mit Helix nach Neuladen wiederhergestellt. Quadra Lumber mit Komet bei 5 Prozent Restzustand: Energiebruecken weiterhin an. Typpruefung, beide Rotor- und alle fuenf Strukturtests sowie Diff-Check bestanden.
+- Nebenzweig der letzten Duenenpass-Gabelung unter WebGL2 mit Geometrie 3, Detail 1,6, Proben `p5199_0_4_40` und `p24_0_4_55_2_0_1` ohne blockierenden Mesa-Fuss. Aquilaris mit drei Gegnern, Gewitter, WebGPU und Fein unter Boost ohne Shaderfehler (135 m/s). Naechster Schritt: letzte Fern-, Licht- und Mondproben und Produktionslauf. Doku erst dann vervollstaendigen.
+
+### Methanregen und Linsenspritzer
+
+- Wiederaufnahme `3dfd032` von GitHub bestaetigt. Neben dem bereits korrigierten Methanfilm gab es ein Bildschirmraster: je ein Tropfen in einer Zelle und 30 feste Strahlen im Fahrtwind. `visor.ts` erzeugt beim ersten Bedarf zwei wiederverwendete, mip-gefilterte Brechungsfelder mit unregelmaessigen Tropfen, kleineren Satelliten und auslaufenden Spuren. Der vorhandene Kamera-Pass liest sie nach Alter, Schwerkraft und Fahrtwind. Der Fahrtkorridor bleibt besser erkennbar. Die Kamera behaelt ihre Gischt, den gruenen Methanton, Tunnelausblendung und den Schalter fuer Linseneffekte. Kein neuer Vollbildpass oder Upload pro Frame.
+- Vorher/Nachher bei `chase_952_0_10` auf dem Methan-Derby, Gewitter, WebGL2, je gegen dasselbe Bild ohne Visierregen. Normierter Rasteranteil bei 10,8 Perioden je Bildhoehe (Fenster +/- 0,25): horizontal 0,409 auf 0,090, vertikal 0,451 auf 0,063. Anteil merklich veraenderter Pixel 4,14 auf 5,83 Prozent. Die Tropfen wurden also nicht einfach entfernt. `chase_952_0_125` und WebGPU mit Nautil IX bei 135 m/s unter Boost ohne Shaderfehler.
+- Neue Linsenprobe, alle sechs `lens:`-Checks, Typpruefung, Harness-Build und `git diff --check` gruen. Als Naechstes: Hangar- und Rennfeldkontrolle, letzte Integrationschecks, beide Builds, Doku und finaler Push.
+
+### Kontrolllauf ab `d998def`
+
+- Die gelieferte Arbeitskopie ohne `.git` war mit `57e21e0` identisch. Im Projektstamm die Historie und den aktuellen Arbeitszweig `_Codex-05` von GitHub wiederhergestellt. `git ls-remote` bestaetigt `d998def`. Keine lokalen Quelldateien verworfen, keine Aenderungen am Sammelzweig oder `arena`. `HANDOFF.md`, `STATE.md` und Fachregeln gelesen.
+- Vor neuen Aenderungen `npm run check` und `npm run harness:build` gruen: 326 Unit-Checks, 22 Racer, 17 Strecken, Relay HTTP 200. Die bisherigen Arbeiten an Duenenpass, Antrieben, Fernwirkungen, Physik, Oberflaechen und Oovo IV sind enthalten.
+- Referenz unter WebGL2 im Methan-Derby bei Gewitter: `chase_952_0_10`, dasselbe Bild mit nur dem Linsentropfenwert auf null, dann `chase_952_0_125`. Ohne Shaderfehler. Naechster Schritt: Visier ohne Zell- und Speichenmuster, danach letzte Integrationspruefungen, Builds und Doku.
+
+### Schlusspruefung ab `e12e7e9`
+
+- Die lokale Lieferung ohne Git-Daten entsprach unveraendert `57e21e0`. Den eigenen Nachfolger `_Codex-05` im Projektstamm wiederhergestellt, Spitze `e12e7e9` mit GitHub verglichen. `HANDOFF.md`, Fachregeln und Sicherungen geprueft. Der Stand enthaelt die bisherigen Aenderungen an Rennfeld, Luftbremsen, Rotoren, Schaden, Licht und Cache sowie den Strecken inklusive der korrigierten letzten Duenenpass-Gabelung.
+- Ausgangspruefung vor weiteren Eingriffen: `npm run check` (326 Unit-Checks, Typen, Audit der 22 Racer, alle 17 Strecken, Relay HTTP 200) und `npm run harness:build` erfolgreich. Unveraendertes Referenzbundle fuer Vorher/Nachher ausserhalb des Arbeitsbaums gesichert.
+- Naechster Schritt: regelmaessige Tropfenmuster auf dem Visier im Methanregen beseitigen. Danach Renn- und Hangarkontrolle, Produktionspruefung, Doku und abschliessender Push. Keine Aenderungen an `arena`.
+
+### Duenenpass: letzte Stollenzufahrt
+
+- `c385c16` auf GitHub bestaetigt. Die Mesa selbst war durch `5bfc970` bereits von der Piste entfernt. Im schraegen Anflug `p24_0_4_55_2_0_1` endete der Sand trotzdem in einer Treppenkante. `forkSoil` vergleicht nun den Abstand zur durchgehenden Hauptfahrbahn, interpoliert ihre Querneigung und laesst Sand auf der steinigen Nebenstrecke weich auslaufen. Der zusaetzliche Auftrag nutzt das vorhandene Mischmaterial. Keine Aenderung der Streckenpunkte, Fahrphysik oder der Tunnelhuelle.
+- Der neue Hoehentest deckte im ersten Entwurf ein Anheben tieferer Abzweige auf. Jetzt nur Abtrag, keine Erhoehung durch die Anpassung. Alle vier `terrain:`-Checks, Typpruefung und `git diff --check` bestanden. WebGL2, Geometrie 3, Detail 1,6: Hauptweg 5160 bis 5258 und Pfad 2 von 0 bis 107. 414 Querstrahlen (1,5 und 4 m), kein Treffer in 800 Gruppen inkl. Mesa, Terrain und Tunnelwand. Durchfahrt, Belag und Galerie im Bild kontrolliert.
+- Naechster Punkt: Visierregen. Im eingefrorenen Gewitterbild auf dem Methansee verschwindet das gruene Punktmuster bei Abschalten nur der Linsentropfen. Die Wellen und die Reaktion des Wassers dabei nicht abschalten. Anschliessend Kontrollfahrten und Doku.
+### Schlussrunde ab `49a23f8`
+
+- Die Arbeitskopie ohne Git-Historie entsprach `57e21e0`. Nach Pruefung den bereits weiterentwickelten eigenen Zweig `_Codex-05` bis `49a23f8` in den Projektstamm geholt und die SHA gegen GitHub geprueft. Keine Aenderung an `arena` oder am Sammelzweig. Alle frueheren Arbeitspakete bis `209c250` enthalten. Keine Neuentwicklung auf dem alten Stand.
+- `HANDOFF.md` und Fachregeln gelesen. `npm run harness:build` und `npm run check` auf der gelieferten Spitze bestanden: 324 Unit-Checks, TypeScript, 22 Racer, 17 Strecken, Relay HTTP 200. Referenzbundle fuer reproduzierbare Vorher-/Nachher-Proben ausserhalb des Arbeitsbaums gespeichert.
+- Letzte offene Punkte: sichtbarer Belagwechsel am Duenenpass (Hauptweg 5188, Stollenpfad 2), regelmaessige Muster auf dem Methansee bei Regen, abschliessende Fahr- und Profilpruefungen, Builds und Gesamtdokumentation.
+
+### Wiederaufnahme der letzten Bildkontrolle bei `3c24f8d`
+
+- Der lokale Arbeitsbaum ohne Git entsprach exakt `57e21e0`, keine eigenen ungesicherten Dateien. Die neuere GitHub-Spitze von `_Codex-05` im Projektstamm wiederhergestellt, mit `git ls-remote` verglichen und `HANDOFF.md` sowie Fachregeln gelesen. Keine Ruecknahme der vorhandenen Arbeit, kein Push auf `arena` oder den Sammelzweig.
+- Vor dem Eingriff: `npm run check` mit 324 Unit-Checks, Typen, 22 Racern, 17 Strecken und Relay (HTTP 200) erfolgreich. `npm run harness:build` gruen. Die zuletzt offenen Punkte in diesem Zweig sind die sichtbare Gabelungsnaht beim Duenenpass und das Punktmuster bei Methanregen, danach Abschlusspruefungen und Doku.
+
+### Rennfeld und Stollenzufahrt nach `209c250`
+
+- GitHub bestaetigt `209c250`. Duenenpass mit Geometrie 3, Detail 1,6: 414 Querstrahlen ueber den befahrbaren Innenbereich (Hauptstrecke 5160 bis 5258 und Stollenpfad 2 von 0 bis 107, 1,5 und 4 m hoch). Kein Treffer in den 74 Mesa-Gruppen, auch zusammen mit Terrain, Fels, Hoehle und Tunnelwand kein Treffer in 798 Gruppen. Vier Kameras inkl. `p24_0_4_55_2_0_1` und `p58_0_4_42_2_0_1` bestaetigen die Durchfahrt. In der schraegen Ansicht ist noch eine gezackte Materialgrenze zwischen den beiden Pisten zu sehen.
+- Drei Gegner im kompilierten Harness: Boonta im Sandsturm unter WebGL2 mit Ausstoss- und Staubemission bis 156 m. Aquilaris im Gewitter mit SSR, Linse, Shaderdetail 2 und Dynamik Fein unter WebGPU: aktive Fernstrahlen und Gischt bis ca. 150 m; rund 0,32 m Wellenhub und 0,78 Schaum im Bereich des Gegners bei 148 m. Oovo IV in der Roehre und an der Station (sechs Stationen, acht Wracks, 112 Platten bei Testdetails) ohne Shaderfehler. Methan-Derby bei Nacht ohne Palmen. Reduzierte Bild- und Texturaufloesung. Ein externer Testfilter wurde zuerst am falschen Harness-Abschnitt angesetzt; nach Korrektur alle genannten Proben gruen, im Spiel kein solcher Eingriff.
+- Noch die Naht an der Abzweigung und das sichtbare Punktmuster bei Methanregen klaeren. Danach Endtests, Abschlussdokumentation und Push.
+
+### Fahrbahn- und Gelaendeuebergaenge
+
+- `521da8a` verifiziert. Gemeinsame, hoehenabhaengige Mischfunktion mit begrenztem Kontrast und voller Deckung an den Enden. Sand, lose Erde, Strassenschultern und Wechsel zwischen Passagen laufen jetzt ueber die Breite des vorhandenen Streifens aus. Die feinste Struktur klingt unterhalb der Pixelaufloesung ab. Kies- und Beckengewichte nutzen die vorhandene Randzeile benachbarter Gelaendekacheln. An Gabelungen werden nur die Materialgewichte weicher, die Hoehe und die Kollisionsbahn aendern sich nicht.
+- Ufer und Geroell laufen unregelmaessiger aus. Fels hat eine zusaetzliche Projektion fuer flache Kanten, die Auflage auf Eisbaendern beruecksichtigt die Hoehe. Verdeckter Beckenboden glaenzt und leuchtet nicht mehr durch Gestein. Keine neue Texturbindung oder Renderstufe.
+- Test `terrain: split` reproduzierte zuerst die harte Grenze. Jetzt beide Terrain-Tests, Typen, Harness und Diff-Check gruen. WebGL2-Vergleich mit festen Kameras auf Boonta und Dschungelfluss: weichere Raender, keine Shaderfehler. Bei `p107_0_8_31_0_0_-2` sank das 95. Perzentil des Helligkeitssprungs benachbarter Zeilen im Uebergang von 2,45 auf 1,00 (8 Bit, einzelne Stichprobe). WebGPU mit Parallax und SSR auf Frostspalt `p110_0_4_42` und am Eissee `chase_3860_0_58` bestanden.
+- Weiter mit der Kontrolle des Duenenpasses, Rennfeld und der uebrigen Spielpfade sowie beiden Builds und Doku. Zwischenstaende weiter nur hier sichern.
+
+### Abgleich mit `68a3627`
+
+- Lieferstand ohne Git-Metadaten vor dem Wechsel mit `57e21e0` verglichen: unveraendert. Die neuere eigene GitHub-Spitze `68a3627` von `_Codex-05` einschliesslich aller bisherigen Rennfeld-, Licht-, Modell-, Wetter-, Mond- und Bodenarbeiten im Projektstamm wiederhergestellt. `arena` und Sammelzweig nicht angefasst. `HANDOFF.md`, diese Sicherungen und die Fachregeln gelesen.
+- Eingangslauf `npm run check`: Typen, 323 Unit-Checks, 22 Racer, alle 17 Strecken und Relay HTTP 200 bestanden. Harness gebaut, Eingangsbundle fuer Vergleichsfahrten gesichert.
+- Zuerst die Uebergaenge zwischen Untergruenden, Schultern und Gelaendeschichten verbessern. Dann die Ferneffekte realer Gegner, Duenenpass und uebrige Aenderungen im Browser kontrollieren und beide Builds sowie Abschlussdoku sichern. Die folgenden Eintraege sind historisch.
+
+### Wiederaufnahme am 17.12. bei `172fe29`
+
+- Den abgegebenen Arbeitsbaum ohne Git-Historie gegen `57e21e0` geprueft (identisch), danach den eigenen neueren Zweig `_Codex-05` mit der auf GitHub bestaetigten Spitze `172fe29` ins Projektroot zurueckgeholt. `HANDOFF.md`, Sicherungen und Fachregeln gelesen. Keine neuen Aenderungen am Sammelzweig oder an `arena`.
+- `npm run harness:build` und der unabhaengige Eingangslauf von `npm run check` erfolgreich: Typen, 323 Unit-Checks, Audit der 22 Racer, alle 17 Strecken und Relay mit HTTP 200. Eingangsbundle fuer Vergleichsbilder gesichert. Die folgenden Eintraege sind die vorhandenen Arbeitsschritte, keine neu zu implementierenden Auftraege.
+- Offen: weichere Uebergaenge von Fahrbahn und Gelaendeschichten, erneute Sicht- und Funktionsproben (insbesondere Duenenpass und Gegner in der Ferne), Builds und Schlussdoku.
+
+### Untergrund, Parallax und Schutt
+
+- `2430a44` auf GitHub verifiziert. Zusaetzliche gebrochene Querrippen und Mulden ueber die gemeinsame Funktion fuer Gitter, Schwebefederung und Spuren. Laengs dichter auf offenem Naturgrund, quer je nach Geometriedetail 14/22/32 Basissegmente. Gerollte, flache Splitter jetzt auch teilweise auf der Fahrlinie sowie an geeigneten Pisten und Duenen. Instanzen ohne Kollision, dunklere Basis, andere Groessenverteilung. Geroell liegt auf dem geneigten Dreieck. Eigene hoehenverschobene Mineraltextur, staerkeres POM auf unversiegeltem Boden.
+- Der neue Profiltest war zunaechst rot. Mittlere quadratische Kruemmungsamplitude (Wurzel, 2 m Abstand im Erdprofil) von 0,01861 auf 0,04965 m. Nach der ersten Fassung zwei Spurpunkte unter der Sollhoehe: negative Mulden auf lockeren Boeden laufen nun vor der 14-cm-Grenze aus. Keine Toleranz gelockert. Drei Boden-, sieben Spur-, sechs Sand-, zwei Federungs- und Windtest sowie Typecheck und Diff-Check bestanden.
+- WebGL2 Dschungelfluss, reduzierte Einstellungen, `p192_0_2_39` und `p198_19_1.8_17` ohne Shaderfehler. 6919 statt 3566 kleine Steine in der gesamten Szene, nicht gleichzeitig sichtbar. Weiter mit Materialgrenzen und abschliessenden Kontrollen.
+
+### Boeen auf der Piste
+
+- `5b48cbc` auf GitHub bestaetigt. Im Nahbereich die flachen Sandzeichnungen durch einzelne Partikelgruppen mit Pausen ersetzt. `DustFront` startet an einer geneigten Stelle der Strecke, getrennt pro Ansicht. Groessere Partikel steigen mit unterschiedlicher Geschwindigkeit auf, waehrend bodennahe neben ihnen verwehen. Die Wetterdecke bei Staub erzeugt nur am Boeengipfel noch einzelne hoehere Wolken. Fernspur deutlich reduziert, Schneefegen separat beibehalten.
+- Eigener Zufallsstrom und zeitbasierte Abstaende. Kein Aufwirbeln ueber Seen, Eis, Deck, Mondstaub oder unter Tunneldecken. Windprobe bei 30/60/144 Hz auf ebener Referenz, zwei Schneefegen-Checks, Typen und Diff-Check bestanden. WebGL2-Vergleich auf Boonta `plough_228_0_77_1.55` im Sandsturm: die hellen flaechigen Pinselstriche sind verschwunden. Den Endstand mit dem neuen Boden noch einmal pruefen.
+- Weiter: Relief, kleine nicht kollidierende Steine und Schutt, anschliessend Materialuebergaenge und Endpruefungen.
+
+### Abgleich und Eingangstest ab `6c5b5c8`
+
+- Lokale Sandbox ohne Git-Metadaten gegen den vollstaendigen Baum von `57e21e0` geprueft. Die unveraenderte Kopie mit der verifizierten Spitze `6c5b5c8` von `_Codex-05` wiedervereinigt. `HANDOFF.md`, Fachregeln und gesicherte Schritte gelesen. Keine Aenderung am Sammelzweig und an `arena`.
+- `npm run check` einschliesslich Typen, 321 Unit-Checks, 22 Racer, 17 Strecken und Relay HTTP 200 erfolgreich. Harness gebaut, Referenzbundle fuer dieselben Testkameras gesichert. Rennfeld, Antrieb, Schatten, Cache, Wetter, Schilder, Verkehr und Mondkurse bereits in diesem Zweig vorhanden.
+- Naechste Schritte: selektive Boeen ueber losem Grund, Relief/Geroell, Uebergaenge, Kontrollfahrten und beide Builds. Nur hier den Zwischenstand notieren und nach jedem Schritt den Push pruefen.
+
+### Wiederaufnahme bei 3f26335
+
+- Arbeitsbaum ohne Git gegen `57e21e0` verglichen und den eigenen Branch `_Codex-05` im Projektstamm wiederhergestellt. Die entfernte Spitze `3f26335` enthaelt die unten protokollierten Spielaenderungen inklusive der Stationen auf beiden Mondkursen. Weder `arena` noch der Sammelzweig wurden veraendert.
+- `HANDOFF.md`, Sicherungen und Fachregeln geprueft. Aktueller Harness gebaut und Referenzfassung zum Bildvergleich gesichert. Typen und 321 Unit-Checks vor den Aenderungen bestanden. Vollstaendigen Lauf einschliesslich aller Strecken auch nach den Aenderungen pruefen.
+- Offen: vereinzelte aufsteigende Staubboeen statt flacher Streifen, staerkeres Bodenprofil mit kleinem Geroell sowie bessere Materialuebergaenge. Danach Kontrollfahrten, beide Builds und Abschlussdokumentation.
+
+### Oovo IV: Startschleusen und Wrackfelder
+
+- `eb34eaa` verifiziert. Beide Oovo-Kurse tragen nun Ringstationen mit Schleuse, Leuchtsegmenten, Antennen und Solarkollektoren sowie abgestuerzte Schlepper mit offenen Streben und Triebwerken. Truemmerplatten liegen einzeln auf der tatsaechlichen Gelaendehoehe. Stationen und Wracks werden gegen alle Fahrwege und belegte Standorte geprueft und fuer den Luftverkehr reserviert. Maximal fuenf instanzierte Zeichnungen fuer die Anlagen inklusive Truemmer.
+- Drei Mondtests sowie Typen und Harness bestanden. In der Testszene auf dem Gefaengniskurs sechs Stationen, zehn Wracks und 140 Platten; auf dem Henker-Sprint fuenf Stationen und vier Wracks. WebGL2 und WebGPU ohne Shaderfehler. Nahbilder der Anlagen und Bild der uebrigen Mondlandschaft kontrolliert.
+- Als Naechstes: flache Windschleier sparsamer und in raeumlichen Schueben, dann Fahrbahnrelief und Uebergaenge. Danach Abschlusspruefungen und Dokumentation.
+
+### Oovo IV: Einschlagfelder
+
+- Vorherige Sicherung `36a2b08` verifiziert. Zwei ueberlagerte Einschlagfelder erzeugen asymmetrische Krater, abgestufte Haenge, Auswurfsaeume und in grossen Becken eine zentrale Erhebung. Die Verformung setzt erst neben der Piste ein. Die Metallboeden und -waende behalten ihre eigenen Materialien.
+- Eigene periodische Regolithstruktur aus Staub, Splittern und 330 kleinen Einschlaegen. Gemeinsamer Profilquerschnitt mit der Geometrie, vorhandener Detail-Sampler und Mipmaps statt zusaetzlicher Texturbindung. Die erste Probe meldete noch die allgemeine Kiesnormalmap. Nun beide `lunar:`-Tests, Terrain-Test, Typen, Harness und Diff-Check gruen. Krater aus der Hoehe und Ansicht 1050 unter WebGL2 ohne Shaderfehler geprueft.
+- Weiter: Mondstationen und teilversunkene Wracks abseits aller Fahrlinien, danach Boden und Boeen.
+
+### Oovo IV: Himmel und Asteroiden
+
+- `4a5dc8b` auf GitHub bestaetigt. Der Eingangslauf hat einschliesslich 17 Strecken und Relay (HTTP 200) bestanden. Die flache zusaetzliche Scheibe samt Strichen im Himmel ist entfernt. Der beleuchtete Ringplanet in `world.ts` bleibt erhalten.
+- Vier Asteroidenformen mit Bruchflaechen und Erzadern, unterschiedlichem Taumeln und Drift auf drei Achsen. Das Gefaengnis hat elf, der Henker-Sprint neun Brocken, Radien gemessen 2,60 bis 4,31 m. Renderer, Kollision und KI nutzen `zgRockAt` mit Rennzeit. Die Aufteilung in vier instanzierte Gruppen aendert weder die Anzahl noch die Startabstaende.
+- Neue Groessenprobe schlug zunaechst in Roehre 0 fehl. Jetzt neun `zerog:`-Tests inklusive Modellradius, Deckabstand, Seitenwand und KI, Typpruefung und Harness gruen. WebGL2 Aufnahmen 455/464 und WebGPU 551/1050 ohne Shaderfehler. Weiter: Krater, Stationen und Wracks.
+
+### Abgleich mit `d67d6f2`
+
+- Das gelieferte Projekt ohne Git-Daten entsprach `57e21e0`. Unveraenderten Inhalt vor dem Wechsel geprueft, den eigenen Folgebranch `_Codex-05` im Root wiederhergestellt und entfernte Spitze `d67d6f2` bestaetigt. `HANDOFF.md`, Fachregeln und Sicherungen gelesen. Nichts in den Sammelzweig oder `arena` uebertragen.
+- Die Aenderungen bis `fbddb1d` sind vorhanden: Duenenpass, Fernwirkungen, Spinner, Mechanik, Schaden, Wasser, Wetter, Spiegelung, Cache, Schatten, Vegetation, Leitsystem und Flugrouten. Eingangspruefung: Harness, Typen, 317 Unit-Checks und Audit aller 22 Racer gruen. Die bisherige Fassung des Spiel-Harness fuer Bildvergleiche gesichert.
+- Naechster Punkt: vier Roehren auf Oovo IV mit eindeutig geformten groesseren Asteroiden und laufzeitabhaengiger Drift; zweite Planetenscheibe entfernen. Danach Krater und Stationen, Staub, Pisten und Uebergaenge. Nach jedem Schritt hier dokumentieren und Push verifizieren.
+
+### Fortsetzung der Mond- und Bodenrunde
+
+- Arbeitskopie ohne Git-Metadaten mit `57e21e0` verglichen, den neueren eigenen Zweig `_Codex-05` aus GitHub in den Projektstamm geholt und Remote-Spitze `fbddb1d` bestaetigt. `HANDOFF.md`, die Fachregeln und dieses Protokoll gelesen. Der Zweig enthaelt die unten gesicherten Korrekturen bis einschliesslich Flugverkehr. Keine Uebernahme aus einem fremden Zweig. `arena` bleibt unveraendert.
+- `npm run harness:build` und die 317 Unit-Checks des Ausgangsstands gruen. Ausgangsbilder fuer Oovo IV und den Duenenpass mit festem Seed vorbereitet. In Oovo ist die zweite Scheibe im Himmelsmaterial unabhaengig vom Ringplaneten aus `world.ts`; alle Asteroiden nutzen dasselbe Kugelmesh.
+- Offen: Asteroiden und Himmel, Krater und Mondstationen, aufbrechende Bodenboeen, plastischere Pisten und natuerliche Uebergaenge. Dann Kontrollfahrten, beide Builds und abschliessende Doku. Weiter nur auf `_Codex-05`.
+
+### Luftverkehr
+
+- GitHub `eb548d6` bestaetigt. Das fliegende Segelschiff samt Modell entfernt, die Wasserfahrzeuge bleiben. Auf den Verkehrswelten hoechstens 24 Flugobjekte einschliesslich Zuschauerboxen und Tafeln, statt bisher bis 133 bei voller Detaildichte. Keine zusaetzlichen Zufallskreise mehr. Andere Welten eine kleine Faehre bzw. auf Oovo zwei Patrouillen.
+- Feste Korridore ab Streckenstationen, lange Geraden und stetige Umkehrboegen, Versatz nach Flugplan, Hoehenstaffelung und Abstand zu Landschaft und Nebenstrecken. Vier aktualisierte Flugtests auf allen Strecken inkl. Trennung, Hoehen, Ausrichtung und Modellbudget bestanden. Typen und Harness gruen. Weiter: Asteroiden und Mondlandschaft.
+
+### Vegetation
+
+- `f2559f9` verifiziert. Faecherpalmen nur auf Aquilaris und Dschungelmond, auch niedrige Palmrosetten auf Malastare entfernt. Die dortigen Schilf-, Gras-, Pilz- und Buschgruppen bleiben erhalten.
+- Mehrstufige runde Kronenkerne, mehr Blattzweige auch im Fernmodell, weiche Normalen am Riesenbaum, gerippte Kiefernetagen und organische Straeucher mit gewelltem Umriss statt harter Facetten. Drei Hain-Tests inkl. Geometriebudget und Biomen, Typpruefung und Diff-Check gruen. Methan-Derby bei Regen nachts mit aktiven SSR und Linse unter WebGL2: keine Palmeninstanzen, keine Shaderfehler. Weiter mit Flugverkehr.
+
+### Leitsystem ueber offenen Passagen
+
+- `e925de1` bestaetigt. Auch die Tunnelprobe mit GPT-01 unter einer echten Deckenleuchte (Dschungelfluss 460) hat zwei lokale Schattenkarten ohne Shaderfehler erzeugt.
+- Die 9,35 m breite Vierertafel ist durch sechs animierte Pfeile auf 15,6 x 3,58 m ersetzt. Auf Seen und Plateaus eigene, weiter aussen stehende Sockel. Kalte Vorwaertspfeile auf Geraden, gelbes Lauflicht in Kurvenrichtung. Pruefung zuerst rot auf Boonta, jetzt gruen fuer alle 17 Strecken inkl. geschuetzter Abschnitte und Abstaende.
+- Typen und Harness gruen. Aquilaris in WebGL2 mit Quadra und drei Gegnern, Gischt und Spiegelungen: 15 Tafeln, davon vier Geradeausmarken; Bild der See-Einfahrt kontrolliert. Naechster Schritt: weichere Pflanzen und keine Palmen auf Malastare.
+
+### Schatten und lokale Beleuchtung
+
+- GitHub `1bebb2c` bestaetigt; Ausgangslauf auch mit 17 Strecken und Relay gruen. Sonnenlicht mit ortsfestem gewichteten Neunpunkt-PCF statt pixelweise gedrehtem Muster, erste Ultra-Kaskade dichter am Fahrer, weniger Normalenversatz nahe der Kamera. Der Filter bleibt beim Klonen der Kaskaden erhalten.
+- `RaceLights` haelt zwei echte, farbige Spots fuer die bewegten Duesen. An der Tunneldecke wechseln sie auf die vorhandenen alternierenden Deckenleuchten. Tote Antriebe leuchten nicht. Ab Schattenstufe 2 zwei Schattenkarten (512 bzw. 1024), je ein Licht pro Fahrer im Splitscreen. Keine neue Licht- oder Materialvariante beim Tunneldurchflug.
+- Neuer Test zunaechst ohne Pool fehlgeschlagen, dann vier Schattentests, Typen und Harness gruen. Dschungel nachts unter WebGL2 und Aquilaris mit Boost, Shaderdetail 2 und Kaskaden unter WebGPU mit zwei aktiven lokalen Schattenkarten ohne Shaderfehler. Reduzierte Aufloesung und verkleinerte Sonnenkarten im Browser, kein Hardware-Benchmark.
+
+### Wiederaufnahme der Licht- und Mondrunde
+
+- `3f1d0ca` auf GitHub bestaetigt. Lokalen Lieferstand ohne `.git` gegen `57e21e0` geprueft, dann den bereits weiterentwickelten eigenen Zweig `_Codex-05` im Root wiederhergestellt. `HANDOFF.md`, Fachregeln und die Sicherungen unten gelesen. Die bisherigen Arbeiten am Rennfeld, Duenenpass, Methan, Cockpit, Schaden und Texturcache sind enthalten.
+- Harness gebaut, 315 Unit-Checks und alle 22 Pod-Audits vor weiteren Aenderungen bestanden. Kontrollfahrten fuer Dschungel und Oovo vorbereitet. Naechster Schritt: weichere Schatten, begrenzter Pool dynamischer Lichtquellen an bewegten Auslaessen und Tunnelleuchten. Danach Landschaft, Leittafeln, Flugkorridore, Oovo IV und Abschluss.
+
+### Wiederaufnahme und Texturcache
+
+- Ausgangsstand `b069242` auf GitHub bestaetigt. Der lokale Baum ohne Git entsprach `57e21e0`. PR #9 ist im eigenen Folgebranch `_Codex-05` enthalten. Kein Ueberschreiben des Sammelzweigs. `HANDOFF.md` und Sicherungen gelesen. Eingangslauf: 314 Unit-Checks, 22 Racer, 17 Strecken und Netzwerk HTTP 200 gruen. Duenenpass, Fernwirkungen, Spinner, Klappen, Schaden, Wasser und Abgas sind bereits im Branch.
+- IndexedDB speichert jetzt auch die fertig gepackten, nach Welt eingefärbten PBR-Sets. Hash aus Ressourcen und Packlogik, separate Eintraege nach Palette, Zielgroesse und Farbstaerke. Keine dauerhafte Uebernahme von Ersatzmaterial bei fehlgeschlagenem Fotoload. Vier echte Sets (Kies, Erde, Sand, Lava, 1024 px) in Chromium neu geladen: zuvor 0 Treffer / 492 ms, jetzt 4 Treffer / 90 ms, gleiche Stichproben inklusive Emission. Nur die Texturzeit, kein gesamter Rennstart. Schluesseltest und Typen gruen.
+- Weiter: Schatten und Licht, dann Strecken, Vegetation, Luftverkehr und Oovo IV. Abschlussdoku erst am Ende.
+
+### Verformung und Abprall
+
+- Auf GitHub bestaetigter Ausgangsstand: `b271645`. Drei Kaefige mit je 80 statt 48 Punkten und nachgiebigen Laengstraegern, Torsion, mitverformte Bremsblaetter und Cockpitmetalle. Aeussere Serviceklappen fallen mit der zweiten Stufe bei hoher Detailqualitaet ab. Koppelfehler melden Instabilitaet, die Energiebruecke bleibt sichtbar. Frontal normaler Reststoss 5,5 Prozent an festen Hindernissen; Streifverhalten bleibt. Typen, 5 Struktur-, 11 Bruchteil-, 3 Ramm- und 4 Schadenstests sowie 22 Racer-Audits bestanden.
+
+### Antriebe, Spinner, Steuerung
+
+- Auf GitHub bestaetigter Ausgangsstand: `f4602ea`. Spinner und Schaufeln gemeinsam unterhalb der optischen Ruecklaufgrenze. Im Hangar unter Lack Werk und fuenf generierte Spinnertexturen inklusive Profil, Vorschau und beschaedigtem Rotor. Gedaempfte Lenkklappen innen, beidseitige Bremse. Gondeln je Seite 4,4 bis 13,2 cm weiter aussen innerhalb der bestehenden Spieltoleranzen, ohne Aenderung der Kollisionskreise. HULL=write und Audit 22 Racer, Dreh-, Sitz-, Abgas- und Kabelpruefungen bestanden.
+
+### Sturm und Seen
+
+- Auf GitHub bestaetigter Ausgangsstand: `1d6f3e4`. Gedrehte, verformte Methanfilme statt Leuchten des fein gekachelten Wirbelfeldes. Regentropfen in zwei Massstaeben auf Wasser, bei Regen auch auf Naturpisten und nassem Deck. Hoehere anhaltende Sturmwellen mit langsamerem Aufbau, staerkere Linsenspritzer, vormultiplizierter Neunpunktfilter fuer gespiegelte Pods auf Wasser und Eis. Methan-Derby bei Regen mit SSR und Linse unter WebGL2 ohne Shaderfehler. Typen, 5 Linsentests und Duenungstest gruen.
+
+### Fernes Rennfeld und Abgas
+
+- Auf GitHub bestaetigter Ausgangsstand: `5bfc970`. Fruehausstieg nach 62 m entfernt. Dosierte Gischt und Staub nach Shaderdetail bis 156/270/385 m, doppelseitige animierte Fernduesen mit Ausfallmaske. Zweites gedampftes Wellenfeld mit 2 m Zellen (512 m auf Fein), ohne doppelte Regenarbeit. Hoehere Bugwellen bei Fahrt. Kuerzere Flammen und Kernfunken, wandernde Kompressionszellen und gebrochenes Hitzeflimmern. 17 Wasser-Tests, Drucktest und Typen gruen. Aquilaris mit drei Gegnern unter WebGL2 bis 154 m, 1288 entfernte Schaumzellen, keine Shaderfehler.
+
+### Duenenpass frei
+
+- Auf GitHub bestaetigter Ausgangsstand: `751f9ab`. Vorher: Mesa-Fuss an der letzten Stollenzufahrt durchquerte die Hauptfahrbahn bei 5217 bis 5238 (10 Treffer). Der gemessene groesste XZ-Radius aller vertices ersetzt die Annahme 1.65. Hochaufgeloeste Geometrie, Kamera auf 5175 und 5203, gleiche 298 Querstrahlen an Hauptweg und Pfad 2 nachher ohne Treffer. Beide Geologietests gruen. Weiter mit Ferneffekten und Abgas.
+
+### Wiederaufnahme und Diagnose
+
+- Auf GitHub bestaetigter Ausgangsstand: `13dd1cc`. Lieferstand 57e21e0 gegen die Arbeitskopie verglichen. Zweig nach PR 9 im Root wiederhergestellt. npm run check: 310 Unit-Checks, 22 Racer, 17 Strecken, HTTP 200. Letzter Duenenpass-Abzweig: Pfad 2 bei Sample 5188. Terrain-Messung mit neun Kombinationen von Geometrie und Sichtweite unter der Fahrbahn, daher auch die zusaetzlichen Aufbauten pruefen. Gegner verlieren bei rund 62 m fast alle Effekte durch einen gemeinsamen Fruehausstieg. Naechster Schritt: Einfahrt und Ferneffekte.
+
+### Ausgangspunkt
+
+- Lokaler Stand ohne Git gegen `57e21e0` geprueft. PR #9 ist in `e025ec4` enthalten, gleicher Dateibaum. Neuer Arbeitszweig `_Codex-05` von diesem Merge. Regeln gelesen, Harness gebaut, Eingangslauf gestartet.
+- Reihenfolge: Duenenpass und Fernwirkung der Gegner, Spinner und Steuerung, Schaden und Ausstoss, Fluessigkeiten und Spiegelungen, Schatten und Cache, Landschaft und Leitsystem, Oovo und Flugverkehr, Abschlusspruefung. Die Eintraege des frueheren Auftrags unten sind historisch.
+
+## Archiv Codex-04: Fahrgefuehl, Strecken und Modelle
 
 **Abgeschlossen am 2026-12-16.** [Aenderungen, Messungen und Grenzen](docs/verlauf/2026-12-16-fahrgefuehl-und-strecken.md). Letzte Codeaenderung `ded4eea`. Gepruefte Zwischenstaende `c6dab95` und `9a3e08c` auf GitHub bestaetigt. Der Abschlusscommit enthaelt nur Dokumentation.
 

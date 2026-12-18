@@ -4,6 +4,7 @@ import { KeyBindings, PadBindings } from './KeyBindings';
 import { resolveEnvironment, sanitizeEnv, timeOptionsFor, weatherOptionsFor, type TimeOfDay, type WeatherKind } from '../game/environment';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DIFFICULTIES, PILOTS, PODS, STAT_KEYS, STAT_LABELS, THEMES, TRACKS, type StatKey } from '../game/data';
+import { SPINNER_LOOKS, spinnerPixels } from '../game/rotor';
 import { effectiveStats, LIVERY_PATTERNS, MAX_LAPS, MAX_OPPONENTS, PAINT_FINISHES, type PaintFinish, type PodKit, type Profile } from '../game/settings';
 import { buildTrack, type TrackData } from '../game/trackBuilder';
 import { damageModel } from '../game/podDamage';
@@ -332,6 +333,20 @@ function SplitPlayers({ profile, update, go, pads }: { profile: Profile; update:
 
 const SWATCHES = ['#c2263f', '#d07a1c', '#e8c24a', '#27a36d', '#2d6fd6', '#8a3ad6', '#e6e6ee', '#3a3a3a', '#7a4a2a', '#1fb5c8', '#ff5ad1', '#9fff5a'];
 
+function SpinnerSample({ id }: { id: number }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const ctx = ref.current?.getContext('2d');
+    if (!ctx) return;
+    const image = ctx.createImageData(64,64);
+    image.data.set(spinnerPixels(id,64));
+    ctx.putImageData(image,0,0);
+  }, [id]);
+  const sample = 'size-[17px] shrink-0 rounded-full border border-stone-500';
+  if (!id) return <span aria-hidden="true" className={sample} style={{background:'conic-gradient(#c9cbcf,#494d52,#c6c7be,#333a47,#c9cbcf)'}} />;
+  return <canvas ref={ref} width={64} height={64} aria-hidden="true" className={sample} />;
+}
+
 export function Garage({ profile, update, go }: { profile: Profile; update: Upd; go: (s: string) => void }) {
   // 2026-12-12 (splitscreen): player 2 has a hangar of its own – the switch in the header picks whose pods (paint, Teile, tuning) and
   // whose racer this screen shows and changes: player 1 = profile.podId / profile.custom, player 2 = profile.player2
@@ -348,10 +363,11 @@ export function Garage({ profile, update, go }: { profile: Profile; update: Upd;
   const setColor = (i: number, v: string) => { const cols = [...custom.colors] as [string, string, string]; cols[i] = v; setCustom({ ...custom, colors: cols }); };
   const setTune = (k: StatKey, v: number) => setCustom({ ...custom, tuning: { ...custom.tuning, [k]: Math.max(0, Math.min(5, v)) } });
   const [inspect, setInspect] = useState<StyleSlot>();
-  const [pilotView, setPilotView] = useState(false);
+  const [detail, setDetail] = useState<'pilot' | 'spinner'>();
+  const pilotView = detail === 'pilot';
   const setKit = (k: keyof PodKit, v: number) => {
-    setPilotView(false);
-    if (k !== 'paint') setInspect(k);
+    setDetail(k === 'spinner' ? 'spinner' : undefined);
+    if (k !== 'paint' && k !== 'spinner') setInspect(k);
     setCustom({ ...custom, kit: { fins: 0, intake: 0, nozzle: 0, canopy: 0, paint: 0, ...(custom.kit ?? {}), [k]: v } });
   };
   const [tab, setTab] = useState<'lack' | 'teile'>('lack');
@@ -385,7 +401,7 @@ export function Garage({ profile, update, go }: { profile: Profile; update: Upd;
           </Panel>
           <div className="flex flex-col gap-4 min-h-0">
             <div className="relative flex-1 min-h-[210px] border border-amber-500/20 bg-black/40 clip-corner overflow-hidden">
-              <PodPreview podId={sel} colors={custom.colors} pattern={custom.pattern} finish={custom.finish} kit={custom.kit} tune={custom.tuning} partColor={custom.partColor} health={health} inspect={pilotView ? 'pilot' : tab === 'teile' ? inspect : undefined} className="absolute inset-0" />
+              <PodPreview podId={sel} colors={custom.colors} pattern={custom.pattern} finish={custom.finish} kit={custom.kit} tune={custom.tuning} partColor={custom.partColor} health={health} inspect={detail ?? (tab === 'teile' ? inspect : undefined)} className="absolute inset-0" />
               <div className="absolute top-3 left-4 pointer-events-none">
                 <div className="font-display text-2xl text-amber-100">{pod.name}</div>
               </div>
@@ -405,7 +421,7 @@ export function Garage({ profile, update, go }: { profile: Profile; update: Upd;
             <Panel title="Lackierung & Design" action={
               <div className="ml-auto flex items-center gap-1 font-sans">
                 {(['lack', 'teile'] as const).map(t => (
-                  <button key={t} data-tab={t} aria-pressed={tab === t} onClick={() => setTab(t)} className={`px-4 py-1 border text-[11px] font-semibold uppercase tracking-widest ${tab === t ? 'border-amber-300 bg-amber-400/15 text-amber-200' : 'border-stone-700 text-stone-400 hover:border-stone-400'}`}>{t === 'lack' ? 'Lack' : 'Teile'}</button>
+                  <button key={t} data-tab={t} aria-pressed={tab === t} onClick={() => { setTab(t); setDetail(undefined); }} className={`px-4 py-1 border text-[11px] font-semibold uppercase tracking-widest ${tab === t ? 'border-amber-300 bg-amber-400/15 text-amber-200' : 'border-stone-700 text-stone-400 hover:border-stone-400'}`}>{t === 'lack' ? 'Lack' : 'Teile'}</button>
                 ))}
               </div>
             }>
@@ -441,8 +457,18 @@ export function Garage({ profile, update, go }: { profile: Profile; update: Upd;
                 <button onClick={() => setCustom({ ...custom, colors: [...pod.colors] as [string, string, string], pattern: undefined, finish: 0 })}
                   className={`px-1.5 py-1 border text-[10px] ${custom.colors.join() === pod.colors.join() && custom.pattern === undefined && (custom.finish ?? 0) === 0 ? 'border-amber-400 text-amber-200' : 'border-stone-700 text-stone-300 hover:border-stone-400'}`}>Werk</button>
               </div>
+              <div className="flex items-center gap-1 mt-2" role="group" aria-label="Spinner-Textur">
+                <span className="text-[10px] uppercase tracking-widest text-stone-400 mr-1">Spinner</span>
+                {SPINNER_LOOKS.map((label, i) => <button key={label} data-spinner={i} aria-pressed={(custom.kit?.spinner ?? 0) === i}
+                  className="flex flex-1 items-center justify-center gap-1 py-1 border text-[11px] text-stone-300 border-stone-700 hover:border-white aria-pressed:border-amber-300 aria-pressed:text-amber-300 aria-pressed:bg-amber-400/15"
+                  onClick={() => setKit('spinner', i)}><SpinnerSample id={i} />{label}</button>)}
+                <button type="button" data-spinner-camera aria-pressed={detail === 'spinner'} onClick={() => setDetail(detail === 'spinner' ? undefined : 'spinner')}
+                  className="w-[76px] border border-amber-400/40 py-1 text-[11px] font-semibold text-amber-100 hover:bg-amber-400/15">
+                  {detail === 'spinner' ? 'Gesamtansicht' : 'Nahansicht'}
+                </button>
+              </div>
               </>) : (
-                <StyleParts slot={inspect ?? 'fins'} onSlot={slot => { setPilotView(false); setInspect(slot); }} kit={custom.kit} select={setKit}
+                <StyleParts slot={inspect ?? 'fins'} onSlot={slot => { setDetail(undefined); setInspect(slot); }} kit={custom.kit} select={setKit}
                   swatches={SWATCHES} color={custom.partColor} setColor={partColor => setCustom({ ...custom, partColor })}
                   reset={() => { setCustom({ ...custom, kit: undefined }); setInspect(undefined); }} />
               )}
@@ -450,7 +476,7 @@ export function Garage({ profile, update, go }: { profile: Profile; update: Upd;
           </div>
           <div className="flex flex-col gap-5">
             <Panel title="Pilot" action={
-              <button type="button" data-pilot-camera aria-pressed={pilotView} onClick={() => setPilotView(v => !v)}
+              <button type="button" data-pilot-camera aria-pressed={pilotView} onClick={() => setDetail(pilotView ? undefined : 'pilot')}
                 className="ml-auto border border-amber-400/40 px-3 py-1 font-sans text-xs font-semibold tracking-wide text-amber-100 hover:bg-amber-400/15 aria-pressed:bg-amber-400 aria-pressed:text-black">
                 {pilotView ? 'Gesamtansicht' : 'Nahansicht'}
               </button>

@@ -25,7 +25,13 @@ The low load-bearing part on a turbine that houses the cable gland. The matching
 The pressure that builds after opening the boost valve and decays after closing it. It drives thrust and effects. It is not the measured engine heat.
 
 **Kurvenleittafel**:
-An amber board outside a sharp bend. Its running chevrons follow the turn, unlike the fork signs that indicate a choice of route.
+An amber board outside a bend. Six running chevrons follow the turn. A blue forward marker indicates a straight crossing, not a turn or a fork.
+
+**Spinner**:
+The painted centre cap on the rotor shaft. It turns with the blades; the pattern is a cosmetic option in the Lack tab.
+
+**Lenkklappe**:
+An articulated side leaf on a turbine. Steering opens the inside bank, braking both. This is separate from the nozzle petals that open under boost.
 
 **Gegner**:
 A racer flown by the AI.
@@ -309,7 +315,7 @@ _Avoid_: Seegang, Wellengang
 The spray thrown into the air beside an engine bank: a short sheet, falling drops and drifting mist. Schaum stays on the surface.
 
 **Seespiegel**:
-The extra reflection of nearby Racers and beacons on a lake. It complements the screen-space reflections of the scenery. Only frozen surfaces soften both reflections.
+The extra reflection of nearby Racers and beacons on a lake. It is filtered on water and a little more on ice. Only frozen ground also softens the screen-space reflection of the scenery.
 
 **Schneefegen**:
 A thin veil of snow the wind drives over snow and ice – the Sandschleier of the ice world.

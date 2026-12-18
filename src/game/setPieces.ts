@@ -4,6 +4,7 @@ import { MeshStandardNodeMaterial } from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import type { ThemeDef } from './data';
 import type { PodState } from './physics';
+import { asteroidGeometry } from './decorGeo';
 import { boulderState, bridgeSwing, bridgeWarn, gateDrop, gateWarn, nearestOnPath, rotorAngle, zgRockAt, type Obstacle, type Sample, type TrackData } from './trackBuilder';
 
 // TSL typings are stricter than the runtime → loosely typed on purpose (see CLAUDE.md)
@@ -85,27 +86,28 @@ function footDrop(s: Sample, worldSide: number, off: number, heightAt: (x: numbe
 export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Group, disp: Disp, rockMat: THREE.Material, heightAt: (x: number, z: number) => number = () => -40) {
   const S = td.main.samples, N = S.length; const fns: Fn[] = [];
   if (!td.setPieces.length && !td.zgRocks.length) return { update: (): SetPieceFx[] => [] };
-  // 2026-11-23 – boulders drifting in the zero-G tubes (trackBuilder.zgRockAt gives their place for the physics, the rivals and this
-  // mesh alike): one instanced mesh of a craggy ball of radius 1, moved and slowly turned every frame.
+  // One instanced draw per silhouette. A faint rim separates the unlit side
+  // from dark tunnel walls; the ore veins rotate with the mesh.
   if (td.zgRocks.length) {
-    const bg = new THREE.IcosahedronGeometry(1, 2), bp = bg.attributes.position as THREE.BufferAttribute, uv = bg.attributes.uv as THREE.BufferAttribute;
-    for (let i = 0; i < bp.count; i++) {
-      const x = bp.getX(i), y = bp.getY(i), z = bp.getZ(i);
-      const k = 0.84 + h2(Math.round(x * 4.2), Math.round(y * 4.2 + z * 6.3)) * 0.24 + Math.sin(x * 3.9 + y * 3.3) * 0.1;
-      bp.setXYZ(i, x * k, y * k * 0.86, z * k); uv.setXY(i, (x + z) * 0.35, y * 0.35);
-    }
-    bg.computeVertexNormals(); disp.push(bg);
-    // Their own material: plain grey rock with a rim in the colour of the tube's energy field. The tubes stand in the dark (Oovo IV,
-    // the Executioner) – without the rim a boulder is a black shape against black, and a hit comes from nowhere.
-    const zm = new MeshStandardNodeMaterial({ color: new THREE.Color('#615e5a'), roughness: 0.93, metalness: 0.05 });
-    zm.emissiveNode = TSL.color(theme.barrierColor).mul(TSL.pow(TSL.oneMinus(TSL.dot(TSL.normalView, TSL.positionViewDirection).clamp(0.0, 1.0)), 2.0)).mul(0.9);
+    const zm = new MeshStandardNodeMaterial({ color: new THREE.Color('#aaa39e'), vertexColors: true, roughness: 0.85, metalness: 0.12 });
+    const rim = TSL.oneMinus(TSL.dot(TSL.normalView, TSL.positionViewDirection).clamp(0, 1));
+    zm.emissiveNode = TSL.color(theme.barrierColor).mul(rim.pow(2.45)).mul(0.64).add(TSL.vertexColor().rgb.mul(0.045));
     zm.name = 'zgRock'; disp.push(zm);
-    const im = new THREE.InstancedMesh(bg, zm, td.zgRocks.length); im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false; im.name = 'zgRocks'; group.add(im);
     const m4 = new THREE.Matrix4(), qt = new THREE.Quaternion(), eu = new THREE.Euler(), pv = new THREE.Vector3(), sv = new THREE.Vector3();
-    fns.push((_t, rt) => {
-      td.zgRocks.forEach((k, i) => { const p = zgRockAt(td, k, rt); eu.set(rt * 0.11 + k.seed, rt * 0.07 + k.seed * 1.7, k.seed * 0.3); m4.compose(pv.set(p.x, p.y, p.z), qt.setFromEuler(eu), sv.setScalar(k.r)); im.setMatrixAt(i, m4); });
-      im.instanceMatrix.needsUpdate = true;
-    });
+    for (const shape of new Set(td.zgRocks.map(k => k.shape))) {
+      const rocks = td.zgRocks.filter(k => k.shape === shape);
+      const bg = asteroidGeometry(shape), im = new THREE.InstancedMesh(bg, zm, rocks.length);
+      im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.name = 'zgRocks';
+      im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); group.add(im); disp.push(bg, im);
+      fns.push((_t, rt) => {
+        rocks.forEach((k, i) => {
+          const p = zgRockAt(td, k, rt), spin = rt * (0.19 + 0.015*(k.seed%11));
+          eu.set(k.px + spin, k.ph - spin*0.68, k.seed + 0.34*Math.sin(k.px + 0.47*rt));
+          im.setMatrixAt(i, m4.compose(pv.set(p.x,p.y,p.z), qt.setFromEuler(eu), sv.setScalar(k.r)));
+        });
+        im.instanceMatrix.needsUpdate = true;
+      });
+    }
   }
   const isPrison = theme.terrain === 'prison', isOcean = theme.terrain === 'ocean', isIce = theme.id === 'ice', isCrystal = theme.id === 'crystal';
   // Biome-tinted architectural alloy so futuristic gates blend harmoniously into each world's palette

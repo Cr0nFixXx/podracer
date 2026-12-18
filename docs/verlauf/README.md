@@ -7,6 +7,7 @@ Eine Datei je Aufgabe oder Sitzung, neueste zuerst. Jede Datei hält fest, was g
 
 | Datum | Datei | Inhalt |
 |---|---|---|
+| 2026-12-17 | [2026-12-17-rennfeld-und-mondstrecken.md](2026-12-17-rennfeld-und-mondstrecken.md) | Fernwirkungen, Dünenpass, Spinner, Schaden, Schatten, Cache, Seen, Oovo IV und Luftverkehr |
 | 2026-12-16 | [2026-12-16-fahrgefuehl-und-strecken.md](2026-12-16-fahrgefuehl-und-strecken.md) | Feste Seilanschlüsse, Quadra und Nautil, Federung, Boost, Nachtmaterialien, Wasser, Kurvenlichter, Geröll und Landschaft |
 | 2026-12-15 | [2026-12-15-arena-finale.md](2026-12-15-arena-finale.md) | 22 Racer, neue Style-Teile, Wasser und Wetter, Lavakruste, selektiver Eisfilter und Abschlussprüfung |
 | 2026-12-15 | [2026-12-15-codex.md](2026-12-15-codex.md) | CODEX-01, Vesper K-6, Bastion R-4, Tuning und Streckenmaterialien |

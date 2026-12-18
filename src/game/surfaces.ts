@@ -101,8 +101,8 @@ export const trackHasSurface = (paths: { samples: { surf?: number }[] }[], id: s
 export function lensSpray(lake: boolean, puddles: number, speed: number, ahead: number | null, side = 0): number {
   const amt = (lake ? 1 : 0.5 * Math.max(0, Math.min(1, puddles))) * Math.min(1, speed / 70);
   if (amt <= 0) return 0;
-  if (ahead === null) return 0.6 * amt;
-  return ahead > 2 && ahead < 36 && Math.abs(side) < 8 ? 0.85 * amt * (1 - ahead / 36) : 0;
+  if (ahead === null) return 0.7 * amt;
+  return ahead > 2 && ahead < 42 && Math.abs(side) < 8 ? amt * (1 - ahead / 42) : 0;
 }
 
 /** Which surfaces a world uses: `general` passages alternate in this order, `open` = the two wide open flats, `cave` = cave floor. */

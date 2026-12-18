@@ -91,13 +91,15 @@ function refit(eg: EngineGeo, spec: EngineSpec, seg: number) {
     const a = dir * 0.756;
     const anchor = body.slot ? M4.t(dir * body.slot[0] * 0.65, body.slot[1], z) : M4.trs(body.r * Math.sin(a), body.r * Math.cos(a), z, 0, 0, -a);
     const loc = (x: number, y: number, dz: number) => anchor.clone().multiply(M4.t(x, y, dz));
-    pb.add('dark', rbox(width, 0.15 * s, len, 0.032), loc(0, 0.04 * s, 0));
-    pb.add('steel', rbox(width * 1.021, 0.041, len * 0.182), loc(0, 0.106 * s, -0.4 * len));
-    for (let i = 0; i < 6; i++) {
-      const dz = (i * 0.11 - 0.19) * len;
-      pb.add('steel', rbox(width * 0.8, 0.041, len * 0.041).rotateX(0.45), loc(0, 0.118 * s, dz));
-    }
-    pb.add('glow', rbox(width * 0.56, 0.022, 0.038), loc(0, 0.121 * s, 0.437 * len));
+    pb.brk(dir < 0 ? 'vent-' : 'vent+', () => {
+      pb.add('dark', rbox(width, 0.15 * s, len, 0.032), loc(0, 0.04 * s, 0));
+      pb.add('steel', rbox(width * 1.021, 0.041, len * 0.182), loc(0, 0.106 * s, -0.4 * len));
+      for (let i = 0; i < 6; i++) {
+        const dz = (i * 0.11 - 0.19) * len;
+        pb.add('steel', rbox(width * 0.8, 0.041, len * 0.041).rotateX(0.45), loc(0, 0.118 * s, dz));
+      }
+      pb.add('glow', rbox(width * 0.56, 0.022, 0.038), loc(0, 0.121 * s, 0.437 * len));
+    });
     const p = eg.pylon;
     const end = new THREE.Vector3(0.065 * dir, p.y - 0.16, p.z);
     const base = new THREE.Vector3(-0.24 * dir * s, 0.067 * s, -0.291 * len).applyMatrix4(anchor);
@@ -185,6 +187,7 @@ function refit(eg: EngineGeo, spec: EngineSpec, seg: number) {
     }
   }
   for (const [mat, g] of eg.parts) pb.add(mat, g);
+  eg.breakParts.push(...pb.buildBreaks());
   eg.parts = pb.build();
   return eg;
 }

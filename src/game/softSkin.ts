@@ -50,8 +50,12 @@ export function softSkin(model: HeroAssembly | RivalAssembly) {
       if (frame === previous && link.version === (cage?.version ?? 0)) continue;
       if (cage?.version && !link.draws.length) {
         for (const [key, g] of parts[i].buckets) {
-          if (i === 2 && key !== 'hull' && key !== 'carbon') continue;
+          if (i === 2 && !['hull','carbon','steel','copper'].includes(key)) continue;
           link.draws.push(attach(g, cage, parts[i].pivot));
+        }
+        const bank = model.banks[i];
+        if (bank && 'engines' in bank) for (const engine of bank.engines) {
+          for (const leaf of engine.flaps) link.draws.push(attach(leaf.geo, cage, bank.pivot));
         }
       }
       for (const write of link.draws) write(cage);

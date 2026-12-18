@@ -17,8 +17,9 @@ export class SeaState implements WindForcing {
       this.started ? to + (v - to)*Math.exp(-rate*dt) : to;
     this.wind = approach(this.wind, target, 3.74);
     this.rain = approach(this.rain, sat(rain), 5.2);
-    const height = 0.578 + 0.933*target + 0.24*target*target;
-    this.swell = approach(this.swell, height, height > this.swell ? 0.71 : 0.28);
+    // Leave calm water alone, but let a sustained squall build a taller sea.
+    const height = 0.578 + 0.933*target + 0.24*target*target + 0.88*sat((target - 0.55)/0.45)**2;
+    this.swell = approach(this.swell, height, height > this.swell ? 0.55 : 0.28);
     this.travel += (0.36 + 1.84*this.wind)*dt;
     this.started = true;
   }

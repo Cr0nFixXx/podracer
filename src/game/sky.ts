@@ -1,33 +1,16 @@
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import type { ThemeDef } from './data';
-import { TileNoise } from './texCore';
-import { macroTexture } from './textures';
+import { cloudAtlas, macroTexture } from './textures';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { asin, atan, cameraProjectionMatrix, cross, dot, exp, float, length, max, mix, modelViewMatrix, normalize, oneMinus, positionLocal, pow, sin, smoothstep, step, texture, uniform, vec2, vec3, vec4 } = TSL;
+const { asin, atan, cameraProjectionMatrix, cross, dot, exp, float, max, mix, modelViewMatrix, normalize, oneMinus, positionLocal, pow, sin, smoothstep, step, texture, uniform, vec2, vec3, vec4 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 const ssInv = (a: number, b: number, x: N) => oneMinus(smoothstep(b, a, x));
 
-// Shared across skies and environment captures. Each channel has its own
-// wandering domain; the two cloud decks then drift at different altitudes.
-let vapour: THREE.DataTexture | undefined, stars: THREE.DataTexture | undefined;
-function cloudAtlas() {
-  if (vapour) return vapour;
-  const n = 512, data = new Uint8Array(n*n*4), noise = new TileNoise(8523);
-  for (let i = 0; i < n*n; i++) {
-    const x = (i % n)/n, z = Math.floor(i/n)/n;
-    const u = x + (noise.fbm(x,z,4,3)-0.5)*0.113;
-    const v = z + (noise.fbm(x+0.16,z-0.44,5,3)-0.5)*0.093;
-    data[i*4] = 255*noise.fbm(u,v,6,6);
-    data[i*4+1] = 255*noise.fbm(u+0.34,v-0.37,17,4);
-    data[i*4+2] = 255*noise.ridged(u,v,9,5);
-    data[i*4+3] = 255;
-  }
-  return vapour = skyTile(data,n,n);
-}
+let stars: THREE.DataTexture | undefined;
 function skyTile(bytes: Uint8Array, w: number, h: number) {
   const map = new THREE.DataTexture(bytes,w,h);
   map.wrapS = map.wrapT = THREE.RepeatWrapping;
@@ -206,24 +189,11 @@ export function makeSky(theme: ThemeDef, forEnv = false) {
 
   if (isPrison && !forEnv) {
     const m = macroTexture();
-    let night = col;
+    // The only planet is the lit sphere with three rings in world.ts.
     const belt = normalize(vec3(d.x, d.y.mul(0.4).sub(0.15), d.z));
     const band = exp(pow(d.y.add(0.05).mul(9.0), 2.0).negate());
     const beltN = texture(m, vec2(atan(belt.z, belt.x).mul(0.48), belt.y.mul(3.2))).r;
-    night = night.add(vec3(0.35, 0.3, 0.25).mul(band).mul(beltN).mul(0.8));
-    const gp = normalize(vec3(-0.25, 0.32, 0.91));
-    const along = dot(d, gp); const front = step(0.0, along);
-    const gdist = length(cross(d, gp));
-    const disc = ssInv(0.13, 0.125, gdist).mul(front);
-    const pBands = texture(m, vec2(d.x.mul(2.5), d.y.mul(8.0)).add(0.3)).r;
-    const planetCol = mix(vec3(0.62, 0.5, 0.36), vec3(0.85, 0.72, 0.5), pBands).mul(ssInv(0.13, 0.0, gdist).mul(0.45).add(0.55));
-    night = mix(night, planetCol, disc);
-    const axis = normalize(vec3(0.55, 0.75, -0.35));
-    const radialV = d.sub(gp.mul(along)); const radial = length(radialV);
-    const tilt = dot(normalize(radialV.add(1e-5)), axis).abs();
-    const ring = smoothstep(0.16, 0.17, radial).mul(ssInv(0.32, 0.3, radial)).mul(ssInv(0.045, 0.01, tilt)).mul(oneMinus(disc)).mul(front);
-    const gap = ssInv(0.004, 0.0, radial.sub(0.23).abs().sub(0.004));
-    col = night.add(vec3(0.62, 0.55, 0.42).mul(ring).mul(oneMinus(gap)).mul(0.85));
+    col = col.add(vec3(0.35, 0.3, 0.25).mul(band).mul(beltN).mul(0.8));
   }
 
   const mat = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false, fog: false });
