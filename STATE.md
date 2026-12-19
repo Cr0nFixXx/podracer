@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a279d0-a348-7f10-b551-298310457dbd_Codex-07`
 
-**Last Successful Commit:** `none`
+**Last Successful Commit:** `8c878cec31236628cf30c6a4058e066a0b4fffbb`
 
 **Remote:** `origin`
 
@@ -29,8 +29,8 @@ Part of the Skill: arena-wa-state
 
 ## TODO PROGRESS LIST
 
-1. [ ] *Part 1: Graphics regressions*
-   - [ ] *1A: Restore opaque volcano terrain and remove night speckles at their source*
+1. [x] *Part 1: Graphics regressions*
+   - [x] *1A: Restore opaque volcano terrain and remove night speckles at their source*
 2. [ ] *Part 2: Hangar and racers*
    - [ ] *2A: Rotate the hangar model with a gamepad*
    - [ ] *2B: Build larger model-specific control leaves and widen turbine spacing*
@@ -49,13 +49,13 @@ Part of the Skill: arena-wa-state
 
 **Step:** 1A
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-Remove the floating cockpit strobe and reduce volcanic terrain sampler pressure.
+Restore full volcanic ground and steady night positions.
 
 ### NEXT STEP
 
-Run Night, cockpit and lava checks, TypeScript, WebGPU Magma and WebGL2 Ashfall on the published revision.
+2A: Rotate the hangar model with a gamepad
 
 ### LAST CHANGES
 
@@ -66,13 +66,13 @@ Run Night, cockpit and lava checks, TypeScript, WebGPU Magma and WebGL2 Ashfall 
 
 #### COMPLETED STEPS
 
-- No implementation steps verified yet.
+- 1A (`8c878ce`): Restore full volcanic ground and steady night positions. Baseline dual cascades used 17 textures, exceeding 16. Night and lava tests, types and both renderers passed in isolation after a memory-limited concurrent attempt.
 
 ### CHECKS
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-19 02:26 | 1A | `THIS` | Night, cockpit and lava checks, TypeScript, WebGPU Magma and WebGL2 Ashfall | PENDING | Run after verified push. |
+| 2026-12-19 02:39 | 1A | `8c878cec31236628cf30c6a4058e066a0b4fffbb` | Night, cockpit and lava checks, TypeScript, WebGPU Magma and WebGL2 Ashfall | PASS | Baseline dual cascades used 17 textures, exceeding 16. Night and lava tests, types and both renderers passed in isolation after a memory-limited concurrent attempt. |
 
 ## PROBLEMS/LIMITS
 
@@ -80,5 +80,6 @@ Run Night, cockpit and lava checks, TypeScript, WebGPU Magma and WebGL2 Ashfall 
 
 ## COMMITS
 
-- **`THIS`:** 1A: Remove the floating cockpit strobe and reduce volcanic terrain sampler pressure
+- **`THIS`:** 1A receipt: Restore full volcanic ground and steady night positions
+- **`8c878ce`:** 1A: Remove the floating cockpit strobe and reduce volcanic terrain sampler pressure
 - **`d1121bd`:** Plan: Pin the open PR base and preserve the previous state.
