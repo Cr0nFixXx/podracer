@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a279d0-a348-7f10-b551-298310457dbd_Codex-07`
 
-**Last Successful Commit:** `ff1286a522f6efa8341c44f63e69110e7e0e63db`
+**Last Successful Commit:** `c214730e72479c17bffe9081b5665b820bfdbfc6`
 
 **Remote:** `origin`
 
@@ -31,11 +31,11 @@ Part of the Skill: arena-wa-state
 
 1. [x] *Part 1: Graphics regressions*
    - [x] *1A: Restore opaque volcano terrain and remove night speckles at their source*
-2. [ ] *Part 2: Hangar and racers*
+2. [x] *Part 2: Hangar and racers*
    - [x] *2A: Rotate the hangar model with a gamepad*
    - [x] *2B: Build larger model-specific control leaves and widen turbine spacing*
    - [x] *2C: Expand crush physics, eject components and retain settled debris*
-   - [ ] *2D: Improve exhaust visibility, fine sparks and heat refraction*
+   - [x] *2D: Improve exhaust visibility, fine sparks and heat refraction*
 3. [ ] *Part 3: Worlds and tracks*
    - [ ] *3A: Refine foliage silhouettes and restore visible multi-level traffic*
    - [ ] *3B: Build a drive-through Oovo prison complex and richer asteroid field*
@@ -49,13 +49,13 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2D
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-Brighten layered thrust cells and refract heat along projected exhaust axes.
+Verify stronger compact jets, fine metallic streaks and finite-axis heat refraction.
 
 ### NEXT STEP
 
-Test afterburner and exhaust, compile shaders and compare boost in both backends
+3A: Refine foliage silhouettes and restore visible multi-level traffic
 
 ### LAST CHANGES
 
@@ -72,6 +72,7 @@ Test afterburner and exhaust, compile shaders and compare boost in both backends
 
 #### COMPLETED STEPS
 
+- 2D (`c214730`): Verify stronger compact jets, fine metallic streaks and finite-axis heat refraction. Two afterburner and two exhaust tests, TypeScript, harness, WebGL2 Boonta and WebGPU Magma night with two shadow cascades passed. Four active, bounded haze axes measured on Quadra. No global bloom increase.
 - 2C (`ff1286a`): Retain sheared real components and deform 432 structural nodes per chassis. Seven structure and eleven part tests, types, harness and WebGL2 passed. Eight Aurora fragments launched and remained on Boonta after 10 seconds. Cap 96; debris on liquid or in voids is not kept.
 - 2B (`e0d87db`): Retain the wider stance without vault contact on the Ironclad. All 391424 tunnel poses, three servo tests and all 22 model audits passed. Only the measured Ironclad hull changed; no collision tolerance edits.
 - 2B (`82e7141`): Measure unique flaps and wider engine hardpoints for the entire roster. Generated new measured hulls and triangle counts. Existing budgets and collision shapes unchanged; all 22 outfits and hinge tests passed.
@@ -82,7 +83,7 @@ Test afterburner and exhaust, compile shaders and compare boost in both backends
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-19 03:22 | 2D | `THIS` | Test afterburner and exhaust, compile shaders and compare boost in both backends | PENDING | Awaiting post-push checks. |
+| 2026-12-19 03:22 | 2D | `c214730e72479c17bffe9081b5665b820bfdbfc6` | Test afterburner and exhaust, compile shaders and compare boost in both backends | PASS | Two afterburner and two exhaust tests, TypeScript, harness, WebGL2 Boonta and WebGPU Magma night with two shadow cascades passed. Four active, bounded haze axes measured on Quadra. No global bloom increase. |
 | 2026-12-19 03:18 | 2C | `ff1286a522f6efa8341c44f63e69110e7e0e63db` | Run structure and parts regressions, TypeScript, and a fresh harness build | PASS | Seven structure and eleven part tests, types, harness and WebGL2 passed. Eight Aurora fragments launched and remained on Boonta after 10 seconds. Cap 96; debris on liquid or in voids is not kept. |
 | 2026-12-19 03:06 | 2B | `e0d87db64224f1b4f961746e980dde74b6af38c2` | Run the full upright tunnel sweep, servo checks and pod audit | PASS | All 391424 tunnel poses, three servo tests and all 22 model audits passed. Only the measured Ironclad hull changed; no collision tolerance edits. |
 | 2026-12-19 03:04 | 2B | `ed8f894b43313c64a79f50a1af25e797166cb2ee` | Full recovery baseline | FAIL | 338 passed; 1 of 391424 poses intersects the vault at Magma sample 6363 (Ironclad). |
@@ -102,7 +103,8 @@ Test afterburner and exhaust, compile shaders and compare boost in both backends
 
 ## COMMITS
 
-- **`THIS`:** 2D: Brighten layered thrust cells and refract heat along projected exhaust axes
+- **`THIS`:** 2D receipt: Verify stronger compact jets, fine metallic streaks and finite-axis heat refraction
+- **`c214730`:** 2D: Brighten layered thrust cells and refract heat along projected exhaust axes
 - **`15fbdd4`:** 2C receipt: Retain sheared real components and deform 432 structural nodes per chassis
 - **`ff1286a`:** 2C: Simulate torsional crush hoops and detach actual dented panels onto the racing surface
 - **`128a7dd`:** 2B receipt: Retain the wider stance without vault contact on the Ironclad
