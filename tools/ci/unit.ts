@@ -19,7 +19,7 @@ import { softSkin } from '../../src/game/softSkin';
 import { pilotMotion } from '../../src/game/pilotMotion';
 import { FlapServos, RotorClock, shaftAdvance, spinnerMap, servoTarget, SPINNER_LOOKS } from '../../src/game/rotor';
 import { seatCamera } from '../../src/game/playerView';
-import { DIFFICULTIES, PILOTS, PODS, STAT_KEYS, THEMES, TRACKS, type PodDef, type StatKey } from '../../src/game/data';
+import { DIFFICULTIES, PILOTS, PODS, STAT_KEYS, THEMES, TRACKS, type PodDef, type StatKey, type TrackDef } from '../../src/game/data';
 import { makeTerrainField, terrainLeafMaker } from '../../src/game/terrain';
 import { detailKindForTheme, detailNormalTexture, surfaceTileKey } from '../../src/game/textures';
 import { isSurfaceTile } from '../../src/game/texStore';
@@ -45,7 +45,7 @@ import { ClockSync, SnapBuffer, F, FLAG, EXTRAP_MAX, MAX_FIELD, POD_FIELDS, SNAP
 import { ciRoster } from './roster';
 import { routeRun } from './routeRun';
 import { takesBranch, boostThrust, spoolBoost, hoverPulse } from '../../src/game/physics';
-import { ALT_END, ALT_GRADE, ALT_SEP, ASTEROID_SHAPES, LEGACY_WIDTHS, MINE_ROOF, TUBE_ROOF } from '../../src/game/trackBuilder';
+import { ALT_END, ALT_GRADE, ALT_SEP, ASTEROID_SHAPES, DROP_GAP, DROP_LAND, LEGACY_WIDTHS, MINE_ROOF, TUBE_ROOF, WIDE_GAP } from '../../src/game/trackBuilder';
 import { addAmbience, ambienceSpots, AMBIENCE, AMB_CLEAR, CONE_DOWN, CONE_GROW, CONE_H, CONE_MAX, CONE_OFF, CONE_R, CONE_SLOPE, CONE_SPARKS, CONE_STEP, CONE_UP, LAVA_NEAR, RIM_DEEP_LAVA, HUT_FLOOR, HUT_LIFT, BEACON_DOWN, BEACON_H, BEACON_OVER, BEACON_SLOPE, BEACON_STEP, BEACON_UP, BUOY_H, BUOY_R, SEA_DRY, SHROOM_SLOPE, CABIN_FLOOR, RIG_H, STELE_DOWN, STELE_H, STELE_OVER, STACK_FLAME, STACK_H, TANK_LEGS, TANK_R, VENT_DOWN, VENT_FLAME, VENT_H, VENT_OVER, VENT_SLOPE, VENT_STEP, VENT_UP, WISP_FLAME, WISP_STEP, WISP_OFF, WISP_SHORE, STELE_GLINTS, STELE_SLOPE, STELE_STEP, STELE_UP, SHROOM_SPORES, SHROOM_STEP, SHROOM_WIDE, type AmbItem, POLE_DOWN, POLE_H, POLE_OVER, POLE_ROCK, POLE_STEP, POLE_UP, CAMP_DOWN, CAMP_MAST, CAMP_UP, FIRE_UP, ITEM_DY, ITEM_SLOPE, LOOK_WALL, RIM_BACK, RIM_DEEP, RIM_LEAN, RIM_MAST, SKIRT, TRIPOD } from '../../src/game/ambience';
 import { addPrison, prisonSpots, newSearch, stepSearch, sweepPoint, CATCH, RIM_MAX, SEARCH_REACH, SPOT_R, TOWER_EDGE, TOWER_STEP, TOWER_TOP, type SearchState } from '../../src/game/prison';
 import { ZG_AXIS, ZG_EXIT_FROM, ZG_REACH, aiInputs, applyDamage, bodyToWorld, collidePods, hullWorld, kill, manualReset, podParams, respawn, stepPod, tickRespawn, vaultOver, worldToBody, FX_NONE, HOVER, RESET_COOLDOWN, RESET_WAIT, VAULT_CLAMP, type PodState } from '../../src/game/physics';
@@ -4241,38 +4241,44 @@ function rampsOf(td: TrackData): { a: number; b: number; gapEnd: number; h: numb
 /** An Aurora takes the ramp `r`, held on the centre line: `v` m/s at the start of the run-up (50 m before the ramp – further back
  *  stand a rock on Executioner and its rotor, right on the centre line), throttle
  *  open, `boost` held or not, `pitch` held on the ramp and in the air. Returns metres from take-off to touch-down (0 = it never came
- *  down, −1 = it died), seconds in the air, upward speed at take-off, speed at take-off, height of the apex above the lip. */
-function jumpOver(td: TrackData, r: { a: number; b: number; gapEnd: number }, v: number, o: { boost?: boolean; pitch?: number; hz?: number } = {}) {
+ *  down, −1 = it died), seconds in the air, upward speed at take-off, speed at take-off, height of the apex above the lip, hull lost
+ *  from take-off to touch-down, and – when it died – the sample it comes back on. `hold` (2026-12-12): the pod keeps `v` up to the lip. */
+function jumpOver(td: TrackData, r: { a: number; b: number; gapEnd: number }, v: number, o: { boost?: boolean; pitch?: number; hz?: number; hold?: boolean } = {}) {
   const S = td.main.samples, start = Math.max(2, r.a - 25), p = racer(byId('aurora'), td, start, 0, S[start].y + HOVER), hz = o.hz ?? 120;
   p.grounded = true; p.invuln = 0; p.vel.set(S[start].tx * v, 0, S[start].tz * v); p.input.throttle = 1;
-  let took = -1, t = 0, vy = 0, v0 = 0, x0 = 0, z0 = 0, y0 = 0, apex = 0;
+  let took = -1, t = 0, vy = 0, v0 = 0, x0 = 0, z0 = 0, y0 = 0, apex = 0, hp0 = 0;
   for (let f = 0; f < hz * 12; f++) {
-    { const q = S[p.idx], al = (p.pos.x - q.x) * q.tx + (p.pos.z - q.z) * q.tz, sp = Math.hypot(p.vel.x, p.vel.z); p.pos.x = q.x + q.tx * al; p.pos.z = q.z + q.tz * al; p.yaw = Math.atan2(q.tx, q.tz); p.yawRate = 0; p.vel.x = q.tx * sp; p.vel.z = q.tz * sp; }
+    { const q = S[p.idx], al = (p.pos.x - q.x) * q.tx + (p.pos.z - q.z) * q.tz, sp = o.hold && took < 0 ? Math.min(v, Math.hypot(p.vel.x, p.vel.z)) : Math.hypot(p.vel.x, p.vel.z); p.pos.x = q.x + q.tx * al; p.pos.z = q.z + q.tz * al; p.yaw = Math.atan2(q.tx, q.tz); p.yawRate = 0; p.vel.x = q.tx * sp; p.vel.z = q.tz * sp; }
     p.input.boost = !!o.boost; if (o.boost) p.heat = 0;
     p.input.pitch = (took >= 0 || S[p.idx].ramp > 0) ? o.pitch ?? 0 : 0;
     const was = p.grounded; stepPod(p, td, 1 / hz, t, 1, false); t += 1 / hz;
-    if (p.dead > 0) return { dist: -1, air: 0, vy, v: v0, apex };
-    if (took < 0 && was && !p.grounded && p.idx >= r.b - 1 && p.idx <= r.gapEnd + 3) { took = t; vy = p.vel.y; v0 = Math.hypot(p.vel.x, p.vel.z); x0 = p.pos.x; z0 = p.pos.z; y0 = p.pos.y; }
-    else if (took >= 0) { apex = Math.max(apex, p.pos.y - y0); if (p.grounded) return { dist: Math.hypot(p.pos.x - x0, p.pos.z - z0), air: t - took, vy, v: v0, apex }; }
+    if (p.dead > 0) { for (let k = 0; k < hz * 6 && p.dead > 0; k++) tickRespawn(p, td, 1 / hz); return { dist: -1, air: 0, vy, v: v0, apex, hp: 0, back: p.idx }; }
+    if (took < 0 && was && !p.grounded && p.idx >= r.b - 1 && p.idx <= r.gapEnd + 3) { took = t; vy = p.vel.y; v0 = Math.hypot(p.vel.x, p.vel.z); x0 = p.pos.x; z0 = p.pos.z; y0 = p.pos.y; hp0 = p.hpL + p.hpR; }
+    else if (took >= 0) { apex = Math.max(apex, p.pos.y - y0); if (p.grounded) return { dist: Math.hypot(p.pos.x - x0, p.pos.z - z0), air: t - took, vy, v: v0, apex, hp: hp0 - (p.hpL + p.hpR), back: -1 }; }
     if (p.idx > r.gapEnd + 500) break;
   }
-  return { dist: 0, air: 0, vy, v: v0, apex };
+  return { dist: 0, air: 0, vy, v: v0, apex, hp: 0, back: -1 };
 }
+/** a gap wider than this is a Weitsprung (2026-12-12): only a fast pod clears it */
+const WEIT = 90;
+/** distance of two samples of a lap of `N` samples */
+const idxGap = (N: number, a: number, b: number) => { const d = Math.abs((((a - b) % N) + N) % N); return Math.min(d, N - d); };
 const JUMP_TRACKS = TRACKS.filter(t => t.ramps.length).map(t => t.id);
-test('jump: at full speed a ramp carries a pod 85–145 m (under a second in the air), with boost at most 190 m – every ramp of every track', () => {
+test('jump: at full speed a ramp carries a pod 85–145 m (under a second in the air), with boost at most 190 m – every ramp of every track; a Weitsprung (gap over 90 m) up to 150 m and 200 m', () => {
   const bad: string[] = []; let n = 0; const top = podParams(racer(byId('aurora'), trackOf('boonta'), 60, 0, 0)).vmax0;
   for (const id of JUMP_TRACKS) { const td = trackOf(id); for (const r of rampsOf(td)) {
     n++;
     const full = jumpOver(td, r, top * 0.98), boost = jumpOver(td, r, top * 1.3, { boost: true });
     if (process.env.DEBUG) console.log(`   ${id.padEnd(11)} ramp ${r.a} h ${r.h.toFixed(0)} gap ${(r.gapEnd - r.b) * DS} m · full: ${full.v.toFixed(0)} m/s up ${full.vy.toFixed(1)} → ${full.dist.toFixed(0)} m, ${full.air.toFixed(2)} s, apex ${full.apex.toFixed(1)} · boost: ${boost.v.toFixed(0)} m/s up ${boost.vy.toFixed(1)} → ${boost.dist.toFixed(0)} m, ${boost.air.toFixed(2)} s`);
-    if (!(full.dist >= 85 && full.dist <= 145)) bad.push(`${id} ramp ${r.a}: ${full.dist.toFixed(0)} m at full speed (${full.v.toFixed(0)} m/s, up ${full.vy.toFixed(1)} m/s)`);
+    const weit = (r.gapEnd - r.b) * DS > WEIT; // (its ramp is longer and higher: 56 samples, 6 m)
+    if (!(full.dist >= 85 && full.dist <= (weit ? 150 : 145))) bad.push(`${id} ramp ${r.a}: ${full.dist.toFixed(0)} m at full speed (${full.v.toFixed(0)} m/s, up ${full.vy.toFixed(1)} m/s)`);
     if (!(full.air <= 1.15)) bad.push(`${id} ramp ${r.a}: ${full.air.toFixed(2)} s in the air at full speed`);
-    if (!(boost.dist >= full.dist && boost.dist <= 190)) bad.push(`${id} ramp ${r.a}: ${boost.dist.toFixed(0)} m with boost (${boost.v.toFixed(0)} m/s, up ${boost.vy.toFixed(1)} m/s; ${full.dist.toFixed(0)} m without)`);
+    if (!(boost.dist >= full.dist && boost.dist <= (weit ? 200 : 190))) bad.push(`${id} ramp ${r.a}: ${boost.dist.toFixed(0)} m with boost (${boost.v.toFixed(0)} m/s, up ${boost.vy.toFixed(1)} m/s; ${full.dist.toFixed(0)} m without)`);
   } }
   ok(n >= 20, `only ${n} ramps found`);
   eq(bad.length, 0, `${bad.length} of ${n} ramps · ${bad.slice(0, 5).join(' · ')} –`);
 });
-test('jump: over a gap nose up carries 10–40 % further, nose down brings the pod down sooner – and every gap is cleared flying level, also by a slow pod', () => {
+test('jump: over a gap nose up carries 10–40 % further, nose down brings the pod down sooner – and every gap is cleared flying level, also by a slow pod; a Weitsprung (gap over 90 m) at full speed with 15 m to spare', () => {
   const bad: string[] = []; const top = podParams(racer(byId('aurora'), trackOf('boonta'), 60, 0, 0)).vmax0;
   for (const id of JUMP_TRACKS) { const td = trackOf(id); for (const r of rampsOf(td)) {
     const gap = (r.gapEnd - r.b) * DS, full = jumpOver(td, r, top * 0.98), up = jumpOver(td, r, top * 0.98, { pitch: 1 }), down = jumpOver(td, r, top * 0.98, { pitch: -1 }), slow = jumpOver(td, r, 60);
@@ -4280,7 +4286,8 @@ test('jump: over a gap nose up carries 10–40 % further, nose down brings the p
     if (gap > 0 && !(up.dist > full.dist * 1.1 && up.dist < full.dist * 1.4)) bad.push(`${id} ramp ${r.a}: nose up ${up.dist.toFixed(0)} m, level ${full.dist.toFixed(0)} m`);
     // (a dive right off the lip comes down after 44–63 m: over the widest gaps that is the far edge – the pilot's risk)
     if (!((down.dist > 0 || gap > 0) && down.dist < full.dist * 0.85)) bad.push(`${id} ramp ${r.a}: nose down ${down.dist.toFixed(0)} m, level ${full.dist.toFixed(0)} m`);
-    if (gap > 0) for (const [name, j, room] of [['level', full, 30], ['slow (60 m/s)', slow, 10]] as const) if (!(j.dist >= gap + room)) bad.push(`${id} ramp ${r.a}: ${name} ${j.dist.toFixed(0)} m over a gap of ${gap} m`);
+    if (gap > WEIT) { if (!(full.dist >= gap + 15)) bad.push(`${id} ramp ${r.a}: level ${full.dist.toFixed(0)} m over a Weitsprung of ${gap} m`); }
+    else if (gap > 0) for (const [name, j, room] of [['level', full, 30], ['slow (60 m/s)', slow, 10]] as const) if (!(j.dist >= gap + room)) bad.push(`${id} ramp ${r.a}: ${name} ${j.dist.toFixed(0)} m over a gap of ${gap} m`);
     if (process.env.DEBUG) console.log(`   ${id.padEnd(11)} ramp ${r.a} gap ${gap} m · level ${full.dist.toFixed(0)} m · nose up ${up.dist.toFixed(0)} m · nose down ${down.dist.toFixed(0)} m · slow (60 m/s) ${slow.dist.toFixed(0)} m`);
   } }
   eq(bad.length, 0, `${bad.length} · ${bad.slice(0, 5).join(' · ')} –`);
@@ -4294,9 +4301,238 @@ test('jump: the same jump at 60 and at 120 physics steps a second – the distan
   eq(bad.length, 0, `${bad.length} · ${bad.slice(0, 5).join(' · ')} –`);
 });
 
+// ---- wide gaps, Weitsprung, Abwurf (2026-12-12, user: "längere/weitere sprünge") ----
+// Until then no gap could be missed: a pod that arrived up to 14 m below the far edge was lifted back onto the road. Behind a gap
+// wider than WIDE_GAP the road now carries `land` samples, and there the far side is a cliff (physics.ts → CLIFF_HIT).
+test('jump: the far side of a gap wider than 50 m (WIDE_GAP) is a cliff – a pod that arrives below its edge falls and comes back behind the gap; a Weitsprung is cleared at 110 m/s and missed at 80 m/s; a narrow gap still lifts a slow pod', () => {
+  const bad: string[] = []; let wide = 0, weit = 0, narrow = 0;
+  for (const id of JUMP_TRACKS) { const td = trackOf(id), S = td.main.samples, N = S.length; for (const r of rampsOf(td)) {
+    const gap = (r.gapEnd - r.b) * DS; if (gap <= 0) continue;
+    const land = S[(r.gapEnd + 10) % N].land === true;
+    if (gap > WIDE_GAP) {
+      wide++;
+      for (let k = 1; k <= 40; k++) if (!S[(r.gapEnd + k) % N].land) { bad.push(`${id} ramp ${r.a}: sample ${r.gapEnd + k} behind the gap is no landing zone`); break; }
+    } else if (land && !td.drops.some(d => idxGap(N, r.gapEnd + 10, d.idx) < 200)) bad.push(`${id} ramp ${r.a}: a gap of ${gap} m has a landing zone (cliff) behind it`);
+    if (gap > WEIT) {
+      weit++;
+      const slow = jumpOver(td, r, 80, { hold: true }), fast = jumpOver(td, r, 110, { hold: true });
+      if (slow.dist !== -1) bad.push(`${id} ramp ${r.a}: held at 80 m/s the pod clears the Weitsprung of ${gap} m (${slow.dist.toFixed(0)} m)`);
+      else if (!(idxGap(N, slow.back, r.gapEnd) < 400 && ((slow.back - r.gapEnd) % N + N) % N < 400)) bad.push(`${id} ramp ${r.a}: the fallen pod comes back on sample ${slow.back}, the gap ends on ${r.gapEnd}`);
+      if (!(fast.dist >= gap)) bad.push(`${id} ramp ${r.a}: held at 110 m/s the pod flies ${fast.dist.toFixed(0)} m over a Weitsprung of ${gap} m`);
+      if (process.env.DEBUG) console.log(`   ${id.padEnd(11)} Weitsprung ${r.a} gap ${gap} m · 80 m/s: ${slow.dist < 0 ? `falls, back on ${slow.back}` : slow.dist.toFixed(0) + ' m'} · 110 m/s: ${fast.dist.toFixed(0)} m`);
+    } else if (gap <= WIDE_GAP && narrow < 6) {
+      narrow++;
+      const slow = jumpOver(td, r, 50, { hold: true });
+      if (!(slow.dist > 0)) bad.push(`${id} ramp ${r.a}: held at 50 m/s the pod ${slow.dist < 0 ? 'dies' : 'never lands'} at a gap of ${gap} m`);
+    }
+  } }
+  ok(weit >= 1 && wide >= 3, `${weit} Weitsprünge, ${wide} wide gaps found`);
+  eq(bad.length, 0, `${bad.length} · ${bad.slice(0, 5).join(' · ')} –`);
+});
+test('drops: every Abwurf of a track is built – the road climbs to an edge and goes on `h` metres lower, with a landing zone behind it; from the edge a pod flies 100–150 m at full speed (55 m and more at 60 m/s, 200 m at most with boost) and loses no hull', () => {
+  const bad: string[] = []; let n = 0; const top = podParams(racer(byId('aurora'), trackOf('boonta'), 60, 0, 0)).vmax0;
+  for (const def of TRACKS.filter(t => t.drops?.length)) {
+    const td = trackOf(def.id), S = td.main.samples, N = S.length, W = (i: number) => S[((i % N) + N) % N];
+    eq(td.drops.length, def.drops!.length, `${def.id}: Abwürfe built –`);
+    for (const d of td.drops) {
+      n++; const what = `${def.id} Abwurf ${d.idx}:`;
+      const step = W(d.idx).y - W(d.idx + DROP_GAP + 1).y;
+      if (!(Math.abs(step - d.h) < 2)) bad.push(`${what} the road goes on ${step.toFixed(1)} m lower, wanted ${d.h} m`);
+      if (!(W(d.idx).y - W(d.idx - d.rise).y > d.h * 0.6)) bad.push(`${what} the road climbs ${(W(d.idx).y - W(d.idx - d.rise).y).toFixed(1)} m to the edge`);
+      for (let k = 1; k <= DROP_GAP; k++) if (!(W(d.idx + k).gap && W(d.idx + k).drop)) { bad.push(`${what} sample ${d.idx + k} is no drop gap`); break; }
+      for (let k = DROP_GAP + 1; k <= DROP_LAND / DS; k++) if (!W(d.idx + k).land) { bad.push(`${what} sample ${d.idx + k} is no landing zone`); break; }
+      for (let k = -d.rise; k <= DROP_LAND / DS; k++) { const q = W(d.idx + k); if (q.ramp > 0 || q.bridge || q.underpass || q.zeroG || q.roof > 0 || q.openL || q.openR) { bad.push(`${what} sample ${d.idx + k} is a ramp, a crossing, roofed or a fork mouth`); break; } }
+      const r = { a: d.idx - 10, b: d.idx, gapEnd: d.idx + DROP_GAP };
+      const full = jumpOver(td, r, top * 0.98), slow = jumpOver(td, r, 60, { hold: true }), boost = jumpOver(td, r, top * 1.3, { boost: true });
+      if (process.env.DEBUG) console.log(`   ${def.id.padEnd(11)} Abwurf ${d.idx} h ${d.h} · full ${full.dist.toFixed(0)} m ${full.air.toFixed(2)} s · 60 m/s ${slow.dist.toFixed(0)} m · boost ${boost.dist.toFixed(0)} m · hull lost ${full.hp.toFixed(1)} / ${slow.hp.toFixed(1)} / ${boost.hp.toFixed(1)}`);
+      if (!(full.dist >= 100 && full.dist <= 150 && full.air <= 1.25)) bad.push(`${what} ${full.dist.toFixed(0)} m, ${full.air.toFixed(2)} s at full speed`);
+      if (!(slow.dist >= 55)) bad.push(`${what} ${slow.dist.toFixed(0)} m at 60 m/s`);
+      if (!(boost.dist >= full.dist && boost.dist <= 200)) bad.push(`${what} ${boost.dist.toFixed(0)} m with boost`);
+      for (const [name, j] of [['full speed', full], ['60 m/s', slow], ['boost', boost]] as const) if (j.hp > 0.5) bad.push(`${what} at ${name} the pod loses ${j.hp.toFixed(1)} hull on landing`);
+    }
+  }
+  ok(n >= 1, `${n} Abwürfe found`);
+  eq(bad.length, 0, `${bad.length} · ${bad.slice(0, 5).join(' · ')} –`);
+});
+test('cave: a track with its own cave (TrackDef.cave) gets it near the wanted place – at least 62 % of the wanted length, from five chambers on with two branch tubes that have no kink; TrackDef.tunnels gives the number of standard tunnels and the length of the long ones', () => {
+  let caves = 0;
+  for (const def of TRACKS.filter(t => t.cave || t.tunnels)) {
+    const td = trackOf(def.id), S = td.main.samples, N = S.length;
+    const runs = (kind: number) => { const out: [number, number][] = []; for (let i = 0; i < N; i++) if (S[i].roof > 0 && S[i].tun === kind && !(i > 0 && S[i - 1].roof > 0 && S[i - 1].tun === kind)) { let e = i; while (e + 1 < N && S[e + 1].roof > 0 && S[e + 1].tun === kind) e++; out.push([i, e]); i = e; } return out; };
+    if (def.cave) {
+      caves++;
+      const cv = runs(3).sort((a, b) => (b[1] - b[0]) - (a[1] - a[0]))[0];
+      ok(!!cv, `${def.id}: no cave on the main road`);
+      ok(cv[1] - cv[0] >= def.cave.len * 0.62 - 50, `${def.id}: the cave is ${(cv[1] - cv[0]) * DS} m long, wanted ${def.cave.len * DS} m`);
+      if (def.cave.at !== undefined) ok(idxGap(N, Math.round((cv[0] + cv[1]) / 2), Math.round(def.cave.at * N)) < 0.08 * N, `${def.id}: the cave lies at ${((cv[0] + cv[1]) / 2 / N).toFixed(3)} of the lap, wanted ${def.cave.at}`);
+      const tubes = td.paths.filter(p => p.isCave);
+      if (def.cave.chambers >= 5) ok(tubes.length >= 1 && tubes.length <= 2, `${def.id}: ${tubes.length} branch tubes in a cave of ${def.cave.chambers} chambers`);
+      for (const p of tubes) { const t = p.samples.reduce((m, q) => Math.max(m, Math.abs(q.curv)), 0); ok(t <= 1 / 45, `${def.id}: the branch tube (path ${p.id}) has a bend of ${(1 / t).toFixed(0)} m`); }
+      if (process.env.DEBUG) console.log(`   ${def.id.padEnd(11)} cave ${cv[0]}–${cv[1]} (${(cv[1] - cv[0]) * DS} m, at ${((cv[0] + cv[1]) / 2 / N).toFixed(3)}) · ${tubes.length} branch tube(s)`);
+    }
+    if (def.tunnels) {
+      const std = runs(1).map(([a, b]) => (b - a) * DS).sort((a, b) => b - a);
+      eq(std.length, def.tunnels.n, `${def.id}: standard tunnels (${std.join(', ')} m) –`);
+      (def.tunnels.long ?? []).slice().sort((a, b) => b - a).forEach((len, k) => ok(std[k] >= len * 0.68, `${def.id}: its ${k + 1}. tunnel is ${std[k]} m long, wanted ${len} m`));
+      if (process.env.DEBUG) console.log(`   ${def.id.padEnd(11)} standard tunnels: ${std.join(', ')} m`);
+    }
+  }
+  ok(caves >= 1, 'no track with a cave of its own');
+});
+
 // ---- night × bad weather (2026-11-23, reported by the user: "extrem schlechte Sicht bei Nacht + Gewitter") ----
 // A night storm was night × overcast: moonlight 0.30 instead of 1.15, a quarter less fill light, black fog. Bad weather at night may
 // change the mood, not the amount of light.
+
+// 2026-12-12 – TrackDef.level: the rolling hills of the builder are off in a range of the lap. Measured against the same track
+// built without the entry.
+test('tunnels: a long tunnel (TrackDef.tunnels.long) does not end within 90 samples before the fork of a Nebenstrecke – the mouth is seen coming, and its chevron board has a place under the open sky', () => {
+  let n = 0;
+  for (const def of TRACKS.filter(t => t.tunnels?.long?.length)) {
+    const td = trackOf(def.id), S = td.main.samples, N = S.length, forks = td.paths.filter(p => p.alt).map(p => p.mainFrom);
+    for (let i = 0; i < N; i++) {
+      if (!(S[i].roof > 0 && S[i].tun === 1) || (i > 0 && S[i - 1].roof > 0 && S[i - 1].tun === 1)) continue;
+      let e = i; while (e + 1 < N && S[e + 1].roof > 0 && S[e + 1].tun === 1) e++;
+      if ((e - i) * DS < 480) continue; // (a standard tunnel is 260–550 m long, a long one 560 m and more: the board of a fork may stand before a short one)
+      n++; const near = forks.filter(f => f - e >= 0 && f - e < 90);
+      eq(near.length, 0, `${def.id}: the long tunnel ${i}–${e} (${(e - i) * DS} m) ends ${near.map(f => (f - e) * DS + ' m').join(', ')} before a fork –`);
+      if (process.env.DEBUG) console.log(`   ${def.id.padEnd(11)} long tunnel ${i}–${e} (${(e - i) * DS} m) · next fork ${Math.min(...forks.filter(f => f > e).map(f => (f - e) * DS), Infinity)} m behind its end`);
+    }
+  }
+  ok(n > 0, 'no long tunnel on a track with TrackDef.tunnels.long');
+});
+
+// 2026-12-19 – TrackDef.tunnels.at: the designer says where a long tunnel belongs (the east hairpin of the Prismen-Ring lies inside the
+// rock). Without the entry the builder takes the straightest walled stretch of the lap – on a mountain track that is the start straight.
+test('tunnels: a long tunnel with a wanted place (TrackDef.tunnels.at – the lap fraction of its middle) is built there, its middle within 2 % of the lap – on a stretch that has no tunnel without the entry; a track that names places gets every one of its long tunnels within 6 % of the lap', () => {
+  const runsOf = (T: Sample[]) => { const out: [number, number][] = []; for (let i = 0; i < T.length; i++) { if (!(T[i].roof > 0 && T[i].tun === 1)) continue; let e = i; while (e + 1 < T.length && T[e + 1].roof > 0 && T[e + 1].tun === 1) e++; out.push([i, e]); i = e; } return out; };
+  // (a track with one long tunnel of 400 m: built without a place, then with a place on a stretch that stayed free – the first of the
+  // rebuilt tracks that has 520 m of plain road 340 m away from every tunnel, cave and crossing)
+  const WANT = 400, len = WANT / DS, quiet = console.warn;
+  const plain = (q: Sample) => !(q.roof > 0 || q.gap || q.ramp > 0 || q.zeroG || q.bridge || q.underpass || q.openL || q.openR || q.link >= 0 || q.land || q.lake || q.hw > 34);
+  let done = false;
+  for (const def of TRACKS.filter(t => t.tunnels && t.type === 'circuit')) {
+    console.warn = () => {}; const base = buildTrack({ ...def, tunnels: { n: def.tunnels!.n, long: [WANT] } }), S = base.main.samples, N = S.length; console.warn = quiet;
+    const forks = base.paths.filter(p => p.alt).map(p => p.mainFrom);
+    let at = -1;
+    for (let i = 400; i < N - len - 400 && at < 0; i += 10) {
+      if (forks.some(f => f - (i + len) >= -20 && f - (i + len) < 120)) continue;
+      let free = true; for (let k = -30; k <= len + 30 && free; k++) free = plain(S[i + k]);
+      for (let k = -170; k <= len + 170 && free; k++) free = !(S[i + k].roof > 0 || S[i + k].bridge || S[i + k].underpass); // (tunnels, caves and crossings keep 260 m and more between them)
+      if (free) at = (i + len / 2) / N;
+    }
+    if (at < 0) continue;
+    done = true;
+    console.warn = () => {}; const S1 = buildTrack({ ...def, tunnels: { n: def.tunnels!.n, long: [WANT], at: [at] } }).main.samples; console.warn = quiet;
+    const hit0 = runsOf(S1).find(([a, b]) => idxGap(N, (a + b) / 2, at * N) <= 0.02 * N);
+    ok(!!hit0, `${def.id}: no tunnel around ${at.toFixed(3)} of the lap, where a long one is wanted (tunnels: ${runsOf(S1).map(([a, b]) => `${a}–${b}`).join(', ')}; without the entry: ${runsOf(S).map(([a, b]) => `${a}–${b}`).join(', ')})`);
+    if (hit0) ok((hit0[1] - hit0[0]) * DS >= WANT * 0.68, `${def.id}: the tunnel wanted at ${at.toFixed(3)} is ${(hit0[1] - hit0[0]) * DS} m long, wanted ${WANT} m`);
+    if (process.env.DEBUG && hit0) console.log(`   ${def.id.padEnd(11)} a long tunnel of ${WANT} m wanted at ${at.toFixed(3)}: ${hit0[0]}–${hit0[1]} (without the entry: ${runsOf(S).map(([a, b]) => `${a}–${b}`).join(', ')})`);
+    break;
+  }
+  ok(done, 'no track with 520 m of plain road for a long tunnel, 340 m away from every tunnel, cave and crossing');
+  for (const d of TRACKS.filter(t => t.tunnels?.at?.length)) {
+    const T = trackOf(d.id).main.samples, n = T.length, runs: [number, number][] = [];
+    for (let i = 0; i < n; i++) { if (!(T[i].roof > 0 && T[i].tun === 1)) continue; let e = i; while (e + 1 < n && T[e + 1].roof > 0 && T[e + 1].tun === 1) e++; runs.push([i, e]); i = e; }
+    d.tunnels!.at!.forEach((w, k) => {
+      const want = d.tunnels!.long![k], hit = runs.find(([a, b]) => idxGap(n, (a + b) / 2, w * n) <= 0.06 * n && (b - a) * DS >= want * 0.68);
+      ok(!!hit, `${d.id}: no tunnel of ${want} m near ${w} of the lap (tunnels: ${runs.map(([a, b]) => `${a}–${b}`).join(', ')})`);
+      if (process.env.DEBUG && hit) console.log(`   ${d.id.padEnd(11)} long tunnel ${hit[0]}–${hit[1]} (${(hit[1] - hit[0]) * DS} m) · wanted ${want} m at ${w}`);
+    });
+  }
+});
+
+// 2026-12-19 – TrackDef.seaTube: ONE long sea tube of the main road where the designer wants it, with a glass dome in its middle (the
+// deep-sea tube under the lagoon of the Hufeisenriff-Sprint). The builder's own sea tubes are 300–900 m long, stand where the road is
+// lowest and dive on ramps of 20 %.
+test('sea tube: a long sea tube with a wanted place (TrackDef.seaTube { at, len, dome }) is built there – its middle within 2 % of the lap, as long as wanted, where no tube of that length stands without the entry; its roof is 26 m, in the middle a dome of the wanted height on a road 1.15 × as wide; the middle third of the tube and the whole dome lie 3 m and more under the sea, both portals 2 m and more above it; no 40 m of it are steeper than 18 %; where it does not fit it is left out with a warning and the track is built as without the entry; every track with the entry has its tube within 6 % of the lap', () => {
+  const seaRuns = (T: Sample[]) => { const out: [number, number][] = []; for (let i = 0; i < T.length; i++) { if (!(T[i].roof > 0 && T[i].tun === 2)) continue; let e = i; while (e + 1 < T.length && T[e + 1].roof > 0 && T[e + 1].tun === 2) e++; out.push([i, e]); i = e; } return out; };
+  const check = (what: string, T: Sample[], seaY: number, st: { at: number; len: number; dome?: number }, near: number) => {
+    const N = T.length, runs = seaRuns(T), hit = runs.find(([a, b]) => idxGap(N, (a + b) / 2, st.at * N) <= near * N && (b - a) * DS >= st.len - 30);
+    ok(!!hit, `${what}: no sea tube of ${st.len} m around ${st.at} of the lap (sea tubes: ${runs.map(([a, b]) => `${a}–${b}`).join(', ') || 'none'})`);
+    if (!hit) return;
+    const [a, b] = hit, len = b - a, mid = (a + b) >> 1, dome = st.dome ?? 26;
+    ok(len * DS <= st.len, `${what}: the sea tube ${a}–${b} is ${len * DS} m long, wanted ${st.len} m`);
+    ok(T[a].y >= seaY + 2 && T[b].y >= seaY + 2, `${what}: a portal of the sea tube stands ${(Math.min(T[a].y, T[b].y) - seaY).toFixed(1)} m above the sea (2 m and more)`);
+    let top = 0, topAt = -1, steep = 0, shallow = 1e9;
+    for (let i = a; i <= b; i++) {
+      if (T[i].roof > top + 1e-6) { top = T[i].roof; topAt = i; }
+      if (i + 20 <= b) steep = Math.max(steep, Math.abs(T[i + 20].y - T[i].y) / 40);
+      if (Math.abs(i - mid) <= len / 6 || T[i].roof > 26.01) shallow = Math.min(shallow, seaY - (T[i].y + T[i].roof));
+    }
+    ok(Math.abs(top - dome) < 0.01, `${what}: the highest roof of the sea tube is ${top.toFixed(1)} m, wanted a dome of ${dome} m`);
+    ok(Math.abs(topAt - mid) <= 60, `${what}: the dome stands ${Math.abs(topAt - mid) * DS} m from the middle of the tube`);
+    ok(T[a + 30].roof === 26 && T[b - 30].roof === 26 && T[a + (len >> 2)].roof === 26 && T[b - (len >> 2)].roof === 26, `${what}: the roof outside the dome is ${T[a + 30].roof} / ${T[a + (len >> 2)].roof} / ${T[b - (len >> 2)].roof} / ${T[b - 30].roof} m (26 m)`);
+    ok(shallow >= 3, `${what}: the middle third of the sea tube or its dome comes within ${shallow.toFixed(1)} m of the sea surface (3 m and more of water above the roof)`);
+    ok(steep <= 0.18, `${what}: 40 m of the sea tube are ${(steep * 100).toFixed(1)} % steep (18 % at most)`);
+    const beside = Math.min(T[mid - 90].hw, T[mid + 90].hw); // (180 m before and behind the middle: outside the dome)
+    if (dome > 26) ok(T[mid].hw >= beside * 1.15, `${what}: the road under the dome is ${T[mid].hw.toFixed(1)} m wide (half), 180 m beside it ${beside.toFixed(1)} m – wanted 1.15 × as wide`);
+    if (process.env.DEBUG) console.log(`   ${what.padEnd(13)} sea tube ${a}–${b} (${len * DS} m) · dome ${top.toFixed(0)} m at ${topAt} · ${shallow.toFixed(1)} m of water above · steepest ${(steep * 100).toFixed(1)} % · half width ${beside.toFixed(1)} → ${T[mid].hw.toFixed(1)} m`);
+  };
+  // (a test sprint over the sea: 6.4 km in a flat S, high at both ends, 1.9 km of low road in the middle)
+  const pts = [...Array(34)].map((_, i) => [i * 1.5, 3 * Math.sin(i * 0.25), i < 9 || i > 24 ? 30 : i === 9 || i === 24 ? 20 : i === 10 || i === 23 ? 10 : i === 11 || i === 22 ? 4 : 2, 26] as [number, number, number, number]);
+  const def: TrackDef = { ...TRACKS.find(t => t.id === 'aquilaris')!, id: 'seatube-test', type: 'sprint', pts, canyons: [], ramps: [], shortcuts: [], obstacles: [], arches: 0, setPieces: {}, alts: undefined, drops: undefined, cave: undefined, tunnels: undefined, open: undefined, seaTube: undefined, level: [[0.04, 0.96]] };
+  const quiet = console.warn, warned: string[] = [];
+  console.warn = () => {}; const plain = buildTrack(def); console.warn = quiet;
+  const WANT = { at: 0.5, len: 1200, dome: 38 }, N = plain.main.samples.length;
+  ok(plain.seaY !== undefined, 'the test sprint has no sea');
+  ok(seaRuns(plain.main.samples).every(([a, b]) => (b - a) * DS < 1000), `the test sprint has a sea tube of 1000 m and more without the entry (${seaRuns(plain.main.samples).map(([a, b]) => `${a}–${b}`).join(', ')})`);
+  console.warn = () => {}; const long = buildTrack({ ...def, seaTube: WANT }); console.warn = quiet;
+  eq(long.main.samples.length, N, 'samples of the test sprint with the entry –');
+  check('test sprint', long.main.samples, long.seaY!, WANT, 0.02);
+  // (on the high road at the start a tube of 500 m does not fit: its ramps alone would be longer)
+  console.warn = (m: unknown) => { warned.push(String(m)); }; const none = buildTrack({ ...def, seaTube: { at: 0.14, len: 500, dome: 38 } }); console.warn = quiet;
+  ok(warned.some(m => m.includes('long sea tube left out')), `no warning for a long sea tube that does not fit (warnings: ${warned.join(' | ') || 'none'})`);
+  eq(seaRuns(none.main.samples).map(([a, b]) => `${a}–${b}`).join(), seaRuns(plain.main.samples).map(([a, b]) => `${a}–${b}`).join(), 'sea tubes of the test sprint where the long one does not fit –');
+  for (const d of TRACKS.filter(t => t.seaTube)) { const td = trackOf(d.id); check(d.id, td.main.samples, td.seaY!, d.seaTube!, 0.06); }
+});
+
+test('level: in a range of TrackDef.level the main road keeps the height of its control points – the hills of the builder are off (the heights there span 3 m less than without the entry, and no 40 m of it are steeper than 8 % away from a crossing, a ramp, an Abwurf and a sea tube – a sea tube dives by itself and counts for neither); 300 samples outside the ranges the road is the same', () => {
+  let n = 0;
+  for (const def of TRACKS.filter(t => t.level?.length)) {
+    const td = trackOf(def.id), S = td.main.samples, N = S.length, quiet = console.warn; console.warn = () => {};
+    const plain = buildTrack({ ...def, level: undefined }).main.samples; console.warn = quiet;
+    eq(plain.length, N, `${def.id}: samples without TrackDef.level –`);
+    const inside = new Uint8Array(N), nearby = new Uint8Array(N);
+    for (const [a, b] of def.level!) { const ia = Math.floor(a * N), ib = Math.floor(b * N); for (let i = ia - 300; i <= ib + 300; i++) { const k = ((i % N) + N) % N; nearby[k] = 1; if (i >= ia && i <= ib) inside[k] = 1; } }
+    for (const [a, b] of def.level!) {
+      n++; const ia = Math.floor(a * N), ib = Math.floor(b * N), what = `${def.id} level ${ia}–${ib}:`;
+      // (2026-12-19: a sea tube dives 30–50 m under the sea on ramps of 17–20 %, with and without the entry – its samples count for neither number)
+      const dived = (i: number) => (S[i].roof > 0 && S[i].tun === 2) || (plain[i].roof > 0 && plain[i].tun === 2);
+      const span = (T: Sample[]) => { let lo = 1e9, hi = -1e9; for (let i = ia; i <= ib; i++) { if (dived(i)) continue; lo = Math.min(lo, T[i].y); hi = Math.max(hi, T[i].y); } return hi - lo; };
+      ok(span(S) <= span(plain) - 3, `${what} the heights span ${span(S).toFixed(1)} m, without the entry ${span(plain).toFixed(1)} m`);
+      // (40 m windows in the middle of the range, away from what has a height of its own)
+      const own = (i: number) => { for (let d = -140; d <= 140; d += 4) { const q = S[((i + d) % N + N) % N]; if (q.bridge || q.underpass || q.ramp > 0 || q.gap || q.drop || q.land || (q.roof > 0 && q.tun === 2)) return true; } return false; };
+      let worst = 0, at = -1; for (let i = ia + 100; i + 20 <= ib - 100; i++) { if (own(i)) continue; const g = Math.abs(S[i + 20].y - S[i].y) / 40; if (g > worst) { worst = g; at = i; } }
+      ok(worst <= 0.08, `${what} ${(worst * 100).toFixed(1)} % over 40 m at sample ${at}`);
+      if (process.env.DEBUG) console.log(`   ${def.id.padEnd(11)} level ${ia}–${ib}: heights span ${span(S).toFixed(1)} m (without the entry ${span(plain).toFixed(1)} m) · steepest 40 m ${(worst * 100).toFixed(1)} %`);
+    }
+    let off = 0; for (let i = 0; i < N; i++) if (!nearby[i] && Math.abs(S[i].y - plain[i].y) > 0.01) off++;
+    eq(off, 0, `${def.id}: samples more than 300 samples outside the level ranges with another height –`);
+  }
+  ok(n > 0, 'no track with TrackDef.level');
+});
+
+test('open: a track with TrackDef.open carries these two surfaces on its two open flats, the first one on the longer flat – without the entry the same samples carry the two surfaces of the theme, its first one on the longer flat', () => {
+  let n = 0;
+  for (const def of TRACKS.filter(t => t.open)) {
+    n++; const S = trackOf(def.id).main.samples, quiet = console.warn; console.warn = () => {};
+    const plain = buildTrack({ ...def, open: undefined }).main.samples; console.warn = quiet;
+    const TS = THEME_SURFACES[def.theme].open, count = (T: Sample[], id: string) => { let c = 0; for (const q of T) if (q.surf === SURF[id]) c++; return c; };
+    const [a, b] = def.open!, la = count(S, a), lb = count(S, b), pa = count(plain, TS[0]), pb = count(plain, TS[1]);
+    ok(a !== b, `${def.id}: TrackDef.open names ${a} twice`);
+    ok(lb >= 120, `${def.id}: ${b} on ${lb} samples – an open flat is 120 samples and longer`);
+    ok(la > lb, `${def.id}: ${a}, the first entry, on ${la} samples and ${b} on ${lb} – the first entry belongs to the longer flat`);
+    ok(pb >= 120 && pa > pb, `${def.id} without TrackDef.open: ${TS[0]} on ${pa} samples, ${TS[1]} on ${pb}`);
+    // (the same two flats: a sample that carries one of the two surfaces carries one of the theme's two without the entry – a basin
+    //  and a field of dunes are cut a few samples differently, so up to 60 samples may differ)
+    let off = 0; for (let i = 0; i < S.length; i++) if ((S[i].surf === SURF[a] || S[i].surf === SURF[b]) !== (plain[i].surf === SURF[TS[0]] || plain[i].surf === SURF[TS[1]])) off++;
+    ok(off <= 60, `${def.id}: ${off} samples lie in an open flat only with or only without TrackDef.open`);
+    if (process.env.DEBUG) console.log(`   ${def.id.padEnd(11)} open: ${a} on ${la} samples, ${b} on ${lb} · without the entry ${TS[0]} on ${pa}, ${TS[1]} on ${pb} · ${off} samples differ`);
+  }
+  ok(n > 0, 'no track with TrackDef.open');
+});
+
 test('night: bad weather keeps the light of a clear night – on every world, in every weather it has', () => {
   const lum = (h: string) => { const n = parseInt(h.slice(1), 16); return 0.2126 * (n >> 16 & 255) / 255 + 0.7152 * (n >> 8 & 255) / 255 + 0.0722 * (n & 255) / 255; };
   const bad: string[] = []; let n = 0;
@@ -4406,12 +4642,13 @@ const altsOf = (id: string) => trackOf(id).paths.filter(p => p.alt);
 const aiOf = (o: Partial<NonNullable<PodState['ai']>>) => ({ skill: 0.6, speedF: 1, lineOff: 0, takeShortcut: false, boostUntil: 0, repairMode: false, noiseT: 0, rubber: 1, ...o }) as NonNullable<PodState['ai']>;
 
 // 2026-12-05, later that day: every world gets Nebenstrecken (gantry, gallery, gorge, sea tube) – since 2026-12-11 every track has its two.
-test('alts: every track has two Nebenstrecken of two different kinds (gantry, gallery, gorge) – every one a track defines is built, forks from the main road and comes back to it', () => {
+test('alts: every track has two or three Nebenstrecken of at least two different kinds (gantry, gallery, gorge, sea tube) – every one a track defines is built, forks from the main road and comes back to it', () => {
   eq(TRACKS.filter(t => !t.alts?.length).map(t => t.id).join(), '', 'tracks without Nebenstrecken:');
   for (const def of ALT_TRACKS) {
     const td = trackOf(def.id), alts = altsOf(def.id), N = td.N, M = td.main.samples;
     eq(alts.map(p => p.alt).sort().join(), def.alts!.map(a => a.kind).sort().join(), `${def.id}: kinds built –`);
-    ok(alts.length === 2 && alts[0].alt !== alts[1].alt, `${def.id}: ${alts.map(p => p.alt).join(' and ')}`);
+    // (2026-12-12: the tracks redrawn that day have three – two of them may be of the same kind)
+    ok((alts.length === 2 || alts.length === 3) && new Set(alts.map(p => p.alt)).size >= 2, `${def.id}: ${alts.map(p => p.alt).join(' and ')}`);
     for (const p of alts) {
       const n = p.samples.length, what = `${def.id} path ${p.id}:`;
       ok(p.mainTo - p.mainFrom >= 120 && p.mainFrom >= 98 && p.mainTo <= N - 98, `${what} fork ${p.mainFrom} / merge ${p.mainTo} do not lie within one lap`);
@@ -4960,14 +5197,22 @@ test('ambience: Dschungelmond – a village of the river people has its two mast
   }
 });
 test('ambience: Dschungelmond – glow mushrooms stand in clumps of one big one and up to two small ones beside the open road, on both sides and in both colours; every cap is at least SHROOM_WIDE × the height wide, and no cap reaches over a road, into a site or into a fork mouth', () => {
+  let steep = 0;
   for (const def of TRACKS.filter(t => AMBIENCE[t.theme] === 'jungle')) {
     const sp = ambOf(def.id), what = `${def.id}:`, shrooms = sp.items.filter(q => q.kind === 'shroom'), td = trackOf(def.id), S = td.main.samples, st = Math.round(SHROOM_STEP / DS);
     ok(shrooms.every(q => q.site === -1), `${what} a glow mushroom that belongs to a site`);
     // (2026-12-11: no mushroom on a steep bank – the ground at its stem lies at most SHROOM_SLOPE above its foot; every offender is counted, and on the
-    //  Kronendach-Ring the swamp bank behind its basin makes the placement use that rule)
+    //  Kronendach-Ring the swamp bank behind its basin made the placement use that rule – 2026-12-12: the redrawn ring has no such
+    //  bank, the rule is exercised on a wavy ground instead)
     const hg = prisonGround(def.id), bank = shrooms.filter(m => hg(m.x, m.z) - m.y > SHROOM_SLOPE + 0.01);
     eq(bank.length, 0, `${what} glow mushrooms on a steep bank (${bank.slice(0, 6).map(m => `clump ${m.x2}: ${(hg(m.x, m.z) - m.y).toFixed(1)} m below its stem`).join(' · ')}) –`);
-    if (def.id === 'canopy') { const why: Record<string, number> = {}; ambienceSpots(td, hg, 1.6, 5381 + td.N, [], why); ok((why['shroom: steep bank'] ?? 0) > 0, `${what} no mushroom was kept off a steep bank – the rule is not exercised (${JSON.stringify(why)})`); if (process.env.DEBUG) console.log(`    ${def.id}: ${why['shroom: steep bank']} mushrooms kept off a steep bank`); }
+    { // (on a ground with waves 7 m high every 30 m: the rule has to keep mushrooms off, and none of those that stand may break it)
+      const why: Record<string, number> = {}, wavy = (x: number, z: number) => hg(x, z) + 7 * Math.sin(x / 5) * Math.sin(z / 5), spW = ambienceSpots(td, wavy, 1.6, 5381 + td.N, [], why);
+      steep += why['shroom: steep bank'] ?? 0;
+      const off = spW.items.filter(m => m.kind === 'shroom' && wavy(m.x, m.z) - m.y > SHROOM_SLOPE + 0.01);
+      eq(off.length, 0, `${what} glow mushrooms on a steep bank of a wavy ground –`);
+      if (process.env.DEBUG) console.log(`    ${def.id}: on a wavy ground ${why['shroom: steep bank'] ?? 0} mushrooms kept off a steep bank, ${spW.items.filter(m => m.kind === 'shroom').length} stand`);
+    }
     const clumps = new Map<number, AmbItem[]>(); for (const q of shrooms) { const l = clumps.get(q.x2) ?? []; l.push(q); clumps.set(q.x2, l); }
     const low = new Set(ambOf(def.id, 0.7).items.filter(q => q.kind === 'shroom' && q.tint >= 2).map(q => q.x2)).size;
     let left = 0, right = 0, glow = [0, 0], wide = 1e9;
@@ -4993,6 +5238,7 @@ test('ambience: Dschungelmond – glow mushrooms stand in clumps of one big one 
     ok(clumps.size >= 80 && low >= 40 && low < clumps.size * 0.7, `${what} ${clumps.size} clumps of glow mushrooms, ${low} at a lower detail setting (every second candidate is left out there)`);
     ok(left >= 30 && right >= 30 && glow[0] >= 15 && glow[1] >= 15, `${what} ${left} clumps on the left, ${right} on the right, ${glow[0]} jade and ${glow[1]} violet`);
   }
+  ok(steep > 0, 'no mushroom of the Dschungelmond was kept off a steep bank – the rule is not exercised');
 });
 test('ambience: Dschungelmond, Aquilaris, Kristallschluchten and Malastare – nothing of their kits that glows is brighter than 2.1 (where the bloom starts): the glow mesh, the lamps and the spores, at night; on Malastare the faces of the pressure lights in the glow mesh, drawn unlit and so by day too, are no brighter than ≈ 1.0 – a wall in the sun', () => {
   // (the colours are read off what addAmbience builds: the vertex colours of the glow mesh, and the colour attributes the colour nodes of the instanced lamps and spores read)

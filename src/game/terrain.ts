@@ -188,7 +188,7 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7): 
       const far = avgY - 31 + shoal + stack;
       const bs = s.hw + 8;
       let h = roadLow + (far - roadLow) * sstep(bs, bs + 115, d);
-      if (s.gap && d < s.hw + 40) h = Math.min(h, s.y - 55 + sstep(s.hw, s.hw + 40, d) * 40);
+      if (s.gap && !s.drop && d < s.hw + 40) h = Math.min(h, s.y - 55 + sstep(s.hw, s.hw + 40, d) * 40);
       if (s.lake) h = Math.min(h, (s.lakeY ?? s.y) - 3 + sstep(0, 60, d - s.hw - (latS >= 0 ? s.lakeR ?? 0 : s.lakeL ?? 0)) * 3); // open water: the sea itself is the road
       if (writeSplat) {
         splat.g = Math.max(1 - sstep(6, 26, d - s.hw), sstep(0.56, 0.72, isleN) * 0.45);
@@ -290,7 +290,7 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7): 
       splat.b = bas * (1 - fr) * (1 - sstep(0, 2.4, h - open));
       splat.c = Math.min(1, crest);
     }
-    if (s.gap && d < s.hw + 40) h = Math.min(h, s.y - 55 + sstep(s.hw, s.hw + 40, d) * 40);
+    if (s.gap && !s.drop && d < s.hw + 40) h = Math.min(h, s.y - 55 + sstep(s.hw, s.hw + 40, d) * 40); // (the gap behind the edge of an Abwurf is no chasm: the road goes on at its foot)
     if (T === 'lava' && d < s.hw + LAVA_TRENCH[1] && !s.lake) h = Math.min(h, roadLow - sstep(s.hw + LAVA_TRENCH[0], s.hw + LAVA_TRENCH[1], d) * LAVA_TRENCH[2]);
     // Session 20: level basins. Lakes / frozen lakes: a bed 1.6 m below the surface out to the shoreline (`lakeL` / `lakeR` beyond the
     // road edge), a bank that always rises above the liquid, then back to the natural ground. Plateaus: flat top, then the mesa edge drops.
