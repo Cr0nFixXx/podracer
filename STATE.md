@@ -49,20 +49,21 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 3D
+**Step:** 3E
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
 
-Resumed `cdf9d57` and confirmed the double asteroid is distinct from the compact rock. Both Oovo courses use six textured, rotating silhouettes with the same physical radii at all detail levels.
+Re-rendered the 22 transparent stock frames with the current native showroom, outside view at 0.115 s. The starting silhouettes now include the actual control panels and current engine spacing before the live preview takes over. Faded contact shadows at the boundaries without resampling the painted models.
 
 ### NEXT STEP
 
-3E: Render the 22 factory views from the refitted 3D models. The existing stock images still show the old engine spacing and small control surfaces until the live model loads.
+Verify all 22 published image IDs, RGBA format, framing and intact model pixels; compare the launch scene and gamepad transition to the live model.
 
 ### LAST CHANGES
 
 #### FILES
 
+- 3E: `src/assets/lineup/*.webp`: Replace only stock preview renders (1496 x 1056); keep saved paint and live controls unchanged.
 - 3D receipt: `STATE.md`: Record the recovered result and the remaining preview mismatch.
 - 3D: `src/game/decorGeo.ts`: Separate the lobes of the double asteroid from the compact breccia silhouette.
 - 3D: `src/game/trackBuilder.ts`, `src/game/decorGeo.ts`, `src/game/setPieces.ts`, `src/game/world.ts`, `tools/ci/unit.ts`: Sculpt six cratered asteroid bodies with local cliff and regolith mapping, larger radii and three-axis drift.
@@ -95,6 +96,7 @@ Resumed `cdf9d57` and confirmed the double asteroid is distinct from the compact
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-19 14:30 | 3E | `THIS` | Check frame set, web build and gamepad activation | PENDING | Verify after publishing. |
 | 2026-12-19 14:26 | 3D | `cdf9d570eb092817975040c1c7c91aae0d7a3d31` | `npm run check`, `zerog:` separately, harness, Chromium and 60 s clearance sampling | PASS | 347 unit checks, 22 racers, 17 tracks, relay HTTP 200, ten zero-G tests; WebGL2 circuit and WebGPU sprint rendered without shader errors. |
 | 2026-12-19 14:00 | 3D | `36d0d62af333ace19cefed790efdff3e2787a813` | TypeScript and zero-G regression tests | FAIL | Nine passed, one failed: the double body and the compact block shared rounded 1.8/1.7/1.7 bounds. Changed the neck and axes, not the uniqueness test. |
 | 2026-12-19 13:55 | 3C | `db03d975a4aeb58f8d324a0635a34fc48c7fce5c` | TypeScript, five road checks, track marks, sand, jumps, terrain, cache, suspension, game harness and dual-cascade Magma | PASS | 30 focused checks and harness passed. Measured hardpan curvature 50 to 72 mm RMS, sand 43 to 67 mm. The same reduced Boonta scene had 9170 instead of 6049 instanced fragments. Compared the road and driving pictures under WebGL2. WebGPU Magma at night, two cascades, both 512 px local shadows and boost over the lava lake: no shader errors. |
@@ -127,7 +129,8 @@ Resumed `cdf9d57` and confirmed the double asteroid is distinct from the compact
 
 ## COMMITS
 
-- **`THIS`:** 3D receipt: Verify the post-reset asteroid fix and both prison routes.
+- **`THIS`:** 3E: Refresh every factory portrait with the refitted controls and wider turbines.
+- **`f612a5a`:** 3D receipt: Verify the post-reset asteroid fix and both prison routes.
 - **`cdf9d57`:** 3D fix: Separate the lobes of the double asteroid from the compact breccia silhouette
 - **`36d0d62`:** 3D: Sculpt six cratered asteroid bodies with local cliff and regolith mapping, larger radii and three-axis drift
 - **`b746051`:** 3C receipt: Confirm denser passable debris and deeper bank-safe road relief
