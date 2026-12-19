@@ -13,11 +13,11 @@ Part of the Skill: arena-wa-state
 
 **Remote:** `origin`
 
-**Pull Request:** Stacked after PR 11. Open for review, no automatic merge.
+**Pull Request:** PR 11 was merged into `_Codex` at `45a008b` (identical base tree). Target `_Codex` from this branch for review. No merge authorized.
 
 ## TASK DESCRIPTION
 
-**Session Number:** 2
+**Session Number:** 3
 
 **Goal:** Repair volcano and night rendering, improve hangar controls, machinery, damage and exhaust, and expand the race environments, especially Oovo IV.
 
@@ -33,7 +33,7 @@ Part of the Skill: arena-wa-state
    - [x] *1A: Restore opaque volcano terrain and remove night speckles at their source*
 2. [ ] *Part 2: Hangar and racers*
    - [x] *2A: Rotate the hangar model with a gamepad*
-   - [x] *2B: Build larger model-specific control leaves and widen turbine spacing*
+   - [ ] *2B: Build larger model-specific control leaves and widen turbine spacing*
    - [ ] *2C: Expand crush physics, eject components and retain settled debris*
    - [ ] *2D: Improve exhaust visibility, fine sparks and heat refraction*
 3. [ ] *Part 3: Worlds and tracks*
@@ -49,18 +49,19 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2B
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
 
-Measure unique flaps and wider engine hardpoints for the entire roster.
+Clear the Magma tunnel with a measured Ironclad tandem offset.
 
 ### NEXT STEP
 
-2C: Expand crush physics, eject components and retain settled debris
+Run the full upright tunnel sweep, servo checks and pod audit
 
 ### LAST CHANGES
 
 #### FILES
 
+- 2B: `src/game/podAssembly.ts`, `src/game/podHulls.json`: Clear the Magma tunnel with a measured Ironclad tandem offset.
 - 2B: `src/game/podAssembly.ts`, `src/game/podParts.ts`, `src/game/podHulls.json`, `tools/ci/pods-baseline.json`, `tools/ci/unit.ts`: Mount individually swept larger steering foils and widen all 22 motor layouts within measured limits.
 - 2A: `tools/ci/unit.ts`: Check right-stick navigation by value rather than object order.
 - 2A: `src/game/showroom.ts`, `src/ui/padNav.ts`, `src/ui/screens.tsx`, `tools/ci/unit.ts`: Orbit the live hangar, cockpit and spinner previews with the right stick.
@@ -77,6 +78,8 @@ Measure unique flaps and wider engine hardpoints for the entire roster.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-19 03:05 | 2B | `THIS` | Run the full upright tunnel sweep, servo checks and pod audit | PENDING | Test this published revision. |
+| 2026-12-19 03:04 | 2B | `ed8f894b43313c64a79f50a1af25e797166cb2ee` | Full recovery baseline | FAIL | 338 passed; 1 of 391424 poses intersects the vault at Magma sample 6363 (Ironclad). |
 | 2026-12-19 02:47 | 2B | `82e714154a098827451dff2330481166b425063b` | Servo, hinge, rotor sight, foil, type and all racer geometry audits | PASS | Generated new measured hulls and triangle counts. Existing budgets and collision shapes unchanged; all 22 outfits and hinge tests passed. |
 | 2026-12-19 02:43 | 2A | `b65067905f1ce9b020b2aa8926ebd57f6822d72e` | Pad navigation, typecheck, web build and Chromium virtual pad | PASS | Eight navigation tests, types, web build and simulated standard pad passed. Accounted for CSS background movement in the still-image test; focus, selection and released orientation stay stable. |
 | 2026-12-19 02:41 | 2A | `02d9ece17e2cbb80aaf2a907c4ff22176b0f148a` | Pad navigation suite, TypeScript, web build and simulated gamepad on the actual hangar | FAIL | The assertion serialized equal snapshots with different key order. |
@@ -84,12 +87,15 @@ Measure unique flaps and wider engine hardpoints for the entire roster.
 
 ## PROBLEMS/LIMITS
 
+- Session 3: matched local copy to `69991cb` before restoring `_Codex-07`. After PR 11, `_Codex` has the same base tree as `_Codex-06`. Do not repeat the old handoff. The saved 2B focused audit passed but did not test every tunnel; rerun vault clearance before proceeding.
+
 - 2A at `02d9ece`: The assertion serialized equal snapshots with different key order.
 - GPU probes use software adapters. Physical controller feel, frame times and full-detail play on real GPUs require device checks.
 
 ## COMMITS
 
-- **`THIS`:** 2B receipt: Measure unique flaps and wider engine hardpoints for the entire roster
+- **`THIS`:** 2B: Clear the Magma tunnel with a measured Ironclad tandem offset
+- **`ed8f894`:** 2B receipt: Measure unique flaps and wider engine hardpoints for the entire roster
 - **`82e7141`:** 2B: Mount individually swept larger steering foils and widen all 22 motor layouts within measured limits
 - **`8c047d7`:** 2A receipt: Enable right-stick hangar orbit
 - **`b650679`:** 2A fix: Check right-stick navigation by value rather than object order

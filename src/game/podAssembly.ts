@@ -379,7 +379,8 @@ interface Base {
 type ExtraSet = { parts: Map<string, THREE.BufferGeometry>; breaks: BreakPart[]; spread: number };
 // Per-side visual allowance including the largest optional kit. The original
 // driving circles are retained; tunnel clearance uses the measured outer hull.
-const bankSpacing: Record<string, number> = { rattis: 0.051, elana: 0.121, manta: 0.102, bastion: 0.095,
+// The upper tandem pair of the Ironclad passes the Magma vault on a bank.
+const bankSpacing: Record<string, number> = { teemo: 0.184, rattis: 0.051, elana: 0.121, manta: 0.102, bastion: 0.095,
   codex: 0.202, volt: 0.154, brute: 0.276, mavik: 0.245, gpt01: 0.258, vanta: 0.25, kestrel: 0.275, aldo: 0.273, gasvaro: 0.27 };
 function base(def: PodDef, seg: number, head: PilotHead, isOpponent: boolean) {
   const L = podLayout(def);
