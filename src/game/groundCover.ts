@@ -155,18 +155,29 @@ function agave(seed: number, base: RGB, tip: RGB) {
   }
   return merge(list);
 }
+/** A curved blade with a raised midrib. The silhouette stays open in side view. */
+function spray(seed: number, n: number, width: number, height: number) {
+  const pos: number[] = [];
+  for (let j=0;j<n;j++) {
+    const a = seed*0.39+j*2.4, c=Math.cos(a), s=Math.sin(a);
+    const t = h2(j,seed), reach = (0.38+0.62*t)*width;
+    const top = height*(0.57+0.57*h2(seed+9,j)-0.27*t);
+    const tip=[reach*c, top, reach*s], root=[0,0,0];
+    const mid=[0.51*reach*c, top*0.84, 0.51*reach*s];
+    const edge=(sign:number)=>[mid[0]-sign*s*width*0.18,top*0.63,mid[2]+sign*c*width*0.18];
+    const l=edge(-1), r=edge(1);
+    for (const p of [root,l,mid,mid,r,root,mid,l,tip,tip,r,mid]) pos.push(...p);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.computeVertexNormals();
+  return g;
+}
 function bush(seed: number, leaf: RGB) {
-  const list: THREE.BufferGeometry[] = []; const nb = 4 + Math.floor(h2(seed, 1) * 3);
-  for (let k = 0; k < nb; k++) {
-    const r = 0.44 + h2(k, seed) * 0.42, a = h2(k + 5, seed) * 6.28, d = k ? 0.34 + h2(k + 9, seed) * 0.38 : 0;
-    const tuft = new THREE.SphereGeometry(1, 9, 6), p = tuft.attributes.position;
-    for (let j=0; j<p.count; j++) {
-      const x=p.getX(j), y=p.getY(j), z=p.getZ(j);
-      const m = 1 + 0.137*Math.sin(x*5.6 + seed+k)*Math.cos(z*4.2 - 3*y) + 0.08*Math.sin((x+z)*7.1+k);
-      p.setXYZ(j,x*m,y*m,z*m);
-    }
-    list.push(part(tuft, M(Math.cos(a)*d, r*0.84 + (k ? 0 : 0.16), Math.sin(a)*d, 0,a,0,r,r*0.84,r),
-      (x,y,z) => shade(leaf, 0.42+0.63*Math.min(1, Math.max(0,y/1.35))+0.086*Math.sin(6*x+11*z+2*y)), true));
+  const list: THREE.BufferGeometry[] = [];
+  for (let k = 0; k < 6; k++) {
+    const a = k*2.4, d=k ? 0.33+h2(k+9,seed)*0.38 : 0;
+    list.push(part(spray(seed+k,15,0.62+0.42*h2(k,seed),k ? 1.36 : 1.83), M(Math.cos(a)*d,0,Math.sin(a)*d),
+      (x,y,z) => shade(leaf, 0.38+0.73*Math.min(1,Math.max(0,y/1.35))+0.086*Math.sin(6*x+11*z+2*y)), true));
   }
   return merge(list);
 }
@@ -176,7 +187,7 @@ function shrub(seed: number, wood: RGB, leaf: RGB | null) {
     const a = (k / 7) * 6.28 + h2(k, seed), tilt = 0.35 + h2(k + 2, seed) * 0.6, L = 0.72 + h2(k + 4, seed) * 0.6;
     const m = M(0, 0, 0, 0, a, tilt); const g = new THREE.CylinderGeometry(0.015, 0.038, L, 4); g.translate(0, L / 2, 0);
     list.push(part(g, m, () => wood));
-    if (leaf) { const tip = new THREE.Vector3(0, L, 0).applyMatrix4(m); list.push(part(lumpy(new THREE.IcosahedronGeometry(1, 0), 0.42, seed + k), M(tip.x, tip.y, tip.z, 0, 0, 0, 0.24, 0.18, 0.24), () => shade(leaf, 0.82 + h2(k, seed) * 0.34))); }
+    if (leaf) { const tip = new THREE.Vector3(0, L, 0).applyMatrix4(m); list.push(part(spray(seed+k,7,0.29,0.28), M(tip.x, tip.y-0.09, tip.z), () => shade(leaf, 0.82 + h2(k, seed) * 0.34))); }
   }
   return merge(list);
 }
@@ -326,7 +337,7 @@ const FLORA: Record<string, [number, number, number, string[]]> = {
 const STONE_TILE = 3.5;
 
 function coverMaterial(t: CoverType, H: number, isImpostor = false, tex?: { map: THREE.Texture; alpha: THREE.Texture }, rock?: { set: TexSet; own: RGB }) {
-  const mat = new THREE.MeshStandardNodeMaterial({ vertexColors: true, side: t.blade || isImpostor ? THREE.DoubleSide : THREE.FrontSide });
+  const mat = new THREE.MeshStandardNodeMaterial({ vertexColors: true, side: t.blade || isImpostor || /bush|shrub/i.test(t.geo) ? THREE.DoubleSide : THREE.FrontSide });
   mat.roughness = t.rough ?? 0.86; mat.metalness = 0;
   if (tex) mat.map = tex.map;
   if (rock) {

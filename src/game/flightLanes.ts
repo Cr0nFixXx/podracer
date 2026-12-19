@@ -30,10 +30,11 @@ type Obstacle = { x: number; z: number; r: number; top: number };
 // Fixed depots by station along the lap, not a personal orbit for each craft.
 // Choose the lowest clear of three parallel corridors once, before take-off.
 export function airRoute(td: TrackData, tier: number, height: (x: number, z: number) => number, tall: Obstacle[]) {
-  const station = td.main.samples[Math.floor(td.N * [0.149,0.507,0.803,0.348][tier])];
+  // Put the first lane across the sightline of the starting straight.
+  const station = td.main.samples[tier === 0 ? Math.min(td.N-1,td.startIdx+185) : Math.floor(td.N*[0,0.507,0.803,0.348][tier])];
   const yaw = Math.atan2(station.tx,station.tz) + [0.23,-0.42,0.61,-0.38][tier];
   const dx = Math.sin(yaw), dz = Math.cos(yaw);
-  const half = 670 + tier*115, r = 181 + tier*39;
+  const half = 545 + tier*88, r = 152 + tier*34;
   const length = 4*half + Math.PI*2*r;
   const level = [59,86,111,138][tier];
   let best: Lane | undefined;

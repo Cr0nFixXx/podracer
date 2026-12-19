@@ -3,13 +3,14 @@ import { METHANE, resolveEnvironment, type EnvBuild, type EnvFx, type EnvTimelin
 import { WEATHER } from './materials';
 import { warmLakeSurfaces } from './lakeMirror';
 import { beginTextureEpoch, generateTextures, hasTextureWorkers, restoreSkyTiles, setTextureAnisotropy, textureStats } from './textures';
-import { makeBeams } from './lights';
+import { makeBeams, runningLights } from './lights';
 import { RaceLights } from './raceLights';
 import { makeHeatShields } from './heatShield';
 import { buildGroundTracks, trackLife, TrackLayer, TRACK_SAND_LIFE, type GroundTracks } from './groundTracks';
 import { DRIFT, surfaceWeather, WIND_DIR } from './terrainMaterial';
 import { bankPressure, SeaState } from './seaState';
 import { DebrisPool } from './debris';
+import { Wreckage } from './wreckage';
 import { DS, TUNNEL_SHOULDER, roadClimb, roadSurfaceAt, tunnelCeiling } from './trackBuilder';
 import { SURF, WORLD_GRIP, lensSpray, splashes, surfaceOf, surfacePalette, trackHasSurface, trackSplashes, type SurfaceDef } from './surfaces';
 import { SnowField } from './snowField';
@@ -149,7 +150,8 @@ export class Game {
   /** seconds the wind needs to level a furrow in the loose ground of this track (Infinity = moon dust) – for the relief of sandDeck.ts */
   private sandLife = TRACK_SAND_LIFE;
   loadMs: Record<string, number> = {};
-  debris = new DebrisPool(); /** sheet metal: Bruchteile and pieces of exploding pods */ scrap = new DebrisPool('plate'); dustAmt = 1;
+  debris = new DebrisPool(); scrap = new DebrisPool('plate'); dustAmt = 1;
+  readonly wreckage = new Wreckage();
   /** Session 14: weather-effects quality 0 / 0.5 / 1 (how far the viewer is under a roof: `PlayerView.cover`) */
   wxQ = 1; envDirty = false;
   private sunRight = new THREE.Vector3(); private sunUp = new THREE.Vector3();
@@ -288,6 +290,7 @@ export class Game {
     this.wxQ = [0, 0.5, 1][gfx.weatherFx ?? 2] ?? 1; setPodLodScale(gfx.podDetail ?? 1);
     this.weather = new WeatherFx(fx, this.particles, this.scene, theme.sunAz * Math.PI / 180 + 1.1, build.bolt, build.methane); this.weather.quality = this.wxQ;
     this.scene.add(this.particles.group); this.scene.add(this.debris.mesh); this.scene.add(this.scrap.mesh);
+    this.scene.add(this.wreckage.group);
 
     // pods (player = full hero detail; opponents = merged whole-pod + automatic 2-tier distance LOD!)
     this.loadMs.world = Math.round(performance.now() - tL0) - this.loadMs.init;
@@ -297,12 +300,11 @@ export class Game {
     this.raceLights = new RaceLights(this.scene);
     this.raceLights.quality(gfx.shadows);
     // Session 12: pods switch their lights on when the sky is dark (night, volcano, deep space):
-    // 2 headlights + red/green wingtip markers + cockpit strobe per pod in ONE instanced draw; the player also gets a real spot light.
+    // Two headlights and two steady, coloured wingtip markers per racer.
     if (build.lights) {
       const g = new THREE.IcosahedronGeometry(1, 1), m = new THREE.MeshBasicMaterial({ color: 0xffffff });
-      const im = new THREE.InstancedMesh(g, m, this.pods.length * 5); im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-      const cols = [new THREE.Color(2.4, 2.6, 3.1), new THREE.Color(2.4, 2.6, 3.1), new THREE.Color(0.25, 2.6, 0.5), new THREE.Color(2.8, 0.22, 0.16), new THREE.Color(2.6, 2.6, 2.6)];
-      for (let i = 0; i < this.pods.length * 5; i++) im.setColorAt(i, cols[i % 5]);
+      const im = new THREE.InstancedMesh(g, m, this.pods.length * runningLights.length); im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+      for (let i = 0; i < im.count; i++) im.setColorAt(i, runningLights[i % runningLights.length]);
       this.scene.add(im); this.navLights = im;
       if ((gfx.volumetrics ?? 2) > 0) { this.beams = makeBeams(this.pods.length * 2); this.scene.add(this.beams.mesh); }
       // (2026-11-23: wider and with a flatter falloff – decay 1.7 instead of 2 – so that walls and rock borders 150 m ahead still catch light)
@@ -339,7 +341,7 @@ export class Game {
     this.updateLights();
     this.particles.seedWarmup(this.camera.position);
     for (const p of this.pods) if (!p.isPlayer) p.visual?.setDistance(10, true); // expose both near & far LOD once for compilation
-    this.debris.warm(true); this.scrap.warm(true); // (empty instance pools: only their pipelines get compiled)
+    this.debris.warm(true); this.scrap.warm(true); this.wreckage.warm(true);
     const restoreLakes = warmLakeSurfaces(this.world);
     try {
       for (const v of this.views) {
@@ -349,7 +351,7 @@ export class Game {
       }
     } finally { restoreLakes(); }
     r.setCanvasTarget(this.views[0].target);
-    this.debris.warm(false); this.scrap.warm(false);
+    this.debris.warm(false); this.scrap.warm(false); this.wreckage.warm(false);
     this.particles.clear();
     for (const p of this.pods) if (!p.isPlayer) p.visual?.setDistance(p.pos.distanceTo(this.camera.position), false);
     if (this.disposed) return;
@@ -690,6 +692,7 @@ export class Game {
     this.updateVisuals(dt);
     this.updateLights(); this.updateShields(dt);
     this.particles.update(dt, this.camera.position, this.clock); this.debris.update(dt); this.scrap.update(dt);
+    this.wreckage.update(dt, this.world.heightAt);
     for (const v of this.views) v.trackCam(dt);
     { // tracks in loose ground: the flat stripes (groundTracks.ts) and, with the dynamic ground, their relief around the camera (sandDeck.ts)
       const sand = this.world.sand; // (splitscreen: no dynamic ground – Game.splitGfx)
@@ -957,6 +960,9 @@ export class Game {
         else if (e.type === 'explode') {
           if (dist < 480) { // the pod flies apart in its own colours
             this.particles.explosion(this.tmpV); const cols = this.colorsOf(p);
+            damageModel(p.def.id).parts.forEach((_, index) => {
+              if (!((p.parts ?? 0) & (1 << index))) this.wreckage.emit(p, v.body.position.z, this.td.paths[p.path], v.fragments(index, p, this.clock));
+            });
             this.scrap.spawn(e.x, e.y, e.z, p.groundY, p.vel, this.tmpC.set(cols[0]), 2.6, 9); this.scrap.spawn(e.x, e.y, e.z, p.groundY, p.vel, this.tmpC.set(cols[1]), 2.6, 7);
           }
           if (p.isPlayer) { this.audio.boom(); this.flash = 0.8; this.showMsg('TRIEBWERK ZERSTÖRT!', 2.5); } else if (near) this.audio.hit(40);
@@ -970,7 +976,8 @@ export class Game {
         } else if (e.type === 'fall' && p.isPlayer) this.showMsg('ABSTURZ!', 2);
         else if (e.type === 'part') { // a Bruchteil broke off: sparks where it sat, a hard knock, and the player is told which part
           v.setParts(p.parts ?? 0); bodyToWorld(p, v.body.position.z, v.partBody(e.part ?? 0, this.tmpV));
-          if (p.isPlayer || dist < 120) { // sparks and a few plates in the pod's second colour where the part sat (Gegner: only close by)
+          if (p.isPlayer || dist < 240) {
+            this.wreckage.emit(p, v.body.position.z, this.td.paths[p.path], v.fragments(e.part ?? 0, p, this.clock));
             this.particles.sparks(this.tmpV, UP, p.vel, 14);
             this.scrap.spawn(this.tmpV.x, this.tmpV.y, this.tmpV.z, p.groundY, p.vel, this.tmpC.set(this.colorsOf(p)[1]), 0.9, 4);
           }
@@ -1233,7 +1240,7 @@ export class Game {
     sh.mesh.visible = any; sh.mesh.instanceMatrix.needsUpdate = true; sh.strength.needsUpdate = true;
   }
 
-  /** Running lights (fade in with darkness): headlights with soft volumetric beams at both engine noses, wingtip markers, cockpit strobe.
+  /** Running lights (fade in with darkness): headlights with soft volumetric beams at both engine noses and wingtip markers.
    *  The player's lamp is a real spot light: it follows steering and pitch, brightens with boost and flickers on a damaged engine. */
   updateLights() {
     const a = this.views[0].pod, b = this.views[1]?.pod ?? a;
@@ -1259,7 +1266,6 @@ export class Game {
       const eL = env.engL, eR = env.engR, yL = (p.engYL ?? 0) + eL.axisY, yR = (p.engYR ?? 0) + eR.axisY; // nav lights sit on the (lowest) engine axis
       put(eL.x, yL, eL.frontZ + 0.15, 0.24, true); put(eR.x, yR, eR.frontZ + 0.15, 0.24, true);
       put(eL.outerX, yL, (eL.frontZ + eL.backZ) * 0.5, 0.18); put(eR.outerX, yR, (eR.frontZ + eR.backZ) * 0.5, 0.18);
-      put(0, env.cockpit.topY, env.cockpit.z, ((this.clock * 1.3 + p.id * 0.37) % 1) < 0.16 ? 0.22 : 0);
     }
     im.instanceMatrix.needsUpdate = true; if (bm) bm.mesh.instanceMatrix.needsUpdate = true;
     for (const view of this.views) { // every human's own head lamp
@@ -1449,42 +1455,45 @@ export class Game {
       post.shafts.set(this.sunDir, this.sun.color, Math.max(0, Math.min(1, (this.sunBaseI - 0.8) / 1.9)) * (0.6 + 0.8 * this.env.volFog)); // (clear day 0.8 · fog, dust storm 1.4 · moon 0.15)
     }
     post.lens.aspect.value = this.camera.aspect;
-    if (post.heat) { // heat haze behind player's nozzles (slots 0–1) AND the 2 closest on-screen rival pods (slots 2–5)!
+    if (post.heat) {
       const hz = post.heat, P = hz.plumes, camP = this.camera.position;
-      for (let k = 0; k < P.length; k++) P[k].value.set(-2, -2, 30, 0);
+      for (let k = 0; k < P.length; k++) { P[k].value.set(-2,-2,30,0); hz.tails[k].value.set(0,0); }
       const emitPod = (pod: PodState, slot: number, maxDist: number, scale: number) => {
         const v = pod.visual; if (!v || pod.dead > 0) return false;
-        const podSpd = Math.hypot(pod.vel.x, pod.vel.z);
-        const w0 = Math.min(1, 0.25 + pod.input.throttle * 0.55 + (0.55 * boostThrust(pod)) + pod.heat * 0.4) * (1 - 0.6 * Math.min(1, podSpd / 105)) * scale;
-        if (w0 < 0.03) return false;
+        const podSpd = Math.hypot(pod.vel.x, pod.vel.z), boost = boostThrust(pod);
+        const w0 = Math.min(1.21, 0.22 + pod.input.throttle*0.56 + boost*0.51 + pod.heat*0.23) * (1 - 0.14*Math.min(1, podSpd/125)) * scale;
         let gotL = false, gotR = false, any = false;
-        for (let i = 0; i < v.exhaustLocal.length && !(gotL && gotR); i++) {
+        for (let i = 0; i < v.exhaustLocal.length; i++) {
           const left = v.exhaustLocal[i].x < 0;
-          if (v.engineOut[i] || (left ? gotL : gotR)) continue;
-          v.exhaustWorld(i, this.clock, this.tmpV3, undefined, 2.2);
+          if (v.engineOut[i] || (slot !== 0 && (left ? gotL : gotR))) continue;
+          v.exhaustWorld(i, this.clock, this.tmpV3, undefined, 0.56);
           const dist = this.tmpV3.distanceTo(camP);
-          if (dist > 3 && dist < maxDist) {
-            this.tmpV3.project(this.camera);
-            if (this.tmpV3.z > 0 && this.tmpV3.z < 1 && Math.abs(this.tmpV3.x) < 1.12 && Math.abs(this.tmpV3.y) < 1.12) {
-              const rad = Math.max(0.01, Math.min(0.05, 0.85 / dist)), dFade = 1 - Math.max(0, dist - maxDist * 0.55) / (maxDist * 0.45);
-              P[slot + (left ? 0 : 1)].value.set(this.tmpV3.x * 0.5 + 0.5, 0.5 - this.tmpV3.y * 0.5, 1 / rad, w0 * dFade);
-              any = true;
-            }
-          }
+          if (dist <= 3 || dist >= maxDist) continue;
+          this.tmpV3.project(this.camera);
+          if (this.tmpV3.z <= 0 || this.tmpV3.z >= 1 || Math.abs(this.tmpV3.x) > 1.12 || Math.abs(this.tmpV3.y) > 1.12) continue;
+          const rad = THREE.MathUtils.clamp((0.72+boost*0.22) / dist, 0.007, 0.058);
+          const dFade = 1 - THREE.MathUtils.smoothstep(dist,maxDist*0.57,maxDist);
+          const j = slot === 0 ? i : slot + (left ? 0 : 1);
+          P[j].value.set(this.tmpV3.x*0.5+0.5, 0.5-this.tmpV3.y*0.5, 1/rad, w0*dFade);
+          v.exhaustWorld(i, this.clock, this.tmpV2, undefined, 2.8+1.86*boost+pod.input.throttle);
+          this.tmpV2.project(this.camera);
+          if (this.tmpV2.z > 0 && this.tmpV2.z < 1) hz.tails[j].value.set(
+            (this.tmpV2.x-this.tmpV3.x)*0.5, (this.tmpV3.y-this.tmpV2.y)*0.5).clampLength(0,0.24);
+          any = true;
           if (left) gotL = true; else gotR = true;
         }
         return any;
       };
       let anyHaze = emitPod(p, 0, 55, 1.0);
-      // Pick the two closest living rival pods within 82 m for slots 2–3 and 4–5 (allocation-free)
+      // Pick the two closest living rival pods within 82 m for the remaining four slots (allocation-free)
       let r1: PodState | null = null, r2: PodState | null = null, d1 = 82 * 82, d2 = 82 * 82;
       for (let i = 0; i < this.pods.length; i++) {
         const q = this.pods[i]; if (q === p || q.dead > 0) continue; // (splitscreen: the other human counts as a rival here)
         const dd = q.pos.distanceToSquared(camP);
         if (dd < d1) { d2 = d1; r2 = r1; d1 = dd; r1 = q; } else if (dd < d2) { d2 = dd; r2 = q; }
       }
-      if (r1 && emitPod(r1, 2, 82, 0.92)) anyHaze = true;
-      if (r2 && emitPod(r2, 4, 82, 0.85)) anyHaze = true;
+      if (r1 && emitPod(r1, 6, 82, 0.92)) anyHaze = true;
+      if (r2 && emitPod(r2, 8, 82, 0.85)) anyHaze = true;
       hz.strength.value += ((anyHaze ? 1 : 0) - hz.strength.value) * Math.min(1, dt * 6);
     }
     post.mirror?.draw(this.camera, p, this.pods, this.td);
@@ -1581,6 +1590,7 @@ export class Game {
     for (const v of this.views) v.audio?.dispose();
     this.raceLights?.dispose();
     this.pods.forEach(p => p.visual?.dispose());
+    this.wreckage.dispose();
     this.weather?.dispose(); this.world?.dispose(); this.particles?.dispose(); this.debris?.dispose(); this.scrap?.dispose(); for (const v of this.views) v.post?.dispose(); this.sunShadow?.dispose(); this.shields?.dispose(); this.tracksDisp.forEach(d => d.dispose());
     this.sky?.mesh.geometry.dispose(); (this.sky?.mesh.material as THREE.Material | undefined)?.dispose();
     (this.scene.environment as THREE.Texture | null)?.dispose();

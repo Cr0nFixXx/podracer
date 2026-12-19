@@ -6,6 +6,12 @@ import * as TSLmod from 'three/tsl';
 const TSL = TSLmod as any;
 const { abs, dot, normalView, positionViewDirection, pow, uniform, uv, vec3 } = TSL;
 
+/** Two fixed forward lamps, then the port and starboard markers. No floating mast light. */
+export const runningLights = [
+  new THREE.Color(2.4, 2.6, 3.1), new THREE.Color(2.4, 2.6, 3.1),
+  new THREE.Color(0.25, 2.6, 0.5), new THREE.Color(2.8, 0.22, 0.16),
+];
+
 /** Soft light cone: narrow at the lamp (z = 0), 30 m long along +Z. Additive, brightest at the lamp, fading along the beam and
  *  towards its silhouette (no hard cone edge). `strength` 0..1 = how dark it is (lights fade in at dusk). */
 export function makeBeams(count: number) {

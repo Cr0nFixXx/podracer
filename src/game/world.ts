@@ -15,6 +15,7 @@ import { addProps, type Emitter } from './props';
 import { addMechProps } from './mechProps';
 import { addFlyers } from './flyers';
 import { addPrison, type Prison } from './prison';
+import { addDetention, detentionLayout } from './detention';
 import { addLunarWorks, lunarSites } from './lunarWorks';
 import { addAmbience, type Ambience } from './ambience';
 import { addSciFi, oceanWindowMaterial } from './scifi';
@@ -130,9 +131,15 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const hasMelt = td.main.samples.some(q => surfaceOf(q.surf).liquid === 'lava');
   const tileJob = restoreSurfaceTiles(theme.id, hasLake || T === 'jungle' || T === 'ocean' || theme.id === 'ice', T === 'lava' || hasMelt);
   const field = makeTerrainField(td, theme, terrainCell(gfx.geometry)); const { heightAt, nearest, avgY } = field;
+  const campus = detentionLayout(td);
+  if (campus.length) {
+    const clear = field.roadClear;
+    field.roadClear = (x,z,r,margin) => clear(x,z,r,margin) &&
+      campus.every(b => (x-b.x)**2 + (z-b.z)**2 > (b.r+r)**2);
+  }
   // (2026-11-25) Whoever asks „is this spot clear of the road?" and hears yes, puts something there – rocks, trees, towers, decks.
   // The spots are kept, so that what is placed last (the holo boards and spectator boxes of flyers.ts) does not stand inside them.
-  const taken: { x: number; z: number; r: number }[] = []; let keepSpots = true; // (only while the world is built)
+  const taken: { x: number; z: number; r: number }[] = [...campus]; let keepSpots = true; // (only while the world is built)
   const roadClear = (x: number, z: number, r: number, margin?: number) => { const ok = field.roadClear(x, z, r, margin); if (ok && keepSpots && r >= 1.5) taken.push({ x, z, r }); return ok; };
   const [[roadTex, wallTex, groundTex, gravelTex, basinTex, cliffT]] = await Promise.all([texJob, tileJob]);
   const cliffTex = cliffT ?? wallTex;
@@ -148,8 +155,8 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const wallLedge = TL.ledgeColor && TL.ledgeAmt ? { color: TL.ledgeColor, amount: TL.ledgeAmt, rough: theme.id === 'ice' ? 0.66 : 0.86 } : undefined;
   const roadOpts: SurfaceOpts = {
     formation: theme.road === 'ice' ? 'ice' : theme.road === 'mud' ? 'sediment' : 'deck', detailKind: T === 'prison' ? 'grit' : detailKindForTheme(theme.id),
-    aggregate: theme.road === 'mud' ? 0.76 : theme.road === 'road' || theme.road === 'lavaRoad' ? 0.51 : 0,
-    cloud: theme.clouds * 0.4, parallax: plx * (theme.road === 'mud' || theme.road === 'road' ? 0.033 : 0.026), layers,
+    aggregate: theme.road === 'mud' ? 0.91 : theme.road === 'road' || theme.road === 'lavaRoad' ? 0.68 : 0,
+    cloud: theme.clouds * 0.4, parallax: plx * (theme.road === 'mud' || theme.road === 'road' ? 0.046 : 0.026), layers,
     wet: theme.ambient === 'rain' ? 0.85 : theme.road === 'mud' ? 0.14 : 0,
     puddles: theme.ambient === 'rain' ? 0.38 : 0.24, rain: theme.ambient === 'rain',
     snow: theme.id === 'ice' ? 1 : theme.ambient === 'snow' ? 0.7 : 0, macro: 0.14, detail: 0.42, bump, displace: disp,
@@ -184,8 +191,8 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     const so: SurfaceOpts = {
       formation: t.kind === 'ice' ? 'ice' : t.kind === 'oovoRoad' ? 'deck' : 'sediment',
       aggregate: SURFACES[i].flat || t.kind === 'ice' || t.kind === 'snow' || i === SURF.deck ? 0 :
-        i === SURF.gravel || i === SURF.rock || i === SURF.basalt ? 1 : i === SURF.dunes ? 0.26 : 0.69,
-      worldUV: true, cloud: theme.clouds * 0.4, parallax: plx * (t.kind === 'ice' || SURFACES[i].flat ? 0.02 : 0.034),
+        i === SURF.gravel || i === SURF.rock || i === SURF.basalt ? 1 : i === SURF.dunes ? 0.39 : 0.86,
+      worldUV: true, cloud: theme.clouds * 0.4, parallax: plx * (t.kind === 'ice' || SURFACES[i].flat ? 0.02 : i === SURF.deck ? 0.034 : 0.049),
       layers, macro: 0.2, detail: 0.36, detailScale: 3.7, bump,
       normalScale: t.normal ?? 1, roughness: t.rough ?? 1, metalness: t.metal ?? 0, micro: 0.5, microScale: [5, 5], detailKind: i === SURF.deck ? 'grit' : detailKindForTheme(theme.id),
       envMapIntensity: t.env ?? 0.7, wet: t.wet ?? (theme.ambient === 'rain' ? 0.4 : 0), rain: theme.ambient === 'rain', puddles: 0.34, emissive: t.emissive, emissiveIntensity: t.glow ?? 1.5,
@@ -337,7 +344,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
       const flag = pv.gap !== b.gap || pv.canyon !== b.canyon || pv.openL !== b.openL || pv.openR !== b.openR || pv.bridge !== b.bridge || b.ramp > 0 || pv.ramp > 0 || pv.surf !== b.surf;
       const dy = Math.abs((b.y + b.ramp) - (a.y + a.ramp)) + Math.abs(b.bank - a.bank) * b.hw;
       if (flag && i - 1 > last) { idxs.push(i - 1); last = i - 1; }
-      const spacing = canScatter(b) ? (b.surf === SURF.road ? Math.max(1, maxStep-1) : geoQ > 1 ? 1 : 3) : maxStep;
+      const spacing = canScatter(b) ? (geoQ > 1 ? 1 : b.surf === SURF.road ? 3 : 2) : maxStep;
       if (flag || i - last >= spacing || turn > 0.02 || dy > 0.36) { idxs.push(i); last = i; }
     }
     if (path.closed) idxs.push(0); else if (idxs[idxs.length - 1] !== n - 1) idxs.push(n - 1);
@@ -695,7 +702,8 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
 
   progress(0.82, 'Platziere Landschaftsdetails …'); await yield_();
   const distToTrack = (x: number, z: number) => nearest(x, z);
-  const tall: TallSpot[] = [];
+  const tall: TallSpot[] = [...campus];
+  const detention = addDetention(td,campus,group,disposables);
   const decorCells = scatterDecor(theme, group, td, heightAt, distToTrack, gfx, disposables, rng, rockTex, roadClear, waterY, tall);
   decorCells.push(...shoulderScree(edgeStrips, edgeY, field.edgeDist, rockMat, group, gfx, disposables));
   decorCells.push(...chips.build(group, disposables));
@@ -710,7 +718,8 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const props = addProps(td, theme, group, gfx, (x, z) => groundMin(x, z, 1.4), disposables, rng, roadClear, roadDispOff);
   addSciFi(td, theme, group as never, disposables, (x, z) => groundMin(x, z, 1.6), roadDispOff);
   const mech = addMechProps(td, theme, group, disposables, (x, z) => groundMin(x, z, 2.8), roadClear, waterY, gfx.detail);
-  const setPieces = buildSetPieces(td, theme, group, disposables, rockMat, (x, z) => groundMin(x, z, 2.5));
+  const setPieces = buildSetPieces(td, theme, group, disposables, rockMat, (x, z) => groundMin(x, z, 2.5),
+    td.zgRocks.length ? { cliff: rockTex.map, regolith: groundTex.map, quality: geoQ } : undefined);
   const landRock = surfaceMaterial(rockTex, {
     formation: 'rock', detailKind: detailKindForTheme(theme.id),
     strata: STRATA[theme.id], ledge: wallLedge, cloud: theme.clouds * 0.4,
@@ -811,7 +820,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     }
   };
   const update = (t: number, cam?: THREE.Vector3, pods?: PodPos[]) => {
-    smoke.update(t); life.update(t, pods);
+    smoke.update(t); life.update(t, pods); detention?.(t);
     if (cam) view(cam);
     props.update(t); detail.update(t); mech.update(t); flyers.update(t); prison?.update(t, cam, pods); snowDeck?.update();
   };

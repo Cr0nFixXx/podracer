@@ -2,10 +2,8 @@
 
 Nur offene Punkte, nach Thema. Erledigtes steht im Verlauf: `docs/verlauf/`, je Sitzung unter „Erledigt".
 
-## Fehlende Fehlerbeschreibung
-- [ ] **Vulkanwelt:** Welche Strecke ist betroffen (Magma-Inferno oder Aschefall-Sprint), an welcher Stelle und was passiert dort statt des erwarteten Verhaltens?
-
 ## 1. Am echten Gerät prüfen (Nutzer) – in der Sandbox rendert nur Software
+- [ ] **[Vulkanwelt und Oovo IV](docs/verlauf/2026-12-19-vulkanwelt-oovo.md):** Auf der Ziel-GPU bei „Ultra“ Magma-Inferno nachts und Aschefall-Sprint tagsüber mit voller Gegnerzahl fahren. Die Bildzeiten an den Zellentoren und in den Schwerelosigkeitsröhren messen. Rechten Stick mit einem physischen Controller im Hangar ausprobieren.
 - [ ] **[Rennfeld und Mondstrecken](docs/verlauf/2026-12-17-rennfeld-und-mondstrecken.md):** Auf der Ziel-GPU mit vollem Feld die Bildzeiten der neuen Schattenlichter und des Fernwassers vergleichen. Einen Kalt- und Warmstart derselben Strecke messen. Auf dem Methansee bei Nacht Linsentropfen und im letzten Stollen des Dünenpasses Lesbarkeit bei hohem Tempo prüfen.
 - [ ] **[Fahrgefühl und Strecken](docs/verlauf/2026-12-16-fahrgefuehl-und-strecken.md):** Mit Gamepad im Cockpit des Nautil IX und der Quadra gegenlenken, zwischen Cockpit und Verfolger wechseln und kurze Booststöße vergleichen. Auf der Ziel-GPU „Hoch“ und „Ultra“ auf dem Dschungelfluss und Aquilaris mit mehreren Gegnern vergleichen: Bildzeiten, Übergang der Baumkronen und Wasser bei Gegenlicht.
 - [ ] **[Arena-Finale](docs/verlauf/2026-12-15-arena-finale.md) auf der Ziel-GPU:** erste Anfahrt und Überquerung des Eissees im Frostspalt-Ring auf „Hoch“ und „Ultra“ mit/ohne SSR vergleichen. Auf weiche gespiegelte Baken, scharfe Pod-Kanten und die längste Bildzeit achten. Mit mehreren Racern auch Gischt im Gewitter auf Aquilaris und die abkühlende Spur im Magma-Inferno prüfen.

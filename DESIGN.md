@@ -38,7 +38,7 @@ Schwarz/Dunkelbraun, Glas-Panels, Amber-Akzent (`#ffb040`), Orbitron + Rajdhani,
 
 **Bauteile:** An Flügeln, Finnen und Klappen endet der Materialquerschnitt mit einer feinen Kante. Tragende Gehäuse bleiben kräftig. Auf dem Triebwerksrücken sitzt ein flacher Sattel mit seitlichen Backen, Schelle und Dichtung. Nur das frei hängende Seil biegt sich, die Endhülsen bleiben an den Anschlüssen.
 
-**Rotor und Klappen:** Das Muster sitzt auf dem Spinner, nicht auf den Schaufeln. Die sechs Optionen im Lack-Reiter öffnen die drehende Nahansicht. Das Gehäuse bleibt fest. Klappen reagieren links und rechts getrennt auf die Lenkung, auf die Bremse gemeinsam. Sie verformen sich bei Treffern mit der Motorbank. Die Kopplung kann an Leistung verlieren, verschwindet aber nicht bei einer Schadensstufe.
+**Rotor und Klappen:** Das Muster sitzt auf dem Spinner, nicht auf den Schaufeln. Die sechs Optionen öffnen die drehende Nahansicht. Die größeren Steuerblätter unterscheiden sich je Triebwerk in Position, Höhe, Länge und Pfeilung. Ein kantiger Holm und schmale Streben machen die Lagerung lesbar. Die Klappen öffnen beim Lenken getrennt, beim Bremsen gemeinsam. Der Abstand zwischen den Gondeln bleibt auf die vermessene Hülle des jeweiligen Racers begrenzt.
 
 **Stand 2026-12-15:** CODEX-01 (orange Doppelturbinen), Vesper K-6 (Sicheln) und Bastion R-4 (Doppelschächte) ergänzen das Feld. Zwölf Positionen pro Style-Slot inklusive Werk bzw. Klar. Spinner und Schaufeln bilden pro Triebwerk eine Einheit mit asymmetrischem Kontrollstreifen. Der Pilot folgt mit Blick und Oberkörper der Lenkung, seine Hände bleiben an den Hebeln. Drei in sich verformbare Bereiche pro Pod: Motorbank links, rechts und Cockpit. Das tragende Fahrgestell folgt weiterhin der Hover-Physik.
 
@@ -103,8 +103,8 @@ Leitidee: **Jeder Racer ist an seinem Cockpit erkennbar – auch als Silhouette.
 - **Schutzteile:** Rammbug (Mandrel Ram) und Panzerschürzen (Pagali Ironclad) kosten nichts, wenn sie fehlen – sie haben vorher Treffer abgefangen. Wer sie verliert, steckt danach mehr ein.
 - **Wandtreffer:** womit der Pod trifft, entscheidet. Frontal (steiler als 30° zur Wand) zählt die Zone „Front", ein Streifer „Seite" – Rammbug und harte Nase helfen damit auch an der Felswand. Die Leitplanke tut nur weh, wenn der Pod tief fliegt; darüber fängt das Energiefeld ihn ohne Schaden ab. *(2026-11-22, Entscheidung des Nutzers)*
 - **Reparatur ist kein Zurückspulen:** `R` heilt die Triebwerke, verlorene Teile bleiben bis zum Respawn weg.
-- **Man sieht, was fehlt (Phase 6):** ein Bruchteil reißt mit Funken ab und fliegt als Blech in der Zweitfarbe des Pods nach hinten weg; die Stelle bleibt leer (Ringflügel mit dunkler Bruchkante, Splitter-X mit offenem Ansaugrohr, Rotor mit vier statt fünf Blättern). Ausgefallene Triebwerke sind dunkel und ziehen Rauch, tote Energiebögen fehlen.
-- **Treffermarken statt Dellen:** wo der eigene Pod getroffen wird, bleibt ein Brandfleck mit blankem Metall in der Mitte – höchstens vier je Rumpfseite, der älteste wird überschrieben. Nach dem Respawn ist der Pod wieder sauber.
+- **Bruchteile:** Beim Abreißen bleibt die Stelle im Modell leer. Die tatsächlichen Bauteile behalten ihre Form und Verformung, taumeln mit einem Teil der Podgeschwindigkeit weiter und liegen nach dem Abprallen auf festem Boden. Flüssigkeiten, Abgründe und Schwerelosigkeit nehmen keine dauerhaften Ablagerungen auf. Bei 96 Teilen weicht zuerst ein ruhendes Teil.
+- **Treffermarken und Dellen:** Je zwölf Ringe mit zwölf Punkten in beiden Motorbänken und im Cockpit erlauben lokale Falten, Verdrehungen und bleibende Schäden. Brandflecken mit blankem Metall in der Mitte markieren zusätzlich den Einschlag.
 - **Explosion in Pod-Farben:** ein zerstörter Pod zerlegt sich in Platten seiner Erst- und Zweitfarbe.
 - **Gegner zeigen ihren Zustand (Phase 7):** je Triebwerksseite Ruß auf dem Lack, unter 35 % schwächere, unter 15 % stotternde Flammen, dazu dieselben fehlenden Teile wie beim Spieler. So erkennt man im Zweikampf, wer angeschlagen ist – ohne Anzeige.
 - **Hitze hat einen Ort:** Glut und Ruß laufen von der Düse nach vorn – auf dem Rumpf und genauso auf Flügeln, Finnen, Platten und Klappen. Ein Blech vorn am Triebwerk bleibt kühl, eines an der Düse glüht mit. (Vorher glühte jedes flache Teil wie die Düse.)
@@ -152,6 +152,8 @@ Leitidee: **Lenken hebt, Tasten neigen.** Der Pod kippt nie von selbst – jede 
 
 ## 5. Strecken & Bauwerke
 
+**Oovo IV:** Blauweiße Lichtbänder, nummerierte Tore und bernsteinfarbene Kontrollfenster markieren die Schleusen. Block 07 umfasst 18 Segmente, Block 12 elf. Hohe Wachtürme rahmen die Zufahrt. Fünf Zellenebenen, Stege mit Geländern, Kontrolltrommeln, Außenmauern und ein offener Hof prägen die Durchfahrt. Die vorhandene Fahrlinie bleibt bestehen.
+
 **Kurven und Boden:** Sechs versetzt aufleuchtende gelbe Pfeile zeigen von der Kurvenaußenseite zum Ausgang. Längere, aufgeständerte Tafeln führen auch über offene Passagen. Geradeausmarken sind kühlblau. Am letzten Dünenpass-Abzweig zeigen hintereinanderliegende Lichtbögen die Tiefe des Stollens. Kurze Querrippen und Erosionsrinnen treffen auf mineralische Reliefs. Aufgelockerter Schutt folgt dem tatsächlichen Dreieck der Fahrbahn und bleibt ohne Kollision. Staub löst sich in einzelnen Wirbeln, statt gleichmäßig über die gesamte Fläche zu laufen.
 Leitidee: **Der Boden erzählt den Planeten.** Eine Strecke ist kein einheitliches Band mehr: alle paar hundert Meter wechselt, worüber der Pod schwebt – und man sieht und spürt es. *(S20 Strecken)*
 
@@ -179,7 +181,7 @@ Leitidee: **Technik leuchtet schmal und bewegt sich.** Futuristisch wirkt nicht 
 | Flüssigkeiten | Eissee: blankes dunkles Eis, spiegelt den Himmel · Lavasee und Lavameer: flüssige Schmelze – dunkle Haut mit hellen, fließenden Glutadern, darunter schimmert die Glut durch; zwei Lagen treiben gegeneinander (seit 2026-11-23, vorher sah der See wie Kruste aus) · Methansee: gelbgrün, milchig · Sumpf: dunkles Wasser mit Algenflecken · Spiegelsee: fast schwarzviolett, glatt · Meer: der Ozean von Aquilaris selbst | S20 Strecken |
 | Plateau | heller, rissiger Lehmboden; am Rand fällt eine Felskante 17 m ab | S20 Strecken |
 | Lavakruste | fester Boden: dunkle Basaltplatten, in den Fugen glüht es orange – stellenweise, wo die Kruste dünn ist. Nichts fließt (seit 2026-11-23, vorher lag hier das Foto der fließenden Lava) | 2026-11-23 |
-| Oovo IV | Terrassierte Einschläge mit Auswurfsäumen und strukturiertem Regolith, beleuchtete Ringstationen und abgestürzte Schlepper mit verstreuten Platten. Vier taumelnde Asteroidenformen in den Röhren. Nur der räumliche Ringplanet am Himmel. |
+| Oovo IV | Terrassierte Einschläge, Mondstationen und Wracks. Die Strecke verläuft durch nummerierte Schleusen und zwischen zwei Zellenflügeln. Die sechs Asteroidenformen tragen rotierende Mineraladern und Krater. Nur der räumliche Ringplanet steht am Himmel. |
 | Malastare | Metall-Renndeck mit Lichtlinien statt Schotter – Industrie-/Raffineriewelt | S16 |
 | Malastare – Wetter | düster (rund 30 % weniger Licht als die anderen Welten hatten), der Himmel schmutzig gelbgrün. Es regnet Methan: giftgrüne Tropfen, grün-gelber Dunst, grüne Nässe und Pfützen, grüne Linsentropfen, grünliche Blitze. Ein Boost im Regen zündet ihn: grüne Flammenfahnen hinter den Triebwerken | 2026-11-23 |
 
@@ -267,7 +269,7 @@ Leitidee: **Silhouette vor Textur** – jede Form muss aus 300 m als Gestein, Ba
 | Eis / Kristall | 5–8 sechseckige Prismen mit exzentrischer Spitze, Bruchstücke am Fuß, flat-shaded, leicht emissiv | 2 |
 | Saguaro | 8 Rippen, runde Kuppe, 2–3 aufgebogene Arme | 2 |
 
-**Flugverkehr:** Wenige feste Routen statt vieler unabhängiger Kreise. Geraden und weiche Umkehrbögen verlaufen in mehreren Ebenen. Pro Verkehrswelt höchstens 24 Objekte aus dem Flugplan einschließlich Tafeln und Logen.
+**Flugverkehr:** Die erste feste Route liegt im Blickfeld der Startgeraden. Verkehrsknoten bekommen je nach Detail und Streckenlänge bis zu 42 Objekte inklusive Tafeln und Logen. Auf den anderen Welten verkehren vier bis vierzehn Schiffe auf gestaffelten Routen, ohne die früheren Segelbarken.
 
 | Asset | Wo | Formregeln | Bewegung |
 |---|---|---|---|
@@ -342,14 +344,14 @@ Leitidee: **Wetter verändert die Lesbarkeit, nie die Fairness.** Sicht wird wei
 | Unwetter | Sicht darf deutlich einbrechen, aber Leitstreifen, Baken und Barrieren bleiben als Orientierung sichtbar | S16 |
 
 - **Atmosphäre & Blitze:** Höhennebel bleibt unterhalb des Talbodens C¹-stetig dicht (keine schwebende Nebelkante am Hang). Gewitterblitze sind fein fraktal verästelt (64-Segment-Hauptkanal, 5 Hauptäste, 7 Haarzweige). *(S19)*
-- **Nachtlichter:** kleine, helle Punkte statt großer Glows: weißblaue Scheinwerfer an den Triebwerksnasen, links rot / rechts grün an den Flügelspitzen (Luftfahrt-Konvention), kurzes weißes Blitzlicht am Cockpit. Nur der Spieler wirft echtes Licht (kühles Weiß, weicher Kegel auf die Fahrbahn). *(S12)*
+- **Nachtlichter:** Zwei weißblaue Frontlampen an den Triebwerksnasen und zwei feste rote und grüne Seitenmarker. Keine blinkende weiße Lichtquelle über dem Cockpit. Die Warnbeleuchtung der Strecke bleibt unabhängig davon aktiv.
 - **Wetterverlauf:** Übergänge dauern rund eine Minute und werden einmal angesagt („GEWITTER ZIEHT AUF"); nie abrupte Sprünge in Sicht oder Haftung. *(S12)*
 
 ## 8. Grafik & Effekte
 
 **Rennfeld:** Der Fernstrahl erhält einen kleinen hellen Kern statt eines längeren Lichtkegels. Staub und Gischt werden mit der Entfernung seltener. Ein zweites Wellenfeld trägt die physische Spur weiter. Regen zeichnet unregelmäßige, brechende Tropfen und kurze Schlieren auf die Linse. Schaum und schräg versetzte Strömungsfilme unterbrechen das Methan, ohne sichtbares Zellenraster.
 
-**Licht:** Zwei lokale Schattenlichter wechseln zwischen den bewegten Düsen und Lampen in der Nähe. Die Sonnenkarte nutzt ein festes, gewichtetes Filtermuster statt rotierender Punktproben. Heiße Abgaszellen, feine Funken und das gebrochene Flimmern hinter der Düse ersetzen einen Teil der bisherigen Strahllänge.
+**Licht:** Zwei lokale Schattenlichter wechseln zwischen den Düsen und nahen Tunnellampen. Zwei Frontlichter und zwei farbige Seitenmarker bleiben am Fahrzeug, ohne blinkenden Mast. Die heißen Druckzellen sind auch von hinten sichtbar. Feine Funken und Hitzeschlieren folgen der projizierten Auslassrichtung, ohne die gesamte Szene aufzuhellen.
 
 **Ruhige Oberflächen:** Unterbrochene Fugen, schmale Serviceleuchten und diagonal versetztes Carbon ersetzen regelmäßige Punkt- und Leuchtraster. Auf Wasser bestimmen die langen Wellen die Silhouette. Kurze Wellen und Regenringe werden unterhalb der Pixelauflösung ausgeblendet. Die feinste Zellstruktur liegt im Schaum, nicht auf dem offenen Wasser.
 

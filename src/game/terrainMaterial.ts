@@ -172,7 +172,9 @@ export interface TerrainMatOpts {
 }
 
 export function terrainMaterial(o: TerrainMatOpts) {
-  // Texture budget (WebGPU <= 16/stage incl. env + shadow): 10–11 bindings, zero derivative TBN artifacts.
+  // Keep two slots free for the moving shadow lights even with cascades and
+  // the emission map. Gravel and crust on a volcano share the basalt relief.
+  const volcanic = o.themeId === 'lava';
   const mat = new THREE.MeshStandardNodeMaterial(); mat.roughness = 1; mat.metalness = 0; mat.envMapIntensity = 0.78;
   const wp = positionWorld, nW = normalize(normalWorld); const dist = length(positionView);
   const sp = attribute('aSplat', 'vec4');
@@ -184,9 +186,10 @@ export function terrainMaterial(o: TerrainMatOpts) {
   const gT = ground.albedo, gNrm = ground.normal;
   const dust = deposits(m, wp.xz, kind, gT.a, float(0.951));
   const bed = wp.xz.add(warp.mul(3.78)).add(dust.drift.mul(1.144));
-  const uvR = bed.mul(1 / 7.2); const rT = texture(o.gravel.map, uvR), rNT = texture(o.gravel.normalMap, uvR);
+  const uvR = bed.mul(1 / 7.2); const rT = texture(o.gravel.map, uvR);
+  const rNT = texture(volcanic ? o.ground.normalMap : o.gravel.normalMap, uvR);
   const basin = patches(bed.mul(1 / 17.5), 0.68).sample(o.basin);
-  const bT = basin.albedo, bNT = basin.normal;
+  const bT = basin.albedo, bNT = volcanic ? gNrm : basin.normal;
   const ts = o.rockScale ?? 1 / 19;
   // A steep face can share a flat rim vertex. Include a top projection so
   // horizontal ledges do not go black where both wall weights approach zero.

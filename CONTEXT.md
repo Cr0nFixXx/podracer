@@ -69,6 +69,12 @@ _Avoid_: Trefferzone, hitbox
 A part that breaks off when an engine side's health falls through a step. It stays gone until respawn.
 _Avoid_: Schadensteil, break part (in UI text)
 
+**Trümmerteil**:
+A piece of the actual deformed component after separation. It can settle on the surface and remain there on later laps. It is visual, not a collision obstacle.
+
+**Gefängnisblock**:
+The drive-through cell and transfer complex on a main Oovo IV route. Block 07 is on the circuit; Block 12 is on Henker-Sprint. It is separate from the towers and the orbital stations.
+
 **Treffermarke**:
 A burn and bare-metal mark on the hull where a hit landed.
 _Avoid_: Delle, dent

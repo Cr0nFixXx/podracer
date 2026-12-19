@@ -17,6 +17,8 @@ npm run build:web  # erzeugt den Ordner build/ für einen Webserver (mehrere Dat
 
 ## Steuerung
 
+**Hangar & Tuning:** Drehe den Pod mit dem **rechten Stick** eines Standard-Gamepads. Links/rechts dreht die Ansicht, hoch/runter verändert den Blickwinkel. Das funktioniert auch in der Piloten- und Spinner-Nahansicht. Linker Stick und Steuerkreuz bleiben für die Menüauswahl frei. Die Maussteuerung bleibt erhalten.
+
 **Hauptmenü:** Links/rechts wechselt den aktiven Pod direkt, hoch/runter wählt einen Menüpunkt, Eingabe bestätigt. Mit der Maus am Pod ziehen, mit dem Rad zoomen und mit Doppelklick die Ansicht zurücksetzen. Die beiden Symbole oben rechts schalten den Spielton und das Vollbild. Ist Vollbild in einer Einbettung gesperrt, schaltet das Symbol die Menüpunkte aus; `Esc` bringt sie zurück.
 
 | Aktion | Tastatur | Gamepad |
@@ -68,7 +70,7 @@ In der Ansicht „Cockpit" (`C`) sitzt man im Pod und sieht das eigene Cockpit v
 
 **Hindernisse:** Frachtkisten und kleine Felsen lassen sich mit Tempo zertrümmern – das kostet etwas Triebwerkszustand und Tempo. Säulen und große Felsen bleiben hart. Sponsoren-Traversen, das Startportal und die Checkpoint-Bögen sind massiv: nicht hineinfliegen (die Bögen sind am Rand niedriger als in der Mitte).
 
-**Pods:** Die Turbinen stehen je nach Racer etwas weiter auseinander. Beim Lenken öffnet die innere Seite ihre Klappen, beim Bremsen öffnen beide. Die Düsenlamellen reagieren separat auf den Boost. Die Abgasstrahlen sind kürzer, mit feinen Funken und lokalem Hitzeflimmern. Auch entfernte Gegner zeigen aktive Düsen und ziehen je nach Untergrund Staub oder Gischt hinter sich her.
+**Pods:** Größere, je nach Racer anders montierte Lenk- und Bremsklappen sitzen an den weiter auseinanderliegenden Turbinen. Beim Lenken öffnet die innere Seite, beim Bremsen öffnen beide. Der Abgasstrahl hat einen hellen Kern, wandernde Druckzellen und feinere Funken. Für die Luftverzerrung hinter den Düsen **Linseneffekte** aktivieren. Auch entfernte Gegner zeigen aktive Düsen und ziehen je nach Untergrund Staub oder Gischt hinter sich her.
 
 **Fernwirkung:** Die Partikel dünnen mit der Entfernung aus. Bei höchstem Shaderdetail reicht das Fernband für Staub und Gischt bis 385 m, auch im Regolith von Oovo IV. Für Kielwasser entfernter Gegner die Option **Dynamik: Sand, Wasser, Lava** vor dem Rennstart auf **Ein** oder **Fein** stellen. Der Splitscreen verwendet keine lokalen Wellenfelder.
 
@@ -169,7 +171,7 @@ Dazu überall drei **Wetterverläufe**: „Aufziehendes Unwetter" (ruhig → hef
 - **Methanregen (Malastare):** auf Malastare regnet es kein Wasser. Die Tropfen sind giftgrün, der Dunst grün-gelb, die Piste glänzt grün, auch die Tropfen auf der Linse und die Blitze sind grün. Die Welt ist insgesamt düsterer. **Der Regen brennt:** die Haftung ist wie bei Regen, aber der Boost heizt die Triebwerke 12 % schneller auf (Wasserregen kühlt um 10 %) – und wer im Regen boostet, zieht grüne Flammenfahnen hinter sich her.
 - **Gischt auf der Linse:** auch ohne Regen landen Tropfen auf der Linse, wenn du über einen See, Sumpf oder Methansee fliegst, durch Pfützen nach einem Regen fährst oder dicht hinter einem Pod durch dessen Gischt. Nach etwa drei Sekunden über trockenem Boden ist die Linse wieder klar.
 - **Gewitter:** verzweigte Blitze mit Folgeblitzen, lauter Donner mit Verzögerung je nach Entfernung, Wind.
-- **Lichter:** Bei Dunkelheit schalten alle Pods Scheinwerfer mit Lichtkegeln, Positionslichter und Blitzlicht ein. Dein Scheinwerfer folgt der Lenkung.
+- **Lichter:** Bei Dunkelheit schalten die Pods zwei Frontlichter und feste farbige Positionslichter ein. Dein Scheinwerfer folgt der Lenkung.
 - **Sound:** Turbinen mit Whine und Sub-Bass, deutlich hörbare Gegner (mit Vorbeiflug-Geräusch), Düsenrauschen beim Boost, Zischen im Slide, Regen, Wind, Donner, Echo in Schluchten und Tunneln.
 
 **Linseneffekte** (Sonnenblendung, Regentropfen, Hitzeflimmern) lassen sich in den Grafik-Einstellungen abschalten.
@@ -189,7 +191,7 @@ Dazu überall drei **Wetterverläufe**: „Aufziehendes Unwetter" (ruhig → hef
 
 ## Inhalte
 
-**Piloten und Struktur:** Im Hangar öffnet **Pilot → Nahansicht** die animierte Fahreransicht. Mit der Maus drehen und zoomen; „Gesamtansicht“ führt zurück. Die Schadensvorschau zeigt beispielhafte Einschläge vorne und seitlich. Im Rennen hängt die Verformung von der Trefferposition, der Panzerung und dem Impuls ab. Die Reparatur richtet die Verkleidung allmählich zurück. Abgerissene Teile und gebrochene Streben bleiben bis zum Wiederaufbau nach einem Crash beschädigt. Manuelles Zurücksetzen repariert nicht.
+**Piloten und Struktur:** Im Hangar öffnet **Pilot → Nahansicht** die Fahreransicht. Die Schadensvorschau zeigt beispielhafte Einschläge. Im Rennen beeinflussen Trefferposition, Panzerung und Impuls die Verformung. Drei Bereiche mit je 144 Punkten können sich stauchen und verdrehen. Abgerissene Bauteile fliegen mit ihrer Form und Lackierung weiter, prallen ab und bleiben auf festem Grund liegen. Sie verursachen keine neuen Kollisionen. Es bleiben höchstens 96 Trümmerteile gleichzeitig erhalten. Reparieren richtet beschädigte Verkleidungen teilweise zurück; abgerissene Teile kommen erst beim Wiederaufbau zurück.
 
 **Im Hangar:** Neue Profile starten mit dem **GPT-01** von Iri Kaan. Die beiden orange-weißen Kryoturbinen tragen blaue Lichtringe und freiliegende Kupferleitungen. **Silex V3** von Zenn Vael setzt mit drei offenen Induktionsschienen auf Höchstgeschwindigkeit. Gespeicherte Profile behalten ihren Racer.
 
@@ -205,7 +207,7 @@ Dazu überall drei **Wetterverläufe**: „Aufziehendes Unwetter" (ruhig → hef
 
 **Kurven lesen:** Sechs animierte Pfeile auf längeren Tafeln zeigen die Kurvenrichtung. Auf Seen und Plateaus markieren kühle blaue Pfeile gerade Abschnitte, gelbe Pfeile die Kurven. Am letzten Abzweig des **Dünenpass-Sprints** führen Leuchtbögen zum Stollen. Der Fels, der die Zufahrt verdeckte, steht nicht mehr im Fahrweg.
 
-**Fahrbahn und Umgebung:** Kurze Rippen, Mulden, Parallax-Strukturen und Geröll wechseln sich ab. Kleine Splitter und Schutt sind überfliegbar und verursachen keinen Schaden. Der Untergrund läuft in die Schultern und angrenzenden Gesteinsschichten aus. Staub zieht in einzelnen Böen mit Pausen über die Piste. Bäume und Sträucher haben rundere Silhouetten. Auf dem Dschungelmond wachsen Fächerpalmen und Lianen; auf Malastare stehen keine Palmen mehr.
+**Fahrbahn und Umgebung:** Querrippen, ausgewaschene Rinnen und gebrochene Steinplatten geben der Fahrbahn mehr Relief. Kleine Geröllfelder reichen stellenweise bis zur Fahrlinie und sind ohne Schaden überfliegbar. Im Dschungel bestehen die Kronen und Sträucher aus gestaffelten Blattbüscheln und Wedeln. Auf Malastare wachsen weiterhin keine Palmen.
 
 **Oberflächen:** Unter **Einstellungen → Grafik & Ton** die Option **Dynamik: Sand, Wasser, Lava** auf „Ein“ oder „Fein“ stellen und ein neues Rennen starten. Bei Wind entstehen kurze Wellen; die lange Dünung klingt nach einer Böe langsamer ab. Regen schlägt Ringe ins Wasser. Tief fliegende Triebwerke werfen bei hohem Tempo Gischt auf, Schaum und Tropfen treiben mit der Strömung weiter. In der Lava reißen Schollen auf, werden mitgeführt und erstarren beim Abkühlen. Im Splitscreen entfallen lokale Felder und der separate Seespiegel.
 
@@ -281,7 +283,7 @@ Dazu überall drei **Wetterverläufe**: „Aufziehendes Unwetter" (ruhig → hef
 - **Größere Strecken:** alle 17 Kurse sind 7–17 km lang, mit S-Kurven, zwei weiten offenen Flächen je Strecke (bis über 100 m breit) und hohen Tunneln (27 m, Ando Prime 30 m).
 - **Verzweigte Höhlensysteme:** auf Vulkanwelt (2 Gabelungen), Ando Prime, Kristallschluchten, Dschungelmond und Oovo IV (dort als Bergwerk) – eine durchgehende Höhle ohne Lücken, bis 45 m hohe Kammern, in denen die Piste breiter wird, Felssäulen, Leuchtadern und wieder zusammenführende Seitenröhren.
 - **Untergründe, Seen und Plateaus (neu):** jede Strecke wechselt zwischen den Böden ihres Planeten – Sand, Fels und Dünen auf Tatooine; Schnee, Eis und Pulverschnee auf Ando Prime; Basalt, Lavakruste und Asche auf der Vulkanwelt; Waldboden, Schlamm und Kies im Dschungel; Strand, Riff-Fels und Plattform auf Aquilaris; Kristallfelder in den Kristallschluchten. Die offenen Flächen sind Seen (Eis, Lava, Methan, Sumpf, Spiegelsee, Meer) oder Felsplateaus. Jeder Boden fährt sich anders (Tabelle „Untergründe" oben).
-- **Oovo IV:** Auf dem Gefängniskurs und dem Henker-Sprint liegen Krater mit terrassierten Wänden und Auswurfrändern, dazu Ringstationen, Schlepperwracks und Trümmer. In den Röhren driften vier unterschiedliche Asteroidenformen. Am Himmel bleibt der große Ringplanet, ohne die flache zweite Scheibe.
+- **Oovo IV:** Der Rundkurs führt auf 432 m durch **Block 07**, der Henker-Sprint auf 264 m durch den Gefangenentransfer von **Block 12**. Passiere die Schleusen, fünfstöckigen Zellenflügel, den Hof und die Kontrollbrücken. In den Schwerelosigkeitsröhren driften sechs größere, unterschiedlich geformte Asteroidentypen mit Kratern, Gesteinsadern und Mondstaub. Der Ringplanet, die Stationen und die Schlepperwracks bleiben erhalten.
 - **Echte Foto-Texturen (neu: 15 PBR-Sets):** Fels, Klippen, Sand, Schnee, Eis, Lava, Asche, Waldboden, Schlamm, Kies, Riff, Mondstaub und Metallplatten stammen aus fotografierten Materialien mit echter Normal-Map (1024 px). Die Farbe passt sich weiter der Welt an.
 - **HQ-Vegetation und -Felsen:** Urwaldbäume mit Blattwerk aus einzelnen Zweigen und fotografierter Rinde; Schneekiefern mit hängenden Nadelzweigen und Schneeauflage; Felsbrocken, deren Form der Textur folgt (Risse im Bild sind Risse im Stein); Kakteen mit Rippen und Dornen.
 - **Sci-Fi-Ausstattung:** bündig eingelassene Licht-Leitstreifen an den Fahrbahnrändern (Oovo IV, Aquilaris, Malastare, auf allen Brücken und in jedem Tunnel), Holo-Tafeln, Schwebe-Baken, Energieleitungen und futuristische 3-Spur-Panzerschleusen.
@@ -290,13 +292,15 @@ Dazu überall drei **Wetterverläufe**: „Aufziehendes Unwetter" (ruhig → hef
 - **Mehrschichtiger Boden & Detail-Normalmaps:** Sand/Gras/Schnee wechselt mit **Kiesbanketten**, **Salzpfannen**, **gefrorenen Seen**, **Sümpfen**, **Lavakrusten mit glühenden Rissen** und geschichtetem Fels (Schnee-, Moos- und Sandauflage auf flachen Felsabsätzen); jede Welt hat eigene Nah-/Mitteldistanz-Normalmaps (Windrippel, Sastrugi, Humus/Wurzeln, Pahoehoe-Lava, Kristallfacetten, Strandsand) sowie Uferschaum am Wasser.
 - **Detaillierte Fels- & Pflanzenformen (neu):** geschichtete Felsnadeln (Hoodoos) mit überhängenden Simsen und Schuttfuß, kantig gebrochene Felsbrocken, gestufte Tafelberge mit Erosionsrinnen, Urwaldriesen mit Brettwurzeln, Schirmkronen und Lianen, Schneekiefern mit hängenden Astetagen, facettierte Eis- und Kristall-Cluster, gerippte Saguaro-Kakteen. Fels zeigt natürliche Schichtung, Klüfte und Verwitterungslöcher statt eines Ziegelmusters.
 - **Rennarchitektur (neu):** Startportal mit Fachwerk-Traverse, kannelierten Türmen, Abspannseilen und Zeitentafel; Dreibein-Energiemasten; Megastadt-Hochhäuser mit Rücksprüngen, Sky-Docks und Antennen; aufgerissene Pod-Wracks am Streckenrand.
-- **Luftverkehr:** Weniger Frachter, Wolkenwagen und Transporter folgen festgelegten Flugstraßen mit langen Geraden, weichen Wendebögen und gestaffelten Flughöhen. Fliegende Segelbarken gibt es nicht mehr. Zuschauerlogen und Holo-Tafeln bleiben an festen Orten.
+- **Luftverkehr:** Alle Welten haben wieder Flugverkehr. An Verkehrsknoten sind mehr Frachter und Wolkenwagen unterwegs, an Außenposten kleinere Flotten. Die erste Flugstraße kreuzt den Blick von der Startgeraden. Die Schiffe folgen festen Routen in mehreren Höhen; Segelbarken bleiben entfernt.
 - **Wasser- & Lavafälle:** animierte Kaskaden an hohen Schluchtwänden (Dschungel, Aquilaris, Ando Prime) und glühende Magmafälle (Vulkanwelt) mit Gischt-/Glutbecken und aufsteigendem Dampf.
 - **Bewuchs mit LOD:** Gras, Schilf, Farne, Blumen, Agaven, bemooste Stämme, Büsche, Dornsträucher, Steine, Kiesel, Eissplitter, Kristalle, Leuchtpilze – im Wind wiegend, ferne Büsche mit nahtlosem Dither-LOD bis über 500 m.
 - **Reagierende Tierwelt & Verkehr:** Vogelschwärme (inkl. auf Felsen sitzender Schwärme, die bei vorbeirasenden Pods auffliegen), vor Pods fliehende Bantha-Herden, Langhals-Riesen, Sandkriecher, Landgleiter, Himmelsverkehr, Patrouillenschiffe und Lastkähne – weichen Landmarken aus und haben eigene Umgebungsgeräusche.
 - **Landmarken & Rauch:** Krayt-Drachen-Skelett, Feuchtfarm, Mos Espa, zerbrochene Raumschiffwracks, verbundene Forschungsstationen, Raffinerien mit Kugeltanks, Vulkane mit Lavastrom und Aschesäule, Stufentempel mit Feuerschalen, Steinkreis, Bohrinseln mit Helipad, gestreifte Leuchttürme, Gefängnistürme sowie wandernde Staub-, Schnee- und Methanteufel.
 
 ## Grafik-Einstellungen (Auswahl)
+
+**Vulkanwelt:** Auch bei Kaskadenschatten und lokalen Schattenlichtern bleibt der Boden neben der Strecke sichtbar. Nachts gibt es am Pod zwei Frontlichter und zwei feste farbige Positionslichter, keine weiße Blinklichtquelle über dem Cockpit. [Bilder und Prüfungen](docs/verlauf/2026-12-19-vulkanwelt-oovo.md).
 
 **Dynamik: Sand, Wasser, Lava** gilt ab dem nächsten Rennen. „Hoch“ schaltet die Felder für neue Profile ein, „Ultra“ wählt „Fein“. Ein bereits gespeichertes „Aus“ bleibt aus. Im Splitscreen sind die kameragebundenen Felder deaktiviert.
 
@@ -325,7 +329,7 @@ Dazu überall drei **Wetterverläufe**: „Aufziehendes Unwetter" (ruhig → hef
 
 ## Git: Stand und Sicherung
 
-**Wiederaufnahme:** Zuerst [STATE.md](STATE.md) und [HANDOFF.md](HANDOFF.md) lesen. Der letzte [Spielstand](docs/verlauf/2026-12-17-rennfeld-und-mondstrecken.md) ist über PR #10 in `_Codex` enthalten. Das [Protokoll der Spielentwicklung](docs/verlauf/2026-12-17-state.md) bleibt im Archiv.
+**Wiederaufnahme:** Zuerst [STATE.md](STATE.md) und [HANDOFF.md](HANDOFF.md) lesen. Für den [Stand mit den Oovo-Gefängnisblöcken](docs/verlauf/2026-12-19-vulkanwelt-oovo.md) den Arbeitszweig `01a279d0-a348-7f10-b551-298310457dbd_Codex-07` oder den bestätigten Merge verwenden. Das [vorherige Skill-Protokoll](docs/verlauf/2026-12-19-skill-state.md) bleibt im Archiv.
 
 **Skill für weitere Projekte:** Den kompletten Ordner [`.skills/arena-wa-state/`](.skills/arena-wa-state/) kopieren. [SKILL.md](.skills/arena-wa-state/SKILL.md) erklärt den Ablauf auf Englisch. Für neue Aufgaben die [Vorlage](.skills/arena-wa-state/STATE.example.md) statt des aktuellen Projektstands verwenden. Der optionale Selbsttest läuft ohne Netzwerk mit `python3 .skills/arena-wa-state/scripts/selftest.py`.
 

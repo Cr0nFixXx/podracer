@@ -580,12 +580,16 @@ export class Particles {
 
   /** Clean plasma exhaust sparks (no blinding grey smoke behind healthy pods!). */
   exhaust(p: THREE.Vector3, back: THREE.Vector3, baseVel: THREE.Vector3, col: THREE.Color, power: number, boost: number, scale = 1) {
-    const want = (0.87 + boost * 2.26) * this.amount * this.rateScale * scale;
+    const want = (0.73 + 0.62*power + boost*2.84) * this.amount * this.rateScale * scale;
     const n = Math.floor(want) + (Math.random() < (want % 1) ? 1 : 0);
     for (let i = 0; i < n; i++) {
       _p.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5);
-      _v.copy(back).multiplyScalar(15 + power * 19 + Math.random() * 8).add(baseVel).addScaledVector(_p, 5.8);
-      this.add.spawn(p, _v, 0.061 + Math.random() * 0.054 + boost * 0.023, 0.095 + boost * 0.074, 0.024, col, C_EXH1, 0.69, 1.4, 0, STREAK);
+      const swirl = Math.random()*Math.PI*2, speed = 14 + power*14 + Math.random()*10;
+      _v.copy(back).multiplyScalar(speed).add(baseVel).addScaledVector(_p, 6.2);
+      _p.copy(p); _p.x += back.z*Math.sin(swirl)*0.197; _p.z -= back.x*Math.sin(swirl)*0.197;
+      _p.y += Math.cos(swirl)*0.197;
+      const width = 0.036 + Math.random()*0.028 + boost*0.012;
+      this.add.spawn(_p, _v, 0.062 + Math.random()*0.048, width, 0.011, col, C_EXH1, 0.83, 1.15, 1.9, STREAK);
     }
     // Stored pressure decays asymptotically. A residual mist must not keep
     // emitting full-size white cores after the pilot closes the valve.
@@ -616,7 +620,7 @@ export class Particles {
     for (let i = 0; i < n; i++) {
       _p.set((Math.random() - 0.5) * 18, Math.random() * 14, (Math.random() - 0.5) * 18);
       _v.copy(normal).multiplyScalar(8 + Math.random() * 18).addScaledVector(vel, 0.6).add(_p);
-      this.add.spawn(p, _v, 0.25 + Math.random() * 0.35, 0.42, 0.08, C_SPARK0, C_SPARK1, 0.9, 1.1, 25, STREAK);
+      this.add.spawn(p, _v, 0.19 + Math.random()*0.34, 0.052 + Math.random()*0.069, 0.014, C_SPARK0, C_SPARK1, 0.94, 1.06, 25, STREAK);
     }
   }
 
