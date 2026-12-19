@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a279d0-a348-7f10-b551-298310457dbd_Codex-06`
 
-**Last Successful Commit:** `39c246fa1ea326149734c79925f599d87f69fd41`
+**Last Successful Commit:** `031feca1c9d2062ba63b17ed0da30bb7db12bdad`
 
 **Remote:** `origin`
 
@@ -29,9 +29,9 @@ Part of the Skill: arena-wa-state
 
 ## TODO PROGRESS LIST
 
-1. [ ] *Part 1: Package arena-wa-state*
+1. [x] *Part 1: Package arena-wa-state*
    - [x] *1A: Write the workflow, template, Git recipes and optional guard*
-   - [ ] *1B: Exercise the failure, retry and recovery paths in a disposable repository*
+   - [x] *1B: Exercise the failure, retry and recovery paths in a disposable repository*
 2. [ ] *Part 2: Release checks*
    - [ ] *2A: Verify both builds and the full existing suite*
    - [ ] *2B: Validate package portability and documentation links*
@@ -42,13 +42,13 @@ Part of the Skill: arena-wa-state
 
 **Step:** 1B
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-Repaired the guard after three negative cases on the first published rehearsal. Validate step IDs, exact pending rows and destination before committing. Added a final-review rehearsal and explicit instructions for a future agent.
+The local rehearsal passed on the new fix SHA after failing on the previous checkpoint. This is the state-only verification receipt for 1B.
 
 ### NEXT STEP
 
-Rerun `python3 .skills/arena-wa-state/scripts/selftest.py` on the published fix; validate the updated package format.
+2A: Publish the release-check plan and verify both Vite builds and the project suite on that exact revision.
 
 ### LAST CHANGES
 
@@ -64,25 +64,27 @@ Rerun `python3 .skills/arena-wa-state/scripts/selftest.py` on the published fix;
 
 #### COMPLETED STEPS
 
+- 1B: The temporary remote accepted a failing implementation, preserved the exact failure across a fresh clone, and received a distinct fix and a verified receipt. Invalid state, branch and remote cases were rejected.
 - 1A: The package is valid and its initial commit is published on the recorded session branch.
 
 ### CHECKS
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-19 00:12 | 1B | `THIS` | Local Git rehearsal and format validation | PENDING | Retest negative, recovery and release paths. |
+| 2026-12-19 00:13 | 1B | `031feca1c9d2062ba63b17ed0da30bb7db12bdad` | `python3 .skills/arena-wa-state/scripts/selftest.py` and `skills-ref validate` | PASS | All three scenarios passed including the three formerly failing inputs. Valid skill. |
 | 2026-12-19 00:10 | 1B | `a1963349c5525022418be1cfbab0ea21f7ec0297` | `python3 .skills/arena-wa-state/scripts/selftest.py` | FAIL | Guard accepted a pending row for the wrong step, duplicate IDs and a different remote. |
 | 2026-12-19 00:06 | 1A | `39c246fa1ea326149734c79925f599d87f69fd41` | `skills-ref validate` and `checkpoint.py verify` | PASS | Official validator at 83021e2, clean tree, exact remote SHA and base ancestry confirmed. |
 | 2026-12-18 23:59 | Baseline | `bb94d393552e8b3f0713f1c26f693f37376f556f` | `npm run check` | PASS | 336 unit checks, 22 racers, 17 tracks and relay HTTP 200. |
 
 ## PROBLEMS/LIMITS
 
-- `a196334`: The guard checked parent boxes and looked for any pending row. It compared the remote only after publishing. Test the corrected guard before proceeding.
+- Resolved at `031feca`: `a196334` checked only parent boxes and looked for any pending row. Remote validation ran only after publishing. These failures are covered by the rehearsal.
 - The volcano-world report does not specify a symptom or reproduction steps. It is separate from this skill task. No base merge is authorized.
 
 ## COMMITS
 
-- **`THIS`:** 1B fix: Require consistent IDs, results and approved remote.
+- **`THIS`:** 1B receipt: Confirm the isolated recovery and correction loop.
+- **`031feca`:** 1B fix: Require consistent IDs, results and approved remote.
 - **`a196334`:** 1B: Add a disposable checkpoint and recovery rehearsal.
 - **`7d8b62f`:** 1A receipt: Verify the published initial skill after a session reset.
 - **`39c246f`:** 1A: Add the English skill and adopt its state structure without deleting the historical task log.
