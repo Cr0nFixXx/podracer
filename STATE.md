@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a279d0-a348-7f10-b551-298310457dbd_Codex-07`
 
-**Last Successful Commit:** `c214730e72479c17bffe9081b5665b820bfdbfc6`
+**Last Successful Commit:** `7104a28f5156dae5910c83bc839aadc3df450f2e`
 
 **Remote:** `origin`
 
@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 4
+**Session Number:** 5
 
 **Goal:** Repair volcano and night rendering, improve hangar controls, machinery, damage and exhaust, and expand the race environments, especially Oovo IV.
 
@@ -37,9 +37,10 @@ Part of the Skill: arena-wa-state
    - [x] *2C: Expand crush physics, eject components and retain settled debris*
    - [x] *2D: Improve exhaust visibility, fine sparks and heat refraction*
 3. [ ] *Part 3: Worlds and tracks*
-   - [ ] *3A: Refine foliage silhouettes and restore visible multi-level traffic*
-   - [ ] *3B: Build a drive-through Oovo prison complex and richer asteroid field*
+   - [x] *3A: Refine foliage silhouettes and restore visible multi-level traffic*
+   - [ ] *3B: Build a drive-through Oovo prison complex*
    - [ ] *3C: Increase track relief, parallax and non-colliding scree*
+   - [ ] *3D: Sculpt, texture and enlarge the moving zero-G asteroids*
 4. [ ] *Part 4: Release validation*
    - [ ] *4A: Verify both builds, race probes, model audit and simulation*
 
@@ -49,13 +50,13 @@ Part of the Skill: arena-wa-state
 
 **Step:** 3A
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-Replace tree and shrub balls with leaf fans and repopulate fixed trade lanes on every world.
+Replaced solid foliage balls and restored tiered traffic. TypeScript, 342 units including three grove and four flight checks, 22 audits, all 17 courses, relay HTTP 200 and WebGL2 rainforest views passed. Seven transport craft in this reduced scene.
 
 ### NEXT STEP
 
-Run canopy and aircraft tests, TypeScript, and a rainforest race view
+3B: Build a drive-through detention facility on the two Oovo IV courses; test and checkpoint the drifting asteroid work separately.
 
 ### LAST CHANGES
 
@@ -73,6 +74,7 @@ Run canopy and aircraft tests, TypeScript, and a rainforest race view
 
 #### COMPLETED STEPS
 
+- 3A (`7104a28`): Replaced solid foliage balls and restored tiered traffic. TypeScript, 342 units including three grove and four flight checks, 22 audits, all 17 courses, relay HTTP 200 and WebGL2 rainforest views passed. Seven transport craft in this reduced scene.
 - 2D (`c214730`): Verify stronger compact jets, fine metallic streaks and finite-axis heat refraction. Two afterburner and two exhaust tests, TypeScript, harness, WebGL2 Boonta and WebGPU Magma night with two shadow cascades passed. Four active, bounded haze axes measured on Quadra. No global bloom increase.
 - 2C (`ff1286a`): Retain sheared real components and deform 432 structural nodes per chassis. Seven structure and eleven part tests, types, harness and WebGL2 passed. Eight Aurora fragments launched and remained on Boonta after 10 seconds. Cap 96; debris on liquid or in voids is not kept.
 - 2B (`e0d87db`): Retain the wider stance without vault contact on the Ironclad. All 391424 tunnel poses, three servo tests and all 22 model audits passed. Only the measured Ironclad hull changed; no collision tolerance edits.
@@ -84,7 +86,7 @@ Run canopy and aircraft tests, TypeScript, and a rainforest race view
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-19 03:29 | 3A | `THIS` | Run canopy and aircraft tests, TypeScript, and a rainforest race view | PENDING | Awaiting post-push checks. |
+| 2026-12-19 13:33 | 3A | `7104a28f5156dae5910c83bc839aadc3df450f2e` | Run canopy and aircraft tests, TypeScript, and a rainforest race view | PASS | Replaced solid foliage balls and restored tiered traffic. TypeScript, 342 units including three grove and four flight checks, 22 audits, all 17 courses, relay HTTP 200 and WebGL2 rainforest views passed. Seven transport craft in this reduced scene. |
 | 2026-12-19 03:22 | 2D | `c214730e72479c17bffe9081b5665b820bfdbfc6` | Test afterburner and exhaust, compile shaders and compare boost in both backends | PASS | Two afterburner and two exhaust tests, TypeScript, harness, WebGL2 Boonta and WebGPU Magma night with two shadow cascades passed. Four active, bounded haze axes measured on Quadra. No global bloom increase. |
 | 2026-12-19 03:18 | 2C | `ff1286a522f6efa8341c44f63e69110e7e0e63db` | Run structure and parts regressions, TypeScript, and a fresh harness build | PASS | Seven structure and eleven part tests, types, harness and WebGL2 passed. Eight Aurora fragments launched and remained on Boonta after 10 seconds. Cap 96; debris on liquid or in voids is not kept. |
 | 2026-12-19 03:06 | 2B | `e0d87db64224f1b4f961746e980dde74b6af38c2` | Run the full upright tunnel sweep, servo checks and pod audit | PASS | All 391424 tunnel poses, three servo tests and all 22 model audits passed. Only the measured Ironclad hull changed; no collision tolerance edits. |
@@ -96,6 +98,8 @@ Run canopy and aircraft tests, TypeScript, and a rainforest race view
 
 ## PROBLEMS/LIMITS
 
+- Session 5: sandbox lacked Git metadata; confirmed its original tree matched `69991cb` and restored the newer `_Codex-07` branch including `7104a28` without replacing local work. Retain the original base pin. PR target is `_Codex` after PR 11.
+
 - Session 4: restored the verified `_Codex-07` tip `128a7dd` after checking the delivered workspace against `69991cb`. Original base pin retained. PR 11 merged; integration target is `_Codex` at `45a008b`.
 
 - Session 3: matched local copy to `69991cb` before restoring `_Codex-07`. After PR 11, `_Codex` has the same base tree as `_Codex-06`. Do not repeat the old handoff. The saved 2B focused audit passed but did not test every tunnel; rerun vault clearance before proceeding.
@@ -105,7 +109,8 @@ Run canopy and aircraft tests, TypeScript, and a rainforest race view
 
 ## COMMITS
 
-- **`THIS`:** 3A: Replace tree and shrub balls with leaf fans and repopulate fixed trade lanes on every world
+- **`THIS`:** 3A receipt: Replaced solid foliage balls and restored tiered traffic. TypeScript, 342 units including three grove and four flight checks, 22 audits, all 17 courses, relay HTTP 200 and WebGL2 rainforest views passed. Seven transport craft in this reduced scene.
+- **`7104a28`:** 3A: Replace tree and shrub balls with leaf fans and repopulate fixed trade lanes on every world
 - **`892d2f0`:** 2D receipt: Verify stronger compact jets, fine metallic streaks and finite-axis heat refraction
 - **`c214730`:** 2D: Brighten layered thrust cells and refract heat along projected exhaust axes
 - **`15fbdd4`:** 2C receipt: Retain sheared real components and deform 432 structural nodes per chassis
