@@ -52,16 +52,17 @@ Part of the Skill: arena-wa-state
 
 **Status:** `PENDING_CHECKS`
 
-Sculpt six cratered asteroid bodies with local cliff and regolith mapping, larger radii and three-axis drift.
+Separate the lobes of the double asteroid from the compact breccia silhouette.
 
 ### NEXT STEP
 
-Run the revised zero-G checks, including collision and AI evasion, then compare the bodies and their lighting inside the tube.
+Repeat all zero-G checks, inspect both graphics backends and compare rock clearance and size.
 
 ### LAST CHANGES
 
 #### FILES
 
+- 3D: `src/game/decorGeo.ts`: Separate the lobes of the double asteroid from the compact breccia silhouette.
 - 3D: `src/game/trackBuilder.ts`, `src/game/decorGeo.ts`, `src/game/setPieces.ts`, `src/game/world.ts`, `tools/ci/unit.ts`: Sculpt six cratered asteroid bodies with local cliff and regolith mapping, larger radii and three-axis drift.
 - 3C: `src/game/roadBed.ts`, `src/game/roadChips.ts`, `src/game/materials.ts`, `src/game/world.ts`, `tools/ci/unit.ts`: Cut directional shelves into the lane and shade cleaved aggregate, plates and low loose scree.
 - 3B: `src/game/detention.ts`, `src/game/world.ts`, `src/game/trackDetail.ts`, `src/game/data.ts`, `tools/ci/unit.ts`: Build drive-through Oovo IV cell wings, prison gates, control decks and a secure yard on both courses.
@@ -91,7 +92,8 @@ Run the revised zero-G checks, including collision and AI evasion, then compare 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-19 13:59 | 3D | `THIS` | TypeScript, zero-G and lunar unit cases, physical radii, four drift paths and two backend close-ups | PENDING | Run after confirming the published SHA. |
+| 2026-12-19 14:00 | 3D | `THIS` | TypeScript and zero-G regression tests | PENDING | Run after confirming the published SHA. |
+| 2026-12-19 14:00 | 3D | `36d0d62af333ace19cefed790efdff3e2787a813` | TypeScript and zero-G regression tests | FAIL | Nine passed, one failed: the double body and the compact block shared rounded 1.8/1.7/1.7 bounds. Changed the neck and axes, not the uniqueness test. |
 | 2026-12-19 13:55 | 3C | `db03d975a4aeb58f8d324a0635a34fc48c7fce5c` | TypeScript, five road checks, track marks, sand, jumps, terrain, cache, suspension, game harness and dual-cascade Magma | PASS | 30 focused checks and harness passed. Measured hardpan curvature 50 to 72 mm RMS, sand 43 to 67 mm. The same reduced Boonta scene had 9170 instead of 6049 instanced fragments. Compared the road and driving pictures under WebGL2. WebGPU Magma at night, two cascades, both 512 px local shadows and boost over the lava lake: no shader errors. |
 | 2026-12-19 13:46 | 3B | `391c6d9fb1eaf568c1b18d822c862f4b34bdb4cf` | TypeScript, detention, lunar, prison, intro, overhead, harness and Chromium | PASS | Restored baseline: 342 units, 22 racer audits, 17 tracks, relay HTTP 200. Two campus and fourteen existing focused checks passed. Block 07 spans 432 m; Block 12 spans 264 m. Gate, five cell tiers, high control drums, service bridges, open yard and lamps rendered on the main loop (WebGL2) and sprint (WebGPU), zero shader errors. |
 | 2026-12-19 13:33 | 3A | `7104a28f5156dae5910c83bc839aadc3df450f2e` | Run canopy and aircraft tests, TypeScript, and a rainforest race view | PASS | Replaced solid foliage balls and restored tiered traffic. TypeScript, 342 units including three grove and four flight checks, 22 audits, all 17 courses, relay HTTP 200 and WebGL2 rainforest views passed. Seven transport craft in this reduced scene. |
@@ -106,6 +108,8 @@ Run the revised zero-G checks, including collision and AI evasion, then compare 
 
 ## PROBLEMS/LIMITS
 
+- 3D at `36d0d62`: Nine passed, one failed: the double body and the compact block shared rounded 1.8/1.7/1.7 bounds. Changed the neck and axes, not the uniqueness test.
+
 - Session 6: restored GitHub `d448f2c` after verifying that the sandbox without Git data matched `69991cb`. PR 11 is merged; `_Codex` at `45a008b` has the same tree as the original base. No merge authorized.
 
 - Session 5: sandbox lacked Git metadata; confirmed its original tree matched `69991cb` and restored the newer `_Codex-07` branch including `7104a28` without replacing local work. Retain the original base pin. PR target is `_Codex` after PR 11.
@@ -119,7 +123,8 @@ Run the revised zero-G checks, including collision and AI evasion, then compare 
 
 ## COMMITS
 
-- **`THIS`:** 3D: Sculpt six cratered asteroid bodies with local cliff and regolith mapping, larger radii and three-axis drift
+- **`THIS`:** 3D fix: Separate the lobes of the double asteroid from the compact breccia silhouette
+- **`36d0d62`:** 3D: Sculpt six cratered asteroid bodies with local cliff and regolith mapping, larger radii and three-axis drift
 - **`b746051`:** 3C receipt: Confirm denser passable debris and deeper bank-safe road relief
 - **`db03d97`:** 3C: Cut directional shelves into the lane and shade cleaved aggregate, plates and low loose scree
 - **`a149d53`:** 3B receipt: Verify passage through Blocks 07 and 12

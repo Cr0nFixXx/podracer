@@ -166,8 +166,9 @@ export function asteroidGeometry(shape: number, quality = 2) {
     if (shape === 0) {
       a = 1.12*x - 0.12*y; b *= 0.86 - 0.33*x; c = 0.76*z + 0.19*y;
     } else if (shape === 1) {
-      const neck = 0.49 + 0.484*sstep(0,0.56,Math.abs(x+0.11));
-      b = y*neck + 0.18*x; c *= neck;
+      // Two uneven lobes joined by a narrow saddle, unlike the compact block.
+      const neck = 0.39 + (0.58+0.14*x)*sstep(0,0.51,Math.abs(x+0.11));
+      a = x*1.24; b = y*neck + 0.23*x; c = z*neck - 0.09*x;
     } else if (shape === 2) {
       b = Math.tanh(1.92*y)*0.47 - x*0.185; c = z*0.93 + 0.11*x;
     } else if (shape === 3) {
