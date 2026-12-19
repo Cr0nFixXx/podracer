@@ -2,6 +2,9 @@
 
 Nur offene Punkte, nach Thema. Erledigtes steht im Verlauf: `docs/verlauf/`, je Sitzung unter „Erledigt".
 
+## Fehlende Fehlerbeschreibung
+- [ ] **Vulkanwelt:** Welche Strecke ist betroffen (Magma-Inferno oder Aschefall-Sprint), an welcher Stelle und was passiert dort statt des erwarteten Verhaltens?
+
 ## 1. Am echten Gerät prüfen (Nutzer) – in der Sandbox rendert nur Software
 - [ ] **[Rennfeld und Mondstrecken](docs/verlauf/2026-12-17-rennfeld-und-mondstrecken.md):** Auf der Ziel-GPU mit vollem Feld die Bildzeiten der neuen Schattenlichter und des Fernwassers vergleichen. Einen Kalt- und Warmstart derselben Strecke messen. Auf dem Methansee bei Nacht Linsentropfen und im letzten Stollen des Dünenpasses Lesbarkeit bei hohem Tempo prüfen.
 - [ ] **[Fahrgefühl und Strecken](docs/verlauf/2026-12-16-fahrgefuehl-und-strecken.md):** Mit Gamepad im Cockpit des Nautil IX und der Quadra gegenlenken, zwischen Cockpit und Verfolger wechseln und kurze Booststöße vergleichen. Auf der Ziel-GPU „Hoch“ und „Ultra“ auf dem Dschungelfluss und Aquilaris mit mehreren Gegnern vergleichen: Bildzeiten, Übergang der Baumkronen und Wasser bei Gegenlicht.

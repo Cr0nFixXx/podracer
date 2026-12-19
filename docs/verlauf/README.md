@@ -7,6 +7,8 @@ Eine Datei je Aufgabe oder Sitzung, neueste zuerst. Jede Datei hält fest, was g
 
 | Datum | Datei | Inhalt |
 |---|---|---|
+| 2026-12-19 | [2026-12-19-arena-wa-state.md](2026-12-19-arena-wa-state.md) | Englischer Skill, STATE.md-Vorlage, Wiederaufnahme und Git-Selbsttest |
+| 2026-12-17 | [2026-12-17-state.md](2026-12-17-state.md) | Archiv des abgeschlossenen Arbeitsprotokolls vor Einführung des Skills |
 | 2026-12-17 | [2026-12-17-rennfeld-und-mondstrecken.md](2026-12-17-rennfeld-und-mondstrecken.md) | Fernwirkungen, Dünenpass, Spinner, Schaden, Schatten, Cache, Seen, Oovo IV und Luftverkehr |
 | 2026-12-16 | [2026-12-16-fahrgefuehl-und-strecken.md](2026-12-16-fahrgefuehl-und-strecken.md) | Feste Seilanschlüsse, Quadra und Nautil, Federung, Boost, Nachtmaterialien, Wasser, Kurvenlichter, Geröll und Landschaft |
 | 2026-12-15 | [2026-12-15-arena-finale.md](2026-12-15-arena-finale.md) | 22 Racer, neue Style-Teile, Wasser und Wetter, Lavakruste, selektiver Eisfilter und Abschlussprüfung |

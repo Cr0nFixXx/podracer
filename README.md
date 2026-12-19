@@ -325,7 +325,9 @@ Dazu überall drei **Wetterverläufe**: „Aufziehendes Unwetter" (ruhig → hef
 
 ## Git: Stand und Sicherung
 
-**Aktueller Spielstand:** `01a279d0-a348-7f10-b551-298310457dbd_Codex-05`. Für die Wiederaufnahme nach einem Reset zuerst [STATE.md](STATE.md) und [HANDOFF.md](HANDOFF.md) lesen. [Änderungen und Prüfungen](docs/verlauf/2026-12-17-rennfeld-und-mondstrecken.md).
+**Wiederaufnahme:** Zuerst [STATE.md](STATE.md) und [HANDOFF.md](HANDOFF.md) lesen. Der letzte [Spielstand](docs/verlauf/2026-12-17-rennfeld-und-mondstrecken.md) ist über PR #10 in `_Codex` enthalten. Das [Protokoll der Spielentwicklung](docs/verlauf/2026-12-17-state.md) bleibt im Archiv.
+
+**Skill für weitere Projekte:** Den kompletten Ordner [`.skills/arena-wa-state/`](.skills/arena-wa-state/) kopieren. [SKILL.md](.skills/arena-wa-state/SKILL.md) erklärt den Ablauf auf Englisch. Für neue Aufgaben die [Vorlage](.skills/arena-wa-state/STATE.example.md) statt des aktuellen Projektstands verwenden. Der optionale Selbsttest läuft ohne Netzwerk mit `python3 .skills/arena-wa-state/scripts/selftest.py`.
 
 Alle Änderungen sind committet (Remote `origin` = `github.com/Cr0nFixXx/podracer`). Session 20 besteht aus zwei Teilen: **Strecken** (Branch `B`, per Pull Request #1 in `main`) und **Pods** (Branch `new_pods`, per Pull Request #2 in `main`). `main` enthält beide; die Weiterarbeit liegt im Zweig `dev`.
 
