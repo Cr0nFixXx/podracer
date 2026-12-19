@@ -5165,6 +5165,19 @@ test('wind dust: intermittent lifted fronts, bounded at any frame rate, absent i
   eq(probe(60,1,SURF.sand,8).length,0,'under roof');
   for (const id of ['road','water','ice','snow','regolith','lavalake']) eq(probe(60,1,SURF[id]).length,0,id);
 });
+test('afterburner: narrow exhaust flecks and fine metal sparks stay short under full pressure', () => {
+  const fx = new Particles(1,0,2), back = new GPU3.Vector3(0,0,-1), pool = fx.add;
+  fx.exhaust(DUST_P,back,DUST_V,DUST_C,1,1);
+  const end = pool.head;
+  ok(end>=4, 'boost has no fine particles');
+  fx.sparks(DUST_P,back,DUST_V,12);
+  for (let i=0;i<pool.head;i++) {
+    if (pool.aMisc.getW(i) !== STREAK) continue;
+    ok(pool.aMisc.getX(i) <= (i<end ? 0.08 : 0.13), 'oversized flare');
+    ok(pool.aMisc.getY(i)<0.016 && pool.aVel.getW(i)<(i<end ? 0.12 : 0.55), 'streak too long');
+  }
+  fx.dispose();
+});
 test('afterburner: the core fades with pressure and cannot keep firing on a tiny residual', () => {
   const pool = new Particles(1, 0, 1), jet = pool.add, back = new GPU3.Vector3(0, 0, -1);
   const random = Math.random;

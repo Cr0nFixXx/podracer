@@ -1455,42 +1455,45 @@ export class Game {
       post.shafts.set(this.sunDir, this.sun.color, Math.max(0, Math.min(1, (this.sunBaseI - 0.8) / 1.9)) * (0.6 + 0.8 * this.env.volFog)); // (clear day 0.8 · fog, dust storm 1.4 · moon 0.15)
     }
     post.lens.aspect.value = this.camera.aspect;
-    if (post.heat) { // heat haze behind player's nozzles (slots 0–1) AND the 2 closest on-screen rival pods (slots 2–5)!
+    if (post.heat) {
       const hz = post.heat, P = hz.plumes, camP = this.camera.position;
-      for (let k = 0; k < P.length; k++) P[k].value.set(-2, -2, 30, 0);
+      for (let k = 0; k < P.length; k++) { P[k].value.set(-2,-2,30,0); hz.tails[k].value.set(0,0); }
       const emitPod = (pod: PodState, slot: number, maxDist: number, scale: number) => {
         const v = pod.visual; if (!v || pod.dead > 0) return false;
-        const podSpd = Math.hypot(pod.vel.x, pod.vel.z);
-        const w0 = Math.min(1, 0.25 + pod.input.throttle * 0.55 + (0.55 * boostThrust(pod)) + pod.heat * 0.4) * (1 - 0.6 * Math.min(1, podSpd / 105)) * scale;
-        if (w0 < 0.03) return false;
+        const podSpd = Math.hypot(pod.vel.x, pod.vel.z), boost = boostThrust(pod);
+        const w0 = Math.min(1.21, 0.22 + pod.input.throttle*0.56 + boost*0.51 + pod.heat*0.23) * (1 - 0.14*Math.min(1, podSpd/125)) * scale;
         let gotL = false, gotR = false, any = false;
-        for (let i = 0; i < v.exhaustLocal.length && !(gotL && gotR); i++) {
+        for (let i = 0; i < v.exhaustLocal.length; i++) {
           const left = v.exhaustLocal[i].x < 0;
-          if (v.engineOut[i] || (left ? gotL : gotR)) continue;
-          v.exhaustWorld(i, this.clock, this.tmpV3, undefined, 2.2);
+          if (v.engineOut[i] || (slot !== 0 && (left ? gotL : gotR))) continue;
+          v.exhaustWorld(i, this.clock, this.tmpV3, undefined, 0.56);
           const dist = this.tmpV3.distanceTo(camP);
-          if (dist > 3 && dist < maxDist) {
-            this.tmpV3.project(this.camera);
-            if (this.tmpV3.z > 0 && this.tmpV3.z < 1 && Math.abs(this.tmpV3.x) < 1.12 && Math.abs(this.tmpV3.y) < 1.12) {
-              const rad = Math.max(0.01, Math.min(0.05, 0.85 / dist)), dFade = 1 - Math.max(0, dist - maxDist * 0.55) / (maxDist * 0.45);
-              P[slot + (left ? 0 : 1)].value.set(this.tmpV3.x * 0.5 + 0.5, 0.5 - this.tmpV3.y * 0.5, 1 / rad, w0 * dFade);
-              any = true;
-            }
-          }
+          if (dist <= 3 || dist >= maxDist) continue;
+          this.tmpV3.project(this.camera);
+          if (this.tmpV3.z <= 0 || this.tmpV3.z >= 1 || Math.abs(this.tmpV3.x) > 1.12 || Math.abs(this.tmpV3.y) > 1.12) continue;
+          const rad = THREE.MathUtils.clamp((0.72+boost*0.22) / dist, 0.007, 0.058);
+          const dFade = 1 - THREE.MathUtils.smoothstep(dist,maxDist*0.57,maxDist);
+          const j = slot === 0 ? i : slot + (left ? 0 : 1);
+          P[j].value.set(this.tmpV3.x*0.5+0.5, 0.5-this.tmpV3.y*0.5, 1/rad, w0*dFade);
+          v.exhaustWorld(i, this.clock, this.tmpV2, undefined, 2.8+1.86*boost+pod.input.throttle);
+          this.tmpV2.project(this.camera);
+          if (this.tmpV2.z > 0 && this.tmpV2.z < 1) hz.tails[j].value.set(
+            (this.tmpV2.x-this.tmpV3.x)*0.5, (this.tmpV3.y-this.tmpV2.y)*0.5).clampLength(0,0.24);
+          any = true;
           if (left) gotL = true; else gotR = true;
         }
         return any;
       };
       let anyHaze = emitPod(p, 0, 55, 1.0);
-      // Pick the two closest living rival pods within 82 m for slots 2–3 and 4–5 (allocation-free)
+      // Pick the two closest living rival pods within 82 m for the remaining four slots (allocation-free)
       let r1: PodState | null = null, r2: PodState | null = null, d1 = 82 * 82, d2 = 82 * 82;
       for (let i = 0; i < this.pods.length; i++) {
         const q = this.pods[i]; if (q === p || q.dead > 0) continue; // (splitscreen: the other human counts as a rival here)
         const dd = q.pos.distanceToSquared(camP);
         if (dd < d1) { d2 = d1; r2 = r1; d1 = dd; r1 = q; } else if (dd < d2) { d2 = dd; r2 = q; }
       }
-      if (r1 && emitPod(r1, 2, 82, 0.92)) anyHaze = true;
-      if (r2 && emitPod(r2, 4, 82, 0.85)) anyHaze = true;
+      if (r1 && emitPod(r1, 6, 82, 0.92)) anyHaze = true;
+      if (r2 && emitPod(r2, 8, 82, 0.85)) anyHaze = true;
       hz.strength.value += ((anyHaze ? 1 : 0) - hz.strength.value) * Math.min(1, dt * 6);
     }
     post.mirror?.draw(this.camera, p, this.pods, this.td);

@@ -109,8 +109,8 @@ export class PostFX {
   shafts: SunShafts | null = null;
   /** Session 11 lens effects: sun glare/flare strength, viewport aspect, rain droplets on the lens (0..1), sun colour */
   lens!: { flare: { value: number }; aspect: { value: number }; rain: { value: number }; sunColor: { value: THREE.Color } | null; /** colour of the drops (white = water; Malastare: methane green) */ rainTint: { value: THREE.Color } };
-  /** Exhaust heat-haze plumes (6 slots: player L/R + 2 nearest rival pods L/R): vec4(screenU, screenV, 1/radius, weight 0..1) */
-  heat: { plumes: { value: THREE.Vector4 }[]; strength: { value: number } } | null = null;
+  /** Projected tail segments: six player nozzles and one per bank for two rivals. */
+  heat: { plumes: { value: THREE.Vector4 }[]; tails: { value: THREE.Vector2 }[]; strength: { value: number } } | null = null;
   private disposables: { dispose?: () => void }[] = [];
 
   constructor(renderer: THREE.WebGPURenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, gfx: GfxSettings, env: { rain?: number; flare?: boolean; lakes?: boolean; ice?: boolean; /** the sun shadows, for the sun shafts */ sunShadow?: SunShadow | null } = {}) {
@@ -288,9 +288,9 @@ export class PostFX {
       this.godRays = { uniforms: { sunPos: sunPosU, intensity: sunIntU } };
     }
     this.lens = { flare: flareU, aspect: aspectU, rain: rainU, sunColor: sunColU, rainTint: rainTintU };
-    // 6 exhaust plume uniforms (slots 0–1 = player L/R, slots 2–5 = two nearest visible rival pods' L/R nozzles)
-    const heatP = Array.from({ length: 6 }, () => uniform(new THREE.Vector4(-2, -2, 25, 0))), heatS = uniform(0);
-    if (lensOn) this.heat = { plumes: heatP, strength: heatS };
+    const heatP = Array.from({ length: 10 }, () => uniform(new THREE.Vector4(-2, -2, 25, 0))), heatS = uniform(0);
+    const tails = heatP.map(() => uniform(new THREE.Vector2()));
+    if (lensOn) this.heat = { plumes: heatP, tails, strength: heatS };
 
     // ---- Single-pass cinematic grading + speed blur + god rays (ZERO film grain) ----
     const src = convertToTexture(col);
@@ -334,14 +334,24 @@ export class PostFX {
       // ---- Heat haze: shimmering exhaust refraction behind player AND nearest rival pods (pure UV offset, 0 extra taps, 0 branches!) ----
       if (lensOn) {
         const asp2 = vec2(aspectU, 1.0);
-        const fall = (hp: N) => { const dd = uvv.sub(hp.xy).mul(asp2).mul(hp.z); return exp(dot(dd, dd).negate()).mul(hp.w); };
-        const amt = clamp(fall(heatP[0]).add(fall(heatP[1])).add(fall(heatP[2])).add(fall(heatP[3])).add(fall(heatP[4])).add(fall(heatP[5])), 0.0, 1.35).mul(heatS);
+        // Distance to a finite exhaust axis. A rear view collapses the
+        // projected segment to a stable radial field without a divide by zero.
+        let weight: N = float(0);
+        heatP.forEach((hp, i) => {
+          const ray = tails[i].mul(asp2), point = uvv.sub(hp.xy).mul(asp2);
+          const along = clamp(dot(point,ray).div(max(0.000001,dot(ray,ray))),0,1);
+          const delta = point.sub(ray.mul(along)).mul(hp.z).mul(oneMinus(along.mul(0.32)));
+          const spread = oneMinus(smoothstep(0.04, 2.55, dot(delta,delta)));
+          weight = weight.add(spread.mul(hp.w).mul(oneMinus(along.mul(0.53))));
+        });
+        const amt = clamp(weight, 0, 1.18).mul(heatS);
         const plume = uvv.mul(asp2);
         const curl = sin(plume.x.mul(137).add(plume.y.mul(73)).sub(u.time.mul(13)));
         const rise = plume.y.mul(186).add(u.time.mul(19)).add(curl.mul(2.6));
         const wob = vec2(sin(rise).add(sin(rise.mul(0.41).add(plume.x.mul(92))).mul(0.56)),
           sin(plume.x.mul(191).add(curl).sub(u.time.mul(12))).mul(0.83));
-        uvS = clamp(uvS.add(wob.div(asp2).mul(amt).mul(0.00104)), vec2(0.001), vec2(0.999));
+        const roll = sin(plume.y.mul(82).sub(plume.x.mul(91)).add(u.time.mul(10)).add(curl.mul(1.62)));
+        uvS = clamp(uvS.add(wob.add(vec2(roll,roll.mul(0.32)).mul(0.51)).div(asp2).mul(amt).mul(0.00275)), vec2(0.001), vec2(0.999));
       }
       const base = vec3(src.sample(uvS).level(0).rgb).toVar();
       if (motion) {

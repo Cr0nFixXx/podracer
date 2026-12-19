@@ -47,20 +47,21 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2C
+**Step:** 2D
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
 
-Retain sheared real components and deform 432 structural nodes per chassis.
+Brighten layered thrust cells and refract heat along projected exhaust axes.
 
 ### NEXT STEP
 
-2D: Improve exhaust visibility, fine sparks and heat refraction
+Test afterburner and exhaust, compile shaders and compare boost in both backends
 
 ### LAST CHANGES
 
 #### FILES
 
+- 2D: `src/game/Game.ts`, `src/game/post.ts`, `src/game/podMaterials.ts`, `src/game/particles.ts`, `tools/ci/unit.ts`: Brighten layered thrust cells and refract heat along projected exhaust axes.
 - 2C: `src/game/softBody.ts`, `src/game/softSkin.ts`, `src/game/wreckage.ts`, `src/game/Game.ts`, `src/game/podModel.ts`, `tools/ci/unit.ts`: Simulate torsional crush hoops and detach actual dented panels onto the racing surface.
 - 2B: `src/game/podAssembly.ts`, `src/game/podHulls.json`: Clear the Magma tunnel with a measured Ironclad tandem offset.
 - 2B: `src/game/podAssembly.ts`, `src/game/podParts.ts`, `src/game/podHulls.json`, `tools/ci/pods-baseline.json`, `tools/ci/unit.ts`: Mount individually swept larger steering foils and widen all 22 motor layouts within measured limits.
@@ -81,6 +82,7 @@ Retain sheared real components and deform 432 structural nodes per chassis.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-19 03:22 | 2D | `THIS` | Test afterburner and exhaust, compile shaders and compare boost in both backends | PENDING | Awaiting post-push checks. |
 | 2026-12-19 03:18 | 2C | `ff1286a522f6efa8341c44f63e69110e7e0e63db` | Run structure and parts regressions, TypeScript, and a fresh harness build | PASS | Seven structure and eleven part tests, types, harness and WebGL2 passed. Eight Aurora fragments launched and remained on Boonta after 10 seconds. Cap 96; debris on liquid or in voids is not kept. |
 | 2026-12-19 03:06 | 2B | `e0d87db64224f1b4f961746e980dde74b6af38c2` | Run the full upright tunnel sweep, servo checks and pod audit | PASS | All 391424 tunnel poses, three servo tests and all 22 model audits passed. Only the measured Ironclad hull changed; no collision tolerance edits. |
 | 2026-12-19 03:04 | 2B | `ed8f894b43313c64a79f50a1af25e797166cb2ee` | Full recovery baseline | FAIL | 338 passed; 1 of 391424 poses intersects the vault at Magma sample 6363 (Ironclad). |
@@ -100,7 +102,8 @@ Retain sheared real components and deform 432 structural nodes per chassis.
 
 ## COMMITS
 
-- **`THIS`:** 2C receipt: Retain sheared real components and deform 432 structural nodes per chassis
+- **`THIS`:** 2D: Brighten layered thrust cells and refract heat along projected exhaust axes
+- **`15fbdd4`:** 2C receipt: Retain sheared real components and deform 432 structural nodes per chassis
 - **`ff1286a`:** 2C: Simulate torsional crush hoops and detach actual dented panels onto the racing surface
 - **`128a7dd`:** 2B receipt: Retain the wider stance without vault contact on the Ironclad
 - **`e0d87db`:** 2B: Clear the Magma tunnel with a measured Ironclad tandem offset

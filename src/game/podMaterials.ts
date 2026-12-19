@@ -211,18 +211,32 @@ export function distantExhaust() {
   m.forceSinglePass = true; m.userData.shared = true;
   return distantGlow = m;
 }
+/** Viewing a tapered jet from behind used to attenuate virtually its entire
+ * surface. A hot column radiates through the gas, not just along its normals. */
+function jetLight(t: N, angle: N, clock: N, core: boolean) {
+  const eye = abs(dot(normalViewGeometry, positionViewDirection)).clamp();
+  const column = eye.mul(0.63).add(core ? 0.42 : 0.29);
+  const gas = sin(angle.mul(3).add(t.mul(12)).sub(clock.mul(16)))
+    .add(cos(angle.mul(7).sub(t.mul(28)).add(clock.mul(24))).mul(0.43));
+  const cell = t.mul(16.7).add(t.mul(t).mul(9.4)).add(gas.mul(0.41));
+  const shock = pow(abs(sin(cell)), 5).mul(0.41).add(0.62);
+  const thread = sin(angle.mul(11).add(t.mul(6)).add(gas.mul(2))).mul(0.085).add(0.91);
+  const expansion = t.add(gas.mul(0.037).mul(t));
+  const envelope = oneMinus(smoothstep(0.06, 0.99, expansion)).mul(oneMinus(t.mul(0.46)));
+  const alpha = envelope.mul(column).mul(thread).mul(shock).mul(core ? 1.5 : 1.17);
+  return { alpha, shock, white: oneMinus(smoothstep(0.02,0.71,t)).mul(shock) };
+}
+
 export function sharedOpponentFlameMaterial() {
   if (oppFlameCache) return oppFlameCache;
   const mat = new THREE.MeshBasicNodeMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
   const L = attribute('aLiv', 'vec3'); const t = oneMinus(L.y); const ang = L.x.mul(Math.PI * 2);
-  const fl = sin(ang.mul(3.0).add(t.mul(9.0)).sub(podSharedTime.mul(22.0))).mul(0.3).add(0.72);
-  const dia = pow(abs(sin(t.mul(18.0).sub(podSharedTime.mul(3.0)))), 3.0).mul(0.45).add(0.55);
-  const fade = pow(clamp(oneMinus(t), 0.0, 1.0), 1.3).mul(smoothstep(0.0, 0.05, t.add(0.01)));
-  const edge = pow(abs(dot(normalViewGeometry, positionViewDirection)), 1.3);
-  mat.colorNode = mix(vertexColor(), vec3(1.0, 0.96, 0.9), pow(clamp(oneMinus(t), 0.0, 1.0), 1.8).mul(0.65));
+  const jet = jetLight(t, ang, podSharedTime, false);
+  mat.colorNode = mix(vertexColor().rgb.mul(1.27), vec3(1.47, 1.31, 1.18), jet.white.mul(0.73));
   // Session 20 – a damaged engine side burns weaker and sputters: plume strength per MESH (userData.power, 1 = healthy).
   // EVERY mesh that uses this material must define it.
-  mat.opacityNode = clamp(fade.mul(edge).mul(fl).mul(dia).mul(0.92).mul(userDataN('power', 'float')), 0.0, 1.0);
+  mat.opacityNode = clamp(jet.alpha.mul(userDataN('power', 'float')), 0, 1);
+  mat.forceSinglePass = true;
   mat.userData.shared = true;
   oppFlameCache = mat;
   return mat;
@@ -327,20 +341,12 @@ export interface FxU { uColor: { value: THREE.Color }; uTime: { value: number };
 export function flameMaterial(color: THREE.Color, core: boolean) {
   const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
   const u = { uColor: uniform(color.clone()), uTime: uniform(0), uPower: uniform(1) };
-  const coreF = core ? 1 : 0;
   const L = attribute('aLiv', 'vec3'); const t = oneMinus(L.y);
   const ang = L.x.mul(Math.PI * 2);
-  const w1 = sin(ang.mul(3.0).add(t.mul(9.0)).sub(u.uTime.mul(22.0))).mul(0.5).add(0.5);
-  const w2 = cos(ang.mul(5.0).sub(t.mul(17.0)).add(u.uTime.mul(31.0))).mul(0.5).add(0.5);
-  const fl = w1.mul(0.6).add(w2.mul(0.4));
-  // Narrow mixing streaks and stationary compression cells around a hotter core.
-  const phase = ang.mul(6).add(t.mul(13)).sub(u.uTime.mul(9));
-  const shear = sin(phase.add(w2.mul(2.3))).mul(0.13).add(0.87);
-  const dia = pow(abs(sin(t.mul(15.0).add(t.mul(t).mul(8)).add(w1.mul(0.28)))), 5.0).mul(0.42).add(0.58).mul(shear);
-  const fade = pow(clamp(oneMinus(t), 0.0, 1.0), 1.35).mul(smoothstep(0.0, 0.05, t.add(0.01)));
-  const edge = pow(abs(dot(normalViewGeometry, positionViewDirection)), 1.35);
-  mat.colorNode = mix(u.uColor, vec3(1.14, 1.07, 0.94), oneMinus(t).mul(coreF ? 0.92 : 0.15).mul(dia));
-  mat.opacityNode = clamp(fade.mul(edge).mul(fl.mul(0.75).add(0.42)).mul(mix(float(1), dia, 0.25 + 0.4 * coreF)).mul(u.uPower), 0.0, 1.0);
+  const jet = jetLight(t, ang, u.uTime, core);
+  mat.colorNode = mix(u.uColor.mul(core ? 1.59 : 1.18), vec3(1.65,1.51,1.33), jet.white.mul(core ? 0.89 : 0.18));
+  mat.opacityNode = clamp(jet.alpha.mul(u.uPower), 0.0, 0.94);
+  mat.forceSinglePass = true;
   mat.userData.u = u;
   return mat;
 }
