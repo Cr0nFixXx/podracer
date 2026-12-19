@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a279d0-a348-7f10-b551-298310457dbd_Codex-07`
 
-**Last Successful Commit:** `391c6d9fb1eaf568c1b18d822c862f4b34bdb4cf`
+**Last Successful Commit:** `db03d975a4aeb58f8d324a0635a34fc48c7fce5c`
 
 **Remote:** `origin`
 
@@ -39,7 +39,7 @@ Part of the Skill: arena-wa-state
 3. [ ] *Part 3: Worlds and tracks*
    - [x] *3A: Refine foliage silhouettes and restore visible multi-level traffic*
    - [x] *3B: Build a drive-through Oovo prison complex*
-   - [ ] *3C: Increase track relief, parallax and non-colliding scree*
+   - [x] *3C: Increase track relief, parallax and non-colliding scree*
    - [ ] *3D: Sculpt, texture and enlarge the moving zero-G asteroids*
 4. [ ] *Part 4: Release validation*
    - [ ] *4A: Verify both builds, race probes, model audit and simulation*
@@ -50,13 +50,13 @@ Part of the Skill: arena-wa-state
 
 **Step:** 3C
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-Cut directional shelves into the lane and shade cleaved aggregate, plates and low loose scree.
+Confirm denser passable debris and deeper bank-safe road relief. 30 focused checks and harness passed. Measured hardpan curvature 50 to 72 mm RMS, sand 43 to 67 mm. The same reduced Boonta scene had 9170 instead of 6049 instanced fragments. Compared the road and driving pictures under WebGL2. WebGPU Magma at night, two cascades, both 512 px local shadows and boost over the lava lake: no shader errors.
 
 ### NEXT STEP
 
-Check the clearance and slope envelope, repeat the sandstone views and inspect the volcanic road with cascades.
+3D: Increase the variety, surface detail, size and time-based motion of the zero-G rocks. Recheck tube clearance and AI before release.
 
 ### LAST CHANGES
 
@@ -76,6 +76,7 @@ Check the clearance and slope envelope, repeat the sandstone views and inspect t
 
 #### COMPLETED STEPS
 
+- 3C (`db03d97`): 30 focused checks and harness passed. Measured hardpan curvature 50 to 72 mm RMS, sand 43 to 67 mm. The same reduced Boonta scene had 9170 instead of 6049 instanced fragments. Compared the road and driving pictures under WebGL2. WebGPU Magma at night, two cascades, both 512 px local shadows and boost over the lava lake: no shader errors.
 - 3B (`391c6d9`): Restored baseline: 342 units, 22 racer audits, 17 tracks, relay HTTP 200. Two campus and fourteen existing focused checks passed. Block 07 spans 432 m; Block 12 spans 264 m. Gate, five cell tiers, high control drums, service bridges, open yard and lamps rendered on the main loop (WebGL2) and sprint (WebGPU), zero shader errors.
 - 3A (`7104a28`): Replaced solid foliage balls and restored tiered traffic. TypeScript, 342 units including three grove and four flight checks, 22 audits, all 17 courses, relay HTTP 200 and WebGL2 rainforest views passed. Seven transport craft in this reduced scene.
 - 2D (`c214730`): Verify stronger compact jets, fine metallic streaks and finite-axis heat refraction. Two afterburner and two exhaust tests, TypeScript, harness, WebGL2 Boonta and WebGPU Magma night with two shadow cascades passed. Four active, bounded haze axes measured on Quadra. No global bloom increase.
@@ -89,7 +90,7 @@ Check the clearance and slope envelope, repeat the sandstone views and inspect t
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-19 13:50 | 3C | `THIS` | Road relief, surface, track marks, jump and terrain tests plus typecheck, harness and raced views | PENDING | Run after confirming the published SHA. |
+| 2026-12-19 13:55 | 3C | `db03d975a4aeb58f8d324a0635a34fc48c7fce5c` | TypeScript, five road checks, track marks, sand, jumps, terrain, cache, suspension, game harness and dual-cascade Magma | PASS | 30 focused checks and harness passed. Measured hardpan curvature 50 to 72 mm RMS, sand 43 to 67 mm. The same reduced Boonta scene had 9170 instead of 6049 instanced fragments. Compared the road and driving pictures under WebGL2. WebGPU Magma at night, two cascades, both 512 px local shadows and boost over the lava lake: no shader errors. |
 | 2026-12-19 13:46 | 3B | `391c6d9fb1eaf568c1b18d822c862f4b34bdb4cf` | TypeScript, detention, lunar, prison, intro, overhead, harness and Chromium | PASS | Restored baseline: 342 units, 22 racer audits, 17 tracks, relay HTTP 200. Two campus and fourteen existing focused checks passed. Block 07 spans 432 m; Block 12 spans 264 m. Gate, five cell tiers, high control drums, service bridges, open yard and lamps rendered on the main loop (WebGL2) and sprint (WebGPU), zero shader errors. |
 | 2026-12-19 13:33 | 3A | `7104a28f5156dae5910c83bc839aadc3df450f2e` | Run canopy and aircraft tests, TypeScript, and a rainforest race view | PASS | Replaced solid foliage balls and restored tiered traffic. TypeScript, 342 units including three grove and four flight checks, 22 audits, all 17 courses, relay HTTP 200 and WebGL2 rainforest views passed. Seven transport craft in this reduced scene. |
 | 2026-12-19 03:22 | 2D | `c214730e72479c17bffe9081b5665b820bfdbfc6` | Test afterburner and exhaust, compile shaders and compare boost in both backends | PASS | Two afterburner and two exhaust tests, TypeScript, harness, WebGL2 Boonta and WebGPU Magma night with two shadow cascades passed. Four active, bounded haze axes measured on Quadra. No global bloom increase. |
@@ -116,7 +117,8 @@ Check the clearance and slope envelope, repeat the sandstone views and inspect t
 
 ## COMMITS
 
-- **`THIS`:** 3C: Cut directional shelves into the lane and shade cleaved aggregate, plates and low loose scree
+- **`THIS`:** 3C receipt: Confirm denser passable debris and deeper bank-safe road relief
+- **`db03d97`:** 3C: Cut directional shelves into the lane and shade cleaved aggregate, plates and low loose scree
 - **`a149d53`:** 3B receipt: Verify passage through Blocks 07 and 12
 - **`391c6d9`:** 3B: Build drive-through Oovo IV cell wings, prison gates, control decks and a secure yard on both courses
 - **`d448f2c`:** 3A receipt: Replaced solid foliage balls and restored tiered traffic. TypeScript, 342 units including three grove and four flight checks, 22 audits, all 17 courses, relay HTTP 200 and WebGL2 rainforest views passed. Seven transport craft in this reduced scene.
