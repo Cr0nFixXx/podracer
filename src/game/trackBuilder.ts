@@ -967,7 +967,7 @@ export function buildTrack(def: TrackDef): TrackData {
     const CAVES: Record<string, [number, number, number]> = { lava: [520, 12, 5], ice: [300, 9, 3], crystal: [310, 10, 3], jungle: [290, 9, 3], oovo: [420, 10, 4] };
     // (2026-12-12: `TrackDef.cave` gives a track its own cave – longer, more chambers, near a place of the lap; also on a world without one)
     const own = def.cave, cv: [number, number, number] | undefined = own ? [own.len, own.depth, own.chambers] : CAVES[def.theme];
-    const caveBaseRoof = CAVE_ROOF;
+    const caveBaseRoof = CAVE_ROOF, CAVE_TWIST = 0.5;
     if (cv) {
       for (const shrink of own ? [1, 0.9, 0.8, 0.7, 0.62] : [1, 0.8, 0.62]) {
         const LEN = Math.round(cv[0] * shrink), CH = Math.max(2, Math.round(cv[2] * shrink)), DEPTH = cv[1], EASE = 58;
@@ -997,6 +997,16 @@ export function buildTrack(def: TrackDef): TrackData {
             q.roof = caveBaseRoof + hi * s2; q.tun = 3; q.hw += wi * s2; // the ROAD widens with the chamber (drivable width = visible width)
           }
           cavePillars.push([best + Math.round((a + b) / 2 + (rt() - 0.5) * part * 0.28), (c % 2 ? 1 : -1) * (0.28 + rt() * 0.18)]);
+        }
+        // 2026-12-19 – where the bank turns over inside the cave (an S-bend), the vault twists along a pod: it is sheared with the bank
+        // sample by sample, so at the wall it comes down by (change of bank along the pod) × (distance from the centre line). The roof
+        // rises there by CAVE_TWIST × (change of bank over 24 m) × (half width). Prismen-Ring: a neck of 27 m lay on the turn-over of
+        // the dent in the summit loop, and a pod riding upright at the wall reached 0.9 m into the vault (unit check `tunnel ceiling:
+        // every pod fits under every tunnel`).
+        {
+          const twist: number[] = [];
+          for (let k = 24; k <= LEN - 24; k++) twist.push(Math.abs(W(best + k + 6).bank - W(best + k - 6).bank));
+          for (let k = 24; k <= LEN - 24; k++) { const q = W(best + k); q.roof += CAVE_TWIST * twist[k - 24] * q.hw; }
         }
         // Build diverging & reuniting subterranean cave branch tubes between chambers (5-chamber Magma gets 2 splits: 0→2 and 3→4!)
         const tryCaveBranch = (c0: number, c1: number) => {
@@ -1074,19 +1084,26 @@ export function buildTrack(def: TrackDef): TrackData {
     // chevron board of the fork – prison.ts: 100 m and more before it, under the open sky – finds no place. On the Malastare-100-Sprint
     // the tunnel of the west bulge ended 44 m before the Sumpfklamm.)
     const LONG_FORK = 90, forkBehind = (e: number) => paths.some(p => p.id > 0 && !p.isCave && ((p.mainFrom - e) % N + N) % N < LONG_FORK);
-    for (const metres of def.tunnels?.long ?? []) {
-      if (placed >= want) break;
-      for (const shrink of [1, 0.85, 0.7]) {
+    // (2026-12-19) `TrackDef.tunnels.at`: the place a long tunnel belongs at (the lap fraction of its middle) – looked for within 2 % of
+    // the lap around it, then 6 %, then anywhere; bends cost nothing there (the designer wants the hairpin inside the rock). Without a
+    // place the tunnel takes the straightest walled stretch of the lap – on a mountain track that was the start straight.
+    (def.tunnels?.long ?? []).forEach((metres, li) => {
+      if (placed >= want) return;
+      const at = def.tunnels?.at?.[li], mid = at === undefined ? -1 : Math.round(at * N);
+      for (const near of at === undefined ? [1] : [0.02, 0.06, 1]) for (const shrink of [1, 0.85, 0.7]) {
         const len = Math.round(metres * shrink / DS); let best = -1, bs = -1e9;
         for (let i = 40; i < N - len - 60; i += 6) {
+          if (near < 1 && idxDist(i + len / 2, mid) > near * N) continue;
           if (!clearRun(i, len, 14) || !awayFromGrid(i, len) || clash(i, len, 130) || forkBehind(i + len)) continue;
           let walls = 0, curv = 0; for (let k = 0; k <= len; k += 4) { const q = W(i + k); if (q.hL > 0 && q.hR > 0) walls++; curv += Math.abs(q.curv); }
-          const sc = walls / (len / 4) - curv / (len / 4) * 60 + rt() * 0.3; if (sc > bs) { bs = sc; best = i; }
+          // (with a place: the stretch nearest to it, a wall on both sides still counts)
+          const sc = near < 1 ? walls / (len / 4) * 0.2 - idxDist(i + len / 2, mid) / (near * N) : walls / (len / 4) - curv / (len / 4) * 60 + rt() * 0.3;
+          if (sc > bs) { bs = sc; best = i; }
         }
         if (best < 0) continue;
-        tunTaken.push({ i: best, len }); roofRun(best, len, stdRoof, 1); placed++; break;
+        tunTaken.push({ i: best, len }); roofRun(best, len, stdRoof, 1); placed++; return;
       }
-    }
+    });
     const cands: { i: number; len: number; score: number }[] = [];
     for (let i = 40; i < N - 440; i += 12) {
       const len = 130 + Math.floor(rt() * 145);

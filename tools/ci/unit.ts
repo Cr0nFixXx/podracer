@@ -4402,6 +4402,46 @@ test('tunnels: a long tunnel (TrackDef.tunnels.long) does not end within 90 samp
   ok(n > 0, 'no long tunnel on a track with TrackDef.tunnels.long');
 });
 
+// 2026-12-19 – TrackDef.tunnels.at: the designer says where a long tunnel belongs (the east hairpin of the Prismen-Ring lies inside the
+// rock). Without the entry the builder takes the straightest walled stretch of the lap – on a mountain track that is the start straight.
+test('tunnels: a long tunnel with a wanted place (TrackDef.tunnels.at – the lap fraction of its middle) is built there, its middle within 2 % of the lap – on a stretch that has no tunnel without the entry; a track that names places gets every one of its long tunnels within 6 % of the lap', () => {
+  const runsOf = (T: Sample[]) => { const out: [number, number][] = []; for (let i = 0; i < T.length; i++) { if (!(T[i].roof > 0 && T[i].tun === 1)) continue; let e = i; while (e + 1 < T.length && T[e + 1].roof > 0 && T[e + 1].tun === 1) e++; out.push([i, e]); i = e; } return out; };
+  // (a track with one long tunnel of 400 m: built without a place, then with a place on a stretch that stayed free – the first of the
+  // rebuilt tracks that has 520 m of plain road 340 m away from every tunnel, cave and crossing)
+  const WANT = 400, len = WANT / DS, quiet = console.warn;
+  const plain = (q: Sample) => !(q.roof > 0 || q.gap || q.ramp > 0 || q.zeroG || q.bridge || q.underpass || q.openL || q.openR || q.link >= 0 || q.land || q.lake || q.hw > 34);
+  let done = false;
+  for (const def of TRACKS.filter(t => t.tunnels && t.type === 'circuit')) {
+    console.warn = () => {}; const base = buildTrack({ ...def, tunnels: { n: def.tunnels!.n, long: [WANT] } }), S = base.main.samples, N = S.length; console.warn = quiet;
+    const forks = base.paths.filter(p => p.alt).map(p => p.mainFrom);
+    let at = -1;
+    for (let i = 400; i < N - len - 400 && at < 0; i += 10) {
+      if (forks.some(f => f - (i + len) >= -20 && f - (i + len) < 120)) continue;
+      let free = true; for (let k = -30; k <= len + 30 && free; k++) free = plain(S[i + k]);
+      for (let k = -170; k <= len + 170 && free; k++) free = !(S[i + k].roof > 0 || S[i + k].bridge || S[i + k].underpass); // (tunnels, caves and crossings keep 260 m and more between them)
+      if (free) at = (i + len / 2) / N;
+    }
+    if (at < 0) continue;
+    done = true;
+    console.warn = () => {}; const S1 = buildTrack({ ...def, tunnels: { n: def.tunnels!.n, long: [WANT], at: [at] } }).main.samples; console.warn = quiet;
+    const hit0 = runsOf(S1).find(([a, b]) => idxGap(N, (a + b) / 2, at * N) <= 0.02 * N);
+    ok(!!hit0, `${def.id}: no tunnel around ${at.toFixed(3)} of the lap, where a long one is wanted (tunnels: ${runsOf(S1).map(([a, b]) => `${a}–${b}`).join(', ')}; without the entry: ${runsOf(S).map(([a, b]) => `${a}–${b}`).join(', ')})`);
+    if (hit0) ok((hit0[1] - hit0[0]) * DS >= WANT * 0.68, `${def.id}: the tunnel wanted at ${at.toFixed(3)} is ${(hit0[1] - hit0[0]) * DS} m long, wanted ${WANT} m`);
+    if (process.env.DEBUG && hit0) console.log(`   ${def.id.padEnd(11)} a long tunnel of ${WANT} m wanted at ${at.toFixed(3)}: ${hit0[0]}–${hit0[1]} (without the entry: ${runsOf(S).map(([a, b]) => `${a}–${b}`).join(', ')})`);
+    break;
+  }
+  ok(done, 'no track with 520 m of plain road for a long tunnel, 340 m away from every tunnel, cave and crossing');
+  for (const d of TRACKS.filter(t => t.tunnels?.at?.length)) {
+    const T = trackOf(d.id).main.samples, n = T.length, runs: [number, number][] = [];
+    for (let i = 0; i < n; i++) { if (!(T[i].roof > 0 && T[i].tun === 1)) continue; let e = i; while (e + 1 < n && T[e + 1].roof > 0 && T[e + 1].tun === 1) e++; runs.push([i, e]); i = e; }
+    d.tunnels!.at!.forEach((w, k) => {
+      const want = d.tunnels!.long![k], hit = runs.find(([a, b]) => idxGap(n, (a + b) / 2, w * n) <= 0.06 * n && (b - a) * DS >= want * 0.68);
+      ok(!!hit, `${d.id}: no tunnel of ${want} m near ${w} of the lap (tunnels: ${runs.map(([a, b]) => `${a}–${b}`).join(', ')})`);
+      if (process.env.DEBUG && hit) console.log(`   ${d.id.padEnd(11)} long tunnel ${hit[0]}–${hit[1]} (${(hit[1] - hit[0]) * DS} m) · wanted ${want} m at ${w}`);
+    });
+  }
+});
+
 test('level: in a range of TrackDef.level the main road keeps the height of its control points – the hills of the builder are off (the heights there span 3 m less than without the entry, and no 40 m of it are steeper than 8 % away from a crossing, a ramp and an Abwurf); 300 samples outside the ranges the road is the same', () => {
   let n = 0;
   for (const def of TRACKS.filter(t => t.level?.length)) {

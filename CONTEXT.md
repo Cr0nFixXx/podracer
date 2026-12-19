@@ -102,7 +102,7 @@ A side tube that leaves a cave and joins it again further on.
 _Avoid_: Nebenstrecke, Seitenstollen
 
 **Weitsprung**:
-A jump over a gap wider than 90 m from a long, high ramp (Kronendach-Ring and Methan-Derby: 116 m, Malastare-100-Sprint: 114 m). A pod clears it at full speed; one that arrives too slow (80 m/s) hits the cliff on the far side and comes back behind the gap.
+A jump over a gap wider than 90 m from a long, high ramp (Kronendach-Ring and Methan-Derby: 116 m, Malastare-100-Sprint, Prismen-Ring and Kristallschlucht-Sprint: 114 m). A pod clears it at full speed; one that arrives too slow (80 m/s) hits the cliff on the far side and comes back behind the gap.
 _Avoid_: Sprung alone (that is any ramp jump), Mega-Sprung, Boost-Sprung
 
 **Abwurf**:
@@ -120,6 +120,17 @@ _Avoid_: Kaverne alone (the Erzkaverne is on Oovo IV)
 **Raffineriebrücke**, **Förderstollen**, **Sumpfklamm**:
 The three Nebenstrecken of the Malastare-100-Sprint (2026-12-12): a Hochbahn across the east loop and over the S of lane 3, a Stollen that snakes through the middle of the braid between lane 1 and lane 3 (2.46 km – the longest Nebenstrecke of the game), a Seitenschlucht out of the straight before the swamp hairpin and down the inside of it.
 _Avoid_: Raffinerie alone (the refinery is the theme, not a site)
+
+**Splitterklamm**, **Gratbahn**, **Prismenstollen**:
+The three Nebenstrecken of the Prismen-Ring (2026-12-19): a Seitenschlucht across the south-west hook, a Hochbahn across the west turn that ends on the third leg, a Stollen that bypasses the ridge (Weitsprung and ridge tunnel). Its cave is the **Kristalldom** in the summit loop (six chambers, one Höhlenabzweig).
+
+**Kehrenklamm**, **Kristallstollen**, **Schluchtbahn**:
+The three Nebenstrecken of the Kristallschlucht-Sprint (2026-12-19): a Seitenschlucht from the second hairpin to the swan-neck straight, a Stollen across the swan neck, a Hochbahn from the bottom of the sack over the way home and past the Abwurf. Its cave is the **Wendelhöhle** – a Wendel of 316 m radius that winds down 38 m and leaves under its own entry (five chambers, two Höhlenabzweige).
+_Avoid_: Nordklamm (the name on the design sheet; that is the Methan-Derby's), Spiralhöhle
+
+**Kehrtunnel**:
+A long tunnel round a hairpin inside the rock, set with a wanted place (`TrackDef.tunnels.at`, 2026-12-19): the east hairpin of the Prismen-Ring (476 m) and the dent of the swan neck on the Kristallschlucht-Sprint (520 m).
+_Avoid_: Kehre alone (that is the hairpin itself)
 
 **Halde**:
 The ridge of rock that covers a Stollen or the Erzkaverne on Oovo IV from outside – the moon has no mountain over its caves.
@@ -246,11 +257,11 @@ A beacon beside the open main road of Aquilaris, about every 120 m, sides altern
 _Avoid_: Bake alone (the beacons on the road border), Leuchtturm, Schneestange
 
 **Prismen-Ring**:
-The circuit of the Kristallschluchten (`prism`, added 2026-12-11): the six-sided cross-section of a rock crystal, driven counter-clockwise, with a Wendel at its east and its west corner.
+The circuit of the Kristallschluchten (`prism`, added 2026-12-11; redrawn 2026-12-19): a mountain of crystal – three legs up, each a storey higher, the summit loop through the Kristalldom, the Weitsprung on the ridge and the plunge under all three legs. Until 2026-12-19 it was the six-sided cross-section of a rock crystal with a Wendel at its east and its west corner.
 _Avoid_: Prisma alone, Kristall-Ring, Hexagon
 
 **Wendel**:
-A stretch where the main road winds round in a helix – a full turn or more – and passes over or under itself (Prismen-Ring: 420° to the left on a tightening radius, 46 m up or down)._Avoid_: Helix (in UI text), Spirale, Schleife (that is any loop of a track)
+A stretch where the main road winds round in a helix – a full turn or more – and passes over or under itself (the Prismen-Ring of 2026-12-11: 420° to the left on a tightening radius, 46 m up or down; the Kristallschlucht-Sprint since 2026-12-19: a Wendel of 316 m radius inside the Wendelhöhle, it winds down 38 m and leaves under its own entry)._Avoid_: Helix (in UI text), Spirale, Schleife (that is any loop of a track)
 
 **Schürferlager**:
 The camp of crystal prospectors beside the open main road of the Kristallschluchten – the Rennlager of that world: a Bohrturm, one or two Wohnkapseln, Kristallkisten, a bowl of embers, drums and crates, masts of pale steel with lime, white, teal, copper and graphite pennants.
