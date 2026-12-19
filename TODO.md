@@ -138,7 +138,10 @@ Protokoll: [2026-12-12 Online](docs/verlauf/2026-12-12-online.md) (dort „Nicht
 - [ ] **Später beitreten und Wiederverbinden** (V1: ein Raum ist während des Rennens gesperrt; wer die Verbindung verliert, ist raus). **Splitscreen im Online-Rennen** (V1: ein Spieler je Rechner). **Schutz gegen Schummeln** (V1: jeder Rechner meldet seinen Pod selbst). Mehr als 4 Spieler ist nicht geplant.
 
 ## 14. Sechs Strecken neu (2026-12-12, Zweig `strecken-neu`) – was offen ist
-Protokoll: [2026-12-12 Strecken neu](docs/verlauf/2026-12-12-strecken-neu.md). Entwurf: `.strecken/entwurf/strecken-entwurf.html`, Skizzen `tools/ci/out/entwurf-2026-12-12/v6.json` (beides außerhalb von Git). Fertig: Kronendach-Ring (`e99ee1f`), Malastare (Methan-Derby, Malastare-100-Sprint).
+Protokoll: [2026-12-12 Strecken neu](docs/verlauf/2026-12-12-strecken-neu.md). Entwurf: `.strecken/entwurf/strecken-entwurf.html`, Skizzen `tools/ci/out/entwurf-2026-12-12/v6.json` (beides außerhalb von Git). Fertig: Kronendach-Ring (`e99ee1f`), Malastare (Methan-Derby, Malastare-100-Sprint; `4af83b6`). Am 2026-12-19 `origin/dev` eingemergt (`a4d41d1`); vor jedem weiteren Welt-Commit erneut einmergen (`docs/regeln/git-sandbox.md`).
+
+**Nach dem Merge mit `dev` (2026-12-19)**
+- [ ] Die drei neu gebauten Strecken (Kronendach-Ring, Methan-Derby, Malastare-100-Sprint) im Browser mit dem `dev`-Look ansehen: Kurventafeln, Fahrbahnrelief, Flugverkehr an Sprüngen, Abwürfen und Gabelungen
 
 **Noch zu bauen** (je Welt ein Commit, in dieser Reihenfolge)
 - [ ] **Kristallschluchten:** Prismen-Ring (als Nächstes; Rohling `tools/ci/out/bau/prism.py` – nur die Punkte des Entwurfs, noch keine Höhen; Rohmessung N = 7313, 14,59 km, 4 Kreuzungen), dann Kristallschlucht-Sprint

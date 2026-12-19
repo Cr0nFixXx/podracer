@@ -24,7 +24,7 @@ Freigabe des Entwurfs: „Ja, umsetzen" – dazu der Wunsch nach einem eigenen Z
 | Welt | Strecken | Stand |
 |---|---|---|
 | Dschungelmond | Kronendach-Ring | **fertig** (Commit `e99ee1f`; Abschnitt unten) – mit den neuen Bausteinen des Builders |
-| Malastare | Methan-Derby, Malastare-100-Sprint | **fertig** (Commit folgt nach diesem Doku-Stand; Abschnitt unten) – dazu `TrackDef.level`, `TrackDef.open`, `LONG_FORK` |
+| Malastare | Methan-Derby, Malastare-100-Sprint | **fertig** (Commit `4af83b6`; Abschnitt unten) – dazu `TrackDef.level`, `TrackDef.open`, `LONG_FORK` |
 | Kristallschluchten | Prismen-Ring, Kristallschlucht-Sprint | offen – als Nächstes, zuerst der Prismen-Ring (Rohling `tools/ci/out/bau/prism.py`) |
 | Aquilaris | Hufeisenriff-Sprint | offen – braucht eine lange Seeröhre der Hauptstrecke mit Glaskuppel; die Unterstützung im Builder ist noch zu schreiben |
 | – | Abschluss | offen – Schlussdurchgang über alle sechs |
@@ -163,15 +163,40 @@ Neu gezeichnet als verschlungenes Knäuel ohne Figur: vom Start im Westen um den
 - Methan-Derby: Pod 7 streift in der Nordklamm einmal die Wand.
 - Dreiecke und Draw Calls des Bausatzes `refinery` auf beiden Strecken nicht gemessen.
 
+## Merge mit `dev` (2026-12-19)
+Nutzer, 2026-12-19: „ich habe bereits parallel weiter am projekt gearbeitet. aktueller stand liegt im online branch `dev`. achte darauf das die überarbeiteten strecken später in diese branch gemerget werden können. überprüf erst die neuen änderungen/commits und passe dann deinen aktuellen task an." Dazu: den Ordner `.skills` ignorieren.
+
+1. **Was `dev` brachte:** `origin/dev` = `07c4fa6`, rund 170 Commits seit der gemeinsamen Basis `d2cca52` (164 Dateien, +12 448 / −1 617 Zeilen): 22 Racer statt 14, Arena-Grafik, Fahrgefühl (`boostSpool`, `hoverPulse`, `rebound`), Rennfeld, Kurventafeln (`turnGuides.ts`), Fahrbahnrelief (`roadBed.ts`), Flugrouten, Gefängnisblöcke und Asteroiden auf Oovo IV, Vulkanwelt. Berichte auf `dev`: `docs/verlauf/2026-12-13-arena.md` … `2026-12-19-vulkanwelt-oovo.md`.
+2. **An den Strecken wenig:** `data.ts` – Piloten, Pods, zwei Beschreibungen der Oovo-IV-Strecken; `trackBuilder.ts` – nur die Schwerelos-Brocken (`ASTEROID_SHAPES`, `zgRockAt`). Die 17 Strecken behalten IDs und Abzweige. Route-Zeiten misst `dev` mit `routeRacer` (`tools/ci/roster.ts`); der Referenz-Racer je Strecke ist der der alten 14er-Rotation.
+3. **Merge:** erst `4af83b6` (Malastare), dann `git merge --no-ff origin/dev` → `a4d41d1`. Vier Konflikte, von Hand gelöst, beide Seiten behalten: `HANDOFF.md` (laufender Auftrag zuerst, Verlauf nach Datum), `docs/verlauf/README.md` (nach Datum), `docs/regeln/umwelt.md` (drei Lichter-Regeln von `dev` + die Irrlicht-Regel dieses Zweigs), `tools/ci/unit.ts` (zwei Import-Zeilen vereinigt). Alles andere, auch `data.ts`, `trackBuilder.ts`, `physics.ts`, `terrain.ts`, hat git allein zusammengeführt. `npm install` holte `@fontsource-variable/orbitron` und `@fontsource/rajdhani`; `package.json` / `package-lock.json` unverändert von `dev`.
+4. **Vorgehen ab jetzt:** vor jedem Commit einer fertigen Welt `git fetch origin`, `git log HEAD..origin/dev` ansehen, `origin/dev` einmergen (kein Rebase, kein Push), danach voller Check. Prismen-Ring, Kristallschlucht-Sprint und Hufeisenriff-Sprint entstehen auf dem `dev`-Stand. `.skills/` und `STATE.md` gehören zur parallelen Arbeit des Nutzers und bleiben unangetastet (Regel: `docs/regeln/git-sandbox.md`).
+
+### Geprüft (gemergter Stand)
+- `npm run check` grün: Typecheck, „All 354 unit checks passed." (347 von `dev` + 7 dieses Zweigs), Pod-Audit „All pods passed the audit …" (22 Racer), Simulation „All tracks passed." (17 Strecken), `check:net` „Net check passed (…; HTTP 200)".
+- `npm run build` → `dist/index.html` 26 177,69 kB (gzip 18 632,86 kB); `npm run build:web` ohne Fehler.
+- Simulation:
+  - `canopy     deaths 0 · avgSpeed 111 m/s · slowest 103 m/s · airMax 1.2 s · rolls 0 · slides 165 · smashed 0/7 · tunnels 5×/2250m · ok`
+  - `methane    deaths 0 · avgSpeed 122 m/s · slowest 108 m/s · airMax 1.1 s · rolls 42 · slides 262 · smashed 0/6 · tunnels 6×/2620m · ok`
+  - `malastare  deaths 0 · avgSpeed 120 m/s · slowest 111 m/s · airMax 1.2 s · rolls 0 · slides 151 · smashed 0/5 · tunnels 6×/2010m · ok`
+- Zeitgewinn der Nebenstrecken (`tools/ci/routes.ts`, Referenz-Racer + Versatz 0 / 3 / 7), alle im Fenster 1–6 s; Versatz 7 trifft auf dem Sprint seit `dev` einen neuen Racer (vesper):
+  - Kronendach-Ring (aurora / bomquad / teemo): Kronenpfad +4,4 / +2,3 / +3,6 s · Wurzelstollen +2,1 / +1,7 / +2,1 s · Farnklamm +4,1 / +5,5 / +4,4 s
+  - Methan-Derby (rattis / elana / manta): Pipeline-Trasse +3,1 / +3,1 / +3,1 s · Nordklamm +3,1 / +3,0 / +3,0 s · Pumpstollen +2,8 / +3,2 / +2,4 s
+  - Malastare-100-Sprint (cyclone / volt / vesper): Raffineriebrücke +2,1 / +2,0 / +2,0 s · Förderstollen +4,0 / +3,9 / +4,8 s · Sumpfklamm +2,5 / +2,3 / +2,3 s
+
+### Nicht geprüft
+- Die drei fertigen Strecken im Browser mit dem neuen Look von `dev` (Kurventafeln, Fahrbahnrelief, Flugverkehr an Sprüngen, Abwürfen und Gabelungen) – offen (`TODO.md` Abschnitt 14).
+
 ## Gelernte Regeln (eingetragen mit Datum 2026-12-12)
 - `docs/regeln/strecken.md`: eigener Umriss ohne Figur, der Name ist keine Vorlage (ersetzt die Form-Tabelle vom 2026-12-08/11) · gerade Stücke einer Catmull-Rom-Spline · enge Ecken von Hand · Nebenstrecken technisch · eine Hochbahn aus dem Planer liegt auf Geländehöhe · keine Gabelung in den ersten 300 Samples · Abwurf, Weitsprung, eigene Höhle und Tunnel als Bausteine · Knick-Regel auch für eigene Höhlen.
 - `docs/regeln/physik-steuerung.md`: Klippen-Regel.
 - `docs/regeln/tests.md`: die neuen Unit-Prüfungen (276), Steilhang-Regel auf welligem Grund, `altplan rmax=`, `?nophoto` zeigt falsche rot-weiße Streifen.
 - **Mit Malastare** – `docs/regeln/strecken.md`: `TrackDef.level` (die Hügel kommen zwischen zwei gedämpften Zonen zurück) · `TrackDef.open` und wo die offenen Flächen liegen · eine Gabelung braucht eine echte Gerade (vier Kontrollpunkte) · Abstand der Mündungen (≈ 58 m, Wegführen mit ≥ 25–35°) · wo eine Gabel nicht liegt · lange Stollen mit `sine()` · ein Set Piece auf dem umfahrenen Stück ändert den Gewinn · lange Tunnel und `LONG_FORK` · Weitsprung mit 5 m Abstand (114–116 m) · nach jeder Längenänderung alles neu messen · Steckbriefe der beiden Strecken. `docs/regeln/umwelt.md` und `strecken.md` → Worlds → Malastare: Irrlichter nur über einem See-Sample (`WISP_NEAR`). `docs/regeln/tests.md`: 280 Unit-Prüfungen, `level:`, `open:`, `tunnels:`.
+- **Mit dem Merge (2026-12-19)** – `docs/regeln/git-sandbox.md`: `origin/dev` ist der Integrationszweig, vor jedem Commit einer fertigen Welt einmergen. `docs/regeln/tests.md`: 354 Unit-Prüfungen nach dem Merge.
 
 ## Erledigt (aus `TODO.md`)
 Nichts vollständig. Der Punkt „Sprünge auf den sechs Schlucht-Strecken" (Abschnitt 9) bleibt offen: die Bausteine gibt es jetzt; von den sechs Schlucht-Strecken hat sie bisher nur der Malastare-100-Sprint (Weitsprung 114 m, Abwurf 14 m), der Kristallschlucht-Sprint folgt. Aus Abschnitt 11 gestrichen, weil die Strecken, die sie beschrieben, ersetzt sind: die 16 rechten Winkel des Methan-Derbys (R = 234 m) und seine 587 Rutscher, die Hochbahn des Methan-Derbys für Pod 7 (+1,9 s), der 45-s-Lauf mit Seitenschlucht des Methan-Derbys und Stollen des Malastare-Sprints.
 
 ## Git
 - Commit `e99ee1f` „Kronendach-Ring …" auf `strecken-neu`, danach `git gc --prune=now`; nicht gepusht. Prüfen: `git log --oneline multiplayer..strecken-neu`.
-- Commit „Malastare …" (Methan-Derby, Malastare-100-Sprint, `TrackDef.level`, `TrackDef.open`, `LONG_FORK`, Irrlichter) auf `strecken-neu` – Commit folgt nach diesem Doku-Stand, danach `git gc --prune=now`; nicht gepusht.
+- Commit `4af83b6` „Malastare …" (Methan-Derby, Malastare-100-Sprint, `TrackDef.level`, `TrackDef.open`, `LONG_FORK`, Irrlichter) auf `strecken-neu`, danach `git gc --prune=now`; nicht gepusht.
+- Merge-Commit `a4d41d1` (2026-12-19): `origin/dev` (`07c4fa6`) in `strecken-neu` (Abschnitt „Merge mit `dev`"). Stand: `strecken-neu` = `origin/dev` + 3 Commits (`e99ee1f`, `4af83b6`, `a4d41d1`), 0 hinter `origin/dev` → der spätere Merge nach `dev` ist ein Fast-Forward, solange `dev` sich nicht bewegt. **Nicht gepusht**; ob und wann nach `dev` gemergt / gepusht wird, entscheidet der Nutzer. Prüfen: `git log --oneline origin/dev..strecken-neu`.
