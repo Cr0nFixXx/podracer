@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a279d0-a348-7f10-b551-298310457dbd_Codex-07`
 
-**Last Successful Commit:** `7104a28f5156dae5910c83bc839aadc3df450f2e`
+**Last Successful Commit:** `391c6d9fb1eaf568c1b18d822c862f4b34bdb4cf`
 
 **Remote:** `origin`
 
@@ -38,7 +38,7 @@ Part of the Skill: arena-wa-state
    - [x] *2D: Improve exhaust visibility, fine sparks and heat refraction*
 3. [ ] *Part 3: Worlds and tracks*
    - [x] *3A: Refine foliage silhouettes and restore visible multi-level traffic*
-   - [ ] *3B: Build a drive-through Oovo prison complex*
+   - [x] *3B: Build a drive-through Oovo prison complex*
    - [ ] *3C: Increase track relief, parallax and non-colliding scree*
    - [ ] *3D: Sculpt, texture and enlarge the moving zero-G asteroids*
 4. [ ] *Part 4: Release validation*
@@ -50,13 +50,13 @@ Part of the Skill: arena-wa-state
 
 **Step:** 3B
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-Build drive-through Oovo IV cell wings, prison gates, control decks and a secure yard on both courses.
+Verify passage through Blocks 07 and 12. Restored baseline: 342 units, 22 racer audits, 17 tracks, relay HTTP 200. Two campus and fourteen existing focused checks passed. Block 07 spans 432 m; Block 12 spans 264 m. Gate, five cell tiers, high control drums, service bridges, open yard and lamps rendered on the main loop (WebGL2) and sprint (WebGPU), zero shader errors.
 
 ### NEXT STEP
 
-Check the two detention runs and their ceilings, then inspect the gate, inner wings and yard in Chromium.
+3C: Give the unprotected racing strips stronger multi-scale relief, directional aggregate parallax and more non-colliding rock fragments.
 
 ### LAST CHANGES
 
@@ -75,6 +75,7 @@ Check the two detention runs and their ceilings, then inspect the gate, inner wi
 
 #### COMPLETED STEPS
 
+- 3B (`391c6d9`): Restored baseline: 342 units, 22 racer audits, 17 tracks, relay HTTP 200. Two campus and fourteen existing focused checks passed. Block 07 spans 432 m; Block 12 spans 264 m. Gate, five cell tiers, high control drums, service bridges, open yard and lamps rendered on the main loop (WebGL2) and sprint (WebGPU), zero shader errors.
 - 3A (`7104a28`): Replaced solid foliage balls and restored tiered traffic. TypeScript, 342 units including three grove and four flight checks, 22 audits, all 17 courses, relay HTTP 200 and WebGL2 rainforest views passed. Seven transport craft in this reduced scene.
 - 2D (`c214730`): Verify stronger compact jets, fine metallic streaks and finite-axis heat refraction. Two afterburner and two exhaust tests, TypeScript, harness, WebGL2 Boonta and WebGPU Magma night with two shadow cascades passed. Four active, bounded haze axes measured on Quadra. No global bloom increase.
 - 2C (`ff1286a`): Retain sheared real components and deform 432 structural nodes per chassis. Seven structure and eleven part tests, types, harness and WebGL2 passed. Eight Aurora fragments launched and remained on Boonta after 10 seconds. Cap 96; debris on liquid or in voids is not kept.
@@ -87,7 +88,7 @@ Check the two detention runs and their ceilings, then inspect the gate, inner wi
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-19 13:41 | 3B | `THIS` | TypeScript, detention, lunar, prison, intro and overhead checks, harness and both Oovo drives | PENDING | Run after confirming the published SHA. |
+| 2026-12-19 13:46 | 3B | `391c6d9fb1eaf568c1b18d822c862f4b34bdb4cf` | TypeScript, detention, lunar, prison, intro, overhead, harness and Chromium | PASS | Restored baseline: 342 units, 22 racer audits, 17 tracks, relay HTTP 200. Two campus and fourteen existing focused checks passed. Block 07 spans 432 m; Block 12 spans 264 m. Gate, five cell tiers, high control drums, service bridges, open yard and lamps rendered on the main loop (WebGL2) and sprint (WebGPU), zero shader errors. |
 | 2026-12-19 13:33 | 3A | `7104a28f5156dae5910c83bc839aadc3df450f2e` | Run canopy and aircraft tests, TypeScript, and a rainforest race view | PASS | Replaced solid foliage balls and restored tiered traffic. TypeScript, 342 units including three grove and four flight checks, 22 audits, all 17 courses, relay HTTP 200 and WebGL2 rainforest views passed. Seven transport craft in this reduced scene. |
 | 2026-12-19 03:22 | 2D | `c214730e72479c17bffe9081b5665b820bfdbfc6` | Test afterburner and exhaust, compile shaders and compare boost in both backends | PASS | Two afterburner and two exhaust tests, TypeScript, harness, WebGL2 Boonta and WebGPU Magma night with two shadow cascades passed. Four active, bounded haze axes measured on Quadra. No global bloom increase. |
 | 2026-12-19 03:18 | 2C | `ff1286a522f6efa8341c44f63e69110e7e0e63db` | Run structure and parts regressions, TypeScript, and a fresh harness build | PASS | Seven structure and eleven part tests, types, harness and WebGL2 passed. Eight Aurora fragments launched and remained on Boonta after 10 seconds. Cap 96; debris on liquid or in voids is not kept. |
@@ -113,7 +114,8 @@ Check the two detention runs and their ceilings, then inspect the gate, inner wi
 
 ## COMMITS
 
-- **`THIS`:** 3B: Build drive-through Oovo IV cell wings, prison gates, control decks and a secure yard on both courses
+- **`THIS`:** 3B receipt: Verify passage through Blocks 07 and 12
+- **`391c6d9`:** 3B: Build drive-through Oovo IV cell wings, prison gates, control decks and a secure yard on both courses
 - **`d448f2c`:** 3A receipt: Replaced solid foliage balls and restored tiered traffic. TypeScript, 342 units including three grove and four flight checks, 22 audits, all 17 courses, relay HTTP 200 and WebGL2 rainforest views passed. Seven transport craft in this reduced scene.
 - **`7104a28`:** 3A: Replace tree and shrub balls with leaf fans and repopulate fixed trade lanes on every world
 - **`892d2f0`:** 2D receipt: Verify stronger compact jets, fine metallic streaks and finite-axis heat refraction
