@@ -36,6 +36,11 @@ to the target repository. No particular language, build tool or forge is assumed
 > Resume with arena-wa-state. Use the verified session branch `release-2_codex-07`.
 > Reconcile the remote state and continue the first unfinished step.
 
+Start with the [state template](STATE.example.md) for a **new** task or the
+[recovery procedure](references/operations.md#recover) for an **existing** one.
+If both a local and remote state exist, compare them before incrementing the
+session number. An older local copy is not a reason to start over.
+
 If the user wants automatic completion, agree on a merge policy up front, for
 example: "Merge the reviewed head into release-2 once required checks and
 approvals pass." A request to *write* or *explain* this skill is not itself
@@ -52,8 +57,9 @@ permission to publish or merge an unrelated project.
    Do not overwrite unrelated work. A missing `.git` is not an empty project.
 3. For a new task, fetch the given base and pin its full commit ID. Start a
    clean, unique branch named `%GIVEN-BASE%_%LLMNAME/ID%`, for example
-   `release-2_codex-07`, unless an explicit name or repository rule overrides
-   it. Never work directly on the base. For a continuation reuse the verified
+   `release-2_codex-07`, unless an explicit name or repository rule overrides it.
+   Replace `%LLMNAME/ID%` as one field with a stable, branch-safe agent identifier.
+   Never work directly on the base. For a continuation reuse the verified
    branch, not whichever branch happens to be checked out.
 4. For a new task copy [STATE.example.md](STATE.example.md) to the repository
    root as `STATE.md`. Change the title to `# STATE.md`, replace every `%...%`
@@ -140,6 +146,10 @@ receipts for receipts**. If checks are still running, `PENDING_CHECKS` is the
 safe restart point. If the same fix fails repeatedly, reassess the cause and
 checkpoint the blocker rather than continuing blind retries.
 
+For a short handoff, report `step ID | status | remote SHA | last passing SHA | next action`.
+Flag a local-only commit explicitly. If a reset happened after the push but
+before the receipt, rerun the pending checks rather than repeating the work.
+
 ## Finish the task
 
 1. Reconcile every requested item with the checklist. Run all applicable tests,
@@ -172,6 +182,6 @@ state, branch and history. It never commits, pushes, merges or runs commands fro
 `STATE.md`. It cannot prove tests passed. Without Python, follow the same
 checks manually using [operations.md](references/operations.md).
 
-To rehearse the workflow, run `python3 .skills/arena-wa-state/scripts/selftest.py`
+To [rehearse the workflow](scripts/selftest.py), run `python3 .skills/arena-wa-state/scripts/selftest.py`
 from a repository containing this package. It uses an isolated local bare remote
 and temporary clones, not the project's branches, credentials or network.

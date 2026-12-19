@@ -40,20 +40,21 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2A
+**Step:** 2B
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
 
-Both builds and the full project suite passed on the published revision. The working tree remained clean and the remote tip was rechecked after the tests.
+Clarified installation outside this repository, the branch identity placeholder, safe initialization and short recovery handoffs. Test the package outside the project.
 
 ### NEXT STEP
 
-2B: Copy the package to an independent location and check the template, commands, references and offline rehearsal there.
+Copy only the five skill files into a new location and check the specification, template outline, shell examples, links and self-test.
 
 ### LAST CHANGES
 
 #### FILES
 
+- **`.skills/arena-wa-state/SKILL.md`** and **`references/operations.md`** (2B): New-task and resume paths, safe template copy and portable rehearsal instructions.
 - **`STATE.md`** (2A): Record release scope and pending commands before testing.
 - **`.skills/arena-wa-state/scripts/checkpoint.py`** (1B fix): Check remote identity, child IDs, current step and evidence before publishing.
 - **`.skills/arena-wa-state/SKILL.md`**, **`references/operations.md`** (1B fix): Explain activation, status transitions, remote preflight and the PR body.
@@ -73,6 +74,7 @@ Both builds and the full project suite passed on the published revision. The wor
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-19 00:20 | 2B | `THIS` | Validate a detached package copy | PENDING | Verify links, outline, shell syntax, Agent Skills format and Git rehearsal. |
 | 2026-12-19 00:18 | 2A | `cbd69b0247db94af0c05b0fb6a9645c5c0f43802` | `npm run build:web`, `npm run build`, `npm run check` | PASS | Both builds, TypeScript, 336 unit checks, 22 racers, 17 tracks and relay HTTP 200. No ref changes. |
 | 2026-12-19 00:13 | 1B | `031feca1c9d2062ba63b17ed0da30bb7db12bdad` | `python3 .skills/arena-wa-state/scripts/selftest.py` and `skills-ref validate` | PASS | All three scenarios passed including the three formerly failing inputs. Valid skill. |
 | 2026-12-19 00:10 | 1B | `a1963349c5525022418be1cfbab0ea21f7ec0297` | `python3 .skills/arena-wa-state/scripts/selftest.py` | FAIL | Guard accepted a pending row for the wrong step, duplicate IDs and a different remote. |
@@ -86,7 +88,8 @@ Both builds and the full project suite passed on the published revision. The wor
 
 ## COMMITS
 
-- **`THIS`:** 2A receipt: Record the full test and build results.
+- **`THIS`:** 2B: Clarify safe initialization and portable use across sessions.
+- **`5038083`:** 2A receipt: Record the full test and build results.
 - **`cbd69b0`:** 2A: Pin the repository-wide validation revision.
 - **`f65ae7f`:** 1B receipt: Confirm the isolated recovery and correction loop.
 - **`031feca`:** 1B fix: Require consistent IDs, results and approved remote.

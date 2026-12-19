@@ -51,15 +51,30 @@ authentication failure is **not** evidence that the branch is free.
 | New task, no local or remote session ref, no old PR | `git switch --no-track -c "$session" "$base_sha"`. Preserve this original base SHA in the state. If there is a name collision, choose a new unique ID rather than reusing someone else's work. |
 | Session exists on the server | Fetch that exact ref like the base above. Inspect `git show "refs/remotes/$remote/$session:STATE.md"`. Confirm task, owner, original base and commit ancestry. If not local use `git switch --track -c "$session" "$remote/$session"`. If local, switch only with clean or isolated work. |
 | Both sides exist | `git rev-list --left-right --count "HEAD...$remote/$session"` on the confirmed branch. `0 0`: aligned. `0 N`: fast-forward only with `git merge --ff-only "$remote/$session"`. `N 0`: review any unpushed steps before publishing them. `N M`: preserve both histories and resolve explicitly. Never use force or a hard reset. |
-| No Git metadata or local changes present | Keep the original workspace. Clone into a separate empty directory or create a separate worktree; compare tracked and untracked files. Do not initialize over a restored snapshot, discard user edits, silently stash or stage everything. |
+| Missing Git metadata or a dirty workspace | Keep the original workspace. Clone into a separate empty directory or create a separate worktree; compare tracked and untracked files. Do not initialize over a restored snapshot, discard user edits, silently stash or stage everything. |
 | Prior PR merged or session branch missing | Confirm the host's merge status and resulting commit, including squash/rebase cases. For new work start a new branch from the intended updated base. If work disappeared without a merge, locate the last verified SHA and ask before recreating the branch. |
 
 Recovery is idempotent. A `PENDING_CHECKS` head requires a rerun on that exact
 revision unless trustworthy results already identify it. `FAILED` resumes the
-same step. `BLOCKED` resumes only when its dependency is resolved. `VERIFIED`
+same step. `IN_PROGRESS` resumes the work described by the active child.
+`BLOCKED` resumes only when its dependency is resolved. `VERIFIED`
 continues at the first open child. For `FINAL_REVIEW`, check the host before
 opening anything. If HEAD contains later unrecorded changes, inspect the range,
 reconcile the log and repeat the affected checks before proceeding.
+
+For a **new** task only, after creating the session branch, copy the template
+without replacing an existing file. First archive a completed previous state
+according to project rules. Keep the template in the skill unchanged.
+
+```sh
+test "$(git branch --show-current)" = "$session"
+test ! -e STATE.md && test ! -L STATE.md || exit 1
+(set -C; cat "$skill/STATE.example.md" > STATE.md)
+```
+
+Rename its heading to `# STATE.md`, fill in the fields, and replace the sample
+steps. If the file is ignored, agree on a tracked recovery path rather than
+silently bypassing ignore rules. The optional guard expects the root file.
 
 ## Publish
 
