@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 1
+**Session Number:** 2
 
 **Goal:** Repair volcano and night rendering, improve hangar controls, machinery, damage and exhaust, and expand the race environments, especially Oovo IV.
 
@@ -49,18 +49,19 @@ Part of the Skill: arena-wa-state
 
 **Step:** 1A
 
-**Status:** `IN_PROGRESS`
+**Status:** `PENDING_CHECKS`
 
-Recovered the clean workspace at the tip of the open skill PR. This task is on a dedicated follow-up branch. No changes to previous branches.
+Remove the floating cockpit strobe and reduce volcanic terrain sampler pressure.
 
 ### NEXT STEP
 
-Inspect volcano shader bindings in real WebGPU and WebGL2 frames and compare the night view.
+Run Night, cockpit and lava checks, TypeScript, WebGPU Magma and WebGL2 Ashfall on the published revision.
 
 ### LAST CHANGES
 
 #### FILES
 
+- 1A: `src/game/Game.ts`, `src/game/lights.ts`, `src/game/terrainMaterial.ts`, `tools/ci/unit.ts`: Remove the floating cockpit strobe and reduce volcanic terrain sampler pressure.
 - **`STATE.md`**: New release checklist; archived the skill log in `docs/verlauf/2026-12-19-skill-state.md`.
 
 #### COMPLETED STEPS
@@ -71,6 +72,7 @@ Inspect volcano shader bindings in real WebGPU and WebGL2 frames and compare the
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-19 02:26 | 1A | `THIS` | Night, cockpit and lava checks, TypeScript, WebGPU Magma and WebGL2 Ashfall | PENDING | Run after verified push. |
 
 ## PROBLEMS/LIMITS
 
@@ -78,4 +80,5 @@ Inspect volcano shader bindings in real WebGPU and WebGL2 frames and compare the
 
 ## COMMITS
 
-- **`THIS`:** Plan: Pin the open PR base and preserve the previous state.
+- **`THIS`:** 1A: Remove the floating cockpit strobe and reduce volcanic terrain sampler pressure
+- **`d1121bd`:** Plan: Pin the open PR base and preserve the previous state.

@@ -10,6 +10,7 @@ import { computeTexture } from '../../src/game/texCore';
 import { packedPhotoKey, registerPbr } from '../../src/game/pbrTex';
 import { photoDetailSuffix } from '../../src/game/photoTex';
 import { starAtlas } from '../../src/game/sky';
+import { runningLights } from '../../src/game/lights';
 import { asteroidGeometry, emergentTree, fanPalmGeometry, hasFanPalms, jungleTreeGeometry, mesaGeometry, outcropGeometry } from '../../src/game/decorGeo';
 import { softSkin } from '../../src/game/softSkin';
 import { pilotMotion } from '../../src/game/pilotMotion';
@@ -129,10 +130,15 @@ test('cockpit height: every cockpit rides above the engine line and its pilot lo
     ok(eyeY >= top + 0.25, `${p.id}: eye ${eyeY.toFixed(2)} m is not 0.25 m above the lower engines' top ${top.toFixed(2)} m`);
   }
 });
-test('cockpit height: the strobe light stays on the visible cockpit, above the pilot', () => {
+test('night lights: no white beacon above the canopy, forward lamps and coloured markers retained', () => {
+  eq(runningLights.length, 4);
+  eq(runningLights.filter(c => Math.min(c.r, c.g, c.b) > 1).length, 2);
+  ok(runningLights[2].g > runningLights[2].r && runningLights[3].r > runningLights[3].g);
+});
+test('cockpit height: the cockpit envelope stays above the pilot', () => {
   for (const p of PODS) {
     const L = podLayout(p); const eyeY = L.cockpit.y + cockpitGeo(L, 28, 'goggles', 1).info.eye.y, topY = podEnvelope(p).cockpit.topY;
-    ok(topY > eyeY + 0.2, `${p.id}: strobe at ${topY.toFixed(2)} m, eye at ${eyeY.toFixed(2)} m`);
+    ok(topY > eyeY + 0.2, `${p.id}: roof at ${topY.toFixed(2)} m, eye at ${eyeY.toFixed(2)} m`);
   }
 });
 
