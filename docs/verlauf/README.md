@@ -7,6 +7,8 @@ Eine Datei je Aufgabe oder Sitzung, neueste zuerst. Jede Datei hält fest, was g
 
 | Datum | Datei | Inhalt |
 |---|---|---|
+| 2026-12-19 | [2026-12-19-vulkanwelt-oovo.md](2026-12-19-vulkanwelt-oovo.md) | Vulkanwelt, Controller, Klappen, Verformung, Trümmer, Abgas, Gefängnisblöcke, Asteroiden und Streckendetails |
+| 2026-12-19 | [2026-12-19-skill-state.md](2026-12-19-skill-state.md) | Archiv des vorherigen Arbeitsstands zum Skill `arena-wa-state` |
 | 2026-12-19 | [2026-12-19-arena-wa-state.md](2026-12-19-arena-wa-state.md) | Englischer Skill, STATE.md-Vorlage, Wiederaufnahme und Git-Selbsttest |
 | 2026-12-17 | [2026-12-17-state.md](2026-12-17-state.md) | Archiv des abgeschlossenen Arbeitsprotokolls vor Einführung des Skills |
 | 2026-12-17 | [2026-12-17-rennfeld-und-mondstrecken.md](2026-12-17-rennfeld-und-mondstrecken.md) | Fernwirkungen, Dünenpass, Spinner, Schaden, Schatten, Cache, Seen, Oovo IV und Luftverkehr |

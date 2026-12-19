@@ -13,7 +13,7 @@ Part of the Skill: arena-wa-state
 
 **Remote:** `origin`
 
-**Pull Request:** PR 11 was merged into `_Codex` at `45a008b` (identical base tree). Target `_Codex` from this branch for review. No merge authorized.
+**Pull Request:** [Check the review on GitHub](https://github.com/Cr0nFixXx/podracer/pulls?q=is%3Apr+head%3A01a279d0-a348-7f10-b551-298310457dbd_Codex-07). Original base `_Codex-06` was merged in PR 11. Integration target `_Codex` at `45a008b` has the identical base tree. No merge authorized.
 
 ## TASK DESCRIPTION
 
@@ -51,18 +51,20 @@ Part of the Skill: arena-wa-state
 
 **Step:** 4A
 
-**Status:** `VERIFIED`
+**Status:** `FINAL_REVIEW`
 
-Release gates passed on the exact published revision. Both volcano courses rendered with the terrain and two shadow cascades. Verified the gates, corridors and zero-G asteroids on both Oovo tracks, controller orbit in the production hangar and persistent detached parts.
+All steps are complete. Release tests passed on `a2fb9ca` and the verification receipt `dc401a5` was confirmed on GitHub. This final checkpoint updates documentation only. See the [release report](docs/verlauf/2026-12-19-vulkanwelt-oovo.md) for controls, measurements, views and limitations.
 
 ### NEXT STEP
 
-Complete the documentation and submit the verified branch for review against `_Codex`. No gameplay work needs to be repeated after a reset.
+Check the session PR and exact final SHA on GitHub. If interrupted before review, repeat the required release checks on the published tip and open or reuse one PR into `_Codex`. Do not merge or restart completed implementation steps.
 
 ### LAST CHANGES
 
 #### FILES
 
+- Final: `STATE.md`, `HANDOFF.md`, `README.md`, `DESIGN.md`, `CONTEXT.md`, `TODO.md`: Release status, player instructions, artwork, recovery and remaining hardware checks.
+- Final: `docs/regeln/` and `docs/verlauf/`: Rendering, assembly, collision, pad and track contracts; verification report and gameplay images.
 - 4A receipt: `STATE.md`: Record the fresh-clone comparison, production checks, gamepad and renderer evidence.
 - 4A: `STATE.md`: Pin the release gates and the scene probes for an exact post-push test.
 - 3E: `src/assets/lineup/*.webp`: Replace only stock preview renders (1496 x 1056); keep saved paint and live controls unchanged.
@@ -139,7 +141,8 @@ Complete the documentation and submit the verified branch for review against `_C
 
 ## COMMITS
 
-- **`THIS`:** 4A receipt: Verify the recovered release after interruption.
+- **`THIS`:** Final: Document the verified driving, rendering, hangar and Oovo IV release.
+- **`dc401a5`:** 4A receipt: Verify the recovered release after interruption.
 - **`a2fb9ca`:** 4A: Pin release checks and cross-renderer smoke tests.
 - **`943dbce`:** 3E receipt: Verify the complete stock lineup and live gamepad transition.
 - **`ddb0786`:** 3E: Refresh every factory portrait with the refitted controls and wider turbines.

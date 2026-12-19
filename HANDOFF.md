@@ -1,7 +1,14 @@
 # HANDOFF
 
 ## Nächster Schritt (zuerst lesen)
-**2026-12-19: Skill `arena-wa-state`.** [Aktueller Arbeitsstand](STATE.md), [Skill](.skills/arena-wa-state/SKILL.md), [Protokoll](docs/verlauf/2026-12-19-arena-wa-state.md). Für die Wiederaufnahme die Spitze von `01a279d0-a348-7f10-b551-298310457dbd_Codex-06` und den PR gegen `_Codex` prüfen. Der Skill ist vom Spiel unabhängig. Zur Vulkanwelt fehlt das konkrete Fehlerbild; keine Spieländerungen aus diesem Hinweis ableiten.
+**2026-12-19: Vulkanwelt, Hangar, Schäden und Oovo IV.** [Arbeitsstand](STATE.md) und [Prüfbericht mit Bildern](docs/verlauf/2026-12-19-vulkanwelt-oovo.md). Bei einem Reset den Zweig `01a279d0-a348-7f10-b551-298310457dbd_Codex-07` und den PR gegen `_Codex` prüfen. Alle Codeaufgaben sind abgeschlossen. Nicht die ausgelieferte ältere Arbeitskopie über den neueren Zweig schreiben.
+
+- Die Vulkanlandschaft nutzt weniger Texturbindungen. Die weiße Blitzleuchte über dem Cockpit ist entfernt. Im Hangar dreht der rechte Stick den Pod.
+- Größere Lenk- und Bremsklappen, weiter auseinanderliegende Motoren, 432 Verformungspunkte, liegenbleibende Bauteile und stärker sichtbarer Abgasstrahl mit lokalem Hitzeflimmern.
+- Beide Oovo-Kurse führen durch einen eigenen Gefängnisblock. Sechs Asteroidenformen, mehr Verkehr, Blattbüschel statt Kugeln sowie stärker strukturiertes Gelände und Geröll.
+- `npm run check`: 347 Unit-Checks, 22 Racer, 17 Strecken, Relay HTTP 200. Beide Builds, Controller-Simulation und WebGPU/WebGL2-Proben bestanden. Noch am Zielgerät prüfen: `TODO.md` Abschnitt 1.
+
+**2026-12-19: Skill `arena-wa-state`.** [Archiv](docs/verlauf/2026-12-19-skill-state.md), [Skill](.skills/arena-wa-state/SKILL.md) und [Protokoll](docs/verlauf/2026-12-19-arena-wa-state.md). PR #11 ist in `_Codex` enthalten.
 
 **2026-12-17: Rennfeld, Antriebe, Wetter und Mondstrecken abgeschlossen.** Der frühere Zweig `_Codex-05` ist über PR #10 in `_Codex` enthalten. [Archivierter Arbeitsstand](docs/verlauf/2026-12-17-state.md) und [Abschlussbericht](docs/verlauf/2026-12-17-rennfeld-und-mondstrecken.md).
 
@@ -80,6 +87,7 @@ Session 20 lief in zwei Zweigen und ist zusammengeführt ([Merge](docs/verlauf/2
 6. **Skills:** `CLAUDE.md` → „Agent skills" (das Skill-Set liegt in `.agents/skills/`, nicht im Repo; ohne Ticket-Skills).
 
 ## Git-Stand
+- **2026-12-19, Spiel:** `_Codex-07` startete bei `69991cb` auf `_Codex-06`. Nach PR #11 ist der inhaltsgleiche Stand `45a008b` auf `_Codex` die PR-Basis. Letzte Modellbilder `ddb0786`, getesteter Spielstand `a2fb9ca`, Prüfprotokoll `dc401a5`. Kein direkter Push auf die Basis.
 - **2026-12-19:** `_Codex-06` basiert auf `bb94d39` (PR #10). Paketversion 1.1.0 bei `04ab635` geprüft. Das Zusammenführen mit der Basis ist ein eigener Freigabeschritt.
 - **2026-12-17:** `_Codex-05` enthält PR #9 (`e025ec4`), die erste Freigabe `82ef252` sowie `765f2a3` (Detailkarten), `900a37b` (Fernstaub), `8401d7a` (Harness) und `343bd91` (Himmel und Makrostruktur). Prüfungen `5e54dad` und `760155f`. Kein Merge auf `arena` oder den Sammelzweig.
 - **2026-12-16:** PR #8 ist in `d7d7822` enthalten. Der eigene Folgebranch `_Codex-04` enthält alle Sicherungen, einschließlich `2517e21` (Dschungelkronen), `ded4eea` (Kabelhülsen) und `9a3e08c` (Prüfungen). Kein Merge oder Push nach `arena`.
@@ -113,6 +121,7 @@ Session 20 lief in zwei Zweigen und ist zusammengeführt ([Merge](docs/verlauf/2
 | `CONTEXT.md`, `docs/adr/` | Begriffe, grundlegende Entscheidungen |
 
 ## Verlauf (neueste zuerst)
+- 2026-12-19: [Vulkanwelt, Controller, Pod-Schäden und Oovo IV](docs/verlauf/2026-12-19-vulkanwelt-oovo.md)
 - 2026-12-19: [Portabler Skill für STATE.md, Git-Sicherungen und Wiederaufnahme](docs/verlauf/2026-12-19-arena-wa-state.md)
 - 2026-12-17: [Rennfeld, Antriebe, Wetter, Strecken und Oovo IV](docs/verlauf/2026-12-17-rennfeld-und-mondstrecken.md)
 - 2026-12-16: [Kabel, Modelle, Fahrgefühl, Wasser, Himmel und Streckendetails](docs/verlauf/2026-12-16-fahrgefuehl-und-strecken.md)
