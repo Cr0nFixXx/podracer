@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a279d0-a348-7f10-b551-298310457dbd_Codex-07`
 
-**Last Successful Commit:** `cdf9d570eb092817975040c1c7c91aae0d7a3d31`
+**Last Successful Commit:** `ddb0786393c29932993a473f3c8ec952862fbe4f`
 
 **Remote:** `origin`
 
@@ -36,12 +36,12 @@ Part of the Skill: arena-wa-state
    - [x] *2B: Build larger model-specific control leaves and widen turbine spacing*
    - [x] *2C: Expand crush physics, eject components and retain settled debris*
    - [x] *2D: Improve exhaust visibility, fine sparks and heat refraction*
-3. [ ] *Part 3: Worlds and tracks*
+3. [x] *Part 3: Worlds and tracks*
    - [x] *3A: Refine foliage silhouettes and restore visible multi-level traffic*
    - [x] *3B: Build a drive-through Oovo prison complex*
    - [x] *3C: Increase track relief, parallax and non-colliding scree*
    - [x] *3D: Sculpt, texture and enlarge the moving zero-G asteroids*
-   - [ ] *3E: Match the cached showroom views to the enlarged control surfaces and wider banks*
+   - [x] *3E: Match the cached showroom views to the enlarged control surfaces and wider banks*
 4. [ ] *Part 4: Release validation*
    - [ ] *4A: Verify both builds, race probes, model audit and simulation*
 
@@ -51,13 +51,13 @@ Part of the Skill: arena-wa-state
 
 **Step:** 3E
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-Re-rendered the 22 transparent stock frames with the current native showroom, outside view at 0.115 s. The starting silhouettes now include the actual control panels and current engine spacing before the live preview takes over. Faded contact shadows at the boundaries without resampling the painted models.
+Confirmed all 22 stock images and the transition into live gamepad orbit. The new frames show the wider banks and the refitted steering leaves from the first paint.
 
 ### NEXT STEP
 
-Verify all 22 published image IDs, RGBA format, framing and intact model pixels; compare the launch scene and gamepad transition to the live model.
+4A: Verify the release builds, race views on both backends and full game regression on a published revision.
 
 ### LAST CHANGES
 
@@ -81,6 +81,7 @@ Verify all 22 published image IDs, RGBA format, framing and intact model pixels;
 
 #### COMPLETED STEPS
 
+- 3E (`ddb0786`): Rendered all 22 poses from the game at 0.115 s. Confirmed 1496 x 1056 transparent WebP, complete silhouettes and unmodified RGB. The right stick activated the live model without changing focus. Quadra with Eiskern persisted after a reload.
 - 3D (`cdf9d57`): All ten zero-G checks and complete baseline passed. The mean collision diameter grew from 6.84 to 9.60 m on the circuit and 7.08 to 9.89 m on the sprint. Six geometries with 3920, 10580 or 20480 triangles per asteroid. First body moved 1.19 / 1.06 m over 2.5 seconds and rotated in the two rendered probes. Verified approaches and interior views of Blocks 07 and 12.
 - 3C (`db03d97`): 30 focused checks and harness passed. Measured hardpan curvature 50 to 72 mm RMS, sand 43 to 67 mm. The same reduced Boonta scene had 9170 instead of 6049 instanced fragments. Compared the road and driving pictures under WebGL2. WebGPU Magma at night, two cascades, both 512 px local shadows and boost over the lava lake: no shader errors.
 - 3B (`391c6d9`): Restored baseline: 342 units, 22 racer audits, 17 tracks, relay HTTP 200. Two campus and fourteen existing focused checks passed. Block 07 spans 432 m; Block 12 spans 264 m. Gate, five cell tiers, high control drums, service bridges, open yard and lamps rendered on the main loop (WebGL2) and sprint (WebGPU), zero shader errors.
@@ -96,7 +97,7 @@ Verify all 22 published image IDs, RGBA format, framing and intact model pixels;
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-19 14:30 | 3E | `THIS` | Check frame set, web build and gamepad activation | PENDING | Verify after publishing. |
+| 2026-12-19 14:32 | 3E | `ddb0786393c29932993a473f3c8ec952862fbe4f` | Check frame set, web build, padnav and virtual gamepad in Chromium | PASS | All 22 images, eight input checks and both directions of orbit passed. Focus and selected pod held, mean pixel change after release only 0.17/255. |
 | 2026-12-19 14:26 | 3D | `cdf9d570eb092817975040c1c7c91aae0d7a3d31` | `npm run check`, `zerog:` separately, harness, Chromium and 60 s clearance sampling | PASS | 347 unit checks, 22 racers, 17 tracks, relay HTTP 200, ten zero-G tests; WebGL2 circuit and WebGPU sprint rendered without shader errors. |
 | 2026-12-19 14:00 | 3D | `36d0d62af333ace19cefed790efdff3e2787a813` | TypeScript and zero-G regression tests | FAIL | Nine passed, one failed: the double body and the compact block shared rounded 1.8/1.7/1.7 bounds. Changed the neck and axes, not the uniqueness test. |
 | 2026-12-19 13:55 | 3C | `db03d975a4aeb58f8d324a0635a34fc48c7fce5c` | TypeScript, five road checks, track marks, sand, jumps, terrain, cache, suspension, game harness and dual-cascade Magma | PASS | 30 focused checks and harness passed. Measured hardpan curvature 50 to 72 mm RMS, sand 43 to 67 mm. The same reduced Boonta scene had 9170 instead of 6049 instanced fragments. Compared the road and driving pictures under WebGL2. WebGPU Magma at night, two cascades, both 512 px local shadows and boost over the lava lake: no shader errors. |
@@ -129,7 +130,8 @@ Verify all 22 published image IDs, RGBA format, framing and intact model pixels;
 
 ## COMMITS
 
-- **`THIS`:** 3E: Refresh every factory portrait with the refitted controls and wider turbines.
+- **`THIS`:** 3E receipt: Verify the complete stock lineup and live gamepad transition.
+- **`ddb0786`:** 3E: Refresh every factory portrait with the refitted controls and wider turbines.
 - **`f612a5a`:** 3D receipt: Verify the post-reset asteroid fix and both prison routes.
 - **`cdf9d57`:** 3D fix: Separate the lobes of the double asteroid from the compact breccia silhouette
 - **`36d0d62`:** 3D: Sculpt six cratered asteroid bodies with local cliff and regolith mapping, larger radii and three-axis drift
