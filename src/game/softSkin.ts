@@ -6,6 +6,8 @@ import type { HeroAssembly, RivalAssembly } from './podAssembly';
  * its buckets, so a hit never edits the cached factory geometry of a rival. */
 function attach(g: THREE.BufferGeometry, cage: CrushCage, pivot: THREE.Vector3) {
   const attr = g.getAttribute('position') as THREE.BufferAttribute;
+  const normals = g.getAttribute('normal') as THREE.BufferAttribute;
+  const originalNormals = new Float32Array(normals.array);
   const rest = new Float32Array(attr.array), { box } = cage;
   const binding = new Float32Array(attr.count*5);
   for (let i = 0; i < attr.count; i++) {
@@ -21,6 +23,7 @@ function attach(g: THREE.BufferGeometry, cage: CrushCage, pivot: THREE.Vector3) 
     binding[k+4] = Math.min(1, r*r*1.24);
   }
   attr.setUsage(THREE.DynamicDrawUsage);
+  let lastShape = 0;
   return (c?: CrushCage) => {
     const p = attr.array;
     if (!c) p.set(rest);
@@ -36,6 +39,14 @@ function attach(g: THREE.BufferGeometry, cage: CrushCage, pivot: THREE.Vector3) 
       }
     }
     attr.needsUpdate = true;
+    // Keep factory split normals when the damage is reset. Only rebuild
+    // lighting on the damaged parts, not all 22 racers every frame.
+    if (!c || c.strain < 0.003) {
+      if (lastShape) { normals.array.set(originalNormals); normals.needsUpdate = true; lastShape = 0; }
+    } else if (Math.abs(lastShape - c.strain) > 0.035 || (!lastShape && c.strain > 0.003)) {
+      g.computeVertexNormals();
+      lastShape = c.strain;
+    }
   };
 }
 

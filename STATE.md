@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 3
+**Session Number:** 4
 
 **Goal:** Repair volcano and night rendering, improve hangar controls, machinery, damage and exhaust, and expand the race environments, especially Oovo IV.
 
@@ -47,20 +47,21 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2B
+**Step:** 2C
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
 
-Retain the wider stance without vault contact on the Ironclad.
+Simulate torsional crush hoops and detach actual dented panels onto the racing surface.
 
 ### NEXT STEP
 
-2C: Expand crush physics, eject components and retain settled debris
+Run structure and parts regressions, TypeScript, and a fresh harness build
 
 ### LAST CHANGES
 
 #### FILES
 
+- 2C: `src/game/softBody.ts`, `src/game/softSkin.ts`, `src/game/wreckage.ts`, `src/game/Game.ts`, `src/game/podModel.ts`, `tools/ci/unit.ts`: Simulate torsional crush hoops and detach actual dented panels onto the racing surface.
 - 2B: `src/game/podAssembly.ts`, `src/game/podHulls.json`: Clear the Magma tunnel with a measured Ironclad tandem offset.
 - 2B: `src/game/podAssembly.ts`, `src/game/podParts.ts`, `src/game/podHulls.json`, `tools/ci/pods-baseline.json`, `tools/ci/unit.ts`: Mount individually swept larger steering foils and widen all 22 motor layouts within measured limits.
 - 2A: `tools/ci/unit.ts`: Check right-stick navigation by value rather than object order.
@@ -79,6 +80,7 @@ Retain the wider stance without vault contact on the Ironclad.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-19 03:18 | 2C | `THIS` | Run structure and parts regressions, TypeScript, and a fresh harness build | PENDING | Awaiting post-push checks. |
 | 2026-12-19 03:06 | 2B | `e0d87db64224f1b4f961746e980dde74b6af38c2` | Run the full upright tunnel sweep, servo checks and pod audit | PASS | All 391424 tunnel poses, three servo tests and all 22 model audits passed. Only the measured Ironclad hull changed; no collision tolerance edits. |
 | 2026-12-19 03:04 | 2B | `ed8f894b43313c64a79f50a1af25e797166cb2ee` | Full recovery baseline | FAIL | 338 passed; 1 of 391424 poses intersects the vault at Magma sample 6363 (Ironclad). |
 | 2026-12-19 02:47 | 2B | `82e714154a098827451dff2330481166b425063b` | Servo, hinge, rotor sight, foil, type and all racer geometry audits | PASS | Generated new measured hulls and triangle counts. Existing budgets and collision shapes unchanged; all 22 outfits and hinge tests passed. |
@@ -88,6 +90,8 @@ Retain the wider stance without vault contact on the Ironclad.
 
 ## PROBLEMS/LIMITS
 
+- Session 4: restored the verified `_Codex-07` tip `128a7dd` after checking the delivered workspace against `69991cb`. Original base pin retained. PR 11 merged; integration target is `_Codex` at `45a008b`.
+
 - Session 3: matched local copy to `69991cb` before restoring `_Codex-07`. After PR 11, `_Codex` has the same base tree as `_Codex-06`. Do not repeat the old handoff. The saved 2B focused audit passed but did not test every tunnel; rerun vault clearance before proceeding.
 
 - 2A at `02d9ece`: The assertion serialized equal snapshots with different key order.
@@ -95,7 +99,8 @@ Retain the wider stance without vault contact on the Ironclad.
 
 ## COMMITS
 
-- **`THIS`:** 2B receipt: Retain the wider stance without vault contact on the Ironclad
+- **`THIS`:** 2C: Simulate torsional crush hoops and detach actual dented panels onto the racing surface
+- **`128a7dd`:** 2B receipt: Retain the wider stance without vault contact on the Ironclad
 - **`e0d87db`:** 2B: Clear the Magma tunnel with a measured Ironclad tandem offset
 - **`ed8f894`:** 2B receipt: Measure unique flaps and wider engine hardpoints for the entire roster
 - **`82e7141`:** 2B: Mount individually swept larger steering foils and widen all 22 motor layouts within measured limits

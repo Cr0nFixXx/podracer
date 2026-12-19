@@ -2,6 +2,7 @@
 // Env: ONLY=<substring> runs only the tests whose name contains it.
 import * as THREE from 'three';
 import { Chassis } from '../../src/game/softBody';
+import { fragmentSource, MAX_WRECKAGE, Wreckage } from '../../src/game/wreckage';
 import { rebound } from '../../src/game/physics';
 import { galleryGuides, turnGuides } from '../../src/game/turnGuides';
 import { bedHeight, canScatter, forkSoil, gritTile } from '../../src/game/roadBed';
@@ -937,6 +938,37 @@ test('Treffermarke: a ring segment that has broken off gets no mark (Lyss Halo-9
   ok(!(r > 1.6 && ang > 0.19 && ang < 0.94), `arc gone: the mark is still on it (${r.toFixed(2)} m, ${(ang * 57.3).toFixed(0)}° from the top)`);
 });
 
+test('structure: crushed components retain the original part shape, fly, land and persist without collisions', () => {
+  const def = byId('aurora'), model = assembleHero(def, 28, headOf(def));
+  const capture = fragmentSource(model, def.id, def.colors);
+  const path = buildTrack(TRACKS[0]).main, idx = 25, s = path.samples[idx];
+  const p = pod({ def, yaw: Math.atan2(s.tx,s.tz), pitch: 0, roll: 0, idx, path: 0,
+    pos: new THREE.Vector3(s.x, s.y+3, s.z), vel: new THREE.Vector3(s.tx*55,0,s.tz*55) });
+  applyDamage(p,-1,61,'side');
+  p.structure!.advance(0.05,false); softSkin(model)(p.structure);
+  const index = damageModel(def.id).parts.findIndex(part => part.id === 'wingL');
+  const fragments = capture(index, p, 0);
+  ok(fragments.length > 0 && fragments.every(g => g.attributes.position.count > 4));
+  const wreck = new Wreckage(), y = () => s.y;
+  wreck.emit(p,model.bodyZ,path,fragments);
+  const a = wreck.group.children[1], start = a.position.clone();
+  wreck.update(1/30,y); ok(a.position.distanceTo(start)>0.1, 'detached wing is not moving');
+  for (let i=0;i<480;i++) wreck.update(1/60,y);
+  eq(wreck.resting,fragments.length); const stop = a.position.clone();
+  for (let i=0;i<300;i++) wreck.update(1/30,y);
+  eq(a.position.distanceTo(stop),0,'settled fragment moved or expired');
+  for (let i=0;i<MAX_WRECKAGE;i++) wreck.emit(p,model.bodyZ,path,[new THREE.BoxGeometry(1,0.1,0.5)]);
+  eq(wreck.group.children.length, MAX_WRECKAGE+1); eq(wreck.resting,0);
+  wreck.dispose(); eq(wreck.group.children.length,0);
+  model.owned.forEach(g=>g.dispose());
+});
+test('structure: crossed hoops transmit eccentric impact and fatigue locally without moving the opposite engine', () => {
+  const c = new Chassis(byId('gpt01')), a = c.cages[0], box = a.box;
+  ok(a.rest.length >= 144*3);
+  for (let i=0;i<6;i++) { c.strike(-1,'front',85,0,{x:box.x-box.rx,y:box.y+0.5,z:box.z+box.rz}); c.advance(0.042,false); }
+  ok(a.broken>0 && a.strain>0.01, 'no permanent torsional damage');
+  ok(a.delta.every(n=>Math.abs(n)<=0.49)); eq(c.cages[1].version,0);
+});
 test('structure: the front absorbs speed without erasing tangential motion', () => {
   const p=pod({ yaw: 0 }); p.vel.set(4,1,130);
   rebound(p,0,-1,130,0.5);

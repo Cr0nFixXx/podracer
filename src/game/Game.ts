@@ -10,6 +10,7 @@ import { buildGroundTracks, trackLife, TrackLayer, TRACK_SAND_LIFE, type GroundT
 import { DRIFT, surfaceWeather, WIND_DIR } from './terrainMaterial';
 import { bankPressure, SeaState } from './seaState';
 import { DebrisPool } from './debris';
+import { Wreckage } from './wreckage';
 import { DS, TUNNEL_SHOULDER, roadClimb, roadSurfaceAt, tunnelCeiling } from './trackBuilder';
 import { SURF, WORLD_GRIP, lensSpray, splashes, surfaceOf, surfacePalette, trackHasSurface, trackSplashes, type SurfaceDef } from './surfaces';
 import { SnowField } from './snowField';
@@ -149,7 +150,8 @@ export class Game {
   /** seconds the wind needs to level a furrow in the loose ground of this track (Infinity = moon dust) – for the relief of sandDeck.ts */
   private sandLife = TRACK_SAND_LIFE;
   loadMs: Record<string, number> = {};
-  debris = new DebrisPool(); /** sheet metal: Bruchteile and pieces of exploding pods */ scrap = new DebrisPool('plate'); dustAmt = 1;
+  debris = new DebrisPool(); scrap = new DebrisPool('plate'); dustAmt = 1;
+  readonly wreckage = new Wreckage();
   /** Session 14: weather-effects quality 0 / 0.5 / 1 (how far the viewer is under a roof: `PlayerView.cover`) */
   wxQ = 1; envDirty = false;
   private sunRight = new THREE.Vector3(); private sunUp = new THREE.Vector3();
@@ -288,6 +290,7 @@ export class Game {
     this.wxQ = [0, 0.5, 1][gfx.weatherFx ?? 2] ?? 1; setPodLodScale(gfx.podDetail ?? 1);
     this.weather = new WeatherFx(fx, this.particles, this.scene, theme.sunAz * Math.PI / 180 + 1.1, build.bolt, build.methane); this.weather.quality = this.wxQ;
     this.scene.add(this.particles.group); this.scene.add(this.debris.mesh); this.scene.add(this.scrap.mesh);
+    this.scene.add(this.wreckage.group);
 
     // pods (player = full hero detail; opponents = merged whole-pod + automatic 2-tier distance LOD!)
     this.loadMs.world = Math.round(performance.now() - tL0) - this.loadMs.init;
@@ -338,7 +341,7 @@ export class Game {
     this.updateLights();
     this.particles.seedWarmup(this.camera.position);
     for (const p of this.pods) if (!p.isPlayer) p.visual?.setDistance(10, true); // expose both near & far LOD once for compilation
-    this.debris.warm(true); this.scrap.warm(true); // (empty instance pools: only their pipelines get compiled)
+    this.debris.warm(true); this.scrap.warm(true); this.wreckage.warm(true);
     const restoreLakes = warmLakeSurfaces(this.world);
     try {
       for (const v of this.views) {
@@ -348,7 +351,7 @@ export class Game {
       }
     } finally { restoreLakes(); }
     r.setCanvasTarget(this.views[0].target);
-    this.debris.warm(false); this.scrap.warm(false);
+    this.debris.warm(false); this.scrap.warm(false); this.wreckage.warm(false);
     this.particles.clear();
     for (const p of this.pods) if (!p.isPlayer) p.visual?.setDistance(p.pos.distanceTo(this.camera.position), false);
     if (this.disposed) return;
@@ -689,6 +692,7 @@ export class Game {
     this.updateVisuals(dt);
     this.updateLights(); this.updateShields(dt);
     this.particles.update(dt, this.camera.position, this.clock); this.debris.update(dt); this.scrap.update(dt);
+    this.wreckage.update(dt, this.world.heightAt);
     for (const v of this.views) v.trackCam(dt);
     { // tracks in loose ground: the flat stripes (groundTracks.ts) and, with the dynamic ground, their relief around the camera (sandDeck.ts)
       const sand = this.world.sand; // (splitscreen: no dynamic ground – Game.splitGfx)
@@ -956,6 +960,9 @@ export class Game {
         else if (e.type === 'explode') {
           if (dist < 480) { // the pod flies apart in its own colours
             this.particles.explosion(this.tmpV); const cols = this.colorsOf(p);
+            damageModel(p.def.id).parts.forEach((_, index) => {
+              if (!((p.parts ?? 0) & (1 << index))) this.wreckage.emit(p, v.body.position.z, this.td.paths[p.path], v.fragments(index, p, this.clock));
+            });
             this.scrap.spawn(e.x, e.y, e.z, p.groundY, p.vel, this.tmpC.set(cols[0]), 2.6, 9); this.scrap.spawn(e.x, e.y, e.z, p.groundY, p.vel, this.tmpC.set(cols[1]), 2.6, 7);
           }
           if (p.isPlayer) { this.audio.boom(); this.flash = 0.8; this.showMsg('TRIEBWERK ZERSTÖRT!', 2.5); } else if (near) this.audio.hit(40);
@@ -969,7 +976,8 @@ export class Game {
         } else if (e.type === 'fall' && p.isPlayer) this.showMsg('ABSTURZ!', 2);
         else if (e.type === 'part') { // a Bruchteil broke off: sparks where it sat, a hard knock, and the player is told which part
           v.setParts(p.parts ?? 0); bodyToWorld(p, v.body.position.z, v.partBody(e.part ?? 0, this.tmpV));
-          if (p.isPlayer || dist < 120) { // sparks and a few plates in the pod's second colour where the part sat (Gegner: only close by)
+          if (p.isPlayer || dist < 240) {
+            this.wreckage.emit(p, v.body.position.z, this.td.paths[p.path], v.fragments(e.part ?? 0, p, this.clock));
             this.particles.sparks(this.tmpV, UP, p.vel, 14);
             this.scrap.spawn(this.tmpV.x, this.tmpV.y, this.tmpV.z, p.groundY, p.vel, this.tmpC.set(this.colorsOf(p)[1]), 0.9, 4);
           }
@@ -1579,6 +1587,7 @@ export class Game {
     for (const v of this.views) v.audio?.dispose();
     this.raceLights?.dispose();
     this.pods.forEach(p => p.visual?.dispose());
+    this.wreckage.dispose();
     this.weather?.dispose(); this.world?.dispose(); this.particles?.dispose(); this.debris?.dispose(); this.scrap?.dispose(); for (const v of this.views) v.post?.dispose(); this.sunShadow?.dispose(); this.shields?.dispose(); this.tracksDisp.forEach(d => d.dispose());
     this.sky?.mesh.geometry.dispose(); (this.sky?.mesh.material as THREE.Material | undefined)?.dispose();
     (this.scene.environment as THREE.Texture | null)?.dispose();
