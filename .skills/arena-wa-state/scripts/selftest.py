@@ -105,11 +105,29 @@ class CheckpointTest(unittest.TestCase):
         self.assertEqual(self.git('rev-parse', 'origin/' + BASE), self.base)
         self.assertIn('| FAIL |', self.git('show', 'HEAD:STATE.md'))
 
+        # An earlier success must not allow the remaining steps to be skipped.
+        receipt = self.git('rev-parse', 'HEAD')
+        summary = state.replace('`THIS`', f'`{receipt}`').replace('`VERIFIED`', '`FINAL_REVIEW`')
+        summary = summary.replace('## COMMITS\n', '## COMMITS\n\n- **`THIS`:** Final documentation.\n')
+        self.stage(summary)
+        self.guard('staged', False)
+        self.stage(summary.replace('[ ]', '[x]'))
+        self.guard('staged', False)
+
+        # A project with only one planned step may finish after its receipt.
+        summary = summary.split('   - [ ] *1B:', 1)[0].replace('1. [ ]', '1. [x]') + '\n## DETAILS\n' + summary.split('## DETAILS\n', 1)[1]
+        self.stage(summary)
+        self.publish('Final documentation')
+        self.invoke(sys.executable, '-c', probe)
+
     def test_missing_state_wrong_branch_and_unpublished_head(self):
         self.guard('staged', False)
         self.stage(self.template())
         self.guard('staged', False, BASE)
         self.publish('1A: checkpoint')
+        (self.repo / 'unrelated').touch()
+        self.guard('verify', False)
+        (self.repo / 'unrelated').unlink()
         self.git('commit', '--allow-empty', '-m', 'not published')
         self.guard('verify', False)
 
@@ -121,6 +139,9 @@ class CheckpointTest(unittest.TestCase):
             'duplicate child': self.template().replace('*1B:', '*1A:'),
             'unpublished success': self.template().replace('`none`', '`THIS`'),
             'wrong remote': self.template().replace('`origin`', '`other`'),
+            'wrong repository': self.template().replace(self.remote, self.remote + '-elsewhere'),
+            'stale pending row': self.template().replace('| 1A | `THIS`', '| 1B | `THIS`'),
+            'unresolved template': self.template().replace('**Goal:** Example', '**Goal:** %TASK_GOAL%'),
         }
         for name, broken in examples.items():
             with self.subTest(case=name):

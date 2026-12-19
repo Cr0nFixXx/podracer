@@ -44,16 +44,18 @@ Part of the Skill: arena-wa-state
 
 **Status:** `PENDING_CHECKS`
 
-Added a portable local-only rehearsal for a failing step, recovery from a fresh clone, a fix and a verification receipt. Negative cases exercise ambiguous progress and unsafe targets.
+Repaired the guard after three negative cases on the first published rehearsal. Validate step IDs, exact pending rows and destination before committing. Added a final-review rehearsal and explicit instructions for a future agent.
 
 ### NEXT STEP
 
-Run `python3 .skills/arena-wa-state/scripts/selftest.py` on the verified session branch.
+Rerun `python3 .skills/arena-wa-state/scripts/selftest.py` on the published fix; validate the updated package format.
 
 ### LAST CHANGES
 
 #### FILES
 
+- **`.skills/arena-wa-state/scripts/checkpoint.py`** (1B fix): Check remote identity, child IDs, current step and evidence before publishing.
+- **`.skills/arena-wa-state/SKILL.md`**, **`references/operations.md`** (1B fix): Explain activation, status transitions, remote preflight and the PR body.
 - **`.skills/arena-wa-state/scripts/selftest.py`** (1B): Run the workflow in disposable Git repositories with network transports disabled.
 - **`STATE.md`** (1A receipt): Identify session 2, verified revision and next step.
 - **`.skills/arena-wa-state/`** (1A): English instructions, template, provider operations and read-only checkpoint guard.
@@ -68,16 +70,19 @@ Run `python3 .skills/arena-wa-state/scripts/selftest.py` on the verified session
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-19 00:09 | 1B | `THIS` | `python3 .skills/arena-wa-state/scripts/selftest.py` | PENDING | Rehearse the entire local recovery loop after publishing. |
+| 2026-12-19 00:12 | 1B | `THIS` | Local Git rehearsal and format validation | PENDING | Retest negative, recovery and release paths. |
+| 2026-12-19 00:10 | 1B | `a1963349c5525022418be1cfbab0ea21f7ec0297` | `python3 .skills/arena-wa-state/scripts/selftest.py` | FAIL | Guard accepted a pending row for the wrong step, duplicate IDs and a different remote. |
 | 2026-12-19 00:06 | 1A | `39c246fa1ea326149734c79925f599d87f69fd41` | `skills-ref validate` and `checkpoint.py verify` | PASS | Official validator at 83021e2, clean tree, exact remote SHA and base ancestry confirmed. |
 | 2026-12-18 23:59 | Baseline | `bb94d393552e8b3f0713f1c26f693f37376f556f` | `npm run check` | PASS | 336 unit checks, 22 racers, 17 tracks and relay HTTP 200. |
 
 ## PROBLEMS/LIMITS
 
+- `a196334`: The guard checked parent boxes and looked for any pending row. It compared the remote only after publishing. Test the corrected guard before proceeding.
 - The volcano-world report does not specify a symptom or reproduction steps. It is separate from this skill task. No base merge is authorized.
 
 ## COMMITS
 
-- **`THIS`:** 1B: Add a disposable checkpoint and recovery rehearsal.
+- **`THIS`:** 1B fix: Require consistent IDs, results and approved remote.
+- **`a196334`:** 1B: Add a disposable checkpoint and recovery rehearsal.
 - **`7d8b62f`:** 1A receipt: Verify the published initial skill after a session reset.
 - **`39c246f`:** 1A: Add the English skill and adopt its state structure without deleting the historical task log.

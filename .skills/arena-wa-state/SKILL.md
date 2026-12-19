@@ -6,9 +6,9 @@ description: >-
   checkpoint fixes before moving on. Use when asked for persistent progress,
   session recovery after a reset, step-by-step Git backups, or a final pull
   request against a specified base branch.
-compatibility: Git with a writable task branch. Use the host's CLI, API or integration for pull requests. Python 3.9+ is optional for the checkpoint guard.
+compatibility: Git and an authorized remote. Use the host's CLI, API or integration for pull requests. Optional guard and local rehearsal require Python 3.9+ and Git 2.28+.
 metadata:
-  version: "1.0.0"
+  version: "1.1.0"
 ---
 
 # STATE.md commit method
@@ -22,6 +22,24 @@ contains only reusable instructions and assets.
 -> run checks -> record the result -> fix and repeat or take the next step.
 After all steps pass: complete documentation -> final commit and verified push
 -> final checks -> pull request against the base -> authorized merge.
+
+## Use in another session
+
+Copy the **whole** `arena-wa-state/` directory, not the live project state.
+Use the client's supported skill directory or point the agent to `SKILL.md`
+directly. Resolve package links relative to this file, and Git paths relative
+to the target repository. No particular language, build tool or forge is assumed.
+
+> Read `.skills/arena-wa-state/SKILL.md`. Base: release-2. Task: fix CSV
+> quoting and add round-trip tests. Push each checkpoint and open a PR for review.
+
+> Resume with arena-wa-state. Use the verified session branch `release-2_codex-07`.
+> Reconcile the remote state and continue the first unfinished step.
+
+If the user wants automatic completion, agree on a merge policy up front, for
+example: "Merge the reviewed head into release-2 once required checks and
+approvals pass." A request to *write* or *explain* this skill is not itself
+permission to publish or merge an unrelated project.
 
 ## Start or resume
 
@@ -46,11 +64,6 @@ After all steps pass: complete documentation -> final commit and verified push
    stable IDs (`1A`, `1B`, `2A`). Identify acceptance criteria, focused checks,
    full release checks and any pre-existing failures. Run mandatory baseline
    checks first. For a long task, push a planning checkpoint before risky work.
-
-Example request:
-
-> Use arena-wa-state. Base: release-2. Session: release-2_codex-07. Fix CSV
-> quoting and add round-trip tests. Push each step, open a PR, stop for review.
 
 ## Write useful state
 
@@ -81,6 +94,16 @@ and the checks for that commit passed. Never infer one from another.
   Replace the earlier `THIS` entries with that SHA. Never amend to insert a hash.
 - Keep only this task's active detail in the live file. Link earlier history
   instead of duplicating it. Keep enough evidence to reproduce failures.
+
+For the optional guard, use one checkbox per line and unique child IDs matching
+their parent (`1A:`, `1B:`, `2A:`). `Step` names that child without Markdown.
+Use `IN_PROGRESS` for a planning checkpoint, `PENDING_CHECKS` for an attempt,
+`FAILED` for a failed attempt awaiting repair, and `BLOCKED` for an external
+dependency. A `VERIFIED` receipt names the just-passed child; `FINAL_REVIEW`
+names the last completed child. Keep one PASS row for each accepted step.
+Check results are `PENDING`, `PASS`, `FAIL`, `BLOCKED`, or `SKIP` (optional
+only, with reason). Escape pipes inside table cells as `\|`. Never report a
+required skipped test as successful. Retain failed runs against their own SHAs.
 
 ## Repeat for each step
 
@@ -128,7 +151,8 @@ checkpoint the blocker rather than continuing blind retries.
    last green SHA, `FINAL_REVIEW`, completed steps and the next release action.
 3. Review the entire base-to-session diff. Commit documentation and state,
    push, verify the exact remote tip and run required final checks on that tip.
-   If it fails, re-enter the fix loop, update affected docs and repeat the gates.
+   If it fails, reopen the relevant child and its parent, or add a release-fix
+   step. Re-enter the fix loop, update affected docs and repeat the gates.
 4. Create or reuse **one** PR from the verified session branch **into the given
    base**. Include the scope, checks and SHAs, limitations and rollback notes.
    Check the actual head, base, CI and reviews. Use the [PR recipe](references/operations.md#pull-request).
@@ -147,3 +171,7 @@ The [read-only guard](scripts/checkpoint.py) validates the staged or published
 state, branch and history. It never commits, pushes, merges or runs commands from
 `STATE.md`. It cannot prove tests passed. Without Python, follow the same
 checks manually using [operations.md](references/operations.md).
+
+To rehearse the workflow, run `python3 .skills/arena-wa-state/scripts/selftest.py`
+from a repository containing this package. It uses an isolated local bare remote
+and temporary clones, not the project's branches, credentials or network.

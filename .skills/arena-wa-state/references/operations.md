@@ -5,12 +5,15 @@ Git or hosting tools on other systems. Stop on each unexpected exit. Run from
 the repository root. Values below are examples, **not defaults or permissions**.
 
 ```sh
+set -eu
 remote=origin
 base=release-2
 session=release-2_codex-07
 skill=.skills/arena-wa-state
 ```
 
+These examples assume a clean, initialized repository. Never source `STATE.md`
+or take shell arguments from it without checking them against the approved task.
 Use the actual trusted skill path if installed outside the project. Confirm
 fetch and push destinations privately. Prefer a credential manager, SSH agent or
 the host's authorized integration. Never place a token in a remote URL, skill,
@@ -31,7 +34,13 @@ git check-ref-format --branch "$session"
 test "$base" != "$session"
 git fetch --no-tags "$remote" "refs/heads/$base:refs/remotes/$remote/$base"
 base_sha=$(git rev-parse --verify "refs/remotes/$remote/$base^{commit}")
-git ls-remote --exit-code --refs "$remote" "refs/heads/$session"
+if git ls-remote --exit-code --refs "$remote" "refs/heads/$session"; then
+  git fetch --no-tags "$remote" "refs/heads/$session:refs/remotes/$remote/$session"
+else
+  rc=$?
+  test "$rc" -eq 2 || exit "$rc"
+  printf '%s\n' 'No remote branch. Check local history and PRs before creating one.'
+fi
 ```
 
 For `ls-remote --exit-code`, exit 2 means no matching ref. Any transport or
@@ -76,7 +85,7 @@ receipt stage only `STATE.md`. If the project uses a different skill install
 path, set `skill` accordingly. With Python, run the optional guard before commit:
 
 ```sh
-python3 "$skill/scripts/checkpoint.py" staged --base "$base" --session "$session"
+python3 "$skill/scripts/checkpoint.py" staged --base "$base" --session "$session" --remote "$remote"
 ```
 
 ```sh
@@ -86,7 +95,9 @@ git push --set-upstream "$remote" "HEAD:refs/heads/$session"
 ```
 
 Use the guard or compare the exact server ref manually. A local tracking ref
-alone is not proof that a push succeeded.
+alone is not proof that a push succeeded. The guard requires a single identical
+fetch and push URL, including spelling. For forks, redirects or SSH/HTTPS pairs,
+confirm the intended repository identities independently before publishing.
 
 ```sh
 python3 "$skill/scripts/checkpoint.py" verify --base "$base" --session "$session" --remote "$remote"
@@ -97,7 +108,7 @@ ref="refs/heads/$session"
 row=$(git ls-remote --exit-code --refs "$remote" "$ref")
 test "$row" = "$(printf '%s\t%s' "$sha" "$ref")"
 test "$(git rev-parse HEAD)" = "$sha"
-git status --short
+test -z "$(git status --porcelain)"
 ```
 
 Test that SHA in a clean workspace. If the tree is not clean, use a separate
@@ -123,6 +134,23 @@ Fetch the base again and review `git diff --stat "$remote/$base...HEAD"` and
 the latest integration target. If synchronization is required, follow the
 project's policy on the session branch, document it and repeat the push/check
 cycle. No direct base pushes. If the diff is empty, check for a prior merge.
+
+Use this body outline. Replace the example fields with actual observations;
+do not include access credentials, private paths or full logs.
+
+```markdown
+## Purpose
+What problem did this solve? What is outside the scope?
+
+## Changes
+List accepted step IDs and user-visible changes. Link the recovery log.
+
+## Validation
+Exact tested head and base, commands, results, CI links and untested limits.
+
+## Release and rollback
+Migration, deployment or revert steps if necessary. State the review policy.
+```
 
 GitHub CLI example. Set `repo` to the approved owner and repository and
 `pr_body` to a reviewed temporary file outside the worktree. Do not execute
