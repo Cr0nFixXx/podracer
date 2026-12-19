@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a279d0-a348-7f10-b551-298310457dbd_Codex-07`
 
-**Last Successful Commit:** `82e714154a098827451dff2330481166b425063b`
+**Last Successful Commit:** `e0d87db64224f1b4f961746e980dde74b6af38c2`
 
 **Remote:** `origin`
 
@@ -33,7 +33,7 @@ Part of the Skill: arena-wa-state
    - [x] *1A: Restore opaque volcano terrain and remove night speckles at their source*
 2. [ ] *Part 2: Hangar and racers*
    - [x] *2A: Rotate the hangar model with a gamepad*
-   - [ ] *2B: Build larger model-specific control leaves and widen turbine spacing*
+   - [x] *2B: Build larger model-specific control leaves and widen turbine spacing*
    - [ ] *2C: Expand crush physics, eject components and retain settled debris*
    - [ ] *2D: Improve exhaust visibility, fine sparks and heat refraction*
 3. [ ] *Part 3: Worlds and tracks*
@@ -49,13 +49,13 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2B
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-Clear the Magma tunnel with a measured Ironclad tandem offset.
+Retain the wider stance without vault contact on the Ironclad.
 
 ### NEXT STEP
 
-Run the full upright tunnel sweep, servo checks and pod audit
+2C: Expand crush physics, eject components and retain settled debris
 
 ### LAST CHANGES
 
@@ -70,6 +70,7 @@ Run the full upright tunnel sweep, servo checks and pod audit
 
 #### COMPLETED STEPS
 
+- 2B (`e0d87db`): Retain the wider stance without vault contact on the Ironclad. All 391424 tunnel poses, three servo tests and all 22 model audits passed. Only the measured Ironclad hull changed; no collision tolerance edits.
 - 2B (`82e7141`): Measure unique flaps and wider engine hardpoints for the entire roster. Generated new measured hulls and triangle counts. Existing budgets and collision shapes unchanged; all 22 outfits and hinge tests passed.
 - 2A (`b650679`): Enable right-stick hangar orbit. Eight navigation tests, types, web build and simulated standard pad passed. Accounted for CSS background movement in the still-image test; focus, selection and released orientation stay stable.
 - 1A (`8c878ce`): Restore full volcanic ground and steady night positions. Baseline dual cascades used 17 textures, exceeding 16. Night and lava tests, types and both renderers passed in isolation after a memory-limited concurrent attempt.
@@ -78,7 +79,7 @@ Run the full upright tunnel sweep, servo checks and pod audit
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-19 03:05 | 2B | `THIS` | Run the full upright tunnel sweep, servo checks and pod audit | PENDING | Test this published revision. |
+| 2026-12-19 03:06 | 2B | `e0d87db64224f1b4f961746e980dde74b6af38c2` | Run the full upright tunnel sweep, servo checks and pod audit | PASS | All 391424 tunnel poses, three servo tests and all 22 model audits passed. Only the measured Ironclad hull changed; no collision tolerance edits. |
 | 2026-12-19 03:04 | 2B | `ed8f894b43313c64a79f50a1af25e797166cb2ee` | Full recovery baseline | FAIL | 338 passed; 1 of 391424 poses intersects the vault at Magma sample 6363 (Ironclad). |
 | 2026-12-19 02:47 | 2B | `82e714154a098827451dff2330481166b425063b` | Servo, hinge, rotor sight, foil, type and all racer geometry audits | PASS | Generated new measured hulls and triangle counts. Existing budgets and collision shapes unchanged; all 22 outfits and hinge tests passed. |
 | 2026-12-19 02:43 | 2A | `b65067905f1ce9b020b2aa8926ebd57f6822d72e` | Pad navigation, typecheck, web build and Chromium virtual pad | PASS | Eight navigation tests, types, web build and simulated standard pad passed. Accounted for CSS background movement in the still-image test; focus, selection and released orientation stay stable. |
@@ -94,7 +95,8 @@ Run the full upright tunnel sweep, servo checks and pod audit
 
 ## COMMITS
 
-- **`THIS`:** 2B: Clear the Magma tunnel with a measured Ironclad tandem offset
+- **`THIS`:** 2B receipt: Retain the wider stance without vault contact on the Ironclad
+- **`e0d87db`:** 2B: Clear the Magma tunnel with a measured Ironclad tandem offset
 - **`ed8f894`:** 2B receipt: Measure unique flaps and wider engine hardpoints for the entire roster
 - **`82e7141`:** 2B: Mount individually swept larger steering foils and widen all 22 motor layouts within measured limits
 - **`8c047d7`:** 2A receipt: Enable right-stick hangar orbit
