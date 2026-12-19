@@ -23,9 +23,9 @@ Freigabe des Entwurfs: „Ja, umsetzen" – dazu der Wunsch nach einem eigenen Z
 ## Stand je Welt
 | Welt | Strecken | Stand |
 |---|---|---|
-| Dschungelmond | Kronendach-Ring | **fertig** (dieser Commit; Abschnitt unten) – mit den neuen Bausteinen des Builders |
-| Malastare | Methan-Derby, Malastare-100-Sprint | offen – als Nächstes |
-| Kristallschluchten | Prismen-Ring, Kristallschlucht-Sprint | offen |
+| Dschungelmond | Kronendach-Ring | **fertig** (Commit `e99ee1f`; Abschnitt unten) – mit den neuen Bausteinen des Builders |
+| Malastare | Methan-Derby, Malastare-100-Sprint | **fertig** (Commit folgt nach diesem Doku-Stand; Abschnitt unten) – dazu `TrackDef.level`, `TrackDef.open`, `LONG_FORK` |
+| Kristallschluchten | Prismen-Ring, Kristallschlucht-Sprint | offen – als Nächstes, zuerst der Prismen-Ring (Rohling `tools/ci/out/bau/prism.py`) |
 | Aquilaris | Hufeisenriff-Sprint | offen – braucht eine lange Seeröhre der Hauptstrecke mit Glaskuppel; die Unterstützung im Builder ist noch zu schreiben |
 | – | Abschluss | offen – Schlussdurchgang über alle sechs |
 
@@ -50,6 +50,14 @@ Freigabe des Entwurfs: „Ja, umsetzen" – dazu der Wunsch nach einem eigenen Z
 9. **Pfahldörfer (`ambience.ts`):** kein Dorf ohne Pfahlhütte (Grund `camp: huts`) – auf dem neuen Ring standen sonst nur Masten an einer Böschung.
 10. **`tools/ci/altplan.ts`:** Option `rmax=<m>` – nur Wege, deren engster Bogen enger ist (technische Nebenstrecken).
 11. **Unit-Prüfungen: jetzt 276** (vorher 273). Neu: „jump: the far side of a gap wider than 50 m (WIDE_GAP) is a cliff …", „drops: every Abwurf of a track is built …", „cave: a track with its own cave (TrackDef.cave) …" (prüft auch `TrackDef.tunnels`). Geändert: `alts:` nimmt zwei oder drei Nebenstrecken von mindestens zwei Arten; die Sprung-Prüfungen kennen den Weitsprung (Lücke über 90 m: bei vollem Tempo mit 15 m Reserve, langsame Pods nicht verlangt); die Steilhang-Regel der Leuchtpilze wird jetzt auf einem welligen Testgrund geprüft (Wellen 7 m hoch) statt an einer Böschung des alten Kronendach-Rings, die es nicht mehr gibt.
+
+Dazu mit Malastare (2026-12-12):
+
+12. **Ebene Stücke (`TrackDef.level?: [number, number][]`):** Rundenbereiche ohne die Hügel des Builders (`damp` nach den Rampen) – die Straße hält dort die Höhe ihrer Kontrollpunkte. Anlass: zwischen zwei gedämpften Zonen (Start, Rampen, Abwürfe, Kreuzungen), die 100–300 Samples auseinander liegen, kommen die Hügel zurück – auf dem Methan-Derby eine Senke von 29 m zwischen zwei Viadukten; die Pipeline-Trasse mündete dort mit einem Höhenschlag von 12,7–13,9 m/s. Methan-Derby `[[0.03, 0.165], [0.699, 0.826]]`, Sprint `[[0.2, 0.44], [0.838, 0.935]]`.
+13. **Beläge der offenen Flächen je Strecke (`TrackDef.open?: [string, string]`):** der der längeren Fläche zuerst; ohne Eintrag `THEME_SURFACES[theme].open`. Sprint: `['swamp', 'methane']` – der Sumpf liegt in der Haarnadel (längere Fläche), der Methansee hinter dem Weitsprung.
+14. **Lange Tunnel vor einer Gabelung (`LONG_FORK = 90`):** ein langer Tunnel (`TrackDef.tunnels.long`) endet nicht innerhalb von 90 Samples (180 m) vor der Gabelung einer Nebenstrecke – die Mündung wäre aus 560 m Tunnel nicht zu sehen, und die Pfeiltafel der Gabelung (`prison.ts`: 100 m und mehr davor, unter freiem Himmel) fände keinen Platz. Nur der Sprint nutzt `long`.
+15. **Irrlichter (`ambience.ts`, Kit `refinery`):** neue Konstante `WISP_NEAR = 120`; die Straße, der ein Irrlicht am nächsten liegt, muss ein See-Sample sein. Ein Irrlicht über der Straße verliert sonst seinen Versatz längs der Straße; eines draußen auf der Flüssigkeit verliert erst den Versatz, rückt dann ans Ufer (60 %, 30 % der Entfernung) und entfällt, wenn nichts passt. Anlass: Methan-Derby – ein Irrlicht 87 m innen im Westbogen neben Straße ohne Flüssigkeit; Sprint – eines über der Straße im rechten Winkel hinter dem Methansee.
+16. **Unit-Prüfungen: jetzt 280** (vorher 276). Neu: `level:` (TrackDef.level), `open:` (TrackDef.open), „tunnels: a long tunnel (TrackDef.tunnels.long) does not end within 90 samples before the fork of a Nebenstrecke …". Die vierte: „bridges: the terrain stays below the deck of every bridge of methane …" – diese Prüfung läuft je Strecke mit einer Brücke der Hauptstrecke, und das Methan-Derby kreuzt sich jetzt selbst (das Kreuz vom 2026-12-11 tat es nicht).
 
 ## Dschungelmond: Kronendach-Ring (2026-12-12)
 Neu gezeichnet als verschlungenes Knäuel ohne Figur: vom Start im Westen um den schmalen Westbogen (Sumpf), im S quer durch die Mitte nach Südwesten, über ein drittes Viadukt zum Weitsprung, durch die Südschleife mit der Kiesfläche und einem Sprung, im zweiten S zurück durch die Mitte (zweimal unter dem ersten S hindurch), der Abwurf in den Ostbogen mit der Wurzelhöhle und seinen Buchten, von Osten unter der eigenen Bahn zurück zum Start. Vorlage: Skizze v6; die Kontrollpunkte in `data.ts` sind von Hand nachgearbeitet (Ecken 6, 8, 17 und 23 mit je zwei Hilfspunkten 180 m vom Scheitel geschärft).
@@ -92,13 +100,78 @@ Neu gezeichnet als verschlungenes Knäuel ohne Figur: vom Start im Westen um den
 - Stöße an den Höhlenabzweigen bis 6,5 m/s (Probe `tools/ci/out/_forkbump`; erlaubt sind 10 m/s).
 - Die Stufe des Abwurfs zeigt eine gestreckte Grastextur.
 
+## Malastare: Methan-Derby und Malastare-100-Sprint (2026-12-12)
+**Methan-Derby** (`methane`, Rundkurs) neu als Knoten ohne Figur: vom Startfeld im Südwesten über zwei Viadukte, der Nordbogen mit der Gasspeicher-Kaverne, Methansee und Weitsprung, um die Ostspitze in den Kringel (eine Schleife mit Sprung, die über ihre eigene Einfahrt zurückkommt), die Querfahrt nach Westen mit dem Abwurf, das Westohr mit Sprung und Sumpf, die Diagonale zurück zum Start. **Malastare-100-Sprint** (`malastare`, Sprint) neu als Geflecht aus drei Bahnen: Bahn 1 nach Osten, Bahn 2 zurück nach Westen, Bahn 3 im Süden wieder nach Osten. Generatoren `tools/ci/out/bau/methane.py` und `bau/malastare.py` (git-ignoriert).
+
+### Zahlen – Methan-Derby
+- **Strecke:** 15,58 km, N = 7839, y −30 … 38 m. Vier Kreuzungen: zwei Viadukte, zwei mit Tunnel unter der eigenen Bahn (2865–2980, 5365–5483).
+- **Gasspeicher-Kaverne** (`cave: { len: 650, depth: 10, chambers: 5, at: 0.225 }`): Samples 1495–2097, 1204 m, eine Abzweigröhre (340 m). Standardtunnel 314, 322, 302 m (`tunnels: { n: 3 }`).
+- **Sprünge:** Weitsprung (Rampe 2456, Lücke 116 m): eben 135 m, Nase hoch 166 m; mit 80 m/s fällt der Pod, mit 110 m/s 116 m. Zwei Sprünge (Rampen 3684, 5726, Lücke 70 m): 115 m bei voller Fahrt. **Abwurf** (Kante 5160, 13 m, `rise: 220`): voll 127 m / 0,93 s, 60 m/s 58 m, Boost 175 m, kein Rumpfschaden.
+- **Set Pieces:** Rotor 4713, Tor 4079, Brücke 6665. Becken: Methansee 2140–2374, Sumpf 5934–6129. 98 Gasfackeln, 165 Irrlichter.
+- **`level`:** `[[0.03, 0.165], [0.699, 0.826]]` – das Stück zwischen den beiden Viadukten und das Westohr.
+- **Nebenstrecken** (Gewinn für die Pods 0 / 3 / 7, `routes.mjs`):
+
+| Name | Art | Länge | Hauptstrecke | Gewinn | Wandkontakte |
+|---|---|---|---|---|---|
+| Pipeline-Trasse | Hochbahn ('deck') | 1249 m | 1512 m | +3,1 / +3,1 / +3,1 s | 0 |
+| Nordklamm | Seitenschlucht ('gorge') | 2297 m | 2794 m | +3,1 / +3,0 / +3,0 s | Pod 7: einer |
+| Pumpstollen | Stollen ('mine') | 1223 m | 1568 m | +2,8 / +3,2 / +2,4 s | 0 |
+
+- **Höhenschlag an Gabel / Mündung** (Pod 0): Pipeline-Trasse −0,6 / −0,7 · Nordklamm −1,5 / 1,8 · Pumpstollen 4,1 / −0,3 m/s (Grenze 15).
+- **Umriss (`outlineSim`):** jungle–methane 0,792, malastare–methane 0,742, frost–methane 0,718 (Maßstab: ähnlichstes Paar der alten Strecken frost–jungle 0,853); nebeneinander angesehen: klar verschieden.
+- **Simulation:** `methane  deaths 0 · NaN 0 · wallPen 0.00m · minClear 0.68m · avgSpeed 123m/s · slowest 112m/s · airMax 1.3s · rolls 36 · slides 169 · dive% 0.0% · smashed 0/6 · startTouch 3 · tunnels 6×/2620m · ok`
+
+### Zahlen – Malastare-100-Sprint
+- **Strecke:** 14,43 km, N = 7291, y −27 … 35 m. Vier Kreuzungen: Brücken 578–710, 1791–1917, 2528–2662, 3040–3166; darunter 1323–1427 und 3763–3872 als Tunnel, 6154–6269 und 6638–6786 offen.
+- **Tunnel:** ein langer 850–1190 (680 m; `tunnels: { n: 4, long: [800] }` – 800 m passen nicht, 85 % davon schon), Standardtunnel 278, 290, 276 m (2056–2195, 4252–4397, 6400–6538), zwei Tunnel unter der eigenen Bahn. Ein zweiter langer Tunnel findet keinen Platz (`LONG_FORK`).
+- **Sprünge:** Sprung 1 (Rampe 229, Lücke 70 m) 115 m. **Weitsprung** (Rampe 3300, Lücke 114 m): eben 142 m, Nase hoch 175 m, Boost 180 m; mit 80 m/s fällt der Pod, mit 110 m/s 121 m; er landet vor dem Methansee. Sprung 3 (Rampe 5730, 70 m) 115 m. **Abwurf** (Kante 5205, 14 m): voll 133 m / 0,97 s, 60 m/s 58 m, Boost 180 m, kein Rumpfschaden.
+- **Set Pieces:** Tor 521, Rotor 3713 (im rechten Winkel hinter dem See), Brücke 6961. Becken: Methansee 3518–3662, Sumpf 4776–4993 (in der Haarnadel im Südwesten). 90 Gasfackeln, 140 Irrlichter.
+- **`level`:** 1458–3208 Höhenspanne 41,2 m (ohne Eintrag 50,2 m), steilste 40 m 5,3 % · 6109–6817 4,0 m (17,7 m), 0,0 %. **`open`:** Sumpf auf 218 Samples, Methan auf 145.
+- **Nebenstrecken** (Pods 0 / 3 / 7):
+
+| Name | Art | Länge | Hauptstrecke | engster Bogen | Gewinn | Wandkontakte |
+|---|---|---|---|---|---|---|
+| Raffineriebrücke | Hochbahn ('deck'), quert das S der Bahn 3 in 32,7 m Höhe | 1260 m | 1508 m (0,84) | R 215 m | +2,1 / +2,0 / +1,6 s | 0 |
+| Förderstollen | Stollen ('mine'), 2188 m überdacht – die längste Nebenstrecke des Spiels | 2462 m | 2948 m (0,84) | R 56 m | +4,0 / +3,9 / +2,2 s | 0 |
+| Sumpfklamm | Seitenschlucht ('gorge'), steilste Stelle 10 % | 1706 m | 1996 m (0,85) | R 151 m | +2,5 / +2,3 / +2,2 s | 0 |
+
+- **Einfahrt** (Tempo 80 Samples hinter der Gabel gegen 60 davor): 97 % / 88 % / 100 % (Grenze 85 %). **Höhenschlag Gabel / Mündung** im Unit-Check: 10,0 / 1,0 · 0,8 / 2,1 · 4,0 / 0,5 m/s (Grenze 15).
+- **Umriss:** höchstens 0,742 (methane), 0,741 (jungle), 0,738 (ashfall).
+- **Simulation:** `malastare  deaths 0 · NaN 0 · wallPen 0.00m · minClear 0.68m · avgSpeed 124m/s · slowest 112m/s · airMax 1.3s · rolls 0 · slides 131 · dive% 0.1% · smashed 0/5 · startTouch 2 · tunnels 6×/2010m · ok`
+
+### Abweichungen vom Entwurfsblatt
+- **Methan-Derby:** Pipeline-Trasse kürzer als gezeichnet (Gabel 0,044 → Mündung 0,14, eine Kreuzung); Kaverne mit einer Abzweigröhre statt zwei; Abwurf 13 m bei 0,657; der dritte Sprung führt bei ≈ 0,73 in den Westbogen; Westbogen vergrößert und eben (`level`).
+- **Malastare-100-Sprint:** das S der Bahn 3 läuft unter (nicht über) zwei eigenen Bahnen, damit die Raffineriebrücke darüber passt; der Weitsprung (114 m statt 105 m) landet zum Methansee hin – der See liegt hinter dem Sprung; ein langer Tunnel von 680 m statt zweier von 0,8 km; Förderstollen 2,46 km statt 2,6 km; das Stück vor der Sumpf-Haarnadel ist eine Gerade von 420 m (vier Kontrollpunkte); der Rotor steht hinter dem See.
+
+### Werkzeuge (`tools/ci/out/`, git-ignoriert)
+- `bau/lib.py` neu `sine()`: glatte Sinuslinie, ein Kontrollpunkt je Achtel-Welle, Amplitude wächst über `ramp` Punkte.
+- `bau/emit.py` sucht den Eintrag jetzt ab `export const TRACKS` über `id` + `name` – eine Strecken-ID kann auch eine Theme-ID sein (`malastare`, `crystal`); der erste Einbau überschrieb 100 Zeilen des Theme-Blocks (aus `git show HEAD:` wiederhergestellt).
+- Sonden: `_mouth` (Mündung einer Nebenstrecke neben der Hauptstrecke: Höhe, Querneigung, Abstand), `_bank` / `_bankd` (Radius und Querneigung der Hauptstrecke), `_cp` (Kontrollpunkte mit Sample), `_over` (wo eine Nebenstrecke die Hauptstrecke quert), `_wisp`, `_flags`; `_rt` mit `FINE=a,b` (Flug Bild für Bild).
+- Nach jeder Builder-Änderung die Bündel neu bauen (`npx esbuild … --bundle`) – sie enthalten `data.ts` und den Builder zum Zeitpunkt des Bündelns.
+
+### Geprüft
+- `npm run check` grün auf dem Endstand: Typecheck, „All 280 unit checks passed.", Pod-Audit („All pods passed the audit …"), Simulation „All tracks passed." (17 Strecken), `check:net` „Net check passed (…)".
+- `npm run build` → `dist/index.html` 16 729,97 kB (gzip 11 631,43 kB); `npm run build:web` ohne Fehler.
+- Ein erster voller Lauf war rot: `prison:` „malastare path 3: chevron boards – expected 1, got 0" (der lange Tunnel endete 44 m vor der Gabelung der Sumpfklamm) → `LONG_FORK`, danach grün.
+- Gezielte Läufe `alts:`, `jump:`, `drops:`, `cave:`, `level:`, `open:`, `tunnels:`, `prison:`, „ambience: Malastare"; Entwurfs-Simulation ohne Ausfälle.
+- Bilder im Browser (Harness, Fenster 800 × 600) vom Sprint: Anlauf zum Weitsprung, Landezone, Methansee mit Irrlichtern, Anlauf zum Abwurf, Gabelung der Sumpfklamm mit Pfeiltafel und Flutlicht, Klamm von innen, Raffineriebrücke, Gabelung des Förderstollens, Tunnel im S; keine Konsolenfehler; Umriss-Seite mit sechs Strecken nebeneinander. Vom Methan-Derby: Kaverne, See / Anlauf zum Weitsprung, Abwurf, Trasse, Stollenmund, Höhlenabzweig, Klamm – diese Bilder stammen von VOR den `level`- und Trassen-Korrekturen.
+
+### Nicht geprüft / bekannte Schwächen (stehen in `TODO.md` Abschnitt 14)
+- Keine Probefahrt als Spieler auf beiden Strecken; Nacht und Wetter nicht angesehen; Splitscreen und Online auf den neuen Strecken nicht gefahren; Intro-Flug nur über die Unit-Checks, nicht angesehen.
+- Methan-Derby nach den letzten Korrekturen nicht noch einmal im Browser angesehen.
+- Sprint: an der Gabelung der Sumpfklamm bleibt ein kleiner Hüpfer (0,3–0,4 s, der Rand der Hauptstrecke liegt dort 2,8 m über dem Boden der Klamm); Höhenschlag an der Gabel der Raffineriebrücke 10 m/s (Grenze 15); nur ein langer Tunnel.
+- Methan-Derby: Pod 7 streift in der Nordklamm einmal die Wand.
+- Dreiecke und Draw Calls des Bausatzes `refinery` auf beiden Strecken nicht gemessen.
+
 ## Gelernte Regeln (eingetragen mit Datum 2026-12-12)
 - `docs/regeln/strecken.md`: eigener Umriss ohne Figur, der Name ist keine Vorlage (ersetzt die Form-Tabelle vom 2026-12-08/11) · gerade Stücke einer Catmull-Rom-Spline · enge Ecken von Hand · Nebenstrecken technisch · eine Hochbahn aus dem Planer liegt auf Geländehöhe · keine Gabelung in den ersten 300 Samples · Abwurf, Weitsprung, eigene Höhle und Tunnel als Bausteine · Knick-Regel auch für eigene Höhlen.
 - `docs/regeln/physik-steuerung.md`: Klippen-Regel.
 - `docs/regeln/tests.md`: die neuen Unit-Prüfungen (276), Steilhang-Regel auf welligem Grund, `altplan rmax=`, `?nophoto` zeigt falsche rot-weiße Streifen.
+- **Mit Malastare** – `docs/regeln/strecken.md`: `TrackDef.level` (die Hügel kommen zwischen zwei gedämpften Zonen zurück) · `TrackDef.open` und wo die offenen Flächen liegen · eine Gabelung braucht eine echte Gerade (vier Kontrollpunkte) · Abstand der Mündungen (≈ 58 m, Wegführen mit ≥ 25–35°) · wo eine Gabel nicht liegt · lange Stollen mit `sine()` · ein Set Piece auf dem umfahrenen Stück ändert den Gewinn · lange Tunnel und `LONG_FORK` · Weitsprung mit 5 m Abstand (114–116 m) · nach jeder Längenänderung alles neu messen · Steckbriefe der beiden Strecken. `docs/regeln/umwelt.md` und `strecken.md` → Worlds → Malastare: Irrlichter nur über einem See-Sample (`WISP_NEAR`). `docs/regeln/tests.md`: 280 Unit-Prüfungen, `level:`, `open:`, `tunnels:`.
 
 ## Erledigt (aus `TODO.md`)
-Nichts vollständig. Der Punkt „Sprünge auf den sechs Schlucht-Strecken" (Abschnitt 9) bleibt offen: die Bausteine gibt es jetzt, genutzt hat sie bisher nur der Kronendach-Ring (keine der sechs Schlucht-Strecken).
+Nichts vollständig. Der Punkt „Sprünge auf den sechs Schlucht-Strecken" (Abschnitt 9) bleibt offen: die Bausteine gibt es jetzt; von den sechs Schlucht-Strecken hat sie bisher nur der Malastare-100-Sprint (Weitsprung 114 m, Abwurf 14 m), der Kristallschlucht-Sprint folgt. Aus Abschnitt 11 gestrichen, weil die Strecken, die sie beschrieben, ersetzt sind: die 16 rechten Winkel des Methan-Derbys (R = 234 m) und seine 587 Rutscher, die Hochbahn des Methan-Derbys für Pod 7 (+1,9 s), der 45-s-Lauf mit Seitenschlucht des Methan-Derbys und Stollen des Malastare-Sprints.
 
 ## Git
-- Commit „Kronendach-Ring …" auf `strecken-neu` (dieser Commit), danach `git gc --prune=now`; nicht gepusht. Prüfen: `git log --oneline multiplayer..strecken-neu`.
+- Commit `e99ee1f` „Kronendach-Ring …" auf `strecken-neu`, danach `git gc --prune=now`; nicht gepusht. Prüfen: `git log --oneline multiplayer..strecken-neu`.
+- Commit „Malastare …" (Methan-Derby, Malastare-100-Sprint, `TrackDef.level`, `TrackDef.open`, `LONG_FORK`, Irrlichter) auf `strecken-neu` – Commit folgt nach diesem Doku-Stand, danach `git gc --prune=now`; nicht gepusht.

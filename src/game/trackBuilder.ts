@@ -500,7 +500,8 @@ export function buildTrack(def: TrackDef): TrackData {
     };
     const runsFor = (m: number) => { const out: [number, number][] = []; let a = -1; for (let i = 0; i <= N; i++) { const ok = i < N && clean(i, m); if (ok && a < 0) a = i; if (!ok && a >= 0) { if (i - a >= 150) out.push([a, i - 1]); a = -1; } } return out.sort((p, q) => (q[1] - q[0]) - (p[1] - p[0])); };
     const taken: [number, number][] = [];
-    TS.open.forEach((id, oi) => {
+    // (2026-12-12: `TrackDef.open` – a track may give its two flats other surfaces than the theme, or the same two the other way round)
+    (def.open ?? TS.open).forEach((id, oi) => {
       const sf = SURFACES[SURF[id]], cand = runsFor(sf.flat ? 75 : 30).filter(([a, b]) => taken.every(([ta, tb]) => b < ta - 40 || a > tb + 40));
       const r = cand[0]; if (!r) return;
       // (Aquilaris: the long descent to sea level happens inside the wide run)
@@ -535,6 +536,8 @@ export function buildTrack(def: TrackDef): TrackData {
     damp(closed ? 30 : 45, 60, 110);
     if (!closed) damp(N - 30, 50, 110);
     for (const [i0, len] of rampSpans) damp(i0 + Math.round(len / 2), Math.round(len / 2) + 50, 100);
+    // (2026-12-12: `TrackDef.level` – ranges the designer wants without hills)
+    for (const [a, b] of def.level ?? []) { const ia = Math.floor(a * N), ib = Math.floor(b * N); damp(Math.round((ia + ib) / 2), Math.round((ib - ia) / 2), 100); }
     // (an Abwurf: no hills from the foot of its climb to the end of its landing)
     for (const d of drops) { const a = d.idx - d.rise - 15, b = d.idx + Math.round(DROP_LAND / DS); damp(Math.round((a + b) / 2), Math.round((b - a) / 2), 100); }
     for (const c of crossings) {
@@ -1066,12 +1069,16 @@ export function buildTrack(def: TrackDef): TrackData {
     let placed = 0;
     // (2026-12-12) the long tunnels of a track (`TrackDef.tunnels.long`) go first: each on the stretch between the most walls with the
     // fewest bends; where the wanted length does not fit, 85 % of it, then 70 %.
+    // (A long tunnel does not end within LONG_FORK samples before a fork: out of 560 m of tunnel nobody sees the mouth coming, and the
+    // chevron board of the fork – prison.ts: 100 m and more before it, under the open sky – finds no place. On the Malastare-100-Sprint
+    // the tunnel of the west bulge ended 44 m before the Sumpfklamm.)
+    const LONG_FORK = 90, forkBehind = (e: number) => paths.some(p => p.id > 0 && !p.isCave && ((p.mainFrom - e) % N + N) % N < LONG_FORK);
     for (const metres of def.tunnels?.long ?? []) {
       if (placed >= want) break;
       for (const shrink of [1, 0.85, 0.7]) {
         const len = Math.round(metres * shrink / DS); let best = -1, bs = -1e9;
         for (let i = 40; i < N - len - 60; i += 6) {
-          if (!clearRun(i, len, 14) || !awayFromGrid(i, len) || clash(i, len, 130)) continue;
+          if (!clearRun(i, len, 14) || !awayFromGrid(i, len) || clash(i, len, 130) || forkBehind(i + len)) continue;
           let walls = 0, curv = 0; for (let k = 0; k <= len; k += 4) { const q = W(i + k); if (q.hL > 0 && q.hR > 0) walls++; curv += Math.abs(q.curv); }
           const sc = walls / (len / 4) - curv / (len / 4) * 60 + rt() * 0.3; if (sc > bs) { bs = sc; best = i; }
         }

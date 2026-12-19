@@ -3092,6 +3092,69 @@ test('cave: a track with its own cave (TrackDef.cave) gets it near the wanted pl
 // ---- night × bad weather (2026-11-23, reported by the user: "extrem schlechte Sicht bei Nacht + Gewitter") ----
 // A night storm was night × overcast: moonlight 0.30 instead of 1.15, a quarter less fill light, black fog. Bad weather at night may
 // change the mood, not the amount of light.
+
+// 2026-12-12 – TrackDef.level: the rolling hills of the builder are off in a range of the lap. Measured against the same track
+// built without the entry.
+test('tunnels: a long tunnel (TrackDef.tunnels.long) does not end within 90 samples before the fork of a Nebenstrecke – the mouth is seen coming, and its chevron board has a place under the open sky', () => {
+  let n = 0;
+  for (const def of TRACKS.filter(t => t.tunnels?.long?.length)) {
+    const td = trackOf(def.id), S = td.main.samples, N = S.length, forks = td.paths.filter(p => p.alt).map(p => p.mainFrom);
+    for (let i = 0; i < N; i++) {
+      if (!(S[i].roof > 0 && S[i].tun === 1) || (i > 0 && S[i - 1].roof > 0 && S[i - 1].tun === 1)) continue;
+      let e = i; while (e + 1 < N && S[e + 1].roof > 0 && S[e + 1].tun === 1) e++;
+      if ((e - i) * DS < 480) continue; // (a standard tunnel is 260–550 m long, a long one 560 m and more: the board of a fork may stand before a short one)
+      n++; const near = forks.filter(f => f - e >= 0 && f - e < 90);
+      eq(near.length, 0, `${def.id}: the long tunnel ${i}–${e} (${(e - i) * DS} m) ends ${near.map(f => (f - e) * DS + ' m').join(', ')} before a fork –`);
+      if (process.env.DEBUG) console.log(`   ${def.id.padEnd(11)} long tunnel ${i}–${e} (${(e - i) * DS} m) · next fork ${Math.min(...forks.filter(f => f > e).map(f => (f - e) * DS), Infinity)} m behind its end`);
+    }
+  }
+  ok(n > 0, 'no long tunnel on a track with TrackDef.tunnels.long');
+});
+
+test('level: in a range of TrackDef.level the main road keeps the height of its control points – the hills of the builder are off (the heights there span 3 m less than without the entry, and no 40 m of it are steeper than 8 % away from a crossing, a ramp and an Abwurf); 300 samples outside the ranges the road is the same', () => {
+  let n = 0;
+  for (const def of TRACKS.filter(t => t.level?.length)) {
+    const td = trackOf(def.id), S = td.main.samples, N = S.length, quiet = console.warn; console.warn = () => {};
+    const plain = buildTrack({ ...def, level: undefined }).main.samples; console.warn = quiet;
+    eq(plain.length, N, `${def.id}: samples without TrackDef.level –`);
+    const inside = new Uint8Array(N), nearby = new Uint8Array(N);
+    for (const [a, b] of def.level!) { const ia = Math.floor(a * N), ib = Math.floor(b * N); for (let i = ia - 300; i <= ib + 300; i++) { const k = ((i % N) + N) % N; nearby[k] = 1; if (i >= ia && i <= ib) inside[k] = 1; } }
+    for (const [a, b] of def.level!) {
+      n++; const ia = Math.floor(a * N), ib = Math.floor(b * N), what = `${def.id} level ${ia}–${ib}:`;
+      const span = (T: Sample[]) => { let lo = 1e9, hi = -1e9; for (let i = ia; i <= ib; i++) { lo = Math.min(lo, T[i].y); hi = Math.max(hi, T[i].y); } return hi - lo; };
+      ok(span(S) <= span(plain) - 3, `${what} the heights span ${span(S).toFixed(1)} m, without the entry ${span(plain).toFixed(1)} m`);
+      // (40 m windows in the middle of the range, away from what has a height of its own)
+      const own = (i: number) => { for (let d = -140; d <= 140; d += 4) { const q = S[((i + d) % N + N) % N]; if (q.bridge || q.underpass || q.ramp > 0 || q.gap || q.drop || q.land) return true; } return false; };
+      let worst = 0, at = -1; for (let i = ia + 100; i + 20 <= ib - 100; i++) { if (own(i)) continue; const g = Math.abs(S[i + 20].y - S[i].y) / 40; if (g > worst) { worst = g; at = i; } }
+      ok(worst <= 0.08, `${what} ${(worst * 100).toFixed(1)} % over 40 m at sample ${at}`);
+      if (process.env.DEBUG) console.log(`   ${def.id.padEnd(11)} level ${ia}–${ib}: heights span ${span(S).toFixed(1)} m (without the entry ${span(plain).toFixed(1)} m) · steepest 40 m ${(worst * 100).toFixed(1)} %`);
+    }
+    let off = 0; for (let i = 0; i < N; i++) if (!nearby[i] && Math.abs(S[i].y - plain[i].y) > 0.01) off++;
+    eq(off, 0, `${def.id}: samples more than 300 samples outside the level ranges with another height –`);
+  }
+  ok(n > 0, 'no track with TrackDef.level');
+});
+
+test('open: a track with TrackDef.open carries these two surfaces on its two open flats, the first one on the longer flat – without the entry the same samples carry the two surfaces of the theme, its first one on the longer flat', () => {
+  let n = 0;
+  for (const def of TRACKS.filter(t => t.open)) {
+    n++; const S = trackOf(def.id).main.samples, quiet = console.warn; console.warn = () => {};
+    const plain = buildTrack({ ...def, open: undefined }).main.samples; console.warn = quiet;
+    const TS = THEME_SURFACES[def.theme].open, count = (T: Sample[], id: string) => { let c = 0; for (const q of T) if (q.surf === SURF[id]) c++; return c; };
+    const [a, b] = def.open!, la = count(S, a), lb = count(S, b), pa = count(plain, TS[0]), pb = count(plain, TS[1]);
+    ok(a !== b, `${def.id}: TrackDef.open names ${a} twice`);
+    ok(lb >= 120, `${def.id}: ${b} on ${lb} samples – an open flat is 120 samples and longer`);
+    ok(la > lb, `${def.id}: ${a}, the first entry, on ${la} samples and ${b} on ${lb} – the first entry belongs to the longer flat`);
+    ok(pb >= 120 && pa > pb, `${def.id} without TrackDef.open: ${TS[0]} on ${pa} samples, ${TS[1]} on ${pb}`);
+    // (the same two flats: a sample that carries one of the two surfaces carries one of the theme's two without the entry – a basin
+    //  and a field of dunes are cut a few samples differently, so up to 60 samples may differ)
+    let off = 0; for (let i = 0; i < S.length; i++) if ((S[i].surf === SURF[a] || S[i].surf === SURF[b]) !== (plain[i].surf === SURF[TS[0]] || plain[i].surf === SURF[TS[1]])) off++;
+    ok(off <= 60, `${def.id}: ${off} samples lie in an open flat only with or only without TrackDef.open`);
+    if (process.env.DEBUG) console.log(`   ${def.id.padEnd(11)} open: ${a} on ${la} samples, ${b} on ${lb} · without the entry ${TS[0]} on ${pa}, ${TS[1]} on ${pb} · ${off} samples differ`);
+  }
+  ok(n > 0, 'no track with TrackDef.open');
+});
+
 test('night: bad weather keeps the light of a clear night – on every world, in every weather it has', () => {
   const lum = (h: string) => { const n = parseInt(h.slice(1), 16); return 0.2126 * (n >> 16 & 255) / 255 + 0.7152 * (n >> 8 & 255) / 255 + 0.0722 * (n & 255) / 255; };
   const bad: string[] = []; let n = 0;

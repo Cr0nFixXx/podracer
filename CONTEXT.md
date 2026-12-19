@@ -81,7 +81,7 @@ A side tube that leaves a cave and joins it again further on.
 _Avoid_: Nebenstrecke, Seitenstollen
 
 **Weitsprung**:
-A jump over a gap wider than 90 m from a long, high ramp (Kronendach-Ring: 116 m). A pod clears it at full speed; one that arrives too slow (80 m/s) hits the cliff on the far side and comes back behind the gap.
+A jump over a gap wider than 90 m from a long, high ramp (Kronendach-Ring and Methan-Derby: 116 m, Malastare-100-Sprint: 114 m). A pod clears it at full speed; one that arrives too slow (80 m/s) hits the cliff on the far side and comes back behind the gap.
 _Avoid_: Sprung alone (that is any ramp jump), Mega-Sprung, Boost-Sprung
 
 **Abwurf**:
@@ -91,6 +91,14 @@ _Avoid_: Klippe (that is the far side of a wide gap), Stufe, Drop (in UI text)
 **Kronenpfad**, **Wurzelstollen**, **Farnklamm**:
 The three Nebenstrecken of the Kronendach-Ring (2026-12-12): a Hochbahn on piers in the tree tops through the east bow, a Stollen across the south loop, a Seitenschlucht past the first S. Its cave is the **Wurzelhöhle** (six chambers, two Höhlenabzweige).
 _Avoid_: Flussklamm (the name in the design sheet)
+
+**Pipeline-Trasse**, **Nordklamm**, **Pumpstollen**:
+The three Nebenstrecken of the Methan-Derby (2026-12-12): a Hochbahn past the south-west corner and over the cross-drive, a Seitenschlucht across the north bow (cave, methane lake and Weitsprung stay on the main road), a Stollen in a wave through the inside of the west ear. Its cave is the **Gasspeicher-Kaverne** in the north bow (five chambers, one Höhlenabzweig) – the first cave on Malastare.
+_Avoid_: Kaverne alone (the Erzkaverne is on Oovo IV)
+
+**Raffineriebrücke**, **Förderstollen**, **Sumpfklamm**:
+The three Nebenstrecken of the Malastare-100-Sprint (2026-12-12): a Hochbahn across the east loop and over the S of lane 3, a Stollen that snakes through the middle of the braid between lane 1 and lane 3 (2.46 km – the longest Nebenstrecke of the game), a Seitenschlucht out of the straight before the swamp hairpin and down the inside of it.
+_Avoid_: Raffinerie alone (the refinery is the theme, not a site)
 
 **Halde**:
 The ridge of rock that covers a Stollen or the Erzkaverne on Oovo IV from outside – the moon has no mountain over its caves.
