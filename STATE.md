@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a279d0-a348-7f10-b551-298310457dbd_Codex-06`
 
-**Last Successful Commit:** `none`
+**Last Successful Commit:** `39c246fa1ea326149734c79925f599d87f69fd41`
 
 **Remote:** `origin`
 
@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 1
+**Session Number:** 2
 
 **Goal:** Deliver the portable English arena-wa-state skill and its reusable STATE.md template.
 
@@ -30,7 +30,7 @@ Part of the Skill: arena-wa-state
 ## TODO PROGRESS LIST
 
 1. [ ] *Part 1: Package arena-wa-state*
-   - [ ] *1A: Write the workflow, template, Git recipes and optional guard*
+   - [x] *1A: Write the workflow, template, Git recipes and optional guard*
    - [ ] *1B: Exercise the failure, retry and recovery paths in a disposable repository*
 2. [ ] *Part 2: Release checks*
    - [ ] *2A: Verify both builds and the full existing suite*
@@ -42,31 +42,32 @@ Part of the Skill: arena-wa-state
 
 **Step:** 1A
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-Implemented the portable package. The baseline project checks passed before the change. Validate format and check the first published snapshot.
+Resumed the original session branch from GitHub after checking the restored tree against `7cc44ca`. PR 10 had already brought that earlier game release into the base. Verified the pending skill checkpoint rather than starting it again.
 
 ### NEXT STEP
 
-Run the Agent Skills format validator on `.skills/arena-wa-state`.
+1B: Exercise a failed check, a new fix commit, and a fresh clone using a temporary local remote.
 
 ### LAST CHANGES
 
 #### FILES
 
+- **`STATE.md`** (1A receipt): Identify session 2, verified revision and next step.
 - **`.skills/arena-wa-state/`** (1A): English instructions, template, provider operations and read-only checkpoint guard.
 - **`docs/verlauf/2026-12-17-state.md`** (1A): Archive the prior completed task with relative links preserved.
 - **`STATE.md`** (1A): Track the task, recovery point and checks.
 
 #### COMPLETED STEPS
 
-- None verified yet.
+- 1A: The package is valid and its initial commit is published on the recorded session branch.
 
 ### CHECKS
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-18 23:59 | 1A | `THIS` | Skill format and remote state validation | PENDING | Run after remote SHA verification. |
+| 2026-12-19 00:06 | 1A | `39c246fa1ea326149734c79925f599d87f69fd41` | `skills-ref validate` and `checkpoint.py verify` | PASS | Official validator at 83021e2, clean tree, exact remote SHA and base ancestry confirmed. |
 | 2026-12-18 23:59 | Baseline | `bb94d393552e8b3f0713f1c26f693f37376f556f` | `npm run check` | PASS | 336 unit checks, 22 racers, 17 tracks and relay HTTP 200. |
 
 ## PROBLEMS/LIMITS
@@ -75,4 +76,5 @@ Run the Agent Skills format validator on `.skills/arena-wa-state`.
 
 ## COMMITS
 
-- **`THIS`:** 1A: Add the English skill and adopt its state structure without deleting the historical task log.
+- **`THIS`:** 1A receipt: Verify the published initial skill after a session reset.
+- **`39c246f`:** 1A: Add the English skill and adopt its state structure without deleting the historical task log.
