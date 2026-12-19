@@ -441,7 +441,7 @@ export const TRACKS: TrackDef[] = [
   {
     // 2026-12-05 – rebuilt as a trefoil: three lobes, three crossings on two levels round the middle (see `docs/verlauf/2026-12-05-nextgen-grafik-oovo.md`)
     id: 'oovo', name: 'Oovo-IV-Gefängnis', planet: 'Oovo IV', theme: 'oovo', type: 'circuit', difficulty: 4, setPieces: { gate: [0.38, 0.72] },
-    desc: 'Hochsicherheits-Gefängnismond: drei Schleifen, die sich auf zwei Ebenen kreuzen, zwei Schwerelosigkeitsröhren, eine Erzkaverne – und zwei lange Nebenstrecken: die Kraterquerung auf Stelzen und der Alte Stollen durch den Fels.',
+    desc: 'Durch Block 07 des Hochsicherheitsgefängnisses, unter den Kontrollbrücken hindurch und über den Zellenhof. Zwei Schwerelosigkeitsröhren, Erzkaverne und zwei Nebenstrecken: Kraterquerung und Alter Stollen.',
     pts: [[10,0,0,36],[14.6,0.1,0,30],[18,1.9,-3,26],[19.3,5.6,-8,24],[17.8,10.3,-14,24],[15.9,15.6,2,24],[12.1,20.2,18,24],[8.6,22.6,14,24],[4.6,23.2,10,26],[1.2,21.6,6,26],[-0.4,18.2,2,26],[0.4,14.6,-4,24],[3.2,11.9,-10,24],[6.3,10.1,-14,24],[12,9,2,24],[17.7,10.1,18,24],[21.4,11.4,12,24],[23.4,12.8,8,24],[23.2,14.4,6,24],[21.2,14.5,4,24],[19,14.4,2,24],[17.4,16,0,24],[19,17.6,-2,24],[22,17.6,-4,24],[23.9,19.5,-6,26],[22,21.4,-8,26],[17,22.2,-10,26],[13.9,21.4,-12,24],[11.9,20.1,-14,24],[8.1,15.7,2,24],[6.2,10.3,18,24],[6.4,5.2,10,26],[6.3,2.2,4,28],[7.6,0.25,0,34]],
     canyons: [[0.05,0.118],[0.45,0.51],[0.83,0.885]],
     ramps: [{ at: 0.3, len: 36, h: 2.6, gap: 44 }, { at: 0.93, len: 36, h: 2.6, gap: 44 }],
@@ -560,7 +560,7 @@ export const TRACKS: TrackDef[] = [
     // 2026-12-05 – rebuilt: down from the orbital deck into the pit. The loop crosses its own road at (15, 7.4): the leg 4→5 runs
     // below (-13 m), the leg 12→13 above it (+17 m).
     id: 'executioner', name: 'Henker-Sprint', planet: 'Oovo IV', theme: 'oovo', type: 'sprint', difficulty: 5, setPieces: { gate: [0.2, 0.62], rotor: [0.9] },
-    desc: 'Vom Orbitaldeck hinab in die Grube: eine Schleife, die sich selbst überquert, zwei Schwerelos-Röhren, drei Abgrund-Sprünge – und zwei lange Nebenstrecken durch den Stollen und über die Hochbahn.',
+    desc: 'Vom Orbitaldeck durch den Gefangenentransfer von Block 12 hinab in die Grube. Zwei Schwerelosigkeitsröhren, drei Abgrundsprünge und zwei Nebenstrecken: Stollen und Hochbahn.',
     pts: [[0,0,0,34],[5,0,-2,30],[9.5,0.8,-6,26],[13,3,-10,26],[15,7,-13,24],[14.5,11,-12,26],[11.5,14,-6,26],[7.5,14.5,0,26],[4.5,12,6,24],[4.0,10.2,8,24],[4.2,8.4,10,24],[7,6.2,14,26],[11,6.6,18,26],[17.5,8.5,14,24],[20.5,11.5,6,26],[21,15.5,-2,26],[18.5,18.5,-10,24],[19.5,21.5,-16,24],[23,22.5,-22,26],[27,21,-26,28],[30.5,22.5,-30,30],[34,25,-34,34]],
     canyons: [[0.05, 0.14], [0.47, 0.54], [0.8, 0.86]],
     ramps: [{ at: 0.31, len: 36, h: 2.6, gap: 46 }, { at: 0.7, len: 36, h: 2.6, gap: 50 }, { at: 0.93, len: 30, h: 2.3, gap: 40 }],

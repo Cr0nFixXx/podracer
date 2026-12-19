@@ -15,6 +15,7 @@ import { addProps, type Emitter } from './props';
 import { addMechProps } from './mechProps';
 import { addFlyers } from './flyers';
 import { addPrison, type Prison } from './prison';
+import { addDetention, detentionLayout } from './detention';
 import { addLunarWorks, lunarSites } from './lunarWorks';
 import { addAmbience, type Ambience } from './ambience';
 import { addSciFi, oceanWindowMaterial } from './scifi';
@@ -130,9 +131,15 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const hasMelt = td.main.samples.some(q => surfaceOf(q.surf).liquid === 'lava');
   const tileJob = restoreSurfaceTiles(theme.id, hasLake || T === 'jungle' || T === 'ocean' || theme.id === 'ice', T === 'lava' || hasMelt);
   const field = makeTerrainField(td, theme, terrainCell(gfx.geometry)); const { heightAt, nearest, avgY } = field;
+  const campus = detentionLayout(td);
+  if (campus.length) {
+    const clear = field.roadClear;
+    field.roadClear = (x,z,r,margin) => clear(x,z,r,margin) &&
+      campus.every(b => (x-b.x)**2 + (z-b.z)**2 > (b.r+r)**2);
+  }
   // (2026-11-25) Whoever asks „is this spot clear of the road?" and hears yes, puts something there – rocks, trees, towers, decks.
   // The spots are kept, so that what is placed last (the holo boards and spectator boxes of flyers.ts) does not stand inside them.
-  const taken: { x: number; z: number; r: number }[] = []; let keepSpots = true; // (only while the world is built)
+  const taken: { x: number; z: number; r: number }[] = [...campus]; let keepSpots = true; // (only while the world is built)
   const roadClear = (x: number, z: number, r: number, margin?: number) => { const ok = field.roadClear(x, z, r, margin); if (ok && keepSpots && r >= 1.5) taken.push({ x, z, r }); return ok; };
   const [[roadTex, wallTex, groundTex, gravelTex, basinTex, cliffT]] = await Promise.all([texJob, tileJob]);
   const cliffTex = cliffT ?? wallTex;
@@ -695,7 +702,8 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
 
   progress(0.82, 'Platziere Landschaftsdetails …'); await yield_();
   const distToTrack = (x: number, z: number) => nearest(x, z);
-  const tall: TallSpot[] = [];
+  const tall: TallSpot[] = [...campus];
+  const detention = addDetention(td,campus,group,disposables);
   const decorCells = scatterDecor(theme, group, td, heightAt, distToTrack, gfx, disposables, rng, rockTex, roadClear, waterY, tall);
   decorCells.push(...shoulderScree(edgeStrips, edgeY, field.edgeDist, rockMat, group, gfx, disposables));
   decorCells.push(...chips.build(group, disposables));
@@ -811,7 +819,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     }
   };
   const update = (t: number, cam?: THREE.Vector3, pods?: PodPos[]) => {
-    smoke.update(t); life.update(t, pods);
+    smoke.update(t); life.update(t, pods); detention?.(t);
     if (cam) view(cam);
     props.update(t); detail.update(t); mech.update(t); flyers.update(t); prison?.update(t, cam, pods); snowDeck?.update();
   };

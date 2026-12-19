@@ -2,6 +2,7 @@
 // Env: ONLY=<substring> runs only the tests whose name contains it.
 import * as THREE from 'three';
 import { Chassis } from '../../src/game/softBody';
+import { addDetention, detentionLayout, insideDetention } from '../../src/game/detention';
 import { fragmentSource, MAX_WRECKAGE, Wreckage } from '../../src/game/wreckage';
 import { rebound } from '../../src/game/physics';
 import { galleryGuides, turnGuides } from '../../src/game/turnGuides';
@@ -2295,6 +2296,58 @@ test('layout: the road never folds over itself – on every track the half width
 // The terrain material blends rock in where the ground is steep. It read the vertex normal alone – a central difference, flat at the
 // foot and at the rim of a low cliff – so steep faces ran out into sand at such corners: a row of rock teeth along every low cliff
 // (seen on Boonta). Now every vertex carries the slope of the steepest face that meets in it (attribute aSplat, w).
+test('detention: both prison runs cross a full cell courtyard with a protected entrance and exit', () => {
+  for (const def of TRACKS) {
+    const td = trackOf(def.id), bays = detentionLayout(td);
+    if (def.theme !== 'oovo') { eq(bays.length, 0); continue; }
+    ok(bays.length >= 10 && bays.some(b => !b.roof), 'missing exercise yard');
+    eq(bays.filter(b => b.gate).length, 2, 'security airlocks');
+    eq(bays.filter(b => b.control).length, 1, 'control bridge');
+    for (const b of bays) {
+      ok(insideDetention(td,b.idx));
+      ok(td.setPieces.every(sp => Math.abs(sp.idx - b.idx) > 26), 'machinery at the gate');
+      for (const path of td.paths) for (const [i, q] of path.samples.entries()) {
+        if (path.id === 0 && Math.abs(i-b.idx) < 100) continue;
+        ok(Math.hypot(q.x-b.x,q.z-b.z) > b.r + q.hw, `${def.id} bay ${b.idx} blocks path ${path.id} at ${i}`);
+      }
+      for (const s of td.main.samples.slice(b.idx-7,b.idx+8)) {
+        ok(!(s.bridge || s.underpass || s.roof || s.zeroG || s.lake || s.gap || s.ramp || s.openL || s.openR));
+        if (b.roof) ok(b.roof.y0 - s.y - s.hw*Math.abs(s.bank) > 19, 'low clearance');
+      }
+    }
+  }
+});
+test('detention: measured bays clear pilot and intro lanes and share the overhead collision list', () => {
+  for (const id of ['oovo','executioner']) {
+    const td = { ...trackOf(id), overheads: [] as NonNullable<TrackData['overheads']> };
+    const bays = detentionLayout(td), group = new THREE.Group(), resources: { dispose(): void }[] = [];
+    const pulse = addDetention(td,bays,group,resources)!;
+    eq(td.overheads.length, bays.filter(b => b.roof).length);
+    const intro = buildIntroFlight(td);
+    const meshes: THREE.InstancedMesh[] = [];
+    group.traverse(obj => { if (obj instanceof THREE.InstancedMesh) meshes.push(obj); });
+    ok(meshes.length > 0 && meshes.length <= 10, 'draw budget');
+    ok(meshes.some(m => m.name === 'vaultLamp' && m.count === td.overheads.length));
+    const warning = meshes.find(m => m.name === 'detentionAlarm')!.material as THREE.MeshBasicMaterial;
+    pulse(0); const start = warning.color.r; pulse(0.34); ok(warning.color.r > start);
+    // Check actual instance extents rather than only the nominal radius of a bay.
+    const matrix = new THREE.Matrix4(), box = new THREE.Box3();
+    for (const m of meshes) {
+      m.geometry.computeBoundingBox();
+      for (let k = 0; k < m.count; k++) {
+        m.getMatrixAt(k,matrix); box.copy(m.geometry.boundingBox!).applyMatrix4(matrix);
+        const middle = box.getCenter(new THREE.Vector3());
+        const b = bays.reduce((a,c) => (a.x-middle.x)**2+(a.z-middle.z)**2 < (c.x-middle.x)**2+(c.z-middle.z)**2 ? a : c);
+        const lat = Math.abs((middle.x-b.x)*Math.cos(b.yaw) - (middle.z-b.z)*Math.sin(b.yaw));
+        if (lat < b.wall - 9) ok(box.min.y > b.y+19, `low beam at ${b.idx}`);
+      }
+    }
+    for (const h of td.overheads) for (let i=h.idx-6; i<=h.idx+6;i++) {
+      ok(td.main.samples[i].y + intro.heightAt(i) < h.y0 - 1.5, `${id} preview enters the ceiling at ${i}`);
+    }
+    resources.forEach(r => r.dispose());
+  }
+});
 test('lunar: stations and wrecks fit their reservations, clear all roads and skip other planets', () => {
   for (const id of ['oovo', 'executioner', 'frost']) {
     const td = trackOf(id);

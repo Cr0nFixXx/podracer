@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 5
+**Session Number:** 6
 
 **Goal:** Repair volcano and night rendering, improve hangar controls, machinery, damage and exhaust, and expand the race environments, especially Oovo IV.
 
@@ -48,20 +48,21 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 3A
+**Step:** 3B
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
 
-Replaced solid foliage balls and restored tiered traffic. TypeScript, 342 units including three grove and four flight checks, 22 audits, all 17 courses, relay HTTP 200 and WebGL2 rainforest views passed. Seven transport craft in this reduced scene.
+Build drive-through Oovo IV cell wings, prison gates, control decks and a secure yard on both courses.
 
 ### NEXT STEP
 
-3B: Build a drive-through detention facility on the two Oovo IV courses; test and checkpoint the drifting asteroid work separately.
+Check the two detention runs and their ceilings, then inspect the gate, inner wings and yard in Chromium.
 
 ### LAST CHANGES
 
 #### FILES
 
+- 3B: `src/game/detention.ts`, `src/game/world.ts`, `src/game/trackDetail.ts`, `src/game/data.ts`, `tools/ci/unit.ts`: Build drive-through Oovo IV cell wings, prison gates, control decks and a secure yard on both courses.
 - 3A: `src/game/decorGeo.ts`, `src/game/flightLanes.ts`, `src/game/flyerGeo.ts`, `src/game/flyers.ts`, `src/game/foliage.ts`, `src/game/groundCover.ts`, `src/game/landmarks.ts`, `tools/ci/unit.ts`: Replace tree and shrub balls with leaf fans and repopulate fixed trade lanes on every world.
 - 2D: `src/game/Game.ts`, `src/game/post.ts`, `src/game/podMaterials.ts`, `src/game/particles.ts`, `tools/ci/unit.ts`: Brighten layered thrust cells and refract heat along projected exhaust axes.
 - 2C: `src/game/softBody.ts`, `src/game/softSkin.ts`, `src/game/wreckage.ts`, `src/game/Game.ts`, `src/game/podModel.ts`, `tools/ci/unit.ts`: Simulate torsional crush hoops and detach actual dented panels onto the racing surface.
@@ -86,6 +87,7 @@ Replaced solid foliage balls and restored tiered traffic. TypeScript, 342 units 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-19 13:41 | 3B | `THIS` | TypeScript, detention, lunar, prison, intro and overhead checks, harness and both Oovo drives | PENDING | Run after confirming the published SHA. |
 | 2026-12-19 13:33 | 3A | `7104a28f5156dae5910c83bc839aadc3df450f2e` | Run canopy and aircraft tests, TypeScript, and a rainforest race view | PASS | Replaced solid foliage balls and restored tiered traffic. TypeScript, 342 units including three grove and four flight checks, 22 audits, all 17 courses, relay HTTP 200 and WebGL2 rainforest views passed. Seven transport craft in this reduced scene. |
 | 2026-12-19 03:22 | 2D | `c214730e72479c17bffe9081b5665b820bfdbfc6` | Test afterburner and exhaust, compile shaders and compare boost in both backends | PASS | Two afterburner and two exhaust tests, TypeScript, harness, WebGL2 Boonta and WebGPU Magma night with two shadow cascades passed. Four active, bounded haze axes measured on Quadra. No global bloom increase. |
 | 2026-12-19 03:18 | 2C | `ff1286a522f6efa8341c44f63e69110e7e0e63db` | Run structure and parts regressions, TypeScript, and a fresh harness build | PASS | Seven structure and eleven part tests, types, harness and WebGL2 passed. Eight Aurora fragments launched and remained on Boonta after 10 seconds. Cap 96; debris on liquid or in voids is not kept. |
@@ -98,6 +100,8 @@ Replaced solid foliage balls and restored tiered traffic. TypeScript, 342 units 
 
 ## PROBLEMS/LIMITS
 
+- Session 6: restored GitHub `d448f2c` after verifying that the sandbox without Git data matched `69991cb`. PR 11 is merged; `_Codex` at `45a008b` has the same tree as the original base. No merge authorized.
+
 - Session 5: sandbox lacked Git metadata; confirmed its original tree matched `69991cb` and restored the newer `_Codex-07` branch including `7104a28` without replacing local work. Retain the original base pin. PR target is `_Codex` after PR 11.
 
 - Session 4: restored the verified `_Codex-07` tip `128a7dd` after checking the delivered workspace against `69991cb`. Original base pin retained. PR 11 merged; integration target is `_Codex` at `45a008b`.
@@ -109,7 +113,8 @@ Replaced solid foliage balls and restored tiered traffic. TypeScript, 342 units 
 
 ## COMMITS
 
-- **`THIS`:** 3A receipt: Replaced solid foliage balls and restored tiered traffic. TypeScript, 342 units including three grove and four flight checks, 22 audits, all 17 courses, relay HTTP 200 and WebGL2 rainforest views passed. Seven transport craft in this reduced scene.
+- **`THIS`:** 3B: Build drive-through Oovo IV cell wings, prison gates, control decks and a secure yard on both courses
+- **`d448f2c`:** 3A receipt: Replaced solid foliage balls and restored tiered traffic. TypeScript, 342 units including three grove and four flight checks, 22 audits, all 17 courses, relay HTTP 200 and WebGL2 rainforest views passed. Seven transport craft in this reduced scene.
 - **`7104a28`:** 3A: Replace tree and shrub balls with leaf fans and repopulate fixed trade lanes on every world
 - **`892d2f0`:** 2D receipt: Verify stronger compact jets, fine metallic streaks and finite-axis heat refraction
 - **`c214730`:** 2D: Brighten layered thrust cells and refract heat along projected exhaust axes
