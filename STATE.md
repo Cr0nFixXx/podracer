@@ -49,20 +49,21 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 3E
+**Step:** 4A
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
 
-Confirmed all 22 stock images and the transition into live gamepad orbit. The new frames show the wider banks and the refitted steering leaves from the first paint.
+The published content and preview work is in place. Exercise the final race visuals and run all gates against one clean release revision. The two Oovo probes and their measured trajectories were confirmed on the same gameplay code at `cdf9d57`.
 
 ### NEXT STEP
 
-4A: Verify the release builds, race views on both backends and full game regression on a published revision.
+Run both production builds and the full game suite; test WebGPU at Magma, WebGL2 at Ashfall, debris retention, vegetation, boost and a standard virtual pad. Then complete the documentation and open a PR into `_Codex` for review only.
 
 ### LAST CHANGES
 
 #### FILES
 
+- 4A: `STATE.md`: Pin the release gates and the scene probes for an exact post-push test.
 - 3E: `src/assets/lineup/*.webp`: Replace only stock preview renders (1496 x 1056); keep saved paint and live controls unchanged.
 - 3D receipt: `STATE.md`: Record the recovered result and the remaining preview mismatch.
 - 3D: `src/game/decorGeo.ts`: Separate the lobes of the double asteroid from the compact breccia silhouette.
@@ -97,6 +98,7 @@ Confirmed all 22 stock images and the transition into live gamepad orbit. The ne
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-19 14:33 | 4A | `THIS` | `npm run build:web`, `npm run build`, `npm run check`, harness and application smoke tests | PENDING | Run the browser probes sequentially to stay inside the software GPU budget. |
 | 2026-12-19 14:32 | 3E | `ddb0786393c29932993a473f3c8ec952862fbe4f` | Check frame set, web build, padnav and virtual gamepad in Chromium | PASS | All 22 images, eight input checks and both directions of orbit passed. Focus and selected pod held, mean pixel change after release only 0.17/255. |
 | 2026-12-19 14:26 | 3D | `cdf9d570eb092817975040c1c7c91aae0d7a3d31` | `npm run check`, `zerog:` separately, harness, Chromium and 60 s clearance sampling | PASS | 347 unit checks, 22 racers, 17 tracks, relay HTTP 200, ten zero-G tests; WebGL2 circuit and WebGPU sprint rendered without shader errors. |
 | 2026-12-19 14:00 | 3D | `36d0d62af333ace19cefed790efdff3e2787a813` | TypeScript and zero-G regression tests | FAIL | Nine passed, one failed: the double body and the compact block shared rounded 1.8/1.7/1.7 bounds. Changed the neck and axes, not the uniqueness test. |
@@ -130,7 +132,8 @@ Confirmed all 22 stock images and the transition into live gamepad orbit. The ne
 
 ## COMMITS
 
-- **`THIS`:** 3E receipt: Verify the complete stock lineup and live gamepad transition.
+- **`THIS`:** 4A: Pin release checks and cross-renderer smoke tests.
+- **`943dbce`:** 3E receipt: Verify the complete stock lineup and live gamepad transition.
 - **`ddb0786`:** 3E: Refresh every factory portrait with the refitted controls and wider turbines.
 - **`f612a5a`:** 3D receipt: Verify the post-reset asteroid fix and both prison routes.
 - **`cdf9d57`:** 3D fix: Separate the lobes of the double asteroid from the compact breccia silhouette
