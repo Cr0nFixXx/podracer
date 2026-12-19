@@ -5,6 +5,7 @@ import { damageModel, partsDue } from './podDamage';
 import { podEnvelope } from './podDesigns';
 import { buildPodModel, type PodLook, type PodVisual } from './podModel';
 import type { StyleSlot } from './styleChoices';
+import { orbitStick } from '../ui/padNav';
 
 export interface PreviewLook extends PodLook { podId: string; colors: [string, string, string] }
 export type Inspection = StyleSlot | 'pilot' | 'spinner';
@@ -144,9 +145,25 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
       camera.lookAt(subject); camera.updateProjectionMatrix();
     }
   };
+  let padTime = 0;
   const loop = (now: number) => {
     if (disposed) return;
     raf = requestAnimationFrame(loop);
+    // Poll before the stock thumbnail and reduced-motion shortcuts. The pad
+    // must be able to activate a model even when no draw is pending.
+    const seconds = Math.min(0.08, (now - padTime) / 1000); padTime = now;
+    if (!outside && !dragging && !document.hidden && !document.body.dataset.padCapture && navigator.getGamepads) {
+      for (const pad of navigator.getGamepads()) {
+        if (!pad || !pad.connected || pad.mapping !== 'standard') continue;
+        const turn = orbitStick(pad.axes);
+        if (!turn) continue;
+        activate?.(); focus = undefined; lastInput = now;
+        angle += turn.x * seconds * 2.42;
+        pitch = T.MathUtils.clamp(pitch + turn.y * seconds * 1.28, 0.048, 1.253);
+        dirty = true;
+        break;
+      }
+    }
     // Keep stock software thumbnails inexpensive, but an activated 3D preview
     // must not freeze after dragging. Pace software draws instead of queuing them.
     const live = !reduce && animated;

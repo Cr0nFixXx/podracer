@@ -51,7 +51,7 @@ import { DAMAGE_RULES, damageModel, lostMessage, partLamps, partsFx, zoneFactor,
 import { buildTrack, frameAt, roadClimb, tunnelCeiling, baySameStretch, zgRockAt, DS, TUNNEL_SHOULDER, type Path, type Sample, type TrackData } from '../../src/game/trackBuilder';
 import { defaultOnline, defaultProfile, effectiveStats, loadProfile, sanitizeCustom, sanitizeGfx, saveProfile, CAMERA_NAMES, ENV_MAP_SIZE, GFX_REV, KIT_SLOTS, MAX_LAPS, PRESETS, type GfxSettings } from '../../src/game/settings';
 import { ALARM_FROM, boostAlarmLevel, boostAlarmVoice } from '../../src/game/audio';
-import { PadRepeater, nextFocus, readPadNav, stepRange, type NavRect, type PadSnapshot } from '../../src/ui/padNav';
+import { PadRepeater, nextFocus, orbitStick, readPadNav, stepRange, type NavRect, type PadSnapshot } from '../../src/ui/padNav';
 import { FLIGHT_BAND, FLIGHT_LOOK, FLIGHT_SPEED, buildIntroFlight, type FlightPose } from '../../src/game/introFlight';
 import { TrackLayer, TRACK_FADE_IN, TRACK_SEG, trackLife } from '../../src/game/groundTracks';
 import { SandField, SAND_DEPTH, SAND_RIM, SAND_SNAP, sandFromTracks, sandGrid, sandRim } from '../../src/game/sandField';
@@ -2563,6 +2563,13 @@ test('intro: the pass starts just before the grid, looks ahead along the road, l
 // ---- gamepad in the menus (2026-11-23, user: „Controller-Support auch im Menü") ----
 const R = (x: number, y: number, w: number, h: number): NavRect => ({ x, y, w, h });
 const NONE: PadSnapshot = { up: false, down: false, left: false, right: false, a: false, b: false, lb: false, rb: false, start: false };
+test('padnav: right stick orbits without navigation, drift or diagonal overspeed', () => {
+  eq(orbitStick([1, -1]), null);
+  eq(orbitStick([0, 0, 0.09, -0.12]), null);
+  const v = orbitStick([0, 0, -1, 1])!;
+  near(Math.hypot(v.x, v.y), 1); ok(v.x < 0 && v.y > 0);
+  eq(readPadNav({ mapping: 'standard', buttons: [], axes: [0, 0, 1, 1] }), NONE);
+});
 const fakePad = (o: { btn?: number[]; axes?: number[]; mapping?: string }) => ({ buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: !!o.btn?.includes(i), value: o.btn?.includes(i) ? 1 : 0 })), axes: o.axes ?? [0, 0, 0, 0], mapping: o.mapping ?? 'standard' });
 test('padnav: a column of buttons – down and up step through it, the ends stay put, there is no way sideways', () => {
   const col = [R(100, 100, 200, 40), R(100, 150, 200, 40), R(100, 200, 200, 40)];

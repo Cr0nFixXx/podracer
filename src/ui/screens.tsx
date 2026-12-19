@@ -405,7 +405,7 @@ export function Garage({ profile, update, go }: { profile: Profile; update: Upd;
               <div className="absolute top-3 left-4 pointer-events-none">
                 <div className="font-display text-2xl text-amber-100">{pod.name}</div>
               </div>
-              <div className="absolute bottom-2.5 right-3 text-[10px] uppercase tracking-widest text-stone-400">Ziehen · Mausrad Zoom</div>
+              <div className="pointer-events-none absolute bottom-2.5 right-3 text-[10px] uppercase tracking-widest text-stone-300">Drehen: Ziehen · Rechter Stick</div>
               {/* Schadens-Vorschau: what this racer loses at 50 / 35 / 20 % engine health */}
               <div className="absolute bottom-2 left-3 w-[250px]" data-damage-preview hidden={pilotView}>
                 <div className="flex items-center gap-2 text-[10px] uppercase tracking-widest text-stone-300">
