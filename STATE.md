@@ -9,15 +9,15 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a279d0-a348-7f10-b551-298310457dbd_Codex-08`
 
-**Last Successful Commit:** `none`
+**Last Successful Commit:** `7df10b8bdfdbecfd2b1f67e415f26578523d4662`
 
 **Remote:** `origin`
 
-**Pull Request:** Not opened. Target the base branch. Stop for review unless merging is authorized.
+**Pull Request:** [Check for the session PR](https://github.com/Cr0nFixXx/podracer/pulls?q=is%3Apr+head%3A01a279d0-a348-7f10-b551-298310457dbd_Codex-08). Target the recorded base for review only.
 
 ## TASK DESCRIPTION
 
-**Session Number:** 1
+**Session Number:** 2
 
 **Goal:** Write an English README for [arena-wa-state](.skills/arena-wa-state/README.md) that users can take to a new repository.
 
@@ -29,8 +29,8 @@ Part of the Skill: arena-wa-state
 
 ## TODO PROGRESS LIST
 
-1. [ ] *Part 1: Document the reusable skill*
-   - [ ] *1A: Write the quick start, recovery table and tested command examples*
+1. [x] *Part 1: Document the reusable skill*
+   - [x] *1A: Write the quick start, recovery table and tested command examples*
 
 ## DETAILS
 
@@ -38,31 +38,34 @@ Part of the Skill: arena-wa-state
 
 **Step:** 1A
 
-**Status:** `PENDING_CHECKS`
+**Status:** `FINAL_REVIEW`
 
-The guide and examples are ready. Test a standalone copy with a local file-only Git remote.
+Recovered the published README checkpoint after comparing the local files to the previous game release. Verified a standalone copy with a local Git remote. The final documentation clarifies file locations and recovery between a push and its checks. [Release notes](docs/verlauf/2026-12-19-skill-readme.md).
 
 ### NEXT STEP
 
-Verify the published tip, then run the README commands against a fresh temporary repository.
+Check the session PR and the tested final head. If interrupted, validate the published tip before opening or reusing one PR against the base. Do not merge.
 
 ### LAST CHANGES
 
 #### FILES
 
+- **`.skills/arena-wa-state/README.md`** (final): Clarify where to install the files, show a pending-check handoff and separate the guard commands.
+- **`README.md`, `HANDOFF.md`, `docs/verlauf/README.md`, `docs/verlauf/2026-12-19-skill-readme.md`** (final): Link the skill guide and preserve the handoff.
 - **`.skills/arena-wa-state/README.md`** (1A): User guide in English with examples for a fresh session and recovery.
 - **`docs/verlauf/2026-12-19-vulkanwelt-oovo-state.md`** (1A): Archive the previous task completed in PR 12.
 - **`STATE.md`** (1A): Track the task, recovery point and checks.
 
 #### COMPLETED STEPS
 
-- None verified yet.
+- 1A: Reviewed the README in a stand-alone copy and ran all three documented commands in isolation. Project checks and both distributions passed.
 
 ### CHECKS
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-19 22:45 | 1A | `THIS` | Check links and run the documented self-test and guard commands | PENDING | Run after remote SHA verification. |
+| 2026-12-19 22:55 | 1A | `7df10b8bdfdbecfd2b1f67e415f26578523d4662` | `npm run build:web`, `npm run build`, `npm run check` | PASS | TypeScript, 347 unit checks, 22 racers, 17 tracks, relay HTTP 200, both builds and exact remote head. |
+| 2026-12-19 22:50 | 1A | `7df10b8bdfdbecfd2b1f67e415f26578523d4662` | Standalone README copy, shell syntax, links, self-test, staged and verify commands | PASS | Template initialized in a fresh repository with a file-only remote. No changes to the template or the base. |
 
 ## PROBLEMS/LIMITS
 
@@ -70,4 +73,5 @@ Verify the published tip, then run the README commands against a fresh temporary
 
 ## COMMITS
 
-- **`THIS`:** 1A: Write the English quick start and recovery guide.
+- **`THIS`:** 1A receipt and final documentation: Link the README and document the verified recovery workflow.
+- **`7df10b8`:** 1A: Write the English quick start and recovery guide.

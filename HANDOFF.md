@@ -1,7 +1,9 @@
 # HANDOFF
 
 ## Nächster Schritt (zuerst lesen)
-**2026-12-19: Vulkanwelt, Hangar, Schäden und Oovo IV.** [Arbeitsstand](STATE.md) und [Prüfbericht mit Bildern](docs/verlauf/2026-12-19-vulkanwelt-oovo.md). Bei einem Reset den Zweig `01a279d0-a348-7f10-b551-298310457dbd_Codex-07` und den PR gegen `_Codex` prüfen. Alle Codeaufgaben sind abgeschlossen. Nicht die ausgelieferte ältere Arbeitskopie über den neueren Zweig schreiben.
+**2026-12-19: [README für `arena-wa-state`](.skills/arena-wa-state/README.md).** [Aktueller Arbeitsstand](STATE.md) und [Dokumentationsprüfung](docs/verlauf/2026-12-19-skill-readme.md). Für die Wiederaufnahme den Zweig `01a279d0-a348-7f10-b551-298310457dbd_Codex-08` und den PR gegen `_Codex` prüfen. Keine Änderungen am Spiel oder an der Skill-Logik.
+
+**2026-12-19: Vulkanwelt, Hangar, Schäden und Oovo IV.** [Archivierter Arbeitsstand](docs/verlauf/2026-12-19-vulkanwelt-oovo-state.md) und [Prüfbericht mit Bildern](docs/verlauf/2026-12-19-vulkanwelt-oovo.md). Über PR #12 in `_Codex` enthalten.
 
 - Die Vulkanlandschaft nutzt weniger Texturbindungen. Die weiße Blitzleuchte über dem Cockpit ist entfernt. Im Hangar dreht der rechte Stick den Pod.
 - Größere Lenk- und Bremsklappen, weiter auseinanderliegende Motoren, 432 Verformungspunkte, liegenbleibende Bauteile und stärker sichtbarer Abgasstrahl mit lokalem Hitzeflimmern.
@@ -87,6 +89,7 @@ Session 20 lief in zwei Zweigen und ist zusammengeführt ([Merge](docs/verlauf/2
 6. **Skills:** `CLAUDE.md` → „Agent skills" (das Skill-Set liegt in `.agents/skills/`, nicht im Repo; ohne Ticket-Skills).
 
 ## Git-Stand
+- **2026-12-19, Skill-README:** `_Codex-08` basiert auf `2caeb89` (PR #12). Die englische Anleitung liegt im Skill-Ordner und ist von der Projekt-README aus erreichbar.
 - **2026-12-19, Spiel:** `_Codex-07` startete bei `69991cb` auf `_Codex-06`. Nach PR #11 ist der inhaltsgleiche Stand `45a008b` auf `_Codex` die PR-Basis. Letzte Modellbilder `ddb0786`, getesteter Spielstand `a2fb9ca`, Prüfprotokoll `dc401a5`. Kein direkter Push auf die Basis.
 - **2026-12-19:** `_Codex-06` basiert auf `bb94d39` (PR #10). Paketversion 1.1.0 bei `04ab635` geprüft. Das Zusammenführen mit der Basis ist ein eigener Freigabeschritt.
 - **2026-12-17:** `_Codex-05` enthält PR #9 (`e025ec4`), die erste Freigabe `82ef252` sowie `765f2a3` (Detailkarten), `900a37b` (Fernstaub), `8401d7a` (Harness) und `343bd91` (Himmel und Makrostruktur). Prüfungen `5e54dad` und `760155f`. Kein Merge auf `arena` oder den Sammelzweig.
@@ -121,6 +124,7 @@ Session 20 lief in zwei Zweigen und ist zusammengeführt ([Merge](docs/verlauf/2
 | `CONTEXT.md`, `docs/adr/` | Begriffe, grundlegende Entscheidungen |
 
 ## Verlauf (neueste zuerst)
+- 2026-12-19: [README für den weiterverwendbaren Skill `arena-wa-state`](docs/verlauf/2026-12-19-skill-readme.md)
 - 2026-12-19: [Vulkanwelt, Controller, Pod-Schäden und Oovo IV](docs/verlauf/2026-12-19-vulkanwelt-oovo.md)
 - 2026-12-19: [Portabler Skill für STATE.md, Git-Sicherungen und Wiederaufnahme](docs/verlauf/2026-12-19-arena-wa-state.md)
 - 2026-12-17: [Rennfeld, Antriebe, Wetter, Strecken und Oovo IV](docs/verlauf/2026-12-17-rennfeld-und-mondstrecken.md)

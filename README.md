@@ -329,9 +329,9 @@ Dazu überall drei **Wetterverläufe**: „Aufziehendes Unwetter" (ruhig → hef
 
 ## Git: Stand und Sicherung
 
-**Wiederaufnahme:** Zuerst [STATE.md](STATE.md) und [HANDOFF.md](HANDOFF.md) lesen. Für den [Stand mit den Oovo-Gefängnisblöcken](docs/verlauf/2026-12-19-vulkanwelt-oovo.md) den Arbeitszweig `01a279d0-a348-7f10-b551-298310457dbd_Codex-07` oder den bestätigten Merge verwenden. Das [vorherige Skill-Protokoll](docs/verlauf/2026-12-19-skill-state.md) bleibt im Archiv.
+**Wiederaufnahme:** Zuerst [STATE.md](STATE.md) und [HANDOFF.md](HANDOFF.md) lesen. Der [Spielstand mit den Oovo-Gefängnisblöcken](docs/verlauf/2026-12-19-vulkanwelt-oovo.md) ist über PR #12 in `_Codex` enthalten. Das [Arbeitsprotokoll zum Spiel](docs/verlauf/2026-12-19-vulkanwelt-oovo-state.md) bleibt im Archiv.
 
-**Skill für weitere Projekte:** Den kompletten Ordner [`.skills/arena-wa-state/`](.skills/arena-wa-state/) kopieren. [SKILL.md](.skills/arena-wa-state/SKILL.md) erklärt den Ablauf auf Englisch. Für neue Aufgaben die [Vorlage](.skills/arena-wa-state/STATE.example.md) statt des aktuellen Projektstands verwenden. Der optionale Selbsttest läuft ohne Netzwerk mit `python3 .skills/arena-wa-state/scripts/selftest.py`.
+**[README für den Skill `arena-wa-state`](.skills/arena-wa-state/README.md):** Die englische Anleitung enthält kopierbare Prompts für den Start und die Wiederaufnahme, eine Statustabelle und die Prüfbefehle. Für ein anderes Projekt den ganzen Skill-Ordner kopieren, nicht die `STATE.md` dieses Projekts.
 
 Alle Änderungen sind committet (Remote `origin` = `github.com/Cr0nFixXx/podracer`). Session 20 besteht aus zwei Teilen: **Strecken** (Branch `B`, per Pull Request #1 in `main`) und **Pods** (Branch `new_pods`, per Pull Request #2 in `main`). `main` enthält beide; die Weiterarbeit liegt im Zweig `dev`.
 
