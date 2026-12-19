@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a279d0-a348-7f10-b551-298310457dbd_Codex-07`
 
-**Last Successful Commit:** `b65067905f1ce9b020b2aa8926ebd57f6822d72e`
+**Last Successful Commit:** `82e714154a098827451dff2330481166b425063b`
 
 **Remote:** `origin`
 
@@ -33,7 +33,7 @@ Part of the Skill: arena-wa-state
    - [x] *1A: Restore opaque volcano terrain and remove night speckles at their source*
 2. [ ] *Part 2: Hangar and racers*
    - [x] *2A: Rotate the hangar model with a gamepad*
-   - [ ] *2B: Build larger model-specific control leaves and widen turbine spacing*
+   - [x] *2B: Build larger model-specific control leaves and widen turbine spacing*
    - [ ] *2C: Expand crush physics, eject components and retain settled debris*
    - [ ] *2D: Improve exhaust visibility, fine sparks and heat refraction*
 3. [ ] *Part 3: Worlds and tracks*
@@ -49,13 +49,13 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2B
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-Mount individually swept larger steering foils and widen all 22 motor layouts within measured limits.
+Measure unique flaps and wider engine hardpoints for the entire roster.
 
 ### NEXT STEP
 
-Run Servo, hinge, rotor sight, foil, type and all racer geometry audits on the published revision.
+2C: Expand crush physics, eject components and retain settled debris
 
 ### LAST CHANGES
 
@@ -69,6 +69,7 @@ Run Servo, hinge, rotor sight, foil, type and all racer geometry audits on the p
 
 #### COMPLETED STEPS
 
+- 2B (`82e7141`): Measure unique flaps and wider engine hardpoints for the entire roster. Generated new measured hulls and triangle counts. Existing budgets and collision shapes unchanged; all 22 outfits and hinge tests passed.
 - 2A (`b650679`): Enable right-stick hangar orbit. Eight navigation tests, types, web build and simulated standard pad passed. Accounted for CSS background movement in the still-image test; focus, selection and released orientation stay stable.
 - 1A (`8c878ce`): Restore full volcanic ground and steady night positions. Baseline dual cascades used 17 textures, exceeding 16. Night and lava tests, types and both renderers passed in isolation after a memory-limited concurrent attempt.
 
@@ -76,7 +77,7 @@ Run Servo, hinge, rotor sight, foil, type and all racer geometry audits on the p
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-19 02:46 | 2B | `THIS` | Servo, hinge, rotor sight, foil, type and all racer geometry audits | PENDING | Run after verified push. |
+| 2026-12-19 02:47 | 2B | `82e714154a098827451dff2330481166b425063b` | Servo, hinge, rotor sight, foil, type and all racer geometry audits | PASS | Generated new measured hulls and triangle counts. Existing budgets and collision shapes unchanged; all 22 outfits and hinge tests passed. |
 | 2026-12-19 02:43 | 2A | `b65067905f1ce9b020b2aa8926ebd57f6822d72e` | Pad navigation, typecheck, web build and Chromium virtual pad | PASS | Eight navigation tests, types, web build and simulated standard pad passed. Accounted for CSS background movement in the still-image test; focus, selection and released orientation stay stable. |
 | 2026-12-19 02:41 | 2A | `02d9ece17e2cbb80aaf2a907c4ff22176b0f148a` | Pad navigation suite, TypeScript, web build and simulated gamepad on the actual hangar | FAIL | The assertion serialized equal snapshots with different key order. |
 | 2026-12-19 02:39 | 1A | `8c878cec31236628cf30c6a4058e066a0b4fffbb` | Night, cockpit and lava checks, TypeScript, WebGPU Magma and WebGL2 Ashfall | PASS | Baseline dual cascades used 17 textures, exceeding 16. Night and lava tests, types and both renderers passed in isolation after a memory-limited concurrent attempt. |
@@ -88,7 +89,8 @@ Run Servo, hinge, rotor sight, foil, type and all racer geometry audits on the p
 
 ## COMMITS
 
-- **`THIS`:** 2B: Mount individually swept larger steering foils and widen all 22 motor layouts within measured limits
+- **`THIS`:** 2B receipt: Measure unique flaps and wider engine hardpoints for the entire roster
+- **`82e7141`:** 2B: Mount individually swept larger steering foils and widen all 22 motor layouts within measured limits
 - **`8c047d7`:** 2A receipt: Enable right-stick hangar orbit
 - **`b650679`:** 2A fix: Check right-stick navigation by value rather than object order
 - **`02d9ece`:** 2A: Orbit the live hangar, cockpit and spinner previews with the right stick
