@@ -1,8 +1,11 @@
 // ===== Session 18: real photo textures (Pexels photos, made tileable offline – see HANDOFF) =====
 // The photos add real-world micro detail to the procedural texture sets: albedo × photo luminance, normal += photo relief,
 // height += photo luminance. Palettes, strata bands and the packed channels of the material pipeline stay untouched.
+import { textureFingerprint } from './texStore';
+
 export interface PhotoDetail { size: number; lum: Float32Array } // luminance, normalised to mean 1, tileable
 const photos = new Map<string, PhotoDetail>(), images = new Map<string, HTMLImageElement>();
+const revisions = new Map<string, string>();
 let ready: Promise<void> | null = null;
 
 export function registerPhotos(urls: Record<string, string>) {
@@ -15,6 +18,7 @@ export function registerPhotos(urls: Record<string, string>) {
         for (let i = 0; i < S * S; i++) { lum[i] = d[i * 4] * 0.3 + d[i * 4 + 1] * 0.59 + d[i * 4 + 2] * 0.11; sum += lum[i]; }
         const m = sum / (S * S) || 1; for (let i = 0; i < S * S; i++) lum[i] /= m;
         photos.set(k, { size: S, lum }); images.set(k, im);
+        revisions.set(k, textureFingerprint(url, registerPhotos.toString(), applyPhotoDetail.toString()));
       } catch { /* tainted canvas / no 2D context → procedural only */ }
       res();
     };
@@ -27,7 +31,12 @@ export const photoImage = (k: string) => images.get(k);
 
 /** texture kind → [photo, strength] */
 const KIND: Record<string, [string, number]> = { rock: ['rock', 0.85], basalt: ['rock', 0.55], sand: ['sand', 0.6], jungle: ['soil', 0.75], mud: ['soil', 0.6], gravel: ['soil', 0.85], cracked: ['soil', 0.4] };
-export const hasPhotoFor = (kind: string) => !!KIND[kind] && photos.has(KIND[kind][0]);
+/** Raw tiles loaded before photo availability must never replace the finished mix. */
+export function photoDetailSuffix(kind: string, sources: ReadonlyMap<string, string> = revisions) {
+  const layer = KIND[kind];
+  const revision = layer && sources.get(layer[0]);
+  return revision ? `|detail:${layer[0]}:${revision}:${layer[1]}` : '';
+}
 
 /** Modulates a texture set in place (map = sRGB albedo + height in A, nrm = tangent normal + roughness in A). The photo repeats twice per
  *  texture tile (1 photo texel = 1 texel at 1024²). */

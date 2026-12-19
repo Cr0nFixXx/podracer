@@ -208,7 +208,7 @@ export class AudioFX {
   resume() { if (this.ctx) { this.master.gain.value = this.vol * 0.5; void this.ctx.resume(); } }
   suspend() { if (this.ctx) { this.master.gain.cancelScheduledValues(this.ctx.currentTime); this.master.gain.value = 0; void this.ctx.suspend(); } }
 
-  update(speed: number, throttle: number, boost: boolean, nearestOther: number, otherSpeed: number, world?: WorldAudioState, dt = 0.016) {
+  update(speed: number, throttle: number, boost: number, nearestOther: number, otherSpeed: number, world?: WorldAudioState, dt = 0.016) {
     if (!this.ctx) return;
     const t = this.ctx.currentTime;
     const f = 45 + speed * 0.9 + throttle * 20;
@@ -218,8 +218,8 @@ export class AudioFX {
     this.engGain.gain.setTargetAtTime((0.12 + throttle * 0.1) * own, t, 0.08);
     this.windGain.gain.setTargetAtTime(Math.min(0.35, speed / 500), t, 0.1);
     this.windFilter.frequency.setTargetAtTime(300 + speed * 8, t, 0.1);
-    this.boostGain.gain.setTargetAtTime(boost ? 0.08 : 0, t, 0.1);
-    this.boostOsc.frequency.setTargetAtTime(boost ? 1400 + speed * 4 : 800, t, 0.2);
+    this.boostGain.gain.setTargetAtTime(boost * 0.08, t, 0.1);
+    this.boostOsc.frequency.setTargetAtTime(800 + boost * (600 + speed * 4), t, 0.2);
     // Session 13: rivals are clearly audible – ~3× louder, range 170 m, second harmonic + jet roar, Doppler shift, pack rumble
     const rv = this.rival, near = nearestOther < 170 ? Math.pow(1 - nearestOther / 170, 1.3) : 0;
     const dop = 1 + Math.max(-0.22, Math.min(0.22, rv.closing / 343 * 1.5)), of0 = (50 + otherSpeed * 0.8) * dop;
@@ -231,8 +231,8 @@ export class AudioFX {
     this.whine.frequency.setTargetAtTime(900 + speed * 14 + throttle * 300, t, 0.08);
     this.whineGain.gain.setTargetAtTime(Math.min(0.034, 0.008 + speed / 6000) * (0.6 + throttle * 0.4) * own, t, 0.1);
     this.sub.frequency.setTargetAtTime(f * 0.5, t, 0.05); this.subGain.gain.setTargetAtTime((0.05 + throttle * 0.05) * own, t, 0.1);
-    this.roarGain.gain.setTargetAtTime(throttle * 0.035 + (boost ? 0.11 : 0), t, 0.08);
-    this.roarFilter.frequency.setTargetAtTime(500 + speed * 5 + (boost ? 900 : 0), t, 0.1);
+    this.roarGain.gain.setTargetAtTime(throttle * 0.035 + (boost * 0.11), t, 0.08);
+    this.roarFilter.frequency.setTargetAtTime(500 + speed * 5 + (boost * 900), t, 0.1);
     this.slideGain.gain.setTargetAtTime(x.slide * 0.09, t, 0.05); this.slideFilter.frequency.setTargetAtTime(1500 + speed * 6, t, 0.1);
     this.rainGain.gain.setTargetAtTime(x.rain * (0.11 + 0.1 * x.rain) * (1 - x.enclosure * 0.6), t, 0.3);
     this.howlGain.gain.setTargetAtTime(x.wind * 0.12, t, 0.25); this.howlFilter.frequency.setTargetAtTime(260 + x.wind * 320 + Math.sin(t * 0.7) * 70, t, 0.3);

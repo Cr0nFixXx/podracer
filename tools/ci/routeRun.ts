@@ -1,10 +1,10 @@
 // One rival, alone on the track, from 900 m before the fork of a branch to its merge – on the branch (`route` = its path id) or on the
 // main road (`route` = 0). Shared by tools/ci/routes.ts (balancing a Nebenstrecke) and the unit checks (tools/ci/unit.ts, "alts: …").
-// The rival has the skill of the middle difficulty and flies pod `podNo` of the track's CI grid; `ai.route` (physics.ts → takesBranch)
+// The rival has the skill of the middle difficulty and flies the track's benchmark racer plus offset `podNo`; `ai.route` (physics.ts → takesBranch)
 // tells it which branch to take. Deterministic: the random numbers of the run come from a fixed seed.
 import * as THREE from 'three';
 import { DIFFICULTIES, PILOTS, TRACKS } from '../../src/game/data';
-import { ciRoster } from './roster';
+import { routeRacer } from './roster';
 import type { Path, TrackData } from '../../src/game/trackBuilder';
 import { aiInputs, collidePods, respawn, stepPod, HOVER, type PodState } from '../../src/game/physics';
 import { effectiveStats } from '../../src/game/settings';
@@ -28,7 +28,7 @@ export function routeRun(td: TrackData, br: Path, route: number, podNo = 0, trac
     const S = td.main.samples, N = td.N, closed = td.main.closed, def = td.def;
     const diff = (Object.values(DIFFICULTIES) as { skill: number; speed: number }[])[1];
     const lead = Math.min(450, closed ? 450 : br.mainFrom - td.startIdx - 5), spawn = closed ? ((br.mainFrom - lead) % N + N) % N : br.mainFrom - lead;
-    const pd = ciRoster(Math.max(0, TRACKS.findIndex(q => q.id === def.id)), false)[podNo], s = S[spawn], gY = s.y + 0.28; // (by id: tools/ci/altplan.ts builds a copy of the track)
+    const pd = routeRacer(Math.max(0, TRACKS.findIndex(q => q.id === def.id)), podNo), s = S[spawn], gY = s.y + 0.28;
     const pilot = PILOTS.find(p => p.id === pd.pilotId) ?? PILOTS[0], skill = diff.skill * (0.7 + 0.3 * pilot.skill);
     const p: PodState = {
       id: 0, isPlayer: false, def: pd, pilot, stats: effectiveStats(pd.id, undefined), name: pilot.name, color: pilot.color,

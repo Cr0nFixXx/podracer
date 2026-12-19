@@ -12,6 +12,7 @@ import { buildPodModel, type PodLook, type PodVisual } from '../../src/game/podM
 import { podLayout } from '../../src/game/podLayouts';
 import { damageModel, partsDue } from '../../src/game/podDamage';
 import { makeSky } from '../../src/game/sky';
+import { seatCamera } from '../../src/game/playerView';
 const W = 1280, H = 720;
 const FORCE_WEBGL = location.search.includes('webgl');
 const r = new THREE.WebGPURenderer({ antialias: true, forceWebGL: FORCE_WEBGL });
@@ -100,8 +101,7 @@ async function sheet(view: SheetView, o: ShowOpts & { health?: number } = {}) {
       cam.position.copy(sph.center).add(new THREE.Vector3(0.66, 0.42, 0.5).normalize().multiplyScalar(d)); cam.lookAt(sph.center);
     } else if (view === 'inside') { // exactly the game's cockpit camera: pilot's eye, 79° field of view, 0.8 m near plane
       pod.setCockpitView?.(true); pod.group.updateMatrixWorld(true);
-      const e = pod.eyeWorld ? pod.eyeWorld(new THREE.Vector3()) : pod.body.localToWorld(pod.eye.clone());
-      cam.position.copy(e); cam.lookAt(e.x, e.y - 3.2, e.z + 60);
+      seatCamera(cam, pod.cockpitFrame ?? pod.body, pod.eye);
     } else if (view === 'chase') { // Game.updateCamera, mode 0 at rest: 13.5 m behind and 4.5 m above the pod origin
       cam.position.set(0, 4.5, -13.5); cam.lookAt(0, 1.6, 16);
     } else if (view === 'profile') {

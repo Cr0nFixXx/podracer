@@ -7,7 +7,7 @@ import type { PilotHead, PodDef } from './data';
 import { M4, PartBuilder, cyl, heatAlong, lathe, prof, rbox, tube, torus, type MatKey } from './podKit';
 import { engineExtent, engineGeo, type BreakPart, type EngineGeo } from './podParts';
 import { engineKit, NO_KIT, type KitSpec } from './podKitParts';
-import { cockpitGeo, type CockpitDetail } from './podCockpits';
+import { cockpitGeo, type PilotRig, type CockpitDetail } from './podCockpits';
 import { podLayout, type Extras, type PodLayout } from './podLayouts';
 import { damageModel, type DamageModel } from './podDamage';
 
@@ -33,18 +33,84 @@ function mergeAll(lists: Lists, owned: THREE.BufferGeometry[], where: string, ea
   return out;
 }
 
-/** Build flexible control cables tagged with `aLiv = (isRight, tEngine, 0)` so they follow moving engine pylons on GPU! */
+/** Blend only along the free span. The ferrules at either end must remain rigid. */
+function cableWeight(z: number, start: number, end: number) {
+  const sleeve = 0.27; // the 24 cm gland plus its angled lip
+  return THREE.MathUtils.clamp((z - start - sleeve) / Math.max(0.1, end - start - sleeve - 0.12), 0, 1);
+}
+
+/** Joint transform in body space. The seat view enlarges the cabin about the
+ * eye. Homogeneous weight 1/scale keeps the projected free span unchanged when
+ * interpolating between that enlarged mount and the real engine (weight 1). */
+export function socketFrame(cockpit: THREE.Object3D, view: THREE.Object3D, out: THREE.Matrix4) {
+  cockpit.updateMatrix();
+  view.updateMatrix();
+  return out.multiplyMatrices(cockpit.matrix, view.matrix).multiplyScalar(1 / view.scale.x);
+}
+
+// The upper pair can move inward without extending the measured hull. Relative
+// morphs preserve the shared damage bank and cost no per-frame mesh uploads.
+export const STACK_TRAVEL = 0.158;
+export const stackPhase = (side: number, t: number) => 0.5 + 0.34*Math.sin(t*(2.48 + side*0.28) + side) + 0.16*Math.sin(t*5.1 - side*1.7);
+
+/** Bind once in bank coordinates. The far model is rigid, so never sample its
+ * hidden near banks. A positive trail offset goes aft along the nozzle axis. */
+export function bindExhaust(model: HeroAssembly | RivalAssembly, body: THREE.Object3D, engines: THREE.Object3D[], near?: THREE.Object3D) {
+  const sockets = model.exhaustLocal.map((exit, i) => {
+    const side = sideOf(exit.x), bank = model.banks.findIndex(b => b.side === side);
+    const offset = exit.clone().sub(model.banks[bank].pivot);
+    return { exit, offset, side, bank: engines[bank], upper: model.layout.floatingStack && i >= 2 };
+  });
+  return (i: number, time: number, point: THREE.Vector3, axis?: THREE.Vector3, trail = 0) => {
+    const s = sockets[i], articulated = near?.visible !== false;
+    const frame = articulated ? s.bank : body;
+    point.copy(articulated ? s.offset : s.exit);
+    if (articulated && s.upper) point.y -= STACK_TRAVEL * stackPhase(s.side, time);
+    point.z -= trail;
+    frame.localToWorld(point);
+    axis?.set(0, 0, -1).transformDirection(frame.matrixWorld);
+  };
+}
+
+function suspensionTarget(g: THREE.BufferGeometry, side: number, weight: (i: number) => number) {
+  const n = g.attributes.position.count, delta = new Float32Array(3*n);
+  for (let i = 0; i < n; i++) delta[3*i+1] = -STACK_TRAVEL * weight(i);
+  g.morphTargetsRelative = true;
+  (g.morphAttributes.position ??= []).push(new THREE.BufferAttribute(delta, 3));
+  (g.userData.suspension ??= []).push(side);
+}
+
+function stackTargets(a: HeroAssembly | RivalAssembly) {
+  // Both identical engines use the same kit. Damage only hides indices.
+  for (const b of a.banks) {
+    const parts = [...b.buckets.values()];
+    if ('rotors' in b) { if (b.petals) parts.push(b.petals); if (b.flames) parts.push(b.flames); }
+    for (const geo of parts) {
+      const start = geo.attributes.position.count / 2;
+      suspensionTarget(geo, b.side, i => i >= start ? 1 : 0);
+    }
+  }
+  a.binders.forEach((link, j) => {
+    const geo = 'geo' in link ? link.geo : link;
+    suspensionTarget(geo, j === 0 ? 1 : -1, i => j === 0 ? geo.attributes.uv.getX(i) : 1 - geo.attributes.uv.getX(i));
+  });
+  if ('cables' in a) {
+    const tags = a.cables.attributes.aLiv;
+    for (const side of [-1,1]) suspensionTarget(a.cables, side,
+      i => i >= tags.count/2 && tags.getX(i) === (side + 1)/2 ? tags.getY(i) : 0);
+  }
+}
+
 function buildFlexCables(L: PodLayout, seg: number, anchors: [THREE.Vector3, THREE.Vector3]) {
   const cp = new THREE.Vector3(0, L.cockpit.y, L.cockpit.z);
   const up = new THREE.Vector3(0, 1, 0);
   const list: THREE.BufferGeometry[] = [];
-  const tagFlex = (g: THREE.BufferGeometry, isR: number, pA: THREE.Vector3, pB: THREE.Vector3) => {
+  const tagFlex = (g: THREE.BufferGeometry, isR: number, pA: THREE.Vector3, pB: THREE.Vector3, sleeve = 0) => {
     const p = g.attributes.position; const n = p.count;
     const liv = new Float32Array(n * 3);
-    const dz = pA.z - pB.z || 1;
     for (let i = 0; i < n; i++) {
-      const w = Math.max(0, Math.min(1, (p.getZ(i) - pB.z) / dz));
-      liv[i * 3] = isR; liv[i * 3 + 1] = w; liv[i * 3 + 2] = 0;
+      const w = cableWeight(p.getZ(i), pB.z, pA.z);
+      liv[i * 3] = isR; liv[i * 3 + 1] = w; liv[i * 3 + 2] = sleeve;
     }
     g.setAttribute('aLiv', new THREE.BufferAttribute(liv, 3));
     if (!g.attributes.normal) g.computeVertexNormals();
@@ -59,28 +125,41 @@ function buildFlexCables(L: PodLayout, seg: number, anchors: [THREE.Vector3, THR
     // Session 14: the old cable ran in a straight sagging line from the cockpit to the pylon at 58 % of the engine length – straight
     // THROUGH the rear half of the nacelle. It is now routed around it: free-hanging span to a saddle just above/behind the rear rim,
     // then clipped along the top of the nacelle to the pylon (that part moves rigidly with the engine).
-    const rearZ = eg.exhaustZ + 0.12 * eg.L, topY = Math.max(eg.top, engineExtent(em.spec).top) + 0.14;
-    const v1 = new THREE.Vector3(em.x, em.y + topY + 0.1, em.z + rearZ - 0.3);
+    const rearZ = eg.exhaustZ + 0.12 * eg.L, topY = Math.max(eg.pylon.y + 0.044, engineExtent(em.spec).top + 0.126);
+    const v1 = new THREE.Vector3(em.x, em.y + topY, em.z + rearZ - 0.19);
     const v2 = new THREE.Vector3(em.x, em.y + topY, em.z + rearZ + (eg.pylon.z - rearZ) * 0.5);
-    const dist = v1.distanceTo(b); const sag = 0.3 + dist * 0.03;
-    for (const [r, off, s, rad] of [[0.055, 0, 1, 6], [0.024, 0.12, 1.18, 4]] as [number, number, number, number][]) {
+    const aft = eg.pylon.z < -0.25 * eg.L;
+    if (aft) { v1.y = a.y + 0.052; v2.y = a.y + 0.043; }
+    const dist = v1.distanceTo(b), sag = 0.25 + dist * 0.043;
+    const hoses = [[0.058, 0, 1, 6], [0.033, 0.136, 1.45, 4]];
+    if (seg >= 40 && L.engines.length === 2) hoses.push([0.021, -0.075, 1.73, 4]);
+    for (const [r, off, s, rad] of hoses) {
       const pts: THREE.Vector3[] = []; const ox = off * (isR ? -1 : 1);
       for (let i = 0; i <= 8; i++) {
         const t = i / 8; const p = b.clone().lerp(v1, t);
-        p.y -= sag * s * 4 * t * (1 - t) * (1 - 0.35 * t); // sag eases out towards the saddle so the cable clears the rear rim
+        p.y -= sag * s * 4 * t * (1 - t) * (1 - 0.35 * t);
+        if (aft) p.y -= 0.465 * Math.sin(Math.PI * t) ** 2;
         p.x += ox * Math.sin(t * Math.PI * 0.5);
         pts.push(p);
       }
-      pts.push(v1.clone().lerp(v2, 0.5).add(new THREE.Vector3(ox, 0, 0)), v2.clone().add(new THREE.Vector3(ox, 0, 0)), a.clone().add(new THREE.Vector3(ox * 0.5, 0.03, 0)));
-      tagFlex(tube(pts, r, Math.max(16, Math.round(seg * 0.8)), rad), isR, v1, b);
+      pts.push(v1.clone().lerp(v2, 0.5).add(new THREE.Vector3(ox, 0, 0)), v2.clone().add(new THREE.Vector3(ox, 0, 0)), a.clone().add(new THREE.Vector3(ox * 0.36, 0, 0)));
+      tagFlex(tube(pts, r, Math.max(16, Math.round(seg * 0.8)), rad), isR, v1, b, off < 0 ? 0.45 : 0);
+      if (seg >= 40 && off === 0) {
+        const path = new THREE.CatmullRomCurve3(pts);
+        for (const f of [0.039, 0.102, 0.287, 0.49, 0.649]) {
+          const q = new THREE.Quaternion().setFromUnitVectors(up, path.getTangent(f));
+          const clamp = cyl(0.078, 0.081, f < 0.11 ? 0.169 : 0.066, 8).applyQuaternion(q);
+          const c = path.getPoint(f); tagFlex(clamp.translate(c.x, c.y, c.z), isR, v1, b, 1);
+        }
+      }
     }
     for (const [p, q] of [[a, v2], [b, v1]] as [THREE.Vector3, THREE.Vector3][]) {
       const dir = q.clone().sub(p).normalize();
       const fg = cyl(0.085, 0.07, 0.24, 7);
       fg.applyMatrix4(new THREE.Matrix4().compose(p.clone().addScaledVector(dir, 0.12), new THREE.Quaternion().setFromUnitVectors(up, dir), new THREE.Vector3(1, 1, 1)));
-      tagFlex(fg, isR, v1, b);
+      tagFlex(fg, isR, v1, b, 0.72);
     }
-    for (const sp of [v1, v2]) { const cl = torus(0.085, 0.022, 5, 8); cl.rotateY(Math.PI / 2); cl.translate(sp.x, sp.y - 0.02, sp.z); tagFlex(cl, isR, v1, b); } // cable clips on the nacelle
+    for (const sp of [v1, v2]) { const cl = torus(0.076, 0.022, 5, 8); cl.translate(sp.x, sp.y, sp.z); tagFlex(cl, isR, v1, b, 0.71); }
   }
   const mg = mergeGeometries(list, false)!; list.forEach(x => x.dispose());
   mg.computeBoundingSphere(); mg.boundingSphere!.radius += 1.2;
@@ -156,18 +235,42 @@ function buildOpponentFarGeo(def: PodDef, L: PodLayout) {
   const hit = oppFarCache.get(def.id); if (hit) return hit;
   const pb = new PartBuilder();
   const cp = new THREE.Vector3(0, L.cockpit.y, L.cockpit.z);
-  for (const em of L.engines) {
+  for (const [index, em] of L.engines.entries()) {
     const { L: len, R, style } = em.spec, ext = engineExtent(em.spec);
-    if (style === 'slab') { // flat plate with a wide flat flame
+    if (style === 'stack') {
+      for (const sy of [-1, 1]) {
+        pb.add('hull', new THREE.BoxGeometry(2.42, 1.338, len), M4.t(em.x, em.y + sy * 0.73, em.z), [0, 0.5, 1]);
+        pb.add('dark', new THREE.BoxGeometry(2.084, 0.68, 0.068), M4.t(em.x, em.y + sy * 0.91, em.z + len / 2));
+      }
+      pb.add('glow', new THREE.ConeGeometry(0.71, len * 0.54, 6, 1, true).rotateX(-Math.PI / 2), M4.t(em.x, em.y, em.z - len * 0.75), [index + 1, 0, 0]);
+    } else if (style === 'slab') { // flat plate with a wide flat flame
       pb.add('hull', rbox(ext.side * 1.8, R * 2, len, 0.12, 1), M4.t(em.x, em.y, em.z), [0, 0.5, 1]);
       pb.add('dark', rbox(ext.side * 1.5, R * 1.2, 0.1, 0.02), M4.t(em.x, em.y, em.z + len * 0.5));
-      pb.add('glow', new THREE.ConeGeometry(R * 0.6, len * 0.5, 6, 1, true).rotateX(-Math.PI / 2), M4.trs(em.x, em.y, em.z - len * 0.74, 0, 0, 0, ext.side * 1.3 / R, 1, 1));
+      pb.add('glow', new THREE.ConeGeometry(R * 0.6, len * 0.5, 6, 1, true).rotateX(-Math.PI / 2), M4.trs(em.x, em.y, em.z - len * 0.74, 0, 0, 0, ext.side * 1.3 / R, 1, 1), [index + 1, 0, 0]);
     } else {
       pb.add('hull', lathe(prof([[R * 0.72, -len * 0.5, 1], [R, -len * 0.35], [R, len * 0.42], [R * 0.88, len * 0.5, 1]]), 9, 1), M4.t(em.x, em.y, em.z));
       pb.add('dark', new THREE.CircleGeometry(R * 0.84, 9), M4.t(em.x, em.y, em.z + len * 0.49));
-      pb.add('glow', new THREE.ConeGeometry(R * 0.46, len * 0.55, 7, 1, true).rotateX(-Math.PI / 2), M4.t(em.x, em.y, em.z - len * 0.75));
+      pb.add('glow', new THREE.ConeGeometry(R * 0.46, len * 0.55, 7, 1, true).rotateX(-Math.PI / 2), M4.t(em.x, em.y, em.z - len * 0.75), [index + 1, 0, 0]);
       // the ring that makes a rotor / ring-wing pod readable from afar (secondary paint)
       if (style === 'rotor' || style === 'hoop') pb.add('hull', torus(ext.side - 0.1, 0.08, 4, 12), M4.t(em.x, em.y, em.z + len * (style === 'rotor' ? 0.36 : 0.06)), [0, 0, 3]);
+      if (style === 'sunburst' || style === 'compressor' || style === 'cryofan') pb.add('glow', torus(R * 0.81, 0.051, 3, 12), M4.t(em.x, em.y, em.z + len * 0.5));
+      if (style === 'cryofan') pb.add('hull', new THREE.BoxGeometry(0.18, 0.671, 0.89), M4.trs(em.x, em.y + 1.265, em.z - 1.067, 0.52), [0, 0, 3]);
+      if (style === 'gyre') for (const s of [-1, 1]) {
+        pb.add('hull', new THREE.BoxGeometry(0.34,0.68,2.5), M4.t(em.x + s*0.859, em.y + 0.16, em.z), [0,0,3]);
+        pb.add('hull', new THREE.BoxGeometry(0.095,0.83,2.39), M4.trs(em.x + s*0.51, em.y - 1.013, em.z - 0.393,-0.22));
+        pb.add('dark', new THREE.BoxGeometry(0.153,0.131,3.14), M4.t(em.x + s*1.148, em.y + 0.147, em.z));
+      }
+      if (style === 'triad') for (let i=0;i<3;i++) {
+        const a = i*2*Math.PI/3;
+        pb.add('hull',new THREE.BoxGeometry(0.41,0.36,6.734),M4.trs(em.x + 1.106*Math.sin(a),em.y + 1.106*Math.cos(a),em.z+0.76,0,0,-a));
+      }
+      if (style === 'scythe') for (const s of [-1, 1]) {
+        pb.add('hull', new THREE.BoxGeometry(0.21, 0.36, 4.789), M4.trs(em.x + s * 0.818, em.y + 1.023, em.z + 1.99, -0.155, 0.107*s, -0.642*s), [0, 0.5, 3]);
+        pb.add('hull', new THREE.BoxGeometry(0.168, 0.349, 2.151), M4.trs(em.x + s * 0.731, em.y - 0.749, em.z - 3.054, -0.425, 0, -0.35*s));
+      }
+      if (style === 'talon') for (const s of [-1, 1]) {
+        pb.add('hull', new THREE.BoxGeometry(0.68, 0.28, len * 0.49), M4.trs(em.x, em.y + s * 1.18, em.z + len * 0.32, -s * 0.18), [0, 0.5, 3]);
+      }
     }
     const a = new THREE.Vector3(em.x, em.y + R, em.z), b = cp.clone();
     pb.add('dark', tube([a, a.clone().lerp(b, 0.5).add(new THREE.Vector3(0, -0.4, 0)), b], 0.055, 5, 4));
@@ -190,6 +293,16 @@ function buildOpponentFarGeo(def: PodDef, L: PodLayout) {
   }
   const built = pb.build();
   const out = { hull: built.get('hull')!, dark: built.get('dark')!, glow: built.get('glow')! };
+  // Pack the vector from each nozzle axis in the unused tag components. The
+  // shader can widen a subpixel rim without moving the tip, arc or intake.
+  const { position, aLiv, uv } = out.glow.attributes;
+  for (let i = 0; i < position.count; i++) {
+    const id = aLiv.getX(i);
+    if (id === 0 || uv.getY(i) === 1) continue;
+    const engine = L.engines[id - 1];
+    aLiv.setXYZ(i, id, position.getX(i) - engine.x, position.getY(i) - engine.y);
+  }
+  out.glow.boundingSphere!.radius += 1.08;
   oppFarCache.set(def.id, out);
   return out;
 }
@@ -243,15 +356,18 @@ class Breaks {
 }
 /** Which Bruchteil a break part of an engine builder is on the bank of `side` (undefined = plain geometry there): flank parts
  *  ('…-' / '…+') count only on the pod's outer flank; the id gets the side's suffix. */
-function engineBreakId(bpId: string, side: -1 | 1, wanted: ReadonlySet<string>) {
+function engineBreakId(bpId: string, side: -1 | 1, wanted: ReadonlySet<string>, model: DamageModel) {
   const flank = bpId.endsWith('-') ? -1 : bpId.endsWith('+') ? 1 : 0;
   if (flank && flank !== side) return undefined;
+  // The outer vent assembly shears off with the bank's second damage stage.
+  if (bpId === 'vent-' || bpId === 'vent+') return model.parts.find(p => p.step === 35 && (!p.side || p.side === side))?.id;
   const id = (flank ? bpId.slice(0, -1) : bpId) + (side < 0 ? 'L' : 'R');
   return wanted.has(id) ? id : undefined;
 }
 
 // ------------------------------------------------------------------ shared base
 interface Base {
+  pilotRig: PilotRig;
   layout: PodLayout;
   /** body.position.z of the model: the pod origin sits between cockpit and engines */
   bodyZ: number;
@@ -260,9 +376,16 @@ interface Base {
   /** the pilot's eye (body space, cockpit at rest) = where the cockpit camera sits; `hood` = the free view over the engines */
   eye: THREE.Vector3; hood: THREE.Vector3;
 }
-type ExtraSet = { parts: Map<string, THREE.BufferGeometry>; breaks: BreakPart[] };
+type ExtraSet = { parts: Map<string, THREE.BufferGeometry>; breaks: BreakPart[]; spread: number };
+// Per-side visual allowance including the largest optional kit. The original
+// driving circles are retained; tunnel clearance uses the measured outer hull.
+// The upper tandem pair of the Ironclad passes the Magma vault on a bank.
+const bankSpacing: Record<string, number> = { teemo: 0.184, rattis: 0.051, elana: 0.121, manta: 0.102, bastion: 0.095,
+  codex: 0.202, volt: 0.154, brute: 0.276, mavik: 0.245, gpt01: 0.258, vanta: 0.25, kestrel: 0.275, aldo: 0.273, gasvaro: 0.27 };
 function base(def: PodDef, seg: number, head: PilotHead, isOpponent: boolean) {
   const L = podLayout(def);
+  const spread = bankSpacing[def.id] ?? 0.329;
+  for (const em of L.engines) em.x += Math.sign(em.x)*spread;
   const exhaustLocal: THREE.Vector3[] = [];
   let frontZ = -Infinity, topY = 0, sumY = 0;
   for (const em of L.engines) {
@@ -275,8 +398,8 @@ function base(def: PodDef, seg: number, head: PilotHead, isOpponent: boolean) {
   const hood = new THREE.Vector3(0, sumY / Math.max(1, L.engines.length) + topY * 0.35 + 0.35, frontZ - 1.2);
   // pod extras: built fresh per model (the callers merge or dispose them); their Bruchteile (`pb.brk`) come as sets of their own
   const hi = seg >= 24; // full detail: player pod, Gegner on Ultra
-  const build = (fn?: Extras): ExtraSet => { const pb = new PartBuilder(); fn?.(pb, L, hi); return { parts: pb.build() as Map<string, THREE.BufferGeometry>, breaks: pb.buildBreaks() }; };
-  const b: Base = { layout: L, bodyZ: -L.cockpit.z * 0.25, exhaustLocal, eye, hood };
+  const build = (fn?: Extras): ExtraSet => { const pb = new PartBuilder(); fn?.(pb, podLayout(def), hi); return { parts: pb.build() as Map<string, THREE.BufferGeometry>, breaks: pb.buildBreaks(), spread }; };
+  const b: Base = { pilotRig: ck.rig, layout: L, bodyZ: -L.cockpit.z * 0.25, exhaustLocal, eye, hood };
   const model = damageModel(def.id);
   return { b, ck, engineExtras: build(L.engineExtras), model, wanted: new Set(model.parts.map(p => p.id)) as ReadonlySet<string> };
 }
@@ -291,7 +414,7 @@ function bankSpan(mounts: { em: { z: number; spec: { L: number } } }[]): [number
  *  that bank's lists, relative to its pivot. Extras that are Bruchteile go in whole, tagged with their id.
  *  `span`: the bank's rear end and length (`bankSpan`) – their plain and secondary-paint hull parts get their heat place from it. */
 function addSideExtras(T: Tagged, extras: ExtraSet, side: -1 | 1, piv: THREE.Vector3, model: DamageModel, br: Breaks, span: [number, number]) {
-  const shift = M4.t(-piv.x, -piv.y, -piv.z);
+  const shift = M4.t(side*extras.spread - piv.x, -piv.y, -piv.z);
   for (const [k, eg] of extras.parts) {
     const idx = eg.index!.array; const pos = eg.attributes.position;
     const keep: number[] = [];
@@ -305,7 +428,7 @@ function addSideExtras(T: Tagged, extras: ExtraSet, side: -1 | 1, piv: THREE.Vec
     const part = model.parts.find(p => p.id === bp.id);
     if ((part && part.side !== 0 ? part.side : sideOf(bp.center.x)) !== side) continue;
     for (const [k, g] of bp.parts) { const c = g.clone(); if (k === 'hull') heatAlong(c, span[0], span[1]); c.applyMatrix4(shift); T.push(k, c, part?.id); }
-    if (part) br.at(part.id, bp.center.x, bp.center.y, bp.center.z);
+    if (part) br.at(part.id, bp.center.x + side*extras.spread, bp.center.y, bp.center.z);
   }
 }
 function disposeExtras(e: ExtraSet) { for (const g of e.parts.values()) g.dispose(); for (const bp of e.breaks) for (const g of bp.parts.values()) g.dispose(); }
@@ -378,6 +501,7 @@ export interface HeroAssembly extends Base {
   viewScale: number;
   /** GPU-flexing control cables (aLiv = isRight, weight, 0) */
   cables: THREE.BufferGeometry;
+  cableAnchors: THREE.Vector3[];
   /** one ribbon per energy binder */
   binders: THREE.BufferGeometry[];
   /** what every Bruchteil of the racer's Schadensmodell shows on this model (key = Bruchteil id) */
@@ -418,7 +542,7 @@ export function assembleHero(def: PodDef, seg: number, head: PilotHead, kit: Kit
       const eg = engineGeo(em.spec, seg); const emM = M4.t(off.x, off.y, off.z);
       for (const [k, g] of eg.parts) { const gc = g.clone(); gc.applyMatrix4(emM); T.push(k, gc, k === 'glow' ? outOf.get(index) : undefined); } // (the lights of an engine that can flame out go with it)
       for (const bp of eg.breakParts) { // Bruchteile of the engine itself (slats, shroud, ring arcs …)
-        const id = engineBreakId(bp.id, side, wanted);
+        const id = engineBreakId(bp.id, side, wanted, model);
         for (const [k, g] of bp.parts) { const gc = g.clone(); gc.applyMatrix4(emM); T.push(k, gc, id); }
         if (id) br.at(id, em.x + bp.center.x, em.y + bp.center.y, em.z + bp.center.z);
       }
@@ -452,6 +576,7 @@ export function assembleHero(def: PodDef, seg: number, head: PilotHead, kit: Kit
   let lamps: THREE.BufferGeometry | null = null;
   if (ck.lamps) { lamps = ck.lamps.clone(); lamps.applyMatrix4(ckM); lamps.computeBoundingSphere(); owned.push(lamps); }
   const cables = buildFlexCables(L, seg, ck.info.anchors); owned.push(cables);
+  const cableAnchors = ck.info.anchors.map(p => p.clone().applyMatrix4(ckM));
   const binders: THREE.BufferGeometry[] = []; const arcAt = new Map<number, { binder: number; start: number; count: number; x: number; y: number; z: number }>();
   for (const group of binderGroups(L)) { // one mesh per engine pair (two for the X of the Quadra Lumber, one for the three arcs of the Voltspire)
     let at = 0;
@@ -463,7 +588,9 @@ export function assembleHero(def: PodDef, seg: number, head: PilotHead, kit: Kit
     binders.push(g); owned.push(g);
   }
   layoutBreaks(L, wanted, br, arcAt);
-  return { ...b, banks, cockpit, pilotStart, lamps, lampCount: ck.lampCount, viewScale, cables, binders, breaks: br.map, owned };
+  const assembly = { ...b, banks, cockpit, pilotStart, lamps, lampCount: ck.lampCount, viewScale, cables, cableAnchors, binders, breaks: br.map, owned };
+  if (L.floatingStack) stackTargets(assembly);
+  return assembly;
 }
 
 // ------------------------------------------------------------------ rival pod (shared pipelines: paint + glow are baked into vertex colours)
@@ -471,15 +598,16 @@ export function assembleHero(def: PodDef, seg: number, head: PilotHead, kit: Kit
 export interface RivalRotor { geo: THREE.BufferGeometry; pos: THREE.Vector3; mat: MatKey; spin: number; /** index into layout.engines */ engine: number; /** the rotor with a blade torn off */ lost?: THREE.BufferGeometry }
 export interface RivalBank {
   side: -1 | 1; pivot: THREE.Vector3;
-  /** merged engines of this side incl. enclosed fans + flaps (static) */ buckets: Map<string, THREE.BufferGeometry>;
+  /** Merged engines; the hull's aFlap holds pivot X/Z and signed hinge gain. */ buckets: Map<string, THREE.BufferGeometry>;
   petals: THREE.BufferGeometry | null; flames: THREE.BufferGeometry | null;
-  /** open rotors (EngineGeo.openRotor) stay separate – empty for every enclosed fan */ rotors: RivalRotor[];
+  /** Near rivals also spin the hub and blades as one unit. */ rotors: RivalRotor[];
 }
 export interface RivalAssembly extends Base {
   /** always two entries: left, right */
   banks: RivalBank[];
-  /** cockpit + all extras + static cables (body space) */
+  /** cockpit + all extras + cables (body space) */
   cockpit: Map<string, THREE.BufferGeometry>;
+  moveCables: (left: number, right: number, t?: number) => void;
   binders: { geo: THREE.BufferGeometry; baseY: number }[];
   /** x distance between the binder ends (for the binder tilt when the engines heave) */
   spanX: number;
@@ -495,7 +623,13 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
   const { b, ck, engineExtras, model, wanted } = base(def, seg, head, true); const L = b.layout; const owned: THREE.BufferGeometry[] = [];
   const liv = pattern !== undefined && pattern >= 0 ? pattern : L.livery;
   const glowCol = new THREE.Color(colors[2]), glowBoost = glowCol.clone().multiplyScalar(1.2);
-  const bake = (k: string, mg: THREE.BufferGeometry) => { if (k === 'hull') bakeHullVertexColors(mg, colors[0], colors[1], liv); else if (k === 'glow') bakeSolidColor(mg, glowBoost); };
+  const bake = (k: string, mg: THREE.BufferGeometry) => {
+    if (k === 'hull') {
+      bakeHullVertexColors(mg, colors[0], colors[1], liv);
+      // The cockpit shares this pipeline. Zero gain keeps non-flap vertices fixed.
+      mg.setAttribute('aFlap', new THREE.BufferAttribute(new Float32Array(mg.attributes.position.count * 3), 3));
+    } else if (k === 'glow') bakeSolidColor(mg, glowBoost);
+  };
   const pushC = (T: Tagged, k: string, g: THREE.BufferGeometry, m?: THREE.Matrix4, id?: string) => { const c = g.clone(); if (m) c.applyMatrix4(m); T.push(k, c, id); };
   const br = new Breaks(); const flameAt = new Map<number, { bank: number; start: number; count: number }>(); const outOf = flameOutOf(L, wanted);
 
@@ -507,20 +641,24 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
     for (const { em } of sideMs) { piv.x += em.x; piv.y += em.y; piv.z += em.z; }
     if (sideMs.length) piv.divideScalar(sideMs.length);
     const T = new Tagged(); const fls: THREE.BufferGeometry[] = []; const pts: THREE.BufferGeometry[] = []; const rotors: RivalRotor[] = []; let flameN = 0;
+    const hinges: { first: number; end: number; x: number; z: number; gain: number }[] = [];
     for (const { em, index } of sideMs) {
       const ox = em.x - piv.x, oy = em.y - piv.y, oz = em.z - piv.z;
       const eg = engineGeo(em.spec, seg); const emM = M4.t(ox, oy, oz);
       for (const [k, g] of eg.parts) pushC(T, k, g, emM, k === 'glow' ? outOf.get(index) : undefined);
       for (const bp of eg.breakParts) {
-        const id = engineBreakId(bp.id, side, wanted);
+        const id = engineBreakId(bp.id, side, wanted, model);
         for (const [k, g] of bp.parts) pushC(T, k, g, emM, id);
         if (id) br.at(id, em.x + bp.center.x, em.y + bp.center.y, em.z + bp.center.z);
       }
       const ek = engineKit(em.spec, seg, kit);
       for (const [k, g] of ek.parts) pushC(T, k, g, emM, k === 'glow' ? outOf.get(index) : undefined);
-      if (eg.openRotor) rotors.push({ geo: eg.fan, pos: new THREE.Vector3(ox, oy, oz + eg.fanZ), mat: eg.fanMat ?? 'dark', spin: eg.fanSpin ?? 1, engine: index, lost: eg.fanLost });
-      else pushC(T, eg.fanMat ?? 'dark', eg.fan, M4.t(ox, oy, oz + eg.fanZ));
-      for (const f of ek.flaps) pushC(T, 'hull', f.geo, M4.t(ox + f.pivot.x, oy + f.pivot.y, oz + f.pivot.z));
+      rotors.push({ geo: eg.fan, pos: new THREE.Vector3(ox, oy, oz + eg.fanZ), mat: eg.fanMat ?? 'dark', spin: eg.fanSpin ?? 1, engine: index, lost: eg.fanLost });
+      for (const f of ek.flaps) {
+        const first = T.count('hull'), x = ox + f.pivot.x, z = oz + f.pivot.z;
+        pushC(T, 'hull', f.geo, M4.t(x, oy + f.pivot.y, z));
+        hinges.push({ first, end: T.count('hull'), x, z, gain: f.sign * (f.gain ?? 1) });
+      }
       const fo = eg.flameOuter.clone(); fo.applyMatrix4(M4.t(ox, oy, oz + eg.flameZ)); fls.push(fo);
       flameAt.set(index, { bank: banks.length, start: flameN, count: fo.index!.count }); flameN += fo.index!.count;
       pts.push(eg.petals.clone().translate(ox, oy, oz));
@@ -528,6 +666,11 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
     addSideExtras(T, engineExtras, side, piv, model, br, bankSpan(sideMs)); // Session 20: Gegner extras heave with their engines too (wings, struts)
     br.tags(T, banks.length);
     const buckets = mergeAll(T.lists, owned, `${def.id} rival bank ${side}`, bake);
+    // Bind the original index runs once, before damage ever hides a range.
+    const hull = buckets.get('hull')!;
+    for (const h of hinges) for (let j = h.first; j < h.end; j++) {
+      hull.attributes.aFlap.setXYZ(hull.index!.getX(j), h.x, h.z, h.gain);
+    }
     let petals: THREE.BufferGeometry | null = null, flames: THREE.BufferGeometry | null = null;
     if (pts.length) { petals = mergeGeometries(pts, false)!; pts.forEach(x => x.dispose()); owned.push(petals); }
     if (fls.length) { flames = mergeGeometries(fls, false)!; fls.forEach(x => x.dispose()); bakeSolidColor(flames, glowCol); flames.computeBoundingSphere(); owned.push(flames); }
@@ -546,16 +689,32 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
   for (const [k, g] of ck.pilot) pushC(T, k, g, ckM);
   const cp = new THREE.Vector3(0, L.cockpit.y, L.cockpit.z);
   const cabPB = new PartBuilder();
+  const cableRest: number[] = [];
   for (const em of L.engines) {
     const eg = engineGeo(em.spec, seg);
     const a = eg.pylon.clone().add(new THREE.Vector3(em.x, em.y, em.z));
     const anc = ck.info.anchors[em.x < 0 ? 0 : 1].clone().add(cp);
-    const mid = a.clone().lerp(anc, 0.5); mid.y -= 0.55;
-    cabPB.add('dark', tube([anc, mid, a], 0.055, 8, 5));
+    const rear = new THREE.Vector3(em.x, Math.max(a.y, em.y + engineExtent(em.spec).top) + 0.09, em.z + eg.exhaustZ + 0.12 * eg.L - 0.2);
+    const mid = rear.clone().lerp(anc, 0.5); mid.y -= 0.38;
+    const hose = tube([anc, mid, rear, a], 0.055, 8, 5);
+    const p = hose.attributes.position;
+    for (let i = 0; i < p.count; i++) cableRest.push(p.getY(i), (em.x < 0 ? -1 : 1) * cableWeight(p.getZ(i), anc.z, rear.z));
+    cabPB.add('dark', hose);
   }
   for (const [k, g] of cabPB.build()) { pushC(T, k, g); g.dispose(); }
   br.tags(T, 'cockpit');
   const cockpit = mergeAll(T.lists, owned, `${def.id} rival cockpit`, bake);
+  // A near rival shares a shader and a draw with the cockpit; update only the tail of this buffer.
+  const pos = cockpit.get('dark')!.getAttribute('position') as THREE.BufferAttribute;
+  const first = pos.count - cableRest.length / 2;
+  const moveCables = (left: number, right: number, t = 0) => {
+    for (let j = 0; j < cableRest.length; j += 2) {
+      const w = cableRest[j + 1];
+      const drop = L.floatingStack && j >= cableRest.length/2 ? STACK_TRAVEL * stackPhase(Math.sign(w), t) : 0;
+      pos.setY(first + j / 2, cableRest[j] + Math.abs(w) * ((w < 0 ? left : right) - drop));
+    }
+    pos.clearUpdateRanges(); pos.addUpdateRange(3 * first, (pos.count - first) * 3); pos.needsUpdate = true;
+  };
 
   const binders: { geo: THREE.BufferGeometry; baseY: number }[] = []; let spanX = 4.6;
   const arcAt = new Map<number, { binder: number; start: number; count: number; x: number; y: number; z: number }>();
@@ -581,5 +740,7 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
   const far0 = buildOpponentFarGeo(def, L);
   const hull = bakeHullVertexColors(far0.hull.clone(), colors[0], colors[1], liv); owned.push(hull);
   const glow = bakeSolidColor(far0.glow.clone(), glowBoost); owned.push(glow);
-  return { ...b, banks, cockpit, binders, spanX, far: { hull, dark: far0.dark, glow }, breaks: br.map, owned };
+  const assembly = { ...b, banks, cockpit, moveCables, binders, spanX, far: { hull, dark: far0.dark, glow }, breaks: br.map, owned };
+  if (L.floatingStack) stackTargets(assembly);
+  return assembly;
 }

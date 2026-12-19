@@ -1,9 +1,12 @@
 import * as THREE from 'three';
 import type { TexKind } from './data';
+import { capillaryTile, crustTile } from './liquidDetail';
+import { gritTile } from './roadBed';
+import { impactSection, stampImpacts } from './impacts';
 import { TileNoise, aeolianWave, blur, clamp01, computeTexture, sstep, type TexBytes } from './texCore';
-import { texGet, texPut } from './texStore';
-import { applyPhotoDetail, hasPhotoFor, photosReady } from './photoTex';
-import { hasPbr, pbrBytes } from './pbrTex';
+import { readTiles, SURFACE_SIZE, texGet, texPut, textureFingerprint } from './texStore';
+import { applyPhotoDetail, photoDetailSuffix, photosReady } from './photoTex';
+import { hasPbr, packedPhotoKey, pbrBytes } from './pbrTex';
 
 export interface TexSet {
   map: THREE.Texture;       // RGB = sRGB albedo (with baked multi-scale cavity AO), A = packed height
@@ -35,11 +38,9 @@ export function beginTextureEpoch() {
     usedIn.delete(k);
   }
 }
-const texKey = (kind: TexKind, palette: string[], size: number, seed: number, emissive?: string) => `${kind}|${palette.join(',')}|${size}|${seed}|${emissive ?? ''}`;
-function wrap(b: TexBytes, size: number, aniso: number, kind?: TexKind): TexSet {
-  let map = b.map, nrm = b.nrm;
-  if (kind && hasPhotoFor(kind)) { map = b.map.slice(); nrm = b.nrm.slice(); applyPhotoDetail(kind, size, map, nrm); } // copies: the originals go to the persistent cache
-  const set: TexSet = { map: toTex(map, size, true, aniso), normalMap: toTex(nrm, size, false, aniso), rhMap: toTex(b.rh, b.rh.length === 4 ? 1 : size, false, aniso) }; // (photo sets carry a 1×1 rh – no material reads it)
+const texKey = (kind: TexKind, palette: string[], size: number, seed: number, emissive?: string) => `${kind}|${palette.join(',')}|${size}|${seed}|${emissive ?? ''}${photoDetailSuffix(kind)}`;
+function wrap(b: TexBytes, size: number, aniso: number): TexSet {
+  const set: TexSet = { map: toTex(b.map, size, true, aniso), normalMap: toTex(b.nrm, size, false, aniso), rhMap: toTex(b.rh, b.rh.length === 4 ? 1 : size, false, aniso) }; // (photo sets carry a 1×1 rh – no material reads it)
   if (b.em) set.emissiveMap = toTex(b.em, size, true, aniso);
   return set;
 }
@@ -48,14 +49,17 @@ function wrap(b: TexBytes, size: number, aniso: number, kind?: TexKind): TexSet 
 export function generateTexture(kind: TexKind, palette: string[], size: number, seed: number, aniso = 8, emissiveColor?: string): TexSet {
   const key = texKey(kind, palette, size, seed, emissiveColor); touch(key);
   const c = cache.get(key); if (c) return c;
-  const set = wrap(computeTexture(kind, palette, size, seed, emissiveColor), size, aniso, kind);
+  const bytes = computeTexture(kind, palette, size, seed, emissiveColor);
+  applyPhotoDetail(kind, size, bytes.map, bytes.nrm);
+  const set = wrap(bytes, size, aniso);
   cache.set(key, set);
   return set;
 }
 
 // ---------- Session 13: parallel synthesis in Web Workers (cuts the dominant part of the loading time) ----------
-export interface TexSpec { kind: TexKind; palette: string[]; size: number; seed: number; emissive?: string; /** Session 20: real PBR photo set (pbrTex.ts), graded to `palette`; the procedural `kind` is the fallback (node CI, `?nophoto`) */ photo?: string; grade?: number }
-const specKey = (s: TexSpec) => texKey(s.kind, s.palette, s.size, s.seed, s.emissive) + (hasPbr(s.photo) ? `|photo:${s.photo}:${s.grade ?? 1}` : '');
+export interface TexSpec { kind: TexKind; natural?: boolean; palette: string[]; size: number; seed: number; emissive?: string; /** Session 20: real PBR photo set (pbrTex.ts), graded to `palette`; the procedural `kind` is the fallback (node CI, `?nophoto`) */ photo?: string; grade?: number }
+const specKey = (s: TexSpec) => hasPbr(s.photo) ? packedPhotoKey(s.photo!, s.size, s.palette, s.grade)!
+  : texKey(s.kind, s.palette, s.size, s.seed, s.emissive) + (s.natural ? '|natural' : '');
 let workerFactory: (() => Worker) | null = null;
 /** The app registers an inlined worker (main.tsx); without a factory (test harness, node) everything runs synchronously. */
 export function setTextureWorkerFactory(f: (() => Worker) | null) { workerFactory = f; }
@@ -66,7 +70,7 @@ export function setTextureCacheEnabled(on: boolean) { storeOn = on; }
 /** The cache key carries a hash of the synthesis code itself – any change to texCore.ts invalidates old entries automatically. */
 let codeHash = '';
 function storeKey(k: string) {
-  if (!codeHash) { const src = computeTexture.toString() + TileNoise.toString() + blur.toString() + aeolianWave.toString(); let h = 2166136261; for (let i = 0; i < src.length; i++) { h ^= src.charCodeAt(i); h = Math.imul(h, 16777619); } codeHash = (h >>> 0).toString(36); }
+  codeHash ||= textureFingerprint(computeTexture.toString(), TileNoise.toString(), blur.toString(), aeolianWave.toString());
   return codeHash + '|' + k;
 }
 
@@ -81,26 +85,43 @@ export function generateTextures(specs: TexSpec[], aniso: number): Promise<TexSe
   return p;
 }
 async function runTextures(specs: TexSpec[], aniso: number): Promise<TexSet[]> {
-  await photosReady(); // photo detail is applied when a set is wrapped into GPU textures
+  await photosReady(); // the successfully loaded detail layers determine the final keys
   const t0 = performance.now();
   const keys = specs.map(specKey); keys.forEach(touch);
   const todo: number[] = []; const seen = new Set<string>();
   specs.forEach((_s, i) => { if (!cache.has(keys[i]) && !seen.has(keys[i])) { seen.add(keys[i]); todo.push(i); } });
-  // 0) photo sets: decoded and packed on the main thread (fast – no synthesis), never stored in IndexedDB
+  todo.sort((a, b) => specs[b].size - specs[a].size);
+  textureStats.workers = 0; textureStats.jobMs = []; textureStats.cached = 0;
+  const diskKey = (i: number) => hasPbr(specs[i].photo) ? keys[i] : storeKey(keys[i]);
+  const fresh: [string, TexBytes][] = [];
+  // Read packed photos before starting any JPEG decoding or colour grading.
+  if (storeOn && todo.length) {
+    const hit = await texGet(todo.map(diskKey));
+    for (let q = todo.length - 1; q >= 0; q--) {
+      const i = todo[q], b = hit.get(diskKey(i)), sp = specs[i];
+      const photo = hasPbr(sp.photo), size = photo ? Math.min(sp.size, 1024) : sp.size;
+      if (!b || b.map.length !== size*size*4 || b.nrm.length !== b.map.length ||
+          (b.em && b.em.length !== b.map.length) || (b.rh.length !== 4 && b.rh.length !== b.map.length)) continue;
+      cache.set(keys[i], wrap(b, size, aniso));
+      todo.splice(q, 1); textureStats.cached++;
+    }
+  }
   for (let q = todo.length - 1; q >= 0; q--) {
     const i = todo[q], sp = specs[i]; if (!hasPbr(sp.photo)) continue;
     const sz = Math.min(sp.size, 1024), b = await pbrBytes(sp.photo!, sz, sp.palette, sp.grade ?? 1);
-    if (b) { cache.set(keys[i], wrap(b, sz, aniso)); todo.splice(q, 1); }
-  }
-  todo.sort((a, b) => specs[b].size - specs[a].size);
-  textureStats.workers = 0; textureStats.jobMs = []; textureStats.cached = 0;
-  // 1) persistent cache
-  if (storeOn && todo.length) {
-    const hit = await texGet(todo.map(i => storeKey(keys[i])));
-    for (let q = todo.length - 1; q >= 0; q--) { const i = todo[q], b = hit.get(storeKey(keys[i])); if (b) { cache.set(keys[i], wrap(b, specs[i].size, aniso, specs[i].kind)); todo.splice(q, 1); textureStats.cached++; } }
+    if (b) {
+      cache.set(keys[i], wrap(b, sz, aniso)); fresh.push([diskKey(i), b]); todo.splice(q, 1);
+    }
   }
   // 2) synthesise the rest: worker pool, or the calling thread as fallback
-  const fresh: [string, TexBytes][] = [];
+  const generated = (i: number, bytes: TexBytes) => {
+    // Only fresh worker/synthesis buffers are mutable. Store the finished maps,
+    // not the base that would require two copies and a per-pixel pass on reload.
+    applyPhotoDetail(specs[i].kind, specs[i].size, bytes.map, bytes.nrm);
+    cache.set(keys[i], wrap(bytes, specs[i].size, aniso));
+    // A network failure must never replace a photo in the persistent store.
+    if (!hasPbr(specs[i].photo)) fresh.push([diskKey(i), bytes]);
+  };
   const cores = typeof navigator !== 'undefined' ? navigator.hardwareConcurrency || 4 : 1;
   const n = workerFactory && typeof Worker !== 'undefined' ? Math.min(todo.length, Math.min(6, Math.max(2, cores - 1))) : 0; // the main thread mostly waits → 2 workers even on dual-core
   if (n >= 2) {
@@ -108,13 +129,13 @@ async function runTextures(specs: TexSpec[], aniso: number): Promise<TexSet[]> {
       await new Promise<void>((resolve, reject) => {
         let next = 0, done = 0; const ws: Worker[] = [];
         const fail = (e: unknown) => { ws.forEach(w => w.terminate()); reject(e); };
-        const feed = (w: Worker) => { if (next >= todo.length) { w.terminate(); return; } const i = todo[next++], sp = specs[i]; w.postMessage({ id: i, kind: sp.kind, palette: sp.palette, size: sp.size, seed: sp.seed, emissive: sp.emissive }); };
+        const feed = (w: Worker) => { if (next >= todo.length) { w.terminate(); return; } const i = todo[next++], sp = specs[i]; w.postMessage({ id: i, kind: sp.kind, palette: sp.palette, size: sp.size, seed: sp.seed, emissive: sp.emissive, natural: sp.natural }); };
         for (let k = 0; k < n; k++) {
           const w = workerFactory!(); ws.push(w);
           w.onerror = e => fail(e);
           w.onmessage = (e: MessageEvent<TexBytes & { id: number; ms: number }>) => {
             const d = e.data, i = d.id, b: TexBytes = d.em ? { map: d.map, nrm: d.nrm, rh: d.rh, em: d.em } : { map: d.map, nrm: d.nrm, rh: d.rh };
-            textureStats.jobMs.push(d.ms); cache.set(keys[i], wrap(b, specs[i].size, aniso, specs[i].kind)); fresh.push([storeKey(keys[i]), b]);
+            textureStats.jobMs.push(d.ms); generated(i, b);
             if (++done === todo.length) { ws.forEach(x => x.terminate()); resolve(); } else feed(w);
           };
           feed(w);
@@ -125,8 +146,8 @@ async function runTextures(specs: TexSpec[], aniso: number): Promise<TexSet[]> {
   }
   for (const i of todo) {
     if (cache.has(keys[i])) continue;
-    const sp = specs[i], b = computeTexture(sp.kind, sp.palette, sp.size, sp.seed, sp.emissive);
-    cache.set(keys[i], wrap(b, sp.size, aniso, sp.kind)); fresh.push([storeKey(keys[i]), b]);
+    const sp = specs[i], b = computeTexture(sp.kind, sp.palette, sp.size, sp.seed, sp.emissive, sp.natural);
+    generated(i, b);
     await new Promise(r => setTimeout(r, 0)); // keep the loading bar alive
   }
   // 3) write new sets to the persistent cache a little later (never delays the race start)
@@ -136,17 +157,95 @@ async function runTextures(specs: TexSpec[], aniso: number): Promise<TexSet[]> {
   return out;
 }
 
+type SurfaceTile = DetailKind | 'aggregate' | 'basalt' | 'capillary' | 'cloud' | 'macro';
+const surfaceTiles = new Map<SurfaceTile, THREE.DataTexture>();
+const tileSize = (kind: SurfaceTile) => kind === 'macro' ? 256 : SURFACE_SIZE;
+const wrapTile = (kind: SurfaceTile, bytes: Uint8Array) =>
+  toTex(bytes, tileSize(kind), false, kind === 'cloud' ? 1 : kind === 'macro' ? 4 : 8);
+let tileRevision = '', skyRevision = '';
+export function surfaceTileKey(kind: SurfaceTile) {
+  if (kind === 'cloud' || kind === 'macro') {
+    skyRevision ||= textureFingerprint(cloudBytes.toString(), macroBytes.toString(), TileNoise.toString());
+    return `tile:${kind}:${tileSize(kind)}:${skyRevision}`;
+  }
+  tileRevision ||= textureFingerprint(...[gritTile, capillaryTile, crustTile, regionalTile,
+    stampImpacts, impactSection, TileNoise, aeolianWave, blur, clamp01, sstep].map(fn => fn.toString()));
+  return `tile:${kind}:${SURFACE_SIZE}:${tileRevision}`;
+}
+
+/** Read only immutable material inputs, never live foam, flow or damage. The
+ * lookup runs alongside world generation and may lose a race to a sync caller. */
+async function restoreTiles(wanted: Iterable<SurfaceTile>) {
+  if (!storeOn) return 0;
+  const missing = [...wanted].filter(kind => !surfaceTiles.has(kind));
+  const records = await readTiles(new Map(missing.map(k => [surfaceTileKey(k), tileSize(k)])));
+  let count = 0;
+  for (const kind of missing) {
+    const bytes = records.get(surfaceTileKey(kind));
+    if (!bytes || surfaceTiles.has(kind)) continue;
+    surfaceTiles.set(kind, wrapTile(kind, bytes));
+    count++;
+  }
+  return count;
+}
+
+// The sky and its reflection probe are created before the rest of the world.
+export const restoreSkyTiles = () => restoreTiles(['cloud', 'macro']);
+
+export function restoreSurfaceTiles(theme: string, water: boolean, lava: boolean) {
+  const wanted = new Set<SurfaceTile>([detailKindForTheme(theme), 'aggregate', 'grit']);
+  if (water) wanted.add('capillary');
+  if (lava) { wanted.add('basalt'); wanted.add('lava'); }
+  return restoreTiles(wanted);
+}
+
+const pendingTiles = new Map<string, Uint8Array>();
+function surfaceTile(kind: SurfaceTile) {
+  const hit = surfaceTiles.get(kind); if (hit) return hit;
+  const data = kind === 'cloud' ? cloudBytes(tileSize(kind)) : kind === 'macro' ? macroBytes(tileSize(kind))
+    : kind === 'aggregate' ? gritTile(SURFACE_SIZE) : kind === 'capillary' ? capillaryTile(SURFACE_SIZE)
+    : kind === 'basalt' ? crustTile(SURFACE_SIZE) : regionalTile(kind);
+  const tile = wrapTile(kind, data);
+  surfaceTiles.set(kind, tile);
+  if (storeOn) {
+    if (!pendingTiles.size) setTimeout(() => {
+      if (storeOn) void texPut([...pendingTiles]);
+      pendingTiles.clear();
+    }, 2500);
+    pendingTiles.set(surfaceTileKey(kind), data);
+  }
+  return tile;
+}
+
+export const aggregateTexture = () => surfaceTile('aggregate');
+export const lavaDetailTexture = () => surfaceTile('basalt');
+export const waterDetailTexture = () => surfaceTile('capillary');
+export const cloudAtlas = () => surfaceTile('cloud');
+export const macroTexture = () => surfaceTile('macro');
+
+// Only the static noise channels are cached. Wind, time and lighting stay live.
+function cloudBytes(n: number) {
+  const data = new Uint8Array(n*n*4), noise = new TileNoise(8523);
+  for (let i = 0; i < n*n; i++) {
+    const x = (i % n)/n, z = Math.floor(i/n)/n;
+    const u = x + (noise.fbm(x,z,4,3)-0.5)*0.113;
+    const v = z + (noise.fbm(x+0.16,z-0.44,5,3)-0.5)*0.093;
+    data[i*4] = 255*noise.fbm(u,v,6,6);
+    data[i*4+1] = 255*noise.fbm(u+0.34,v-0.37,17,4);
+    data[i*4+2] = 255*noise.ridged(u,v,9,5);
+    data[i*4+3] = 255;
+  }
+  return data;
+}
+
 // low-frequency tileable noise used for anti-tiling macro variation & clouds
-let macroTex: THREE.DataTexture | null = null;
-export function macroTexture() {
-  if (macroTex) return macroTex;
-  const s = 256; const N = new TileNoise(4242); const d = new Uint8Array(s * s * 4);
+function macroBytes(s: number) {
+  const N = new TileNoise(4242); const d = new Uint8Array(s * s * 4);
   for (let y = 0; y < s; y++) for (let x = 0; x < s; x++) {
     const u = x / s, v = y / s; const i = (y * s + x) * 4;
     d[i] = N.fbm(u, v, 4, 5) * 255; d[i + 1] = N.fbm(u + 0.37, v + 0.71, 2, 4) * 255; d[i + 2] = N.ridged(u, v, 3, 4) * 255; d[i + 3] = 255;
   }
-  macroTex = toTex(d, s, false, 4);
-  return macroTex;
+  return d;
 }
 
 export function cloneSet(s: TexSet, rx: number, ry: number): TexSet {
@@ -175,11 +274,12 @@ export function spriteTexture() {
  *  - 'crystal' (Kristallschluchten): geometric mineral cleavage steps & facets
  *  - 'beach'   (Aquilaris): wave-rippled coastal sand + shell fragments
  */
-export type DetailKind = 'grit' | 'dunes' | 'sastrugi' | 'humus' | 'lava' | 'crystal' | 'beach';
-const detailCache = new Map<DetailKind, THREE.DataTexture>();
+export type DetailKind = 'grit' | 'dunes' | 'sastrugi' | 'humus' | 'lava' | 'crystal' | 'beach' | 'regolith';
+export const detailNormalTexture = (kind: DetailKind) => surfaceTile(kind);
 
 export function detailKindForTheme(themeId: string): DetailKind {
   switch (themeId) {
+    case 'oovo': return 'regolith';
     case 'desert': case 'mesa': return 'dunes';
     case 'ice': return 'sastrugi';
     case 'jungle': case 'malastare': return 'humus';
@@ -190,9 +290,8 @@ export function detailKindForTheme(themeId: string): DetailKind {
   }
 }
 
-export function detailNormalTexture(kind: DetailKind): THREE.DataTexture {
-  const hit = detailCache.get(kind); if (hit) return hit;
-  const S = 512; const seedMap: Record<DetailKind, number> = { grit: 777, dunes: 1301, sastrugi: 2113, humus: 3049, lava: 4211, crystal: 5381, beach: 6421 };
+function regionalTile(kind: DetailKind) {
+  const S = SURFACE_SIZE; const seedMap: Record<DetailKind, number> = { grit: 777, dunes: 1301, sastrugi: 2113, humus: 3049, lava: 4211, crystal: 5381, beach: 6421, regolith: 9311 };
   const N = new TileNoise(seedMap[kind]); const w: number[] = [0, 0, 0, 0];
   const H = new Float32Array(S * S), A = new Float32Array(S * S);
   for (let y = 0; y < S; y++) {
@@ -201,6 +300,13 @@ export function detailNormalTexture(kind: DetailKind): THREE.DataTexture {
       const u = x / S; const i = y * S + x;
       let h = 0.5, a = 0.5;
       switch (kind) {
+        case 'regolith': {
+          const dust = N.fbm(u,v,15,4)-0.5;
+          const gravel = Math.max(0, N.noise(u*97,v*97,97)-0.64);
+          h = 0.5 + dust*0.32 + gravel*0.42;
+          a = 0.5 + dust*0.34 + gravel*0.52;
+          break;
+        }
         case 'dunes': {
           const wp = N.fbm(u, v, 4, 3) * 1.9;
           const r1 = aeolianWave(u * 14 + v * 4 + wp);
@@ -259,8 +365,10 @@ export function detailNormalTexture(kind: DetailKind): THREE.DataTexture {
           break;
         }
         default: {
-          N.worley(u, v, 40, w); const peb = 1 - sstep(0.0, 0.45, w[0]);
-          const cr = (1 - sstep(0.0, 0.025, w[1] - w[0])) * 0.3;
+          const warp = N.noise(u*6, v*6, 6) - 0.5;
+          N.worley(u + warp * 0.045, v + N.noise(v*7,u*7,7)*0.04 - 0.02, 39, w);
+          const peb = (1 - sstep(0.0, 0.45, w[0])) * sstep(0.14, 0.64, w[3]);
+          const cr = (1 - sstep(0.0, 0.061, w[1] - w[0])) * 0.143 * sstep(0.09, 0.32, warp);
           const f = N.fbm(u, v, 16, 4);
           h = peb * (0.45 + w[2] * 0.55) * 0.68 + f * 0.32 - cr;
           a = clamp01(0.5 + (w[2] - 0.5) * 0.55 * peb + (f - 0.5) * 0.45 - (1 - peb) * 0.08 - cr * 0.25);
@@ -270,21 +378,22 @@ export function detailNormalTexture(kind: DetailKind): THREE.DataTexture {
     }
   }
   const d = new Uint8Array(S * S * 4);
-  const nStr = kind === 'sastrugi' || kind === 'lava' || kind === 'crystal' ? 3.8 : 3.2;
+  if (kind === 'regolith') stampImpacts(H,A,S);
+  const smooth = blur(H, S, 1);
+  const nStr = kind === 'sastrugi' || kind === 'lava' || kind === 'crystal' ? 3.12 : 2.72;
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
     const i = y * S + x; const xm = (x - 1 + S) % S, xp = (x + 1) % S, ym = ((y - 1 + S) % S) * S, yp = ((y + 1) % S) * S;
-    const gx = H[y * S + xp] - H[y * S + xm], gy = H[yp + x] - H[ym + x];
+    const gx = smooth[y * S + xp] - smooth[y * S + xm], gy = smooth[yp + x] - smooth[ym + x];
     let nx = -gx * nStr, ny = -gy * nStr, nz = 1; const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l;
     d[i * 4] = (nx * 0.5 + 0.5) * 255; d[i * 4 + 1] = (ny * 0.5 + 0.5) * 255; d[i * 4 + 2] = (nz * 0.5 + 0.5) * 255; d[i * 4 + 3] = A[i] * 255;
   }
-  const tex = toTex(d, S, false, 8);
-  detailCache.set(kind, tex);
-  return tex;
+  return d;
 }
 
 export function microTexture() { return detailNormalTexture('grit'); }
 
 /** Live graphics option: anisotropic filtering of all generated texture sets. */
 export function setTextureAnisotropy(a: number) {
+  for (const [kind, t] of surfaceTiles) if (kind !== 'cloud' && kind !== 'macro' && t.anisotropy !== a) { t.anisotropy = a; t.needsUpdate = true; }
   for (const set of cache.values()) for (const t of [set.map, set.normalMap, set.rhMap, set.emissiveMap]) if (t && t.anisotropy !== a) { t.anisotropy = a; t.needsUpdate = true; }
 }

@@ -8,3 +8,10 @@ export function ciRoster(track: number, old = false): PodDef[] {
   for (let g = 0; g < 11; g++) out.push(old ? PODS[g % 10] : PODS[(g + track * 3) % PODS.length]);
   return out;
 }
+
+/** Route timings were calibrated on the original 14-pod rotation. Keep that benchmark independent of
+ *  roster size. Slots after the baseline cover the entire current lineup, including new vehicles. */
+export function routeRacer(track: number, offset = 0): PodDef {
+  const reference = (track * 3) % 14;
+  return PODS[(reference + offset) % PODS.length];
+}

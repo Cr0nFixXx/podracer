@@ -14,7 +14,8 @@ export const STAT_LABELS: Record<StatKey, string> = {
 
 /** The first eight styles are variants of the round turbine builder (podParts.ts); the Session 20 pods have builders of their own
  *  (podEngines.ts): `rotor` open propfan in a guard hoop · `hoop` slim core in a ring wing · `slab` flat plate · `cage` open truss. */
-export type EngineStyle = 'turbine' | 'long' | 'split' | 'heavy' | 'needle' | 'quad' | 'ring' | 'blade' | 'rotor' | 'hoop' | 'slab' | 'cage';
+export type EngineStyle = 'turbine' | 'long' | 'split' | 'heavy' | 'needle' | 'quad' | 'ring' | 'blade' | 'rotor' | 'hoop' | 'slab' | 'cage' | 'sunburst' | 'talon'
+  | 'compressor' | 'scythe' | 'stack' | 'cryofan' | 'triad' | 'gyre';
 
 export interface PodDef {
   id: string;
@@ -57,6 +58,14 @@ export const PILOTS: PilotDef[] = [
   { id: 'sir', name: 'Sira Lyss', species: 'Nerai', head: 'veil', skin: '#8fc9cf', skill: 0.88, aggression: 0.3, color: '#7af0e0' },
   { id: 'hav', name: 'Havo Dorn', species: 'Brakkan', head: 'horn', skin: '#8a7361', skill: 0.8, aggression: 0.85, color: '#d1a43a' },
   { id: 'ixo', name: 'Ixo Quill', species: 'Synth', head: 'optic', skin: '#9aa3ad', skill: 0.82, aggression: 0.5, color: '#8f7bd6' },
+  { id: 'ney', name: 'Neya Sorn', species: 'Mensch', head: 'aero', skin: '#a56848', skill: 0.92, aggression: 0.57, color: '#ffad29' },
+  { id: 'ril', name: 'Ril Vey', species: 'Nerai', head: 'veil', skin: '#79b4c6', skill: 0.85, aggression: 0.75, color: '#d77dff' },
+  { id: 'sen', name: 'Sena Ryde', species: 'Mensch', head: 'aero', skin: '#ad7159', skill: 0.89, aggression: 0.51, color: '#ff7132' },
+  { id: 'oru', name: 'Oru Nahl', species: 'Ithari', head: 'crest', skin: '#7ad6c2', skill: 0.94, aggression: 0.31, color: '#34ebbe' },
+  { id: 'dag', name: 'Dagan Vosch', species: 'Brakkan', head: 'horn', skin: '#af8b6c', skill: 0.77, aggression: 0.88, color: '#ff6043' },
+  { id: 'iri', name: 'Iri Kaan', species: 'Synth', head: 'optic', skin: '#809bb2', skill: 0.87, aggression: 0.42, color: '#ff6b26' },
+  { id: 'zen', name: 'Zenn Vael', species: 'Veyr', head: 'veil', skin: '#9379ad', skill: 0.92, aggression: 0.68, color: '#bf8afb' },
+  { id: 'tal', name: 'Tala Ruun', species: 'Pelagi', head: 'crest', skin: '#61bfc8', skill: 0.89, aggression: 0.32, color: '#43dfb2' },
 ];
 
 export const PODS: PodDef[] = [
@@ -76,7 +85,7 @@ export const PODS: PodDef[] = [
     colors: ['#27a36d', '#e8d27a', '#5affb4'],
   },
   {
-    id: 'bomquad', name: 'Quadra Lumber', pilotId: 'bom', desc: 'Vier schlanke Triebwerke im Quadrat, gekoppelt über ein X aus Energieblitzen. Wild, aber schnell.',
+    id: 'bomquad', name: 'Quadra Lumber', pilotId: 'bom', desc: 'Vier frei schwebende Turbinen. Gekreuzte Energiebrücken halten den Verbund ohne starres Gerüst.',
     stats: { topSpeed: 0.85, accel: 0.55, turn: 0.4, traction: 0.4, airbrake: 0.45, cooling: 0.8, repair: 0.7 },
     colors: ['#c9b23a', '#5d4a2c', '#fff07a'],
   },
@@ -130,6 +139,46 @@ export const PODS: PodDef[] = [
     id: 'volt', name: 'Quill Voltspire', pilotId: 'ixo', desc: 'Reaktor-Triebwerke mit vergittertem Plasmafenster und drei Energiebögen – reißt aus dem Stand davon, verträgt aber wenig.',
     stats: { topSpeed: 0.74, accel: 0.92, turn: 0.66, traction: 0.62, airbrake: 0.6, cooling: 0.9, repair: 0.4 },
     colors: ['#34407a', '#c7ccd4', '#b79bff'],
+  },
+  {
+    id: 'kestrel', name: 'Kestrel VX-9', pilotId: 'ney', desc: 'Zweistufige Verdichter und offene Turbinen. Schnell auf langen Geraden.',
+    stats: { topSpeed: 0.91, accel: 0.82, turn: 0.64, traction: 0.67, airbrake: 0.71, cooling: 0.57, repair: 0.58 },
+    colors: ['#ffac14', '#262b32', '#55caff'],
+  },
+  {
+    id: 'vanta', name: 'Vanta Rift', pilotId: 'ril', desc: 'Geteilte Plasmaklauen und Doppelbogen. Agil in engen Schluchten.',
+    stats: { topSpeed: 0.66, accel: 0.83, turn: 0.94, traction: 0.78, airbrake: 0.84, cooling: 0.6, repair: 0.49 },
+    colors: ['#e5e3d9', '#a81835', '#cd6aff'],
+  },
+  {
+    id: 'codex', name: 'CODEX-01', pilotId: 'sen', desc: 'Zwei offene Verdichter, kurzer Schubaufbau und viel Zug aus der Kurve.',
+    stats: { topSpeed: 0.84, accel: 0.89, turn: 0.72, traction: 0.73, airbrake: 0.66, cooling: 0.68, repair: 0.5 },
+    colors: ['#ff5615', '#fff1d5', '#4cabff'],
+  },
+  {
+    id: 'vesper', name: 'Vesper K-6', pilotId: 'oru', desc: 'Sichelflügel und zwei schlanke Feldspulen. Wechselt flink die Linie, verträgt wenig Hitze.',
+    stats: { topSpeed: 0.73, accel: 0.77, turn: 0.97, traction: 0.81, airbrake: 0.88, cooling: 0.46, repair: 0.56 },
+    colors: ['#00888e', '#efd68a', '#55ffb9'],
+  },
+  {
+    id: 'bastion', name: 'Bastion R-4', pilotId: 'dag', desc: 'Gepanzerte Doppelschächte aus einer Erzfähre. Hält lange Boosts und harte Kontakte aus.',
+    stats: { topSpeed: 0.8, accel: 0.56, turn: 0.52, traction: 0.88, airbrake: 0.58, cooling: 0.86, repair: 0.83 },
+    colors: ['#e4dfcb', '#b12424', '#ff6620'],
+  },
+  {
+    id: 'gpt01', name: 'GPT-01', pilotId: 'iri', desc: 'Zwei Kryoturbinen aus Ando Prime. Die Kupferkühler halten den Schub auch auf langen Geraden.',
+    stats: { topSpeed: 0.86, accel: 0.76, turn: 0.62, traction: 0.75, airbrake: 0.65, cooling: 0.92, repair: 0.48 },
+    colors: ['#ff580c', '#fff6e5', '#38ceff'],
+  },
+  {
+    id: 'silex', name: 'Silex V3', pilotId: 'zen', desc: 'Drei offene Induktionsschienen je Turbine. Enormer Topspeed, aber wenig Reserve beim Bremsen.',
+    stats: { topSpeed: 0.96, accel: 0.81, turn: 0.57, traction: 0.6, airbrake: 0.47, cooling: 0.63, repair: 0.53 },
+    colors: ['#6823ac', '#ebc77d', '#deff52'],
+  },
+  {
+    id: 'nautil', name: 'Nautil IX', pilotId: 'tal', desc: 'Offene Kolbenbänke, Kupferleitungen und tiefe Leitkiele. Ein wendiger Küstenrenner mit kräftigen Luftbremsen.',
+    stats: { topSpeed: 0.68, accel: 0.84, turn: 0.82, traction: 0.94, airbrake: 0.96, cooling: 0.49, repair: 0.54 },
+    colors: ['#008b83', '#ffdf94', '#ff505d'],
   },
 ];
 
@@ -392,7 +441,7 @@ export const TRACKS: TrackDef[] = [
   {
     // 2026-12-05 – rebuilt as a trefoil: three lobes, three crossings on two levels round the middle (see `docs/verlauf/2026-12-05-nextgen-grafik-oovo.md`)
     id: 'oovo', name: 'Oovo-IV-Gefängnis', planet: 'Oovo IV', theme: 'oovo', type: 'circuit', difficulty: 4, setPieces: { gate: [0.38, 0.72] },
-    desc: 'Hochsicherheits-Gefängnismond: drei Schleifen, die sich auf zwei Ebenen kreuzen, zwei Schwerelosigkeitsröhren, eine Erzkaverne – und zwei lange Nebenstrecken: die Kraterquerung auf Stelzen und der Alte Stollen durch den Fels.',
+    desc: 'Durch Block 07 des Hochsicherheitsgefängnisses, unter den Kontrollbrücken hindurch und über den Zellenhof. Zwei Schwerelosigkeitsröhren, Erzkaverne und zwei Nebenstrecken: Kraterquerung und Alter Stollen.',
     pts: [[10,0,0,36],[14.6,0.1,0,30],[18,1.9,-3,26],[19.3,5.6,-8,24],[17.8,10.3,-14,24],[15.9,15.6,2,24],[12.1,20.2,18,24],[8.6,22.6,14,24],[4.6,23.2,10,26],[1.2,21.6,6,26],[-0.4,18.2,2,26],[0.4,14.6,-4,24],[3.2,11.9,-10,24],[6.3,10.1,-14,24],[12,9,2,24],[17.7,10.1,18,24],[21.4,11.4,12,24],[23.4,12.8,8,24],[23.2,14.4,6,24],[21.2,14.5,4,24],[19,14.4,2,24],[17.4,16,0,24],[19,17.6,-2,24],[22,17.6,-4,24],[23.9,19.5,-6,26],[22,21.4,-8,26],[17,22.2,-10,26],[13.9,21.4,-12,24],[11.9,20.1,-14,24],[8.1,15.7,2,24],[6.2,10.3,18,24],[6.4,5.2,10,26],[6.3,2.2,4,28],[7.6,0.25,0,34]],
     canyons: [[0.05,0.118],[0.45,0.51],[0.83,0.885]],
     ramps: [{ at: 0.3, len: 36, h: 2.6, gap: 44 }, { at: 0.93, len: 36, h: 2.6, gap: 44 }],
@@ -511,7 +560,7 @@ export const TRACKS: TrackDef[] = [
     // 2026-12-05 – rebuilt: down from the orbital deck into the pit. The loop crosses its own road at (15, 7.4): the leg 4→5 runs
     // below (-13 m), the leg 12→13 above it (+17 m).
     id: 'executioner', name: 'Henker-Sprint', planet: 'Oovo IV', theme: 'oovo', type: 'sprint', difficulty: 5, setPieces: { gate: [0.2, 0.62], rotor: [0.9] },
-    desc: 'Vom Orbitaldeck hinab in die Grube: eine Schleife, die sich selbst überquert, zwei Schwerelos-Röhren, drei Abgrund-Sprünge – und zwei lange Nebenstrecken durch den Stollen und über die Hochbahn.',
+    desc: 'Vom Orbitaldeck durch den Gefangenentransfer von Block 12 hinab in die Grube. Zwei Schwerelosigkeitsröhren, drei Abgrundsprünge und zwei Nebenstrecken: Stollen und Hochbahn.',
     pts: [[0,0,0,34],[5,0,-2,30],[9.5,0.8,-6,26],[13,3,-10,26],[15,7,-13,24],[14.5,11,-12,26],[11.5,14,-6,26],[7.5,14.5,0,26],[4.5,12,6,24],[4.0,10.2,8,24],[4.2,8.4,10,24],[7,6.2,14,26],[11,6.6,18,26],[17.5,8.5,14,24],[20.5,11.5,6,26],[21,15.5,-2,26],[18.5,18.5,-10,24],[19.5,21.5,-16,24],[23,22.5,-22,26],[27,21,-26,28],[30.5,22.5,-30,30],[34,25,-34,34]],
     canyons: [[0.05, 0.14], [0.47, 0.54], [0.8, 0.86]],
     ramps: [{ at: 0.31, len: 36, h: 2.6, gap: 46 }, { at: 0.7, len: 36, h: 2.6, gap: 50 }, { at: 0.93, len: 30, h: 2.3, gap: 40 }],

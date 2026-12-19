@@ -2,6 +2,15 @@
 // Two stores: `sets` (key → byte maps) and `meta` (key → time + size) so pruning never has to load the big arrays.
 import type { TexBytes } from './texCore';
 
+/** Keep inlined image data and shader/synthesis sources out of IndexedDB keys. */
+export function textureFingerprint(...parts: string[]) {
+  let hash = 2166136261;
+  for (const part of parts) {
+    for (let i = 0; i < part.length; i++) hash = Math.imul(hash ^ part.charCodeAt(i), 16777619);
+  }
+  return (hash >>> 0).toString(36);
+}
+
 const DB = 'podracer-textures', SETS = 'sets', META = 'meta', MAX_BYTES = 420 * 1024 * 1024;
 let dbP: Promise<IDBDatabase | null> | null = null;
 function open(): Promise<IDBDatabase | null> {
@@ -18,23 +27,44 @@ function open(): Promise<IDBDatabase | null> {
 }
 const done = (tx: IDBTransaction) => new Promise<void>(res => { tx.oncomplete = () => res(); tx.onerror = () => res(); tx.onabort = () => res(); });
 
-export async function texGet(keys: string[]): Promise<Map<string, TexBytes>> {
-  const out = new Map<string, TexBytes>(); const db = await open(); if (!db || !keys.length) return out;
+export const SURFACE_SIZE = 512;
+export function isSurfaceTile(value: unknown, size = SURFACE_SIZE): value is Uint8Array {
+  return value instanceof Uint8Array && value.byteLength === size * size * 4;
+}
+
+/** Raw linear tiles and packed photo sets share one space budget, but must
+ * never be substituted for one another, even on a partially written cache. */
+async function readEntries<T>(keys: string[], accepts: (value: unknown, key: string) => value is T) {
+  const out = new Map<string, T>();
+  if (!keys.length) return out;
+  const db = await open(); if (!db) return out;
   try {
     const tx = db.transaction(SETS, 'readonly'), st = tx.objectStore(SETS);
-    for (const k of keys) { const rq = st.get(k); rq.onsuccess = () => { const v = rq.result as TexBytes | undefined; if (v && v.map && v.nrm && v.rh) out.set(k, v); }; }
+    for (const k of keys) {
+      const rq = st.get(k);
+      rq.onsuccess = () => { if (accepts(rq.result, k)) out.set(k, rq.result); };
+    }
     await done(tx);
   } catch { /* cache unavailable → synthesise */ }
   return out;
 }
 
-export async function texPut(entries: [string, TexBytes][]) {
+export const readTiles = (sizes: Map<string, number>) => readEntries([...sizes.keys()],
+  (value, key): value is Uint8Array => isSurfaceTile(value, sizes.get(key)));
+export const texGet = (keys: string[]) => readEntries(keys, (value): value is TexBytes => {
+  const v = value as Partial<TexBytes> | null;
+  return v?.map instanceof Uint8Array && v.nrm instanceof Uint8Array && v.rh instanceof Uint8Array &&
+    (v.em === undefined || v.em instanceof Uint8Array);
+});
+
+export async function texPut(entries: [string, TexBytes | Uint8Array][]) {
   const db = await open(); if (!db) return;
   try {
     for (const [key, b] of entries) {
       const tx = db.transaction([SETS, META], 'readwrite');
-      tx.objectStore(SETS).put(b.em ? { map: b.map, nrm: b.nrm, rh: b.rh, em: b.em } : { map: b.map, nrm: b.nrm, rh: b.rh }, key);
-      tx.objectStore(META).put({ t: Date.now(), bytes: b.map.length + b.nrm.length + b.rh.length + (b.em?.length ?? 0) }, key);
+      const bytes = b instanceof Uint8Array ? b.byteLength : b.map.length + b.nrm.length + b.rh.length + (b.em?.length ?? 0);
+      tx.objectStore(SETS).put(b, key);
+      tx.objectStore(META).put({ t: Date.now(), bytes }, key);
       await done(tx);
     }
     // prune: drop the oldest sets until the cache is below MAX_BYTES

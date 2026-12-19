@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { emergentTree } from './decorGeo';
 import type { ThemeDef } from './data';
 import type { Emitter } from './props';
 import type { SmokeSrc } from './smoke';
@@ -61,7 +62,7 @@ export function addLandmarks(td: TrackData, theme: ThemeDef, group: THREE.Group,
     rock, bone: std('#dfd2b6', 0.84, 0), adobe: std('#cfb48a', 0.92, 0), adobeDark: std('#8e7250', 0.94, 0),
     metal: std('#5d626a', 0.48, 0.78), dark: std('#272b32', 0.55, 0.72), rust: std('#7c4a30', 0.72, 0.48),
     red: std('#a83226', 0.55, 0.2), ice: std('#bfe4ff', 0.2, 0.08, '#3a7aa8', 0.16),
-    crystal: std('#c8a0ff', 0.16, 0.12, '#7a3aff', 0.68), leaf: std('#2c5a20', 0.84, 0), bark: std('#483222', 0.92, 0),
+    crystal: std('#c8a0ff', 0.16, 0.12, '#7a3aff', 0.68), tree: std('#ffffff', 0.88, 0),
     stone: std('#867e6c', 0.88, 0), moss: std('#3b5c28', 0.88, 0), white: std('#e6ebf0', 0.36, 0.22),
     glow: (() => { const m = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff7a20').multiplyScalar(1.3) }); disp.push(m); return m; })(),
     cyan: (() => { const m = new THREE.MeshBasicMaterial({ color: new THREE.Color('#5ad8ff').multiplyScalar(1.25) }); disp.push(m); return m; })(),
@@ -222,10 +223,9 @@ export function addLandmarks(td: TrackData, theme: ThemeDef, group: THREE.Group,
     },
     giantTree: () => {
       const p = spot(260, 1100, 82); if (!p) return; const h = 132 + rng() * 62;
-      put(M.bark, deform(new THREE.CylinderGeometry(8.5, 17, h, 18, 8), 1.4, 0.08, 2), TRS(p.x, p.y + h / 2 - 4, p.z));
-      for (let k = 0; k < 6; k++) { const a = (k / 6) * Math.PI * 2 + rng() * 0.3; put(M.bark, new THREE.CylinderGeometry(2.2, 6, 38, 8), TRS(p.x + Math.cos(a) * 16, p.y + 8, p.z + Math.sin(a) * 16, 0, Math.cos(a) * 0.68, Math.sin(a) * 0.68)); }
-      for (let k = 0; k < 4; k++) { const a = k * 1.57 + p.yaw; put(M.bark, new THREE.CylinderGeometry(2.5, 4.8, 42, 8), TRS(p.x + Math.cos(a) * 18, p.y + h - 16, p.z + Math.sin(a) * 18, 0, Math.cos(a) * 0.85, Math.sin(a) * 0.85)); }
-      for (let k = 0; k < 9; k++) { const r = 28 + rng() * 28; put(M.leaf, deform(new THREE.IcosahedronGeometry(r, 2), r * 0.2, 0.06, k), TRS(p.x + (rng() - 0.5) * 76, p.y + h - 8 + rng() * 32, p.z + (rng() - 0.5) * 76, 0, 0, 0, 1, 0.62)); }
+      M.tree.vertexColors = true;
+      M.tree.side = THREE.DoubleSide;
+      put(M.tree, emergentTree(h, rng), TRS(p.x, p.y, p.z, p.yaw));
     },
     ruin: () => {
       // Yavin-IV style stepped jungle temple with moss ledges, grand staircase, summit sanctuary & twin braziers

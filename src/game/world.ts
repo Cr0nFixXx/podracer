@@ -2,27 +2,34 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { hasBuiltWall, THEMES, type ThemeDef } from './data';
 import type { GfxSettings } from './settings';
-import { detailKindForTheme, generateTexture, generateTextures, type TexSet, type TexSpec } from './textures';
+import { detailKindForTheme, generateTexture, generateTextures, restoreSurfaceTiles, waterDetailTexture, type TexSet, type TexSpec } from './textures';
 import { caveMaterial, surfaceMaterial, type CaveOpts, type SurfaceOpts } from './materials';
-import { LAVA_TEX, SURF, SURFACES, splashes, surfaceOf, surfacePalette } from './surfaces';
+import { LAVA_TEX, SURF, SURFACES, surfaceOf, surfacePalette, trackSplashes } from './surfaces';
 import { TUNNEL_SHOULDER, mulberry32, tunnelArc, tunnelProfile, type Path, type Sample, type TrackData, type Obstacle } from './trackBuilder';
 import { borderRocks, ROCK_VARIANTS } from './borderRocks';
+import { bedHeight, canScatter, forkSoil } from './roadBed';
+import { roadChips } from './roadChips';
+import { galleryGuides } from './turnGuides';
+import { MIRROR_LAYER } from './lakeMirror';
 import { addProps, type Emitter } from './props';
 import { addMechProps } from './mechProps';
 import { addFlyers } from './flyers';
 import { addPrison, type Prison } from './prison';
+import { addDetention, detentionLayout } from './detention';
+import { addLunarWorks, lunarSites } from './lunarWorks';
 import { addAmbience, type Ambience } from './ambience';
 import { addSciFi, oceanWindowMaterial } from './scifi';
 import { cactusMaterial, pineMaterial, treeMaterial } from './foliage';
 import { TUNNEL_DECK } from './physics';
 import { addTrackDetail } from './trackDetail';
 import { GROUND_ORDER, StaticBatcher } from './trackMesh';
-import { boulderGeometry, pylonGeometry, cactusGeometry, crystalClusterGeometry, jungleTreeGeometry, mesaGeometry, pineGeometry, rockGeometry, snowPineGeometry, spireGeometry } from './decorGeo';
+import { boulderGeometry, fanPalmGeometry, hasFanPalms, outcropGeometry, pylonGeometry, cactusGeometry, crystalClusterGeometry, jungleTreeGeometry, mesaGeometry, pineGeometry, rockGeometry, snowPineGeometry, spireGeometry } from './decorGeo';
 import { addSkyline, buildTerrain, makeTerrainField, terrainCell, terrainMeshHeight } from './terrain';
 import { clipOutside } from './meshClip';
 import { buildSnowDeck } from './snowDeck';
 import { buildSandDeck, type SandDeck } from './sandDeck';
-import { buildWaterDeck, type WaterDeck, type WaveLook } from './waterDeck';
+import { buildWaterDeck, liquidPlane, type WaterDeck, type WaveLook } from './waterDeck';
+import { buildLavaDeck, type LavaDeck, type LavaLook } from './lavaDeck';
 import { trackLife } from './groundTracks';
 import { buildSetPieces, type SetPieceFx } from './setPieces';
 import { addLandmarks } from './landmarks';
@@ -78,6 +85,7 @@ export interface World {
   /** 2026-12-05 – fluid water: the waves and the foam the pods leave on lakes and sea (waterDeck.ts). null: the graphics setting is
    *  off or the track has no lake. The game steps it. */
   water: WaterDeck | null;
+  lava: LavaDeck | null;
   dispose: () => void;
 }
 
@@ -86,7 +94,7 @@ const yield_ = () => new Promise(r => setTimeout(r, 0));
 /** The large texture sets a world needs – exported so Game can start synthesising them before the renderer is even initialised. */
 /** Session 20: which real photo set (pbrTex.ts) replaces a procedural texture – graded to the palette of the world. */
 const PHOTO_WALL: Record<string, string> = { rock: 'cliff', basalt: 'cliff', snow: 'cliff' };
-const PHOTO_GROUND: Record<string, string> = { desert: 'sand', mesa: 'sand', ice: 'snow', jungle: 'soil', malastare: 'soil', aquilaris: 'sand', oovo: 'regolith', crystal: 'rock' };
+const PHOTO_GROUND: Record<string, string> = { desert: 'wash', mesa: 'wash', ice: 'snow', jungle: 'soil', malastare: 'soil', aquilaris: 'sand', oovo: 'regolith', crystal: 'rock' };
 const PHOTO_BASIN: Record<string, string> = { desert: 'cracked', mesa: 'cracked', ice: 'ice', jungle: 'mud', malastare: 'mud', aquilaris: 'sand', oovo: 'regolith' };
 const OOVO_GROUND = ['#4a4c52', '#6e7078', '#96989e'];
 export function worldTextureSpecs(theme: ThemeDef, gfx: GfxSettings): TexSpec[] {
@@ -118,16 +126,26 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const TL = layersFor(theme.id);
   const specs = worldTextureSpecs(theme, gfx);
   const texJob = generateTextures(specs, aniso);
+  const T = theme.terrain;
+  const hasLake = trackSplashes(td.paths);
+  const hasMelt = td.main.samples.some(q => surfaceOf(q.surf).liquid === 'lava');
+  const tileJob = restoreSurfaceTiles(theme.id, hasLake || T === 'jungle' || T === 'ocean' || theme.id === 'ice', T === 'lava' || hasMelt);
   const field = makeTerrainField(td, theme, terrainCell(gfx.geometry)); const { heightAt, nearest, avgY } = field;
+  const campus = detentionLayout(td);
+  if (campus.length) {
+    const clear = field.roadClear;
+    field.roadClear = (x,z,r,margin) => clear(x,z,r,margin) &&
+      campus.every(b => (x-b.x)**2 + (z-b.z)**2 > (b.r+r)**2);
+  }
   // (2026-11-25) Whoever asks „is this spot clear of the road?" and hears yes, puts something there – rocks, trees, towers, decks.
   // The spots are kept, so that what is placed last (the holo boards and spectator boxes of flyers.ts) does not stand inside them.
-  const taken: { x: number; z: number; r: number }[] = []; let keepSpots = true; // (only while the world is built)
+  const taken: { x: number; z: number; r: number }[] = [...campus]; let keepSpots = true; // (only while the world is built)
   const roadClear = (x: number, z: number, r: number, margin?: number) => { const ok = field.roadClear(x, z, r, margin); if (ok && keepSpots && r >= 1.5) taken.push({ x, z, r }); return ok; };
-  const [roadTex, wallTex, groundTex, gravelTex, basinTex, cliffT] = await texJob; const cliffTex = cliffT ?? wallTex;
+  const [[roadTex, wallTex, groundTex, gravelTex, basinTex, cliffT]] = await Promise.all([texJob, tileJob]);
+  const cliffTex = cliffT ?? wallTex;
   const texMs = Math.round(performance.now() - tTex0);
   await yield_();
 
-  const T = theme.terrain;
   const waterY = T === 'lava' ? Math.min(avgY - 14, td.bounds.minY - 8) : (T === 'jungle' || theme.id === 'ice') ? Math.min(avgY - 12, td.bounds.minY - 12) : T === 'ocean' ? (td.seaY ?? avgY - 26) : -1e9;
 
   const plx = gfx.parallax && (gfx.shaderDetail ?? 1) > 0 ? 1 : 0; const layers = (gfx.shaderDetail ?? 1) >= 2 ? 14 : 8;
@@ -136,7 +154,9 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const hwAvg = td.main.samples.reduce((acc, q) => acc + q.hw, 0) / td.N;
   const wallLedge = TL.ledgeColor && TL.ledgeAmt ? { color: TL.ledgeColor, amount: TL.ledgeAmt, rough: theme.id === 'ice' ? 0.66 : 0.86 } : undefined;
   const roadOpts: SurfaceOpts = {
-    cloud: theme.clouds * 0.4, parallax: plx * 0.026, layers,
+    formation: theme.road === 'ice' ? 'ice' : theme.road === 'mud' ? 'sediment' : 'deck', detailKind: T === 'prison' ? 'grit' : detailKindForTheme(theme.id),
+    aggregate: theme.road === 'mud' ? 0.91 : theme.road === 'road' || theme.road === 'lavaRoad' ? 0.68 : 0,
+    cloud: theme.clouds * 0.4, parallax: plx * (theme.road === 'mud' || theme.road === 'road' ? 0.046 : 0.026), layers,
     wet: theme.ambient === 'rain' ? 0.85 : theme.road === 'mud' ? 0.14 : 0,
     puddles: theme.ambient === 'rain' ? 0.38 : 0.24, rain: theme.ambient === 'rain',
     snow: theme.id === 'ice' ? 1 : theme.ambient === 'snow' ? 0.7 : 0, macro: 0.14, detail: 0.42, bump, displace: disp,
@@ -150,12 +170,12 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const roadFadeMat = () => { if (!roadFade) { roadFade = surfaceMaterial(roadTex, { ...roadOpts, displace: 0, fade: 'soft' }); if (theme.road === 'ice') (roadFade as THREE.MeshStandardMaterial).roughness = 0.6; disposables.push(roadFade); } return roadFade; };
   // ---- Session 20: one material per ground surface used on this track (photo sets graded to the world palette, world-space UVs) ----
   const usedSurf = [...new Set(td.paths.flatMap(pa => pa.samples.map(q => q.surf)))].filter(i => i > 0 && !!SURFACES[i].tex);
-  const surfSets = await generateTextures(usedSurf.map(i => { const t = SURFACES[i].tex!; return { kind: t.kind, palette: surfacePalette(theme.id, SURFACES[i]), size: Math.min(gfx.texRes, 1024), seed: 200 + i, emissive: t.emissive, photo: t.set || undefined }; }), aniso);
+  const surfSets = await generateTextures(usedSurf.map(i => { const t = SURFACES[i].tex!; return { kind: t.kind, natural: true, palette: surfacePalette(theme.id, SURFACES[i]), size: Math.min(gfx.texRes, 1024), seed: 200 + i, emissive: t.emissive, photo: t.set || undefined }; }), aniso);
   // 2026-11-23: two materials per surface. `surfMat` = the solid ground (opaque). `surfBlend` = the same picture alpha-blended by the
   // vertex attribute `aFade` (materials.ts, `fade: 'soft'`): where one surface runs into the next, and on the shoulders of a natural
   // road. (Before: one material with a hard noise dissolve – the transitions were cut-out blotches.)
   // molten lava (lake on the track, sea around the terrain): the flowing-lava photo set – see LAVA_TEX in surfaces.ts
-  const lavaSet = T === 'lava' || td.main.samples.some(q => SURFACES[q.surf]?.liquid === 'lava')
+  const lavaSet = T === 'lava' || hasMelt
     ? (await generateTextures([{ kind: LAVA_TEX.kind, palette: LAVA_TEX.pal, size: Math.min(gfx.texRes, 1024), seed: 99, emissive: LAVA_TEX.emissive, photo: LAVA_TEX.set }], aniso))[0] : undefined;
   const surfMat = new Map<number, THREE.Material>(), surfBlend = new Map<number, THREE.Material>();
   // 2026-12-05 – dynamic ground (graphics setting `surfaceSim`): loose ground keeps the furrows of the engines as relief around the
@@ -163,14 +183,19 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const sim = gfx.surfaceSim ?? 0;
   const sandDeck = sim > 0 && td.paths.some(pa => pa.samples.some(q => trackLife(q.surf) > 0)) ? buildSandDeck(sim, disposables) : null;
   // … and water is fluid: lakes and sea carry real swell, and the wakes of the pods run off as waves with foam (waterDeck.ts)
-  const waterDeck = sim > 0 && td.paths.some(pa => pa.samples.some(q => splashes(surfaceOf(q.surf)))) ? buildWaterDeck(sim, disposables) : null;
+  const waterDeck = sim > 0 && hasLake ? buildWaterDeck(sim, disposables) : null;
+  const lavaDeck = sim > 0 && lavaSet && hasMelt ? buildLavaDeck(sim, disposables) : null;
   const veilColor = (hex: string) => '#' + new THREE.Color(hex).lerp(new THREE.Color('#ffffff'), 0.3).getHexString(); // (a veil is loose, dry grains: paler than the ground)
   usedSurf.forEach((i, k) => {
     const t = SURFACES[i].tex!;
     const so: SurfaceOpts = {
-      worldUV: true, cloud: theme.clouds * 0.4, parallax: plx * 0.02, layers, macro: 0.2, detail: 0.3, detailScale: 3.7, bump,
-      normalScale: t.normal ?? 1, roughness: t.rough ?? 1, metalness: t.metal ?? 0, micro: 0.5, microScale: [5, 5], detailKind: detailKindForTheme(theme.id),
-      envMapIntensity: t.env ?? 0.7, wet: t.wet ?? 0, puddles: 0.34, emissive: t.emissive, emissiveIntensity: t.glow ?? 1.5,
+      formation: t.kind === 'ice' ? 'ice' : t.kind === 'oovoRoad' ? 'deck' : 'sediment',
+      aggregate: SURFACES[i].flat || t.kind === 'ice' || t.kind === 'snow' || i === SURF.deck ? 0 :
+        i === SURF.gravel || i === SURF.rock || i === SURF.basalt ? 1 : i === SURF.dunes ? 0.39 : 0.86,
+      worldUV: true, cloud: theme.clouds * 0.4, parallax: plx * (t.kind === 'ice' || SURFACES[i].flat ? 0.02 : i === SURF.deck ? 0.034 : 0.049),
+      layers, macro: 0.2, detail: 0.36, detailScale: 3.7, bump,
+      normalScale: t.normal ?? 1, roughness: t.rough ?? 1, metalness: t.metal ?? 0, micro: 0.5, microScale: [5, 5], detailKind: i === SURF.deck ? 'grit' : detailKindForTheme(theme.id),
+      envMapIntensity: t.env ?? 0.7, wet: t.wet ?? (theme.ambient === 'rain' ? 0.4 : 0), rain: theme.ambient === 'rain', puddles: 0.34, emissive: t.emissive, emissiveIntensity: t.glow ?? 1.5,
       glint: t.glint ?? 0,
       sand: sandDeck && trackLife(i) > 0 ? sandDeck.look : undefined,
       // (spindrift: the veils over snow, powder and ice are snow)
@@ -182,10 +207,11 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   });
   // Note: displace=0 on wallMat keeps road-to-skirt joints, cliffs, tunnels, arches & pillars 100% seam-free!
   const wallOpts: SurfaceOpts = {
-    strata: STRATA[theme.id], ledge: wallLedge, detailKind: detailKindForTheme(theme.id),
+    formation: hasBuiltWall(theme) ? 'deck' : 'rock',
+    strata: hasBuiltWall(theme) ? undefined : STRATA[theme.id], ledge: wallLedge, detailKind: T === 'prison' ? 'grit' : detailKindForTheme(theme.id),
     cloud: theme.clouds * 0.4, parallax: plx * 0.045, layers, normalScale: 1.5,
     macro: 0.3, detail: 0.62, bump, displace: 0, micro: 0.65, microScale: [18 / 1.7, 18 / 1.7],
-    emissive: theme.id === 'crystal' ? '#c87aff' : theme.id === 'oovo' ? '#a060ff' : '#ff5a10',
+    emissive: theme.id === 'crystal' ? '#c87aff' : theme.id === 'oovo' ? '#89d5ff' : '#ff5a10',
     emissiveIntensity: theme.id === 'crystal' ? 0.8 : theme.id === 'oovo' ? 0.95 : 1.35,
   };
   const wallMat = surfaceMaterial(wallTex, wallOpts);
@@ -194,7 +220,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   // Rock that GREW – boulders, rock rows, arches, obstacle rocks, stones – has the world's rock, not its wall: on Aquilaris and
   // Oovo IV the wall is built (`hasBuiltWall`), there `rockMat` is a material of its own (name `rock`), elsewhere it IS `wallMat`.
   const builtWall = hasBuiltWall(theme), rockTex = builtWall ? cliffTex : wallTex;
-  const rockMat = builtWall ? surfaceMaterial(rockTex, wallOpts) : wallMat;
+  const rockMat = builtWall ? surfaceMaterial(rockTex, { ...wallOpts, formation: 'rock', strata: STRATA[theme.id] }) : wallMat;
   if (builtWall) { rockMat.name = 'rock'; disposables.push(rockMat); }
   // Rock inside tunnels and caves: the walls' photo set projected in world space, lit by the tunnel's own lamps (`caveMaterial`).
   // `lit` reads the baked light per vertex (vault, shelves, end walls), `flat` has a fixed amount (instanced stalactites).
@@ -218,6 +244,15 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const caveRock: CaveRock = tubeWall ? { lit: tubeWall, flatMat: tubeWall, flat: () => tubeWall }
     : { lit: caveMaterial(wallTex, { ...caveOpts, light: { color: lampLight } }), flatMat: null, flat() { if (!this.flatMat) { this.flatMat = caveMaterial(wallTex, { ...caveOpts, light: { color: lampLight, level: 0.6 } }); this.flatMat.name = 'caveRockFlat'; disposables.push(this.flatMat); } return this.flatMat; } };
   if (!tubeWall) { caveRock.lit.name = 'caveRock'; disposables.push(caveRock.lit); }
+  if (theme.id === 'mesa' && td.paths.some(p => p.alt === 'mine')) {
+    // The open desert's strong diffuse fill made a shaded tunnel look like
+    // sunlit rock. Cut the diffuse fill but retain the light of the fixtures.
+    const inner = caveMaterial(wallTex, { ...caveOpts, envMapIntensity: 0.19, light: { color: lampLight } });
+    inner.colorNode = inner.colorNode!.mul(0.16);
+    inner.name = 'caveRock';
+    caveRock.gallery = inner;
+    disposables.push(inner);
+  }
   // 2026-12-05 – Oovo IV: a cave is a mine (`CaveRock.mine`): the moon's own rock instead of the station's wall panels, lit by sodium
   // work lamps instead of the blue of the track.
   if (theme.terrain === 'prison') {
@@ -230,7 +265,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     caveRock.mine = { lit, vault, hull, top: rockMat, out, glow }; disposables.push(glow, out, lit, vault, hull);
   }
   const groundMat = terrainMaterial({
-    themeId: theme.id, ground: groundTex, gravel: gravelTex, basin: basinTex, rock: cliffTex,
+    themeId: theme.id, ground: groundTex, gravel: gravelTex, basin: basinTex, rock: cliffTex, meanElevation: avgY,
     groundScale: !theme.emissiveGround && hasPbr(PHOTO_GROUND[theme.id]) ? 2.7 : 1, // photo ground: ~11 m tiles instead of 30 m
     layers: TL, strata: STRATA[theme.id], cloud: theme.clouds * 0.45, bump, waterY,
     emissive: theme.emissiveGround ?? '#ff4a10', emissiveIntensity: 1.1,
@@ -245,7 +280,8 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   progress(0.35, 'Baue Strecke & Schluchten …'); await yield_();
   const tTrack0 = performance.now();
   const maxStep = geoQ >= 3 ? 2 : geoQ === 2 ? 3 : 5;
-  const across = (geoQ >= 3 ? 26 : geoQ === 2 ? 18 : 12) + ((gfx.tessellation ?? 0) >= 2 ? 8 : (gfx.tessellation ?? 0) > 0 ? 4 : 0);
+  const chips = roadChips(theme.id, gfx.detail);
+  const across = (geoQ >= 3 ? 32 : geoQ === 2 ? 22 : 14) + ((gfx.tessellation ?? 0) >= 2 ? 8 : (gfx.tessellation ?? 0) > 0 ? 4 : 0);
 
   // Sculpted stratified canyon wall profile: basal scree toe -> undercut face -> stepped bench -> overhang -> upper bench -> rounded rim
   const cliffProf: [number, number][] = [
@@ -308,7 +344,8 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
       const flag = pv.gap !== b.gap || pv.canyon !== b.canyon || pv.openL !== b.openL || pv.openR !== b.openR || pv.bridge !== b.bridge || b.ramp > 0 || pv.ramp > 0 || pv.surf !== b.surf;
       const dy = Math.abs((b.y + b.ramp) - (a.y + a.ramp)) + Math.abs(b.bank - a.bank) * b.hw;
       if (flag && i - 1 > last) { idxs.push(i - 1); last = i - 1; }
-      if (flag || i - last >= maxStep || turn > 0.02 || dy > 0.36) { idxs.push(i); last = i; }
+      const spacing = canScatter(b) ? (geoQ > 1 ? 1 : b.surf === SURF.road ? 3 : 2) : maxStep;
+      if (flag || i - last >= spacing || turn > 0.02 || dy > 0.36) { idxs.push(i); last = i; }
     }
     if (path.closed) idxs.push(0); else if (idxs[idxs.length - 1] !== n - 1) idxs.push(n - 1);
 
@@ -331,13 +368,17 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
         return Math.min(y, bq.y + bq.ramp - lat * bq.bank - 0.12);
       };
       /** one cross row of vertices; `tile` > 0 = natural ground (world-space UVs, no kerb lip), 0 = built deck (u across, v along) */
-      const row = (k: number, lift: number, tile: number, pos: number[], uv: number[]) => {
+      const row = (k: number, lift: number, tile: number, pos: number[], uv: number[], apron?: number[]) => {
         const s = S[idxs[k]], lipStart = 1 - 2 / across;
         for (let a = 0; a <= across; a++) {
           const f = a / across, lat = -s.hw + f * 2 * s.hw, e = Math.abs(f * 2 - 1);
           const lip = !tile && e > lipStart ? 0.18 * (e - lipStart) / (1 - lipStart) : 0;
           const x = s.x + s.rx * lat, z = s.z + s.rz * lat;
-          pos.push(x, tuck(k, x, z, s.y + s.ramp - lat * s.bank + (1 - e * e) * 0.2 + lip + lift), z);
+          // Shared by both sides of every material transition; never offset the kerb seam.
+          const bed = s.y + s.ramp - lat * s.bank + (1 - e * e) * 0.2 + lip + bedHeight(s, x, z, lat);
+          const seam = tile && path.alt ? forkSoil(td.main, path, idxs[k], x, z, bed) : null;
+          pos.push(x, seam ? seam.y + lift : tuck(k, x, z, bed + lift), z);
+          if (apron) apron.push(seam?.cover ?? 0);
           if (tile) uv.push(x / tile, z / tile); else uv.push(f, vAccs[k]);
         }
       };
@@ -363,7 +404,12 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
         if (c === 2) return;
         if (c === 0) {
           const pos: number[] = [], uv: number[] = [];
-          for (let k = r.a; k <= last; k++) row(k, 0, 0, pos, uv);
+          for (let k = r.a; k <= last; k++) {
+            row(k, 0, 0, pos, uv);
+            if (roadOpts.aggregate && k > r.a+1 && k < r.b && (path.id === 0 || (idxs[k] > 70 && idxs[k] < n-70))) {
+              chips.scatter(S[idxs[k-1]], S[idxs[k]], pos, (k-r.a-1)*(across+1), across+1, across);
+            }
+          }
           emit(r.a, last, pos, uv, roadMat);
           // apron: next to a lake / plateau the deck dissolves over 26 m instead of ending in a straight edge
           for (const [nb, dir] of [[prev, -1], [next, 1]] as const) {
@@ -394,6 +440,9 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
           kinds.push(wL > 0 ? es!.k[0] : 0, wR > 0 ? es!.k[1] : 0);
           for (let j = NA - 1; j >= 0; j--) shoulder(q, -1, wL, es ? es.k[0] : 0, j, f, lift);
           row(k, lift, tile, pos, uv);
+          if (k > r.a+1 && k < r.b && (path.id === 0 || (idxs[k] > 70 && idxs[k] < n-70))) {
+            chips.scatter(S[idxs[k-1]], q, pos, (k-kA-1)*cols+NA, cols, across);
+          }
           for (let a = 0; a <= across; a++) fade.push(f);
           for (let j = 0; j < NA; j++) shoulder(q, 1, wR, es ? es.k[1] : 0, j, f, lift);
         }
@@ -434,6 +483,23 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
         cut(r.a, last, 0, cL, blend, GROUND_ORDER.BODY, -1, 1); cut(r.a, last, cR, cols - 1, blend, GROUND_ORDER.BODY, 1, 1);
         cut(r.a, last, 0, cL, solid, undefined, -1, 2); cut(r.a, last, cR, cols - 1, solid, undefined, 1, 2);
       });
+
+      // Continue the parent's world-space deposit across the inside of a fork.
+      // Keep a solid layer underneath; transparent holes must never expose terrain.
+      if ((path.alt === 'mine' || path.alt === 'gorge') && runs.length > 1) {
+        for (const start of [true, false]) {
+          const mouth = start ? runs[0] : runs[runs.length - 1];
+          const blend = surfBlend.get(mouth.sf);
+          if (!blend || cls(mouth.sf) !== 1) continue;
+          const lo = start ? 0 : span(K - 1, -1, 0, 144);
+          const hi = start ? span(0, 1, K - 1, 144) : K - 1;
+          const pos: number[] = [], uv: number[] = [], fade: number[] = [];
+          for (let k = lo; k <= hi; k++) {
+            row(k, 0.12 + roadDispOff, SURFACES[mouth.sf].tex!.tile, pos, uv, fade);
+          }
+          if (fade.some(f => f > 0)) emit(lo, hi, pos, uv, blend, fade, GROUND_ORDER.FORK);
+        }
+      }
     }
 
     // ---- sculpted 3-tier road embankment skirts & stratified canyon walls ----
@@ -441,7 +507,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
       const sp: number[] = [], su: number[] = [], si: number[] = [];
       const wp: number[] = [], wu: number[] = [], wi: number[] = [];
       const cp: number[] = [], cu: number[] = [], cf: number[] = [], ci: number[] = []; let cv = 0, prevFlat = false; // (the blended outer half of the wall caps)
-      const K = geoQ >= 3 ? 16 : geoQ === 2 ? 11 : 6, KK = K + 2, capW = terrainCell(geoQ) * 1.5 + 3; // (KK: wall profile + the two points of its cap)
+      const K = geoQ >= 3 ? 23 : geoQ === 2 ? 16 : 8, KK = K + 2, capW = terrainCell(geoQ) * 1.5 + 3; // (KK: wall profile + the two points of its cap)
       const SK = 3; // curb fascia -> upper talus shelf -> deep battered embankment slope
       let sv = 0, wv = 0; let prevS = false, prevW = false; let sAcc = 0;
       for (let k = 0; k < idxs.length; k++) {
@@ -483,7 +549,8 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
           //  a 3 m wall a row of teeth)
           const crag = (fbm(sAcc * 0.052, f * 4.5 + side * 7, 4) - 0.5) * 5.2 * Math.min(1, f * 3.2) * lowK;
           const ribPush = -buttress * Math.sin(f * Math.PI) * Math.min(1, f * 4) * lowK; // protrudes slightly above driver height (keeps wall collision intact!)
-          const lat = Math.max(0.55, 0.6 + off * (H / 25) + crag + ribPush);
+          const fault = hasBuiltWall(theme) ? 0 : (fbm(sAcc * 0.17 + 26, hh * 13.4 - side * 2.3, 3) - 0.42) * 1.46 * Math.sin(f * Math.PI) * lowK;
+          const lat = Math.max(0.55, 0.6 + off * (H / 25) + crag + ribPush + fault);
           wp.push(ex + s.rx * side * lat, ey - 1.15 + hh * H, ez + s.rz * side * lat);
           vLen += Math.hypot((off - pOff) * (H / 25), (hh - pHh) * H); pOff = off; pHh = hh;
           wu.push(sAcc / 18, vLen / 18);
@@ -573,7 +640,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   // ---- elevated overpass viaduct bridges where the track crosses over itself ----
   buildBridges(td, group, abutmentMetal, wallMat, theme, disposables, heightAt, roadClear, waterY);
   // ---- Session 20: lakes, frozen lakes and plateaus of the open passages ----
-  buildBasins(td, group, theme, surfMat, wallMat, abutmentMetal, disposables, glossy, lavaSet, sim > 0 ? { level: sim, look: waterDeck?.look ?? null, seaY: T === 'ocean' ? waterY : undefined } : undefined);
+  buildBasins(td, group, theme, surfMat, wallMat, abutmentMetal, disposables, glossy, lavaSet, sim > 0 ? { level: sim, look: waterDeck?.look ?? null, seaY: T === 'ocean' ? waterY : undefined, lava: lavaDeck?.look } : undefined);
 
   // ---- flush ramp-conforming warning chevrons (sit directly on curved ramp slope + bank, never float!) ----
   {
@@ -618,16 +685,14 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   // ---- TSL animated water / molten lava planes + architectural viaduct piers ----
   if (T === 'lava') {
     const lm = lavaSeaMaterial(lavaSet!);
-    const pg = new THREE.PlaneGeometry(W, D);
-    const lp = new THREE.Mesh(pg, lm); lp.rotation.x = -Math.PI / 2; lp.position.set(cxm, waterY, czm); group.add(lp);
-    disposables.push(lm, pg);
+    const lp = liquidPlane(W, D, lm); lp.position.set(cxm, waterY, czm); group.add(lp);
+    disposables.push(lm, lp.geometry);
   } else if (T === 'jungle' || theme.id === 'ice' || T === 'ocean') {
-    const wt = generateTexture('snow', ['#8899aa', '#99aabb', '#aabbcc'], 512, T === 'ocean' ? 44 : 55, 8);
     // (fluid water: the swell everywhere; the wakes of the pods only where the track comes down to the water – the ocean world)
-    const wm = waterMaterial(theme.id, wt.normalMap, theme.clouds * 0.35, T === 'ocean' ? tunnelWaterMask(td, waterY, disposables) : undefined, undefined, sim > 0 ? { swell: 1, sim: T === 'ocean' ? waterDeck?.look : undefined } : undefined);
-    const pg = new THREE.PlaneGeometry(W, D);
-    const wp = new THREE.Mesh(pg, wm); wp.rotation.x = -Math.PI / 2; wp.position.set(cxm, waterY, czm); wp.receiveShadow = true; group.add(wp); glossy.push(wp);
-    disposables.push(wm, pg);
+    const wm = waterMaterial(theme.id, waterDetailTexture(), theme.clouds * 0.35, T === 'ocean' ? tunnelWaterMask(td, waterY, disposables) : undefined, undefined, sim > 0 ? { swell: 1, sim: T === 'ocean' ? waterDeck?.look : undefined } : undefined);
+    wm.userData.lake = T === 'ocean';
+    const wp = liquidPlane(W, D, wm); wp.position.set(cxm, waterY, czm); wp.receiveShadow = true; group.add(wp); glossy.push(wp);
+    disposables.push(wm, wp.geometry);
     if (T === 'ocean') addViaductPiers(td, group, abutmentMetal, disposables, 44, s => s.bridge || s.tun === 2 ? null : ({ bot: waterY - 8, top: s.y - 1.2, w: s.hw * 1.65, r: 1.9 }), roadClear);
   } else if (T === 'prison') {
     addAsteroidBelt(td, group, rockMat, disposables, rng);
@@ -637,8 +702,11 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
 
   progress(0.82, 'Platziere Landschaftsdetails …'); await yield_();
   const distToTrack = (x: number, z: number) => nearest(x, z);
-  const tall: TallSpot[] = [];
+  const tall: TallSpot[] = [...campus];
+  const detention = addDetention(td,campus,group,disposables);
   const decorCells = scatterDecor(theme, group, td, heightAt, distToTrack, gfx, disposables, rng, rockTex, roadClear, waterY, tall);
+  decorCells.push(...shoulderScree(edgeStrips, edgeY, field.edgeDist, rockMat, group, gfx, disposables));
+  decorCells.push(...chips.build(group, disposables));
   addArches(td, group, rockMat, disposables, rng, roadClear, heightAt, waterY, T === 'prison');
   // obstacle rocks on the track are the closest rocks of all → HQ boulder (wallMat has no uv repeat: 2.4 rock units per tile)
   const obstRockH = gfx.geometry >= 2 ? heightSampler(rockTex) : undefined;
@@ -650,8 +718,10 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const props = addProps(td, theme, group, gfx, (x, z) => groundMin(x, z, 1.4), disposables, rng, roadClear, roadDispOff);
   addSciFi(td, theme, group as never, disposables, (x, z) => groundMin(x, z, 1.6), roadDispOff);
   const mech = addMechProps(td, theme, group, disposables, (x, z) => groundMin(x, z, 2.8), roadClear, waterY, gfx.detail);
-  const setPieces = buildSetPieces(td, theme, group, disposables, rockMat, (x, z) => groundMin(x, z, 2.5));
+  const setPieces = buildSetPieces(td, theme, group, disposables, rockMat, (x, z) => groundMin(x, z, 2.5),
+    td.zgRocks.length ? { cliff: rockTex.map, regolith: groundTex.map, quality: geoQ } : undefined);
   const landRock = surfaceMaterial(rockTex, {
+    formation: 'rock', detailKind: detailKindForTheme(theme.id),
     strata: STRATA[theme.id], ledge: wallLedge, cloud: theme.clouds * 0.4,
     macro: 0.35, detail: 0.3, normalScale: 1.35, bump,
     emissive: theme.id === 'lava' ? '#ff5a10' : '#c87aff',
@@ -679,6 +749,11 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const ambience = addAmbience(td, group, disposables, heightAt, gfx.detail, 5381 + td.N, taken);
   for (const a of ambience.spots.sites) { taken.push({ x: a.x, z: a.z, r: a.r }); tall.push({ x: a.x, z: a.z, r: a.r, top: a.y + a.top }); }
   for (const c of ambience.spots.items) if (c.kind === 'cone' || c.kind === 'shroom') taken.push({ x: c.x, z: c.z, r: c.w }); // (a spatter cone and a glow mushroom have a footprint of their own)
+  if (isPrison) {
+    const sites = lunarSites(td,groundY,field.roadClear,taken);
+    addLunarWorks(sites,group,disposables,groundY);
+    taken.push(...sites); tall.push(...sites);
+  }
   const flyers = addFlyers(td, theme, group, disposables, (x, z) => groundMin(x, z, 3), gfx.detail, 9173 + td.N, taken, tall);
   keepSpots = false; taken.length = 0; tall.length = 0;
   progress(0.92, 'Belebe Landschaft …'); await yield_();
@@ -745,14 +820,14 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     }
   };
   const update = (t: number, cam?: THREE.Vector3, pods?: PodPos[]) => {
-    smoke.update(t); life.update(t, pods);
+    smoke.update(t); life.update(t, pods); detention?.(t);
     if (cam) view(cam);
     props.update(t); detail.update(t); mech.update(t); flyers.update(t); prison?.update(t, cam, pods); snowDeck?.update();
   };
   return {
     breakObstacle: obstFx.breakObstacle, setLodBias, setShadowReach,
     group, heightAt, update, view, flashField: detail.flashField, nearAudio: life.nearAudio, cascades, timings,
-    tvCams, glossy, emitters: props.emitters, setPieces, sand: sandDeck, water: waterDeck, prison,
+    tvCams, glossy, emitters: props.emitters, setPieces, sand: sandDeck, water: waterDeck, lava: lavaDeck, prison,
     ambience,
     setLight: (k: number) => { if (!isPrison) prison?.setLight(k); ambience.setLight(k); },
     dispose: () => disposables.forEach(d => d.dispose()),
@@ -943,10 +1018,16 @@ function buildBridges(
   }
 }
 
-/** Sculpted floor-to-ceiling cavern septum column + glowing split-arrow beacons marking every branching cave Y-junction. */
-/** fluid water, step 2 – the fine sheet of a lake: cells across each half of it out to 12 m beyond the road · wider cells from there
+function joinRows(row: number, cols: number, indices: number[]) {
+  for (let col=0; col<cols-1; col++) {
+    const a = (row-1)*cols + col, b = a+cols;
+    indices.push(a,a+1,b, a+1,b+1,b, a,b,a+1, a+1,b,b+1);
+  }
+}
+
+/** Fluid water: cells across each half of the sheet out to 12 m beyond the road · wider cells from there
  *  to the shore · rows at each end over which the waves run out */
-const FINE_IN = 22, FINE_OUT = 6, FINE_END = 12;
+const FINE_OUT = 6, FINE_END = 12;
 /** the ocean world: the fine sheet reaches this far beyond the road (metres) and is raised by this much (terrainMaterial.ts `WaterFx.lift`) */
 const SEA_SHEET = 46, SEA_LIFT = 0.3;
 /** Session 20: level basins of the open passages – lakes (the pod hovers directly over the liquid), frozen lakes, rock plateaus.
@@ -956,7 +1037,7 @@ function buildBasins(
   td: TrackData, group: THREE.Group, theme: ThemeDef, surfMat: Map<number, THREE.Material>, rockMat: THREE.Material, metalMat: THREE.Material,
   disp: { dispose: () => void }[], glossy: THREE.Mesh[], lavaSet?: TexSet,
   /** fluid water (graphics setting `surfaceSim`): its step, the waves of the pods (null: none on this track), the level of the sea on an ocean world */
-  water?: { level: number; look: WaveLook | null; seaY?: number },
+  water?: { level: number; look: WaveLook | null; seaY?: number; lava?: LavaLook },
 ) {
   const S = td.main.samples, N = S.length;
   const runs: [number, number][] = []; let a0 = -1;
@@ -965,9 +1046,12 @@ function buildBasins(
   const beacons: THREE.Matrix4[] = [], upQ = new THREE.Quaternion();
   for (const [ra, rb] of runs) {
     const sf = SURFACES[S[ra].surf], yL = S[ra].lakeY ?? S[ra].y, liquid = sf.liquid, plateau = sf.id === 'plateau';
-    // Fluid water, step 2: the sheet of a lake is fine enough to be lifted by the waves (`aSwell`). On the ocean world the sea itself
+    // Both dynamic levels deform the basin, not the kilometre-wide sea plane. On the ocean world the sea itself
     // is the lake – there the fine sheet lies on the sea plane and is raised by SEA_LIFT, so that no trough shows the plane below.
-    const sea = theme.terrain === 'ocean' && liquid === 'water', fine = !!water && water.level >= 2 && !!liquid && liquid !== 'lava';
+    const sea = theme.terrain === 'ocean' && liquid === 'water';
+    const fine = liquid === 'lava' ? !!water?.lava : !!water && !!liquid;
+    const refine = fine && water?.level === 2;
+    const inner = refine ? 42 : 22;
     const yB = yL + (liquid ? -0.22 : 0.04), y = sea && fine ? (water!.seaY ?? yL - 0.4) + 0.03 : yB;
     for (let i = ra + 6; i <= rb - 6; i += 10) for (const sd of [-1, 1]) {
       const s = S[i], n = S[Math.min(rb, i + 3)], lat = sd * (s.hw - 0.35);
@@ -979,21 +1063,35 @@ function buildBasins(
     }
     if (sea && !fine) continue; // Aquilaris: the track comes down to sea level – the ocean itself is the lake
     const pos: number[] = [], uv: number[] = [], ind: number[] = [], fade: number[] = [], rim: number[] = [], rimUv: number[] = [], rimInd: number[] = [], lift: number[] = [];
-    const tile = sf.tex?.tile ?? 20, COLS = fine ? 2 * (FINE_IN + FINE_OUT) + 1 : 9; let rows = 0, acc = 0;
+    const tile = sf.tex?.tile ?? 20, COLS = fine ? 2 * (inner + FINE_OUT) + 1 : 9; let rows = 0, acc = 0;
     for (let i = ra; i <= rb; i = i === rb ? rb + 1 : Math.min(rb, i + (fine ? 1 : 2))) {
       const s = S[i], L = sea ? Math.max(s.lakeL ?? 0, SEA_SHEET) : s.lakeL ?? 0, R = sea ? Math.max(s.lakeR ?? 0, SEA_SHEET) : s.lakeR ?? 0, mrg = plateau || sea ? 0 : 9;
       let lats = [-(s.hw + L + mrg), -(s.hw + L * 0.5), -s.hw, -s.hw * 0.5, 0, s.hw * 0.5, s.hw, s.hw + R * 0.5, s.hw + R + mrg];
       if (fine) { // cells of at most 1.6 m to 12 m beyond the road, wider and wider out to the shore; the waves run out at the rim and at both ends
-        const half = (ext: number) => { const A = s.hw + Math.min(12, ext), o: number[] = []; for (let k = 1; k <= FINE_IN; k++) o.push((A * k) / FINE_IN); for (let k = 1; k <= FINE_OUT; k++) o.push(A + (s.hw + ext - A) * ((1.6 ** k - 1) / (1.6 ** FINE_OUT - 1))); return o; };
+        const half = (ext: number) => { const A = s.hw + Math.min(12, ext), o: number[] = []; for (let k = 1; k <= inner; k++) o.push((A * k) / inner); for (let k = 1; k <= FINE_OUT; k++) o.push(A + (s.hw + ext - A) * ((1.6 ** k - 1) / (1.6 ** FINE_OUT - 1))); return o; };
         lats = [...half(L + mrg).reverse().map(v => -v), 0, ...half(R + mrg)];
         const end = Math.min(1, Math.min(i - ra, rb - i) / FINE_END), along = end * end * (3 - 2 * end);
-        for (let c = 0; c < COLS; c++) { const o = Math.max(0, Math.abs(c - (FINE_IN + FINE_OUT)) - FINE_IN) / FINE_OUT; lift.push(along * (1 - o * o)); }
+        for (let c = 0; c < COLS; c++) { const o = Math.max(0, Math.abs(c - (inner + FINE_OUT)) - inner) / FINE_OUT; lift.push(along * (1 - o * o)); }
+      }
+      // Subdivide between 2 m track samples on Fine, retaining exact shared
+      // vertices and rim weights. The field can then lift a one-metre wake.
+      if (refine && rows > 0) {
+        const base = (rows-1)*COLS;
+        for (let c=0; c<COLS; c++) {
+          const q = 3*(base+c);
+          const x = (pos[q] + s.x + s.rx*lats[c])*0.5, z = (pos[q+2] + s.z + s.rz*lats[c])*0.5;
+          pos.push(x,y,z); uv.push(x/tile,z/tile); fade.push(1);
+          const weight = lift[base+COLS+c];
+          lift[base+COLS+c] = (weight + lift[base+c])*0.5;
+          lift.push(weight);
+        }
+        joinRows(rows++,COLS,ind);
       }
       for (const lat of lats) { const x = s.x + s.rx * lat, z = s.z + s.rz * lat; pos.push(x, y, z); uv.push(x / tile, z / tile); fade.push(1); }
       // Every cell is emitted with BOTH windings: where the shore lies beyond the curve radius (hw + shore > R – common on lakes) the
       // strip folds over itself and its triangles face down; single-sided they were culled and left a hole in the lake / plateau.
       // The basin is level and textured in world space, so the overlapping copies are identical – normals are set to +Y below.
-      if (rows > 0) { const r0 = (rows - 1) * COLS, r1 = rows * COLS; for (let c = 0; c < COLS - 1; c++) ind.push(r0 + c, r0 + c + 1, r1 + c, r0 + c + 1, r1 + c + 1, r1 + c, r0 + c, r1 + c, r0 + c + 1, r0 + c + 1, r1 + c, r1 + c + 1); }
+      if (rows > 0) joinRows(rows,COLS,ind);
       if (plateau) { // the mesa edge: a rock face dropping 17 m below the plateau rim on both sides
         acc += 4;
         for (const lat of [lats[0], lats[COLS - 1]]) { const x = s.x + s.rx * lat, z = s.z + s.rz * lat; rim.push(x, y - 0.04, z, x + s.rx * Math.sign(lat) * 2.5, y - 17, z + s.rz * Math.sign(lat) * 2.5); rimUv.push(acc / 18, 0, acc / 18, 17 / 18); }
@@ -1007,16 +1105,16 @@ function buildBasins(
     g.setAttribute('aFade', new THREE.Float32BufferAttribute(fade, 1)); g.setIndex(ind); disp.push(g);
     if (fine) g.setAttribute('aSwell', new THREE.Float32BufferAttribute(lift, 1));
     let mat: THREE.Material;
-    if (liquid === 'lava' && lavaSet) { const lm = lavaSeaMaterial(lavaSet); disp.push(lm); mat = lm; }
+    if (liquid === 'lava' && lavaSet) { const lm = lavaSeaMaterial(lavaSet, water?.lava); lm.name = 'melt'; disp.push(lm); mat = lm; }
     else if (liquid) {
       const fx: WaterFx | undefined = water ? { swell: sea ? 1 : LIQUIDS[liquid]?.calm ?? 0.7, sim: water.look, displace: fine, lift: sea ? SEA_LIFT : 0 } : undefined;
-      const wm = waterMaterial(theme.id, generateTexture('snow', ['#8899aa', '#99aabb', '#aabbcc'], 512, sea ? 44 : 55, 8).normalMap, theme.clouds * 0.35, undefined, LIQUIDS[liquid], fx);
+      const wm = waterMaterial(theme.id, waterDetailTexture(), theme.clouds * 0.35, undefined, LIQUIDS[liquid], fx);
       if (sea) wm.polygonOffset = false; // (it lies on the sea plane, which is pushed back)
       disp.push(wm); mat = wm;
     }
     else mat = surfMat.get(S[ra].surf) ?? rockMat;
     const mesh = new THREE.Mesh(g, mat); mesh.receiveShadow = true; group.add(mesh);
-    if (liquid && liquid !== 'lava') glossy.push(mesh);
+    if ((liquid && liquid !== 'lava') || sf.id === 'icelake') { mat.userData.lake = true; glossy.push(mesh); }
     if (rimInd.length) {
       const rg = new THREE.BufferGeometry(); rg.setAttribute('position', new THREE.Float32BufferAttribute(rim, 3)); rg.setAttribute('uv', new THREE.Float32BufferAttribute(rimUv, 2));
       rg.setIndex(rimInd); rg.computeVertexNormals(); disp.push(rg);
@@ -1031,7 +1129,7 @@ function buildBasins(
     const lamp = new THREE.SphereGeometry(0.3, 10, 8).translate(0, 3.66, 0);
     const lampMat = new THREE.MeshBasicMaterial({ color: new THREE.Color(theme.barrierColor).multiplyScalar(1.7) });
     disp.push(body, lamp, lampMat);
-    for (const [geo, m] of [[body, metalMat], [lamp, lampMat]] as const) { const im = new THREE.InstancedMesh(geo, m, beacons.length); beacons.forEach((mm, i) => im.setMatrixAt(i, mm)); im.castShadow = false; group.add(im); }
+    for (const [geo, m] of [[body, metalMat], [lamp, lampMat]] as const) { const im = new THREE.InstancedMesh(geo, m, beacons.length); beacons.forEach((mm, i) => im.setMatrixAt(i, mm)); im.castShadow = false; im.layers.enable(MIRROR_LAYER); group.add(im); }
   }
 }
 
@@ -1115,6 +1213,7 @@ const CAVE_LIGHT = [1.5, 0.12];
 const MINE_LAMP = '#ffb060';
 interface CaveRock {
   lit: THREE.Material; flatMat: THREE.Material | null; flat(): THREE.Material;
+  gallery?: THREE.Material;
   /** 2026-12-05 – Oovo IV: a cave (the ore cavern of the main road, the gallery of a Nebenstrecke) is a MINE in the moon's rock, not a
    *  station tube. `lit` = its rock inside (lit by its work lamps like the caves of the other worlds; double-sided: floors, end walls),
    *  `vault` = the same for the vault, seen from INSIDE only, `hull` = the back of the vault: the moon's unlit rock, seen from outside
@@ -1180,6 +1279,10 @@ function buildTunnel(
     rg.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(s.x, s.y + s.ramp + 1.5, s.z), new THREE.Quaternion().setFromAxisAngle(upV, Math.atan2(s.tx, s.tz)), new THREE.Vector3(1, 1, 1)));
     const out = rg.toNonIndexed(); rg.dispose(); return out;
   };
+  for (const { idx, offset } of galleryGuides(theme.id, path)) {
+    const s = S[idx];
+    ribs.push(arch(s, offset + 0.33, 0.61, s.roof - 0.95));
+  }
   const bermFootUp = (s: Sample, lat: number) => {
     if (floatWorld) return -6;
     const wx = s.x + s.rx * lat, wz = s.z + s.rz * lat, roadAtLat = s.y + s.ramp - lat * s.bank;
@@ -1426,7 +1529,7 @@ function buildTunnel(
   const add = (g: THREE.BufferGeometry, m: THREE.Material, cast = false) => { const o = new THREE.Mesh(g, m); o.castShadow = cast; o.receiveShadow = true; group.add(o); return o; };
   const m2 = (mat as THREE.MeshStandardMaterial).clone(); m2.side = THREE.DoubleSide; disp.push(m2); // rock seen from OUTSIDE (berms, headwalls)
   const sg = geo(shell); if (shell.ind.length || winInd.length) add(sg, rock.lit, true);
-  const inRock = mine?.lit ?? rock.lit; // (the rock inside a cave: on Oovo IV that of a mine)
+  const inRock = mine?.lit ?? (path.alt === 'mine' ? rock.gallery : undefined) ?? rock.lit;
   if (caveShell.ind.length) { const g = geo(caveShell); add(g, mine?.vault ?? inRock, true); if (mine) add(g, mine.hull); }
   if (caveEnd.ind.length) add(geo(caveEnd), inRock, true);
   if (caveFloor.ind.length) add(geo(caveFloor), inRock, false);
@@ -1442,8 +1545,8 @@ function buildTunnel(
   if (veinB.ind.length) add(geo(veinB), mine?.glow ?? lm);
   if (ribs.length) { const rg = mergeGeometries(ribs)!; ribs.forEach(x => x.dispose()); const rm = new THREE.Mesh(rg, ribMat); rm.receiveShadow = true; group.add(rm); disp.push(rg); }
   const lg = new THREE.BoxGeometry(1.3, 0.28, 3.4); disp.push(lg);
-  if (lamps.length) { const im = new THREE.InstancedMesh(lg, lm, lamps.length); lamps.forEach((mm, i) => im.setMatrixAt(i, mm)); group.add(im); }
-  if (mineLamps.length && mine) { const im = new THREE.InstancedMesh(lg, mine.glow, mineLamps.length); mineLamps.forEach((mm, i) => im.setMatrixAt(i, mm)); group.add(im); }
+  if (lamps.length) { const im = new THREE.InstancedMesh(lg, lm, lamps.length); im.name = 'vaultLamp'; lamps.forEach((mm, i) => im.setMatrixAt(i, mm)); group.add(im); }
+  if (mineLamps.length && mine) { const im = new THREE.InstancedMesh(lg, mine.glow, mineLamps.length); im.name = 'mineLamp'; mineLamps.forEach((mm, i) => im.setMatrixAt(i, mm)); group.add(im); }
   if (tites.length) { const tg = new THREE.ConeGeometry(1, 1, 6); disp.push(tg); const im = new THREE.InstancedMesh(tg, rock.flat(), tites.length); tites.forEach((mm, i) => im.setMatrixAt(i, mm)); im.receiveShadow = true; group.add(im); }
 }
 
@@ -1616,7 +1719,7 @@ function addBorderRocks(
   td: TrackData, group: THREE.Group, mat: THREE.Material, gfx: GfxSettings, edgeDist: (x: number, z: number) => number,
   groundY: (x: number, z: number) => number, rockH: ((u: number, v: number) => number) | undefined, disp: { dispose: () => void }[],
 ): DecorCell[] {
-  const gq = gfx.geometry, DIRS = 48, SEEDS: [number, number][] = [[3, 1.0], [12, 1.18]]; // (seed, vertical stretch) per shape
+  const gq = gfx.geometry, DIRS = 48, SEEDS: [number, number][] = [[3, 1.0], [12, 1.18], [41, 0.772], [79, 1.371]];
   const shapes = Array.from({ length: ROCK_VARIANTS }, (_, v) => {
     const [sd, st] = SEEDS[v % SEEDS.length];
     const near = gq >= 2 ? boulderGeometry(gq >= 3 ? 4 : 3, sd, st, rockH, 2.4) : rockGeometry(1, sd, st);
@@ -1669,6 +1772,48 @@ function addBorderRocks(
   return cells;
 }
 
+/** Debris fans lie on the graded shoulder, not on the (lower) terrain grid.
+ * Their own seed keeps all existing props, obstacles and AI paths unchanged. */
+function shoulderScree(
+  strips: Map<Sample, { w: [number, number] }>, edgeY: (s: Sample, side: number, d: number) => number,
+  edgeDist: (x: number, z: number) => number, mat: THREE.Material, group: THREE.Group,
+  gfx: GfxSettings, disp: { dispose: () => void }[],
+): DecorCell[] {
+  const rng = mulberry32(906127);
+  const buckets = new Map<string, { x: number; z: number; matrices: THREE.Matrix4[] }>();
+  const cell = 214, pad = cell * 0.71;
+  for (const [s, strip] of strips) for (const side of [-1, 1]) {
+    const width = strip.w[side > 0 ? 1 : 0];
+    if (width < 0.91 || s.bridge || s.underpass || s.ramp || s.lake || s.gap || s.roof > 0 || s.openL || s.openR) continue;
+    const seam = fbm(s.x * 0.024, s.z * 0.024, 3);
+    if (rng() > Math.max(0, seam - 0.28) * Math.min(1.55, gfx.detail)) continue;
+    const count = 3 + Math.floor(rng() * 5);
+    for (let j = 0; j < count; j++) {
+      const d = (0.22 + rng()*0.64)*Math.min(2.78, width);
+      const r = Math.min(0.41, d*0.55, (width-d)*0.48) * (0.27 + 0.73*rng());
+      const along = (rng() - 0.5)*2.87, lat = side * (s.hw + d);
+      const x = s.x + lat*s.rx + along*s.tx, z = s.z + lat*s.rz + along*s.tz;
+      if (edgeDist(x,z) < 1.38*r + 0.12) continue;
+      const y = Math.min(edgeY(s,side,d), edgeY(s,side,d-r), edgeY(s,side,d+r));
+      const cx = Math.floor(x / cell), cz = Math.floor(z / cell), key = `${cx},${cz}`;
+      let sector = buckets.get(key);
+      if (!sector) { sector = { x: (cx + 0.5)*cell, z: (cz + 0.5)*cell, matrices: [] }; buckets.set(key, sector); }
+      const m = new THREE.Matrix4().makeRotationY(rng()*Math.PI*2);
+      m.scale(new THREE.Vector3(r, r * (0.49 + rng()*0.72), r * (0.64 + rng()*0.58)));
+      sector.matrices.push(m.setPosition(x, y + 0.071*r, z));
+    }
+  }
+  const geo = rockGeometry(0, 97, 0.82); disp.push(geo);
+  const cells: DecorCell[] = [];
+  for (const { x, z, matrices } of buckets.values()) {
+    const mesh = new THREE.InstancedMesh(geo, mat, matrices.length);
+    matrices.forEach((m, i) => mesh.setMatrixAt(i, m));
+    mesh.name = 'shoulderScree'; mesh.receiveShadow = true; mesh.computeBoundingSphere(); group.add(mesh);
+    cells.push({ mesh, x, z, view2: (pad + 135)**2, pad });
+  }
+  return cells;
+}
+
 function scatterDecor(
   theme: ThemeDef, group: THREE.Group, td: TrackData, heightAt: (x: number, z: number) => number,
   near: (x: number, z: number) => { d: number; s: Sample }, gfx: GfxSettings, disp: { dispose: () => void }[], rng: () => number,
@@ -1678,6 +1823,7 @@ function scatterDecor(
 ) {
   const det = gfx.detail; const gq = gfx.geometry; const dens = Math.min(2.6, Math.max(1, td.N / 3000) * 1.2);
   const rockMat = surfaceMaterial(wallTex, {
+    formation: 'rock', detailKind: detailKindForTheme(theme.id),
     strata: STRATA[theme.id], repeat: [2, 2], normalScale: 1.55,
     emissive: theme.id === 'lava' ? '#ff5a10' : '#c87aff',
     emissiveIntensity: theme.id === 'lava' ? 1.35 : theme.id === 'crystal' ? 0.6 : 0,
@@ -1685,7 +1831,8 @@ function scatterDecor(
   disp.push(rockMat);
   const decorCells: DecorCell[] = [];
   // Sector-chunked + distance/shadow-culled InstancedMesh placement: skips distant sectors & shadows beyond the shadow box!
-  const place = (geo: THREE.BufferGeometry, mat: THREE.Material, count: number, dMin: number, dMax: number, sMin: number, sMax: number, opts: { foot?: number; yOff?: number; tilt?: number; air?: number; shadow?: boolean; scaleY?: [number, number]; colors?: string[]; keepDry?: boolean; view?: number; lod?: { geo: THREE.BufferGeometry; dist: number } } = {}) => {
+  const place = (geo: THREE.BufferGeometry, mat: THREE.Material, count: number, dMin: number, dMax: number, sMin: number, sMax: number, opts: { seed?: number; bank?: boolean; foot?: number; yOff?: number; tilt?: number; air?: number; shadow?: boolean; scaleY?: [number, number]; colors?: string[]; keepDry?: boolean; view?: number; lod?: { geo: THREE.BufferGeometry; dist: number } } = {}) => {
+    const random = opts.seed === undefined ? rng : mulberry32(opts.seed);
     count = Math.floor(count * det * dens); // Session 18: density follows the (longer) track + 20 % more decoration
     if (count <= 0) { geo.dispose(); opts.lod?.geo.dispose(); return; }
     geo.computeBoundingBox(); const geoTop = geo.boundingBox!.max.y;
@@ -1695,24 +1842,28 @@ function scatterDecor(
     let placed = 0, tries = 0;
     while (placed < count && tries < count * 20) {
       tries++;
-      const s = td.main.samples[Math.floor(rng() * td.N)];
-      const ang = rng() * Math.PI * 2; const dist = dMin + Math.pow(rng(), 1.5) * (dMax - dMin);
+      const s = td.main.samples[Math.floor(random() * td.N)];
+      // In a grove, bias planting towards the verge and leave intermittent
+      // clearings. Radial scattering alone tends to hide trees behind hills.
+      if (opts.bank && (s.openL || s.openR || s.gap || s.lake || s.roof || s.bridge || s.underpass)) continue;
+      const ang = opts.bank ? Math.atan2(s.rz,s.rx) + (random()<0.5 ? 0 : Math.PI) : random()*Math.PI*2;
+      const dist = dMin + Math.pow(random(), 1.5) * (dMax - dMin);
       const x = s.x + Math.cos(ang) * (dist + s.hw), z = s.z + Math.sin(ang) * (dist + s.hw);
-      const nn = near(x, z); const size = sMin + rng() * (sMax - sMin);
+      const nn = near(x, z); const size = sMin + random() * (sMax - sMin);
       if (nn.d < nn.s.hw + dMin * 0.5) continue;
       if (!opts.air && !roadClear(x, z, size * (opts.foot ?? 1.4), 2)) continue;
-      let gy = opts.air ? nn.s.y + opts.air * (0.5 + rng()) : heightAt(x, z);
+      let gy = opts.air ? nn.s.y + opts.air * (0.5 + random()) : heightAt(x, z);
       if (!opts.air) { const fr = Math.min(16, size * (opts.foot ?? 1.4) * 0.55); gy = Math.min(gy, heightAt(x + fr, z), heightAt(x - fr, z), heightAt(x, z + fr), heightAt(x, z - fr)); } // seat on the lowest point of the footprint
       if (opts.keepDry && !opts.air && gy < waterY + 0.3) continue;
       const y = gy + (opts.yOff ?? 0) * size;
-      const sy = opts.scaleY ? opts.scaleY[0] + rng() * (opts.scaleY[1] - opts.scaleY[0]) : 1;
-      e.set((rng() - 0.5) * (opts.tilt ?? 0), rng() * Math.PI * 2, (rng() - 0.5) * (opts.tilt ?? 0)); q.setFromEuler(e);
+      const sy = opts.scaleY ? opts.scaleY[0] + random() * (opts.scaleY[1] - opts.scaleY[0]) : 1;
+      e.set((random() - 0.5) * (opts.tilt ?? 0), random() * Math.PI * 2, (random() - 0.5) * (opts.tilt ?? 0)); q.setFromEuler(e);
       const chunk = (count > 80 || !!opts.lod) && !opts.air;
       const sxI = Math.floor(x / SEC), szI = Math.floor(z / SEC);
       const key = chunk ? `${sxI},${szI}` : 'all';
       let sec = sectors.get(key); if (!sec) { sec = { m: [], c: [], cx: (sxI + 0.5) * SEC, cz: (szI + 0.5) * SEC }; sectors.set(key, sec); }
       sec.m.push(new THREE.Matrix4().compose(v.set(x, y, z), q, sc.set(size, size * sy, size)));
-      if (opts.colors) sec.c.push(new THREE.Color(opts.colors[Math.floor(rng() * opts.colors.length)]));
+      if (opts.colors) sec.c.push(new THREE.Color(opts.colors[Math.floor(random() * opts.colors.length)]));
       if (!opts.air) { const top = y + geoTop * size * sy; if (top > nn.s.y + 30) tall.push({ x, z, r: size * (opts.foot ?? 1.4), top }); }
       placed++;
     }
@@ -1722,6 +1873,7 @@ function scatterDecor(
     for (const [k, sec] of sectors) {
       const im = new THREE.InstancedMesh(geo, mat, sec.m.length);
       for (let i = 0; i < sec.m.length; i++) { im.setMatrixAt(i, sec.m[i]); if (sec.c.length) im.setColorAt(i, sec.c[i]); }
+      if (geo.name) im.name = geo.name;
       im.castShadow = cast && k === 'all'; im.receiveShadow = true; im.computeBoundingSphere(); group.add(im);
       if (k !== 'all') {
         const cell: DecorCell = { mesh: im, x: sec.cx, z: sec.cz, view2: (viewD + pad) ** 2, pad: cast ? pad : 0 };
@@ -1760,7 +1912,10 @@ function scatterDecor(
         break;
       }
       case 'mesas': {
-        for (let v = 0; v < 2; v++) place(mesaGeometry(3 + v * 5, gq >= 2 ? 48 : 30), rockMat, 21, 300, 2200, 52, 165, { foot: 1.65, scaleY: [0.5, 1.15], yOff: -0.03, shadow: false });
+        for (let v = 0; v < 2; v++) {
+          const mesa = mesaGeometry(3 + v * 5, gq >= 2 ? 48 : 30);
+          place(mesa, rockMat, 21, 300, 2200, 52, 165, { foot: mesa.userData.footprint, scaleY: [0.5, 1.15], yOff: -0.03, shadow: false });
+        }
         break;
       }
       case 'cacti': {
@@ -1822,6 +1977,47 @@ function scatterDecor(
         const pm = new THREE.MeshStandardMaterial({ color: '#606878', metalness: 0.9, roughness: 0.28, emissive: theme.barrierColor, emissiveIntensity: 0.38 }); disp.push(pm);
         place(pylonGeometry(), pm, 90, 30, 900, 1, 2, { foot: 3.2 }); break;
       }
+    }
+  }
+  // Exposed beds outside the clear zone. Separate seeds keep all existing
+  // landmarks, trees and approach signs in the same places on every preset.
+  const bedding = layersFor(theme.id);
+  const shelfMat = surfaceMaterial(wallTex, {
+    formation: 'rock', strata: STRATA[theme.id], detailKind: detailKindForTheme(theme.id),
+    vertexColors: true, bump: gfx.bumpMapping ?? true, normalScale: 1.14, cloud: theme.clouds * 0.35,
+    ledge: bedding.ledgeColor && bedding.ledgeAmt ? { color: bedding.ledgeColor, amount: bedding.ledgeAmt * 0.52 } : undefined,
+    emissive: theme.id === 'lava' ? '#ef4711' : '#974bcb',
+    emissiveIntensity: theme.id === 'lava' ? 0.66 : theme.id === 'crystal' ? 0.42 : 0,
+  });
+  disp.push(shelfMat);
+  for (const seed of [47,112]) {
+    const large = seed === 112;
+    place(outcropGeometry(theme.id, seed, gq < 2), shelfMat, large ? 92 : 148,
+      large ? 33 : 13, large ? 247 : 103, large ? 6.3 : 2.9, large ? 11.7 : 6.4, {
+        seed: 51300 + seed, bank: true, foot: 1.55, yOff: -0.014, view: 624, scaleY: [0.78,1.21],
+        lod: gq < 2 ? undefined : { geo: outcropGeometry(theme.id, seed, true), dist: large ? 199 : 118 },
+      });
+  }
+  // Fill the near banks without moving the old trees, pylons or wrecks. The
+  // dry-foot test also keeps these groves off water-world causeways.
+  if (typeof document !== 'undefined' && hasFanPalms(theme.id)) {
+    const lush = theme.id === 'jungle', palms = treeMaterial(disp);
+    const colors = lush ? ['#a2d2a1','#daefad','#a7d9ce','#e4faca'] :
+      ['#82debd','#dbfac2'];
+    for (const seed of lush ? [83,139] : [83]) {
+      const geo = fanPalmGeometry(seed); geo.name = 'groveFan';
+      place(geo, palms, lush ? 525 : 258, 11, lush ? 172 : 138, 0.79, lush ? 2.22 : 1.47, {
+        seed: seed*12 + td.N, bank: true, foot: 6.9, keepDry: true, colors, scaleY: [0.78,1.31],
+        view: 613, lod: { geo: fanPalmGeometry(seed,true), dist: 165 },
+      });
+    }
+    if (lush) {
+      const crown = jungleTreeGeometry(62, 1); crown.name = 'groveCrown';
+      place(crown, palms, 1330, 17, 83, 0.97, 2.45, {
+        seed: 63177, bank: true, foot: 10.9, keepDry: true, scaleY: [0.82,1.26],
+        colors: ['#b4d4a8','#86c9ae','#deef94','#739a82'], view: 684, shadow: false,
+        lod: { geo: jungleTreeGeometry(62, 1, true), dist: 141 },
+      });
     }
   }
   return decorCells;

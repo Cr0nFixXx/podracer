@@ -44,7 +44,7 @@ const S = (d: SurfaceDef) => d;
 export const SURFACES: SurfaceDef[] = [
   S({ id: 'road', name: 'Rennpiste', grip: 1, vmax: 1, heat: 1, wake: 'dust' }),
   // --- desert worlds ---
-  S({ id: 'sand', name: 'Sand', grip: 0.9, vmax: 0.98, heat: 1, wake: 'dust', tex: { set: 'sand', glint: 0.6, drift: 1, kind: 'sand', tile: 9, pal: ['#b88a58', '#d8ae78', '#efcf9a'] } }),
+  S({ id: 'sand', name: 'Sand', grip: 0.9, vmax: 0.98, heat: 1, wake: 'dust', tex: { set: 'wash', glint: 0.6, drift: 1, kind: 'sand', tile: 9, pal: ['#995d39', '#c78d57', '#efc588'] } }),
   S({ id: 'dunes', name: 'Dünen · tiefer Sand', grip: 0.85, vmax: 0.91, heat: 1, dune: 1.5, wake: 'dust', tex: { set: 'sand', glint: 0.75, drift: 1, kind: 'sand', tile: 15, pal: ['#c49660', '#e2ba82', '#f6daa8'], normal: 1.5 } }),
   S({ id: 'rock', name: 'Fels', grip: 1, vmax: 1, heat: 1, wake: 'dust', tex: { set: 'rock', kind: 'rock', tile: 12, pal: ['#8a5a3a', '#b47e54', '#d8a878'], normal: 1.2 } }),
   S({ id: 'plateau', name: 'Felsplateau', grip: 1, vmax: 1, heat: 1, flat: true, wake: 'dust', tex: { set: 'cracked', kind: 'cracked', tile: 11, pal: ['#a07a5a', '#c8a480', '#e8cca8'], normal: 1.2 } }),
@@ -101,8 +101,8 @@ export const trackHasSurface = (paths: { samples: { surf?: number }[] }[], id: s
 export function lensSpray(lake: boolean, puddles: number, speed: number, ahead: number | null, side = 0): number {
   const amt = (lake ? 1 : 0.5 * Math.max(0, Math.min(1, puddles))) * Math.min(1, speed / 70);
   if (amt <= 0) return 0;
-  if (ahead === null) return 0.6 * amt;
-  return ahead > 2 && ahead < 36 && Math.abs(side) < 8 ? 0.85 * amt * (1 - ahead / 36) : 0;
+  if (ahead === null) return 0.7 * amt;
+  return ahead > 2 && ahead < 42 && Math.abs(side) < 8 ? amt * (1 - ahead / 42) : 0;
 }
 
 /** Which surfaces a world uses: `general` passages alternate in this order, `open` = the two wide open flats, `cave` = cave floor. */

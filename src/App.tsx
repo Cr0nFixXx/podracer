@@ -40,7 +40,7 @@ export default function App() {
 
   return (
     <div className="w-screen h-screen overflow-hidden bg-black text-white">
-      {screen === 'menu' && <MainMenu profile={profile} go={go} />}
+      {screen === 'menu' && <MainMenu profile={profile} go={go} update={update} />}
       {screen === 'setup' && <RaceSetup profile={profile} update={update} go={go} split={split} start={() => setScreen('race')} />}
       {screen === 'online' && (lobby.inRoom && lobby.host
         ? <RaceSetup profile={profile} update={update} go={go} online={lobby} start={() => {}} />

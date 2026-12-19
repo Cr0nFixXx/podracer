@@ -1,11 +1,11 @@
 // Tuning-Teile and Style-Teile: extra parts that grow on the hard points of an engine (EngineGeo.hard, podParts.ts).
 // They are added to the engine's material buckets and never replace base geometry; the physics shapes do not change (look only).
 //   Tuning-Teil = follows a tuning value: tier 0 (step 0–1) nothing · tier 1 (step 2–3) the small part · tier 2 (step 4–5) the big one
-//   Style-Teil  = free choice per slot: fins / intake / nozzle, 0 (Werk) .. 3. (The fourth slot, the canopy tint, is a glass material.)
+//   Style-Teil  = free choice per slot: fins / intake / nozzle, 0 (Werk) .. 11. (The fourth slot, the canopy tint, is a glass material.)
 // Geometry only – no materials, no three/webgpu, no DOM (this file is bundled into the node CI).
 import * as THREE from 'three';
 import { STAT_KEYS, type StatKey } from './data';
-import { PartBuilder, M4, cyl, extrude, heatAlong, lathe, prof, radial, rbox, sphere, torus, tube, type MatKey } from './podKit';
+import { PartBuilder, M4, boltRing, cyl, extrude, foil, heatAlong, lathe, prof, radial, rbox, sphere, torus, tube, type MatKey } from './podKit';
 import { engineGeo, type EngineSpec, type FlapGeo } from './podParts';
 
 export interface KitSpec { fins: number; intake: number; nozzle: number; /** tier 0..2 per tuning value */ tune: Record<StatKey, number>;
@@ -16,7 +16,12 @@ export const NO_KIT: KitSpec = { fins: 0, intake: 0, nozzle: 0, tune: NO_TUNE, p
 export function tuneTiers(tuning?: Partial<Record<StatKey, number>>): Record<StatKey, number> {
   return Object.fromEntries(STAT_KEYS.map(k => { const s = tuning?.[k] ?? 0; return [k, s >= 4 ? 2 : s >= 2 ? 1 : 0]; })) as Record<StatKey, number>;
 }
-export const kitKey = (k: KitSpec) => `${k.fins}${k.intake}${k.nozzle}|${STAT_KEYS.map(s => k.tune[s] ?? 0).join('')}|${k.paint ?? 0}`;
+// Retain the short preview id for older fits; 1/11/0 and 11/1/0 must never share a mesh.
+export function styleKey(k?: Partial<Pick<KitSpec, 'fins' | 'intake' | 'nozzle'>>) {
+  const ids = [k?.fins ?? 0, k?.intake ?? 0, k?.nozzle ?? 0];
+  return ids.join(ids.some(v => v >= 10) ? ':' : '');
+}
+export const kitKey = (k: KitSpec) => `${styleKey(k)}|${STAT_KEYS.map(s => k.tune[s] ?? 0).join('')}|${k.paint ?? 0}`;
 export const isWerk = (k: KitSpec) => !k.fins && !k.intake && !k.nozzle && STAT_KEYS.every(s => !k.tune[s]); // (paint alone is no part)
 
 /** The kit of one engine: parts per material bucket (engine space) and the engine's air-brake flaps with the kit applied. */
@@ -29,11 +34,11 @@ const SEC: [number, number, number] = [0, 0, 3]; // solid secondary paint
 const PAINT_MODES: ([number, number, number] | null)[] = [null, [0, 0, 0], SEC, [0, 0, 4]];
 const clamp = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 /** thin plate in the YZ plane (points [z, y]), `t` thick */
-const plateYZ = (pts: [number, number][], t: number) => extrude(pts, t, Math.min(0.012, t * 0.3)).rotateY(-HALF);
+const plateYZ = (pts: [number, number][], t: number) => foil(pts, t, Math.min(0.012, t * 0.3)).rotateY(-HALF);
 /** a part built standing on y = 0 and pointing +y → onto the body at angle `a` from the top, radius `r`, station `z` */
 const onBody = (a: number, r: number, z: number) => M4.trs(Math.sin(a) * r, Math.cos(a) * r, z, 0, 0, -a);
 /** swept plate standing on y = 0: root chord `cr` running towards -z from z = 0, tip chord `ct` at height `span`, leading edge swept back by `sweep` */
-const wing = (cr: number, ct: number, span: number, sweep: number, t: number) => extrude([[0, 0], [cr, 0], [sweep + ct, span], [sweep, span]], t, Math.min(0.01, t * 0.3)).rotateY(HALF);
+const wing = (cr: number, ct: number, span: number, sweep: number, t: number) => foil([[0, 0], [cr, 0], [sweep + ct, span], [sweep, span]], t, Math.min(0.01, t * 0.3)).rotateY(HALF);
 
 const EMPTY = new Map<MatKey, THREE.BufferGeometry>();
 const cache = new Map<string, EngineKit>();
@@ -154,8 +159,11 @@ export function engineKit(spec: EngineSpec, seg: number, kit: KitSpec): EngineKi
     flaps = eg.flaps.map(f => ({ ...f, geo: f.geo.clone().scale(1, 1.25, 1.25) }));
     if (T.airbrake >= 2) for (const f of eg.flaps) {
       f.geo.computeBoundingBox(); const bb = f.geo.boundingBox!, th = bb.max.x - bb.min.x, h = bb.max.y - bb.min.y, out = -f.sign;
-      flaps.push({ geo: f.geo.clone().scale(1, 0.9, 0.7).translate(out * (th + 0.012), 0, 0), pivot: f.pivot, sign: f.sign, gain: 1.6 });
-      pb.add('chrome', cyl(0.02, 0.02, h * 1.1, 6), M4.t(f.pivot.x + out * (th + 0.03), f.pivot.y, f.pivot.z + 0.02));
+      // Offset the hinge, not the leaf in hinge space: the 12 mm gap stays put as the outer leaf swings open.
+      const pivot = f.pivot.clone();
+      pivot.x += out * (th + 0.012);
+      flaps.push({ geo: f.geo.clone().scale(1, 0.9, 0.7), pivot, sign: f.sign, gain: 1.6 });
+      pb.add('chrome', cyl(0.02, 0.02, h * 1.1, 6), M4.t(pivot.x, pivot.y, pivot.z));
       pb.add('chrome', cyl(0.016, 0.016, 0.3, 5).rotateX(HALF), M4.t(f.pivot.x + out * (th * 0.5 + 0.02), f.pivot.y + h * 0.62, f.pivot.z - 0.2));
     }
   }
@@ -262,9 +270,290 @@ export function engineKit(spec: EngineSpec, seg: number, kit: KitSpec): EngineKi
     }
   }
 
+  // Swept delta blades and a lighted overhead bow, mounted clear of the control-cable eye.
+  if (kit.fins === 4) {
+    const height = clamp(0.6 * s + 0.32, 0.51, 0.959);
+    for (const sign of [-1, 1]) {
+      const root = flat ? M4.trs(sign * W * 0.41, tl.y - 0.09, tl.z, 0, 0, -sign * 0.446) : onBody(0.418 * sign, tl.y - 0.092, tl.z);
+      pb.add('hull', plateYZ([[-0.77, height], [0.06, height * 0.84], [1.26, 0.016], [0.09, -0.026]], 0.066), root, LIV);
+      pb.add('steel', plateYZ([[-0.69, height], [-0.24, height * 0.91], [-0.111, height * 0.728], [-0.57, height * 0.825]], 0.083), root);
+      pb.add('glow', rbox(0.091, 0.052, 0.257), root.clone().multiply(M4.trs(0, height - 0.044, -0.57, 0.159)));
+    }
+  } else if (kit.fins === 5) {
+    const radius = clamp(s * 0.616, 0.36, 0.67), pivot = 0.5 * (sp.zA + sp.zB);
+    const bow = (r: number, thick: number, t: number) => torus(r, thick, hi ? 6 : 4, hi ? 22 : 8, Math.PI).rotateX(-0.391).translate(0, sp.y + 0.22, pivot + t);
+    shell('steel', bow(radius, 0.076, 0));
+    pb.add('glow', bow(radius, 0.025, 0.071));
+    for (const sd of [-1, 1]) {
+      pb.add('hull', plateYZ([[-0.4, -0.43], [0.41, -0.43], [0.106, 0.267], [-0.142, 0.248]], 0.129), M4.t(sd * radius, sp.y, pivot), LIV);
+      pb.add('dark', cyl(0.089, 0.109, 0.179, 8), M4.trs(sd * radius, sp.y + 0.183, pivot, 0, 0, HALF));
+    }
+  }
+
+  // Three intake spokes lock to a floating inner bearing. Halo leaves the compressor unobstructed.
+  if (kit.intake === 4 || kit.intake === 5) {
+    const halo = kit.intake === 5, z = mo.z + 0.109;
+    if (mo.slot) {
+      const [w, h] = mo.slot;
+      for (const sy of [-1, 1]) {
+        shell('dark', rbox(w * 2.02, 0.069, 0.297), M4.t(0, sy * h, z - 0.057));
+        if (halo) pb.add('glow', rbox(w * 1.908, 0.038, 0.041), M4.t(0, sy * h, z + 0.097));
+        else for (let j = -2; j <= 2; j++) shell('steel', rbox(0.063, h * 1.42, 0.17), M4.trs(j * w * 0.386 + sy * 0.108, sy * h * 0.484, z, 0, 0, -0.58));
+      }
+      if (halo) for (const sx of [-1, 1]) pb.add('glow', rbox(0.04, h * 2, 0.043), M4.t(sx * w * 0.956, 0, z + 0.097));
+    } else {
+      const ri = mo.ri * (halo ? 0.931 : 0.356);
+      shell('dark', torus(ri, 0.071 * s, hi ? 5 : 4, hi ? seg : 10), M4.t(0, 0, z));
+      pb.add('glow', torus(ri, (halo ? 0.037 : 0.019) * s, hi ? 4 : 3, hi ? seg : 10), M4.t(0, 0, z + 0.064 * s));
+      const plate = (dx: number, dy: number) => extrude([[-dx, 0], [dx, 0], [dx * 0.87, dy], [-dx * 1.51, dy]], 0.129 * s, 0).translate(0, ri, z - 0.049);
+      shell('steel', radial(() => plate(s * (halo ? 0.048 : 0.088), mo.r - ri - 0.033), halo ? 6 : 3, 0.258));
+      if (hi) pb.add('chrome', boltRing(ri, 9, 0.023, z + 0.087));
+    }
+  }
+
+  // A vented afterburner collar or flared exhaust vanes. Leave room for the open boost petals underneath.
+  if (kit.nozzle === 4 || kit.nozzle === 5) {
+    const ring = kit.nozzle === 4, radius = nz.open + 0.068, tip = nz.tipZ - 0.194;
+    const length = nz.z - tip + 0.06;
+    if (nz.slot) {
+      const [w] = nz.slot;
+      for (const sign of [-1, 1]) {
+        shell('dark', rbox(2 * w + 0.113, 0.084, 0.141), M4.t(0, sign * radius, tip));
+        if (ring) pb.add('glow', rbox(2 * w, 0.054, 0.05), M4.t(0, sign * radius, tip - 0.076));
+        for (let j = -2; j <= 2; j++) {
+          const x = (ring ? 0.43 : 0.394) * j * w, reach = ring ? length : length + (3 - Math.abs(j)) * 0.12;
+          shell('steel', rbox(ring ? 0.093 : w * 0.293, 0.045, reach), M4.trs(x, sign * radius, nz.z + 0.05 - reach / 2, 0, j * 0.033));
+        }
+      }
+    } else {
+      const n = ring ? 4 : 8;
+      const inset = Math.min(0.23, Math.max(0.05, radius - nz.r1));
+      shell('dark', radial(() => rbox(0.136, inset + 0.073, 0.126, hi ? 0.028 : 0).translate(0, radius - inset * 0.5, nz.z + 0.05), n));
+      shell('steel', radial(() => rbox(ring ? 0.113 : s * 0.36, 0.053, length, 0.008).rotateZ(ring ? 0 : 0.208).translate(0, radius, tip + length / 2), n));
+      if (ring) {
+        shell('steel', torus(radius, 0.057, hi ? 5 : 4, hi ? seg : 10), M4.t(0, 0, tip));
+        pb.add('glow', torus(radius, 0.031, hi ? 4 : 3, hi ? seg : 10), M4.t(0, 0, tip - 0.047));
+        if (hi) pb.add('copper', torus(radius, 0.036, 5, seg), M4.t(0, 0, tip + 0.114));
+      } else {
+        pb.add('glow', radial(() => rbox(0.039, 0.033, length * 0.76).translate(0, radius + 0.033, tip + length * 0.39), n));
+      }
+    }
+  }
+
+  // The dorsal kits sit forward of the steering saddle. Narrow and stacked
+  // engines use the same stations, but the flat ones have a wider mounting rail.
+  if (kit.fins >= 6) {
+    const span = clamp(sp.zB - sp.zA, 0.56, 1.85), top = sp.y, z = sp.zA + 0.49*span;
+    const w = flat ? W * 0.68 : Math.min(0.57 * s, hp.sideMax * 0.61);
+    const h = clamp(s * 0.813, 0.56, 1.12);
+    const sheet = (pts: [number, number][], width: number) => foil(pts, width, hi ? 0.009 : 0).rotateY(-HALF);
+    pb.add('dark', rbox(w*1.42, 0.147, span*0.774, 0.01), M4.t(0, top - 0.027, z));
+    if (kit.fins === 6) { // split forward fork with inset lamp rails
+      for (const sd of [-1, 1]) {
+        const frame = M4.trs(sd*w*0.23, top-0.04, z, 0, 0, -sd*0.316);
+        pb.add('hull', sheet([[-0.44*span, 0], [0.21*span, 0], [0.61*span, h], [0.403*span, h], [0, 0.513*h]], 0.087), frame, LIV);
+        pb.add('glow', sheet([[-0.36*span, 0.13*h], [0, 0.512*h], [0.415*span, 0.97*h], [0.362*span, 0.951*h]], 0.097), frame);
+        if (hi) {
+          pb.add('copper', cyl(0.092, 0.099, 0.119, 12).rotateZ(HALF), frame.clone().multiply(M4.t(0, 0.134, 0)));
+          pb.add('chrome', rbox(0.121, 0.051, span*0.22), frame.clone().multiply(M4.t(0, h, 0.506*span)));
+        }
+      }
+    } else if (kit.fins === 7) { // elevated, two-storey transverse stabiliser
+      for (const sd of [-1, 1]) {
+        const at = M4.t(sd * 0.61*w, top - 0.276*s, z);
+        shell('dark', sheet([[0, 0], [0.37*span, 0], [0.031, h*1.091], [-0.27*span, h*1.091]], 0.066), at);
+        if (hi) pb.add('chrome', cyl(0.025, 0.039, h*0.86, 7), M4.trs(sd*0.61*w, top+0.35*h, z-0.17*span, -0.42));
+      }
+      const y = top + 1.091*h - 0.276*s;
+      pb.add('hull', rbox(2.24*w, 0.038, 0.459*span).rotateX(0.173), M4.t(0, y, z-0.137*span), LIV);
+      pb.add('steel', rbox(1.33*w, 0.04, 0.224*span), M4.t(0, y-0.176, z-0.085*span));
+      pb.add('glow', rbox(1.77*w, 0.038, 0.038), M4.t(0, y+0.043, z-0.371*span));
+    } else if (kit.fins === 8) { // staggered central keel and two swept winglets
+      for (const sd of [-1, 0, 1]) {
+        const size = (sd ? 0.66 : 1.177)*h;
+        const m = M4.trs(sd*w*0.582, top - (sd ? 0.147*s : 0.02), z, 0, 0, -sd*0.56);
+        pb.add('hull', sheet([[-0.54*span, -0.042], [0.397*span, -0.042], [-0.377*span, size], [-0.766*span, size]], 0.076), m, LIV);
+        shell('steel', sheet([[-0.766*span, size], [-0.38*span, size], [-0.29*span, size*0.86], [-0.726*span, size*0.855]], 0.091), m);
+        if (hi) pb.add('glow', sphere(0.043, 8, 5), m.clone().multiply(M4.t(0, size-0.023, -0.765*span)));
+      }
+    } else if (kit.fins === 9) { // Glider: shouldered wing on a pylon with two upward folded tips.
+      const half = Math.min(1.45*w, hp.sideMax*0.87), y = top + h*0.48;
+      shell('steel',sheet([[-0.31*span,0],[0.28*span,0],[-0.08*span,h*0.5],[-0.39*span,h*0.5]],0.178*s),M4.t(0,top,z));
+      for (const side of [-1,1]) {
+        const mount = M4.trs(0,y,z,0,0,-side*HALF);
+        pb.add('hull',sheet([[-0.382*span,0],[0.03*span,0],[-0.294*span,half],[-0.598*span,half]],0.081*s),mount,LIV);
+        pb.add('hull',sheet([[-0.598*span,0],[-0.294*span,0],[-0.523*span,0.319*h],[-0.647*span,0.319*h]],0.053*s),M4.t(side*half,y,z),LIV);
+        pb.add('glow',rbox(0.059*s,0.037*s,span*0.17),M4.t(side*half,y+h*0.19,z-span*0.552));
+      }
+    } else if (kit.fins === 10) { // Five raked radiator plates and a coolant feed.
+      for (let j=0;j<5;j++) {
+        const size = h*(0.98-0.109*j), p = M4.t(0,top,z+span*(j-2)*0.177);
+        pb.add('hull',extrude([[-0.033*span,0],[0.034*span,0],[-0.167*span,size],[-0.212*span,size]],1.074*w,0.004).rotateY(-HALF),p,LIV);
+        if (hi) pb.add('steel',rbox(1.14*w,0.024*s,0.061*span),p.clone().multiply(M4.t(0,size,-0.19*span)));
+      }
+      for (const sd of [-1,1]) pb.add('copper',cyl(0.052*s,0.041*s,span,hi?10:5).rotateX(HALF),M4.t(sd*w*0.52,top+0.153*h,z-0.044*span));
+    } else if (kit.fins === 11) { // Orbit: hollow, upright signal disc between two shoes.
+      const r = 0.464*h, mount = M4.trs(0,top+r,z,0,HALF);
+      const hoop = (r: number, d: number) => torus(r,d,hi?6:3,hi?24:10);
+      shell('steel',hoop(r,0.051*s),mount);
+      pb.add('glow',hoop(r-0.05*s,0.017*s),mount);
+      pb.add('hull',rbox(0.139*s,0.071*s,2*r),M4.t(0,top+r,z),LIV);
+      for (const sd of [-1,1]) pb.add('hull',rbox(w*0.87,r*0.47,0.169*s,0.01),M4.t(0,top+r*0.138,z+sd*r*0.576),LIV);
+    }
+  }
+
+  // Three intake profiles. The oval lens and scoop versions of a slot follow
+  // its width and height rather than the much smaller fan in its centre.
+  if (kit.intake >= 6) {
+    const z = mo.z + 0.161, w = mo.slot?.[0] ?? mo.ri, h = mo.slot?.[1] ?? mo.ri;
+    const n = hi ? Math.max(18, seg) : 9;
+    if (kit.intake === 6) {
+      if (mo.slot) {
+        for (const sd of [-1, 1]) {
+          shell('steel', rbox(2.073*w, 0.08, 0.256), M4.t(0, sd*h, z-0.092));
+          for (const k of [-1, 0, 1]) pb.add('hull', rbox(w*0.481, h*0.586, 0.047), M4.trs(k*w*0.655, sd*h*0.769, z, sd*0.981), LIV);
+        }
+      } else {
+        const vane = () => foil([[-0.183*w, 0.59*h], [0.164*w, 0.58*h], [0.332*w, h], [-0.061*w, h]], s*0.076, hi ? 0.011 : 0)
+          .rotateX(-0.448).translate(0, h * 0.165, z + h*0.357);
+        // radial() supplies its own aLiv, so force these housings through the paint override.
+        shell('steel', radial(vane, 8));
+        pb.add('copper', torus(w, 0.027*s, hi ? 5 : 3, n), M4.t(0, 0, z-0.109));
+        if (hi) pb.add('dark', radial(() => rbox(0.082*s, 0.141*s, 0.244).translate(0, w, z-0.117), 8));
+      }
+    } else if (kit.intake === 7) {
+      const r = mo.slot ? h : mo.r;
+      const seat = (sd: number) => mo.slot ? M4.t(sd*0.741*w, r-0.085*s, z) : onBody(sd*0.437, r - 0.067*s, z);
+      for (const sd of [-1, 1]) {
+        const m = seat(sd);
+        shell('dark', plateYZ([[-0.487, -0.036], [0.425, -0.14*s], [0.658, 0.131*s], [-0.111, 0.188*s]], s*0.289), m);
+        pb.add('glow', rbox(0.171*s, 0.029, 0.14), m.clone().multiply(M4.trs(0, 0.081*s, 0.609, -0.77)));
+        if (hi) for (let i = 0; i < 5; i++) pb.add('steel', rbox(0.243*s, 0.043, 0.055), m.clone().multiply(M4.trs(0, 0.191*s - 0.008*i, i*0.102, 0.213)));
+      }
+      pb.add('hull', rbox(0.798*w, 0.075, 0.653).rotateX(0.128), M4.t(0, r+0.012, z+0.069), LIV);
+      if (!mo.slot) pb.add('dark', rbox(0.231*w, 0.184, 0.247), M4.t(0, r-0.09, z-0.135));
+    } else if (kit.intake === 8) {
+      const lens = (r: number, d: number) => torus(r, d, hi ? 6 : 3, n).scale(w, h, s);
+      shell('dark', lens(0.593, 0.087), M4.t(0, 0, z+0.072));
+      pb.add('glow', lens(0.563, 0.038), M4.t(0, 0, z+0.145*s+0.01));
+      for (const dir of [-1, 1]) {
+        pb.add('hull', rbox(w*0.514, 0.068*s, 0.283), M4.t(dir*w*0.802, 0, z-0.04), LIV);
+        pb.add('hull', rbox(0.068*s, h*0.514, 0.283), M4.t(0, dir*h*0.802, z-0.04), LIV);
+        if (hi) for (const p of [-1, 1]) pb.add('chrome', cyl(0.048*s, 0.051*s, 0.112, 8).rotateX(HALF), M4.t(dir*w*0.413, p*h*0.413, z+0.138));
+      }
+    } else if (kit.intake === 9) { // Visor shields only the upper quadrant; the rotor stays visible.
+      const reach = 0.531*s;
+      if (mo.slot) {
+        pb.add('hull',rbox(2.08*w,0.139*s,reach+0.23,0.012).rotateX(0.122),M4.t(0,h,z+reach*0.19),LIV);
+        pb.add('glow',rbox(1.45*w,0.05*s,0.043),M4.t(0,h-0.055*s,z+reach*0.69+0.104));
+      } else {
+        pb.add('hull',lathe(prof([[w,z-0.239],[mo.r,z-0.206],[mo.r*0.96,z+reach,1],[w*0.96,z+reach],[w*0.94,z-0.124]]),n,LIV[2],-1.132,2.264));
+        pb.add('glow',lathe(prof([[w,z+reach+0.01],[w*0.93,z+reach+0.01]]),n,0,-0.738,1.476));
+      }
+      for (const sd of [-1,1]) pb.add('chrome',rbox(0.118*s,0.117*s,0.436,0.01),mo.slot ? M4.t(sd*w,h,z-0.092) : onBody(sd*1.072,mo.r,z-0.092));
+    } else if (kit.intake === 10) { // Six connected hexagonal throats around a free central spinner.
+      for (let i=0;i<6;i++) {
+        const a = i*Math.PI/3, x = Math.cos(a)*w, y = Math.sin(a)*h;
+        const honeycomb = torus(0.329,0.044,hi?6:3,6).rotateZ(Math.PI/6).scale(w,h,s*1.56);
+        pb.add('hull',honeycomb,M4.t(0.593*x,0.593*y,z),LIV);
+        pb.add('steel',rbox(0.129*w,0.143*h,0.297,0.008),M4.t(0.937*x,0.937*y,z-0.116));
+      }
+      if (hi) pb.add('copper',torus(0.948,0.034,5,24).scale(w,h,s),M4.t(0,0,z-0.018));
+    } else if (kit.intake === 11) { // Two jaw guards straddle the rim without crossing the fan.
+      for (const sd of [-1,1]) {
+        const frame = M4.trs(sd*0.87*w,0,z,0,0,-sd*HALF);
+        pb.add('hull',extrude([[-0.71*h,-0.24*s],[-0.48*h,0.16*s],[0.48*h,0.16*s],[0.71*h,-0.24*s],[0.42*h,-0.25*s],[0.25*h,-0.069*s],[-0.25*h,-0.069*s],[-0.42*h,-0.25*s]],0.341,hi?0.009:0),frame,LIV);
+        pb.add('glow',rbox(0.632*h,0.04*s,0.041),frame.clone().multiply(M4.t(0,0.047*s,0.179)));
+        if (hi) for (const i of [-1,1]) pb.add('copper',cyl(0.045,0.061,0.37,9).rotateX(HALF),frame.clone().multiply(M4.t(0.388*h*i,0,0)));
+      }
+    }
+  }
+
+  // These housings go around the moving petals; their inside stays outside
+  // nz.open even under boost. Rings become rails on a rectangular outlet.
+  if (kit.nozzle >= 6) {
+    const length = nz.z - nz.tipZ + 0.289*s;
+    const tip = nz.z - length;
+    const r = Math.min(nz.open + 0.102*s, hp.bottomMax - 0.061*s);
+    const w = nz.slot?.[0] ?? r, n = hi ? seg : 9;
+    const crossbar = (z: number, gauge: number, light: boolean) => {
+      if (nz.slot) for (const sd of [-1, 1]) {
+        const m = M4.t(0, sd*r, z), plate = rbox(w*2.14, 2*gauge, 2*gauge, 0.005);
+        if (light) pb.add('glow', plate, m); else shell('steel', plate, m);
+      } else {
+        const ring = torus(r, gauge, hi ? 6 : 3, n);
+        if (light) pb.add('glow', ring, M4.t(0, 0, z)); else shell('steel', ring, M4.t(0, 0, z));
+      }
+    };
+    if (kit.nozzle === 6) {
+      const nBlades = nz.slot ? 8 : 10;
+      for (let j = 0; j < nBlades; j++) {
+        const sd = (j & 1) ? 1 : -1;
+        const m = nz.slot ? M4.trs((Math.floor(j/2)-1.5)*w*0.501, sd*r, nz.z, 0, 0, sd > 0 ? 0 : Math.PI) : onBody(j * Math.PI*2/nBlades, r, nz.z);
+        const sweep = (nz.slot ? 0.126 : 0.26)*s, bladeW = nz.slot ? w*0.343 : s*0.297;
+        shell('steel', extrude([[-bladeW*0.5, -0.072], [bladeW*0.5, -0.072], [sweep+bladeW*0.318, length*0.904], [sweep-bladeW*0.46, length]], 0.049*s, 0).rotateX(-HALF), m);
+        pb.add('dark', rbox(0.124*s, Math.max(0.121, 2*(r-nz.r1)+0.058), 0.134, 0.009), m.clone().multiply(M4.t(0, nz.r1-r, 0.058)));
+        if (hi) pb.add('glow', rbox(bladeW*0.68, 0.018, 0.046), m.clone().multiply(M4.t(sweep*0.877, 0.025*s, -length*0.895)));
+      }
+    } else if (kit.nozzle === 7 || kit.nozzle === 8) {
+      const cage = kit.nozzle === 7;
+      const t = cage ? tip - s*0.237 : tip;
+      crossbar(t, 0.063*s, false);
+      if (!cage) { crossbar(t+length*0.523, 0.048*s, false); crossbar(t+0.267*length, 0.029*s, true); }
+      if (hi || !cage) crossbar(t-0.051*s, 0.032*s, true);
+      const span = nz.z - t + 0.157;
+      for (let i = 0; i < (cage ? 8 : 4); i++) {
+        const f = i%2 ? 1 : -1, side = cage ? Math.floor(i/2)*0.583-0.873 : i < 2 ? -0.831 : 0.831;
+        const root = nz.slot ? M4.trs(w*side, r*f, t, 0, 0, f > 0 ? 0 : Math.PI) : onBody((i+0.5)*Math.PI/(cage ? 4 : 2), r, t);
+        const loc = (y: number, z: number) => root.clone().multiply(M4.t(0,y,z));
+        shell('dark', rbox((cage ? 0.073 : 0.198)*s, 0.072*s, span), loc(0,span/2));
+        const depth = Math.max(0.124, r-nz.r1+0.09);
+        pb.add('steel', rbox(0.106*s, depth, 0.135, 0.01), loc(0.037-depth*0.5, span-0.063));
+        if (hi) {
+          pb.add('copper', cyl(0.031*s, 0.028*s, span*0.746, 7).rotateX(HALF), loc(0.057*s,span*0.487));
+          pb.add('chrome', cyl(0.04*s, 0.043*s, 0.073*s, 6), loc(0.059*s, span*0.819));
+        }
+      }
+    } else if (kit.nozzle === 9) {
+      for (const sd of [-1,1]) {
+        const base = M4.trs(0,sd*r,nz.z,0,0,sd>0?0:Math.PI);
+        const shoe = Math.max(0.118, r-nz.r0+0.082);
+        shell('steel',rbox(w*1.31,shoe,0.18,0.012),base.clone().multiply(M4.t(0,-shoe/2+0.032,0.04)));
+        for (const side of [-1,1]) {
+          const fin = foil([[0,0.119],[0.58*w,0.119],[0.833*w,-length*1.19],[0.592*w,-length*0.969]],0.074*s,hi?0.009:0).rotateX(HALF);
+          pb.add('hull',fin,side===1 ? base : base.clone().multiply(M4.mirrorX()),LIV);
+          pb.add('glow',rbox(0.145*w,0.085*s,0.067),base.clone().multiply(M4.t(side*0.714*w,0,-length*0.971)));
+        }
+      }
+    } else if (kit.nozzle === 10) { // Bent return ducts, in two straight banks on flat nozzles.
+      for (let i=0;i<6;i++) {
+        const dir = i%2 ? 1 : -1;
+        const base = nz.slot ? M4.trs((Math.floor(i/2)-1)*0.775*w,dir*r,nz.z,0,0,dir>0?0:Math.PI) : onBody(i*Math.PI/3,r,nz.z);
+        const span = length*(i%3 === 0 ? 1.17 : 0.91);
+        const path = [V(0,nz.r1-r-0.061,0.233),V(0,0,0.078),V(0,0,-span*0.4),V(0,0,-span)];
+        shell('steel',tube(path,0.073*s,hi?12:3,hi?8:4),base);
+        pb.add('glow',cyl(0.062*s,0.062*s,0.035,hi?12:5).rotateX(HALF),base.clone().multiply(M4.t(0,0,-span)));
+        if (hi) pb.add('copper',cyl(0.102*s,0.107*s,0.143*s,10).rotateX(HALF),base.clone().multiply(M4.t(0,0,-span+0.12*s)));
+      }
+    } else if (kit.nozzle === 11) {
+      crossbar(tip,0.049*s,false);
+      for (const sd of [-1,1]) {
+        const path = Array.from({ length: 13 }, (_, i) => {
+          const t = i/12, rad = i === 0 ? nz.r1 : r;
+          return nz.slot ? V(sd*w*(1-2*t),sd*rad,nz.z+0.174*(1-t)-t*length)
+            : P((sd<0?Math.PI:0) + t*3.53,rad,nz.z+0.174*(1-t)-t*length);
+        });
+        shell('dark',tube(path,0.059*s,hi?28:10,hi?6:3));
+        if (hi) pb.add('glow',tube(path.map(a => V(a.x*1.05,a.y*1.05,a.z)),0.025*s,27,4));
+      }
+    }
+  }
+
   const out: EngineKit = { parts: pb.build(), flaps };
   { const hull = out.parts.get('hull'); if (hull) heatAlong(hull, -spec.L / 2, spec.L); } // kit plates and fins glow by their place along the engine
   if (flaps !== eg.flaps) for (const f of flaps) heatAlong(f.geo, -spec.L / 2, spec.L, f.pivot.z);
+  // A player can cycle through hundreds of outfits. Assemblies own their merged geometry, not these templates.
+  if (cache.size >= 80) cache.delete(cache.keys().next().value!);
   cache.set(key, out);
   return out;
 }
