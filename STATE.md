@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a279d0-a348-7f10-b551-298310457dbd_Codex-07`
 
-**Last Successful Commit:** `8c878cec31236628cf30c6a4058e066a0b4fffbb`
+**Last Successful Commit:** `b65067905f1ce9b020b2aa8926ebd57f6822d72e`
 
 **Remote:** `origin`
 
@@ -32,7 +32,7 @@ Part of the Skill: arena-wa-state
 1. [x] *Part 1: Graphics regressions*
    - [x] *1A: Restore opaque volcano terrain and remove night speckles at their source*
 2. [ ] *Part 2: Hangar and racers*
-   - [ ] *2A: Rotate the hangar model with a gamepad*
+   - [x] *2A: Rotate the hangar model with a gamepad*
    - [ ] *2B: Build larger model-specific control leaves and widen turbine spacing*
    - [ ] *2C: Expand crush physics, eject components and retain settled debris*
    - [ ] *2D: Improve exhaust visibility, fine sparks and heat refraction*
@@ -49,13 +49,13 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2A
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-Check right-stick navigation by value rather than object order.
+Enable right-stick hangar orbit.
 
 ### NEXT STEP
 
-Run Pad navigation, typecheck, web build and Chromium virtual pad on the published revision.
+2B: Build larger model-specific control leaves and widen turbine spacing
 
 ### LAST CHANGES
 
@@ -68,13 +68,14 @@ Run Pad navigation, typecheck, web build and Chromium virtual pad on the publish
 
 #### COMPLETED STEPS
 
+- 2A (`b650679`): Enable right-stick hangar orbit. Eight navigation tests, types, web build and simulated standard pad passed. Accounted for CSS background movement in the still-image test; focus, selection and released orientation stay stable.
 - 1A (`8c878ce`): Restore full volcanic ground and steady night positions. Baseline dual cascades used 17 textures, exceeding 16. Night and lava tests, types and both renderers passed in isolation after a memory-limited concurrent attempt.
 
 ### CHECKS
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-19 02:41 | 2A | `THIS` | Pad navigation, typecheck, web build and Chromium virtual pad | PENDING | Run after verified push. |
+| 2026-12-19 02:43 | 2A | `b65067905f1ce9b020b2aa8926ebd57f6822d72e` | Pad navigation, typecheck, web build and Chromium virtual pad | PASS | Eight navigation tests, types, web build and simulated standard pad passed. Accounted for CSS background movement in the still-image test; focus, selection and released orientation stay stable. |
 | 2026-12-19 02:41 | 2A | `02d9ece17e2cbb80aaf2a907c4ff22176b0f148a` | Pad navigation suite, TypeScript, web build and simulated gamepad on the actual hangar | FAIL | The assertion serialized equal snapshots with different key order. |
 | 2026-12-19 02:39 | 1A | `8c878cec31236628cf30c6a4058e066a0b4fffbb` | Night, cockpit and lava checks, TypeScript, WebGPU Magma and WebGL2 Ashfall | PASS | Baseline dual cascades used 17 textures, exceeding 16. Night and lava tests, types and both renderers passed in isolation after a memory-limited concurrent attempt. |
 
@@ -85,7 +86,8 @@ Run Pad navigation, typecheck, web build and Chromium virtual pad on the publish
 
 ## COMMITS
 
-- **`THIS`:** 2A fix: Check right-stick navigation by value rather than object order
+- **`THIS`:** 2A receipt: Enable right-stick hangar orbit
+- **`b650679`:** 2A fix: Check right-stick navigation by value rather than object order
 - **`02d9ece`:** 2A: Orbit the live hangar, cockpit and spinner previews with the right stick
 - **`29ed6d7`:** 1A receipt: Restore full volcanic ground and steady night positions
 - **`8c878ce`:** 1A: Remove the floating cockpit strobe and reduce volcanic terrain sampler pressure
