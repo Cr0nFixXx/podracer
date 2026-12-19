@@ -377,11 +377,13 @@ interface Base {
   eye: THREE.Vector3; hood: THREE.Vector3;
 }
 type ExtraSet = { parts: Map<string, THREE.BufferGeometry>; breaks: BreakPart[]; spread: number };
+// Per-side visual allowance including the largest optional kit. The original
+// driving circles are retained; tunnel clearance uses the measured outer hull.
+const bankSpacing: Record<string, number> = { rattis: 0.051, elana: 0.121, manta: 0.102, bastion: 0.095,
+  codex: 0.202, volt: 0.154, brute: 0.276, mavik: 0.245, gpt01: 0.258, vanta: 0.25, kestrel: 0.275, aldo: 0.273, gasvaro: 0.27 };
 function base(def: PodDef, seg: number, head: PilotHead, isOpponent: boolean) {
   const L = podLayout(def);
-  // Spread both visible banks and their hardpoints together. Leave the driving
-  // circles as calibrated; the separate swept tunnel hull is measured anew.
-  const spread = def.id === 'rattis' ? 0.044 : ['elana','manta','bastion'].includes(def.id) ? 0.081 : 0.132;
+  const spread = bankSpacing[def.id] ?? 0.329;
   for (const em of L.engines) em.x += Math.sign(em.x)*spread;
   const exhaustLocal: THREE.Vector3[] = [];
   let frontZ = -Infinity, topY = 0, sumY = 0;

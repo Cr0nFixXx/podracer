@@ -47,20 +47,21 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2A
+**Step:** 2B
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
 
-Enable right-stick hangar orbit.
+Mount individually swept larger steering foils and widen all 22 motor layouts within measured limits.
 
 ### NEXT STEP
 
-2B: Build larger model-specific control leaves and widen turbine spacing
+Run Servo, hinge, rotor sight, foil, type and all racer geometry audits on the published revision.
 
 ### LAST CHANGES
 
 #### FILES
 
+- 2B: `src/game/podAssembly.ts`, `src/game/podParts.ts`, `src/game/podHulls.json`, `tools/ci/pods-baseline.json`, `tools/ci/unit.ts`: Mount individually swept larger steering foils and widen all 22 motor layouts within measured limits.
 - 2A: `tools/ci/unit.ts`: Check right-stick navigation by value rather than object order.
 - 2A: `src/game/showroom.ts`, `src/ui/padNav.ts`, `src/ui/screens.tsx`, `tools/ci/unit.ts`: Orbit the live hangar, cockpit and spinner previews with the right stick.
 - 1A: `src/game/Game.ts`, `src/game/lights.ts`, `src/game/terrainMaterial.ts`, `tools/ci/unit.ts`: Remove the floating cockpit strobe and reduce volcanic terrain sampler pressure.
@@ -75,6 +76,7 @@ Enable right-stick hangar orbit.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-19 02:46 | 2B | `THIS` | Servo, hinge, rotor sight, foil, type and all racer geometry audits | PENDING | Run after verified push. |
 | 2026-12-19 02:43 | 2A | `b65067905f1ce9b020b2aa8926ebd57f6822d72e` | Pad navigation, typecheck, web build and Chromium virtual pad | PASS | Eight navigation tests, types, web build and simulated standard pad passed. Accounted for CSS background movement in the still-image test; focus, selection and released orientation stay stable. |
 | 2026-12-19 02:41 | 2A | `02d9ece17e2cbb80aaf2a907c4ff22176b0f148a` | Pad navigation suite, TypeScript, web build and simulated gamepad on the actual hangar | FAIL | The assertion serialized equal snapshots with different key order. |
 | 2026-12-19 02:39 | 1A | `8c878cec31236628cf30c6a4058e066a0b4fffbb` | Night, cockpit and lava checks, TypeScript, WebGPU Magma and WebGL2 Ashfall | PASS | Baseline dual cascades used 17 textures, exceeding 16. Night and lava tests, types and both renderers passed in isolation after a memory-limited concurrent attempt. |
@@ -86,7 +88,8 @@ Enable right-stick hangar orbit.
 
 ## COMMITS
 
-- **`THIS`:** 2A receipt: Enable right-stick hangar orbit
+- **`THIS`:** 2B: Mount individually swept larger steering foils and widen all 22 motor layouts within measured limits
+- **`8c047d7`:** 2A receipt: Enable right-stick hangar orbit
 - **`b650679`:** 2A fix: Check right-stick navigation by value rather than object order
 - **`02d9ece`:** 2A: Orbit the live hangar, cockpit and spinner previews with the right stick
 - **`29ed6d7`:** 1A receipt: Restore full volcanic ground and steady night positions

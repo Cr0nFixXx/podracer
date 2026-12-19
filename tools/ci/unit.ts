@@ -841,6 +841,21 @@ test('pod pose: a world point lands in the body space of THIS step (same frame a
   const hit = frame(now).localToWorld(local.clone()), m = worldToBody(now, bodyZ, hit.clone());
   close(m.z, local.z, 'the mark slid along the pod');
 });
+test('servos: enlarged aerodynamic panels have distinct mounting stations and cover the pivot', () => {
+  const signatures = new Set<string>();
+  for (const pod of PODS) {
+    const spec = podLayout(pod).engines[0].spec;
+    const { flaps } = engineGeo(spec, 28);
+    eq(flaps.length, 2, pod.id);
+    const [a,b] = flaps;
+    near(a.pivot.x, -b.pivot.x);
+    const bounds = new THREE.Box3().setFromBufferAttribute(a.geo.attributes.position as THREE.BufferAttribute);
+    const size = bounds.getSize(new THREE.Vector3());
+    ok(size.y > 0.7 && size.z > 1.42 && bounds.distanceToPoint(new THREE.Vector3()) < 0.04, pod.id);
+    signatures.add(`${a.pivot.y}:${a.pivot.z}`);
+  }
+  eq(signatures.size, PODS.length);
+});
 test('Treffermarken: each double brake has two independent hinge axes with a 12 mm gap at rest', () => {
   const kit = { ...NO_KIT, tune: { ...NO_KIT.tune, airbrake: 2 } };
   for (const p of PODS) for (const { spec } of podLayout(p).engines) {

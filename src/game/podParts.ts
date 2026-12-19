@@ -75,10 +75,61 @@ export function engineExtent(spec: EngineSpec): EngineExtent {
 
 const cache = new Map<string, EngineGeo>();
 
+// Hinge station as a fraction of the barrel length, vertical offset in metres,
+// height, chord and sweep. Engines sharing a family use distinct hard points.
+type BladePlan = [number, number, number, number, number];
+const controlPlans: Partial<Record<EngineStyle, BladePlan>> = {
+  turbine: [0.19, 0.21, 1.28, 2.58, 0.2], split: [0.096, -0.12, 1.54, 2.29, -0.09],
+  quad: [0.28, 0.091, 0.81, 1.74, 0.13], ring: [0.21, 0.12, 0.87, 2.16, 0.24],
+  blade: [0.02, 0.32, 0.97, 1.86, 0.22], long: [-0.016, 0.095, 1.26, 2.66, -0.08],
+  rotor: [-0.124, 0.07, 1.27, 1.51, 0.16], hoop: [0.074, 0.32, 1.18, 1.67, 0.28],
+  slab: [-0.259, 0.77, 0.95, 1.65, 0.05], cage: [0.408, 0.09, 1.17, 1.92, -0.15],
+  sunburst: [0.315, -0.222, 1.28, 1.87, -0.08], talon: [-0.078, 0.054, 1.04, 2.24, 0.14],
+  compressor: [-0.04, -0.152, 1.17, 1.98, -0.18], scythe: [-0.132, -0.21, 0.86, 2.12, -0.23],
+  stack: [-0.045, 0.23, 1.33, 2.38, 0.09], cryofan: [0.11, 0.044, 1.21, 1.96, 0.24],
+  triad: [-0.113, 0.123, 1.06, 2.5, 0.22], gyre: [-0.17, -0.107, 1.09, 1.87, -0.21],
+};
+
+function refitLeaves(eg: EngineGeo, spec: EngineSpec, seg: number) {
+  const { R, L, style } = spec;
+  const plan: BladePlan = style === 'needle'
+    ? (L > 8 ? [0.21, 0.194, 0.96, 2.4, 0.31] : [-0.029, 0.066, 0.79, 2.32, 0.14])
+    : style === 'heavy'
+      ? (L > 6 ? [0.138, -0.21, 1.43, 2.28, -0.12] : [0.205, 0.24, 1.34, 1.63, 0.08])
+      : controlPlans[style] ?? [0.12, 0, R, 0.3*L, 0.12];
+  const [station, y, h, chord, sweep] = plan;
+  for (const flap of eg.flaps) {
+    const out = -flap.sign;
+    const x = Math.max(Math.abs(flap.pivot.x), style === 'slab' ? 0 : Math.min(eg.hard.sideMax, R*1.08));
+    flap.pivot.set(out*x, y, L*station);
+    const pb = new PartBuilder(), t = 0.058 + 0.018*R;
+    // Cut trailing corners, swept upper lip and a contrasting structural spar.
+    const shape: [number, number][] = [[0,-0.42*h],[0,0.4*h],[-0.23*chord,0.49*h],
+      [-0.88*chord,(0.41+sweep)*h],[-chord,(0.26+sweep)*h],[-0.94*chord,(-0.28+sweep)*h],
+      [-0.61*chord,(-0.44+sweep*0.4)*h],[-0.088*chord,-0.49*h]];
+    pb.add('hull', foil(shape, t, seg >= 24 ? 0.009 : 0).rotateY(-Math.PI/2), undefined, [0,0,3]);
+    pb.add('hull', new THREE.BoxGeometry(0.068,h*0.94,0.104), M4.t(0,0,-0.064));
+    if (seg >= 20) {
+      for (const side of [-1,1]) {
+        pb.add('hull', new THREE.BoxGeometry(0.02,0.111*h,chord*0.81),
+          M4.trs(0.019*side,h*(sweep*0.44+0.164),-chord*0.486,Math.atan2(h*sweep,chord),0,0));
+        pb.add('hull', new THREE.BoxGeometry(0.019,h*0.52,0.08),
+          M4.trs(0.018*side,h*sweep*0.66,-chord*0.753,-0.22,0,0));
+      }
+      if (seg >= 40) for (const end of [-1,1]) {
+        pb.add('hull', cyl(0.055,0.055,h*0.116,8), M4.t(0,end*h*0.401,-0.059), [0,0,3]);
+      }
+    }
+    flap.geo.dispose();
+    flap.geo = pb.build().get('hull')!;
+  }
+}
+
 /** Refit the service ports on every design. The mounts use the same hard points as add-ons, including the flat intakes.
  *  All of this merges at cache creation. A distant rival still draws the original cheap geometry. */
 function refit(eg: EngineGeo, spec: EngineSpec, seg: number) {
   fitSpinner(eg, spec);
+  refitLeaves(eg, spec, seg);
   if (seg < 20) return eg;
   const { body, nozzle, mouth } = eg.hard, pb = new PartBuilder();
   driveTrain(pb, eg, seg);
