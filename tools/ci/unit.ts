@@ -2568,7 +2568,8 @@ test('padnav: right stick orbits without navigation, drift or diagonal overspeed
   eq(orbitStick([0, 0, 0.09, -0.12]), null);
   const v = orbitStick([0, 0, -1, 1])!;
   near(Math.hypot(v.x, v.y), 1); ok(v.x < 0 && v.y > 0);
-  eq(readPadNav({ mapping: 'standard', buttons: [], axes: [0, 0, 1, 1] }), NONE);
+  const nav = readPadNav({ mapping: 'standard', buttons: [], axes: [0, 0, 1, 1] });
+  ok(!Object.values(nav).some(Boolean), 'right stick generated a menu event');
 });
 const fakePad = (o: { btn?: number[]; axes?: number[]; mapping?: string }) => ({ buttons: Array.from({ length: 17 }, (_, i) => ({ pressed: !!o.btn?.includes(i), value: o.btn?.includes(i) ? 1 : 0 })), axes: o.axes ?? [0, 0, 0, 0], mapping: o.mapping ?? 'standard' });
 test('padnav: a column of buttons – down and up step through it, the ends stay put, there is no way sideways', () => {

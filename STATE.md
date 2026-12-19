@@ -51,16 +51,17 @@ Part of the Skill: arena-wa-state
 
 **Status:** `PENDING_CHECKS`
 
-Orbit the live hangar, cockpit and spinner previews with the right stick.
+Check right-stick navigation by value rather than object order.
 
 ### NEXT STEP
 
-Run Pad navigation suite, TypeScript, web build and simulated gamepad on the actual hangar on the published revision.
+Run Pad navigation, typecheck, web build and Chromium virtual pad on the published revision.
 
 ### LAST CHANGES
 
 #### FILES
 
+- 2A: `tools/ci/unit.ts`: Check right-stick navigation by value rather than object order.
 - 2A: `src/game/showroom.ts`, `src/ui/padNav.ts`, `src/ui/screens.tsx`, `tools/ci/unit.ts`: Orbit the live hangar, cockpit and spinner previews with the right stick.
 - 1A: `src/game/Game.ts`, `src/game/lights.ts`, `src/game/terrainMaterial.ts`, `tools/ci/unit.ts`: Remove the floating cockpit strobe and reduce volcanic terrain sampler pressure.
 - **`STATE.md`**: New release checklist; archived the skill log in `docs/verlauf/2026-12-19-skill-state.md`.
@@ -73,16 +74,19 @@ Run Pad navigation suite, TypeScript, web build and simulated gamepad on the act
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-19 02:40 | 2A | `THIS` | Pad navigation suite, TypeScript, web build and simulated gamepad on the actual hangar | PENDING | Run after verified push. |
+| 2026-12-19 02:41 | 2A | `THIS` | Pad navigation, typecheck, web build and Chromium virtual pad | PENDING | Run after verified push. |
+| 2026-12-19 02:41 | 2A | `02d9ece17e2cbb80aaf2a907c4ff22176b0f148a` | Pad navigation suite, TypeScript, web build and simulated gamepad on the actual hangar | FAIL | The assertion serialized equal snapshots with different key order. |
 | 2026-12-19 02:39 | 1A | `8c878cec31236628cf30c6a4058e066a0b4fffbb` | Night, cockpit and lava checks, TypeScript, WebGPU Magma and WebGL2 Ashfall | PASS | Baseline dual cascades used 17 textures, exceeding 16. Night and lava tests, types and both renderers passed in isolation after a memory-limited concurrent attempt. |
 
 ## PROBLEMS/LIMITS
 
+- 2A at `02d9ece`: The assertion serialized equal snapshots with different key order.
 - GPU probes use software adapters. Physical controller feel, frame times and full-detail play on real GPUs require device checks.
 
 ## COMMITS
 
-- **`THIS`:** 2A: Orbit the live hangar, cockpit and spinner previews with the right stick
+- **`THIS`:** 2A fix: Check right-stick navigation by value rather than object order
+- **`02d9ece`:** 2A: Orbit the live hangar, cockpit and spinner previews with the right stick
 - **`29ed6d7`:** 1A receipt: Restore full volcanic ground and steady night positions
 - **`8c878ce`:** 1A: Remove the floating cockpit strobe and reduce volcanic terrain sampler pressure
 - **`d1121bd`:** Plan: Pin the open PR base and preserve the previous state.
