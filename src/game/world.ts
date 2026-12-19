@@ -1259,6 +1259,9 @@ function buildTunnel(
   }
   const segA = TUN_SEG, DECK = TUNNEL_DECK; const lamps: THREE.Matrix4[] = [], ribs: THREE.BufferGeometry[] = [], tites: THREE.Matrix4[] = [];
   const winSeg: boolean[] = []; for (let a = 0; a < segA; a++) { const my = (TUN_ARC[a][1] + TUN_ARC[a + 1][1]) / 2, mx = Math.abs(TUN_ARC[a][0] + TUN_ARC[a + 1][0]) / 2; winSeg.push(my > 0.2 && my < 0.95 && mx > 0.36); }
+  // (2026-12-19 – the glass dome of a long sea tube, `TrackDef.seaTube.dome`: where the roof stands higher than at the portal of its tube,
+  // the whole vault is glass down to the window sill – all but a steel spine along the crown, where the lamps hang)
+  const domeSeg: boolean[] = []; for (let a = 0; a < segA; a++) { const my = (TUN_ARC[a][1] + TUN_ARC[a + 1][1]) / 2, mx = Math.abs(TUN_ARC[a][0] + TUN_ARC[a + 1][0]) / 2; domeSeg.push(my > 0.2 && mx > 0.12); }
   const upV = new THREE.Vector3(0, 1, 0), flipQ = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI);
   const put = (b: Buf, s: Sample, lat: number, up: number, u: number, v: number, lit = 0) => { b.pos.push(s.x + s.rx * lat, s.y + s.ramp - lat * s.bank + up, s.z + s.rz * lat); b.uv.push(u, v); if (b.lit) b.lit.push(lit); };
   const strip = (b: Buf, r0: number, r1: number, cols: number) => { for (let a = 0; a < cols; a++) b.ind.push(r0 + a, r0 + a + 1, r1 + a, r0 + a + 1, r1 + a + 1, r1 + a); };
@@ -1333,13 +1336,14 @@ function buildTunnel(
       for (let k = w.length - 2; k >= 0; k--) w[k] = Math.min(w[k], w[k + 1] + 2);
       ridgeW.push(w);
     }
-    let pRing = -1, pDeck = -1, pBerm = -1, pSteel = -1, pGlow = -1, pUnder = false;
+    let pRing = -1, pDeck = -1, pBerm = -1, pSteel = -1, pGlow = -1, pUnder = false, pDome = false;
     let pFloorL = -1, pFloorR = -1, pVeinL = -1, pVeinR = -1, vAcc = 0, last = ra;
     for (let i = ra; i <= rb; i = i === rb ? rb + 1 : Math.min(rb, i + step)) {
       const s = S[i];
       const H = s.roof - 1.5, Wd = s.hw + TUNNEL_SHOULDER, D = s.roof + DECK;
       // Underwater windows open wherever the window crown lies safely beneath the ocean surface!
       const under = sea && s.y + s.roof * 0.88 < seaY - 0.4;
+      const dome = sea && s.roof > S[ra].roof + 1;
       vAcc += (i - last) * 2 / Math.max(24, s.hw * 1.4); last = i;
       // Positive-biased noise near the crown so rock roughness adds grandeur upward and never lowers headroom!
       const noise = (a: number) => {
@@ -1355,7 +1359,7 @@ function buildTunnel(
       }
       if (pRing >= 0) for (let a = 0; a < segA; a++) {
         const p0 = pRing + a, p1 = ring + a;
-        (pUnder && under && winSeg[a] ? winInd : sh.ind).push(p0, p0 + 1, p1, p1, p0 + 1, p1 + 1);
+        (pUnder && under && (winSeg[a] || (pDome && dome && domeSeg[a])) ? winInd : sh.ind).push(p0, p0 + 1, p1, p1, p0 + 1, p1 + 1);
       }
       if (path.isCave && cave && (i === ra || i === rb)) {
         // End wall of a branch tube: a disc divided into RINGS rings (planar texture coordinates: lateral, height). The union below cuts
@@ -1372,7 +1376,7 @@ function buildTunnel(
           for (let r = 1; r < RINGS; r++) caveEnd.ind.push(v(r, a), v(r + 1, a), v(r + 1, a + 1), v(r, a), v(r + 1, a + 1), v(r, a + 1));
         }
       }
-      pRing = ring; pUnder = under;
+      pRing = ring; pUnder = under; pDome = dome;
 
       if (cave) {
         // rock shelf between the road edge and the cave wall (rises 1.4 m, hides the embankment), stalagmites and a glowing vein per side

@@ -335,6 +335,11 @@ export interface TrackDef {
    *  entry those of the theme, `THEME_SURFACES[theme].open`). On the Malastare-100-Sprint the swamp lies in the hairpin, the longer
    *  flat, and the methane lake behind the Weitsprung – the theme gives the longer flat to the lake. */
   open?: [string, string];
+  /** 2026-12-19 – Aquilaris: ONE long sea tube of the main road where the designer wants it (the builder's own sea tubes are
+   *  300–900 m long and stand where the road is lowest): `at` = the lap fraction its middle belongs at (looked for within 2 % of
+   *  the lap, then 6 %), `len` = metres from portal to portal, `dome` = the roof height (m) of a glass dome in its middle – the
+   *  whole tube lies as deep as the dome needs. Left out with a warning where it does not fit. The two short tubes come as before. */
+  seaTube?: { at: number; len: number; dome?: number };
   shortcuts: number[]; // control point index hints
   /** Nebenstrecken: long alternative routes drawn by the designer (2026-12-05) */
   alts?: AltDef[];
@@ -693,22 +698,43 @@ export const TRACKS: TrackDef[] = [
     ],
   },
   {
-    // Horseshoe round a bay (2026-12-08, the sprint of Aquilaris): left leg north with a cliff road swung west round a reef islet (jump),
-    // the bay as half a circle with a sea flat on its first third (widths set by hand – no segment reaches 330 m, so the builder adds no
-    // meander anywhere), the one sea tube of the main road, right leg south with a curl east of the road (under itself first, back over
-    // a viaduct), a second sea flat on a soft swerve and the finish jump. Nebenstrecken: the reef channel ('gorge') straight through the
-    // islet and the sea tube ('tube') under the bay. No shortcut. Swing bridge, rotor and lock gate stand behind the second merge.
-    id: 'reef', name: 'Hufeisenriff-Sprint', planet: 'Aquilaris', theme: 'aquilaris', type: 'sprint', difficulty: 4, setPieces: { bridge: [0.49], rotor: [0.69], gate: [0.815] },
-    desc: 'Ein Hufeisen um die Perlbucht: Klippenstraße um die Riffinsel, Meeresfläche im Buchtbogen, Seeröhre, Korkenzieher-Schleife über das eigene Viadukt und Zielsprung – dazu der Riffkanal durch die Insel und die Seeröhre unter der Bucht als Nebenstrecken.',
-    pts: [[0,19,1.5,36],[0,16.8,6.7,32],[0,14.6,17.6,28],[0,12.5,12.1,26],[-1,10.7,9.6,26],[-2.8,9.4,10.4,26],[-4.2,7.6,12.2,26],[-4.6,5.6,9.4,26],[-4.2,3.6,5.5,26],[-2.8,1.8,4.3,26],[-1,0.5,-20,26],[0,-1.4,-16.9,26],[0,-3.5,-7.8,26],[0,-5.6,-0.3,26],[0,-7.8,1.8,26],[0.39,-10.02,-3.2,32],[1.52,-11.98,-6.5,44],[3.25,-13.43,-1.5,44],[5.37,-14.2,-1.5,44],[7.63,-14.2,11.8,32],[9.75,-13.43,8,26],[11.48,-11.98,-1.1,26],[12.61,-10.02,-14.6,26],[13,-7.8,-21.7,26],[13,-5.7,-20,26],[13,-3.5,-15.9,26],[13.05,-1.4,-15,26],[14,1,-11.6,26],[14.64,2.1,-10.8,26],[16.54,3.2,-8.1,26],[18.45,2.1,9,26],[18.45,-0.1,26,26],[16.54,-1.2,34.9,26],[14.64,-0.1,15.8,26],[14,1,16.7,26],[13,2.73,13.3,26],[12.55,4.8,-1.3,26],[12.5,7,-10.5,26],[13.4,9,-16,32],[14.2,11.1,-6.5,44],[14.2,13.3,-6.5,44],[13.4,15.4,-11.5,44],[12.6,17.4,-9,30],[12.5,19.6,-7.5,34],[12.5,21.8,-7.5,36]],
-    canyons: [[0.152, 0.186], [0.482, 0.505], [0.775, 0.838]],
-    ramps: [{ at: 0.159, len: 36, h: 2.6, gap: 44 }, { at: 0.965, len: 36, h: 2.6, gap: 48 }],
+    // 2026-12-19 – redrawn (user: the horseshoe was "zu einfach, zu symmetrisch"): a crooked atoll, and no figure in it. From the grid on
+    // the reef crest in the west over the own west flank (a viaduct) down into the lagoon; 433 m east-south-east (the fork of the
+    // Riffsteg) and into the deep-sea tube (`seaTube`: 1.29 km, 41 m under the sea at its deepest, a glass dome of 38 m in its middle)
+    // that runs round the north of the lagoon island – left, then right – and comes up on the island's east shore, heading south (the
+    // merge of the Riffsteg). West over the water of the south shore (sea flat 1), a U-turn on the water and east again: jump 1, out to
+    // the open sea under the final descent, the east hook with the Weitsprung over the surf (114 m, heading south), back west under the
+    // final descent a second time (the hook closes in a corner), the Abwurf from the reef edge (13 m), the fork of the Riffkanal, round the tip of the spit on the water
+    // (sea flat 2) and up its west shore. The west flank with a kink – out to the right and back in a corner – (the merge of the Riffkanal), under the own entry, 416 m north-east
+    // (the fork of the Lagunenröhre), up to the cape (46 m over the lagoon), the bay with a corner at its bottom, the second, tighter cape and down the east flank (the
+    // merge of the Lagunenröhre); an S with a corner up to the viaduct over the outward road, a second S inside the hook, the viaduct over the south side,
+    // down, the jump before the finish. Three crossings, all three open viaducts (the builder's rule for Aquilaris).
+    // Heights by hand, `level` over the whole lap (a ramp, an Abwurf, a fork and a sea tube of 51 m need the road they were measured
+    // on). The lagoon roads lie 10 m above the sea (sea level = mean height − 24 m: the north side is raised to 46 m for it) – from
+    // there the deep-sea tube needs ramps of 464 m at 9 m per metre of depth; the builder's own two short sea tubes find no free 800 m
+    // any more and are gone. Straights of three parts (414 m and more, exactly straight between the two inner points) carry the forks,
+    // the Weitsprung, the Abwurf and the finish jump; straights of two parts (305–330 m) the merges and jump 1.
+    // Nebenstrecken: the Riffsteg ('deck': a gantry over the lagoon south of the tube, a flat S into the east shore), the Riffkanal
+    // ('gorge': from the south side in a double S across the base of the spit into the west flank, behind its kink – 1.93 km for 2.2 km) and
+    // the Lagunenröhre ('tube': from the north-west under the lagoon, between the bay of the north side and the apex of the deep-sea
+    // tube, in a flat S into the east flank – 1.65 km under glass). Swing bridge, lock gate and rotor stand outside the three bypassed stretches.
+    // Second pass the same day: six bends drawn as corners (hook, west flank, bay, second cape, east flank) – bends under 150 m on 5 % of
+    // the lap instead of 2 %; the Riffkanal got its second S for it (the main road round the spit became slower, the gain was 6–7 s).
+    id: 'reef', name: 'Hufeisenriff-Sprint', planet: 'Aquilaris', theme: 'aquilaris', type: 'sprint', difficulty: 4, setPieces: { bridge: [0.288], gate: [0.845], rotor: [0.9] },
+    desc: 'Ein schiefes Atoll: über das Riff in die Lagune, durch die Tiefseeröhre mit Glaskuppel um die Laguneninsel, eine Kehre auf dem Wasser, Weitsprung über die Brandung am Osthaken, Abwurf von der Riffkante, dann außen herum – Landzunge, Kap und Bucht – und zweimal über die eigene Spur hinunter ins Ziel. Dazu Riffsteg, Riffkanal und Lagunenröhre als Nebenstrecken.',
+    pts: [[0,7.05,33.3,34],[1.48,7.05,33.3,32],[2.96,6.87,33.3,28],[4.26,6.18,30,26],[5.31,5.31,21.7,26],[6.53,5.22,12.5,26],[7.57,5.6,8.6,26],[8.61,5.97,4.7,26],[9.66,6.35,0.8,26],[10.88,6.18,0,26],[12.01,5.48,0,26],[12.96,4.52,0,26],[14.27,4,0,26],[15.57,4.44,0,26],[16.27,5.31,0,26],[16.44,6.44,0,26],[16.44,7.7,0,26],[16.44,8.96,0,26],[16.09,10.09,0,34],[15.05,10.61,-0.8,44],[13.66,10.7,-1.7,44],[12.18,10.7,-1.7,44],[11.22,11.28,-1.7,44],[11.28,12.4,-1.7,44],[12.26,12.87,-0.8,40],[13.4,12.88,0,30],[14.53,12.88,0.8,26],[15.75,12.79,0.8,26],[16.96,12.7,0.8,26],[18.1,12.35,1.7,26],[19.23,11.92,2.5,26],[20.45,11.57,3.3,26],[21.58,11.74,4.2,26],[22.36,12.53,4.2,26],[22.62,13.66,4.2,26],[22.62,14.79,4.2,26],[22.62,15.92,4.2,26],[22.62,17.05,4.2,26],[22.53,18.36,4.2,26],[21.32,18.7,4.2,26],[20.1,18.75,4.2,26],[18.79,18.44,4.2,26],[17.72,18.24,4.2,26],[16.65,18.04,4.2,26],[15.57,17.84,4.2,26],[14.4,17.66,4.2,26],[13.31,17.88,4.2,26],[12.27,18.4,4.2,26],[11.31,18.89,3.9,26],[10.35,19.39,3.6,26],[9.4,19.88,3.3,26],[8.27,20.58,2.5,36],[7.05,20.79,-1.7,44],[5.92,20.45,-1.7,44],[5.05,19.66,-1.7,44],[4.48,18.62,-1.7,44],[4.18,17.4,1.7,36],[4.7,16.27,3.3,26],[5.39,15.14,4.2,26],[6,14.09,5,26],[5.05,13.22,5.8,26],[4.61,12.09,6.7,26],[4.65,10.92,7.5,26],[4.7,9.74,8.3,26],[4,8.7,9.2,26],[3.57,7.48,10,26],[3.74,6.22,10,26],[4.44,5.05,10.4,26],[5.39,3.74,10.8,26],[6.15,2.99,11.4,26],[6.9,2.23,11.9,26],[7.66,1.48,12.5,26],[8.7,0.52,18.3,26],[10.01,0,25.8,26],[11.22,0.7,32.5,26],[11.88,1.7,36.7,26],[12.7,2.44,38.3,26],[13.83,1.83,37.5,26],[14.7,0.87,34.2,26],[15.83,0.17,29.2,26],[17.05,0,24.2,26],[18.01,0.78,19.2,26],[18.79,1.57,16.7,26],[19.49,2.44,15,26],[19.75,3.61,15.4,26],[20.01,4.79,15.8,26],[20.45,5.92,17.5,26],[20.97,7.05,20,26],[20.01,7.92,22.5,26],[19.05,8.79,25,26],[19.14,10.09,28.3,26],[19.92,11.48,31.7,26],[20.79,12.62,31.7,26],[21.4,13.83,31.7,26],[21.23,15.14,31.7,26],[20.53,16.18,31.7,26],[20.27,17.49,31.7,26],[20.53,18.88,31.7,26],[20.45,20.1,27.5,26],[19.66,21.05,21.7,26],[18.27,21.62,15.8,26],[17.2,21.66,15.6,26],[16.12,21.71,15.3,26],[15.05,21.75,15,30],[13.83,21.75,15,34]],
+    canyons: [[0.04, 0.058], [0.55, 0.578], [0.68, 0.712], [0.815, 0.85]],
+    ramps: [{ at: 0.2606, len: 36, h: 3, gap: 70 }, { at: 0.334, len: 56, h: 6, gap: 114 }, { at: 0.957, len: 36, h: 3, gap: 75 }],
+    drops: [{ at: 0.4035, h: 13, rise: 200 }],
+    level: [[0.03, 0.985]],
+    seaTube: { at: 0.1135, len: 1300, dome: 38 },
     shortcuts: [],
-    obstacles: [[0.025, 0.065, 5], [0.66, 0.73, 6], [0.89, 0.925, 5]],
+    obstacles: [[0.425, 0.445, 5], [0.596, 0.612, 3], [0.812, 0.832, 4], [0.945, 0.963, 4]],
     arches: 8,
     alts: [
-      { kind: 'gorge', hw: 13, pts: [[-0.47,11.419,0],[-0.48,10.48,6],[-0.44,9.24,6],[-0.3,8.01,6],[-0.11,6.79,6],[0.09,5.57,5.5],[0.29,4.35,5.5],[0.47,3.12,5.5],[0.63,1.9,5.5],[0.74,0.66,5.5],[0.75,-0.57,5.5],[0.55,-1.79,5.5],[0.053,-2.57,0]] },
-      { kind: 'tube', hw: 13, pts: [[0,-4.721,0],[0.56,-5.46,0],[1.46,-6.3,-0.5],[2.17,-7.29,-0.5],[2.68,-8.41,-1],[3.21,-9.51,-1],[4,-10.44,-1],[5.07,-11.03,-1.5],[6.24,-11.39,-1.5],[7.41,-11.78,-2],[8.5,-12.33,-2],[9.63,-12.79,-2.5],[10.571,-12.865,0]] },
+      { kind: 'deck', hw: 13, pts: [[7.934,5.729,0],[8.653,6.683,9],[9.918,7.221,11],[11.266,7.482,13],[12.615,7.264,14],[13.833,6.742,13],[14.877,6.482,10],[15.789,6.826,5],[16.443,7.826,0]] },
+      { kind: 'gorge', hw: 13, pts: [[10.975,19.066,0],[9.787,18.943,5],[8.613,18.618,5.2],[7.612,17.922,5.5],[6.96,16.878,5.8],[7.308,15.704,6.1],[8.091,15.138,6.4],[8.744,14.477,6.7],[8.987,13.546,7],[8.439,12.763,7.2],[7.673,12.632,7.4],[6.612,12.659,7.6],[5.275,11.824,8],[4.659,10.801,0]] },
+      { kind: 'tube', hw: 13, pts: [[6.412,2.723,0],[7.581,2.479,0],[8.874,2.871,0],[10.179,2.393,0],[11.484,2.784,0],[12.789,3.567,0],[14.094,3.132,0],[15.399,2.48,0],[16.704,2.218,0],[17.922,2.393,0],[18.92,2.894,0],[19.775,3.728,0]] },
     ],
   },
   {

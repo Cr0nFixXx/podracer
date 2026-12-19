@@ -940,6 +940,40 @@ export function buildTrack(def: TrackDef): TrackData {
     if (def.theme === 'aquilaris') {
       seaY = seaY0 ?? samples.reduce((a, q) => a + q.y, 0) / N - 24;
       const target = seaY - (SEA_ROOF + 3.2);
+      // 2026-12-19 – `TrackDef.seaTube`: ONE long sea tube where the designer wants it (the deep-sea tube under the lagoon of the
+      // Hufeisenriff-Sprint), placed before the short ones: its middle within 2 % of the lap around `at`, then 6 %. It dives on
+      // ramps of SEA_LONG_EASE m per metre of depth (17 % at their steepest; the short tubes: 7.6 m, 20 %). With a dome the WHOLE
+      // tube lies as deep as the dome needs (its roof 3.2 m under the sea) – no second dip inside the tube; the roof rises to the
+      // dome over DOME_EASE samples, the road widens by the share DOME_WIDE with it (as in a cave chamber: drivable width = visible width).
+      if (def.seaTube) {
+        const SEA_LONG_EASE = 9, DOME_HALF = 35, DOME_EASE = 45, DOME_WIDE = 0.22;
+        const st = def.seaTube, LEN = Math.round(st.len / DS), domeH = Math.max(SEA_ROOF, st.dome ?? SEA_ROOF), deep = seaY - (domeH + 3.2), want = Math.floor(st.at * N) - (LEN >> 1);
+        let hit: { i: number; depth: number; ease: number } | undefined, why = 'no free stretch of plain road';
+        search: for (const near of [0.02, 0.06]) for (let d = 0; d <= near * N; d += 4) for (const sg of d ? [1, -1] : [1]) {
+          const i0 = want + sg * d;
+          if (!clearRun(i0, LEN, 12) || !awayFromGrid(i0, LEN) || rampBefore(i0, 260) || clash(i0, LEN, 110)) continue;
+          if (W(i0 + 4).y < seaY + 2.0 || W(i0 + LEN - 4).y < seaY + 2.0) { why = 'a portal would stand in the sea'; continue; }
+          // (the depth is counted from the highest road between the two ramps – the road under a ramp may stand higher, a tube
+          // often begins on the descent to the water: highest road of the whole run → ramps e0 → highest road between them → ramps
+          // e1 ≤ e0 → highest road between THOSE, a longer stretch → the ramps that are built, ≥ e1: the road between them lies
+          // inside the stretch that was measured)
+          const topOf = (e: number) => { let t = -1e9; for (let k = e; k <= LEN - e; k += 2) t = Math.max(t, W(i0 + k).y); return t; };
+          const easeOf = (t: number) => Math.min(LEN >> 1, Math.ceil(SEA_LONG_EASE * (t - deep) / DS));
+          const top = topOf(easeOf(topOf(easeOf(topOf(0))))), depth = top - deep, ease = easeOf(top);
+          if (2 * ease > LEN - 2 * (DOME_HALF + DOME_EASE) - 20) { why = `the road lies ${(top - seaY).toFixed(0)} m above the sea – its two ramps alone would be ${2 * ease * DS} m long`; continue; }
+          hit = { i: i0, depth, ease }; break search;
+        }
+        if (hit) {
+          tunTaken.push({ i: hit.i, len: LEN });
+          dip(hit.i, LEN, hit.depth, hit.ease);
+          roofRun(hit.i + 3, LEN - 6, SEA_ROOF, 2);
+          if (domeH > SEA_ROOF) for (let k = -(DOME_HALF + DOME_EASE); k <= DOME_HALF + DOME_EASE; k++) {
+            const q = W(hit.i + (LEN >> 1) + k), t = Math.abs(k) <= DOME_HALF ? 1 : 0.5 + 0.5 * Math.cos(Math.PI * (Math.abs(k) - DOME_HALF) / DOME_EASE);
+            q.roof = SEA_ROOF + (domeH - SEA_ROOF) * t; q.hw *= 1 + DOME_WIDE * t;
+          }
+          for (let k = 0; k <= LEN; k++) { const q = W(hit.i + k); q.hL = 0; q.hR = 0; q.canyon = false; q.wallL = q.wallR = q.hw - RAIL_INSET; }
+        } else console.warn(`[track ${def.id}] long sea tube left out: ${why} (${st.len} m wanted around ${st.at} of the lap)`);
+      }
       const cands: { i: number; len: number; depth: number; ease: number; flat: number }[] = [];
       for (const FLAT of [155, 105]) for (let f0 = 90; f0 < N - FLAT - 220; f0 += 8) {
         let top = -1e9; for (let k = 0; k <= FLAT; k += 2) top = Math.max(top, W(f0 + k).y);

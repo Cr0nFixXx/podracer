@@ -19,7 +19,7 @@ import { softSkin } from '../../src/game/softSkin';
 import { pilotMotion } from '../../src/game/pilotMotion';
 import { FlapServos, RotorClock, shaftAdvance, spinnerMap, servoTarget, SPINNER_LOOKS } from '../../src/game/rotor';
 import { seatCamera } from '../../src/game/playerView';
-import { DIFFICULTIES, PILOTS, PODS, STAT_KEYS, THEMES, TRACKS, type PodDef, type StatKey } from '../../src/game/data';
+import { DIFFICULTIES, PILOTS, PODS, STAT_KEYS, THEMES, TRACKS, type PodDef, type StatKey, type TrackDef } from '../../src/game/data';
 import { makeTerrainField, terrainLeafMaker } from '../../src/game/terrain';
 import { detailKindForTheme, detailNormalTexture, surfaceTileKey } from '../../src/game/textures';
 import { isSurfaceTile } from '../../src/game/texStore';
@@ -4442,7 +4442,52 @@ test('tunnels: a long tunnel with a wanted place (TrackDef.tunnels.at – the la
   }
 });
 
-test('level: in a range of TrackDef.level the main road keeps the height of its control points – the hills of the builder are off (the heights there span 3 m less than without the entry, and no 40 m of it are steeper than 8 % away from a crossing, a ramp and an Abwurf); 300 samples outside the ranges the road is the same', () => {
+// 2026-12-19 – TrackDef.seaTube: ONE long sea tube of the main road where the designer wants it, with a glass dome in its middle (the
+// deep-sea tube under the lagoon of the Hufeisenriff-Sprint). The builder's own sea tubes are 300–900 m long, stand where the road is
+// lowest and dive on ramps of 20 %.
+test('sea tube: a long sea tube with a wanted place (TrackDef.seaTube { at, len, dome }) is built there – its middle within 2 % of the lap, as long as wanted, where no tube of that length stands without the entry; its roof is 26 m, in the middle a dome of the wanted height on a road 1.15 × as wide; the middle third of the tube and the whole dome lie 3 m and more under the sea, both portals 2 m and more above it; no 40 m of it are steeper than 18 %; where it does not fit it is left out with a warning and the track is built as without the entry; every track with the entry has its tube within 6 % of the lap', () => {
+  const seaRuns = (T: Sample[]) => { const out: [number, number][] = []; for (let i = 0; i < T.length; i++) { if (!(T[i].roof > 0 && T[i].tun === 2)) continue; let e = i; while (e + 1 < T.length && T[e + 1].roof > 0 && T[e + 1].tun === 2) e++; out.push([i, e]); i = e; } return out; };
+  const check = (what: string, T: Sample[], seaY: number, st: { at: number; len: number; dome?: number }, near: number) => {
+    const N = T.length, runs = seaRuns(T), hit = runs.find(([a, b]) => idxGap(N, (a + b) / 2, st.at * N) <= near * N && (b - a) * DS >= st.len - 30);
+    ok(!!hit, `${what}: no sea tube of ${st.len} m around ${st.at} of the lap (sea tubes: ${runs.map(([a, b]) => `${a}–${b}`).join(', ') || 'none'})`);
+    if (!hit) return;
+    const [a, b] = hit, len = b - a, mid = (a + b) >> 1, dome = st.dome ?? 26;
+    ok(len * DS <= st.len, `${what}: the sea tube ${a}–${b} is ${len * DS} m long, wanted ${st.len} m`);
+    ok(T[a].y >= seaY + 2 && T[b].y >= seaY + 2, `${what}: a portal of the sea tube stands ${(Math.min(T[a].y, T[b].y) - seaY).toFixed(1)} m above the sea (2 m and more)`);
+    let top = 0, topAt = -1, steep = 0, shallow = 1e9;
+    for (let i = a; i <= b; i++) {
+      if (T[i].roof > top + 1e-6) { top = T[i].roof; topAt = i; }
+      if (i + 20 <= b) steep = Math.max(steep, Math.abs(T[i + 20].y - T[i].y) / 40);
+      if (Math.abs(i - mid) <= len / 6 || T[i].roof > 26.01) shallow = Math.min(shallow, seaY - (T[i].y + T[i].roof));
+    }
+    ok(Math.abs(top - dome) < 0.01, `${what}: the highest roof of the sea tube is ${top.toFixed(1)} m, wanted a dome of ${dome} m`);
+    ok(Math.abs(topAt - mid) <= 60, `${what}: the dome stands ${Math.abs(topAt - mid) * DS} m from the middle of the tube`);
+    ok(T[a + 30].roof === 26 && T[b - 30].roof === 26 && T[a + (len >> 2)].roof === 26 && T[b - (len >> 2)].roof === 26, `${what}: the roof outside the dome is ${T[a + 30].roof} / ${T[a + (len >> 2)].roof} / ${T[b - (len >> 2)].roof} / ${T[b - 30].roof} m (26 m)`);
+    ok(shallow >= 3, `${what}: the middle third of the sea tube or its dome comes within ${shallow.toFixed(1)} m of the sea surface (3 m and more of water above the roof)`);
+    ok(steep <= 0.18, `${what}: 40 m of the sea tube are ${(steep * 100).toFixed(1)} % steep (18 % at most)`);
+    const beside = Math.min(T[mid - 90].hw, T[mid + 90].hw); // (180 m before and behind the middle: outside the dome)
+    if (dome > 26) ok(T[mid].hw >= beside * 1.15, `${what}: the road under the dome is ${T[mid].hw.toFixed(1)} m wide (half), 180 m beside it ${beside.toFixed(1)} m – wanted 1.15 × as wide`);
+    if (process.env.DEBUG) console.log(`   ${what.padEnd(13)} sea tube ${a}–${b} (${len * DS} m) · dome ${top.toFixed(0)} m at ${topAt} · ${shallow.toFixed(1)} m of water above · steepest ${(steep * 100).toFixed(1)} % · half width ${beside.toFixed(1)} → ${T[mid].hw.toFixed(1)} m`);
+  };
+  // (a test sprint over the sea: 6.4 km in a flat S, high at both ends, 1.9 km of low road in the middle)
+  const pts = [...Array(34)].map((_, i) => [i * 1.5, 3 * Math.sin(i * 0.25), i < 9 || i > 24 ? 30 : i === 9 || i === 24 ? 20 : i === 10 || i === 23 ? 10 : i === 11 || i === 22 ? 4 : 2, 26] as [number, number, number, number]);
+  const def: TrackDef = { ...TRACKS.find(t => t.id === 'aquilaris')!, id: 'seatube-test', type: 'sprint', pts, canyons: [], ramps: [], shortcuts: [], obstacles: [], arches: 0, setPieces: {}, alts: undefined, drops: undefined, cave: undefined, tunnels: undefined, open: undefined, seaTube: undefined, level: [[0.04, 0.96]] };
+  const quiet = console.warn, warned: string[] = [];
+  console.warn = () => {}; const plain = buildTrack(def); console.warn = quiet;
+  const WANT = { at: 0.5, len: 1200, dome: 38 }, N = plain.main.samples.length;
+  ok(plain.seaY !== undefined, 'the test sprint has no sea');
+  ok(seaRuns(plain.main.samples).every(([a, b]) => (b - a) * DS < 1000), `the test sprint has a sea tube of 1000 m and more without the entry (${seaRuns(plain.main.samples).map(([a, b]) => `${a}–${b}`).join(', ')})`);
+  console.warn = () => {}; const long = buildTrack({ ...def, seaTube: WANT }); console.warn = quiet;
+  eq(long.main.samples.length, N, 'samples of the test sprint with the entry –');
+  check('test sprint', long.main.samples, long.seaY!, WANT, 0.02);
+  // (on the high road at the start a tube of 500 m does not fit: its ramps alone would be longer)
+  console.warn = (m: unknown) => { warned.push(String(m)); }; const none = buildTrack({ ...def, seaTube: { at: 0.14, len: 500, dome: 38 } }); console.warn = quiet;
+  ok(warned.some(m => m.includes('long sea tube left out')), `no warning for a long sea tube that does not fit (warnings: ${warned.join(' | ') || 'none'})`);
+  eq(seaRuns(none.main.samples).map(([a, b]) => `${a}–${b}`).join(), seaRuns(plain.main.samples).map(([a, b]) => `${a}–${b}`).join(), 'sea tubes of the test sprint where the long one does not fit –');
+  for (const d of TRACKS.filter(t => t.seaTube)) { const td = trackOf(d.id); check(d.id, td.main.samples, td.seaY!, d.seaTube!, 0.06); }
+});
+
+test('level: in a range of TrackDef.level the main road keeps the height of its control points – the hills of the builder are off (the heights there span 3 m less than without the entry, and no 40 m of it are steeper than 8 % away from a crossing, a ramp, an Abwurf and a sea tube – a sea tube dives by itself and counts for neither); 300 samples outside the ranges the road is the same', () => {
   let n = 0;
   for (const def of TRACKS.filter(t => t.level?.length)) {
     const td = trackOf(def.id), S = td.main.samples, N = S.length, quiet = console.warn; console.warn = () => {};
@@ -4452,10 +4497,12 @@ test('level: in a range of TrackDef.level the main road keeps the height of its 
     for (const [a, b] of def.level!) { const ia = Math.floor(a * N), ib = Math.floor(b * N); for (let i = ia - 300; i <= ib + 300; i++) { const k = ((i % N) + N) % N; nearby[k] = 1; if (i >= ia && i <= ib) inside[k] = 1; } }
     for (const [a, b] of def.level!) {
       n++; const ia = Math.floor(a * N), ib = Math.floor(b * N), what = `${def.id} level ${ia}–${ib}:`;
-      const span = (T: Sample[]) => { let lo = 1e9, hi = -1e9; for (let i = ia; i <= ib; i++) { lo = Math.min(lo, T[i].y); hi = Math.max(hi, T[i].y); } return hi - lo; };
+      // (2026-12-19: a sea tube dives 30–50 m under the sea on ramps of 17–20 %, with and without the entry – its samples count for neither number)
+      const dived = (i: number) => (S[i].roof > 0 && S[i].tun === 2) || (plain[i].roof > 0 && plain[i].tun === 2);
+      const span = (T: Sample[]) => { let lo = 1e9, hi = -1e9; for (let i = ia; i <= ib; i++) { if (dived(i)) continue; lo = Math.min(lo, T[i].y); hi = Math.max(hi, T[i].y); } return hi - lo; };
       ok(span(S) <= span(plain) - 3, `${what} the heights span ${span(S).toFixed(1)} m, without the entry ${span(plain).toFixed(1)} m`);
       // (40 m windows in the middle of the range, away from what has a height of its own)
-      const own = (i: number) => { for (let d = -140; d <= 140; d += 4) { const q = S[((i + d) % N + N) % N]; if (q.bridge || q.underpass || q.ramp > 0 || q.gap || q.drop || q.land) return true; } return false; };
+      const own = (i: number) => { for (let d = -140; d <= 140; d += 4) { const q = S[((i + d) % N + N) % N]; if (q.bridge || q.underpass || q.ramp > 0 || q.gap || q.drop || q.land || (q.roof > 0 && q.tun === 2)) return true; } return false; };
       let worst = 0, at = -1; for (let i = ia + 100; i + 20 <= ib - 100; i++) { if (own(i)) continue; const g = Math.abs(S[i + 20].y - S[i].y) / 40; if (g > worst) { worst = g; at = i; } }
       ok(worst <= 0.08, `${what} ${(worst * 100).toFixed(1)} % over 40 m at sample ${at}`);
       if (process.env.DEBUG) console.log(`   ${def.id.padEnd(11)} level ${ia}–${ib}: heights span ${span(S).toFixed(1)} m (without the entry ${span(plain).toFixed(1)} m) · steepest 40 m ${(worst * 100).toFixed(1)} %`);

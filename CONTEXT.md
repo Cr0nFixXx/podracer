@@ -102,7 +102,7 @@ A side tube that leaves a cave and joins it again further on.
 _Avoid_: Nebenstrecke, Seitenstollen
 
 **Weitsprung**:
-A jump over a gap wider than 90 m from a long, high ramp (Kronendach-Ring and Methan-Derby: 116 m, Malastare-100-Sprint, Prismen-Ring and Kristallschlucht-Sprint: 114 m). A pod clears it at full speed; one that arrives too slow (80 m/s) hits the cliff on the far side and comes back behind the gap.
+A jump over a gap wider than 90 m from a long, high ramp (Kronendach-Ring and Methan-Derby: 116 m, Malastare-100-Sprint, Prismen-Ring, Kristallschlucht-Sprint and Hufeisenriff-Sprint: 114 m). A pod clears it at full speed; one that arrives too slow (80 m/s) hits the cliff on the far side and comes back behind the gap.
 _Avoid_: Sprung alone (that is any ramp jump), Mega-Sprung, Boost-Sprung
 
 **Abwurf**:
@@ -229,7 +229,7 @@ A glowing spore that drifts up from a big Leuchtpilz. Look only.
 _Avoid_: Funken, Glühwürmchen
 
 **Seeröhre**:
-A Nebenstrecke that dives under the sea: behind its portals it ramps down until its roof lies 3.2 m below the water, runs as a glass tube (21 m high, no walls) and comes up again before the merge. Only on a world with a sea (Aquilaris). The main road of each Aquilaris track has its own underwater tunnel as well.
+A Nebenstrecke that dives under the sea: behind its portals it ramps down until its roof lies 3.2 m below the water, runs as a glass tube (21 m high, no walls) and comes up again before the merge. Only on a world with a sea (Aquilaris). The main road of each Aquilaris track has its own underwater tunnel as well (on the Hufeisenriff-Sprint since 2026-12-19: the Tiefseeröhre).
 _Avoid_: Unterwassertunnel (that is the tube of the main road), Röhre alone (the zero-g tubes of Oovo IV and Executioner), Stollen
 
 **Seebrücke**:
@@ -237,8 +237,24 @@ The Hochbahn of the Aquilaris-Küstenlauf: it flies over the harbour bay.
 _Avoid_: Skyway, Viadukt (that is where the main road crosses itself)
 
 **Riffkanal**:
-The Seitenschlucht of the Hufeisenriff-Sprint: it cuts straight through the reef island.
+The Seitenschlucht of the Hufeisenriff-Sprint: since 2026-12-19 it crosses the base of the spit (Landzunge) in a double S (1.93 km). Until then it cut straight through the reef island of the old horseshoe.
 _Avoid_: Kanal alone, Riffschlucht
+
+**Riffsteg**:
+The Hochbahn of the Hufeisenriff-Sprint (2026-12-19): a gantry over the lagoon beside the Tiefseeröhre (1.32 km).
+_Avoid_: Seebrücke (that is the Hochbahn of the Küstenlauf), Steg alone
+
+**Lagunenröhre**:
+The Seeröhre of the Hufeisenriff-Sprint (2026-12-19): under the lagoon from the north-west into the east flank, 1.65 km under glass – the longest Seeröhre of the game.
+_Avoid_: Tiefseeröhre (that is the tube of the main road)
+
+**Tiefseeröhre**:
+The long sea tube of a main road, set with a wanted place (`TrackDef.seaTube`, 2026-12-19): on the Hufeisenriff-Sprint it runs 1.29 km round the north of the lagoon island, its floor 41 m under the sea, with a Glaskuppel in its middle. It takes the room of the two short underwater tunnels the builder places by itself.
+_Avoid_: Seeröhre (that is the Nebenstrecke), Unterwassertunnel alone (the short tubes of the main road)
+
+**Glaskuppel**:
+The glass dome in the middle of a Tiefseeröhre: the roof rises to the wanted height (38 m on the Hufeisenriff-Sprint), the whole vault is glass down to the window sill except a steel spine at the crown that carries the lamps, and the road is 22 % wider under it.
+_Avoid_: Kuppel alone, Dom (the Kristalldom is a cave)
 
 **Küstenwache-Posten**:
 The post of the coast guard on the beach beside the open main road of Aquilaris – the Rennlager of that world: white Wimpelmasten with Lichterketten, two Sonnensegel, one or two Seezeichen on their cradle, a boat with a white hull on two logs, a fire bowl, drums and crates. Nothing of it stands lower than 1.2 m above the sea.
