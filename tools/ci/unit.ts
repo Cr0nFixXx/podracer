@@ -1408,6 +1408,14 @@ test('groves: tropical palms are absent on Malastare; canopy detail preserves sm
     ok(far.attributes.position.count > 1200, 'low resolution canopy');
     for (const g of [near,far]) {
       const n = g.attributes.normal;
+      const uv = g.attributes.uv;
+      let leaves = 0, solidCrown = 0;
+      for (let i=0;i<n.count;i++) {
+        if (uv.getX(i)<0.5) continue;
+        if (uv.getY(i)<0.92) leaves++;
+        else if (g.attributes.position.getY(i)>16) solidCrown++;
+      }
+      ok(leaves>n.count*0.44 && solidCrown<110, 'opaque shapes showing through tree leaves');
       for (let i=0;i<n.count;i+=17) ok(Math.abs(Math.hypot(n.getX(i),n.getY(i),n.getZ(i))-1)<0.002, 'invalid leaf normal');
       g.dispose();
     }
@@ -3933,13 +3941,14 @@ test('landing: a normal landing costs nothing – 30 m/s (a ramp jump) and 36 m/
 });
 
 // Shared air routes replace the old single-craft orbits and sail barges.
-test('flyers: reduced active traffic, no sails, local models and a hard cap on long tracks', () => {
+test('flyers: busy freight hubs, sparse outpost traffic, no sails and bounded lane counts', () => {
   for (const scale of [0.4, 1, 1.92, 2.6, 4.16]) { // detail × track length, as `place()` scaled the airships
     const before = Math.floor(FLYERS_BEFORE * scale);
     for (const id of ['desert', 'mesa', 'aquilaris']) {
       const pl = flyerPlan(id, true, scale), sum = Object.values(pl).reduce((a, b) => a + b, 0);
       eq(sum, flyerTotal(scale), 'allocation');
-      ok(sum <= 24 && sum <= Math.floor(before*0.44), 'busy sky');
+      eq(sum, Math.min(42, Math.floor(before*0.72)), 'trade route density');
+      if (scale >= 1.92) ok(pl.freighter+pl.transport+pl.cloudCar>=30,'not enough actual vehicles');
       ok(!('barge' in pl), 'flying sail barge');
       if (id === 'aquilaris') { ok(pl.cloudCar > 0 && pl.transport > 0 && pl.holo > 0, `${id}: ${JSON.stringify(pl)}`); eq([pl.freighter, pl.box], [0, 0], `${id} has no desert craft:`); }
       else { ok(pl.freighter > 0 && pl.box > 0 && pl.holo > 0, `${id}: ${JSON.stringify(pl)}`); eq([pl.cloudCar, pl.transport], [0, 0], `${id} has no Aquilaris craft:`); ok(pl.box <= 8, `${id}: ${pl.box} spectator boxes round the start – at most 8`); }
@@ -3947,7 +3956,8 @@ test('flyers: reduced active traffic, no sails, local models and a hard cap on l
     }
     for (const id of Object.keys(THEMES)) if (!['desert', 'mesa', 'aquilaris'].includes(id)) {
       const pl = flyerPlan(id, false, scale);
-      ok(pl.holo >= 2 && pl.holo <= 10, `${id} at scale ${scale}: ${pl.holo} holo boards`); eq(Object.values(pl).reduce((a, b) => a + b, 0), pl.holo, `${id}: only holo boards:`);
+      ok(pl.holo >= 2 && pl.holo <= 10, `${id} at scale ${scale}: ${pl.holo} holo boards`);
+      ok(pl.freighter+pl.transport>=4 && pl.freighter+pl.transport<=14 && !pl.box && !pl.cloudCar, `${id}: shuttle budget`);
     }
   }
   for (const id of ['desert', 'mesa', 'aquilaris']) ok(THEMES[id].decor.includes('flyers' as never) && !THEMES[id].decor.includes('balloons' as never), `${id}: decor ${THEMES[id].decor.join(', ')}`);
@@ -3999,13 +4009,13 @@ test('flyers: holo boards hover beside open road on every world, spectator boxes
           ok(c.speed>=4 && c.speed<=40 && c.route.half>500, `${tr.id}: route speed/length`);
         }
       }
-      if (theme.decor.includes('flyers' as never)) {
+      {
         const vehicles = craft.flatMap(k=>sp.craft[k] ?? []);
         const levels = new Set(vehicles.map(c=>c.y));
         ok(levels.size >= 2 && levels.size <= 4, `${tr.id}: flight levels`);
       }
       if (theme.decor.includes('flyers' as never)) ok(craft.reduce((n, k) => n + (sp.craft[k]?.length ?? 0), 0) > 0, `${tr.id}: no craft in the sky`);
-      else eq(craft.reduce((n, k) => n + (sp.craft[k]?.length ?? 0), 0), 0, `${tr.id}: craft in a sky that had no airships:`);
+      else ok(craft.reduce((n, k) => n + (sp.craft[k]?.length ?? 0), 0) >= 4, `${tr.id}: missing shuttle routes`);
     }
     // the same track gives the same sky
     eq(JSON.stringify(flyerSpots(td, theme, () => -1e4, 1, 9173 + N, [])), JSON.stringify(flyerSpots(td, theme, () => -1e4, 1, 9173 + N, [])), `${tr.id}: two builds differ:`);

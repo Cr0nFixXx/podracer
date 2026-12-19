@@ -11,9 +11,9 @@ const UP = new THREE.Vector3(0, 1, 0), FWD = new THREE.Vector3(0, 0, 1);
 export type CraftKind = 'freighter' | 'cloudCar' | 'transport';
 const CRAFT_KINDS: CraftKind[] = ['freighter', 'cloudCar', 'transport'];
 const CRAFT: Record<CraftKind, { speed: number; size: [number, number]; bank: number; glow: string; tints: string[] }> = {
-  freighter: { speed: 21, size: [0.88,1.09], bank: 0.13, glow: '#58b4ff', tints: ['#ffffff','#ede3ce','#e3eafa'] },
-  cloudCar: { speed: 32, size: [1.39,1.84], bank: 0.24, glow: '#ffb868', tints: ['#ffffff','#ffd7c6','#fff4e4'] },
-  transport: { speed: 12, size: [0.54,0.69], bank: 0.055, glow: '#58b4ff', tints: ['#eaeef2','#d9dcde'] },
+  freighter: { speed: 23, size: [1.05,1.27], bank: 0.13, glow: '#58b4ff', tints: ['#ffffff','#ede3ce','#e3eafa'] },
+  cloudCar: { speed: 32, size: [1.64,2.14], bank: 0.24, glow: '#ffb868', tints: ['#ffffff','#ffd7c6','#fff4e4'] },
+  transport: { speed: 16, size: [0.68,0.88], bank: 0.055, glow: '#58b4ff', tints: ['#eaeef2','#d9dcde'] },
 };
 /** Size of a holo board in the world: the picture of the model (10 × 5.6 m) times this. The roads are 70–110 m wide and a board
  *  stands beyond the edge – at 16 m width it was a speck from the middle of the road. · Size of a spectator box. */
@@ -54,7 +54,7 @@ export function flyerSpots(td: TrackData, theme: ThemeDef, heightAt: (x: number,
   for (const kind of CRAFT_KINDS) {
     const n = plan[kind]; if (!n) continue;
     const P = CRAFT[kind], list: CraftPath[] = out.craft[kind] = [];
-    const routes = Math.min(n, kind === 'freighter' ? 3 : kind === 'cloudCar' ? 2 : 1);
+    const routes = Math.min(n, plan.cloudCar ? 2 : n >= 16 ? 4 : n >= 9 ? 3 : 2);
     for (let j=0; j<routes; j++) {
       const route = airRoute(td,lanes.length,heightAt,tall);
       // Check the levels in ascending order: terrain can lift a low depot

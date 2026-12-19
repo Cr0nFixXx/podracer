@@ -47,20 +47,21 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2D
+**Step:** 3A
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
 
-Verify stronger compact jets, fine metallic streaks and finite-axis heat refraction.
+Replace tree and shrub balls with leaf fans and repopulate fixed trade lanes on every world.
 
 ### NEXT STEP
 
-3A: Refine foliage silhouettes and restore visible multi-level traffic
+Run canopy and aircraft tests, TypeScript, and a rainforest race view
 
 ### LAST CHANGES
 
 #### FILES
 
+- 3A: `src/game/decorGeo.ts`, `src/game/flightLanes.ts`, `src/game/flyerGeo.ts`, `src/game/flyers.ts`, `src/game/foliage.ts`, `src/game/groundCover.ts`, `src/game/landmarks.ts`, `tools/ci/unit.ts`: Replace tree and shrub balls with leaf fans and repopulate fixed trade lanes on every world.
 - 2D: `src/game/Game.ts`, `src/game/post.ts`, `src/game/podMaterials.ts`, `src/game/particles.ts`, `tools/ci/unit.ts`: Brighten layered thrust cells and refract heat along projected exhaust axes.
 - 2C: `src/game/softBody.ts`, `src/game/softSkin.ts`, `src/game/wreckage.ts`, `src/game/Game.ts`, `src/game/podModel.ts`, `tools/ci/unit.ts`: Simulate torsional crush hoops and detach actual dented panels onto the racing surface.
 - 2B: `src/game/podAssembly.ts`, `src/game/podHulls.json`: Clear the Magma tunnel with a measured Ironclad tandem offset.
@@ -83,6 +84,7 @@ Verify stronger compact jets, fine metallic streaks and finite-axis heat refract
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-19 03:29 | 3A | `THIS` | Run canopy and aircraft tests, TypeScript, and a rainforest race view | PENDING | Awaiting post-push checks. |
 | 2026-12-19 03:22 | 2D | `c214730e72479c17bffe9081b5665b820bfdbfc6` | Test afterburner and exhaust, compile shaders and compare boost in both backends | PASS | Two afterburner and two exhaust tests, TypeScript, harness, WebGL2 Boonta and WebGPU Magma night with two shadow cascades passed. Four active, bounded haze axes measured on Quadra. No global bloom increase. |
 | 2026-12-19 03:18 | 2C | `ff1286a522f6efa8341c44f63e69110e7e0e63db` | Run structure and parts regressions, TypeScript, and a fresh harness build | PASS | Seven structure and eleven part tests, types, harness and WebGL2 passed. Eight Aurora fragments launched and remained on Boonta after 10 seconds. Cap 96; debris on liquid or in voids is not kept. |
 | 2026-12-19 03:06 | 2B | `e0d87db64224f1b4f961746e980dde74b6af38c2` | Run the full upright tunnel sweep, servo checks and pod audit | PASS | All 391424 tunnel poses, three servo tests and all 22 model audits passed. Only the measured Ironclad hull changed; no collision tolerance edits. |
@@ -103,7 +105,8 @@ Verify stronger compact jets, fine metallic streaks and finite-axis heat refract
 
 ## COMMITS
 
-- **`THIS`:** 2D receipt: Verify stronger compact jets, fine metallic streaks and finite-axis heat refraction
+- **`THIS`:** 3A: Replace tree and shrub balls with leaf fans and repopulate fixed trade lanes on every world
+- **`892d2f0`:** 2D receipt: Verify stronger compact jets, fine metallic streaks and finite-axis heat refraction
 - **`c214730`:** 2D: Brighten layered thrust cells and refract heat along projected exhaust axes
 - **`15fbdd4`:** 2C receipt: Retain sheared real components and deform 432 structural nodes per chassis
 - **`ff1286a`:** 2C: Simulate torsional crush hoops and detach actual dented panels onto the racing surface

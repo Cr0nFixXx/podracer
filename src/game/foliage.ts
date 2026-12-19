@@ -7,7 +7,7 @@ import { photoImage } from './photoTex';
 /** Atlas layout (1024 × 512), also used by decorGeo.jungleTreeGeometry:
  *   u 0 … 0.5            bark (tileable photo; procedural streaks as fallback)
  *   u 0.5 … 1, v < 0.92  four leaf-sprig tiles (2 × 2) with alpha
- *   u 0.5 … 1, v > 0.92  white opaque strip for untextured parts (canopy core)                      */
+ *   u 0.5 … 1, v > 0.92  opaque strip for vines and solid palm blades */
 export const LEAF_TILE = (q: number): [number, number, number, number] => { // [u0, v0, u1, v1] of sprig tile q (0..3)
   const x0 = 512 + (q % 2) * 256 + 3, y0 = 40 + Math.floor(q / 2) * 236 + 3;
   return [x0 / 1024, 1 - (y0 + 230) / 512, (x0 + 250) / 1024, 1 - y0 / 512];
@@ -39,7 +39,7 @@ export function treeMaterial(disp: { dispose: () => void }[]) {
   for (let q = 0; q < 4; q++) {
     const x0 = 512 + (q % 2) * 256, y0 = 40 + Math.floor(q / 2) * 236;
     for (const ctx of [x, ax]) { ctx.save(); ctx.beginPath(); ctx.rect(x0 + 3, y0 + 3, 250, 230); ctx.clip(); }
-    for (let s = 0; s < 13; s++) { // sprigs: a twig with alternating leaves
+    for (let s = 0; s < 19; s++) { // sprigs: a twig with alternating leaves
       const ox = x0 + 40 + r() * 176, oy = y0 + 40 + r() * 156, dir = r() * Math.PI * 2, n = 6 + Math.floor(r() * 5), step = 13 + r() * 6, hue = 82 + r() * 44, lig = 20 + r() * 20;
       x.strokeStyle = '#3a2c18'; x.lineWidth = 2; x.beginPath(); x.moveTo(ox, oy); x.lineTo(ox + Math.cos(dir) * step * n * 0.5, oy + Math.sin(dir) * step * n * 0.5); x.stroke();
       ax.strokeStyle = '#fff'; ax.lineWidth = 2; ax.beginPath(); ax.moveTo(ox, oy); ax.lineTo(ox + Math.cos(dir) * step * n * 0.5, oy + Math.sin(dir) * step * n * 0.5); ax.stroke();

@@ -224,6 +224,7 @@ export function addLandmarks(td: TrackData, theme: ThemeDef, group: THREE.Group,
     giantTree: () => {
       const p = spot(260, 1100, 82); if (!p) return; const h = 132 + rng() * 62;
       M.tree.vertexColors = true;
+      M.tree.side = THREE.DoubleSide;
       put(M.tree, emergentTree(h, rng), TRS(p.x, p.y, p.z, p.yaw));
     },
     ruin: () => {

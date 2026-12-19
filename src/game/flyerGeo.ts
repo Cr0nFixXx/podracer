@@ -8,15 +8,20 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 export type FlyerKind = 'freighter' | 'box' | 'cloudCar' | 'transport' | 'holo';
 export type FlyerPlan = Record<FlyerKind, number>;
 
-/** airships a world had, before detail and track length (`place(airshipGeometry(), …, 40, …)`) · what flies there now: 20 % fewer */
-export const FLYERS_BEFORE = 40, FLYERS_SHARE = 0.42;
+/** Busy freight routes and sparse shuttle links on the other worlds. */
+export const FLYERS_BEFORE = 40, FLYERS_SHARE = 0.72;
 /** How many flyers a world gets: `scale` = graphics detail × track-length density, as `place()` scaled the airships. */
-export function flyerTotal(scale: number): number { return Math.min(24, Math.floor(Math.floor(FLYERS_BEFORE * scale) * FLYERS_SHARE)); }
-/** Who flies where. `hadAirships`: the world's decor lists 'flyers' (it had the airships) – every other world gets holo boards only. */
+export function flyerTotal(scale: number): number { return Math.min(42, Math.floor(Math.floor(FLYERS_BEFORE * scale) * FLYERS_SHARE)); }
+/** `hadAirships` selects the higher capacity of the trade hubs. */
 export function flyerPlan(themeId: string, hadAirships: boolean, scale: number): FlyerPlan {
   const pl: FlyerPlan = { freighter: 0, box: 0, cloudCar: 0, transport: 0, holo: 0 }, total = flyerTotal(scale);
-  pl.holo = Math.max(2, Math.min(10, Math.round(total * 0.18)));
-  if (!hadAirships) return pl;
+  pl.holo = Math.max(2, Math.min(6, Math.round(total * 0.13)));
+  if (!hadAirships) {
+    const local = Math.max(4, Math.min(14, Math.round(5.2*scale)));
+    if (themeId === 'oovo' || themeId === 'lava') pl.freighter = local;
+    else pl.transport = local;
+    return pl;
+  }
   pl.holo = Math.min(pl.holo, total);
   const rest = total - pl.holo;
   if (themeId === 'aquilaris') { pl.cloudCar = Math.ceil(rest * 0.66); pl.transport = rest - pl.cloudCar; }
