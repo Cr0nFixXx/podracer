@@ -40,20 +40,21 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 1B
+**Step:** 2A
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
 
-The local rehearsal passed on the new fix SHA after failing on the previous checkpoint. This is the state-only verification receipt for 1B.
+Confirmed that application code and project configuration match the base. Validate the whole repository after adding the skill.
 
 ### NEXT STEP
 
-2A: Publish the release-check plan and verify both Vite builds and the project suite on that exact revision.
+Run `npm run build:web`, `npm run build` and `npm run check` on this verified commit, then recheck the remote SHA.
 
 ### LAST CHANGES
 
 #### FILES
 
+- **`STATE.md`** (2A): Record release scope and pending commands before testing.
 - **`.skills/arena-wa-state/scripts/checkpoint.py`** (1B fix): Check remote identity, child IDs, current step and evidence before publishing.
 - **`.skills/arena-wa-state/SKILL.md`**, **`references/operations.md`** (1B fix): Explain activation, status transitions, remote preflight and the PR body.
 - **`.skills/arena-wa-state/scripts/selftest.py`** (1B): Run the workflow in disposable Git repositories with network transports disabled.
@@ -71,6 +72,7 @@ The local rehearsal passed on the new fix SHA after failing on the previous chec
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-19 00:14 | 2A | `THIS` | `npm run build:web`, `npm run build`, `npm run check` | PENDING | Confirm both outputs, unit checks, audit, simulation, relay and unchanged SHA. |
 | 2026-12-19 00:13 | 1B | `031feca1c9d2062ba63b17ed0da30bb7db12bdad` | `python3 .skills/arena-wa-state/scripts/selftest.py` and `skills-ref validate` | PASS | All three scenarios passed including the three formerly failing inputs. Valid skill. |
 | 2026-12-19 00:10 | 1B | `a1963349c5525022418be1cfbab0ea21f7ec0297` | `python3 .skills/arena-wa-state/scripts/selftest.py` | FAIL | Guard accepted a pending row for the wrong step, duplicate IDs and a different remote. |
 | 2026-12-19 00:06 | 1A | `39c246fa1ea326149734c79925f599d87f69fd41` | `skills-ref validate` and `checkpoint.py verify` | PASS | Official validator at 83021e2, clean tree, exact remote SHA and base ancestry confirmed. |
@@ -83,7 +85,8 @@ The local rehearsal passed on the new fix SHA after failing on the previous chec
 
 ## COMMITS
 
-- **`THIS`:** 1B receipt: Confirm the isolated recovery and correction loop.
+- **`THIS`:** 2A: Pin the repository-wide validation revision.
+- **`f65ae7f`:** 1B receipt: Confirm the isolated recovery and correction loop.
 - **`031feca`:** 1B fix: Require consistent IDs, results and approved remote.
 - **`a196334`:** 1B: Add a disposable checkpoint and recovery rehearsal.
 - **`7d8b62f`:** 1A receipt: Verify the published initial skill after a session reset.
