@@ -51,7 +51,8 @@ export class WeatherFx {
   private strikeAge = 9; private nextStrike: number; private hasBolt = false; private pulses: number[] = [];
   private thunderAt = -1; private thunderVol = 0;
   private gustAge = 0; private gustDur = 3; private nextGust = 1.5;
-  private wind = new THREE.Vector3(); private col = new THREE.Color(); private glowCol = new THREE.Color(0.72, 0.85, 1.15);
+  readonly wind = new THREE.Vector3();
+  private col = new THREE.Color(); private glowCol = new THREE.Color(0.72, 0.85, 1.15);
   private fwd = new THREE.Vector3(); private right = new THREE.Vector3(); private p = new THREE.Vector3(); private v = new THREE.Vector3();
   private carry = 0;
 
@@ -207,27 +208,39 @@ export class WeatherFx {
       let e = 0; for (let i = 0; i < this.pulses.length; i += 2) { const d = s - this.pulses[i]; if (d >= 0) e = Math.max(e, this.pulses[i + 1] * Math.exp(-d * (i === this.pulses.length - 2 ? 6.2 : 18))); }
       this.flash = e < 0.01 ? 0 : e;
       if (this.bolt) { this.bolt.visible = this.hasBolt && e > 0.1; this.boltI.value = e * 8.5; }
-      if (this.thunderAt > 0 && t >= this.thunderAt) { this.thunderAt = -1; onThunder(this.thunderVol); }
     } else { this.flash = 0; if (this.bolt) this.bolt.visible = false; }
+    // Delayed thunder can arrive after the storm has cleared.
+    if (this.thunderAt > 0 && t >= this.thunderAt) { this.thunderAt = -1; onThunder(this.thunderVol); }
+    const az = this.windAz + Math.sin(t * 0.103) * 0.415 + Math.sin(t * 0.379)*0.163;
+    this.wind.set(Math.sin(az), 0, Math.cos(az));
     // ---------- gust sheets ----------
     if (fx.gust !== 'none' && fx.gustAmt > 0.03 && dt > 0) {
       this.gustAge += dt;
       if (this.gustAge > this.gustDur + this.nextGust) { this.gustAge = 0; this.gustDur = 2.4 + Math.random() * 2.8; this.nextGust = 1.5 + Math.random() * 4; }
-      const env = this.gustAge < this.gustDur ? Math.sin(Math.PI * this.gustAge / this.gustDur) : 0;
+      const env = this.gustAge < this.gustDur ? Math.sin(Math.PI * this.gustAge / this.gustDur)**2 : 0;
       this.gust = env;
-      const az = this.windAz + Math.sin(t * 0.05) * 0.5; this.wind.set(Math.sin(az), 0, Math.cos(az));
       camera.getWorldDirection(this.fwd); this.fwd.y = 0; this.fwd.normalize(); this.right.set(-this.fwd.z, 0, this.fwd.x);
-      this.carry += (0.22 + 0.78 * env) * fx.wind * fx.gustAmt * 480 * this.particles.amount * this.quality * dt;
-      const n = Math.min(18, Math.floor(this.carry)); this.carry -= Math.floor(this.carry);
+      // Dust at road level is emitted from real banks by DustFront. Keep only
+      // a few higher billows at the peak, never a permanent screen of sprites.
+      const dusty = fx.gust === 'dust';
+      const rate = dusty ? 46 * env * env : (0.22 + 0.78 * env) * 480;
+      this.carry += rate * fx.wind * fx.gustAmt * this.particles.amount * this.quality * dt;
+      const n = Math.min(12, Math.floor(this.carry)); this.carry -= Math.floor(this.carry);
       const snow = fx.gust === 'snow', alpha = snow ? 0.125 : fx.gust === 'dust' ? 0.155 : 0.085;
       for (let i = 0; i < n; i++) {
-        const f = 14 + Math.random() * 110, r = (Math.random() - 0.5) * 120;
-        this.p.copy(cam).addScaledVector(this.fwd, f).addScaledVector(this.right, r).addScaledVector(this.wind, -22);
-        this.p.y = cam.y - 3.5 + Math.random() * (snow ? 16 : 9);
-        this.v.copy(this.wind).multiplyScalar(20 + Math.random() * 22 + env * 14); this.v.y = snow ? -1.5 : 0.6;
-        this.particles.alpha.spawn(this.p, this.v, 1.3 + Math.random() * 1.1, 4.5, 10 + Math.random() * 4, this.col, this.col, alpha * (0.6 + 0.4 * env), 0.25, 0, 0.7); // (0.7: torn sheets rather than discs – particles.ts → PUFF)
+        const front = this.gustAge / this.gustDur;
+        const f = 19 + Math.random() * 94, r = (Math.random() - 0.5) * 92;
+        const low = !dusty && i%3 !== 0;
+        this.p.copy(cam).addScaledVector(this.fwd, f).addScaledVector(this.right, r).addScaledVector(this.wind, front*36-40);
+        this.p.y = cam.y - 4.6 + Math.random() * (low ? 4.2 : snow ? 17 : 12);
+        this.v.copy(this.wind).multiplyScalar(13 + Math.random()*12 + env*16);
+        this.v.y = low ? 0.35 + env*1.82 : snow ? -1.5 : 0.69;
+        this.particles.alpha.spawn(this.p, this.v, 1.3 + Math.random()*1.1, low ? 1.76 : 4.2, (low ? 7.4 : 13) + Math.random()*4, this.col, this.col, alpha*(0.54+0.46*env), 0.33, 0, 0.94);
       }
     } else this.gust = 0.2 + 0.2 * Math.sin(t * 0.4);
+    const pulse = this.gust * fx.gustAmt;
+    const speed = (1.2 + 19*fx.wind) * (1 + pulse*0.76);
+    this.particles.windStep(dt, this.wind.x*speed, this.wind.z*speed, pulse);
   }
 
   dispose() { if (this.bolt) { this.bolt.geometry.dispose(); (this.bolt.material as THREE.Material).dispose(); } }

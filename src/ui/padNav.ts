@@ -15,6 +15,14 @@ export interface NavRect { x: number; y: number; w: number; h: number }
 export interface PadSnapshot { up: boolean; down: boolean; left: boolean; right: boolean; a: boolean; b: boolean; lb: boolean; rb: boolean; start: boolean }
 type PadLike = { buttons: readonly { pressed: boolean; value?: number }[]; axes: readonly number[]; mapping?: string };
 
+/** Radial dead zone keeps the hangar motionless when a stick drifts. */
+export function orbitStick(axes: readonly number[]) {
+  const x = axes[2] || 0, y = axes[3] || 0, r = Math.hypot(x, y);
+  if (!Number.isFinite(r) || r <= 0.18) return null;
+  const speed = ((Math.min(r, 1) - 0.18) / 0.82) ** 1.4 / r;
+  return { x: x * speed, y: y * speed };
+}
+
 /** The stick counts as a direction beyond 55 % and lets go below 35 % (no flutter at the edge). */
 const STICK_ON = 0.55, STICK_OFF = 0.35;
 

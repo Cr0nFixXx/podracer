@@ -11,12 +11,27 @@ The vehicle: two or more engines, the energy binder between them, the control ca
 _Avoid_: Podracer (that is the game), ship, car
 
 **Racer**:
-One pod together with its pilot. There are 14.
+One pod together with its pilot. There are 22.
 _Avoid_: Fahrer, character, pod (when the pilot is meant too)
 
 **Cockpit**:
 The gondola the pilot sits in; it hangs on the cables behind the engines.
 _Avoid_: Kanzel (that is only the glass), capsule, cabin
+
+**Motorsattel**:
+The low load-bearing part on a turbine that houses the cable gland. The matching attachment on the cockpit is the Winde.
+
+**Boostdruck**:
+The pressure that builds after opening the boost valve and decays after closing it. It drives thrust and effects. It is not the measured engine heat.
+
+**Kurvenleittafel**:
+An amber board outside a bend. Six running chevrons follow the turn. A blue forward marker indicates a straight crossing, not a turn or a fork.
+
+**Spinner**:
+The painted centre cap on the rotor shaft. It turns with the blades; the pattern is a cosmetic option in the Lack tab.
+
+**Lenkklappe**:
+An articulated side leaf on a turbine. Steering opens the inside bank, braking both. This is separate from the nozzle petals that open under boost.
 
 **Gegner**:
 A racer flown by the AI.
@@ -53,6 +68,12 @@ _Avoid_: Trefferzone, hitbox
 **Bruchteil**:
 A part that breaks off when an engine side's health falls through a step. It stays gone until respawn.
 _Avoid_: Schadensteil, break part (in UI text)
+
+**Trümmerteil**:
+A piece of the actual deformed component after separation. It can settle on the surface and remain there on later laps. It is visual, not a collision obstacle.
+
+**Gefängnisblock**:
+The drive-through cell and transfer complex on a main Oovo IV route. Block 07 is on the circuit; Block 12 is on Henker-Sprint. It is separate from the towers and the orbital stations.
 
 **Treffermarke**:
 A burn and bare-metal mark on the hull where a hit landed.
@@ -314,6 +335,12 @@ _Avoid_: Spur, Furche (those are on solid ground), Heckwelle
 **Dünung**:
 The waves of open water that travel with the wind, whether a Racer is there or not.
 _Avoid_: Seegang, Wellengang
+
+**Gischt**:
+The spray thrown into the air beside an engine bank: a short sheet, falling drops and drifting mist. Schaum stays on the surface.
+
+**Seespiegel**:
+The extra reflection of nearby Racers and beacons on a lake. It is filtered on water and a little more on ice. Only frozen ground also softens the screen-space reflection of the scenery.
 
 **Schneefegen**:
 A thin veil of snow the wind drives over snow and ice – the Sandschleier of the ice world.

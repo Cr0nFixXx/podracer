@@ -1,0 +1,55 @@
+import * as THREE from 'three/webgpu';
+
+const fields = new Map<boolean, THREE.DataTexture>();
+
+/** A sheet of irregular refraction lenses, not one dot per screen cell.
+ * RG = signed lens slope, B = coverage, A = drop phase. Premultiplying
+ * by coverage keeps both the silhouette and phase stable through mip levels. */
+export function visorTile(moving: boolean) {
+  const cached = fields.get(moving);
+  if (cached) return cached;
+  const h = moving ? 512 : 640, w = 2*h;
+  const bytes = new Uint8Array(w*h*4);
+  for (let i=0; i<bytes.length; i+=4) bytes[i] = bytes[i+1] = 128;
+  let seed = moving ? 24537 : 71012;
+  const rand = () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296;
+
+  function stamp(x: number, y: number, r: number, tail: number) {
+    const phase = rand(), lean = rand()-0.5, skew = rand()-0.5;
+    const sy = (0.88 + rand()*0.34 + (tail ? 0.54 : 0))*r;
+    const refract = Math.min(1, r/10 + 0.24);
+    for (let j=Math.floor(y-sy-tail); j<=y+sy; j++) {
+      const v = (j-y)/sy, t = tail ? Math.min(1, Math.max(0, (y-j)/tail)) : 0;
+      const axis = x + r*(lean*Math.min(1, Math.abs(v))*0.27 + t*Math.sin(5*t+phase*6.28)*0.51);
+      for (let i=Math.floor(axis-r*1.3); i<=axis+r*1.3; i++) {
+        const u = (i-axis)/r;
+        const d = u*u*(1 + skew*v*0.62) + v*v;
+        const head = Math.max(0, Math.min(1, (1-d)*2.7));
+        const run = t > 0 ? Math.max(0, 1-t-6*u*u)*0.46 : 0;
+        const mask = Math.max(head, run);
+        if (!mask) continue;
+        const k = 4*(((j+h)%h)*w + (i+w)%w);
+        if (mask*255 <= bytes[k+2]) continue;
+        bytes[k] = 128 + Math.round(114*u*mask*refract);
+        bytes[k+1] = 128 + Math.round(112*v*head*refract);
+        bytes[k+2] = Math.round(255*mask);
+        bytes[k+3] = Math.round(255*mask*phase);
+      }
+    }
+  }
+
+  for (let i=0; i<(moving ? 87 : 695); i++) {
+    const x = rand()*w, y = rand()*h, r = moving ? 2.6+rand()*6.8 : 1.65+rand()**2.5*11.1;
+    stamp(x,y,r,moving ? 9+rand()**2*61 : 0);
+    if (r > 5) {
+      const dir = rand()*Math.PI*2, offset = r*(1.45+rand()*1.4);
+      stamp(x+offset*Math.cos(dir),y+offset*Math.sin(dir),r*(0.19+rand()*0.24),0);
+    }
+  }
+  const map = new THREE.DataTexture(bytes,w,h);
+  map.wrapS = map.wrapT = THREE.RepeatWrapping;
+  map.minFilter = THREE.LinearMipmapLinearFilter; map.magFilter = THREE.LinearFilter;
+  map.generateMipmaps = true; map.needsUpdate = true;
+  fields.set(moving,map);
+  return map;
+}

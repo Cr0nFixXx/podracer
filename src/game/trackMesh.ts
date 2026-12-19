@@ -45,7 +45,7 @@ interface Group { mat: THREE.Material; cast: boolean; items: Item[]; order?: num
  *  object (dust, flames, glass – they have order ≥ 0 and do not write depth, so ground drawn after them would paint over them).
  *  BODY = the shoulder beside a natural road, OVER = a surface that fades in on top of another one (it must come after BODY: both
  *  write depth, and a body drawn second would be rejected under the faint rim of the overlay). */
-export const GROUND_ORDER = { BODY: -3, OVER: -2 } as const;
+export const GROUND_ORDER = { BODY: -3, OVER: -2, FORK: -1 } as const;
 
 const CELL = 580;
 const MAX_VERTS = 60000;

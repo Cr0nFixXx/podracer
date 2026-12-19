@@ -11,6 +11,9 @@ import { registerPbr, type PbrUrls } from './pbrTex';
 import sand_c from '../assets/pbr/sand_c.jpg';
 import sand_n from '../assets/pbr/sand_n.jpg';
 import sand_p from '../assets/pbr/sand_p.jpg';
+import wash_c from '../assets/pbr/wash_c.jpg';
+import wash_n from '../assets/pbr/wash_n.jpg';
+import wash_p from '../assets/pbr/wash_p.jpg';
 import rock_c from '../assets/pbr/rock_c.jpg';
 import rock_n from '../assets/pbr/rock_n.jpg';
 import rock_p from '../assets/pbr/rock_p.jpg';
@@ -57,6 +60,7 @@ import reef_p from '../assets/pbr/reef_p.jpg';
 
 const PBR: Record<string, PbrUrls> = {
   sand: { c: sand_c, n: sand_n, p: sand_p },
+  wash: { c: wash_c, n: wash_n, p: wash_p },
   rock: { c: rock_c, n: rock_n, p: rock_p },
   cliff: { c: cliff_c, n: cliff_n, p: cliff_p },
   cracked: { c: cracked_c, n: cracked_n, p: cracked_p },

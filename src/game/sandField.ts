@@ -168,7 +168,7 @@ export function sandFromTracks(field: SandField, layer: TrackLayer, rects: SandR
     const hw = Math.hypot(P[o] - P[o + 3], P[o + 2] - P[o + 5]) / 2, reach = hw + sandRim(hw), k = 1 - Math.max(0, age) / life;
     for (const r of rects) {
       if (Math.max(ax, bx) + reach < r.x0 || Math.min(ax, bx) - reach > r.x1 || Math.max(az, bz) + reach < r.z0 || Math.min(az, bz) - reach > r.z1) continue;
-      n += field.stamp(ax, az, bx, bz, hw, k, r);
+      n += field.stamp(ax, az, bx, bz, hw, k * layer.pressure[q], r);
     }
   }
   return n;

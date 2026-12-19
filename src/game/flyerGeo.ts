@@ -1,31 +1,31 @@
-// ===== Flight decor (2026-11-25): the craft that fly over the worlds, and the holo billboards beside the track =====
-// User, 2026-11-23: "bekannte Modelle so genau wie möglich nachbauen" – Tatooine and the red mesas: sail barge, rising spectator boxes
-// as in the Mos Espa arena, light freighter (saucer with a side cockpit); Aquilaris: cloud car (two pods) and freighter; holo
-// billboards on all worlds. User, 2026-11-25: "der Himmel ist teilweise ziemlich voll mit Zeppelinen – verringere die Anzahl der
-// Flug-Deko um 20 %, ersetze aber sonst wie geplant."
-//
+// Flight decor: fixed-route craft, spectator boxes and holo boards.
 // Geometry only (no materials, no three/webgpu, no DOM – the node checks build every model): each kind is ONE body geometry with
 // vertex colours, in metres, nose towards +z, and one geometry of everything that glows (engines, lamps, the holo picture).
 // `flyers.ts` instances and moves them.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
-export type FlyerKind = 'barge' | 'freighter' | 'box' | 'cloudCar' | 'transport' | 'holo';
+export type FlyerKind = 'freighter' | 'box' | 'cloudCar' | 'transport' | 'holo';
 export type FlyerPlan = Record<FlyerKind, number>;
 
-/** airships a world had, before detail and track length (`place(airshipGeometry(), …, 40, …)`) · what flies there now: 20 % fewer */
-export const FLYERS_BEFORE = 40, FLYERS_SHARE = 0.8;
+/** Busy freight routes and sparse shuttle links on the other worlds. */
+export const FLYERS_BEFORE = 40, FLYERS_SHARE = 0.72;
 /** How many flyers a world gets: `scale` = graphics detail × track-length density, as `place()` scaled the airships. */
-export function flyerTotal(scale: number): number { return Math.floor(Math.floor(FLYERS_BEFORE * scale) * FLYERS_SHARE); }
-/** Who flies where. `hadAirships`: the world's decor lists 'flyers' (it had the airships) – every other world gets holo boards only. */
+export function flyerTotal(scale: number): number { return Math.min(42, Math.floor(Math.floor(FLYERS_BEFORE * scale) * FLYERS_SHARE)); }
+/** `hadAirships` selects the higher capacity of the trade hubs. */
 export function flyerPlan(themeId: string, hadAirships: boolean, scale: number): FlyerPlan {
-  const pl: FlyerPlan = { barge: 0, freighter: 0, box: 0, cloudCar: 0, transport: 0, holo: 0 }, total = flyerTotal(scale);
-  pl.holo = Math.max(2, Math.min(10, Math.round(total * 0.18)));
-  if (!hadAirships) return pl;
+  const pl: FlyerPlan = { freighter: 0, box: 0, cloudCar: 0, transport: 0, holo: 0 }, total = flyerTotal(scale);
+  pl.holo = Math.max(2, Math.min(6, Math.round(total * 0.13)));
+  if (!hadAirships) {
+    const local = Math.max(4, Math.min(14, Math.round(5.2*scale)));
+    if (themeId === 'oovo' || themeId === 'lava') pl.freighter = local;
+    else pl.transport = local;
+    return pl;
+  }
   pl.holo = Math.min(pl.holo, total);
-  let rest = total - pl.holo;
-  if (themeId === 'aquilaris') { pl.cloudCar = Math.round(rest * 0.55); pl.transport = rest - pl.cloudCar; }
-  else { pl.box = Math.min(8, Math.round(total * 0.2), rest); rest -= pl.box; pl.barge = Math.floor(rest * 0.45); pl.freighter = rest - pl.barge; }
+  const rest = total - pl.holo;
+  if (themeId === 'aquilaris') { pl.cloudCar = Math.ceil(rest * 0.66); pl.transport = rest - pl.cloudCar; }
+  else { pl.box = Math.min(6, Math.max(2,Math.round(total*0.26)), Math.max(0,rest-2)); pl.freighter = rest-pl.box; }
   return pl;
 }
 
@@ -80,59 +80,6 @@ function tube(pts: V3[], r: number | number[], sides = 6): THREE.BufferGeometry 
   return loft(rings, true, true);
 }
 const boxG = (w: number, h: number, d: number, x = 0, y = 0, z = 0) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
-/** A sheet over a grid of points (rows × cols), both faces (the flyer material is single-sided). */
-function sheet(rows: number, cols: number, at: (u: number, v: number) => V3): THREE.BufferGeometry {
-  const P: number[] = [], idx: number[] = [];
-  for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) P.push(...at(i / cols, j / rows));
-  const n = (rows + 1) * (cols + 1); for (let k = 0; k < n * 3; k++) P.push(P[k]); // the back face: the same points again
-  for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const a = j * (cols + 1) + i, b = a + 1, c = a + cols + 1, d = c + 1; idx.push(a, c, b, b, c, d, n + a, n + b, n + c, n + b, n + d, n + c); }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
-}
-
-// ------------------------------------------------------------------ sail barge
-/** Luxury sail barge of the Hutts (Khetanna): a 30 m slab-sided hull with an upswept pointed bow and a blunt stern, a row of
- *  shuttered windows along each flank, an open upper deck with a rail and a cabin aft, two steering vanes at the stern – and two
- *  large rust-orange sails stretched like awnings over the deck, each on a mast with a yard, wider than the hull. */
-function bargeGeometry() {
-  const body: THREE.BufferGeometry[] = [], glow: THREE.BufferGeometry[] = [];
-  const HULL = C('#7d5c3a'), KEEL = C('#4b3726'), BAND = C('#2c2219'), DECK = C('#93744b'), TRIM = C('#5b422b'), DARK = C('#33291f'), SAIL = C('#c8562a'), SAIL2 = C('#a8431f'), MAST = C('#3b2f25');
-  // stations: z, half beam, keel height, deck height
-  const st: [number, number, number, number][] = [[16, 0.22, 2.0, 2.75], [14.2, 1.15, 1.05, 2.6], [11.5, 2.3, 0.1, 2.45], [7, 3.3, -0.7, 2.35], [1, 3.72, -1.0, 2.3], [-5, 3.75, -1.0, 2.3], [-10.5, 3.45, -0.85, 2.4], [-14, 2.9, -0.35, 2.6]];
-  const beamAt = (z: number) => { for (let k = 0; k < st.length - 1; k++) if (z <= st[k][0] && z >= st[k + 1][0]) { const t = (st[k][0] - z) / (st[k][0] - st[k + 1][0]); return st[k][1] + (st[k + 1][1] - st[k][1]) * t; } return 2.9; };
-  const deckAt = (z: number) => { for (let k = 0; k < st.length - 1; k++) if (z <= st[k][0] && z >= st[k + 1][0]) { const t = (st[k][0] - z) / (st[k][0] - st[k + 1][0]); return st[k][3] + (st[k + 1][3] - st[k][3]) * t; } return 2.6; };
-  body.push(part(loft(st.map(([z, w, y0, y1]) => { const h = y1 - y0; return [[-0.6 * w, y0, z], [0.6 * w, y0, z], [w, y0 + 0.34 * h, z], [1.05 * w, y1 - 0.18 * h, z], [w, y1, z], [-w, y1, z], [-1.05 * w, y1 - 0.18 * h, z], [-w, y0 + 0.34 * h, z]] as V3[]; })),
-    (_x, y, z) => y > deckAt(z) - 0.03 ? DECK : y < 0.05 ? KEEL : y > 0.75 && y < 1.5 && z < 11 && z > -13 ? (Math.abs(((z + 13) % 1.5) - 0.75) < 0.5 ? BAND : HULL) : HULL, true)); // the dark squares are the shuttered windows
-  // rubbing strake under the windows, bow ornament
-  for (const sd of [-1, 1]) body.push(part(tube([[sd * 2.45, 0.6, 11.3], [sd * 3.5, 0.5, 6], [sd * 3.95, 0.45, 0], [sd * 3.95, 0.45, -6], [sd * 3.6, 0.5, -11], [sd * 3.0, 0.6, -14]], 0.11, 5), TRIM));
-  body.push(part(tube([[0, 2.75, 16], [0, 3.5, 17], [0, 4.5, 17.4]], [0.16, 0.12, 0.05], 5), TRIM));
-  // rail: posts and a hand rail round the open deck
-  const railPts: V3[][] = [[], []];
-  for (let z = 11; z >= -5; z -= 2) for (const [k, sd] of [[0, -1], [1, 1]] as const) { const x = sd * (beamAt(z) - 0.14), y = deckAt(z); body.push(part(boxG(0.1, 0.95, 0.1, x, y + 0.47, z), TRIM, true)); railPts[k].push([x, y + 0.95, z]); }
-  for (const pts of railPts) body.push(part(tube(pts, 0.05, 4), TRIM));
-  // aft cabin with an overhanging roof and a canopy frame, the helm in front of it
-  body.push(part(boxG(5.3, 1.75, 5.2, 0, 3.25, -9.6), (x, y, z) => y < 3.9 && y > 3.0 && (Math.abs(x) > 2.6 || z > -7.1) ? (hash(Math.round(x * 1.3), Math.round(z * 1.3)) > 0.45 ? BAND : HULL) : HULL, true));
-  body.push(part(boxG(6.1, 0.18, 6, 0, 4.22, -9.6), TRIM, true), part(boxG(1.2, 0.9, 0.5, 0, 2.8, -6.2), DARK, true));
-  // steering vanes on the stern quarters, canted out; engine pods under the stern
-  for (const sd of [-1, 1]) {
-    body.push(part(boxG(0.16, 2.9, 3.4).rotateZ(-sd * 0.2).translate(sd * 4.0, 1.25, -12.3), TRIM, true));
-    body.push(part(tube([[sd * 2.3, -0.25, -11.5], [sd * 2.3, -0.25, -15.2]], [0.75, 0.62], 10), DARK));
-    glow.push(part(new THREE.CircleGeometry(0.5, 10).rotateY(Math.PI).translate(sd * 2.3, -0.25, -15.22), [1, 1, 1]));
-  }
-  // repulsor strips under the keel
-  for (const z of [8, 0, -8]) glow.push(part(boxG(3.2, 0.06, 1.2, 0, st[4][2] - 0.04, z), [1, 1, 1]));
-  // the two sails: a mast, a yard across, and the canvas from the yard down and aft to a boom – it sags and is wider than the hull
-  const sail = (z0: number, half: number, top: number, len: number, low: number) => {
-    body.push(part(tube([[0, deckAt(z0), z0], [0, top + 0.5, z0 + 0.3]], [0.2, 0.12], 6), MAST));
-    body.push(part(tube([[-half, top - 0.25, z0 + 0.5], [0, top, z0 + 0.3], [half, top - 0.25, z0 + 0.5]], 0.1, 5), MAST));                       // yard
-    body.push(part(tube([[-half * 0.92, low, z0 - len], [half * 0.92, low, z0 - len]], 0.08, 5), MAST));                                         // boom
-    for (const sd of [-1, 1]) body.push(part(tube([[sd * half * 0.92, low, z0 - len], [sd * (beamAt(z0 - len) - 0.1), deckAt(z0 - len) + 0.9, z0 - len + 0.4]], 0.035, 4), MAST)); // sheets down to the rail
-    body.push(part(sheet(5, 8, (u, v) => { const x = (u - 0.5) * 2, w = half * (1 - 0.08 * v); return [x * w, top - 0.25 * x * x - (top - low) * v - 0.55 * Math.sin(Math.PI * v) * (1 - 0.5 * x * x) + 0.12 * Math.cos(u * 8 * Math.PI) * Math.sin(Math.PI * v), z0 + 0.5 - (len + 0.5) * v - 0.5 * Math.sin(Math.PI * v)]; }),
-      x => Math.abs((Math.abs(x) % 1.6) - 0.8) > 0.68 ? SAIL2 : SAIL));
-  };
-  sail(7.2, 6.4, 10.6, 8.2, 6.3); sail(-2.6, 5.6, 9.4, 7.0, 5.9);
-  return { body: merge(body), glow: merge(glow) };
-}
-
 // ------------------------------------------------------------------ light freighter
 /** Light freighter of the well-known Corellian pattern: a lens-shaped saucer, two blunt mandibles forward with the loading gap
  *  between them, the cockpit tube off to starboard, docking rings on both flanks, the sensor dish forward to port, a gun turret on
@@ -289,7 +236,6 @@ function holoGeometry() {
 /** The model of a flyer: `body` with vertex colours, `glow` = what shines (null: nothing). Built fresh on every call – the caller owns and disposes it. */
 export function flyerGeometry(kind: FlyerKind): { body: THREE.BufferGeometry; glow: THREE.BufferGeometry | null } {
   switch (kind) {
-    case 'barge': return bargeGeometry();
     case 'freighter': return freighterGeometry();
     case 'cloudCar': return cloudCarGeometry();
     case 'transport': return transportGeometry();

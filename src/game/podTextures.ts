@@ -2,7 +2,7 @@ import * as THREE from 'three';
 
 /**
  * Procedural, tileable PBR texture sets for the podracers (generated once, shared by all pods).
- *  normal : tangent-space normal map (panel seams, rivets, hatches, vents, hex grates, scratches)
+ *  normal : tangent-space normal map (panel seams, rivets, hatches, vents, hex grates, scratches); A = depth of a bare-metal chip
  *  mask   : R = ambient occlusion, G = roughness, B = wear potential (chipped paint), A = grime
  *  decal  : R = dark stencil (labels / numbers / stripes), G = hazard yellow, B = emissive lights
  */
@@ -72,6 +72,7 @@ function rrect(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: 
   c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
 }
 const gray = (v: number) => { const c = Math.max(0, Math.min(255, Math.round(v))); return `rgb(${c},${c},${c})`; };
+const sstep = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 const LABELS = ['RADON-ULZER 620C', 'NO STEP', 'COLLOR PONDRAT', 'HIGH VOLTAGE', 'PLUG-F MAMMOTH', '⚠ HOT', 'BOONTA EVE', 'MK-IV', 'SERVICE', 'IGNITION', 'FUEL 3', 'BINDER COIL', 'QUADRALUX', 'DO NOT OPEN', 'TURBINE 2', '▲ LIFT', 'XR-7', 'MOTO-P', 'VOLT', 'REPULSOR'];
 
@@ -180,14 +181,75 @@ export function hullTextures(size = 1024): HullTex {
       H.stroke(); Em.strokeStyle = '#fff'; Em.lineWidth = 2 * k; Em.lineJoin = 'round'; Em.stroke();
     }
   }
+  // ---- service hardware drawn on top of the livery: inset covers, gaskets, latches, grommets, cable runs ----
+  for (let i = 0; i < 42; i++) {
+    const w = (20 + rnd() * 64) * k, h = (12 + rnd() * 38) * k, x = rnd() * (S - w), y = rnd() * (S - h);
+    H.save();
+    H.fillStyle = gray(35 + rnd() * 18); rrect(H, x - 3 * k, y - 3 * k, w + 6 * k, h + 6 * k, 4 * k); H.fill();
+    H.fillStyle = gray(128 + rnd() * 46); rrect(H, x + 1.5 * k, y + 1.5 * k, w - 3 * k, h - 3 * k, 3 * k); H.fill();
+    H.strokeStyle = gray(188 + rnd() * 38); H.lineWidth = 1.4 * k; rrect(H, x + 4 * k, y + 4 * k, w - 8 * k, h - 8 * k, 2.5 * k); H.stroke();
+    H.strokeStyle = gray(62); H.lineWidth = 1.2 * k; rrect(H, x - k, y - k, w + 2 * k, h + 2 * k, 3 * k); H.stroke();
+    if (w > 34 * k && h > 20 * k) {
+      Dk.fillStyle = '#fff'; Dk.font = `600 ${Math.max(8, Math.round(7.4 * k))}px monospace`; Dk.textBaseline = 'middle';
+      Dk.fillText(LABELS[Math.floor(rnd() * LABELS.length)], x + 9 * k, y + h * 0.52, w - 18 * k);
+    }
+    for (const [sx, sy] of [[x + 6 * k, y + 6 * k], [x + w - 6 * k, y + 6 * k], [x + 6 * k, y + h - 6 * k], [x + w - 6 * k, y + h - 6 * k]]) screw(sx, sy, 2.1 * k);
+    H.fillStyle = gray(54); rrect(H, x + w * 0.42, y - 3 * k, w * 0.22, 5 * k, 1.6 * k); H.fill();
+    H.fillStyle = gray(203); H.fillRect(x + w * 0.47, y - 1.5 * k, w * 0.055, 6.2 * k);
+    H.fillRect(x + w * 0.47 + w * 0.07, y - 1.5 * k, w * 0.055, 6.2 * k);
+    Wr.strokeStyle = `rgba(255,255,255,${0.34 + rnd() * 0.28})`; Wr.lineWidth = 1.1 * k;
+    Wr.strokeRect(x + k, y + k, w - 2 * k, h - 2 * k);
+    H.restore();
+  }
+  for (let i = 0; i < 76; i++) {
+    const x = rnd() * S, y = rnd() * S, r = (1.2 + rnd() * 2.5) * k;
+    screw(x, y, r);
+    Wr.fillStyle = `rgba(255,255,255,${0.1 + rnd() * 0.2})`; Wr.beginPath(); Wr.arc(x, y, r * 2, 0, 7); Wr.fill();
+  }
+  for (let i = 0; i < 27; i++) {
+    const w = (26 + rnd() * 54) * k, h = (12 + rnd() * 18) * k, x = rnd() * (S - w), y = rnd() * (S - h), n = 4 + Math.floor(h / (4 * k));
+    H.fillStyle = gray(46); rrect(H, x - 2 * k, y - 2 * k, w + 4 * k, h + 4 * k, 3 * k); H.fill();
+    for (let j = 0; j < n; j++) {
+      const yy = y + j * h / n;
+      const g = H.createLinearGradient(0, yy, 0, yy + h / n); g.addColorStop(0, gray(37)); g.addColorStop(0.64, gray(122)); g.addColorStop(1, gray(205));
+      H.fillStyle = g; H.fillRect(x + 2 * k, yy + k, w - 4 * k, Math.max(1, h / n - 2 * k));
+    }
+    H.strokeStyle = gray(190); H.lineWidth = 1.1 * k; H.strokeRect(x - k, y - k, w + 2 * k, h + 2 * k);
+  }
+  for (let i = 0; i < 16; i++) {
+    const x0 = rnd() * S, y0 = rnd() * S, bend = (rnd() - 0.5) * 34 * k, len = (55 + rnd() * 170) * k;
+    const draw = (c: CanvasRenderingContext2D, style: string, width: number) => {
+      c.strokeStyle = style; c.lineWidth = width; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(x0 - len / 2, y0); c.bezierCurveTo(x0 + len * 0.03, y0 + bend, x0 + len * 0.2, y0 + bend, x0 + len / 2, y0 + bend * 0.45); c.stroke();
+    };
+    draw(H, gray(38), 7 * k); draw(H, gray(161 + rnd() * 45), 2.2 * k);
+    for (let j = 0; j < 4; j++) {
+      const fx = x0 - len / 2 + (j + 1) * len / 5, fy = y0 + Math.sin((j + 1) * 0.55) * bend * 0.7;
+      H.fillStyle = gray(60); H.fillRect(fx - 3 * k, fy - 2 * k, 6 * k, 12 * k);
+      screw(fx, fy + 7 * k, 1.5 * k);
+    }
+  }
+  // Oil runs and rain-cut streaks start below fasteners and gaskets.
+  for (let i = 0; i < 34; i++) {
+    const x = rnd() * S, y = rnd() * S, len = (12 + rnd() * 76) * k;
+    const g = H.createLinearGradient(x, y, x + 2 * k, y + len); g.addColorStop(0, 'rgba(30,30,29,.62)'); g.addColorStop(1, 'rgba(30,30,29,0)');
+    H.strokeStyle = g; H.lineWidth = (1.1 + rnd() * 3.2) * k; H.beginPath(); H.moveTo(x, y); H.quadraticCurveTo(x + 4 * k, y + len * 0.46, x + 1.5 * k, y + len); H.stroke();
+  }
   // scratches (wear + slightly lower height), drawn wrap-around
-  for (let i = 0; i < 260; i++) {
+  for (let i = 0; i < 460; i++) {
     const x0 = rnd() * S, y0 = rnd() * S, a = rnd() * Math.PI * 2, l = (10 + rnd() * 50) * k;
     for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) {
       if (x0 + ox < -l || x0 + ox > S + l || y0 + oy < -l || y0 + oy > S + l) continue;
       Wr.strokeStyle = `rgba(255,255,255,${0.35 + rnd() * 0.5})`; Wr.lineWidth = (0.6 + rnd() * 1.1) * k;
       Wr.beginPath(); Wr.moveTo(x0 + ox, y0 + oy); Wr.quadraticCurveTo(x0 + ox + Math.cos(a) * l * 0.5 + (rnd() - 0.5) * 6 * k, y0 + oy + Math.sin(a) * l * 0.5, x0 + ox + Math.cos(a) * l, y0 + oy + Math.sin(a) * l); Wr.stroke();
     }
+  }
+  // Deeper gouges cut into the skin; they catch the next highlight along their lower lip.
+  for (let i = 0; i < 54; i++) {
+    const x0 = rnd() * S, y0 = rnd() * S, a = rnd() * Math.PI * 2, l = (12 + rnd() * 44) * k;
+    H.strokeStyle = gray(65 + rnd() * 34); H.lineWidth = (1.4 + rnd() * 1.7) * k; H.lineCap = 'round';
+    H.beginPath(); H.moveTo(x0, y0); H.quadraticCurveTo(x0 + Math.cos(a) * l * 0.5 + 3 * k, y0 + Math.sin(a) * l * 0.5, x0 + Math.cos(a) * l, y0 + Math.sin(a) * l); H.stroke();
+    Wr.strokeStyle = 'rgba(255,255,255,.7)'; Wr.lineWidth = 1.6 * k; Wr.beginPath(); Wr.moveTo(x0, y0); Wr.lineTo(x0 + Math.cos(a) * l, y0 + Math.sin(a) * l); Wr.stroke();
   }
 
   // ---- pixel passes ----
@@ -199,10 +261,12 @@ export function hullTextures(size = 1024): HullTex {
   const hB = blur(blur(hRaw, S, Math.max(2, Math.round(6 * k))), S, Math.max(2, Math.round(6 * k)));
   const nrm = new Uint8Array(n * 4), mask = new Uint8Array(n * 4), dec = new Uint8Array(n * 4);
   normalFromHeight(hS, S, 1.6 * Math.max(1, k * 0.8), nrm);
+  // Rolled alloy: parallel machining lines broken by the seams. Bake into existing channels, including spare decal alpha.
+  const brush = new Float32Array(S); for (let y = 0; y < S; y++) brush[y] = rnd() - 0.5;
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
     const i = y * S + x; const u = x / S, v = y / S;
     const cav = Math.max(0, Math.min(1, 0.5 + (hRaw[i] - hB[i]) * 2.6));
-    const ao = 0.58 + 0.42 * Math.min(1, cav * 1.8);
+    const ao = 0.4 + 0.6 * Math.min(1, cav * 1.88);
     const xm = (x - 1 + S) % S, xp = (x + 1) % S, ym = ((y - 1 + S) % S) * S, yp = ((y + 1) % S) * S;
     const grad = Math.hypot(hS[y * S + xp] - hS[y * S + xm], hS[yp + x] - hS[ym + x]);
     const n1 = N.fbm(u, v, 8, 5), n2 = N.fbm(u + 0.37, v + 0.11, 24, 3);
@@ -210,17 +274,23 @@ export function hullTextures(size = 1024): HullTex {
     let wear = edge * (0.35 + 1.1 * n1) + wr[i] * 0.85 + Math.max(0, n2 - 0.7) * 2.2;
     wear = Math.max(0, Math.min(1, wear));
     const streak = N.n2(u, v, 96, 6) * N.n2(u + 0.5, v, 24, 3);
-    const grime = Math.max(0, Math.min(1, (1 - cav) * 1.1 + Math.max(0, streak - 0.35) * 0.9 + (n1 - 0.5) * 0.4));
-    const rough = Math.max(0, Math.min(1, 0.45 + (n2 - 0.5) * 0.45 + (1 - cav) * 0.25 - wr[i] * 0.2));
-    mask[i * 4] = ao * 255; mask[i * 4 + 1] = rough * 255; mask[i * 4 + 2] = wear * 255; mask[i * 4 + 3] = grime * 255;
-    dec[i * 4] = dk[i] * 255; dec[i * 4 + 1] = hz[i] * 255; dec[i * 4 + 2] = em[i] * 255; dec[i * 4 + 3] = 255;
+    const flow = Math.max(0, N.n2(u + n1 * 0.014, v, 3, 92) - 0.43);
+    const grime = Math.max(0, Math.min(1, (1 - cav) * 1.12 + Math.max(0, streak - 0.31) * 1.05 + (n1 - 0.5) * 0.33 + flow * 0.72));
+    const tool = brush[y] * (0.28 + 0.72 * n2) + (rnd() - 0.5) * 0.35;
+    const pit = N.n2(u + 0.17, v + 0.08, 241, 173);
+    const deep = sstep(0.735, 0.973, wear * 0.61 + wr[i] * 0.45 + Math.max(0, pit - 0.53) * 0.7);
+    const rough = Math.max(0, Math.min(1, 0.4 + (n2 - 0.5) * 0.68 + (1 - cav) * 0.27 - wr[i] * 0.19 + tool * 0.26 + deep * 0.17));
+    mask[i * 4] = Math.pow(ao, 1.09) * 255; mask[i * 4 + 1] = rough * 255; mask[i * 4 + 2] = wear * 255; mask[i * 4 + 3] = grime * 255;
+    dec[i * 4] = dk[i] * 255; dec[i * 4 + 1] = hz[i] * 255; dec[i * 4 + 2] = em[i] * 255;
+    dec[i * 4 + 3] = Math.max(0, Math.min(255, 128 + tool * 164 + (n1 - 0.5) * 92));
+    nrm[i * 4 + 3] = Math.max(0, Math.min(255, deep * 255));
   }
   const out: HullTex = { normal: dataTex(nrm, S), mask: dataTex(mask, S), decal: dataTex(dec, S) };
   hullCache.set(size, out);
   return out;
 }
 
-// ---------------- cockpit interior (quilted padding + instrument panels) ----------------
+// ---------------- cockpit interior (bolsters + instrument panels) ----------------
 let interiorCache: { map: THREE.Texture; emissive: THREE.Texture; normal: THREE.DataTexture } | null = null;
 export function interiorTextures() {
   if (interiorCache) return interiorCache;
@@ -230,20 +300,28 @@ export function interiorTextures() {
   const hv = document.createElement('canvas'); hv.width = hv.height = S; const h = hv.getContext('2d', { willReadFrequently: true })!;
   e.fillStyle = '#000'; e.fillRect(0, 0, S, S); h.fillStyle = gray(120); h.fillRect(0, 0, S, S);
   c.fillStyle = '#2a211c'; c.fillRect(0, 0, S, S);
-  // quilted leather (top 60 %)
-  const q = 64;
-  for (let y = 0; y < S * 0.6; y += q) for (let x = 0; x < S; x += q) {
-    for (let r = 0; r < 2; r++) {
-      const cx = x + (r ? q / 2 : 0), cy = y + (r ? q / 2 : 0);
-      const g = h.createRadialGradient(cx, cy, 2, cx, cy, q * 0.55); g.addColorStop(0, gray(200)); g.addColorStop(1, gray(90));
-      h.fillStyle = g; h.beginPath(); h.moveTo(cx, cy - q / 2); h.lineTo(cx + q / 2, cy); h.lineTo(cx, cy + q / 2); h.lineTo(cx - q / 2, cy); h.closePath(); h.fill();
-      const cg = c.createRadialGradient(cx, cy, 2, cx, cy, q * 0.55); cg.addColorStop(0, '#4a3a30'); cg.addColorStop(1, '#241a15');
-      c.fillStyle = cg; c.beginPath(); c.moveTo(cx, cy - q / 2); c.lineTo(cx + q / 2, cy); c.lineTo(cx, cy + q / 2); c.lineTo(cx - q / 2, cy); c.closePath(); c.fill();
-      c.fillStyle = '#8a7a60'; c.beginPath(); c.arc(cx, cy - q / 2, 2.5, 0, 7); c.fill();
+  // Long padded ribs follow the hull UVs. Unequal seam spacing and dark
+  // piping replace the high-contrast stud lattice seen under dashboard lights.
+  const y0 = Math.floor(S * 0.6);
+  const edges = [0, 148, 356, 502, 691, 856, S];
+  for (let i = 1; i < edges.length; i++) {
+    const x = edges[i-1], end = edges[i], w = end - x;
+    const dye = c.createLinearGradient(x, 0, end, 0), pad = h.createLinearGradient(x, 0, end, 0);
+    for (const [t, tint, level] of [[0, '#211c18', 92], [0.06, '#332922', 130], [0.18, '#46372d', 158],
+      [0.61, '#3e3129', 167], [0.89, '#332923', 148], [1, '#211c18', 92]] as const) {
+      dye.addColorStop(t, tint); pad.addColorStop(t, gray(level));
     }
+    c.fillStyle = dye; c.fillRect(x, 0, w, y0);
+    h.fillStyle = pad; h.fillRect(x, 0, w, y0);
+    c.fillStyle = '#514036'; c.fillRect(x + 6, 0, 2, y0);
+  }
+  const wear = mulberry(801);
+  for (let i = 0; i < 85; i++) {
+    const x = wear() * S, y = wear() * y0, width = 4 + wear() * 33;
+    c.strokeStyle = i % 3 ? '#100d0b25' : '#a0754b22'; c.lineWidth = 1.8;
+    c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 3, y + width, x + width * 0.45, y + width * 1.7); c.stroke();
   }
   // instrument / switch panels (bottom 40 %)
-  const y0 = Math.floor(S * 0.6);
   c.fillStyle = '#15171c'; c.fillRect(0, y0, S, S - y0); h.fillStyle = gray(130); h.fillRect(0, y0, S, S - y0);
   for (let px = 0; px < 4; px++) for (let py = 0; py < 2; py++) {
     const x = px * 256 + 12, y = y0 + 12 + py * 200, w = 232, hh = 176;
@@ -296,11 +374,20 @@ export function hazardTexture() {
 let carbonCache: THREE.CanvasTexture | null = null;
 export function carbonTexture() {
   if (carbonCache) return carbonCache;
-  const S = 256; const cv = document.createElement('canvas'); cv.width = cv.height = S; const c = cv.getContext('2d')!; const cell = 16;
-  for (let y = 0; y < S / cell; y++) for (let x = 0; x < S / cell; x++) {
-    const hor = ((x + y) >> 1) % 2 === 0; const g = hor ? c.createLinearGradient(x * cell, 0, x * cell + cell, 0) : c.createLinearGradient(0, y * cell, 0, y * cell + cell);
-    g.addColorStop(0, '#0d0e10'); g.addColorStop(0.5, '#2a2c31'); g.addColorStop(1, '#0d0e10'); c.fillStyle = g; c.fillRect(x * cell, y * cell, cell, cell);
+  const S = 256; const cv = document.createElement('canvas'); cv.width = cv.height = S; const c = cv.getContext('2d')!;
+  const cloth = c.createImageData(S, S), noise = new TNoise(917);
+  // Continuous diagonal twill: integer frequencies wrap, and the individual
+  // bundles fade into a common graphite tone in the smaller mip levels.
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const u = x / S, v = y / S, i = (y*S + x)*4;
+    const bend = noise.n2(u, v, 6, 4) - 0.5;
+    const warp = (u*13 + v*7) * Math.PI*2 + bend*0.8;
+    const weft = (v*13 - u*7) * Math.PI*2 - bend;
+    const over = 0.5 + 0.5*Math.cos((warp + weft)*0.5);
+    const shade = 27 + 5*bend + 4.2*(over*Math.sin(warp) + (1-over)*Math.sin(weft));
+    cloth.data[i] = shade; cloth.data[i+1] = shade+1; cloth.data[i+2] = shade+5; cloth.data[i+3] = 255;
   }
+  c.putImageData(cloth, 0, 0);
   carbonCache = new THREE.CanvasTexture(cv); carbonCache.colorSpace = THREE.SRGBColorSpace; carbonCache.wrapS = carbonCache.wrapT = THREE.RepeatWrapping; carbonCache.anisotropy = 8;
   return carbonCache;
 }

@@ -9,7 +9,7 @@
 import { DS, mulberry32, type Sample, type TrackData } from './trackBuilder';
 
 /** number of rock shapes the world builder provides (`variant` 0 … ROCK_VARIANTS − 1) */
-export const ROCK_VARIANTS = 2;
+export const ROCK_VARIANTS = 4;
 /** a rock's face may stand at most this far inside the collision line */
 export const ROCK_PROTRUDE = 0.25;
 /** centres of two neighbours in a row are at most this fraction of the sum of their radii apart (1 = they only touch) */

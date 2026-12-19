@@ -7,18 +7,74 @@ import { fxaa } from 'three/examples/jsm/tsl/display/FXAANode.js';
 import type { GfxSettings } from './settings';
 import { makeSunShafts, type SunShafts } from './sunShafts';
 import type { SunShadow } from './sunShadow';
+import { LakeMirror } from './lakeMirror';
+import { visorTile } from './visor';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
 const {
   Fn, If, Loop, abs, atan, clamp, convertToTexture, dot, exp, float, floor, fract, sin, interleavedGradientNoise, ivec2,
-  length, luminance, max, metalness, min, mix, mrt, normalView, oneMinus, output, packNormalToRGB, pass,
+  length, luminance, max, metalness, min, mix, mrt, normalView, normalViewGeometry, normalize, oneMinus, output, packNormalToRGB, pass,
   perspectiveDepthToViewZ, pow, renderOutput, roughness, sample, screenCoordinate, screenUV, smoothstep, step,
-  textureLoad, textureSize, uniform, unpackRGBToNormal, vec2, vec3, vec4,
+  texture, textureLoad, textureSize, uniform, unpackRGBToNormal, vec2, vec3, vec4,
 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 const ssInv = (a: number, b: number, x: N) => oneMinus(smoothstep(b, a, x));
+
+// Blue in the existing RGBA8 mirror buffer: 0..1/2 metal, 5/8..3/4 icy ground,
+// 7/8 frozen lake, 1 liquid. Leave gaps for UNORM rounding at each boundary.
+const ICE_SPREAD = 0.72;
+const frozen = (tag: N) => step(0.5625, tag).mul(oneMinus(step(0.9375, tag)));
+
+/** Four neighbours reject isolated rays and repair small holes. On ice, reuse
+ * that cross for a light blur. r187 stores distance, not opacity, in alpha. */
+function resolveMirror(tex: N, scale: number, sceneColor: N, sd: number, ice: N, mrNode: N) {
+  const ray = (at: N) => tex.sample(at).level(0);
+  const confidence = (r: N) => smoothstep(0.024, 0.183, r.a).mul(ssInv(96.0, 54.0, r.a));
+  const center = ray(screenUV), hit = confidence(center);
+  if (sd < 1 && !ice) return { rgb: center.rgb, hit };
+  const pixel = vec2(1).div(vec2(textureSize(sceneColor)).mul(scale));
+  const stepX = vec2(pixel.x, 0), stepY = vec2(0, pixel.y);
+  const cross = [screenUV.sub(stepX), screenUV.add(stepX), screenUV.sub(stepY), screenUV.add(stepY)];
+  let count = float(0), sum = vec3(0), peak = vec3(0);
+  for (const at of cross) {
+    const r = ray(at);
+    let weight = confidence(r);
+    // Do not borrow a metal reflection from the pod at the edge of a lake.
+    if (ice) weight = weight.mul(mix(float(1), frozen(mrNode.sample(at).level(0).b), ice));
+    count = count.add(weight);
+    sum = sum.add(r.rgb.mul(weight));
+    peak = max(peak, r.rgb.mul(weight));
+  }
+  const trusted = smoothstep(0.15, 1.67, count);
+  const fill = smoothstep(3.33, 3.97, count).mul(oneMinus(hit));
+  const clean = min(center.rgb, peak.mul(1.45).add(0.119));
+  const rgb = sd < 1 ? center.rgb : mix(clean, sum.div(max(count, 1)), fill);
+  const coverage = sd < 1 ? hit : hit.mul(trusted).add(fill.mul(0.88));
+  if (!ice) return { rgb, hit: coverage };
+  const spread = ice.mul(ICE_SPREAD).mul(trusted);
+  const side = count.mul(0.25).mul(spread);
+  const total = coverage.mul(oneMinus(spread)).add(side);
+  return { rgb: mix(rgb, sum.div(max(count, 0.001)), side.div(max(total, 0.001))), hit: total };
+}
+
+/** Pod undersides and beacons come from a separate premultiplied target. Filter
+ * colour and coverage together, at its own resolution, before compositing. */
+function resolvePlane(target: THREE.Texture, ice: N) {
+  const tex = texture(target), uv = vec2(screenUV.x, oneMinus(screenUV.y));
+  const center = tex.sample(uv);
+  const px = vec2(1).div(vec2(textureSize(tex)));
+  const d = px.mul(0.92);
+  const e = vec2(d.x, d.y.negate());
+  const around = tex.sample(uv.add(d)).add(tex.sample(uv.sub(d)))
+    .add(tex.sample(uv.add(e))).add(tex.sample(uv.sub(e)));
+  const dx = vec2(px.x.mul(1.7), 0), dy = vec2(0, px.y.mul(2.15));
+  const outer = tex.sample(uv.add(dx)).add(tex.sample(uv.sub(dx)))
+    .add(tex.sample(uv.add(dy))).add(tex.sample(uv.sub(dy)));
+  const filtered = around.mul(0.17).add(outer.mul(0.08));
+  return mix(center, filtered, ice ? mix(float(0.73), float(0.82), ice) : float(0.73));
+}
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const AnyTHREE = THREE as any;
 
@@ -42,6 +98,7 @@ export const shaftsOn = (g: GfxSettings) => (g.volumetrics ?? 2) >= 3 && g.shado
 const WARM_FRAMES = 4;
 
 export class PostFX {
+  readonly mirror?: LakeMirror;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   pipeline: any;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -52,11 +109,11 @@ export class PostFX {
   shafts: SunShafts | null = null;
   /** Session 11 lens effects: sun glare/flare strength, viewport aspect, rain droplets on the lens (0..1), sun colour */
   lens!: { flare: { value: number }; aspect: { value: number }; rain: { value: number }; sunColor: { value: THREE.Color } | null; /** colour of the drops (white = water; Malastare: methane green) */ rainTint: { value: THREE.Color } };
-  /** Exhaust heat-haze plumes (6 slots: player L/R + 2 nearest rival pods L/R): vec4(screenU, screenV, 1/radius, weight 0..1) */
-  heat: { plumes: { value: THREE.Vector4 }[]; strength: { value: number } } | null = null;
+  /** Projected tail segments: six player nozzles and one per bank for two rivals. */
+  heat: { plumes: { value: THREE.Vector4 }[]; tails: { value: THREE.Vector2 }[]; strength: { value: number } } | null = null;
   private disposables: { dispose?: () => void }[] = [];
 
-  constructor(renderer: THREE.WebGPURenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, gfx: GfxSettings, env: { rain?: number; flare?: boolean; /** the sun shadows, for the sun shafts */ sunShadow?: SunShadow | null } = {}) {
+  constructor(renderer: THREE.WebGPURenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, gfx: GfxSettings, env: { rain?: number; flare?: boolean; lakes?: boolean; ice?: boolean; /** the sun shadows, for the sun shafts */ sunShadow?: SunShadow | null } = {}) {
     const lensOn = gfx.lensFx ?? true; const flareOn = lensOn && !!env.flare; const rainOn = lensOn && (env.rain ?? 0) > 0.05;
     const u = { time: uniform(0), speed: uniform(0), boost: uniform(0), damage: uniform(0), flash: uniform(0), flow: uniform(0) }; // flow = accumulated airstream phase for lens drops
     this.cine = { uniforms: u };
@@ -66,13 +123,30 @@ export class PostFX {
 
     // Allocate MRT only when SSR is explicitly enabled (AO uses pure depth-buffer textureLoad)
     if (gfx.ssr) {
+      if (env.lakes && gfx.shaderDetail > 0) {
+        this.mirror = new LakeMirror(renderer, scene, gfx.reflRes ?? 1);
+        this.disposables.push(this.mirror);
+      }
       const opaqueAlpha = Fn((_p: N, builder: N) => float(builder?.material?.transparent && !builder?.material?.userData?.ground ? 0.0 : 1.0))(); // (blended ground, `fade: 'soft'`, IS the surface where it is drawn)
+      // Preserve broad curvature and wakes, but don't turn every scratch in the
+      // clear coat into a new ray direction. Micro normals still light the PBR pass.
+      const mirrorNormal = normalize(mix(normalViewGeometry, normalView, mix(float(0.69), float(0.29), metalness)));
+      const reflectivity = max(metalness.mul(ssInv(0.303, 0.168, roughness)), ssInv(0.218, 0.094, roughness).mul(0.91));
+      const tag = Fn((_p: N, builder: N) => {
+        const data = builder.material?.userData;
+        if (data?.lake) return float(env.ice && data.ice ? 0.875 : 1);
+        const regular = metalness.mul(0.5);
+        if (!env.ice || !(data?.ice || data?.iceMask)) return regular;
+        const road = metalness.mul(0.125).add(0.625);
+        return data.ice ? road : mix(regular, road, data.iceMask);
+      })();
       const mrtNode = mrt({
         output,
-        normal: vec4(packNormalToRGB(normalView), opaqueAlpha),
+        normal: vec4(packNormalToRGB(mirrorNormal), opaqueAlpha),
         // .r = REFLECTIVITY, not plain metalness: SSRNode discards pixels with 0 here, which removed every reflection from puddles,
         // wet roads and ice (all non-metals). Smooth dielectrics (roughness < 0.3) now reflect too.
-        metalrough: vec4(max(metalness, ssInv(0.3, 0.1, roughness).mul(0.7)), roughness, float(0.0), opaqueAlpha),
+        // Suppress the ray itself, not just the composite, for brushed metal too rough to mirror anything.
+        metalrough: vec4(reflectivity, roughness, tag, opaqueAlpha),
       });
       const keepOpaque = new THREE.BlendMode(THREE.NormalBlending);
       mrtNode.setBlendMode('normal', keepOpaque);
@@ -80,7 +154,8 @@ export class PostFX {
       mrtNode.setClearColor('normal', 0x8080ff, 1);
       mrtNode.setClearColor('metalrough', 0x00ff00, 1);
       scenePass.setMRT(mrtNode);
-      scenePass.getTexture('normal').type = THREE.UnsignedByteType;
+      // Eight-bit normals quantise a long reflected ray by several screen pixels.
+      scenePass.getTexture('normal').type = (gfx.shaderDetail ?? 1) > 0 ? THREE.HalfFloatType : THREE.UnsignedByteType;
       scenePass.getTexture('metalrough').type = THREE.UnsignedByteType;
     }
 
@@ -104,14 +179,14 @@ export class PostFX {
       const sd = gfx.shaderDetail ?? 1;
       const s = ssr(sceneColor, depthNode, normal, { metalnessNode: mrNode.r, roughnessNode: mrNode.g, camera, binaryRefine: sd >= 1 });
       s.resolutionScale = Math.max(0.25, Math.min(1, gfx.reflRes ?? 1)); // adjustable; „Hoch" and „Ultra": 100 % (2026-11-25; 75 % before, 35 % before Session 17)
-      s.quality.value = sd >= 2 ? 0.34 : 0.22;
-      s.maxDistance.value = 130; // far enough to catch buildings, walls and other pods in puddles
-      s.thickness.value = 3.5;
-      s.maxLuminance.value = 2.4;
-      s.intensity.value = 0.85;
-      s.screenEdgeFade.value = 0.28;
+      s.quality.value = sd >= 2 ? 0.94 : sd === 1 ? 0.64 : 0.29;
+      s.maxDistance.value = 92; // closer, better-distributed ray steps instead of a soft smear at the horizon
+      s.thickness.value = sd >= 2 ? 0.21 : 0.37;
+      s.maxLuminance.value = 2.65;
+      s.intensity.value = 1;
+      s.screenEdgeFade.value = 0.075;
       s.screenEdgeFadeBlack = true;
-      s.blurQuality = 2; // smoother (less speckle) reflections
+      s.blurQuality = 1; // the sharp mask below only lets mirror-like surfaces through
       this.disposables.push(s);
       const ssrTex = (s as N).getTextureNode ? (s as N).getTextureNode() : s;
       const prev = col;
@@ -121,11 +196,22 @@ export class PostFX {
         const d = depthNode.sample(screenUV).r;
         const vz = perspectiveDepthToViewZ(d, camNear, camFar).negate();
         const mr = mrNode.sample(screenUV);
-        const r = ssrTex.sample(screenUV);
-        const fade = ssInv(110.0, 35.0, vz).mul(ssInv(0.38, 0.14, mr.g)).mul(smoothstep(0.08, 0.25, mr.r)).mul(step(d, 0.9998));
-        const w = clamp(r.a.mul(fade).mul(0.8), 0.0, 0.8);
-        const safeR = clamp(r.rgb, vec3(0.0), vec3(2.2));
-        return vec4(b.add(safeR.mul(w)), 1.0);
+        const ice = env.ice ? frozen(mr.b) : null;
+        const r = resolveMirror(ssrTex, s.resolutionScale, sceneColor, sd, ice, mrNode);
+        const border = min(screenUV, oneMinus(screenUV));
+        const fade = ssInv(102.0, 42.0, vz).mul(smoothstep(0.0, 0.07, min(border.x, border.y))).mul(step(d, 0.9998));
+        // Only puddles / polished metal / mirror ice survive this roughness gate; sand grains cannot turn into a noisy mirror.
+        const w = fade.mul(r.hit).mul(smoothstep(0.061, 0.425, mr.r)).mul(ssInv(0.287, 0.102, mr.g));
+        const safeR = clamp(r.rgb, vec3(0.0), vec3(2.72));
+        const lake = ice ? step(0.8125, mr.b) : smoothstep(0.7, 0.95, mr.b);
+        const rawMetal = ice ? mix(mr.b.mul(2), clamp(mr.b.sub(0.625).mul(8), 0, 1), ice) : mr.b.mul(2);
+        const metal = rawMetal.mul(oneMinus(lake));
+        const lit = b.mul(oneMinus(w.mul(metal.mul(0.187).add(0.193)))).add(safeR.mul(w.mul(0.867)));
+        if (!this.mirror) return vec4(lit, 1);
+        const plane = resolvePlane(this.mirror.target.texture, ice);
+        const coverage = this.mirror.amount.mul(lake).mul(fade).mul(ssInv(0.287, 0.102, mr.g));
+        // Target colour is premultiplied. Don't add two copies of the same pod.
+        return vec4(lit.mul(oneMinus(plane.a.mul(coverage))).add(clamp(plane.rgb, vec3(0), vec3(2.18)).mul(coverage)), 1);
       })();
     }
 
@@ -149,13 +235,15 @@ export class PostFX {
           // World-proportional screen pixel radius (clamped 2..18 px so close surfaces never stall texture cache)
           const rPx = clamp(float(280.0).div(max(vz0, float(3.0))), float(2.0), float(18.0));
           const maxJump = max(float(1.6), vz0.mul(0.065)); // halo rejection threshold
-          const bias = max(float(0.045), vz0.mul(0.0022));  // blocks 24-bit depth self-occlusion completely
+          const bias = max(float(0.022), vz0.mul(0.0022));
           const occ = float(0.0).toVar();
           for (let k = 0; k < dirs.length; k++) {
             const rad = rPx.mul(k < 2 ? 0.62 : 1.0);
             const off = vec2(dirs[k][0], dirs[k][1]).mul(rad);
-            const pA = clamp(ivec2(vec2(px0).add(off)), ivec2(0), maxPx);
-            const pB = clamp(ivec2(vec2(px0).sub(off)), ivec2(0), maxPx);
+            // Round once so opposite taps stay exactly symmetric even on slopes.
+            const delta = ivec2(floor(off.add(0.5)));
+            const pA = clamp(px0.add(delta), ivec2(0), maxPx);
+            const pB = clamp(px0.sub(delta), ivec2(0), maxPx);
             const dA = float(textureLoad(depthTex, pA));
             const dB = float(textureLoad(depthTex, pB));
             const zA = perspectiveDepthToViewZ(dA, camNear, camFar).negate();
@@ -200,9 +288,9 @@ export class PostFX {
       this.godRays = { uniforms: { sunPos: sunPosU, intensity: sunIntU } };
     }
     this.lens = { flare: flareU, aspect: aspectU, rain: rainU, sunColor: sunColU, rainTint: rainTintU };
-    // 6 exhaust plume uniforms (slots 0–1 = player L/R, slots 2–5 = two nearest visible rival pods' L/R nozzles)
-    const heatP = Array.from({ length: 6 }, () => uniform(new THREE.Vector4(-2, -2, 25, 0))), heatS = uniform(0);
-    if (lensOn) this.heat = { plumes: heatP, strength: heatS };
+    const heatP = Array.from({ length: 10 }, () => uniform(new THREE.Vector4(-2, -2, 25, 0))), heatS = uniform(0);
+    const tails = heatP.map(() => uniform(new THREE.Vector2()));
+    if (lensOn) this.heat = { plumes: heatP, tails, strength: heatS };
 
     // ---- Single-pass cinematic grading + speed blur + god rays (ZERO film grain) ----
     const src = convertToTexture(col);
@@ -210,57 +298,64 @@ export class PostFX {
     const hasRays = !!(gfx.godRays && depthTex);
     const cinematic = Fn(() => {
       const uvv = screenUV; const c = uvv.sub(0.5); const r = length(c);
-      // ---- Rain on the lens: swelling/evaporating beads + running drops with wet trails; each drop refracts the scene (screen y is down) ----
-      let uvS: N = uvv, dropM: N = null;
+      let uvS: N = uvv, dropM: N = null, rim: N = null;
       if (rainOn) {
-        const h21 = (p: N) => fract(sin(dot(p, vec2(127.1, 311.7))).mul(43758.5453));
-        const asp = vec2(aspectU, 1.0);
-        const spd = clamp(u.speed, 0.0, 1.0);                                   // 0 = standing … 1 = 150 m/s
-        const wG = oneMinus(smoothstep(0.2, 0.6, spd)), wR = smoothstep(0.15, 0.55, spd);
-        // (1) beads: swell, sit, evaporate – fewer as the airstream blows them off
-        const p1 = uvv.mul(asp).mul(9.0); const id1 = floor(p1); const f1 = fract(p1).sub(0.5);
-        const rn = h21(id1), rn2 = h21(id1.add(17.3));
-        const life = fract(u.time.mul(0.11).mul(rn2.mul(0.8).add(0.6)).add(rn));
-        const rad = rn2.mul(0.14).add(0.09).mul(smoothstep(0.0, 0.08, life)).mul(ssInv(1.0, 0.55, life)).add(0.0005);
-        const dv1 = f1.sub(vec2(rn, rn2).sub(0.5).mul(0.5));
-        const m1 = oneMinus(smoothstep(rad.mul(0.55), rad, length(dv1))).mul(step(rn, rainU.mul(0.9).mul(oneMinus(spd.mul(0.6)))));
-        // (2) slow: drops run down the lens under gravity and leave a wet trail
-        const p2 = vec2(uvv.x.mul(aspectU).mul(14.0), uvv.y.mul(2.2));
-        const rc = h21(vec2(floor(p2.x), 3.7));
-        const s2 = fract(p2.y.sub(u.time.mul(rc.mul(0.5).add(0.35))).add(rc.mul(7.0)));
-        const fx2 = fract(p2.x).sub(0.5).add(sin(p2.y.mul(9.0).add(rc.mul(20.0))).mul(0.12));
-        const dvh = vec2(fx2, s2.sub(0.8).mul(6.36));
-        const on2 = step(rc, rainU.mul(0.75)).mul(wG);
-        const m2 = oneMinus(smoothstep(0.08, 0.16, length(dvh))).mul(on2);
-        const trail = oneMinus(smoothstep(0.02, 0.06, abs(fx2))).mul(smoothstep(0.2, 0.8, s2)).mul(step(s2, 0.8)).mul(on2).mul(0.45);
-        // (3) fast: the airstream drives drops radially outwards from the screen centre; tails get longer with speed
-        const cc = uvv.sub(0.5).mul(asp); const rr = length(cc).add(1e-4); const er = cc.div(rr), et = vec2(er.y.negate(), er.x);
-        const aa = atan(cc.y, cc.x).div(6.2832).add(0.5).mul(30.0);
-        const rc3 = h21(vec2(floor(aa), 9.1));
-        const s3 = fract(rr.mul(2.6).sub(u.flow.mul(rc3.mul(0.6).add(0.7))).add(rc3.mul(5.0)));
-        const tx = fract(aa).sub(0.5).mul(rr.mul(6.2832 / 30.0)), ry = s3.sub(0.8).div(2.6); // tangential / radial offset from the drop head
-        const on3 = step(rc3, rainU.mul(0.85)).mul(wR).mul(smoothstep(0.1, 0.24, rr));
-        const m3 = oneMinus(smoothstep(0.007, 0.014, length(vec2(tx, ry)))).mul(on3);
-        const tail3 = oneMinus(smoothstep(0.0015, 0.005, abs(tx))).mul(smoothstep(float(0.65).sub(spd.mul(0.4)), 0.8, s3)).mul(step(s3, 0.8)).mul(on3).mul(0.5);
-        const off = dv1.div(asp).div(9.0).mul(m1).mul(2.2)
-          .add(vec2(dvh.x.div(aspectU.mul(14.0)), dvh.y.div(14.0)).mul(m2).mul(2.0))
-          .add(vec2(fx2.div(aspectU.mul(14.0)), 0.0).mul(trail).mul(1.5))
-          .add(et.mul(tx).add(er.mul(ry)).div(asp).mul(m3).mul(2.4))
-          .add(et.mul(tx).div(asp).mul(tail3).mul(1.6));
-        uvS = clamp(uvv.sub(off), vec2(0.001), vec2(0.999));
-        dropM = max(max(max(m1, m2), trail), max(m3, tail3));
+        const asp = vec2(aspectU, 1), cc = c.mul(asp), rr = max(length(cc), 0.0001);
+        const speed = smoothstep(0.16, 0.72, u.speed);
+        const wet = clamp(rainU, 0, 1);
+        // Decode a premultiplied patch. Each drop has a different birth time;
+        // a weather change fades the patch rather than switching cells on/off.
+        const patch = (texel: N, clock: N) => {
+          const seed = texel.a.div(max(texel.b, 0.00392));
+          const age = fract(clock.add(seed));
+          const life = smoothstep(0, 0.095, age).mul(ssInv(1, 0.54, age));
+          const amount = life.mul(smoothstep(0, 0.66, wet)).mul(wet.mul(0.47).add(0.53));
+          return vec3(texel.rg.sub(128 / 255).mul(2), texel.b).mul(amount);
+        };
+        const field = vec2(1 / 2.4, 1 / 1.2);
+        const beads = patch(texture(visorTile(false), cc.mul(field).add(0.5)), u.time.mul(0.215));
+        const moving = visorTile(true);
+        const gravityUV = vec2(cc.x.add(sin(cc.y.mul(9)).mul(0.013)), cc.y.sub(u.time.mul(0.206)));
+        const gravity = patch(texture(moving, gravityUV.mul(field).add(0.23)), u.time.mul(0.33));
+        // A continuous polar lookup carries curved trails outwards without
+        // repeating a slot every twelve degrees. Fixed LOD across the seam.
+        const angle = atan(cc.y, cc.x.add(0.00001)).div(Math.PI*2).add(0.5);
+        const airUV = vec2(angle.add(sin(rr.mul(6)).mul(0.006)), rr.mul(1.21).sub(u.flow.mul(0.44)));
+        const flying = patch(texture(moving, airUV).level(0.72), u.flow.mul(0.43));
+        const radial = cc.div(rr), tangent = vec2(radial.y.negate(), radial.x);
+        const streak = vec3(tangent.mul(flying.x).add(radial.mul(flying.y)), flying.z).mul(smoothstep(0.15, 0.41, rr));
+        const drops = beads.mul(oneMinus(speed.mul(0.36))).add(mix(gravity, streak, speed))
+          .mul(smoothstep(0.063, 0.44, rr).mul(0.62).add(0.38));
+        const offset = clamp(drops.xy, -1, 1);
+        dropM = clamp(drops.z, 0, 1);
+        rim = smoothstep(0.25, 0.73, dot(offset, vec2(-0.41, 0.91))).mul(0.15);
+        uvS = clamp(uvv.sub(offset.mul(0.017).div(asp)), vec2(0.001), vec2(0.999));
       }
       // ---- Heat haze: shimmering exhaust refraction behind player AND nearest rival pods (pure UV offset, 0 extra taps, 0 branches!) ----
       if (lensOn) {
         const asp2 = vec2(aspectU, 1.0);
-        const fall = (hp: N) => { const dd = uvv.sub(hp.xy).mul(asp2).mul(hp.z); return exp(dot(dd, dd).negate()).mul(hp.w); };
-        const amt = clamp(fall(heatP[0]).add(fall(heatP[1])).add(fall(heatP[2])).add(fall(heatP[3])).add(fall(heatP[4])).add(fall(heatP[5])), 0.0, 1.35).mul(heatS);
-        const wob = vec2(sin(uvv.y.mul(240.0).add(u.time.mul(31.0))).add(sin(uvv.y.mul(97.0).sub(u.time.mul(17.0)))), sin(uvv.x.mul(210.0).sub(u.time.mul(26.0))));
-        uvS = clamp(uvS.add(wob.mul(amt).mul(0.00068)), vec2(0.001), vec2(0.999)); // crisp subtle distortion, never smears sightline
+        // Distance to a finite exhaust axis. A rear view collapses the
+        // projected segment to a stable radial field without a divide by zero.
+        let weight: N = float(0);
+        heatP.forEach((hp, i) => {
+          const ray = tails[i].mul(asp2), point = uvv.sub(hp.xy).mul(asp2);
+          const along = clamp(dot(point,ray).div(max(0.000001,dot(ray,ray))),0,1);
+          const delta = point.sub(ray.mul(along)).mul(hp.z).mul(oneMinus(along.mul(0.32)));
+          const spread = oneMinus(smoothstep(0.04, 2.55, dot(delta,delta)));
+          weight = weight.add(spread.mul(hp.w).mul(oneMinus(along.mul(0.53))));
+        });
+        const amt = clamp(weight, 0, 1.18).mul(heatS);
+        const plume = uvv.mul(asp2);
+        const curl = sin(plume.x.mul(137).add(plume.y.mul(73)).sub(u.time.mul(13)));
+        const rise = plume.y.mul(186).add(u.time.mul(19)).add(curl.mul(2.6));
+        const wob = vec2(sin(rise).add(sin(rise.mul(0.41).add(plume.x.mul(92))).mul(0.56)),
+          sin(plume.x.mul(191).add(curl).sub(u.time.mul(12))).mul(0.83));
+        const roll = sin(plume.y.mul(82).sub(plume.x.mul(91)).add(u.time.mul(10)).add(curl.mul(1.62)));
+        uvS = clamp(uvS.add(wob.add(vec2(roll,roll.mul(0.32)).mul(0.51)).div(asp2).mul(amt).mul(0.00275)), vec2(0.001), vec2(0.999));
       }
       const base = vec3(src.sample(uvS).level(0).rgb).toVar();
       if (motion) {
-        const bs = u.speed.mul(smoothstep(0.2, 0.65, r)).mul(0.028);
+        const bs = u.speed.mul(smoothstep(0.27, 0.68, r)).mul(0.018);
         If(bs.greaterThan(0.0015), () => {
           const acc = vec3(base).toVar();
           Loop(4, ({ i }: { i: N }) => {
@@ -272,7 +367,7 @@ export class PostFX {
       }
       let g: N = base;
       if (cineOn) {
-        const ca = u.speed.mul(0.003).add(u.damage.mul(0.005)).mul(smoothstep(0.22, 0.78, r));
+        const ca = u.speed.mul(0.0013).add(u.damage.mul(0.004)).mul(smoothstep(0.33, 0.78, r));
         const caCol = vec3(base).toVar();
         If(ca.greaterThan(0.0005), () => {
           const uvR = clamp(uvv.sub(c.mul(ca).mul(1.6)), vec2(0.001), vec2(0.999));
@@ -332,7 +427,10 @@ export class PostFX {
         }
         g = g.add(fl.mul(I));
       }
-      if (dropM) g = g.mul(mix(vec3(1.0, 1.0, 1.0), vec3(rainTintU).mul(1.1), dropM)); // a drop is 10 % brighter – and takes the colour of the rain
+      if (dropM) {
+        const tint = mix(vec3(1), vec3(rainTintU), float(0.48));
+        g = g.mul(mix(vec3(1), tint.mul(0.966), dropM)).add(tint.mul(rim));
+      }
       g = g.mul(oneMinus(pow(r.mul(1.2), 2.6).mul(vignette * 0.7)));
       return vec4(max(min(g.add(vec3(1.0, 0.9, 0.8).mul(u.flash)), vec3(12.0)), vec3(0.0)), 1.0);
     })();

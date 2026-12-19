@@ -10,8 +10,9 @@ import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { roadSurfaceAt, type TrackData } from './trackBuilder';
 import { SURFACES } from './surfaces';
+import { bedHeight } from './roadBed';
 import { podEnvelope } from './podDesigns';
-import { HOVER, type PodState } from './physics';
+import { boostThrust, HOVER, type PodState } from './physics';
 import { macroTexture } from './textures';
 
 // TSL typings are stricter than the runtime → loosely typed on purpose (see CLAUDE.md)
@@ -33,6 +34,10 @@ export const TRACK_FADE_IN = 0.04;
 const TRACK_MIN = 0.2;
 /** how long the wind needs to erase a track in sand (seconds) */
 export const TRACK_SAND_LIFE = 40;
+/** Pressure on loose grains. Full depth at 100 m/s, overdrive throws higher banks. */
+export function sandPressure(speed: number, lift: number, boost: number): number {
+  return (0.42 + Math.min(1, Math.max(0, speed / 100)) * 0.58 + boost * 0.23) * Math.max(0, 1 - Math.max(0, lift) * 0.48);
+}
 const LIFE: Record<string, number> = { sand: TRACK_SAND_LIFE, dunes: TRACK_SAND_LIFE, beach: TRACK_SAND_LIFE, ash: TRACK_SAND_LIFE, regolith: Infinity };
 /** how dark the stripe is, relative to sand: the dark grounds need more or a track does not show at all.
  *  (2026-11-25: sand became TRACK_BAND 0.165 instead of 0.115 – ash and moon dust keep what they had: 1.8 and 2.2 × 0.115.) */
@@ -51,6 +56,7 @@ const lane = (): Lane => ({ on: false, x: 0, z: 0, ax: 0, ay: 0, az: 0, bx: 0, b
 const FOREVER = 1e9;
 
 export class TrackLayer {
+  readonly pressure: Float32Array;
   /** quads the ring holds · next quad to write · quads written so far (at most `cap`) */
   readonly cap: number; head = 0; count = 0; /** quads ever written */ total = 0;
   /** 4 corners per quad (two at the older cross-section, two at the newer one): position (x, y, z) and info (u across the stripe
@@ -62,7 +68,7 @@ export class TrackLayer {
   private lanes = new WeakMap<PodState, [Lane, Lane]>();
   /** cell of the road (path, 4 m along, TRACK_BUCKET across) → when a stripe was last laid there */
   private laid = new Map<number, number>();
-  constructor(cap = 40000) { this.cap = cap; this.pos = new Float32Array(cap * 12); this.info = new Float32Array(cap * 16); }
+  constructor(cap = 40000) { this.cap = cap; this.pos = new Float32Array(cap * 12); this.info = new Float32Array(cap * 16); this.pressure = new Float32Array(cap).fill(1); }
 
   /** May a stripe be laid at this cell now? Not while a stripe lies there or in a neighbouring cell across the road that is younger
    *  than three quarters of its life (in moon dust: ever). Marks the cell when the answer is yes. */
@@ -100,7 +106,7 @@ export class TrackLayer {
   /** Once per frame, after the physics: lays the stripes of every pod that flies close over loose ground. Returns the quads laid.
    *  `sink` (2026-12-05, dynamic sand – sandField.ts) is told every stretch an engine bank has flown over such ground since its last
    *  cross-section, with the half width of the stripe – also where no new stripe is laid because one lies there already. */
-  step(pods: PodState[], td: TrackData, time: number, sink?: (x0: number, z0: number, x1: number, z1: number, hw: number) => void): number {
+  step(pods: PodState[], td: TrackData, time: number, sink?: (x0: number, z0: number, x1: number, z1: number, hw: number, pressure: number) => void): number {
     let n = 0;
     for (const p of pods) {
       let st = this.lanes.get(p); if (!st) { st = [lane(), lane()]; this.lanes.set(p, st); }
@@ -113,17 +119,20 @@ export class TrackLayer {
         const cx = p.pos.x + e.x * dz + zc * dx, cz = p.pos.z - e.x * dx + zc * dz, d2 = (cx - L.x) ** 2 + (cz - L.z) ** 2;
         if (L.on && d2 < TRACK_MIN * TRACK_MIN) continue;
         const ax = cx - hw * dz, az = cz + hw * dx, bx = cx + hw * dz, bz = cz - hw * dx;
-        const ga = roadSurfaceAt(path, p.idx, ax, az), gb = roadSurfaceAt(path, p.idx, bx, bz), ay = ga.y + TRACK_LIFT, by = gb.y + TRACK_LIFT;
+        const ga = roadSurfaceAt(path, p.idx, ax, az), gb = roadSurfaceAt(path, p.idx, bx, bz);
+        const ay = ga.y + TRACK_LIFT + bedHeight(q!, ax, az, (ax-q!.x)*q!.rx + (az-q!.z)*q!.rz);
+        const by = gb.y + TRACK_LIFT + bedHeight(q!, bx, bz, (bx-q!.x)*q!.rx + (bz-q!.z)*q!.rz);
         // a jump in position (reset, respawn) or a gap under an edge: start a new stripe instead of drawing a quad across
         const joined = L.on && d2 < seg * seg * 9 && !ga.gap && !gb.gap;
-        if (joined && sink) sink(L.x, L.z, cx, cz, hw);
+        const pressure = life === Infinity ? 1 : sandPressure(v, p.pos.y - p.groundY - HOVER, boostThrust(p));
+        if (joined && sink) sink(L.x, L.z, cx, cz, hw, pressure);
         if (joined) {
           // 2026-11-25: the newest quad of a stripe GROWS with the pod – its front edge is under the engines in every frame, and
           // when it is `seg` long the next one starts there. (Before, a quad appeared only once the pod was `seg` further on.)
           if (L.live >= 0 && this.total - L.ser < this.cap) this.front(L.live, ax, ay, az, bx, by, bz, time);
           else if (L.live === -1) {
             const lat = (cx - q!.x) * q!.rx + (cz - q!.z) * q!.rz;
-            if (this.claim(p.path, p.idx, lat, time, life)) { L.live = this.quad(L, ax, ay, az, bx, by, bz, time, life, strength); L.ser = this.total; n++; }
+            if (this.claim(p.path, p.idx, lat, time, life)) { L.live = this.quad(L, ax, ay, az, bx, by, bz, time, life, strength); this.pressure[L.live] = pressure; L.ser = this.total; n++; }
             else L.live = -2; // this stretch already has a stripe
           }
         }

@@ -3,9 +3,11 @@ import type { PilotDef, PodDef, StatKey } from './data';
 import { DS, TUNNEL_SHOULDER, ZG_AXIS, boulderState, tunnelCeiling, bridgeSwing, frameAt, gateDrop, nearestGlobal, nearestOnPath, roadSurfaceAt, rotorAngle, tunnelProfile, zgRockAt, type Obstacle, type Path, type Sample, type SetPiece, type TrackData } from './trackBuilder';
 export { ZG_AXIS };
 import type { PodVisual } from './podModel';
+import { Chassis } from './softBody';
 import { COCKPIT_SWAY, podCollision, podEnvelope, type PodEnvelope } from './podDesigns';
 import { STAMP_EVERY, TRENCH_GRIP, TRENCH_VMAX } from './snowField';
 import { surfaceOf } from './surfaces';
+import { bedHeight } from './roadBed';
 import { DAMAGE_RULES, FX_NONE, damageModel, partsDue, partsFx, zoneFactor, type DamageZone, type PodFx } from './podDamage';
 export { FX_NONE, type DamageZone, type PodFx };
 
@@ -25,6 +27,7 @@ export interface PodState {
   /** race time at which the pod was last on a jump ramp (leaving the ground within 0.1 s of it, it gets `launchVy`) */ rampAt?: number;
   /** the pod was over a gap of the road in the step before (2026-12-12: the far edge of a wide gap is a cliff – `CLIFF_HIT`) */ overGap?: boolean;
   input: Inputs;
+  boostSpool?: number;
   hpL: number; hpR: number; heat: number; boosting: boolean; overheat: boolean; repairing: boolean; airbraking: boolean;
   lap: number; passedMid: boolean; rel: number; prog: number; finished: boolean; finishTime: number; lapStart: number; lapTimes: number[];
   dead: number; invuln: number; lastSafePath: number; lastSafeIdx: number; wrongWay: number;
@@ -39,6 +42,7 @@ export interface PodState {
   /** Session 20: lost Bruchteile (bit i = part i of the racer's Schadensmodell is gone) and the handling multipliers that follow
    *  from them (undefined = intact). Both change only in `applyDamage` (a part breaks) and `respawn` (all parts return). */
   parts?: number; fx?: PodFx;
+  structure?: Chassis;
   /** 2026-11-23, reset key: the pod is off the track because the player asked for it (`manualReset`) – `respawn` then repairs nothing;
    *  seconds until the key works again. */
   manualReset?: boolean; resetCd?: number;
@@ -55,7 +59,31 @@ export interface PodState {
 export interface AIState { /** grid lane held for the first seconds (start discipline) */ gridLat?: number; /** 3D snow: lateral aim correction while following a trench (metres) */ trI?: number; dive?: boolean; diveT?: number; diveRoll?: number; stuck?: number; lastT?: number; prevLat?: number; skill: number; speedF: number; lineOff: number; takeShortcut: boolean; /** tools and unit checks: the id of the one branch this rival takes (0 = none) – see `takesBranch` */ route?: number; boostUntil: number; repairMode: boolean; noiseT: number; rubber: number; }
 
 export const GRAVITY = 34;
-/** Generous repulsor hover altitude + hard per-engine/cockpit floor gap so no pod part EVER clips into the road! */
+/** Valve position and stored thrust are separate. The heat sensor and alarm
+ * see the switch immediately. Rotor pressure builds and bleeds independently. */
+export function spoolBoost(previous: number, open: boolean, dt: number) {
+  const target = open ? 1 : 0;
+  return target + (previous - target) * Math.exp(-dt * (open ? 7.6 : 5.6));
+}
+export function updateBoostPressure(p: PodState, dt: number, frozen: boolean) {
+  const cut = frozen || p.repairing || p.overheat || p.dead > 0;
+  p.boostSpool = cut ? 0 : spoolBoost(p.boostSpool ?? 0, p.boosting, dt);
+}
+export function boostThrust(p: Pick<PodState, 'boostSpool' | 'boosting'>) {
+  const k = p.boostSpool ?? (p.boosting ? 1 : 0);
+  return k*k*(3 - 2*k);
+}
+
+/** A slow pressure cycle and two shorter road-driven inputs feed the actual
+ * suspension. Fixed spatial phase makes the same rough spot repeat next lap. */
+export function hoverPulse(t: number, id: number, x: number, z: number, speed: number, grip: number) {
+  const beat = t*2.52 + id*1.73;
+  const travel = Math.min(1, speed/115);
+  const disturbance = Math.sin(0.093*x + 0.053*z) + 0.51*Math.sin(0.079*x - 0.134*z);
+  return 0.123*Math.sin(beat) + 0.047*Math.sin(t*5.71 + id) + 0.033*Math.cos(t*8.347 - id)
+    + disturbance*travel*(0.047 + 0.067*(1-grip));
+}
+
 export const HOVER = 2.85;
 /** Vertical speed against the ground (m/s) that a landing may have without costing hull – a free fall of 21 m (2026-11-23). */
 export const LAND_FREE = 38;
@@ -176,12 +204,17 @@ export function vaultOver(td: TrackData, path: Path, idx: number, pts: Float32Ar
   }
   return over;
 }
-export function applyDamage(p: PodState, side: number | 'both', amount: number, zone: DamageZone) {
+export function applyDamage(p: PodState, side: number | 'both', amount: number, zone: DamageZone, wx?: number, wz?: number) {
   const m = DAMAGE_RULES.armor || DAMAGE_RULES.parts ? damageModel(p.def.id) : null;
   let aL = side === 'both' || side < 0 ? amount : side > 0 ? 0 : amount * 0.5;
   let aR = side === 'both' || side > 0 ? amount : side < 0 ? 0 : amount * 0.5;
   if (m && DAMAGE_RULES.armor) { const mask = p.parts ?? 0; aL *= zoneFactor(m, mask, -1, zone); aR *= zoneFactor(m, mask, 1, zone); }
   p.hpL -= aL; p.hpR -= aR;
+  if (amount > 0.1 && zone !== 'heat' && m && !p.remote) {
+    const frame = p.structure ??= new Chassis(p.def);
+    const point = wx !== undefined && wz !== undefined ? worldToBody(p, frame.bodyZ, new THREE.Vector3(wx, p.pos.y, wz)) : undefined;
+    frame.strike(side, zone, aL, aR, point);
+  }
   if (!m || !DAMAGE_RULES.parts || p.hpL <= 0 || p.hpR <= 0) return; // (a pod about to explode loses everything at once: no single parts)
   const due = partsDue(m, p.hpL, p.hpR) & ~(p.parts ?? 0);
   if (!due) return;
@@ -191,6 +224,15 @@ export function applyDamage(p: PodState, side: number | 'both', amount: number, 
 }
 /** Zone of a hit whose contact normal (nx, nz) points from the obstacle to the pod: head-on = front, anything else = side. */
 function hitZone(p: PodState, nx: number, nz: number): DamageZone { return nx * Math.sin(p.yaw) + nz * Math.cos(p.yaw) < -0.5 ? 'front' : 'side'; }
+
+/** A nose strike crushes structure instead of throwing a racer back down the lane.
+ * Keep the tangential component and the original glancing response. */
+export function rebound(p: PodState, nx: number, nz: number, speedIn: number, restitution: number) {
+  const alignment = -(nx*Math.sin(p.yaw) + nz*Math.cos(p.yaw));
+  const crush = THREE.MathUtils.smoothstep(alignment, 0.51, 0.94);
+  const impulse = speedIn * (1 + restitution*(1-crush) + 0.055*crush);
+  p.vel.x += nx*impulse; p.vel.z += nz*impulse;
+}
 
 export function podParams(p: PodState) {
   const s = p.stats, f = p.fx ?? FX_NONE;
@@ -269,6 +311,7 @@ export function stepPod(p: PodState, td: TrackData, dt: number, time: number, gr
   const P = podParams(p);
   const inp = p.input;
   if (p.dead > 0) return;
+  if (!frozen) p.structure?.advance(dt, inp.repair);
   // Session 20: the ground under the pod changes the handling – for the player and the rivals alike (surfaces.ts). Airborne and
   // in zero-G only the heat factor applies (the hot air over a lava lake, the cold over ice).
   const SF = surfaceOf(td.paths[p.path]?.samples[p.idx]?.surf), onSurf = p.grounded && !p.zeroG;
@@ -291,7 +334,7 @@ export function stepPod(p: PodState, td: TrackData, dt: number, time: number, gr
       const cuts = Math.min(6, Math.floor(p.snowS / STAMP_EVERY)); p.snowS = Math.min(STAMP_EVERY, p.snowS - cuts * STAMP_EVERY);
       for (let k = 0; k < cuts; k++) {
         const back = k * step / cuts, cx = nx - fx * back, cz = nz - fz * back;
-        snow.stamp(p.path, p.idx, cx - rx * off, cz - rz * off, rad, 1); snow.stamp(p.path, p.idx, cx + rx * off, cz + rz * off, rad, 1);
+        snow.stamp(p.path, p.idx, cx - rx * off, cz - rz * off, rad, 1, v); snow.stamp(p.path, p.idx, cx + rx * off, cz + rz * off, rad, 1, v);
       }
     }
     // slow or standing (after a reset, a crash): the repulsors blow a pit free under the whole pod within a third of a second –
@@ -354,6 +397,11 @@ export function stepPod(p: PodState, td: TrackData, dt: number, time: number, gr
   } else if (!p.boosting && (p.overT ?? 0) > 0 && p.heat < 0.9) p.overT = Math.max(0, p.overT! - dt * 1.5);
   if (p.overheat && p.heat < 0.55) { p.overheat = false; p.overT = 0; }
   p.heat = Math.max(0, p.heat);
+  updateBoostPressure(p, dt, frozen);
+  // AI predicts entry speed from binary boost windows. Keep that calibration
+  // for propulsion; its visible drive pressure still spools like a human's.
+  const autonomous = !!p.ai && !p.isPlayer;
+  const thrust = autonomous ? Number(p.boosting) : boostThrust(p);
   if (p.repairing) { p.hpL = Math.min(100, p.hpL + P.repair * dt); p.hpR = Math.min(100, p.hpR + P.repair * dt); }
 
   // turning
@@ -385,12 +433,13 @@ export function stepPod(p: PodState, td: TrackData, dt: number, time: number, gr
   }
 
   // thrust
-  let vmaxE = P.vmax * sfVmax * (0.72 + 0.28 * hp) * (p.boosting ? 1.32 : 1) * (p.repairing ? 0.55 : 1) * (p.zeroG ? 1.28 : 1); // Session 16: zero-G = no drag → faster
+  let vmaxE = P.vmax * sfVmax * (0.72 + 0.28 * hp) * (1 + 0.32 * thrust) * (p.repairing ? 0.55 : 1) * (p.zeroG ? 1.28 : 1); // Session 16: zero-G = no drag → faster
+  if (p.structure) vmaxE *= 1 - p.structure.drag;
   if (p.isPlayer === false && p.ai) vmaxE *= p.ai.speedF * p.ai.rubber;
   if (!frozen) {
     if (inp.throttle > 0) {
       const ratio = Math.max(0, vf) / vmaxE;
-      const a = P.accel * (p.boosting ? 1.7 : 1) * Math.max(0, 1 - ratio * ratio) * inp.throttle * (p.grounded ? 1 : p.zeroG ? 1.35 : 0.5);
+      const a = P.accel * (1 + 0.7 * thrust) * Math.max(0, 1 - ratio * ratio) * inp.throttle * (p.grounded ? 1 : p.zeroG ? 1.35 : 0.5);
       vf += a * dt;
       if (ratio > 1) vf -= (vf - vmaxE) * 1.2 * dt;
     }
@@ -467,7 +516,8 @@ export function stepPod(p: PodState, td: TrackData, dt: number, time: number, gr
   const gap = fr.gap || offRoad;
   p.prevGroundY = p.groundY;
   p.groundY = fr.groundY;
-  const bob = Math.sin(time * 2.8 + p.id) * 0.1;
+  const bob = autonomous ? Math.sin(time * 2.8 + p.id) * 0.1 : hoverPulse(time, p.id, p.pos.x, p.pos.z, sp, SF.grip)
+    + (p.grounded && !frozen ? bedHeight(S, p.pos.x, p.pos.z, fr.lat) : 0);
   // Lift key raises the repulsor height (+1.6 m), dive key presses the pod down (-0.45 m); a knife-edge roll needs half the engine span as clearance
   const targetY = fr.groundY + HOVER + bob + (pc > 0 ? pc * 1.6 : pc * 0.45) + knife * halfSpan * 0.92;
   const wasGrounded = p.grounded, vyIn = p.vel.y; // (the sink rate the pod arrives with – the hover spring below takes a third of it off within this very step)
@@ -555,7 +605,15 @@ export function stepPod(p: PodState, td: TrackData, dt: number, time: number, gr
       const cs = path.samples[nearestOnPath(path, wx, wz, p.idx, 8, 8)];
       if (cs.gap) continue;
       const lat = (wx - cs.x) * cs.rx + (wz - cs.z) * cs.rz; const sg = lat >= 0 ? 1 : -1;
-      const pen = Math.abs(lat) + c.r - (sg > 0 ? cs.wallR : cs.wallL);
+      // Change the support radius only at the struck slice. Factory collision
+      // circles are shared by other drivers and must stay immutable.
+      let support = c.r;
+      if (p.structure) {
+        const box = p.structure.cages[c.side < 0 ? 0 : c.side > 0 ? 1 : 2];
+        const normalX = sg*(cs.rx*cy - cs.rz*sy);
+        support += Math.abs(normalX)*box.flank(c.x + normalX*c.r, c.z-p.structure.bodyZ);
+      }
+      const pen = Math.abs(lat) + support - (sg > 0 ? cs.wallR : cs.wallL);
       if (pen > best) {
         best = pen; nx = -cs.rx * sg; nz = -cs.rz * sg; hx = wx - nx * c.r; hz = wz - nz * c.r; side = c.side;
         const hW = sg > 0 ? cs.hR : cs.hL, rock = hW > 0 && !!(sg > 0 ? cs.rockR : cs.rockL), cliff = hW > 0 && !rock;
@@ -570,7 +628,7 @@ export function stepPod(p: PodState, td: TrackData, dt: number, time: number, gr
         p.vel.x += nx * vt * 1.15; p.vel.z += nz * vt * 1.15;
         if (vt > 2) p.events.push({ type: 'field', strength: vt, x: hx, y: p.pos.y, z: hz, nx, nz });
       } else if (vt > 0) {
-        p.vel.x += nx * vt * 1.35; p.vel.z += nz * vt * 1.35;
+        rebound(p, nx, nz, vt, 0.35);
         const scrub = 1 - Math.min(0.35, vt * 0.012 + 0.01); p.vel.x *= scrub; p.vel.z *= scrub;
         const d = wrapAngle(Math.atan2(S.tx, S.tz) - p.yaw);
         const zone = hitZone(p, nx, nz); // which part of the pod met the wall – read before the nose is turned along it: head-on (steeper than 30° to the wall) = 'front', as for obstacles
@@ -579,7 +637,7 @@ export function stepPod(p: PodState, td: TrackData, dt: number, time: number, gr
         if (vt > 4 && p.invuln <= 0 && !(wc.wCd! > 0)) {
           wc.wCd = 0.2;
           const dmg = Math.min(28, Math.max(0, vt - 9) * 0.7 * P.sturdy);
-          applyDamage(p, side, dmg, zone);
+          applyDamage(p, side, dmg, zone, hx, hz);
           p.shake = Math.min(1, p.shake + vt * 0.02);
           p.events.push({ type: 'wall', strength: vt, x: hx, y: p.pos.y, z: hz, nx, nz });
         }
@@ -695,7 +753,7 @@ export function stepPod(p: PodState, td: TrackData, dt: number, time: number, gr
 
   const hs = Math.max(12, Math.hypot(p.vel.x, p.vel.z));
   const flightPitch = -Math.atan2(p.vel.y, hs) * 0.72;
-  const targetPitch = Math.max(-0.42, Math.min(0.42, (p.grounded ? -roadSlope * 0.92 : flightPitch) + (p.boosting ? -0.045 : 0) + (p.airbraking ? 0.065 : 0))) - pc * (p.grounded ? 0.2 : 0.34) + zg * Math.sin(time * 0.47 + p.id * 2.1) * 0.03;
+  const targetPitch = Math.max(-0.42, Math.min(0.42, (p.grounded ? -roadSlope * 0.92 : flightPitch) + (-0.045 * thrust) + (p.airbraking ? 0.065 : 0))) - pc * (p.grounded ? 0.2 : 0.34) + zg * Math.sin(time * 0.47 + p.id * 2.1) * 0.03;
   p.pitch += (targetPitch - p.pitch) * Math.min(1, dt * 8);
 
   // Dynamic independent vertical heave & pitch of the two turbine assemblies when steering!
@@ -706,7 +764,9 @@ export function stepPod(p: PodState, td: TrackData, dt: number, time: number, gr
   const turn = Math.max(-1.35, Math.min(1.35, p.steer * 0.9 + (p.yawRate / Math.max(1, P.turn)) * 0.42)) * (p.airbraking ? 1.28 : 1) * spdK;
   const oscA = Math.sin(time * 4.5 + p.id * 1.7) * 0.1 + Math.sin(time * 1.8 + p.id) * 0.05;
   const oscB = Math.sin(time * 4.2 + p.id * 2.3 + 2.2) * 0.1 + Math.cos(time * 2.0 + p.id) * 0.05;
-  const boostLift = p.boosting ? 0.14 : 0;
+  const boostLift = thrust * 0.14;
+  const pressure = Math.sin(time*7.617 + p.id*0.7) * 0.053 + Math.sin(time*3.7 + p.id*2.72)*0.038;
+  const chop = autonomous ? 0 : (0.54 + Math.min(1,sp/122) + thrust*0.38) * (1 - zg);
   const sagA = p.hpL < 35 ? -(1 - p.hpL / 35) * 0.22 : 0;
   const sagB = p.hpR < 35 ? -(1 - p.hpR / 35) * 0.22 : 0;
   // Asymmetric travel: outer turbine climbs prominently (+0.92 m), inner turbine tucks crisply (-0.50 m) into the apex
@@ -714,12 +774,12 @@ export function stepPod(p: PodState, td: TrackData, dt: number, time: number, gr
   // Pure vertical travel: the outer turbine lifts as a whole (+1.1 m), the inner one settles slightly (-0.22 m) – no engine pitch/roll
   const flA = zg * Math.sin(time * 1.1 + p.id) * 0.22, flB = zg * Math.sin(time * 0.9 + p.id + 2.4) * 0.22; // engines bob independently in zero-G
   // Session 17: more travel – outer engine +1.5 m, inner one -0.5 m, livelier idle bob
-  const tgtA = (driveA >= 0 ? driveA * 1.5 : driveA * 0.5) + oscA * 1.5 + boostLift + sagA + flA;
-  const tgtB = (driveB >= 0 ? driveB * 1.5 : driveB * 0.5) + oscB * 1.5 + boostLift + sagB + flB;
+  const tgtA = (driveA >= 0 ? driveA * 1.5 : driveA * 0.5) + oscA * (autonomous ? 1.5 : 1.62) + chop*(pressure + 0.041*Math.sin(time*10.61)) + boostLift + sagA + flA;
+  const tgtB = (driveB >= 0 ? driveB * 1.5 : driveB * 0.5) + oscB * (autonomous ? 1.5 : 1.62) + chop*(-pressure + 0.047*Math.cos(time*9.37)) + boostLift + sagB + flB;
 
   let yA = p.engYL ?? 0, yB = p.engYR ?? 0, vA = p.engVL ?? 0, vB = p.engVR ?? 0;
   if (landImpulse > 0) { const j = -Math.min(5.2, landImpulse * 0.18); vA += j; vB += j; }
-  const w0 = 11.5, damp = 2 * 0.66 * w0;
+  const w0 = 11.5, damp = 2 * (autonomous ? 0.66 : 0.61) * w0;
   vA += ((tgtA - yA) * (w0 * w0) - vA * damp) * dt; yA += vA * dt;
   vB += ((tgtB - yB) * (w0 * w0) - vB * damp) * dt; yB += vB * dt;
 
@@ -809,7 +869,7 @@ function collideObstacle(p: PodState, o: Obstacle, sturdy: number, floating = fa
     const vn = p.vel.x * nx + p.vel.z * nz;
     // Session 14: small rocks and cargo crates shatter when hit at speed – the pod ploughs through and pays with a little hull damage
     if (o.breakable && vn < -5 && Math.hypot(p.vel.x, p.vel.z) > 38) {
-      if (p.invuln <= 0) { const dmg = (4 + o.r * 2.6) * sturdy * (p.isPlayer ? 1 : 0.6); applyDamage(p, c.side, dmg, hitZone(p, nx, nz)); }
+      if (p.invuln <= 0) { const dmg = (4 + o.r * 2.6) * sturdy * (p.isPlayer ? 1 : 0.6); applyDamage(p, c.side, dmg, hitZone(p, nx, nz), o.x + nx*o.r, o.z + nz*o.r); }
       p.vel.x *= 0.93; p.vel.z *= 0.93; p.shake = Math.min(1, p.shake + 0.35);
       p.events.push({ type: 'break', strength: o.r, x: o.x, y: o.y, z: o.z, nx, nz, ref: o });
       o.broken = true; o.x = 1e9; o.z = 1e9; o.lat = 1e6; // moved out of the world: every other system (AI lanes, collisions) ignores it from now on
@@ -817,13 +877,13 @@ function collideObstacle(p: PodState, o: Obstacle, sturdy: number, floating = fa
     }
     p.pos.x += nx * (R - d); p.pos.z += nz * (R - d);
     if (vn < 0) {
-      p.vel.x -= nx * vn * 1.5; p.vel.z -= nz * vn * 1.5;
+      rebound(p, nx, nz, -vn, 0.5);
       if (vn < -4) { const sc = Math.max(0.6, 1 + vn * 0.004); p.vel.x *= sc; p.vel.z *= sc; }
       const pc = p as unknown as { obCd?: number };
       if (p.invuln <= 0 && !(pc.obCd! > 0)) {
         pc.obCd = 0.35;
         const dmg = Math.min(38, Math.max(0, -vn - 6) * 0.9 * sturdy) * (p.isPlayer ? 1 : 0.45);
-        applyDamage(p, c.side, dmg, hitZone(p, nx, nz));
+        applyDamage(p, c.side, dmg, hitZone(p, nx, nz), o.x + nx*o.r, o.z + nz*o.r);
         p.shake = Math.min(1, p.shake + 0.5);
         p.events.push({ type: 'obstacle', strength: -vn, x: o.x + nx * o.r, y: p.pos.y, z: o.z + nz * o.r, nx, nz });
       }
@@ -838,7 +898,7 @@ function collideSetPieces(p: PodState, td: TrackData, time: number, sturdy: numb
     if (p.invuln > 0) return;
     const hp = p as unknown as { spHit?: number }; if (time - (hp.spHit ?? -9) < 0.7) return; hp.spHit = time;
     if (!p.isPlayer) dmg *= 0.45;
-    applyDamage(p, side, dmg, zone ?? hitZone(p, nx, nz));
+    applyDamage(p, side, dmg, zone ?? hitZone(p, nx, nz), x, z);
     p.shake = Math.min(1, p.shake + 0.45); p.events.push({ type: 'obstacle', strength, x, y: p.pos.y, z, nx, nz });
   };
   for (const sp of td.setPieces) {
@@ -858,7 +918,7 @@ function collideSetPieces(p: PodState, td: TrackData, time: number, sturdy: numb
           p.pos.x += nx * (R - d); p.pos.z += nz * (R - d);
           const vax = -uz * sp.speed * t, vaz = ux * sp.speed * t;
           const vn = (p.vel.x - vax) * nx + (p.vel.z - vaz) * nz;
-          if (vn < 0) { p.vel.x -= nx * vn * 1.7; p.vel.z -= nz * vn * 1.7; if (vn < -5) hurt(Math.min(16, (-vn - 5) * 0.6 * sturdy), c.side, qx, qz, nx, nz, -vn); }
+          if (vn < 0) { rebound(p, nx, nz, -vn, 0.7); if (vn < -5) hurt(Math.min(16, (-vn - 5) * 0.6 * sturdy), c.side, qx, qz, nx, nz, -vn); }
         }
       }
     } else if (sp.type === 'gate') {
@@ -873,7 +933,7 @@ function collideSetPieces(p: PodState, td: TrackData, time: number, sturdy: numb
         if (!blocked) continue;
         const nx = s.tx * sgn, nz = s.tz * sgn; p.pos.x += nx * pen; p.pos.z += nz * pen;
         const vn = p.vel.x * nx + p.vel.z * nz;
-        if (vn < 0) { p.vel.x -= nx * vn * 1.5; p.vel.z -= nz * vn * 1.5; if (vn < -5) hurt(Math.min(24, (-vn - 5) * 0.8 * sturdy), c.side, wx, wz, nx, nz, -vn); }
+        if (vn < 0) { rebound(p, nx, nz, -vn, 0.5); if (vn < -5) hurt(Math.min(24, (-vn - 5) * 0.8 * sturdy), c.side, wx, wz, nx, nz, -vn); }
         break;
       }
     } else if (sp.type === 'boulder') {
@@ -890,7 +950,7 @@ function collideSetPieces(p: PodState, td: TrackData, time: number, sturdy: numb
         const nx = dx / d, nz = dz / d;
         p.pos.x += nx * (R - d); p.pos.z += nz * (R - d);
         const vn = p.vel.x * nx + p.vel.z * nz;
-        if (vn < 0) { p.vel.x -= nx * vn * 1.5; p.vel.z -= nz * vn * 1.5; }
+        if (vn < 0) { rebound(p, nx, nz, -vn, 0.5); }
         hurt(Math.min(22, (Math.max(0, -vn) + 8) * 0.7 * sturdy), c.side, bx, bz, nx, nz, Math.max(12, -vn));
         break;
       }
@@ -910,7 +970,7 @@ function collideSetPieces(p: PodState, td: TrackData, time: number, sturdy: numb
           if (d < 1e-3) { nx = s.tx; nz = s.tz; } else { nx /= d; nz /= d; }
           p.pos.x += nx * (R - d); p.pos.z += nz * (R - d);
           const vn = p.vel.x * nx + p.vel.z * nz;
-          if (vn < 0) { p.vel.x -= nx * vn * 1.55; p.vel.z -= nz * vn * 1.55; if (vn < -5) hurt(Math.min(18, (-vn - 5) * 0.65 * sturdy), c.side, qx, qz, nx, nz, -vn); }
+          if (vn < 0) { rebound(p, nx, nz, -vn, 0.55); if (vn < -5) hurt(Math.min(18, (-vn - 5) * 0.65 * sturdy), c.side, qx, qz, nx, nz, -vn); }
         }
       }
     } else if (sp.state === 1) {
@@ -928,7 +988,7 @@ function collideSetPieces(p: PodState, td: TrackData, time: number, sturdy: numb
 }
 
 export function kill(p: PodState, t: number, explode: boolean) {
-  p.dead = t; p.vel.set(0, 0, 0); p.boosting = false;
+  p.dead = t; p.vel.set(0, 0, 0); p.boosting = false; p.boostSpool = 0;
   if (explode) { p.hpL = 0; p.hpR = 0; }
 }
 
@@ -968,12 +1028,13 @@ export function respawn(p: PodState, td: TrackData) {
   const s = path.samples[idx];
   p.path = path.id; p.idx = idx;
   p.pos.set(s.x, s.y + HOVER + 1.2, s.z); p.yaw = Math.atan2(s.tx, s.tz); p.yawRate = 0; p.steer = 0;
+  p.boostSpool = 0; p.boosting = false;
   p.engYL = 0; p.engYR = 0; p.engVL = 0; p.engVR = 0; p.engPL = 0; p.engPR = 0;
   p.upper = false; p.inRoof = false; p.ckX = 0; p.ckY = 0; p.ckZ = 0; p.ckVX = 0; p.ckVY = 0; p.ckVZ = 0;
   p.vel.set(s.tx * 35, 0, s.tz * 35);
   if (!keep) {
     p.hpL = Math.max(p.hpL, 55); p.hpR = Math.max(p.hpR, 55); p.heat = 0; p.overheat = false; p.overT = 0;
-    p.parts = 0; p.fx = undefined; // every Bruchteil is back (ADR 0001: parts return only here)
+    p.parts = 0; p.fx = undefined; p.structure = undefined; // every Bruchteil is back (ADR 0001: parts return only here)
   }
   p.dead = 0; p.invuln = 2.2; p.grounded = false; p.groundY = s.y; p.prevGroundY = s.y;
 }
@@ -1373,7 +1434,8 @@ export function collidePods(ps: PodState[], time: number, td?: TrackData) {
         const A = Math.max(0, la * nr) + (nt > 0 ? Math.max(0, dvt) * nt : 0), B = Math.max(0, -lb * nr) + (nt < 0 ? Math.max(0, -dvt) * -nt : 0);
         if (A + B > 0.5) sA = A / (A + B);
       }
-      const jv = -rv * 0.65;
+      const closingHeadOn = Math.min(nx*Math.sin(a.yaw)+nz*Math.cos(a.yaw), -nx*Math.sin(b.yaw)-nz*Math.cos(b.yaw));
+      const jv = -rv * (0.65 - 0.123*THREE.MathUtils.smoothstep(closingHeadOn, 0.52, 0.94));
       if (ma) { a.vel.x -= nx * jv; a.vel.z -= nz * jv; } if (mb) { b.vel.x += nx * jv; b.vel.z += nz * jv; }
       const ac = a as unknown as { pCd?: number }, bc = b as unknown as { pCd?: number };
       const dmg = Math.min(RAM_MAX, Math.max(0, -rv - RAM_FREE) * RAM_RATE);
