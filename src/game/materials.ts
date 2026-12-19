@@ -112,7 +112,7 @@ function pomUV(mapWithH: THREE.Texture, uvIn: N, scale: number, maxLayers: numbe
     const B = dp2p.mul(su1.y).add(dp1p.mul(su2.y));
     const det = max(dot(T, T), dot(B, B));
     const quadJump = dot(dp1, dp1).add(dot(dp2, dp2));
-    const fade = ssInv(56.0, 12.0, d).mul(smoothstep(1e-7, 2e-6, det)).mul(ssInv(180000.0, 45000.0, quadJump));
+    const fade = ssInv(field ? 76.0 : 56.0, field ? 17.0 : 12.0, d).mul(smoothstep(1e-7, 2e-6, det)).mul(ssInv(180000.0, 45000.0, quadJump));
     const out = vec2(uvIn).toVar();
     If(fade.greaterThan(0.01), () => {
       const invmax = inverseSqrt(max(det, float(1e-7)));
@@ -227,7 +227,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   if (o.aggregate) {
     const drift = texture(macro, wpos.mul(0.0087)).rg.sub(0.5);
     const soil = texture(macro, wpos.mul(vec2(0.032,0.071)).add(drift.mul(0.47)));
-    const gritUV = wpos.mul(1/7.9).add(drift.mul(0.49)).add(soil.rg.mul(0.049));
+    const gritUV = wpos.mul(1/9.43).add(drift.mul(0.49)).add(soil.rg.mul(0.059));
     const grain = aggregateTexture(), dx = dFdx(gritUV), dy = dFdy(gritUV);
     const resolvable = ssInv(0.062,0.009,length(fwidth(gritUV)));
     // Trace raised aggregate on its own height channel, not the kerb atlas.
@@ -235,18 +235,21 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
     const bed = texture(grain, gritUV).grad(dx,dy);
     if (plx > 0) {
       const ray = normalize(cameraPosition.sub(positionWorld));
-      const offset = ray.xz.div(max(0.34,abs(ray.y))).mul(bed.a).mul(resolvable).mul(0.0056);
-      gravel = texture(grain,gritUV.add(offset)).grad(dx,dy);
+      const step = ray.xz.div(max(0.38,abs(ray.y))).mul(resolvable).mul(0.009);
+      const first = texture(grain,gritUV.add(step.mul(bed.a))).grad(dx,dy);
+      // Refine the first intersection where a flake stands above the sand.
+      gravel = (o.layers ?? 0) >= 12 ? texture(grain,gritUV.add(step.mul(mix(bed.a,first.a,0.54)))).grad(dx,dy) : first;
     } else gravel = bed;
-    const deposits = smoothstep(0.398,0.646,soil.g.mul(0.72).add(soil.b.mul(0.28)));
-    const ridges = soil.r.sub(0.48).mul(0.78).add(deposits.mul(0.19)).sub(0.08);
+    const deposits = smoothstep(0.369,0.637,soil.g.mul(0.72).add(soil.b.mul(0.28)));
+    const ridges = soil.r.sub(0.48).mul(0.9).add(deposits.mul(0.26)).sub(0.112);
     const lane = o.worldUV ? float(1) : smoothstep(0.03,0.125,min(uv().x,oneMinus(uv().x)));
     const dry = lane.mul(oneMinus(puddle)).mul(o.aggregate).mul(press ? oneMinus(press) : 1);
-    exposure = dry.mul(resolvable).mul(deposits.mul(0.68).add(0.32));
-    const mineral = gravel.b.mul(1.85).sub(0.92).mul(gravel.a).mul(exposure);
+    exposure = dry.mul(resolvable).mul(deposits.mul(0.59).add(0.41));
+    const mineral = gravel.b.mul(1.91).sub(0.96).mul(gravel.a).mul(exposure);
     const contact = texture(grain,gritUV.sub(vec2(0.007,0.004))).grad(dx,dy).a;
-    const shade = max(0, contact.sub(gravel.a)).mul(exposure).mul(0.55);
-    col = col.mul(float(1).add(ridges.mul(dry)).add(mineral).sub(shade).max(0.18));
+    const cavity = texture(grain,gritUV.add(vec2(0.003,-0.006))).grad(dx,dy).a;
+    const shade = max(0, max(contact,cavity.mul(0.81)).sub(gravel.a)).mul(exposure).mul(0.77);
+    col = col.mul(clamp(float(1).add(ridges.mul(dry)).add(mineral).sub(shade),0.18,1.99));
   }
   const microAmt = bump ? (o.micro ?? 0) : 0;
   const ms = o.microScale ?? [8, 8];
@@ -325,7 +328,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
     const roadNormal = safePerturbNormal(normalize(n), baseUV, dist);
     mat.normalNode = roadNormal;
     if (gravel) {
-      const slope = gravel.rg.sub(128/255).mul(exposure).mul(1.37);
+      const slope = gravel.rg.sub(128/255).mul(exposure).mul(1.89);
       mat.normalNode = normalize(roadNormal.add(cameraViewMatrix.mul(vec4(slope.x,0,slope.y,0)).xyz));
     }
   }

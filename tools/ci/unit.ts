@@ -7,6 +7,7 @@ import { fragmentSource, MAX_WRECKAGE, Wreckage } from '../../src/game/wreckage'
 import { rebound } from '../../src/game/physics';
 import { galleryGuides, turnGuides } from '../../src/game/turnGuides';
 import { bedHeight, canScatter, forkSoil, gritTile } from '../../src/game/roadBed';
+import { roadChips } from '../../src/game/roadChips';
 import { DustFront } from '../../src/game/dustFront';
 import { computeTexture } from '../../src/game/texCore';
 import { packedPhotoKey, registerPbr } from '../../src/game/pbrTex';
@@ -1478,6 +1479,44 @@ test('road bed: short washed ridges break up the long camber within the hover cl
     const ground = { ...s, surf };
     for (let i=0; i<1000; i++) ok(bedHeight(ground, i*1.44, -i, 4) > -0.14, 'stripe below deck');
   }
+});
+test('road bed: hardpan and dune shelves have enough local variation to catch raking light', () => {
+  const q = { ...trackOf('boonta').main.samples[200], hw: 30, s: 156 };
+  for (const surf of [SURF.road,SURF.soil,SURF.sand,SURF.regolith]) {
+    const sample = { ...q, surf }, h = (z: number) => bedHeight(sample,123.45,z,7);
+    let curve = 0;
+    for (let i=0;i<800;i++) curve += (h(i-2)+h(i+2)-2*h(i))**2;
+    const rms = Math.sqrt(curve/800);
+    ok(rms > (surf === SURF.road ? 0.034 : 0.053), `${surf}: only ${rms} m of cross-ridge variation`);
+  }
+  const field = gritTile(512);
+  let facets = 0;
+  for (let p=3;p<field.length;p+=4) if (field[p] > 136) facets++;
+  ok(facets > 0.15*512*512 && facets < 0.4*512*512, 'exposed aggregate coverage');
+});
+test('road bed: seated fragments have two silhouettes and fit under a racing pod even at the inner edge', () => {
+  const q = { ...trackOf('boonta').main.samples[200], surf: SURF.rock, hw: 28, s: 156 };
+  const chips = roadChips('desert',1), group = new THREE.Group(), resources: { dispose(): void }[] = [];
+  const pos: number[] = [];
+  for (let i=0;i<=170;i++) {
+    for (let a=0;a<=16;a++) pos.push((a-8)*3.5,0,i*2);
+    if (i > 0) chips.scatter({ ...q,x:0,z:i*2-2 },{ ...q,x:0,z:i*2 },pos,(i-1)*17,17,16);
+  }
+  const sections = chips.build(group,resources), matrix = new THREE.Matrix4();
+  eq(new Set(sections.map(c => c.mesh.geometry)).size,2,'distinct shard profiles');
+  let inner=0, verge=0;
+  for (const {mesh} of sections) {
+    const geo = mesh.geometry; geo.computeBoundingBox();
+    for (let i=0;i<mesh.count;i++) {
+      mesh.getMatrixAt(i,matrix);
+      const box = geo.boundingBox!.clone().applyMatrix4(matrix);
+      ok(box.min.y <= 0 && box.max.y < 0.34, 'floating or oversized scree');
+      if (Math.abs(matrix.elements[12]) < 14) { inner++; ok(box.max.y < 0.23, 'oversized centre shard'); }
+      else verge++;
+    }
+  }
+  ok(inner>55 && verge>150, `sparse shoulders: ${inner}, ${verge}`);
+  resources.forEach(r=>r.dispose());
 });
 test('road bed: granular relief tile wraps without a slope seam or DC tilt', () => {
   const n = 256, bytes = gritTile(n);

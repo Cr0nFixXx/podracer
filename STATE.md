@@ -48,20 +48,21 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 3B
+**Step:** 3C
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
 
-Verify passage through Blocks 07 and 12. Restored baseline: 342 units, 22 racer audits, 17 tracks, relay HTTP 200. Two campus and fourteen existing focused checks passed. Block 07 spans 432 m; Block 12 spans 264 m. Gate, five cell tiers, high control drums, service bridges, open yard and lamps rendered on the main loop (WebGL2) and sprint (WebGPU), zero shader errors.
+Cut directional shelves into the lane and shade cleaved aggregate, plates and low loose scree.
 
 ### NEXT STEP
 
-3C: Give the unprotected racing strips stronger multi-scale relief, directional aggregate parallax and more non-colliding rock fragments.
+Check the clearance and slope envelope, repeat the sandstone views and inspect the volcanic road with cascades.
 
 ### LAST CHANGES
 
 #### FILES
 
+- 3C: `src/game/roadBed.ts`, `src/game/roadChips.ts`, `src/game/materials.ts`, `src/game/world.ts`, `tools/ci/unit.ts`: Cut directional shelves into the lane and shade cleaved aggregate, plates and low loose scree.
 - 3B: `src/game/detention.ts`, `src/game/world.ts`, `src/game/trackDetail.ts`, `src/game/data.ts`, `tools/ci/unit.ts`: Build drive-through Oovo IV cell wings, prison gates, control decks and a secure yard on both courses.
 - 3A: `src/game/decorGeo.ts`, `src/game/flightLanes.ts`, `src/game/flyerGeo.ts`, `src/game/flyers.ts`, `src/game/foliage.ts`, `src/game/groundCover.ts`, `src/game/landmarks.ts`, `tools/ci/unit.ts`: Replace tree and shrub balls with leaf fans and repopulate fixed trade lanes on every world.
 - 2D: `src/game/Game.ts`, `src/game/post.ts`, `src/game/podMaterials.ts`, `src/game/particles.ts`, `tools/ci/unit.ts`: Brighten layered thrust cells and refract heat along projected exhaust axes.
@@ -88,6 +89,7 @@ Verify passage through Blocks 07 and 12. Restored baseline: 342 units, 22 racer 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-19 13:50 | 3C | `THIS` | Road relief, surface, track marks, jump and terrain tests plus typecheck, harness and raced views | PENDING | Run after confirming the published SHA. |
 | 2026-12-19 13:46 | 3B | `391c6d9fb1eaf568c1b18d822c862f4b34bdb4cf` | TypeScript, detention, lunar, prison, intro, overhead, harness and Chromium | PASS | Restored baseline: 342 units, 22 racer audits, 17 tracks, relay HTTP 200. Two campus and fourteen existing focused checks passed. Block 07 spans 432 m; Block 12 spans 264 m. Gate, five cell tiers, high control drums, service bridges, open yard and lamps rendered on the main loop (WebGL2) and sprint (WebGPU), zero shader errors. |
 | 2026-12-19 13:33 | 3A | `7104a28f5156dae5910c83bc839aadc3df450f2e` | Run canopy and aircraft tests, TypeScript, and a rainforest race view | PASS | Replaced solid foliage balls and restored tiered traffic. TypeScript, 342 units including three grove and four flight checks, 22 audits, all 17 courses, relay HTTP 200 and WebGL2 rainforest views passed. Seven transport craft in this reduced scene. |
 | 2026-12-19 03:22 | 2D | `c214730e72479c17bffe9081b5665b820bfdbfc6` | Test afterburner and exhaust, compile shaders and compare boost in both backends | PASS | Two afterburner and two exhaust tests, TypeScript, harness, WebGL2 Boonta and WebGPU Magma night with two shadow cascades passed. Four active, bounded haze axes measured on Quadra. No global bloom increase. |
@@ -114,7 +116,8 @@ Verify passage through Blocks 07 and 12. Restored baseline: 342 units, 22 racer 
 
 ## COMMITS
 
-- **`THIS`:** 3B receipt: Verify passage through Blocks 07 and 12
+- **`THIS`:** 3C: Cut directional shelves into the lane and shade cleaved aggregate, plates and low loose scree
+- **`a149d53`:** 3B receipt: Verify passage through Blocks 07 and 12
 - **`391c6d9`:** 3B: Build drive-through Oovo IV cell wings, prison gates, control decks and a secure yard on both courses
 - **`d448f2c`:** 3A receipt: Replaced solid foliage balls and restored tiered traffic. TypeScript, 342 units including three grove and four flight checks, 22 audits, all 17 courses, relay HTTP 200 and WebGL2 rainforest views passed. Seven transport craft in this reduced scene.
 - **`7104a28`:** 3A: Replace tree and shrub balls with leaf fans and repopulate fixed trade lanes on every world
