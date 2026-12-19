@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a279d0-a348-7f10-b551-298310457dbd_Codex-07`
 
-**Last Successful Commit:** `ddb0786393c29932993a473f3c8ec952862fbe4f`
+**Last Successful Commit:** `a2fb9caabc89a6d5ad04c78b92cb0734bae7d99c`
 
 **Remote:** `origin`
 
@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 7
+**Session Number:** 8
 
 **Goal:** Repair volcano and night rendering, improve hangar controls, machinery, damage and exhaust, and expand the race environments, especially Oovo IV.
 
@@ -42,8 +42,8 @@ Part of the Skill: arena-wa-state
    - [x] *3C: Increase track relief, parallax and non-colliding scree*
    - [x] *3D: Sculpt, texture and enlarge the moving zero-G asteroids*
    - [x] *3E: Match the cached showroom views to the enlarged control surfaces and wider banks*
-4. [ ] *Part 4: Release validation*
-   - [ ] *4A: Verify both builds, race probes, model audit and simulation*
+4. [x] *Part 4: Release validation*
+   - [x] *4A: Verify both builds, race probes, model audit and simulation*
 
 ## DETAILS
 
@@ -51,18 +51,19 @@ Part of the Skill: arena-wa-state
 
 **Step:** 4A
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-The published content and preview work is in place. Exercise the final race visuals and run all gates against one clean release revision. The two Oovo probes and their measured trajectories were confirmed on the same gameplay code at `cdf9d57`.
+Release gates passed on the exact published revision. Both volcano courses rendered with the terrain and two shadow cascades. Verified the gates, corridors and zero-G asteroids on both Oovo tracks, controller orbit in the production hangar and persistent detached parts.
 
 ### NEXT STEP
 
-Run both production builds and the full game suite; test WebGPU at Magma, WebGL2 at Ashfall, debris retention, vegetation, boost and a standard virtual pad. Then complete the documentation and open a PR into `_Codex` for review only.
+Complete the documentation and submit the verified branch for review against `_Codex`. No gameplay work needs to be repeated after a reset.
 
 ### LAST CHANGES
 
 #### FILES
 
+- 4A receipt: `STATE.md`: Record the fresh-clone comparison, production checks, gamepad and renderer evidence.
 - 4A: `STATE.md`: Pin the release gates and the scene probes for an exact post-push test.
 - 3E: `src/assets/lineup/*.webp`: Replace only stock preview renders (1496 x 1056); keep saved paint and live controls unchanged.
 - 3D receipt: `STATE.md`: Record the recovered result and the remaining preview mismatch.
@@ -82,6 +83,7 @@ Run both production builds and the full game suite; test WebGPU at Magma, WebGL2
 
 #### COMPLETED STEPS
 
+- 4A (`a2fb9ca`): Both distributions and the harness built successfully. Verified all 347 unit checks, 22 racer audits, 17 tracks and relay HTTP 200. Tested 22 whole transparent factory portraits. The virtual pad activated the live 3D view, moved it in both directions without changing selection or focus and released cleanly. The saved Quadra with Eiskern survived reload. The offline build opened with GPT-01.
 - 3E (`ddb0786`): Rendered all 22 poses from the game at 0.115 s. Confirmed 1496 x 1056 transparent WebP, complete silhouettes and unmodified RGB. The right stick activated the live model without changing focus. Quadra with Eiskern persisted after a reload.
 - 3D (`cdf9d57`): All ten zero-G checks and complete baseline passed. The mean collision diameter grew from 6.84 to 9.60 m on the circuit and 7.08 to 9.89 m on the sprint. Six geometries with 3920, 10580 or 20480 triangles per asteroid. First body moved 1.19 / 1.06 m over 2.5 seconds and rotated in the two rendered probes. Verified approaches and interior views of Blocks 07 and 12.
 - 3C (`db03d97`): 30 focused checks and harness passed. Measured hardpan curvature 50 to 72 mm RMS, sand 43 to 67 mm. The same reduced Boonta scene had 9170 instead of 6049 instanced fragments. Compared the road and driving pictures under WebGL2. WebGPU Magma at night, two cascades, both 512 px local shadows and boost over the lava lake: no shader errors.
@@ -98,7 +100,11 @@ Run both production builds and the full game suite; test WebGPU at Magma, WebGL2
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-19 14:33 | 4A | `THIS` | `npm run build:web`, `npm run build`, `npm run check`, harness and application smoke tests | PENDING | Run the browser probes sequentially to stay inside the software GPU budget. |
+| 2026-12-19 15:03 | 4A | `a2fb9caabc89a6d5ad04c78b92cb0734bae7d99c` | Production web build, virtual standard pad, loadout reload and offline startup | PASS | 22 portraits 1496 x 1056. Orbit image changes 16.02 and 18.51, after release 0.03/255. No browser errors. |
+| 2026-12-19 15:03 | 4A | `a2fb9caabc89a6d5ad04c78b92cb0734bae7d99c` | Oovo circuit WebGPU, Henker sprint WebGL2 | PASS | Both entrances, cell blocks and zero-G runs rendered. 11 and 9 asteroid instances. |
+| 2026-12-19 15:01 | 4A | `a2fb9caabc89a6d5ad04c78b92cb0734bae7d99c` | Jungle day WebGL2, Aurora side hit | PASS | 8837 lane fragments, 6 transports and layered foliage. Three cages of 144 nodes. Eight pieces moved, settled and stayed still after ten seconds plus two seconds. |
+| 2026-12-19 15:00 | 4A | `a2fb9caabc89a6d5ad04c78b92cb0734bae7d99c` | Magma night WebGPU, Ashfall day WebGL2 | PASS | Two cascades plus two local 512 px maps on each. Quadra: four steady lights, four heat axes at 123 m/s and 0.995 boost pressure. No shader errors. |
+| 2026-12-19 14:58 | 4A | `a2fb9caabc89a6d5ad04c78b92cb0734bae7d99c` | `npm run harness:build`, `npm run build:web`, `npm run build`, `npm run check` | PASS | Web 89 files, 20 239 672 bytes. Offline 26 174 409 bytes. Types, 347 unit checks, all racers, all tracks and relay passed. |
 | 2026-12-19 14:32 | 3E | `ddb0786393c29932993a473f3c8ec952862fbe4f` | Check frame set, web build, padnav and virtual gamepad in Chromium | PASS | All 22 images, eight input checks and both directions of orbit passed. Focus and selected pod held, mean pixel change after release only 0.17/255. |
 | 2026-12-19 14:26 | 3D | `cdf9d570eb092817975040c1c7c91aae0d7a3d31` | `npm run check`, `zerog:` separately, harness, Chromium and 60 s clearance sampling | PASS | 347 unit checks, 22 racers, 17 tracks, relay HTTP 200, ten zero-G tests; WebGL2 circuit and WebGPU sprint rendered without shader errors. |
 | 2026-12-19 14:00 | 3D | `36d0d62af333ace19cefed790efdff3e2787a813` | TypeScript and zero-G regression tests | FAIL | Nine passed, one failed: the double body and the compact block shared rounded 1.8/1.7/1.7 bounds. Changed the neck and axes, not the uniqueness test. |
@@ -116,6 +122,7 @@ Run both production builds and the full game suite; test WebGPU at Magma, WebGL2
 
 ## PROBLEMS/LIMITS
 
+- Session 8: compared the restored non-Git tree with `69991cb`, restored `a2fb9ca` from `_Codex-07`, verified the remote before tests and confirmed the integration target `_Codex` at `45a008b` has the identical starting tree. Graphics probes used software rendering at reduced resolution. No physical pad, GPU timing or external multiplayer tests.
 - Session 7: workspace without Git metadata matched `69991cb`. Recovered the newer authorized `_Codex-07` and verified its remote SHA. The original base pin remains intact. PR #11 was merged into `_Codex` with the same tree; that is the integration target.
 - 3D at `36d0d62`: Nine passed, one failed: the double body and the compact block shared rounded 1.8/1.7/1.7 bounds. Changed the neck and axes, not the uniqueness test.
 
@@ -132,7 +139,8 @@ Run both production builds and the full game suite; test WebGPU at Magma, WebGL2
 
 ## COMMITS
 
-- **`THIS`:** 4A: Pin release checks and cross-renderer smoke tests.
+- **`THIS`:** 4A receipt: Verify the recovered release after interruption.
+- **`a2fb9ca`:** 4A: Pin release checks and cross-renderer smoke tests.
 - **`943dbce`:** 3E receipt: Verify the complete stock lineup and live gamepad transition.
 - **`ddb0786`:** 3E: Refresh every factory portrait with the refitted controls and wider turbines.
 - **`f612a5a`:** 3D receipt: Verify the post-reset asteroid fix and both prison routes.
