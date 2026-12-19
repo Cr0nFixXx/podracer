@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a279d0-a348-7f10-b551-298310457dbd_Codex-06`
 
-**Last Successful Commit:** `031feca1c9d2062ba63b17ed0da30bb7db12bdad`
+**Last Successful Commit:** `cbd69b0247db94af0c05b0fb6a9645c5c0f43802`
 
 **Remote:** `origin`
 
@@ -33,7 +33,7 @@ Part of the Skill: arena-wa-state
    - [x] *1A: Write the workflow, template, Git recipes and optional guard*
    - [x] *1B: Exercise the failure, retry and recovery paths in a disposable repository*
 2. [ ] *Part 2: Release checks*
-   - [ ] *2A: Verify both builds and the full existing suite*
+   - [x] *2A: Verify both builds and the full existing suite*
    - [ ] *2B: Validate package portability and documentation links*
 
 ## DETAILS
@@ -42,13 +42,13 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2A
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-Confirmed that application code and project configuration match the base. Validate the whole repository after adding the skill.
+Both builds and the full project suite passed on the published revision. The working tree remained clean and the remote tip was rechecked after the tests.
 
 ### NEXT STEP
 
-Run `npm run build:web`, `npm run build` and `npm run check` on this verified commit, then recheck the remote SHA.
+2B: Copy the package to an independent location and check the template, commands, references and offline rehearsal there.
 
 ### LAST CHANGES
 
@@ -65,6 +65,7 @@ Run `npm run build:web`, `npm run build` and `npm run check` on this verified co
 
 #### COMPLETED STEPS
 
+- 2A: Built the offline and web versions; the existing project suite passed unchanged.
 - 1B: The temporary remote accepted a failing implementation, preserved the exact failure across a fresh clone, and received a distinct fix and a verified receipt. Invalid state, branch and remote cases were rejected.
 - 1A: The package is valid and its initial commit is published on the recorded session branch.
 
@@ -72,7 +73,7 @@ Run `npm run build:web`, `npm run build` and `npm run check` on this verified co
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-19 00:14 | 2A | `THIS` | `npm run build:web`, `npm run build`, `npm run check` | PENDING | Confirm both outputs, unit checks, audit, simulation, relay and unchanged SHA. |
+| 2026-12-19 00:18 | 2A | `cbd69b0247db94af0c05b0fb6a9645c5c0f43802` | `npm run build:web`, `npm run build`, `npm run check` | PASS | Both builds, TypeScript, 336 unit checks, 22 racers, 17 tracks and relay HTTP 200. No ref changes. |
 | 2026-12-19 00:13 | 1B | `031feca1c9d2062ba63b17ed0da30bb7db12bdad` | `python3 .skills/arena-wa-state/scripts/selftest.py` and `skills-ref validate` | PASS | All three scenarios passed including the three formerly failing inputs. Valid skill. |
 | 2026-12-19 00:10 | 1B | `a1963349c5525022418be1cfbab0ea21f7ec0297` | `python3 .skills/arena-wa-state/scripts/selftest.py` | FAIL | Guard accepted a pending row for the wrong step, duplicate IDs and a different remote. |
 | 2026-12-19 00:06 | 1A | `39c246fa1ea326149734c79925f599d87f69fd41` | `skills-ref validate` and `checkpoint.py verify` | PASS | Official validator at 83021e2, clean tree, exact remote SHA and base ancestry confirmed. |
@@ -85,7 +86,8 @@ Run `npm run build:web`, `npm run build` and `npm run check` on this verified co
 
 ## COMMITS
 
-- **`THIS`:** 2A: Pin the repository-wide validation revision.
+- **`THIS`:** 2A receipt: Record the full test and build results.
+- **`cbd69b0`:** 2A: Pin the repository-wide validation revision.
 - **`f65ae7f`:** 1B receipt: Confirm the isolated recovery and correction loop.
 - **`031feca`:** 1B fix: Require consistent IDs, results and approved remote.
 - **`a196334`:** 1B: Add a disposable checkpoint and recovery rehearsal.
