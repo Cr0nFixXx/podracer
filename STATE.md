@@ -48,20 +48,21 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 3C
+**Step:** 3D
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
 
-Confirm denser passable debris and deeper bank-safe road relief. 30 focused checks and harness passed. Measured hardpan curvature 50 to 72 mm RMS, sand 43 to 67 mm. The same reduced Boonta scene had 9170 instead of 6049 instanced fragments. Compared the road and driving pictures under WebGL2. WebGPU Magma at night, two cascades, both 512 px local shadows and boost over the lava lake: no shader errors.
+Sculpt six cratered asteroid bodies with local cliff and regolith mapping, larger radii and three-axis drift.
 
 ### NEXT STEP
 
-3D: Increase the variety, surface detail, size and time-based motion of the zero-G rocks. Recheck tube clearance and AI before release.
+Run the revised zero-G checks, including collision and AI evasion, then compare the bodies and their lighting inside the tube.
 
 ### LAST CHANGES
 
 #### FILES
 
+- 3D: `src/game/trackBuilder.ts`, `src/game/decorGeo.ts`, `src/game/setPieces.ts`, `src/game/world.ts`, `tools/ci/unit.ts`: Sculpt six cratered asteroid bodies with local cliff and regolith mapping, larger radii and three-axis drift.
 - 3C: `src/game/roadBed.ts`, `src/game/roadChips.ts`, `src/game/materials.ts`, `src/game/world.ts`, `tools/ci/unit.ts`: Cut directional shelves into the lane and shade cleaved aggregate, plates and low loose scree.
 - 3B: `src/game/detention.ts`, `src/game/world.ts`, `src/game/trackDetail.ts`, `src/game/data.ts`, `tools/ci/unit.ts`: Build drive-through Oovo IV cell wings, prison gates, control decks and a secure yard on both courses.
 - 3A: `src/game/decorGeo.ts`, `src/game/flightLanes.ts`, `src/game/flyerGeo.ts`, `src/game/flyers.ts`, `src/game/foliage.ts`, `src/game/groundCover.ts`, `src/game/landmarks.ts`, `tools/ci/unit.ts`: Replace tree and shrub balls with leaf fans and repopulate fixed trade lanes on every world.
@@ -90,6 +91,7 @@ Confirm denser passable debris and deeper bank-safe road relief. 30 focused chec
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-19 13:59 | 3D | `THIS` | TypeScript, zero-G and lunar unit cases, physical radii, four drift paths and two backend close-ups | PENDING | Run after confirming the published SHA. |
 | 2026-12-19 13:55 | 3C | `db03d975a4aeb58f8d324a0635a34fc48c7fce5c` | TypeScript, five road checks, track marks, sand, jumps, terrain, cache, suspension, game harness and dual-cascade Magma | PASS | 30 focused checks and harness passed. Measured hardpan curvature 50 to 72 mm RMS, sand 43 to 67 mm. The same reduced Boonta scene had 9170 instead of 6049 instanced fragments. Compared the road and driving pictures under WebGL2. WebGPU Magma at night, two cascades, both 512 px local shadows and boost over the lava lake: no shader errors. |
 | 2026-12-19 13:46 | 3B | `391c6d9fb1eaf568c1b18d822c862f4b34bdb4cf` | TypeScript, detention, lunar, prison, intro, overhead, harness and Chromium | PASS | Restored baseline: 342 units, 22 racer audits, 17 tracks, relay HTTP 200. Two campus and fourteen existing focused checks passed. Block 07 spans 432 m; Block 12 spans 264 m. Gate, five cell tiers, high control drums, service bridges, open yard and lamps rendered on the main loop (WebGL2) and sprint (WebGPU), zero shader errors. |
 | 2026-12-19 13:33 | 3A | `7104a28f5156dae5910c83bc839aadc3df450f2e` | Run canopy and aircraft tests, TypeScript, and a rainforest race view | PASS | Replaced solid foliage balls and restored tiered traffic. TypeScript, 342 units including three grove and four flight checks, 22 audits, all 17 courses, relay HTTP 200 and WebGL2 rainforest views passed. Seven transport craft in this reduced scene. |
@@ -117,7 +119,8 @@ Confirm denser passable debris and deeper bank-safe road relief. 30 focused chec
 
 ## COMMITS
 
-- **`THIS`:** 3C receipt: Confirm denser passable debris and deeper bank-safe road relief
+- **`THIS`:** 3D: Sculpt six cratered asteroid bodies with local cliff and regolith mapping, larger radii and three-axis drift
+- **`b746051`:** 3C receipt: Confirm denser passable debris and deeper bank-safe road relief
 - **`db03d97`:** 3C: Cut directional shelves into the lane and shade cleaved aggregate, plates and low loose scree
 - **`a149d53`:** 3B receipt: Verify passage through Blocks 07 and 12
 - **`391c6d9`:** 3B: Build drive-through Oovo IV cell wings, prison gates, control decks and a secure yard on both courses

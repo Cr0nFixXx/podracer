@@ -2,7 +2,8 @@
 // buttressed rainforest trees, layered snow pines, faceted crystal clusters, ribbed saguaros =====
 // All builders are deterministic (seeded), allocation-light and return ONE BufferGeometry (instanced by world.ts `place`).
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { impactSection } from './impacts';
 
 type V3 = [number, number, number];
 const TAU = Math.PI * 2;
@@ -133,38 +134,61 @@ export function outcropGeometry(region: string, seed: number, far = false) {
   return geo;
 }
 
-/** Free-floating basalt: shard, contact binary, plate, brecciated block.
- * The physics radius is the enclosing sphere, including the broken lips. */
-export function asteroidGeometry(shape: number) {
-  const g = new THREE.IcosahedronGeometry(1, 7);
+/** Cratered basalt, contact binary, slab, breccia, eroded core and spindle.
+ * Weld the unit sphere first: cuts on UV seams must not open up while tumbling.
+ * The shader maps the rock in object space, so no UV splits are needed. */
+export function asteroidGeometry(shape: number, quality = 2) {
+  const source = new THREE.IcosahedronGeometry(1,quality >= 3 ? 31 : quality === 2 ? 22 : 13);
+  source.deleteAttribute('uv'); source.deleteAttribute('normal');
+  const g = mergeVertices(source,1e-5); source.dispose();
   const p = g.attributes.position, colors = new Float32Array(p.count*3);
-  const phase = 7.3*shape;
+  const phase = 7.3*shape, random = rng(929+shape*193);
+  const craters = Array.from({ length: shape === 4 ? 25 : 12 }, (_,i) => {
+    const y = random()*2-1, lat = Math.sqrt(1-y*y), angle = TAU*random();
+    const r = i === 0 ? 0.39 : 0.085 + random()**2*0.246;
+    return { x:lat*Math.sin(angle), y, z:lat*Math.cos(angle), r };
+  });
   let radius = 0;
   for (let i=0; i<p.count; i++) {
     const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
     const seam = n3(2.7*x, 2.7*y+phase, 2.7*z);
-    const grain = n3(8*x+phase,8*y,8*z);
-    const vein = 1 - sstep(0.01, 0.085, Math.abs(seam-0.44));
-    const crust = 0.87 + 0.18*seam + 0.12*grain - 0.081*vein;
+    const grain = n3(7*x+phase,7*y,7*z);
+    const vein = 1-sstep(0.008,0.054,Math.abs(seam-0.424));
+    const fault = Math.sin(15*y + 6.21*x + phase + 5.8*seam);
+    let pit = 0;
+    for (const c of craters) {
+      // Squared chord length on the unit sphere. Evaluate only nearby impacts.
+      const d2 = 2*(1 - x*c.x - y*c.y - z*c.z);
+      if (d2 < 2.9*c.r*c.r) pit += c.r*impactSection(Math.sqrt(Math.max(0,d2))/c.r,0.35);
+    }
+    const crust = 0.842 + 0.235*seam + 0.124*grain - 0.059*vein + 1.32*pit + 0.03*fault;
     let a=x, b=y, c=z;
     if (shape === 0) {
-      a *= 1.18; b *= 0.83 - 0.24*x; c = 0.72*z + 0.13*y;
+      a = 1.12*x - 0.12*y; b *= 0.86 - 0.33*x; c = 0.76*z + 0.19*y;
     } else if (shape === 1) {
-      const neck = 0.58 + 0.41*sstep(0,0.49,Math.abs(x+0.11));
+      const neck = 0.49 + 0.484*sstep(0,0.56,Math.abs(x+0.11));
       b = y*neck + 0.18*x; c *= neck;
     } else if (shape === 2) {
-      b = Math.min(0.45 - x*0.21, Math.max(-0.53, y*0.74)); c = z*0.9 + 0.11*x;
-    } else {
+      b = Math.tanh(1.92*y)*0.47 - x*0.185; c = z*0.93 + 0.11*x;
+    } else if (shape === 3) {
       a = Math.min(0.72 + y*0.21, x); b = Math.max(-0.68 - z*0.18, y); c = Math.min(z, 0.65 - x*0.26);
+    } else if (shape === 4) {
+      a = 0.87*x + 0.113*z; b = 0.89*y + 0.1*x;
+      c = z*(0.91-0.19*Math.cos(5*x-1.46*y));
+    } else {
+      const rib = 0.76 + 0.15*Math.sin(6.12*z+1.36*y);
+      a = x*rib+z*0.21; b = 0.73*y+0.22*z*z; c = z*1.24;
     }
     p.setXYZ(i,a*crust,b*crust,c*crust);
     radius = Math.max(radius,Math.hypot(a,b,c)*crust);
-    const shade = 0.32 + 0.34*grain + 0.22*seam;
-    colors.set([shade + vein*0.36, shade*0.94 + vein*0.12, shade*0.91], i*3);
+    const shade = Math.max(0.12,0.55 + 0.53*grain + 0.24*seam + 2.73*pit + 0.105*fault - 0.52*vein);
+    const mineral = sstep(0.53,0.63,grain)*sstep(0.23,0.86,fault);
+    colors.set([shade+mineral*0.34,shade*0.91+mineral*0.09,shade*(shape%2 ? 0.78 : 1.04)],i*3);
   }
   g.setAttribute('color',new THREE.BufferAttribute(colors,3));
   g.scale(1/radius,1/radius,1/radius);
   g.computeVertexNormals();
+  g.boundingSphere = new THREE.Sphere(new THREE.Vector3(),1);
   return g;
 }
 

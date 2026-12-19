@@ -45,7 +45,7 @@ import { ClockSync, SnapBuffer, F, FLAG, EXTRAP_MAX, MAX_FIELD, POD_FIELDS, SNAP
 import { ciRoster } from './roster';
 import { routeRun } from './routeRun';
 import { takesBranch, boostThrust, spoolBoost, hoverPulse } from '../../src/game/physics';
-import { ALT_END, ALT_GRADE, ALT_SEP, LEGACY_WIDTHS, MINE_ROOF, TUBE_ROOF } from '../../src/game/trackBuilder';
+import { ALT_END, ALT_GRADE, ALT_SEP, ASTEROID_SHAPES, LEGACY_WIDTHS, MINE_ROOF, TUBE_ROOF } from '../../src/game/trackBuilder';
 import { addAmbience, ambienceSpots, AMBIENCE, AMB_CLEAR, CONE_DOWN, CONE_GROW, CONE_H, CONE_MAX, CONE_OFF, CONE_R, CONE_SLOPE, CONE_SPARKS, CONE_STEP, CONE_UP, LAVA_NEAR, RIM_DEEP_LAVA, HUT_FLOOR, HUT_LIFT, BEACON_DOWN, BEACON_H, BEACON_OVER, BEACON_SLOPE, BEACON_STEP, BEACON_UP, BUOY_H, BUOY_R, SEA_DRY, SHROOM_SLOPE, CABIN_FLOOR, RIG_H, STELE_DOWN, STELE_H, STELE_OVER, STACK_FLAME, STACK_H, TANK_LEGS, TANK_R, VENT_DOWN, VENT_FLAME, VENT_H, VENT_OVER, VENT_SLOPE, VENT_STEP, VENT_UP, WISP_FLAME, WISP_STEP, WISP_OFF, WISP_SHORE, STELE_GLINTS, STELE_SLOPE, STELE_STEP, STELE_UP, SHROOM_SPORES, SHROOM_STEP, SHROOM_WIDE, type AmbItem, POLE_DOWN, POLE_H, POLE_OVER, POLE_ROCK, POLE_STEP, POLE_UP, CAMP_DOWN, CAMP_MAST, CAMP_UP, FIRE_UP, ITEM_DY, ITEM_SLOPE, LOOK_WALL, RIM_BACK, RIM_DEEP, RIM_LEAN, RIM_MAST, SKIRT, TRIPOD } from '../../src/game/ambience';
 import { addPrison, prisonSpots, newSearch, stepSearch, sweepPoint, CATCH, RIM_MAX, SEARCH_REACH, SPOT_R, TOWER_EDGE, TOWER_STEP, TOWER_TOP, type SearchState } from '../../src/game/prison';
 import { ZG_AXIS, ZG_EXIT_FROM, ZG_REACH, aiInputs, applyDamage, bodyToWorld, collidePods, hullWorld, kill, manualReset, podParams, respawn, stepPod, tickRespawn, vaultOver, worldToBody, FX_NONE, HOVER, RESET_COOLDOWN, RESET_WAIT, VAULT_CLAMP, type PodState } from '../../src/game/physics';
@@ -3716,7 +3716,9 @@ test('zerog: the pod cannot dive through the deck of a tube – held down it set
 test('zerog: every asteroid profile has a distinct silhouette inside its physical radius', () => {
   const sizes = new Set<string>();
   for (const shape of new Set(trackOf('oovo').zgRocks.map(r => r.shape))) {
-    const rock = asteroidGeometry(shape), pos = rock.attributes.position;
+    const rock = asteroidGeometry(shape,3), pos = rock.attributes.position;
+    ok(!!rock.index && rock.index.count/3 >= 18000 && pos.count < 12000, 'missing fine welded asteroid geometry');
+    ok(rock.attributes.color.count === pos.count && rock.attributes.normal.count === pos.count);
     const v = new THREE.Vector3(); let radius = 0;
     for (let i = 0; i < pos.count; i++) radius = Math.max(radius, v.fromBufferAttribute(pos, i).length());
     ok(Math.abs(radius - 1) < 1e-5, `profile ${shape} radius ${radius}`);
@@ -3724,7 +3726,38 @@ test('zerog: every asteroid profile has a distinct silhouette inside its physica
     sizes.add(rock.boundingBox!.getSize(v).toArray().map(n => n.toFixed(1)).join('/'));
     rock.dispose();
   }
-  eq(sizes.size, 4, 'unique asteroid bounds');
+  eq(sizes.size, 6, 'unique asteroid bounds');
+});
+test('zerog: asteroids retain their size, ore seams and trajectory at all detail levels', () => {
+  for (const id of ['oovo','executioner']) {
+    const td = trackOf(id);
+    eq(new Set(td.zgRocks.map(k=>k.shape)).size,ASTEROID_SHAPES);
+    for (const rock of td.zgRocks) {
+      const start = zgRockAt(td,rock,7.423);
+      const travel = Array.from({length:121},(_,i) => zgRockAt(td,rock,i/2));
+      eq(zgRockAt(td,rock,7.423),start,'camera or frame order affects drift');
+      for (const axis of ['lat','h','along'] as const) {
+        const values = travel.map(t => t[axis]);
+        ok(Math.max(...values)-Math.min(...values) > 1.1, `no drift on ${axis}`);
+      }
+    }
+  }
+  for (let shape=0;shape<ASTEROID_SHAPES;shape++) {
+    let triangles=0;
+    for (const quality of [1,2,3]) {
+      const g = asteroidGeometry(shape,quality), p = g.attributes.position, c = g.attributes.color;
+      const v = new THREE.Vector3(); let radius=0, lo=1, hi=0;
+      for (let i=0;i<p.count;i++) {
+        radius = Math.max(radius,v.fromBufferAttribute(p,i).length());
+        lo = Math.min(lo,c.getX(i)); hi = Math.max(hi,c.getX(i));
+        ok(v.fromBufferAttribute(g.attributes.normal,i).lengthSq()>0.99,'invalid crater normal');
+      }
+      ok(Math.abs(radius-1)<1e-5 && hi-lo>0.62,'radius drift or unshaded mineral');
+      ok(g.index!.count/3>triangles,'quality did not refine the mesh');
+      triangles=g.index!.count/3;
+      g.dispose();
+    }
+  }
 });
 test('zerog: every tube has a few boulders, 150–200 m apart, drifting slowly and never through the wall', () => {
   for (const id of ['oovo', 'executioner']) {
@@ -3734,10 +3767,10 @@ test('zerog: every tube has a few boulders, 150–200 m apart, drifting slowly a
       ok(rocks.length >= Math.floor((len - 300) / 200) && rocks.length <= Math.ceil(len / 150), `${id} tube ${w} (${len} m): ${rocks.length} boulders`);
       for (let k = 1; k < rocks.length; k++) { const d = (rocks[k].idx - rocks[k - 1].idx) * DS; ok(d >= 150 && d <= 200, `${id} tube ${w}: ${d} m between two boulders – expected 150 … 200`); }
       ok(rocks[0].idx - z.a >= 40 && z.b - rocks[rocks.length - 1].idx >= 40, `${id} tube ${w}: a boulder within 80 m of the tube's end`);
-      ok(rocks.some(r => r.r > 3.2), `${id}: tube ${w} has no large asteroids`);
+      ok(rocks.some(r => r.r > 4.95), `${id}: tube ${w} has no large asteroids`);
       ok(new Set(rocks.map(r => r.shape)).size >= 3, `${id}: repeated asteroid profile`);
       for (const r of rocks) {
-        ok(r.r >= 2.5 && r.r <= 4.6, `${id}: boulder radius ${r.r}`);
+        ok(r.r >= 3.72 && r.r <= 6.2 && r.r <= (S[r.idx].hw+1.4)*0.201, `${id}: boulder radius ${r.r}`);
         const R = S[r.idx].hw + 1.4; let vmax = 0, prev = zgRockAt(td, r, 0);
         for (let t = 0.25; t <= 60; t += 0.25) {
           const q = zgRockAt(td, r, t); vmax = Math.max(vmax, Math.hypot(q.x - prev.x, q.y - prev.y, q.z - prev.z) / 0.25); prev = q;

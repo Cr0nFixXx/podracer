@@ -83,29 +83,48 @@ function footDrop(s: Sample, worldSide: number, off: number, heightAt: (x: numbe
   return Math.max(edgeY - s.y - 36, Math.min(edgeY - s.y - 6, gy - s.y - 6));
 }
 
-export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Group, disp: Disp, rockMat: THREE.Material, heightAt: (x: number, z: number) => number = () => -40) {
+interface AsteroidSkin { cliff: THREE.Texture; regolith: THREE.Texture; quality: number }
+
+export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Group, disp: Disp, rockMat: THREE.Material,
+    heightAt: (x: number, z: number) => number = () => -40, skin?: AsteroidSkin) {
   const S = td.main.samples, N = S.length; const fns: Fn[] = [];
   if (!td.setPieces.length && !td.zgRocks.length) return { update: (): SetPieceFx[] => [] };
   // One instanced draw per silhouette. A faint rim separates the unlit side
   // from dark tunnel walls; the ore veins rotate with the mesh.
   if (td.zgRocks.length) {
     const zm = new MeshStandardNodeMaterial({ color: new THREE.Color('#aaa39e'), vertexColors: true, roughness: 0.85, metalness: 0.12 });
+    // Project the existing cliff and lunar dust scans before the instance
+    // transform. Veins, cavities and fine pitting turn with the spinning rock.
+    if (skin) {
+      const read = (map: THREE.Texture, scale: number) => {
+        const tex = TSL.texture(map);
+        return TSL.triplanarTexture(tex,tex,tex,TSL.float(scale),TSL.positionGeometry,TSL.normalGeometry.pow2());
+      };
+      const mineral = read(skin.cliff,1.71), dust = read(skin.regolith,3.29);
+      const film = TSL.smoothstep(0.12,0.77,mineral.a).oneMinus();
+      zm.colorNode = TSL.mix(mineral.rgb.mul(1.96),dust.rgb.mul(1.47),film.mul(0.68));
+      zm.roughnessNode = TSL.mix(TSL.float(0.59),TSL.float(0.95),film);
+    }
     const rim = TSL.oneMinus(TSL.dot(TSL.normalView, TSL.positionViewDirection).clamp(0, 1));
-    zm.emissiveNode = TSL.color(theme.barrierColor).mul(rim.pow(2.45)).mul(0.64).add(TSL.vertexColor().rgb.mul(0.045));
+    zm.emissiveNode = TSL.color(theme.barrierColor).mul(rim.pow(3.12)).mul(0.28)
+      .add(TSL.diffuseColor.rgb.mul(0.172));
     zm.name = 'zgRock'; disp.push(zm);
     const m4 = new THREE.Matrix4(), qt = new THREE.Quaternion(), eu = new THREE.Euler(), pv = new THREE.Vector3(), sv = new THREE.Vector3();
     for (const shape of new Set(td.zgRocks.map(k => k.shape))) {
       const rocks = td.zgRocks.filter(k => k.shape === shape);
-      const bg = asteroidGeometry(shape), im = new THREE.InstancedMesh(bg, zm, rocks.length);
-      im.castShadow = im.receiveShadow = true; im.frustumCulled = false; im.name = 'zgRocks';
+      const bg = asteroidGeometry(shape,skin?.quality), im = new THREE.InstancedMesh(bg, zm, rocks.length);
+      im.castShadow = im.receiveShadow = true; im.name = 'zgRocks';
+      rocks.forEach((k,i) => im.setColorAt(i, new THREE.Color().setHSL(0.044+(k.seed%7)*0.012,0.09+(k.seed%3)*0.061,0.86)));
       im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); group.add(im); disp.push(bg, im);
       fns.push((_t, rt) => {
         rocks.forEach((k, i) => {
           const p = zgRockAt(td, k, rt), spin = rt * (0.19 + 0.015*(k.seed%11));
-          eu.set(k.px + spin, k.ph - spin*0.68, k.seed + 0.34*Math.sin(k.px + 0.47*rt));
+          eu.set(k.px + spin + 0.21*Math.sin(k.ph+rt*0.31), k.ph - spin*(0.52+shape*0.081),
+            k.seed + 0.43*Math.sin(k.px + 0.47*rt) + (k.seed%2 ? 1 : -1)*spin*0.34);
           im.setMatrixAt(i, m4.compose(pv.set(p.x,p.y,p.z), qt.setFromEuler(eu), sv.setScalar(k.r)));
         });
         im.instanceMatrix.needsUpdate = true;
+        im.computeBoundingSphere();
       });
     }
   }
