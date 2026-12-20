@@ -111,7 +111,7 @@ export const ENGINE_VOICES: Record<EngineStyle, EngineVoiceSpec> = {
   gyre:       ev(43, 0.92, 1.414, 'sawtooth', 'triangle', 1.04, 10.6, 0.40,  980, 0.94, 0.54, 530, 2.9, 1.02, 126, 13),
   // 2026-12-20 new racers
   warden:     ev(42, 0.94, 1.502, 'sawtooth', 'square',   1.16, 11.5, 0.36, 1080, 1.06, 0.68, 540, 3.3, 1.16, 128, 12),
-  helix:      ev(58, 1.24, 2.006, 'triangle', 'sawtooth', 0.74, 19.5, 0.18, 1620, 1.38, 0.32, 760, 3.5, 0.92, 176, 11),
+  helix:      ev(60, 1.26, 2.006, 'sawtooth', 'triangle', 0.68, 19.5, 0.18, 1740, 1.48, 0.32, 920, 3.4, 0.92, 176, 11),
   mandible:   ev(33, 0.72, 1.335, 'sawtooth', 'square',   1.36,  7.2, 0.56,  660, 0.54, 0.88, 420, 3.9, 1.28,  98, 16),
 };
 
@@ -329,7 +329,7 @@ function makeNoiseBank(ctx: BaseAudioContext): NoiseBank {
       b3 = 0.86650 * b3 + x * 0.3104856;
       b4 = 0.55000 * b4 + x * 0.5329522;
       b5 = -0.7616 * b5 - x * 0.0168980;
-      p[i] = Math.max(-1, Math.min(1, (b0 + b1 + b2 + b3 + b4 + b5 + b6 + x * 0.5362) * 0.11));
+      p[i] = Math.max(-1, Math.min(1, (b0 + b1 + b2 + b3 + b4 + b5 + b6 + x * 0.5362) * 0.16));
       b6 = x * 0.115926;
     }
   }
@@ -968,7 +968,7 @@ export class AudioFX {
     this.sputterPhase = (this.sputterPhase + dt * 19.3) % 628.3;
     const fBase = s.baseHz + spd * s.speedHz + thr * 24 + bst * 32 - (p.overheat ? 10 : 0);
     const multiScale = 1 + Math.min(0.22, (this.engineCount - 2) * 0.055);
-    const spread = p.cockpit || p.hood ? 0.58 : 0.42;
+    const spread = p.cockpit || p.hood ? 0.64 : 0.48;
     const heatStrain = p.heat * 260;
     const updateNac = (n: NacelleVoice, side: -1 | 1, hp: number, phaseOff: number) => {
       const dmg = clamp((0.68 - hp) / 0.68, 0, 1);
@@ -1188,12 +1188,14 @@ export class AudioFX {
     f.frequency.setValueAtTime(this.hz(f0), t);
     if (f1 !== f0) f.frequency.exponentialRampToValueAtTime(this.hz(f1), t + Math.max(0.02, dur));
     const g = ac.createGain();
+    const pk = Math.max(0.0004, peak), tAtk = t + Math.max(0.002, atk), tEnd = t + Math.max(atk + 0.015, dur);
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(Math.max(0.0002, peak), t + Math.max(0.002, atk));
-    g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(atk + 0.015, dur));
+    g.gain.linearRampToValueAtTime(pk, tAtk);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, pk * 0.018), tEnd);
+    g.gain.linearRampToValueAtTime(0.0001, tEnd + 0.025);
     src.connect(f); f.connect(g);
-    const off = Math.random() * Math.max(0.05, buf.duration - (src.loop ? 0.1 : Math.min(buf.duration - 0.05, dur + 0.05)));
-    src.start(t, off); src.stop(t + dur + 0.04);
+    const off = Math.random() * Math.max(0.05, buf.duration - (src.loop ? 0.1 : Math.min(buf.duration - 0.05, dur + 0.06)));
+    src.start(t, off); src.stop(tEnd + 0.04);
     return g;
   }
 
@@ -1205,10 +1207,12 @@ export class AudioFX {
     o.frequency.setValueAtTime(this.hz(f0), t);
     if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(this.hz(f1), t + Math.max(0.015, dur));
     const g = ac.createGain();
+    const pk = Math.max(0.0004, peak), tAtk = t + Math.max(0.002, atk), tEnd = t + Math.max(atk + 0.015, dur);
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(Math.max(0.0002, peak), t + Math.max(0.002, atk));
-    g.gain.exponentialRampToValueAtTime(0.0001, t + Math.max(atk + 0.015, dur));
-    o.connect(g); o.start(t); o.stop(t + dur + 0.03);
+    g.gain.linearRampToValueAtTime(pk, tAtk);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, pk * 0.018), tEnd);
+    g.gain.linearRampToValueAtTime(0.0001, tEnd + 0.022);
+    o.connect(g); o.start(t); o.stop(tEnd + 0.035);
     return g;
   }
 
@@ -1227,8 +1231,8 @@ export class AudioFX {
   boostRelease(heat = 0.4) {
     const ac = this.ready(); if (!ac) return;
     const t = ac.currentTime, k = clamp(0.45 + heat * 0.65, 0.4, 1);
-    this.route(ac, this.burst(ac, this.bank.white, t, 0.26, 'bandpass', 3800, 1350, 1.8, 0.14 * k, 0.008), 0, 0.18, 0.15);
-    this.route(ac, this.tone(ac, 'sine', t, 0.18, 1180, 520, 0.04 * k, 0.005), 0, 0.1, 0);
+    this.route(ac, this.burst(ac, this.bank.white, t, 0.28, 'bandpass', 3600, 1250, 1.2, 0.28 * k, 0.008), 0, 0.2, 0.15);
+    this.route(ac, this.tone(ac, 'sine', t, 0.20, 1180, 480, 0.08 * k, 0.005), 0, 0.12, 0);
   }
 
   /** Thermal cut-out when engines overheat: spool-down whine + pressurized steam vent + warning double-chirp. */
@@ -1258,8 +1262,8 @@ export class AudioFX {
     const t = ac.currentTime;
     if (t - this.lastBrakeSnapT < 0.18) return;
     this.lastBrakeSnapT = t;
-    this.route(ac, this.burst(ac, this.bank.white, t, 0.09, 'bandpass', 1900, 720, 2.2, 0.11, 0.003), 0, 0.08, 0);
-    this.route(ac, this.tone(ac, 'triangle', t, 0.11, 290, 165, 0.07, 0.003), 0, 0.05, 0);
+    this.route(ac, this.burst(ac, this.bank.white, t, 0.12, 'bandpass', 1900, 680, 1.5, 0.26, 0.003), 0, 0.1, 0);
+    this.route(ac, this.tone(ac, 'triangle', t, 0.14, 320, 155, 0.18, 0.003), 0, 0.08, 0);
   }
 
   /** Air-rush stereo sweep for the 90° knife-edge roll. */
@@ -1270,20 +1274,20 @@ export class AudioFX {
     this.lastWhooshT = t;
     const pan = this.panner(ac, clamp(-dir * 0.55, -0.7, 0.7));
     if (dir !== 0) pan.pan.linearRampToValueAtTime(clamp(dir * 0.55, -0.7, 0.7), t + 0.34);
-    const body = this.burst(ac, this.bank.pink, t, 0.38, 'bandpass', 360, 2100, 1.1, 0.24, 0.06);
-    const edge = this.burst(ac, this.bank.white, t + 0.03, 0.28, 'bandpass', 1400, 3400, 1.8, 0.09, 0.04);
-    const dip = this.tone(ac, 'sine', t, 0.26, 175, 92, 0.08, 0.02);
+    const body = this.burst(ac, this.bank.pink, t, 0.40, 'bandpass', 360, 2100, 0.9, 0.42, 0.055);
+    const edge = this.burst(ac, this.bank.white, t + 0.03, 0.30, 'bandpass', 1400, 3400, 1.5, 0.16, 0.04);
+    const dip = this.tone(ac, 'sine', t, 0.28, 185, 88, 0.16, 0.02);
     body.connect(pan); edge.connect(pan); dip.connect(pan);
     pan.connect(this.worldBus);
-    const rg = this.gain(ac, 0.18); pan.connect(rg); rg.connect(this.reverbSend);
+    const rg = this.gain(ac, 0.22); pan.connect(rg); rg.connect(this.reverbSend);
   }
 
   /** Ramp-launch repulsor unload whoosh. */
   jump(strength = 1) {
     const ac = this.ready(); if (!ac) return;
     const t = ac.currentTime, k = clamp(strength, 0.35, 1.2);
-    this.route(ac, this.burst(ac, this.bank.pink, t, 0.34, 'bandpass', 420, 1850, 0.9, 0.18 * k, 0.02), 0, 0.2, 0.15);
-    this.route(ac, this.tone(ac, 'sine', t, 0.26, 110, 240, 0.12 * k, 0.01), 0, 0.12, 0);
+    this.route(ac, this.burst(ac, this.bank.pink, t, 0.36, 'bandpass', 420, 1850, 0.8, 0.34 * k, 0.02), 0, 0.22, 0.15);
+    this.route(ac, this.tone(ac, 'sine', t, 0.28, 110, 260, 0.22 * k, 0.01), 0, 0.14, 0);
   }
 
   /** Repulsor-cushion landing thump + surface-colored splash/dust/ice/metal slap. */
@@ -1313,26 +1317,27 @@ export class AudioFX {
     const jit = 0.9 + Math.random() * 0.2;
 
     // 1. Sub-bass kinetic punch
-    this.route(ac, this.tone(ac, 'sine', t, 0.20 + k * 0.12, (kind === 'pod' ? 145 : 112) * jit, 32, 0.38 * k, 0.003), pan, 0.18, 0.2);
+    this.route(ac, this.tone(ac, 'sine', t, 0.24 + k * 0.12, (kind === 'pod' ? 150 : 118) * jit, 34, 0.62 * k, 0.003), pan, 0.2, 0.22);
     // 2. Crunch body
-    const f0 = kind === 'pod' || kind === 'metal' ? 1900 : kind === 'break' ? 2400 : 950;
-    this.route(ac, this.burst(ac, this.bank.pink, t, 0.26 + k * 0.18, 'lowpass', (f0 + k * 1400) * jit, 220, 0.9, 0.44 * k, 0.003), pan, 0.26, 0.35);
+    const f0 = kind === 'pod' || kind === 'metal' ? 2100 : kind === 'break' ? 2600 : 1150;
+    this.route(ac, this.burst(ac, this.bank.pink, t, 0.28 + k * 0.20, 'lowpass', (f0 + k * 1500) * jit, 240, 0.9, 0.78 * k, 0.003), pan, 0.28, 0.35);
 
     if (kind === 'pod' || kind === 'metal') {
       // Inharmonic metallic hull clang + spark scrape
-      for (const [m, amp, d] of [[248, 0.16, 0.28], [587, 0.11, 0.22], [1135, 0.07, 0.14]] as const) {
+      for (const [m, amp, d] of [[248, 0.28, 0.30], [587, 0.19, 0.24], [1135, 0.12, 0.16]] as const) {
         this.route(ac, this.tone(ac, 'triangle', t, d, m * jit, m * jit * 0.82, amp * k, 0.002), pan, 0.25, 0.3);
       }
-      this.route(ac, this.burst(ac, this.bank.white, t, 0.22, 'bandpass', 3400 * jit, 1600, 1.8, 0.22 * k, 0.003), pan, 0.15, 0.2);
+      this.route(ac, this.burst(ac, this.bank.white, t, 0.24, 'bandpass', 3400 * jit, 1500, 1.4, 0.38 * k, 0.003), pan, 0.16, 0.2);
     } else if (kind === 'break') {
       // Crisp shatter snap + tumbling debris crackle
-      this.route(ac, this.burst(ac, this.bank.white, t, 0.14, 'highpass', 1800, 700, 0.7, 0.28 * k, 0.002), pan, 0.22, 0.25);
-      this.route(ac, this.burst(ac, this.bank.crackle, t + 0.03, 0.52, 'bandpass', 1600, 480, 0.8, 0.34 * k, 0.01), pan, 0.3, 0.3);
-      this.route(ac, this.tone(ac, 'triangle', t, 0.18, 320 * jit, 140, 0.14 * k, 0.002), pan, 0.18, 0.2);
+      this.route(ac, this.burst(ac, this.bank.white, t, 0.16, 'highpass', 1800, 680, 0.7, 0.44 * k, 0.002), pan, 0.22, 0.25);
+      this.route(ac, this.burst(ac, this.bank.crackle, t + 0.03, 0.54, 'bandpass', 1600, 480, 0.8, 0.52 * k, 0.01), pan, 0.3, 0.3);
+      this.route(ac, this.tone(ac, 'triangle', t, 0.20, 320 * jit, 140, 0.24 * k, 0.002), pan, 0.18, 0.2);
     } else {
-      // Rock/wall scrape + gravel debris tail + subtle hull knock
-      this.route(ac, this.burst(ac, this.bank.crackle, t + 0.01, 0.34, 'bandpass', 1200 * jit, 420, 0.9, 0.26 * k, 0.005), pan, 0.25, 0.3);
-      this.route(ac, this.tone(ac, 'triangle', t, 0.15, 195 * jit, 110, 0.12 * k, 0.003), pan, 0.16, 0.2);
+      // Rock/wall scrape + gravel debris tail + hull knock
+      this.route(ac, this.burst(ac, this.bank.brown, t, 0.26, 'lowpass', 720, 120, 0.8, 0.52 * k, 0.004), pan, 0.22, 0.25);
+      this.route(ac, this.burst(ac, this.bank.crackle, t + 0.01, 0.36, 'bandpass', 1200 * jit, 420, 0.9, 0.42 * k, 0.005), pan, 0.25, 0.3);
+      this.route(ac, this.tone(ac, 'triangle', t, 0.18, 195 * jit, 108, 0.22 * k, 0.003), pan, 0.16, 0.2);
     }
   }
 
@@ -1340,16 +1345,16 @@ export class AudioFX {
   partBreak(pan = 0, vol = 1, warn = true) {
     const ac = this.ready(); if (!ac) return;
     const t = ac.currentTime, v = clamp(vol, 0.15, 1);
-    this.route(ac, this.tone(ac, 'sine', t, 0.24, 155, 38, 0.36 * v, 0.003), pan, 0.2, 0.25);
-    this.route(ac, this.burst(ac, this.bank.white, t, 0.28, 'bandpass', 3200, 900, 1.3, 0.32 * v, 0.002), pan, 0.25, 0.3);
-    this.route(ac, this.burst(ac, this.bank.crackle, t + 0.02, 0.52, 'highpass', 1400, 600, 0.8, 0.30 * v, 0.005), pan, 0.22, 0.2);
-    for (const [f, d, a] of [[310, 0.42, 0.16], [742, 0.34, 0.12], [1290, 0.24, 0.08], [1870, 0.16, 0.05]] as const) {
+    this.route(ac, this.tone(ac, 'sine', t, 0.28, 160, 38, 0.58 * v, 0.003), pan, 0.22, 0.25);
+    this.route(ac, this.burst(ac, this.bank.white, t, 0.32, 'bandpass', 3000, 860, 1.0, 0.52 * v, 0.002), pan, 0.25, 0.3);
+    this.route(ac, this.burst(ac, this.bank.crackle, t + 0.02, 0.54, 'highpass', 1400, 600, 0.8, 0.48 * v, 0.005), pan, 0.22, 0.2);
+    for (const [f, d, a] of [[310, 0.44, 0.24], [742, 0.36, 0.18], [1290, 0.26, 0.12], [1870, 0.18, 0.08]] as const) {
       const j = 0.92 + Math.random() * 0.16;
       this.route(ac, this.tone(ac, 'sawtooth', t, d, f * j, f * j * 0.68, a * v, 0.002), pan, 0.3, 0.35);
     }
     if (warn) {
-      this.route(ac, this.tone(ac, 'triangle', t + 0.06, 0.14, 340, 220, 0.15 * v, 0.004), 0, 0, 0, true);
-      this.route(ac, this.tone(ac, 'triangle', t + 0.21, 0.18, 240, 165, 0.14 * v, 0.004), 0, 0, 0, true);
+      this.route(ac, this.tone(ac, 'triangle', t + 0.06, 0.16, 340, 220, 0.22 * v, 0.004), 0, 0, 0, true);
+      this.route(ac, this.tone(ac, 'triangle', t + 0.21, 0.20, 240, 165, 0.20 * v, 0.004), 0, 0, 0, true);
     }
   }
 
@@ -1381,8 +1386,8 @@ export class AudioFX {
   fall() {
     const ac = this.ready(); if (!ac) return;
     const t = ac.currentTime;
-    this.route(ac, this.tone(ac, 'sawtooth', t, 0.75, 420, 72, 0.14, 0.02), 0, 0.4, 0.35);
-    this.route(ac, this.burst(ac, this.bank.pink, t, 0.85, 'bandpass', 1100, 240, 1.0, 0.26, 0.06), 0, 0.45, 0.3);
+    this.route(ac, this.tone(ac, 'sawtooth', t, 0.78, 420, 72, 0.22, 0.02), 0, 0.4, 0.35);
+    this.route(ac, this.burst(ac, this.bank.pink, t, 0.88, 'bandpass', 1100, 240, 0.85, 0.44, 0.06), 0, 0.45, 0.3);
   }
 
   /** Electric plasma-barrier deflection (FM-modulated arc + crackle burst). */
@@ -1391,21 +1396,24 @@ export class AudioFX {
     const t = ac.currentTime;
     if (t - this.lastZapT < 0.055) return;
     this.lastZapT = t;
-    const vol = clamp(0.09 + strength * 0.009, 0.08, 0.28);
-    const f0 = 620 + Math.random() * 260;
+    const vol = clamp(0.18 + strength * 0.012, 0.16, 0.46);
+    const f0 = 680 + Math.random() * 260;
     const car = ac.createOscillator(); car.type = 'sawtooth';
     car.frequency.setValueAtTime(this.hz(f0), t);
-    car.frequency.exponentialRampToValueAtTime(135, t + 0.24);
+    car.frequency.exponentialRampToValueAtTime(145, t + 0.26);
     const mod = ac.createOscillator(); mod.type = 'square'; mod.frequency.value = 68 + Math.random() * 45;
-    const modG = this.gain(ac, 240); mod.connect(modG); modG.connect(car.frequency);
-    const bp = this.filt(ac, 'bandpass', 1150, 2.0);
+    const modG = this.gain(ac, 220); mod.connect(modG); modG.connect(car.frequency);
+    const bp = this.filt(ac, 'bandpass', 1100, 0.95);
+    bp.frequency.setValueAtTime(this.hz(f0 * 1.4), t);
+    bp.frequency.exponentialRampToValueAtTime(320, t + 0.26);
     const g = ac.createGain();
     g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(vol, t + 0.004);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 0.26);
+    g.gain.exponentialRampToValueAtTime(0.003, t + 0.27);
+    g.gain.linearRampToValueAtTime(0.0001, t + 0.295);
     car.connect(bp); bp.connect(g);
-    this.route(ac, g, pan, 0.22, 0.25);
-    car.start(t); mod.start(t); car.stop(t + 0.29); mod.stop(t + 0.29);
-    this.route(ac, this.burst(ac, this.bank.crackle, t, 0.20, 'highpass', 2400, 1100, 0.9, vol * 1.15, 0.002), pan, 0.16, 0.15);
+    this.route(ac, g, pan, 0.24, 0.25);
+    car.start(t); mod.start(t); car.stop(t + 0.31); mod.stop(t + 0.31);
+    this.route(ac, this.burst(ac, this.bank.crackle, t, 0.24, 'highpass', 2000, 900, 0.8, vol * 1.25, 0.002), pan, 0.18, 0.15);
   }
 
   /** Heavy metallic portcullis gate slam: seismic thud, inharmonic iron-plate resonance, chain rattle. */
@@ -1424,8 +1432,8 @@ export class AudioFX {
   rockfall(vol: number, icy = false, pan = 0) {
     const ac = this.ready(); if (!ac) return;
     const t = ac.currentTime, v = clamp(vol, 0.1, 1);
-    this.route(ac, this.burst(ac, this.bank.brown, t, 1.6, 'lowpass', icy ? 950 : 620, 85, 0.7, 0.48 * v, 0.08), pan, 0.5, 0.45);
-    this.route(ac, this.burst(ac, this.bank.crackle, t + 0.05, 1.35, 'bandpass', icy ? 2800 : 1100, icy ? 1200 : 380, 1.0, 0.32 * v, 0.05), pan, 0.42, 0.4);
+    this.route(ac, this.burst(ac, this.bank.brown, t, 1.6, 'lowpass', icy ? 980 : 680, 90, 0.7, 0.72 * v, 0.08), pan, 0.5, 0.45);
+    this.route(ac, this.burst(ac, this.bank.crackle, t + 0.05, 1.35, 'bandpass', icy ? 2800 : 1100, icy ? 1200 : 380, 0.9, 0.48 * v, 0.05), pan, 0.42, 0.4);
     if (icy) {
       for (let i = 0; i < 4; i++) {
         const f = 1400 + Math.random() * 1800;
@@ -1597,9 +1605,9 @@ export class AudioFX {
   respawn() {
     const ac = this.ready(); if (!ac) return;
     const t = ac.currentTime;
-    this.route(ac, this.tone(ac, 'sawtooth', t, 0.42, 95, 340, 0.10, 0.02), -0.35, 0.2, 0.15);
-    this.route(ac, this.tone(ac, 'sawtooth', t + 0.06, 0.42, 100, 355, 0.10, 0.02), 0.35, 0.2, 0.15);
-    this.route(ac, this.burst(ac, this.bank.crackle, t + 0.18, 0.18, 'highpass', 2200, 1400, 1.0, 0.16, 0.004), 0, 0.15, 0);
+    this.route(ac, this.tone(ac, 'sawtooth', t, 0.44, 95, 340, 0.18, 0.02), -0.35, 0.22, 0.15);
+    this.route(ac, this.tone(ac, 'sawtooth', t + 0.06, 0.44, 100, 355, 0.18, 0.02), 0.35, 0.22, 0.15);
+    this.route(ac, this.burst(ac, this.bank.crackle, t + 0.18, 0.20, 'highpass', 2200, 1400, 0.9, 0.26, 0.004), 0, 0.15, 0);
   }
 
   /** Subtle tactile HUD/optics click when switching camera perspectives. */
@@ -1676,14 +1684,15 @@ export class AudioFX {
     o.frequency.exponentialRampToValueAtTime(f0 * 0.68, t + 1.1);
     const vib = ac.createOscillator(); vib.type = 'sine'; vib.frequency.value = 5.4;
     const vibG = this.gain(ac, 3.2); vib.connect(vibG); vibG.connect(o.frequency);
-    const f1 = this.filt(ac, 'bandpass', 210, 2.8);
-    const f2 = this.filt(ac, 'bandpass', 490, 3.6);
+    const f1 = this.filt(ac, 'bandpass', 210, 2.0);
+    const f2 = this.filt(ac, 'bandpass', 490, 2.6);
     f2.frequency.setValueAtTime(420, t); f2.frequency.linearRampToValueAtTime(560, t + 0.32); f2.frequency.exponentialRampToValueAtTime(340, t + 1.05);
-    const g2 = this.gain(ac, 0.45);
+    const g2 = this.gain(ac, 0.55);
     const g = ac.createGain();
     g.gain.setValueAtTime(0.0001, t);
-    g.gain.linearRampToValueAtTime(v, t + 0.16);
-    g.gain.exponentialRampToValueAtTime(0.0001, t + 1.12);
+    g.gain.linearRampToValueAtTime(v * 1.65, t + 0.16);
+    g.gain.exponentialRampToValueAtTime(0.0015, t + 1.10);
+    g.gain.linearRampToValueAtTime(0.0001, t + 1.14);
     o.connect(f1); o.connect(f2); f1.connect(g); f2.connect(g2); g2.connect(g);
     this.route(ac, g, pan, 0.55, 0.3);
     this.route(ac, this.burst(ac, this.bank.pink, t + 0.04, 0.95, 'bandpass', 320, 190, 1.8, v * 0.4, 0.14), pan, 0.4, 0.2);
