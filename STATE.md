@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a27797-6ac0-7995-9948-72b93020951f_gemini-02`
 
-**Last Successful Commit:** `ee42263bdd41ac59b5ebdc7a80816d85aae70e42`
+**Last Successful Commit:** `e2b819ef107bb6d14dc00dacbb3608c186be3aad`
 
 **Remote:** `origin`
 
@@ -33,9 +33,9 @@ Part of the Skill: arena-wa-state
    - [x] *1A: Flaggschiff-Podracer Varden IV (Oovo IV, Triebwerk `warden`) integrieren*
    - [x] *1B: Zwei weitere eigene Podracer Helion S-8 (`helix`) und Korsak M-6 (`mandible`) integrieren*
    - [x] *1C: Showroom-Porträts (1496x1056 WebP), Sichtprüfung und Hangar-Layout (25 Racer) abschließen*
-2. [ ] *Part 2: Soundeffekte*
+2. [x] *Part 2: Soundeffekte*
    - [x] *2A: Sämtliche Soundeffekte in `audio.ts` und `Game.ts` überarbeiten und per Unit-Test sowie OfflineAudioContext prüfen*
-   - [ ] *2B: Audio-Feinschliff aus Code-Review (Pause-Lautstärke, Pan-Anker, Countdown-Rampe, Siegesfanfare, Sättigung)*
+   - [x] *2B: Audio-Feinschliff aus Code-Review (Pause-Lautstärke, Pan-Anker, Countdown-Rampe, Siegesfanfare, Sättigung)*
 3. [ ] *Part 3: Abschlussprüfung und Dokumentation*
    - [ ] *3A: Vollständige Release-Checks, beide Builds, Browser-Prüfung und Projektdokumentation abschließen*
 
@@ -45,13 +45,13 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2B
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-Resumed `01a27797-6ac0-7995-9948-72b93020951f_gemini-02` at `c6e794f5a5be7985dd4e80f964257a1734a10112` (Session 3; older `01a27797-6ac0-7995-9948-72b93020951f_gemini` at `8c08e13dad` left untouched). Applied six small review fixes in `src/game/audio.ts` (pause-safe `suspended` guard for `setVolume`/`ready`, `setValueAtTime` pan anchors before `linearRampToValueAtTime` in `whoosh`/`thunder`/`flyby`, smooth `linearRampToValueAtTime` countdown sustain instead of a 15 % step, tonic-resolving C-major victory fanfare, true even-harmonic asymmetry in `makeSaturationCurve`, and flyover-guarded zero-G filtering) plus an asymmetry assertion in `tools/ci/unit.ts`.
+Step 2B is verified on `e2b819ef107bb6d14dc00dacbb3608c186be3aad`. All 6 audio review fixes passed `tsc`, the full 362-check unit suite (incl. `audio:` asymmetry and `alarm:`), `palarm.mjs`, `window.audioTest()`, and the `OfflineAudioContext` + live `AudioFX` probe (`pausePk: 0` after `setVolume(1)` + `boom` + `countdown`, `resumeRms: 0.0866`, `flyZgDiff: 0`, `whoosh` L-to-R sweep, `cd0MaxStep: 0.1452`, 23/23 styles, 9/9 biomes, 42/42 one-shots, overload peak `0.9013`, 0 NaN/Inf, 0 console errors). Full release checks, both builds, WebGPU Oovo IV check, and Chromium UI/Hangar/live-race smoke checks also passed on `e2b819e`.
 
 ### NEXT STEP
 
-Run the pending `2B` checks on the pushed SHA: `npx tsc --noEmit -p .`, `ONLY=audio:` and `ONLY=alarm:`, `npm run harness:build`, `palarm.mjs`, and the `OfflineAudioContext` probe (including pause + `setVolume` silence, countdown smoothness, victory fanfare, pan sweeps, 23 engine styles, 9 biomes, 38 one-shots, and overload peak).
+Complete step 3A: update project documentation (`docs/verlauf/2026-12-20-drei-racer-und-audio.md`, `docs/verlauf/README.md`, `HANDOFF.md`, `TODO.md`, `DESIGN.md`, `README.md`, `docs/regeln/{pods,umwelt,ui}.md`), record the 3A `PASS` evidence and `FINAL_REVIEW` in `STATE.md`, commit, push, verify remote SHA, and confirm final build/diff/link checks on the published tip.
 
 ### LAST CHANGES
 
@@ -78,6 +78,7 @@ Run the pending `2B` checks on the pushed SHA: `npx tsc --noEmit -p .`, `ONLY=au
 
 #### COMPLETED STEPS
 
+- **2B** (`e2b819ef107bb6d14dc00dacbb3608c186be3aad`): Guarded `setVolume`/`ready` during `suspend()`, anchored `whoosh`/`thunder`/`flyby` stereo pan ramps at `t`, smoothed `countdown` sustain taper, resolved `finish(1)` on tonic C6 (`392..1046.5 Hz`), enabled true even-harmonic asymmetry in `makeSaturationCurve` (with unit assertion), and guarded zero-G filtering during intro flyover. Verified via `npm run check` (362 unit checks), `palarm.mjs`, `window.audioTest()` (`idle=0.085 rivalNear=0.203 thunder=0.533`), and `paudio.mjs` (23/23 styles, 25 surfaces, 9/9 biomes, 42/42 one-shots, `pausePk: 0`, `flyZgDiff: 0`, overload peak `0.9013`, 0 NaN/Inf, 0 errors).
 - **2A** (`ee42263bdd41ac59b5ebdc7a80816d85aae70e42`): Overhauled `src/game/audio.ts` and wired per-view telemetry/events in `src/game/Game.ts` and `src/game/playerView.ts`, with 3 new `audio:` unit checks and a mix-balance fix after `5f8cfcc`. Verified: `tsc` clean, `audio:` (3) + `alarm:` (4) passed (`split:` 8, `online:` 10 passed on `5f8cfcc`), `palarm.mjs` passed (0 at level 0, 3–12 Hz, 639–1154 Hz, sounding 0.48–0.51, no clicks), `OfflineAudioContext` + live `AudioFX` probe passed (23/23 stereo styles, ZCR `mandible 757 < warden 1329 < helix 1554`, `killL [0.075,0.091]`, `killR [0.084,0.071]`, cruise/boost `0.084/0.132`, chase/cockpit ZCR `3300/1963`, Doppler ZCR `726/617`, Oovo IV open/detention `0.0294/0.0544`, 38/38 one-shots, overload peak `0.9013`, 0 NaN/Inf, 0 console errors).
 - **1C** (`f8c4476de003bcf3d01654a8cea253ffc58e616e`): Added `varden.webp` (269 218 B), `helion.webp` (272 858 B) and `korsak.webp` (243 440 B) (`1496x1056` RGBA `VP8X`, `edge_max_a = 0`, 25 total); fixed forward-cowl `aLiv.y` heat mapping (`spanLiv`) and Helion S-8 canopy clearance (`lyr` -> `aero`, `sy = 0.76`, `helion` Ultra `45/94 300`, hull re-measured); compacted Hangar right column after `1ea9f4b` caught `727/720`. All 25 pods pass audit and 35 focused unit checks (unchanged since `1ea9f4b`); `tsc`, `npm run build` (27 264.62 kB), all 25 Hangar racers (`720/720`, `1496x1056`, `padNav.unreachable() = []`, 0 errors) and `pui.mjs` at `1280/1920/1024/800` plus `2560` `setup/garage/settings/keys/scale` passed (pre-existing `2560x1440 menu` `skew(-13deg)` hit-test note in `PROBLEMS/LIMITS`).
 - **1B** (`23d75b7aee24e273363e91dd099ff730e61cf3c1`): Helion S-8 (`helix`, Ultra 46/94 232, kit 50/110 736, far 3/852, hull 96 corners) and Korsak M-6 (`mandible`, Ultra 47/87 696, kit 51/104 200, far 3/684, hull 116 corners) verified after fixing Helion's winch-prong sightline from `7a1c354`. All 25 pods passed audit; `cockpit` (14), `new racers:` (4), `Helion S-8:` (1), `control cables:` (1), `Bruchteile:` (11) passed; remaining suites incl. `tunnel ceiling` (3) and `overheads` (1) passed on identical hulls at `7a1c354`.
@@ -87,7 +88,7 @@ Run the pending `2B` checks on the pushed SHA: `npx tsc --noEmit -p .`, `ONLY=au
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-20 14:24 | 2B | `THIS` | `npx tsc --noEmit -p .`, `ONLY=audio:` & `ONLY=alarm:`, `npm run harness:build`, `palarm.mjs`, `OfflineAudioContext` probe | PENDING | Queued after verified push of `2B`. |
+| 2026-12-20 14:32 | 2B | `e2b819ef107bb6d14dc00dacbb3608c186be3aad` | `npm run harness:build`, `palarm.mjs`, `paudio.mjs` (`OfflineAudioContext` + live `AudioFX`), `window.audioTest()`, `tsc` + `audio:`/`alarm:` (inside `npm run check`) | PASS | `tsc` + 362 unit checks ok; `palarm.mjs` passed (0 at 0, 3–12 Hz, 639–1154 Hz, sounding 0.48–0.51); `paudio.mjs` passed (`liveOk: true`, `pausePk: 0`, `resumeRms: 0.0866`, `zcr` 720/1326/1594, `killL [0.0681,0.0843]`, `killR [0.0775,0.064]`, `chaseCkZcr [3527,2163]`, `flyZgDiff: 0`, `oovoRms [0.03,0.0659]`, `whooshSweep [[0.0426,0.0246],[0.003,0.0035]]`, `dopplerZcr [873,677]`, `cd0MaxStep: 0.1452`, 42/42 one-shots with subtle-cue floors `cameraClick` 0.001 / `prisonKlaxon` 0.002, overload `rms 0.2744 / pk 0.9013 / bad 0`, 0 errors); `audioTest` `idle=0.085 rivalNear=0.203 thunder=0.533`. |
 | 2026-12-20 04:01 | 2A | `ee42263bdd41ac59b5ebdc7a80816d85aae70e42` | `npx tsc --noEmit -p .`, `ONLY=audio:` & `ONLY=alarm:`, `node tools/harness/build.mjs game`, `palarm.mjs`, `paudio.mjs` | PASS | `tsc` ok; `audio:` 3/3, `alarm:` 4/4; `palarm.mjs` passed; `paudio.mjs` passed (`liveOk: true`, 23/23 styles, 9/9 biomes, 38/38 one-shots, `mandible/warden/helix` ZCR `757/1329/1554`, overload `rms 0.286 / peak 0.9013 / bad 0`, `fails: []`, 0 console warnings/errors). |
 | 2026-12-20 03:57 | 2A | `5f8cfccfed554c4b2b9093f3ba2a74328ff42f8d` | `npx tsc --noEmit -p .`, `ONLY=` `audio:`/`alarm:`/`split:`/`online:`, `npm run harness:build`, `palarm.mjs`, `paudio.mjs` | FAIL | `tsc` ok; 25 unit checks passed (audio 3, alarm 4, split 8, online 10); `palarm.mjs` passed; live `AudioFX`, silence, 23/23 styles, 9/9 biomes, L/R kill, Doppler/pan, cockpit LP, Oovo IV detention (`0.0294 -> 0.0543`) and overload (`peak 0.9013`, 0 NaN) passed; 16/38 one-shots below target RMS (e.g. `fieldZap 0.0024`, `hit:rock 0.0095`, `airbrakeSnap 0.0016`) due to steep `0.0001` exp decay and low pink-noise/bandpass gain. |
 | 2026-12-20 03:47 | 1C | `f8c4476de003bcf3d01654a8cea253ffc58e616e` | `npx tsc --noEmit -p .`, `npm run build`, `pui.mjs` (`1280/1920/1024/800` + `2560` Hangar/setup/settings/keys), 25-racer Hangar fit + `padNav` + WebP probe + visual inspection | PASS | `tsc` ok; `dist/index.html` 27 264.62 kB; `garage` `720/720` and uniform scale ok at all 5 sizes (incl. `2560x1440`); `1280/1920/1024/800` all screens + planet filter + `varden\|213\|2212122\|1\|paint 3 #27a36d` + `Teile` ok; 25/25 racers `720/720` & `1496x1056`, `unreach: []`, `errs: []`. Note: `pui.mjs` exited 1 solely on untouched `2560x1440 menu` `H1` `skew(-13deg)` hit-test (see `PROBLEMS/LIMITS`). |
@@ -108,7 +109,8 @@ Run the pending `2B` checks on the pushed SHA: `npx tsc --noEmit -p .`, `ONLY=au
 
 ## COMMITS
 
-- **`THIS`:** 2B: guard paused volume changes, anchor pan ramps, smooth countdown sustain, resolve victory fanfare and fix saturation asymmetry.
+- **`THIS`:** 2B receipt: verify audio review fixes and OfflineAudioContext probe (`e2b819e`).
+- **`e2b819ef107bb6d14dc00dacbb3608c186be3aad`:** 2B: guard paused volume changes, anchor pan ramps, smooth countdown sustain, resolve victory fanfare and fix saturation asymmetry.
 - **`c6e794f5a5be7985dd4e80f964257a1734a10112`:** 2A receipt: verify overhauled procedural audio engine and mix balance (`ee42263`).
 - **`ee42263bdd41ac59b5ebdc7a80816d85aae70e42`:** 2A fix: rebalance one-shot SFX envelopes and gains against the engine bed.
 - **`5f8cfccfed554c4b2b9093f3ba2a74328ff42f8d`:** 2A: overhaul all procedural Web Audio sound effects and wire pod/world telemetry.
