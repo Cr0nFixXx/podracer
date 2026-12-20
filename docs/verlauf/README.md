@@ -7,6 +7,8 @@ Eine Datei je Aufgabe oder Sitzung, neueste zuerst. Jede Datei hält fest, was g
 
 | Datum | Datei | Inhalt |
 |---|---|---|
+| 2026-12-20 | [2026-12-20-racer-und-audio.md](2026-12-20-racer-und-audio.md) | VORTEX-09, Khepra S6, Helix Q-7, Motortest, Rennsound und Prüfwerte |
+| 2026-12-19 | [2026-12-19-vulkanwelt-state.md](2026-12-19-vulkanwelt-state.md) | Archiv des abgeschlossenen Arbeitsstands vor dem neuen Racer-Auftrag |
 | 2026-12-19 | [2026-12-19-vulkanwelt-oovo.md](2026-12-19-vulkanwelt-oovo.md) | Vulkanwelt, Controller, Klappen, Verformung, Trümmer, Abgas, Gefängnisblöcke, Asteroiden und Streckendetails |
 | 2026-12-19 | [2026-12-19-skill-state.md](2026-12-19-skill-state.md) | Archiv des vorherigen Arbeitsstands zum Skill `arena-wa-state` |
 | 2026-12-19 | [2026-12-19-arena-wa-state.md](2026-12-19-arena-wa-state.md) | Englischer Skill, STATE.md-Vorlage, Wiederaufnahme und Git-Selbsttest |

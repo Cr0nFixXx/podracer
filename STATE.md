@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a27797-6ac0-7995-9948-72b93020951f_Codex-02`
 
-**Last Successful Commit:** `146e4ac9d3a3320971651115855fa96344972de5`
+**Last Successful Commit:** `6fa6f5c9aca03eeac706782fa193c10405687402`
 
 **Remote:** `origin`
 
@@ -34,8 +34,8 @@ Part of the Skill: arena-wa-state
    - [x] *1B: Add two independent designs and their factory frames.*
 2. [x] *Audio*
    - [x] *2A: Redesign motion, impact, feedback, ambience and spatial sound.*
-3. [ ] *Release*
-   - [ ] *3A: Validate gameplay, profiles, offline and web builds.*
+3. [x] *Release*
+   - [x] *3A: Validate gameplay, profiles, offline and web builds.*
 
 ## DETAILS
 
@@ -43,18 +43,19 @@ Part of the Skill: arena-wa-state
 
 **Step:** 3A
 
-**Status:** `PENDING_CHECKS`
+**Status:** `FINAL_REVIEW`
 
-Release candidate: regression check for a saved 22-racer profile on both seats, isolated audio tests for nine signals and six drive transitions. 1A and 1B are the matching history recovered from `_Codex` (same task and arena pin); only the fresh `_Codex-02` branch is the publication target.
+The release candidate passed. 1A and 1B are the matching history recovered from `_Codex` (same task and arena pin); only the fresh `_Codex-02` branch is the publication target. The final commit records this receipt and updates documentation only. [Verification and limits](docs/verlauf/2026-12-20-racer-und-audio.md).
 
 ### NEXT STEP
 
-Verify the published 3A SHA, run both builds, full checks, offline and hosted browser tests, soundProbe and the Oovo IV race harness.
+Compare the final published tip with the session branch. Review the test stand on headphones. Do not push to arena or merge without explicit permission.
 
 ### LAST CHANGES
 
 #### FILES
 
+- Final: `STATE.md`, `HANDOFF.md`, `TODO.md`, `CONTEXT.md`, `README.md`, `DESIGN.md`, `docs/regeln/` and `docs/verlauf/`: release evidence, test procedure, controls and remaining listening check.
 - 3A: `tools/ci/unit.ts` adds old profile coverage. `tools/harness/audioProbe.ts` checks race and drive signals individually. `tools/harness/build.mjs` supplies an inline test page icon.
 - 2A receipt: `STATE.md` only. Verify the 4.2 s preview automation, pause, volume, stereo placement and model selection.
 - 2A: `src/game/{audio,audioKit,soundDesign,driveAudio,ambientAudio,raceCues}.ts` implement the audio graph and signal design. `Game.ts`, `playerView.ts`, `wildlife.ts`, `world.ts` connect race events and listener orientation.
@@ -69,6 +70,7 @@ Verify the published 3A SHA, run both builds, full checks, offline and hosted br
 
 #### COMPLETED STEPS
 
+- 3A (`6fa6f5c`): 363 units, 25 racers, 17 tracks, HTTP 200. Both builds and the three new racers verified in Chromium. 60 audio renders per sample rate plus preview timing, all seven alarm levels, silent pause and mute. No real-device listening test.
 - 2A (`146e4ac`): 45 audio cases each at 24 and 48 kHz plus two sample-accurate preview tests. Oovo IV race, pause, six cameras, mute, disposal, 25 hangar entries, selection and saved profile verified.
 - 1B (`53720ffaf`): All 358 units passed after Khepra guard correction. Native counts match all 25 models, no overflow at 1280x720, live damage for both new pilots. Original 22 model counts, shapes, hulls and budgets unchanged.
 - 1A (`7580b69db`): 357 units including vault clearance, audit and browser stats for 23 models passed. Vortex 43 draws / 111204 triangles on Ultra. 1280x720 hangar, selection and live damage passed.
@@ -77,7 +79,7 @@ Verify the published 3A SHA, run both builds, full checks, offline and hosted br
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-20T02:41Z | 3A | `THIS` | npm run build:web; npm run check; npm run build; Chromium menu, audio and race tests | PENDING | Test release candidate after checking the GitHub tip. |
+| 2026-12-20T02:50Z | 3A | `6fa6f5c9aca03eeac706782fa193c10405687402` | npm run build:web; npm run check; npm run build; npm run harness:build; Chromium audio, distribution and race checks | PASS | 363 units, 25 audited racers, 17 tracks, relay 200. Offline HTML and web passed. Oovo IV Helix WebGPU, Vortex and Khepra WebGL2: pressure 0.995, mute and paused gain 0, contexts closed. No console errors. |
 | 2026-12-20T02:40Z | 3A | `c1c2640a5bff9ea84d9c2f7d01d604c44ae386f2` | Chromium WebGPU Oovo IV Helix smoke test, all console errors fatal | FAIL | Race, boost and pause worked. Generated harness page requested a missing favicon. Add a data URL icon as in the main app and rerun. |
 | 2026-12-20T02:36Z | 2A | `146e4ac9d3a3320971651115855fa96344972de5` | tsc; ONLY=sound: and ONLY=alarm: npm run check:unit; npm run harness:build; Chromium soundProbe, alarmProbe, Hangar and Oovo-IV plough | PASS | Eight focused units, 45 cases per rate, stress peaks 0.732 and 0.688, silent mute and second world, 7 alarm levels. Vortex pressure 0.995; pause gain 0, resumed 0.55, closed. No browser errors. |
 | 2026-12-20T02:10Z | 1B | `2044278005474ea9de4deb252444295b4f50e2e8` | verify `_Codex`; npm run check; harness statsAll; select each racer in Hangar | PASS | 358 units, 25 models, 17 tracks, relay; all 25 geometry rows identical. New stock views fit 1280x720 without shrinking. |
@@ -88,14 +90,16 @@ Verify the published 3A SHA, run both builds, full checks, offline and hosted br
 
 ## PROBLEMS/LIMITS
 
-- c1c2640: WebGPU harness requested `/favicon.ico` (HTTP 404, reproduced in Chromium without loading a track). Keep error assertions strict and serve a self-contained test page.
+- 6fa6f5c: The first offline bundle process was killed during inlining with the development server running. Stopped that server and repeated the exact build on the same clean commit. Passed (27,389,287 bytes). Serve the harness statically in the 2 GB sandbox.
+- c1c2640: WebGPU harness requested `/favicon.ico` (HTTP 404, reproduced in Chromium without loading a track). Resolved on 6fa6f5c with a self-contained test page. No console errors ignored.
 - 2A preflight: a software renderer stall delayed the test stand timer. Schedule the 4.2 s preview and final fade on the audio clock. Setting pause gain via a future render quantum left a stale value of 0.6; cancelling automation and setting it synchronously restored zero. Both issues reproduced and retested before commit.
 - b34af2f68: Khepra initial damage factor 0.882 was below 0.9 with both shields intact. Rebalance its armour and guards; leave thresholds unchanged.
 - Software renderer, virtual input and offline audio measurements only. No listening test or hardware performance claims.
 
 ## COMMITS
 
-- **`THIS`:** 3A: Validate legacy two-seat profiles, all signal families and self-contained harness pages.
+- **`THIS`:** 3A pass and final documentation: release test results, three racer designs, stereo sound and hangar controls.
+- **`6fa6f5c9aca03eeac706782fa193c10405687402`:** 3A: Validate legacy two-seat profiles, all signal families and self-contained harness pages.
 - **`c1c2640a5bff9ea84d9c2f7d01d604c44ae386f2`:** 2A pass: stereo mix, timed engine test and live race audio verified on the published SHA.
 - **`146e4ac9d3a3320971651115855fa96344972de5`:** 2A: Spatial race audio, 25 drive signatures, impact and environmental effects, menu and engine test.
 - **`2044278005474ea9de4deb252444295b4f50e2e8`:** 1B pass: All 358 units passed after Khepra guard correction. Native counts match all 25 models, no overflow at 1280x720, live damage for both new pilots. Original 22 model counts, shapes, hulls and budgets unchanged.

@@ -7,7 +7,7 @@ Podracer-Rennspiel im Stil von *Star Wars Episode I: Racer*. Läuft komplett im 
 ```bash
 npm install
 npm run dev      # Entwicklungsserver
-npm run build    # erzeugt dist/index.html (alles inline, offline lauffähig, ca. 26 MB)
+npm run build    # erzeugt dist/index.html (alles inline, offline lauffähig, ca. 27 MB)
 npm run build:web  # erzeugt den Ordner build/ für einen Webserver (mehrere Dateien, ca. 20 MB)
 ```
 
@@ -191,6 +191,16 @@ Dazu überall drei **Wetterverläufe**: „Aufziehendes Unwetter" (ruhig → hef
 
 ## Inhalte
 
+**Neue Racer:** Im Menü **Hangar & Tuning** stehen die drei neuen Racer am Ende der Liste. Mit **Triebwerk testen** hörst du für 4,2 Sekunden Leerlauf, Beschleunigung und Boost. Der Test berücksichtigt die Schadensvorschau. Mit **Diesen Pod fahren** übernimmst du den Racer für den oben gewählten Spieler.
+
+| Racer | Pilot | Besonderheit |
+|---|---|---|
+| VORTEX-09 | Ryn Korda | Zwei 28-Blatt-Verdichter, violetter Energiebinder und schnelle Beschleunigung. Die Druckleitungen sind empfindlich. |
+| Khepra S6 | Siva Rekk | Überlappende Panzersegmente, Stoßhörner und viel Traktion. Früh einlenken. |
+| Helix Q-7 | Eko Saan | Lange offene Feldspulen und zwei Energiebinder. Hohes Tempo auf Geraden, längerer Bremsweg. |
+
+**Rennsound:** Alle 25 Racer haben eine eigene Motorstimme. Im Kopfhörer lassen sich die beiden Motorseiten, vorbeiziehende Gegner und Treffer orten. Die Cockpitansicht dämpft hohe Frequenzen. Umgebung und Untergrund verändern den Klang, unter Tunneldecken hörst du ein Echo. Im Hauptmenü schaltet das Lautsprechersymbol den Spielton um. Die Lautstärke steht unter **Einstellungen → Grafik & Ton**. Bei ausgeschaltetem Ton bleibt auch der Motortest stumm.
+
 **Piloten und Struktur:** Im Hangar öffnet **Pilot → Nahansicht** die Fahreransicht. Die Schadensvorschau zeigt beispielhafte Einschläge. Im Rennen beeinflussen Trefferposition, Panzerung und Impuls die Verformung. Drei Bereiche mit je 144 Punkten können sich stauchen und verdrehen. Abgerissene Bauteile fliegen mit ihrer Form und Lackierung weiter, prallen ab und bleiben auf festem Grund liegen. Sie verursachen keine neuen Kollisionen. Es bleiben höchstens 96 Trümmerteile gleichzeitig erhalten. Reparieren richtet beschädigte Verkleidungen teilweise zurück; abgerissene Teile kommen erst beim Wiederaufbau zurück.
 
 **Im Hangar:** Neue Profile starten mit dem **GPT-01** von Iri Kaan. Die beiden orange-weißen Kryoturbinen tragen blaue Lichtringe und freiliegende Kupferleitungen. **Silex V3** von Zenn Vael setzt mit drei offenen Induktionsschienen auf Höchstgeschwindigkeit. Gespeicherte Profile behalten ihren Racer.
@@ -201,7 +211,7 @@ Dazu überall drei **Wetterverläufe**: „Aufziehendes Unwetter" (ruhig → hef
 
 **Ebenfalls verfügbar:** Sena Rydes CODEX-01 ist ein anderer Racer als GPT-01. Auch Vesper K-6, Bastion R-4, Kestrel VX-9 und Vanta Rift bleiben im Hangar beider Spieler wählbar.
 
-**22 Podracer** (alle freigeschaltet, Tuning mit sichtbaren Tuning-Teilen, frei wählbare Style-Teile, 6 Lackiermuster, 3 Lackfinishes, 8 Vorlagen, individuelle Piloten-Spezies) · **17 Strecken: 9 Rundkurse, 8 Sprints** auf Tatooine, Ando Prime, Vulkanwelt, Dschungelmond, Aquilaris, Oovo IV, Kristallschluchten und Malastare · bis zu 10 Gegner (für jedes Rennen neu aus den 21 anderen Pods ausgelost) mit vorausschauender Korridor-KI und Düsen-Hitzeflimmern, 4 Schwierigkeitsstufen · 6 Kameras · **Splitscreen für zwei Spieler** (Tastatur + Gamepad oder zwei Gamepads, übereinander oder nebeneinander; braucht WebGPU).
+**25 Podracer** (alle freigeschaltet, Tuning mit sichtbaren Tuning-Teilen, frei wählbare Style-Teile, 6 Lackiermuster, 3 Lackfinishes, 8 Vorlagen, individuelle Piloten-Spezies) · **17 Strecken: 9 Rundkurse, 8 Sprints** auf Tatooine, Ando Prime, Vulkanwelt, Dschungelmond, Aquilaris, Oovo IV, Kristallschluchten und Malastare · bis zu 10 Gegner (im Einzelspiel für jedes Rennen neu aus den 24 anderen Pods ausgelost) mit vorausschauender Korridor-KI und Düsen-Hitzeflimmern, 4 Schwierigkeitsstufen · 6 Kameras · **Splitscreen für zwei Spieler** (Tastatur + Gamepad oder zwei Gamepads, übereinander oder nebeneinander; braucht WebGPU).
 
 ## Landschaft & Atmosphäre
 

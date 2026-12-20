@@ -34,7 +34,9 @@ Schwarz/Dunkelbraun, Glas-Panels, Amber-Akzent (`#ffb040`), Orbitron + Rajdhani,
 
 ## 3. Racer (Pods)
 
-**Arena, 22 Racer:** Der orange-weiße GPT-01 hat dunkle Axialverdichter, kupferne Kühlkreise und eine Kapsel mit seitlichen Winden. Der violett-goldene Silex V3 legt drei Schienen um einen offenen Kern und trägt ein geteiltes Cockpit mit Steuersegeln. Der türkisfarbene Nautil IX zeigt seine längs liegende Welle, offene Kolbenbänke, Leitungen und schmale Kiele. Die flache Nase und die außen liegenden Winden lassen beide Motoren im Blick. Bei der Quadra Lumber trennen freie Zwischenräume die vier Gondeln. Das Blitz-X bleibt ihr Erkennungszeichen.
+**Arena, 25 Racer:** Der orange-weiße GPT-01 hat dunkle Axialverdichter, kupferne Kühlkreise und eine Kapsel mit seitlichen Winden. Der violett-goldene Silex V3 legt drei Schienen um einen offenen Kern und trägt ein geteiltes Cockpit mit Steuersegeln. Der türkisfarbene Nautil IX zeigt seine längs liegende Welle, offene Kolbenbänke, Leitungen und schmale Kiele. Die flache Nase und die außen liegenden Winden lassen beide Motoren im Blick. Bei der Quadra Lumber trennen freie Zwischenräume die vier Gondeln. Das Blitz-X bleibt ihr Erkennungszeichen.
+
+**Drei Silhouetten (2026-12-20):** Der VORTEX-09 übernimmt vom Viewer die gewölbten Einlassblätter, die orangefarbenen Hauben, die auflackierte 09 und das geneigte Doppelleitwerk. Khepra S6 hat ein rundes Druckcockpit, eine fächerförmige Bremse und kurze, von blau-goldenen Schalen geschützte Pumpen. Helix Q-7 trägt einen schlanken Schlitten an zwei Kufen, lange frei liegende Kupferspiralen und zwei getrennte Lichtbögen.
 
 **Bauteile:** An Flügeln, Finnen und Klappen endet der Materialquerschnitt mit einer feinen Kante. Tragende Gehäuse bleiben kräftig. Auf dem Triebwerksrücken sitzt ein flacher Sattel mit seitlichen Backen, Schelle und Dichtung. Nur das frei hängende Seil biegt sich, die Endhülsen bleiben an den Anschlüssen.
 
@@ -382,6 +384,11 @@ Leitidee: **Wetter verändert die Lesbarkeit, nie die Fairness.** Sicht wird wei
 - **Leistung ohne Bildverlust:** Partikel-Flugbahnen rechnet die GPU; ferne Bäume/Felsnadeln nutzen gleichförmige LOD-Zwillinge; Kaskaden-Schatten sind eine Option, kein Standard. *(S10)*
 
 ## 9. Audio
+
+**Hörprobe (2026-12-20):** Der Motortest im Hangar und das Rennen nutzen dieselbe Klangsynthese. VORTEX-09 betont das Ansaugen der Verdichter, Khepra S6 die tiefen Pumpenschläge und Helix Q-7 die modulierte Feldfrequenz. Das Testsignal endet über die Audio-Uhr, unabhängig von der Bildrate.
+
+**Raum und Rückmeldung:** Die Kamera bestimmt die Stereorichtung, der relative Anflug die Tonhöhe der Gegner. Schäden verändern die betroffene Motorseite. Über Eis, losem Boden und Flüssigkeiten ändert sich die Verwirbelung unter dem Pod. Zwischen Wänden kommen zwei unterschiedlich verzögerte Reflexionen hinzu. Warnung, Countdown und Zielsignale laufen direkt zum Ausgangsmischer.
+
 ### Welt- & Gefahren-Audio (`audio`) (≤ S9)
 
 | Quelle | Klang | Auslöser |
@@ -394,6 +401,6 @@ Leitidee: **Wetter verändert die Lesbarkeit, nie die Fairness.** Sicht wird wei
 
 | Ebene | Regel | Stand |
 |---|---|---|
-| Klang | Schichten statt Lautstärke: Sub + Sägezahn + Whine + Rauschen; Echo nur zwischen Wänden; Kompressor auf dem Master | S11 |
+| Klang | Zwei Motorbänke, Ansauggeräusch, Verdichter, Spulen, Druckventile und Wind. Höhenfilter im Cockpit, Kompressor und weiche Spitzenbegrenzung vor der Lautstärke. | 2026-12-20 |
 | Boost-Alarm | Warnton wie ein Abstandswarner: Pulse werden mit der Hitze schneller (3 → 12 je Sekunde), höher (620 → 1160 Hz) und lauter; still ohne Boost und nach der Abschaltung | 2026-11-23 |
 | Splitscreen | jede Ansicht hört ihr eigenes Triebwerk, ihre Treffer und ihren Boost-Alarm; Welt, Wetter, Gegner, Countdown und Donner kommen nur einmal (aus Ansicht 1) – sonst klänge alles doppelt | 2026-12-12 |

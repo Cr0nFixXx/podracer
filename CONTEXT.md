@@ -11,7 +11,7 @@ The vehicle: two or more engines, the energy binder between them, the control ca
 _Avoid_: Podracer (that is the game), ship, car
 
 **Racer**:
-One pod together with its pilot. There are 22.
+One pod together with its pilot. There are 25.
 _Avoid_: Fahrer, character, pod (when the pilot is meant too)
 
 **Cockpit**:

@@ -1,6 +1,14 @@
 # HANDOFF
 
 ## Nächster Schritt (zuerst lesen)
+
+**2026-12-20: VORTEX-09, Khepra S6, Helix Q-7 und Sound.** Der neue Zweig `01a27797-6ac0-7995-9948-72b93020951f_Codex-02` enthält die Modellschritte vom passenden Sicherungsstand `2044278` sowie den neuen Ton. Ausgangspunkt `arena` bei `6ce5508`. Kein Merge. Zur Wiederaufnahme [STATE.md](STATE.md) und den [Prüfbericht](docs/verlauf/2026-12-20-racer-und-audio.md) lesen.
+
+- `6fa6f5c` geprüft: 363 Unit-Prüfungen, alle 25 Racer und 17 Strecken, Relay HTTP 200, beide Builds, drei Probefahrten und Stereo-Tests bei 24 und 48 kHz. Der Abschluss-Commit ändert nur Doku und Prüfprotokoll.
+- Noch offen am Zielgerät: **Hangar & Tuning → Racer → Triebwerk testen** und die Lautstärke im Splitscreen beurteilen. Die Hinweise zum Einmergen einzelner Welten unten betreffen den früheren Streckenauftrag.
+
+### Vorheriger Streckenauftrag
+
 **Auftrag vom 2026-12-12 (dritter): sechs Strecken neu – ALLE SECHS GEBAUT (Kronendach-Ring, Methan-Derby, Malastare-100-Sprint, Prismen-Ring, Kristallschlucht-Sprint, zuletzt am 2026-12-19 der Hufeisenriff-Sprint) auf `strecken-neu`; nicht gepusht, nicht nach `dev` gemergt.** Sinngemäß: die überarbeiteten Strecken sind zu einfach, zu symmetrisch, zu viele Geraden, sie sehen aus wie ihr Name („der Kronendach-Ring sieht wirklich aus wie eine Krone"); neu, verschlungener, verzweigter, weitere Sprünge, längere Höhlen, keine Ähnlichkeit untereinander; erst entwerfen und zeigen. Entwurf freigegeben („Ja, umsetzen"). Zweig **`strecken-neu`** von `multiplayer` @ `d2cca52`; ein Commit je fertiger Welt; **nicht gepusht**. Auftrag, Entscheidungen, Zahlen, „Geprüft / Nicht geprüft": [Protokoll](docs/verlauf/2026-12-12-strecken-neu.md). Offene Punkte: `TODO.md` Abschnitt 14.
 - **Fertig:** neue Bausteine im Builder – **Abwurf** (`TrackDef.drops`), **Weitsprung** (Rampe 56 m / 6 m / Lücke 116 m) mit **Klippen-Regel** (Gegenseite einer Lücke über 50 m ist eine Felswand, `CLIFF_HIT`), eigene Höhle (`TrackDef.cave`) und Tunnel (`TrackDef.tunnels`) je Strecke, `altplan rmax=`. **Kronendach-Ring** neu: 15,63 km, vier Kreuzungen, Weitsprung, zwei Sprünge, Abwurf 15 m, Wurzelhöhle (1184 m, sechs Kammern, zwei Abzweige), drei Nebenstrecken (Kronenpfad, Wurzelstollen, Farnklamm). Die 16 anderen Strecken baut der Builder genau wie vorher.
 - **Fertig (Malastare):** **Methan-Derby** neu – 15,58 km, vier Kreuzungen, Weitsprung 116 m, zwei Sprünge, Abwurf 13 m, Gasspeicher-Kaverne (1204 m, fünf Kammern, ein Abzweig), drei Nebenstrecken (Pipeline-Trasse, Nordklamm, Pumpstollen). **Malastare-100-Sprint** neu – 14,43 km, Geflecht aus drei Bahnen, vier Kreuzungen, Weitsprung 114 m, zwei Sprünge, Abwurf 14 m, ein langer Tunnel (680 m), drei Nebenstrecken (Raffineriebrücke, Förderstollen – 2,46 km, die längste des Spiels –, Sumpfklamm). Neu im Builder: `TrackDef.level` (Bereiche ohne Hügel), `TrackDef.open` (Beläge der offenen Flächen je Strecke), `LONG_FORK` (kein langer Tunnel endet 90 Samples vor einer Gabelung); Irrlichter nur über einem See-Sample (`WISP_NEAR`).
@@ -132,6 +140,7 @@ Session 20 lief in zwei Zweigen und ist zusammengeführt ([Merge](docs/verlauf/2
 | `CONTEXT.md`, `docs/adr/` | Begriffe, grundlegende Entscheidungen |
 
 ## Verlauf (neueste zuerst)
+- 2026-12-20: [Drei Racer, Motortest und räumlicher Rennsound](docs/verlauf/2026-12-20-racer-und-audio.md)
 - 2026-12-19: [Vulkanwelt, Controller, Pod-Schäden und Oovo IV](docs/verlauf/2026-12-19-vulkanwelt-oovo.md)
 - 2026-12-19: [Portabler Skill für STATE.md, Git-Sicherungen und Wiederaufnahme](docs/verlauf/2026-12-19-arena-wa-state.md)
 - 2026-12-17: [Rennfeld, Antriebe, Wetter, Strecken und Oovo IV](docs/verlauf/2026-12-17-rennfeld-und-mondstrecken.md)
