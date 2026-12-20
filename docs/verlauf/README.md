@@ -7,6 +7,7 @@ Eine Datei je Aufgabe oder Sitzung, neueste zuerst. Jede Datei hält fest, was g
 
 | Datum | Datei | Inhalt |
 |---|---|---|
+| 2026-12-20 | [2026-12-20-klappen-neubau.md](2026-12-20-klappen-neubau.md) | Alte vertikale Seitenklappen restlos entfernt; komplette radiale GEMINI-MK-IV-Scoop-Klappen, Mehrmaterial-Hardware und Doppel-Kolben für alle 25 Racer |
 | 2026-12-20 | [2026-12-20-klappen-animation-und-audio.md](2026-12-20-klappen-animation-und-audio.md) | Individuelle Brems-/Luftklappen & Teleskopkolben (25 Racer), konvergente Düsen, Lenk-/Binder-Animation und komplettes Audio-Upgrade |
 | 2026-12-20 | [2026-12-20-codex-02-state.md](2026-12-20-codex-02-state.md) | Archiv des abgeschlossenen Arbeitsstands vor der Klappen-/Animations-/Audio-Runde |
 | 2026-12-20 | [2026-12-20-motortest-und-splitscreen.md](2026-12-20-motortest-und-splitscreen.md) | Synchroner Motortest, persönliche Warnungen, Druckventile und zwei lokale Spieler auf Oovo IV |

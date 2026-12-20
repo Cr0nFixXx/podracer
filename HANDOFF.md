@@ -2,6 +2,10 @@
 
 ## Nächster Schritt (zuerst lesen)
 
+**2026-12-20, Sitzung 2 — Kompletter Klappen-Neubau (`01a281b5-87cc-7263-9173-c82f47dece38_gemini`):** Alle alten vertikalen Seitenklappen (`sideFlap`) und statischen Scharniergabeln sind entfernt und durch 25 individuelle radiale GEMINI-MK-IV-Scoop-Arrays (8 Formen, `HeroBank.flapHardware`, doppelte Teleskopkolben) ersetzt. Im Hangar **Triebwerk testen** starten und eine Runde mit Lenken, Bremsen (`Space`) und Boost fahren; zusätzlich `tools/harness/out/pods.html` prüfen.
+
+Stand `1484bf2` auf Basis `arena_dev` (`7e20634`) ist geprüft: 367 Unit-Prüfungen, 25 Racer (neue Baseline + `podHulls.json`, `pods-shapes.json` und `physics.ts` unverändert), 3D-Probe (`buried: 0`, `overlaps: 0`, `badNormals: 0`, `badRams: 0`), 17 Strecken, Relay HTTP 200, `build:web`, `build` (`dist/index.html` 27.422.556 Bytes) und `harness:build`. Kein Browser-/GPU-Test in dieser Sandbox. Kein Merge auf `arena_dev` oder `dev`. [Protokoll](docs/verlauf/2026-12-20-klappen-neubau.md) und [STATE.md](STATE.md).
+
 **2026-12-20, Klappen, Animation & Audio (`01a281b5-87cc-7263-9173-c82f47dece38_gemini`):** Im Hangar **Triebwerk testen** starten und eine Testrunde auf einer Kurvenstrecke fahren. Prüfen: (1) Düsen ziehen sich bei Gas und Boost eng zusammen, (2) individuelle Bremsklappen und Teleskopkolben reagieren auf Lenken, Bremsen und pressen sich im Boost an, (3) Lenk-Artikulation und Energiebinder sitzen fest an den Aufnahmen, (4) neue Sound-Effekte mit Kopfhörern anhören. Optional im Harness (`tools/harness/out/game.html`): `await soundProbe(24000)`, `soundProbe(44100)`, `soundProbe(48000)` und `alarmProbe`.
 
 Stand `a56537d` auf Basis `arena_dev` (`7e20634`) ist geprüft: 367 Unit-Prüfungen, 25 Racer (neue Baseline + `podHulls.json`, `pods-shapes.json` und `physics.ts` unverändert), 17 Strecken, Relay HTTP 200, `build:web`, `build` (`dist/index.html` 27.414.587 Bytes), `harness:build` und Node-Audio-Vertragsprobe (24/44,1/48 kHz). Kein Browser-/GPU-/Hörtest in dieser Sandbox. Kein Merge auf `arena_dev` oder `dev`. [Protokoll](docs/verlauf/2026-12-20-klappen-animation-und-audio.md) und [STATE.md](STATE.md).
@@ -148,6 +152,7 @@ Session 20 lief in zwei Zweigen und ist zusammengeführt ([Merge](docs/verlauf/2
 | `CONTEXT.md`, `docs/adr/` | Begriffe, grundlegende Entscheidungen |
 
 ## Verlauf (neueste zuerst)
+- 2026-12-20: [Neubau der Brems-/Luftklappen (GEMINI-MK-IV-Referenz)](docs/verlauf/2026-12-20-klappen-neubau.md)
 - 2026-12-20: [Klappen, Lenk-/Binder-Animation, Düsen und Audio](docs/verlauf/2026-12-20-klappen-animation-und-audio.md)
 - 2026-12-20: [Motortest und Ton im Splitscreen](docs/verlauf/2026-12-20-motortest-und-splitscreen.md)
 - 2026-12-20: [Drei Racer, Motortest und räumlicher Rennsound](docs/verlauf/2026-12-20-racer-und-audio.md)

@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a281b5-87cc-7263-9173-c82f47dece38_gemini`
 
-**Last Successful Commit:** `a56537d56dd91d53a9d0c54d9650e6cafc6952f4`
+**Last Successful Commit:** `1484bf28a3e45772477934d236ea17f26e573973`
 
 **Remote:** `origin`
 
@@ -37,8 +37,8 @@ Part of the Skill: arena-wa-state
    - [x] *2A: Improve all sound effects (drives, afterburner, binder, impacts, signals, ambience, valves, menu).*
 3. [x] *Part 3: Release*
    - [x] *3A: Run full release checks, both builds, update docs and publish final verified receipt.*
-4. [ ] *Part 4: Radial Scoop Flaps (GEMINI MK-IV Reference)*
-   - [ ] *4A: Discard all old vertical side flaps and static brackets; rebuild individual radial multi-scoop arrays, GPU-hinged multi-material hardware and twin telescoping rams for all 25 racers.*
+4. [x] *Part 4: Radial Scoop Flaps (GEMINI MK-IV Reference)*
+   - [x] *4A: Discard all old vertical side flaps and static brackets; rebuild individual radial multi-scoop arrays, GPU-hinged multi-material hardware and twin telescoping rams for all 25 racers.*
 
 ## DETAILS
 
@@ -46,13 +46,13 @@ Part of the Skill: arena-wa-state
 
 **Step:** 4A
 
-**Status:** `PENDING_CHECKS`
+**Status:** `FINAL_REVIEW`
 
-User reported the old vertical side flaps were still present because 1B only reshaped the 2 legacy Y-axis side paddles. Completely deleted `sideFlap` (`podEngineKit.ts`), every legacy `sideFlap(...)` / `rbox` flap in all engine builders, and all leftover static flap hinge forks/arms/ram stubs (`vortex.ts`, `inductionEngines.ts`, `podEngines.ts`). Rewrote `src/game/podFlaps.ts` from scratch directly inspired by the initial GEMINI MK-IV demo: 25 unique per-racer radial scoop configurations across 8 beveled silhouette shapes (`gemini`, `taper`, `lance`, `aegis`, `carapace`, `falcon`, `stealth`, `fork`), bank-side-aware outer-arc crowns (3 scoops on 2-engine pods, 4 on `teemo`/`bomquad`, 5-scoop cluster on `gasvaro`, flat F-15/B-2 dorsal/flank doors on `manta`/`bastion`, zero overlap with the inner Energy Binder), both forward-extending intake scoops and aft-extending speedbrakes, contrasting accent center scoop and racing stripes, 1-draw-per-bank GPU-hinged multi-material mechanical hardware (`HeroBank.flapHardware` / `flapHardwareMaterial`: dark underside cavity, twin brushed-steel stiffening ribs, chrome hinge pin, copper tie-bar, Ultra louvers), and 1-draw-per-bank GPU-telescoping twin hydraulic rams (`flapRamMaterial`) rotating around the exact tangential hinge axis `T = (cos phi, -sin phi, 0)`. Upgraded near-rival `sharedOpponentHullMaterial` to `aFlap` (`vec4`) + `aFlapPhi` (`vec2`) with zero extra draws. Fixed `BufferGeometry.userData` shallow-clone bug in `tuneAirbrakeFlaps` and upgraded double-brake tuning to a 12 mm radial cascade offset along `N`. Updated `rotor.ts` idle/hangar poised stance (`0.32 ± 0.032`) and `showroom.ts` rest throttle (`0.18`) so pistons and ribbed cavities are visible at rest. Pending post-push full checks and builds on the published SHA.
+Complete radial GEMINI MK-IV scoop flap redesign (4A) passed all three builds (`build:web`, `build`, `harness:build`), full `npm run check` (367 units, 25 pods, 17 tracks, `check:net` HTTP 200) and the 3D clearance/rotation/ram probe on `1484bf28a3e45772477934d236ea17f26e573973`. All legacy vertical side flaps and static brackets are removed. This commit updates documentation and state only. [Redesign report](docs/verlauf/2026-12-20-klappen-neubau.md).
 
 ### NEXT STEP
 
-Run `npm run build:web`, `npm run build`, `npm run harness:build` and `npm run check` on the verified pushed SHA.
+On a real GPU, open the hangar (**Triebwerk testen**) and drive a race to inspect the 25 radial scoop crowns, multi-material hardware and twin hydraulic pistons; optionally run `statsAll()` in `tools/harness/out/pods.html`. No PR or merge without explicit permission.
 
 ### LAST CHANGES
 
@@ -79,6 +79,7 @@ Run `npm run build:web`, `npm run build`, `npm run harness:build` and `npm run c
 
 #### COMPLETED STEPS
 
+- 4A (`1484bf28a3e45772477934d236ea17f26e573973`): All legacy `sideFlap` paddles and static brackets removed; 25 bespoke radial GEMINI MK-IV scoop arrays + `flapHardware` + twin rams verified with `npm run check` (367 units, 25 pods, 17 tracks, `check:net` HTTP 200), `build:web` (92 files), `build` (`dist/index.html` 27,422,556 bytes), `harness:build` and 3D geometry probe (`buried: 0`, `overlaps: 0`, `badNormals: 0`, `badRams: 0`).
 - 3A (`a56537d56dd91d53a9d0c54d9650e6cafc6952f4`): Full `npm run check` (367 units, 25 pods, 17 tracks, `check:net`), `npm run build:web` (92 files), `npm run build` (`dist/index.html` 27,414,587 bytes), `npm run harness:build` passed.
 - 2A (`a56537d56dd91d53a9d0c54d9650e6cafc6952f4`): `sound:` (5), `alarm:` (4), `tsc --noEmit` and Node Web Audio contract probe (24/44.1/48 kHz, 29,382 nodes, 87,777 param ops) passed.
 - 1C (`f853b2d1996cd0c2183e741322865698c6f920ca`): `tsc --noEmit`, 25-pod audit and 18 focused steering/binder/cable/structure/nozzle unit checks passed.
@@ -89,7 +90,7 @@ Run `npm run build:web`, `npm run build`, `npm run harness:build` and `npm run c
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-20T21:30Z | 4A | `THIS` | `npm run build:web`, `npm run build`, `npm run harness:build`, `npm run check` | PENDING | Run after remote SHA verification. |
+| 2026-12-20T21:40Z | 4A | `1484bf28a3e45772477934d236ea17f26e573973` | `npm run build:web`, `npm run build`, `npm run harness:build`, `npm run check`, 3D clearance probe | PASS | 92 web files; `dist/index.html` 27422556 bytes; harness built; 367 units, 25 pods (`aldo` 46942/46978, `gasvaro` 98958/100066), 17 tracks (boonta 123 m/s), relay HTTP 200; 3D probe buried 0, overlaps 0, badNormals 0, badRams 0. |
 | 2026-12-20T21:02Z | 3A | `a56537d56dd91d53a9d0c54d9650e6cafc6952f4` | `npm run build:web`, `npm run build`, `npm run harness:build`, `npm run check` | PASS | 92 web files; `dist/index.html` 27414587 bytes; harness built; 367 units, 25 pods, 17 tracks (boonta 123 m/s unchanged), relay HTTP 200 passed. |
 | 2026-12-20T20:57Z | 2A | `a56537d56dd91d53a9d0c54d9650e6cafc6952f4` | `ONLY='sound:'`, `ONLY='alarm:'`, Node Web Audio contract probe (24/44.1/48 kHz) | PASS | 5 sound and 4 alarm units passed; 29382 nodes and 87777 AudioParam ops valid, zero NaN/Nyquist violations, ceilings and DC bounds ok. |
 | 2026-12-20T20:51Z | 1C | `f853b2d1996cd0c2183e741322865698c6f920ca` | `tsc`, `check:pods`, `steering anim:`, `Voltspire:`, `Quadra Lumber`, `control cables:`, `structure:`, `exhaust:`, `steering:`, `nozzle:` | PASS | Typecheck clean; all 25 pods passed audit; 18 focused unit checks passed. |
@@ -104,7 +105,8 @@ Run `npm run build:web`, `npm run build`, `npm run harness:build` and `npm run c
 
 ## COMMITS
 
-- **`THIS`:** 4A: Discard all old vertical side flaps and rebuild individual radial GEMINI MK-IV scoop arrays for all 25 racers.
+- **`THIS`:** 4A receipt: Release documentation, updated pod rules and final verification for `1484bf28a3e45772477934d236ea17f26e573973`.
+- **`1484bf28a3e45772477934d236ea17f26e573973`:** 4A: Discard all old vertical side flaps and rebuild individual radial GEMINI MK-IV scoop arrays for all 25 racers.
 - **`414336ccc67475831ab247358f3c09f0eec9730c`:** 3A: Release documentation, updated area rules and final verification receipt for `a56537d56dd91d53a9d0c54d9650e6cafc6952f4`.
 - **`a56537d56dd91d53a9d0c54d9650e6cafc6952f4`:** 2A: Upgrade all race, drive, ambient, valve, cue and menu sound effects.
 - **`b28d6c3cb7af5e43a0ddae781797e01cc98b748f`:** 1C receipt: Verify visual steering animation and energy binder on `f853b2d1996cd0c2183e741322865698c6f920ca`.
