@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { PILOTS, type PodDef } from './data';
+import { binderTint, PILOTS, type PodDef } from './data';
 import { assembleHero, assembleRival, bindExhaust, segFor, skinPoint, socketFrame, stackPhase, STACK_TRAVEL, visibleIndices, type BreakShow, type PartRange } from './podAssembly';
 import { damageModel } from './podDamage';
 import { tuneTiers, type KitSpec } from './podKitParts';
@@ -157,6 +157,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
   // Shared canopy materials use the same shader, without an extra pipeline per tint.
   const shared: Record<string, THREE.Material> = { ...(sharedPodMaterials(texSize) as Record<string, THREE.Material>), glass: canopyGlass(opts?.kit?.canopy ?? 0) };
   const glowCol = new THREE.Color(colors[2]);
+  const linkCol = new THREE.Color(binderTint(def, colors[2]));
   const pilot = PILOTS.find(p => p.id === def.pilotId) ?? PILOTS[0];
   const suit = suitMaterial(pilot.color), skin = skinMaterial(pilot.skin);
 
@@ -364,7 +365,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
 
   let binderU: FxU | null = null; const binderSwap = false;
   if (A.binders.length) { // one material, one mesh per binder (X on the Quadra Lumber)
-    const bMat = binderMaterial(glowCol); own.push(bMat); binderU = bMat.userData.u as FxU;
+    const bMat = binderMaterial(linkCol); own.push(bMat); binderU = bMat.userData.u as FxU;
     A.binders.forEach(g => {
       const bm = new THREE.Mesh(g, bMat); bm.renderOrder = 3; body.add(bm);
     });
@@ -408,7 +409,8 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
       f.m.visible = !engineOut[f.engine]; // a flamed-out engine has no plume
       f.m.scale.set(w, w, Math.max(0.05, fl * (0.92 + 0.1 * Math.sin(t * 53 + i * 2.1)) * sp));
     }
-    hc.copy(glowCol).lerp(hot, Math.min(1, Math.max(0, heat - 0.6) * 2.5));
+    const thermal = Math.min(1, Math.max(0, heat - 0.6) * 2.5);
+    hc.copy(glowCol).lerp(hot, thermal);
     const pw = 0.55 + throttle * 0.45 + boost * 0.5;
     setFx(flameL, t, pw * spL); setFx(coreL, t, pw * spL); setFx(flameR, t, pw * spR); setFx(coreR, t, pw * spR);
     glow.color.copy(hc).multiplyScalar(1.1 + boost * 0.3);
@@ -434,7 +436,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     uR.uScorch.value = Math.min(1, (1 - dmgR) * 1.1 + Math.max(0, heat - 0.75) * 0.8); uR.uHeat.value = glowH; uR.uWear.value = 0.28 + (1 - dmgR) * 0.35;
     uC.uScorch.value = Math.min(0.6, (1 - Math.min(dmgL, dmgR)) * 0.6); uC.uWear.value = 0.28 + (1 - Math.min(dmgL, dmgR)) * 0.3;
     if (binderU) {
-      binderU.uTime.value = t; binderU.uColor.value.copy(hc);
+      binderU.uTime.value = t; binderU.uColor.value.copy(linkCol).lerp(hot, thermal);
       binderU.uPower.value = (0.55 + throttle * 0.35 + boost * 0.6) * (0.69 + 0.31*Math.min(1,Math.min(dmgL,dmgR)*3));
     }
     // dash lamps: boost (cyan while boosting) · heat (green → amber → red, blinks near the limit) · damage (worse engine side)

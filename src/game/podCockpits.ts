@@ -1120,7 +1120,53 @@ const nautil: Design = k => {
   belly(k,1.11,1.502,-t.hBm-0.019,0.018);
   return { head:p.head, eye:p.eye, anchors:anchors(k,[V(-0.839,0.189,1.23),V(0.839,0.189,1.23)]) };
 };
-const DESIGNS: Record<string, Design> = { aurora, mavik, rattis, elana, gasvaro, brute, bomquad, aldo, teemo, odo, cyclone, halo, manta, volt, kestrel, vanta, codex, vesper, bastion, gpt01, silex, nautil };
+// VORTEX-09: low divided bow, braced seat arch and the viewer's canted twin tail.
+const vortex: Design = k => {
+  const { pb, hi } = k;
+  const t = shell(k, [
+    [-0.5,0.68,0.28,0.34,3.1,0],[-0.409,0.948,0.473,0.43,3.5,0],[-0.26,0.99,0.422,0.51,3,0.33],
+    [-0.09,0.964,0.311,0.537,2.8,0.61],[0.088,0.885,0.275,0.53,3,0.524],[0.212,0.799,0.23,0.506,2.8,0],
+    [0.363,0.645,0.128,0.373,3.3,0],[0.481,0.382,0.054,0.302,4.3,0],[0.5,0.273,0.024,0.212,3.9,0],
+  ]);
+  seat(k,t.hip,0.16); const p=pilot(k,t.hip,0.16); levers(k,p.hands,t.floorY);
+  dash(k,V(0,t.rimY-0.044,t.zB-0.362),1.131,2,1);
+  windscreen(k,'wrap',V(0,0.207,0.146),0.828,0.384,1.216);
+  pb.add('steel',tube([V(-0.612,0.26,-1.331),V(-0.519,0.943,-1.37),V(0,1.098,-1.381),
+    V(0.519,0.943,-1.37),V(0.612,0.26,-1.331)],0.069,hi?24:9,hi?9:5));
+  pb.add('hull',rbox(0.427,0.104,1.178,0.014),M4.trs(0,0.132,1.724,0.166),SEC);
+  if (hi) for (let j=0;j<6;j++) pb.add('dark',rbox(0.318,0.04,0.044,0.006),M4.trs(0,0.223-j*0.018,1.471+j*0.104,0.51));
+  for (const s of [-1,1]) {
+    const mirror=s<0 ? M4.mirrorX() : undefined;
+    const rail=foil([[0.493,1.872],[0.851,1.941],[1.337,-0.38],[1.503,-1.966],[0.79,-2.151],[0.625,0.311]],0.208,0.015,'x').rotateX(HALF);
+    pb.add('hull',rail,mirror,SEC);
+    pb.add('steel',cyl(0.158,0.204,0.581,hi?16:7).rotateX(HALF),M4.t(s*0.789,0.025,1.684));
+    if (hi) {
+      pb.add('copper',tube([V(s*0.77,-0.116,1.652),V(s*1.166,-0.139,0.154),V(s*1.292,-0.172,-1.419),V(s*0.877,-0.2,-2.151)],0.054,19,6));
+      pb.add('hull',rbox(0.332,0.152,1.304),M4.trs(s*1.24,0.104,-1.309,0,-s*0.15));
+      for (let i=0;i<6;i++) pb.add('dark',rbox(0.092,0.192,0.042,0.007),M4.trs(s*1.217,0.116,-0.77+0.101*i,0.528));
+    }
+    const root=M4.trs(s*1.104,0,0,0,0,-s*0.294);
+    part(k,s<0?'tailL':'tailR',V(s*1.356,0.608,-1.923),g=>{
+      g.add('hull',fin([[-2.646,1.346],[-2.224,0.131],[-0.414,0.118],[-2.133,1.273]],0.127),root);
+      g.add('hull',fin([[-2.657,1.371],[-2.226,1.373],[-0.425,0.132],[-1.016,0.219]],0.17),root,SEC);
+      g.add('dark',fin([[-2.67,1.38],[-2.181,1.393],[-2.026,1.271],[-2.591,1.267]],0.185),root);
+    });
+    // Three small repulsor bells on each side of the heat exchanger.
+    for (const [x,y,r] of [[0.725,0.054,0.329],[0.395,-0.245,0.208],[1.242,0.02,0.173]]) {
+      pb.add('dark',cyl(r*1.15,r,0.82,hi?16:7).rotateX(HALF),M4.t(s*x,y,-2.046));
+      pb.add('glow',cyl(r*0.713,r*0.713,0.03,hi?16:7).rotateX(HALF),M4.t(s*x,y,-2.468));
+      if (hi) pb.add('chrome',torus(r*0.941,0.025,5,16),M4.t(s*x,y,-2.45));
+    }
+  }
+  part(k,'intercooler',V(0,0.379,-2.184),g=>{
+    g.add('dark',rbox(0.845,0.522,0.661),M4.t(0,0.387,-2.164));
+    for(let j=0;j<5;j++) g.add('steel',rbox(0.73,0.033,0.115,0.006),M4.trs(0,0.2+j*0.084,-2.49,0.298));
+  });
+  belly(k,1.265,2.119,-t.hBm-0.024,0);
+  return {head:p.head,eye:p.eye,anchors:anchors(k,[V(-0.787,0.196,1.791),V(0.787,0.196,1.791)])};
+};
+
+const DESIGNS: Record<string, Design> = { aurora, mavik, rattis, elana, gasvaro, brute, bomquad, aldo, teemo, odo, cyclone, halo, manta, volt, kestrel, vanta, codex, vesper, bastion, gpt01, silex, nautil, vortex };
 
 function lampGeo(at: THREE.Vector3[], n: THREE.Vector3) {
   const q = new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), n.clone().normalize());

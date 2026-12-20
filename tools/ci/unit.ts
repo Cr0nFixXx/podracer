@@ -146,9 +146,29 @@ test('cockpit height: the cockpit envelope stays above the pilot', () => {
 });
 
 // ------------------------------------------------------------------ Session 20 / Phase 3: four new racers
-const ARENA_PODS = ['kestrel', 'vanta', 'codex', 'vesper', 'bastion', 'gpt01', 'silex', 'nautil'];
+const ARENA_PODS = ['kestrel', 'vanta', 'codex', 'vesper', 'bastion', 'gpt01', 'silex', 'nautil', 'vortex'];
 const NEW_PODS = ['cyclone', 'halo', 'manta', 'volt', ...ARENA_PODS];
 const podById = (id: string) => { const p = PODS.find(x => x.id === id); if (!p) throw new Error(`pod "${id}" is not in PODS`); return p; };
+test('new racers: Vortex-09 keeps the viewer twin compressors, exposed cores and swept tail', () => {
+  const def = podById('vortex'), layout = podLayout(def);
+  eq(PODS[22].id, def.id); eq(def.name, 'VORTEX-09');
+  eq(layout.engines.length, 2); eq(layout.binders, [{ a: 0, b: 1 }]);
+  for (const e of layout.engines) {
+    eq(e.spec.blades, 28);
+    const geo = engineGeo(e.spec, 40);
+    ok(geo.hard.mouth.ri > 0.98 && geo.binder.z > 0, 'recessed intake and forward coupler');
+    ok(geo.parts.has('copper') && geo.parts.has('chrome') && geo.parts.has('glow'), 'plumbing and intake bands');
+  }
+  eq(damageModel(def.id).parts.map(p => p.id), ['feedL', 'feedR', 'tailL', 'tailR', 'intercooler']);
+  for (const glow of [def.colors[2], '#1aed8f']) {
+    const rival = assembleRival(def,14,'aero',[def.colors[0],def.colors[1],glow]);
+    const tint = new THREE.Color(glow === def.colors[2] ? '#9665ff' : glow);
+    const nearArc = rival.binders[0].geo.attributes.color, far = rival.far.glow.attributes.color;
+    eq(nearArc.getZ(0),Math.fround(tint.b)); eq(far.getZ(far.count-1),Math.fround(1.2*tint.b));
+    eq(far.getZ(0),Math.fround(1.2*new THREE.Color(glow).b));
+    rival.owned.forEach(g => g.dispose());
+  }
+});
 test('new racers: each has their own pilot, engine, cockpit and damage model', () => {
   for (const id of NEW_PODS) {
     const p = podById(id);

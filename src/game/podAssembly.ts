@@ -3,7 +3,7 @@
 // Keep this file free of three/webgpu, TSL and DOM imports (it is bundled into the node CI).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import type { PilotHead, PodDef } from './data';
+import { binderTint, type PilotHead, type PodDef } from './data';
 import { M4, PartBuilder, cyl, heatAlong, lathe, prof, rbox, tube, torus, type MatKey } from './podKit';
 import { engineExtent, engineGeo, type BreakPart, type EngineGeo } from './podParts';
 import { engineKit, NO_KIT, type KitSpec } from './podKitParts';
@@ -255,6 +255,10 @@ function buildOpponentFarGeo(def: PodDef, L: PodLayout) {
       if (style === 'rotor' || style === 'hoop') pb.add('hull', torus(ext.side - 0.1, 0.08, 4, 12), M4.t(em.x, em.y, em.z + len * (style === 'rotor' ? 0.36 : 0.06)), [0, 0, 3]);
       if (style === 'sunburst' || style === 'compressor' || style === 'cryofan') pb.add('glow', torus(R * 0.81, 0.051, 3, 12), M4.t(em.x, em.y, em.z + len * 0.5));
       if (style === 'cryofan') pb.add('hull', new THREE.BoxGeometry(0.18, 0.671, 0.89), M4.trs(em.x, em.y + 1.265, em.z - 1.067, 0.52), [0, 0, 3]);
+      if (style === 'vortex') {
+        pb.add('glow', torus(1.066,0.043,3,12),M4.t(em.x,em.y,em.z+2.86));
+        pb.add('hull',lathe(prof([[1.34,1.95],[1.36,2.63]]),10,3),M4.t(em.x,em.y,em.z));
+      }
       if (style === 'gyre') for (const s of [-1, 1]) {
         pb.add('hull', new THREE.BoxGeometry(0.34,0.68,2.5), M4.t(em.x + s*0.859, em.y + 0.16, em.z), [0,0,3]);
         pb.add('hull', new THREE.BoxGeometry(0.095,0.83,2.39), M4.trs(em.x + s*0.51, em.y - 1.013, em.z - 0.393,-0.22));
@@ -287,6 +291,7 @@ function buildOpponentFarGeo(def: PodDef, L: PodLayout) {
     if (c.far === 'cage') pb.add('dark', torus(c.hw * 0.8, 0.05, 4, 6, Math.PI), M4.t(0, c.y + c.hw * 0.4, c.z));
     if (c.far === 'ring') pb.add('hull', torus(1, 0.05, 4, 12), M4.trs(0, c.y + c.hw * 0.1, c.z, Math.PI / 2, 0, 0, c.hw * 1.25, c.len * 0.56, 1), [0, 0, 3]);
   }
+  const linkStart = pb.buckets.get('glow')!.reduce((sum,g) => sum + g.attributes.position.count,0);
   for (const link of L.binders) { // every energy binder as a thin glowing bar (the X of the Quadra Lumber shows as an X)
     const A = L.engines[link.a], B = L.engines[link.b], z = link.zOff ?? 0;
     pb.add('glow', tube([new THREE.Vector3(A.x, A.y + 0.2, A.z + z), new THREE.Vector3(B.x, B.y + 0.2, B.z + z)], 0.09, 1, 4));
@@ -303,6 +308,7 @@ function buildOpponentFarGeo(def: PodDef, L: PodLayout) {
     aLiv.setXYZ(i, id, position.getX(i) - engine.x, position.getY(i) - engine.y);
   }
   out.glow.boundingSphere!.radius += 1.08;
+  out.glow.userData.linkStart = linkStart;
   oppFarCache.set(def.id, out);
   return out;
 }
@@ -381,7 +387,8 @@ type ExtraSet = { parts: Map<string, THREE.BufferGeometry>; breaks: BreakPart[];
 // driving circles are retained; tunnel clearance uses the measured outer hull.
 // The upper tandem pair of the Ironclad passes the Magma vault on a bank.
 const bankSpacing: Record<string, number> = { teemo: 0.184, rattis: 0.051, elana: 0.121, manta: 0.102, bastion: 0.095,
-  codex: 0.202, volt: 0.154, brute: 0.276, mavik: 0.245, gpt01: 0.258, vanta: 0.25, kestrel: 0.275, aldo: 0.273, gasvaro: 0.27 };
+  codex: 0.202, volt: 0.154, brute: 0.276, mavik: 0.245, gpt01: 0.258, vanta: 0.25, kestrel: 0.275, aldo: 0.273, gasvaro: 0.27,
+  vortex: 0.22 };
 function base(def: PodDef, seg: number, head: PilotHead, isOpponent: boolean) {
   const L = podLayout(def);
   const spread = bankSpacing[def.id] ?? 0.329;
@@ -623,6 +630,7 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
   const { b, ck, engineExtras, model, wanted } = base(def, seg, head, true); const L = b.layout; const owned: THREE.BufferGeometry[] = [];
   const liv = pattern !== undefined && pattern >= 0 ? pattern : L.livery;
   const glowCol = new THREE.Color(colors[2]), glowBoost = glowCol.clone().multiplyScalar(1.2);
+  const linkCol = new THREE.Color(binderTint(def, colors[2]));
   const bake = (k: string, mg: THREE.BufferGeometry) => {
     if (k === 'hull') {
       bakeHullVertexColors(mg, colors[0], colors[1], liv);
@@ -727,7 +735,7 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
       const pb = new THREE.Vector3(e.bx, dyh, e.bz);
       spanX = Math.max(1.5, Math.abs(pb.x - pa.x));
       baseY = (e.A.y + e.ea.binder.y + e.B.y + e.eb.binder.y) * 0.5;
-      const geo = makeBinderGeo(pa, pb, glowCol), n = geo.index!.count;
+      const geo = makeBinderGeo(pa, pb, linkCol), n = geo.index!.count;
       arcAt.set(L.binders.indexOf(link), { binder: binders.length, start: at, count: n, x: (e.ax + e.bx) / 2, y: (e.ay + e.by) / 2, z: (e.az + e.bz) / 2 }); at += n;
       return geo;
     }));
@@ -740,6 +748,10 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
   const far0 = buildOpponentFarGeo(def, L);
   const hull = bakeHullVertexColors(far0.hull.clone(), colors[0], colors[1], liv); owned.push(hull);
   const glow = bakeSolidColor(far0.glow.clone(), glowBoost); owned.push(glow);
+  if (def.binder) {
+    const c = glow.attributes.color;
+    for (let i=far0.glow.userData.linkStart; i<c.count; i++) c.setXYZ(i,linkCol.r*1.2,linkCol.g*1.2,linkCol.b*1.2);
+  }
   const assembly = { ...b, banks, cockpit, moveCables, binders, spanX, far: { hull, dark: far0.dark, glow }, breaks: br.map, owned };
   if (L.floatingStack) stackTargets(assembly);
   return assembly;

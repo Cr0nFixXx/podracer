@@ -99,6 +99,9 @@ const MODELS: Record<string, DamageModel> = {
   nautil: { armor: armor(1.08, 0.81, 1.04, 0.88, 1.23), parts: [
     ...pair(50, 'cooler', 'Kühlbank', { grip: 0.93 }, { guard: { side: 0.84 } }),
     ...pair(35, 'float', 'Bremskufe', { abDecel: 0.94 }), one(0, 20, 'vane', 'Heckruder', { turn: 0.91 })] },
+  vortex: { armor: armor(0.84, 1.22, 0.98, 0.99, 1.05), parts: [
+    ...pair(50, 'feed', 'Druckleitung', { accel: 0.93 }, { lost: 'geplatzt' }),
+    ...pair(35, 'tail', 'Seitenleitwerk', { turn: 0.92 }), one(0, 20, 'intercooler', 'Ladeluftkühler', { cool: 0.91, heatRate: 1.06 })] },
 };
 
 /** Schadensmodell of a racer. Every pod id needs its own entry – an unknown id is a bug. */

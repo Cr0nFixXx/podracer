@@ -379,6 +379,12 @@ LAYOUTS.nautil = () => ({
   binders: MAIN, livery: 1,
 });
 
+LAYOUTS.vortex = () => ({
+  engines: pair(spec(6.2, 1.36, 'vortex', 8, 28), 2.99, 0, 3.66),
+  cockpit: { hw: 1.14, len: 4.76, y: 1.34, z: -9.24, pilot: 1.07, topY: 1.36, far: 'fin' },
+  binders: MAIN, livery: 0,
+});
+
 /** Layout of a pod. Every pod id needs its own entry – an unknown id is a bug (it used to build the Mandrel Ram silently). */
 export function podLayout(def: PodDef): PodLayout {
   const make = LAYOUTS[def.id];

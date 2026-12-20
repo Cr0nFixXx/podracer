@@ -10,6 +10,7 @@ import type { EngineExtent, EngineGeo, EngineSpec } from './podParts';
 import { petalsFrom, roundNozzle, cablePylon, couplers, sideFlap, bellyStrip } from './podEngineKit';
 import { seriesEngines, seriesExtents } from './podSeries';
 import { foundryEngines, foundryExtents } from './podFoundry';
+import { vortex, vortexExtent } from './vortex';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const HALF = Math.PI / 2;
@@ -587,5 +588,5 @@ function talonEngine(spec: EngineSpec, seg: number): EngineGeo {
   };
 }
 
-export const OWN_ENGINES: Partial<Record<EngineStyle, (spec: EngineSpec, seg: number) => EngineGeo>> = { ...seriesEngines, ...foundryEngines, rotor: rotorEngine, hoop: hoopEngine, slab: slabEngine, cage: cageEngine, sunburst: sunburstEngine, talon: talonEngine };
-export const OWN_EXTENTS: Partial<Record<EngineStyle, (spec: EngineSpec) => EngineExtent>> = { ...seriesExtents, ...foundryExtents, rotor: rotorExtent, hoop: hoopExtent, slab: slabExtent, cage: cageExtent, sunburst: sunburstExtent, talon: talonExtent };
+export const OWN_ENGINES: Partial<Record<EngineStyle, (spec: EngineSpec, seg: number) => EngineGeo>> = { ...seriesEngines, ...foundryEngines, vortex, rotor: rotorEngine, hoop: hoopEngine, slab: slabEngine, cage: cageEngine, sunburst: sunburstEngine, talon: talonEngine };
+export const OWN_EXTENTS: Partial<Record<EngineStyle, (spec: EngineSpec) => EngineExtent>> = { ...seriesExtents, ...foundryExtents, vortex: vortexExtent, rotor: rotorExtent, hoop: hoopExtent, slab: slabExtent, cage: cageExtent, sunburst: sunburstExtent, talon: talonExtent };

@@ -1,6 +1,6 @@
 import * as T from 'three/webgpu';
 import { Chassis } from './softBody';
-import { PODS } from './data';
+import { binderTint, PODS } from './data';
 import { damageModel, partsDue } from './podDamage';
 import { podEnvelope } from './podDesigns';
 import { buildPodModel, type PodLook, type PodVisual } from './podModel';
@@ -256,7 +256,7 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
       }
       pts = framePoints(pod); previewDamage();
       const z = (env.engL.frontZ + env.engL.backZ) / 2;
-      binder.color.set(look.colors[2]); binder.position.set(0, 0.63, z + 1.4); pod.group.add(binder);
+      binder.color.set(binderTint(def, look.colors[2])); binder.position.set(0, 0.63, z + 1.4); pod.group.add(binder);
       scene.add(pod.group); pod.setParts(partsDue(damageModel(id), health, health));
       const y = Math.min(env.engL.minY, env.engR.minY) - 0.69;
       [env.engL, env.engR].forEach((e, i) => {
