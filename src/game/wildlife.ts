@@ -19,7 +19,10 @@ const { abs, attribute, clamp, cos, float, hash, instanceIndex, max, oneMinus, p
  */
 type Disp = { dispose: () => void }[];
 type RGB = [number, number, number];
-export interface LifeAudio { bird: number; herd: number; crawler: number }
+export interface LifeAudio {
+  bird: number; herd: number; crawler: number;
+  birdPan?: number; herdPan?: number; crawlerPan?: number;
+}
 export interface PodPos { pos: THREE.Vector3; dead: number }
 
 const rgb = (s: string, k = 1): RGB => { const c = new THREE.Color(s); return [c.r * k, c.g * k, c.b * k]; };
@@ -158,15 +161,19 @@ export function buildLife(
     lastT = t; frame++;
     for (const f of ups) f(t, dt, pods);
   };
-  const nearAudio = (pos: THREE.Vector3, out: LifeAudio) => {
-    let bMin = 1e9, hMin = 1e9, cMin = 1e9;
-    for (const b of birdSpots) { const d = Math.hypot(b.x - pos.x, b.z - pos.z); if (d < bMin) bMin = d; }
-    for (const h of herdSpots) { const d = Math.hypot(h.x - pos.x, h.z - pos.z); if (d < hMin) hMin = d; }
-    for (const c of crawlerSpots) { const d = Math.hypot(c.x - pos.x, c.z - pos.z); if (d < cMin) cMin = d; }
-    out.bird = Math.max(0, 1 - bMin / 360);
-    out.herd = Math.max(0, 1 - hMin / 280);
-    out.crawler = Math.max(0, 1 - cMin / 450);
+  const nearAudio = (pos: THREE.Vector3, out: LifeAudio, right?: THREE.Vector3) => {
+    for (const [spots, key, pan, max] of sources) {
+      let closest: number = max, side = 0;
+      for (const spot of spots) {
+        const x = spot.x - pos.x, z = spot.z - pos.z, d = Math.hypot(x, z);
+        if (d >= closest) continue;
+        closest = d; side = right ? 0.84 * (x * right.x + z * right.z) / Math.max(d, 4) : 0;
+      }
+      out[key] = 1 - closest / max; out[pan] = side;
+    }
   };
+  const sources = [[birdSpots, 'bird', 'birdPan', 360], [herdSpots, 'herd', 'herdPan', 280],
+    [crawlerSpots, 'crawler', 'crawlerPan', 450]] as const;
   if (!cfg) return { update, nearAudio, count: 0 };
 
   const S = td.main.samples, N = S.length;

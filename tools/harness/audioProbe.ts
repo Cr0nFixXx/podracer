@@ -1,0 +1,71 @@
+import { makeRaceMix, type WorldAudioState } from '../../src/game/audio';
+import { PODS } from '../../src/game/data';
+import { IDLE } from '../../src/game/driveAudio';
+
+/** Exercise the production graph without speakers, game startup or autoplay permission. */
+export async function soundProbe(rate = 24000) {
+  const stats: Record<string, { left: number; right: number; peak: number; crossings: number }> = {};
+  const check = (ok: boolean, message: string) => { if (!ok) throw new Error('sound: ' + message); };
+  const site: WorldAudioState = { themeId: 'lava', geyser: 1, rotor: 1, rotorHz: 4, crawler: 1, herd: 0, bird: 0 };
+  async function render(id: string, play: (m: ReturnType<typeof makeRaceMix>) => void,
+    pod = 'vortex', seat: -1 | 0 | 1 = 0, volume = 1, start = 0) {
+    const ctx = new OfflineAudioContext(2, rate, rate);
+    play(makeRaceMix(ctx, volume, PODS.find(p => p.id === pod)!, seat));
+    const buffer = await ctx.startRendering(), l = buffer.getChannelData(0), r = buffer.getChannelData(1);
+    let left = 0, right = 0, peak = 0, crossings = 0;
+    for (let i = start; i < l.length; i++) {
+      left += l[i] * l[i]; right += r[i] * r[i];
+      if (i && l[i - 1] < 0 && l[i] >= 0) crossings++;
+      peak = Math.max(peak, Math.abs(l[i]), Math.abs(r[i]));
+    }
+    check(Number.isFinite(peak) && peak < (seat ? 0.5 : 0.93), `${id}: invalid peak ${peak}`);
+    const n = l.length - start;
+    stats[id] = { left: Math.sqrt(left / n), right: Math.sqrt(right / n), peak, crossings };
+    return stats[id];
+  }
+  for (const p of PODS) {
+    const s = await render(p.id, m => m.update(93, 0.83, 0, Infinity, 0), p.id, 0, 1, rate / 2);
+    check(s.left > 0.01 && s.right > 0.01, `${p.id}: missing bank`);
+  }
+  check(new Set([stats.khepra.crossings, stats.vortex.crossings, stats.helix.crossings]).size === 3, 'identical drive spectra');
+  for (const side of [-1, 1]) {
+    const s = await render(`pass${side}`, m => m.cues.pass(1, side * 0.83));
+    check(side < 0 ? s.left > 2 * s.right : s.right > 2 * s.left, 'pass-by on wrong side');
+  }
+  const damage = await render('damage', m => m.update(0, 1, 0, Infinity, 0, undefined, 0.016, { ...IDLE, hpL: 0 }));
+  check(damage.left > damage.right, 'chase camera: local -X is screen right');
+  const idle = await render('idle', m => m.update(0, 0, 0, Infinity, 0));
+  const boost = await render('boost', m => m.update(113, 1, 1, Infinity, 0));
+  check(boost.left > idle.left, 'boost quieter than idle');
+  const fly = await render('fly', m => { m.input.fly = true; m.update(0, 1, 1, Infinity, 0); });
+  check(fly.peak < 1e-5, 'intro leaks player');
+  const worldOnly = (m: ReturnType<typeof makeRaceMix>) => {
+    Object.assign(m.input, { fly: true, rain: 1, wind: 1, pack: 4 }); m.update(0, 0, 0, 12, 72, site);
+  };
+  const primary = await render('first', worldOnly, 'vortex', -1);
+  const secondary = await render('second', worldOnly, 'vortex', 1);
+  check(primary.peak > 0.05 && secondary.peak < 1e-5, 'duplicated or missing split ambience');
+  for (const kind of ['pod','wall','obstacle','break','land','part','dust','slam','collapse','ice'] as const) {
+    const s = await render(kind, m => m.cues.impact(kind, 48, 0));
+    check(s.peak > 0.03, `${kind}: silent contact`);
+  }
+  const stress = (m: ReturnType<typeof makeRaceMix>) => {
+    Object.assign(m.input, { rain: 1, wind: 1, enclosure: 1, alarm: 1, pack: 8, slide: 1, surface: 'water' });
+    m.update(150, 1, 1, 4, 126, site);
+    m.cues.signal('go'); m.cues.thunder(1); m.cues.boom(); m.cues.fieldZap(53, 0.28);
+    for (let i = 0; i < 90; i++) m.cues.impact('wall', 105, -0.7);
+  };
+  check((await render('stress', stress)).peak > 0.1, 'missing stress mix');
+  check((await render('muted', stress, 'vortex', 0, 0)).peak === 0, 'mute leaks');
+  const preview = new OfflineAudioContext(2, Math.ceil(rate * 4.6), rate);
+  makeRaceMix(preview, 0.6, PODS[22]).audition(100);
+  const samples = (await preview.startRendering()).getChannelData(0);
+  const level = (start: number, end: number) => {
+    let sum = 0;
+    for (let i = Math.floor(start * rate); i < Math.floor(end * rate); i++) sum += samples[i] ** 2;
+    return Math.sqrt(sum / ((end - start) * rate));
+  };
+  check(level(0.2, 0.4) > 0.01 && level(2.3, 2.8) > level(0.2, 0.4), 'preview does not accelerate');
+  check(level(4.25, 4.6) === 0, 'preview depends on main-thread stop timer');
+  return stats;
+}

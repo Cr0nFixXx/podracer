@@ -28,6 +28,7 @@ import { buildPodModel, setPodLodScale } from './podModel';
 import { Particles, dustShade, mineMotes, moonDustRoom, moonWakeFar, rivalTrailReach } from './particles';
 import { PostFX, shaftsOn } from './post';
 import { AudioFX, boostAlarmLevel, type WorldAudioState } from './audio';
+import { closingSpeed, panAt } from './soundDesign';
 import { buildIntroFlight, type FlightPose, type IntroFlight } from './introFlight';
 import { HOVER, boostThrust, updateBoostPressure, aiInputs, applyDamage, bodyToWorld, manualReset, podParams, stepPod, tickRespawn, worldToBody, type PodState, collidePods } from './physics';
 import { damageModel, lostMessage, partLamps } from './podDamage';
@@ -323,7 +324,7 @@ export class Game {
     for (const v of this.views) this.withView(v, () => {
       this.post = new PostFX(r, this.scene, this.camera, gfx, this.postEnvironment(gfx, build.flare)); this.tintLens(); this.updateLens(0);
       this.post.lens.sunColor?.value.set(theme.sunColor);
-      this.audio = new AudioFX(this.profile.volume);
+      this.audio = new AudioFX(this.profile.volume, v.pod.def, this.split ? (v.index ? 1 : -1) : 0);
     });
     this.postSsr = gfx.ssr;
     this.applyEnv(0);
@@ -493,7 +494,7 @@ export class Game {
   /** Reset key (2026-11-23): puts the player's pod back on the track – only while the race runs (`manualReset` in physics.ts). */
   resetPlayer() {
     if (this.paused || this.state !== 'race') return;
-    if (manualReset(this.player)) { this.cur.stuckT = 0; this.cur.stuckShown = true; this.showMsg('ZURÜCK AUF DIE STRECKE', 1.6); this.audio.beep(330, 0.18, 'triangle', 0.2); }
+    if (manualReset(this.player)) { this.cur.stuckT = 0; this.cur.stuckShown = true; this.showMsg('ZURÜCK AUF DIE STRECKE', 1.6); this.audio.cues?.signal('reset'); }
   }
   /** What the player has to press for a reset: the key, and the gamepad button when a gamepad is connected ('' = nothing is bound). */
   private resetHint() {
@@ -587,8 +588,8 @@ export class Game {
     } else if (this.state === 'countdown') {
       if (this.net) this.netClock(dt); else this.countdown -= dt;
       const c = Math.ceil(this.countdown);
-      if (c !== this.lastBeep && c <= 3 && c >= 1) { this.audio.beep(440, 0.25, 'square', 0.25); this.lastBeep = c; }
-      if (this.countdown <= 0) { this.state = 'race'; this.audio.beep(880, 0.6, 'square', 0.3); this.showAll('LOS!', 1.2); for (const p of this.pods) p.lapStart = 0; }
+      if (c !== this.lastBeep && c <= 3 && c >= 1) { this.audio.cues?.signal('tick'); this.lastBeep = c; }
+      if (this.countdown <= 0) { this.state = 'race'; this.audio.cues?.signal('go'); this.showAll('LOS!', 1.2); for (const p of this.pods) p.lapStart = 0; }
     } else if (this.net && this.goAt) this.raceTime = Math.max(this.raceTime, (this.net.client.now() - this.goAt) / 1000); // (online: the relay's clock – the same race time on every machine)
     else this.raceTime += dt;
 
@@ -630,14 +631,16 @@ export class Game {
     }
     // set pieces
     for (const f of this.world.setPieces.update(this.clock, this.raceTime, this.pods, dt, frozen)) {
-      let dMin = Infinity; // (the dust is thrown once; shake, sound and message go to every human close enough)
+      let dMin = Infinity; // One world sound, one dust cloud, individual shake and messages.
       for (const v of this.views) this.withView(v, () => {
         const d = Math.hypot(f.x - this.player.pos.x, f.z - this.player.pos.z); dMin = Math.min(dMin, d);
-        if (f.type === 'dust') { if (d < 140) { this.player.shake = Math.min(1, this.player.shake + 0.55 * (1 - d / 140)); this.audio.hit(34 * (1 - d / 140)); } }
-        else if (f.type === 'slam') { if (d < 165) { this.player.shake = Math.min(1, this.player.shake + 0.25 * (1 - d / 165)); this.audio.gateSlam(1 - d / 165); } }
+        if (f.type === 'dust') { if (d < 140) this.player.shake = Math.min(1, this.player.shake + 0.55 * (1 - d / 140)); }
+        else if (f.type === 'slam') { if (d < 165) this.player.shake = Math.min(1, this.player.shake + 0.25 * (1 - d / 165)); }
         else if (f.type === 'ice') { if (d < 600) this.showMsg('EISBRUCH!', 2); }
         else if (f.type === 'collapse' && d < 600) this.showMsg('STEINSCHLAG!', 2);
       });
+      const reach = f.type === 'dust' ? 140 : f.type === 'slam' ? 165 : 460;
+      if (dMin < reach) this.audio.cues?.impact(f.type, 54 * f.strength * (1 - dMin / reach) ** 2, this.soundPan(f.x, f.z));
       if (f.type === 'dust' && dMin < 340) this.particles.dust(this.tmpV.set(f.x, f.y, f.z), ZERO, this.dustCol, 18);
       else if (f.type === 'ice' && dMin < 380) this.particles.dust(this.tmpV.set(f.x, f.y, f.z), ZERO, C_ICE, 22);
     }
@@ -651,13 +654,16 @@ export class Game {
           p.finished = true; p.finishTime = this.raceTime;
           if (!this.td.main.closed) p.lapTimes.push(this.raceTime);
           const pv = this.viewOf(p);
-          if (pv) { const place = this.pods.filter(q => q.finished).length; pv.showMsg(place === 1 ? 'SIEG!' : `ZIEL – Platz ${place}`, 5); pv.audio.beep(660, 0.8, 'triangle', 0.3); }
+          if (pv) { const place = this.pods.filter(q => q.finished).length; pv.showMsg(place === 1 ? 'SIEG!' : `ZIEL – Platz ${place}`, 5); pv.audio.cues?.signal(place === 1 ? 'victory' : 'finish'); }
         }
       }
       const pv = p.isPlayer && this.td.main.closed ? this.viewOf(p) : null;
       if (pv && p.lapTimes.length && p.lapTimes.length !== pv.lapsShown) {
         pv.lapsShown = p.lapTimes.length;
-        if (!p.finished) pv.showMsg(p.lap === this.profile.race.laps - 1 ? 'LETZTE RUNDE!' : `Runde ${p.lap + 1}`, 2);
+        if (!p.finished) {
+          const last = p.lap === this.profile.race.laps - 1;
+          pv.showMsg(last ? 'LETZTE RUNDE!' : `Runde ${p.lap + 1}`, 2); pv.audio.cues?.signal(last ? 'last' : 'lap');
+        }
       }
     }
     // the race is over when every human is home – splitscreen: at the latest SPLIT_GRACE s after the first (session.ts)
@@ -803,49 +809,82 @@ export class Game {
     }
   }
 
+  private soundPan(x: number, z: number) {
+    const origin = this.state === 'intro' ? this.camera.position : this.player.pos;
+    const right = this.cur.soundRight;
+    return panAt(x - origin.x, z - origin.z, right.x, right.z);
+  }
+
   /** The current view's sound: its own engine, hits, boost alarm. World, weather, the Gegner and the countdown play in view 1 only
    *  (splitscreen: one `AudioFX` per view, plan 2026-12-12). */
   private updateAudio(dt: number) {
     const v = this.cur, world = v.index === 0;
     const fly = this.state === 'intro', pp = fly ? this.camera.position : this.player.pos; // the listener: the player's pod – in the intro the flying camera
-    let nd = 1e9, os = 0, pack = 0, rvx = 0, rvz = 0;
-    for (const p of this.pods) if (p !== this.player && p.dead <= 0) { const d = p.pos.distanceTo(pp); if (d < 70) pack++; if (d < nd) { nd = d; os = Math.hypot(p.vel.x, p.vel.z); rvx = p.vel.x; rvz = p.vel.z; } }
-    { // rival audio: Doppler from the closing speed, pack rumble, fly-by whoosh when a pod shoots past within 17 m
-      const cl = dt > 1e-4 && v.prevNd < 1e8 && nd < 1e8 ? Math.max(-80, Math.min(80, (v.prevNd - nd) / dt)) : 0;
-      v.closing += (cl - v.closing) * Math.min(1, dt * 6); v.prevNd = nd; this.audio.setRivals(world ? v.closing : 0, world ? pack : 0);
-      if (nd < 17 && this.clock > v.flybyT) { const rel = Math.hypot(rvx - this.player.vel.x, rvz - this.player.vel.z); if (rel > 9) { this.audio.flyby(Math.min(1, rel / 38) * (1 - nd / 24)); v.flybyT = this.clock + 1.4; } }
+    const right = v.soundRight.set(1, 0, 0).applyQuaternion(this.camera.quaternion);
+    const velocity = fly ? v.ambVel : this.player.vel;
+    let nd = 1e9, os = 0, pack = 0, closing = 0, pan = 0, rival = PODS[0];
+    for (const p of this.pods) {
+      if (p === this.player || p.dead > 0) continue;
+      const d = p.pos.distanceTo(pp);
+      if (d > 170) continue;
+      const dx = p.pos.x - pp.x, dz = p.pos.z - pp.z;
+      const vx = p.vel.x - velocity.x, vz = p.vel.z - velocity.z;
+      const approach = closingSpeed(dx, dz, vx, vz);
+      if (d < 17 && this.clock > v.flybyT && approach > 4 && Math.hypot(vx, vz) > 9) {
+        this.audio.cues?.pass(Math.min(1, Math.hypot(vx, vz) / 38) * (1 - d / 24), this.soundPan(p.pos.x, p.pos.z));
+        v.flybyT = this.clock + 1.4;
+      }
+      if (!world || p.isPlayer) continue; // the second local engine already has its own voice
+      if (d < 70) pack++;
+      if (d < nd) {
+        nd = d; os = Math.hypot(p.vel.x, p.vel.z); closing = approach;
+        pan = this.soundPan(p.pos.x, p.pos.z); rival = p.def;
+      }
     }
-    let geyserW = 0, rotorW = 0, rotorHz = 2;
+    this.audio.setRivals(closing, pack, pan, rival);
+    let geyserW = 0, rotorW = 0, rotorHz = 2, ventPan = 0, rotorPan = 0;
     if (world) {
       for (const hz of this.td.hazards) {
         if (hz.state <= 0) continue;
         const d = Math.hypot(hz.x - pp.x, hz.z - pp.z);
-        if (d < 130) geyserW = Math.max(geyserW, (1 - d / 130) * (hz.state >= 1 ? 1 : 0.35));
+        const weight = (1 - d / 130) * (hz.state >= 1 ? 1 : 0.35);
+        if (weight > geyserW) { geyserW = weight; ventPan = this.soundPan(hz.x, hz.z); }
       }
       for (const cs of this.world.cascades) {
         const d = Math.hypot(cs.x - pp.x, cs.z - pp.z);
-        if (d < 135) geyserW = Math.max(geyserW, (1 - d / 135) * 0.72);
+        const weight = (1 - d / 135) * 0.72;
+        if (weight > geyserW) { geyserW = weight; ventPan = this.soundPan(cs.x, cs.z); }
       }
       for (const sp of this.td.setPieces) {
         if (sp.type !== 'rotor' && sp.type !== 'bridge') continue;
         const d = Math.hypot(sp.x - pp.x, sp.z - pp.z);
         if (d < 145) {
           const w = 1 - d / 145;
-          if (w > rotorW) { rotorW = w; rotorHz = sp.type === 'rotor' ? (Math.abs(sp.speed) * sp.arms) / (Math.PI * 2) * 2.2 : 1.4; }
+          if (w > rotorW) { rotorW = w; rotorPan = this.soundPan(sp.x, sp.z); rotorHz = sp.type === 'rotor' ? (Math.abs(sp.speed) * sp.arms) / (Math.PI * 2) * 2.2 : 1.4; }
         }
       }
-      this.world.nearAudio(pp, this.lifeAudio);
+      this.world.nearAudio(pp, this.lifeAudio, right);
     }
     const wa = world ? this.worldAudio : QUIET_WORLD;
-    if (world) { wa.themeId = this.td.def.theme; wa.geyser = geyserW; wa.rotor = rotorW; wa.rotorHz = rotorHz; wa.bird = this.lifeAudio.bird; wa.herd = this.lifeAudio.herd; wa.crawler = this.lifeAudio.crawler; }
+    if (world) {
+      wa.themeId = this.td.def.theme; wa.geyser = geyserW; wa.rotor = rotorW; wa.rotorHz = rotorHz;
+      wa.ventPan = ventPan; wa.rotorPan = rotorPan; Object.assign(wa, this.lifeAudio);
+    }
     {
       const pl = this.player, ps = fly ? this.td.main.samples[this.flight!.sampleAt(this.flightDist)] : this.td.paths[pl.path].samples[pl.idx];
-      const enc = ps ? (ps.roof > 0 ? 1 : (ps.hL > 0 ? 0.35 : 0) + (ps.hR > 0 ? 0.35 : 0)) : 0; // tunnel / canyon walls → slap-back echo
-      this.audio.setEnv(pl.sliding ? 1 : 0, enc, world ? this.env.rain * (1 - 0.85 * this.cover) : 0, world ? Math.min(1, this.env.wind * (0.55 + 0.45 * this.weather.gust) + (this.env.gust !== 'none' ? 0.15 : 0)) : 0);
-      const rc = Math.abs(pl.rollCtl ?? 0); if (rc > 0.5 && this.prevRoll <= 0.5) this.audio.whoosh(); this.prevRoll = rc;
+      const enc = ps && (fly || !pl.upper) ? (ps.roof > 0 ? 1 : (ps.hL > 0 ? 0.35 : 0) + (ps.hR > 0 ? 0.35 : 0)) : 0;
+      const axis = right.x * Math.cos(pl.yaw) - right.z * Math.sin(pl.yaw);
+      const cross = Math.abs(pl.vel.x * Math.cos(pl.yaw) - pl.vel.z * Math.sin(pl.yaw));
+      this.audio.setEnv(Math.max(pl.slideK ?? 0, Math.min(1, cross / 24)), enc,
+        world ? this.env.rain * (1 - 0.85 * this.cover) : 0,
+        world ? Math.min(1, this.env.wind * (0.55 + 0.45 * this.weather.gust) + (this.env.gust !== 'none' ? 0.15 : 0)) : 0,
+        surfaceOf(pl.upper ? SURF.deck : ps?.surf).id, this.camMode === 2, axis);
+      const rc = Math.abs(pl.rollCtl ?? 0);
+      if (rc > 0.5 && this.prevRoll <= 0.5) this.audio.cues?.pass(0.72, Math.sign(pl.rollCtl!) * 0.79, true);
+      this.prevRoll = rc;
     }
     { const pl = this.player; this.audio.setBoostAlarm(this.state === 'race' ? boostAlarmLevel(pl.heat, pl.boosting, pl.overT ?? 0, pl.overheat) : 0); } // warning tone: the boost is close to its maximum
-    this.audio.update(fly ? this.flightSpeed * 0.87 : Math.hypot(this.player.vel.x, this.player.vel.z), fly ? 0 : this.player.input.throttle, fly ? 0 : boostThrust(this.player), world ? nd : 1e9, os, wa, dt);
+    this.audio.update(fly ? this.flightSpeed * 0.87 : Math.hypot(this.player.vel.x, this.player.vel.z), fly ? 0 : this.player.input.throttle, fly ? 0 : boostThrust(this.player), nd, os, wa, dt, this.player);
   }
 
 
@@ -939,7 +978,7 @@ export class Game {
             this.particles.sparks(this.tmpV, this.tmpV2.set(e.nx, 0.3, e.nz), p.vel, 8 + e.strength * 0.8);
             if (e.type === 'wall') this.world.flashField(e.x, e.y + 0.6, e.z, e.strength);
           }
-          if (p.isPlayer || dist < 140) this.audio.hit(e.strength * (p.isPlayer ? 1 : 0.28));
+          if (p.isPlayer || dist < 140) this.audio.cues?.impact(e.type, e.strength, this.soundPan(e.x, e.z), p.isPlayer ? 0 : dist);
           if (p.isPlayer && e.strength > 5 && v.hitMark) { // Treffermarke where the hit landed (this step's pose: the model still stands where it was last frame)
             worldToBody(p, v.body.position.z, this.tmpV2.set(e.x, e.y, e.z)); v.hitMark(this.tmpV2.x, this.tmpV2.y, this.tmpV2.z, e.strength);
           }
@@ -955,9 +994,11 @@ export class Game {
         } else if (e.type === 'break') {
           if (e.ref) this.world.breakObstacle(e.ref);
           if (dist < 420) { this.tmpC.copy(this.dustBase).multiplyScalar(0.6); this.particles.debris(this.tmpV, p.vel, this.tmpC); this.debris.spawn(e.x, e.y, e.z, e.y, p.vel, this.tmpC, e.strength, 16); }
-          if (p.isPlayer || dist < 130) this.audio.hit(34 * (p.isPlayer ? 1 : 0.4));
-        } else if (e.type === 'land') { if (near) this.particles.dust(this.tmpV, p.vel, this.dustCol, 8); if (p.isPlayer) this.audio.hit(e.strength * 0.5); }
-        else if (e.type === 'explode') {
+          if (p.isPlayer || dist < 130) this.audio.cues?.impact('break', 18 + 9 * e.strength, this.soundPan(e.x, e.z), p.isPlayer ? 0 : dist);
+        } else if (e.type === 'land') {
+          if (near) this.particles.dust(this.tmpV, p.vel, this.dustCol, 8);
+          if (p.isPlayer) this.audio.cues?.impact('land', e.strength, 0, 0, surfaceOf(this.td.paths[p.path].samples[p.idx]?.surf).id);
+        } else if (e.type === 'explode') {
           if (dist < 480) { // the pod flies apart in its own colours
             this.particles.explosion(this.tmpV); const cols = this.colorsOf(p);
             damageModel(p.def.id).parts.forEach((_, index) => {
@@ -965,24 +1006,26 @@ export class Game {
             });
             this.scrap.spawn(e.x, e.y, e.z, p.groundY, p.vel, this.tmpC.set(cols[0]), 2.6, 9); this.scrap.spawn(e.x, e.y, e.z, p.groundY, p.vel, this.tmpC.set(cols[1]), 2.6, 7);
           }
-          if (p.isPlayer) { this.audio.boom(); this.flash = 0.8; this.showMsg('TRIEBWERK ZERSTÖRT!', 2.5); } else if (near) this.audio.hit(40);
+          if (p.isPlayer) { this.audio.cues?.boom(); this.flash = 0.8; this.showMsg('TRIEBWERK ZERSTÖRT!', 2.5); }
+          else if (near) this.audio.cues?.boom(this.soundPan(e.x, e.z), dist);
         }
         else if (e.type === 'field') {
           if (near) {
             this.particles.shimmer(this.tmpV, this.tmpV2.set(e.nx, 0, e.nz), this.barrierGlow);
             this.world.flashField(e.x, e.y, e.z, e.strength * 1.4);
           }
-          if (p.isPlayer) this.audio.fieldZap(e.strength);
-        } else if (e.type === 'fall' && p.isPlayer) this.showMsg('ABSTURZ!', 2);
-        else if (e.type === 'part') { // a Bruchteil broke off: sparks where it sat, a hard knock, and the player is told which part
+          if (p.isPlayer) this.audio.cues?.fieldZap(e.strength, this.soundPan(e.x, e.z));
+        } else if (e.type === 'fall' && p.isPlayer) {
+          this.audio.cues?.signal('fall'); this.showMsg('ABSTURZ!', 2);
+        } else if (e.type === 'part') { // a Bruchteil broke off: sparks where it sat, a hard knock, and the player is told which part
           v.setParts(p.parts ?? 0); bodyToWorld(p, v.body.position.z, v.partBody(e.part ?? 0, this.tmpV));
           if (p.isPlayer || dist < 240) {
             this.wreckage.emit(p, v.body.position.z, this.td.paths[p.path], v.fragments(e.part ?? 0, p, this.clock));
             this.particles.sparks(this.tmpV, UP, p.vel, 14);
             this.scrap.spawn(this.tmpV.x, this.tmpV.y, this.tmpV.z, p.groundY, p.vel, this.tmpC.set(this.colorsOf(p)[1]), 0.9, 4);
           }
-          if (p.isPlayer) { this.audio.hit(48); this.audio.beep(196, 0.22, 'sawtooth', 0.16); p.shake = Math.min(1, p.shake + 0.35); this.showMsg(lostMessage(damageModel(p.def.id).parts[e.part ?? 0]), 2.2); }
-          else if (dist < 120) this.audio.hit(18);
+          if (p.isPlayer || dist < 120) this.audio.cues?.impact('part', 48, this.soundPan(this.tmpV.x, this.tmpV.z), p.isPlayer ? 0 : dist);
+          if (p.isPlayer) { p.shake = Math.min(1, p.shake + 0.35); this.showMsg(lostMessage(damageModel(p.def.id).parts[e.part ?? 0]), 2.2); }
         }
       }
   }

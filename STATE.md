@@ -7,9 +7,9 @@ Part of the Skill: arena-wa-state
 
 **Base Branch:** `arena` at `6ce5508b470debe992e94c7e947ed4678d27004b`
 
-**Session Branch:** `01a27797-6ac0-7995-9948-72b93020951f_Codex`
+**Session Branch:** `01a27797-6ac0-7995-9948-72b93020951f_Codex-02`
 
-**Last Successful Commit:** `53720ffaf2c2831512c73b5008e79680476e0f41`
+**Last Successful Commit:** `2044278005474ea9de4deb252444295b4f50e2e8`
 
 **Remote:** `origin`
 
@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 1
+**Session Number:** 2
 
 **Goal:** Integrate Vortex-09 from the original viewer first, build two original machines and improve the racing soundscape.
 
@@ -41,20 +41,22 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 1B
+**Step:** 2A
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
 
-All 358 units passed after Khepra guard correction. Native counts match all 25 models, no overflow at 1280x720, live damage for both new pilots. Original 22 model counts, shapes, hulls and budgets unchanged.
+Restored the matching 1A and 1B history from the verified `_Codex` tip (same task, same arena pin). Use a fresh `_Codex-02` branch as requested; leave the existing backup and arena untouched. Replaced common mono audio with stereo drives, material-specific transients, spatial rivals, weather, signals and hangar audition.
 
 ### NEXT STEP
 
-Exercise the original audio graph and establish engine, contact and stereo regression checks.
+Verify the remote tip and run the sound and alarm checks plus the Chromium probes against that revision.
 
 ### LAST CHANGES
 
 #### FILES
 
+- 2A: `src/game/{audio,audioKit,soundDesign,driveAudio,ambientAudio,raceCues}.ts` implement the audio graph and signal design. `Game.ts`, `playerView.ts`, `wildlife.ts`, `world.ts` connect race events and listener orientation.
+- 2A: `src/App.tsx`, `src/ui/{screens,EngineTest}.tsx`, `src/ui/useMenuAudio.ts`: menu confirmations and timed engine test. `tools/ci/unit.ts` and `tools/harness/{game,audioProbe}.ts`: regression coverage.
 - 1B: STATE.md only: confirm corrected protection, Khepra S6 and Helix Q-7.
 - 1B: src/game/podDamage.ts: tune only Khepra front, belly, top and shoulder protection.
 - 1B: src/game/{inductionEngines,data,pod*}.ts, src/assets/lineup/{khepra,helix}.webp, measured podHulls and tools/ci: native builds, collision, control leaves, far models and damage tests.
@@ -72,6 +74,8 @@ Exercise the original audio graph and establish engine, contact and stereo regre
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-20T02:33Z | 2A | `THIS` | tsc; focused sound and alarm units; harness; instrumented browser | PENDING | Preflight clean: 362 units, all 25 racers and 17 tracks, relay 200, both builds and corrected preview and pause. Repeat on the published SHA. |
+| 2026-12-20T02:10Z | 1B | `2044278005474ea9de4deb252444295b4f50e2e8` | verify `_Codex`; npm run check; harness statsAll; select each racer in Hangar | PASS | 358 units, 25 models, 17 tracks, relay; all 25 geometry rows identical. New stock views fit 1280x720 without shrinking. |
 | 2026-12-20T01:52Z | 1B | `53720ffaf2c2831512c73b5008e79680476e0f41` | npx tsc --noEmit -p .; POD audits; npm run check:unit; npm run harness:build; Chromium WebGL2 hangar and statsAll() | PASS | All 358 units passed after Khepra guard correction. Native counts match all 25 models, no overflow at 1280x720, live damage for both new pilots. Original 22 model counts, shapes, hulls and budgets unchanged. |
 | 2026-12-20T01:48Z | 1B | `b34af2f6802d633a713c8ab6f44338fe0e869d88` | tsc; POD audits; npm run check:unit; hangar and statsAll() after unit success | FAIL | Khepra initial damage factor 0.882 was below 0.9 with both shields intact. Rebalance its armour and guards; leave thresholds unchanged. |
 | 2026-12-20T01:38Z | 1A | `7580b69dbdbb0d705311d7b980e3d986fef69e6e` | npx tsc --noEmit -p .; npm run check:unit; POD=vortex npm run check:pods; npm run harness:build; Chromium WebGL2 hangar and statsAll() | PASS | 357 units including vault clearance, audit and browser stats for 23 models passed. Vortex 43 draws / 111204 triangles on Ultra. 1280x720 hangar, selection and live damage passed. |
@@ -79,12 +83,14 @@ Exercise the original audio graph and establish engine, contact and stereo regre
 
 ## PROBLEMS/LIMITS
 
+- 2A preflight: a software renderer stall delayed the test stand timer. Schedule the 4.2 s preview and final fade on the audio clock. Setting pause gain via a future render quantum left a stale value of 0.6; cancelling automation and setting it synchronously restored zero. Both issues reproduced and retested before commit.
 - b34af2f68: Khepra initial damage factor 0.882 was below 0.9 with both shields intact. Rebalance its armour and guards; leave thresholds unchanged.
 - Software renderer, virtual input and offline audio measurements only. No listening test or hardware performance claims.
 
 ## COMMITS
 
-- **`THIS`:** 1B pass: All 358 units passed after Khepra guard correction. Native counts match all 25 models, no overflow at 1280x720, live damage for both new pilots. Original 22 model counts, shapes, hulls and budgets unchanged.
+- **`THIS`:** 2A: Spatial race audio, 25 drive signatures, impact and environmental effects, menu and engine test.
+- **`2044278005474ea9de4deb252444295b4f50e2e8`:** 1B pass: All 358 units passed after Khepra guard correction. Native counts match all 25 models, no overflow at 1280x720, live damage for both new pilots. Original 22 model counts, shapes, hulls and budgets unchanged.
 - **`53720ffaf2c2831512c73b5008e79680476e0f41`:** 1B fix: Khepra initial damage factor 0.882 was below 0.9 with both shields intact. Rebalance its armour and guards; leave thresholds unchanged.
 - **`b34af2f6802d633a713c8ab6f44338fe0e869d88`:** 1B pending: Construct Khepra S6 with formed shell plates and Helix Q-7 with helical induction conductors, individual pilots, cradles and breakable assemblies.
 - **`5697157c99fa4ecd149c427cb3b97d47a5d782dd`:** 1A pass: 357 units including vault clearance, audit and browser stats for 23 models passed. Vortex 43 draws / 111204 triangles on Ultra. 1280x720 hangar, selection and live damage passed.

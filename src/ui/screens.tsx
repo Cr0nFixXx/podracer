@@ -14,6 +14,7 @@ import { ArrowDown, ArrowUp, ChevronLeft, ChevronRight, ChevronsRight, Columns2,
 import dusk from '../assets/arena-dusk.jpg';
 import { Btn, Panel, Slider, StatBar } from './common';
 import PodPreview from './PodPreview';
+import { EngineTest } from './EngineTest';
 import { StyleParts } from './StyleParts';
 import type { StyleSlot } from '../game/styleChoices';
 import { OnlineSeats, hostCanStart } from './Online';
@@ -132,7 +133,7 @@ export function MainMenu({ profile, update, go }: { profile: Profile; update: Up
           {lock && <div data-split-lock>{lock}</div>}
         </nav>
         <div className="launch-tools absolute flex">
-          <button type="button" title={profile.volume ? 'Spielton aus' : 'Spielton an'} onClick={() => {
+          <button type="button" data-game-mute title={profile.volume ? 'Spielton aus' : 'Spielton an'} onClick={() => {
             if (profile.volume) volume.current = profile.volume;
             update(p => ({ ...p, volume: p.volume ? 0 : volume.current }));
           }}>{profile.volume ? <Volume2/> : <VolumeX/>}</button>
@@ -405,6 +406,7 @@ export function Garage({ profile, update, go }: { profile: Profile; update: Upd;
               <div className="absolute top-3 left-4 pointer-events-none">
                 <div className="font-display text-2xl text-amber-100">{pod.name}</div>
               </div>
+              <EngineTest key={`${who}:${sel}:${health}`} pod={pod} health={health} volume={profile.volume} />
               <div className="pointer-events-none absolute bottom-2.5 right-3 text-[10px] uppercase tracking-widest text-stone-300">Drehen: Ziehen · Rechter Stick</div>
               {/* Schadens-Vorschau: what this racer loses at 50 / 35 / 20 % engine health */}
               <div className="absolute bottom-2 left-3 w-[250px]" data-damage-preview hidden={pilotView}>
