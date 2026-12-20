@@ -1245,11 +1245,11 @@ const helion: Design = k => {
 
   const nC = hi ? 14 : 7;
   for (const s of [-1, 1]) {
-    // Long sculpted forward-swept tuning-fork winch prongs
-    const px = s * 0.78;
-    pb.add('hull', fin([[-0.92, 0.02], [0.42, -0.16], [2.12, 0.06], [1.46, 0.14], [0.22, 0.06]], 0.19), M4.trs(px, 0, 0, 0, -s * 0.05, s * 0.12));
-    pb.add('hull', fin([[0.36, -0.08], [2.10, 0.06], [1.42, 0.14], [0.36, 0.06]], 0.21), M4.trs(px, 0, 0, 0, -s * 0.05, s * 0.12), SEC);
-    pb.add('glow', rbox(0.032, 0.028, 1.08), M4.t(s * 0.84, 0.02, 1.18));
+    // Long sculpted forward-swept tuning-fork winch prongs (kept low so lowered outlets stay clear in cockpit view)
+    const px = s * 0.88;
+    pb.add('hull', fin([[-0.92, 0.0], [0.42, -0.18], [2.12, -0.01], [1.46, 0.05], [0.22, 0.02]], 0.19), M4.trs(px, 0, 0, 0, -s * 0.03, s * 0.10));
+    pb.add('hull', fin([[0.36, -0.10], [2.10, -0.01], [1.42, 0.05], [0.36, 0.02]], 0.21), M4.trs(px, 0, 0, 0, -s * 0.03, s * 0.10), SEC);
+    pb.add('glow', rbox(0.032, 0.028, 1.08), M4.t(s * 0.93, -0.03, 1.18));
     // Streamlined side capacitor pod + chrome collars + copper induction line
     pb.add('dark', cyl(0.18, 0.21, 1.88, nC).rotateX(HALF), M4.t(s * 0.90, -0.04, -0.62));
     pb.add('hull', lathe(prof([[0.12, -1.78], [0.22, -1.32], [0.22, -0.12], [0.14, 0.34]]), nC, 0), M4.t(s * 0.90, -0.04, 0));
@@ -1274,7 +1274,7 @@ const helion: Design = k => {
   }
 
   belly(k, 0.78, 2.28, -t.hBm - 0.022, -0.12);
-  return { head: p.head, eye: p.eye, anchors: anchors(k, [V(-0.78, 0.16, 1.38), V(0.78, 0.16, 1.38)]) };
+  return { head: p.head, eye: p.eye, anchors: anchors(k, [V(-0.88, 0.08, 1.32), V(0.88, 0.08, 1.32)]) };
 };
 
 // Korsak M-6: brutalist Outer-Rim armored tug-gondola with blunt bull-bar prow, twin-hoop rear
