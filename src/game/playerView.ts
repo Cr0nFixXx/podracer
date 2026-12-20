@@ -34,8 +34,9 @@ export class PlayerView {
   lensWet = 0; lensSplashIn = 0; cover = 0;
   prevCamBtn = false; prevResetBtn = false; prevStartBtn = false; stuckT = 0; stuckShown = false;
   minimap: HTMLCanvasElement | null = null; mapBg: HTMLCanvasElement | null = null; mapW = 0; mapH = 0;
-  /** sound state: knife-edge whoosh, closing speed of the nearest rival, fly-by */
-  prevRoll = 0; prevNd = 1e9; closing = 0; flybyT = 0;
+  /** The camera's right vector is shared by motor, fly-by and contact panning. */
+  soundRight = new THREE.Vector3(-1, 0, 0);
+  prevRoll = 0; flybyT = 0;
   headLamp: THREE.SpotLight | null = null;
   /** where this view wants the sun's shadow box (x, y, z, fx, fz – Game.placeShadow); splitscreen moves it there before drawing */
   shadowAt = [0, 0, 0, 0, 1];

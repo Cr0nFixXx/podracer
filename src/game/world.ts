@@ -64,7 +64,7 @@ export interface World {
   /** the parts that follow the camera (planet, ground cover, decor LOD, shadow casters) – splitscreen: once per view before it is drawn */
   view: (cam: THREE.Vector3) => void;
   flashField: (x: number, y: number, z: number, strength?: number) => void;
-  nearAudio: (pos: THREE.Vector3, out: LifeAudio) => void;
+  nearAudio: (pos: THREE.Vector3, out: LifeAudio, right?: THREE.Vector3) => void;
   cascades: CascadeSpot[];
   timings: WorldTimings;
   tvCams: THREE.Vector3[];

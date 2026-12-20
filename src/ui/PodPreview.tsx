@@ -2,11 +2,12 @@ import { useEffect, useRef } from 'react';
 import { PODS, STAT_KEYS } from '../game/data';
 import { styleKey, tuneTiers } from '../game/podKitParts';
 import { showroom, type Inspection, type PreviewLook } from '../game/showroom';
+import type { TestStandClock } from '../game/soundDesign';
 
-interface Props extends PreviewLook { health?: number; className?: string; autoRotate?: boolean; outside?: boolean; inspect?: Inspection }
+interface Props extends PreviewLook { health?: number; className?: string; autoRotate?: boolean; outside?: boolean; inspect?: Inspection; testClock?: TestStandClock }
 const frames = import.meta.glob<string>('../assets/lineup/*.webp', { eager: true, query: '?url', import: 'default' });
 
-export default function PodPreview({ podId, colors, pattern, finish, kit, tune, partColor, health = 100, className, autoRotate = true, outside = false, inspect }: Props) {
+export default function PodPreview({ podId, colors, pattern, finish, kit, tune, partColor, health = 100, className, autoRotate = true, outside = false, inspect, testClock }: Props) {
   const ref = useRef<HTMLDivElement>(null);
   const view = useRef<ReturnType<typeof showroom> | null>(null);
   const tiers = tuneTiers(tune);
@@ -22,7 +23,7 @@ export default function PodPreview({ podId, colors, pattern, finish, kit, tune, 
     let live = true;
     const launch = async (gl: boolean) => {
       if (!live) return;
-      const stage = showroom(el, outside, autoRotate, gl);
+      const stage = showroom(el, outside, autoRotate, gl, testClock);
       const retry = () => {
         if (!live || stage !== view.current) return;
         view.current = null; stage.dispose();
@@ -39,7 +40,7 @@ export default function PodPreview({ podId, colors, pattern, finish, kit, tune, 
     // Don't compile a renderer during a discarded mount, or before the menu can paint.
     const first = requestAnimationFrame(() => void launch(!('gpu' in navigator)));
     return () => { live = false; cancelAnimationFrame(first); view.current?.dispose(); view.current = null; };
-  }, [outside, autoRotate]);
+  }, [outside, autoRotate, testClock]);
 
   useEffect(() => {
     current.current.look = { podId, colors, pattern, finish, kit, tune, partColor };

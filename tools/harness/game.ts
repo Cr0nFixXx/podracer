@@ -7,6 +7,8 @@ import { DRIFT } from '../../src/game/terrainMaterial';
 import { loadPhotoTextures } from '../../src/game/photoAssets';
 import { stepPod, type PodState } from '../../src/game/physics';
 import { makeBoostAlarm } from '../../src/game/audio';
+import { soundProbe } from './audioProbe';
+(window as unknown as Record<string, unknown>).soundProbe = soundProbe;
 if (!location.search.includes('nophoto')) void loadPhotoTextures();
 const div = document.createElement('div'); div.style.cssText = 'width:1280px;height:720px;position:fixed;left:0;top:0'; document.body.style.margin = '0'; document.body.appendChild(div);
 let g: Game | null = null; let cur = -1;

@@ -54,6 +54,7 @@ import { DAMAGE_RULES, damageModel, lostMessage, partLamps, partsFx, zoneFactor,
 import { buildTrack, frameAt, roadClimb, tunnelCeiling, baySameStretch, zgRockAt, DS, TUNNEL_SHOULDER, type Path, type Sample, type TrackData } from '../../src/game/trackBuilder';
 import { defaultOnline, defaultProfile, effectiveStats, loadProfile, sanitizeCustom, sanitizeGfx, saveProfile, CAMERA_NAMES, ENV_MAP_SIZE, GFX_REV, KIT_SLOTS, MAX_LAPS, PRESETS, type GfxSettings } from '../../src/game/settings';
 import { ALARM_FROM, boostAlarmLevel, boostAlarmVoice } from '../../src/game/audio';
+import { bankPower, driveVoice, exhaustNote, panAt, closingSpeed, doppler, groundVoice, shotLevel, testStand } from '../../src/game/soundDesign';
 import { PadRepeater, nextFocus, orbitStick, readPadNav, stepRange, type NavRect, type PadSnapshot } from '../../src/ui/padNav';
 import { FLIGHT_BAND, FLIGHT_LOOK, FLIGHT_SPEED, buildIntroFlight, type FlightPose } from '../../src/game/introFlight';
 import { TrackLayer, TRACK_FADE_IN, TRACK_SEG, trackLife } from '../../src/game/groundTracks';
@@ -1140,6 +1141,27 @@ test('profile: a new pilot starts in the GPT-01 without replacing a returning pi
   store.clear(); const p = loadProfile();
   eq(p.podId, 'gpt01'); eq(Object.keys(p.custom).sort(), PODS.map(x => x.id).sort());
   saved(V2, { podId: 'codex' }); eq(loadProfile().podId, 'codex');
+});
+test('profile: a 22-racer save gains all three new racers for both pilots without changing the active one', () => {
+  const old = defaultProfile();
+  old.podId = 'nautil'; old.player2.podId = 'gpt01'; old.volume = 0;
+  old.custom.nautil.tuning.cooling = 4;
+  for (const id of ['vortex', 'khepra', 'helix']) {
+    delete old.custom[id]; delete old.player2.custom[id];
+  }
+  saved(V2, old);
+  const p = loadProfile();
+  eq(p.podId, 'nautil'); eq(p.player2.podId, 'gpt01'); eq(p.volume, 0); eq(p.custom.nautil.tuning.cooling, 4);
+  for (const id of ['vortex', 'khepra', 'helix']) {
+    eq(p.custom[id].colors, podById(id).colors); eq(p.player2.custom[id].colors, podById(id).colors);
+    p.podId = p.player2.podId = id;
+    p.player2.custom[id].colors[2] = '#876abc'; p.custom[id].tuning.topSpeed = 3;
+    saveProfile(p);
+    const after = loadProfile();
+    eq(after.podId, id); eq(after.player2.podId, id); eq(after.custom[id].colors, podById(id).colors);
+    eq(after.player2.custom[id].colors[2], '#876abc'); eq(after.custom[id].tuning.topSpeed, 3);
+    eq(after.player2.custom[id].tuning.topSpeed, 0);
+  }
 });
 test('profile: a save of the old v1 key is imported (pod choice, colours and tuning survive)', () => {
   saved(V1, { podId: 'mavik', custom: { mavik: { colors: ['#112233', '#445566', '#778899'], tuning: { topSpeed: 3 } } } });
@@ -2881,6 +2903,57 @@ test('reset: the key is in both keyboard layouts and on the gamepad, free of oth
   eq(JSON.stringify(normalizePad(oldPad).reset), JSON.stringify(defaultPad().reset), 'an old gamepad layout gets –');
   const takenPad = JSON.parse(JSON.stringify(oldPad)) as Partial<PadMap>; takenPad.view = [defaultPad().reset[0]];
   eq(normalizePad(takenPad).reset.length, 0, 'gamepad: the button the player already uses is not bound twice –');
+});
+
+test('sound: the hangar runs one bounded throttle and pressure curve for both audio and model', () => {
+  const idle = testStand(0.3), rising = testStand(1.2), boost = testStand(2.4), dump = testStand(3.3);
+  eq(idle.throttle, 0); eq(idle.pressure, 0);
+  ok(rising.throttle > 0 && rising.throttle < 1 && rising.pressure === 0);
+  eq(boost.throttle, 1); eq(boost.pressure, 1); eq(boost.speed, 111);
+  ok(dump.throttle < 1 && dump.throttle > 0 && dump.pressure === 0);
+  for (const t of [-1, 0, 4.2, 5.6]) eq(testStand(t).speed, 0);
+  for (let i = 0; i < 420; i++) {
+    const { throttle, pressure, speed } = testStand(i / 100);
+    ok(pressure >= 0 && pressure <= throttle && throttle <= 1 && speed >= 0 && speed <= 111);
+  }
+});
+test('sound: real drive layouts yield individual motors, not one shared pitch curve', () => {
+  const signatures = new Set<string>();
+  for (const p of PODS) {
+    const voice = driveVoice(p);
+    const idle = exhaustNote(voice, 0, 0, 0), cruise = exhaustNote(voice, 95, 0.63, 0);
+    const full = exhaustNote(voice, 95, 1, 1);
+    ok(27 < idle && idle < cruise && cruise < full && full < 300, p.id);
+    eq(exhaustNote(voice, -10, -0.5, -1), idle);
+    signatures.add(JSON.stringify(voice));
+  }
+  eq(signatures.size, PODS.length);
+  const [v, k, h] = ['vortex', 'khepra', 'helix'].map(id => driveVoice(podById(id)));
+  ok(k.idle < v.idle && v.idle < h.idle, 'pump below compressor below field coil');
+  ok(k.pulse > v.pulse && v.whistle > k.whistle && h.field > v.field, 'three distinct spectra');
+});
+test('sound: channel placement follows screen right, radial velocity ignores sideways motion and packing changes', () => {
+  ok(panAt(-4, 0, -1, 0) > 0.7 && panAt(4, 0, -1, 0) < -0.7, 'chase looks down +Z');
+  eq(panAt(0, 0, 1, 0), 0); eq(panAt(0, 40, -1, 0), 0);
+  ok(panAt(0, 5, 0, 1) > 0.7, 'rotated view');
+  eq(closingSpeed(3, 4, -30, -40), 50); eq(closingSpeed(3, 4, -40, 30), 0);
+  eq(closingSpeed(0, 0, 140, -190), 0);
+  ok(doppler(1000) <= 1.3 && doppler(-1000) >= 0.7);
+  ok(doppler(36) > 1 && doppler(-36) < 1); eq(doppler(0), 1);
+});
+test('sound: one broken engine weakens only that bank; no impacts at zero energy or out of earshot', () => {
+  ok(bankPower(20) < bankPower(65) && bankPower(65) < bankPower(100));
+  eq(bankPower(0), 0); eq(bankPower(100), 1); eq(bankPower(130), 1);
+  eq(shotLevel(0), 0); eq(shotLevel(80, 160), 0);
+  ok(shotLevel(50) > shotLevel(5) && shotLevel(50) > shotLevel(50, 25));
+  ok(shotLevel(1e6) <= 1);
+});
+test('sound: spray, ice, sand, station plates, snow and lava have different hover washes', () => {
+  const textures = new Set(['water', 'ice', 'sand', 'deck', 'snow', 'lavalake'].map(id => JSON.stringify(groundVoice(id))));
+  eq(textures.size, 6);
+  for (const s of SURFACES) {
+    const g = groundVoice(s.id); ok(g.hz > 50 && g.hz < 8000 && g.gain > 0 && g.gain < 0.5, s.id);
+  }
 });
 
 // ---- boost alarm (2026-11-23, user: „langsam stärker werdender Alarm-Sound, wenn Boost kurz vor Maximum") ----

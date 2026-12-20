@@ -6,6 +6,7 @@ import { podEnvelope } from './podDesigns';
 import { buildPodModel, type PodLook, type PodVisual } from './podModel';
 import type { StyleSlot } from './styleChoices';
 import { orbitStick } from '../ui/padNav';
+import { TEST_SECONDS, testStand, type TestStandClock } from './soundDesign';
 
 export interface PreviewLook extends PodLook { podId: string; colors: [string, string, string] }
 export type Inspection = StyleSlot | 'pilot' | 'spinner';
@@ -57,7 +58,7 @@ function framePoints(pod: PodVisual) {
   return new Float32Array(points);
 }
 
-export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean, forceGL: boolean) {
+export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean, forceGL: boolean, testClock?: TestStandClock) {
   let disposed = false, dirty = true, software = false, raf = 0, prev = 0, tick = 0;
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(36, 1, 0.2, 135);
   const renderer = new T.WebGPURenderer({ alpha: true, antialias: true, forceWebGL: forceGL });
@@ -106,7 +107,7 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
     renderer.setSize(width, height, false); dirty = true;
   };
   const observer = new ResizeObserver(resize);
-  const pose = (t: number) => {
+  const pose = (t: number, testTime?: number) => {
     if (!pod) return;
     const yaw = angle + (outside && !dragging ? Math.sin(t * 0.23) * 0.039 : 0);
     const bank = outside ? -0.204 : -0.093, d = length * 1.79 + 6.4;
@@ -126,10 +127,12 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
     pod.group.rotation.set(0, yaw, bank, 'YXZ');
     pod.group.position.y = Math.sin(t * 1.65) * 0.068;
     const sw = Math.sin(t * 1.2) * 0.092;
-    pod.setEngineMotion(sw, -sw, 0, 0, 0); binder.intensity = 8.8 + Math.sin(31 * t) * 1.45;
+    const test = testTime !== undefined && testTime < TEST_SECONDS ? testStand(testTime) : null;
+    const boost = test?.pressure ?? 0;
+    pod.setEngineMotion(sw, -sw, 0, 0, 0); binder.intensity = 8.8 + Math.sin(31 * t) * 1.45 + boost * 3.6;
     driver.steer = 0.43*Math.sin(t*1.49);
     driver.roll = sw;
-    pod.update(t, 0.36, 0, 0, health / 100, health / 100, 0.057, driver);
+    pod.update(t, test?.throttle ?? 0.36, boost, 0, health / 100, health / 100, 0.057 + 0.53 * boost, driver);
     if (closeUp) {
       // Track the actual axle through the engine's suspension travel.
       const hub = closeUp === 'spinner' ? rotor : undefined;
@@ -167,6 +170,8 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
     // Keep stock software thumbnails inexpensive, but an activated 3D preview
     // must not freeze after dragging. Pace software draws instead of queuing them.
     const live = !reduce && animated;
+    // A test can start while a stock thumbnail is waiting for its 3D model.
+    if (live && testClock?.current && !document.hidden) activate?.();
     if (!pod || document.hidden || (!dirty && (!live || now - prev < (software ? 360 : 20)))) return;
     if (gl && fence) {
       if (gl.clientWaitSync(fence, 0, 0) === gl.TIMEOUT_EXPIRED) return;
@@ -180,7 +185,7 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
       pitch += (focus[1] - pitch)*ease;
       if (Math.abs(focus[0]-angle) + Math.abs(focus[1]-pitch) < 0.001) focus = undefined;
     } else if (live && !software && !pinned && !outside && !dragging && now - lastInput > 3100) angle += dt * 0.192;
-    pose(tick); renderer.render(scene, camera);
+    pose(tick, live ? testClock?.current?.() : undefined); renderer.render(scene, camera);
     if (gl) { fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); }
     if (dirty) { el.dataset.rendered = id; dirty = false; }
   };

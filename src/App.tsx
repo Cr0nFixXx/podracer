@@ -5,6 +5,7 @@ import { loadProfile, saveProfile, type Profile } from './game/settings';
 import { Garage, MainMenu, RaceSetup, SettingsScreen } from './ui/screens';
 import RaceView from './ui/RaceView';
 import { PadLegend, usePadNav } from './ui/usePadNav';
+import { useMenuAudio } from './ui/useMenuAudio';
 
 type Screen = 'menu' | 'setup' | 'garage' | 'settings' | 'race' | 'online';
 
@@ -37,6 +38,7 @@ export default function App() {
     else if (!lobby.inRoom && screen !== 'online' && screen !== 'garage' && screen !== 'settings') setScreen('online');
   }, [online, lobby.v, lobby.race, lobby.inRoom, screen, lobby]);
   usePadNav(); // the gamepad also works in the menus: D-pad / stick move the focus, A presses, B goes back (ui/usePadNav.tsx)
+  useMenuAudio(screen === 'race' ? 0 : profile.volume);
 
   return (
     <div className="w-screen h-screen overflow-hidden bg-black text-white">
