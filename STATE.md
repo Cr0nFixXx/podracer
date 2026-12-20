@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 4
+**Session Number:** 5
 
 **Goal:** Rebuild airbrake/steering flaps individually for all 25 podracers, overhaul steering animation without changing steering controls or physics, overhaul energy binder animations, invert nozzles to contract under throttle and boost, and improve all sound effects.
 
@@ -54,15 +54,19 @@ Part of the Skill: arena-wa-state
 
 **Status:** `PENDING_CHECKS`
 
-Added `src/game/podNozzles.ts` with 25 bespoke 3D convergent-divergent nozzle designs across 12 architectures (`fighter`, `chevron`, `vector2d`, `quad`, `hex`, `octo`, `scallop`, `lance`, `bell`, `crown`, `tri`, `cage`) and 6 tempered metallic finishes (`titanium` heat-blued, `stealth`, `inconel`, `copper`, `obsidian`, `brass`), folded spine ridges, thick machined Ultra rim skirts, alternating dark ceramic inner seal petals, sliding chrome actuator linkages, and recessed static flameholder cones/spraybars/synchronizer rings. Upgraded shared `petalMaterial()` (`aPetMeta`, inner furnace glow vs restrained outer ember lip, dynamic normal tilt, `userData.glowCol`) and widened `nozzleAperture` (`+0.82` wide idle bell -> `-0.22` full throttle -> `-0.72` boost -> `-0.84` overdrive) plus `nozzleExitRatio`. Upgraded `jetLight`, `flameMaterial` (`uPinch` Mach shock diamonds, standing shock bulge, subtle tip flutter) and `sharedOpponentFlameMaterial`, matching plume width/height (including flat 2D `manta` slot aspect) and focused lance length directly to the nozzle exit. Updated `pods-baseline.json` and `podHulls.json` (`pods-shapes.json` unchanged). Pending post-push checks.
+Recovered verified remote `7ce0ddc00f402e45e8f3aff0b18db825cc9efde7` (sandbox workspace was reset to `46309b4`, byte-identical to `46309b4`). Verified `7ce0ddc` automated checks (tsc, `nozzle:`, `exhaust:`, `Bruchteile:`, 25-pod audit passed; `podHulls.json` remained unchanged within tolerance). Fixed three visual issues found during review of `7ce0ddc`: (1) inverted `axial` hinge lengthening sign in `petalMaterial()` (`open.mul(tip).mul(0.085)` so closing along `-Z` lengthens aft instead of shortening forward), (2) replaced linear normal-tilt approximation with exact 2D `(n_r, n_z)` rotation around the hinge tangent, and switched `isInside` to hardware `frontFacing.not()`, (3) stepped Ultra side-skirt quads across every `rows` segment in `podNozzles.ts` so curved `rows === 2` petals (`bell`, `scallop`, `octo`, `crown`, `fighter`) have no mid-chord gap. Updated `pods-baseline.json` (Ultra only). Pending post-push checks.
 
 ### NEXT STEP
 
-Run `npx tsc --noEmit -p .`, `ONLY='nozzle:'`, `ONLY='exhaust:'`, `ONLY='Bruchteile:'` and `npm run check:pods` on the verified pushed SHA.
+Run `npx tsc --noEmit -p .`, `ONLY='nozzle:'` and `npm run check:pods` on the verified pushed SHA.
 
 ### LAST CHANGES
 
 #### FILES
+
+- **`src/game/podMaterials.ts`** (6A fix): Fix `petalMaterial()` `axial` hinge sign for `-Z` petals, use exact 2D `(n_r, n_z)` normal rotation, and switch inner-furnace mask to `frontFacing.not()`.
+- **`src/game/podNozzles.ts`** (6A fix): Subdivide Ultra petal side skirts across `0..rows-1` so curved `rows === 2` petals seal seamlessly.
+- **`tools/ci/pods-baseline.json`** (6A fix): Update Ultra triangle counts for the 11 racers with curved `rows === 2` thick petals (`pods-shapes.json` and `podHulls.json` unchanged).
 
 - **`src/game/podNozzles.ts`** (6A): 25 bespoke 3D nozzle plans across 12 styles and 6 finishes, folded ridges, Ultra thickness skirts, inner seal petals, chrome linkages and recessed throat cones/spraybars.
 - **`src/game/{podParts,podEngineKit,podEngines}.ts`** (6A): Route all 25 engines through `buildPodNozzle` in `refit()` and remove legacy flat `irisPetals`/`slotPetals`.
@@ -108,7 +112,8 @@ Run `npx tsc --noEmit -p .`, `ONLY='nozzle:'`, `ONLY='exhaust:'`, `ONLY='Bruchte
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-20T22:28Z | 6A | `THIS` | `tsc`, `ONLY='nozzle:'`, `ONLY='exhaust:'`, `ONLY='Bruchteile:'`, `check:pods` | PENDING | Run after remote SHA verification. |
+| 2026-12-20T23:05Z | 6A | `THIS` | `tsc`, `ONLY='nozzle:'`, `ONLY='exhaust:'`, `check:pods` | PENDING | Run after remote SHA verification. |
+| 2026-12-20T23:02Z | 6A | `7ce0ddc00f402e45e8f3aff0b18db825cc9efde7` | `tsc`, `ONLY='nozzle:'`, `ONLY='exhaust:'`, `ONLY='Bruchteile:'`, `check:pods` | PASS | Automated checks passed (1 nozzle, 2 exhaust, 11 Bruchteile, 25/25 pods). Code review found axial hinge sign + `rows=2` skirt gap; fixed in follow-up `6A fix`. |
 | 2026-12-20T22:14Z | 5A | `a9e054f38cb69d7de2898d71c0bb5164c48bf061` | `npm run build:web`, `npm run build`, `npm run harness:build`, `npm run check`, 3D clearance/ram probe | PASS | 92 web files; `dist/index.html` 27433681 bytes; harness built; 367 units, 25 pods (`aldo` 46654/46978, `gasvaro` 98998/100066), 17 tracks (`boonta` 0 deaths, 123 m/s), relay HTTP 200; 3D probe buried 0, overlaps 0, badRot 0, badRams 0, badCenter 0, nans 0. |
 | 2026-12-20T21:40Z | 4A | `1484bf28a3e45772477934d236ea17f26e573973` | `npm run build:web`, `npm run build`, `npm run harness:build`, `npm run check`, 3D clearance probe | PASS | 92 web files; `dist/index.html` 27422556 bytes; harness built; 367 units, 25 pods (`aldo` 46942/46978, `gasvaro` 98958/100066), 17 tracks (boonta 123 m/s), relay HTTP 200; 3D probe buried 0, overlaps 0, badNormals 0, badRams 0. |
 | 2026-12-20T21:02Z | 3A | `a56537d56dd91d53a9d0c54d9650e6cafc6952f4` | `npm run build:web`, `npm run build`, `npm run harness:build`, `npm run check` | PASS | 92 web files; `dist/index.html` 27414587 bytes; harness built; 367 units, 25 pods, 17 tracks (boonta 123 m/s unchanged), relay HTTP 200 passed. |
@@ -125,7 +130,8 @@ Run `npx tsc --noEmit -p .`, `ONLY='nozzle:'`, `ONLY='exhaust:'`, `ONLY='Bruchte
 
 ## COMMITS
 
-- **`THIS`:** 6A: Build 25 bespoke 3D convergent nozzle designs, stronger contraction and pinch-matched Mach-diamond plumes.
+- **`THIS`:** 6A fix: Correct `-Z` nozzle axial hinge sign, exact normal rotation, `frontFacing` inner glow and curved Ultra side skirts.
+- **`7ce0ddc00f402e45e8f3aff0b18db825cc9efde7`:** 6A: Build 25 bespoke 3D convergent nozzle designs, stronger contraction and pinch-matched Mach-diamond plumes.
 - **`46309b497c8186bf80f3542a45eee68fd57de22e`:** 5A receipt: Release documentation, updated pod rules and final verification for `a9e054f38cb69d7de2898d71c0bb5164c48bf061`.
 - **`a9e054f38cb69d7de2898d71c0bb5164c48bf061`:** 5A: Expand radial flap variety (14 shapes, 2..6 scoops, trims, hardware, holes) and add Anakin-style forward nose overhang.
 - **`e56a64d2c0625c20e3d3e6f7dd7ec2061a077993`:** 4A receipt: Release documentation, updated pod rules and final verification for `1484bf28a3e45772477934d236ea17f26e573973`.

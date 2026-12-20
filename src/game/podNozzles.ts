@@ -214,12 +214,15 @@ function addRoundPetal(
     }
     for (const side of [0, cols]) {
       const u = side / cols;
-      const [ix0, iy0, iz0, id0, tf0] = samplePt(u, 0, wall);
-      const [ix1, iy1, iz1, id1, tf1] = samplePt(u, 1, wall);
-      const s0 = pushV(b, ix0, iy0, iz0, ox, oy, id0, tf0, 2, finish, u);
-      const s1 = pushV(b, ix1, iy1, iz1, ox, oy, id1, tf1, 2, finish, u);
-      if (side === 0) pushQuad(b, grid[0][0], s0, s1, grid[rows][0]);
-      else pushQuad(b, grid[0][cols], grid[rows][cols], s1, s0);
+      const innerCol: number[] = [];
+      for (let ri = 0; ri <= rows; ri++) {
+        const [ix, iy, iz, id, tf] = samplePt(u, ri / rows, wall);
+        innerCol.push(pushV(b, ix, iy, iz, ox, oy, id, tf, 2, finish, u));
+      }
+      for (let ri = 0; ri < rows; ri++) {
+        if (side === 0) pushQuad(b, grid[ri][0], innerCol[ri], innerCol[ri + 1], grid[ri + 1][0]);
+        else pushQuad(b, grid[ri][cols], grid[ri + 1][cols], innerCol[ri + 1], innerCol[ri]);
+      }
     }
   }
   // Crisp raised sliding chrome actuator linkage rod(s) bridging the casing rim to the hinged petal spine.

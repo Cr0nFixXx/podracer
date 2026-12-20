@@ -7,7 +7,7 @@ import type { styleChoices } from './styleChoices';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
 const {
-  userData: userDataN, floor: floorN, abs, attribute, clamp, cos, cross, dFdx, dFdy, dot, float, fract, fwidth, inverseSqrt, length,
+  userData: userDataN, floor: floorN, abs, attribute, clamp, cos, cross, dFdx, dFdy, dot, float, fract, frontFacing, fwidth, inverseSqrt, length,
   cameraProjectionMatrix, materialColor, materialMetalness, materialRoughness, max, min, mix, modelViewMatrix, viewportSize,
   normalView, normalViewGeometry, normalize, oneMinus, positionLocal, positionView, positionViewDirection, pow, select, sin, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4, vertexColor,
 } = TSL;
@@ -517,18 +517,21 @@ export function petalMaterial() {
   const u = M.w;
 
   m.positionNode = TSL.Fn(() => {
-    // True geometric hinge lengthening as the petal closes toward the axis.
-    const axial = open.negate().mul(tip).mul(0.085);
+    // Petals extend along -Z: closing (open < 0) extends tips slightly aft (-Z), flaring (open > 0) pulls forward (+Z).
+    const axial = open.mul(tip).mul(0.085);
     const radial = vec2(A.x, A.y).mul(A.z).mul(open);
-    const vector = gimbal.mul(A.z).mul(0.68);
-    // Tilt the vertex normal with convergence so specular highlights visibly sweep as petals cinch!
-    const tilt = open.mul(0.46).mul(smoothstep(0.0, 0.25, A.z));
-    const nTilted = normalize(vec3(
-      TSL.normalLocal.x.add(A.x.mul(tilt.negate())),
-      TSL.normalLocal.y.add(A.y.mul(tilt.negate())),
-      TSL.normalLocal.z.add(tilt)
-    ));
-    TSL.normalLocal.assign(select(A.z.greaterThan(0.001), nTilted, TSL.normalLocal));
+    const vector = gimbal.mul(A.z).mul(0.76);
+    // Exact 2D rotation of the vertex normal in the petal's (radial, Z) plane as the iris opens/cinches.
+    const ang = open.mul(0.44).mul(smoothstep(0.0, 0.12, tip));
+    const ca = cos(ang), sa = sin(ang);
+    const n = TSL.normalLocal;
+    const nr = n.x.mul(A.x).add(n.y.mul(A.y));
+    const nz = n.z;
+    const nrNew = nr.mul(ca).sub(nz.mul(sa));
+    const nzNew = nr.mul(sa).add(nz.mul(ca));
+    const dNr = nrNew.sub(nr);
+    const nTilted = normalize(vec3(n.x.add(A.x.mul(dNr)), n.y.add(A.y.mul(dNr)), nzNew));
+    TSL.normalLocal.assign(select(A.z.greaterThan(0.001), nTilted, n));
     return positionLocal.add(vec3(radial.x.add(vector.x), radial.y.add(vector.y), axial));
   })();
 
@@ -577,8 +580,8 @@ export function petalMaterial() {
       select(isSeal.or(isDark), float(0.72),
         select(isStealth, float(0.64), float(0.26))))).add(pow(tip, 2.4).mul(0.36)), 0.10, 0.92);
 
-  // Incandescent afterburner glow: restrained ember edge on outside, vivid furnace glow on inside facing the exhaust!
-  const isInside = dot(normalViewGeometry, positionViewDirection).lessThan(0.0);
+  // Incandescent afterburner glow: restrained ember edge on outside, vivid furnace glow on inside (hardware frontFacing)!
+  const isInside = frontFacing.not();
   const h = clamp(heat, 0.0, 1.2);
   const ember = mix(vec3(0.95, 0.26, 0.03), vec3(1.52, 0.78, 0.24), clamp(h.sub(0.35).mul(1.6), 0.0, 1.0));
   const innerFurnace = mix(ember, glowCol.mul(1.32), 0.48).mul(float(0.22).add(h.mul(1.18))).mul(oneMinus(tip.mul(0.45)));
