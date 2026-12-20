@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a281b5-87cc-7263-9173-c82f47dece38_gemini`
 
-**Last Successful Commit:** `4ab7f8d16cb33d6745c31e57bbcb2bcad9f47e5d`
+**Last Successful Commit:** `f853b2d1996cd0c2183e741322865698c6f920ca`
 
 **Remote:** `origin`
 
@@ -29,10 +29,10 @@ Part of the Skill: arena-wa-state
 
 ## TODO PROGRESS LIST
 
-1. [ ] *Part 1: Podracer*
+1. [x] *Part 1: Podracer*
    - [x] *1A: Contract engine nozzle petals progressively under throttle and boost.*
    - [x] *1B: Rebuild sculpted airbrake flaps and telescoping hydraulic rams individually for all 25 racers with steer/brake/boost response.*
-   - [ ] *1C: Overhaul visual steering animation (no control/physics change) and energy binder animations.*
+   - [x] *1C: Overhaul visual steering animation (no control/physics change) and energy binder animations.*
 2. [ ] *Part 2: Audio*
    - [ ] *2A: Improve all sound effects (drives, afterburner, binder, impacts, signals, ambience, valves, menu).*
 3. [ ] *Part 3: Release*
@@ -44,13 +44,13 @@ Part of the Skill: arena-wa-state
 
 **Step:** 1C
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-Added `SteerRig` in `rotor.ts` for visual-only steering articulation (differential bank, toe-in yaw, fore-aft thrust stagger, restrained pitch, nozzle/flame thrust-vectoring gimbal, exterior-only cockpit yaw/roll anticipation, dynamic cable sag/whip, faded during knife-edge; `physics.ts` and controls untouched). Anchored `cableFlexMaterial` and `binderMaterial` to exact bank delta matrices (`uBankL`/`uBankR`) so cables and binders stay rigidly locked to articulating engines. Sharpened `pilotMotion.ts` differential lever push/pull, apex head-look and braking/boost G-pitch. Upgraded energy binder geometry (`BINDER_PTS = 26`, per-quad `aPlane`, exact 0.4 m width) and `boltLook` (white-hot core filament, 5 quantized jagged lightning forks, dual counter-propagating surge pulses, coupler corona flares, restrained ionization sheath, damage voltage sputter). Pending post-push checks.
+Visual steering animation and energy binder overhaul passed typecheck, 25-pod audit and 18 focused unit checks on `f853b2d1996cd0c2183e741322865698c6f920ca` (`physics.ts` untouched). Part 1 complete.
 
 ### NEXT STEP
 
-Run `npx tsc --noEmit -p .`, `npm run check:pods` and focused steering/binder/cable/structure unit checks on the verified pushed SHA.
+Start 2A: upgrade all sound effects across `audioKit.ts`, `soundDesign.ts`, `driveAudio.ts`, `ambientAudio.ts`, `raceCues.ts`, `audio.ts` and `useMenuAudio.ts`.
 
 ### LAST CHANGES
 
@@ -84,6 +84,7 @@ Run `npx tsc --noEmit -p .`, `npm run check:pods` and focused steering/binder/ca
 
 #### COMPLETED STEPS
 
+- 1C (`f853b2d1996cd0c2183e741322865698c6f920ca`): `tsc --noEmit`, 25-pod audit, `steering anim:` (1), `Voltspire:` (2), `Quadra Lumber` (1), `control cables:` (1), `structure:` (7), `exhaust:` (2), `steering:` (2), `nozzle:` (1) passed.
 - 1B (`4ab7f8d16cb33d6745c31e57bbcb2bcad9f47e5d`): `tsc --noEmit`, 25-pod audit (new baseline & hulls), `servos:` (4), `heat:` (2), `Treffermarken:` (2), `Bruchteile:` (11), `overheads` (1), `tunnel ceiling` (3) passed.
 - 1A (`e519b33d9aaa0d69b0b1d0ca09f18431db4600dd`): `tsc --noEmit`, `nozzle:` (1) and `rotors:` (2) unit checks, and 25-pod audit passed.
 
@@ -91,7 +92,7 @@ Run `npx tsc --noEmit -p .`, `npm run check:pods` and focused steering/binder/ca
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-20T20:48Z | 1C | `THIS` | `tsc`, `check:pods`, `steering anim:`, `Voltspire:`, `control cables:`, `structure:`, `steering:` | PENDING | Run after remote SHA verification. |
+| 2026-12-20T20:51Z | 1C | `f853b2d1996cd0c2183e741322865698c6f920ca` | `tsc`, `check:pods`, `steering anim:`, `Voltspire:`, `Quadra Lumber`, `control cables:`, `structure:`, `exhaust:`, `steering:`, `nozzle:` | PASS | Typecheck clean; all 25 pods passed audit; 18 focused unit checks passed. |
 | 2026-12-20T20:44Z | 1B | `4ab7f8d16cb33d6745c31e57bbcb2bcad9f47e5d` | `tsc`, `check:pods`, `servos:`, `heat:`, `Treffermarken:`, `Bruchteile:`, `overheads`, `tunnel ceiling` | PASS | Typecheck clean; all 25 pods passed audit; 23 focused unit checks passed. |
 | 2026-12-20T20:34Z | 1A | `e519b33d9aaa0d69b0b1d0ca09f18431db4600dd` | `npx tsc --noEmit -p .`, `ONLY='nozzle:'`, `ONLY='rotors:'`, `npm run check:pods` | PASS | Typecheck clean; 3 focused units passed; all 25 pods passed baseline, hull and budget audit. |
 | 2026-12-20T20:28Z | 1A | `7e206345cdf86d5473c1695876ddc99ea1f40c7c` | Baseline `tsc`, `check:unit`, `check:pods`, `sim.mjs`, `check:net` | PASS | 364 unit checks, 25 pods, 17 tracks, relay net check passed. |
@@ -103,7 +104,8 @@ Run `npx tsc --noEmit -p .`, `npm run check:pods` and focused steering/binder/ca
 
 ## COMMITS
 
-- **`THIS`:** 1C: Overhaul visual steering animation (no physics change) and energy binder plasma shaders.
+- **`THIS`:** 1C receipt: Verify visual steering animation and energy binder on `f853b2d1996cd0c2183e741322865698c6f920ca`.
+- **`f853b2d1996cd0c2183e741322865698c6f920ca`:** 1C: Overhaul visual steering animation (no physics change) and energy binder plasma shaders.
 - **`a4df6c684a9d2d2383dd9a4f5b38abecedd5eac4`:** 1B receipt: Verify sculpted flaps, rams, hulls and tunnel clearance on `4ab7f8d16cb33d6745c31e57bbcb2bcad9f47e5d`.
 - **`4ab7f8d16cb33d6745c31e57bbcb2bcad9f47e5d`:** 1B: Rebuild sculpted flaps and telescoping hydraulic rams for all 25 racers with steer/brake/boost response.
 - **`38c41be02169fa5fc2a6ad49367084c373e340cb`:** 1A receipt: Verify nozzle contraction and 25-pod audit on `e519b33d9aaa0d69b0b1d0ca09f18431db4600dd`.
