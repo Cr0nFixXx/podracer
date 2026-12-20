@@ -32,11 +32,28 @@ export const SH_BOX = [
   { ext: 180, ahead: 115, map: 4096 }, // 295 m, 9 cm
 ] as const;
 /** Cascaded shadows: where they end (they fade out over the last quarter) and where the crisp near cascade hands over. */
-export const CSM_FAR = 700, CSM_SPLIT = 0.16;
+export const CSM_FAR = 700, CSM_SPLIT = 0.146;
 /** Scenery (rock rows, scattered rocks) throws shadows up to this distance when the shadows are cascaded. */
 const CSM_DECOR_REACH = 420;
 
 type Cascade = { shadow: THREE.LightShadow & { autoUpdate: boolean; needsUpdate: boolean } };
+
+// A fixed tent instead of screen-space jitter: nine hardware-filtered depth
+// comparisons. CSM instantiates each copy via the shadow's own constructor.
+const SunMap = new THREE.DirectionalLight().shadow.constructor as new () => THREE.DirectionalLight['shadow'];
+class FilteredSun extends SunMap {
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  filterNode({ depthTexture, shadowCoord, shadow: source, depthLayer }: any) {
+    const delta = TSL.reference('radius', 'float', source).div(TSL.reference('mapSize', 'vec2', source));
+    let sum = float(0);
+    for (const x of [-1,0,1]) for (const y of [-1,0,1]) {
+      let tap = TSL.texture(depthTexture, shadowCoord.xy.add(delta.mul(TSL.vec2(x,y))));
+      if (depthTexture.isArrayTexture) tap = tap.depth(depthLayer);
+      sum = sum.add(tap.compare(shadowCoord.z).mul((x ? 1 : 2)*(y ? 1 : 2)));
+    }
+    return sum.mul(1/16);
+  }
+}
 
 /** One sun shadow map as the sun shafts read it (sunShafts.ts, 2026-12-05). */
 export interface ShadowMapRef {
@@ -62,16 +79,18 @@ export interface SunShadow {
 
 export function setupSunShadow(sun: THREE.DirectionalLight, quality: number, cascaded: boolean): SunShadow {
   const state = { q: quality };
+  sun.shadow = new FilteredSun().copy(sun.shadow);
   const box = () => SH_BOX[Math.max(0, Math.min(3, state.q))] ?? SH_BOX[2];
   const cam = sun.shadow.camera as THREE.OrthographicCamera;
   const ext = uniform(1), centre = uniform(new THREE.Vector3()), right = uniform(new THREE.Vector3(1, 0, 0)), up = uniform(new THREE.Vector3(0, 0, 1));
   const applyBox = () => {
     const b = box(); if (!b.map) return;
     sun.shadow.mapSize.set(b.map, b.map);
+    sun.shadow.radius = state.q >= 2 ? 1.34 : 1.14;
     cam.left = -b.ext; cam.right = b.ext; cam.top = b.ext; cam.bottom = -b.ext; cam.near = 20; cam.far = SH_BACK + SH_BEYOND; cam.updateProjectionMatrix();
     const texel = b.ext * 2 / b.map;
     sun.shadow.bias = -(0.3 + 0.5 * texel) / (cam.far - cam.near); // metres of depth → the map's 0 … 1
-    sun.shadow.normalBias = 0.65;
+    sun.shadow.normalBias = Math.max(0.23, 2.15 * texel);
     ext.value = b.ext;
   };
   applyBox();
@@ -97,7 +116,8 @@ export function setupSunShadow(sun: THREE.DirectionalLight, quality: number, cas
       const sh = l.shadow, c = sh.camera as THREE.OrthographicCamera, size = c.right - c.left, texel = size / sh.mapSize.width;
       c.near = 20; c.far = SH_BACK + size + 40; c.updateProjectionMatrix(); // (`size` = the longest diagonal of the cascade's slice ≥ its depth along the light)
       sh.bias = -(0.3 + 0.5 * texel) / (c.far - c.near);
-      sh.normalBias = Math.max(0.65, 1.7 * texel);
+      sh.radius = i === 0 ? 1.45 : 1.08;
+      sh.normalBias = Math.max(0.22, 1.88 * texel);
       sh.autoUpdate = i === 0; // the far cascade is rendered every second frame (see `update`)
     });
     return true;

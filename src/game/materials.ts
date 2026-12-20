@@ -7,14 +7,14 @@ const TSL = TSLmod as any;
 /** `tint` (2026-11-23, methane rain on Malastare): colour of the wetness – a multiplier on wet ground and puddles. White = water. */
 export const WEATHER: { wet: { value: number }; tint: { value: THREE.Color } } = { wet: TSL.uniform(1), tint: TSL.uniform(new THREE.Color(1, 1, 1)) };
 const {
-  Break, Fn, If, Loop, abs, attribute, cameraViewMatrix, clamp, color, cross, dFdx, dFdy, dot, float, inverseSqrt, length, materialColor, materialRoughness, max, mix, vec4,
+  Break, Fn, If, Loop, abs, attribute, cameraPosition, cameraViewMatrix, clamp, color, cross, dFdx, dFdy, dot, float, fwidth, inverseSqrt, length, materialColor, materialRoughness, max, mix, vec4,
   normalLocal, normalView, normalViewGeometry, normalWorldGeometry, normalize, positionLocal, positionView, positionWorld, pow,
-  oneMinus, smoothstep, texture, uniform, uv, vec2, vec3, vertexColor, floor, fract, min, sin, time,
+  oneMinus, smoothstep, texture, uniform, uv, vec2, vec3, vertexColor, min,
 } = TSL;
-import { detailNormalTexture, macroTexture, type DetailKind, type TexSet } from './textures';
-import { DRIFT_TINT, GLINT_ROUGH, cloudShade, driftVeil, glintGrains, strataTint, type StrataDef } from './terrainMaterial';
+import { aggregateTexture, detailNormalTexture, macroTexture, type DetailKind, type TexSet } from './textures';
+import { rainSlopes, DRIFT_SNOW, DRIFT_TINT, GLINT_ROUGH, cloudShade, driftVeil, glintGrains, strataTint, type StrataDef } from './terrainMaterial';
 import type { SandLook } from './sandDeck';
-import { deposits, patches } from './groundSampling';
+import { deposits, patches, settleEdge } from './groundSampling';
 
 /* ------------------------------------------------------------------------------------------------
  * High-performance, flicker-free track & cliff surface material (WebGPU + WebGL2 fallback):
@@ -41,6 +41,8 @@ export interface SurfaceOpts {
   macro?: number;
   detail?: number;
   detailScale?: number;
+  /** Fraction of exposed stone in this road's loose sediment. */
+  aggregate?: number;
   detailKind?: DetailKind;
   triplanar?: { set: TexSet; scale: number; tint?: string };
   ledge?: { color: string; amount: number; rough?: number };
@@ -110,7 +112,7 @@ function pomUV(mapWithH: THREE.Texture, uvIn: N, scale: number, maxLayers: numbe
     const B = dp2p.mul(su1.y).add(dp1p.mul(su2.y));
     const det = max(dot(T, T), dot(B, B));
     const quadJump = dot(dp1, dp1).add(dot(dp2, dp2));
-    const fade = ssInv(42.0, 10.0, d).mul(smoothstep(1e-7, 2e-6, det)).mul(ssInv(180000.0, 45000.0, quadJump));
+    const fade = ssInv(field ? 76.0 : 56.0, field ? 17.0 : 12.0, d).mul(smoothstep(1e-7, 2e-6, det)).mul(ssInv(180000.0, 45000.0, quadJump));
     const out = vec2(uvIn).toVar();
     If(fade.greaterThan(0.01), () => {
       const invmax = inverseSqrt(max(det, float(1e-7)));
@@ -161,6 +163,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   const baseUV = uv().mul(vec2(rx, ry)).add(scroll);
   const macro = macroTexture();
   const ice = o.formation === 'ice', rock = o.formation === 'rock';
+  if (ice) mat.userData.ice = true;
   const natural = ice || rock || o.formation === 'sediment';
   // Deck UVs include coloured kerbs at u=0 and u=1. Never rotate these atlas
   // borders through the middle of an ice or mud racing lane.
@@ -184,12 +187,10 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
     const cover = o.puddles ?? 0.3;
     puddle = smoothstep(1 - cover, 1 - cover + 0.08, pv.add(float(0.5).sub(sampleH).mul(0.3))).mul(wetU.mul(wetAmt));
     if (o.rain) {
-      const ripFade = ssInv(42.0, 6.0, dist);
-      const g = wpos.mul(0.6), cell = floor(g), f = fract(g);
-      const r1 = fract(sin(dot(cell, vec2(127.1, 311.7))).mul(43758.5453)), r2 = fract(sin(dot(cell, vec2(269.5, 183.3))).mul(43758.5453));
-      const age = fract(time.mul(0.85).add(r1.mul(7.0))); const dv = f.sub(vec2(r1.mul(0.5).add(0.25), r2.mul(0.5).add(0.25))); const dd = length(dv);
-      const ring = sin(dd.sub(age.mul(0.45)).mul(36.0)).mul(ssInv(0.08, 0.0, abs(dd.sub(age.mul(0.45))))).mul(oneMinus(age));
-      ripple = dv.div(dd.add(1e-3)).mul(ring).mul(0.061).mul(puddle).mul(ripFade);
+      const ripFade = ssInv(48, 11, dist).mul(ssInv(0.28, 0.06, length(fwidth(wpos))));
+      const hit = wpos.mul(0.89).add(mWarp.rg.mul(0.66));
+      const cross = vec2(hit.x.add(hit.y.mul(0.79)), hit.y.sub(hit.x.mul(0.79)));
+      ripple = rainSlopes(macro, hit, ripFade).add(rainSlopes(macro,cross.mul(1.21),ripFade).mul(0.64));
     }
   }
   if (snowAmt > 0) {
@@ -220,11 +221,43 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
     const cavity = smoothstep(0.12, 0.67, sampleH).mul(0.194).add(0.828);
     col = col.mul(strata.tone).mul(cavity);
   }
+  // Veins of dark alluvium run through lighter granular ridges. Warp in world
+  // metres, not along tile boundaries; filter away subpixel fragments.
+  let gravel: N = null, exposure: N = null;
+  if (o.aggregate) {
+    const drift = texture(macro, wpos.mul(0.0087)).rg.sub(0.5);
+    const soil = texture(macro, wpos.mul(vec2(0.032,0.071)).add(drift.mul(0.47)));
+    const gritUV = wpos.mul(1/9.43).add(drift.mul(0.49)).add(soil.rg.mul(0.059));
+    const grain = aggregateTexture(), dx = dFdx(gritUV), dy = dFdy(gritUV);
+    const resolvable = ssInv(0.062,0.009,length(fwidth(gritUV)));
+    // Trace raised aggregate on its own height channel, not the kerb atlas.
+    // Keep the unshifted gradients so steep views do not shimmer.
+    const bed = texture(grain, gritUV).grad(dx,dy);
+    if (plx > 0) {
+      const ray = normalize(cameraPosition.sub(positionWorld));
+      const step = ray.xz.div(max(0.38,abs(ray.y))).mul(resolvable).mul(0.009);
+      const first = texture(grain,gritUV.add(step.mul(bed.a))).grad(dx,dy);
+      // Refine the first intersection where a flake stands above the sand.
+      gravel = (o.layers ?? 0) >= 12 ? texture(grain,gritUV.add(step.mul(mix(bed.a,first.a,0.54)))).grad(dx,dy) : first;
+    } else gravel = bed;
+    const deposits = smoothstep(0.369,0.637,soil.g.mul(0.72).add(soil.b.mul(0.28)));
+    const ridges = soil.r.sub(0.48).mul(0.9).add(deposits.mul(0.26)).sub(0.112);
+    const lane = o.worldUV ? float(1) : smoothstep(0.03,0.125,min(uv().x,oneMinus(uv().x)));
+    const dry = lane.mul(oneMinus(puddle)).mul(o.aggregate).mul(press ? oneMinus(press) : 1);
+    exposure = dry.mul(resolvable).mul(deposits.mul(0.59).add(0.41));
+    const mineral = gravel.b.mul(1.91).sub(0.96).mul(gravel.a).mul(exposure);
+    const contact = texture(grain,gritUV.sub(vec2(0.007,0.004))).grad(dx,dy).a;
+    const cavity = texture(grain,gritUV.add(vec2(0.003,-0.006))).grad(dx,dy).a;
+    const shade = max(0, max(contact,cavity.mul(0.81)).sub(gravel.a)).mul(exposure).mul(0.77);
+    col = col.mul(clamp(float(1).add(ridges.mul(dry)).add(mineral).sub(shade),0.18,1.99));
+  }
   const microAmt = bump ? (o.micro ?? 0) : 0;
   const ms = o.microScale ?? [8, 8];
-  const microF = float(microAmt).mul(ssInv(52.0, 6.0, dist));
   const localUV = strata ? warpedBase.add(strata.drift.mul(0.073)) : warpedBase;
-  const microT = microAmt > 0 ? texture(detailNormalTexture(o.detailKind ?? 'grit'), localUV.mul(vec2(ms[0], ms[1]))) : null;
+  // Never multiply the lane atlas (kerbs, panel gaps, drain slots) into the fine relief.
+  const microUV = localUV.mul(vec2(ms[0], ms[1])).add(mWarp.gb.mul(0.57));
+  const microF = float(microAmt).mul(ssInv(50.0, 5.0, dist)).mul(ssInv(0.097, 0.016, length(fwidth(microUV))));
+  const microT = microAmt > 0 ? texture(detailNormalTexture(o.detailKind ?? 'grit'), microUV).bias(0.54) : null;
   if (microT) col = col.mul(mix(float(1), microT.a.mul(0.66).add(0.67), microF));
   if (o.vertexColors) col = col.mul(vertexColor());
 
@@ -247,7 +280,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   if (wetAmt > 0) col = col.mul(mix(vec3(1.0, 1.0, 1.0), WEATHER.tint as unknown as N, clamp(wetU.mul(0.85 * wetAmt).add(puddle.mul(0.5)), 0.0, 1.0))); // (white while the rain is water)
   if (snowAmt > 0) col = mix(col, vec3(0.9, 0.94, 1.0), snowM);
   // ---- dynamic ground (2026-12-05): veils of sand in the wind; a trough is darker than the ground beside it, a rim lighter ----
-  const veil: N = o.drift ? driftVeil(wpos, dist).mul(o.drift.amount) : null;
+  const veil: N = o.drift ? driftVeil(wpos, dist, o.drift.tint === DRIFT_SNOW).mul(o.drift.amount) : null;
   if (veil) col = mix(col, color(o.drift!.color), veil.mul(o.drift!.tint ?? DRIFT_TINT));
   if (relief) {
     // Freshly excavated grains stay visible on the lips, unlike the smoothed bed of the trench.
@@ -265,8 +298,11 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
     let nxy = nT.xy.mul(ns);
     if (detStr > 0.01) {
       // A repeated normal from the lane atlas would also repeat the raised kerbs.
-      const detailMap = !scatter && natural ? detailNormalTexture(o.detailKind ?? 'grit') : set.normalMap;
-      const dT = texture(detailMap, localUV.mul(o.detailScale ?? 5.3).add(0.13)).xy.mul(2).sub(1);
+      const detailMap = scatter ? set.normalMap : detailNormalTexture(o.detailKind ?? 'grit');
+      const plane = localUV.mul(o.detailScale ?? 5.3);
+      const spun = vec2(plane.x.mul(0.8).sub(plane.y.mul(0.6)),plane.x.mul(0.6).add(plane.y.mul(0.8)));
+      const d = texture(detailMap, spun.add(mWarp.rg.mul(0.617))).bias(0.38).xy.mul(2).sub(1);
+      const dT = vec2(d.x.mul(0.8).add(d.y.mul(0.6)), d.y.mul(0.8).sub(d.x.mul(0.6)));
       nxy = nxy.add(dT.mul(detStr).mul(ssInv(64.0, 6.0, dist)));
     }
     if (microT) nxy = nxy.add(microT.xy.mul(2).sub(1).mul(microF).mul(0.85));
@@ -279,7 +315,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
     }
     if (o.ledge && o.ledge.amount > 0) n = mix(n, vec3(n.x.mul(0.35), n.y.mul(0.35), 1.0), ledgeM.mul(0.65));
     if (ice) n = mix(vec3(0, 0, 1), n, float(0.038).add(oneMinus(smoothstep(0.4, 0.85, sampleH)).mul(0.278)));
-    if (wetAmt > 0) n = mix(n, vec3(ripple, 1.0), smoothstep(0.08, 0.73, puddle));
+    if (wetAmt > 0) n = normalize(mix(n, vec3(0,0,1), smoothstep(0.08,0.73,puddle)).add(vec3(ripple,0)));
     if (snowAmt > 0) n = mix(n, vec3(0, 0, 1), snowM.mul(0.78));
     if (veil) n = mix(n, vec3(0, 0, 1), veil.mul(0.55)); // (a veil is smooth: it hides the grain of the ground under it)
     if (press) n = mix(n, vec3(0, 0, 1), press);
@@ -289,7 +325,12 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
       n = mix(n, vec3(g.tilt, 1.0), glintM);
     }
     // Modulate UV kept in compact range via baseUV derivatives so high sAcc never loses precision
-    mat.normalNode = safePerturbNormal(normalize(n), baseUV, dist);
+    const roadNormal = safePerturbNormal(normalize(n), baseUV, dist);
+    mat.normalNode = roadNormal;
+    if (gravel) {
+      const slope = gravel.rg.sub(128/255).mul(exposure).mul(1.89);
+      mat.normalNode = normalize(roadNormal.add(cameraViewMatrix.mul(vec4(slope.x,0,slope.y,0)).xyz));
+    }
   }
   // the furrows: a height field over the ground – its slope in world space (x, z) tilts the normal away from the rise
   if (relief) mat.normalNode = normalize((bump ? mat.normalNode : normalView).sub(cameraViewMatrix.mul(vec4(relief.grad.x, 0.0, relief.grad.y, 0.0)).xyz));
@@ -297,6 +338,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   // ---- roughness with distance specular anti-aliasing (kills wet/ice/metal horizon strobing) ----
   let rough: N = sampleN.a.mul(materialRoughness).mul(mix(float(0.84), float(1.16), broad));
   if (natural && !ice) rough = max(rough, float(rock ? 0.674 : 0.614).add(strata!.bed.mul(0.17)));
+  if (gravel) rough = mix(rough,float(0.84),exposure.mul(gravel.a));
   if (ice) rough = mix(float(0.075), float(0.365), oneMinus(smoothstep(0.568, 0.918, sampleH)));
   if (relief) rough = mix(rough, float(0.54), press).add(relief.crest.mul(0.13));
   if (o.ledge && o.ledge.amount > 0) rough = mix(rough, float(o.ledge.rough ?? 0.8), ledgeM);
@@ -312,12 +354,13 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
 
   // ---- edge-tapered road micro-relief (0 at uv.x=0/1 so road-to-skirt & kerb seams never crack open) ----
   if (o.fade === 'soft') {
-    // Alpha = how far `aFade` lies above a noise threshold. The threshold is low in the hollows of the surface's own relief (sand
-    // gathers between the stones first) and wanders in patches of about 9 m and 2.5 m; the rim of every patch is `SOFT` wide, so
-    // no edge is cut out. aFade = 1 → alpha 1 everywhere (joins the solid strip without a seam), aFade = 0 → alpha 0.
-    const SOFT = 0.38;
-    const fz = clamp(texture(macro, wpos.mul(1 / 9.1)).r.mul(0.62).add(texture(macro, wpos.mul(1 / 2.6).add(0.21)).g.mul(0.3)).add(baseSample.a.sub(0.5).mul(0.34)).sub(0.06).mul(1.25), 0.0, 1.0);
-    mat.opacityNode = smoothstep(0.0, SOFT, attribute('aFade', 'float').mul(1 + SOFT).sub(fz));
+    // Anchor deposits in metres even where road UVs switch between tile sets.
+    const wash = texture(macro, wpos.mul(1 / 24.7));
+    const edge = texture(macro, wpos.mul(1 / 5.3).add(wash.rg.mul(0.54)));
+    const resolved = ssInv(0.93, 0.08, length(fwidth(wpos)));
+    const hollows = float(0.5).sub(sampleH).mul(0.78).add(edge.g.sub(0.5).mul(1.24));
+    const profile = wash.r.sub(0.5).mul(2.16).add(hollows.mul(resolved));
+    mat.opacityNode = settleEdge(attribute('aFade', 'float'), profile, ssInv(278, 62, dist));
     mat.transparent = true; mat.alphaTest = 0.012; mat.depthWrite = true;
     mat.userData.ground = true; // (post.ts: counts as opaque in the SSR buffers – it IS the ground where it is visible)
   } else if (o.fade) {

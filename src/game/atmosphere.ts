@@ -5,10 +5,17 @@ import { macroTexture } from './textures';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { abs, cameraPosition, clamp, dot, exp, fog, max, min, mix, normalize, oneMinus, positionView, positionWorld, pow, smoothstep, step, texture, time, uniform, vec2 } = TSL;
+const { abs, cameraPosition, clamp, dot, exp, fog, max, min, mix, normalize, oneMinus, positionView, positionWorld, pow, smoothstep, step, texture, time, uniform, vec2, vec3 } = TSL;
 
 /** Valley-haze strength per theme (0 = none, e.g. space) */
 const HEIGHT_FOG: Record<string, number> = { desert: 0.32, mesa: 0.32, ice: 0.55, jungle: 0.65, malastare: 0.75, lava: 0.55, crystal: 0.5, aquilaris: 0.45, oovo: 0 };
+
+// Multipliers, not emissive colours: mist inherits the current light level.
+const AEROSOL: Record<string, [number, number, number]> = {
+  desert: [1.19,0.94,0.75], mesa: [1.28,0.89,0.68], ice: [0.84,1.04,1.2],
+  jungle: [0.78,1.14,1.02], aquilaris: [0.74,1.07,1.24], malastare: [1.13,1.18,0.64],
+  lava: [1.39,0.71,0.48], crystal: [1.12,0.84,1.35],
+};
 
 /**
  * Volumetric aerial perspective as a TSL fog node (scene.fogNode, WebGPU + WebGL2, no extra pass):
@@ -27,6 +34,7 @@ export function applyAtmosphere(scene: THREE.Scene, theme: ThemeDef, density: nu
   const dist = positionView.length();
   const toFrag = positionWorld.sub(cameraPosition), rd = normalize(toFrag);
   const fd = oneMinus(exp(dens.mul(dist).pow(2).negate()));
+  let haze = vec3(fogCol);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let factor: any = fd, fh: any = null;
   const hOn = uniform(quality > 0 ? 1 : 0), bankOn = uniform(quality >= 2 ? 1 : 0);
@@ -44,17 +52,27 @@ export function applyAtmosphere(scene: THREE.Scene, theme: ThemeDef, density: nu
     const rhoAvg = clamp(mix(localRho, integralAvg, smoothstep(0.04, 0.35, abs(du))), 0.0, 1.0).mul(a);
     const m = macroTexture(); const drift = vec2(time.mul(0.0052), time.mul(0.0031));
     const pA = cameraPosition.xz.add(toFrag.xz.mul(0.5)), pB = cameraPosition.xz.add(toFrag.xz.mul(0.86));
-    const n = texture(m, pA.mul(0.0011).add(drift)).level(0).r.mul(0.62).add(texture(m, pB.mul(0.0027).sub(drift.mul(1.7))).level(0).g.mul(0.38));
+    const low = texture(m, pA.mul(0.0011).add(drift)).level(0);
+    const high = texture(m, pB.mul(0.0027).sub(drift.mul(1.7))).level(0);
+    const n = low.r.mul(0.62).add(high.g.mul(0.38));
     // Soften fog-bank contrast slightly at close range so banks never read as a sharp overhead curtain on steep descents
     const bankFade = smoothstep(25.0, 180.0, dist);
     const bank = mix(1.0, clamp(n.sub(0.5).mul(vf.mul(0.48).add(0.3).mul(2.0)).mul(bankFade).add(1.0), 0.32, 1.95), bankOn);
-    fh = oneMinus(exp(rhoAvg.mul(dist).mul(bank).negate())).mul(hOn);
+    // The two ray samples also locate wind-sheared wisps in low ground. Their
+    // altitude follows world space, not the cockpit or the current view.
+    const height = u0.add(du.mul(0.68)).sub(low.g.mul(34)).sub(8);
+    const layer = exp(height.mul(height).mul(-0.00165));
+    const veil = smoothstep(0.376,0.743,low.b.mul(0.56).add(high.r.mul(0.44)))
+      .mul(layer).mul(bankFade).mul(bankOn).mul(oneMinus(smoothstep(390,1050,dist)));
+    fh = oneMinus(exp(rhoAvg.mul(dist).mul(bank.add(veil.mul(0.84))).negate())).mul(hOn);
+    const tint = AEROSOL[theme.id] ?? [1,1,1];
+    haze = fogCol.mul(mix(vec3(1),vec3(...tint),veil.mul(0.81).add(bankFade.mul(0.17).mul(hOn))));
     factor = clamp(fd.add(fh.mul(oneMinus(fd))), 0.0, 1.0);
   }
   const mu = max(dot(rd, sd), 0.0);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let sunAmt: any = pow(mu, 8.0).mul(0.3);
   if (fh) sunAmt = sunAmt.add(pow(mu, 40.0).mul(fh).mul(vf.mul(0.25).add(0.2)));
-  (scene as unknown as { fogNode: unknown }).fogNode = fog(mix(fogCol, sunCol.mul(1.1), clamp(sunAmt, 0.0, 0.62)), factor);
+  (scene as unknown as { fogNode: unknown }).fogNode = fog(mix(haze, sunCol.mul(1.1), clamp(sunAmt, 0.0, 0.62)), factor);
   return { color: fogCol, sunColor: sunCol, density: dens, volFog: vf, sunDir: sd, hOn, bankOn } as { hOn: { value: number }; bankOn: { value: number }; color: { value: THREE.Color }; sunColor: { value: THREE.Color }; density: { value: number }; volFog: { value: number }; sunDir: { value: THREE.Vector3 } };
 }

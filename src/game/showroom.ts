@@ -5,8 +5,10 @@ import { damageModel, partsDue } from './podDamage';
 import { podEnvelope } from './podDesigns';
 import { buildPodModel, type PodLook, type PodVisual } from './podModel';
 import type { StyleSlot } from './styleChoices';
+import { orbitStick } from '../ui/padNav';
 
 export interface PreviewLook extends PodLook { podId: string; colors: [string, string, string] }
+export type Inspection = StyleSlot | 'pilot' | 'spinner';
 
 // The horizon reflected in metal has a warm strip of sunlit ground below cool, directional skylight.
 // A compact panorama avoids rendering a second world (and compiling its sky) in each preview.
@@ -92,7 +94,8 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
   let width = 0, height = 0, dragging = false, lastX = 0, lastY = 0, lastInput = 0, zoom = 1;
   const startAngle = outside ? -0.685 : -0.783;
   let angle = startAngle, pitch = outside ? 0.221 : 0.254;
-  let focus: [number, number] | undefined, pinned = false, closeUp = false;
+  let focus: [number, number] | undefined, pinned = false, closeUp: 'pilot' | 'spinner' | undefined;
+  let rotor: T.Mesh | undefined, rotorDistance = 8;
   const subject = new T.Vector3();
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const resize = () => {
@@ -128,18 +131,39 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
     driver.roll = sw;
     pod.update(t, 0.36, 0, 0, health / 100, health / 100, 0.057, driver);
     if (closeUp) {
-      // Aim at the cockpit's measured eye rather than the centre of the vehicle.
-      pod.body.localToWorld(subject.copy(pod.eye));
-      subject.y -= 0.139;
-      camera.clearViewOffset(); camera.aspect = width/height; camera.fov = 31;
+      // Track the actual axle through the engine's suspension travel.
+      const hub = closeUp === 'spinner' ? rotor : undefined;
+      if (hub) hub.getWorldPosition(subject);
+      else {
+        pod.body.localToWorld(subject.copy(pod.eye));
+        subject.y -= 0.139;
+      }
+      const distance = (hub ? rotorDistance : 2.59)/zoom;
+      camera.clearViewOffset(); camera.aspect = width/height; camera.fov = hub ? 24 : 31;
       camera.position.copy(subject);
-      camera.position.y += sp*2.59/zoom; camera.position.z += cp*2.59/zoom;
+      camera.position.y += sp*distance; camera.position.z += cp*distance;
       camera.lookAt(subject); camera.updateProjectionMatrix();
     }
   };
+  let padTime = 0;
   const loop = (now: number) => {
     if (disposed) return;
     raf = requestAnimationFrame(loop);
+    // Poll before the stock thumbnail and reduced-motion shortcuts. The pad
+    // must be able to activate a model even when no draw is pending.
+    const seconds = Math.min(0.08, (now - padTime) / 1000); padTime = now;
+    if (!outside && !dragging && !document.hidden && !document.body.dataset.padCapture && navigator.getGamepads) {
+      for (const pad of navigator.getGamepads()) {
+        if (!pad || !pad.connected || pad.mapping !== 'standard') continue;
+        const turn = orbitStick(pad.axes);
+        if (!turn) continue;
+        activate?.(); focus = undefined; lastInput = now;
+        angle += turn.x * seconds * 2.42;
+        pitch = T.MathUtils.clamp(pitch + turn.y * seconds * 1.28, 0.048, 1.253);
+        dirty = true;
+        break;
+      }
+    }
     // Keep stock software thumbnails inexpensive, but an activated 3D preview
     // must not freeze after dragging. Pace software draws instead of queuing them.
     const live = !reduce && animated;
@@ -178,7 +202,11 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
     e.preventDefault(); zoom = T.MathUtils.clamp(zoom * Math.exp(-T.MathUtils.clamp(e.deltaY, -180, 180) * 0.0012), 0.69, outside ? 1.4 : 2.6);
     lastInput = performance.now(); dirty = true;
   }, { signal, passive: false });
-  el.addEventListener('dblclick', () => { zoom = 1; focus = undefined; pitch = outside ? 0.221 : 0.254; angle = startAngle; dirty = true; }, { signal });
+  el.addEventListener('dblclick', () => {
+    zoom = 1; focus = undefined; dirty = true;
+    angle = closeUp === 'spinner' ? -0.19 : startAngle;
+    pitch = closeUp === 'spinner' ? 0.11 : outside ? 0.221 : 0.254;
+  }, { signal });
 
   return {
     async start(lost: () => void) {
@@ -203,7 +231,7 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
     show(look: PreviewLook, stock = false) {
       clearTimeout(pending);
       if (pod) { scene.remove(pod.group); pod.dispose(); pod = undefined; }
-      activate = undefined;
+      activate = undefined; rotor = undefined;
       if (id !== look.podId) { zoom = 1; angle = startAngle; pitch = outside ? 0.221 : 0.254; focus = undefined; }
       id = look.podId;
       // Debounce quick browsing on software GL. An idle selection must still
@@ -217,6 +245,15 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
       const def = PODS.find(d => d.id === id)!;
       const env = podEnvelope(def); length = env.length;
       pod = buildPodModel(def, look.colors, 3, 1024, false, look);
+      if (!outside) {
+        rotor = pod.body.getObjectByName('Rotor-1') as T.Mesh | undefined;
+        if (rotor) {
+          const g = rotor.geometry;
+          if (!g.boundingBox) g.computeBoundingBox();
+          const b = g.boundingBox!;
+          rotorDistance = Math.max(0.61, b.max.x, b.max.y) * 6.3 + Math.max(0, b.max.z);
+        }
+      }
       pts = framePoints(pod); previewDamage();
       const z = (env.engL.frontZ + env.engL.backZ) / 2;
       binder.color.set(look.colors[2]); binder.position.set(0, 0.63, z + 1.4); pod.group.add(binder);
@@ -229,12 +266,16 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
       patches[2].scale.set(4.35, 6.91, 1); patches[2].position.set(-0.33, y - 0.817, env.cockpit.z + 0.6);
       dirty = true;
     },
-    inspect(slot?: StyleSlot | 'pilot') {
+    inspect(slot?: Inspection) {
       if (outside) return;
       pinned = !!slot;
       const was = closeUp;
-      closeUp = slot === 'pilot';
-      if (was !== closeUp) { zoom = 1; dirty = true; }
+      closeUp = slot === 'pilot' || slot === 'spinner' ? slot : undefined;
+      if (was !== closeUp) { zoom = 1; dirty = true; angle = startAngle; pitch = 0.254; }
+      if (slot === 'spinner') {
+        activate?.(); focus = undefined; angle = -0.19; pitch = 0.11; dirty = true;
+        return;
+      }
       if (slot === 'pilot') {
         activate?.(); focus = undefined; angle = -0.83; pitch = 0.364; dirty = true;
         return;

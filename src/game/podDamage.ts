@@ -39,7 +39,7 @@ const armor = (front: number, side: number, top: number, belly: number, heat: nu
 const pair = (step: Bruchteil['step'], id: string, label: string, fx?: Fx, x: Extra = {}): Bruchteil[] => ([-1, 1] as const).map(side => ({ id: id + (side < 0 ? 'L' : 'R'), label, side, step, ...(fx ? { fx } : {}), ...x }));
 /** a single part on one side or in the centre */
 const one = (side: Bruchteil['side'], step: Bruchteil['step'], id: string, label: string, fx?: Fx, x: Extra = {}): Bruchteil => ({ id, label, side, step, ...(fx ? { fx } : {}), ...x });
-const OUT = 'ausgefallen', DEAD = 'erloschen'; // for what stays on the pod and only stops working (an engine flames out, an arc dies) – a part that breaks off is 'abgerissen'
+const OUT = 'ausgefallen', DEAD = 'instabil'; // for what stays on the pod and only stops working (an engine flames out, a coupling weakens) – a part that breaks off is 'abgerissen'
 
 // One Schadensmodell per racer (pod id). Zones: front · side · top · belly · heat. Each HUD box has exactly one Bruchteil per step.
 const MODELS: Record<string, DamageModel> = {
@@ -71,11 +71,11 @@ const MODELS: Record<string, DamageModel> = {
   // ---- multi-engine racers and the special one
   gasvaro: { armor: armor(1.1, 1.1, 1.05, 1.05, 1.1), parts: [ // Tenroc 6-Fach: thin skin; single engines flame out one by one (speed, accel)
     ...pair(50, 'engC', 'Oberes Triebwerk', { vmax: 0.95, accel: 0.95 }, { lost: OUT }), ...pair(35, 'engB', 'Äußeres Triebwerk', { vmax: 0.95, accel: 0.95 }, { lost: OUT }), ...pair(20, 'manifold', 'Verteilerrohr', { accel: 0.95 }, { lost: 'geplatzt' })] },
-  bomquad: { armor: armor(1.1, 1.0, 0.9, 1.0, 1.0), parts: [ // Quadra Lumber: a ring shroud cracks (turn), one arc of the X dies (accel)
+  bomquad: { armor: armor(1.1, 1.0, 0.9, 1.0, 1.0), parts: [ // Quadra Lumber: a ring shroud cracks (turn), one coupling of the X weakens (accel)
     ...pair(50, 'shroud', 'Ringschürze', { turn: 0.94 }), ...pair(35, 'arc', 'Energieblitz', { accel: 0.93 }, { lost: DEAD }), ...pair(20, 'arm', 'Ausleger', { grip: 0.95 })] },
   teemo: { armor: armor(1.0, 1.25, 1.0, 1.0, 1.1), parts: [ // Pagali Ironclad: skirts and plates take the first hits, then fall; an upper engine goes late
     ...pair(50, 'skirt', 'Panzerschürze', undefined, { guard: { side: 0.7 } }), ...pair(35, 'plate', 'Panzerplatte', undefined, { guard: { side: 0.85, front: 0.9 } }), ...pair(20, 'engU', 'Oberes Triebwerk', { vmax: 0.95, accel: 0.93 }, { lost: OUT })] },
-  volt: { armor: armor(1.15, 1.2, 1.05, 1.05, 0.55), parts: [ // Quill Voltspire: weak hull that shrugs off heat; its arcs die 3 → 2 → 1 (accel)
+  volt: { armor: armor(1.15, 1.2, 1.05, 1.05, 0.55), parts: [ // Quill Voltspire: weak hull that shrugs off heat; its redundant arcs lose power (accel)
     one(0, 50, 'arcA', 'Energiebogen', { accel: 0.95 }, { lost: DEAD }), one(0, 35, 'arcB', 'Energiebogen', { accel: 0.95 }, { lost: DEAD }), one(0, 20, 'mast', 'Entladungsmast', { cool: 0.9 })] },
   kestrel: { armor: armor(0.82, 1.04, 1.08, 0.96, 1.15), parts: [
     ...pair(50, 'scoop', 'Luftsammler', { cool: 0.94 }), ...pair(35, 'sail', 'Stabilisator', { turn: 0.93 }), one(0, 20, 'diffuser', 'Heckdiffusor', { grip: 0.91 })] },
@@ -90,6 +90,15 @@ const MODELS: Record<string, DamageModel> = {
   bastion: { armor: armor(0.76, 1.16, 1.21, 1.09, 0.83), parts: [
     ...pair(50, 'apron', 'Prallschürze', undefined, { guard: { side: 0.63 } }), ...pair(35, 'duct', 'Luftkanal', { cool: 0.93 }),
     one(0, 20, 'rail', 'Heckleitwerk', { abDecel: 0.91 })] },
+  gpt01: { armor: armor(1.01, 0.95, 1.13, 1.07, 0.78), parts: [
+    ...pair(50, 'foil', 'Leitblech', { grip: 0.95 }), ...pair(35, 'tail', 'Leitflosse', { turn: 0.93 }),
+    one(0, 20, 'radiator', 'Kryokühler', { cool: 0.9, heatRate: 1.07 })] },
+  silex: { armor: armor(0.91, 1.19, 0.82, 1.1, 1.14), parts: [
+    ...pair(50, 'spar', 'Induktionsschiene', { accel: 0.94 }), one(0, 35, 'sail', 'Steuersegel', { turn: 0.91 }),
+    ...pair(20, 'crest', 'Feldkamm', { vmax: 0.94 })] },
+  nautil: { armor: armor(1.08, 0.81, 1.04, 0.88, 1.23), parts: [
+    ...pair(50, 'cooler', 'Kühlbank', { grip: 0.93 }, { guard: { side: 0.84 } }),
+    ...pair(35, 'float', 'Bremskufe', { abDecel: 0.94 }), one(0, 20, 'vane', 'Heckruder', { turn: 0.91 })] },
 };
 
 /** Schadensmodell of a racer. Every pod id needs its own entry – an unknown id is a bug. */

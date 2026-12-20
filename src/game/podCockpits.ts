@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { cableWinches } from './podMechanics';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { PilotHead } from './data';
-import { PartBuilder, M4, boltRing, cyl, extrude, lathe, loft, loftRim, prof, rbox, sphere, torus, tube, type MatKey, type Section } from './podKit';
+import { PartBuilder, M4, boltRing, cyl, foil, lathe, loft, loftRim, prof, rbox, sphere, torus, tube, type MatKey, type Section } from './podKit';
 import type { BreakPart } from './podParts';
 import type { PodLayout } from './podLayouts';
 
@@ -371,7 +371,7 @@ function belly(k: Kit, w: number, l: number, y: number, z: number) {
   if (k.ultra) for (const sx of [-1, 1]) for (let i = 0; i < 4; i++) k.pb.add('chrome', cyl(0.022, 0.022, 0.016, 6), M4.t(sx * w * 0.42, y - 0.04, z + (i - 1.5) * l * 0.26)); // Ultra: emitter studs
 }
 /** Thin swept plate (fin / winglet): polygon in the YZ plane (points [z, y]), `t` thick, painted in the secondary colour. */
-function fin(pts: [number, number][], t: number) { const g = extrude(pts, t, Math.min(0.012, t * 0.3)); g.rotateY(-HALF); return g; }
+function fin(pts: [number, number][], t: number) { const g = foil(pts, t, Math.min(0.012, t * 0.3)); g.rotateY(-HALF); return g; }
 const SEC: [number, number, number] = [0, 0, 3];
 /** A Bruchteil: built into its own part set. */
 function part(k: Kit, id: string, center: THREE.Vector3, build: (pb: PartBuilder) => void) {
@@ -482,7 +482,7 @@ const elana: Design = (k) => {
   pb.add('chrome', lathe(prof([[0.07, 0], [0.05, 0.16], [0.012, 0.42], [0, 0.46]]), k.hi ? 12 : 6, 0), M4.trs(0, -0.03, len * 0.5 - 0.03, 0.2, 0, 0)); // down-turned beak
   // swept winglets (Bruchteile: grip) and the long dorsal fin (Bruchteil: turn)
   for (const sd of [-1, 1]) part(k, sd < 0 ? 'wingL' : 'wingR', V(sd * hw * 1.3, 0, -0.1 * len), g => {
-    const w = extrude([[0, 0], [0.78, 0.62], [0.86, 0.92], [0.52, 0.86], [0, 0.46]], 0.035, 0.01); w.rotateX(-HALF); // x = outwards, shape +y = backwards
+    const w = foil([[0, 0], [0.78, 0.62], [0.86, 0.92], [0.52, 0.86], [0, 0.46]], 0.035, 0.01); w.rotateX(-HALF); // x = outwards, shape +y = backwards
     const m = M4.trs(sd * hw * 0.9, 0.02, 0.12 * len, 0, 0, sd * 0.14); if (sd < 0) m.multiply(M4.mirrorX());
     g.add('hull', w, m, SEC);
     if (k.hi) g.add('glow', sphere(0.028, 6, 4), M4.t(sd * (hw * 0.9 + 0.84), 0.13, 0.12 * len - 0.9));
@@ -732,7 +732,7 @@ const manta: Design = (k) => {
   windscreen(k, 'wrap', V(0, T.rimY - 0.2, T.zB - 0.36 * (T.zB - T.zA)), T.wMax * 0.9, 0.66, 0.86);
   // delta wing plates from the nose to the stern tips (Bruchteile: grip)
   for (const sd of [-1, 1]) part(k, sd < 0 ? 'deltaL' : 'deltaR', V(sd * hw * 1.1, 0, -0.2 * len), g => {
-    const w = extrude([[0, 0], [0.62 * hw, 0.74 * len], [0.7 * hw, 0.9 * len], [0, 0.82 * len]], 0.04, 0.012); w.rotateX(-HALF); // x = outwards, shape +y = backwards
+    const w = foil([[0, 0], [0.62 * hw, 0.74 * len], [0.7 * hw, 0.9 * len], [0, 0.82 * len]], 0.04, 0.012); w.rotateX(-HALF); // x = outwards, shape +y = backwards
     const m = M4.trs(sd * hw * 0.5, -0.06, 0.4 * len, 0, 0, sd * -0.07); if (sd < 0) m.multiply(M4.mirrorX());
     g.add('hull', w, m, SEC);
     if (k.hi) g.add('glow', sphere(0.03, 6, 4), M4.t(sd * hw * 1.18, -0.11, -0.47 * len));
@@ -993,7 +993,134 @@ const bastion: Design = k => {
   return { head: p.head, eye: p.eye, anchors: anchors(k, [V(-0.809, 0.327, 1.352), V(0.809, 0.327, 1.352)]) };
 };
 
-const DESIGNS: Record<string, Design> = { aurora, mavik, rattis, elana, gasvaro, brute, bomquad, aldo, teemo, odo, cyclone, halo, manta, volt, kestrel, vanta, codex, vesper, bastion };
+// GPT-01: swept pressure capsule. The two winches sit in the wing roots, not on the nose.
+const gpt01: Design = k => {
+  const { pb, hi } = k;
+  const t = shell(k, [
+    [-0.5,0.634,0.314,0.291,3.8,0],[-0.337,0.922,0.441,0.46,3.1,0],[-0.188,0.968,0.433,0.54,3.2,0.52],
+    [0,0.912,0.394,0.558,3.4,0.626],[0.183,0.698,0.29,0.551,3.1,0.386],[0.289,0.535,0.198,0.514,3.6,0],
+    [0.451,0.314,0.064,0.406,4.4,0],[0.5,0.253,0.04,0.335,4.7,0],
+  ]);
+  seat(k,t.hip,0.171); const p = pilot(k,t.hip,0.171); levers(k,p.hands,t.floorY);
+  dash(k,V(0,t.rimY-0.054,t.zB-0.29),1.051,2,1);
+  windscreen(k,'bubble',V(0,0.231,-0.186),0.751,0.761,1.322);
+  pb.add('dark',rbox(0.486,0.21,0.124),M4.t(0,-0.167,2.166));
+  pb.add('glow',rbox(0.327,0.038,0.037),M4.t(0,-0.197,2.224));
+  for (const s of [-1,1]) {
+    const x = s*1.14, at = (z: number) => M4.t(x,0,z);
+    const tubeZ = (r: number, length: number) => cyl(r,r,length,hi?20:9).rotateX(HALF);
+    pb.add('dark',tubeZ(0.341,2.877),at(-0.589));
+    pb.add('hull',tubeZ(0.389,1.029),at(0.167));
+    pb.add('hull',tubeZ(0.397,0.147),at(0.391),SEC);
+    pb.add('steel',tubeZ(0.351,0.126),at(0.779));
+    for (const z of [0.853,-2.029]) {
+      pb.add('glow',torus(0.239,0.033,5,hi?24:10), at(z));
+      pb.add('steel',tubeZ(0.18,0.138),at(z));
+    }
+    const blade = (shape: [number,number][], depth: number) => foil(shape,depth,0.014,'x').rotateX(HALF);
+    const wing = s < 0 ? M4.mirrorX() : M4.t(0,0,0);
+    pb.add('dark',blade([[0.62,0.642],[1.249,0.67],[2.202,-1.668],[0.682,-1.88]],0.171),wing);
+    part(k,s < 0 ? 'wingL' : 'wingR',V(s*1.89,0,-1.14), g => {
+      g.add('hull',blade([[1.238,0.672],[2.332,-1.341],[2.233,-1.95],[1.216,-1.51]],0.234),wing,SEC);
+      g.add('hull',blade([[1.241,0.697],[1.442,0.553],[2.372,-1.287],[2.312,-1.492],[1.332,0.019]],0.28),wing);
+      g.add('steel',rbox(0.102,0.42,0.648,0.028),M4.trs(2.287*s,0,-1.62,0.22,-s*0.122));
+    });
+    const tail = M4.trs(s*0.973,0,0,0,0,-s*0.318);
+    part(k,s < 0 ? 'tailL' : 'tailR',V(x,0.528,-1.49),g => {
+      g.add('hull',fin([[-0.073,0.19],[-1.7,1.12],[-2.18,1.12],[-1.491,0.192]],0.123),tail,SEC);
+      g.add('hull',fin([[-1.41,0.935],[-1.728,1.111],[-2.146,1.111],[-2.061,0.935]],0.15),tail);
+    });
+    pb.add('copper',tube([V(x,-0.24,0.68),V(x*0.831,-0.315,0.961),V(0.522*s,-0.287,0.899)],0.06,hi?14:5,6));
+    if (hi) for (let i=0;i<4;i++) pb.add('chrome',tubeZ(0.357,0.033),at(-0.71-i*0.271));
+  }
+  part(k,'radiator',V(0,0.451,-1.766),g => {
+    g.add('dark',rbox(1.126,0.199,0.605),M4.t(0,0.468,-1.707));
+    for (let i=0;i<6;i++) g.add('steel',rbox(0.96-i*0.036,0.121,0.048),M4.trs(0,0.562,-1.49-i*0.088,0.34));
+  });
+  belly(k,0.814,2.427,-t.hBm-0.027,0);
+  return { head:p.head,eye:p.eye,anchors:anchors(k,[V(-1.14,0.016,0.994),V(1.14,0.016,0.994)]) };
+};
+
+// A long split prow over a very small saddle. Both spars cradle the pilot up to the dash.
+const silex: Design = k => {
+  const { pb, hi } = k;
+  const t = shell(k, [
+    [-0.5,0.237,0.245,0.252,2,0],[-0.342,0.668,0.637,0.426,2,0],[-0.224,0.83,0.474,0.566,2.7,0.473],
+    [-0.03,0.975,0.298,0.599,2.8,0.683],[0.078,0.871,0.292,0.551,2.4,0.557],
+    [0.188,0.695,0.311,0.38,2.2,0],[0.273,0.431,0.271,0.264,2,0],[0.41,0.09,0.072,0.079,2,0],
+  ]);
+  seat(k,t.hip,0.235); const p = pilot(k,t.hip,0.235); levers(k,p.hands,t.floorY);
+  dash(k,V(0,t.rimY-0.034,t.zB-0.249),1.051,3,1);
+  windscreen(k,'wrap',V(0,0.187,-0.061),0.713,0.567,1.19);
+  for (const s of [-1,1]) {
+    const yoke = M4.trs(0.742*s,0,0,0,-s*0.146,0.38*s);
+    pb.add('hull',fin([[-1.232,0.045],[0.411,-0.229],[2.735,0.188],[1.547,0.214],[0.333,0.094]],0.248),yoke);
+    pb.add('hull',fin([[0.174,-0.141],[2.68,0.167],[1.324,-0.141]],0.265),yoke,SEC);
+    pb.add('glow',fin([[1.527,0.177],[2.54,0.186],[1.501,0.113]],0.279),yoke);
+    pb.add('steel',tube([V(0.38*s,0.002,-1.717), V(0.88*s,-0.112,-0.608),V(0.709*s,-0.156,0.664),V(s*0.51,0.039,1.36)],0.083,hi?19:7,6));
+    pb.add('copper',cyl(0.071,0.128,0.951,9).rotateX(HALF),M4.t(0.661*s,-0.032,0.65));
+    pb.add('hull',fin([[-2.571,0.645],[-1.856,0.592],[0.062,0.087],[-1.558,0.032]],0.118),M4.trs(0.726*s,0,0,0,-0.236*s,-0.71*s),SEC);
+    if (hi) for (let j=0;j<5;j++) pb.add('chrome',rbox(0.089,0.212,0.073),M4.trs(s*0.8,0.093,-0.831+j*0.131,-0.532));
+  }
+  part(k,'sail',V(0,1.02,-2.079),g => {
+    g.add('hull',fin([[-2.796,1.515],[-2.226,1.515],[-1.174,0.32],[-1.923,0.126]],0.228));
+    g.add('hull',fin([[-2.723,1.487],[-2.39,1.487],[-1.83,0.617]],0.255),undefined,SEC);
+    g.add('glow',rbox(0.182,0.039,0.416),M4.t(0,1.537,-2.541));
+  });
+  for (const r of [0.113,0.198]) pb.add('glow',torus(r,0.029,5,hi?22:8),M4.t(0,-0.073,-2.412));
+  belly(k,0.611,1.457,-t.hBm-0.029,-0.3);
+  return { head:p.head,eye:p.eye,anchors:anchors(k,[V(-0.663,0.044,1.113),V(0.663,0.044,1.113)]) };
+};
+
+// Aquilaris hydrofoil: a low split bow, open roll cage and twin folding skids.
+const nautil: Design = k => {
+  const { pb, hi } = k;
+  const t = shell(k, [
+    [-0.5,0.44,0.276,0.292,3.4,0],[-0.418,0.732,0.501,0.472,3,0],[-0.289,0.811,0.461,0.54,2.9,0.331],
+    [-0.047,0.847,0.309,0.583,2.58,0.587],[0.111,0.745,0.236,0.541,2.42,0.552],
+    [0.234,0.678,0.151,0.461,3,0],[0.359,0.432,0.097,0.282,2.58,0],[0.5,0.102,0.049,0.132,3,0],
+  ]);
+  // Raise the actual bucket, not just the camera. Keep the screen below the
+  // sightline to a lowered engine even with the cockpit enlarged around the eye.
+  const hip = V(0, 0.042, -0.446);
+  seat(k,hip,0.153);
+  const p = pilot(k,hip,0.153);
+  levers(k,p.hands,t.floorY);
+  dash(k,V(0,0.157,0.544),1.175,4,2);
+  windscreen(k,'wrap',V(0,0.181,0.162),0.824,0.293,0.718);
+  pb.add('steel',tube([V(-0.786,0.178,-0.968),V(-0.571,0.935,-1.041),V(0,1.159,-1.193),V(0.571,0.935,-1.041),V(0.786,0.178,-0.968)],0.069,hi?24:10,7));
+  for (const side of [-1,1]) {
+    const x = (v: number) => side*v;
+    const line = (r: number, y: number, z: number, len: number) => M4.trs(x(r), y, z, HALF, 0, 0, 1, len, 1);
+    pb.add('steel',cyl(0.098,0.128,1,8),line(0.839,0.116,0.748,0.964));
+    pb.add('chrome',torus(0.123,0.024,6,14),M4.t(x(0.839),0.116,1.145));
+    for (const z of [-0.872,0.476]) pb.add('steel',cyl(0.079,0.137,0.704,9).rotateZ(HALF),M4.t(x(1.143),-0.147,z));
+    for (const dz of [0,0.112]) pb.add(dz?'rubber':'copper',tube([V(x(0.859),0.109,1.078),V(x(0.982),0.124+dz,0.57),
+      V(x(1.332),0.182+dz,0.081),V(x(1.177),0.441+dz,-0.634),V(x(0.815),0.261,-1.307)],0.049,hi?24:10,6));
+    part(k,side < 0 ? 'floatL' : 'floatR',V(x(1.41),-0.167,-0.245),g => {
+      const sail = M4.trs(x(1.412),-0.139,0,0,-side*0.082,-side*0.323);
+      g.add('hull',fin([[-1.731,-0.22],[-1.282,0.392],[-0.483,0.262],[1.392,0.053],[0.873,-0.172]],0.129),sail);
+      g.add('hull',fin([[-1.638,-0.154],[-1.245,0.371],[-0.981,0.293],[-1.284,-0.148]],0.161),sail,SEC);
+      g.add('steel',rbox(0.124,0.079,2.423,0.009),sail.clone().multiply(M4.t(0,-0.174,-0.361)));
+      g.add('glow',rbox(0.102,0.039,0.913),sail.clone().multiply(M4.t(0,-0.231,-0.84)));
+      if (hi) for (let i=0;i<5;i++) g.add('chrome',cyl(0.022,0.022,0.132,6).rotateZ(HALF),sail.clone().multiply(M4.t(0,-0.037,0.128*i)));
+    });
+    pb.add('hull',fin([[-1.901,0.081],[-1.684,0.521],[-1.242,0.519],[-0.577,-0.228]],0.17),M4.t(x(0.536),0,0),SEC);
+    if (hi) for (let i=0;i<5;i++) pb.add('dark',rbox(0.241,0.076,0.055),M4.trs(x(0.329),0.384,-1.587+0.089*i,-0.31));
+    pb.add('glow',rbox(0.356,0.043,0.055), M4.t(x(0.258),0.038,-1.83));
+  }
+  part(k,'vane',V(0,0.748,-1.41),g => {
+    for (const s of [-1,1]) {
+      const root = M4.trs(s*0.28,0,0,0,0,-s*0.48);
+      g.add('hull',fin([[-1.952,1.174],[-1.719,1.239],[-0.961,0.339],[-1.384,0.208]],0.112),root);
+      g.add('hull',fin([[-1.938,1.167],[-1.716,1.227],[-1.579,1.055],[-1.86,1.012]],0.151),root,SEC);
+    }
+    g.add('steel',rbox(1.495,0.04,0.355),M4.trs(0,0.883,-1.665,-0.109));
+  });
+  belly(k,1.11,1.502,-t.hBm-0.019,0.018);
+  return { head:p.head, eye:p.eye, anchors:anchors(k,[V(-0.839,0.189,1.23),V(0.839,0.189,1.23)]) };
+};
+const DESIGNS: Record<string, Design> = { aurora, mavik, rattis, elana, gasvaro, brute, bomquad, aldo, teemo, odo, cyclone, halo, manta, volt, kestrel, vanta, codex, vesper, bastion, gpt01, silex, nautil };
 
 function lampGeo(at: THREE.Vector3[], n: THREE.Vector3) {
   const q = new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), n.clone().normalize());

@@ -11,12 +11,27 @@ The vehicle: two or more engines, the energy binder between them, the control ca
 _Avoid_: Podracer (that is the game), ship, car
 
 **Racer**:
-One pod together with its pilot. There are 16.
+One pod together with its pilot. There are 22.
 _Avoid_: Fahrer, character, pod (when the pilot is meant too)
 
 **Cockpit**:
 The gondola the pilot sits in; it hangs on the cables behind the engines.
 _Avoid_: Kanzel (that is only the glass), capsule, cabin
+
+**Motorsattel**:
+The low load-bearing part on a turbine that houses the cable gland. The matching attachment on the cockpit is the Winde.
+
+**Boostdruck**:
+The pressure that builds after opening the boost valve and decays after closing it. It drives thrust and effects. It is not the measured engine heat.
+
+**Kurvenleittafel**:
+An amber board outside a bend. Six running chevrons follow the turn. A blue forward marker indicates a straight crossing, not a turn or a fork.
+
+**Spinner**:
+The painted centre cap on the rotor shaft. It turns with the blades; the pattern is a cosmetic option in the Lack tab.
+
+**Lenkklappe**:
+An articulated side leaf on a turbine. Steering opens the inside bank, braking both. This is separate from the nozzle petals that open under boost.
 
 **Gegner**:
 A racer flown by the AI.
@@ -54,6 +69,12 @@ _Avoid_: Trefferzone, hitbox
 A part that breaks off when an engine side's health falls through a step. It stays gone until respawn.
 _Avoid_: Schadensteil, break part (in UI text)
 
+**Trümmerteil**:
+A piece of the actual deformed component after separation. It can settle on the surface and remain there on later laps. It is visual, not a collision obstacle.
+
+**Gefängnisblock**:
+The drive-through cell and transfer complex on a main Oovo IV route. Block 07 is on the circuit; Block 12 is on Henker-Sprint. It is separate from the towers and the orbital stations.
+
 **Treffermarke**:
 A burn and bare-metal mark on the hull where a hit landed.
 _Avoid_: Delle, dent
@@ -79,6 +100,37 @@ _Avoid_: Nebenstrecke (that is long and drawn by hand), Shortcut (in UI text)
 **Höhlenabzweig**:
 A side tube that leaves a cave and joins it again further on.
 _Avoid_: Nebenstrecke, Seitenstollen
+
+**Weitsprung**:
+A jump over a gap wider than 90 m from a long, high ramp (Kronendach-Ring and Methan-Derby: 116 m, Malastare-100-Sprint, Prismen-Ring, Kristallschlucht-Sprint and Hufeisenriff-Sprint: 114 m). A pod clears it at full speed; one that arrives too slow (80 m/s) hits the cliff on the far side and comes back behind the gap.
+_Avoid_: Sprung alone (that is any ramp jump), Mega-Sprung, Boost-Sprung
+
+**Abwurf**:
+An edge where the road ends after a gentle climb and goes on 12–18 m lower; the pod flies off it and comes down about 130 m further on.
+_Avoid_: Klippe (that is the far side of a wide gap), Stufe, Drop (in UI text)
+
+**Kronenpfad**, **Wurzelstollen**, **Farnklamm**:
+The three Nebenstrecken of the Kronendach-Ring (2026-12-12): a Hochbahn on piers in the tree tops through the east bow, a Stollen across the south loop, a Seitenschlucht past the first S. Its cave is the **Wurzelhöhle** (six chambers, two Höhlenabzweige).
+_Avoid_: Flussklamm (the name in the design sheet)
+
+**Pipeline-Trasse**, **Nordklamm**, **Pumpstollen**:
+The three Nebenstrecken of the Methan-Derby (2026-12-12): a Hochbahn past the south-west corner and over the cross-drive, a Seitenschlucht across the north bow (cave, methane lake and Weitsprung stay on the main road), a Stollen in a wave through the inside of the west ear. Its cave is the **Gasspeicher-Kaverne** in the north bow (five chambers, one Höhlenabzweig) – the first cave on Malastare.
+_Avoid_: Kaverne alone (the Erzkaverne is on Oovo IV)
+
+**Raffineriebrücke**, **Förderstollen**, **Sumpfklamm**:
+The three Nebenstrecken of the Malastare-100-Sprint (2026-12-12): a Hochbahn across the east loop and over the S of lane 3, a Stollen that snakes through the middle of the braid between lane 1 and lane 3 (2.46 km – the longest Nebenstrecke of the game), a Seitenschlucht out of the straight before the swamp hairpin and down the inside of it.
+_Avoid_: Raffinerie alone (the refinery is the theme, not a site)
+
+**Splitterklamm**, **Gratbahn**, **Prismenstollen**:
+The three Nebenstrecken of the Prismen-Ring (2026-12-19): a Seitenschlucht across the south-west hook, a Hochbahn across the west turn that ends on the third leg, a Stollen that bypasses the ridge (Weitsprung and ridge tunnel). Its cave is the **Kristalldom** in the summit loop (six chambers, one Höhlenabzweig).
+
+**Kehrenklamm**, **Kristallstollen**, **Schluchtbahn**:
+The three Nebenstrecken of the Kristallschlucht-Sprint (2026-12-19): a Seitenschlucht from the second hairpin to the swan-neck straight, a Stollen across the swan neck, a Hochbahn from the bottom of the sack over the way home and past the Abwurf. Its cave is the **Wendelhöhle** – a Wendel of 316 m radius that winds down 38 m and leaves under its own entry (five chambers, two Höhlenabzweige).
+_Avoid_: Nordklamm (the name on the design sheet; that is the Methan-Derby's), Spiralhöhle
+
+**Kehrtunnel**:
+A long tunnel round a hairpin inside the rock, set with a wanted place (`TrackDef.tunnels.at`, 2026-12-19): the east hairpin of the Prismen-Ring (476 m) and the dent of the swan neck on the Kristallschlucht-Sprint (520 m).
+_Avoid_: Kehre alone (that is the hairpin itself)
 
 **Halde**:
 The ridge of rock that covers a Stollen or the Erzkaverne on Oovo IV from outside – the moon has no mountain over its caves.
@@ -157,7 +209,7 @@ The trench on both sides of every road of the Vulkanwelt: it starts 4 m beyond t
 _Avoid_: Graben alone (that is the trench a pod cuts into powder snow), Furche (that is pressed by an engine bank), Rinne
 
 **Pfahldorf**:
-The village of the river people beside the open main road of the Dschungelmond – the Rennlager of that world: one or two Pfahlhütten, an Einbaum, a fire bowl, baskets and crates, bamboo masts with pennants and lantern strings.
+The village of the river people beside the open main road of the Dschungelmond – the Rennlager of that world: one or two Pfahlhütten (never none), an Einbaum, a fire bowl, baskets and crates, bamboo masts with pennants and lantern strings.
 _Avoid_: Rennlager (on the Dschungelmond), Dorf alone (the settlements are landmarks), Camp
 
 **Pfahlhütte**:
@@ -177,7 +229,7 @@ A glowing spore that drifts up from a big Leuchtpilz. Look only.
 _Avoid_: Funken, Glühwürmchen
 
 **Seeröhre**:
-A Nebenstrecke that dives under the sea: behind its portals it ramps down until its roof lies 3.2 m below the water, runs as a glass tube (21 m high, no walls) and comes up again before the merge. Only on a world with a sea (Aquilaris). The main road of each Aquilaris track has its own underwater tunnel as well.
+A Nebenstrecke that dives under the sea: behind its portals it ramps down until its roof lies 3.2 m below the water, runs as a glass tube (21 m high, no walls) and comes up again before the merge. Only on a world with a sea (Aquilaris). The main road of each Aquilaris track has its own underwater tunnel as well (on the Hufeisenriff-Sprint since 2026-12-19: the Tiefseeröhre).
 _Avoid_: Unterwassertunnel (that is the tube of the main road), Röhre alone (the zero-g tubes of Oovo IV and Executioner), Stollen
 
 **Seebrücke**:
@@ -185,8 +237,24 @@ The Hochbahn of the Aquilaris-Küstenlauf: it flies over the harbour bay.
 _Avoid_: Skyway, Viadukt (that is where the main road crosses itself)
 
 **Riffkanal**:
-The Seitenschlucht of the Hufeisenriff-Sprint: it cuts straight through the reef island.
+The Seitenschlucht of the Hufeisenriff-Sprint: since 2026-12-19 it crosses the base of the spit (Landzunge) in a double S (1.93 km). Until then it cut straight through the reef island of the old horseshoe.
 _Avoid_: Kanal alone, Riffschlucht
+
+**Riffsteg**:
+The Hochbahn of the Hufeisenriff-Sprint (2026-12-19): a gantry over the lagoon beside the Tiefseeröhre (1.32 km).
+_Avoid_: Seebrücke (that is the Hochbahn of the Küstenlauf), Steg alone
+
+**Lagunenröhre**:
+The Seeröhre of the Hufeisenriff-Sprint (2026-12-19): under the lagoon from the north-west into the east flank, 1.65 km under glass – the longest Seeröhre of the game.
+_Avoid_: Tiefseeröhre (that is the tube of the main road)
+
+**Tiefseeröhre**:
+The long sea tube of a main road, set with a wanted place (`TrackDef.seaTube`, 2026-12-19): on the Hufeisenriff-Sprint it runs 1.29 km round the north of the lagoon island, its floor 41 m under the sea, with a Glaskuppel in its middle. It takes the room of the two short underwater tunnels the builder places by itself.
+_Avoid_: Seeröhre (that is the Nebenstrecke), Unterwassertunnel alone (the short tubes of the main road)
+
+**Glaskuppel**:
+The glass dome in the middle of a Tiefseeröhre: the roof rises to the wanted height (38 m on the Hufeisenriff-Sprint), the whole vault is glass down to the window sill except a steel spine at the crown that carries the lamps, and the road is 22 % wider under it.
+_Avoid_: Kuppel alone, Dom (the Kristalldom is a cave)
 
 **Küstenwache-Posten**:
 The post of the coast guard on the beach beside the open main road of Aquilaris – the Rennlager of that world: white Wimpelmasten with Lichterketten, two Sonnensegel, one or two Seezeichen on their cradle, a boat with a white hull on two logs, a fire bowl, drums and crates. Nothing of it stands lower than 1.2 m above the sea.
@@ -205,12 +273,11 @@ A beacon beside the open main road of Aquilaris, about every 120 m, sides altern
 _Avoid_: Bake alone (the beacons on the road border), Leuchtturm, Schneestange
 
 **Prismen-Ring**:
-The circuit of the Kristallschluchten (`prism`, added 2026-12-11): the six-sided cross-section of a rock crystal, driven counter-clockwise, with a Wendel at its east and its west corner.
+The circuit of the Kristallschluchten (`prism`, added 2026-12-11; redrawn 2026-12-19): a mountain of crystal – three legs up, each a storey higher, the summit loop through the Kristalldom, the Weitsprung on the ridge and the plunge under all three legs. Until 2026-12-19 it was the six-sided cross-section of a rock crystal with a Wendel at its east and its west corner.
 _Avoid_: Prisma alone, Kristall-Ring, Hexagon
 
 **Wendel**:
-A stretch where the main road winds round in a helix – a full turn or more – and passes over or under itself (Prismen-Ring: 420° to the left on a tightening radius, 46 m up or down). The Flusswendel of the Kronendach-Ring is one.
-_Avoid_: Helix (in UI text), Spirale, Schleife (that is any loop of a track)
+A stretch where the main road winds round in a helix – a full turn or more – and passes over or under itself (the Prismen-Ring of 2026-12-11: 420° to the left on a tightening radius, 46 m up or down; the Kristallschlucht-Sprint since 2026-12-19: a Wendel of 316 m radius inside the Wendelhöhle, it winds down 38 m and leaves under its own entry)._Avoid_: Helix (in UI text), Spirale, Schleife (that is any loop of a track)
 
 **Schürferlager**:
 The camp of crystal prospectors beside the open main road of the Kristallschluchten – the Rennlager of that world: a Bohrturm, one or two Wohnkapseln, Kristallkisten, a bowl of embers, drums and crates, masts of pale steel with lime, white, teal, copper and graphite pennants.
@@ -295,6 +362,12 @@ _Avoid_: Spur, Furche (those are on solid ground), Heckwelle
 **Dünung**:
 The waves of open water that travel with the wind, whether a Racer is there or not.
 _Avoid_: Seegang, Wellengang
+
+**Gischt**:
+The spray thrown into the air beside an engine bank: a short sheet, falling drops and drifting mist. Schaum stays on the surface.
+
+**Seespiegel**:
+The extra reflection of nearby Racers and beacons on a lake. It is filtered on water and a little more on ice. Only frozen ground also softens the screen-space reflection of the scenery.
 
 **Schneefegen**:
 A thin veil of snow the wind drives over snow and ice – the Sandschleier of the ice world.

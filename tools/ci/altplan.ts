@@ -12,7 +12,8 @@
 // The best ones are then built by the real builder (a route it leaves out is dropped here too) and printed with what
 // tools/ci/map.ts would print – ready to paste. `gain=1` also flies a rival over each (tools/ci/routeRun.ts, pods 0, 3 and 7).
 // Options: from=<a>-<b> to=<a>-<b> (sample ranges for fork and merge) · len=<min>-<max> (m of main road, default 1500-3400) ·
-//   ratio=<lo>-<hi> (default 0.7-0.9) · rmin=<m> (default 100) · clear=<m> (default 26) · hw=<m> (default 13) · top=<n> (default 5) ·
+//   ratio=<lo>-<hi> (default 0.7-0.9) · rmin=<m> (default 100) · rmax=<m> (2026-12-12: only routes whose tightest bend is tighter
+//   than this – a technical route for a twisty main road, where a smooth one gains 8 s and more) · clear=<m> (default 26) · hw=<m> (default 13) · top=<n> (default 5) ·
 //   dip=<m> (mine / gorge / tube: how far the route sinks below the line from fork to merge, default 6 / 0 / –) · hump=<m> (deck: how
 //   far it rises above that line where it crosses nothing, default 8) · side=<-1|1> (the side it leaves on) · ascii=1 (a map of the
 //   track in the terminal: main road 0-9a-z = progress, capital letters = branches; ascii=2: the control points by their index;
@@ -30,7 +31,7 @@ if (!def) { console.error('usage: altplan <track> <deck|mine|gorge|tube> [key=va
 const range = (k: string, a: number, b: number): [number, number] => opt[k] ? opt[k].split('-').map(Number) as [number, number] : [a, b];
 const base: TrackDef = { ...def, alts: opt.keep === '0' ? [] : def.alts ?? [] };
 const td = buildTrack(base), S = td.main.samples, N = td.N, closed = td.main.closed, U = 100 * TRACK_SCALE;
-const aHw = Number(opt.hw ?? 13), RMIN = Number(opt.rmin ?? 100), CLEAR = Number(opt.clear ?? 26), TOP = Number(opt.top ?? 5);
+const aHw = Number(opt.hw ?? 13), RMIN = Number(opt.rmin ?? 100), RMAX = Number(opt.rmax ?? 1e9), CLEAR = Number(opt.clear ?? 26), TOP = Number(opt.top ?? 5);
 const [lenLo, lenHi] = range('len', 1500, 3400), [ratLo, ratHi] = range('ratio', 0.7, 0.9), deck = kind === 'deck';
 const Wm = (i: number) => S[((i % N) + N) % N];
 const idxDist = (a: number, b: number) => { const d = Math.abs(a - b); return closed ? Math.min(d, N - d) : d; };
@@ -136,7 +137,7 @@ for (const fa of spots) {
         const ab = Math.hypot(bx - ax, bz - az), bc = Math.hypot(cx - bx, cz - bz), ca = Math.hypot(ax - cx, az - cz), area = Math.abs((bx - ax) * (cz - az) - (bz - az) * (cx - ax)) / 2;
         const r = area < 1e-6 ? 1e9 : ab * bc * ca / (4 * area); if (r < rMin) rMin = r; if (r < RMIN) bad = true;
       }
-      if (bad) continue;
+      if (bad || rMin > RMAX) continue;
       // what it comes near
       let clear = 1e9; const cross: number[] = []; let run = 0, runs = 0;
       for (let k = 1; k < K && !bad; k++) {

@@ -1,4 +1,5 @@
 import { DIFFICULTIES, PODS, STAT_KEYS, TRACKS, type StatKey } from './data';
+import { SPINNER_LOOKS } from './rotor';
 import { styleChoices } from './styleChoices';
 
 import type { TimeOfDay, WeatherKind } from './environment';
@@ -65,8 +66,8 @@ export const LIVERY_PATTERNS = ['Klassik', 'Streifen', 'Flammen', 'Rennringe', '
 export const PAINT_FINISHES = ['Klarlack', 'Metallic', 'Matt'] as const;
 
 /** Style-Teile of a pod: one choice per slot, 0 = Werk (factory look). Look only – they never change how the pod drives. */
-export interface PodKit { fins: number; intake: number; nozzle: number; canopy: number; /** paint of the add-on parts, see KitSpec.paint */ paint?: number }
-export const KIT_SLOTS: { key: keyof PodKit; label: string; choices: readonly string[] }[] = [
+export interface PodKit { fins: number; intake: number; nozzle: number; canopy: number; spinner?: number; /** paint of the add-on parts, see KitSpec.paint */ paint?: number }
+export const KIT_SLOTS: { key: Exclude<keyof PodKit, 'spinner'>; label: string; choices: readonly string[] }[] = [
   { key: 'fins', label: 'Finnen', choices: styleChoices.fins },
   { key: 'intake', label: 'Einlass', choices: styleChoices.intake },
   { key: 'nozzle', label: 'Düse', choices: styleChoices.nozzle },
@@ -175,6 +176,7 @@ export function sanitizeCustom(c: Partial<PodCustom> | undefined | null, base: P
   if (c?.pattern !== undefined && c.pattern !== null) out.pattern = clampInt(c.pattern, 0, LIVERY_PATTERNS.length - 1, 0); // absent = the pod's factory pattern
   if (c?.finish !== undefined && c.finish !== null) out.finish = clampInt(c.finish, 0, PAINT_FINISHES.length - 1, 0) as PaintFinish;
   if (c?.kit && typeof c.kit === 'object') out.kit = Object.fromEntries(KIT_SLOTS.map(s => [s.key, clampInt((c.kit as Partial<PodKit>)[s.key], 0, s.choices.length - 1, 0)])) as unknown as PodKit;
+  if (out.kit && c?.kit?.spinner !== undefined) out.kit.spinner = clampInt(c.kit.spinner, 0, SPINNER_LOOKS.length - 1, 0);
   { const pc = c?.partColor; if (typeof pc === 'string' && /^#[0-9a-fA-F]{6}$/.test(pc)) out.partColor = pc.toLowerCase(); }
   return out;
 }
@@ -240,7 +242,7 @@ export function loadProfile(): Profile {
   const d = defaultProfile();
   try {
     const raw = localStorage.getItem(KEY) ?? localStorage.getItem(KEY_V1);
-    if (!raw) return { ...d, podId: 'codex' };
+    if (!raw) return { ...d, podId: 'gpt01' };
     const p = JSON.parse(raw) as Partial<Profile>;
     const race = sanitizeRace({ ...d.race, ...(p.race || {}) }, d.race);
     // every pod of THIS build gets a valid entry; entries of pods this build does not know are dropped

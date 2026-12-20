@@ -152,6 +152,24 @@ export function extrude(pts: [number, number][], depth: number, bevel = 0.02) {
   return projUV(g);
 }
 
+/** A swept sheet rather than a moulded slab. Keep the original planform and
+ * root position; reduce thickness towards the free edge. Widths above 32 cm
+ * describe ducts or structural boxes, not the thickness of a fin. */
+export function foil(pts: [number, number][], depth: number, bevel = 0.012, span: 'x' | 'y' = 'y') {
+  if (depth > 0.32 || depth < 0.018) return extrude(pts, depth, bevel);
+  const thin = depth * (depth > 0.16 ? 0.4 : 0.54);
+  const g = extrude(pts, thin, Math.min(bevel, thin * 0.13));
+  const axis = pts.map(p => p[span === 'x' ? 0 : 1]);
+  const root = Math.min(...axis), length = Math.max(0.01, Math.max(...axis) - root);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const t = THREE.MathUtils.clamp(((span === 'x' ? p.getX(i) : p.getY(i)) - root) / length, 0, 1);
+    p.setZ(i, p.getZ(i) * (1 - 0.46 * t));
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
 export interface ProfilePt { r: number; z: number; hard?: boolean }
 
 /**

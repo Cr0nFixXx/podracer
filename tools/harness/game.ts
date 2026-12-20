@@ -10,6 +10,20 @@ import { makeBoostAlarm } from '../../src/game/audio';
 if (!location.search.includes('nophoto')) void loadPhotoTextures();
 const div = document.createElement('div'); div.style.cssText = 'width:1280px;height:720px;position:fixed;left:0;top:0'; document.body.style.margin = '0'; document.body.appendChild(div);
 let g: Game | null = null; let cur = -1;
+
+// The harness pauses the RAF loop. A paused Game.update also clears throttle
+// and boost, so supply input only for the duration of a synchronous step.
+function driveFrame(game: Game, keys: Set<string>) {
+  const paused = game.paused, previous = game.keys;
+  try {
+    game.keys = keys;
+    game.paused = false;
+    game.update(1 / 60);
+  } finally {
+    game.keys = previous;
+    game.paused = paused;
+  }
+}
 // Boost alarm without speakers (2026-11-23): renders the alarm's voice at one level on an offline audio context and measures it –
 // loudness, pulses per second, pitch, how much of the time it sounds, and the largest step between two samples (a click shows there).
 // `tools/harness/palarm.mjs` prints the table. No track needs to be loaded.
@@ -196,9 +210,16 @@ let g: Game | null = null; let cur = -1;
     const a = W(i0), b = W(i0 + ahead);
     G.camera.position.set(a.x + a.rx * lat, a.y + a.ramp - lat * a.bank + hh, a.z + a.rz * lat); G.camera.lookAt(b.x + b.rx * lLat, b.y + b.ramp - lLat * b.bank + lH, b.z + b.rz * lLat);
     (window as unknown as Record<string, unknown>).coverInfo = `probe idx=${i0} roof=${a.roof} tun=${a.tun ?? 0} hw=${a.hw.toFixed(1)} bank=${a.bank.toFixed(3)} surf=${(a as unknown as { surf?: number }).surf ?? '-'}`;
-  } else if (view === 'n') { // towards the gas giant in the sky of Oovo IV (Session 20)
-    const a = G.td.main.samples[300]; let dir: THREE.Vector3 | null = null; G.scene.traverse(o => { if (o.userData.dir) dir = o.userData.dir as THREE.Vector3; });
-    G.camera.position.set(a.x, a.y + 5, a.z); if (dir) G.camera.lookAt(a.x + (dir as THREE.Vector3).x, a.y + 5 + (dir as THREE.Vector3).y * 0.6, a.z + (dir as THREE.Vector3).z);
+  } else if (view === 'n') { // The old sample 300 now lies under a roof on Oovo IV.
+    const open = G.td.main.samples.filter(q => !q.roof && !q.zeroG && !q.underpass && !q.gap);
+    const a = open.reduce((best, q) => q.y > best.y ? q : best, open[0] ?? G.td.main.samples[0]);
+    const direction = new THREE.Vector3();
+    G.scene.traverse(o => { if (o.userData.dir?.isVector3) direction.copy(o.userData.dir); });
+    G.camera.position.set(a.x, a.y + 28, a.z);
+    if (direction.lengthSq() > 0) {
+      direction.y *= 0.64;
+      G.camera.lookAt(direction.add(G.camera.position));
+    }
   } else if (view === 'top' || view === 'topw' || view === 'topf') { // the player's pod pushed up against the vault of the first standard tunnel (top: at the crown, nose up · topw: beside the wall, level · topf: as topw, seen from the front – both engine sides under the flank of the vault) – no part of the model may stand in the shell
     const S = G.td.main.samples; let a0 = S.findIndex((q, j) => j > 50 && q.roof > 0 && q.tun === 1); if (a0 < 0) a0 = 100;
     const s = S[a0 + 45], pl = G.player, wall = view !== 'top', lat = wall ? s.wallR - 6 : 0, x0 = s.x + s.rx * lat, z0 = s.z + s.rz * lat, speed = wall ? 100 : 0;
@@ -220,7 +241,9 @@ let g: Game | null = null; let cur = -1;
     { const W = (G as unknown as { weather?: { update: (dt: number, t: number, cam: THREE.Camera, frozen: boolean, thunder: (v: number) => void, near: (v: number) => void) => void } }).weather; if (W) for (let k = 0; k < 90; k++) { G.clock += 1 / 30; W.update(1 / 30, G.clock, G.camera, false, () => {}, () => {}); } }
   } else if (view.startsWith('plough_')) { // 3D snow (2026-11-23): plough_<idx>[_<lat>[_<speed m/s>[_<seconds>[_<rivals>[_<side camera m>[_<boost 0|1>]]]]]] – the player flies the last
     // seconds up to that sample in the REAL game loop (physics, particles, camera), held on its line `lat` m beside the centre:
-    // it cuts its trench and throws the snow up. `rivals` (0–3): that many rivals fly ahead of it, 45 m apart, 9 m further left each.
+    // Use ?lead=284 for distant wake probes. Default spacing is the original 22 samples (44 m).
+    const lead = Number(new URLSearchParams(location.search).get('lead'));
+    const spacing = Number.isFinite(lead) && lead > 0 ? Math.max(1, Math.round(Math.min(lead, 500) / 2)) : 22;
     const [, i0, l0, v0, t0, r0, c0, b0] = view.split('_'); const S = G.td.main.samples, N = S.length, lat = +(l0 ?? 0), speed = +(v0 ?? 110), secs = +(t0 ?? 1.6), nRiv = Math.min(3, +(r0 ?? 0)), side = +(c0 ?? 0), pl = G.player;
     const W = (k: number) => S[((k % N) + N) % N];
     const put = (q: PodState, idx: number, la: number) => { const s = W(idx); q.pos.set(s.x + s.rx * la, s.y + s.ramp + 2.85, s.z + s.rz * la); q.yaw = Math.atan2(s.tx, s.tz); q.yawRate = 0; q.vel.set(s.tx * speed, 0, s.tz * speed); q.path = 0; q.idx = ((idx % N) + N) % N; q.dead = 0; q.invuln = 0; q.grounded = true; q.inRoof = s.roof > 0; q.upper = false; };
@@ -228,27 +251,34 @@ let g: Game | null = null; let cur = -1;
     const start = +i0 - Math.round(secs * speed / 2), riv = G.pods.filter(q => q !== pl).slice(0, nRiv);
     G.td.snow?.snowIn(9); // an untouched field for every view (the trenches of an earlier view would still be there)
     { const g0 = S[G.td.startIdx]; for (const q of G.pods) if (q !== pl && !riv.includes(q)) { q.pos.set(g0.x, g0.y + 2.85, g0.z); q.vel.set(0, 0, 0); q.path = 0; q.idx = G.td.startIdx; } } // rivals of an earlier view: back to the start
-    put(pl, start, lat); riv.forEach((q, k) => put(q, start + 22 * (k + 1), lat - 9 * (k + 1)));
-    G.state = 'race'; (G as unknown as { keys: Set<string> }).keys.add('KeyW');
+    put(pl, start, lat); riv.forEach((q, k) => put(q, start + spacing * (k + 1), lat - 9 * (k + 1)));
+    G.state = 'race';
     // `?hold=ArrowUp,…`: further keys held down for the whole flight (2026-11-25: sink in a zero-G tube)
-    const held = (new URLSearchParams(location.search).get('hold') ?? '').split(',').filter(Boolean); for (const c of held) (G as unknown as { keys: Set<string> }).keys.add(c);
+    const held = new Set(['KeyW', ...(new URLSearchParams(location.search).get('hold') ?? '').split(',').filter(Boolean)]);
     // a 7th value of 1: the player (and the rivals of this view) boost for the last 0.7 s – flames, heat, alarm
     const boostFrom = b0 === '1' ? secs * 60 - 42 : 1e9;
-    for (let k = 0; k < secs * 60; k++) { if (k >= boostFrom) { (G as unknown as { keys: Set<string> }).keys.add('ShiftLeft'); for (const q of riv) { q.heat = 0; if (q.ai) q.ai.boostUntil = G.raceTime + 2; } } G.update(1 / 60); hold(pl, lat); riv.forEach((q, j) => hold(q, lat - 9 * (j + 1))); if (k % 2 === 0) G.updateVisuals(); }
-    (G as unknown as { keys: Set<string> }).keys.delete('ShiftLeft'); for (const c of held) (G as unknown as { keys: Set<string> }).keys.delete(c);
+    for (let k = 0; k < secs * 60; k++) {
+      if (k >= boostFrom) {
+        held.add('ShiftLeft');
+        for (const q of riv) { q.heat = 0; if (q.ai) q.ai.boostUntil = G.raceTime + 2; }
+      }
+      driveFrame(G, held);
+      hold(pl, lat); riv.forEach((q, j) => hold(q, lat - 9 * (j + 1)));
+    }
     G.updateVisuals(); G.updateLens(1); for (let k = 0; k < 10; k++) G.updateCamera(0.5); // (the lens keeps what the weather and the wake put on it)
     chase = true;
     // a 6th value: instead of the chase camera, a camera that many metres to the right of the pod (negative: left), 14 m ahead of it, looking back at it
     if (side) { const s = S[pl.idx]; G.camera.position.set(pl.pos.x + s.rx * side + s.tx * 14, pl.pos.y + 1.6, pl.pos.z + s.rz * side + s.tz * 14); G.camera.up.set(0, 1, 0); G.camera.lookAt(pl.pos.x - s.tx * 4, pl.pos.y - 0.6, pl.pos.z - s.tz * 4); G.camera.fov = 62; }
-    (window as unknown as Record<string, unknown>).coverInfo = `probe plough: player at sample ${pl.idx}, ${Math.hypot(pl.vel.x, pl.vel.z).toFixed(0)} m/s, ${(pl.pos.y - pl.groundY).toFixed(2)} m above the ground${pl.zeroG ? ' (zero-G)' : ''}, snow ahead ${(pl.snowDepth ?? 0).toFixed(2)} m, cut ${(pl.snowPack ?? 0).toFixed(2)}`;
+    (window as unknown as Record<string, unknown>).coverInfo = `probe plough: player at sample ${pl.idx}, ${Math.hypot(pl.vel.x, pl.vel.z).toFixed(0)} m/s, ${(pl.pos.y - pl.groundY).toFixed(2)} m above the ground${pl.zeroG ? ' (zero-G)' : ''}, snow ahead ${(pl.snowDepth ?? 0).toFixed(2)} m, cut ${(pl.snowPack ?? 0).toFixed(2)}, boostSpool=${(pl.boostSpool ?? 0).toFixed(3)}`;
   } else if (view.startsWith('ram_')) { // 2026-11-25: ram_<idx>[_<rams>[_<m/s across>]] – the player rams the Gegner flying beside it, in the REAL
     // game loop: sparks and smoke at the Gegner, the Treffermarke on its hull, the HUD line. Before every ram the two are put side
     // by side again (the Gegner 11 m ahead of the chase camera's left edge: both are in the picture).
     const [, i0, n0, v0] = view.split('_'); const S = G.td.main.samples, N = S.length, pl = G.player, rv = G.pods.find(q => q !== pl)!, rams = +(n0 ?? 1), across = +(v0 ?? 18), speed = 110;
     const put = (q: PodState, idx: number, la: number, al: number) => { const s = S[((idx % N) + N) % N]; q.pos.set(s.x + s.rx * la + s.tx * al, s.y + s.ramp + 2.85, s.z + s.rz * la + s.tz * al); q.yaw = Math.atan2(s.tx, s.tz); q.yawRate = 0; q.vel.set(s.tx * speed, 0, s.tz * speed); q.path = 0; q.idx = ((idx % N) + N) % N; q.dead = 0; q.invuln = 0; q.grounded = true; q.inRoof = s.roof > 0; q.upper = false; };
     { const g0 = S[G.td.startIdx]; for (const q of G.pods) if (q !== pl && q !== rv) { q.pos.set(g0.x, g0.y + 2.85, g0.z); q.vel.set(0, 0, 0); q.path = 0; q.idx = G.td.startIdx; } }
-    G.state = 'race'; (G as unknown as { keys: Set<string> }).keys.add('KeyW');
-    put(pl, +i0, -5, 0); put(rv, +i0, 5, 0); for (let k = 0; k < 30; k++) { G.update(1 / 60); put(pl, pl.idx, -5, 0); put(rv, pl.idx, 5, 0); }
+    G.state = 'race';
+    const held = new Set(['KeyW']);
+    put(pl, +i0, -5, 0); put(rv, +i0, 5, 0); for (let k = 0; k < 30; k++) { driveFrame(G, held); put(pl, pl.idx, -5, 0); put(rv, pl.idx, 5, 0); }
     const log: string[] = [];
     for (let r = 0; r < rams; r++) {
       const at = pl.idx; put(pl, at, -5, 0); put(rv, at, 5, 0);
@@ -259,7 +289,7 @@ let g: Game | null = null; let cur = -1;
           const s = S[pl.idx], vt = pl.vel.x * s.tx + pl.vel.z * s.tz; pl.vel.x = s.tx * vt + s.rx * across; pl.vel.z = s.tz * vt + s.rz * across;
           const q = S[rv.idx], al = (rv.pos.x - q.x) * q.tx + (rv.pos.z - q.z) * q.tz, vr = Math.hypot(rv.vel.x, rv.vel.z); rv.pos.x = q.x + q.tx * al + q.rx * 5; rv.pos.z = q.z + q.tz * al + q.rz * 5; rv.vel.x = q.tx * vr; rv.vel.z = q.tz * vr; rv.yaw = Math.atan2(q.tx, q.tz);
         }
-        G.update(1 / 60); if (k % 2 === 0) G.updateVisuals();
+        driveFrame(G, held);
         hit = hit || pl.hpL + pl.hpR < h0[0] || rv.hpL + rv.hpR < h0[1];
       }
       log.push(`ram ${r + 1}: player −${(h0[0] - pl.hpL - pl.hpR).toFixed(1)}, Gegner −${(h0[1] - rv.hpL - rv.hpR).toFixed(1)}`);
@@ -283,7 +313,7 @@ let g: Game | null = null; let cur = -1;
     }
     chase = true;
   } else if (view.startsWith('flyer_')) { // 2026-11-25: flyer_<kind>[_<metres away>[_<azimuth °>[_<elevation °>[_<which one>]]]] – a camera beside a craft of
-    // the flight decor (barge, freighter, cloudCar, transport, box, holo): in a race they are far away, this shows the model.
+    // the flight decor (freighter, cloudCar, transport, box, holo): in a race they are far away, this shows the model.
     // Azimuth 0 = from straight ahead of it, 90 = from its starboard side, 180 = from astern.
     const [, kind, d0, a0, e0, i0] = view.split('_'); const im = G.scene.getObjectByName('flyer:' + kind) as THREE.InstancedMesh | undefined;
     G.world.update(G.clock + 5, G.camera.position); // (the picture is taken at this time – the craft fly on)
@@ -305,8 +335,11 @@ let g: Game | null = null; let cur = -1;
     G.startIntro(); G.flightDist = +view.slice(4); for (let k = 0; k < 12; k++) G.updateCamera(0.5);
     chase = true;
     (window as unknown as Record<string, unknown>).coverInfo = `intro flight at ${G.flightDist} m of ${G.flight!.length} m: sample ${G.flight!.sampleAt(G.flightDist)}, ${G.flight!.heightAt(G.flight!.sampleAt(G.flightDist)).toFixed(1)} m above the road, ${G.flight!.speedAt(G.flightDist).toFixed(0)} m/s`;
-  } else if (view === 'r') { // 3.4 s of real racing (AI + player idle) so exhaust/dust particles, banking and engine heave are live
-    G.state = 'race'; (G as unknown as { keys: Set<string> }).keys.add('KeyW'); for (let k = 0; k < 170; k++) { G.update(1 / 60); if (k % 3 === 0) G.updateVisuals(); } G.updateCamera(0.5);
+  } else if (view === 'r') { // real racing so exhaust, banking and engine heave are live
+    G.state = 'race';
+    const held = new Set(['KeyW']);
+    for (let k = 0; k < 170; k++) driveFrame(G, held);
+    G.updateCamera(0.5);
   } else { G.updateCamera(0.5); }
   if (!chase) G.camera.fov = 70; G.camera.updateProjectionMatrix(); G.sky.mesh.position.copy(G.camera.position);
   const fwd = G.camera.getWorldDirection(new THREE.Vector3());
@@ -390,10 +423,10 @@ let g: Game | null = null; let cur = -1;
   const a = new AudioFX(0.6); if (!a.ctx) return 'audio: no AudioContext';
   await a.ctx.resume(); const an = a.ctx.createAnalyser(); an.fftSize = 2048; a.master.connect(an); const buf = new Float32Array(an.fftSize);
   const peak = async (ms: number, tick: () => void) => { let pk = 0; const t0 = performance.now(); while (performance.now() - t0 < ms) { tick(); an.getFloatTimeDomainData(buf); for (const v of buf) pk = Math.max(pk, Math.abs(v)); await new Promise(r => setTimeout(r, 40)); } return pk; };
-  const idle = await peak(900, () => a.update(60, 0.5, false, 1e9, 0, undefined, 0.04));
-  a.setRivals(20, 3); const rival = await peak(900, () => a.update(60, 0.5, false, 12, 110, undefined, 0.04));
-  a.setRivals(0, 0); await peak(500, () => a.update(60, 0.5, false, 1e9, 0, undefined, 0.04));
-  a.thunder(1); const thunder = await peak(1500, () => a.update(60, 0.5, false, 1e9, 0, undefined, 0.04));
+  const idle = await peak(900, () => a.update(60, 0.5, 0, 1e9, 0, undefined, 0.04));
+  a.setRivals(20, 3); const rival = await peak(900, () => a.update(60, 0.5, 0, 12, 110, undefined, 0.04));
+  a.setRivals(0, 0); await peak(500, () => a.update(60, 0.5, 0, 1e9, 0, undefined, 0.04));
+  a.thunder(1); const thunder = await peak(1500, () => a.update(60, 0.5, 0, 1e9, 0, undefined, 0.04));
   return `audio state=${a.ctx.state} peak idle=${idle.toFixed(3)} rivalNear=${rival.toFixed(3)} thunder=${thunder.toFixed(3)}`;
 };
 /** Texture synthesis benchmark without any rendering: main thread vs. worker pool (out/texWorker.js). */

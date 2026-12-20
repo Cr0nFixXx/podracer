@@ -51,7 +51,8 @@ export class WeatherFx {
   private strikeAge = 9; private nextStrike: number; private hasBolt = false; private pulses: number[] = [];
   private thunderAt = -1; private thunderVol = 0;
   private gustAge = 0; private gustDur = 3; private nextGust = 1.5;
-  private wind = new THREE.Vector3(); private col = new THREE.Color(); private glowCol = new THREE.Color(0.72, 0.85, 1.15);
+  readonly wind = new THREE.Vector3();
+  private col = new THREE.Color(); private glowCol = new THREE.Color(0.72, 0.85, 1.15);
   private fwd = new THREE.Vector3(); private right = new THREE.Vector3(); private p = new THREE.Vector3(); private v = new THREE.Vector3();
   private carry = 0;
 
@@ -219,13 +220,17 @@ export class WeatherFx {
       const env = this.gustAge < this.gustDur ? Math.sin(Math.PI * this.gustAge / this.gustDur)**2 : 0;
       this.gust = env;
       camera.getWorldDirection(this.fwd); this.fwd.y = 0; this.fwd.normalize(); this.right.set(-this.fwd.z, 0, this.fwd.x);
-      this.carry += (0.22 + 0.78 * env) * fx.wind * fx.gustAmt * 480 * this.particles.amount * this.quality * dt;
+      // Dust at road level is emitted from real banks by DustFront. Keep only
+      // a few higher billows at the peak, never a permanent screen of sprites.
+      const dusty = fx.gust === 'dust';
+      const rate = dusty ? 46 * env * env : (0.22 + 0.78 * env) * 480;
+      this.carry += rate * fx.wind * fx.gustAmt * this.particles.amount * this.quality * dt;
       const n = Math.min(12, Math.floor(this.carry)); this.carry -= Math.floor(this.carry);
       const snow = fx.gust === 'snow', alpha = snow ? 0.125 : fx.gust === 'dust' ? 0.155 : 0.085;
       for (let i = 0; i < n; i++) {
         const front = this.gustAge / this.gustDur;
         const f = 19 + Math.random() * 94, r = (Math.random() - 0.5) * 92;
-        const low = i%3 !== 0;
+        const low = !dusty && i%3 !== 0;
         this.p.copy(cam).addScaledVector(this.fwd, f).addScaledVector(this.right, r).addScaledVector(this.wind, front*36-40);
         this.p.y = cam.y - 4.6 + Math.random() * (low ? 4.2 : snow ? 17 : 12);
         this.v.copy(this.wind).multiplyScalar(13 + Math.random()*12 + env*16);

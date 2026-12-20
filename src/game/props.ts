@@ -4,6 +4,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { ThemeDef } from './data';
 import type { GfxSettings } from './settings';
 import type { Sample, TrackData } from './trackBuilder';
+import { galleryGuides, GUIDE_WIDTH, turnGuides } from './turnGuides';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
@@ -53,43 +54,80 @@ export function addProps(td: TrackData, theme: ThemeDef, group: THREE.Group, gfx
   };
   const mtx = (x: number, y: number, z: number, yaw: number, sx = 1, sy = 1, sz = 1) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(UP, yaw), new THREE.Vector3(sx, sy, sz));
 
-  // ---------- 1. corner arrow boards with back backing plate & twin braced masts ----------
+  // Race-clock driven light guides. Red is the luminous stencil; green is
+  // the fixed rail. The cutouts are mip-filtered before the pulse is applied.
   {
-    const tex = canvasTex(512, 128, c => {
-      c.fillStyle = '#0e1014'; c.fillRect(0, 0, 512, 128);
-      for (let k = 0; k < 4; k++) {
-        const x0 = 28 + k * 120;
-        c.fillStyle = k % 2 === 0 ? '#ffcc1a' : '#ff9f14';
-        c.beginPath(); c.moveTo(x0, 14); c.lineTo(x0 + 60, 64); c.lineTo(x0, 114); c.lineTo(x0 + 38, 114); c.lineTo(x0 + 98, 64); c.lineTo(x0 + 38, 14); c.closePath(); c.fill();
+    const t = TSL.uniform(0);
+    anim.push(clock => { t.value = clock; });
+    const panelMaterial = (straight: boolean) => {
+      const tex = canvasTex(1536, 320, c => {
+        c.fillStyle = '#000'; c.fillRect(0,0,1536,320);
+        c.fillStyle = '#f00';
+        for (let k=0; k<6; k++) {
+          c.save(); c.translate(148+k*248,160);
+          if (straight) c.rotate(-Math.PI/2);
+          c.beginPath(); c.moveTo(-108,-116); c.lineTo(-3,-116); c.lineTo(108,0);
+          c.lineTo(-3,116); c.lineTo(-108,116); c.lineTo(-3,0); c.closePath(); c.fill(); c.restore();
+        }
+        c.fillStyle = '#0f0';
+        for (const y of [8,297]) for (const x of [32,843]) c.fillRect(x,y,661,15);
+        for (const x of [9,1509]) c.fillRect(x,54,18,212);
+      }, false);
+      const mat = new THREE.MeshBasicNodeMaterial(); mat.name = straight ? 'channelLight' : 'curveLight';
+      const uv = TSL.uv(), mask = TSL.texture(tex,uv);
+      const phase = (straight ? uv.y.mul(4) : TSL.floor(uv.x.mul(6)).mul(Math.PI/3)).sub(t.mul(5.4));
+      const pulse = TSL.pow(TSL.cos(phase).mul(0.5).add(0.5),2.4);
+      const base = straight ? vec3(0.045,0.59,0.96) : vec3(1.23,0.33,0.022);
+      const hot = straight ? vec3(0.86,2.07,2.31) : vec3(2.84,1.93,0.54);
+      mat.colorNode = vec3(0.009,0.014,0.021).add(TSL.mix(base,hot,pulse).mul(mask.r)).add(base.mul(mask.g));
+      disp.push(mat,tex); return mat;
+    };
+    const amber = panelMaterial(false);
+    const boards: THREE.Matrix4[][] = [[], [], []], backs: THREE.Matrix4[] = [], posts: THREE.Matrix4[] = [];
+    for (const { path, idx, x, y, z, yaw, turn, side } of turnGuides(td, clear)) {
+      const s = td.paths[path].samples[idx];
+      const sn = Math.sin(yaw), cs = Math.cos(yaw);
+      boards[turn === 0 ? 2 : turn > 0 ? 1 : 0].push(mtx(x,y,z,yaw));
+      backs.push(mtx(x-sn*0.28,y,z-cs*0.28,yaw,GUIDE_WIDTH+0.34,3.9,0.49));
+      for (const off of [-5.4,5.4]) {
+        const px = x+cs*off-sn*0.43, pz = z-sn*off-cs*0.43;
+        const base = s.lake ? (s.lakeY ?? s.y) - 0.93 : postBaseY(s, side, px, pz);
+        const h = y+0.89-base;
+        posts.push(mtx(px,base+h/2,pz,yaw,1.33,h,1.33));
+        backs.push(mtx(px,y-2.08,pz,yaw,0.76,0.96,0.88));
+        if (s.lake) backs.push(mtx(px,base+0.95,pz,yaw,3.51,1.58,3.24));
       }
-      // Subtle weathered scuffs
-      for (let i = 0; i < 140; i++) { c.fillStyle = `rgba(20,16,12,${0.12 * h2(i, 7)})`; c.fillRect(h2(i, 8) * 512, h2(i, 9) * 128, 3 + h2(i, 10) * 10, 2); }
-      c.strokeStyle = '#ffcc1a'; c.lineWidth = 8; c.strokeRect(4, 4, 504, 120);
-    });
-    const mat = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: '#ffffff', emissiveIntensity: 0.55, roughness: 0.48, side: THREE.DoubleSide });
-    disp.push(mat, tex);
-    const boards: THREE.Matrix4[] = [], backs: THREE.Matrix4[] = [], posts: THREE.Matrix4[] = [];
-    let lastI = -100;
-    for (let i = 0; i < N; i += 4) {
-      const s = S[i]; if (Math.abs(s.curv) < 1 / 160 || i - lastI < 22 || nearStart(i)) continue;
-      const side = s.curv > 0 ? -1 : 1;
-      if (!sideOK(s, side)) continue;
-      const off = s.hw + 5; const x = s.x + s.rx * side * off, z = s.z + s.rz * side * off;
-      if (!clear(x, z, 3.5, 0.3)) continue;
-      lastI = i;
-      const top = s.y - side * s.hw * s.bank + 4.6;
-      boards.push(new THREE.Matrix4().compose(new THREE.Vector3(x, top, z), faceOncoming(s), new THREE.Vector3(s.curv > 0 ? -7.2 : 7.2, 1.8, 1)));
-      backs.push(new THREE.Matrix4().compose(new THREE.Vector3(x + s.tx * 0.12, top, z + s.tz * 0.12), faceOncoming(s), new THREE.Vector3(7.4, 1.95, 0.16)));
-      const yaw = yawOf(s);
-      for (const o of [-2.6, 2.6]) {
-        const px = x + Math.cos(yaw) * o, pz = z - Math.sin(yaw) * o, gy = postBaseY(s, side, px, pz), hgt = Math.max(2, top - gy);
-        posts.push(mtx(px, gy + hgt / 2, pz, yaw, 1, hgt, 1));
-      }
-      if (floatWorld) backs.push(mtx(x - s.rx * side * 2.6, s.y - side * s.hw * s.bank - 0.85, z - s.rz * side * 2.6, yaw, 5.8, 0.45, 5.8));
+      if (floatWorld && !s.lake) backs.push(mtx(x-s.rx*side*5.3,s.y-side*s.hw*s.bank-1.17,z-s.rz*side*5.3,yawOf(s),19.5,0.61,9.6));
     }
-    inst(new THREE.PlaneGeometry(1, 1), mat, boards, false);
+    const portal: THREE.Matrix4[] = [];
+    for (const path of td.paths) for (const { idx, offset, board } of galleryGuides(theme.id, path)) {
+      const s = path.samples[idx], yaw = Math.atan2(s.tx, s.tz);
+      for (const side of [-1, 1]) {
+        const lat = side * offset, x = s.x + s.rx * lat, z = s.z + s.rz * lat;
+        const y = s.y - lat * s.bank;
+        const front = (h: number, depth: number, width: number, height: number) =>
+          mtx(x-s.tx*depth, y+h, z-s.tz*depth, yaw, width, height, 0.36);
+        backs.push(front(5.25, 0.39, 1.23, 9.15));
+        portal.push(front(5.83, 0.601, 0.62, 5.14), front(2.36, 0.601, 0.68, 0.57));
+      }
+      if (!board) continue;
+      const { side, x, y, z, width } = board;
+      boards[side > 0 ? 0 : 1].push(mtx(x,y,z,board.yaw,width/GUIDE_WIDTH,0.66,1));
+      backs.push(mtx(x-0.25*Math.sin(board.yaw),y,z-0.25*Math.cos(board.yaw),board.yaw,width+0.3,2.66,0.43));
+    }
+    if (portal.length) {
+      const lights = inst(new THREE.BoxGeometry(1,1,1),cyanGlow,portal,false)!;
+      lights.name = 'portalDepth'; lights.receiveShadow = false;
+    }
+    for (const [side, matrices] of boards.entries()) {
+      if (!matrices.length) continue;
+      const panel = new THREE.PlaneGeometry(GUIDE_WIDTH,3.58);
+      if (side === 0) for (let i=0; i<4; i++) panel.attributes.uv.setX(i, 1-panel.attributes.uv.getX(i));
+      const lights = inst(panel, side === 2 ? panelMaterial(true) : amber, matrices, false);
+      if (lights) { lights.name = ['guideLeft','guideRight','guideAhead'][side]; lights.receiveShadow = false; }
+    }
     inst(new THREE.BoxGeometry(1, 1, 1), darkMetal, backs, false);
-    inst(new THREE.CylinderGeometry(0.14, 0.18, 1, 8), darkMetal, posts, false);
+    inst(new THREE.CylinderGeometry(0.18, 0.24, 1, 8), metal, posts, false);
   }
 
   // ---------- distance / sector marker boards (every ~500 m) ----------

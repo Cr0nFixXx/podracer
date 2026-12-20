@@ -15,7 +15,7 @@ export const STAT_LABELS: Record<StatKey, string> = {
 /** The first eight styles are variants of the round turbine builder (podParts.ts); the Session 20 pods have builders of their own
  *  (podEngines.ts): `rotor` open propfan in a guard hoop · `hoop` slim core in a ring wing · `slab` flat plate · `cage` open truss. */
 export type EngineStyle = 'turbine' | 'long' | 'split' | 'heavy' | 'needle' | 'quad' | 'ring' | 'blade' | 'rotor' | 'hoop' | 'slab' | 'cage' | 'sunburst' | 'talon'
-  | 'compressor' | 'scythe' | 'stack';
+  | 'compressor' | 'scythe' | 'stack' | 'cryofan' | 'triad' | 'gyre';
 
 export interface PodDef {
   id: string;
@@ -63,6 +63,9 @@ export const PILOTS: PilotDef[] = [
   { id: 'sen', name: 'Sena Ryde', species: 'Mensch', head: 'aero', skin: '#ad7159', skill: 0.89, aggression: 0.51, color: '#ff7132' },
   { id: 'oru', name: 'Oru Nahl', species: 'Ithari', head: 'crest', skin: '#7ad6c2', skill: 0.94, aggression: 0.31, color: '#34ebbe' },
   { id: 'dag', name: 'Dagan Vosch', species: 'Brakkan', head: 'horn', skin: '#af8b6c', skill: 0.77, aggression: 0.88, color: '#ff6043' },
+  { id: 'iri', name: 'Iri Kaan', species: 'Synth', head: 'optic', skin: '#809bb2', skill: 0.87, aggression: 0.42, color: '#ff6b26' },
+  { id: 'zen', name: 'Zenn Vael', species: 'Veyr', head: 'veil', skin: '#9379ad', skill: 0.92, aggression: 0.68, color: '#bf8afb' },
+  { id: 'tal', name: 'Tala Ruun', species: 'Pelagi', head: 'crest', skin: '#61bfc8', skill: 0.89, aggression: 0.32, color: '#43dfb2' },
 ];
 
 export const PODS: PodDef[] = [
@@ -82,7 +85,7 @@ export const PODS: PodDef[] = [
     colors: ['#27a36d', '#e8d27a', '#5affb4'],
   },
   {
-    id: 'bomquad', name: 'Quadra Lumber', pilotId: 'bom', desc: 'Vier schlanke Triebwerke im Quadrat, gekoppelt über ein X aus Energieblitzen. Wild, aber schnell.',
+    id: 'bomquad', name: 'Quadra Lumber', pilotId: 'bom', desc: 'Vier frei schwebende Turbinen. Gekreuzte Energiebrücken halten den Verbund ohne starres Gerüst.',
     stats: { topSpeed: 0.85, accel: 0.55, turn: 0.4, traction: 0.4, airbrake: 0.45, cooling: 0.8, repair: 0.7 },
     colors: ['#c9b23a', '#5d4a2c', '#fff07a'],
   },
@@ -161,6 +164,21 @@ export const PODS: PodDef[] = [
     id: 'bastion', name: 'Bastion R-4', pilotId: 'dag', desc: 'Gepanzerte Doppelschächte aus einer Erzfähre. Hält lange Boosts und harte Kontakte aus.',
     stats: { topSpeed: 0.8, accel: 0.56, turn: 0.52, traction: 0.88, airbrake: 0.58, cooling: 0.86, repair: 0.83 },
     colors: ['#e4dfcb', '#b12424', '#ff6620'],
+  },
+  {
+    id: 'gpt01', name: 'GPT-01', pilotId: 'iri', desc: 'Zwei Kryoturbinen aus Ando Prime. Die Kupferkühler halten den Schub auch auf langen Geraden.',
+    stats: { topSpeed: 0.86, accel: 0.76, turn: 0.62, traction: 0.75, airbrake: 0.65, cooling: 0.92, repair: 0.48 },
+    colors: ['#ff580c', '#fff6e5', '#38ceff'],
+  },
+  {
+    id: 'silex', name: 'Silex V3', pilotId: 'zen', desc: 'Drei offene Induktionsschienen je Turbine. Enormer Topspeed, aber wenig Reserve beim Bremsen.',
+    stats: { topSpeed: 0.96, accel: 0.81, turn: 0.57, traction: 0.6, airbrake: 0.47, cooling: 0.63, repair: 0.53 },
+    colors: ['#6823ac', '#ebc77d', '#deff52'],
+  },
+  {
+    id: 'nautil', name: 'Nautil IX', pilotId: 'tal', desc: 'Offene Kolbenbänke, Kupferleitungen und tiefe Leitkiele. Ein wendiger Küstenrenner mit kräftigen Luftbremsen.',
+    stats: { topSpeed: 0.68, accel: 0.84, turn: 0.82, traction: 0.94, airbrake: 0.96, cooling: 0.49, repair: 0.54 },
+    colors: ['#008b83', '#ffdf94', '#ff505d'],
   },
 ];
 
@@ -295,6 +313,33 @@ export interface TrackDef {
   /** jump ramps: where (0 … 1 of the lap; the builder takes the straightest stretch near it), length and height of the ramp (m),
    *  length of the gap behind it (m, 0 = none). 2026-11-25: 2–2.6 m high instead of 4–6 m – see `rampProfile` (trackBuilder.ts). */
   ramps: { at: number; len: number; h: number; gap: number }[];
+  /** Abwürfe (2026-12-12): the road climbs gently by `h` metres (12–18) over `rise` metres (default 260), ends at an edge and goes
+   *  on `h` metres lower – the pod flies off the edge and comes down about 130 m behind it. `at` = where the edge is (0 … 1 of the
+   *  lap; the builder takes the straightest stretch near it, as for a ramp). */
+  drops?: { at: number; h: number; rise?: number }[];
+  /** the cave of THIS track's main road (default: the one of its world, `CAVES` in trackBuilder.ts): length in samples of 2 m,
+   *  depth below the profile (m), number of chambers (from 5 on the cave gets two branch tubes); `at` = lap fraction near which the
+   *  builder looks first (2026-12-12) */
+  cave?: { len: number; depth: number; chambers: number; at?: number };
+  /** the standard tunnels of THIS track (default: the count of its world, each 260–550 m): `n` tunnels in all; the first ones are
+   *  as long as `long` says (metres each), the others 260–550 m (2026-12-12); `at` = for each long tunnel the lap fraction its
+   *  middle belongs at – the builder looks there first (within 2 % of the lap, then 6 %), without it on the straightest walled
+   *  stretch (2026-12-19) */
+  tunnels?: { n: number; long?: number[]; at?: number[] };
+  /** 2026-12-12 – lap ranges without the rolling gradients (the hills the builder adds to every road): the road keeps the
+   *  designer's height there. For a stretch between two places that are level anyway (a crossing and a ramp, 200 m apart): the
+   *  hills come back half way between them and leave a hollow of a few metres with a crest at its end – on the Methan-Derby a pod
+   *  took off there, at the fork of the Pumpstollen. */
+  level?: [number, number][];
+  /** 2026-12-12 – the surfaces of the two open flats of this track, the one of the longer flat first (ids of surfaces.ts; without the
+   *  entry those of the theme, `THEME_SURFACES[theme].open`). On the Malastare-100-Sprint the swamp lies in the hairpin, the longer
+   *  flat, and the methane lake behind the Weitsprung – the theme gives the longer flat to the lake. */
+  open?: [string, string];
+  /** 2026-12-19 – Aquilaris: ONE long sea tube of the main road where the designer wants it (the builder's own sea tubes are
+   *  300–900 m long and stand where the road is lowest): `at` = the lap fraction its middle belongs at (looked for within 2 % of
+   *  the lap, then 6 %), `len` = metres from portal to portal, `dome` = the roof height (m) of a glass dome in its middle – the
+   *  whole tube lies as deep as the dome needs. Left out with a warning where it does not fit. The two short tubes come as before. */
+  seaTube?: { at: number; len: number; dome?: number };
   shortcuts: number[]; // control point index hints
   /** Nebenstrecken: long alternative routes drawn by the designer (2026-12-05) */
   alts?: AltDef[];
@@ -423,7 +468,7 @@ export const TRACKS: TrackDef[] = [
   {
     // 2026-12-05 – rebuilt as a trefoil: three lobes, three crossings on two levels round the middle (see `docs/verlauf/2026-12-05-nextgen-grafik-oovo.md`)
     id: 'oovo', name: 'Oovo-IV-Gefängnis', planet: 'Oovo IV', theme: 'oovo', type: 'circuit', difficulty: 4, setPieces: { gate: [0.38, 0.72] },
-    desc: 'Hochsicherheits-Gefängnismond: drei Schleifen, die sich auf zwei Ebenen kreuzen, zwei Schwerelosigkeitsröhren, eine Erzkaverne – und zwei lange Nebenstrecken: die Kraterquerung auf Stelzen und der Alte Stollen durch den Fels.',
+    desc: 'Durch Block 07 des Hochsicherheitsgefängnisses, unter den Kontrollbrücken hindurch und über den Zellenhof. Zwei Schwerelosigkeitsröhren, Erzkaverne und zwei Nebenstrecken: Kraterquerung und Alter Stollen.',
     pts: [[10,0,0,36],[14.6,0.1,0,30],[18,1.9,-3,26],[19.3,5.6,-8,24],[17.8,10.3,-14,24],[15.9,15.6,2,24],[12.1,20.2,18,24],[8.6,22.6,14,24],[4.6,23.2,10,26],[1.2,21.6,6,26],[-0.4,18.2,2,26],[0.4,14.6,-4,24],[3.2,11.9,-10,24],[6.3,10.1,-14,24],[12,9,2,24],[17.7,10.1,18,24],[21.4,11.4,12,24],[23.4,12.8,8,24],[23.2,14.4,6,24],[21.2,14.5,4,24],[19,14.4,2,24],[17.4,16,0,24],[19,17.6,-2,24],[22,17.6,-4,24],[23.9,19.5,-6,26],[22,21.4,-8,26],[17,22.2,-10,26],[13.9,21.4,-12,24],[11.9,20.1,-14,24],[8.1,15.7,2,24],[6.2,10.3,18,24],[6.4,5.2,10,26],[6.3,2.2,4,28],[7.6,0.25,0,34]],
     canyons: [[0.05,0.118],[0.45,0.51],[0.83,0.885]],
     ramps: [{ at: 0.3, len: 36, h: 2.6, gap: 44 }, { at: 0.93, len: 36, h: 2.6, gap: 44 }],
@@ -436,47 +481,84 @@ export const TRACKS: TrackDef[] = [
     ],
   },
   {
-    // 2026-12-11 – redrawn as a pointed arch with a crossbar (it was a zigzag with one loop, 8.9 km, no Nebenstrecke): start west on
-    // the bar on the canyon floor, a tunnel under the left flank, the heart of the arch (the mirror lake on its two longest segments,
-    // jump 1), a tunnel under the right flank, a right-hand loop of 250° that climbs onto the right flank and over the bar, up the
-    // flank round a bay, the summit hairpin in a notch, down the left flank round a second bay (jump 2 on a level terrace in its
-    // middle), over the bar, the crystal cave and the finish at the left foot. Nebenstrecken: the side canyon ('gorge') is the chord
-    // of the right bay, the gallery ('mine') the chord of the left one – a bay with a sagitta of 0.36 (right) / 0.35 (left) of its
-    // chord. No shortcut. Rotor and gate stand in the loop, before the first fork.
-    id: 'crystal', name: 'Kristallschlucht-Sprint', planet: 'Kristallschluchten', theme: 'crystal', type: 'sprint', difficulty: 5, setPieces: { arch: [0.045], rotor: [0.275], gate: [0.41] },
-    desc: 'Ein Spitzbogen aus Kristall: durch das Herz des Bogens, in weiter Schleife hinauf auf die Flanke, über den Gipfel und wieder hinab – zweimal über die eigene Bahn.',
-    pts: [[-5.85,-8.1,-9.2,34],[-4.14,-8.1,-9.2,32],[-2.16,-8.1,-19.7,28],[-0.18,-8.1,-29.3,26],[2.95,-8.1,-14.1,26],[5.19,-8.1,-21.2,26],[7.43,-8.1,-16.1,26],[9.68,-8.1,-16.2,26],[11.92,-8.1,-10.7,26],[14.17,-8.1,-10.4,26],[16.41,-8.1,-15.5,26],[18.65,-8.1,-14.8,26],[20.71,-8.1,-6.7,26],[22.77,-8.1,-6.6,26],[24.45,-7.56,-12.4,26],[25.5,-6.14,-14,26],[25.52,-4.37,-10.4,26],[24.5,-2.92,-5.1,26],[22.84,-2.34,-3,26],[21.14,-2.84,-5.3,26],[20.06,-4.24,-8.4,26],[19.36,-6.17,9.1,26],[18.65,-8.1,21.2,26],[18.16,-9.45,23,26],[17.67,-10.8,27.1,26],[17.18,-12.15,33.1,26],[18.44,-13.46,36.2,26],[19.29,-15.07,37.6,26],[19.66,-16.85,42.1,26],[19.53,-18.66,51,26],[18.91,-20.37,60.7,26],[17.85,-21.84,65.7,26],[16.42,-22.97,63.1,26],[14.73,-23.65,55.7,26],[12.93,-23.85,49.6,26],[12.5,-25.03,48.7,26],[12.07,-26.21,51.3,26],[11.57,-26.86,51.9,26],[10.8,-27.1,52.6,26],[10.03,-26.86,53,26],[9.53,-26.21,52.6,26],[9.1,-25.03,47.5,26],[8.67,-23.85,41.2,26],[6.89,-23.62,31.7,26],[5.23,-22.92,25.9,26],[3.82,-21.8,26.6,26],[2.77,-20.33,35.1,26],[2.15,-18.64,40.8,26],[2.02,-16.84,40.6,26],[2.37,-15.08,41.3,26],[3.19,-13.47,36.2,26],[4.42,-12.15,36.8,26],[3.93,-10.8,38.7,26],[3.44,-9.45,23.6,26],[2.95,-8.1,19.2,26],[2.36,-6.48,18.2,26],[1.77,-4.86,24.7,26],[1.18,-3.24,12.2,26],[0.59,-1.62,3.3,26],[0,-0,5.5,26],[-0.5,1.35,4.1,30]],
-    canyons: [[0.02, 0.07], [0.26, 0.31], [0.63, 0.68], [0.925, 0.975]],
-    ramps: [{ at: 0.2137, len: 36, h: 2.6, gap: 44 }, { at: 0.795, len: 36, h: 2.6, gap: 44 }],
+    // 2026-12-19 – redrawn (user: the pointed arch was "zu einfach, zu symmetrisch" – two long straights, 3.6 km almost without
+    // steering): a chain of canyons, downhill from the grid (60 m) to the finish (8 m), and no figure in it. From the grid in the
+    // north-east west into hairpin 1 (a tunnel), the chicane of leg 2, hairpin 2 (486 m south – the fork of the Kehrenklamm 290 m behind the corner: a rival sent
+    // onto it cut a corner 210 m before the fork and scraped the inside wall),
+    // leg 3 west across the crystal field, an S, and 692 m north-west into the swan neck: a loop to the left with a dent in its west side
+    // (the Kehrtunnel – `tunnels.at`). South-east out of it and down the east side of the sack (jump 1, the viaduct over the way home),
+    // its bottom (the fork of the Schluchtbahn), its west side (a viaduct again) and the north run; 606 m north-west with the Abwurf of
+    // 14 m, a corner, and south over the viaduct into the spiral: a true circle of 316 m radius, 258 degrees, 30 m down – 1.28 km of
+    // cave in five chambers with two branch tubes (a tube needs a bend of even curvature: on the first, uneven polygon one of them had a
+    // kink) – out west under the own viaduct. The west bulge (the mirror lake on its longest segment), 633 m east with the Weitsprung
+    // (114 m), and the way home in a zigzag: under the west side of the sack, through the gorge inside it (the rotor), under its east
+    // side, the last jump. Three crossings, all three tunnels through the rock (the builder's rule for this track).
+    // Nebenstrecken: the Kehrenklamm ('gorge': from hairpin 2 an S through the cleft between leg 2 and leg 3 into the swan-neck straight,
+    // 1.3 km for 1.7 km), the Kristallstollen ('mine': a C and an S through the inside of the swan-neck loop, 1.8 km for 2.0 km – it
+    // passes the Kehrtunnel) and the Schluchtbahn ('deck': from the bottom of the sack north over the way home, 30 m over the west side,
+    // through the gap between the north run and the spiral, beside the Abwurf straight and with a hook of 124 m radius into the south
+    // straight (rivals at 125 m/s ran into the rail of a hook of 77 m) – 2.2 km for 2.7 km; it passes the Abwurf). Mouths: the first and the last inner point of a Nebenstrecke lie 130 m along
+    // the main road and 85 m beside it (the builder leaves the road over 60 m to 45 m beside it – a point nearer makes an S of R 29 m),
+    // and both mouths lie on straight, unbanked road (beside a banked bend the route climbs up to 5 m to the road's edge).
+    // Straights: a line of four collinear points has only its middle part exactly straight – a jump takes the straightest 230 m within
+    // 16 % of the lap around its `at`, so `at` names the place the builder finds. `level`: from behind hairpin 1 to the finish – the
+    // storeys of the sack, the spiral and the way home lie over each other, every one keeps its height; the cave dips 3 m only.
+    // All segments but the crossing spans are under 330 m (no meander of the builder); the two longest free ones are the west bulge
+    // (306 m: the mirror lake) and leg 3 (261 m: the crystal field).
+    id: 'crystal', name: 'Kristallschlucht-Sprint', planet: 'Kristallschluchten', theme: 'crystal', type: 'sprint', difficulty: 5, setPieces: { arch: [0.045], gate: [0.425], rotor: [0.915] },
+    desc: 'Eine Schluchtenkette bergab: zwei Kehren, der Schwanenhals mit dem Kehrtunnel, der tiefe Sack, der Abwurf vor der Wendel – eine Höhle, die sich einmal um sich selbst dreht und unter dem eigenen Viadukt hinausführt –, Weitsprung hinter dem Spiegelsee und die Heimfahrt im Zickzack zweimal unter dem Sack hindurch; dazu Kehrenklamm, Kristallstollen und Schluchtbahn als Nebenstrecken.',
+    pts: [[20.19,0.13,50,34],[18.71,0.13,50,32],[17.23,0,50,28],[15.76,0.65,49.2,26],[15.32,2.13,48.3,26],[16.54,3.04,47.5,26],[17.76,2.44,47.5,26],[18.97,3.04,47.1,26],[20.28,3.31,46.7,26],[20.28,4.55,46.4,26],[20.28,5.8,46.1,26],[20.28,7.05,45.8,26],[19.67,8.18,45.4,26],[17.76,8.79,45,26],[16.1,9.05,44.6,26],[15.06,8.18,44.2,26],[14.88,6.87,43.9,26],[14.62,5.74,43.7,26],[13.93,4.79,43.3,26],[12.97,3.86,43.1,26],[12.01,2.94,42.9,26],[11.06,2.01,42.7,26],[10.1,1.09,42.5,26],[8.71,0.43,42.5,26],[7.32,1.04,42.1,26],[6.45,2.17,41.7,26],[7.23,3.39,41.4,26],[6.79,4.61,41.2,26],[7.84,5.66,40.8,26],[9.75,6.26,40.4,26],[11.14,6.61,40,26],[12.32,7.57,39.6,26],[13.49,8.53,39.2,26],[14.06,9.48,39.2,26],[13.91,10.92,39.2,26],[13.75,12.35,39.2,26],[13.41,13.57,38.8,26],[13.14,14.79,38.3,26],[12.88,15.92,37.9,26],[12.19,16.96,37.5,26],[10.8,16.96,37.5,26],[9.4,16.96,37.5,26],[8.62,16.18,37.5,26],[8.71,14.96,37.9,26],[8.97,13.31,37.9,26],[9.67,11.57,38.3,26],[9.58,10.01,38.3,26],[9.23,8.53,38.3,26],[8.27,7.39,38.3,26],[7.03,6.47,38.3,26],[5.78,5.54,38.3,26],[4.53,4.61,38.3,26],[3.31,4.52,38.3,26],[2.79,5.57,37.9,26],[2.79,7.02,37.6,26],[2.79,8.47,37.4,26],[2.79,9.92,37.1,26],[3.09,11.37,35.8,26],[3.97,12.58,33.3,26],[5.4,13.05,30,26],[6.83,12.58,26.2,26],[7.72,11.37,22.5,26],[7.72,9.86,18.8,26],[6.83,8.64,15,26],[5.15,8.19,10,26],[1.57,9.48,4.6,26],[0.36,10.7,4.3,26],[0.18,13.05,4.2,26],[1.14,14.36,4.2,26],[2.44,15.05,4.2,26],[3.66,15.05,4.2,26],[4.88,15.05,4.2,26],[6.1,15.05,4.2,26],[7.32,15.05,4.2,26],[8.27,14.44,4.6,26],[10.1,13.57,4.6,26],[11.32,14.44,5,26],[12.28,13.75,5,26],[14.45,14.36,5.4,26],[15.84,14.88,5.8,26],[17.32,14.31,6.2,26],[18.8,13.75,6.7,26],[20.19,13.75,6.7,26],[21.32,13.83,6.7,26]],
+    canyons: [[0.02, 0.06], [0.158, 0.186], [0.898, 0.925]],
+    ramps: [{ at: 0.39, len: 36, h: 3, gap: 70 }, { at: 0.849, len: 56, h: 6, gap: 114 }, { at: 0.962, len: 36, h: 3, gap: 75 }],
+    drops: [{ at: 0.562, h: 14, rise: 250 }],
+    level: [[0.085, 0.985]],
+    cave: { len: 640, depth: 3, chambers: 5, at: 0.72 },
+    tunnels: { n: 3, long: [520], at: [0.31] },
     shortcuts: [],
-    obstacles: [[0.165, 0.19, 5], [0.33, 0.375, 6], [0.53, 0.58, 5], [0.74, 0.775, 4]],
+    obstacles: [[0.066, 0.08, 3], [0.13, 0.148, 5], [0.34, 0.354, 3], [0.5, 0.522, 4]],
     arches: 8,
     alts: [
-      { kind: 'gorge', hw: 13, pts: [[17.989,-9.921,0],[17.19,-10.45,32.5],[16.37,-11.3,34.5],[15.64,-12.24,37],[14.98,-13.22,39],[14.39,-14.25,41.5],[13.86,-15.31,43.5],[13.39,-16.4,46],[12.98,-17.51,48],[12.64,-18.65,50],[12.36,-19.8,52.5],[12.16,-20.97,54.5],[12.05,-22.15,57],[12.03,-23.34,59],[12.13,-24.52,61.5],[12.378,-25.396,0]] },
-      { kind: 'mine', hw: 13, pts: [[9.295,-25.624,0],[9.56,-24.74,66],[9.52,-23.53,63],[8.72,-22.57,59],[8.29,-21.43,55],[8.52,-20.2,51],[8.83,-18.99,47.5],[8.64,-17.77,44],[7.82,-16.84,41.5],[6.86,-16.03,39.5],[6.15,-15.02,38],[5.95,-13.79,36.5],[5.86,-12.54,35],[5.3,-11.44,33.5],[4.42,-10.55,31],[3.643,-10.01,0]] },
+      { kind: 'gorge', hw: 13, pts: [[20.279,5.551,0],[19.626,6.569,55],[18.8,7.004,53.8],[17.843,6.873,52.3],[17.19,6.046,50.8],[16.973,5.046,49.5],[16.277,4.133,48.8],[15.32,3.915,49.2],[14.38,4.176,50.3],[12.971,3.863,0]] },
+      { kind: 'mine', hw: 13, pts: [[11.057,2.01,0],[9.883,1.783,51],[8.882,1.914,50.7],[8.186,2.61,50.4],[8.099,3.654,50.1],[8.534,4.611,49.8],[9.491,5.089,49.5],[10.448,4.785,49.2],[11.144,4.089,48.9],[11.927,3.915,48.6],[12.449,4.524,48.3],[12.319,5.524,48],[11.997,6.386,47.8],[12.436,7.665,0]] },
+      { kind: 'deck', hw: 13, pts: [[10.97,16.965,0],[9.97,16.312,48.5],[9.578,15.486,54],[9.752,14.529,60],[10.013,13.572,66.5],[9.883,12.702,72.5],[9.23,12.093,77],[8.708,11.31,77],[8.708,10.353,74],[8.621,9.396,70],[8.099,8.613,65.5],[7.316,7.917,61.5],[6.489,7.134,57],[5.62,6.351,52.5],[4.706,5.594,48.8],[4.184,5.438,47.6],[3.705,5.568,46.7],[3.34,5.942,46],[2.792,6.786,0]] },
     ],
   },
   {
-    // 2026-12-11 – redrawn as a square spiral, the pipe run of a refinery (it was a zigzag of 14 points with one shortcut, no
-    // Nebenstrecke): start in the north-west, east along the top (jump 1), then five right-hand corners of 90° inwards – south (a canyon,
-    // the swamp on the lower half of the east side), west (the viaduct over the way out), north (a canyon, the rotor), east across the
-    // methane lake in the heart (the longest segment of the track) – and straight out to the south: jump 2, down into a trench, under the
-    // own road (the only crossing), jump 3 behind the tunnel, the finish. Every corner is an arc of two chords of 179 m: a chord under
-    // 135 m would count as a crossing span and keep the lake off the neighbouring straight. Nebenstrecken: the gantry ('deck') is the chord
-    // of the first corner – it climbs over the second leg and joins it from outside; the gallery ('mine') is the chord of the third corner.
-    // No shortcut. The gate stands behind the grid, the rotor behind the gallery's merge.
-    id: 'malastare', name: 'Malastare-100-Sprint', planet: 'Malastare', theme: 'malastare', type: 'sprint', difficulty: 4, setPieces: { gate: [0.035], rotor: [0.647] },
-    desc: 'Die Rohrtrasse einer Raffinerie als eckige Spirale: fünf rechte Winkel nach innen, über den Methansee im Herzen und unter der eigenen Bahn hindurch ins Ziel – die Hochbahn schneidet die erste Ecke, der Stollen die dritte.',
-    pts: [[0,0,20.6,34],[2.25,0,20,26],[4.32,0,28.1,26],[5.4,0,20.5,26],[6.48,0,20.6,26],[7.65,0,20.6,26],[9.9,0,29,26],[11.7,0,30.4,26],[13.05,0,33.9,26],[14.4,0,37.7,26],[16.2,0,39.3,26],[18,0,34.4,26],[19.8,0,24.2,26],[21.07,0.53,16.1,26],[21.6,1.8,10.2,26],[21.6,4.05,7.5,26],[21.6,6.3,9.6,26],[21.6,7.65,9.5,26],[21.6,8.55,8,26],[21.6,9.45,5.6,26],[21.6,11.25,-0.3,26],[21.6,13.5,-3.4,26],[21.6,18,19.6,26],[21.6,19.8,25.2,26],[21.07,21.07,25.5,26],[19.8,21.6,21.7,26],[18.45,21.6,11.3,26],[17.1,21.6,10.6,26],[15.75,21.6,9.8,26],[14.85,21.6,16.1,26],[13.95,21.6,24.4,26],[13.05,21.6,26.2,26],[11.7,21.6,26.7,26],[9.9,21.6,21.6,26],[8.55,21.6,13.9,26],[7.2,21.6,4.9,26],[5.93,21.07,-2.7,26],[5.4,19.8,-7.1,26],[5.4,17.55,-8.5,26],[5.4,15.3,-7.8,26],[5.4,13.95,-9.8,26],[5.4,13.05,-12.4,26],[5.4,12.15,-15.8,26],[5.4,10.8,-20.7,26],[5.4,9.45,-23.7,26],[5.4,8.1,-23.1,26],[5.93,6.83,-19,26],[7.2,6.3,-12.5,26],[8.37,6.3,-1.9,26],[14.13,6.3,2.5,26],[15.3,6.3,-0.7,26],[16.57,6.83,2,26],[17.1,8.1,4.5,26],[17.1,9.18,-9.1,26],[17.1,10.35,-9.4,26],[17.1,11.52,-9.5,26],[17.1,12.78,0.8,26],[17.1,15.3,-17.6,26],[17.1,18.45,-30.1,26],[17.1,21.6,-21.1,26],[17.1,22.95,-21.1,26],[17.1,23.62,-21.1,26],[17.1,24.3,-21.1,26],[17.1,24.98,-23.8,26],[17.1,25.65,-34,26],[17.1,26.46,-38.6,26],[17.1,27.27,-36.4,26],[17.1,28.08,-23.6,26],[17.1,28.89,-21.1,26],[17.1,29.7,-21.1,34]],
-    canyons: [[0.224, 0.262], [0.557, 0.6], [0.866, 0.915]],
-    ramps: [{ at: 0.0585, len: 36, h: 2.6, gap: 44 }, { at: 0.814, len: 36, h: 2.6, gap: 44 }, { at: 0.9424, len: 30, h: 2.3, gap: 0 }],
+    // 2026-12-12 – redrawn again (user: the square spiral was "zu einfach" – almost only straights and right angles): a braid of three
+    // lanes that wind round each other, no figure in it. Lane 1 runs east in waves from the grid in the west: jump 1 on the opening
+    // straight, the viaduct A (lane 2 passes it in a tunnel), a long tunnel in the canyon, down into a tunnel under lane 2 (B), up on to
+    // the viaducts round the east loop (C and D – lane 3 passes below). Lane 2 comes back west: over B, the Weitsprung (114 m – its far
+    // side is a cliff) out on to the methane lake, a right angle south, the tunnel under A, the west bulge with the second long tunnel,
+    // the hairpin through the swamp in the south-west. Lane 3 goes east again along the south: the Abwurf of 14 m behind the hairpin,
+    // jump 3, a corner of 66° and the S through the east loop, under two of its own lanes, to the finish in the north-east. Four
+    // crossings: two viaducts over an open road, two over a tunnel. Nebenstrecken: the Raffineriebrücke ('deck', a gantry across the
+    // east loop, over the S of lane 3 – that is why the S runs below: the sketch had it on top), the Förderstollen ('mine', a snake of
+    // long waves through the middle of the braid, between lane 1 and lane 3: the longest Nebenstrecke of the game; a smooth one gains
+    // 7 s; it goes on straight behind its fork – a rival comes in at 155 m/s) and the Sumpfklamm ('gorge', drawn by hand: out of the
+    // straight before the hairpin, down the inside of it and in from the north-west, 36 m lower – the Abwurf stays on the main road).
+    // That straight is 420 m in four control points: with 348 m in three the spline swung right behind the corner, the road banked up
+    // on the side the gorge leaves on, and a rival took off there and flew 170 m. `level`: the east loop rides on viaducts, without
+    // the hills of the builder, and the S of lane 3 is a level trench below them. `open`: the hairpin is the longer flat and gets the
+    // swamp, the methane lake lies behind the Weitsprung. Straights for the jumps and the Abwurf are three to five control points in
+    // one line; the first canyon is the wall the long tunnel looks for (680 m; a second long one finds no place: it may not end right before a fork). The rotor stands in the right angle behind the lake: in the
+    // west bulge it cost the main road 2 s, and the Förderstollen gained 7 s.
+    id: 'malastare', name: 'Malastare-100-Sprint', planet: 'Malastare', theme: 'malastare', type: 'sprint', difficulty: 4, setPieces: { gate: [0.068], rotor: [0.509], bridge: [0.955] },
+    desc: 'Ein Geflecht aus drei Bahnen zwischen Raffinerie und Sumpf: Viadukt, Tunnel unter der eigenen Bahn, die Ostschleife auf Stelzen, Weitsprung auf den Methansee hinaus, Abwurf hinter der Sumpf-Haarnadel und das S unter zwei eigenen Spuren hindurch ins Ziel – dazu Raffineriebrücke, Förderstollen und Sumpfklamm als Nebenstrecken.',
+    pts: [[0,3.81,16,34],[1.6,4.34,16,26],[3.21,4.88,16,26],[4.81,5.42,16,26],[6.41,5.95,16,26],[7.84,7.62,20,26],[10.17,9.32,14,26],[12.92,9.53,8,26],[15.25,8.05,2,26],[16.94,5.93,-8,26],[19.06,4.24,-4,26],[20.43,3.92,3,26],[21.81,3.6,10,26],[24.57,4.45,12,26],[26.26,6.57,12,26],[26.4,8.6,12,26],[25.77,9.48,12,26],[25.13,10.37,12,26],[24.5,11.25,12,26],[21.6,10.38,12,26],[19.48,8.68,14,26],[18,6.57,18,26],[15.88,5.08,14,26],[14.53,5.13,12.9,26],[13.19,5.19,11.8,26],[11.84,5.24,10.7,26],[8.6,5.36,8,26],[8.75,6.85,0,26],[7.84,9.53,-6,26],[5.93,11.22,-2,26],[4.76,11.86,0,26],[3.6,12.5,2,26],[2.33,14.83,6,26],[2.67,15.85,7.3,26],[3.02,16.87,8.7,26],[3.36,17.89,10,26],[5.4,18.6,12,26],[8.47,17.58,12,26],[9.74,16.79,9,26],[11.01,15.99,6,26],[12.28,15.2,3,26],[13.55,14.4,0,26],[15.04,14.09,-1,26],[16.52,13.77,-2,26],[17.8,14.04,-2,26],[19.09,14.32,-2,26],[20.37,14.59,-2,26],[21.6,12.92,-6,26],[22.45,10.54,-10,26],[21.39,8.68,-10,26],[21.81,6.78,-10,26],[23.3,5.82,-10,26],[23.61,4.13,-10,26],[24.36,1.69,-6,26],[25.63,0.84,-4,26],[26.9,0,-2,26],[29.86,0.21,0,26]],
+    canyons: [[0.1, 0.175], [0.268, 0.318]],
+    ramps: [{ at: 0.035, len: 36, h: 3, gap: 70 }, { at: 0.47, len: 56, h: 6, gap: 114 }, { at: 0.8, len: 36, h: 3, gap: 70 }],
+    drops: [{ at: 0.7, h: 14 }],
+    level: [[0.2, 0.44], [0.838, 0.935]],
+    tunnels: { n: 4, long: [800] },
+    open: ['swamp', 'methane'],
     shortcuts: [],
-    obstacles: [[0.075, 0.1, 6], [0.3, 0.325, 6], [0.84, 0.862, 5]],
-    arches: 7,
+    obstacles: [[0.548, 0.568, 5], [0.955, 0.98, 5]],
     hazards: [[0.08, 0.95, 12]],
+    arches: 6,
     alts: [
-      { kind: 'deck', hw: 13, pts: [[11.996,0,0],[12.78,0.49,24.5],[13.94,0.89,25],[15.08,1.37,26.5],[16.08,2.08,28.5],[16.88,3,30],[17.6,4,30.5],[18.41,4.93,30.5],[19.4,5.65,42.5],[20.51,6.2,58.5],[21.15,6.53,62.5],[21.57,6.81,61],[21.89,7.13,55],[22.21,7.84,53.5],[22.1,9.05,38],[21.6,9.824,0]] },
-      { kind: 'mine', hw: 13, pts: [[14.98,21.6,0],[14.22,21.08,10],[13.24,20.48,8],[12.22,19.95,6],[11.12,19.59,3.5],[10,19.33,1],[8.88,19.06,-1],[7.83,18.61,-2.5],[7.04,17.78,-3],[6.68,16.7,-3],[6.57,15.55,-3],[6.53,14.4,-2.5],[6.39,13.26,-2.5],[5.95,12.2,-3],[5.4,11.447,0]] },
+      { kind: 'deck', hw: 13, pts: [[19.876,4.014,0],[20.74,4.34,6.5],[22,4.47,11],[23.23,4.75,18],[23.67,4.94,18],[24.33,5.37,19.5],[25.11,6.36,20],[25.52,7.55,18],[25.63,8.81,17],[25.581,9.743,0]] },
+      { kind: 'mine', hw: 13, pts: [[20.733,9.862,0],[19.81,9.8,16.5],[19.3,9.8,17.5],[18.78,9.77,16.5],[18.26,9.87,15.9],[17.85,10.21,15.5],[17.54,10.74,15.1],[17.17,11.19,14.6],[16.65,11.27,14.2],[16,11.03,13.8],[15.36,10.74,13.3],[14.85,10.71,12.9],[14.46,11.02,12.5],[14.07,11.6,12],[13.6,12.15,11.5],[13.09,12.38,11.1],[12.57,12.19,11],[12.05,11.71,11.1],[11.54,11.22,11.4],[11.04,11.01,11.7],[10.54,11.21,12.1],[10.03,11.7,12.5],[9.52,12.19,13],[9.02,12.41,13.5],[8.52,12.21,14],[8,11.72,14.7],[7.48,11.32,15.3],[6.96,11.43,16],[6.48,11.77,17.3],[5.99,11.89,16.5],[5.078,11.71,0]] },
+      { kind: 'gorge', hw: 13, pts: [[2.62,15.73,0],[3.375,16.22,30],[4.4,16.72,30.5],[5.6,16.62,26.5],[6.6,16.3,22],[8.2,15.5,14.5],[10,14.4,6.5],[11.7,13.55,-2],[13.2,13.7,-8.5],[14.32,14.21,0]] },
     ],
   },
   {
@@ -516,33 +598,44 @@ export const TRACKS: TrackDef[] = [
     ],
   },
   {
-    // 2026-12-11 – redrawn as a cross, four arms of a refinery (it was an oval of 22 points with one shortcut, no Nebenstrecke): the
-    // road runs round the outline of a plus sign – at the end of every arm it turns back in two corners of 90° (234 m of straight between
-    // them), in every notch between two arms it turns the other way. Start on the south arm heading north (a jump behind the grid), the
-    // methane lake on the south side of the east arm (the longest segment of the lap), the boom bridge at the east end, the north arm
-    // with the gate at its end and the second jump behind it, down a canyon to the swamp on the north side of the west arm, the rotor at
-    // the west end, back along the south arm. The road never crosses itself. Nebenstrecken: the side canyon ('gorge') is the chord of the
-    // north-east notch; the gantry ('deck') is the chord of the south-west notch – it climbs over the south arm and joins it from outside.
-    // No shortcut. Every arm end but the one with the grid carries one set piece; none of them stands beside a bypassed stretch.
-    id: 'methane', name: 'Methan-Derby', planet: 'Malastare', theme: 'malastare', type: 'circuit', difficulty: 3, setPieces: { bridge: [0.21], gate: [0.457], rotor: [0.711] },
-    desc: 'Ein Kreuz aus vier Raffinerie-Armen: Kehre an jedem Ende, rechter Winkel in jeder Kerbe – über den Methansee und durch den Sumpf; Seitenschlucht und Hochbahn schneiden je eine Kerbe ab.',
-    pts: [[2.7,12.6,-3,34],[2.7,10.8,-3.1,26],[2.7,9.18,-3,26],[2.7,8.1,-3,26],[2.7,7.02,0.5,26],[2.7,5.76,5.5,26],[2.7,4.5,8.9,26],[3.23,3.23,10.6,26],[4.5,2.7,11.1,26],[5.67,2.7,13.7,26],[12.78,2.7,-11.8,26],[13.95,2.7,-19.5,26],[15.22,2.17,-22.1,26],[15.75,0.9,-22.9,26],[15.75,-0.9,-22.3,26],[15.22,-2.17,-20.6,26],[13.95,-2.7,-19.1,26],[12.6,-2.7,-17.1,26],[11.25,-2.7,-16.1,26],[10.35,-2.7,-15.8,26],[9.27,-2.7,-15.7,26],[7.65,-2.7,-15.4,26],[6.03,-2.7,-13.8,26],[4.5,-2.7,-10.1,26],[3.23,-3.23,-5.9,26],[2.7,-4.5,0,26],[2.7,-6.12,9.2,26],[2.7,-7.74,18.3,26],[2.7,-9.36,25.6,26],[2.7,-10.35,28.7,26],[2.7,-11.25,30.4,26],[2.7,-12.15,31,26],[2.7,-13.14,30.7,26],[2.7,-13.95,29.7,26],[2.17,-15.22,25.8,26],[0.9,-15.75,21.5,26],[-0.9,-15.75,16.7,26],[-2.17,-15.22,14.4,26],[-2.7,-13.95,13.2,26],[-2.7,-12.87,12.1,26],[-2.7,-11.79,12,26],[-2.7,-10.71,12,26],[-2.7,-9.63,12.1,26],[-2.7,-8.19,7.6,26],[-2.7,-6.75,0.9,26],[-2.7,-5.49,-5.5,26],[-2.7,-4.5,-10.6,26],[-3.23,-3.23,-15.8,26],[-4.5,-2.7,-20,26],[-5.67,-2.7,-23,26],[-7.38,-2.7,-25.1,26],[-12.78,-2.7,-0.3,26],[-13.95,-2.7,3.6,26],[-15.22,-2.17,6.6,26],[-15.75,-0.9,7.7,26],[-15.75,0.9,7,26],[-15.22,2.17,5.7,26],[-13.95,2.7,4.7,26],[-12.6,2.7,4.7,26],[-11.25,2.7,5.5,26],[-10.35,2.7,6.6,26],[-9.27,2.7,8,26],[-7.65,2.7,10,26],[-6.03,2.7,10.5,26],[-4.5,2.7,8.9,26],[-3.23,3.23,5,26],[-2.7,4.5,-0.6,26],[-2.7,6.12,-8.3,26],[-2.7,7.74,-15.7,26],[-2.7,9.36,-21.3,26],[-2.7,10.35,-23.3,26],[-2.7,11.25,-24.1,26],[-2.7,12.15,-23.8,26],[-2.7,13.14,-22.4,26],[-2.7,13.95,-20.6,26],[-2.17,15.22,-16.6,26],[-0.9,15.75,-12.3,26],[0.9,15.75,-7.6,26],[2.17,15.22,-5.3,26],[2.7,13.95,-3.7,26]],
-    canyons: [[0.268, 0.3], [0.36, 0.392], [0.53, 0.575], [0.79, 0.82], [0.855, 0.885]],
-    ramps: [{ at: 0.027, len: 36, h: 2.6, gap: 44 }, { at: 0.507, len: 36, h: 2.6, gap: 44 }],
+    // 2026-12-12 – redrawn again (user: the cross was "zu einfach, zu symmetrisch"): a knot with no figure in it. From the grid in the
+    // south west along the bottom, a tight corner north, over two viaducts (the cross-drive and the west ear pass below), the north bow
+    // with the gas cavern (the first cave on Malastare: five chambers, one branch tube), the methane lake and behind it the Weitsprung
+    // (116 m – its far side is a cliff), round the east tip into the Kringel (a clockwise loop with a jump that comes back over its own
+    // entry), the cross-drive west (tunnel, under the last diagonal, the Abwurf of 13 m in a canyon, under the first viaduct), the west
+    // ear with a jump and the swamp, back east under the first road and down the diagonal over the cross-drive to the grid. Four
+    // crossings, each on another height. Nebenstrecken: the Pipeline-Trasse ('deck', a gantry past the south-west corner and over the
+    // cross-drive), the Nordklamm ('gorge', the chord of the north bow – cave, lake and Weitsprung stay on the main road) and the
+    // Pumpstollen ('mine', a wave through the inside of the west ear: the planner's curve pushed west until it was 1200 m long).
+    // The three are waves of R 53–105 m: the main road beside them is slow, a route flown flat out would gain 5 s and more. Straights
+    // for the jumps and the Abwurf are four to six control points in one line; corners 2, 16, 21 and 28 of the sketch are sharpened
+    // by hand (two helper points 140–180 m from the apex). Two stretches are level (`level`): the road between the two
+    // viaducts (the hills of the builder dug a hollow of 29 m between them, and the Pipeline-Trasse met the main road with a kink) and
+    // the west ear, which lies low (between the underpass, the jump and the fork of the Pumpstollen the hills left a hollow with a
+    // crest, and a pod took off at the fork).
+    id: 'methane', name: 'Methan-Derby', planet: 'Malastare', theme: 'malastare', type: 'circuit', difficulty: 4, setPieces: { gate: [0.52], rotor: [0.612], bridge: [0.848] },
+    desc: 'Verknotet zwischen Raffinerie und Sumpf: viermal über oder unter der eigenen Bahn, die Gasspeicher-Kaverne im Nordbogen, Weitsprung hinter dem Methansee, der Kringel mit Sprung, Abwurf auf der Querfahrt und der Sprung in den Westbogen – dazu Pipeline-Trasse, Nordklamm und Pumpstollen als Nebenstrecken.',
+    pts: [[12.7,14.29,0,34],[9.19,14.5,0,26],[6.74,14.55,4.5,26],[5.68,14.57,6.5,26],[4.3,14.6,9,26],[4.41,13.22,9.3,26],[4.67,9.92,10,26],[4.94,8.46,11.5,26],[5.21,6.99,13,26],[5.49,4.04,13,26],[7.78,1.69,4,26],[9.38,0.84,2,26],[10.98,0,0,26],[12.9,0.03,0,26],[14.82,0.06,0,26],[16.02,1.35,1,26],[17.23,2.65,2,26],[19.42,4.67,2,26],[20.4,5.59,2,26],[21.39,6.51,2,26],[22.37,7.43,2,26],[21.18,10.4,-6,26],[21.48,12.59,-6,26],[22.79,15.21,-2,26],[25.41,16.25,4,26],[26.66,15.23,6.4,26],[27.5,14.55,8,26],[27.32,13.33,8,26],[27.13,12.12,8,26],[26.95,10.9,8,26],[25.01,10.49,14,26],[22.66,10.89,17,26],[19.25,11.02,16,26],[17.37,9.64,9.2,26],[16.5,9,6,26],[15.59,9.58,2,26],[13.75,10.75,-6,26],[10.87,10.36,-6,26],[9.46,10.59,-6.5,26],[8.05,10.82,-7,26],[6.65,11.05,-7.5,26],[5.24,11.28,-8,26],[2.75,11.67,-16.5,26],[1.86,11.03,-16.5,26],[0.97,10.38,-16.5,26],[0.07,9.74,-16.5,26],[-0.82,9.09,-16.5,26],[-1.71,8.45,-16.5,26],[-1.4,5.47,-16.5,26],[0.45,5.08,-16.5,26],[1.5,4.86,-16.5,26],[2.58,4.86,-16.7,26],[3.93,4.86,-17,26],[7.2,4.99,-9,26],[9.3,6.96,8,26],[10.87,9.05,18,26],[12.97,12.06,18,26],[15.06,13.24,8,26],[15.98,14.68,2,26],[14.67,15.6,0,26]],
+    canyons: [[0.3, 0.335], [0.655, 0.7], [0.933, 0.958]],
+    ramps: [{ at: 0.335, len: 56, h: 6, gap: 116 }, { at: 0.48, len: 36, h: 3, gap: 70 }, { at: 0.742, len: 36, h: 3, gap: 70 }],
+    drops: [{ at: 0.657, h: 13, rise: 220 }],
+    level: [[0.03, 0.165], [0.699, 0.826]],
+    cave: { len: 650, depth: 10, chambers: 5, at: 0.225 },
+    tunnels: { n: 3 },
     shortcuts: [],
-    obstacles: [[0.275, 0.29, 6], [0.545, 0.56, 5], [0.795, 0.81, 6], [0.935, 0.948, 5]],
+    obstacles: [[0.395, 0.425, 4], [0.94, 0.962, 4]],
     arches: 6,
-    hazards: [[0.1, 0.95, 14]],
     alts: [
-      { kind: 'gorge', hw: 13, pts: [[11.879,-2.7,0],[11.09,-3.19,-7.5],[9.99,-3.64,-5.5],[9.1,-4.41,-3.5],[8.54,-5.47,-2],[7.84,-6.42,0],[6.79,-6.97,2],[5.66,-7.36,3.5],[4.77,-8.13,5.5],[4.39,-9.25,7.5],[4.02,-10.38,9],[3.24,-11.28,11],[2.7,-12.024,0]] },
-      { kind: 'deck', hw: 13, pts: [[-12.059,2.7,0],[-11.28,3.21,-5],[-10.12,3.56,-4],[-9.02,4.05,-2],[-8.09,4.82,0],[-7.29,5.72,2],[-6.47,6.6,3.5],[-5.49,7.31,3.5],[-4.41,7.84,14],[-3.3,8.33,29],[-2.83,8.61,29],[-2.36,9.07,29],[-2,10.2,20],[-2.21,11.38,4.5],[-2.7,12.155,0]] },
+      { kind: 'deck', hw: 13, pts: [[7.516,14.539,0],[6.75,14.02,5],[5.8,13.26,9],[5.64,12.68,12.9],[5.38,12.12,17.2],[5.31,11.48,20.7],[5.7,10.96,22],[6.12,10.48,21.7],[6.13,9.83,21],[6.12,9.22,20],[6.2,8.62,19],[5.71,7.51,17.5],[5.237,6.676,0]] },
+      { kind: 'gorge', hw: 13, pts: [[7.174,2.16,0],[8.09,2.14,15.5],[9.25,2.28,13.5],[10.06,2.34,12.5],[10.82,2.63,11.5],[11.53,3.05,10.4],[12.36,3.07,9],[13.2,3.09,7.8],[13.89,3.55,6.8],[14.58,4.02,5.4],[15.4,4.09,4.2],[16.23,4.19,3.2],[16.89,4.71,2.2],[17.53,5.24,0.9],[18.34,5.39,-0.4],[19.15,5.59,-1.4],[19.73,6.2,-2.4],[20.32,6.75,-3.6],[20.98,7.2,-5],[21.59,8.19,-6.5],[21.72,9.096,0]] },
+      { kind: 'mine', hw: 13, pts: [[1.533,10.791,0],[1.19,9.94,-20.6],[0.86,9.32,-20.6],[0.31,8.89,-20.6],[-0.34,8.5,-20.7],[-0.36,7.71,-20.7],[-0.02,7.1,-20.8],[-0.02,6.41,-20.8],[0.44,5.78,-20.8],[1.2,5.8,-20.9],[1.89,5.72,-20.9],[2.49,5.35,-20.9],[3.258,4.856,0]] },
     ],
   },
   {
     // 2026-12-05 – rebuilt: down from the orbital deck into the pit. The loop crosses its own road at (15, 7.4): the leg 4→5 runs
     // below (-13 m), the leg 12→13 above it (+17 m).
     id: 'executioner', name: 'Henker-Sprint', planet: 'Oovo IV', theme: 'oovo', type: 'sprint', difficulty: 5, setPieces: { gate: [0.2, 0.62], rotor: [0.9] },
-    desc: 'Vom Orbitaldeck hinab in die Grube: eine Schleife, die sich selbst überquert, zwei Schwerelos-Röhren, drei Abgrund-Sprünge – und zwei lange Nebenstrecken durch den Stollen und über die Hochbahn.',
+    desc: 'Vom Orbitaldeck durch den Gefangenentransfer von Block 12 hinab in die Grube. Zwei Schwerelosigkeitsröhren, drei Abgrundsprünge und zwei Nebenstrecken: Stollen und Hochbahn.',
     pts: [[0,0,0,34],[5,0,-2,30],[9.5,0.8,-6,26],[13,3,-10,26],[15,7,-13,24],[14.5,11,-12,26],[11.5,14,-6,26],[7.5,14.5,0,26],[4.5,12,6,24],[4.0,10.2,8,24],[4.2,8.4,10,24],[7,6.2,14,26],[11,6.6,18,26],[17.5,8.5,14,24],[20.5,11.5,6,26],[21,15.5,-2,26],[18.5,18.5,-10,24],[19.5,21.5,-16,24],[23,22.5,-22,26],[27,21,-26,28],[30.5,22.5,-30,30],[34,25,-34,34]],
     canyons: [[0.05, 0.14], [0.47, 0.54], [0.8, 0.86]],
     ramps: [{ at: 0.31, len: 36, h: 2.6, gap: 46 }, { at: 0.7, len: 36, h: 2.6, gap: 50 }, { at: 0.93, len: 30, h: 2.3, gap: 40 }],
@@ -578,63 +671,110 @@ export const TRACKS: TrackDef[] = [
     ],
   },
   {
-    // 2026-12-11 – redrawn as a crown (it lay like the Boonta-Kessel, a lying eight): the base along the river with the grid in its
-    // middle (west half: the swamp, east half: the gravel bank – the two longest open segments), the west side north with the cave and
-    // a jump, three spikes with a loop on each tip – west and east: up and over the own road (viaducts in the tree tops), middle: down
-    // the river spiral and under the own road – two valleys between them and the east side down to the second jump. Nebenstrecken:
-    // the gantry ('deck') straight across the first valley and over the road that climbs out of it, the gallery ('mine') through the
-    // hill in the second valley. No control point may come within 135 m of a point two segments away on the base: the builder then
-    // takes the segments beside it for crossing spans and the swamp moves into a valley.
-    id: 'canopy', name: 'Kronendach-Ring', planet: 'Dschungelmond', theme: 'jungle', type: 'circuit', difficulty: 3, setPieces: { arch: [0.07], boulder: [0.835] },
-    desc: 'Eine Krone im Blätterdach: am Fluss entlang durch Sumpf und Kiesbank, drei Zacken hinauf in die Wipfel und auf jeder Spitze eine Schleife über oder unter der eigenen Bahn.',
-    pts: [[11.16,0,-9.3,36],[9.95,0,-9.3,34],[8.74,0,-8.3,32],[4.65,0,-8.3,30],[3.26,0,-7.9,28],[1.86,0,-9.7,26],[0.54,-0.54,-13,26],[0,-1.86,-16.9,26],[0,-3.81,-23,26],[0,-5.77,-26.8,26],[0,-7.72,-6.6,26],[0,-9.67,-6.4,26],[0,-11.62,-6.4,26],[0,-14.96,9.6,26],[-0.24,-15.69,17.5,26],[-0.86,-16.12,24.2,26],[-1.62,-16.1,30,26],[-2.22,-15.63,35.1,26],[-2.42,-14.9,39.4,26],[-2.14,-14.19,43,26],[0,-11.62,29.8,26],[1.19,-9.84,29.3,26],[2.48,-8.14,26.5,26],[3.92,-6.56,18.1,26],[5.46,-5.07,7.2,26],[6.76,-4.58,0.5,26],[7.83,-5.45,-2.6,26],[8.88,-7.49,-3.1,26],[9.8,-9.58,6.4,26],[10.54,-11.74,25.2,26],[11.16,-13.95,26.9,26],[12.42,-17.16,45.5,26],[12.46,-18.02,39.6,26],[11.97,-18.73,33.2,26],[11.16,-19,26,26],[10.35,-18.73,18.5,26],[9.86,-18.02,10.9,26],[9.9,-17.16,3.5,26],[11.16,-13.95,-4.2,26],[11.78,-11.74,-3.9,26],[12.52,-9.58,-8.5,26],[13.44,-7.49,-16.7,26],[14.49,-5.45,-25.3,26],[15.56,-4.58,-28.7,26],[16.86,-5.07,-27.4,26],[18.4,-6.56,-19.6,26],[19.84,-8.14,-6.2,26],[21.13,-9.84,-2.4,26],[22.32,-11.62,-4.3,26],[24.46,-14.19,10.9,26],[24.74,-14.9,13.9,26],[24.54,-15.63,17,26],[23.94,-16.1,19.9,26],[23.18,-16.12,23.3,26],[22.56,-15.69,27,26],[22.32,-14.96,30.9,26],[22.32,-11.62,27.3,26],[22.32,-9.67,25.7,26],[22.32,-7.72,4.2,26],[22.32,-5.77,-4.8,26],[22.32,-3.81,-6.3,26],[22.32,-1.86,-28,26],[21.78,-0.54,-25.9,26],[20.46,-0,-20.7,26],[19.07,0,-12.7,28],[17.67,0,-4.4,30],[14.69,0,8.4,30],[13.58,0,9.1,32],[12.37,0,-2.2,34]],
-    canyons: [[0.112, 0.16], [0.635, 0.66], [0.815, 0.85]],
-    ramps: [{ at: 0.172, len: 36, h: 2.6, gap: 44 }, { at: 0.875, len: 36, h: 2.6, gap: 44 }],
+    // 2026-12-12 – redrawn again (user: the crown was "zu einfach, zu symmetrisch" – it looked like its name): a nested lap with no
+    // figure in it. From the grid in the west round the narrow west bow (swamp), an S through the middle to the south-west (two tight
+    // corners, two viaducts over the later road), over a third viaduct to the Weitsprung (116 m – its far side is a cliff), the south
+    // loop with the gravel flat and a jump, a second S back through the middle (under the first one twice), the Abwurf (15 m) into the
+    // east bow with the root cave (six chambers, two branch tubes) and its bays, and from the east under the own road back to the grid.
+    // Four crossings, each on another height. Nebenstrecken: the Kronenpfad ('deck', a wave of R 60–100 m through the inside of the
+    // east bow – the main road is slow there, a route flown flat out would gain 8 s), the Wurzelstollen ('mine') across the south loop
+    // and the Farnklamm ('gorge') past the first S. Corners 6, 8, 17 and 23 are sharpened by hand (two helper points 180 m from the
+    // apex): bends of R 250–500 m are flown flat out. The points come from the approved sketch and were tuned by hand.
+    id: 'canopy', name: 'Kronendach-Ring', planet: 'Dschungelmond', theme: 'jungle', type: 'circuit', difficulty: 4, setPieces: { arch: [0.235], boulder: [0.56] },
+    desc: 'Verschlungen unter dem Blätterdach: zweimal im S quer durch die Mitte, viermal über oder unter der eigenen Bahn, Weitsprung über die Schlucht, Abwurf in den Ostbogen und die Wurzelhöhle mit sechs Kammern – dazu Kronenpfad, Wurzelstollen und Farnklamm als Nebenstrecken.',
+    pts: [[1.84,11.05,-2,34],[0,8.39,0,26],[0.2,5.12,2,26],[2.25,2.25,6,26],[4.71,1.43,12,26],[6.75,2.87,22,26],[9.02,4.27,24.6,26],[10.2,5,26,26],[9.52,6.2,25.2,26],[8.39,8.19,24,26],[8.12,9.83,19.6,26],[7.9,11.2,16,26],[6.52,11.12,16,26],[5.32,11.05,16,26],[4.09,12.49,18,26],[1.12,15.17,18,26],[1.23,17.19,8,26],[3.28,19.65,-4,26],[6.75,20.26,-4,26],[8.59,19.86,-4,26],[10.44,19.45,-4,26],[12.23,18.8,3,26],[13.71,17.6,10,26],[14.32,16.51,13.8,26],[15,15.3,18,26],[13.92,14.44,20.6,26],[12.49,13.3,24,26],[12.08,10.85,18,26],[10.64,9.01,6,26],[8.39,8.19,-8,26],[6.35,7.37,-8,26],[5.5,6.56,-6.6,26],[4.5,5.6,-5,26],[5.28,4.46,-5.8,26],[5.53,4.09,-6,26],[6.75,2.87,-10,26],[10.8,-0.8,-8,26],[12.2,-0.78,-8,26],[13.6,-0.75,-8,26],[15.35,0.82,-6,26],[17.81,2.87,-8,26],[17.4,5.53,-10,26],[19.45,7.37,-8,26],[20.47,10.03,-4,26],[18.63,12.28,0,26],[15.97,11.87,0,26],[14.12,12.28,-4,26],[12.49,13.3,-6,26],[10.23,14.12,-6,26],[7.98,14.94,-6,26],[5.73,14.12,-10,26],[4.09,12.49,-12,26]],
+    canyons: [[0.1, 0.128], [0.555, 0.6], [0.94, 0.968]],
+    ramps: [{ at: 0.272, len: 56, h: 6, gap: 116 }, { at: 0.4, len: 36, h: 3, gap: 70 }, { at: 0.915, len: 36, h: 3, gap: 74 }],
+    drops: [{ at: 0.64, h: 15 }],
+    cave: { len: 640, depth: 10, chambers: 6, at: 0.76 },
+    tunnels: { n: 2 },
     shortcuts: [],
-    obstacles: [[0.075, 0.105, 5], [0.47, 0.53, 6], [0.93, 0.965, 5]],
+    obstacles: [[0.5, 0.53, 4], [0.66, 0.685, 4], [0.945, 0.968, 4]],
     arches: 8,
     alts: [
-      { kind: 'deck', hw: 13, pts: [[1.825,-8.97,0],[2.73,-8.73,30.5],[3.91,-8.55,33],[5.08,-8.3,37],[6.2,-7.89,41],[7.31,-7.43,45],[8.47,-7.18,53],[8.99,-7.28,53.5],[9.54,-7.65,54],[10.15,-8.67,42.5],[10.47,-9.82,31],[10.221,-10.75,0]] },
-      { kind: 'mine', hw: 13, pts: [[11.854,-11.502,0],[12.62,-10.94,-7],[13.31,-9.9,-8.5],[13.83,-8.75,-11],[14.37,-7.62,-13],[15.24,-6.75,-14],[16.45,-6.86,-14],[17.54,-7.5,-12],[18.58,-8.2,-10.5],[19.69,-8.79,-9.5],[20.574,-9.076,0]] },
+      { kind: 'deck', hw: 13, pts: [[14.814,0.187,0],[14.84,1.09,-23.5],[14.13,2.09,-11.1],[13.44,2.44,4.4],[12.97,3.08,20.8],[12.69,3.85,33.1],[11.98,4.22,36],[11.31,4.81,36],[11.51,5.66,36],[11.9,6.36,36],[11.75,7.15,36],[11.94,8.02,36],[12.78,8.26,36],[13.61,8.38,36],[14.06,9.09,33.9],[14.53,9.71,29.4],[15.15,10.14,24.5],[15.31,11.28,20.5],[14.72,12.052,0]] },
+      { kind: 'mine', hw: 13, pts: [[1.13,16.692,0],[1.81,17.33,9.5],[2.97,17.85,8.5],[4.22,18.13,7],[5.49,18.3,5.5],[6.76,18.4,5.5],[8.04,18.45,6.5],[9.32,18.47,9],[10.6,18.46,11.5],[11.88,18.42,13],[12.791,18.435,0]] },
+      { kind: 'gorge', hw: 13, pts: [[4.438,1.33,0],[4.85,2.12,21.5],[4.74,3.29,22],[4.26,4.38,23],[3.79,5.47,23.5],[3.73,6.63,24],[4.55,7.45,25],[5.64,7.93,25.5],[6.74,8.39,26],[7.65,9.13,27],[8.109,9.924,0]] },
     ],
   },
   {
-    // Horseshoe round a bay (2026-12-08, the sprint of Aquilaris): left leg north with a cliff road swung west round a reef islet (jump),
-    // the bay as half a circle with a sea flat on its first third (widths set by hand – no segment reaches 330 m, so the builder adds no
-    // meander anywhere), the one sea tube of the main road, right leg south with a curl east of the road (under itself first, back over
-    // a viaduct), a second sea flat on a soft swerve and the finish jump. Nebenstrecken: the reef channel ('gorge') straight through the
-    // islet and the sea tube ('tube') under the bay. No shortcut. Swing bridge, rotor and lock gate stand behind the second merge.
-    id: 'reef', name: 'Hufeisenriff-Sprint', planet: 'Aquilaris', theme: 'aquilaris', type: 'sprint', difficulty: 4, setPieces: { bridge: [0.49], rotor: [0.69], gate: [0.815] },
-    desc: 'Ein Hufeisen um die Perlbucht: Klippenstraße um die Riffinsel, Meeresfläche im Buchtbogen, Seeröhre, Korkenzieher-Schleife über das eigene Viadukt und Zielsprung – dazu der Riffkanal durch die Insel und die Seeröhre unter der Bucht als Nebenstrecken.',
-    pts: [[0,19,1.5,36],[0,16.8,6.7,32],[0,14.6,17.6,28],[0,12.5,12.1,26],[-1,10.7,9.6,26],[-2.8,9.4,10.4,26],[-4.2,7.6,12.2,26],[-4.6,5.6,9.4,26],[-4.2,3.6,5.5,26],[-2.8,1.8,4.3,26],[-1,0.5,-20,26],[0,-1.4,-16.9,26],[0,-3.5,-7.8,26],[0,-5.6,-0.3,26],[0,-7.8,1.8,26],[0.39,-10.02,-3.2,32],[1.52,-11.98,-6.5,44],[3.25,-13.43,-1.5,44],[5.37,-14.2,-1.5,44],[7.63,-14.2,11.8,32],[9.75,-13.43,8,26],[11.48,-11.98,-1.1,26],[12.61,-10.02,-14.6,26],[13,-7.8,-21.7,26],[13,-5.7,-20,26],[13,-3.5,-15.9,26],[13.05,-1.4,-15,26],[14,1,-11.6,26],[14.64,2.1,-10.8,26],[16.54,3.2,-8.1,26],[18.45,2.1,9,26],[18.45,-0.1,26,26],[16.54,-1.2,34.9,26],[14.64,-0.1,15.8,26],[14,1,16.7,26],[13,2.73,13.3,26],[12.55,4.8,-1.3,26],[12.5,7,-10.5,26],[13.4,9,-16,32],[14.2,11.1,-6.5,44],[14.2,13.3,-6.5,44],[13.4,15.4,-11.5,44],[12.6,17.4,-9,30],[12.5,19.6,-7.5,34],[12.5,21.8,-7.5,36]],
-    canyons: [[0.152, 0.186], [0.482, 0.505], [0.775, 0.838]],
-    ramps: [{ at: 0.159, len: 36, h: 2.6, gap: 44 }, { at: 0.965, len: 36, h: 2.6, gap: 48 }],
+    // 2026-12-19 – redrawn (user: the horseshoe was "zu einfach, zu symmetrisch"): a crooked atoll, and no figure in it. From the grid on
+    // the reef crest in the west over the own west flank (a viaduct) down into the lagoon; 433 m east-south-east (the fork of the
+    // Riffsteg) and into the deep-sea tube (`seaTube`: 1.29 km, 41 m under the sea at its deepest, a glass dome of 38 m in its middle)
+    // that runs round the north of the lagoon island – left, then right – and comes up on the island's east shore, heading south (the
+    // merge of the Riffsteg). West over the water of the south shore (sea flat 1), a U-turn on the water and east again: jump 1, out to
+    // the open sea under the final descent, the east hook with the Weitsprung over the surf (114 m, heading south), back west under the
+    // final descent a second time (the hook closes in a corner), the Abwurf from the reef edge (13 m), the fork of the Riffkanal, round the tip of the spit on the water
+    // (sea flat 2) and up its west shore. The west flank with a kink – out to the right and back in a corner – (the merge of the Riffkanal), under the own entry, 416 m north-east
+    // (the fork of the Lagunenröhre), up to the cape (46 m over the lagoon), the bay with a corner at its bottom, the second, tighter cape and down the east flank (the
+    // merge of the Lagunenröhre); an S with a corner up to the viaduct over the outward road, a second S inside the hook, the viaduct over the south side,
+    // down, the jump before the finish. Three crossings, all three open viaducts (the builder's rule for Aquilaris).
+    // Heights by hand, `level` over the whole lap (a ramp, an Abwurf, a fork and a sea tube of 51 m need the road they were measured
+    // on). The lagoon roads lie 10 m above the sea (sea level = mean height − 24 m: the north side is raised to 46 m for it) – from
+    // there the deep-sea tube needs ramps of 464 m at 9 m per metre of depth; the builder's own two short sea tubes find no free 800 m
+    // any more and are gone. Straights of three parts (414 m and more, exactly straight between the two inner points) carry the forks,
+    // the Weitsprung, the Abwurf and the finish jump; straights of two parts (305–330 m) the merges and jump 1.
+    // Nebenstrecken: the Riffsteg ('deck': a gantry over the lagoon south of the tube, a flat S into the east shore), the Riffkanal
+    // ('gorge': from the south side in a double S across the base of the spit into the west flank, behind its kink – 1.93 km for 2.2 km) and
+    // the Lagunenröhre ('tube': from the north-west under the lagoon, between the bay of the north side and the apex of the deep-sea
+    // tube, in a flat S into the east flank – 1.65 km under glass). Swing bridge, lock gate and rotor stand outside the three bypassed stretches.
+    // Second pass the same day: six bends drawn as corners (hook, west flank, bay, second cape, east flank) – bends under 150 m on 5 % of
+    // the lap instead of 2 %; the Riffkanal got its second S for it (the main road round the spit became slower, the gain was 6–7 s).
+    id: 'reef', name: 'Hufeisenriff-Sprint', planet: 'Aquilaris', theme: 'aquilaris', type: 'sprint', difficulty: 4, setPieces: { bridge: [0.288], gate: [0.845], rotor: [0.9] },
+    desc: 'Ein schiefes Atoll: über das Riff in die Lagune, durch die Tiefseeröhre mit Glaskuppel um die Laguneninsel, eine Kehre auf dem Wasser, Weitsprung über die Brandung am Osthaken, Abwurf von der Riffkante, dann außen herum – Landzunge, Kap und Bucht – und zweimal über die eigene Spur hinunter ins Ziel. Dazu Riffsteg, Riffkanal und Lagunenröhre als Nebenstrecken.',
+    pts: [[0,7.05,33.3,34],[1.48,7.05,33.3,32],[2.96,6.87,33.3,28],[4.26,6.18,30,26],[5.31,5.31,21.7,26],[6.53,5.22,12.5,26],[7.57,5.6,8.6,26],[8.61,5.97,4.7,26],[9.66,6.35,0.8,26],[10.88,6.18,0,26],[12.01,5.48,0,26],[12.96,4.52,0,26],[14.27,4,0,26],[15.57,4.44,0,26],[16.27,5.31,0,26],[16.44,6.44,0,26],[16.44,7.7,0,26],[16.44,8.96,0,26],[16.09,10.09,0,34],[15.05,10.61,-0.8,44],[13.66,10.7,-1.7,44],[12.18,10.7,-1.7,44],[11.22,11.28,-1.7,44],[11.28,12.4,-1.7,44],[12.26,12.87,-0.8,40],[13.4,12.88,0,30],[14.53,12.88,0.8,26],[15.75,12.79,0.8,26],[16.96,12.7,0.8,26],[18.1,12.35,1.7,26],[19.23,11.92,2.5,26],[20.45,11.57,3.3,26],[21.58,11.74,4.2,26],[22.36,12.53,4.2,26],[22.62,13.66,4.2,26],[22.62,14.79,4.2,26],[22.62,15.92,4.2,26],[22.62,17.05,4.2,26],[22.53,18.36,4.2,26],[21.32,18.7,4.2,26],[20.1,18.75,4.2,26],[18.79,18.44,4.2,26],[17.72,18.24,4.2,26],[16.65,18.04,4.2,26],[15.57,17.84,4.2,26],[14.4,17.66,4.2,26],[13.31,17.88,4.2,26],[12.27,18.4,4.2,26],[11.31,18.89,3.9,26],[10.35,19.39,3.6,26],[9.4,19.88,3.3,26],[8.27,20.58,2.5,36],[7.05,20.79,-1.7,44],[5.92,20.45,-1.7,44],[5.05,19.66,-1.7,44],[4.48,18.62,-1.7,44],[4.18,17.4,1.7,36],[4.7,16.27,3.3,26],[5.39,15.14,4.2,26],[6,14.09,5,26],[5.05,13.22,5.8,26],[4.61,12.09,6.7,26],[4.65,10.92,7.5,26],[4.7,9.74,8.3,26],[4,8.7,9.2,26],[3.57,7.48,10,26],[3.74,6.22,10,26],[4.44,5.05,10.4,26],[5.39,3.74,10.8,26],[6.15,2.99,11.4,26],[6.9,2.23,11.9,26],[7.66,1.48,12.5,26],[8.7,0.52,18.3,26],[10.01,0,25.8,26],[11.22,0.7,32.5,26],[11.88,1.7,36.7,26],[12.7,2.44,38.3,26],[13.83,1.83,37.5,26],[14.7,0.87,34.2,26],[15.83,0.17,29.2,26],[17.05,0,24.2,26],[18.01,0.78,19.2,26],[18.79,1.57,16.7,26],[19.49,2.44,15,26],[19.75,3.61,15.4,26],[20.01,4.79,15.8,26],[20.45,5.92,17.5,26],[20.97,7.05,20,26],[20.01,7.92,22.5,26],[19.05,8.79,25,26],[19.14,10.09,28.3,26],[19.92,11.48,31.7,26],[20.79,12.62,31.7,26],[21.4,13.83,31.7,26],[21.23,15.14,31.7,26],[20.53,16.18,31.7,26],[20.27,17.49,31.7,26],[20.53,18.88,31.7,26],[20.45,20.1,27.5,26],[19.66,21.05,21.7,26],[18.27,21.62,15.8,26],[17.2,21.66,15.6,26],[16.12,21.71,15.3,26],[15.05,21.75,15,30],[13.83,21.75,15,34]],
+    canyons: [[0.04, 0.058], [0.55, 0.578], [0.68, 0.712], [0.815, 0.85]],
+    ramps: [{ at: 0.2606, len: 36, h: 3, gap: 70 }, { at: 0.334, len: 56, h: 6, gap: 114 }, { at: 0.957, len: 36, h: 3, gap: 75 }],
+    drops: [{ at: 0.4035, h: 13, rise: 200 }],
+    level: [[0.03, 0.985]],
+    seaTube: { at: 0.1135, len: 1300, dome: 38 },
     shortcuts: [],
-    obstacles: [[0.025, 0.065, 5], [0.66, 0.73, 6], [0.89, 0.925, 5]],
+    obstacles: [[0.425, 0.445, 5], [0.596, 0.612, 3], [0.812, 0.832, 4], [0.945, 0.963, 4]],
     arches: 8,
     alts: [
-      { kind: 'gorge', hw: 13, pts: [[-0.47,11.419,0],[-0.48,10.48,6],[-0.44,9.24,6],[-0.3,8.01,6],[-0.11,6.79,6],[0.09,5.57,5.5],[0.29,4.35,5.5],[0.47,3.12,5.5],[0.63,1.9,5.5],[0.74,0.66,5.5],[0.75,-0.57,5.5],[0.55,-1.79,5.5],[0.053,-2.57,0]] },
-      { kind: 'tube', hw: 13, pts: [[0,-4.721,0],[0.56,-5.46,0],[1.46,-6.3,-0.5],[2.17,-7.29,-0.5],[2.68,-8.41,-1],[3.21,-9.51,-1],[4,-10.44,-1],[5.07,-11.03,-1.5],[6.24,-11.39,-1.5],[7.41,-11.78,-2],[8.5,-12.33,-2],[9.63,-12.79,-2.5],[10.571,-12.865,0]] },
+      { kind: 'deck', hw: 13, pts: [[7.934,5.729,0],[8.653,6.683,9],[9.918,7.221,11],[11.266,7.482,13],[12.615,7.264,14],[13.833,6.742,13],[14.877,6.482,10],[15.789,6.826,5],[16.443,7.826,0]] },
+      { kind: 'gorge', hw: 13, pts: [[10.975,19.066,0],[9.787,18.943,5],[8.613,18.618,5.2],[7.612,17.922,5.5],[6.96,16.878,5.8],[7.308,15.704,6.1],[8.091,15.138,6.4],[8.744,14.477,6.7],[8.987,13.546,7],[8.439,12.763,7.2],[7.673,12.632,7.4],[6.612,12.659,7.6],[5.275,11.824,8],[4.659,10.801,0]] },
+      { kind: 'tube', hw: 13, pts: [[6.412,2.723,0],[7.581,2.479,0],[8.874,2.871,0],[10.179,2.393,0],[11.484,2.784,0],[12.789,3.567,0],[14.094,3.132,0],[15.399,2.48,0],[16.704,2.218,0],[17.922,2.393,0],[18.92,2.894,0],[19.775,3.728,0]] },
     ],
   },
   {
-    // 2026-12-11 – new: the circuit of the Kristallschluchten. The six-sided cross-section of a rock crystal, driven counter-clockwise:
-    // the grid on the canyon floor (south-east side), the east helix (420° to the left – 210° on a wide circle, 210° on a tight one
-    // inside it – up 46 m and over the own road), the plateau with jump 1, the top side with jump 2 and the crystal field, the mirror
-    // lake before the west helix (down again, under the own road), the canyon with the crystal cave on the bottom side. Nebenstrecken:
-    // the gallery ('mine') under the plateau and the side canyon ('gorge') in the south each cut two 120° corners of the hexagon.
-    // The two lake points are set by hand (the levelling leaves them alone): the basin lies level with the road before and behind it.
-    id: 'prism', name: 'Prismen-Ring', planet: 'Kristallschluchten', theme: 'crystal', type: 'circuit', difficulty: 4, setPieces: { gate: [0.06], arch: [0.405], rotor: [0.555] },
-    desc: 'Der Querschnitt eines Bergkristalls: unten durch die Schlucht, oben über die Hochebene – und an zwei Ecken windet sich die Bahn in einer Wendel über sich selbst.',
-    pts: [[10,5.72,-12.8,32],[11.19,3.65,-7.7,26],[12.35,1.64,-0.8,26],[13.52,-0.37,2.3,26],[13.8,-1.42,2.6,26],[13.52,-2.46,-1.2,26],[12.75,-3.23,-8.8,26],[11.71,-3.51,-7.6,26],[10.66,-3.23,-6.3,26],[9.9,-2.46,-9,26],[9.62,-1.42,-24.2,26],[9.86,-0.66,-20.7,26],[10.49,-0.17,-15.6,26],[11.29,-0.13,-8.9,26],[11.96,-0.56,-1,26],[12.27,-1.3,13.1,26],[12.1,-2.08,25.5,26],[11.1,-3.81,25.9,26],[10.1,-5.53,26.2,26],[9.11,-7.26,32.1,26],[8.11,-8.99,34.8,26],[7.12,-10.71,38.3,26],[6.76,-11.14,39.5,26],[6.27,-11.42,37.6,26],[5.72,-11.52,30.6,26],[3.54,-11.52,27.2,26],[2.46,-11.52,31,26],[1.37,-11.52,32.3,26],[-1.37,-11.52,12.2,26],[-2.46,-11.52,7.3,26],[-3.54,-11.52,5.2,26],[-5.72,-11.52,9.8,26],[-6.27,-11.42,12.5,26],[-6.76,-11.14,15.4,26],[-7.12,-10.71,18.5,26],[-8.2,-8.83,28.7,26],[-9.29,-6.94,33.3,26],[-10.38,-5.06,34.5,26],[-11.72,-2.73,34.2,26],[-12.62,-1.18,39.5,26],[-13.52,0.37,40.6,26],[-13.8,1.42,37.5,26],[-13.52,2.46,29.3,26],[-12.75,3.23,21.5,26],[-11.71,3.51,20.2,26],[-10.66,3.23,18.9,26],[-9.9,2.46,15.4,26],[-9.62,1.42,-3.6,26],[-9.86,0.66,-10.5,26],[-10.49,0.17,-14.5,26],[-11.29,0.13,-16.9,26],[-11.96,0.56,-18.2,26],[-12.27,1.3,-16,26],[-12.1,2.08,-13.3,26],[-11.1,3.81,-12.9,26],[-10.1,5.53,-8.1,26],[-9.11,7.26,-6.1,26],[-8.11,8.99,-5.2,26],[-7.12,10.71,-1.8,26],[-6.76,11.14,-1,26],[-6.27,11.42,-0.3,26],[-5.72,11.52,0.3,26],[-3.81,11.52,-0.5,26],[-1.91,11.52,-8.2,26],[0,11.52,-20.8,26],[1.91,11.52,-32.2,26],[3.81,11.52,-36.5,26],[5.72,11.52,-31.9,26],[6.27,11.42,-29,26],[6.76,11.14,-25.8,26],[7.12,10.71,-22.4,26],[8.1,9.01,-12.4,26],[9.05,7.37,-7.3,26]],
-    canyons: [[0.84, 0.895]],
-    ramps: [{ at: 0.229, len: 36, h: 2.6, gap: 44 }, { at: 0.3165, len: 36, h: 2.6, gap: 44 }],
+    // 2026-12-19 – redrawn (user: the hexagon with its two helices was "zu einfach, zu symmetrisch" – 51 % straights): a mountain, and no
+    // figure in it. From the grid in the south the road runs west into the south-west hook (the mirror lake on its outer arc) and climbs
+    // three legs, each a storey higher: leg 1 east (a viaduct over the descent, jump 1 at its end), the east hairpin inside the rock (the
+    // Kehrtunnel – `tunnels.at`), leg 2 west (a viaduct), the west turn across the plateau (the crystal field), leg 3 east (a viaduct, the
+    // Abwurf of 14 m behind the merge of the gantry). Under the ridge road into the summit loop: the Kristalldom, 1.3 km of cave in six
+    // chambers with one branch tube; the loop has a dent in its south side, its east and west side are gentle (a branch tube gets a kink
+    // on the inside of a bend). Out of the cave over the own road, north along the east flank, west along the ridge with the Weitsprung
+    // (114 m) and the ridge tunnel, and then the plunge: 920 m in one line – level at its top with the Abwurf of 13 m, 2.5 % down in
+    // its landing zone, 6.5 % below it –, under leg 3; the
+    // descent winds on south under leg 2 and leg 1, jump 2, the last S. Four crossings, two of them tunnels through the mountain.
+    // Nebenstrecken: the Splitterklamm ('gorge': an S with a hairpin through the inside of the hook, 1.5 km for 2.2 km), the Gratbahn
+    // ('deck': from leg 2 along the terrace between storeys 2 and 3, over the descent, on to leg 3 – 1.4 km for 2.0 km; the sheet had it
+    // end at the summit, but only a gantry may cross a road, and it would have had to pass 30 m over the ridge approach and come down
+    // 25 %) and the Prismenstollen ('mine': an arc under the north flank from the east flank to the plunge – it passes the Weitsprung and
+    // the second Abwurf). `level`: the whole mountain – three storeys lie within 600 m of each other, every one keeps its height; the cave
+    // dips 3 m only (10 m are 13 % at each mouth, too steep inside a level range). The hook, the west turn and the summit loop are
+    // drawn with segments under 330 m (no meander of the builder) but for the lake arc; the west turn is the longest free segment
+    // (303 m), so the crystal field lies on the plateau and not behind jump 2.
+    // Abwürfe: the road is level through the climb before the edge (the builder adds the climb, behind the edge the drawn profile goes
+    // on) and falls 3 % at most in the 230 m behind it – on a steeper landing zone the flight with boost passes 200 m. The bump of the
+    // crossing under the ridge road still tilts the landing zone of the first one: 14 m there, not 15.
+    id: 'prism', name: 'Prismen-Ring', planet: 'Kristallschluchten', theme: 'crystal', type: 'circuit', difficulty: 4, setPieces: { gate: [0.148], rotor: [0.499], arch: [0.6] },
+    desc: 'Ein Berg aus Kristall: drei Kehren hinauf, jede eine Etage höher, die Gipfelschleife durch den Kristalldom, Weitsprung auf dem Grat und der Sturz quer unter allen drei Kehren hindurch – dazu Splitterklamm, Gratbahn und Prismenstollen als Nebenstrecken.',
+    pts: [[12.99,17.01,0,34],[10.3,17.4,0,26],[8.9,17.4,0,26],[7.5,17.4,0,26],[6.1,17.4,0,26],[3.75,18,0,26],[1.2,17,0,26],[0.2,14.3,1.7,26],[1.5,12.7,5.8,26],[4,12.9,10.8,26],[5.07,13,13.1,26],[6.13,13.11,15.3,26],[7.2,13.21,17.5,26],[9.91,14.11,25,26],[11.02,13.64,26.7,26],[12.13,13.17,28.3,26],[13.24,12.7,30,26],[14.6,11.35,31.7,26],[13.5,9.85,33.3,26],[10.46,9.59,34.2,26],[8.7,10.3,35.8,26],[7.63,10.23,36.7,26],[6.57,10.17,37.5,26],[5.5,10.1,38.3,26],[3.65,8.75,40,26],[3.65,6.42,44.2,26],[5.2,5.2,47.5,26],[7.4,5.15,50,26],[9.9,5.4,50,26],[10.95,5.18,42.9,26],[12,4.97,36.2,26],[13.05,4.75,35.4,26],[14.12,4.83,35.4,26],[15.18,4.92,35.4,26],[16.25,5,32.1,26],[17.9,5.1,25.8,26],[20.04,6.15,26.7,26],[20.47,7.38,28.1,26],[20.9,8.6,29.6,26],[20.4,10.4,32.5,26],[19.3,10.3,35,26],[18.4,11.2,37.5,26],[17,10.8,41.7,26],[16.45,9.7,44.6,26],[15.9,8.6,47.5,26],[16.17,7.38,50.8,26],[16.43,6.15,54.2,26],[17.15,4.79,58.3,26],[17.22,3.71,57.9,26],[17.28,2.64,57.5,26],[17.35,1.56,57.1,26],[17,-0.6,55,26],[15.6,-2,53.8,26],[14.47,-2,53.4,26],[13.35,-2,53.1,26],[12.22,-2,52.8,26],[11.1,-2,52.5,26],[9.85,-1.65,48.3,26],[9.26,-1.1,45,26],[9.08,0.02,45,26],[8.87,1.28,43.3,26],[8.69,2.4,40.2,26],[8.52,3.45,32.9,26],[8.35,4.5,25.4,26],[8.12,5.9,18.8,26],[8.47,6.88,16.7,26],[9.73,8.14,11.2,26],[10.09,9.72,3.3,26],[9.73,11.22,1.7,26],[8.47,12.12,-1.7,26],[7.92,13.48,-5.8,26],[8.47,15.02,-4.2,26],[10.28,15.74,-2.5,26],[11.61,15.5,-1.9,26],[12.93,15.26,-1.4,26],[14.26,15.02,-0.8,26],[15.35,15.38,-0.4,26],[16.43,15.74,0,26],[17.15,17.55,0,26],[15.7,18.45,0,26]],
+    canyons: [[0.235, 0.272], [0.7125, 0.733]],
+    ramps: [{ at: 0.222, len: 36, h: 3, gap: 70 }, { at: 0.67, len: 56, h: 6, gap: 114 }, { at: 0.9, len: 36, h: 3, gap: 75 }],
+    drops: [{ at: 0.448, h: 14, rise: 260 }, { at: 0.715, h: 13, rise: 240 }],
+    level: [[0.02, 0.94]],
+    cave: { len: 700, depth: 3, chambers: 6, at: 0.53 },
+    tunnels: { n: 2, long: [560,330], at: [0.259,0.7225] },
     shortcuts: [],
-    obstacles: [[0.35, 0.385, 6], [0.722, 0.742, 4], [0.895, 0.92, 4]],
-    arches: 8,
+    obstacles: [[0.342, 0.378, 6], [0.804, 0.82, 3], [0.935, 0.96, 4]],
+    arches: 6,
     alts: [
-      { kind: 'mine', hw: 13, pts: [[8.487,-8.338,0],[7.64,-8.71,31],[6.33,-9.02,30.5],[5.13,-9.59,29.5],[3.99,-10.3,28],[2.7,-10.5,27],[1.53,-9.85,25.5],[0.41,-9.13,25],[-0.9,-9.07,25],[-2.13,-9.61,25.5],[-3.42,-9.91,26.5],[-4.63,-9.37,28],[-5.67,-8.53,29.5],[-6.86,-7.92,30],[-8.17,-7.63,30.5],[-9.075,-7.313,0]] },
-      { kind: 'gorge', hw: 13, pts: [[-8.646,8.064,0],[-7.72,8.39,-16.5],[-6.61,8.83,-16.5],[-5.46,9.18,-16.5],[-4.29,9.45,-16.5],[-3.12,9.68,-16.5],[-1.93,9.86,-16.5],[-0.74,9.98,-16.5],[0.45,10.06,-16.5],[1.65,10.09,-16.5],[2.84,10.06,-16],[4.04,9.95,-16],[5.22,9.76,-16],[6.38,9.46,-16],[7.48,9,-16],[8.324,8.624,0]] },
+      { kind: 'gorge', hw: 13, pts: [[7.96,17.4,0],[7.15,16.95,0.5],[6.2,16.3,1.5],[5.5,15.5,3],[5,14.7,4.5],[4.2,14.3,6],[3.5,14.75,7.5],[2.75,15,9],[2.36,14.84,9.8],[2.2,14.45,10.6],[2.36,14.06,11.4],[2.75,13.9,12.2],[3.5,13.65,14],[4.5,13.45,16.5],[5.6,13.055,0]] },
+      { kind: 'deck', hw: 13, pts: [[7.3,10.2,0],[6.5,9.75,45],[5.6,8.95,46],[5.15,7.9,47],[5.5,6.95,48],[6.6,6.6,49.5],[8,6.5,50.5],[9.4,6.2,51],[10.3,5.8,51],[11.02,5.169,0]] },
+      { kind: 'mine', hw: 13, pts: [[17.245,3.25,0],[16.8,2.5,67],[16,1.6,64.5],[14.9,1.2,62],[13.9,0.4,59.5],[13,-0.6,57],[11.9,-0.9,54.5],[10.9,-0.3,52],[10.4,0.8,49.5],[9.85,1.8,47],[9.3,2.3,44.5],[8.56,3.2,0]] },
     ],
   },
 ];

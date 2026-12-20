@@ -1,10 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { PODS, STAT_KEYS } from '../game/data';
-import { tuneTiers } from '../game/podKitParts';
-import { showroom, type PreviewLook } from '../game/showroom';
-import type { StyleSlot } from '../game/styleChoices';
+import { styleKey, tuneTiers } from '../game/podKitParts';
+import { showroom, type Inspection, type PreviewLook } from '../game/showroom';
 
-interface Props extends PreviewLook { health?: number; className?: string; autoRotate?: boolean; outside?: boolean; inspect?: StyleSlot | 'pilot' }
+interface Props extends PreviewLook { health?: number; className?: string; autoRotate?: boolean; outside?: boolean; inspect?: Inspection }
 const frames = import.meta.glob<string>('../assets/lineup/*.webp', { eager: true, query: '?url', import: 'default' });
 
 export default function PodPreview({ podId, colors, pattern, finish, kit, tune, partColor, health = 100, className, autoRotate = true, outside = false, inspect }: Props) {
@@ -16,7 +15,7 @@ export default function PodPreview({ podId, colors, pattern, finish, kit, tune, 
   const stock = !!frame && pattern === undefined && !finish && colors.every((c, i) => c === def.colors[i])
     && !Object.values(kit ?? {}).some(Boolean) && !Object.values(tiers).some(Boolean);
   const current = useRef({ look: { podId, colors, pattern, finish, kit, tune, partColor }, health, stock, inspect });
-  const key = `${podId}|${kit?.fins ?? 0}${kit?.intake ?? 0}${kit?.nozzle ?? 0}|${STAT_KEYS.map(k => tiers[k]).join('')}|${kit?.canopy ?? 0}${kit?.paint ? `|paint ${kit.paint}${kit.paint === 3 ? ' ' + (partColor ?? '') : ''}` : ''}`;
+  const key = `${podId}|${styleKey(kit)}|${STAT_KEYS.map(k => tiers[k]).join('')}|${kit?.canopy ?? 0}${kit?.spinner ? `|hub ${kit.spinner}` : ''}${kit?.paint ? `|paint ${kit.paint}${kit.paint === 3 ? ' ' + (partColor ?? '') : ''}` : ''}`;
 
   useEffect(() => {
     const el = ref.current!;

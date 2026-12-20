@@ -290,7 +290,7 @@ export function hullTextures(size = 1024): HullTex {
   return out;
 }
 
-// ---------------- cockpit interior (quilted padding + instrument panels) ----------------
+// ---------------- cockpit interior (bolsters + instrument panels) ----------------
 let interiorCache: { map: THREE.Texture; emissive: THREE.Texture; normal: THREE.DataTexture } | null = null;
 export function interiorTextures() {
   if (interiorCache) return interiorCache;
@@ -300,20 +300,28 @@ export function interiorTextures() {
   const hv = document.createElement('canvas'); hv.width = hv.height = S; const h = hv.getContext('2d', { willReadFrequently: true })!;
   e.fillStyle = '#000'; e.fillRect(0, 0, S, S); h.fillStyle = gray(120); h.fillRect(0, 0, S, S);
   c.fillStyle = '#2a211c'; c.fillRect(0, 0, S, S);
-  // quilted leather (top 60 %)
-  const q = 64;
-  for (let y = 0; y < S * 0.6; y += q) for (let x = 0; x < S; x += q) {
-    for (let r = 0; r < 2; r++) {
-      const cx = x + (r ? q / 2 : 0), cy = y + (r ? q / 2 : 0);
-      const g = h.createRadialGradient(cx, cy, 2, cx, cy, q * 0.55); g.addColorStop(0, gray(200)); g.addColorStop(1, gray(90));
-      h.fillStyle = g; h.beginPath(); h.moveTo(cx, cy - q / 2); h.lineTo(cx + q / 2, cy); h.lineTo(cx, cy + q / 2); h.lineTo(cx - q / 2, cy); h.closePath(); h.fill();
-      const cg = c.createRadialGradient(cx, cy, 2, cx, cy, q * 0.55); cg.addColorStop(0, '#4a3a30'); cg.addColorStop(1, '#241a15');
-      c.fillStyle = cg; c.beginPath(); c.moveTo(cx, cy - q / 2); c.lineTo(cx + q / 2, cy); c.lineTo(cx, cy + q / 2); c.lineTo(cx - q / 2, cy); c.closePath(); c.fill();
-      c.fillStyle = '#8a7a60'; c.beginPath(); c.arc(cx, cy - q / 2, 2.5, 0, 7); c.fill();
+  // Long padded ribs follow the hull UVs. Unequal seam spacing and dark
+  // piping replace the high-contrast stud lattice seen under dashboard lights.
+  const y0 = Math.floor(S * 0.6);
+  const edges = [0, 148, 356, 502, 691, 856, S];
+  for (let i = 1; i < edges.length; i++) {
+    const x = edges[i-1], end = edges[i], w = end - x;
+    const dye = c.createLinearGradient(x, 0, end, 0), pad = h.createLinearGradient(x, 0, end, 0);
+    for (const [t, tint, level] of [[0, '#211c18', 92], [0.06, '#332922', 130], [0.18, '#46372d', 158],
+      [0.61, '#3e3129', 167], [0.89, '#332923', 148], [1, '#211c18', 92]] as const) {
+      dye.addColorStop(t, tint); pad.addColorStop(t, gray(level));
     }
+    c.fillStyle = dye; c.fillRect(x, 0, w, y0);
+    h.fillStyle = pad; h.fillRect(x, 0, w, y0);
+    c.fillStyle = '#514036'; c.fillRect(x + 6, 0, 2, y0);
+  }
+  const wear = mulberry(801);
+  for (let i = 0; i < 85; i++) {
+    const x = wear() * S, y = wear() * y0, width = 4 + wear() * 33;
+    c.strokeStyle = i % 3 ? '#100d0b25' : '#a0754b22'; c.lineWidth = 1.8;
+    c.beginPath(); c.moveTo(x, y); c.quadraticCurveTo(x + 3, y + width, x + width * 0.45, y + width * 1.7); c.stroke();
   }
   // instrument / switch panels (bottom 40 %)
-  const y0 = Math.floor(S * 0.6);
   c.fillStyle = '#15171c'; c.fillRect(0, y0, S, S - y0); h.fillStyle = gray(130); h.fillRect(0, y0, S, S - y0);
   for (let px = 0; px < 4; px++) for (let py = 0; py < 2; py++) {
     const x = px * 256 + 12, y = y0 + 12 + py * 200, w = 232, hh = 176;
@@ -366,11 +374,20 @@ export function hazardTexture() {
 let carbonCache: THREE.CanvasTexture | null = null;
 export function carbonTexture() {
   if (carbonCache) return carbonCache;
-  const S = 256; const cv = document.createElement('canvas'); cv.width = cv.height = S; const c = cv.getContext('2d')!; const cell = 16;
-  for (let y = 0; y < S / cell; y++) for (let x = 0; x < S / cell; x++) {
-    const hor = ((x + y) >> 1) % 2 === 0; const g = hor ? c.createLinearGradient(x * cell, 0, x * cell + cell, 0) : c.createLinearGradient(0, y * cell, 0, y * cell + cell);
-    g.addColorStop(0, '#0d0e10'); g.addColorStop(0.5, '#2a2c31'); g.addColorStop(1, '#0d0e10'); c.fillStyle = g; c.fillRect(x * cell, y * cell, cell, cell);
+  const S = 256; const cv = document.createElement('canvas'); cv.width = cv.height = S; const c = cv.getContext('2d')!;
+  const cloth = c.createImageData(S, S), noise = new TNoise(917);
+  // Continuous diagonal twill: integer frequencies wrap, and the individual
+  // bundles fade into a common graphite tone in the smaller mip levels.
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const u = x / S, v = y / S, i = (y*S + x)*4;
+    const bend = noise.n2(u, v, 6, 4) - 0.5;
+    const warp = (u*13 + v*7) * Math.PI*2 + bend*0.8;
+    const weft = (v*13 - u*7) * Math.PI*2 - bend;
+    const over = 0.5 + 0.5*Math.cos((warp + weft)*0.5);
+    const shade = 27 + 5*bend + 4.2*(over*Math.sin(warp) + (1-over)*Math.sin(weft));
+    cloth.data[i] = shade; cloth.data[i+1] = shade+1; cloth.data[i+2] = shade+5; cloth.data[i+3] = 255;
   }
+  c.putImageData(cloth, 0, 0);
   carbonCache = new THREE.CanvasTexture(cv); carbonCache.colorSpace = THREE.SRGBColorSpace; carbonCache.wrapS = carbonCache.wrapT = THREE.RepeatWrapping; carbonCache.anisotropy = 8;
   return carbonCache;
 }

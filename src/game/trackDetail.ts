@@ -5,6 +5,7 @@ import type { ThemeDef } from './data';
 import type { TexSet } from './textures';
 import type { Sample, TrackData } from './trackBuilder';
 import { GROUND_ORDER, type StaticBatcher } from './trackMesh';
+import { insideDetention } from './detention';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
@@ -471,7 +472,7 @@ export function addTrackDetail(td: TrackData, theme: ThemeDef, group: THREE.Grou
     const truss: THREE.BufferGeometry[] = [], banners: THREE.BufferGeometry[] = [], lamps: THREE.BufferGeometry[] = [];
     let last = -1e9;
     for (let i = 60; i < N - 60; i += 10) {
-      if (i - last < 280) continue;
+      if (i - last < 280 || insideDetention(td,i)) continue;
       let ok = true; for (let k = -20; k <= 20 && ok; k += 2) { const q = S[(i + k + N) % N]; if (Math.abs(q.curv) > 1 / 700 || q.canyon || q.gap || q.ramp > 0 || q.lake || q.openL || q.openR || q.roof > 0 || q.zeroG || q.bridge || q.underpass) ok = false; }
       if (!ok || Math.abs(i - td.startIdx) < 90 || td.setPieces.some(sp => Math.abs(sp.idx - i) < 70)) continue;
       last = i; const s = S[i]; const yaw = Math.atan2(s.tx, s.tz); const span = Math.max(s.wallL, s.wallR) + 1.8; const H = 21;

@@ -2,9 +2,9 @@ import type { PodDef } from './data';
 import type { DamageZone } from './podDamage';
 import { podLayout } from './podLayouts';
 
-/** Six cross-sections of eight nodes. The centreline follows the existing rigid
- * hover solver, while these masses move relative to it at a fixed 120 Hz. */
-export const RINGS = 6, SPOKES = 8;
+/** Twelve crush hoops, each with twelve masses. Keep the drive shafts rigid
+ * while the surrounding skin folds independently at 120 Hz. */
+export const RINGS = 12, SPOKES = 12;
 const DT = 1 / 120, N = RINGS * SPOKES, TAU = 2*Math.PI;
 const clamp = (v: number, l: number, h: number) => Math.max(l, Math.min(h, v));
 export type CageBox = { x: number; y: number; z: number; rx: number; ry: number; rz: number };
@@ -20,6 +20,7 @@ export class CrushCage {
   private readonly previous = new Float32Array(N*3);
   private readonly beams: Beam[] = [];
   private readonly invMass = new Float32Array(N);
+  private readonly damage = new Float32Array(N);
   private active = 0;
   version = 0;
   broken = 0;
@@ -46,6 +47,16 @@ export class CrushCage {
         connect(a, a-SPOKES, 0.00032);
         connect(a, b-SPOKES, 0.00066); connect(b, a-SPOKES, 0.00066);
       }
+      // Longitudinal stringers resist kinks until a front crumple zone yields.
+      if (s > 1 && !(j % 2)) connect(a, a-2*SPOKES, s >= RINGS-2 ? 0.0026 : 0.0011);
+      // Hoop bending and crossed torsion straps spread a glancing blow along
+      // the fairing without applying the same displacement to the whole side.
+      connect(a, s*SPOKES+(j+2)%SPOKES, 0.00185);
+      if (s > 1 && j % 2) {
+        const d = (s - 2)*SPOKES;
+        connect(a, d+(j+2)%SPOKES, 0.0021);
+        connect(a, d+(j+SPOKES-2)%SPOKES, 0.0021);
+      }
     }
   }
 
@@ -65,9 +76,14 @@ export class CrushCage {
       const d2 = (p[i]/rx - cx)**2 + (p[i+1]/ry - cy)**2 + 3.74*(p[i+2]/rz - cz)**2;
       const falloff = Math.exp(-d2*(az ? 0.78 : 1.63));
       const f = impulse*falloff*this.invMass[id];
-      this.vel[i] -= f*(ax + p[i]/rx * 0.32);
-      this.vel[i+1] -= f*(ay + p[i+1]/ry * 0.32);
-      this.vel[i+2] -= f*az;
+      const shear = (cx*p[i+1]/ry - cy*p[i]/rx)*f*0.26;
+      // An eccentric nose impact both twists and concertinas successive ribs.
+      const twist = az * (cx - 0.52*cy) * (p[i+2]/rz) * f * 0.31;
+      const fold = az * (Math.floor(id/SPOKES)%2 ? 0.19 : -0.19);
+      this.vel[i] -= f*(ax + p[i]/rx * (0.32+fold)) + twist*p[i+1]/ry;
+      this.vel[i+1] -= f*(ay + p[i+1]/ry * (0.32+fold)) - twist*p[i]/rx;
+      this.vel[i+2] -= f*az*(1 + 0.27*cz) + shear;
+      this.vel[i+1] += shear*0.61;
     }
     this.active = 1.25;
   }
@@ -82,7 +98,7 @@ export class CrushCage {
     for (let i = 0; i < p.length; i++) {
       if (repair) pins[i] = rest[i] + (pins[i]-rest[i])*mend;
       // Local shock mounts attach the jacket to the non-deforming drive shaft.
-      v[i] += (pins[i]-p[i])*DT*795;
+      v[i] += (pins[i]-p[i])*DT*795*(1 - 0.52*this.damage[Math.floor(i/3)]);
       p[i] += v[i]*DT;
     }
     for (const beam of beams) beam.lambda = 0;
@@ -110,6 +126,9 @@ export class CrushCage {
       beam.fatigue += overload*overload*10;
       if (beam.fatigue >= 1 || (Math.abs(strain) > 0.359 && Math.abs(len-beam.original) > 0.238)) {
         beam.broken = true; this.broken++;
+        // Failed joints reduce local support on subsequent impacts. Repair
+        // straightens bent members but cannot replace a torn fastener.
+        for (const point of [a/3, b/3]) this.damage[point] = Math.min(1, this.damage[point] + 0.21);
       }
       if (repair) beam.rest = beam.original+(beam.rest-beam.original)*mend;
     }

@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import type { EngineStyle } from './data';
-import { PartBuilder, M4, blade, boltRing, cyl, extrude, flameGeo, heatAlong, lathe, prof, radial, rbox, sphere, torus, tube, type MatKey } from './podKit';
+import { PartBuilder, M4, blade, boltRing, cyl, foil, flameGeo, heatAlong, lathe, prof, radial, rbox, sphere, torus, tube, type MatKey } from './podKit';
 import { OWN_ENGINES, OWN_EXTENTS } from './podEngines';
 import { fitSpinner } from './rotor';
 import { driveTrain } from './podMechanics';
+import { cablePylon } from './podEngineKit';
 
 /** Parametric podracer engine. Geometry is merged per material and cached per spec. */
 export interface EngineSpec { L: number; R: number; style: EngineStyle; bands: number; blades: number; spike: boolean; fins: number; }
@@ -74,10 +75,61 @@ export function engineExtent(spec: EngineSpec): EngineExtent {
 
 const cache = new Map<string, EngineGeo>();
 
+// Hinge station as a fraction of the barrel length, vertical offset in metres,
+// height, chord and sweep. Engines sharing a family use distinct hard points.
+type BladePlan = [number, number, number, number, number];
+const controlPlans: Partial<Record<EngineStyle, BladePlan>> = {
+  turbine: [0.19, 0.21, 1.28, 2.58, 0.2], split: [0.096, -0.12, 1.54, 2.29, -0.09],
+  quad: [0.28, 0.091, 0.81, 1.74, 0.13], ring: [0.21, 0.12, 0.87, 2.16, 0.24],
+  blade: [0.02, 0.32, 0.97, 1.86, 0.22], long: [-0.016, 0.095, 1.26, 2.66, -0.08],
+  rotor: [-0.124, 0.07, 1.27, 1.51, 0.16], hoop: [0.074, 0.32, 1.18, 1.67, 0.28],
+  slab: [-0.259, 0.77, 0.95, 1.65, 0.05], cage: [0.408, 0.09, 1.17, 1.92, -0.15],
+  sunburst: [0.315, -0.222, 1.28, 1.87, -0.08], talon: [-0.078, 0.054, 1.04, 2.24, 0.14],
+  compressor: [-0.04, -0.152, 1.17, 1.98, -0.18], scythe: [-0.132, -0.21, 0.86, 2.12, -0.23],
+  stack: [-0.045, 0.23, 1.33, 2.38, 0.09], cryofan: [0.11, 0.044, 1.21, 1.96, 0.24],
+  triad: [-0.113, 0.123, 1.06, 2.5, 0.22], gyre: [-0.17, -0.107, 1.09, 1.87, -0.21],
+};
+
+function refitLeaves(eg: EngineGeo, spec: EngineSpec, seg: number) {
+  const { R, L, style } = spec;
+  const plan: BladePlan = style === 'needle'
+    ? (L > 8 ? [0.21, 0.194, 0.96, 2.4, 0.31] : [-0.029, 0.066, 0.79, 2.32, 0.14])
+    : style === 'heavy'
+      ? (L > 6 ? [0.138, -0.21, 1.43, 2.28, -0.12] : [0.205, 0.24, 1.34, 1.63, 0.08])
+      : controlPlans[style] ?? [0.12, 0, R, 0.3*L, 0.12];
+  const [station, y, h, chord, sweep] = plan;
+  for (const flap of eg.flaps) {
+    const out = -flap.sign;
+    const x = Math.max(Math.abs(flap.pivot.x), style === 'slab' ? 0 : Math.min(eg.hard.sideMax, R*1.08));
+    flap.pivot.set(out*x, y, L*station);
+    const pb = new PartBuilder(), t = 0.058 + 0.018*R;
+    // Cut trailing corners, swept upper lip and a contrasting structural spar.
+    const shape: [number, number][] = [[0,-0.42*h],[0,0.4*h],[-0.23*chord,0.49*h],
+      [-0.88*chord,(0.41+sweep)*h],[-chord,(0.26+sweep)*h],[-0.94*chord,(-0.28+sweep)*h],
+      [-0.61*chord,(-0.44+sweep*0.4)*h],[-0.088*chord,-0.49*h]];
+    pb.add('hull', foil(shape, t, seg >= 24 ? 0.009 : 0).rotateY(-Math.PI/2), undefined, [0,0,3]);
+    pb.add('hull', new THREE.BoxGeometry(0.068,h*0.94,0.104), M4.t(0,0,-0.064));
+    if (seg >= 20) {
+      for (const side of [-1,1]) {
+        pb.add('hull', new THREE.BoxGeometry(0.02,0.111*h,chord*0.81),
+          M4.trs(0.019*side,h*(sweep*0.44+0.164),-chord*0.486,Math.atan2(h*sweep,chord),0,0));
+        pb.add('hull', new THREE.BoxGeometry(0.019,h*0.52,0.08),
+          M4.trs(0.018*side,h*sweep*0.66,-chord*0.753,-0.22,0,0));
+      }
+      if (seg >= 40) for (const end of [-1,1]) {
+        pb.add('hull', cyl(0.055,0.055,h*0.116,8), M4.t(0,end*h*0.401,-0.059), [0,0,3]);
+      }
+    }
+    flap.geo.dispose();
+    flap.geo = pb.build().get('hull')!;
+  }
+}
+
 /** Refit the service ports on every design. The mounts use the same hard points as add-ons, including the flat intakes.
  *  All of this merges at cache creation. A distant rival still draws the original cheap geometry. */
 function refit(eg: EngineGeo, spec: EngineSpec, seg: number) {
   fitSpinner(eg, spec);
+  refitLeaves(eg, spec, seg);
   if (seg < 20) return eg;
   const { body, nozzle, mouth } = eg.hard, pb = new PartBuilder();
   driveTrain(pb, eg, seg);
@@ -90,13 +142,15 @@ function refit(eg: EngineGeo, spec: EngineSpec, seg: number) {
     const a = dir * 0.756;
     const anchor = body.slot ? M4.t(dir * body.slot[0] * 0.65, body.slot[1], z) : M4.trs(body.r * Math.sin(a), body.r * Math.cos(a), z, 0, 0, -a);
     const loc = (x: number, y: number, dz: number) => anchor.clone().multiply(M4.t(x, y, dz));
-    pb.add('dark', rbox(width, 0.15 * s, len, 0.032), loc(0, 0.04 * s, 0));
-    pb.add('steel', rbox(width * 1.021, 0.041, len * 0.182), loc(0, 0.106 * s, -0.4 * len));
-    for (let i = 0; i < 6; i++) {
-      const dz = (i * 0.11 - 0.19) * len;
-      pb.add('steel', rbox(width * 0.8, 0.041, len * 0.041).rotateX(0.45), loc(0, 0.118 * s, dz));
-    }
-    pb.add('glow', rbox(width * 0.56, 0.022, 0.038), loc(0, 0.121 * s, 0.437 * len));
+    pb.brk(dir < 0 ? 'vent-' : 'vent+', () => {
+      pb.add('dark', rbox(width, 0.15 * s, len, 0.032), loc(0, 0.04 * s, 0));
+      pb.add('steel', rbox(width * 1.021, 0.041, len * 0.182), loc(0, 0.106 * s, -0.4 * len));
+      for (let i = 0; i < 6; i++) {
+        const dz = (i * 0.11 - 0.19) * len;
+        pb.add('steel', rbox(width * 0.8, 0.041, len * 0.041).rotateX(0.45), loc(0, 0.118 * s, dz));
+      }
+      pb.add('glow', rbox(width * 0.56, 0.022, 0.038), loc(0, 0.121 * s, 0.437 * len));
+    });
     const p = eg.pylon;
     const end = new THREE.Vector3(0.065 * dir, p.y - 0.16, p.z);
     const base = new THREE.Vector3(-0.24 * dir * s, 0.067 * s, -0.291 * len).applyMatrix4(anchor);
@@ -184,6 +238,7 @@ function refit(eg: EngineGeo, spec: EngineSpec, seg: number) {
     }
   }
   for (const [mat, g] of eg.parts) pb.add(mat, g);
+  eg.breakParts.push(...pb.buildBreaks());
   eg.parts = pb.build();
   return eg;
 }
@@ -333,9 +388,8 @@ export function engineGeo(spec: EngineSpec, seg: number): EngineGeo {
   const bellyR = bodyR(0.5) * R;
   pb.add('dark', rbox(0.34 * R, 0.08 * R, 0.5 * L, 0.03), M4.t(0, -bellyR - 0.02 * R, Z(0.5)));
   pb.add('glow', rbox(0.2 * R, 0.03 * R, 0.44 * L, 0.01), M4.t(0, -bellyR - 0.07 * R, Z(0.5)));
-  const topR = bodyR(0.58) * R; const py = topR + 0.42;
-  pb.add('steel', rbox(0.16, 0.46, 0.34, 0.04), M4.t(0, topR + 0.2, Z(0.58)));
-  pb.add('chrome', torus(0.1, 0.03, 8, 16), M4.trs(0, py + 0.06, Z(0.58), 0, Math.PI / 2, 0));
+  const topR = bodyR(0.58) * R;
+  const { pylon, py } = cablePylon(pb, topR, Z(0.58));
   pb.add('dark', cyl(0.025, 0.025, 0.5, 6), M4.trs(0.18 * R, bodyR(0.85) * R + 0.22, Z(0.85), 0.25, 0, 0));
   pb.add('glow', sphere(0.045, 8, 6), M4.t(0.18 * R, bodyR(0.85) * R + 0.47, Z(0.85) + 0.06));
   // Lateral plasma-binder induction coupler rings + copper field coils on both flanks (around Z = +0.12·L where the energy bolt anchors!)
@@ -394,7 +448,7 @@ export function engineGeo(spec: EngineSpec, seg: number): EngineGeo {
   }
   if (style === 'blade') {
     for (const sd of [-1, 1]) {
-      const g = extrude([[0, 0], [1.25 * R, -0.25 * L], [1.3 * R, -0.42 * L], [0.0, -0.6 * L]], 0.05 * R, 0.015);
+      const g = foil([[0, 0], [1.25 * R, -0.25 * L], [1.3 * R, -0.42 * L], [0.0, -0.6 * L]], 0.05 * R, 0.015);
       g.rotateX(-Math.PI / 2); if (sd < 0) g.scale(-1, 1, 1);
       pb.brk('blade' + (sd < 0 ? '-' : '+'), () => pb.add('hull', g, M4.t(sd * bodyR(0.6) * R * 0.9, 0, Z(0.8)), [0, 0, 3])); // Bruchteil on the outer flank
     }
@@ -406,7 +460,7 @@ export function engineGeo(spec: EngineSpec, seg: number): EngineGeo {
   {
     const fr = bodyR(0.5) * R; const len = 0.22 * L;
     for (const sd of [-1, 1]) {
-      const g = rbox(0.045 * R, 0.62 * R, len, 0.015).translate(0, 0, -len / 2);
+      const g = rbox(0.032 * R, 0.62 * R, len, 0.007).translate(0, 0, -len / 2);
       const gg = new PartBuilder().add('hull', g, undefined, [0, 0, 3]).build().get('hull')!;
       flaps.push({ geo: gg, pivot: new THREE.Vector3(sd * (fr + 0.06 * R), 0.05 * R, Z(0.62)), sign: -sd });
     }
@@ -416,7 +470,7 @@ export function engineGeo(spec: EngineSpec, seg: number): EngineGeo {
   const out: EngineGeo = {
     parts: pb.build(), spinner, fan, fanZ: faceZ + 0.06 * L * 0.5,
     flaps, petals, flameOuter: flameGeo(rn, L * 0.75, Math.max(12, Math.round(seg * 0.5))), flameCore: flameGeo(rn * 0.42, L * 0.38, 12), flameZ: Z(0.07) - 0.02,
-    exhaustZ: Z(0) - 0.12 * L, pylon: new THREE.Vector3(0, py + 0.06, Z(0.58)), frontZ: Z(1.0), top: py, R, L,
+    exhaustZ: Z(0) - 0.12 * L, pylon, frontZ: Z(1.0), top: py, R, L,
     binder: new THREE.Vector3(R * 0.97, R * 0.2, L * 0.12), breakParts: pb.buildBreaks(),
     hard: (() => { // (data only – the geometry above does not depend on it)
       const ext = engineExtent(spec), t3 = 0.3 / L;

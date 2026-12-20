@@ -121,6 +121,14 @@ export function computeTexture(kind: TexKind, palette: string[], size: number, s
   const w: number[] = [0, 0, 0, 0], w2: number[] = [0, 0, 0, 0], w3: number[] = [0, 0, 0, 0]; const col = [0, 0, 0];
   const isRoad = kind === 'road' || kind === 'mud' || kind === 'lavaRoad' || kind === 'ice' || kind === 'cityRoad' || kind === 'oovoRoad';
   const gPer = Math.max(32, size >> 1), fPer = Math.max(16, size >> 2);
+  // Longitudinal bays of unequal width. Each has its own integer number of
+  // plates and offset so the material wraps without shared transverse seams.
+  const industrial = kind === 'oovoRoad' || kind === 'cityRoad' || kind === 'metal' || kind === 'oovoWall';
+  const bays = industrial ? Array.from({ length: size }, (_, x) => {
+    const u = x / size, at = u*7 + 0.16*Math.sin(u*Math.PI*6) + 0.071*Math.sin(u*Math.PI*10);
+    const col = Math.floor(at);
+    return { col, across: at - col, count: 2 + Math.floor(4*N.h(col, 21)), start: N.h(col, 38) };
+  }) : [];
   for (let y = 0; y < size; y++) {
     const v = y / size;
     for (let x = 0; x < size; x++) {
@@ -190,19 +198,22 @@ export function computeTexture(kind: TexKind, palette: string[], size: number, s
         }
         case 'oovoRoad': case 'oovoWall': {
           if (kind === 'oovoRoad') {
-            const cells = 8;
-            const gx = (u * cells) % 1, gy = (v * cells) % 1; const seam = Math.min(gx, 1 - gx, gy, 1 - gy);
-            const pid = N.h(Math.floor(u * cells), Math.floor(v * cells));
+            const { across: gx, col, count, start } = bays[x];
+            const along = v*count + start, gy = along % 1;
+            const seam = Math.min(gx, 1-gx, gy, 1-gy);
+            const pid = N.h(col, Math.floor(along) % count);
             const f = N.fbm(u, v, 8, 4);
             const scratch = N.noise2(u, v, 384, 4) > 0.83 ? 1 : 0;
             // Central ventilated deck grating channel + twin pod tracks
-            const inGrate = Math.abs(u - 0.5) < 0.08 && Math.abs(u - 0.5) > 0.012;
-            const grateSlot = inGrate && ((v * 96) % 1) < 0.42 && ((u * 64) % 1) < 0.65 ? 1 : 0;
+            const channel = Math.abs(Math.abs(u-0.5)-0.042);
+            const inset = sstep(0.022, 0.016, channel);
+            const vent = (v*32 + (u < 0.5 ? 0 : 0.45)) % 1;
+            const grateSlot = inset * sstep(0,0.11,vent) * sstep(0.57,0.4,vent);
             const rivet = (Math.hypot(gx - 0.08, gy - 0.08) < 0.02 || Math.hypot(gx - 0.92, gy - 0.08) < 0.02 || Math.hypot(gx - 0.08, gy - 0.92) < 0.02 || Math.hypot(gx - 0.92, gy - 0.92) < 0.02) ? 1 : 0;
-            h = 0.52 + sstep(0.0, 0.014, seam) * 0.32 - (seam < 0.005 ? 0.28 : 0) + rivet * 0.14 - grateSlot * 0.36 + f * 0.06 + pid * 0.09 - scratch * 0.05;
-            t = 0.38 + pid * 0.26 + f * 0.16 + scratch * 0.18 - grateSlot * 0.35;
-            r = 0.34 + f * 0.24 + (seam < 0.01 ? 0.32 : 0) + grateSlot * 0.4 - scratch * 0.12;
-            if (grateSlot && ((v * 16) % 1) < 0.25) e = 0.18;
+            const groove = sstep(0.022, 0.001, seam);
+            h = 0.61 - groove*0.115 + rivet*0.069 - grateSlot*0.12 + f*0.108 + pid*0.038 - scratch*0.025;
+            t = 0.38 + pid*0.153 + f*0.24 + scratch*0.11 - grateSlot*0.16 - groove*0.091;
+            r = 0.43 + f*0.214 + groove*0.14 + grateSlot*0.19 - scratch*0.081;
             const edge = Math.min(u, 1 - u);
             const lane = Math.min(Math.abs(u - 0.25), Math.abs(u - 0.75));
             if (lane < 0.0065 && Math.floor(v * 20) % 2 === 0) { direct = [0.88, 0.44, 0.06]; e = 0.38; r = 0.28; h = 0.62; }
@@ -213,17 +224,23 @@ export function computeTexture(kind: TexKind, palette: string[], size: number, s
             if (edge <= 0.032) { direct = [0.06, 0.3, 0.42]; e = 0.42; h = 0.82; r = 0.22; }
             break;
           }
-          // oovoWall: armored containment bulkheads with structural ribs + glowing power conduits
-          N.worley(u, v, 6, w);
-          const edge = w[1] - w[0];
-          const seam = 1 - sstep(0.0, 0.048, edge);
-          const rib = 1 - sstep(0.0, 0.035, Math.abs(((v * 8) % 1) - 0.5));
+          // The tube runs along U. Confine its power lines to recessed strips
+          // instead of emitting blue light from every cell of a Voronoi field.
+          const { across, col, count, start } = bays[y];
+          const run = u*count + start, end = run % 1;
+          const panel = N.h(col, Math.floor(run) % count);
+          const seam = sstep(0.028, 0.001, Math.min(across, 1-across, end, 1-end));
+          const rail = Math.min(Math.abs(v-0.185), Math.abs(v-0.756));
+          const trench = sstep(0.042,0.022,rail);
           const f = N.fbm(u, v, 8, 4);
-          const core = sstep(0.32, 0.0, w[0]) * (w[2] > 0.52 ? 1 : 0.25) * (1 - rib * 0.8);
-          h = 0.52 + sstep(0.02, 0.1, edge) * 0.28 + rib * 0.16 - seam * 0.4 + f * 0.06 + w[2] * 0.08;
-          t = 0.28 + w[2] * 0.3 + f * 0.2 + rib * 0.12 - seam * 0.24;
-          r = 0.36 + f * 0.2 + seam * 0.32 - rib * 0.1;
-          e = core * 0.85 * (0.6 + 0.4 * N.fbm(u, v, 12, 3));
+          const strip = (u + (v < 0.5 ? 0.39 : 0)) % 1;
+          const lamp = sstep(0.012,0.004,rail) * Math.max(sstep(0.254,0.235,Math.abs(strip-0.34)),sstep(0.072,0.053,Math.abs(strip-0.784)));
+          h = 0.53 + panel*0.052 + f*0.133 - seam*0.14 - trench*0.083;
+          t = 0.37 + panel*0.24 + f*0.17 - seam*0.15 - trench*0.13 + lamp*0.48;
+          r = 0.38 + f*0.26 + seam*0.19 - lamp*0.18;
+          // Very low reflected light on the adjoining steel, with dark joints.
+          const bounce = (0.014 + 0.034*sstep(0.17,0.017,rail)) * (1-0.68*seam) * (0.63+0.37*panel);
+          e = lamp * 0.57 + bounce;
           break;
         }
         case 'road': case 'mud': case 'lavaRoad': case 'cityRoad': case 'ice': {
@@ -271,10 +288,12 @@ export function computeTexture(kind: TexKind, palette: string[], size: number, s
             r = 0.055 + f * 0.1 + ic * 0.32 + skate * 0.14 + frost * 0.52;
           }
           if (kind === 'cityRoad') {
-            const gx = (u * 8) % 1, gy = (v * 8) % 1; const seam = Math.min(gx, 1 - gx, gy, 1 - gy);
-            const pid = N.h(Math.floor(u * 8), Math.floor(v * 8));
+            const { across: gx, col, count, start } = bays[x];
+            const along = v*count + start, gy = along % 1;
+            const seam = Math.min(gx, 1-gx, gy, 1-gy);
+            const pid = N.h(col, Math.floor(along) % count);
             const drain = edge > 0.052 && edge < 0.072 && ((v * 64) % 1) < 0.45 ? 1 : 0;
-            h = 0.52 + f * 0.08 + sstep(0.0, 0.012, seam) * 0.18 - (seam < 0.004 ? 0.22 : 0) - drain * 0.3 + grain * 0.04;
+            h = 0.54 + f*0.08 + sstep(0,0.018,seam)*0.082 - drain*0.22 + grain*0.026;
             t = 0.28 + f * 0.28 + pid * 0.16 - racing * 0.16 + streak * 0.1 - drain * 0.3;
             r = 0.4 + f * 0.22 - racing * 0.15 + drain * 0.35;
             const lane = Math.min(Math.abs(u - 0.333), Math.abs(u - 0.666));
@@ -397,10 +416,9 @@ export function computeTexture(kind: TexKind, palette: string[], size: number, s
           break;
         }
         case 'metal': {
-          const cells = 8;
-          const gx = (u * cells) % 1, gy = (v * cells) % 1;
+          const { across: gx, col: ix, count, start } = bays[x];
+          const along = v*count + start, gy = along % 1, iy = Math.floor(along) % count;
           const seam = Math.min(gx, 1 - gx, gy, 1 - gy);
-          const ix = Math.floor(u * cells), iy = Math.floor(v * cells);
           const pid = N.h(ix, iy), pid2 = N.h(ix + 37, iy + 19);
           const f = N.fbm(u, v, 8, 4);
           const brush = N.noise2(u, v, 512, 4);
@@ -411,8 +429,8 @@ export function computeTexture(kind: TexKind, palette: string[], size: number, s
           const rivet = (Math.hypot(gx - 0.065, gy - 0.065) < 0.018 || Math.hypot(gx - 0.935, gy - 0.935) < 0.018
             || Math.hypot(gx - 0.935, gy - 0.065) < 0.018 || Math.hypot(gx - 0.065, gy - 0.935) < 0.018
             || Math.hypot(gx - 0.5, gy - 0.065) < 0.015 || Math.hypot(gx - 0.5, gy - 0.935) < 0.015) ? 1 : 0;
-          h = sstep(0.0, 0.018, seam) * 0.62 - (seam < 0.005 ? 0.2 : 0) + rivet * 0.24 - louver * 0.22 + f * 0.07 + pid * 0.14 - scratch * 0.05;
-          t = 0.34 + pid * 0.3 + f * 0.18 + (brush - 0.5) * 0.08 - grime * 0.32 - louver * 0.2 + scratch * 0.22;
+          h = 0.43 + sstep(0,0.019,seam)*0.148 + rivet*0.12 - louver*0.11 + f*0.082 + pid*0.076 - scratch*0.04;
+          t = 0.39 + pid*0.202 + f*0.18 + (brush-0.5)*0.08 - grime*0.19 - louver*0.2 + scratch*0.18;
           r = 0.28 + f * 0.28 + grime * 0.32 + louver * 0.15 - scratch * 0.14;
           if (pid > 0.91 && ((gx + gy) * 6) % 1 < 0.5) {
             const chip = sstep(0.35, 0.65, f);
@@ -474,7 +492,7 @@ export function computeTexture(kind: TexKind, palette: string[], size: number, s
   }
   const out: TexBytes = { map, nrm, rh };
   if (E) {
-    const ec = hexToRgb(emissiveColor || (kind === 'cityRoad' ? '#ff3ad0' : kind === 'crystal' ? '#c87aff' : kind === 'oovoRoad' ? '#3ad8ff' : kind === 'oovoWall' ? '#a060ff' : '#ff5a10'));
+    const ec = hexToRgb(emissiveColor || (kind === 'cityRoad' ? '#ff3ad0' : kind === 'crystal' ? '#c87aff' : kind === 'oovoRoad' ? '#3ad8ff' : kind === 'oovoWall' ? '#7cdfff' : '#ff5a10'));
     const em = new Uint8Array(size * size * 4);
     for (let i = 0; i < size * size; i++) {
       const ev = E[i], hot = Math.max(0, ev - 0.65) * 0.9; // warm incandescent core boost without blowout

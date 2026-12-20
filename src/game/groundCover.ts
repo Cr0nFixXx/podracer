@@ -6,6 +6,8 @@ import type { GfxSettings } from './settings';
 import type { TerrainField } from './terrain';
 import type { TrackData } from './trackBuilder';
 import type { TexSet } from './textures';
+import { fanCrown } from './decorGeo';
+import { mulberry32 } from './trackBuilder';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
@@ -43,9 +45,15 @@ function lumpy(g: THREE.BufferGeometry, amp: number, seed: number) {
 }
 const shade = (c: RGB, f: number): RGB => [c[0] * f, c[1] * f, c[2] * f];
 
-/** Clean 8-triangle volumetric dome impostor for distant bushes (zero crossed-plane Z-fighting!) */
+/** A scalloped silhouette and continuous normals replace the hexagonal dome. */
 function bushImpostor(w: number, h: number, baseCol: RGB, topCol: RGB) {
-  const g = new THREE.SphereGeometry(w, 6, 3, 0, Math.PI * 2, 0, Math.PI * 0.55);
+  const g = new THREE.SphereGeometry(w, 10, 4, 0, Math.PI * 2, 0, Math.PI * 0.55);
+  const p = g.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i), y = p.getY(i);
+    const k = 1 + 0.13*Math.sin(x*5+z*3)*Math.cos(y*5);
+    p.setXYZ(i, x*k, y*k, z*k);
+  }
   g.scale(1, h / Math.max(0.1, w), 1);
   return part(g, null, (_x, y) => {
     const f = Math.min(1, Math.max(0, y / h));
@@ -147,11 +155,29 @@ function agave(seed: number, base: RGB, tip: RGB) {
   }
   return merge(list);
 }
+/** A curved blade with a raised midrib. The silhouette stays open in side view. */
+function spray(seed: number, n: number, width: number, height: number) {
+  const pos: number[] = [];
+  for (let j=0;j<n;j++) {
+    const a = seed*0.39+j*2.4, c=Math.cos(a), s=Math.sin(a);
+    const t = h2(j,seed), reach = (0.38+0.62*t)*width;
+    const top = height*(0.57+0.57*h2(seed+9,j)-0.27*t);
+    const tip=[reach*c, top, reach*s], root=[0,0,0];
+    const mid=[0.51*reach*c, top*0.84, 0.51*reach*s];
+    const edge=(sign:number)=>[mid[0]-sign*s*width*0.18,top*0.63,mid[2]+sign*c*width*0.18];
+    const l=edge(-1), r=edge(1);
+    for (const p of [root,l,mid,mid,r,root,mid,l,tip,tip,r,mid]) pos.push(...p);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position',new THREE.Float32BufferAttribute(pos,3)); g.computeVertexNormals();
+  return g;
+}
 function bush(seed: number, leaf: RGB) {
-  const list: THREE.BufferGeometry[] = []; const nb = 4 + Math.floor(h2(seed, 1) * 3);
-  for (let k = 0; k < nb; k++) {
-    const r = 0.44 + h2(k, seed) * 0.42, a = h2(k + 5, seed) * 6.28, d = k ? 0.34 + h2(k + 9, seed) * 0.38 : 0;
-    list.push(part(lumpy(new THREE.IcosahedronGeometry(1, 1), 0.36, seed + k), M(Math.cos(a) * d, r * 0.84 + (k ? 0 : 0.16), Math.sin(a) * d, 0, 0, 0, r, r * 0.84, r), (_x, y) => shade(leaf, 0.5 + 0.68 * Math.min(1, Math.max(0, y / 1.35))), false));
+  const list: THREE.BufferGeometry[] = [];
+  for (let k = 0; k < 6; k++) {
+    const a = k*2.4, d=k ? 0.33+h2(k+9,seed)*0.38 : 0;
+    list.push(part(spray(seed+k,15,0.62+0.42*h2(k,seed),k ? 1.36 : 1.83), M(Math.cos(a)*d,0,Math.sin(a)*d),
+      (x,y,z) => shade(leaf, 0.38+0.73*Math.min(1,Math.max(0,y/1.35))+0.086*Math.sin(6*x+11*z+2*y)), true));
   }
   return merge(list);
 }
@@ -161,7 +187,7 @@ function shrub(seed: number, wood: RGB, leaf: RGB | null) {
     const a = (k / 7) * 6.28 + h2(k, seed), tilt = 0.35 + h2(k + 2, seed) * 0.6, L = 0.72 + h2(k + 4, seed) * 0.6;
     const m = M(0, 0, 0, 0, a, tilt); const g = new THREE.CylinderGeometry(0.015, 0.038, L, 4); g.translate(0, L / 2, 0);
     list.push(part(g, m, () => wood));
-    if (leaf) { const tip = new THREE.Vector3(0, L, 0).applyMatrix4(m); list.push(part(lumpy(new THREE.IcosahedronGeometry(1, 0), 0.42, seed + k), M(tip.x, tip.y, tip.z, 0, 0, 0, 0.24, 0.18, 0.24), () => shade(leaf, 0.82 + h2(k, seed) * 0.34))); }
+    if (leaf) { const tip = new THREE.Vector3(0, L, 0).applyMatrix4(m); list.push(part(spray(seed+k,7,0.29,0.28), M(tip.x, tip.y-0.09, tip.z), () => shade(leaf, 0.82 + h2(k, seed) * 0.34))); }
   }
   return merge(list);
 }
@@ -209,6 +235,7 @@ function fungus(seed: number) {
 interface Built { geo: THREE.BufferGeometry; lod?: THREE.BufferGeometry; h: number; rock?: RGB }
 const rockOf = (c: RGB, mk: (c: RGB) => THREE.BufferGeometry, h: number): Built => ({ geo: mk(c), h, rock: c });
 const GEO: Record<string, (s: number) => Built> = {
+  rosette: s => ({ geo: fanCrown(s,4,true), h: 1.95 }),
   grassDry: s => ({ geo: blades(11, 0.62, 0.075, 0.5, s, [0.42, 0.34, 0.2], [0.88, 0.76, 0.48], 0.42), h: 0.62 }),
   grass: s => ({ geo: blades(14, 0.72, 0.09, 0.45, s, [0.12, 0.24, 0.06], [0.46, 0.72, 0.25], 0.6), h: 0.72 }),
   grassOlive: s => ({ geo: blades(13, 0.66, 0.085, 0.4, s, [0.24, 0.26, 0.12], [0.66, 0.67, 0.36], 0.5), h: 0.66 }),
@@ -295,11 +322,22 @@ const SETS: Record<string, CoverType[]> = {
 };
 SETS.mesa = SETS.desert;
 
+// Regional pockets, closer to the course than the background canopy. Their
+// own seed keeps the world RNG used by wildlife and other cover unchanged.
+const FLORA: Record<string, [number, number, number, string[]]> = {
+  jungle: [480, 2.68, 86, ['#c3ffba','#fff49a','#91dbb7','#bbef94']],
+  aquilaris: [176, 1.54, 76, ['#addecb','#fcfbd7','#71cecd']],
+  crystal: [94, 1.36, 90, ['#de7ef6','#c5adec','#9cdcf8']],
+  desert: [39, 1.04, 71, ['#ffb37d','#f6cf87']],
+  mesa: [63, 1.24, 79, ['#ffba6b','#ddde93']],
+  ice: [31, 0.86, 65, ['#c3dcff','#99ccea']],
+};
+
 /** Metres per repeat of the rock photo set on ground-cover stones (the walls use 15 m – a stone of half a metre would show one blurred patch of it). */
 const STONE_TILE = 3.5;
 
 function coverMaterial(t: CoverType, H: number, isImpostor = false, tex?: { map: THREE.Texture; alpha: THREE.Texture }, rock?: { set: TexSet; own: RGB }) {
-  const mat = new THREE.MeshStandardNodeMaterial({ vertexColors: true, side: t.blade || isImpostor ? THREE.DoubleSide : THREE.FrontSide });
+  const mat = new THREE.MeshStandardNodeMaterial({ vertexColors: true, side: t.blade || isImpostor || /bush|shrub/i.test(t.geo) ? THREE.DoubleSide : THREE.FrontSide });
   mat.roughness = t.rough ?? 0.86; mat.metalness = 0;
   if (tex) mat.map = tex.map;
   if (rock) {
@@ -340,7 +378,7 @@ interface CoverCell { mesh: THREE.InstancedMesh; x: number; z: number; min2: num
 
 export function buildGroundCover(td: TrackData, theme: ThemeDef, gfx: GfxSettings, field: TerrainField, waterY: number, rng: () => number, group: THREE.Group, disp: Disp, rockSet?: TexSet) {
   const t0 = performance.now();
-  const set = SETS[theme.id];
+  let set = SETS[theme.id];
   const cells: CoverCell[] = [];
   if (!set) return { update: (cam: THREE.Vector3) => { void cam; }, count: 0, ms: 0 };
   // 260 m cells cut total InstancedMesh count & draw calls by ~3× while keeping tight frustum & distance culling
@@ -348,7 +386,15 @@ export function buildGroundCover(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const up = new THREE.Vector3(0, 1, 0), nrm = new THREE.Vector3(), q = new THREE.Quaternion(), qy = new THREE.Quaternion(), pos = new THREE.Vector3(), scl = new THREE.Vector3();
   const cov = { y: 0, edge: 0, gx: 0, gz: 0 };
   let total = 0;
+  const flowers = FLORA[theme.id];
+  if (flowers) {
+    const [perKm,size,extent,cols] = flowers;
+    set = [...set, { geo: 'rosette', perKm, dMin: 5.6, dMax: extent, bias: 2.46, view: 217,
+      scale:[size*0.47,size], cols, slope:0.78, cluster:3, clusterR:5, align:0.68, wind:0.14, blade:true }];
+  }
+  const floraRng = mulberry32(638604 + td.N);
   set.forEach((t, ti) => {
+    const random = t.geo === 'rosette' ? floraRng : rng;
     const built = GEO[t.geo](17 + ti * 31);
     const mat = coverMaterial(t, built.h, false, t.geo === 'fern' ? frondTextures(disp) : undefined, built.rock && rockSet ? { set: rockSet, own: built.rock } : undefined); disp.push(built.geo, mat);
     if (built.rock) built.geo.name = t.geo; // (harness view `g_<name>`)
@@ -360,25 +406,25 @@ export function buildGroundCover(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     const want = Math.round(t.perKm * km * det); let placed = 0, guard = 0;
     const minEdge = t.dMin * 0.7 + 0.4, slope2 = t.slope * t.slope;
     while (placed < want && guard++ < want * 3) {
-      const s = S[Math.floor(rng() * N)]; const side = rng() < 0.5 ? -1 : 1; const e = t.dMin + (t.dMax - t.dMin) * Math.pow(rng(), t.bias ?? 1.6);
-      const cx = s.x + s.rx * side * (s.hw + e) + s.tx * (rng() - 0.5) * 10, cz = s.z + s.rz * side * (s.hw + e) + s.tz * (rng() - 0.5) * 10;
-      const k = 1 + Math.floor(rng() * t.cluster * 2);
+      const s = S[Math.floor(random() * N)]; const side = random() < 0.5 ? -1 : 1; const e = t.dMin + (t.dMax - t.dMin) * Math.pow(random(), t.bias ?? 1.6);
+      const cx = s.x + s.rx * side * (s.hw + e) + s.tx * (random() - 0.5) * 10, cz = s.z + s.rz * side * (s.hw + e) + s.tz * (random() - 0.5) * 10;
+      const k = 1 + Math.floor(random() * t.cluster * 2);
       for (let j = 0; j < k && placed < want; j++) {
-        const a = rng() * Math.PI * 2, r = Math.sqrt(rng()) * t.clusterR; const x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
+        const a = random() * Math.PI * 2, r = Math.sqrt(random()) * t.clusterR; const x = cx + Math.cos(a) * r, z = cz + Math.sin(a) * r;
         field.sampleCover(x, z, cov);
         if (cov.edge < minEdge || cov.y < waterY + 0.4 || cov.gx * cov.gx + cov.gz * cov.gz > slope2) continue;
-        const sc = t.scale[0] + (t.scale[1] - t.scale[0]) * Math.pow(rng(), 1.5) * (1 - 0.35 * r / Math.max(1, t.clusterR));
+        const sc = t.scale[0] + (t.scale[1] - t.scale[0]) * Math.pow(random(), 1.5) * (1 - 0.35 * r / Math.max(1, t.clusterR));
         nrm.set(-cov.gx, 1, -cov.gz).normalize(); q.setFromUnitVectors(up, nrm); q.slerp(qy.identity(), 1 - (t.align ?? 0.35));
-        qy.setFromAxisAngle(up, rng() * Math.PI * 2); q.multiply(qy);
+        qy.setFromAxisAngle(up, random() * Math.PI * 2); q.multiply(qy);
         const key = Math.floor(x / CELL) + ',' + Math.floor(z / CELL); let cell = byCell.get(key);
         if (!cell) { cell = { m: [], c: [], x: (Math.floor(x / CELL) + 0.5) * CELL, z: (Math.floor(z / CELL) + 0.5) * CELL }; byCell.set(key, cell); }
         // Keep placement and the shared random stream intact. Coherent patches of
         // sheltered, fuller growth alternate with dry vegetation and exposed scree.
         const pocket = 0.5 + 0.25 * Math.sin(0.039*x + 0.062*z) + 0.25 * Math.cos(0.076*x - 0.03*z);
         const aspect = 0.79 + h2(x, z) * 0.42;
-        const lift = (0.85 + rng() * 0.3) * (built.rock ? 1.13 - pocket * 0.38 : 0.72 + pocket * 0.54);
+        const lift = (0.85 + random() * 0.3) * (built.rock ? 1.13 - pocket * 0.38 : 0.72 + pocket * 0.54);
         cell.m.push(new THREE.Matrix4().compose(pos.set(x, cov.y - (t.sink ?? 0.02) * sc, z), q, scl.set(sc * aspect, sc * lift, sc / aspect)));
-        const cc = new THREE.Color(t.cols ? t.cols[Math.floor(rng() * t.cols.length)] : '#ffffff').multiplyScalar(0.81 + rng() * 0.26);
+        const cc = new THREE.Color(t.cols ? t.cols[Math.floor(random() * t.cols.length)] : '#ffffff').multiplyScalar(0.81 + random() * 0.26);
         cc.r *= 1.11 - pocket*0.241; cc.g *= 0.941 + pocket*0.137; cc.b *= 0.827 + pocket*0.218;
         cell.c.push(cc);
         placed++;
@@ -388,6 +434,7 @@ export function buildGroundCover(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     const switchD = t.view + PAD * 0.45;
     for (const cell of byCell.values()) {
       const im = new THREE.InstancedMesh(built.geo, mat, cell.m.length);
+      if (t.geo === 'rosette') im.name = 'groveUnderstory';
       cell.m.forEach((m, i) => { im.setMatrixAt(i, m); im.setColorAt(i, cell.c[i]); });
       im.castShadow = false; im.receiveShadow = true; im.computeBoundingSphere(); group.add(im);
       cells.push({ mesh: im, x: cell.x, z: cell.z, min2: 0, max2: hasLod ? switchD * switchD : (t.view + PAD) ** 2, shadow2: sh2 });

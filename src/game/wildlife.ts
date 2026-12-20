@@ -4,6 +4,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { ThemeDef } from './data';
 import type { LandmarkFoot } from './landmarks';
 import type { TerrainField } from './terrain';
+import { airRoute, lanePose } from './flightLanes';
 import type { TrackData } from './trackBuilder';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -168,8 +169,7 @@ export function buildLife(
   };
   if (!cfg) return { update, nearAudio, count: 0 };
 
-  const S = td.main.samples, N = S.length; const b = td.bounds; const cx0 = (b.minX + b.maxX) / 2, cz0 = (b.minZ + b.maxZ) / 2;
-  const avgY = S.reduce((a, s) => a + s.y, 0) / N; const span = Math.max(b.maxX - b.minX, b.maxZ - b.minZ);
+  const S = td.main.samples, N = S.length;
   const tm = new THREE.Matrix4(), tq = new THREE.Quaternion(), te = new THREE.Euler(0, 0, 0, 'YXZ'), tv = new THREE.Vector3(), ts = new THREE.Vector3();
   const setM = (im: THREE.InstancedMesh, i: number, x: number, y: number, z: number, yaw: number, pitch: number, roll: number, s: number, sx = s) => {
     te.set(pitch, yaw, roll); tq.setFromEuler(te); im.setMatrixAt(i, tm.compose(tv.set(x, y, z), tq, ts.set(sx, s, s)));
@@ -393,15 +393,21 @@ export function buildLife(
   }
 
   // ---- sky traffic / patrol ships ----
-  if (cfg.flyers) {
-    const F: { r: number; a: number; w: number; y: number; cx: number; cz: number }[] = [];
-    for (let k = 0; k < cfg.flyers; k++) {
-      const r = cfg.patrol ? 200 + rng() * 500 : span * (0.5 + rng() * 0.6) + 600; const v = cfg.patrol ? 45 + rng() * 25 : 70 + rng() * 40;
-      F.push({ r, a: rng() * 6.28, w: (v / r) * (rng() < 0.5 ? -1 : 1), y: avgY + (cfg.patrol ? 30 + rng() * 120 : 160 + rng() * 280), cx: cx0 + (rng() - 0.5) * span * 0.3, cz: cz0 + (rng() - 0.5) * span * 0.3 });
-    }
-    const im = inst(flyer(cfg.patrol ? [0.32, 0.34, 0.38] : [0.82, 0.82, 0.86]), lifeMat('static'), F.length, false);
-    ups.push((t, dt) => { F.forEach((o, i) => { o.a += o.w * dt; const dir = o.w > 0 ? 1 : -1; setM(im, i, o.cx + Math.cos(o.a) * o.r, o.y + Math.sin(t * 0.3 + i) * 6, o.cz + Math.sin(o.a) * o.r, Math.atan2(-Math.sin(o.a) * dir, Math.cos(o.a) * dir), 0, -dir * 0.3, 1); }); im.instanceMatrix.needsUpdate = true; });
-    count += F.length;
+  // The freight worlds already have scheduled traffic. Other worlds get
+  // a single small shuttle, or a pair of patrols at different flight levels.
+  if (cfg.flyers && !theme.decor.includes('flyers')) {
+    const tall = landmarks.map(l => ({...l, top:field.heightAt(l.x,l.z)+260}));
+    const lanes = (cfg.patrol ? [0,2] : [1]).map(tier => airRoute(td,tier,field.heightAt,tall));
+    if (lanes[1]) lanes[1].y = Math.max(lanes[1].y, lanes[0].y+22);
+    const im = inst(flyer(cfg.patrol ? [0.32, 0.34, 0.38] : [0.82, 0.82, 0.86]), lifeMat('static'), lanes.length, false);
+    ups.push(t => {
+      lanes.forEach((l,i) => {
+        const p = lanePose(l, 331 + t*(cfg.patrol ? 49 : 37));
+        setM(im,i,p.x,l.y,p.z,p.yaw,0,0.17*p.bank,1);
+      });
+      im.instanceMatrix.needsUpdate = true;
+    });
+    count += lanes.length;
   }
   return { update, nearAudio, count };
 }

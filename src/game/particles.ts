@@ -51,12 +51,16 @@ export const whirlOffset = (age: number, t0: number, style: number, vx: number, 
  *  throws thousands. None with shader detail 0 – there the wake is the dust trail of before. */
 export const MOON_DUST_ROOM = 5200;
 export const moonDustRoom = (hasRegolith: boolean, shaderDetail: number) => (hasRegolith && shaderDetail >= 1 ? MOON_DUST_ROOM : 0);
-/** A Gegner's moon dust is seen from afar (2026-12-05). Everything else a Gegner throws – exhaust, the dust trail and the spray of
- *  the other worlds – is spawned 16 … 62 m from the camera only (`Game.updateVisuals`); its wake over regolith goes on out to
- *  `MOON_WAKE_REACH` and thins over the last `MOON_WAKE_FADE` metres, so it does not pop in. Returns the share of it that is thrown,
- *  0 … 1 – 0 off regolith and with shader detail 0 („Niedrig": the dust trail of before, whose pool has no room for wakes out there). */
+export const rivalTrailReach = (detail: number) => detail >= 2 ? 385 : detail >= 1 ? 270 : 156;
+
+/** Keep the regular fine-particle budget, but on Ultra let the broad lunar
+ * billows follow the full pack. Detail 0 uses the plain dust emitter instead. */
 export const MOON_WAKE_REACH = 260, MOON_WAKE_FADE = 90;
-export const moonWakeFar = (dist: number, onRegolith: boolean, fine: boolean) => (onRegolith && fine ? Math.min(1, Math.max(0, (MOON_WAKE_REACH - dist) / MOON_WAKE_FADE)) : 0);
+export function moonWakeFar(dist: number, onRegolith: boolean, detail: number) {
+  if (!onRegolith || detail < 1) return 0;
+  const reach = detail >= 2 ? rivalTrailReach(detail) : MOON_WAKE_REACH;
+  return THREE.MathUtils.clamp((reach - dist) / MOON_WAKE_FADE, 0, 1);
+}
 /** Dust hangs in the air of the mines of a moon (2026-12-05): how many motes are spawned ahead of the player per frame at a particle
  *  amount of 1 – in a cave (`tun` 3) under its roof, on a track with regolith, from shader detail 1. */
 export const MINE_MOTES = 8;
@@ -373,14 +377,22 @@ export class Particles {
   }
 
   /** A hot droplet turns into dark scoria as it falls. Only the brief molten core adds light. */
-  ejecta(p: THREE.Vector3, vel: THREE.Vector3, speed: number, side: number, strength: number) {
-    if (!this.fine || !this.chance(Math.min(0.83, speed / 138) * strength)) return;
-    const inv = side / Math.max(1, speed), spread = 1.5 + Math.random() * 4;
+  ejecta(p: THREE.Vector3, vel: THREE.Vector3, speed: number, side: number, strength: number, exposure = 0) {
+    if (!this.fine || !this.chance(Math.min(0.88,speed/138)*strength)) return;
+    const inv = side / Math.max(1, speed), spread = 2.9+Math.random()*6.7;
     _p.copy(p).addScaledVector(vel, -Math.random() * this.rateScale / 60);
-    _v.set(vel.z * inv * spread, 3 + Math.random() * 5.5, -vel.x * inv * spread).addScaledVector(vel, 0.38);
-    const size = 0.14 + Math.random() * 0.29;
-    this.alpha.spawn(_p, _v, 0.78, size, size * 0.61, C_FIRE0, C_SMK_DK, 0.88, 2.3, 13);
-    this.add.spawn(_p, _v, 0.39, size * 1.46, 0.08, C_VEMB0, C_VEMB1, 0.7, 2.3, 13, STREAK);
+    _v.set(vel.z*inv*spread,3.74+Math.random()*(5.6+exposure*3),-vel.x*inv*spread).addScaledVector(vel,0.59);
+    const size = 0.136 + Math.random()*0.251;
+    _c.copy(C_VEMB1).lerp(C_FIRE0,exposure);
+    this.alpha.spawn(_p,_v,0.89,size,size*0.91,_c,C_SMK_DK,0.96,1.86,15);
+    this.add.spawn(_p,_v,0.273+exposure*0.22,size*1.23,0.075,C_VEMB0,C_VEMB1,0.58,1.86,15,STREAK);
+    // Hot droplets shed smaller streaks that are quickly caught by the wind.
+    for (let i=0;i<Math.floor(exposure*3);i++) {
+      _v.x += this.windVelocity.value.x*0.081 + Math.random()*4-2;
+      _v.z += this.windVelocity.value.y*0.081 + Math.random()*4-2;
+      _v.y += Math.random()*1.3;
+      this.add.spawn(_p,_v,0.413,0.117,0.022,C_VEMB0,C_VEMB1,0.69,2.6,13,STREAK);
+    }
   }
 
   /** 2026-12-05 – finer snow: what a pod whirls up over snow besides the billows of `trail`. Ice crystals – small specks thrown up
@@ -456,6 +468,47 @@ export class Particles {
     _c.copy(col).multiplyScalar(MOON_MOTE).multiply(shade);
     this.alpha.spawn(p, _v, 1.05 + Math.random() * 0.9, 0.08 + Math.random() * 0.1, 0.08, _c, _c, 0.8, 0, 0, STREAK);
   }
+  /** A bank peels a thin, fast sheet off its bow. The dense fragments travel
+   * ballistically; only the aerosol gets carried far downwind. */
+  bowSpray(p: THREE.Vector3, vel: THREE.Vector3, ox: number, oz: number, load: number,
+    wind: number, light: number, tint: THREE.Color = C_SPRAY) {
+    const speed = Math.hypot(vel.x,vel.z), run = Math.min(1.45,speed/105);
+    const impact = Math.min(1, Math.max(0, -vel.y/14));
+    const rate = Math.min(1.6,load*(0.43+0.66*run+0.47*impact)) * this.rateScale*this.amount;
+    if (!(rate > 0)) return;
+    const drift = this.windVelocity.value;
+    const count = (n: number) => Math.floor(n*rate+Math.random());
+    const side = Math.min(1.2, Math.max(0.72,1+(ox*vel.x+oz*vel.z)*0.009));
+    const burst = (2.95 + run*4.1 + 3.12*impact)*side;
+    _c.copy(tint).lerp(C_SPLASH,0.24).multiplyScalar(light);
+    _c2.copy(_c).multiplyScalar(0.68);
+    _c3.copy(_c).lerp(WHITE,0.22*light);
+    const emit = (distance: number, forward: number, lateral: number, up: number, gust: number) => {
+      // Distribute births over the last frame's sweep rather than one ball per frame.
+      const back = Math.random()*this.rateScale/60;
+      _p.set(p.x+ox*distance-vel.x*back,p.y+0.04+Math.random()*0.21,p.z+oz*distance-vel.z*back);
+      _v.set(forward*vel.x+ox*lateral+drift.x*gust,up,forward*vel.z+oz*lateral+drift.y*gust);
+    };
+    // At race speed a large opaque puff reads as a bead. Keep the heavy
+    // fragments small and let the lighter mist carry the continuous veil.
+    for (let i=count(3.25); i>0; i--) {
+      const u = Math.random();
+      emit(u*0.83,0.78+0.105*u,4.2+u*9.8,burst*(1.1-0.67*u),0.064);
+      this.alpha.spawn(_p,_v,0.31+0.21*u,0.18+0.09*u,0.91+u*0.69,_c3,_c2,0.37-0.13*u,1.9,15,PUFF);
+    }
+    if (!this.fine) return;
+    for (let i=count(4.52+1.45*wind); i>0; i--) {
+      const u = Math.random(), spray = 0.58 + Math.random()*0.94;
+      emit(u*1.06,0.69+0.204*u,6.21+12.8*u,burst*spray,0.135);
+      const r = 0.057+Math.random()*0.133;
+      this.alpha.spawn(_p,_v,0.38+0.27*spray,r,r*0.5,_c3,_c,0.9,1.32,18,i%3 ? STREAK : DISC);
+    }
+    for (let i=count(0.93+0.85*wind); i>0; i--) {
+      emit(0.62,0.57,4.21+Math.random()*5.4,1.43+Math.random()*2.64,0.39);
+      this.alpha.spawn(_p,_v,1.06+Math.random()*0.68,1.26,4.76+2.86*wind,_c,_c2,0.106,2.97,-0.16,PUFF);
+    }
+  }
+
   /** Rooster tail of fine spray thrown up from a wet road – taller and denser with speed. */
   spray(p: THREE.Vector3, vel: THREE.Vector3, speed: number, alphaScale = 1, col: THREE.Color = C_SPRAY) {
     const want = Math.min(4, 0.7 + speed * 0.018) * this.amount * this.rateScale;
@@ -527,17 +580,23 @@ export class Particles {
 
   /** Clean plasma exhaust sparks (no blinding grey smoke behind healthy pods!). */
   exhaust(p: THREE.Vector3, back: THREE.Vector3, baseVel: THREE.Vector3, col: THREE.Color, power: number, boost: number, scale = 1) {
-    const want = (0.55 + boost * 1.25) * this.amount * this.rateScale * scale;
+    const want = (0.73 + 0.62*power + boost*2.84) * this.amount * this.rateScale * scale;
     const n = Math.floor(want) + (Math.random() < (want % 1) ? 1 : 0);
     for (let i = 0; i < n; i++) {
       _p.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5);
-      _v.copy(back).multiplyScalar(18 + power * 26 + Math.random() * 8).add(baseVel).addScaledVector(_p, 3.2);
-      this.add.spawn(p, _v, 0.08 + Math.random() * 0.07 + boost * 0.05, 0.45 + boost * 0.38, 0.1, col, C_EXH1, 0.36, 2.2, 0);
+      const swirl = Math.random()*Math.PI*2, speed = 14 + power*14 + Math.random()*10;
+      _v.copy(back).multiplyScalar(speed).add(baseVel).addScaledVector(_p, 6.2);
+      _p.copy(p); _p.x += back.z*Math.sin(swirl)*0.197; _p.z -= back.x*Math.sin(swirl)*0.197;
+      _p.y += Math.cos(swirl)*0.197;
+      const width = 0.036 + Math.random()*0.028 + boost*0.012;
+      this.add.spawn(_p, _v, 0.062 + Math.random()*0.048, width, 0.011, col, C_EXH1, 0.83, 1.15, 1.9, STREAK);
     }
-    // afterburner: a white-hot core jet while boosting
-    if (boost > 0 && Math.random() < 0.7 * this.rateScale * scale) {
-      _v.copy(back).multiplyScalar(62 + Math.random() * 16).add(baseVel);
-      this.add.spawn(p, _v, 0.13 + Math.random() * 0.05, 0.62, 0.14, C_AB0, col, 0.5, 1.2, 0);
+    // Stored pressure decays asymptotically. A residual mist must not keep
+    // emitting full-size white cores after the pilot closes the valve.
+    const core = THREE.MathUtils.smoothstep(boost, 0.045, 1);
+    if (core > 0 && this.chance(0.7 * core * scale)) {
+      _v.copy(back).multiplyScalar(27 + 13 * core + Math.random() * 9).add(baseVel);
+      this.add.spawn(p, _v, 0.049 + 0.042 * core + Math.random() * 0.02, 0.19 + 0.26 * core, 0.073, C_AB0, col, 0.66 * core, 1.2, 0);
     }
   }
 
@@ -561,7 +620,7 @@ export class Particles {
     for (let i = 0; i < n; i++) {
       _p.set((Math.random() - 0.5) * 18, Math.random() * 14, (Math.random() - 0.5) * 18);
       _v.copy(normal).multiplyScalar(8 + Math.random() * 18).addScaledVector(vel, 0.6).add(_p);
-      this.add.spawn(p, _v, 0.25 + Math.random() * 0.35, 0.42, 0.08, C_SPARK0, C_SPARK1, 0.9, 1.1, 25, STREAK);
+      this.add.spawn(p, _v, 0.19 + Math.random()*0.34, 0.052 + Math.random()*0.069, 0.014, C_SPARK0, C_SPARK1, 0.94, 1.06, 25, STREAK);
     }
   }
 

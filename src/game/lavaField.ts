@@ -9,6 +9,8 @@ export class LavaField {
   readonly h: Float32Array; readonly bytes: Uint8Array;
   private vx: Float32Array; private vz: Float32Array; private hot: Float32Array;
   private nextX: Float32Array; private nextZ: Float32Array; private nextHeat: Float32Array;
+  // Open fraction travels with the melt but freezes more slowly than it loses heat.
+  private open: Float32Array; private nextOpen: Float32Array;
   private carry = 0; private rest = 0;
   private left = Infinity; private top = Infinity; private right = -1; private bottom = -1;
   x0 = NaN; z0 = NaN; dirty = true;
@@ -19,6 +21,7 @@ export class LavaField {
     const grid = () => new Float32Array(n * n);
     this.h = grid(); this.vx = grid(); this.vz = grid(); this.hot = grid();
     this.nextX = grid(); this.nextZ = grid(); this.nextHeat = grid();
+    this.open = grid(); this.nextOpen = grid();
     this.bytes = new Uint8Array(n * n * 4);
     this.pack();
   }
@@ -28,6 +31,7 @@ export class LavaField {
   private clear() {
     this.h.fill(0); this.vx.fill(0); this.vz.fill(0); this.hot.fill(0);
     this.nextX.fill(0); this.nextZ.fill(0); this.nextHeat.fill(0);
+    this.open.fill(0); this.nextOpen.fill(0);
     this.left = this.top = Infinity; this.right = this.bottom = -1;
     this.carry = this.rest = 0;
   }
@@ -42,7 +46,7 @@ export class LavaField {
     this.left = Math.max(1, this.left - dx); this.right = Math.min(n - 2, this.right - dx);
     this.top = Math.max(1, this.top - dz); this.bottom = Math.min(n - 2, this.bottom - dz);
     if (this.right < this.left || this.bottom < this.top) this.clear();
-    else for (const a of [this.h, this.vx, this.vz, this.hot, this.nextX, this.nextZ, this.nextHeat]) {
+    else for (const a of [this.h, this.vx, this.vz, this.hot, this.open, this.nextX, this.nextZ, this.nextHeat, this.nextOpen]) {
       if (dz > 0) { a.copyWithin(0, dz * n); a.fill(0, (n - dz) * n); }
       if (dz < 0) { a.copyWithin(-dz * n, 0); a.fill(0, 0, -dz * n); }
       if (dx !== 0) for (let row = 0; row < n; row++) {
@@ -57,10 +61,11 @@ export class LavaField {
   }
 
   /** Sweep a pressure foot along the segment (no holes or chains of circles at racing speed). */
-  press(ax: number, az: number, bx: number, bz: number, hw: number, strength = 1): number {
+  press(ax: number, az: number, bx: number, bz: number, hw: number, strength = 1, speed = 0): number {
     if (!(strength > 0 && hw > 0 && Number.isFinite(this.x0))) return 0;
     const { cell, n, x0, z0 } = this, dx = bx - ax, dz = bz - az, d2 = dx * dx + dz * dz;
     const size = Math.max(0.9 * cell, hw), radius = 1.96 * size;
+    const tow = d2 > 1e-6 ? Math.min(1.24,speed/120) / Math.sqrt(d2) : 0;
     const left = Math.max(2, Math.floor((Math.min(ax, bx) - radius - x0) / cell));
     const right = Math.min(n - 3, Math.floor((Math.max(ax, bx) + radius - x0) / cell));
     const top = Math.max(2, Math.floor((Math.min(az, bz) - radius - z0) / cell));
@@ -77,10 +82,12 @@ export class LavaField {
       this.h[i] = target < 0 ? Math.min(h, target) : h < -0.022 ? h : Math.max(h, target);
       const heat = Math.min(1, (core * 1.7 + lip * 0.09) * k);
       // Only the first passage through intact crust imparts momentum. A hovering pod holds its dimple.
-      const push = Math.max(0, heat - this.hot[i]) * 2.44 / size;
-      this.vx[i] = bound(this.vx[i] + (rx + cell * 0.5) * push, MAX_V);
-      this.vz[i] = bound(this.vz[i] + (rz + cell * 0.5) * push, MAX_V);
+      const impulse = Math.max(0, heat - this.hot[i]);
+      const push = impulse * 2.44 / size;
+      this.vx[i] = bound(this.vx[i] + (rx + cell * 0.5) * push + dx*tow*impulse, MAX_V);
+      this.vz[i] = bound(this.vz[i] + (rz + cell * 0.5) * push + dz*tow*impulse, MAX_V);
       this.hot[i] = Math.max(this.hot[i], heat); count++;
+      this.open[i] = Math.max(this.open[i],Math.min(1,heat*1.19 + lip*0.092*k));
     }
     if (count) {
       this.left = Math.min(this.left, left); this.right = Math.max(this.right, right);
@@ -90,18 +97,18 @@ export class LavaField {
     return count;
   }
 
-  step(dt: number) {
+  step(dt: number, wind = 0) {
     if (!this.active || !(dt > 0)) return;
     this.carry += Math.min(0.1, dt);
     while (this.carry >= DT) {
-      this.solve(); this.carry -= DT; this.rest -= DT;
+      this.solve(wind); this.carry -= DT; this.rest -= DT;
       if (this.rest <= 0) { this.clear(); break; }
     }
     this.dirty = true;
   }
 
-  private solve() {
-    const { n, h, vx, vz, hot, nextX, nextZ, nextHeat } = this;
+  private solve(wind: number) {
+    const { n, h, vx, vz, hot, nextX, nextZ, nextHeat, open, nextOpen } = this;
     const k = DT / this.cell, gravity = k * 9.81, spread = k * 0.26 / this.cell;
     // No uniform current needs solving. Grow the touched region by the largest stencil radius per step.
     const left = this.left = Math.max(1, this.left - 2), right = this.right = Math.min(n - 2, this.right + 2);
@@ -110,7 +117,7 @@ export class LavaField {
     for (let z = top; z <= bottom; z++) for (let i = z * n + left, end = z * n + right; i <= end; i++) {
       // Shear-thinning melt: a cold film resists motion until pressure or
       // shear breaks the crust open. Upwind flux transports momentum, too.
-      const x = vx[i], w = vz[i], cold = (1 - hot[i])**2;
+      const x = vx[i], w = vz[i], cold = (1 - hot[i])**2 * (1-0.56*open[i]);
       const shear = (Math.abs(x-vx[i-n]) + Math.abs(w-vz[i-1]))/this.cell;
       const viscosity = spread*(0.42 + 1.83*cold/(1 + shear));
       const drag = 1 - DT*(1.15 + 1.94*cold);
@@ -119,7 +126,9 @@ export class LavaField {
         + k*(Math.abs(x)*(vx[j]-x)+Math.abs(w)*(vx[l]-x));
       const uz = w + (vz[i-1]+vz[i+1]+vz[i-n]+vz[i+n]-4*w)*viscosity
         + k*(Math.abs(x)*(vz[j]-w)+Math.abs(w)*(vz[l]-w));
-      const px = (ux + gravity*(h[i]-h[i+1]))*drag, pz = (uz + gravity*(h[i]-h[i+n]))*drag;
+      // Rising melt drives a shallow current from hot channels under neighbouring rafts.
+      const px = (ux + gravity*(h[i]-h[i+1]+0.073*(hot[i]-hot[i+1])))*drag;
+      const pz = (uz + gravity*(h[i]-h[i+n]+0.073*(hot[i]-hot[i+n])))*drag;
       const yieldFactor = Math.max(0, 1 - 0.086*DT*cold / (Math.sqrt(px*px+pz*pz) + 1e-6));
       nextX[i] = bound(px*yieldFactor, MAX_V);
       nextZ[i] = bound(pz*yieldFactor, MAX_V);
@@ -132,20 +141,26 @@ export class LavaField {
       const zVel = (nextZ[i] + nextZ[i - n]) * 0.5 + 0.24;
       const t = hot[i], adv = Math.abs(x) * (hot[x < 0 ? i + 1 : i - 1] - t) + Math.abs(zVel) * (hot[zVel < 0 ? i + n : i - n] - t);
       const diffusion = (hot[i - 1] + hot[i + 1] + hot[i - n] + hot[i + n] - 4 * t) * spread * 0.58;
-      const radiativeLoss = DT*(0.39*t + 0.53*t**4);
-      const fissure = Math.min(0.27, Math.max(0, out-0.12)*0.46);
-      nextHeat[i] = Math.min(1, Math.max(0, t + k*adv + diffusion - radiativeLoss - 0.00032 + fissure*DT));
+      const loss = DT*((0.39+0.29*wind)*t + 0.53*t**4);
+      const strain = Math.max(0,out/this.cell-0.12);
+      const fissure = Math.min(0.42,strain*0.36)*(1-open[i]);
+      nextHeat[i] = Math.min(1, Math.max(0, t + k*adv + diffusion - loss - 0.00032 + fissure*DT));
+      const sheet = open[i];
+      const carry = Math.abs(x)*(open[x<0 ? i+1 : i-1]-sheet) + Math.abs(zVel)*(open[zVel<0 ? i+n : i-n]-sheet);
+      const freeze = Math.max(0,0.68-t) * (0.71+wind*0.21) + 0.53*Math.max(0,-out);
+      nextOpen[i] = Math.min(1,Math.max(0,sheet + k*carry + DT*(fissure*1.59 - freeze*sheet - 0.041)));
     }
     this.vx = nextX; this.vz = nextZ; this.hot = nextHeat;
     this.nextX = vx; this.nextZ = vz; this.nextHeat = hot;
+    this.open = nextOpen; this.nextOpen = open;
   }
 
-  /** A single RGBA8 upload: displacement, live temperature, flow x/z. */
+  /** A single RGBA8 upload: displacement, exposed heat, flow x/z. */
   pack() {
     const { bytes, vx, vz, h, hot } = this;
     for (let i = 0; i < h.length; i++) {
       bytes[i * 4] = 128 + Math.round(h[i] * (127 / LAVA_HEIGHT));
-      bytes[i * 4 + 1] = Math.round(hot[i] * 255);
+      bytes[i * 4 + 1] = Math.round((hot[i]*0.78 + this.open[i]*0.22) * 255);
       bytes[i * 4 + 2] = 128 + Math.round(vx[i] * (127 / MAX_V));
       bytes[i * 4 + 3] = 128 + Math.round(vz[i] * (127 / MAX_V));
     }
@@ -158,4 +173,5 @@ export class LavaField {
   }
   at(x: number, z: number) { return this.read(this.h, x, z); }
   heatAt(x: number, z: number) { return this.read(this.hot, x, z); }
+  openAt(x: number, z: number) { return this.read(this.open, x, z); }
 }

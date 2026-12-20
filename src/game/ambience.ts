@@ -168,6 +168,8 @@ export const VENT_STEP = 72, VENT_H: [number, number] = [3.2, 4.6], VENT_DOWN = 
  *  second one out on the liquid beyond the road edge (where it reaches WISP_SHORE m and more beyond it) · width of its flame
  *  (m; it is 1.6 times as high). */
 export const WISP_STEP = 20, WISP_OFF: [number, number] = [0.58, 0.97], WISP_SHORE = 6, WISP_FLAME: [number, number] = [0.7, 1.3];
+/** 2026-12-12 – samples before and behind a lake sample in which the nearest road to a wisp far out on the liquid is looked for. */
+export const WISP_NEAR = 120;
 
 export type AmbSiteKind = 'camp' | 'lookout';
 /** A site: its kind, the road it stands at (`path` = index in `TrackData.paths`: the main road or a Seitenschlucht, `i` = the sample
@@ -332,6 +334,7 @@ export function ambienceSpots(td: TrackData, heightAt: (x: number, z: number) =>
         // a village of the river people: one or two huts on stilts, a dugout on two logs behind them, a bowl of embers, baskets
         const w1 = R(2.6, 3.1), h1 = put('hut', flip * -R(6.5, 8), R(4.5, 6), 4.6, w1, R(HUT_FLOOR[0], HUT_FLOOR[1]), tint, 0, R(-0.4, 0.4)); if (h1) items.push(h1);
         if (rnd() < 0.75) { const w2 = R(2.2, 2.6), h2 = put('hut', flip * R(6.5, 8), R(5, 6.5), 4.0, w2, R(HUT_FLOOR[0], HUT_FLOOR[1]), tint + 2, 0, R(-0.4, 0.4)); if (h2) items.push(h2); }
+        if (!items.some(q => q.kind === 'hut')) { no('camp: huts'); continue; } // (2026-12-12: no village without a hut – masts alone stood on a bank of the redrawn Kronendach-Ring)
         // (the dugout lies between the huts and the third mast, which stands 1.5 m and more behind it – it needs no place of its own)
         const cn = put('canoe', flip * R(-1.5, 1.5), R(10, 11.5), 2.8, R(5.6, 6.6), 0, tint + 1, 1, Math.PI / 2 + R(-0.3, 0.3)); if (cn) items.push(cn);
         const f0 = put('fire', R(-1.5, 1.5), -3.5, 1.2, R(1.5, 1.9), TRIPOD, 0); if (f0) items.push(f0);
@@ -563,11 +566,29 @@ export function ambienceSpots(td: TrackData, heightAt: (x: number, z: number) =>
   // out on the liquid beyond the road edge
   if (kit === 'refinery') for (let i = 0, c = 0, st = Math.max(1, Math.round(WISP_STEP / DS)); i < N; i += st, c++) {
     const s = W(i); if (!s.lake || s.roof > 0 || s.bridge || s.underpass) continue;
+    // (2026-12-12: on the inside of a tight bend a wisp lies nearer to the road behind the bend than to its own sample – on the
+    // Methan-Derby 87 m inside the west ear, beside road without liquid 16 samples behind the swamp; on the Malastare-100-Sprint
+    // over the road itself, in the right angle behind the methane lake. The road a wisp is nearest to has to be a lake sample.)
+    const overLake = (wx: number, wz: number) => {
+      let bj = i, bd = Infinity; for (let d = -WISP_NEAR; d <= WISP_NEAR; d++) { const q = W(i + d), dd = (q.x - wx) * (q.x - wx) + (q.z - wz) * (q.z - wz); if (dd < bd) { bd = dd; bj = i + d; } }
+      const nq = W(bj); return !!nq.lake && !(nq.roof > 0) && !nq.bridge && !nq.underpass;
+    };
     for (const side of [-1, 1]) {
       const k = c * 2 + (side > 0 ? 1 : 0), a = (rnd01(seed, 75000 + k) - 0.5) * WISP_STEP, far = (side < 0 ? s.lakeL : s.lakeR) ?? 0;
       const l = s.hw * (WISP_OFF[0] + (WISP_OFF[1] - WISP_OFF[0]) * rnd01(seed, 74000 + k)) * side;
-      poles.push(item('wisp', s.x + s.rx * l + s.tx * a, s.lakeY ?? s.y, s.z + s.rz * l + s.tz * a, 0, WISP_FLAME[0] + (WISP_FLAME[1] - WISP_FLAME[0]) * rnd01(seed, 76000 + k), 0, 0, c & 1));
-      if (far >= WISP_SHORE) { const l2 = (s.hw + far * (0.15 + 0.65 * rnd01(seed, 74500 + k))) * side; poles.push(item('wisp', s.x + s.rx * l2 - s.tx * a, s.lakeY ?? s.y, s.z + s.rz * l2 - s.tz * a, 0, WISP_FLAME[0] + (WISP_FLAME[1] - WISP_FLAME[0]) * rnd01(seed, 76200 + k), 0, 0, 1)); }
+      // (over the road: such a wisp loses its shift along the road)
+      const sh0 = overLake(s.x + s.rx * l + s.tx * a, s.z + s.rz * l + s.tz * a) ? 1 : 0;
+      poles.push(item('wisp', s.x + s.rx * l + s.tx * a * sh0, s.lakeY ?? s.y, s.z + s.rz * l + s.tz * a * sh0, 0, WISP_FLAME[0] + (WISP_FLAME[1] - WISP_FLAME[0]) * rnd01(seed, 76000 + k), 0, 0, c & 1));
+      if (far >= WISP_SHORE) {
+        // (out on the liquid: it first loses its shift along the road, then moves in towards its shore; one that finds no place is left out)
+        const out = far * (0.15 + 0.65 * rnd01(seed, 74500 + k)); let wx = 0, wz = 0, okW = false;
+        for (const [f, sh] of [[1, 1], [1, 0], [0.6, 0], [0.3, 0]]) {
+          const l2 = (s.hw + Math.max(out * f, Math.min(out, 1.5))) * side; wx = s.x + s.rx * l2 - s.tx * a * sh; wz = s.z + s.rz * l2 - s.tz * a * sh;
+          if (overLake(wx, wz)) { okW = true; break; }
+        }
+        if (!okW) continue;
+        poles.push(item('wisp', wx, s.lakeY ?? s.y, wz, 0, WISP_FLAME[0] + (WISP_FLAME[1] - WISP_FLAME[0]) * rnd01(seed, 76200 + k), 0, 0, 1));
+      }
     }
   }
 
