@@ -79,19 +79,78 @@ export function servoTarget(side: number, steering: number, brake: number) {
   return 0.59*inside + (1-0.59*inside)*THREE.MathUtils.clamp(brake,0,1);
 }
 
+/**
+ * Full aerodynamic flap demand (0 flush .. 1.05 full flare) reacting to idle hover cooling,
+ * steering differential drag, braking/airbrake flare and high-pressure boost streamline lock-down.
+ */
+export function flapTarget(
+  side: number,
+  steering: number,
+  brake: number,
+  airbrake: number,
+  throttle: number,
+  boost: number,
+  time = 0
+) {
+  const inside = THREE.MathUtils.clamp(-side * steering, 0, 1);
+  const thr = THREE.MathUtils.clamp(throttle, 0, 1);
+  const bst = THREE.MathUtils.clamp(boost, 0, 1);
+  const ab = THREE.MathUtils.clamp(airbrake, 0, 1);
+  const br = THREE.MathUtils.clamp(brake, 0, 1);
+  const demand = Math.max(ab, br * 0.84);
+  // Subtle poised cooling breath at idle/hangar; streamlines smoothly down as throttle rises.
+  const idleT = 1 - THREE.MathUtils.smoothstep(thr, 0.05, 0.72);
+  const breath = idleT * (0.19 + 0.028 * Math.sin(time * 2.1 + (side < 0 ? 0 : 0.9))) * (1 - bst);
+  // Boost clamps steering flare down so the nacelle slices cleanly through the airstream.
+  const steerGain = 0.62 * (1 - 0.62 * bst);
+  const steerTerm = inside * steerGain;
+  // Preserve differential bite when braking into a corner (inside flares further than outside).
+  const base = Math.max(breath, steerTerm);
+  const withBrake = base + (1 - base) * demand + 0.08 * inside * demand;
+  // Slight outside-bank aerodynamic tuck while braking straight-into-turn, suppressed under full airbrake.
+  const outsideBias = demand > 0.25 && ab < 0.5 ? (1 - 0.14 * THREE.MathUtils.clamp(side * steering, 0, 1)) : 1;
+  // Subtle slipstream flutter proportional to opening and speed load.
+  const raw = THREE.MathUtils.clamp(withBrake * outsideBias, 0, 1.05);
+  const flutter = raw > 0.14 ? (0.011 + 0.015 * thr) * raw * Math.sin(time * (29 + (side < 0 ? 0 : 4.3))) : 0;
+  return THREE.MathUtils.clamp(raw + flutter, 0, 1.06);
+}
+
 /** Player and near rivals drive the same servos, even when a rival changes LOD. */
 export class FlapServos {
   private last = 0;
   private left = 0;
   private right = 0;
+  private prevBoost = 0;
+  private relief = 0;
 
-  step(time: number, steering: number, brake: number, airbrake: number) {
+  step(time: number, steering: number, brake: number, airbrake: number, throttle?: number, boost = 0) {
     const dt = THREE.MathUtils.clamp(time - this.last, 0, 0.1);
     this.last = time;
     const demand = Math.max(airbrake, brake * 0.82);
-    const f = 1 - Math.exp(-dt * (demand ? 14 : 8));
-    this.left += (servoTarget(-1, steering, demand) - this.left) * f;
-    this.right += (servoTarget(1, steering, demand) - this.right) * f;
+    // Keep exact legacy 4-arg response when called without throttle/boost.
+    if (throttle === undefined && boost === 0) {
+      const f = 1 - Math.exp(-dt * (demand ? 14 : 8));
+      this.left += (servoTarget(-1, steering, demand) - this.left) * f;
+      this.right += (servoTarget(1, steering, demand) - this.right) * f;
+      return dt;
+    }
+    const bst = THREE.MathUtils.clamp(boost, 0, 1);
+    if (this.prevBoost - bst > 0.08 && dt > 0) {
+      this.relief = Math.max(this.relief, Math.min(0.11, (this.prevBoost - bst) * 0.28));
+    }
+    this.prevBoost = bst;
+    this.relief *= Math.exp(-dt * 6.5);
+    const thr = throttle ?? 0;
+    const tgtL = THREE.MathUtils.clamp(flapTarget(-1, steering, brake, airbrake, thr, bst, time) + this.relief, 0, 1.06);
+    const tgtR = THREE.MathUtils.clamp(flapTarget(1, steering, brake, airbrake, thr, bst, time) + this.relief, 0, 1.06);
+    const rateFor = (cur: number, tgt: number) => {
+      if (airbrake > 0.2 && tgt > cur) return 18;
+      if (bst > 0.25 && tgt < cur) return 20;
+      if (demand > 0.05) return 14;
+      return tgt > cur ? 13 : 8.5;
+    };
+    this.left += (tgtL - this.left) * (1 - Math.exp(-dt * rateFor(this.left, tgtL)));
+    this.right += (tgtR - this.right) * (1 - Math.exp(-dt * rateFor(this.right, tgtR)));
     return dt;
   }
 

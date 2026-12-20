@@ -6,6 +6,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { binderTint, type PilotHead, type PodDef } from './data';
 import { M4, PartBuilder, cyl, heatAlong, lathe, prof, rbox, tube, torus, type MatKey } from './podKit';
 import { engineExtent, engineGeo, type BreakPart, type EngineGeo } from './podParts';
+import { buildFlapRams } from './podFlaps';
 import { engineKit, NO_KIT, type KitSpec } from './podKitParts';
 import { cockpitGeo, type PilotRig, type CockpitDetail } from './podCockpits';
 import { podLayout, type Extras, type PodLayout } from './podLayouts';
@@ -85,6 +86,7 @@ function stackTargets(a: HeroAssembly | RivalAssembly) {
   for (const b of a.banks) {
     const parts = [...b.buckets.values()];
     if ('rotors' in b) { if (b.petals) parts.push(b.petals); if (b.flames) parts.push(b.flames); }
+    else if (b.rams) parts.push(b.rams);
     for (const geo of parts) {
       const start = geo.attributes.position.count / 2;
       suspensionTarget(geo, b.side, i => i >= start ? 1 : 0);
@@ -506,7 +508,7 @@ export function skinPoint(geo: THREE.BufferGeometry, ax: number, ay: number, dx:
   out.set(P[bi], P[bi + 1], P[bi + 2]); return true;
 }
 export interface EnginePart { /** index into layout.engines */ index: number; /** position relative to the bank pivot */ off: THREE.Vector3; geo: EngineGeo; /** air-brake flaps with the kit applied (larger / doubled by the Luftbremse tuning) */ flaps: HeroFlap[] }
-export interface HeroBank { side: -1 | 1; /** 3D centroid of this side's engines (body space) */ pivot: THREE.Vector3; engines: EnginePart[]; /** merged static parts of all engines of this side (+ engine-mounted extras), relative to the pivot */ buckets: Map<string, THREE.BufferGeometry> }
+export interface HeroBank { side: -1 | 1; /** 3D centroid of this side's engines (body space) */ pivot: THREE.Vector3; engines: EnginePart[]; /** merged static parts of all engines of this side (+ engine-mounted extras), relative to the pivot */ buckets: Map<string, THREE.BufferGeometry>; /** merged GPU-telescoping hydraulic actuator rams for this bank's primary flaps */ rams: THREE.BufferGeometry | null }
 export interface HeroAssembly extends Base {
   /** left bank first, then right */
   banks: HeroBank[];
@@ -575,7 +577,13 @@ export function assembleHero(def: PodDef, seg: number, head: PilotHead, kit: Kit
     }
     addSideExtras(T, engineExtras, side, piv, model, br, bankSpan(mounts));
     br.tags(T, banks.length);
-    banks.push({ side, pivot: piv, engines, buckets: mergeAll(T.lists, owned, `${def.id} engine bank ${side}`) });
+    const rams = buildFlapRams(
+      engines.map(e => ({ off: e.off, spec: L.engines[e.index].spec, flaps: e.flaps })),
+      side,
+      seg
+    );
+    if (rams) owned.push(rams);
+    banks.push({ side, pivot: piv, engines, buckets: mergeAll(T.lists, owned, `${def.id} engine bank ${side}`), rams });
   }
   disposeExtras(engineExtras);
   // Cockpit

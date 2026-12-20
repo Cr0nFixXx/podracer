@@ -12,7 +12,7 @@ import type { Chassis } from './softBody';
 import { FlapServos, nozzleAperture, nozzleHeat, RotorClock, shaftAdvance, spinnerMap, spinnerUVs } from './rotor';
 import { COCKPIT_SWAY } from './podDesigns';
 import {
-  binderMaterial, cableFlexMaterial, distantExhaust, flameMaterial, hullMaterial, podSharedTime,
+  binderMaterial, cableFlexMaterial, distantExhaust, flameMaterial, flapRamMaterial, hullMaterial, podSharedTime,
   sharedOpponentBinderMaterial, sharedOpponentFlameMaterial, sharedOpponentHullMaterial,
   sharedPodMaterials, skinMaterial, suitMaterial, canopyGlass, type FxU, type HullU, petalMaterial, HIT_MARKS } from './podMaterials';
 
@@ -253,7 +253,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     };
     // rivals: nozzle petals contract progressively with throttle and boost. `dmgL` / `dmgR` are HEALTH fractions like on the player pod.
     const update = (t: number, throttle = 0, boost = 0, airbrake = 0, dmgL = 1, dmgR = 1, heat = 0, driver?: Driver) => {
-      const dtR = servos.step(t, driver?.steer ?? 0, driver?.input?.brake ?? 0, airbrake);
+      const dtR = servos.step(t, driver?.steer ?? 0, driver?.input?.brake ?? 0, airbrake, Math.max(0, throttle), boost);
       if (nearGrp.visible) {
         animate(t, throttle, boost, airbrake, driver);
         for (const { m, where } of sootMeshes) {
@@ -329,6 +329,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
   const engines: THREE.Object3D[] = [];
   const fans: THREE.Mesh[] = []; const fanGeo: { fan: THREE.BufferGeometry; lost?: THREE.BufferGeometry }[] = [];
   const flaps: { m: THREE.Object3D; sign: number; side: number; gain: number }[] = [];
+  const ramMeshes: { m: THREE.Mesh; side: number }[] = [];
   const petals: { m: THREE.Mesh; engine: number; side: number }[] = []; // (`m`: the hinge group of a flap)
   const flames: { m: THREE.Mesh; side: number; engine: number }[] = [];
   /** engines that have flamed out (Bruchteile of the multi-engine racers) */
@@ -354,7 +355,9 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
       }
       for (const f of egFlaps) { // a flap turns on a hinge group; its geometry stays in bank space, so the hull's Treffermarken land on it where they should
         const hinge = new THREE.Group(); hinge.position.copy(f.hinge); const m = new THREE.Mesh(f.geo, hull); m.position.copy(f.hinge).negate();
-        m.castShadow = false; m.receiveShadow = true; hinge.add(m); engGrp.add(hinge); flaps.push({ m: hinge, sign: f.sign, side, gain: f.gain ?? 1 });
+        // Keep inboard leaves slightly tighter so twin-engine gaps and binders stay crisp and clear.
+        const inboard = -f.sign === side ? 1.0 : 0.86;
+        m.castShadow = false; m.receiveShadow = true; hinge.add(m); engGrp.add(hinge); flaps.push({ m: hinge, sign: f.sign, side, gain: (f.gain ?? 1) * inboard });
       }
       for (const core of [false, true]) {
         const m = new THREE.Mesh(core ? eg.flameCore : eg.flameOuter, side < 0 ? (core ? coreL : flameL) : (core ? coreR : flameR));
@@ -363,6 +366,11 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
       if (A.layout.floatingStack && index >= 2) {
         for (let i = firstChild; i < engGrp.children.length; i++) engGrp.children[i].userData.upperSide = side;
       }
+    }
+    if (bank.rams) {
+      const rm = new THREE.Mesh(bank.rams, flapRamMaterial());
+      rm.userData.flapAngle = 0; rm.castShadow = false; rm.receiveShadow = true;
+      engGrp.add(rm); ramMeshes.push({ m: rm, side });
     }
     skins[bi] = addMeshes(bank.buckets, engGrp, hull, bi).find(x => x.k === 'hull')?.m.geometry;
   });
@@ -419,7 +427,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     podSharedTime.value = t;
     animate(t, throttle, boost, airbrake, driver);
     floatStack?.(t);
-    const dtF = servos.step(t, driver?.steer ?? 0, driver?.input?.brake ?? 0, airbrake);
+    const dtF = servos.step(t, driver?.steer ?? 0, driver?.input?.brake ?? 0, airbrake, Math.max(0, throttle), boost);
     thrK += (Math.max(0, throttle) - thrK) * Math.min(1, dtF * (throttle > thrK ? 7 : 4.5));
     boostK += (boost - boostK) * Math.min(1, dtF * (boost > boostK ? 9 : 4.5));
     const fl = 0.26 + throttle * 0.56 + boostK * 0.44;
@@ -449,6 +457,10 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
       const p = petals[i], out = engineOut[p.engine];
       p.m.userData.open = out ? 0.56 : open;
       p.m.userData.heat = out ? 0 : pHeat * (p.side < 0 ? spL : spR);
+    }
+    for (let i = 0; i < ramMeshes.length; i++) {
+      const rm = ramMeshes[i];
+      rm.m.userData.flapAngle = servos.angle(rm.side);
     }
     for (let i = 0; i < flaps.length; i++) {
       const flp = flaps[i], df = flp.side < 0 ? dmgFL : dmgFR;

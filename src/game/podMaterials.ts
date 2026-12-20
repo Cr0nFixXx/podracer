@@ -419,3 +419,50 @@ export function petalMaterial() {
   m.userData.shared = true; petalMat = m;
   return m;
 }
+
+/**
+ * Shared GPU-telescoping hydraulic actuator material for hero airbrake flaps (1 draw per bank).
+ * The dark barrel & copper gland collar keep a fixed physical length anchored at `aCowl`,
+ * while the chrome piston rod smoothly extends to `aFlapPt` rotated around the flap's vertical hinge.
+ */
+let ramMat: THREE.MeshStandardNodeMaterial | null = null;
+export function flapRamMaterial() {
+  if (ramMat) return ramMat;
+  const m = new THREE.MeshStandardNodeMaterial({ color: '#e6ebf2', metalness: 0.9, roughness: 0.3, envMapIntensity: 1.15 });
+  const aCowl = attribute('aCowl', 'vec3');
+  const aFlapPt = attribute('aFlapPt', 'vec3');
+  const aHinge = attribute('aHinge', 'vec4'); // x = hx, y = hz, z = signedGain, w = t
+  const L = attribute('aLiv', 'vec3');        // x = restLen, y = isRod, z = kind (0 barrel, 1 rod, 2 copper collar)
+  const rUV = uv();                           // x = rx, y = ry radial cross-section in metres
+  m.positionNode = TSL.Fn(() => {
+    const morphY = positionLocal.y.sub(aCowl.y).sub(rUV.y);
+    const ang = aHinge.z.mul(userDataN('flapAngle', 'float'));
+    const ca = cos(ang), sa = sin(ang);
+    const rx = aFlapPt.x.sub(aHinge.x), rz = aFlapPt.z.sub(aHinge.y);
+    const p0 = vec3(aCowl.x, aCowl.y.add(morphY), aCowl.z);
+    const p1 = vec3(
+      aHinge.x.add(rx.mul(ca).add(rz.mul(sa))),
+      aFlapPt.y.add(morphY),
+      aHinge.y.add(rz.mul(ca).sub(rx.mul(sa)))
+    );
+    const diff = p1.sub(p0);
+    const curLen = max(length(diff), float(0.04));
+    const axis = diff.div(curLen);
+    const side = normalize(cross(vec3(0.0, 1.0, 0.0), axis));
+    const up = cross(axis, side);
+    const barrelAlong = aHinge.w.mul(min(L.x, curLen));
+    const rodAlong = select(aHinge.w.greaterThan(0.5), curLen, min(L.x.mul(0.14), curLen.mul(0.25)));
+    const along = select(L.y.greaterThan(0.5), rodAlong, barrelAlong);
+    const radialOff = side.mul(rUV.x).add(up.mul(rUV.y));
+    TSL.normalLocal.assign(normalize(radialOff));
+    return p0.add(axis.mul(along)).add(radialOff);
+  })();
+  const isRod = L.y.greaterThan(0.5);
+  const isCollar = L.z.greaterThan(1.5);
+  m.colorNode = select(isCollar, vec3(0.75, 0.46, 0.25), select(isRod, vec3(0.9, 0.92, 0.95), vec3(0.14, 0.15, 0.18)));
+  m.metalnessNode = select(isCollar, float(0.94), select(isRod, float(0.97), float(0.78)));
+  m.roughnessNode = select(isCollar, float(0.28), select(isRod, float(0.14), float(0.48)));
+  m.userData.shared = true;
+  ramMat = m;
+  return m;
+}

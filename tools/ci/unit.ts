@@ -17,7 +17,8 @@ import { runningLights } from '../../src/game/lights';
 import { asteroidGeometry, emergentTree, fanPalmGeometry, hasFanPalms, jungleTreeGeometry, mesaGeometry, outcropGeometry } from '../../src/game/decorGeo';
 import { softSkin } from '../../src/game/softSkin';
 import { pilotMotion } from '../../src/game/pilotMotion';
-import { FlapServos, nozzleAperture, nozzleHeat, RotorClock, shaftAdvance, spinnerMap, servoTarget, SPINNER_LOOKS } from '../../src/game/rotor';
+import { FlapServos, flapTarget, nozzleAperture, nozzleHeat, RotorClock, shaftAdvance, spinnerMap, servoTarget, SPINNER_LOOKS } from '../../src/game/rotor';
+import { flapPlanFor } from '../../src/game/podFlaps';
 import { seatCamera } from '../../src/game/playerView';
 import { DIFFICULTIES, PILOTS, PODS, STAT_KEYS, THEMES, TRACKS, type PodDef, type StatKey, type TrackDef } from '../../src/game/data';
 import { makeTerrainField, terrainLeafMaker } from '../../src/game/terrain';
@@ -1078,6 +1079,41 @@ test('servos: steering reverses smoothly, braking opens both banks and discharge
     for (let k = 1; k <= hz/2; k++) servo.step(2 + k/hz, 0, 1, 0);
     ok(Math.abs(servo.angle(1) - 1.05*0.82) < 0.001, 'normal brake must not be a full airbrake');
   }
+});
+test('servos: boost streamlines flaps flush, idle breathes and every racer gets telescoping rams across all 7 families', () => {
+  const idle = flapTarget(-1, 0, 0, 0, 0, 0, 0.5);
+  const cruise = flapTarget(-1, 0, 0, 0, 0.9, 0, 0.5);
+  const boosted = flapTarget(-1, 0, 0, 0, 1, 1, 0.5);
+  ok(idle > 0.14 && idle > cruise && boosted === 0, `idle ${idle} cruise ${cruise} boost ${boosted}`);
+  const turnCruise = flapTarget(-1, 1, 0, 0, 0.9, 0, 0.5);
+  const turnBoost = flapTarget(-1, 1, 0, 0, 1, 1, 0.5);
+  ok(turnBoost < turnCruise * 0.5 && turnBoost > 0, `turnCruise ${turnCruise} turnBoost ${turnBoost}`);
+  const brakeTurnIn = flapTarget(-1, 1, 1, 0, 0.8, 0, 0.5);
+  const brakeTurnOut = flapTarget(1, 1, 1, 0, 0.8, 0, 0.5);
+  ok(brakeTurnIn > brakeTurnOut && brakeTurnOut > 0.6, 'corner braking preserves differential flare');
+  const abBoost = flapTarget(-1, 0, 0, 1, 1, 1, 0.5);
+  ok(abBoost >= 0.99, 'airbrake overrides boost flush lock');
+  const s = new FlapServos();
+  for (let i = 1; i <= 40; i++) s.step(i / 60, 0, 0, 0, 1, 1);
+  ok(s.angle(-1) < 0.01, 'settled flush under boost');
+  for (let i = 41; i <= 48; i++) s.step(i / 60, 0, 0, 0, 1, 0);
+  ok(s.angle(-1) > 0.03, 'brief pressure-relief twitch after boost release');
+  const families = new Set<string>();
+  const plans = new Set<string>();
+  for (const def of PODS) {
+    const spec = podLayout(def).engines[0].spec;
+    const pl = flapPlanFor(spec);
+    families.add(pl.family);
+    plans.add(JSON.stringify(pl));
+    const hero = assembleHero(def, 28, headOf(def));
+    for (const b of hero.banks) {
+      ok(!!b.rams && b.rams.attributes.position.count > 0, `${def.id}: missing flap rams`);
+      if (hero.layout.floatingStack) ok((b.rams!.morphAttributes.position?.length ?? 0) > 0, `${def.id}: rams missing stack morph`);
+    }
+    hero.owned.forEach(g => g.dispose());
+  }
+  eq(families.size, 7, 'all 7 flap families used');
+  eq(plans.size, PODS.length, 'every racer has an individual flap plan');
 });
 test('servos: near rivals keep both steering hinges and the extra brake leaves inside their shared hull draw', () => {
   const kit = { ...NO_KIT, tune: { ...NO_KIT.tune, airbrake: 2 } };

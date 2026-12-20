@@ -42,19 +42,29 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 1A
+**Step:** 1B
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
 
-Nozzle contraction passed typecheck, `nozzle:` and `rotors:` unit checks and the 25-pod audit on `e519b33d9aaa0d69b0b1d0ca09f18431db4600dd`.
+Added `src/game/podFlaps.ts` with 25 individual sculpted, beveled, cambered flap profiles across 7 silhouette families (`scoop`, `chevron`, `shield`, `crescent`, `delta`, `rudder`, `vane`), contrasting racing stripes, stiffening ribs, Ultra hinge clevis brackets/pins and 1-draw-per-bank GPU-telescoping hydraulic rams (`flapRamMaterial` + `HeroBank.rams`, including `bomquad` stack morph support). Extended `FlapServos`/`flapTarget` for idle hover breathing, cruise trim, differential steering, braking/airbrake flare, boost streamline flush lock-down and brief post-boost relief flex while keeping legacy 4-arg behavior intact. Updated `pods-baseline.json` (+2 hero ram meshes/pod, within all budgets) and remeasured `podHulls.json` (8 tight hull lines; `pods-shapes.json` unchanged). Pending post-push checks.
 
 ### NEXT STEP
 
-Start 1B: rebuild airbrake/steering flap geometry individually for all 25 racers with dynamic hydraulic pistons and boost/brake/steer response.
+Run `npx tsc --noEmit -p .`, `npm run check:pods`, and focused `servos:`, `tunnel ceiling` and `overheads` unit checks on the verified pushed SHA.
 
 ### LAST CHANGES
 
 #### FILES
+
+- **`src/game/podFlaps.ts`** (1B): 25 distinct sculpted flap plans/geometries and `buildFlapRams` telescoping hydraulic pistons.
+- **`src/game/rotor.ts`** (1B): Add `flapTarget` and optional throttle/boost response + post-boost relief twitch in `FlapServos.step`.
+- **`src/game/podParts.ts`** (1B): Replace uniform `refitLeaves` with `buildSculptedFlaps` and drop obsolete static actuator stubs.
+- **`src/game/podAssembly.ts`** (1B): Attach `HeroBank.rams` (with `floatingStack` morph targets) per hero engine bank.
+- **`src/game/podMaterials.ts`** (1B): Add shared `flapRamMaterial()` (dark barrel, chrome rod, copper gland collar).
+- **`src/game/podModel.ts`** (1B): Mount hero `rams`, pass throttle/boost to hero and rival `FlapServos`, apply 0.86 inboard flap clearance gain.
+- **`tools/ci/pods.ts`** (1B): Audit `HeroBank.rams` so headless counts match `statsAll()`.
+- **`tools/ci/pods-baseline.json`** & **`src/game/podHulls.json`** (1B): Updated golden counts and remeasured hulls (`pods-shapes.json` unchanged).
+- **`tools/ci/unit.ts`** (1B): Add `servos:` boost lock-down, relief twitch, 7-family and `HeroBank.rams` tests.
 
 - **`src/game/rotor.ts`** (1A): Add `nozzleAperture` and `nozzleHeat` helpers.
 - **`src/game/podMaterials.ts`** (1A): Update `petalMaterial` for convergent contraction, axial lengthening, heat-blued tint, `heat` emissive and `gimbal` vector.
@@ -71,6 +81,7 @@ Start 1B: rebuild airbrake/steering flap geometry individually for all 25 racers
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-20T20:39Z | 1B | `THIS` | `tsc`, `check:pods`, `servos:`, `tunnel ceiling`, `overheads` | PENDING | Run after remote SHA verification. |
 | 2026-12-20T20:34Z | 1A | `e519b33d9aaa0d69b0b1d0ca09f18431db4600dd` | `npx tsc --noEmit -p .`, `ONLY='nozzle:'`, `ONLY='rotors:'`, `npm run check:pods` | PASS | Typecheck clean; 3 focused units passed; all 25 pods passed baseline, hull and budget audit. |
 | 2026-12-20T20:28Z | 1A | `7e206345cdf86d5473c1695876ddc99ea1f40c7c` | Baseline `tsc`, `check:unit`, `check:pods`, `sim.mjs`, `check:net` | PASS | 364 unit checks, 25 pods, 17 tracks, relay net check passed. |
 
@@ -81,5 +92,6 @@ Start 1B: rebuild airbrake/steering flap geometry individually for all 25 racers
 
 ## COMMITS
 
-- **`THIS`:** 1A receipt: Verify nozzle contraction and 25-pod audit on `e519b33d9aaa0d69b0b1d0ca09f18431db4600dd`.
+- **`THIS`:** 1B: Rebuild sculpted flaps and telescoping hydraulic rams for all 25 racers with steer/brake/boost response.
+- **`38c41be02169fa5fc2a6ad49367084c373e340cb`:** 1A receipt: Verify nozzle contraction and 25-pod audit on `e519b33d9aaa0d69b0b1d0ca09f18431db4600dd`.
 - **`e519b33d9aaa0d69b0b1d0ca09f18431db4600dd`:** 1A: Contract nozzle petals progressively under throttle and boost.
