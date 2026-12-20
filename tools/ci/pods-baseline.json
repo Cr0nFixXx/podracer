@@ -15,7 +15,7 @@
     "far meshes",
     "far tris"
   ],
-  "measured": "VORTEX-09 added with original curved fans and race-specific suspension. Existing racer meshes, physics and budgets are unchanged.",
+  "measured": "Measure VORTEX-09, Khepra S6 and Helix Q-7. Original 22 assembly counts, shapes, and budget references unchanged.",
   "rows": [
     ["aurora",42,28030,44,46074,44,85264,32,14708,36,44316,3,444],
     ["brute",39,27350,41,44950,43,85540,30,16148,33,43192,3,492],
@@ -39,7 +39,9 @@
     ["gpt01",38,25978,40,44206,42,81104,29,13612,32,42448,3,624],
     ["silex",40,25494,42,36930,44,70660,31,13872,34,35172,3,528],
     ["nautil",42,29858,42,57254,44,93516,34,17788,34,55496,3,600],
-    ["vortex",39,27322,41,43742,43,111204,29,14170,33,41984,3,640]
+    ["vortex",39,27322,41,43742,43,111204,29,14170,33,41984,3,640],
+    ["khepra",39,25398,41,39538,43,83680,29,12848,33,37780,3,428],
+    ["helix",38,30294,40,48642,42,126116,29,16848,32,46884,3,1030]
   ],
   "budgetRef": { "note": "Session 19 numbers (before the pod overhaul, measured in the browser at commit d7b9c4b). Budget reference for the old pods: never edit.", "rows": [
     ["aurora",40,26132,40,39692,40,51068,31,22184,31,23824,3,544],

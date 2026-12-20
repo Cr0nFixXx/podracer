@@ -237,7 +237,15 @@ function buildOpponentFarGeo(def: PodDef, L: PodLayout) {
   const cp = new THREE.Vector3(0, L.cockpit.y, L.cockpit.z);
   for (const [index, em] of L.engines.entries()) {
     const { L: len, R, style } = em.spec, ext = engineExtent(em.spec);
-    if (style === 'stack') {
+    if (style === 'induction') {
+      pb.add('dark',lathe(prof([[0.48,-4.34],[0.87,-3.14],[0.89,-1.58],[0.35,-1.28],[0.35,2.43],[0.84,2.93],[0.64,4.12]]),8),M4.t(em.x,em.y,em.z));
+      for (const a of [0, Math.PI]) {
+        const turns = Array.from({length:15},(_,j) => new THREE.Vector3(em.x+Math.sin(a+0.6*j),em.y+Math.cos(a+0.6*j),em.z-1.596+0.314*j));
+        pb.add('hull',tube(turns,0.136,14,3));
+      }
+      for (const z of [-2.59,3.51]) pb.add('hull',lathe(prof([[0.869,-0.639],[0.878,0.137],[0.719,0.671]]),8),M4.t(em.x,em.y,em.z+z));
+      pb.add('glow',new THREE.ConeGeometry(0.386,4.18,7,1,true).rotateX(-Math.PI/2), M4.t(em.x,em.y,em.z-6.37),[index+1,0,0]);
+    } else if (style === 'stack') {
       for (const sy of [-1, 1]) {
         pb.add('hull', new THREE.BoxGeometry(2.42, 1.338, len), M4.t(em.x, em.y + sy * 0.73, em.z), [0, 0.5, 1]);
         pb.add('dark', new THREE.BoxGeometry(2.084, 0.68, 0.068), M4.t(em.x, em.y + sy * 0.91, em.z + len / 2));
@@ -258,6 +266,10 @@ function buildOpponentFarGeo(def: PodDef, L: PodLayout) {
       if (style === 'vortex') {
         pb.add('glow', torus(1.066,0.043,3,12),M4.t(em.x,em.y,em.z+2.86));
         pb.add('hull',lathe(prof([[1.34,1.95],[1.36,2.63]]),10,3),M4.t(em.x,em.y,em.z));
+      }
+      if (style === 'carapace') {
+        pb.add('hull',lathe(prof([[1.12,-1.51],[1.525,0.406],[1.31,1.68]]),9,1),M4.t(em.x,em.y,em.z));
+        for(const s of [-1,1]) pb.add('hull',new THREE.BoxGeometry(0.367,0.43,4.24),M4.trs(em.x+0.851*s,em.y-0.82,em.z+1.52,-0.09),[0,0,3]);
       }
       if (style === 'gyre') for (const s of [-1, 1]) {
         pb.add('hull', new THREE.BoxGeometry(0.34,0.68,2.5), M4.t(em.x + s*0.859, em.y + 0.16, em.z), [0,0,3]);
@@ -388,7 +400,7 @@ type ExtraSet = { parts: Map<string, THREE.BufferGeometry>; breaks: BreakPart[];
 // The upper tandem pair of the Ironclad passes the Magma vault on a bank.
 const bankSpacing: Record<string, number> = { teemo: 0.184, rattis: 0.051, elana: 0.121, manta: 0.102, bastion: 0.095,
   codex: 0.202, volt: 0.154, brute: 0.276, mavik: 0.245, gpt01: 0.258, vanta: 0.25, kestrel: 0.275, aldo: 0.273, gasvaro: 0.27,
-  vortex: 0.22 };
+  vortex: 0.22, khepra: 0.177, helix: 0.316 };
 function base(def: PodDef, seg: number, head: PilotHead, isOpponent: boolean) {
   const L = podLayout(def);
   const spread = bankSpacing[def.id] ?? 0.329;

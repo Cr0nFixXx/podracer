@@ -1166,7 +1166,102 @@ const vortex: Design = k => {
   return {head:p.head,eye:p.eye,anchors:anchors(k,[V(-0.787,0.196,1.791),V(0.787,0.196,1.791)])};
 };
 
-const DESIGNS: Record<string, Design> = { aurora, mavik, rattis, elana, gasvaro, brute, bomquad, aldo, teemo, odo, cyclone, halo, manta, volt, kestrel, vanta, codex, vesper, bastion, gpt01, silex, nautil, vortex };
+// Khepra's circular pressure tub sits between two overlapping shoulder shields.
+const khepra: Design = k => {
+  const {pb,hi,ultra}=k;
+  const t = shell(k,[
+    [-0.5,0.215,0.207,0.244,3,0],[-0.441,0.645,0.321,0.4,2.6,0],[-0.296,0.894,0.42,0.512,2.39,0],
+    [-0.163,0.982,0.431,0.558,2.13,0.442],[0,1,0.389,0.569,2,0.56],[0.126,0.966,0.339,0.538,2.2,0.397],
+    [0.279,0.851,0.296,0.462,2.61,0],[0.456,0.484,0.159,0.267,3,0],[0.5,0.183,0.086,0.135,3,0],
+  ]);
+  seat(k,t.hip,0.077); const p=pilot(k,t.hip,0.077); levers(k,p.hands,t.floorY);
+  dash(k,V(0,t.rimY-0.051,t.zB-0.333),1.236,3,0);
+  windscreen(k,'bubble',V(0,0.265,-0.097),0.828,0.774,1.023);
+  pb.add('steel',torus(1,0.064,5,hi?42:16),M4.trs(0,-0.102,0,HALF,0,0,1.248,1.75,1.1));
+  for (const s of [-1,1]) {
+    const socket=M4.t(0.872*s,0.104,1.246);
+    pb.add('dark',cyl(0.235,0.279,0.648,hi?14:7).rotateX(HALF),socket);
+    pb.add('hull',cyl(0.271,0.265,0.241,hi?16:7).rotateX(HALF),socket,SEC);
+    if(hi) pb.add('glow',torus(0.166,0.021,5,18),M4.t(0.872*s,0.104,1.567));
+    part(k,s<0?'shieldL':'shieldR',V(1.32*s,0.083,-0.225),g=>{
+      const mount=M4.trs(s*1.167,0.035,-0.144,0,-0.108*s,0.274*s);
+      const sections=[[-1.42,0.067,0.138],[-1.28,0.317,0.287],[-0.72,0.464,0.459],[0.017,0.55,0.48],
+        [0.76,0.384,0.338],[1.286,0.178,0.194],[1.443,0.053,0.083]];
+      g.add('hull',loft(sections.map(([z,w,h])=>({w,z,hT:h,hB:h*0.81,n:2.61})),hi?24:9,0),mount);
+      g.add('hull',loft(sections.map(([z,w,h])=>({w:w*1.013,z,hT:h*0.223,hB:h*0.223,n:3})),hi?18:8,3),mount);
+      if(hi) for(let j=0;j<6;j++) {
+        const u=j*0.132;
+        g.add('dark',rbox(0.512,0.062,0.064),mount.clone().multiply(M4.trs(0,0.387+u*0.129,u-0.83,0.282)));
+      }
+    });
+    if (hi) {
+      pb.add('copper',tube([V(0.976*s,-0.279,1.177),V(1.187*s,-0.407,0.528),V(1.216*s,-0.429,-0.61),V(0.657*s,-0.199,-1.447)],0.06,ultra?30:15,7));
+      pb.add('steel',cyl(0.197,0.266,0.717,16).rotateX(HALF),M4.t(0.64*s,0.042,-1.419));
+      pb.add('glow',torus(0.165,0.043,6,16),M4.t(0.64*s,0.042,-1.784));
+    }
+  }
+  // Splayed brake fan, including its own detachable root, rather than a single fin.
+  part(k,'rudder',V(0,0.72,-1.524),g=>{
+    g.add('dark',rbox(1.123,0.318,0.609),M4.t(0,0.365,-1.358));
+    for(let i=-3;i<=3;i++) {
+      const angle=-0.328*i;
+      const base=M4.trs(0,0.365,-1.346,0,0,angle);
+      const end=0.948-0.047*Math.abs(i);
+      g.add('hull',foil([[-0.043,0],[0.048,0],[0.156,end-0.031],[-0.122,end]],0.134,0.009).rotateX(-0.54),base,i%2?SEC:undefined);
+      if(ultra) g.add('chrome',cyl(0.023,0.029,end,6).rotateX(-0.54),base.clone().multiply(M4.t(0,end*0.43,-end*0.271)));
+    }
+  });
+  belly(k,1.453,1.81,-t.hBm-0.036,-0.022);
+  return {head:p.head,eye:p.eye,anchors:anchors(k,[V(-0.872,0.232,1.491),V(0.872,0.232,1.491)])};
+};
+
+// Helix: a narrow open sled. The two long prongs carry independent cable cradles
+// at their roots. The anchors stay on the tub even if a tip tears off.
+const helix: Design = k => {
+  const {pb,hi,ultra}=k;
+  const t=shell(k,[
+    [-0.5,0.259,0.245,0.184,4,0],[-0.426,0.635,0.356,0.353,3.6,0],[-0.303,0.772,0.402,0.47,2.44,0],
+    [-0.189,0.891,0.433,0.504,2.82,0.573],[-0.051,0.953,0.371,0.561,2.89,0.661],
+    [0.111,0.755,0.316,0.502,2.42,0.362],[0.216,0.609,0.224,0.448,2.676,0],
+    [0.378,0.298,0.094,0.228,3.15,0],[0.5,0.062,0.039,0.069,3.7,0],
+  ]);
+  seat(k,t.hip,0.292);const p=pilot(k,t.hip,0.292);levers(k,p.hands,t.floorY);
+  dash(k,V(0,t.rimY-0.05,t.zB-0.295),0.926,1,2);
+  windscreen(k,'fly',V(0,0.214,0.47),0.671,0.293,0.816);
+  for (const s of [-1,1]) {
+    const mirror=s<0 ? M4.mirrorX() : undefined;
+    const plane = (points:[number,number][],depth:number)=>foil(points,depth,0.009,'x').rotateX(HALF);
+    pb.add('hull',plane([[0.29,0.963],[0.855,1.167],[1.173,0.602],[1.98,-2.122],[1.461,-1.889],[0.502,-0.482]],0.212),mirror);
+    pb.add('hull',plane([[1.067,0.662],[1.224,0.498],[2.044,-2.209],[1.826,-2.053]],0.29),mirror,SEC);
+    pb.add('steel',rbox(0.29,0.299,1.207,0.043),M4.trs(s*0.833,0.013,0.714,0,-0.068*s));
+    pb.add('hull',fin([[-1.08,-0.012],[-1.976,0.813],[-2.207,0.966],[-1.969,0.064]],0.144),M4.trs(s*1.64,0,0,0,-0.084*s,0.382*s));
+    part(k,s<0?'prongL':'prongR',V(0.98*s,-0.072,1.842),g=>{
+      const m=M4.trs(0.812*s,-0.052,0.822,0.091,0.188*s);
+      g.add('hull',loft([[-0.44,0.17,0.096],[0.104,0.229,0.171],[0.442,0.205,0.144],[1.318,0.134,0.116],[2.13,0.022,0.032]]
+        .map(([z,w,h])=>({z,w,hT:h,hB:h,n:3.4})),hi?18:7,3),m);
+      g.add('glow',rbox(0.078,0.032,0.847).rotateX(0.041),m.clone().multiply(M4.t(0,0.139,0.811)));
+      g.add('hull',rbox(0.344,0.15,0.218),m.clone().multiply(M4.t(0,0.084,0.489)));
+    });
+    if(hi) {
+      const x=s*1.114;
+      pb.add('copper',tube([V(0.811*s,0.027,0.755),V(x,0.103,0.08),V(x*1.39,0.063,-1.457),V(x*1.56,0,-1.966)],0.051,ultra?29:12,7));
+      for(let i=0;i<4;i++) pb.add('steel',rbox(0.11,0.095,0.068),M4.t(x+s*0.071*i,0.096,0.064-0.226*i));
+      pb.add('dark',cyl(0.159,0.213,0.932,12).rotateX(HALF),M4.t(s*1.651,0,-1.591));
+      pb.add('glow',torus(0.152,0.036,5,16),M4.t(s*1.651,0,-2.064));
+    }
+  }
+  part(k,'capacitor',V(0,0.384,-1.87),g=>{
+    g.add('hull',rbox(0.629,0.241,0.843,0.046),M4.t(0,0.28,-1.837),SEC);
+    for (const s of [-1,1]) {
+      g.add('copper',cyl(0.149,0.149,0.876,hi?14:7).rotateX(HALF),M4.t(0.168*s,0.427,-1.852));
+      if(hi) for(let i=0;i<5;i++)g.add(i===2?'glow':'steel',torus(0.151,0.031,5,16),M4.t(s*0.168,0.427,-1.529-i*0.17));
+    }
+  });
+  belly(k,0.984,2.131,-t.hBm-0.035,-0.138);
+  return {head:p.head,eye:p.eye,anchors:anchors(k,[V(-0.817,0.228,1.069),V(0.817,0.228,1.069)])};
+};
+
+const DESIGNS: Record<string, Design> = { aurora, mavik, rattis, elana, gasvaro, brute, bomquad, aldo, teemo, odo, cyclone, halo, manta, volt, kestrel, vanta, codex, vesper, bastion, gpt01, silex, nautil, vortex, khepra, helix };
 
 function lampGeo(at: THREE.Vector3[], n: THREE.Vector3) {
   const q = new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), n.clone().normalize());

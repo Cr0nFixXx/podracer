@@ -89,6 +89,7 @@ const controlPlans: Partial<Record<EngineStyle, BladePlan>> = {
   stack: [-0.045, 0.23, 1.33, 2.38, 0.09], cryofan: [0.11, 0.044, 1.21, 1.96, 0.24],
   triad: [-0.113, 0.123, 1.06, 2.5, 0.22], gyre: [-0.17, -0.107, 1.09, 1.87, -0.21],
   vortex: [-0.127, -0.34, 0.96, 1.9, 0.14],
+  carapace: [-0.186, 0.081, 1.258, 1.706, -0.126], induction: [-0.259, 0.242, 0.926, 2.012, 0.239],
 };
 
 function refitLeaves(eg: EngineGeo, spec: EngineSpec, seg: number) {

@@ -15,7 +15,7 @@ export const STAT_LABELS: Record<StatKey, string> = {
 /** The first eight styles are variants of the round turbine builder (podParts.ts); the Session 20 pods have builders of their own
  *  (podEngines.ts): `rotor` open propfan in a guard hoop · `hoop` slim core in a ring wing · `slab` flat plate · `cage` open truss. */
 export type EngineStyle = 'turbine' | 'long' | 'split' | 'heavy' | 'needle' | 'quad' | 'ring' | 'blade' | 'rotor' | 'hoop' | 'slab' | 'cage' | 'sunburst' | 'talon'
-  | 'compressor' | 'scythe' | 'stack' | 'cryofan' | 'triad' | 'gyre' | 'vortex';
+  | 'compressor' | 'scythe' | 'stack' | 'cryofan' | 'triad' | 'gyre' | 'vortex' | 'carapace' | 'induction';
 
 export interface PodDef {
   id: string;
@@ -72,6 +72,8 @@ export const PILOTS: PilotDef[] = [
   { id: 'zen', name: 'Zenn Vael', species: 'Veyr', head: 'veil', skin: '#9379ad', skill: 0.92, aggression: 0.68, color: '#bf8afb' },
   { id: 'tal', name: 'Tala Ruun', species: 'Pelagi', head: 'crest', skin: '#61bfc8', skill: 0.89, aggression: 0.32, color: '#43dfb2' },
   { id: 'ryn', name: 'Ryn Korda', species: 'Mensch', head: 'aero', skin: '#aa7253', skill: 0.89, aggression: 0.58, color: '#ff551b' },
+  { id: 'siv', name: 'Siva Rekk', species: 'Brakkan', head: 'horn', skin: '#806656', skill: 0.79, aggression: 0.83, color: '#eab033' },
+  { id: 'eko', name: 'Eko Saan', species: 'Synth', head: 'optic', skin: '#8d9cb0', skill: 0.91, aggression: 0.44, color: '#35ecce' },
 ];
 
 export const PODS: PodDef[] = [
@@ -190,6 +192,16 @@ export const PODS: PodDef[] = [
     id: 'vortex', name: 'VORTEX-09', pilotId: 'ryn', desc: 'Zwei 28-Blatt-Verdichter aus Oovo IV. Zieht schnell aus der Kurve, die offenen Zuleitungen vertragen aber keine Rempler.',
     stats: { topSpeed: 0.85, accel: 0.93, turn: 0.73, traction: 0.7, airbrake: 0.66, cooling: 0.69, repair: 0.45 },
     colors: ['#eee7d5', '#fb4814', '#ff891b'], binder: '#9665ff',
+  },
+  {
+    id: 'khepra', name: 'Khepra S6', pilotId: 'siv', desc: 'Überlappende Panzerschalen und geschmiedete Stoßhörner. Siva hält selbst im Gedränge die Spur, muss aber früher einlenken.',
+    stats: { topSpeed: 0.71, accel: 0.62, turn: 0.56, traction: 0.96, airbrake: 0.79, cooling: 0.71, repair: 0.91 },
+    colors: ['#244796', '#ffb523', '#45efff'],
+  },
+  {
+    id: 'helix', name: 'Helix Q-7', pilotId: 'eko', desc: 'Die offenen Feldspulen kühlen im Fahrtwind. Auf langen Geraden kaum einzuholen, beim Bremsen braucht Eko Platz.',
+    stats: { topSpeed: 0.97, accel: 0.74, turn: 0.67, traction: 0.59, airbrake: 0.53, cooling: 0.87, repair: 0.44 },
+    colors: ['#10c8ab', '#f7f3dd', '#ff4399'],
   },
 ];
 

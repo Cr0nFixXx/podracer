@@ -146,7 +146,7 @@ test('cockpit height: the cockpit envelope stays above the pilot', () => {
 });
 
 // ------------------------------------------------------------------ Session 20 / Phase 3: four new racers
-const ARENA_PODS = ['kestrel', 'vanta', 'codex', 'vesper', 'bastion', 'gpt01', 'silex', 'nautil', 'vortex'];
+const ARENA_PODS = ['kestrel', 'vanta', 'codex', 'vesper', 'bastion', 'gpt01', 'silex', 'nautil', 'vortex', 'khepra', 'helix'];
 const NEW_PODS = ['cyclone', 'halo', 'manta', 'volt', ...ARENA_PODS];
 const podById = (id: string) => { const p = PODS.find(x => x.id === id); if (!p) throw new Error(`pod "${id}" is not in PODS`); return p; };
 test('new racers: Vortex-09 keeps the viewer twin compressors, exposed cores and swept tail', () => {
@@ -167,6 +167,26 @@ test('new racers: Vortex-09 keeps the viewer twin compressors, exposed cores and
     eq(nearArc.getZ(0),Math.fround(tint.b)); eq(far.getZ(far.count-1),Math.fround(1.2*tint.b));
     eq(far.getZ(0),Math.fround(1.2*new THREE.Color(glow).b));
     rival.owned.forEach(g => g.dispose());
+  }
+});
+test('new racers: Khepra shields and Helix coils have different silhouettes, controls and vulnerable parts', () => {
+  const heavy = podById('khepra'), sprint = podById('helix');
+  eq(PODS.slice(22,25).map(p => p.id), ['vortex','khepra','helix']);
+  ok(heavy.stats.traction > sprint.stats.traction && heavy.stats.topSpeed < sprint.stats.topSpeed);
+  const k = podLayout(heavy), h = podLayout(sprint);
+  eq(k.binders.length,1); eq(h.binders.length,2);
+  ok(h.engines[0].spec.L > k.engines[0].spec.L + 2.2, 'short plated shell vs long induction winding');
+  for (const seg of [14,20,28,40]) {
+    const plated = engineGeo(k.engines[0].spec,seg), wound = engineGeo(h.engines[0].spec,seg);
+    ok(plated.hard.mouth.ri > wound.hard.mouth.ri && plated.fanSpin! < wound.fanSpin!);
+    for (const side of ['-','+']) {
+      ok(plated.breakParts.some(b => b.id === 'guard'+side && b.parts.has('hull')));
+      ok(wound.breakParts.some(b => b.id === 'helix'+side && b.parts.has('copper')));
+    }
+  }
+  for (const [p,i] of [[heavy,23],[sprint,24]] as const) {
+    const newer = defaultProfile(); newer.podId = p.id;
+    eq(newer.custom[PODS[i].id].colors,p.colors);
   }
 });
 test('new racers: each has their own pilot, engine, cockpit and damage model', () => {

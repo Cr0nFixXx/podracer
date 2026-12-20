@@ -385,6 +385,18 @@ LAYOUTS.vortex = () => ({
   binders: MAIN, livery: 0,
 });
 
+LAYOUTS.khepra = () => ({
+  engines: pair(spec(5.62, 1.246, 'carapace', 5, 12, false), 2.74, -0.119, 3.017),
+  cockpit: { hw: 1.248, len: 3.62, y: 1.275, z: -6.688, pilot: 1.12, topY: 1.47, far: 'disc' },
+  binders: MAIN, livery: 1,
+});
+
+LAYOUTS.helix = () => ({
+  engines: pair(spec(8.68, 0.845, 'induction', 4, 11), 2.613, 0.083, 4.195),
+  cockpit: { hw: 0.95, len: 4.61, y: 1.143, z: -7.587, pilot: 1, topY: 1.259, far: 'cage' },
+  binders: [{ a: 0, b: 1 }, { a: 0, b: 1, zOff: -4.773 }], livery: 4,
+});
+
 /** Layout of a pod. Every pod id needs its own entry – an unknown id is a bug (it used to build the Mandrel Ram silently). */
 export function podLayout(def: PodDef): PodLayout {
   const make = LAYOUTS[def.id];
