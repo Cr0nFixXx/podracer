@@ -474,18 +474,18 @@ export function Garage({ profile, update, go }: { profile: Profile; update: Upd;
               )}
             </Panel>
           </div>
-          <div className="flex flex-col gap-5">
+          <div className="flex flex-col gap-3">
             <Panel title="Pilot" action={
               <button type="button" data-pilot-camera aria-pressed={pilotView} onClick={() => setDetail(pilotView ? undefined : 'pilot')}
                 className="ml-auto border border-amber-400/40 px-3 py-1 font-sans text-xs font-semibold tracking-wide text-amber-100 hover:bg-amber-400/15 aria-pressed:bg-amber-400 aria-pressed:text-black">
                 {pilotView ? 'Gesamtansicht' : 'Nahansicht'}
               </button>
             }>
-              <div className="flex items-center gap-4">
-                <div className="w-14 h-14 rounded-full flex items-center justify-center font-display text-xl text-black" style={{ background: pilot.color }}>{pilot.name[0]}</div>
-                <div><div className="font-display text-amber-100 text-lg">{pilot.name}</div><div className="text-xs text-stone-400">{pilot.species} · Können {Math.round(pilot.skill * 100)} · Aggression {Math.round(pilot.aggression * 100)}</div></div>
+              <div className="flex items-center gap-3">
+                <div className="w-12 h-12 shrink-0 rounded-full flex items-center justify-center font-display text-lg text-black" style={{ background: pilot.color }}>{pilot.name[0]}</div>
+                <div><div className="font-display text-amber-100 text-lg leading-tight">{pilot.name}</div><div className="text-xs text-stone-400">{pilot.species} · Können {Math.round(pilot.skill * 100)} · Aggression {Math.round(pilot.aggression * 100)}</div></div>
               </div>
-              <p className="mt-2.5 text-stone-300 text-xs leading-[1.24]">{pod.desc}</p>
+              <p className="mt-2 text-stone-300 text-xs leading-[1.22]">{pod.desc}</p>
             </Panel>
             <Panel title="Leistung & Tuning">
               {STAT_KEYS.map(k => (

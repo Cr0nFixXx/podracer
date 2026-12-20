@@ -46,16 +46,17 @@ Part of the Skill: arena-wa-state
 
 **Status:** `PENDING_CHECKS`
 
-Resumed session 2 on `01a27797-6ac0-7995-9948-72b93020951f_gemini-02` at `48ff4a8b51d75040e022e37e427470cf8d275457`. Rendered 4-view, damage/heat, cockpit close-up, inside-camera and far-LOD inspection shots for all 3 new racers; fixed two visual defects found in inspection: (1) added `spanLiv` in `podForge.ts` so partial livery-mode-1 cowlings map `aLiv.y` over the full engine length (eliminating false white-hot forward-cowl glow at `heat = 0.85` and repeated panel livery), and (2) switched Lyra Vex (`lyr`) from `veil` (whose 14 cm glass crest poked through Helion S-8's bubble canopy) to `aero` (`Seryn`), raised Helion's bubble canopy `sy` from `0.72` to `0.76`, and refined `kor`/`lyr` suit tones. Re-measured `helion` baseline/hull only (all other 24 pods unchanged), added a forward-cowl `aLiv.y` regression check, and rendered transparent 1496x1056 `VP8X` WebP showroom portraits (`t = 0.115 s`, `outside = true`, shadows on, 60 px smoothstep border alpha feather matching `gpt01.webp`, `edge_max_a = 0`) for `varden`, `helion` and `korsak` (25 total). Pending post-push checks and Hangar UI layout check (`pui.mjs`).
+1C fix after `pui.mjs` on `1ea9f4b` caught a 7 px vertical overflow (`727/720`) in the Hangar right column when a 3-line racer description (`varden`, `helion`, `korsak`) was selected (the 25-racer left list already fit with `gpt01` at `720/720`, and `padNav.unreachable()` was empty). Tightened the Hangar right-column gap (`gap-5` -> `gap-3`), pilot badge (`w-14 h-14` -> `w-12 h-12`) and description margin (`mt-2.5` -> `mt-2`, `leading-[1.22]`) in `src/ui/screens.tsx`. Pending post-push `tsc`, `npm run build`, `pui.mjs` and 25-racer Hangar check.
 
 ### NEXT STEP
 
-Run post-push 1C checks on the verified SHA: `npx tsc --noEmit -p .`, `npm run check:pods`, focused `check:unit` (`new racers:`, `Helion S-8:`, `cockpit`, `tunnel ceiling`, `overheads`, `Bruchteile:`), `npm run build`, and `pui.mjs` (plus `__padNav.unreachable()` on the 25-racer Hangar).
+Run post-push 1C fix checks on the verified SHA: `npx tsc --noEmit -p .`, `npm run build`, `pui.mjs` (`1280,1024,800,1920,2560`), and verify all 25 racers in the Hangar fit `720/720` with `padNav.unreachable()` empty and all 3 new `1496x1056` WebP frames loaded.
 
 ### LAST CHANGES
 
 #### FILES
 
+- **`src/ui/screens.tsx`** (1C fix): Tighten Hangar right-column spacing and pilot avatar size (`gap-3`, `w-12 h-12`, `mt-2`) so 3-line descriptions fit 720 px without `Fit` shrinking.
 - **`src/assets/lineup/varden.webp`**, **`src/assets/lineup/helion.webp`**, **`src/assets/lineup/korsak.webp`** (1C): Transparent 1496x1056 `VP8X` RGBA factory showroom portraits (269 218 / 272 858 / 243 440 B, `edge_max_a = 0`, 25 lineup frames total).
 - **`src/game/podForge.ts`** (1C): Add `spanLiv` and apply to partial livery-mode-1 cowlings in `warden`, `helix` and `mandible` so forward cowls stay cool under `uHeat`.
 - **`src/game/data.ts`**, **`src/game/podCockpits.ts`** (1C): Switch `lyr` to `aero` helmet (`Seryn`) and raise Helion S-8 bubble canopy `sy` to `0.76` to eliminate crest clipping; tone `kor` and `lyr` suit colors (`#38a8c9`, `#34c4b2`).
@@ -79,7 +80,8 @@ Run post-push 1C checks on the verified SHA: `npx tsc --noEmit -p .`, `npm run c
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-20 03:40 | 1C | `THIS` | `npx tsc --noEmit -p .`, `npm run check:pods`, focused `check:unit` (`new racers:`, `Helion S-8:`, `cockpit`, `tunnel ceiling`, `overheads`, `Bruchteile:`), `npm run build`, `pui.mjs` + Hangar `padNav` and WebP inspection | PENDING | Awaiting verified push of 1C commit. |
+| 2026-12-20 03:44 | 1C | `THIS` | `npx tsc --noEmit -p .`, `npm run build`, `pui.mjs` (all 5 sizes), 25-racer Hangar fit + `padNav` + WebP load probe | PENDING | Awaiting verified push of 1C fix commit. |
+| 2026-12-20 03:42 | 1C | `1ea9f4bbe2782a73bc42211b0e14f23f3a5b33a2` | `npx tsc --noEmit -p .`, `npm run check:pods`, focused `check:unit` (6 suites), `npm run build`, `pui.mjs` (`1280,1024,800,1920`) | FAIL | `tsc` ok; 25/25 pods passed audit; 35 unit checks passed (new racers 5, Helion S-8 1, cockpit 14, Bruchteile 11, overheads 1, tunnel ceiling 3); build ok (27 264.42 kB); `pui.mjs` failed on `garage` `727/720` (7 px too tall in right column for 3-line `pod.desc`; `gpt01` was `720/720`, `padNav.unreachable()` `[]`). |
 | 2026-12-20 03:06 | 1B | `23d75b7aee24e273363e91dd099ff730e61cf3c1` | `npx tsc --noEmit -p .`, `npm run check:pods`, `ONLY=` `cockpit`, `control cables:`, `new racers:`, `Helion S-8:`, `Bruchteile:` | PASS | Typecheck clean; all 25 pods passed audit (hull 0.00/0.03); 31 affected unit checks passed (new racers 4, Helion S-8 1, cockpit 14, cables 1, Bruchteile 11). |
 | 2026-12-20 03:01 | 1B | `7a1c35473a43bf31d54073b40bdaba3c8c4cad28` | `npx tsc --noEmit -p .`, `npm run check:pods`, focused `check:unit` (15 suites) | FAIL | Typecheck clean, all 25 pods passed audit, 75/76 unit checks passed (incl. `tunnel ceiling` 3, `overheads` 1, `Helion S-8:` 1); 1 failed: `cockpit sight:` `helion` outlet at `-0.22` clipped `steel` winch cheek at `ckLocal (±0.68, 0.23, 1.26)`. |
 | 2026-12-20 02:47 | 1A | `93d1840abbdd77f117100e4a3cb82b2e1ddfe7f2` | `npx tsc --noEmit -p .`, `npm run check:pods`, focused `check:unit` (14 suites) | PASS | Typecheck clean; 23 pods passed (varden 47/121292 Ultra, 51/137796 kit, wide 0.27, hull 0.00/0.03); 74 focused unit checks passed (new racers 4, cockpit 13, rotors 2, cables 1, kit 6, Schadensmodell 4, Bruchteile 11, servos 3, Treffermarken 2, profile 13, structure 7, alarm 4, tunnel ceiling 3, overheads 1). |
@@ -87,13 +89,15 @@ Run post-push 1C checks on the verified SHA: `npx tsc --noEmit -p .`, `npm run c
 
 ## PROBLEMS/LIMITS
 
+- 1C at `1ea9f4b`: `pui.mjs` reported `garage` `727/720` (`data-fit-shrunk=1`) on landscape viewports because `varden`/`helion`/`korsak` have 3-line descriptions in the right-hand `Pilot` panel (`181` vs `168` px). Fixed by compacting the right-column gap and avatar in `src/ui/screens.tsx`.
 - 1B at `7a1c354`: `cockpit sight:` caught Helion S-8's `cableWinches` steel reel-cheek at `ckLocal (±0.68, 0.23, 1.26)` blocking the lowered engine outlet (`-0.22 m`). Fixed by moving the forward prongs and anchors to `(±0.88, 0.08, 1.32)` without altering the test or hull.
 - Remote already has `01a27797-6ac0-7995-9948-72b93020951f_gemini` and `_Codex`; using unique `01a27797-6ac0-7995-9948-72b93020951f_gemini-02` from `arena` without touching other branches.
 - Sandbox has 2 CPUs, 1.9 GiB RAM, no GPU and no speakers; full `npm run check` exceeds 240 s (use 600 s timeout). Audio is verified via `OfflineAudioContext` measurements; subjective loudness/timbre on real speakers and real-GPU FPS remain user device checks.
 
 ## COMMITS
 
-- **`THIS`:** 1C: add 1496x1056 WebP showroom portraits and fix forward-cowl heat mapping and Helion S-8 canopy clearance.
+- **`THIS`:** 1C fix: compact Hangar right-column spacing so 3-line racer descriptions fit 720 px.
+- **`1ea9f4bbe2782a73bc42211b0e14f23f3a5b33a2`:** 1C: add 1496x1056 WebP showroom portraits and fix forward-cowl heat mapping and Helion S-8 canopy clearance.
 - **`48ff4a8b51d75040e022e37e427470cf8d275457`:** 1B receipt: record verified checks for Helion S-8 and Korsak M-6 (`23d75b7`).
 - **`23d75b7aee24e273363e91dd099ff730e61cf3c1`:** 1B fix: lower and widen Helion S-8 winch prongs to clear cockpit sightline.
 - **`7a1c35473a43bf31d54073b40bdaba3c8c4cad28`:** 1B: add Helion S-8 (helix) and Korsak M-6 (mandible) podracers with hulls, baselines and tests.
