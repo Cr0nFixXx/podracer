@@ -374,6 +374,7 @@ export function Garage({ profile, update, go }: { profile: Profile; update: Upd;
   const [tab, setTab] = useState<'lack' | 'teile'>('lack');
   // Schadens-Vorschau: engine health of the preview pod (both sides) and the racer's Bruchteile per step
   const [health, setHealth] = useState(100);
+  const testClock = useRef<(() => number) | null>(null);
   const breaks = useMemo(() => [50, 35, 20].map(step => ({ step, label: [...new Set(damageModel(sel).parts.filter(b => b.step === step).map(b => b.label))].join(' / ') })), [sel]);
   return (
     <div className="relative w-full h-full overflow-hidden">
@@ -402,11 +403,11 @@ export function Garage({ profile, update, go }: { profile: Profile; update: Upd;
           </Panel>
           <div className="flex flex-col gap-4 min-h-0">
             <div className="relative flex-1 min-h-[210px] border border-amber-500/20 bg-black/40 clip-corner overflow-hidden">
-              <PodPreview podId={sel} colors={custom.colors} pattern={custom.pattern} finish={custom.finish} kit={custom.kit} tune={custom.tuning} partColor={custom.partColor} health={health} inspect={detail ?? (tab === 'teile' ? inspect : undefined)} className="absolute inset-0" />
+              <PodPreview podId={sel} colors={custom.colors} pattern={custom.pattern} finish={custom.finish} kit={custom.kit} tune={custom.tuning} partColor={custom.partColor} health={health} testClock={testClock} inspect={detail ?? (tab === 'teile' ? inspect : undefined)} className="absolute inset-0" />
               <div className="absolute top-3 left-4 pointer-events-none">
                 <div className="font-display text-2xl text-amber-100">{pod.name}</div>
               </div>
-              <EngineTest key={`${who}:${sel}:${health}`} pod={pod} health={health} volume={profile.volume} />
+              <EngineTest key={`${who}:${sel}:${health}:${profile.volume}`} clock={testClock} pod={pod} health={health} volume={profile.volume} />
               <div className="pointer-events-none absolute bottom-2.5 right-3 text-[10px] uppercase tracking-widest text-stone-300">Drehen: Ziehen · Rechter Stick</div>
               {/* Schadens-Vorschau: what this racer loses at 50 / 35 / 20 % engine health */}
               <div className="absolute bottom-2 left-3 w-[250px]" data-damage-preview hidden={pilotView}>

@@ -54,7 +54,7 @@ import { DAMAGE_RULES, damageModel, lostMessage, partLamps, partsFx, zoneFactor,
 import { buildTrack, frameAt, roadClimb, tunnelCeiling, baySameStretch, zgRockAt, DS, TUNNEL_SHOULDER, type Path, type Sample, type TrackData } from '../../src/game/trackBuilder';
 import { defaultOnline, defaultProfile, effectiveStats, loadProfile, sanitizeCustom, sanitizeGfx, saveProfile, CAMERA_NAMES, ENV_MAP_SIZE, GFX_REV, KIT_SLOTS, MAX_LAPS, PRESETS, type GfxSettings } from '../../src/game/settings';
 import { ALARM_FROM, boostAlarmLevel, boostAlarmVoice } from '../../src/game/audio';
-import { bankPower, driveVoice, exhaustNote, panAt, closingSpeed, doppler, groundVoice, shotLevel } from '../../src/game/soundDesign';
+import { bankPower, driveVoice, exhaustNote, panAt, closingSpeed, doppler, groundVoice, shotLevel, testStand } from '../../src/game/soundDesign';
 import { PadRepeater, nextFocus, orbitStick, readPadNav, stepRange, type NavRect, type PadSnapshot } from '../../src/ui/padNav';
 import { FLIGHT_BAND, FLIGHT_LOOK, FLIGHT_SPEED, buildIntroFlight, type FlightPose } from '../../src/game/introFlight';
 import { TrackLayer, TRACK_FADE_IN, TRACK_SEG, trackLife } from '../../src/game/groundTracks';
@@ -2905,6 +2905,18 @@ test('reset: the key is in both keyboard layouts and on the gamepad, free of oth
   eq(normalizePad(takenPad).reset.length, 0, 'gamepad: the button the player already uses is not bound twice –');
 });
 
+test('sound: the hangar runs one bounded throttle and pressure curve for both audio and model', () => {
+  const idle = testStand(0.3), rising = testStand(1.2), boost = testStand(2.4), dump = testStand(3.3);
+  eq(idle.throttle, 0); eq(idle.pressure, 0);
+  ok(rising.throttle > 0 && rising.throttle < 1 && rising.pressure === 0);
+  eq(boost.throttle, 1); eq(boost.pressure, 1); eq(boost.speed, 111);
+  ok(dump.throttle < 1 && dump.throttle > 0 && dump.pressure === 0);
+  for (const t of [-1, 0, 4.2, 5.6]) eq(testStand(t).speed, 0);
+  for (let i = 0; i < 420; i++) {
+    const { throttle, pressure, speed } = testStand(i / 100);
+    ok(pressure >= 0 && pressure <= throttle && throttle <= 1 && speed >= 0 && speed <= 111);
+  }
+});
 test('sound: real drive layouts yield individual motors, not one shared pitch curve', () => {
   const signatures = new Set<string>();
   for (const p of PODS) {

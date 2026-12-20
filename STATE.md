@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 2
+**Session Number:** 3
 
 **Goal:** Integrate Vortex-09 from the original viewer first, build two original machines and improve the racing soundscape.
 
@@ -34,27 +34,30 @@ Part of the Skill: arena-wa-state
    - [x] *1B: Add two independent designs and their factory frames.*
 2. [x] *Audio*
    - [x] *2A: Redesign motion, impact, feedback, ambience and spatial sound.*
-3. [x] *Release*
+3. [ ] *Release*
    - [x] *3A: Validate gameplay, profiles, offline and web builds.*
+   - [ ] *3B: Localise each pilot's drive and warnings, distinguish pressure transients and sync the test stand to the audio clock.*
 
 ## DETAILS
 
 ### CURRENT PART/STEP
 
-**Step:** 3A
+**Step:** 3B
 
-**Status:** `FINAL_REVIEW`
+**Status:** `PENDING_CHECKS`
 
-The release candidate passed. 1A and 1B are the matching history recovered from `_Codex` (same task and arena pin); only the fresh `_Codex-02` branch is the publication target. The final commit records this receipt and updates documentation only. [Verification and limits](docs/verlauf/2026-12-20-racer-und-audio.md).
+The published `_Codex-02` tip contains all of `_Codex` and the three requested models. No PR or integration into arena is authorised. This pass addresses the remaining drive feedback in the hangar and the two-listener mix. [Previous evidence](docs/verlauf/2026-12-20-racer-und-audio.md).
 
 ### NEXT STEP
 
-Compare the final published tip with the session branch. Review the test stand on headphones. Do not push to arena or merge without explicit permission.
+Verify the remote SHA, then run the sound probe at 24, 44.1 and 48 kHz on the published revision before the release checks.
 
 ### LAST CHANGES
 
 #### FILES
 
+- 3B: `src/game/{audio,audioKit,driveAudio,raceCues,soundDesign}.ts`: local drive, contact and signal paths, separate noise streams, model-specific boost valves and shared audition curve.
+- 3B: `src/game/showroom.ts`, `src/ui/{PodPreview,EngineTest,screens}.tsx`, `tools/ci/unit.ts`, `tools/harness/audioProbe.ts`: shared clock for the model and test button, curve and stereo regression checks.
 - Final: `STATE.md`, `HANDOFF.md`, `TODO.md`, `CONTEXT.md`, `README.md`, `DESIGN.md`, `docs/regeln/` and `docs/verlauf/`: release evidence, test procedure, controls and remaining listening check.
 - 3A: `tools/ci/unit.ts` adds old profile coverage. `tools/harness/audioProbe.ts` checks race and drive signals individually. `tools/harness/build.mjs` supplies an inline test page icon.
 - 2A receipt: `STATE.md` only. Verify the 4.2 s preview automation, pause, volume, stereo placement and model selection.
@@ -79,6 +82,9 @@ Compare the final published tip with the session branch. Review the test stand o
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-20T03:43Z | 3B | `THIS` | npm run harness:build; soundProbe; npm run build:web; npm run check; npm run build; Chromium hangar and race | PENDING | Check the two listeners separately, peak bound, pause and audition cleanup. |
+| 2026-12-20T03:39Z | 3B | `568535bd012e212886fcc853a1a052921e7ec505` | New regression probe against unchanged game graph: isolate player one's heat alarm | FAIL | Both channels RMS 0.04479 at 24 kHz and 0.04478 at 48 kHz; no seat separation. Test stand visual input was fixed at 0.36 throttle and 0 boost. |
+| 2026-12-20T03:36Z | 3A | `568535bd012e212886fcc853a1a052921e7ec505` | Reconcile recovery SHA, npm ci, npm run build:web, npm run check, npm run build, npm run harness:build, original audioProbe and hangar | PASS | Published 3A release: 363 units, all 25 pods, 17 tracks, HTTP 200, 60 audio cases per rate at 24/48 kHz. Inspected all three factory models. |
 | 2026-12-20T02:50Z | 3A | `6fa6f5c9aca03eeac706782fa193c10405687402` | npm run build:web; npm run check; npm run build; npm run harness:build; Chromium audio, distribution and race checks | PASS | 363 units, 25 audited racers, 17 tracks, relay 200. Offline HTML and web passed. Oovo IV Helix WebGPU, Vortex and Khepra WebGL2: pressure 0.995, mute and paused gain 0, contexts closed. No console errors. |
 | 2026-12-20T02:40Z | 3A | `c1c2640a5bff9ea84d9c2f7d01d604c44ae386f2` | Chromium WebGPU Oovo IV Helix smoke test, all console errors fatal | FAIL | Race, boost and pause worked. Generated harness page requested a missing favicon. Add a data URL icon as in the main app and rerun. |
 | 2026-12-20T02:36Z | 2A | `146e4ac9d3a3320971651115855fa96344972de5` | tsc; ONLY=sound: and ONLY=alarm: npm run check:unit; npm run harness:build; Chromium soundProbe, alarmProbe, Hangar and Oovo-IV plough | PASS | Eight focused units, 45 cases per rate, stress peaks 0.732 and 0.688, silent mute and second world, 7 alarm levels. Vortex pressure 0.995; pause gain 0, resumed 0.55, closed. No browser errors. |
@@ -90,6 +96,7 @@ Compare the final published tip with the session branch. Review the test stand o
 
 ## PROBLEMS/LIMITS
 
+- 3B: The previous alarm and personal events came from the centre for both players. A headless stereo buffer measures routing, not comfort on real headphones. The initial failure above was from a new regression test, not the 3A suite.
 - 6fa6f5c: The first offline bundle process was killed during inlining with the development server running. Stopped that server and repeated the exact build on the same clean commit. Passed (27,389,287 bytes). Serve the harness statically in the 2 GB sandbox.
 - c1c2640: WebGPU harness requested `/favicon.ico` (HTTP 404, reproduced in Chromium without loading a track). Resolved on 6fa6f5c with a self-contained test page. No console errors ignored.
 - 2A preflight: a software renderer stall delayed the test stand timer. Schedule the 4.2 s preview and final fade on the audio clock. Setting pause gain via a future render quantum left a stale value of 0.6; cancelling automation and setting it synchronously restored zero. Both issues reproduced and retested before commit.
@@ -98,7 +105,8 @@ Compare the final published tip with the session branch. Review the test stand o
 
 ## COMMITS
 
-- **`THIS`:** 3A pass and final documentation: release test results, three racer designs, stereo sound and hangar controls.
+- **`THIS`:** 3B: Per-pilot feedback and model-specific pressure transitions, with an audio-clock test stand and regression probes.
+- **`568535bd012e212886fcc853a1a052921e7ec505`:** 3A pass and final documentation: release test results, three racer designs, stereo sound and hangar controls.
 - **`6fa6f5c9aca03eeac706782fa193c10405687402`:** 3A: Validate legacy two-seat profiles, all signal families and self-contained harness pages.
 - **`c1c2640a5bff9ea84d9c2f7d01d604c44ae386f2`:** 2A pass: stereo mix, timed engine test and live race audio verified on the published SHA.
 - **`146e4ac9d3a3320971651115855fa96344972de5`:** 2A: Spatial race audio, 25 drive signatures, impact and environmental effects, menu and engine test.

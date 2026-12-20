@@ -3,6 +3,16 @@ import { podLayout } from './podLayouts';
 
 export const unit = (x: number) => Math.max(0, Math.min(1, x));
 
+export const TEST_SECONDS = 4.2;
+export type TestStandClock = { current: (() => number) | null };
+
+/** Audio automation samples this in advance; the showroom samples it at draw time. */
+export function testStand(seconds: number) {
+  const rev = unit((seconds - 0.42) / 1.54) * unit((3.91 - seconds) / 0.98);
+  const pressure = unit((seconds - 1.96) * 3.3) * unit((3.08 - seconds) * 4);
+  return { speed: 111 * rev, throttle: Math.sqrt(rev), pressure };
+}
+
 // Idle, shaft range, pulsation, compressor and electrical field. A shared
 // motor family still has its own gearbox, intakes and number of working banks.
 const DRIVES: Record<EngineStyle, [number, number, number, number, number]> = {

@@ -45,6 +45,36 @@ export async function soundProbe(rate = 24000) {
   const primary = await render('first', worldOnly, 'vortex', -1);
   const secondary = await render('second', worldOnly, 'vortex', 1);
   check(primary.peak > 0.05 && secondary.peak < 1e-5, 'duplicated or missing split ambience');
+  const local = {
+    warning: (m: ReturnType<typeof makeRaceMix>) => {
+      m.input.alarm = 1;
+      // Silence the shafts so a panned motor cannot mask a centred alarm.
+      m.update(0, 0, 0, Infinity, 0, undefined, 0.016, { ...IDLE, hpL: 0, hpR: 0 });
+    },
+    cut: (m: ReturnType<typeof makeRaceMix>) => m.cues.valve('cut'),
+    knock: (m: ReturnType<typeof makeRaceMix>) => m.cues.impact('wall', 55, 0),
+    recovery: (m: ReturnType<typeof makeRaceMix>) => m.cues.signal('ready'),
+    throttle: (m: ReturnType<typeof makeRaceMix>) => m.update(104, 1, 1, Infinity, 0),
+  };
+  for (const [key, play] of Object.entries(local)) {
+    for (const seat of [-1, 1] as const) {
+      const s = await render(`split:${key}:${seat}`, play, 'vortex', seat);
+      const [own, other] = seat < 0 ? [s.left, s.right] : [s.right, s.left];
+      check(own > 1.38 * other && other > 0.001, `${key} seat ${seat}: ${own} vs ${other}`);
+    }
+  }
+  const count = await render('countdown', m => m.cues.signal('tick'), 'vortex', -1);
+  check(count.left > 0.005 && Math.abs(count.left - count.right) < 1e-6, 'countdown follows player one');
+  const remote = await render('remote', m => m.cues.impact('pod', 60, 0.76, 30), 'vortex', -1);
+  check(remote.right > remote.left * 2, 'world impact follows seat instead of position');
+  for (const name of ['open', 'release'] as const) {
+    const events = [];
+    for (const id of ['vortex', 'khepra', 'helix']) {
+      const s = await render(`${name}:${id}`, m => m.cues.valve(name), id);
+      events.push(`${s.crossings}:${s.peak.toFixed(4)}`);
+    }
+    check(new Set(events).size === 3, `shared ${name} sample for three different drives`);
+  }
   for (const kind of ['pod','wall','obstacle','break','land','part','dust','slam','collapse','ice'] as const) {
     const s = await render(kind, m => m.cues.impact(kind, 48, 0));
     check(s.peak > 0.03, `${kind}: silent contact`);
@@ -65,6 +95,10 @@ export async function soundProbe(rate = 24000) {
   };
   check((await render('stress', stress)).peak > 0.1, 'missing stress mix');
   check((await render('muted', stress, 'vortex', 0, 0)).peak === 0, 'mute leaks');
+  const first = await render('stress:left', stress, 'khepra', -1);
+  const second = await render('stress:right', stress, 'helix', 1);
+  // Two real contexts need not be in phase. Even their worst aligned peaks must fit.
+  check(first.peak + second.peak < 0.92, 'two listeners can clip');
   const preview = new OfflineAudioContext(2, Math.ceil(rate * 4.6), rate);
   makeRaceMix(preview, 0.6, PODS[22]).audition(100);
   const samples = (await preview.startRendering()).getChannelData(0);

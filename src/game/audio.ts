@@ -3,7 +3,7 @@ import { AudioKit, glide, harmonics, makeBus } from './audioKit';
 import { makeTraffic, makeWash, makeWorld, type WorldAudioState } from './ambientAudio';
 import { IDLE, makeDrive, type MotorState } from './driveAudio';
 import { RaceCues } from './raceCues';
-import { driveVoice, unit } from './soundDesign';
+import { driveVoice, TEST_SECONDS, testStand, unit } from './soundDesign';
 
 export type { WorldAudioState } from './ambientAudio';
 
@@ -48,13 +48,14 @@ export function makeBoostAlarm(ctx: BaseAudioContext, out: AudioNode) {
 /** Audio-time graph, independent of the DOM and renderer. The second local seat
  * has a complete engine and warning system but no duplicate weather or traffic. */
 export function makeRaceMix(ctx: BaseAudioContext, volume: number, pod: PodDef, seat: -1 | 0 | 1 = 0) {
-  const kit = new AudioKit(ctx), bus = makeBus(ctx, volume, seat !== 0);
-  const drive = makeDrive(kit, bus.bed, driveVoice(pod), seat);
-  const wash = makeWash(kit, bus.bed);
+  const kit = new AudioKit(ctx, seat === 1), bus = makeBus(ctx, volume, seat);
+  const voice = driveVoice(pod);
+  const drive = makeDrive(kit, bus.personal.bed, voice, seat);
+  const wash = makeWash(kit, bus.personal.bed);
   const traffic = seat === 1 ? null : makeTraffic(kit, bus.bed);
   const ambience = seat === 1 ? null : makeWorld(kit, bus.bed);
-  const alarm = makeBoostAlarm(ctx, bus.direct);
-  const cues = new RaceCues(kit, bus.effects, bus.direct);
+  const alarm = makeBoostAlarm(ctx, bus.personal.direct);
+  const cues = new RaceCues(kit, bus, voice);
   const input = {
     fly: false, slide: 0, surface: 'road', enclosure: 0, rain: 0, wind: 0, alarm: 0,
     cockpit: false, axis: -1, closing: 0, pack: 0, pan: 0, other: PODS[0],
@@ -89,15 +90,15 @@ export function makeRaceMix(ctx: BaseAudioContext, volume: number, pod: PodDef, 
   // a showroom shader can otherwise stall a JS timer with the motor at full power.
   function audition(health: number) {
     const start = ctx.currentTime + 0.025, state = { ...IDLE, grounded: false, hpL: health, hpR: health };
-    for (let frame = 0; frame <= 105; frame++) {
+    for (let frame = 0; frame <= TEST_SECONDS * 25; frame++) {
       const t = frame / 25;
-      const rev = unit((t - 0.42) / 1.54) * unit((3.91 - t) / 0.98);
-      const pressure = unit((t - 1.96) * 3.3) * unit((3.08 - t) * 4);
-      drive(start + t, 111 * rev, Math.sqrt(rev), pressure, state);
+      const { speed, throttle, pressure } = testStand(t);
+      drive(start + t, speed, throttle, pressure, state);
     }
     cues.valve('open', start + 2.04); cues.valve('release', start + 3.08);
-    bus.master.gain.setValueAtTime(volume, start + 4);
-    bus.master.gain.linearRampToValueAtTime(0, start + 4.2);
+    bus.master.gain.setValueAtTime(volume, start + TEST_SECONDS - 0.2);
+    bus.master.gain.linearRampToValueAtTime(0, start + TEST_SECONDS);
+    return () => ctx.currentTime - start;
   }
   return { update, master: bus.master, input, cues, audition };
 }
@@ -122,7 +123,7 @@ export class AudioFX {
   }
 
   get cues() { return !this.paused && this.volume && this.ctx?.state === 'running' ? this.mix?.cues : undefined; }
-  audition(health: number) { this.resume(); this.mix?.audition(health); }
+  audition(health: number) { this.resume(); return this.mix?.audition(health); }
   thunder(vol: number) { this.cues?.thunder(vol); }
   setEnv(slide: number, enclosure: number, rain: number, wind: number, surface = 'road', cockpit = false, axis = -1) {
     if (!this.mix) return;

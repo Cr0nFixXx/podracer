@@ -48,8 +48,9 @@ export class AudioKit {
   private noise: AudioBuffer;
   private phase = 0;
   private seed = 72187;
-  constructor(readonly ctx: BaseAudioContext) {
-    // Don't advance the game's random stream when rendering acoustics.
+  constructor(readonly ctx: BaseAudioContext, secondSeat = false) {
+    // Separate the two intakes even with identical pods and synchronised starts.
+    if (secondSeat) this.seed = 185821;
     this.noise = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate);
     const d = this.noise.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = this.random() * 2 - 1;
@@ -90,7 +91,7 @@ export class AudioKit {
 
 /** The dry mix is always audible. Two staggered wall returns, not a fixed
  * reverb sample, give a moving vehicle a different echo in a tube and in open air. */
-export function makeBus(ctx: BaseAudioContext, volume: number, split = false) {
+export function makeBus(ctx: BaseAudioContext, volume: number, seat: -1 | 0 | 1 = 0) {
   const master = gain(ctx, ctx.destination, volume);
   const comp = ctx.createDynamicsCompressor();
   comp.threshold.value = -15; comp.knee.value = 13; comp.ratio.value = 4.5;
@@ -98,7 +99,7 @@ export function makeBus(ctx: BaseAudioContext, volume: number, split = false) {
   const ceiling = ctx.createWaveShaper(), curve = new Float32Array(1025);
   for (let i = 0; i < curve.length; i++) {
     const x = i / 512 - 1;
-    curve[i] = (split ? 0.47 : 0.91) * Math.tanh(x * 1.18);
+    curve[i] = (seat ? 0.47 : 0.91) * Math.tanh(x * 1.18);
   }
   ceiling.curve = curve; comp.connect(ceiling); ceiling.connect(master);
   const dry = filter(ctx, comp, 'highpass', 26, 0.55);
@@ -111,5 +112,9 @@ export function makeBus(ctx: BaseAudioContext, volume: number, split = false) {
     const feedback = gain(ctx, delay, 0.25);
     send.connect(delay); delay.connect(lp); lp.connect(feedback);
   }
-  return { master, bed, effects, direct: dry, send: send.gain, cabin: cabin.frequency };
+  // Separate local feedback before the return. The start signal and the world
+  // keep their own stereo image, even though only view one plays them.
+  const focus = (target: AudioNode, width: number) => seat ? stereo(ctx, target, seat * width) : target;
+  const personal = { bed: focus(bed, 0.39), effects: focus(effects, 0.41), direct: focus(dry, 0.48) };
+  return { master, bed, effects, direct: dry, personal, send: send.gain, cabin: cabin.frequency };
 }

@@ -50,7 +50,7 @@ export function makeDrive(kit: AudioKit, out: AudioNode, voice: DriveVoice, seat
       const bias = b.side * (spread + p.steer * travel * 0.027);
       const hz = note * (1 + bias) * (1 - 0.19 * wear);
       const force = health * (p.overheat ? 0.34 : 1);
-      glide(b.pan.pan, seat * 0.28 + b.side * axis * (seat ? 0.28 : 0.51), t);
+      glide(b.pan.pan, b.side * axis * (seat ? 0.28 : 0.51), t);
       glide(b.shaft.hz, hz, t, spool);
       glide(b.shaft.level, (0.073 + load * 0.072 + power * 0.029) * force, t);
       glide(b.chamber.frequency, 240 + hz * (2.6 + load * 4.2) + power * 745, t, spool);
