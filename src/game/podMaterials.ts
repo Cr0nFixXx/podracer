@@ -513,7 +513,7 @@ export function flapHardwareMaterial() {
   const m = new THREE.MeshStandardNodeMaterial({ color: '#c4ccd6', metalness: 0.88, roughness: 0.3, envMapIntensity: 1.18 });
   const hf = attribute('aFlap', 'vec4');    // hx, hy, hz, signedGain
   const fp = attribute('aFlapPhi', 'vec2'); // phi, restPosY
-  const kind = attribute('aLiv', 'vec3').z; // 0 dark, 1 steel, 2 chrome, 3 copper
+  const kind = attribute('aLiv', 'vec3').z; // 0 dark, 1 steel, 2 chrome, 3 copper, 4 anodized brass/gold
   m.positionNode = TSL.Fn(() => {
     const morphY = positionLocal.y.sub(fp.y);
     const hy = hf.y.add(morphY);
@@ -530,10 +530,10 @@ export function flapHardwareMaterial() {
     TSL.normalLocal.assign(rot(TSL.normalLocal));
     return rot(p).add(vec3(hf.x, hy, hf.z));
   })();
-  const isSteel = kind.greaterThan(0.5), isChrome = kind.greaterThan(1.5), isCopper = kind.greaterThan(2.5);
-  m.colorNode = select(isCopper, vec3(0.76, 0.46, 0.24), select(isChrome, vec3(0.92, 0.94, 0.97), select(isSteel, vec3(0.58, 0.62, 0.67), vec3(0.11, 0.12, 0.15))));
-  m.metalnessNode = select(isCopper, float(0.95), select(isChrome, float(0.98), select(isSteel, float(0.92), float(0.72))));
-  m.roughnessNode = select(isCopper, float(0.24), select(isChrome, float(0.11), select(isSteel, float(0.29), float(0.52))));
+  const isSteel = kind.greaterThan(0.5), isChrome = kind.greaterThan(1.5), isCopper = kind.greaterThan(2.5), isBrass = kind.greaterThan(3.5);
+  m.colorNode = select(isBrass, vec3(0.84, 0.66, 0.28), select(isCopper, vec3(0.76, 0.46, 0.24), select(isChrome, vec3(0.92, 0.94, 0.97), select(isSteel, vec3(0.58, 0.62, 0.67), vec3(0.11, 0.12, 0.15)))));
+  m.metalnessNode = select(isBrass, float(0.96), select(isCopper, float(0.95), select(isChrome, float(0.98), select(isSteel, float(0.92), float(0.72)))));
+  m.roughnessNode = select(isBrass, float(0.21), select(isCopper, float(0.24), select(isChrome, float(0.11), select(isSteel, float(0.29), float(0.52)))));
   m.userData.shared = true;
   hwMat = m;
   return m;

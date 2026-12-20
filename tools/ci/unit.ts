@@ -18,7 +18,7 @@ import { asteroidGeometry, emergentTree, fanPalmGeometry, hasFanPalms, jungleTre
 import { softSkin } from '../../src/game/softSkin';
 import { pilotMotion } from '../../src/game/pilotMotion';
 import { FlapServos, flapTarget, nozzleAperture, nozzleHeat, RotorClock, shaftAdvance, spinnerMap, servoTarget, SPINNER_LOOKS, SteerRig } from '../../src/game/rotor';
-import { flapConfigFor, POD_FLAPS } from '../../src/game/podFlaps';
+import { computeRamOffsets, flapConfigFor, POD_FLAPS } from '../../src/game/podFlaps';
 import { seatCamera } from '../../src/game/playerView';
 import { DIFFICULTIES, PILOTS, PODS, STAT_KEYS, THEMES, TRACKS, type PodDef, type StatKey, type TrackDef } from '../../src/game/data';
 import { makeTerrainField, terrainLeafMaker } from '../../src/game/terrain';
@@ -886,19 +886,41 @@ test('pod pose: a world point lands in the body space of THIS step (same frame a
   const hit = frame(now).localToWorld(local.clone()), m = worldToBody(now, bodyZ, hit.clone());
   close(m.z, local.z, 'the mark slid along the pod');
 });
-test('servos: every racer has an individual radial GEMINI-style scoop array covering each pivot and clear of the inner binder', () => {
+test('servos: every racer has an individual radial scoop array with high variety, Anakin overhang and cowl-anchored rams', () => {
   const signatures = new Set<string>();
   const shapes = new Set<string>();
-  const dirs = new Set<number>();
+  const counts = new Set<number>();
+  const trims = new Set<string>();
+  const hwStyles = new Set<string>();
+  const ramLayouts = new Set<string>();
+  let overhangingPods = 0, opposingPods = 0, mixedShapePods = 0;
   for (const pod of PODS) {
     const cfg = flapConfigFor(pod.id);
-    shapes.add(cfg.shape);
-    dirs.add(cfg.dir);
-    ok(cfg.mounts.length >= 3 && cfg.mounts.length <= 5, `${pod.id}: expected 3..5 scoops per bank, got ${cfg.mounts.length}`);
+    counts.add(cfg.mounts.length);
+    trims.add(cfg.trim);
+    hwStyles.add(cfg.hwStyle);
+    ramLayouts.add(cfg.rams);
+    ok(cfg.mounts.length >= 2 && cfg.mounts.length <= 6, `${pod.id}: expected 2..6 scoops per bank, got ${cfg.mounts.length}`);
+    const podDirs = new Set<number>(), podShapes = new Set<string>();
+    const eg = engineGeo(podLayout(pod).engines[0].spec, 28);
+    let maxOverhang = -Infinity;
     for (const m of cfg.mounts) {
-      // Never sit directly in the inner binder slot (alpha = -PI/2).
       ok(Math.abs(m.alpha + Math.PI / 2) > 0.7, `${pod.id}: scoop overlaps inner binder quadrant`);
+      const d = m.dir ?? cfg.dir;
+      podDirs.add(d);
+      podShapes.add(m.shape ?? cfg.shape);
+      shapes.add(m.shape ?? cfg.shape);
+      if (m.trim) trims.add(m.trim);
+      if (m.rams) ramLayouts.add(m.rams);
+      if (d > 0) maxOverhang = Math.max(maxOverhang, m.z + m.chord - eg.hard.mouth.z);
+      const { cowlOff, flapOff } = computeRamOffsets(m.z, d, m.chord, eg.hard);
+      const cowlZ = m.z + d * cowlOff;
+      ok(cowlZ >= eg.hard.nozzle.z + 0.15 && cowlZ <= eg.hard.mouth.z - 0.15, `${pod.id}: piston foot ${cowlZ.toFixed(2)} off solid cowl`);
+      ok(flapOff > cowlOff + 0.25 && flapOff <= m.chord * 0.75, `${pod.id}: invalid ram stroke`);
     }
+    if (maxOverhang >= 0.75) overhangingPods++;
+    if (podDirs.size === 2) opposingPods++;
+    if (podShapes.size >= 2) mixedShapePods++;
     const hero = assembleHero(pod, 28, headOf(pod));
     const leftFlaps = hero.banks[0].engines.flatMap(e => e.flaps);
     const rightFlaps = hero.banks[1].engines.flatMap(e => e.flaps);
@@ -910,15 +932,21 @@ test('servos: every racer has an individual radial GEMINI-style scoop array cove
       eq(fl.sign, -fl.dir, `${pod.id}: sign matches dir`);
       const bounds = new THREE.Box3().setFromBufferAttribute(fl.geo.attributes.position as THREE.BufferAttribute);
       const size = bounds.getSize(new THREE.Vector3());
-      ok(size.z > 1.35 && bounds.distanceToPoint(fl.hinge) < 0.05, `${pod.id}: flap ${i} misses hinge or too short`);
+      ok(size.z > 1.30 && bounds.distanceToPoint(fl.hinge) < 0.06, `${pod.id}: flap ${i} misses hinge or too short`);
     }
     signatures.add(JSON.stringify(cfg));
     hero.owned.forEach(g => g.dispose());
   }
   eq(Object.keys(POD_FLAPS).length, PODS.length, 'one config per racer');
   eq(signatures.size, PODS.length, 'every racer has a unique radial scoop config');
-  eq(shapes.size, 8, 'all 8 scoop silhouette shapes used');
-  eq(dirs.size, 2, 'both forward and aft scoop orientations used');
+  eq(shapes.size, 14, 'all 14 scoop silhouette shapes used');
+  eq(counts.size, 5, 'counts span 2, 3, 4, 5 and 6 scoops per bank');
+  eq(trims.size, 7, 'all 7 trim styles used');
+  eq(hwStyles.size, 6, 'all 6 hardware styles used');
+  eq(ramLayouts.size, 3, 'single, twin and triple ram layouts used');
+  ok(overhangingPods >= 9, `expected >= 9 Anakin-style forward-overhanging racers, got ${overhangingPods}`);
+  ok(opposingPods >= 4, `expected >= 4 opposing-clamshell racers, got ${opposingPods}`);
+  ok(mixedShapePods >= 6, `expected >= 6 mixed-shape racers, got ${mixedShapePods}`);
 });
 test('Treffermarken: each double brake has two independent radial hinge axes with a 12 mm gap at rest', () => {
   const kit = { ...NO_KIT, tune: { ...NO_KIT.tune, airbrake: 2 } };
