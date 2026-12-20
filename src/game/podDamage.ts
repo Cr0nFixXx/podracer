@@ -102,9 +102,9 @@ const MODELS: Record<string, DamageModel> = {
   vortex: { armor: armor(0.84, 1.22, 0.98, 0.99, 1.05), parts: [
     ...pair(50, 'feed', 'Druckleitung', { accel: 0.93 }, { lost: 'geplatzt' }),
     ...pair(35, 'tail', 'Seitenleitwerk', { turn: 0.92 }), one(0, 20, 'intercooler', 'Ladeluftkühler', { cool: 0.91, heatRate: 1.06 })] },
-  khepra: { armor: armor(0.88, 0.93, 1.04, 1.09, 1.19), parts: [
-    ...pair(50, 'guard', 'Stoßhorn', undefined, { guard: { front: 0.64, belly: 0.87 } }),
-    ...pair(35, 'shield', 'Schulterpanzer', { grip: 0.95 }, { guard: { side: 0.72 } }),
+  khepra: { armor: armor(0.88, 0.93, 1.07, 1.09, 1.19), parts: [
+    ...pair(50, 'guard', 'Stoßhorn', undefined, { guard: { front: 0.76, belly: 0.9 } }),
+    ...pair(35, 'shield', 'Schulterpanzer', { grip: 0.95 }, { guard: { side: 0.84 } }),
     one(0, 20, 'rudder', 'Bremsfächer', { abDecel: 0.9 })] },
   helix: { armor: armor(0.98, 1.18, 1.14, 1.06, 0.83), parts: [
     ...pair(50, 'prong', 'Gleitspitze', { turn: 0.94 }), ...pair(35, 'helix', 'Feldspule', { vmax: 0.93 }),
