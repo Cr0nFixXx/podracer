@@ -103,6 +103,14 @@ const MODELS: Record<string, DamageModel> = {
     ...pair(50, 'scoop', 'Ansaugschaufel', { accel: 0.94 }, { guard: { front: 0.82 } }),
     ...pair(35, 'shroud', 'Kühlschürze', { cool: 0.93, heatRate: 1.06 }),
     one(0, 20, 'pack', 'Heckstabilisator', { turn: 0.92, grip: 0.94 })] },
+  helion: { armor: armor(0.94, 1.14, 0.92, 1.08, 0.84), parts: [
+    ...pair(50, 'vane', 'Gleitflügel', { turn: 0.94, grip: 0.94 }),
+    one(0, 35, 'relay', 'Feldrelais', { accel: 0.92 }, { lost: DEAD }),
+    ...pair(20, 'cowl', 'Venturi-Bogen', { vmax: 0.94, cool: 0.94 })] },
+  korsak: { armor: armor(1.06, 1.18, 1.08, 0.94, 1.08), parts: [
+    ...pair(50, 'sponson', 'Panzerausleger', { grip: 0.93 }, { guard: { side: 0.72 } }),
+    ...pair(35, 'jaw', 'Rammkiefer', { accel: 0.94 }, { guard: { front: 0.8 } }),
+    one(0, 20, 'gantry', 'Heckbügel', { abDecel: 0.92, turn: 0.94 })] },
 };
 
 /** Schadensmodell of a racer. Every pod id needs its own entry – an unknown id is a bug. */

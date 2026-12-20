@@ -146,7 +146,7 @@ test('cockpit height: the cockpit envelope stays above the pilot', () => {
 });
 
 // ------------------------------------------------------------------ Session 20 / Phase 3: four new racers
-const ARENA_PODS = ['kestrel', 'vanta', 'codex', 'vesper', 'bastion', 'gpt01', 'silex', 'nautil', 'varden'];
+const ARENA_PODS = ['kestrel', 'vanta', 'codex', 'vesper', 'bastion', 'gpt01', 'silex', 'nautil', 'varden', 'helion', 'korsak'];
 const NEW_PODS = ['cyclone', 'halo', 'manta', 'volt', ...ARENA_PODS];
 const podById = (id: string) => { const p = PODS.find(x => x.id === id); if (!p) throw new Error(`pod "${id}" is not in PODS`); return p; };
 test('new racers: each has their own pilot, engine, cockpit and damage model', () => {
@@ -171,7 +171,7 @@ test('new racers: nothing hangs lower than 1.9 m under the pod origin or reaches
   }
 });
 test('new racers: ring wings and rotor hoops stay within 1.85 m of the engine axis', () => {
-  for (const id of ['cyclone', 'halo', 'nautil']) for (const e of podLayout(podById(id)).engines) { const x = engineExtent(e.spec), r = Math.max(x.side, x.bottom); ok(r <= 1.85 + 1e-9, `${id}: ${r.toFixed(3)} m`); }
+  for (const id of ['cyclone', 'halo', 'nautil', 'helion']) for (const e of podLayout(podById(id)).engines) { const x = engineExtent(e.spec), r = Math.max(x.side, x.bottom); ok(r <= 1.85 + 1e-9, `${id}: ${r.toFixed(3)} m`); }
 });
 test('new racers: the ground clamp is the real cockpit floor (no keel)', () => { for (const id of NEW_PODS) ok(!podLayout(podById(id)).cockpit.keel, id); });
 test('rotors: every close engine has a rotating coloured spinner, including the broken fan', () => {
@@ -309,6 +309,55 @@ test('cockpit sight: Nautil IX keeps both winches and both drives in view at eve
     a.owned.forEach(g => g.dispose());
   }
   material.dispose();
+});
+test('cockpit sight: Varden IV, Helion S-8 and Korsak M-6 keep both winches and both drives in view', () => {
+  const material = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+  for (const id of ['varden', 'helion', 'korsak']) {
+    const def = podById(id), head = PILOTS.find(p => p.id === def.pilotId)!.head;
+    for (const quality of [1, 2, 3]) {
+      const a = assembleHero(def, segFor(quality, false), head);
+      const frame = new THREE.Group();
+      frame.scale.setScalar(a.viewScale);
+      frame.position.copy(a.eye).multiplyScalar(1 - a.viewScale);
+      for (const [key, g] of a.cockpit) {
+        if (key === 'glass') continue;
+        g.setDrawRange(0, a.pilotStart.get(key) ?? Infinity);
+        const mesh = new THREE.Mesh(g, material); mesh.name = key; frame.add(mesh);
+      }
+      frame.updateMatrixWorld();
+      const camera = new THREE.PerspectiveCamera(79, 16 / 9, 0.8, 9500);
+      seatCamera(camera, new THREE.Group(), a.eye);
+      camera.updateMatrixWorld();
+      const visible = (target: THREE.Vector3, label: string, clearance = 0) => {
+        const ndc = target.clone().project(camera);
+        ok(Math.abs(ndc.x) < 1 && Math.abs(ndc.y) < 1 && ndc.z > -1, `${id} q${quality}: ${label} outside the view`);
+        const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(ndc.x, ndc.y), camera);
+        ray.near = camera.near / ray.ray.direction.dot(camera.getWorldDirection(new THREE.Vector3()));
+        ray.far = a.eye.distanceTo(target) - clearance;
+        const hit = ray.intersectObject(frame, true)[0];
+        ok(!hit, `${id} q${quality}: ${label} obscured by ${hit?.object.name}`);
+      };
+      for (const bank of a.banks) for (const { index, off, geo } of bank.engines) {
+        for (const lift of [0, -0.22, 1.1]) {
+          const heave = new THREE.Vector3(0, lift, 0);
+          visible(a.exhaustLocal[index].clone().add(heave), `outlet ${index} at ${lift}`);
+          visible(geo.pylon.clone().add(off).add(bank.pivot).add(heave), `saddle ${index} at ${lift}`);
+        }
+        visible(frame.localToWorld(a.cableAnchors[index].clone()), `winch ${index}`, 0.23 * a.viewScale);
+      }
+      a.owned.forEach(g => g.dispose());
+    }
+  }
+  material.dispose();
+});
+test('Helion S-8: dual energy binders merge into one mesh and stay at least 2.5 m behind the engine fronts', () => {
+  const p = podById('helion'), L = podLayout(p); eq(L.binders.length, 2, 'arcs in the layout');
+  const h = assembleHero(p, 28, 'veil'); eq(h.binders.length, 1, 'binder meshes of the player pod');
+  const r = assembleRival(p, 14, 'veil', p.colors); eq(r.binders.length, 1, 'binder meshes of a Gegner');
+  const front = Math.min(...L.engines.map(e => e.z + engineExtent(e.spec).halfL)); h.binders[0].computeBoundingBox();
+  const maxZ = h.binders[0].boundingBox!.max.z - 0.4;
+  ok(maxZ <= front - 2.5 + 1e-6, `foremost arc at z = ${maxZ.toFixed(2)}, engine front at ${front.toFixed(2)}`);
+  h.owned.forEach(g => g.dispose()); r.owned.forEach(g => g.dispose());
 });
 test('airfoils: thin tip, thicker root and unchanged structural housings', () => {
   const shape: [number, number][] = [[0,0],[1,0],[0.6,1],[0.3,1]];
@@ -501,7 +550,7 @@ test('kit: Gegner draw every choice 0..11 from a stable seed for every slot', ()
 });
 test('kit: new mixed outfits survive sanitizing and the online seat, without changing stats', () => {
   const factory = defaultProfile().custom;
-  for (const id of ['codex', 'vesper', 'bastion', 'manta', 'gpt01', 'silex', 'nautil', 'varden']) for (const kit of [
+  for (const id of ['codex', 'vesper', 'bastion', 'manta', 'gpt01', 'silex', 'nautil', 'varden', 'helion', 'korsak']) for (const kit of [
     { fins: 6, intake: 7, nozzle: 8, canopy: 8, paint: 3 }, { fins: 11, intake: 10, nozzle: 9, canopy: 11, paint: 3 },
   ]) {
     const saved = sanitizeCustom({ ...factory[id], kit, partColor: '#e12a8c' }, factory[id]);

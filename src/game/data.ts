@@ -15,7 +15,7 @@ export const STAT_LABELS: Record<StatKey, string> = {
 /** The first eight styles are variants of the round turbine builder (podParts.ts); the Session 20 pods have builders of their own
  *  (podEngines.ts): `rotor` open propfan in a guard hoop · `hoop` slim core in a ring wing · `slab` flat plate · `cage` open truss. */
 export type EngineStyle = 'turbine' | 'long' | 'split' | 'heavy' | 'needle' | 'quad' | 'ring' | 'blade' | 'rotor' | 'hoop' | 'slab' | 'cage' | 'sunburst' | 'talon'
-  | 'compressor' | 'scythe' | 'stack' | 'cryofan' | 'triad' | 'gyre' | 'warden';
+  | 'compressor' | 'scythe' | 'stack' | 'cryofan' | 'triad' | 'gyre' | 'warden' | 'helix' | 'mandible';
 
 export interface PodDef {
   id: string;
@@ -67,6 +67,8 @@ export const PILOTS: PilotDef[] = [
   { id: 'zen', name: 'Zenn Vael', species: 'Veyr', head: 'veil', skin: '#9379ad', skill: 0.92, aggression: 0.68, color: '#bf8afb' },
   { id: 'tal', name: 'Tala Ruun', species: 'Pelagi', head: 'crest', skin: '#61bfc8', skill: 0.89, aggression: 0.32, color: '#43dfb2' },
   { id: 'kor', name: 'Korr Tane', species: 'Mensch', head: 'goggles', skin: '#9e7356', skill: 0.91, aggression: 0.62, color: '#3ce6ff' },
+  { id: 'lyr', name: 'Lyra Vex', species: 'Nerai', head: 'veil', skin: '#c9a6b8', skill: 0.93, aggression: 0.48, color: '#35f0d4' },
+  { id: 'vor', name: 'Vorg Krenn', species: 'Ursk', head: 'maul', skin: '#788d60', skill: 0.83, aggression: 0.82, color: '#ffaa2b' },
 ];
 
 export const PODS: PodDef[] = [
@@ -185,6 +187,16 @@ export const PODS: PodDef[] = [
     id: 'varden', name: 'Varden IV', pilotId: 'kor', desc: 'Auf Oovo IV gebauter Schwerlast-Racer mit drei gepanzerten Ansaugschaufeln, offener Brennkammer und starkem Durchzug.',
     stats: { topSpeed: 0.87, accel: 0.82, turn: 0.71, traction: 0.76, airbrake: 0.68, cooling: 0.72, repair: 0.6 },
     colors: ['#4a596b', '#e29020', '#3ce6ff'],
+  },
+  {
+    id: 'helion', name: 'Helion S-8', pilotId: 'lyr', desc: 'Futuristischer Doppelhelix-Plasmajet mit Venturi-Ringmantel und zwei Energiebrücken. Sehr schnell und präzise, aber empfindlich.',
+    stats: { topSpeed: 0.9, accel: 0.85, turn: 0.79, traction: 0.68, airbrake: 0.73, cooling: 0.76, repair: 0.42 },
+    colors: ['#8e1b2e', '#e8c982', '#35f0d4'],
+  },
+  {
+    id: 'korsak', name: 'Korsak M-6', pilotId: 'vor', desc: 'Gepanzerte Rammkiefer, sechsfache Revolver-Brennkammern und Seitenausleger. Brachialer Antritt, viel Grip und zähe Hülle.',
+    stats: { topSpeed: 0.79, accel: 0.87, turn: 0.56, traction: 0.89, airbrake: 0.62, cooling: 0.61, repair: 0.74 },
+    colors: ['#5f7050', '#c9562a', '#ffaa2b'],
   },
 ];
 

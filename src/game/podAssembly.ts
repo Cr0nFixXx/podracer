@@ -276,6 +276,16 @@ function buildOpponentFarGeo(def: PodDef, L: PodLayout) {
         for (const a of [0, 2.06, -2.06]) pb.add('hull', new THREE.BoxGeometry(0.56, 0.22, 1.85), M4.trs(em.x + Math.sin(a) * 1.28, em.y + Math.cos(a) * 1.28, em.z + 2.95, 0, 0, -a), [0, 0, 3]);
         for (const s of [-1, 1]) pb.add('hull', new THREE.BoxGeometry(0.12, 0.62, 1.15), M4.trs(em.x + s * 0.62, em.y + 1.24, em.z - 2.9, 0.35, 0, -s * 0.34), [0, 0, 3]);
       }
+      if (style === 'helix') {
+        pb.add('hull', torus(1.18, 0.11, 4, 10), M4.t(em.x, em.y, em.z + 3.0), [0, 0, 3]);
+        pb.add('glow', torus(0.56, 0.05, 3, 8), M4.t(em.x, em.y, em.z - 0.12));
+        for (const s of [-1, 1]) pb.add('hull', new THREE.BoxGeometry(0.58, 0.10, 1.8), M4.trs(em.x + s * 1.12, em.y + 0.20, em.z + 0.05, 0, 0, s * 0.28), [0, 0, 3]);
+      }
+      if (style === 'mandible') {
+        for (const sy of [-1, 1]) pb.add('hull', new THREE.BoxGeometry(1.36, 0.28, 2.1), M4.t(em.x, em.y + sy * 1.08, em.z + 2.38), [0, 0, 3]);
+        for (const s of [-1, 1]) pb.add('hull', new THREE.BoxGeometry(0.36, 0.48, 2.1), M4.t(em.x + s * 1.26, em.y - 0.36, em.z + 0.04));
+        pb.add('glow', torus(0.76, 0.045, 3, 8), M4.t(em.x, em.y, em.z + 2.52));
+      }
     }
     const a = new THREE.Vector3(em.x, em.y + R, em.z), b = cp.clone();
     pb.add('dark', tube([a, a.clone().lerp(b, 0.5).add(new THREE.Vector3(0, -0.4, 0)), b], 0.055, 5, 4));
@@ -387,7 +397,7 @@ type ExtraSet = { parts: Map<string, THREE.BufferGeometry>; breaks: BreakPart[];
 // The upper tandem pair of the Ironclad passes the Magma vault on a bank.
 const bankSpacing: Record<string, number> = { teemo: 0.184, rattis: 0.051, elana: 0.121, manta: 0.102, bastion: 0.095,
   codex: 0.202, volt: 0.154, brute: 0.276, mavik: 0.245, gpt01: 0.258, vanta: 0.25, kestrel: 0.275, aldo: 0.273, gasvaro: 0.27,
-  varden: 0.22 };
+  varden: 0.22, helion: 0.24, korsak: 0.21 };
 function base(def: PodDef, seg: number, head: PilotHead, isOpponent: boolean) {
   const L = podLayout(def);
   const spread = bankSpacing[def.id] ?? 0.329;

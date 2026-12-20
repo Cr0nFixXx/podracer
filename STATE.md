@@ -42,20 +42,23 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 1A
+**Step:** 1B
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
 
-Varden IV (`varden`, `warden`) passed all focused checks on published SHA `93d1840abbdd77f117100e4a3cb82b2e1ddfe7f2` (23 racers, all 22 prior pods unchanged, 121 292 Ultra triangles / 47 draws, 137 796 with kits, hull 0.00 / stale 0.03 / 100 corners).
+Added two from-scratch futuristic mechanical Star Wars racers in `src/game/podForge.ts`: Helion S-8 (`helion`, pilot Lyra Vex `lyr`, engine `helix` — double-venturi annular shroud with detachable outer quadrants, counter-wound 3D helical copper/chrome coils, forward-swept gull-wing blades, dual energy binders, twin-pronged bubble-canopy cockpit with rear crescent-halo arch) and Korsak M-6 (`korsak`, pilot Vorg Krenn `vor`, engine `mandible` — twin split armored jaw-mandibles, 8-blade copper rotor, 6-barrel radial revolver combustion drum with exhaust stub-stacks, flanking strut-mounted armored sponsons, octagonal aft shroud, armored roll-cage tug-cockpit with saddle-drums and detachable rear gantry). Added cockpit-sight and dual-binder unit checks; measured hulls and baselines (all 23 prior pods unchanged). Post-push checks remain to prove.
 
 ### NEXT STEP
 
-Implement step 1B: add the two from-scratch futuristic mechanical Star Wars racers Helion S-8 (`helion`, engine `helix`) and Korsak M-6 (`korsak`, engine `mandible`) with custom cockpits, pilots, layouts, damage models, far LODs, control-leaf plans, measured hulls and unit checks.
+Verify the pushed SHA of 1B, then run `npx tsc --noEmit -p .`, `npm run check:pods` and the focused pod, cockpit-sight, binder, kit, damage, servo, tunnel-ceiling and overhead unit checks.
 
 ### LAST CHANGES
 
 #### FILES
 
+- **`src/game/podForge.ts`** (1B): Add `helix` and `mandible` engine builders and extents alongside `warden`.
+- **`src/game/data.ts`**, **`src/game/podParts.ts`**, **`src/game/podLayouts.ts`**, **`src/game/podDamage.ts`**, **`src/game/podAssembly.ts`**, **`src/game/podCockpits.ts`** (1B): Register Helion S-8 and Korsak M-6, pilots Lyra Vex and Vorg Krenn, control-leaf plans, layouts, damage models, far LODs, bank spacing and cockpits.
+- **`src/game/podHulls.json`**, **`tools/ci/pods-baseline.json`**, **`tools/ci/pods-shapes.json`**, **`tools/ci/unit.ts`** (1B): Measured hulls/baselines/shapes for `helion` and `korsak`; add `cockpit sight:` and `Helion S-8:` dual-binder tests.
 - **`src/game/podForge.ts`** (1A): New material-free builder for `warden` engine and `forgeExtents`.
 - **`src/game/data.ts`**, **`src/game/podEngines.ts`**, **`src/game/podParts.ts`**, **`src/game/podLayouts.ts`**, **`src/game/podDamage.ts`**, **`src/game/podAssembly.ts`**, **`src/game/podCockpits.ts`** (1A): Register Varden IV, pilot Korr Tane, `warden` style, control-leaf plan, layout, damage model, far LOD, bank spacing and cockpit.
 - **`src/game/settings.ts`**, **`src/ui/screens.tsx`** (1A): Default fresh profiles to `varden` (returning saves preserved); compact 19 px hangar racer rows.
@@ -71,6 +74,7 @@ Implement step 1B: add the two from-scratch futuristic mechanical Star Wars race
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-20 02:51 | 1B | `THIS` | `npx tsc --noEmit -p .`, `npm run check:pods`, focused `check:unit` (15 suites incl. `cockpit sight:`, `Helion S-8:`, `tunnel ceiling`, `overheads`) | PENDING | Run after remote SHA verification. |
 | 2026-12-20 02:47 | 1A | `93d1840abbdd77f117100e4a3cb82b2e1ddfe7f2` | `npx tsc --noEmit -p .`, `npm run check:pods`, focused `check:unit` (14 suites) | PASS | Typecheck clean; 23 pods passed (varden 47/121292 Ultra, 51/137796 kit, wide 0.27, hull 0.00/0.03); 74 focused unit checks passed (new racers 4, cockpit 13, rotors 2, cables 1, kit 6, Schadensmodell 4, Bruchteile 11, servos 3, Treffermarken 2, profile 13, structure 7, alarm 4, tunnel ceiling 3, overheads 1). |
 | 2026-12-20 02:34 | base | `6ce5508b470debe992e94c7e947ed4678d27004b` | `npx tsc --noEmit -p .`, `npm run check:pods`, `npm run check:net` | PASS | Typecheck clean (15.7 s), 22 pods ok (19.2 s), relay passed (HTTP 404 before `build/`). |
 
@@ -81,6 +85,7 @@ Implement step 1B: add the two from-scratch futuristic mechanical Star Wars race
 
 ## COMMITS
 
-- **`THIS`:** 1A receipt: record verified checks for Varden IV (`93d1840`).
+- **`THIS`:** 1B: add Helion S-8 (helix) and Korsak M-6 (mandible) podracers with hulls, baselines and tests.
+- **`669258e2ebce2d85fda3907db16a2056918feb00`:** 1A receipt: record verified checks for Varden IV (`93d1840`).
 - **`93d1840abbdd77f117100e4a3cb82b2e1ddfe7f2`:** 1A: add flagship Oovo IV podracer Varden IV (warden) with measured hull and baseline.
 - **`216ec26834bcff09dea7d7957aa71234f0715c95`:** Plan: archive prior state and start session branch for 3 new racers and full audio overhaul.

@@ -1214,7 +1214,155 @@ const varden: Design = k => {
   return { head: p.head, eye: p.eye, anchors: anchors(k, [V(-0.96, 0.19, 1.24), V(0.96, 0.19, 1.24)]) };
 };
 
-const DESIGNS: Record<string, Design> = { aurora, mavik, rattis, elana, gasvaro, brute, bomquad, aldo, teemo, odo, cyclone, halo, manta, volt, kestrel, vanta, codex, vesper, bastion, gpt01, silex, nautil, varden };
+// Helion S-8: sleek futuristic twin-pronged interceptor gondola with full bubble canopy,
+// recessed side capacitor pods, swept-back blades and a curved rear crescent-halo spoiler arch.
+const helion: Design = k => {
+  const { pb, hi, ultra } = k;
+  const t = shell(k, [
+    [-0.5, 0.22, 0.22, 0.20, 2.0, 0], [-0.36, 0.68, 0.50, 0.42, 2.2, 0], [-0.22, 0.88, 0.40, 0.52, 2.4, 0.48],
+    [-0.04, 0.94, 0.30, 0.55, 2.5, 0.64], [0.12, 0.80, 0.22, 0.50, 2.4, 0.46],
+    [0.24, 0.58, 0.14, 0.38, 2.3, 0], [0.38, 0.30, 0.08, 0.24, 2.1, 0], [0.5, 0.08, 0.04, 0.08, 2.0, 0],
+  ]);
+  const hip = V(0, 0.0, -0.34);
+  seat(k, hip, 0.18);
+  const p = pilot(k, hip, 0.18);
+  levers(k, p.hands, t.floorY);
+  dash(k, V(0, 0.14, 0.56), 0.98, 2, 2);
+  windscreen(k, 'bubble', V(0, 0.21, -0.36), 0.72, 0.72, 1.24);
+
+  // Sleek champagne-gold nose spear & concentric rear repulsor-ring thruster
+  pb.add('chrome', lathe(prof([[0.08, 2.12], [0.05, 2.38], [0, 2.58]]), hi ? 12 : 6, 0));
+  pb.add('hull', rbox(0.18, 0.045, 0.92, 0.01), M4.trs(0, 0.11, 1.48, 0.09), SEC);
+  pb.add('dark', cyl(0.24, 0.18, 0.32, hi ? 16 : 8).rotateX(HALF), M4.t(0, 0.02, -2.22));
+  pb.add('chrome', torus(0.26, 0.026, 6, hi ? 20 : 10), M4.t(0, 0.02, -2.32));
+  pb.add('glow', torus(0.17, 0.028, 5, hi ? 18 : 8), M4.t(0, 0.02, -2.36));
+
+  // Sweeping tilted rear crescent-halo stabilizer arch framing the tapered tail
+  const archM = M4.trs(0, 0.28, -1.78, -0.38, 0, 0);
+  pb.add('hull', torus(0.92, 0.068, hi ? 8 : 5, hi ? 24 : 12, Math.PI), archM, SEC);
+  pb.add('chrome', torus(0.97, 0.02, 5, hi ? 24 : 12, Math.PI), archM.clone().multiply(M4.t(0, 0, 0.05)));
+  if (hi) pb.add('glow', torus(0.86, 0.018, 4, 20, Math.PI * 0.84), archM.clone().multiply(M4.trs(0, 0, -0.05, 0, 0, Math.PI * 0.08)));
+
+  const nC = hi ? 14 : 7;
+  for (const s of [-1, 1]) {
+    // Long sculpted forward-swept tuning-fork winch prongs
+    const px = s * 0.78;
+    pb.add('hull', fin([[-0.92, 0.02], [0.42, -0.16], [2.12, 0.06], [1.46, 0.14], [0.22, 0.06]], 0.19), M4.trs(px, 0, 0, 0, -s * 0.05, s * 0.12));
+    pb.add('hull', fin([[0.36, -0.08], [2.10, 0.06], [1.42, 0.14], [0.36, 0.06]], 0.21), M4.trs(px, 0, 0, 0, -s * 0.05, s * 0.12), SEC);
+    pb.add('glow', rbox(0.032, 0.028, 1.08), M4.t(s * 0.84, 0.02, 1.18));
+    // Streamlined side capacitor pod + chrome collars + copper induction line
+    pb.add('dark', cyl(0.18, 0.21, 1.88, nC).rotateX(HALF), M4.t(s * 0.90, -0.04, -0.62));
+    pb.add('hull', lathe(prof([[0.12, -1.78], [0.22, -1.32], [0.22, -0.12], [0.14, 0.34]]), nC, 0), M4.t(s * 0.90, -0.04, 0));
+    pb.add('glow', torus(0.11, 0.02, 5, hi ? 12 : 6), M4.t(s * 0.90, -0.04, -1.78));
+    for (const sz of [-1.05, -0.08, 0.92]) pb.add('chrome', rbox(0.34, 0.075, 0.16, 0.01), M4.t(s * 0.68, -0.04, sz));
+    pb.add('copper', tube([
+      V(px, -0.10, 1.12), V(s * 1.04, -0.08, 0.22), V(s * 1.06, 0.02, -0.92), V(s * 0.64, 0.18, -1.84),
+    ], 0.034, hi ? 18 : 7, 5));
+    // Pylon linking the rear deck into the crescent-halo arch
+    pb.add('hull', fin([[-2.06, 0.16], [-1.92, 0.84], [-1.52, 0.72], [-1.22, 0.18]], 0.085), M4.trs(s * 0.56, 0, 0, 0, 0, -s * 0.28));
+    // Swept-back slim horizontal stabilizer blade
+    const wm = s < 0 ? M4.mirrorX() : M4.t(0, 0, 0);
+    pb.add('hull', foil([[0.86, -0.18], [1.72, -1.38], [1.62, -1.82], [0.78, -1.42]], 0.095, 0.01, 'x').rotateX(HALF), wm, SEC);
+    if (hi) {
+      for (const cz of [-1.18, -0.68, -0.18]) pb.add('chrome', torus(0.225, 0.016, 5, 12), M4.t(s * 0.90, -0.04, cz));
+      pb.add('glow', rbox(0.026, 0.022, 0.42), M4.t(s * 1.66, -0.01, -1.58));
+    }
+    if (ultra) {
+      for (let i = 0; i < 6; i++) pb.add('chrome', cyl(0.012, 0.015, 0.024, 6).rotateZ(HALF), M4.t(s * 1.08, 0.08, -1.15 + i * 0.22));
+      pb.add('rubber', tube([V(px, 0.06, 1.24), V(s * 0.66, 0.02, 0.78), V(s * 0.62, -0.08, 0.24)], 0.022, 10, 5));
+    }
+  }
+
+  belly(k, 0.78, 2.28, -t.hBm - 0.022, -0.12);
+  return { head: p.head, eye: p.eye, anchors: anchors(k, [V(-0.78, 0.16, 1.38), V(0.78, 0.16, 1.38)]) };
+};
+
+// Korsak M-6: brutalist Outer-Rim armored tug-gondola with blunt bull-bar prow, twin-hoop rear
+// steel roll-cage, oversized flanking fuel/capacitor saddle-drums and a detachable rear gantry.
+const korsak: Design = k => {
+  const { pb, hi, ultra } = k;
+  const t = shell(k, [
+    [-0.5, 0.66, 0.36, 0.34, 4.6, 0], [-0.36, 0.88, 0.48, 0.50, 4.4, 0], [-0.22, 0.92, 0.40, 0.56, 4.2, 0.48],
+    [-0.02, 0.90, 0.32, 0.56, 4.2, 0.62], [0.14, 0.82, 0.24, 0.52, 4.2, 0.50],
+    [0.28, 0.72, 0.16, 0.46, 4.4, 0], [0.43, 0.56, 0.11, 0.36, 4.8, 0], [0.5, 0.46, 0.07, 0.28, 5.0, 0],
+  ]);
+  const hip = V(0, 0.02, -0.32);
+  seat(k, hip, 0.12);
+  const p = pilot(k, hip, 0.12);
+  levers(k, p.hands, t.floorY);
+  dash(k, V(0, 0.16, 0.56), 1.18, 5, 1);
+  windscreen(k, 'wrap', V(0, 0.20, 0.14), 0.84, 0.28, 0.70);
+
+  // Blunt squared-off armored bull-bar prow with hazard blocks & twin amber flood-slits
+  pb.add('steel', rbox(1.16, 0.22, 0.22, 0.02), M4.t(0, -0.10, 1.84));
+  pb.add('dark', rbox(0.92, 0.14, 0.18, 0.014), M4.t(0, -0.24, 1.78));
+  for (const s of [-1, 1]) {
+    pb.add('hazard', rbox(0.24, 0.20, 0.10), M4.t(s * 0.42, -0.10, 1.93));
+    pb.add('glow', rbox(0.20, 0.042, 0.04), M4.t(s * 0.16, -0.08, 1.95));
+  }
+  pb.add('hull', rbox(0.76, 0.07, 0.62, 0.014), M4.trs(0, 0.12, 1.38, 0.10), SEC);
+
+  // Heavy twin-hoop exposed steel roll-cage (strictly behind the pilot's eyes for clean sightlines)
+  for (const [rz, rh] of [[-0.86, 1.10], [-1.46, 0.98]] as const) {
+    pb.add('steel', tube([
+      V(-0.88, 0.22, rz), V(-0.74, rh - 0.12, rz - 0.04), V(0, rh, rz - 0.06), V(0.74, rh - 0.12, rz - 0.04), V(0.88, 0.22, rz),
+    ], 0.062, hi ? 18 : 8, 6));
+  }
+  for (const rx of [-0.62, 0, 0.62]) {
+    const y0 = rx === 0 ? 1.10 : 1.00, y1 = rx === 0 ? 0.98 : 0.88;
+    pb.add('steel', tube([V(rx, y0, -0.90), V(rx, y1, -1.50)], 0.044, 1, 6));
+  }
+
+  const nD = hi ? 14 : 8;
+  for (const s of [-1, 1]) {
+    // Oversized flanking external fuel/capacitor saddle-drum on steel cradle brackets
+    const dx = s * 1.18;
+    pb.add('hull', cyl(0.27, 0.27, 1.72, nD).rotateX(HALF), M4.t(dx, -0.06, -0.44), SEC);
+    pb.add('dark', cyl(0.285, 0.285, 0.22, nD).rotateX(HALF), M4.t(dx, -0.06, -1.18));
+    pb.add('dark', cyl(0.285, 0.285, 0.22, nD).rotateX(HALF), M4.t(dx, -0.06, 0.30));
+    pb.add('steel', sphere(0.265, hi ? 10 : 6, hi ? 6 : 4), M4.t(dx, -0.06, 0.42));
+    pb.add('steel', sphere(0.265, hi ? 10 : 6, hi ? 6 : 4), M4.t(dx, -0.06, -1.30));
+    pb.add('hazard', cyl(0.282, 0.282, 0.14, nD).rotateX(HALF), M4.t(dx, -0.06, -0.44));
+    for (const sz of [-1.02, -0.44, 0.16]) pb.add('steel', rbox(0.42, 0.12, 0.18, 0.012), M4.t(s * 0.96, -0.10, sz));
+    // Copper feed pipe arcing from saddle-drum into the rear engine-bay deck
+    pb.add('copper', tube([
+      V(dx, 0.20, -0.68), V(s * 1.06, 0.44, -1.04), V(s * 0.68, 0.46, -1.36),
+    ], 0.048, hi ? 14 : 6, 6));
+    // Forward-jutting heavy forked steel winch-bumper arm
+    pb.add('dark', rbox(0.26, 0.22, 1.32, 0.02), M4.t(s * 0.92, 0.0, 0.86));
+    pb.add('steel', rbox(0.30, 0.09, 1.18, 0.012), M4.t(s * 0.92, 0.08, 0.88));
+    pb.add('hull', rbox(0.10, 0.32, 1.48, 0.016), M4.t(s * 1.44, -0.06, -0.44));
+    if (hi) {
+      pb.add('glow', rbox(0.03, 0.035, 0.82), M4.t(s * 1.495, -0.06, -0.44));
+      for (const cz of [-0.82, -0.06]) pb.add('chrome', torus(0.282, 0.018, 5, 12), M4.t(dx, -0.06, cz));
+    }
+    if (ultra) {
+      for (let i = 0; i < 6; i++) pb.add('chrome', cyl(0.016, 0.02, 0.03, 6).rotateZ(HALF), M4.t(s * 1.495, 0.06, -1.04 + i * 0.24));
+      pb.add('rubber', tube([V(dx, -0.24, 0.22), V(s * 1.04, -0.26, 0.76), V(s * 0.92, -0.10, 1.24)], 0.034, 12, 5));
+    }
+  }
+
+  // Detachable heavy rear twin-tail gantry & triple-barrel auxiliary thruster (Bruchteil 'gantry', 20 % HP)
+  part(k, 'gantry', V(0, 0.68, -1.82), g => {
+    g.add('dark', rbox(1.36, 0.44, 0.52, 0.025), M4.t(0, 0.14, -1.82));
+    for (const tx of [-0.38, 0, 0.38]) {
+      g.add('steel', cyl(0.13, 0.16, 0.28, hi ? 10 : 6).rotateX(HALF), M4.t(tx, 0.12, -2.08));
+      g.add('glow', torus(0.095, 0.022, 5, hi ? 12 : 6), M4.t(tx, 0.12, -2.22));
+    }
+    for (const s of [-1, 1]) {
+      g.add('hull', fin([[-2.08, 0.24], [-2.18, 1.22], [-1.58, 1.22], [-1.36, 0.28]], 0.12), M4.t(s * 0.86, 0, 0));
+      g.add('hazard', rbox(0.09, 0.22, 0.56, 0.01), M4.t(s * 0.86, 1.12, -1.88));
+      g.add('steel', tube([V(s * 0.56, 0.34, -1.78), V(s * 0.84, 0.96, -1.88)], 0.04, 1, 5));
+    }
+    g.add('hull', rbox(1.94, 0.08, 0.46, 0.014), M4.trs(0, 1.18, -1.88, -0.08), SEC);
+    if (hi) for (const gx of [-0.45, 0, 0.45]) g.add('steel', rbox(0.06, 0.16, 0.42), M4.t(gx, 1.12, -1.88));
+  });
+
+  belly(k, 1.22, 2.22, -t.hBm - 0.024, -0.04);
+  return { head: p.head, eye: p.eye, anchors: anchors(k, [V(-0.92, 0.20, 1.32), V(0.92, 0.20, 1.32)]) };
+};
+
+const DESIGNS: Record<string, Design> = { aurora, mavik, rattis, elana, gasvaro, brute, bomquad, aldo, teemo, odo, cyclone, halo, manta, volt, kestrel, vanta, codex, vesper, bastion, gpt01, silex, nautil, varden, helion, korsak };
 
 function lampGeo(at: THREE.Vector3[], n: THREE.Vector3) {
   const q = new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), n.clone().normalize());
