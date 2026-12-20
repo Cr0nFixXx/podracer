@@ -12,7 +12,7 @@ import { cockpitGeo, type PilotRig, type CockpitDetail } from './podCockpits';
 import { podLayout, type Extras, type PodLayout } from './podLayouts';
 import { damageModel, type DamageModel } from './podDamage';
 
-const BINDER_PTS = 18;
+const BINDER_PTS = 26;
 
 /** Tessellation of a pod build (graphics setting "Geometrie" 1..3): the player pod 20 / 28 / 40 segments; Gegner 14, on Ultra 28
  *  (Session 20: close Gegner get the full detail on Ultra – the target there is a gaming PC, see docs/adr/0002). */
@@ -212,10 +212,14 @@ export function bakeSolidColor(g: THREE.BufferGeometry, col: THREE.Color) {
 
 function makeBinderGeo(a: THREE.Vector3, b: THREE.Vector3, vertCol?: THREE.Color) {
   const pos = new Float32Array(BINDER_PTS * 4 * 3), uv = new Float32Array(BINDER_PTS * 4 * 2);
-  const idx: number[] = []; const w = 0.4; const tmp = new THREE.Vector3(); // wide ribbon = room for several fine arcs
+  const plane = new Float32Array(BINDER_PTS * 4); // 0 = vertical ribbon, 1 = horizontal ribbon (distinct 3D plasma arcs)
+  const idx: number[] = []; const w = 0.4; const tmp = new THREE.Vector3(); // keep exact 0.4 m width for Voltspire clearance
   for (let i = 0; i < BINDER_PTS; i++) {
     const f = i / (BINDER_PTS - 1); tmp.copy(a).lerp(b, f);
-    for (let k = 0; k < 4; k++) { uv[(i * 4 + k) * 2] = f; uv[(i * 4 + k) * 2 + 1] = k % 2 === 0 ? 1 : 0; }
+    for (let k = 0; k < 4; k++) {
+      uv[(i * 4 + k) * 2] = f; uv[(i * 4 + k) * 2 + 1] = k % 2 === 0 ? 1 : 0;
+      plane[i * 4 + k] = k >= 2 ? 1 : 0;
+    }
     const o = i * 12;
     pos[o] = tmp.x; pos[o + 1] = tmp.y + w; pos[o + 2] = tmp.z;
     pos[o + 3] = tmp.x; pos[o + 4] = tmp.y - w; pos[o + 5] = tmp.z;
@@ -226,6 +230,7 @@ function makeBinderGeo(a: THREE.Vector3, b: THREE.Vector3, vertCol?: THREE.Color
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  geo.setAttribute('aPlane', new THREE.BufferAttribute(plane, 1));
   geo.setIndex(idx);
   if (vertCol) bakeSolidColor(geo, vertCol);
   geo.computeBoundingSphere(); geo.boundingSphere!.radius += 1.4;
@@ -634,7 +639,7 @@ export interface RivalAssembly extends Base {
   banks: RivalBank[];
   /** cockpit + all extras + cables (body space) */
   cockpit: Map<string, THREE.BufferGeometry>;
-  moveCables: (left: number, right: number, t?: number) => void;
+  moveCables: (left: number, right: number, t?: number, dzL?: number, dzR?: number) => void;
   binders: { geo: THREE.BufferGeometry; baseY: number }[];
   /** x distance between the binder ends (for the binder tilt when the engines heave) */
   spanX: number;
@@ -726,7 +731,7 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
     const mid = rear.clone().lerp(anc, 0.5); mid.y -= 0.38;
     const hose = tube([anc, mid, rear, a], 0.055, 8, 5);
     const p = hose.attributes.position;
-    for (let i = 0; i < p.count; i++) cableRest.push(p.getY(i), (em.x < 0 ? -1 : 1) * cableWeight(p.getZ(i), anc.z, rear.z));
+    for (let i = 0; i < p.count; i++) cableRest.push(p.getY(i), p.getZ(i), (em.x < 0 ? -1 : 1) * cableWeight(p.getZ(i), anc.z, rear.z));
     cabPB.add('dark', hose);
   }
   for (const [k, g] of cabPB.build()) { pushC(T, k, g); g.dispose(); }
@@ -734,12 +739,13 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
   const cockpit = mergeAll(T.lists, owned, `${def.id} rival cockpit`, bake);
   // A near rival shares a shader and a draw with the cockpit; update only the tail of this buffer.
   const pos = cockpit.get('dark')!.getAttribute('position') as THREE.BufferAttribute;
-  const first = pos.count - cableRest.length / 2;
-  const moveCables = (left: number, right: number, t = 0) => {
-    for (let j = 0; j < cableRest.length; j += 2) {
-      const w = cableRest[j + 1];
-      const drop = L.floatingStack && j >= cableRest.length/2 ? STACK_TRAVEL * stackPhase(Math.sign(w), t) : 0;
-      pos.setY(first + j / 2, cableRest[j] + Math.abs(w) * ((w < 0 ? left : right) - drop));
+  const first = pos.count - cableRest.length / 3;
+  const moveCables = (left: number, right: number, t = 0, dzL = 0, dzR = 0) => {
+    for (let j = 0; j < cableRest.length; j += 3) {
+      const w = cableRest[j + 2], aw = Math.abs(w), vi = first + j / 3;
+      const drop = L.floatingStack && j >= cableRest.length / 2 ? STACK_TRAVEL * stackPhase(Math.sign(w), t) : 0;
+      pos.setY(vi, cableRest[j] + aw * ((w < 0 ? left : right) - drop));
+      pos.setZ(vi, cableRest[j + 1] + aw * (w < 0 ? dzL : dzR));
     }
     pos.clearUpdateRanges(); pos.addUpdateRange(3 * first, (pos.count - first) * 3); pos.needsUpdate = true;
   };

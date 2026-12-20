@@ -244,36 +244,81 @@ export function sharedOpponentFlameMaterial() {
 
 /** SINGLE shared GPU-animated energy-binder pipeline for ALL AI opponent pods. */
 let oppBinderCache: THREE.MeshBasicNodeMaterial | null = null;
-/** Session 14 – energy binder look shared by player and rivals: white-hot core, soft halo, two forked arcs that wander across the
- *  ribbon, 24 Hz random strobe and bright pulses racing from engine to engine. Returns [white amount, opacity]. */
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-function boltLook(f: any, y: any, t: any): [any, any] {
-  // Session 17: finer and several at once – a hair-thin core plus four thin arcs that wander independently across the ribbon and
-  // flicker on and off on their own; bright pulses still race from engine to engine.
-  const c = y.mul(2).sub(1), ac = oneMinus(abs(c));
-  const core = pow(ac, 17.0).mul(0.92), halo = pow(ac, 2.9).mul(0.36);
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  let arcs: any = float(0.0);
-  const A: [number, number, number, number, number][] = [[21, 33, 47, 58, 0.5], [17, -41, 61, 77, 0.62], [29, 52, 39, -66, 0.72], [13, -27, 71, 93, 0.8]];
-  A.forEach(([f1, s1, f2, s2, amp], k) => {
-    const wv = sin(f.mul(f1).add(t.mul(s1)).add(k * 1.7)).mul(amp * 0.7).add(sin(f.mul(f2).sub(t.mul(s2))).mul(amp * 0.3));
-    const on = step(0.28, fract(sin(floorN(t.mul(17.0 + k * 3)).add(k * 7.1).mul(91.7)).mul(43758.5)));
-    arcs = arcs.add(pow(oneMinus(clamp(abs(c.sub(wv)), 0.0, 1.0)), 48.0).mul(on));
+/** Sharp triangle fold in [-1, 1] for crisp jagged lightning strands (no rubbery sine noodles). */
+const triWave = (x: N) => abs(fract(x).mul(2.0).sub(1.0)).mul(2.0).sub(1.0);
+const hash1 = (x: N) => fract(sin(x.mul(127.1)).mul(43758.5453));
+
+/**
+ * Multi-layer crackling plasma coupling shared by hero and rivals:
+ * razor-thin white-hot core filament, 5 quantized jagged lightning forks (distinct per crossed plane),
+ * dual counter-propagating surge pulses, hot coupler-end corona flares, and restrained ionization sheath.
+ * Returns [whiteAmount, alpha].
+ */
+function boltLook(f: N, y: N, t: N, plane: N, boost: N, instability: N): [N, N] {
+  const c = y.mul(2.0).sub(1.0);
+  const ac = clamp(oneMinus(abs(c)), 0.0, 1.0);
+  const cf = clamp(f, 0.001, 0.999);
+  const env = pow(max(sin(cf.mul(Math.PI)), float(0.0)), 0.68);
+  const seed = plane.mul(19.37);
+  const qtCore = floorN(t.mul(34.0)).mul(0.61).add(seed);
+  const coreJitter = triWave(f.mul(4.5).add(qtCore)).mul(0.055)
+    .add(triWave(f.mul(11.0).sub(t.mul(9.0)).add(seed)).mul(0.028))
+    .mul(env)
+    .mul(float(1.0).sub(boost.mul(0.35)).add(instability.mul(1.15)));
+  const coreDist = clamp(oneMinus(abs(c.sub(coreJitter))), 0.0, 1.0);
+  const core = pow(coreDist, mix(float(24.0), float(34.0), boost)).mul(mix(0.95, 1.15, boost));
+  const sheath = pow(ac, mix(float(4.8), float(6.2), boost)).mul(0.24);
+
+  // 5 independent jagged arcs: 3 tight rapid plasma whips + 2 wider erratic outer fork discharges.
+  const spread = float(1.0).add(instability.mul(0.62)).add(boost.mul(0.18));
+  let arcs: N = float(0.0);
+  const specs: [number, number, number, number, number, number, number][] = [
+    [3.1, 24, 9.7, 51, 0.34, 0.22, 62],
+    [4.3, 31, 13.1, -63, 0.44, 0.28, 66],
+    [5.7, 27, 16.3, 74, 0.54, 0.34, 72],
+    [2.3, 19, 19.7, -88, 0.72, 0.52, 78],
+    [6.9, 37, 23.3, 97, 0.84, 0.62, 84],
+  ];
+  specs.forEach(([f1, rate, f2, s2, amp, gate, sharp], k) => {
+    const qt = floorN(t.mul(rate)).add(k * 13.7).add(seed);
+    const ph = hash1(qt).mul(6.283);
+    const zig = triWave(f.mul(f1).add(ph)).mul(0.62)
+      .add(triWave(f.mul(f2).sub(t.mul(s2 * 0.14)).add(ph.mul(1.7))).mul(0.38));
+    const offset = zig.mul(amp).mul(spread).mul(env);
+    const dynGate = clamp(float(gate).sub(boost.mul(0.14)).sub(instability.mul(0.12)), 0.08, 0.82);
+    const on = step(dynGate, hash1(qt.mul(1.37).add(k * 5.1)));
+    const dist = clamp(oneMinus(abs(c.sub(offset))), 0.0, 1.0);
+    arcs = arcs.add(pow(dist, sharp).mul(on).mul(k < 3 ? 0.92 : 0.72));
   });
-  const pulse = pow(sin(f.mul(9.0).sub(t.mul(24.0))).mul(0.5).add(0.5), 6.0).mul(0.8);
-  const ends = smoothstep(0.0, 0.05, f).mul(ssInv(1.0, 0.95, f));
-  return [clamp(core.add(arcs.mul(0.71)).mul(0.73), 0.0, 1.0), core.add(halo).add(arcs.mul(0.95)).mul(pulse.add(0.75)).mul(ends)];
+
+  // Dual counter-propagating plasma packets racing L->R and R->L between couplers.
+  const spd = mix(float(3.6), float(6.8), boost);
+  const pFwd = pow(max(sin(f.mul(9.4).sub(t.mul(spd)).mul(3.14159)), float(0.0)), 8.0);
+  const pRev = pow(max(sin(f.mul(7.6).add(t.mul(spd.mul(1.18))).add(seed)), float(0.0)), 10.0);
+  const pulse = float(0.74).add(pFwd.mul(0.55)).add(pRev.mul(0.42)).add(boost.mul(0.24));
+
+  // Localized corona flares anchored right where the plasma leaps out of each coupler sphere.
+  const endFlare = pow(oneMinus(cf), 11.0).add(pow(cf, 11.0)).mul(pow(ac, 4.0)).mul(0.85);
+  const ends = smoothstep(0.0, 0.03, f).mul(ssInv(1.0, 0.97, f));
+
+  // Sporadic voltage sputter dips on damaged engines (never cuts the binder completely dark).
+  const sputter = mix(float(1.0), float(0.38).add(step(0.22, hash1(floorN(t.mul(23.0)).add(seed))).mul(0.62)), instability);
+  const white = clamp(core.mul(0.88).add(arcs.mul(0.68)).add(endFlare.mul(0.62)), 0.0, 1.0);
+  const alpha = core.add(sheath).add(arcs.mul(0.95)).mul(pulse).mul(ends).add(endFlare).mul(sputter);
+  return [white, alpha];
 }
 
 export function sharedOpponentBinderMaterial() {
   if (oppBinderCache) return oppBinderCache;
   const mat = new THREE.MeshBasicNodeMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
-  const vUv = uv(); const f = vUv.x; const env = sin(f.mul(Math.PI));
-  const jigY = sin(podSharedTime.mul(36.0).add(f.mul(14.0))).mul(0.26).add(sin(podSharedTime.mul(71.0).sub(f.mul(31.0))).mul(0.1));
-  const jigZ = cos(podSharedTime.mul(27.0).add(f.mul(11.0))).mul(0.16);
-  mat.positionNode = positionLocal.add(vec3(0.0, env.mul(float(0.16).add(jigY)), env.mul(jigZ)));
-  const [wh, al] = boltLook(f, vUv.y, podSharedTime);
-  mat.colorNode = mix(vertexColor(), vec3(1), wh).mul(1.7);
+  const vUv = uv(); const f = vUv.x; const plane = attribute('aPlane', 'float');
+  const env = pow(max(sin(clamp(f, 0.001, 0.999).mul(Math.PI)), float(0.0)), 0.72);
+  const qt = floorN(podSharedTime.mul(28.0)).mul(0.73).add(plane.mul(5.1));
+  const jigY = triWave(f.mul(3.4).add(qt)).mul(0.16).add(sin(podSharedTime.mul(58.0).sub(f.mul(24.0))).mul(0.05));
+  const jigZ = triWave(f.mul(4.1).sub(qt.mul(1.2))).mul(0.11);
+  mat.positionNode = positionLocal.add(vec3(0.0, env.mul(float(0.08).add(jigY)), env.mul(jigZ)));
+  const [wh, al] = boltLook(f, vUv.y, podSharedTime, plane, float(0.2), float(0.0));
+  mat.colorNode = mix(vertexColor().mul(1.12), vec3(1.16, 1.18, 1.24), wh).mul(1.58);
   mat.opacityNode = clamp(al.mul(0.95), 0.0, 1.0);
   mat.userData.shared = true;
   oppBinderCache = mat;
@@ -336,7 +381,11 @@ export function skinMaterial(color: string) {
 }
 
 /* ------------------------------------- hero player exhaust, binder & flex cables ------------------------------------- */
-export interface FxU { uColor: { value: THREE.Color }; uTime: { value: number }; uPower: { value: number }; uLift?: { value: THREE.Vector2 }; }
+export interface FxU {
+  uColor: { value: THREE.Color }; uTime: { value: number }; uPower: { value: number };
+  uLift?: { value: THREE.Vector2 }; uBankL?: { value: THREE.Matrix4 }; uBankR?: { value: THREE.Matrix4 };
+  uBoost?: { value: number }; uInstability?: { value: number };
+}
 
 export function flameMaterial(color: THREE.Color, core: boolean) {
   const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
@@ -351,43 +400,65 @@ export function flameMaterial(color: THREE.Color, core: boolean) {
   return mat;
 }
 
-/** GPU-animated energy binder that also dynamically tilts diagonally (`uLift.xy`) as L/R engines heave up and down! */
+/** GPU-animated energy binder anchored strictly to both rolling/yawing/staggering engine banks (`uBankL`/`uBankR`). */
 export function binderMaterial(color: THREE.Color) {
   const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
-  const u = { uColor: uniform(color.clone()), uTime: uniform(0), uPower: uniform(1), uLift: uniform(new THREE.Vector2(0, 0)) };
-  const vUv = uv(); const f = vUv.x; const env = sin(f.mul(Math.PI));
-  const endLift = mix(u.uLift.x, u.uLift.y, f);
-  const jigY = sin(u.uTime.mul(38.0).add(f.mul(14.0))).mul(0.27).add(sin(u.uTime.mul(67.0).sub(f.mul(29.0))).mul(0.13));
-  const jigZ = cos(u.uTime.mul(29.0).add(f.mul(11.0))).mul(0.17);
-  mat.positionNode = positionLocal.add(vec3(0.0, endLift.add(env.mul(float(0.18).add(jigY))), env.mul(jigZ)));
-  const [wh, al] = boltLook(f, vUv.y, u.uTime);
-  mat.colorNode = mix(u.uColor, vec3(1), wh).mul(1.8);
+  const u = {
+    uColor: uniform(color.clone()), uTime: uniform(0), uPower: uniform(1),
+    uLift: uniform(new THREE.Vector2(0, 0)),
+    uBankL: uniform(new THREE.Matrix4()), uBankR: uniform(new THREE.Matrix4()),
+    uBoost: uniform(0), uInstability: uniform(0),
+  };
+  const vUv = uv(); const f = vUv.x; const plane = attribute('aPlane', 'float');
+  const env = pow(max(sin(clamp(f, 0.001, 0.999).mul(Math.PI)), float(0.0)), 0.72);
+  const endA = u.uBankL.mul(vec4(positionLocal, 1.0)).xyz;
+  const endB = u.uBankR.mul(vec4(positionLocal, 1.0)).xyz;
+  const basePos = mix(endA, endB, f);
+  const amp = float(1.0).sub(u.uBoost.mul(0.28)).add(u.uInstability.mul(0.85));
+  const qt = floorN(u.uTime.mul(30.0)).mul(0.73).add(plane.mul(6.7));
+  const jigY = triWave(f.mul(3.6).add(qt)).mul(0.18).add(sin(u.uTime.mul(64.0).sub(f.mul(27.0))).mul(0.055)).mul(amp);
+  const jigZ = triWave(f.mul(4.3).sub(qt.mul(1.15))).mul(0.12).mul(amp);
+  mat.positionNode = basePos.add(vec3(0.0, env.mul(float(0.09).add(jigY)), env.mul(jigZ)));
+  const [wh, al] = boltLook(f, vUv.y, u.uTime, plane, u.uBoost, u.uInstability);
+  // Calibrated peak luminance keeps the core razor-bright without blowing out bloom.
+  mat.colorNode = mix(u.uColor.mul(1.15), vec3(1.18, 1.2, 1.28), wh).mul(mix(1.58, 1.92, u.uBoost));
   mat.opacityNode = clamp(al.mul(u.uPower), 0.0, 1.0);
   mat.userData.u = u;
   return mat;
 }
 
-/** Flexible GPU control-cable material: stays pinned to cockpit (`aLiv.y = 0`) and rides smoothly with L/R engine pylon (`aLiv.y = 1`)! */
+/** Flexible GPU control-cable material: pinned rigidly to cockpit (`aLiv.y = 0`) and rolling/staggering engine bank (`aLiv.y = 1`). */
 export function cableFlexMaterial() {
   const braid = braidNormal().clone(); braid.repeat.set(26, 6); braid.needsUpdate = true;
   const mat = new THREE.MeshStandardNodeMaterial({ color: '#17171a', metalness: 0.14, roughness: 0.58 });
-  const uLift = uniform(new THREE.Vector2(0, 0)); // x = left engine Y offset, y = right engine Y offset
+  const uLift = uniform(new THREE.Vector2(0, 0));
+  const uBankL = uniform(new THREE.Matrix4());
+  const uBankR = uniform(new THREE.Matrix4());
+  const uFlex = uniform(new THREE.Vector4(0.12, 0, 0, 0)); // x = sag, y = lateral whip, z = time, w = boost
   const L = attribute('aLiv', 'vec3'); // x = 0 (left) or 1 (right), y = 0 (cockpit anchor) .. 1 (engine pylon)
   const collar = smoothstep(0.012, 0.04, abs(fract(L.y.mul(5).add(0.5)).sub(0.5))).oneMinus();
   const fitting = max(collar, L.z);
   mat.colorNode = mix(materialColor, vec3(0.51, 0.359, 0.194), fitting);
   mat.metalnessNode = mix(float(0.14), float(0.88), fitting);
   mat.roughnessNode = mix(float(0.57), float(0.256), fitting);
-  const lift = mix(uLift.x, uLift.y, L.x);
   const mount = uniform(new THREE.Matrix4());
-  // Move every vertex of the collar with the winch, not just its centre.
-  const socket = mount.mul(vec4(positionLocal, 1));
-  const motor = vec4(positionLocal.add(vec3(0, lift, 0)), 1);
-  const span = mix(socket, motor, L.y);
-  mat.positionNode = span.xyz.div(span.w);
+  // Move every vertex of the cockpit collar with the winch and every vertex of the motor saddle with the engine bank.
+  const socket = mount.mul(vec4(positionLocal, 1.0));
+  const mPos = select(L.x.lessThan(0.5), uBankL.mul(vec4(positionLocal, 1.0)), uBankR.mul(vec4(positionLocal, 1.0)));
+  const span = mix(socket, mPos, L.y);
+  // Zero displacement at L.y = 0 (cockpit) and L.y = 1 (pylon); organic catenary sag, whip and micro-hum mid-span.
+  const arch = L.y.mul(oneMinus(L.y)).mul(4.0);
+  const humAmp = float(0.004).add(uFlex.w.mul(0.014));
+  const phase = L.x.mul(1.9);
+  const humX = sin(uFlex.z.mul(41.0).add(L.y.mul(13.0)).add(phase)).mul(humAmp);
+  const humY = cos(uFlex.z.mul(35.0).add(L.y.mul(11.0)).add(phase)).mul(humAmp.mul(0.75));
+  mat.positionNode = span.xyz.div(span.w).add(vec3(uFlex.y.add(humX), uFlex.x.negate().add(humY), float(0.0)).mul(arch));
   mat.userData.mount = mount;
-  mat.normalNode = safeHullNormal(braid, uv().mul(vec2(26.0, 6.0)), 0.65);
   mat.userData.uLift = uLift;
+  mat.userData.uBankL = uBankL;
+  mat.userData.uBankR = uBankR;
+  mat.userData.uFlex = uFlex;
+  mat.normalNode = safeHullNormal(braid, uv().mul(vec2(26.0, 6.0)), 0.65);
   return mat;
 }
 

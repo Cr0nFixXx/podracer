@@ -187,6 +187,98 @@ export function fitSpinner(eg: EngineGeo, spec: EngineSpec) {
   cap.dispose();
 }
 
+export interface SteerPose {
+  rollL: number; rollR: number;
+  yawL: number; yawR: number;
+  pitchL: number; pitchR: number;
+  dzL: number; dzR: number;
+  gimbalX: number; gimbalY: number;
+  ckYaw: number; ckRollAdd: number;
+  cableSag: number; cableWhip: number;
+}
+
+/**
+ * Pure visual-only steering articulation (never alters physics or controls).
+ * Coordinate convention: +Z forward, +Y up, -X screen-right (inside of steer > 0), +X screen-left.
+ */
+export class SteerRig {
+  private last = -1;
+  private steerS = 0;
+  private steerV = 0;
+  private prevYL = 0;
+  private prevYR = 0;
+  readonly pose: SteerPose = {
+    rollL: 0, rollR: 0, yawL: 0, yawR: 0, pitchL: 0, pitchR: 0,
+    dzL: 0, dzR: 0, gimbalX: 0, gimbalY: 0, ckYaw: 0, ckRollAdd: 0,
+    cableSag: 0.14, cableWhip: 0,
+  };
+
+  step(
+    time: number,
+    steer: number,
+    rollCtl: number,
+    throttle: number,
+    boost: number,
+    brake: number,
+    airbrake: number,
+    yL: number,
+    yR: number,
+    slideK = 0,
+    scale = 1
+  ): SteerPose {
+    const dt = this.last < 0 ? 0 : THREE.MathUtils.clamp(time - this.last, 0, 0.08);
+    this.last = time;
+    const st = THREE.MathUtils.clamp(steer, -1, 1);
+    const thr = THREE.MathUtils.clamp(throttle, 0, 1);
+    const bst = THREE.MathUtils.clamp(boost, 0, 1);
+    const br = THREE.MathUtils.clamp(Math.max(airbrake, brake * 0.78), 0, 1);
+    const sk = THREE.MathUtils.clamp(slideK, 0, 1);
+    if (dt > 0) {
+      // Snappy under-damped spring gives crisp corner bite and subtle counter-inertia settle.
+      const w = 13.5, z = 0.72;
+      this.steerV += ((st - this.steerS) * w * w - 2 * z * w * this.steerV) * dt;
+      this.steerS = THREE.MathUtils.clamp(this.steerS + this.steerV * dt, -1.25, 1.25);
+    } else if (Math.abs(this.steerS) < 1e-6) {
+      this.steerS = st;
+    }
+    const hvL = dt > 1e-4 ? THREE.MathUtils.clamp((yL - this.prevYL) / dt, -5, 5) : 0;
+    const hvR = dt > 1e-4 ? THREE.MathUtils.clamp((yR - this.prevYR) / dt, -5, 5) : 0;
+    this.prevYL = yL; this.prevYR = yR;
+
+    const knife = (1 - THREE.MathUtils.clamp(Math.abs(rollCtl) * 1.15, 0, 1)) * scale;
+    const s = this.steerS, rate = THREE.MathUtils.clamp(this.steerV, -6, 6);
+    const inL = Math.max(0, s), inR = Math.max(0, -s);
+    const p = this.pose;
+    // Differential bank into the turn (inside engine leans sharper; +rollZ dips -X / lifts +X).
+    p.rollL = THREE.MathUtils.clamp((s * (0.16 + 0.085 * inL + 0.065 * sk) + rate * 0.013) * knife, -0.34, 0.34);
+    p.rollR = THREE.MathUtils.clamp((s * (0.16 + 0.085 * inR + 0.065 * sk) + rate * 0.013) * knife, -0.34, 0.34);
+    // Subtle differential yaw toe-in (-rotY turns +Z nose toward -X right).
+    p.yawL = THREE.MathUtils.clamp(-(s * (0.072 + 0.026 * inL + 0.02 * sk) + rate * 0.007) * knife, -0.13, 0.13);
+    p.yawR = THREE.MathUtils.clamp(-(s * (0.072 + 0.026 * inR + 0.02 * sk) + rate * 0.007) * knife, -0.13, 0.13);
+    // Fore-aft differential thrust stagger: outer turbine surges ahead, inner drags back.
+    const stagger = THREE.MathUtils.clamp(
+      (s * (0.28 + 0.16 * sk + 0.14 * br) + rate * 0.02) * (1 - 0.32 * bst) * scale,
+      -0.52, 0.52
+    );
+    p.dzL = -stagger;
+    p.dzR = stagger;
+    // Restrained pitch (-rotX = nose up on accel/boost/climb; +rotX = nose down on brake/apex dip).
+    const baseP = -0.022 * thr - 0.030 * bst + 0.040 * br;
+    p.pitchL = THREE.MathUtils.clamp((baseP - hvL * 0.0055 + inL * 0.022 - inR * 0.014) * knife, -0.065, 0.065);
+    p.pitchR = THREE.MathUtils.clamp((baseP - hvR * 0.0055 + inR * 0.022 - inL * 0.014) * knife, -0.065, 0.065);
+    // Nozzle thrust-vectoring gimbal kicks exhaust opposite to the turn direction (+X for right turn).
+    p.gimbalX = THREE.MathUtils.clamp((s * (0.82 + 0.32 * bst) + rate * 0.06) * scale, -1.15, 1.15);
+    p.gimbalY = THREE.MathUtils.clamp(-baseP * 4.2 * scale, -0.35, 0.35);
+    // Exterior-only cockpit pendulum yaw & extra roll lean (zeroed in cockpit camera).
+    p.ckYaw = THREE.MathUtils.clamp(-(s * (0.09 + 0.06 * sk) + rate * 0.011) * knife, -0.18, 0.18);
+    p.ckRollAdd = THREE.MathUtils.clamp((s * (0.08 + 0.055 * sk) + rate * 0.009) * knife, -0.16, 0.16);
+    // Control cable tension sag (slackens on idle/brake, locks taut on throttle/boost) and lateral whip.
+    p.cableSag = THREE.MathUtils.clamp(0.16 * (1 - thr * 0.72 - bst * 0.34) + 0.10 * br, -0.05, 0.24);
+    p.cableWhip = THREE.MathUtils.clamp((s * (0.14 + 0.11 * sk) + rate * 0.022) * scale, -0.28, 0.28);
+    return p;
+  }
+}
+
 /** Integrate angular velocity instead of multiplying the current throttle by
  * total race time (which jumps backwards on every throttle change). */
 export class RotorClock {

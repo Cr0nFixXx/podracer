@@ -49,23 +49,25 @@ export function pilotMotion(model: HeroAssembly | RivalAssembly, phase: number) 
     quat.setFromUnitVectors(d0.subVectors(to,from).normalize(), d1.subVectors(end,start).normalize());
     m.makeRotationFromQuaternion(quat).setPosition(start).multiply(move.makeTranslation(-from.x,-from.y,-from.z));
   }
-  let last = -1, lean = 0, look = 0, push = 0, flinch = 0;
+  let last = -1, lean = 0, look = 0, push = 0, gPitch = 0, flinch = 0;
   return (t: number, steer: number, throttle: number, boost: number, brake: number, roll: number, shock: number) => {
     const dt = last < 0 ? 0.016 : clamp(t-last, 0, 0.125); last = t;
     const scan = Math.sin(1.31*t+phase) * (1-throttle);
-    const turn = clamp(steer + roll*0.195,-1,1);
-    look = THREE.MathUtils.damp(look, turn*0.48 + scan*0.42, 13, dt);
-    lean = THREE.MathUtils.damp(lean, turn*0.241 + 0.036*scan, 5, dt);
-    push = THREE.MathUtils.damp(push, throttle*0.086 + boost*0.136 - brake*0.124, 7, dt);
+    const turn = clamp(steer + roll*0.21,-1,1);
+    look = THREE.MathUtils.damp(look, turn*0.56 + scan*0.42, 14, dt);
+    lean = THREE.MathUtils.damp(lean, turn*0.295 + 0.036*scan, 6.2, dt);
+    push = THREE.MathUtils.damp(push, throttle*0.092 + boost*0.148 - brake*0.138, 7.8, dt);
+    // Subtle G-force torso reaction: lean forward under braking, press slightly back into the seat on boost.
+    gPitch = THREE.MathUtils.damp(gPitch, brake*0.085 - boost*0.055 + throttle*0.025, 6.5, dt);
     flinch = Math.max(flinch*Math.exp(-dt*6), shock);
-    const breath = 0.029*Math.sin(3.24*t+phase);
-    pivot(bones[1], hip, push + breath + flinch*0.085, look*0.19, -lean);
-    pivot(bones[2], neck, -push*0.63 + flinch*0.167*Math.sin(t*26) + 0.037*Math.cos(1.94*t), look, lean*0.59)
+    const breath = 0.028*Math.sin(3.24*t+phase);
+    pivot(bones[1], hip, gPitch + push*0.35 + breath + flinch*0.085, look*0.24, -lean);
+    pivot(bones[2], neck, -gPitch*0.55 - push*0.32 + flinch*0.167*Math.sin(t*26) + 0.037*Math.cos(1.94*t), look, lean*0.64)
       .premultiply(bones[1]);
     for (let i = 0; i < 2; i++) {
       const arm = arms[i], j = 3 + i*3, side = i ? 1 : -1;
-      if (rig.yoke) pivot(bones[j+2], arm.pivot, 0, turn*0.28, -turn*0.12);
-      else pivot(bones[j+2], arm.pivot, push*0.86 + side*turn*0.139, 0, -turn*0.083);
+      if (rig.yoke) pivot(bones[j+2], arm.pivot, -gPitch*0.18, turn*0.34, -turn*0.16);
+      else pivot(bones[j+2], arm.pivot, push*0.92 + side*turn*0.235, 0, -turn*0.105);
       a.copy(arm.a).applyMatrix4(bones[1]); h.copy(arm.h).applyMatrix4(bones[j+2]);
       axis.subVectors(h, a);
       const l = clamp(axis.length(), Math.abs(arm.upper-arm.lower)+1e-5, arm.upper+arm.lower-1e-5);

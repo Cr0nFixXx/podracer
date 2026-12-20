@@ -42,19 +42,28 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 1B
+**Step:** 1C
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
 
-Individual sculpted flaps (25 racers, 7 families) and GPU-telescoping hydraulic rams passed typecheck, 25-pod audit and all 23 focused flap/heat/break/overhead/tunnel-ceiling unit checks on `4ab7f8d16cb33d6745c31e57bbcb2bcad9f47e5d`.
+Added `SteerRig` in `rotor.ts` for visual-only steering articulation (differential bank, toe-in yaw, fore-aft thrust stagger, restrained pitch, nozzle/flame thrust-vectoring gimbal, exterior-only cockpit yaw/roll anticipation, dynamic cable sag/whip, faded during knife-edge; `physics.ts` and controls untouched). Anchored `cableFlexMaterial` and `binderMaterial` to exact bank delta matrices (`uBankL`/`uBankR`) so cables and binders stay rigidly locked to articulating engines. Sharpened `pilotMotion.ts` differential lever push/pull, apex head-look and braking/boost G-pitch. Upgraded energy binder geometry (`BINDER_PTS = 26`, per-quad `aPlane`, exact 0.4 m width) and `boltLook` (white-hot core filament, 5 quantized jagged lightning forks, dual counter-propagating surge pulses, coupler corona flares, restrained ionization sheath, damage voltage sputter). Pending post-push checks.
 
 ### NEXT STEP
 
-Start 1C: overhaul visual-only steering animation (without altering steering controls/physics) and energy binder animations.
+Run `npx tsc --noEmit -p .`, `npm run check:pods` and focused steering/binder/cable/structure unit checks on the verified pushed SHA.
 
 ### LAST CHANGES
 
 #### FILES
+
+- **`src/game/rotor.ts`** (1C): Add `SteerRig` second-order visual steering solver.
+- **`src/game/pilotMotion.ts`** (1C): Sharper differential lever throw, apex look, torso lean and boost/brake G-pitch.
+- **`src/game/podAssembly.ts`** (1C): Bump `BINDER_PTS` to 26 with `aPlane` attribute (keep 0.4 m width); extend rival `moveCables` with Z stagger.
+- **`src/game/podMaterials.ts`** (1C): Rebuild `boltLook`, `binderMaterial`, `sharedOpponentBinderMaterial` and matrix-locked flexing `cableFlexMaterial`.
+- **`src/game/podModel.ts`** (1C): Drive hero and rival bank articulation, nozzle/flame gimbal, exterior cockpit yaw/roll, binder boost/instability and cable flex matrices.
+- **`src/game/showroom.ts`** (1C): Sync showroom binder light flicker and gentle steering sway with the new animation.
+- **`tools/ci/pods-baseline.json`** (1C): Update golden binder triangle counts (`pods-shapes.json` and `podHulls.json` unchanged).
+- **`tools/ci/unit.ts`** (1C): Add `steering anim:` regression test covering `SteerRig` and binder `aPlane`.
 
 - **`src/game/podFlaps.ts`** (1B): 25 distinct sculpted flap plans/geometries and `buildFlapRams` telescoping hydraulic pistons.
 - **`src/game/rotor.ts`** (1B): Add `flapTarget` and optional throttle/boost response + post-boost relief twitch in `FlapServos.step`.
@@ -82,6 +91,7 @@ Start 1C: overhaul visual-only steering animation (without altering steering con
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-20T20:48Z | 1C | `THIS` | `tsc`, `check:pods`, `steering anim:`, `Voltspire:`, `control cables:`, `structure:`, `steering:` | PENDING | Run after remote SHA verification. |
 | 2026-12-20T20:44Z | 1B | `4ab7f8d16cb33d6745c31e57bbcb2bcad9f47e5d` | `tsc`, `check:pods`, `servos:`, `heat:`, `Treffermarken:`, `Bruchteile:`, `overheads`, `tunnel ceiling` | PASS | Typecheck clean; all 25 pods passed audit; 23 focused unit checks passed. |
 | 2026-12-20T20:34Z | 1A | `e519b33d9aaa0d69b0b1d0ca09f18431db4600dd` | `npx tsc --noEmit -p .`, `ONLY='nozzle:'`, `ONLY='rotors:'`, `npm run check:pods` | PASS | Typecheck clean; 3 focused units passed; all 25 pods passed baseline, hull and budget audit. |
 | 2026-12-20T20:28Z | 1A | `7e206345cdf86d5473c1695876ddc99ea1f40c7c` | Baseline `tsc`, `check:unit`, `check:pods`, `sim.mjs`, `check:net` | PASS | 364 unit checks, 25 pods, 17 tracks, relay net check passed. |
@@ -93,7 +103,8 @@ Start 1C: overhaul visual-only steering animation (without altering steering con
 
 ## COMMITS
 
-- **`THIS`:** 1B receipt: Verify sculpted flaps, rams, hulls and tunnel clearance on `4ab7f8d16cb33d6745c31e57bbcb2bcad9f47e5d`.
+- **`THIS`:** 1C: Overhaul visual steering animation (no physics change) and energy binder plasma shaders.
+- **`a4df6c684a9d2d2383dd9a4f5b38abecedd5eac4`:** 1B receipt: Verify sculpted flaps, rams, hulls and tunnel clearance on `4ab7f8d16cb33d6745c31e57bbcb2bcad9f47e5d`.
 - **`4ab7f8d16cb33d6745c31e57bbcb2bcad9f47e5d`:** 1B: Rebuild sculpted flaps and telescoping hydraulic rams for all 25 racers with steer/brake/boost response.
 - **`38c41be02169fa5fc2a6ad49367084c373e340cb`:** 1A receipt: Verify nozzle contraction and 25-pod audit on `e519b33d9aaa0d69b0b1d0ca09f18431db4600dd`.
 - **`e519b33d9aaa0d69b0b1d0ca09f18431db4600dd`:** 1A: Contract nozzle petals progressively under throttle and boost.
