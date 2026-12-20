@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a281b5-87cc-7263-9173-c82f47dece38_gemini`
 
-**Last Successful Commit:** `none`
+**Last Successful Commit:** `e519b33d9aaa0d69b0b1d0ca09f18431db4600dd`
 
 **Remote:** `origin`
 
@@ -30,7 +30,7 @@ Part of the Skill: arena-wa-state
 ## TODO PROGRESS LIST
 
 1. [ ] *Part 1: Podracer*
-   - [ ] *1A: Contract engine nozzle petals progressively under throttle and boost.*
+   - [x] *1A: Contract engine nozzle petals progressively under throttle and boost.*
    - [ ] *1B: Rebuild sculpted airbrake flaps and telescoping hydraulic rams individually for all 25 racers with steer/brake/boost response.*
    - [ ] *1C: Overhaul visual steering animation (no control/physics change) and energy binder animations.*
 2. [ ] *Part 2: Audio*
@@ -44,13 +44,13 @@ Part of the Skill: arena-wa-state
 
 **Step:** 1A
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-Added `nozzleAperture` and `nozzleHeat` in `rotor.ts`, switched `petalMaterial` to convergent contraction with separate thermal tip glow and `gimbal` vector, updated hero and rival nozzle updates (including flamed-out relaxation and focused plume width), and added the `nozzle:` unit test. Pending post-push typecheck, unit test and pod audit verification on the published SHA.
+Nozzle contraction passed typecheck, `nozzle:` and `rotors:` unit checks and the 25-pod audit on `e519b33d9aaa0d69b0b1d0ca09f18431db4600dd`.
 
 ### NEXT STEP
 
-Run `npx tsc --noEmit -p . && ONLY='nozzle:' npm run check:unit --silent && npm run check:pods --silent` on the verified pushed SHA.
+Start 1B: rebuild airbrake/steering flap geometry individually for all 25 racers with dynamic hydraulic pistons and boost/brake/steer response.
 
 ### LAST CHANGES
 
@@ -65,13 +65,13 @@ Run `npx tsc --noEmit -p . && ONLY='nozzle:' npm run check:unit --silent && npm 
 
 #### COMPLETED STEPS
 
-- None verified yet.
+- 1A (`e519b33d9aaa0d69b0b1d0ca09f18431db4600dd`): `tsc --noEmit`, `nozzle:` (1) and `rotors:` (2) unit checks, and 25-pod audit passed.
 
 ### CHECKS
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-20T20:32Z | 1A | `THIS` | `npx tsc --noEmit -p .` and `ONLY='nozzle:' npm run check:unit --silent` | PENDING | Run after remote SHA verification. |
+| 2026-12-20T20:34Z | 1A | `e519b33d9aaa0d69b0b1d0ca09f18431db4600dd` | `npx tsc --noEmit -p .`, `ONLY='nozzle:'`, `ONLY='rotors:'`, `npm run check:pods` | PASS | Typecheck clean; 3 focused units passed; all 25 pods passed baseline, hull and budget audit. |
 | 2026-12-20T20:28Z | 1A | `7e206345cdf86d5473c1695876ddc99ea1f40c7c` | Baseline `tsc`, `check:unit`, `check:pods`, `sim.mjs`, `check:net` | PASS | 364 unit checks, 25 pods, 17 tracks, relay net check passed. |
 
 ## PROBLEMS/LIMITS
@@ -81,4 +81,5 @@ Run `npx tsc --noEmit -p . && ONLY='nozzle:' npm run check:unit --silent && npm 
 
 ## COMMITS
 
-- **`THIS`:** 1A: Contract nozzle petals progressively under throttle and boost.
+- **`THIS`:** 1A receipt: Verify nozzle contraction and 25-pod audit on `e519b33d9aaa0d69b0b1d0ca09f18431db4600dd`.
+- **`e519b33d9aaa0d69b0b1d0ca09f18431db4600dd`:** 1A: Contract nozzle petals progressively under throttle and boost.
