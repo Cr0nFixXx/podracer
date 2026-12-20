@@ -2,6 +2,10 @@
 
 ## Nächster Schritt (zuerst lesen)
 
+**2026-12-20, Fortsetzung:** Im Hangar **Triebwerk testen** drücken. Rotoren, Düsen, Energiebinder und Fortschrittslinie folgen der Tonspur. Im Splitscreen nur einen Spieler boosten lassen: Der Alarm von Spieler 1 ist links deutlicher, der von Spieler 2 rechts. Den Höreindruck am Zielgerät prüfen.
+
+Auf `01a27797-6ac0-7995-9948-72b93020951f_Codex-02` ist `e35a956` geprüft: 364 Unit-Prüfungen, 25 Racer, 17 Strecken, beide Builds, 240 Audiomessungen und ein lokaler WebGPU-Start mit zwei virtuellen Gamepads. Der folgende Prüfbeleg ändert nur Dokumentation. Kein Merge. [Messprotokoll](docs/verlauf/2026-12-20-motortest-und-splitscreen.md) und [STATE.md](STATE.md).
+
 **2026-12-20: VORTEX-09, Khepra S6, Helix Q-7 und Sound.** Der neue Zweig `01a27797-6ac0-7995-9948-72b93020951f_Codex-02` enthält die Modellschritte vom passenden Sicherungsstand `2044278` sowie den neuen Ton. Ausgangspunkt `arena` bei `6ce5508`. Kein Merge. Zur Wiederaufnahme [STATE.md](STATE.md) und den [Prüfbericht](docs/verlauf/2026-12-20-racer-und-audio.md) lesen.
 
 - `6fa6f5c` geprüft: 363 Unit-Prüfungen, alle 25 Racer und 17 Strecken, Relay HTTP 200, beide Builds, drei Probefahrten und Stereo-Tests bei 24 und 48 kHz. Der Abschluss-Commit ändert nur Doku und Prüfprotokoll.
@@ -140,6 +144,7 @@ Session 20 lief in zwei Zweigen und ist zusammengeführt ([Merge](docs/verlauf/2
 | `CONTEXT.md`, `docs/adr/` | Begriffe, grundlegende Entscheidungen |
 
 ## Verlauf (neueste zuerst)
+- 2026-12-20: [Motortest und Ton im Splitscreen](docs/verlauf/2026-12-20-motortest-und-splitscreen.md)
 - 2026-12-20: [Drei Racer, Motortest und räumlicher Rennsound](docs/verlauf/2026-12-20-racer-und-audio.md)
 - 2026-12-19: [Vulkanwelt, Controller, Pod-Schäden und Oovo IV](docs/verlauf/2026-12-19-vulkanwelt-oovo.md)
 - 2026-12-19: [Portabler Skill für STATE.md, Git-Sicherungen und Wiederaufnahme](docs/verlauf/2026-12-19-arena-wa-state.md)

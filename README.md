@@ -191,7 +191,7 @@ Dazu überall drei **Wetterverläufe**: „Aufziehendes Unwetter" (ruhig → hef
 
 ## Inhalte
 
-**Neue Racer:** Im Menü **Hangar & Tuning** stehen die drei neuen Racer am Ende der Liste. Mit **Triebwerk testen** hörst du für 4,2 Sekunden Leerlauf, Beschleunigung und Boost. Der Test berücksichtigt die Schadensvorschau. Mit **Diesen Pod fahren** übernimmst du den Racer für den oben gewählten Spieler.
+**Neue Racer:** Im Menü **Hangar & Tuning** stehen die drei neuen Racer am Ende der Liste. Mit **Triebwerk testen** hörst du für 4,2 Sekunden Leerlauf, Beschleunigung, Boost und Druckabbau. Beobachte dabei die Rotoren, die Düsen und den Energiebinder. Eine Linie am Testknopf zeigt den Fortschritt. Du kannst den Test jederzeit stoppen. Der Test berücksichtigt die Schadensvorschau. Erst **Diesen Pod fahren** übernimmt den Racer für den oben gewählten Spieler.
 
 | Racer | Pilot | Besonderheit |
 |---|---|---|
@@ -200,6 +200,8 @@ Dazu überall drei **Wetterverläufe**: „Aufziehendes Unwetter" (ruhig → hef
 | Helix Q-7 | Eko Saan | Lange offene Feldspulen und zwei Energiebinder. Hohes Tempo auf Geraden, längerer Bremsweg. |
 
 **Rennsound:** Alle 25 Racer haben eine eigene Motorstimme. Im Kopfhörer lassen sich die beiden Motorseiten, vorbeiziehende Gegner und Treffer orten. Die Cockpitansicht dämpft hohe Frequenzen. Umgebung und Untergrund verändern den Klang, unter Tunneldecken hörst du ein Echo. Im Hauptmenü schaltet das Lautsprechersymbol den Spielton um. Die Lautstärke steht unter **Einstellungen → Grafik & Ton**. Bei ausgeschaltetem Ton bleibt auch der Motortest stumm.
+
+**Splitscreen:** Die Motoren, eigenen Treffer und Warnsignale von Spieler 1 hörst du stärker links, die von Spieler 2 stärker rechts. Das gilt auch bei übereinanderliegenden Ansichten. Der gemeinsame Countdown bleibt in der Mitte.
 
 **Piloten und Struktur:** Im Hangar öffnet **Pilot → Nahansicht** die Fahreransicht. Die Schadensvorschau zeigt beispielhafte Einschläge. Im Rennen beeinflussen Trefferposition, Panzerung und Impuls die Verformung. Drei Bereiche mit je 144 Punkten können sich stauchen und verdrehen. Abgerissene Bauteile fliegen mit ihrer Form und Lackierung weiter, prallen ab und bleiben auf festem Grund liegen. Sie verursachen keine neuen Kollisionen. Es bleiben höchstens 96 Trümmerteile gleichzeitig erhalten. Reparieren richtet beschädigte Verkleidungen teilweise zurück; abgerissene Teile kommen erst beim Wiederaufbau zurück.
 

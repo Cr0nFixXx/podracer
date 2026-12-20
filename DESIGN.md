@@ -387,6 +387,8 @@ Leitidee: **Wetter verändert die Lesbarkeit, nie die Fairness.** Sicht wird wei
 
 **Hörprobe (2026-12-20):** Der Motortest im Hangar und das Rennen nutzen dieselbe Klangsynthese. VORTEX-09 betont das Ansaugen der Verdichter, Khepra S6 die tiefen Pumpenschläge und Helix Q-7 die modulierte Feldfrequenz. Das Testsignal endet über die Audio-Uhr, unabhängig von der Bildrate.
 
+**Schub und Zuordnung:** Die Kennwerte des Motors bestimmen auch das Öffnen und Entlüften der Druckventile. Die 3D-Vorschau und die dünne Fortschrittslinie am Testknopf lesen dieselbe Audio-Uhr. Bei reduzierter Bewegung bleibt das Modell ruhig. Im Splitscreen liegen die persönlichen Motoren, Treffer und Warnungen links bzw. rechts der Mitte. Beide bleiben auf beiden Ohren hörbar. Countdown und Welt behalten ihren eigenen Platz.
+
 **Raum und Rückmeldung:** Die Kamera bestimmt die Stereorichtung, der relative Anflug die Tonhöhe der Gegner. Schäden verändern die betroffene Motorseite. Über Eis, losem Boden und Flüssigkeiten ändert sich die Verwirbelung unter dem Pod. Zwischen Wänden kommen zwei unterschiedlich verzögerte Reflexionen hinzu. Warnung, Countdown und Zielsignale laufen direkt zum Ausgangsmischer.
 
 ### Welt- & Gefahren-Audio (`audio`) (≤ S9)
