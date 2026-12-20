@@ -66,8 +66,8 @@ export const PILOTS: PilotDef[] = [
   { id: 'iri', name: 'Iri Kaan', species: 'Synth', head: 'optic', skin: '#809bb2', skill: 0.87, aggression: 0.42, color: '#ff6b26' },
   { id: 'zen', name: 'Zenn Vael', species: 'Veyr', head: 'veil', skin: '#9379ad', skill: 0.92, aggression: 0.68, color: '#bf8afb' },
   { id: 'tal', name: 'Tala Ruun', species: 'Pelagi', head: 'crest', skin: '#61bfc8', skill: 0.89, aggression: 0.32, color: '#43dfb2' },
-  { id: 'kor', name: 'Korr Tane', species: 'Mensch', head: 'goggles', skin: '#9e7356', skill: 0.91, aggression: 0.62, color: '#3ce6ff' },
-  { id: 'lyr', name: 'Lyra Vex', species: 'Nerai', head: 'veil', skin: '#c9a6b8', skill: 0.93, aggression: 0.48, color: '#35f0d4' },
+  { id: 'kor', name: 'Korr Tane', species: 'Mensch', head: 'goggles', skin: '#9e7356', skill: 0.91, aggression: 0.62, color: '#38a8c9' },
+  { id: 'lyr', name: 'Lyra Vex', species: 'Seryn', head: 'aero', skin: '#c9a6b8', skill: 0.93, aggression: 0.48, color: '#34c4b2' },
   { id: 'vor', name: 'Vorg Krenn', species: 'Ursk', head: 'maul', skin: '#788d60', skill: 0.83, aggression: 0.82, color: '#ffaa2b' },
 ];
 

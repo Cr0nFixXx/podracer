@@ -352,12 +352,31 @@ test('cockpit sight: Varden IV, Helion S-8 and Korsak M-6 keep both winches and 
 });
 test('Helion S-8: dual energy binders merge into one mesh and stay at least 2.5 m behind the engine fronts', () => {
   const p = podById('helion'), L = podLayout(p); eq(L.binders.length, 2, 'arcs in the layout');
-  const h = assembleHero(p, 28, 'veil'); eq(h.binders.length, 1, 'binder meshes of the player pod');
-  const r = assembleRival(p, 14, 'veil', p.colors); eq(r.binders.length, 1, 'binder meshes of a Gegner');
+  const h = assembleHero(p, 28, 'aero'); eq(h.binders.length, 1, 'binder meshes of the player pod');
+  const r = assembleRival(p, 14, 'aero', p.colors); eq(r.binders.length, 1, 'binder meshes of a Gegner');
   const front = Math.min(...L.engines.map(e => e.z + engineExtent(e.spec).halfL)); h.binders[0].computeBoundingBox();
   const maxZ = h.binders[0].boundingBox!.max.z - 0.4;
   ok(maxZ <= front - 2.5 + 1e-6, `foremost arc at z = ${maxZ.toFixed(2)}, engine front at ${front.toFixed(2)}`);
   h.owned.forEach(g => g.dispose()); r.owned.forEach(g => g.dispose());
+});
+
+test('new racers: forward engine cowls map aLiv.y across the full engine length (no false intake heat glow)', () => {
+  for (const id of ['varden', 'helion', 'korsak']) {
+    const spec = podLayout(podById(id)).engines[0].spec;
+    const eg = engineGeo(spec, 40);
+    const hull = eg.parts.get('hull')!;
+    ok(!!hull, `${id} has hull geometry`);
+    const pos = hull.attributes.position, liv = hull.attributes.aLiv;
+    let checked = 0;
+    for (let i = 0; i < pos.count; i++) {
+      const z = pos.getZ(i);
+      if (z > 0.8) {
+        checked++;
+        ok(liv.getY(i) > 0.55, `${id} forward hull vertex at z=${z.toFixed(2)} has aLiv.y=${liv.getY(i).toFixed(3)} (mode ${liv.getZ(i)})`);
+      }
+    }
+    ok(checked > 50, `${id} checked ${checked} forward hull vertices`);
+  }
 });
 test('airfoils: thin tip, thicker root and unchanged structural housings', () => {
   const shape: [number, number][] = [[0,0],[1,0],[0.6,1],[0.3,1]];

@@ -1228,7 +1228,7 @@ const helion: Design = k => {
   const p = pilot(k, hip, 0.18);
   levers(k, p.hands, t.floorY);
   dash(k, V(0, 0.14, 0.56), 0.98, 2, 2);
-  windscreen(k, 'bubble', V(0, 0.21, -0.36), 0.72, 0.72, 1.24);
+  windscreen(k, 'bubble', V(0, 0.21, -0.36), 0.72, 0.76, 1.24);
 
   // Sleek champagne-gold nose spear & concentric rear repulsor-ring thruster
   pb.add('chrome', lathe(prof([[0.08, 2.12], [0.05, 2.38], [0, 2.58]]), hi ? 12 : 6, 0));

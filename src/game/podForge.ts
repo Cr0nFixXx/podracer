@@ -22,6 +22,15 @@ const fin = (pts: [number, number][], depth: number, bevel = 0.012) => foil(pts,
 const collar = (r: number, z: number, w: number, seg: number, thick = 0.065, mode = 0) => lathe(prof([
   [r - thick, z - w / 2], [r, z - w * 0.42, 1], [r, z + w * 0.42, 1], [r - thick, z + w / 2],
 ]), seg, mode);
+/** Remap a partial livery-mode-1 lathe's axial `aLiv.y` onto the full engine span `[z0, z0 + len]`
+ *  so forward cowlings stay cool under `uHeat` and livery bands do not repeat per panel. */
+function spanLiv(g: THREE.BufferGeometry, z0: number, len: number) {
+  const liv = g.attributes.aLiv, pos = g.attributes.position;
+  if (liv && pos && len > 0) {
+    for (let i = 0; i < liv.count; i++) liv.setY(i, Math.max(0, Math.min(1, (pos.getZ(i) - z0) / len)));
+  }
+  return g;
+}
 /** Straight-segment skid/brace tube (never dips below endpoints like a spline). */
 function strut(pb: PartBuilder, key: 'steel' | 'dark' | 'chrome' | 'copper', a: THREE.Vector3, b: THREE.Vector3, r: number, radSeg = 6) {
   pb.add(key, tube([a, b], r, 1, radSeg));
@@ -100,20 +109,20 @@ function warden({ L, R, blades }: EngineSpec, seg: number): EngineGeo {
     const a0 = i * (TAU / 6) + 0.045, span = TAU / 6 - 0.09, am = a0 + span / 2;
     const isShoulder = i === 0 || i === 5;
     // Forward compressor armor plate (livery pattern on main, crisp amber inset band)
-    pb.add('hull', lathe(prof([
+    pb.add('hull', spanLiv(lathe(prof([
       [1.06, 0.94, 1], [1.165, 1.02, 1], [1.185, 1.88, 1], [1.11, 1.92],
-    ]), pSeg, 1, a0, span));
-    pb.add('hull', lathe(prof([
+    ]), pSeg, 1, a0, span), rear, L));
+    pb.add('hull', spanLiv(lathe(prof([
       [1.11, 1.96], [1.18, 2.02, 1], [1.16, 2.78, 1], [1.08, 2.86, 1],
-    ]), pSeg, isShoulder ? 3 : 1, a0, span));
+    ]), pSeg, isShoulder ? 3 : 1, a0, span), rear, L));
     // Secondary amber accent stripe on forward-mid flank panels
     if (!isShoulder) {
       pb.add('hull', lathe(prof([[1.178, 2.40], [1.172, 2.66]]), Math.max(2, pSeg - 1), 3, a0 + 0.04, span - 0.08));
     }
     // Aft turbine armor plate
-    pb.add('hull', lathe(prof([
+    pb.add('hull', spanLiv(lathe(prof([
       [0.98, -2.96, 1], [1.065, -2.86, 1], [1.07, -1.72, 1], [0.99, -1.64, 1],
-    ]), pSeg, i % 3 === 1 ? 3 : 1, a0, span));
+    ]), pSeg, i % 3 === 1 ? 3 : 1, a0, span), rear, L));
     // Recessed seam clamping spine
     const seam = i * (TAU / 6);
     if (hi) {
@@ -360,12 +369,12 @@ function helix({ L, R, blades }: EngineSpec, seg: number): EngineGeo {
   ]), seg, 0));
 
   // Sleek painted aft & forward inner-barrel cowlings + champagne-gold trim bands
-  pb.add('hull', lathe(prof([
+  pb.add('hull', spanLiv(lathe(prof([
     [0.66, -3.96, 1], [0.79, -3.56], [0.865, -3.14], [0.87, -1.94, 1], [0.78, -1.82],
-  ]), seg, 1));
-  pb.add('hull', lathe(prof([
+  ]), seg, 1), rear, L));
+  pb.add('hull', spanLiv(lathe(prof([
     [0.77, 1.66], [0.845, 1.78, 1], [0.865, 2.98], [0.815, 3.44, 1], [0.77, 3.52],
-  ]), seg, 1));
+  ]), seg, 1), rear, L));
   pb.add('hull', collar(0.878, -2.92, 0.22, seg, 0.035, 3));
   pb.add('hull', collar(0.872, 2.02, 0.24, seg, 0.035, 3));
   pb.add('chrome', lathe(prof([
@@ -407,7 +416,7 @@ function helix({ L, R, blades }: EngineSpec, seg: number): EngineGeo {
   ];
   const buildQuad = (centerA: number, isFlank: boolean) => {
     const a0 = centerA - qSpan / 2;
-    pb.add('hull', lathe(prof(shroudProf), qSeg, isFlank ? 0 : 1, a0, qSpan));
+    pb.add('hull', spanLiv(lathe(prof(shroudProf), qSeg, isFlank ? 0 : 1, a0, qSpan), rear, L));
     pb.add('hull', lathe(prof(lipProf), qSeg, 3, a0 + 0.01, qSpan - 0.02));
     // Inner glowing ionization arc along the venturi throat
     pb.add('glow', lathe(prof([[1.062, 3.66], [1.072, 3.56]]), Math.max(3, qSeg - 1), 0, a0 + 0.06, qSpan - 0.12));
@@ -597,12 +606,12 @@ function mandible({ L, R, blades }: EngineSpec, seg: number): EngineGeo {
   ]), seg, 0));
 
   // Heavy faceted octagonal outer armor cowls (aft & forward) for a brutalist machined silhouette
-  pb.add('hull', lathe(prof([
+  pb.add('hull', spanLiv(lathe(prof([
     [0.78, -3.02, 1], [0.99, -2.74, 1], [1.01, -1.58, 1], [0.91, -1.48, 1],
-  ]), 8, 1, PI / 8));
-  pb.add('hull', lathe(prof([
+  ]), 8, 1, PI / 8), rear, L));
+  pb.add('hull', spanLiv(lathe(prof([
     [0.92, 1.20, 1], [1.03, 1.32, 1], [1.03, 2.42, 1], [0.93, 2.58, 1],
-  ]), 8, 1, PI / 8));
+  ]), 8, 1, PI / 8), rear, L));
   // Terracotta secondary armor collar & hazard trim around intake & aft shroud
   pb.add('hull', lathe(prof([
     [1.005, -2.58, 1], [1.028, -2.50, 1], [1.028, -2.18, 1], [1.005, -2.10, 1],

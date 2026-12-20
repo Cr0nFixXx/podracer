@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 1
+**Session Number:** 2
 
 **Goal:** Add the flagship Oovo IV twin-engine Podracer (Varden IV) first, design two additional from-scratch futuristic mechanical Star Wars Podracers (Helion S-8 and Korsak M-6) with full native integration and showroom portraits, and overhaul all procedural sound effects in the game.
 
@@ -42,20 +42,24 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 1B
+**Step:** 1C
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
 
-Helion S-8 (`helion`, `helix`) and Korsak M-6 (`korsak`, `mandible`) are integrated and verified on `23d75b7aee24e273363e91dd099ff730e61cf3c1` (25 racers total; all 22 original pods and `varden` unchanged; `helion` 46/94 232 Ultra, `korsak` 47/87 696 Ultra; cockpit sightlines clear across q1–q3 for all 3 new racers).
+Resumed session 2 on `01a27797-6ac0-7995-9948-72b93020951f_gemini-02` at `48ff4a8b51d75040e022e37e427470cf8d275457`. Rendered 4-view, damage/heat, cockpit close-up, inside-camera and far-LOD inspection shots for all 3 new racers; fixed two visual defects found in inspection: (1) added `spanLiv` in `podForge.ts` so partial livery-mode-1 cowlings map `aLiv.y` over the full engine length (eliminating false white-hot forward-cowl glow at `heat = 0.85` and repeated panel livery), and (2) switched Lyra Vex (`lyr`) from `veil` (whose 14 cm glass crest poked through Helion S-8's bubble canopy) to `aero` (`Seryn`), raised Helion's bubble canopy `sy` from `0.72` to `0.76`, and refined `kor`/`lyr` suit tones. Re-measured `helion` baseline/hull only (all other 24 pods unchanged), added a forward-cowl `aLiv.y` regression check, and rendered transparent 1496x1056 `VP8X` WebP showroom portraits (`t = 0.115 s`, `outside = true`, shadows on, 60 px smoothstep border alpha feather matching `gpt01.webp`, `edge_max_a = 0`) for `varden`, `helion` and `korsak` (25 total). Pending post-push checks and Hangar UI layout check (`pui.mjs`).
 
 ### NEXT STEP
 
-Implement step 1C: install headless Chromium/Puppeteer in `/var/tmp/t`, render transparent 1496x1056 WebP factory showroom portraits `src/assets/lineup/{varden,helion,korsak}.webp` plus multi-angle/damage inspection shots, fix any visual defects found, and verify the 25-racer Hangar layout.
+Run post-push 1C checks on the verified SHA: `npx tsc --noEmit -p .`, `npm run check:pods`, focused `check:unit` (`new racers:`, `Helion S-8:`, `cockpit`, `tunnel ceiling`, `overheads`, `Bruchteile:`), `npm run build`, and `pui.mjs` (plus `__padNav.unreachable()` on the 25-racer Hangar).
 
 ### LAST CHANGES
 
 #### FILES
 
+- **`src/assets/lineup/varden.webp`**, **`src/assets/lineup/helion.webp`**, **`src/assets/lineup/korsak.webp`** (1C): Transparent 1496x1056 `VP8X` RGBA factory showroom portraits (269 218 / 272 858 / 243 440 B, `edge_max_a = 0`, 25 lineup frames total).
+- **`src/game/podForge.ts`** (1C): Add `spanLiv` and apply to partial livery-mode-1 cowlings in `warden`, `helix` and `mandible` so forward cowls stay cool under `uHeat`.
+- **`src/game/data.ts`**, **`src/game/podCockpits.ts`** (1C): Switch `lyr` to `aero` helmet (`Seryn`) and raise Helion S-8 bubble canopy `sy` to `0.76` to eliminate crest clipping; tone `kor` and `lyr` suit colors (`#38a8c9`, `#34c4b2`).
+- **`src/game/podHulls.json`**, **`tools/ci/pods-baseline.json`**, **`tools/ci/unit.ts`** (1C): Re-measure `helion` hull and baseline (`45/94 300` Ultra); update `Helion S-8:` test head and add forward-cowl `aLiv.y` regression check.
 - **`src/game/podForge.ts`** (1B): Add `helix` and `mandible` engine builders and extents alongside `warden`.
 - **`src/game/data.ts`**, **`src/game/podParts.ts`**, **`src/game/podLayouts.ts`**, **`src/game/podDamage.ts`**, **`src/game/podAssembly.ts`**, **`src/game/podCockpits.ts`** (1B): Register Helion S-8 and Korsak M-6, pilots Lyra Vex and Vorg Krenn, control-leaf plans, layouts, damage models, far LODs, bank spacing and cockpits.
 - **`src/game/podHulls.json`**, **`tools/ci/pods-baseline.json`**, **`tools/ci/pods-shapes.json`**, **`tools/ci/unit.ts`** (1B): Measured hulls/baselines/shapes for `helion` and `korsak`; add `cockpit sight:` and `Helion S-8:` dual-binder tests.
@@ -75,6 +79,7 @@ Implement step 1C: install headless Chromium/Puppeteer in `/var/tmp/t`, render t
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-20 03:40 | 1C | `THIS` | `npx tsc --noEmit -p .`, `npm run check:pods`, focused `check:unit` (`new racers:`, `Helion S-8:`, `cockpit`, `tunnel ceiling`, `overheads`, `Bruchteile:`), `npm run build`, `pui.mjs` + Hangar `padNav` and WebP inspection | PENDING | Awaiting verified push of 1C commit. |
 | 2026-12-20 03:06 | 1B | `23d75b7aee24e273363e91dd099ff730e61cf3c1` | `npx tsc --noEmit -p .`, `npm run check:pods`, `ONLY=` `cockpit`, `control cables:`, `new racers:`, `Helion S-8:`, `Bruchteile:` | PASS | Typecheck clean; all 25 pods passed audit (hull 0.00/0.03); 31 affected unit checks passed (new racers 4, Helion S-8 1, cockpit 14, cables 1, Bruchteile 11). |
 | 2026-12-20 03:01 | 1B | `7a1c35473a43bf31d54073b40bdaba3c8c4cad28` | `npx tsc --noEmit -p .`, `npm run check:pods`, focused `check:unit` (15 suites) | FAIL | Typecheck clean, all 25 pods passed audit, 75/76 unit checks passed (incl. `tunnel ceiling` 3, `overheads` 1, `Helion S-8:` 1); 1 failed: `cockpit sight:` `helion` outlet at `-0.22` clipped `steel` winch cheek at `ckLocal (±0.68, 0.23, 1.26)`. |
 | 2026-12-20 02:47 | 1A | `93d1840abbdd77f117100e4a3cb82b2e1ddfe7f2` | `npx tsc --noEmit -p .`, `npm run check:pods`, focused `check:unit` (14 suites) | PASS | Typecheck clean; 23 pods passed (varden 47/121292 Ultra, 51/137796 kit, wide 0.27, hull 0.00/0.03); 74 focused unit checks passed (new racers 4, cockpit 13, rotors 2, cables 1, kit 6, Schadensmodell 4, Bruchteile 11, servos 3, Treffermarken 2, profile 13, structure 7, alarm 4, tunnel ceiling 3, overheads 1). |
@@ -88,7 +93,8 @@ Implement step 1C: install headless Chromium/Puppeteer in `/var/tmp/t`, render t
 
 ## COMMITS
 
-- **`THIS`:** 1B receipt: record verified checks for Helion S-8 and Korsak M-6 (`23d75b7`).
+- **`THIS`:** 1C: add 1496x1056 WebP showroom portraits and fix forward-cowl heat mapping and Helion S-8 canopy clearance.
+- **`48ff4a8b51d75040e022e37e427470cf8d275457`:** 1B receipt: record verified checks for Helion S-8 and Korsak M-6 (`23d75b7`).
 - **`23d75b7aee24e273363e91dd099ff730e61cf3c1`:** 1B fix: lower and widen Helion S-8 winch prongs to clear cockpit sightline.
 - **`7a1c35473a43bf31d54073b40bdaba3c8c4cad28`:** 1B: add Helion S-8 (helix) and Korsak M-6 (mandible) podracers with hulls, baselines and tests.
 - **`669258e2ebce2d85fda3907db16a2056918feb00`:** 1A receipt: record verified checks for Varden IV (`93d1840`).
