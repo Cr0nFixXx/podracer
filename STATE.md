@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a27797-6ac0-7995-9948-72b93020951f_gemini-02`
 
-**Last Successful Commit:** `none`
+**Last Successful Commit:** `93d1840abbdd77f117100e4a3cb82b2e1ddfe7f2`
 
 **Remote:** `origin`
 
@@ -30,7 +30,7 @@ Part of the Skill: arena-wa-state
 ## TODO PROGRESS LIST
 
 1. [ ] *Part 1: Neue Podracer (22 -> 25 Racer)*
-   - [ ] *1A: Flaggschiff-Podracer Varden IV (Oovo IV, Triebwerk `warden`) integrieren*
+   - [x] *1A: Flaggschiff-Podracer Varden IV (Oovo IV, Triebwerk `warden`) integrieren*
    - [ ] *1B: Zwei weitere eigene Podracer Helion S-8 (`helix`) und Korsak M-6 (`mandible`) integrieren*
    - [ ] *1C: Showroom-Porträts (1496x1056 WebP), Sichtprüfung und Hangar-Layout (25 Racer) abschließen*
 2. [ ] *Part 2: Soundeffekte*
@@ -44,13 +44,13 @@ Part of the Skill: arena-wa-state
 
 **Step:** 1A
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-Added flagship Oovo IV twin-engine racer Varden IV (`varden`, pilot Korr Tane `kor`, engine style `warden`) in new module `src/game/podForge.ts` with triple forward-swept armored intake scoops, dual-stage 24-blade axial compressor, exposed 12-can combustor waist, detachable louvered radiator shrouds, twin canted aft fins, lunar skids, custom armored gondola cockpit with detachable V-tail pack, far-LOD silhouette, unique control-leaf plan, `bankSpacing` 0.22, measured hull and audit baselines (all 22 prior pods unchanged). Fresh profiles start in `varden` while existing saves keep their racer; hangar list rows tightened to 19 px for up to 25 racers. Post-push checks remain to prove.
+Varden IV (`varden`, `warden`) passed all focused checks on published SHA `93d1840abbdd77f117100e4a3cb82b2e1ddfe7f2` (23 racers, all 22 prior pods unchanged, 121 292 Ultra triangles / 47 draws, 137 796 with kits, hull 0.00 / stale 0.03 / 100 corners).
 
 ### NEXT STEP
 
-Verify the pushed SHA of 1A, then run `npx tsc --noEmit -p .`, `npm run check:pods` and the focused pod/profile/tunnel/overhead unit checks.
+Implement step 1B: add the two from-scratch futuristic mechanical Star Wars racers Helion S-8 (`helion`, engine `helix`) and Korsak M-6 (`korsak`, engine `mandible`) with custom cockpits, pilots, layouts, damage models, far LODs, control-leaf plans, measured hulls and unit checks.
 
 ### LAST CHANGES
 
@@ -65,13 +65,13 @@ Verify the pushed SHA of 1A, then run `npx tsc --noEmit -p .`, `npm run check:po
 
 #### COMPLETED STEPS
 
-- None verified yet.
+- **1A** (`93d1840abbdd77f117100e4a3cb82b2e1ddfe7f2`): Varden IV (`warden`) integrated and verified. Typecheck clean, pod audit passed for all 23 racers (Ultra 47/121 292, kit max 51/137 796, rival q2 38/21 332, far 3/696, wide 0.27, hull 0.00/0.03), and 74 focused unit checks passed across 14 suites including `tunnel ceiling` and `overheads`.
 
 ### CHECKS
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-20 02:36 | 1A | `THIS` | `npx tsc --noEmit -p .`, `npm run check:pods`, focused `check:unit` (pods, cockpit, kit, damage, servos, profile, tunnel ceiling, overheads) | PENDING | Run after remote SHA verification. |
+| 2026-12-20 02:47 | 1A | `93d1840abbdd77f117100e4a3cb82b2e1ddfe7f2` | `npx tsc --noEmit -p .`, `npm run check:pods`, focused `check:unit` (14 suites) | PASS | Typecheck clean; 23 pods passed (varden 47/121292 Ultra, 51/137796 kit, wide 0.27, hull 0.00/0.03); 74 focused unit checks passed (new racers 4, cockpit 13, rotors 2, cables 1, kit 6, Schadensmodell 4, Bruchteile 11, servos 3, Treffermarken 2, profile 13, structure 7, alarm 4, tunnel ceiling 3, overheads 1). |
 | 2026-12-20 02:34 | base | `6ce5508b470debe992e94c7e947ed4678d27004b` | `npx tsc --noEmit -p .`, `npm run check:pods`, `npm run check:net` | PASS | Typecheck clean (15.7 s), 22 pods ok (19.2 s), relay passed (HTTP 404 before `build/`). |
 
 ## PROBLEMS/LIMITS
@@ -81,5 +81,6 @@ Verify the pushed SHA of 1A, then run `npx tsc --noEmit -p .`, `npm run check:po
 
 ## COMMITS
 
-- **`THIS`:** 1A: add flagship Oovo IV podracer Varden IV (warden) with measured hull and baseline.
+- **`THIS`:** 1A receipt: record verified checks for Varden IV (`93d1840`).
+- **`93d1840abbdd77f117100e4a3cb82b2e1ddfe7f2`:** 1A: add flagship Oovo IV podracer Varden IV (warden) with measured hull and baseline.
 - **`216ec26834bcff09dea7d7957aa71234f0715c95`:** Plan: archive prior state and start session branch for 3 new racers and full audio overhaul.
