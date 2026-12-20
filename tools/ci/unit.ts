@@ -2970,6 +2970,8 @@ test('audio: dopplerFactor, stereoPan and makeSaturationCurve are bounded and DC
     eq(c[64], 0, `zero crossing at drive ${amt}`);
     for (let i = 0; i < c.length; i++) ok(Number.isFinite(c[i]) && c[i] >= -1 && c[i] <= 1, `sample ${i} bounded`);
     ok(c[128] > c[96] && c[96] > c[64] && c[64] > c[32] && c[32] > c[0], `monotonic at drive ${amt}`);
+    if (amt > 0) ok(Math.abs(c[96]) > Math.abs(c[32]), `even-harmonic asymmetry at drive ${amt}`);
+    else ok(Math.abs(c[96] + c[32]) < 1e-6, 'symmetric at zero drive');
   }
 });
 

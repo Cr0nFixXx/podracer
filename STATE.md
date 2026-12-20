@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 2
+**Session Number:** 3
 
 **Goal:** Add the flagship Oovo IV twin-engine Podracer (Varden IV) first, design two additional from-scratch futuristic mechanical Star Wars Podracers (Helion S-8 and Korsak M-6) with full native integration and showroom portraits, and overhaul all procedural sound effects in the game.
 
@@ -33,8 +33,9 @@ Part of the Skill: arena-wa-state
    - [x] *1A: Flaggschiff-Podracer Varden IV (Oovo IV, Triebwerk `warden`) integrieren*
    - [x] *1B: Zwei weitere eigene Podracer Helion S-8 (`helix`) und Korsak M-6 (`mandible`) integrieren*
    - [x] *1C: Showroom-Porträts (1496x1056 WebP), Sichtprüfung und Hangar-Layout (25 Racer) abschließen*
-2. [x] *Part 2: Soundeffekte*
+2. [ ] *Part 2: Soundeffekte*
    - [x] *2A: Sämtliche Soundeffekte in `audio.ts` und `Game.ts` überarbeiten und per Unit-Test sowie OfflineAudioContext prüfen*
+   - [ ] *2B: Audio-Feinschliff aus Code-Review (Pause-Lautstärke, Pan-Anker, Countdown-Rampe, Siegesfanfare, Sättigung)*
 3. [ ] *Part 3: Abschlussprüfung und Dokumentation*
    - [ ] *3A: Vollständige Release-Checks, beide Builds, Browser-Prüfung und Projektdokumentation abschließen*
 
@@ -42,20 +43,21 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2A
+**Step:** 2B
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
 
-Part 2 is complete and verified on `ee42263bdd41ac59b5ebdc7a80816d85aae70e42`. All 23 engine styles, 25 surfaces, 9 biomes (incl. Oovo IV drone & detention swell), continuous layers, 38 one-shot SFX, silence/pause/flyover/QUIET_WORLD contracts, stereo panning, Doppler, cockpit filtering, `palarm.mjs`, and full-overload limiting (peak `0.9013`, 0 NaN/Inf, 0 console warnings/errors) passed.
+Resumed `01a27797-6ac0-7995-9948-72b93020951f_gemini-02` at `c6e794f5a5be7985dd4e80f964257a1734a10112` (Session 3; older `01a27797-6ac0-7995-9948-72b93020951f_gemini` at `8c08e13dad` left untouched). Applied six small review fixes in `src/game/audio.ts` (pause-safe `suspended` guard for `setVolume`/`ready`, `setValueAtTime` pan anchors before `linearRampToValueAtTime` in `whoosh`/`thunder`/`flyby`, smooth `linearRampToValueAtTime` countdown sustain instead of a 15 % step, tonic-resolving C-major victory fanfare, true even-harmonic asymmetry in `makeSaturationCurve`, and flyover-guarded zero-G filtering) plus an asymmetry assertion in `tools/ci/unit.ts`.
 
 ### NEXT STEP
 
-Implement step 3A: update project documentation (`docs/verlauf/2026-12-20-drei-racer-und-audio.md`, `docs/verlauf/README.md`, `HANDOFF.md`, `TODO.md`, `DESIGN.md`, `README.md`, `docs/regeln/{pods,umwelt,ui}.md`), commit/push `3A` (`PENDING_CHECKS`), then run full `npm run build`, `npm run build:web`, `npm run check` (tsc, full unit, 25-pod audit, 17-track sim, `check:net` HTTP 200), and a headless Chromium live-race smoke check on Oovo IV (`__podracer.audio.ctx !== null`, Varden IV in-game chase view), then publish the final `FINAL_REVIEW` receipt.
+Run the pending `2B` checks on the pushed SHA: `npx tsc --noEmit -p .`, `ONLY=audio:` and `ONLY=alarm:`, `npm run harness:build`, `palarm.mjs`, and the `OfflineAudioContext` probe (including pause + `setVolume` silence, countdown smoothness, victory fanfare, pan sweeps, 23 engine styles, 9 biomes, 38 one-shots, and overload peak).
 
 ### LAST CHANGES
 
 #### FILES
 
+- **`src/game/audio.ts`**, **`tools/ci/unit.ts`** (2B): Guard `setVolume`/`ready` while suspended, anchor `whoosh`/`thunder`/`flyby` pan ramps at `t`, smooth `countdown` sustain taper, resolve `finish(1)` on tonic C6, apply true even-harmonic asymmetry in `makeSaturationCurve` with unit assertion, and guard zero-G filtering by `x.own > 0`.
 - **`src/game/audio.ts`** (2A): Full procedural Web Audio overhaul, pure acoustic tables (`ENGINE_VOICES`, `SURFACE_AUDIO`, `BIOME_AUDIO`, `dopplerFactor`, `stereoPan`, `makeSaturationCurve`, `makeImpulseResponse`), optional `BaseAudioContext` injection for `OfflineAudioContext` testing, and `initError` diagnostic.
 - **`src/game/Game.ts`**, **`src/game/playerView.ts`** (2A): Wire `setPodProfile`, zero-alloc `PodAudioState` (screen-L/R HP swap, surface, cockpit/hood, zero-G, `arcLoss`, methane boost, wetness), `panTo`, Oovo IV `insideDetention`, edge-triggered boost/overheat/airbrake/jump/roll cues, and upgraded event/race/set-piece one-shots while keeping splitscreen/online/pause contracts.
 - **`tools/ci/unit.ts`** (2A): Add 3 `audio:` unit checks covering all engine styles, surfaces, biomes, `QUIET_WORLD`, Doppler, stereo pan and saturation curve.
@@ -85,6 +87,7 @@ Implement step 3A: update project documentation (`docs/verlauf/2026-12-20-drei-r
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-20 14:24 | 2B | `THIS` | `npx tsc --noEmit -p .`, `ONLY=audio:` & `ONLY=alarm:`, `npm run harness:build`, `palarm.mjs`, `OfflineAudioContext` probe | PENDING | Queued after verified push of `2B`. |
 | 2026-12-20 04:01 | 2A | `ee42263bdd41ac59b5ebdc7a80816d85aae70e42` | `npx tsc --noEmit -p .`, `ONLY=audio:` & `ONLY=alarm:`, `node tools/harness/build.mjs game`, `palarm.mjs`, `paudio.mjs` | PASS | `tsc` ok; `audio:` 3/3, `alarm:` 4/4; `palarm.mjs` passed; `paudio.mjs` passed (`liveOk: true`, 23/23 styles, 9/9 biomes, 38/38 one-shots, `mandible/warden/helix` ZCR `757/1329/1554`, overload `rms 0.286 / peak 0.9013 / bad 0`, `fails: []`, 0 console warnings/errors). |
 | 2026-12-20 03:57 | 2A | `5f8cfccfed554c4b2b9093f3ba2a74328ff42f8d` | `npx tsc --noEmit -p .`, `ONLY=` `audio:`/`alarm:`/`split:`/`online:`, `npm run harness:build`, `palarm.mjs`, `paudio.mjs` | FAIL | `tsc` ok; 25 unit checks passed (audio 3, alarm 4, split 8, online 10); `palarm.mjs` passed; live `AudioFX`, silence, 23/23 styles, 9/9 biomes, L/R kill, Doppler/pan, cockpit LP, Oovo IV detention (`0.0294 -> 0.0543`) and overload (`peak 0.9013`, 0 NaN) passed; 16/38 one-shots below target RMS (e.g. `fieldZap 0.0024`, `hit:rock 0.0095`, `airbrakeSnap 0.0016`) due to steep `0.0001` exp decay and low pink-noise/bandpass gain. |
 | 2026-12-20 03:47 | 1C | `f8c4476de003bcf3d01654a8cea253ffc58e616e` | `npx tsc --noEmit -p .`, `npm run build`, `pui.mjs` (`1280/1920/1024/800` + `2560` Hangar/setup/settings/keys), 25-racer Hangar fit + `padNav` + WebP probe + visual inspection | PASS | `tsc` ok; `dist/index.html` 27 264.62 kB; `garage` `720/720` and uniform scale ok at all 5 sizes (incl. `2560x1440`); `1280/1920/1024/800` all screens + planet filter + `varden\|213\|2212122\|1\|paint 3 #27a36d` + `Teile` ok; 25/25 racers `720/720` & `1496x1056`, `unreach: []`, `errs: []`. Note: `pui.mjs` exited 1 solely on untouched `2560x1440 menu` `H1` `skew(-13deg)` hit-test (see `PROBLEMS/LIMITS`). |
@@ -105,7 +108,8 @@ Implement step 3A: update project documentation (`docs/verlauf/2026-12-20-drei-r
 
 ## COMMITS
 
-- **`THIS`:** 2A receipt: verify overhauled procedural audio engine and mix balance (`ee42263`).
+- **`THIS`:** 2B: guard paused volume changes, anchor pan ramps, smooth countdown sustain, resolve victory fanfare and fix saturation asymmetry.
+- **`c6e794f5a5be7985dd4e80f964257a1734a10112`:** 2A receipt: verify overhauled procedural audio engine and mix balance (`ee42263`).
 - **`ee42263bdd41ac59b5ebdc7a80816d85aae70e42`:** 2A fix: rebalance one-shot SFX envelopes and gains against the engine bed.
 - **`5f8cfccfed554c4b2b9093f3ba2a74328ff42f8d`:** 2A: overhaul all procedural Web Audio sound effects and wire pod/world telemetry.
 - **`b16a3ff5282bcc4c8017e1a75826c671d805dcd3`:** 1C receipt: verify 25-racer Hangar fit, 1496x1056 WebP portraits and visual polish (`f8c4476`).

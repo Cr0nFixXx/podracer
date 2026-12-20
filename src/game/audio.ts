@@ -213,13 +213,15 @@ export function stereoPan(dx: number, dz: number, rx: number, rz: number): numbe
 /** Smooth asymmetric soft-saturation curve (zero at 0 → no DC offset, bounded in [-1, 1]). */
 export function makeSaturationCurve(amount: number, samples = 257): Float32Array<ArrayBuffer> {
   const n = Math.max(17, samples | 1);
-  const k = 1 + Math.max(0, Math.min(1.5, amount)) * 5.2;
-  const norm = Math.tanh(k);
+  const a = Math.max(0, Math.min(1.5, Number.isFinite(amount) ? amount : 0));
+  const k = 1 + a * 5.2;
+  const asym = 0.14 * a;
+  const norm = Math.tanh(k + asym);
   const out = new Float32Array(new ArrayBuffer(n * 4));
   for (let i = 0; i < n; i++) {
     const x = (i / (n - 1)) * 2 - 1;
-    // Slight even-harmonic asymmetry for warm combustion/tube grit while keeping f(0) === 0
-    const y = Math.tanh(k * x + 0.14 * amount * x * x * Math.sign(x)) / norm;
+    // Slight even-harmonic asymmetry for warm combustion/tube grit while keeping f(0) === 0 (master 22 Hz HP blocks DC)
+    const y = Math.tanh(k * x + asym * x * x) / norm;
     out[i] = Math.max(-1, Math.min(1, y));
   }
   out[(n - 1) >> 1] = 0;
@@ -474,6 +476,7 @@ export class AudioFX {
   private pod: PodAudioState = { ...DEFAULT_POD };
   private rival = { closing: 0, pack: 0, pan: 0, style: 'turbine' };
   private vol = 0.6;
+  private suspended = false;
   private rotPhase = 0;
   private sputterPhase = 0;
   private nextBirdT = 3;
@@ -543,7 +546,7 @@ export class AudioFX {
 
   private hz(f: number): number { return clamp(Number.isFinite(f) ? f : 100, 12, this.maxHz); }
   private ready(): BaseAudioContext | null {
-    return this.ac && (this.offline || this.ac.state === 'running') ? this.ac : null;
+    return this.ac && !this.suspended && (this.offline || this.ac.state === 'running') ? this.ac : null;
   }
   private gain(ac: BaseAudioContext, v = 0): GainNode { const g = ac.createGain(); g.gain.value = v; return g; }
   private filt(ac: BaseAudioContext, type: BiquadFilterType, f: number, q = 0.7): BiquadFilterNode {
@@ -923,6 +926,7 @@ export class AudioFX {
 
   /** Pause must be silent even if the context refuses to suspend: the master gain is zeroed as well. */
   resume() {
+    this.suspended = false;
     if (!this.ac) return;
     const t = this.ac.currentTime;
     this.master.gain.cancelScheduledValues(t);
@@ -930,14 +934,17 @@ export class AudioFX {
     if (!this.offline && this.ctx) void this.ctx.resume();
   }
   suspend() {
+    this.suspended = true;
     if (!this.ac) return;
-    this.master.gain.cancelScheduledValues(this.ac.currentTime);
+    const t = this.ac.currentTime;
+    this.master.gain.cancelScheduledValues(t);
+    this.master.gain.setValueAtTime(0, t);
     this.master.gain.value = 0;
     if (!this.offline && this.ctx) void this.ctx.suspend();
   }
   setVolume(v: number) {
     this.vol = clamp(Number.isFinite(v) ? v : 0, 0, 1);
-    if (this.ac && (this.offline || this.ac.state === 'running')) {
+    if (this.ac && !this.suspended && (this.offline || this.ac.state === 'running')) {
       this.master.gain.setTargetAtTime(this.vol * 0.56, this.ac.currentTime, 0.025);
     }
   }
@@ -960,9 +967,10 @@ export class AudioFX {
     const spdN = clamp(spd / 160, 0, 1.35);
 
     // Cockpit & zero-G master acoustic shaping
-    const lpTarget = p.zeroG ? 2400 : p.cockpit && x.own > 0 ? 4400 : this.maxHz;
+    const inZg = p.zeroG && x.own > 0;
+    const lpTarget = inZg ? 2400 : p.cockpit && x.own > 0 ? 4400 : this.maxHz;
     this.cockpitLp.frequency.setTargetAtTime(this.hz(lpTarget), t, 0.09);
-    this.cockpitBody.gain.setTargetAtTime(p.cockpit && x.own > 0 ? 3.2 : p.zeroG ? 2.0 : 0, t, 0.09);
+    this.cockpitBody.gain.setTargetAtTime(p.cockpit && x.own > 0 ? 3.2 : inZg ? 2.0 : 0, t, 0.09);
 
     // Stereo twin-turbine nacelles (differential steering RPM + per-side damage sputter/sag)
     this.sputterPhase = (this.sputterPhase + dt * 19.3) % 628.3;
@@ -1068,7 +1076,7 @@ export class AudioFX {
     this.slideGain.gain.setTargetAtTime(sl * 0.095 * own, t, 0.045);
 
     // Slipstream wind (stays alive in intro flyover, softens in zero-G)
-    const airK = p.zeroG ? 0.32 : 1;
+    const airK = inZg ? 0.32 : 1;
     const wLvl = Math.min(0.32, Math.pow(spd / 210, 1.35) * 0.34) * airK * (x.own > 0 ? this.splitScale : 0.85);
     this.windGain.gain.setTargetAtTime(wLvl, t, 0.09);
     this.windFilter.frequency.setTargetAtTime(this.hz(260 + spd * 7.2 + bst * 320), t, 0.09);
@@ -1272,8 +1280,12 @@ export class AudioFX {
     const t = ac.currentTime;
     if (t - this.lastWhooshT < 0.14) return;
     this.lastWhooshT = t;
-    const pan = this.panner(ac, clamp(-dir * 0.55, -0.7, 0.7));
-    if (dir !== 0) pan.pan.linearRampToValueAtTime(clamp(dir * 0.55, -0.7, 0.7), t + 0.34);
+    const p0 = clamp(-dir * 0.55, -0.7, 0.7);
+    const pan = this.panner(ac, p0);
+    if (dir !== 0) {
+      pan.pan.setValueAtTime(p0, t);
+      pan.pan.linearRampToValueAtTime(clamp(dir * 0.55, -0.7, 0.7), t + 0.34);
+    }
     const body = this.burst(ac, this.bank.pink, t, 0.40, 'bandpass', 360, 2100, 0.9, 0.42, 0.055);
     const edge = this.burst(ac, this.bank.white, t + 0.03, 0.30, 'bandpass', 1400, 3400, 1.5, 0.16, 0.04);
     const dip = this.tone(ac, 'sine', t, 0.28, 185, 88, 0.16, 0.02);
@@ -1459,6 +1471,7 @@ export class AudioFX {
       tt += 0.24 + Math.random() * 0.28; pts.push([tt, Math.max(0.015, a * 0.35)]);
     }
     const dur = tt + 1.25;
+    pNode.pan.setValueAtTime(pan, t);
     pNode.pan.linearRampToValueAtTime(clamp(-pan * 0.6, -0.7, 0.7), t + dur);
 
     if (v > 0.42) {
@@ -1488,8 +1501,10 @@ export class AudioFX {
     const ac = this.ready(); if (!ac) return;
     const t = ac.currentTime, a = clamp(strength, 0.1, 1);
     const rs = engineVoice(style);
-    const pNode = this.panner(ac, clamp(pan * 0.85, -0.9, 0.9));
+    const p0 = clamp(pan * 0.85, -0.9, 0.9);
+    const pNode = this.panner(ac, p0);
     // Slight arc across the listener's flank
+    pNode.pan.setValueAtTime(p0, t);
     pNode.pan.linearRampToValueAtTime(clamp(pan * 0.45 + (pan >= 0 ? 0.25 : -0.25), -0.92, 0.92), t + 0.68);
     pNode.connect(this.worldBus);
     const rg = this.gain(ac, 0.26); pNode.connect(rg); rg.connect(this.reverbSend);
@@ -1541,7 +1556,7 @@ export class AudioFX {
       const g = ac.createGain();
       g.gain.setValueAtTime(0.0001, t);
       g.gain.linearRampToValueAtTime(vol, t + 0.012);
-      g.gain.setValueAtTime(vol * 0.85, t + dur * 0.45);
+      g.gain.linearRampToValueAtTime(vol * 0.85, t + dur * 0.45);
       g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
       o1.connect(lp); o2.connect(g2); g2.connect(lp); lp.connect(g);
       this.route(ac, g, 0, 0.32, 0.18, true);
@@ -1559,7 +1574,7 @@ export class AudioFX {
     }
   }
 
-  /** Lap-completion chime (urgent 3-note rising triad on the final lap). */
+  /** Lap-completion chime (urgent 4-note rising arpeggio on the final lap). */
   lap(finalLap: boolean) {
     const ac = this.ready(); if (!ac) return;
     const t = ac.currentTime;
@@ -1576,7 +1591,7 @@ export class AudioFX {
   finish(place: number) {
     const ac = this.ready(); if (!ac) return;
     const t = ac.currentTime;
-    const seq = place === 1 ? [440, 554.37, 659.25, 880, 987.77]
+    const seq = place === 1 ? [392, 523.25, 659.25, 783.99, 1046.5]
       : place <= 3 ? [392, 493.88, 587.33, 783.99]
       : [440, 523.25, 392];
     seq.forEach((f, i) => {
