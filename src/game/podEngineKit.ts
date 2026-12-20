@@ -1,11 +1,11 @@
 // Shared animated exhausts, hinged brakes and attachment points in engine space.
 import * as THREE from 'three';
 import { PartBuilder, M4, cyl, flameGeo, lathe, prof, radial, rbox, sphere, torus } from './podKit';
-import type { FlapGeo } from './podParts';
+
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const HALF = Math.PI / 2;
-const SEC: [number, number, number] = [0, 0, 3]; // solid secondary paint
+
 
 // ------------------------------------------------------------------ shared pieces
 /** Animated nozzle petals (petalMaterial): every vertex carries its petal's outward direction (aPet.xy) and how far it moves when
@@ -63,11 +63,7 @@ export function couplers(pb: PartBuilder, x: number, y: number, z: number, s: nu
     pb.add('glow', sphere(0.075 * s, 8, 6), M4.t(sd * (x + 0.075 * s), y, z));
   }
 }
-/** Air-brake flap: a plate hinged at its front edge (`pivot`) that swings out about the vertical axis. `sign` = -1 opens towards +x. */
-export function sideFlap(w: number, h: number, len: number, pivot: THREE.Vector3, sign: number): FlapGeo {
-  const g = rbox(w * 0.64, h, len, 0.007).translate(0, 0, -len / 2);
-  return { geo: new PartBuilder().add('hull', g, undefined, SEC).build().get('hull')!, pivot, sign };
-}
+
 /** Belly repulsor: dark plate with a glow strip. */
 export function bellyStrip(pb: PartBuilder, w: number, len: number, y: number, z: number) {
   pb.add('dark', rbox(w, 0.1, len, 0.03), M4.t(0, y - 0.03, z));

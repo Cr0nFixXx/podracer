@@ -98,9 +98,9 @@ export function flapTarget(
   const ab = THREE.MathUtils.clamp(airbrake, 0, 1);
   const br = THREE.MathUtils.clamp(brake, 0, 1);
   const demand = Math.max(ab, br * 0.84);
-  // Subtle poised cooling breath at idle/hangar; streamlines smoothly down as throttle rises.
-  const idleT = 1 - THREE.MathUtils.smoothstep(thr, 0.05, 0.72);
-  const breath = idleT * (0.19 + 0.028 * Math.sin(time * 2.1 + (side < 0 ? 0 : 0.9))) * (1 - bst);
+  // Poised GEMINI MK-IV cooling stance at idle/hangar (exposes twin chrome pistons & steel ribs); streamlines smoothly as throttle rises.
+  const idleT = 1 - THREE.MathUtils.smoothstep(thr, 0.10, 0.80);
+  const breath = idleT * (0.32 + 0.032 * Math.sin(time * 2.0 + (side < 0 ? 0 : 0.95))) * (1 - bst);
   // Boost clamps steering flare down so the nacelle slices cleanly through the airstream.
   const steerGain = 0.62 * (1 - 0.62 * bst);
   const steerTerm = inside * steerGain;

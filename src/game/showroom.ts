@@ -134,7 +134,7 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
     binder.intensity = 8.6 + snap + boost * 4.2;
     driver.steer = 0.28 * Math.sin(t * 1.32);
     driver.roll = sw;
-    pod.update(t, test?.throttle ?? 0.36, boost, 0, health / 100, health / 100, 0.057 + 0.53 * boost, driver);
+    pod.update(t, test?.throttle ?? 0.18, boost, 0, health / 100, health / 100, 0.057 + 0.53 * boost, driver);
     if (closeUp) {
       // Track the actual axle through the engine's suspension travel.
       const hub = closeUp === 'spinner' ? rotor : undefined;

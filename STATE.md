@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 1
+**Session Number:** 2
 
 **Goal:** Rebuild airbrake/steering flaps individually for all 25 podracers, overhaul steering animation without changing steering controls or physics, overhaul energy binder animations, invert nozzles to contract under throttle and boost, and improve all sound effects.
 
@@ -37,24 +37,36 @@ Part of the Skill: arena-wa-state
    - [x] *2A: Improve all sound effects (drives, afterburner, binder, impacts, signals, ambience, valves, menu).*
 3. [x] *Part 3: Release*
    - [x] *3A: Run full release checks, both builds, update docs and publish final verified receipt.*
+4. [ ] *Part 4: Radial Scoop Flaps (GEMINI MK-IV Reference)*
+   - [ ] *4A: Discard all old vertical side flaps and static brackets; rebuild individual radial multi-scoop arrays, GPU-hinged multi-material hardware and twin telescoping rams for all 25 racers.*
 
 ## DETAILS
 
 ### CURRENT PART/STEP
 
-**Step:** 3A
+**Step:** 4A
 
-**Status:** `FINAL_REVIEW`
+**Status:** `PENDING_CHECKS`
 
-All requested code changes (1A nozzles, 1B 25-racer sculpted flaps and telescoping hydraulic rams, 1C visual steering and energy binder animations, 2A full audio overhaul) are published and verified on `a56537d56dd91d53a9d0c54d9650e6cafc6952f4`. This commit updates only documentation and state. [Release report](docs/verlauf/2026-12-20-klappen-animation-und-audio.md).
+User reported the old vertical side flaps were still present because 1B only reshaped the 2 legacy Y-axis side paddles. Completely deleted `sideFlap` (`podEngineKit.ts`), every legacy `sideFlap(...)` / `rbox` flap in all engine builders, and all leftover static flap hinge forks/arms/ram stubs (`vortex.ts`, `inductionEngines.ts`, `podEngines.ts`). Rewrote `src/game/podFlaps.ts` from scratch directly inspired by the initial GEMINI MK-IV demo: 25 unique per-racer radial scoop configurations across 8 beveled silhouette shapes (`gemini`, `taper`, `lance`, `aegis`, `carapace`, `falcon`, `stealth`, `fork`), bank-side-aware outer-arc crowns (3 scoops on 2-engine pods, 4 on `teemo`/`bomquad`, 5-scoop cluster on `gasvaro`, flat F-15/B-2 dorsal/flank doors on `manta`/`bastion`, zero overlap with the inner Energy Binder), both forward-extending intake scoops and aft-extending speedbrakes, contrasting accent center scoop and racing stripes, 1-draw-per-bank GPU-hinged multi-material mechanical hardware (`HeroBank.flapHardware` / `flapHardwareMaterial`: dark underside cavity, twin brushed-steel stiffening ribs, chrome hinge pin, copper tie-bar, Ultra louvers), and 1-draw-per-bank GPU-telescoping twin hydraulic rams (`flapRamMaterial`) rotating around the exact tangential hinge axis `T = (cos phi, -sin phi, 0)`. Upgraded near-rival `sharedOpponentHullMaterial` to `aFlap` (`vec4`) + `aFlapPhi` (`vec2`) with zero extra draws. Fixed `BufferGeometry.userData` shallow-clone bug in `tuneAirbrakeFlaps` and upgraded double-brake tuning to a 12 mm radial cascade offset along `N`. Updated `rotor.ts` idle/hangar poised stance (`0.32 ± 0.032`) and `showroom.ts` rest throttle (`0.18`) so pistons and ribbed cavities are visible at rest. Pending post-push full checks and builds on the published SHA.
 
 ### NEXT STEP
 
-On a real GPU/audio device, inspect the 25 racers' flaps/nozzles/binders in the hangar (**Triebwerk testen**) and a race, and run `soundProbe(24000 / 44100 / 48000)` plus `alarmProbe` in `tools/harness/out/game.html`. No PR or merge without explicit permission.
+Run `npm run build:web`, `npm run build`, `npm run harness:build` and `npm run check` on the verified pushed SHA.
 
 ### LAST CHANGES
 
 #### FILES
+
+- **`src/game/podFlaps.ts`** (4A): Rewrite from scratch with 25 bespoke radial GEMINI MK-IV scoop arrays (`POD_FLAPS`), 8 beveled silhouettes, `assembleBankFlaps`, `tuneAirbrakeFlaps`, `flapHardware` and radial twin hydraulic rams.
+- **`src/game/podEngineKit.ts`** (4A): Delete legacy `sideFlap` helper.
+- **`src/game/{podParts,podEngines,podSeries,podFoundry,vortex,inductionEngines}.ts`** (4A): Remove all legacy `sideFlap` / `rbox` flap definitions and leftover static hinge forks, arms, fairings and ram stubs.
+- **`src/game/podKitParts.ts`** (4A): Delegate `T.airbrake` tiers 1–2 to `tuneAirbrakeFlaps`.
+- **`src/game/podAssembly.ts`** (4A): Use `assembleBankFlaps` for hero and rival banks, add `HeroBank.flapHardware` (with `floatingStack` morph), merge per-engine static cowl brackets, upgrade rival `aFlap` (`vec4`) + `aFlapPhi` (`vec2`).
+- **`src/game/podMaterials.ts`** (4A): Add `flapHardwareMaterial()`, upgrade `flapRamMaterial()` and `sharedOpponentHullMaterial()` to exact tangential radial-hinge rotation (`T = (cos phi, -sin phi, 0)`).
+- **`src/game/podModel.ts`** (4A): Rotate hero scoops via `quaternion.setFromAxisAngle`, mount `HeroBank.flapHardware`, drive `flapAngle` on both hardware and ram draws.
+- **`src/game/{rotor,showroom}.ts`** (4A): Poise idle/hangar scoops open (`0.32`, rest throttle `0.18`) to display twin chrome pistons and steel ribs; still lock flush on boost.
+- **`tools/ci/{pods.ts,pods-baseline.json,unit.ts}`** & **`src/game/podHulls.json`** (4A): Audit `flapHardware`, update golden counts and hulls (`pods-shapes.json` untouched), update flap/double-brake/rival unit tests.
 
 - **`docs/verlauf/2026-12-20-klappen-animation-und-audio.md`** & **`docs/verlauf/README.md`** (3A): Record full task changes, measurements, checks and untested limits.
 - **`HANDOFF.md`** & **`TODO.md`** (3A): Update next step, git state and real-device check item.
@@ -77,6 +89,7 @@ On a real GPU/audio device, inspect the 25 racers' flaps/nozzles/binders in the 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-20T21:30Z | 4A | `THIS` | `npm run build:web`, `npm run build`, `npm run harness:build`, `npm run check` | PENDING | Run after remote SHA verification. |
 | 2026-12-20T21:02Z | 3A | `a56537d56dd91d53a9d0c54d9650e6cafc6952f4` | `npm run build:web`, `npm run build`, `npm run harness:build`, `npm run check` | PASS | 92 web files; `dist/index.html` 27414587 bytes; harness built; 367 units, 25 pods, 17 tracks (boonta 123 m/s unchanged), relay HTTP 200 passed. |
 | 2026-12-20T20:57Z | 2A | `a56537d56dd91d53a9d0c54d9650e6cafc6952f4` | `ONLY='sound:'`, `ONLY='alarm:'`, Node Web Audio contract probe (24/44.1/48 kHz) | PASS | 5 sound and 4 alarm units passed; 29382 nodes and 87777 AudioParam ops valid, zero NaN/Nyquist violations, ceilings and DC bounds ok. |
 | 2026-12-20T20:51Z | 1C | `f853b2d1996cd0c2183e741322865698c6f920ca` | `tsc`, `check:pods`, `steering anim:`, `Voltspire:`, `Quadra Lumber`, `control cables:`, `structure:`, `exhaust:`, `steering:`, `nozzle:` | PASS | Typecheck clean; all 25 pods passed audit; 18 focused unit checks passed. |
@@ -91,7 +104,8 @@ On a real GPU/audio device, inspect the 25 racers' flaps/nozzles/binders in the 
 
 ## COMMITS
 
-- **`THIS`:** 3A: Release documentation, updated area rules and final verification receipt for `a56537d56dd91d53a9d0c54d9650e6cafc6952f4`.
+- **`THIS`:** 4A: Discard all old vertical side flaps and rebuild individual radial GEMINI MK-IV scoop arrays for all 25 racers.
+- **`414336ccc67475831ab247358f3c09f0eec9730c`:** 3A: Release documentation, updated area rules and final verification receipt for `a56537d56dd91d53a9d0c54d9650e6cafc6952f4`.
 - **`a56537d56dd91d53a9d0c54d9650e6cafc6952f4`:** 2A: Upgrade all race, drive, ambient, valve, cue and menu sound effects.
 - **`b28d6c3cb7af5e43a0ddae781797e01cc98b748f`:** 1C receipt: Verify visual steering animation and energy binder on `f853b2d1996cd0c2183e741322865698c6f920ca`.
 - **`f853b2d1996cd0c2183e741322865698c6f920ca`:** 1C: Overhaul visual steering animation (no physics change) and energy binder plasma shaders.

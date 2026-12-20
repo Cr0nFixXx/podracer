@@ -5,12 +5,12 @@ import { OWN_ENGINES, OWN_EXTENTS } from './podEngines';
 import { fitSpinner } from './rotor';
 import { driveTrain } from './podMechanics';
 import { cablePylon } from './podEngineKit';
-import { buildSculptedFlaps } from './podFlaps';
+import { buildEngineFlapsForSpec } from './podFlaps';
 
 /** Parametric podracer engine. Geometry is merged per material and cached per spec. */
 export interface EngineSpec { L: number; R: number; style: EngineStyle; bands: number; blades: number; spike: boolean; fins: number; }
-/** `gain`: how far this flap opens compared with a normal one (outer leaf of a double flap, default 1). */
-export interface FlapGeo { geo: THREE.BufferGeometry; pivot: THREE.Vector3; sign: number; gain?: number; }
+/** Radial airbrake / steering scoop flap. `phi`: radial mount angle around +Z (0 = top, +PI/2 = +X). `dir`: +1 forward, -1 aft. `sign`: -dir. */
+export interface FlapGeo { geo: THREE.BufferGeometry; pivot: THREE.Vector3; sign: number; phi?: number; dir?: 1 | -1; gain?: number; }
 /** Hard points of an engine: where Tuning-Teile and Style-Teile attach (podKitParts.ts). Engine space, metres.
  *  `slot` = the part is flat (slab engine): [half width, half height] instead of a radius. */
 export interface HardPoints {
@@ -80,12 +80,10 @@ const cache = new Map<string, EngineGeo>();
  *  All of this merges at cache creation. A distant rival still draws the original cheap geometry. */
 function refit(eg: EngineGeo, spec: EngineSpec, seg: number) {
   fitSpinner(eg, spec);
-  if (seg < 20) {
-    buildSculptedFlaps(eg, spec, seg);
-    return eg;
-  }
+  eg.flaps.forEach(f => f.geo.dispose());
+  eg.flaps = buildEngineFlapsForSpec(spec, eg.hard, seg, 1);
+  if (seg < 20) return eg;
   const { body, nozzle, mouth } = eg.hard, pb = new PartBuilder();
-  buildSculptedFlaps(eg, spec, seg, pb);
   driveTrain(pb, eg, seg);
   const ultra = seg >= 40, z = body.zA * 0.548 + body.zB * 0.452;
   const s = Math.max(0.46, Math.min(1.04, body.r)), width = 0.42 * s;
@@ -408,16 +406,8 @@ export function engineGeo(spec: EngineSpec, seg: number): EngineGeo {
   }
   if (style === 'needle') pb.add('chrome', torus(rf * 0.75 * R, 0.02 * R, 6, seg), M4.t(0, 0, Z(0.97)));
 
-  // ---------------- airbrake flaps (side, hinged at front edge) ----------------
+  // Radial airbrake scoop flaps are built individually per pod in `podFlaps.ts`.
   const flaps: FlapGeo[] = [];
-  {
-    const fr = bodyR(0.5) * R; const len = 0.22 * L;
-    for (const sd of [-1, 1]) {
-      const g = rbox(0.032 * R, 0.62 * R, len, 0.007).translate(0, 0, -len / 2);
-      const gg = new PartBuilder().add('hull', g, undefined, [0, 0, 3]).build().get('hull')!;
-      flaps.push({ geo: gg, pivot: new THREE.Vector3(sd * (fr + 0.06 * R), 0.05 * R, Z(0.62)), sign: -sd });
-    }
-  }
 
   const rn = 0.5 * R;
   const out: EngineGeo = {

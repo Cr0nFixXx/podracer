@@ -18,7 +18,7 @@ import { asteroidGeometry, emergentTree, fanPalmGeometry, hasFanPalms, jungleTre
 import { softSkin } from '../../src/game/softSkin';
 import { pilotMotion } from '../../src/game/pilotMotion';
 import { FlapServos, flapTarget, nozzleAperture, nozzleHeat, RotorClock, shaftAdvance, spinnerMap, servoTarget, SPINNER_LOOKS, SteerRig } from '../../src/game/rotor';
-import { flapPlanFor } from '../../src/game/podFlaps';
+import { flapConfigFor, POD_FLAPS } from '../../src/game/podFlaps';
 import { seatCamera } from '../../src/game/playerView';
 import { DIFFICULTIES, PILOTS, PODS, STAT_KEYS, THEMES, TRACKS, type PodDef, type StatKey, type TrackDef } from '../../src/game/data';
 import { makeTerrainField, terrainLeafMaker } from '../../src/game/terrain';
@@ -465,7 +465,7 @@ function kitSize(spec: Parameters<typeof engineKit>[0], kit: Parameters<typeof e
   const k = engineKit(spec, 28, kit), base = engineGeo(spec, 28).flaps; let n = 0;
   for (const g of k.parts.values()) n += triCount(g);
   n += Math.max(0, k.flaps.length - base.length) * 5000;
-  k.flaps.forEach((f, i) => { if (base[i]) { f.geo.computeBoundingBox(); base[i].geo.computeBoundingBox(); if (f.geo.boundingBox!.min.z < base[i].geo.boundingBox!.min.z - 0.01) n += 1000; } });
+  k.flaps.forEach((f, i) => { if (base[i]) { f.geo.computeBoundingBox(); base[i].geo.computeBoundingBox(); const kb = f.geo.boundingBox!, bb = base[i].geo.boundingBox!; if (kb.min.z < bb.min.z - 0.01 || kb.max.z > bb.max.z + 0.01) n += 1000; } });
   return n;
 }
 const kitPrint = (spec: Parameters<typeof engineKit>[0], kit: Parameters<typeof engineKit>[2]) => [...engineKit(spec, 28, kit).parts].sort(([a], [b]) => a.localeCompare(b)).map(([k, g]) => `${k}:${triCount(g)}`).join(' ');
@@ -886,33 +886,53 @@ test('pod pose: a world point lands in the body space of THIS step (same frame a
   const hit = frame(now).localToWorld(local.clone()), m = worldToBody(now, bodyZ, hit.clone());
   close(m.z, local.z, 'the mark slid along the pod');
 });
-test('servos: enlarged aerodynamic panels have distinct mounting stations and cover the pivot', () => {
+test('servos: every racer has an individual radial GEMINI-style scoop array covering each pivot and clear of the inner binder', () => {
   const signatures = new Set<string>();
+  const shapes = new Set<string>();
+  const dirs = new Set<number>();
   for (const pod of PODS) {
-    const spec = podLayout(pod).engines[0].spec;
-    const { flaps } = engineGeo(spec, 28);
-    eq(flaps.length, 2, pod.id);
-    const [a,b] = flaps;
-    near(a.pivot.x, -b.pivot.x);
-    const bounds = new THREE.Box3().setFromBufferAttribute(a.geo.attributes.position as THREE.BufferAttribute);
-    const size = bounds.getSize(new THREE.Vector3());
-    ok(size.y > 0.7 && size.z > 1.42 && bounds.distanceToPoint(new THREE.Vector3()) < 0.04, pod.id);
-    signatures.add(`${a.pivot.y}:${a.pivot.z}`);
+    const cfg = flapConfigFor(pod.id);
+    shapes.add(cfg.shape);
+    dirs.add(cfg.dir);
+    ok(cfg.mounts.length >= 3 && cfg.mounts.length <= 5, `${pod.id}: expected 3..5 scoops per bank, got ${cfg.mounts.length}`);
+    for (const m of cfg.mounts) {
+      // Never sit directly in the inner binder slot (alpha = -PI/2).
+      ok(Math.abs(m.alpha + Math.PI / 2) > 0.7, `${pod.id}: scoop overlaps inner binder quadrant`);
+    }
+    const hero = assembleHero(pod, 28, headOf(pod));
+    const leftFlaps = hero.banks[0].engines.flatMap(e => e.flaps);
+    const rightFlaps = hero.banks[1].engines.flatMap(e => e.flaps);
+    eq(leftFlaps.length, cfg.mounts.length, `${pod.id} left bank flap count`);
+    eq(rightFlaps.length, cfg.mounts.length, `${pod.id} right bank flap count`);
+    for (let i = 0; i < leftFlaps.length; i++) {
+      const fl = leftFlaps[i], fr = rightFlaps[i];
+      near(fl.phi, -fr.phi, `${pod.id}: mirrored radial angle`);
+      eq(fl.sign, -fl.dir, `${pod.id}: sign matches dir`);
+      const bounds = new THREE.Box3().setFromBufferAttribute(fl.geo.attributes.position as THREE.BufferAttribute);
+      const size = bounds.getSize(new THREE.Vector3());
+      ok(size.z > 1.35 && bounds.distanceToPoint(fl.hinge) < 0.05, `${pod.id}: flap ${i} misses hinge or too short`);
+    }
+    signatures.add(JSON.stringify(cfg));
+    hero.owned.forEach(g => g.dispose());
   }
-  eq(signatures.size, PODS.length);
+  eq(Object.keys(POD_FLAPS).length, PODS.length, 'one config per racer');
+  eq(signatures.size, PODS.length, 'every racer has a unique radial scoop config');
+  eq(shapes.size, 8, 'all 8 scoop silhouette shapes used');
+  eq(dirs.size, 2, 'both forward and aft scoop orientations used');
 });
-test('Treffermarken: each double brake has two independent hinge axes with a 12 mm gap at rest', () => {
+test('Treffermarken: each double brake has two independent radial hinge axes with a 12 mm gap at rest', () => {
   const kit = { ...NO_KIT, tune: { ...NO_KIT.tune, airbrake: 2 } };
   for (const p of PODS) for (const { spec } of podLayout(p).engines) {
-    const { flaps } = engineKit(spec, 28, kit), n = engineGeo(spec, 28).flaps.length;
+    const { flaps } = engineKit(spec, 28, kit), base = engineGeo(spec, 28).flaps, n = base.length;
     eq(flaps.length, n * 2, p.id);
     for (let i = 0; i < n; i++) {
-      const inner = flaps[i], outer = flaps[i + n], out = -inner.sign;
-      const a = new THREE.Box3().setFromBufferAttribute(inner.geo.attributes.position as THREE.BufferAttribute);
-      const b = new THREE.Box3().setFromBufferAttribute(outer.geo.attributes.position as THREE.BufferAttribute);
-      ok(out * (outer.pivot.x - inner.pivot.x) > 0, `${p.id}: outer leaf still rotates around the inner hinge`);
-      const gap = out > 0 ? b.min.x - a.max.x : a.min.x - b.max.x;
-      ok(Math.abs(gap + out * (outer.pivot.x - inner.pivot.x) - 0.012) < 1e-5, `${p.id}: wrong closed clearance`);
+      const inner = flaps[i], outer = flaps[i + n], phi = inner.phi ?? 0;
+      const nx = Math.sin(phi), ny = Math.cos(phi);
+      const radialShift = (outer.pivot.x - inner.pivot.x) * nx + (outer.pivot.y - inner.pivot.y) * ny;
+      const th = (base[i].geo.userData.flapMeta?.thick as number) ?? 0.046;
+      ok(radialShift > th, `${p.id}: outer scoop still rotates around inner hinge`);
+      ok(Math.abs(radialShift - (th + 0.012)) < 1e-4, `${p.id}: wrong radial closed clearance (${radialShift - th})`);
+      ok((outer.gain ?? 1) > (inner.gain ?? 1) * 1.3, `${p.id}: outer cascade scoop must flare further`);
     }
   }
 });
@@ -1080,11 +1100,12 @@ test('servos: steering reverses smoothly, braking opens both banks and discharge
     ok(Math.abs(servo.angle(1) - 1.05*0.82) < 0.001, 'normal brake must not be a full airbrake');
   }
 });
-test('servos: boost streamlines flaps flush, idle breathes and every racer gets telescoping rams across all 7 families', () => {
+test('servos: boost streamlines scoops flush, idle poises open and every racer gets GPU-hinged hardware and twin telescoping rams', () => {
   const idle = flapTarget(-1, 0, 0, 0, 0, 0, 0.5);
+  const hangar = flapTarget(-1, 0, 0, 0, 0.18, 0, 0.5);
   const cruise = flapTarget(-1, 0, 0, 0, 0.9, 0, 0.5);
   const boosted = flapTarget(-1, 0, 0, 0, 1, 1, 0.5);
-  ok(idle > 0.14 && idle > cruise && boosted === 0, `idle ${idle} cruise ${cruise} boost ${boosted}`);
+  ok(idle > 0.25 && hangar > 0.22 && idle > cruise && boosted === 0, `idle ${idle} hangar ${hangar} cruise ${cruise} boost ${boosted}`);
   const turnCruise = flapTarget(-1, 1, 0, 0, 0.9, 0, 0.5);
   const turnBoost = flapTarget(-1, 1, 0, 0, 1, 1, 0.5);
   ok(turnBoost < turnCruise * 0.5 && turnBoost > 0, `turnCruise ${turnCruise} turnBoost ${turnBoost}`);
@@ -1098,47 +1119,47 @@ test('servos: boost streamlines flaps flush, idle breathes and every racer gets 
   ok(s.angle(-1) < 0.01, 'settled flush under boost');
   for (let i = 41; i <= 48; i++) s.step(i / 60, 0, 0, 0, 1, 0);
   ok(s.angle(-1) > 0.03, 'brief pressure-relief twitch after boost release');
-  const families = new Set<string>();
-  const plans = new Set<string>();
   for (const def of PODS) {
-    const spec = podLayout(def).engines[0].spec;
-    const pl = flapPlanFor(spec);
-    families.add(pl.family);
-    plans.add(JSON.stringify(pl));
     const hero = assembleHero(def, 28, headOf(def));
     for (const b of hero.banks) {
       ok(!!b.rams && b.rams.attributes.position.count > 0, `${def.id}: missing flap rams`);
-      if (hero.layout.floatingStack) ok((b.rams!.morphAttributes.position?.length ?? 0) > 0, `${def.id}: rams missing stack morph`);
+      ok(!!b.flapHardware && b.flapHardware.attributes.position.count > 0, `${def.id}: missing flapHardware`);
+      if (hero.layout.floatingStack) {
+        ok((b.rams!.morphAttributes.position?.length ?? 0) > 0, `${def.id}: rams missing stack morph`);
+        ok((b.flapHardware!.morphAttributes.position?.length ?? 0) > 0, `${def.id}: flapHardware missing stack morph`);
+      }
     }
     hero.owned.forEach(g => g.dispose());
   }
-  eq(families.size, 7, 'all 7 flap families used');
-  eq(plans.size, PODS.length, 'every racer has an individual flap plan');
 });
-test('servos: near rivals keep both steering hinges and the extra brake leaves inside their shared hull draw', () => {
+test('servos: near rivals rotate all radial scoops outward around their exact tangential hinges in one shared hull draw', () => {
   const kit = { ...NO_KIT, tune: { ...NO_KIT.tune, airbrake: 2 } };
-  for (const id of ['gpt01', 'nautil', 'bomquad', 'manta']) {
+  for (const id of ['vortex', 'gpt01', 'nautil', 'bomquad', 'manta', 'bastion', 'gasvaro', 'khepra']) {
     const def = podById(id);
     const a = assembleRival(def, 28, headOf(def), def.colors, undefined, kit);
     for (const bank of a.banks) {
       const hull = bank.buckets.get('hull')!;
-      const hinges = hull.getAttribute('aFlap');
-      ok(hinges && hinges.count === hull.attributes.position.count, `${id}: missing hinge data`);
+      const hf = hull.getAttribute('aFlap'), fp = hull.getAttribute('aFlapPhi');
+      ok(hf && fp && hf.count === hull.attributes.position.count, `${id}: missing radial hinge data`);
       let tagged = 0, moving = 0, secondary = 0;
-      for (let i = 0; i < hinges.count; i++) {
-        const gain = hinges.getZ(i);
+      for (let i = 0; i < hf.count; i++) {
+        const gain = hf.getW(i);
         if (!gain) continue;
         tagged++;
-        if (Math.abs(gain) > 1) secondary++;
-        const dz = hull.attributes.position.getZ(i) - hinges.getY(i);
-        if (dz < -0.1) {
-          const dx = hull.attributes.position.getX(i) - hinges.getX(i);
-          const turn = servoTarget(bank.side, -bank.side, 0) * gain;
-          ok((dx * (Math.cos(turn) - 1) + dz * Math.sin(turn)) * gain < 0, `${id}: inverted leaf`);
+        if (Math.abs(gain) > 1.1) secondary++;
+        const phi = fp.getX(i), cp = Math.cos(phi), sp = Math.sin(phi);
+        const px = hull.attributes.position.getX(i) - hf.getX(i);
+        const py = hull.attributes.position.getY(i) - hf.getY(i);
+        const pz = hull.attributes.position.getZ(i) - hf.getZ(i);
+        if (Math.abs(pz) > 0.2) {
+          const ly = px * sp + py * cp;
+          const theta = servoTarget(bank.side, -bank.side, 0) * gain;
+          const ny = ly * Math.cos(theta) - pz * Math.sin(theta);
+          ok(ny > ly + 0.01, `${id}: scoop rotated inward instead of outward (ly=${ly.toFixed(3)}, ny=${ny.toFixed(3)}, pz=${pz.toFixed(3)}, gain=${gain})`);
           moving++;
         }
       }
-      ok(moving > 0 && secondary > 0 && tagged < hinges.count, `${id}: only flap vertices must move`);
+      ok(moving > 0 && secondary > 0 && tagged < hf.count, `${id}: only scoop vertices must move`);
     }
     const cabin = a.cockpit.get('hull')!.getAttribute('aFlap');
     ok(cabin && cabin.array.every(n => n === 0), `${id}: moving cockpit`);

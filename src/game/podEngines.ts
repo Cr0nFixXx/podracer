@@ -7,7 +7,7 @@ import type { EngineStyle } from './data';
 import { PartBuilder, M4, blade, boltRing, cyl, foil, flameGeo, lathe, loft, prof, radial, rbox, sphere, torus, tube, type Section } from './podKit';
 import type { EngineExtent, EngineGeo, EngineSpec } from './podParts';
 
-import { petalsFrom, roundNozzle, cablePylon, couplers, sideFlap, bellyStrip } from './podEngineKit';
+import { petalsFrom, roundNozzle, cablePylon, couplers, bellyStrip } from './podEngineKit';
 import { seriesEngines, seriesExtents } from './podSeries';
 import { foundryEngines, foundryExtents } from './podFoundry';
 import { vortex, vortexExtent } from './vortex';
@@ -86,7 +86,7 @@ function rotorEngine(spec: EngineSpec, seg: number): EngineGeo {
     pb.add('chrome', boltRing(rHub * 0.86, 10, 0.02 * R, zR - 0.09));                                             // hub bolts
     pb.add('chrome', boltRing(Rh + th * 1.1 + 0.004, Math.round(seg * 0.9), 0.014 * R, zb + 0.36, true));        // hoop rivets
     for (const sd of [-1, 1]) { const h = sd * 0.5; pb.add('chrome', torus(0.05 * R + 0.03, 0.008 * R + 0.005, 5, 8, Math.PI), M4.trs(Math.sin(h) * R, Math.cos(h) * R, Z(0.24), 0, HALF, -h)); } // grab handles
-    for (const sd of [-1, 1]) pb.add('chrome', cyl(0.018 * R, 0.018 * R, 0.1 * L, 5).rotateX(HALF), M4.t(sd * (R + 0.03 * R), -0.24 * R, Z(0.3)));    // flap rams
+
     if (ultra) {
       pb.add('glow', radial(() => sphere(0.03, 6, 4).translate(0, Rh + th * 1.1, zb + 0.5), 4));                 // marker lights on the hoop
       pb.add('chrome', boltRing(Rh - th - 0.004, Math.round(seg * 0.6), 0.012 * R, zf - 0.16, true));
@@ -94,7 +94,7 @@ function rotorEngine(spec: EngineSpec, seg: number): EngineGeo {
     }
   }
 
-  const flaps = [-1, 1].map(sd => sideFlap(0.05 * R, 0.6 * R, 0.2 * L, V(sd * (R + 0.075 * R), 0.05 * R, Z(0.28)), -sd));
+  const flaps: EngineGeo['flaps'] = [];
   const nz = roundNozzle(pb, 0.66 * R, Z(0), L, seg, hi);
   return {
     parts: pb.build(), fan, fanLost, spinner, fanZ: zR, fanMat: 'steel', fanSpin: 0.36, openRotor: true, flaps, ...nz,
@@ -191,10 +191,7 @@ function hoopEngine(spec: EngineSpec, seg: number): EngineGeo {
     for (const tb of [0.3, 0.74]) pb.add('chrome', boltRing(bodyR(tb) * R + 0.03, Math.round(seg * 0.45), 0.012, Z(tb), true));
   }
 
-  // air brakes: two plates on the outer flanks of the ring, hinged at their front edge (a dark hinge fairing carries each)
-  const zH = zTE + 0.38 * c;
-  for (const sd of [-1, 1]) pb.add('dark', rbox(0.07, 0.32 * Rw, 0.08, 0.02), M4.t(sd * (Rw + 0.05), 0, zH + 0.02));
-  const flaps = [-1, 1].map(sd => sideFlap(0.04, 0.3 * Rw, 0.36 * c, V(sd * (Rw + 0.068), 0, zH), -sd));
+  const flaps: EngineGeo['flaps'] = [];
   const nz = roundNozzle(pb, 0.74 * R, Z(0), L, seg, hi);
   return {
     parts: pb.build(), fan, spinner, fanZ: faceZ + 0.03 * L, flaps, ...nz,
@@ -305,7 +302,7 @@ function slabEngine(spec: EngineSpec, seg: number): EngineGeo {
     }
   }
 
-  const flaps = [-1, 1].map(sd => sideFlap(0.04, 0.6, 0.11 * L, V(sd * (finX + 0.058), finY + 0.42, Z(0.15)), -sd)); // split rudders: each opens outwards
+  const flaps: EngineGeo['flaps'] = [];
   return {
     parts: pb.build(), fan, spinner, fanZ: zF + 0.06, flaps, petals, flameOuter, flameCore, flameZ: z0 - 0.05, exhaustZ: z0 - 0.12 * L,
     pylon, frontZ: zF, top: py, R, L, binder: V(W + 0.05, 0, Z(0.6)), breakParts: pb.buildBreaks(),
@@ -402,7 +399,7 @@ function cageEngine(spec: EngineSpec, seg: number): EngineGeo {
     if (ultra) { for (const tf of [tA + 0.012, 0.5, tB - 0.012]) pb.add('glow', radial(() => sphere(0.016, 5, 4).translate(0, R + 0.05, Z(tf)), 8, Math.PI / 8)); pb.add('chrome', boltRing(Rc + 0.008, Math.round(seg * 0.6), 0.014, Z(0.1), true)); }
   }
 
-  const flaps = [-1, 1].map(sd => sideFlap(0.04, 0.5 * R, 0.18 * L, V(sd * (Rc + 0.035), 0, Z(0.87)), -sd)); // air brakes on the flanks of the front cowl
+  const flaps: EngineGeo['flaps'] = [];
   const nz = roundNozzle(pb, 0.6 * R, Z(0), L, seg, hi);
   return {
     parts: pb.build(), fan, spinner, fanZ: Z(0.5), fanMat: 'copper', fanSpin: 0.6, flaps, ...nz,
@@ -505,7 +502,7 @@ function sunburstEngine(spec: EngineSpec, seg: number): EngineGeo {
   }
   const binder = V(1.087 * R, 0.165 * R, Z(0.699));
   couplers(pb, 0.991 * R, binder.y, binder.z, 1.11);
-  const flaps = [-1, 1].map(s => sideFlap(0.058, 0.59 * R, 0.16 * L, V(s * 1.035 * R, 0, Z(0.88)), -s));
+  const flaps: EngineGeo['flaps'] = [];
   const nozzle = roundNozzle(pb, R * 0.68, Z(0), L, seg, hi);
   return {
     parts: pb.build(), breakParts: pb.buildBreaks(), fan: f.build().get('steel')!, fanMat: 'dark', spinner, fanZ: Z(0.927), fanSpin: 0.79,
@@ -574,7 +571,7 @@ function talonEngine(spec: EngineSpec, seg: number): EngineGeo {
   const binder = V(R + 0.218, 0.023, Z(0.532));
   for (const off of [0, -1.63]) couplers(pb, R + 0.117, binder.y, binder.z + off, 0.99);
   const { py, pylon } = cablePylon(pb, R * 1.158, Z(0.467));
-  const flaps = [-1, 1].map(s => sideFlap(0.039, 0.55, 1.578, V(s * 1.123, 0.11, Z(0.328)), -s));
+  const flaps: EngineGeo['flaps'] = [];
   const nz = roundNozzle(pb, 0.616, Z(0), L, seg, hi);
   bellyStrip(pb, 0.426, L * 0.23, -R, Z(0.296));
   return {

@@ -143,16 +143,27 @@ export function sharedOpponentHullMaterial(texSize: number) {
   const tex = hullTextures(texSize);
   const mat = new THREE.MeshStandardNodeMaterial({ vertexColors: true });
   mat.metalness = 0.48; mat.roughness = 0.28; mat.envMapIntensity = 0.92;
-  // Operate on the deformed, suspended hull in bank space. One shared draw
-  // rotates the normals and vertices around each leaf's own vertical pin.
+  // One shared draw rotates each radial scoop and its normal around its exact tangential
+  // hinge axis `T = (cos phi, -sin phi, 0)` while preserving `floatingStack` vertical morphs.
   mat.positionNode = TSL.Fn(() => {
-    const hinge = attribute('aFlap', 'vec3');
-    const pivot = vec3(hinge.x, 0, hinge.y);
-    const angle = hinge.z.mul(userDataN('flapAngle', 'float'));
-    const c = cos(angle), s = sin(angle);
-    const turn = (p: N) => vec3(p.x.mul(c).add(p.z.mul(s)), p.y, p.z.mul(c).sub(p.x.mul(s)));
-    TSL.normalLocal.assign(turn(TSL.normalLocal));
-    return turn(positionLocal.sub(pivot)).add(pivot);
+    const hf = attribute('aFlap', 'vec4');     // hx, hy, hz, signedGain
+    const fp = attribute('aFlapPhi', 'vec2');  // phi, restPosY
+    const active = abs(hf.w).greaterThan(0.0001);
+    const morphY = positionLocal.y.sub(fp.y);
+    const hy = hf.y.add(morphY);
+    const p = vec3(positionLocal.x.sub(hf.x), fp.y.sub(hf.y), positionLocal.z.sub(hf.z));
+    const theta = hf.w.mul(userDataN('flapAngle', 'float'));
+    const cp = cos(fp.x), sp = sin(fp.x), ca = cos(theta), sa = sin(theta);
+    const rot = (v: N) => {
+      const lx = v.x.mul(cp).sub(v.y.mul(sp));
+      const ly = v.x.mul(sp).add(v.y.mul(cp));
+      const ny = ly.mul(ca).sub(v.z.mul(sa));
+      const nz = ly.mul(sa).add(v.z.mul(ca));
+      return vec3(lx.mul(cp).add(ny.mul(sp)), lx.negate().mul(sp).add(ny.mul(cp)), nz);
+    };
+    const rPos = rot(p).add(vec3(hf.x, hy, hf.z));
+    TSL.normalLocal.assign(select(active, rot(TSL.normalLocal), TSL.normalLocal));
+    return select(active, rPos, positionLocal);
   })();
   const tuv = uv();
   const hMask = texture(tex.mask, tuv), hDec = texture(tex.decal, tuv);
@@ -492,47 +503,87 @@ export function petalMaterial() {
 }
 
 /**
- * Shared GPU-telescoping hydraulic actuator material for hero airbrake flaps (1 draw per bank).
- * The dark barrel & copper gland collar keep a fixed physical length anchored at `aCowl`,
- * while the chrome piston rod smoothly extends to `aFlapPt` rotated around the flap's vertical hinge.
+ * Shared GPU-hinged multi-material mechanical hardware for hero radial scoops (1 draw per bank).
+ * Renders recessed dark gunmetal cavities, brushed steel stiffening ribs, gleaming chrome hinge pins,
+ * and copper reinforcement bars rotating rigidly around each scoop's tangential axis `T`.
+ */
+let hwMat: THREE.MeshStandardNodeMaterial | null = null;
+export function flapHardwareMaterial() {
+  if (hwMat) return hwMat;
+  const m = new THREE.MeshStandardNodeMaterial({ color: '#c4ccd6', metalness: 0.88, roughness: 0.3, envMapIntensity: 1.18 });
+  const hf = attribute('aFlap', 'vec4');    // hx, hy, hz, signedGain
+  const fp = attribute('aFlapPhi', 'vec2'); // phi, restPosY
+  const kind = attribute('aLiv', 'vec3').z; // 0 dark, 1 steel, 2 chrome, 3 copper
+  m.positionNode = TSL.Fn(() => {
+    const morphY = positionLocal.y.sub(fp.y);
+    const hy = hf.y.add(morphY);
+    const p = vec3(positionLocal.x.sub(hf.x), fp.y.sub(hf.y), positionLocal.z.sub(hf.z));
+    const theta = hf.w.mul(userDataN('flapAngle', 'float'));
+    const cp = cos(fp.x), sp = sin(fp.x), ca = cos(theta), sa = sin(theta);
+    const rot = (v: N) => {
+      const lx = v.x.mul(cp).sub(v.y.mul(sp));
+      const ly = v.x.mul(sp).add(v.y.mul(cp));
+      const ny = ly.mul(ca).sub(v.z.mul(sa));
+      const nz = ly.mul(sa).add(v.z.mul(ca));
+      return vec3(lx.mul(cp).add(ny.mul(sp)), lx.negate().mul(sp).add(ny.mul(cp)), nz);
+    };
+    TSL.normalLocal.assign(rot(TSL.normalLocal));
+    return rot(p).add(vec3(hf.x, hy, hf.z));
+  })();
+  const isSteel = kind.greaterThan(0.5), isChrome = kind.greaterThan(1.5), isCopper = kind.greaterThan(2.5);
+  m.colorNode = select(isCopper, vec3(0.76, 0.46, 0.24), select(isChrome, vec3(0.92, 0.94, 0.97), select(isSteel, vec3(0.58, 0.62, 0.67), vec3(0.11, 0.12, 0.15))));
+  m.metalnessNode = select(isCopper, float(0.95), select(isChrome, float(0.98), select(isSteel, float(0.92), float(0.72))));
+  m.roughnessNode = select(isCopper, float(0.24), select(isChrome, float(0.11), select(isSteel, float(0.29), float(0.52))));
+  m.userData.shared = true;
+  hwMat = m;
+  return m;
+}
+
+/**
+ * Shared GPU-telescoping twin hydraulic actuator material for hero radial scoops (1 draw per bank).
+ * The dark barrel & copper gland collar stay fixed at `aCowl`, while the gleaming chrome piston rod
+ * extends smoothly to `aFlapPt` rotated around the scoop's tangential hinge axis `T = (cos phi, -sin phi, 0)`.
  */
 let ramMat: THREE.MeshStandardNodeMaterial | null = null;
 export function flapRamMaterial() {
   if (ramMat) return ramMat;
-  const m = new THREE.MeshStandardNodeMaterial({ color: '#e6ebf2', metalness: 0.9, roughness: 0.3, envMapIntensity: 1.15 });
-  const aCowl = attribute('aCowl', 'vec3');
-  const aFlapPt = attribute('aFlapPt', 'vec3');
-  const aHinge = attribute('aHinge', 'vec4'); // x = hx, y = hz, z = signedGain, w = t
-  const L = attribute('aLiv', 'vec3');        // x = restLen, y = isRod, z = kind (0 barrel, 1 rod, 2 copper collar)
-  const rUV = uv();                           // x = rx, y = ry radial cross-section in metres
+  const m = new THREE.MeshStandardNodeMaterial({ color: '#e6ebf2', metalness: 0.9, roughness: 0.3, envMapIntensity: 1.2 });
+  const aCowl = attribute('aCowl', 'vec4');     // cx, cy, cz, restPosY
+  const aFlapPt = attribute('aFlapPt', 'vec4'); // fx, fy, fz, t
+  const aHinge = attribute('aHinge', 'vec4');   // hx, hy, hz, signedGain
+  const phi = attribute('aFlapPhi', 'float');
+  const L = attribute('aLiv', 'vec3');          // restLen, isRod, kind (0 barrel, 1 rod, 2 copper collar)
+  const rUV = uv();                             // ru, rv radial cross-section in metres
   m.positionNode = TSL.Fn(() => {
-    const morphY = positionLocal.y.sub(aCowl.y).sub(rUV.y);
-    const ang = aHinge.z.mul(userDataN('flapAngle', 'float'));
-    const ca = cos(ang), sa = sin(ang);
-    const rx = aFlapPt.x.sub(aHinge.x), rz = aFlapPt.z.sub(aHinge.y);
+    const morphY = positionLocal.y.sub(aCowl.w);
+    const cp = cos(phi), sp = sin(phi);
+    const theta = aHinge.w.mul(userDataN('flapAngle', 'float'));
+    const ca = cos(theta), sa = sin(theta);
+    const rx = aFlapPt.x.sub(aHinge.x), ry = aFlapPt.y.sub(aHinge.y), rz = aFlapPt.z.sub(aHinge.z);
+    const lx = rx.mul(cp).sub(ry.mul(sp));
+    const ly = rx.mul(sp).add(ry.mul(cp));
+    const ny = ly.mul(ca).sub(rz.mul(sa));
+    const nz = ly.mul(sa).add(rz.mul(ca));
     const p0 = vec3(aCowl.x, aCowl.y.add(morphY), aCowl.z);
-    const p1 = vec3(
-      aHinge.x.add(rx.mul(ca).add(rz.mul(sa))),
-      aFlapPt.y.add(morphY),
-      aHinge.y.add(rz.mul(ca).sub(rx.mul(sa)))
-    );
+    const p1 = vec3(aHinge.x.add(lx.mul(cp).add(ny.mul(sp))), aHinge.y.add(lx.negate().mul(sp).add(ny.mul(cp))).add(morphY), aHinge.z.add(nz));
     const diff = p1.sub(p0);
     const curLen = max(length(diff), float(0.04));
     const axis = diff.div(curLen);
-    const side = normalize(cross(vec3(0.0, 1.0, 0.0), axis));
-    const up = cross(axis, side);
-    const barrelAlong = aHinge.w.mul(min(L.x, curLen));
-    const rodAlong = select(aHinge.w.greaterThan(0.5), curLen, min(L.x.mul(0.14), curLen.mul(0.25)));
+    // `uVec = T` is strictly orthogonal to `axis` for every phi and theta (singularity-free).
+    const uVec = vec3(cp, sp.negate(), float(0.0));
+    const vVec = normalize(cross(axis, uVec));
+    const barrelAlong = aFlapPt.w.mul(min(L.x, curLen));
+    const rodAlong = select(aFlapPt.w.greaterThan(0.5), curLen, min(L.x.mul(0.12), curLen.mul(0.24)));
     const along = select(L.y.greaterThan(0.5), rodAlong, barrelAlong);
-    const radialOff = side.mul(rUV.x).add(up.mul(rUV.y));
+    const radialOff = uVec.mul(rUV.x).add(vVec.mul(rUV.y));
     TSL.normalLocal.assign(normalize(radialOff));
     return p0.add(axis.mul(along)).add(radialOff);
   })();
   const isRod = L.y.greaterThan(0.5);
   const isCollar = L.z.greaterThan(1.5);
-  m.colorNode = select(isCollar, vec3(0.75, 0.46, 0.25), select(isRod, vec3(0.9, 0.92, 0.95), vec3(0.14, 0.15, 0.18)));
-  m.metalnessNode = select(isCollar, float(0.94), select(isRod, float(0.97), float(0.78)));
-  m.roughnessNode = select(isCollar, float(0.28), select(isRod, float(0.14), float(0.48)));
+  m.colorNode = select(isCollar, vec3(0.76, 0.46, 0.24), select(isRod, vec3(0.92, 0.94, 0.97), vec3(0.13, 0.14, 0.17)));
+  m.metalnessNode = select(isCollar, float(0.95), select(isRod, float(0.98), float(0.78)));
+  m.roughnessNode = select(isCollar, float(0.24), select(isRod, float(0.11), float(0.48)));
   m.userData.shared = true;
   ramMat = m;
   return m;

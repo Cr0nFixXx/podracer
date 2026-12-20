@@ -6,7 +6,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { binderTint, type PilotHead, type PodDef } from './data';
 import { M4, PartBuilder, cyl, heatAlong, lathe, prof, rbox, tube, torus, type MatKey } from './podKit';
 import { engineExtent, engineGeo, type BreakPart, type EngineGeo } from './podParts';
-import { buildFlapRams } from './podFlaps';
+import { assembleBankFlaps } from './podFlaps';
 import { engineKit, NO_KIT, type KitSpec } from './podKitParts';
 import { cockpitGeo, type PilotRig, type CockpitDetail } from './podCockpits';
 import { podLayout, type Extras, type PodLayout } from './podLayouts';
@@ -86,7 +86,7 @@ function stackTargets(a: HeroAssembly | RivalAssembly) {
   for (const b of a.banks) {
     const parts = [...b.buckets.values()];
     if ('rotors' in b) { if (b.petals) parts.push(b.petals); if (b.flames) parts.push(b.flames); }
-    else if (b.rams) parts.push(b.rams);
+    else { if (b.rams) parts.push(b.rams); if (b.flapHardware) parts.push(b.flapHardware); }
     for (const geo of parts) {
       const start = geo.attributes.position.count / 2;
       suspensionTarget(geo, b.side, i => i >= start ? 1 : 0);
@@ -494,7 +494,7 @@ function layoutBreaks(L: PodLayout, wanted: ReadonlySet<string>, br: Breaks, arc
 // ------------------------------------------------------------------ player / hangar pod
 /** An air-brake flap of the player pod. Its geometry is given in the space of its engine bank – the space the hull's Treffermarken are
  *  measured in – and it turns about `hinge` (same space); the model hangs it on a hinge group. */
-export interface HeroFlap { geo: THREE.BufferGeometry; hinge: THREE.Vector3; sign: number; gain?: number }
+export interface HeroFlap { geo: THREE.BufferGeometry; hinge: THREE.Vector3; sign: number; phi: number; dir: 1 | -1; gain?: number }
 /** Treffermarken: the point of a bank's skin that a hit meets first. Seen along the engine, the hit comes towards the axis (`ax`, `ay`)
  *  against the direction (`dx`, `dy`) (unit length, pointing outwards); `z` = where along the engine it lands (a rough value: the
  *  contact comes from a collision circle). Among the corners of the visible triangles within `zWin` of that place it is the outermost
@@ -513,7 +513,7 @@ export function skinPoint(geo: THREE.BufferGeometry, ax: number, ay: number, dx:
   out.set(P[bi], P[bi + 1], P[bi + 2]); return true;
 }
 export interface EnginePart { /** index into layout.engines */ index: number; /** position relative to the bank pivot */ off: THREE.Vector3; geo: EngineGeo; /** air-brake flaps with the kit applied (larger / doubled by the Luftbremse tuning) */ flaps: HeroFlap[] }
-export interface HeroBank { side: -1 | 1; /** 3D centroid of this side's engines (body space) */ pivot: THREE.Vector3; engines: EnginePart[]; /** merged static parts of all engines of this side (+ engine-mounted extras), relative to the pivot */ buckets: Map<string, THREE.BufferGeometry>; /** merged GPU-telescoping hydraulic actuator rams for this bank's primary flaps */ rams: THREE.BufferGeometry | null }
+export interface HeroBank { side: -1 | 1; /** 3D centroid of this side's engines (body space) */ pivot: THREE.Vector3; engines: EnginePart[]; /** merged static parts of all engines of this side (+ engine-mounted extras), relative to the pivot */ buckets: Map<string, THREE.BufferGeometry>; /** merged GPU-hinged multi-material scoop ribs, hinge pins, cavities and louvers */ flapHardware: THREE.BufferGeometry | null; /** merged GPU-telescoping twin hydraulic actuator rams for this bank's primary scoops */ rams: THREE.BufferGeometry | null }
 export interface HeroAssembly extends Base {
   /** left bank first, then right */
   banks: HeroBank[];
@@ -563,9 +563,15 @@ export function assembleHero(def: PodDef, seg: number, head: PilotHead, kit: Kit
     for (const { em } of mounts) { piv.x += em.x; piv.y += em.y; piv.z += em.z; }
     piv.divideScalar(mounts.length);
     const T = new Tagged(); const engines: EnginePart[] = [];
-    for (const { em, index } of mounts) {
-      const off = new THREE.Vector3(em.x - piv.x, em.y - piv.y, em.z - piv.z);
-      const eg = engineGeo(em.spec, seg); const emM = M4.t(off.x, off.y, off.z);
+    const bankSlots = mounts.map(({ em }) => {
+      const eg = engineGeo(em.spec, seg);
+      return { off: new THREE.Vector3(em.x - piv.x, em.y - piv.y, em.z - piv.z), spec: em.spec, hard: eg.hard, eg };
+    });
+    const flapBuild = assembleBankFlaps(def.id, bankSlots, side, seg, kit.tune.airbrake ?? 0, false);
+    if (flapBuild.hardware) owned.push(flapBuild.hardware);
+    if (flapBuild.rams) owned.push(flapBuild.rams);
+    mounts.forEach(({ em, index }, slot) => {
+      const { off, eg } = bankSlots[slot]; const emM = M4.t(off.x, off.y, off.z);
       for (const [k, g] of eg.parts) { const gc = g.clone(); gc.applyMatrix4(emM); T.push(k, gc, k === 'glow' ? outOf.get(index) : undefined); } // (the lights of an engine that can flame out go with it)
       for (const bp of eg.breakParts) { // Bruchteile of the engine itself (slats, shroud, ring arcs …)
         const id = engineBreakId(bp.id, side, wanted, model);
@@ -574,21 +580,14 @@ export function assembleHero(def: PodDef, seg: number, head: PilotHead, kit: Kit
       }
       const ek = engineKit(em.spec, seg, kit);
       for (const [k, g] of ek.parts) { const gc = g.clone(); gc.applyMatrix4(emM); T.push(k, gc, k === 'glow' ? outOf.get(index) : undefined); } // (kit lights go out with their engine as well)
-      const flaps = ek.flaps.map(f => { // into bank space (a flap left in its hinge space showed the hull's Treffermarken in the wrong places)
-        const hinge = new THREE.Vector3(off.x + f.pivot.x, off.y + f.pivot.y, off.z + f.pivot.z), geo = f.geo.clone().translate(hinge.x, hinge.y, hinge.z);
-        owned.push(geo); return { geo, hinge, sign: f.sign, gain: f.gain };
-      });
+      for (const [k, g] of flapBuild.perEngineCowl[slot]) T.push(k, g);
+      const flaps = flapBuild.perEngine[slot];
+      for (const f of flaps) owned.push(f.geo);
       engines.push({ index, off, geo: eg, flaps });
-    }
+    });
     addSideExtras(T, engineExtras, side, piv, model, br, bankSpan(mounts));
     br.tags(T, banks.length);
-    const rams = buildFlapRams(
-      engines.map(e => ({ off: e.off, spec: L.engines[e.index].spec, flaps: e.flaps })),
-      side,
-      seg
-    );
-    if (rams) owned.push(rams);
-    banks.push({ side, pivot: piv, engines, buckets: mergeAll(T.lists, owned, `${def.id} engine bank ${side}`), rams });
+    banks.push({ side, pivot: piv, engines, buckets: mergeAll(T.lists, owned, `${def.id} engine bank ${side}`), flapHardware: flapBuild.hardware, rams: flapBuild.rams });
   }
   disposeExtras(engineExtras);
   // Cockpit
@@ -660,7 +659,9 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
     if (k === 'hull') {
       bakeHullVertexColors(mg, colors[0], colors[1], liv);
       // The cockpit shares this pipeline. Zero gain keeps non-flap vertices fixed.
-      mg.setAttribute('aFlap', new THREE.BufferAttribute(new Float32Array(mg.attributes.position.count * 3), 3));
+      const n = mg.attributes.position.count;
+      mg.setAttribute('aFlap', new THREE.BufferAttribute(new Float32Array(n * 4), 4));
+      mg.setAttribute('aFlapPhi', new THREE.BufferAttribute(new Float32Array(n * 2), 2));
     } else if (k === 'glow') bakeSolidColor(mg, glowBoost);
   };
   const pushC = (T: Tagged, k: string, g: THREE.BufferGeometry, m?: THREE.Matrix4, id?: string) => { const c = g.clone(); if (m) c.applyMatrix4(m); T.push(k, c, id); };
@@ -674,10 +675,15 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
     for (const { em } of sideMs) { piv.x += em.x; piv.y += em.y; piv.z += em.z; }
     if (sideMs.length) piv.divideScalar(sideMs.length);
     const T = new Tagged(); const fls: THREE.BufferGeometry[] = []; const pts: THREE.BufferGeometry[] = []; const rotors: RivalRotor[] = []; let flameN = 0;
-    const hinges: { first: number; end: number; x: number; z: number; gain: number }[] = [];
-    for (const { em, index } of sideMs) {
-      const ox = em.x - piv.x, oy = em.y - piv.y, oz = em.z - piv.z;
-      const eg = engineGeo(em.spec, seg); const emM = M4.t(ox, oy, oz);
+    const hinges: { first: number; end: number; x: number; y: number; z: number; phi: number; gain: number }[] = [];
+    const bankSlots = sideMs.map(({ em }) => {
+      const eg = engineGeo(em.spec, seg);
+      return { off: new THREE.Vector3(em.x - piv.x, em.y - piv.y, em.z - piv.z), spec: em.spec, hard: eg.hard, eg };
+    });
+    const flapBuild = assembleBankFlaps(def.id, bankSlots, side, seg, kit.tune.airbrake ?? 0, true);
+    sideMs.forEach(({ em, index }, slot) => {
+      const { off, eg } = bankSlots[slot], ox = off.x, oy = off.y, oz = off.z;
+      const emM = M4.t(ox, oy, oz);
       for (const [k, g] of eg.parts) pushC(T, k, g, emM, k === 'glow' ? outOf.get(index) : undefined);
       for (const bp of eg.breakParts) {
         const id = engineBreakId(bp.id, side, wanted, model);
@@ -687,22 +693,26 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
       const ek = engineKit(em.spec, seg, kit);
       for (const [k, g] of ek.parts) pushC(T, k, g, emM, k === 'glow' ? outOf.get(index) : undefined);
       rotors.push({ geo: eg.fan, pos: new THREE.Vector3(ox, oy, oz + eg.fanZ), mat: eg.fanMat ?? 'dark', spin: eg.fanSpin ?? 1, engine: index, lost: eg.fanLost });
-      for (const f of ek.flaps) {
-        const first = T.count('hull'), x = ox + f.pivot.x, z = oz + f.pivot.z;
-        pushC(T, 'hull', f.geo, M4.t(x, oy + f.pivot.y, z));
-        hinges.push({ first, end: T.count('hull'), x, z, gain: f.sign * (f.gain ?? 1) });
+      for (const f of flapBuild.perEngine[slot]) {
+        const first = T.count('hull');
+        T.push('hull', f.geo);
+        hinges.push({ first, end: T.count('hull'), x: f.hinge.x, y: f.hinge.y, z: f.hinge.z, phi: f.phi, gain: f.sign * f.gain });
       }
+      for (const g of flapBuild.perEngineCowl[slot].values()) g.dispose();
       const fo = eg.flameOuter.clone(); fo.applyMatrix4(M4.t(ox, oy, oz + eg.flameZ)); fls.push(fo);
       flameAt.set(index, { bank: banks.length, start: flameN, count: fo.index!.count }); flameN += fo.index!.count;
       pts.push(eg.petals.clone().translate(ox, oy, oz));
-    }
+    });
     addSideExtras(T, engineExtras, side, piv, model, br, bankSpan(sideMs)); // Session 20: Gegner extras heave with their engines too (wings, struts)
     br.tags(T, banks.length);
     const buckets = mergeAll(T.lists, owned, `${def.id} rival bank ${side}`, bake);
     // Bind the original index runs once, before damage ever hides a range.
     const hull = buckets.get('hull')!;
+    const hPos = hull.attributes.position as THREE.BufferAttribute;
     for (const h of hinges) for (let j = h.first; j < h.end; j++) {
-      hull.attributes.aFlap.setXYZ(hull.index!.getX(j), h.x, h.z, h.gain);
+      const vi = hull.index!.getX(j);
+      hull.attributes.aFlap.setXYZW(vi, h.x, h.y, h.z, h.gain);
+      hull.attributes.aFlapPhi.setXY(vi, h.phi, hPos.getY(vi));
     }
     let petals: THREE.BufferGeometry | null = null, flames: THREE.BufferGeometry | null = null;
     if (pts.length) { petals = mergeGeometries(pts, false)!; pts.forEach(x => x.dispose()); owned.push(petals); }

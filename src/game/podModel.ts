@@ -12,7 +12,7 @@ import type { Chassis } from './softBody';
 import { FlapServos, nozzleAperture, nozzleHeat, RotorClock, shaftAdvance, spinnerMap, spinnerUVs, SteerRig } from './rotor';
 import { COCKPIT_SWAY } from './podDesigns';
 import {
-  binderMaterial, cableFlexMaterial, distantExhaust, flameMaterial, flapRamMaterial, hullMaterial, podSharedTime,
+  binderMaterial, cableFlexMaterial, distantExhaust, flameMaterial, flapHardwareMaterial, flapRamMaterial, hullMaterial, podSharedTime,
   sharedOpponentBinderMaterial, sharedOpponentFlameMaterial, sharedOpponentHullMaterial,
   sharedPodMaterials, skinMaterial, suitMaterial, canopyGlass, type FxU, type HullU, petalMaterial, HIT_MARKS } from './podMaterials';
 
@@ -349,8 +349,9 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
 
   const engines: THREE.Object3D[] = [];
   const fans: THREE.Mesh[] = []; const fanGeo: { fan: THREE.BufferGeometry; lost?: THREE.BufferGeometry }[] = [];
-  const flaps: { m: THREE.Object3D; sign: number; side: number; gain: number }[] = [];
+  const flaps: { m: THREE.Object3D; sign: number; side: number; gain: number; axis: THREE.Vector3 }[] = [];
   const ramMeshes: { m: THREE.Mesh; side: number }[] = [];
+  const hwMeshes: { m: THREE.Mesh; side: number }[] = [];
   const petals: { m: THREE.Mesh; engine: number; side: number }[] = []; // (`m`: the hinge group of a flap)
   const flames: { m: THREE.Mesh; side: number; engine: number }[] = [];
   /** engines that have flamed out (Bruchteile of the multi-engine racers) */
@@ -376,9 +377,9 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
       }
       for (const f of egFlaps) { // a flap turns on a hinge group; its geometry stays in bank space, so the hull's Treffermarken land on it where they should
         const hinge = new THREE.Group(); hinge.position.copy(f.hinge); const m = new THREE.Mesh(f.geo, hull); m.position.copy(f.hinge).negate();
-        // Keep inboard leaves slightly tighter so twin-engine gaps and binders stay crisp and clear.
-        const inboard = -f.sign === side ? 1.0 : 0.86;
-        m.castShadow = false; m.receiveShadow = true; hinge.add(m); engGrp.add(hinge); flaps.push({ m: hinge, sign: f.sign, side, gain: (f.gain ?? 1) * inboard });
+        const axis = new THREE.Vector3(Math.cos(f.phi), -Math.sin(f.phi), 0);
+        m.castShadow = false; m.receiveShadow = true; hinge.add(m); engGrp.add(hinge);
+        flaps.push({ m: hinge, sign: f.sign, side, gain: f.gain ?? 1, axis });
       }
       for (const core of [false, true]) {
         const m = new THREE.Mesh(core ? eg.flameCore : eg.flameOuter, side < 0 ? (core ? coreL : flameL) : (core ? coreR : flameR));
@@ -387,6 +388,11 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
       if (A.layout.floatingStack && index >= 2) {
         for (let i = firstChild; i < engGrp.children.length; i++) engGrp.children[i].userData.upperSide = side;
       }
+    }
+    if (bank.flapHardware) {
+      const hw = new THREE.Mesh(bank.flapHardware, flapHardwareMaterial());
+      hw.userData.flapAngle = 0; hw.castShadow = false; hw.receiveShadow = true;
+      engGrp.add(hw); hwMeshes.push({ m: hw, side });
     }
     if (bank.rams) {
       const rm = new THREE.Mesh(bank.rams, flapRamMaterial());
@@ -475,6 +481,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
 
   const floatStack = A.layout.floatingStack ? floatingEngines(body) : undefined;
   let thrK = 0, boostK = 0, glowH = 0;
+  const qFlap = new THREE.Quaternion(), qDroop = new THREE.Quaternion(), zAxis = new THREE.Vector3(0, 0, 1);
   /** flame material: time, colour (`hc`) and power – called per frame, so no array is built for the four of them */
   const setFx = (m: THREE.Material, t: number, power: number) => { const u = m.userData.u as FxU; u.uTime.value = t; u.uColor.value.copy(hc); u.uPower.value = power; };
   const update = (t: number, throttle: number, boost: number, airbrake: number, dmgL: number, dmgR: number, heat: number, driver?: Driver) => {
@@ -518,14 +525,21 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
       p.m.userData.heat = out ? 0 : pHeat * (p.side < 0 ? spL : spR);
       (p.m.userData.gimbal as THREE.Vector2).set(out ? 0 : stPose.gimbalX, out ? 0 : stPose.gimbalY);
     }
+    for (let i = 0; i < hwMeshes.length; i++) {
+      hwMeshes[i].m.userData.flapAngle = servos.angle(hwMeshes[i].side);
+    }
     for (let i = 0; i < ramMeshes.length; i++) {
-      const rm = ramMeshes[i];
-      rm.m.userData.flapAngle = servos.angle(rm.side);
+      ramMeshes[i].m.userData.flapAngle = servos.angle(ramMeshes[i].side);
     }
     for (let i = 0; i < flaps.length; i++) {
       const flp = flaps[i], df = flp.side < 0 ? dmgFL : dmgFR;
-      flp.m.rotation.y = flp.sign * (servos.angle(flp.side) * flp.gain + (df > 0 ? (0.18 + 0.14 * Math.sin(t * 39 + i * 2.1)) * df : 0));
-      flp.m.rotation.z = df > 0.25 ? flp.sign * (df - 0.25) * 0.34 : 0; // bent hinge droop when badly damaged
+      const ang = flp.sign * (servos.angle(flp.side) * flp.gain + (df > 0 ? (0.14 + 0.11 * Math.sin(t * 39 + i * 2.1)) * df : 0));
+      qFlap.setFromAxisAngle(flp.axis, ang);
+      if (df > 0.25) {
+        qDroop.setFromAxisAngle(zAxis, flp.sign * (df - 0.25) * 0.22);
+        qFlap.multiply(qDroop);
+      }
+      flp.m.quaternion.copy(qFlap);
     }
     // The hull glow lags the heat value (metal warms up slowly and stays hot for a while) – a readable overheating indicator
     glowH += (heat - glowH) * Math.min(1, dtF * (heat > glowH ? 1.5 : 0.55));
