@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a281b5-87cc-7263-9173-c82f47dece38_gemini`
 
-**Last Successful Commit:** `a9e054f38cb69d7de2898d71c0bb5164c48bf061`
+**Last Successful Commit:** `718fd194fdee68e76d7989a4f341bad77a35fa45`
 
 **Remote:** `origin`
 
@@ -42,7 +42,7 @@ Part of the Skill: arena-wa-state
 5. [x] *Part 5: Expanded Flap Variety & Anakin-Style Forward Overhang*
    - [x] *5A: Greatly expand per-racer flap silhouette, count, trim, hardware and piston variety, and push selected front-mounted scoops forward past the intake rim (Anakin podracer style).*
 6. [ ] *Part 6: Bespoke Nozzles, 3D Energy Binder, Steering Thrust Shift & Hover*
-   - [ ] *6A: Build 25 bespoke 3D convergent nozzle designs (12 styles, 6 tempered finishes), stronger throttle/boost contraction, and pinch-matched Mach-diamond exhaust plumes.*
+   - [x] *6A: Build 25 bespoke 3D convergent nozzle designs (12 styles, 6 tempered finishes), stronger throttle/boost contraction, and pinch-matched Mach-diamond exhaust plumes.*
    - [ ] *6B: Rebuild energy binders as true 3D multi-strand volumetric plasma couplings with animated helical arcs, pulsing coupler coronae and sliding surge rings.*
    - [ ] *6C: Overhaul visual steering animation (engine lift, crisp toe-in, visible differential thrust shift across nozzles/plumes/sparks/lights) and add organic multi-harmonic hover animation (`HoverRig`), plus release checks and docs.*
 
@@ -52,13 +52,13 @@ Part of the Skill: arena-wa-state
 
 **Step:** 6A
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-Recovered verified remote `7ce0ddc00f402e45e8f3aff0b18db825cc9efde7` (sandbox workspace was reset to `46309b4`, byte-identical to `46309b4`). Verified `7ce0ddc` automated checks (tsc, `nozzle:`, `exhaust:`, `Bruchteile:`, 25-pod audit passed; `podHulls.json` remained unchanged within tolerance). Fixed three visual issues found during review of `7ce0ddc`: (1) inverted `axial` hinge lengthening sign in `petalMaterial()` (`open.mul(tip).mul(0.085)` so closing along `-Z` lengthens aft instead of shortening forward), (2) replaced linear normal-tilt approximation with exact 2D `(n_r, n_z)` rotation around the hinge tangent, and switched `isInside` to hardware `frontFacing.not()`, (3) stepped Ultra side-skirt quads across every `rows` segment in `podNozzles.ts` so curved `rows === 2` petals (`bell`, `scallop`, `octo`, `crown`, `fighter`) have no mid-chord gap. Updated `pods-baseline.json` (Ultra only). Pending post-push checks.
+25 bespoke 3D convergent nozzles (12 styles, 6 tempered finishes), exact `-Z` axial hinge/normal rotation, hardware `frontFacing` inner furnace glow, sealed Ultra `rows === 2` side skirts and pinch-matched Mach-diamond plumes passed typecheck, `nozzle:`, `exhaust:` and the 25-pod audit on `718fd194fdee68e76d7989a4f341bad77a35fa45`.
 
 ### NEXT STEP
 
-Run `npx tsc --noEmit -p .`, `ONLY='nozzle:'` and `npm run check:pods` on the verified pushed SHA.
+Start 6B: rebuild energy binders as true 3D multi-strand volumetric plasma couplings (tubular core, ionization sheath, 3D helical lightning tubes, sliding surge rings, coupler corona shells and hairline fork ribbons) with directional thrust-shift flow (`uShift`).
 
 ### LAST CHANGES
 
@@ -100,6 +100,7 @@ Run `npx tsc --noEmit -p .`, `ONLY='nozzle:'` and `npm run check:pods` on the ve
 
 #### COMPLETED STEPS
 
+- 6A (`718fd194fdee68e76d7989a4f341bad77a35fa45`): 25 bespoke 3D nozzles (12 styles, 6 finishes), corrected `-Z` axial hinge & exact normal rotation, `frontFacing` inner furnace glow, sealed Ultra side skirts and pinch-matched Mach-diamond plumes verified with `tsc`, `nozzle:` (1), `exhaust:` (2) and 25-pod audit.
 - 5A (`a9e054f38cb69d7de2898d71c0bb5164c48bf061`): 14 scoop shapes, 2–6 scoops/bank, 7 trims, 6 hardware styles + brass/gold, pierced slots, single/twin/triple rams and 12 Anakin-style forward-overhanging pods (`+0.56..+1.95 m`) verified with `npm run check` (367 units, 25 pods, 17 tracks, `check:net` HTTP 200), `build:web` (92 files), `build` (`dist/index.html` 27,433,681 bytes), `harness:build` and 3D probe (`buried: 0`, `overlaps: 0`, `badRot: 0`, `badRams: 0`, `badCenter: 0`, `nans: 0`).
 - 4A (`1484bf28a3e45772477934d236ea17f26e573973`): All legacy `sideFlap` paddles and static brackets removed; 25 bespoke radial GEMINI MK-IV scoop arrays + `flapHardware` + twin rams verified with `npm run check` (367 units, 25 pods, 17 tracks, `check:net` HTTP 200), `build:web` (92 files), `build` (`dist/index.html` 27,422,556 bytes), `harness:build` and 3D geometry probe (`buried: 0`, `overlaps: 0`, `badNormals: 0`, `badRams: 0`).
 - 3A (`a56537d56dd91d53a9d0c54d9650e6cafc6952f4`): Full `npm run check` (367 units, 25 pods, 17 tracks, `check:net`), `npm run build:web` (92 files), `npm run build` (`dist/index.html` 27,414,587 bytes), `npm run harness:build` passed.
@@ -112,7 +113,7 @@ Run `npx tsc --noEmit -p .`, `ONLY='nozzle:'` and `npm run check:pods` on the ve
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-20T23:05Z | 6A | `THIS` | `tsc`, `ONLY='nozzle:'`, `ONLY='exhaust:'`, `check:pods` | PENDING | Run after remote SHA verification. |
+| 2026-12-20T23:08Z | 6A | `718fd194fdee68e76d7989a4f341bad77a35fa45` | `tsc`, `ONLY='nozzle:'`, `ONLY='exhaust:'`, `check:pods` | PASS | Typecheck clean; 1 nozzle and 2 exhaust units passed; all 25 pods passed baseline, hull and budget audit. |
 | 2026-12-20T23:02Z | 6A | `7ce0ddc00f402e45e8f3aff0b18db825cc9efde7` | `tsc`, `ONLY='nozzle:'`, `ONLY='exhaust:'`, `ONLY='Bruchteile:'`, `check:pods` | PASS | Automated checks passed (1 nozzle, 2 exhaust, 11 Bruchteile, 25/25 pods). Code review found axial hinge sign + `rows=2` skirt gap; fixed in follow-up `6A fix`. |
 | 2026-12-20T22:14Z | 5A | `a9e054f38cb69d7de2898d71c0bb5164c48bf061` | `npm run build:web`, `npm run build`, `npm run harness:build`, `npm run check`, 3D clearance/ram probe | PASS | 92 web files; `dist/index.html` 27433681 bytes; harness built; 367 units, 25 pods (`aldo` 46654/46978, `gasvaro` 98998/100066), 17 tracks (`boonta` 0 deaths, 123 m/s), relay HTTP 200; 3D probe buried 0, overlaps 0, badRot 0, badRams 0, badCenter 0, nans 0. |
 | 2026-12-20T21:40Z | 4A | `1484bf28a3e45772477934d236ea17f26e573973` | `npm run build:web`, `npm run build`, `npm run harness:build`, `npm run check`, 3D clearance probe | PASS | 92 web files; `dist/index.html` 27422556 bytes; harness built; 367 units, 25 pods (`aldo` 46942/46978, `gasvaro` 98958/100066), 17 tracks (boonta 123 m/s), relay HTTP 200; 3D probe buried 0, overlaps 0, badNormals 0, badRams 0. |
@@ -130,7 +131,8 @@ Run `npx tsc --noEmit -p .`, `ONLY='nozzle:'` and `npm run check:pods` on the ve
 
 ## COMMITS
 
-- **`THIS`:** 6A fix: Correct `-Z` nozzle axial hinge sign, exact normal rotation, `frontFacing` inner glow and curved Ultra side skirts.
+- **`THIS`:** 6A receipt: Verify bespoke 3D nozzles and 6A fix on `718fd194fdee68e76d7989a4f341bad77a35fa45`.
+- **`718fd194fdee68e76d7989a4f341bad77a35fa45`:** 6A fix: Correct `-Z` nozzle axial hinge sign, exact normal rotation, `frontFacing` inner glow and curved Ultra side skirts.
 - **`7ce0ddc00f402e45e8f3aff0b18db825cc9efde7`:** 6A: Build 25 bespoke 3D convergent nozzle designs, stronger contraction and pinch-matched Mach-diamond plumes.
 - **`46309b497c8186bf80f3542a45eee68fd57de22e`:** 5A receipt: Release documentation, updated pod rules and final verification for `a9e054f38cb69d7de2898d71c0bb5164c48bf061`.
 - **`a9e054f38cb69d7de2898d71c0bb5164c48bf061`:** 5A: Expand radial flap variety (14 shapes, 2..6 scoops, trims, hardware, holes) and add Anakin-style forward nose overhang.
