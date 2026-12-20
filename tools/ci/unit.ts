@@ -1142,6 +1142,27 @@ test('profile: a new pilot starts in the GPT-01 without replacing a returning pi
   eq(p.podId, 'gpt01'); eq(Object.keys(p.custom).sort(), PODS.map(x => x.id).sort());
   saved(V2, { podId: 'codex' }); eq(loadProfile().podId, 'codex');
 });
+test('profile: a 22-racer save gains all three new racers for both pilots without changing the active one', () => {
+  const old = defaultProfile();
+  old.podId = 'nautil'; old.player2.podId = 'gpt01'; old.volume = 0;
+  old.custom.nautil.tuning.cooling = 4;
+  for (const id of ['vortex', 'khepra', 'helix']) {
+    delete old.custom[id]; delete old.player2.custom[id];
+  }
+  saved(V2, old);
+  const p = loadProfile();
+  eq(p.podId, 'nautil'); eq(p.player2.podId, 'gpt01'); eq(p.volume, 0); eq(p.custom.nautil.tuning.cooling, 4);
+  for (const id of ['vortex', 'khepra', 'helix']) {
+    eq(p.custom[id].colors, podById(id).colors); eq(p.player2.custom[id].colors, podById(id).colors);
+    p.podId = p.player2.podId = id;
+    p.player2.custom[id].colors[2] = '#876abc'; p.custom[id].tuning.topSpeed = 3;
+    saveProfile(p);
+    const after = loadProfile();
+    eq(after.podId, id); eq(after.player2.podId, id); eq(after.custom[id].colors, podById(id).colors);
+    eq(after.player2.custom[id].colors[2], '#876abc'); eq(after.custom[id].tuning.topSpeed, 3);
+    eq(after.player2.custom[id].tuning.topSpeed, 0);
+  }
+});
 test('profile: a save of the old v1 key is imported (pod choice, colours and tuning survive)', () => {
   saved(V1, { podId: 'mavik', custom: { mavik: { colors: ['#112233', '#445566', '#778899'], tuning: { topSpeed: 3 } } } });
   const p = loadProfile();

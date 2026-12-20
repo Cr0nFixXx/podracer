@@ -49,6 +49,14 @@ export async function soundProbe(rate = 24000) {
     const s = await render(kind, m => m.cues.impact(kind, 48, 0));
     check(s.peak > 0.03, `${kind}: silent contact`);
   }
+  for (const key of ['tick', 'go', 'lap', 'last', 'finish', 'victory', 'reset', 'fall', 'ready'] as const) {
+    const s = await render(key, m => m.cues.signal(key));
+    check(s.peak > 0.02, `${key}: missing race signal`);
+  }
+  for (const name of ['open', 'release', 'cut', 'repair', 'brake', 'zeroG'] as const) {
+    const s = await render(name, m => m.cues.valve(name));
+    check(s.peak > 0.02, `${name}: missing drive transition`);
+  }
   const stress = (m: ReturnType<typeof makeRaceMix>) => {
     Object.assign(m.input, { rain: 1, wind: 1, enclosure: 1, alarm: 1, pack: 8, slide: 1, surface: 'water' });
     m.update(150, 1, 1, 4, 126, site);
