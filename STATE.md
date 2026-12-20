@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a281b5-87cc-7263-9173-c82f47dece38_gemini`
 
-**Last Successful Commit:** `f853b2d1996cd0c2183e741322865698c6f920ca`
+**Last Successful Commit:** `a56537d56dd91d53a9d0c54d9650e6cafc6952f4`
 
 **Remote:** `origin`
 
@@ -33,88 +33,66 @@ Part of the Skill: arena-wa-state
    - [x] *1A: Contract engine nozzle petals progressively under throttle and boost.*
    - [x] *1B: Rebuild sculpted airbrake flaps and telescoping hydraulic rams individually for all 25 racers with steer/brake/boost response.*
    - [x] *1C: Overhaul visual steering animation (no control/physics change) and energy binder animations.*
-2. [ ] *Part 2: Audio*
-   - [ ] *2A: Improve all sound effects (drives, afterburner, binder, impacts, signals, ambience, valves, menu).*
-3. [ ] *Part 3: Release*
-   - [ ] *3A: Run full release checks, both builds, update docs and publish final verified receipt.*
+2. [x] *Part 2: Audio*
+   - [x] *2A: Improve all sound effects (drives, afterburner, binder, impacts, signals, ambience, valves, menu).*
+3. [x] *Part 3: Release*
+   - [x] *3A: Run full release checks, both builds, update docs and publish final verified receipt.*
 
 ## DETAILS
 
 ### CURRENT PART/STEP
 
-**Step:** 2A
+**Step:** 3A
 
-**Status:** `PENDING_CHECKS`
+**Status:** `FINAL_REVIEW`
 
-Upgraded the full Web Audio stack while preserving all peak ceilings (`0.47` split / `0.91` solo), `boostAlarmLevel`/`boostAlarmVoice` curves, splitscreen seat routing and `testStand` timing. Added 4 decorrelated noise buffers (`white`, `pink`, `brown`, `crackle`), `saturator`, `nyq`/`safePan`, shared `PeriodicWave` timbres, stereo pan-swept `ping`/`burst`, and a 3-tap diffused tunnel/canyon return in `audioKit.ts`. Upgraded `driveAudio.ts` (saturated combustion + sub-harmonic growl, audible compressor whine, stereo steering/airbrake flap buffet, crackling energy binder bed, repulsor hover hum, 3-band turbulent jet afterburner, steam/weld effects), `raceCues.ts` (harmonic signals with strictly mono countdown, multi-mode metallic/sub/scrape/debris impacts, shockwave explosions, rolling thunder, high-voltage field zaps, true pan-sweeping Doppler fly-bys/rolls, nozzle-iris ignition/wastegate/misfire/brake/repair/zero-G valves), `ambientAudio.ts` (hull wind, surface resonance, two-band slide, 3-layer rain, dual-formant howling wind, bubbling vents, sub-thump rotors, richer wildlife), `audio.ts` (dual-partial boost alarm) and `useMenuAudio.ts` (tactile cockpit switch clicks). Pending post-push checks.
+All requested code changes (1A nozzles, 1B 25-racer sculpted flaps and telescoping hydraulic rams, 1C visual steering and energy binder animations, 2A full audio overhaul) are published and verified on `a56537d56dd91d53a9d0c54d9650e6cafc6952f4`. This commit updates only documentation and state. [Release report](docs/verlauf/2026-12-20-klappen-animation-und-audio.md).
 
 ### NEXT STEP
 
-Run `npx tsc --noEmit -p .`, `ONLY='sound:'`, `ONLY='alarm:'` and the 24/44.1/48 kHz Node audio-graph contract probe on the verified pushed SHA.
+On a real GPU/audio device, inspect the 25 racers' flaps/nozzles/binders in the hangar (**Triebwerk testen**) and a race, and run `soundProbe(24000 / 44100 / 48000)` plus `alarmProbe` in `tools/harness/out/game.html`. No PR or merge without explicit permission.
 
 ### LAST CHANGES
 
 #### FILES
 
-- **`src/game/audioKit.ts`** (2A): Add pink/brown/crackle noise buffers, `saturator`, `nyq`, `safePan`, pan-sweeping `ping`/`burst`, harmonic waves and 3-tap diffused echo return.
-- **`src/game/soundDesign.ts`** (2A): Add per-surface `toneHz`, `toneGain` and `kind` timbre metadata to `groundVoice`.
-- **`src/game/driveAudio.ts`** (2A): Add saturated sub-harmonic growl, stronger compressor whine, stereo flap/airbrake buffet, crackling energy binder bed, repulsor hum and 3-band turbulent afterburner.
-- **`src/game/ambientAudio.ts`** (2A): Upgrade wind/wash/slide, rival Doppler traffic, 3-layer rain, dual-formant wind, vents, rotors, crawlers and wildlife.
-- **`src/game/raceCues.ts`** (2A): Upgrade signals, layered impacts, explosions, thunder, field zaps, pan-sweeping fly-bys/rolls and all 6 valve transitions.
-- **`src/game/audio.ts`** (2A): Enrich `makeBoostAlarm` with a soft secondary fifth harmonic while keeping rate/pitch/gain formulas intact.
-- **`src/ui/useMenuAudio.ts`** (2A): Upgrade menu clicks with crisp switch transients and harmonic confirms for standard, back and racer-select buttons.
-- **`tools/ci/unit.ts`** (2A): Extend `sound:` `groundVoice` test for noise `kind` and `toneGain` bounds.
-
-- **`src/game/rotor.ts`** (1C): Add `SteerRig` second-order visual steering solver.
-- **`src/game/pilotMotion.ts`** (1C): Sharper differential lever throw, apex look, torso lean and boost/brake G-pitch.
-- **`src/game/podAssembly.ts`** (1C): Bump `BINDER_PTS` to 26 with `aPlane` attribute (keep 0.4 m width); extend rival `moveCables` with Z stagger.
-- **`src/game/podMaterials.ts`** (1C): Rebuild `boltLook`, `binderMaterial`, `sharedOpponentBinderMaterial` and matrix-locked flexing `cableFlexMaterial`.
-- **`src/game/podModel.ts`** (1C): Drive hero and rival bank articulation, nozzle/flame gimbal, exterior cockpit yaw/roll, binder boost/instability and cable flex matrices.
-- **`src/game/showroom.ts`** (1C): Sync showroom binder light flicker and gentle steering sway with the new animation.
-- **`tools/ci/pods-baseline.json`** (1C): Update golden binder triangle counts (`pods-shapes.json` and `podHulls.json` unchanged).
-- **`tools/ci/unit.ts`** (1C): Add `steering anim:` regression test covering `SteerRig` and binder `aPlane`.
-
-- **`src/game/podFlaps.ts`** (1B): 25 distinct sculpted flap plans/geometries and `buildFlapRams` telescoping hydraulic pistons.
-- **`src/game/rotor.ts`** (1B): Add `flapTarget` and optional throttle/boost response + post-boost relief twitch in `FlapServos.step`.
-- **`src/game/podParts.ts`** (1B): Replace uniform `refitLeaves` with `buildSculptedFlaps` and drop obsolete static actuator stubs.
-- **`src/game/podAssembly.ts`** (1B): Attach `HeroBank.rams` (with `floatingStack` morph targets) per hero engine bank.
-- **`src/game/podMaterials.ts`** (1B): Add shared `flapRamMaterial()` (dark barrel, chrome rod, copper gland collar).
-- **`src/game/podModel.ts`** (1B): Mount hero `rams`, pass throttle/boost to hero and rival `FlapServos`, apply 0.86 inboard flap clearance gain.
-- **`tools/ci/pods.ts`** (1B): Audit `HeroBank.rams` so headless counts match `statsAll()`.
-- **`tools/ci/pods-baseline.json`** & **`src/game/podHulls.json`** (1B): Updated golden counts and remeasured hulls (`pods-shapes.json` unchanged).
-- **`tools/ci/unit.ts`** (1B): Add `servos:` boost lock-down, relief twitch, 7-family and `HeroBank.rams` tests.
-
-- **`src/game/rotor.ts`** (1A): Add `nozzleAperture` and `nozzleHeat` helpers.
-- **`src/game/podMaterials.ts`** (1A): Update `petalMaterial` for convergent contraction, axial lengthening, heat-blued tint, `heat` emissive and `gimbal` vector.
-- **`src/game/podModel.ts`** (1A): Drive hero and rival petals with `nozzleAperture`/`nozzleHeat`, relax flamed-out nozzles, focus plume width on throttle/boost.
-- **`tools/ci/unit.ts`** (1A): Add `nozzle:` regression check covering all 25 pods.
-- **`docs/verlauf/2026-12-20-codex-02-state.md`** (1A): Archive completed prior `STATE.md` from `arena_dev`.
-- **`STATE.md`** (1A): Initialize task state, checklist and pending check row.
+- **`docs/verlauf/2026-12-20-klappen-animation-und-audio.md`** & **`docs/verlauf/README.md`** (3A): Record full task changes, measurements, checks and untested limits.
+- **`HANDOFF.md`** & **`TODO.md`** (3A): Update next step, git state and real-device check item.
+- **`docs/regeln/{pods,physik-steuerung,umwelt}.md`** (3A): Update dated rules for convergent nozzles, sculpted flaps/rams, visual-only `SteerRig` and new audio layers.
+- **`STATE.md`** (3A): Record 2A and 3A PASS results against `a56537d56dd91d53a9d0c54d9650e6cafc6952f4` and move to `FINAL_REVIEW`.
+- **`src/game/{audioKit,soundDesign,driveAudio,ambientAudio,raceCues,audio}.ts`**, **`src/ui/useMenuAudio.ts`**, **`tools/ci/unit.ts`** (2A): Full audio overhaul and `groundVoice` timbre checks.
+- **`src/game/{rotor,pilotMotion,podAssembly,podMaterials,podModel,showroom}.ts`**, **`tools/ci/{pods-baseline.json,unit.ts}`** (1C): Visual steering articulation and energy binder plasma overhaul.
+- **`src/game/{podFlaps,rotor,podParts,podAssembly,podMaterials,podModel}.ts`**, **`src/game/podHulls.json`**, **`tools/ci/{pods.ts,pods-baseline.json,unit.ts}`** (1B): 25 individual sculpted flaps and GPU-telescoping rams.
+- **`src/game/{rotor,podMaterials,podModel}.ts`**, **`tools/ci/unit.ts`**, **`docs/verlauf/2026-12-20-codex-02-state.md`** (1A): Convergent nozzle contraction and archived prior state.
 
 #### COMPLETED STEPS
 
-- 1C (`f853b2d1996cd0c2183e741322865698c6f920ca`): `tsc --noEmit`, 25-pod audit, `steering anim:` (1), `Voltspire:` (2), `Quadra Lumber` (1), `control cables:` (1), `structure:` (7), `exhaust:` (2), `steering:` (2), `nozzle:` (1) passed.
-- 1B (`4ab7f8d16cb33d6745c31e57bbcb2bcad9f47e5d`): `tsc --noEmit`, 25-pod audit (new baseline & hulls), `servos:` (4), `heat:` (2), `Treffermarken:` (2), `Bruchteile:` (11), `overheads` (1), `tunnel ceiling` (3) passed.
+- 3A (`a56537d56dd91d53a9d0c54d9650e6cafc6952f4`): Full `npm run check` (367 units, 25 pods, 17 tracks, `check:net`), `npm run build:web` (92 files), `npm run build` (`dist/index.html` 27,414,587 bytes), `npm run harness:build` passed.
+- 2A (`a56537d56dd91d53a9d0c54d9650e6cafc6952f4`): `sound:` (5), `alarm:` (4), `tsc --noEmit` and Node Web Audio contract probe (24/44.1/48 kHz, 29,382 nodes, 87,777 param ops) passed.
+- 1C (`f853b2d1996cd0c2183e741322865698c6f920ca`): `tsc --noEmit`, 25-pod audit and 18 focused steering/binder/cable/structure/nozzle unit checks passed.
+- 1B (`4ab7f8d16cb33d6745c31e57bbcb2bcad9f47e5d`): `tsc --noEmit`, 25-pod audit (baseline + hulls) and 23 focused flap/heat/break/overhead/tunnel-ceiling unit checks passed.
 - 1A (`e519b33d9aaa0d69b0b1d0ca09f18431db4600dd`): `tsc --noEmit`, `nozzle:` (1) and `rotors:` (2) unit checks, and 25-pod audit passed.
 
 ### CHECKS
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-20T20:55Z | 2A | `THIS` | `tsc`, `ONLY='sound:'`, `ONLY='alarm:'`, Node audio-graph probe (24/44.1/48 kHz) | PENDING | Run after remote SHA verification. |
+| 2026-12-20T21:02Z | 3A | `a56537d56dd91d53a9d0c54d9650e6cafc6952f4` | `npm run build:web`, `npm run build`, `npm run harness:build`, `npm run check` | PASS | 92 web files; `dist/index.html` 27414587 bytes; harness built; 367 units, 25 pods, 17 tracks (boonta 123 m/s unchanged), relay HTTP 200 passed. |
+| 2026-12-20T20:57Z | 2A | `a56537d56dd91d53a9d0c54d9650e6cafc6952f4` | `ONLY='sound:'`, `ONLY='alarm:'`, Node Web Audio contract probe (24/44.1/48 kHz) | PASS | 5 sound and 4 alarm units passed; 29382 nodes and 87777 AudioParam ops valid, zero NaN/Nyquist violations, ceilings and DC bounds ok. |
 | 2026-12-20T20:51Z | 1C | `f853b2d1996cd0c2183e741322865698c6f920ca` | `tsc`, `check:pods`, `steering anim:`, `Voltspire:`, `Quadra Lumber`, `control cables:`, `structure:`, `exhaust:`, `steering:`, `nozzle:` | PASS | Typecheck clean; all 25 pods passed audit; 18 focused unit checks passed. |
 | 2026-12-20T20:44Z | 1B | `4ab7f8d16cb33d6745c31e57bbcb2bcad9f47e5d` | `tsc`, `check:pods`, `servos:`, `heat:`, `Treffermarken:`, `Bruchteile:`, `overheads`, `tunnel ceiling` | PASS | Typecheck clean; all 25 pods passed audit; 23 focused unit checks passed. |
-| 2026-12-20T20:34Z | 1A | `e519b33d9aaa0d69b0b1d0ca09f18431db4600dd` | `npx tsc --noEmit -p .`, `ONLY='nozzle:'`, `ONLY='rotors:'`, `npm run check:pods` | PASS | Typecheck clean; 3 focused units passed; all 25 pods passed baseline, hull and budget audit. |
+| 2026-12-20T20:34Z | 1A | `e519b33d9aaa0d69b0b1d0ca09f18431db4600dd` | `tsc`, `nozzle:`, `rotors:`, `check:pods` | PASS | Typecheck clean; 3 focused units passed; all 25 pods passed baseline, hull and budget audit. |
 | 2026-12-20T20:28Z | 1A | `7e206345cdf86d5473c1695876ddc99ea1f40c7c` | Baseline `tsc`, `check:unit`, `check:pods`, `sim.mjs`, `check:net` | PASS | 364 unit checks, 25 pods, 17 tracks, relay net check passed. |
 
 ## PROBLEMS/LIMITS
 
-- No Chromium/GPU or audio playback device in this sandbox; visual inspection and real-device listening remain for the user.
-- Full `npm run check` takes ~4-5 min in this sandbox due to the 364-test unit suite; run focused `ONLY=` checks per step and the full suite in 3A.
+- No Chromium/GPU or audio playback device in this sandbox; `statsAll()`, browser `soundProbe`, `alarmProbe`, visual inspection and real-device listening remain for the user.
+- `src/game/podHulls.json` updated (8 lines, tighter `elana` chevron flap contour); `tools/ci/pods-shapes.json` and `src/game/physics.ts` remain untouched.
 
 ## COMMITS
 
-- **`THIS`:** 2A: Upgrade all race, drive, ambient, valve, cue and menu sound effects.
+- **`THIS`:** 3A: Release documentation, updated area rules and final verification receipt for `a56537d56dd91d53a9d0c54d9650e6cafc6952f4`.
+- **`a56537d56dd91d53a9d0c54d9650e6cafc6952f4`:** 2A: Upgrade all race, drive, ambient, valve, cue and menu sound effects.
 - **`b28d6c3cb7af5e43a0ddae781797e01cc98b748f`:** 1C receipt: Verify visual steering animation and energy binder on `f853b2d1996cd0c2183e741322865698c6f920ca`.
 - **`f853b2d1996cd0c2183e741322865698c6f920ca`:** 1C: Overhaul visual steering animation (no physics change) and energy binder plasma shaders.
 - **`a4df6c684a9d2d2383dd9a4f5b38abecedd5eac4`:** 1B receipt: Verify sculpted flaps, rams, hulls and tunnel clearance on `4ab7f8d16cb33d6745c31e57bbcb2bcad9f47e5d`.
