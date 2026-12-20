@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a281b5-87cc-7263-9173-c82f47dece38_gemini`
 
-**Last Successful Commit:** `e519b33d9aaa0d69b0b1d0ca09f18431db4600dd`
+**Last Successful Commit:** `4ab7f8d16cb33d6745c31e57bbcb2bcad9f47e5d`
 
 **Remote:** `origin`
 
@@ -31,7 +31,7 @@ Part of the Skill: arena-wa-state
 
 1. [ ] *Part 1: Podracer*
    - [x] *1A: Contract engine nozzle petals progressively under throttle and boost.*
-   - [ ] *1B: Rebuild sculpted airbrake flaps and telescoping hydraulic rams individually for all 25 racers with steer/brake/boost response.*
+   - [x] *1B: Rebuild sculpted airbrake flaps and telescoping hydraulic rams individually for all 25 racers with steer/brake/boost response.*
    - [ ] *1C: Overhaul visual steering animation (no control/physics change) and energy binder animations.*
 2. [ ] *Part 2: Audio*
    - [ ] *2A: Improve all sound effects (drives, afterburner, binder, impacts, signals, ambience, valves, menu).*
@@ -44,13 +44,13 @@ Part of the Skill: arena-wa-state
 
 **Step:** 1B
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-Added `src/game/podFlaps.ts` with 25 individual sculpted, beveled, cambered flap profiles across 7 silhouette families (`scoop`, `chevron`, `shield`, `crescent`, `delta`, `rudder`, `vane`), contrasting racing stripes, stiffening ribs, Ultra hinge clevis brackets/pins and 1-draw-per-bank GPU-telescoping hydraulic rams (`flapRamMaterial` + `HeroBank.rams`, including `bomquad` stack morph support). Extended `FlapServos`/`flapTarget` for idle hover breathing, cruise trim, differential steering, braking/airbrake flare, boost streamline flush lock-down and brief post-boost relief flex while keeping legacy 4-arg behavior intact. Updated `pods-baseline.json` (+2 hero ram meshes/pod, within all budgets) and remeasured `podHulls.json` (8 tight hull lines; `pods-shapes.json` unchanged). Pending post-push checks.
+Individual sculpted flaps (25 racers, 7 families) and GPU-telescoping hydraulic rams passed typecheck, 25-pod audit and all 23 focused flap/heat/break/overhead/tunnel-ceiling unit checks on `4ab7f8d16cb33d6745c31e57bbcb2bcad9f47e5d`.
 
 ### NEXT STEP
 
-Run `npx tsc --noEmit -p .`, `npm run check:pods`, and focused `servos:`, `tunnel ceiling` and `overheads` unit checks on the verified pushed SHA.
+Start 1C: overhaul visual-only steering animation (without altering steering controls/physics) and energy binder animations.
 
 ### LAST CHANGES
 
@@ -75,13 +75,14 @@ Run `npx tsc --noEmit -p .`, `npm run check:pods`, and focused `servos:`, `tunne
 
 #### COMPLETED STEPS
 
+- 1B (`4ab7f8d16cb33d6745c31e57bbcb2bcad9f47e5d`): `tsc --noEmit`, 25-pod audit (new baseline & hulls), `servos:` (4), `heat:` (2), `Treffermarken:` (2), `Bruchteile:` (11), `overheads` (1), `tunnel ceiling` (3) passed.
 - 1A (`e519b33d9aaa0d69b0b1d0ca09f18431db4600dd`): `tsc --noEmit`, `nozzle:` (1) and `rotors:` (2) unit checks, and 25-pod audit passed.
 
 ### CHECKS
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-20T20:39Z | 1B | `THIS` | `tsc`, `check:pods`, `servos:`, `tunnel ceiling`, `overheads` | PENDING | Run after remote SHA verification. |
+| 2026-12-20T20:44Z | 1B | `4ab7f8d16cb33d6745c31e57bbcb2bcad9f47e5d` | `tsc`, `check:pods`, `servos:`, `heat:`, `Treffermarken:`, `Bruchteile:`, `overheads`, `tunnel ceiling` | PASS | Typecheck clean; all 25 pods passed audit; 23 focused unit checks passed. |
 | 2026-12-20T20:34Z | 1A | `e519b33d9aaa0d69b0b1d0ca09f18431db4600dd` | `npx tsc --noEmit -p .`, `ONLY='nozzle:'`, `ONLY='rotors:'`, `npm run check:pods` | PASS | Typecheck clean; 3 focused units passed; all 25 pods passed baseline, hull and budget audit. |
 | 2026-12-20T20:28Z | 1A | `7e206345cdf86d5473c1695876ddc99ea1f40c7c` | Baseline `tsc`, `check:unit`, `check:pods`, `sim.mjs`, `check:net` | PASS | 364 unit checks, 25 pods, 17 tracks, relay net check passed. |
 
@@ -92,6 +93,7 @@ Run `npx tsc --noEmit -p .`, `npm run check:pods`, and focused `servos:`, `tunne
 
 ## COMMITS
 
-- **`THIS`:** 1B: Rebuild sculpted flaps and telescoping hydraulic rams for all 25 racers with steer/brake/boost response.
+- **`THIS`:** 1B receipt: Verify sculpted flaps, rams, hulls and tunnel clearance on `4ab7f8d16cb33d6745c31e57bbcb2bcad9f47e5d`.
+- **`4ab7f8d16cb33d6745c31e57bbcb2bcad9f47e5d`:** 1B: Rebuild sculpted flaps and telescoping hydraulic rams for all 25 racers with steer/brake/boost response.
 - **`38c41be02169fa5fc2a6ad49367084c373e340cb`:** 1A receipt: Verify nozzle contraction and 25-pod audit on `e519b33d9aaa0d69b0b1d0ca09f18431db4600dd`.
 - **`e519b33d9aaa0d69b0b1d0ca09f18431db4600dd`:** 1A: Contract nozzle petals progressively under throttle and boost.
