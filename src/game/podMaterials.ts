@@ -391,14 +391,31 @@ export function cableFlexMaterial() {
   return mat;
 }
 
-/** Session 16 – nozzle petals of every pod (player, rivals, hangar) share ONE material; the opening comes per mesh from `mesh.userData.open` (0..1). */
+/**
+ * Shared convergent-nozzle petal material across player, rivals and hangar.
+ * `userData.open`: +0.52 relaxed open idle -> -0.48 tightly cinched boost cone.
+ * `userData.heat`: 0..1.15 incandescent tip glow driven by throttle/boost/heat (not aperture).
+ * `userData.gimbal`: vec2 thrust-vectoring tip deflection (x/y) during steering.
+ */
 let petalMat: THREE.MeshStandardNodeMaterial | null = null;
 export function petalMaterial() {
   if (petalMat) return petalMat;
-  const m = new THREE.MeshStandardNodeMaterial({ color: '#30333a', metalness: 0.86, roughness: 0.36, side: THREE.DoubleSide });
-  const A = attribute('aPet', 'vec3'), open = userDataN('open', 'float');
-  m.positionNode = positionLocal.add(vec3(A.x, A.y, 0.0).mul(A.z).mul(open));
-  m.emissiveNode = vec3(1.0, 0.42, 0.1).mul(open).mul(A.z).mul(0.9); // tips glow when the nozzle is wide open
+  const m = new THREE.MeshStandardNodeMaterial({ color: '#383d46', metalness: 0.88, roughness: 0.34, side: THREE.DoubleSide });
+  const A = attribute('aPet', 'vec3');
+  const open = userDataN('open', 'float');
+  const heat = userDataN('heat', 'float');
+  const gimbal = userDataN('gimbal', 'vec2');
+  const tipFrac = clamp(A.z.div(0.32), 0.0, 1.0);
+  // Subtle axial lengthening as the petals hinge inward into a sharper convergent cone.
+  const axial = clamp(open.negate(), 0.0, 0.55).mul(tipFrac).mul(-0.065);
+  const radial = vec2(A.x, A.y).mul(A.z).mul(open);
+  const vector = gimbal.mul(A.z).mul(0.55);
+  m.positionNode = positionLocal.add(vec3(radial.x.add(vector.x), radial.y.add(vector.y), axial));
+  // Subtle heat-blued tempered titanium gradient toward the scorched exhaust lip.
+  const temper = mix(vec3(0.24, 0.26, 0.31), vec3(0.18, 0.21, 0.29), tipFrac.mul(0.85));
+  m.colorNode = mix(temper, vec3(0.11, 0.11, 0.13), pow(tipFrac, 2.6).mul(0.65));
+  const glowTint = mix(vec3(0.95, 0.28, 0.04), vec3(1.55, 0.78, 0.24), clamp(heat.sub(0.45).mul(1.8), 0.0, 1.0));
+  m.emissiveNode = glowTint.mul(clamp(heat, 0.0, 1.2)).mul(tipFrac).mul(0.95);
   m.userData.shared = true; petalMat = m;
   return m;
 }

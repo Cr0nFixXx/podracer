@@ -17,7 +17,7 @@ import { runningLights } from '../../src/game/lights';
 import { asteroidGeometry, emergentTree, fanPalmGeometry, hasFanPalms, jungleTreeGeometry, mesaGeometry, outcropGeometry } from '../../src/game/decorGeo';
 import { softSkin } from '../../src/game/softSkin';
 import { pilotMotion } from '../../src/game/pilotMotion';
-import { FlapServos, RotorClock, shaftAdvance, spinnerMap, servoTarget, SPINNER_LOOKS } from '../../src/game/rotor';
+import { FlapServos, nozzleAperture, nozzleHeat, RotorClock, shaftAdvance, spinnerMap, servoTarget, SPINNER_LOOKS } from '../../src/game/rotor';
 import { seatCamera } from '../../src/game/playerView';
 import { DIFFICULTIES, PILOTS, PODS, STAT_KEYS, THEMES, TRACKS, type PodDef, type StatKey, type TrackDef } from '../../src/game/data';
 import { makeTerrainField, terrainLeafMaker } from '../../src/game/terrain';
@@ -1127,6 +1127,26 @@ test('structure: the spinner does not jump backwards when lifting off late in a 
   const clk = new RotorClock(); clk.step(1001, 1, 0); const a = clk.step(1001.02, 1, 0);
   const b = clk.step(1001.04, 0, 0);
   ok(b > 0 && b < a && b > a*0.8, 'continuous RPM'); eq(clk.step(1001.04, 1, 1), 0);
+});
+test('nozzle: petals contract monotonically from idle through throttle to full boost without inverting or clipping', () => {
+  const idle = nozzleAperture(0, 0), half = nozzleAperture(0.5, 0), full = nozzleAperture(1, 0);
+  const midB = nozzleAperture(1, 0.5), maxB = nozzleAperture(1, 1);
+  ok(idle > half && half > full && full > midB && midB > maxB, `expected contraction: ${[idle, half, full, midB, maxB]}`);
+  ok(nozzleHeat(0, 0, 0) < nozzleHeat(1, 0, 0) && nozzleHeat(1, 0, 0) < nozzleHeat(1, 1, 0.8), 'heat rises with load');
+  for (const def of PODS) {
+    const { spec } = podLayout(def).engines[0];
+    const eg = engineGeo(spec, 28);
+    const pos = eg.petals.attributes.position, pet = eg.petals.attributes.aPet;
+    const flat = !!eg.hard.nozzle.slot;
+    for (let i = 0; i < pos.count; i++) {
+      const d = pet.getZ(i); if (d <= 0) continue;
+      const dx = pet.getX(i), dy = pet.getY(i);
+      const rIdle = flat ? Math.abs(pos.getY(i) + dy * d * idle) : Math.hypot(pos.getX(i) + dx * d * idle, pos.getY(i) + dy * d * idle);
+      const dotMin = (pos.getX(i) + dx * d * maxB) * dx + (pos.getY(i) + dy * d * maxB) * dy;
+      ok(rIdle <= eg.hard.nozzle.open + 0.005, `${def.id}: idle petal ${rIdle.toFixed(3)} exceeds hard.nozzle.open ${eg.hard.nozzle.open.toFixed(3)}`);
+      ok(dotMin > 0.05, `${def.id}: full-boost petal inverted (${dotMin.toFixed(3)})`);
+    }
+  }
 });
 
 // ------------------------------------------------------------------ saved profile (localStorage)

@@ -55,6 +55,25 @@ export function shaftAdvance(angle: number, spin: number, blades: number) {
   return limit * Math.tanh(angle*spin/limit);
 }
 
+/**
+ * Fighter-jet convergent nozzle opening (matches `petalMaterial` `userData.open`).
+ * Positive at idle (relaxed open bell), contracts steadily with throttle, and
+ * cinches tightest under boost without inverting round or slot petals.
+ */
+export function nozzleAperture(throttle: number, boost: number) {
+  const t = THREE.MathUtils.clamp(throttle, 0, 1);
+  const b = THREE.MathUtils.clamp(boost, 0, 1);
+  return 0.52 - 0.66 * t - 0.34 * Math.pow(b, 0.85);
+}
+
+/** Normalized nozzle petal thermal glow (0 cold idle .. 1.15 peak boost/overdrive). */
+export function nozzleHeat(throttle: number, boost: number, thermal = 0) {
+  const t = THREE.MathUtils.clamp(throttle, 0, 1);
+  const b = THREE.MathUtils.clamp(boost, 0, 1);
+  const h = THREE.MathUtils.clamp(thermal, 0, 1.25);
+  return THREE.MathUtils.clamp(0.08 * t + 0.58 * b + 0.42 * h, 0, 1.15);
+}
+
 export function servoTarget(side: number, steering: number, brake: number) {
   const inside = THREE.MathUtils.clamp(-side*steering,0,1);
   return 0.59*inside + (1-0.59*inside)*THREE.MathUtils.clamp(brake,0,1);
