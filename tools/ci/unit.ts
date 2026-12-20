@@ -53,7 +53,7 @@ import { ACTIONS, KEY_PRESETS, defaultPad, normalizeKeys, normalizePad, type Key
 import { DAMAGE_RULES, damageModel, lostMessage, partLamps, partsFx, zoneFactor, type DamageZone } from '../../src/game/podDamage';
 import { buildTrack, frameAt, roadClimb, tunnelCeiling, baySameStretch, zgRockAt, DS, TUNNEL_SHOULDER, type Path, type Sample, type TrackData } from '../../src/game/trackBuilder';
 import { defaultOnline, defaultProfile, effectiveStats, loadProfile, sanitizeCustom, sanitizeGfx, saveProfile, CAMERA_NAMES, ENV_MAP_SIZE, GFX_REV, KIT_SLOTS, MAX_LAPS, PRESETS, type GfxSettings } from '../../src/game/settings';
-import { ALARM_FROM, boostAlarmLevel, boostAlarmVoice } from '../../src/game/audio';
+import { ALARM_FROM, BIOME_AUDIO, ENGINE_VOICES, SURFACE_AUDIO, biomeAudio, boostAlarmLevel, boostAlarmVoice, dopplerFactor, engineVoice, makeSaturationCurve, stereoPan, surfaceAudio } from '../../src/game/audio';
 import { PadRepeater, nextFocus, orbitStick, readPadNav, stepRange, type NavRect, type PadSnapshot } from '../../src/ui/padNav';
 import { FLIGHT_BAND, FLIGHT_LOOK, FLIGHT_SPEED, buildIntroFlight, type FlightPose } from '../../src/game/introFlight';
 import { TrackLayer, TRACK_FADE_IN, TRACK_SEG, trackLife } from '../../src/game/groundTracks';
@@ -2910,6 +2910,67 @@ test('reset: the key is in both keyboard layouts and on the gamepad, free of oth
   eq(JSON.stringify(normalizePad(oldPad).reset), JSON.stringify(defaultPad().reset), 'an old gamepad layout gets –');
   const takenPad = JSON.parse(JSON.stringify(oldPad)) as Partial<PadMap>; takenPad.view = [defaultPad().reset[0]];
   eq(normalizePad(takenPad).reset.length, 0, 'gamepad: the button the player already uses is not bound twice –');
+});
+
+// ---- procedural audio tables & helpers (2026-12-20) ----
+test('audio: every racer engine style has a distinct, bounded acoustic voice (incl. warden, helix, mandible)', () => {
+  const styles = new Set<string>();
+  for (const def of PODS) {
+    const st = podLayout(def).engines[0].spec.style;
+    styles.add(st);
+    ok(st in ENGINE_VOICES, `missing ENGINE_VOICES entry for ${def.id} (${st})`);
+    const v = engineVoice(st);
+    ok(v.baseHz >= 28 && v.baseHz <= 80, `${st} baseHz ${v.baseHz}`);
+    ok(v.speedHz >= 0.5 && v.speedHz <= 1.6, `${st} speedHz ${v.speedHz}`);
+    ok(v.ratio >= 1.1 && v.ratio <= 2.5, `${st} ratio ${v.ratio}`);
+    ok(v.chugDepth >= 0 && v.chugDepth <= 0.65, `${st} chugDepth ${v.chugDepth}`);
+    ok(v.drive >= 0.1 && v.drive <= 1, `${st} drive ${v.drive}`);
+    ok(v.whineHz >= 500 && v.whineHz <= 2200, `${st} whineHz ${v.whineHz}`);
+    ok(v.binderHz >= 70 && v.binderHz <= 240, `${st} binderHz ${v.binderHz}`);
+  }
+  const sigs = new Set(Object.values(ENGINE_VOICES).map(v => `${v.baseHz}/${v.ratio}/${v.chugHz}/${v.whineHz}/${v.drive}`));
+  eq(sigs.size, Object.keys(ENGINE_VOICES).length, 'unique engine voice fingerprints');
+  const w = engineVoice('warden'), h = engineVoice('helix'), m = engineVoice('mandible');
+  ok(m.baseHz < w.baseHz && w.baseHz < h.baseHz, 'mandible < warden < helix fundamental pitch');
+  ok(m.chugDepth > w.chugDepth && w.chugDepth > h.chugDepth, 'mandible > warden > helix combustion chug');
+  ok(h.whineHz > w.whineHz && w.whineHz > m.whineHz, 'helix > warden > mandible turbine whine');
+  eq(engineVoice('unknown-style'), ENGINE_VOICES.turbine, 'unknown style falls back to turbine');
+});
+
+test('audio: every surface and every biome theme has a valid profile; empty theme is silent', () => {
+  for (const s of SURFACES) {
+    ok(s.id in SURFACE_AUDIO, `missing SURFACE_AUDIO entry for ${s.id}`);
+    const a = surfaceAudio(s.id);
+    ok(a.freq >= 150 && a.freq <= 4000 && a.q > 0.2 && a.gain > 0 && a.gain <= 1, `${s.id} wake bounds`);
+    ok(a.slideFreq >= 600 && a.slideFreq <= 5000 && a.grit >= 0 && a.grit <= 1, `${s.id} slide/grit bounds`);
+  }
+  ok(surfaceAudio('water').gain > surfaceAudio('road').gain, 'water wake louder than plain deck');
+  ok(surfaceAudio('ice').ringHz > 0 && surfaceAudio('crystal').ringHz > 0 && surfaceAudio('deck').ringHz > 0, 'resonant surfaces ring');
+  for (const id of Object.keys(THEMES)) {
+    ok(id in BIOME_AUDIO, `missing BIOME_AUDIO entry for ${id}`);
+    const b = biomeAudio(id);
+    ok(b.droneGain > 0 && b.bedGain > 0 && b.reverbLp >= 1200, `${id} biome bounds`);
+  }
+  ok(biomeAudio('oovo').alarm, 'Oovo IV enables distant prison klaxon');
+  ok(!biomeAudio('desert').alarm, 'desert has no prison klaxon');
+  const q = biomeAudio('');
+  eq(q.droneGain, 0, 'QUIET_WORLD drone silent'); eq(q.bedGain, 0, 'QUIET_WORLD bed silent'); ok(!q.alarm, 'QUIET_WORLD no alarm');
+});
+
+test('audio: dopplerFactor, stereoPan and makeSaturationCurve are bounded and DC-free', () => {
+  eq(dopplerFactor(0), 1, 'zero closing speed');
+  ok(dopplerFactor(50) > 1.1 && dopplerFactor(-50) < 0.9, 'approaching raises pitch, receding lowers it');
+  ok(dopplerFactor(999) <= 1.32 && dopplerFactor(-999) >= 0.72, 'extreme closing speed clamped');
+  eq(dopplerFactor(NaN), 1, 'NaN closing speed safe');
+  eq(stereoPan(0, 0, 1, 0), 0, 'coincident source centered');
+  ok(stereoPan(20, 0, 1, 0) > 0.85 && stereoPan(-20, 0, 1, 0) < -0.85, 'right/left panning');
+  ok(Math.abs(stereoPan(1, 0, 1, 0)) < 0.3, 'very close source avoids hard-pan jump');
+  for (const amt of [0, 0.4, 0.9, 1.5]) {
+    const c = makeSaturationCurve(amt, 129);
+    eq(c[64], 0, `zero crossing at drive ${amt}`);
+    for (let i = 0; i < c.length; i++) ok(Number.isFinite(c[i]) && c[i] >= -1 && c[i] <= 1, `sample ${i} bounded`);
+    ok(c[128] > c[96] && c[96] > c[64] && c[64] > c[32] && c[32] > c[0], `monotonic at drive ${amt}`);
+  }
 });
 
 // ---- boost alarm (2026-11-23, user: „langsam stärker werdender Alarm-Sound, wenn Boost kurz vor Maximum") ----

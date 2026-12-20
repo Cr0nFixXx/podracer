@@ -4,7 +4,7 @@
 // `camMode` …) read and write the current view, so the per-view code kept its wording.
 import * as THREE from 'three/webgpu';
 import type { PostFX } from './post';
-import type { AudioFX } from './audio';
+import type { AudioFX, PodAudioState } from './audio';
 import type { PodState } from './physics';
 import { normalizePad, type PadMap } from './keymap';
 import type { Human, ViewRect } from './session';
@@ -34,8 +34,14 @@ export class PlayerView {
   lensWet = 0; lensSplashIn = 0; cover = 0;
   prevCamBtn = false; prevResetBtn = false; prevStartBtn = false; stuckT = 0; stuckShown = false;
   minimap: HTMLCanvasElement | null = null; mapBg: HTMLCanvasElement | null = null; mapW = 0; mapH = 0;
-  /** sound state: knife-edge whoosh, closing speed of the nearest rival, fly-by */
+  /** sound state: knife-edge whoosh, closing speed of the nearest rival, fly-by, edge-triggered pod cues */
   prevRoll = 0; prevNd = 1e9; closing = 0; flybyT = 0;
+  prevBoost = false; prevSpool = 0; prevOverheat = false; prevAirbrake = false; prevGrounded = true;
+  podAudio: PodAudioState = {
+    hpL: 1, hpR: 1, steer: 0, heat: 0, overheat: false, airbrake: 0, repairing: false,
+    grounded: true, zeroG: false, dead: false, cockpit: false, hood: false, surfId: 'road',
+    slideCharge: 0, binderUnstable: false, methaneBoost: false, wet: 0,
+  };
   headLamp: THREE.SpotLight | null = null;
   /** where this view wants the sun's shadow box (x, y, z, fx, fz – Game.placeShadow); splitscreen moves it there before drawing */
   shadowAt = [0, 0, 0, 0, 1];

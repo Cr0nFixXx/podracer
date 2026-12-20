@@ -16,6 +16,8 @@ import { SURF, WORLD_GRIP, lensSpray, splashes, surfaceOf, surfacePalette, track
 import { SnowField } from './snowField';
 import { keysLabel, normalizeKeys, padLabel, padValue, type Action, type KeyMap } from './keymap';
 import { podCollision, podEnvelope } from './podDesigns';
+import { podLayout } from './podLayouts';
+import { insideDetention } from './detention';
 import { WeatherFx } from './weather';
 import { SH_BACK, setupSunShadow, type SunShadow } from './sunShadow';
 import { DIFFICULTIES, PILOTS, PODS, THEMES, TRACKS } from './data';
@@ -27,7 +29,7 @@ import { makeSky, sunDirection } from './sky';
 import { buildPodModel, setPodLodScale } from './podModel';
 import { Particles, dustShade, mineMotes, moonDustRoom, moonWakeFar, rivalTrailReach } from './particles';
 import { PostFX, shaftsOn } from './post';
-import { AudioFX, boostAlarmLevel, type WorldAudioState } from './audio';
+import { AudioFX, boostAlarmLevel, stereoPan, type WorldAudioState } from './audio';
 import { buildIntroFlight, type FlightPose, type IntroFlight } from './introFlight';
 import { HOVER, boostThrust, updateBoostPressure, aiInputs, applyDamage, bodyToWorld, manualReset, podParams, stepPod, tickRespawn, worldToBody, type PodState, collidePods } from './physics';
 import { damageModel, lostMessage, partLamps } from './podDamage';
@@ -42,7 +44,7 @@ import type { RelayMsg } from '../net/client';
 const ZERO = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
 const NO_KEYS: ReadonlySet<string> = new Set<string>();
 /** the world sound of a view that plays only its own pod (splitscreen: view 2) */
-const QUIET_WORLD: WorldAudioState = { themeId: '', geyser: 0, rotor: 0, rotorHz: 2, crawler: 0, bird: 0, herd: 0 };
+const QUIET_WORLD: WorldAudioState = { themeId: '', geyser: 0, rotor: 0, rotorHz: 2, crawler: 0, bird: 0, herd: 0, detention: 0, methane: false };
 const AUTO_PILOT = () => ({ skill: 0.9, speedF: 0.9, lineOff: 0, takeShortcut: false, boostUntil: 0, repairMode: false, noiseT: 0, rubber: 1 });
 const C_ICE = new THREE.Color('#d8f2ff'), WHITE_C = new THREE.Color(1, 1, 1);
 export { CAMERA_NAMES };
@@ -174,7 +176,7 @@ export class Game {
   /** methane rain (Malastare): colour of the spray off the wet road and of the flames a boost lights in the rain; null = water */
   private methaneSpray: THREE.Color | null = null; private methaneFlame: THREE.Color | null = null;
   lifeAudio: LifeAudio = { bird: 0, herd: 0, crawler: 0 };
-  worldAudio: WorldAudioState = { themeId: 'desert', geyser: 0, rotor: 0, rotorHz: 2, crawler: 0, bird: 0, herd: 0 };
+  worldAudio: WorldAudioState = { themeId: 'desert', geyser: 0, rotor: 0, rotorHz: 2, crawler: 0, bird: 0, herd: 0, detention: 0, methane: false };
 
   constructor(container: HTMLDivElement, profile: Profile, cb: Callbacks, session?: RaceSession) {
     this.container = container; this.cb = cb;
@@ -324,6 +326,8 @@ export class Game {
       this.post = new PostFX(r, this.scene, this.camera, gfx, this.postEnvironment(gfx, build.flare)); this.tintLens(); this.updateLens(0);
       this.post.lens.sunColor?.value.set(theme.sunColor);
       this.audio = new AudioFX(this.profile.volume);
+      const lay = podLayout(this.player.def);
+      this.audio.setPodProfile(lay.engines[0].spec.style, lay.engines.length, lay.binders.length, this.split ? 0.78 : 1);
     });
     this.postSsr = gfx.ssr;
     this.applyEnv(0);
@@ -489,11 +493,11 @@ export class Game {
   }
   /** the vertical field of view for the current view: in splitscreen a view wider than 16:9 keeps the horizontal view of 16:9 (session.ts) */
   private fovFor(fov: number) { return this.split ? viewFov(fov, this.camera.aspect) : fov; }
-  cycleCamera() { this.camMode = (this.camMode + 1) % CAMERA_NAMES.length; this.camInit = false; this.showMsg(CAMERA_NAMES[this.camMode], 1.2); }
+  cycleCamera() { this.camMode = (this.camMode + 1) % CAMERA_NAMES.length; this.camInit = false; this.showMsg(CAMERA_NAMES[this.camMode], 1.2); this.audio?.cameraClick(); }
   /** Reset key (2026-11-23): puts the player's pod back on the track – only while the race runs (`manualReset` in physics.ts). */
   resetPlayer() {
     if (this.paused || this.state !== 'race') return;
-    if (manualReset(this.player)) { this.cur.stuckT = 0; this.cur.stuckShown = true; this.showMsg('ZURÜCK AUF DIE STRECKE', 1.6); this.audio.beep(330, 0.18, 'triangle', 0.2); }
+    if (manualReset(this.player)) { this.cur.stuckT = 0; this.cur.stuckShown = true; this.showMsg('ZURÜCK AUF DIE STRECKE', 1.6); this.audio.reset(); }
   }
   /** What the player has to press for a reset: the key, and the gamepad button when a gamepad is connected ('' = nothing is bound). */
   private resetHint() {
@@ -587,8 +591,8 @@ export class Game {
     } else if (this.state === 'countdown') {
       if (this.net) this.netClock(dt); else this.countdown -= dt;
       const c = Math.ceil(this.countdown);
-      if (c !== this.lastBeep && c <= 3 && c >= 1) { this.audio.beep(440, 0.25, 'square', 0.25); this.lastBeep = c; }
-      if (this.countdown <= 0) { this.state = 'race'; this.audio.beep(880, 0.6, 'square', 0.3); this.showAll('LOS!', 1.2); for (const p of this.pods) p.lapStart = 0; }
+      if (c !== this.lastBeep && c <= 3 && c >= 1) { this.views[0].audio.countdown(c); this.lastBeep = c; }
+      if (this.countdown <= 0) { this.state = 'race'; this.views[0].audio.countdown(0); this.showAll('LOS!', 1.2); for (const p of this.pods) p.lapStart = 0; }
     } else if (this.net && this.goAt) this.raceTime = Math.max(this.raceTime, (this.net.client.now() - this.goAt) / 1000); // (online: the relay's clock – the same race time on every machine)
     else this.raceTime += dt;
 
@@ -633,10 +637,11 @@ export class Game {
       let dMin = Infinity; // (the dust is thrown once; shake, sound and message go to every human close enough)
       for (const v of this.views) this.withView(v, () => {
         const d = Math.hypot(f.x - this.player.pos.x, f.z - this.player.pos.z); dMin = Math.min(dMin, d);
-        if (f.type === 'dust') { if (d < 140) { this.player.shake = Math.min(1, this.player.shake + 0.55 * (1 - d / 140)); this.audio.hit(34 * (1 - d / 140)); } }
-        else if (f.type === 'slam') { if (d < 165) { this.player.shake = Math.min(1, this.player.shake + 0.25 * (1 - d / 165)); this.audio.gateSlam(1 - d / 165); } }
-        else if (f.type === 'ice') { if (d < 600) this.showMsg('EISBRUCH!', 2); }
-        else if (f.type === 'collapse' && d < 600) this.showMsg('STEINSCHLAG!', 2);
+        const pan = this.panTo(f.x, f.z);
+        if (f.type === 'dust') { if (d < 140) { this.player.shake = Math.min(1, this.player.shake + 0.55 * (1 - d / 140)); this.audio.hit(34 * (1 - d / 140), 'rock', pan); } }
+        else if (f.type === 'slam') { if (d < 165) { this.player.shake = Math.min(1, this.player.shake + 0.25 * (1 - d / 165)); this.audio.gateSlam(1 - d / 165, pan); } }
+        else if (f.type === 'ice') { if (d < 600) this.showMsg('EISBRUCH!', 2); if (v.index === 0 && d < 420) this.audio.rockfall(1 - d / 420, true, pan); }
+        else if (f.type === 'collapse') { if (d < 600) this.showMsg('STEINSCHLAG!', 2); if (v.index === 0 && d < 420) this.audio.rockfall(1 - d / 420, false, pan); }
       });
       if (f.type === 'dust' && dMin < 340) this.particles.dust(this.tmpV.set(f.x, f.y, f.z), ZERO, this.dustCol, 18);
       else if (f.type === 'ice' && dMin < 380) this.particles.dust(this.tmpV.set(f.x, f.y, f.z), ZERO, C_ICE, 22);
@@ -644,20 +649,20 @@ export class Game {
     // deaths / finish
     for (const p of this.pods) {
       if (p.remote) continue; // (its own machine puts it back and sees it home)
-      if (tickRespawn(p, this.td, dt) === 'patched') p.visual?.clearMarks?.(); // a pod that comes back from a crash is patched up: parts back, hit marks gone (after a manual reset it is as it was)
+      if (tickRespawn(p, this.td, dt) === 'patched') { p.visual?.clearMarks?.(); this.viewOf(p)?.audio.respawn(); } // a pod that comes back from a crash is patched up: parts back, hit marks gone (after a manual reset it is as it was)
       if (!p.finished && !frozen) {
         const done = this.td.main.closed ? p.lap >= this.profile.race.laps : p.rel >= this.td.finishIdx - this.td.startIdx;
         if (done) {
           p.finished = true; p.finishTime = this.raceTime;
           if (!this.td.main.closed) p.lapTimes.push(this.raceTime);
           const pv = this.viewOf(p);
-          if (pv) { const place = this.pods.filter(q => q.finished).length; pv.showMsg(place === 1 ? 'SIEG!' : `ZIEL – Platz ${place}`, 5); pv.audio.beep(660, 0.8, 'triangle', 0.3); }
+          if (pv) { const place = this.pods.filter(q => q.finished).length; pv.showMsg(place === 1 ? 'SIEG!' : `ZIEL – Platz ${place}`, 5); pv.audio.finish(place); }
         }
       }
       const pv = p.isPlayer && this.td.main.closed ? this.viewOf(p) : null;
       if (pv && p.lapTimes.length && p.lapTimes.length !== pv.lapsShown) {
         pv.lapsShown = p.lapTimes.length;
-        if (!p.finished) pv.showMsg(p.lap === this.profile.race.laps - 1 ? 'LETZTE RUNDE!' : `Runde ${p.lap + 1}`, 2);
+        if (!p.finished) { const fin = p.lap === this.profile.race.laps - 1; pv.showMsg(fin ? 'LETZTE RUNDE!' : `Runde ${p.lap + 1}`, 2); pv.audio.lap(fin); }
       }
     }
     // the race is over when every human is home – splitscreen: at the latest SPLIT_GRACE s after the first (session.ts)
@@ -803,17 +808,26 @@ export class Game {
     }
   }
 
+  /** Stereo pan of a world-space point relative to the current view's camera right axis. */
+  private panTo(x: number, z: number): number {
+    const e = this.camera.matrixWorld.elements, c = this.camera.position;
+    return stereoPan(x - c.x, z - c.z, e[0], e[2]);
+  }
+
   /** The current view's sound: its own engine, hits, boost alarm. World, weather, the Gegner and the countdown play in view 1 only
    *  (splitscreen: one `AudioFX` per view, plan 2026-12-12). */
   private updateAudio(dt: number) {
-    const v = this.cur, world = v.index === 0;
-    const fly = this.state === 'intro', pp = fly ? this.camera.position : this.player.pos; // the listener: the player's pod – in the intro the flying camera
-    let nd = 1e9, os = 0, pack = 0, rvx = 0, rvz = 0;
-    for (const p of this.pods) if (p !== this.player && p.dead <= 0) { const d = p.pos.distanceTo(pp); if (d < 70) pack++; if (d < nd) { nd = d; os = Math.hypot(p.vel.x, p.vel.z); rvx = p.vel.x; rvz = p.vel.z; } }
-    { // rival audio: Doppler from the closing speed, pack rumble, fly-by whoosh when a pod shoots past within 17 m
-      const cl = dt > 1e-4 && v.prevNd < 1e8 && nd < 1e8 ? Math.max(-80, Math.min(80, (v.prevNd - nd) / dt)) : 0;
-      v.closing += (cl - v.closing) * Math.min(1, dt * 6); v.prevNd = nd; this.audio.setRivals(world ? v.closing : 0, world ? pack : 0);
-      if (nd < 17 && this.clock > v.flybyT) { const rel = Math.hypot(rvx - this.player.vel.x, rvz - this.player.vel.z); if (rel > 9) { this.audio.flyby(Math.min(1, rel / 38) * (1 - nd / 24)); v.flybyT = this.clock + 1.4; } }
+    const v = this.cur, world = v.index === 0, pl = this.player;
+    const fly = this.state === 'intro', pp = fly ? this.camera.position : pl.pos; // the listener: the player's pod – in the intro the flying camera
+    let nd = 1e9, os = 0, pack = 0, rvx = 0, rvz = 0, nearPod: PodState | null = null;
+    for (const p of this.pods) if (p !== pl && p.dead <= 0) { const d = p.pos.distanceTo(pp); if (d < 70) pack++; if (d < nd) { nd = d; os = Math.hypot(p.vel.x, p.vel.z); rvx = p.vel.x; rvz = p.vel.z; nearPod = p; } }
+    { // rival audio: stereo Doppler from closing speed & camera-right pan, style tint, pack rumble, fly-by within 17 m
+      const cl = dt > 1e-4 && v.prevNd < 1e8 && nd < 1e8 ? Math.max(-100, Math.min(100, (v.prevNd - nd) / dt)) : 0;
+      const rPan = nearPod ? this.panTo(nearPod.pos.x, nearPod.pos.z) : 0;
+      const rStyle = nearPod ? podLayout(nearPod.def).engines[0].spec.style : 'turbine';
+      v.closing += (cl - v.closing) * Math.min(1, dt * 6); v.prevNd = nd;
+      this.audio.setRivals(world ? v.closing : 0, world ? pack : 0, world ? rPan : 0, rStyle);
+      if (nd < 17 && !fly && this.clock > v.flybyT) { const rel = Math.hypot(rvx - pl.vel.x, rvz - pl.vel.z); if (rel > 9) { this.audio.flyby(Math.min(1, rel / 38) * (1 - nd / 24), rPan, rStyle); v.flybyT = this.clock + 1.4; } }
     }
     let geyserW = 0, rotorW = 0, rotorHz = 2;
     if (world) {
@@ -836,16 +850,53 @@ export class Game {
       }
       this.world.nearAudio(pp, this.lifeAudio);
     }
+    const sIdx = fly ? this.flight!.sampleAt(this.flightDist) : pl.idx;
+    const ps = fly ? this.td.main.samples[sIdx] : this.td.paths[pl.path].samples[sIdx];
+    const det = this.td.def.theme === 'oovo' && (fly || pl.path === 0) && insideDetention(this.td, sIdx) ? 1 : 0;
     const wa = world ? this.worldAudio : QUIET_WORLD;
-    if (world) { wa.themeId = this.td.def.theme; wa.geyser = geyserW; wa.rotor = rotorW; wa.rotorHz = rotorHz; wa.bird = this.lifeAudio.bird; wa.herd = this.lifeAudio.herd; wa.crawler = this.lifeAudio.crawler; }
-    {
-      const pl = this.player, ps = fly ? this.td.main.samples[this.flight!.sampleAt(this.flightDist)] : this.td.paths[pl.path].samples[pl.idx];
-      const enc = ps ? (ps.roof > 0 ? 1 : (ps.hL > 0 ? 0.35 : 0) + (ps.hR > 0 ? 0.35 : 0)) : 0; // tunnel / canyon walls → slap-back echo
-      this.audio.setEnv(pl.sliding ? 1 : 0, enc, world ? this.env.rain * (1 - 0.85 * this.cover) : 0, world ? Math.min(1, this.env.wind * (0.55 + 0.45 * this.weather.gust) + (this.env.gust !== 'none' ? 0.15 : 0)) : 0);
-      const rc = Math.abs(pl.rollCtl ?? 0); if (rc > 0.5 && this.prevRoll <= 0.5) this.audio.whoosh(); this.prevRoll = rc;
+    if (world) {
+      wa.themeId = this.td.def.theme; wa.geyser = geyserW; wa.rotor = rotorW; wa.rotorHz = rotorHz;
+      wa.bird = this.lifeAudio.bird; wa.herd = this.lifeAudio.herd; wa.crawler = this.lifeAudio.crawler;
+      wa.detention = det; wa.methane = this.methaneSpray !== null;
     }
-    { const pl = this.player; this.audio.setBoostAlarm(this.state === 'race' ? boostAlarmLevel(pl.heat, pl.boosting, pl.overT ?? 0, pl.overheat) : 0); } // warning tone: the boost is close to its maximum
-    this.audio.update(fly ? this.flightSpeed * 0.87 : Math.hypot(this.player.vel.x, this.player.vel.z), fly ? 0 : this.player.input.throttle, fly ? 0 : boostThrust(this.player), world ? nd : 1e9, os, wa, dt);
+    const spd = fly ? this.flightSpeed * 0.87 : Math.hypot(pl.vel.x, pl.vel.z);
+    const enc = ps ? (ps.roof > 0 || det > 0 ? 1 : (ps.hL > 0 ? 0.35 : 0) + (ps.hR > 0 ? 0.35 : 0)) : 0; // tunnel / canyon / detention → echo & reverb
+    this.audio.setEnv(pl.sliding ? 1 : 0, enc, world ? this.env.rain * (1 - 0.85 * this.cover) : 0, world ? Math.min(1, this.env.wind * (0.55 + 0.45 * this.weather.gust) + (this.env.gust !== 'none' ? 0.15 : 0)) : 0);
+    // Own-pod telemetry (internal hpL = local x < 0 = screen-RIGHT, so swap for stereo L/R like Game.hud())
+    const pa = v.podAudio, lay = podLayout(pl.def), mask = pl.parts ?? 0;
+    let arcUnstable = false;
+    if (mask && lay.arcLoss) {
+      const dm = damageModel(pl.def.id).parts;
+      for (let i = 0; i < dm.length; i++) if ((mask & (1 << i)) && lay.arcLoss[dm[i].id]) { arcUnstable = true; break; }
+    }
+    pa.hpL = pl.hpR / 100; pa.hpR = pl.hpL / 100; pa.steer = pl.steer; pa.heat = pl.heat;
+    pa.overheat = pl.overheat; pa.airbrake = pl.airbraking ? 1 : 0; pa.repairing = pl.repairing;
+    pa.grounded = pl.grounded; pa.zeroG = pl.zeroG; pa.dead = pl.dead > 0;
+    pa.cockpit = !fly && this.camMode === 2; pa.hood = !fly && this.camMode === 3;
+    pa.surfId = surfaceOf(ps?.surf).id; pa.slideCharge = pl.slideK ?? 0;
+    pa.binderUnstable = arcUnstable;
+    pa.methaneBoost = this.methaneFlame !== null && this.env.rain > 0.05 && this.cover < 0.5 && pl.boosting;
+    pa.wet = this.envBuild.rainRoad && !(ps && ps.roof > 0 && !pl.upper) ? this.wet : 0;
+    this.audio.setPodState(pa);
+
+    // Edge-triggered player cues (boost ignition/blow-off, overheat cut/ready, airbrake snap, ramp jump, knife-edge roll)
+    const spool = pl.boostSpool ?? (pl.boosting ? 1 : 0);
+    if (!fly && this.state === 'race' && pl.dead <= 0) {
+      if (pl.boosting && !v.prevBoost) this.audio.boostIgnite();
+      else if (!pl.boosting && v.prevBoost && !pl.overheat && v.prevSpool > 0.35) this.audio.boostRelease(pl.heat);
+      if (pl.overheat && !v.prevOverheat) this.audio.overheatCut();
+      else if (!pl.overheat && v.prevOverheat) this.audio.overheatReady();
+      if (pl.airbraking && !v.prevAirbrake && spd > 20) this.audio.airbrakeSnap();
+      if (!pl.grounded && v.prevGrounded && !pl.zeroG && pl.vel.y > 5.5) this.audio.jump(Math.min(1.2, pl.vel.y / 14));
+      const rc = Math.abs(pl.rollCtl ?? 0); if (rc > 0.5 && this.prevRoll <= 0.5) this.audio.whoosh(Math.sign(pl.rollCtl ?? 0)); this.prevRoll = rc;
+    } else {
+      this.prevRoll = Math.abs(pl.rollCtl ?? 0);
+    }
+    v.prevBoost = pl.boosting; v.prevSpool = spool; v.prevOverheat = pl.overheat;
+    v.prevAirbrake = pl.airbraking; v.prevGrounded = pl.grounded;
+
+    this.audio.setBoostAlarm(this.state === 'race' ? boostAlarmLevel(pl.heat, pl.boosting, pl.overT ?? 0, pl.overheat) : 0); // warning tone: the boost is close to its maximum
+    this.audio.update(spd, fly ? 0 : pl.input.throttle, fly ? 0 : boostThrust(pl), world ? nd : 1e9, os, wa, dt);
   }
 
 
@@ -939,7 +990,11 @@ export class Game {
             this.particles.sparks(this.tmpV, this.tmpV2.set(e.nx, 0.3, e.nz), p.vel, 8 + e.strength * 0.8);
             if (e.type === 'wall') this.world.flashField(e.x, e.y + 0.6, e.z, e.strength);
           }
-          if (p.isPlayer || dist < 140) this.audio.hit(e.strength * (p.isPlayer ? 1 : 0.28));
+          if (p.isPlayer || dist < 140) {
+            const kind = e.type === 'pod' ? 'pod' : e.type === 'wall' ? (this.td.def.theme === 'oovo' ? 'metal' : 'wall') : 'rock';
+            const k = p.isPlayer ? 1 : Math.max(0.12, (1 - dist / 140) * 0.45);
+            this.audio.hit(e.strength * k, kind, this.panTo(e.x, e.z) * (p.isPlayer ? 0.75 : 1));
+          }
           if (p.isPlayer && e.strength > 5 && v.hitMark) { // Treffermarke where the hit landed (this step's pose: the model still stands where it was last frame)
             worldToBody(p, v.body.position.z, this.tmpV2.set(e.x, e.y, e.z)); v.hitMark(this.tmpV2.x, this.tmpV2.y, this.tmpV2.z, e.strength);
           }
@@ -955,8 +1010,8 @@ export class Game {
         } else if (e.type === 'break') {
           if (e.ref) this.world.breakObstacle(e.ref);
           if (dist < 420) { this.tmpC.copy(this.dustBase).multiplyScalar(0.6); this.particles.debris(this.tmpV, p.vel, this.tmpC); this.debris.spawn(e.x, e.y, e.z, e.y, p.vel, this.tmpC, e.strength, 16); }
-          if (p.isPlayer || dist < 130) this.audio.hit(34 * (p.isPlayer ? 1 : 0.4));
-        } else if (e.type === 'land') { if (near) this.particles.dust(this.tmpV, p.vel, this.dustCol, 8); if (p.isPlayer) this.audio.hit(e.strength * 0.5); }
+          if (p.isPlayer || dist < 130) this.audio.hit(34 * (p.isPlayer ? 1 : Math.max(0.15, (1 - dist / 130) * 0.45)), 'break', this.panTo(e.x, e.z));
+        } else if (e.type === 'land') { if (near) this.particles.dust(this.tmpV, p.vel, this.dustCol, 8); if (p.isPlayer) this.audio.land(e.strength, surfaceOf(this.td.paths[p.path].samples[p.idx]?.surf).id); }
         else if (e.type === 'explode') {
           if (dist < 480) { // the pod flies apart in its own colours
             this.particles.explosion(this.tmpV); const cols = this.colorsOf(p);
@@ -965,15 +1020,15 @@ export class Game {
             });
             this.scrap.spawn(e.x, e.y, e.z, p.groundY, p.vel, this.tmpC.set(cols[0]), 2.6, 9); this.scrap.spawn(e.x, e.y, e.z, p.groundY, p.vel, this.tmpC.set(cols[1]), 2.6, 7);
           }
-          if (p.isPlayer) { this.audio.boom(); this.flash = 0.8; this.showMsg('TRIEBWERK ZERSTÖRT!', 2.5); } else if (near) this.audio.hit(40);
+          if (p.isPlayer) { this.audio.boom(1, 0); this.flash = 0.8; this.showMsg('TRIEBWERK ZERSTÖRT!', 2.5); } else if (near) this.audio.boom(Math.max(0.16, (1 - dist / 340) * 0.65), this.panTo(e.x, e.z));
         }
         else if (e.type === 'field') {
           if (near) {
             this.particles.shimmer(this.tmpV, this.tmpV2.set(e.nx, 0, e.nz), this.barrierGlow);
             this.world.flashField(e.x, e.y, e.z, e.strength * 1.4);
           }
-          if (p.isPlayer) this.audio.fieldZap(e.strength);
-        } else if (e.type === 'fall' && p.isPlayer) this.showMsg('ABSTURZ!', 2);
+          if (p.isPlayer) this.audio.fieldZap(e.strength, this.panTo(e.x, e.z) * 0.75);
+        } else if (e.type === 'fall' && p.isPlayer) { this.audio.fall(); this.showMsg('ABSTURZ!', 2); }
         else if (e.type === 'part') { // a Bruchteil broke off: sparks where it sat, a hard knock, and the player is told which part
           v.setParts(p.parts ?? 0); bodyToWorld(p, v.body.position.z, v.partBody(e.part ?? 0, this.tmpV));
           if (p.isPlayer || dist < 240) {
@@ -981,8 +1036,9 @@ export class Game {
             this.particles.sparks(this.tmpV, UP, p.vel, 14);
             this.scrap.spawn(this.tmpV.x, this.tmpV.y, this.tmpV.z, p.groundY, p.vel, this.tmpC.set(this.colorsOf(p)[1]), 0.9, 4);
           }
-          if (p.isPlayer) { this.audio.hit(48); this.audio.beep(196, 0.22, 'sawtooth', 0.16); p.shake = Math.min(1, p.shake + 0.35); this.showMsg(lostMessage(damageModel(p.def.id).parts[e.part ?? 0]), 2.2); }
-          else if (dist < 120) this.audio.hit(18);
+          const pan = this.panTo(this.tmpV.x, this.tmpV.z);
+          if (p.isPlayer) { this.audio.partBreak(pan * 0.8, 1, true); p.shake = Math.min(1, p.shake + 0.35); this.showMsg(lostMessage(damageModel(p.def.id).parts[e.part ?? 0]), 2.2); }
+          else if (dist < 140) this.audio.partBreak(pan, Math.max(0.18, (1 - dist / 140) * 0.5), false);
         }
       }
   }

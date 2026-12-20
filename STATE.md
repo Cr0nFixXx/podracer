@@ -42,20 +42,23 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 1C
+**Step:** 2A
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
 
-Part 1 is complete and verified on `f8c4476de003bcf3d01654a8cea253ffc58e616e` (25 racers, 25 transparent `1496x1056` `VP8X` WebP showroom portraits, forward-cowl `aLiv.y` heat mapping fixed, Lyra Vex `aero` helmet clears Helion S-8's bubble canopy, Hangar fits `720/720` with zero shrink across all 25 racers and all 5 viewport sizes, `padNav.unreachable()` empty, menu and Hangar screenshots visually inspected).
+Overhauled the entire procedural Web Audio engine in `src/game/audio.ts` and wired per-view telemetry and one-shots in `src/game/Game.ts` and `src/game/playerView.ts`: 23 distinct `EngineStyle` voices (incl. `warden`, `helix`, `mandible`) with independent stereo L/R nacelles (differential steering RPM, combustion-pulse AM chug, waveshaper saturation, per-side damage sputter/sag, sub-bass, dual-harmonic whine, stereo pink-noise exhaust roar), energy binder hum/crackle (with multi-binder & `arcLoss` instability), afterburner torch + ignition/blow-off/overheat-cut/ready, airbrake drag/buffet + hydraulic snap, repair servo/arc, surface-aware hover wake & slide (all 25 `SURFACES`), zero-G magnetic hum, cockpit/zero-G filtering, stereo damped convolution reverb + ping-pong echo + DC block + compressor + soft-ceiling limiter, stereo Doppler style-tinted rivals & fly-by + pack rumble, two-layer rain (+ methane sizzle), dual-band wind howl, biome ambience for all 9 `THEMES` (incl. Oovo IV reactor drone & distant detention klaxon), upgraded hazards & wildlife, and layered one-shots (`hit` by material, `land`, `jump`, `partBreak`, multi-stage `boom`, `fall`, `fieldZap`, `gateSlam`, `rockfall`, `thunder`, `countdown`, `lap`, `finish`, `reset`, `respawn`, `cameraClick`). Preserved splitscreen view-1-only world audio, offline/online pause rules, and `makeBoostAlarm` contract (with warm fundamental sine reinforcement). Added 3 `audio:` unit checks in `tools/ci/unit.ts`. Pending post-push checks, `palarm.mjs`, and `OfflineAudioContext` + live `AudioFX.ctx` probe.
 
 ### NEXT STEP
 
-Implement step 2A: overhaul all procedural sound effects in `src/game/audio.ts` (per-`EngineStyle` stereo twin-turbine synthesis with chug/damage/steering, energy binder hum/crackle, boost ignition/afterburner/blowoff/overheat, airbrake, surface-aware hover wake/slide, repair servo/arc, zero-G & cockpit filtering, stereo convolution reverb + dual-tap echo, stereo Doppler rivals & fly-by, layered impacts/part-break/explosion/land/jump/gate/field/whoosh/thunder/countdown/lap/finish/reset, weather, biome ambience incl. Oovo IV prison drone/alarm, wildlife) and wire telemetry in `src/game/Game.ts` + `src/game/playerView.ts`, plus unit checks and `OfflineAudioContext` + `palarm.mjs` verification.
+Run post-push 2A checks on the verified SHA: `npx tsc --noEmit -p .`, `ONLY=audio:` and `ONLY=alarm:` unit checks, `npm run harness:build`, `palarm.mjs`, and a headless Chromium `OfflineAudioContext` + live `AudioFX` probe covering all 23 engine styles, surfaces, biomes, continuous layers, every one-shot SFX, stereo panning, flyover/pause/QUIET_WORLD silence, and peak/NaN limits.
 
 ### LAST CHANGES
 
 #### FILES
 
+- **`src/game/audio.ts`** (2A): Full procedural Web Audio overhaul, pure acoustic tables (`ENGINE_VOICES`, `SURFACE_AUDIO`, `BIOME_AUDIO`, `dopplerFactor`, `stereoPan`, `makeSaturationCurve`, `makeImpulseResponse`), optional `BaseAudioContext` injection for `OfflineAudioContext` testing, and `initError` diagnostic.
+- **`src/game/Game.ts`**, **`src/game/playerView.ts`** (2A): Wire `setPodProfile`, zero-alloc `PodAudioState` (screen-L/R HP swap, surface, cockpit/hood, zero-G, `arcLoss`, methane boost, wetness), `panTo`, Oovo IV `insideDetention`, edge-triggered boost/overheat/airbrake/jump/roll cues, and upgraded event/race/set-piece one-shots while keeping splitscreen/online/pause contracts.
+- **`tools/ci/unit.ts`** (2A): Add 3 `audio:` unit checks covering all engine styles, surfaces, biomes, `QUIET_WORLD`, Doppler, stereo pan and saturation curve.
 - **`src/ui/screens.tsx`** (1C fix): Tighten Hangar right-column spacing and pilot avatar size (`gap-3`, `w-12 h-12`, `mt-2`) so 3-line descriptions fit 720 px without `Fit` shrinking.
 - **`src/assets/lineup/varden.webp`**, **`src/assets/lineup/helion.webp`**, **`src/assets/lineup/korsak.webp`** (1C): Transparent 1496x1056 `VP8X` RGBA factory showroom portraits (269 218 / 272 858 / 243 440 B, `edge_max_a = 0`, 25 lineup frames total).
 - **`src/game/podForge.ts`** (1C): Add `spanLiv` and apply to partial livery-mode-1 cowlings in `warden`, `helix` and `mandible` so forward cowls stay cool under `uHeat`.
@@ -81,6 +84,7 @@ Implement step 2A: overhaul all procedural sound effects in `src/game/audio.ts` 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-20 03:54 | 2A | `THIS` | `npx tsc --noEmit -p .`, `ONLY=audio:` & `ONLY=alarm:` unit checks, `npm run harness:build`, `palarm.mjs`, headless Chromium `OfflineAudioContext` + live `AudioFX` probe | PENDING | Awaiting verified push of 2A commit. |
 | 2026-12-20 03:47 | 1C | `f8c4476de003bcf3d01654a8cea253ffc58e616e` | `npx tsc --noEmit -p .`, `npm run build`, `pui.mjs` (`1280/1920/1024/800` + `2560` Hangar/setup/settings/keys), 25-racer Hangar fit + `padNav` + WebP probe + visual inspection | PASS | `tsc` ok; `dist/index.html` 27 264.62 kB; `garage` `720/720` and uniform scale ok at all 5 sizes (incl. `2560x1440`); `1280/1920/1024/800` all screens + planet filter + `varden\|213\|2212122\|1\|paint 3 #27a36d` + `Teile` ok; 25/25 racers `720/720` & `1496x1056`, `unreach: []`, `errs: []`. Note: `pui.mjs` exited 1 solely on untouched `2560x1440 menu` `H1` `skew(-13deg)` hit-test (see `PROBLEMS/LIMITS`). |
 | 2026-12-20 03:42 | 1C | `1ea9f4bbe2782a73bc42211b0e14f23f3a5b33a2` | `npx tsc --noEmit -p .`, `npm run check:pods`, focused `check:unit` (6 suites), `npm run build`, `pui.mjs` (`1280,1024,800,1920`) | FAIL | `tsc` ok; 25/25 pods passed audit; 35 unit checks passed (new racers 5, Helion S-8 1, cockpit 14, Bruchteile 11, overheads 1, tunnel ceiling 3); build ok (27 264.42 kB); `pui.mjs` failed on `garage` `727/720` (7 px too tall in right column for 3-line `pod.desc`; `gpt01` was `720/720`, `padNav.unreachable()` `[]`). |
 | 2026-12-20 03:06 | 1B | `23d75b7aee24e273363e91dd099ff730e61cf3c1` | `npx tsc --noEmit -p .`, `npm run check:pods`, `ONLY=` `cockpit`, `control cables:`, `new racers:`, `Helion S-8:`, `Bruchteile:` | PASS | Typecheck clean; all 25 pods passed audit (hull 0.00/0.03); 31 affected unit checks passed (new racers 4, Helion S-8 1, cockpit 14, cables 1, Bruchteile 11). |
@@ -98,7 +102,8 @@ Implement step 2A: overhaul all procedural sound effects in `src/game/audio.ts` 
 
 ## COMMITS
 
-- **`THIS`:** 1C receipt: verify 25-racer Hangar fit, 1496x1056 WebP portraits and visual polish (`f8c4476`).
+- **`THIS`:** 2A: overhaul all procedural Web Audio sound effects and wire pod/world telemetry.
+- **`b16a3ff5282bcc4c8017e1a75826c671d805dcd3`:** 1C receipt: verify 25-racer Hangar fit, 1496x1056 WebP portraits and visual polish (`f8c4476`).
 - **`f8c4476de003bcf3d01654a8cea253ffc58e616e`:** 1C fix: compact Hangar right-column spacing so 3-line racer descriptions fit 720 px.
 - **`1ea9f4bbe2782a73bc42211b0e14f23f3a5b33a2`:** 1C: add 1496x1056 WebP showroom portraits and fix forward-cowl heat mapping and Helion S-8 canopy clearance.
 - **`48ff4a8b51d75040e022e37e427470cf8d275457`:** 1B receipt: record verified checks for Helion S-8 and Korsak M-6 (`23d75b7`).
