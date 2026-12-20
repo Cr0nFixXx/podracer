@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a281b5-87cc-7263-9173-c82f47dece38_gemini`
 
-**Last Successful Commit:** `718fd194fdee68e76d7989a4f341bad77a35fa45`
+**Last Successful Commit:** `8a0a301411887dd720d58b3a1b2ae81d22d855cd`
 
 **Remote:** `origin`
 
@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 5
+**Session Number:** 6
 
 **Goal:** Rebuild airbrake/steering flaps individually for all 25 podracers, overhaul steering animation without changing steering controls or physics, overhaul energy binder animations, invert nozzles to contract under throttle and boost, and improve all sound effects.
 
@@ -43,7 +43,7 @@ Part of the Skill: arena-wa-state
    - [x] *5A: Greatly expand per-racer flap silhouette, count, trim, hardware and piston variety, and push selected front-mounted scoops forward past the intake rim (Anakin podracer style).*
 6. [ ] *Part 6: Bespoke Nozzles, 3D Energy Binder, Steering Thrust Shift & Hover*
    - [x] *6A: Build 25 bespoke 3D convergent nozzle designs (12 styles, 6 tempered finishes), stronger throttle/boost contraction, and pinch-matched Mach-diamond exhaust plumes.*
-   - [ ] *6B: Rebuild energy binders as true 3D multi-strand volumetric plasma couplings with animated helical arcs, pulsing coupler coronae and sliding surge rings.*
+   - [x] *6B: Rebuild energy binders as true 3D multi-strand volumetric plasma couplings with animated helical arcs, pulsing coupler coronae and sliding surge rings.*
    - [ ] *6C: Overhaul visual steering animation (engine lift, crisp toe-in, visible differential thrust shift across nozzles/plumes/sparks/lights) and add organic multi-harmonic hover animation (`HoverRig`), plus release checks and docs.*
 
 ## DETAILS
@@ -52,13 +52,13 @@ Part of the Skill: arena-wa-state
 
 **Step:** 6B
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-Added `src/game/podBinder.ts` replacing the legacy 2-quad crossed binder ribbon with a true 3D volumetric multi-strand plasma coupling (still 1 single draw per engine pair, preserving `Quadra Lumber` X = 2 meshes, `Voltspire` 3 arcs = 1 mesh, `<= 0.40 m` rest envelope, and `uv.x = 0` at vertex 0 / `1` at vertex `count - 1` for `floatingStack` morphs). Packs 6 animated 3D layers (`aBind`, `aBindCenter`, `aBindSpan`): tubular core filament (`kind 0`), outer ionization containment sheath (`kind 1`), 1–3 independent 3D helical orbiting lightning tubes (`kind 2`), 1–3 sliding magnetic surge collar rings (`kind 3`), dual-layer rotating coupler corona spheres at both ends (`kind 4`), and slender crossed hairline fork-spark ribbons (`kind 5`). Updated `binderMaterial()` (with `uShift` directional surge/corona flow, `uBankL`/`uBankR` anchor lock, `uBoost` pinch, `uInstability` sputter) and `sharedOpponentBinderMaterial()` in `src/game/podMaterials.ts`. Updated `pods-baseline.json` (`pods-shapes.json` and `podHulls.json` unchanged) and added the `binder 3D:` unit test. Pending post-push checks.
+True 3D volumetric multi-strand energy binder passed typecheck, `binder 3D:` (1), `Voltspire:` (2), `Quadra Lumber` (1) and the 25-pod audit on `8a0a301411887dd720d58b3a1b2ae81d22d855cd`. Code review noted `t * variableSpeed` phase drift when `boost`/`shift` change dynamically and rival binder `midZ` pivot offset during Z-stagger; both will be addressed alongside `uShift` wiring in 6C.
 
 ### NEXT STEP
 
-Run `npx tsc --noEmit -p .`, `ONLY='binder 3D:'`, `ONLY='Voltspire:'`, `ONLY='Quadra Lumber'` and `npm run check:pods` on the verified pushed SHA.
+Start 6C: overhaul visual steering animation (engine lift, crisp Ackermann toe-in, visible differential thrust shift across nozzles/plumes/sparks/lights/binder), add `HoverRig`, switch binder/flame animation to accumulated phases, fix rival binder `midZ` pivot and `gimbalY` sign.
 
 ### LAST CHANGES
 
@@ -105,6 +105,7 @@ Run `npx tsc --noEmit -p .`, `ONLY='binder 3D:'`, `ONLY='Voltspire:'`, `ONLY='Qu
 
 #### COMPLETED STEPS
 
+- 6B (`8a0a301411887dd720d58b3a1b2ae81d22d855cd`): True 3D volumetric 6-layer energy binder verified with `tsc --noEmit`, `binder 3D:` (1), `Voltspire:` (2), `Quadra Lumber` (1) and 25-pod audit.
 - 6A (`718fd194fdee68e76d7989a4f341bad77a35fa45`): 25 bespoke 3D nozzles (12 styles, 6 finishes), corrected `-Z` axial hinge & exact normal rotation, `frontFacing` inner furnace glow, sealed Ultra side skirts and pinch-matched Mach-diamond plumes verified with `tsc`, `nozzle:` (1), `exhaust:` (2) and 25-pod audit.
 - 5A (`a9e054f38cb69d7de2898d71c0bb5164c48bf061`): 14 scoop shapes, 2–6 scoops/bank, 7 trims, 6 hardware styles + brass/gold, pierced slots, single/twin/triple rams and 12 Anakin-style forward-overhanging pods (`+0.56..+1.95 m`) verified with `npm run check` (367 units, 25 pods, 17 tracks, `check:net` HTTP 200), `build:web` (92 files), `build` (`dist/index.html` 27,433,681 bytes), `harness:build` and 3D probe (`buried: 0`, `overlaps: 0`, `badRot: 0`, `badRams: 0`, `badCenter: 0`, `nans: 0`).
 - 4A (`1484bf28a3e45772477934d236ea17f26e573973`): All legacy `sideFlap` paddles and static brackets removed; 25 bespoke radial GEMINI MK-IV scoop arrays + `flapHardware` + twin rams verified with `npm run check` (367 units, 25 pods, 17 tracks, `check:net` HTTP 200), `build:web` (92 files), `build` (`dist/index.html` 27,422,556 bytes), `harness:build` and 3D geometry probe (`buried: 0`, `overlaps: 0`, `badNormals: 0`, `badRams: 0`).
@@ -118,7 +119,7 @@ Run `npx tsc --noEmit -p .`, `ONLY='binder 3D:'`, `ONLY='Voltspire:'`, `ONLY='Qu
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-20T23:12Z | 6B | `THIS` | `tsc`, `ONLY='binder 3D:'`, `ONLY='Voltspire:'`, `ONLY='Quadra Lumber'`, `check:pods` | PENDING | Run after remote SHA verification. |
+| 2026-12-20T23:18Z | 6B | `8a0a301411887dd720d58b3a1b2ae81d22d855cd` | `tsc`, `ONLY='binder 3D:'`, `ONLY='Voltspire:'`, `ONLY='Quadra Lumber'`, `check:pods` | PASS | Typecheck clean; 4 focused binder units passed; all 25 pods passed baseline, hull and budget audit. |
 | 2026-12-20T23:08Z | 6A | `718fd194fdee68e76d7989a4f341bad77a35fa45` | `tsc`, `ONLY='nozzle:'`, `ONLY='exhaust:'`, `check:pods` | PASS | Typecheck clean; 1 nozzle and 2 exhaust units passed; all 25 pods passed baseline, hull and budget audit. |
 | 2026-12-20T23:02Z | 6A | `7ce0ddc00f402e45e8f3aff0b18db825cc9efde7` | `tsc`, `ONLY='nozzle:'`, `ONLY='exhaust:'`, `ONLY='Bruchteile:'`, `check:pods` | PASS | Automated checks passed (1 nozzle, 2 exhaust, 11 Bruchteile, 25/25 pods). Code review found axial hinge sign + `rows=2` skirt gap; fixed in follow-up `6A fix`. |
 | 2026-12-20T22:14Z | 5A | `a9e054f38cb69d7de2898d71c0bb5164c48bf061` | `npm run build:web`, `npm run build`, `npm run harness:build`, `npm run check`, 3D clearance/ram probe | PASS | 92 web files; `dist/index.html` 27433681 bytes; harness built; 367 units, 25 pods (`aldo` 46654/46978, `gasvaro` 98998/100066), 17 tracks (`boonta` 0 deaths, 123 m/s), relay HTTP 200; 3D probe buried 0, overlaps 0, badRot 0, badRams 0, badCenter 0, nans 0. |
@@ -137,7 +138,8 @@ Run `npx tsc --noEmit -p .`, `ONLY='binder 3D:'`, `ONLY='Voltspire:'`, `ONLY='Qu
 
 ## COMMITS
 
-- **`THIS`:** 6B: Rebuild energy binders as true 3D multi-strand volumetric plasma couplings with surge rings and coupler coronae.
+- **`THIS`:** 6B receipt: Verify 3D volumetric energy binders on `8a0a301411887dd720d58b3a1b2ae81d22d855cd`.
+- **`8a0a301411887dd720d58b3a1b2ae81d22d855cd`:** 6B: Rebuild energy binders as true 3D multi-strand volumetric plasma couplings with surge rings and coupler coronae.
 - **`15613d4f4c31976d075e4cbeb05af5d89e26d1e8`:** 6A receipt: Verify bespoke 3D nozzles and 6A fix on `718fd194fdee68e76d7989a4f341bad77a35fa45`.
 - **`718fd194fdee68e76d7989a4f341bad77a35fa45`:** 6A fix: Correct `-Z` nozzle axial hinge sign, exact normal rotation, `frontFacing` inner glow and curved Ultra side skirts.
 - **`7ce0ddc00f402e45e8f3aff0b18db825cc9efde7`:** 6A: Build 25 bespoke 3D convergent nozzle designs, stronger contraction and pinch-matched Mach-diamond plumes.
