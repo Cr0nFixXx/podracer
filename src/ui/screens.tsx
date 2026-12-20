@@ -387,14 +387,14 @@ export function Garage({ profile, update, go }: { profile: Profile; update: Upd;
           </div>
         </div>
         <div className="grid grid-cols-[230px_1fr_320px] gap-4 flex-1 min-h-0">
-          <Panel title="Racer">
+          <Panel title="Racer" className="py-3">
             <div className="grid gap-[2px]">
               {PODS.map(p => (
-                <button key={p.id} onClick={() => setSel(p.id)} aria-pressed={p.id === sel} data-pod={p.id} data-pad-default={p.id === sel ? '' : undefined} className={`min-w-0 text-left px-2 py-[2px] border transition flex items-center gap-2 ${p.id === sel ? 'border-amber-300 bg-amber-400/15' : 'border-stone-800 bg-black/30 hover:border-amber-500/50'}`}>
-                  <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ background: lens.custom[p.id].colors[0], boxShadow: `0 0 8px ${p.colors[2]}` }} />
-                  <span className="font-display font-semibold text-[12px] leading-4 text-amber-100 whitespace-nowrap">{p.name}</span>
-                  <span className="flex-1 text-right text-[9px] leading-4 text-stone-400 whitespace-nowrap overflow-hidden text-ellipsis">{PILOTS.find(x => x.id === p.pilotId)!.name.split(' ')[0]}</span>
-                  {lens.podId === p.id && <span className="text-amber-300 text-[10px] leading-4">●</span>}
+                <button key={p.id} onClick={() => setSel(p.id)} aria-pressed={p.id === sel} data-pod={p.id} data-pad-default={p.id === sel ? '' : undefined} className={`min-w-0 h-[19px] text-left px-2 py-0 border transition flex items-center gap-1.5 ${p.id === sel ? 'border-amber-300 bg-amber-400/15' : 'border-stone-800 bg-black/30 hover:border-amber-500/50'}`}>
+                  <span className="w-2 h-2 rounded-full shrink-0" style={{ background: lens.custom[p.id].colors[0], boxShadow: `0 0 7px ${p.colors[2]}` }} />
+                  <span className="font-display font-semibold text-[11px] leading-[15px] text-amber-100 whitespace-nowrap">{p.name}</span>
+                  <span className="flex-1 text-right text-[9px] leading-[15px] text-stone-400 whitespace-nowrap overflow-hidden text-ellipsis">{PILOTS.find(x => x.id === p.pilotId)!.name.split(' ')[0]}</span>
+                  {lens.podId === p.id && <span className="text-amber-300 text-[9px] leading-[15px]">●</span>}
                 </button>
               ))}
             </div>

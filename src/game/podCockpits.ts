@@ -1120,7 +1120,101 @@ const nautil: Design = k => {
   belly(k,1.11,1.502,-t.hBm-0.019,0.018);
   return { head:p.head, eye:p.eye, anchors:anchors(k,[V(-0.839,0.189,1.23),V(0.839,0.189,1.23)]) };
 };
-const DESIGNS: Record<string, Design> = { aurora, mavik, rattis, elana, gasvaro, brute, bomquad, aldo, teemo, odo, cyclone, halo, manta, volt, kestrel, vanta, codex, vesper, bastion, gpt01, silex, nautil };
+// Varden IV: Oovo IV armored industrial gondola with twin forward winch-outrigger booms,
+// bolted rear roll-bar, pressurized cryo-fuel canisters, swept side winglets and a detachable V-tail pack.
+const varden: Design = k => {
+  const { pb, hi, ultra } = k;
+  const t = shell(k, [
+    [-0.5, 0.56, 0.34, 0.30, 3.8, 0], [-0.36, 0.86, 0.48, 0.48, 3.5, 0], [-0.22, 0.92, 0.42, 0.55, 3.4, 0.46],
+    [-0.02, 0.90, 0.34, 0.56, 3.3, 0.62], [0.14, 0.76, 0.25, 0.52, 3.2, 0.48],
+    [0.27, 0.60, 0.16, 0.44, 3.6, 0], [0.42, 0.38, 0.09, 0.32, 4.0, 0], [0.5, 0.24, 0.05, 0.22, 4.2, 0],
+  ]);
+  const hip = V(0, -0.02, -0.32);
+  seat(k, hip, 0.16);
+  const p = pilot(k, hip, 0.16);
+  levers(k, p.hands, t.floorY);
+  dash(k, V(0, 0.15, 0.58), 1.10, 4, 2);
+  windscreen(k, 'wrap', V(0, 0.19, 0.18), 0.78, 0.31, 0.74);
+
+  // Armored Oovo IV nose bumper, recessed sensor visor & hazard chin strip
+  pb.add('dark', rbox(0.56, 0.20, 0.20, 0.02), M4.t(0, -0.09, 2.04));
+  pb.add('hazard', rbox(0.50, 0.055, 0.09), M4.t(0, -0.17, 2.11));
+  pb.add('glow', rbox(0.36, 0.036, 0.04), M4.t(0, -0.06, 2.14));
+  pb.add('steel', rbox(0.42, 0.06, 0.52, 0.012), M4.trs(0, 0.12, 1.56, 0.12));
+
+  // Heavy tubular roll-bar arch behind the pilot + rear diagonal truss braces
+  pb.add('steel', tube([
+    V(-0.78, 0.24, -0.92), V(-0.62, 0.92, -1.02), V(0, 1.08, -1.08), V(0.62, 0.92, -1.02), V(0.78, 0.24, -0.92),
+  ], 0.058, hi ? 22 : 10, 7));
+  if (hi) {
+    pb.add('dark', rbox(0.44, 0.08, 0.14, 0.012), M4.t(0, 1.08, -1.08));
+    pb.add('glow', rbox(0.24, 0.024, 0.03), M4.t(0, 1.09, -1.15));
+  }
+
+  const nC = hi ? 14 : 7;
+  for (const s of [-1, 1]) {
+    // Diagonal roll-bar stay & shoulder-mounted pressurized cryo-fuel canister
+    pb.add('steel', tube([V(s * 0.56, 0.88, -1.03), V(s * 0.62, 0.36, -1.82)], 0.04, 2, 6));
+    pb.add('copper', cyl(0.14, 0.14, 0.86, nC).rotateX(HALF), M4.t(s * 0.44, 0.48, -1.46));
+    for (const cz of [-1.03, -1.89]) pb.add('dark', sphere(0.14, hi ? 10 : 6, hi ? 6 : 4), M4.t(s * 0.44, 0.48, cz));
+    if (hi) for (const cz of [-1.24, -1.68]) pb.add('steel', torus(0.148, 0.018, 5, 12), M4.t(s * 0.44, 0.48, cz));
+
+    // Twin armored forward winch-outrigger booms flanking the gondola
+    const bx = s * 0.96;
+    pb.add('dark', cyl(0.20, 0.24, 2.75, nC).rotateX(HALF), M4.t(bx, -0.02, -0.10));
+    pb.add('hull', rbox(0.30, 0.28, 1.62, 0.03), M4.t(bx, -0.02, -0.28));
+    pb.add('hull', rbox(0.32, 0.09, 0.92, 0.014), M4.t(bx, 0.08, 0.12), SEC);
+    pb.add('steel', cyl(0.17, 0.21, 0.38, nC).rotateX(HALF), M4.t(bx, 0.02, 1.12));
+    pb.add('hazard', cyl(0.215, 0.215, 0.10, nC).rotateX(HALF), M4.t(bx, -0.01, 0.82));
+    // Structural bridge struts tying the boom into the tub
+    for (const sz of [-1.02, -0.15, 0.78]) pb.add('steel', rbox(0.38, 0.11, 0.20, 0.012), M4.t(s * 0.78, -0.06, sz));
+    // Copper hydraulic return pipe & braided hose along the boom
+    pb.add('copper', tube([
+      V(bx, -0.18, 0.92), V(s * 1.12, -0.16, 0.18), V(s * 1.12, -0.10, -0.96), V(s * 0.72, 0.06, -1.78),
+    ], 0.044, hi ? 18 : 7, 6));
+    pb.add('glow', rbox(0.032, 0.03, 0.78), M4.t(s * 1.12, -0.01, -0.32));
+    // Rear boom exhaust diffuser ring
+    pb.add('steel', torus(0.19, 0.026, 5, hi ? 16 : 8), M4.t(bx, -0.02, -1.48));
+    pb.add('glow', torus(0.13, 0.022, 5, hi ? 14 : 8), M4.t(bx, -0.02, -1.50));
+
+    // Swept armored stabilizer side-winglet
+    const wm = s < 0 ? M4.mirrorX() : M4.t(0, 0, 0);
+    const wing = (pts: [number, number][], d: number) => foil(pts, d, 0.012, 'x').rotateX(HALF);
+    pb.add('hull', wing([[0.96, 0.15], [1.66, -1.18], [1.58, -1.72], [0.92, -1.32]], 0.12), wm);
+    pb.add('hull', wing([[0.96, 0.15], [1.14, 0.05], [1.66, -1.18], [1.54, -1.24]], 0.145), wm, SEC);
+    pb.add('steel', rbox(0.065, 0.30, 0.62, 0.012), M4.trs(s * 1.63, -0.02, -1.44, 0.18, -s * 0.08, 0));
+
+    if (ultra) {
+      // Riveted armor cheek-plate, grab rail and braided flex hose
+      for (let i = 0; i < 6; i++) pb.add('chrome', cyl(0.015, 0.018, 0.028, 6).rotateZ(HALF), M4.t(s * 1.12, 0.08, -0.88 + i * 0.28));
+      pb.add('rubber', tube([V(s * 0.92, 0.12, 1.05), V(s * 0.78, 0.02, 0.62), V(s * 0.76, -0.08, 0.12)], 0.028, 12, 5));
+      pb.add('chrome', torus(0.075, 0.012, 5, 10, Math.PI), M4.trs(s * 0.88, 0.28, -0.52, 0, HALF, 0));
+    }
+  }
+
+  // Detachable rear V-tail stabilizer & auxiliary vernier thruster pack (Bruchteil 'pack', 20 % HP)
+  part(k, 'pack', V(0, 0.66, -1.82), g => {
+    g.add('dark', rbox(1.06, 0.42, 0.62, 0.03), M4.t(0, 0.16, -1.96));
+    for (const s of [-1, 1]) {
+      const rm = M4.trs(s * 0.42, 0, 0, 0, 0, -s * 0.36);
+      g.add('hull', fin([[-2.22, 1.16], [-1.74, 1.18], [-1.12, 0.30], [-1.88, 0.22]], 0.105), rm);
+      g.add('hull', fin([[-2.22, 1.16], [-1.74, 1.18], [-1.62, 0.98], [-2.12, 0.96]], 0.13), rm, SEC);
+      g.add('steel', cyl(0.16, 0.19, 0.24, hi ? 12 : 7).rotateX(HALF), M4.t(s * 0.28, 0.14, -2.26));
+      g.add('glow', torus(0.115, 0.024, 5, hi ? 14 : 8), M4.t(s * 0.28, 0.14, -2.38));
+    }
+    g.add('hull', rbox(1.48, 0.055, 0.38, 0.012), M4.trs(0, 0.86, -1.88, -0.10), SEC);
+    if (hi) for (let i = -3; i <= 3; i++) g.add('steel', rbox(0.035, 0.16, 0.36), M4.t(i * 0.11, 0.38, -1.94));
+    if (ultra) {
+      g.add('chrome', cyl(0.01, 0.022, 0.68, 6), M4.trs(-0.46, 0.68, -2.02, -0.22));
+      g.add('glow', sphere(0.026, 6, 4), M4.t(-0.46, 1.02, -2.10));
+    }
+  });
+
+  belly(k, 0.98, 2.45, -t.hBm - 0.024, -0.05);
+  return { head: p.head, eye: p.eye, anchors: anchors(k, [V(-0.96, 0.19, 1.24), V(0.96, 0.19, 1.24)]) };
+};
+
+const DESIGNS: Record<string, Design> = { aurora, mavik, rattis, elana, gasvaro, brute, bomquad, aldo, teemo, odo, cyclone, halo, manta, volt, kestrel, vanta, codex, vesper, bastion, gpt01, silex, nautil, varden };
 
 function lampGeo(at: THREE.Vector3[], n: THREE.Vector3) {
   const q = new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), n.clone().normalize());

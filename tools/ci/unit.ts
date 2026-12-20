@@ -146,7 +146,7 @@ test('cockpit height: the cockpit envelope stays above the pilot', () => {
 });
 
 // ------------------------------------------------------------------ Session 20 / Phase 3: four new racers
-const ARENA_PODS = ['kestrel', 'vanta', 'codex', 'vesper', 'bastion', 'gpt01', 'silex', 'nautil'];
+const ARENA_PODS = ['kestrel', 'vanta', 'codex', 'vesper', 'bastion', 'gpt01', 'silex', 'nautil', 'varden'];
 const NEW_PODS = ['cyclone', 'halo', 'manta', 'volt', ...ARENA_PODS];
 const podById = (id: string) => { const p = PODS.find(x => x.id === id); if (!p) throw new Error(`pod "${id}" is not in PODS`); return p; };
 test('new racers: each has their own pilot, engine, cockpit and damage model', () => {
@@ -501,7 +501,7 @@ test('kit: Gegner draw every choice 0..11 from a stable seed for every slot', ()
 });
 test('kit: new mixed outfits survive sanitizing and the online seat, without changing stats', () => {
   const factory = defaultProfile().custom;
-  for (const id of ['codex', 'vesper', 'bastion', 'manta', 'gpt01', 'silex', 'nautil']) for (const kit of [
+  for (const id of ['codex', 'vesper', 'bastion', 'manta', 'gpt01', 'silex', 'nautil', 'varden']) for (const kit of [
     { fins: 6, intake: 7, nozzle: 8, canopy: 8, paint: 3 }, { fins: 11, intake: 10, nozzle: 9, canopy: 11, paint: 3 },
   ]) {
     const saved = sanitizeCustom({ ...factory[id], kit, partColor: '#e12a8c' }, factory[id]);
@@ -1096,9 +1096,10 @@ const store = new Map<string, string>();
 const V1 = 'podracer-profile-v1', V2 = 'podracer-profile-v2';
 const saved = (key: string, data: unknown) => { store.clear(); store.set(key, JSON.stringify(data)); };
 
-test('profile: a new pilot starts in the GPT-01 without replacing a returning pilot', () => {
+test('profile: a new pilot starts in the Varden IV without replacing a returning pilot', () => {
   store.clear(); const p = loadProfile();
-  eq(p.podId, 'gpt01'); eq(Object.keys(p.custom).sort(), PODS.map(x => x.id).sort());
+  eq(p.podId, 'varden'); eq(Object.keys(p.custom).sort(), PODS.map(x => x.id).sort());
+  saved(V2, { podId: 'gpt01' }); eq(loadProfile().podId, 'gpt01');
   saved(V2, { podId: 'codex' }); eq(loadProfile().podId, 'codex');
 });
 test('profile: a save of the old v1 key is imported (pod choice, colours and tuning survive)', () => {

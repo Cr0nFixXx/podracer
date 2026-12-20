@@ -379,6 +379,12 @@ LAYOUTS.nautil = () => ({
   binders: MAIN, livery: 1,
 });
 
+LAYOUTS.varden = () => ({
+  engines: pair(spec(7.4, 1.16, 'warden', 7, 24), 2.74, 0, 3.68),
+  cockpit: { hw: 1.08, len: 4.16, y: 1.30, z: -7.65, pilot: 1.06, topY: 1.36, far: 'fin' },
+  binders: MAIN, livery: 3,
+});
+
 /** Layout of a pod. Every pod id needs its own entry – an unknown id is a bug (it used to build the Mandrel Ram silently). */
 export function podLayout(def: PodDef): PodLayout {
   const make = LAYOUTS[def.id];

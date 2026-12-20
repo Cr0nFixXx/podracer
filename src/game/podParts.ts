@@ -88,6 +88,7 @@ const controlPlans: Partial<Record<EngineStyle, BladePlan>> = {
   compressor: [-0.04, -0.152, 1.17, 1.98, -0.18], scythe: [-0.132, -0.21, 0.86, 2.12, -0.23],
   stack: [-0.045, 0.23, 1.33, 2.38, 0.09], cryofan: [0.11, 0.044, 1.21, 1.96, 0.24],
   triad: [-0.113, 0.123, 1.06, 2.5, 0.22], gyre: [-0.17, -0.107, 1.09, 1.87, -0.21],
+  warden: [-0.085, 0.165, 1.19, 2.08, 0.17],
 };
 
 function refitLeaves(eg: EngineGeo, spec: EngineSpec, seg: number) {
