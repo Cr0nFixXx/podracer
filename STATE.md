@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a281b5-87cc-7263-9173-c82f47dece38_gemini`
 
-**Last Successful Commit:** `1484bf28a3e45772477934d236ea17f26e573973`
+**Last Successful Commit:** `a9e054f38cb69d7de2898d71c0bb5164c48bf061`
 
 **Remote:** `origin`
 
@@ -39,8 +39,8 @@ Part of the Skill: arena-wa-state
    - [x] *3A: Run full release checks, both builds, update docs and publish final verified receipt.*
 4. [x] *Part 4: Radial Scoop Flaps (GEMINI MK-IV Reference)*
    - [x] *4A: Discard all old vertical side flaps and static brackets; rebuild individual radial multi-scoop arrays, GPU-hinged multi-material hardware and twin telescoping rams for all 25 racers.*
-5. [ ] *Part 5: Expanded Flap Variety & Anakin-Style Forward Overhang*
-   - [ ] *5A: Greatly expand per-racer flap silhouette, count, trim, hardware and piston variety, and push selected front-mounted scoops forward past the intake rim (Anakin podracer style).*
+5. [x] *Part 5: Expanded Flap Variety & Anakin-Style Forward Overhang*
+   - [x] *5A: Greatly expand per-racer flap silhouette, count, trim, hardware and piston variety, and push selected front-mounted scoops forward past the intake rim (Anakin podracer style).*
 
 ## DETAILS
 
@@ -48,18 +48,13 @@ Part of the Skill: arena-wa-state
 
 **Step:** 5A
 
-**Status:** `PENDING_CHECKS`
+**Status:** `FINAL_REVIEW`
 
-Expanded `src/game/podFlaps.ts` for dramatic per-racer visual variety and Anakin-style forward nose overhang (user explicitly approved deviating from doc design guidelines for visuals):
-- 14 distinct 3D scoop silhouettes (`anakin`, `gemini`, `paddle`, `taper`, `lance`, `fang`, `aegis`, `carapace`, `falcon`, `stealth`, `fork`, `trident`, `scythe`, `louvre`), plus per-mount shape mixing (9 mixed-shape racers), clean 2D mirroring for asymmetric `fang`/`scythe` blades, real pierced `Shape.holes` cooling slots (`perforate: 2 | 3` and `louvre`), outward/inward `tipCurl`, asymmetric `skew`, and upturned side-fence `winglets`.
-- Scoop counts per bank span 2 (`aldo`, `brute`), 3 (`aurora`, `vortex`, `odo`, `rattis`, `vesper`, `silex`), 4 (`codex`, `mavik`, `elana`, `bomquad`, `teemo`, `kestrel`, `manta`, `bastion`, `volt`, `vanta`, `nautil`, `khepra`, `helix`), 5 (`gpt01`, `gasvaro`, `cyclone`) and 6 (`halo`), including opposing split-butterfly clamshells (`bastion`, `vanta`, `kestrel`, `manta`, `teemo`, `rattis`).
-- 7 outer paint trims (`stripe`, `twin`, `tip`, `frame`, `band`, `chevron`, `none`), 6 underside mechanical hardware styles (`anakin`, `ribbed`, `heavy`, `truss`, `sleek`, `organic`), 5th PBR metallic finish (`kind = 4` anodized brass/gold in `flapHardwareMaterial()`), and `single`/`twin`/`triple` hydraulic ram layouts.
-- Anakin-style forward overhang past `mouth.z` on 10 front-scoop racers (`aurora` +1.95 m, `aldo` +1.75 m, `mavik` +1.50 m, `vortex` +1.35 m, `codex` +1.23 m, `gasvaro` +1.12 m, `gpt01` +1.10 m, `bomquad` +1.10 m, `teemo` upper +0.98 m, `kestrel` front +0.96 m, `odo` +0.93 m, plus `helix` nose +0.56 m), with `computeRamOffsets` clamping every piston cowl foot strictly onto the solid cowl and shared `warpCoords` keeping hull, trim, winglets, hardware and ram lugs locked together.
-Updated `pods-baseline.json` and `podHulls.json` (`pods-shapes.json` and `physics.ts` untouched). Pending post-push full checks and builds on the published SHA.
+Expanded radial flap variety (14 shapes, 2–6 scoops/bank, 7 trims, 6 hardware styles + brass/gold, pierced slots, single/twin/triple rams, opposing clamshells, mixed shapes) and Anakin-style forward intake overhang across 12 pods (`+0.56..+1.95 m`, cowl-anchored pistons) passed all three builds (`build:web`, `build`, `harness:build`), full `npm run check` (367 units, 25 pods, 17 tracks, `check:net` HTTP 200) and the 3D geometry/ram probe on `a9e054f38cb69d7de2898d71c0bb5164c48bf061`. This commit updates documentation and state only. [Report](docs/verlauf/2026-12-20-klappen-variation-und-ueberhang.md).
 
 ### NEXT STEP
 
-Run `npm run build:web`, `npm run build`, `npm run harness:build` and `npm run check` on the verified pushed SHA.
+On a real GPU, inspect `aurora`, `vortex`, `gpt01`, `brute`, `halo`, `cyclone`, `khepra` and `bastion` in the hangar (**Triebwerk testen**) and drive a race. No PR or merge without explicit permission.
 
 ### LAST CHANGES
 
@@ -90,6 +85,7 @@ Run `npm run build:web`, `npm run build`, `npm run harness:build` and `npm run c
 
 #### COMPLETED STEPS
 
+- 5A (`a9e054f38cb69d7de2898d71c0bb5164c48bf061`): 14 scoop shapes, 2–6 scoops/bank, 7 trims, 6 hardware styles + brass/gold, pierced slots, single/twin/triple rams and 12 Anakin-style forward-overhanging pods (`+0.56..+1.95 m`) verified with `npm run check` (367 units, 25 pods, 17 tracks, `check:net` HTTP 200), `build:web` (92 files), `build` (`dist/index.html` 27,433,681 bytes), `harness:build` and 3D probe (`buried: 0`, `overlaps: 0`, `badRot: 0`, `badRams: 0`, `badCenter: 0`, `nans: 0`).
 - 4A (`1484bf28a3e45772477934d236ea17f26e573973`): All legacy `sideFlap` paddles and static brackets removed; 25 bespoke radial GEMINI MK-IV scoop arrays + `flapHardware` + twin rams verified with `npm run check` (367 units, 25 pods, 17 tracks, `check:net` HTTP 200), `build:web` (92 files), `build` (`dist/index.html` 27,422,556 bytes), `harness:build` and 3D geometry probe (`buried: 0`, `overlaps: 0`, `badNormals: 0`, `badRams: 0`).
 - 3A (`a56537d56dd91d53a9d0c54d9650e6cafc6952f4`): Full `npm run check` (367 units, 25 pods, 17 tracks, `check:net`), `npm run build:web` (92 files), `npm run build` (`dist/index.html` 27,414,587 bytes), `npm run harness:build` passed.
 - 2A (`a56537d56dd91d53a9d0c54d9650e6cafc6952f4`): `sound:` (5), `alarm:` (4), `tsc --noEmit` and Node Web Audio contract probe (24/44.1/48 kHz, 29,382 nodes, 87,777 param ops) passed.
@@ -101,7 +97,7 @@ Run `npm run build:web`, `npm run build`, `npm run harness:build` and `npm run c
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-20T21:55Z | 5A | `THIS` | `npm run build:web`, `npm run build`, `npm run harness:build`, `npm run check` | PENDING | Run after remote SHA verification. |
+| 2026-12-20T22:14Z | 5A | `a9e054f38cb69d7de2898d71c0bb5164c48bf061` | `npm run build:web`, `npm run build`, `npm run harness:build`, `npm run check`, 3D clearance/ram probe | PASS | 92 web files; `dist/index.html` 27433681 bytes; harness built; 367 units, 25 pods (`aldo` 46654/46978, `gasvaro` 98998/100066), 17 tracks (`boonta` 0 deaths, 123 m/s), relay HTTP 200; 3D probe buried 0, overlaps 0, badRot 0, badRams 0, badCenter 0, nans 0. |
 | 2026-12-20T21:40Z | 4A | `1484bf28a3e45772477934d236ea17f26e573973` | `npm run build:web`, `npm run build`, `npm run harness:build`, `npm run check`, 3D clearance probe | PASS | 92 web files; `dist/index.html` 27422556 bytes; harness built; 367 units, 25 pods (`aldo` 46942/46978, `gasvaro` 98958/100066), 17 tracks (boonta 123 m/s), relay HTTP 200; 3D probe buried 0, overlaps 0, badNormals 0, badRams 0. |
 | 2026-12-20T21:02Z | 3A | `a56537d56dd91d53a9d0c54d9650e6cafc6952f4` | `npm run build:web`, `npm run build`, `npm run harness:build`, `npm run check` | PASS | 92 web files; `dist/index.html` 27414587 bytes; harness built; 367 units, 25 pods, 17 tracks (boonta 123 m/s unchanged), relay HTTP 200 passed. |
 | 2026-12-20T20:57Z | 2A | `a56537d56dd91d53a9d0c54d9650e6cafc6952f4` | `ONLY='sound:'`, `ONLY='alarm:'`, Node Web Audio contract probe (24/44.1/48 kHz) | PASS | 5 sound and 4 alarm units passed; 29382 nodes and 87777 AudioParam ops valid, zero NaN/Nyquist violations, ceilings and DC bounds ok. |
@@ -113,11 +109,12 @@ Run `npm run build:web`, `npm run build`, `npm run harness:build` and `npm run c
 ## PROBLEMS/LIMITS
 
 - No Chromium/GPU or audio playback device in this sandbox; `statsAll()`, browser `soundProbe`, `alarmProbe`, visual inspection and real-device listening remain for the user.
-- `src/game/podHulls.json` updated (8 lines, tighter `elana` chevron flap contour); `tools/ci/pods-shapes.json` and `src/game/physics.ts` remain untouched.
+- `src/game/podHulls.json` updated to enclose the 12 Anakin-style forward-overhanging scoop pods; `tools/ci/pods-shapes.json` and `src/game/physics.ts` remain untouched.
 
 ## COMMITS
 
-- **`THIS`:** 5A: Expand radial flap variety (14 shapes, 2..6 scoops, trims, hardware, holes) and add Anakin-style forward nose overhang.
+- **`THIS`:** 5A receipt: Release documentation, updated pod rules and final verification for `a9e054f38cb69d7de2898d71c0bb5164c48bf061`.
+- **`a9e054f38cb69d7de2898d71c0bb5164c48bf061`:** 5A: Expand radial flap variety (14 shapes, 2..6 scoops, trims, hardware, holes) and add Anakin-style forward nose overhang.
 - **`e56a64d2c0625c20e3d3e6f7dd7ec2061a077993`:** 4A receipt: Release documentation, updated pod rules and final verification for `1484bf28a3e45772477934d236ea17f26e573973`.
 - **`1484bf28a3e45772477934d236ea17f26e573973`:** 4A: Discard all old vertical side flaps and rebuild individual radial GEMINI MK-IV scoop arrays for all 25 racers.
 - **`414336ccc67475831ab247358f3c09f0eec9730c`:** 3A: Release documentation, updated area rules and final verification receipt for `a56537d56dd91d53a9d0c54d9650e6cafc6952f4`.

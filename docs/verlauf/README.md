@@ -7,6 +7,7 @@ Eine Datei je Aufgabe oder Sitzung, neueste zuerst. Jede Datei hält fest, was g
 
 | Datum | Datei | Inhalt |
 |---|---|---|
+| 2026-12-20 | [2026-12-20-klappen-variation-und-ueberhang.md](2026-12-20-klappen-variation-und-ueberhang.md) | 14 Klappenformen, 2–6 Scoops/Bank, 7 Trims, 6 Hardware-Stile, Kühlschlitze, Messing-Finish und Anakin-Überhang bei 12 Racern |
 | 2026-12-20 | [2026-12-20-klappen-neubau.md](2026-12-20-klappen-neubau.md) | Alte vertikale Seitenklappen restlos entfernt; komplette radiale GEMINI-MK-IV-Scoop-Klappen, Mehrmaterial-Hardware und Doppel-Kolben für alle 25 Racer |
 | 2026-12-20 | [2026-12-20-klappen-animation-und-audio.md](2026-12-20-klappen-animation-und-audio.md) | Individuelle Brems-/Luftklappen & Teleskopkolben (25 Racer), konvergente Düsen, Lenk-/Binder-Animation und komplettes Audio-Upgrade |
 | 2026-12-20 | [2026-12-20-codex-02-state.md](2026-12-20-codex-02-state.md) | Archiv des abgeschlossenen Arbeitsstands vor der Klappen-/Animations-/Audio-Runde |
