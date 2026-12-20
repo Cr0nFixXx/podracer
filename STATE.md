@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a27797-6ac0-7995-9948-72b93020951f_Codex-02`
 
-**Last Successful Commit:** `2044278005474ea9de4deb252444295b4f50e2e8`
+**Last Successful Commit:** `146e4ac9d3a3320971651115855fa96344972de5`
 
 **Remote:** `origin`
 
@@ -32,8 +32,8 @@ Part of the Skill: arena-wa-state
 1. [x] *Racers*
    - [x] *1A: Adapt Vortex-09 to the game assembly and hangar.*
    - [x] *1B: Add two independent designs and their factory frames.*
-2. [ ] *Audio*
-   - [ ] *2A: Redesign motion, impact, feedback, ambience and spatial sound.*
+2. [x] *Audio*
+   - [x] *2A: Redesign motion, impact, feedback, ambience and spatial sound.*
 3. [ ] *Release*
    - [ ] *3A: Validate gameplay, profiles, offline and web builds.*
 
@@ -43,18 +43,19 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2A
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-Restored the matching 1A and 1B history from the verified `_Codex` tip (same task, same arena pin). Use a fresh `_Codex-02` branch as requested; leave the existing backup and arena untouched. Replaced common mono audio with stereo drives, material-specific transients, spatial rivals, weather, signals and hangar audition.
+Stereo drives, material-specific transients, spatial rivals, weather, signals and the engine test passed on the published checkpoint. 1A and 1B are the matching history recovered from `_Codex` (same task and arena pin); only the fresh `_Codex-02` branch is the publication target.
 
 ### NEXT STEP
 
-Verify the remote tip and run the sound and alarm checks plus the Chromium probes against that revision.
+3A: Verify game, profile and both builds on a clean published release candidate.
 
 ### LAST CHANGES
 
 #### FILES
 
+- 2A receipt: `STATE.md` only. Verify the 4.2 s preview automation, pause, volume, stereo placement and model selection.
 - 2A: `src/game/{audio,audioKit,soundDesign,driveAudio,ambientAudio,raceCues}.ts` implement the audio graph and signal design. `Game.ts`, `playerView.ts`, `wildlife.ts`, `world.ts` connect race events and listener orientation.
 - 2A: `src/App.tsx`, `src/ui/{screens,EngineTest}.tsx`, `src/ui/useMenuAudio.ts`: menu confirmations and timed engine test. `tools/ci/unit.ts` and `tools/harness/{game,audioProbe}.ts`: regression coverage.
 - 1B: STATE.md only: confirm corrected protection, Khepra S6 and Helix Q-7.
@@ -67,6 +68,7 @@ Verify the remote tip and run the sound and alarm checks plus the Chromium probe
 
 #### COMPLETED STEPS
 
+- 2A (`146e4ac`): 45 audio cases each at 24 and 48 kHz plus two sample-accurate preview tests. Oovo IV race, pause, six cameras, mute, disposal, 25 hangar entries, selection and saved profile verified.
 - 1B (`53720ffaf`): All 358 units passed after Khepra guard correction. Native counts match all 25 models, no overflow at 1280x720, live damage for both new pilots. Original 22 model counts, shapes, hulls and budgets unchanged.
 - 1A (`7580b69db`): 357 units including vault clearance, audit and browser stats for 23 models passed. Vortex 43 draws / 111204 triangles on Ultra. 1280x720 hangar, selection and live damage passed.
 
@@ -74,7 +76,7 @@ Verify the remote tip and run the sound and alarm checks plus the Chromium probe
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-20T02:33Z | 2A | `THIS` | tsc; focused sound and alarm units; harness; instrumented browser | PENDING | Preflight clean: 362 units, all 25 racers and 17 tracks, relay 200, both builds and corrected preview and pause. Repeat on the published SHA. |
+| 2026-12-20T02:36Z | 2A | `146e4ac9d3a3320971651115855fa96344972de5` | tsc; ONLY=sound: and ONLY=alarm: npm run check:unit; npm run harness:build; Chromium soundProbe, alarmProbe, Hangar and Oovo-IV plough | PASS | Eight focused units, 45 cases per rate, stress peaks 0.732 and 0.688, silent mute and second world, 7 alarm levels. Vortex pressure 0.995; pause gain 0, resumed 0.55, closed. No browser errors. |
 | 2026-12-20T02:10Z | 1B | `2044278005474ea9de4deb252444295b4f50e2e8` | verify `_Codex`; npm run check; harness statsAll; select each racer in Hangar | PASS | 358 units, 25 models, 17 tracks, relay; all 25 geometry rows identical. New stock views fit 1280x720 without shrinking. |
 | 2026-12-20T01:52Z | 1B | `53720ffaf2c2831512c73b5008e79680476e0f41` | npx tsc --noEmit -p .; POD audits; npm run check:unit; npm run harness:build; Chromium WebGL2 hangar and statsAll() | PASS | All 358 units passed after Khepra guard correction. Native counts match all 25 models, no overflow at 1280x720, live damage for both new pilots. Original 22 model counts, shapes, hulls and budgets unchanged. |
 | 2026-12-20T01:48Z | 1B | `b34af2f6802d633a713c8ab6f44338fe0e869d88` | tsc; POD audits; npm run check:unit; hangar and statsAll() after unit success | FAIL | Khepra initial damage factor 0.882 was below 0.9 with both shields intact. Rebalance its armour and guards; leave thresholds unchanged. |
@@ -89,7 +91,8 @@ Verify the remote tip and run the sound and alarm checks plus the Chromium probe
 
 ## COMMITS
 
-- **`THIS`:** 2A: Spatial race audio, 25 drive signatures, impact and environmental effects, menu and engine test.
+- **`THIS`:** 2A pass: stereo mix, timed engine test and live race audio verified on the published SHA.
+- **`146e4ac9d3a3320971651115855fa96344972de5`:** 2A: Spatial race audio, 25 drive signatures, impact and environmental effects, menu and engine test.
 - **`2044278005474ea9de4deb252444295b4f50e2e8`:** 1B pass: All 358 units passed after Khepra guard correction. Native counts match all 25 models, no overflow at 1280x720, live damage for both new pilots. Original 22 model counts, shapes, hulls and budgets unchanged.
 - **`53720ffaf2c2831512c73b5008e79680476e0f41`:** 1B fix: Khepra initial damage factor 0.882 was below 0.9 with both shields intact. Rebalance its armour and guards; leave thresholds unchanged.
 - **`b34af2f6802d633a713c8ab6f44338fe0e869d88`:** 1B pending: Construct Khepra S6 with formed shell plates and Helix Q-7 with helical induction conductors, individual pilots, cradles and breakable assemblies.
