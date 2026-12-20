@@ -42,19 +42,28 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 1C
+**Step:** 2A
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
 
-Visual steering animation and energy binder overhaul passed typecheck, 25-pod audit and 18 focused unit checks on `f853b2d1996cd0c2183e741322865698c6f920ca` (`physics.ts` untouched). Part 1 complete.
+Upgraded the full Web Audio stack while preserving all peak ceilings (`0.47` split / `0.91` solo), `boostAlarmLevel`/`boostAlarmVoice` curves, splitscreen seat routing and `testStand` timing. Added 4 decorrelated noise buffers (`white`, `pink`, `brown`, `crackle`), `saturator`, `nyq`/`safePan`, shared `PeriodicWave` timbres, stereo pan-swept `ping`/`burst`, and a 3-tap diffused tunnel/canyon return in `audioKit.ts`. Upgraded `driveAudio.ts` (saturated combustion + sub-harmonic growl, audible compressor whine, stereo steering/airbrake flap buffet, crackling energy binder bed, repulsor hover hum, 3-band turbulent jet afterburner, steam/weld effects), `raceCues.ts` (harmonic signals with strictly mono countdown, multi-mode metallic/sub/scrape/debris impacts, shockwave explosions, rolling thunder, high-voltage field zaps, true pan-sweeping Doppler fly-bys/rolls, nozzle-iris ignition/wastegate/misfire/brake/repair/zero-G valves), `ambientAudio.ts` (hull wind, surface resonance, two-band slide, 3-layer rain, dual-formant howling wind, bubbling vents, sub-thump rotors, richer wildlife), `audio.ts` (dual-partial boost alarm) and `useMenuAudio.ts` (tactile cockpit switch clicks). Pending post-push checks.
 
 ### NEXT STEP
 
-Start 2A: upgrade all sound effects across `audioKit.ts`, `soundDesign.ts`, `driveAudio.ts`, `ambientAudio.ts`, `raceCues.ts`, `audio.ts` and `useMenuAudio.ts`.
+Run `npx tsc --noEmit -p .`, `ONLY='sound:'`, `ONLY='alarm:'` and the 24/44.1/48 kHz Node audio-graph contract probe on the verified pushed SHA.
 
 ### LAST CHANGES
 
 #### FILES
+
+- **`src/game/audioKit.ts`** (2A): Add pink/brown/crackle noise buffers, `saturator`, `nyq`, `safePan`, pan-sweeping `ping`/`burst`, harmonic waves and 3-tap diffused echo return.
+- **`src/game/soundDesign.ts`** (2A): Add per-surface `toneHz`, `toneGain` and `kind` timbre metadata to `groundVoice`.
+- **`src/game/driveAudio.ts`** (2A): Add saturated sub-harmonic growl, stronger compressor whine, stereo flap/airbrake buffet, crackling energy binder bed, repulsor hum and 3-band turbulent afterburner.
+- **`src/game/ambientAudio.ts`** (2A): Upgrade wind/wash/slide, rival Doppler traffic, 3-layer rain, dual-formant wind, vents, rotors, crawlers and wildlife.
+- **`src/game/raceCues.ts`** (2A): Upgrade signals, layered impacts, explosions, thunder, field zaps, pan-sweeping fly-bys/rolls and all 6 valve transitions.
+- **`src/game/audio.ts`** (2A): Enrich `makeBoostAlarm` with a soft secondary fifth harmonic while keeping rate/pitch/gain formulas intact.
+- **`src/ui/useMenuAudio.ts`** (2A): Upgrade menu clicks with crisp switch transients and harmonic confirms for standard, back and racer-select buttons.
+- **`tools/ci/unit.ts`** (2A): Extend `sound:` `groundVoice` test for noise `kind` and `toneGain` bounds.
 
 - **`src/game/rotor.ts`** (1C): Add `SteerRig` second-order visual steering solver.
 - **`src/game/pilotMotion.ts`** (1C): Sharper differential lever throw, apex look, torso lean and boost/brake G-pitch.
@@ -92,6 +101,7 @@ Start 2A: upgrade all sound effects across `audioKit.ts`, `soundDesign.ts`, `dri
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-20T20:55Z | 2A | `THIS` | `tsc`, `ONLY='sound:'`, `ONLY='alarm:'`, Node audio-graph probe (24/44.1/48 kHz) | PENDING | Run after remote SHA verification. |
 | 2026-12-20T20:51Z | 1C | `f853b2d1996cd0c2183e741322865698c6f920ca` | `tsc`, `check:pods`, `steering anim:`, `Voltspire:`, `Quadra Lumber`, `control cables:`, `structure:`, `exhaust:`, `steering:`, `nozzle:` | PASS | Typecheck clean; all 25 pods passed audit; 18 focused unit checks passed. |
 | 2026-12-20T20:44Z | 1B | `4ab7f8d16cb33d6745c31e57bbcb2bcad9f47e5d` | `tsc`, `check:pods`, `servos:`, `heat:`, `Treffermarken:`, `Bruchteile:`, `overheads`, `tunnel ceiling` | PASS | Typecheck clean; all 25 pods passed audit; 23 focused unit checks passed. |
 | 2026-12-20T20:34Z | 1A | `e519b33d9aaa0d69b0b1d0ca09f18431db4600dd` | `npx tsc --noEmit -p .`, `ONLY='nozzle:'`, `ONLY='rotors:'`, `npm run check:pods` | PASS | Typecheck clean; 3 focused units passed; all 25 pods passed baseline, hull and budget audit. |
@@ -104,7 +114,8 @@ Start 2A: upgrade all sound effects across `audioKit.ts`, `soundDesign.ts`, `dri
 
 ## COMMITS
 
-- **`THIS`:** 1C receipt: Verify visual steering animation and energy binder on `f853b2d1996cd0c2183e741322865698c6f920ca`.
+- **`THIS`:** 2A: Upgrade all race, drive, ambient, valve, cue and menu sound effects.
+- **`b28d6c3cb7af5e43a0ddae781797e01cc98b748f`:** 1C receipt: Verify visual steering animation and energy binder on `f853b2d1996cd0c2183e741322865698c6f920ca`.
 - **`f853b2d1996cd0c2183e741322865698c6f920ca`:** 1C: Overhaul visual steering animation (no physics change) and energy binder plasma shaders.
 - **`a4df6c684a9d2d2383dd9a4f5b38abecedd5eac4`:** 1B receipt: Verify sculpted flaps, rams, hulls and tunnel clearance on `4ab7f8d16cb33d6745c31e57bbcb2bcad9f47e5d`.
 - **`4ab7f8d16cb33d6745c31e57bbcb2bcad9f47e5d`:** 1B: Rebuild sculpted flaps and telescoping hydraulic rams for all 25 racers with steer/brake/boost response.

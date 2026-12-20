@@ -3034,7 +3034,10 @@ test('sound: spray, ice, sand, station plates, snow and lava have different hove
   const textures = new Set(['water', 'ice', 'sand', 'deck', 'snow', 'lavalake'].map(id => JSON.stringify(groundVoice(id))));
   eq(textures.size, 6);
   for (const s of SURFACES) {
-    const g = groundVoice(s.id); ok(g.hz > 50 && g.hz < 8000 && g.gain > 0 && g.gain < 0.5, s.id);
+    const g = groundVoice(s.id);
+    ok(g.hz > 50 && g.hz < 8000 && g.gain > 0 && g.gain < 0.5, s.id);
+    ok(['white', 'pink', 'brown', 'crackle'].includes(g.kind), `${s.id}: invalid noise kind`);
+    ok(g.toneGain >= 0 && g.toneGain < 0.1, `${s.id}: toneGain out of range`);
   }
 });
 

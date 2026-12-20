@@ -85,11 +85,16 @@ export function shotLevel(energy: number, distance = 0) {
 }
 
 const WASH = {
-  metal: { hz: 730, gain: 0.065, q: 2.6 }, rock: { hz: 392, gain: 0.079, q: 0.8 },
-  sand: { hz: 1250, gain: 0.091, q: 0.48 }, powder: { hz: 685, gain: 0.084, q: 0.32 },
-  ice: { hz: 2840, gain: 0.059, q: 3.3 }, water: { hz: 1870, gain: 0.157, q: 0.52 },
-  mud: { hz: 540, gain: 0.14, q: 0.83 }, lava: { hz: 180, gain: 0.24, q: 0.43 },
-  methane: { hz: 2230, gain: 0.126, q: 1.28 }, crystal: { hz: 1880, gain: 0.082, q: 5 },
+  metal:   { hz: 730,  gain: 0.072, q: 2.6, toneHz: 185,  toneGain: 0.016, kind: 'pink' as const },
+  rock:    { hz: 392,  gain: 0.086, q: 0.8, toneHz: 112,  toneGain: 0.008, kind: 'pink' as const },
+  sand:    { hz: 1250, gain: 0.098, q: 0.48, toneHz: 0,   toneGain: 0,     kind: 'white' as const },
+  powder:  { hz: 685,  gain: 0.092, q: 0.36, toneHz: 0,   toneGain: 0,     kind: 'pink' as const },
+  ice:     { hz: 2840, gain: 0.068, q: 3.1, toneHz: 1380, toneGain: 0.010, kind: 'white' as const },
+  water:   { hz: 1870, gain: 0.168, q: 0.52, toneHz: 0,   toneGain: 0,     kind: 'pink' as const },
+  mud:     { hz: 540,  gain: 0.148, q: 0.83, toneHz: 138, toneGain: 0.011, kind: 'brown' as const },
+  lava:    { hz: 180,  gain: 0.255, q: 0.43, toneHz: 68,  toneGain: 0.022, kind: 'brown' as const },
+  methane: { hz: 2230, gain: 0.136, q: 1.28, toneHz: 610, toneGain: 0.009, kind: 'crackle' as const },
+  crystal: { hz: 1880, gain: 0.090, q: 4.4, toneHz: 1920, toneGain: 0.014, kind: 'white' as const },
 };
 export function groundVoice(id: string) {
   switch (id) {

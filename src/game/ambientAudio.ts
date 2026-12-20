@@ -1,4 +1,4 @@
-import { AudioKit, glide, harmonics, ping, stereo } from './audioKit';
+import { AudioKit, glide, harmonics, nyq, ping, safePan, stereo } from './audioKit';
 import { doppler, exhaustNote, groundVoice, unit, type DriveVoice } from './soundDesign';
 
 export interface WorldAudioState {
@@ -9,97 +9,157 @@ export interface WorldAudioState {
 }
 
 export function makeWash(kit: AudioKit, out: AudioNode) {
-  const air = [-1, 1].map(side => kit.wash(out, 700, 0.53, side * 0.81));
-  const spray = kit.wash(out, 800, 0.6), slide = kit.wash(out, 1650, 2.1);
+  const { ctx } = kit;
+  // Wide stereo pink speed-wind + deep brown aerodynamic hull-pressure rumble.
+  const air = [-1, 1].map(side => kit.wash(out, 680, 0.50, side * 0.82, 'pink'));
+  const hullWind = kit.wash(out, 115, 0.55, 0, 'brown', 'lowpass');
+  // Dual-layer ground-effect hover wash (broadband surface spray + subtle resonant ground tone).
+  const spray = kit.wash(out, 800, 0.58, 0, 'pink');
+  const sprayHi = kit.wash(out, 2400, 0.72, 0, 'white');
+  const surfTone = kit.motor(out, 'sine', 180);
+  // Two-band lateral drift/slide (gritty low-mid roar + resonant tire/repulsor shear).
+  const slide = kit.wash(out, 1520, 1.9, 0, 'pink');
+  const slideHi = kit.wash(out, 3100, 2.4, 0, 'white');
+
   return (t: number, speed: number, surface: string, grounded: boolean, drift: number, zeroG: boolean) => {
     const k = unit(speed / 161), ground = groundVoice(surface);
     for (const [i, layer] of air.entries()) {
       const breath = Math.sin(t * 2.9 + 3 * i);
-      glide(layer.hz, 323 + k * (1143 + 124 * breath), t, 0.15);
-      glide(layer.level, k * (zeroG ? 0.031 : 0.128 + 0.015 * breath), t, 0.12);
+      glide(layer.hz, nyq(ctx, 290 + k * (1180 + 140 * breath)), t, 0.14);
+      glide(layer.level, k * (zeroG ? 0.028 : 0.132 + 0.018 * breath), t, 0.11);
     }
+    glide(hullWind.hz, nyq(ctx, 78 + k * 96), t, 0.15);
+    glide(hullWind.level, k * k * (zeroG ? 0.022 : 0.125), t, 0.14);
+
     const on = grounded && !zeroG ? k : 0;
-    glide(spray.level, on * ground.gain * (0.81 + 0.19 * Math.sin(t * 7.14)), t);
-    glide(spray.hz, ground.hz * (0.58 + k), t); glide(spray.q, ground.q, t);
-    glide(slide.hz, 510 + ground.hz * 0.82 + 901 * k, t);
-    glide(slide.level, on * drift * 0.242, t, 0.039);
+    const flutter = 0.82 + 0.18 * Math.sin(t * 7.4);
+    glide(spray.level, on * ground.gain * flutter, t);
+    glide(spray.hz, nyq(ctx, ground.hz * (0.56 + k)), t);
+    glide(spray.q, ground.q, t);
+    const bright = ground.kind === 'white' || ground.kind === 'crackle' ? 0.42 : ground.kind === 'pink' ? 0.22 : 0.06;
+    glide(sprayHi.level, on * ground.gain * bright * flutter, t);
+    glide(sprayHi.hz, nyq(ctx, Math.max(1200, ground.hz * 1.45) * (0.7 + 0.6 * k)), t);
+    glide(surfTone.hz, nyq(ctx, (ground.toneHz || 160) * (0.85 + 0.35 * k)), t, 0.12);
+    glide(surfTone.level, on * (ground.toneGain || 0) * (0.85 + 0.15 * Math.sin(t * 5.2)), t, 0.1);
+
+    glide(slide.hz, nyq(ctx, 480 + ground.hz * 0.78 + 880 * k), t);
+    glide(slide.level, on * drift * 0.22, t, 0.036);
+    glide(slideHi.hz, nyq(ctx, 1950 + ground.hz * 0.6 + 1350 * k), t);
+    glide(slideHi.level, on * drift * (0.048 + 0.055 * bright), t, 0.036);
   };
 }
 
 export function makeTraffic(kit: AudioKit, out: AudioNode) {
-  const panner = stereo(kit.ctx, out);
-  const core = kit.motor(panner, harmonics(kit.ctx, 1, 0.61, 0.29, 0.23, 0.12, 0, 0.061));
-  const shaft = kit.motor(panner, 'triangle');
-  const roar = kit.wash(panner, 720, 0.66);
-  const field = kit.wash(out, 147, 0.74);
+  const { ctx } = kit;
+  const panner = stereo(ctx, out);
+  const core = kit.motor(panner, harmonics(ctx, 1, 0.64, 0.32, 0.24, 0.14, 0.04, 0.07));
+  const sub = kit.motor(panner, 'sine', 40);
+  const shaft = kit.motor(panner, harmonics(ctx, 1, 0.32, 0.1));
+  const roar = kit.wash(panner, 680, 0.58, 0, 'pink');
+  const hiss = kit.wash(panner, 2100, 0.85, 0, 'white');
+  const field = [-1, 1].map(side => kit.wash(out, 145, 0.68, side * 0.48, 'brown'));
+
   return (t: number, distance: number, speed: number, closing: number, pack: number, pan: number, voice: DriveVoice) => {
-    const near = unit(1 - distance / 170) ** 1.58, shift = doppler(closing);
-    const f = exhaustNote(voice, speed, unit(speed / 84), 0) * shift;
-    glide(panner.pan, pan, t, 0.054);
-    glide(core.hz, f, t); glide(core.level, near * (0.114 + voice.pulse * 0.038), t);
-    glide(shaft.hz, f * (1.5 + voice.field * 2.55), t);
-    glide(shaft.level, near * (0.026 + voice.field * 0.019), t);
-    glide(roar.hz, (520 + 6.9 * speed) * shift, t);
-    glide(roar.level, near ** 2 * (0.159 + voice.whistle * 0.096), t);
-    glide(field.level, unit((pack - 1) / 5) * 0.244, t, 0.21);
+    const near = unit(1 - distance / 175) ** 1.55, shift = doppler(closing);
+    const f = nyq(ctx, exhaustNote(voice, speed, unit(speed / 84), 0) * shift, 24);
+    glide(panner.pan, safePan(pan), t, 0.048);
+    glide(core.hz, f, t); glide(core.level, near * (0.118 + voice.pulse * 0.044), t);
+    glide(sub.hz, nyq(ctx, f * 0.5, 24), t); glide(sub.level, near * near * (0.052 + voice.pulse * 0.028), t);
+    glide(shaft.hz, nyq(ctx, f * (1.5 + voice.field * 2.55)), t);
+    glide(shaft.level, near * (0.028 + voice.field * 0.022), t);
+    glide(roar.hz, nyq(ctx, (480 + 7.2 * speed) * shift), t);
+    glide(roar.level, near * near * (0.175 + voice.whistle * 0.095), t);
+    glide(hiss.hz, nyq(ctx, (1650 + 11 * speed) * shift), t);
+    glide(hiss.level, near * near * (0.042 + voice.whistle * 0.055), t);
+    const packAmt = unit((pack - 1) / 5);
+    for (const [i, layer] of field.entries()) {
+      glide(layer.hz, nyq(ctx, 118 + i * 26 + packAmt * 38), t, 0.24);
+      glide(layer.level, packAmt * 0.165, t, 0.21);
+    }
   };
 }
 
 /** Only the first listener owns weather, site machinery and wildlife. */
 export function makeWorld(kit: AudioKit, out: AudioNode) {
-  const ctx = kit.ctx;
-  const rain = [-1, 1].map(side => kit.wash(out, 4180, 0.8, side * 0.89));
-  const wind = kit.wash(out, 375, 2.7), gust = kit.wash(out, 167, 0.5);
+  const { ctx } = kit;
+  // 3-layer rain (stereo pink patter + airy white drizzle + warm brown storm body).
+  const rain = [-1, 1].map(side => kit.wash(out, 2850, 0.65, side * 0.88, 'pink'));
+  const drizzle = [-1, 1].map(side => kit.wash(out, 5400, 0.72, side * 0.78, 'white'));
+  const rainLow = kit.wash(out, 310, 0.6, 0, 'brown', 'lowpass');
+  // 3-layer howling canyon wind (brown rumble + dual drifting resonant whistle formants).
+  const windA = kit.wash(out, 360, 2.9, -0.35, 'pink');
+  const windB = kit.wash(out, 510, 3.4, 0.35, 'pink');
+  const gust = kit.wash(out, 155, 0.52, 0, 'brown');
+
   const ventPan = stereo(ctx, out), rotorPan = stereo(ctx, out), crawlerPan = stereo(ctx, out);
-  const vent = kit.wash(ventPan, 428, 0.64), jet = kit.wash(ventPan, 1570, 1.35);
-  const rotor = kit.wash(rotorPan, 260, 1.72), hum = kit.motor(rotorPan, 'triangle', 92);
-  const crawler = kit.motor(crawlerPan, harmonics(ctx, 1, 0.67, 0.19, 0.37, 0.11));
-  const tread = kit.wash(crawlerPan, 417, 1.7);
+  const vent = kit.wash(ventPan, 410, 0.62, 0, 'pink');
+  const ventLow = kit.wash(ventPan, 110, 0.7, 0, 'brown', 'lowpass');
+  const jet = kit.wash(ventPan, 1750, 1.25, 0, 'crackle');
+  const rotor = kit.wash(rotorPan, 240, 1.55, 0, 'pink');
+  const rotorLow = kit.wash(rotorPan, 78, 0.75, 0, 'brown', 'lowpass');
+  const hum = kit.motor(rotorPan, harmonics(ctx, 1, 0.35, 0.12), 92);
+  const crawler = kit.motor(crawlerPan, harmonics(ctx, 1, 0.67, 0.22, 0.39, 0.14), 37);
+  const tread = kit.wash(crawlerPan, 440, 1.55, 0, 'crackle');
   let phase = 0, birdAt = 1.5, herdAt = 3.7;
+
   return (t: number, dt: number, world: WorldAudioState | undefined, wet: number, howl: number, enc: number) => {
     const level = wet * (1 - enc * 0.67);
     for (const [i, layer] of rain.entries()) {
-      glide(layer.hz, 3280 + 1470 * wet + i * 390, t, 0.36);
-      glide(layer.level, level * (0.096 + 0.014 * Math.sin(2.6 * t + i * 4)), t, 0.25);
+      const sway = 0.014 * Math.sin(2.4 * t + i * 4);
+      glide(layer.hz, nyq(ctx, 2450 + 1350 * wet + i * 340), t, 0.32);
+      glide(layer.level, level * (0.088 + sway), t, 0.24);
+      glide(drizzle[i].hz, nyq(ctx, 4800 + 1850 * wet + i * 520), t, 0.32);
+      glide(drizzle[i].level, level * (0.044 + sway * 0.5), t, 0.24);
     }
-    glide(wind.hz, 204 + 297 * howl + Math.sin(t * 0.61) * 54, t, 0.22);
-    glide(wind.level, howl * 0.101, t, 0.34);
-    glide(gust.level, howl * (0.101 + Math.sin(t * 1.3) * 0.037), t, 0.36);
+    glide(rainLow.level, level * level * 0.11, t, 0.3);
+
+    glide(windA.hz, nyq(ctx, 198 + 295 * howl + Math.sin(t * 0.58) * 58), t, 0.22);
+    glide(windA.level, howl * 0.072, t, 0.3);
+    glide(windB.hz, nyq(ctx, 312 + 410 * howl + Math.cos(t * 0.43 + 1.2) * 76), t, 0.26);
+    glide(windB.level, howl * howl * 0.052, t, 0.34);
+    glide(gust.level, howl * (0.125 + Math.sin(t * 1.25) * 0.042), t, 0.34);
+
     const lava = world?.themeId === 'lava', steam = world?.geyser ?? 0;
-    glide(ventPan.pan, world?.ventPan ?? 0, t);
-    glide(vent.level, steam * (lava ? 0.348 : 0.281), t);
-    glide(vent.hz, (lava ? 179 : 463) + 243 * steam, t);
-    glide(jet.level, steam * (lava ? 0.067 : 0.121), t);
-    glide(jet.hz, (lava ? 774 : 1433) + steam * 1008, t);
+    const bubble = lava ? 0.8 + 0.2 * Math.sin(t * 9.5) : 1;
+    glide(ventPan.pan, safePan(world?.ventPan ?? 0), t);
+    glide(vent.level, steam * (lava ? 0.29 : 0.26) * bubble, t);
+    glide(vent.hz, nyq(ctx, (lava ? 195 : 460) + 250 * steam), t);
+    glide(ventLow.level, steam * (lava ? 0.28 : 0.14) * bubble, t);
+    glide(jet.level, steam * (lava ? 0.078 : 0.115), t);
+    glide(jet.hz, nyq(ctx, (lava ? 920 : 1680) + steam * 1120), t);
 
     const rate = Math.max(0.4, world?.rotorHz ?? 2), rotorW = world?.rotor ?? 0;
     phase = (phase + dt * rate) % 1;
     const sweep = (0.5 + 0.5 * Math.cos(phase * 2 * Math.PI)) ** 3;
-    glide(rotorPan.pan, world?.rotorPan ?? 0, t);
-    glide(rotor.level, rotorW * (0.064 + 0.31 * sweep), t, 0.022);
-    glide(rotor.hz, 152 + 566 * sweep, t, 0.026);
-    glide(hum.hz, 51 + 11 * rate, t); glide(hum.level, rotorW * 0.055, t);
+    glide(rotorPan.pan, safePan(world?.rotorPan ?? 0), t);
+    glide(rotor.level, rotorW * (0.068 + 0.30 * sweep), t, 0.022);
+    glide(rotor.hz, nyq(ctx, 145 + 580 * sweep), t, 0.026);
+    glide(rotorLow.level, rotorW * (0.05 + 0.22 * sweep), t, 0.022);
+    glide(hum.hz, nyq(ctx, 51 + 11 * rate, 24), t); glide(hum.level, rotorW * 0.058, t);
+
     const treadW = world?.crawler ?? 0;
-    glide(crawlerPan.pan, world?.crawlerPan ?? 0, t);
-    glide(crawler.hz, 37 + 2 * Math.sin(t * 1.8), t);
-    glide(crawler.level, treadW * 0.094, t, 0.14);
-    glide(tread.level, treadW * (0.109 + 0.086 * Math.sin(28 * t)), t, 0.017);
+    glide(crawlerPan.pan, safePan(world?.crawlerPan ?? 0), t);
+    glide(crawler.hz, nyq(ctx, 37 + 2 * Math.sin(t * 1.8), 22), t);
+    glide(crawler.level, treadW * 0.102, t, 0.14);
+    glide(tread.level, treadW * (0.092 + 0.082 * Math.sin(28 * t)), t, 0.017);
 
     if (!world) return;
     if (world.bird > 0.18 && t >= birdAt) {
       const tropical = world.themeId === 'jungle', glass = world.themeId === 'crystal';
       const f = (tropical ? 2120 : glass ? 2650 : world.themeId === 'aquilaris' ? 1360 : 1720) * (0.92 + 0.18 * kit.random());
-      const a = world.bird * 0.064, pan = world.birdPan ?? 0;
-      ping(ctx, out, t, f, f * (tropical ? 1.35 : 0.67), 0.44, a, pan, 0.061);
-      ping(ctx, out, t + 0.024, f * 1.99, f * 1.4, 0.37, a * 0.23, pan, 0.07);
-      ping(ctx, out, t + (tropical ? 0.17 : 0.34), f * 1.14, f * 0.87, 0.39, a * 0.65, pan, 0.04);
+      const a = world.bird * 0.062, pan = world.birdPan ?? 0;
+      const pEnd = pan + (kit.random() - 0.5) * 0.22;
+      ping(ctx, out, t, f, f * (tropical ? 1.38 : 0.68), 0.42, a, pan, 0.052, 'sine', pEnd);
+      ping(ctx, out, t + 0.022, f * 2.0, f * (tropical ? 2.6 : 1.36), 0.34, a * 0.22, pan, 0.06, 'sine', pEnd);
+      ping(ctx, out, t + (tropical ? 0.16 : 0.33), f * 1.15, f * (tropical ? 1.48 : 0.85), 0.38, a * 0.64, pan, 0.038, glass ? kit.bell : 'sine', pEnd);
+      if (tropical) ping(ctx, out, t + 0.32, f * 1.32, f * 1.04, 0.28, a * 0.42, pEnd, 0.03, 'sine');
       birdAt = t + 3.2 + kit.random() * 5.5;
     }
     if (world.herd > 0.22 && t >= herdAt) {
-      const f = 78 + 29 * kit.random(), a = world.herd * 0.115, pan = world.herdPan ?? 0;
-      ping(ctx, out, t, f * 1.08, f * 0.64, 1.55, a, pan, 0.26, 'triangle');
-      ping(ctx, out, t + 0.09, f * 1.98, f * 1.44, 1.36, a * 0.63, pan, 0.22);
-      kit.burst(out, t + 0.12, f * 3.6, f * 1.8, 1.2, a * 2, pan, 0.18, 2.5);
+      const f = 76 + 29 * kit.random(), a = world.herd * 0.112, pan = world.herdPan ?? 0;
+      ping(ctx, out, t, f * 1.08, f * 0.62, 1.65, a, pan, 0.28, kit.brass);
+      ping(ctx, out, t + 0.08, f * 2.0, f * 1.42, 1.42, a * 0.48, pan, 0.24, 'sine');
+      kit.burst(out, t + 0.12, f * 3.4, f * 1.7, 1.28, a * 1.75, pan, 0.2, 2.2, 'pink');
       herdAt = t + 6.5 + kit.random() * 8;
     }
   };
