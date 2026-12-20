@@ -7,12 +7,13 @@ import { binderTint, type PilotHead, type PodDef } from './data';
 import { M4, PartBuilder, cyl, heatAlong, lathe, prof, rbox, tube, torus, type MatKey } from './podKit';
 import { engineExtent, engineGeo, type BreakPart, type EngineGeo } from './podParts';
 import { assembleBankFlaps } from './podFlaps';
+import { buildBinder3D } from './podBinder';
 import { engineKit, NO_KIT, type KitSpec } from './podKitParts';
 import { cockpitGeo, type PilotRig, type CockpitDetail } from './podCockpits';
 import { podLayout, type Extras, type PodLayout } from './podLayouts';
 import { damageModel, type DamageModel } from './podDamage';
 
-const BINDER_PTS = 26;
+
 
 /** Tessellation of a pod build (graphics setting "Geometrie" 1..3): the player pod 20 / 28 / 40 segments; Gegner 14, on Ultra 28
  *  (Session 20: close Gegner get the full detail on Ultra – the target there is a gaming PC, see docs/adr/0002). */
@@ -210,32 +211,7 @@ export function bakeSolidColor(g: THREE.BufferGeometry, col: THREE.Color) {
   return g;
 }
 
-function makeBinderGeo(a: THREE.Vector3, b: THREE.Vector3, vertCol?: THREE.Color) {
-  const pos = new Float32Array(BINDER_PTS * 4 * 3), uv = new Float32Array(BINDER_PTS * 4 * 2);
-  const plane = new Float32Array(BINDER_PTS * 4); // 0 = vertical ribbon, 1 = horizontal ribbon (distinct 3D plasma arcs)
-  const idx: number[] = []; const w = 0.4; const tmp = new THREE.Vector3(); // keep exact 0.4 m width for Voltspire clearance
-  for (let i = 0; i < BINDER_PTS; i++) {
-    const f = i / (BINDER_PTS - 1); tmp.copy(a).lerp(b, f);
-    for (let k = 0; k < 4; k++) {
-      uv[(i * 4 + k) * 2] = f; uv[(i * 4 + k) * 2 + 1] = k % 2 === 0 ? 1 : 0;
-      plane[i * 4 + k] = k >= 2 ? 1 : 0;
-    }
-    const o = i * 12;
-    pos[o] = tmp.x; pos[o + 1] = tmp.y + w; pos[o + 2] = tmp.z;
-    pos[o + 3] = tmp.x; pos[o + 4] = tmp.y - w; pos[o + 5] = tmp.z;
-    pos[o + 6] = tmp.x; pos[o + 7] = tmp.y; pos[o + 8] = tmp.z + w;
-    pos[o + 9] = tmp.x; pos[o + 10] = tmp.y; pos[o + 11] = tmp.z - w;
-    if (i < BINDER_PTS - 1) for (const off of [0, 2]) { const p = i * 4 + off, q = p + 4; idx.push(p, p + 1, q, p + 1, q + 1, q); }
-  }
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-  geo.setAttribute('aPlane', new THREE.BufferAttribute(plane, 1));
-  geo.setIndex(idx);
-  if (vertCol) bakeSolidColor(geo, vertCol);
-  geo.computeBoundingSphere(); geo.boundingSphere!.radius += 1.4;
-  return geo;
-}
+
 
 const oppFarCache = new Map<string, { hull: THREE.BufferGeometry; dark: THREE.BufferGeometry; glow: THREE.BufferGeometry }>();
 function buildOpponentFarGeo(def: PodDef, L: PodLayout) {
@@ -611,8 +587,9 @@ export function assembleHero(def: PodDef, seg: number, head: PilotHead, kit: Kit
   const binders: THREE.BufferGeometry[] = []; const arcAt = new Map<number, { binder: number; start: number; count: number; x: number; y: number; z: number }>();
   for (const group of binderGroups(L)) { // one mesh per engine pair (two for the X of the Quadra Lumber, one for the three arcs of the Voltspire)
     let at = 0;
+    const leanBinder = seg < 40 && def.id === 'aldo';
     const g = mergeBinders(group.map(link => {
-      const e = binderEnds(L, seg, link), geo = makeBinderGeo(new THREE.Vector3(e.ax, e.ay, e.az), new THREE.Vector3(e.bx, e.by, e.bz)), n = geo.index!.count;
+      const e = binderEnds(L, seg, link), geo = buildBinder3D(new THREE.Vector3(e.ax, e.ay, e.az), new THREE.Vector3(e.bx, e.by, e.bz), { seg, compact: leanBinder }), n = geo.index!.count;
       arcAt.set(L.binders.indexOf(link), { binder: binders.length, start: at, count: n, x: (e.ax + e.bx) / 2, y: (e.ay + e.by) / 2, z: (e.az + e.bz) / 2 }); at += n;
       return geo;
     }));
@@ -771,7 +748,7 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
       const pb = new THREE.Vector3(e.bx, dyh, e.bz);
       spanX = Math.max(1.5, Math.abs(pb.x - pa.x));
       baseY = (e.A.y + e.ea.binder.y + e.B.y + e.eb.binder.y) * 0.5;
-      const geo = makeBinderGeo(pa, pb, linkCol), n = geo.index!.count;
+      const geo = buildBinder3D(pa, pb, { seg, vertCol: linkCol }), n = geo.index!.count;
       arcAt.set(L.binders.indexOf(link), { binder: binders.length, start: at, count: n, x: (e.ax + e.bx) / 2, y: (e.ay + e.by) / 2, z: (e.az + e.bz) / 2 }); at += n;
       return geo;
     }));

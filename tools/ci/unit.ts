@@ -1214,6 +1214,33 @@ test('structure: the spinner does not jump backwards when lifting off late in a 
   const b = clk.step(1001.04, 0, 0);
   ok(b > 0 && b < a && b > a*0.8, 'continuous RPM'); eq(clk.step(1001.04, 1, 1), 0);
 });
+test('binder 3D: every racer builds true volumetric multi-layer 3D energy binders within 0.4 m rest envelope', () => {
+  for (const def of PODS) {
+    const hero = assembleHero(def, 40, headOf(def));
+    const rival = assembleRival(def, 14, headOf(def), def.colors);
+    ok(hero.binders.length > 0 && hero.binders.length === rival.binders.length, `${def.id}: binder mesh count mismatch`);
+    for (const g of hero.binders) {
+      const pos = g.getAttribute('position'), nrm = g.getAttribute('normal'), uvA = g.getAttribute('uv');
+      const bind = g.getAttribute('aBind'), ctr = g.getAttribute('aBindCenter'), spn = g.getAttribute('aBindSpan');
+      ok(pos && nrm && uvA && bind && ctr && spn, `${def.id}: missing 3D binder attributes`);
+      // Vertex 0 must sit at end A (uv.x === 0) and last vertex at end B (uv.x === 1) for floatingStack morphs.
+      eq(uvA.getX(0), 0, `${def.id}: binder vertex 0 uv.x`);
+      eq(uvA.getX(pos.count - 1), 1, `${def.id}: binder last vertex uv.x`);
+      const kinds = new Set<number>();
+      let maxOff = 0;
+      for (let i = 0; i < pos.count; i++) {
+        kinds.add(Math.round(bind.getX(i)));
+        const dx = pos.getX(i) - ctr.getX(i), dy = pos.getY(i) - ctr.getY(i), dz = pos.getZ(i) - ctr.getZ(i);
+        maxOff = Math.max(maxOff, Math.abs(dz));
+        ok(Number.isFinite(dx) && Number.isFinite(dy) && Number.isFinite(dz), `${def.id}: NaN binder vertex`);
+      }
+      for (const k of [0, 1, 2, 3, 4, 5]) ok(kinds.has(k), `${def.id}: Ultra binder missing layer kind ${k}`);
+      ok(maxOff <= 0.40, `${def.id}: binder rest Z half-width ${maxOff.toFixed(3)} exceeds 0.40 m`);
+    }
+    hero.owned.forEach(g => g.dispose());
+    rival.owned.forEach(g => g.dispose());
+  }
+});
 test('steering anim: visual SteerRig banks, toes in, staggers engines and tightens cables without exceeding clearance caps', () => {
   const rig = new SteerRig();
   for (let i = 0; i < 60; i++) rig.step(i / 60, 1, 0, 0.8, 0, 0, 0, -0.3, 0.8, 0.4);
