@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a27797-6ac0-7995-9948-72b93020951f_gemini-02`
 
-**Last Successful Commit:** `f8c4476de003bcf3d01654a8cea253ffc58e616e`
+**Last Successful Commit:** `ee42263bdd41ac59b5ebdc7a80816d85aae70e42`
 
 **Remote:** `origin`
 
@@ -33,8 +33,8 @@ Part of the Skill: arena-wa-state
    - [x] *1A: Flaggschiff-Podracer Varden IV (Oovo IV, Triebwerk `warden`) integrieren*
    - [x] *1B: Zwei weitere eigene Podracer Helion S-8 (`helix`) und Korsak M-6 (`mandible`) integrieren*
    - [x] *1C: Showroom-Porträts (1496x1056 WebP), Sichtprüfung und Hangar-Layout (25 Racer) abschließen*
-2. [ ] *Part 2: Soundeffekte*
-   - [ ] *2A: Sämtliche Soundeffekte in `audio.ts` und `Game.ts` überarbeiten und per Unit-Test sowie OfflineAudioContext prüfen*
+2. [x] *Part 2: Soundeffekte*
+   - [x] *2A: Sämtliche Soundeffekte in `audio.ts` und `Game.ts` überarbeiten und per Unit-Test sowie OfflineAudioContext prüfen*
 3. [ ] *Part 3: Abschlussprüfung und Dokumentation*
    - [ ] *3A: Vollständige Release-Checks, beide Builds, Browser-Prüfung und Projektdokumentation abschließen*
 
@@ -44,13 +44,13 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2A
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-2A mix-balance fix after the `OfflineAudioContext` probe on `5f8cfcc` passed live init, `palarm.mjs`, all 23 stereo engine styles, all 9 biomes, silence contracts, Doppler/panning, cockpit damping and overload limiting (peak `0.9013`, 0 NaN/Inf, 0 console errors), but flagged 16/38 one-shots as too quiet relative to the `0.083` RMS cruise engine bed (caused by `exponentialRampToValueAtTime(0.0001)` dropping too fast, quiet `0.11` pink-noise scaling, and `fieldZap`'s static narrow bandpass). Updated `burst()`/`tone()` to decay to `pk * 0.018` with a 22–25 ms linear fade-out, raised pink-noise scale to `0.16`, swept `fieldZap`'s bandpass with the arc, raised impact/part-break/aero/rockfall/respawn/bellow gains, widened nacelle stereo spread (`0.48`/`0.64`), and brightened `helix` (`whineHz 1740`, `cutoff 920`).
+Part 2 is complete and verified on `ee42263bdd41ac59b5ebdc7a80816d85aae70e42`. All 23 engine styles, 25 surfaces, 9 biomes (incl. Oovo IV drone & detention swell), continuous layers, 38 one-shot SFX, silence/pause/flyover/QUIET_WORLD contracts, stereo panning, Doppler, cockpit filtering, `palarm.mjs`, and full-overload limiting (peak `0.9013`, 0 NaN/Inf, 0 console warnings/errors) passed.
 
 ### NEXT STEP
 
-Run post-push 2A fix checks on the verified SHA: `npx tsc --noEmit -p .`, `ONLY=audio:` & `ONLY=alarm:` unit checks, `npm run harness:build`, `palarm.mjs`, and `paudio.mjs` (`OfflineAudioContext` + live `AudioFX` probe).
+Implement step 3A: update project documentation (`docs/verlauf/2026-12-20-drei-racer-und-audio.md`, `docs/verlauf/README.md`, `HANDOFF.md`, `TODO.md`, `DESIGN.md`, `README.md`, `docs/regeln/{pods,umwelt,ui}.md`), commit/push `3A` (`PENDING_CHECKS`), then run full `npm run build`, `npm run build:web`, `npm run check` (tsc, full unit, 25-pod audit, 17-track sim, `check:net` HTTP 200), and a headless Chromium live-race smoke check on Oovo IV (`__podracer.audio.ctx !== null`, Varden IV in-game chase view), then publish the final `FINAL_REVIEW` receipt.
 
 ### LAST CHANGES
 
@@ -76,6 +76,7 @@ Run post-push 2A fix checks on the verified SHA: `npx tsc --noEmit -p .`, `ONLY=
 
 #### COMPLETED STEPS
 
+- **2A** (`ee42263bdd41ac59b5ebdc7a80816d85aae70e42`): Overhauled `src/game/audio.ts` and wired per-view telemetry/events in `src/game/Game.ts` and `src/game/playerView.ts`, with 3 new `audio:` unit checks and a mix-balance fix after `5f8cfcc`. Verified: `tsc` clean, `audio:` (3) + `alarm:` (4) passed (`split:` 8, `online:` 10 passed on `5f8cfcc`), `palarm.mjs` passed (0 at level 0, 3–12 Hz, 639–1154 Hz, sounding 0.48–0.51, no clicks), `OfflineAudioContext` + live `AudioFX` probe passed (23/23 stereo styles, ZCR `mandible 757 < warden 1329 < helix 1554`, `killL [0.075,0.091]`, `killR [0.084,0.071]`, cruise/boost `0.084/0.132`, chase/cockpit ZCR `3300/1963`, Doppler ZCR `726/617`, Oovo IV open/detention `0.0294/0.0544`, 38/38 one-shots, overload peak `0.9013`, 0 NaN/Inf, 0 console errors).
 - **1C** (`f8c4476de003bcf3d01654a8cea253ffc58e616e`): Added `varden.webp` (269 218 B), `helion.webp` (272 858 B) and `korsak.webp` (243 440 B) (`1496x1056` RGBA `VP8X`, `edge_max_a = 0`, 25 total); fixed forward-cowl `aLiv.y` heat mapping (`spanLiv`) and Helion S-8 canopy clearance (`lyr` -> `aero`, `sy = 0.76`, `helion` Ultra `45/94 300`, hull re-measured); compacted Hangar right column after `1ea9f4b` caught `727/720`. All 25 pods pass audit and 35 focused unit checks (unchanged since `1ea9f4b`); `tsc`, `npm run build` (27 264.62 kB), all 25 Hangar racers (`720/720`, `1496x1056`, `padNav.unreachable() = []`, 0 errors) and `pui.mjs` at `1280/1920/1024/800` plus `2560` `setup/garage/settings/keys/scale` passed (pre-existing `2560x1440 menu` `skew(-13deg)` hit-test note in `PROBLEMS/LIMITS`).
 - **1B** (`23d75b7aee24e273363e91dd099ff730e61cf3c1`): Helion S-8 (`helix`, Ultra 46/94 232, kit 50/110 736, far 3/852, hull 96 corners) and Korsak M-6 (`mandible`, Ultra 47/87 696, kit 51/104 200, far 3/684, hull 116 corners) verified after fixing Helion's winch-prong sightline from `7a1c354`. All 25 pods passed audit; `cockpit` (14), `new racers:` (4), `Helion S-8:` (1), `control cables:` (1), `Bruchteile:` (11) passed; remaining suites incl. `tunnel ceiling` (3) and `overheads` (1) passed on identical hulls at `7a1c354`.
 - **1A** (`93d1840abbdd77f117100e4a3cb82b2e1ddfe7f2`): Varden IV (`warden`) integrated and verified. Typecheck clean, pod audit passed for all 23 racers (Ultra 47/121 292, kit max 51/137 796, rival q2 38/21 332, far 3/696, wide 0.27, hull 0.00/0.03), and 74 focused unit checks passed across 14 suites including `tunnel ceiling` and `overheads`.
@@ -84,7 +85,7 @@ Run post-push 2A fix checks on the verified SHA: `npx tsc --noEmit -p .`, `ONLY=
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-20 03:59 | 2A | `THIS` | `npx tsc --noEmit -p .`, `ONLY=audio:` & `ONLY=alarm:` unit checks, `npm run harness:build`, `palarm.mjs`, `paudio.mjs` | PENDING | Awaiting verified push of 2A mix-balance fix. |
+| 2026-12-20 04:01 | 2A | `ee42263bdd41ac59b5ebdc7a80816d85aae70e42` | `npx tsc --noEmit -p .`, `ONLY=audio:` & `ONLY=alarm:`, `node tools/harness/build.mjs game`, `palarm.mjs`, `paudio.mjs` | PASS | `tsc` ok; `audio:` 3/3, `alarm:` 4/4; `palarm.mjs` passed; `paudio.mjs` passed (`liveOk: true`, 23/23 styles, 9/9 biomes, 38/38 one-shots, `mandible/warden/helix` ZCR `757/1329/1554`, overload `rms 0.286 / peak 0.9013 / bad 0`, `fails: []`, 0 console warnings/errors). |
 | 2026-12-20 03:57 | 2A | `5f8cfccfed554c4b2b9093f3ba2a74328ff42f8d` | `npx tsc --noEmit -p .`, `ONLY=` `audio:`/`alarm:`/`split:`/`online:`, `npm run harness:build`, `palarm.mjs`, `paudio.mjs` | FAIL | `tsc` ok; 25 unit checks passed (audio 3, alarm 4, split 8, online 10); `palarm.mjs` passed; live `AudioFX`, silence, 23/23 styles, 9/9 biomes, L/R kill, Doppler/pan, cockpit LP, Oovo IV detention (`0.0294 -> 0.0543`) and overload (`peak 0.9013`, 0 NaN) passed; 16/38 one-shots below target RMS (e.g. `fieldZap 0.0024`, `hit:rock 0.0095`, `airbrakeSnap 0.0016`) due to steep `0.0001` exp decay and low pink-noise/bandpass gain. |
 | 2026-12-20 03:47 | 1C | `f8c4476de003bcf3d01654a8cea253ffc58e616e` | `npx tsc --noEmit -p .`, `npm run build`, `pui.mjs` (`1280/1920/1024/800` + `2560` Hangar/setup/settings/keys), 25-racer Hangar fit + `padNav` + WebP probe + visual inspection | PASS | `tsc` ok; `dist/index.html` 27 264.62 kB; `garage` `720/720` and uniform scale ok at all 5 sizes (incl. `2560x1440`); `1280/1920/1024/800` all screens + planet filter + `varden\|213\|2212122\|1\|paint 3 #27a36d` + `Teile` ok; 25/25 racers `720/720` & `1496x1056`, `unreach: []`, `errs: []`. Note: `pui.mjs` exited 1 solely on untouched `2560x1440 menu` `H1` `skew(-13deg)` hit-test (see `PROBLEMS/LIMITS`). |
 | 2026-12-20 03:42 | 1C | `1ea9f4bbe2782a73bc42211b0e14f23f3a5b33a2` | `npx tsc --noEmit -p .`, `npm run check:pods`, focused `check:unit` (6 suites), `npm run build`, `pui.mjs` (`1280,1024,800,1920`) | FAIL | `tsc` ok; 25/25 pods passed audit; 35 unit checks passed (new racers 5, Helion S-8 1, cockpit 14, Bruchteile 11, overheads 1, tunnel ceiling 3); build ok (27 264.42 kB); `pui.mjs` failed on `garage` `727/720` (7 px too tall in right column for 3-line `pod.desc`; `gpt01` was `720/720`, `padNav.unreachable()` `[]`). |
@@ -104,7 +105,8 @@ Run post-push 2A fix checks on the verified SHA: `npx tsc --noEmit -p .`, `ONLY=
 
 ## COMMITS
 
-- **`THIS`:** 2A fix: rebalance one-shot SFX envelopes and gains against the engine bed.
+- **`THIS`:** 2A receipt: verify overhauled procedural audio engine and mix balance (`ee42263`).
+- **`ee42263bdd41ac59b5ebdc7a80816d85aae70e42`:** 2A fix: rebalance one-shot SFX envelopes and gains against the engine bed.
 - **`5f8cfccfed554c4b2b9093f3ba2a74328ff42f8d`:** 2A: overhaul all procedural Web Audio sound effects and wire pod/world telemetry.
 - **`b16a3ff5282bcc4c8017e1a75826c671d805dcd3`:** 1C receipt: verify 25-racer Hangar fit, 1496x1056 WebP portraits and visual polish (`f8c4476`).
 - **`f8c4476de003bcf3d01654a8cea253ffc58e616e`:** 1C fix: compact Hangar right-column spacing so 3-line racer descriptions fit 720 px.
