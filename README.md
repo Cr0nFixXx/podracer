@@ -172,7 +172,7 @@ Dazu überall drei **Wetterverläufe**: „Aufziehendes Unwetter" (ruhig → hef
 - **Gischt auf der Linse:** auch ohne Regen landen Tropfen auf der Linse, wenn du über einen See, Sumpf oder Methansee fliegst, durch Pfützen nach einem Regen fährst oder dicht hinter einem Pod durch dessen Gischt. Nach etwa drei Sekunden über trockenem Boden ist die Linse wieder klar.
 - **Gewitter:** verzweigte Blitze mit Folgeblitzen, lauter Donner mit Verzögerung je nach Entfernung, Wind.
 - **Lichter:** Bei Dunkelheit schalten die Pods zwei Frontlichter und feste farbige Positionslichter ein. Dein Scheinwerfer folgt der Lenkung.
-- **Sound:** Turbinen mit Whine und Sub-Bass, deutlich hörbare Gegner (mit Vorbeiflug-Geräusch), Düsenrauschen beim Boost, Zischen im Slide, Regen, Wind, Donner, Echo in Schluchten und Tunneln.
+- **Sound:** Prozeduraler Stereo-Sound ohne externe Dateien – eigene Doppelturbinen-Stimme für jeden der 23 Triebwerksstile (mit Lenk-Drehzahldifferenz, Verbrennungspuls, Whine, Sub-Bass und seitenspezifischem Stottern bei Schaden), Energiebrücken-Brummen, Nachbrenner (Zündung, Ablass, Überhitzung), Luftbremse, Reparatur-Lichtbogen, 25 Untergrund-Profile, Cockpit- und Zero-G-Dämpfung, Stereo-Doppler-Gegner mit Vorbeiflug, geschichtete Treffer/Abrisse/Explosionen, Countdown-Hörner, Runden- und Ziel-Fanfaren, Wetter (inkl. zischendem Methanregen und rollendem Stereo-Donner), 9 Biom-Atmosphären (inkl. Oovo-IV-Stationsdröhnen und fernem Gefängnisalarm) sowie Stereo-Hall und Ping-Pong-Echo in Schluchten, Tunneln und Gefängnisblöcken.
 
 **Linseneffekte** (Sonnenblendung, Regentropfen, Hitzeflimmern) lassen sich in den Grafik-Einstellungen abschalten.
 
@@ -193,7 +193,7 @@ Dazu überall drei **Wetterverläufe**: „Aufziehendes Unwetter" (ruhig → hef
 
 **Piloten und Struktur:** Im Hangar öffnet **Pilot → Nahansicht** die Fahreransicht. Die Schadensvorschau zeigt beispielhafte Einschläge. Im Rennen beeinflussen Trefferposition, Panzerung und Impuls die Verformung. Drei Bereiche mit je 144 Punkten können sich stauchen und verdrehen. Abgerissene Bauteile fliegen mit ihrer Form und Lackierung weiter, prallen ab und bleiben auf festem Grund liegen. Sie verursachen keine neuen Kollisionen. Es bleiben höchstens 96 Trümmerteile gleichzeitig erhalten. Reparieren richtet beschädigte Verkleidungen teilweise zurück; abgerissene Teile kommen erst beim Wiederaufbau zurück.
 
-**Im Hangar:** Neue Profile starten mit dem **GPT-01** von Iri Kaan. Die beiden orange-weißen Kryoturbinen tragen blaue Lichtringe und freiliegende Kupferleitungen. **Silex V3** von Zenn Vael setzt mit drei offenen Induktionsschienen auf Höchstgeschwindigkeit. Gespeicherte Profile behalten ihren Racer.
+**Im Hangar:** Neue Profile starten mit dem **Varden IV** von Korr Tane – einem auf Oovo IV gebauten Schwerlast-Racer mit drei gepanzerten Ansaugschaufeln und offener Brennkammer. Ebenfalls neu sind der **Helion S-8** von Lyra Vex (Doppelhelix-Plasmajet mit Venturi-Ringmantel und zwei Energiebrücken) und der **Korsak M-6** von Vorg Krenn (geteilte Rammkiefer, sechsfache Revolver-Brennkammern, Seitenausleger). **GPT-01** (Iri Kaan) und **Silex V3** (Zenn Vael) bleiben unverändert wählbar; gespeicherte Profile behalten ihren Racer.
 
 - **Quadra Lumber:** Vier frei schwebende Turbinen mit zwei gekreuzten Energiebrücken. Das starre Gestell ist entfernt. Die oberen Motoren bewegen sich gegenüber den unteren, die Kabel und Abgasstrahlen folgen ihnen.
 - **Nautil IX:** Zwei offene Antriebe mit freiliegenden Kolbenbänken, Schläuchen, Kupferleitungen und tiefen Leitkielen ersetzen die Seitenräder. Tala Ruun sitzt höher und sieht über die flachere Instrumententafel hinweg auf beide Antriebe.
@@ -201,7 +201,7 @@ Dazu überall drei **Wetterverläufe**: „Aufziehendes Unwetter" (ruhig → hef
 
 **Ebenfalls verfügbar:** Sena Rydes CODEX-01 ist ein anderer Racer als GPT-01. Auch Vesper K-6, Bastion R-4, Kestrel VX-9 und Vanta Rift bleiben im Hangar beider Spieler wählbar.
 
-**22 Podracer** (alle freigeschaltet, Tuning mit sichtbaren Tuning-Teilen, frei wählbare Style-Teile, 6 Lackiermuster, 3 Lackfinishes, 8 Vorlagen, individuelle Piloten-Spezies) · **17 Strecken: 9 Rundkurse, 8 Sprints** auf Tatooine, Ando Prime, Vulkanwelt, Dschungelmond, Aquilaris, Oovo IV, Kristallschluchten und Malastare · bis zu 10 Gegner (für jedes Rennen neu aus den 21 anderen Pods ausgelost) mit vorausschauender Korridor-KI und Düsen-Hitzeflimmern, 4 Schwierigkeitsstufen · 6 Kameras · **Splitscreen für zwei Spieler** (Tastatur + Gamepad oder zwei Gamepads, übereinander oder nebeneinander; braucht WebGPU).
+**25 Podracer** (alle freigeschaltet, Tuning mit sichtbaren Tuning-Teilen, frei wählbare Style-Teile, 6 Lackiermuster, 3 Lackfinishes, 8 Vorlagen, individuelle Piloten-Spezies) · **17 Strecken: 9 Rundkurse, 8 Sprints** auf Tatooine, Ando Prime, Vulkanwelt, Dschungelmond, Aquilaris, Oovo IV, Kristallschluchten und Malastare · bis zu 10 Gegner (für jedes Rennen neu aus den 24 anderen Pods ausgelost) mit vorausschauender Korridor-KI und Düsen-Hitzeflimmern, 4 Schwierigkeitsstufen · 6 Kameras · **Splitscreen für zwei Spieler** (Tastatur + Gamepad oder zwei Gamepads, übereinander oder nebeneinander; braucht WebGPU).
 
 ## Landschaft & Atmosphäre
 
@@ -329,7 +329,7 @@ Dazu überall drei **Wetterverläufe**: „Aufziehendes Unwetter" (ruhig → hef
 
 ## Git: Stand und Sicherung
 
-**Wiederaufnahme:** Zuerst [STATE.md](STATE.md) und [HANDOFF.md](HANDOFF.md) lesen. Für den [Stand mit den Oovo-Gefängnisblöcken](docs/verlauf/2026-12-19-vulkanwelt-oovo.md) den Arbeitszweig `01a279d0-a348-7f10-b551-298310457dbd_Codex-07` oder den bestätigten Merge verwenden. Das [vorherige Skill-Protokoll](docs/verlauf/2026-12-19-skill-state.md) bleibt im Archiv.
+**Wiederaufnahme:** Zuerst [STATE.md](STATE.md) und [HANDOFF.md](HANDOFF.md) lesen. Für den [Stand mit 25 Racern und überarbeitetem Audio](docs/verlauf/2026-12-20-drei-racer-und-audio.md) den Arbeitszweig `01a27797-6ac0-7995-9948-72b93020951f_gemini-02` (Basis `arena`) verwenden. Die vorherigen Arbeitsstände ([Vulkanwelt/Oovo IV](docs/verlauf/2026-12-19-vulkanwelt-oovo-state.md), [Skill-Protokoll](docs/verlauf/2026-12-19-skill-state.md)) bleiben im Archiv.
 
 **Skill für weitere Projekte:** Den kompletten Ordner [`.skills/arena-wa-state/`](.skills/arena-wa-state/) kopieren. [SKILL.md](.skills/arena-wa-state/SKILL.md) erklärt den Ablauf auf Englisch. Für neue Aufgaben die [Vorlage](.skills/arena-wa-state/STATE.example.md) statt des aktuellen Projektstands verwenden. Der optionale Selbsttest läuft ohne Netzwerk mit `python3 .skills/arena-wa-state/scripts/selftest.py`.
 
@@ -343,7 +343,7 @@ Alle Änderungen sind committet (Remote `origin` = `github.com/Cr0nFixXx/podrace
 
 ## Für Entwickler: Prüfbefehle
 
-1. `npm run check` – Typecheck + Unit-Prüfungen (`tools/ci/unit.ts`) + Pod-Audit + Physik-Simulation aller 17 Strecken + Online-Server (`check:net`) (11 Pods, 45 s; kein Browser nötig; etwa 4 Minuten in der Zwei-Kern-Sandbox). Der Typecheck schließt `tools/ci` und `tools/harness` ein. Das Startfeld wandert je Strecke um drei Pods weiter, damit alle 14 gefahren werden; `ROSTER_OLD=1` fährt das alte Feld der ersten zehn Pods (Vergleich mit früheren Tabellen).
+1. `npm run check` – Typecheck + Unit-Prüfungen (`tools/ci/unit.ts`) + Pod-Audit + Physik-Simulation aller 17 Strecken + Online-Server (`check:net`) (11 Pods, 45 s; kein Browser nötig; etwa 4 Minuten in der Zwei-Kern-Sandbox). Der Typecheck schließt `tools/ci` und `tools/harness` ein. Das Startfeld wandert je Strecke um drei Pods weiter, damit alle 25 gefahren werden; `ROSTER_OLD=1` fährt das alte Feld der ersten zehn Pods (Vergleich mit früheren Tabellen).
 2. `npm run check:pods` – nur das Pod-Audit (ca. 6 s): baut jeden Pod ohne Browser, vergleicht Mesh- und Dreieckszahlen mit `tools/ci/pods-baseline.json` und prüft das Sichtmodell gegen die Kollisionsform und gegen die Hülle je Pod (`src/game/podHulls.json` – gegen sie werden Tunneldecken, Brücken und Bögen geprüft; das Modell darf höchstens 2 cm herausragen, die Hülle höchstens 9 cm größer sein). Nach einer Änderung an einem Pod-Modell die Hüllen neu messen: `HULL=write npm run check:pods`.
 3. `npm run check:gpu` – lädt Strecken im Headless-Chrome mit WebGPU und meldet jeden Shader-/Konsolenfehler (braucht Puppeteer, siehe `docs/regeln/tests.md` → „Test-Setup"). Bei wenig Arbeitsspeicher: `TRACKS=1 QUERY='?tex=256' npm run check:gpu` (eine Strecke, kleine Texturen).
 4. `npm run build` – erzeugt `dist/index.html` (eine Datei, läuft per Doppelklick). `npm run build:web` – erzeugt `build/` (mehrere Dateien für einen Webserver, `vite.web.config.ts`); ansehen mit `npm run preview:web`.
