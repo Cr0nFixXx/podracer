@@ -15,17 +15,7 @@ export function petalsFrom(pos: number[], pet: number[], idx: number[]) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aPet', new THREE.Float32BufferAttribute(pet, 3)); g.setIndex(idx); g.computeVertexNormals();
   const out = g.toNonIndexed(); g.dispose(); return out;
 }
-/** Iris of `np` petals around a round exit: hinge ring (rH, zH) → tip ring (rT, zT). */
-function irisPetals(np: number, rH: number, rT: number, zH: number, zT: number, swing: number) {
-  const pos: number[] = [], pet: number[] = [], idx: number[] = [];
-  for (let q = 0; q < np; q++) {
-    const a0 = (q + 0.05) / np * Math.PI * 2, a1 = (q + 0.95) / np * Math.PI * 2, am = (a0 + a1) / 2, b = pos.length / 3;
-    for (const [a, z, r, d] of [[a0, zH, rH, 0], [a1, zH, rH, 0], [a0, zT, rT, swing], [a1, zT, rT, swing]]) { pos.push(Math.cos(a) * r, Math.sin(a) * r, z); pet.push(Math.cos(am), Math.sin(am), d); }
-    idx.push(b, b + 2, b + 1, b + 1, b + 2, b + 3);
-  }
-  return petalsFrom(pos, pet, idx);
-}
-/** Round exhaust nozzle with exit radius `rN` at the rear end `z0`: dark cone, glowing throat, steel rim, iris petals, flames. */
+/** Round exhaust nozzle base: dark throat, glowing core, steel rim, flames (bespoke petals built in `podNozzles.ts`). */
 export function roundNozzle(pb: PartBuilder, rN: number, z0: number, L: number, seg: number, hi: boolean) {
   const zi = z0 + 0.07 * L; // throat plane
   pb.add('dark', lathe(prof([[0, zi], [rN * 0.78, zi, 1], [rN * 0.81, zi - 0.01 * L], [rN * 0.89, z0, 1], [rN, z0]]), seg, 0));
@@ -38,7 +28,7 @@ export function roundNozzle(pb: PartBuilder, rN: number, z0: number, L: number, 
   }
   const rn = rN * 0.68;
   return {
-    petals: irisPetals(Math.max(10, Math.round(seg * 0.35)), rN * 1.007, rN * 0.81, z0 + 0.012 * L, z0 - 0.085 * L, rN * 0.57),
+    petals: new THREE.BufferGeometry(),
     flameOuter: flameGeo(rn, L * 0.75, Math.max(12, Math.round(seg * 0.5))), flameCore: flameGeo(rn * 0.42, L * 0.38, 12), flameZ: zi - 0.02, exhaustZ: z0 - 0.12 * L,
   };
 }

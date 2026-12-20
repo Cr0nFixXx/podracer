@@ -222,31 +222,41 @@ export function distantExhaust() {
   m.forceSinglePass = true; m.userData.shared = true;
   return distantGlow = m;
 }
-/** Viewing a tapered jet from behind used to attenuate virtually its entire
- * surface. A hot column radiates through the gas, not just along its normals. */
-function jetLight(t: N, angle: N, clock: N, core: boolean) {
+/**
+ * Supersonic exhaust plume shader with pinch-responsive Mach shock diamonds.
+ * `pinch` (0 wide soft idle .. 1 razor-tight contracted boost): tightens shock-diamond frequency,
+ * sharpens contrast, and intensifies the focused white-hot throat without blowing out bloom.
+ */
+function jetLight(t: N, angle: N, clock: N, core: boolean, pinch: N) {
   const eye = abs(dot(normalViewGeometry, positionViewDirection)).clamp();
-  const column = eye.mul(0.63).add(core ? 0.42 : 0.29);
-  const gas = sin(angle.mul(3).add(t.mul(12)).sub(clock.mul(16)))
-    .add(cos(angle.mul(7).sub(t.mul(28)).add(clock.mul(24))).mul(0.43));
-  const cell = t.mul(16.7).add(t.mul(t).mul(9.4)).add(gas.mul(0.41));
-  const shock = pow(abs(sin(cell)), 5).mul(0.41).add(0.62);
-  const thread = sin(angle.mul(11).add(t.mul(6)).add(gas.mul(2))).mul(0.085).add(0.91);
-  const expansion = t.add(gas.mul(0.037).mul(t));
-  const envelope = oneMinus(smoothstep(0.06, 0.99, expansion)).mul(oneMinus(t.mul(0.46)));
-  const alpha = envelope.mul(column).mul(thread).mul(shock).mul(core ? 1.5 : 1.17);
-  return { alpha, shock, white: oneMinus(smoothstep(0.02,0.71,t)).mul(shock) };
+  const column = eye.mul(mix(0.56, 0.72, pinch)).add(core ? 0.44 : 0.28);
+  const flowSpd = mix(14.0, 34.0, pinch);
+  const gas = sin(angle.mul(3.0).add(t.mul(14.0)).sub(clock.mul(flowSpd)))
+    .add(cos(angle.mul(7.0).sub(t.mul(30.0)).add(clock.mul(flowSpd.mul(1.45)))).mul(0.42));
+  const freq = mix(float(12.5), float(26.5), pinch);
+  const cell = t.mul(freq).add(t.mul(t).mul(mix(5.0, 12.0, pinch))).sub(clock.mul(mix(8.0, 22.0, pinch))).add(gas.mul(mix(0.55, 0.24, pinch)));
+  const diamondSharp = mix(float(3.2), float(7.5), pinch);
+  const diamondAmp = mix(float(0.20), float(0.68), pinch);
+  const shock = pow(max(sin(cell), float(0.0)), diamondSharp).mul(diamondAmp).add(mix(0.76, 0.56, pinch));
+  const thread = sin(angle.mul(11.0).add(t.mul(8.0)).sub(clock.mul(12.0)).add(gas.mul(1.8))).mul(0.09).add(0.91);
+  const expansion = t.add(gas.mul(mix(0.055, 0.022, pinch)).mul(t));
+  const fadeIn = smoothstep(0.0, 0.035, t);
+  const envelope = fadeIn.mul(oneMinus(smoothstep(0.08, 0.99, expansion))).mul(oneMinus(t.mul(mix(0.58, 0.36, pinch))));
+  const alpha = envelope.mul(column).mul(thread).mul(shock).mul(core ? 1.48 : 1.15);
+  const white = oneMinus(smoothstep(0.02, mix(0.48, 0.78, pinch), t)).mul(shock).mul(mix(0.72, 1.05, pinch));
+  const diamond = pow(max(sin(cell), float(0.0)), diamondSharp.add(2.0)).mul(pinch).mul(oneMinus(t));
+  return { alpha, shock, white: clamp(white.add(diamond.mul(core ? 0.85 : 0.42)), 0.0, 1.0) };
 }
 
 export function sharedOpponentFlameMaterial() {
   if (oppFlameCache) return oppFlameCache;
   const mat = new THREE.MeshBasicNodeMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
   const L = attribute('aLiv', 'vec3'); const t = oneMinus(L.y); const ang = L.x.mul(Math.PI * 2);
-  const jet = jetLight(t, ang, podSharedTime, false);
-  mat.colorNode = mix(vertexColor().rgb.mul(1.27), vec3(1.47, 1.31, 1.18), jet.white.mul(0.73));
-  // Session 20 – a damaged engine side burns weaker and sputters: plume strength per MESH (userData.power, 1 = healthy).
-  // EVERY mesh that uses this material must define it.
-  mat.opacityNode = clamp(jet.alpha.mul(userDataN('power', 'float')), 0, 1);
+  const pinch = userDataN('pinch', 'float');
+  const jet = jetLight(t, ang, podSharedTime, false, pinch);
+  mat.colorNode = mix(vertexColor().rgb.mul(1.22), vec3(1.42, 1.32, 1.22), jet.white.mul(0.68));
+  // Every rival plume mesh must define `power` and `pinch` (plus `gimbal` for optional steering vector).
+  mat.opacityNode = clamp(jet.alpha.mul(userDataN('power', 'float')), 0, 0.94);
   mat.forceSinglePass = true;
   mat.userData.shared = true;
   oppFlameCache = mat;
@@ -394,17 +404,26 @@ export function skinMaterial(color: string) {
 /* ------------------------------------- hero player exhaust, binder & flex cables ------------------------------------- */
 export interface FxU {
   uColor: { value: THREE.Color }; uTime: { value: number }; uPower: { value: number };
+  uPinch?: { value: number };
   uLift?: { value: THREE.Vector2 }; uBankL?: { value: THREE.Matrix4 }; uBankR?: { value: THREE.Matrix4 };
-  uBoost?: { value: number }; uInstability?: { value: number };
+  uBoost?: { value: number }; uInstability?: { value: number }; uShift?: { value: number };
 }
 
 export function flameMaterial(color: THREE.Color, core: boolean) {
   const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
-  const u = { uColor: uniform(color.clone()), uTime: uniform(0), uPower: uniform(1) };
+  const u = { uColor: uniform(color.clone()), uTime: uniform(0), uPower: uniform(1), uPinch: uniform(0.2) };
   const L = attribute('aLiv', 'vec3'); const t = oneMinus(L.y);
   const ang = L.x.mul(Math.PI * 2);
-  const jet = jetLight(t, ang, u.uTime, core);
-  mat.colorNode = mix(u.uColor.mul(core ? 1.59 : 1.18), vec3(1.65,1.51,1.33), jet.white.mul(core ? 0.89 : 0.18));
+  // Subtle supersonic helical flutter & breathing toward the tail (strictly zero at nozzle throat t = 0).
+  const flutter = pow(t, 1.35).mul(mix(0.032, 0.018, u.uPinch));
+  const fx = sin(u.uTime.mul(42.0).sub(t.mul(14.0))).mul(flutter);
+  const fy = cos(u.uTime.mul(37.0).sub(t.mul(11.0))).mul(flutter);
+  // Subtle radial standing shock-diamond pinch bulge along the plume when contracted under high thrust.
+  const bulge = float(1.0).add(sin(t.mul(mix(12.0, 24.0, u.uPinch)).sub(u.uTime.mul(16.0))).mul(u.uPinch).mul(t.mul(oneMinus(t))).mul(0.22));
+  mat.positionNode = vec3(positionLocal.x.mul(bulge).add(fx), positionLocal.y.mul(bulge).add(fy), positionLocal.z);
+  const jet = jetLight(t, ang, u.uTime, core, u.uPinch);
+  const hotTip = mix(vec3(1.52, 1.44, 1.32), vec3(1.72, 1.66, 1.58), u.uPinch);
+  mat.colorNode = mix(u.uColor.mul(core ? 1.52 : 1.16), hotTip, jet.white.mul(core ? 0.88 : 0.28));
   mat.opacityNode = clamp(jet.alpha.mul(u.uPower), 0.0, 0.94);
   mat.forceSinglePass = true;
   mat.userData.u = u;
@@ -474,30 +493,99 @@ export function cableFlexMaterial() {
 }
 
 /**
- * Shared convergent-nozzle petal material across player, rivals and hangar.
- * `userData.open`: +0.52 relaxed open idle -> -0.48 tightly cinched boost cone.
- * `userData.heat`: 0..1.15 incandescent tip glow driven by throttle/boost/heat (not aperture).
+ * Shared convergent-nozzle petal material across player, rivals and hangar (1 pipeline for all 25 pods).
+ * `aPet`: (outX, outY, swing). `aPetMeta`: (tipFrac, kind, finish 0..5, uAcross 0..1).
+ * `userData.open`: +0.82 relaxed open bell -> -0.72.. -0.84 tightly cinched boost cone.
+ * `userData.heat`: 0..1.18 incandescent glow (stronger on the inside ceramic liner, restrained on outside tips).
  * `userData.gimbal`: vec2 thrust-vectoring tip deflection (x/y) during steering.
+ * `userData.glowCol`: THREE.Color of the engine's plasma exhaust for inner-liner reflection tint.
  */
 let petalMat: THREE.MeshStandardNodeMaterial | null = null;
 export function petalMaterial() {
   if (petalMat) return petalMat;
-  const m = new THREE.MeshStandardNodeMaterial({ color: '#383d46', metalness: 0.88, roughness: 0.34, side: THREE.DoubleSide });
+  const m = new THREE.MeshStandardNodeMaterial({ color: '#58606c', metalness: 0.9, roughness: 0.32, side: THREE.DoubleSide, envMapIntensity: 1.22 });
   const A = attribute('aPet', 'vec3');
+  const M = attribute('aPetMeta', 'vec4'); // tipFrac, kind (0 outer, 1 seal, 2 dark casing, 3 chrome link, 4 copper collar), finish, uAcross
   const open = userDataN('open', 'float');
   const heat = userDataN('heat', 'float');
   const gimbal = userDataN('gimbal', 'vec2');
-  const tipFrac = clamp(A.z.div(0.32), 0.0, 1.0);
-  // Subtle axial lengthening as the petals hinge inward into a sharper convergent cone.
-  const axial = clamp(open.negate(), 0.0, 0.55).mul(tipFrac).mul(-0.065);
-  const radial = vec2(A.x, A.y).mul(A.z).mul(open);
-  const vector = gimbal.mul(A.z).mul(0.55);
-  m.positionNode = positionLocal.add(vec3(radial.x.add(vector.x), radial.y.add(vector.y), axial));
-  // Subtle heat-blued tempered titanium gradient toward the scorched exhaust lip.
-  const temper = mix(vec3(0.24, 0.26, 0.31), vec3(0.18, 0.21, 0.29), tipFrac.mul(0.85));
-  m.colorNode = mix(temper, vec3(0.11, 0.11, 0.13), pow(tipFrac, 2.6).mul(0.65));
-  const glowTint = mix(vec3(0.95, 0.28, 0.04), vec3(1.55, 0.78, 0.24), clamp(heat.sub(0.45).mul(1.8), 0.0, 1.0));
-  m.emissiveNode = glowTint.mul(clamp(heat, 0.0, 1.2)).mul(tipFrac).mul(0.95);
+  const glowCol = userDataN('glowCol', 'color');
+
+  const tip = clamp(M.x, 0.0, 1.0);
+  const kind = M.y;
+  const fin = M.z;
+  const u = M.w;
+
+  m.positionNode = TSL.Fn(() => {
+    // True geometric hinge lengthening as the petal closes toward the axis.
+    const axial = open.negate().mul(tip).mul(0.085);
+    const radial = vec2(A.x, A.y).mul(A.z).mul(open);
+    const vector = gimbal.mul(A.z).mul(0.68);
+    // Tilt the vertex normal with convergence so specular highlights visibly sweep as petals cinch!
+    const tilt = open.mul(0.46).mul(smoothstep(0.0, 0.25, A.z));
+    const nTilted = normalize(vec3(
+      TSL.normalLocal.x.add(A.x.mul(tilt.negate())),
+      TSL.normalLocal.y.add(A.y.mul(tilt.negate())),
+      TSL.normalLocal.z.add(tilt)
+    ));
+    TSL.normalLocal.assign(select(A.z.greaterThan(0.001), nTilted, TSL.normalLocal));
+    return positionLocal.add(vec3(radial.x.add(vector.x), radial.y.add(vector.y), axial));
+  })();
+
+  // 6 distinct tempered metallic/thermal gradients along `tip` [0..1] (hinge -> exhaust lip).
+  // 0: heat-blued titanium (steel -> straw gold -> bronze -> violet -> cobalt blue -> scorched soot)
+  const ti0 = mix(vec3(0.56, 0.60, 0.66), vec3(0.70, 0.59, 0.40), smoothstep(0.12, 0.36, tip));
+  const ti1 = mix(ti0, vec3(0.40, 0.30, 0.50), smoothstep(0.38, 0.60, tip));
+  const ti2 = mix(ti1, vec3(0.20, 0.35, 0.58), smoothstep(0.60, 0.80, tip));
+  const cTitan = mix(ti2, vec3(0.09, 0.10, 0.12), smoothstep(0.84, 1.0, tip));
+  // 1: stealth matte carbon-ceramic
+  const cStealth = mix(vec3(0.15, 0.16, 0.19), vec3(0.07, 0.08, 0.09), smoothstep(0.35, 1.0, tip));
+  // 2: bright brushed Inconel (silver-nickel -> warm amber-violet temper)
+  const in0 = mix(vec3(0.68, 0.70, 0.73), vec3(0.66, 0.52, 0.38), smoothstep(0.25, 0.62, tip));
+  const cInconel = mix(in0, vec3(0.24, 0.22, 0.30), smoothstep(0.68, 1.0, tip));
+  // 3: copper-bronze induction alloy
+  const cCopper = mix(mix(vec3(0.72, 0.44, 0.24), vec3(0.52, 0.26, 0.28), smoothstep(0.3, 0.7, tip)), vec3(0.11, 0.09, 0.10), smoothstep(0.78, 1.0, tip));
+  // 4: obsidian-chrome (dark glossy gunmetal -> cool steel-blue temper)
+  const cObsid = mix(vec3(0.24, 0.27, 0.33), vec3(0.16, 0.32, 0.48), smoothstep(0.35, 0.78, tip)).mul(mix(1.0, 0.42, smoothstep(0.82, 1.0, tip)));
+  // 5: anodized desert-brass / gold
+  const cBrass = mix(mix(vec3(0.78, 0.60, 0.26), vec3(0.56, 0.34, 0.18), smoothstep(0.35, 0.75, tip)), vec3(0.12, 0.10, 0.09), smoothstep(0.82, 1.0, tip));
+
+  const outerBase = select(fin.greaterThan(4.5), cBrass,
+    select(fin.greaterThan(3.5), cObsid,
+      select(fin.greaterThan(2.5), cCopper,
+        select(fin.greaterThan(1.5), cInconel,
+          select(fin.greaterThan(0.5), cStealth, cTitan)))));
+  // Crisp machined dark seam framing + bright dorsal center-spine highlight across each petal width.
+  const edgeSeam = smoothstep(0.0, 0.14, u).mul(ssInv(1.0, 0.86, u));
+  const spineGlint = pow(oneMinus(abs(u.mul(2.0).sub(1.0))), 5.0).mul(0.14);
+  const outerCol = outerBase.mul(mix(0.46, 1.0, edgeSeam)).add(spineGlint);
+
+  // Dark ceramic inner seal petals (kind 1), side shields (kind 2), chrome links (kind 3), copper collars (kind 4).
+  const isSeal = kind.greaterThan(0.5), isDark = kind.greaterThan(1.5), isLink = kind.greaterThan(2.5), isCollar = kind.greaterThan(3.5);
+  m.colorNode = select(isCollar, vec3(0.78, 0.48, 0.24),
+    select(isLink, vec3(0.90, 0.92, 0.96),
+      select(isDark, vec3(0.10, 0.11, 0.13),
+        select(isSeal, vec3(0.08, 0.09, 0.11), outerCol))));
+
+  const isStealth = fin.greaterThan(0.5).and(fin.lessThan(1.5));
+  m.metalnessNode = select(isLink, float(0.98),
+    select(isCollar, float(0.95),
+      select(isSeal.or(isDark), float(0.45),
+        select(isStealth, float(0.38), float(0.92)))));
+  m.roughnessNode = clamp(select(isLink, float(0.12),
+    select(isCollar, float(0.24),
+      select(isSeal.or(isDark), float(0.72),
+        select(isStealth, float(0.64), float(0.26))))).add(pow(tip, 2.4).mul(0.36)), 0.10, 0.92);
+
+  // Incandescent afterburner glow: restrained ember edge on outside, vivid furnace glow on inside facing the exhaust!
+  const isInside = dot(normalViewGeometry, positionViewDirection).lessThan(0.0);
+  const h = clamp(heat, 0.0, 1.2);
+  const ember = mix(vec3(0.95, 0.26, 0.03), vec3(1.52, 0.78, 0.24), clamp(h.sub(0.35).mul(1.6), 0.0, 1.0));
+  const innerFurnace = mix(ember, glowCol.mul(1.32), 0.48).mul(float(0.22).add(h.mul(1.18))).mul(oneMinus(tip.mul(0.45)));
+  const outerRim = ember.mul(h).mul(pow(tip, 1.55)).mul(0.78);
+  const nonPetal = isLink.or(isDark);
+  m.emissiveNode = select(nonPetal, vec3(0.0), select(isCollar, glowCol.mul(h.mul(0.35)), select(isInside, innerFurnace, outerRim)));
+
   m.userData.shared = true; petalMat = m;
   return m;
 }

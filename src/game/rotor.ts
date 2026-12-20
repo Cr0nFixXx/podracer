@@ -57,21 +57,28 @@ export function shaftAdvance(angle: number, spin: number, blades: number) {
 
 /**
  * Fighter-jet convergent nozzle opening (matches `petalMaterial` `userData.open`).
- * Positive at idle (relaxed open bell), contracts steadily with throttle, and
- * cinches tightest under boost without inverting round or slot petals.
+ * Wide flared bell at idle (`+0.82`), visibly contracts across throttle (`-0.22` at full),
+ * cinches razor-tight under boost (`-0.72`) and slightly tighter under overdrive/outer steering (`-0.84`).
  */
 export function nozzleAperture(throttle: number, boost: number) {
-  const t = THREE.MathUtils.clamp(throttle, 0, 1);
-  const b = THREE.MathUtils.clamp(boost, 0, 1);
-  return 0.52 - 0.66 * t - 0.34 * Math.pow(b, 0.85);
+  const t = THREE.MathUtils.clamp(throttle, 0, 1.35);
+  const b = THREE.MathUtils.clamp(boost, 0, 1.35);
+  const raw = 0.82 - 1.04 * Math.min(1, t) - 0.50 * Math.pow(Math.min(1, b), 0.82)
+    - 0.16 * Math.max(0, t - 1) - 0.20 * Math.max(0, b - 1);
+  return THREE.MathUtils.clamp(raw, -0.86, 0.86);
 }
 
-/** Normalized nozzle petal thermal glow (0 cold idle .. 1.15 peak boost/overdrive). */
+/** Normalized exit openness `0` (razor-tight pinch) .. `1` (wide-open idle bell) for exhaust plume matching. */
+export function nozzleExitRatio(open: number) {
+  return THREE.MathUtils.clamp((open + 0.84) / (0.84 + 0.82), 0, 1);
+}
+
+/** Normalized nozzle petal thermal glow (0 cold idle .. 1.18 peak boost/overdrive). */
 export function nozzleHeat(throttle: number, boost: number, thermal = 0) {
-  const t = THREE.MathUtils.clamp(throttle, 0, 1);
-  const b = THREE.MathUtils.clamp(boost, 0, 1);
+  const t = THREE.MathUtils.clamp(throttle, 0, 1.35);
+  const b = THREE.MathUtils.clamp(boost, 0, 1.35);
   const h = THREE.MathUtils.clamp(thermal, 0, 1.25);
-  return THREE.MathUtils.clamp(0.08 * t + 0.58 * b + 0.42 * h, 0, 1.15);
+  return THREE.MathUtils.clamp(0.06 * t + 0.62 * b + 0.42 * h, 0, 1.18);
 }
 
 export function servoTarget(side: number, steering: number, brake: number) {

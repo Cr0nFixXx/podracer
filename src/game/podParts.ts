@@ -6,6 +6,7 @@ import { fitSpinner } from './rotor';
 import { driveTrain } from './podMechanics';
 import { cablePylon } from './podEngineKit';
 import { buildEngineFlapsForSpec } from './podFlaps';
+import { buildPodNozzle } from './podNozzles';
 
 /** Parametric podracer engine. Geometry is merged per material and cached per spec. */
 export interface EngineSpec { L: number; R: number; style: EngineStyle; bands: number; blades: number; spike: boolean; fins: number; }
@@ -82,8 +83,14 @@ function refit(eg: EngineGeo, spec: EngineSpec, seg: number) {
   fitSpinner(eg, spec);
   eg.flaps.forEach(f => f.geo.dispose());
   eg.flaps = buildEngineFlapsForSpec(spec, eg.hard, seg, 1);
-  if (seg < 20) return eg;
+  if (seg < 20) {
+    eg.petals.dispose();
+    eg.petals = buildPodNozzle(spec, eg.hard, seg);
+    return eg;
+  }
   const { body, nozzle, mouth } = eg.hard, pb = new PartBuilder();
+  eg.petals.dispose();
+  eg.petals = buildPodNozzle(spec, eg.hard, seg, pb);
   driveTrain(pb, eg, seg);
   const ultra = seg >= 40, z = body.zA * 0.548 + body.zB * 0.452;
   const s = Math.max(0.46, Math.min(1.04, body.r)), width = 0.42 * s;
@@ -264,20 +271,8 @@ export function engineGeo(spec: EngineSpec, seg: number): EngineGeo {
   pb.add('dark', lathe(prof([[0, Z(0.07)], [0.58 * R, Z(0.07), 1], [0.6 * R, Z(0.06)], [0.66 * R, Z(0), 1], [0.74 * R, Z(0)]]), seg, 0));
   pb.add('glow', new THREE.CircleGeometry(0.5 * R, seg).rotateY(Math.PI).translate(0, 0, Z(0.07) - 0.01));
   pb.add('glow', torus(0.6 * R, 0.018 * R, 6, seg), M4.t(0, 0, Z(0.035)));
-  // iris petals around the nozzle exit
-  const np = Math.max(10, Math.round(seg * 0.35));
-  // Session 16: the iris petals are a separate, animated geometry (they open when boosting). Each vertex carries its petal's outward
-  // direction (aPet.xy) and how far it swings out when fully open (aPet.z: 0 at the hinge, 0.42·R at the tip).
-  const petals = (() => {
-    const pos: number[] = [], pet: number[] = [], idx: number[] = []; const zH = Z(0) + 0.012 * L, zT = Z(0) - 0.085 * L, rH = 0.745 * R, rT = 0.6 * R;
-    for (let q = 0; q < np; q++) {
-      const a0 = (q + 0.05) / np * Math.PI * 2, a1 = (q + 0.95) / np * Math.PI * 2, am = (a0 + a1) / 2, b = pos.length / 3;
-      for (const [a, z, r, d] of [[a0, zH, rH, 0], [a1, zH, rH, 0], [a0, zT, rT, 0.42 * R], [a1, zT, rT, 0.42 * R]]) { pos.push(Math.cos(a) * r, Math.sin(a) * r, z); pet.push(Math.cos(am), Math.sin(am), d); }
-      idx.push(b, b + 2, b + 1, b + 1, b + 2, b + 3);
-    }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aPet', new THREE.Float32BufferAttribute(pet, 3)); g.setIndex(idx); g.computeVertexNormals();
-    const out = g.toNonIndexed(); g.dispose(); return out;
-  })();
+  // Bespoke 3D nozzle petals & throat internals are constructed per pod in `podNozzles.ts` during `refit()`.
+  const petals = new THREE.BufferGeometry();
   pb.add('steel', torus(0.75 * R, 0.03 * R, 6, seg), M4.t(0, 0, Z(0.005)));
   // Upgraded intake stator vanes + glowing inner intake telemetry ring + copper afterburner fuel manifold
   if (detailHi) {

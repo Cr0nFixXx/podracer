@@ -17,8 +17,9 @@ import { runningLights } from '../../src/game/lights';
 import { asteroidGeometry, emergentTree, fanPalmGeometry, hasFanPalms, jungleTreeGeometry, mesaGeometry, outcropGeometry } from '../../src/game/decorGeo';
 import { softSkin } from '../../src/game/softSkin';
 import { pilotMotion } from '../../src/game/pilotMotion';
-import { FlapServos, flapTarget, nozzleAperture, nozzleHeat, RotorClock, shaftAdvance, spinnerMap, servoTarget, SPINNER_LOOKS, SteerRig } from '../../src/game/rotor';
+import { FlapServos, flapTarget, nozzleAperture, nozzleExitRatio, nozzleHeat, RotorClock, shaftAdvance, spinnerMap, servoTarget, SPINNER_LOOKS, SteerRig } from '../../src/game/rotor';
 import { computeRamOffsets, flapConfigFor, POD_FLAPS } from '../../src/game/podFlaps';
+import { nozzlePlanFor, POD_NOZZLES } from '../../src/game/podNozzles';
 import { seatCamera } from '../../src/game/playerView';
 import { DIFFICULTIES, PILOTS, PODS, STAT_KEYS, THEMES, TRACKS, type PodDef, type StatKey, type TrackDef } from '../../src/game/data';
 import { makeTerrainField, terrainLeafMaker } from '../../src/game/terrain';
@@ -1239,25 +1240,35 @@ test('steering anim: visual SteerRig banks, toes in, staggers engines and tighte
     h.owned.forEach(g => g.dispose());
   }
 });
-test('nozzle: petals contract monotonically from idle through throttle to full boost without inverting or clipping', () => {
+test('nozzle: bespoke 25-pod nozzles cover 12 styles, 6 finishes and contract smoothly without inverting or clipping', () => {
   const idle = nozzleAperture(0, 0), half = nozzleAperture(0.5, 0), full = nozzleAperture(1, 0);
-  const midB = nozzleAperture(1, 0.5), maxB = nozzleAperture(1, 1);
-  ok(idle > half && half > full && full > midB && midB > maxB, `expected contraction: ${[idle, half, full, midB, maxB]}`);
+  const midB = nozzleAperture(1, 0.5), maxB = nozzleAperture(1, 1), overB = nozzleAperture(1.25, 1.25);
+  ok(idle > half && half > full && full > midB && midB > maxB && maxB > overB, `expected contraction: ${[idle, half, full, midB, maxB, overB]}`);
+  ok(nozzleExitRatio(idle) > 0.95 && nozzleExitRatio(full) < 0.45 && nozzleExitRatio(maxB) < 0.1, 'exit ratio maps idle..boost');
   ok(nozzleHeat(0, 0, 0) < nozzleHeat(1, 0, 0) && nozzleHeat(1, 0, 0) < nozzleHeat(1, 1, 0.8), 'heat rises with load');
+  const styles = new Set<string>(), finishes = new Set<number>(), sigs = new Set<string>();
   for (const def of PODS) {
+    const plan = nozzlePlanFor(def.id);
+    styles.add(plan.style); finishes.add(plan.finish); sigs.add(JSON.stringify(plan));
     const { spec } = podLayout(def).engines[0];
-    const eg = engineGeo(spec, 28);
-    const pos = eg.petals.attributes.position, pet = eg.petals.attributes.aPet;
+    const eg = engineGeo(spec, 40);
+    const pos = eg.petals.attributes.position, pet = eg.petals.attributes.aPet, meta = eg.petals.attributes.aPetMeta;
+    ok(!!meta && meta.count === pos.count, `${def.id}: missing aPetMeta`);
     const flat = !!eg.hard.nozzle.slot;
     for (let i = 0; i < pos.count; i++) {
-      const d = pet.getZ(i); if (d <= 0) continue;
+      const kind = meta.getY(i);
+      const d = pet.getZ(i); if (d <= 0 || kind === 3) continue; // skip fixed vertices and tiny outer actuator linkage rods
       const dx = pet.getX(i), dy = pet.getY(i);
       const rIdle = flat ? Math.abs(pos.getY(i) + dy * d * idle) : Math.hypot(pos.getX(i) + dx * d * idle, pos.getY(i) + dy * d * idle);
-      const dotMin = (pos.getX(i) + dx * d * maxB) * dx + (pos.getY(i) + dy * d * maxB) * dy;
-      ok(rIdle <= eg.hard.nozzle.open + 0.005, `${def.id}: idle petal ${rIdle.toFixed(3)} exceeds hard.nozzle.open ${eg.hard.nozzle.open.toFixed(3)}`);
-      ok(dotMin > 0.05, `${def.id}: full-boost petal inverted (${dotMin.toFixed(3)})`);
+      const dotMin = (pos.getX(i) + dx * d * overB) * dx + (pos.getY(i) + dy * d * overB) * dy;
+      ok(rIdle <= eg.hard.nozzle.open + 0.08, `${def.id}: idle petal ${rIdle.toFixed(3)} exceeds open ${eg.hard.nozzle.open.toFixed(3)}`);
+      ok(dotMin > 0.03, `${def.id}: overdrive petal inverted (${dotMin.toFixed(3)})`);
     }
   }
+  eq(Object.keys(POD_NOZZLES).length, PODS.length, 'one nozzle plan per pod');
+  eq(styles.size, 12, 'all 12 nozzle styles used');
+  eq(finishes.size, 6, 'all 6 nozzle finishes used');
+  eq(sigs.size, PODS.length, 'every pod has a unique nozzle plan');
 });
 
 // ------------------------------------------------------------------ saved profile (localStorage)

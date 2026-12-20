@@ -7,7 +7,7 @@ import type { EngineStyle } from './data';
 import { PartBuilder, M4, blade, boltRing, cyl, foil, flameGeo, lathe, loft, prof, radial, rbox, sphere, torus, tube, type Section } from './podKit';
 import type { EngineExtent, EngineGeo, EngineSpec } from './podParts';
 
-import { petalsFrom, roundNozzle, cablePylon, couplers, bellyStrip } from './podEngineKit';
+import { roundNozzle, cablePylon, couplers, bellyStrip } from './podEngineKit';
 import { seriesEngines, seriesExtents } from './podSeries';
 import { foundryEngines, foundryExtents } from './podFoundry';
 import { vortex, vortexExtent } from './vortex';
@@ -211,16 +211,7 @@ const SLAB_W = 3;
 function slabExtent({ R, L }: EngineSpec): EngineExtent { const W = SLAB_W * R; return { coll: W + 0.12, bottom: R + 0.14, side: W + 0.56, top: R + 0.05, halfL: L * 0.5 }; }
 /** thin plate in the YZ plane (points [z, y]), `t` thick */
 const plateYZ = (pts: [number, number][], t: number) => { const g = foil(pts, t, plateBevel(t)); g.rotateY(-HALF); return g; };
-/** Lip flaps of a slot nozzle (upper and lower row of `n` panels): they open up / down when the nozzle is wide open. */
-function slotPetals(ws: number, hs: number, zH: number, zT: number, swing: number, n: number) {
-  const pos: number[] = [], pet: number[] = [], idx: number[] = [];
-  for (const sy of [-1, 1]) for (let q = 0; q < n; q++) {
-    const x0 = -ws + (q + 0.04) / n * 2 * ws, x1 = -ws + (q + 0.96) / n * 2 * ws, b = pos.length / 3;
-    for (const [x, z, y, d] of [[x0, zH, hs, 0], [x1, zH, hs, 0], [x0, zT, hs * 0.82, swing], [x1, zT, hs * 0.82, swing]]) { pos.push(x, sy * y, z); pet.push(0, sy, d); }
-    if (sy > 0) idx.push(b, b + 1, b + 2, b + 1, b + 3, b + 2); else idx.push(b, b + 2, b + 1, b + 1, b + 2, b + 3);
-  }
-  return petalsFrom(pos, pet, idx);
-}
+// Manta's F-22 2D thrust-vectoring slot nozzle is constructed in `podNozzles.ts`.
 
 /** A flat wide plate: letterbox intake with a small ram turbine, slot nozzle, spine fairing, twin fins with split rudders, drooped winglets. */
 function slabEngine(spec: EngineSpec, seg: number): EngineGeo {
@@ -255,7 +246,7 @@ function slabEngine(spec: EngineSpec, seg: number): EngineGeo {
   pb.add('glow', rbox(ws * 1.9, hs * 1.3, 0.02, 0.006), M4.t(0, 0, z0 - 0.035));
   for (const sy of [-1, 1]) pb.add('steel', rbox(ws * 2 + 0.1, 0.05, 0.16, 0.015), M4.t(0, sy * (hs + 0.03), z0 + 0.02));
   if (hi) { pb.add('copper', cyl(0.03, 0.03, ws * 2, 8).rotateZ(HALF), M4.t(0, hs + 0.1, z0 + 0.3)); for (let i = -3; i <= 3; i++) pb.add('copper', cyl(0.014, 0.02, 0.1, 5), M4.trs(i * ws * 0.28, hs + 0.06, z0 + 0.26, 0.6, 0, 0)); }
-  const petals = slotPetals(ws, hs + 0.03, z0 + 0.03, z0 - 0.045 * L, 0.5 * hs + 0.06, Math.max(4, Math.round(seg * 0.22)));
+  const petals = new THREE.BufferGeometry();
   const fsx = ws * 0.94 / 0.3, fsy = hs * 1.25 / 0.3;
   const flameOuter = flameGeo(0.3, L * 0.62, Math.max(12, Math.round(seg * 0.5))).scale(fsx, fsy, 1), flameCore = flameGeo(0.126, L * 0.32, 12).scale(fsx, fsy, 1);
 
