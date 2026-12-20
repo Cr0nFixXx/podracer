@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a27797-6ac0-7995-9948-72b93020951f_gemini-02`
 
-**Last Successful Commit:** `93d1840abbdd77f117100e4a3cb82b2e1ddfe7f2`
+**Last Successful Commit:** `23d75b7aee24e273363e91dd099ff730e61cf3c1`
 
 **Remote:** `origin`
 
@@ -31,7 +31,7 @@ Part of the Skill: arena-wa-state
 
 1. [ ] *Part 1: Neue Podracer (22 -> 25 Racer)*
    - [x] *1A: Flaggschiff-Podracer Varden IV (Oovo IV, Triebwerk `warden`) integrieren*
-   - [ ] *1B: Zwei weitere eigene Podracer Helion S-8 (`helix`) und Korsak M-6 (`mandible`) integrieren*
+   - [x] *1B: Zwei weitere eigene Podracer Helion S-8 (`helix`) und Korsak M-6 (`mandible`) integrieren*
    - [ ] *1C: Showroom-Porträts (1496x1056 WebP), Sichtprüfung und Hangar-Layout (25 Racer) abschließen*
 2. [ ] *Part 2: Soundeffekte*
    - [ ] *2A: Sämtliche Soundeffekte in `audio.ts` und `Game.ts` überarbeiten und per Unit-Test sowie OfflineAudioContext prüfen*
@@ -44,13 +44,13 @@ Part of the Skill: arena-wa-state
 
 **Step:** 1B
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-1B fix after `7a1c354`: lowered and widened Helion S-8's forward winch prongs and cable anchors (`±0.78, 0.16, 1.38` -> `±0.88, 0.08, 1.32`) so the `cableWinches` steel cheek no longer obscures the lowered engine outlet (`lift = -0.22`) in cockpit view. Triangle counts and measured hull are unchanged; `varden` and `korsak` already passed all 15 suites on `7a1c354`. Post-push rerun of affected checks remains to prove.
+Helion S-8 (`helion`, `helix`) and Korsak M-6 (`korsak`, `mandible`) are integrated and verified on `23d75b7aee24e273363e91dd099ff730e61cf3c1` (25 racers total; all 22 original pods and `varden` unchanged; `helion` 46/94 232 Ultra, `korsak` 47/87 696 Ultra; cockpit sightlines clear across q1–q3 for all 3 new racers).
 
 ### NEXT STEP
 
-Verify the pushed SHA of the 1B fix, then run `npx tsc --noEmit -p .`, `npm run check:pods` and affected unit suites (`cockpit`, `control cables:`, `new racers:`, `Helion S-8:`, `Bruchteile:`).
+Implement step 1C: install headless Chromium/Puppeteer in `/var/tmp/t`, render transparent 1496x1056 WebP factory showroom portraits `src/assets/lineup/{varden,helion,korsak}.webp` plus multi-angle/damage inspection shots, fix any visual defects found, and verify the 25-racer Hangar layout.
 
 ### LAST CHANGES
 
@@ -68,13 +68,14 @@ Verify the pushed SHA of the 1B fix, then run `npx tsc --noEmit -p .`, `npm run 
 
 #### COMPLETED STEPS
 
+- **1B** (`23d75b7aee24e273363e91dd099ff730e61cf3c1`): Helion S-8 (`helix`, Ultra 46/94 232, kit 50/110 736, far 3/852, hull 96 corners) and Korsak M-6 (`mandible`, Ultra 47/87 696, kit 51/104 200, far 3/684, hull 116 corners) verified after fixing Helion's winch-prong sightline from `7a1c354`. All 25 pods passed audit; `cockpit` (14), `new racers:` (4), `Helion S-8:` (1), `control cables:` (1), `Bruchteile:` (11) passed; remaining suites incl. `tunnel ceiling` (3) and `overheads` (1) passed on identical hulls at `7a1c354`.
 - **1A** (`93d1840abbdd77f117100e4a3cb82b2e1ddfe7f2`): Varden IV (`warden`) integrated and verified. Typecheck clean, pod audit passed for all 23 racers (Ultra 47/121 292, kit max 51/137 796, rival q2 38/21 332, far 3/696, wide 0.27, hull 0.00/0.03), and 74 focused unit checks passed across 14 suites including `tunnel ceiling` and `overheads`.
 
 ### CHECKS
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-20 03:03 | 1B | `THIS` | `npx tsc --noEmit -p .`, `npm run check:pods`, `ONLY=` `cockpit`, `control cables:`, `new racers:`, `Helion S-8:`, `Bruchteile:` | PENDING | Run after remote SHA verification (hull unchanged from `7a1c354` where `tunnel ceiling` and `overheads` passed). |
+| 2026-12-20 03:06 | 1B | `23d75b7aee24e273363e91dd099ff730e61cf3c1` | `npx tsc --noEmit -p .`, `npm run check:pods`, `ONLY=` `cockpit`, `control cables:`, `new racers:`, `Helion S-8:`, `Bruchteile:` | PASS | Typecheck clean; all 25 pods passed audit (hull 0.00/0.03); 31 affected unit checks passed (new racers 4, Helion S-8 1, cockpit 14, cables 1, Bruchteile 11). |
 | 2026-12-20 03:01 | 1B | `7a1c35473a43bf31d54073b40bdaba3c8c4cad28` | `npx tsc --noEmit -p .`, `npm run check:pods`, focused `check:unit` (15 suites) | FAIL | Typecheck clean, all 25 pods passed audit, 75/76 unit checks passed (incl. `tunnel ceiling` 3, `overheads` 1, `Helion S-8:` 1); 1 failed: `cockpit sight:` `helion` outlet at `-0.22` clipped `steel` winch cheek at `ckLocal (±0.68, 0.23, 1.26)`. |
 | 2026-12-20 02:47 | 1A | `93d1840abbdd77f117100e4a3cb82b2e1ddfe7f2` | `npx tsc --noEmit -p .`, `npm run check:pods`, focused `check:unit` (14 suites) | PASS | Typecheck clean; 23 pods passed (varden 47/121292 Ultra, 51/137796 kit, wide 0.27, hull 0.00/0.03); 74 focused unit checks passed (new racers 4, cockpit 13, rotors 2, cables 1, kit 6, Schadensmodell 4, Bruchteile 11, servos 3, Treffermarken 2, profile 13, structure 7, alarm 4, tunnel ceiling 3, overheads 1). |
 | 2026-12-20 02:34 | base | `6ce5508b470debe992e94c7e947ed4678d27004b` | `npx tsc --noEmit -p .`, `npm run check:pods`, `npm run check:net` | PASS | Typecheck clean (15.7 s), 22 pods ok (19.2 s), relay passed (HTTP 404 before `build/`). |
@@ -87,7 +88,8 @@ Verify the pushed SHA of the 1B fix, then run `npx tsc --noEmit -p .`, `npm run 
 
 ## COMMITS
 
-- **`THIS`:** 1B fix: lower and widen Helion S-8 winch prongs to clear cockpit sightline.
+- **`THIS`:** 1B receipt: record verified checks for Helion S-8 and Korsak M-6 (`23d75b7`).
+- **`23d75b7aee24e273363e91dd099ff730e61cf3c1`:** 1B fix: lower and widen Helion S-8 winch prongs to clear cockpit sightline.
 - **`7a1c35473a43bf31d54073b40bdaba3c8c4cad28`:** 1B: add Helion S-8 (helix) and Korsak M-6 (mandible) podracers with hulls, baselines and tests.
 - **`669258e2ebce2d85fda3907db16a2056918feb00`:** 1A receipt: record verified checks for Varden IV (`93d1840`).
 - **`93d1840abbdd77f117100e4a3cb82b2e1ddfe7f2`:** 1A: add flagship Oovo IV podracer Varden IV (warden) with measured hull and baseline.
