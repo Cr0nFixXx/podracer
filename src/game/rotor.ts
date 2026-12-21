@@ -35,16 +35,25 @@ export function spinnerPixels(id: number, n: number) {
     else if (id===4) rgb=Math.cos(4*a+6*r)>0.24 ? 0xeeeada : 0x2b3d4c;
     else rgb=r<0.31 || Math.cos(3*a-4*r)>0.71 ? 0x84e8ff : 0x095b96;
     if (r<0.13) rgb=0xd9e0e4;
-    const offset=4*(j*n+i), brushed=r<1 ? 0.949+0.05*Math.sin(r*393) : 1;
-    bytes[offset]=(rgb>>16)*brushed; bytes[offset+1]=((rgb>>8)&255)*brushed; bytes[offset+2]=(rgb&255)*brushed; bytes[offset+3]=255;
+    // Subtle machined base-flange fastener ring + fine concentric lathe brushing (keep r > 1.02 pure white for blades!)
+    let brushed = 1;
+    if (r <= 1.0) {
+      const boltRing = Math.abs(r - 0.89) < 0.028 && Math.cos(a * 12) > 0.88;
+      if (boltRing) rgb = 0x5c646e;
+      const groove = Math.abs(r - 0.14) < 0.012 || Math.abs(r - 0.84) < 0.008 ? 0.68 : 1;
+      const edgeWear = r > 0.94 ? 0.88 : 1;
+      brushed = (0.93 + 0.055 * Math.sin(r * 393) + 0.025 * Math.sin(r * 911 + a * 2)) * groove * edgeWear;
+    }
+    const offset=4*(j*n+i);
+    bytes[offset]=Math.min(255,(rgb>>16)*brushed); bytes[offset+1]=Math.min(255,((rgb>>8)&255)*brushed); bytes[offset+2]=Math.min(255,(rgb&255)*brushed); bytes[offset+3]=255;
   }
   return bytes;
 }
 
 export function spinnerMap(id: number) {
-  const n = 256;
+  const n = 512;
   const map = new THREE.DataTexture(spinnerPixels(id,n),n,n);
-  map.colorSpace=THREE.SRGBColorSpace; map.generateMipmaps=true;
+  map.colorSpace=THREE.SRGBColorSpace; map.generateMipmaps=true; map.anisotropy=8;
   map.minFilter=THREE.LinearMipmapLinearFilter; map.magFilter=THREE.LinearFilter; map.needsUpdate=true;
   return map;
 }

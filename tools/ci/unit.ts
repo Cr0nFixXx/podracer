@@ -55,6 +55,7 @@ import { buildTrack, frameAt, roadClimb, tunnelCeiling, baySameStretch, zgRockAt
 import { defaultOnline, defaultProfile, effectiveStats, loadProfile, sanitizeCustom, sanitizeGfx, saveProfile, CAMERA_NAMES, ENV_MAP_SIZE, GFX_REV, KIT_SLOTS, MAX_LAPS, PRESETS, type GfxSettings } from '../../src/game/settings';
 import { ALARM_FROM, BIOME_AUDIO, ENGINE_VOICES, SURFACE_AUDIO, biomeAudio, boostAlarmLevel, boostAlarmVoice, dopplerFactor, engineVoice, makeSaturationCurve, stereoPan, surfaceAudio } from '../../src/game/audio';
 import { WORLD_HDRI, createShowroomHdri, createWorldHdri, showroomHdriPixels, worldHdriPixels } from '../../src/game/worldHdri';
+import { braidTextures, carbonTextures, fabricTextures, hazardTextures, leatherTextures, metalTextures, skinTextures } from '../../src/game/podTextures';
 import { PadRepeater, nextFocus, orbitStick, readPadNav, stepRange, type NavRect, type PadSnapshot } from '../../src/ui/padNav';
 import { FLIGHT_BAND, FLIGHT_LOOK, FLIGHT_SPEED, buildIntroFlight, type FlightPose } from '../../src/game/introFlight';
 import { TrackLayer, TRACK_FADE_IN, TRACK_SEG, trackLife } from '../../src/game/groundTracks';
@@ -5955,6 +5956,36 @@ test('hdri: every world and both showroom stages produce distinct, bounded, seam
   eq(t1.type, THREE.HalfFloatType); eq(t1.mapping, THREE.EquirectangularReflectionMapping); eq(t1.colorSpace, THREE.LinearSRGBColorSpace);
   eq(t2.type, THREE.HalfFloatType); eq(t1.flipY, false);
   t1.dispose(); t2.dispose();
+});
+
+test('pod textures: every dedicated secondary PBR set is cached, tileable, mipmapped and has valid unit normals', () => {
+  const mt = metalTextures();
+  ok(metalTextures() === mt, 'metalTextures cached');
+  const sets = [
+    ['brushed', mt.brushed], ['cast', mt.cast], ['copper', mt.copper],
+    ['braid', braidTextures()], ['carbon', carbonTextures()], ['hazard', hazardTextures()],
+    ['leather', leatherTextures()], ['fabric', fabricTextures()],
+  ] as const;
+  const checkNorm = (name: string, t: THREE.DataTexture) => {
+    eq([t.wrapS, t.wrapT], [THREE.RepeatWrapping, THREE.RepeatWrapping], name);
+    ok(t.generateMipmaps && t.colorSpace === THREE.NoColorSpace, `${name} normal flags`);
+    const d = t.image.data as Uint8Array;
+    let tilt = 0;
+    for (let i = 0; i < d.length; i += 16) {
+      const nx = d[i] / 127.5 - 1, ny = d[i + 1] / 127.5 - 1, nz = d[i + 2] / 127.5 - 1;
+      const len = Math.hypot(nx, ny, nz);
+      ok(len > 0.94 && len < 1.06 && nz > 0.1, `${name} bad normal len=${len.toFixed(3)} nz=${nz.toFixed(3)}`);
+      tilt += Math.hypot(nx, ny);
+    }
+    ok(tilt / (d.length / 16) > 0.04, `${name} normal map is flat`);
+  };
+  for (const [name, s] of sets) {
+    ok(s.map.colorSpace === THREE.SRGBColorSpace && s.rough.colorSpace === THREE.NoColorSpace, `${name} colorSpace`);
+    checkNorm(name, s.normal);
+  }
+  const sk = skinTextures();
+  checkNorm('skin', sk.normal);
+  ok(sk.rough.colorSpace === THREE.NoColorSpace, 'skin rough colorSpace');
 });
 
 console.log(failed ? `\n${failed} unit check(s) FAILED, ${passed} passed.` : `All ${passed} unit checks passed.`);

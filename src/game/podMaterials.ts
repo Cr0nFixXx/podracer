@@ -1,15 +1,15 @@
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
-import { braidNormal, carbonTexture, hazardTexture, hullTextures, interiorTextures } from './podTextures';
+import { braidTextures, carbonTextures, fabricTextures, hazardTextures, hullTextures, interiorTextures, leatherTextures, metalTextures, skinTextures } from './podTextures';
 import type { MatKey } from './podKit';
 import type { styleChoices } from './styleChoices';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
 const {
-  userData: userDataN, floor: floorN, abs, attribute, clamp, cos, cross, dFdx, dFdy, dot, float, fract, fwidth, inverseSqrt, length,
+  Fn, If, userData: userDataN, floor: floorN, abs, attribute, clamp, cos, cross, dFdx, dFdy, dot, float, fract, fwidth, inverseSqrt, length,
   cameraProjectionMatrix, materialColor, materialMetalness, materialRoughness, max, min, mix, modelViewMatrix, viewportSize,
-  normalView, normalViewGeometry, normalize, oneMinus, positionLocal, positionView, positionViewDirection, pow, select, sin, smoothstep, step, texture, uniform, uv, vec2, vec3, vec4, vertexColor,
+  normalView, normalViewGeometry, normalize, oneMinus, positionLocal, positionView, positionViewDirection, pow, select, sin, smoothstep, sqrt, step, texture, uniform, uv, vec2, vec3, vec4, vertexColor,
 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
@@ -18,20 +18,53 @@ const ssInv = (a: number, b: number, x: N) => oneMinus(smoothstep(b, a, x));
 /** Global shared animation clock for all opponent flames & energy binders (1 uniform update/frame). */
 export const podSharedTime = uniform(0);
 
+/** 4-step refined parallax offset for hero pod hulls (recessed seams, louvres, hex grates & hatches; 0 cost past 30 m). */
+function safeHullParallax(detailTex: THREE.Texture, uvIn: N, scale: number) {
+  return Fn(() => {
+    const p = positionView, d = length(p);
+    const duv1 = dFdx(uvIn), duv2 = dFdy(uvIn);
+    const dp1 = dFdx(p).mul(128.0), dp2 = dFdy(p).mul(128.0);
+    const su1 = duv1.mul(128.0), su2 = duv2.mul(128.0);
+    const Nn = normalize(normalViewGeometry);
+    const dp2p = cross(dp2, Nn), dp1p = cross(Nn, dp1);
+    const T = dp2p.mul(su1.x).add(dp1p.mul(su2.x));
+    const B = dp2p.mul(su1.y).add(dp1p.mul(su2.y));
+    const det = max(dot(T, T), dot(B, B));
+    const quadJump = dot(dp1, dp1).add(dot(dp2, dp2));
+    const fade = ssInv(30.0, 6.0, d).mul(smoothstep(1e-7, 2e-6, det)).mul(ssInv(60000.0, 14000.0, quadJump));
+    const out = vec3(uvIn.x, uvIn.y, 0.0).toVar();
+    If(fade.greaterThan(0.015), () => {
+      const inv = inverseSqrt(max(det, float(1e-7)));
+      const V = normalize(p.negate());
+      const Vt = vec3(dot(V, T.mul(inv)), dot(V, B.mul(inv)), dot(V, Nn));
+      const P = clamp(Vt.xy.div(max(Vt.z, 0.36)), vec2(-1.25), vec2(1.25)).mul(scale).mul(fade);
+      const readD = (q: N) => float(0.62).sub(texture(detailTex, q).grad(duv1, duv2).r);
+      const d0 = readD(uvIn);
+      const d1 = readD(uvIn.sub(P.mul(d0)));
+      const dm = mix(d0, d1, 0.6);
+      const d2 = readD(uvIn.sub(P.mul(dm)));
+      const df = mix(dm, d2, 0.55);
+      const shifted = uvIn.sub(P.mul(df));
+      out.assign(vec3(shifted.x, shifted.y, max(float(0), df).mul(fade)));
+    });
+    return out;
+  })();
+}
+
 /** Pre-scaled derivative TBN for pod hulls (128× scale prevents float32 underflow; guards caps & silhouette edges). */
-function safeHullNormal(nTex: THREE.Texture, tuv: N, scale: number) {
+function safeHullNormal(nTex: THREE.Texture, tuv: N, scale: number, baseUv: N = tuv) {
   const tsN = texture(nTex, tuv).xyz.mul(2).sub(1);
   const p = positionView, Nn = normalize(normalView);
   const dp1 = dFdx(p).mul(128.0), dp2 = dFdy(p).mul(128.0);
-  const duv1 = dFdx(tuv).mul(128.0), duv2 = dFdy(tuv).mul(128.0);
+  const duv1 = dFdx(baseUv).mul(128.0), duv2 = dFdy(baseUv).mul(128.0);
   const dp2p = cross(dp2, Nn), dp1p = cross(Nn, dp1);
   const T = dp2p.mul(duv1.x).add(dp1p.mul(duv2.x));
   const B = dp2p.mul(duv1.y).add(dp1p.mul(duv2.y));
   const det = max(dot(T, T), dot(B, B));
   const quadJump = dot(dp1, dp1).add(dot(dp2, dp2));
-  const valid = smoothstep(1e-7, 2e-6, det).mul(ssInv(90000.0, 20000.0, quadJump)).mul(ssInv(85.0, 18.0, length(p))).mul(scale);
+  const valid = smoothstep(1e-7, 2e-6, det).mul(ssInv(95000.0, 20000.0, quadJump)).mul(ssInv(95.0, 18.0, length(p))).mul(scale);
   const sc = inverseSqrt(max(det, float(1e-7))).mul(valid);
-  return normalize(T.mul(tsN.x.mul(sc)).add(B.mul(tsN.y.mul(sc)).add(Nn.mul(max(tsN.z, float(0.4))))));
+  return normalize(T.mul(tsN.x.mul(sc)).add(B.mul(tsN.y.mul(sc)).add(Nn.mul(max(tsN.z, float(0.28))))));
 }
 
 export interface HullU {
@@ -46,19 +79,23 @@ export const HIT_MARKS = 4;
 export function hullMaterial(c1: string, c2: string, glow: string, livery: number, texSize: number, finish = 0, partColor: string = c2) {
   const tex = hullTextures(texSize);
   const mat = new THREE.MeshPhysicalNodeMaterial();
-  const baseMet = finish === 1 ? 0.88 : finish === 2 ? 0.2 : 0.48;
-  const baseRgh = finish === 1 ? 0.17 : finish === 2 ? 0.62 : 0.32;
-  const baseCoat = finish === 1 ? 0.82 : finish === 2 ? 0.06 : 0.55;
+  // Physically calibrated finishes (avoids muddy 0.48 half-metal "plastic" enamel; bare chips are true 0.95 metal!)
+  const baseMet = finish === 1 ? 0.88 : finish === 2 ? 0.12 : 0.20;
+  const baseRgh = finish === 1 ? 0.21 : finish === 2 ? 0.64 : 0.33;
+  const baseCoat = finish === 1 ? 0.86 : finish === 2 ? 0.04 : 0.72;
   mat.color = new THREE.Color(c1); mat.metalness = baseMet; mat.roughness = baseRgh;
-  mat.clearcoat = baseCoat; mat.clearcoatRoughness = finish === 2 ? 0.45 : 0.19; mat.envMapIntensity = finish === 1 ? 1.2 : 0.95;
+  mat.clearcoat = baseCoat; mat.clearcoatRoughness = finish === 2 ? 0.48 : finish === 1 ? 0.10 : 0.14;
+  mat.envMapIntensity = finish === 1 ? 1.32 : finish === 2 ? 0.92 : 1.15;
   const u = {
     uPaint2: uniform(new THREE.Color(c2)), uPaint3: uniform(new THREE.Color(partColor)), uGlowCol: uniform(new THREE.Color(glow)), uWear: uniform(0.28),
-    uScorch: uniform(0), uHeat: uniform(0), uGrime: uniform(0.75), uLivery: uniform(livery),
+    uScorch: uniform(0), uHeat: uniform(0), uGrime: uniform(0.78), uLivery: uniform(livery),
     uHits: Array.from({ length: HIT_MARKS }, () => uniform(new THREE.Vector4(0, 0, 0, 0))),
   };
   mat.userData.u = u;
-  const L = attribute('aLiv', 'vec3'); const tuv = uv();
-  const hMask = texture(tex.mask, tuv), hDec = texture(tex.decal, tuv);
+  const L = attribute('aLiv', 'vec3'); const rawUv = uv();
+  const pom = safeHullParallax(tex.detail, rawUv, 0.018);
+  const tuv = pom.xy, pomD = pom.z;
+  const hMask = texture(tex.mask, tuv), hDec = texture(tex.decal, tuv), hDet = texture(tex.detail, tuv);
 
   const c = L.x, a = L.y; const cd = min(c, oneMinus(c));
   const aaC = fwidth(cd).mul(1.5).add(1e-4), aaA = fwidth(a).mul(1.5).add(1e-4);
@@ -83,45 +120,66 @@ export function hullMaterial(c1: string, c2: string, glow: string, livery: numbe
   const wt = oneMinus(u.uWear);
   const brushNoise = hDec.a.sub(0.5).mul(2);
   const hDetail = texture(tex.normal, tuv).a;
+  const panelTone = hDet.g.sub(0.5).mul(2); // -1..1 per-panel "used-universe" variation
+  const flake = hDet.b.sub(0.5).mul(2);
+  const weldM = hDet.a.mul(0.55); // fasteners, weld beads & sharp chamfered edges
   const scuffed = smoothstep(wt.sub(0.085), wt.add(0.055), hMask.b.add(brushNoise.mul(0.045)));
-  const deepChip = smoothstep(0.75, 0.976, hMask.b.add(hDetail.mul(0.27))).mul(smoothstep(0.16, 0.58, hDetail.add(scuffed.mul(0.18))));
-  const primer = mix(vec3(0.125, 0.105, 0.086), vec3(0.24, 0.212, 0.171), brushNoise.mul(0.35).add(0.5));
+  const deepChip = max(
+    smoothstep(0.72, 0.96, hMask.b.add(hDetail.mul(0.29))).mul(smoothstep(0.14, 0.54, hDetail.add(scuffed.mul(0.22)))),
+    smoothstep(0.52, 0.88, weldM.add(u.uWear.mul(0.28))).mul(0.68),
+  );
+  const primer = mix(vec3(0.115, 0.098, 0.078), vec3(0.245, 0.215, 0.168), brushNoise.mul(0.35).add(0.5));
   let col = mix(materialColor, u.uPaint2, livM);
   col = mix(col, u.uPaint3, step(3.5, L.z)); // paint mode 4: the own colour of the add-on parts (2026-11-25)
-  col = mix(col, vec3(0.021), hDec.r.mul(0.88).mul(oneMinus(scuffed.mul(0.34))));
-  col = mix(col, vec3(0.78, 0.56, 0.07), hDec.g.mul(oneMinus(scuffed.mul(0.4))));
+  // Subtle per-panel value & warm/cool shift + metallic-flake sparkle on Metallic finish
+  col = col.mul(vec3(float(1).add(panelTone.mul(0.13)), float(1).add(panelTone.mul(0.11)), float(1).add(panelTone.mul(0.085))));
+  if (finish === 1) col = col.mul(float(1).add(flake.mul(0.09)));
+  // Subtle exhaust-end heat-temper patina on engine hulls (skip cockpit livery mode 2)
+  const isEng = oneMinus(step(1.5, L.z).mul(step(L.z, 2.5)));
+  const aft = ssInv(0.26, 0.0, a).mul(isEng);
+  const temper = mix(mix(vec3(1.0), vec3(0.86, 0.72, 0.56), smoothstep(0.05, 0.45, aft)), vec3(0.42, 0.36, 0.44), smoothstep(0.5, 0.95, aft));
+  col = col.mul(mix(vec3(1.0), temper, 0.58));
+  col = mix(col, vec3(0.02), hDec.r.mul(0.86).mul(oneMinus(scuffed.mul(0.36))));
+  col = mix(col, vec3(0.78, 0.56, 0.07), hDec.g.mul(oneMinus(scuffed.mul(0.42))));
   col = mix(col, primer, scuffed.mul(0.86));
-  col = mix(col, vec3(0.59, 0.605, 0.635), deepChip);
+  col = mix(col, mix(vec3(0.56, 0.58, 0.62), vec3(0.74, 0.76, 0.80), brushNoise.mul(0.3).add(0.5)), deepChip);
   const hGrime = clamp(hMask.a.mul(u.uGrime), 0.0, 1.0);
-  col = col.mul(mix(vec3(1), vec3(0.42, 0.36, 0.3), hGrime));
-  const oil = smoothstep(0.62, 0.94, hMask.a.mul(brushNoise.mul(0.21).add(0.93)));
-  col = mix(col, vec3(0.072, 0.056, 0.043), oil.mul(0.62));
-  const hScorch0 = clamp(u.uScorch.mul(ssInv(0.72, 0.0, a)).mul(hMask.a.mul(0.7).add(0.55)), 0.0, 0.95);
-  // Session 20 – Treffermarken (no real dents): where a hit landed the paint is burnt in a sooty patch with a ragged edge, scraped to
-  // bare metal in its middle, with a dark pit at the centre. Distances are taken in the mesh's own space, so a mark stays put.
+  col = col.mul(mix(vec3(1), vec3(0.38, 0.33, 0.27), hGrime));
+  const oil = smoothstep(0.58, 0.90, hMask.a.mul(brushNoise.mul(0.2).add(0.95)));
+  col = mix(col, vec3(0.055, 0.042, 0.032), oil.mul(0.68));
+  const hScorch0 = clamp(u.uScorch.mul(ssInv(0.74, 0.0, a)).mul(hMask.a.mul(0.72).add(0.55)), 0.0, 0.95);
+  // Treffermarken: ragged soot patch, subtle heat-blued rim, scraped bare steel, dark recessed pit.
   let hitSoot: N = float(0), hitBare: N = float(0), hitPit: N = float(0);
   for (const h of u.uHits) {
-    const d = length(positionLocal.sub(h.xyz)), r = h.w.mul(0.5).add(0.45); // patch radius 0.45 – 0.95 m
+    const d = length(positionLocal.sub(h.xyz)), r = h.w.mul(0.5).add(0.45);
     hitSoot = max(hitSoot, h.w.mul(oneMinus(smoothstep(r.mul(0.5), r, d))));
     hitBare = max(hitBare, h.w.mul(oneMinus(smoothstep(r.mul(0.14), r.mul(0.3), d))));
     hitPit = max(hitPit, h.w.mul(oneMinus(smoothstep(r.mul(0.02), r.mul(0.12), d))));
   }
   const hSoot = clamp(hitSoot.mul(hMask.a.mul(0.8).add(0.8)), 0.0, 1.0), hBare = clamp(hitBare.mul(hMask.b.mul(0.7).add(0.62)), 0.0, 1.0);
   const hScorch = clamp(max(hScorch0, hSoot.mul(0.96)), 0.0, 0.96);
-  col = mix(col, vec3(0.02, 0.018, 0.016), hScorch);
-  col = mix(col, vec3(0.62, 0.62, 0.66), hBare).mul(oneMinus(hitPit.mul(0.7)));
-  const brushing = hDec.a.sub(0.5).mul(ssInv(32, 4, length(positionView)));
-  mat.colorNode = col.mul(hMask.r.mul(0.96).add(0.04)).mul(brushing.mul(0.13).add(1));
-  const enamelRough = materialRoughness.mul(hMask.g.mul(0.55).add(0.72));
-  mat.roughnessNode = clamp(mix(mix(mix(enamelRough, hMask.g.mul(0.28).add(0.3), scuffed), float(0.35), deepChip).add(hGrime.mul(0.31)).add(hScorch.mul(0.42)).add(brushing.mul(0.07)).add(oil.mul(-0.13)), float(0.34), hBare), 0.1, 1.0);
-  mat.metalnessNode = mix(mix(mix(materialMetalness, float(0.16), scuffed), float(0.95), deepChip).mul(oneMinus(hScorch.mul(0.7))).mul(oneMinus(hGrime.mul(0.25))).mul(oneMinus(oil.mul(0.38))), float(0.95), hBare);
-  mat.clearcoatNode = float(baseCoat).mul(oneMinus(scuffed)).mul(oneMinus(deepChip)).mul(oneMinus(hGrime.mul(0.64))).mul(oneMinus(hScorch)).mul(oneMinus(hBare)).mul(oneMinus(oil));
-  mat.clearcoatRoughnessNode = clamp(brushing.mul(0.2).add(mat.clearcoatRoughness).add(hGrime.mul(0.14)).add(scuffed.mul(0.19)), 0.085, 0.8);
-  // A second copy of the panel atlas at 6.37x repeated every seam in the clear coat.
-  // Leave the brushing in roughness and use the actual panel relief just once.
-  const panelNormal = safeHullNormal(tex.normal, tuv, 0.77);
+  col = mix(col, vec3(0.018, 0.016, 0.015), hScorch);
+  const heatRim = clamp(hBare.mul(oneMinus(hBare)).mul(3.4), 0, 1);
+  col = mix(col, vec3(0.34, 0.38, 0.56), heatRim.mul(0.45));
+  col = mix(col, vec3(0.66, 0.68, 0.72), hBare).mul(oneMinus(hitPit.mul(0.74)));
+  const brushing = hDec.a.sub(0.5).mul(ssInv(36, 4, length(positionView)));
+  const ao = clamp(hMask.r.mul(mix(float(1.0), float(0.68), pomD.mul(1.8))), 0.14, 1.0);
+  mat.aoNode = ao;
+  mat.colorNode = col.mul(ao.mul(0.86).add(0.14)).mul(brushing.mul(0.15).add(1));
+  const panelNormal = safeHullNormal(tex.normal, tuv, 1.08, rawUv);
   mat.normalNode = panelNormal;
-  mat.clearcoatNormalNode = normalize(mix(normalViewGeometry, panelNormal, 0.46));
+  mat.clearcoatNormalNode = normalize(mix(normalViewGeometry, panelNormal, 0.52));
+  const enamelRough = materialRoughness.mul(hMask.g.mul(0.62).add(0.68)).add(flake.mul(0.045));
+  let rgh: N = mix(mix(mix(enamelRough, hMask.g.mul(0.28).add(0.42), scuffed), float(0.26), deepChip)
+    .add(hGrime.mul(0.34)).add(hScorch.mul(0.44)).add(brushing.mul(0.08)).add(oil.mul(-0.22)), float(0.27), hBare);
+  // Subtle normal-variance specular AA keeps sharp rivets/seams crisp without aliasing
+  const dnx = dFdx(panelNormal), dny = dFdy(panelNormal);
+  rgh = sqrt(clamp(rgh.mul(rgh).add(clamp(dot(dnx, dnx).add(dot(dny, dny)).mul(0.12), 0.0, 0.12)), 0.008, 1.0));
+  mat.roughnessNode = clamp(rgh, 0.09, 1.0);
+  mat.metalnessNode = clamp(mix(mix(mix(materialMetalness, float(0.08), scuffed), float(0.95), deepChip)
+    .mul(oneMinus(hScorch.mul(0.72))).mul(oneMinus(hGrime.mul(0.28))).mul(oneMinus(oil.mul(0.45))), float(0.95), hBare), 0.0, 1.0);
+  mat.clearcoatNode = float(baseCoat).mul(oneMinus(scuffed)).mul(oneMinus(deepChip)).mul(oneMinus(hGrime.mul(0.7))).mul(oneMinus(hScorch)).mul(oneMinus(hBare)).mul(oneMinus(oil.mul(0.5)));
+  mat.clearcoatRoughnessNode = clamp(brushing.mul(0.18).add(mat.clearcoatRoughness).add(hGrime.mul(0.18)).add(scuffed.mul(0.22)).add(flake.mul(0.03)), 0.07, 0.82);
   // Session 17 – heat glow as the overheating indicator: it starts dull red at the nozzle (a = 0) and creeps forward along the engine as
   // the heat rises; the local temperature fades towards the front, so the colour runs yellow-white → orange → dark red and only reaches the
   // binder mount faintly at the limit.
@@ -155,24 +213,26 @@ export function sharedOpponentHullMaterial(texSize: number) {
     return turn(positionLocal.sub(pivot)).add(pivot);
   })();
   const tuv = uv();
-  const hMask = texture(tex.mask, tuv), hDec = texture(tex.decal, tuv);
-  const hDetail = texture(tex.normal, tuv).a, hWear = smoothstep(0.64, 0.79, hMask.b);
-  const hDeep = smoothstep(0.76, 0.97, hMask.b.add(hDetail.mul(0.3)));
-  const hGrime = clamp(hMask.a.mul(0.76), 0.0, 1.0);
-  let col: N = vertexColor();
-  col = mix(col, vec3(0.025), hDec.r.mul(0.88));
+  const hMask = texture(tex.mask, tuv), hDec = texture(tex.decal, tuv), hDet = texture(tex.detail, tuv);
+  const hDetail = texture(tex.normal, tuv).a, hWear = smoothstep(0.62, 0.78, hMask.b);
+  const hDeep = max(smoothstep(0.74, 0.96, hMask.b.add(hDetail.mul(0.3))), smoothstep(0.58, 0.92, hDet.a).mul(0.55));
+  const hGrime = clamp(hMask.a.mul(0.78), 0.0, 1.0);
+  const pTone = hDet.g.sub(0.5).mul(0.24).add(1.0);
+  let col: N = vertexColor().mul(pTone);
+  col = mix(col, vec3(0.022), hDec.r.mul(0.86));
   col = mix(col, vec3(0.78, 0.56, 0.07), hDec.g);
-  col = mix(col, vec3(0.15, 0.128, 0.105), hWear);
-  col = mix(col, vec3(0.57, 0.58, 0.6), hDeep);
-  col = col.mul(mix(vec3(1), vec3(0.44, 0.38, 0.32), hGrime));
+  col = mix(col, vec3(0.145, 0.122, 0.098), hWear);
+  col = mix(col, vec3(0.64, 0.66, 0.70), hDeep);
+  col = col.mul(mix(vec3(1), vec3(0.40, 0.35, 0.29), hGrime));
   // Session 20 – damage on Gegner pods: soot per MESH (userData.scorch: 0 intact … 1 burnt, set from that engine side's health).
   // One pipeline for all Gegner as before – the value travels with the object. EVERY mesh that uses this material must define it.
   const hScorch = clamp(userDataN('scorch', 'float').mul(hMask.a.mul(0.7).add(0.55)), 0.0, 0.92);
-  col = mix(col, vec3(0.02, 0.018, 0.016), hScorch);
-  mat.colorNode = col.mul(hMask.r.mul(0.96).add(0.04));
-  mat.roughnessNode = clamp(mix(mix(hMask.g.mul(0.18).add(0.22), hMask.g.mul(0.26).add(0.28), hWear), float(0.34), hDeep).add(hGrime.mul(0.32)).add(hScorch.mul(0.42)), 0.14, 1.0);
-  mat.metalnessNode = mix(mix(float(0.48), float(0.16), hWear), float(0.94), hDeep).mul(oneMinus(hGrime.mul(0.28))).mul(oneMinus(hScorch.mul(0.7)));
-  mat.normalNode = safeHullNormal(tex.normal, tuv, 0.61);
+  col = mix(col, vec3(0.018, 0.016, 0.015), hScorch);
+  mat.aoNode = clamp(hMask.r, 0.18, 1.0);
+  mat.colorNode = col.mul(hMask.r.mul(0.86).add(0.14));
+  mat.roughnessNode = clamp(mix(mix(hMask.g.mul(0.24).add(0.22), hMask.g.mul(0.26).add(0.40), hWear), float(0.27), hDeep).add(hGrime.mul(0.34)).add(hScorch.mul(0.44)), 0.12, 1.0);
+  mat.metalnessNode = mix(mix(float(0.22), float(0.08), hWear), float(0.94), hDeep).mul(oneMinus(hGrime.mul(0.28))).mul(oneMinus(hScorch.mul(0.72)));
+  mat.normalNode = safeHullNormal(tex.normal, tuv, 0.88);
   mat.emissiveNode = vec3(1.0, 0.68, 0.28).mul(hDec.b.mul(0.9));
   mat.userData.shared = true;
   oppHullCache.set(texSize, mat);
@@ -284,23 +344,23 @@ export function sharedOpponentBinderMaterial() {
 const sharedCache = new Map<number, Partial<Record<MatKey, THREE.Material>>>();
 const suitCache = new Map<string, THREE.MeshStandardMaterial>();
 
+function rep<T extends THREE.Texture>(t: T, rx: number, ry: number): T {
+  const c = t.clone() as T; c.repeat.set(rx, ry); c.needsUpdate = true; return c;
+}
 export function sharedPodMaterials(texSize: number) {
   const hit = sharedCache.get(texSize); if (hit) return hit;
-  const t = hullTextures(texSize); const it = interiorTextures();
-  const braid = braidNormal().clone(); braid.repeat.set(26, 6); braid.needsUpdate = true;
-  const carbon = carbonTexture().clone(); carbon.repeat.set(3, 3); carbon.needsUpdate = true;
-  const hazard = hazardTexture().clone(); hazard.repeat.set(5, 5); hazard.needsUpdate = true;
+  const mt = metalTextures(), it = interiorTextures(), br = braidTextures(), cb = carbonTextures(), hz = hazardTextures(), lt = leatherTextures();
   const m: Partial<Record<MatKey, THREE.Material>> = {
-    chrome: new THREE.MeshStandardMaterial({ color: '#e2e6ec', metalness: 0.96, roughness: 0.17, envMapIntensity: 1.12, normalMap: t.normal, normalScale: new THREE.Vector2(0.13, 0.13) }),
-    steel: new THREE.MeshStandardMaterial({ color: '#8d929b', metalness: 0.9, roughness: 0.42, roughnessMap: t.mask, envMapIntensity: 1.08, normalMap: t.normal, normalScale: new THREE.Vector2(0.34, 0.34) }),
-    dark: new THREE.MeshStandardMaterial({ color: '#202228', metalness: 0.76, roughness: 0.56, roughnessMap: t.mask, envMapIntensity: 0.94, normalMap: t.normal, normalScale: new THREE.Vector2(0.42, 0.42) }),
-    copper: new THREE.MeshStandardMaterial({ color: '#b9713d', metalness: 0.95, roughness: 0.31, envMapIntensity: 1.08, normalMap: t.normal, normalScale: new THREE.Vector2(0.25, 0.25) }),
-    rubber: new THREE.MeshStandardMaterial({ color: '#151517', metalness: 0.08, roughness: 0.65, normalMap: braid, normalScale: new THREE.Vector2(0.7, 0.7) }),
-    carbon: new THREE.MeshStandardMaterial({ map: carbon, metalness: 0.27, roughness: 0.39, envMapIntensity: 1.04 }),
-    interior: new THREE.MeshStandardMaterial({ map: it.map, emissiveMap: it.emissive, emissive: '#ffffff', emissiveIntensity: 0.85, roughness: 0.72, metalness: 0.1, side: THREE.DoubleSide }),
-    leather: new THREE.MeshStandardMaterial({ color: '#4a3226', roughness: 0.74, metalness: 0.0 }),
-    visor: new THREE.MeshStandardMaterial({ color: '#0e1a24', metalness: 0.92, roughness: 0.14, envMapIntensity: 1.25 }),
-    hazard: new THREE.MeshStandardMaterial({ map: hazard, roughness: 0.52, metalness: 0.22 }),
+    chrome: new THREE.MeshStandardMaterial({ color: '#e6ebf2', map: rep(mt.brushed.map, 2, 2), roughnessMap: rep(mt.brushed.rough, 2, 2), normalMap: rep(mt.brushed.normal, 2, 2), normalScale: new THREE.Vector2(0.18, 0.18), metalness: 0.98, roughness: 0.24, envMapIntensity: 1.32 }),
+    steel: new THREE.MeshStandardMaterial({ color: '#9aa0aa', map: rep(mt.brushed.map, 3, 3), roughnessMap: rep(mt.brushed.rough, 3, 3), normalMap: rep(mt.brushed.normal, 3, 3), normalScale: new THREE.Vector2(0.46, 0.46), metalness: 0.92, roughness: 0.56, envMapIntensity: 1.18 }),
+    dark: new THREE.MeshStandardMaterial({ color: '#2b2f38', map: rep(mt.cast.map, 3, 3), roughnessMap: rep(mt.cast.rough, 3, 3), normalMap: rep(mt.cast.normal, 3, 3), normalScale: new THREE.Vector2(0.62, 0.62), metalness: 0.80, roughness: 0.68, envMapIntensity: 1.02 }),
+    copper: new THREE.MeshStandardMaterial({ color: '#d48752', map: rep(mt.copper.map, 2, 2), roughnessMap: rep(mt.copper.rough, 2, 2), normalMap: rep(mt.copper.normal, 2, 2), normalScale: new THREE.Vector2(0.38, 0.38), metalness: 0.95, roughness: 0.48, envMapIntensity: 1.24 }),
+    rubber: new THREE.MeshStandardMaterial({ color: '#202126', map: rep(br.map, 26, 6), roughnessMap: rep(br.rough, 26, 6), normalMap: rep(br.normal, 26, 6), normalScale: new THREE.Vector2(0.95, 0.95), metalness: 0.18, roughness: 0.88, envMapIntensity: 0.85 }),
+    carbon: new THREE.MeshPhysicalMaterial({ map: rep(cb.map, 4, 4), roughnessMap: rep(cb.rough, 4, 4), normalMap: rep(cb.normal, 4, 4), normalScale: new THREE.Vector2(0.48, 0.48), metalness: 0.22, roughness: 0.62, clearcoat: 0.58, clearcoatRoughness: 0.22, envMapIntensity: 1.15 }),
+    interior: new THREE.MeshStandardMaterial({ map: it.map, emissiveMap: it.emissive, normalMap: it.normal, normalScale: new THREE.Vector2(0.68, 0.68), roughnessMap: it.rough, emissive: '#ffffff', emissiveIntensity: 0.92, roughness: 1.0, metalness: 0.14, side: THREE.DoubleSide }),
+    leather: new THREE.MeshStandardMaterial({ color: '#ffffff', map: rep(lt.map, 3, 3), roughnessMap: rep(lt.rough, 3, 3), normalMap: rep(lt.normal, 3, 3), normalScale: new THREE.Vector2(0.65, 0.65), roughness: 0.96, metalness: 0.0, envMapIntensity: 0.65 }),
+    visor: new THREE.MeshPhysicalMaterial({ color: '#0c1824', metalness: 0.88, roughness: 0.08, clearcoat: 1.0, clearcoatRoughness: 0.04, iridescence: 0.28, iridescenceIOR: 1.35, envMapIntensity: 1.45 }),
+    hazard: new THREE.MeshStandardMaterial({ map: rep(hz.map, 4, 4), roughnessMap: rep(hz.rough, 4, 4), normalMap: rep(hz.normal, 4, 4), normalScale: new THREE.Vector2(0.45, 0.45), roughness: 0.95, metalness: 0.24, envMapIntensity: 0.9 }),
   };
   for (const mat of Object.values(m)) mat!.userData.shared = true;
   sharedCache.set(texSize, m);
@@ -314,24 +374,36 @@ const CANOPY: [string, number, number, number][] & { length: typeof styleChoices
   ['#1eb999', 0.63, 0.37, 0.108], ['#bb1736', 0.71, 0.54, 0.104], ['#ffcb64', 0.78, 0.91, 0.069],
   ['#d86f46', 0.75, 0.82, 0.124], ['#12376c', 0.81, 0.48, 0.084], ['#b4f8de', 0.49, 0.56, 0.157],
 ];
-const canopyCache: (THREE.MeshStandardMaterial | undefined)[] = [];
+const canopyCache: (THREE.MeshPhysicalMaterial | undefined)[] = [];
 export function canopyGlass(tint: number) {
   const i = Math.max(0, Math.min(CANOPY.length - 1, Math.round(tint) || 0));
   let m = canopyCache[i];
-  if (!m) { const [color, opacity, metalness, roughness] = CANOPY[i]; m = new THREE.MeshStandardMaterial({ color, metalness, roughness, transparent: true, opacity, envMapIntensity: i === 3 ? 1.6 : 1.2, side: THREE.DoubleSide, depthWrite: false }); m.userData.shared = true; canopyCache[i] = m; }
+  if (!m) {
+    const [color, opacity, metalness, roughness] = CANOPY[i];
+    m = new THREE.MeshPhysicalMaterial({ color, metalness, roughness: roughness * 0.82, clearcoat: 1.0, clearcoatRoughness: 0.05, ior: 1.52, reflectivity: 0.92, transparent: true, opacity, envMapIntensity: i === 3 ? 1.7 : 1.38, side: THREE.DoubleSide, depthWrite: false });
+    m.userData.shared = true; canopyCache[i] = m;
+  }
   return m;
 }
 
 export function suitMaterial(color: string) {
   let m = suitCache.get(color);
-  if (!m) { m = new THREE.MeshStandardMaterial({ color, roughness: 0.66, metalness: 0.05 }); m.userData.shared = true; suitCache.set(color, m); }
+  if (!m) {
+    const fb = fabricTextures();
+    m = new THREE.MeshStandardMaterial({ color, map: fb.map, normalMap: fb.normal, normalScale: new THREE.Vector2(0.45, 0.45), roughnessMap: fb.rough, roughness: 0.96, metalness: 0.04, envMapIntensity: 0.58 });
+    m.userData.shared = true; suitCache.set(color, m);
+  }
   return m;
 }
 /** Session 20: skin tone per pilot (`PilotDef.skin`) – cached per colour like the suits, same shader for all. */
 const skinCache = new Map<string, THREE.MeshStandardMaterial>();
 export function skinMaterial(color: string) {
   let m = skinCache.get(color);
-  if (!m) { m = new THREE.MeshStandardMaterial({ color, roughness: 0.64 }); m.userData.shared = true; skinCache.set(color, m); }
+  if (!m) {
+    const sk = skinTextures();
+    m = new THREE.MeshStandardMaterial({ color, normalMap: sk.normal, normalScale: new THREE.Vector2(0.28, 0.28), roughnessMap: sk.rough, roughness: 0.94, metalness: 0.0, envMapIntensity: 0.52 });
+    m.userData.shared = true; skinCache.set(color, m);
+  }
   return m;
 }
 
@@ -369,15 +441,17 @@ export function binderMaterial(color: THREE.Color) {
 
 /** Flexible GPU control-cable material: stays pinned to cockpit (`aLiv.y = 0`) and rides smoothly with L/R engine pylon (`aLiv.y = 1`)! */
 export function cableFlexMaterial() {
-  const braid = braidNormal().clone(); braid.repeat.set(26, 6); braid.needsUpdate = true;
-  const mat = new THREE.MeshStandardNodeMaterial({ color: '#17171a', metalness: 0.14, roughness: 0.58 });
+  const br = braidTextures();
+  const mat = new THREE.MeshStandardNodeMaterial({ color: '#24262c', metalness: 0.28, roughness: 0.54, envMapIntensity: 1.05 });
   const uLift = uniform(new THREE.Vector2(0, 0)); // x = left engine Y offset, y = right engine Y offset
   const L = attribute('aLiv', 'vec3'); // x = 0 (left) or 1 (right), y = 0 (cockpit anchor) .. 1 (engine pylon)
+  const bUv = uv().mul(vec2(26.0, 6.0));
+  const bCol = texture(br.map, bUv).r, bRgh = texture(br.rough, bUv).r;
   const collar = smoothstep(0.012, 0.04, abs(fract(L.y.mul(5).add(0.5)).sub(0.5))).oneMinus();
   const fitting = max(collar, L.z);
-  mat.colorNode = mix(materialColor, vec3(0.51, 0.359, 0.194), fitting);
-  mat.metalnessNode = mix(float(0.14), float(0.88), fitting);
-  mat.roughnessNode = mix(float(0.57), float(0.256), fitting);
+  mat.colorNode = mix(materialColor.mul(bCol.mul(0.85).add(0.35)), vec3(0.58, 0.41, 0.22), fitting);
+  mat.metalnessNode = mix(float(0.36), float(0.92), fitting);
+  mat.roughnessNode = mix(clamp(bRgh.mul(0.78), 0.28, 0.85), float(0.24), fitting);
   const lift = mix(uLift.x, uLift.y, L.x);
   const mount = uniform(new THREE.Matrix4());
   // Move every vertex of the collar with the winch, not just its centre.
@@ -386,19 +460,30 @@ export function cableFlexMaterial() {
   const span = mix(socket, motor, L.y);
   mat.positionNode = span.xyz.div(span.w);
   mat.userData.mount = mount;
-  mat.normalNode = safeHullNormal(braid, uv().mul(vec2(26.0, 6.0)), 0.65);
+  mat.normalNode = safeHullNormal(br.normal, bUv, 0.92);
   mat.userData.uLift = uLift;
   return mat;
 }
 
-/** Session 16 – nozzle petals of every pod (player, rivals, hangar) share ONE material; the opening comes per mesh from `mesh.userData.open` (0..1). */
+/** Nozzle petals of every pod (player, rivals, hangar) share ONE heat-tempered Inconel/titanium material.
+ *  Opening comes per mesh from `mesh.userData.open` (0..1). */
 let petalMat: THREE.MeshStandardNodeMaterial | null = null;
 export function petalMaterial() {
   if (petalMat) return petalMat;
-  const m = new THREE.MeshStandardNodeMaterial({ color: '#30333a', metalness: 0.86, roughness: 0.36, side: THREE.DoubleSide });
+  const m = new THREE.MeshStandardNodeMaterial({ color: '#454952', metalness: 0.9, roughness: 0.34, envMapIntensity: 1.22, side: THREE.DoubleSide });
   const A = attribute('aPet', 'vec3'), open = userDataN('open', 'float');
+  const t = clamp(A.z.mul(2.1), 0.0, 1.0);
+  // Realistic heat-tempered titanium/Inconel tint: gunmetal root -> straw bronze -> violet-blue -> sooty tip
+  const streak = sin(positionLocal.x.mul(38).add(positionLocal.y.mul(38))).mul(0.06).add(1.0);
+  let tc: N = mix(vec3(0.28, 0.30, 0.34), vec3(0.42, 0.31, 0.21), smoothstep(0.08, 0.38, t));
+  tc = mix(tc, vec3(0.23, 0.24, 0.38), smoothstep(0.38, 0.72, t));
+  tc = mix(tc, vec3(0.11, 0.10, 0.11), smoothstep(0.72, 1.0, t));
+  m.colorNode = tc.mul(streak);
+  m.roughnessNode = clamp(mix(float(0.28), float(0.54), smoothstep(0.45, 1.0, t)).add(streak.sub(1.0).mul(0.9)), 0.2, 0.72);
+  m.metalnessNode = mix(float(0.92), float(0.72), smoothstep(0.7, 1.0, t));
   m.positionNode = positionLocal.add(vec3(A.x, A.y, 0.0).mul(A.z).mul(open));
-  m.emissiveNode = vec3(1.0, 0.42, 0.1).mul(open).mul(A.z).mul(0.9); // tips glow when the nozzle is wide open
+  const glowT = clamp(open.mul(t), 0.0, 1.2);
+  m.emissiveNode = mix(vec3(0.95, 0.24, 0.04), vec3(1.0, 0.62, 0.18), glowT).mul(pow(glowT, float(1.4))).mul(1.15);
   m.userData.shared = true; petalMat = m;
   return m;
 }

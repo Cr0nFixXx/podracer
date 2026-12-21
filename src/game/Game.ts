@@ -28,6 +28,7 @@ import { buildWorld, type World, worldTextureSpecs } from './world';
 import { makeHdriDome, makeSky, sunDirection } from './sky';
 import { createWorldHdri, worldHdriSpec } from './worldHdri';
 import { buildPodModel, setPodLodScale } from './podModel';
+import { setPodTextureAnisotropy } from './podTextures';
 import { Particles, dustShade, mineMotes, moonDustRoom, moonWakeFar, rivalTrailReach } from './particles';
 import { PostFX, shaftsOn } from './post';
 import { stepLensWet } from './visor';
@@ -240,6 +241,7 @@ export class Game {
     r.outputColorSpace = THREE.SRGBColorSpace;
     r.shadowMap.enabled = gfx.shadows > 0; r.shadowMap.type = THREE.PCFShadowMap;
     this.renderer = r;
+    setPodTextureAnisotropy(gfx.anisotropy ?? 8);
     // one canvas per view: view 1 draws into the renderer's own, every further view into one of its own (CanvasTarget)
     this.views.forEach((v, i) => {
       v.canvas = i === 0 ? r.domElement : document.createElement('canvas');
@@ -1217,7 +1219,7 @@ export class Game {
     { const vq = g.volumetrics ?? 2; this.fog.hOn.value = vq > 0 ? 1 : 0; this.fog.bankOn.value = vq >= 2 ? 1 : 0; // fog layers + light cones
       if (vq > 0 && !this.beams && this.navLights) { this.beams = makeBeams(this.pods.length * 2); this.scene.add(this.beams.mesh); }
       if (this.beams) this.beams.mesh.userData.off = vq === 0; }
-    if ((g.anisotropy ?? 8) !== (prev.anisotropy ?? 8)) setTextureAnisotropy(g.anisotropy ?? 8);
+    if ((g.anisotropy ?? 8) !== (prev.anisotropy ?? 8)) { setTextureAnisotropy(g.anisotropy ?? 8); setPodTextureAnisotropy(g.anisotropy ?? 8); }
     if (g.shadows !== prev.shadows && !this.sunShadow.csm) { // sun shadows on/off + resolution and range (cascaded shadows stay as built)
       const on = g.shadows > 0;
       this.renderer.shadowMap.enabled = on; this.sun.castShadow = on;
