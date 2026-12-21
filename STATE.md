@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a27797-6ac0-7995-9948-72b93020951f_Codex_04`
 
-**Last Successful Commit:** `b981984d6a82a09c1b4d00cf6de76cbcfa44c4f2`
+**Last Successful Commit:** `461f63c1f320a2aaabbbfa889886a70ed5ab0436`
 
 **Remote:** `origin`
 
@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 10
+**Session Number:** 11
 
 **Goal:** Give the nine worlds individual HDR lighting, add depth to surfaces and pods, improve motion and damage and make both Oovo IV tube courses and rough roads feel alive.
 
@@ -32,7 +32,7 @@ Part of the Skill: arena-wa-state
 8. [ ] *Materials, vehicles and tracks*
    - [x] *8A: Add radiance maps, physical surface relief, retained rain and renderer optimizations.*
    - [x] *8B: Curve the air brakes, animate mechanical details, add larger breakaways, progressive smoke and boost fault.*
-   - [ ] *8C: Move asteroids through all four tubes, including collision, AI and renderer checks.*
+   - [x] *8C: Move asteroids through all four tubes, including collision, AI and renderer checks.*
    - [ ] *8D: Raise coarse road relief and rubble coverage without compromising clearance or camera range.*
    - [ ] *8E: Renew all 25 factory renders, verify visual quality, performance and release both builds.*
 
@@ -42,13 +42,13 @@ Part of the Skill: arena-wa-state
 
 **Step:** 8C
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-All four zero-G tubes now use a deterministic orbit with rounded reversals, an oncoming pass and a return above the flight line. Rendering, collisions and the AI use the moving sample. Added local bounds and triplanar relief.
+Recovered the exact local 517d4d9 snapshot and verified the newer session ref before resuming. All four zero-G tubes use a deterministic orbit with rounded reversals, an oncoming pass and a return above the flight line. Rendering, collisions and the AI use the moving sample. Both renderer probes passed.
 
 ### NEXT STEP
 
-Run tsc, zerog units, 500 s clearance measurements, both course simulations and a fixed camera in WebGL 2 and WebGPU.
+8D: Add raised stone shelves, debris and stronger local grazing light on floating rocks. Preserve the targeting envelope and sight range. Re-measure the same 340 m strip and fixed cameras.
 
 ### LAST CHANGES
 
@@ -64,6 +64,7 @@ Run tsc, zerog units, 500 s clearance measurements, both course simulations and 
 
 #### COMPLETED STEPS
 
+- 8C `461f63c1f320a2aaabbbfa889886a70ed5ab0436`: All 20 asteroids change station; 500 s sampler across 4 tubes, 12 zero-G cases, two simulations and fixed-camera tests on both renderers passed. The dark faces could use more skylight.
 - 8B `b981984d6a82a09c1b4d00cf6de76cbcfa44c4f2`: 50 focused units, 25 unchanged budget and collision references. Stats match on all 25. WebGL2 GPT-01 and WebGPU Vortex at 16%: pressure cut, only one plume builds, restored at 35%; zero console errors.
 
 - 8A `1dc845e63e2dfdff3d4c1d6399882fc14887b3b6`: Eleven real log HDR probes, 25-model pipeline retained. Five alternating 1024px atlas generations: median 681.4 to 559 ms. Malastare GL: equal 509 draws/2974457 triangles, 0.855 wet after 1 s covered. Aquilaris WebGPU and three close-ups clean.
@@ -73,7 +74,7 @@ Run tsc, zerog units, 500 s clearance measurements, both course simulations and 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-21T13:16Z | 8C | `THIS` | tsc, zerog, clearance sampler, course simulations, harness:build and Chromium | PENDING | Run on verified tip. |
+| 2026-12-21T13:33Z | 8C | `461f63c1f320a2aaabbbfa889886a70ed5ab0436` | npm run check, harness:build, zerog, 20 Hz sampler over 500 s, Oovo / Executioner simulations and Chromium | PASS | 381 units, 25 racers, 17 tracks, relay HTTP 200. Minimum observed clearance: 1.73 m deck, 2.71 m wall, 4.02 m between rocks. GL2: 11 rocks; WebGPU: 9. Over 2.5 s moved 15.0 to 30.1 m, repeated time and reset deterministic, zero console errors. |
 | 2026-12-21T13:09Z | 8C | `c6fa95d4151baa9cd5614a5159111da23fa18d99` | Recovered baseline: npm run check and harness:build | PASS | 379 units, 25 racers, 17 tracks, relay. Reference 340 m dry rock strip: 729 chips, 158 over 65 cm, 36120 triangles. |
 | 2026-12-21T11:22Z | 8B | `b981984d6a82a09c1b4d00cf6de76cbcfa44c4f2` | tsc, geometry, damage, clearance, statsAll and Oovo IV | PASS | 50 focused units, 25 unchanged budget and collision references. Stats match on all 25. WebGL2 GPT-01 and WebGPU Vortex at 16%: pressure cut, only one plume builds, restored at 35%; zero console errors. |
 | 2026-12-21T11:01Z | 8A | `1dc845e63e2dfdff3d4c1d6399882fc14887b3b6` | tsc, lens, radiance, sky, night materials, photos, cache, harness and Chromium | PASS | Eleven real log HDR probes, 25-model pipeline retained. Five alternating 1024px atlas generations: median 681.4 to 559 ms. Malastare GL: equal 509 draws/2974457 triangles, 0.855 wet after 1 s covered. Aquilaris WebGPU and three close-ups clean. |
@@ -85,7 +86,8 @@ Run tsc, zerog units, 500 s clearance measurements, both course simulations and 
 
 ## COMMITS
 
-- **`THIS`:** 8C: Carry asteroids along the actual road frames and predict moving contacts.
+- **`THIS`:** 8C receipt: Verify asteroid travel and record the clean branch recovery.
+- **`461f63c1f320a2aaabbbfa889886a70ed5ab0436`:** 8C: Carry asteroids along the actual road frames and predict moving contacts.
 - **`ec89ef8062b3a63e0454a59d0cc09c9247e36ea7`:** 8C: Record the recovered integration checkpoint and plan the remaining checks.
 - **`c6fa95d4151baa9cd5614a5159111da23fa18d99`:** 8B: Verified curved skins, actuator travel and progressive engine failure.
 
