@@ -902,7 +902,7 @@ export class Game {
       if (pl.boosting && !v.prevBoost) this.audio.boostIgnite();
       else if (!pl.boosting && v.prevBoost && !pl.overheat && !bOut && v.prevSpool > 0.35) this.audio.boostRelease(pl.heat);
       if (bOut && !v.prevBoostOut) {
-        this.audio.boostFail(); this.showMsg('BOOST AUSGEFALLEN – REPARIEREN!', 2.8);
+        this.audio.boostFail(); this.showMsg('BOOST AUSGEFALLEN!', 2.6);
         pl.shake = Math.min(1, pl.shake + 0.3);
         const pv = pl.visual;
         if (pv?.exhaustLocal.length) {

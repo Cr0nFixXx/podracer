@@ -132,7 +132,7 @@ export function hullMaterial(c1: string, c2: string, glow: string, livery: numbe
   let col = mix(materialColor, u.uPaint2, livM);
   col = mix(col, u.uPaint3, step(3.5, L.z)); // paint mode 4: the own colour of the add-on parts (2026-11-25)
   // Subtle per-panel value & warm/cool shift + metallic-flake sparkle on Metallic finish
-  col = col.mul(vec3(float(1).add(panelTone.mul(0.13)), float(1).add(panelTone.mul(0.11)), float(1).add(panelTone.mul(0.085))));
+  col = col.mul(vec3(float(1).add(panelTone.mul(0.10)), float(1).add(panelTone.mul(0.085)), float(1).add(panelTone.mul(0.065))));
   if (finish === 1) col = col.mul(float(1).add(flake.mul(0.09)));
   // Subtle exhaust-end heat-temper patina on engine hulls (skip cockpit livery mode 2)
   const isEng = oneMinus(step(1.5, L.z).mul(step(L.z, 2.5)));
@@ -163,9 +163,9 @@ export function hullMaterial(c1: string, c2: string, glow: string, livery: numbe
   col = mix(col, vec3(0.34, 0.38, 0.56), heatRim.mul(0.45));
   col = mix(col, vec3(0.66, 0.68, 0.72), hBare).mul(oneMinus(hitPit.mul(0.74)));
   const brushing = hDec.a.sub(0.5).mul(ssInv(36, 4, length(positionView)));
-  const ao = clamp(hMask.r.mul(mix(float(1.0), float(0.68), pomD.mul(1.8))), 0.14, 1.0);
+  const ao = clamp(hMask.r.mul(mix(float(1.0), float(0.72), pomD.mul(1.6))), 0.22, 1.0);
   mat.aoNode = ao;
-  mat.colorNode = col.mul(ao.mul(0.86).add(0.14)).mul(brushing.mul(0.15).add(1));
+  mat.colorNode = col.mul(ao.mul(0.80).add(0.20)).mul(brushing.mul(0.14).add(1));
   const panelNormal = safeHullNormal(tex.normal, tuv, 1.08, rawUv);
   mat.normalNode = panelNormal;
   mat.clearcoatNormalNode = normalize(mix(normalViewGeometry, panelNormal, 0.52));
@@ -180,12 +180,19 @@ export function hullMaterial(c1: string, c2: string, glow: string, livery: numbe
     .mul(oneMinus(hScorch.mul(0.72))).mul(oneMinus(hGrime.mul(0.28))).mul(oneMinus(oil.mul(0.45))), float(0.95), hBare), 0.0, 1.0);
   mat.clearcoatNode = float(baseCoat).mul(oneMinus(scuffed)).mul(oneMinus(deepChip)).mul(oneMinus(hGrime.mul(0.7))).mul(oneMinus(hScorch)).mul(oneMinus(hBare)).mul(oneMinus(oil.mul(0.5)));
   mat.clearcoatRoughnessNode = clamp(brushing.mul(0.18).add(mat.clearcoatRoughness).add(hGrime.mul(0.18)).add(scuffed.mul(0.22)).add(flake.mul(0.03)), 0.07, 0.82);
-  // Session 17 – heat glow as the overheating indicator: it starts dull red at the nozzle (a = 0) and creeps forward along the engine as
-  // the heat rises; the local temperature fades towards the front, so the colour runs yellow-white → orange → dark red and only reaches the
-  // binder mount faintly at the limit.
-  const hT = clamp(u.uHeat.mul(1.3).sub(a.mul(1.45)), 0.0, 1.3);
-  const hCol = mix(mix(vec3(0.5, 0.03, 0.0), vec3(1.0, 0.3, 0.04), smoothstep(0.1, 0.5, hT)), vec3(1.0, 0.88, 0.4), smoothstep(0.55, 1.05, hT));
-  const hGlow = hCol.mul(smoothstep(0.0, 0.35, hT).mul(0.85).add(pow(hT, 3.0).mul(1.5))).mul(hMask.a.mul(0.35).add(0.65));
+  // Realistic blackbody heat glow: starts past ~28 % heat at the nozzle (a = 0), creeps forward and radiates
+  // brightest out of recessed panel seams, vents & louvers instead of washing painted armor/flaps flat white.
+  // Every mesh using `hullMaterial` defines `userData.heatK` (1 = engine hull, 0.14 = slipstream-cooled flap, 0 = cockpit).
+  const heatK = userDataN('heatK', 'float');
+  const hT = clamp(u.uHeat.sub(0.28).mul(1.28).sub(a.mul(1.95)), 0.0, 1.25).mul(heatK);
+  const seam = clamp(oneMinus(hMask.r).mul(1.35).add(oneMinus(hDet.r).mul(0.55)), 0.0, 1.0);
+  const hMaskK = mix(float(0.26), float(1.4), seam).mul(hMask.a.mul(0.28).add(0.72));
+  const hCol = mix(
+    mix(vec3(0.45, 0.018, 0.002), vec3(1.05, 0.17, 0.012), smoothstep(0.12, 0.58, hT)),
+    vec3(1.42, 0.48, 0.055),
+    smoothstep(0.68, 1.18, hT),
+  );
+  const hGlow = hCol.mul(smoothstep(0.0, 0.42, hT).mul(0.54).add(pow(hT, 2.4).mul(0.82))).mul(hMaskK);
   mat.emissiveNode = u.uGlowCol.mul(hDec.b.mul(1.3)).add(hGlow);
   return mat;
 }
@@ -199,8 +206,9 @@ const oppHullCache = new Map<number, THREE.MeshStandardNodeMaterial>();
 export function sharedOpponentHullMaterial(texSize: number) {
   const hit = oppHullCache.get(texSize); if (hit) return hit;
   const tex = hullTextures(texSize);
-  const mat = new THREE.MeshStandardNodeMaterial({ vertexColors: true });
-  mat.metalness = 0.48; mat.roughness = 0.28; mat.envMapIntensity = 0.92;
+  // Note: `colorNode` reads `vertexColor()` directly; do NOT set `vertexColors: true` (NodeMaterial would multiply it twice!).
+  const mat = new THREE.MeshStandardNodeMaterial();
+  mat.metalness = 0.48; mat.roughness = 0.28; mat.envMapIntensity = 0.96;
   // Operate on the deformed, suspended hull in bank space. One shared draw
   // rotates the normals and vertices around each leaf's own vertical pin.
   mat.positionNode = TSL.Fn(() => {
@@ -289,7 +297,7 @@ function jetLight(t: N, angle: N, clock: N, core: boolean) {
 
 export function sharedOpponentFlameMaterial() {
   if (oppFlameCache) return oppFlameCache;
-  const mat = new THREE.MeshBasicNodeMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
   const L = attribute('aLiv', 'vec3'); const t = oneMinus(L.y); const ang = L.x.mul(Math.PI * 2);
   const jet = jetLight(t, ang, podSharedTime, false);
   mat.colorNode = mix(vertexColor().rgb.mul(1.27), vec3(1.47, 1.31, 1.18), jet.white.mul(0.73));
@@ -327,13 +335,13 @@ function boltLook(f: any, y: any, t: any): [any, any] {
 
 export function sharedOpponentBinderMaterial() {
   if (oppBinderCache) return oppBinderCache;
-  const mat = new THREE.MeshBasicNodeMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
   const vUv = uv(); const f = vUv.x; const env = sin(f.mul(Math.PI));
   const jigY = sin(podSharedTime.mul(36.0).add(f.mul(14.0))).mul(0.26).add(sin(podSharedTime.mul(71.0).sub(f.mul(31.0))).mul(0.1));
   const jigZ = cos(podSharedTime.mul(27.0).add(f.mul(11.0))).mul(0.16);
   mat.positionNode = positionLocal.add(vec3(0.0, env.mul(float(0.16).add(jigY)), env.mul(jigZ)));
   const [wh, al] = boltLook(f, vUv.y, podSharedTime);
-  mat.colorNode = mix(vertexColor(), vec3(1), wh).mul(1.7);
+  mat.colorNode = mix(vertexColor(), vec3(1), wh).mul(1.55);
   mat.opacityNode = clamp(al.mul(0.95), 0.0, 1.0);
   mat.userData.shared = true;
   oppBinderCache = mat;
@@ -505,8 +513,11 @@ export function petalMaterial() {
   // Radial iris flare + 2-axis thrust vectoring + subtle axial hinge-arc pullback so feathers don't stretch
   const pullZ = abs(open).mul(0.14);
   m.positionNode = positionLocal.add(vec3(A.x.mul(open).add(vecX), A.y.mul(open).add(vecY), pullZ).mul(A.z));
-  const glowT = clamp(max(open, float(0)).mul(t), 0.0, 1.2);
-  m.emissiveNode = mix(vec3(0.95, 0.24, 0.04), vec3(1.0, 0.62, 0.18), glowT).mul(pow(glowT, float(1.4))).mul(1.15);
+  // Inner exhaust-facing petal face glows molten cherry-orange; outer face stays readable heat-tempered Inconel.
+  const radDot = dot(TSL.normalLocal, vec3(A.x, A.y, 0.0));
+  const inner = mix(float(0.26), float(1.0), ssInv(0.35, -0.25, radDot));
+  const glowT = clamp(max(open.sub(0.12), float(0)).mul(t), 0.0, 1.1);
+  m.emissiveNode = mix(vec3(0.68, 0.075, 0.006), vec3(1.22, 0.34, 0.03), glowT).mul(pow(glowT, float(1.85))).mul(inner).mul(0.72);
   m.userData.shared = true; petalMat = m;
   return m;
 }

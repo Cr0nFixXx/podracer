@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 2
+**Session Number:** 3
 
 **Goal:** Deliver the full graphics, pod, damage-model, and track upgrade on top of `2b828797eacf8b85dfcfee5035856ae5334efa4f` (25 racers + audio overhaul): photorealistic shaders, lossless performance optimizations, deeper parallax/bump mapping, bespoke per-world HDRIs, clearer lens raindrops that persist inside tunnels, curved engine-hugging steering/brake flaps with improved steer/brake/boost animations, upgraded textures/details/moving parts across all 25 pods, reduced heat haze, larger detachable body panels, boost failure on severe damage, dynamic progressive engine smoke plumes, asteroids genuinely drifting through the zero-G tunnels, and rougher road unevenness with coarse rock, scree and rubble.
 
@@ -39,26 +39,30 @@ Part of the Skill: arena-wa-state
 3. [x] *Part 3: Strecken-Upgrade*
    - [x] *3A: Durch den Zero-G-Tunnel treibende Asteroiden und mehr Fahrbahn-Unebenheiten (grobes Gestein, Geröll, Schutt)*
 4. [ ] *Part 4: Sichtprüfung, Release-Checks & Dokumentation*
-   - [ ] *4A: Chromium-Sichtprüfung (WebGL2/WebGPU), ggf. Werksbilder/Feinschliff, volle Release-Checks, beide Builds und Doku*
+   - [ ] *4A: Chromium-Sichtprüfung (WebGL2/WebGPU) und visueller Feinschliff aus den Aufnahmen*
+   - [ ] *4B: Volle Release-Checks, beide Builds, Werksbilder-Prüfung und Abschlussdokumentation*
 
 ## DETAILS
 
 ### CURRENT PART/STEP
 
-**Step:** 3A
+**Step:** 4A
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
 
-Part 3 is complete and verified on `ad3488e66fdaaba9aa4fcb58d2e255ac5b56929b`: `tsc` clean, 36/36 focused unit checks passed (`zerog:` 10, `road bed:` 5, `surface cache:` 2, `suspension:` 2, `tracks:` 7, `alts:` 10), and `sim.ts` passed on `oovo` (0 deaths, 0 NaN, 0.00 m wallPen, 0.68 m minClear, 135 m/s) and `executioner` (0 deaths, 0 NaN, 0.00 m wallPen, 0.68 m minClear, 130 m/s).
+Resumed `01a27797-6ac0-7995-9948-72b93020951f_gemini` at `c05329c6419e8adf780dac5ae3f2622280435dcb` (Session 3; local reset copy matched ancestor `2b82879` with zero diffs). Initial Chromium inspection on `c05329c` passed all 3 WebGPU checks (Lava Ultra, Oovo IV, Aquilaris storm+SSR, 0 errors/warnings), `statsAll()` (25/25, 0 mismatches), `palarm.mjs`, `boostFail`/`boostDenied` SFX, and `dist/index.html` `BOOST DEFEKT` HUD + recovery (`flash: 0`). Visual review of 26 screenshots caught 6 polish/defect items, all fixed here: (1) seam-concentrated blackbody `hGlow` + `userData.heatK` (`0.14` on slipstream-cooled flaps) + inner-face-weighted `petalMaterial` glow (eliminates flat cream-white/pastel-pink wash); (2) removed duplicate `vertexColors: true` on `sharedOpponent{Hull,Flame,Binder}Material` (stopped `NodeMaterial` squaring rival paint & tinting bare-metal chips); (3) sleek curved flaps (body-matched slim outer strakes, transverse ribs moved to inner face only, eliminating 2×3 plaid look; identical tri counts); (4) two-tier `Particles.engineSmoke` (fast-appearing `0.36..0.80 s` slipstream core + continuous long `Rauchfahne` + linear-space charcoal soot + attached flame licks); (5) crystal-clear optical lens raindrops (removed milky `bodySheen`/broad wash, added razor-thin TIR meniscus + tight specular pinpoint/crescent + caustic, cleaner `visorTile` density) and `gRay.toVar()` fix for `hasRays`; (6) shortened `BOOST AUSGEFALLEN!` banner (no minimap overlap) and added world-space triplanar `stationMaterial` for Oovo IV detention blocks 07/12.
 
 ### NEXT STEP
 
-Run step 4A: headless Chromium WebGPU shader checks (Magma-Inferno Ultra, Oovo IV, Aquilaris storm), WebGL2 visual inspection of pods (`pods.html`: new PBR textures, curved flaps closed/open, 3D petals/moving parts, detached cowlings, `statsAll()`), Boonta (HDRI/POM/road rubble/smoke plume/heat haze), Oovo IV (zero-G drifting asteroids `t=0` vs `t=4 s` + regolith), rain + tunnel lens-drop persistence, and `dist/index.html` `BOOST DEFEKT` HUD + audio check; fix any visual/shader defects found, refresh showroom portraits if appropriate, run full `npm run check`, `npm run build`, `npm run build:web`, and finalize docs + `FINAL_REVIEW`.
+Run pending `4A` checks on the pushed SHA: `npx tsc --noEmit -p .`, `npm run check:pods --silent`, focused `check:unit` (`lens:`, `heat:`, `servos:`, `detention:`, `Schadensmodell:`, `Bruchteile:`), rebuild harness + `dist`, re-run WebGPU `check:gpu` (Oovo IV incl. `stationMaterial`, Aquilaris storm, Lava), and re-shoot & visually inspect the affected WebGL2 views (pods, Boonta smoke/sun, Aquilaris rain open/slow/tunnel, Oovo IV Block 07, `dist` `BOOST AUSGEFALLEN!` banner).
 
 ### LAST CHANGES
 
 #### FILES
 
+- **`src/game/podMaterials.ts`**, **`src/game/podModel.ts`**, **`src/game/podParts.ts`** (4A): Seam-concentrated blackbody `hGlow` + `userData.heatK` (cool flaps), inner-weighted `petalMaterial` glow, slightly softer `panelTone`/AO floor, remove double `vertexColors: true` on `sharedOpponent{Hull,Flame,Binder}Material`, and sleek curved flaps (body-matched slim strakes, inner-only transverse ribs, unchanged tri counts).
+- **`src/game/particles.ts`**, **`src/game/visor.ts`**, **`src/game/post.ts`**, **`src/game/Game.ts`** (4A): Two-tier fast-appearing `engineSmoke` plume + linear soot/vapor ramp + attached flame licks; crystal-clear optical lens raindrops (no milky fill, tighter meniscus/glint/caustic, cleaner `visorTile` density); `gRay.toVar()` god-ray fix; shorter `BOOST AUSGEFALLEN!` banner avoiding minimap overlap.
+- **`src/game/materials.ts`**, **`src/game/detention.ts`**, **`src/game/world.ts`** (4A): Add world-space triplanar `stationMaterial` reusing `wallTex` + `macroTexture()` and pass it optionally into Node-safe `addDetention` for weathered Oovo IV Block 07/12 plating.
 - **`src/game/trackBuilder.ts`**, **`src/game/physics.ts`**, **`src/game/setPieces.ts`** (3A): Add `tubeA`/`tubeB`/`vAlong` continuous spline-following zero-G asteroid drift (`-14..-17 m/s` + `±6.5 m` harmonic surge, 36 m portal fade, local wall/deck clamping), live-position collision and closing-speed AI ETA, intro/countdown animation, precomputed tube bounding spheres, cavity `aoNode`, and 1-draw ambient tumbling asteroidlets (`zgDebris`).
 - **`src/game/roadBed.ts`**, **`src/game/roadChips.ts`**, **`src/game/world.ts`**, **`tools/ci/unit.ts`** (3A): Deepen multi-scale `bedHeight` (`[-0.245, +0.155] m`, tracked troughs `> -0.14 m`), enrich `gritTile` (6600 chips), allow natural cave-floor rubble (`tun === 3`), upgrade `roadChips` to 4 PBR-textured silhouettes (slab, cobble, 4-stone rubble cluster, shadow-casting boulder-slab; `rockTex` map+normal, baked base AO, 150–195 m reach), densify `shoulderScree`, and update `road bed:` / `zerog:` checks.
 - **`src/game/podParts.ts`**, **`src/game/podAssembly.ts`**, **`src/game/wreckage.ts`**, **`tools/ci/pods-baseline.json`** (2C): Add large detachable curved cowling panels (`cowl50±`, `cowl20±`, enlarged `vent±`, classic-engine side armor plates) over exposed dark bulkhead liners, steel ribs & copper conduits; route in `engineBreakId`; upgrade `Wreckage` (`MAX_WRECKAGE = 128`, `0.62·vel`, metallic finish, shadows on panels `r > 0.55`); re-measure baselines (`podHulls.json` unchanged).
@@ -86,6 +90,8 @@ Run step 4A: headless Chromium WebGPU shader checks (Magma-Inferno Ultra, Oovo I
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-21 15:15 | 4A | `THIS` | `tsc`, `check:pods`, focused `check:unit`, `harness:build`, WebGPU `check:gpu` (Oovo IV, Aquilaris storm, Lava), WebGL2 re-inspection (pods, smoke, rain/tunnel, Block 07, HUD banner) | PENDING | Queued after verified push of `4A`. |
+| 2026-12-21 15:08 | 4A | `c05329c6419e8adf780dac5ae3f2622280435dcb` | Initial Chromium WebGPU (Lava Ultra, Oovo IV, Aquilaris storm+SSR), `pods.html` `statsAll()` + 12 renders, `palarm.mjs` + boost SFX, Boonta/Oovo/Aquilaris/Lava/dist visual inspection | FAIL | All 3 WebGPU checks, `statsAll()` (25/25), `palarm.mjs`, boost SFX, zero-G drift (50–66 m / 4 s + 88 `zgDebris`), and `BOOST DEFEKT` HUD gauge/recovery (`flash: 0`) passed with 0 errors; visual review flagged 6 defects (overbright white heat glow on hulls/flaps/petals, plaid flap ribs, squared rival `vertexColors`, faint `engineSmoke` at 117 m/s, milky-grey raindrop fill + unexplained dry `rain_open_slow`, wide banner overlapping minimap, flat `detention` walls). |
 | 2026-12-21 13:38 | 3A | `ad3488e66fdaaba9aa4fcb58d2e255ac5b56929b` | `npx tsc --noEmit -p .`, focused `check:unit` (6 suites), `sim.ts` (`oovo`, `executioner`) | PASS | `tsc` ok; 36/36 unit checks passed (`zerog:` 10, `road bed:` 5, `surface cache:` 2, `suspension:` 2, `tracks:` 7, `alts:` 10); `sim` `oovo` (0 deaths, 0 NaN, 0.00 m wallPen, 0.68 m minClear, 135 m/s) & `executioner` (0 deaths, 0 NaN, 0.00 m, 0.68 m, 130 m/s) passed. |
 | 2026-12-21 13:30 | 2C | `0b052cd45b1c6e6745d70e4809cd6210f1473c26` | `npx tsc --noEmit -p .`, `ONLY=Schadensmodell:` & `ONLY=heat:` (plus 25-pod audit & 10 suites on identical `src/` at `5d68408`) | PASS | `tsc` ok; `Schadensmodell:` 6/6, `heat:` 2/2 passed (total 60/60 across 12 suites; 25/25 pods ok). |
 | 2026-12-21 13:27 | 2C | `5d6840800a992892fa2345cf48a6408dd99c1a86` | `npx tsc --noEmit -p .`, `npm run check:pods --silent`, focused `check:unit` (12 suites) | FAIL | `tsc` ok; 25/25 pods passed; 58/60 unit checks passed. Two test-only failures (`trackOf` before `TRACK_MEMO`; `heat:` `.find()` picked `cowl50-` instead of Aurora's layout wing plate). |
@@ -102,7 +108,8 @@ Run step 4A: headless Chromium WebGPU shader checks (Magma-Inferno Ultra, Oovo I
 
 ## COMMITS
 
-- **`THIS`:** 3A receipt: verify drifting zero-G asteroids, deeper road relief and 4-silhouette PBR rubble (`ad3488e`).
+- **`THIS`:** 4A: polish heat glow, curved flaps, rival vertexColors, engine smoke, optical raindrops, god rays, HUD banner and Oovo IV station plating.
+- **`c05329c6419e8adf780dac5ae3f2622280435dcb`:** 3A receipt: verify drifting zero-G asteroids, deeper road relief and 4-silhouette PBR rubble (`ad3488e`).
 - **`ad3488e66fdaaba9aa4fcb58d2e255ac5b56929b`:** 3A: drift zero-G tunnel asteroids along the full spline (+ ambient asteroidlets) and add rougher road relief & 4-silhouette PBR scree/rubble.
 - **`83d03b5bb98dd6439990ca1eba7eef86c4b548df`:** 2C receipt: verify large detachable panels, boost failure and progressive engine smoke (`0b052cd`).
 - **`0b052cd45b1c6e6745d70e4809cd6210f1473c26`:** 2C fix: use `buildTrack(TRACKS[0])` before `TRACK_MEMO` and select Aurora's layout wing-plate range in `heat:` test.

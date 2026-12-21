@@ -362,6 +362,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
       const mat = matFor(k, hull); if (!mat) continue;
       const m = new THREE.Mesh(g, mat); const fx = k === 'glow' || k === 'glass';
       m.castShadow = !fx && SHADOW_KEYS.has(k); m.receiveShadow = !fx;
+      if (k === 'hull') m.userData.heatK = where === 'cockpit' ? 0 : 1;
       if (k === 'glass') m.renderOrder = 1; parent.add(m); made.push({ k, m });
       const rg = rangesIn(A.breaks, where, k);
       if (where === 'cockpit') { const start = A.pilotStart.get(k); if (start !== undefined && g.index && start < g.index.count) rg.push({ id: PILOT, start, count: g.index.count - start }); } // the pilot's triangles are the last ones
@@ -401,6 +402,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
       }
       for (const f of egFlaps) { // a flap turns on a hinge group; its geometry stays in bank space, so the hull's Treffermarken land on it where they should
         const hinge = new THREE.Group(); hinge.position.copy(f.hinge); const m = new THREE.Mesh(f.geo, hull); m.position.copy(f.hinge).negate();
+        m.userData.heatK = 0.14; // slipstream-cooled aerodynamic leaf stays readable painted metal under high engine heat
         m.castShadow = false; m.receiveShadow = true; hinge.add(m); engGrp.add(hinge); flaps.push({ m: hinge, sign: f.sign, side, gain: f.gain ?? 1, outboard: -f.sign === side });
       }
       for (const core of [false, true]) {

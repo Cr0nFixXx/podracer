@@ -544,3 +544,33 @@ export function caveMaterial(set: TexSet, o: CaveOpts) {
   if (em) mat.emissiveNode = em;
   return mat;
 }
+
+/** Weathered world-space triplanar industrial plating for non-uniformly scaled instanced architecture
+ *  (e.g. Oovo IV detention blocks). Reuses `wallTex` + `macroTexture()` (zero new textures, zero UV stretch);
+ *  `NodeMaterial` multiplies `colorNode` by each instance's `instanceColor` automatically. */
+export function stationMaterial(set: TexSet, bump = true, tile = 11) {
+  const mat = new THREE.MeshStandardNodeMaterial();
+  mat.metalness = 0.62; mat.roughness = 1; mat.envMapIntensity = 0.88;
+  const pw = positionWorld, k = 1 / tile, dist = length(positionView), macro = macroTexture();
+  const bw = pow(abs(normalWorldGeometry), vec3(4.0)), w = bw.div(bw.x.add(bw.y).add(bw.z).add(1e-5));
+  const ux = pw.zy.mul(k), uy = pw.xz.mul(k), uz = pw.xy.mul(k);
+  const h = texture(set.map, ux).a.mul(w.x).add(texture(set.map, uy).a.mul(w.y)).add(texture(set.map, uz).a.mul(w.z));
+  const cav = smoothstep(0.08, 0.72, h);
+  const streak = texture(macro, vec2(pw.x.add(pw.z).mul(0.065), pw.y.mul(0.014))).r;
+  const broad = texture(macro, pw.xz.mul(0.019).add(pw.y.mul(0.011))).g;
+  const grime = mix(float(0.68), float(1.06), broad).mul(mix(float(0.72), float(1.02), streak));
+  mat.colorNode = vec3(mix(float(0.46), float(1.04), cav).mul(grime));
+  mat.aoNode = clamp(mix(float(0.32), float(1.0), cav), 0.28, 1.0);
+  const nX = texture(set.normalMap, ux), nY = texture(set.normalMap, uy), nZ = texture(set.normalMap, uz);
+  if (bump) {
+    const sX = nX.xy.mul(2).sub(1), sY = nY.xy.mul(2).sub(1), sZ = nZ.xy.mul(2).sub(1);
+    const tilt = vec3(0, sX.y, sX.x).mul(w.x).add(vec3(sY.x, 0, sY.y).mul(w.y)).add(vec3(sZ.x, sZ.y, 0).mul(w.z))
+      .mul(ssInv(420.0, 90.0, dist)).mul(0.85);
+    mat.normalNode = normalize(normalize(normalView).add(cameraViewMatrix.mul(vec4(tilt, 0.0)).xyz));
+  }
+  const rTri = nX.a.mul(w.x).add(nY.a.mul(w.y)).add(nZ.a.mul(w.z));
+  mat.roughnessNode = clamp(rTri.mul(0.58).add(0.26).add(oneMinus(streak).mul(0.22)).add(oneMinus(cav).mul(0.18)), 0.30, 0.88);
+  mat.emissiveNode = vec3(0.008, 0.013, 0.022);
+  mat.name = 'stationPlating';
+  return mat;
+}

@@ -64,11 +64,11 @@ function gateFace(block: string, resources: Resources) {
 
 /** Blockhouse, covered transfer galleries, open yard, perimeter and command
  * towers. Matrices are in world space so the light pool sees the real fixtures. */
-export function addDetention(td: TrackData, bays: Bay[], parent: THREE.Group, resources: Resources) {
+export function addDetention(td: TrackData, bays: Bay[], parent: THREE.Group, resources: Resources, bodyMat?: THREE.Material) {
   if (!bays.length) return;
   const root = new THREE.Group(); root.name = 'detentionCampus'; parent.add(root);
   const random = mulberry32(407 + td.N);
-  const body = new THREE.MeshStandardMaterial({ metalness: 0.52, roughness: 0.62, emissive: 0x111824 });
+  const body = bodyMat ?? new THREE.MeshStandardMaterial({ metalness: 0.52, roughness: 0.62, emissive: 0x111824 });
   const glow = new THREE.MeshBasicMaterial({ color: new THREE.Color().setScalar(1.36) });
   const alarm = new THREE.MeshBasicMaterial({ color: 0xff3216 });
   const face = new THREE.MeshBasicMaterial({ map: gateFace(bays[0].block, resources) ?? null });

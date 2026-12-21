@@ -192,17 +192,17 @@ export function buildCurvedFlap(c: FlapCurve, sy = 1, sz = 1, rShift = 0, tScale
     pb.add('hull', patch([0, 0.11], range(0.03, 0.97, Math.max(3, nv - 1)), () => -cuffT, () => cuffT), mirror, [0, 0, 0]);
   }
   if (c.seg >= 20) {
-    // 3. Twin curved longitudinal stiffening strakes following the nacelle contour & sweep
+    // 3. Twin slim curved longitudinal stiffening strakes (body-matched secondary paint so the outer skin stays sleek, not plaid)
     const strakeU = hi ? [0.10, 0.48, 0.88] : [0.10, 0.86];
-    for (const vc of [0.24, 0.76]) {
-      pb.add('hull', patch(strakeU, [vc - 0.055, vc + 0.055], u => -Math.min(halfT, skinH(u) + halfT * 0.22), u => Math.min(halfT, skinH(u) + halfT * 0.22)), mirror, [0, 0, 0]);
+    for (const vc of [0.26, 0.74]) {
+      pb.add('hull', patch(strakeU, [vc - 0.032, vc + 0.032], u => -Math.min(halfT, skinH(u) + halfT * 0.22), u => Math.min(halfT, skinH(u) + halfT * 0.20)), mirror, [0, 0, 3]);
     }
   }
   if (hi) {
-    // 4. Curved transverse aero-brake ribs / louver ridges (catches raking light & looks mechanical when swung open!)
+    // 4. Internal transverse structural speedbrake ribs on the INNER face only (revealed when the flap swings open!)
     const ribUs = ultra ? [0.34, 0.56, 0.78] : [0.42, 0.74];
     for (const ru of ribUs) {
-      pb.add('hull', patch([ru, ru + 0.045], range(0.10, 0.90, ultra ? 5 : 3), u => -Math.min(halfT, skinH(u) + halfT * 0.26), u => Math.min(halfT, skinH(u) + halfT * 0.18)), mirror, [0, 0, 0]);
+      pb.add('hull', patch([ru, ru + 0.036], range(0.09, 0.91, ultra ? 5 : 3), u => -Math.min(halfT, skinH(u) + halfT * 0.28), u => -skinH(u) * 0.22), mirror, [0, 0, 0]);
     }
   }
   if (ultra) {

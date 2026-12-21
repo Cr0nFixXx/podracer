@@ -3,7 +3,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { hasBuiltWall, THEMES, type ThemeDef } from './data';
 import type { GfxSettings } from './settings';
 import { detailKindForTheme, generateTexture, generateTextures, restoreSurfaceTiles, waterDetailTexture, type TexSet, type TexSpec } from './textures';
-import { caveMaterial, surfaceMaterial, type CaveOpts, type SurfaceOpts } from './materials';
+import { caveMaterial, stationMaterial, surfaceMaterial, type CaveOpts, type SurfaceOpts } from './materials';
 import { LAVA_TEX, SURF, SURFACES, surfaceOf, surfacePalette, trackSplashes } from './surfaces';
 import { TUNNEL_SHOULDER, mulberry32, tunnelArc, tunnelProfile, type Path, type Sample, type TrackData, type Obstacle } from './trackBuilder';
 import { borderRocks, ROCK_VARIANTS } from './borderRocks';
@@ -709,7 +709,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   progress(0.82, 'Platziere Landschaftsdetails …'); await yield_();
   const distToTrack = (x: number, z: number) => nearest(x, z);
   const tall: TallSpot[] = [...campus];
-  const detention = addDetention(td,campus,group,disposables);
+  const detention = addDetention(td, campus, group, disposables, campus.length ? stationMaterial(wallTex, gfx.bumpMapping ?? true) : undefined);
   const decorCells = scatterDecor(theme, group, td, heightAt, distToTrack, gfx, disposables, rng, rockTex, roadClear, waterY, tall);
   decorCells.push(...shoulderScree(edgeStrips, edgeY, field.edgeDist, rockMat, group, gfx, disposables));
   decorCells.push(...chips.build(group, disposables, rockTex));

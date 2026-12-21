@@ -98,13 +98,13 @@ export function visorTile(moving: boolean) {
     }
   }
 
-  for (let i=0; i<(moving ? 112 : 640); i++) {
+  for (let i=0; i<(moving ? 96 : 450); i++) {
     const x = rand()*w, y = rand()*h;
-    // Richer size hierarchy: a handful of crisp hero droplets, plenty of medium beads & fine spray
-    const hero = !moving && i < 36;
-    const r = moving ? 3.2+rand()**1.3*8.6 : hero ? 9.5+rand()*6.8 : 2.1+rand()**2.1*10.4;
-    stamp(x,y,r,moving ? 14+rand()**1.7*78 : 0);
-    if (r > 5.5) {
+    // Clean, realistic size hierarchy: a few crisp hero droplets, sleek medium beads & fine spray (no cloudy clumping)
+    const hero = !moving && i < 18;
+    const r = moving ? 2.8+rand()**1.4*7.2 : hero ? 7.6+rand()*4.8 : 1.6+rand()**2.4*8.2;
+    stamp(x,y,r,moving ? 18+rand()**1.6*84 : 0);
+    if (r > 6.0) {
       const nSat = hero ? 2 : 1;
       for (let s = 0; s < nSat; s++) {
         const dir = rand()*Math.PI*2, offset = r*(1.4+rand()*1.35);
