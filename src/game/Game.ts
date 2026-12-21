@@ -1067,11 +1067,12 @@ export class Game {
         const loc = v.exhaustLocal[i];
         v.exhaustWorld(i, this.clock, this.tmpV3, back);
         if (v.engineOut[i]) { if (p.isPlayer || dist < 160) this.particles.smoke(this.tmpV3, p.vel, 0.85, rivalVis); continue; } // a flamed-out engine only trails smoke
+        const load = v.drive.bank(loc.x).load;
         // methane rain is flammable: a boost sets it alight – green flames in the exhaust and a flame trail behind every engine
-        if (methane) this.particles.flameTrail(this.tmpV3, back, p.vel, methane, thrust * (p.isPlayer ? 1 : 0.5));
-        if (emitScale > 0.02) this.particles.exhaust(this.tmpV3, back, p.vel, this.tmpC, p.input.throttle, thrust, emitScale);
+        if (methane) this.particles.flameTrail(this.tmpV3, back, p.vel, methane, thrust * load * (p.isPlayer ? 1 : 0.5));
+        if (emitScale > 0.02) this.particles.exhaust(this.tmpV3, back, p.vel, this.tmpC, p.input.throttle, thrust, emitScale * load);
         // close to the heat limit the engines spit sparks (more while overdriving)
-        if (p.heat > 0.86 && (p.isPlayer || dist < 160) && this.particles.chance((p.heat - 0.86) * 4 + (p.overT ?? 0) * 0.5)) this.particles.sparks(this.tmpV3, back, p.vel, 3);
+        if (p.heat > 0.86 && (p.isPlayer || dist < 160) && this.particles.chance(((p.heat - 0.86) * 4 + (p.overT ?? 0) * 0.5) * load)) this.particles.sparks(this.tmpV3, back, p.vel, 3);
         const hp = loc.x < 0 ? p.hpL : p.hpR;
         // (a Gegner's smoke: thin at 60 %, as dense as the player's own below 35 % – `rivalVis` alone made it all but invisible)
         if (p.isPlayer ? hp < 40 : hp < RIVAL_SMOKE && i < 2) this.particles.smoke(this.tmpV3, p.vel, 1 - hp / (p.isPlayer ? 40 : RIVAL_SMOKE), p.isPlayer ? 1 : 0.7 + 1.8 * (1 - hp / RIVAL_SMOKE));
@@ -1517,8 +1518,9 @@ export class Game {
           const rad = THREE.MathUtils.clamp((0.72+boost*0.22) / dist, 0.007, 0.058);
           const dFade = 1 - THREE.MathUtils.smoothstep(dist,maxDist*0.57,maxDist);
           const j = slot === 0 ? i : slot + (left ? 0 : 1);
-          P[j].value.set(this.tmpV3.x*0.5+0.5, 0.5-this.tmpV3.y*0.5, 1/rad, w0*dFade);
-          v.exhaustWorld(i, this.clock, this.tmpV2, undefined, 2.8+1.86*boost+pod.input.throttle);
+          const load = v.drive.bank(v.exhaustLocal[i].x).load;
+          P[j].value.set(this.tmpV3.x*0.5+0.5, 0.5-this.tmpV3.y*0.5, 1/rad, Math.min(1.21,w0*load)*dFade);
+          v.exhaustWorld(i, this.clock, this.tmpV2, undefined, 2.8+(1.86*boost+pod.input.throttle)*load);
           this.tmpV2.project(this.camera);
           if (this.tmpV2.z > 0 && this.tmpV2.z < 1) hz.tails[j].value.set(
             (this.tmpV2.x-this.tmpV3.x)*0.5, (this.tmpV3.y-this.tmpV2.y)*0.5).clampLength(0,0.24);

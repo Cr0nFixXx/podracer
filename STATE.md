@@ -40,18 +40,20 @@ Part of the Skill: arena-wa-state
 
 **Step:** 6C
 
-**Status:** `IN_PROGRESS`
+**Status:** `PENDING_CHECKS`
 
-Confirmed 0/0 divergence with the published Codex tip before branching. The former session ref is gone after #19. This is a new continuation from #21, not a reset to the older 22-racer base.
+Differential bank motion, gimbal, anchored opponent links, continuous gas and binder phases, local lights and emission are wired. The pilot controls, collision shapes and physics are unchanged. Full roster and renderer verification pending.
 
 ### NEXT STEP
 
-Add focused regression checks for bank direction, gimbal, continuous phases and attachments, then implement 6C.
+Verify the published tip. Run tsc, focused units, check:pods, harness:build, statsAll and steering renders on both backends.
 
 ### LAST CHANGES
 
 #### FILES
 
+- `src/game/{driveLoad,rotor,podModel,podAssembly,podMaterials,Game,raceLights}.ts`: presentation load, integrated clocks, attachment matrices and matching light and particle axes.
+- `tools/ci/{unit,pods}.ts`, `tools/harness/pods.ts`: regressions, merged jet attributes, steering option on show and sheet.
 - `STATE.md` and `docs/verlauf/2026-12-21-arena-dev-state.md`: preserve the prior receipt at `eba424fb949384ed859d11608480820827ade8a5` and pin this continuation.
 
 #### COMPLETED STEPS
@@ -62,6 +64,8 @@ Add focused regression checks for bank direction, gimbal, continuous phases and 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-21T04:23Z | 6C | `THIS` | tsc, drive motion, steering, binder, lights, exhaust, cables, nozzle, pod audit, both browser backends | PENDING | Verify after push. |
+| 2026-12-21T04:15Z | 6C | `df138d08cfb2d5992437e965053964e4d3833d7a` | Recovery receipt guard, statsAll on unchanged model code | PASS | Published tip verified. Browser returned 25 model rows. |
 | 2026-12-21T04:12Z | 6C | `883f100cd6ac5fcdc3ac0a6020d89a6abaae3dc7` | Baseline npm run check, harness:build, browser soundProbe and alarmProbe | PASS | 368 units, 25 pods, 17 tracks, net (404 before web build). Initial command wait timed out, same process completed all gates in its log. 240 audio cases and 7 alarm levels; stress peaks below 0.711, split sum below 0.768. |
 
 ## PROBLEMS/LIMITS
@@ -70,5 +74,6 @@ Add focused regression checks for bank direction, gimbal, continuous phases and 
 
 ## COMMITS
 
-- **`THIS`:** 6C: Reconcile Codex recovery, baseline evidence and pending work.
+- **`THIS`:** 6C: Synchronize steering, hover and thrust effects across both engine banks.
+- **`df138d08cfb2d5992437e965053964e4d3833d7a`:** 6C: Reconcile Codex recovery, baseline evidence and pending work.
 - **`883f100cd6ac5fcdc3ac0a6020d89a6abaae3dc7`:** Published recovery point including #19, #20 and #21.

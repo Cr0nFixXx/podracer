@@ -227,14 +227,13 @@ export function distantExhaust() {
  * `pinch` (0 wide soft idle .. 1 razor-tight contracted boost): tightens shock-diamond frequency,
  * sharpens contrast, and intensifies the focused white-hot throat without blowing out bloom.
  */
-function jetLight(t: N, angle: N, clock: N, core: boolean, pinch: N) {
+function jetLight(t: N, angle: N, clock: N, core: boolean, pinch: N, phase: N) {
   const eye = abs(dot(normalViewGeometry, positionViewDirection)).clamp();
   const column = eye.mul(mix(0.56, 0.72, pinch)).add(core ? 0.44 : 0.28);
-  const flowSpd = mix(14.0, 34.0, pinch);
-  const gas = sin(angle.mul(3.0).add(t.mul(14.0)).sub(clock.mul(flowSpd)))
-    .add(cos(angle.mul(7.0).sub(t.mul(30.0)).add(clock.mul(flowSpd.mul(1.45)))).mul(0.42));
+  const gas = sin(angle.mul(3.0).add(t.mul(14.0)).sub(phase.x))
+    .add(cos(angle.mul(7.0).sub(t.mul(30.0)).add(phase.x.mul(1.45))).mul(0.42));
   const freq = mix(float(12.5), float(26.5), pinch);
-  const cell = t.mul(freq).add(t.mul(t).mul(mix(5.0, 12.0, pinch))).sub(clock.mul(mix(8.0, 22.0, pinch))).add(gas.mul(mix(0.55, 0.24, pinch)));
+  const cell = t.mul(freq).add(t.mul(t).mul(mix(5.0, 12.0, pinch))).sub(phase.y).add(gas.mul(mix(0.55, 0.24, pinch)));
   const diamondSharp = mix(float(3.2), float(7.5), pinch);
   const diamondAmp = mix(float(0.20), float(0.68), pinch);
   const shock = pow(max(sin(cell), float(0.0)), diamondSharp).mul(diamondAmp).add(mix(0.76, 0.56, pinch));
@@ -253,9 +252,12 @@ export function sharedOpponentFlameMaterial() {
   const mat = new THREE.MeshBasicNodeMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
   const L = attribute('aLiv', 'vec3'); const t = oneMinus(L.y); const ang = L.x.mul(Math.PI * 2);
   const pinch = userDataN('pinch', 'float');
-  const jet = jetLight(t, ang, podSharedTime, false, pinch);
+  const jet = jetLight(t, ang, podSharedTime, false, pinch, userDataN('jetPhase', 'vec2'));
+  const local = attribute('aJet', 'vec3');
+  const aim = userDataN('aim', 'vec3'), reach = userDataN('reach', 'float');
+  const radial = local.xy.mul(mix(1.1, 0.59, pinch));
+  mat.positionNode = positionLocal.sub(local).add(vec3(radial, 0)).sub(aim.mul(local.z).mul(reach));
   mat.colorNode = mix(vertexColor().rgb.mul(1.22), vec3(1.42, 1.32, 1.22), jet.white.mul(0.68));
-  // Every rival plume mesh must define `power` and `pinch` (plus `gimbal` for optional steering vector).
   mat.opacityNode = clamp(jet.alpha.mul(userDataN('power', 'float')), 0, 0.94);
   mat.forceSinglePass = true;
   mat.userData.shared = true;
@@ -300,7 +302,7 @@ function forkLook(f: N, y: N, t: N, plane: N, boost: N, instab: N): N {
  * Animates all 6 packed geometry kinds from `buildBinder3D` in one draw call:
  * 0 core tube · 1 ionization sheath · 2 helical lightning tubes · 3 sliding surge rings · 4 coupler coronae · 5 fork ribbons.
  */
-function buildBinderNodes(baseCol: N, t: N, power: N, boost: N, instab: N, shift: N, bankL?: N, bankR?: N) {
+function buildBinderNodes(baseCol: N, t: N, power: N, boost: N, instab: N, shift: N, field: N, bankL: N, bankR: N) {
   const vUv = uv();
   const f = vUv.x;
   const v = vUv.y;
@@ -317,10 +319,9 @@ function buildBinderNodes(baseCol: N, t: N, power: N, boost: N, instab: N, shift
 
   // Shared sliding ring position along [0..1] (races from outer/high-thrust engine to inner engine when steering!).
   const absShift = abs(shift);
-  const altDir = select(strand.mod(2.0).lessThan(0.5), float(1.0), float(-1.0));
-  const ringDir = select(shift.greaterThan(0.10), float(-1.0), select(shift.lessThan(-0.10), float(1.0), altDir));
-  const ringSpd = float(0.68).add(strand.mul(0.13)).add(boost.mul(0.88)).add(absShift.mul(0.82));
-  const fRing = fract(plane.add(t.mul(ringSpd).mul(ringDir)));
+  const travel = select(strand.lessThan(0.5), field.x, select(strand.lessThan(1.5), field.y, field.z));
+  const fRing = fract(plane.add(travel));
+  const pulse = field.x.mul(6 * Math.PI);
 
   // Quantized electrical snap jitter shared between vertex displacement and fragment flicker.
   const qtCore = floorN(t.mul(32.0)).mul(0.73);
@@ -331,10 +332,11 @@ function buildBinderNodes(baseCol: N, t: N, power: N, boost: N, instab: N, shift
 
   const posNode = TSL.Fn(() => {
     const morphY = positionLocal.y.sub(ctr.w);
-    const restA = ctr.xyz.sub(spn.xyz.mul(f));
+    // Stacked engines move in bank-local Y before the assembly is rotated.
+    const restA = ctr.xyz.sub(spn.xyz.mul(f)).add(vec3(0.0, morphY, 0.0));
     const restB = restA.add(spn.xyz);
-    const pA = bankL ? bankL.mul(vec4(restA, 1.0)).xyz : restA;
-    const pB = bankR ? bankR.mul(vec4(restB, 1.0)).xyz : restB;
+    const pA = bankL.mul(vec4(restA, 1.0)).xyz;
+    const pB = bankR.mul(vec4(restB, 1.0)).xyz;
     const spanVec = pB.sub(pA);
     const spanLen = max(length(spanVec), float(0.05));
     const T = spanVec.div(spanLen);
@@ -343,7 +345,7 @@ function buildBinderNodes(baseCol: N, t: N, power: N, boost: N, instab: N, shift
 
     const fEff = select(isRing, fRing, f);
     const envEff = pow(max(sin(clamp(fEff, 0.001, 0.999).mul(Math.PI)), float(0.0)), 0.68);
-    const mid = mix(pA, pB, fEff).add(vec3(0.0, morphY, 0.0));
+    const mid = mix(pA, pB, fEff);
 
     // Gentle magnetic bow + quantized 3D centerline snap jitter.
     const jitAmp = float(1.0).sub(boost.mul(0.28)).add(instab.mul(1.15));
@@ -356,7 +358,7 @@ function buildBinderNodes(baseCol: N, t: N, power: N, boost: N, instab: N, shift
     const beamC = mid.add(U.mul(jU)).add(V.mul(jV));
 
     // Traveling radial compression swell on core & sheath (travels in the same direction as the sliding surge rings).
-    const surgeWave = pow(max(sin(f.mul(18.0).sub(t.mul(ringDir).mul(mix(12.0, 26.0, boost)))), float(0.0)), 4.0);
+    const surgeWave = pow(max(sin(f.mul(18.0).sub(pulse)), float(0.0)), 4.0);
     const ca = cos(ang), sa = sin(ang);
     const radDir = U.mul(ca).add(V.mul(sa));
 
@@ -372,7 +374,7 @@ function buildBinderNodes(baseCol: N, t: N, power: N, boost: N, instab: N, shift
     const twist = select(strand.lessThan(0.5), float(2.4), select(strand.lessThan(1.5), float(-3.4), float(4.3)));
     const spin = select(strand.lessThan(0.5), float(10.5), select(strand.lessThan(1.5), float(-13.8), float(17.2)));
     const orbBase = float(0.165).add(strand.mul(0.062)).mul(float(1.0).sub(boost.mul(0.18)).add(instab.mul(0.62)));
-    const orbTheta = f.mul(twist).mul(6.28318).add(t.mul(spin).mul(float(1.0).add(boost.mul(0.85)).add(absShift.mul(0.45)))).add(strand.mul(2.094));
+    const orbTheta = f.mul(twist).mul(6.28318).add(field.w.mul(spin)).add(strand.mul(2.094));
     const kink = triWave(f.mul(float(3.6).add(strand.mul(1.3))).add(helSeed)).mul(0.095).mul(float(1.0).add(instab.mul(0.95)));
     const orbR = orbBase.add(kink).mul(env);
     const orbC = beamC.add(U.mul(cos(orbTheta)).add(V.mul(sin(orbTheta))).mul(orbR));
@@ -413,9 +415,8 @@ function buildBinderNodes(baseCol: N, t: N, power: N, boost: N, instab: N, shift
   const sputter = mix(float(1.0), float(0.42).add(step(0.22, hash1(floorN(t.mul(23.0)).add(plane.mul(3.7)))).mul(0.58)), instab);
 
   // Core tube: blazing white-hot plasma rod with synchronized surge pulse (counter-propagating when straight).
-  const pulseSpd = mix(14.0, 28.0, boost);
-  const pMain = pow(max(sin(f.mul(20.0).sub(t.mul(ringDir).mul(pulseSpd))), float(0.0)), 6.0);
-  const pEcho = pow(max(sin(f.mul(15.0).add(t.mul(ringDir).mul(pulseSpd.mul(0.88)))), float(0.0)), 8.0).mul(oneMinus(absShift));
+  const pMain = pow(max(sin(f.mul(20.0).sub(pulse)), float(0.0)), 6.0);
+  const pEcho = pow(max(sin(f.mul(15.0).sub(field.y.mul(4 * Math.PI))), float(0.0)), 8.0).mul(oneMinus(absShift));
   const corePulse = float(0.82).add(pMain.mul(0.44)).add(pEcho.mul(0.24));
   const aCore = pow(max(ndv, float(0.0)), 1.15).mul(corePulse).mul(0.95).mul(ends);
   const wCore = clamp(float(0.68).add(pow(max(ndv, float(0.0)), 2.2).mul(0.32)), 0.0, 1.0);
@@ -464,7 +465,9 @@ function buildBinderNodes(baseCol: N, t: N, power: N, boost: N, instab: N, shift
 export function sharedOpponentBinderMaterial() {
   if (oppBinderCache) return oppBinderCache;
   const mat = new THREE.MeshBasicNodeMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
-  const { posNode, colNode, alphaNode } = buildBinderNodes(vertexColor(), podSharedTime, float(0.92), float(0.18), float(0.0), float(0.0));
+  const { posNode, colNode, alphaNode } = buildBinderNodes(vertexColor(), podSharedTime, float(0.92),
+    userDataN('boost', 'float'), userDataN('instability', 'float'), userDataN('shift', 'float'),
+    userDataN('field', 'vec4'), userDataN('bankL', 'mat4'), userDataN('bankR', 'mat4'));
   mat.positionNode = posNode;
   mat.colorNode = colNode;
   mat.opacityNode = alphaNode;
@@ -532,14 +535,14 @@ export function skinMaterial(color: string) {
 /* ------------------------------------- hero player exhaust, binder & flex cables ------------------------------------- */
 export interface FxU {
   uColor: { value: THREE.Color }; uTime: { value: number }; uPower: { value: number };
-  uPinch?: { value: number };
+  uPinch?: { value: number }; uPhase?: { value: THREE.Vector2 }; uField?: { value: THREE.Vector4 };
   uLift?: { value: THREE.Vector2 }; uBankL?: { value: THREE.Matrix4 }; uBankR?: { value: THREE.Matrix4 };
   uBoost?: { value: number }; uInstability?: { value: number }; uShift?: { value: number };
 }
 
 export function flameMaterial(color: THREE.Color, core: boolean) {
   const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
-  const u = { uColor: uniform(color.clone()), uTime: uniform(0), uPower: uniform(1), uPinch: uniform(0.2) };
+  const u = { uColor: uniform(color.clone()), uTime: uniform(0), uPower: uniform(1), uPinch: uniform(0.2), uPhase: uniform(new THREE.Vector2()) };
   const L = attribute('aLiv', 'vec3'); const t = oneMinus(L.y);
   const ang = L.x.mul(Math.PI * 2);
   // Subtle supersonic helical flutter & breathing toward the tail (strictly zero at nozzle throat t = 0).
@@ -549,7 +552,7 @@ export function flameMaterial(color: THREE.Color, core: boolean) {
   // Subtle radial standing shock-diamond pinch bulge along the plume when contracted under high thrust.
   const bulge = float(1.0).add(sin(t.mul(mix(12.0, 24.0, u.uPinch)).sub(u.uTime.mul(16.0))).mul(u.uPinch).mul(t.mul(oneMinus(t))).mul(0.22));
   mat.positionNode = vec3(positionLocal.x.mul(bulge).add(fx), positionLocal.y.mul(bulge).add(fy), positionLocal.z);
-  const jet = jetLight(t, ang, u.uTime, core, u.uPinch);
+  const jet = jetLight(t, ang, u.uTime, core, u.uPinch, u.uPhase);
   const hotTip = mix(vec3(1.52, 1.44, 1.32), vec3(1.72, 1.66, 1.58), u.uPinch);
   mat.colorNode = mix(u.uColor.mul(core ? 1.52 : 1.16), hotTip, jet.white.mul(core ? 0.88 : 0.28));
   mat.opacityNode = clamp(jet.alpha.mul(u.uPower), 0.0, 0.94);
@@ -565,9 +568,9 @@ export function binderMaterial(color: THREE.Color) {
     uColor: uniform(color.clone()), uTime: uniform(0), uPower: uniform(1),
     uLift: uniform(new THREE.Vector2(0, 0)),
     uBankL: uniform(new THREE.Matrix4()), uBankR: uniform(new THREE.Matrix4()),
-    uBoost: uniform(0), uInstability: uniform(0), uShift: uniform(0),
+    uBoost: uniform(0), uInstability: uniform(0), uShift: uniform(0), uField: uniform(new THREE.Vector4()),
   };
-  const { posNode, colNode, alphaNode } = buildBinderNodes(u.uColor, u.uTime, u.uPower, u.uBoost, u.uInstability, u.uShift, u.uBankL, u.uBankR);
+  const { posNode, colNode, alphaNode } = buildBinderNodes(u.uColor, u.uTime, u.uPower, u.uBoost, u.uInstability, u.uShift, u.uField, u.uBankL, u.uBankR);
   mat.positionNode = posNode;
   mat.colorNode = colNode;
   mat.opacityNode = alphaNode;

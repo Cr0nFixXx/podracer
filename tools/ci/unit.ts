@@ -17,7 +17,7 @@ import { runningLights } from '../../src/game/lights';
 import { asteroidGeometry, emergentTree, fanPalmGeometry, hasFanPalms, jungleTreeGeometry, mesaGeometry, outcropGeometry } from '../../src/game/decorGeo';
 import { softSkin } from '../../src/game/softSkin';
 import { pilotMotion } from '../../src/game/pilotMotion';
-import { FlapServos, flapTarget, nozzleAperture, nozzleExitRatio, nozzleHeat, RotorClock, shaftAdvance, spinnerMap, servoTarget, SPINNER_LOOKS, SteerRig } from '../../src/game/rotor';
+import { DriveRig, FlapServos, flapTarget, nozzleAperture, nozzleExitRatio, nozzleHeat, RotorClock, shaftAdvance, spinnerMap, servoTarget, SPINNER_LOOKS, SteerRig } from '../../src/game/rotor';
 import { computeRamOffsets, flapConfigFor, POD_FLAPS } from '../../src/game/podFlaps';
 import { nozzlePlanFor, POD_NOZZLES } from '../../src/game/podNozzles';
 import { seatCamera } from '../../src/game/playerView';
@@ -418,6 +418,15 @@ test('exhaust: world position and jet axis follow both stacked banks through pit
     near.visible = false;
     nozzle(3, 2, at);
     ok(at.distanceTo(body.localToWorld(a.exhaustLocal[3].clone())) < 1e-6, 'far LOD used a stale bank transform');
+    const aim = new THREE.Vector3(0.2, -0.1, -1).normalize();
+    const vectorJet = bindExhaust(a, body, banks, near, aim);
+    vectorJet(3, 2, at, axis);
+    ok(axis.distanceTo(new THREE.Vector3(0,0,-1).transformDirection(body.matrixWorld)) < 1e-6, 'rigid far axis');
+    near.visible = true;
+    vectorJet(3, 2, at, axis);
+    vectorJet(3, 2, haze, undefined, 3.1);
+    ok(axis.distanceTo(aim.clone().transformDirection(banks[1].matrixWorld)) < 1e-6, 'near nozzle ignored steering');
+    ok(haze.distanceTo(at.addScaledVector(axis, 3.1)) < 1e-6, 'vectored heat trail missed sparks');
     a.owned.forEach(g => g.dispose());
   }
 });
@@ -1267,6 +1276,70 @@ test('steering anim: visual SteerRig banks, toes in, staggers engines and tighte
     h.owned.forEach(g => g.dispose());
   }
 });
+test('drive motion: turn load moves outwards, reflected turn swaps banks and hover settles at knife edge', () => {
+  const rig = new SteerRig(), mirror = new SteerRig();
+  const a = rig.step(1, 1, 0, 1, 1, 0, 0, 0, 0);
+  const b = mirror.step(1, -1, 0, 1, 1, 0, 0, 0, 0);
+  ok(a.gimbalY < 0, 'accelerating: pitch the jet down, not up');
+  ok(a.shift > 0.7 && b.shift === -a.shift, 'load signs');
+  ok(a.liftR > a.liftL + 0.07 && b.liftL > b.liftR + 0.07, 'outer lift');
+  const drive = new DriveRig(); drive.step(1/60, 1, 1, 1, 0, a);
+  ok(drive.right.open < drive.left.open && drive.right.pinch > drive.left.pinch, 'outer bell contracts');
+  ok(drive.right.length > drive.left.length && drive.right.heat > drive.left.heat, 'outer thrust');
+  ok(Math.abs(drive.right.load + drive.left.load - 2) < 1e-6, 'redistribution not added power');
+  ok(drive.aim.x > 0 && drive.aim.y < 0 && drive.aim.z < 0, 'thrust-vectoring axis');
+  const still = new SteerRig(); let lo = 1, hi = -1;
+  for (let i = 0; i < 150; i++) {
+    const r = still.step(i/30, 0, 0, 0, 0, 0, 0, 0, 0);
+    lo = Math.min(lo, r.liftL); hi = Math.max(hi, r.liftL);
+  }
+  ok(lo >= -0.065 && hi <= 0.065 && hi-lo > 0.045, 'bounded idle travel');
+  const knife = rig.step(2, 1, 1, 1, 1, 0, 0, 0, 0);
+  ok(!knife.shift && !knife.liftL && !knife.liftR, 'no extra bank travel in a roll');
+  for (let i = 0; i < 100; i++) rig.step(3 + i / 10, -1, 0, 1, 0, 0, 0, -1.1, 1.95);
+  ok(rig.pose.shift < -0.7 && rig.pose.liftL >= 0 && rig.pose.liftR <= 0, 'slow frame spring is stable and respects travel stops');
+});
+
+test('drive motion: rival couplers keep body-space sockets; moving the banks never moves cockpit collars', () => {
+  for (const id of ['vortex', 'khepra', 'helix', 'bomquad', 'volt']) {
+    const def = podById(id), a = assembleRival(def, 14, headOf(def), def.colors);
+    const left = new THREE.Matrix4().makeRotationY(-0.12).setPosition(0, -0.14, -0.45);
+    const right = new THREE.Matrix4().makeRotationY(-0.08).setPosition(0, 0.27, 0.45);
+    const pos = a.cockpit.get('dark')!.attributes.position;
+    const first = pos.count - a.layout.engines.length * 9 * 6;
+    const v = (i: number) => new THREE.Vector3().fromBufferAttribute(pos, i);
+    const origin = v(first), pylon = v(first+8*6);
+    a.moveCables(left, right, 0.47);
+    ok(v(first).distanceTo(origin) < 1e-6, `${id}: moved cockpit collar`);
+    ok(v(first+8*6).distanceTo(pylon.applyMatrix4(a.layout.engines[0].x < 0 ? left : right)) < 1e-5, `${id}: free pylon`);
+    for (const { geo } of a.binders) {
+      const ctr = geo.attributes.aBindCenter;
+      const end = new THREE.Vector3().fromBufferAttribute(ctr, 0);
+      ok(a.layout.binders.some(link => {
+        const e = a.layout.engines[link.a];
+        const mount = engineGeo(e.spec, 14).binder.clone().add(new THREE.Vector3(e.x,e.y,e.z+(link.zOff ?? 0)));
+        return end.distanceTo(mount) < 1e-5;
+      }), `${id}: off-axis binder misses its socket`);
+    }
+    a.owned.forEach(g => g.dispose());
+  }
+});
+
+test('drive motion: flow accumulates instead of jumping with throttle or steering late in a race', () => {
+  const d = new DriveRig(), p = new SteerRig().pose;
+  d.step(0.01, 375, 0.1, 0, 0, p);
+  const prev = d.left.phase.clone(), field = d.field.clone();
+  p.shift = 1;
+  d.step(0, 375, 1, 1, 1, p);
+  ok(d.field.equals(field) && d.left.phase.equals(prev), 'second render of same frame');
+  d.step(0.01, 375.01, 1, 1, 1, p);
+  ok(d.left.phase.x > prev.x && d.left.phase.x - prev.x <= 0.341, 'bounded flow');
+  ok(d.left.phase.y > prev.y && d.right.phase.y > d.left.phase.y, 'independent Mach phases');
+  const diff = (a: number, b: number) => (a-b+1.5)%1 - 0.5;
+  ok(diff(d.field.x, field.x) < 0 && diff(d.field.y, field.y) < 0, 'both pulses go from +X to -X');
+  ok(d.field.w > field.w && d.field.w-field.w < 0.03, 'continuous helix');
+});
+
 test('nozzle: bespoke 25-pod nozzles cover 12 styles, 6 finishes and contract smoothly without inverting or clipping', () => {
   const idle = nozzleAperture(0, 0), half = nozzleAperture(0.5, 0), full = nozzleAperture(1, 0);
   const midB = nozzleAperture(1, 0.5), maxB = nozzleAperture(1, 1), overB = nozzleAperture(1.25, 1.25);
@@ -4199,7 +4272,7 @@ test('shadow: sun filter survives CSM cloning, local pools follow actual nozzles
   const pool = new RaceLights(scene);
   const outlets = [new GPU3.Vector3(-2, 3, 1), new GPU3.Vector3(2, 3, 1)];
   const racer = { pos: new GPU3.Vector3(0, 3, 0), input: { throttle: 1 }, dead: 0, boostSpool: 1,
-    visual: { exhaustLocal: outlets, engineOut: [false, false], exhaustWorld(i: number, t: number, p: THREE.Vector3, axis: THREE.Vector3) {
+    visual: { drive: new DriveRig(), exhaustLocal: outlets, engineOut: [false, false], exhaustWorld(i: number, t: number, p: THREE.Vector3, axis: THREE.Vector3) {
       p.copy(outlets[i]); p.y += t; axis.set(0,0,-1);
     } } };
   const pilot = racer as unknown as PodState;
@@ -4209,6 +4282,9 @@ test('shadow: sun filter survives CSM cloning, local pools follow actual nozzles
     ok(light.position.x === outlets[i].x && light.position.y === 3.5 && light.intensity > 0, 'nozzle position');
     ok(light.castShadow && light.shadow.mapSize.x >= 512, 'no local shadow');
   }
+  racer.visual.drive.step(1/60, 0.55, 1, 1, 0, new SteerRig().step(0, 1, 0, 1, 1, 0, 0, 0, 0));
+  pool.update(pilot, pilot, 0.55, 1, 0xff9933, 0xff9933);
+  ok(pool.spots[1].intensity > pool.spots[0].intensity, 'outside bank gets more thrust light');
   racer.visual.engineOut[1] = true;
   pool.update(pilot, pilot, 0.6, 1, 0xff9933, 0xff9933);
   ok(pool.spots[1].intensity === 0 && pool.spots[0].intensity > 0, 'dead drive lighting');
