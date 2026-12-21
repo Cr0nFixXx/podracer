@@ -77,10 +77,12 @@ function hero(def: PodDef, quality: number, kit: KitSpec = NO_KIT, clouds?: Clou
       if (solid && cl && g.attributes.position) cl.add(g.attributes.position.array as ArrayLike<number>, off.x, off.y, off.z);
     };
     for (const [k, g] of b.buckets) both(g, `${w} bank ${b.side} ${k}`, BUCKET, b.pivot);
+    if (b.flapHardware) both(b.flapHardware, `${w} bank ${b.side} flapHardware`, [...BUCKET, 'aFlap', 'aFlapPhi'], b.pivot);
+    if (b.rams) both(b.rams, `${w} bank ${b.side} rams`, [...BUCKET, 'aCowl', 'aFlapPt', 'aHinge', 'aFlapPhi'], b.pivot);
     for (const e of b.engines) {
       const o = V(b.pivot, e.off);
       both(e.geo.fan, `${w} fan`, ['position', 'normal'], V(o, undefined, e.geo.fanZ));
-      both(e.geo.petals, `${w} petals`, ['position', 'normal', 'aPet'], o);
+      both(e.geo.petals, `${w} petals`, ['position', 'normal', 'aPet', 'aPetMeta'], o);
       for (const f of e.flaps) both(f.geo, `${w} flap`, BUCKET, b.pivot); // (bank space)
       both(e.geo.flameOuter, `${w} flame`, ['position', 'aLiv'], o, false);
       both(e.geo.flameCore, `${w} flame core`, ['position', 'aLiv'], o, false);
@@ -91,7 +93,7 @@ function hero(def: PodDef, quality: number, kit: KitSpec = NO_KIT, clouds?: Clou
   for (const [k, start] of a.pilotStart) { const g = a.cockpit.get(k); if (!g || start > (g.index ? g.index.count : g.attributes.position.count)) fail(`${w}: pilot range of bucket "${k}" is outside the geometry`); }
   if (!(a.viewScale >= 1.4 && a.viewScale <= 3.2)) fail(`${w}: cockpit view scale ${a.viewScale} out of range`);
   all.add(a.cables, `${w} cables`, ['position', 'normal', 'uv', 'aLiv'], undefined, false);
-  for (const g of a.binders) all.add(g, `${w} binder`, ['position', 'uv'], undefined, false);
+  for (const g of a.binders) all.add(g, `${w} binder`, ['position', 'normal', 'uv', 'aPlane', 'aBind', 'aBindCenter', 'aBindSpan'], undefined, false);
   for (const g of a.owned) g.dispose();
   return { meshes: all.meshes, tris: Math.round(all.tris), bodyZ: a.bodyZ, L: bank.L.box, R: bank.R.box, ck: ck.box };
 }
@@ -102,12 +104,12 @@ function rival(def: PodDef, quality: number, kit: KitSpec = NO_KIT) {
   const near = new Tally(), far = new Tally(); const w = `${def.id} rival q${quality}`;
   for (const b of a.banks) {
     for (const [k, g] of b.buckets) near.add(g, `${w} bank ${b.side} ${k}`, k === 'hull' || k === 'glow' ? [...BUCKET, 'color'] : BUCKET, b.pivot);
-    if (b.petals) near.add(b.petals, `${w} petals`, ['position', 'normal', 'aPet'], b.pivot);
+    if (b.petals) near.add(b.petals, `${w} petals`, ['position', 'normal', 'aPet', 'aPetMeta'], b.pivot);
     for (const r of b.rotors) near.add(r.geo, `${w} rotor`, BUCKET, V(b.pivot, r.pos));
     if (b.flames) near.add(b.flames, `${w} flames`, ['position', 'aLiv', 'color'], b.pivot, false);
   }
   for (const [k, g] of a.cockpit) near.add(g, `${w} cockpit ${k}`, k === 'hull' || k === 'glow' ? [...BUCKET, 'color'] : BUCKET);
-  for (const b of a.binders) near.add(b.geo, `${w} binder`, ['position', 'uv', 'color'], undefined, false);
+  for (const b of a.binders) near.add(b.geo, `${w} binder`, ['position', 'normal', 'uv', 'color', 'aPlane', 'aBind', 'aBindCenter', 'aBindSpan'], undefined, false);
   far.add(a.far.hull, `${w} far hull`, ['position', 'normal', 'color']); far.add(a.far.dark, `${w} far dark`, ['position', 'normal']); far.add(a.far.glow, `${w} far glow`, ['position', 'color']);
   for (const g of a.owned) g.dispose();
   return { near: { meshes: near.meshes, tris: Math.round(near.tris) }, far: { meshes: far.meshes, tris: Math.round(far.tris) } };

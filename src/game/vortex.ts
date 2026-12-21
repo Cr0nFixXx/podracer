@@ -1,7 +1,7 @@
 // VORTEX-09 from the viewer, converted to the game's material buckets and race envelope.
 import * as THREE from 'three';
 import { PartBuilder, M4, cyl, foil, lathe, prof, radial, torus, tube } from './podKit';
-import { cablePylon, couplers, roundNozzle, sideFlap } from './podEngineKit';
+import { cablePylon, couplers, roundNozzle } from './podEngineKit';
 import type { EngineGeo, EngineExtent, EngineSpec } from './podParts';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -107,12 +107,7 @@ export function vortex({ L, R, blades }: EngineSpec, seg: number): EngineGeo {
     if (ultra) pb.add('chrome',cyl(0.042,0.052,0.43,8).rotateX(HALF),at(1.072,a,-0.503));
   }
   for (const s of sides) {
-    const pivot = s*R*1.08;
-    // The swept brake leaf is wider than the exposed core: a fork spans the gap.
-    for (const y of [-0.605,-0.103]) {
-      pb.add('dark',box(0.746,0.104,0.181),M4.t(pivot-s*0.348,y,-0.787));
-      pb.add('chrome',cyl(0.068,0.068,0.141,hi?12:6),M4.t(pivot,y,-0.787));
-    }
+
     pb.brk(s<0?'feed-':'feed+',()=>{
       for (const j of [-1,0,1]) {
         const y=0.171+j*0.137;
@@ -143,7 +138,7 @@ export function vortex({ L, R, blades }: EngineSpec, seg: number): EngineGeo {
     [0.299,2.68],[0.179,2.92],[0.051,3.096],[0,3.102]]),round,0);
   return { ...roundNozzle(pb,0.716,rear,L,seg,hi), parts:pb.build(), breakParts:pb.buildBreaks(),
     spinner,fan,fanZ:2.375,fanSpin:0.81,fanMat:'steel',openRotor:true,binder,pylon,top:py,R,L,frontZ:3.102,
-    flaps:sides.map(s=>sideFlap(0.072,0.96,1.9,V(s*1.297,-0.34,-0.787),-s)),
+    flaps:[],
     hard:{nozzle:{z:rear,r0:0.722,r1:0.798,tipZ:-L*0.585,open:0.991}, mouth:{z:2.896,r:1.31,ri:1.045},spikeZ:3.102,
       body:{zA:-1.567,zB:0.052,r:1.087},spine:{zA:0.247,zB:1.973,y:1.335},tail:{z:-1.964,y:1.043},sideMax:1.496,bottomMax:1.458} };
 }

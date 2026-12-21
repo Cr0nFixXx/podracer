@@ -26,21 +26,29 @@ export function boostAlarmVoice(level: number): { rate: number; freq: number; ga
 /** The alarm's voice on any audio context (the game's – or an offline one in a test): a band-limited three-partial tone, chopped into pulses
  *  by a slow square oscillator on the gain. That oscillator is low-passed: soft edges, no clicks. Call `set(level, now)` every frame. */
 export function makeBoostAlarm(ctx: BaseAudioContext, out: AudioNode) {
-  const osc = ctx.createOscillator(); osc.setPeriodicWave(harmonics(ctx, 1, 0.066, 0.117)); osc.frequency.value = 620;
-  const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 620; bp.Q.value = 1.4;
+  // Warm dual-partial aerospace cockpit alert tone (band-limited, smooth low-passed chop, zero clicks).
+  const osc = ctx.createOscillator(); osc.setPeriodicWave(harmonics(ctx, 1, 0.14, 0.18, 0.04)); osc.frequency.value = 620;
+  const osc2 = ctx.createOscillator(); osc2.type = 'sine'; osc2.frequency.value = 930;
+  const g2 = ctx.createGain(); g2.gain.value = 0.18;
+  const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 620; bp.Q.value = 1.15;
   const chop = ctx.createGain(); chop.gain.value = 0.5; // + the pulse oscillator (±0.5) → 0 … 1
   const vol = ctx.createGain(); vol.gain.value = 0;
   const lfo = ctx.createOscillator(); lfo.type = 'square'; lfo.frequency.value = 2.6;
   const soft = ctx.createBiquadFilter(); soft.type = 'lowpass'; soft.frequency.value = 45; soft.Q.value = 0;
   const depth = ctx.createGain(); depth.gain.value = 0.5;
   lfo.connect(soft); soft.connect(depth); depth.connect(chop.gain);
-  osc.connect(bp); bp.connect(chop); chop.connect(vol); vol.connect(out);
-  osc.start(); lfo.start();
+  osc.connect(bp); osc2.connect(g2); g2.connect(bp); bp.connect(chop); chop.connect(vol); vol.connect(out);
+  osc.start(); osc2.start(); lfo.start();
   return {
     set(level: number, t: number) {
       const v = boostAlarmVoice(level);
       glide(vol.gain, v.gain, t, v.gain > 0 ? 0.07 : 0.03);
-      if (v.gain > 0) { glide(osc.frequency, v.freq, t); glide(bp.frequency, v.freq, t); glide(lfo.frequency, v.rate, t, 0.1); }
+      if (v.gain > 0) {
+        glide(osc.frequency, v.freq, t);
+        glide(osc2.frequency, Math.min(ctx.sampleRate * 0.45, v.freq * 1.5), t);
+        glide(bp.frequency, v.freq * 1.06, t);
+        glide(lfo.frequency, v.rate, t, 0.1);
+      }
     },
   };
 }

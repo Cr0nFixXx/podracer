@@ -7,6 +7,10 @@ Eine Datei je Aufgabe oder Sitzung, neueste zuerst. Jede Datei hält fest, was g
 
 | Datum | Datei | Inhalt |
 |---|---|---|
+| 2026-12-20 | [2026-12-20-klappen-variation-und-ueberhang.md](2026-12-20-klappen-variation-und-ueberhang.md) | 14 Klappenformen, 2–6 Scoops/Bank, 7 Trims, 6 Hardware-Stile, Kühlschlitze, Messing-Finish und Anakin-Überhang bei 12 Racern |
+| 2026-12-20 | [2026-12-20-klappen-neubau.md](2026-12-20-klappen-neubau.md) | Alte vertikale Seitenklappen restlos entfernt; komplette radiale GEMINI-MK-IV-Scoop-Klappen, Mehrmaterial-Hardware und Doppel-Kolben für alle 25 Racer |
+| 2026-12-20 | [2026-12-20-klappen-animation-und-audio.md](2026-12-20-klappen-animation-und-audio.md) | Individuelle Brems-/Luftklappen & Teleskopkolben (25 Racer), konvergente Düsen, Lenk-/Binder-Animation und komplettes Audio-Upgrade |
+| 2026-12-20 | [2026-12-20-codex-02-state.md](2026-12-20-codex-02-state.md) | Archiv des abgeschlossenen Arbeitsstands vor der Klappen-/Animations-/Audio-Runde |
 | 2026-12-20 | [2026-12-20-motortest-und-splitscreen.md](2026-12-20-motortest-und-splitscreen.md) | Synchroner Motortest, persönliche Warnungen, Druckventile und zwei lokale Spieler auf Oovo IV |
 | 2026-12-20 | [2026-12-20-racer-und-audio.md](2026-12-20-racer-und-audio.md) | VORTEX-09, Khepra S6, Helix Q-7, Motortest, Rennsound und Prüfwerte |
 | 2026-12-19 | [2026-12-19-vulkanwelt-state.md](2026-12-19-vulkanwelt-state.md) | Archiv des abgeschlossenen Arbeitsstands vor dem neuen Racer-Auftrag |

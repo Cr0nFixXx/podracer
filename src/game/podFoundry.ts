@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { PartBuilder, M4, blade, boltRing, cyl, foil, lathe, prof, radial, rbox, torus, tube, type MatKey } from './podKit';
 import type { EngineExtent, EngineGeo, EngineSpec } from './podParts';
-import { cablePylon, couplers, roundNozzle, sideFlap } from './podEngineKit';
+import { cablePylon, couplers, roundNozzle } from './podEngineKit';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const pi = Math.PI, sides = [-1, 1];
@@ -95,7 +95,7 @@ function cryofan({ R, L, blades }: EngineSpec, seg: number): EngineGeo {
   const binder = V(1.451,0.014,z(1.35));
   couplers(pb,1.237,binder.y,binder.z,1.55);
   const { pylon, py } = cablePylon(pb,0.989,z(4.137));
-  const flaps = sides.map(s => sideFlap(0.066,0.316,1.023,V(s*1.174,-0.118,z(3.169)),-s));
+  const flaps: EngineGeo['flaps'] = [];
   const jet = roundNozzle(pb,0.636,-L/2,L,seg,hi);
   return { parts: pb.build(), breakParts: pb.buildBreaks(), spinner, fan, fanZ: z(0.356), fanSpin: 0.86, openRotor: true,
     ...jet, binder, flaps, R,L,pylon,top:py,frontZ:z(-0.243),hard:{
@@ -147,7 +147,7 @@ function triad({ L, R, blades }: EngineSpec, seg: number): EngineGeo {
   const {py,pylon} = cablePylon(pb,0.801,-3.295);
   const fan = radial(() => blade(0.174,0.708,0.307,0.052,1.17,0.413,hi?3:1),blades);
   const spinner = lathe(prof([[0.202,2.208],[0.237,2.436],[0.111,2.751],[0.05,3.051],[0,3.119]]),seg,0);
-  const flaps = sides.map(s => sideFlap(0.055,0.511,1.407,V(s*0.727,0.021,-1.773),-s));
+  const flaps: EngineGeo['flaps'] = [];
   const jet = roundNozzle(pb,0.584,rear,L,seg,hi);
   return { parts:pb.build(),breakParts:pb.buildBreaks(),fan,spinner,fanZ:2.244,fanSpin:0.52,fanMat:'copper',openRotor:true,
     ...jet, binder, flaps, R,L,pylon,top:py,frontZ:4.5,hard:{
@@ -232,7 +232,7 @@ function gyre({ L, R, blades }: EngineSpec, seg: number): EngineGeo {
   const binder = V(1.148,0.064,2.036);
   couplers(pb,1.027,0.064,2.036,0.94);
   const { pylon, py } = cablePylon(pb,0.878,-2.347);
-  const flaps = sides.map(s => sideFlap(0.069,0.478,1.139,V(s*0.933,-0.089,-1.853),-s));
+  const flaps: EngineGeo['flaps'] = [];
   const fan = radial(() => blade(0.178,0.745,0.341,0.034,1.05,0.56,hi?3:1),blades);
   const spinner = lathe(prof([[0.181,2.781],[0.234,3.082],[0.212,3.228],[0.097,3.401],[0,3.412]]),seg,0);
   const jet = roundNozzle(pb,0.647,rear,L,seg,hi);

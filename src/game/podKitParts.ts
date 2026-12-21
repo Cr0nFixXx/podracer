@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { STAT_KEYS, type StatKey } from './data';
 import { PartBuilder, M4, boltRing, cyl, extrude, foil, heatAlong, lathe, prof, radial, rbox, sphere, torus, tube, type MatKey } from './podKit';
 import { engineGeo, type EngineSpec, type FlapGeo } from './podParts';
+import { tuneAirbrakeFlaps } from './podFlaps';
 
 export interface KitSpec { fins: number; intake: number; nozzle: number; /** tier 0..2 per tuning value */ tune: Record<StatKey, number>;
   /** paint of the add-on parts: 0 Werk (bare metal) · 1 first colour · 2 second colour · 3 the own colour (`PodCustom.partColor`) */ paint?: number }
@@ -153,20 +154,8 @@ export function engineKit(spec: EngineSpec, seg: number, kit: KitSpec): EngineKi
       if (!flat) pb.add('steel', cyl(0.03, 0.03, 0.2 * s, 5), onBody(a, bd.r + 0.07 * s, zm + fz * len));
     }
   }
-  // ---- Luftbremse: larger flaps → double flaps (a second, outer leaf that opens further) with hinge and ram
-  let flaps = eg.flaps;
-  if (T.airbrake >= 1) {
-    flaps = eg.flaps.map(f => ({ ...f, geo: f.geo.clone().scale(1, 1.25, 1.25) }));
-    if (T.airbrake >= 2) for (const f of eg.flaps) {
-      f.geo.computeBoundingBox(); const bb = f.geo.boundingBox!, th = bb.max.x - bb.min.x, h = bb.max.y - bb.min.y, out = -f.sign;
-      // Offset the hinge, not the leaf in hinge space: the 12 mm gap stays put as the outer leaf swings open.
-      const pivot = f.pivot.clone();
-      pivot.x += out * (th + 0.012);
-      flaps.push({ geo: f.geo.clone().scale(1, 0.9, 0.7), pivot, sign: f.sign, gain: 1.6 });
-      pb.add('chrome', cyl(0.02, 0.02, h * 1.1, 6), M4.t(pivot.x, pivot.y, pivot.z));
-      pb.add('chrome', cyl(0.016, 0.016, 0.3, 5).rotateX(HALF), M4.t(f.pivot.x + out * (th * 0.5 + 0.02), f.pivot.y + h * 0.62, f.pivot.z - 0.2));
-    }
-  }
+  // ---- Luftbremse: larger primary radial scoops → two-stage radial cascade scoops (12 mm closed gap along N)
+  const flaps = T.airbrake >= 1 ? tuneAirbrakeFlaps(eg.flaps, T.airbrake) : eg.flaps;
   // ---- Reparatur: armour doubler plates → repair unit on the cable pylon (tool box, folded arm, status light)
   if (T.repair >= 1) {
     for (const sd of [-1, 1]) {
