@@ -38,4 +38,7 @@ export class EngineSmoke {
   /** Seconds before the end of this tick, newest puff first. The unused
    * fraction of a period locates the outlet at each sub-frame emission. */
   age(index: number) { return (index + this.carry) * this.period; }
+
+  /** Travel between consecutive emissions, in metres, not render frames. */
+  spacing(speed: number) { return Math.min(16, Math.max(0, speed) * this.period); }
 }

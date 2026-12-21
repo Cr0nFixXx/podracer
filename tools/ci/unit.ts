@@ -69,7 +69,7 @@ import { capillaryTile, crustTile } from '../../src/game/liquidDetail';
 import { buildWaterDeck, liquidPlane } from '../../src/game/waterDeck';
 import { sandPressure } from '../../src/game/groundTracks';
 import { WakeLayer, WaveField, FOAM_LIFE, WAVE_DEPTH, WAVE_RANGE, WAVE_RIM, WAVE_SPEED, foamAfter, waveRim } from '../../src/game/waterField';
-import { ambientCount, snowFlakes, SNOW_CAP, SNOW_SIZE, Particles, DISC, PUFF, STREAK, MINE_MOTES, MOON_DUST_ROOM, MOON_WAKE_REACH, WHIRL_K, WHIRL_R, WHIRL_W, dustShade, mineMotes, moonDustRoom, moonWakeFar, readStyle, whirlOffset, whirlStyle } from '../../src/game/particles';
+import { ambientCount, snowFlakes, SNOW_CAP, SNOW_SIZE, Particles, DISC, PUFF, STREAK, MINE_MOTES, MOON_DUST_ROOM, MOON_WAKE_REACH, WHIRL_K, WHIRL_R, WHIRL_W, dustShade, mineMotes, moonDustRoom, moonWakeFar, readStyle, smokeSpacing, whirlOffset, whirlStyle } from '../../src/game/particles';
 import { DRIFT_GROUND, DRIFT_SNOW, DRIFT_TINT, STRATA } from '../../src/game/terrainMaterial';
 import { surfaceMaterial } from '../../src/game/materials';
 import { flyerGeometry, flyerPlan, flyerTotal, FLYERS_BEFORE } from '../../src/game/flyerGeo';
@@ -6142,6 +6142,28 @@ test('engine smoke: sub-frame emission has even spacing on a moving nozzle at 30
       eq(smoke.count(dt, v.z, 1), 0); eq(smoke.level, 0);
     } finally { fx.dispose(); }
   }
+});
+test('engine smoke: a sparse wake carries its spacing in the existing buffer without changing other particle styles', () => {
+  const fx = new Particles(0.35, 0, 0), back = new GPU3.Vector3(0, 0, -1), smoke = new EngineSmoke();
+  const v = new GPU3.Vector3(0, 0, 135);
+  try {
+    for (const value of [DISC,PUFF,STREAK,whirlStyle(1,true,0.99),whirlStyle(-1,true,0.99)]) eq(smokeSpacing(value), 0);
+    for (const density of [0.2, 0.35, 0.6, 1, 1.5]) {
+      smoke.reset(); smoke.level = 1;
+      const n = smoke.count(0.1, v.z, density);
+      const rows = dustRecords(fx, () => fx.engineTrail(DUST_P, back, v, smoke, n, 0.1, 1, true));
+      eq(rows.length, n, 'basic shader should not spend more sprites');
+      for (const row of rows) {
+        const step = smokeSpacing(row.style), style = readStyle(row.style);
+        ok(Math.abs(step - v.z/(48*density)) <= 1/16, `lost spacing at density ${density}: ${step}`);
+        ok(style.whirl && style.billow === 1 && Math.abs(style.radius - 0.21) < 0.0001, 'whirl decoding');
+        eq(style.turn, row.vx < 0 ? -1 : 1, 'wrong swirl direction');
+      }
+    }
+    smoke.count(0.1,135,0.001);
+    eq(smoke.spacing(135),16,'rare puff has bounded reach');
+    smoke.reset(); eq(smoke.spacing(135),0,'no stale reach after respawn');
+  } finally { fx.dispose(); }
 });
 test('engine smoke: exhaust overlaps before it passes the chase camera and loses opacity on repair', () => {
   const fx = new Particles(1,0,1), back = new GPU3.Vector3(0,0,-1);

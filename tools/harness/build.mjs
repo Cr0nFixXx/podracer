@@ -2,10 +2,11 @@
 //   out/game.js + out/game.html   track harness (game.ts)
 //   out/pods.js + out/pods.html   pod harness (pods.ts)
 //   out/lineup.js + out/lineup.html   deterministic transparent factory renders
+//   out/smoke.js + out/smoke.html     projected trail coverage at fixed speeds
 //   out/texWorker.js              texture worker for the "tex" benchmark of the track harness
 // The files are build artefacts and not in git: build them after a clone, after a sandbox reset and after every source change.
 // Usage: npm run harness:build                (everything, ≈ 5 s)
-//        node tools/harness/build.mjs game    (only that one: game | pods | texWorker)
+//        node tools/harness/build.mjs game    (only that one: game | pods | lineup | smoke | texWorker)
 // Pictures afterwards: pshot.mjs (docs/regeln/tests.md → "Test-Setup").
 import { build } from 'esbuild';
 import fs from 'node:fs';
@@ -17,6 +18,7 @@ const JOBS = {
   game: { entry: path.join(here, 'game.ts'), format: 'esm', page: true },
   pods: { entry: path.join(here, 'pods.ts'), format: 'esm', page: true },
   lineup: { entry: path.join(here, 'lineup.ts'), format: 'esm', page: true },
+  smoke: { entry: path.join(here, 'smoke.ts'), format: 'esm', page: true },
   texWorker: { entry: path.join(here, '../../src/game/texWorker.ts'), format: 'iife', page: false },
 };
 const want = process.argv.slice(2);

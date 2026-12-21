@@ -32,10 +32,14 @@ export const DISC = 0, PUFF = 1, STREAK = -1;
  *  particle sits off the spiral. */
 export const WHIRL_W = 1.8, WHIRL_SPIN = 9, WHIRL_SLOW = 2.5, WHIRL_K = 70, WHIRL_R = 1.7, WHIRL_GROW = 3, WHIRL_FLAT = 0.6, WHIRL_JITTER = 1.4;
 export const whirlStyle = (turn: number, billow: boolean, radius: number) => 2 + (turn < 0 ? 2 : 0) + (billow ? 1 : 0) + Math.min(0.99, Math.max(0, radius));
+// A whirl occupies four codes starting at 2. Engine smoke stores the interval
+// in eighth-metres in the unused multiples of four, without a new attribute.
+const SPACING_STEPS = 8;
+export const smokeSpacing = (style: number) => Math.floor(Math.max(0, style - 2) / 4) / SPACING_STEPS;
 /** What a style value says (the shader reads the same): a whirl or not, which way, how much of a billow, a streak, how wide. */
 export const readStyle = (style: number) => {
   if (style < 1.5) return { whirl: false, turn: 0, billow: Math.min(1, Math.max(0, style)), streak: style < -0.5, radius: 0 };
-  const w = style - 2, neg = w >= 2, q = neg ? w - 2 : w;
+  const w = (style - 2) % 4, neg = w >= 2, q = neg ? w - 2 : w;
   return { whirl: true, turn: neg ? -1 : 1, billow: q >= 1 ? 1 : 0, streak: false, radius: q - Math.floor(q) };
 };
 /** Where the whirl has carried a particle `age` seconds after it was spawned at pool time `t0`: metres from its own way, into `out`.
@@ -140,19 +144,47 @@ class Pool {
     // A long-lived billow needs a short attack on every preset. The basic
     // shader still renders only a soft disc; it doesn't sample the noise maps.
     const wh: N = step(float(1.5), M.w);
+    const whirlTag = tslMax(M.w.sub(2), float(0));
+    const packed = additive ? float(0) : TSL.floor(whirlTag.mul(0.25));
+    // Project the expanding interval between two parcels along the trail.
+    // Stretch the quad along that axis and let the edges spread as it slows.
+    // Foreshorten in chase view, and bypass both effects for ordinary dust.
+    const trail = (center: N) => additive ? center : TSL.Fn(() => {
+      const point = vec3(center).toVar();
+      TSL.If(packed.greaterThan(0).and(alive.greaterThan(0)), () => {
+        const view = cameraViewMatrix.mul(vec4(center, 1)).xyz;
+        const velocity = cameraViewMatrix.mul(vec4(B.xyz, 0)).xyz;
+        const depth = tslMax(view.z.negate(), 0.1);
+        const across = velocity.xy.add(view.xy.mul(velocity.z.div(depth)));
+        const screenSpeed = length(across);
+        const axis = across.div(tslMax(screenSpeed, 0.001));
+        const speed = length(velocity);
+        const slip = mix(0.79, k.mul(f1).mul(0.88).add(0.12), smoothstep(12, 52, speed));
+        const sideView = screenSpeed.div(tslMax(1, speed)).clamp();
+        const gap = packed.mul(1 / SPACING_STEPS).mul(slip).mul(sideView);
+        const limit = tslMax(depth.sub(3), 0).div(TSL.cameraProjectionMatrix.element(1).y);
+        const reach = tslMin(limit.mul(0.8), gap.mul(fx.detail ? 2.8 : 3.65));
+        const spread = tslMin(limit.mul(0.14), size.mul(0.55).mul(slip)).mul(sideView);
+        const corner = TSL.positionGeometry.xy;
+        const xy = axis.mul(dot(corner, axis)).mul(reach).add(corner.mul(spread));
+        point.addAssign(TSL.cameraWorldMatrix.mul(vec4(xy, 0, 0)).xyz);
+      });
+      return point;
+    })();
     const onset = additive && fx.detail < 1 ? t.mul(8.0) : mix(t.mul(8.0), age.mul(14.0), wh);
     const fadeIO: N = C0.w.mul(tslMin(onset, float(1.0))).mul(oneMinus(t)).mul(alive);
     if (fx.detail < 1) {
-      mat.positionNode = path;
+      mat.positionNode = trail(path);
       mat.sizeNode = tslMin(size.mul(1.45).mul(alive), maxWorldSz).mul(step(float(1.2), vz));
-      const c = varying(vec4(mix(C0.xyz, C1.xyz, t), fadeIO));
+      const opacity = additive ? fadeIO : TSL.select(packed.greaterThan(0), tslMin(0.94, fadeIO.mul(1.62)), fadeIO);
+      const c = varying(vec4(mix(C0.xyz, C1.xyz, t), opacity));
       mat.colorNode = c.xyz;
       mat.opacityNode = c.w.mul(softDisc()).mul(nearFade);
     } else {
       // ---- 2026-12-05: billows, streaks, soft edges (see DISC / PUFF / STREAK) ----
       const streak: N = step(M.w, float(-0.5));
       // a whirling particle (styles from 2, `whirlStyle`): which way it turns, grain or billow, how wide
-      const wv: N = tslMax(M.w.sub(2.0), float(0.0)), wNeg: N = step(float(2.0), wv), wq: N = wv.sub(wNeg.mul(2.0));
+      const wv: N = whirlTag.sub(packed.mul(4)), wNeg: N = step(float(2.0), wv), wq: N = wv.sub(wNeg.mul(2.0));
       const puff: N = mix(clamp(M.w, 0.0, 1.0), step(float(1.0), wq), wh);
       const s1: N = hash(instanceIndex), s2: N = hash(instanceIndex.add(7919)), ph: N = s1.mul(6.2832);
       // a billow drifts on the eddies of the air: a small closed-form swirl that grows from nothing (no state, as the rest of the path)
@@ -165,7 +197,7 @@ class Pool {
       const wph: N = age.mul(WHIRL_W).add(oneMinus(exp(age.mul(-WHIRL_SLOW))).mul(WHIRL_SPIN / WHIRL_SLOW)).add(A.w.mul(WHIRL_K)).add(s1.sub(0.5).mul(WHIRL_JITTER));
       const wR: N = fract(wq).mul(WHIRL_R).mul(oneMinus(exp(age.mul(-WHIRL_GROW)))).mul(wh);
       const whirl: N = vec3(ax.z, 0.0, ax.x.negate()).mul(oneMinus(wNeg.mul(2.0)).mul(cos(wph))).add(vec3(0.0, 1.0, 0.0).mul(sin(wph).add(1.0).mul(WHIRL_FLAT))).mul(wR);
-      mat.positionNode = path.add(swirl).add(whirl);
+      mat.positionNode = trail(path.add(swirl).add(whirl));
       // a streak: the particle's velocity against the camera's, across the screen (the same construction as the rain streaks)
       const eK: N = oneMinus(k.mul(f1)); // = e^(-k·age)
       const velW: N = B.xyz.mul(eK).sub(vec3(0, 1, 0).mul(M.z.mul(oneMinus(eK)).div(k))).sub(fx.camVel);
@@ -634,9 +666,12 @@ export class Particles {
     dt: number, throttle: number, player: boolean, backlight = 0) {
     if (!count) return;
     const level = source.level, opacity = (player ? 0.742 : 0.53) * level;
-    const travel = Math.min(1, vel.length() / 115);
+    const velocity = vel.length(), travel = Math.min(1, velocity / 115);
     const size = 0.59 + level * (1.24 + travel * 0.83);
     const speed = 3.2 + 3.4 * throttle + level * 1.32;
+    const interval = source.spacing(Math.max(speed, velocity));
+    const pitch = Math.round(interval * SPACING_STEPS) * 4;
+    const eddyPitch = Math.round(interval * SPACING_STEPS * 0.48) * 4;
     // Strong directional light is not the same as a bright background: the
     // sun is still visible in Oovo's open tubes. Use the local light state.
     _c.copy(C_SMK_LT).lerp(C_SMK_DK, level).multiplyScalar((1 - 0.85 * level) ** 2);
@@ -649,13 +684,14 @@ export class Particles {
       // actual release time so fast pods don't leave clumps at frame borders.
       _p.copy(p).addScaledVector(aft, 0.18).addScaledVector(vel, -age);
       _v.copy(vel).multiplyScalar(0.954).addScaledVector(aft, speed);
-      _v.x += s * 1.8; _v.y += 1.68 + Math.random() * 1.85; _v.z += (Math.random()-0.5) * 1.9;
+      _v.x += s * 1.45; _v.y += 2.05 + Math.sin(born * 11.7) * 0.56 + Math.random() * 1.03;
+      _v.z += (Math.random()-0.5) * 1.51;
       this.alpha.spawn(_p, _v, 0.77 + 1.18*level + Math.random()*0.39, size, 3.15 + level*3.58,
-        _c, _c2, opacity * (0.94 + s*0.21), 0.93, -1.32, whirlStyle(side, true, 0.12+level*0.09), born);
+        _c, _c2, opacity * (0.94 + s*0.21), 0.93, -1.32, pitch + whirlStyle(side, true, 0.12+level*0.09), born);
       if (this.fine && Math.random()<0.38*level) {
-        _v.multiplyScalar(0.82); _v.y += 1.22;
+        _v.multiplyScalar(0.86); _v.y += 0.78;
         this.alpha.spawn(_p, _v, 1.8+1.06*level, size*1.07, 5.1+level*1.6, _c, _c2, opacity*0.43, 0.89, -0.66,
-          whirlStyle(side, true, 0.19+level*0.32), born);
+          eddyPitch + whirlStyle(side, true, 0.19+level*0.32), born);
       }
     }
   }

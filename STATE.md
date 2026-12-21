@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 14
+**Session Number:** 15
 
 **Goal:** Give the nine worlds individual HDR lighting, add depth to surfaces and pods, improve motion and damage and make both Oovo IV tube courses and rough roads feel alive.
 
@@ -46,16 +46,17 @@ Part of the Skill: arena-wa-state
 
 **Status:** `PENDING_CHECKS`
 
-Recovered the published 8F checkpoint, 16 commits ahead of the restored 03 files. The A/B probe revealed separate dots against bright sand and a strong sun even on the dark moon. The fix timestamps each puff inside its tick, follows the moving nozzle, accounts for local darkness and keeps the short onset even on the basic shader. No new draws, pool capacity or preset changes.
+Resumed the verified remote branch at `f7509b2`, 17 commits ahead of the clean restored 03 files. Emission timing is correct, but distant smoke separated into dots when viewed across the course. Project the distance between emissions along the visible wake, including drag and foreshortening. No extra draw, particles, textures, pools or quality reduction. A new side-view harness measures the actual projection on both renderers.
 
 ### NEXT STEP
 
-Verify the published fix and repeat the smoke, daylight, Executioner and showroom probes, including the basic shader. Then finish the release and handoff checks.
+Verify the new 8F tip. Run release gates, the new smoke.html probe on both renderers, actual Boonta, Oovo/Executioner and hangar tests, then document the release.
 
 ### LAST CHANGES
 
 #### FILES
 
+- 8F projection: `src/game/{particles,failure}.ts` encodes spacing in the existing whirl tag and stretches only live oil sprites. `tools/ci/unit.ts` verifies data layout and counts. `tools/harness/{smoke.ts,build.mjs}` adds five repeatable image comparisons independent of course lighting.
 - 8F fix: `src/game/{Game,failure,particles,showroom}.ts`, `tools/ci/unit.ts`: per-outlet cadence and backlight, preview and respawn reset, sub-frame birth locations, darkness and overlap tests.
 - 8F: `src/game/{Game,particles,showroom}.ts` and `tools/ci/unit.ts`: graded onset, velocity and contrast of oil smoke, including rate, density and expansion checks.
 - 8E: `src/game/{podMaterials,podModel,podTextures,rotor,showroom,post}.ts` refine light response, oxide, machined blades and pressure relief. Skip redundant fixed-camera work and inactive post effects without lowering a graphics setting.
@@ -86,7 +87,9 @@ Verify the published fix and repeat the smoke, daylight, Executioner and showroo
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-21T16:16Z | 8F | `THIS` | Build, typecheck, unit, model, simulation, net and browser smoke probes | PENDING | Recheck on the exact published revision. |
+| 2026-12-21T16:51Z | 8F | `THIS` | Both builds, npm run check, harness:build, smoke projection, races and showroom | PENDING | Verify the published fix before running release checks. |
+| 2026-12-21T16:45Z | 8F | `f7509b2fdb794265681fc0a587390d9766db3def` | Boonta and Executioner side views; fixed 118 m/s oil plume against sand, 580-column probe | FAIL | No console errors, correct nozzle positions and contrast. Older billows still detached at speed. Visible columns 298/580 at detail 1, 68/580 at detail 0. |
+| 2026-12-21T16:44Z | 8F | `f7509b2fdb794265681fc0a587390d9766db3def` | Release scripts, game and hangar, lens, two asteroid orbits per course | PASS | 386 unit checks, 25 racers, 17 tracks, relay 200, 103 web files and 30628840-byte offline file. 11+9 rocks moved. Damaged bank 0.811, healthy 0, boost cut and recovery OK. |
 | 2026-12-21T16:09Z | 8F | `fec20b330c18d018fd29c0fff03882d331ad4eaf` | Chromium smoke-on/off views plus hangar in both backends | FAIL | No console errors; only damaged bank emitted, boost cut and recovered. Visual review of Boonta side view showed separated dots; shader detail 0 still faded over 1/8 of lifetime, not 1/14 s. |
 | 2026-12-21T16:03Z | 8F | `fec20b330c18d018fd29c0fff03882d331ad4eaf` | npm run build:web, check, build, harness:build and focused checks | PASS | 385 units, 25 vehicles, 17 tracks, relay HTTP 200, 103 web files, 30628532-byte offline build. |
 | 2026-12-21T15:37Z | 8E | `95586f3f09a8fe907e48b9e8ca9256b664db9463` | Chromium WebGL2 and WebGPU, statsAll, 327 audio buffers, HTTP and file menus, 4 races, HUD, lens A/B | PASS | Oovo IV 11 + 9 rocks move 15.04-30.10 m over 2.5 s. Damage 16% cuts pressure; repair above 35% restores boost. Malastare wet 0.855 after 1 s. All checks passed; low smoke contrast on Boonta noted below. |
@@ -109,7 +112,8 @@ Verify the published fix and repeat the smoke, daylight, Executioner and showroo
 
 ## COMMITS
 
-- **`THIS`:** 8F fix: Space oil smoke by emission time and light the wake locally.
+- **`THIS`:** 8F fix: Bridge visible gaps in a moving engine trail using projected emission spacing.
+- **`f7509b2fdb794265681fc0a587390d9766db3def`:** 8F fix: Space oil smoke by emission time and light the wake locally.
 - **`fec20b330c18d018fd29c0fff03882d331ad4eaf`:** 8F: Keep damaged exhaust visible from the nozzle at racing speed.
 - **`d32812328d2999698e5376dc7dc655372d5a2100`:** 8E receipt: Record 25 validated frames, rendering and release probes.
 - **`95586f3f09a8fe907e48b9e8ca9256b664db9463`:** 8E: Finish the material and animation pass, add the factory harness and regenerate the complete lineup.
