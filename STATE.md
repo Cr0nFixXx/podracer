@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a27797-6ac0-7995-9948-72b93020951f_Codex_04`
 
-**Last Successful Commit:** `ca4da768ed189ea8123c35c3a527fa96878f91d4`
+**Last Successful Commit:** `95586f3f09a8fe907e48b9e8ca9256b664db9463`
 
 **Remote:** `origin`
 
@@ -35,7 +35,8 @@ Part of the Skill: arena-wa-state
    - [x] *8C: Move asteroids through all four tubes, including collision, AI and renderer checks.*
    - [x] *8D: Raise coarse road relief and rubble coverage without compromising clearance or camera range.*
    - [x] *8P: Speed up panel baking and cell visibility without changing texture bytes or any visible set.*
-   - [ ] *8E: Renew all 25 factory renders, verify visual quality, performance and release both builds.*
+   - [x] *8E: Renew all 25 factory renders, verify visual quality, performance and release both builds.*
+   - [ ] *8F: Strengthen sustained smoke against bright terrain, recheck the trails and finish the handoff.*
 
 ## DETAILS
 
@@ -43,13 +44,13 @@ Part of the Skill: arena-wa-state
 
 **Step:** 8E
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-The restored files matched Codex_03 at 517d4d9. Recovered Codex_04 at ca4da76 including 8A, 8B, 8C, 8D and 8P. Finished the surface pass and refreshed all factory views. The high-rate venting test initially failed at 60 Hz (peak 0.02379) and uniform blade tint failed on Aurora. Both now pass locally. Release checks on this exact commit are pending.
+All 25 factory views and both production builds are verified. Restoring a pressure dump across frame rates fixed the 60 Hz regression (peak was 0.02379). Blade tint is no longer uniform on Aurora. Tests passed at the published SHA. The daylight smoke review merits a focused refinement.
 
 ### NEXT STEP
 
-Verify the published revision; run npm run build:web, check, build and harness:build. Validate stock images, statsAll, damage, pressure, rain and the moving asteroid streams in Chromium.
+8F: Improve daylight trail contrast and compare the same damaged bank in side and chase views before final documentation.
 
 ### LAST CHANGES
 
@@ -70,6 +71,7 @@ Verify the published revision; run npm run build:web, check, build and harness:b
 
 #### COMPLETED STEPS
 
+- 8E `95586f3f09a8fe907e48b9e8ca9256b664db9463`: All models match their mesh counts; 25 unique 1496 x 1056 factory frames, physical lights and revised materials, hydraulic release and repair gauge verified. Postprocessing optimizations produced identical pixels in 12 controlled comparisons.
 - 8P `8f843424133e1825a608c6b5a72dc45e427d7dc0`: Four texture maps matched byte for byte at 512, 1024 and 2048. 9878 instead of 245000 distance candidates on 200 camera updates. Synthetic 6400-frame sector test median 49.4 to 3.42 ms total, not a game FPS claim.
 - 8D `0ae522b3ab7af6e283594290943eaf65517f9bb1`: 340 m strip: 1211 pieces, 470 over 65 cm, 32727 triangles, 8 groups. Maximum centre height 0.198 m, outer 0.313 m. Boonta fixed view had 1183 nearby chips instead of 906, at 31611 vs 44880 chip triangles and the same 593 total draws.
 - 8C `461f63c1f320a2aaabbbfa889886a70ed5ab0436`: All 20 asteroids change station; 500 s sampler across 4 tubes, 12 zero-G cases, two simulations and fixed-camera tests on both renderers passed. The dark faces could use more skylight.
@@ -82,7 +84,8 @@ Verify the published revision; run npm run build:web, check, build and harness:b
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-21T15:17Z | 8E | `THIS` | Release gates, 25 images, two browsers' rendering backends, game and menu probes | PENDING | Run on the verified revision. |
+| 2026-12-21T15:37Z | 8E | `95586f3f09a8fe907e48b9e8ca9256b664db9463` | Chromium WebGL2 and WebGPU, statsAll, 327 audio buffers, HTTP and file menus, 4 races, HUD, lens A/B | PASS | Oovo IV 11 + 9 rocks move 15.04-30.10 m over 2.5 s. Damage 16% cuts pressure; repair above 35% restores boost. Malastare wet 0.855 after 1 s. All checks passed; low smoke contrast on Boonta noted below. |
+| 2026-12-21T15:24Z | 8E | `95586f3f09a8fe907e48b9e8ca9256b664db9463` | npm run build:web, check, build and harness:build | PASS | 384 units, 25 pods, 17 tracks, relay HTTP 200, 103 web files, 30628436-byte offline file. |
 | 2026-12-21T15:00Z | 8E | `ca4da768ed189ea8123c35c3a527fa96878f91d4` | Recovery baseline: npm run check, browser radiance decode, 1496 x 1056 showroom views | PASS | 383 units, 25 models, 17 tracks, relay HTTP 200. 11 linear HDR sources and 4 reference frames (GPT-01, Vortex, Helix and Khepra). |
 | 2026-12-21T14:36Z | 8P | `dc1a0d32c21f6065f1422e1dc4ab5ce08b8eafde` | Recovery verification: npm run check and Chromium radiance decode | PASS | 383 units, 25 pods, 17 tracks, relay HTTP 200. All eleven decoded sources exceed 1 in linear luminance. Four matching reference poses captured. |
 | 2026-12-21T13:53Z | 8P | `8f843424133e1825a608c6b5a72dc45e427d7dc0` | tsc, visibility, CPU A/B, browser map hashes, harness:build, WebGL2 Boonta view | PASS | Equal texture bytes and 245000 equal sector decisions, 593 draws and 4010463 triangles on both runs. Dynamic scene captures were not byte-identical (mean absolute 0.80 / 255). |
@@ -95,12 +98,14 @@ Verify the published revision; run npm run build:web, check, build and harness:b
 
 ## PROBLEMS/LIMITS
 
+- 8F observation: WebGL2 Boonta, Vortex, plough_230_0_92_0.6_0_0_0 then 68 frames at 16% on -X. Smoke builds to 0.811, but the broad dark trail is hard to see against sand.
 - Chromium runs on software; compare like-for-like configurations, not extrapolated hardware FPS.
 - The pre-8D Boonta diagnostic at rs=0.85 exceeded the 180 s software time limit. The fixed-camera comparison uses rs=0.46 for both images, not a change to any game preset.
 
 ## COMMITS
 
-- **`THIS`:** 8E: Finish the material and animation pass, add the factory harness and regenerate the complete lineup.
+- **`THIS`:** 8E receipt: Record 25 validated frames, rendering and release probes.
+- **`95586f3f09a8fe907e48b9e8ca9256b664db9463`:** 8E: Finish the material and animation pass, add the factory harness and regenerate the complete lineup.
 - **`ca4da768ed189ea8123c35c3a527fa96878f91d4`:** 8E: Verify active branch and capture baseline for visual finishing.
 - **`dc1a0d32c21f6065f1422e1dc4ab5ce08b8eafde`:** 8P receipt: Verify texture channels, LODs, shadows and draw counts.
 - **`8f843424133e1825a608c6b5a72dc45e427d7dc0`:** 8P: Index camera candidates and reuse exact panel noise weights.
