@@ -8,6 +8,8 @@ import type { StyleSlot } from './styleChoices';
 import { orbitStick } from '../ui/padNav';
 import { TEST_SECONDS, testStand, type TestStandClock } from './soundDesign';
 import { radianceMap } from './hdrAssets';
+import { BOOST_TRIP, SMOKE_START } from './failure';
+import { Particles } from './particles';
 
 export interface PreviewLook extends PodLook { podId: string; colors: [string, string, string] }
 export type Inspection = StyleSlot | 'pilot' | 'spinner';
@@ -80,6 +82,11 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
   shadows.add(...patches); scene.add(shadows);
   const binder = new T.PointLight(0x7bc4ff, 7.4, 5, 1.64);
   let pod: PodVisual | undefined, id = '', health = 100, length = 17, pts: Float32Array = new Float32Array(0);
+  let fumes: Particles | undefined, lastFume = 0;
+  const outlet = new T.Vector3(), jet = new T.Vector3(), stationary = new T.Vector3();
+  const clearFumes = () => {
+    if (fumes) { scene.remove(fumes.group); fumes.dispose(); fumes = undefined; }
+  };
   const driver = { steer: 0, roll: 0, shake: 0, structure: undefined as Chassis | undefined };
   const previewDamage = () => {
     driver.structure = undefined;
@@ -130,13 +137,28 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
     pod.group.position.y = Math.sin(t * 1.65) * 0.068;
     const sw = Math.sin(t * 1.2) * 0.092;
     const test = testTime !== undefined && testTime < TEST_SECONDS ? testStand(testTime) : null;
-    const boost = test?.pressure ?? 0;
+    const boost = health < BOOST_TRIP ? 0 : test?.pressure ?? 0;
     pod.setEngineMotion(sw, -sw, 0, 0, 0);
     const snap = Math.sin(31 * t) * 0.9 + Math.cos(79 * t + 1.1) * 0.65;
     binder.intensity = 8.6 + snap + boost * 4.2;
     driver.steer = test?.steer ?? 0.28 * Math.sin(t * 1.32);
     driver.roll = sw;
     pod.update(t, test?.throttle ?? 0.18, boost, 0, health / 100, health / 100, 0.057 + 0.53 * boost, driver);
+    if (!outside && !reduce && !closeUp && health < SMOKE_START) {
+      if (!fumes) {
+        fumes = new Particles(0.42, 0, 1);
+        fumes.setScale(height); fumes.setLight(key.position.clone().normalize(), 0.71);
+        scene.add(fumes.group);
+      }
+      const dt = Math.min(0.1, Math.max(0, t - lastFume));
+      for (let i=0; i<pod.smoke.length; i++) {
+        const s = pod.smoke[i], level = s.step(health,pod.engineOut[i],dt);
+        pod.exhaustWorld(i,t,outlet,jet);
+        fumes.engineTrail(outlet,jet,stationary,level,s.count(dt,0,1.45),dt,0.2,false);
+      }
+      fumes.update(dt,camera.position,t);
+    } else clearFumes();
+    lastFume = t;
     if (closeUp) {
       // Track the actual axle through the engine's suspension travel.
       const hub = closeUp === 'spinner' ? rotor : undefined;
@@ -243,6 +265,7 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
     },
     show(look: PreviewLook, stock = false) {
       clearTimeout(pending);
+      clearFumes();
       if (pod) { scene.remove(pod.group); pod.dispose(); pod = undefined; }
       activate = undefined; rotor = undefined;
       if (id !== look.podId) {
@@ -312,6 +335,7 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
       dirty = true;
     },
     dispose() {
+      clearFumes();
       disposed = true; events.abort(); cancelAnimationFrame(raf); observer.disconnect();
       clearTimeout(pending);
       if (gl && fence) gl.deleteSync(fence);

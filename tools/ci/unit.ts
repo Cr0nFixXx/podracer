@@ -78,6 +78,7 @@ import * as GPU3 from 'three/webgpu';
 import { setupSunShadow, CSM_FAR, CSM_SPLIT, SH_BACK, SH_BOX } from '../../src/game/sunShadow';
 import { RaceLights } from '../../src/game/raceLights';
 import { visorTile, retainedWater } from '../../src/game/visor';
+import { BOOST_RECOVERY, boostFault, EngineSmoke } from '../../src/game/failure';
 import { radianceValue, SKY_GRADE } from '../../src/game/radiance';
 
 let failed = 0, passed = 0;
@@ -897,6 +898,41 @@ test('pod pose: a world point lands in the body space of THIS step (same frame a
   const now = { ...pose, pos: pose.pos.clone().add(new THREE.Vector3(Math.sin(pose.yaw), 0, Math.cos(pose.yaw)).multiplyScalar(100 / 60)) };
   const hit = frame(now).localToWorld(local.clone()), m = worldToBody(now, bodyZ, hit.clone());
   close(m.z, local.z, 'the mark slid along the pod');
+});
+test('refit: every racer has curved scoop faces, moving feed sleeves and large detachable cowls', () => {
+  for (const def of PODS) {
+    const model = assembleHero(def, 40, headOf(def));
+    for (const bank of model.banks) {
+      const metal = bank.buckets.get('copper')!;
+      ok(metal.userData.stroke !== undefined, `${def.id}: missing actuator target`);
+      const slide = metal.morphAttributes.position![metal.userData.stroke];
+      let travel = 0;
+      for (let i=0;i<slide.count;i++) travel = Math.max(travel, Math.abs(slide.getZ(i)));
+      ok(travel > 0.028 && travel < 0.34, `${def.id}: sleeve travel ${travel}`);
+      for (const motor of bank.engines) for (const leaf of motor.flaps) {
+        const local = leaf.geo.clone().translate(-leaf.hinge.x, -leaf.hinge.y, -leaf.hinge.z).rotateZ(leaf.phi);
+        const p = local.attributes.position, idx = local.index!;
+        const width = leaf.geo.userData.flapMeta.w;
+        let widest = 0;
+        for (let j=0; j<idx.count; j+=3) {
+          const a = p.getX(idx.getX(j)), b = p.getX(idx.getX(j+1)), c = p.getX(idx.getX(j+2));
+          widest = Math.max(widest, Math.max(a,b,c)-Math.min(a,b,c));
+        }
+        ok(widest < width*0.36 && leaf.geo.userData.flapMeta.camber > 0, `${def.id}: flat face ${widest}/${width}`);
+        local.dispose();
+      }
+    }
+    for (const step of [-1,1]) {
+      const part = damageModel(def.id).parts.find(p => p.step === 35 && (!p.side || p.side === step))!;
+      const ranges = model.breaks.get(part.id)!.ranges.filter(r => r.key === 'hull' && r.where === (step < 0 ? 0 : 1));
+      ok(ranges.some(r => {
+        const g = model.banks[r.where as number].buckets.get(r.key)!, bounds = new THREE.Box3(), v = new THREE.Vector3();
+        for (let i=r.start; i<r.start+r.count; i++) bounds.expandByPoint(v.fromBufferAttribute(g.attributes.position,g.index!.getX(i)));
+        return bounds.getSize(v).length() >= 1.06;
+      }), `${def.id}: no large service panel at second damage stage`);
+    }
+    model.owned.forEach(g=>g.dispose());
+  }
 });
 test('servos: every racer has an individual radial scoop array with high variety, Anakin overhang and cowl-anchored rams', () => {
   const signatures = new Set<string>();
@@ -2352,6 +2388,36 @@ test('clipOutside: a square cut by a plane keeps exactly the half outside, witho
 // ---- climate and weather change the boost (2026-11-22, user decision: only the engine heat, ±10–25 %, Gegner too) ----
 /** The engine-heat factor of a world at a time of day and a weather (1 = neutral, below 1 = the engines stay cooler). */
 const envHeat = (theme: string, tod: TimeOfDay, wx: WeatherKind) => resolveEnvironment(THEMES[theme], tod, wx).fx.heat;
+test('refit: a single failing bank trips boost until repairs restore pressure', () => {
+  eq(boostFault(false, 30, 100), false); eq(boostFault(false, 100, 17), true);
+  eq(boostFault(true, 100, BOOST_RECOVERY - 0.01), true);
+  eq(boostFault(true, BOOST_RECOVERY, 100), false);
+  const td = trackOf('boonta'), s = td.main.samples[300];
+  const p = racer(podById('vortex'),td,300,0,s.y+2.85);
+  p.input.throttle = 1; p.input.boost = true; p.boostSpool = 1; p.boosting = true;
+  p.hpL = 16; p.vel.set(s.tx*108,0,s.tz*108);
+  stepPod(p,td,1/120,0,1,false);
+  ok(p.boostFault && !p.boosting && !boostThrust(p), 'residual pressure after failure');
+  p.hpL = BOOST_RECOVERY-0.01; p.input.repair = true;
+  stepPod(p,td,1/60,0.01,1,false);
+  ok(p.hpL >= BOOST_RECOVERY && !p.boosting, 'repair in progress');
+  p.input.repair = false;
+  stepPod(p,td,1/60,0.03,1,false);
+  ok(!p.boostFault && p.boosting && boostThrust(p) > 0, 'boost did not recover');
+});
+test('refit: progressive engine smoke builds and clears smoothly regardless of frame rate', () => {
+  const trail = new EngineSmoke();
+  eq(trail.step(100,false,1),0);
+  const faint = trail.step(63,false,0.5), dark = trail.step(20,false,0.5);
+  ok(faint > 0 && faint < 0.18 && dark > 0.4 && dark < 0.98);
+  ok(trail.step(100,false,0.08) > 0.25, 'repair instantly cleared smoke');
+  const a = new EngineSmoke(), b = new EngineSmoke();
+  for (let i=0; i<120; i++) a.step(18,false,1/120);
+  for (let i=0; i<30; i++) b.step(18,false,1/30);
+  near(a.level, b.level, 'smoke opacity depends on fps');
+  ok(a.step(100,true,1) > b.level, 'lost engine does not smoke');
+  eq(a.step(100,false,15),0);
+});
 test('suspension: boost pressure ramps smoothly at different tick rates and decays on release', () => {
   for (const fps of [30,60,120]) {
     let k = 0;

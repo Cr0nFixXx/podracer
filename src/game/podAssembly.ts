@@ -8,6 +8,7 @@ import { M4, PartBuilder, cyl, heatAlong, lathe, prof, rbox, tube, torus, type M
 import { engineExtent, engineGeo, type BreakPart, type EngineGeo } from './podParts';
 import { assembleBankFlaps } from './podFlaps';
 import { buildBinder3D } from './podBinder';
+import { pressureTargets, serviceCover } from './podMechanics';
 import { engineKit, NO_KIT, type KitSpec } from './podKitParts';
 import { cockpitGeo, type PilotRig, type CockpitDetail } from './podCockpits';
 import { podLayout, type Extras, type PodLayout } from './podLayouts';
@@ -368,6 +369,13 @@ function engineBreakId(bpId: string, side: -1 | 1, wanted: ReadonlySet<string>, 
   return wanted.has(id) ? id : undefined;
 }
 
+// Use the current side's second fracture bit so multiplayer snapshots, cockpit
+// lamps and the hangar damage preview always shed the very same whole panel.
+function addShroud(bucket: Tagged, eg: EngineGeo, side: -1 | 1, seg: number, offset: THREE.Matrix4, model: DamageModel) {
+  const id = model.parts.find(p => p.step === 35 && (!p.side || p.side === side))!.id;
+  for (const [key, g] of serviceCover(eg, side, seg)) bucket.push(key, g.applyMatrix4(offset), id);
+}
+
 // ------------------------------------------------------------------ shared base
 interface Base {
   pilotRig: PilotRig;
@@ -550,6 +558,7 @@ export function assembleHero(def: PodDef, seg: number, head: PilotHead, kit: Kit
     if (flapBuild.rams) owned.push(flapBuild.rams);
     mounts.forEach(({ em, index }, slot) => {
       const { off, eg } = bankSlots[slot]; const emM = M4.t(off.x, off.y, off.z);
+      addShroud(T, eg, side, seg, emM, model);
       for (const [k, g] of eg.parts) { const gc = g.clone(); gc.applyMatrix4(emM); T.push(k, gc, k === 'glow' ? outOf.get(index) : undefined); } // (the lights of an engine that can flame out go with it)
       for (const bp of eg.breakParts) { // Bruchteile of the engine itself (slats, shroud, ring arcs …)
         const id = engineBreakId(bp.id, side, wanted, model);
@@ -600,6 +609,7 @@ export function assembleHero(def: PodDef, seg: number, head: PilotHead, kit: Kit
   layoutBreaks(L, wanted, br, arcAt);
   const assembly = { ...b, banks, cockpit, pilotStart, lamps, lampCount: ck.lampCount, viewScale, cables, cableAnchors, binders, breaks: br.map, owned };
   if (L.floatingStack) stackTargets(assembly);
+  for (const bank of banks) pressureTargets(bank.buckets);
   return assembly;
 }
 
@@ -661,6 +671,7 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
     sideMs.forEach(({ em, index }, slot) => {
       const { off, eg } = bankSlots[slot], ox = off.x, oy = off.y, oz = off.z;
       const emM = M4.t(ox, oy, oz);
+      addShroud(T, eg, side, seg, emM, model);
       for (const [k, g] of eg.parts) pushC(T, k, g, emM, k === 'glow' ? outOf.get(index) : undefined);
       for (const bp of eg.breakParts) {
         const id = engineBreakId(bp.id, side, wanted, model);
@@ -771,5 +782,6 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
   }
   const assembly = { ...b, banks, cockpit, moveCables, binders, far: { hull, dark: far0.dark, glow }, breaks: br.map, owned };
   if (L.floatingStack) stackTargets(assembly);
+  for (const bank of banks) pressureTargets(bank.buckets);
   return assembly;
 }

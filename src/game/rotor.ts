@@ -130,6 +130,8 @@ export class FlapServos {
   private right = 0;
   private prevBoost = 0;
   private relief = 0;
+  private vl = 0;
+  private vr = 0;
 
   step(time: number, steering: number, brake: number, airbrake: number, throttle?: number, boost = 0) {
     const dt = THREE.MathUtils.clamp(time - this.last, 0, 0.1);
@@ -151,14 +153,16 @@ export class FlapServos {
     const thr = throttle ?? 0;
     const tgtL = THREE.MathUtils.clamp(flapTarget(-1, steering, brake, airbrake, thr, bst, time) + this.relief, 0, 1.06);
     const tgtR = THREE.MathUtils.clamp(flapTarget(1, steering, brake, airbrake, thr, bst, time) + this.relief, 0, 1.06);
-    const rateFor = (cur: number, tgt: number) => {
-      if (airbrake > 0.2 && tgt > cur) return 18;
-      if (bst > 0.25 && tgt < cur) return 20;
-      if (demand > 0.05) return 14;
-      return tgt > cur ? 13 : 8.5;
-    };
-    this.left += (tgtL - this.left) * (1 - Math.exp(-dt * rateFor(this.left, tgtL)));
-    this.right += (tgtR - this.right) * (1 - Math.exp(-dt * rateFor(this.right, tgtR)));
+    // Damped hydraulic cylinders carry velocity through reversals. Smaller
+    // substeps keep the end stops stable at low frame rates and in the hangar.
+    const count = Math.ceil(dt * 150), h = dt / Math.max(1, count);
+    const rate = airbrake > 0.2 ? 34 : demand > 0.05 ? 27 : 22 + 14 * bst;
+    for (let i=0; i<count; i++) {
+      this.vl += ((tgtL - this.left) * rate*rate - 1.55*rate*this.vl) * h;
+      this.vr += ((tgtR - this.right) * rate*rate - 1.55*rate*this.vr) * h;
+      this.left = THREE.MathUtils.clamp(this.left + this.vl*h, 0, 1.06);
+      this.right = THREE.MathUtils.clamp(this.right + this.vr*h, 0, 1.06);
+    }
     return dt;
   }
 
@@ -317,6 +321,7 @@ class Outlet {
   readonly phase = new THREE.Vector2();
   load = 1; open = 0.82; pinch = 0; heat = 0; length = 0.24;
   throttle = 0; boost = 0;
+  stroke = 0;
 
   step(dt: number, time: number, throttle: number, boost: number, thermal: number, load: number) {
     this.load = load;
@@ -325,6 +330,8 @@ class Outlet {
     this.pinch = 1 - nozzleExitRatio(this.open);
     this.heat = nozzleHeat(this.throttle, this.boost, thermal);
     this.length = 0.24 + this.throttle * 0.68 + this.boost * 0.64;
+    const pressure = THREE.MathUtils.clamp(0.1 + 0.45*this.throttle + 0.39*this.boost + Math.sin(time*9)*0.027, 0, 1);
+    this.stroke += (pressure - this.stroke) * -Math.expm1(-dt * (pressure > this.stroke ? 10 : 5));
     // One gas harmonic has frequency 1.45x, so its common period is 20 turns.
     this.phase.x = (this.phase.x + dt * (14 + 20 * this.pinch)) % (20 * cycle);
     this.phase.y = (this.phase.y + dt * (8 + 14 * this.pinch)) % cycle;
@@ -349,6 +356,7 @@ export class DriveRig {
     this.right.step(dt, t, throttle, boost, heat, bankLoad(1, pose.shift));
     this.rotation.set(pose.gimbalY * 0.24, -pose.gimbalX * 0.20, 0);
     this.aim.set(0, 0, -1).applyEuler(this.rotation);
+    if (dt <= 0) return;
 
     const turn = Math.abs(pose.shift), steer = THREE.MathUtils.smoothstep(turn, 0.06, 0.48);
     const forward = 1 - steer - Math.sign(pose.shift) * steer;

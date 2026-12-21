@@ -4,6 +4,7 @@ import { makeTraffic, makeWash, makeWorld, type WorldAudioState } from './ambien
 import { IDLE, makeDrive, type MotorState } from './driveAudio';
 import { RaceCues } from './raceCues';
 import { driveVoice, TEST_SECONDS, testStand, unit, type TestStandClock } from './soundDesign';
+import { BOOST_TRIP } from './failure';
 
 export type { WorldAudioState } from './ambientAudio';
 
@@ -73,16 +74,17 @@ export function makeRaceMix(ctx: BaseAudioContext, volume: number, pod: PodDef, 
   function update(speed: number, throttle: number, boost: number, distance: number, otherSpeed: number,
     world?: WorldAudioState, dt = 0.016, p: MotorState = IDLE) {
     const t = ctx.currentTime, x = input, live = !x.fly && p.dead <= 0;
-    const pressure = live && !p.overheat && !p.repairing && (boosted ? boost > 0.04 : boost > 0.19);
+    const cut = p.overheat || !!p.boostFault;
+    const pressure = live && !cut && !p.repairing && (boosted ? boost > 0.04 : boost > 0.19);
     if (live) {
-      if (dead || (!p.overheat && hot)) cues.signal('ready');
-      if (p.overheat && !hot) cues.valve('cut');
+      if (dead || (!cut && hot)) cues.signal('ready');
+      if (cut && !hot) cues.valve('cut');
       else if (pressure !== boosted && !p.repairing) cues.valve(pressure ? 'open' : 'release');
       if (p.repairing && !repairing) cues.valve('repair');
       if (p.airbraking && !braking) cues.valve('brake');
       if (p.zeroG && !tube) cues.valve('zeroG');
     }
-    boosted = pressure; hot = p.overheat; repairing = p.repairing;
+    boosted = pressure; hot = cut; repairing = p.repairing;
     braking = p.airbraking; tube = p.zeroG; dead = p.dead > 0;
     const shift = drive.update(t, speed, throttle, boost, p, live);
     drive.orient(t, x.axis); drive.fieldPosition(t, x.axis, shift);
@@ -101,7 +103,8 @@ export function makeRaceMix(ctx: BaseAudioContext, volume: number, pod: PodDef, 
   // Queue the throttle curve and its final fade on the audio clock. Compiling
   // a showroom shader can otherwise stall a JS timer with the motor at full power.
   function audition(health: number, view?: TestStandClock) {
-    const start = ctx.currentTime + 0.025, state = { ...IDLE, grounded: false, hpL: health, hpR: health };
+    const start = ctx.currentTime + 0.025;
+    const state = { ...IDLE, grounded: false, hpL: health, hpR: health, boostFault: health < BOOST_TRIP };
     // The hangar is front-facing, unlike the chase camera.
     const axis = view?.axis ?? 1;
     drive.orient(ctx.currentTime, axis);
@@ -112,7 +115,8 @@ export function makeRaceMix(ctx: BaseAudioContext, volume: number, pod: PodDef, 
       const shift = drive.update(start + t, speed, throttle, pressure, state);
       drive.fieldPosition(start + t, axis, shift);
     }
-    cues.valve('open', start + 2.04); cues.valve('release', start + 3.08);
+    if (state.boostFault) cues.valve('cut', start + 2.04);
+    else { cues.valve('open', start + 2.04); cues.valve('release', start + 3.08); }
     bus.master.gain.setValueAtTime(volume, start + TEST_SECONDS - 0.2);
     bus.master.gain.linearRampToValueAtTime(0, start + TEST_SECONDS);
     return () => {

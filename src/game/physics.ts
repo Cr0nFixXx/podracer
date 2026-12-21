@@ -4,6 +4,7 @@ import { DS, TUNNEL_SHOULDER, ZG_AXIS, boulderState, tunnelCeiling, bridgeSwing,
 export { ZG_AXIS };
 import type { PodVisual } from './podModel';
 import { Chassis } from './softBody';
+import { boostFault } from './failure';
 import { COCKPIT_SWAY, podCollision, podEnvelope, type PodEnvelope } from './podDesigns';
 import { STAMP_EVERY, TRENCH_GRIP, TRENCH_VMAX } from './snowField';
 import { surfaceOf } from './surfaces';
@@ -28,6 +29,7 @@ export interface PodState {
   /** the pod was over a gap of the road in the step before (2026-12-12: the far edge of a wide gap is a cliff – `CLIFF_HIT`) */ overGap?: boolean;
   input: Inputs;
   boostSpool?: number;
+  boostFault?: boolean;
   hpL: number; hpR: number; heat: number; boosting: boolean; overheat: boolean; repairing: boolean; airbraking: boolean;
   lap: number; passedMid: boolean; rel: number; prog: number; finished: boolean; finishTime: number; lapStart: number; lapTimes: number[];
   dead: number; invuln: number; lastSafePath: number; lastSafeIdx: number; wrongWay: number;
@@ -66,7 +68,7 @@ export function spoolBoost(previous: number, open: boolean, dt: number) {
   return target + (previous - target) * Math.exp(-dt * (open ? 7.6 : 5.6));
 }
 export function updateBoostPressure(p: PodState, dt: number, frozen: boolean) {
-  const cut = frozen || p.repairing || p.overheat || p.dead > 0;
+  const cut = frozen || p.repairing || p.overheat || p.dead > 0 || p.boostFault;
   p.boostSpool = cut ? 0 : spoolBoost(p.boostSpool ?? 0, p.boosting, dt);
 }
 export function boostThrust(p: Pick<PodState, 'boostSpool' | 'boosting'>) {
@@ -210,6 +212,9 @@ export function applyDamage(p: PodState, side: number | 'both', amount: number, 
   let aR = side === 'both' || side > 0 ? amount : side < 0 ? 0 : amount * 0.5;
   if (m && DAMAGE_RULES.armor) { const mask = p.parts ?? 0; aL *= zoneFactor(m, mask, -1, zone); aR *= zoneFactor(m, mask, 1, zone); }
   p.hpL -= aL; p.hpR -= aR;
+  if (!p.remote && boostFault(!!p.boostFault, p.hpL, p.hpR)) {
+    p.boostFault = true; p.boosting = false; p.boostSpool = 0;
+  }
   if (amount > 0.1 && zone !== 'heat' && m && !p.remote) {
     const frame = p.structure ??= new Chassis(p.def);
     const point = wx !== undefined && wz !== undefined ? worldToBody(p, frame.bodyZ, new THREE.Vector3(wx, p.pos.y, wz)) : undefined;
@@ -381,7 +386,8 @@ export function stepPod(p: PodState, td: TrackData, dt: number, time: number, gr
   p.repairing = inp.repair && !frozen;
 
   // heat / boost
-  const wantBoost = inp.boost && inp.throttle > 0.5 && vf > 35 && !p.overheat && !frozen && !p.repairing;
+  p.boostFault = boostFault(!!p.boostFault, p.hpL, p.hpR);
+  const wantBoost = inp.boost && inp.throttle > 0.5 && vf > 35 && !p.overheat && !p.boostFault && !frozen && !p.repairing;
   p.boosting = wantBoost;
   const hf = SF.heat * heatMul; // the ground under the pod × climate and weather
   if (p.boosting) p.heat += P.heatRate * hf * dt; else p.heat -= P.cool / hf * dt * (p.repairing ? 1.5 : 1);
@@ -1033,7 +1039,7 @@ export function respawn(p: PodState, td: TrackData) {
   p.upper = false; p.inRoof = false; p.ckX = 0; p.ckY = 0; p.ckZ = 0; p.ckVX = 0; p.ckVY = 0; p.ckVZ = 0;
   p.vel.set(s.tx * 35, 0, s.tz * 35);
   if (!keep) {
-    p.hpL = Math.max(p.hpL, 55); p.hpR = Math.max(p.hpR, 55); p.heat = 0; p.overheat = false; p.overT = 0;
+    p.hpL = Math.max(p.hpL, 55); p.hpR = Math.max(p.hpR, 55); p.heat = 0; p.overheat = false; p.overT = 0; p.boostFault = false;
     p.parts = 0; p.fx = undefined; p.structure = undefined; // every Bruchteil is back (ADR 0001: parts return only here)
   }
   p.dead = 0; p.invuln = 2.2; p.grounded = false; p.groundY = s.y; p.prevGroundY = s.y;

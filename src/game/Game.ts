@@ -26,6 +26,7 @@ import { buildWorld, type World, worldTextureSpecs } from './world';
 import { makeSky, sunDirection } from './sky';
 import { radianceMap } from './hdrAssets';
 import { retainedWater } from './visor';
+import { SMOKE_START } from './failure';
 import { buildPodModel, setPodLodScale } from './podModel';
 import { Particles, dustShade, mineMotes, moonDustRoom, moonWakeFar, rivalTrailReach } from './particles';
 import { PostFX, shaftsOn } from './post';
@@ -53,12 +54,10 @@ export { CAMERA_NAMES };
 export interface Standing { name: string; color: string; isPlayer: boolean; gap: string; finished: boolean; }
 /** Chase camera: metres behind the pod's origin at rest (the cockpit hangs 2.4–6.8 m behind the origin) and above it. */
 export const CHASE_DIST = 12, CHASE_HEIGHT = 4.1;
-/** A Gegner's engine smokes below this much hull (percent). The player's own: below 40. */
-const RIVAL_SMOKE = 60;
 export interface HudState {
   speed: number; place: number; total: number; lap: number; laps: number; sprint: boolean; progress: number;
   time: number; lastLap: number | null; bestLap: number | null;
-  hpL: number; hpR: number; heat: number; boosting: boolean; overheat: boolean; repairing: boolean; airbrake: boolean;
+  hpL: number; hpR: number; heat: number; boosting: boolean; boostFault: boolean; overheat: boolean; repairing: boolean; airbrake: boolean;
   /** 2026-11-23: the intro flight is showing (RaceView then shows the track's card and „Rennen starten" instead of the HUD); length of the main path */
   intro: boolean; trackKm: number;
   wrongWay: boolean; zeroG: boolean; countdown: number; message: string; camName: string; fps: number; backend: string; standings: Standing[]; dead: boolean;
@@ -924,7 +923,7 @@ export class Game {
       const pv = this.viewOf(p); // (a human's events go to its own view: sound, message, hit marks, ram display)
       if (p.events.length) { if (pv) this.withView(pv, () => this.podEvents(p, dist, near)); else this.podEvents(p, dist, near); }
       p.events.length = 0;
-      this.podLook(p, dist);
+      this.podLook(p, dist, dt);
     }
   }
 
@@ -1039,7 +1038,7 @@ export class Game {
   }
 
   /** The model of a pod placed for this frame, and what it throws (exhaust, wakes, smoke, slide plume). */
-  private podLook(p: PodState, dist: number) {
+  private podLook(p: PodState, dist: number, dt: number) {
       const v = p.visual!;
       const alive = p.dead <= 0 && !(p.invuln > 0 && Math.floor(this.clock * 12) % 2 === 0);
       v.group.visible = alive && (p.isPlayer || dist < 520);
@@ -1062,7 +1061,7 @@ export class Game {
       const emitScale = p.isPlayer ? 0.85 : falloff * (dist < 16 ? 0.078 : 0.27);
       // a damaged Gegner smokes wherever the player can see it – also right beside the player's pod (2026-11-25: the smoke began
       // below 40 % and only 22–62 m from the camera, so a Gegner the player had just rammed never showed anything)
-      const hurt = !p.isPlayer && dist < 170 && Math.min(p.hpL, p.hpR) < RIVAL_SMOKE;
+      const hurt = !p.isPlayer && dist < 170 && (Math.min(p.hpL, p.hpR) < SMOKE_START || v.smoke.some(s => s.level > 0));
       const sp = Math.hypot(p.vel.x, p.vel.z);
       if (!emitScale && !hurt) return;
       const back = this.tmpV2;
@@ -1074,16 +1073,20 @@ export class Game {
       for (let i = 0; i < v.exhaustLocal.length; i++) {
         const loc = v.exhaustLocal[i];
         v.exhaustWorld(i, this.clock, this.tmpV3, back);
-        if (v.engineOut[i]) { if (p.isPlayer || dist < 160) this.particles.smoke(this.tmpV3, p.vel, 0.85, rivalVis); continue; } // a flamed-out engine only trails smoke
+        const hp = loc.x < 0 ? p.hpL : p.hpR;
+        const smoke = v.smoke[i], level = smoke.step(hp, v.engineOut[i], dt);
+        if (level && (p.isPlayer || dist < 170)) {
+          const weight = p.isPlayer ? 1 : 0.76 * (1 - THREE.MathUtils.smoothstep(dist,110,170));
+          const density = weight * this.particles.amount * Math.sqrt(2 / v.smoke.length);
+          this.particles.engineTrail(this.tmpV3,back,p.vel,level,smoke.count(dt,sp,density),dt,p.input.throttle,p.isPlayer);
+        }
+        if (v.engineOut[i]) continue;
         const load = v.drive.bank(loc.x).load;
         // methane rain is flammable: a boost sets it alight – green flames in the exhaust and a flame trail behind every engine
         if (methane) this.particles.flameTrail(this.tmpV3, back, p.vel, methane, thrust * load * (p.isPlayer ? 1 : 0.5));
         if (emitScale > 0.02) this.particles.exhaust(this.tmpV3, back, p.vel, this.tmpC, p.input.throttle, thrust, emitScale * load);
         // close to the heat limit the engines spit sparks (more while overdriving)
         if (p.heat > 0.86 && (p.isPlayer || dist < 160) && this.particles.chance(((p.heat - 0.86) * 4 + (p.overT ?? 0) * 0.5) * load)) this.particles.sparks(this.tmpV3, back, p.vel, 3);
-        const hp = loc.x < 0 ? p.hpL : p.hpR;
-        // (a Gegner's smoke: thin at 60 %, as dense as the player's own below 35 % – `rivalVis` alone made it all but invisible)
-        if (p.isPlayer ? hp < 40 : hp < RIVAL_SMOKE && i < 2) this.particles.smoke(this.tmpV3, p.vel, 1 - hp / (p.isPlayer ? 40 : RIVAL_SMOKE), p.isPlayer ? 1 : 0.7 + 1.8 * (1 - hp / RIVAL_SMOKE));
         if ((hp < 20 || p.overheat) && (p.isPlayer || i < 2)) this.particles.fire(this.tmpV3, p.vel, p.isPlayer || hp < 20 ? 1 : rivalVis);
       }
       // Keep the fluid field continuous. Thin only the distant airborne layer.
@@ -1564,7 +1567,7 @@ export class Game {
       progress: closed ? 0 : Math.max(0, Math.min(1, p.rel / (this.td.finishIdx - this.td.startIdx))),
       time: this.raceTime, lastLap: p.lapTimes.length ? p.lapTimes[p.lapTimes.length - 1] : null, bestLap: closed ? best : null,
       // HUD boxes mean screen-left / screen-right. Internal "L" is local x < 0 = the RIGHT engine in the chase view → swapped here.
-      hpL: Math.max(0, p.hpR), hpR: Math.max(0, p.hpL), partsL: partLamps(dm, lostParts, 1), partsR: partLamps(dm, lostParts, -1), heat: p.heat, boosting: p.boosting, overheat: p.overheat, repairing: p.repairing, airbrake: p.airbraking,
+      hpL: Math.max(0, p.hpR), hpR: Math.max(0, p.hpL), partsL: partLamps(dm, lostParts, 1), partsR: partLamps(dm, lostParts, -1), heat: p.heat, boosting: p.boosting, boostFault: !!p.boostFault, overheat: p.overheat, repairing: p.repairing, airbrake: p.airbraking,
       wrongWay: p.wrongWay > 1.2, zeroG: p.zeroG, countdown: this.state === 'countdown' ? this.countdown : -1, intro: this.state === 'intro', trackKm: this.td.main.length / 1000,
       message: this.messageT > 0 ? this.message : '', camName: CAMERA_NAMES[this.camMode], fps: this.fps, backend: this.backend,
       ram: this.ramT > 0 && this.ramPod ? { name: this.ramPod.name, hp: this.ramPod.dead > 0 ? 0 : Math.max(1, Math.round(Math.min(this.ramPod.hpL, this.ramPod.hpR))) } : null,

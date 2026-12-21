@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AudioLines, Square, VolumeX } from 'lucide-react';
 import type { PodDef } from '../game/data';
 import { AudioFX } from '../game/audio';
+import { BOOST_TRIP } from '../game/failure';
 import { TEST_SECONDS, unit, type TestStandClock } from '../game/soundDesign';
 
 /** Read the two post-volume channels without connecting a second output. */
@@ -83,6 +84,7 @@ export function EngineTest({ pod, health, volume, clock }: {
     className="absolute top-3 right-4 inline-flex items-center gap-2 border border-amber-400/30 bg-black/40 px-3 py-1.5 text-xs font-semibold tracking-wide text-amber-100 hover:border-amber-300 aria-pressed:bg-amber-400/15 aria-pressed:text-amber-300 aria-pressed:border-amber-300 disabled:opacity-60"
     onClick={toggle}>
     <Icon size={14} fill={playing ? 'currentColor' : 'none'}/>{text}
+    {health < BOOST_TRIP && <span className="text-orange-300">Boost defekt</span>}
     {playing && <span ref={meters} aria-hidden="true" className="ml-1 grid grid-cols-[8px_44px] items-center gap-x-1 text-[9px] leading-[10px] motion-reduce:hidden">
       {['L','R'].map(side => <span className="contents" key={side}>
         <span>{side}</span><span className="h-[3px] bg-amber-100/20"><span data-level={side} style={{ transform: 'scaleX(0)' }} className="block h-full origin-left bg-amber-300" /></span>

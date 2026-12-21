@@ -9,6 +9,7 @@ export interface MotorState {
   grounded: boolean; zeroG: boolean;
   visual?: { drive: { shift: number } } | null;
   rollCtl?: number;
+  boostFault?: boolean;
   input?: { brake: number };
 }
 export const IDLE: MotorState = {
@@ -76,7 +77,7 @@ export function makeDrive(kit: AudioKit, out: AudioNode, voice: DriveVoice, seat
   function update(t: number, speed: number, throttle: number, boost: number, p = IDLE, own = true) {
     const live = own && p.dead <= 0, temp = unit(p.heat), travel = unit(speed / 147);
     const load = p.overheat ? 0 : unit(throttle) * (p.repairing ? 0.26 : 1);
-    const power = p.overheat || p.repairing ? 0 : unit(boost);
+    const power = p.overheat || p.repairing || p.boostFault ? 0 : unit(boost);
     const note = exhaustNote(voice, speed, load, power) * (p.overheat ? 0.53 : 1);
     const left = bankPower(p.hpL), right = bankPower(p.hpR), hp = (left + right) * 0.5;
     const damage = 1 - hp;

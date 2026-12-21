@@ -38,19 +38,21 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 8A
+**Step:** 8B
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
 
-Radiance, panel relief and lens checks passed on both backends.
+Curve and subdivide the leaves, add working sleeves, springs and shutters, detachable armour, smoke and repairable boost cutout.
 
 ### NEXT STEP
 
-Start 8B: wrap every brake leaf around its nacelle and drive detachable armour and damage feedback.
+Verify roster baselines, focused physics and geometry tests, then compare statsAll and test live engine damage in both renderers.
 
 ### LAST CHANGES
 
 #### FILES
+
+- 8B: src/game/{podFlaps,podKit,podMechanics,podModel,podAssembly,rotor,podHulls.json}, tools/ci/{pods-baseline.json,unit.ts}, src/game/{Game,particles,failure,physics,audio,driveAudio,showroom}.ts, src/ui/{EngineTest,Hud}.tsx. Existing shape and budget references retained.
 
 - 8A: src/assets/radiance, src/game/{hdrAssets,radiance,sky,showroom,materials,podTextures,podMaterials,podModel,Game,visor,post,world}.ts and tools/ci/unit.ts: ten distinct CC0 sources graded into eleven log-light maps, panel parallax, rolled alloy, depth, retained water and regression checks.
 
@@ -65,6 +67,7 @@ Start 8B: wrap every brake leaf around its nacelle and drive detachable armour a
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-21T11:16Z | 8B | `THIS` | tsc, refit, geometry, damage, tunnels, pods, harness and live tests | PENDING | Verify after push. |
 | 2026-12-21T11:01Z | 8A | `1dc845e63e2dfdff3d4c1d6399882fc14887b3b6` | tsc, lens, radiance, sky, night materials, photos, cache, harness and Chromium | PASS | Eleven real log HDR probes, 25-model pipeline retained. Five alternating 1024px atlas generations: median 681.4 to 559 ms. Malastare GL: equal 509 draws/2974457 triangles, 0.855 wet after 1 s covered. Aquilaris WebGPU and three close-ups clean. |
 | 2026-12-21T10:30Z | 8A | `517d4d975d2f265c5c5bcef4aa0a9db48f573994` | Baseline npm run check | PASS | 374 units, 25 racers, 17 tracks, relay HTTP 200. |
 
@@ -74,7 +77,9 @@ Start 8B: wrap every brake leaf around its nacelle and drive detachable armour a
 
 ## COMMITS
 
-- **`THIS`:** 8A: Radiance, panel relief and lens checks passed on both backends.
+- **`THIS`:** 8B: Curve and subdivide the leaves, add working sleeves, springs and shutters, detachable armour, smoke and repairable boost cutout.
+
+- **`962280c29989e5fd2ddccfb9dffc89c6e1f86c8a`:** 8A: Radiance, panel relief and lens checks passed on both backends.
 
 - **`1dc845e63e2dfdff3d4c1d6399882fc14887b3b6`:** 8A: Apply calibrated landscape HDR maps, physical material layers, visor retention and cheaper depth sampling.
 
