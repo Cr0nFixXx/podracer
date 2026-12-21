@@ -307,7 +307,8 @@ export class Particles {
     const big = amount > 1 && this.fine;
     const fx: PoolFx = { detail, big, sun: this.sun, lit: this.lit, camVel: this.ambVel, depth: this.fine && amount >= 1 ? viewportDepthTexture() : null };
     this.add = new Pool(big ? 4200 : Math.min(3200, Math.floor(2400 * amount) + 300), true, fx);
-    this.alpha = new Pool((big ? 5200 : Math.min(2200, Math.floor(1600 * amount) + 300)) + Math.floor(extraAlpha * Math.min(1, amount)), false, fx);
+    const smokeRoom = this.fine ? Math.floor(650 * Math.min(1, amount)) : 0;
+    this.alpha = new Pool((big ? 5800 : Math.min(2200, Math.floor(1600 * amount) + 300) + smokeRoom) + Math.floor(extraAlpha * Math.min(1, amount)), false, fx);
     this.group.add(this.alpha.sprite, this.add.sprite);
   }
   /** The sun (or moon) for the shading of the billows: `dir` points at it, `k` 0 … 1 = how much direct light there is (0 at night, in
@@ -637,6 +638,69 @@ export class Particles {
       _p.copy(p).addScaledVector(vel, -Math.random() * this.rateScale / 60);
       const swirl = whirlStyle(Math.random() < 0.5 ? -1 : 1, true, 0.3 + dark * 0.32);
       this.alpha.spawn(_p, _v, 1.7 + Math.random() * 0.9, 1.0, 4.4 + Math.random() * 1.8, _c, _c2, 0.13 * alphaScale, 0.8, -1.0, swirl);
+    }
+  }
+
+  /**
+   * Progressive, continuous damaged-engine smoke plume (2026-12-21).
+   * `level` = 0..1 (`engineSmokeLevel`, starts gently below 78 % HP):
+   *  - low (< 0.3): faint pale-grey coolant/oil wisps drifting out of the nacelle
+   *  - mid (0.3..0.65): steady swirling medium-dark grey smoke ribbon trailing aft
+   *  - high (> 0.65): thick billowing charcoal-soot plume + trailing embers
+   * Uses sub-frame backfill along `-vel` (no bead gaps at 150 m/s), slipstream-coupled velocity,
+   * outward drift (`outX, outZ`) to keep the pilot's centerline clear, and fast-fade `whirlStyle` on `fine`.
+   */
+  engineSmoke(
+    p: THREE.Vector3, back: THREE.Vector3, vel: THREE.Vector3,
+    level: number, outX: number, outZ: number, sideSign: number, vis = 1, light = 1,
+  ) {
+    if (level <= 0.005 || vis <= 0.01) return;
+    const lv = Math.min(1, level), dt = this.rateScale / 60;
+    const rate = (0.18 + lv * 1.55 + lv * lv * 0.85) * vis * this.amount * this.rateScale;
+    const count = Math.floor(rate) + (Math.random() < rate - Math.floor(rate) ? 1 : 0);
+    if (count <= 0) return;
+    // Pale coolant/oil wisp (0.58) -> oily mid-grey (0.26) -> dense dark soot (0.09); keep slight floor so dark worlds still read
+    const lit = 0.48 + 0.52 * Math.max(0, Math.min(1, light));
+    const dark = Math.min(1, Math.pow(lv, 0.82));
+    const r0 = (0.56 * (1 - dark) + 0.11 * dark) * lit + 0.04 * (1 - lit);
+    const g0 = (0.59 * (1 - dark) + 0.10 * dark) * lit + 0.045 * (1 - lit);
+    const b0 = (0.63 * (1 - dark) + 0.095 * dark) * lit + 0.055 * (1 - lit);
+    _c.setRGB(r0, g0, b0);
+    _c2.setRGB(r0 * 1.18 + 0.05 * lit, g0 * 1.18 + 0.05 * lit, b0 * 1.2 + 0.055 * lit);
+    const turn = sideSign < 0 ? -1 : 1;
+    const n = Math.min(4, count);
+    for (let i = 0; i < n; i++) {
+      const frac = (i + Math.random()) / n;
+      // Start slightly ahead of the nozzle lip (aft nacelle/combustor) and backfill along the frame's travel
+      _p.copy(p).addScaledVector(back, -0.9 + Math.random() * 1.4).addScaledVector(vel, -frac * dt);
+      _p.y += 0.25 + Math.random() * 0.45;
+      const outSpd = (2.2 + lv * 3.8) * (0.7 + Math.random() * 0.6);
+      const inherit = 0.66 + (1 - lv) * 0.10;
+      _v.set(
+        outX * outSpd + (Math.random() - 0.5) * (1.8 + lv * 2.6),
+        1.8 + lv * 3.4 + Math.random() * 1.8,
+        outZ * outSpd + (Math.random() - 0.5) * (1.8 + lv * 2.6),
+      ).addScaledVector(vel, inherit).addScaledVector(back, 3.5 + lv * 5.5);
+      const life = 0.65 + lv * 1.15 + Math.random() * (0.35 + lv * 0.55);
+      const s0 = 0.42 + lv * 0.58 + Math.random() * 0.18;
+      const s1 = 1.65 + lv * 3.4 + Math.random() * (0.6 + lv * 1.2);
+      const a = Math.min(0.46, (0.09 + lv * 0.30) * Math.min(1.25, vis));
+      const style = this.fine ? whirlStyle(turn, true, 0.14 + lv * 0.34) : PUFF;
+      this.alpha.spawn(_p, _v, life, s0, s1, _c, _c2, a, 1.55, -1.6 - lv * 1.1, style);
+    }
+    // Long-lived billowing tail ribbon so damaged engines visibly drag a smoke trail across the track behind them
+    if (this.fine && lv > 0.14 && Math.random() < Math.min(0.95, (lv - 0.1) * 1.15 * Math.min(1, vis))) {
+      _p.copy(p).addScaledVector(vel, -Math.random() * dt);
+      _p.y += 0.4;
+      _v.set(outX * (3.0 + lv * 3.0) + (Math.random() - 0.5) * 2.4, 2.6 + lv * 3.2, outZ * (3.0 + lv * 3.0) + (Math.random() - 0.5) * 2.4)
+        .addScaledVector(vel, 0.38);
+      const style = whirlStyle(Math.random() < 0.5 ? turn : -turn, true, 0.28 + lv * 0.42);
+      this.alpha.spawn(_p, _v, 1.8 + lv * 1.6 + Math.random() * 0.7, 0.9 + lv * 0.7, 3.8 + lv * 4.4, _c, _c2, Math.min(0.34, (0.08 + lv * 0.22) * Math.min(1.2, vis)), 0.85, -1.1, style);
+    }
+    // Glowing soot embers shedding from severely damaged turbines
+    if (lv > 0.48 && this.chance((lv - 0.48) * 1.8 * Math.min(1, vis))) {
+      _v.set((Math.random() - 0.5) * 7, 1.5 + Math.random() * 5, (Math.random() - 0.5) * 7).addScaledVector(vel, 0.52).addScaledVector(back, 9);
+      this.add.spawn(p, _v, 0.28 + Math.random() * 0.36, 0.08 + Math.random() * 0.08, 0.02, C_VEMB0, C_VEMB1, 0.85, 1.4, 12, STREAK);
     }
   }
 

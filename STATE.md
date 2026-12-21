@@ -45,20 +45,23 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2B
+**Step:** 2C
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
 
-Step 2B is verified on `ef0e3d056151ae6ef82e3a1811aa5f951f66e196`: `tsc` clean, 25/25 pods passed audit (`hull 0.00 / stale 0.03`, `pods-shapes.json` unchanged, `gasvaro` lite rival 33 352 / kit 39 304 ≤ 39 328), and 56/56 focused unit checks passed across 13 suites (incl. `servos:` 4, `Treffermarken:` 2, `cockpit` 14, `Bruchteile:` 11, `tunnel ceiling` 3, `overheads` 1).
+Implemented larger detachable curved body/cowling panels (`cowl50±`, `cowl20±`, enlarged `vent±` fairing, plus classic-engine `0.30..0.70·L` side armor plates) over permanent exposed dark bulkhead liners, steel ribs and copper conduits across all 25 pods, with upgraded `Wreckage` (`MAX_WRECKAGE = 128`, `0.62·vel`, shadows on large panels); severe-damage boost failure (`BOOST_FAIL_HP = 28`, `BOOST_FAIL_BOTH_HP = 38`, `BOOST_RECOVER_HP = 45`, crash respawn clears, manual reset keeps, HUD `BOOST DEFEKT` + `REPARIEREN ≥ 45 %`, dash-lamp blink, `boostFail`/`boostDenied` SFX & sparks); and progressive dynamic engine smoke plumes starting at `78 %` HP (`engineSmokeLevel` + `Particles.engineSmoke` with sub-frame backfill, slipstream drift, `whirlStyle` fast fade-in, long trailing ribbon & critical embers).
 
 ### NEXT STEP
 
-Implement step 2C: larger detachable curved body/cowling panels exposing dark mechanical substructure (ribs, copper conduits, bulkhead frame) across all 25 pods (plus classic-engine side armor plates & cockpit/engine separation via `Wreckage`), boost failure on severe damage (`BOOST_FAIL_HP` / `BOOST_RECOVER_HP = 45`, crash respawn resets, manual reset keeps, HUD/dash-lamp/SFX feedback), and dynamic progressive engine smoke plumes starting at 78 % HP (light coolant/oil wisps → thick billowing dark soot trail + sparks/fire at critical HP).
+Run post-push `2C` checks on the verified SHA: `npx tsc --noEmit -p .`, `npm run check:pods --silent`, and focused `check:unit` (`Schadensmodell:`, `Bruchteile:`, `structure:`, `heat:`, `Treffermarke:`, `alarm:`, `reset:`, `ram:`, `moon`, `tunnel ceiling`, `overheads`).
 
 ### LAST CHANGES
 
 #### FILES
 
+- **`src/game/podParts.ts`**, **`src/game/podAssembly.ts`**, **`src/game/wreckage.ts`**, **`src/game/podHulls.json`**, **`tools/ci/pods-baseline.json`** (2C): Add large detachable curved cowling panels (`cowl50±`, `cowl20±`, enlarged `vent±`, classic-engine side armor plates) over exposed dark bulkhead liners, steel ribs & copper conduits; route in `engineBreakId`; upgrade `Wreckage` (`MAX_WRECKAGE = 128`, `0.62·vel`, metallic finish, shadows on panels `r > 0.55`); re-measure baselines/hulls.
+- **`src/game/podDamage.ts`**, **`src/game/physics.ts`**, **`src/game/audio.ts`**, **`src/game/playerView.ts`**, **`src/game/podModel.ts`**, **`src/ui/Hud.tsx`** (2C): Add `updateBoostFault` (`28 %` single / `38 %` both / `45 %` repair recovery), `engineSmokeLevel` (`SMOKE_START_HP = 78`), `PodState.boostOut` lockout & respawn/reset rules, `boostFail`/`boostDenied` SFX, blinking dash lamp, and `BOOST DEFEKT` / `REPARIEREN ≥ 45 %` HUD readout.
+- **`src/game/particles.ts`**, **`src/game/Game.ts`**, **`tools/ci/unit.ts`** (2C): Add `Particles.engineSmoke` (+650 `fine` alpha-pool headroom), wire progressive smoke plumes, `boostOut` feedback, and stronger `part`-break bursts; add 3 unit checks (large panels, boost-fault hysteresis, progressive smoke).
 - **`src/game/podParts.ts`**, **`src/game/podKitParts.ts`** (2B): Add `FlapCurve`, `flapTaperAt`, `buildCurvedFlap` (curved airfoil shell, cuff, strakes, transverse ribs, Ultra fences/knuckles, lean `seg < 20` rival tier), static hinge-mount clevis brackets, `EngineGeo.mech`, and concentric 12 mm double-brake leaves.
 - **`src/game/podEngineKit.ts`**, **`src/game/podMechanics.ts`** (2B): Export 3D-thickened interleaved `irisPetals` and `flameHolder`; add rear-quarter radiator beds, accumulators, bypass hoses, nozzle collar, and `buildEngineMech` (6 GPU-animated kinds: rear/intake counter-rotating turbines, reciprocating pistons, active thermal gills, telescoping flap rams, sliding boost shroud, active trim vanes).
 - **`src/game/rotor.ts`**, **`src/game/podMaterials.ts`**, **`src/game/podAssembly.ts`**, **`src/game/podModel.ts`** (2B): Add `FlapServos.dynamicAngle`, `BankChoreo`, 6-DOF pinned `uMotorL`/`uMotorR` `binderMaterial` & `cableFlexMaterial` (+ tension/flutter), 6-DOF rival `moveCables`, 2-axis thrust-vectoring `petalMaterial`, and shared `mechMaterial`.
@@ -92,6 +95,7 @@ Implement step 2C: larger detachable curved body/cowling panels exposing dark me
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-21 13:25 | 2C | `THIS` | `npx tsc --noEmit -p .`, `npm run check:pods --silent`, focused `check:unit` (`Schadensmodell:`, `Bruchteile:`, `structure:`, `heat:`, `Treffermarke:`, `alarm:`, `reset:`, `ram:`, `moon`, `tunnel ceiling`, `overheads`) | PENDING | Queued after verified push of `2C`. |
 | 2026-12-21 13:18 | 2B | `ef0e3d056151ae6ef82e3a1811aa5f951f66e196` | `npx tsc --noEmit -p .`, `npm run check:pods --silent`, focused `check:unit` (13 suites) | PASS | `tsc` ok; 25/25 pods passed (`hull 0.00/0.03`, `pods-shapes.json` unchanged, `gasvaro` kit rival 39 304 ≤ 39 328); 56/56 unit checks passed (`servos:` 4, `Treffermarken:` 2, `Treffermarke:` 3, `control cables:` 1, `cockpit` 14, `heat:` 2, `kit:` 6, `kit paint:` 2, `exhaust:` 2, `new racers:` 5, `Bruchteile:` 11, `tunnel ceiling` 3, `overheads` 1). |
 | 2026-12-21 10:48 | 2A | `d7e86342598e2a05c7b49c9739647204d1af18df` | `npx tsc --noEmit -p .`, focused `check:unit` (`pod textures:`, `rotors:`, `spinner`, `kit paint:`, `Treffermarken:`) | PASS | `tsc` clean; 10/10 passed (`pod textures:` 1, `rotors:` 2, `spinner` 3, `kit paint:` 2, `Treffermarken:` 2). |
 | 2026-12-21 10:43 | 1B | `1072a83e48a2fd67105e27dad17000cbe55a075b` | `npx tsc --noEmit -p .`, focused `check:unit` (`lens:`, `methane:`, `ice reflections:`, `afterburner:`) | PASS | `tsc` clean; 14/14 passed (`lens:` 7, `methane:` 4, `ice reflections:` 1, `afterburner:` 2). |
@@ -105,7 +109,8 @@ Implement step 2C: larger detachable curved body/cowling panels exposing dark me
 
 ## COMMITS
 
-- **`THIS`:** 2B receipt: verify curved flaps, dynamic choreography, 3D petals and moving parts (`ef0e3d0`).
+- **`THIS`:** 2C: add larger detachable curved cowling panels, severe-damage boost failure and progressive engine smoke plumes.
+- **`56a3da6af4361502977ac9fd7f18006951a9d5e9`:** 2B receipt: verify curved flaps, dynamic choreography, 3D petals and moving parts (`ef0e3d0`).
 - **`ef0e3d056151ae6ef82e3a1811aa5f951f66e196`:** 2B: add curved engine-hugging flaps, 6-DOF bank choreography, 3D nozzle petals, extra hardware and 6 GPU-animated moving parts.
 - **`41a8ba4e50063b8dd8bc0f9f429c10954a95fc8d`:** 2A receipt: verify overhauled pod textures and PBR materials (`d7e8634`).
 - **`d7e86342598e2a05c7b49c9739647204d1af18df`:** 2A: overhaul all pod textures and photorealistic pod PBR materials with hull parallax.

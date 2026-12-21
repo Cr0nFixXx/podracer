@@ -8,7 +8,7 @@ import { COCKPIT_SWAY } from './podDesigns';
 import { stackPhase, type HeroAssembly, type RivalAssembly } from './podAssembly';
 
 const metal: Record<string, number> = { dark: 0x232936, carbon: 0x36373b, copper: 0xcc7941, chrome: 0xc3ccd3, steel: 0x686d78 };
-export const MAX_WRECKAGE = 96;
+export const MAX_WRECKAGE = 128;
 
 /** Copy just the original index runs before Hider compacts a damaged mesh.
  * Position data is sampled later, at separation, including the actual dent. */
@@ -67,7 +67,7 @@ interface Flight {
  * recycle the oldest sleeper first, never grow the budget with race length. */
 export class Wreckage {
   readonly group = new THREE.Group();
-  private readonly metal = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.47, roughness: 0.58, side: THREE.DoubleSide });
+  private readonly metal = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.56, roughness: 0.46, envMapIntensity: 1.05, side: THREE.DoubleSide });
   private readonly flights: Flight[] = [];
   private readonly axis = new THREE.Vector3();
   private readonly q = new THREE.Quaternion();
@@ -90,11 +90,12 @@ export class Wreckage {
       const dir = Math.sign(mesh.position.x) || 1;
       geo.translate(-mesh.position.x, -mesh.position.y, -mesh.position.z);
       geo.computeBoundingSphere(); mesh.name = 'Detached component'; mesh.receiveShadow = true;
+      mesh.castShadow = geo.boundingSphere!.radius > 0.55;
       bodyToWorld(p, bodyZ, mesh.position);
       mesh.rotation.set(p.pitch, p.yaw, p.roll, 'YXZ');
-      const kick = 3 + Math.random()*7;
-      const velocity = new THREE.Vector3(dir*kick, 4+Math.random()*5, -4-Math.random()*6)
-        .applyQuaternion(mesh.quaternion).addScaledVector(p.vel, 0.46);
+      const kick = 4.2 + Math.random()*7.5;
+      const velocity = new THREE.Vector3(dir*kick, 4.8+Math.random()*5.8, -3.2-Math.random()*5.5)
+        .applyQuaternion(mesh.quaternion).addScaledVector(p.vel, 0.62);
       const spin = new THREE.Vector3(0.36+Math.random(), 0.4-Math.random(), dir*0.68).normalize();
       this.flights.push({ mesh, velocity, spin, radius: geo.boundingSphere!.radius, path, idx: p.idx, age: 0, sleeping: false });
       this.group.add(mesh);

@@ -374,8 +374,11 @@ class Breaks {
 function engineBreakId(bpId: string, side: -1 | 1, wanted: ReadonlySet<string>, model: DamageModel) {
   const flank = bpId.endsWith('-') ? -1 : bpId.endsWith('+') ? 1 : 0;
   if (flank && flank !== side) return undefined;
-  // The outer vent assembly shears off with the bank's second damage stage.
-  if (bpId === 'vent-' || bpId === 'vent+') return model.parts.find(p => p.step === 35 && (!p.side || p.side === side))?.id;
+  // Large outer curved cowling panels & service vents shear off at the bank's 50 / 35 / 20 % damage stages.
+  const stage = bpId === 'cowl50-' || bpId === 'cowl50+' ? 50
+    : bpId === 'vent-' || bpId === 'vent+' ? 35
+    : bpId === 'cowl20-' || bpId === 'cowl20+' ? 20 : 0;
+  if (stage) return model.parts.find(p => p.step === stage && (!p.side || p.side === side))?.id;
   const id = (flank ? bpId.slice(0, -1) : bpId) + (side < 0 ? 'L' : 'R');
   return wanted.has(id) ? id : undefined;
 }

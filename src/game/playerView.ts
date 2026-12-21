@@ -36,7 +36,7 @@ export class PlayerView {
   minimap: HTMLCanvasElement | null = null; mapBg: HTMLCanvasElement | null = null; mapW = 0; mapH = 0;
   /** sound state: knife-edge whoosh, closing speed of the nearest rival, fly-by, edge-triggered pod cues */
   prevRoll = 0; prevNd = 1e9; closing = 0; flybyT = 0;
-  prevBoost = false; prevSpool = 0; prevOverheat = false; prevAirbrake = false; prevGrounded = true;
+  prevBoost = false; prevSpool = 0; prevOverheat = false; prevBoostOut = false; prevBoostKey = false; prevAirbrake = false; prevGrounded = true;
   podAudio: PodAudioState = {
     hpL: 1, hpR: 1, steer: 0, heat: 0, overheat: false, airbrake: 0, repairing: false,
     grounded: true, zeroG: false, dead: false, cockpit: false, hood: false, surfId: 'road',

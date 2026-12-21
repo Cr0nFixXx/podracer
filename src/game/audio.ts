@@ -1264,6 +1264,28 @@ export class AudioFX {
     this.route(ac, this.tone(ac, 'triangle', t + 0.075, 0.16, 990, 990, 0.09, 0.004), 0, 0.1, 0, true);
   }
 
+  /** Severe-damage afterburner blowout: backfire pop, sputtering spool-down, hiss & 3-pulse fault alert. */
+  boostFail() {
+    const ac = this.ready(); if (!ac) return;
+    const t = ac.currentTime;
+    this.route(ac, this.tone(ac, 'sine', t, 0.24, 155, 34, 0.42, 0.003), 0, 0.22, 0.2);
+    this.route(ac, this.burst(ac, this.bank.pink, t, 0.26, 'lowpass', 2200, 260, 0.9, 0.46, 0.004), 0, 0.24, 0.25);
+    this.route(ac, this.burst(ac, this.bank.crackle, t + 0.03, 0.58, 'bandpass', 2100, 680, 0.9, 0.34, 0.008), 0, 0.2, 0.15);
+    this.route(ac, this.tone(ac, 'sawtooth', t + 0.02, 0.62, 680, 115, 0.14, 0.008), 0, 0.22, 0.2);
+    for (let i = 0; i < 3; i++) {
+      this.route(ac, this.tone(ac, 'triangle', t + 0.04 + i * 0.12, 0.095, 420 - i * 65, 290 - i * 45, 0.16, 0.004), 0, 0, 0, true);
+    }
+  }
+
+  /** Short muted sputter/fault chirp when pressing boost while the afterburner is knocked out. */
+  boostDenied() {
+    const ac = this.ready(); if (!ac) return;
+    const t = ac.currentTime;
+    this.route(ac, this.burst(ac, this.bank.crackle, t, 0.14, 'bandpass', 1500, 520, 1.1, 0.22, 0.003), 0, 0.1, 0);
+    this.route(ac, this.tone(ac, 'triangle', t, 0.08, 260, 185, 0.11, 0.003), 0, 0, 0, true);
+    this.route(ac, this.tone(ac, 'triangle', t + 0.085, 0.09, 210, 155, 0.10, 0.003), 0, 0, 0, true);
+  }
+
   /** Hydraulic actuator clack-whir when airbrake flaps snap open. */
   airbrakeSnap() {
     const ac = this.ready(); if (!ac) return;

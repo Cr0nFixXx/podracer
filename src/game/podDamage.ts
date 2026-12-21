@@ -154,3 +154,30 @@ export function partLamps(m: DamageModel, mask: number, side: -1 | 1): number[] 
 
 /** HUD message for a lost Bruchteil. */
 export const lostMessage = (b: Bruchteil) => `${b.label} ${b.lost ?? 'abgerissen'}!`.toUpperCase();
+
+// ---- Severe-damage boost failure (2026-12-21) ----
+/** Either engine below this HP (%) knocks out the afterburner/boost. */
+export const BOOST_FAIL_HP = 28;
+/** Both engines simultaneously below this HP (%) also knock out the boost. */
+export const BOOST_FAIL_BOTH_HP = 38;
+/** Hysteresis: repairing BOTH engines back to at least this HP (%) restores boost (crash respawn also clears it). */
+export const BOOST_RECOVER_HP = 45;
+
+/** Pure hysteresis state transition for severe-damage boost failure. Float-neutral when `DAMAGE_RULES.parts` is off. */
+export function updateBoostFault(wasOut: boolean, hpL: number, hpR: number): boolean {
+  if (!DAMAGE_RULES.parts) return false;
+  const lo = Math.min(hpL, hpR), hi = Math.max(hpL, hpR);
+  return wasOut ? lo < BOOST_RECOVER_HP : (lo < BOOST_FAIL_HP || hi < BOOST_FAIL_BOTH_HP);
+}
+
+// ---- Progressive engine damage smoke (2026-12-21) ----
+/** Engine health (%) below which an engine begins trailing faint, progressively thickening smoke. */
+export const SMOKE_START_HP = 78;
+
+/** 0 (clean, hp >= 78 %) … 1 (dense dark soot plume at critical HP). Flamed-out engines always smoke heavily. */
+export function engineSmokeLevel(hp: number, flamedOut = false): number {
+  if (flamedOut) return 0.92;
+  if (hp >= SMOKE_START_HP) return 0;
+  const u = Math.max(0, Math.min(1, (SMOKE_START_HP - hp) / SMOKE_START_HP));
+  return Math.pow(u, 1.35);
+}

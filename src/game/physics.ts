@@ -8,7 +8,7 @@ import { COCKPIT_SWAY, podCollision, podEnvelope, type PodEnvelope } from './pod
 import { STAMP_EVERY, TRENCH_GRIP, TRENCH_VMAX } from './snowField';
 import { surfaceOf } from './surfaces';
 import { bedHeight } from './roadBed';
-import { DAMAGE_RULES, FX_NONE, damageModel, partsDue, partsFx, zoneFactor, type DamageZone, type PodFx } from './podDamage';
+import { DAMAGE_RULES, FX_NONE, damageModel, partsDue, partsFx, updateBoostFault, zoneFactor, type DamageZone, type PodFx } from './podDamage';
 export { FX_NONE, type DamageZone, type PodFx };
 
 /** `airbrake` = air brake, and a handbrake slide while steering. `pitch`: +1 lift (nose up), -1 dive (nose down). `roll`: -1 left / +1 right knife-edge (90°). */
@@ -28,6 +28,8 @@ export interface PodState {
   /** the pod was over a gap of the road in the step before (2026-12-12: the far edge of a wide gap is a cliff – `CLIFF_HIT`) */ overGap?: boolean;
   input: Inputs;
   boostSpool?: number;
+  /** 2026-12-21: afterburner knocked out by severe engine damage (restored by repairing both engines to ≥ 45 % or crash respawn). */
+  boostOut?: boolean;
   hpL: number; hpR: number; heat: number; boosting: boolean; overheat: boolean; repairing: boolean; airbraking: boolean;
   lap: number; passedMid: boolean; rel: number; prog: number; finished: boolean; finishTime: number; lapStart: number; lapTimes: number[];
   dead: number; invuln: number; lastSafePath: number; lastSafeIdx: number; wrongWay: number;
@@ -66,7 +68,7 @@ export function spoolBoost(previous: number, open: boolean, dt: number) {
   return target + (previous - target) * Math.exp(-dt * (open ? 7.6 : 5.6));
 }
 export function updateBoostPressure(p: PodState, dt: number, frozen: boolean) {
-  const cut = frozen || p.repairing || p.overheat || p.dead > 0;
+  const cut = frozen || p.repairing || p.overheat || !!p.boostOut || p.dead > 0;
   p.boostSpool = cut ? 0 : spoolBoost(p.boostSpool ?? 0, p.boosting, dt);
 }
 export function boostThrust(p: Pick<PodState, 'boostSpool' | 'boosting'>) {
@@ -216,6 +218,7 @@ export function applyDamage(p: PodState, side: number | 'both', amount: number, 
     frame.strike(side, zone, aL, aR, point);
   }
   if (!m || !DAMAGE_RULES.parts || p.hpL <= 0 || p.hpR <= 0) return; // (a pod about to explode loses everything at once: no single parts)
+  if (!p.boostOut && updateBoostFault(false, p.hpL, p.hpR)) { p.boostOut = true; p.boosting = false; p.boostSpool = 0; }
   const due = partsDue(m, p.hpL, p.hpR) & ~(p.parts ?? 0);
   if (!due) return;
   p.parts = (p.parts ?? 0) | due;
@@ -380,8 +383,9 @@ export function stepPod(p: PodState, td: TrackData, dt: number, time: number, gr
   p.sliding = sliding;
   p.repairing = inp.repair && !frozen;
 
-  // heat / boost
-  const wantBoost = inp.boost && inp.throttle > 0.5 && vf > 35 && !p.overheat && !frozen && !p.repairing;
+  // heat / boost (severe engine damage knocks out boost until both engines are repaired to >= 45 % HP)
+  if (DAMAGE_RULES.parts) p.boostOut = updateBoostFault(!!p.boostOut, p.hpL, p.hpR);
+  const wantBoost = inp.boost && inp.throttle > 0.5 && vf > 35 && !p.overheat && !p.boostOut && !frozen && !p.repairing;
   p.boosting = wantBoost;
   const hf = SF.heat * heatMul; // the ground under the pod × climate and weather
   if (p.boosting) p.heat += P.heatRate * hf * dt; else p.heat -= P.cool / hf * dt * (p.repairing ? 1.5 : 1);
@@ -402,7 +406,10 @@ export function stepPod(p: PodState, td: TrackData, dt: number, time: number, gr
   // for propulsion; its visible drive pressure still spools like a human's.
   const autonomous = !!p.ai && !p.isPlayer;
   const thrust = autonomous ? Number(p.boosting) : boostThrust(p);
-  if (p.repairing) { p.hpL = Math.min(100, p.hpL + P.repair * dt); p.hpR = Math.min(100, p.hpR + P.repair * dt); }
+  if (p.repairing) {
+    p.hpL = Math.min(100, p.hpL + P.repair * dt); p.hpR = Math.min(100, p.hpR + P.repair * dt);
+    if (p.boostOut && !updateBoostFault(true, p.hpL, p.hpR)) p.boostOut = false;
+  }
 
   // turning
   const sp = Math.abs(vf);
@@ -1033,7 +1040,7 @@ export function respawn(p: PodState, td: TrackData) {
   p.upper = false; p.inRoof = false; p.ckX = 0; p.ckY = 0; p.ckZ = 0; p.ckVX = 0; p.ckVY = 0; p.ckVZ = 0;
   p.vel.set(s.tx * 35, 0, s.tz * 35);
   if (!keep) {
-    p.hpL = Math.max(p.hpL, 55); p.hpR = Math.max(p.hpR, 55); p.heat = 0; p.overheat = false; p.overT = 0;
+    p.hpL = Math.max(p.hpL, 55); p.hpR = Math.max(p.hpR, 55); p.heat = 0; p.overheat = false; p.overT = 0; p.boostOut = false;
     p.parts = 0; p.fx = undefined; p.structure = undefined; // every Bruchteil is back (ADR 0001: parts return only here)
   }
   p.dead = 0; p.invuln = 2.2; p.grounded = false; p.groundY = s.y; p.prevGroundY = s.y;

@@ -272,11 +272,75 @@ function refit(eg: EngineGeo, spec: EngineSpec, seg: number) {
   const len = Math.max(0.47, Math.min(1.18, (body.zB - body.zA) * 0.53));
   const V = (x: number, y: number, zz: number) => new THREE.Vector3(x, y, zz);
   const HALF = Math.PI / 2;
+  // Large sculpted detachable curved body/cowling panels over exposed dark mechanical substructure (ribs + copper conduits).
+  // Kept strictly on the solid `hard.body` barrel so open combustors/helixes stay uncovered and `sideMax`/`bottomMax` hold.
+  {
+    const bSpan = Math.max(0.6, body.zB - body.zA), isOwn = !!OWN_ENGINES[spec.style];
+    const addCowl = (tag: 'cowl50' | 'cowl20', dir: -1 | 1, phiC: number, arc: number, z0: number, z1: number, mode: 0 | 3) => {
+      const pLen = z1 - z0; if (pLen < 0.45) return;
+      const zM = (z0 + z1) * 0.5, id = tag + (dir < 0 ? '-' : '+');
+      if (body.slot) {
+        const [W, H] = body.slot, pw = W * (tag === 'cowl50' ? 0.44 : 0.36), px = dir * W * (tag === 'cowl50' ? 0.56 : 0.34);
+        // Permanent exposed bulkhead frame + copper pipes underneath
+        pb.add('dark', new THREE.BoxGeometry(pw * 0.9, 0.018, pLen * 0.9), M4.t(px, H + 0.004, zM));
+        for (const fz of [-0.32, 0, 0.32]) pb.add('steel', new THREE.BoxGeometry(pw * 0.86, 0.026, 0.045), M4.t(px, H + 0.012, zM + fz * pLen));
+        pb.add('copper', cyl(0.016, 0.016, pLen * 0.82, 5).rotateX(HALF), M4.t(px - dir * pw * 0.16, H + 0.016, zM));
+        pb.brk(id, () => {
+          pb.add('hull', rbox(pw, 0.036, pLen, 0.008), M4.t(px, H + 0.026, zM), [0, 0, mode]);
+          pb.add('steel', new THREE.BoxGeometry(pw * 0.96, 0.014, 0.07), M4.t(px, H + 0.042, z0 + 0.08));
+        });
+        return;
+      }
+      const rCap = Math.min(eg.hard.sideMax - 0.04, eg.hard.bottomMax - 0.04);
+      const rIn = Math.min(body.r + 0.012 * s, rCap - 0.042 * s);
+      if (rIn < body.r * 0.9) return;
+      const rOut = rIn + 0.038 * s, cPhi = dir * phiC, aSeg = ultra ? 7 : seg >= 24 ? 5 : 4;
+      const bev = Math.min(0.09, pLen * 0.09);
+      // Permanent exposed dark substructure (recessed liner, curved steel bulkhead ribs, twin copper fuel lines)
+      const liner = prof([[rIn + 0.004, z0 + bev * 0.6], [rIn + 0.004, z1 - bev * 0.6]]);
+      pb.add('dark', lathe(liner, Math.max(3, aSeg - 1), 0, cPhi - arc * 0.44, arc * 0.88));
+      for (const fz of seg >= 24 ? [-0.34, 0, 0.34] : [-0.25, 0.25]) {
+        const rz = zM + fz * pLen, rib = prof([[rIn + 0.002, rz - 0.03], [rIn + 0.022 * s, rz - 0.022, 1], [rIn + 0.022 * s, rz + 0.022, 1], [rIn + 0.002, rz + 0.03]]);
+        pb.add('steel', lathe(rib, Math.max(3, aSeg - 1), 0, cPhi - arc * 0.42, arc * 0.84));
+      }
+      for (const da of seg >= 24 ? [-arc * 0.2, arc * 0.18] : [0]) {
+        const pa = cPhi + da, pr = rIn + 0.014 * s;
+        pb.add('copper', cyl(0.016 * s, 0.016 * s, pLen * 0.82, 5).rotateX(HALF), M4.t(Math.sin(pa) * pr, Math.cos(pa) * pr, zM));
+      }
+      // Large beveled curved painted cowling shell (shears off as a whole tumbling piece in Wreckage!)
+      const shellP = prof([
+        [rIn + 0.016 * s, z0, 1], [rOut, z0 + bev, 1], [rOut, z1 - bev, 1],
+        [rIn + 0.016 * s, z1, 1], [rIn + 0.016 * s, z0, 1],
+      ]);
+      pb.brk(id, () => {
+        pb.add('hull', lathe(shellP, aSeg, mode, cPhi - arc * 0.5, arc));
+        // Contrasting chamfered edge-trim rail so the panel reads as sculpted layered armor before & after tearing off
+        if (seg >= 24) {
+          const trimP = prof([[rOut - 0.004, z0 + bev * 1.1], [rOut + 0.012 * s, z0 + bev * 1.4, 1], [rOut + 0.012 * s, z1 - bev * 1.4, 1], [rOut - 0.004, z1 - bev * 1.1]]);
+          pb.add('hull', lathe(trimP, Math.max(3, aSeg - 2), mode === 0 ? 3 : 0, cPhi - arc * 0.14, arc * 0.28));
+          const lr = rOut + 0.004;
+          for (const fz of [z0 + bev * 1.3, z1 - bev * 1.3]) {
+            pb.add('steel', new THREE.BoxGeometry(0.07 * s, 0.022 * s, 0.09 * s), M4.trs(Math.sin(cPhi) * lr, Math.cos(cPhi) * lr, fz, 0, 0, -cPhi));
+          }
+        }
+      });
+    };
+    const zA = Math.max(nozzle.z + 0.18, body.zA + 0.04);
+    const len50 = Math.min(2.35, Math.max(1.02, bSpan * 0.88));
+    const len20 = Math.min(2.05, Math.max(0.96, bSpan * 0.68));
+    for (const dir of [-1, 1] as const) {
+      // Classic engines already convert their full 0.30..0.70·L side armor plates into cowl50±; custom engines get a big lower-flank carapace
+      if (isOwn) addCowl('cowl50', dir, 1.92, 0.82, zA, Math.min(body.zB, zA + len50), 0);
+      // Every engine gets a large chase-visible upper-flank rear-quarter cowling shell at 20 % HP
+      addCowl('cowl20', dir, 1.12, 0.72, zA, Math.min(body.zB, zA + len20), isOwn ? 3 : 0);
+    }
+  }
   if (seg >= 24) for (const dir of [-1, 1]) {
     const a = dir * 0.756;
     const anchor = body.slot ? M4.t(dir * body.slot[0] * 0.65, body.slot[1], z) : M4.trs(body.r * Math.sin(a), body.r * Math.cos(a), z, 0, 0, -a);
     const loc = (x: number, y: number, dz: number) => anchor.clone().multiply(M4.t(x, y, dz));
     pb.brk(dir < 0 ? 'vent-' : 'vent+', () => {
+      pb.add('hull', rbox(width * 1.42, 0.065 * s, len * 1.28, 0.014), loc(0, 0.032 * s, 0), [0, 0, 0]);
       pb.add('dark', rbox(width, 0.15 * s, len, 0.032), loc(0, 0.04 * s, 0));
       pb.add('steel', rbox(width * 1.021, 0.041, len * 0.182), loc(0, 0.106 * s, -0.4 * len));
       for (let i = 0; i < 6; i++) {
@@ -470,15 +534,33 @@ export function engineGeo(spec: EngineSpec, seg: number): EngineGeo {
     if (detailHi && i % 2 === 0) pb.add('chrome', boltRing(rb + 0.035 * R, Math.round(seg * 0.45), 0.018 * R, Z(tb), true));
   });
 
-  // ---------------- armour side plates (secondary paint) ----------------
+  // ---------------- large detachable armour side plates (secondary paint, shears off at 50 % HP) ----------------
   {
     const a0 = 0.3, a1 = split ? 0.62 : 0.7; let rmax = 0; for (let s = a0; s <= a1; s += 0.02) rmax = Math.max(rmax, bodyR(s));
     const r0 = rmax * R + 0.01, r1 = r0 + (style === 'heavy' ? 0.06 : 0.035) * R;
     const plate = prof([[r1, Z(a0), 1], [r1, Z(a1), 1], [r0, Z(a1), 1], [r0, Z(a0), 1], [r1, Z(a0), 1]]);
-    const span = style === 'heavy' ? 1.1 : 0.8;
-    for (const c of [Math.PI / 2, Math.PI * 1.5]) pb.add('hull', lathe(plate, Math.max(6, Math.round(seg * 0.2)), 3, c - span / 2, span));
-    if (detailHi) for (const sd of [-1, 1]) for (let s = a0 + 0.04; s < a1 - 0.01; s += 0.08) for (const dy of [-0.3, 0.3]) {
-      pb.add('chrome', cyl(0.018 * R, 0.018 * R, 0.02 * R, 6), M4.trs(sd * (r1 + 0.005) * Math.cos(dy), r1 * Math.sin(dy), Z(s), 0, 0, Math.PI / 2));
+    const span = style === 'heavy' ? 1.1 : 0.8, pLen = Z(a1) - Z(a0), zMid = (Z(a0) + Z(a1)) * 0.5;
+    for (const sd of [-1, 1] as const) {
+      const c = sd > 0 ? Math.PI / 2 : Math.PI * 1.5;
+      // Exposed dark bulkhead liner, curved steel ribs & copper conduits revealed when the armor plate tears off
+      if (seg >= 20) {
+        const rSub = r0 - 0.004;
+        pb.add('dark', lathe(prof([[rSub, Z(a0) + 0.06], [rSub, Z(a1) - 0.06]]), 4, 0, c - span * 0.44, span * 0.88));
+        for (const fz of [-0.34, 0, 0.34]) {
+          const rz = zMid + fz * pLen;
+          pb.add('steel', lathe(prof([[rSub, rz - 0.035], [r0 + 0.018 * R, rz - 0.025, 1], [r0 + 0.018 * R, rz + 0.025, 1], [rSub, rz + 0.035]]), 4, 0, c - span * 0.42, span * 0.84));
+        }
+        for (const da of [-0.18, 0.18]) {
+          const pa = c + da, pr = r0 + 0.012 * R;
+          pb.add('copper', cyl(0.016 * R, 0.016 * R, pLen * 0.86, 5).rotateX(Math.PI / 2), M4.t(Math.sin(pa) * pr, Math.cos(pa) * pr, zMid));
+        }
+      }
+      pb.brk(sd < 0 ? 'cowl50-' : 'cowl50+', () => {
+        pb.add('hull', lathe(plate, Math.max(6, Math.round(seg * 0.2)), 3, c - span / 2, span));
+        if (detailHi) for (let s = a0 + 0.04; s < a1 - 0.01; s += 0.08) for (const dy of [-0.3, 0.3]) {
+          pb.add('chrome', cyl(0.018 * R, 0.018 * R, 0.02 * R, 6), M4.trs(sd * (r1 + 0.005) * Math.cos(dy), r1 * Math.sin(dy), Z(s), 0, 0, Math.PI / 2));
+        }
+      });
     }
   }
 

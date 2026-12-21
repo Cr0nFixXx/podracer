@@ -50,7 +50,7 @@ import { addAmbience, ambienceSpots, AMBIENCE, AMB_CLEAR, CONE_DOWN, CONE_GROW, 
 import { addPrison, prisonSpots, newSearch, stepSearch, sweepPoint, CATCH, RIM_MAX, SEARCH_REACH, SPOT_R, TOWER_EDGE, TOWER_STEP, TOWER_TOP, type SearchState } from '../../src/game/prison';
 import { ZG_AXIS, ZG_EXIT_FROM, ZG_REACH, aiInputs, applyDamage, bodyToWorld, collidePods, hullWorld, kill, manualReset, podParams, respawn, stepPod, tickRespawn, vaultOver, worldToBody, FX_NONE, HOVER, RESET_COOLDOWN, RESET_WAIT, VAULT_CLAMP, type PodState } from '../../src/game/physics';
 import { ACTIONS, KEY_PRESETS, defaultPad, normalizeKeys, normalizePad, type KeyMap, type PadMap } from '../../src/game/keymap';
-import { DAMAGE_RULES, damageModel, lostMessage, partLamps, partsFx, zoneFactor, type DamageZone } from '../../src/game/podDamage';
+import { BOOST_FAIL_BOTH_HP, BOOST_FAIL_HP, BOOST_RECOVER_HP, DAMAGE_RULES, SMOKE_START_HP, damageModel, engineSmokeLevel, lostMessage, partLamps, partsFx, updateBoostFault, zoneFactor, type DamageZone } from '../../src/game/podDamage';
 import { buildTrack, frameAt, roadClimb, tunnelCeiling, baySameStretch, zgRockAt, DS, TUNNEL_SHOULDER, type Path, type Sample, type TrackData } from '../../src/game/trackBuilder';
 import { defaultOnline, defaultProfile, effectiveStats, loadProfile, sanitizeCustom, sanitizeGfx, saveProfile, CAMERA_NAMES, ENV_MAP_SIZE, GFX_REV, KIT_SLOTS, MAX_LAPS, PRESETS, type GfxSettings } from '../../src/game/settings';
 import { ALARM_FROM, BIOME_AUDIO, ENGINE_VOICES, SURFACE_AUDIO, biomeAudio, boostAlarmLevel, boostAlarmVoice, dopplerFactor, engineVoice, makeSaturationCurve, stereoPan, surfaceAudio } from '../../src/game/audio';
@@ -864,6 +864,71 @@ test('Bruchteile: a part that falls off is big enough to see (at least 0.4 m acr
     ok(gone / all < 0.45, `${p.id}: Bruchteile are ${(100 * gone / all).toFixed(1)} % of the pod`);
     A.owned.forEach(g => g.dispose());
   }
+});
+test('Bruchteile: every racer sheds large detachable body panels (>= 1.0 m) on both 50 % and 20 % damage stages', () => {
+  for (const p of PODS) {
+    const A = assembleHero(p, segFor(2, false), headOf(p)), dm = damageModel(p.id);
+    for (const step of [50, 20] as const) {
+      let maxSpan = 0;
+      for (const b of dm.parts) {
+        if (b.step !== step) continue;
+        const s = A.breaks.get(b.id)!;
+        for (const r of s.ranges) {
+          if (r.where === 'cockpit' || r.key !== 'hull') continue;
+          const geo = A.banks[r.where].buckets.get(r.key)!, idx = geo.index!, pos = geo.attributes.position;
+          const box = new THREE.Box3(), v = new THREE.Vector3();
+          for (let i = r.start; i < r.start + r.count; i++) box.expandByPoint(v.fromBufferAttribute(pos, idx.getX(i)));
+          maxSpan = Math.max(maxSpan, box.getSize(v).length());
+        }
+      }
+      ok(maxSpan >= 1.0, `${p.id} step ${step}%: largest detachable hull panel only ${maxSpan.toFixed(2)} m`);
+    }
+    A.owned.forEach(g => g.dispose());
+  }
+});
+test('Schadensmodell: severe damage knocks out boost with 45 % repair hysteresis; crash respawn clears, manual reset keeps', () => {
+  eq(updateBoostFault(false, 100, 100), false);
+  eq(updateBoostFault(false, BOOST_FAIL_HP, 90), false);
+  eq(updateBoostFault(false, BOOST_FAIL_HP - 0.5, 90), true, 'single engine below 28 %');
+  eq(updateBoostFault(false, BOOST_FAIL_BOTH_HP - 1, BOOST_FAIL_BOTH_HP - 1), true, 'both engines below 38 %');
+  eq(updateBoostFault(true, BOOST_RECOVER_HP - 1, 90), true, 'hysteresis holds below 45 %');
+  eq(updateBoostFault(true, BOOST_RECOVER_HP, 90), false, 'restored at 45 %');
+  const td = trackOf('boonta'), s = td.main.samples[200];
+  const p = racer(byId('varden'), td, 200, 0, s.y + HOVER);
+  p.vel.set(s.tx * 95, 0, s.tz * 95); p.grounded = true; p.invuln = 0;
+  p.input.throttle = 1; p.input.boost = true;
+  stepPod(p, td, 1 / 60, 1, 1, false);
+  ok(p.boosting && !p.boostOut, 'healthy pod boosts');
+  applyDamage(p, -1, 80, 'side');
+  ok(p.hpL > 0 && p.hpL < BOOST_FAIL_HP && p.boostOut && !p.boosting && p.boostSpool === 0, `expected boostOut at hpL=${p.hpL.toFixed(1)}`);
+  stepPod(p, td, 1 / 60, 1.02, 1, false);
+  ok(!p.boosting && p.boostSpool === 0, 'boost stays locked while damaged');
+  // Manual reset keeps boostOut; repairing to 45 % clears it
+  p.manualReset = true; respawn(p, td);
+  ok(p.boostOut === true, 'manual reset preserves boostOut');
+  p.hpL = 44.5; p.hpR = 80; p.input.boost = false; p.input.repair = true;
+  for (let i = 0; i < 15; i++) stepPod(p, td, 1 / 60, 2 + i / 60, 1, false);
+  ok(p.hpL >= BOOST_RECOVER_HP && !p.boostOut, `repair to ${p.hpL.toFixed(1)} % restores boost`);
+  // Crash respawn clears boostOut
+  p.hpL = 15; p.boostOut = true; p.manualReset = false; respawn(p, td);
+  ok(!p.boostOut && p.hpL >= 55, 'crash respawn clears boostOut');
+});
+test('Schadensmodell: progressive engine smoke starts at 78 % HP and grows smoothly into a dense plume', () => {
+  eq(engineSmokeLevel(100), 0); eq(engineSmokeLevel(SMOKE_START_HP), 0);
+  const seq = [75, 65, 50, 35, 20, 5].map(hp => engineSmokeLevel(hp));
+  ok(seq[0] > 0 && seq[0] < 0.05, `gentle onset at 75 %: ${seq[0]}`);
+  for (let i = 1; i < seq.length; i++) ok(seq[i] > seq[i - 1], `monotonic smoke at step ${i}`);
+  ok(seq[seq.length - 1] > 0.85 && engineSmokeLevel(90, true) > 0.85, 'heavy smoke at critical HP / flame-out');
+  const countAt = (hp: number) => {
+    const P = new Particles(1, 0, 1); P.setFrameDt(1 / 60);
+    const pos = new THREE.Vector3(0, 3, 0), back = new THREE.Vector3(0, 0, -1), vel = new THREE.Vector3(0, 0, 120);
+    const h0 = P.alpha.head;
+    for (let f = 0; f < 60; f++) P.engineSmoke(pos, back, vel, engineSmokeLevel(hp), 1, 0, 1, 1, 1);
+    return (P.alpha.head - h0 + P.alpha.max) % P.alpha.max;
+  };
+  const c80 = countAt(80), c68 = countAt(68), c20 = countAt(20);
+  eq(c80, 0, 'no smoke at 80 %');
+  ok(c68 > 3 && c20 > c68 * 3, `expected progressive spawn count: 68%=${c68}, 20%=${c20}`);
 });
 // ------------------------------------------------------------------ heat and soot along the engine
 // The hull shader lets heat glow and soot creep forward from the nozzle along `aLiv.y` (0 rear .. 1 front). Parts in plain or solid secondary

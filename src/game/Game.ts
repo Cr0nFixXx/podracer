@@ -35,7 +35,7 @@ import { stepLensWet } from './visor';
 import { AudioFX, boostAlarmLevel, stereoPan, type WorldAudioState } from './audio';
 import { buildIntroFlight, type FlightPose, type IntroFlight } from './introFlight';
 import { HOVER, boostThrust, updateBoostPressure, aiInputs, applyDamage, bodyToWorld, manualReset, podParams, stepPod, tickRespawn, worldToBody, type PodState, collidePods } from './physics';
-import { damageModel, lostMessage, partLamps } from './podDamage';
+import { SMOKE_START_HP, damageModel, engineSmokeLevel, lostMessage, partLamps } from './podDamage';
 import { applyAtmosphere } from './atmosphere';
 import type { LifeAudio } from './wildlife';
 import { PlayerView, seatCamera } from './playerView';
@@ -55,12 +55,10 @@ export { CAMERA_NAMES };
 export interface Standing { name: string; color: string; isPlayer: boolean; gap: string; finished: boolean; }
 /** Chase camera: metres behind the pod's origin at rest (the cockpit hangs 2.4–6.8 m behind the origin) and above it. */
 export const CHASE_DIST = 12, CHASE_HEIGHT = 4.1;
-/** A Gegner's engine smokes below this much hull (percent). The player's own: below 40. */
-const RIVAL_SMOKE = 60;
 export interface HudState {
   speed: number; place: number; total: number; lap: number; laps: number; sprint: boolean; progress: number;
   time: number; lastLap: number | null; bestLap: number | null;
-  hpL: number; hpR: number; heat: number; boosting: boolean; overheat: boolean; repairing: boolean; airbrake: boolean;
+  hpL: number; hpR: number; heat: number; boosting: boolean; overheat: boolean; boostOut?: boolean; repairing: boolean; airbrake: boolean;
   /** 2026-11-23: the intro flight is showing (RaceView then shows the track's card and „Rennen starten" instead of the HUD); length of the main path */
   intro: boolean; trackKm: number;
   wrongWay: boolean; zeroG: boolean; countdown: number; message: string; camName: string; fps: number; backend: string; standings: Standing[]; dead: boolean;
@@ -899,12 +897,33 @@ export class Game {
     this.audio.setPodState(pa);
 
     // Edge-triggered player cues (boost ignition/blow-off, overheat cut/ready, airbrake snap, ramp jump, knife-edge roll)
-    const spool = pl.boostSpool ?? (pl.boosting ? 1 : 0);
+    const spool = pl.boostSpool ?? (pl.boosting ? 1 : 0), bOut = !!pl.boostOut;
     if (!fly && this.state === 'race' && pl.dead <= 0) {
       if (pl.boosting && !v.prevBoost) this.audio.boostIgnite();
-      else if (!pl.boosting && v.prevBoost && !pl.overheat && v.prevSpool > 0.35) this.audio.boostRelease(pl.heat);
-      if (pl.overheat && !v.prevOverheat) this.audio.overheatCut();
-      else if (!pl.overheat && v.prevOverheat) this.audio.overheatReady();
+      else if (!pl.boosting && v.prevBoost && !pl.overheat && !bOut && v.prevSpool > 0.35) this.audio.boostRelease(pl.heat);
+      if (bOut && !v.prevBoostOut) {
+        this.audio.boostFail(); this.showMsg('BOOST AUSGEFALLEN – REPARIEREN!', 2.8);
+        pl.shake = Math.min(1, pl.shake + 0.3);
+        const pv = pl.visual;
+        if (pv?.exhaustLocal.length) {
+          const ei = pl.hpL <= pl.hpR ? 0 : Math.min(1, pv.exhaustLocal.length - 1);
+          pv.exhaustWorld(ei, this.clock, this.tmpV3, this.tmpV2);
+          this.particles.sparks(this.tmpV3, this.tmpV2, pl.vel, 18);
+          this.particles.ramPuff(this.tmpV3, pl.vel, 0.55);
+        }
+      } else if (!bOut && v.prevBoostOut) {
+        this.audio.overheatReady(); this.showMsg('BOOST WIEDER BEREIT', 1.8);
+      } else if (bOut && pl.input.boost && !v.prevBoostKey) {
+        this.audio.boostDenied();
+        const pv = pl.visual;
+        if (pv?.exhaustLocal.length) {
+          const ei = pl.hpL <= pl.hpR ? 0 : Math.min(1, pv.exhaustLocal.length - 1);
+          pv.exhaustWorld(ei, this.clock, this.tmpV3, this.tmpV2);
+          this.particles.sparks(this.tmpV3, this.tmpV2, pl.vel, 6);
+        }
+      }
+      if (pl.overheat && !v.prevOverheat && !bOut) this.audio.overheatCut();
+      else if (!pl.overheat && v.prevOverheat && !bOut) this.audio.overheatReady();
       if (pl.airbraking && !v.prevAirbrake && spd > 20) this.audio.airbrakeSnap();
       if (!pl.grounded && v.prevGrounded && !pl.zeroG && pl.vel.y > 5.5) this.audio.jump(Math.min(1.2, pl.vel.y / 14));
       const rc = Math.abs(pl.rollCtl ?? 0); if (rc > 0.5 && this.prevRoll <= 0.5) this.audio.whoosh(Math.sign(pl.rollCtl ?? 0)); this.prevRoll = rc;
@@ -912,6 +931,7 @@ export class Game {
       this.prevRoll = Math.abs(pl.rollCtl ?? 0);
     }
     v.prevBoost = pl.boosting; v.prevSpool = spool; v.prevOverheat = pl.overheat;
+    v.prevBoostOut = bOut; v.prevBoostKey = pl.input.boost;
     v.prevAirbrake = pl.airbraking; v.prevGrounded = pl.grounded;
 
     this.audio.setBoostAlarm(this.state === 'race' ? boostAlarmLevel(pl.heat, pl.boosting, pl.overT ?? 0, pl.overheat) : 0); // warning tone: the boost is close to its maximum
@@ -1050,10 +1070,11 @@ export class Game {
         } else if (e.type === 'fall' && p.isPlayer) { this.audio.fall(); this.showMsg('ABSTURZ!', 2); }
         else if (e.type === 'part') { // a Bruchteil broke off: sparks where it sat, a hard knock, and the player is told which part
           v.setParts(p.parts ?? 0); bodyToWorld(p, v.body.position.z, v.partBody(e.part ?? 0, this.tmpV));
-          if (p.isPlayer || dist < 240) {
+          if (p.isPlayer || dist < 260) {
             this.wreckage.emit(p, v.body.position.z, this.td.paths[p.path], v.fragments(e.part ?? 0, p, this.clock));
-            this.particles.sparks(this.tmpV, UP, p.vel, 14);
-            this.scrap.spawn(this.tmpV.x, this.tmpV.y, this.tmpV.z, p.groundY, p.vel, this.tmpC.set(this.colorsOf(p)[1]), 0.9, 4);
+            this.particles.sparks(this.tmpV, UP, p.vel, 22);
+            this.particles.ramPuff(this.tmpV, p.vel, 0.48);
+            this.scrap.spawn(this.tmpV.x, this.tmpV.y, this.tmpV.z, p.groundY, p.vel, this.tmpC.set(this.colorsOf(p)[1]), 1.15, 6);
           }
           const pan = this.panTo(this.tmpV.x, this.tmpV.z);
           if (p.isPlayer) { this.audio.partBreak(pan * 0.8, 1, true); p.shake = Math.min(1, p.shake + 0.35); this.showMsg(lostMessage(damageModel(p.def.id).parts[e.part ?? 0]), 2.2); }
@@ -1084,9 +1105,8 @@ export class Game {
       const reach = rivalTrailReach(this.profile.gfx.shaderDetail);
       const falloff = 1 - THREE.MathUtils.smoothstep(dist, 0.58*reach, reach);
       const emitScale = p.isPlayer ? 0.85 : falloff * (dist < 16 ? 0.078 : 0.27);
-      // a damaged Gegner smokes wherever the player can see it – also right beside the player's pod (2026-11-25: the smoke began
-      // below 40 % and only 22–62 m from the camera, so a Gegner the player had just rammed never showed anything)
-      const hurt = !p.isPlayer && dist < 170 && Math.min(p.hpL, p.hpR) < RIVAL_SMOKE;
+      // Progressive damaged-engine smoke begins gently below SMOKE_START_HP (78 %) for player & visible rivals alike
+      const hurt = !p.isPlayer && dist < 240 && Math.min(p.hpL, p.hpR) < SMOKE_START_HP;
       const sp = Math.hypot(p.vel.x, p.vel.z);
       if (!emitScale && !hurt) return;
       const back = this.tmpV2;
@@ -1095,19 +1115,29 @@ export class Game {
       const rivalVis = p.isPlayer ? 1 : 0.32, roofed = (this.td.paths[p.path]?.samples[p.idx]?.roof ?? 0) > 0;
       const methane = this.env.rain > 0.15 && !(roofed && !p.upper) && thrust > 0.02 ? this.methaneFlame : null;
       if (methane) this.tmpC.lerp(methane, 0.75 * thrust);
+      const cyS = Math.cos(p.yaw), syS = Math.sin(p.yaw);
+      const smokeLight = Math.max(this.snowLight, Math.min(1, (this.sunBaseI - 0.9) / 1.8)) * (roofed && !p.upper ? 0.55 : 1);
+      const perSide = Math.max(1, v.exhaustLocal.length * 0.5), bankNorm = 1 / Math.sqrt(perSide);
+      const rivalSmokeFade = p.isPlayer ? 1 : (1 - THREE.MathUtils.smoothstep(dist, 120, 240)) * 0.78;
       for (let i = 0; i < v.exhaustLocal.length; i++) {
-        const loc = v.exhaustLocal[i];
+        const loc = v.exhaustLocal[i], sg = loc.x < 0 ? -1 : 1;
         v.exhaustWorld(i, this.clock, this.tmpV3, back);
-        if (v.engineOut[i]) { if (p.isPlayer || dist < 160) this.particles.smoke(this.tmpV3, p.vel, 0.85, rivalVis); continue; } // a flamed-out engine only trails smoke
+        if (v.engineOut[i]) {
+          if (p.isPlayer || dist < 220) this.particles.engineSmoke(this.tmpV3, back, p.vel, engineSmokeLevel(0, true), cyS * sg, -syS * sg, sg, bankNorm * rivalSmokeFade, smokeLight);
+          continue;
+        }
         // methane rain is flammable: a boost sets it alight – green flames in the exhaust and a flame trail behind every engine
         if (methane) this.particles.flameTrail(this.tmpV3, back, p.vel, methane, thrust * (p.isPlayer ? 1 : 0.5));
         if (emitScale > 0.02) this.particles.exhaust(this.tmpV3, back, p.vel, this.tmpC, p.input.throttle, thrust, emitScale);
         // close to the heat limit the engines spit sparks (more while overdriving)
         if (p.heat > 0.86 && (p.isPlayer || dist < 160) && this.particles.chance((p.heat - 0.86) * 4 + (p.overT ?? 0) * 0.5)) this.particles.sparks(this.tmpV3, back, p.vel, 3);
         const hp = loc.x < 0 ? p.hpL : p.hpR;
-        // (a Gegner's smoke: thin at 60 %, as dense as the player's own below 35 % – `rivalVis` alone made it all but invisible)
-        if (p.isPlayer ? hp < 40 : hp < RIVAL_SMOKE && i < 2) this.particles.smoke(this.tmpV3, p.vel, 1 - hp / (p.isPlayer ? 40 : RIVAL_SMOKE), p.isPlayer ? 1 : 0.7 + 1.8 * (1 - hp / RIVAL_SMOKE));
-        if ((hp < 20 || p.overheat) && (p.isPlayer || i < 2)) this.particles.fire(this.tmpV3, p.vel, p.isPlayer || hp < 20 ? 1 : rivalVis);
+        const smk = engineSmokeLevel(hp) + (p.boostOut && hp < 45 ? 0.14 : 0) + (p.overheat ? 0.22 : 0);
+        if (smk > 0.005 && (p.isPlayer || (dist < 240 && i < 2))) {
+          this.particles.engineSmoke(this.tmpV3, back, p.vel, Math.min(1, smk), cyS * sg, -syS * sg, sg, (p.isPlayer ? bankNorm : 1) * rivalSmokeFade, smokeLight);
+        }
+        if ((hp < 24 || p.overheat) && (p.isPlayer || i < 2)) this.particles.fire(this.tmpV3, p.vel, p.isPlayer || hp < 22 ? 1 : rivalVis);
+        if (hp < 32 && (p.isPlayer || dist < 150) && this.particles.chance((32 - hp) * 0.012)) this.particles.sparks(this.tmpV3, back, p.vel, 2);
       }
       // Keep the fluid field continuous. Thin only the distant airborne layer.
       if (p.isPlayer || dist < 74 || Math.random() < 0.47*falloff) this.podWake(p, dist, sp);
@@ -1599,7 +1629,7 @@ export class Game {
       progress: closed ? 0 : Math.max(0, Math.min(1, p.rel / (this.td.finishIdx - this.td.startIdx))),
       time: this.raceTime, lastLap: p.lapTimes.length ? p.lapTimes[p.lapTimes.length - 1] : null, bestLap: closed ? best : null,
       // HUD boxes mean screen-left / screen-right. Internal "L" is local x < 0 = the RIGHT engine in the chase view → swapped here.
-      hpL: Math.max(0, p.hpR), hpR: Math.max(0, p.hpL), partsL: partLamps(dm, lostParts, 1), partsR: partLamps(dm, lostParts, -1), heat: p.heat, boosting: p.boosting, overheat: p.overheat, repairing: p.repairing, airbrake: p.airbraking,
+      hpL: Math.max(0, p.hpR), hpR: Math.max(0, p.hpL), partsL: partLamps(dm, lostParts, 1), partsR: partLamps(dm, lostParts, -1), heat: p.heat, boosting: p.boosting, overheat: p.overheat, boostOut: !!p.boostOut, repairing: p.repairing, airbrake: p.airbraking,
       wrongWay: p.wrongWay > 1.2, zeroG: p.zeroG, countdown: this.state === 'countdown' ? this.countdown : -1, intro: this.state === 'intro', trackKm: this.td.main.length / 1000,
       message: this.messageT > 0 ? this.message : '', camName: CAMERA_NAMES[this.camMode], fps: this.fps, backend: this.backend,
       ram: this.ramT > 0 && this.ramPod ? { name: this.ramPod.name, hp: this.ramPod.dead > 0 ? 0 : Math.max(1, Math.round(Math.min(this.ramPod.hpL, this.ramPod.hpR))) } : null,

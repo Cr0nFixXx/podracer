@@ -88,29 +88,29 @@ export function Hud({ h, rect, showFps, mapRef }: Props) {
           <path d="M34 96 a 86 86 0 1 1 172 0" fill="none" stroke="url(#arc)" strokeWidth="14" strokeLinecap="round"
             strokeDasharray={`${Math.min(1, h.speed / 900) * 220} 400`} />
           {h.boosting && <path d="M34 96 a 86 86 0 1 1 172 0" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" opacity="0.8" strokeDasharray="220 400" />}
-          <circle cx="196" cy="30" r="10" fill={h.overheat ? '#ff4040' : h.boosting ? '#39e07a' : '#14661f'} stroke="#9affb0" strokeWidth="2" />
+          <circle cx="196" cy="30" r="10" fill={h.boostOut ? '#b91c1c' : h.overheat ? '#ff4040' : h.boosting ? '#39e07a' : '#14661f'} stroke={h.boostOut ? '#fca5a5' : '#9affb0'} strokeWidth="2" className={h.boostOut ? 'animate-pulse' : undefined} />
         </svg>
         <div className="absolute left-[92px] top-[78px] w-[84px] text-center rounded-full border-2 border-sky-300/80 bg-sky-950/60 py-0.5">
           <span className="text-3xl font-black italic text-cyan-300 tabular-nums">{h.speed}</span>
         </div>
-        {/* boost heat: fills while boosting, hatched zone = danger, MAX = overheat; after overheating boost is locked until the READY mark */}
+        {/* boost heat: fills while boosting, hatched zone = danger, MAX = overheat; locked on overheat (until 55 %) or severe damage (until 45 % HP) */}
         <div className="absolute left-3 right-3 bottom-0">
           <div className="flex justify-between whitespace-nowrap text-[9px] tracking-[0.25em] mb-0.5">
-            <span className={h.overheat ? 'text-red-400 animate-pulse' : h.boosting ? 'text-cyan-200' : 'text-white/70'}>{h.overheat ? 'ÜBERHITZT' : h.overdrive > 0 && h.heat >= 0.99 ? `ÜBERZOGEN · NOCH ${(3 - h.overdrive * 3).toFixed(1)} s` : h.boosting ? 'BOOST' : 'BOOST-HITZE'}</span>
-            <span className="text-white/70 tabular-nums">{Math.round(Math.min(1, h.heat) * 100)}%</span>
+            <span className={h.boostOut || h.overheat ? 'text-red-400 animate-pulse' : h.boosting ? 'text-cyan-200' : 'text-white/70'}>{h.boostOut ? 'BOOST DEFEKT' : h.overheat ? 'ÜBERHITZT' : h.overdrive > 0 && h.heat >= 0.99 ? `ÜBERZOGEN · NOCH ${(3 - h.overdrive * 3).toFixed(1)} s` : h.boosting ? 'BOOST' : 'BOOST-HITZE'}</span>
+            <span className="text-white/70 tabular-nums">{h.boostOut ? 'AUS' : `${Math.round(Math.min(1, h.heat) * 100)}%`}</span>
           </div>
-          <div className="relative h-3 bg-black/55 border border-sky-300/50 rounded-sm overflow-hidden">
-            <div className="absolute inset-y-0 right-0" style={{ left: '80%', background: 'repeating-linear-gradient(135deg, rgba(248,113,113,0.6) 0 4px, rgba(0,0,0,0) 4px 8px)' }} />
-            <div className="absolute inset-y-0 left-0" style={{ width: `${Math.min(1, h.heat) * 100}%`, background: h.overheat ? '#ef4444' : h.heat > 0.8 ? 'linear-gradient(90deg,#38bdf8,#fbbf24 65%,#ef4444)' : h.heat > 0.5 ? 'linear-gradient(90deg,#38bdf8,#fbbf24)' : '#38bdf8' }} />
-            {h.overheat && <div className="absolute inset-y-0 w-0.5 bg-white" style={{ left: '55%' }} />}
-            {h.overdrive > 0 && !h.overheat && <div className="absolute inset-x-0 bottom-0 h-1 bg-black/70"><div className="h-full bg-white" style={{ width: `${(1 - h.overdrive) * 100}%` }} /></div>}
+          <div className={`relative h-3 bg-black/55 border rounded-sm overflow-hidden ${h.boostOut ? 'border-red-500/80' : 'border-sky-300/50'}`}>
+            <div className="absolute inset-y-0 right-0" style={{ left: h.boostOut ? '0%' : '80%', background: 'repeating-linear-gradient(135deg, rgba(248,113,113,0.6) 0 4px, rgba(0,0,0,0) 4px 8px)' }} />
+            <div className="absolute inset-y-0 left-0" style={{ width: `${Math.min(1, h.heat) * 100}%`, background: h.boostOut ? '#7f1d1d' : h.overheat ? '#ef4444' : h.heat > 0.8 ? 'linear-gradient(90deg,#38bdf8,#fbbf24 65%,#ef4444)' : h.heat > 0.5 ? 'linear-gradient(90deg,#38bdf8,#fbbf24)' : '#38bdf8' }} />
+            {h.overheat && !h.boostOut && <div className="absolute inset-y-0 w-0.5 bg-white" style={{ left: '55%' }} />}
+            {h.overdrive > 0 && !h.overheat && !h.boostOut && <div className="absolute inset-x-0 bottom-0 h-1 bg-black/70"><div className="h-full bg-white" style={{ width: `${(1 - h.overdrive) * 100}%` }} /></div>}
           </div>
           <div className="relative h-3 text-[8px] tracking-[0.2em]">
-            {h.overheat && <span className="absolute -translate-x-1/2 text-white" style={{ left: '55%' }}>BEREIT</span>}
+            {h.boostOut && <span className="absolute left-0 whitespace-nowrap text-amber-300">REPARIEREN ≥ 45 %</span>}
+            {!h.boostOut && h.overheat && <span className="absolute -translate-x-1/2 text-white" style={{ left: '55%' }}>BEREIT</span>}
             {/* 2026-11-22: climate and weather change how fast the engines heat up – shown when it is off by 3 % or more.
-                2026-11-23: it stands HERE, under the bar. In the line above it did not fit (label + this + percentage are wider than
-                the 230 px of the gauge): "BOOST-HITZE" and "−21 %" broke into two lines each. While overheated BEREIT owns this row. */}
-            {!h.overheat && Math.abs(h.heatEnv - 1) >= 0.03 && <span className={`absolute left-0 whitespace-nowrap ${h.heatEnv < 1 ? 'text-cyan-300' : 'text-orange-300'}`} title="Klima und Wetter">{h.heatEnv < 1 ? 'KÜHLE LUFT' : 'HEISSE LUFT'} {h.heatEnv < 1 ? '−' : '+'}{Math.round(Math.abs(h.heatEnv - 1) * 100)} %</span>}
+                2026-11-23: it stands HERE, under the bar. While overheated or boost-damaged the recovery hint owns this row. */}
+            {!h.boostOut && !h.overheat && Math.abs(h.heatEnv - 1) >= 0.03 && <span className={`absolute left-0 whitespace-nowrap ${h.heatEnv < 1 ? 'text-cyan-300' : 'text-orange-300'}`} title="Klima und Wetter">{h.heatEnv < 1 ? 'KÜHLE LUFT' : 'HEISSE LUFT'} {h.heatEnv < 1 ? '−' : '+'}{Math.round(Math.abs(h.heatEnv - 1) * 100)} %</span>}
             <span className="absolute right-0 text-red-300">MAX</span>
           </div>
         </div>
