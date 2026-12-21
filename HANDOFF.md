@@ -2,6 +2,10 @@
 
 ## Nächster Schritt (zuerst lesen)
 
+**2026-12-21, Codex 04, Grafik und Schaden abgeschlossen:** Im Hangar VORTEX-09 wählen, den angezeigten Zustand in der Schadensvorschau auf 15 % stellen und **Triebwerk testen** drücken. Im Rennen sperrt eine Motorseite unter 20 % den Boost. `R` halten, bis beide Seiten mindestens 35 % erreichen, dann loslassen. Der nächste offene Punkt ist die Messung auf echter Hardware, siehe [TODO](TODO.md), Abschnitt 1.
+
+Der geprüfte Spielstand `5856d28` auf `01a27797-6ac0-7995-9948-72b93020951f_Codex_04` umfasst HDR-Licht für neun Welten, neue Oberflächen und bewegliche Bauteile für 25 Racer, stärkere Schäden, Rauch, Geröll und vier Röhren mit bewegten Asteroiden. 387 Unit-Prüfungen, alle 17 Simulationen, beide Builds, WebGL 2 und WebGPU bestanden. [Prüfbericht](docs/verlauf/2026-12-21-grafik-und-schaden.md) und [STATE.md](STATE.md). Die älteren Angaben zu Codex 03 betreffen den Vorgänger.
+
 **2026-12-21, Codex, 6C und 7A:** Unter **Hangar & Tuning** einen der drei letzten Racer wählen und **Triebwerk testen** drücken. Die Seiten arbeiten vor dem Boost nacheinander. Im Rennen auf Oovo IV unter Schub einlenken: Düse, Licht, Schall und Energiebinder reagieren auf die Kurvenrichtung. Die Hörprobe mit echten Kopfhörern steht in [TODO.md](TODO.md), Abschnitt 1.
 
 Arbeitszweig `01a27797-6ac0-7995-9948-72b93020951f_Codex_03`, ursprüngliche Basis `arena` bei `6ce5508`. Die Modelle aus PR #19 und die Mechanik aus PR #21 waren in `883f100` enthalten. Keine weiteren Racer-IDs anlegen. Der frühere offene Schritt 6C ist mit `fc553db` geprüft, der Spielstand mit Ton `cab16b8` ebenfalls. 374 Unit-Prüfungen, alle 25 Racer, 17 Strecken, Relay HTTP 200, beide Builds und 327 Audiomessungen bestanden. Die drei Racer wurden auf Oovo IV kurz mit Boost und Lenkeinschlag geprüft. Keine Freigabe für einen Merge. [Prüfbericht](docs/verlauf/2026-12-21-kurvenschub-und-ton.md) und [STATE.md](STATE.md).
@@ -125,6 +129,7 @@ Session 20 lief in zwei Zweigen und ist zusammengeführt ([Merge](docs/verlauf/2
 6. **Skills:** `CLAUDE.md` → „Agent skills" (das Skill-Set liegt in `.agents/skills/`, nicht im Repo; ohne Ticket-Skills).
 
 ## Git-Stand
+- **2026-12-21:** `_Codex_04` enthält `_Codex_03` (`517d4d9`) und wurde am veröffentlichten `f7509b2` wiederaufgenommen. Die letzte Spieländerung ist `5856d28`, danach nur Dokumentation. Nicht mit der älteren 03-Kopie überschreiben. Keine Zusammenführung in `arena`, `dev` oder einen Sammelzweig.
 - **2026-12-21:** Die Fortsetzung `_Codex_03` zweigt vom geprüften `_Codex`-Stand `883f100` ab. Nur der eigene Arbeitszweig wurde veröffentlicht. `arena`, `_Codex`, `arena_dev` und `dev` bleiben unverändert. Der letzte Commit des Auftrags dokumentiert die Prüfung der vorherigen Spielrevision.
 - **Zweig `strecken-neu` (2026-12-12), angelegt von `multiplayer` @ `d2cca52`** (Online): Commit `e99ee1f` „Kronendach-Ring …" mit den neuen Bausteinen des Builders, danach `git gc --prune=now`; dann `4af83b6` „Malastare …" (Methan-Derby, Malastare-100-Sprint); am 2026-12-19 `origin/dev` (`07c4fa6`) eingemergt: Merge-Commit `a4d41d1`, Doku dazu `51bbf24`; danach der Commit „Kristallschluchten neu entworfen: Prismen-Ring … und Kristallschlucht-Sprint …" (Hash: `git log`) – vor ihm `origin/dev` erneut geholt: weiter `07c4fa6`, nichts einzumergen; zuletzt (2026-12-19) folgt der Commit „Aquilaris: Hufeisenriff-Sprint …" (Hash: `git log`) – vor ihm `origin/dev` geholt: weiter `07c4fa6`, nichts einzumergen. Alle sechs Strecken liegen damit auf `strecken-neu`. Stand: `strecken-neu` liegt vor `origin/dev` (`07c4fa6`), 0 dahinter → ein späterer Merge nach `dev` ist ein Fast-Forward, solange `dev` sich nicht bewegt. **Nicht gepusht**; ob und wann nach `dev` gemergt / gepusht wird, entscheidet der Nutzer. Vor jedem weiteren Commit `origin/dev` einmergen. Prüfen: `git log --oneline origin/dev..strecken-neu`, `git log --oneline HEAD..origin/dev`.
 - **2026-12-19, Spiel:** `_Codex-07` startete bei `69991cb` auf `_Codex-06`. Nach PR #11 ist der inhaltsgleiche Stand `45a008b` auf `_Codex` die PR-Basis. Letzte Modellbilder `ddb0786`, getesteter Spielstand `a2fb9ca`, Prüfprotokoll `dc401a5`. Kein direkter Push auf die Basis.
@@ -161,6 +166,7 @@ Session 20 lief in zwei Zweigen und ist zusammengeführt ([Merge](docs/verlauf/2
 | `CONTEXT.md`, `docs/adr/` | Begriffe, grundlegende Entscheidungen |
 
 ## Verlauf (neueste zuerst)
+- 2026-12-21: [Grafik, Triebwerksschaden und bewegte Asteroiden](docs/verlauf/2026-12-21-grafik-und-schaden.md)
 - 2026-12-21: [Kurvenschub und räumlicher Rennsound](docs/verlauf/2026-12-21-kurvenschub-und-ton.md)
 - 2026-12-20: [Klappen-Variation & Anakin-Überhang](docs/verlauf/2026-12-20-klappen-variation-und-ueberhang.md)
 - 2026-12-20: [Neubau der Brems-/Luftklappen (GEMINI-MK-IV-Referenz)](docs/verlauf/2026-12-20-klappen-neubau.md)

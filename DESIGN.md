@@ -34,6 +34,10 @@ Schwarz/Dunkelbraun, Glas-Panels, Amber-Akzent (`#ffb040`), Orbitron + Rajdhani,
 
 ## 3. Racer (Pods)
 
+**Material und Mechanik (2026-12-21):** Bei allen 25 Racern folgen die Lenk- und Bremsflächen dem Querschnitt des Motors. Ihre Belüftungsschlitze haben Innenwände. Die Scharniere bleiben tangential, die Hydraulik nimmt die Geschwindigkeit beim Richtungswechsel mit. Unter Schub fahren die Hülsen und die gefederten Kühllamellen aus. Glanzkanten, Öl, Oxid und aufgescheuerte Lackschichten unterscheiden blanke Stellen vom umgebenden Blech.
+
+**Fehlerbild:** Der Rauch setzt an der beschädigten Seite ein, nicht am Mittelpunkt des Pods. Er wird bei schwererem Schaden dichter, steigt auf und zerfasert. Über hellem Sand ist der Ruß dunkel, auf Oovo IV und unter Dächern nimmt er kühles Streulicht an. Nach dem Abschalten des Boosts zeigt das HUD die zur Freigabe fehlende Reparatur der schwächeren Seite statt einer zweiten Hitzewarnung.
+
 **Arena, 25 Racer:** Der orange-weiße GPT-01 hat dunkle Axialverdichter, kupferne Kühlkreise und eine Kapsel mit seitlichen Winden. Der violett-goldene Silex V3 legt drei Schienen um einen offenen Kern und trägt ein geteiltes Cockpit mit Steuersegeln. Der türkisfarbene Nautil IX zeigt seine längs liegende Welle, offene Kolbenbänke, Leitungen und schmale Kiele. Die flache Nase und die außen liegenden Winden lassen beide Motoren im Blick. Bei der Quadra Lumber trennen freie Zwischenräume die vier Gondeln. Das Blitz-X bleibt ihr Erkennungszeichen.
 
 **Drei Silhouetten (2026-12-20):** Der VORTEX-09 übernimmt vom Viewer die gewölbten Einlassblätter, die orangefarbenen Hauben, die auflackierte 09 und das geneigte Doppelleitwerk. Khepra S6 hat ein rundes Druckcockpit, eine fächerförmige Bremse und kurze, von blau-goldenen Schalen geschützte Pumpen. Helix Q-7 trägt einen schlanken Schlitten an zwei Kufen, lange frei liegende Kupferspiralen und zwei getrennte Lichtbögen.
@@ -155,6 +159,8 @@ Leitidee: **Lenken hebt, Tasten neigen.** Der Pod kippt nie von selbst – jede 
 - **Freie Sicht & klare Hindernisse:** Keine grauen Rauchschwaden aus intakten Düsen; Bodenstaub bleibt flach und transparent (im Windschatten < 24 m ausgeblendet). Streckenhindernisse (~7–8 je Strecke, ≥ 52 m Abstand) tragen leuchtende Boden-Warnringe, gelb-schwarze Warnflächen und hohe orange-rote Warnbaken. *(≤ S9)*
 
 ## 5. Strecken & Bauwerke
+
+**Oovo IV (2026-12-21):** In vier Schwerelosigkeitsröhren treiben insgesamt zwanzig Asteroiden im Umlauf. Die niedrige Bahn läuft gegen die Fahrtrichtung, die hohe führt unter dem Gewölbe zurück. Die Bögen an beiden Enden sollen als Wende erkennbar sein. Seitliche Auslenkung und Taumeln bleiben erhalten. Auf trockener Strecke folgen größere zusammenhängende Geröllfächer der Neigung der Fahrbahn. Der höchste Schutt liegt auf der Schulter.
 
 **Oovo IV:** Blauweiße Lichtbänder, nummerierte Tore und bernsteinfarbene Kontrollfenster markieren die Schleusen. Block 07 umfasst 18 Segmente, Block 12 elf. Hohe Wachtürme rahmen die Zufahrt. Fünf Zellenebenen, Stege mit Geländern, Kontrolltrommeln, Außenmauern und ein offener Hof prägen die Durchfahrt. Die vorhandene Fahrlinie bleibt bestehen.
 
@@ -352,6 +358,10 @@ Leitidee: **Wetter verändert die Lesbarkeit, nie die Fairness.** Sicht wird wei
 - **Wetterverlauf:** Übergänge dauern rund eine Minute und werden einmal angesagt („GEWITTER ZIEHT AUF"); nie abrupte Sprünge in Sicht oder Haftung. *(S12)*
 
 ## 8. Grafik & Effekte
+
+**Licht und Tiefe (2026-12-21):** Pro Welt ein abgestimmtes HDR-Panorama, dazu ein warmes Außenlicht für die Fahrzeugwahl und ein kühleres für den Hangar. Die Panoramen beleuchten die Materialien. Wetter, Sonne und Tageszeit steuert weiterhin der Spielhimmel. Im Dschungel erscheint kein zweites Blätterdach im Zenit. Parallax verschiebt die Oberflächendetails im Nahbereich und blendet zum Fernbereich aus. Die bestehenden Qualitätsstufen und Sichtweiten bleiben erhalten.
+
+**Visier:** Ein Dach stoppt die Zufuhr, nicht die Brechung vorhandener Tropfen. Feine Ränder und längere Spuren zeigen ihre Bewegung. Das Hitzeflimmern bleibt auf die Düsenfahnen begrenzt und nutzt etwa 35 % weniger Versatz als zuvor. Kein Filmkorn.
 
 **Rennfeld:** Der Fernstrahl erhält einen kleinen hellen Kern statt eines längeren Lichtkegels. Staub und Gischt werden mit der Entfernung seltener. Ein zweites Wellenfeld trägt die physische Spur weiter. Regen zeichnet unregelmäßige, brechende Tropfen und kurze Schlieren auf die Linse. Schaum und schräg versetzte Strömungsfilme unterbrechen das Methan, ohne sichtbares Zellenraster.
 

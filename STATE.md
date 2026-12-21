@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a27797-6ac0-7995-9948-72b93020951f_Codex_04`
 
-**Last Successful Commit:** `95586f3f09a8fe907e48b9e8ca9256b664db9463`
+**Last Successful Commit:** `5856d28780825f26f51af632b3c4ee667817eb4d`
 
 **Remote:** `origin`
 
@@ -29,14 +29,14 @@ Part of the Skill: arena-wa-state
 
 ## TODO PROGRESS LIST
 
-8. [ ] *Materials, vehicles and tracks*
+8. [x] *Materials, vehicles and tracks*
    - [x] *8A: Add radiance maps, physical surface relief, retained rain and renderer optimizations.*
    - [x] *8B: Curve the air brakes, animate mechanical details, add larger breakaways, progressive smoke and boost fault.*
    - [x] *8C: Move asteroids through all four tubes, including collision, AI and renderer checks.*
    - [x] *8D: Raise coarse road relief and rubble coverage without compromising clearance or camera range.*
    - [x] *8P: Speed up panel baking and cell visibility without changing texture bytes or any visible set.*
    - [x] *8E: Renew all 25 factory renders, verify visual quality, performance and release both builds.*
-   - [ ] *8F: Strengthen sustained smoke against bright terrain, recheck the trails and finish the handoff.*
+   - [x] *8F: Strengthen sustained smoke against bright terrain, recheck the trails and finish the handoff.*
 
 ## DETAILS
 
@@ -44,18 +44,19 @@ Part of the Skill: arena-wa-state
 
 **Step:** 8F
 
-**Status:** `PENDING_CHECKS`
+**Status:** `FINAL_REVIEW`
 
-Resumed the verified remote branch at `f7509b2`, 17 commits ahead of the clean restored 03 files. Emission timing is correct, but distant smoke separated into dots when viewed across the course. Project the distance between emissions along the visible wake, including drag and foreshortening. No extra draw, particles, textures, pools or quality reduction. A new side-view harness measures the actual projection on both renderers.
+All 8A through 8F and 8P steps are verified. The resumed branch includes the original 17 checkpoints after Codex 03 and the projected smoke fix. This final receipt changes documentation only. [Results and reproduction](docs/verlauf/2026-12-21-grafik-und-schaden.md).
 
 ### NEXT STEP
 
-Verify the new 8F tip. Run release gates, the new smoke.html probe on both renderers, actual Boonta, Oovo/Executioner and hangar tests, then document the release.
+Check sustained frame times on the target GPU. No PR or merge without separate approval.
 
 ### LAST CHANGES
 
 #### FILES
 
+- Final: `README.md`, `HANDOFF.md`, `TODO.md`, `DESIGN.md`, `docs/regeln/`, `docs/verlauf/` and this receipt: player controls, implementation notes, verification results and remaining device checks.
 - 8F projection: `src/game/{particles,failure}.ts` encodes spacing in the existing whirl tag and stretches only live oil sprites. `tools/ci/unit.ts` verifies data layout and counts. `tools/harness/{smoke.ts,build.mjs}` adds five repeatable image comparisons independent of course lighting.
 - 8F fix: `src/game/{Game,failure,particles,showroom}.ts`, `tools/ci/unit.ts`: per-outlet cadence and backlight, preview and respawn reset, sub-frame birth locations, darkness and overlap tests.
 - 8F: `src/game/{Game,particles,showroom}.ts` and `tools/ci/unit.ts`: graded onset, velocity and contrast of oil smoke, including rate, density and expansion checks.
@@ -74,6 +75,7 @@ Verify the new 8F tip. Run release gates, the new smoke.html probe on both rende
 
 #### COMPLETED STEPS
 
+- 8F `5856d28780825f26f51af632b3c4ee667817eb4d`: At 118 m/s the visible trail increased from 298 to 580 of 580 sampled columns at detail 1 and 68 to 566 at detail 0, with identical seeded particle counts. Both renderers passed. Boost cut and repair, daylight, both moon tracks, rain, menu and damage preview checked.
 - 8E `95586f3f09a8fe907e48b9e8ca9256b664db9463`: All models match their mesh counts; 25 unique 1496 x 1056 factory frames, physical lights and revised materials, hydraulic release and repair gauge verified. Postprocessing optimizations produced identical pixels in 12 controlled comparisons.
 - 8P `8f843424133e1825a608c6b5a72dc45e427d7dc0`: Four texture maps matched byte for byte at 512, 1024 and 2048. 9878 instead of 245000 distance candidates on 200 camera updates. Synthetic 6400-frame sector test median 49.4 to 3.42 ms total, not a game FPS claim.
 - 8D `0ae522b3ab7af6e283594290943eaf65517f9bb1`: 340 m strip: 1211 pieces, 470 over 65 cm, 32727 triangles, 8 groups. Maximum centre height 0.198 m, outer 0.313 m. Boonta fixed view had 1183 nearby chips instead of 906, at 31611 vs 44880 chip triangles and the same 593 total draws.
@@ -87,7 +89,9 @@ Verify the new 8F tip. Run release gates, the new smoke.html probe on both rende
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-21T16:51Z | 8F | `THIS` | Both builds, npm run check, harness:build, smoke projection, races and showroom | PENDING | Verify the published fix before running release checks. |
+| 2026-12-21T17:13Z | 8F | `5856d28780825f26f51af632b3c4ee667817eb4d` | Chromium software WebGL2/WebGPU, game, menu, statsAll, HDR decode | PASS | 25 rows exact, 11 maps in HDR range. Boonta high and basic smoke, Executioner and Oovo, 20 moving rocks, 0.855 lens wetness after 1 s under cover, 16% boost cut with recovery at 35%. Offline/HTTP previews and selection passed. No console errors. |
+| 2026-12-21T16:59Z | 8F | `5856d28780825f26f51af632b3c4ee667817eb4d` | 46 focused units, smoke.html on WebGL2 and WebGPU, sectorView comparison | PASS | All 10 smoke cases passed. Longest gap 14 px at low, zero at other settings. Indexed visibility: 9878 candidates for 245000 identical decisions. |
+| 2026-12-21T16:58Z | 8F | `5856d28780825f26f51af632b3c4ee667817eb4d` | npm run build:web, check, build, harness:build | PASS | 387 units, all 25 pods, all 17 simulations, relay HTTP 200, 103 web files, 30629751-byte single file. |
 | 2026-12-21T16:45Z | 8F | `f7509b2fdb794265681fc0a587390d9766db3def` | Boonta and Executioner side views; fixed 118 m/s oil plume against sand, 580-column probe | FAIL | No console errors, correct nozzle positions and contrast. Older billows still detached at speed. Visible columns 298/580 at detail 1, 68/580 at detail 0. |
 | 2026-12-21T16:44Z | 8F | `f7509b2fdb794265681fc0a587390d9766db3def` | Release scripts, game and hangar, lens, two asteroid orbits per course | PASS | 386 unit checks, 25 racers, 17 tracks, relay 200, 103 web files and 30628840-byte offline file. 11+9 rocks moved. Damaged bank 0.811, healthy 0, boost cut and recovery OK. |
 | 2026-12-21T16:09Z | 8F | `fec20b330c18d018fd29c0fff03882d331ad4eaf` | Chromium smoke-on/off views plus hangar in both backends | FAIL | No console errors; only damaged bank emitted, boost cut and recovered. Visual review of Boonta side view showed separated dots; shader detail 0 still faded over 1/8 of lifetime, not 1/14 s. |
@@ -106,13 +110,14 @@ Verify the new 8F tip. Run release gates, the new smoke.html probe on both rende
 
 ## PROBLEMS/LIMITS
 
-- 8F observation: WebGL2 Boonta, Vortex, plough_230_0_92_0.6_0_0_0 then 68 frames at 16% on -X. Smoke builds to 0.811, but the broad dark trail is hard to see against sand.
+- Resolved 8F observation: WebGL2 Boonta, Vortex, plough_230_0_92_0.6_0_0_0 then 68 frames at 16% on -X. The former trail separated over sand; the shader now covers the projected interval even in side view. The base quality uses fewer puffs, not a noise texture.
 - Chromium runs on software; compare like-for-like configurations, not extrapolated hardware FPS.
 - The pre-8D Boonta diagnostic at rs=0.85 exceeded the 180 s software time limit. The fixed-camera comparison uses rs=0.46 for both images, not a change to any game preset.
 
 ## COMMITS
 
-- **`THIS`:** 8F fix: Bridge visible gaps in a moving engine trail using projected emission spacing.
+- **`THIS`:** 8F receipt: Document the verified graphics, damage, asteroid and smoke release.
+- **`5856d28780825f26f51af632b3c4ee667817eb4d`:** 8F fix: Bridge visible gaps in a moving engine trail using projected emission spacing.
 - **`f7509b2fdb794265681fc0a587390d9766db3def`:** 8F fix: Space oil smoke by emission time and light the wake locally.
 - **`fec20b330c18d018fd29c0fff03882d331ad4eaf`:** 8F: Keep damaged exhaust visible from the nozzle at racing speed.
 - **`d32812328d2999698e5376dc7dc655372d5a2100`:** 8E receipt: Record 25 validated frames, rendering and release probes.
