@@ -53,7 +53,7 @@ import { addPrison, prisonSpots, newSearch, stepSearch, sweepPoint, CATCH, RIM_M
 import { ZG_AXIS, ZG_EXIT_FROM, ZG_REACH, aiInputs, applyDamage, bodyToWorld, collidePods, hullWorld, kill, manualReset, podParams, respawn, stepPod, tickRespawn, vaultOver, worldToBody, FX_NONE, HOVER, RESET_COOLDOWN, RESET_WAIT, VAULT_CLAMP, type PodState } from '../../src/game/physics';
 import { ACTIONS, KEY_PRESETS, defaultPad, normalizeKeys, normalizePad, type KeyMap, type PadMap } from '../../src/game/keymap';
 import { DAMAGE_RULES, damageModel, lostMessage, partLamps, partsFx, zoneFactor, type DamageZone } from '../../src/game/podDamage';
-import { buildTrack, frameAt, roadClimb, tunnelCeiling, baySameStretch, zgRockAt, DS, TUNNEL_SHOULDER, type Path, type Sample, type TrackData } from '../../src/game/trackBuilder';
+import { buildTrack, frameAt, roadClimb, tunnelCeiling, baySameStretch, zgRockAt, zgIntercept, DS, TUNNEL_SHOULDER, type Path, type Sample, type TrackData } from '../../src/game/trackBuilder';
 import { defaultOnline, defaultProfile, effectiveStats, loadProfile, sanitizeCustom, sanitizeGfx, saveProfile, CAMERA_NAMES, ENV_MAP_SIZE, GFX_REV, KIT_SLOTS, MAX_LAPS, PRESETS, type GfxSettings } from '../../src/game/settings';
 import { ALARM_FROM, boostAlarmLevel, boostAlarmVoice } from '../../src/game/audio';
 import { bankPower, driveVoice, exhaustNote, panAt, closingSpeed, doppler, groundVoice, passPan, shotLevel, testStand } from '../../src/game/soundDesign';
@@ -4079,7 +4079,7 @@ test('finer snow: the wind drives veils of snow over snow, powder and ice – ov
  *      so wie im echten Spiel auch (wie ein Gummiband)" ----
  * Decisions: a spring to the tube's centre axis, sideways and in height; steering and climb / sink push the pod up to about 70 % of the
  * tube radius off centre; on release it snaps back in about 0.8 s with a slight overshoot; the nose follows the tube by itself.
- * A few slowly drifting boulders (every 150–200 m); a hit costs speed and hull like an obstacle rock. */
+ * Boulders circulate at two heights. A hit costs speed and hull like an obstacle rock. */
 /** a zero-G stretch of the main path as [first, last] sample; `straight`: start of its straightest 220 samples */
 function zgStretch(td: TrackData, which = 0): { a: number; b: number; straight: number } {
   const S = td.main.samples; let a = -1, n = 0;
@@ -4179,7 +4179,42 @@ test('zerog: the pod cannot dive through the deck of a tube – held down it set
     ok(low >= HOVER - 0.6, `${id} tube ${w}: thrown down at 45 m/s the pod reached ${low.toFixed(1)} m above the deck – the deck must hold`);
     eq(hp0 - q.hpL - q.hpR, 0, `${id} tube ${w}: hull lost on the deck of a zero-G tube:`);
   }
-  for (const id of ['oovo', 'executioner']) { const td = trackOf(id); for (const r of td.zgRocks) for (let t = 0; t <= 60; t += 0.5) { const q = zgRockAt(td, r, t), deck = frameAt(td.main, r.idx, q.x, q.z).groundY; ok(q.y - r.r >= deck + 0.5, `${id}: the boulder at sample ${r.idx} hangs ${(q.y - r.r - deck).toFixed(1)} m above the deck at ${t} s – it must float clear of it`); } }
+  for (const id of ['oovo', 'executioner']) {
+    const td = trackOf(id);
+    for (const r of td.zgRocks) for (let t = 0; t <= 60; t += 0.5) {
+      const q = zgRockAt(td, r, t), deck = frameAt(td.main, q.idx, q.x, q.z).groundY;
+      ok(q.y - r.r >= deck + 0.5, `${id}: the boulder at sample ${q.idx} hangs ${(q.y - r.r - deck).toFixed(1)} m above the deck at ${t} s`);
+    }
+  }
+});
+test('zerog: each rock traverses the tube, turns continuously and returns overhead without crossing another solid', () => {
+  for (const id of ['oovo','executioner']) {
+    const td = trackOf(id);
+    for (let w = 0; w < 2; w++) {
+      const z = zgStretch(td, w), rocks = td.zgRocks.filter(r => r.idx >= z.a && r.idx <= z.b);
+      const spans = rocks.map(() => [Infinity, -Infinity]);
+      let previous = rocks.map(r => zgRockAt(td,r,0));
+      for (let frame = 1; frame <= 2000; frame++) {
+        const now = rocks.map(r => zgRockAt(td,r,frame * 0.125));
+        for (const [i, q] of now.entries()) {
+          const r = rocks[i], p = previous[i], distance = r.idx * DS + q.along;
+          const idx = Math.round(distance / DS), s = td.main.samples[idx];
+          ok(s?.zeroG && idx >= z.a + 40 && idx <= z.b - 40, `${id}: portal crossed`);
+          ok(Math.abs(q.x - s.x - s.rx*q.lat) < 1.5 && Math.abs(q.z - s.z - s.rz*q.lat) < 1.5, 'missed bend');
+          ok(Math.hypot(q.lat,q.h) + r.r < s.hw + 0.9, 'rock penetrated tube');
+          ok(q.y-r.r > frameAt(td.main,idx,q.x,q.z).groundY + 0.5, 'scraped the road');
+          ok(Math.hypot(q.x-p.x,q.y-p.y,q.z-p.z) < 3.8, 'teleport on reversal');
+          for (let j = 0; j < i; j++) {
+            const other = now[j];
+            ok(Math.hypot(q.x-other.x,q.y-other.y,q.z-other.z) > r.r+rocks[j].r, 'intersecting orbits');
+          }
+          spans[i][0] = Math.min(spans[i][0], distance); spans[i][1] = Math.max(spans[i][1], distance);
+        }
+        previous = now;
+      }
+      for (const [min,max] of spans) ok(max-min > (z.b-z.a)*DS - 164, `${id}/${w} travelled ${max-min} m`);
+    }
+  }
 });
 test('zerog: every asteroid profile has a distinct silhouette inside its physical radius', () => {
   const sizes = new Set<string>();
@@ -4202,7 +4237,7 @@ test('zerog: asteroids retain their size, ore seams and trajectory at all detail
     eq(new Set(td.zgRocks.map(k=>k.shape)).size,ASTEROID_SHAPES);
     for (const rock of td.zgRocks) {
       const start = zgRockAt(td,rock,7.423);
-      const travel = Array.from({length:121},(_,i) => zgRockAt(td,rock,i/2));
+      const travel = Array.from({length:501},(_,i) => zgRockAt(td,rock,i/2));
       eq(zgRockAt(td,rock,7.423),start,'camera or frame order affects drift');
       for (const axis of ['lat','h','along'] as const) {
         const values = travel.map(t => t[axis]);
@@ -4227,7 +4262,7 @@ test('zerog: asteroids retain their size, ore seams and trajectory at all detail
     }
   }
 });
-test('zerog: every tube has a few boulders, 150–200 m apart, drifting slowly and never through the wall', () => {
+test('zerog: initial seeds are 150–200 m apart, continuous travel respects local cross sections', () => {
   for (const id of ['oovo', 'executioner']) {
     const td = trackOf(id), S = td.main.samples; ok(td.zgRocks.length > 0, `${id}: no boulders`);
     for (let w = 0; w < 2; w++) {
@@ -4239,30 +4274,43 @@ test('zerog: every tube has a few boulders, 150–200 m apart, drifting slowly a
       ok(new Set(rocks.map(r => r.shape)).size >= 3, `${id}: repeated asteroid profile`);
       for (const r of rocks) {
         ok(r.r >= 3.72 && r.r <= 6.2 && r.r <= (S[r.idx].hw+1.4)*0.201, `${id}: boulder radius ${r.r}`);
-        const R = S[r.idx].hw + 1.4; let vmax = 0, prev = zgRockAt(td, r, 0);
+        let vmax = 0, prev = zgRockAt(td, r, 0);
         for (let t = 0.25; t <= 60; t += 0.25) {
           const q = zgRockAt(td, r, t); vmax = Math.max(vmax, Math.hypot(q.x - prev.x, q.y - prev.y, q.z - prev.z) / 0.25); prev = q;
-          ok(Math.abs(q.along) <= 1.8, 'asteroid left its assigned station');
-          ok(Math.hypot(q.lat, q.h) + r.r < R - 0.5, `${id}: the boulder at sample ${r.idx} reaches the tube wall at ${t} s (${Math.hypot(q.lat, q.h).toFixed(1)} m + ${r.r} m of ${R.toFixed(1)} m)`);
-          ok(Math.abs(q.y - (frameAt(td.main, r.idx, S[r.idx].x, S[r.idx].z).groundY + ZG_AXIS + q.h)) < 0.5, 'the boulder\'s world height does not match its offset from the axis');
+          const s = S[q.idx], R = s.hw + 1.4;
+          ok(Math.hypot(q.lat, q.h) + r.r < R - 0.5, `${id}: the boulder at sample ${q.idx} reaches the tube wall at ${t} s`);
+          ok(Math.abs(q.y - (frameAt(td.main, q.idx, s.x, s.z).groundY + ZG_AXIS + q.h)) < 0.5, 'the boulder\'s world height does not match its offset from the axis');
         }
-        ok(vmax > 0.2 && vmax < 3, `${id}: the boulder at sample ${r.idx} drifts at up to ${vmax.toFixed(2)} m/s – expected slow, 0.2 … 3`);
+        ok(vmax > 9 && vmax < 28, `${id}: the boulder at sample ${r.idx} moves at up to ${vmax.toFixed(2)} m/s`);
       }
     }
   }
   for (const id of ['boonta', 'frost']) eq(trackOf(id).zgRocks.length, 0, `${id} has no zero-G tube, boulders:`);
 });
+test('zerog: rival intercepts the moving sample instead of steering around the launch point', () => {
+  for (const id of ['oovo','executioner']) {
+    const td = trackOf(id);
+    for (const rock of td.zgRocks) for (const t of [7.3,34.2,73,138.9]) {
+      const now = zgRockAt(td,rock,t), idx = now.idx - 52;
+      const hit = zgIntercept(td,rock,t,idx,140)!;
+      const q = zgRockAt(td,rock,t+(hit.station-idx)*DS/140);
+      ok(Math.abs(hit.station-q.station) < 0.05 && Math.abs(hit.h-q.h)<0.1, `${id}: missed meeting point`);
+    }
+  }
+});
 test('zerog: hitting a boulder costs speed and hull like an obstacle rock – flying past it costs nothing', () => {
-  const td = trackOf('oovo'), z = zgStretch(td), rock = td.zgRocks.find(r => r.idx > z.a + 120 && r.idx < z.b - 60)!; ok(rock, 'no boulder in the first tube of oovo');
+  const td = trackOf('oovo'), z = zgStretch(td), rock = td.zgRocks[2];
+  const time = 11;
   const fly = (off: number) => {
-    // (the boulder is frozen where it is at t = 0: the pod is held on a line `off` metres beside the boulder's centre, at its height)
-    const one: TrackData = { ...td, zgRocks: [{ ...rock, ax: 0, ah: 0 }] }, q0 = zgRockAt(one, one.zgRocks[0], 0);
-    const p = zgPod(one, rock.idx - 60, q0.lat + off, q0.h, 140), hp0 = p.hpL + p.hpR; let vMin = 1e9;
+    const one: TrackData = { ...td, zgRocks: [rock] }, q0 = zgRockAt(one, rock, time);
+    ok(q0.idx > z.a + 60 && rock.idx - q0.idx > 40, 'test must be well away from the seed');
+    const p = zgPod(one, q0.idx - 60, q0.lat + off, q0.h, 140), hp0 = p.hpL + p.hpR; let vMin = 1e9;
     for (let f = 0; f < 1.4 * 120; f++) {
-      const before = p.events.length; stepPod(p, one, 1 / 120, 0, 1, false);
-      if (p.events.length === before && p.idx < rock.idx - 3) { // hold the line until the hit: the spring would pull the pod to the axis
+      const t = time + f / 120, q = zgRockAt(one,rock,t);
+      stepPod(p, one, 1 / 120, t, 1, false);
+      if (!p.events.length && p.idx < q.idx - 3) { // hold the line until contact
         const s = one.main.samples[p.idx], al = (p.pos.x - s.x) * s.tx + (p.pos.z - s.z) * s.tz, v = Math.hypot(p.vel.x, p.vel.z);
-        p.pos.x = s.x + s.tx * al + s.rx * (q0.lat + off); p.pos.z = s.z + s.tz * al + s.rz * (q0.lat + off); p.pos.y = frameAt(one.main, p.idx, p.pos.x, p.pos.z).groundY + ZG_AXIS + q0.h; p.vel.set(s.tx * v, 0, s.tz * v);
+        p.pos.x = s.x + s.tx * al + s.rx * (q.lat + off); p.pos.z = s.z + s.tz * al + s.rz * (q.lat + off); p.pos.y = frameAt(one.main, p.idx, p.pos.x, p.pos.z).groundY + ZG_AXIS + q.h; p.vel.set(s.tx * v, 0, s.tz * v);
       }
       vMin = Math.min(vMin, Math.hypot(p.vel.x, p.vel.z));
     }

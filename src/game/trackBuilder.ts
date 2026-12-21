@@ -91,11 +91,15 @@ export const ZG_UNBANK = 30;
 /** Nebenstrecken (2026-12-05, `TrackDef.alts`): steepest grade of their profile · metres of air a gantry keeps above a road it crosses ·
  *  samples at each end of a gantry that are no bridge yet (fork and merge lie on the ground of the main road) · ceiling of a gallery */
 export const ALT_GRADE = 0.12, ALT_SEP = 30, ALT_END = 30, MINE_ROOF = 21, TUBE_ROOF = 21;
-/** A boulder drifting in a zero-G tube (2026-11-23, user decision: a few, every 150–200 m, slow). It swings about a fixed point of the
- *  tube's cross-section: `lat` / `h` = that point (metres beside / above the axis at sample `idx` of the main path), `ax` / `ah` =
- *  how far it swings, `wx` / `wh` = angular speeds (rad/s), `px` / `ph` = phases. `y0` = height of the axis there. Where it is: `zgRockAt`. */
+/** `idx` is a generation seed, NOT a collision bucket. Each tube has its own
+ * circulating stream, in metres along the main path. */
 export const ASTEROID_SHAPES = 6;
-export interface ZgRock { idx: number; lat: number; h: number; r: number; ax: number; ah: number; wx: number; wh: number; px: number; ph: number; y0: number; seed: number; shape: number }
+const ZG_BEND = 10;
+interface TubeFlow { begin: number; run: number; half: number; speed: number }
+export interface ZgRock {
+  idx: number; flow: TubeFlow; phase: number; lat: number; h: number; r: number;
+  ax: number; ah: number; wx: number; wh: number; px: number; ph: number; seed: number; shape: number;
+}
 /** Periodic eruption zone (methane geyser / lava vent). state: 0 idle, 0.5 warning, 1 erupting (set by Game). */
 export interface Hazard { idx: number; lat: number; r: number; x: number; y: number; z: number; period: number; phase: number; duty: number; state: number; }
 
@@ -1503,9 +1507,8 @@ export function frameAt(path: Path, idx: number, x: number, z: number): Frame {
   return { idx, lat, along, groundY: y + ramp - clampedLat * bank + crown, gap: s.gap, zeroG: s.zeroG, hw, wallL: s.wallL + (s2.wallL - s.wallL) * f, wallR: s.wallR + (s2.wallR - s.wallR) * f, s };
 }
 
-/** Boulders for the zero-G tubes of the main path: one every 150–200 m, none within 80 m of a tube's end. Each swings slowly about a
- *  point near the axis – where the pods fly – and never reaches the wall. Deterministic per track; its own hash, so the random
- *  sequence of the rest of the builder is untouched. */
+/** Seed at 150–200 m intervals. The rounded return bends stay at least 80 m
+ * from both portals. A shared speed per tube keeps the stream from bunching. */
 function buildZgRocks(def: TrackDef, main: Path): ZgRock[] {
   const S = main.samples, out: ZgRock[] = [], seed0 = [...def.id].reduce((a, c) => (Math.imul(a, 31) + c.charCodeAt(0)) | 0, 7);
   const rnd = (i: number, k: number) => { let h = Math.imul(i + seed0, 374761393) + Math.imul(k, 668265263) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
@@ -1514,31 +1517,74 @@ function buildZgRocks(def: TrackDef, main: Path): ZgRock[] {
     const on = i < S.length && S[i].zeroG && !S[i].gap;
     if (on && a < 0) a = i;
     if (!on && a >= 0) {
+      const begin = (a + 40) * DS + ZG_BEND;
+      const run = (i - 1 - 40) * DS - ZG_BEND - begin;
+      if (run <= 0) { a = -1; continue; }
+      const flow = { begin, run, half: run + Math.PI * ZG_BEND, speed: 10.8 + 2.2 * rnd(a, 12) };
+      let high = false;
       for (let k = a + 40 + Math.floor(rnd(a, 0) * 12); k <= i - 1 - 40; k += 75 + Math.floor(rnd(k, 1) * 26)) {
         const s = S[k], R = s.hw + 1.4, r = Math.min(R*0.201,3.72 + rnd(k, 2)*2.48);
         const ang = rnd(k, 3) * Math.PI * 2, d0 = Math.min(10.4,R*0.35)*Math.sqrt(rnd(k,4));
         const ax = 3.54 + rnd(k,5)*2.28, ah = 2.06 + rnd(k,6)*2.01;
         const room = Math.max(0, R - r - 2.3 - d0);
         const f = Math.min(1, room / Math.hypot(ax, ah)); // (a narrow tube: it swings less)
-        const crown = 0.2 + 0.08; // frameAt's road surface on the centre line
-        // (2026-11-25: never into the deck – the axis is only ZG_AXIS above the road; the lowest point of a boulder stays 1.2 m above it)
-        const h0 = Math.max(Math.sin(ang)*d0, -ZG_AXIS + r + 1.88 + ah*f);
-        out.push({ idx: k, lat: Math.cos(ang) * d0, h: h0, r, ax: ax * f, ah: ah * f, wx: 0.22 + rnd(k, 7) * 0.151, wh: 0.22 + rnd(k, 8) * 0.155, px: rnd(k, 9) * 6.283, ph: rnd(k, 10) * 6.283, y0: s.y + s.ramp + crown + ZG_AXIS, seed: Math.floor(rnd(k, 11) * 1000), shape: out.length % ASTEROID_SHAPES });
+        const launch = THREE.MathUtils.clamp(k * DS - begin, 0, run);
+        const floor = r + 1.72 - ZG_AXIS, sway = Math.min(ah * f, (6.35 - floor) * 0.5);
+        out.push({ idx: k, flow, phase: high ? flow.half + launch : run - launch,
+          lat: Math.cos(ang) * d0, h: THREE.MathUtils.clamp(Math.sin(ang) * d0, floor + sway, 6.35 - sway),
+          r, ax: ax * f, ah: sway, wx: 0.22 + rnd(k, 7) * 0.151, wh: 0.22 + rnd(k, 8) * 0.155,
+          px: rnd(k, 9) * 6.283, ph: rnd(k, 10) * 6.283, seed: Math.floor(rnd(k, 11) * 1000), shape: out.length % ASTEROID_SHAPES });
+        high = !high;
       }
       a = -1;
     }
   }
   return out;
 }
-/** Where a boulder of a zero-G tube is at `time`: world position, and its offset from the axis (metres beside / above it). */
-export function zgRockAt(td: TrackData, k: ZgRock, time: number) {
-  // Coupled, bounded harmonics. Use race time, not incremental mesh offsets:
-  // a rival predicting an arrival must see the same orbit as the collision test.
-  const s = td.main.samples[k.idx], a = k.wx*time+k.px, b = k.wh*time+k.ph;
-  const lat = k.lat + k.ax*(0.76*Math.sin(a) + 0.16*Math.cos(a+b) + 0.08*Math.sin(0.46*b-k.px));
-  const h = k.h + k.ah*(0.72*Math.sin(b) + 0.18*Math.sin(1.64*a-k.ph) + 0.1*Math.cos(a-b));
-  const along = Math.min(1.78,k.ax*0.42)*(0.72*Math.sin(0.8*b-k.px)+0.28*Math.cos(a));
-  return { x: s.x + s.rx * lat + s.tx * along, y: k.y0 + h, z: s.z + s.rz * lat + s.tz * along, lat, h, along };
+
+/** Analytic racetrack-shaped orbit in longitudinal/vertical space. The low
+ * pass travels towards the pilot and the high pass returns along the vault.
+ * Both position and velocity join continuously at the four tangencies. */
+export function zgOrbit(k: ZgRock, time: number) {
+  const { begin, run, half, speed } = k.flow;
+  const phase = (k.phase + speed * time) % (2 * half);
+  const u = phase < 0 ? phase + 2 * half : phase;
+  const high = u >= half, d = high ? u - half : u;
+  const theta = Math.max(0, d - run) / ZG_BEND;
+  const distance = theta ? run + ZG_BEND * Math.sin(theta) : d;
+  const cosine = theta ? Math.cos(theta) : 1;
+  const station = (begin + (high ? distance : run - distance)) / DS;
+  const lift = 0.5 + (high ? 0.5 : -0.5) * cosine;
+  return { station, lift, speed: (high ? speed : -speed) * cosine };
+}
+
+/** Rendering, contacts and predictions resolve exactly the same race-time
+ * pose. Interpolate the road frame so the stream follows bends and grades. */
+export function zgRockAt(td: TrackData, k: ZgRock, time: number, orbit = zgOrbit(k,time)) {
+  const { station, lift } = orbit, i = Math.floor(station), u = station - i;
+  const s = td.main.samples[i], next = td.main.samples[i+1];
+  const a = k.wx*time+k.px, b = k.wh*time+k.ph;
+  const sway = k.ax*(0.76*Math.sin(a) + 0.16*Math.cos(a+b) + 0.08*Math.sin(0.46*b-k.px));
+  const heave = k.ah*(0.72*Math.sin(b) + 0.18*Math.sin(1.64*a-k.ph) + 0.1*Math.cos(a-b));
+  const lat = (k.lat + sway) * (1 - 0.52*lift);
+  const h = THREE.MathUtils.lerp(k.h + heave, 20.45 + 0.22*heave, lift);
+  const x = THREE.MathUtils.lerp(s.x + s.rx * lat, next.x + next.rx * lat, u);
+  const z = THREE.MathUtils.lerp(s.z + s.rz * lat, next.z + next.rz * lat, u);
+  const y = THREE.MathUtils.lerp(s.y + s.ramp, next.y + next.ramp, u) + 0.28 + ZG_AXIS + h;
+  return { x, y, z, lat, h, along: (station - k.idx) * DS, station, idx: Math.round(station) };
+}
+
+/** Solve for the meeting point, not where the obstacle was when spotted.
+ * On straight passes relative speed gives the exact answer in one step. */
+export function zgIntercept(td: TrackData, k: ZgRock, time: number, idx: number, speed: number) {
+  const now = zgOrbit(k, time), ahead = now.station - idx;
+  if (ahead < -2 || ahead > 120) return null;
+  const approach = Math.max(32, speed);
+  const eta = Math.max(0, ahead * DS / (approach - now.speed));
+  const predicted = zgOrbit(k, time + eta);
+  const error = (predicted.station - idx) * DS - approach * eta;
+  const arrival = Math.max(0, eta + error / (approach - predicted.speed));
+  return zgRockAt(td, k, time + arrival);
 }
 
 /** Fast exact rendered road-surface elevation under any world point `(x, z)` (used for 5-point pod ground collision). */

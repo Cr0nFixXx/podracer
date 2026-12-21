@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { PilotDef, PodDef, StatKey } from './data';
-import { DS, TUNNEL_SHOULDER, ZG_AXIS, boulderState, tunnelCeiling, bridgeSwing, frameAt, gateDrop, nearestGlobal, nearestOnPath, roadSurfaceAt, rotorAngle, tunnelProfile, zgRockAt, type Obstacle, type Path, type Sample, type SetPiece, type TrackData } from './trackBuilder';
+import { DS, TUNNEL_SHOULDER, ZG_AXIS, boulderState, tunnelCeiling, bridgeSwing, frameAt, gateDrop, nearestGlobal, nearestOnPath, roadSurfaceAt, rotorAngle, tunnelProfile, zgIntercept, zgOrbit, zgRockAt, type Obstacle, type Path, type Sample, type SetPiece, type TrackData } from './trackBuilder';
 export { ZG_AXIS };
 import type { PodVisual } from './podModel';
 import { Chassis } from './softBody';
@@ -696,9 +696,14 @@ export function stepPod(p: PodState, td: TrackData, dt: number, time: number, gr
   if (td.setPieces.length) collideSetPieces(p, td, time, P.sturdy);
   // boulders drifting in a zero-G tube: a hit is a hit on an obstacle rock
   if (p.zeroG && p.path === 0) for (const k of td.zgRocks) {
-    if (Math.abs(k.idx - p.idx) > 14) continue;
-    const q = zgRockAt(td, k, time);
-    collideObstacle(p, { path: 0, idx: k.idx, lat: q.lat, r: k.r, kind: 0, x: q.x, y: q.y, z: q.z }, P.sturdy, true);
+    const orbit = zgOrbit(k, time);
+    if (Math.abs(orbit.station - p.idx) > 14) continue;
+    const q = zgRockAt(td, k, time, orbit);
+    if (Math.abs(p.pos.y - q.y) > k.r + 1.8) continue;
+    // Relative velocity includes the lateral swing and the curve of the tube.
+    const before = zgRockAt(td, k, time - 1/120);
+    collideObstacle(p, { path: 0, idx: q.idx, lat: q.lat, r: k.r, kind: 0, x: q.x, y: q.y, z: q.z },
+      P.sturdy, true, (q.x-before.x)*120, (q.z-before.z)*120);
   }
 
   // progress
@@ -863,7 +868,7 @@ export function stepPod(p: PodState, td: TrackData, dt: number, time: number, gr
 }
 
 /** `floating`: a boulder in a zero-G tube – `o.y` is its centre, the pod hits it only at its own height */
-function collideObstacle(p: PodState, o: Obstacle, sturdy: number, floating = false) {
+function collideObstacle(p: PodState, o: Obstacle, sturdy: number, floating = false, vx = 0, vz = 0) {
   const height = o.kind === 1 || o.kind === 4 ? 9 : o.r * 1.6;
   if (floating ? Math.abs(p.pos.y - o.y) > o.r + 1.8 : p.pos.y > o.y + height + 1.5) return;
   const C = podCollision(p.def).circles; const cy = Math.cos(p.yaw), sy = Math.sin(p.yaw); const rollW = Math.max(0.22, Math.abs(Math.cos((p.rollCtl ?? 0) * Math.PI / 2)));
@@ -872,7 +877,7 @@ function collideObstacle(p: PodState, o: Obstacle, sturdy: number, floating = fa
     const dx = wx - o.x, dz = wz - o.z; const d = Math.hypot(dx, dz); const R = o.r + c.r;
     if (d >= R || d < 1e-3) continue;
     const nx = dx / d, nz = dz / d;
-    const vn = p.vel.x * nx + p.vel.z * nz;
+    const vn = (p.vel.x - vx) * nx + (p.vel.z - vz) * nz;
     // Session 14: small rocks and cargo crates shatter when hit at speed – the pod ploughs through and pays with a little hull damage
     if (o.breakable && vn < -5 && Math.hypot(p.vel.x, p.vel.z) > 38) {
       if (p.invuln <= 0) { const dmg = (4 + o.r * 2.6) * sturdy * (p.isPlayer ? 1 : 0.6); applyDamage(p, c.side, dmg, hitZone(p, nx, nz), o.x + nx*o.r, o.z + nz*o.r); }
@@ -1171,8 +1176,9 @@ export function aiInputs(p: PodState, td: TrackData, pods: PodState[], time: num
   if (p.path === 0 && td.zgRocks.length && (p.zeroG || t.zeroG)) {
     const hPod = p.zeroG ? p.pos.y - (p.groundY + ZG_AXIS) : 0;
     for (const k of td.zgRocks) {
-      const ah = aheadOf(k.idx); if (ah < -2 || ah > 80) continue;
-      const q = zgRockAt(td, k, time + (Math.max(0, ah) * 2) / estSpd);
+      const q = zgIntercept(td, k, time, p.idx, estSpd);
+      if (!q) continue;
+      const ah = aheadOf(q.station); if (ah < -2 || ah > 88) continue;
       if (Math.abs(q.h - hPod * Math.max(0, 1 - ah / 40)) > k.r + 3.4) continue; // (far ahead the pod will be back on the axis)
       obs.push({ ahead: Math.max(1, ah), lat: q.lat, r: k.r + P.width + 2.6, weight: 1.1 });
     }
