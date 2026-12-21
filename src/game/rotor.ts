@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { PartBuilder } from './podKit';
 import type { EngineGeo, EngineSpec } from './podParts';
+import { bankLoad, thrustShift } from './driveLoad';
 
 export const SPINNER_LOOKS = ['Werk', 'Spirale', 'Warnring', 'Komet', 'Turbine', 'Eiskern'] as const;
 
@@ -129,6 +130,8 @@ export class FlapServos {
   private right = 0;
   private prevBoost = 0;
   private relief = 0;
+  private vl = 0;
+  private vr = 0;
 
   step(time: number, steering: number, brake: number, airbrake: number, throttle?: number, boost = 0) {
     const dt = THREE.MathUtils.clamp(time - this.last, 0, 0.1);
@@ -142,22 +145,26 @@ export class FlapServos {
       return dt;
     }
     const bst = THREE.MathUtils.clamp(boost, 0, 1);
-    if (this.prevBoost - bst > 0.08 && dt > 0) {
-      this.relief = Math.max(this.relief, Math.min(0.11, (this.prevBoost - bst) * 0.28));
+    // Accumulate the pressure actually vented. A fixed per-frame threshold
+    // missed a normal boost release entirely above 100 fps.
+    if (dt > 0) {
+      const vented = Math.max(0, this.prevBoost - bst);
+      this.relief = Math.min(0.116, this.relief * Math.exp(-dt * 6.5) + vented * 0.207);
     }
     this.prevBoost = bst;
-    this.relief *= Math.exp(-dt * 6.5);
     const thr = throttle ?? 0;
     const tgtL = THREE.MathUtils.clamp(flapTarget(-1, steering, brake, airbrake, thr, bst, time) + this.relief, 0, 1.06);
     const tgtR = THREE.MathUtils.clamp(flapTarget(1, steering, brake, airbrake, thr, bst, time) + this.relief, 0, 1.06);
-    const rateFor = (cur: number, tgt: number) => {
-      if (airbrake > 0.2 && tgt > cur) return 18;
-      if (bst > 0.25 && tgt < cur) return 20;
-      if (demand > 0.05) return 14;
-      return tgt > cur ? 13 : 8.5;
-    };
-    this.left += (tgtL - this.left) * (1 - Math.exp(-dt * rateFor(this.left, tgtL)));
-    this.right += (tgtR - this.right) * (1 - Math.exp(-dt * rateFor(this.right, tgtR)));
+    // Damped hydraulic cylinders carry velocity through reversals. Smaller
+    // substeps keep the end stops stable at low frame rates and in the hangar.
+    const count = Math.ceil(dt * 150), h = dt / Math.max(1, count);
+    const rate = airbrake > 0.2 ? 34 : demand > 0.05 ? 27 : 22 + 14 * bst;
+    for (let i=0; i<count; i++) {
+      this.vl += ((tgtL - this.left) * rate*rate - 1.55*rate*this.vl) * h;
+      this.vr += ((tgtR - this.right) * rate*rate - 1.55*rate*this.vr) * h;
+      this.left = THREE.MathUtils.clamp(this.left + this.vl*h, 0, 1.06);
+      this.right = THREE.MathUtils.clamp(this.right + this.vr*h, 0, 1.06);
+    }
     return dt;
   }
 
@@ -178,12 +185,31 @@ export function fitSpinner(eg: EngineGeo, spec: EngineSpec) {
     const g = mergeGeometries([blades, cap], false)!;
     const p = g.attributes.position, start = blades.attributes.position.count;
     const colors = new Float32Array(3 * p.count);
+    // Bake dirt at the blade roots, abraded tips and the intake shadow into
+    // the turning draw. Use actual radii, including nonstandard open fans.
+    let inner = Infinity, outer = 0;
+    for (let i = 0; i < start; i++) {
+      const r2 = p.getX(i) ** 2 + p.getY(i) ** 2;
+      inner = Math.min(inner, r2); outer = Math.max(outer, r2);
+    }
+    const depth = Math.max(0, eg.hard.mouth.z - eg.fanZ) / Math.max(eg.hard.mouth.ri, 0.1);
+    const shade = 1 / (1 + Math.min(1.1, depth) * 0.73);
     for (let i = 0; i < p.count; i++) {
-      if (i < start) { metal.toArray(colors, i*3); continue; }
+      if (i < start) {
+        const r2 = p.getX(i) ** 2 + p.getY(i) ** 2;
+        const reach = (r2 - inner) / Math.max(outer - inner, 0.0001);
+        const facing = Math.abs(g.attributes.normal.getZ(i));
+        const value = shade * (0.35 + 0.74 * reach + 0.18 * facing);
+        colors[i*3] = metal.r * value * (0.86 + reach * 0.14);
+        colors[i*3+1] = metal.g * value;
+        colors[i*3+2] = metal.b * value * (1.22 - reach * 0.17);
+        continue;
+      }
       const t = (p.getZ(i) - min.z) / Math.max(0.001, max.z - min.z);
       const a = Math.atan2(p.getY(i), p.getX(i)) - t*2.93;
       const col = Math.cos(a) > 0.75 ? bright : Math.cos(a) > 0.35 ? ink : t > 0.36 && t < 0.92 ? enamel : hub;
-      col.toArray(colors, i*3);
+      const shadow = (0.43 + 0.57 * THREE.MathUtils.smoothstep(t, 0, 0.41));
+      colors[i*3] = col.r * shadow; colors[i*3+1] = col.g * shadow; colors[i*3+2] = col.b * shadow;
     }
     g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     g.userData.capStart = start; g.computeBoundingSphere(); blades.dispose();
@@ -195,6 +221,7 @@ export function fitSpinner(eg: EngineGeo, spec: EngineSpec) {
 }
 
 export interface SteerPose {
+  liftL: number; liftR: number; shift: number;
   rollL: number; rollR: number;
   yawL: number; yawR: number;
   pitchL: number; pitchR: number;
@@ -204,17 +231,34 @@ export interface SteerPose {
   cableSag: number; cableWhip: number;
 }
 
+/** Small visual motion on top of the physical suspension, never a new floor. */
+class HoverRig {
+  constructor(private phase: number) {}
+
+  lift(t: number, side: number, height: number, turn: number, throttle: number, boost: number, scale: number) {
+    const common = 0.029 * Math.sin(2.41 * t + this.phase);
+    const wobble = 0.018 * Math.sin(3.32 * t + 1.42 * side + this.phase) + 0.009 * Math.cos(6.71 * t - side);
+    const ride = (common + wobble) * (1 - 0.48 * throttle - 0.30 * boost);
+    const outside = side * turn;
+    const lift = (ride + Math.max(0.12 * outside, 0.034 * outside)) * scale;
+    return THREE.MathUtils.clamp(lift, Math.min(0, -1.1 - height), Math.max(0, 1.95 - height));
+  }
+}
+
 /**
  * Pure visual-only steering articulation (never alters physics or controls).
  * Coordinate convention: +Z forward, +Y up, -X screen-right (inside of steer > 0), +X screen-left.
  */
 export class SteerRig {
+  private readonly hover: HoverRig;
+  constructor(phase = 0) { this.hover = new HoverRig(phase); }
   private last = -1;
   private steerS = 0;
   private steerV = 0;
   private prevYL = 0;
   private prevYR = 0;
   readonly pose: SteerPose = {
+    liftL: 0, liftR: 0, shift: 0,
     rollL: 0, rollR: 0, yawL: 0, yawR: 0, pitchL: 0, pitchR: 0,
     dzL: 0, dzR: 0, gimbalX: 0, gimbalY: 0, ckYaw: 0, ckRollAdd: 0,
     cableSag: 0.14, cableWhip: 0,
@@ -233,20 +277,22 @@ export class SteerRig {
     slideK = 0,
     scale = 1
   ): SteerPose {
-    const dt = this.last < 0 ? 0 : THREE.MathUtils.clamp(time - this.last, 0, 0.08);
+    const reset = this.last < 0 || time < this.last;
+    const dt = reset ? 0 : THREE.MathUtils.clamp(time - this.last, 0, 0.08);
     this.last = time;
     const st = THREE.MathUtils.clamp(steer, -1, 1);
     const thr = THREE.MathUtils.clamp(throttle, 0, 1);
     const bst = THREE.MathUtils.clamp(boost, 0, 1);
     const br = THREE.MathUtils.clamp(Math.max(airbrake, brake * 0.78), 0, 1);
     const sk = THREE.MathUtils.clamp(slideK, 0, 1);
+    if (reset) { this.steerS = st; this.steerV = 0; }
     if (dt > 0) {
-      // Snappy under-damped spring gives crisp corner bite and subtle counter-inertia settle.
-      const w = 13.5, z = 0.72;
-      this.steerV += ((st - this.steerS) * w * w - 2 * z * w * this.steerV) * dt;
-      this.steerS = THREE.MathUtils.clamp(this.steerS + this.steerV * dt, -1.25, 1.25);
-    } else if (Math.abs(this.steerS) < 1e-6) {
-      this.steerS = st;
+      // Integrate in small steps: one 80 ms frame used to make the spring oscillate indefinitely.
+      const n = Math.ceil(dt * 120), h = dt / n, w = 16.5;
+      for (let i = 0; i < n; i++) {
+        this.steerV += ((st - this.steerS) * w * w - 1.48 * w * this.steerV) * h;
+        this.steerS += this.steerV * h;
+      }
     }
     const hvL = dt > 1e-4 ? THREE.MathUtils.clamp((yL - this.prevYL) / dt, -5, 5) : 0;
     const hvR = dt > 1e-4 ? THREE.MathUtils.clamp((yR - this.prevYR) / dt, -5, 5) : 0;
@@ -256,12 +302,16 @@ export class SteerRig {
     const s = this.steerS, rate = THREE.MathUtils.clamp(this.steerV, -6, 6);
     const inL = Math.max(0, s), inR = Math.max(0, -s);
     const p = this.pose;
+    p.shift = thrustShift(s, thr, bst, br, rollCtl);
+    p.liftL = this.hover.lift(time, -1, yL, s, thr, bst, knife);
+    p.liftR = this.hover.lift(time, 1, yR, s, thr, bst, knife);
     // Differential bank into the turn (inside engine leans sharper; +rollZ dips -X / lifts +X).
     p.rollL = THREE.MathUtils.clamp((s * (0.16 + 0.085 * inL + 0.065 * sk) + rate * 0.013) * knife, -0.34, 0.34);
     p.rollR = THREE.MathUtils.clamp((s * (0.16 + 0.085 * inR + 0.065 * sk) + rate * 0.013) * knife, -0.34, 0.34);
-    // Subtle differential yaw toe-in (-rotY turns +Z nose toward -X right).
-    p.yawL = THREE.MathUtils.clamp(-(s * (0.072 + 0.026 * inL + 0.02 * sk) + rate * 0.007) * knife, -0.13, 0.13);
-    p.yawR = THREE.MathUtils.clamp(-(s * (0.072 + 0.026 * inR + 0.02 * sk) + rate * 0.007) * knife, -0.13, 0.13);
+    // The inner nacelle takes the tighter radius without losing the original angular limit.
+    const yaw = s * (0.073 + 0.012 * sk) + rate * 0.006;
+    p.yawL = THREE.MathUtils.clamp(-(yaw + 0.049 * inL * inL) * knife, -0.13, 0.13);
+    p.yawR = THREE.MathUtils.clamp(-(yaw - 0.049 * inR * inR) * knife, -0.13, 0.13);
     // Fore-aft differential thrust stagger: outer turbine surges ahead, inner drags back.
     const stagger = THREE.MathUtils.clamp(
       (s * (0.28 + 0.16 * sk + 0.14 * br) + rate * 0.02) * (1 - 0.32 * bst) * scale,
@@ -275,7 +325,7 @@ export class SteerRig {
     p.pitchR = THREE.MathUtils.clamp((baseP - hvR * 0.0055 + inR * 0.022 - inL * 0.014) * knife, -0.065, 0.065);
     // Nozzle thrust-vectoring gimbal kicks exhaust opposite to the turn direction (+X for right turn).
     p.gimbalX = THREE.MathUtils.clamp((s * (0.82 + 0.32 * bst) + rate * 0.06) * scale, -1.15, 1.15);
-    p.gimbalY = THREE.MathUtils.clamp(-baseP * 4.2 * scale, -0.35, 0.35);
+    p.gimbalY = THREE.MathUtils.clamp(baseP * 4.2 * scale, -0.35, 0.35);
     // Exterior-only cockpit pendulum yaw & extra roll lean (zeroed in cockpit camera).
     p.ckYaw = THREE.MathUtils.clamp(-(s * (0.09 + 0.06 * sk) + rate * 0.011) * knife, -0.18, 0.18);
     p.ckRollAdd = THREE.MathUtils.clamp((s * (0.08 + 0.055 * sk) + rate * 0.009) * knife, -0.16, 0.16);
@@ -283,6 +333,60 @@ export class SteerRig {
     p.cableSag = THREE.MathUtils.clamp(0.16 * (1 - thr * 0.72 - bst * 0.34) + 0.10 * br, -0.05, 0.24);
     p.cableWhip = THREE.MathUtils.clamp((s * (0.14 + 0.11 * sk) + rate * 0.022) * scale, -0.28, 0.28);
     return p;
+  }
+}
+
+const cycle = 2 * Math.PI;
+
+class Outlet {
+  readonly phase = new THREE.Vector2();
+  load = 1; open = 0.82; pinch = 0; heat = 0; length = 0.24;
+  throttle = 0; boost = 0;
+  stroke = 0;
+
+  step(dt: number, time: number, throttle: number, boost: number, thermal: number, load: number) {
+    this.load = load;
+    this.throttle = throttle * load; this.boost = boost * load;
+    this.open = THREE.MathUtils.clamp(nozzleAperture(this.throttle, this.boost) + this.boost * 0.016 * Math.sin(time * 47), -0.86, 0.86);
+    this.pinch = 1 - nozzleExitRatio(this.open);
+    this.heat = nozzleHeat(this.throttle, this.boost, thermal);
+    this.length = 0.24 + this.throttle * 0.68 + this.boost * 0.64;
+    const pressure = THREE.MathUtils.clamp(0.1 + 0.45*this.throttle + 0.39*this.boost + Math.sin(time*9)*0.027, 0, 1);
+    this.stroke += (pressure - this.stroke) * -Math.expm1(-dt * (pressure > this.stroke ? 10 : 5));
+    // One gas harmonic has frequency 1.45x, so its common period is 20 turns.
+    this.phase.x = (this.phase.x + dt * (14 + 20 * this.pinch)) % (20 * cycle);
+    this.phase.y = (this.phase.y + dt * (8 + 14 * this.pinch)) % cycle;
+  }
+}
+
+/** One clock per racer, not per draw or camera. Angular velocities are
+ * integrated so changing thrust never replays all preceding race seconds. */
+export class DriveRig {
+  readonly left = new Outlet();
+  readonly right = new Outlet();
+  readonly field = new THREE.Vector4(0, 0, 0, 0);
+  readonly aim = new THREE.Vector3(0, 0, -1);
+  readonly rotation = new THREE.Euler();
+  shift = 0;
+
+  bank(side: number) { return side < 0 ? this.left : this.right; }
+
+  step(dt: number, t: number, throttle: number, boost: number, heat: number, pose: SteerPose) {
+    this.shift = pose.shift;
+    this.left.step(dt, t, throttle, boost, heat, bankLoad(-1, pose.shift));
+    this.right.step(dt, t, throttle, boost, heat, bankLoad(1, pose.shift));
+    this.rotation.set(pose.gimbalY * 0.24, -pose.gimbalX * 0.20, 0);
+    this.aim.set(0, 0, -1).applyEuler(this.rotation);
+    if (dt <= 0) return;
+
+    const turn = Math.abs(pose.shift), steer = THREE.MathUtils.smoothstep(turn, 0.06, 0.48);
+    const forward = 1 - steer - Math.sign(pose.shift) * steer;
+    const backward = -1 + steer - Math.sign(pose.shift) * steer;
+    const f = this.field, speed = 0.68 + 0.88 * boost + 0.82 * turn;
+    f.x = (1 + f.x + dt * forward * speed) % 1;
+    f.y = (1 + f.y + dt * backward * (speed + 0.13)) % 1;
+    f.z = (1 + f.z + dt * forward * (speed + 0.26)) % 1;
+    f.w = (f.w + dt * (1 + 0.85 * boost + 0.45 * turn)) % (10 * cycle);
   }
 }
 

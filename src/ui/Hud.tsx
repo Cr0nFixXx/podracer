@@ -2,11 +2,14 @@
 // the view's rectangle (`ui.md` → HUD). New fields: `HudState` + `Game.hud()` + here.
 import { fmt, type HudState } from '../game/Game';
 import type { ViewRect } from '../game/session';
+import { BOOST_RECOVERY } from '../game/failure';
 
 interface Props { h: HudState; rect: ViewRect; showFps: boolean; mapRef: (c: HTMLCanvasElement | null) => void }
 
 export function Hud({ h, rect, showFps, mapRef }: Props) {
   const hs = Math.max(0.45, Math.min(1.6, Math.min(rect.w / 1280, rect.h / 720)));
+  const weaker = Math.min(h.hpL, h.hpR);
+  const repair = Math.min(1, weaker / BOOST_RECOVERY);
   return (
     <div className="absolute overflow-hidden pointer-events-none" data-hud-view={h.who || 'solo'} style={{ left: rect.x, top: rect.y, width: rect.w, height: rect.h }}>
     <div className="absolute left-0 top-0 text-white" style={{ fontFamily: 'Orbitron, sans-serif', width: rect.w / hs, height: rect.h / hs, transform: `scale(${hs})`, transformOrigin: 'top left' }}>
@@ -88,13 +91,25 @@ export function Hud({ h, rect, showFps, mapRef }: Props) {
           <path d="M34 96 a 86 86 0 1 1 172 0" fill="none" stroke="url(#arc)" strokeWidth="14" strokeLinecap="round"
             strokeDasharray={`${Math.min(1, h.speed / 900) * 220} 400`} />
           {h.boosting && <path d="M34 96 a 86 86 0 1 1 172 0" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" opacity="0.8" strokeDasharray="220 400" />}
-          <circle cx="196" cy="30" r="10" fill={h.overheat ? '#ff4040' : h.boosting ? '#39e07a' : '#14661f'} stroke="#9affb0" strokeWidth="2" />
+          <circle cx="196" cy="30" r="10" fill={h.boostFault || h.overheat ? '#ff4040' : h.boosting ? '#39e07a' : '#14661f'} stroke="#9affb0" strokeWidth="2" />
         </svg>
         <div className="absolute left-[92px] top-[78px] w-[84px] text-center rounded-full border-2 border-sky-300/80 bg-sky-950/60 py-0.5">
           <span className="text-3xl font-black italic text-cyan-300 tabular-nums">{h.speed}</span>
         </div>
-        {/* boost heat: fills while boosting, hatched zone = danger, MAX = overheat; after overheating boost is locked until the READY mark */}
-        <div className="absolute left-3 right-3 bottom-0">
+        {/* When pressure is locked out, show the limiting motor rather than the unrelated heat percentage. */}
+        {h.boostFault ? <div data-boost-fault className="absolute left-3 right-3 bottom-0 text-[10px] font-bold tracking-widest text-amber-200">
+          <div className="flex justify-between whitespace-nowrap mb-0.5">
+            <span>BOOST DEFEKT</span><span className="tabular-nums">{Math.floor(weaker)} / {BOOST_RECOVERY}%</span>
+          </div>
+          <div role="progressbar" aria-label="Boost-Reparatur" aria-valuemin={0} aria-valuemax={BOOST_RECOVERY}
+            aria-valuenow={Math.min(BOOST_RECOVERY, Math.floor(weaker))} className="h-3 p-px border border-amber-300/70 bg-black/60">
+            <div className="h-full bg-linear-to-r from-orange-600 to-amber-300" style={{ width: `${100 * repair}%` }} />
+          </div>
+          <div className="flex justify-between text-[8px] tracking-[0.16em]">
+            <span>{h.repairing ? 'REPARATUR LÄUFT' : `REPARIEREN BIS ${BOOST_RECOVERY}%`}</span>
+            <span>{h.hpL < BOOST_RECOVERY && h.hpR < BOOST_RECOVERY ? 'BEIDE' : h.hpL < h.hpR ? 'LINKS' : 'RECHTS'}</span>
+          </div>
+        </div> : <div className="absolute left-3 right-3 bottom-0">
           <div className="flex justify-between whitespace-nowrap text-[9px] tracking-[0.25em] mb-0.5">
             <span className={h.overheat ? 'text-red-400 animate-pulse' : h.boosting ? 'text-cyan-200' : 'text-white/70'}>{h.overheat ? 'ÜBERHITZT' : h.overdrive > 0 && h.heat >= 0.99 ? `ÜBERZOGEN · NOCH ${(3 - h.overdrive * 3).toFixed(1)} s` : h.boosting ? 'BOOST' : 'BOOST-HITZE'}</span>
             <span className="text-white/70 tabular-nums">{Math.round(Math.min(1, h.heat) * 100)}%</span>
@@ -110,10 +125,10 @@ export function Hud({ h, rect, showFps, mapRef }: Props) {
             {/* 2026-11-22: climate and weather change how fast the engines heat up – shown when it is off by 3 % or more.
                 2026-11-23: it stands HERE, under the bar. In the line above it did not fit (label + this + percentage are wider than
                 the 230 px of the gauge): "BOOST-HITZE" and "−21 %" broke into two lines each. While overheated BEREIT owns this row. */}
-            {!h.overheat && Math.abs(h.heatEnv - 1) >= 0.03 && <span className={`absolute left-0 whitespace-nowrap ${h.heatEnv < 1 ? 'text-cyan-300' : 'text-orange-300'}`} title="Klima und Wetter">{h.heatEnv < 1 ? 'KÜHLE LUFT' : 'HEISSE LUFT'} {h.heatEnv < 1 ? '−' : '+'}{Math.round(Math.abs(h.heatEnv - 1) * 100)} %</span>}
+            {!h.boostFault && !h.overheat && Math.abs(h.heatEnv - 1) >= 0.03 && <span className={`absolute left-0 whitespace-nowrap ${h.heatEnv < 1 ? 'text-cyan-300' : 'text-orange-300'}`} title="Klima und Wetter">{h.heatEnv < 1 ? 'KÜHLE LUFT' : 'HEISSE LUFT'} {h.heatEnv < 1 ? '−' : '+'}{Math.round(Math.abs(h.heatEnv - 1) * 100)} %</span>}
             <span className="absolute right-0 text-red-300">MAX</span>
           </div>
-        </div>
+        </div>}
 
       </div>
 

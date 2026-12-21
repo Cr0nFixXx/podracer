@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import type { PilotDef, PodDef, StatKey } from './data';
-import { DS, TUNNEL_SHOULDER, ZG_AXIS, boulderState, tunnelCeiling, bridgeSwing, frameAt, gateDrop, nearestGlobal, nearestOnPath, roadSurfaceAt, rotorAngle, tunnelProfile, zgRockAt, type Obstacle, type Path, type Sample, type SetPiece, type TrackData } from './trackBuilder';
+import { DS, TUNNEL_SHOULDER, ZG_AXIS, boulderState, tunnelCeiling, bridgeSwing, frameAt, gateDrop, nearestGlobal, nearestOnPath, roadSurfaceAt, rotorAngle, tunnelProfile, zgIntercept, zgOrbit, zgRockAt, type Obstacle, type Path, type Sample, type SetPiece, type TrackData } from './trackBuilder';
 export { ZG_AXIS };
 import type { PodVisual } from './podModel';
 import { Chassis } from './softBody';
+import { boostFault } from './failure';
 import { COCKPIT_SWAY, podCollision, podEnvelope, type PodEnvelope } from './podDesigns';
 import { STAMP_EVERY, TRENCH_GRIP, TRENCH_VMAX } from './snowField';
 import { surfaceOf } from './surfaces';
@@ -28,6 +29,7 @@ export interface PodState {
   /** the pod was over a gap of the road in the step before (2026-12-12: the far edge of a wide gap is a cliff – `CLIFF_HIT`) */ overGap?: boolean;
   input: Inputs;
   boostSpool?: number;
+  boostFault?: boolean;
   hpL: number; hpR: number; heat: number; boosting: boolean; overheat: boolean; repairing: boolean; airbraking: boolean;
   lap: number; passedMid: boolean; rel: number; prog: number; finished: boolean; finishTime: number; lapStart: number; lapTimes: number[];
   dead: number; invuln: number; lastSafePath: number; lastSafeIdx: number; wrongWay: number;
@@ -66,7 +68,7 @@ export function spoolBoost(previous: number, open: boolean, dt: number) {
   return target + (previous - target) * Math.exp(-dt * (open ? 7.6 : 5.6));
 }
 export function updateBoostPressure(p: PodState, dt: number, frozen: boolean) {
-  const cut = frozen || p.repairing || p.overheat || p.dead > 0;
+  const cut = frozen || p.repairing || p.overheat || p.dead > 0 || p.boostFault;
   p.boostSpool = cut ? 0 : spoolBoost(p.boostSpool ?? 0, p.boosting, dt);
 }
 export function boostThrust(p: Pick<PodState, 'boostSpool' | 'boosting'>) {
@@ -210,6 +212,9 @@ export function applyDamage(p: PodState, side: number | 'both', amount: number, 
   let aR = side === 'both' || side > 0 ? amount : side < 0 ? 0 : amount * 0.5;
   if (m && DAMAGE_RULES.armor) { const mask = p.parts ?? 0; aL *= zoneFactor(m, mask, -1, zone); aR *= zoneFactor(m, mask, 1, zone); }
   p.hpL -= aL; p.hpR -= aR;
+  if (!p.remote && boostFault(!!p.boostFault, p.hpL, p.hpR)) {
+    p.boostFault = true; p.boosting = false; p.boostSpool = 0;
+  }
   if (amount > 0.1 && zone !== 'heat' && m && !p.remote) {
     const frame = p.structure ??= new Chassis(p.def);
     const point = wx !== undefined && wz !== undefined ? worldToBody(p, frame.bodyZ, new THREE.Vector3(wx, p.pos.y, wz)) : undefined;
@@ -381,7 +386,8 @@ export function stepPod(p: PodState, td: TrackData, dt: number, time: number, gr
   p.repairing = inp.repair && !frozen;
 
   // heat / boost
-  const wantBoost = inp.boost && inp.throttle > 0.5 && vf > 35 && !p.overheat && !frozen && !p.repairing;
+  p.boostFault = boostFault(!!p.boostFault, p.hpL, p.hpR);
+  const wantBoost = inp.boost && inp.throttle > 0.5 && vf > 35 && !p.overheat && !p.boostFault && !frozen && !p.repairing;
   p.boosting = wantBoost;
   const hf = SF.heat * heatMul; // the ground under the pod × climate and weather
   if (p.boosting) p.heat += P.heatRate * hf * dt; else p.heat -= P.cool / hf * dt * (p.repairing ? 1.5 : 1);
@@ -690,9 +696,14 @@ export function stepPod(p: PodState, td: TrackData, dt: number, time: number, gr
   if (td.setPieces.length) collideSetPieces(p, td, time, P.sturdy);
   // boulders drifting in a zero-G tube: a hit is a hit on an obstacle rock
   if (p.zeroG && p.path === 0) for (const k of td.zgRocks) {
-    if (Math.abs(k.idx - p.idx) > 14) continue;
-    const q = zgRockAt(td, k, time);
-    collideObstacle(p, { path: 0, idx: k.idx, lat: q.lat, r: k.r, kind: 0, x: q.x, y: q.y, z: q.z }, P.sturdy, true);
+    const orbit = zgOrbit(k, time);
+    if (Math.abs(orbit.station - p.idx) > 14) continue;
+    const q = zgRockAt(td, k, time, orbit);
+    if (Math.abs(p.pos.y - q.y) > k.r + 1.8) continue;
+    // Relative velocity includes the lateral swing and the curve of the tube.
+    const before = zgRockAt(td, k, time - 1/120);
+    collideObstacle(p, { path: 0, idx: q.idx, lat: q.lat, r: k.r, kind: 0, x: q.x, y: q.y, z: q.z },
+      P.sturdy, true, (q.x-before.x)*120, (q.z-before.z)*120);
   }
 
   // progress
@@ -857,7 +868,7 @@ export function stepPod(p: PodState, td: TrackData, dt: number, time: number, gr
 }
 
 /** `floating`: a boulder in a zero-G tube – `o.y` is its centre, the pod hits it only at its own height */
-function collideObstacle(p: PodState, o: Obstacle, sturdy: number, floating = false) {
+function collideObstacle(p: PodState, o: Obstacle, sturdy: number, floating = false, vx = 0, vz = 0) {
   const height = o.kind === 1 || o.kind === 4 ? 9 : o.r * 1.6;
   if (floating ? Math.abs(p.pos.y - o.y) > o.r + 1.8 : p.pos.y > o.y + height + 1.5) return;
   const C = podCollision(p.def).circles; const cy = Math.cos(p.yaw), sy = Math.sin(p.yaw); const rollW = Math.max(0.22, Math.abs(Math.cos((p.rollCtl ?? 0) * Math.PI / 2)));
@@ -866,7 +877,7 @@ function collideObstacle(p: PodState, o: Obstacle, sturdy: number, floating = fa
     const dx = wx - o.x, dz = wz - o.z; const d = Math.hypot(dx, dz); const R = o.r + c.r;
     if (d >= R || d < 1e-3) continue;
     const nx = dx / d, nz = dz / d;
-    const vn = p.vel.x * nx + p.vel.z * nz;
+    const vn = (p.vel.x - vx) * nx + (p.vel.z - vz) * nz;
     // Session 14: small rocks and cargo crates shatter when hit at speed – the pod ploughs through and pays with a little hull damage
     if (o.breakable && vn < -5 && Math.hypot(p.vel.x, p.vel.z) > 38) {
       if (p.invuln <= 0) { const dmg = (4 + o.r * 2.6) * sturdy * (p.isPlayer ? 1 : 0.6); applyDamage(p, c.side, dmg, hitZone(p, nx, nz), o.x + nx*o.r, o.z + nz*o.r); }
@@ -1033,7 +1044,7 @@ export function respawn(p: PodState, td: TrackData) {
   p.upper = false; p.inRoof = false; p.ckX = 0; p.ckY = 0; p.ckZ = 0; p.ckVX = 0; p.ckVY = 0; p.ckVZ = 0;
   p.vel.set(s.tx * 35, 0, s.tz * 35);
   if (!keep) {
-    p.hpL = Math.max(p.hpL, 55); p.hpR = Math.max(p.hpR, 55); p.heat = 0; p.overheat = false; p.overT = 0;
+    p.hpL = Math.max(p.hpL, 55); p.hpR = Math.max(p.hpR, 55); p.heat = 0; p.overheat = false; p.overT = 0; p.boostFault = false;
     p.parts = 0; p.fx = undefined; p.structure = undefined; // every Bruchteil is back (ADR 0001: parts return only here)
   }
   p.dead = 0; p.invuln = 2.2; p.grounded = false; p.groundY = s.y; p.prevGroundY = s.y;
@@ -1165,8 +1176,9 @@ export function aiInputs(p: PodState, td: TrackData, pods: PodState[], time: num
   if (p.path === 0 && td.zgRocks.length && (p.zeroG || t.zeroG)) {
     const hPod = p.zeroG ? p.pos.y - (p.groundY + ZG_AXIS) : 0;
     for (const k of td.zgRocks) {
-      const ah = aheadOf(k.idx); if (ah < -2 || ah > 80) continue;
-      const q = zgRockAt(td, k, time + (Math.max(0, ah) * 2) / estSpd);
+      const q = zgIntercept(td, k, time, p.idx, estSpd);
+      if (!q) continue;
+      const ah = aheadOf(q.station); if (ah < -2 || ah > 88) continue;
       if (Math.abs(q.h - hPod * Math.max(0, 1 - ah / 40)) > k.r + 3.4) continue; // (far ahead the pod will be back on the axis)
       obs.push({ ahead: Math.max(1, ah), lat: q.lat, r: k.r + P.width + 2.6, weight: 1.1 });
     }

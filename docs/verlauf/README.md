@@ -7,6 +7,10 @@ Eine Datei je Aufgabe oder Sitzung, neueste zuerst. Jede Datei hält fest, was g
 
 | Datum | Datei | Inhalt |
 |---|---|---|
+| 2026-12-21 | [Grafik und Schaden](2026-12-21-grafik-und-schaden.md) | HDR-Umgebungen, Materialtiefe, Klappen, Rauch, Boost-Ausfall, Geröll, Röhren und Messwerte |
+| 2026-12-21 | [Codex 03](2026-12-21-codex-03-state.md) | Archiv des abgeschlossenen Arbeitsstands vor dem Grafikauftrag |
+| 2026-12-21 | [Kurvenschub und Ton](2026-12-21-kurvenschub-und-ton.md) | Lastwechsel, Triebwerksbewegung, Stereoanzeige, 327 Audiomessungen und Probefahrten auf Oovo IV |
+| 2026-12-21 | [Übernommener Arbeitsstand](2026-12-21-arena-dev-state.md) | Archiv des über PR #21 übernommenen Stands bis 6B |
 | 2026-12-20 | [2026-12-20-klappen-variation-und-ueberhang.md](2026-12-20-klappen-variation-und-ueberhang.md) | 14 Klappenformen, 2–6 Scoops/Bank, 7 Trims, 6 Hardware-Stile, Kühlschlitze, Messing-Finish und Anakin-Überhang bei 12 Racern |
 | 2026-12-20 | [2026-12-20-klappen-neubau.md](2026-12-20-klappen-neubau.md) | Alte vertikale Seitenklappen restlos entfernt; komplette radiale GEMINI-MK-IV-Scoop-Klappen, Mehrmaterial-Hardware und Doppel-Kolben für alle 25 Racer |
 | 2026-12-20 | [2026-12-20-klappen-animation-und-audio.md](2026-12-20-klappen-animation-und-audio.md) | Individuelle Brems-/Luftklappen & Teleskopkolben (25 Racer), konvergente Düsen, Lenk-/Binder-Animation und komplettes Audio-Upgrade |

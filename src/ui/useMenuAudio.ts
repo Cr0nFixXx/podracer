@@ -1,5 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { AudioKit, gain, ping } from '../game/audioKit';
+import { PODS } from '../game/data';
+import { driveVoice } from '../game/soundDesign';
 
 /** Short, crisp mechanical cockpit confirmations. No hover sounds and no implicit
  * engine playback. Release the context before a race opens its listeners. */
@@ -19,23 +21,28 @@ export function useMenuAudio(volume: number) {
           out = gain(ctx, ctx.destination);
           kit = new AudioKit(ctx);
         }
-        if (ctx.state === 'suspended') void ctx.resume();
+        if (ctx.state === 'suspended') void ctx.resume().catch(() => {});
         const t = ctx.currentTime;
-        if (t - last < 0.048 || ctx.state !== 'running' || !out || !kit) return;
+        if (t - last < 0.048 || !out || !kit) return;
         last = t;
         out.gain.value = level.current;
         const back = el.hasAttribute('data-pad-back');
-        const pod = el.hasAttribute('data-pod');
+        const id = el.getAttribute('data-pod') ?? el.getAttribute('data-audio-pod');
+        const pod = id && PODS.find(p => p.id === id);
         // Crisp tactile switch micro-click + warm harmonic confirmation.
         kit.burst(out, t, back ? 1850 : 3100, back ? 520 : 980, 0.028, 0.032, 0, 0.001, 1.4, 'white');
         if (back) {
           ping(ctx, out, t, 460, 210, 0.095, 0.044, 0, 0.002, kit.brass);
           ping(ctx, out, t + 0.012, 190, 96, 0.08, 0.028, 0, 0.003, 'sine');
         } else if (pod) {
-          // Deeper mechanical bay-lock servo click + bright harmonic chime when picking a racer.
-          ping(ctx, out, t, 148, 86, 0.12, 0.048, 0, 0.003, 'sine');
-          ping(ctx, out, t + 0.008, 340, 510, 0.135, 0.046, 0, 0.004, kit.bell);
-          ping(ctx, out, t + 0.036, 680, 680, 0.11, 0.022, 0, 0.004, 'sine');
+          // A short latch and two resonances of the selected drive, not an auto-start.
+          const v = driveVoice(pod), tone = 2.8 * (v.idle + v.range);
+          ping(ctx, out, t, v.idle * 3.4, 74, 0.13, 0.04 + v.pulse * 0.022, 0, 0.003);
+          ping(ctx, out, t + 0.008, tone * 0.8, tone * 1.19, 0.13, 0.044, -0.24, 0.004, v.field > 0.6 ? kit.bell : kit.brass);
+          ping(ctx, out, t + 0.04, tone * 1.59, tone * 1.55, 0.092 + v.spool, 0.02 + v.whistle * 0.01, 0.24);
+        } else if (el.hasAttribute('data-action')) {
+          ping(ctx, out, t, 260, 154, 0.145, 0.037, 0, 0.004, kit.grit);
+          ping(ctx, out, t + 0.014, 622, 932, 0.172, 0.033, -0.24, 0.009, kit.bell, 0.24);
         } else {
           ping(ctx, out, t, 690, 880, 0.085, 0.038, 0, 0.002, kit.bell);
           ping(ctx, out, t + 0.01, 240, 130, 0.072, 0.024, 0, 0.002, 'sine');

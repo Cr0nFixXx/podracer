@@ -68,8 +68,12 @@ export function bedHeight(s: Sample, x: number, z: number, lat: number) {
   // Cross-cut the wash with shorter wind shelves. Modulate the spacing in
   // world space so a broad straight doesn't become a regular washboard.
   const shelf = Math.sin(0.692*x + 0.826*z + 1.2*folded - 0.81*runnel);
-  const fluting = (shelf - 0.28*shelf*shelf)*(0.021 + 0.011*runnel);
-  const h = 0.129*wash - 0.033 + bars*(0.043 + 0.012*folded) - cut*cut*0.082 + fluting;
+  // Eroded ledges cross the racing line in interrupted patches.
+  // Reuse the folds above: no extra octave in the suspension hot path.
+  const split = shelf * bars;
+  const fluting = (shelf - 0.28*shelf*shelf)*(0.034 + 0.012*runnel);
+  const seam = Math.max(0, split - 0.13) * (0.045 + 0.014*folded);
+  const h = 0.132*wash - 0.031 + bars*(0.056 + 0.014*folded) - cut*cut*0.084 + fluting - seam;
   // Tracked surfaces have a 14 cm decal allowance. Roll off the deepest
   // channels before they can pull a corner of a strip under the nominal deck.
   const tracked = loose || s.surf === SURF.beach || s.surf === SURF.ash;
@@ -91,12 +95,13 @@ export function gritTile(n: number) {
     const x = rnd()*n, y = rnd()*n, a = rnd()*Math.PI;
     const co = Math.cos(a), si = Math.sin(a);
     const flake = k % 5 === 0;
-    const r = (0.0038+(flake ? 0.037 : 0.014)*rnd()**3)*n, ratio = (flake ? 1.66 : 1.06) + rnd()*1.65;
+    const r = (0.0041+(flake ? 0.045 : 0.016)*rnd()**3)*n, ratio = (flake ? 1.66 : 1.06) + rnd()*1.65;
     const shade = rnd(), lift = (0.43+0.57*rnd())*Math.min(1,r*68/n);
     for (let j=Math.ceil(y-r); j<=y+r; j++) for (let i=Math.ceil(x-r); i<=x+r; i++) {
       const u = ((i-x)*co+(j-y)*si)/r, v = ((j-y)*co-(i-x)*si)*ratio/r;
       const edge = flake ? Math.max(0.23-u*0.59+v*0.92,0.19+u*0.91-v*0.56) : 0;
-      const d = Math.max(u*u+v*v, Math.abs(u*0.73+v*0.93), edge);
+      const facet = Math.abs(v*0.56 - u*0.93) + (0.16 - shade*0.12);
+      const d = Math.max(u*u+v*v, Math.abs(u*0.73+v*0.93), edge, facet);
       const split = flake ? 1-0.43*ease(1-Math.abs((u-0.41*v+shade-0.5)*8)) : 1;
       const p = at(i,j), raised = lift*ease((1-d)*(flake ? 4.2 : 1.83))*(0.83+0.17*u)*split;
       if (raised > h[p]) { h[p]=raised; tone[p]=shade; }

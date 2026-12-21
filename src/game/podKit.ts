@@ -131,6 +131,26 @@ function scaleUV(g: THREE.BufferGeometry, su: number, sv: number) {
 
 export function cyl(rTop: number, rBot: number, h: number, seg: number, open = false, hSeg = 1) {
   const g = new THREE.CylinderGeometry(rTop, rBot, h, seg, hSeg, open);
+  if (!open && g.groups.length > 1) {
+    // Planar caps have affine UVs and one normal. Triangulate across the rim
+    // instead of repeating a centre vertex and two extra faces on every bolt.
+    const idx = g.index!.array;
+    let write = g.groups[0].count;
+    for (const cap of g.groups.slice(1)) {
+      const top = cap.materialIndex === 1;
+      const start = idx[cap.start + (top ? 0 : 1)];
+      const count = cap.count / 3;
+      cap.start = write;
+      let a = start, b = start + count - 1;
+      while (a + 1 < b) {
+        const c = (b - a) % 2 ? a + 1 : b - 1;
+        idx[write++] = a; idx[write++] = top ? c : b; idx[write++] = top ? b : c;
+        if (c === a + 1) a++; else b--;
+      }
+      cap.count = write - cap.start;
+    }
+    g.setIndex(new THREE.BufferAttribute(idx.slice(0, write), 1));
+  }
   return scaleUV(g, Math.PI * (rTop + rBot) / TILE, h / TILE);
 }
 export function sphere(r: number, ws: number, hs: number, phiS = 0, phiL = Math.PI * 2, thS = 0, thL = Math.PI) {

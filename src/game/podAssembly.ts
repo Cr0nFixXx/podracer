@@ -8,6 +8,7 @@ import { M4, PartBuilder, cyl, heatAlong, lathe, prof, rbox, tube, torus, type M
 import { engineExtent, engineGeo, type BreakPart, type EngineGeo } from './podParts';
 import { assembleBankFlaps } from './podFlaps';
 import { buildBinder3D } from './podBinder';
+import { pressureTargets, serviceCover } from './podMechanics';
 import { engineKit, NO_KIT, type KitSpec } from './podKitParts';
 import { cockpitGeo, type PilotRig, type CockpitDetail } from './podCockpits';
 import { podLayout, type Extras, type PodLayout } from './podLayouts';
@@ -57,7 +58,8 @@ export const stackPhase = (side: number, t: number) => 0.5 + 0.34*Math.sin(t*(2.
 
 /** Bind once in bank coordinates. The far model is rigid, so never sample its
  * hidden near banks. A positive trail offset goes aft along the nozzle axis. */
-export function bindExhaust(model: HeroAssembly | RivalAssembly, body: THREE.Object3D, engines: THREE.Object3D[], near?: THREE.Object3D) {
+export function bindExhaust(model: HeroAssembly | RivalAssembly, body: THREE.Object3D, engines: THREE.Object3D[], near?: THREE.Object3D, aim?: THREE.Vector3) {
+  const aft = new THREE.Vector3(0, 0, -1);
   const sockets = model.exhaustLocal.map((exit, i) => {
     const side = sideOf(exit.x), bank = model.banks.findIndex(b => b.side === side);
     const offset = exit.clone().sub(model.banks[bank].pivot);
@@ -68,9 +70,10 @@ export function bindExhaust(model: HeroAssembly | RivalAssembly, body: THREE.Obj
     const frame = articulated ? s.bank : body;
     point.copy(articulated ? s.offset : s.exit);
     if (articulated && s.upper) point.y -= STACK_TRAVEL * stackPhase(s.side, time);
-    point.z -= trail;
+    const direction = articulated && aim ? aim : aft;
+    point.addScaledVector(direction, trail);
     frame.localToWorld(point);
-    axis?.set(0, 0, -1).transformDirection(frame.matrixWorld);
+    axis?.copy(direction).transformDirection(frame.matrixWorld);
   };
 }
 
@@ -366,6 +369,13 @@ function engineBreakId(bpId: string, side: -1 | 1, wanted: ReadonlySet<string>, 
   return wanted.has(id) ? id : undefined;
 }
 
+// Use the current side's second fracture bit so multiplayer snapshots, cockpit
+// lamps and the hangar damage preview always shed the very same whole panel.
+function addShroud(bucket: Tagged, eg: EngineGeo, side: -1 | 1, seg: number, offset: THREE.Matrix4, model: DamageModel) {
+  const id = model.parts.find(p => p.step === 35 && (!p.side || p.side === side))!.id;
+  for (const [key, g] of serviceCover(eg, side, seg)) bucket.push(key, g.applyMatrix4(offset), id);
+}
+
 // ------------------------------------------------------------------ shared base
 interface Base {
   pilotRig: PilotRig;
@@ -447,7 +457,7 @@ function mergeBinders(list: THREE.BufferGeometry[]) {
   mg.computeBoundingSphere(); mg.boundingSphere!.radius += 1.4;
   return mg;
 }
-/** Both ends of an energy binder in body space, left-hand engine first (the player binder material lifts end A with uLift.x). */
+/** Both ends of an energy binder in body space, left-hand engine first. */
 function binderEnds(L: PodLayout, seg: number, link: { a: number; b: number; zOff?: number }) {
   let A = L.engines[link.a], B = L.engines[link.b]; if (A.x > B.x) { const t = A; A = B; B = t; }
   const ea = engineGeo(A.spec, seg), eb = engineGeo(B.spec, seg), z = link.zOff ?? 0;
@@ -548,6 +558,7 @@ export function assembleHero(def: PodDef, seg: number, head: PilotHead, kit: Kit
     if (flapBuild.rams) owned.push(flapBuild.rams);
     mounts.forEach(({ em, index }, slot) => {
       const { off, eg } = bankSlots[slot]; const emM = M4.t(off.x, off.y, off.z);
+      addShroud(T, eg, side, seg, emM, model);
       for (const [k, g] of eg.parts) { const gc = g.clone(); gc.applyMatrix4(emM); T.push(k, gc, k === 'glow' ? outOf.get(index) : undefined); } // (the lights of an engine that can flame out go with it)
       for (const bp of eg.breakParts) { // Bruchteile of the engine itself (slats, shroud, ring arcs …)
         const id = engineBreakId(bp.id, side, wanted, model);
@@ -598,6 +609,7 @@ export function assembleHero(def: PodDef, seg: number, head: PilotHead, kit: Kit
   layoutBreaks(L, wanted, br, arcAt);
   const assembly = { ...b, banks, cockpit, pilotStart, lamps, lampCount: ck.lampCount, viewScale, cables, cableAnchors, binders, breaks: br.map, owned };
   if (L.floatingStack) stackTargets(assembly);
+  for (const bank of banks) pressureTargets(bank.buckets);
   return assembly;
 }
 
@@ -615,10 +627,8 @@ export interface RivalAssembly extends Base {
   banks: RivalBank[];
   /** cockpit + all extras + cables (body space) */
   cockpit: Map<string, THREE.BufferGeometry>;
-  moveCables: (left: number, right: number, t?: number, dzL?: number, dzR?: number) => void;
-  binders: { geo: THREE.BufferGeometry; baseY: number }[];
-  /** x distance between the binder ends (for the binder tilt when the engines heave) */
-  spanX: number;
+  moveCables: (left: THREE.Matrix4, right: THREE.Matrix4, t: number) => void;
+  binders: { geo: THREE.BufferGeometry }[];
   /** far LOD (> 48 m): 3 draws */
   far: { hull: THREE.BufferGeometry; dark: THREE.BufferGeometry; glow: THREE.BufferGeometry };
   /** what every Bruchteil of the racer's Schadensmodell shows on the near model (key = Bruchteil id) */
@@ -661,6 +671,7 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
     sideMs.forEach(({ em, index }, slot) => {
       const { off, eg } = bankSlots[slot], ox = off.x, oy = off.y, oz = off.z;
       const emM = M4.t(ox, oy, oz);
+      addShroud(T, eg, side, seg, emM, model);
       for (const [k, g] of eg.parts) pushC(T, k, g, emM, k === 'glow' ? outOf.get(index) : undefined);
       for (const bp of eg.breakParts) {
         const id = engineBreakId(bp.id, side, wanted, model);
@@ -676,7 +687,10 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
         hinges.push({ first, end: T.count('hull'), x: f.hinge.x, y: f.hinge.y, z: f.hinge.z, phi: f.phi, gain: f.sign * f.gain });
       }
       for (const g of flapBuild.perEngineCowl[slot].values()) g.dispose();
-      const fo = eg.flameOuter.clone(); fo.applyMatrix4(M4.t(ox, oy, oz + eg.flameZ)); fls.push(fo);
+      // Keep an outlet-relative offset for vectoring each plume inside the shared bank draw.
+      const fo = eg.flameOuter.clone();
+      fo.setAttribute('aJet', fo.attributes.position.clone());
+      fo.applyMatrix4(M4.t(ox, oy, oz + eg.flameZ)); fls.push(fo);
       flameAt.set(index, { bank: banks.length, start: flameN, count: fo.index!.count }); flameN += fo.index!.count;
       pts.push(eg.petals.clone().translate(ox, oy, oz));
     });
@@ -718,7 +732,7 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
     const mid = rear.clone().lerp(anc, 0.5); mid.y -= 0.38;
     const hose = tube([anc, mid, rear, a], 0.055, 8, 5);
     const p = hose.attributes.position;
-    for (let i = 0; i < p.count; i++) cableRest.push(p.getY(i), p.getZ(i), (em.x < 0 ? -1 : 1) * cableWeight(p.getZ(i), anc.z, rear.z));
+    for (let i = 0; i < p.count; i++) cableRest.push(p.getX(i), p.getY(i), p.getZ(i), (em.x < 0 ? -1 : 1) * cableWeight(p.getZ(i), anc.z, rear.z));
     cabPB.add('dark', hose);
   }
   for (const [k, g] of cabPB.build()) { pushC(T, k, g); g.dispose(); }
@@ -726,33 +740,34 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
   const cockpit = mergeAll(T.lists, owned, `${def.id} rival cockpit`, bake);
   // A near rival shares a shader and a draw with the cockpit; update only the tail of this buffer.
   const pos = cockpit.get('dark')!.getAttribute('position') as THREE.BufferAttribute;
-  const first = pos.count - cableRest.length / 3;
-  const moveCables = (left: number, right: number, t = 0, dzL = 0, dzR = 0) => {
-    for (let j = 0; j < cableRest.length; j += 3) {
-      const w = cableRest[j + 2], aw = Math.abs(w), vi = first + j / 3;
-      const drop = L.floatingStack && j >= cableRest.length / 2 ? STACK_TRAVEL * stackPhase(Math.sign(w), t) : 0;
-      pos.setY(vi, cableRest[j] + aw * ((w < 0 ? left : right) - drop));
-      pos.setZ(vi, cableRest[j + 1] + aw * (w < 0 ? dzL : dzR));
+  const first = pos.count - cableRest.length / 4, mounted = new THREE.Vector3();
+  const moveCables = (left: THREE.Matrix4, right: THREE.Matrix4, t: number) => {
+    const dropL = L.floatingStack ? STACK_TRAVEL * stackPhase(-1, t) : 0;
+    const dropR = L.floatingStack ? STACK_TRAVEL * stackPhase(1, t) : 0;
+    for (let j = 0; j < cableRest.length; j += 4) {
+      const x = cableRest[j], y = cableRest[j+1], z = cableRest[j+2], w = cableRest[j+3], aw = Math.abs(w);
+      const drop = j >= cableRest.length / 2 ? (w < 0 ? dropL : dropR) : 0;
+      mounted.set(x, y - drop, z).applyMatrix4(w < 0 ? left : right);
+      pos.setXYZ(first + j / 4, x + (mounted.x - x) * aw, y + (mounted.y - y) * aw, z + (mounted.z - z) * aw);
     }
     pos.clearUpdateRanges(); pos.addUpdateRange(3 * first, (pos.count - first) * 3); pos.needsUpdate = true;
   };
 
-  const binders: { geo: THREE.BufferGeometry; baseY: number }[] = []; let spanX = 4.6;
+  const binders: RivalAssembly['binders'] = [];
   const arcAt = new Map<number, { binder: number; start: number; count: number; x: number; y: number; z: number }>();
   for (const group of binderGroups(L)) { // one mesh per engine pair
-    let baseY = 0, at = 0;
+    let at = 0;
     const bg = mergeBinders(group.map(link => {
       const e = binderEnds(L, seg, link);
-      const dyh = (e.by - e.ay) * 0.5; // diagonal binders: the two ends sit at different heights around the mesh origin
-      const pa = new THREE.Vector3(e.ax, -dyh, e.az);
-      const pb = new THREE.Vector3(e.bx, dyh, e.bz);
-      spanX = Math.max(1.5, Math.abs(pb.x - pa.x));
-      baseY = (e.A.y + e.ea.binder.y + e.B.y + e.eb.binder.y) * 0.5;
+      // Same rest space as the player. Rotate each socket about its actual pivot,
+      // not the entire arc about the pod origin (which shifted off-axis links).
+      const pa = new THREE.Vector3(e.ax, e.ay, e.az);
+      const pb = new THREE.Vector3(e.bx, e.by, e.bz);
       const geo = buildBinder3D(pa, pb, { seg, vertCol: linkCol }), n = geo.index!.count;
       arcAt.set(L.binders.indexOf(link), { binder: binders.length, start: at, count: n, x: (e.ax + e.bx) / 2, y: (e.ay + e.by) / 2, z: (e.az + e.bz) / 2 }); at += n;
       return geo;
     }));
-    owned.push(bg); binders.push({ geo: bg, baseY });
+    owned.push(bg); binders.push({ geo: bg });
   }
   layoutBreaks(L, wanted, br, arcAt);
   for (const s of br.map.values()) for (const e of s.engines) { const f = flameAt.get(e); if (f) s.flames.push(f); } // a dying engine's plume: its run in the bank's merged flames
@@ -765,7 +780,8 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
     const c = glow.attributes.color;
     for (let i=far0.glow.userData.linkStart; i<c.count; i++) c.setXYZ(i,linkCol.r*1.2,linkCol.g*1.2,linkCol.b*1.2);
   }
-  const assembly = { ...b, banks, cockpit, moveCables, binders, spanX, far: { hull, dark: far0.dark, glow }, breaks: br.map, owned };
+  const assembly = { ...b, banks, cockpit, moveCables, binders, far: { hull, dark: far0.dark, glow }, breaks: br.map, owned };
   if (L.floatingStack) stackTargets(assembly);
+  for (const bank of banks) pressureTargets(bank.buckets);
   return assembly;
 }

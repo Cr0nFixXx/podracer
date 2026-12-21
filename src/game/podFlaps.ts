@@ -680,10 +680,11 @@ function makeScoopShape(shape: ScoopShape, w: number, c: number, lite: boolean, 
   return s;
 }
 
-/** Smooth cylindrical wrap in flap-local space so every curved scoop hugs its engine barrel. */
+/** The hinge stays tangent; the rest of the leaf follows an arc, rather than
+ * a planar chord through the casing. Flat decks have a shallower pressed arch. */
 function camberDrop(lx: number, w: number, camberR: number): number {
-  if (camberR <= 0.05) return 0;
-  return Math.min(w * 0.14, (lx * lx) / (2 * camberR));
+  const radius = Math.max(w * 0.72, camberR);
+  return radius * (1 - Math.cos(lx / radius));
 }
 
 /** Shared local-space warp so scoop plate, trim strips, winglets, underside hardware and ram anchors stay 100% locked together. */
@@ -698,20 +699,60 @@ function warpCoords(
   skew: number
 ): [number, number, number] {
   const u = THREE.MathUtils.clamp(Math.abs(lz) / Math.max(0.15, c), 0, 1);
-  const taper = 1 - 0.26 * u;
-  const drop = camberDrop(lx, w, camberR) * (0.28 + 0.72 * THREE.MathUtils.smoothstep(u, 0, 0.26));
-  const curl = tipCurl * u * u;
-  const shiftX = skew * w * u * u;
-  return [lx + shiftX, ly * taper - drop + curl, lz];
+  const r = Math.max(w * 0.72, camberR);
+  const skin = ly * (1 - 0.22 * u) + tipCurl * u * u;
+  const x = lx + skew * w * u * u;
+  const a = x / r, wrap = 0.52 + 0.48 * THREE.MathUtils.smoothstep(u, 0, 0.19);
+  return [x + ((r + skin) * Math.sin(a) - x) * wrap,
+    skin - (r + skin) * (1 - Math.cos(a)) * wrap, lz];
+}
+
+// ExtrudeGeometry only triangulates the outline. Bisect long transverse edges
+// on both adjacent faces, including bevels and the true cut-through vent walls.
+function sliceLeaf(g: THREE.ExtrudeGeometry, span: number, m: FlapMeta) {
+  const input = g.attributes.position, points: number[] = [];
+  const arc = (v: THREE.Vector3) => v.x + m.skew * m.w * Math.min(1, Math.abs(v.z/m.chord))**2;
+  function cut(a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3) {
+    const x = arc(a), y = arc(b), z = arc(c);
+    const ab = Math.max(Math.abs(x-y),Math.abs(a.x-b.x));
+    const bc = Math.max(Math.abs(y-z),Math.abs(b.x-c.x));
+    const ca = Math.max(Math.abs(z-x),Math.abs(c.x-a.x));
+    const widest = Math.max(ab,bc,ca);
+    if (widest <= span) {
+      points.push(a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z);
+      return;
+    }
+    if (bc > ab && bc >= ca) [a,b,c] = [b,c,a];
+    else if (ca > ab && ca > bc) [a,b,c] = [c,a,b];
+    const m = a.clone().lerp(b,0.5);
+    cut(a,m,c); cut(m,b,c);
+  }
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3();
+  for (let i=0; i<input.count; i+=3) cut(a.fromBufferAttribute(input,i), b.fromBufferAttribute(input,i+1), c.fromBufferAttribute(input,i+2));
+  g.clearGroups(); g.deleteAttribute('uv'); g.deleteAttribute('normal');
+  g.setAttribute('position', new THREE.Float32BufferAttribute(points,3));
 }
 
 function warpGeo(g: THREE.BufferGeometry, m: FlapMeta, w = m.w, c = m.chord) {
   const pos = g.attributes.position as THREE.BufferAttribute;
+  if (!g.attributes.normal) g.computeVertexNormals();
+  const normal = g.attributes.normal;
   for (let i = 0; i < pos.count; i++) {
-    const [nx, ny, nz] = warpCoords(pos.getX(i), pos.getY(i), pos.getZ(i), w, c, m.camber, m.tipCurl, m.skew);
+    const x = pos.getX(i), y = pos.getY(i), z = pos.getZ(i);
+    const [nx, ny, nz] = warpCoords(x, y, z, w, c, m.camber, m.tipCurl, m.skew);
     pos.setXYZ(i, nx, ny, nz);
+    // Smooth only the two skins. Keep vents, edges and bevels crisp.
+    if (Math.abs(normal.getY(i)) > 0.999) {
+      const u = Math.min(1, Math.abs(z) / c), side = Math.sign(normal.getY(i));
+      const angle = (x + m.skew*w*u*u) / Math.max(w*0.72,m.camber) * (0.52 + 0.48*THREE.MathUtils.smoothstep(u,0,0.19));
+      const dz = Math.sign(z)*(0.22*y - 2*m.tipCurl*u) / c;
+      const scale = side / Math.sqrt(1+dz*dz);
+      normal.setXYZ(i, scale*Math.sin(angle), scale*Math.cos(angle), scale*dz);
+    } else {
+      const a = x / Math.max(w*0.72,m.camber), vx = normal.getX(i), vy = normal.getY(i);
+      normal.setXYZ(i, vx*Math.cos(a)+vy*Math.sin(a), vy*Math.cos(a)-vx*Math.sin(a), normal.getZ(i));
+    }
   }
-  g.computeVertexNormals();
 }
 
 /** Builds a single scoop's `hull` geometry in hinge-centered flap-local space (lx = tangent, ly = radial out, lz = dir * axial). */
@@ -739,6 +780,7 @@ function buildScoopHullLocal(m: FlapMeta, seg: number): { geo: THREE.BufferGeome
     ext.rotateX(-Math.PI / 2);
     ext.translate(0, bevel, 0);
   }
+  sliceLeaf(ext, w * (ultra ? 0.218 : hi ? 0.39 : 0.53), m);
   warpGeo(ext, m);
   projUV(ext);
 
@@ -751,7 +793,7 @@ function buildScoopHullLocal(m: FlapMeta, seg: number): { geo: THREE.BufferGeome
 
   const segZ = (Math.abs(m.tipCurl) > 0.01 || Math.abs(m.skew) > 0.01) && hi ? (ultra ? 4 : 2) : 1;
   const addBox = (bx: number, by: number, bz: number, bw: number, bh: number, bd: number, mode: [number, number, number], sz = segZ) => {
-    const g = new THREE.BoxGeometry(bw, bh, bd, 1, 1, sz);
+    const g = new THREE.BoxGeometry(bw, bh, bd, Math.ceil(bw/w*(ultra ? 6 : 3)), 1, sz);
     g.translate(bx, by, bz);
     warpGeo(g, m);
     pb.add('hull', g, undefined, mode);
@@ -784,7 +826,7 @@ function buildScoopHullLocal(m: FlapMeta, seg: number): { geo: THREE.BufferGeome
       if (hi && perf === 0) addBox(0, ty, dir * (c * 0.54), w * 0.78, 0.012, c * 0.09, trimMode, 1);
     } else if (trim === 'chevron') {
       for (const sx of [-1, 1]) {
-        const g = new THREE.BoxGeometry(w * 0.42, 0.012, c * 0.09);
+        const g = new THREE.BoxGeometry(w * 0.42, 0.012, c * 0.09, ultra ? 3 : 2);
         g.rotateY(sx * dir * 0.42);
         g.translate(sx * w * 0.16, ty, dir * c * (perf > 0 ? 0.80 : 0.58));
         warpGeo(g, m);
@@ -852,7 +894,7 @@ function resolveMount(
     hwStyle: cfg.hwStyle,
     rams: mount.rams ?? cfg.rams,
     accent: !!mount.accent,
-    camber,
+    camber: camber > 0 ? camber : mount.w * 1.64,
     tipCurl: mount.tipCurl ?? 0,
     skew: bankSide * (mount.skew ?? 0),
     perforate: mount.perforate ?? ((mount.shape ?? cfg.shape) === 'louvre' ? 3 : 0),
@@ -1148,7 +1190,7 @@ export function assembleBankFlaps(
       const hwSegZ = (Math.abs(meta.tipCurl) > 0.01 || Math.abs(meta.skew) > 0.01) && ultra ? 3 : 1;
 
       const pushHwBox = (lx: number, ly: number, lz: number, bw: number, bh: number, bd: number, kind: HwKind, sz = 1, rx = 0, ry = 0) => {
-        const g = new THREE.BoxGeometry(bw, bh, bd, 1, 1, sz);
+        const g = new THREE.BoxGeometry(bw, bh, bd, Math.ceil(bw/w*(ultra ? 6 : 3)), 1, sz);
         if (rx) g.rotateX(rx);
         if (ry) g.rotateY(ry);
         g.translate(lx, ly, lz);

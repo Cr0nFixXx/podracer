@@ -1,10 +1,11 @@
 import { makeRaceMix, type WorldAudioState } from '../../src/game/audio';
 import { PODS } from '../../src/game/data';
 import { IDLE } from '../../src/game/driveAudio';
+import { driveVoice } from '../../src/game/soundDesign';
 
 /** Exercise the production graph without speakers, game startup or autoplay permission. */
 export async function soundProbe(rate = 24000) {
-  const stats: Record<string, { left: number; right: number; peak: number; crossings: number }> = {};
+  const stats: Record<string, { left: number; right: number; peak: number; crossings: number; onset: number }> = {};
   const check = (ok: boolean, message: string) => { if (!ok) throw new Error('sound: ' + message); };
   const site: WorldAudioState = { themeId: 'lava', geyser: 1, rotor: 1, rotorHz: 4, crawler: 1, herd: 0, bird: 0 };
   async function render(id: string, play: (m: ReturnType<typeof makeRaceMix>) => void,
@@ -12,15 +13,16 @@ export async function soundProbe(rate = 24000) {
     const ctx = new OfflineAudioContext(2, rate, rate);
     play(makeRaceMix(ctx, volume, PODS.find(p => p.id === pod)!, seat));
     const buffer = await ctx.startRendering(), l = buffer.getChannelData(0), r = buffer.getChannelData(1);
-    let left = 0, right = 0, peak = 0, crossings = 0;
+    let left = 0, right = 0, peak = 0, crossings = 0, onset = -1;
     for (let i = start; i < l.length; i++) {
       left += l[i] * l[i]; right += r[i] * r[i];
       if (i && l[i - 1] < 0 && l[i] >= 0) crossings++;
       peak = Math.max(peak, Math.abs(l[i]), Math.abs(r[i]));
+      if (onset < 0 && peak > 1e-5) onset = i / rate;
     }
     check(Number.isFinite(peak) && peak < (seat ? 0.5 : 0.93), `${id}: invalid peak ${peak}`);
     const n = l.length - start;
-    stats[id] = { left: Math.sqrt(left / n), right: Math.sqrt(right / n), peak, crossings };
+    stats[id] = { left: Math.sqrt(left / n), right: Math.sqrt(right / n), peak, crossings, onset };
     return stats[id];
   }
   for (const p of PODS) {
@@ -32,6 +34,36 @@ export async function soundProbe(rate = 24000) {
     const s = await render(`pass${side}`, m => m.cues.pass(1, side * 0.83));
     check(side < 0 ? s.left > 2 * s.right : s.right > 2 * s.left, 'pass-by on wrong side');
   }
+  for (const id of ['vortex', 'khepra', 'helix']) {
+    for (const steer of [-1, 1]) {
+      const turn = (axis: number) => render(`turn:${id}:${steer}:${axis}`, m => {
+        m.input.axis = axis;
+        m.update(84, 1, 0, Infinity, 0, undefined, 0.016, { ...IDLE, grounded: false, steer });
+      }, id, 0, 1, rate / 2);
+      const rear = await turn(-1), front = await turn(1);
+      const [outer, inner] = steer > 0 ? [rear.left, rear.right] : [rear.right, rear.left];
+      check(outer > 1.09 * inner, `${id}: opposite bank did not take the load, ${outer} / ${inner}`);
+      check(Math.abs(front.right - rear.left) < 0.005 && Math.abs(front.left - rear.right) < 0.005, `${id}: camera flip`);
+    }
+    const voice = driveVoice(PODS.find(p => p.id === id)!);
+    await render(`overtake:${id}`, m => m.cues.pass(0.85, 0.61, false, voice, 48));
+  }
+  check(new Set(['vortex', 'khepra', 'helix'].map(id => stats[`overtake:${id}`].crossings)).size === 3, 'identical fly-by');
+  const lunar = (m: ReturnType<typeof makeRaceMix>) => {
+    m.input.surface = 'deck'; m.input.fly = true;
+    m.update(0, 0, 0, Infinity, 0, { ...site, themeId: 'oovo', rotor: 0, geyser: 0, crawler: 0 });
+  };
+  const hum = await render('station', lunar);
+  const quiet = await render('secondStation', lunar, 'vortex', 1);
+  check(hum.peak > 0.01 && quiet.peak === 0, 'station must play once');
+  for (const surface of ['deck','road','regolith','gravel','sand','ice','water','mud','lavalake','crystal','methane']) {
+    const sample = await render(`ground:${surface}`, m => {
+      m.input.surface = surface; m.input.slide = 0.7;
+      m.update(112, 0, 0, Infinity, 0, undefined, 0.016, { ...IDLE, hpL: 0, hpR: 0 });
+    });
+    check(sample.peak > 0.015, `no wake on ${surface}`);
+  }
+  check(stats['ground:regolith'].crossings !== stats['ground:deck'].crossings, 'deck and lunar wake identical');
   const damage = await render('damage', m => m.update(0, 1, 0, Infinity, 0, undefined, 0.016, { ...IDLE, hpL: 0 }));
   check(damage.left > damage.right, 'chase camera: local -X is screen right');
   const idle = await render('idle', m => m.update(0, 0, 0, Infinity, 0));
@@ -67,6 +99,8 @@ export async function soundProbe(rate = 24000) {
   check(count.left > 0.005 && Math.abs(count.left - count.right) < 1e-6, 'countdown follows player one');
   const remote = await render('remote', m => m.cues.impact('pod', 60, 0.76, 30), 'vortex', -1);
   check(remote.right > remote.left * 2, 'world impact follows seat instead of position');
+  const blast = await render('farBlast', m => m.cues.boom(0.45, 120));
+  check(remote.onset > 0.08 && remote.onset < 0.12 && blast.onset > 0.34 && blast.onset < 0.38, 'travel time');
   for (const name of ['open', 'release'] as const) {
     const events = [];
     for (const id of ['vortex', 'khepra', 'helix']) {
@@ -101,13 +135,15 @@ export async function soundProbe(rate = 24000) {
   check(first.peak + second.peak < 0.92, 'two listeners can clip');
   const preview = new OfflineAudioContext(2, Math.ceil(rate * 4.6), rate);
   makeRaceMix(preview, 0.6, PODS[22]).audition(100);
-  const samples = (await preview.startRendering()).getChannelData(0);
-  const level = (start: number, end: number) => {
+  const result = await preview.startRendering();
+  const level = (start: number, end: number, channel = 0) => {
+    const samples = result.getChannelData(channel);
     let sum = 0;
     for (let i = Math.floor(start * rate); i < Math.floor(end * rate); i++) sum += samples[i] ** 2;
     return Math.sqrt(sum / ((end - start) * rate));
   };
   check(level(0.2, 0.4) > 0.01 && level(2.3, 2.8) > level(0.2, 0.4), 'preview does not accelerate');
-  check(level(4.25, 4.6) === 0, 'preview depends on main-thread stop timer');
+  check(level(1,1.23,1) > level(1,1.23) && level(1.63,1.86) > level(1.63,1.86,1), 'missing stereo audition sweep');
+  check(level(4.25, 4.6) === 0 && level(4.25,4.6,1) === 0, 'preview depends on main-thread stop timer');
   return stats;
 }

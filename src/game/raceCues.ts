@@ -1,5 +1,5 @@
 import { AudioKit, type makeBus, ping, safePan } from './audioKit';
-import { groundVoice, shotLevel, unit, type DriveVoice } from './soundDesign';
+import { doppler, groundVoice, shotLevel, unit, type DriveVoice } from './soundDesign';
 
 type Contact = 'wall' | 'obstacle' | 'pod' | 'break' | 'part' | 'land' | 'dust' | 'collapse' | 'ice' | 'slam';
 type Signal = 'tick' | 'go' | 'lap' | 'last' | 'finish' | 'victory' | 'reset' | 'fall' | 'ready';
@@ -34,6 +34,7 @@ export class RaceCues {
     const k = this.kit, ctx = k.ctx, now = ctx.currentTime, notes = NOTES[key];
     const hot = key === 'go', tick = key === 'tick', ending = key === 'victory' || key === 'finish';
     const out = hot || tick ? this.bus.direct : this.bus.personal.direct;
+    this.bus.announce(now, tick ? 0.084 : ending ? 0.43 : 0.19);
     // Countdown `tick` and `go` stay strictly centered (pan = 0) on `bus.direct` so splitscreen matches cleanly.
     const voiceWave = tick ? k.brass : ending || key === 'lap' || key === 'last' ? k.bell : k.brass;
     notes.forEach((f, i) => {
@@ -66,27 +67,32 @@ export class RaceCues {
   }
 
   impact(kind: Contact, strength: number, pan: number, distance = 0, ground = 'road') {
-    const k = this.kit, ctx = k.ctx, t = ctx.currentTime;
+    const k = this.kit, ctx = k.ctx;
     const distant = distance > 0;
+    // Delay remote sound, never driver feedback. Higher frequencies lose more
+    // energy in transit than the thump of a hull or a collapse.
+    const t = ctx.currentTime + Math.min(0.38, Math.max(0, distance) / 343);
+    const presence = 1 - 0.72 * unit(distance / 150);
     const scenery = kind === 'dust' || kind === 'collapse' || kind === 'ice' || kind === 'slam';
     const out = distant || scenery ? this.bus.effects : this.bus.personal.effects;
     const level = shotLevel(strength, distance) * (distant ? 0.49 : 1);
     const group = kind === 'wall' || kind === 'obstacle' || kind === 'pod' ? 'hull' : kind;
     if (level < 0.016 || !this.accept(distant ? 'external' : group, distant ? 0.117 : 0.048)) return;
     const [body, ring, edge, decay] = METAL[kind];
-    const scale = 0.92 + 0.14 * k.random(), hard = kind !== 'land' && kind !== 'dust';
+    const shell = distant || scenery ? 1 : 1 + 0.11 * this.voice.field - 0.14 * this.voice.pulse;
+    const scale = shell * (0.92 + 0.14 * k.random()), hard = kind !== 'land' && kind !== 'dust';
     const p0 = safePan(pan);
 
     // 1. Heavy sub-body thump + crisp transient snap.
     ping(ctx, out, t, body * scale, 28, decay * 0.95, 0.36 * level, p0, 0.004, 'sine');
-    k.burst(out, t, edge * scale, 160, decay * 0.65, 0.56 * level, p0, 0.002, 0.75, 'white');
+    k.burst(out, t, edge * scale * presence, 160, decay * 0.65, 0.56 * level * presence, p0, 0.002, 0.75, 'white');
     // 2. Low-end brown impact weight (feels solid on walls, slams, landings, collapses).
     k.burst(out, t, 280, 48, decay * 1.15, (hard ? 0.42 : 0.48) * level, p0, 0.005, 0.55, 'brown', p0, 'lowpass');
     // 3. Inharmonic multi-mode metallic / crystalline ring.
     const modes = kind === 'ice' ? [1.0, 1.84, 2.91] : [1.0, 1.58, 2.34];
     modes.forEach((m, i) => {
       ping(ctx, out, t + 0.006 * (i + 1), ring * scale * m, ring * scale * m * 0.82,
-        decay * (1.35 - 0.25 * i), level * (hard ? 0.095 : 0.045) / (1 + i * 0.9), p0, 0.003, 'sine');
+        decay * (1.35 - 0.25 * i), level * presence * (hard ? 0.095 : 0.045) / (1 + i * 0.9), p0, 0.003, 'sine');
     });
 
     if (kind === 'land') {
@@ -95,7 +101,7 @@ export class RaceCues {
       ping(ctx, out, t + 0.015, 118, 36, 0.36, 0.22 * level, p0, 0.01, 'triangle');
       k.burst(out, t + 0.024, wash.hz * 1.75, wash.hz * 0.75, 0.86, level * (0.21 + wash.gain * 1.9), p0, 0.048, wash.q * 0.7, wash.kind);
     } else if (kind === 'break' || kind === 'part' || kind === 'ice' || kind === 'collapse') {
-      k.burst(out, t, edge * 1.35, ring * 0.7, decay * 0.55, 0.28 * level, p0, 0.002, 1.1, 'crackle');
+      k.burst(out, t, edge * 1.35 * presence, ring * 0.7, decay * 0.55, 0.28 * level * presence, p0, 0.002, 1.1, 'crackle');
       // Multiple tumbling debris pieces hitting around the impact point.
       for (let i = 0; i < 5; i++) {
         const delay = (0.068 + i * 0.135 + k.random() * 0.095) * decay;
@@ -106,9 +112,9 @@ export class RaceCues {
       }
     } else if (hard) {
       // Gritty hull scrape + brief spark crackle.
-      k.burst(out, t + 0.016, kind === 'slam' ? 620 : 3400, ring, decay * 1.32, 0.24 * level, p0, 0.028, 1.6, 'pink');
+      k.burst(out, t + 0.016, (kind === 'slam' ? 620 : 3400) * presence, ring, decay * 1.32, 0.24 * level * presence, p0, 0.028, 1.6, 'pink');
       if (kind === 'wall' || kind === 'pod') {
-        k.burst(out, t + 0.012, 4600, 1400, decay * 0.9, 0.22 * level, p0, 0.006, 1.3, 'crackle');
+        k.burst(out, t + 0.012, 4600 * presence, 1400, decay * 0.9, 0.22 * level * presence, p0, 0.006, 1.3, 'crackle');
       }
       if (kind === 'slam') {
         ping(ctx, out, t + 0.10, 240, 92, 0.98, level * 0.19, p0, 0.005, k.brass);
@@ -117,13 +123,14 @@ export class RaceCues {
   }
 
   boom(pan = 0, distance = 0) {
-    const k = this.kit, ctx = k.ctx, t = ctx.currentTime, a = unit(1 - distance / 260) * (distance > 0 ? 0.42 : 1);
+    const k = this.kit, ctx = k.ctx, t = ctx.currentTime + Math.max(0, distance) / 343;
+    const presence = unit(1 - distance / 260), a = presence * (distance > 0 ? 0.42 : 1);
     if (!a || !this.accept(distance > 0 ? 'far-blast' : 'blast', 0.19)) return;
     const out = distance > 0 ? this.bus.effects : this.bus.personal.effects;
     const p0 = safePan(pan);
     // Sharp initial shockwave crack + plasma capacitor discharge snap.
-    k.burst(out, t, 4600, 190, 0.42, 0.82 * a, p0, 0.002, 0.65, 'white');
-    k.burst(out, t + 0.01, 5200, 980, 0.58, 0.46 * a, p0, 0.003, 1.1, 'crackle');
+    k.burst(out, t, 4600 * presence, 190, 0.42, 0.82 * a * presence, p0, 0.002, 0.65, 'white');
+    k.burst(out, t + 0.01, 5200 * presence, 980, 0.58, 0.46 * a * presence, p0, 0.003, 1.1, 'crackle');
     // Massive sub-bass shock drop.
     ping(ctx, out, t, 165, 22, 1.32, 0.52 * a, p0, 0.008, 'sine');
     ping(ctx, out, t, 96, 26, 1.65, 0.34 * a, p0, 0.018, 'triangle');
@@ -164,7 +171,7 @@ export class RaceCues {
     if (!level || !this.accept('field', 0.081)) return;
     const out = this.bus.personal.effects, p0 = safePan(pan);
     // Magnetic repulsion thump + sharp high-voltage arc snap.
-    ping(ctx, out, t, 142, 46, 0.22, level * 0.20, p0, 0.003, 'sine');
+    ping(ctx, out, t, 102 + this.voice.idle, 46, 0.22, level * 0.20, p0, 0.003, 'sine');
     k.burst(out, t, 6400, 520, 0.22, level * 0.32, p0, 0.002, 0.85, 'white');
     k.burst(out, t + 0.004, 5200, 1200, 0.34, level * 0.40, p0, 0.002, 1.35, 'crackle');
     for (let i = 0; i < 4; i++) {
@@ -172,7 +179,7 @@ export class RaceCues {
     }
   }
 
-  pass(strength: number, pan: number, roll = false) {
+  pass(strength: number, pan: number, roll = false, other = this.voice, relativeSpeed = 38) {
     const k = this.kit, ctx = k.ctx, t = ctx.currentTime, a = unit(strength);
     const out = this.bus.personal.effects;
     // Fly-by stays biased strongly on the rival's side; knife-edge roll sweeps dramatically ear-to-ear.
@@ -182,8 +189,11 @@ export class RaceCues {
     k.burst(out, t + 0.075, 1980, 190, 0.72, 0.46 * a, pB, 0.055, 0.62, 'pink', pB);
     k.burst(out, t + 0.05, 190, 48, 0.56, 0.34 * a, pB, 0.05, 0.55, 'brown', pB, 'lowpass');
     if (!roll) {
-      ping(ctx, out, t, 540, 112, 0.68, 0.14 * a, pA, 0.12, k.brass, pB);
-      ping(ctx, out, t + 0.015, 1080, 224, 0.54, 0.048 * a, pA, 0.10, 'sine', pB);
+      const tone = (other.idle + other.range) * (2.24 + 0.87 * other.whistle);
+      const from = tone * doppler(relativeSpeed), to = tone * doppler(-relativeSpeed);
+      const duration = 0.81 - 0.39 * unit(relativeSpeed / 78);
+      ping(ctx, out, t, from, to, duration, 0.127 * a, pA, 0.094, other.pulse > 0.65 ? k.grit : k.brass, pB);
+      ping(ctx, out, t + 0.015, from * 2, to * 2, duration * 0.8, (0.03 + other.field * 0.035) * a, pA, 0.096, 'sine', pB);
     }
   }
 
@@ -226,14 +236,14 @@ export class RaceCues {
       }
     } else if (mode === 'zeroG') {
       // Wide crossed-stereo gravity-well swell.
-      ping(ctx, out, t, 148, 760, 1.12, 0.072, -0.58, 0.16, k.bell, 0.58);
+      ping(ctx, out, t, idle * 3.1, 680 + 140 * field, 1.12, 0.072, -0.58, 0.16, k.bell, 0.58);
       ping(ctx, out, t, 318, 68, 1.12, 0.135, 0.58, 0.16, k.brass, -0.58);
       k.burst(out, t, 180, 960, 0.95, 0.18, -0.4, 0.22, 1.1, 'pink', 0.4);
     } else if (mode === 'brake') {
       // Crisp stereo pneumatic hydraulic flap latch clunk + pressurized air-catch whoosh.
       for (const s of [-1, 1]) {
         const at = t + (1 + s) * 0.022;
-        ping(ctx, out, at, 220, 84, 0.14, 0.085, s * 0.46, 0.002, k.brass);
+        ping(ctx, out, at, 161 + idle * 1.36, 84, 0.089 + spool, 0.085, s * 0.46, 0.002, k.brass);
         k.burst(out, at, 2450, 420, 0.36, 0.24, s * 0.48, 0.008, 0.85, 'pink');
         k.burst(out, at + 0.005, 4200, 1600, 0.20, 0.11, s * 0.48, 0.003, 1.3, 'white');
       }
@@ -242,7 +252,7 @@ export class RaceCues {
       for (const s of [-1, 1]) {
         const at = t + (1 + s) * 0.032;
         k.burst(out, at, 2800, 920, 0.38, 0.20, s * 0.44, 0.01, 1.4, 'crackle');
-        ping(ctx, out, at, 360, 780, 0.32, 0.078, s * 0.42, 0.008, k.bell);
+        ping(ctx, out, at, 270 + idle * 1.91, 680 + 155 * field, 0.27 + spool, 0.078, s * 0.42, 0.008, k.bell);
       }
     }
   }

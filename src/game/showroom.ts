@@ -7,6 +7,9 @@ import { buildPodModel, type PodLook, type PodVisual } from './podModel';
 import type { StyleSlot } from './styleChoices';
 import { orbitStick } from '../ui/padNav';
 import { TEST_SECONDS, testStand, type TestStandClock } from './soundDesign';
+import { radianceMap } from './hdrAssets';
+import { BOOST_TRIP, SMOKE_START } from './failure';
+import { Particles } from './particles';
 
 export interface PreviewLook extends PodLook { podId: string; colors: [string, string, string] }
 export type Inspection = StyleSlot | 'pilot' | 'spinner';
@@ -58,27 +61,34 @@ function framePoints(pod: PodVisual) {
   return new Float32Array(points);
 }
 
-export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean, forceGL: boolean, testClock?: TestStandClock) {
+export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean | 'capture', forceGL: boolean, testClock?: TestStandClock) {
   let disposed = false, dirty = true, software = false, raf = 0, prev = 0, tick = 0;
   const scene = new T.Scene(), camera = new T.PerspectiveCamera(36, 1, 0.2, 135);
   const renderer = new T.WebGPURenderer({ alpha: true, antialias: true, forceWebGL: forceGL });
-  renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = outside ? 0.95 : 1.02;
+  renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = outside ? 0.87 : 0.96;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap;
   const canvas = renderer.domElement;
   canvas.setAttribute('aria-hidden', 'true'); canvas.style.width = canvas.style.height = '100%';
-  const key = new T.DirectionalLight(outside ? '#ffddac' : '#ffecd0', outside ? 3.75 : 3.05);
-  key.position.set(4, 12, -8); key.castShadow = true; key.shadow.mapSize.setScalar(1536);
+  // Match the grazing sunset on the launch apron. The hangar has cooler
+  // overhead illumination, but uses the same exposure reference for metal.
+  const key = new T.DirectionalLight(outside ? '#ffdfb5' : '#ffe4ca', outside ? 3.42 : 3.09);
+  key.position.set(7, outside ? 7 : 11, -10); key.castShadow = true; key.shadow.mapSize.setScalar(1536);
   Object.assign(key.shadow.camera, { left: -13, right: 13, top: 12, bottom: -12, near: 0.5, far: 39 });
   key.shadow.camera.updateProjectionMatrix(); key.shadow.bias = -0.00026; key.shadow.normalBias = 0.011; key.shadow.radius = 3.2;
-  const fill = new T.DirectionalLight('#d9e7ff', outside ? 1.64 : 2.28); fill.position.set(-4, 8, 6);
-  const rim = new T.DirectionalLight(outside ? '#ffac58' : '#7bbcff', 2.15); rim.position.set(8, 1, -3);
-  scene.add(key, fill, rim, new T.HemisphereLight('#dae7ff', outside ? '#f7a867' : '#ac9181', 0.64));
-  const environment = reflectionMap(outside); scene.environment = environment; scene.environmentIntensity = outside ? 0.68 : 1.23;
+  const fill = new T.DirectionalLight('#d3e6ff', outside ? 0.96 : 1.28); fill.position.set(-4, 6, 7);
+  const rim = new T.DirectionalLight(outside ? '#ffb572' : '#87c3ff', outside ? 2.07 : 2.4); rim.position.set(-9, 2, -6);
+  scene.add(key, fill, rim, new T.HemisphereLight('#dae7ff', outside ? '#f7a867' : '#ac9181', 0.32));
+  let environment: T.Texture | undefined;
   const shade = contactShade(), plane = new T.PlaneGeometry(1, 1), shadows = new T.Group();
   const patches = Array.from({ length: 3 }, () => { const m = new T.Mesh(plane, shade); m.rotation.x = -Math.PI / 2; return m; });
   shadows.add(...patches); scene.add(shadows);
   const binder = new T.PointLight(0x7bc4ff, 7.4, 5, 1.64);
   let pod: PodVisual | undefined, id = '', health = 100, length = 17, pts: Float32Array = new Float32Array(0);
+  let fumes: Particles | undefined, lastFume = 0;
+  const outlet = new T.Vector3(), jet = new T.Vector3(), stationary = new T.Vector3();
+  const clearFumes = () => {
+    if (fumes) { scene.remove(fumes.group); fumes.dispose(); fumes = undefined; }
+  };
   const driver = { steer: 0, roll: 0, shake: 0, structure: undefined as Chassis | undefined };
   const previewDamage = () => {
     driver.structure = undefined;
@@ -99,18 +109,21 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
   let rotor: T.Mesh | undefined, rotorDistance = 8;
   const subject = new T.Vector3();
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let framedYaw = NaN, framedPitch = NaN, framedZoom = NaN;
   const resize = () => {
+    framedYaw = NaN;
     width = Math.max(1, el.clientWidth); height = Math.max(1, el.clientHeight);
     const scale = el.getBoundingClientRect().width / width;
-    const pixels = Math.min(software ? 0.98 : 2, Math.max(1, scale * devicePixelRatio));
+    const pixels = animated === 'capture' ? 1 : Math.min(software ? 0.98 : 2, Math.max(1, scale * devicePixelRatio));
     renderer.setPixelRatio(Math.min(pixels, Math.sqrt(2800000 / (width * height))));
     renderer.setSize(width, height, false); dirty = true;
   };
   const observer = new ResizeObserver(resize);
-  const pose = (t: number, testTime?: number) => {
-    if (!pod) return;
-    const yaw = angle + (outside && !dragging ? Math.sin(t * 0.23) * 0.039 : 0);
-    const bank = outside ? -0.204 : -0.093, d = length * 1.79 + 6.4;
+  // The framing samples are immutable for a given build. While the camera is
+  // pinned we can animate the hardware without projecting them again.
+  const frame = (yaw: number, bank: number, d: number) => {
+    if (framedYaw === yaw && framedPitch === pitch && framedZoom === zoom) return;
+    framedYaw = yaw; framedPitch = pitch; framedZoom = zoom;
     const cp = Math.cos(pitch), sp = Math.sin(pitch), ca = Math.cos(yaw), sa = Math.sin(yaw), cb = Math.cos(bank), sb = Math.sin(bank);
     let minX = 1, maxX = -1, minY = 1, maxY = -1;
     for (let i = 0; i < pts.length; i += 3) {
@@ -123,19 +136,43 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
     camera.position.set(0, sp * d, cp * d); camera.lookAt(0, 0, 0);
     camera.fov = T.MathUtils.radToDeg(2 * Math.atan(gate / 2));
     camera.setViewOffset(width, height, height * (minX + maxX) / (2 * gate) - (outside ? 0 : width * 0.039), -height * (minY + maxY) / (2 * gate), width, height);
+  };
+  const pose = (t: number, testTime?: number) => {
+    if (!pod) return;
+    const yaw = angle + (outside && !dragging ? Math.sin(t * 0.23) * 0.039 : 0);
+    const bank = outside ? -0.204 : -0.093, d = length * 1.79 + 6.4;
+    if (testClock) testClock.axis = Math.cos(yaw) * Math.cos(bank);
+    if (!closeUp) frame(yaw, bank, d);
     shadows.rotation.y = yaw;
     pod.group.rotation.set(0, yaw, bank, 'YXZ');
     pod.group.position.y = Math.sin(t * 1.65) * 0.068;
     const sw = Math.sin(t * 1.2) * 0.092;
     const test = testTime !== undefined && testTime < TEST_SECONDS ? testStand(testTime) : null;
-    const boost = test?.pressure ?? 0;
+    const boost = health < BOOST_TRIP ? 0 : test?.pressure ?? 0;
     pod.setEngineMotion(sw, -sw, 0, 0, 0);
     const snap = Math.sin(31 * t) * 0.9 + Math.cos(79 * t + 1.1) * 0.65;
     binder.intensity = 8.6 + snap + boost * 4.2;
-    driver.steer = 0.28 * Math.sin(t * 1.32);
+    driver.steer = test?.steer ?? 0.28 * Math.sin(t * 1.32);
     driver.roll = sw;
-    pod.update(t, test?.throttle ?? 0.18, boost, 0, health / 100, health / 100, 0.057 + 0.53 * boost, driver);
+    pod.update(t, test?.throttle ?? 0.18, boost, test?.airbrake ?? 0, health / 100, health / 100, 0.057 + 0.53 * boost, driver);
+    if (!outside && !reduce && !closeUp && health < SMOKE_START) {
+      if (!fumes) {
+        fumes = new Particles(0.42, 0, 1);
+        fumes.setScale(height); fumes.setLight(key.position.clone().normalize(), 0.71);
+        scene.add(fumes.group);
+      }
+      const dt = Math.min(0.1, Math.max(0, t - lastFume));
+      for (let i=0; i<pod.smoke.length; i++) {
+        const s = pod.smoke[i];
+        s.step(health, pod.engineOut[i], dt);
+        pod.exhaustWorld(i,t,outlet,jet);
+        fumes.engineTrail(outlet, jet, stationary, s, s.count(dt, 0, 1.45), dt, test?.throttle ?? 0.2, true, 0.84);
+      }
+      fumes.update(dt,camera.position,t);
+    } else clearFumes();
+    lastFume = t;
     if (closeUp) {
+      framedYaw = NaN;
       // Track the actual axle through the engine's suspension travel.
       const hub = closeUp === 'spinner' ? rotor : undefined;
       if (hub) hub.getWorldPosition(subject);
@@ -146,7 +183,7 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
       const distance = (hub ? rotorDistance : 2.59)/zoom;
       camera.clearViewOffset(); camera.aspect = width/height; camera.fov = hub ? 24 : 31;
       camera.position.copy(subject);
-      camera.position.y += sp*distance; camera.position.z += cp*distance;
+      camera.position.y += Math.sin(pitch)*distance; camera.position.z += Math.cos(pitch)*distance;
       camera.lookAt(subject); camera.updateProjectionMatrix();
     }
   };
@@ -171,7 +208,7 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
     }
     // Keep stock software thumbnails inexpensive, but an activated 3D preview
     // must not freeze after dragging. Pace software draws instead of queuing them.
-    const live = !reduce && animated;
+    const live = !reduce && animated === true;
     // A test can start while a stock thumbnail is waiting for its 3D model.
     if (live && testClock?.current && !document.hidden) activate?.();
     if (!pod || document.hidden || (!dirty && (!live || now - prev < (software ? 360 : 20)))) return;
@@ -217,8 +254,12 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
 
   return {
     async start(lost: () => void) {
-      await renderer.init();
-      if (disposed) return;
+      const [photo] = await Promise.all([radianceMap(outside ? 'dusk' : 'hangar'), renderer.init()]);
+      if (disposed) { photo?.dispose(); return; }
+      environment = photo ?? reflectionMap(outside);
+      environment.mapping = T.EquirectangularReflectionMapping;
+      scene.environment = environment;
+      scene.environmentIntensity = outside ? 0.74 : 0.66;
       renderer.onDeviceLost = () => { if (!disposed) lost(); };
       const backend = renderer.backend as unknown as { isWebGPUBackend?: boolean; device?: { adapterInfo?: { isFallbackAdapter?: boolean; architecture?: string } } };
       if (backend.isWebGPUBackend) {
@@ -229,21 +270,32 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
         software = !!info && /swiftshader|llvmpipe|software rasterizer/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL));
       }
       el.dataset.driver = software ? 'cpu' : 'gpu';
-      if (software) {
+      if (software && animated !== 'capture') {
         key.castShadow = false;
         if (!backend.isWebGPUBackend) gl = renderer.getContext() as WebGL2RenderingContext;
       }
-      el.appendChild(canvas); resize(); observer.observe(el); raf = requestAnimationFrame(loop);
+      el.appendChild(canvas); resize();
+      if (animated !== 'capture') { observer.observe(el); raf = requestAnimationFrame(loop); }
+    },
+    /** Deterministic full-detail frame, independent of host speed or display density. */
+    capture() {
+      if (animated !== 'capture' || !pod || !environment?.name.startsWith('radiance:')) throw new Error('Studio not ready');
+      pose(0.115); renderer.render(scene, camera);
+      return canvas.toDataURL('image/webp', 0.967);
     },
     show(look: PreviewLook, stock = false) {
       clearTimeout(pending);
+      clearFumes();
       if (pod) { scene.remove(pod.group); pod.dispose(); pod = undefined; }
       activate = undefined; rotor = undefined;
-      if (id !== look.podId) { zoom = 1; angle = startAngle; pitch = outside ? 0.221 : 0.254; focus = undefined; }
+      if (id !== look.podId) {
+        zoom = 1; angle = startAngle; pitch = outside ? 0.221 : 0.254; focus = undefined;
+        if (testClock) testClock.axis = Math.cos(angle);
+      }
       id = look.podId;
       // Debounce quick browsing on software GL. An idle selection must still
       // become a live 3D model, with actual spinning hubs and moving pilot.
-      if (software && stock) {
+      if (software && stock && animated !== 'capture') {
         delete el.dataset.rendered;
         activate = () => this.show(look);
         if (!reduce && animated) pending = setTimeout(() => activate?.(), 1400);
@@ -261,7 +313,7 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
           rotorDistance = Math.max(0.61, b.max.x, b.max.y) * 6.3 + Math.max(0, b.max.z);
         }
       }
-      pts = framePoints(pod); previewDamage();
+      pts = framePoints(pod); framedYaw = NaN; previewDamage();
       const z = (env.engL.frontZ + env.engL.backZ) / 2;
       binder.color.set(binderTint(def, look.colors[2])); binder.position.set(0, 0.63, z + 1.4); pod.group.add(binder);
       scene.add(pod.group); pod.setParts(partsDue(damageModel(id), health, health));
@@ -299,14 +351,16 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
     },
     damage(hp: number) {
       health = hp; if (hp !== 100) activate?.();
+      if (pod && health >= SMOKE_START) for (const s of pod.smoke) s.reset();
       if (pod) { pod.setParts(partsDue(damageModel(id), hp, hp)); previewDamage(); }
       dirty = true;
     },
     dispose() {
+      clearFumes();
       disposed = true; events.abort(); cancelAnimationFrame(raf); observer.disconnect();
       clearTimeout(pending);
       if (gl && fence) gl.deleteSync(fence);
-      pod?.dispose(); plane.dispose(); shade.map?.dispose(); shade.dispose(); key.shadow.dispose(); environment.dispose();
+      pod?.dispose(); plane.dispose(); shade.map?.dispose(); shade.dispose(); key.shadow.dispose(); environment?.dispose();
       canvas.remove(); delete el.dataset.rendered; delete el.dataset.driver;
       void renderer.dispose().catch(() => {});
     },

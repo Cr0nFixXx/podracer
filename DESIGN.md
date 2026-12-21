@@ -34,6 +34,10 @@ Schwarz/Dunkelbraun, Glas-Panels, Amber-Akzent (`#ffb040`), Orbitron + Rajdhani,
 
 ## 3. Racer (Pods)
 
+**Material und Mechanik (2026-12-21):** Bei allen 25 Racern folgen die Lenk- und Bremsflächen dem Querschnitt des Motors. Ihre Belüftungsschlitze haben Innenwände. Die Scharniere bleiben tangential, die Hydraulik nimmt die Geschwindigkeit beim Richtungswechsel mit. Unter Schub fahren die Hülsen und die gefederten Kühllamellen aus. Glanzkanten, Öl, Oxid und aufgescheuerte Lackschichten unterscheiden blanke Stellen vom umgebenden Blech.
+
+**Fehlerbild:** Der Rauch setzt an der beschädigten Seite ein, nicht am Mittelpunkt des Pods. Er wird bei schwererem Schaden dichter, steigt auf und zerfasert. Über hellem Sand ist der Ruß dunkel, auf Oovo IV und unter Dächern nimmt er kühles Streulicht an. Nach dem Abschalten des Boosts zeigt das HUD die zur Freigabe fehlende Reparatur der schwächeren Seite statt einer zweiten Hitzewarnung.
+
 **Arena, 25 Racer:** Der orange-weiße GPT-01 hat dunkle Axialverdichter, kupferne Kühlkreise und eine Kapsel mit seitlichen Winden. Der violett-goldene Silex V3 legt drei Schienen um einen offenen Kern und trägt ein geteiltes Cockpit mit Steuersegeln. Der türkisfarbene Nautil IX zeigt seine längs liegende Welle, offene Kolbenbänke, Leitungen und schmale Kiele. Die flache Nase und die außen liegenden Winden lassen beide Motoren im Blick. Bei der Quadra Lumber trennen freie Zwischenräume die vier Gondeln. Das Blitz-X bleibt ihr Erkennungszeichen.
 
 **Drei Silhouetten (2026-12-20):** Der VORTEX-09 übernimmt vom Viewer die gewölbten Einlassblätter, die orangefarbenen Hauben, die auflackierte 09 und das geneigte Doppelleitwerk. Khepra S6 hat ein rundes Druckcockpit, eine fächerförmige Bremse und kurze, von blau-goldenen Schalen geschützte Pumpen. Helix Q-7 trägt einen schlanken Schlitten an zwei Kufen, lange frei liegende Kupferspiralen und zwei getrennte Lichtbögen.
@@ -128,6 +132,8 @@ Leitidee: **Jeder Racer ist an seinem Cockpit erkennbar – auch als Silhouette.
 
 ## 4. Flug, Steuerung & Kamera
 
+**Kurven unter Schub (2026-12-21):** Das innere Triebwerk lenkt enger ein, das äußere hebt sich leicht und übernimmt mehr Last. Die Düsen öffnen sich unterschiedlich weit. Flammen, Funken, Licht und Hitzeflimmern folgen den bewegten Auslässen. Die Ringe des Energiebinders laufen unter Last vom äußeren zum inneren Triebwerk. Ohne Lenkeinschlag laufen sie gegenläufig. Die Bewegung ergänzt die Federung nur optisch, ohne zusätzlichen Schub in der Physik.
+
 **2026-12-16:** Langsame Hubbewegung, kurze Impulse und ortsfeste Bodenwellen überlagern sich. Federung und Cockpitpendel übertragen die Bewegung, keine zufällige Verschiebung des Auges. Der Boost baut Druck schneller auf, als er ihn abbaut. Schub, Düsenglut, Klang, Sprühfahne und Blickwinkel folgen dem Druck statt einem binären Schalter.
 Leitidee: **Lenken hebt, Tasten neigen.** Der Pod kippt nie von selbst – jede Schräglage ist entweder die Straße (Überhöhung, Steigung) oder eine bewusste Eingabe. *(S10)*
 
@@ -153,6 +159,8 @@ Leitidee: **Lenken hebt, Tasten neigen.** Der Pod kippt nie von selbst – jede 
 - **Freie Sicht & klare Hindernisse:** Keine grauen Rauchschwaden aus intakten Düsen; Bodenstaub bleibt flach und transparent (im Windschatten < 24 m ausgeblendet). Streckenhindernisse (~7–8 je Strecke, ≥ 52 m Abstand) tragen leuchtende Boden-Warnringe, gelb-schwarze Warnflächen und hohe orange-rote Warnbaken. *(≤ S9)*
 
 ## 5. Strecken & Bauwerke
+
+**Oovo IV (2026-12-21):** In vier Schwerelosigkeitsröhren treiben insgesamt zwanzig Asteroiden im Umlauf. Die niedrige Bahn läuft gegen die Fahrtrichtung, die hohe führt unter dem Gewölbe zurück. Die Bögen an beiden Enden sollen als Wende erkennbar sein. Seitliche Auslenkung und Taumeln bleiben erhalten. Auf trockener Strecke folgen größere zusammenhängende Geröllfächer der Neigung der Fahrbahn. Der höchste Schutt liegt auf der Schulter.
 
 **Oovo IV:** Blauweiße Lichtbänder, nummerierte Tore und bernsteinfarbene Kontrollfenster markieren die Schleusen. Block 07 umfasst 18 Segmente, Block 12 elf. Hohe Wachtürme rahmen die Zufahrt. Fünf Zellenebenen, Stege mit Geländern, Kontrolltrommeln, Außenmauern und ein offener Hof prägen die Durchfahrt. Die vorhandene Fahrlinie bleibt bestehen.
 
@@ -351,6 +359,10 @@ Leitidee: **Wetter verändert die Lesbarkeit, nie die Fairness.** Sicht wird wei
 
 ## 8. Grafik & Effekte
 
+**Licht und Tiefe (2026-12-21):** Pro Welt ein abgestimmtes HDR-Panorama, dazu ein warmes Außenlicht für die Fahrzeugwahl und ein kühleres für den Hangar. Die Panoramen beleuchten die Materialien. Wetter, Sonne und Tageszeit steuert weiterhin der Spielhimmel. Im Dschungel erscheint kein zweites Blätterdach im Zenit. Parallax verschiebt die Oberflächendetails im Nahbereich und blendet zum Fernbereich aus. Die bestehenden Qualitätsstufen und Sichtweiten bleiben erhalten.
+
+**Visier:** Ein Dach stoppt die Zufuhr, nicht die Brechung vorhandener Tropfen. Feine Ränder und längere Spuren zeigen ihre Bewegung. Das Hitzeflimmern bleibt auf die Düsenfahnen begrenzt und nutzt etwa 35 % weniger Versatz als zuvor. Kein Filmkorn.
+
 **Rennfeld:** Der Fernstrahl erhält einen kleinen hellen Kern statt eines längeren Lichtkegels. Staub und Gischt werden mit der Entfernung seltener. Ein zweites Wellenfeld trägt die physische Spur weiter. Regen zeichnet unregelmäßige, brechende Tropfen und kurze Schlieren auf die Linse. Schaum und schräg versetzte Strömungsfilme unterbrechen das Methan, ohne sichtbares Zellenraster.
 
 **Licht:** Zwei lokale Schattenlichter wechseln zwischen den Düsen und nahen Tunnellampen. Zwei Frontlichter und zwei farbige Seitenmarker bleiben am Fahrzeug, ohne blinkenden Mast. Die heißen Druckzellen sind auch von hinten sichtbar. Feine Funken und Hitzeschlieren folgen der projizierten Auslassrichtung, ohne die gesamte Szene aufzuhellen.
@@ -387,9 +399,9 @@ Leitidee: **Wetter verändert die Lesbarkeit, nie die Fairness.** Sicht wird wei
 
 **Hörprobe (2026-12-20):** Der Motortest im Hangar und das Rennen nutzen dieselbe Klangsynthese. VORTEX-09 betont das Ansaugen der Verdichter, Khepra S6 die tiefen Pumpenschläge und Helix Q-7 die modulierte Feldfrequenz. Das Testsignal endet über die Audio-Uhr, unabhängig von der Bildrate.
 
-**Schub und Zuordnung:** Die Kennwerte des Motors bestimmen auch das Öffnen und Entlüften der Druckventile. Die 3D-Vorschau und die dünne Fortschrittslinie am Testknopf lesen dieselbe Audio-Uhr. Bei reduzierter Bewegung bleibt das Modell ruhig. Im Splitscreen liegen die persönlichen Motoren, Treffer und Warnungen links bzw. rechts der Mitte. Beide bleiben auf beiden Ohren hörbar. Countdown und Welt behalten ihren eigenen Platz.
+**Schub und Zuordnung (2026-12-21):** Die Motorseiten spielen den Lastwechsel der Düsen nach. Im Hangar belastet der Test vor dem Boost nacheinander beide Seiten. Vorschau und Fortschrittslinie lesen die Audio-Uhr. Die Balken L/R messen das Ausgangssignal nach dem Lautstärkeregler. Bei reduzierter Bewegung bleibt das Modell ruhig und die Pegel entfallen. Im Splitscreen liegen die persönlichen Motoren, Treffer und Warnungen links bzw. rechts der Mitte. Beide bleiben auf beiden Ohren hörbar. Countdown und Welt behalten ihren eigenen Platz.
 
-**Raum und Rückmeldung:** Die Kamera bestimmt die Stereorichtung, der relative Anflug die Tonhöhe der Gegner. Schäden verändern die betroffene Motorseite. Über Eis, losem Boden und Flüssigkeiten ändert sich die Verwirbelung unter dem Pod. Zwischen Wänden kommen zwei unterschiedlich verzögerte Reflexionen hinzu. Warnung, Countdown und Zielsignale laufen direkt zum Ausgangsmischer.
+**Raum und Rückmeldung:** Beim Vorbeiflug zählt der voraussichtlich nächste Punkt der Begegnung. Die Kamera bestimmt die Stereorichtung. Schäden verändern die betroffene Motorseite. Der Untergrund überblendet die Geräusche ohne Neustart der Quellen. Die drei verzögerten Wandreflexionen, Motoren und Kontakte lassen Platz für die Hitzewarnung. Countdown, Warnung und Zielsignal bleiben ohne Echo.
 
 ### Welt- & Gefahren-Audio (`audio`) (≤ S9)
 

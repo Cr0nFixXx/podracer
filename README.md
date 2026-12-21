@@ -62,7 +62,9 @@ In der Ansicht „Cockpit" (`C`) sitzt man im Pod und sieht das eigene Cockpit v
 2. **Weiter springen:** auf der Rampe und in der Luft `↓` halten – der Pod hebt die Nase und gleitet (über einer Lücke rund 15–25 % weiter, kostet etwas Tempo). Ein Sprung trägt bei vollem Tempo rund 90–125 m (knapp eine Sekunde in der Luft), mit Boost 100–160 m. Ein **Weitsprung** (Lücke über 90 m) braucht volles Tempo: wer zu langsam ankommt, prallt an die Felswand auf der anderen Seite. Ein **Abwurf** ist eine Kante, hinter der die Strecke 12–18 m tiefer weitergeht.
 3. **Schneller landen:** in der Luft `↑` halten – der Pod taucht ab (direkt an der Rampenkante gedrückt reicht das nur knapp über eine 50-m-Lücke). Am Boden drückt `↑` den Pod tiefer und gibt mehr Haftung.
 4. **Hochkant durch Lücken:** `←` oder `→` halten – der Pod rollt 90° und ist nur noch ein Viertel so breit. **Im gerollten Zustand ist die Steuerung mitgedreht:** `↓` (Anheben) zieht den Pod zur Rollseite hin, `↑` (Neigen) von ihr weg; `A`/`D` bewegen ihn auf und ab. Die Lenkung über `↑`/`↓` ist dabei kräftiger als die normale Lenkung.
-5. Cockpit und Triebwerke neigen sich nur gemeinsam und nur, solange `↑`/`↓` gedrückt ist. Beim Lenken hebt sich das äußere Triebwerk als Ganzes, ohne zu kippen.
+5. `↑`/`↓` neigen den Pod. Beim Einlenken steigt der äußere Motor, die innere Klappe öffnet sich. Die bewegten Aufhängungen zeigen die Lastverteilung an, ohne die Steuerung zu verändern.
+
+**Boost defekt:** Sinkt eine Motorseite unter 20 % Zustand, fällt der Boost aus. Halte `R` (Gamepad: `X`), bis beide Seiten wieder mindestens 35 % erreichen. Lass die Reparaturtaste los und beschleunige. Die Anzeige unter dem Tacho zeigt die schwächere Seite und den Reparaturfortschritt. Anders als bei Überhitzung hilft hier Abkühlen allein nicht.
 
 **Boost-Anzeige:** Der Balken unter dem Tacho zeigt die Triebwerkshitze; im schraffierten Bereich (ab 80 %) wird es kritisch. **Überziehen:** bei „MAX" lässt sich der Boost noch bis zu 3 Sekunden halten – das kostet langsam Triebwerkszustand (Anzeige „ÜBERZOGEN · NOCH x s"). Danach schalten die Triebwerke ab, bis die Hitze unter die Marke „BEREIT" gefallen ist. Die Hitze sieht man auch am Pod: die Glut wandert von der Düse nach vorn, kurz vor dem Limit glühen die Triebwerke hellgelb und sprühen Funken. **Boost-Alarm:** ab 70 % Hitze warnt beim Boosten ein Piepton, der mit der Hitze schneller, höher und lauter wird; beim Überziehen wird er zum schnellen Trillern, bis die Triebwerke abschalten.
 
@@ -70,13 +72,17 @@ In der Ansicht „Cockpit" (`C`) sitzt man im Pod und sieht das eigene Cockpit v
 
 **Hindernisse:** Frachtkisten und kleine Felsen lassen sich mit Tempo zertrümmern – das kostet etwas Triebwerkszustand und Tempo. Säulen und große Felsen bleiben hart. Sponsoren-Traversen, das Startportal und die Checkpoint-Bögen sind massiv: nicht hineinfliegen (die Bögen sind am Rand niedriger als in der Mitte).
 
-**Pods:** Größere, je nach Racer anders montierte Lenk- und Bremsklappen sitzen an den weiter auseinanderliegenden Turbinen. Beim Lenken öffnet die innere Seite, beim Bremsen öffnen beide. Der Abgasstrahl hat einen hellen Kern, wandernde Druckzellen und feinere Funken. Für die Luftverzerrung hinter den Düsen **Linseneffekte** aktivieren. Auch entfernte Gegner zeigen aktive Düsen und ziehen je nach Untergrund Staub oder Gischt hinter sich her.
+**Pods:** Die gewölbten Klappen folgen dem Triebwerksgehäuse. Beim Lenken öffnet die innere Seite, beim Bremsen öffnen beide. Der Boost legt die Klappen an, beim Druckabbau federn sie nach. Hülsen, Federn und Kühlöffnungen bewegen sich mit. Für das reduzierte Hitzeflimmern hinter den Düsen **Linseneffekte** aktivieren.
+
+**Rauch und Bruch:** Unter 74 % Zustand fängt die betroffene Motorseite allmählich an zu rauchen. Bei der 35-%-Schadensstufe können große Wartungsbleche abreißen. Eine Reparatur lässt den Rauch ausklingen, ersetzt aber keine abgerissenen Teile. Im Hangar kannst du den Zustand über die **Schadens-Vorschau** einstellen, ohne deinen Spielstand zu beschädigen.
 
 **Fernwirkung:** Die Partikel dünnen mit der Entfernung aus. Bei höchstem Shaderdetail reicht das Fernband für Staub und Gischt bis 385 m, auch im Regolith von Oovo IV. Für Kielwasser entfernter Gegner die Option **Dynamik: Sand, Wasser, Lava** vor dem Rennstart auf **Ein** oder **Fein** stellen. Der Splitscreen verwendet keine lokalen Wellenfelder.
 
 **Schwerelosigkeit (Oovo IV, Executioner):** In den Röhren gibt es keine Schwerkraft und keinen Luftwiderstand – der Pod wird schneller. Er hängt wie an einem Gummiband an der Mittelachse der Röhre: Lenken drückt ihn zur Seite, `↓` und `↑` nach oben und unten – zur Seite und nach oben bis etwa 70 % des Röhrenradius, nach unten bis knapp über die Fahrbahn (sie ist fest, durchtauchen geht nicht). Lässt du los, schnellt er in rund 0,8 Sekunden in die Mitte zurück und schwingt leicht über. Die Nase folgt von selbst dem Verlauf der Röhre – lenken dreht den Pod dort nicht, es verschiebt ihn. In den Röhren driften größere, unterschiedlich geformte Asteroiden in drei Richtungen und taumeln um ihre Achsen; ein Treffer kostet Tempo und Rumpf wie ein Hindernisfels. Kurz vor dem Ende führt die Röhre den Pod zur Mitte und auf Schwebehöhe zurück.
 
-**Rammen:** Wer einen anderen Pod rammt – von der Seite hineinlenkt oder von hinten auffährt –, zahlt nur ein Drittel dessen, was der Gerammte verliert. Der Schaden trifft das Triebwerk auf der getroffenen Seite. Am Gegner siehst du den Treffer: Funken, eine kurze Stichflamme, Rauch – und rechts oben steht für ein paar Sekunden „Treffer · Name · Zustand in %". Unter 60 % zieht sein Triebwerk eine Rauchfahne, unter 38 % nimmt er Tempo raus und repariert. Das gilt in beide Richtungen: lenkt ein Gegner in dich hinein, zahlst du den größeren Teil. Leichte Berührungen (unter 5 m/s) kosten nichts.
+**Asteroiden:** Im Oovo-IV-Gefängnis und im Henker-Sprint kommen dir die Asteroiden auf der unteren Bahn entgegen. An den Enden drehen sie um und treiben oben zurück. Orientiere dich beim Ausweichen an ihrer Bewegung, nicht nur am aktuellen Abstand.
+
+**Rammen:** Wer einen anderen Pod rammt, zahlt nur ein Drittel dessen, was der Gerammte verliert. Der Schaden trifft das Triebwerk auf der getroffenen Seite. Am Gegner siehst du Funken, eine kurze Stichflamme und Rauch. Rechts oben stehen Name und Zustand. Unter 38 % nimmt der Gegner Tempo raus und repariert. Lenkt ein Gegner in dich hinein, zahlst du den größeren Teil. Leichte Berührungen (unter 5 m/s) kosten nichts.
 
 **Tunnel, Brücken & verzweigte Höhlen:** Jede Strecke hat hohe Tunnel (27 m, auf Ando Prime 30 m; oben befahrbar) mit breitem Gewölbe – auch am Rand bleibt viel Luft nach oben. Sechzehn der siebzehn Strecken kreuzen sich über/unter sich selbst über **Hohlkasten-Viaduktbrücken** und **Unterführungstunnel**.
 - **Aquilaris:** auf jeder Strecke hohe (26 m) Panorama-Unterwassertunnel mit Ozeanfenstern, Kaustik und Fischschwärmen – auf dem Hufeisenriff-Sprint die **Tiefseeröhre** (1,3 km, bis 41 m unter dem Meer) mit einer **Glaskuppel** (38 m hoch, ganz aus Glas bis auf ein Stahlrückgrat); dazu je eine **Seeröhre** als Nebenstrecke unter dem Meer (21 m hoch). Beide Strecken kreuzen sich auf drei Viadukten.
@@ -167,7 +173,7 @@ Im Menü **Renneinstellungen** gibt es die Auswahlfelder „Tageszeit" und „We
 Dazu überall drei **Wetterverläufe**: „Aufziehendes Unwetter" (ruhig → heftig in 75 s), „Aufklarend" (umgekehrt) und „Wechselhaft" (beides im Wechsel). Was „heftig" ist, hängt von der Welt ab: Gewitter, Sandsturm, Schneesturm oder Aschesturm.
 
 - **Intensität:** Regen, Schnee und Staub sind dicht (bis 4 200 Partikel), die Sicht geht bei Unwetter spürbar zurück, Böen ziehen Schwaden quer über die Piste und rütteln an der Kamera.
-- **Regen:** Tropfen ziehen mit steigendem Tempo immer längere Streifen, auf der Linse laufen sie erst herab und werden bei hohem Tempo nach außen getrieben. Pods ziehen Gischtfahnen, Tropfen spritzen auf der Fahrbahn. Die Straße wird nass und trocknet nach dem Regen langsam ab. Etwas weniger Haftung.
+- **Regen:** Die Tropfen brechen das Licht, laufen erst herab und werden mit steigendem Tempo nach außen getrieben. Unter einem Tunneldach kommen keine neuen Regentropfen hinzu. Eine vollständig benetzte Linse braucht ohne weitere Gischt knapp sieben Sekunden zum Trocknen. Die nasse Fahrbahn hat etwas weniger Haftung.
 - **Methanregen (Malastare):** auf Malastare regnet es kein Wasser. Die Tropfen sind giftgrün, der Dunst grün-gelb, die Piste glänzt grün, auch die Tropfen auf der Linse und die Blitze sind grün. Die Welt ist insgesamt düsterer. **Der Regen brennt:** die Haftung ist wie bei Regen, aber der Boost heizt die Triebwerke 12 % schneller auf (Wasserregen kühlt um 10 %) – und wer im Regen boostet, zieht grüne Flammenfahnen hinter sich her.
 - **Gischt auf der Linse:** auch ohne Regen landen Tropfen auf der Linse, wenn du über einen See, Sumpf oder Methansee fliegst, durch Pfützen nach einem Regen fährst oder dicht hinter einem Pod durch dessen Gischt. Nach etwa drei Sekunden über trockenem Boden ist die Linse wieder klar.
 - **Gewitter:** verzweigte Blitze mit Folgeblitzen, lauter Donner mit Verzögerung je nach Entfernung, Wind.
@@ -175,6 +181,8 @@ Dazu überall drei **Wetterverläufe**: „Aufziehendes Unwetter" (ruhig → hef
 - **Sound:** Turbinen mit Whine und Sub-Bass, deutlich hörbare Gegner (mit Vorbeiflug-Geräusch), Düsenrauschen beim Boost, Zischen im Slide, Regen, Wind, Donner, Echo in Schluchten und Tunneln.
 
 **Linseneffekte** (Sonnenblendung, Regentropfen, Hitzeflimmern) lassen sich in den Grafik-Einstellungen abschalten.
+
+**Materialien und Licht:** Alle neun Welten nutzen eigene HDR-Umgebungsbilder für indirektes Licht und Spiegelungen. Die Stufe **Hoch** aktiviert Parallax- und Bump-Mapping für sichtbar tiefere Fugen, Nieten und Bodenschichten. Auf Metall unterscheiden sich gebürstete, oxidierte und blank geriebene Stellen in Glanz und Rauheit.
 
 ## Strecken-Gefahren & Set-Pieces
 
@@ -191,7 +199,7 @@ Dazu überall drei **Wetterverläufe**: „Aufziehendes Unwetter" (ruhig → hef
 
 ## Inhalte
 
-**Neue Racer:** Im Menü **Hangar & Tuning** stehen die drei neuen Racer am Ende der Liste. Mit **Triebwerk testen** hörst du für 4,2 Sekunden Leerlauf, Beschleunigung, Boost und Druckabbau. Beobachte dabei die Rotoren, die Düsen und den Energiebinder. Eine Linie am Testknopf zeigt den Fortschritt. Du kannst den Test jederzeit stoppen. Der Test berücksichtigt die Schadensvorschau. Erst **Diesen Pod fahren** übernimmt den Racer für den oben gewählten Spieler.
+**Neue Racer:** Im Menü **Hangar & Tuning** stehen die drei neuen Racer am Ende der Liste. **Triebwerk testen** spielt in 4,2 Sekunden Leerlauf, Lastwechsel, Boost, Druckabbau und Luftbremse. Bei schwerem Schaden hörst du statt der Boost-Zündung die Abschaltung. Drehe den Racer, um die Seiten aus einer anderen Richtung zu hören. Die beiden kleinen Balken am Testknopf zeigen den tatsächlichen Stereoausgang, die Linie darunter den Fortschritt. Bei reduzierter Bewegung bleiben die Pegelbalken verborgen. Erst **Diesen Pod fahren** übernimmt den Racer für den oben gewählten Spieler.
 
 | Racer | Pilot | Besonderheit |
 |---|---|---|
@@ -199,7 +207,9 @@ Dazu überall drei **Wetterverläufe**: „Aufziehendes Unwetter" (ruhig → hef
 | Khepra S6 | Siva Rekk | Überlappende Panzersegmente, Stoßhörner und viel Traktion. Früh einlenken. |
 | Helix Q-7 | Eko Saan | Lange offene Feldspulen und zwei Energiebinder. Hohes Tempo auf Geraden, längerer Bremsweg. |
 
-**Rennsound:** Alle 25 Racer haben eine eigene Motorstimme. Im Kopfhörer lassen sich die beiden Motorseiten, vorbeiziehende Gegner und Treffer orten. Die Cockpitansicht dämpft hohe Frequenzen. Umgebung und Untergrund verändern den Klang, unter Tunneldecken hörst du ein Echo. Im Hauptmenü schaltet das Lautsprechersymbol den Spielton um. Die Lautstärke steht unter **Einstellungen → Grafik & Ton**. Bei ausgeschaltetem Ton bleibt auch der Motortest stumm.
+**Rennsound:** Alle 25 Racer haben eine eigene Motorstimme. Beim Einlenken unter Schub hörst du den stärker arbeitenden äußeren Antrieb. Beim Überholen bestimmen Antrieb, Seite und Relativtempo den Klang des Gegners. Entfernte Treffer und Explosionen erreichen dich später als deine eigenen. Auf Oovo IV klingen Mondstaub und Stationsdeck unterschiedlich. Die Cockpitansicht dämpft hohe Frequenzen, unter Tunneldecken hörst du ein Echo. Die Signale für Start, Runde und Ziel nehmen die anderen Geräusche kurz zurück.
+
+**Lautstärke:** Das Lautsprechersymbol im Hauptmenü schaltet den Spielton um. Unter **Einstellungen → Grafik & Ton** kannst du die Lautstärke anpassen. Bei ausgeschaltetem Ton bleibt auch der Motortest stumm.
 
 **Splitscreen:** Die Motoren, eigenen Treffer und Warnsignale von Spieler 1 hörst du stärker links, die von Spieler 2 stärker rechts. Das gilt auch bei übereinanderliegenden Ansichten. Der gemeinsame Countdown bleibt in der Mitte.
 
@@ -219,7 +229,7 @@ Dazu überall drei **Wetterverläufe**: „Aufziehendes Unwetter" (ruhig → hef
 
 **Kurven lesen:** Sechs animierte Pfeile auf längeren Tafeln zeigen die Kurvenrichtung. Auf Seen und Plateaus markieren kühle blaue Pfeile gerade Abschnitte, gelbe Pfeile die Kurven. Am letzten Abzweig des **Dünenpass-Sprints** führen Leuchtbögen zum Stollen. Der Fels, der die Zufahrt verdeckte, steht nicht mehr im Fahrweg.
 
-**Fahrbahn und Umgebung:** Querrippen, ausgewaschene Rinnen und gebrochene Steinplatten geben der Fahrbahn mehr Relief. Kleine Geröllfelder reichen stellenweise bis zur Fahrlinie und sind ohne Schaden überfliegbar. Im Dschungel bestehen die Kronen und Sträucher aus gestaffelten Blattbüscheln und Wedeln. Auf Malastare wachsen weiterhin keine Palmen.
+**Fahrbahn und Umgebung:** Quer verlaufende Felskanten und ausgewaschene Rinnen beeinflussen die Federung. Auf trockenen Abschnitten reichen Schiefersplitter und grobe Gesteinsbrocken bis zur Fahrlinie. Dieses flache Geröll lässt sich ohne Schaden überfliegen. Große Hindernisfelsen bleiben gefährlich. Rampen, Fahrbahnübergänge und Reparaturfelder bleiben frei. Im Dschungel bestehen die Kronen und Sträucher aus gestaffelten Blattbüscheln und Wedeln. Auf Malastare wachsen weiterhin keine Palmen.
 
 **Oberflächen:** Unter **Einstellungen → Grafik & Ton** die Option **Dynamik: Sand, Wasser, Lava** auf „Ein“ oder „Fein“ stellen und ein neues Rennen starten. Bei Wind entstehen kurze Wellen; die lange Dünung klingt nach einer Böe langsamer ab. Regen schlägt Ringe ins Wasser. Tief fliegende Triebwerke werfen bei hohem Tempo Gischt auf, Schaum und Tropfen treiben mit der Strömung weiter. In der Lava reißen Schollen auf, werden mitgeführt und erstarren beim Abkühlen. Im Splitscreen entfallen lokale Felder und der separate Seespiegel.
 

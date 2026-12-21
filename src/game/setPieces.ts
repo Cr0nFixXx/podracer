@@ -89,8 +89,8 @@ export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Grou
     heightAt: (x: number, z: number) => number = () => -40, skin?: AsteroidSkin) {
   const S = td.main.samples, N = S.length; const fns: Fn[] = [];
   if (!td.setPieces.length && !td.zgRocks.length) return { update: (): SetPieceFx[] => [] };
-  // One instanced draw per silhouette. A faint rim separates the unlit side
-  // from dark tunnel walls; the ore veins rotate with the mesh.
+  // Reuse the six silhouettes and one material. A separate bound per rock
+  // keeps a second tube kilometres away out of camera and shadow passes.
   if (td.zgRocks.length) {
     const zm = new MeshStandardNodeMaterial({ color: new THREE.Color('#aaa39e'), vertexColors: true, roughness: 0.85, metalness: 0.12 });
     // Project the existing cliff and lunar dust scans before the instance
@@ -104,28 +104,54 @@ export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Grou
       const film = TSL.smoothstep(0.12,0.77,mineral.a).oneMinus();
       zm.colorNode = TSL.mix(mineral.rgb.mul(1.96),dust.rgb.mul(1.47),film.mul(0.68));
       zm.roughnessNode = TSL.mix(TSL.float(0.59),TSL.float(0.95),film);
+      // Surface gradient of the triplanar scan. Reuse the existing height reads
+      // and suppress derivatives at silhouettes instead of sampling a UV seam.
+      const h = mineral.a.mul(0.069).add(dust.a.mul(0.028));
+      const n = TSL.normalViewGeometry, dx = TSL.dFdx(TSL.positionView), dy = TSL.dFdy(TSL.positionView);
+      const a = TSL.cross(dy,n), b = TSL.cross(n,dx), det = TSL.dot(a,dx);
+      const gradient = a.mul(TSL.dFdx(h)).add(b.mul(TSL.dFdy(h))).mul(TSL.sign(det));
+      const fade = TSL.smoothstep(0.25,1.6,TSL.dot(dx,dx).add(TSL.dot(dy,dy))).oneMinus();
+      zm.normalNode = TSL.normalize(n.mul(TSL.max(TSL.abs(det),1e-6)).sub(gradient.mul(fade)));
     }
     const rim = TSL.oneMinus(TSL.dot(TSL.normalView, TSL.positionViewDirection).clamp(0, 1));
+    // Broad reflected strip from the overhead conductors. The bump normal
+    // rotates with the mineral, so the front face stays legible against space.
+    const strip = TSL.dot(TSL.normalWorld, TSL.vec3(-0.49,0.78,0.386)).mul(0.68).add(0.32).clamp();
+    const spill = TSL.vec3(0.32,0.48,0.72).mul(strip.pow(1.6)).add(0.22);
     zm.emissiveNode = TSL.color(theme.barrierColor).mul(rim.pow(3.12)).mul(0.28)
-      .add(TSL.diffuseColor.rgb.mul(0.172));
+      .add(TSL.diffuseColor.rgb.mul(spill));
     zm.name = 'zgRock'; disp.push(zm);
     const m4 = new THREE.Matrix4(), qt = new THREE.Quaternion(), eu = new THREE.Euler(), pv = new THREE.Vector3(), sv = new THREE.Vector3();
     for (const shape of new Set(td.zgRocks.map(k => k.shape))) {
       const rocks = td.zgRocks.filter(k => k.shape === shape);
-      const bg = asteroidGeometry(shape,skin?.quality), im = new THREE.InstancedMesh(bg, zm, rocks.length);
-      im.castShadow = im.receiveShadow = true; im.name = 'zgRocks';
-      rocks.forEach((k,i) => im.setColorAt(i, new THREE.Color().setHSL(0.044+(k.seed%7)*0.012,0.09+(k.seed%3)*0.061,0.86)));
-      im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); group.add(im); disp.push(bg, im);
-      fns.push((_t, rt) => {
+      const bg = asteroidGeometry(shape,skin?.quality);
+      disp.push(bg);
+      const meshes = rocks.map(k => {
+        const im = new THREE.InstancedMesh(bg, zm, 1);
+        im.castShadow = im.receiveShadow = true; im.name = 'zgRocks';
+        im.setColorAt(0, new THREE.Color().setHSL(0.044+(k.seed%7)*0.012,0.09+(k.seed%3)*0.061,0.86));
+        im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+        im.boundingSphere = new THREE.Sphere(new THREE.Vector3(), k.r);
+        group.add(im); disp.push(im);
+        return im;
+      });
+      let previous = NaN;
+      const place = (rt: number) => {
+        if (previous === rt) return;
+        previous = rt;
         rocks.forEach((k, i) => {
           const p = zgRockAt(td, k, rt), spin = rt * (0.19 + 0.015*(k.seed%11));
           eu.set(k.px + spin + 0.21*Math.sin(k.ph+rt*0.31), k.ph - spin*(0.52+shape*0.081),
             k.seed + 0.43*Math.sin(k.px + 0.47*rt) + (k.seed%2 ? 1 : -1)*spin*0.34);
-          im.setMatrixAt(i, m4.compose(pv.set(p.x,p.y,p.z), qt.setFromEuler(eu), sv.setScalar(k.r)));
+          const im = meshes[i];
+          im.setMatrixAt(0, m4.compose(pv.set(p.x,p.y,p.z), qt.setFromEuler(eu), sv.setScalar(k.r)));
+          im.boundingSphere!.center.copy(pv);
+          im.instanceMatrix.needsUpdate = true;
         });
-        im.instanceMatrix.needsUpdate = true;
-        im.computeBoundingSphere();
-      });
+      };
+      // Populate before warm-up, even if the first frame is a paused view.
+      place(0);
+      fns.push((_t, rt) => place(rt));
     }
   }
   const isPrison = theme.terrain === 'prison', isOcean = theme.terrain === 'ocean', isIce = theme.id === 'ice', isCrystal = theme.id === 'crystal';

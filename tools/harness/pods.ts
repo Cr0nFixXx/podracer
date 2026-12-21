@@ -32,6 +32,7 @@ const win = window as unknown as Record<string, unknown>;
 let pod: PodVisual | null = null;
 
 interface ShowOpts { rival?: boolean; save?: string; boost?: boolean; quality?: number; /** rival only: show the far LOD (> 48 m) */ far?: boolean; /** Style-Teile { fins, intake, nozzle, canopy } and tuning steps (number = all values) */ kit?: PodLook['kit']; tune?: number | PodLook['tune'];
+  steer?: number;
   /** damage on both engine sides (default: `show` damages the left side only) · explicit mask of lost Bruchteile */ both?: boolean; parts?: number;
   /** engine heat 0..1 (hull glow, fully settled); default 0.03 = a cold engine · air brake 0..1 (`show` only; default 0.6) */ heat?: number; airbrake?: number;
   /** player pod: Treffermarken at these points of the pod (body space: x right, y up, z forward) with an impact speed */ marks?: [number, number, number, number][] }
@@ -52,8 +53,9 @@ function build(idx: number, quality: number, rival: boolean, far = false, o: Sho
 }
 
 /** The model's heat glow and nozzle petals lag their inputs (metal warms up slowly): run the pose long enough to arrive at the asked state. */
-function settle(p: PodVisual, t: number, boost: number, airbrake: number, hpL: number, hpR: number, heat: number) {
-  for (let i = 39; i >= 0; i--) p.update(t - i * 0.1, 1, boost, airbrake, hpL, hpR, heat);
+function settle(p: PodVisual, t: number, boost: number, airbrake: number, hpL: number, hpR: number, heat: number, steer = 0) {
+  const driver = { steer, roll: 0, shake: 0 };
+  for (let i = 39; i >= 0; i--) p.update(t - i * 0.1, 1, boost, airbrake, hpL, hpR, heat, driver);
 }
 
 win.show = async (idx: number, dmg = 1, quality = 3, o: ShowOpts = {}) => {
@@ -61,7 +63,7 @@ win.show = async (idx: number, dmg = 1, quality = 3, o: ShowOpts = {}) => {
   const def = PODS[idx]; pod = build(idx, quality, !!o.rival, false, o); scene.add(pod.group);
   const hpR = o.both ? dmg : 1;
   pod.setParts(o.parts ?? partsDue(damageModel(def.id), dmg * 100, hpR * 100)); // Bruchteile below their step are gone
-  settle(pod, 1.3, o.boost ? 1 : 0, o.airbrake ?? 0.6, dmg, hpR, o.heat ?? 0.03);
+  settle(pod, 1.3, o.boost ? 1 : 0, o.airbrake ?? 0.6, dmg, hpR, o.heat ?? 0.03, o.steer);
   pod.group.updateMatrixWorld(true);
   for (const [x, y, z, k] of o.marks ?? []) pod.hitMark?.(x, y, z, k);
   pod.group.updateMatrixWorld(true);
@@ -94,7 +96,7 @@ async function sheet(view: SheetView, o: ShowOpts & { health?: number } = {}) {
     if (pod) { scene.remove(pod.group); pod.dispose(); }
     pod = build(i, o.quality ?? 2, !!o.rival, !!o.far, o); scene.add(pod.group);
     pod.setParts(o.parts ?? partsDue(damageModel(PODS[i].id), hp * 100, hp * 100)); // Bruchteile below their step are gone
-    settle(pod, 2, boost ? 1 : 0, 0, hp, hp, o.heat ?? 0.03); pod.group.updateMatrixWorld(true);
+    settle(pod, 2, boost ? 1 : 0, 0, hp, hp, o.heat ?? 0.03, o.steer); pod.group.updateMatrixWorld(true);
     const Lc = podLayout(PODS[i]).cockpit; const ck = pod.body.localToWorld(new THREE.Vector3(0, Lc.y + 0.12, Lc.z)); // cockpit centre
     if (view === 'pod') {
       const sph = new THREE.Box3().setFromObject(pod.group).getBoundingSphere(new THREE.Sphere()); const d = sph.radius / Math.sin(half) * 0.92;

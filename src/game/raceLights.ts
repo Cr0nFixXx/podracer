@@ -79,7 +79,8 @@ export class RaceLights {
         spot.target.position.y -= 2.42;
         spot.color.set(i ? right : left).lerp(this.white, 0.069);
         spot.distance = 14;
-        const power = 2.3 + 9*p.input.throttle + 18*boostThrust(p);
+        const load = visual.drive.bank(visual.exhaustLocal[nozzle].x).load;
+        const power = 2.3 + (9*p.input.throttle + 18*boostThrust(p))*load;
         spot.intensity = power * (0.57 + 0.43*dark) * THREE.MathUtils.smoothstep(distance,24,34);
       }
       spot.shadow.autoUpdate = this.level >= 2 && spot.intensity > 0.02;

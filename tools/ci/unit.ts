@@ -8,6 +8,7 @@ import { rebound } from '../../src/game/physics';
 import { galleryGuides, turnGuides } from '../../src/game/turnGuides';
 import { bedHeight, canScatter, forkSoil, gritTile } from '../../src/game/roadBed';
 import { roadChips } from '../../src/game/roadChips';
+import { sectorView } from '../../src/game/sectorView';
 import { DustFront } from '../../src/game/dustFront';
 import { computeTexture } from '../../src/game/texCore';
 import { packedPhotoKey, registerPbr } from '../../src/game/pbrTex';
@@ -17,7 +18,7 @@ import { runningLights } from '../../src/game/lights';
 import { asteroidGeometry, emergentTree, fanPalmGeometry, hasFanPalms, jungleTreeGeometry, mesaGeometry, outcropGeometry } from '../../src/game/decorGeo';
 import { softSkin } from '../../src/game/softSkin';
 import { pilotMotion } from '../../src/game/pilotMotion';
-import { FlapServos, flapTarget, nozzleAperture, nozzleExitRatio, nozzleHeat, RotorClock, shaftAdvance, spinnerMap, servoTarget, SPINNER_LOOKS, SteerRig } from '../../src/game/rotor';
+import { DriveRig, FlapServos, flapTarget, nozzleAperture, nozzleExitRatio, nozzleHeat, RotorClock, shaftAdvance, spinnerMap, servoTarget, SPINNER_LOOKS, SteerRig } from '../../src/game/rotor';
 import { computeRamOffsets, flapConfigFor, POD_FLAPS } from '../../src/game/podFlaps';
 import { nozzlePlanFor, POD_NOZZLES } from '../../src/game/podNozzles';
 import { seatCamera } from '../../src/game/playerView';
@@ -53,10 +54,11 @@ import { addPrison, prisonSpots, newSearch, stepSearch, sweepPoint, CATCH, RIM_M
 import { ZG_AXIS, ZG_EXIT_FROM, ZG_REACH, aiInputs, applyDamage, bodyToWorld, collidePods, hullWorld, kill, manualReset, podParams, respawn, stepPod, tickRespawn, vaultOver, worldToBody, FX_NONE, HOVER, RESET_COOLDOWN, RESET_WAIT, VAULT_CLAMP, type PodState } from '../../src/game/physics';
 import { ACTIONS, KEY_PRESETS, defaultPad, normalizeKeys, normalizePad, type KeyMap, type PadMap } from '../../src/game/keymap';
 import { DAMAGE_RULES, damageModel, lostMessage, partLamps, partsFx, zoneFactor, type DamageZone } from '../../src/game/podDamage';
-import { buildTrack, frameAt, roadClimb, tunnelCeiling, baySameStretch, zgRockAt, DS, TUNNEL_SHOULDER, type Path, type Sample, type TrackData } from '../../src/game/trackBuilder';
+import { buildTrack, frameAt, roadClimb, tunnelCeiling, baySameStretch, zgRockAt, zgIntercept, DS, TUNNEL_SHOULDER, type Path, type Sample, type TrackData } from '../../src/game/trackBuilder';
 import { defaultOnline, defaultProfile, effectiveStats, loadProfile, sanitizeCustom, sanitizeGfx, saveProfile, CAMERA_NAMES, ENV_MAP_SIZE, GFX_REV, KIT_SLOTS, MAX_LAPS, PRESETS, type GfxSettings } from '../../src/game/settings';
 import { ALARM_FROM, boostAlarmLevel, boostAlarmVoice } from '../../src/game/audio';
-import { bankPower, driveVoice, exhaustNote, panAt, closingSpeed, doppler, groundVoice, shotLevel, testStand } from '../../src/game/soundDesign';
+import { bankPower, driveVoice, exhaustNote, panAt, closingSpeed, doppler, groundVoice, passPan, shotLevel, testStand } from '../../src/game/soundDesign';
+import { bankLoad, thrustShift } from '../../src/game/driveLoad';
 import { PadRepeater, nextFocus, orbitStick, readPadNav, stepRange, type NavRect, type PadSnapshot } from '../../src/ui/padNav';
 import { FLIGHT_BAND, FLIGHT_LOOK, FLIGHT_SPEED, buildIntroFlight, type FlightPose } from '../../src/game/introFlight';
 import { TrackLayer, TRACK_FADE_IN, TRACK_SEG, trackLife } from '../../src/game/groundTracks';
@@ -67,7 +69,7 @@ import { capillaryTile, crustTile } from '../../src/game/liquidDetail';
 import { buildWaterDeck, liquidPlane } from '../../src/game/waterDeck';
 import { sandPressure } from '../../src/game/groundTracks';
 import { WakeLayer, WaveField, FOAM_LIFE, WAVE_DEPTH, WAVE_RANGE, WAVE_RIM, WAVE_SPEED, foamAfter, waveRim } from '../../src/game/waterField';
-import { ambientCount, snowFlakes, SNOW_CAP, SNOW_SIZE, Particles, DISC, PUFF, STREAK, MINE_MOTES, MOON_DUST_ROOM, MOON_WAKE_REACH, WHIRL_K, WHIRL_R, WHIRL_W, dustShade, mineMotes, moonDustRoom, moonWakeFar, readStyle, whirlOffset, whirlStyle } from '../../src/game/particles';
+import { ambientCount, snowFlakes, SNOW_CAP, SNOW_SIZE, Particles, DISC, PUFF, STREAK, MINE_MOTES, MOON_DUST_ROOM, MOON_WAKE_REACH, WHIRL_K, WHIRL_R, WHIRL_W, dustShade, mineMotes, moonDustRoom, moonWakeFar, readStyle, smokeSpacing, whirlOffset, whirlStyle } from '../../src/game/particles';
 import { DRIFT_GROUND, DRIFT_SNOW, DRIFT_TINT, STRATA } from '../../src/game/terrainMaterial';
 import { surfaceMaterial } from '../../src/game/materials';
 import { flyerGeometry, flyerPlan, flyerTotal, FLYERS_BEFORE } from '../../src/game/flyerGeo';
@@ -76,7 +78,9 @@ import { addFlyers, flyerSpots } from '../../src/game/flyers';
 import * as GPU3 from 'three/webgpu';
 import { setupSunShadow, CSM_FAR, CSM_SPLIT, SH_BACK, SH_BOX } from '../../src/game/sunShadow';
 import { RaceLights } from '../../src/game/raceLights';
-import { visorTile } from '../../src/game/visor';
+import { visorTile, retainedWater } from '../../src/game/visor';
+import { BOOST_RECOVERY, boostFault, EngineSmoke } from '../../src/game/failure';
+import { radianceValue, SKY_GRADE } from '../../src/game/radiance';
 
 let failed = 0, passed = 0;
 const ONLY = process.env.ONLY;
@@ -226,6 +230,12 @@ test('rotors: every close engine has a rotating coloured spinner, including the 
       const first = geo.userData.capStart, c = geo.attributes.color;
       ok(first > 0 && first < c.count, `${pod.id}: spinner missing`);
       ok(c.count === geo.attributes.position.count, 'all blades and hub have colours');
+      let lo = Infinity, hi = 0;
+      for (let i = 0; i < first; i++) {
+        const light = c.getX(i) + c.getY(i) + c.getZ(i);
+        lo = Math.min(lo, light); hi = Math.max(hi, light);
+      }
+      ok(lo > 0 && hi > lo * 1.11, `${pod.id}: flat untinted rotor ${lo}/${hi}`);
       const tones = new Set<number>(); for (let i = first; i < c.count; i++) tones.add(c.getX(i));
       ok(tones.size >= 2, `${pod.id}: timing stripe missing`);
     }
@@ -418,6 +428,15 @@ test('exhaust: world position and jet axis follow both stacked banks through pit
     near.visible = false;
     nozzle(3, 2, at);
     ok(at.distanceTo(body.localToWorld(a.exhaustLocal[3].clone())) < 1e-6, 'far LOD used a stale bank transform');
+    const aim = new THREE.Vector3(0.2, -0.1, -1).normalize();
+    const vectorJet = bindExhaust(a, body, banks, near, aim);
+    vectorJet(3, 2, at, axis);
+    ok(axis.distanceTo(new THREE.Vector3(0,0,-1).transformDirection(body.matrixWorld)) < 1e-6, 'rigid far axis');
+    near.visible = true;
+    vectorJet(3, 2, at, axis);
+    vectorJet(3, 2, haze, undefined, 3.1);
+    ok(axis.distanceTo(aim.clone().transformDirection(banks[1].matrixWorld)) < 1e-6, 'near nozzle ignored steering');
+    ok(haze.distanceTo(at.addScaledVector(axis, 3.1)) < 1e-6, 'vectored heat trail missed sparks');
     a.owned.forEach(g => g.dispose());
   }
 });
@@ -887,6 +906,41 @@ test('pod pose: a world point lands in the body space of THIS step (same frame a
   const hit = frame(now).localToWorld(local.clone()), m = worldToBody(now, bodyZ, hit.clone());
   close(m.z, local.z, 'the mark slid along the pod');
 });
+test('refit: every racer has curved scoop faces, moving feed sleeves and large detachable cowls', () => {
+  for (const def of PODS) {
+    const model = assembleHero(def, 40, headOf(def));
+    for (const bank of model.banks) {
+      const metal = bank.buckets.get('copper')!;
+      ok(metal.userData.stroke !== undefined, `${def.id}: missing actuator target`);
+      const slide = metal.morphAttributes.position![metal.userData.stroke];
+      let travel = 0;
+      for (let i=0;i<slide.count;i++) travel = Math.max(travel, Math.abs(slide.getZ(i)));
+      ok(travel > 0.028 && travel < 0.34, `${def.id}: sleeve travel ${travel}`);
+      for (const motor of bank.engines) for (const leaf of motor.flaps) {
+        const local = leaf.geo.clone().translate(-leaf.hinge.x, -leaf.hinge.y, -leaf.hinge.z).rotateZ(leaf.phi);
+        const p = local.attributes.position, idx = local.index!;
+        const width = leaf.geo.userData.flapMeta.w;
+        let widest = 0;
+        for (let j=0; j<idx.count; j+=3) {
+          const a = p.getX(idx.getX(j)), b = p.getX(idx.getX(j+1)), c = p.getX(idx.getX(j+2));
+          widest = Math.max(widest, Math.max(a,b,c)-Math.min(a,b,c));
+        }
+        ok(widest < width*0.36 && leaf.geo.userData.flapMeta.camber > 0, `${def.id}: flat face ${widest}/${width}`);
+        local.dispose();
+      }
+    }
+    for (const step of [-1,1]) {
+      const part = damageModel(def.id).parts.find(p => p.step === 35 && (!p.side || p.side === step))!;
+      const ranges = model.breaks.get(part.id)!.ranges.filter(r => r.key === 'hull' && r.where === (step < 0 ? 0 : 1));
+      ok(ranges.some(r => {
+        const g = model.banks[r.where as number].buckets.get(r.key)!, bounds = new THREE.Box3(), v = new THREE.Vector3();
+        for (let i=r.start; i<r.start+r.count; i++) bounds.expandByPoint(v.fromBufferAttribute(g.attributes.position,g.index!.getX(i)));
+        return bounds.getSize(v).length() >= 1.06;
+      }), `${def.id}: no large service panel at second damage stage`);
+    }
+    model.owned.forEach(g=>g.dispose());
+  }
+});
 test('servos: every racer has an individual radial scoop array with high variety, Anakin overhang and cowl-anchored rams', () => {
   const signatures = new Set<string>();
   const shapes = new Set<string>();
@@ -1129,6 +1183,22 @@ test('servos: steering reverses smoothly, braking opens both banks and discharge
     ok(Math.abs(servo.angle(1) - 1.05*0.82) < 0.001, 'normal brake must not be a full airbrake');
   }
 });
+test('servos: a smooth pressure dump still vents at 120 Hz and does not twitch on steady boost', () => {
+  const peaks = [];
+  for (const rate of [30, 60, 120]) {
+    const servo = new FlapServos();
+    let peak = 0;
+    for (let i = 1; i <= 2 * rate; i++) {
+      const t = i / rate;
+      servo.step(t, 0, 0, 0, 1, Math.exp(-8 * Math.max(0, t-1)));
+      if (t < 1) eq(servo.angle(-1), 0);
+      peak = Math.max(peak, servo.angle(-1));
+    }
+    ok(peak > 0.04 && peak < 0.14, `${rate} fps venting peak ${peak}`);
+    peaks.push(peak);
+  }
+  ok(Math.max(...peaks) - Math.min(...peaks) < 0.02, 'pressure dump depends on frame rate');
+});
 test('servos: boost streamlines scoops flush, idle poises open and every racer gets GPU-hinged hardware and twin telescoping rams', () => {
   const idle = flapTarget(-1, 0, 0, 0, 0, 0, 0.5);
   const hangar = flapTarget(-1, 0, 0, 0, 0.18, 0, 0.5);
@@ -1267,6 +1337,70 @@ test('steering anim: visual SteerRig banks, toes in, staggers engines and tighte
     h.owned.forEach(g => g.dispose());
   }
 });
+test('drive motion: turn load moves outwards, reflected turn swaps banks and hover settles at knife edge', () => {
+  const rig = new SteerRig(), mirror = new SteerRig();
+  const a = rig.step(1, 1, 0, 1, 1, 0, 0, 0, 0);
+  const b = mirror.step(1, -1, 0, 1, 1, 0, 0, 0, 0);
+  ok(a.gimbalY < 0, 'accelerating: pitch the jet down, not up');
+  ok(a.shift > 0.7 && b.shift === -a.shift, 'load signs');
+  ok(a.liftR > a.liftL + 0.07 && b.liftL > b.liftR + 0.07, 'outer lift');
+  const drive = new DriveRig(); drive.step(1/60, 1, 1, 1, 0, a);
+  ok(drive.right.open < drive.left.open && drive.right.pinch > drive.left.pinch, 'outer bell contracts');
+  ok(drive.right.length > drive.left.length && drive.right.heat > drive.left.heat, 'outer thrust');
+  ok(Math.abs(drive.right.load + drive.left.load - 2) < 1e-6, 'redistribution not added power');
+  ok(drive.aim.x > 0 && drive.aim.y < 0 && drive.aim.z < 0, 'thrust-vectoring axis');
+  const still = new SteerRig(); let lo = 1, hi = -1;
+  for (let i = 0; i < 150; i++) {
+    const r = still.step(i/30, 0, 0, 0, 0, 0, 0, 0, 0);
+    lo = Math.min(lo, r.liftL); hi = Math.max(hi, r.liftL);
+  }
+  ok(lo >= -0.065 && hi <= 0.065 && hi-lo > 0.045, 'bounded idle travel');
+  const knife = rig.step(2, 1, 1, 1, 1, 0, 0, 0, 0);
+  ok(!knife.shift && !knife.liftL && !knife.liftR, 'no extra bank travel in a roll');
+  for (let i = 0; i < 100; i++) rig.step(3 + i / 10, -1, 0, 1, 0, 0, 0, -1.1, 1.95);
+  ok(rig.pose.shift < -0.7 && rig.pose.liftL >= 0 && rig.pose.liftR <= 0, 'slow frame spring is stable and respects travel stops');
+});
+
+test('drive motion: rival couplers keep body-space sockets; moving the banks never moves cockpit collars', () => {
+  for (const id of ['vortex', 'khepra', 'helix', 'bomquad', 'volt']) {
+    const def = podById(id), a = assembleRival(def, 14, headOf(def), def.colors);
+    const left = new THREE.Matrix4().makeRotationY(-0.12).setPosition(0, -0.14, -0.45);
+    const right = new THREE.Matrix4().makeRotationY(-0.08).setPosition(0, 0.27, 0.45);
+    const pos = a.cockpit.get('dark')!.attributes.position;
+    const first = pos.count - a.layout.engines.length * 9 * 6;
+    const v = (i: number) => new THREE.Vector3().fromBufferAttribute(pos, i);
+    const origin = v(first), pylon = v(first+8*6);
+    a.moveCables(left, right, 0.47);
+    ok(v(first).distanceTo(origin) < 1e-6, `${id}: moved cockpit collar`);
+    ok(v(first+8*6).distanceTo(pylon.applyMatrix4(a.layout.engines[0].x < 0 ? left : right)) < 1e-5, `${id}: free pylon`);
+    for (const { geo } of a.binders) {
+      const ctr = geo.attributes.aBindCenter;
+      const end = new THREE.Vector3().fromBufferAttribute(ctr, 0);
+      ok(a.layout.binders.some(link => {
+        const e = a.layout.engines[link.a];
+        const mount = engineGeo(e.spec, 14).binder.clone().add(new THREE.Vector3(e.x,e.y,e.z+(link.zOff ?? 0)));
+        return end.distanceTo(mount) < 1e-5;
+      }), `${id}: off-axis binder misses its socket`);
+    }
+    a.owned.forEach(g => g.dispose());
+  }
+});
+
+test('drive motion: flow accumulates instead of jumping with throttle or steering late in a race', () => {
+  const d = new DriveRig(), p = new SteerRig().pose;
+  d.step(0.01, 375, 0.1, 0, 0, p);
+  const prev = d.left.phase.clone(), field = d.field.clone();
+  p.shift = 1;
+  d.step(0, 375, 1, 1, 1, p);
+  ok(d.field.equals(field) && d.left.phase.equals(prev), 'second render of same frame');
+  d.step(0.01, 375.01, 1, 1, 1, p);
+  ok(d.left.phase.x > prev.x && d.left.phase.x - prev.x <= 0.341, 'bounded flow');
+  ok(d.left.phase.y > prev.y && d.right.phase.y > d.left.phase.y, 'independent Mach phases');
+  const diff = (a: number, b: number) => (a-b+1.5)%1 - 0.5;
+  ok(diff(d.field.x, field.x) < 0 && diff(d.field.y, field.y) < 0, 'both pulses go from +X to -X');
+  ok(d.field.w > field.w && d.field.w-field.w < 0.03, 'continuous helix');
+});
+
 test('nozzle: bespoke 25-pod nozzles cover 12 styles, 6 finishes and contract smoothly without inverting or clipping', () => {
   const idle = nozzleAperture(0, 0), half = nozzleAperture(0.5, 0), full = nozzleAperture(1, 0);
   const midB = nozzleAperture(1, 0.5), maxB = nozzleAperture(1, 1), overB = nozzleAperture(1.25, 1.25);
@@ -1674,6 +1808,36 @@ test('groves: folded palm crowns and their distance twins stay rooted, bounded a
     for (const g of [tree,twin,copy]) g.dispose();
   }
 });
+test('visibility: indexed cover, distant twins and shadows agree exactly with a full scan, even for alternating cameras', () => {
+  const model = () => ({ visible: true, castShadow: false });
+  const cells = Array.from({length: 1225}, (_, i) => ({
+    x: (i%35-17)*260, z: (Math.floor(i/35)-17)*260, mesh: model(),
+    view2: (318 + (i%6)*156)**2, min2: i%4 === 0 ? 105**2 : 0,
+    pad: i%3 === 0 ? 125 : 0, shadow2: i%3 === 1 ? 215**2 : 0,
+    lod: i%5 === 0 ? model() : undefined, lod2: 172**2,
+  }));
+  const view = sectorView(cells);
+  const camera = new THREE.Vector3();
+  let visited = 0, visible = 0;
+  for (let i = 0; i < 200; i++) {
+    const lod = i%2 ? 0.64 : 2.25, reach = 60 + i%3 * 152;
+    if (i%5 !== 1) camera.set(Math.sin(i*0.19)*4680,70,Math.cos(i*0.051)*4100);
+    if (i%8 === 0) camera.set(-768, 0, 384);
+    if (i%19 === 0) camera.set(0,0,0);
+    if (i%23 === 0) camera.set(11000,0,11000);
+    visited += view(camera, lod, reach);
+    for (const c of cells) {
+      const d2 = (c.x-camera.x)**2 + (c.z-camera.z)**2;
+      const vis = d2 >= c.min2 && d2 < c.view2, near = d2 < c.lod2 * lod;
+      const cast = vis && d2 < (c.pad ? (reach + c.pad)**2 : c.shadow2);
+      if (vis) visible++;
+      ok(c.mesh.visible === (vis && (!c.lod || near)) && c.mesh.castShadow === cast, `cell ${c.x}/${c.z} frame ${i}`);
+      if (c.lod) ok(c.lod.visible === (vis && !near) && c.lod.castShadow === cast, 'wrong far twin');
+    }
+  }
+  ok(visible > 1500 && visited < cells.length * 40, `visited ${visited} sectors`);
+});
+
 test('road bed: bounded relief and debris stop at protected course features and road seams', () => {
   const natural = { ...trackOf('jungle').main.samples[0], hw: 24, s: 123, lvl: 0, surf: SURF.soil,
     gap: false, ramp: 0, openL: false, openR: false, roof: 0, lake: false, bridge: false, zeroG: false, underpass: false };
@@ -1735,19 +1899,39 @@ test('road bed: seated fragments have two silhouettes and fit under a racing pod
   }
   const sections = chips.build(group,resources), matrix = new THREE.Matrix4();
   eq(new Set(sections.map(c => c.mesh.geometry)).size,2,'distinct shard profiles');
-  let inner=0, verge=0;
+  let inner=0, verge=0, slabs=0, relief=0, tris=0, footprint=0;
   for (const {mesh} of sections) {
     const geo = mesh.geometry; geo.computeBoundingBox();
+    tris += mesh.count * (geo.index?.count ?? geo.attributes.position.count) / 3;
     for (let i=0;i<mesh.count;i++) {
       mesh.getMatrixAt(i,matrix);
       const box = geo.boundingBox!.clone().applyMatrix4(matrix);
       ok(box.min.y <= 0 && box.max.y < 0.34, 'floating or oversized scree');
+      const dx = box.max.x-box.min.x, dz = box.max.z-box.min.z;
+      if (Math.max(dx,dz) > 0.65) slabs++;
+      if (box.max.y > 0.17) relief++;
+      footprint += dx*dz;
       if (Math.abs(matrix.elements[12]) < 14) { inner++; ok(box.max.y < 0.23, 'oversized centre shard'); }
       else verge++;
     }
   }
   ok(inner>55 && verge>150, `sparse shoulders: ${inner}, ${verge}`);
+  // Before: 729 fragments including 158 coarse ones in 36,120 triangles, 8 draws.
+  ok(inner > 320 && verge > 540 && slabs > 300 && relief > 35 && footprint > 310,
+    `not enough coarse debris: inside ${inner}, outside ${verge}, slabs ${slabs}, high ${relief}, area ${footprint}`);
+  ok(tris <= 36120 && sections.length <= 8, `scree cost ${tris} triangles in ${sections.length} draws`);
+  for (const c of sections) ok(c.view2 >= (c.pad+108)**2, 'shortened road detail range');
   resources.forEach(r=>r.dispose());
+});
+test('road bed: stronger broken ledges continue across the hardpan and taper into the repair zones', () => {
+  const s = { ...trackOf('boonta').main.samples[200], hw: 28, s: 156, surf: SURF.rock };
+  const h = (z: number) => bedHeight(s,123.45,z,7);
+  let total = 0;
+  for (let i=0; i<800; i++) {
+    total += (h(i-2)+h(i+2)-2*h(i))**2;
+    eq(bedHeight({...s,s:800},123.45,i,7),0,'repair strip');
+  }
+  ok(Math.sqrt(total/800) > 0.086, 'hardpan profile stayed flat');
 });
 test('road bed: granular relief tile wraps without a slope seam or DC tilt', () => {
   const n = 256, bytes = gritTile(n);
@@ -2277,6 +2461,36 @@ test('clipOutside: a square cut by a plane keeps exactly the half outside, witho
 // ---- climate and weather change the boost (2026-11-22, user decision: only the engine heat, ±10–25 %, Gegner too) ----
 /** The engine-heat factor of a world at a time of day and a weather (1 = neutral, below 1 = the engines stay cooler). */
 const envHeat = (theme: string, tod: TimeOfDay, wx: WeatherKind) => resolveEnvironment(THEMES[theme], tod, wx).fx.heat;
+test('refit: a single failing bank trips boost until repairs restore pressure', () => {
+  eq(boostFault(false, 30, 100), false); eq(boostFault(false, 100, 17), true);
+  eq(boostFault(true, 100, BOOST_RECOVERY - 0.01), true);
+  eq(boostFault(true, BOOST_RECOVERY, 100), false);
+  const td = trackOf('boonta'), s = td.main.samples[300];
+  const p = racer(podById('vortex'),td,300,0,s.y+2.85);
+  p.input.throttle = 1; p.input.boost = true; p.boostSpool = 1; p.boosting = true;
+  p.hpL = 16; p.vel.set(s.tx*108,0,s.tz*108);
+  stepPod(p,td,1/120,0,1,false);
+  ok(p.boostFault && !p.boosting && !boostThrust(p), 'residual pressure after failure');
+  p.hpL = BOOST_RECOVERY-0.01; p.input.repair = true;
+  stepPod(p,td,1/60,0.01,1,false);
+  ok(p.hpL >= BOOST_RECOVERY && !p.boosting, 'repair in progress');
+  p.input.repair = false;
+  stepPod(p,td,1/60,0.03,1,false);
+  ok(!p.boostFault && p.boosting && boostThrust(p) > 0, 'boost did not recover');
+});
+test('refit: progressive engine smoke builds and clears smoothly regardless of frame rate', () => {
+  const trail = new EngineSmoke();
+  eq(trail.step(100,false,1),0);
+  const faint = trail.step(63,false,0.5), dark = trail.step(20,false,0.5);
+  ok(faint > 0 && faint < 0.18 && dark > 0.4 && dark < 0.98);
+  ok(trail.step(100,false,0.08) > 0.25, 'repair instantly cleared smoke');
+  const a = new EngineSmoke(), b = new EngineSmoke();
+  for (let i=0; i<120; i++) a.step(18,false,1/120);
+  for (let i=0; i<30; i++) b.step(18,false,1/30);
+  near(a.level, b.level, 'smoke opacity depends on fps');
+  ok(a.step(100,true,1) > b.level, 'lost engine does not smoke');
+  eq(a.step(100,false,15),0);
+});
 test('suspension: boost pressure ramps smoothly at different tick rates and decays on release', () => {
   for (const fps of [30,60,120]) {
     let k = 0;
@@ -3080,11 +3294,35 @@ test('sound: the hangar runs one bounded throttle and pressure curve for both au
   ok(rising.throttle > 0 && rising.throttle < 1 && rising.pressure === 0);
   eq(boost.throttle, 1); eq(boost.pressure, 1); eq(boost.speed, 111);
   ok(dump.throttle < 1 && dump.throttle > 0 && dump.pressure === 0);
+  eq(dump.airbrake, 1, 'test the extended scoops after venting');
+  eq(testStand(4.2).airbrake, 0, 'retract before the stand returns to idle');
   for (const t of [-1, 0, 4.2, 5.6]) eq(testStand(t).speed, 0);
   for (let i = 0; i < 420; i++) {
-    const { throttle, pressure, speed } = testStand(i / 100);
+    const { throttle, pressure, speed, airbrake } = testStand(i / 100);
+    ok(airbrake >= 0 && airbrake <= 1 && airbrake * pressure === 0, 'no simultaneous airbrake and boost on the stand');
     ok(pressure >= 0 && pressure <= throttle && throttle <= 1 && speed >= 0 && speed <= 111);
   }
+});
+test('sound: test stand sweeps both banks before ignition and centres for the boost', () => {
+  const l = testStand(1), r = testStand(1.62);
+  ok(l.steer > 0.7 && r.steer < -0.7, 'missing left and right sweep');
+  for (const t of [-1,0.1,2.04,2.42,3.7,4.5]) eq(testStand(t).steer, 0);
+  for (const d of [-1, 1]) {
+    const shift = thrustShift(d, 1, 1);
+    ok(bankLoad(d, shift) > bankLoad(-d, shift), 'outer bank');
+    ok(Math.abs(thrustShift(d, 1, 1, 1)) < Math.abs(shift));
+    eq(Math.abs(thrustShift(d, 0, 0)), 0);
+  }
+});
+test('sound: pass projection identifies the crossing side before the rival reaches the camera', () => {
+  ok(passPan(1,-14,9,45,1,0) > 0.65, 'right-hand pass projected too close to centre');
+  ok(passPan(1,-14,9,45,-1,0) < -0.65, 'rear view must mirror the pass');
+  eq(passPan(0,0,0,0,1,0), 0);
+  eq(passPan(0,40,0,-10,1,0), 0);
+});
+test('sound: station deck, regolith, snow and gravel use different material responses', () => {
+  const samples = ['road', 'deck', 'rock', 'gravel', 'snow', 'regolith'];
+  eq(new Set(samples.map(id => JSON.stringify(groundVoice(id)))).size, samples.length);
 });
 test('sound: real drive layouts yield individual motors, not one shared pitch curve', () => {
   const signatures = new Set<string>();
@@ -3174,6 +3412,27 @@ test('alarm: a held boost on the plain deck – the alarm starts at least 0.6 s 
 });
 
 // ---- drops on the lens from spray (2026-11-23, user: „Wasserspritzer auf der Linse auch bei Fahrten über Wasser/Pfützen, wenn es nicht regnet") ----
+test('radiance: a calibrated panoramic light source for each world with a linear HDR decode', () => {
+  eq(Object.keys(SKY_GRADE).sort(), Object.keys(THEMES).sort());
+  eq(radianceValue(0), 0); ok(radianceValue(255) > 32);
+  for (let i=1; i<256; i++) ok(radianceValue(i) > radianceValue(i-1));
+  for (const value of [0.01, 0.18, 1, 4, 12, 18]) {
+    const code = Math.round(Math.log2(1 + 16*value)*25.5);
+    ok(Math.abs(radianceValue(code)-value) < 0.002 + value * 0.02, `bad exposure at ${value}`);
+  }
+});
+test('lens: roof stops incoming rain but the glass drains gradually and independently', () => {
+  let reservoir = 0;
+  for (let i=0; i<36; i++) reservoir = retainedWater(reservoir, 0.94, 0, 1/60);
+  ok(reservoir > 0.89, 'rain wets glass');
+  const atEntry = reservoir;
+  for (let i=0; i<60; i++) reservoir = retainedWater(reservoir, 0, 0, 1/60);
+  ok(reservoir > 0.63 && reservoir < atEntry, 'instant tunnel wipe or permanent drops');
+  ok(Math.abs(reservoir - retainedWater(atEntry, 0, 0, 1)) < 1e-6, 'frame-dependent evaporation');
+  eq(retainedWater(reservoir, 0, 0, 12), 0);
+  eq(retainedWater(0, 0, 0, 1), 0);
+  ok(retainedWater(0, 0, 0.72, 0.56) > 0.6, 'spray must persist too');
+});
 test('lens: the visor has scattered, filtered beads and wet trails rather than a periodic screen grid', () => {
   for (const moving of [false, true]) {
     const map = visorTile(moving);
@@ -3896,7 +4155,7 @@ test('finer snow: the wind drives veils of snow over snow, powder and ice – ov
  *      so wie im echten Spiel auch (wie ein Gummiband)" ----
  * Decisions: a spring to the tube's centre axis, sideways and in height; steering and climb / sink push the pod up to about 70 % of the
  * tube radius off centre; on release it snaps back in about 0.8 s with a slight overshoot; the nose follows the tube by itself.
- * A few slowly drifting boulders (every 150–200 m); a hit costs speed and hull like an obstacle rock. */
+ * Boulders circulate at two heights. A hit costs speed and hull like an obstacle rock. */
 /** a zero-G stretch of the main path as [first, last] sample; `straight`: start of its straightest 220 samples */
 function zgStretch(td: TrackData, which = 0): { a: number; b: number; straight: number } {
   const S = td.main.samples; let a = -1, n = 0;
@@ -3996,7 +4255,42 @@ test('zerog: the pod cannot dive through the deck of a tube – held down it set
     ok(low >= HOVER - 0.6, `${id} tube ${w}: thrown down at 45 m/s the pod reached ${low.toFixed(1)} m above the deck – the deck must hold`);
     eq(hp0 - q.hpL - q.hpR, 0, `${id} tube ${w}: hull lost on the deck of a zero-G tube:`);
   }
-  for (const id of ['oovo', 'executioner']) { const td = trackOf(id); for (const r of td.zgRocks) for (let t = 0; t <= 60; t += 0.5) { const q = zgRockAt(td, r, t), deck = frameAt(td.main, r.idx, q.x, q.z).groundY; ok(q.y - r.r >= deck + 0.5, `${id}: the boulder at sample ${r.idx} hangs ${(q.y - r.r - deck).toFixed(1)} m above the deck at ${t} s – it must float clear of it`); } }
+  for (const id of ['oovo', 'executioner']) {
+    const td = trackOf(id);
+    for (const r of td.zgRocks) for (let t = 0; t <= 60; t += 0.5) {
+      const q = zgRockAt(td, r, t), deck = frameAt(td.main, q.idx, q.x, q.z).groundY;
+      ok(q.y - r.r >= deck + 0.5, `${id}: the boulder at sample ${q.idx} hangs ${(q.y - r.r - deck).toFixed(1)} m above the deck at ${t} s`);
+    }
+  }
+});
+test('zerog: each rock traverses the tube, turns continuously and returns overhead without crossing another solid', () => {
+  for (const id of ['oovo','executioner']) {
+    const td = trackOf(id);
+    for (let w = 0; w < 2; w++) {
+      const z = zgStretch(td, w), rocks = td.zgRocks.filter(r => r.idx >= z.a && r.idx <= z.b);
+      const spans = rocks.map(() => [Infinity, -Infinity]);
+      let previous = rocks.map(r => zgRockAt(td,r,0));
+      for (let frame = 1; frame <= 2000; frame++) {
+        const now = rocks.map(r => zgRockAt(td,r,frame * 0.125));
+        for (const [i, q] of now.entries()) {
+          const r = rocks[i], p = previous[i], distance = r.idx * DS + q.along;
+          const idx = Math.round(distance / DS), s = td.main.samples[idx];
+          ok(s?.zeroG && idx >= z.a + 40 && idx <= z.b - 40, `${id}: portal crossed`);
+          ok(Math.abs(q.x - s.x - s.rx*q.lat) < 1.5 && Math.abs(q.z - s.z - s.rz*q.lat) < 1.5, 'missed bend');
+          ok(Math.hypot(q.lat,q.h) + r.r < s.hw + 0.9, 'rock penetrated tube');
+          ok(q.y-r.r > frameAt(td.main,idx,q.x,q.z).groundY + 0.5, 'scraped the road');
+          ok(Math.hypot(q.x-p.x,q.y-p.y,q.z-p.z) < 3.8, 'teleport on reversal');
+          for (let j = 0; j < i; j++) {
+            const other = now[j];
+            ok(Math.hypot(q.x-other.x,q.y-other.y,q.z-other.z) > r.r+rocks[j].r, 'intersecting orbits');
+          }
+          spans[i][0] = Math.min(spans[i][0], distance); spans[i][1] = Math.max(spans[i][1], distance);
+        }
+        previous = now;
+      }
+      for (const [min,max] of spans) ok(max-min > (z.b-z.a)*DS - 164, `${id}/${w} travelled ${max-min} m`);
+    }
+  }
 });
 test('zerog: every asteroid profile has a distinct silhouette inside its physical radius', () => {
   const sizes = new Set<string>();
@@ -4019,7 +4313,7 @@ test('zerog: asteroids retain their size, ore seams and trajectory at all detail
     eq(new Set(td.zgRocks.map(k=>k.shape)).size,ASTEROID_SHAPES);
     for (const rock of td.zgRocks) {
       const start = zgRockAt(td,rock,7.423);
-      const travel = Array.from({length:121},(_,i) => zgRockAt(td,rock,i/2));
+      const travel = Array.from({length:501},(_,i) => zgRockAt(td,rock,i/2));
       eq(zgRockAt(td,rock,7.423),start,'camera or frame order affects drift');
       for (const axis of ['lat','h','along'] as const) {
         const values = travel.map(t => t[axis]);
@@ -4044,7 +4338,7 @@ test('zerog: asteroids retain their size, ore seams and trajectory at all detail
     }
   }
 });
-test('zerog: every tube has a few boulders, 150–200 m apart, drifting slowly and never through the wall', () => {
+test('zerog: initial seeds are 150–200 m apart, continuous travel respects local cross sections', () => {
   for (const id of ['oovo', 'executioner']) {
     const td = trackOf(id), S = td.main.samples; ok(td.zgRocks.length > 0, `${id}: no boulders`);
     for (let w = 0; w < 2; w++) {
@@ -4056,30 +4350,43 @@ test('zerog: every tube has a few boulders, 150–200 m apart, drifting slowly a
       ok(new Set(rocks.map(r => r.shape)).size >= 3, `${id}: repeated asteroid profile`);
       for (const r of rocks) {
         ok(r.r >= 3.72 && r.r <= 6.2 && r.r <= (S[r.idx].hw+1.4)*0.201, `${id}: boulder radius ${r.r}`);
-        const R = S[r.idx].hw + 1.4; let vmax = 0, prev = zgRockAt(td, r, 0);
+        let vmax = 0, prev = zgRockAt(td, r, 0);
         for (let t = 0.25; t <= 60; t += 0.25) {
           const q = zgRockAt(td, r, t); vmax = Math.max(vmax, Math.hypot(q.x - prev.x, q.y - prev.y, q.z - prev.z) / 0.25); prev = q;
-          ok(Math.abs(q.along) <= 1.8, 'asteroid left its assigned station');
-          ok(Math.hypot(q.lat, q.h) + r.r < R - 0.5, `${id}: the boulder at sample ${r.idx} reaches the tube wall at ${t} s (${Math.hypot(q.lat, q.h).toFixed(1)} m + ${r.r} m of ${R.toFixed(1)} m)`);
-          ok(Math.abs(q.y - (frameAt(td.main, r.idx, S[r.idx].x, S[r.idx].z).groundY + ZG_AXIS + q.h)) < 0.5, 'the boulder\'s world height does not match its offset from the axis');
+          const s = S[q.idx], R = s.hw + 1.4;
+          ok(Math.hypot(q.lat, q.h) + r.r < R - 0.5, `${id}: the boulder at sample ${q.idx} reaches the tube wall at ${t} s`);
+          ok(Math.abs(q.y - (frameAt(td.main, q.idx, s.x, s.z).groundY + ZG_AXIS + q.h)) < 0.5, 'the boulder\'s world height does not match its offset from the axis');
         }
-        ok(vmax > 0.2 && vmax < 3, `${id}: the boulder at sample ${r.idx} drifts at up to ${vmax.toFixed(2)} m/s – expected slow, 0.2 … 3`);
+        ok(vmax > 9 && vmax < 28, `${id}: the boulder at sample ${r.idx} moves at up to ${vmax.toFixed(2)} m/s`);
       }
     }
   }
   for (const id of ['boonta', 'frost']) eq(trackOf(id).zgRocks.length, 0, `${id} has no zero-G tube, boulders:`);
 });
+test('zerog: rival intercepts the moving sample instead of steering around the launch point', () => {
+  for (const id of ['oovo','executioner']) {
+    const td = trackOf(id);
+    for (const rock of td.zgRocks) for (const t of [7.3,34.2,73,138.9]) {
+      const now = zgRockAt(td,rock,t), idx = now.idx - 52;
+      const hit = zgIntercept(td,rock,t,idx,140)!;
+      const q = zgRockAt(td,rock,t+(hit.station-idx)*DS/140);
+      ok(Math.abs(hit.station-q.station) < 0.05 && Math.abs(hit.h-q.h)<0.1, `${id}: missed meeting point`);
+    }
+  }
+});
 test('zerog: hitting a boulder costs speed and hull like an obstacle rock – flying past it costs nothing', () => {
-  const td = trackOf('oovo'), z = zgStretch(td), rock = td.zgRocks.find(r => r.idx > z.a + 120 && r.idx < z.b - 60)!; ok(rock, 'no boulder in the first tube of oovo');
+  const td = trackOf('oovo'), z = zgStretch(td), rock = td.zgRocks[2];
+  const time = 11;
   const fly = (off: number) => {
-    // (the boulder is frozen where it is at t = 0: the pod is held on a line `off` metres beside the boulder's centre, at its height)
-    const one: TrackData = { ...td, zgRocks: [{ ...rock, ax: 0, ah: 0 }] }, q0 = zgRockAt(one, one.zgRocks[0], 0);
-    const p = zgPod(one, rock.idx - 60, q0.lat + off, q0.h, 140), hp0 = p.hpL + p.hpR; let vMin = 1e9;
+    const one: TrackData = { ...td, zgRocks: [rock] }, q0 = zgRockAt(one, rock, time);
+    ok(q0.idx > z.a + 60 && rock.idx - q0.idx > 40, 'test must be well away from the seed');
+    const p = zgPod(one, q0.idx - 60, q0.lat + off, q0.h, 140), hp0 = p.hpL + p.hpR; let vMin = 1e9;
     for (let f = 0; f < 1.4 * 120; f++) {
-      const before = p.events.length; stepPod(p, one, 1 / 120, 0, 1, false);
-      if (p.events.length === before && p.idx < rock.idx - 3) { // hold the line until the hit: the spring would pull the pod to the axis
+      const t = time + f / 120, q = zgRockAt(one,rock,t);
+      stepPod(p, one, 1 / 120, t, 1, false);
+      if (!p.events.length && p.idx < q.idx - 3) { // hold the line until contact
         const s = one.main.samples[p.idx], al = (p.pos.x - s.x) * s.tx + (p.pos.z - s.z) * s.tz, v = Math.hypot(p.vel.x, p.vel.z);
-        p.pos.x = s.x + s.tx * al + s.rx * (q0.lat + off); p.pos.z = s.z + s.tz * al + s.rz * (q0.lat + off); p.pos.y = frameAt(one.main, p.idx, p.pos.x, p.pos.z).groundY + ZG_AXIS + q0.h; p.vel.set(s.tx * v, 0, s.tz * v);
+        p.pos.x = s.x + s.tx * al + s.rx * (q.lat + off); p.pos.z = s.z + s.tz * al + s.rz * (q.lat + off); p.pos.y = frameAt(one.main, p.idx, p.pos.x, p.pos.z).groundY + ZG_AXIS + q.h; p.vel.set(s.tx * v, 0, s.tz * v);
       }
       vMin = Math.min(vMin, Math.hypot(p.vel.x, p.vel.z));
     }
@@ -4199,7 +4506,7 @@ test('shadow: sun filter survives CSM cloning, local pools follow actual nozzles
   const pool = new RaceLights(scene);
   const outlets = [new GPU3.Vector3(-2, 3, 1), new GPU3.Vector3(2, 3, 1)];
   const racer = { pos: new GPU3.Vector3(0, 3, 0), input: { throttle: 1 }, dead: 0, boostSpool: 1,
-    visual: { exhaustLocal: outlets, engineOut: [false, false], exhaustWorld(i: number, t: number, p: THREE.Vector3, axis: THREE.Vector3) {
+    visual: { drive: new DriveRig(), exhaustLocal: outlets, engineOut: [false, false], exhaustWorld(i: number, t: number, p: THREE.Vector3, axis: THREE.Vector3) {
       p.copy(outlets[i]); p.y += t; axis.set(0,0,-1);
     } } };
   const pilot = racer as unknown as PodState;
@@ -4209,6 +4516,9 @@ test('shadow: sun filter survives CSM cloning, local pools follow actual nozzles
     ok(light.position.x === outlets[i].x && light.position.y === 3.5 && light.intensity > 0, 'nozzle position');
     ok(light.castShadow && light.shadow.mapSize.x >= 512, 'no local shadow');
   }
+  racer.visual.drive.step(1/60, 0.55, 1, 1, 0, new SteerRig().step(0, 1, 0, 1, 1, 0, 0, 0, 0));
+  pool.update(pilot, pilot, 0.55, 1, 0xff9933, 0xff9933);
+  ok(pool.spots[1].intensity > pool.spots[0].intensity, 'outside bank gets more thrust light');
   racer.visual.engineOut[1] = true;
   pool.update(pilot, pilot, 0.6, 1, 0xff9933, 0xff9933);
   ok(pool.spots[1].intensity === 0 && pool.spots[0].intensity > 0, 'dead drive lighting');
@@ -5803,6 +6113,85 @@ const dustRecords = (P: Particles, fn: () => void): DustRec[] => {
   return out;
 };
 const DUST_P = new GPU3.Vector3(10, 2, -5), DUST_V = new GPU3.Vector3(0, 0, 120), DUST_C = new GPU3.Color('#8a8c92');
+test('engine smoke: sub-frame emission has even spacing on a moving nozzle at 30, 60 and 120 Hz', () => {
+  const v = new GPU3.Vector3(0, 0, 135), back = new GPU3.Vector3(0, 0, -1);
+  for (const fps of [30, 60, 120]) {
+    const smoke = new EngineSmoke(), fx = new Particles(0.35, 0, 0);
+    const births: number[] = [], dt = 1 / fps;
+    smoke.level = 1;
+    try {
+      for (let frame = 0; frame < fps; frame++) {
+        const point = v.clone().multiplyScalar((frame + 1) * dt);
+        const n = smoke.count(dt, v.z, 1);
+        const rows = dustRecords(fx, () => fx.engineTrail(point, back, v, smoke, n, dt, 1, true));
+        eq(rows.length, n, 'no additional low-detail sprites');
+        for (const row of rows) {
+          ok(readStyle(row.style).whirl, 'unbounded fade-in on basic particles');
+          births.push(row.t0);
+        }
+        fx.alpha.update(dt);
+      }
+      births.sort((a,b) => a-b);
+      ok(births.length >= 47 && births.length <= 48);
+      for (let i = 1; i < births.length; i++) {
+        ok(Math.abs(births[i] - births[i-1] - 1/48) < 1e-6, `puffs bunch up at ${fps} Hz`);
+        const k = i * 4;
+        ok(Math.abs(fx.alpha.aPos.array[k + 2] - v.z * fx.alpha.aPos.array[k + 3]) < 0.3, 'detached birth position');
+      }
+      smoke.reset();
+      eq(smoke.count(dt, v.z, 1), 0); eq(smoke.level, 0);
+    } finally { fx.dispose(); }
+  }
+});
+test('engine smoke: a sparse wake carries its spacing in the existing buffer without changing other particle styles', () => {
+  const fx = new Particles(0.35, 0, 0), back = new GPU3.Vector3(0, 0, -1), smoke = new EngineSmoke();
+  const v = new GPU3.Vector3(0, 0, 135);
+  try {
+    for (const value of [DISC,PUFF,STREAK,whirlStyle(1,true,0.99),whirlStyle(-1,true,0.99)]) eq(smokeSpacing(value), 0);
+    for (const density of [0.2, 0.35, 0.6, 1, 1.5]) {
+      smoke.reset(); smoke.level = 1;
+      const n = smoke.count(0.1, v.z, density);
+      const rows = dustRecords(fx, () => fx.engineTrail(DUST_P, back, v, smoke, n, 0.1, 1, true));
+      eq(rows.length, n, 'basic shader should not spend more sprites');
+      for (const row of rows) {
+        const step = smokeSpacing(row.style), style = readStyle(row.style);
+        ok(Math.abs(step - v.z/(48*density)) <= 1/16, `lost spacing at density ${density}: ${step}`);
+        ok(style.whirl && style.billow === 1 && Math.abs(style.radius - 0.21) < 0.0001, 'whirl decoding');
+        eq(style.turn, row.vx < 0 ? -1 : 1, 'wrong swirl direction');
+      }
+    }
+    smoke.count(0.1,135,0.001);
+    eq(smoke.spacing(135),16,'rare puff has bounded reach');
+    smoke.reset(); eq(smoke.spacing(135),0,'no stale reach after respawn');
+  } finally { fx.dispose(); }
+});
+test('engine smoke: exhaust overlaps before it passes the chase camera and loses opacity on repair', () => {
+  const fx = new Particles(1,0,1), back = new GPU3.Vector3(0,0,-1);
+  const sample = (level: number, dark = 0) => {
+    const smoke = new EngineSmoke(); smoke.level = level;
+    return dustRecords(fx, () => fx.engineTrail(DUST_P, back, DUST_V, smoke, 1, 1/60, 1, true, dark))[0];
+  };
+  try {
+    const heavy = sample(0.85), light = sample(0.14);
+    const age = readStyle(heavy.style).whirl ? 1 / 14 : heavy.life / 8;
+    const behind = DUST_V.z * age - heavy.vz * (1 - Math.exp(-age * heavy.drag)) / heavy.drag;
+    ok(behind > 0 && behind < 4, `full-density smoke first visible ${behind.toFixed(2)} m behind the outlet`);
+    ok(heavy.a > 0.36 && heavy.a <= 0.7 && heavy.a > light.a * 3, `smoke contrast ${heavy.a} / ${light.a}`);
+    ok(heavy.vy > 0 && heavy.grav < 0 && heavy.s1 > heavy.s0 && heavy.s0 > light.s0, 'no rising expansion');
+    ok(heavy.r < light.r && heavy.life > light.life, 'damaged oil smoke must be darker and linger');
+    const night = sample(0.85, 1);
+    ok(night.b > 2 * heavy.b && night.b > night.r && night.b < 0.3, 'no reflected light in a dark tube');
+    const spacing = (DUST_V.z - heavy.vz * Math.exp(-0.22 * heavy.drag)) / 39;
+    ok(heavy.s0 > 1.6 * spacing, `visible breaks between ${spacing} m puffs`);
+    const counts = [30,60,120].map(rate => {
+      const smoke = new EngineSmoke(); let total = 0;
+      for (let j=0; j<rate*2; j++) { smoke.step(16, false, 1/rate); total += smoke.count(1/rate,120,1); }
+      return total;
+    });
+    ok(Math.max(...counts) - Math.min(...counts) <= 1, `variable-rate emission ${counts}`);
+    ok(Math.min(...counts) > 64 && Math.max(...counts) < 90, `unbounded pool use ${counts}`);
+  } finally { fx.dispose(); }
+});
 test('wind dust: intermittent lifted fronts, bounded at any frame rate, absent in tunnels and on water', () => {
   const path = trackOf('boonta').main, tiles = path.samples.slice(165,310);
   const probe = (fps: number, wind: number, surf = SURF.sand, roof = 0) => {

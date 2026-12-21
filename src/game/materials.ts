@@ -112,7 +112,7 @@ function pomUV(mapWithH: THREE.Texture, uvIn: N, scale: number, maxLayers: numbe
     const B = dp2p.mul(su1.y).add(dp1p.mul(su2.y));
     const det = max(dot(T, T), dot(B, B));
     const quadJump = dot(dp1, dp1).add(dot(dp2, dp2));
-    const fade = ssInv(field ? 76.0 : 56.0, field ? 17.0 : 12.0, d).mul(smoothstep(1e-7, 2e-6, det)).mul(ssInv(180000.0, 45000.0, quadJump));
+    const fade = ssInv(field ? 87.0 : 65.0, field ? 21.0 : 16.0, d).mul(smoothstep(1e-7, 2e-6, det)).mul(ssInv(180000.0, 45000.0, quadJump));
     const out = vec2(uvIn).toVar();
     If(fade.greaterThan(0.01), () => {
       const invmax = inverseSqrt(max(det, float(1e-7)));
@@ -134,16 +134,20 @@ function pomUV(mapWithH: THREE.Texture, uvIn: N, scale: number, maxLayers: numbe
       }
       const curDepth = float(0).toVar();
       const h = depth(cur).toVar();
+      // Preserve the previous march sample. Re-reading it for refinement
+      // used to fetch all three rotated rock patches a second time.
+      const previous = float(h).toVar();
       Loop({ start: 0, end: peakL }, ({ i }: { i: N }) => {
         If(curDepth.greaterThanEqual(h).or(float(i).greaterThanEqual(layers)), () => { Break(); });
+        previous.assign(h);
         cur.subAssign(dUv);
         h.assign(depth(cur));
         curDepth.addAssign(layerDepth);
       });
       const prev = cur.add(dUv);
       const after = h.sub(curDepth);
-      const before = depth(prev).sub(curDepth).add(layerDepth);
-      const w = clamp(after.div(after.sub(before).add(1e-5)), 0.0, 1.0);
+      const before = previous.sub(curDepth).add(layerDepth);
+      const w = clamp(after.negate().div(max(before.sub(after), 1e-5)), 0.0, 1.0);
       out.assign(mix(cur, prev, w));
     });
     return out;
@@ -218,7 +222,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   const strata = o.formation ? deposits(macro, rock ? positionWorld.xz.add(positionWorld.y.mul(vec2(0.21, 0.713))) : wpos,
     o.detailKind ?? 'grit', sampleH, float(ice ? 0.245 : rock ? 0.559 : natural ? 1 : 0.493)) : null;
   if (strata) {
-    const cavity = smoothstep(0.12, 0.67, sampleH).mul(0.194).add(0.828);
+    const cavity = smoothstep(0.09, 0.66, sampleH).mul(0.29).add(0.745);
     col = col.mul(strata.tone).mul(cavity);
   }
   // Veins of dark alluvium run through lighter granular ridges. Warp in world
@@ -235,7 +239,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
     const bed = texture(grain, gritUV).grad(dx,dy);
     if (plx > 0) {
       const ray = normalize(cameraPosition.sub(positionWorld));
-      const step = ray.xz.div(max(0.38,abs(ray.y))).mul(resolvable).mul(0.009);
+      const step = ray.xz.div(max(0.38,abs(ray.y))).mul(resolvable).mul(0.0135);
       const first = texture(grain,gritUV.add(step.mul(bed.a))).grad(dx,dy);
       // Refine the first intersection where a flake stands above the sand.
       gravel = (o.layers ?? 0) >= 12 ? texture(grain,gritUV.add(step.mul(mix(bed.a,first.a,0.54)))).grad(dx,dy) : first;
@@ -292,7 +296,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
 
   // ---- NaN-safe, flicker-free normal mapping ----
   if (bump) {
-    const ns = o.normalScale ?? 1;
+    const ns = (o.normalScale ?? 1) * (ice ? 1 : rock ? 1.14 : 1.19);
     const nT = sampleN.xyz.mul(2).sub(1);
     const detStr = o.detail ?? 0.42;
     let nxy = nT.xy.mul(ns);
@@ -328,7 +332,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
     const roadNormal = safePerturbNormal(normalize(n), baseUV, dist);
     mat.normalNode = roadNormal;
     if (gravel) {
-      const slope = gravel.rg.sub(128/255).mul(exposure).mul(1.89);
+      const slope = gravel.rg.sub(128/255).mul(exposure).mul(2.42);
       mat.normalNode = normalize(roadNormal.add(cameraViewMatrix.mul(vec4(slope.x,0,slope.y,0)).xyz));
     }
   }

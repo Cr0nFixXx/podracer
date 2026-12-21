@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
-import { braidNormal, carbonTexture, hazardTexture, hullTextures, interiorTextures } from './podTextures';
+import { braidNormal, carbonTexture, hazardTexture, hullTextures, interiorTextures, millFinish } from './podTextures';
 import type { MatKey } from './podKit';
 import type { styleChoices } from './styleChoices';
 
@@ -15,12 +15,38 @@ const {
 type N = any;
 const ssInv = (a: number, b: number, x: N) => oneMinus(smoothstep(b, a, x));
 
+/** Reproject the panel stack into its own tangent frame. Explicit gradients
+ * keep the mip choice stable at bolt heads, cap seams and grazing angles. */
+function panelUV(height: THREE.Texture, enabled: boolean, near: boolean): N {
+  const base = uv();
+  if (!enabled) return base;
+  return TSL.Fn(() => {
+    const dx = dFdx(base), dy = dFdy(base), p = positionView;
+    const a = dFdx(p), b = dFdy(p), n = normalViewGeometry;
+    const t = cross(b, n), v = cross(n, a);
+    const T = t.mul(dx.x).add(v.mul(dy.x)), B = t.mul(dx.y).add(v.mul(dy.y));
+    const area = max(dot(T,T), dot(B,B));
+    const fade = ssInv(near ? 46 : 32, near ? 10 : 7, length(p)).mul(smoothstep(1e-17, 1e-14, area));
+    const result = vec2(base).toVar();
+    TSL.If(fade.greaterThan(0.001), () => {
+      const eye = positionViewDirection;
+      const ray = vec2(dot(eye,T), dot(eye,B)).mul(inverseSqrt(max(area,1e-17))).div(max(0.36,dot(n,eye)))
+        .mul(fade).mul(near ? 0.011 : 0.008);
+      const delta = (p: N) => texture(height,p).grad(dx,dy).r.sub(0.58);
+      const first = delta(base).toVar();
+      const depth = near ? mix(first, delta(base.add(ray.mul(first))), 0.63) : first;
+      result.assign(base.add(ray.mul(depth)));
+    });
+    return result;
+  })();
+}
+
 /** Global shared animation clock for all opponent flames & energy binders (1 uniform update/frame). */
 export const podSharedTime = uniform(0);
 
 /** Pre-scaled derivative TBN for pod hulls (128× scale prevents float32 underflow; guards caps & silhouette edges). */
-function safeHullNormal(nTex: THREE.Texture, tuv: N, scale: number) {
-  const tsN = texture(nTex, tuv).xyz.mul(2).sub(1);
+function safeHullNormal(sample: N, tuv: N, scale: number) {
+  const tsN = sample.xyz.mul(2).sub(1);
   const p = positionView, Nn = normalize(normalView);
   const dp1 = dFdx(p).mul(128.0), dp2 = dFdy(p).mul(128.0);
   const duv1 = dFdx(tuv).mul(128.0), duv2 = dFdy(tuv).mul(128.0);
@@ -43,12 +69,12 @@ export interface HullU {
 export const HIT_MARKS = 4;
 
 /** Full hero hull material (player pod & Hangar showcase): 6 racing livery patterns, 3 paint finishes, chipped metal, scorch, heat glow & LEDs. */
-export function hullMaterial(c1: string, c2: string, glow: string, livery: number, texSize: number, finish = 0, partColor: string = c2) {
+export function hullMaterial(c1: string, c2: string, glow: string, livery: number, texSize: number, finish = 0, partColor: string = c2, relief = true) {
   const tex = hullTextures(texSize);
   const mat = new THREE.MeshPhysicalNodeMaterial();
-  const baseMet = finish === 1 ? 0.88 : finish === 2 ? 0.2 : 0.48;
-  const baseRgh = finish === 1 ? 0.17 : finish === 2 ? 0.62 : 0.32;
-  const baseCoat = finish === 1 ? 0.82 : finish === 2 ? 0.06 : 0.55;
+  const baseMet = finish === 1 ? 0.91 : finish === 2 ? 0.12 : 0.36;
+  const baseRgh = finish === 1 ? 0.26 : finish === 2 ? 0.63 : 0.42;
+  const baseCoat = finish === 1 ? 0.34 : finish === 2 ? 0.035 : 0.23;
   mat.color = new THREE.Color(c1); mat.metalness = baseMet; mat.roughness = baseRgh;
   mat.clearcoat = baseCoat; mat.clearcoatRoughness = finish === 2 ? 0.45 : 0.19; mat.envMapIntensity = finish === 1 ? 1.2 : 0.95;
   const u = {
@@ -57,7 +83,7 @@ export function hullMaterial(c1: string, c2: string, glow: string, livery: numbe
     uHits: Array.from({ length: HIT_MARKS }, () => uniform(new THREE.Vector4(0, 0, 0, 0))),
   };
   mat.userData.u = u;
-  const L = attribute('aLiv', 'vec3'); const tuv = uv();
+  const L = attribute('aLiv', 'vec3'); const tuv = panelUV(tex.height, relief, true);
   const hMask = texture(tex.mask, tuv), hDec = texture(tex.decal, tuv);
 
   const c = L.x, a = L.y; const cd = min(c, oneMinus(c));
@@ -82,10 +108,10 @@ export function hullMaterial(c1: string, c2: string, glow: string, livery: numbe
 
   const wt = oneMinus(u.uWear);
   const brushNoise = hDec.a.sub(0.5).mul(2);
-  const hDetail = texture(tex.normal, tuv).a;
-  const scuffed = smoothstep(wt.sub(0.085), wt.add(0.055), hMask.b.add(brushNoise.mul(0.045)));
+  const normalSample = texture(tex.normal, tuv), hDetail = normalSample.a;
+  const scuffed = smoothstep(wt.sub(0.13), wt.add(0.034), hMask.b.add(brushNoise.mul(0.071)));
   const deepChip = smoothstep(0.75, 0.976, hMask.b.add(hDetail.mul(0.27))).mul(smoothstep(0.16, 0.58, hDetail.add(scuffed.mul(0.18))));
-  const primer = mix(vec3(0.125, 0.105, 0.086), vec3(0.24, 0.212, 0.171), brushNoise.mul(0.35).add(0.5));
+  const primer = mix(vec3(0.069, 0.061, 0.052), vec3(0.31, 0.278, 0.235), brushNoise.mul(0.35).add(0.5));
   let col = mix(materialColor, u.uPaint2, livM);
   col = mix(col, u.uPaint3, step(3.5, L.z)); // paint mode 4: the own colour of the add-on parts (2026-11-25)
   col = mix(col, vec3(0.021), hDec.r.mul(0.88).mul(oneMinus(scuffed.mul(0.34))));
@@ -111,15 +137,22 @@ export function hullMaterial(c1: string, c2: string, glow: string, livery: numbe
   col = mix(col, vec3(0.02, 0.018, 0.016), hScorch);
   col = mix(col, vec3(0.62, 0.62, 0.66), hBare).mul(oneMinus(hitPit.mul(0.7)));
   const brushing = hDec.a.sub(0.5).mul(ssInv(32, 4, length(positionView)));
-  mat.colorNode = col.mul(hMask.r.mul(0.96).add(0.04)).mul(brushing.mul(0.13).add(1));
-  const enamelRough = materialRoughness.mul(hMask.g.mul(0.55).add(0.72));
+  const lip = smoothstep(0.46, 0.91, hMask.b).mul(oneMinus(hGrime)).mul(oneMinus(hScorch));
+  const burnish = mix(col, vec3(0.54, 0.52, 0.47), lip.mul(0.47));
+  // Cold grey abrasion at forward edges and warm deposits around the nozzle.
+  // Reuse filtered mask channels rather than layering another detail texture.
+  const deposits = ssInv(0.42, 0.015, a).mul(hGrime).mul(oneMinus(hBare));
+  const weathered = mix(burnish, burnish.mul(vec3(0.56,0.39,0.28)), deposits);
+  mat.colorNode = weathered.mul(hMask.r.mul(0.84).add(0.16)).mul(brushing.mul(0.31).add(0.92));
+  mat.aoNode = hMask.r.mul(oneMinus(hGrime.mul(0.37)));
+  const enamelRough = materialRoughness.mul(hMask.g.mul(0.84).add(0.56));
   mat.roughnessNode = clamp(mix(mix(mix(enamelRough, hMask.g.mul(0.28).add(0.3), scuffed), float(0.35), deepChip).add(hGrime.mul(0.31)).add(hScorch.mul(0.42)).add(brushing.mul(0.07)).add(oil.mul(-0.13)), float(0.34), hBare), 0.1, 1.0);
-  mat.metalnessNode = mix(mix(mix(materialMetalness, float(0.16), scuffed), float(0.95), deepChip).mul(oneMinus(hScorch.mul(0.7))).mul(oneMinus(hGrime.mul(0.25))).mul(oneMinus(oil.mul(0.38))), float(0.95), hBare);
+  mat.metalnessNode = mix(mix(mix(materialMetalness, float(0.24), scuffed), float(0.96), max(deepChip,lip)).mul(oneMinus(hScorch.mul(0.7))).mul(oneMinus(hGrime.mul(0.25))).mul(oneMinus(oil.mul(0.38))), float(0.95), hBare);
   mat.clearcoatNode = float(baseCoat).mul(oneMinus(scuffed)).mul(oneMinus(deepChip)).mul(oneMinus(hGrime.mul(0.64))).mul(oneMinus(hScorch)).mul(oneMinus(hBare)).mul(oneMinus(oil));
   mat.clearcoatRoughnessNode = clamp(brushing.mul(0.2).add(mat.clearcoatRoughness).add(hGrime.mul(0.14)).add(scuffed.mul(0.19)), 0.085, 0.8);
   // A second copy of the panel atlas at 6.37x repeated every seam in the clear coat.
   // Leave the brushing in roughness and use the actual panel relief just once.
-  const panelNormal = safeHullNormal(tex.normal, tuv, 0.77);
+  const panelNormal = safeHullNormal(normalSample, tuv, 1.03);
   mat.normalNode = panelNormal;
   mat.clearcoatNormalNode = normalize(mix(normalViewGeometry, panelNormal, 0.46));
   // Session 17 – heat glow as the overheating indicator: it starts dull red at the nozzle (a = 0) and creeps forward along the engine as
@@ -138,8 +171,9 @@ export function hullMaterial(c1: string, c2: string, glow: string, livery: numbe
  * ONE single WebGPU pipeline instead of 10 separate NodeMaterials (eliminates start-grid lag!).
  */
 const oppHullCache = new Map<number, THREE.MeshStandardNodeMaterial>();
-export function sharedOpponentHullMaterial(texSize: number) {
-  const hit = oppHullCache.get(texSize); if (hit) return hit;
+export function sharedOpponentHullMaterial(texSize: number, relief = true) {
+  const key = relief ? texSize : -texSize;
+  const hit = oppHullCache.get(key); if (hit) return hit;
   const tex = hullTextures(texSize);
   const mat = new THREE.MeshStandardNodeMaterial({ vertexColors: true });
   mat.metalness = 0.48; mat.roughness = 0.28; mat.envMapIntensity = 0.92;
@@ -165,9 +199,9 @@ export function sharedOpponentHullMaterial(texSize: number) {
     TSL.normalLocal.assign(select(active, rot(TSL.normalLocal), TSL.normalLocal));
     return select(active, rPos, positionLocal);
   })();
-  const tuv = uv();
+  const tuv = panelUV(tex.height, relief, false);
   const hMask = texture(tex.mask, tuv), hDec = texture(tex.decal, tuv);
-  const hDetail = texture(tex.normal, tuv).a, hWear = smoothstep(0.64, 0.79, hMask.b);
+  const normalSample = texture(tex.normal, tuv), hDetail = normalSample.a, hWear = smoothstep(0.64, 0.79, hMask.b);
   const hDeep = smoothstep(0.76, 0.97, hMask.b.add(hDetail.mul(0.3)));
   const hGrime = clamp(hMask.a.mul(0.76), 0.0, 1.0);
   let col: N = vertexColor();
@@ -183,10 +217,11 @@ export function sharedOpponentHullMaterial(texSize: number) {
   mat.colorNode = col.mul(hMask.r.mul(0.96).add(0.04));
   mat.roughnessNode = clamp(mix(mix(hMask.g.mul(0.18).add(0.22), hMask.g.mul(0.26).add(0.28), hWear), float(0.34), hDeep).add(hGrime.mul(0.32)).add(hScorch.mul(0.42)), 0.14, 1.0);
   mat.metalnessNode = mix(mix(float(0.48), float(0.16), hWear), float(0.94), hDeep).mul(oneMinus(hGrime.mul(0.28))).mul(oneMinus(hScorch.mul(0.7)));
-  mat.normalNode = safeHullNormal(tex.normal, tuv, 0.61);
+  mat.aoNode = hMask.r;
+  mat.normalNode = safeHullNormal(normalSample, tuv, 0.84);
   mat.emissiveNode = vec3(1.0, 0.68, 0.28).mul(hDec.b.mul(0.9));
   mat.userData.shared = true;
-  oppHullCache.set(texSize, mat);
+  oppHullCache.set(key, mat);
   return mat;
 }
 
@@ -227,14 +262,13 @@ export function distantExhaust() {
  * `pinch` (0 wide soft idle .. 1 razor-tight contracted boost): tightens shock-diamond frequency,
  * sharpens contrast, and intensifies the focused white-hot throat without blowing out bloom.
  */
-function jetLight(t: N, angle: N, clock: N, core: boolean, pinch: N) {
+function jetLight(t: N, angle: N, clock: N, core: boolean, pinch: N, phase: N) {
   const eye = abs(dot(normalViewGeometry, positionViewDirection)).clamp();
   const column = eye.mul(mix(0.56, 0.72, pinch)).add(core ? 0.44 : 0.28);
-  const flowSpd = mix(14.0, 34.0, pinch);
-  const gas = sin(angle.mul(3.0).add(t.mul(14.0)).sub(clock.mul(flowSpd)))
-    .add(cos(angle.mul(7.0).sub(t.mul(30.0)).add(clock.mul(flowSpd.mul(1.45)))).mul(0.42));
+  const gas = sin(angle.mul(3.0).add(t.mul(14.0)).sub(phase.x))
+    .add(cos(angle.mul(7.0).sub(t.mul(30.0)).add(phase.x.mul(1.45))).mul(0.42));
   const freq = mix(float(12.5), float(26.5), pinch);
-  const cell = t.mul(freq).add(t.mul(t).mul(mix(5.0, 12.0, pinch))).sub(clock.mul(mix(8.0, 22.0, pinch))).add(gas.mul(mix(0.55, 0.24, pinch)));
+  const cell = t.mul(freq).add(t.mul(t).mul(mix(5.0, 12.0, pinch))).sub(phase.y).add(gas.mul(mix(0.55, 0.24, pinch)));
   const diamondSharp = mix(float(3.2), float(7.5), pinch);
   const diamondAmp = mix(float(0.20), float(0.68), pinch);
   const shock = pow(max(sin(cell), float(0.0)), diamondSharp).mul(diamondAmp).add(mix(0.76, 0.56, pinch));
@@ -253,9 +287,12 @@ export function sharedOpponentFlameMaterial() {
   const mat = new THREE.MeshBasicNodeMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
   const L = attribute('aLiv', 'vec3'); const t = oneMinus(L.y); const ang = L.x.mul(Math.PI * 2);
   const pinch = userDataN('pinch', 'float');
-  const jet = jetLight(t, ang, podSharedTime, false, pinch);
+  const jet = jetLight(t, ang, podSharedTime, false, pinch, userDataN('jetPhase', 'vec2'));
+  const local = attribute('aJet', 'vec3');
+  const aim = userDataN('aim', 'vec3'), reach = userDataN('reach', 'float');
+  const radial = local.xy.mul(mix(1.1, 0.59, pinch));
+  mat.positionNode = positionLocal.sub(local).add(vec3(radial, 0)).sub(aim.mul(local.z).mul(reach));
   mat.colorNode = mix(vertexColor().rgb.mul(1.22), vec3(1.42, 1.32, 1.22), jet.white.mul(0.68));
-  // Every rival plume mesh must define `power` and `pinch` (plus `gimbal` for optional steering vector).
   mat.opacityNode = clamp(jet.alpha.mul(userDataN('power', 'float')), 0, 0.94);
   mat.forceSinglePass = true;
   mat.userData.shared = true;
@@ -300,7 +337,7 @@ function forkLook(f: N, y: N, t: N, plane: N, boost: N, instab: N): N {
  * Animates all 6 packed geometry kinds from `buildBinder3D` in one draw call:
  * 0 core tube · 1 ionization sheath · 2 helical lightning tubes · 3 sliding surge rings · 4 coupler coronae · 5 fork ribbons.
  */
-function buildBinderNodes(baseCol: N, t: N, power: N, boost: N, instab: N, shift: N, bankL?: N, bankR?: N) {
+function buildBinderNodes(baseCol: N, t: N, power: N, boost: N, instab: N, shift: N, field: N, bankL: N, bankR: N) {
   const vUv = uv();
   const f = vUv.x;
   const v = vUv.y;
@@ -317,10 +354,9 @@ function buildBinderNodes(baseCol: N, t: N, power: N, boost: N, instab: N, shift
 
   // Shared sliding ring position along [0..1] (races from outer/high-thrust engine to inner engine when steering!).
   const absShift = abs(shift);
-  const altDir = select(strand.mod(2.0).lessThan(0.5), float(1.0), float(-1.0));
-  const ringDir = select(shift.greaterThan(0.10), float(-1.0), select(shift.lessThan(-0.10), float(1.0), altDir));
-  const ringSpd = float(0.68).add(strand.mul(0.13)).add(boost.mul(0.88)).add(absShift.mul(0.82));
-  const fRing = fract(plane.add(t.mul(ringSpd).mul(ringDir)));
+  const travel = select(strand.lessThan(0.5), field.x, select(strand.lessThan(1.5), field.y, field.z));
+  const fRing = fract(plane.add(travel));
+  const pulse = field.x.mul(6 * Math.PI);
 
   // Quantized electrical snap jitter shared between vertex displacement and fragment flicker.
   const qtCore = floorN(t.mul(32.0)).mul(0.73);
@@ -331,10 +367,11 @@ function buildBinderNodes(baseCol: N, t: N, power: N, boost: N, instab: N, shift
 
   const posNode = TSL.Fn(() => {
     const morphY = positionLocal.y.sub(ctr.w);
-    const restA = ctr.xyz.sub(spn.xyz.mul(f));
+    // Stacked engines move in bank-local Y before the assembly is rotated.
+    const restA = ctr.xyz.sub(spn.xyz.mul(f)).add(vec3(0.0, morphY, 0.0));
     const restB = restA.add(spn.xyz);
-    const pA = bankL ? bankL.mul(vec4(restA, 1.0)).xyz : restA;
-    const pB = bankR ? bankR.mul(vec4(restB, 1.0)).xyz : restB;
+    const pA = bankL.mul(vec4(restA, 1.0)).xyz;
+    const pB = bankR.mul(vec4(restB, 1.0)).xyz;
     const spanVec = pB.sub(pA);
     const spanLen = max(length(spanVec), float(0.05));
     const T = spanVec.div(spanLen);
@@ -343,7 +380,7 @@ function buildBinderNodes(baseCol: N, t: N, power: N, boost: N, instab: N, shift
 
     const fEff = select(isRing, fRing, f);
     const envEff = pow(max(sin(clamp(fEff, 0.001, 0.999).mul(Math.PI)), float(0.0)), 0.68);
-    const mid = mix(pA, pB, fEff).add(vec3(0.0, morphY, 0.0));
+    const mid = mix(pA, pB, fEff);
 
     // Gentle magnetic bow + quantized 3D centerline snap jitter.
     const jitAmp = float(1.0).sub(boost.mul(0.28)).add(instab.mul(1.15));
@@ -356,7 +393,7 @@ function buildBinderNodes(baseCol: N, t: N, power: N, boost: N, instab: N, shift
     const beamC = mid.add(U.mul(jU)).add(V.mul(jV));
 
     // Traveling radial compression swell on core & sheath (travels in the same direction as the sliding surge rings).
-    const surgeWave = pow(max(sin(f.mul(18.0).sub(t.mul(ringDir).mul(mix(12.0, 26.0, boost)))), float(0.0)), 4.0);
+    const surgeWave = pow(max(sin(f.mul(18.0).sub(pulse)), float(0.0)), 4.0);
     const ca = cos(ang), sa = sin(ang);
     const radDir = U.mul(ca).add(V.mul(sa));
 
@@ -372,7 +409,7 @@ function buildBinderNodes(baseCol: N, t: N, power: N, boost: N, instab: N, shift
     const twist = select(strand.lessThan(0.5), float(2.4), select(strand.lessThan(1.5), float(-3.4), float(4.3)));
     const spin = select(strand.lessThan(0.5), float(10.5), select(strand.lessThan(1.5), float(-13.8), float(17.2)));
     const orbBase = float(0.165).add(strand.mul(0.062)).mul(float(1.0).sub(boost.mul(0.18)).add(instab.mul(0.62)));
-    const orbTheta = f.mul(twist).mul(6.28318).add(t.mul(spin).mul(float(1.0).add(boost.mul(0.85)).add(absShift.mul(0.45)))).add(strand.mul(2.094));
+    const orbTheta = f.mul(twist).mul(6.28318).add(field.w.mul(spin)).add(strand.mul(2.094));
     const kink = triWave(f.mul(float(3.6).add(strand.mul(1.3))).add(helSeed)).mul(0.095).mul(float(1.0).add(instab.mul(0.95)));
     const orbR = orbBase.add(kink).mul(env);
     const orbC = beamC.add(U.mul(cos(orbTheta)).add(V.mul(sin(orbTheta))).mul(orbR));
@@ -413,9 +450,8 @@ function buildBinderNodes(baseCol: N, t: N, power: N, boost: N, instab: N, shift
   const sputter = mix(float(1.0), float(0.42).add(step(0.22, hash1(floorN(t.mul(23.0)).add(plane.mul(3.7)))).mul(0.58)), instab);
 
   // Core tube: blazing white-hot plasma rod with synchronized surge pulse (counter-propagating when straight).
-  const pulseSpd = mix(14.0, 28.0, boost);
-  const pMain = pow(max(sin(f.mul(20.0).sub(t.mul(ringDir).mul(pulseSpd))), float(0.0)), 6.0);
-  const pEcho = pow(max(sin(f.mul(15.0).add(t.mul(ringDir).mul(pulseSpd.mul(0.88)))), float(0.0)), 8.0).mul(oneMinus(absShift));
+  const pMain = pow(max(sin(f.mul(20.0).sub(pulse)), float(0.0)), 6.0);
+  const pEcho = pow(max(sin(f.mul(15.0).sub(field.y.mul(4 * Math.PI))), float(0.0)), 8.0).mul(oneMinus(absShift));
   const corePulse = float(0.82).add(pMain.mul(0.44)).add(pEcho.mul(0.24));
   const aCore = pow(max(ndv, float(0.0)), 1.15).mul(corePulse).mul(0.95).mul(ends);
   const wCore = clamp(float(0.68).add(pow(max(ndv, float(0.0)), 2.2).mul(0.32)), 0.0, 1.0);
@@ -439,7 +475,7 @@ function buildBinderNodes(baseCol: N, t: N, power: N, boost: N, instab: N, shift
   const sideGlow = mix(float(1.0).sub(shift.mul(0.32)), float(1.0).add(shift.mul(0.32)), f);
   const cFlick = float(0.84).add(step(0.3, hash1(qtCore.add(f.mul(9.1)))).mul(0.28));
   const aCorona = pow(max(ndv, float(0.0)), select(isOuterCorona, float(2.8), float(1.3))).mul(select(isOuterCorona, float(0.42), float(0.96))).mul(sideGlow).mul(cFlick);
-  const wCorona = select(isOuterCorona, float(0.22), float(0.78));
+  const wCorona = select(isOuterCorona, float(0.05), float(0.46));
 
   // Fork ribbons: crisp hairline secondary micro-sparks.
   const aRibbon = forkLook(f, v, t, plane, boost, instab).mul(0.92);
@@ -450,12 +486,12 @@ function buildBinderNodes(baseCol: N, t: N, power: N, boost: N, instab: N, shift
         select(isRing, aRing,
           select(isCorona, aCorona, aRibbon)))));
   const whiteAmt = select(isCore, wCore,
-    select(isSheath, float(0.14),
-      select(isHelix, float(0.74),
-        select(isRing, float(0.62),
-          select(isCorona, wCorona, float(0.72))))));
+    select(isSheath, float(0.04),
+      select(isHelix, float(0.22),
+        select(isRing, float(0.34),
+          select(isCorona, wCorona, float(0.39))))));
 
-  const gain = mix(float(1.48), float(1.86), boost);
+  const gain = mix(float(1.29), float(1.64), boost);
   const colNode = mix(baseCol.mul(1.16), vec3(1.18, 1.22, 1.30), whiteAmt).mul(gain);
   const alphaNode = clamp(alphaRaw.mul(power).mul(sputter), 0.0, 0.98);
   return { posNode, colNode, alphaNode };
@@ -464,7 +500,9 @@ function buildBinderNodes(baseCol: N, t: N, power: N, boost: N, instab: N, shift
 export function sharedOpponentBinderMaterial() {
   if (oppBinderCache) return oppBinderCache;
   const mat = new THREE.MeshBasicNodeMaterial({ vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
-  const { posNode, colNode, alphaNode } = buildBinderNodes(vertexColor(), podSharedTime, float(0.92), float(0.18), float(0.0), float(0.0));
+  const { posNode, colNode, alphaNode } = buildBinderNodes(vertexColor(), podSharedTime, float(0.92),
+    userDataN('boost', 'float'), userDataN('instability', 'float'), userDataN('shift', 'float'),
+    userDataN('field', 'vec4'), userDataN('bankL', 'mat4'), userDataN('bankR', 'mat4'));
   mat.positionNode = posNode;
   mat.colorNode = colNode;
   mat.opacityNode = alphaNode;
@@ -480,21 +518,33 @@ const suitCache = new Map<string, THREE.MeshStandardMaterial>();
 
 export function sharedPodMaterials(texSize: number) {
   const hit = sharedCache.get(texSize); if (hit) return hit;
-  const t = hullTextures(texSize); const it = interiorTextures();
+  const t = millFinish(); const it = interiorTextures();
+  const alloy = (color: string, metalness: number, roughness: number, scale: number) => {
+    const mat = new THREE.MeshStandardNodeMaterial({ color, metalness, roughness, envMapIntensity: 1.08 });
+    // One packed sample for all four properties. Oxidation clouds dull the
+    // recesses without turning the entire cylinder into a uniform grey tube.
+    const f = texture(t.finish, uv());
+    mat.colorNode = materialColor.rgb.mul(mix(vec3(0.46,0.39,0.35), vec3(1.07,1.08,1.09), f.a));
+    mat.aoNode = f.r;
+    mat.metalnessNode = materialMetalness.mul(f.b);
+    mat.roughnessNode = materialRoughness.mul(f.g).add(oneMinus(f.a).mul(0.097)).clamp(0.13,0.97);
+    mat.normalNode = safeHullNormal(texture(t.normal, uv()), uv(), scale);
+    return mat;
+  };
   const braid = braidNormal().clone(); braid.repeat.set(26, 6); braid.needsUpdate = true;
   const carbon = carbonTexture().clone(); carbon.repeat.set(3, 3); carbon.needsUpdate = true;
   const hazard = hazardTexture().clone(); hazard.repeat.set(5, 5); hazard.needsUpdate = true;
   const m: Partial<Record<MatKey, THREE.Material>> = {
-    chrome: new THREE.MeshStandardMaterial({ color: '#e2e6ec', metalness: 0.96, roughness: 0.17, envMapIntensity: 1.12, normalMap: t.normal, normalScale: new THREE.Vector2(0.13, 0.13) }),
-    steel: new THREE.MeshStandardMaterial({ color: '#8d929b', metalness: 0.9, roughness: 0.42, roughnessMap: t.mask, envMapIntensity: 1.08, normalMap: t.normal, normalScale: new THREE.Vector2(0.34, 0.34) }),
-    dark: new THREE.MeshStandardMaterial({ color: '#202228', metalness: 0.76, roughness: 0.56, roughnessMap: t.mask, envMapIntensity: 0.94, normalMap: t.normal, normalScale: new THREE.Vector2(0.42, 0.42) }),
-    copper: new THREE.MeshStandardMaterial({ color: '#b9713d', metalness: 0.95, roughness: 0.31, envMapIntensity: 1.08, normalMap: t.normal, normalScale: new THREE.Vector2(0.25, 0.25) }),
+    chrome: alloy('#d3d9e0', 0.99, 0.26, 0.16),
+    steel: alloy('#8b929b', 0.95, 0.52, 0.36),
+    dark: alloy('#23272e', 0.82, 0.8, 0.5),
+    copper: alloy('#c47c49', 0.97, 0.46, 0.27),
     rubber: new THREE.MeshStandardMaterial({ color: '#151517', metalness: 0.08, roughness: 0.65, normalMap: braid, normalScale: new THREE.Vector2(0.7, 0.7) }),
-    carbon: new THREE.MeshStandardMaterial({ map: carbon, metalness: 0.27, roughness: 0.39, envMapIntensity: 1.04 }),
-    interior: new THREE.MeshStandardMaterial({ map: it.map, emissiveMap: it.emissive, emissive: '#ffffff', emissiveIntensity: 0.85, roughness: 0.72, metalness: 0.1, side: THREE.DoubleSide }),
-    leather: new THREE.MeshStandardMaterial({ color: '#4a3226', roughness: 0.74, metalness: 0.0 }),
+    carbon: new THREE.MeshStandardMaterial({ map: carbon, bumpMap: carbon, bumpScale: 0.034, metalness: 0.27, roughness: 0.39, envMapIntensity: 1.04 }),
+    interior: new THREE.MeshStandardMaterial({ map: it.map, normalMap: it.normal, normalScale: new THREE.Vector2(0.54, 0.54), emissiveMap: it.emissive, emissive: '#ffffff', emissiveIntensity: 0.85, roughness: 0.72, metalness: 0.1, side: THREE.DoubleSide }),
+    leather: new THREE.MeshStandardMaterial({ color: '#53372b', roughness: 0.82, metalness: 0.0, bumpMap: t.finish, bumpScale: 0.018 }),
     visor: new THREE.MeshStandardMaterial({ color: '#0e1a24', metalness: 0.92, roughness: 0.14, envMapIntensity: 1.25 }),
-    hazard: new THREE.MeshStandardMaterial({ map: hazard, roughness: 0.52, metalness: 0.22 }),
+    hazard: new THREE.MeshStandardMaterial({ map: hazard, roughnessMap: t.finish, roughness: 0.81, metalness: 0.22 }),
   };
   for (const mat of Object.values(m)) mat!.userData.shared = true;
   sharedCache.set(texSize, m);
@@ -532,14 +582,14 @@ export function skinMaterial(color: string) {
 /* ------------------------------------- hero player exhaust, binder & flex cables ------------------------------------- */
 export interface FxU {
   uColor: { value: THREE.Color }; uTime: { value: number }; uPower: { value: number };
-  uPinch?: { value: number };
+  uPinch?: { value: number }; uPhase?: { value: THREE.Vector2 }; uField?: { value: THREE.Vector4 };
   uLift?: { value: THREE.Vector2 }; uBankL?: { value: THREE.Matrix4 }; uBankR?: { value: THREE.Matrix4 };
   uBoost?: { value: number }; uInstability?: { value: number }; uShift?: { value: number };
 }
 
 export function flameMaterial(color: THREE.Color, core: boolean) {
   const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
-  const u = { uColor: uniform(color.clone()), uTime: uniform(0), uPower: uniform(1), uPinch: uniform(0.2) };
+  const u = { uColor: uniform(color.clone()), uTime: uniform(0), uPower: uniform(1), uPinch: uniform(0.2), uPhase: uniform(new THREE.Vector2()) };
   const L = attribute('aLiv', 'vec3'); const t = oneMinus(L.y);
   const ang = L.x.mul(Math.PI * 2);
   // Subtle supersonic helical flutter & breathing toward the tail (strictly zero at nozzle throat t = 0).
@@ -549,7 +599,7 @@ export function flameMaterial(color: THREE.Color, core: boolean) {
   // Subtle radial standing shock-diamond pinch bulge along the plume when contracted under high thrust.
   const bulge = float(1.0).add(sin(t.mul(mix(12.0, 24.0, u.uPinch)).sub(u.uTime.mul(16.0))).mul(u.uPinch).mul(t.mul(oneMinus(t))).mul(0.22));
   mat.positionNode = vec3(positionLocal.x.mul(bulge).add(fx), positionLocal.y.mul(bulge).add(fy), positionLocal.z);
-  const jet = jetLight(t, ang, u.uTime, core, u.uPinch);
+  const jet = jetLight(t, ang, u.uTime, core, u.uPinch, u.uPhase);
   const hotTip = mix(vec3(1.52, 1.44, 1.32), vec3(1.72, 1.66, 1.58), u.uPinch);
   mat.colorNode = mix(u.uColor.mul(core ? 1.52 : 1.16), hotTip, jet.white.mul(core ? 0.88 : 0.28));
   mat.opacityNode = clamp(jet.alpha.mul(u.uPower), 0.0, 0.94);
@@ -565,9 +615,9 @@ export function binderMaterial(color: THREE.Color) {
     uColor: uniform(color.clone()), uTime: uniform(0), uPower: uniform(1),
     uLift: uniform(new THREE.Vector2(0, 0)),
     uBankL: uniform(new THREE.Matrix4()), uBankR: uniform(new THREE.Matrix4()),
-    uBoost: uniform(0), uInstability: uniform(0), uShift: uniform(0),
+    uBoost: uniform(0), uInstability: uniform(0), uShift: uniform(0), uField: uniform(new THREE.Vector4()),
   };
-  const { posNode, colNode, alphaNode } = buildBinderNodes(u.uColor, u.uTime, u.uPower, u.uBoost, u.uInstability, u.uShift, u.uBankL, u.uBankR);
+  const { posNode, colNode, alphaNode } = buildBinderNodes(u.uColor, u.uTime, u.uPower, u.uBoost, u.uInstability, u.uShift, u.uField, u.uBankL, u.uBankR);
   mat.positionNode = posNode;
   mat.colorNode = colNode;
   mat.opacityNode = alphaNode;
@@ -607,7 +657,8 @@ export function cableFlexMaterial() {
   mat.userData.uBankL = uBankL;
   mat.userData.uBankR = uBankR;
   mat.userData.uFlex = uFlex;
-  mat.normalNode = safeHullNormal(braid, uv().mul(vec2(26.0, 6.0)), 0.65);
+  const woven = uv().mul(vec2(26.0, 6.0));
+  mat.normalNode = safeHullNormal(texture(braid, woven), woven, 0.65);
   return mat;
 }
 
@@ -721,6 +772,7 @@ let hwMat: THREE.MeshStandardNodeMaterial | null = null;
 export function flapHardwareMaterial() {
   if (hwMat) return hwMat;
   const m = new THREE.MeshStandardNodeMaterial({ color: '#c4ccd6', metalness: 0.88, roughness: 0.3, envMapIntensity: 1.18 });
+  m.normalNode = safeHullNormal(texture(millFinish().normal, uv()), uv(), 0.29);
   const hf = attribute('aFlap', 'vec4');    // hx, hy, hz, signedGain
   const fp = attribute('aFlapPhi', 'vec2'); // phi, restPosY
   const kind = attribute('aLiv', 'vec3').z; // 0 dark, 1 steel, 2 chrome, 3 copper, 4 anodized brass/gold
