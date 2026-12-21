@@ -315,7 +315,7 @@ export class PostFX {
     const cinematic = Fn(() => {
       const uvv = screenUV; const c = uvv.sub(0.5); const r = length(c);
       const uvS = vec2(uvv).toVar();
-      const dropM = float(0).toVar(), dropOff = vec2(0).toVar();
+      const dropM = float(0).toVar(), dropRim = float(0).toVar(), dropOff = vec2(0).toVar();
       if (rainOn) {
         const asp = vec2(aspectU, 1), cc = c.mul(asp), rr = max(length(cc), 0.0001);
         const field = vec2(1 / 2.15, 1 / 1.08);
@@ -337,7 +337,12 @@ export class PostFX {
             // Under a roof (low feed), drops with larger `seed` hold on longer while fewer remain, avoiding uniform ghosting
             const hold = mix(smoothstep(oneMinus(wet).mul(0.72), oneMinus(wet).mul(0.72).add(0.28), seed), float(1.0), feed.mul(0.85).add(0.15));
             const amount = life.mul(smoothstep(0, 0.42, wet)).mul(wet.mul(0.45).add(0.55)).mul(mix(float(1), hold, cling));
-            return vec3(texel.rg.sub(128 / 255).mul(2), texel.b).mul(amount);
+            const cov = texel.b, rawS = texel.rg.sub(128 / 255).mul(2);
+            const unitLen = length(rawS).div(max(cov, 0.04));
+            // Derive the thin TIR meniscus from UNSCALED coverage & slope before multiplying by `amount`,
+            // so fading, fine, centre-visor and tunnel-drying droplets stay crystal-clear (never solid grey discs).
+            const rim = smoothstep(0.06, 0.42, cov).mul(ssInv(0.99, 0.56, cov)).mul(smoothstep(0.14, 0.52, unitLen));
+            return vec4(rawS, cov, rim).mul(amount);
           };
           const stillTex = visorTile(false), moving = visorTile(true);
           const beads = patch(texture(stillTex, beadUV).grad(bdx, bdy), rainBirthU, 1.0);
@@ -349,13 +354,14 @@ export class PostFX {
           const airUV = vec2(angle.add(sin(rr.mul(6)).mul(0.007)), rr.mul(1.12).sub(u.flow.mul(0.38)));
           const flying = patch(texture(moving, airUV).level(0.5), u.flow.mul(0.28), 0.85);
           const radial = cc.div(rr), tangent = vec2(radial.y.negate(), radial.x);
-          const streak = vec3(tangent.mul(flying.x).add(radial.mul(flying.y)), flying.z).mul(smoothstep(0.11, 0.36, rr));
+          const streak = vec4(tangent.mul(flying.x).add(radial.mul(flying.y)), flying.z, flying.w).mul(smoothstep(0.11, 0.36, rr));
           // Keep racing sightline clean in the centre while framing the visor with crisp, distinct optical beads & streaks
           const maskR = smoothstep(0.08, 0.48, rr).mul(0.68).add(0.32);
           const drops = beads.mul(oneMinus(speed.mul(0.36))).add(fine.mul(0.38)).add(mix(gravity, streak, speed).mul(0.98)).mul(maskR);
           const offset = clamp(drops.xy.mul(1.42), -1, 1);
           dropOff.assign(offset);
-          dropM.assign(clamp(drops.z.mul(1.18), 0, 1));
+          dropM.assign(clamp(drops.z.mul(1.12), 0, 1));
+          dropRim.assign(clamp(drops.w.mul(1.25), 0, 1));
           uvS.assign(clamp(uvv.sub(offset.mul(0.052).div(asp)), vec2(0.001), vec2(0.999)));
         });
       }
@@ -492,20 +498,20 @@ export class PostFX {
           // Crystal-clear water interior (zero milky fill!), razor-thin dark TIR meniscus, tight glossy pinpoint
           // catchlight + delicate Fresnel rim & lower caustic so drops read as real wet glass in both sky & dark tunnels.
           const tint = mix(vec3(0.96, 0.99, 1.0), vec3(rainTintU), float(0.55));
-          const slopeLen = clamp(length(dropOff), 0, 1);
-          const meniscus = smoothstep(0.05, 0.26, dropM).mul(ssInv(0.76, 0.34, dropM)).clamp(0, 1);
-          const upDot = clamp(dot(dropOff, vec2(-0.44, -0.90)), 0, 1);
-          const dnDot = clamp(dot(dropOff, vec2(0.40, 0.92)), 0, 1);
+          // Recover the un-faded spherical-cap slope so fading/tunnel drops keep crisp pinpoint highlights while scaling cleanly by `dropM`.
+          const nSlope = clamp(dropOff.div(max(dropM, float(0.10))).mul(0.82), -1, 1);
+          const slopeLen = clamp(length(nSlope), 0, 1);
+          const upDot = clamp(dot(nSlope, vec2(-0.44, -0.90)), 0, 1);
+          const dnDot = clamp(dot(nSlope, vec2(0.40, 0.92)), 0, 1);
           const lum = clamp(luminance(gDr), 0.0, 1.8);
-          const crescent = pow(upDot, float(6.0)).mul(0.26);
-          const glint = pow(upDot, float(18.0)).mul(1.35);
-          const caustic = pow(dnDot, float(6.5)).mul(0.34).mul(lum.mul(0.9).add(0.08));
-          const fresnelRim = meniscus.mul(slopeLen.mul(0.7).add(0.3)).mul(0.055);
-          const specEnv = lum.mul(0.82).add(0.18);
-          const darkEdge = oneMinus(meniscus.mul(0.52).add(pow(slopeLen, float(3.0)).mul(0.18)));
-          const edgeMask = smoothstep(0.0, 0.22, dropM);
-          gDr.assign(gDr.mul(mix(vec3(1), tint.mul(0.97), dropM)).mul(darkEdge)
-            .add(tint.mul(crescent.add(glint).add(fresnelRim).mul(specEnv).add(caustic)).mul(edgeMask)));
+          const crescent = pow(upDot, float(5.0)).mul(0.32).mul(dropM);
+          const glint = pow(upDot, float(16.0)).mul(1.55).mul(dropM);
+          const caustic = pow(dnDot, float(5.5)).mul(0.42).mul(lum.mul(0.92).add(0.14)).mul(dropM);
+          const fresnelRim = dropRim.mul(0.14);
+          const specEnv = lum.mul(0.85).add(0.30);
+          const darkEdge = oneMinus(dropRim.mul(0.40).add(pow(slopeLen, float(4.0)).mul(dropM).mul(0.12)));
+          gDr.assign(gDr.mul(mix(vec3(1), tint.mul(0.985), dropM)).mul(darkEdge)
+            .add(tint.mul(crescent.add(glint).add(fresnelRim).mul(specEnv).add(caustic))));
         });
         g = gDr;
       }

@@ -162,6 +162,14 @@ export function hullMaterial(c1: string, c2: string, glow: string, livery: numbe
   const heatRim = clamp(hBare.mul(oneMinus(hBare)).mul(3.4), 0, 1);
   col = mix(col, vec3(0.34, 0.38, 0.56), heatRim.mul(0.45));
   col = mix(col, vec3(0.66, 0.68, 0.72), hBare).mul(oneMinus(hitPit.mul(0.74)));
+  // Realistic blackbody heat glow: starts past ~28 % heat at the nozzle (a = 0), creeps forward and radiates
+  // brightest out of recessed panel seams, vents & louvers instead of washing painted armor/flaps flat white.
+  // Every mesh using `hullMaterial` defines `userData.heatK` (1 = engine hull, 0.14 = slipstream-cooled flap, 0 = cockpit).
+  const heatK = userDataN('heatK', 'float');
+  const hT = clamp(u.uHeat.sub(0.28).mul(1.28).sub(a.mul(1.95)), 0.0, 1.25).mul(heatK);
+  // Shift glowing-hot paint toward dark thermal oxide so cool-hued hulls (e.g. blue Aurora) glow ember-orange, not pastel pink.
+  const hOxide = smoothstep(0.06, 0.68, hT);
+  col = mix(col, vec3(0.055, 0.042, 0.038), hOxide.mul(0.76));
   const brushing = hDec.a.sub(0.5).mul(ssInv(36, 4, length(positionView)));
   const ao = clamp(hMask.r.mul(mix(float(1.0), float(0.72), pomD.mul(1.6))), 0.22, 1.0);
   mat.aoNode = ao;
@@ -178,15 +186,10 @@ export function hullMaterial(c1: string, c2: string, glow: string, livery: numbe
   mat.roughnessNode = clamp(rgh, 0.09, 1.0);
   mat.metalnessNode = clamp(mix(mix(mix(materialMetalness, float(0.08), scuffed), float(0.95), deepChip)
     .mul(oneMinus(hScorch.mul(0.72))).mul(oneMinus(hGrime.mul(0.28))).mul(oneMinus(oil.mul(0.45))), float(0.95), hBare), 0.0, 1.0);
-  mat.clearcoatNode = float(baseCoat).mul(oneMinus(scuffed)).mul(oneMinus(deepChip)).mul(oneMinus(hGrime.mul(0.7))).mul(oneMinus(hScorch)).mul(oneMinus(hBare)).mul(oneMinus(oil.mul(0.5)));
+  mat.clearcoatNode = float(baseCoat).mul(oneMinus(scuffed)).mul(oneMinus(deepChip)).mul(oneMinus(hGrime.mul(0.7))).mul(oneMinus(hScorch)).mul(oneMinus(hBare)).mul(oneMinus(oil.mul(0.5))).mul(oneMinus(hOxide.mul(0.6)));
   mat.clearcoatRoughnessNode = clamp(brushing.mul(0.18).add(mat.clearcoatRoughness).add(hGrime.mul(0.18)).add(scuffed.mul(0.22)).add(flake.mul(0.03)), 0.07, 0.82);
-  // Realistic blackbody heat glow: starts past ~28 % heat at the nozzle (a = 0), creeps forward and radiates
-  // brightest out of recessed panel seams, vents & louvers instead of washing painted armor/flaps flat white.
-  // Every mesh using `hullMaterial` defines `userData.heatK` (1 = engine hull, 0.14 = slipstream-cooled flap, 0 = cockpit).
-  const heatK = userDataN('heatK', 'float');
-  const hT = clamp(u.uHeat.sub(0.28).mul(1.28).sub(a.mul(1.95)), 0.0, 1.25).mul(heatK);
   const seam = clamp(oneMinus(hMask.r).mul(1.35).add(oneMinus(hDet.r).mul(0.55)), 0.0, 1.0);
-  const hMaskK = mix(float(0.26), float(1.4), seam).mul(hMask.a.mul(0.28).add(0.72));
+  const hMaskK = mix(float(0.18), float(1.48), seam).mul(hMask.a.mul(0.28).add(0.72));
   const hCol = mix(
     mix(vec3(0.45, 0.018, 0.002), vec3(1.05, 0.17, 0.012), smoothstep(0.12, 0.58, hT)),
     vec3(1.42, 0.48, 0.055),
