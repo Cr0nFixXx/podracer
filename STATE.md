@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a27797-6ac0-7995-9948-72b93020951f_gemini`
 
-**Last Successful Commit:** `d7e86342598e2a05c7b49c9739647204d1af18df`
+**Last Successful Commit:** `ef0e3d056151ae6ef82e3a1811aa5f951f66e196`
 
 **Remote:** `origin`
 
@@ -34,7 +34,7 @@ Part of the Skill: arena-wa-state
    - [x] *1B: PostFX-Upgrade (AO, Grading, Early-Outs), deutlichere persistente Linsen-Regentropfen und sanfteres Hitzeflimmern*
 2. [ ] *Part 2: Pods-Upgrade & Schadensmodell*
    - [x] *2A: Sämtliche Pod-Texturen und fotorealistische Pod-PBR-Materialien (inkl. Hull-Parallax) überarbeiten*
-   - [ ] *2B: Gerundete Lenk-/Bremsklappen, dynamische Lenk-/Brems-/Boost-Animation, mehr Details und mehr bewegliche Teile*
+   - [x] *2B: Gerundete Lenk-/Bremsklappen, dynamische Lenk-/Brems-/Boost-Animation, mehr Details und mehr bewegliche Teile*
    - [ ] *2C: Schadensmodell – größere abfallende Karosserieteile, Boost-Ausfall bei schwerem Schaden, dynamische Rauchfahnen*
 3. [ ] *Part 3: Strecken-Upgrade*
    - [ ] *3A: Durch den Zero-G-Tunnel treibende Asteroiden und mehr Fahrbahn-Unebenheiten (grobes Gestein, Geröll, Schutt)*
@@ -47,13 +47,13 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2B
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-Resumed `01a27797-6ac0-7995-9948-72b93020951f_gemini` at `41a8ba4e50063b8dd8bc0f9f429c10954a95fc8d` (Session 2; local tree matched `2b82879` with zero edits before aligning). Implemented curved engine-hugging steering/airbrake flaps (`buildCurvedFlap` + concentric 12 mm double-brake leaves), 3D-thickened interleaved nozzle petals & afterburner flameholders, static flap-hinge clevis brackets & rear-quarter hardware, 6 GPU-animated moving-part kinds per engine (`buildEngineMech` + single shared `mechMaterial`), `FlapServos.dynamicAngle` (hydraulic overshoot, outboard/inboard differential, boost tuck, aero-buffet), and 6-DOF `BankChoreo` (steer surge/toe/bank, brake flare/splay, boost lunge/torque/rumble) with exact pinned `uMotorL`/`uMotorR` cables/binders, cable tension/flutter, and 2-axis thrust-vectoring petals & flames.
+Step 2B is verified on `ef0e3d056151ae6ef82e3a1811aa5f951f66e196`: `tsc` clean, 25/25 pods passed audit (`hull 0.00 / stale 0.03`, `pods-shapes.json` unchanged, `gasvaro` lite rival 33 352 / kit 39 304 ≤ 39 328), and 56/56 focused unit checks passed across 13 suites (incl. `servos:` 4, `Treffermarken:` 2, `cockpit` 14, `Bruchteile:` 11, `tunnel ceiling` 3, `overheads` 1).
 
 ### NEXT STEP
 
-Run post-push `2B` checks on the verified SHA: `npx tsc --noEmit -p .`, `npm run check:pods --silent`, and focused `check:unit` (`servos:`, `Treffermarken:`, `control cables:`, `cockpit`, `heat:`, `kit:`, `kit paint:`, `exhaust:`, `new racers:`, `tunnel ceiling`, `overheads`).
+Implement step 2C: larger detachable curved body/cowling panels exposing dark mechanical substructure (ribs, copper conduits, bulkhead frame) across all 25 pods (plus classic-engine side armor plates & cockpit/engine separation via `Wreckage`), boost failure on severe damage (`BOOST_FAIL_HP` / `BOOST_RECOVER_HP = 45`, crash respawn resets, manual reset keeps, HUD/dash-lamp/SFX feedback), and dynamic progressive engine smoke plumes starting at 78 % HP (light coolant/oil wisps → thick billowing dark soot trail + sparks/fire at critical HP).
 
 ### LAST CHANGES
 
@@ -83,6 +83,7 @@ Run post-push `2B` checks on the verified SHA: `npx tsc --noEmit -p .`, `npm run
 
 #### COMPLETED STEPS
 
+- **2B** (`ef0e3d056151ae6ef82e3a1811aa5f951f66e196`): Added curved engine-hugging steering/airbrake flaps (`buildCurvedFlap`, concentric 12 mm double-brake leaves, lean `seg < 20` rival tier), 3D-thickened interleaved `irisPetals` + `flameHolder`, hinge clevis brackets & rear-quarter hardware, 6 GPU-animated moving-part kinds (`buildEngineMech` + shared `mechMaterial`), `FlapServos.dynamicAngle`, and 6-DOF `BankChoreo` with pinned `uMotorL`/`uMotorR` cables/binders, cable tension/flutter, and 2-axis thrust-vectoring petals/flames. `tsc` clean; 25/25 pods passed audit (`pods-shapes.json` unchanged); 56/56 focused unit checks passed.
 - **2A** (`d7e86342598e2a05c7b49c9739647204d1af18df`): Overhauled all pod textures (`HullTex.detail`, centered rivets, recessed hex grates, panel-aligned hardware, weld beads, seam drips, 8 dedicated secondary PBR sets, upgraded `interior` with `normal`/`rough`, 512 px `spinnerMap`) and pod PBR materials (hull parallax, true PBR finishes, `aoNode`, per-panel variation, heat-temper patina, specular AA, physical `carbon`/`visor`/`canopyGlass`, tempered `petalMaterial`). `tsc` clean; 10 focused unit checks passed.
 - **1B** (`1072a83e48a2fd67105e27dad17000cbe55a075b`): Upgraded `visorTile`, added `stepLensWet` tunnel persistence & `HEAT_HAZE_AMP = 0.00125`, upgraded `post.ts` (6-pair multi-scale AO, single-eval `convertToTexture` before bloom, `WARM_FRAMES = 5`, lossless early-outs, optical raindrops, gentler heat haze, filmic grading), and wired `Game.ts`/`playerView.ts`. `tsc` clean; 14 focused unit checks passed.
 - **1A** (`16337198188e65f328aea1cf6fb16d631269cbe3`): Added bespoke linear `HalfFloatType` HDRIs for all 9 worlds + showroom, deeper POM with cached `prevH` & soft directional self-shadowing, cave triplanar parallax, cavity `aoNode`, Toksvig specular AA, matte/metallic PBR calibration, under-lit clouds, subtle Oovo IV smog, and lossless GPU/CPU perf wins. `tsc` clean; 16 focused unit checks passed.
@@ -91,7 +92,7 @@ Run post-push `2B` checks on the verified SHA: `npx tsc --noEmit -p .`, `npm run
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-21 13:15 | 2B | `THIS` | `npx tsc --noEmit -p .`, `npm run check:pods --silent`, focused `check:unit` (`servos:`, `Treffermarken:`, `control cables:`, `cockpit`, `heat:`, `kit:`, `kit paint:`, `exhaust:`, `new racers:`, `tunnel ceiling`, `overheads`) | PENDING | Queued after verified push of `2B`. |
+| 2026-12-21 13:18 | 2B | `ef0e3d056151ae6ef82e3a1811aa5f951f66e196` | `npx tsc --noEmit -p .`, `npm run check:pods --silent`, focused `check:unit` (13 suites) | PASS | `tsc` ok; 25/25 pods passed (`hull 0.00/0.03`, `pods-shapes.json` unchanged, `gasvaro` kit rival 39 304 ≤ 39 328); 56/56 unit checks passed (`servos:` 4, `Treffermarken:` 2, `Treffermarke:` 3, `control cables:` 1, `cockpit` 14, `heat:` 2, `kit:` 6, `kit paint:` 2, `exhaust:` 2, `new racers:` 5, `Bruchteile:` 11, `tunnel ceiling` 3, `overheads` 1). |
 | 2026-12-21 10:48 | 2A | `d7e86342598e2a05c7b49c9739647204d1af18df` | `npx tsc --noEmit -p .`, focused `check:unit` (`pod textures:`, `rotors:`, `spinner`, `kit paint:`, `Treffermarken:`) | PASS | `tsc` clean; 10/10 passed (`pod textures:` 1, `rotors:` 2, `spinner` 3, `kit paint:` 2, `Treffermarken:` 2). |
 | 2026-12-21 10:43 | 1B | `1072a83e48a2fd67105e27dad17000cbe55a075b` | `npx tsc --noEmit -p .`, focused `check:unit` (`lens:`, `methane:`, `ice reflections:`, `afterburner:`) | PASS | `tsc` clean; 14/14 passed (`lens:` 7, `methane:` 4, `ice reflections:` 1, `afterburner:` 2). |
 | 2026-12-21 10:39 | 1A | `16337198188e65f328aea1cf6fb16d631269cbe3` | `npx tsc --noEmit -p .`, focused `check:unit` (`hdri:`, `terrain:`, `night materials:`, `lava:`, `resolution:`, `surface cache:`, `ice reflections:`) | PASS | `tsc` clean; 16/16 passed (`hdri:` 1, `terrain:` 5, `night materials:` 2, `lava:` 3, `resolution:` 2, `surface cache:` 2, `ice reflections:` 1). |
@@ -104,7 +105,8 @@ Run post-push `2B` checks on the verified SHA: `npx tsc --noEmit -p .`, `npm run
 
 ## COMMITS
 
-- **`THIS`:** 2B: add curved engine-hugging flaps, 6-DOF bank choreography, 3D nozzle petals, extra hardware and 6 GPU-animated moving parts.
+- **`THIS`:** 2B receipt: verify curved flaps, dynamic choreography, 3D petals and moving parts (`ef0e3d0`).
+- **`ef0e3d056151ae6ef82e3a1811aa5f951f66e196`:** 2B: add curved engine-hugging flaps, 6-DOF bank choreography, 3D nozzle petals, extra hardware and 6 GPU-animated moving parts.
 - **`41a8ba4e50063b8dd8bc0f9f429c10954a95fc8d`:** 2A receipt: verify overhauled pod textures and PBR materials (`d7e8634`).
 - **`d7e86342598e2a05c7b49c9739647204d1af18df`:** 2A: overhaul all pod textures and photorealistic pod PBR materials with hull parallax.
 - **`320e5fcd884b4f1144ce53f7fbee55f930b83ed7`:** 1B receipt: verify PostFX, persistent lens raindrops and gentler heat haze (`1072a83`).
