@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a27797-6ac0-7995-9948-72b93020951f_Codex_04`
 
-**Last Successful Commit:** `0ae522b3ab7af6e283594290943eaf65517f9bb1`
+**Last Successful Commit:** `8f843424133e1825a608c6b5a72dc45e427d7dc0`
 
 **Remote:** `origin`
 
@@ -34,7 +34,7 @@ Part of the Skill: arena-wa-state
    - [x] *8B: Curve the air brakes, animate mechanical details, add larger breakaways, progressive smoke and boost fault.*
    - [x] *8C: Move asteroids through all four tubes, including collision, AI and renderer checks.*
    - [x] *8D: Raise coarse road relief and rubble coverage without compromising clearance or camera range.*
-   - [ ] *8P: Speed up panel baking and cell visibility without changing texture bytes or any visible set.*
+   - [x] *8P: Speed up panel baking and cell visibility without changing texture bytes or any visible set.*
    - [ ] *8E: Renew all 25 factory renders, verify visual quality, performance and release both builds.*
 
 ## DETAILS
@@ -43,13 +43,13 @@ Part of the Skill: arena-wa-state
 
 **Step:** 8P
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-Scenery and ground cover index camera tiles once before rendering. Each frame retains exact squared distances, near/far switches, and live shadow settings. Panel generation reuses horizontal interpolation coefficients per scanline, without subsampling.
+The optimized panel bake returned the same bytes as 0ae522b at each resolution. Every tested visible, LOD and shadow flag matched the full scan. The Boonta camera still drew the same number of calls and triangles.
 
 ### NEXT STEP
 
-Verify the published 8P tip. Compare four panel buffers at three sizes against 0ae522b, indexed vs exhaustive visibility and the same Boonta camera.
+8E: Finish alloy weathering and dusk lighting, render all factory poses, run the release gates and publish the final documentation.
 
 ### LAST CHANGES
 
@@ -67,6 +67,7 @@ Verify the published 8P tip. Compare four panel buffers at three sizes against 0
 
 #### COMPLETED STEPS
 
+- 8P `8f843424133e1825a608c6b5a72dc45e427d7dc0`: Four texture maps matched byte for byte at 512, 1024 and 2048. 9878 instead of 245000 distance candidates on 200 camera updates. Synthetic 6400-frame sector test median 49.4 to 3.42 ms total, not a game FPS claim.
 - 8D `0ae522b3ab7af6e283594290943eaf65517f9bb1`: 340 m strip: 1211 pieces, 470 over 65 cm, 32727 triangles, 8 groups. Maximum centre height 0.198 m, outer 0.313 m. Boonta fixed view had 1183 nearby chips instead of 906, at 31611 vs 44880 chip triangles and the same 593 total draws.
 - 8C `461f63c1f320a2aaabbbfa889886a70ed5ab0436`: All 20 asteroids change station; 500 s sampler across 4 tubes, 12 zero-G cases, two simulations and fixed-camera tests on both renderers passed. The dark faces could use more skylight.
 - 8B `b981984d6a82a09c1b4d00cf6de76cbcfa44c4f2`: 50 focused units, 25 unchanged budget and collision references. Stats match on all 25. WebGL2 GPT-01 and WebGPU Vortex at 16%: pressure cut, only one plume builds, restored at 35%; zero console errors.
@@ -78,7 +79,7 @@ Verify the published 8P tip. Compare four panel buffers at three sizes against 0
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-21T13:50Z | 8P | `THIS` | tsc, visibility, matched texture outputs, harness:build, Boonta view | PENDING | Check against 0ae522b after publication. |
+| 2026-12-21T13:53Z | 8P | `8f843424133e1825a608c6b5a72dc45e427d7dc0` | tsc, visibility, CPU A/B, browser map hashes, harness:build, WebGL2 Boonta view | PASS | Equal texture bytes and 245000 equal sector decisions, 593 draws and 4010463 triangles on both runs. Dynamic scene captures were not byte-identical (mean absolute 0.80 / 255). |
 | 2026-12-21T13:45Z | 8D | `0ae522b3ab7af6e283594290943eaf65517f9bb1` | tsc, road bed (6), surface cache (2), zerog (12), terrain (5), harness:build, strip and Chromium | PASS | 25 focused tests. Identical Boonta camera and frame size; WebGPU Executioner gave 9 moving rocks. No renderer errors. |
 | 2026-12-21T13:33Z | 8C | `461f63c1f320a2aaabbbfa889886a70ed5ab0436` | npm run check, harness:build, zerog, 20 Hz sampler over 500 s, Oovo / Executioner simulations and Chromium | PASS | 381 units, 25 racers, 17 tracks, relay HTTP 200. Minimum observed clearance: 1.73 m deck, 2.71 m wall, 4.02 m between rocks. GL2: 11 rocks; WebGPU: 9. Over 2.5 s moved 15.0 to 30.1 m, repeated time and reset deterministic, zero console errors. |
 | 2026-12-21T13:09Z | 8C | `c6fa95d4151baa9cd5614a5159111da23fa18d99` | Recovered baseline: npm run check and harness:build | PASS | 379 units, 25 racers, 17 tracks, relay. Reference 340 m dry rock strip: 729 chips, 158 over 65 cm, 36120 triangles. |
@@ -93,7 +94,8 @@ Verify the published 8P tip. Compare four panel buffers at three sizes against 0
 
 ## COMMITS
 
-- **`THIS`:** 8P: Index camera candidates and reuse exact panel noise weights.
+- **`THIS`:** 8P receipt: Verify texture channels, LODs, shadows and draw counts.
+- **`8f843424133e1825a608c6b5a72dc45e427d7dc0`:** 8P: Index camera candidates and reuse exact panel noise weights.
 - **`7a1febc8d42a341d7c9b72293554241f6625b6f3`:** 8D receipt: Verify exposed stone coverage, continuity, cost and visibility.
 - **`0ae522b3ab7af6e283594290943eaf65517f9bb1`:** 8D: Expose fractured rock and cross-ridges within the existing visibility and clearance limits.
 - **`5e0b6e250aadeecbe91a33ac69f5c0a2e806c61e`:** 8C receipt: Verify asteroid travel and record the clean branch recovery.
