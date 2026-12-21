@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a27797-6ac0-7995-9948-72b93020951f_Codex_04`
 
-**Last Successful Commit:** `1dc845e63e2dfdff3d4c1d6399882fc14887b3b6`
+**Last Successful Commit:** `b981984d6a82a09c1b4d00cf6de76cbcfa44c4f2`
 
 **Remote:** `origin`
 
@@ -31,7 +31,7 @@ Part of the Skill: arena-wa-state
 
 8. [ ] *Materials, vehicles and tracks*
    - [x] *8A: Add radiance maps, physical surface relief, retained rain and renderer optimizations.*
-   - [ ] *8B: Curve the air brakes, animate mechanical details, add larger breakaways, progressive smoke and boost fault.*
+   - [x] *8B: Curve the air brakes, animate mechanical details, add larger breakaways, progressive smoke and boost fault.*
    - [ ] *8C: Move asteroids through both tube courses, raise road detail, renew model frames and verify release.*
 
 ## DETAILS
@@ -40,13 +40,13 @@ Part of the Skill: arena-wa-state
 
 **Step:** 8B
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-Curve and subdivide the leaves, add working sleeves, springs and shutters, detachable armour, smoke and repairable boost cutout.
+Verified curved skins, actuator travel and progressive engine failure.
 
 ### NEXT STEP
 
-Verify roster baselines, focused physics and geometry tests, then compare statsAll and test live engine damage in both renderers.
+Start 8C: replace stationary asteroid samples with motion through the tube, then increase coarse road detail and verify release.
 
 ### LAST CHANGES
 
@@ -60,6 +60,8 @@ Verify roster baselines, focused physics and geometry tests, then compare statsA
 
 #### COMPLETED STEPS
 
+- 8B `b981984d6a82a09c1b4d00cf6de76cbcfa44c4f2`: 50 focused units, 25 unchanged budget and collision references. Stats match on all 25. WebGL2 GPT-01 and WebGPU Vortex at 16%: pressure cut, only one plume builds, restored at 35%; zero console errors.
+
 - 8A `1dc845e63e2dfdff3d4c1d6399882fc14887b3b6`: Eleven real log HDR probes, 25-model pipeline retained. Five alternating 1024px atlas generations: median 681.4 to 559 ms. Malastare GL: equal 509 draws/2974457 triangles, 0.855 wet after 1 s covered. Aquilaris WebGPU and three close-ups clean.
 
 
@@ -67,7 +69,7 @@ Verify roster baselines, focused physics and geometry tests, then compare statsA
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-21T11:16Z | 8B | `THIS` | tsc, refit, geometry, damage, tunnels, pods, harness and live tests | PENDING | Verify after push. |
+| 2026-12-21T11:22Z | 8B | `b981984d6a82a09c1b4d00cf6de76cbcfa44c4f2` | tsc, geometry, damage, clearance, statsAll and Oovo IV | PASS | 50 focused units, 25 unchanged budget and collision references. Stats match on all 25. WebGL2 GPT-01 and WebGPU Vortex at 16%: pressure cut, only one plume builds, restored at 35%; zero console errors. |
 | 2026-12-21T11:01Z | 8A | `1dc845e63e2dfdff3d4c1d6399882fc14887b3b6` | tsc, lens, radiance, sky, night materials, photos, cache, harness and Chromium | PASS | Eleven real log HDR probes, 25-model pipeline retained. Five alternating 1024px atlas generations: median 681.4 to 559 ms. Malastare GL: equal 509 draws/2974457 triangles, 0.855 wet after 1 s covered. Aquilaris WebGPU and three close-ups clean. |
 | 2026-12-21T10:30Z | 8A | `517d4d975d2f265c5c5bcef4aa0a9db48f573994` | Baseline npm run check | PASS | 374 units, 25 racers, 17 tracks, relay HTTP 200. |
 
@@ -77,7 +79,9 @@ Verify roster baselines, focused physics and geometry tests, then compare statsA
 
 ## COMMITS
 
-- **`THIS`:** 8B: Curve and subdivide the leaves, add working sleeves, springs and shutters, detachable armour, smoke and repairable boost cutout.
+- **`THIS`:** 8B: Verified curved skins, actuator travel and progressive engine failure.
+
+- **`b981984d6a82a09c1b4d00cf6de76cbcfa44c4f2`:** 8B: Curve and subdivide the leaves, add working sleeves, springs and shutters, detachable armour, smoke and repairable boost cutout.
 
 - **`962280c29989e5fd2ddccfb9dffc89c6e1f86c8a`:** 8A: Radiance, panel relief and lens checks passed on both backends.
 
