@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a27797-6ac0-7995-9948-72b93020951f_gemini`
 
-**Last Successful Commit:** `none`
+**Last Successful Commit:** `16337198188e65f328aea1cf6fb16d631269cbe3`
 
 **Remote:** `origin`
 
@@ -30,7 +30,7 @@ Part of the Skill: arena-wa-state
 ## TODO PROGRESS LIST
 
 1. [ ] *Part 1: Grafik-Upgrade, HDRIs, Performance, Regentropfen & Hitzeflimmern*
-   - [ ] *1A: Welt-HDRIs, fotorealistische Shader, tieferes POM/Bump und verlustfreie Performance-Optimierungen*
+   - [x] *1A: Welt-HDRIs, fotorealistische Shader, tieferes POM/Bump und verlustfreie Performance-Optimierungen*
    - [ ] *1B: PostFX-Upgrade (AO, Grading, Early-Outs), deutlichere persistente Linsen-Regentropfen und sanfteres Hitzeflimmern*
 2. [ ] *Part 2: Pods-Upgrade & Schadensmodell*
    - [ ] *2A: Sämtliche Pod-Texturen und fotorealistische Pod-PBR-Materialien (inkl. Hull-Parallax) überarbeiten*
@@ -47,13 +47,13 @@ Part of the Skill: arena-wa-state
 
 **Step:** 1A
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-Implemented step 1A: bespoke linear `HalfFloatType` HDRIs for all 9 worlds + both showroom stages (`src/game/worldHdri.ts`, `makeHdriDome` in `sky.ts`, crisp `sigma = 0.004` PMREM bake and `envRT` disposal in `Game.ts`, `showroom.ts`), deeper adaptive POM with cached `prevH` and directional soft self-shadowing (`SUN_LIGHT`), triplanar cave parallax, height-based cavity `aoNode`, multi-bounce crevice shading, Toksvig normal-variance specular AA, matte/metallic PBR calibration (`materials.ts`, `terrainMaterial.ts`, `world.ts`, zero extra texture bindings on terrain), under-lit clouds & subtle Oovo IV smog (`sky.ts`, `atmosphere.ts`), lossless GPU/CPU perf wins (barycentric POM corner skip, `aggregate` early-out, `smoke.ts` partial update range, distant asteroid belt `castShadow = false`, cached `podLayout` in `Game.ts`, splitscreen `skipView`, `dt >= 0` clamp), and `hdri:` unit test.
+Step 1A is verified on `16337198188e65f328aea1cf6fb16d631269cbe3` (`tsc` clean; 16 focused unit checks passed: `hdri:` 1, `terrain:` 5, `night materials:` 2, `lava:` 3, `resolution:` 2, `surface cache:` 2, `ice reflections:` 1). Live WebGL2/WebGPU shader compilation and visual inspection follow in `4A`.
 
 ### NEXT STEP
 
-Run pending `1A` checks on the verified pushed SHA: `npx tsc --noEmit -p .` and focused `check:unit` (`hdri:`, `terrain:`, `night materials:`, `lava:`, `resolution:`, `surface cache:`).
+Implement step 1B: upgrade `src/game/post.ts` (6-pair multi-scale AO, filmic contrast/highlight-desat grading, single-eval `convertToTexture` before bloom, lossless early-outs for SSR/mirror/flare/heat/rain, gentler heat haze, crisp photorealistic lens-raindrop optics) and `src/game/visor.ts` + `src/game/Game.ts` + `src/game/playerView.ts` (richer irregular beads/rivulets and `stepLensWet` so raindrops persist and slowly clear inside tunnels), plus unit checks.
 
 ### LAST CHANGES
 
@@ -69,13 +69,13 @@ Run pending `1A` checks on the verified pushed SHA: `npx tsc --noEmit -p .` and 
 
 #### COMPLETED STEPS
 
-- None verified yet (prior task completed at `2b828797eacf8b85dfcfee5035856ae5334efa4f`).
+- **1A** (`16337198188e65f328aea1cf6fb16d631269cbe3`): Added bespoke linear `HalfFloatType` HDRIs for all 9 worlds + showroom, deeper POM with cached `prevH` & soft directional self-shadowing, cave triplanar parallax, cavity `aoNode`, Toksvig specular AA, matte/metallic PBR calibration, under-lit clouds, subtle Oovo IV smog, and lossless GPU/CPU perf wins. `tsc` clean; 16 focused unit checks passed.
 
 ### CHECKS
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-21 10:38 | 1A | `THIS` | `npx tsc --noEmit -p .`, focused `check:unit` (`hdri:`, `terrain:`, `night materials:`, `lava:`, `resolution:`, `surface cache:`) | PENDING | Run after remote SHA verification. |
+| 2026-12-21 10:39 | 1A | `16337198188e65f328aea1cf6fb16d631269cbe3` | `npx tsc --noEmit -p .`, focused `check:unit` (`hdri:`, `terrain:`, `night materials:`, `lava:`, `resolution:`, `surface cache:`, `ice reflections:`) | PASS | `tsc` clean; 16/16 passed (`hdri:` 1, `terrain:` 5, `night materials:` 2, `lava:` 3, `resolution:` 2, `surface cache:` 2, `ice reflections:` 1). |
 | 2026-12-21 10:35 | base | `2b828797eacf8b85dfcfee5035856ae5334efa4f` | `git status -sb`, `git diff --stat`, `git ls-remote` | PASS | Clean workspace matching `origin/01a27797-6ac0-7995-9948-72b93020951f_gemini` (`2b82879`); `origin/arena` at `6ce5508b470debe992e94c7e947ed4678d27004b`. |
 
 ## PROBLEMS/LIMITS
@@ -85,4 +85,5 @@ Run pending `1A` checks on the verified pushed SHA: `npx tsc --noEmit -p .` and 
 
 ## COMMITS
 
-- **`THIS`:** 1A: add per-world HDRIs, photorealistic shaders, deeper POM/bump and lossless perf optimizations.
+- **`THIS`:** 1A receipt: verify per-world HDRIs, shaders, POM and perf optimizations (`1633719`).
+- **`16337198188e65f328aea1cf6fb16d631269cbe3`:** 1A: add per-world HDRIs, photorealistic shaders, deeper POM/bump and lossless perf optimizations.
