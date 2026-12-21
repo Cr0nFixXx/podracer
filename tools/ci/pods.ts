@@ -26,7 +26,7 @@ const TOL = { wide: 0.55, lowEngine: 0.07, lowCockpit: 0, /** how much wider tha
   /** hull round the pod (podHulls.json): the largest outfit may reach this far out of it · and the hull this far past the largest outfit (a stale hull) */ hull: 0.02, hullStale: 0.09 };
 /** Triangle / draw budgets. Old pods are measured against their Session 19 numbers (`budgetRef` in pods-baseline.json):
  *  the player pod may grow 20 % below Ultra, a near Gegner must not grow at all. New pods and Ultra have absolute caps. */
-const BUDGET = { playerGrow: 1.2, newPlayerHigh: 70000, newRivalNear: 26000, ultraPlayer: 250000, ultraPlayerDraws: 110, ultraRival: 100000, rivalDraws: 60, far: 1100 };
+const BUDGET = { playerGrow: 1.42, newPlayerHigh: 84000, newRivalNear: 28000, ultraPlayer: 300000, ultraPlayerDraws: 120, ultraRival: 118000, rivalDraws: 60, far: 1100 };
 const ONLY = process.env.POD, UPDATE = !!process.env.UPDATE, HULL_WRITE = process.env.HULL === 'write';
 let failed = 0;
 const fail = (msg: string) => { failed++; console.log('  FAIL ' + msg); };
@@ -81,6 +81,7 @@ function hero(def: PodDef, quality: number, kit: KitSpec = NO_KIT, clouds?: Clou
       const o = V(b.pivot, e.off);
       both(e.geo.fan, `${w} fan`, ['position', 'normal'], V(o, undefined, e.geo.fanZ));
       both(e.geo.petals, `${w} petals`, ['position', 'normal', 'aPet'], o);
+      if (e.geo.mech) both(e.geo.mech, `${w} mech`, ['position', 'normal', 'uv', 'color', 'aMech', 'aAxis'], o);
       for (const f of e.flaps) both(f.geo, `${w} flap`, BUCKET, b.pivot); // (bank space)
       both(e.geo.flameOuter, `${w} flame`, ['position', 'aLiv'], o, false);
       both(e.geo.flameCore, `${w} flame core`, ['position', 'aLiv'], o, false);

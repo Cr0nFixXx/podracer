@@ -74,18 +74,45 @@ export class FlapServos {
   private last = 0;
   private left = 0;
   private right = 0;
+  private dynL = 0; private dynR = 0;
+  private velL = 0; private velR = 0;
+  private brakeK = 0;
 
   step(time: number, steering: number, brake: number, airbrake: number) {
     const dt = THREE.MathUtils.clamp(time - this.last, 0, 0.1);
     this.last = time;
     const demand = Math.max(airbrake, brake * 0.82);
+    const tL = servoTarget(-1, steering, demand), tR = servoTarget(1, steering, demand);
     const f = 1 - Math.exp(-dt * (demand ? 14 : 8));
-    this.left += (servoTarget(-1, steering, demand) - this.left) * f;
-    this.right += (servoTarget(1, steering, demand) - this.right) * f;
+    this.left += (tL - this.left) * f;
+    this.right += (tR - this.right) * f;
+    if (dt > 0) {
+      // Sub-stepped under-damped hydraulic spring for crisp snap-open overshoot & organic settle on hero pods
+      const n = Math.max(1, Math.ceil(dt / 0.016)), h = dt / n;
+      const w = demand > 0.2 ? 22 : 16, z = demand > 0.2 ? 0.56 : 0.68;
+      for (let i = 0; i < n; i++) {
+        this.velL += ((tL - this.dynL) * w * w - 2 * z * w * this.velL) * h; this.dynL = Math.max(0, this.dynL + this.velL * h);
+        this.velR += ((tR - this.dynR) * w * w - 2 * z * w * this.velR) * h; this.dynR = Math.max(0, this.dynR + this.velR * h);
+      }
+      this.brakeK += (demand - this.brakeK) * (1 - Math.exp(-dt * 12));
+    }
     return dt;
   }
 
   angle(side: number) { return 1.05 * (side < 0 ? this.left : this.right); }
+
+  /** Expressive hero-pod flap angle: hydraulic overshoot, outboard/inboard differential, boost tuck & aero-buffet. */
+  dynamicAngle(side: number, outboard: boolean, time: number, boost = 0, speedN = 0.6) {
+    const base = side < 0 ? this.dynL : this.dynR;
+    const flankScale = outboard ? 1.04 : THREE.MathUtils.lerp(0.68, 0.88, this.brakeK);
+    // Clamp flaps slightly tighter against the curved nacelle when boosting hard (unless braking)
+    const tuck = 1 - THREE.MathUtils.clamp(boost, 0, 1) * (1 - this.brakeK) * 0.22;
+    const buffet = base > 0.06
+      ? (Math.sin(time * 31 + (side < 0 ? 0 : 1.9) + (outboard ? 0 : 0.9)) * 0.022
+        + Math.sin(time * 53 + (outboard ? 1.3 : 0.2)) * 0.011) * base * (0.4 + 0.6 * THREE.MathUtils.clamp(speedN, 0, 1.3))
+      : 0;
+    return Math.max(0, 1.08 * base * flankScale * tuck + buffet);
+  }
 }
 
 /** The hub is modelled in engine space; the blades live at z=0 in fan space.

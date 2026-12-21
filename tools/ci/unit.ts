@@ -33,7 +33,7 @@ import { LAVA_TEX, SURF, SURFACES, THEME_SURFACES, WORLD_GRIP, lensSpray, splash
 import { podLayout } from '../../src/game/podLayouts';
 import { foil } from '../../src/game/podKit';
 import { cockpitGeo } from '../../src/game/podCockpits';
-import { engineExtent, engineGeo } from '../../src/game/podParts';
+import { engineExtent, engineGeo, flapTaperAt } from '../../src/game/podParts';
 import { END_PLATE, RING, RING_CHORD, plateBevel } from '../../src/game/podEngines';
 import { podCollision, podEnvelope, COCKPIT_SWAY } from '../../src/game/podDesigns';
 import { assembleHero, assembleRival, bindExhaust, segFor, skinPoint, socketFrame, stackPhase, STACK_TRAVEL, visibleIndices, type BreakShow } from '../../src/game/podAssembly';
@@ -936,13 +936,56 @@ test('Treffermarken: each double brake has two independent hinge axes with a 12 
     eq(flaps.length, n * 2, p.id);
     for (let i = 0; i < n; i++) {
       const inner = flaps[i], outer = flaps[i + n], out = -inner.sign;
-      const a = new THREE.Box3().setFromBufferAttribute(inner.geo.attributes.position as THREE.BufferAttribute);
-      const b = new THREE.Box3().setFromBufferAttribute(outer.geo.attributes.position as THREE.BufferAttribute);
       ok(out * (outer.pivot.x - inner.pivot.x) > 0, `${p.id}: outer leaf still rotates around the inner hinge`);
-      const gap = out > 0 ? b.min.x - a.max.x : a.min.x - b.max.x;
-      ok(Math.abs(gap + out * (outer.pivot.x - inner.pivot.x) - 0.012) < 1e-5, `${p.id}: wrong closed clearance`);
+      const c = inner.curve!;
+      ok(!!c, `${p.id}: missing curved flap descriptor`);
+      // Measure exact concentric radial clearance around the shared nacelle-curvature axis (minus shared axial taper)
+      const cx = inner.pivot.x - out * c.r, cy = c.cy;
+      const radRange = (f: typeof inner) => {
+        const pos = f.geo.attributes.position; let lo = Infinity, hi = -Infinity;
+        for (let k = 0; k < pos.count; k++) {
+          const ex = f.pivot.x + pos.getX(k), ey = f.pivot.y + pos.getY(k), z = pos.getZ(k);
+          const rr = Math.hypot(ex - cx, ey - cy) - flapTaperAt(c, z);
+          if (rr < lo) lo = rr; if (rr > hi) hi = rr;
+        }
+        return [lo, hi] as const;
+      };
+      const [, inMax] = radRange(inner), [outMin] = radRange(outer);
+      const gap = outMin - inMax;
+      ok(Math.abs(gap - 0.012) < 1e-4, `${p.id}: wrong concentric closed clearance ${gap.toFixed(5)} m`);
     }
   }
+});
+test('servos: curved flaps hug round engine barrels and dynamicAngle overshoots, differentiates flanks and tucks on boost', () => {
+  for (const p of PODS) {
+    const spec = podLayout(p).engines[0].spec, eg = engineGeo(spec, 28);
+    for (const f of eg.flaps) {
+      const c = f.curve!, out = -f.sign, pos = f.geo.attributes.position;
+      let maxIn = 0, maxOut = -Infinity;
+      for (let i = 0; i < pos.count; i++) {
+        const ox = out * pos.getX(i);
+        if (-ox > maxIn) maxIn = -ox;
+        if (ox > maxOut) maxOut = ox;
+      }
+      // Round engines wrap inward substantially (sagitta well beyond shell thickness); flat slab stays sleekly cambered
+      ok(maxIn > (c.flat ? 0.04 : 0.11), `${p.id}: flap sagitta too flat (${maxIn.toFixed(3)} m)`);
+      ok(maxOut <= c.thick * 0.5 + 1e-4, `${p.id}: flap bulges past hinge datum (${maxOut.toFixed(4)} m)`);
+    }
+    // Every player-detail engine carries all 6 GPU-animated moving-part kinds (0..5); lite rivals omit mech
+    const mc = eg.mech!.attributes.aMech, kinds = new Set<number>();
+    for (let i = 0; i < mc.count; i++) kinds.add(Math.round(mc.getX(i)));
+    for (let k = 0; k < 6; k++) ok(kinds.has(k), `${p.id}: missing moving-part kind ${k}`);
+    ok(!engineGeo(spec, 14).mech, `${p.id}: lite rival should omit mech mesh`);
+  }
+  const sv = new FlapServos(); let peak = 0;
+  for (let k = 1; k <= 60; k++) { sv.step(k / 60, 0, 0, 1); peak = Math.max(peak, sv.dynamicAngle(-1, true, k / 60, 0, 0)); }
+  const settled = sv.dynamicAngle(-1, true, 1, 0, 0);
+  ok(peak > settled * 1.05, `expected hydraulic snap overshoot (peak ${peak.toFixed(3)}, settled ${settled.toFixed(3)})`);
+  const sv2 = new FlapServos();
+  for (let k = 1; k <= 40; k++) sv2.step(k / 60, 1, 0, 0);
+  const outA = sv2.dynamicAngle(-1, true, 0.67, 0, 0), inA = sv2.dynamicAngle(-1, false, 0.67, 0, 0), tuckA = sv2.dynamicAngle(-1, true, 0.67, 1, 0);
+  ok(outA > inA * 1.25, 'outboard flap must open wider than inboard on steer');
+  ok(tuckA < outA * 0.85, 'boost must tuck steering flap tighter');
 });
 test('Treffermarken: the flaps of the player pod are built in the space of their engine bank (a mark burns a flap only where the flap really is)', () => {
   const kit = { ...NO_KIT, tune: { ...NO_KIT.tune, airbrake: 2 } }; // with the double flaps of the Luftbremse tuning as well

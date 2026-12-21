@@ -408,7 +408,10 @@ export function skinMaterial(color: string) {
 }
 
 /* ------------------------------------- hero player exhaust, binder & flex cables ------------------------------------- */
-export interface FxU { uColor: { value: THREE.Color }; uTime: { value: number }; uPower: { value: number }; uLift?: { value: THREE.Vector2 }; }
+export interface FxU {
+  uColor: { value: THREE.Color }; uTime: { value: number }; uPower: { value: number };
+  uLift?: { value: THREE.Vector2 }; uMotorL?: { value: THREE.Matrix4 }; uMotorR?: { value: THREE.Matrix4 };
+}
 
 export function flameMaterial(color: THREE.Color, core: boolean) {
   const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
@@ -423,15 +426,21 @@ export function flameMaterial(color: THREE.Color, core: boolean) {
   return mat;
 }
 
-/** GPU-animated energy binder that also dynamically tilts diagonally (`uLift.xy`) as L/R engines heave up and down! */
+/** GPU-animated energy binder strictly pinned to both 6-DOF articulated engine banks (`uMotorL` / `uMotorR`). */
 export function binderMaterial(color: THREE.Color) {
   const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
-  const u = { uColor: uniform(color.clone()), uTime: uniform(0), uPower: uniform(1), uLift: uniform(new THREE.Vector2(0, 0)) };
+  const u = {
+    uColor: uniform(color.clone()), uTime: uniform(0), uPower: uniform(1),
+    uLift: uniform(new THREE.Vector2(0, 0)), uMotorL: uniform(new THREE.Matrix4()), uMotorR: uniform(new THREE.Matrix4()),
+  };
   const vUv = uv(); const f = vUv.x; const env = sin(f.mul(Math.PI));
-  const endLift = mix(u.uLift.x, u.uLift.y, f);
+  const pL = u.uMotorL.mul(vec4(positionLocal, 1)).xyz;
+  const pR = u.uMotorR.mul(vec4(positionLocal, 1)).xyz;
+  const anchored = mix(pL, pR, f);
+  const surge = clamp(u.uPower.sub(0.8), 0.0, 0.8).mul(0.45).add(1.0);
   const jigY = sin(u.uTime.mul(38.0).add(f.mul(14.0))).mul(0.27).add(sin(u.uTime.mul(67.0).sub(f.mul(29.0))).mul(0.13));
   const jigZ = cos(u.uTime.mul(29.0).add(f.mul(11.0))).mul(0.17);
-  mat.positionNode = positionLocal.add(vec3(0.0, endLift.add(env.mul(float(0.18).add(jigY))), env.mul(jigZ)));
+  mat.positionNode = anchored.add(vec3(0.0, env.mul(float(0.18).add(jigY.mul(surge))), env.mul(jigZ.mul(surge))));
   const [wh, al] = boltLook(f, vUv.y, u.uTime);
   mat.colorNode = mix(u.uColor, vec3(1), wh).mul(1.8);
   mat.opacityNode = clamp(al.mul(u.uPower), 0.0, 1.0);
@@ -439,11 +448,14 @@ export function binderMaterial(color: THREE.Color) {
   return mat;
 }
 
-/** Flexible GPU control-cable material: stays pinned to cockpit (`aLiv.y = 0`) and rides smoothly with L/R engine pylon (`aLiv.y = 1`)! */
+/** Flexible GPU control-cable material: rigidly pinned to cockpit winch (`aLiv.y = 0`) and 6-DOF engine pylon (`aLiv.y = 1`),
+ *  with dynamic tension (taut on boost, slack on brake) and slipstream flutter along the free span. */
 export function cableFlexMaterial() {
   const br = braidTextures();
   const mat = new THREE.MeshStandardNodeMaterial({ color: '#24262c', metalness: 0.28, roughness: 0.54, envMapIntensity: 1.05 });
-  const uLift = uniform(new THREE.Vector2(0, 0)); // x = left engine Y offset, y = right engine Y offset
+  const uLift = uniform(new THREE.Vector2(0, 0));
+  const uMotorL = uniform(new THREE.Matrix4()), uMotorR = uniform(new THREE.Matrix4());
+  const uFlex = uniform(new THREE.Vector4(0, 0, 0, 0)); // x = sagDelta (+taut/-slack), y = flutterAmp, z = latWhip, w = time
   const L = attribute('aLiv', 'vec3'); // x = 0 (left) or 1 (right), y = 0 (cockpit anchor) .. 1 (engine pylon)
   const bUv = uv().mul(vec2(26.0, 6.0));
   const bCol = texture(br.map, bUv).r, bRgh = texture(br.rough, bUv).r;
@@ -452,26 +464,35 @@ export function cableFlexMaterial() {
   mat.colorNode = mix(materialColor.mul(bCol.mul(0.85).add(0.35)), vec3(0.58, 0.41, 0.22), fitting);
   mat.metalnessNode = mix(float(0.36), float(0.92), fitting);
   mat.roughnessNode = mix(clamp(bRgh.mul(0.78), 0.28, 0.85), float(0.24), fitting);
-  const lift = mix(uLift.x, uLift.y, L.x);
+  // Zero at both ferrules (w = 0 and w = 1); applied before homogeneous mix so cockpit viewScale projection stays exact.
+  const env = L.y.mul(oneMinus(L.y)).mul(4.0);
+  const ph = uFlex.w.mul(29.0).add(L.y.mul(9.5)).add(L.x.mul(2.1));
+  const vibY = sin(ph).mul(0.7).add(sin(ph.mul(1.73)).mul(0.3)).mul(uFlex.y);
+  const vibX = cos(ph.mul(0.83)).mul(uFlex.y.mul(0.65)).add(uFlex.z);
+  const pFlex = positionLocal.add(vec3(vibX, uFlex.x.add(vibY), float(0)).mul(env));
   const mount = uniform(new THREE.Matrix4());
-  // Move every vertex of the collar with the winch, not just its centre.
-  const socket = mount.mul(vec4(positionLocal, 1));
-  const motor = vec4(positionLocal.add(vec3(0, lift, 0)), 1);
+  const socket = mount.mul(vec4(pFlex, 1));
+  const mL = uMotorL.mul(vec4(pFlex, 1)).xyz, mR = uMotorR.mul(vec4(pFlex, 1)).xyz;
+  const motor = vec4(mix(mL, mR, L.x), 1);
   const span = mix(socket, motor, L.y);
   mat.positionNode = span.xyz.div(span.w);
   mat.userData.mount = mount;
   mat.normalNode = safeHullNormal(br.normal, bUv, 0.92);
   mat.userData.uLift = uLift;
+  mat.userData.uMotorL = uMotorL;
+  mat.userData.uMotorR = uMotorR;
+  mat.userData.uFlex = uFlex;
   return mat;
 }
 
 /** Nozzle petals of every pod (player, rivals, hangar) share ONE heat-tempered Inconel/titanium material.
- *  Opening comes per mesh from `mesh.userData.open` (0..1). */
+ *  Per-mesh `userData`: `open` (-0.15..1.1), `vecX` / `vecY` (2-axis thrust-vectoring deflection). */
 let petalMat: THREE.MeshStandardNodeMaterial | null = null;
 export function petalMaterial() {
   if (petalMat) return petalMat;
   const m = new THREE.MeshStandardNodeMaterial({ color: '#454952', metalness: 0.9, roughness: 0.34, envMapIntensity: 1.22, side: THREE.DoubleSide });
   const A = attribute('aPet', 'vec3'), open = userDataN('open', 'float');
+  const vecX = userDataN('vecX', 'float'), vecY = userDataN('vecY', 'float');
   const t = clamp(A.z.mul(2.1), 0.0, 1.0);
   // Realistic heat-tempered titanium/Inconel tint: gunmetal root -> straw bronze -> violet-blue -> sooty tip
   const streak = sin(positionLocal.x.mul(38).add(positionLocal.y.mul(38))).mul(0.06).add(1.0);
@@ -481,9 +502,74 @@ export function petalMaterial() {
   m.colorNode = tc.mul(streak);
   m.roughnessNode = clamp(mix(float(0.28), float(0.54), smoothstep(0.45, 1.0, t)).add(streak.sub(1.0).mul(0.9)), 0.2, 0.72);
   m.metalnessNode = mix(float(0.92), float(0.72), smoothstep(0.7, 1.0, t));
-  m.positionNode = positionLocal.add(vec3(A.x, A.y, 0.0).mul(A.z).mul(open));
-  const glowT = clamp(open.mul(t), 0.0, 1.2);
+  // Radial iris flare + 2-axis thrust vectoring + subtle axial hinge-arc pullback so feathers don't stretch
+  const pullZ = abs(open).mul(0.14);
+  m.positionNode = positionLocal.add(vec3(A.x.mul(open).add(vecX), A.y.mul(open).add(vecY), pullZ).mul(A.z));
+  const glowT = clamp(max(open, float(0)).mul(t), 0.0, 1.2);
   m.emissiveNode = mix(vec3(0.95, 0.24, 0.04), vec3(1.0, 0.62, 0.18), glowT).mul(pow(glowT, float(1.4))).mul(1.15);
   m.userData.shared = true; petalMat = m;
+  return m;
+}
+
+/** SINGLE shared GPU-animated metallic material for all 6 live engine mechanisms (`buildEngineMech`).
+ *  Every mesh using it must define `userData.{mSpin, mPhase, mBoost, mHeat, mFlap, mSteer, mSide}`. */
+let mechMat: THREE.MeshStandardNodeMaterial | null = null;
+export function mechMaterial() {
+  if (mechMat) return mechMat;
+  const mt = metalTextures();
+  const m = new THREE.MeshStandardNodeMaterial({ vertexColors: true, metalness: 0.9, roughness: 0.34, envMapIntensity: 1.24 });
+  const mSpin = userDataN('mSpin', 'float'), mPhase = userDataN('mPhase', 'float');
+  const mBoost = userDataN('mBoost', 'float'), mHeat = userDataN('mHeat', 'float');
+  const mFlap = userDataN('mFlap', 'float'), mSteer = userDataN('mSteer', 'float'), mSide = userDataN('mSide', 'float');
+  const rotAxis = (v: N, k: N, ang: N) => {
+    const c = cos(ang), s = sin(ang);
+    return v.mul(c).add(cross(k, v).mul(s)).add(k.mul(dot(k, v).mul(oneMinus(c))));
+  };
+  m.positionNode = Fn(() => {
+    const mc = attribute('aMech', 'vec4'), ax = attribute('aAxis', 'vec4');
+    const kind = mc.x, piv = mc.yzw, dir = ax.xyz, param = ax.w;
+    const rel = positionLocal.sub(piv);
+    const n0 = TSL.normalLocal;
+    const outP = vec3(positionLocal).toVar(), outN = vec3(n0).toVar();
+    If(kind.lessThan(0.5), () => {
+      // 0: counter-rotating turbine / compressor wheel
+      const ang = mSpin.mul(param);
+      outP.assign(piv.add(rotAxis(rel, dir, ang)));
+      outN.assign(rotAxis(n0, dir, ang));
+    }).ElseIf(kind.lessThan(1.5), () => {
+      // 1: reciprocating shoulder hydraulic pump pistons
+      outP.assign(positionLocal.add(dir.mul(sin(mPhase.add(param)))));
+    }).ElseIf(kind.lessThan(2.5), () => {
+      // 2: active thermal radiator gills (ripple open with heat/throttle/boost)
+      const ang = clamp(mHeat.add(sin(mPhase.mul(0.22).add(param)).mul(0.06).mul(mHeat)), 0.0, 1.05).mul(0.64);
+      outP.assign(piv.add(rotAxis(rel, dir, ang)));
+      outN.assign(rotAxis(n0, dir, ang));
+    }).ElseIf(kind.lessThan(3.5), () => {
+      // 3: telescoping airbrake actuator rams (pinned at barrel, extend & swing toward curved flap)
+      const isOut = step(0.0, dir.x.mul(mSide));
+      const fa = mFlap.mul(mix(float(0.72), float(1.0), isOut));
+      const ext = vec3(rel.x, rel.y, rel.z.mul(float(1.0).add(fa.mul(param))));
+      const ang = dir.x.negate().mul(fa).mul(0.78);
+      const up = vec3(0, 1, 0);
+      outP.assign(piv.add(rotAxis(ext, up, ang)));
+      outN.assign(rotAxis(n0, up, ang));
+    }).ElseIf(kind.lessThan(4.5), () => {
+      // 4: sliding afterburner/boost shroud collar & push-rods
+      const radLen = max(length(rel.xy), float(0.001));
+      const radOut = vec3(rel.x.div(radLen), rel.y.div(radLen), float(0)).mul(param.mul(mBoost));
+      outP.assign(positionLocal.add(dir.mul(mBoost)).add(radOut));
+    }).Else(() => {
+      // 5: active rear-shoulder aero trim vanes
+      const ang = mSteer.mul(0.42).add(param.mul(mFlap).mul(0.24));
+      outP.assign(piv.add(rotAxis(rel, dir, ang)));
+      outN.assign(rotAxis(n0, dir, ang));
+    });
+    TSL.normalLocal.assign(outN);
+    return outP;
+  })();
+  const mUv = uv().mul(2.0);
+  m.roughnessNode = clamp(texture(mt.brushed.rough, mUv).r.mul(0.55).add(0.14), 0.16, 0.62);
+  m.normalNode = safeHullNormal(mt.brushed.normal, mUv, 0.32);
+  m.userData.shared = true; mechMat = m;
   return m;
 }

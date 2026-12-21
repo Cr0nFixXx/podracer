@@ -623,7 +623,7 @@ export interface RivalAssembly extends Base {
   banks: RivalBank[];
   /** cockpit + all extras + cables (body space) */
   cockpit: Map<string, THREE.BufferGeometry>;
-  moveCables: (left: number, right: number, t?: number) => void;
+  moveCables: (left: number, right: number, t?: number, mL?: THREE.Matrix4, mR?: THREE.Matrix4) => void;
   binders: { geo: THREE.BufferGeometry; baseY: number }[];
   /** x distance between the binder ends (for the binder tilt when the engines heave) */
   spanX: number;
@@ -714,7 +714,7 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
     const mid = rear.clone().lerp(anc, 0.5); mid.y -= 0.38;
     const hose = tube([anc, mid, rear, a], 0.055, 8, 5);
     const p = hose.attributes.position;
-    for (let i = 0; i < p.count; i++) cableRest.push(p.getY(i), (em.x < 0 ? -1 : 1) * cableWeight(p.getZ(i), anc.z, rear.z));
+    for (let i = 0; i < p.count; i++) cableRest.push(p.getX(i), p.getY(i), p.getZ(i), (em.x < 0 ? -1 : 1) * cableWeight(p.getZ(i), anc.z, rear.z));
     cabPB.add('dark', hose);
   }
   for (const [k, g] of cabPB.build()) { pushC(T, k, g); g.dispose(); }
@@ -722,12 +722,23 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
   const cockpit = mergeAll(T.lists, owned, `${def.id} rival cockpit`, bake);
   // A near rival shares a shader and a draw with the cockpit; update only the tail of this buffer.
   const pos = cockpit.get('dark')!.getAttribute('position') as THREE.BufferAttribute;
-  const first = pos.count - cableRest.length / 2;
-  const moveCables = (left: number, right: number, t = 0) => {
-    for (let j = 0; j < cableRest.length; j += 2) {
-      const w = cableRest[j + 1];
-      const drop = L.floatingStack && j >= cableRest.length/2 ? STACK_TRAVEL * stackPhase(Math.sign(w), t) : 0;
-      pos.setY(first + j / 2, cableRest[j] + Math.abs(w) * ((w < 0 ? left : right) - drop));
+  const first = pos.count - cableRest.length / 4;
+  const moveCables = (left: number, right: number, t = 0, mL?: THREE.Matrix4, mR?: THREE.Matrix4) => {
+    const half = cableRest.length / 2;
+    for (let j = 0, vi = first; j < cableRest.length; j += 4, vi++) {
+      const rx = cableRest[j], ry = cableRest[j + 1], rz = cableRest[j + 2], ws = cableRest[j + 3];
+      const isL = ws < 0, w = Math.abs(ws);
+      const drop = L.floatingStack && j >= half ? STACK_TRAVEL * stackPhase(isL ? -1 : 1, t) : 0;
+      const m = isL ? mL : mR;
+      if (m) {
+        const e = m.elements, y0 = ry - drop;
+        const mx = e[0] * rx + e[4] * y0 + e[8] * rz + e[12];
+        const my = e[1] * rx + e[5] * y0 + e[9] * rz + e[13];
+        const mz = e[2] * rx + e[6] * y0 + e[10] * rz + e[14];
+        pos.setXYZ(vi, rx + (mx - rx) * w, ry + (my - ry) * w, rz + (mz - rz) * w);
+      } else {
+        pos.setY(vi, ry + w * ((isL ? left : right) - drop));
+      }
     }
     pos.clearUpdateRanges(); pos.addUpdateRange(3 * first, (pos.count - first) * 3); pos.needsUpdate = true;
   };

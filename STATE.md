@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 1
+**Session Number:** 2
 
 **Goal:** Deliver the full graphics, pod, damage-model, and track upgrade on top of `2b828797eacf8b85dfcfee5035856ae5334efa4f` (25 racers + audio overhaul): photorealistic shaders, lossless performance optimizations, deeper parallax/bump mapping, bespoke per-world HDRIs, clearer lens raindrops that persist inside tunnels, curved engine-hugging steering/brake flaps with improved steer/brake/boost animations, upgraded textures/details/moving parts across all 25 pods, reduced heat haze, larger detachable body panels, boost failure on severe damage, dynamic progressive engine smoke plumes, asteroids genuinely drifting through the zero-G tunnels, and rougher road unevenness with coarse rock, scree and rubble.
 
@@ -45,19 +45,24 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2A
+**Step:** 2B
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
 
-Step 2A is verified on `d7e86342598e2a05c7b49c9739647204d1af18df` (`tsc` clean; 10 focused unit checks passed: `pod textures:` 1, `rotors:` 2, `spinner` 3, `kit paint:` 2, `Treffermarken:` 2).
+Resumed `01a27797-6ac0-7995-9948-72b93020951f_gemini` at `41a8ba4e50063b8dd8bc0f9f429c10954a95fc8d` (Session 2; local tree matched `2b82879` with zero edits before aligning). Implemented curved engine-hugging steering/airbrake flaps (`buildCurvedFlap` + concentric 12 mm double-brake leaves), 3D-thickened interleaved nozzle petals & afterburner flameholders, static flap-hinge clevis brackets & rear-quarter hardware, 6 GPU-animated moving-part kinds per engine (`buildEngineMech` + single shared `mechMaterial`), `FlapServos.dynamicAngle` (hydraulic overshoot, outboard/inboard differential, boost tuck, aero-buffet), and 6-DOF `BankChoreo` (steer surge/toe/bank, brake flare/splay, boost lunge/torque/rumble) with exact pinned `uMotorL`/`uMotorR` cables/binders, cable tension/flutter, and 2-axis thrust-vectoring petals & flames.
 
 ### NEXT STEP
 
-Implement step 2B: curved engine-hugging steering/brake flaps (`refitLeaves` + concentric double-brake offset in `podKitParts.ts`), upgraded `FlapServos` & dynamic steer/brake/boost engine-bank choreography (with exact pinned `uMotorL`/`uMotorR` cables & `uOffL`/`uOffR` binder + cable tension/flutter + 2-axis thrust-vectoring nozzle petals & flames), extra mechanical details (3D-thickened nozzle petals + flameholder, flap-hinge brackets, rear-quarter hardware), and GPU-animated moving parts (`mechMaterial`: counter-rotating rear turbine wheel, reciprocating shoulder pistons, active thermal radiator gills, telescoping airbrake actuator struts, sliding boost shroud ring, active dorsal trim vanes) across all 25 pods.
+Run post-push `2B` checks on the verified SHA: `npx tsc --noEmit -p .`, `npm run check:pods --silent`, and focused `check:unit` (`servos:`, `Treffermarken:`, `control cables:`, `cockpit`, `heat:`, `kit:`, `kit paint:`, `exhaust:`, `new racers:`, `tunnel ceiling`, `overheads`).
 
 ### LAST CHANGES
 
 #### FILES
+
+- **`src/game/podParts.ts`**, **`src/game/podKitParts.ts`** (2B): Add `FlapCurve`, `flapTaperAt`, `buildCurvedFlap` (curved airfoil shell, cuff, strakes, transverse ribs, Ultra fences/knuckles, lean `seg < 20` rival tier), static hinge-mount clevis brackets, `EngineGeo.mech`, and concentric 12 mm double-brake leaves.
+- **`src/game/podEngineKit.ts`**, **`src/game/podMechanics.ts`** (2B): Export 3D-thickened interleaved `irisPetals` and `flameHolder`; add rear-quarter radiator beds, accumulators, bypass hoses, nozzle collar, and `buildEngineMech` (6 GPU-animated kinds: rear/intake counter-rotating turbines, reciprocating pistons, active thermal gills, telescoping flap rams, sliding boost shroud, active trim vanes).
+- **`src/game/rotor.ts`**, **`src/game/podMaterials.ts`**, **`src/game/podAssembly.ts`**, **`src/game/podModel.ts`** (2B): Add `FlapServos.dynamicAngle`, `BankChoreo`, 6-DOF pinned `uMotorL`/`uMotorR` `binderMaterial` & `cableFlexMaterial` (+ tension/flutter), 6-DOF rival `moveCables`, 2-axis thrust-vectoring `petalMaterial`, and shared `mechMaterial`.
+- **`tools/ci/pods.ts`**, **`tools/ci/pods-baseline.json`**, **`src/game/podHulls.json`**, **`tools/ci/unit.ts`** (2B): Tally `e.geo.mech`, raise player/Ultra detail budgets (keeping `budgetRef`, lite-rival `ref[8]`, `rivalDraws`, `far`, and all 25 `pods-shapes.json` unchanged), re-measure baselines/hulls, and add concentric double-brake, curved-flap, `dynamicAngle`, and `mech` unit checks.
 
 - **`src/game/podTextures.ts`** (2A): Overhauled `hullTextures` (+ `detail` map, centered rivets, true recessed hex grates, panel-aligned hardware, weld beads, seam drips, multi-scale normals & AO), upgraded `interiorTextures` (+ `rough`), added dedicated PBR sets (`metalTextures`, `braidTextures`, `carbonTextures`, `hazardTextures`, `leatherTextures`, `fabricTextures`, `skinTextures`), and `setPodTextureAnisotropy`.
 - **`src/game/podMaterials.ts`** (2A): Added `safeHullParallax`, calibrated PBR finishes, `aoNode`, per-panel variation, heat-temper patina, specular AA, upgraded `sharedOpponentHullMaterial`, bound all dedicated secondary PBR sets (incl. `interior.normal`/`rough`), `MeshPhysicalMaterial` `carbon`/`visor`/`canopyGlass`, textured `cableFlexMaterial`, and heat-tempered `petalMaterial`.
@@ -86,6 +91,7 @@ Implement step 2B: curved engine-hugging steering/brake flaps (`refitLeaves` + c
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-21 13:15 | 2B | `THIS` | `npx tsc --noEmit -p .`, `npm run check:pods --silent`, focused `check:unit` (`servos:`, `Treffermarken:`, `control cables:`, `cockpit`, `heat:`, `kit:`, `kit paint:`, `exhaust:`, `new racers:`, `tunnel ceiling`, `overheads`) | PENDING | Queued after verified push of `2B`. |
 | 2026-12-21 10:48 | 2A | `d7e86342598e2a05c7b49c9739647204d1af18df` | `npx tsc --noEmit -p .`, focused `check:unit` (`pod textures:`, `rotors:`, `spinner`, `kit paint:`, `Treffermarken:`) | PASS | `tsc` clean; 10/10 passed (`pod textures:` 1, `rotors:` 2, `spinner` 3, `kit paint:` 2, `Treffermarken:` 2). |
 | 2026-12-21 10:43 | 1B | `1072a83e48a2fd67105e27dad17000cbe55a075b` | `npx tsc --noEmit -p .`, focused `check:unit` (`lens:`, `methane:`, `ice reflections:`, `afterburner:`) | PASS | `tsc` clean; 14/14 passed (`lens:` 7, `methane:` 4, `ice reflections:` 1, `afterburner:` 2). |
 | 2026-12-21 10:39 | 1A | `16337198188e65f328aea1cf6fb16d631269cbe3` | `npx tsc --noEmit -p .`, focused `check:unit` (`hdri:`, `terrain:`, `night materials:`, `lava:`, `resolution:`, `surface cache:`, `ice reflections:`) | PASS | `tsc` clean; 16/16 passed (`hdri:` 1, `terrain:` 5, `night materials:` 2, `lava:` 3, `resolution:` 2, `surface cache:` 2, `ice reflections:` 1). |
@@ -98,7 +104,8 @@ Implement step 2B: curved engine-hugging steering/brake flaps (`refitLeaves` + c
 
 ## COMMITS
 
-- **`THIS`:** 2A receipt: verify overhauled pod textures and PBR materials (`d7e8634`).
+- **`THIS`:** 2B: add curved engine-hugging flaps, 6-DOF bank choreography, 3D nozzle petals, extra hardware and 6 GPU-animated moving parts.
+- **`41a8ba4e50063b8dd8bc0f9f429c10954a95fc8d`:** 2A receipt: verify overhauled pod textures and PBR materials (`d7e8634`).
 - **`d7e86342598e2a05c7b49c9739647204d1af18df`:** 2A: overhaul all pod textures and photorealistic pod PBR materials with hull parallax.
 - **`320e5fcd884b4f1144ce53f7fbee55f930b83ed7`:** 1B receipt: verify PostFX, persistent lens raindrops and gentler heat haze (`1072a83`).
 - **`1072a83e48a2fd67105e27dad17000cbe55a075b`:** 1B: upgrade PostFX AO/grading/early-outs, crisp tunnel-persistent lens raindrops and gentler heat haze.

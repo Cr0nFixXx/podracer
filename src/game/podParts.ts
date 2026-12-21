@@ -1,15 +1,20 @@
 import * as THREE from 'three';
 import type { EngineStyle } from './data';
-import { PartBuilder, M4, blade, boltRing, cyl, foil, flameGeo, heatAlong, lathe, prof, radial, rbox, sphere, torus, tube, type MatKey } from './podKit';
+import { PartBuilder, M4, TILE, blade, boltRing, cyl, foil, flameGeo, heatAlong, lathe, prof, radial, rbox, sphere, torus, tube, type MatKey } from './podKit';
 import { OWN_ENGINES, OWN_EXTENTS } from './podEngines';
 import { fitSpinner } from './rotor';
-import { driveTrain } from './podMechanics';
-import { cablePylon } from './podEngineKit';
+import { buildEngineMech, driveTrain } from './podMechanics';
+import { cablePylon, flameHolder, irisPetals } from './podEngineKit';
 
 /** Parametric podracer engine. Geometry is merged per material and cached per spec. */
 export interface EngineSpec { L: number; R: number; style: EngineStyle; bands: number; blades: number; spike: boolean; fins: number; }
+/** Cylindrical curvature descriptor of a steering/airbrake flap so tuned/double leaves stay strictly concentric. */
+export interface FlapCurve {
+  out: number; r: number; cy: number; y0: number; h: number; chord: number;
+  sweep: number; thick: number; seg: number; flat: boolean; taper: number;
+}
 /** `gain`: how far this flap opens compared with a normal one (outer leaf of a double flap, default 1). */
-export interface FlapGeo { geo: THREE.BufferGeometry; pivot: THREE.Vector3; sign: number; gain?: number; }
+export interface FlapGeo { geo: THREE.BufferGeometry; pivot: THREE.Vector3; sign: number; gain?: number; curve?: FlapCurve; }
 /** Hard points of an engine: where Tuning-Teile and Style-Teile attach (podKitParts.ts). Engine space, metres.
  *  `slot` = the part is flat (slab engine): [half width, half height] instead of a radius. */
 export interface HardPoints {
@@ -40,6 +45,8 @@ export interface EngineGeo {
   flaps: FlapGeo[];
   /** animated nozzle petals (attribute aPet), see petalMaterial() */
   petals: THREE.BufferGeometry;
+  /** single merged GPU-animated moving-parts mesh (rear turbine, pistons, gills, flap rams, boost shroud, trim vanes) */
+  mech?: THREE.BufferGeometry;
   flameOuter: THREE.BufferGeometry; flameCore: THREE.BufferGeometry; flameZ: number;
   exhaustZ: number; pylon: THREE.Vector3; frontZ: number; top: number; R: number; L: number;
   /** where the energy binder couples, relative to the engine axis: x = sideways towards the partner engine, y up, z along the engine */
@@ -93,6 +100,123 @@ const controlPlans: Partial<Record<EngineStyle, BladePlan>> = {
   mandible: [-0.215, 0.26, 1.12, 1.72, -0.14],
 };
 
+/** Radial taper (metres) of a curved flap at hinge-local axial offset `z <= 0`. Shared by concentric double leaves. */
+export function flapTaperAt(c: FlapCurve, z: number) {
+  if (!c.taper) return 0;
+  const k = Math.max(0, Math.min(1, -z / Math.max(0.2, c.chord)));
+  return -c.taper * k * k;
+}
+
+/** Builds a smooth, cylinder-hugging, airfoil-tapered steering/airbrake flap in hinge space (for `out = ±1`).
+ *  Every vertex stays strictly inside radial offset `[-0.5*thick*tScale, +0.5*thick*tScale]` around `r + rShift + flapTaperAt(z)`
+ *  so concentric double-brake leaves maintain an exact 12 mm gap across the entire curved arc. */
+export function buildCurvedFlap(c: FlapCurve, sy = 1, sz = 1, rShift = 0, tScale = 1): THREE.BufferGeometry {
+  const rEff = c.r + rShift, th = c.thick * tScale, halfT = th * 0.5;
+  const hEff = c.h * sy * (c.flat ? 1 : 1.07), chord = c.chord * sz;
+  const a0 = Math.asin(THREE.MathUtils.clamp((c.y0 - c.cy) / c.r, -0.5, 0.5));
+  const maxA = c.flat ? 0.35 : 0.96;
+  const hi = c.seg >= 24, ultra = c.seg >= 40;
+  const lerp = (a: number, b: number, t: number) => a + (b - a) * t;
+  const piece = (u: number, pts: [number, number][]) => {
+    for (let i = 1; i < pts.length; i++) {
+      if (u <= pts[i][0]) return lerp(pts[i - 1][1], pts[i][1], (u - pts[i - 1][0]) / Math.max(1e-5, pts[i][0] - pts[i - 1][0]));
+    }
+    return pts[pts.length - 1][1];
+  };
+  const sw = c.sweep;
+  const hiPts: [number, number][] = [[0, 0.39], [0.12, 0.48], [0.28, 0.50], [0.62, 0.46 + sw * 0.55], [0.88, 0.41 + sw], [1, 0.25 + sw]];
+  const loPts: [number, number][] = [[0, -0.40], [0.10, -0.49], [0.32, -0.49 + sw * 0.12], [0.64, -0.43 + sw * 0.48], [0.90, -0.30 + sw * 0.88], [1, -0.18 + sw]];
+  const angAt = (u: number, v: number) => {
+    const s = lerp(piece(u, loPts), piece(u, hiPts), v) * hEff;
+    return THREE.MathUtils.clamp(a0 + s / rEff, -maxA, maxA);
+  };
+  // Subtle sculpted concave trailing-edge notch (corners stay at -chord)
+  const zAt = (u: number, v: number) => {
+    const notch = u > 0.72 ? ((u - 0.72) / 0.28) * 0.045 * (1 - 4 * (v - 0.5) * (v - 0.5)) : 0;
+    return -(u - notch) * chord;
+  };
+  // Build for out = +1, then mirror cleanly via M4.mirrorX() when out < 0 (PartBuilder flips winding)
+  const pt = (u: number, v: number, dr: number): [number, number, number, number, number] => {
+    const a = angAt(u, v), z = zAt(u, v), rr = rEff + flapTaperAt(c, z) + dr;
+    return [rr * Math.cos(a) - rEff, c.cy - c.y0 + rr * Math.sin(a), z, -z / TILE, (a * rEff) / TILE];
+  };
+  /** Closed curved shell patch with smooth outer/inner normals and crisp hard-edged perimeter rims. */
+  const patch = (us: number[], vs: number[], drIn: (u: number, v: number) => number, drOut: (u: number, v: number) => number) => {
+    const nu = us.length, nv = vs.length, pos: number[] = [], uvs: number[] = [], idx: number[] = [];
+    const pushV = (p: [number, number, number, number, number], uu = p[3], vv = p[4]) => {
+      const k = pos.length / 3; pos.push(p[0], p[1], p[2]); uvs.push(uu, vv); return k;
+    };
+    const quad = (a: number, b: number, cc: number, d: number) => { idx.push(a, b, cc, a, cc, d); };
+    const oBase = 0;
+    for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) pushV(pt(us[i], vs[j], drOut(us[i], vs[j])));
+    const iBase = pos.length / 3;
+    for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) pushV(pt(us[i], vs[j], drIn(us[i], vs[j])));
+    for (let i = 0; i < nu - 1; i++) for (let j = 0; j < nv - 1; j++) {
+      const a = i * nv + j, b = (i + 1) * nv + j, cc = b + 1, d = a + 1;
+      quad(oBase + a, oBase + b, oBase + cc, oBase + d);
+      quad(iBase + a, iBase + d, iBase + cc, iBase + b);
+    }
+    const rim = (seq: [number, number][], flip: boolean) => {
+      for (let k = 0; k < seq.length - 1; k++) {
+        const [u0, v0] = seq[k], [u1, v1] = seq[k + 1];
+        const pI0 = pushV(pt(u0, v0, drIn(u0, v0))), pO0 = pushV(pt(u0, v0, drOut(u0, v0)));
+        const pO1 = pushV(pt(u1, v1, drOut(u1, v1))), pI1 = pushV(pt(u1, v1, drIn(u1, v1)));
+        if (flip) quad(pO0, pI0, pI1, pO1); else quad(pI0, pO0, pO1, pI1);
+      }
+    };
+    rim(vs.map(v => [us[0], v]), false);              // leading edge (+Z)
+    rim(vs.map(v => [us[nu - 1], v]), true);          // trailing edge (-Z)
+    rim(us.map(u => [u, vs[nv - 1]]), false);         // upper edge (+Y)
+    rim(us.map(u => [u, vs[0]]), true);               // lower edge (-Y)
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+    g.setIndex(idx); g.computeVertexNormals();
+    return g;
+  };
+  const range = (a: number, b: number, n: number) => Array.from({ length: n + 1 }, (_, i) => lerp(a, b, i / n));
+  // Airfoil half-thickness: plump rounded leading section, crisp tapered trailing edge with subtle Gurney lip
+  const skinH = (u: number) => halfT * (u < 0.14 ? lerp(0.56, 0.78, u / 0.14) : lerp(0.78, 0.28, (u - 0.14) / 0.86));
+  const gurney = (u: number) => (u > 0.9 ? ((u - 0.9) / 0.1) * halfT * 0.18 : 0);
+
+  const pb = new PartBuilder();
+  const mirror = c.out < 0 ? M4.mirrorX() : undefined;
+  const lite = c.seg < 20;
+  const us = ultra ? [0, 0.10, 0.26, 0.46, 0.66, 0.88, 1] : hi ? [0, 0.11, 0.30, 0.64, 0.89, 1] : lite ? [0, 0.28, 1] : [0, 0.14, 0.55, 0.88, 1];
+  const nv = ultra ? 8 : hi ? 6 : lite ? 3 : 5;
+  // 1. Main curved airfoil shell (secondary paint)
+  pb.add('hull', patch(us, range(0, 1, nv), u => (lite && u === 0 ? -halfT : -skinH(u)), u => (lite && u === 0 ? halfT : skinH(u) + gurney(u))), mirror, [0, 0, 3]);
+  // 2. Curved leading-edge armor cuff (primary paint; Ultra knuckles stand slightly proud to reach exact ±halfT without z-fighting)
+  if (!lite) {
+    const cuffT = ultra ? halfT * 0.90 : halfT;
+    pb.add('hull', patch([0, 0.11], range(0.03, 0.97, Math.max(3, nv - 1)), () => -cuffT, () => cuffT), mirror, [0, 0, 0]);
+  }
+  if (c.seg >= 20) {
+    // 3. Twin curved longitudinal stiffening strakes following the nacelle contour & sweep
+    const strakeU = hi ? [0.10, 0.48, 0.88] : [0.10, 0.86];
+    for (const vc of [0.24, 0.76]) {
+      pb.add('hull', patch(strakeU, [vc - 0.055, vc + 0.055], u => -Math.min(halfT, skinH(u) + halfT * 0.22), u => Math.min(halfT, skinH(u) + halfT * 0.22)), mirror, [0, 0, 0]);
+    }
+  }
+  if (hi) {
+    // 4. Curved transverse aero-brake ribs / louver ridges (catches raking light & looks mechanical when swung open!)
+    const ribUs = ultra ? [0.34, 0.56, 0.78] : [0.42, 0.74];
+    for (const ru of ribUs) {
+      pb.add('hull', patch([ru, ru + 0.045], range(0.10, 0.90, ultra ? 5 : 3), u => -Math.min(halfT, skinH(u) + halfT * 0.26), u => Math.min(halfT, skinH(u) + halfT * 0.18)), mirror, [0, 0, 0]);
+    }
+  }
+  if (ultra) {
+    // 5. Sleek top/bottom boundary-layer edge fences + 3 machined leading-edge hinge knuckles (kept inside ±halfT)
+    for (const [va, vb] of [[0.0, 0.055], [0.945, 1.0]] as const) {
+      pb.add('hull', patch([0.10, 0.55, 0.92], [va, vb], u => -Math.min(halfT, skinH(u) + halfT * 0.20), u => Math.min(halfT, skinH(u) + halfT * 0.20)), mirror, [0, 0, 0]);
+    }
+    for (const vk of [0.16, 0.5, 0.84]) {
+      pb.add('hull', patch([0.0, 0.065], [vk - 0.055, vk + 0.055], () => -halfT, () => halfT), mirror, [0, 0, 3]);
+    }
+  }
+  return pb.build().get('hull')!;
+}
+
 function refitLeaves(eg: EngineGeo, spec: EngineSpec, seg: number) {
   const { R, L, style } = spec;
   const plan: BladePlan = style === 'needle'
@@ -101,30 +225,24 @@ function refitLeaves(eg: EngineGeo, spec: EngineSpec, seg: number) {
       ? (L > 6 ? [0.138, -0.21, 1.43, 2.28, -0.12] : [0.205, 0.24, 1.34, 1.63, 0.08])
       : controlPlans[style] ?? [0.12, 0, R, 0.3*L, 0.12];
   const [station, y, h, chord, sweep] = plan;
+  const flat = style === 'slab';
+  const z0 = L * station;
+  const aftEnd = z0 - chord;
+  const taper = !flat && aftEnd < -0.22 * L && eg.hard.nozzle.r0 < eg.hard.body.r * 0.92
+    ? Math.min(0.055, (eg.hard.body.r - eg.hard.nozzle.r0) * 0.18) : 0;
   for (const flap of eg.flaps) {
     const out = -flap.sign;
-    const x = Math.max(Math.abs(flap.pivot.x), style === 'slab' ? 0 : Math.min(eg.hard.sideMax, R*1.08));
-    flap.pivot.set(out*x, y, L*station);
-    const pb = new PartBuilder(), t = 0.058 + 0.018*R;
-    // Cut trailing corners, swept upper lip and a contrasting structural spar.
-    const shape: [number, number][] = [[0,-0.42*h],[0,0.4*h],[-0.23*chord,0.49*h],
-      [-0.88*chord,(0.41+sweep)*h],[-chord,(0.26+sweep)*h],[-0.94*chord,(-0.28+sweep)*h],
-      [-0.61*chord,(-0.44+sweep*0.4)*h],[-0.088*chord,-0.49*h]];
-    pb.add('hull', foil(shape, t, seg >= 24 ? 0.009 : 0).rotateY(-Math.PI/2), undefined, [0,0,3]);
-    pb.add('hull', new THREE.BoxGeometry(0.068,h*0.94,0.104), M4.t(0,0,-0.064));
-    if (seg >= 20) {
-      for (const side of [-1,1]) {
-        pb.add('hull', new THREE.BoxGeometry(0.02,0.111*h,chord*0.81),
-          M4.trs(0.019*side,h*(sweep*0.44+0.164),-chord*0.486,Math.atan2(h*sweep,chord),0,0));
-        pb.add('hull', new THREE.BoxGeometry(0.019,h*0.52,0.08),
-          M4.trs(0.018*side,h*sweep*0.66,-chord*0.753,-0.22,0,0));
-      }
-      if (seg >= 40) for (const end of [-1,1]) {
-        pb.add('hull', cyl(0.055,0.055,h*0.116,8), M4.t(0,end*h*0.401,-0.059), [0,0,3]);
-      }
-    }
+    const x = Math.max(Math.abs(flap.pivot.x), flat ? 0 : Math.min(eg.hard.sideMax, R * 1.07));
+    const r = flat ? 3.2 : Math.max(x, h * 0.84);
+    // Center of curvature sits on the engine axis (y = 0) when possible; gently clamped so the equator a = 0 stays inside the leaf
+    const maxOff = Math.min(r * 0.28, h * 0.25);
+    const cy = flat ? y : y - THREE.MathUtils.clamp(y, -maxOff, maxOff);
+    const thick = 0.058 + 0.018 * R;
+    const curve: FlapCurve = { out, r, cy, y0: y, h, chord, sweep, thick, seg, flat, taper };
+    flap.pivot.set(out * x, y, z0);
+    flap.curve = curve;
     flap.geo.dispose();
-    flap.geo = pb.build().get('hull')!;
+    flap.geo = buildCurvedFlap(curve);
   }
 }
 
@@ -136,6 +254,19 @@ function refit(eg: EngineGeo, spec: EngineSpec, seg: number) {
   if (seg < 20) return eg;
   const { body, nozzle, mouth } = eg.hard, pb = new PartBuilder();
   driveTrain(pb, eg, seg);
+  // Machined static hinge-mount clevis brackets bridging the engine barrel to each curved flap's leading edge
+  if (seg >= 24) for (const f of eg.flaps) {
+    const c = f.curve; if (!c) continue;
+    const out = c.out, a0 = Math.asin(THREE.MathUtils.clamp((c.y0 - c.cy) / c.r, -0.5, 0.5));
+    const reach = c.flat ? 0.14 : Math.max(0.14, Math.min(0.32, Math.abs(f.pivot.x) - body.r * 0.86));
+    for (const fv of seg >= 40 ? [-0.28, 0, 0.28] : [-0.24, 0.24]) {
+      const a = THREE.MathUtils.clamp(a0 + (fv * c.h) / c.r, -0.85, 0.85);
+      const hx = f.pivot.x + out * c.r * (Math.cos(a) - 1), hy = c.cy + c.r * Math.sin(a);
+      const bm = M4.trs(hx - out * Math.cos(a) * reach * 0.5, hy - Math.sin(a) * reach * 0.5, f.pivot.z - 0.04, 0, 0, out * a);
+      pb.add('dark', new THREE.BoxGeometry(reach, 0.068, 0.11), bm);
+      pb.add('chrome', cyl(0.022, 0.022, 0.105, 6), M4.t(hx - out * 0.008, hy, f.pivot.z - 0.025));
+    }
+  }
   const ultra = seg >= 40, z = body.zA * 0.548 + body.zB * 0.452;
   const s = Math.max(0.46, Math.min(1.04, body.r)), width = 0.42 * s;
   const len = Math.max(0.47, Math.min(1.18, (body.zB - body.zA) * 0.53));
@@ -243,6 +374,7 @@ function refit(eg: EngineGeo, spec: EngineSpec, seg: number) {
   for (const [mat, g] of eg.parts) pb.add(mat, g);
   eg.breakParts.push(...pb.buildBreaks());
   eg.parts = pb.build();
+  eg.mech = buildEngineMech(eg, spec, seg);
   return eg;
 }
 
@@ -315,20 +447,10 @@ export function engineGeo(spec: EngineSpec, seg: number): EngineGeo {
   pb.add('dark', lathe(prof([[0, Z(0.07)], [0.58 * R, Z(0.07), 1], [0.6 * R, Z(0.06)], [0.66 * R, Z(0), 1], [0.74 * R, Z(0)]]), seg, 0));
   pb.add('glow', new THREE.CircleGeometry(0.5 * R, seg).rotateY(Math.PI).translate(0, 0, Z(0.07) - 0.01));
   pb.add('glow', torus(0.6 * R, 0.018 * R, 6, seg), M4.t(0, 0, Z(0.035)));
-  // iris petals around the nozzle exit
-  const np = Math.max(10, Math.round(seg * 0.35));
-  // Session 16: the iris petals are a separate, animated geometry (they open when boosting). Each vertex carries its petal's outward
-  // direction (aPet.xy) and how far it swings out when fully open (aPet.z: 0 at the hinge, 0.42·R at the tip).
-  const petals = (() => {
-    const pos: number[] = [], pet: number[] = [], idx: number[] = []; const zH = Z(0) + 0.012 * L, zT = Z(0) - 0.085 * L, rH = 0.745 * R, rT = 0.6 * R;
-    for (let q = 0; q < np; q++) {
-      const a0 = (q + 0.05) / np * Math.PI * 2, a1 = (q + 0.95) / np * Math.PI * 2, am = (a0 + a1) / 2, b = pos.length / 3;
-      for (const [a, z, r, d] of [[a0, zH, rH, 0], [a1, zH, rH, 0], [a0, zT, rT, 0.42 * R], [a1, zT, rT, 0.42 * R]]) { pos.push(Math.cos(a) * r, Math.sin(a) * r, z); pet.push(Math.cos(am), Math.sin(am), d); }
-      idx.push(b, b + 2, b + 1, b + 1, b + 2, b + 3);
-    }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aPet', new THREE.Float32BufferAttribute(pet, 3)); g.setIndex(idx); g.computeVertexNormals();
-    const out = g.toNonIndexed(); g.dispose(); return out;
-  })();
+  // 3D-thickened interleaved iris petals around the nozzle exit (open on boost, vector with steer/pitch)
+  const np = seg >= 20 ? Math.max(12, Math.round(seg * 0.35) & ~1) : Math.max(10, Math.round(seg * 0.35));
+  const petals = irisPetals(np, 0.745 * R, 0.6 * R, Z(0) + 0.012 * L, Z(0) - 0.085 * L, 0.42 * R, seg >= 20 ? Math.max(0.02, 0.038 * R) : 0, seg >= 40);
+  if (detailHi) flameHolder(pb, 0.74 * R, Z(0.07), L, seg);
   pb.add('steel', torus(0.75 * R, 0.03 * R, 6, seg), M4.t(0, 0, Z(0.005)));
   // Upgraded intake stator vanes + glowing inner intake telemetry ring + copper afterburner fuel manifold
   if (detailHi) {
