@@ -280,7 +280,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   progress(0.35, 'Baue Strecke & Schluchten …'); await yield_();
   const tTrack0 = performance.now();
   const maxStep = geoQ >= 3 ? 2 : geoQ === 2 ? 3 : 5;
-  const chips = roadChips(theme.id, gfx.detail);
+  const chips = roadChips(theme.id, gfx.detail, bump ? gravelTex.normalMap : null);
   const across = (geoQ >= 3 ? 32 : geoQ === 2 ? 22 : 14) + ((gfx.tessellation ?? 0) >= 2 ? 8 : (gfx.tessellation ?? 0) > 0 ? 4 : 0);
 
   // Sculpted stratified canyon wall profile: basal scree toe -> undercut face -> stepped bench -> overhang -> upper bench -> rounded rim

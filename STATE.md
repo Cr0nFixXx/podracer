@@ -40,20 +40,21 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 8C
+**Step:** 8D
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
 
-Recovered the exact local 517d4d9 snapshot and verified the newer session ref before resuming. All four zero-G tubes use a deterministic orbit with rounded reversals, an oncoming pass and a return above the flight line. Rendering, collisions and the AI use the moving sample. Both renderer probes passed.
+Raised broken stone shelves in the common suspension and deck field. Denser shale and chip fans use fractured profiles, packed instance data, buried skirts and the world's gravel normals. Added soft reflected light on the dark asteroid faces.
 
 ### NEXT STEP
 
-8D: Add raised stone shelves, debris and stronger local grazing light on floating rocks. Preserve the targeting envelope and sight range. Re-measure the same 340 m strip and fixed cameras.
+Check types, terrain and zero-G cases. Compare the 340 m rock strip and fixed cameras on the verified tip.
 
 ### LAST CHANGES
 
 #### FILES
 
+- 8D: `src/game/{roadBed,roadChips,world,setPieces}.ts`, `tools/ci/unit.ts`: irregular exposed aggregate, rock ledges and instanced scree, overhead spill and regression gates for area, relief, clearance, range and triangle count.
 - 8C: `src/game/{trackBuilder,physics,setPieces}.ts`, `tools/ci/unit.ts`: moving course poses, relative velocity, rival interception, renderer and replacement of the obsolete fixed-station limit with continuous clearance, travel and contact tests.
 
 - 8B: src/game/{podFlaps,podKit,podMechanics,podModel,podAssembly,rotor,podHulls.json}, tools/ci/{pods-baseline.json,unit.ts}, src/game/{Game,particles,failure,physics,audio,driveAudio,showroom}.ts, src/ui/{EngineTest,Hud}.tsx. Existing shape and budget references retained.
@@ -74,6 +75,7 @@ Recovered the exact local 517d4d9 snapshot and verified the newer session ref be
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-21T13:40Z | 8D | `THIS` | tsc, road bed, surface cache, zerog, harness:build and fixed cameras | PENDING | Verify after publication. |
 | 2026-12-21T13:33Z | 8C | `461f63c1f320a2aaabbbfa889886a70ed5ab0436` | npm run check, harness:build, zerog, 20 Hz sampler over 500 s, Oovo / Executioner simulations and Chromium | PASS | 381 units, 25 racers, 17 tracks, relay HTTP 200. Minimum observed clearance: 1.73 m deck, 2.71 m wall, 4.02 m between rocks. GL2: 11 rocks; WebGPU: 9. Over 2.5 s moved 15.0 to 30.1 m, repeated time and reset deterministic, zero console errors. |
 | 2026-12-21T13:09Z | 8C | `c6fa95d4151baa9cd5614a5159111da23fa18d99` | Recovered baseline: npm run check and harness:build | PASS | 379 units, 25 racers, 17 tracks, relay. Reference 340 m dry rock strip: 729 chips, 158 over 65 cm, 36120 triangles. |
 | 2026-12-21T11:22Z | 8B | `b981984d6a82a09c1b4d00cf6de76cbcfa44c4f2` | tsc, geometry, damage, clearance, statsAll and Oovo IV | PASS | 50 focused units, 25 unchanged budget and collision references. Stats match on all 25. WebGL2 GPT-01 and WebGPU Vortex at 16%: pressure cut, only one plume builds, restored at 35%; zero console errors. |
@@ -83,10 +85,12 @@ Recovered the exact local 517d4d9 snapshot and verified the newer session ref be
 ## PROBLEMS/LIMITS
 
 - Chromium runs on software; compare like-for-like configurations, not extrapolated hardware FPS.
+- The pre-8D Boonta diagnostic at rs=0.85 exceeded the 180 s software time limit. The fixed-camera comparison uses rs=0.46 for both images, not a change to any game preset.
 
 ## COMMITS
 
-- **`THIS`:** 8C receipt: Verify asteroid travel and record the clean branch recovery.
+- **`THIS`:** 8D: Expose fractured rock and cross-ridges within the existing visibility and clearance limits.
+- **`5e0b6e250aadeecbe91a33ac69f5c0a2e806c61e`:** 8C receipt: Verify asteroid travel and record the clean branch recovery.
 - **`461f63c1f320a2aaabbbfa889886a70ed5ab0436`:** 8C: Carry asteroids along the actual road frames and predict moving contacts.
 - **`ec89ef8062b3a63e0454a59d0cc09c9247e36ea7`:** 8C: Record the recovered integration checkpoint and plan the remaining checks.
 - **`c6fa95d4151baa9cd5614a5159111da23fa18d99`:** 8B: Verified curved skins, actuator travel and progressive engine failure.

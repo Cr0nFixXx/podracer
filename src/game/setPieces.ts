@@ -114,8 +114,12 @@ export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Grou
       zm.normalNode = TSL.normalize(n.mul(TSL.max(TSL.abs(det),1e-6)).sub(gradient.mul(fade)));
     }
     const rim = TSL.oneMinus(TSL.dot(TSL.normalView, TSL.positionViewDirection).clamp(0, 1));
+    // Broad reflected strip from the overhead conductors. The bump normal
+    // rotates with the mineral, so the front face stays legible against space.
+    const strip = TSL.dot(TSL.normalWorld, TSL.vec3(-0.49,0.78,0.386)).mul(0.68).add(0.32).clamp();
+    const spill = TSL.vec3(0.32,0.48,0.72).mul(strip.pow(1.6)).add(0.22);
     zm.emissiveNode = TSL.color(theme.barrierColor).mul(rim.pow(3.12)).mul(0.28)
-      .add(TSL.diffuseColor.rgb.mul(0.172));
+      .add(TSL.diffuseColor.rgb.mul(spill));
     zm.name = 'zgRock'; disp.push(zm);
     const m4 = new THREE.Matrix4(), qt = new THREE.Quaternion(), eu = new THREE.Euler(), pv = new THREE.Vector3(), sv = new THREE.Vector3();
     for (const shape of new Set(td.zgRocks.map(k => k.shape))) {

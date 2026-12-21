@@ -1846,19 +1846,39 @@ test('road bed: seated fragments have two silhouettes and fit under a racing pod
   }
   const sections = chips.build(group,resources), matrix = new THREE.Matrix4();
   eq(new Set(sections.map(c => c.mesh.geometry)).size,2,'distinct shard profiles');
-  let inner=0, verge=0;
+  let inner=0, verge=0, slabs=0, relief=0, tris=0, footprint=0;
   for (const {mesh} of sections) {
     const geo = mesh.geometry; geo.computeBoundingBox();
+    tris += mesh.count * (geo.index?.count ?? geo.attributes.position.count) / 3;
     for (let i=0;i<mesh.count;i++) {
       mesh.getMatrixAt(i,matrix);
       const box = geo.boundingBox!.clone().applyMatrix4(matrix);
       ok(box.min.y <= 0 && box.max.y < 0.34, 'floating or oversized scree');
+      const dx = box.max.x-box.min.x, dz = box.max.z-box.min.z;
+      if (Math.max(dx,dz) > 0.65) slabs++;
+      if (box.max.y > 0.17) relief++;
+      footprint += dx*dz;
       if (Math.abs(matrix.elements[12]) < 14) { inner++; ok(box.max.y < 0.23, 'oversized centre shard'); }
       else verge++;
     }
   }
   ok(inner>55 && verge>150, `sparse shoulders: ${inner}, ${verge}`);
+  // Before: 729 fragments including 158 coarse ones in 36,120 triangles, 8 draws.
+  ok(inner > 320 && verge > 540 && slabs > 300 && relief > 35 && footprint > 310,
+    `not enough coarse debris: inside ${inner}, outside ${verge}, slabs ${slabs}, high ${relief}, area ${footprint}`);
+  ok(tris <= 36120 && sections.length <= 8, `scree cost ${tris} triangles in ${sections.length} draws`);
+  for (const c of sections) ok(c.view2 >= (c.pad+108)**2, 'shortened road detail range');
   resources.forEach(r=>r.dispose());
+});
+test('road bed: stronger broken ledges continue across the hardpan and taper into the repair zones', () => {
+  const s = { ...trackOf('boonta').main.samples[200], hw: 28, s: 156, surf: SURF.rock };
+  const h = (z: number) => bedHeight(s,123.45,z,7);
+  let total = 0;
+  for (let i=0; i<800; i++) {
+    total += (h(i-2)+h(i+2)-2*h(i))**2;
+    eq(bedHeight({...s,s:800},123.45,i,7),0,'repair strip');
+  }
+  ok(Math.sqrt(total/800) > 0.086, 'hardpan profile stayed flat');
 });
 test('road bed: granular relief tile wraps without a slope seam or DC tilt', () => {
   const n = 256, bytes = gritTile(n);
