@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a27797-6ac0-7995-9948-72b93020951f_Codex_04`
 
-**Last Successful Commit:** `dc1a0d32c21f6065f1422e1dc4ab5ce08b8eafde`
+**Last Successful Commit:** `ca4da768ed189ea8123c35c3a527fa96878f91d4`
 
 **Remote:** `origin`
 
@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 12
+**Session Number:** 13
 
 **Goal:** Give the nine worlds individual HDR lighting, add depth to surfaces and pods, improve motion and damage and make both Oovo IV tube courses and rough roads feel alive.
 
@@ -43,19 +43,21 @@ Part of the Skill: arena-wa-state
 
 **Step:** 8E
 
-**Status:** `IN_PROGRESS`
+**Status:** `PENDING_CHECKS`
 
-The restored files matched the earlier Codex_03 tree at 517d4d9. Recovered the active Codex_04 branch at dc1a0d3 with steps 8A through 8P. The merged request is already on this branch; no parallel branch has been imported. Current revision rechecked before edits.
+The restored files matched Codex_03 at 517d4d9. Recovered Codex_04 at ca4da76 including 8A, 8B, 8C, 8D and 8P. Finished the surface pass and refreshed all factory views. The high-rate venting test initially failed at 60 Hz (peak 0.02379) and uniform blade tint failed on Aurora. Both now pass locally. Release checks on this exact commit are pending.
 
 ### NEXT STEP
 
-8E: Compare the new metals and dusk lights with the fixed showcase, regenerate 25 factory frames and run the release checks.
+Verify the published revision; run npm run build:web, check, build and harness:build. Validate stock images, statsAll, damage, pressure, rain and the moving asteroid streams in Chromium.
 
 ### LAST CHANGES
 
 #### FILES
 
-- 8E: `STATE.md` records the exact recovery point, baseline and outstanding release work.
+- 8E: `src/game/{podMaterials,podModel,podTextures,rotor,showroom,post}.ts` refine light response, oxide, machined blades and pressure relief. Skip redundant fixed-camera work and inactive post effects without lowering a graphics setting.
+- 8E: `src/game/{soundDesign,audio}.ts`, `src/ui/{EngineTest,Hud}.tsx` add a synchronized airbrake phase to the test and a repair indicator for the weaker bank.
+- 8E: `tools/ci/unit.ts`, `tools/harness/{build.mjs,lineup.ts}`, `src/assets/lineup`: add focused regression checks and reproducible stock captures of all 25 racers.
 - 8P: `src/game/{groundCover,sectorView,world,podTextures}.ts`, `tools/ci/unit.ts`: exact culling and reusable noise scanlines with regression checks for visibility, LOD and shadows.
 - 8D: `src/game/{roadBed,roadChips,world,setPieces}.ts`, `tools/ci/unit.ts`: irregular exposed aggregate, rock ledges and instanced scree, overhead spill and regression gates for area, relief, clearance, range and triangle count.
 - 8C: `src/game/{trackBuilder,physics,setPieces}.ts`, `tools/ci/unit.ts`: moving course poses, relative velocity, rival interception, renderer and replacement of the obsolete fixed-station limit with continuous clearance, travel and contact tests.
@@ -80,6 +82,8 @@ The restored files matched the earlier Codex_03 tree at 517d4d9. Recovered the a
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-21T15:17Z | 8E | `THIS` | Release gates, 25 images, two browsers' rendering backends, game and menu probes | PENDING | Run on the verified revision. |
+| 2026-12-21T15:00Z | 8E | `ca4da768ed189ea8123c35c3a527fa96878f91d4` | Recovery baseline: npm run check, browser radiance decode, 1496 x 1056 showroom views | PASS | 383 units, 25 models, 17 tracks, relay HTTP 200. 11 linear HDR sources and 4 reference frames (GPT-01, Vortex, Helix and Khepra). |
 | 2026-12-21T14:36Z | 8P | `dc1a0d32c21f6065f1422e1dc4ab5ce08b8eafde` | Recovery verification: npm run check and Chromium radiance decode | PASS | 383 units, 25 pods, 17 tracks, relay HTTP 200. All eleven decoded sources exceed 1 in linear luminance. Four matching reference poses captured. |
 | 2026-12-21T13:53Z | 8P | `8f843424133e1825a608c6b5a72dc45e427d7dc0` | tsc, visibility, CPU A/B, browser map hashes, harness:build, WebGL2 Boonta view | PASS | Equal texture bytes and 245000 equal sector decisions, 593 draws and 4010463 triangles on both runs. Dynamic scene captures were not byte-identical (mean absolute 0.80 / 255). |
 | 2026-12-21T13:45Z | 8D | `0ae522b3ab7af6e283594290943eaf65517f9bb1` | tsc, road bed (6), surface cache (2), zerog (12), terrain (5), harness:build, strip and Chromium | PASS | 25 focused tests. Identical Boonta camera and frame size; WebGPU Executioner gave 9 moving rocks. No renderer errors. |
@@ -96,7 +100,8 @@ The restored files matched the earlier Codex_03 tree at 517d4d9. Recovered the a
 
 ## COMMITS
 
-- **`THIS`:** 8E: Verify active branch and capture baseline for visual finishing.
+- **`THIS`:** 8E: Finish the material and animation pass, add the factory harness and regenerate the complete lineup.
+- **`ca4da768ed189ea8123c35c3a527fa96878f91d4`:** 8E: Verify active branch and capture baseline for visual finishing.
 - **`dc1a0d32c21f6065f1422e1dc4ab5ce08b8eafde`:** 8P receipt: Verify texture channels, LODs, shadows and draw counts.
 - **`8f843424133e1825a608c6b5a72dc45e427d7dc0`:** 8P: Index camera candidates and reuse exact panel noise weights.
 - **`7a1febc8d42a341d7c9b72293554241f6625b6f3`:** 8D receipt: Verify exposed stone coverage, continuity, cost and visibility.

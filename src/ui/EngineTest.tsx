@@ -80,7 +80,7 @@ export function EngineTest({ pod, health, volume, clock }: {
   const text = !volume ? 'Spielton aus' : failed ? 'Kein Audio' : playing ? 'Test stoppen' : 'Triebwerk testen';
   const Icon = !volume ? VolumeX : playing ? Square : AudioLines;
   return <button type="button" data-engine-test aria-pressed={playing} disabled={!volume}
-    title={volume ? 'Leerlauf, beide Triebwerksseiten, Boost und Druckabbau' : 'Spielton im Hauptmen\u00fc einschalten'}
+    title={volume ? 'Leerlauf, Lastwechsel, Boost, Druckabbau und Luftbremse' : 'Spielton im Hauptmen\u00fc einschalten'}
     className="absolute top-3 right-4 inline-flex items-center gap-2 border border-amber-400/30 bg-black/40 px-3 py-1.5 text-xs font-semibold tracking-wide text-amber-100 hover:border-amber-300 aria-pressed:bg-amber-400/15 aria-pressed:text-amber-300 aria-pressed:border-amber-300 disabled:opacity-60"
     onClick={toggle}>
     <Icon size={14} fill={playing ? 'currentColor' : 'none'}/>{text}

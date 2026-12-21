@@ -345,7 +345,8 @@ export function millFinish() {
       finish[4*i] = 254 - Math.floor(45 * oil + 87 * pit);
       finish[4*i+1] = Math.max(60, Math.min(255, 97 + 107 * oil + 176 * grain + 46 * pit));
       finish[4*i+2] = 254 - Math.floor(128 * pit + 40 * oil);
-      finish[4*i+3] = 255;
+      finish[4*i+3] = Math.round(255 * sstep(0.07, 1.04,
+        1.03 - 0.49 * oil - 0.37 * pit + 0.18 * grain - 0.19 * dust));
     }
   }
   const normal = new Uint8Array(finish.length); normalFromHeight(height, size, 0.84, normal);

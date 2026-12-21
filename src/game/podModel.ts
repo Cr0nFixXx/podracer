@@ -115,8 +115,9 @@ export interface PodVisual {
 }
 
 const rotorLooks = new Map<number, THREE.MeshStandardMaterial>();
-const rotorMetal = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.88, roughness: 0.49,
-  roughnessMap: millFinish().finish, envMapIntensity: 1.16 });
+const rotorMetal = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.93, roughness: 0.54,
+  normalMap: millFinish().normal, normalScale: new THREE.Vector2(0.21, 0.21),
+  roughnessMap: millFinish().finish, envMapIntensity: 1.03 });
 rotorMetal.userData.shared = true;
 const SHADOW_KEYS = new Set<string>(['hull', 'steel', 'dark', 'chrome', 'carbon']);
 /** pseudo Bruchteil id of the pilot's body in the cockpit meshes (hidden by the cockpit camera) */

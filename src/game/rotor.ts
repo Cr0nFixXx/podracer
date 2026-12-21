@@ -145,11 +145,13 @@ export class FlapServos {
       return dt;
     }
     const bst = THREE.MathUtils.clamp(boost, 0, 1);
-    if (this.prevBoost - bst > 0.08 && dt > 0) {
-      this.relief = Math.max(this.relief, Math.min(0.11, (this.prevBoost - bst) * 0.28));
+    // Accumulate the pressure actually vented. A fixed per-frame threshold
+    // missed a normal boost release entirely above 100 fps.
+    if (dt > 0) {
+      const vented = Math.max(0, this.prevBoost - bst);
+      this.relief = Math.min(0.116, this.relief * Math.exp(-dt * 6.5) + vented * 0.207);
     }
     this.prevBoost = bst;
-    this.relief *= Math.exp(-dt * 6.5);
     const thr = throttle ?? 0;
     const tgtL = THREE.MathUtils.clamp(flapTarget(-1, steering, brake, airbrake, thr, bst, time) + this.relief, 0, 1.06);
     const tgtR = THREE.MathUtils.clamp(flapTarget(1, steering, brake, airbrake, thr, bst, time) + this.relief, 0, 1.06);
@@ -183,12 +185,31 @@ export function fitSpinner(eg: EngineGeo, spec: EngineSpec) {
     const g = mergeGeometries([blades, cap], false)!;
     const p = g.attributes.position, start = blades.attributes.position.count;
     const colors = new Float32Array(3 * p.count);
+    // Bake dirt at the blade roots, abraded tips and the intake shadow into
+    // the turning draw. Use actual radii, including nonstandard open fans.
+    let inner = Infinity, outer = 0;
+    for (let i = 0; i < start; i++) {
+      const r2 = p.getX(i) ** 2 + p.getY(i) ** 2;
+      inner = Math.min(inner, r2); outer = Math.max(outer, r2);
+    }
+    const depth = Math.max(0, eg.hard.mouth.z - eg.fanZ) / Math.max(eg.hard.mouth.ri, 0.1);
+    const shade = 1 / (1 + Math.min(1.1, depth) * 0.73);
     for (let i = 0; i < p.count; i++) {
-      if (i < start) { metal.toArray(colors, i*3); continue; }
+      if (i < start) {
+        const r2 = p.getX(i) ** 2 + p.getY(i) ** 2;
+        const reach = (r2 - inner) / Math.max(outer - inner, 0.0001);
+        const facing = Math.abs(g.attributes.normal.getZ(i));
+        const value = shade * (0.35 + 0.74 * reach + 0.18 * facing);
+        colors[i*3] = metal.r * value * (0.86 + reach * 0.14);
+        colors[i*3+1] = metal.g * value;
+        colors[i*3+2] = metal.b * value * (1.22 - reach * 0.17);
+        continue;
+      }
       const t = (p.getZ(i) - min.z) / Math.max(0.001, max.z - min.z);
       const a = Math.atan2(p.getY(i), p.getX(i)) - t*2.93;
       const col = Math.cos(a) > 0.75 ? bright : Math.cos(a) > 0.35 ? ink : t > 0.36 && t < 0.92 ? enamel : hub;
-      col.toArray(colors, i*3);
+      const shadow = (0.43 + 0.57 * THREE.MathUtils.smoothstep(t, 0, 0.41));
+      colors[i*3] = col.r * shadow; colors[i*3+1] = col.g * shadow; colors[i*3+2] = col.b * shadow;
     }
     g.setAttribute('color', new THREE.BufferAttribute(colors, 3));
     g.userData.capStart = start; g.computeBoundingSphere(); blades.dispose();

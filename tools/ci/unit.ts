@@ -230,6 +230,12 @@ test('rotors: every close engine has a rotating coloured spinner, including the 
       const first = geo.userData.capStart, c = geo.attributes.color;
       ok(first > 0 && first < c.count, `${pod.id}: spinner missing`);
       ok(c.count === geo.attributes.position.count, 'all blades and hub have colours');
+      let lo = Infinity, hi = 0;
+      for (let i = 0; i < first; i++) {
+        const light = c.getX(i) + c.getY(i) + c.getZ(i);
+        lo = Math.min(lo, light); hi = Math.max(hi, light);
+      }
+      ok(lo > 0 && hi > lo * 1.11, `${pod.id}: flat untinted rotor ${lo}/${hi}`);
       const tones = new Set<number>(); for (let i = first; i < c.count; i++) tones.add(c.getX(i));
       ok(tones.size >= 2, `${pod.id}: timing stripe missing`);
     }
@@ -1176,6 +1182,22 @@ test('servos: steering reverses smoothly, braking opens both banks and discharge
     for (let k = 1; k <= hz/2; k++) servo.step(2 + k/hz, 0, 1, 0);
     ok(Math.abs(servo.angle(1) - 1.05*0.82) < 0.001, 'normal brake must not be a full airbrake');
   }
+});
+test('servos: a smooth pressure dump still vents at 120 Hz and does not twitch on steady boost', () => {
+  const peaks = [];
+  for (const rate of [30, 60, 120]) {
+    const servo = new FlapServos();
+    let peak = 0;
+    for (let i = 1; i <= 2 * rate; i++) {
+      const t = i / rate;
+      servo.step(t, 0, 0, 0, 1, Math.exp(-8 * Math.max(0, t-1)));
+      if (t < 1) eq(servo.angle(-1), 0);
+      peak = Math.max(peak, servo.angle(-1));
+    }
+    ok(peak > 0.04 && peak < 0.14, `${rate} fps venting peak ${peak}`);
+    peaks.push(peak);
+  }
+  ok(Math.max(...peaks) - Math.min(...peaks) < 0.02, 'pressure dump depends on frame rate');
 });
 test('servos: boost streamlines scoops flush, idle poises open and every racer gets GPU-hinged hardware and twin telescoping rams', () => {
   const idle = flapTarget(-1, 0, 0, 0, 0, 0, 0.5);
@@ -3272,9 +3294,12 @@ test('sound: the hangar runs one bounded throttle and pressure curve for both au
   ok(rising.throttle > 0 && rising.throttle < 1 && rising.pressure === 0);
   eq(boost.throttle, 1); eq(boost.pressure, 1); eq(boost.speed, 111);
   ok(dump.throttle < 1 && dump.throttle > 0 && dump.pressure === 0);
+  eq(dump.airbrake, 1, 'test the extended scoops after venting');
+  eq(testStand(4.2).airbrake, 0, 'retract before the stand returns to idle');
   for (const t of [-1, 0, 4.2, 5.6]) eq(testStand(t).speed, 0);
   for (let i = 0; i < 420; i++) {
-    const { throttle, pressure, speed } = testStand(i / 100);
+    const { throttle, pressure, speed, airbrake } = testStand(i / 100);
+    ok(airbrake >= 0 && airbrake <= 1 && airbrake * pressure === 0, 'no simultaneous airbrake and boost on the stand');
     ok(pressure >= 0 && pressure <= throttle && throttle <= 1 && speed >= 0 && speed <= 111);
   }
 });

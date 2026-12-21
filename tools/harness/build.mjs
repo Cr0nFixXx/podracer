@@ -1,6 +1,7 @@
 // Builds what the browser harness loads – on every system (it replaces the build half of the Linux-only run.sh):
 //   out/game.js + out/game.html   track harness (game.ts)
 //   out/pods.js + out/pods.html   pod harness (pods.ts)
+//   out/lineup.js + out/lineup.html   deterministic transparent factory renders
 //   out/texWorker.js              texture worker for the "tex" benchmark of the track harness
 // The files are build artefacts and not in git: build them after a clone, after a sandbox reset and after every source change.
 // Usage: npm run harness:build                (everything, ≈ 5 s)
@@ -15,6 +16,7 @@ const here = path.dirname(fileURLToPath(import.meta.url)), out = path.join(here,
 const JOBS = {
   game: { entry: path.join(here, 'game.ts'), format: 'esm', page: true },
   pods: { entry: path.join(here, 'pods.ts'), format: 'esm', page: true },
+  lineup: { entry: path.join(here, 'lineup.ts'), format: 'esm', page: true },
   texWorker: { entry: path.join(here, '../../src/game/texWorker.ts'), format: 'iife', page: false },
 };
 const want = process.argv.slice(2);

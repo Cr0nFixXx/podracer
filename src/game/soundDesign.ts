@@ -4,6 +4,7 @@ import { podLayout } from './podLayouts';
 export const unit = (x: number) => Math.max(0, Math.min(1, x));
 
 export const TEST_SECONDS = 4.2;
+export const TEST_BRAKE = 3.12;
 export type TestStandClock = { current: (() => number) | null; axis?: number };
 
 function sweep(seconds: number, start: number) {
@@ -17,7 +18,8 @@ export function testStand(seconds: number) {
   const pressure = unit((seconds - 1.96) * 3.3) * unit((3.08 - seconds) * 4);
   // Exercise the banks in sequence before both converge for boost.
   const steer = 0.96 * (sweep(seconds, 0.65) - sweep(seconds, 1.29));
-  return { speed: 111 * rev, throttle: Math.sqrt(rev), pressure, steer };
+  const airbrake = unit((seconds - TEST_BRAKE) / 0.13) * unit((3.97 - seconds) / 0.34);
+  return { speed: 111 * rev, throttle: Math.sqrt(rev), pressure, steer, airbrake };
 }
 
 // Idle, shaft range, pulsation, compressor and electrical field. A shared

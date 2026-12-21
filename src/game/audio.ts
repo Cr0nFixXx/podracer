@@ -3,7 +3,7 @@ import { AudioKit, glide, harmonics, makeBus } from './audioKit';
 import { makeTraffic, makeWash, makeWorld, type WorldAudioState } from './ambientAudio';
 import { IDLE, makeDrive, type MotorState } from './driveAudio';
 import { RaceCues } from './raceCues';
-import { driveVoice, TEST_SECONDS, testStand, unit, type TestStandClock } from './soundDesign';
+import { driveVoice, TEST_BRAKE, TEST_SECONDS, testStand, unit, type TestStandClock } from './soundDesign';
 import { BOOST_TRIP } from './failure';
 
 export type { WorldAudioState } from './ambientAudio';
@@ -110,13 +110,14 @@ export function makeRaceMix(ctx: BaseAudioContext, volume: number, pod: PodDef, 
     drive.orient(ctx.currentTime, axis);
     for (let frame = 0; frame <= TEST_SECONDS * 25; frame++) {
       const t = frame / 25;
-      const { speed, throttle, pressure, steer } = testStand(t);
-      state.steer = steer;
+      const { speed, throttle, pressure, steer, airbrake } = testStand(t);
+      state.steer = steer; state.airbraking = airbrake > 0.1;
       const shift = drive.update(start + t, speed, throttle, pressure, state);
       drive.fieldPosition(start + t, axis, shift);
     }
     if (state.boostFault) cues.valve('cut', start + 2.04);
     else { cues.valve('open', start + 2.04); cues.valve('release', start + 3.08); }
+    cues.valve('brake', start + TEST_BRAKE);
     bus.master.gain.setValueAtTime(volume, start + TEST_SECONDS - 0.2);
     bus.master.gain.linearRampToValueAtTime(0, start + TEST_SECONDS);
     return () => {
