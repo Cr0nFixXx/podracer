@@ -175,7 +175,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
   // Keep two slots free for the moving shadow lights even with cascades and
   // the emission map. Gravel and crust on a volcano share the basalt relief.
   const volcanic = o.themeId === 'lava';
-  const mat = new THREE.MeshStandardNodeMaterial(); mat.roughness = 1; mat.metalness = 0; mat.envMapIntensity = 0.78;
+  const mat = new THREE.MeshStandardNodeMaterial(); mat.roughness = 1; mat.metalness = 0; mat.envMapIntensity = o.themeId === 'ice' ? 0.88 : 0.62;
   const wp = positionWorld, nW = normalize(normalWorld); const dist = length(positionView);
   const sp = attribute('aSplat', 'vec4');
   const uvG = uv().mul(o.groundScale ?? 1); const m = macroTexture();
@@ -206,8 +206,8 @@ export function terrainMaterial(o: TerrainMatOpts) {
   const fineUV = vec2(wp.x.mul(0.83).sub(wp.z.mul(0.558)), wp.x.mul(0.558).add(wp.z.mul(0.83)))
     .mul(1 / 1.93).add(dust.drift.mul(0.31));
   const detFine = texture(dTex, fineUV).bias(0.61);
-  const midF = float(o.bump ? (lunar ? 0.88 : 0.38) : 0).mul(ssInv(lunar ? 370 : 182, 22, dist));
-  const microF = float(o.bump ? 0.46 : 0).mul(ssInv(48.0, 6.0, dist)).mul(ssInv(0.088,0.016,length(fwidth(fineUV))));
+  const midF = float(o.bump ? (lunar ? 1.08 : 0.58) : 0).mul(ssInv(lunar ? 420 : 220, 24, dist));
+  const microF = float(o.bump ? 0.64 : 0).mul(ssInv(62.0, 6.0, dist)).mul(ssInv(0.098,0.016,length(fwidth(fineUV))));
 
   const gC = gT.rgb.mul(mix(float(0.71), float(1.19), mv)).mul(dust.tone);
   const rC = rT.rgb.mul(mix(float(0.84), float(1.14), mv));
@@ -271,31 +271,42 @@ export function terrainMaterial(o: TerrainMatOpts) {
   const veil: N = o.drift ? driftVeil(wp.xz, dist, o.driftTint === DRIFT_SNOW).mul(oneMinus(wK)).mul(oneMinus(wG)).mul(oneMinus(wB)).mul(oneMinus(wetShore)) : null;
   if (veil) col = mix(col, color(o.drift!), veil.mul(o.driftTint ?? DRIFT_TINT));
 
+  // Blended height-map cavity AO + subtle cliff-foot contact shadow (zero extra texture bindings!)
+  const hMix = mix(mix(mix(gT.a, rT.a, wG), bT.a, wB), kT.a, wK);
+  const cav = smoothstep(0.08, 0.72, hMix);
+  const cliffFoot = oneMinus(wK.mul(oneMinus(wK)).mul(0.62));
+  const cavAo = mix(float(0.48), float(1.0), cav).mul(cliffFoot)
+    .mul(mix(float(1), detMid.a.mul(0.32).add(0.68), midF.mul(0.65)))
+    .mul(mix(float(1), detFine.a.mul(0.34).add(0.66), microF));
+  mat.aoNode = clamp(mix(cavAo, float(1.0), exposedBasin.mul(o.layers.basinRough < 0.3 ? 0.7 : 0.2)), 0.3, 1.0);
   col = col
-    .mul(mix(float(1), detMid.a.mul(0.34).add(0.83), midF.mul(oneMinus(wK.mul(0.6)))))
-    .mul(mix(float(1), detFine.a.mul(0.54).add(0.73), microF))
+    .mul(mix(float(0.68), float(1.07), cav))
+    .mul(cliffFoot)
+    .mul(mix(float(1), detMid.a.mul(0.42).add(0.79), midF.mul(oneMinus(wK.mul(0.55)))))
+    .mul(mix(float(1), detFine.a.mul(0.62).add(0.69), microF))
     .mul(vertexColor())
     .mul(cloudShade(o.cloud));
   mat.colorNode = col;
 
   if (o.bump) {
     const dec = (t: N) => t.xyz.mul(2).sub(1);
-    const nFade = ssInv(750.0, 140.0, dist); // distance normal attenuation eliminates horizon specular shimmer
-    let n: N = mix(mix(mix(dec(gNrm), dec(rNT), wG), dec(bNT), wB.mul(0.8)), dec(kNT), wK.mul(0.85));
-    const midN = detMid.xy.mul(2).sub(1).mul(midF).mul(oneMinus(wB.mul(0.65))).mul(0.8);
-    const fineN = detFine.xy.mul(2).sub(1).mul(microF).mul(0.85);
-    let nxy: N = n.xy.mul(nFade).add(midN).add(fineN);
+    const nFade = ssInv(880.0, 150.0, dist); // distance normal attenuation eliminates horizon specular shimmer
+    const n: N = mix(mix(mix(dec(gNrm), dec(rNT), wG), dec(bNT), wB.mul(0.8)), dec(kNT), wK.mul(0.9));
+    const midN = detMid.xy.mul(2).sub(1).mul(midF).mul(oneMinus(wB.mul(0.65))).mul(0.98);
+    const fineN = detFine.xy.mul(2).sub(1).mul(microF).mul(1.06);
+    let nxy: N = n.xy.mul(nFade.mul(1.48)).add(midN).add(fineN);
     if (veil) nxy = nxy.mul(oneMinus(veil.mul(0.55))); // (a veil is smooth: it hides the grain of the ground under it)
     if (glint) nxy = mix(nxy, glint.tilt, glint.m);
     if (o.layers.basinRough < 0.3) nxy = nxy.mul(oneMinus(exposedBasin.mul(0.942)));
-    mat.normalNode = xzNormalToView(nW, nxy, max(n.z, float(0.35)));
+    mat.normalNode = xzNormalToView(nW, nxy, max(n.z, float(0.26)));
   }
 
   const bR = float(o.layers.basinRough).mul(bNT.a.mul(1.25).add(0.15));
-  let rough: N = mix(mix(mix(gNrm.a, rNT.a, wG), bR, wB), mix(kNT.a, float(0.76), ledgeW), wK)
-    .mul(mix(float(0.92), float(1.08), mv));
+  let rough: N = mix(mix(mix(gNrm.a, rNT.a, wG), bR, wB), mix(kNT.a, float(0.8), ledgeW), wK)
+    .mul(mix(float(0.88), float(1.12), mv));
   if (o.layers.crestRough !== undefined) rough = mix(rough, float(o.layers.crestRough), clamp(sp.z, 0.0, 1.0).mul(0.45));
-  rough = max(rough, oneMinus(exposedBasin).mul(float(0.621).add(dust.bed.mul(0.163))));
+  // Matte dry ground & rock with rougher dusty hollows (eliminates plastic sheen; glossy basins stay sleek)
+  rough = max(rough, oneMinus(exposedBasin).mul(float(0.70).add(dust.bed.mul(0.15)).add(oneMinus(cav).mul(0.11))));
   if (wy > -1e8 && o.themeId !== 'lava') rough = mix(rough, float(0.21), wetShore.mul(0.7));
   // Distance specular anti-aliasing: glossy frozen lakes & swamps smoothly widen roughness with distance
   rough = mix(rough, max(rough, float(0.42)), smoothstep(45.0, 240.0, dist));

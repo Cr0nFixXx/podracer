@@ -103,6 +103,10 @@ export function buildSmoke(srcs: SmokeSrc[], theme: ThemeDef, td: TrackData, fie
       if ((frame + j) % 6 === 0) d.y = field.heightAt(x, z);
       for (let k = 0; k < vpc; k++) { const o = (d.first + k) * 3; pos[o] = x; pos[o + 1] = d.y; pos[o + 2] = z; }
     });
+    // Upload only the moving dust-devil tail of the buffer; static smoke columns never change.
+    const start = devils[0].first * 3;
+    posAttr.clearUpdateRanges();
+    posAttr.addUpdateRange(start, devils.length * vpc * 3);
     posAttr.needsUpdate = true;
   };
   return { update };

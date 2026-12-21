@@ -154,10 +154,16 @@ export function makeSky(theme: ThemeDef, forEnv = false) {
       const folds = smoothstep(0.31, 0.78, thickness.sub(sunward.sub(ridge.r).mul(0.78)));
       cc = cc.mul(mix(vec3(1.005, 0.997, 0.977), vec3(0.57, 0.626, 0.731), folds));
     }
-    const cloudRim = cov.mul(oneMinus(cov)).mul(3.4).mul(pow(sd,7));
-    cc = cc.mul(float(0.796).add(billow.r.mul(0.337))).add(uniforms.sunColor.mul(cloudRim).mul(0.41));
+    const cloudRim = cov.mul(oneMinus(cov)).mul(3.8).mul(pow(sd,6));
+    cc = cc.mul(float(0.72).add(billow.r.mul(0.42))).add(uniforms.sunColor.mul(cloudRim).mul(0.52));
+    // World-specific under-lit cloud bellies (matches the bespoke HDRI bounce for lava, malastare & crystal)
+    if (theme.id === 'lava' || theme.id === 'malastare' || theme.id === 'crystal') {
+      const underCol = theme.id === 'lava' ? vec3(0.92, 0.22, 0.04) : theme.id === 'malastare' ? vec3(0.22, 0.32, 0.08) : vec3(0.32, 0.16, 0.56);
+      const belly = oneMinus(billow.r).mul(ssInv(0.72, 0.04, altitude)).mul(cov);
+      cc = cc.add(underCol.mul(belly).mul(theme.id === 'lava' ? 0.68 : 0.42));
+    }
     cc = mix(cc,cc.mul(vec3(0.36,0.48,0.765)),nightMix);
-    col = mix(col,cc,cov.mul(smoothstep(0.006,0.166,d.y)).mul(0.92));
+    col = mix(col,cc,cov.mul(smoothstep(0.006,0.166,d.y)).mul(0.93));
     covN = cov;
   }
   if (!forEnv) col = col.add(vec3(uniforms.flashCol).mul(uniforms.flash).mul(covN.mul(0.75).add(0.25)).mul(smoothstep(-0.05, 0.3, d.y)));
@@ -206,4 +212,15 @@ export function makeSky(theme: ThemeDef, forEnv = false) {
   mesh.frustumCulled = false;
   mesh.renderOrder = -10;
   return { mesh, uniforms };
+}
+
+/** Back-side HDRI capture dome aligned identically with `worldHdri.ts` and `sunDirection(theme)` on WebGPU & WebGL2. */
+export function makeHdriDome(hdrTex: THREE.DataTexture) {
+  const d = normalize(positionLocal);
+  const uvH = vec2(atan(d.z, d.x).mul(1 / (2 * Math.PI)).add(0.5), asin(d.y.clamp(-1, 1)).mul(1 / Math.PI).add(0.5));
+  const mat = new THREE.MeshBasicNodeMaterial({ side: THREE.BackSide, depthWrite: false, fog: false });
+  mat.colorNode = texture(hdrTex, uvH).level(0).rgb;
+  const mesh = new THREE.Mesh(new THREE.SphereGeometry(500, 48, 24), mat);
+  mesh.frustumCulled = false;
+  return mesh;
 }

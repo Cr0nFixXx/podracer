@@ -7,14 +7,14 @@ import { macroTexture } from './textures';
 const TSL = TSLmod as any;
 const { abs, cameraPosition, clamp, dot, exp, fog, max, min, mix, normalize, oneMinus, positionView, positionWorld, pow, smoothstep, step, texture, time, uniform, vec2, vec3 } = TSL;
 
-/** Valley-haze strength per theme (0 = none, e.g. space) */
-const HEIGHT_FOG: Record<string, number> = { desert: 0.32, mesa: 0.32, ice: 0.55, jungle: 0.65, malastare: 0.75, lava: 0.55, crystal: 0.5, aquilaris: 0.45, oovo: 0 };
+/** Valley-haze strength per theme (subtle low industrial/regolith smog on Oovo IV for moody depth) */
+const HEIGHT_FOG: Record<string, number> = { desert: 0.34, mesa: 0.36, ice: 0.56, jungle: 0.68, malastare: 0.78, lava: 0.6, crystal: 0.54, aquilaris: 0.46, oovo: 0.14 };
 
 // Multipliers, not emissive colours: mist inherits the current light level.
 const AEROSOL: Record<string, [number, number, number]> = {
-  desert: [1.19,0.94,0.75], mesa: [1.28,0.89,0.68], ice: [0.84,1.04,1.2],
+  desert: [1.2,0.94,0.74], mesa: [1.3,0.88,0.66], ice: [0.83,1.05,1.22],
   jungle: [0.78,1.14,1.02], aquilaris: [0.74,1.07,1.24], malastare: [1.13,1.18,0.64],
-  lava: [1.39,0.71,0.48], crystal: [1.12,0.84,1.35],
+  lava: [1.44,0.69,0.44], crystal: [1.14,0.84,1.36], oovo: [0.76,0.96,1.28],
 };
 
 /**

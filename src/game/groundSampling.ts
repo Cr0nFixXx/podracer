@@ -40,14 +40,20 @@ export function patches(q: N, rotation: number) {
     };
     return { read, project };
   };
+  const { If } = TSLmod as N;
   const a = corner(base.add(upper)), b = corner(base.add(vec2(1, 0))), c = corner(base.add(vec2(0, 1)));
   const blend = (x: N, y: N, z: N, weight: N) => x.mul(weight.x).add(y.mul(weight.y)).add(z.mul(weight.z));
   const dx = dFdx(q), dy = dFdy(q);
   return {
     // POM uses a fixed triangle during the short march. The offset is in the
     // original tangent plane, so this works with rotated/scaled patches too.
+    // Explicit `.grad()` lets us skip negligible barycentric corners (< 0.002) with zero visual loss.
     height(map: Texture, offset: N, ddx: N, ddy: N) {
-      return blend(a.read(map, offset, ddx, ddy).a, b.read(map, offset, ddx, ddy).a, c.read(map, offset, ddx, ddy).a, weights);
+      const acc = float(0).toVar();
+      If(weights.x.greaterThan(0.002), () => { acc.addAssign(a.read(map, offset, ddx, ddy).a.mul(weights.x)); });
+      If(weights.y.greaterThan(0.002), () => { acc.addAssign(b.read(map, offset, ddx, ddy).a.mul(weights.y)); });
+      If(weights.z.greaterThan(0.002), () => { acc.addAssign(c.read(map, offset, ddx, ddy).a.mul(weights.z)); });
+      return acc;
     },
     sample(set: TexSet, offset?: N) {
       const ma = a.read(set.map, offset, dx, dy), mb = b.read(set.map, offset, dx, dy), mc = c.read(set.map, offset, dx, dy);

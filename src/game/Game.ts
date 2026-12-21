@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { METHANE, resolveEnvironment, type EnvBuild, type EnvFx, type EnvTimeline } from './environment';
-import { WEATHER } from './materials';
+import { SUN_LIGHT, WEATHER } from './materials';
 import { warmLakeSurfaces } from './lakeMirror';
 import { beginTextureEpoch, generateTextures, hasTextureWorkers, restoreSkyTiles, setTextureAnisotropy, textureStats } from './textures';
 import { makeBeams, runningLights } from './lights';
@@ -16,7 +16,7 @@ import { SURF, WORLD_GRIP, lensSpray, splashes, surfaceOf, surfacePalette, track
 import { SnowField } from './snowField';
 import { keysLabel, normalizeKeys, padLabel, padValue, type Action, type KeyMap } from './keymap';
 import { podCollision, podEnvelope } from './podDesigns';
-import { podLayout } from './podLayouts';
+import { podLayout, type PodLayout } from './podLayouts';
 import { insideDetention } from './detention';
 import { WeatherFx } from './weather';
 import { SH_BACK, setupSunShadow, type SunShadow } from './sunShadow';
@@ -25,7 +25,8 @@ import { CAMERA_NAMES, ENV_MAP_SIZE, effectiveStats, MAX_OPPONENTS, type Profile
 import { pickRivals, rivalKit } from './roster';
 import { buildTrack, type TrackData } from './trackBuilder';
 import { buildWorld, type World, worldTextureSpecs } from './world';
-import { makeSky, sunDirection } from './sky';
+import { makeHdriDome, makeSky, sunDirection } from './sky';
+import { createWorldHdri, worldHdriSpec } from './worldHdri';
 import { buildPodModel, setPodLodScale } from './podModel';
 import { Particles, dustShade, mineMotes, moonDustRoom, moonWakeFar, rivalTrailReach } from './particles';
 import { PostFX, shaftsOn } from './post';
@@ -175,6 +176,13 @@ export class Game {
   private snowLight = 1; private moonShade = new THREE.Color(1, 1, 1); private moonDusty = false; // (a track with regolith)
   /** methane rain (Malastare): colour of the spray off the wet road and of the flames a boost lights in the rain; null = water */
   private methaneSpray: THREE.Color | null = null; private methaneFlame: THREE.Color | null = null;
+  private envRT: { dispose: () => void } | null = null;
+  private layoutCache = new Map<string, PodLayout>();
+  private layoutOf(def: PodState['def']): PodLayout {
+    let l = this.layoutCache.get(def.id);
+    if (!l) { l = podLayout(def); this.layoutCache.set(def.id, l); }
+    return l;
+  }
   lifeAudio: LifeAudio = { bird: 0, herd: 0, crawler: 0 };
   worldAudio: WorldAudioState = { themeId: 'desert', geyser: 0, rotor: 0, rotorHz: 2, crawler: 0, bird: 0, herd: 0, detention: 0, methane: false };
 
@@ -246,21 +254,28 @@ export class Game {
     this.sky = makeSky(theme, false);
     this.scene.add(this.sky.mesh);
     this.sunDir.copy(sunDirection(theme));
+    SUN_LIGHT.dir.value.copy(this.sunDir);
+    SUN_LIGHT.strength.value = Math.max(0, Math.min(1, (theme.sunIntensity - 0.35) / 2.2));
     this.sunRight.crossVectors(UP, this.sunDir).normalize();
     if (this.sunRight.lengthSq() < 1e-4) this.sunRight.set(1, 0, 0);
     this.sunUp.crossVectors(this.sunDir, this.sunRight).normalize();
 
     const pm = new THREE.PMREMGenerator(r);
-    // reflections are baked from the brightest sky the timeline reaches and dimmed at runtime (applyEnv)
-    const envScene = new THREE.Scene(); const envSky = makeSky(build.envTheme, true); envScene.add(envSky.mesh);
+    // Bespoke linear HalfFloat HDRI per world (aligned with resolved sun, horizon silhouette, ground bounce & HDR lightformers)
+    const hdriW = this.profile.gfx.texRes >= 2048 ? 1024 : 512;
+    const hdrTex = createWorldHdri(build.envTheme, hdriW, hdriW >> 1);
+    const envScene = new THREE.Scene(); const envDome = makeHdriDome(hdrTex); envScene.add(envDome);
     { const c1 = new THREE.Color(build.envTheme.skyHorizon), c2 = new THREE.Color(build.envTheme.skyTop), L = (c: THREE.Color) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b; this.envLum = Math.max(1e-3, L(c1) * 0.6 + L(c2) * 0.4); }
-    this.scene.environment = pm.fromScene(envScene, 0.035, 1, 2000, { size: this.profile.gfx.texRes >= 1024 ? ENV_MAP_SIZE : 256 }).texture; // (512 per face since 2026-11-25; 256 only with the smallest textures)
-    this.scene.environmentIntensity = 0.85;
-    envSky.mesh.geometry.dispose(); (envSky.mesh.material as THREE.Material).dispose();
+    const envRT = pm.fromScene(envScene, 0.004, 1, 2000, { size: this.profile.gfx.texRes >= 1024 ? ENV_MAP_SIZE : 256 });
+    this.envRT = envRT;
+    this.scene.environment = envRT.texture;
+    this.scene.environmentIntensity = worldHdriSpec(theme.id).envScale;
+    envDome.geometry.dispose(); (envDome.material as THREE.Material).dispose(); hdrTex.dispose();
     pm.dispose();
 
     this.scene.fog = new THREE.FogExp2(theme.fogColor, theme.fogDensity / gfx.drawDistance);
-    const hemi = new THREE.HemisphereLight(theme.hemiSky, theme.hemiGround, 0.58); this.scene.add(hemi); this.hemi = hemi;
+    // Slightly leaner flat hemisphere fill so the directional HDRI + sun carve realistic shadow contrast
+    const hemi = new THREE.HemisphereLight(theme.hemiSky, theme.hemiGround, 0.42); this.scene.add(hemi); this.hemi = hemi;
     const sun = new THREE.DirectionalLight(theme.sunColor, theme.sunIntensity);
     sun.castShadow = gfx.shadows > 0;
     this.scene.add(sun); this.scene.add(sun.target); this.sun = sun;
@@ -571,7 +586,7 @@ export class Game {
     this.raf = requestAnimationFrame(this.loop);
     if (this.paused && !this.net) return; // (online the race goes on under the pause menu – the others are still flying)
     let dt = (now - this.lastT) / 1000; this.lastT = now;
-    dt = Math.min(dt, 0.05);
+    dt = Math.max(0, Math.min(dt, 0.05));
     this.fpsAcc += dt; this.fpsCount++;
     if (this.fpsAcc > 0.5) { this.fps = Math.round(this.fpsCount / this.fpsAcc); this.fpsAcc = 0; this.fpsCount = 0; }
     this.update(dt);
@@ -706,7 +721,8 @@ export class Game {
       if (sand) sand.settle(dt, this.sandLife);
     }
     this.world.lava?.update(this.camera, dt, this.td, this.state === 'race' || this.state === 'post' ? this.pods : null, this.sea.wind);
-    this.world.setLight(this.lightLevel); this.world.update(this.clock, this.camera.position, this.pods);
+    // In splitscreen `renderView` calls `world.view(cam)` once per view; skip the redundant pre-pass here.
+    this.world.setLight(this.lightLevel); this.world.update(this.clock, this.camera.position, this.pods, this.split);
     this.sky.uniforms.time.value = this.clock;
     { // lightning and gust sheets are placed round one camera: in splitscreen the views take turns, frame by frame
       const wv = this.views[this.split ? this.frameNo++ % this.views.length : 0];
@@ -824,7 +840,7 @@ export class Game {
     { // rival audio: stereo Doppler from closing speed & camera-right pan, style tint, pack rumble, fly-by within 17 m
       const cl = dt > 1e-4 && v.prevNd < 1e8 && nd < 1e8 ? Math.max(-100, Math.min(100, (v.prevNd - nd) / dt)) : 0;
       const rPan = nearPod ? this.panTo(nearPod.pos.x, nearPod.pos.z) : 0;
-      const rStyle = nearPod ? podLayout(nearPod.def).engines[0].spec.style : 'turbine';
+      const rStyle = nearPod ? this.layoutOf(nearPod.def).engines[0].spec.style : 'turbine';
       v.closing += (cl - v.closing) * Math.min(1, dt * 6); v.prevNd = nd;
       this.audio.setRivals(world ? v.closing : 0, world ? pack : 0, world ? rPan : 0, rStyle);
       if (nd < 17 && !fly && this.clock > v.flybyT) { const rel = Math.hypot(rvx - pl.vel.x, rvz - pl.vel.z); if (rel > 9) { this.audio.flyby(Math.min(1, rel / 38) * (1 - nd / 24), rPan, rStyle); v.flybyT = this.clock + 1.4; } }
@@ -863,7 +879,7 @@ export class Game {
     const enc = ps ? (ps.roof > 0 || det > 0 ? 1 : (ps.hL > 0 ? 0.35 : 0) + (ps.hR > 0 ? 0.35 : 0)) : 0; // tunnel / canyon / detention → echo & reverb
     this.audio.setEnv(pl.sliding ? 1 : 0, enc, world ? this.env.rain * (1 - 0.85 * this.cover) : 0, world ? Math.min(1, this.env.wind * (0.55 + 0.45 * this.weather.gust) + (this.env.gust !== 'none' ? 0.15 : 0)) : 0);
     // Own-pod telemetry (internal hpL = local x < 0 = screen-RIGHT, so swap for stereo L/R like Game.hud())
-    const pa = v.podAudio, lay = podLayout(pl.def), mask = pl.parts ?? 0;
+    const pa = v.podAudio, lay = this.layoutOf(pl.def), mask = pl.parts ?? 0;
     let arcUnstable = false;
     if (mask && lay.arcLoss) {
       const dm = damageModel(pl.def.id).parts;
@@ -1228,7 +1244,7 @@ export class Game {
     d.set(x, y, z).normalize();
     this.sunRight.crossVectors(UP, d).normalize(); if (this.sunRight.lengthSq() < 1e-4) this.sunRight.set(1, 0, 0);
     this.sunUp.crossVectors(d, this.sunRight).normalize();
-    const U = this.sky.uniforms; U.sunDir.value.copy(d); this.fog.sunDir.value.copy(d);
+    const U = this.sky.uniforms; U.sunDir.value.copy(d); this.fog.sunDir.value.copy(d); SUN_LIGHT.dir.value.copy(d);
     const el = Math.asin(d.y) - 2.5 * Math.PI / 180, az = Math.atan2(d.x, d.z) + 7 * Math.PI / 180;
     U.sunDir2.value.set(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az));
     if (!this.sun.castShadow) this.sun.position.copy(this.sun.target.position).addScaledVector(d, 360);
@@ -1247,7 +1263,10 @@ export class Game {
       this.fog.density.value = s.dens / this.profile.gfx.drawDistance; this.fog.volFog.value = s.volFog;
       this.sun.color.setRGB(s.sun[0], s.sun[1], s.sun[2], S); this.sunBaseI = s.sunI;
       this.hemi.color.setRGB(s.hemiS[0], s.hemiS[1], s.hemiS[2], S); this.hemi.groundColor.setRGB(s.hemiG[0], s.hemiG[1], s.hemiG[2], S);
-      this.renderer.toneMappingExposure = s.exp; this.envI = 0.85 * Math.max(0.05, Math.min(1.3, s.lum / this.envLum));
+      const hs = worldHdriSpec(this.td.def.theme);
+      this.renderer.toneMappingExposure = s.exp;
+      this.envI = Math.max(hs.minEnvI, hs.envScale * Math.max(0.08, Math.min(1.25, s.lum / this.envLum)));
+      SUN_LIGHT.strength.value = Math.max(0, Math.min(1, (s.sunI - 0.35) / 2.2));
       this.setSunDir(s.dir[0], s.dir[1], s.dir[2]);
       e.rain = s.rain; e.lightning = s.lightning; e.wind = s.wind; e.flare = s.flare; e.dark = s.dark; e.gustAmt = s.gustAmt; e.volFog = s.volFog; e.grip = s.grip;
       this.gripMul = this.baseGrip * s.grip; e.heat = s.heat; this.heatMul = s.heat;
@@ -1271,7 +1290,7 @@ export class Game {
     if (b.rainRoad) { if (snapWet) this.wet = this.wetTarget; else this.wet += Math.max(-0.02 * dt, Math.min(0.085 * dt, this.wetTarget - this.wet)); } // soaks in ~12 s, dries in ~50 s
     WEATHER.wet.value = b.rainRoad ? this.wet : 1;
     const f = this.weather ? this.weather.flash : 0;
-    this.sun.intensity = this.sunBaseI; this.hemi.intensity = 0.58 + f * 3.0; this.scene.environmentIntensity = this.envI + f * 1.1; this.sky.uniforms.flash.value = f;
+    this.sun.intensity = this.sunBaseI; this.hemi.intensity = 0.42 + f * 3.0; this.scene.environmentIntensity = this.envI + f * 1.1; this.sky.uniforms.flash.value = f;
   }
 
   /** Plasma heat shields (2026-11-23, look only): a pod over a lava lake raises its shield within a quarter of a second and drops
@@ -1649,6 +1668,7 @@ export class Game {
     this.wreckage.dispose();
     this.weather?.dispose(); this.world?.dispose(); this.particles?.dispose(); this.debris?.dispose(); this.scrap?.dispose(); for (const v of this.views) v.post?.dispose(); this.sunShadow?.dispose(); this.shields?.dispose(); this.tracksDisp.forEach(d => d.dispose());
     this.sky?.mesh.geometry.dispose(); (this.sky?.mesh.material as THREE.Material | undefined)?.dispose();
+    this.envRT?.dispose(); this.envRT = null;
     (this.scene.environment as THREE.Texture | null)?.dispose();
     for (const v of this.views) if (v.index > 0 && v.target) { v.target.dispose(); v.canvas?.remove(); } // (a view's own canvas)
     this.renderer?.dispose();

@@ -6,31 +6,14 @@ import { podEnvelope } from './podDesigns';
 import { buildPodModel, type PodLook, type PodVisual } from './podModel';
 import type { StyleSlot } from './styleChoices';
 import { orbitStick } from '../ui/padNav';
+import { createShowroomHdri } from './worldHdri';
 
 export interface PreviewLook extends PodLook { podId: string; colors: [string, string, string] }
 export type Inspection = StyleSlot | 'pilot' | 'spinner';
 
-// The horizon reflected in metal has a warm strip of sunlit ground below cool, directional skylight.
-// A compact panorama avoids rendering a second world (and compiling its sky) in each preview.
-function reflectionMap(outside: boolean) {
-  const map = document.createElement('canvas'); map.width = 512; map.height = 256;
-  const ctx = map.getContext('2d')!, ramp = ctx.createLinearGradient(0, 0, 0, 256);
-  const stops = outside ? ['#8db4e4', '#c0d5ec', '#f7e8cf', '#ffd49d', '#624335', '#b37c50', '#62462e']
-    : ['#798496', '#454f61', '#2d3744', '#95a3ae', '#221b13', '#38342e', '#141415'];
-  [0, 0.26, 0.4, 0.454, 0.501, 0.62, 1].forEach((s, i) => ramp.addColorStop(s, stops[i]));
-  ctx.fillStyle = ramp; ctx.fillRect(0, 0, 512, 256);
-  for (let i = 0; i < 124; i++) {
-    ctx.fillStyle = i % 3 === 0 ? '#271e18' : '#42332b';
-    ctx.fillRect(i * 4.2, 121 - 9 * Math.sin(i * 0.5) ** 4 - (i % 8), 8, 14 + i % 4);
-  }
-  ctx.fillStyle = '#fff';
-  for (const x of [25, 168, 302, 417]) {
-    ctx.fillRect(x, 72, 68, 10); ctx.fillRect(x + 3, 87, 61, 2); ctx.fillRect(x + 11, 99, 3, 20);
-  }
-  const environment = new T.CanvasTexture(map);
-  environment.colorSpace = T.SRGBColorSpace; environment.mapping = T.EquirectangularReflectionMapping;
-  return environment;
-}
+// True linear HalfFloat HDRI for crisp metallic & clearcoat reflections (golden-hour canyon outside,
+// industrial softbox hangar bay inside) without compiling a second world scene.
+const reflectionMap = (outside: boolean) => createShowroomHdri(outside, 512, 256);
 
 function contactShade() {
   const map = document.createElement('canvas'); map.width = map.height = 128;
@@ -72,7 +55,7 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
   const fill = new T.DirectionalLight('#d9e7ff', outside ? 1.64 : 2.28); fill.position.set(-4, 8, 6);
   const rim = new T.DirectionalLight(outside ? '#ffac58' : '#7bbcff', 2.15); rim.position.set(8, 1, -3);
   scene.add(key, fill, rim, new T.HemisphereLight('#dae7ff', outside ? '#f7a867' : '#ac9181', 0.64));
-  const environment = reflectionMap(outside); scene.environment = environment; scene.environmentIntensity = outside ? 0.68 : 1.23;
+  const environment = reflectionMap(outside); scene.environment = environment; scene.environmentIntensity = outside ? 0.78 : 1.05;
   const shade = contactShade(), plane = new T.PlaneGeometry(1, 1), shadows = new T.Group();
   const patches = Array.from({ length: 3 }, () => { const m = new T.Mesh(plane, shade); m.rotation.x = -Math.PI / 2; return m; });
   shadows.add(...patches); scene.add(shadows);

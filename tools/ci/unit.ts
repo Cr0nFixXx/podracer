@@ -54,6 +54,7 @@ import { DAMAGE_RULES, damageModel, lostMessage, partLamps, partsFx, zoneFactor,
 import { buildTrack, frameAt, roadClimb, tunnelCeiling, baySameStretch, zgRockAt, DS, TUNNEL_SHOULDER, type Path, type Sample, type TrackData } from '../../src/game/trackBuilder';
 import { defaultOnline, defaultProfile, effectiveStats, loadProfile, sanitizeCustom, sanitizeGfx, saveProfile, CAMERA_NAMES, ENV_MAP_SIZE, GFX_REV, KIT_SLOTS, MAX_LAPS, PRESETS, type GfxSettings } from '../../src/game/settings';
 import { ALARM_FROM, BIOME_AUDIO, ENGINE_VOICES, SURFACE_AUDIO, biomeAudio, boostAlarmLevel, boostAlarmVoice, dopplerFactor, engineVoice, makeSaturationCurve, stereoPan, surfaceAudio } from '../../src/game/audio';
+import { WORLD_HDRI, createShowroomHdri, createWorldHdri, showroomHdriPixels, worldHdriPixels } from '../../src/game/worldHdri';
 import { PadRepeater, nextFocus, orbitStick, readPadNav, stepRange, type NavRect, type PadSnapshot } from '../../src/ui/padNav';
 import { FLIGHT_BAND, FLIGHT_LOOK, FLIGHT_SPEED, buildIntroFlight, type FlightPose } from '../../src/game/introFlight';
 import { TrackLayer, TRACK_FADE_IN, TRACK_SEG, trackLife } from '../../src/game/groundTracks';
@@ -5892,5 +5893,48 @@ test('moon dust: dust hangs in the air of the mines of Oovo IV – motes of 8–
   ok(recs.every(r => lumOf(r) > 1.5 * lumOf(DUST_C) && Math.max(r.r, r.g, r.b) < 0.9), `a mote has the brightness ${lumOf(recs[0]).toFixed(2)} (the dust on the ground: ${lumOf(DUST_C).toFixed(2)})`);
   const P0 = new Particles(1, 0, 0); eq(dustRecords(P0, () => { for (let i = 0; i < 20; i++) P0.mote(DUST_P, DUST_C, shade); }).length, 0, 'motes with shader detail 0:');
 });
+// ---- 2026-12-21: per-world linear HDRIs ----
+test('hdri: every world and both showroom stages produce distinct, bounded, seamless HalfFloat HDRIs', () => {
+  const w = 128, h = 64, sigs = new Set<string>();
+  const stats = (px: Float32Array) => {
+    let pk = 0, loR = 0, loG = 0, loB = 0, hiR = 0, hiG = 0, hiB = 0, seam = 0;
+    const half = h >> 1;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const i = (y * w + x) * 4, r = px[i], g = px[i + 1], b = px[i + 2];
+        ok(Number.isFinite(r) && Number.isFinite(g) && Number.isFinite(b) && r > 0 && g > 0 && b > 0 && r <= 18 && g <= 18 && b <= 18, `HDRI pixel out of range: ${r},${g},${b}`);
+        pk = Math.max(pk, r, g, b);
+        if (y < half) { loR += r; loG += g; loB += b; } else { hiR += r; hiG += g; hiB += b; }
+      }
+      const a = (y * w) * 4, c = (y * w + w - 1) * 4;
+      seam += Math.abs(px[a] - px[c]) + Math.abs(px[a + 1] - px[c + 1]) + Math.abs(px[a + 2] - px[c + 2]);
+    }
+    const n = w * half;
+    return { pk, lo: [loR / n, loG / n, loB / n], hi: [hiR / n, hiG / n, hiB / n], seam: seam / (h * 3) };
+  };
+  const byId: Record<string, ReturnType<typeof stats>> = {};
+  for (const [id, th] of Object.entries(THEMES)) {
+    ok(id in WORLD_HDRI, `missing WORLD_HDRI spec for ${id}`);
+    const s = stats(worldHdriPixels(th, w, h));
+    byId[id] = s;
+    ok(s.pk > 2.2, `${id}: expected true HDR peak > 2.2, got ${s.pk.toFixed(2)}`);
+    ok(s.seam < 0.15, `${id}: equirectangular wrap seam ${s.seam.toFixed(4)}`);
+    sigs.add(`${s.hi.map(v => v.toFixed(2)).join(',')}/${s.lo.map(v => v.toFixed(2)).join(',')}`);
+  }
+  eq(sigs.size, Object.keys(THEMES).length, 'every world has a unique HDRI signature');
+  ok(byId.lava.lo[0] > byId.lava.lo[2] * 3, 'lava HDRI has warm glowing magma ground bounce');
+  ok(byId.ice.hi[2] > byId.ice.hi[0], 'ice HDRI has cool sky');
+  ok(byId.oovo.hi[0] < byId.desert.hi[0] * 0.55 && byId.oovo.pk > 3.0, 'Oovo IV HDRI is dark with crisp HDR accent lobes');
+  ok(byId.aquilaris.lo[2] > byId.aquilaris.lo[0], 'Aquilaris HDRI reflects cool ocean bounce');
+  for (const outside of [false, true]) {
+    const s = stats(showroomHdriPixels(outside, w, h));
+    ok(s.pk > 3.5 && s.seam < 0.12, `showroom(${outside}) HDRI peak=${s.pk.toFixed(2)} seam=${s.seam.toFixed(4)}`);
+  }
+  const t1 = createWorldHdri(THEMES.oovo, 64, 32), t2 = createShowroomHdri(false, 64, 32);
+  eq(t1.type, THREE.HalfFloatType); eq(t1.mapping, THREE.EquirectangularReflectionMapping); eq(t1.colorSpace, THREE.LinearSRGBColorSpace);
+  eq(t2.type, THREE.HalfFloatType); eq(t1.flipY, false);
+  t1.dispose(); t2.dispose();
+});
+
 console.log(failed ? `\n${failed} unit check(s) FAILED, ${passed} passed.` : `All ${passed} unit checks passed.`);
 process.exit(failed ? 1 : 0);

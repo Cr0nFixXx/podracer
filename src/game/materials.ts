@@ -6,8 +6,13 @@ const TSL = TSLmod as any;
  *  compiled with `wet > 0` (dynamic rain → the road gets wet and dries again). Keep it at 1 on worlds without dynamic rain. */
 /** `tint` (2026-11-23, methane rain on Malastare): colour of the wetness – a multiplier on wet ground and puddles. White = water. */
 export const WEATHER: { wet: { value: number }; tint: { value: THREE.Color } } = { wet: TSL.uniform(1), tint: TSL.uniform(new THREE.Color(1, 1, 1)) };
+/** Global sun direction (world space, pointing towards sun) & strength (0..1) for POM directional self-shadowing. */
+export const SUN_LIGHT: { dir: { value: THREE.Vector3 }; strength: { value: number } } = {
+  dir: TSL.uniform(new THREE.Vector3(0.4, 0.7, 0.5).normalize()),
+  strength: TSL.uniform(1),
+};
 const {
-  Break, Fn, If, Loop, abs, attribute, cameraPosition, cameraViewMatrix, clamp, color, cross, dFdx, dFdy, dot, float, fwidth, inverseSqrt, length, materialColor, materialRoughness, max, mix, vec4,
+  Break, Fn, If, Loop, abs, attribute, cameraPosition, cameraViewMatrix, clamp, color, cross, dFdx, dFdy, dot, float, fwidth, inverseSqrt, length, materialColor, materialRoughness, max, mix, sqrt, vec4,
   normalLocal, normalView, normalViewGeometry, normalWorldGeometry, normalize, positionLocal, positionView, positionWorld, pow,
   oneMinus, smoothstep, texture, uniform, uv, vec2, vec3, vertexColor, min,
 } = TSL;
@@ -97,10 +102,15 @@ function safePerturbNormal(tsN: N, uvIn: N, dist: N) {
   return normalize(T.mul(tsN.x.mul(sc)).add(B.mul(tsN.y.mul(sc))).add(Nn.mul(max(tsN.z, float(0.25)))));
 }
 
-/** Fast 6–12 step adaptive POM with secant refinement & strict epsilon guard. */
+/**
+ * Adaptive Parallax Occlusion Mapping (POM) with cached-sample secant refinement AND soft
+ * directional self-shadowing along `SUN_LIGHT.dir`. Returns `vec4(uv.x, uv.y, shadow, depth)`.
+ * All texture fetches inside `If`/`Loop` use explicit `.grad(duv1, duv2)` (100% WGSL-uniformity-safe).
+ */
 function pomUV(mapWithH: THREE.Texture, uvIn: N, scale: number, maxLayers: number, field?: ReturnType<typeof patches>) {
-  const baseL = Math.max(4, Math.min(6, Math.round(maxLayers * 0.45)));
+  const baseL = Math.max(5, Math.min(field ? 7 : 9, Math.round(maxLayers * 0.5)));
   const peakL = baseL * 2;
+  const shSteps = field ? (maxLayers >= 14 ? 3 : 2) : (maxLayers >= 14 ? 4 : 3);
   return Fn(() => {
     const p = positionView; const d = length(p);
     const duv1 = dFdx(uvIn), duv2 = dFdy(uvIn);
@@ -112,41 +122,70 @@ function pomUV(mapWithH: THREE.Texture, uvIn: N, scale: number, maxLayers: numbe
     const B = dp2p.mul(su1.y).add(dp1p.mul(su2.y));
     const det = max(dot(T, T), dot(B, B));
     const quadJump = dot(dp1, dp1).add(dot(dp2, dp2));
-    const fade = ssInv(field ? 76.0 : 56.0, field ? 17.0 : 12.0, d).mul(smoothstep(1e-7, 2e-6, det)).mul(ssInv(180000.0, 45000.0, quadJump));
+    const fade = ssInv(field ? 96.0 : 84.0, field ? 22.0 : 18.0, d).mul(smoothstep(1e-7, 2e-6, det)).mul(ssInv(180000.0, 45000.0, quadJump));
     const out = vec2(uvIn).toVar();
+    const sh = float(1.0).toVar();
+    const hitD = float(0.0).toVar();
     If(fade.greaterThan(0.01), () => {
       const invmax = inverseSqrt(max(det, float(1e-7)));
+      const Tn = T.mul(invmax), Bn = B.mul(invmax);
       const V = normalize(p.negate());
-      const Vt = vec3(dot(V, T.mul(invmax)), dot(V, B.mul(invmax)), dot(V, Nn));
-      const layers = mix(float(peakL), float(baseL), clamp(abs(Vt.z), 0.0, 1.0));
-      const layerDepth = float(1).div(layers);
-      const P = clamp(Vt.xy.div(max(Vt.z, 0.35)), vec2(-1.4), vec2(1.4)).mul(scale).mul(fade);
-      const dUv = P.div(layers);
-      const cur = vec2(uvIn).toVar();
-      const depth = (p: N) => oneMinus(field ? field.height(mapWithH, p.sub(uvIn), duv1, duv2) : texture(mapWithH, p).grad(duv1, duv2).a);
-      // Three taps per height on organic surfaces. A predictor/corrector is
-      // sufficient below Ultra; reserve the full occlusion march for Ultra.
-      if (field && maxLayers < 12) {
-        const near = depth(uvIn).toVar();
-        const refined = depth(uvIn.sub(P.mul(near)));
-        out.assign(uvIn.sub(P.mul(mix(near, refined, 0.68))));
-        return;
+      const Vt = vec3(dot(V, Tn), dot(V, Bn), dot(V, Nn));
+      const P = clamp(Vt.xy.div(max(Vt.z, 0.27)), vec2(-1.85), vec2(1.85)).mul(scale).mul(fade);
+      const depth = (q: N) => oneMinus(field ? field.height(mapWithH, q.sub(uvIn), duv1, duv2) : texture(mapWithH, q).grad(duv1, duv2).a);
+      // 3-step predictor-corrector on stochastic organic surfaces below Ultra; full adaptive march on Ultra & UV surfaces.
+      if (field && maxLayers < 14) {
+        const d0 = depth(uvIn).toVar();
+        const d1 = depth(uvIn.sub(P.mul(d0)));
+        const dm = mix(d0, d1, 0.62);
+        const d2 = depth(uvIn.sub(P.mul(dm)));
+        const df = mix(dm, d2, 0.58);
+        out.assign(uvIn.sub(P.mul(df)));
+        hitD.assign(df.mul(fade));
+      } else {
+        const layers = mix(float(peakL), float(baseL), clamp(abs(Vt.z), 0.0, 1.0));
+        const layerDepth = float(1).div(layers);
+        const dUv = P.div(layers);
+        const cur = vec2(uvIn).toVar();
+        const curDepth = float(0).toVar();
+        const h = depth(cur).toVar();
+        const prevH = float(h).toVar(); // cached to avoid a redundant post-loop texture fetch!
+        Loop({ start: 0, end: peakL }, ({ i }: { i: N }) => {
+          If(curDepth.greaterThanEqual(h).or(float(i).greaterThanEqual(layers)), () => { Break(); });
+          prevH.assign(h);
+          cur.subAssign(dUv);
+          h.assign(depth(cur));
+          curDepth.addAssign(layerDepth);
+        });
+        const prev = cur.add(dUv);
+        const after = h.sub(curDepth);
+        const before = prevH.sub(curDepth).add(layerDepth);
+        const w = clamp(after.div(after.sub(before).sub(1e-5)), 0.0, 1.0);
+        const refinedUv = mix(cur, prev, w);
+        const refinedD = mix(h, prevH, w);
+        out.assign(refinedUv);
+        hitD.assign(refinedD.mul(fade));
       }
-      const curDepth = float(0).toVar();
-      const h = depth(cur).toVar();
-      Loop({ start: 0, end: peakL }, ({ i }: { i: N }) => {
-        If(curDepth.greaterThanEqual(h).or(float(i).greaterThanEqual(layers)), () => { Break(); });
-        cur.subAssign(dUv);
-        h.assign(depth(cur));
-        curDepth.addAssign(layerDepth);
+      // Soft-penumbra directional POM self-shadowing (makes cracks, cobbles, grates & ledges pop in 3D!)
+      const Lv = normalize(cameraViewMatrix.mul(vec4(SUN_LIGHT.dir, 0.0)).xyz);
+      const Lt = vec3(dot(Lv, Tn), dot(Lv, Bn), dot(Lv, Nn));
+      const shFade = ssInv(64.0, 16.0, d).mul(fade).mul(SUN_LIGHT.strength).mul(smoothstep(0.04, 0.24, Lt.z));
+      If(shFade.greaterThan(0.025).and(hitD.greaterThan(0.08)), () => {
+        const startD = clamp(hitD.div(max(fade, 0.05)), 0.0, 1.0);
+        const Lvec = clamp(Lt.xy.div(max(Lt.z, 0.24)), vec2(-2.2), vec2(2.2)).mul(scale * 1.15);
+        const occ = float(0.0).toVar();
+        for (let k = 1; k <= shSteps; k++) {
+          const frac = k / (shSteps + 0.5);
+          const rayD = startD.mul(1 - frac);
+          const sUv = out.add(Lvec.mul(startD.mul(frac)));
+          const sD = depth(sUv);
+          const pen = clamp(rayD.sub(sD).sub(0.025).mul(3.4 * (1 - frac * 0.45)), 0.0, 1.0);
+          occ.assign(max(occ, pen));
+        }
+        sh.assign(mix(float(1.0), clamp(float(1.0).sub(occ.mul(0.58)), 0.42, 1.0), shFade));
       });
-      const prev = cur.add(dUv);
-      const after = h.sub(curDepth);
-      const before = depth(prev).sub(curDepth).add(layerDepth);
-      const w = clamp(after.div(after.sub(before).add(1e-5)), 0.0, 1.0);
-      out.assign(mix(cur, prev, w));
     });
-    return out;
+    return vec4(out.x, out.y, sh, hitD);
   })();
 }
 
@@ -155,7 +194,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   const mat = new THREE.MeshStandardNodeMaterial();
   mat.roughness = o.roughness ?? 1; mat.metalness = o.metalness ?? 0;
   mat.color = new THREE.Color(o.color ?? '#ffffff');
-  mat.envMapIntensity = Math.min(1.15, o.envMapIntensity ?? 0.85);
+  mat.envMapIntensity = Math.min(1.35, o.envMapIntensity ?? 0.82);
   const bump = o.bump ?? true;
   const scroll = uniform(new THREE.Vector2(0, 0));
   mat.userData.scroll = scroll;
@@ -172,7 +211,10 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   const warpedBase = scatter ? baseUV.add(mWarp.rg.sub(0.5).mul(rock ? 0.176 : 0.125)) : baseUV;
   const field = scatter ? patches(warpedBase, rock ? 0.142 : ice ? 0.81 : 0.46) : undefined;
   const plx = o.parallax ?? 0;
-  const pUV = plx > 0 ? pomUV(set.map, warpedBase, plx, o.layers ?? 10, field) : warpedBase;
+  const pom = plx > 0 ? pomUV(set.map, warpedBase, plx, o.layers ?? 10, field) : null;
+  const pUV = pom ? pom.xy : warpedBase;
+  const pomShadow: N = pom ? pom.z : float(1.0);
+  const pomDepth: N = pom ? pom.w : float(0.0);
   const dist = length(positionView);
   const sampleSet = field?.sample(set, plx ? pUV.sub(warpedBase) : undefined);
   const baseSample = sampleSet?.albedo ?? texture(set.map, pUV);
@@ -217,10 +259,15 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   col = mix(col, col.mul(vec3(0.88, 0.86, 0.82)), scuffed.mul(0.23));
   const strata = o.formation ? deposits(macro, rock ? positionWorld.xz.add(positionWorld.y.mul(vec2(0.21, 0.713))) : wpos,
     o.detailKind ?? 'grit', sampleH, float(ice ? 0.245 : rock ? 0.559 : natural ? 1 : 0.493)) : null;
-  if (strata) {
-    const cavity = smoothstep(0.12, 0.67, sampleH).mul(0.194).add(0.828);
-    col = col.mul(strata.tone).mul(cavity);
-  }
+  // Height-driven micro-cavity occlusion (feeds both subtle chroma-preserving direct tint & `mat.aoNode` for IBL/specular occlusion)
+  const cavH = smoothstep(0.06, 0.72, sampleH);
+  const cavStrength = ice ? 0.16 : rock ? 0.44 : natural ? 0.34 : 0.38;
+  const cavShade = mix(float(1 - cavStrength), float(1.06), cavH);
+  if (strata) col = col.mul(strata.tone);
+  // Multi-bounce tint keeps sandstone/rust/basalt crevices rich instead of flat muddy grey
+  const bounceTint = mix(vec3(0.86, 0.84, 0.88), vec3(1.0), cavH);
+  col = col.mul(cavShade).mul(bounceTint);
+  if (pom) col = col.mul(mix(pomShadow, float(1.0), puddle.mul(0.85)));
   // Veins of dark alluvium run through lighter granular ridges. Warp in world
   // metres, not along tile boundaries; filter away subpixel fragments.
   let gravel: N = null, exposure: N = null;
@@ -229,36 +276,46 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
     const soil = texture(macro, wpos.mul(vec2(0.032,0.071)).add(drift.mul(0.47)));
     const gritUV = wpos.mul(1/9.43).add(drift.mul(0.49)).add(soil.rg.mul(0.059));
     const grain = aggregateTexture(), dx = dFdx(gritUV), dy = dFdy(gritUV);
-    const resolvable = ssInv(0.062,0.009,length(fwidth(gritUV)));
-    // Trace raised aggregate on its own height channel, not the kerb atlas.
-    // Keep the unshifted gradients so steep views do not shimmer.
-    const bed = texture(grain, gritUV).grad(dx,dy);
-    if (plx > 0) {
-      const ray = normalize(cameraPosition.sub(positionWorld));
-      const step = ray.xz.div(max(0.38,abs(ray.y))).mul(resolvable).mul(0.009);
-      const first = texture(grain,gritUV.add(step.mul(bed.a))).grad(dx,dy);
-      // Refine the first intersection where a flake stands above the sand.
-      gravel = (o.layers ?? 0) >= 12 ? texture(grain,gritUV.add(step.mul(mix(bed.a,first.a,0.54)))).grad(dx,dy) : first;
-    } else gravel = bed;
-    const deposits = smoothstep(0.369,0.637,soil.g.mul(0.72).add(soil.b.mul(0.28)));
-    const ridges = soil.r.sub(0.48).mul(0.9).add(deposits.mul(0.26)).sub(0.112);
+    const resolvable = ssInv(0.072,0.009,length(fwidth(gritUV)));
+    const dep = smoothstep(0.32,0.62,soil.g.mul(0.72).add(soil.b.mul(0.28)));
+    const ridges = soil.r.sub(0.48).mul(0.95).add(dep.mul(0.28)).sub(0.112);
     const lane = o.worldUV ? float(1) : smoothstep(0.03,0.125,min(uv().x,oneMinus(uv().x)));
     const dry = lane.mul(oneMinus(puddle)).mul(o.aggregate).mul(press ? oneMinus(press) : 1);
-    exposure = dry.mul(resolvable).mul(deposits.mul(0.59).add(0.41));
-    const mineral = gravel.b.mul(1.91).sub(0.96).mul(gravel.a).mul(exposure);
-    const contact = texture(grain,gritUV.sub(vec2(0.007,0.004))).grad(dx,dy).a;
-    const cavity = texture(grain,gritUV.add(vec2(0.003,-0.006))).grad(dx,dy).a;
-    const shade = max(0, max(contact,cavity.mul(0.81)).sub(gravel.a)).mul(exposure).mul(0.77);
-    col = col.mul(clamp(float(1).add(ridges.mul(dry)).add(mineral).sub(shade),0.18,1.99));
+    exposure = dry.mul(resolvable).mul(dep.mul(0.58).add(0.42));
+    // Lossless early-out inside `Fn`: skip all 4–5 aggregate `.grad()` fetches on distant, puddle or kerb pixels.
+    // Pack `mineral - shade` into `.b` so one single `Fn` vec4 carries slope (rg), albedo delta (b) and height (a).
+    const sunDirN = SUN_LIGHT.dir as unknown as N;
+    gravel = Fn(() => {
+      const gOut = vec4(128 / 255, 128 / 255, 0.0, 0.0).toVar();
+      If(exposure.greaterThan(0.002), () => {
+        const bed = texture(grain, gritUV).grad(dx, dy);
+        const curG = vec4(bed).toVar();
+        if (plx > 0) {
+          const ray = normalize(cameraPosition.sub(positionWorld));
+          const st = ray.xz.div(max(0.32, abs(ray.y))).mul(resolvable).mul(0.0155);
+          const first = texture(grain, gritUV.add(st.mul(bed.a))).grad(dx, dy);
+          curG.assign((o.layers ?? 0) >= 12 ? texture(grain, gritUV.add(st.mul(mix(bed.a, first.a, 0.56)))).grad(dx, dy) : first);
+        }
+        // Sun-aligned contact shadow + opposite ambient crevice around raised embedded stones
+        const sunOff = clamp(sunDirN.xz, vec2(-1), vec2(1)).mul(0.0095);
+        const contact = texture(grain, gritUV.add(sunOff)).grad(dx, dy).a;
+        const cavity = texture(grain, gritUV.add(vec2(0.004, -0.007))).grad(dx, dy).a;
+        const shade = max(0, max(contact, cavity.mul(0.84)).sub(curG.a)).mul(exposure).mul(1.02);
+        const mineral = curG.b.mul(2.05).sub(1.02).mul(curG.a).mul(exposure);
+        gOut.assign(vec4(curG.r, curG.g, mineral.sub(shade), curG.a));
+      });
+      return gOut;
+    })();
+    col = col.mul(clamp(float(1).add(ridges.mul(dry)).add(gravel.b), 0.16, 1.99));
   }
   const microAmt = bump ? (o.micro ?? 0) : 0;
   const ms = o.microScale ?? [8, 8];
   const localUV = strata ? warpedBase.add(strata.drift.mul(0.073)) : warpedBase;
   // Never multiply the lane atlas (kerbs, panel gaps, drain slots) into the fine relief.
   const microUV = localUV.mul(vec2(ms[0], ms[1])).add(mWarp.gb.mul(0.57));
-  const microF = float(microAmt).mul(ssInv(50.0, 5.0, dist)).mul(ssInv(0.097, 0.016, length(fwidth(microUV))));
-  const microT = microAmt > 0 ? texture(detailNormalTexture(o.detailKind ?? 'grit'), microUV).bias(0.54) : null;
-  if (microT) col = col.mul(mix(float(1), microT.a.mul(0.66).add(0.67), microF));
+  const microF = float(microAmt).mul(ssInv(64.0, 6.0, dist)).mul(ssInv(0.11, 0.016, length(fwidth(microUV))));
+  const microT = microAmt > 0 ? texture(detailNormalTexture(o.detailKind ?? 'grit'), microUV).bias(0.38) : null;
+  if (microT) col = col.mul(mix(float(1), microT.a.mul(0.76).add(0.62), microF));
   if (o.vertexColors) col = col.mul(vertexColor());
 
   let triBlend = float(0), ledgeM: N = float(0);
@@ -276,7 +333,11 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
     ledgeM = smoothstep(0.46, 0.78, nw.y.add(sampleH.sub(0.5).mul(0.28)).add(macroV.sub(0.5).mul(0.2))).mul(o.ledge.amount);
     col = mix(col, color(o.ledge.color).mul(mix(float(0.82), float(1.12), macroV)), ledgeM);
   }
-  if (wetAmt > 0) col = col.mul(oneMinus(wetU.mul(0.36 * wetAmt))).mul(mix(float(1), float(0.74), puddle));
+  if (wetAmt > 0) {
+    // Damp darkened capillary rim right around each puddle for realistic wet-surface absorption
+    const dampRim = smoothstep(0.0, 0.28, puddle);
+    col = col.mul(oneMinus(wetU.mul(0.38 * wetAmt))).mul(mix(float(1), float(0.68), dampRim));
+  }
   if (wetAmt > 0) col = col.mul(mix(vec3(1.0, 1.0, 1.0), WEATHER.tint as unknown as N, clamp(wetU.mul(0.85 * wetAmt).add(puddle.mul(0.5)), 0.0, 1.0))); // (white while the rain is water)
   if (snowAmt > 0) col = mix(col, vec3(0.9, 0.94, 1.0), snowM);
   // ---- dynamic ground (2026-12-05): veils of sand in the wind; a trough is darker than the ground beside it, a rim lighter ----
@@ -303,10 +364,10 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
       const spun = vec2(plane.x.mul(0.8).sub(plane.y.mul(0.6)),plane.x.mul(0.6).add(plane.y.mul(0.8)));
       const d = texture(detailMap, spun.add(mWarp.rg.mul(0.617))).bias(0.38).xy.mul(2).sub(1);
       const dT = vec2(d.x.mul(0.8).add(d.y.mul(0.6)), d.y.mul(0.8).sub(d.x.mul(0.6)));
-      nxy = nxy.add(dT.mul(detStr).mul(ssInv(64.0, 6.0, dist)));
+      nxy = nxy.add(dT.mul(detStr).mul(ssInv(86.0, 8.0, dist)));
     }
-    if (microT) nxy = nxy.add(microT.xy.mul(2).sub(1).mul(microF).mul(0.85));
-    let n = vec3(nxy, max(nT.z, float(0.35)));
+    if (microT) nxy = nxy.add(microT.xy.mul(2).sub(1).mul(microF).mul(1.08));
+    let n = vec3(nxy, max(nT.z, float(0.24)));
     if (o.triplanar) {
       const wx = nw.x.mul(nw.x), wz = nw.z.mul(nw.z), inv = float(1).div(wx.add(wz).add(1e-4));
       const tn = texture(o.triplanar.set.normalMap, pw.zy.mul(o.triplanar.scale)).mul(wx.mul(inv))
@@ -328,25 +389,45 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
     const roadNormal = safePerturbNormal(normalize(n), baseUV, dist);
     mat.normalNode = roadNormal;
     if (gravel) {
-      const slope = gravel.rg.sub(128/255).mul(exposure).mul(1.89);
+      const slope = gravel.rg.sub(128/255).mul(exposure).mul(2.45);
       mat.normalNode = normalize(roadNormal.add(cameraViewMatrix.mul(vec4(slope.x,0,slope.y,0)).xyz));
     }
   }
   // the furrows: a height field over the ground – its slope in world space (x, z) tilts the normal away from the rise
   if (relief) mat.normalNode = normalize((bump ? mat.normalNode : normalView).sub(cameraViewMatrix.mul(vec4(relief.grad.x, 0.0, relief.grad.y, 0.0)).xyz));
 
-  // ---- roughness with distance specular anti-aliasing (kills wet/ice/metal horizon strobing) ----
-  let rough: N = sampleN.a.mul(materialRoughness).mul(mix(float(0.84), float(1.16), broad));
-  if (natural && !ice) rough = max(rough, float(rock ? 0.674 : 0.614).add(strata!.bed.mul(0.17)));
-  if (gravel) rough = mix(rough,float(0.84),exposure.mul(gravel.a));
+  // ---- ambient & specular occlusion (stops recessed crevices from reflecting bright sky like plastic) ----
+  let ao: N = mix(float(ice ? 0.72 : rock ? 0.36 : natural ? 0.46 : 0.38), float(1.0), cavH);
+  if (microT) ao = ao.mul(mix(float(1.0), microT.a.mul(0.38).add(0.62), microF));
+  if (pom) ao = ao.mul(mix(float(1.0), float(0.78), pomDepth)).mul(mix(float(1.0), pomShadow, 0.35));
+  if (wetAmt > 0) ao = mix(ao, float(1.0), puddle.mul(0.7)); // flat standing water reflects the sky cleanly
+  mat.aoNode = clamp(ao, 0.25, 1.0);
+
+  // ---- roughness with normal-variance (Toksvig) & distance specular anti-aliasing ----
+  // Dusty hollows sit rougher than wind-scoured/worn raised ridges (natural PBR breakup, zero plastic sheen).
+  let rough: N = sampleN.a.mul(materialRoughness).mul(mix(float(0.8), float(1.2), broad));
+  if (natural && !ice) {
+    const ridgeWear = oneMinus(cavH).mul(0.16);
+    rough = max(rough, float(rock ? 0.72 : 0.68).add(strata!.bed.mul(0.16)).add(ridgeWear));
+  } else if (!ice && (o.metalness ?? 0) > 0.15) {
+    // Built metallic decks (Oovo IV, Aquilaris, Malastare): worn brighter raised plates, rougher grimy seams
+    rough = clamp(rough.add(oneMinus(cavH).mul(0.22)).sub(scuffed.mul(0.08)), 0.18, 0.92);
+    mat.metalnessNode = clamp(float(o.metalness!).mul(mix(float(0.45), float(1.18), cavH)).mul(oneMinus(puddle)), 0.0, 0.92);
+  }
+  if (gravel) rough = mix(rough, float(0.86), exposure.mul(gravel.a));
   if (ice) rough = mix(float(0.075), float(0.365), oneMinus(smoothstep(0.568, 0.918, sampleH)));
-  if (relief) rough = mix(rough, float(0.54), press).add(relief.crest.mul(0.13));
-  if (o.ledge && o.ledge.amount > 0) rough = mix(rough, float(o.ledge.rough ?? 0.8), ledgeM);
-  if (wetAmt > 0) rough = mix(rough.mul(oneMinus(wetU.mul(0.5 * wetAmt))), float(0.055), puddle); // glossier wet road + crisp mirror puddles
-  if (snowAmt > 0) rough = mix(rough, float(0.65), snowM);
-  rough = mix(rough, max(rough, float(0.36)), smoothstep(48.0, 220.0, dist));
+  if (relief) rough = mix(rough, float(0.58), press).add(relief.crest.mul(0.14));
+  if (o.ledge && o.ledge.amount > 0) rough = mix(rough, float(o.ledge.rough ?? 0.84), ledgeM);
+  if (wetAmt > 0) rough = mix(rough.mul(oneMinus(wetU.mul(0.54 * wetAmt))), float(0.052), puddle); // glossier wet road + crisp mirror puddles
+  if (snowAmt > 0) rough = mix(rough, float(0.72), snowM);
+  if (bump && mat.normalNode) {
+    const dnx = dFdx(mat.normalNode), dny = dFdy(mat.normalNode);
+    const nVar = clamp(dot(dnx, dnx).add(dot(dny, dny)).mul(ice ? 0.04 : 0.24), 0.0, 0.22).mul(oneMinus(puddle.mul(0.9)));
+    rough = sqrt(clamp(rough.mul(rough).add(nVar), 0.004, 1.0));
+  }
+  rough = mix(rough, max(rough, float(0.38)), smoothstep(48.0, 220.0, dist));
   if (glintM) rough = mix(rough, float(GLINT_ROUGH), glintM);
-  if (microT && !ice) rough = rough.add(microT.a.sub(0.5).mul(microF).mul(0.09).mul(oneMinus(puddle)));
+  if (microT && !ice) rough = rough.add(microT.a.sub(0.5).mul(microF).mul(0.12).mul(oneMinus(puddle)));
   mat.roughnessNode = clamp(rough, 0.067, 1.0);
 
   // ---- emissive ----
@@ -409,36 +490,55 @@ export function caveMaterial(set: TexSet, o: CaveOpts) {
   const pw = positionWorld, k = 1 / o.tile, dist = length(positionView), macro = macroTexture();
   const bw = pow(abs(normalWorldGeometry), vec3(4.0)), w = bw.div(bw.x.add(bw.y).add(bw.z).add(1e-5));
   const bend = texture(macro, pw.xz.add(pw.y.mul(vec2(0.681, -0.37))).mul(1 / 77)).rg.sub(0.5);
-  const ux = pw.zy.mul(k).add(bend.mul(0.37)), uy = pw.xz.mul(k).sub(bend.mul(0.47)), uz = pw.xy.mul(k).add(bend.yx.mul(0.57));
-  const tri = (t: THREE.Texture): N => texture(t, ux).mul(w.x).add(texture(t, uy).mul(w.y)).add(texture(t, uz).mul(w.z));
+  const ux0 = pw.zy.mul(k).add(bend.mul(0.37)), uy0 = pw.xz.mul(k).sub(bend.mul(0.47)), uz0 = pw.xy.mul(k).add(bend.yx.mul(0.57));
+  // Cheap 1-step triplanar parallax offset within 58 m (uses existing height in map.a, zero extra bindings)
+  const dux1 = dFdx(ux0), dux2 = dFdy(ux0), duy1 = dFdx(uy0), duy2 = dFdy(uy0), duz1 = dFdx(uz0), duz2 = dFdy(uz0);
+  const pFade = ssInv(58.0, 10.0, dist);
+  const Vw = normalize(cameraPosition.sub(pw));
+  const triShift = (uv0: N, d1: N, d2: N, v2: N, vn: N, wt: N) => Fn(() => {
+    const out = vec2(uv0).toVar();
+    If(pFade.greaterThan(0.02).and(wt.greaterThan(0.08)), () => {
+      const hh = oneMinus(texture(set.map, uv0).grad(d1, d2).a).sub(0.5);
+      out.subAssign(clamp(v2.div(max(abs(vn), 0.35)), vec2(-1.4), vec2(1.4)).mul(hh.mul(pFade.mul(0.036))));
+    });
+    return out;
+  })();
+  const ux = triShift(ux0, dux1, dux2, Vw.zy, Vw.x, w.x);
+  const uy = triShift(uy0, duy1, duy2, Vw.xz, Vw.y, w.y);
+  const uz = triShift(uz0, duz1, duz2, Vw.xy, Vw.z, w.z);
+  const tri = (t: THREE.Texture): N => texture(t, ux).grad(dux1, dux2).mul(w.x)
+    .add(texture(t, uy).grad(duy1, duy2).mul(w.y)).add(texture(t, uz).grad(duz1, duz2).mul(w.z));
 
-  const macroAmt = o.macro ?? 0.3;
-  const macroV = texture(macro, uy.mul(0.0931).add(pw.y.mul(0.004))).r.mul(0.6).add(texture(macro, uz.mul(0.0217).add(0.37)).g.mul(0.4));
-  let col: N = tri(set.map).rgb.mul(mix(float(1 - macroAmt), float(1 + macroAmt * 0.8), macroV));
+  const macroAmt = o.macro ?? 0.34;
+  const macroV = texture(macro, uy0.mul(0.0931).add(pw.y.mul(0.004))).r.mul(0.6).add(texture(macro, uz0.mul(0.0217).add(0.37)).g.mul(0.4));
+  const baseTri = tri(set.map);
+  const cav = smoothstep(0.08, 0.72, baseTri.a);
+  let col: N = baseTri.rgb.mul(mix(float(1 - macroAmt), float(1 + macroAmt * 0.8), macroV)).mul(mix(float(0.54), float(1.08), cav));
   if (o.strata) col = col.mul(strataTint(o.strata));
-  // Cool seepage in recesses and a warmer crust across projecting ledges.
-  const seep = smoothstep(0.48, 0.746, texture(macro, pw.xz.mul(0.042).add(pw.y.mul(0.008))).r.add(bend.x.mul(0.21)));
-  mat.colorNode = col.mul(mix(vec3(1.024, 0.992, 0.969), vec3(0.639, 0.721, 0.784), seep));
+  // Cool damp mineral seepage in recesses and a warmer dry crust across projecting ledges.
+  const seep = smoothstep(0.46, 0.74, texture(macro, pw.xz.mul(0.042).add(pw.y.mul(0.008))).r.add(bend.x.mul(0.21)).add(oneMinus(cav).mul(0.18)));
+  mat.colorNode = col.mul(mix(vec3(1.04, 0.99, 0.95), vec3(0.56, 0.65, 0.73), seep));
+  mat.aoNode = clamp(mix(float(0.32), float(1.0), cav), 0.28, 1.0);
 
   // Relief: per projection the slope along (u, v) of the normal map, plus a finer copy of it close to the camera; z carries the roughness.
-  const ns = o.normalScale ?? 1, detStr = o.detail ?? 0.5, dFade = ssInv(64.0, 6.0, dist).mul(detStr);
-  const slope = (uvp: N): N => {
-    const a = texture(set.normalMap, uvp); let xy: N = a.xy.mul(2).sub(1).mul(ns);
-    if (detStr > 0.01) xy = xy.add(texture(set.normalMap, uvp.mul(o.detailScale ?? 5.3).add(0.13)).xy.mul(2).sub(1).mul(dFade));
+  const ns = o.normalScale ?? 1.4, detStr = o.detail ?? 0.62, dFade = ssInv(84.0, 8.0, dist).mul(detStr);
+  const slope = (uvp: N, d1: N, d2: N): N => {
+    const a = texture(set.normalMap, uvp).grad(d1, d2); let xy: N = a.xy.mul(2).sub(1).mul(ns);
+    if (detStr > 0.01) xy = xy.add(texture(set.normalMap, uvp.mul(o.detailScale ?? 5.3).add(0.13)).grad(d1.mul(o.detailScale ?? 5.3), d2.mul(o.detailScale ?? 5.3)).xy.mul(2).sub(1).mul(dFade));
     return vec3(xy, a.a);
   };
-  const sX = slope(ux), sY = slope(uy), sZ = slope(uz);
+  const sX = slope(ux, dux1, dux2), sY = slope(uy, duy1, duy2), sZ = slope(uz, duz1, duz2);
   // u, v of each projection are world axes (x-projection: u = z, v = y …) – the slopes add up to one world-space tilt of the normal
-  const tilt = vec3(0, sX.y, sX.x).mul(w.x).add(vec3(sY.x, 0, sY.y).mul(w.y)).add(vec3(sZ.x, sZ.y, 0).mul(w.z)).mul(ssInv(440.0, 110.0, dist));
+  const tilt = vec3(0, sX.y, sX.x).mul(w.x).add(vec3(sY.x, 0, sY.y).mul(w.y)).add(vec3(sZ.x, sZ.y, 0).mul(w.z)).mul(ssInv(480.0, 110.0, dist));
   mat.normalNode = normalize(normalize(normalView).add(cameraViewMatrix.mul(vec4(tilt, 0.0)).xyz));
   const rough = sX.z.mul(w.x).add(sY.z.mul(w.y)).add(sZ.z.mul(w.z)).mul(materialRoughness);
-  mat.roughnessNode = clamp(rough.sub(seep.mul(0.148)), 0.52, 1.0);
+  mat.roughnessNode = clamp(max(rough, float(0.72)).sub(seep.mul(0.36)), 0.34, 1.0);
 
   let em: N | null = set.emissiveMap ? tri(set.emissiveMap).rgb.mul(color(o.emissive ?? '#ffffff')).mul(o.emissiveIntensity ?? 1.6) : null;
   if (o.light) {
     const amount = o.light.level === undefined ? attribute('aLit', 'float') : float(o.light.level);
-    // (tilt.y > 0: the relief faces upwards, towards the lamps)
-    const lit = col.mul(vec3(o.light.color.r, o.light.color.g, o.light.color.b)).mul(amount).mul(clamp(tilt.y.mul(0.7).add(1), 0.35, 1.6));
+    // (tilt.y > 0: the relief faces upwards, towards the lamps; crevices stay crisply shaded)
+    const lit = col.mul(vec3(o.light.color.r, o.light.color.g, o.light.color.b)).mul(amount).mul(clamp(tilt.y.mul(0.88).add(0.96), 0.24, 1.72));
     em = em ? em.add(lit) : lit;
   }
   if (em) mat.emissiveNode = em;

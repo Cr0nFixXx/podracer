@@ -60,7 +60,7 @@ export interface World {
   /** how far away scenery still throws shadows, metres (the reach of the sun shadows: sunShadow.ts) */ setShadowReach: (m: number) => void;
   group: THREE.Group;
   heightAt: (x: number, z: number) => number;
-  update: (t: number, cam?: THREE.Vector3, pods?: PodPos[]) => void;
+  update: (t: number, cam?: THREE.Vector3, pods?: PodPos[], skipView?: boolean) => void;
   /** the parts that follow the camera (planet, ground cover, decor LOD, shadow casters) – splitscreen: once per view before it is drawn */
   view: (cam: THREE.Vector3) => void;
   flashField: (x: number, y: number, z: number, strength?: number) => void;
@@ -148,20 +148,23 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
 
   const waterY = T === 'lava' ? Math.min(avgY - 14, td.bounds.minY - 8) : (T === 'jungle' || theme.id === 'ice') ? Math.min(avgY - 12, td.bounds.minY - 12) : T === 'ocean' ? (td.seaY ?? avgY - 26) : -1e9;
 
-  const plx = gfx.parallax && (gfx.shaderDetail ?? 1) > 0 ? 1 : 0; const layers = (gfx.shaderDetail ?? 1) >= 2 ? 14 : 8;
+  const plx = gfx.parallax && (gfx.shaderDetail ?? 1) > 0 ? 1 : 0; const layers = (gfx.shaderDetail ?? 1) >= 2 ? 18 : 10;
   const bump = gfx.bumpMapping ?? true; const disp = (gfx.tessellation ?? 0) > 0 ? ((gfx.tessellation ?? 0) >= 2 ? 0.4 : 0.22) : 0;
   const roadDispOff = Math.min(0.08, disp * 0.22); // exact max offset of edge-locked road micro-relief
   const hwAvg = td.main.samples.reduce((acc, q) => acc + q.hw, 0) / td.N;
-  const wallLedge = TL.ledgeColor && TL.ledgeAmt ? { color: TL.ledgeColor, amount: TL.ledgeAmt, rough: theme.id === 'ice' ? 0.66 : 0.86 } : undefined;
+  const wallLedge = TL.ledgeColor && TL.ledgeAmt ? { color: TL.ledgeColor, amount: TL.ledgeAmt, rough: theme.id === 'ice' ? 0.68 : 0.88 } : undefined;
+  const metalRoad = theme.road === 'oovoRoad' ? 0.46 : theme.road === 'cityRoad' ? 0.32 : 0;
   const roadOpts: SurfaceOpts = {
     formation: theme.road === 'ice' ? 'ice' : theme.road === 'mud' ? 'sediment' : 'deck', detailKind: T === 'prison' ? 'grit' : detailKindForTheme(theme.id),
-    aggregate: theme.road === 'mud' ? 0.91 : theme.road === 'road' || theme.road === 'lavaRoad' ? 0.68 : 0,
-    cloud: theme.clouds * 0.4, parallax: plx * (theme.road === 'mud' || theme.road === 'road' ? 0.046 : 0.026), layers,
+    aggregate: theme.road === 'mud' ? 1.0 : theme.road === 'road' || theme.road === 'lavaRoad' ? 0.86 : theme.road === 'oovoRoad' ? 0.28 : 0,
+    cloud: theme.clouds * 0.4, parallax: plx * (theme.road === 'mud' || theme.road === 'road' || theme.road === 'lavaRoad' ? 0.068 : theme.road === 'ice' ? 0.028 : 0.048), layers,
+    normalScale: theme.road === 'ice' ? 1.15 : theme.road === 'oovoRoad' || theme.road === 'cityRoad' ? 1.48 : 1.55,
+    metalness: metalRoad,
     wet: theme.ambient === 'rain' ? 0.85 : theme.road === 'mud' ? 0.14 : 0,
-    puddles: theme.ambient === 'rain' ? 0.38 : 0.24, rain: theme.ambient === 'rain',
-    snow: theme.id === 'ice' ? 1 : theme.ambient === 'snow' ? 0.7 : 0, macro: 0.14, detail: 0.42, bump, displace: disp,
-    micro: 0.92, microScale: [(2 * hwAvg) / 1.7, Math.max(24, hwAvg * 1.4) / 1.7],
-    envMapIntensity: theme.road === 'ice' ? 1.6 : 0.65, emissive: theme.barrierColor, emissiveIntensity: 1.2,
+    puddles: theme.ambient === 'rain' ? 0.42 : 0.24, rain: theme.ambient === 'rain',
+    snow: theme.id === 'ice' ? 1 : theme.ambient === 'snow' ? 0.7 : 0, macro: 0.18, detail: 0.58, bump, displace: disp,
+    micro: 1.08, microScale: [(2 * hwAvg) / 1.7, Math.max(24, hwAvg * 1.4) / 1.7],
+    envMapIntensity: theme.road === 'ice' ? 1.35 : theme.road === 'oovoRoad' ? 1.18 : theme.road === 'cityRoad' ? 1.05 : theme.ambient === 'rain' ? 0.98 : 0.58, emissive: theme.barrierColor, emissiveIntensity: 1.2,
     // glint grains (2026-12-05) in the snow that lies on the built road of a snow world
     glint: theme.id === 'ice' || theme.ambient === 'snow' ? 0.8 : 0, glintOn: 'snow',
   };
@@ -192,10 +195,10 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
       formation: t.kind === 'ice' ? 'ice' : t.kind === 'oovoRoad' ? 'deck' : 'sediment',
       aggregate: SURFACES[i].flat || t.kind === 'ice' || t.kind === 'snow' || i === SURF.deck ? 0 :
         i === SURF.gravel || i === SURF.rock || i === SURF.basalt ? 1 : i === SURF.dunes ? 0.39 : 0.86,
-      worldUV: true, cloud: theme.clouds * 0.4, parallax: plx * (t.kind === 'ice' || SURFACES[i].flat ? 0.02 : i === SURF.deck ? 0.034 : 0.049),
-      layers, macro: 0.2, detail: 0.36, detailScale: 3.7, bump,
-      normalScale: t.normal ?? 1, roughness: t.rough ?? 1, metalness: t.metal ?? 0, micro: 0.5, microScale: [5, 5], detailKind: i === SURF.deck ? 'grit' : detailKindForTheme(theme.id),
-      envMapIntensity: t.env ?? 0.7, wet: t.wet ?? (theme.ambient === 'rain' ? 0.4 : 0), rain: theme.ambient === 'rain', puddles: 0.34, emissive: t.emissive, emissiveIntensity: t.glow ?? 1.5,
+      worldUV: true, cloud: theme.clouds * 0.4, parallax: plx * (t.kind === 'ice' || SURFACES[i].flat ? 0.028 : i === SURF.deck ? 0.052 : i === SURF.rock || i === SURF.basalt || i === SURF.gravel || i === SURF.crust ? 0.078 : 0.066),
+      layers, macro: 0.24, detail: 0.54, detailScale: 3.7, bump,
+      normalScale: (t.normal ?? 1) * (t.kind === 'ice' ? 1.1 : 1.42), roughness: t.rough ?? 1, metalness: i === SURF.deck ? Math.max(t.metal ?? 0, 0.42) : (t.metal ?? 0), micro: 0.72, microScale: [5, 5], detailKind: i === SURF.deck ? 'grit' : detailKindForTheme(theme.id),
+      envMapIntensity: i === SURF.deck ? 1.12 : t.kind === 'ice' ? 1.25 : Math.min(t.env ?? 0.62, theme.ambient === 'rain' ? 0.95 : 0.64), wet: t.wet ?? (theme.ambient === 'rain' ? 0.4 : 0), rain: theme.ambient === 'rain', puddles: 0.38, emissive: t.emissive, emissiveIntensity: t.glow ?? 1.5,
       glint: t.glint ?? 0,
       sand: sandDeck && trackLife(i) > 0 ? sandDeck.look : undefined,
       // (spindrift: the veils over snow, powder and ice are snow)
@@ -206,11 +209,14 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     surfMat.set(i, m); surfBlend.set(i, mb); disposables.push(m, mb);
   });
   // Note: displace=0 on wallMat keeps road-to-skirt joints, cliffs, tunnels, arches & pillars 100% seam-free!
+  const isBuiltW = hasBuiltWall(theme);
   const wallOpts: SurfaceOpts = {
-    formation: hasBuiltWall(theme) ? 'deck' : 'rock',
-    strata: hasBuiltWall(theme) ? undefined : STRATA[theme.id], ledge: wallLedge, detailKind: T === 'prison' ? 'grit' : detailKindForTheme(theme.id),
-    cloud: theme.clouds * 0.4, parallax: plx * 0.045, layers, normalScale: 1.5,
-    macro: 0.3, detail: 0.62, bump, displace: 0, micro: 0.65, microScale: [18 / 1.7, 18 / 1.7],
+    formation: isBuiltW ? 'deck' : 'rock',
+    strata: isBuiltW ? undefined : STRATA[theme.id], ledge: wallLedge, detailKind: T === 'prison' ? 'grit' : detailKindForTheme(theme.id),
+    cloud: theme.clouds * 0.4, parallax: plx * (isBuiltW ? 0.056 : 0.074), layers, normalScale: isBuiltW ? 1.75 : 1.98,
+    metalness: theme.wall === 'oovoWall' ? 0.48 : theme.wall === 'metal' ? 0.42 : 0,
+    envMapIntensity: isBuiltW ? 1.12 : theme.id === 'crystal' ? 0.88 : 0.56,
+    macro: 0.34, detail: 0.78, bump, displace: 0, micro: 0.82, microScale: [18 / 1.7, 18 / 1.7],
     emissive: theme.id === 'crystal' ? '#c87aff' : theme.id === 'oovo' ? '#89d5ff' : '#ff5a10',
     emissiveIntensity: theme.id === 'crystal' ? 0.8 : theme.id === 'oovo' ? 0.95 : 1.35,
   };
@@ -220,13 +226,13 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   // Rock that GREW – boulders, rock rows, arches, obstacle rocks, stones – has the world's rock, not its wall: on Aquilaris and
   // Oovo IV the wall is built (`hasBuiltWall`), there `rockMat` is a material of its own (name `rock`), elsewhere it IS `wallMat`.
   const builtWall = hasBuiltWall(theme), rockTex = builtWall ? cliffTex : wallTex;
-  const rockMat = builtWall ? surfaceMaterial(rockTex, { ...wallOpts, formation: 'rock', strata: STRATA[theme.id] }) : wallMat;
+  const rockMat = builtWall ? surfaceMaterial(rockTex, { ...wallOpts, formation: 'rock', metalness: 0, envMapIntensity: 0.56, normalScale: 1.98, parallax: plx * 0.074, strata: STRATA[theme.id] }) : wallMat;
   if (builtWall) { rockMat.name = 'rock'; disposables.push(rockMat); }
   // Rock inside tunnels and caves: the walls' photo set projected in world space, lit by the tunnel's own lamps (`caveMaterial`).
   // `lit` reads the baked light per vertex (vault, shelves, end walls), `flat` has a fixed amount (instanced stalactites).
   // A BUILT wall keeps the vault's own UVs instead (panels follow the tube; projected in world space their seams would cross it at
   // any angle) – that is the wall material, double-sided, as before 2026-11-23.
-  const caveOpts: CaveOpts = { tile: 15, strata: STRATA[theme.id], normalScale: 1.5, emissive: wallOpts.emissive, emissiveIntensity: wallOpts.emissiveIntensity };
+  const caveOpts: CaveOpts = { tile: 15, strata: STRATA[theme.id], normalScale: 1.95, detail: 0.68, emissive: wallOpts.emissive, emissiveIntensity: wallOpts.emissiveIntensity };
   // How much of it depends on the world. In a dark one (lava, moon, crystal) the lamps are all the light a tunnel has: CAVE_LIGHT[0].
   // In a bright one the fill light of the sky already lights the rock, the lamps only add a little: CAVE_LIGHT[1] – with the dark
   // amount the jungle cave glowed lime green, three to five times brighter than the land outside. Measure = the luminance of the
@@ -723,7 +729,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const landRock = surfaceMaterial(rockTex, {
     formation: 'rock', detailKind: detailKindForTheme(theme.id),
     strata: STRATA[theme.id], ledge: wallLedge, cloud: theme.clouds * 0.4,
-    macro: 0.35, detail: 0.3, normalScale: 1.35, bump,
+    macro: 0.38, detail: 0.48, normalScale: 1.78, envMapIntensity: 0.54, bump,
     emissive: theme.id === 'lava' ? '#ff5a10' : '#c87aff',
     emissiveIntensity: theme.id === 'lava' ? 0.8 : theme.id === 'crystal' ? 0.5 : 0,
   });
@@ -819,9 +825,9 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
       }
     }
   };
-  const update = (t: number, cam?: THREE.Vector3, pods?: PodPos[]) => {
+  const update = (t: number, cam?: THREE.Vector3, pods?: PodPos[], skipView = false) => {
     smoke.update(t); life.update(t, pods); detention?.(t);
-    if (cam) view(cam);
+    if (cam && !skipView) view(cam);
     props.update(t); detail.update(t); mech.update(t); flyers.update(t); prison?.update(t, cam, pods); snowDeck?.update();
   };
   return {
@@ -2213,5 +2219,6 @@ function addAsteroidBelt(td: TrackData, group: THREE.Group, mat: THREE.Material,
     m.compose(v.set(cx + Math.cos(a) * r, h, cz + Math.sin(a) * r), q, sc.set(size, size * (0.6 + rng() * 0.8), size));
     im.setMatrixAt(i, m);
   }
-  im.castShadow = true; group.add(im);
+  // Distant orbital belt sits > 1.8 km out (far outside the shadow frustum): skip shadow-pass cost with zero visual loss.
+  im.castShadow = false; group.add(im); disp.push(im);
 }
