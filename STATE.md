@@ -5,118 +5,153 @@ Part of the Skill: arena-wa-state
 
 **Repo:** `https://github.com/Cr0nFixXx/podracer.git`
 
-**Base Branch:** `arena` at `6ce5508b470debe992e94c7e947ed4678d27004b`
+**Base Branch:** `arena_dev` at `7e206345cdf86d5473c1695876ddc99ea1f40c7c`
 
-**Session Branch:** `01a27797-6ac0-7995-9948-72b93020951f_Codex-02`
+**Session Branch:** `01a281b5-87cc-7263-9173-c82f47dece38_gemini`
 
-**Last Successful Commit:** `e35a956425ea872d76d34788a201c533a813c853`
+**Last Successful Commit:** `8a0a301411887dd720d58b3a1b2ae81d22d855cd`
 
 **Remote:** `origin`
 
-**Pull Request:** No existing PR. Only the session branch is authorized for publication; no merge.
+**Pull Request:** Not opened. Only the session branch is authorized for push; no merge or base push.
 
 ## TASK DESCRIPTION
 
-**Session Number:** 3
+**Session Number:** 6
 
-**Goal:** Integrate Vortex-09 from the original viewer first, build two original machines and improve the racing soundscape.
+**Goal:** Rebuild airbrake/steering flaps individually for all 25 podracers, overhaul steering animation without changing steering controls or physics, overhaul energy binder animations, invert nozzles to contract under throttle and boost, and improve all sound effects.
 
-**Scope and exclusions:** Native racer assembly, game audio and related UI, tests and documentation. Preserve profiles, IDs, the 22 existing racers, tracks and multiplayer rules. [Previous state](docs/verlauf/2026-12-19-vulkanwelt-state.md).
+**Scope and exclusions:** Pod visuals, nozzle/flap/binder shaders, steering visual articulation, pilot motion, audio engine and related tests/docs/baselines. Preserve steering controls, `physics.ts` handling, `pods-shapes.json`, racer IDs, saved profiles, tracks and multiplayer. [Previous state](docs/verlauf/2026-12-20-codex-02-state.md).
 
-**Acceptance criteria:** 25 selectable racers, individual pilots, driving and damage models, factory frames, working LOD and tuning. Distinct, spatial and level-controlled effects.
+**Acceptance criteria:** All 25 racers have individual sculpted flaps with dynamic hydraulic pistons responding to steering, braking and boost; nozzles contract smoothly on throttle and boost without inverting or clipping; steering and energy binder animations look lively and stay locked to anchors without altering physics; all race/menu/ambient audio effects are upgraded within peak limits; no film grain or excessive bloom.
 
-**Required checks:** Targeted units, pod audit, showroom and Web Audio probes per change. Release: npm run check, npm run build, npm run build:web and game harness.
+**Required checks:** Per step: typecheck and focused unit/pod checks. Release: `npm run check`, `npm run build`, `npm run build:web`, `npm run harness:build`, plus Node audio-graph verification probe.
 
 ## TODO PROGRESS LIST
 
-1. [x] *Racers*
-   - [x] *1A: Adapt Vortex-09 to the game assembly and hangar.*
-   - [x] *1B: Add two independent designs and their factory frames.*
-2. [x] *Audio*
-   - [x] *2A: Redesign motion, impact, feedback, ambience and spatial sound.*
-3. [x] *Release*
-   - [x] *3A: Validate gameplay, profiles, offline and web builds.*
-   - [x] *3B: Localise each pilot's drive and warnings, distinguish pressure transients and sync the test stand to the audio clock.*
+1. [x] *Part 1: Podracer*
+   - [x] *1A: Contract engine nozzle petals progressively under throttle and boost.*
+   - [x] *1B: Rebuild sculpted airbrake flaps and telescoping hydraulic rams individually for all 25 racers with steer/brake/boost response.*
+   - [x] *1C: Overhaul visual steering animation (no control/physics change) and energy binder animations.*
+2. [x] *Part 2: Audio*
+   - [x] *2A: Improve all sound effects (drives, afterburner, binder, impacts, signals, ambience, valves, menu).*
+3. [x] *Part 3: Release*
+   - [x] *3A: Run full release checks, both builds, update docs and publish final verified receipt.*
+4. [x] *Part 4: Radial Scoop Flaps (GEMINI MK-IV Reference)*
+   - [x] *4A: Discard all old vertical side flaps and static brackets; rebuild individual radial multi-scoop arrays, GPU-hinged multi-material hardware and twin telescoping rams for all 25 racers.*
+5. [x] *Part 5: Expanded Flap Variety & Anakin-Style Forward Overhang*
+   - [x] *5A: Greatly expand per-racer flap silhouette, count, trim, hardware and piston variety, and push selected front-mounted scoops forward past the intake rim (Anakin podracer style).*
+6. [ ] *Part 6: Bespoke Nozzles, 3D Energy Binder, Steering Thrust Shift & Hover*
+   - [x] *6A: Build 25 bespoke 3D convergent nozzle designs (12 styles, 6 tempered finishes), stronger throttle/boost contraction, and pinch-matched Mach-diamond exhaust plumes.*
+   - [x] *6B: Rebuild energy binders as true 3D multi-strand volumetric plasma couplings with animated helical arcs, pulsing coupler coronae and sliding surge rings.*
+   - [ ] *6C: Overhaul visual steering animation (engine lift, crisp toe-in, visible differential thrust shift across nozzles/plumes/sparks/lights) and add organic multi-harmonic hover animation (`HoverRig`), plus release checks and docs.*
 
 ## DETAILS
 
 ### CURRENT PART/STEP
 
-**Step:** 3B
+**Step:** 6B
 
-**Status:** `FINAL_REVIEW`
+**Status:** `VERIFIED`
 
-The published `_Codex-02` tip contains all of `_Codex`, the three racers, audio redesign and verified 3B drive feedback. This receipt changes only documentation. [Models and audio](docs/verlauf/2026-12-20-racer-und-audio.md) and [3B measurements](docs/verlauf/2026-12-20-motortest-und-splitscreen.md).
+True 3D volumetric multi-strand energy binder passed typecheck, `binder 3D:` (1), `Voltspire:` (2), `Quadra Lumber` (1) and the 25-pod audit on `8a0a301411887dd720d58b3a1b2ae81d22d855cd`. Code review noted `t * variableSpeed` phase drift when `boost`/`shift` change dynamically and rival binder `midZ` pivot offset during Z-stagger; both will be addressed alongside `uShift` wiring in 6C.
 
 ### NEXT STEP
 
-Listen on the target device to one pilot boosting at a time. No PR or merge without explicit permission.
+Start 6C: overhaul visual steering animation (engine lift, crisp Ackermann toe-in, visible differential thrust shift across nozzles/plumes/sparks/lights/binder), add `HoverRig`, switch binder/flame animation to accumulated phases, fix rival binder `midZ` pivot and `gimbalY` sign.
 
 ### LAST CHANGES
 
 #### FILES
 
-- Final receipt: `STATE.md`, `HANDOFF.md`, `TODO.md`, `README.md`, `DESIGN.md`, `docs/regeln/` and `docs/verlauf/`: seat mapping, stand timing, evidence and remaining real-device checks.
-- 3B: `src/game/{audio,audioKit,driveAudio,raceCues,soundDesign}.ts`: local drive, contact and signal paths, separate noise streams, model-specific boost valves and shared audition curve.
-- 3B: `src/game/showroom.ts`, `src/ui/{PodPreview,EngineTest,screens}.tsx`, `tools/ci/unit.ts`, `tools/harness/audioProbe.ts`: shared clock for the model and test button, curve and stereo regression checks.
-- Final: `STATE.md`, `HANDOFF.md`, `TODO.md`, `CONTEXT.md`, `README.md`, `DESIGN.md`, `docs/regeln/` and `docs/verlauf/`: release evidence, test procedure, controls and remaining listening check.
-- 3A: `tools/ci/unit.ts` adds old profile coverage. `tools/harness/audioProbe.ts` checks race and drive signals individually. `tools/harness/build.mjs` supplies an inline test page icon.
-- 2A receipt: `STATE.md` only. Verify the 4.2 s preview automation, pause, volume, stereo placement and model selection.
-- 2A: `src/game/{audio,audioKit,soundDesign,driveAudio,ambientAudio,raceCues}.ts` implement the audio graph and signal design. `Game.ts`, `playerView.ts`, `wildlife.ts`, `world.ts` connect race events and listener orientation.
-- 2A: `src/App.tsx`, `src/ui/{screens,EngineTest}.tsx`, `src/ui/useMenuAudio.ts`: menu confirmations and timed engine test. `tools/ci/unit.ts` and `tools/harness/{game,audioProbe}.ts`: regression coverage.
-- 1B: STATE.md only: confirm corrected protection, Khepra S6 and Helix Q-7.
-- 1B: src/game/podDamage.ts: tune only Khepra front, belly, top and shoulder protection.
-- 1B: src/game/{inductionEngines,data,pod*}.ts, src/assets/lineup/{khepra,helix}.webp, measured podHulls and tools/ci: native builds, collision, control leaves, far models and damage tests.
-- 1A: STATE.md only: verified published Vortex and factory portrait.
-- 1A: src/game/{data,vortex,pod*,showroom}.ts, src/game/podHulls.json, src/assets/lineup/vortex.webp, src/ui/screens.tsx and tools/ci: new pilot, cockpit, assembly, damage, mounts, controls, measured budgets, profiles and matching portrait.
-- `STATE.md`: new branch, checklist, validation scope and recovery point.
-- `docs/verlauf/2026-12-19-vulkanwelt-state.md`: preserved previous completed state from `22fb74e`.
+- **`src/game/podBinder.ts`** (6B): New material-free 3D volumetric multi-strand energy binder builder (`buildBinder3D`, 6 packed layers, LOD scaling, compact q2 branch for `aldo`).
+- **`src/game/podAssembly.ts`** (6B): Replace flat `makeBinderGeo` with `buildBinder3D` for hero and rival binders.
+- **`src/game/podMaterials.ts`** (6B): Replace flat `boltLook` binder with shared 3D `buildBinderNodes` + `forkLook` driving core tube, sheath, helical lightning tubes, sliding surge rings, coupler corona spheres and fork ribbons with `uShift` directional surge flow.
+- **`tools/ci/{pods.ts,pods-baseline.json,unit.ts}`** (6B): Audit `aBind`/`aBindCenter`/`aBindSpan`, update golden binder triangle counts and add `binder 3D:` unit test.
+
+- **`src/game/podMaterials.ts`** (6A fix): Fix `petalMaterial()` `axial` hinge sign for `-Z` petals, use exact 2D `(n_r, n_z)` normal rotation, and switch inner-furnace mask to `frontFacing.not()`.
+- **`src/game/podNozzles.ts`** (6A fix): Subdivide Ultra petal side skirts across `0..rows-1` so curved `rows === 2` petals seal seamlessly.
+- **`tools/ci/pods-baseline.json`** (6A fix): Update Ultra triangle counts for the 11 racers with curved `rows === 2` thick petals (`pods-shapes.json` and `podHulls.json` unchanged).
+
+- **`src/game/podNozzles.ts`** (6A): 25 bespoke 3D nozzle plans across 12 styles and 6 finishes, folded ridges, Ultra thickness skirts, inner seal petals, chrome linkages and recessed throat cones/spraybars.
+- **`src/game/{podParts,podEngineKit,podEngines}.ts`** (6A): Route all 25 engines through `buildPodNozzle` in `refit()` and remove legacy flat `irisPetals`/`slotPetals`.
+- **`src/game/rotor.ts`** (6A): Widen `nozzleAperture` contraction sweep (`+0.82` .. `-0.84`) and add `nozzleExitRatio`.
+- **`src/game/podMaterials.ts`** (6A): Upgrade `petalMaterial()` (6 tempered finishes, inner furnace glow, normal tilt, `aPetMeta`, `glowCol`), `jetLight`, `flameMaterial` (`uPinch` Mach shock diamonds) and `sharedOpponentFlameMaterial`.
+- **`src/game/podModel.ts`** (6A): Initialize `glowCol`/`pinch` on hero and rival meshes; scale plume width/height (round & flat) and length tightly to `nozzleExitRatio`.
+- **`tools/ci/{pods.ts,pods-baseline.json,unit.ts}`** & **`src/game/podHulls.json`** (6A): Audit `aPetMeta`, update baseline/hulls, expand `nozzle:` test for 12 styles, 6 finishes, 25 unique plans and overdrive pinch clearance.
+
+- **`src/game/podFlaps.ts`** (5A): Expand to 14 scoop silhouettes, pierced cooling slots, 2..6 scoops/bank, 7 trims, 6 hardware rigs, single/twin/triple rams, shared `warpCoords` (`tipCurl`/`skew`/camber), clean asymmetric 2D mirroring, `computeRamOffsets` solid-cowl clamping and Anakin-style forward overhang across front-scoop racers.
+- **`src/game/podMaterials.ts`** (5A): Add `kind = 4` warm anodized brass/gold finish to `flapHardwareMaterial()` (still 1 shared draw per bank).
+- **`tools/ci/{pods-baseline.json,unit.ts}`** & **`src/game/podHulls.json`** (5A): Update golden counts and remeasured hulls (`pods-shapes.json` untouched); strengthen `servos:` test to verify 14 shapes, counts 2..6, 7 trims, 6 hardware styles, 3 ram layouts, `>= 9` overhanging pods, opposing clamshells, mixed shapes and cowl-anchored pistons.
+
+- **`src/game/podFlaps.ts`** (4A): Rewrite from scratch with 25 bespoke radial GEMINI MK-IV scoop arrays (`POD_FLAPS`), 8 beveled silhouettes, `assembleBankFlaps`, `tuneAirbrakeFlaps`, `flapHardware` and radial twin hydraulic rams.
+- **`src/game/podEngineKit.ts`** (4A): Delete legacy `sideFlap` helper.
+- **`src/game/{podParts,podEngines,podSeries,podFoundry,vortex,inductionEngines}.ts`** (4A): Remove all legacy `sideFlap` / `rbox` flap definitions and leftover static hinge forks, arms, fairings and ram stubs.
+- **`src/game/podKitParts.ts`** (4A): Delegate `T.airbrake` tiers 1–2 to `tuneAirbrakeFlaps`.
+- **`src/game/podAssembly.ts`** (4A): Use `assembleBankFlaps` for hero and rival banks, add `HeroBank.flapHardware` (with `floatingStack` morph), merge per-engine static cowl brackets, upgrade rival `aFlap` (`vec4`) + `aFlapPhi` (`vec2`).
+- **`src/game/podMaterials.ts`** (4A): Add `flapHardwareMaterial()`, upgrade `flapRamMaterial()` and `sharedOpponentHullMaterial()` to exact tangential radial-hinge rotation (`T = (cos phi, -sin phi, 0)`).
+- **`src/game/podModel.ts`** (4A): Rotate hero scoops via `quaternion.setFromAxisAngle`, mount `HeroBank.flapHardware`, drive `flapAngle` on both hardware and ram draws.
+- **`src/game/{rotor,showroom}.ts`** (4A): Poise idle/hangar scoops open (`0.32`, rest throttle `0.18`) to display twin chrome pistons and steel ribs; still lock flush on boost.
+- **`tools/ci/{pods.ts,pods-baseline.json,unit.ts}`** & **`src/game/podHulls.json`** (4A): Audit `flapHardware`, update golden counts and hulls (`pods-shapes.json` untouched), update flap/double-brake/rival unit tests.
+
+- **`docs/verlauf/2026-12-20-klappen-animation-und-audio.md`** & **`docs/verlauf/README.md`** (3A): Record full task changes, measurements, checks and untested limits.
+- **`HANDOFF.md`** & **`TODO.md`** (3A): Update next step, git state and real-device check item.
+- **`docs/regeln/{pods,physik-steuerung,umwelt}.md`** (3A): Update dated rules for convergent nozzles, sculpted flaps/rams, visual-only `SteerRig` and new audio layers.
+- **`STATE.md`** (3A): Record 2A and 3A PASS results against `a56537d56dd91d53a9d0c54d9650e6cafc6952f4` and move to `FINAL_REVIEW`.
+- **`src/game/{audioKit,soundDesign,driveAudio,ambientAudio,raceCues,audio}.ts`**, **`src/ui/useMenuAudio.ts`**, **`tools/ci/unit.ts`** (2A): Full audio overhaul and `groundVoice` timbre checks.
+- **`src/game/{rotor,pilotMotion,podAssembly,podMaterials,podModel,showroom}.ts`**, **`tools/ci/{pods-baseline.json,unit.ts}`** (1C): Visual steering articulation and energy binder plasma overhaul.
+- **`src/game/{podFlaps,rotor,podParts,podAssembly,podMaterials,podModel}.ts`**, **`src/game/podHulls.json`**, **`tools/ci/{pods.ts,pods-baseline.json,unit.ts}`** (1B): 25 individual sculpted flaps and GPU-telescoping rams.
+- **`src/game/{rotor,podMaterials,podModel}.ts`**, **`tools/ci/unit.ts`**, **`docs/verlauf/2026-12-20-codex-02-state.md`** (1A): Convergent nozzle contraction and archived prior state.
 
 #### COMPLETED STEPS
 
-- 3B (`e35a956`): published branch and release checks passed. Both builds auditioned all three models. 240 offline renders, seven alarm levels, three Oovo IV boost runs and a WebGPU two-player pause/resume test with virtual pads.
-- 3A (`6fa6f5c`): 363 units, 25 racers, 17 tracks, HTTP 200. Both builds and the three new racers verified in Chromium. 60 audio renders per sample rate plus preview timing, all seven alarm levels, silent pause and mute. No real-device listening test.
-- 2A (`146e4ac`): 45 audio cases each at 24 and 48 kHz plus two sample-accurate preview tests. Oovo IV race, pause, six cameras, mute, disposal, 25 hangar entries, selection and saved profile verified.
-- 1B (`53720ffaf`): All 358 units passed after Khepra guard correction. Native counts match all 25 models, no overflow at 1280x720, live damage for both new pilots. Original 22 model counts, shapes, hulls and budgets unchanged.
-- 1A (`7580b69db`): 357 units including vault clearance, audit and browser stats for 23 models passed. Vortex 43 draws / 111204 triangles on Ultra. 1280x720 hangar, selection and live damage passed.
+- 6B (`8a0a301411887dd720d58b3a1b2ae81d22d855cd`): True 3D volumetric 6-layer energy binder verified with `tsc --noEmit`, `binder 3D:` (1), `Voltspire:` (2), `Quadra Lumber` (1) and 25-pod audit.
+- 6A (`718fd194fdee68e76d7989a4f341bad77a35fa45`): 25 bespoke 3D nozzles (12 styles, 6 finishes), corrected `-Z` axial hinge & exact normal rotation, `frontFacing` inner furnace glow, sealed Ultra side skirts and pinch-matched Mach-diamond plumes verified with `tsc`, `nozzle:` (1), `exhaust:` (2) and 25-pod audit.
+- 5A (`a9e054f38cb69d7de2898d71c0bb5164c48bf061`): 14 scoop shapes, 2–6 scoops/bank, 7 trims, 6 hardware styles + brass/gold, pierced slots, single/twin/triple rams and 12 Anakin-style forward-overhanging pods (`+0.56..+1.95 m`) verified with `npm run check` (367 units, 25 pods, 17 tracks, `check:net` HTTP 200), `build:web` (92 files), `build` (`dist/index.html` 27,433,681 bytes), `harness:build` and 3D probe (`buried: 0`, `overlaps: 0`, `badRot: 0`, `badRams: 0`, `badCenter: 0`, `nans: 0`).
+- 4A (`1484bf28a3e45772477934d236ea17f26e573973`): All legacy `sideFlap` paddles and static brackets removed; 25 bespoke radial GEMINI MK-IV scoop arrays + `flapHardware` + twin rams verified with `npm run check` (367 units, 25 pods, 17 tracks, `check:net` HTTP 200), `build:web` (92 files), `build` (`dist/index.html` 27,422,556 bytes), `harness:build` and 3D geometry probe (`buried: 0`, `overlaps: 0`, `badNormals: 0`, `badRams: 0`).
+- 3A (`a56537d56dd91d53a9d0c54d9650e6cafc6952f4`): Full `npm run check` (367 units, 25 pods, 17 tracks, `check:net`), `npm run build:web` (92 files), `npm run build` (`dist/index.html` 27,414,587 bytes), `npm run harness:build` passed.
+- 2A (`a56537d56dd91d53a9d0c54d9650e6cafc6952f4`): `sound:` (5), `alarm:` (4), `tsc --noEmit` and Node Web Audio contract probe (24/44.1/48 kHz, 29,382 nodes, 87,777 param ops) passed.
+- 1C (`f853b2d1996cd0c2183e741322865698c6f920ca`): `tsc --noEmit`, 25-pod audit and 18 focused steering/binder/cable/structure/nozzle unit checks passed.
+- 1B (`4ab7f8d16cb33d6745c31e57bbcb2bcad9f47e5d`): `tsc --noEmit`, 25-pod audit (baseline + hulls) and 23 focused flap/heat/break/overhead/tunnel-ceiling unit checks passed.
+- 1A (`e519b33d9aaa0d69b0b1d0ca09f18431db4600dd`): `tsc --noEmit`, `nozzle:` (1) and `rotors:` (2) unit checks, and 25-pod audit passed.
 
 ### CHECKS
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-20T03:58Z | 3B | `e35a956425ea872d76d34788a201c533a813c853` | Chromium web and file hangar; Oovo IV WebGL2 Vortex and Khepra, WebGPU Helix and split session | PASS | Progress, stop, damage, pilot, mute and reload passed. Boost pressure 0.995 each. Two local seats at -0.48/+0.48, both suspended at gain 0, resumed at 0.6, closed on exit. |
-| 2026-12-20T03:52Z | 3B | `e35a956425ea872d76d34788a201c533a813c853` | npm run harness:build; soundProbe; alarmProbe; npm run build:web; npm run check; npm run build | PASS | 80 cases each at 24000/44100/48000 Hz, 7.21 dB alarm bias, combined bound 0.745, zero muted output. 364 unit checks, 25 models, 17 courses, relay 200 and offline HTML 27390914 bytes. |
-| 2026-12-20T03:39Z | 3B | `568535bd012e212886fcc853a1a052921e7ec505` | New regression probe against unchanged game graph: isolate player one's heat alarm | FAIL | Both channels RMS 0.04479 at 24 kHz and 0.04478 at 48 kHz; no seat separation. Test stand visual input was fixed at 0.36 throttle and 0 boost. |
-| 2026-12-20T03:36Z | 3A | `568535bd012e212886fcc853a1a052921e7ec505` | Reconcile recovery SHA, npm ci, npm run build:web, npm run check, npm run build, npm run harness:build, original audioProbe and hangar | PASS | Published 3A release: 363 units, all 25 pods, 17 tracks, HTTP 200, 60 audio cases per rate at 24/48 kHz. Inspected all three factory models. |
-| 2026-12-20T02:50Z | 3A | `6fa6f5c9aca03eeac706782fa193c10405687402` | npm run build:web; npm run check; npm run build; npm run harness:build; Chromium audio, distribution and race checks | PASS | 363 units, 25 audited racers, 17 tracks, relay 200. Offline HTML and web passed. Oovo IV Helix WebGPU, Vortex and Khepra WebGL2: pressure 0.995, mute and paused gain 0, contexts closed. No console errors. |
-| 2026-12-20T02:40Z | 3A | `c1c2640a5bff9ea84d9c2f7d01d604c44ae386f2` | Chromium WebGPU Oovo IV Helix smoke test, all console errors fatal | FAIL | Race, boost and pause worked. Generated harness page requested a missing favicon. Add a data URL icon as in the main app and rerun. |
-| 2026-12-20T02:36Z | 2A | `146e4ac9d3a3320971651115855fa96344972de5` | tsc; ONLY=sound: and ONLY=alarm: npm run check:unit; npm run harness:build; Chromium soundProbe, alarmProbe, Hangar and Oovo-IV plough | PASS | Eight focused units, 45 cases per rate, stress peaks 0.732 and 0.688, silent mute and second world, 7 alarm levels. Vortex pressure 0.995; pause gain 0, resumed 0.55, closed. No browser errors. |
-| 2026-12-20T02:10Z | 1B | `2044278005474ea9de4deb252444295b4f50e2e8` | verify `_Codex`; npm run check; harness statsAll; select each racer in Hangar | PASS | 358 units, 25 models, 17 tracks, relay; all 25 geometry rows identical. New stock views fit 1280x720 without shrinking. |
-| 2026-12-20T01:52Z | 1B | `53720ffaf2c2831512c73b5008e79680476e0f41` | npx tsc --noEmit -p .; POD audits; npm run check:unit; npm run harness:build; Chromium WebGL2 hangar and statsAll() | PASS | All 358 units passed after Khepra guard correction. Native counts match all 25 models, no overflow at 1280x720, live damage for both new pilots. Original 22 model counts, shapes, hulls and budgets unchanged. |
-| 2026-12-20T01:48Z | 1B | `b34af2f6802d633a713c8ab6f44338fe0e869d88` | tsc; POD audits; npm run check:unit; hangar and statsAll() after unit success | FAIL | Khepra initial damage factor 0.882 was below 0.9 with both shields intact. Rebalance its armour and guards; leave thresholds unchanged. |
-| 2026-12-20T01:38Z | 1A | `7580b69dbdbb0d705311d7b980e3d986fef69e6e` | npx tsc --noEmit -p .; npm run check:unit; POD=vortex npm run check:pods; npm run harness:build; Chromium WebGL2 hangar and statsAll() | PASS | 357 units including vault clearance, audit and browser stats for 23 models passed. Vortex 43 draws / 111204 triangles on Ultra. 1280x720 hangar, selection and live damage passed. |
-| 2026-12-20T01:23Z | 1A | `6ce5508b470debe992e94c7e947ed4678d27004b` | npm ci; npm run check | PASS | Baseline: 356 units, 22 pods, 17 courses, relay. No web build yet: root returned the expected 404. |
+| 2026-12-20T23:18Z | 6B | `8a0a301411887dd720d58b3a1b2ae81d22d855cd` | `tsc`, `ONLY='binder 3D:'`, `ONLY='Voltspire:'`, `ONLY='Quadra Lumber'`, `check:pods` | PASS | Typecheck clean; 4 focused binder units passed; all 25 pods passed baseline, hull and budget audit. |
+| 2026-12-20T23:08Z | 6A | `718fd194fdee68e76d7989a4f341bad77a35fa45` | `tsc`, `ONLY='nozzle:'`, `ONLY='exhaust:'`, `check:pods` | PASS | Typecheck clean; 1 nozzle and 2 exhaust units passed; all 25 pods passed baseline, hull and budget audit. |
+| 2026-12-20T23:02Z | 6A | `7ce0ddc00f402e45e8f3aff0b18db825cc9efde7` | `tsc`, `ONLY='nozzle:'`, `ONLY='exhaust:'`, `ONLY='Bruchteile:'`, `check:pods` | PASS | Automated checks passed (1 nozzle, 2 exhaust, 11 Bruchteile, 25/25 pods). Code review found axial hinge sign + `rows=2` skirt gap; fixed in follow-up `6A fix`. |
+| 2026-12-20T22:14Z | 5A | `a9e054f38cb69d7de2898d71c0bb5164c48bf061` | `npm run build:web`, `npm run build`, `npm run harness:build`, `npm run check`, 3D clearance/ram probe | PASS | 92 web files; `dist/index.html` 27433681 bytes; harness built; 367 units, 25 pods (`aldo` 46654/46978, `gasvaro` 98998/100066), 17 tracks (`boonta` 0 deaths, 123 m/s), relay HTTP 200; 3D probe buried 0, overlaps 0, badRot 0, badRams 0, badCenter 0, nans 0. |
+| 2026-12-20T21:40Z | 4A | `1484bf28a3e45772477934d236ea17f26e573973` | `npm run build:web`, `npm run build`, `npm run harness:build`, `npm run check`, 3D clearance probe | PASS | 92 web files; `dist/index.html` 27422556 bytes; harness built; 367 units, 25 pods (`aldo` 46942/46978, `gasvaro` 98958/100066), 17 tracks (boonta 123 m/s), relay HTTP 200; 3D probe buried 0, overlaps 0, badNormals 0, badRams 0. |
+| 2026-12-20T21:02Z | 3A | `a56537d56dd91d53a9d0c54d9650e6cafc6952f4` | `npm run build:web`, `npm run build`, `npm run harness:build`, `npm run check` | PASS | 92 web files; `dist/index.html` 27414587 bytes; harness built; 367 units, 25 pods, 17 tracks (boonta 123 m/s unchanged), relay HTTP 200 passed. |
+| 2026-12-20T20:57Z | 2A | `a56537d56dd91d53a9d0c54d9650e6cafc6952f4` | `ONLY='sound:'`, `ONLY='alarm:'`, Node Web Audio contract probe (24/44.1/48 kHz) | PASS | 5 sound and 4 alarm units passed; 29382 nodes and 87777 AudioParam ops valid, zero NaN/Nyquist violations, ceilings and DC bounds ok. |
+| 2026-12-20T20:51Z | 1C | `f853b2d1996cd0c2183e741322865698c6f920ca` | `tsc`, `check:pods`, `steering anim:`, `Voltspire:`, `Quadra Lumber`, `control cables:`, `structure:`, `exhaust:`, `steering:`, `nozzle:` | PASS | Typecheck clean; all 25 pods passed audit; 18 focused unit checks passed. |
+| 2026-12-20T20:44Z | 1B | `4ab7f8d16cb33d6745c31e57bbcb2bcad9f47e5d` | `tsc`, `check:pods`, `servos:`, `heat:`, `Treffermarken:`, `Bruchteile:`, `overheads`, `tunnel ceiling` | PASS | Typecheck clean; all 25 pods passed audit; 23 focused unit checks passed. |
+| 2026-12-20T20:34Z | 1A | `e519b33d9aaa0d69b0b1d0ca09f18431db4600dd` | `tsc`, `nozzle:`, `rotors:`, `check:pods` | PASS | Typecheck clean; 3 focused units passed; all 25 pods passed baseline, hull and budget audit. |
+| 2026-12-20T20:28Z | 1A | `7e206345cdf86d5473c1695876ddc99ea1f40c7c` | Baseline `tsc`, `check:unit`, `check:pods`, `sim.mjs`, `check:net` | PASS | 364 unit checks, 25 pods, 17 tracks, relay net check passed. |
 
 ## PROBLEMS/LIMITS
 
-- 3B: The previous alarm and personal events came from the centre for both players. Resolved on e35a956. A headless stereo buffer measures routing, not comfort on real headphones. Wait for the rendered model before testing manual cancellation: during preflight, software compilation delayed the second click past the timed stop. Retested after warm-up on both builds.
-- 6fa6f5c: The first offline bundle process was killed during inlining with the development server running. Stopped that server and repeated the exact build on the same clean commit. Passed (27,389,287 bytes). Serve the harness statically in the 2 GB sandbox.
-- c1c2640: WebGPU harness requested `/favicon.ico` (HTTP 404, reproduced in Chromium without loading a track). Resolved on 6fa6f5c with a self-contained test page. No console errors ignored.
-- 2A preflight: a software renderer stall delayed the test stand timer. Schedule the 4.2 s preview and final fade on the audio clock. Setting pause gain via a future render quantum left a stale value of 0.6; cancelling automation and setting it synchronously restored zero. Both issues reproduced and retested before commit.
-- b34af2f68: Khepra initial damage factor 0.882 was below 0.9 with both shields intact. Rebalance its armour and guards; leave thresholds unchanged.
-- Software renderer, virtual input and offline audio measurements only. No listening test or hardware performance claims.
+- No Chromium/GPU or audio playback device in this sandbox; `statsAll()`, browser `soundProbe`, `alarmProbe`, visual inspection and real-device listening remain for the user.
+- `src/game/podHulls.json` updated to enclose the 12 Anakin-style forward-overhanging scoop pods; `tools/ci/pods-shapes.json` and `src/game/physics.ts` remain untouched.
 
 ## COMMITS
 
-- **`THIS`:** 3B pass: release receipt, test instructions and measured limits.
-- **`e35a956425ea872d76d34788a201c533a813c853`:** 3B: Per-pilot feedback and model-specific pressure transitions, with an audio-clock test stand and regression probes.
-- **`568535bd012e212886fcc853a1a052921e7ec505`:** 3A pass and final documentation: release test results, three racer designs, stereo sound and hangar controls.
-- **`6fa6f5c9aca03eeac706782fa193c10405687402`:** 3A: Validate legacy two-seat profiles, all signal families and self-contained harness pages.
-- **`c1c2640a5bff9ea84d9c2f7d01d604c44ae386f2`:** 2A pass: stereo mix, timed engine test and live race audio verified on the published SHA.
-- **`146e4ac9d3a3320971651115855fa96344972de5`:** 2A: Spatial race audio, 25 drive signatures, impact and environmental effects, menu and engine test.
-- **`2044278005474ea9de4deb252444295b4f50e2e8`:** 1B pass: All 358 units passed after Khepra guard correction. Native counts match all 25 models, no overflow at 1280x720, live damage for both new pilots. Original 22 model counts, shapes, hulls and budgets unchanged.
-- **`53720ffaf2c2831512c73b5008e79680476e0f41`:** 1B fix: Khepra initial damage factor 0.882 was below 0.9 with both shields intact. Rebalance its armour and guards; leave thresholds unchanged.
-- **`b34af2f6802d633a713c8ab6f44338fe0e869d88`:** 1B pending: Construct Khepra S6 with formed shell plates and Helix Q-7 with helical induction conductors, individual pilots, cradles and breakable assemblies.
-- **`5697157c99fa4ecd149c427cb3b97d47a5d782dd`:** 1A pass: 357 units including vault clearance, audit and browser stats for 23 models passed. Vortex 43 draws / 111204 triangles on Ultra. 1280x720 hangar, selection and live damage passed.
-- **`7580b69dbdbb0d705311d7b980e3d986fef69e6e`:** 1A pending: Adapt the viewer VORTEX-09, divided bow, 28 swept blades, independent arc tint and five detachable parts to the racing assembly.
-- **`002ee4a34138521a2804d891293af9eede8e6261`:** 1A: Pin arena and archive the preceding release log.
+- **`THIS`:** 6B receipt: Verify 3D volumetric energy binders on `8a0a301411887dd720d58b3a1b2ae81d22d855cd`.
+- **`8a0a301411887dd720d58b3a1b2ae81d22d855cd`:** 6B: Rebuild energy binders as true 3D multi-strand volumetric plasma couplings with surge rings and coupler coronae.
+- **`15613d4f4c31976d075e4cbeb05af5d89e26d1e8`:** 6A receipt: Verify bespoke 3D nozzles and 6A fix on `718fd194fdee68e76d7989a4f341bad77a35fa45`.
+- **`718fd194fdee68e76d7989a4f341bad77a35fa45`:** 6A fix: Correct `-Z` nozzle axial hinge sign, exact normal rotation, `frontFacing` inner glow and curved Ultra side skirts.
+- **`7ce0ddc00f402e45e8f3aff0b18db825cc9efde7`:** 6A: Build 25 bespoke 3D convergent nozzle designs, stronger contraction and pinch-matched Mach-diamond plumes.
+- **`46309b497c8186bf80f3542a45eee68fd57de22e`:** 5A receipt: Release documentation, updated pod rules and final verification for `a9e054f38cb69d7de2898d71c0bb5164c48bf061`.
+- **`a9e054f38cb69d7de2898d71c0bb5164c48bf061`:** 5A: Expand radial flap variety (14 shapes, 2..6 scoops, trims, hardware, holes) and add Anakin-style forward nose overhang.
+- **`e56a64d2c0625c20e3d3e6f7dd7ec2061a077993`:** 4A receipt: Release documentation, updated pod rules and final verification for `1484bf28a3e45772477934d236ea17f26e573973`.
+- **`1484bf28a3e45772477934d236ea17f26e573973`:** 4A: Discard all old vertical side flaps and rebuild individual radial GEMINI MK-IV scoop arrays for all 25 racers.
+- **`414336ccc67475831ab247358f3c09f0eec9730c`:** 3A: Release documentation, updated area rules and final verification receipt for `a56537d56dd91d53a9d0c54d9650e6cafc6952f4`.
+- **`a56537d56dd91d53a9d0c54d9650e6cafc6952f4`:** 2A: Upgrade all race, drive, ambient, valve, cue and menu sound effects.
+- **`b28d6c3cb7af5e43a0ddae781797e01cc98b748f`:** 1C receipt: Verify visual steering animation and energy binder on `f853b2d1996cd0c2183e741322865698c6f920ca`.
+- **`f853b2d1996cd0c2183e741322865698c6f920ca`:** 1C: Overhaul visual steering animation (no physics change) and energy binder plasma shaders.
+- **`a4df6c684a9d2d2383dd9a4f5b38abecedd5eac4`:** 1B receipt: Verify sculpted flaps, rams, hulls and tunnel clearance on `4ab7f8d16cb33d6745c31e57bbcb2bcad9f47e5d`.
+- **`4ab7f8d16cb33d6745c31e57bbcb2bcad9f47e5d`:** 1B: Rebuild sculpted flaps and telescoping hydraulic rams for all 25 racers with steer/brake/boost response.
+- **`38c41be02169fa5fc2a6ad49367084c373e340cb`:** 1A receipt: Verify nozzle contraction and 25-pod audit on `e519b33d9aaa0d69b0b1d0ca09f18431db4600dd`.
+- **`e519b33d9aaa0d69b0b1d0ca09f18431db4600dd`:** 1A: Contract nozzle petals progressively under throttle and boost.

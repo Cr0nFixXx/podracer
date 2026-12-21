@@ -1,0 +1,22 @@
+# Klappen-Variation & Anakin-Überhang
+
+**Stand:** `a9e054f` auf `01a281b5-87cc-7263-9173-c82f47dece38_gemini`, Basis `arena_dev` bei `7e20634` (Sitzung 3). Optische Abweichungen von den Doku-Vorgaben wurden vom Nutzer ausdrücklich freigegeben. Keine Änderungen an `physics.ts`, `pods-shapes.json`, Steuerung, Strecken oder Profilen. Kein Push oder Merge auf `arena_dev`, `dev` oder `main`.
+
+## Erledigt (`5A`, `a9e054f`)
+
+1. **14 eigenständige 3D-Silhouetten & echte Aussparungen (`src/game/podFlaps.ts`):** Erweitert von 8 auf 14 Formen: `anakin` (gerundeter Radon-Ulzer-Löffel), `gemini`, `paddle`, `taper`, `lance`, `fang` (asymmetrisch), `aegis` (mit U-Kerbe), `carapace` (doppelt gewellte Käferschale), `falcon`, `stealth`, `fork`, `trident`, `scythe` (asymmetrische Sichel) und `louvre`. 12 Racer kombinieren mehrere Formen am selben Triebwerk (`gpt01`, `gasvaro`, `teemo`, `kestrel`, `manta`, `bastion`, `vanta`, `vesper`, `silex`, `nautil`, `khepra`, `helix`). Asymmetrische `fang`- und `scythe`-Konturen werden sauber in 2D gespiegelt (`det = +1`). `perforate` (`2 | 3`) und `louvre` stanzen echte durchsichtige Kühlschlitze (`Shape.holes`). Gemeinsames `warpCoords` verformt Rumpfplatte, Trim, Seiten-Winglets, Unterseiten-Hardware und Kolben-Aufnahmen synchron entlang `camber`, `tipCurl` und `skew`.
+2. **Anzahlen, Layouts & Gegenläufige Clamshells:** Die Anzahl je Triebwerksbank reicht jetzt von **2** (`aldo`, `brute`), **3** (`aurora`, `vortex`, `odo`, `rattis`, `vesper`, `silex`), **4** (`codex`, `mavik`, `elana`, `bomquad`, `teemo`, `kestrel`, `manta`, `bastion`, `volt`, `vanta`, `nautil`, `khepra`, `helix`), **5** (`gpt01` Blumenkrone, `gasvaro` 3er-Cluster, `cyclone` Sturzflug-Ring) bis **6** (`halo` 6-Blatt-Iris). 6 Racer nutzen gegenläufige `+1/−1`-Anordnungen (z. B. `bastion` Flanken-Schmetterling, `vanta` X-Butterfly, `kestrel` Hybrid-Schere, `manta` Deck + Visier, `teemo` Tandem, `rattis`).
+3. **Lack-Trims, Hardware-Rigs & Kolben-Layouts:** 7 Trim-Stile (`stripe`, `twin`, `tip` im Anakin-Look, `frame`, `band`, `chevron`, `none`), 6 Unterseiten-Mechaniken (`anakin`, `ribbed`, `heavy`, `truss`, `sleek`, `organic`), 5. PBR-Metallton `kind = 4` (warmes eloxiertes Messing/Gold) in `flapHardwareMaterial()` (weiterhin 1 Draw je Bank) sowie `single`-, `twin`- und `triple`-Hydraulikkolben.
+4. **Anakin-artiger Vorwärts-Überhang über die Einlasskante (`mouth.z`):** 12 Front-Klappen-Racer stehen deutlich vor den Einlasslippen: `aurora` (`+1,95 m`), `aldo` (`+1,75 m`), `mavik` (`+1,50 m`), `vortex` (`+1,35 m`), `codex` (`+1,23 m`), `gasvaro` (`+1,12 m`), `gpt01` (`+1,10 m`), `bomquad` (`+1,10 m`), `kestrel` (`+1,04 m`), `teemo` oben (`+0,98 m`), `odo` (`+0,93 m`) und `helix` Nase (`+0,56 m`). Die übrigen Racer bleiben bewusst bündig, mittig oder nach hinten geschwenkt für maximalen Kontrast im Feld. `computeRamOffsets` klemmt jeden Kolben-Gehäusefuß fest auf den massiven Triebwerksmantel (`<= mouth.z - 0,22 m`), sodass kein Kolben vor dem Einlass in der Luft hängt.
+
+## Geprüft (auf `a9e054f38cb69d7de2898d71c0bb5164c48bf061`)
+
+- `npm run check`: `tsc --noEmit` (0 Fehler), **367 Unit-Prüfungen** bestanden (inkl. erweiterter `servos:`-Prüfung auf alle 14 Formen, Anzahlen 2–6, 7 Trims, 6 Hardware-Stile, 3 Kolben-Layouts, `>= 9` Überhang-Racer, Gegenlauf-Clamshells, Mischformen und feste Kolbenfüße; `overheads` 1/1, `tunnel ceiling` 3/3), **25/25 Racer** im Pod-Audit bestanden (`aurora` Hoch `46.482`, `aldo` Hoch `46.654 / 46.978`, `gasvaro` Hoch `98.998 / 100.066`, `gasvaro` Ultra-Kit `241.968 / 250.000`, `halo` 6-Blatt `38.198`, `pods-shapes.json` unverändert), **17/17 Strecken** bestanden (`boonta` `0` Tode / `123 m/s` / `0,00 m` wallPen / `0,68 m` minClear), `check:net` HTTP 200.
+- 3D-Geometrie- & Kolben-Probe (Ultra, alle 25 Racer): `buried: 0`, `overlaps: 0`, `badRot: 0`, `badRams: 0`, `badCenter: 0`, `nans: 0`.
+- `npm run build:web`: `build/` (92 Dateien, 10,27 s).
+- `npm run build`: `dist/index.html` (27.433.681 Bytes, 14,25 s).
+- `npm run harness:build`: `game.js` (20,4 MB), `pods.js` (3,3 MB), `texWorker.js`.
+
+## Nicht geprüft
+
+Kein Chromium/GPU-Renderer in dieser Sandbox. Offen am Zielgerät: Sichtprüfung der 14 Formen, der 2–6-Klappen-Layouts (z. B. `aurora`, `vortex`, `gpt01`, `brute`, `halo`, `cyclone`, `khepra`, `bastion`, `vanta`, `vesper`), der durchbrochenen `louvre`/Schlitze und des Anakin-Überhangs im Hangar (**Triebwerk testen**) und im Rennen.

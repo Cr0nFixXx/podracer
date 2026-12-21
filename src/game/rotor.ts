@@ -55,9 +55,71 @@ export function shaftAdvance(angle: number, spin: number, blades: number) {
   return limit * Math.tanh(angle*spin/limit);
 }
 
+/**
+ * Fighter-jet convergent nozzle opening (matches `petalMaterial` `userData.open`).
+ * Wide flared bell at idle (`+0.82`), visibly contracts across throttle (`-0.22` at full),
+ * cinches razor-tight under boost (`-0.72`) and slightly tighter under overdrive/outer steering (`-0.84`).
+ */
+export function nozzleAperture(throttle: number, boost: number) {
+  const t = THREE.MathUtils.clamp(throttle, 0, 1.35);
+  const b = THREE.MathUtils.clamp(boost, 0, 1.35);
+  const raw = 0.82 - 1.04 * Math.min(1, t) - 0.50 * Math.pow(Math.min(1, b), 0.82)
+    - 0.16 * Math.max(0, t - 1) - 0.20 * Math.max(0, b - 1);
+  return THREE.MathUtils.clamp(raw, -0.86, 0.86);
+}
+
+/** Normalized exit openness `0` (razor-tight pinch) .. `1` (wide-open idle bell) for exhaust plume matching. */
+export function nozzleExitRatio(open: number) {
+  return THREE.MathUtils.clamp((open + 0.84) / (0.84 + 0.82), 0, 1);
+}
+
+/** Normalized nozzle petal thermal glow (0 cold idle .. 1.18 peak boost/overdrive). */
+export function nozzleHeat(throttle: number, boost: number, thermal = 0) {
+  const t = THREE.MathUtils.clamp(throttle, 0, 1.35);
+  const b = THREE.MathUtils.clamp(boost, 0, 1.35);
+  const h = THREE.MathUtils.clamp(thermal, 0, 1.25);
+  return THREE.MathUtils.clamp(0.06 * t + 0.62 * b + 0.42 * h, 0, 1.18);
+}
+
 export function servoTarget(side: number, steering: number, brake: number) {
   const inside = THREE.MathUtils.clamp(-side*steering,0,1);
   return 0.59*inside + (1-0.59*inside)*THREE.MathUtils.clamp(brake,0,1);
+}
+
+/**
+ * Full aerodynamic flap demand (0 flush .. 1.05 full flare) reacting to idle hover cooling,
+ * steering differential drag, braking/airbrake flare and high-pressure boost streamline lock-down.
+ */
+export function flapTarget(
+  side: number,
+  steering: number,
+  brake: number,
+  airbrake: number,
+  throttle: number,
+  boost: number,
+  time = 0
+) {
+  const inside = THREE.MathUtils.clamp(-side * steering, 0, 1);
+  const thr = THREE.MathUtils.clamp(throttle, 0, 1);
+  const bst = THREE.MathUtils.clamp(boost, 0, 1);
+  const ab = THREE.MathUtils.clamp(airbrake, 0, 1);
+  const br = THREE.MathUtils.clamp(brake, 0, 1);
+  const demand = Math.max(ab, br * 0.84);
+  // Poised GEMINI MK-IV cooling stance at idle/hangar (exposes twin chrome pistons & steel ribs); streamlines smoothly as throttle rises.
+  const idleT = 1 - THREE.MathUtils.smoothstep(thr, 0.10, 0.80);
+  const breath = idleT * (0.32 + 0.032 * Math.sin(time * 2.0 + (side < 0 ? 0 : 0.95))) * (1 - bst);
+  // Boost clamps steering flare down so the nacelle slices cleanly through the airstream.
+  const steerGain = 0.62 * (1 - 0.62 * bst);
+  const steerTerm = inside * steerGain;
+  // Preserve differential bite when braking into a corner (inside flares further than outside).
+  const base = Math.max(breath, steerTerm);
+  const withBrake = base + (1 - base) * demand + 0.08 * inside * demand;
+  // Slight outside-bank aerodynamic tuck while braking straight-into-turn, suppressed under full airbrake.
+  const outsideBias = demand > 0.25 && ab < 0.5 ? (1 - 0.14 * THREE.MathUtils.clamp(side * steering, 0, 1)) : 1;
+  // Subtle slipstream flutter proportional to opening and speed load.
+  const raw = THREE.MathUtils.clamp(withBrake * outsideBias, 0, 1.05);
+  const flutter = raw > 0.14 ? (0.011 + 0.015 * thr) * raw * Math.sin(time * (29 + (side < 0 ? 0 : 4.3))) : 0;
+  return THREE.MathUtils.clamp(raw + flutter, 0, 1.06);
 }
 
 /** Player and near rivals drive the same servos, even when a rival changes LOD. */
@@ -65,14 +127,37 @@ export class FlapServos {
   private last = 0;
   private left = 0;
   private right = 0;
+  private prevBoost = 0;
+  private relief = 0;
 
-  step(time: number, steering: number, brake: number, airbrake: number) {
+  step(time: number, steering: number, brake: number, airbrake: number, throttle?: number, boost = 0) {
     const dt = THREE.MathUtils.clamp(time - this.last, 0, 0.1);
     this.last = time;
     const demand = Math.max(airbrake, brake * 0.82);
-    const f = 1 - Math.exp(-dt * (demand ? 14 : 8));
-    this.left += (servoTarget(-1, steering, demand) - this.left) * f;
-    this.right += (servoTarget(1, steering, demand) - this.right) * f;
+    // Keep exact legacy 4-arg response when called without throttle/boost.
+    if (throttle === undefined && boost === 0) {
+      const f = 1 - Math.exp(-dt * (demand ? 14 : 8));
+      this.left += (servoTarget(-1, steering, demand) - this.left) * f;
+      this.right += (servoTarget(1, steering, demand) - this.right) * f;
+      return dt;
+    }
+    const bst = THREE.MathUtils.clamp(boost, 0, 1);
+    if (this.prevBoost - bst > 0.08 && dt > 0) {
+      this.relief = Math.max(this.relief, Math.min(0.11, (this.prevBoost - bst) * 0.28));
+    }
+    this.prevBoost = bst;
+    this.relief *= Math.exp(-dt * 6.5);
+    const thr = throttle ?? 0;
+    const tgtL = THREE.MathUtils.clamp(flapTarget(-1, steering, brake, airbrake, thr, bst, time) + this.relief, 0, 1.06);
+    const tgtR = THREE.MathUtils.clamp(flapTarget(1, steering, brake, airbrake, thr, bst, time) + this.relief, 0, 1.06);
+    const rateFor = (cur: number, tgt: number) => {
+      if (airbrake > 0.2 && tgt > cur) return 18;
+      if (bst > 0.25 && tgt < cur) return 20;
+      if (demand > 0.05) return 14;
+      return tgt > cur ? 13 : 8.5;
+    };
+    this.left += (tgtL - this.left) * (1 - Math.exp(-dt * rateFor(this.left, tgtL)));
+    this.right += (tgtR - this.right) * (1 - Math.exp(-dt * rateFor(this.right, tgtR)));
     return dt;
   }
 
@@ -107,6 +192,98 @@ export function fitSpinner(eg: EngineGeo, spec: EngineSpec) {
   eg.fan = merge(eg.fan);
   if (eg.fanLost) eg.fanLost = merge(eg.fanLost);
   cap.dispose();
+}
+
+export interface SteerPose {
+  rollL: number; rollR: number;
+  yawL: number; yawR: number;
+  pitchL: number; pitchR: number;
+  dzL: number; dzR: number;
+  gimbalX: number; gimbalY: number;
+  ckYaw: number; ckRollAdd: number;
+  cableSag: number; cableWhip: number;
+}
+
+/**
+ * Pure visual-only steering articulation (never alters physics or controls).
+ * Coordinate convention: +Z forward, +Y up, -X screen-right (inside of steer > 0), +X screen-left.
+ */
+export class SteerRig {
+  private last = -1;
+  private steerS = 0;
+  private steerV = 0;
+  private prevYL = 0;
+  private prevYR = 0;
+  readonly pose: SteerPose = {
+    rollL: 0, rollR: 0, yawL: 0, yawR: 0, pitchL: 0, pitchR: 0,
+    dzL: 0, dzR: 0, gimbalX: 0, gimbalY: 0, ckYaw: 0, ckRollAdd: 0,
+    cableSag: 0.14, cableWhip: 0,
+  };
+
+  step(
+    time: number,
+    steer: number,
+    rollCtl: number,
+    throttle: number,
+    boost: number,
+    brake: number,
+    airbrake: number,
+    yL: number,
+    yR: number,
+    slideK = 0,
+    scale = 1
+  ): SteerPose {
+    const dt = this.last < 0 ? 0 : THREE.MathUtils.clamp(time - this.last, 0, 0.08);
+    this.last = time;
+    const st = THREE.MathUtils.clamp(steer, -1, 1);
+    const thr = THREE.MathUtils.clamp(throttle, 0, 1);
+    const bst = THREE.MathUtils.clamp(boost, 0, 1);
+    const br = THREE.MathUtils.clamp(Math.max(airbrake, brake * 0.78), 0, 1);
+    const sk = THREE.MathUtils.clamp(slideK, 0, 1);
+    if (dt > 0) {
+      // Snappy under-damped spring gives crisp corner bite and subtle counter-inertia settle.
+      const w = 13.5, z = 0.72;
+      this.steerV += ((st - this.steerS) * w * w - 2 * z * w * this.steerV) * dt;
+      this.steerS = THREE.MathUtils.clamp(this.steerS + this.steerV * dt, -1.25, 1.25);
+    } else if (Math.abs(this.steerS) < 1e-6) {
+      this.steerS = st;
+    }
+    const hvL = dt > 1e-4 ? THREE.MathUtils.clamp((yL - this.prevYL) / dt, -5, 5) : 0;
+    const hvR = dt > 1e-4 ? THREE.MathUtils.clamp((yR - this.prevYR) / dt, -5, 5) : 0;
+    this.prevYL = yL; this.prevYR = yR;
+
+    const knife = (1 - THREE.MathUtils.clamp(Math.abs(rollCtl) * 1.15, 0, 1)) * scale;
+    const s = this.steerS, rate = THREE.MathUtils.clamp(this.steerV, -6, 6);
+    const inL = Math.max(0, s), inR = Math.max(0, -s);
+    const p = this.pose;
+    // Differential bank into the turn (inside engine leans sharper; +rollZ dips -X / lifts +X).
+    p.rollL = THREE.MathUtils.clamp((s * (0.16 + 0.085 * inL + 0.065 * sk) + rate * 0.013) * knife, -0.34, 0.34);
+    p.rollR = THREE.MathUtils.clamp((s * (0.16 + 0.085 * inR + 0.065 * sk) + rate * 0.013) * knife, -0.34, 0.34);
+    // Subtle differential yaw toe-in (-rotY turns +Z nose toward -X right).
+    p.yawL = THREE.MathUtils.clamp(-(s * (0.072 + 0.026 * inL + 0.02 * sk) + rate * 0.007) * knife, -0.13, 0.13);
+    p.yawR = THREE.MathUtils.clamp(-(s * (0.072 + 0.026 * inR + 0.02 * sk) + rate * 0.007) * knife, -0.13, 0.13);
+    // Fore-aft differential thrust stagger: outer turbine surges ahead, inner drags back.
+    const stagger = THREE.MathUtils.clamp(
+      (s * (0.28 + 0.16 * sk + 0.14 * br) + rate * 0.02) * (1 - 0.32 * bst) * scale,
+      -0.52, 0.52
+    );
+    p.dzL = -stagger;
+    p.dzR = stagger;
+    // Restrained pitch (-rotX = nose up on accel/boost/climb; +rotX = nose down on brake/apex dip).
+    const baseP = -0.022 * thr - 0.030 * bst + 0.040 * br;
+    p.pitchL = THREE.MathUtils.clamp((baseP - hvL * 0.0055 + inL * 0.022 - inR * 0.014) * knife, -0.065, 0.065);
+    p.pitchR = THREE.MathUtils.clamp((baseP - hvR * 0.0055 + inR * 0.022 - inL * 0.014) * knife, -0.065, 0.065);
+    // Nozzle thrust-vectoring gimbal kicks exhaust opposite to the turn direction (+X for right turn).
+    p.gimbalX = THREE.MathUtils.clamp((s * (0.82 + 0.32 * bst) + rate * 0.06) * scale, -1.15, 1.15);
+    p.gimbalY = THREE.MathUtils.clamp(-baseP * 4.2 * scale, -0.35, 0.35);
+    // Exterior-only cockpit pendulum yaw & extra roll lean (zeroed in cockpit camera).
+    p.ckYaw = THREE.MathUtils.clamp(-(s * (0.09 + 0.06 * sk) + rate * 0.011) * knife, -0.18, 0.18);
+    p.ckRollAdd = THREE.MathUtils.clamp((s * (0.08 + 0.055 * sk) + rate * 0.009) * knife, -0.16, 0.16);
+    // Control cable tension sag (slackens on idle/brake, locks taut on throttle/boost) and lateral whip.
+    p.cableSag = THREE.MathUtils.clamp(0.16 * (1 - thr * 0.72 - bst * 0.34) + 0.10 * br, -0.05, 0.24);
+    p.cableWhip = THREE.MathUtils.clamp((s * (0.14 + 0.11 * sk) + rate * 0.022) * scale, -0.28, 0.28);
+    return p;
+  }
 }
 
 /** Integrate angular velocity instead of multiplying the current throttle by

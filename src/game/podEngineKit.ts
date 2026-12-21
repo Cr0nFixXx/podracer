@@ -1,11 +1,11 @@
 // Shared animated exhausts, hinged brakes and attachment points in engine space.
 import * as THREE from 'three';
 import { PartBuilder, M4, cyl, flameGeo, lathe, prof, radial, rbox, sphere, torus } from './podKit';
-import type { FlapGeo } from './podParts';
+
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const HALF = Math.PI / 2;
-const SEC: [number, number, number] = [0, 0, 3]; // solid secondary paint
+
 
 // ------------------------------------------------------------------ shared pieces
 /** Animated nozzle petals (petalMaterial): every vertex carries its petal's outward direction (aPet.xy) and how far it moves when
@@ -15,17 +15,7 @@ export function petalsFrom(pos: number[], pet: number[], idx: number[]) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aPet', new THREE.Float32BufferAttribute(pet, 3)); g.setIndex(idx); g.computeVertexNormals();
   const out = g.toNonIndexed(); g.dispose(); return out;
 }
-/** Iris of `np` petals around a round exit: hinge ring (rH, zH) → tip ring (rT, zT). */
-function irisPetals(np: number, rH: number, rT: number, zH: number, zT: number, swing: number) {
-  const pos: number[] = [], pet: number[] = [], idx: number[] = [];
-  for (let q = 0; q < np; q++) {
-    const a0 = (q + 0.05) / np * Math.PI * 2, a1 = (q + 0.95) / np * Math.PI * 2, am = (a0 + a1) / 2, b = pos.length / 3;
-    for (const [a, z, r, d] of [[a0, zH, rH, 0], [a1, zH, rH, 0], [a0, zT, rT, swing], [a1, zT, rT, swing]]) { pos.push(Math.cos(a) * r, Math.sin(a) * r, z); pet.push(Math.cos(am), Math.sin(am), d); }
-    idx.push(b, b + 2, b + 1, b + 1, b + 2, b + 3);
-  }
-  return petalsFrom(pos, pet, idx);
-}
-/** Round exhaust nozzle with exit radius `rN` at the rear end `z0`: dark cone, glowing throat, steel rim, iris petals, flames. */
+/** Round exhaust nozzle base: dark throat, glowing core, steel rim, flames (bespoke petals built in `podNozzles.ts`). */
 export function roundNozzle(pb: PartBuilder, rN: number, z0: number, L: number, seg: number, hi: boolean) {
   const zi = z0 + 0.07 * L; // throat plane
   pb.add('dark', lathe(prof([[0, zi], [rN * 0.78, zi, 1], [rN * 0.81, zi - 0.01 * L], [rN * 0.89, z0, 1], [rN, z0]]), seg, 0));
@@ -38,7 +28,7 @@ export function roundNozzle(pb: PartBuilder, rN: number, z0: number, L: number, 
   }
   const rn = rN * 0.68;
   return {
-    petals: irisPetals(Math.max(10, Math.round(seg * 0.35)), rN * 1.007, rN * 0.81, z0 + 0.012 * L, z0 - 0.085 * L, rN * 0.57),
+    petals: new THREE.BufferGeometry(),
     flameOuter: flameGeo(rn, L * 0.75, Math.max(12, Math.round(seg * 0.5))), flameCore: flameGeo(rn * 0.42, L * 0.38, 12), flameZ: zi - 0.02, exhaustZ: z0 - 0.12 * L,
   };
 }
@@ -63,11 +53,7 @@ export function couplers(pb: PartBuilder, x: number, y: number, z: number, s: nu
     pb.add('glow', sphere(0.075 * s, 8, 6), M4.t(sd * (x + 0.075 * s), y, z));
   }
 }
-/** Air-brake flap: a plate hinged at its front edge (`pivot`) that swings out about the vertical axis. `sign` = -1 opens towards +x. */
-export function sideFlap(w: number, h: number, len: number, pivot: THREE.Vector3, sign: number): FlapGeo {
-  const g = rbox(w * 0.64, h, len, 0.007).translate(0, 0, -len / 2);
-  return { geo: new PartBuilder().add('hull', g, undefined, SEC).build().get('hull')!, pivot, sign };
-}
+
 /** Belly repulsor: dark plate with a glow strip. */
 export function bellyStrip(pb: PartBuilder, w: number, len: number, y: number, z: number) {
   pb.add('dark', rbox(w, 0.1, len, 0.03), M4.t(0, y - 0.03, z));

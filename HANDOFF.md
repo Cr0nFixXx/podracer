@@ -2,6 +2,18 @@
 
 ## Nächster Schritt (zuerst lesen)
 
+**2026-12-20, Sitzung 3 — Klappen-Variation & Anakin-Überhang (`01a281b5-87cc-7263-9173-c82f47dece38_gemini`):** Alle 25 Racer haben jetzt deutlich stärkere Klappen-Variation (14 Silhouetten, 2–6 Scoops je Bank, echte Kühlschlitze, 7 Trims, 6 Hardware-Stile mit Messing-Finish, 1–3 Kolben, gegenläufige Clamshells und Mischformen). 12 Front-Klappen-Racer stehen wie bei Anakins Podracer über die Einlasskante vor (`aurora` `+1,95 m`, `aldo` `+1,75 m`, `mavik` `+1,50 m`, `vortex` `+1,35 m`, `codex` `+1,23 m`, `gasvaro` `+1,12 m`, `gpt01` `+1,10 m`, `bomquad` `+1,10 m`, `kestrel` `+1,04 m`, `teemo` `+0,98 m`, `odo` `+0,93 m`, `helix` `+0,56 m`). Im Hangar **Aurora XR-7**, **VORTEX-09**, **GPT-01**, **Brute**, **Halo-9** und **Khepra** mit **Triebwerk testen** prüfen.
+
+Stand `a9e054f` auf Basis `arena_dev` (`7e20634`) ist geprüft: 367 Unit-Prüfungen, 25 Racer (neue Baseline + `podHulls.json`, `pods-shapes.json` und `physics.ts` unverändert), 3D-Probe (`buried: 0`, `overlaps: 0`, `badRot: 0`, `badRams: 0`, `badCenter: 0`, `nans: 0`), 17 Strecken, Relay HTTP 200, `build:web`, `build` (`dist/index.html` 27.433.681 Bytes) und `harness:build`. Kein Browser-/GPU-Test in dieser Sandbox. Kein Merge auf `arena_dev` oder `dev`. [Protokoll](docs/verlauf/2026-12-20-klappen-variation-und-ueberhang.md) und [STATE.md](STATE.md).
+
+**2026-12-20, Sitzung 2 — Kompletter Klappen-Neubau (`01a281b5-87cc-7263-9173-c82f47dece38_gemini`):** Alle alten vertikalen Seitenklappen (`sideFlap`) und statischen Scharniergabeln sind entfernt und durch 25 individuelle radiale GEMINI-MK-IV-Scoop-Arrays (8 Formen, `HeroBank.flapHardware`, doppelte Teleskopkolben) ersetzt. Im Hangar **Triebwerk testen** starten und eine Runde mit Lenken, Bremsen (`Space`) und Boost fahren; zusätzlich `tools/harness/out/pods.html` prüfen.
+
+Stand `1484bf2` auf Basis `arena_dev` (`7e20634`) ist geprüft: 367 Unit-Prüfungen, 25 Racer (neue Baseline + `podHulls.json`, `pods-shapes.json` und `physics.ts` unverändert), 3D-Probe (`buried: 0`, `overlaps: 0`, `badNormals: 0`, `badRams: 0`), 17 Strecken, Relay HTTP 200, `build:web`, `build` (`dist/index.html` 27.422.556 Bytes) und `harness:build`. Kein Browser-/GPU-Test in dieser Sandbox. Kein Merge auf `arena_dev` oder `dev`. [Protokoll](docs/verlauf/2026-12-20-klappen-neubau.md) und [STATE.md](STATE.md).
+
+**2026-12-20, Klappen, Animation & Audio (`01a281b5-87cc-7263-9173-c82f47dece38_gemini`):** Im Hangar **Triebwerk testen** starten und eine Testrunde auf einer Kurvenstrecke fahren. Prüfen: (1) Düsen ziehen sich bei Gas und Boost eng zusammen, (2) individuelle Bremsklappen und Teleskopkolben reagieren auf Lenken, Bremsen und pressen sich im Boost an, (3) Lenk-Artikulation und Energiebinder sitzen fest an den Aufnahmen, (4) neue Sound-Effekte mit Kopfhörern anhören. Optional im Harness (`tools/harness/out/game.html`): `await soundProbe(24000)`, `soundProbe(44100)`, `soundProbe(48000)` und `alarmProbe`.
+
+Stand `a56537d` auf Basis `arena_dev` (`7e20634`) ist geprüft: 367 Unit-Prüfungen, 25 Racer (neue Baseline + `podHulls.json`, `pods-shapes.json` und `physics.ts` unverändert), 17 Strecken, Relay HTTP 200, `build:web`, `build` (`dist/index.html` 27.414.587 Bytes), `harness:build` und Node-Audio-Vertragsprobe (24/44,1/48 kHz). Kein Browser-/GPU-/Hörtest in dieser Sandbox. Kein Merge auf `arena_dev` oder `dev`. [Protokoll](docs/verlauf/2026-12-20-klappen-animation-und-audio.md) und [STATE.md](STATE.md).
+
 **2026-12-20, Fortsetzung:** Im Hangar **Triebwerk testen** drücken. Rotoren, Düsen, Energiebinder und Fortschrittslinie folgen der Tonspur. Im Splitscreen nur einen Spieler boosten lassen: Der Alarm von Spieler 1 ist links deutlicher, der von Spieler 2 rechts. Den Höreindruck am Zielgerät prüfen.
 
 Auf `01a27797-6ac0-7995-9948-72b93020951f_Codex-02` ist `e35a956` geprüft: 364 Unit-Prüfungen, 25 Racer, 17 Strecken, beide Builds, 240 Audiomessungen und ein lokaler WebGPU-Start mit zwei virtuellen Gamepads. Der folgende Prüfbeleg ändert nur Dokumentation. Kein Merge. [Messprotokoll](docs/verlauf/2026-12-20-motortest-und-splitscreen.md) und [STATE.md](STATE.md).
@@ -144,6 +156,9 @@ Session 20 lief in zwei Zweigen und ist zusammengeführt ([Merge](docs/verlauf/2
 | `CONTEXT.md`, `docs/adr/` | Begriffe, grundlegende Entscheidungen |
 
 ## Verlauf (neueste zuerst)
+- 2026-12-20: [Klappen-Variation & Anakin-Überhang](docs/verlauf/2026-12-20-klappen-variation-und-ueberhang.md)
+- 2026-12-20: [Neubau der Brems-/Luftklappen (GEMINI-MK-IV-Referenz)](docs/verlauf/2026-12-20-klappen-neubau.md)
+- 2026-12-20: [Klappen, Lenk-/Binder-Animation, Düsen und Audio](docs/verlauf/2026-12-20-klappen-animation-und-audio.md)
 - 2026-12-20: [Motortest und Ton im Splitscreen](docs/verlauf/2026-12-20-motortest-und-splitscreen.md)
 - 2026-12-20: [Drei Racer, Motortest und räumlicher Rennsound](docs/verlauf/2026-12-20-racer-und-audio.md)
 - 2026-12-19: [Vulkanwelt, Controller, Pod-Schäden und Oovo IV](docs/verlauf/2026-12-19-vulkanwelt-oovo.md)

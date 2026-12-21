@@ -5,11 +5,13 @@ import { OWN_ENGINES, OWN_EXTENTS } from './podEngines';
 import { fitSpinner } from './rotor';
 import { driveTrain } from './podMechanics';
 import { cablePylon } from './podEngineKit';
+import { buildEngineFlapsForSpec } from './podFlaps';
+import { buildPodNozzle } from './podNozzles';
 
 /** Parametric podracer engine. Geometry is merged per material and cached per spec. */
 export interface EngineSpec { L: number; R: number; style: EngineStyle; bands: number; blades: number; spike: boolean; fins: number; }
-/** `gain`: how far this flap opens compared with a normal one (outer leaf of a double flap, default 1). */
-export interface FlapGeo { geo: THREE.BufferGeometry; pivot: THREE.Vector3; sign: number; gain?: number; }
+/** Radial airbrake / steering scoop flap. `phi`: radial mount angle around +Z (0 = top, +PI/2 = +X). `dir`: +1 forward, -1 aft. `sign`: -dir. */
+export interface FlapGeo { geo: THREE.BufferGeometry; pivot: THREE.Vector3; sign: number; phi?: number; dir?: 1 | -1; gain?: number; }
 /** Hard points of an engine: where Tuning-Teile and Style-Teile attach (podKitParts.ts). Engine space, metres.
  *  `slot` = the part is flat (slab engine): [half width, half height] instead of a radius. */
 export interface HardPoints {
@@ -75,65 +77,20 @@ export function engineExtent(spec: EngineSpec): EngineExtent {
 
 const cache = new Map<string, EngineGeo>();
 
-// Hinge station as a fraction of the barrel length, vertical offset in metres,
-// height, chord and sweep. Engines sharing a family use distinct hard points.
-type BladePlan = [number, number, number, number, number];
-const controlPlans: Partial<Record<EngineStyle, BladePlan>> = {
-  turbine: [0.19, 0.21, 1.28, 2.58, 0.2], split: [0.096, -0.12, 1.54, 2.29, -0.09],
-  quad: [0.28, 0.091, 0.81, 1.74, 0.13], ring: [0.21, 0.12, 0.87, 2.16, 0.24],
-  blade: [0.02, 0.32, 0.97, 1.86, 0.22], long: [-0.016, 0.095, 1.26, 2.66, -0.08],
-  rotor: [-0.124, 0.07, 1.27, 1.51, 0.16], hoop: [0.074, 0.32, 1.18, 1.67, 0.28],
-  slab: [-0.259, 0.77, 0.95, 1.65, 0.05], cage: [0.408, 0.09, 1.17, 1.92, -0.15],
-  sunburst: [0.315, -0.222, 1.28, 1.87, -0.08], talon: [-0.078, 0.054, 1.04, 2.24, 0.14],
-  compressor: [-0.04, -0.152, 1.17, 1.98, -0.18], scythe: [-0.132, -0.21, 0.86, 2.12, -0.23],
-  stack: [-0.045, 0.23, 1.33, 2.38, 0.09], cryofan: [0.11, 0.044, 1.21, 1.96, 0.24],
-  triad: [-0.113, 0.123, 1.06, 2.5, 0.22], gyre: [-0.17, -0.107, 1.09, 1.87, -0.21],
-  vortex: [-0.127, -0.34, 0.96, 1.9, 0.14],
-  carapace: [-0.186, 0.081, 1.258, 1.706, -0.126], induction: [-0.259, 0.242, 0.926, 2.012, 0.239],
-};
-
-function refitLeaves(eg: EngineGeo, spec: EngineSpec, seg: number) {
-  const { R, L, style } = spec;
-  const plan: BladePlan = style === 'needle'
-    ? (L > 8 ? [0.21, 0.194, 0.96, 2.4, 0.31] : [-0.029, 0.066, 0.79, 2.32, 0.14])
-    : style === 'heavy'
-      ? (L > 6 ? [0.138, -0.21, 1.43, 2.28, -0.12] : [0.205, 0.24, 1.34, 1.63, 0.08])
-      : controlPlans[style] ?? [0.12, 0, R, 0.3*L, 0.12];
-  const [station, y, h, chord, sweep] = plan;
-  for (const flap of eg.flaps) {
-    const out = -flap.sign;
-    const x = Math.max(Math.abs(flap.pivot.x), style === 'slab' ? 0 : Math.min(eg.hard.sideMax, R*1.08));
-    flap.pivot.set(out*x, y, L*station);
-    const pb = new PartBuilder(), t = 0.058 + 0.018*R;
-    // Cut trailing corners, swept upper lip and a contrasting structural spar.
-    const shape: [number, number][] = [[0,-0.42*h],[0,0.4*h],[-0.23*chord,0.49*h],
-      [-0.88*chord,(0.41+sweep)*h],[-chord,(0.26+sweep)*h],[-0.94*chord,(-0.28+sweep)*h],
-      [-0.61*chord,(-0.44+sweep*0.4)*h],[-0.088*chord,-0.49*h]];
-    pb.add('hull', foil(shape, t, seg >= 24 ? 0.009 : 0).rotateY(-Math.PI/2), undefined, [0,0,3]);
-    pb.add('hull', new THREE.BoxGeometry(0.068,h*0.94,0.104), M4.t(0,0,-0.064));
-    if (seg >= 20) {
-      for (const side of [-1,1]) {
-        pb.add('hull', new THREE.BoxGeometry(0.02,0.111*h,chord*0.81),
-          M4.trs(0.019*side,h*(sweep*0.44+0.164),-chord*0.486,Math.atan2(h*sweep,chord),0,0));
-        pb.add('hull', new THREE.BoxGeometry(0.019,h*0.52,0.08),
-          M4.trs(0.018*side,h*sweep*0.66,-chord*0.753,-0.22,0,0));
-      }
-      if (seg >= 40) for (const end of [-1,1]) {
-        pb.add('hull', cyl(0.055,0.055,h*0.116,8), M4.t(0,end*h*0.401,-0.059), [0,0,3]);
-      }
-    }
-    flap.geo.dispose();
-    flap.geo = pb.build().get('hull')!;
-  }
-}
-
-/** Refit the service ports on every design. The mounts use the same hard points as add-ons, including the flat intakes.
+/** Refit the service ports and sculpted airbrake flaps on every design.
  *  All of this merges at cache creation. A distant rival still draws the original cheap geometry. */
 function refit(eg: EngineGeo, spec: EngineSpec, seg: number) {
   fitSpinner(eg, spec);
-  refitLeaves(eg, spec, seg);
-  if (seg < 20) return eg;
+  eg.flaps.forEach(f => f.geo.dispose());
+  eg.flaps = buildEngineFlapsForSpec(spec, eg.hard, seg, 1);
+  if (seg < 20) {
+    eg.petals.dispose();
+    eg.petals = buildPodNozzle(spec, eg.hard, seg);
+    return eg;
+  }
   const { body, nozzle, mouth } = eg.hard, pb = new PartBuilder();
+  eg.petals.dispose();
+  eg.petals = buildPodNozzle(spec, eg.hard, seg, pb);
   driveTrain(pb, eg, seg);
   const ultra = seg >= 40, z = body.zA * 0.548 + body.zB * 0.452;
   const s = Math.max(0.46, Math.min(1.04, body.r)), width = 0.42 * s;
@@ -314,20 +271,8 @@ export function engineGeo(spec: EngineSpec, seg: number): EngineGeo {
   pb.add('dark', lathe(prof([[0, Z(0.07)], [0.58 * R, Z(0.07), 1], [0.6 * R, Z(0.06)], [0.66 * R, Z(0), 1], [0.74 * R, Z(0)]]), seg, 0));
   pb.add('glow', new THREE.CircleGeometry(0.5 * R, seg).rotateY(Math.PI).translate(0, 0, Z(0.07) - 0.01));
   pb.add('glow', torus(0.6 * R, 0.018 * R, 6, seg), M4.t(0, 0, Z(0.035)));
-  // iris petals around the nozzle exit
-  const np = Math.max(10, Math.round(seg * 0.35));
-  // Session 16: the iris petals are a separate, animated geometry (they open when boosting). Each vertex carries its petal's outward
-  // direction (aPet.xy) and how far it swings out when fully open (aPet.z: 0 at the hinge, 0.42·R at the tip).
-  const petals = (() => {
-    const pos: number[] = [], pet: number[] = [], idx: number[] = []; const zH = Z(0) + 0.012 * L, zT = Z(0) - 0.085 * L, rH = 0.745 * R, rT = 0.6 * R;
-    for (let q = 0; q < np; q++) {
-      const a0 = (q + 0.05) / np * Math.PI * 2, a1 = (q + 0.95) / np * Math.PI * 2, am = (a0 + a1) / 2, b = pos.length / 3;
-      for (const [a, z, r, d] of [[a0, zH, rH, 0], [a1, zH, rH, 0], [a0, zT, rT, 0.42 * R], [a1, zT, rT, 0.42 * R]]) { pos.push(Math.cos(a) * r, Math.sin(a) * r, z); pet.push(Math.cos(am), Math.sin(am), d); }
-      idx.push(b, b + 2, b + 1, b + 1, b + 2, b + 3);
-    }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aPet', new THREE.Float32BufferAttribute(pet, 3)); g.setIndex(idx); g.computeVertexNormals();
-    const out = g.toNonIndexed(); g.dispose(); return out;
-  })();
+  // Bespoke 3D nozzle petals & throat internals are constructed per pod in `podNozzles.ts` during `refit()`.
+  const petals = new THREE.BufferGeometry();
   pb.add('steel', torus(0.75 * R, 0.03 * R, 6, seg), M4.t(0, 0, Z(0.005)));
   // Upgraded intake stator vanes + glowing inner intake telemetry ring + copper afterburner fuel manifold
   if (detailHi) {
@@ -416,8 +361,7 @@ export function engineGeo(spec: EngineSpec, seg: number): EngineGeo {
       const h = sd * 0.52, rh = bodyR(0.42) * R;
       pb.add('chrome', torus(0.05 * R + 0.03, 0.008 * R + 0.005, 5, 8, Math.PI), M4.trs(Math.sin(h) * rh, Math.cos(h) * rh, Z(0.42), 0, Math.PI / 2, -h));
     }
-    // air-brake actuators: a ram behind each side flap
-    { const fr = bodyR(0.5) * R; for (const sd of [-1, 1]) { pb.add('dark', cyl(0.03 * R, 0.03 * R, 0.13 * L, 6).rotateX(Math.PI / 2), M4.t(sd * (fr + 0.02 * R), -0.2 * R, Z(0.55))); pb.add('chrome', cyl(0.015 * R, 0.015 * R, 0.1 * L, 5).rotateX(Math.PI / 2), M4.t(sd * (fr + 0.02 * R), -0.2 * R, Z(0.45))); } }
+    // (static ram stubs replaced by live GPU-telescoping hydraulic pistons in HeroBank.rams)
     if (seg >= 40) { // Ultra: static wicks on the nozzle rim, bolts on every band
       pb.add('dark', radial(() => cyl(0.004 * R + 0.003, 0.004 * R + 0.003, 0.12 * R + 0.05, 4).rotateX(Math.PI / 2).translate(0, 0.76 * R, Z(0) - 0.05 * R), 6, 0.4));
       bandTs.forEach((tb, i) => { if (tb > bodyEnd - 0.04 || i % 2 === 0) return; pb.add('chrome', boltRing(bodyR(tb) * 0.955 * R + 0.035 * R, Math.round(seg * 0.45), 0.018 * R, Z(tb), true)); });
@@ -457,16 +401,8 @@ export function engineGeo(spec: EngineSpec, seg: number): EngineGeo {
   }
   if (style === 'needle') pb.add('chrome', torus(rf * 0.75 * R, 0.02 * R, 6, seg), M4.t(0, 0, Z(0.97)));
 
-  // ---------------- airbrake flaps (side, hinged at front edge) ----------------
+  // Radial airbrake scoop flaps are built individually per pod in `podFlaps.ts`.
   const flaps: FlapGeo[] = [];
-  {
-    const fr = bodyR(0.5) * R; const len = 0.22 * L;
-    for (const sd of [-1, 1]) {
-      const g = rbox(0.032 * R, 0.62 * R, len, 0.007).translate(0, 0, -len / 2);
-      const gg = new PartBuilder().add('hull', g, undefined, [0, 0, 3]).build().get('hull')!;
-      flaps.push({ geo: gg, pivot: new THREE.Vector3(sd * (fr + 0.06 * R), 0.05 * R, Z(0.62)), sign: -sd });
-    }
-  }
 
   const rn = 0.5 * R;
   const out: EngineGeo = {

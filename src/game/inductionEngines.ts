@@ -1,7 +1,7 @@
 // Two purpose-built drive trains. Geometry stays on the model's own axis, +Z forward.
 import * as THREE from 'three';
 import { PartBuilder, M4, blade, boltRing, cyl, lathe, loft, prof, radial, rbox, torus, tube } from './podKit';
-import { cablePylon, couplers, roundNozzle, sideFlap } from './podEngineKit';
+import { cablePylon, couplers, roundNozzle } from './podEngineKit';
 import type { EngineGeo, EngineExtent, EngineSpec } from './podParts';
 
 const HALF = Math.PI / 2, TAU = Math.PI * 2, sides = [-1, 1];
@@ -86,7 +86,7 @@ function carapace({ L,R,blades }: EngineSpec, seg: number): EngineGeo {
       if (hi) pb.add('copper',tube([V(s*1.218,-0.903,0.52),V(s*1.236,-0.908,1.603),
         V(s*1.111,-0.775,2.511),V(s*0.882,-0.582,3.248)],0.047,ultra?22:9,6));
     });
-    pb.add('steel',box(0.382,0.756,0.125),M4.t(1.197*s,0.079,-1.045));
+
     pb.add('copper',tube([V(s*0.47,-0.989,-1.717),V(s*0.59,-1.217,-0.656),V(s*0.52,-1.221,1.836),V(s*0.34,-0.891,2.19)],0.084,hi?16:6,6));
   }
   pb.add('copper',tube(scales.map(([z,r])=>V(0,r-0.023,z)),0.088,hi?18:6,6));
@@ -101,7 +101,7 @@ function carapace({ L,R,blades }: EngineSpec, seg: number): EngineGeo {
   const fan=radial(()=>blade(0.321,0.856,0.338,0.069,0.92,0.318,hi?3:1),blades);
   return {...roundNozzle(pb,0.79,aft,L,seg,hi), parts:pb.build(),breakParts:pb.buildBreaks(),
     spinner,fan,fanZ:2.019,fanSpin:0.49,fanMat:'copper',openRotor:true,R,L,binder,pylon,top:py,frontZ:3.731,
-    flaps:sides.map(s=>sideFlap(0.1,1.258,1.706,V(s*1.39,0.081,-1.046),-s)),
+    flaps:[],
     hard:{mouth:{z:2.553,r:1.007,ri:0.842},spikeZ:2.503,nozzle:{z:aft,r0:0.811,r1:0.986,tipZ:-L*0.585,open:1.106},
       body:{zA:-1.267,zB:0.312,r:1.336},spine:{zA:-0.816,zB:1.405,y:1.47},tail:{z:-1.935,y:1.136},sideMax:1.56,bottomMax:1.551}};
 }
@@ -175,8 +175,7 @@ function induction({L,R,blades}:EngineSpec, seg:number): EngineGeo {
     for (const z of [-1.799,2.974]) {
       couplerSupport(pb,s,z,hi);
     }
-    const arm=at(s*1.327,0.922,-2.246);
-    pb.add('chrome',box(0.43,0.38,0.17),arm);
+
     pb.add('hull',rbox(0.094,0.34,1.018),M4.t(s*0.829,0.072,-3.032),SEC);
   }
   // Forward darts are split around a free central spinner, not a solid cone.
@@ -195,7 +194,7 @@ function induction({L,R,blades}:EngineSpec, seg:number): EngineGeo {
   const fan=radial(()=>blade(0.151,0.577,0.242,0.029,1.134,0.294,hi?3:1),blades);
   return {...roundNozzle(pb,0.488,aft,L,seg,hi),parts:pb.build(),breakParts:pb.buildBreaks(),
     spinner,fan,fanZ:3.757,fanSpin:1.46,fanMat:'chrome',openRotor:true,R,L,binder,pylon,top:py,frontZ:4.716,
-    flaps:sides.map(s=>sideFlap(0.072,0.926,2.012,V(1.053*s,0.242,-2.248),-s)),
+    flaps:[],
     hard:{mouth:{z:4.18,r:0.713,ri:0.581},spikeZ:4.716,nozzle:{z:aft,r0:0.49,r1:0.611,tipZ:-L*0.585,open:0.679},
       body:{zA:-3.537,zB:-1.763,r:0.864},spine:{zA:-2.634,zB:-1.613,y:0.9},tail:{z:-3.277,y:0.881},sideMax:1.206,bottomMax:1.213}};
 }

@@ -9,14 +9,14 @@ import { softSkin } from './softSkin';
 import { fragmentSource } from './wreckage';
 import { pilotMotion } from './pilotMotion';
 import type { Chassis } from './softBody';
-import { FlapServos, RotorClock, shaftAdvance, spinnerMap, spinnerUVs } from './rotor';
+import { FlapServos, nozzleAperture, nozzleExitRatio, nozzleHeat, RotorClock, shaftAdvance, spinnerMap, spinnerUVs, SteerRig } from './rotor';
 import { COCKPIT_SWAY } from './podDesigns';
 import {
-  binderMaterial, cableFlexMaterial, distantExhaust, flameMaterial, hullMaterial, podSharedTime,
+  binderMaterial, cableFlexMaterial, distantExhaust, flameMaterial, flapHardwareMaterial, flapRamMaterial, hullMaterial, podSharedTime,
   sharedOpponentBinderMaterial, sharedOpponentFlameMaterial, sharedOpponentHullMaterial,
   sharedPodMaterials, skinMaterial, suitMaterial, canopyGlass, type FxU, type HullU, petalMaterial, HIT_MARKS } from './podMaterials';
 
-interface Driver { input?: { brake: number }; steer: number; roll: number; shake: number; structure?: Chassis }
+interface Driver { input?: { brake: number }; steer: number; roll: number; rollCtl?: number; slideK?: number; shake: number; structure?: Chassis }
 
 function floatingEngines(root: THREE.Group) {
   const morphs: { values: number[]; sides: number[] }[] = [];
@@ -142,6 +142,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
   const fin = opts?.finish ?? 0;
   const shaft = new RotorClock();
   const servos = new FlapServos();
+  const steerRig = new SteerRig();
   const spinner = opts?.kit?.spinner ?? 0;
   if (spinner && !rotorLooks.has(spinner)) {
     const mat = rotorMetal.clone(); mat.map = spinnerMap(spinner); mat.userData.shared = true;
@@ -196,7 +197,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     };
 
     // Articulated Left & Right engine groups pivoted at each bank's true 3D centroid!
-    const oppPetals: THREE.Mesh[] = []; let oppOpen = 0;
+    const oppPetals: { m: THREE.Mesh; side: number; engines: number[] }[] = []; let oppBoost = 0, oppThr = 0;
     const oppRotors: { m: THREE.Mesh; spin: number; engine: number; geo: THREE.BufferGeometry; lost?: THREE.BufferGeometry }[] = []; // open rotors turn on Gegner pods too (shared material, own mesh)
     const oppPivots: THREE.Vector3[] = [];
     A.banks.forEach((bank, bi) => {
@@ -204,9 +205,14 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
       const grp = new THREE.Group(); grp.position.copy(bank.pivot); nearGrp.add(grp); engines.push(grp);
       addBuckets(bank.buckets, grp, bi);
       for (const r of bank.rotors) { const rm = new THREE.Mesh(coat(r.geo,A.owned), shaftMat); rm.name = `Rotor-${r.engine}`; rm.rotation.z = r.engine*0.7; rm.position.copy(r.pos); rm.castShadow = false; rm.receiveShadow = true; grp.add(rm); oppRotors.push({ m: rm, spin: r.spin, engine: r.engine, geo: rm.geometry, lost: r.lost && coat(r.lost,A.owned) }); }
-      if (bank.petals) { const pm = new THREE.Mesh(bank.petals, petalMaterial()); pm.userData.open = 0; grp.add(pm); oppPetals.push(pm); }
+      if (bank.petals) {
+        const pm = new THREE.Mesh(bank.petals, petalMaterial());
+        pm.userData.open = nozzleAperture(0, 0); pm.userData.heat = 0; pm.userData.gimbal = new THREE.Vector2(0, 0); pm.userData.glowCol = glowCol.clone();
+        grp.add(pm);
+        oppPetals.push({ m: pm, side: bank.side, engines: bank.rotors.map(r => r.engine) });
+      }
       if (bank.flames) {
-        const fm = new THREE.Mesh(bank.flames, oppFlame); fm.renderOrder = 2; fm.userData.power = 1; grp.add(fm); plumes.push({ m: fm, side: bank.side });
+        const fm = new THREE.Mesh(bank.flames, oppFlame); fm.renderOrder = 2; fm.userData.power = 1; fm.userData.pinch = 0.2; grp.add(fm); plumes.push({ m: fm, side: bank.side });
         const rg: PartRange[] = []; for (const [id, sh] of A.breaks) for (const f of sh.flames) if (f.bank === bi) rg.push({ id, start: f.start, count: f.count }); // plumes of engines that can flame out
         if (rg.length) hiders.push(new Hider(fm, rg));
       }
@@ -238,33 +244,63 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
       else fhM.castShadow = wantSh;
     };
     const floatStack = A.layout.floatingStack ? floatingEngines(nearGrp) : undefined;
-    let left = 0, right = 0;
-    const setEngineMotion = (yL: number, yR: number, pitchL: number, pitchR: number, rollBank: number) => {
-      if (!nearGrp.visible) return;
-      left = yL; right = yR;
-      if (engines[0]) { engines[0].position.y = oppPivots[0].y + yL; engines[0].rotation.set(pitchL, 0, rollBank * 0.22); }
-      if (engines[1]) { engines[1].position.y = oppPivots[1].y + yR; engines[1].rotation.set(pitchR, 0, rollBank * 0.22); }
-      for (const b of binderMeshes) { b.m.position.y = b.y + (yL + yR) * 0.5; b.m.rotation.z = Math.atan2(yR - yL, spanX); }
+    let left = 0, right = 0, basePL = 0, basePR = 0, baseRB = 0;
+    const applyOppBanks = () => {
+      const sp = steerRig.pose;
+      if (engines[0]) {
+        engines[0].position.set(oppPivots[0].x, oppPivots[0].y + left, oppPivots[0].z + sp.dzL);
+        engines[0].rotation.set(basePL + sp.pitchL, sp.yawL, baseRB * 0.22 + sp.rollL, 'YXZ');
+      }
+      if (engines[1]) {
+        engines[1].position.set(oppPivots[1].x, oppPivots[1].y + right, oppPivots[1].z + sp.dzR);
+        engines[1].rotation.set(basePR + sp.pitchR, sp.yawR, baseRB * 0.22 + sp.rollR, 'YXZ');
+      }
+      const rotZ = Math.atan2(right - left, spanX), rotY = -Math.atan2(sp.dzR - sp.dzL, spanX);
+      for (const b of binderMeshes) {
+        b.m.position.y = b.y + (left + right) * 0.5;
+        b.m.position.z = (sp.dzL + sp.dzR) * 0.5;
+        b.m.rotation.set(0, rotY, rotZ);
+      }
     };
-    // rivals: nozzle petals open with boost (shared material, per-mesh userData). `dmgL` / `dmgR` are HEALTH fractions like on the player pod.
-    const update = (t: number, throttle = 0, boost = 0, airbrake = 0, dmgL = 1, dmgR = 1, _heat = 0, driver?: Driver) => {
-      servos.step(t, driver?.steer ?? 0, driver?.input?.brake ?? 0, airbrake);
+    const setEngineMotion = (yL: number, yR: number, pitchL: number, pitchR: number, rollBank: number) => {
+      left = yL; right = yR; basePL = pitchL; basePR = pitchR; baseRB = rollBank;
+      if (nearGrp.visible) applyOppBanks();
+    };
+    // rivals: nozzle petals contract progressively with throttle and boost. `dmgL` / `dmgR` are HEALTH fractions like on the player pod.
+    const update = (t: number, throttle = 0, boost = 0, airbrake = 0, dmgL = 1, dmgR = 1, heat = 0, driver?: Driver) => {
+      const dtR = servos.step(t, driver?.steer ?? 0, driver?.input?.brake ?? 0, airbrake, Math.max(0, throttle), boost);
+      const sp = steerRig.step(t, driver?.steer ?? 0, driver?.rollCtl ?? 0, throttle, boost, driver?.input?.brake ?? 0, airbrake, left, right, driver?.slideK ?? 0, 0.78);
       if (nearGrp.visible) {
+        applyOppBanks();
         animate(t, throttle, boost, airbrake, driver);
         for (const { m, where } of sootMeshes) {
           if (where !== 'cockpit') m.userData.flapAngle = servos.angle(A.banks[where].side);
         }
-        A.moveCables(left, right, t); floatStack?.(t);
+        A.moveCables(left, right, t, sp.dzL, sp.dzR); floatStack?.(t);
       }
-      podSharedTime.value = t; oppOpen += (boost - oppOpen) * 0.14;
-      farLight.userData.power = 0.61 + 0.27*throttle + 0.29*oppOpen;
+      podSharedTime.value = t;
+      oppThr += (Math.max(0, throttle) - oppThr) * Math.min(1, dtR * (throttle > oppThr ? 7 : 4.5));
+      oppBoost += (boost - oppBoost) * Math.min(1, dtR * (boost > oppBoost ? 9 : 4.5));
+      farLight.userData.power = 0.61 + 0.27*throttle + 0.29*oppBoost;
       farLight.userData.lost = engineOut.reduce((mask, lost, i) => lost ? mask | (1 << i) : mask, 0);
       if (nearGrp.visible) { // damage look: soot per engine side, weaker and sputtering plumes below 35 % / 15 % health
         const hpMin = Math.min(dmgL, dmgR);
         for (let i = 0; i < sootMeshes.length; i++) { const s = sootMeshes[i]; s.m.userData.scorch = s.where === 'cockpit' ? Math.min(0.6, (1 - hpMin) * 0.6) : Math.min(1, (1 - (A.banks[s.where].side < 0 ? dmgL : dmgR)) * 1.1); }
-        for (let i = 0; i < plumes.length; i++) { const hp = plumes[i].side < 0 ? dmgL : dmgR; plumes[i].m.userData.power = (hp < 0.35 ? 0.55 + 0.45 * hp / 0.35 : 1) * (hp < 0.15 ? 0.35 + 0.55 * Math.abs(Math.sin(t * (41 + i * 6))) : 1); }
+        const oPinch = 1 - nozzleExitRatio(nozzleAperture(oppThr, oppBoost));
+        for (let i = 0; i < plumes.length; i++) {
+          const hp = plumes[i].side < 0 ? dmgL : dmgR;
+          plumes[i].m.userData.power = (0.48 + 0.38 * oppThr + 0.34 * oppBoost) * (hp < 0.35 ? 0.55 + 0.45 * hp / 0.35 : 1) * (hp < 0.15 ? 0.35 + 0.55 * Math.abs(Math.sin(t * (41 + i * 6))) : 1);
+          plumes[i].m.userData.pinch = oPinch;
+        }
       }
-      const o = 0.1 * throttle + 0.9 * oppOpen; for (let i = 0; i < oppPetals.length; i++) oppPetals[i].userData.open = o;
+      const o = nozzleAperture(oppThr, oppBoost) + oppBoost * 0.016 * Math.sin(t * 47);
+      const nh = nozzleHeat(oppThr, oppBoost, heat);
+      for (let i = 0; i < oppPetals.length; i++) {
+        const p = oppPetals[i], dead = p.engines.length > 0 && p.engines.every(ei => engineOut[ei]);
+        p.m.userData.open = dead ? 0.84 : o;
+        p.m.userData.heat = dead ? 0 : nh;
+        (p.m.userData.gimbal as THREE.Vector2).set(dead ? 0 : sp.gimbalX, dead ? 0 : sp.gimbalY);
+      }
       const angle = shaft.step(t, throttle, boost);
       if (nearGrp.visible) for (const r of oppRotors) if (!engineOut[r.engine]) r.m.rotation.z += shaftAdvance(angle,r.spin,A.layout.engines[r.engine].spec.blades);
     };
@@ -294,6 +330,9 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
   const flameR = flameMaterial(glowCol, false), coreR = flameMaterial(glowCol, true);
   const cabMat = cableFlexMaterial();
   const cabLift = cabMat.userData.uLift as { value: THREE.Vector2 };
+  const cabBankL = cabMat.userData.uBankL as { value: THREE.Matrix4 };
+  const cabBankR = cabMat.userData.uBankR as { value: THREE.Matrix4 };
+  const cabFlex = cabMat.userData.uFlex as { value: THREE.Vector4 };
   const cabMount = cabMat.userData.mount as { value: THREE.Matrix4 };
   const own: THREE.Material[] = [hullL, hullR, hullC, glow, flameL, coreL, flameR, coreR, cabMat];
   const matFor = (k: string, hull: THREE.Material) => (k === 'hull' ? hull : k === 'glow' ? glow : k === 'suit' ? suit : k === 'skin' ? skin : shared[k]);
@@ -315,8 +354,11 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
 
   const engines: THREE.Object3D[] = [];
   const fans: THREE.Mesh[] = []; const fanGeo: { fan: THREE.BufferGeometry; lost?: THREE.BufferGeometry }[] = [];
-  const flaps: { m: THREE.Object3D; sign: number; side: number; gain: number }[] = []; const petals: THREE.Mesh[] = []; // (`m`: the hinge group of a flap)
-  const flames: { m: THREE.Mesh; side: number; engine: number }[] = [];
+  const flaps: { m: THREE.Object3D; sign: number; side: number; gain: number; axis: THREE.Vector3 }[] = [];
+  const ramMeshes: { m: THREE.Mesh; side: number }[] = [];
+  const hwMeshes: { m: THREE.Mesh; side: number }[] = [];
+  const petals: { m: THREE.Mesh; engine: number; side: number }[] = []; // (`m`: the hinge group of a flap)
+  const flames: { m: THREE.Mesh; side: number; engine: number; core: boolean; flat: boolean }[] = [];
   /** engines that have flamed out (Bruchteile of the multi-engine racers) */
   const engineOut = A.layout.engines.map(() => false);
   const hc = new THREE.Color(), hot = new THREE.Color('#ff5a1a');
@@ -333,18 +375,35 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
       const firstChild = engGrp.children.length;
       const fan = new THREE.Mesh(coat(eg.fan,A.owned), shaftMat); fan.name = `Rotor-${index}`; fan.rotation.z = index*0.7; fan.position.set(off.x, off.y, off.z + eg.fanZ);
       fan.castShadow = !!eg.openRotor; fan.receiveShadow = !!eg.openRotor; fan.userData.spin = eg.fanSpin ?? 1; fan.userData.engine = index; engGrp.add(fan); fans.push(fan); fanGeo[index] = { fan: fan.geometry, lost: eg.fanLost && coat(eg.fanLost,A.owned) }; // a big open rotor throws a shadow, an enclosed fan does not
-      { const pm = new THREE.Mesh(eg.petals, petalMaterial()); pm.position.copy(off); pm.userData.open = 0; pm.castShadow = false; engGrp.add(pm); petals.push(pm); }
+      {
+        const pm = new THREE.Mesh(eg.petals, petalMaterial());
+        pm.position.copy(off); pm.userData.open = nozzleAperture(0, 0); pm.userData.heat = 0; pm.userData.gimbal = new THREE.Vector2(0, 0); pm.userData.glowCol = glowCol.clone();
+        pm.castShadow = false; pm.receiveShadow = true; engGrp.add(pm); petals.push({ m: pm, engine: index, side });
+      }
       for (const f of egFlaps) { // a flap turns on a hinge group; its geometry stays in bank space, so the hull's Treffermarken land on it where they should
         const hinge = new THREE.Group(); hinge.position.copy(f.hinge); const m = new THREE.Mesh(f.geo, hull); m.position.copy(f.hinge).negate();
-        m.castShadow = false; m.receiveShadow = true; hinge.add(m); engGrp.add(hinge); flaps.push({ m: hinge, sign: f.sign, side, gain: f.gain ?? 1 });
+        const axis = new THREE.Vector3(Math.cos(f.phi), -Math.sin(f.phi), 0);
+        m.castShadow = false; m.receiveShadow = true; hinge.add(m); engGrp.add(hinge);
+        flaps.push({ m: hinge, sign: f.sign, side, gain: f.gain ?? 1, axis });
       }
       for (const core of [false, true]) {
         const m = new THREE.Mesh(core ? eg.flameCore : eg.flameOuter, side < 0 ? (core ? coreL : flameL) : (core ? coreR : flameR));
-        m.position.set(off.x, off.y, off.z + eg.flameZ); m.renderOrder = 2; engGrp.add(m); flames.push({ m, side, engine: index });
+        m.position.set(off.x, off.y, off.z + eg.flameZ); m.renderOrder = 2; engGrp.add(m);
+        flames.push({ m, side, engine: index, core, flat: !!eg.hard.nozzle.slot });
       }
       if (A.layout.floatingStack && index >= 2) {
         for (let i = firstChild; i < engGrp.children.length; i++) engGrp.children[i].userData.upperSide = side;
       }
+    }
+    if (bank.flapHardware) {
+      const hw = new THREE.Mesh(bank.flapHardware, flapHardwareMaterial());
+      hw.userData.flapAngle = 0; hw.castShadow = false; hw.receiveShadow = true;
+      engGrp.add(hw); hwMeshes.push({ m: hw, side });
+    }
+    if (bank.rams) {
+      const rm = new THREE.Mesh(bank.rams, flapRamMaterial());
+      rm.userData.flapAngle = 0; rm.castShadow = false; rm.receiveShadow = true;
+      engGrp.add(rm); ramMeshes.push({ m: rm, side });
     }
     skins[bi] = addMeshes(bank.buckets, engGrp, hull, bi).find(x => x.k === 'hull')?.m.geometry;
   });
@@ -370,49 +429,102 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
       const bm = new THREE.Mesh(g, bMat); bm.renderOrder = 3; body.add(bm);
     });
   }
+  const invRest = heroPivots.map(p => new THREE.Matrix4().makeTranslation(-p.x, -p.y, -p.z));
+  const deltaL = new THREE.Matrix4(), deltaR = new THREE.Matrix4();
+  let inside = false, ckBX = 0, ckBY = 0, ckBZ = 0;
+  let hYL = 0, hYR = 0, hPL = 0, hPR = 0, hRB = 0;
   const syncSockets = () => {
     socketFrame(ckGrp, ckView, cabMount.value);
   };
-  const setCockpitSway = (x: number, y: number, z: number) => {
-    ckGrp.position.set(x, y, z); ckGrp.rotation.set(z * COCKPIT_SWAY.pitch, 0, -x * COCKPIT_SWAY.roll);
+  const applyCockpitPose = () => {
+    const sp = steerRig.pose;
+    ckGrp.position.set(ckBX, ckBY, ckBZ);
+    ckGrp.rotation.set(
+      ckBZ * COCKPIT_SWAY.pitch,
+      inside ? 0 : sp.ckYaw,
+      -ckBX * COCKPIT_SWAY.roll + (inside ? 0 : sp.ckRollAdd),
+      'YXZ'
+    );
     syncSockets();
   };
-  let inside = false;
+  const setCockpitSway = (x: number, y: number, z: number) => {
+    ckBX = x; ckBY = y; ckBZ = z;
+    applyCockpitPose();
+  };
   const setCockpitView = (on: boolean) => {
     if (on === inside) return; inside = on;
     const kS = on ? A.viewScale : 1;
     ckView.scale.setScalar(kS); ckView.position.copy(A.eye).multiplyScalar(1 - kS); // p → eye + k·(p − eye)
-    syncSockets();
+    applyCockpitPose();
     for (const h of hiders) if (h.set(PILOT, on)) h.apply(); // the pilot is cut out of the cockpit meshes like a lost part
     for (const { k, m } of ckMeshes) if (SHADOW_KEYS.has(k)) m.castShadow = !on; // the enlarged cockpit must not throw an enlarged shadow
   };
+  const applyHeroBanks = () => {
+    const sp = steerRig.pose;
+    if (engines[0]) {
+      engines[0].position.set(heroPivots[0].x, heroPivots[0].y + hYL, heroPivots[0].z + sp.dzL);
+      engines[0].rotation.set(hPL + sp.pitchL, sp.yawL, hRB * 0.22 + sp.rollL, 'YXZ');
+      engines[0].updateMatrix();
+      deltaL.multiplyMatrices(engines[0].matrix, invRest[0]);
+    }
+    if (engines[1]) {
+      engines[1].position.set(heroPivots[1].x, heroPivots[1].y + hYR, heroPivots[1].z + sp.dzR);
+      engines[1].rotation.set(hPR + sp.pitchR, sp.yawR, hRB * 0.22 + sp.rollR, 'YXZ');
+      engines[1].updateMatrix();
+      deltaR.multiplyMatrices(engines[1].matrix, invRest[1]);
+    }
+    cabLift.value.set(hYL, hYR);
+    cabBankL.value.copy(deltaL);
+    cabBankR.value.copy(engines[1] ? deltaR : deltaL);
+    if (binderU?.uLift) binderU.uLift.value.set(binderSwap ? hYR : hYL, binderSwap ? hYL : hYR);
+    if (binderU?.uBankL) binderU.uBankL.value.copy(deltaL);
+    if (binderU?.uBankR) binderU.uBankR.value.copy(engines[1] ? deltaR : deltaL);
+  };
   const setEngineMotion = (yL: number, yR: number, pitchL: number, pitchR: number, rollBank: number) => {
-    if (engines[0]) { engines[0].position.y = heroPivots[0].y + yL; engines[0].rotation.set(pitchL, 0, rollBank * 0.22); }
-    if (engines[1]) { engines[1].position.y = heroPivots[1].y + yR; engines[1].rotation.set(pitchR, 0, rollBank * 0.22); }
-    cabLift.value.set(yL, yR);
-    if (binderU?.uLift) binderU.uLift.value.set(binderSwap ? yR : yL, binderSwap ? yL : yR);
+    hYL = yL; hYR = yR; hPL = pitchL; hPR = pitchR; hRB = rollBank;
+    applyHeroBanks();
   };
 
   const floatStack = A.layout.floatingStack ? floatingEngines(body) : undefined;
-  let boostK = 0, glowH = 0;
+  let thrK = 0, boostK = 0, glowH = 0;
+  const qFlap = new THREE.Quaternion(), qDroop = new THREE.Quaternion(), zAxis = new THREE.Vector3(0, 0, 1);
   /** flame material: time, colour (`hc`) and power – called per frame, so no array is built for the four of them */
-  const setFx = (m: THREE.Material, t: number, power: number) => { const u = m.userData.u as FxU; u.uTime.value = t; u.uColor.value.copy(hc); u.uPower.value = power; };
+  const setFx = (m: THREE.Material, t: number, power: number, pinch: number, col: THREE.Color) => {
+    const u = m.userData.u as FxU; u.uTime.value = t; u.uColor.value.copy(col); u.uPower.value = power;
+    if (u.uPinch) u.uPinch.value = pinch;
+  };
   const update = (t: number, throttle: number, boost: number, airbrake: number, dmgL: number, dmgR: number, heat: number, driver?: Driver) => {
     podSharedTime.value = t;
     animate(t, throttle, boost, airbrake, driver);
     floatStack?.(t);
-    const fl = 0.26 + throttle * 0.53 + boost * 0.31;
+    const dtF = servos.step(t, driver?.steer ?? 0, driver?.input?.brake ?? 0, airbrake, Math.max(0, throttle), boost);
+    thrK += (Math.max(0, throttle) - thrK) * Math.min(1, dtF * (throttle > thrK ? 7 : 4.5));
+    boostK += (boost - boostK) * Math.min(1, dtF * (boost > boostK ? 9 : 4.5));
+    const stPose = steerRig.step(t, driver?.steer ?? 0, driver?.rollCtl ?? 0, throttle, boostK, driver?.input?.brake ?? 0, airbrake, hYL, hYR, driver?.slideK ?? 0);
+    applyHeroBanks();
+    applyCockpitPose();
+    cabFlex.value.set(stPose.cableSag, stPose.cableWhip, t, boostK);
+    const open = nozzleAperture(thrK, boostK) + boostK * 0.016 * Math.sin(t * 47);
+    const exitR = nozzleExitRatio(open), pinch = 1 - exitR;
     const spL = dmgL < 0.15 ? 0.35 + 0.55 * Math.abs(Math.sin(t * 41)) : 1;
     const spR = dmgR < 0.15 ? 0.35 + 0.55 * Math.abs(Math.sin(t * 47 + 1)) : 1;
+    // Match exhaust plume width tightly to the contracted nozzle exit; stretch sharply into a focused supersonic lance on boost.
+    const wRound = 0.54 + 0.58 * exitR;
+    const wFlatX = 0.86 + 0.18 * exitR, wFlatY = 0.38 + 0.78 * exitR;
+    const baseLen = 0.24 + thrK * 0.68 + boostK * 0.64;
     for (let i = 0; i < flames.length; i++) {
-      const f = flames[i]; const sp = f.side < 0 ? spL : spR; const w = 1 + boost * 0.24;
-      f.m.visible = !engineOut[f.engine]; // a flamed-out engine has no plume
-      f.m.scale.set(w, w, Math.max(0.05, fl * (0.92 + 0.1 * Math.sin(t * 53 + i * 2.1)) * sp));
+      const f = flames[i]; const sp = f.side < 0 ? spL : spR;
+      const sx = f.flat ? wFlatX : wRound, sy = f.flat ? wFlatY : wRound;
+      const sz = baseLen * (f.core ? 0.92 + 0.48 * pinch : 1.0) * (0.93 + 0.09 * Math.sin(t * 53 + i * 2.1)) * sp;
+      f.m.visible = !engineOut[f.engine];
+      f.m.rotation.set(stPose.gimbalY * 0.24, -stPose.gimbalX * 0.20, 0);
+      f.m.scale.set(sx, sy, Math.max(0.05, sz));
     }
     const thermal = Math.min(1, Math.max(0, heat - 0.6) * 2.5);
     hc.copy(glowCol).lerp(hot, thermal);
-    const pw = 0.55 + throttle * 0.45 + boost * 0.5;
-    setFx(flameL, t, pw * spL); setFx(coreL, t, pw * spL); setFx(flameR, t, pw * spR); setFx(coreR, t, pw * spR);
+    const pw = 0.48 + thrK * 0.48 + boostK * 0.52;
+    setFx(flameL, t, pw * spL, pinch, hc); setFx(coreL, t, pw * spL, pinch, hc);
+    setFx(flameR, t, pw * spR, pinch, hc); setFx(coreR, t, pw * spR, pinch, hc);
     glow.color.copy(hc).multiplyScalar(1.1 + boost * 0.3);
     const angle = shaft.step(t, throttle, boost);
     for (const fan of fans) if (!engineOut[fan.userData.engine]) fan.rotation.z += shaftAdvance(angle, fan.userData.spin, A.layout.engines[fan.userData.engine].spec.blades);
@@ -420,14 +532,29 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     // (dmgL / dmgR are HEALTH fractions: 1 = intact – the first version read them as damage and rattled on every healthy pod)
     // Per-engine battle damage: below 55 % HP on an engine, THAT engine's cowling flaps bend ajar, twist & shudder in the airstream!
     const dmgFL = Math.max(0, 0.55 - dmgL) / 0.55, dmgFR = Math.max(0, 0.55 - dmgR) / 0.55;
-    const dtF = servos.step(t, driver?.steer ?? 0, driver?.input?.brake ?? 0, airbrake);
-    boostK += (boost - boostK) * Math.min(1, dtF * (boost > boostK ? 9 : 4));
-    const open = 0.1 * throttle + 0.9 * boostK * (1 + 0.04 * Math.sin(t * 43));
-    for (let i = 0; i < petals.length; i++) petals[i].userData.open = open;
+    const pHeat = nozzleHeat(thrK, boostK, Math.max(glowH, heat));
+    for (let i = 0; i < petals.length; i++) {
+      const p = petals[i], out = engineOut[p.engine];
+      p.m.userData.open = out ? 0.84 : open;
+      p.m.userData.heat = out ? 0 : pHeat * (p.side < 0 ? spL : spR);
+      (p.m.userData.gimbal as THREE.Vector2).set(out ? 0 : stPose.gimbalX, out ? 0 : stPose.gimbalY);
+      (p.m.userData.glowCol as THREE.Color).copy(hc);
+    }
+    for (let i = 0; i < hwMeshes.length; i++) {
+      hwMeshes[i].m.userData.flapAngle = servos.angle(hwMeshes[i].side);
+    }
+    for (let i = 0; i < ramMeshes.length; i++) {
+      ramMeshes[i].m.userData.flapAngle = servos.angle(ramMeshes[i].side);
+    }
     for (let i = 0; i < flaps.length; i++) {
       const flp = flaps[i], df = flp.side < 0 ? dmgFL : dmgFR;
-      flp.m.rotation.y = flp.sign * (servos.angle(flp.side) * flp.gain + (df > 0 ? (0.18 + 0.14 * Math.sin(t * 39 + i * 2.1)) * df : 0));
-      flp.m.rotation.z = df > 0.25 ? flp.sign * (df - 0.25) * 0.34 : 0; // bent hinge droop when badly damaged
+      const ang = flp.sign * (servos.angle(flp.side) * flp.gain + (df > 0 ? (0.14 + 0.11 * Math.sin(t * 39 + i * 2.1)) * df : 0));
+      qFlap.setFromAxisAngle(flp.axis, ang);
+      if (df > 0.25) {
+        qDroop.setFromAxisAngle(zAxis, flp.sign * (df - 0.25) * 0.22);
+        qFlap.multiply(qDroop);
+      }
+      flp.m.quaternion.copy(qFlap);
     }
     // The hull glow lags the heat value (metal warms up slowly and stays hot for a while) – a readable overheating indicator
     glowH += (heat - glowH) * Math.min(1, dtF * (heat > glowH ? 1.5 : 0.55));
@@ -436,8 +563,12 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     uR.uScorch.value = Math.min(1, (1 - dmgR) * 1.1 + Math.max(0, heat - 0.75) * 0.8); uR.uHeat.value = glowH; uR.uWear.value = 0.28 + (1 - dmgR) * 0.35;
     uC.uScorch.value = Math.min(0.6, (1 - Math.min(dmgL, dmgR)) * 0.6); uC.uWear.value = 0.28 + (1 - Math.min(dmgL, dmgR)) * 0.3;
     if (binderU) {
+      const hpLow = Math.min(dmgL, dmgR);
+      const instab = Math.max(0, 0.55 - hpLow) / 0.55;
       binderU.uTime.value = t; binderU.uColor.value.copy(linkCol).lerp(hot, thermal);
-      binderU.uPower.value = (0.55 + throttle * 0.35 + boost * 0.6) * (0.69 + 0.31*Math.min(1,Math.min(dmgL,dmgR)*3));
+      binderU.uPower.value = (0.62 + throttle * 0.34 + boostK * 0.52) * (0.72 + 0.28 * Math.min(1, hpLow * 3));
+      if (binderU.uBoost) binderU.uBoost.value = boostK;
+      if (binderU.uInstability) binderU.uInstability.value = instab;
     }
     // dash lamps: boost (cyan while boosting) · heat (green → amber → red, blinks near the limit) · damage (worse engine side)
     const blink = Math.sin(t * 14) > 0 ? 1 : 0.25, hpMin = Math.min(dmgL, dmgR);
