@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a27797-6ac0-7995-9948-72b93020951f_Codex_03`
 
-**Last Successful Commit:** `883f100cd6ac5fcdc3ac0a6020d89a6abaae3dc7`
+**Last Successful Commit:** `fc553db53627dc395a0a90ce4ecf84a472f41dc6`
 
 **Remote:** `origin`
 
@@ -29,8 +29,8 @@ Part of the Skill: arena-wa-state
 
 ## TODO PROGRESS LIST
 
-6. [ ] *Racer continuation*
-   - [ ] *6C: Complete visual steering, hover and continuous per-bank thrust for players and rivals.*
+6. [x] *Racer continuation*
+   - [x] *6C: Complete visual steering, hover and continuous per-bank thrust for players and rivals.*
 7. [ ] *Sound and release*
    - [ ] *7A: Synchronize stereo drives and test stand, refine effects and verify the integrated game.*
 
@@ -40,13 +40,13 @@ Part of the Skill: arena-wa-state
 
 **Step:** 6C
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-Differential bank motion, gimbal, anchored opponent links, continuous gas and binder phases, local lights and emission are wired. The pilot controls, collision shapes and physics are unchanged. Full roster and renderer verification pending.
+Differential bank motion, gimbal, anchored opponent links, continuous gas and binder phases, local lights and emission passed the focused checks. The pilot controls, collision shapes and physics are unchanged.
 
 ### NEXT STEP
 
-Verify the published tip. Run tsc, focused units, check:pods, harness:build, statsAll and steering renders on both backends.
+7A: Feed the bank response to the stereo engines and test stand. Check race effects in the mix.
 
 ### LAST CHANGES
 
@@ -58,13 +58,14 @@ Verify the published tip. Run tsc, focused units, check:pods, harness:build, sta
 
 #### COMPLETED STEPS
 
+- 6C: Published `fc553db53627dc395a0a90ce4ecf84a472f41dc6` passed the model checks. All 25 browser rows match; no geometry baselines changed.
 - Prior Codex steps through 3B and imported steps through 6B are recorded in the linked logs. Rechecked their combined tip before editing.
 
 ### CHECKS
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-21T04:23Z | 6C | `THIS` | tsc, drive motion, steering, binder, lights, exhaust, cables, nozzle, pod audit, both browser backends | PENDING | Verify after push. |
+| 2026-12-21T04:26Z | 6C | `fc553db53627dc395a0a90ce4ecf84a472f41dc6` | tsc, 12 focused units, check:pods, harness:build and Chromium | PASS | statsAll exact 25/25. WebGL2 steering: Vortex, Khepra rival, Helix at 31% bank health. WebGPU: Helix, damaged Quadra rival. Five renders, zero console errors. |
 | 2026-12-21T04:15Z | 6C | `df138d08cfb2d5992437e965053964e4d3833d7a` | Recovery receipt guard, statsAll on unchanged model code | PASS | Published tip verified. Browser returned 25 model rows. |
 | 2026-12-21T04:12Z | 6C | `883f100cd6ac5fcdc3ac0a6020d89a6abaae3dc7` | Baseline npm run check, harness:build, browser soundProbe and alarmProbe | PASS | 368 units, 25 pods, 17 tracks, net (404 before web build). Initial command wait timed out, same process completed all gates in its log. 240 audio cases and 7 alarm levels; stress peaks below 0.711, split sum below 0.768. |
 
@@ -74,6 +75,7 @@ Verify the published tip. Run tsc, focused units, check:pods, harness:build, sta
 
 ## COMMITS
 
-- **`THIS`:** 6C: Synchronize steering, hover and thrust effects across both engine banks.
+- **`THIS`:** 6C receipt: verify steering, sockets and model rendering.
+- **`fc553db53627dc395a0a90ce4ecf84a472f41dc6`:** 6C: Synchronize steering, hover and thrust effects across both engine banks.
 - **`df138d08cfb2d5992437e965053964e4d3833d7a`:** 6C: Reconcile Codex recovery, baseline evidence and pending work.
 - **`883f100cd6ac5fcdc3ac0a6020d89a6abaae3dc7`:** Published recovery point including #19, #20 and #21.
