@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 4
+**Session Number:** 5
 
 **Goal:** Deliver the full graphics, pod, damage-model, and track upgrade on top of `2b828797eacf8b85dfcfee5035856ae5334efa4f` (25 racers + audio overhaul): photorealistic shaders, lossless performance optimizations, deeper parallax/bump mapping, bespoke per-world HDRIs, clearer lens raindrops that persist inside tunnels, curved engine-hugging steering/brake flaps with improved steer/brake/boost animations, upgraded textures/details/moving parts across all 25 pods, reduced heat haze, larger detachable body panels, boost failure on severe damage, dynamic progressive engine smoke plumes, asteroids genuinely drifting through the zero-G tunnels, and rougher road unevenness with coarse rock, scree and rubble.
 
@@ -46,20 +46,21 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 4A
+**Step:** 4B
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
 
-Step 4A is verified on `c6460c7268485dd5b857dd1bc38d02c1894d3d61`. Both remaining shader fixes passed `tsc`, `lens:` (7/7), `heat:` (2/2), `harness:build`, WebGPU `check:gpu` on Aquilaris storm+SSR (`aurora`) and Oovo IV Block 07 (`VIEW=chase_1390_0_110`, `varden` + `stationMaterial`, both 0 errors/warnings), and WebGL2 visual re-inspection (0 errors/warnings): all raindrops (open slow/fast, tunnel 2.5 s `wet=0.81`, tunnel 6.0 s `wet=0.544`, `6.19 %` changed pixels vs dry, `maxD=179`, `birth` frozen at `1.292`) are now crystal-clear refracting droplets with zero grey discs, and `aurora_hot2`/`varden_hot2` glow rich ember-orange over dark thermal oxide with zero pastel pink.
+Resumed `01a27797-6ac0-7995-9948-72b93020951f_gemini` at `9166ddc53332f22318c8a4eaac26d1ae583b90b4` (Session 5; local reset copy matched ancestor `2b82879` with zero diffs and zero untracked files). Re-rendered all 25 transparent `1496×1056` `VP8X` RGBA WebP factory showroom portraits in `src/assets/lineup/` using the exact `showroom.ts` `outside = true` scene (`t = 0.115 s`, `key.castShadow = true`, `createShowroomHdri(true, 512, 256)`, `quality = 3`, `texSize = 1024`, `smoothstep(2, 60, d)` contact-shadow border feather matching the prior frames, `cwebp -q 92 -alpha_q 100 -m 6 -sharp_yuv`; total `6 304 526` B vs `6 616 774` B, `-312 248` B, all 25 `edge_max_a = 0`, 0 console errors). Visually inspected all 25 portraits on contact sheets, 1:1 engine crops (`varden`, `aurora`), and old-vs-new comparisons (`aurora`, `gpt01`, `varden`, `helion`, `aldo`, `teemo`).
 
 ### NEXT STEP
 
-Start step 4B: refresh all 25 transparent `1496×1056` WebP showroom portraits in `src/assets/lineup/` (matching the new curved flaps, 3D nozzle petals, upgraded PBR textures and showroom HDRI), commit/push `4B` (`PENDING_CHECKS`), visually inspect the 25-portrait contact sheet + Hangar/menu, run `npm run build`, `npm run build:web`, full `npm run check` (`tsc`, full unit, 25-pod audit, 17-track sim, `check:net` HTTP 200), and `palarm.mjs`, then commit final project documentation and `FINAL_REVIEW`.
+Run the pending `4B` release checks on the pushed SHA: `npm run build`, `npm run build:web`, `npm run harness:build`, full `npm run check` (`tsc`, full unit, 25-pod audit, 17-track sim, `check:net` HTTP 200), `palarm.mjs` (+ `boostFail`/`boostDenied` `OfflineAudioContext` probe), WebGPU `check:gpu` on Lava Ultra (`TRACKS=2 QUERY='?ultra&tex=256&pod=varden'`), and Chromium menu/Hangar (all 25 racers + live 3D/damage preview + `build/` HTTP 200) verification; then commit final project documentation and `FINAL_REVIEW`.
 
 ### LAST CHANGES
 
 #### FILES
 
+- **`src/assets/lineup/*.webp`** (4B, all 25 files): Refreshed transparent `1496×1056` `VP8X` RGBA showroom portraits (`6 304 526` B total, `edge_max_a = 0`) reflecting the curved flaps, 3D nozzle petals, extra hardware, upgraded PBR textures and showroom HDRI.
 - **`src/game/post.ts`**, **`src/game/podMaterials.ts`** (4A fix): Compute raindrop `dropRim` from unscaled `texel.b` & `unitLen` before multiplying by `amount` (eliminating flat grey discs on fading/fine/centre/tunnel drops) with un-faded `nSlope` highlights; darken glowing-hot hull paint (`hOxide`) toward thermal oxide and soften clearcoat so blue hulls glow ember-orange instead of pastel pink.
 - **`src/game/podMaterials.ts`**, **`src/game/podModel.ts`**, **`src/game/podParts.ts`** (4A): Seam-concentrated blackbody `hGlow` + `userData.heatK` (cool flaps), inner-weighted `petalMaterial` glow, slightly softer `panelTone`/AO floor, remove double `vertexColors: true` on `sharedOpponent{Hull,Flame,Binder}Material`, and sleek curved flaps (body-matched slim strakes, inner-only transverse ribs, unchanged tri counts).
 - **`src/game/particles.ts`**, **`src/game/visor.ts`**, **`src/game/post.ts`**, **`src/game/Game.ts`** (4A): Two-tier fast-appearing `engineSmoke` plume + linear soot/vapor ramp + attached flame licks; crystal-clear optical lens raindrops (no milky fill, tighter meniscus/glint/caustic, cleaner `visorTile` density); `gRay.toVar()` god-ray fix; shorter `BOOST AUSGEFALLEN!` banner avoiding minimap overlap.
@@ -92,6 +93,7 @@ Start step 4B: refresh all 25 transparent `1496×1056` WebP showroom portraits i
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-21 17:19 | 4B | `THIS` | `npm run build`, `npm run build:web`, `npm run harness:build`, full `npm run check`, `palarm.mjs` + boost-fault SFX probe, WebGPU `check:gpu` (Lava Ultra), Chromium menu/Hangar (25/25 WebPs + live 3D + `build/` HTTP 200) | PENDING | Queued after verified push of `4B`. |
 | 2026-12-21 16:38 | 4A | `c6460c7268485dd5b857dd1bc38d02c1894d3d61` | `tsc`, `ONLY=lens:` & `ONLY=heat:`, `harness:build`, WebGPU `check:gpu` (Aquilaris storm+SSR `aurora`, Oovo IV `VIEW=chase_1390_0_110` `varden`), WebGL2 re-shoot (Aquilaris rain open/tunnel + `aurora_hot2`/`varden_hot2`/`gpt01_hot2`) | PASS | `tsc` ok; `lens:` 7/7, `heat:` 2/2; both WebGPU checks passed (0 errors/warnings); WebGL2 Aquilaris 0 warns/errs (`wet` `1.0 -> 0.81` at 2.5 s -> `0.544` at 6.0 s, `birth` frozen `1.292`, `tunnel_6s_vs_dry` `6.19 %` / `maxD 179`), zero grey discs; `aurora_hot2`/`varden_hot2` ember-orange over dark thermal oxide, 0 errors. |
 | 2026-12-21 16:26 | 4A | `459f3402ff06d16cae93e917c8a421f34e4bb0f3` | `tsc`, `check:pods`, 10 focused `check:unit` suites, `harness:build`, `build`, `build:web`, WebGPU `check:gpu` (Oovo IV, Aquilaris storm+SSR, Lava Ultra), `statsAll()`, 24 WebGL2 screenshots (pods, Boonta, Aquilaris, Oovo IV, `dist`) | FAIL | `tsc` ok; 25/25 pods ok; 50/50 focused unit checks ok; `dist` 27 371 173 B, `build/` 92 files (21 177 979 B); all 3 WebGPU checks passed (0 errors/warnings); `statsAll()` 25/25 (0 mismatches); pods/flaps/rivals/damage, Boonta POM/rubble/smoke/god-rays, Oovo IV Block 07 `stationPlating` & zero-G (`11` rocks, `88` `zgDebris`), and `dist` `BOOST AUSGEFALLEN!` banner + `BOOST DEFEKT` + recovery (`44 %` out / `46 %` ok, `flashAfterNegDt: 0`) all passed with 0 errors. Visual review caught 2 remaining defects: fading/fine/centre/tunnel raindrops rendered as flat grey discs (`meniscus` sampled scaled `dropM`), and `aurora_hot` blue aft hull shifted pastel salmon-pink under `hGlow`. |
 | 2026-12-21 15:08 | 4A | `c05329c6419e8adf780dac5ae3f2622280435dcb` | Initial Chromium WebGPU (Lava Ultra, Oovo IV, Aquilaris storm+SSR), `pods.html` `statsAll()` + 12 renders, `palarm.mjs` + boost SFX, Boonta/Oovo/Aquilaris/Lava/dist visual inspection | FAIL | All 3 WebGPU checks, `statsAll()` (25/25), `palarm.mjs`, boost SFX, zero-G drift (50–66 m / 4 s + 88 `zgDebris`), and `BOOST DEFEKT` HUD gauge/recovery (`flash: 0`) passed with 0 errors; visual review flagged 6 defects (overbright white heat glow on hulls/flaps/petals, plaid flap ribs, squared rival `vertexColors`, faint `engineSmoke` at 117 m/s, milky-grey raindrop fill + unexplained dry `rain_open_slow`, wide banner overlapping minimap, flat `detention` walls). |
@@ -111,7 +113,8 @@ Start step 4B: refresh all 25 transparent `1496×1056` WebP showroom portraits i
 
 ## COMMITS
 
-- **`THIS`:** 4A receipt: verify crystal-clear raindrops, thermal-oxide heat glow and WebGPU checks (`c6460c7`).
+- **`THIS`:** 4B: refresh all 25 transparent 1496x1056 WebP showroom portraits for upgraded pods and HDRI.
+- **`9166ddc53332f22318c8a4eaac26d1ae583b90b4`:** 4A receipt: verify crystal-clear raindrops, thermal-oxide heat glow and WebGPU checks (`c6460c7`).
 - **`c6460c7268485dd5b857dd1bc38d02c1894d3d61`:** 4A fix: compute raindrop meniscus from unscaled coverage and darken hot hull paint toward thermal oxide.
 - **`459f3402ff06d16cae93e917c8a421f34e4bb0f3`:** 4A: polish heat glow, curved flaps, rival vertexColors, engine smoke, optical raindrops, god rays, HUD banner and Oovo IV station plating.
 - **`c05329c6419e8adf780dac5ae3f2622280435dcb`:** 3A receipt: verify drifting zero-G asteroids, deeper road relief and 4-silhouette PBR rubble (`ad3488e`).
