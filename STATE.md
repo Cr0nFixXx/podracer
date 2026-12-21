@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a27797-6ac0-7995-9948-72b93020951f_Codex_04`
 
-**Last Successful Commit:** `8f843424133e1825a608c6b5a72dc45e427d7dc0`
+**Last Successful Commit:** `dc1a0d32c21f6065f1422e1dc4ab5ce08b8eafde`
 
 **Remote:** `origin`
 
@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 11
+**Session Number:** 12
 
 **Goal:** Give the nine worlds individual HDR lighting, add depth to surfaces and pods, improve motion and damage and make both Oovo IV tube courses and rough roads feel alive.
 
@@ -41,20 +41,21 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 8P
+**Step:** 8E
 
-**Status:** `VERIFIED`
+**Status:** `IN_PROGRESS`
 
-The optimized panel bake returned the same bytes as 0ae522b at each resolution. Every tested visible, LOD and shadow flag matched the full scan. The Boonta camera still drew the same number of calls and triangles.
+The restored files matched the earlier Codex_03 tree at 517d4d9. Recovered the active Codex_04 branch at dc1a0d3 with steps 8A through 8P. The merged request is already on this branch; no parallel branch has been imported. Current revision rechecked before edits.
 
 ### NEXT STEP
 
-8E: Finish alloy weathering and dusk lighting, render all factory poses, run the release gates and publish the final documentation.
+8E: Compare the new metals and dusk lights with the fixed showcase, regenerate 25 factory frames and run the release checks.
 
 ### LAST CHANGES
 
 #### FILES
 
+- 8E: `STATE.md` records the exact recovery point, baseline and outstanding release work.
 - 8P: `src/game/{groundCover,sectorView,world,podTextures}.ts`, `tools/ci/unit.ts`: exact culling and reusable noise scanlines with regression checks for visibility, LOD and shadows.
 - 8D: `src/game/{roadBed,roadChips,world,setPieces}.ts`, `tools/ci/unit.ts`: irregular exposed aggregate, rock ledges and instanced scree, overhead spill and regression gates for area, relief, clearance, range and triangle count.
 - 8C: `src/game/{trackBuilder,physics,setPieces}.ts`, `tools/ci/unit.ts`: moving course poses, relative velocity, rival interception, renderer and replacement of the obsolete fixed-station limit with continuous clearance, travel and contact tests.
@@ -79,6 +80,7 @@ The optimized panel bake returned the same bytes as 0ae522b at each resolution. 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-21T14:36Z | 8P | `dc1a0d32c21f6065f1422e1dc4ab5ce08b8eafde` | Recovery verification: npm run check and Chromium radiance decode | PASS | 383 units, 25 pods, 17 tracks, relay HTTP 200. All eleven decoded sources exceed 1 in linear luminance. Four matching reference poses captured. |
 | 2026-12-21T13:53Z | 8P | `8f843424133e1825a608c6b5a72dc45e427d7dc0` | tsc, visibility, CPU A/B, browser map hashes, harness:build, WebGL2 Boonta view | PASS | Equal texture bytes and 245000 equal sector decisions, 593 draws and 4010463 triangles on both runs. Dynamic scene captures were not byte-identical (mean absolute 0.80 / 255). |
 | 2026-12-21T13:45Z | 8D | `0ae522b3ab7af6e283594290943eaf65517f9bb1` | tsc, road bed (6), surface cache (2), zerog (12), terrain (5), harness:build, strip and Chromium | PASS | 25 focused tests. Identical Boonta camera and frame size; WebGPU Executioner gave 9 moving rocks. No renderer errors. |
 | 2026-12-21T13:33Z | 8C | `461f63c1f320a2aaabbbfa889886a70ed5ab0436` | npm run check, harness:build, zerog, 20 Hz sampler over 500 s, Oovo / Executioner simulations and Chromium | PASS | 381 units, 25 racers, 17 tracks, relay HTTP 200. Minimum observed clearance: 1.73 m deck, 2.71 m wall, 4.02 m between rocks. GL2: 11 rocks; WebGPU: 9. Over 2.5 s moved 15.0 to 30.1 m, repeated time and reset deterministic, zero console errors. |
@@ -94,7 +96,8 @@ The optimized panel bake returned the same bytes as 0ae522b at each resolution. 
 
 ## COMMITS
 
-- **`THIS`:** 8P receipt: Verify texture channels, LODs, shadows and draw counts.
+- **`THIS`:** 8E: Verify active branch and capture baseline for visual finishing.
+- **`dc1a0d32c21f6065f1422e1dc4ab5ce08b8eafde`:** 8P receipt: Verify texture channels, LODs, shadows and draw counts.
 - **`8f843424133e1825a608c6b5a72dc45e427d7dc0`:** 8P: Index camera candidates and reuse exact panel noise weights.
 - **`7a1febc8d42a341d7c9b72293554241f6625b6f3`:** 8D receipt: Verify exposed stone coverage, continuity, cost and visibility.
 - **`0ae522b3ab7af6e283594290943eaf65517f9bb1`:** 8D: Expose fractured rock and cross-ridges within the existing visibility and clearance limits.
