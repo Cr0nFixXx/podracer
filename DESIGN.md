@@ -34,6 +34,8 @@ Schwarz/Dunkelbraun, Glas-Panels, Amber-Akzent (`#ffb040`), Orbitron + Rajdhani,
 
 ## 3. Racer (Pods)
 
+**Stand 2026-12-21 (Texturen, Klappen, Bewegung, Schaden):** Alle 25 Racer tragen überarbeitete PBR-Texturen mit Hull-Parallax, Panel-Variation, Anlassfarben, acht sekundären Material-Sets und 512-px-Spinnern. Hitzeglühen konzentriert sich in Fugen/Gittern über dunklem Thermo-Oxid; Klappen bleiben im Fahrtwind kühl. Die Lenk-/Bremsklappen schmiegen sich als gebogene Profile an die Triebwerksrundung an (Querrippen nur innen) und bewegen sich mit Überschwingen, Flankendifferenz und Boost-Anlegen. Dazu kommen 6-DOF-Gondelchoreografie mit fest verankerten Seilen/Brücken, 3D-überlappende Düsenblätter mit 2-Achsen-Schubvektor und sechs GPU-animierte bewegliche Teilarten (gegenläufige Turbinen, Kolben, Kühlkiemen, Klappenzylinder, Boost-Schürze, Trimmklappen). Bei 50 % und 20 % fallen größere gebogene Karosseriebleche über sichtbarer Unterstruktur ab (bis 128 Trümmerteile); ab 78 % HP wächst eine zweistufige Rauchfahne; schwerer Schaden (`< 28 %` einzeln / `< 38 %` beide) schaltet den Boost bis zur Reparatur auf `≥ 45 %` (oder Crash-Respawn) ab.
+
 **Stand 2026-12-20, 25 Racer:** Der schieferblau-bernsteinfarbene **Varden IV** (Korr Tane, Oovo-IV-Schwerlast-Racer, neuer Start-Racer für frische Profile) trägt drei gepanzerte vordere Ansaugschaufeln, einen cyan leuchtenden Einlassring, eine offene Brennkammer mit Kupferleitungen und ein gepanzertes Cockpit mit Überrollkäfig und Heckstabilisator. Der karmesin-goldene **Helion S-8** (Lyra Vex) kombiniert einen Doppel-Venturi-Ringmantel mit offenen, türkis leuchtenden Doppelhelix-Spulen, zwei Energiebrücken und einem schlanken Cockpit mit Kuppelhaube und Heckring. Der oliv-rostorange **Korsak M-6** (Vorg Krenn) setzt auf geteilte Rammkiefer, sechsfache Revolver-Brennkammern, gepanzerte Seitenausleger, eine bernsteinfarbene Energiebrücke und ein kantiges Cockpit mit Heckbügel.
 
 **Arena, 22 Racer:** Der orange-weiße GPT-01 hat dunkle Axialverdichter, kupferne Kühlkreise und eine Kapsel mit seitlichen Winden. Der violett-goldene Silex V3 legt drei Schienen um einen offenen Kern und trägt ein geteiltes Cockpit mit Steuersegeln. Der türkisfarbene Nautil IX zeigt seine längs liegende Welle, offene Kolbenbänke, Leitungen und schmale Kiele. Die flache Nase und die außen liegenden Winden lassen beide Motoren im Blick. Bei der Quadra Lumber trennen freie Zwischenräume die vier Gondeln. Das Blitz-X bleibt ihr Erkennungszeichen.
@@ -153,6 +155,8 @@ Leitidee: **Lenken hebt, Tasten neigen.** Der Pod kippt nie von selbst – jede 
 - **Freie Sicht & klare Hindernisse:** Keine grauen Rauchschwaden aus intakten Düsen; Bodenstaub bleibt flach und transparent (im Windschatten < 24 m ausgeblendet). Streckenhindernisse (~7–8 je Strecke, ≥ 52 m Abstand) tragen leuchtende Boden-Warnringe, gelb-schwarze Warnflächen und hohe orange-rote Warnbaken. *(≤ S9)*
 
 ## 5. Strecken & Bauwerke
+
+**Stand 2026-12-21:** Zero-G-Asteroiden treiben als durchgehender Strom (`−14 … −17 m/s` + harmonischer Schub, 36 m Portal-Fade) entlang der Röhren-Spline, begleitet von taumelnden Kleinstasteroiden (`zgDebris`). Oovo IV Block 07/12 trägt verwitterte, triplanare Stationsbeplankung. Natürliche Fahrbahnen (inkl. Höhlenböden) haben tieferes Relief (`[−0,245, +0,155] m`), dichteres Randgeröll und vier PBR-texturierte, kollisionsfreie Schutt-Silhouetten (Platte, Geröllstein, 4er-Gruppe, schattenwerfende Felsplatte).
 
 **Oovo IV:** Blauweiße Lichtbänder, nummerierte Tore und bernsteinfarbene Kontrollfenster markieren die Schleusen. Block 07 umfasst 18 Segmente, Block 12 elf. Hohe Wachtürme rahmen die Zufahrt. Fünf Zellenebenen, Stege mit Geländern, Kontrolltrommeln, Außenmauern und ein offener Hof prägen die Durchfahrt. Die vorhandene Fahrlinie bleibt bestehen.
 
@@ -350,6 +354,8 @@ Leitidee: **Wetter verändert die Lesbarkeit, nie die Fairness.** Sicht wird wei
 - **Wetterverlauf:** Übergänge dauern rund eine Minute und werden einmal angesagt („GEWITTER ZIEHT AUF"); nie abrupte Sprünge in Sicht oder Haftung. *(S12)*
 
 ## 8. Grafik & Effekte
+
+**Stand 2026-12-21 (HDRIs, Tiefe, Linse):** Jede der 9 Welten sowie beide Showroom-Bühnen nutzen ein eigenes lineares `HalfFloatType`-HDRI für scharfe PMREM-Reflexionen und Atmosphäre. Straßen, Klippen, Gelände und Höhlen verbinden tieferes POM (mit weichem Sonnen-Selbstschatten bzw. Triplanar-Parallax), Cavity-AO, stärkeres Bump-Mapping und Specular-AA. PostFX nutzt 6-Paar-Multiskalen-AO, dezentes filmisches Grading (weiterhin 0 Filmkorn) und sanfteres Hitzeflimmern (`HEAT_HAZE_AMP = 0,00125`). Linsen-Regentropfen sind klare, brechende Tropfen mit dünnem TIR-Meniskus, Glanzpunkt und Kaustik; in Tunneln entstehen keine neuen Tropfen, vorhandene haften jedoch weiter und trocknen langsam ab.
 
 **Rennfeld:** Der Fernstrahl erhält einen kleinen hellen Kern statt eines längeren Lichtkegels. Staub und Gischt werden mit der Entfernung seltener. Ein zweites Wellenfeld trägt die physische Spur weiter. Regen zeichnet unregelmäßige, brechende Tropfen und kurze Schlieren auf die Linse. Schaum und schräg versetzte Strömungsfilme unterbrechen das Methan, ohne sichtbares Zellenraster.
 

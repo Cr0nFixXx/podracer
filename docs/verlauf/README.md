@@ -7,6 +7,8 @@ Eine Datei je Aufgabe oder Sitzung, neueste zuerst. Jede Datei hält fest, was g
 
 | Datum | Datei | Inhalt |
 |---|---|---|
+| 2026-12-21 | [2026-12-21-grafik-pods-strecken.md](2026-12-21-grafik-pods-strecken.md) | Welt- & Showroom-HDRIs, fotorealistische Shader/POM, Performance, tunnel-persistente Regentropfen, sanfteres Hitzeflimmern, alle Pod-Texturen, gerundete Klappen, 6-DOF-Animation & bewegliche Teile, größere abfallende Bleche, Boost-Ausfall, Rauchfahnen, treibende Zero-G-Asteroiden, Fahrbahn-Geröll und 25 neue Showroom-WebPs |
+| 2026-12-20 | [2026-12-20-drei-racer-und-audio-state.md](2026-12-20-drei-racer-und-audio-state.md) | Archiv des vorherigen Arbeitsstands (25 Racer & Audio-Überarbeitung, `2b82879`) |
 | 2026-12-20 | [2026-12-20-drei-racer-und-audio.md](2026-12-20-drei-racer-und-audio.md) | Drei neue Racer (Varden IV, Helion S-8, Korsak M-6; 22 → 25), Showroom-WebPs, Hangar-Anpassung und vollständige Überarbeitung der prozeduralen Soundeffekte inkl. Oovo-IV-Stationsklang |
 | 2026-12-19 | [2026-12-19-vulkanwelt-oovo-state.md](2026-12-19-vulkanwelt-oovo-state.md) | Archiv des vorherigen Arbeitsstands (Vulkanwelt, Schäden, Oovo IV) |
 | 2026-12-19 | [2026-12-19-vulkanwelt-oovo.md](2026-12-19-vulkanwelt-oovo.md) | Vulkanwelt, Controller, Klappen, Verformung, Trümmer, Abgas, Gefängnisblöcke, Asteroiden und Streckendetails |
