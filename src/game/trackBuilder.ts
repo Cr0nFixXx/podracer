@@ -95,7 +95,12 @@ export const ALT_GRADE = 0.12, ALT_SEP = 30, ALT_END = 30, MINE_ROOF = 21, TUBE_
  *  tube's cross-section: `lat` / `h` = that point (metres beside / above the axis at sample `idx` of the main path), `ax` / `ah` =
  *  how far it swings, `wx` / `wh` = angular speeds (rad/s), `px` / `ph` = phases. `y0` = height of the axis there. Where it is: `zgRockAt`. */
 export const ASTEROID_SHAPES = 6;
-export interface ZgRock { idx: number; lat: number; h: number; r: number; ax: number; ah: number; wx: number; wh: number; px: number; ph: number; y0: number; seed: number; shape: number }
+export interface ZgRock {
+  idx: number; lat: number; h: number; r: number; ax: number; ah: number; wx: number; wh: number;
+  px: number; ph: number; y0: number; seed: number; shape: number;
+  /** Zero-G tube drift corridor (main-path sample indices) and axial drift speed (m/s, negative = oncoming). */
+  tubeA?: number; tubeB?: number; vAlong?: number;
+}
 /** Periodic eruption zone (methane geyser / lava vent). state: 0 idle, 0.5 warning, 1 erupting (set by Game). */
 export interface Hazard { idx: number; lat: number; r: number; x: number; y: number; z: number; period: number; phase: number; duty: number; state: number; }
 
@@ -1514,31 +1519,65 @@ function buildZgRocks(def: TrackDef, main: Path): ZgRock[] {
     const on = i < S.length && S[i].zeroG && !S[i].gap;
     if (on && a < 0) a = i;
     if (!on && a >= 0) {
+      const tubeA = a + 20, tubeB = i - 1 - 20;
+      // Coherent oncoming drift stream per tube (-14..-17 m/s) + per-rock harmonic surge in zgRockAt:
+      // asteroids genuinely travel the whole tunnel while never bunching up or clipping through each other.
+      const vAlong = -(14.0 + rnd(a, 12) * 3.0);
       for (let k = a + 40 + Math.floor(rnd(a, 0) * 12); k <= i - 1 - 40; k += 75 + Math.floor(rnd(k, 1) * 26)) {
         const s = S[k], R = s.hw + 1.4, r = Math.min(R*0.201,3.72 + rnd(k, 2)*2.48);
         const ang = rnd(k, 3) * Math.PI * 2, d0 = Math.min(10.4,R*0.35)*Math.sqrt(rnd(k,4));
-        const ax = 3.54 + rnd(k,5)*2.28, ah = 2.06 + rnd(k,6)*2.01;
+        const ax = 4.2 + rnd(k,5)*2.5, ah = 2.4 + rnd(k,6)*2.0;
         const room = Math.max(0, R - r - 2.3 - d0);
         const f = Math.min(1, room / Math.hypot(ax, ah)); // (a narrow tube: it swings less)
         const crown = 0.2 + 0.08; // frameAt's road surface on the centre line
-        // (2026-11-25: never into the deck – the axis is only ZG_AXIS above the road; the lowest point of a boulder stays 1.2 m above it)
+        // (2026-11-25: never into the deck – the axis is only ZG_AXIS above the road; the lowest point of a boulder stays clear of it)
         const h0 = Math.max(Math.sin(ang)*d0, -ZG_AXIS + r + 1.88 + ah*f);
-        out.push({ idx: k, lat: Math.cos(ang) * d0, h: h0, r, ax: ax * f, ah: ah * f, wx: 0.22 + rnd(k, 7) * 0.151, wh: 0.22 + rnd(k, 8) * 0.155, px: rnd(k, 9) * 6.283, ph: rnd(k, 10) * 6.283, y0: s.y + s.ramp + crown + ZG_AXIS, seed: Math.floor(rnd(k, 11) * 1000), shape: out.length % ASTEROID_SHAPES });
+        out.push({ idx: k, lat: Math.cos(ang) * d0, h: h0, r, ax: ax * f, ah: ah * f, wx: 0.28 + rnd(k, 7) * 0.18, wh: 0.28 + rnd(k, 8) * 0.18, px: rnd(k, 9) * 6.283, ph: rnd(k, 10) * 6.283, y0: s.y + s.ramp + crown + ZG_AXIS, seed: Math.floor(rnd(k, 11) * 1000), shape: out.length % ASTEROID_SHAPES, tubeA, tubeB, vAlong });
       }
       a = -1;
     }
   }
   return out;
 }
-/** Where a boulder of a zero-G tube is at `time`: world position, and its offset from the axis (metres beside / above it). */
+/** Where a drifting boulder of a zero-G tube is at `time`: interpolated smoothly along the tube spline,
+ *  wrapped cleanly with a 36 m portal fade (`scale` 0..1), and clamped inside the local wall & above the deck.
+ *  Pure function of `time` so rendering, collision and AI arrival prediction match identically. */
 export function zgRockAt(td: TrackData, k: ZgRock, time: number) {
-  // Coupled, bounded harmonics. Use race time, not incremental mesh offsets:
-  // a rival predicting an arrival must see the same orbit as the collision test.
-  const s = td.main.samples[k.idx], a = k.wx*time+k.px, b = k.wh*time+k.ph;
-  const lat = k.lat + k.ax*(0.76*Math.sin(a) + 0.16*Math.cos(a+b) + 0.08*Math.sin(0.46*b-k.px));
-  const h = k.h + k.ah*(0.72*Math.sin(b) + 0.18*Math.sin(1.64*a-k.ph) + 0.1*Math.cos(a-b));
-  const along = Math.min(1.78,k.ax*0.42)*(0.72*Math.sin(0.8*b-k.px)+0.28*Math.cos(a));
-  return { x: s.x + s.rx * lat + s.tx * along, y: k.y0 + h, z: s.z + s.rz * lat + s.tz * along, lat, h, along };
+  const S = td.main.samples, lo = k.tubeA ?? k.idx, hi = k.tubeB ?? k.idx, span = hi - lo, vA = k.vAlong ?? 0;
+  let fIdx = k.idx, scale = 1;
+  if (span > 40 && vA !== 0) {
+    // Zero surge at time === 0 so t = 0 starts cleanly at k.idx; gives each rock its own ~12..19 m/s drift speed
+    const surge = 6.5 * (Math.sin(0.32 * time + k.px) - Math.sin(k.px));
+    const raw = (k.idx - lo) + (vA * time + surge) / DS;
+    const u = ((raw % span) + span) % span;
+    fIdx = lo + u;
+    const edge = Math.min(u, span - u), fd = Math.max(0, Math.min(1, edge / 18));
+    scale = fd * fd * (3 - 2 * fd);
+  }
+  const i0 = Math.max(0, Math.min(S.length - 1, Math.floor(fIdx)));
+  const i1 = Math.min(S.length - 1, i0 + 1), fr = fIdx - i0;
+  const s0 = S[i0], s1 = S[i1];
+  const sx = s0.x + (s1.x - s0.x) * fr, sy = s0.y + (s1.y - s0.y) * fr, sz = s0.z + (s1.z - s0.z) * fr;
+  const ramp = s0.ramp + (s1.ramp - s0.ramp) * fr, hw = s0.hw + (s1.hw - s0.hw) * fr;
+  const bank = s0.bank + (s1.bank - s0.bank) * fr;
+  let rx = s0.rx + (s1.rx - s0.rx) * fr, rz = s0.rz + (s1.rz - s0.rz) * fr;
+  const rl = Math.hypot(rx, rz) || 1; rx /= rl; rz /= rl;
+
+  const a = k.wx * time + k.px, b = k.wh * time + k.ph;
+  let lat = k.lat + k.ax * (0.74 * Math.sin(a) + 0.18 * Math.cos(a + b) + 0.08 * Math.sin(0.46 * b - k.px));
+  let h = k.h + k.ah * (0.70 * Math.sin(b) + 0.20 * Math.sin(1.58 * a - k.ph) + 0.10 * Math.cos(a - b));
+  // Clamp against the LOCAL tube radius and banked deck (using full k.r so fading rocks never clip either)
+  const R = hw + 1.4, minH = -ZG_AXIS + k.r + 1.35 + Math.abs(bank) * Math.min(hw, Math.abs(lat));
+  if (h < minH) h = minH;
+  const maxRad = Math.max(0.5, R - k.r - 1.15);
+  if (h > maxRad) h = maxRad;
+  if (lat * lat + h * h > maxRad * maxRad) {
+    const maxLat = Math.sqrt(Math.max(0, maxRad * maxRad - h * h));
+    lat = Math.max(-maxLat, Math.min(maxLat, lat));
+  }
+  const yAxis = sy + ramp + 0.28 + ZG_AXIS;
+  const along = (fIdx - k.idx) * DS;
+  return { x: sx + rx * lat, y: yAxis + h, z: sz + rz * lat, lat, h, along, idx: i0, fIdx, scale, r: k.r * scale };
 }
 
 /** Fast exact rendered road-surface elevation under any world point `(x, z)` (used for 5-point pod ground collision). */

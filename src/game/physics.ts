@@ -695,11 +695,13 @@ export function stepPod(p: PodState, td: TrackData, dt: number, time: number, gr
     for (const o of list) if (o.kind !== 3 && !o.broken) collideObstacle(p, o, P.sturdy);
   }
   if (td.setPieces.length) collideSetPieces(p, td, time, P.sturdy);
-  // boulders drifting in a zero-G tube: a hit is a hit on an obstacle rock
+  // boulders drifting continuously along a zero-G tube: test against their live spline position
   if (p.zeroG && p.path === 0) for (const k of td.zgRocks) {
-    if (Math.abs(k.idx - p.idx) > 14) continue;
+    const lo = k.tubeA ?? k.idx, hi = k.tubeB ?? k.idx;
+    if (p.idx < lo - 16 || p.idx > hi + 16) continue;
     const q = zgRockAt(td, k, time);
-    collideObstacle(p, { path: 0, idx: k.idx, lat: q.lat, r: k.r, kind: 0, x: q.x, y: q.y, z: q.z }, P.sturdy, true);
+    if (q.scale < 0.35 || Math.abs(q.fIdx - p.idx) > 14) continue;
+    collideObstacle(p, { path: 0, idx: q.idx, lat: q.lat, r: q.r, kind: 0, x: q.x, y: q.y, z: q.z }, P.sturdy, true);
   }
 
   // progress
@@ -1172,10 +1174,17 @@ export function aiInputs(p: PodState, td: TrackData, pods: PodState[], time: num
   if (p.path === 0 && td.zgRocks.length && (p.zeroG || t.zeroG)) {
     const hPod = p.zeroG ? p.pos.y - (p.groundY + ZG_AXIS) : 0;
     for (const k of td.zgRocks) {
-      const ah = aheadOf(k.idx); if (ah < -2 || ah > 80) continue;
-      const q = zgRockAt(td, k, time + (Math.max(0, ah) * 2) / estSpd);
-      if (Math.abs(q.h - hPod * Math.max(0, 1 - ah / 40)) > k.r + 3.4) continue; // (far ahead the pod will be back on the axis)
-      obs.push({ ahead: Math.max(1, ah), lat: q.lat, r: k.r + P.width + 2.6, weight: 1.1 });
+      const q0 = zgRockAt(td, k, time), ah0 = aheadOf(q0.idx);
+      if (ah0 < -10 || ah0 > 125) continue;
+      // Closing-speed ETA for oncoming/co-drifting asteroids along the tube spline (1-step refinement)
+      const vClose = Math.max(25, estSpd - (k.vAlong ?? 0));
+      const dtEta = Math.max(0, ah0 * DS) / vClose;
+      const q = zgRockAt(td, k, time + dtEta);
+      if (q.scale < 0.3) continue;
+      const ah = aheadOf(q.idx);
+      if (ah < -2 || ah > 96) continue;
+      if (Math.abs(q.h - hPod * Math.max(0, 1 - ah / 40)) > q.r + 3.4) continue; // (far ahead the pod will be back on the axis)
+      obs.push({ ahead: Math.max(1, ah), lat: q.lat, r: q.r + P.width + 2.8, weight: 1.15 });
     }
   }
   if (p.path === 0) {

@@ -45,20 +45,22 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2C
+**Step:** 3A
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
 
-Part 2 is complete and verified on `0b052cd45b1c6e6745d70e4809cd6210f1473c26` (production code identical to `5d68408`). `tsc` clean, 25/25 pods passed audit (`podHulls.json` & `pods-shapes.json` unchanged, 0 extra draws, 0 extra lite-rival tris), and all 60 focused unit checks passed across 12 suites (`Schadensmodell:` 6, `heat:` 2 re-run on `0b052cd`; other 10 suites 52/52 on identical `src/` at `5d68408`).
+Implemented continuous spline-following zero-G tunnel asteroid drift (`buildZgRocks`/`zgRockAt` with `tubeA`/`tubeB`/`vAlong`, coherent oncoming current `-14..-17 m/s` + per-rock `±6.5 m` harmonic surge, smooth 36 m portal fade, local wall/deck clamping, live-position collision and closing-speed AI ETA in `physics.ts`, intro/countdown animation, precomputed bounding spheres, cavity AO on `zgRock`, and 1-draw ambient tumbling asteroidlets `zgDebris` drifting at `-30..+18 m/s`), plus deeper multi-scale road unevenness (`roadBed.ts`, up to `[-0.25, +0.16] m` on rocky/natural surfaces, richer `gritTile`, natural cave-floor scatter) and 4-silhouette PBR-textured `roadChips.ts` (cleaved slab, coarse cobble, 4-stone rubble cluster, shadow-casting boulder-slab; `rockTex` map+normal, baked base AO, canyon-wall talus bias, 150–195 m view range) plus denser `shoulderScree`.
 
 ### NEXT STEP
 
-Implement step 3A: (1) make zero-G tunnel asteroids genuinely drift along the full spline of each anti-gravity tube (synced with collision & AI prediction, smooth portal fade-in/out or continuous wrap, animated during intro/countdown too, plus ambient smaller drifting/tumbling asteroidlets & rock-normal shading), and (2) deepen road unevenness (`roadBed.ts`) and upgrade `roadChips.ts` to denser, PBR-textured, 4-silhouette coarse rock, scree, rubble clusters & broken slabs (including rougher natural roads, canyon verges, and subtle cave-floor rubble).
+Run post-push `3A` checks on the verified SHA: `npx tsc --noEmit -p .`, focused `check:unit` (`zerog:`, `road bed:`, `surface cache:`, `suspension:`, `tracks:`, `alts:`), and `sim.ts` on `oovo` and `executioner`.
 
 ### LAST CHANGES
 
 #### FILES
 
+- **`src/game/trackBuilder.ts`**, **`src/game/physics.ts`**, **`src/game/setPieces.ts`** (3A): Add `tubeA`/`tubeB`/`vAlong` continuous spline-following zero-G asteroid drift (`-14..-17 m/s` + `±6.5 m` harmonic surge, 36 m portal fade, local wall/deck clamping), live-position collision and closing-speed AI ETA, intro/countdown animation, precomputed tube bounding spheres, cavity `aoNode`, and 1-draw ambient tumbling asteroidlets (`zgDebris`).
+- **`src/game/roadBed.ts`**, **`src/game/roadChips.ts`**, **`src/game/world.ts`**, **`tools/ci/unit.ts`** (3A): Deepen multi-scale `bedHeight` (`[-0.245, +0.155] m`, tracked troughs `> -0.14 m`), enrich `gritTile` (6600 chips), allow natural cave-floor rubble (`tun === 3`), upgrade `roadChips` to 4 PBR-textured silhouettes (slab, cobble, 4-stone rubble cluster, shadow-casting boulder-slab; `rockTex` map+normal, baked base AO, 150–195 m reach), densify `shoulderScree`, and update `road bed:` / `zerog:` checks.
 - **`src/game/podParts.ts`**, **`src/game/podAssembly.ts`**, **`src/game/wreckage.ts`**, **`src/game/podHulls.json`**, **`tools/ci/pods-baseline.json`** (2C): Add large detachable curved cowling panels (`cowl50±`, `cowl20±`, enlarged `vent±`, classic-engine side armor plates) over exposed dark bulkhead liners, steel ribs & copper conduits; route in `engineBreakId`; upgrade `Wreckage` (`MAX_WRECKAGE = 128`, `0.62·vel`, metallic finish, shadows on panels `r > 0.55`); re-measure baselines/hulls.
 - **`src/game/podDamage.ts`**, **`src/game/physics.ts`**, **`src/game/audio.ts`**, **`src/game/playerView.ts`**, **`src/game/podModel.ts`**, **`src/ui/Hud.tsx`** (2C): Add `updateBoostFault` (`28 %` single / `38 %` both / `45 %` repair recovery), `engineSmokeLevel` (`SMOKE_START_HP = 78`), `PodState.boostOut` lockout & respawn/reset rules, `boostFail`/`boostDenied` SFX, blinking dash lamp, and `BOOST DEFEKT` / `REPARIEREN ≥ 45 %` HUD readout.
 - **`src/game/particles.ts`**, **`src/game/Game.ts`**, **`tools/ci/unit.ts`** (2C): Add `Particles.engineSmoke` (+650 `fine` alpha-pool headroom), wire progressive smoke plumes, `boostOut` feedback, and stronger `part`-break bursts; add 3 unit checks (large panels, boost-fault hysteresis, progressive smoke).
@@ -96,6 +98,7 @@ Implement step 3A: (1) make zero-G tunnel asteroids genuinely drift along the fu
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-21 13:36 | 3A | `THIS` | `npx tsc --noEmit -p .`, focused `check:unit` (`zerog:`, `road bed:`, `surface cache:`, `suspension:`, `tracks:`, `alts:`), `sim.ts` on `oovo` & `executioner` | PENDING | Queued after verified push of `3A`. |
 | 2026-12-21 13:30 | 2C | `0b052cd45b1c6e6745d70e4809cd6210f1473c26` | `npx tsc --noEmit -p .`, `ONLY=Schadensmodell:` & `ONLY=heat:` (plus 25-pod audit & 10 suites on identical `src/` at `5d68408`) | PASS | `tsc` ok; `Schadensmodell:` 6/6, `heat:` 2/2 passed (total 60/60 across 12 suites; 25/25 pods ok). |
 | 2026-12-21 13:27 | 2C | `5d6840800a992892fa2345cf48a6408dd99c1a86` | `npx tsc --noEmit -p .`, `npm run check:pods --silent`, focused `check:unit` (12 suites) | FAIL | `tsc` ok; 25/25 pods passed (`podHulls.json` & `pods-shapes.json` unchanged); 58/60 unit checks passed (`Bruchteile:` 12, `structure:` 7, `Treffermarke:` 3, `alarm:` 4, `reset:` 4, `ram:` 3, `moon` 13, `new racers:` 5, `tunnel ceiling` 3, `overheads` 1, `Schadensmodell:` 5/6, `heat:` 1/2). Two test-only failures: `trackOf` called before `TRACK_MEMO` init; `heat:` `.find()` picked new `cowl50-` (`0.30..0.70`) instead of Aurora's layout wing plate (`.at(-1)`). |
 | 2026-12-21 13:18 | 2B | `ef0e3d056151ae6ef82e3a1811aa5f951f66e196` | `npx tsc --noEmit -p .`, `npm run check:pods --silent`, focused `check:unit` (13 suites) | PASS | `tsc` ok; 25/25 pods passed (`hull 0.00/0.03`, `pods-shapes.json` unchanged, `gasvaro` kit rival 39 304 ≤ 39 328); 56/56 unit checks passed (`servos:` 4, `Treffermarken:` 2, `Treffermarke:` 3, `control cables:` 1, `cockpit` 14, `heat:` 2, `kit:` 6, `kit paint:` 2, `exhaust:` 2, `new racers:` 5, `Bruchteile:` 11, `tunnel ceiling` 3, `overheads` 1). |
@@ -111,7 +114,8 @@ Implement step 3A: (1) make zero-G tunnel asteroids genuinely drift along the fu
 
 ## COMMITS
 
-- **`THIS`:** 2C receipt: verify large detachable panels, boost failure and progressive engine smoke (`0b052cd`).
+- **`THIS`:** 3A: drift zero-G tunnel asteroids along the full spline (+ ambient asteroidlets) and add rougher road relief & 4-silhouette PBR scree/rubble.
+- **`83d03b5bb98dd6439990ca1eba7eef86c4b548df`:** 2C receipt: verify large detachable panels, boost failure and progressive engine smoke (`0b052cd`).
 - **`0b052cd45b1c6e6745d70e4809cd6210f1473c26`:** 2C fix: use `buildTrack(TRACKS[0])` before `TRACK_MEMO` and select Aurora's layout wing-plate range in `heat:` test.
 - **`5d6840800a992892fa2345cf48a6408dd99c1a86`:** 2C: add larger detachable curved cowling panels, severe-damage boost failure and progressive engine smoke plumes.
 - **`56a3da6af4361502977ac9fd7f18006951a9d5e9`:** 2B receipt: verify curved flaps, dynamic choreography, 3D petals and moving parts (`ef0e3d0`).

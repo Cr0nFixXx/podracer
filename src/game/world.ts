@@ -156,7 +156,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const metalRoad = theme.road === 'oovoRoad' ? 0.46 : theme.road === 'cityRoad' ? 0.32 : 0;
   const roadOpts: SurfaceOpts = {
     formation: theme.road === 'ice' ? 'ice' : theme.road === 'mud' ? 'sediment' : 'deck', detailKind: T === 'prison' ? 'grit' : detailKindForTheme(theme.id),
-    aggregate: theme.road === 'mud' ? 1.0 : theme.road === 'road' || theme.road === 'lavaRoad' ? 0.86 : theme.road === 'oovoRoad' ? 0.28 : 0,
+    aggregate: theme.road === 'mud' ? 1.0 : theme.road === 'road' || theme.road === 'lavaRoad' ? 0.92 : theme.road === 'oovoRoad' ? 0.42 : 0,
     cloud: theme.clouds * 0.4, parallax: plx * (theme.road === 'mud' || theme.road === 'road' || theme.road === 'lavaRoad' ? 0.068 : theme.road === 'ice' ? 0.028 : 0.048), layers,
     normalScale: theme.road === 'ice' ? 1.15 : theme.road === 'oovoRoad' || theme.road === 'cityRoad' ? 1.48 : 1.55,
     metalness: metalRoad,
@@ -712,7 +712,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const detention = addDetention(td,campus,group,disposables);
   const decorCells = scatterDecor(theme, group, td, heightAt, distToTrack, gfx, disposables, rng, rockTex, roadClear, waterY, tall);
   decorCells.push(...shoulderScree(edgeStrips, edgeY, field.edgeDist, rockMat, group, gfx, disposables));
-  decorCells.push(...chips.build(group, disposables));
+  decorCells.push(...chips.build(group, disposables, rockTex));
   addArches(td, group, rockMat, disposables, rng, roadClear, heightAt, waterY, T === 'prison');
   // obstacle rocks on the track are the closest rocks of all → HQ boulder (wallMat has no uv repeat: 2.4 rock units per tile)
   const obstRockH = gfx.geometry >= 2 ? heightSampler(rockTex) : undefined;
@@ -1797,10 +1797,10 @@ function shoulderScree(
     if (width < 0.91 || s.bridge || s.underpass || s.ramp || s.lake || s.gap || s.roof > 0 || s.openL || s.openR) continue;
     const seam = fbm(s.x * 0.024, s.z * 0.024, 3);
     if (rng() > Math.max(0, seam - 0.28) * Math.min(1.55, gfx.detail)) continue;
-    const count = 3 + Math.floor(rng() * 5);
+    const count = 5 + Math.floor(rng() * 7);
     for (let j = 0; j < count; j++) {
-      const d = (0.22 + rng()*0.64)*Math.min(2.78, width);
-      const r = Math.min(0.41, d*0.55, (width-d)*0.48) * (0.27 + 0.73*rng());
+      const d = (0.18 + rng()*0.68)*Math.min(3.15, width);
+      const r = Math.min(0.62, d*0.60, (width-d)*0.52) * (0.28 + 0.72*rng());
       const along = (rng() - 0.5)*2.87, lat = side * (s.hw + d);
       const x = s.x + lat*s.rx + along*s.tx, z = s.z + lat*s.rz + along*s.tz;
       if (edgeDist(x,z) < 1.38*r + 0.12) continue;
@@ -1819,7 +1819,7 @@ function shoulderScree(
     const mesh = new THREE.InstancedMesh(geo, mat, matrices.length);
     matrices.forEach((m, i) => mesh.setMatrixAt(i, m));
     mesh.name = 'shoulderScree'; mesh.receiveShadow = true; mesh.computeBoundingSphere(); group.add(mesh);
-    cells.push({ mesh, x, z, view2: (pad + 135)**2, pad });
+    cells.push({ mesh, x, z, view2: (pad + 185)**2, pad });
   }
   return cells;
 }

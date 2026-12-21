@@ -4,8 +4,8 @@ import { MeshStandardNodeMaterial } from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import type { ThemeDef } from './data';
 import type { PodState } from './physics';
-import { asteroidGeometry } from './decorGeo';
-import { boulderState, bridgeSwing, bridgeWarn, gateDrop, gateWarn, nearestOnPath, rotorAngle, zgRockAt, type Obstacle, type Sample, type TrackData } from './trackBuilder';
+import { asteroidGeometry, rockGeometry } from './decorGeo';
+import { DS, ZG_AXIS, boulderState, bridgeSwing, bridgeWarn, gateDrop, gateWarn, mulberry32, nearestOnPath, rotorAngle, zgRockAt, type Obstacle, type Sample, type TrackData } from './trackBuilder';
 
 // TSL typings are stricter than the runtime → loosely typed on purpose (see CLAUDE.md)
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -102,29 +102,100 @@ export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Grou
       };
       const mineral = read(skin.cliff,1.71), dust = read(skin.regolith,3.29);
       const film = TSL.smoothstep(0.12,0.77,mineral.a).oneMinus();
-      zm.colorNode = TSL.mix(mineral.rgb.mul(1.96),dust.rgb.mul(1.47),film.mul(0.68));
-      zm.roughnessNode = TSL.mix(TSL.float(0.59),TSL.float(0.95),film);
+      const cav = TSL.smoothstep(0.08, 0.72, mineral.a).mul(0.45).add(0.55);
+      zm.colorNode = TSL.mix(mineral.rgb.mul(2.05),dust.rgb.mul(1.42),film.mul(0.68)).mul(cav);
+      zm.aoNode = cav;
+      zm.roughnessNode = TSL.mix(TSL.float(0.62),TSL.float(0.96),film);
     }
     const rim = TSL.oneMinus(TSL.dot(TSL.normalView, TSL.positionViewDirection).clamp(0, 1));
-    zm.emissiveNode = TSL.color(theme.barrierColor).mul(rim.pow(3.12)).mul(0.28)
-      .add(TSL.diffuseColor.rgb.mul(0.172));
+    zm.emissiveNode = TSL.color(theme.barrierColor).mul(rim.pow(3.0)).mul(0.34)
+      .add(TSL.diffuseColor.rgb.mul(0.16));
     zm.name = 'zgRock'; disp.push(zm);
+    // Precompute one bounding sphere covering all zero-G tubes (no per-frame computeBoundingSphere & zero premature culling!)
+    const tubeBox = new THREE.Box3(), tubes: [number, number][] = [];
+    {
+      let a = -1;
+      for (let i = 0; i <= N; i++) {
+        const on = i < N && S[i].zeroG && !S[i].gap;
+        if (on) {
+          if (a < 0) a = i;
+          if ((i & 7) === 0) tubeBox.expandByPoint(new THREE.Vector3(S[i].x, S[i].y + ZG_AXIS, S[i].z));
+        } else if (a >= 0) {
+          if (i - 1 - a > 60) tubes.push([a + 8, i - 1 - 8]);
+          a = -1;
+        }
+      }
+      tubeBox.expandByScalar(48);
+    }
+    const tubeSphere = tubeBox.getBoundingSphere(new THREE.Sphere());
     const m4 = new THREE.Matrix4(), qt = new THREE.Quaternion(), eu = new THREE.Euler(), pv = new THREE.Vector3(), sv = new THREE.Vector3();
     for (const shape of new Set(td.zgRocks.map(k => k.shape))) {
       const rocks = td.zgRocks.filter(k => k.shape === shape);
       const bg = asteroidGeometry(shape,skin?.quality), im = new THREE.InstancedMesh(bg, zm, rocks.length);
       im.castShadow = im.receiveShadow = true; im.name = 'zgRocks';
-      rocks.forEach((k,i) => im.setColorAt(i, new THREE.Color().setHSL(0.044+(k.seed%7)*0.012,0.09+(k.seed%3)*0.061,0.86)));
+      im.boundingSphere = tubeSphere.clone();
+      rocks.forEach((k,i) => im.setColorAt(i, new THREE.Color().setHSL(0.044+(k.seed%7)*0.012,0.09+(k.seed%3)*0.061,0.88)));
       im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); group.add(im); disp.push(bg, im);
-      fns.push((_t, rt) => {
+      fns.push((t, rt, _pods, _dt, frozen) => {
+        // Drift live during intro/countdown (`t`), then lock 1:1 to `raceTime` (`rt`) for collision, AI & online sync.
+        const at = frozen ? t : rt;
         rocks.forEach((k, i) => {
-          const p = zgRockAt(td, k, rt), spin = rt * (0.19 + 0.015*(k.seed%11));
-          eu.set(k.px + spin + 0.21*Math.sin(k.ph+rt*0.31), k.ph - spin*(0.52+shape*0.081),
-            k.seed + 0.43*Math.sin(k.px + 0.47*rt) + (k.seed%2 ? 1 : -1)*spin*0.34);
-          im.setMatrixAt(i, m4.compose(pv.set(p.x,p.y,p.z), qt.setFromEuler(eu), sv.setScalar(k.r)));
+          const p = zgRockAt(td, k, at), spin = at * (0.34 + 0.032*(k.seed%11));
+          eu.set(k.px + spin + 0.24*Math.sin(k.ph+at*0.42), k.ph - spin*(0.58+shape*0.085),
+            k.seed + 0.45*Math.sin(k.px + 0.55*at) + (k.seed%2 ? 1 : -1)*spin*0.42);
+          im.setMatrixAt(i, m4.compose(pv.set(p.x,p.y,p.z), qt.setFromEuler(eu), sv.setScalar(Math.max(0.001, p.r))));
         });
         im.instanceMatrix.needsUpdate = true;
-        im.computeBoundingSphere();
+      });
+    }
+    // Ambient non-colliding drifting asteroidlets & tumbling rock shards (1 extra draw call, huge sense of motion!)
+    if (tubes.length) {
+      const q = skin?.quality ?? 2, perTube = q >= 3 ? 64 : q === 2 ? 44 : 26;
+      const drng = mulberry32(44091 + N);
+      interface Mote { lo: number; span: number; u0: number; v: number; ang: number; wAng: number; radF: number; sx: number; sy: number; sz: number; sp: number; ph: number; }
+      const motes: Mote[] = [];
+      for (const [lo, hi] of tubes) {
+        const span = hi - lo;
+        for (let i = 0; i < perTube; i++) {
+          const r = 0.34 + Math.pow(drng(), 1.8) * 1.28;
+          const oncoming = drng() < 0.72;
+          motes.push({
+            lo, span, u0: drng() * span,
+            v: (oncoming ? -(10 + drng() * 22) : (8 + drng() * 12)) / DS,
+            ang: drng() * Math.PI * 2, wAng: (drng() - 0.5) * 0.24,
+            radF: 0.26 + drng() * 0.56,
+            sx: r * (0.8 + drng() * 0.5), sy: r * (0.65 + drng() * 0.45), sz: r * (0.75 + drng() * 0.55),
+            sp: 0.55 + drng() * 1.35, ph: drng() * 6.283,
+          });
+        }
+      }
+      const dg = rockGeometry(1, 513);
+      const dc = new Float32Array(dg.attributes.position.count * 3).fill(0.92);
+      dg.setAttribute('color', new THREE.BufferAttribute(dc, 3));
+      const dim = new THREE.InstancedMesh(dg, zm, motes.length);
+      dim.name = 'zgDebris'; dim.castShadow = false; dim.receiveShadow = true;
+      dim.boundingSphere = tubeSphere.clone();
+      motes.forEach((_, i) => dim.setColorAt(i, new THREE.Color().setHSL(0.05 + (i % 5) * 0.015, 0.08 + (i % 3) * 0.04, 0.72 + (i % 7) * 0.04)));
+      dim.instanceMatrix.setUsage(THREE.DynamicDrawUsage); group.add(dim); disp.push(dg, dim);
+      fns.push((t, rt, _pods, _dt, frozen) => {
+        const at = frozen ? t : rt;
+        for (let i = 0; i < motes.length; i++) {
+          const m = motes[i];
+          const u = (((m.u0 + m.v * at) % m.span) + m.span) % m.span;
+          const fi = m.lo + u, i0 = Math.floor(fi), i1 = Math.min(N - 1, i0 + 1), fr = fi - i0;
+          const s0 = S[i0], s1 = S[i1];
+          const hw = s0.hw + (s1.hw - s0.hw) * fr, R = hw + 0.6;
+          const a = m.ang + m.wAng * at, rad = R * m.radF;
+          const lat = Math.cos(a) * rad, h = Math.max(-ZG_AXIS + 1.4, Math.sin(a) * rad);
+          const rx = s0.rx + (s1.rx - s0.rx) * fr, rz = s0.rz + (s1.rz - s0.rz) * fr;
+          const edge = Math.min(u, m.span - u), fd = Math.max(0.001, Math.min(1, edge / 14));
+          const sc = fd * fd * (3 - 2 * fd);
+          pv.set(s0.x + (s1.x - s0.x) * fr + rx * lat, s0.y + (s1.y - s0.y) * fr + ZG_AXIS + h, s0.z + (s1.z - s0.z) * fr + rz * lat);
+          const sp = at * m.sp + m.ph;
+          eu.set(sp, sp * 0.73 + m.ph, -sp * 0.51);
+          dim.setMatrixAt(i, m4.compose(pv, qt.setFromEuler(eu), sv.set(m.sx * sc, m.sy * sc, m.sz * sc)));
+        }
+        dim.instanceMatrix.needsUpdate = true;
       });
     }
   }

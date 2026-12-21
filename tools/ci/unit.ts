@@ -1641,7 +1641,7 @@ test('road bed: bounded relief and debris stop at protected course features and 
     lo = Math.min(h,lo); hi = Math.max(h,hi);
     eq(bedHeight(natural,123.45,j,j%2 ? -24 : 24),0,'edge moved');
   }
-  ok(hi <= 0.06 && lo >= -0.18 && hi-lo > 0.14, `bed range ${lo}..${hi}`);
+  ok(hi <= 0.18 && lo >= -0.27 && hi-lo > 0.28, `bed range ${lo}..${hi}`);
 });
 test('road bed: short washed ridges break up the long camber within the hover clearance', () => {
   const s = { ...trackOf('boonta').main.samples[200], hw: 30, s: 156, surf: SURF.soil };
@@ -1649,11 +1649,12 @@ test('road bed: short washed ridges break up the long camber within the hover cl
   let energy = 0;
   for (let i=0; i<800; i++) {
     const v = h(i), curvature = h(i-2) + h(i+2) - 2*v;
-    ok(v >= -0.18 && v <= 0.06 && Math.abs(h(i+1)-v) < 0.14, `unsafe step at ${i}: ${v}`);
+    ok(v >= -0.27 && v <= 0.18 && Math.abs(h(i+1)-v) < 0.22, `unsafe step at ${i}: ${v}`);
     energy += curvature*curvature;
   }
-  ok(Math.sqrt(energy/800) > 0.03, 'no relief between the long undulations');
+  ok(Math.sqrt(energy/800) > 0.06, 'no relief between the long undulations');
   ok(canScatter({ ...s, surf: SURF.dunes }), 'no loose chips on dry dune flanks');
+  ok(canScatter({ ...s, surf: SURF.rock, tun: 3, roof: 20 }), 'natural cave floor should allow fallen rubble');
   ok(!canScatter({ ...s, s: 800 }), 'debris on a repair strip');
   for (const surf of [SURF.dunes, SURF.beach, SURF.ash, SURF.sand, SURF.regolith]) {
     const ground = { ...s, surf };
@@ -1667,14 +1668,14 @@ test('road bed: hardpan and dune shelves have enough local variation to catch ra
     let curve = 0;
     for (let i=0;i<800;i++) curve += (h(i-2)+h(i+2)-2*h(i))**2;
     const rms = Math.sqrt(curve/800);
-    ok(rms > (surf === SURF.road ? 0.034 : 0.053), `${surf}: only ${rms} m of cross-ridge variation`);
+    ok(rms > (surf === SURF.road ? 0.055 : 0.08), `${surf}: only ${rms} m of cross-ridge variation`);
   }
   const field = gritTile(512);
   let facets = 0;
   for (let p=3;p<field.length;p+=4) if (field[p] > 136) facets++;
-  ok(facets > 0.15*512*512 && facets < 0.4*512*512, 'exposed aggregate coverage');
+  ok(facets > 0.18*512*512 && facets < 0.45*512*512, `exposed aggregate coverage ${facets / (512 * 512)}`);
 });
-test('road bed: seated fragments have two silhouettes and fit under a racing pod even at the inner edge', () => {
+test('road bed: seated fragments have four silhouettes and fit under a racing pod even at the inner edge', () => {
   const q = { ...trackOf('boonta').main.samples[200], surf: SURF.rock, hw: 28, s: 156 };
   const chips = roadChips('desert',1), group = new THREE.Group(), resources: { dispose(): void }[] = [];
   const pos: number[] = [];
@@ -1683,19 +1684,20 @@ test('road bed: seated fragments have two silhouettes and fit under a racing pod
     if (i > 0) chips.scatter({ ...q,x:0,z:i*2-2 },{ ...q,x:0,z:i*2 },pos,(i-1)*17,17,16);
   }
   const sections = chips.build(group,resources), matrix = new THREE.Matrix4();
-  eq(new Set(sections.map(c => c.mesh.geometry)).size,2,'distinct shard profiles');
+  eq(new Set(sections.map(c => c.mesh.geometry)).size,4,'distinct shard profiles');
   let inner=0, verge=0;
   for (const {mesh} of sections) {
     const geo = mesh.geometry; geo.computeBoundingBox();
+    ok(!!geo.attributes.uv && !!geo.attributes.color, 'missing scree UV or contact-AO color');
     for (let i=0;i<mesh.count;i++) {
       mesh.getMatrixAt(i,matrix);
       const box = geo.boundingBox!.clone().applyMatrix4(matrix);
-      ok(box.min.y <= 0 && box.max.y < 0.34, 'floating or oversized scree');
-      if (Math.abs(matrix.elements[12]) < 14) { inner++; ok(box.max.y < 0.23, 'oversized centre shard'); }
+      ok(box.min.y <= 0.001 && box.max.y < 0.56, `floating or oversized scree: ${box.min.y}..${box.max.y}`);
+      if (Math.abs(matrix.elements[12]) < 14) { inner++; ok(box.max.y < 0.34, `oversized centre shard: ${box.max.y}`); }
       else verge++;
     }
   }
-  ok(inner>55 && verge>150, `sparse shoulders: ${inner}, ${verge}`);
+  ok(inner>200 && verge>450, `sparse shoulders: ${inner}, ${verge}`);
   resources.forEach(r=>r.dispose());
 });
 test('road bed: granular relief tile wraps without a slope seam or DC tilt', () => {
@@ -3975,7 +3977,7 @@ test('zerog: the pod cannot dive through the deck of a tube – held down it set
     ok(low >= HOVER - 0.6, `${id} tube ${w}: thrown down at 45 m/s the pod reached ${low.toFixed(1)} m above the deck – the deck must hold`);
     eq(hp0 - q.hpL - q.hpR, 0, `${id} tube ${w}: hull lost on the deck of a zero-G tube:`);
   }
-  for (const id of ['oovo', 'executioner']) { const td = trackOf(id); for (const r of td.zgRocks) for (let t = 0; t <= 60; t += 0.5) { const q = zgRockAt(td, r, t), deck = frameAt(td.main, r.idx, q.x, q.z).groundY; ok(q.y - r.r >= deck + 0.5, `${id}: the boulder at sample ${r.idx} hangs ${(q.y - r.r - deck).toFixed(1)} m above the deck at ${t} s – it must float clear of it`); } }
+  for (const id of ['oovo', 'executioner']) { const td = trackOf(id); for (const r of td.zgRocks) for (let t = 0; t <= 60; t += 0.5) { const q = zgRockAt(td, r, t), deck = frameAt(td.main, q.idx, q.x, q.z).groundY; ok(q.y - r.r >= deck + 0.5, `${id}: the boulder at sample ${r.idx} (now ${q.idx}) hangs ${(q.y - r.r - deck).toFixed(1)} m above the deck at ${t} s – it must float clear of it`); } }
 });
 test('zerog: every asteroid profile has a distinct silhouette inside its physical radius', () => {
   const sizes = new Set<string>();
@@ -4035,14 +4037,27 @@ test('zerog: every tube has a few boulders, 150–200 m apart, drifting slowly a
       ok(new Set(rocks.map(r => r.shape)).size >= 3, `${id}: repeated asteroid profile`);
       for (const r of rocks) {
         ok(r.r >= 3.72 && r.r <= 6.2 && r.r <= (S[r.idx].hw+1.4)*0.201, `${id}: boulder radius ${r.r}`);
-        const R = S[r.idx].hw + 1.4; let vmax = 0, prev = zgRockAt(td, r, 0);
+        let vmax = 0, vmin = 1e9, aLo = 0, aHi = 0, prev = zgRockAt(td, r, 0);
+        eq(prev.scale, 1, `${id}: boulder at ${r.idx} should start at full scale at t=0`);
         for (let t = 0.25; t <= 60; t += 0.25) {
-          const q = zgRockAt(td, r, t); vmax = Math.max(vmax, Math.hypot(q.x - prev.x, q.y - prev.y, q.z - prev.z) / 0.25); prev = q;
-          ok(Math.abs(q.along) <= 1.8, 'asteroid left its assigned station');
-          ok(Math.hypot(q.lat, q.h) + r.r < R - 0.5, `${id}: the boulder at sample ${r.idx} reaches the tube wall at ${t} s (${Math.hypot(q.lat, q.h).toFixed(1)} m + ${r.r} m of ${R.toFixed(1)} m)`);
-          ok(Math.abs(q.y - (frameAt(td.main, r.idx, S[r.idx].x, S[r.idx].z).groundY + ZG_AXIS + q.h)) < 0.5, 'the boulder\'s world height does not match its offset from the axis');
+          const q = zgRockAt(td, r, t);
+          aLo = Math.min(aLo, q.along); aHi = Math.max(aHi, q.along);
+          // Skip the single seamless portal-wrap step (where the rock is faded to near-zero scale at the tube mouth)
+          if (Math.abs(q.fIdx - prev.fIdx) < 20) {
+            const spd = Math.hypot(q.x - prev.x, q.y - prev.y, q.z - prev.z) / 0.25;
+            vmax = Math.max(vmax, spd); vmin = Math.min(vmin, spd);
+          } else {
+            ok(prev.scale < 0.2 && q.scale < 0.2, `${id}: boulder wrapped visibly (scale ${prev.scale.toFixed(2)} -> ${q.scale.toFixed(2)})`);
+          }
+          prev = q;
+          const R = S[q.idx].hw + 1.4;
+          ok(Math.hypot(q.lat, q.h) + r.r < R - 0.5, `${id}: the boulder at sample ${r.idx} (now ${q.idx}) reaches the tube wall at ${t} s (${Math.hypot(q.lat, q.h).toFixed(1)} m + ${r.r} m of ${R.toFixed(1)} m)`);
+          const i1 = Math.min(S.length - 1, q.idx + 1), fr = q.fIdx - q.idx;
+          const yAx = S[q.idx].y + (S[i1].y - S[q.idx].y) * fr + S[q.idx].ramp + (S[i1].ramp - S[q.idx].ramp) * fr + 0.28 + ZG_AXIS;
+          ok(Math.abs(q.y - (yAx + q.h)) < 0.05, 'the boulder\'s world height does not match its local axis offset');
         }
-        ok(vmax > 0.2 && vmax < 3, `${id}: the boulder at sample ${r.idx} drifts at up to ${vmax.toFixed(2)} m/s – expected slow, 0.2 … 3`);
+        ok(aHi - aLo > 300, `${id}: boulder at ${r.idx} only drifted ${(aHi - aLo).toFixed(1)} m along the tube in 60 s`);
+        ok(vmin > 8 && vmax < 26, `${id}: boulder at ${r.idx} drifts at ${vmin.toFixed(1)}..${vmax.toFixed(1)} m/s – expected 8 … 26`);
       }
     }
   }

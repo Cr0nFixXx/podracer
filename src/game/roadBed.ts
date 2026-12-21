@@ -13,8 +13,14 @@ function dryRoad(s: Sample) {
     SURFACES[s.surf]?.flat || s.surf === SURF.ice || s.surf === SURF.powder || s.surf === SURF.deck);
 }
 
+/** Natural rock caves (tun === 3) may also hold fallen floor scree & rubble; built tunnels and open roofs stay clear. */
+function caveFloor(s: Sample) {
+  return s.tun === 3 && s.roof > 0 && !(s.gap || s.lake || s.lvl || s.zeroG || s.ramp || s.bridge || s.underpass || s.openL || s.openR ||
+    SURFACES[s.surf]?.flat || s.surf === SURF.ice || s.surf === SURF.powder || s.surf === SURF.deck);
+}
+
 export function canScatter(s: Sample) {
-  return dryRoad(s) && s.surf !== SURF.snow &&
+  return (dryRoad(s) || caveFloor(s)) && s.surf !== SURF.snow &&
     Math.abs(((s.s + 1300) % 1400)-700) > 12;
 }
 
@@ -64,16 +70,18 @@ export function bedHeight(s: Sample, x: number, z: number, lat: number) {
   const bars = Math.sin(0.43*x - 0.689*z + folded*1.71 + runnel);
   const cut = Math.max(0, Math.sin(0.817*x + 0.346*z - 1.46*runnel) - 0.26);
   const loose = s.surf === SURF.dunes || s.surf === SURF.sand || s.surf === SURF.regolith;
-  const depth = s.surf === SURF.road ? 0.63 : s.surf === SURF.snow ? 0.54 : loose ? 0.95 : 1;
-  // Cross-cut the wash with shorter wind shelves. Modulate the spacing in
-  // world space so a broad straight doesn't become a regular washboard.
+  const rocky = s.surf === SURF.rock || s.surf === SURF.basalt || s.surf === SURF.gravel || s.surf === SURF.crust || s.surf === SURF.reef;
+  const depth = s.surf === SURF.road ? 0.78 : s.surf === SURF.snow ? 0.62 : rocky ? 1.18 : loose ? 1.02 : 1.05;
+  // Cross-cut the wash with shorter wind shelves, broken bedrock humps and shallow eroded ruts/potholes.
   const shelf = Math.sin(0.692*x + 0.826*z + 1.2*folded - 0.81*runnel);
-  const fluting = (shelf - 0.28*shelf*shelf)*(0.021 + 0.011*runnel);
-  const h = 0.129*wash - 0.033 + bars*(0.043 + 0.012*folded) - cut*cut*0.082 + fluting;
+  const fluting = (shelf - 0.28*shelf*shelf)*(0.038 + 0.018*runnel);
+  const hump = Math.max(0, Math.sin(0.51*x + 0.29*z + 1.1*bars) - 0.18);
+  const pit = Math.max(0, Math.cos(0.63*z - 0.44*x + 0.9*shelf) - 0.42);
+  const h = 0.195*wash - 0.025 + bars*(0.072 + 0.020*folded) - cut*cut*0.135 + fluting + hump*hump*0.145 - pit*pit*0.16;
   // Tracked surfaces have a 14 cm decal allowance. Roll off the deepest
-  // channels before they can pull a corner of a strip under the nominal deck.
+  // channels before they can pull a corner of a strip under the nominal deck (positive humps still read boldly!).
   const tracked = loose || s.surf === SURF.beach || s.surf === SURF.ash;
-  let y = Math.max(-0.177, Math.min(0.059,h)) * depth;
+  let y = Math.max(-0.245, Math.min(0.155, h * depth));
   if (tracked && y < -0.09) y = -0.09 + 0.036 * Math.tanh((y + 0.09) / 0.036);
   return y*pad*ease((0.928-edge)/0.2);
 }
@@ -87,7 +95,7 @@ export function gritTile(n: number) {
   const at = (x: number, y: number) => ((y+n)%n)*n + (x+n)%n;
   // Wide, cleaved slabs embedded among smaller chips. The upper face is
   // chipped along its edge rather than a smooth radial hump.
-  for (let k=0; k<5450; k++) {
+  for (let k=0; k<6600; k++) {
     const x = rnd()*n, y = rnd()*n, a = rnd()*Math.PI;
     const co = Math.cos(a), si = Math.sin(a);
     const flake = k % 5 === 0;
