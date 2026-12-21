@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 9
+**Session Number:** 10
 
 **Goal:** Give the nine worlds individual HDR lighting, add depth to surfaces and pods, improve motion and damage and make both Oovo IV tube courses and rough roads feel alive.
 
@@ -32,21 +32,23 @@ Part of the Skill: arena-wa-state
 8. [ ] *Materials, vehicles and tracks*
    - [x] *8A: Add radiance maps, physical surface relief, retained rain and renderer optimizations.*
    - [x] *8B: Curve the air brakes, animate mechanical details, add larger breakaways, progressive smoke and boost fault.*
-   - [ ] *8C: Move asteroids through both tube courses, raise road detail, renew model frames and verify release.*
+   - [ ] *8C: Move asteroids through all four tubes, including collision, AI and renderer checks.*
+   - [ ] *8D: Raise coarse road relief and rubble coverage without compromising clearance or camera range.*
+   - [ ] *8E: Renew all 25 factory renders, verify visual quality, performance and release both builds.*
 
 ## DETAILS
 
 ### CURRENT PART/STEP
 
-**Step:** 8B
+**Step:** 8C
 
-**Status:** `VERIFIED`
+**Status:** `IN_PROGRESS`
 
-Verified curved skins, actuator travel and progressive engine failure.
+The local snapshot matched 517d4d9. Recovered the verified later continuation at c6fa95d (five additional commits, no local divergence) and split the remaining 8C work into track motion, ground and release checkpoints. Preserve the nine HDRIs and the vehicle refit.
 
 ### NEXT STEP
 
-Start 8C: replace stationary asteroid samples with motion through the tube, then increase coarse road detail and verify release.
+Exercise the moving sample and predicted collision paths. The current longitudinal drift is limited to 1.78 metres either side of a fixed sample.
 
 ### LAST CHANGES
 
@@ -69,6 +71,7 @@ Start 8C: replace stationary asteroid samples with motion through the tube, then
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-21T13:09Z | 8C | `c6fa95d4151baa9cd5614a5159111da23fa18d99` | Recovered baseline: npm run check and harness:build | PASS | 379 units, 25 racers, 17 tracks, relay. Reference 340 m dry rock strip: 729 chips, 158 over 65 cm, 36120 triangles. |
 | 2026-12-21T11:22Z | 8B | `b981984d6a82a09c1b4d00cf6de76cbcfa44c4f2` | tsc, geometry, damage, clearance, statsAll and Oovo IV | PASS | 50 focused units, 25 unchanged budget and collision references. Stats match on all 25. WebGL2 GPT-01 and WebGPU Vortex at 16%: pressure cut, only one plume builds, restored at 35%; zero console errors. |
 | 2026-12-21T11:01Z | 8A | `1dc845e63e2dfdff3d4c1d6399882fc14887b3b6` | tsc, lens, radiance, sky, night materials, photos, cache, harness and Chromium | PASS | Eleven real log HDR probes, 25-model pipeline retained. Five alternating 1024px atlas generations: median 681.4 to 559 ms. Malastare GL: equal 509 draws/2974457 triangles, 0.855 wet after 1 s covered. Aquilaris WebGPU and three close-ups clean. |
 | 2026-12-21T10:30Z | 8A | `517d4d975d2f265c5c5bcef4aa0a9db48f573994` | Baseline npm run check | PASS | 374 units, 25 racers, 17 tracks, relay HTTP 200. |
@@ -79,7 +82,8 @@ Start 8C: replace stationary asteroid samples with motion through the tube, then
 
 ## COMMITS
 
-- **`THIS`:** 8B: Verified curved skins, actuator travel and progressive engine failure.
+- **`THIS`:** 8C: Record the recovered integration checkpoint and plan the remaining checks.
+- **`c6fa95d4151baa9cd5614a5159111da23fa18d99`:** 8B: Verified curved skins, actuator travel and progressive engine failure.
 
 - **`b981984d6a82a09c1b4d00cf6de76cbcfa44c4f2`:** 8B: Curve and subdivide the leaves, add working sleeves, springs and shutters, detachable armour, smoke and repairable boost cutout.
 
