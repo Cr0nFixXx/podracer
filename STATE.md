@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a27797-6ac0-7995-9948-72b93020951f_Codex_04`
 
-**Last Successful Commit:** `461f63c1f320a2aaabbbfa889886a70ed5ab0436`
+**Last Successful Commit:** `0ae522b3ab7af6e283594290943eaf65517f9bb1`
 
 **Remote:** `origin`
 
@@ -33,7 +33,8 @@ Part of the Skill: arena-wa-state
    - [x] *8A: Add radiance maps, physical surface relief, retained rain and renderer optimizations.*
    - [x] *8B: Curve the air brakes, animate mechanical details, add larger breakaways, progressive smoke and boost fault.*
    - [x] *8C: Move asteroids through all four tubes, including collision, AI and renderer checks.*
-   - [ ] *8D: Raise coarse road relief and rubble coverage without compromising clearance or camera range.*
+   - [x] *8D: Raise coarse road relief and rubble coverage without compromising clearance or camera range.*
+   - [ ] *8P: Speed up panel baking and cell visibility without changing texture bytes or any visible set.*
    - [ ] *8E: Renew all 25 factory renders, verify visual quality, performance and release both builds.*
 
 ## DETAILS
@@ -42,13 +43,13 @@ Part of the Skill: arena-wa-state
 
 **Step:** 8D
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-Raised broken stone shelves in the common suspension and deck field. Denser shale and chip fans use fractured profiles, packed instance data, buried skirts and the world's gravel normals. Added soft reflected light on the dark asteroid faces.
+Road relief, chips and reflected light checked. All material, suspension and distance limits retained. Split the lossless optimization work out of 8E for a reproducible comparison before the final lighting and factory renders.
 
 ### NEXT STEP
 
-Check types, terrain and zero-G cases. Compare the 340 m rock strip and fixed cameras on the verified tip.
+8P: compare old and new texture buffers in the same browser, and exercise the same cameras, LOD and shadow distances against exhaustive culling.
 
 ### LAST CHANGES
 
@@ -65,6 +66,7 @@ Check types, terrain and zero-G cases. Compare the 340 m rock strip and fixed ca
 
 #### COMPLETED STEPS
 
+- 8D `0ae522b3ab7af6e283594290943eaf65517f9bb1`: 340 m strip: 1211 pieces, 470 over 65 cm, 32727 triangles, 8 groups. Maximum centre height 0.198 m, outer 0.313 m. Boonta fixed view had 1183 nearby chips instead of 906, at 31611 vs 44880 chip triangles and the same 593 total draws.
 - 8C `461f63c1f320a2aaabbbfa889886a70ed5ab0436`: All 20 asteroids change station; 500 s sampler across 4 tubes, 12 zero-G cases, two simulations and fixed-camera tests on both renderers passed. The dark faces could use more skylight.
 - 8B `b981984d6a82a09c1b4d00cf6de76cbcfa44c4f2`: 50 focused units, 25 unchanged budget and collision references. Stats match on all 25. WebGL2 GPT-01 and WebGPU Vortex at 16%: pressure cut, only one plume builds, restored at 35%; zero console errors.
 
@@ -75,7 +77,7 @@ Check types, terrain and zero-G cases. Compare the 340 m rock strip and fixed ca
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-21T13:40Z | 8D | `THIS` | tsc, road bed, surface cache, zerog, harness:build and fixed cameras | PENDING | Verify after publication. |
+| 2026-12-21T13:45Z | 8D | `0ae522b3ab7af6e283594290943eaf65517f9bb1` | tsc, road bed (6), surface cache (2), zerog (12), terrain (5), harness:build, strip and Chromium | PASS | 25 focused tests. Identical Boonta camera and frame size; WebGPU Executioner gave 9 moving rocks. No renderer errors. |
 | 2026-12-21T13:33Z | 8C | `461f63c1f320a2aaabbbfa889886a70ed5ab0436` | npm run check, harness:build, zerog, 20 Hz sampler over 500 s, Oovo / Executioner simulations and Chromium | PASS | 381 units, 25 racers, 17 tracks, relay HTTP 200. Minimum observed clearance: 1.73 m deck, 2.71 m wall, 4.02 m between rocks. GL2: 11 rocks; WebGPU: 9. Over 2.5 s moved 15.0 to 30.1 m, repeated time and reset deterministic, zero console errors. |
 | 2026-12-21T13:09Z | 8C | `c6fa95d4151baa9cd5614a5159111da23fa18d99` | Recovered baseline: npm run check and harness:build | PASS | 379 units, 25 racers, 17 tracks, relay. Reference 340 m dry rock strip: 729 chips, 158 over 65 cm, 36120 triangles. |
 | 2026-12-21T11:22Z | 8B | `b981984d6a82a09c1b4d00cf6de76cbcfa44c4f2` | tsc, geometry, damage, clearance, statsAll and Oovo IV | PASS | 50 focused units, 25 unchanged budget and collision references. Stats match on all 25. WebGL2 GPT-01 and WebGPU Vortex at 16%: pressure cut, only one plume builds, restored at 35%; zero console errors. |
@@ -89,7 +91,8 @@ Check types, terrain and zero-G cases. Compare the 340 m rock strip and fixed ca
 
 ## COMMITS
 
-- **`THIS`:** 8D: Expose fractured rock and cross-ridges within the existing visibility and clearance limits.
+- **`THIS`:** 8D receipt: Verify exposed stone coverage, continuity, cost and visibility.
+- **`0ae522b3ab7af6e283594290943eaf65517f9bb1`:** 8D: Expose fractured rock and cross-ridges within the existing visibility and clearance limits.
 - **`5e0b6e250aadeecbe91a33ac69f5c0a2e806c61e`:** 8C receipt: Verify asteroid travel and record the clean branch recovery.
 - **`461f63c1f320a2aaabbbfa889886a70ed5ab0436`:** 8C: Carry asteroids along the actual road frames and predict moving contacts.
 - **`ec89ef8062b3a63e0454a59d0cc09c9247e36ea7`:** 8C: Record the recovered integration checkpoint and plan the remaining checks.
