@@ -893,7 +893,7 @@ test('Schadensmodell: severe damage knocks out boost with 45 % repair hysteresis
   eq(updateBoostFault(false, BOOST_FAIL_BOTH_HP - 1, BOOST_FAIL_BOTH_HP - 1), true, 'both engines below 38 %');
   eq(updateBoostFault(true, BOOST_RECOVER_HP - 1, 90), true, 'hysteresis holds below 45 %');
   eq(updateBoostFault(true, BOOST_RECOVER_HP, 90), false, 'restored at 45 %');
-  const td = trackOf('boonta'), s = td.main.samples[200];
+  const td = buildTrack(TRACKS[0]), s = td.main.samples[200];
   const p = racer(byId('varden'), td, 200, 0, s.y + HOVER);
   p.vel.set(s.tx * 95, 0, s.tz * 95); p.grounded = true; p.invuln = 0;
   p.input.throttle = 1; p.input.boost = true;
@@ -956,7 +956,8 @@ test('heat: plates, fins and flaps of every engine glow by their place along it,
 test('heat: wings and plates of the pod layout follow the engine bank they sit on (the long wing plate of the Aurora runs from hot to cold)', () => {
   for (const who of ['player', 'Gegner'] as const) {
     const p = byId('aurora'), A = who === 'player' ? assembleHero(p, segFor(2, false), headOf(p)) : assembleRival(p, segFor(2, true), headOf(p), p.colors);
-    const r = A.breaks.get('wingL')!.ranges.find(x => x.key === 'hull')!; ok(r && r.where !== 'cockpit', 'the wing plate is on an engine bank');
+    // Layout extras (the long wing plate) are merged after engine-local cowl50- (which spans 0.30..0.70).
+    const r = A.breaks.get('wingL')!.ranges.filter(x => x.key === 'hull').at(-1)!; ok(r && r.where !== 'cockpit', 'the wing plate is on an engine bank');
     const g = A.banks[r.where as number].buckets.get('hull')!, liv = g.attributes.aLiv, idx = g.index!; let lo = 1, hi = 0;
     for (let i = r.start; i < r.start + r.count; i++) { const v = idx.getX(i); if (liv.getZ(v) > 2.5) { lo = Math.min(lo, liv.getY(v)); hi = Math.max(hi, liv.getY(v)); } }
     ok(hi - lo > 0.5, `${who}: the heat place of the wing plate spans only ${lo.toFixed(2)} .. ${hi.toFixed(2)}`);

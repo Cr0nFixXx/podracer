@@ -95,7 +95,8 @@ Run post-push `2C` checks on the verified SHA: `npx tsc --noEmit -p .`, `npm run
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-21 13:25 | 2C | `THIS` | `npx tsc --noEmit -p .`, `npm run check:pods --silent`, focused `check:unit` (`Schadensmodell:`, `Bruchteile:`, `structure:`, `heat:`, `Treffermarke:`, `alarm:`, `reset:`, `ram:`, `moon`, `tunnel ceiling`, `overheads`) | PENDING | Queued after verified push of `2C`. |
+| 2026-12-21 13:29 | 2C | `THIS` | `npx tsc --noEmit -p .`, `ONLY=Schadensmodell:` & `ONLY=heat:` | PENDING | Queued after verified push of `2C` test-only fix (`src/` unchanged from `5d68408`). |
+| 2026-12-21 13:27 | 2C | `5d6840800a992892fa2345cf48a6408dd99c1a86` | `npx tsc --noEmit -p .`, `npm run check:pods --silent`, focused `check:unit` (12 suites) | FAIL | `tsc` ok; 25/25 pods passed (`podHulls.json` & `pods-shapes.json` unchanged); 58/60 unit checks passed (`Bruchteile:` 12, `structure:` 7, `Treffermarke:` 3, `alarm:` 4, `reset:` 4, `ram:` 3, `moon` 13, `new racers:` 5, `tunnel ceiling` 3, `overheads` 1, `Schadensmodell:` 5/6, `heat:` 1/2). Two test-only failures: `trackOf` called before `TRACK_MEMO` init; `heat:` `.find()` picked new `cowl50-` (`0.30..0.70`) instead of Aurora's layout wing plate (`.at(-1)`). |
 | 2026-12-21 13:18 | 2B | `ef0e3d056151ae6ef82e3a1811aa5f951f66e196` | `npx tsc --noEmit -p .`, `npm run check:pods --silent`, focused `check:unit` (13 suites) | PASS | `tsc` ok; 25/25 pods passed (`hull 0.00/0.03`, `pods-shapes.json` unchanged, `gasvaro` kit rival 39 304 ≤ 39 328); 56/56 unit checks passed (`servos:` 4, `Treffermarken:` 2, `Treffermarke:` 3, `control cables:` 1, `cockpit` 14, `heat:` 2, `kit:` 6, `kit paint:` 2, `exhaust:` 2, `new racers:` 5, `Bruchteile:` 11, `tunnel ceiling` 3, `overheads` 1). |
 | 2026-12-21 10:48 | 2A | `d7e86342598e2a05c7b49c9739647204d1af18df` | `npx tsc --noEmit -p .`, focused `check:unit` (`pod textures:`, `rotors:`, `spinner`, `kit paint:`, `Treffermarken:`) | PASS | `tsc` clean; 10/10 passed (`pod textures:` 1, `rotors:` 2, `spinner` 3, `kit paint:` 2, `Treffermarken:` 2). |
 | 2026-12-21 10:43 | 1B | `1072a83e48a2fd67105e27dad17000cbe55a075b` | `npx tsc --noEmit -p .`, focused `check:unit` (`lens:`, `methane:`, `ice reflections:`, `afterburner:`) | PASS | `tsc` clean; 14/14 passed (`lens:` 7, `methane:` 4, `ice reflections:` 1, `afterburner:` 2). |
@@ -109,7 +110,8 @@ Run post-push `2C` checks on the verified SHA: `npx tsc --noEmit -p .`, `npm run
 
 ## COMMITS
 
-- **`THIS`:** 2C: add larger detachable curved cowling panels, severe-damage boost failure and progressive engine smoke plumes.
+- **`THIS`:** 2C fix: use `buildTrack(TRACKS[0])` before `TRACK_MEMO` and select Aurora's layout wing-plate range in `heat:` test.
+- **`5d6840800a992892fa2345cf48a6408dd99c1a86`:** 2C: add larger detachable curved cowling panels, severe-damage boost failure and progressive engine smoke plumes.
 - **`56a3da6af4361502977ac9fd7f18006951a9d5e9`:** 2B receipt: verify curved flaps, dynamic choreography, 3D petals and moving parts (`ef0e3d0`).
 - **`ef0e3d056151ae6ef82e3a1811aa5f951f66e196`:** 2B: add curved engine-hugging flaps, 6-DOF bank choreography, 3D nozzle petals, extra hardware and 6 GPU-animated moving parts.
 - **`41a8ba4e50063b8dd8bc0f9f429c10954a95fc8d`:** 2A receipt: verify overhauled pod textures and PBR materials (`d7e8634`).
