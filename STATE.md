@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 13
+**Session Number:** 14
 
 **Goal:** Give the nine worlds individual HDR lighting, add depth to surfaces and pods, improve motion and damage and make both Oovo IV tube courses and rough roads feel alive.
 
@@ -46,16 +46,17 @@ Part of the Skill: arena-wa-state
 
 **Status:** `PENDING_CHECKS`
 
-Reworked emission close to the nozzle to use the short rolling-billow onset, denser soot, changing entrainment and smaller initial oil flares. The pool size, camera fade, shader detail and particle counts stay unchanged. The 120 m/s regression on the previous revision reached full opacity 15.17 m behind the outlet; the new test requires less than 4 m.
+Recovered the published 8F checkpoint, 16 commits ahead of the restored 03 files. The A/B probe revealed separate dots against bright sand and a strong sun even on the dark moon. The fix timestamps each puff inside its tick, follows the moving nozzle, accounts for local darkness and keeps the short onset even on the basic shader. No new draws, pool capacity or preset changes.
 
 ### NEXT STEP
 
-Verify the published SHA, run the smoke, dust, drive and wake checks, rebuild and test side and chase views in daylight, the second moon course on WebGPU and the hangar. Then complete documentation and run full release gates.
+Verify the published fix and repeat the smoke, daylight, Executioner and showroom probes, including the basic shader. Then finish the release and handoff checks.
 
 ### LAST CHANGES
 
 #### FILES
 
+- 8F fix: `src/game/{Game,failure,particles,showroom}.ts`, `tools/ci/unit.ts`: per-outlet cadence and backlight, preview and respawn reset, sub-frame birth locations, darkness and overlap tests.
 - 8F: `src/game/{Game,particles,showroom}.ts` and `tools/ci/unit.ts`: graded onset, velocity and contrast of oil smoke, including rate, density and expansion checks.
 - 8E: `src/game/{podMaterials,podModel,podTextures,rotor,showroom,post}.ts` refine light response, oxide, machined blades and pressure relief. Skip redundant fixed-camera work and inactive post effects without lowering a graphics setting.
 - 8E: `src/game/{soundDesign,audio}.ts`, `src/ui/{EngineTest,Hud}.tsx` add a synchronized airbrake phase to the test and a repair indicator for the weaker bank.
@@ -85,7 +86,9 @@ Verify the published SHA, run the smoke, dust, drive and wake checks, rebuild an
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-21T15:42Z | 8F | `THIS` | Typecheck, focused unit checks, production builds, daylight trail, night race and showroom probes | PENDING | Run after remote SHA verification. |
+| 2026-12-21T16:16Z | 8F | `THIS` | Build, typecheck, unit, model, simulation, net and browser smoke probes | PENDING | Recheck on the exact published revision. |
+| 2026-12-21T16:09Z | 8F | `fec20b330c18d018fd29c0fff03882d331ad4eaf` | Chromium smoke-on/off views plus hangar in both backends | FAIL | No console errors; only damaged bank emitted, boost cut and recovered. Visual review of Boonta side view showed separated dots; shader detail 0 still faded over 1/8 of lifetime, not 1/14 s. |
+| 2026-12-21T16:03Z | 8F | `fec20b330c18d018fd29c0fff03882d331ad4eaf` | npm run build:web, check, build, harness:build and focused checks | PASS | 385 units, 25 vehicles, 17 tracks, relay HTTP 200, 103 web files, 30628532-byte offline build. |
 | 2026-12-21T15:37Z | 8E | `95586f3f09a8fe907e48b9e8ca9256b664db9463` | Chromium WebGL2 and WebGPU, statsAll, 327 audio buffers, HTTP and file menus, 4 races, HUD, lens A/B | PASS | Oovo IV 11 + 9 rocks move 15.04-30.10 m over 2.5 s. Damage 16% cuts pressure; repair above 35% restores boost. Malastare wet 0.855 after 1 s. All checks passed; low smoke contrast on Boonta noted below. |
 | 2026-12-21T15:24Z | 8E | `95586f3f09a8fe907e48b9e8ca9256b664db9463` | npm run build:web, check, build and harness:build | PASS | 384 units, 25 pods, 17 tracks, relay HTTP 200, 103 web files, 30628436-byte offline file. |
 | 2026-12-21T15:00Z | 8E | `ca4da768ed189ea8123c35c3a527fa96878f91d4` | Recovery baseline: npm run check, browser radiance decode, 1496 x 1056 showroom views | PASS | 383 units, 25 models, 17 tracks, relay HTTP 200. 11 linear HDR sources and 4 reference frames (GPT-01, Vortex, Helix and Khepra). |
@@ -106,7 +109,8 @@ Verify the published SHA, run the smoke, dust, drive and wake checks, rebuild an
 
 ## COMMITS
 
-- **`THIS`:** 8F: Keep damaged exhaust visible from the nozzle at racing speed.
+- **`THIS`:** 8F fix: Space oil smoke by emission time and light the wake locally.
+- **`fec20b330c18d018fd29c0fff03882d331ad4eaf`:** 8F: Keep damaged exhaust visible from the nozzle at racing speed.
 - **`d32812328d2999698e5376dc7dc655372d5a2100`:** 8E receipt: Record 25 validated frames, rendering and release probes.
 - **`95586f3f09a8fe907e48b9e8ca9256b664db9463`:** 8E: Finish the material and animation pass, add the factory harness and regenerate the complete lineup.
 - **`ca4da768ed189ea8123c35c3a527fa96878f91d4`:** 8E: Verify active branch and capture baseline for visual finishing.

@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { macroTexture } from './textures';
+import type { EngineSmoke } from './failure';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
@@ -136,8 +137,12 @@ class Pool {
     const capNear = additive ? 0.16 : 0.14, capFar = fx.detail < 1 ? capNear : fx.big ? 0.3 : 0.2;
     const maxWorldSz = tslMax(vz.sub(1.1), float(0.0)).mul(fx.detail < 1 ? float(capNear) : mix(float(capNear), float(capFar), smoothstep(10.0, 36.0, vz)));
     const nearFade = smoothstep(additive ? 2.0 : 3.0, additive ? 6.0 : 8.5, vz); // Session 17: the player's own dust / spray was invisible (faded out up to 12 m)
-    const fadeIO: N = C0.w.mul(tslMin(t.mul(8.0), float(1.0))).mul(oneMinus(t)).mul(alive);
-    if (fx.detail < 1) { // shader detail 0: every particle is the plain soft disc of before (nothing here costs more than it did)
+    // A long-lived billow needs a short attack on every preset. The basic
+    // shader still renders only a soft disc; it doesn't sample the noise maps.
+    const wh: N = step(float(1.5), M.w);
+    const onset = additive && fx.detail < 1 ? t.mul(8.0) : mix(t.mul(8.0), age.mul(14.0), wh);
+    const fadeIO: N = C0.w.mul(tslMin(onset, float(1.0))).mul(oneMinus(t)).mul(alive);
+    if (fx.detail < 1) {
       mat.positionNode = path;
       mat.sizeNode = tslMin(size.mul(1.45).mul(alive), maxWorldSz).mul(step(float(1.2), vz));
       const c = varying(vec4(mix(C0.xyz, C1.xyz, t), fadeIO));
@@ -147,7 +152,7 @@ class Pool {
       // ---- 2026-12-05: billows, streaks, soft edges (see DISC / PUFF / STREAK) ----
       const streak: N = step(M.w, float(-0.5));
       // a whirling particle (styles from 2, `whirlStyle`): which way it turns, grain or billow, how wide
-      const wh: N = step(float(1.5), M.w), wv: N = tslMax(M.w.sub(2.0), float(0.0)), wNeg: N = step(float(2.0), wv), wq: N = wv.sub(wNeg.mul(2.0));
+      const wv: N = tslMax(M.w.sub(2.0), float(0.0)), wNeg: N = step(float(2.0), wv), wq: N = wv.sub(wNeg.mul(2.0));
       const puff: N = mix(clamp(M.w, 0.0, 1.0), step(float(1.0), wq), wh);
       const s1: N = hash(instanceIndex), s2: N = hash(instanceIndex.add(7919)), ph: N = s1.mul(6.2832);
       // a billow drifts on the eddies of the air: a small closed-form swirl that grows from nothing (no state, as the rest of the path)
@@ -170,9 +175,7 @@ class Pool {
       const stretch: N = mix(float(1.0), clamp(length(vPerp).mul(0.028).div(tslMax(size, float(0.02))), 1.0, 7.0), streak); // ≈ 1/36 s of exposure
       mat.sizeNode = tslMin(size.mul(stretch).mul(1.45).mul(alive), maxWorldSz).mul(step(float(1.2), vz));
       // per particle, the same at its four corners: colour + alpha · (billow, age, streak, stretch) · (turn, place in the noise) · (sun, soft length)
-      // (a whirling particle is there at once: fading in over an eighth of its two seconds it would be behind the camera before it shows)
-      const fadeW: N = C0.w.mul(mix(tslMin(t.mul(8.0), float(1.0)), tslMin(age.mul(14.0), float(1.0)), wh)).mul(oneMinus(t)).mul(alive);
-      const c = varying(vec4(mix(C0.xyz, C1.xyz, t), fadeW.div(sqrt(stretch)))); // (a longer streak is not a brighter spark)
+      const c = varying(vec4(mix(C0.xyz, C1.xyz, t), fadeIO.div(sqrt(stretch)))); // (a longer streak is not a brighter spark)
       const vK = varying(vec4(puff, t, streak, stretch));
       const ang: N = ph.add(age.mul(s2.sub(0.5)).mul(0.9));
       const vR = varying(vec4(cos(ang), sin(ang), s1.mul(7.31), s2.mul(5.17)));
@@ -222,11 +225,11 @@ class Pool {
     this.sprite.renderOrder = additive ? 5 : 4;
   }
   /** `style`: `DISC`, `STREAK`, how much of a billow it is (0 … `PUFF`) or a whirl (`whirlStyle`) */
-  spawn(p: THREE.Vector3, v: THREE.Vector3, life: number, s0: number, s1: number, c0: THREE.Color, c1: THREE.Color, a: number, drag: number, grav: number, style = DISC) {
+  spawn(p: THREE.Vector3, v: THREE.Vector3, life: number, s0: number, s1: number, c0: THREE.Color, c1: THREE.Color, a: number, drag: number, grav: number, style = DISC, born = this.time) {
     const i4 = this.head * 4; this.head = (this.head + 1) % this.max;
     if (this.dirty === 0) this.dirtyStart = i4 / 4; if (this.dirty < this.max) this.dirty++;
     const P = this.aPos.array as Float32Array, V = this.aVel.array as Float32Array, A0 = this.aC0.array as Float32Array, A1 = this.aC1.array as Float32Array, M = this.aMisc.array as Float32Array;
-    P[i4] = p.x; P[i4 + 1] = p.y; P[i4 + 2] = p.z; P[i4 + 3] = this.time;
+    P[i4] = p.x; P[i4 + 1] = p.y; P[i4 + 2] = p.z; P[i4 + 3] = born;
     V[i4] = v.x; V[i4 + 1] = v.y; V[i4 + 2] = v.z; V[i4 + 3] = life;
     A0[i4] = c0.r; A0[i4 + 1] = c0.g; A0[i4 + 2] = c0.b; A0[i4 + 3] = a;
     A1[i4] = c1.r; A1[i4 + 1] = c1.g; A1[i4 + 2] = c1.b; A1[i4 + 3] = drag;
@@ -265,6 +268,7 @@ const WHITE = new THREE.Color(1, 1, 1);
 const C_EXH1 = new THREE.Color(0.55, 0.14, 0.05);
 const C_SPARK0 = new THREE.Color(2.2, 1.6, 0.7), C_SPARK1 = new THREE.Color(1.3, 0.35, 0.05);
 const C_SMK_DK = new THREE.Color(0.12, 0.11, 0.1), C_SMK_LT = new THREE.Color(0.42, 0.42, 0.42);
+const C_OIL_COOL = new THREE.Color(0.148, 0.18, 0.225);
 const C_FIRE0 = new THREE.Color(2.0, 0.95, 0.28), C_FIRE1 = new THREE.Color(0.75, 0.15, 0.03);
 const C_FLAME_OUT = new THREE.Color(0.1, 0.42, 0.04);
 const C_VSMK0 = new THREE.Color(0.14, 0.12, 0.12), C_VSMK1 = new THREE.Color(0.26, 0.23, 0.23);
@@ -626,29 +630,32 @@ export class Particles {
 
   /** Velocity inheritance connects the smoke to the moving outlet. Older
    * billows slow in the slipstream, expand and rise as their density falls. */
-  engineTrail(p: THREE.Vector3, aft: THREE.Vector3, vel: THREE.Vector3, level: number, count: number,
-    dt: number, throttle: number, player: boolean) {
+  engineTrail(p: THREE.Vector3, aft: THREE.Vector3, vel: THREE.Vector3, source: EngineSmoke, count: number,
+    dt: number, throttle: number, player: boolean, backlight = 0) {
     if (!count) return;
-    const opacity = (player ? 0.61 : 0.46) * level;
-    // Oil soot is nearly black against sunlit sand. In a dark tube the
-    // backlit vapour catches the engine light instead of disappearing.
-    _c.copy(C_SMK_LT).lerp(C_SMK_DK, level).multiplyScalar(1 - 0.88 * level);
-    _c2.copy(_c).lerp(C_SMK_LT, 0.29 + (1 - this.lit.value) * 0.36);
-    for (let i=0; i<count; i++) {
-      const t = (i+Math.random()) / count, s = Math.random()-0.5;
-      const speed = 3.6 + 6.4 * throttle + level * 2.1;
-      _p.copy(p).addScaledVector(aft, 0.18 + dt*t*speed).addScaledVector(vel, -dt*t*0.11);
-      _v.copy(vel).multiplyScalar(0.89).addScaledVector(aft, speed);
-      _v.x += s*2.1; _v.y += 1.7 + Math.random()*2.1; _v.z += (Math.random()-0.5)*2.4;
-      // Use the short onset of the existing rolling billow. A fade based on
-      // total lifetime peaked behind the chase camera at racing speed.
-      const size = 0.53 + level*0.89;
-      this.alpha.spawn(_p,_v,0.77 + 1.18*level + Math.random()*0.39,size,2.9+level*3.15,
-        _c,_c2,opacity*(0.83+t*0.25),1.48,-1.32,whirlStyle(s<0 ? -1 : 1,true,0.12+level*0.09));
+    const level = source.level, opacity = (player ? 0.742 : 0.53) * level;
+    const travel = Math.min(1, vel.length() / 115);
+    const size = 0.59 + level * (1.24 + travel * 0.83);
+    const speed = 3.2 + 3.4 * throttle + level * 1.32;
+    // Strong directional light is not the same as a bright background: the
+    // sun is still visible in Oovo's open tubes. Use the local light state.
+    _c.copy(C_SMK_LT).lerp(C_SMK_DK, level).multiplyScalar((1 - 0.85 * level) ** 2);
+    _c.lerp(C_OIL_COOL, backlight * 0.91);
+    _c2.copy(_c).lerp(C_SMK_LT, 0.14 + backlight * 0.33);
+    for (let i = count - 1; i >= 0; i--) {
+      const age = source.age(i), born = this.alpha.time + dt - age;
+      const s = Math.random() - 0.5, side = s < 0 ? -1 : 1;
+      // The pool advances after spawning. Backtrack the nozzle and stamp its
+      // actual release time so fast pods don't leave clumps at frame borders.
+      _p.copy(p).addScaledVector(aft, 0.18).addScaledVector(vel, -age);
+      _v.copy(vel).multiplyScalar(0.954).addScaledVector(aft, speed);
+      _v.x += s * 1.8; _v.y += 1.68 + Math.random() * 1.85; _v.z += (Math.random()-0.5) * 1.9;
+      this.alpha.spawn(_p, _v, 0.77 + 1.18*level + Math.random()*0.39, size, 3.15 + level*3.58,
+        _c, _c2, opacity * (0.94 + s*0.21), 0.93, -1.32, whirlStyle(side, true, 0.12+level*0.09), born);
       if (this.fine && Math.random()<0.38*level) {
-        _v.multiplyScalar(0.78); _v.y += 1.22;
-        this.alpha.spawn(_p,_v,1.8+1.06*level,1.34,5.1+level*1.6,_c,_c2,opacity*0.43,0.89,-0.66,
-          whirlStyle(s<0 ? -1 : 1,true,0.19+level*0.32));
+        _v.multiplyScalar(0.82); _v.y += 1.22;
+        this.alpha.spawn(_p, _v, 1.8+1.06*level, size*1.07, 5.1+level*1.6, _c, _c2, opacity*0.43, 0.89, -0.66,
+          whirlStyle(side, true, 0.19+level*0.32), born);
       }
     }
   }

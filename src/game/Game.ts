@@ -651,7 +651,10 @@ export class Game {
     // deaths / finish
     for (const p of this.pods) {
       if (p.remote) continue; // (its own machine puts it back and sees it home)
-      if (tickRespawn(p, this.td, dt) === 'patched') p.visual?.clearMarks?.(); // a pod that comes back from a crash is patched up: parts back, hit marks gone (after a manual reset it is as it was)
+      if (tickRespawn(p, this.td, dt) === 'patched' && p.visual) {
+        p.visual.clearMarks?.();
+        for (const source of p.visual.smoke) source.reset(); // a manual reset keeps the original damage
+      }
       if (!p.finished && !frozen) {
         const done = this.td.main.closed ? p.lap >= this.profile.race.laps : p.rel >= this.td.finishIdx - this.td.startIdx;
         if (done) {
@@ -1078,7 +1081,9 @@ export class Game {
         if (level && (p.isPlayer || dist < 170)) {
           const weight = p.isPlayer ? 1 : 0.76 * (1 - THREE.MathUtils.smoothstep(dist,110,170));
           const density = weight * this.particles.amount * Math.sqrt(2 / v.smoke.length);
-          this.particles.engineTrail(this.tmpV3,back,p.vel,level,smoke.count(dt,sp,density),dt,p.input.throttle,p.isPlayer);
+          const backlight = roofed && !p.upper ? 1 : this.lightLevel;
+          this.particles.engineTrail(this.tmpV3, back, p.vel, smoke, smoke.count(dt, sp, density),
+            dt, p.input.throttle, p.isPlayer, backlight);
         }
         if (v.engineOut[i]) continue;
         const load = v.drive.bank(loc.x).load;

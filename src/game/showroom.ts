@@ -163,9 +163,10 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
       }
       const dt = Math.min(0.1, Math.max(0, t - lastFume));
       for (let i=0; i<pod.smoke.length; i++) {
-        const s = pod.smoke[i], level = s.step(health,pod.engineOut[i],dt);
+        const s = pod.smoke[i];
+        s.step(health, pod.engineOut[i], dt);
         pod.exhaustWorld(i,t,outlet,jet);
-        fumes.engineTrail(outlet,jet,stationary,level,s.count(dt,0,1.45),dt,0.2,true);
+        fumes.engineTrail(outlet, jet, stationary, s, s.count(dt, 0, 1.45), dt, test?.throttle ?? 0.2, true, 0.84);
       }
       fumes.update(dt,camera.position,t);
     } else clearFumes();
@@ -350,6 +351,7 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
     },
     damage(hp: number) {
       health = hp; if (hp !== 100) activate?.();
+      if (pod && health >= SMOKE_START) for (const s of pod.smoke) s.reset();
       if (pod) { pod.setParts(partsDue(damageModel(id), hp, hp)); previewDamage(); }
       dirty = true;
     },

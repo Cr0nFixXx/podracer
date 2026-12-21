@@ -6113,9 +6113,42 @@ const dustRecords = (P: Particles, fn: () => void): DustRec[] => {
   return out;
 };
 const DUST_P = new GPU3.Vector3(10, 2, -5), DUST_V = new GPU3.Vector3(0, 0, 120), DUST_C = new GPU3.Color('#8a8c92');
+test('engine smoke: sub-frame emission has even spacing on a moving nozzle at 30, 60 and 120 Hz', () => {
+  const v = new GPU3.Vector3(0, 0, 135), back = new GPU3.Vector3(0, 0, -1);
+  for (const fps of [30, 60, 120]) {
+    const smoke = new EngineSmoke(), fx = new Particles(0.35, 0, 0);
+    const births: number[] = [], dt = 1 / fps;
+    smoke.level = 1;
+    try {
+      for (let frame = 0; frame < fps; frame++) {
+        const point = v.clone().multiplyScalar((frame + 1) * dt);
+        const n = smoke.count(dt, v.z, 1);
+        const rows = dustRecords(fx, () => fx.engineTrail(point, back, v, smoke, n, dt, 1, true));
+        eq(rows.length, n, 'no additional low-detail sprites');
+        for (const row of rows) {
+          ok(readStyle(row.style).whirl, 'unbounded fade-in on basic particles');
+          births.push(row.t0);
+        }
+        fx.alpha.update(dt);
+      }
+      births.sort((a,b) => a-b);
+      ok(births.length >= 47 && births.length <= 48);
+      for (let i = 1; i < births.length; i++) {
+        ok(Math.abs(births[i] - births[i-1] - 1/48) < 1e-6, `puffs bunch up at ${fps} Hz`);
+        const k = i * 4;
+        ok(Math.abs(fx.alpha.aPos.array[k + 2] - v.z * fx.alpha.aPos.array[k + 3]) < 0.3, 'detached birth position');
+      }
+      smoke.reset();
+      eq(smoke.count(dt, v.z, 1), 0); eq(smoke.level, 0);
+    } finally { fx.dispose(); }
+  }
+});
 test('engine smoke: exhaust overlaps before it passes the chase camera and loses opacity on repair', () => {
   const fx = new Particles(1,0,1), back = new GPU3.Vector3(0,0,-1);
-  const sample = (level: number) => dustRecords(fx, () => fx.engineTrail(DUST_P, back, DUST_V, level, 1, 1/60, 1, true))[0];
+  const sample = (level: number, dark = 0) => {
+    const smoke = new EngineSmoke(); smoke.level = level;
+    return dustRecords(fx, () => fx.engineTrail(DUST_P, back, DUST_V, smoke, 1, 1/60, 1, true, dark))[0];
+  };
   try {
     const heavy = sample(0.85), light = sample(0.14);
     const age = readStyle(heavy.style).whirl ? 1 / 14 : heavy.life / 8;
@@ -6124,6 +6157,10 @@ test('engine smoke: exhaust overlaps before it passes the chase camera and loses
     ok(heavy.a > 0.36 && heavy.a <= 0.7 && heavy.a > light.a * 3, `smoke contrast ${heavy.a} / ${light.a}`);
     ok(heavy.vy > 0 && heavy.grav < 0 && heavy.s1 > heavy.s0 && heavy.s0 > light.s0, 'no rising expansion');
     ok(heavy.r < light.r && heavy.life > light.life, 'damaged oil smoke must be darker and linger');
+    const night = sample(0.85, 1);
+    ok(night.b > 2 * heavy.b && night.b > night.r && night.b < 0.3, 'no reflected light in a dark tube');
+    const spacing = (DUST_V.z - heavy.vz * Math.exp(-0.22 * heavy.drag)) / 39;
+    ok(heavy.s0 > 1.6 * spacing, `visible breaks between ${spacing} m puffs`);
     const counts = [30,60,120].map(rate => {
       const smoke = new EngineSmoke(); let total = 0;
       for (let j=0; j<rate*2; j++) { smoke.step(16, false, 1/rate); total += smoke.count(1/rate,120,1); }

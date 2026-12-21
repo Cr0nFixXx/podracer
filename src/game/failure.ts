@@ -12,22 +12,30 @@ export function boostFault(latched: boolean, left: number, right: number) {
 export class EngineSmoke {
   level = 0;
   private carry = 0;
+  private period = 0;
+
+  reset() { this.level = this.carry = this.period = 0; }
 
   step(health: number, failed: boolean, dt: number) {
     const wear = Math.min(1, Math.max(0, (SMOKE_START - health) / 64));
     const target = failed ? 1 : wear * (0.35 + 0.65 * wear);
     const rate = target > this.level ? 2.7 : 1.35;
     this.level += (target - this.level) * -Math.expm1(-rate * Math.max(0, dt));
-    if (!target && this.level < 0.001) { this.level = 0; this.carry = 0; }
+    if (!target && this.level < 0.001) this.reset();
     return this.level;
   }
 
   count(dt: number, speed: number, density: number) {
-    if (!this.level || !density) return 0;
-    const rate = (9 + 39 * Math.min(1, speed / 135)) * Math.sqrt(this.level);
-    this.carry += rate * Math.min(dt, 0.1) * density;
+    if (!this.level || density <= 0 || dt <= 0) return 0;
+    const rate = (9 + 39 * Math.min(1, speed / 135)) * Math.sqrt(this.level) * density;
+    this.period = 1 / rate;
+    this.carry += rate * Math.min(dt, 0.1);
     const n = Math.floor(this.carry);
     this.carry -= n;
     return Math.min(6, n);
   }
+
+  /** Seconds before the end of this tick, newest puff first. The unused
+   * fraction of a period locates the outlet at each sub-frame emission. */
+  age(index: number) { return (index + this.carry) * this.period; }
 }
