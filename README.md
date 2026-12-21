@@ -191,7 +191,7 @@ Dazu überall drei **Wetterverläufe**: „Aufziehendes Unwetter" (ruhig → hef
 
 ## Inhalte
 
-**Neue Racer:** Im Menü **Hangar & Tuning** stehen die drei neuen Racer am Ende der Liste. Mit **Triebwerk testen** hörst du für 4,2 Sekunden Leerlauf, Beschleunigung, Boost und Druckabbau. Beobachte dabei die Rotoren, die Düsen und den Energiebinder. Eine Linie am Testknopf zeigt den Fortschritt. Du kannst den Test jederzeit stoppen. Der Test berücksichtigt die Schadensvorschau. Erst **Diesen Pod fahren** übernimmt den Racer für den oben gewählten Spieler.
+**Neue Racer:** Im Menü **Hangar & Tuning** stehen die drei neuen Racer am Ende der Liste. **Triebwerk testen** spielt in 4,2 Sekunden Leerlauf, Lastwechsel zwischen den beiden Motorseiten, Boost und Druckabbau. Drehe den Racer, um die Seiten aus einer anderen Richtung zu hören. Die beiden kleinen Balken am Testknopf zeigen den tatsächlichen Stereoausgang, die Linie darunter den Fortschritt. Bei reduzierter Bewegung bleiben die Pegelbalken verborgen. Die Schadensvorschau wirkt auch auf den Ton. Erst **Diesen Pod fahren** übernimmt den Racer für den oben gewählten Spieler.
 
 | Racer | Pilot | Besonderheit |
 |---|---|---|
@@ -199,7 +199,9 @@ Dazu überall drei **Wetterverläufe**: „Aufziehendes Unwetter" (ruhig → hef
 | Khepra S6 | Siva Rekk | Überlappende Panzersegmente, Stoßhörner und viel Traktion. Früh einlenken. |
 | Helix Q-7 | Eko Saan | Lange offene Feldspulen und zwei Energiebinder. Hohes Tempo auf Geraden, längerer Bremsweg. |
 
-**Rennsound:** Alle 25 Racer haben eine eigene Motorstimme. Im Kopfhörer lassen sich die beiden Motorseiten, vorbeiziehende Gegner und Treffer orten. Die Cockpitansicht dämpft hohe Frequenzen. Umgebung und Untergrund verändern den Klang, unter Tunneldecken hörst du ein Echo. Im Hauptmenü schaltet das Lautsprechersymbol den Spielton um. Die Lautstärke steht unter **Einstellungen → Grafik & Ton**. Bei ausgeschaltetem Ton bleibt auch der Motortest stumm.
+**Rennsound:** Alle 25 Racer haben eine eigene Motorstimme. Beim Einlenken unter Schub hörst du den stärker arbeitenden äußeren Antrieb. Beim Überholen bestimmen Antrieb, Seite und Relativtempo den Klang des Gegners. Entfernte Treffer und Explosionen erreichen dich später als deine eigenen. Auf Oovo IV klingen Mondstaub und Stationsdeck unterschiedlich. Die Cockpitansicht dämpft hohe Frequenzen, unter Tunneldecken hörst du ein Echo. Die Signale für Start, Runde und Ziel nehmen die anderen Geräusche kurz zurück.
+
+**Lautstärke:** Das Lautsprechersymbol im Hauptmenü schaltet den Spielton um. Unter **Einstellungen → Grafik & Ton** kannst du die Lautstärke anpassen. Bei ausgeschaltetem Ton bleibt auch der Motortest stumm.
 
 **Splitscreen:** Die Motoren, eigenen Treffer und Warnsignale von Spieler 1 hörst du stärker links, die von Spieler 2 stärker rechts. Das gilt auch bei übereinanderliegenden Ansichten. Der gemeinsame Countdown bleibt in der Mitte.
 

@@ -128,6 +128,8 @@ Leitidee: **Jeder Racer ist an seinem Cockpit erkennbar – auch als Silhouette.
 
 ## 4. Flug, Steuerung & Kamera
 
+**Kurven unter Schub (2026-12-21):** Das innere Triebwerk lenkt enger ein, das äußere hebt sich leicht und übernimmt mehr Last. Die Düsen öffnen sich unterschiedlich weit. Flammen, Funken, Licht und Hitzeflimmern folgen den bewegten Auslässen. Die Ringe des Energiebinders laufen unter Last vom äußeren zum inneren Triebwerk. Ohne Lenkeinschlag laufen sie gegenläufig. Die Bewegung ergänzt die Federung nur optisch, ohne zusätzlichen Schub in der Physik.
+
 **2026-12-16:** Langsame Hubbewegung, kurze Impulse und ortsfeste Bodenwellen überlagern sich. Federung und Cockpitpendel übertragen die Bewegung, keine zufällige Verschiebung des Auges. Der Boost baut Druck schneller auf, als er ihn abbaut. Schub, Düsenglut, Klang, Sprühfahne und Blickwinkel folgen dem Druck statt einem binären Schalter.
 Leitidee: **Lenken hebt, Tasten neigen.** Der Pod kippt nie von selbst – jede Schräglage ist entweder die Straße (Überhöhung, Steigung) oder eine bewusste Eingabe. *(S10)*
 
@@ -387,9 +389,9 @@ Leitidee: **Wetter verändert die Lesbarkeit, nie die Fairness.** Sicht wird wei
 
 **Hörprobe (2026-12-20):** Der Motortest im Hangar und das Rennen nutzen dieselbe Klangsynthese. VORTEX-09 betont das Ansaugen der Verdichter, Khepra S6 die tiefen Pumpenschläge und Helix Q-7 die modulierte Feldfrequenz. Das Testsignal endet über die Audio-Uhr, unabhängig von der Bildrate.
 
-**Schub und Zuordnung:** Die Kennwerte des Motors bestimmen auch das Öffnen und Entlüften der Druckventile. Die 3D-Vorschau und die dünne Fortschrittslinie am Testknopf lesen dieselbe Audio-Uhr. Bei reduzierter Bewegung bleibt das Modell ruhig. Im Splitscreen liegen die persönlichen Motoren, Treffer und Warnungen links bzw. rechts der Mitte. Beide bleiben auf beiden Ohren hörbar. Countdown und Welt behalten ihren eigenen Platz.
+**Schub und Zuordnung (2026-12-21):** Die Motorseiten spielen den Lastwechsel der Düsen nach. Im Hangar belastet der Test vor dem Boost nacheinander beide Seiten. Vorschau und Fortschrittslinie lesen die Audio-Uhr. Die Balken L/R messen das Ausgangssignal nach dem Lautstärkeregler. Bei reduzierter Bewegung bleibt das Modell ruhig und die Pegel entfallen. Im Splitscreen liegen die persönlichen Motoren, Treffer und Warnungen links bzw. rechts der Mitte. Beide bleiben auf beiden Ohren hörbar. Countdown und Welt behalten ihren eigenen Platz.
 
-**Raum und Rückmeldung:** Die Kamera bestimmt die Stereorichtung, der relative Anflug die Tonhöhe der Gegner. Schäden verändern die betroffene Motorseite. Über Eis, losem Boden und Flüssigkeiten ändert sich die Verwirbelung unter dem Pod. Zwischen Wänden kommen zwei unterschiedlich verzögerte Reflexionen hinzu. Warnung, Countdown und Zielsignale laufen direkt zum Ausgangsmischer.
+**Raum und Rückmeldung:** Beim Vorbeiflug zählt der voraussichtlich nächste Punkt der Begegnung. Die Kamera bestimmt die Stereorichtung. Schäden verändern die betroffene Motorseite. Der Untergrund überblendet die Geräusche ohne Neustart der Quellen. Die drei verzögerten Wandreflexionen, Motoren und Kontakte lassen Platz für die Hitzewarnung. Countdown, Warnung und Zielsignal bleiben ohne Echo.
 
 ### Welt- & Gefahren-Audio (`audio`) (≤ S9)
 
