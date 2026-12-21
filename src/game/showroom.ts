@@ -165,7 +165,7 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
       for (let i=0; i<pod.smoke.length; i++) {
         const s = pod.smoke[i], level = s.step(health,pod.engineOut[i],dt);
         pod.exhaustWorld(i,t,outlet,jet);
-        fumes.engineTrail(outlet,jet,stationary,level,s.count(dt,0,1.45),dt,0.2,false);
+        fumes.engineTrail(outlet,jet,stationary,level,s.count(dt,0,1.45),dt,0.2,true);
       }
       fumes.update(dt,camera.position,t);
     } else clearFumes();

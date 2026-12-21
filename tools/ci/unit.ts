@@ -6113,6 +6113,26 @@ const dustRecords = (P: Particles, fn: () => void): DustRec[] => {
   return out;
 };
 const DUST_P = new GPU3.Vector3(10, 2, -5), DUST_V = new GPU3.Vector3(0, 0, 120), DUST_C = new GPU3.Color('#8a8c92');
+test('engine smoke: exhaust overlaps before it passes the chase camera and loses opacity on repair', () => {
+  const fx = new Particles(1,0,1), back = new GPU3.Vector3(0,0,-1);
+  const sample = (level: number) => dustRecords(fx, () => fx.engineTrail(DUST_P, back, DUST_V, level, 1, 1/60, 1, true))[0];
+  try {
+    const heavy = sample(0.85), light = sample(0.14);
+    const age = readStyle(heavy.style).whirl ? 1 / 14 : heavy.life / 8;
+    const behind = DUST_V.z * age - heavy.vz * (1 - Math.exp(-age * heavy.drag)) / heavy.drag;
+    ok(behind > 0 && behind < 4, `full-density smoke first visible ${behind.toFixed(2)} m behind the outlet`);
+    ok(heavy.a > 0.36 && heavy.a <= 0.7 && heavy.a > light.a * 3, `smoke contrast ${heavy.a} / ${light.a}`);
+    ok(heavy.vy > 0 && heavy.grav < 0 && heavy.s1 > heavy.s0 && heavy.s0 > light.s0, 'no rising expansion');
+    ok(heavy.r < light.r && heavy.life > light.life, 'damaged oil smoke must be darker and linger');
+    const counts = [30,60,120].map(rate => {
+      const smoke = new EngineSmoke(); let total = 0;
+      for (let j=0; j<rate*2; j++) { smoke.step(16, false, 1/rate); total += smoke.count(1/rate,120,1); }
+      return total;
+    });
+    ok(Math.max(...counts) - Math.min(...counts) <= 1, `variable-rate emission ${counts}`);
+    ok(Math.min(...counts) > 64 && Math.max(...counts) < 90, `unbounded pool use ${counts}`);
+  } finally { fx.dispose(); }
+});
 test('wind dust: intermittent lifted fronts, bounded at any frame rate, absent in tunnels and on water', () => {
   const path = trackOf('boonta').main, tiles = path.samples.slice(165,310);
   const probe = (fps: number, wind: number, surf = SURF.sand, roof = 0) => {

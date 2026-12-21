@@ -629,20 +629,25 @@ export class Particles {
   engineTrail(p: THREE.Vector3, aft: THREE.Vector3, vel: THREE.Vector3, level: number, count: number,
     dt: number, throttle: number, player: boolean) {
     if (!count) return;
-    const opacity = (player ? 0.32 : 0.245) * level;
-    _c.copy(C_SMK_LT).lerp(C_SMK_DK, level).multiplyScalar(1 - 0.69 * level);
-    _c2.copy(_c).lerp(C_SMK_LT, 0.46);
+    const opacity = (player ? 0.61 : 0.46) * level;
+    // Oil soot is nearly black against sunlit sand. In a dark tube the
+    // backlit vapour catches the engine light instead of disappearing.
+    _c.copy(C_SMK_LT).lerp(C_SMK_DK, level).multiplyScalar(1 - 0.88 * level);
+    _c2.copy(_c).lerp(C_SMK_LT, 0.29 + (1 - this.lit.value) * 0.36);
     for (let i=0; i<count; i++) {
       const t = (i+Math.random()) / count, s = Math.random()-0.5;
-      _p.copy(p).addScaledVector(aft,0.18 + 0.3*t).addScaledVector(vel,-dt*t*0.34);
-      _v.copy(vel).multiplyScalar(0.76).addScaledVector(aft, 6 + 12*throttle + level*4);
-      _v.x += s*3.5; _v.y += 1.1 + Math.random()*2.6; _v.z += (Math.random()-0.5)*3;
-      const size = 0.44 + level*0.68;
-      this.alpha.spawn(_p,_v,0.77 + 1.18*level + Math.random()*0.39,size,2.6+level*2.4,
-        _c,_c2,opacity*(0.78+t*0.35),1.28,-1.32,PUFF);
+      const speed = 3.6 + 6.4 * throttle + level * 2.1;
+      _p.copy(p).addScaledVector(aft, 0.18 + dt*t*speed).addScaledVector(vel, -dt*t*0.11);
+      _v.copy(vel).multiplyScalar(0.89).addScaledVector(aft, speed);
+      _v.x += s*2.1; _v.y += 1.7 + Math.random()*2.1; _v.z += (Math.random()-0.5)*2.4;
+      // Use the short onset of the existing rolling billow. A fade based on
+      // total lifetime peaked behind the chase camera at racing speed.
+      const size = 0.53 + level*0.89;
+      this.alpha.spawn(_p,_v,0.77 + 1.18*level + Math.random()*0.39,size,2.9+level*3.15,
+        _c,_c2,opacity*(0.83+t*0.25),1.48,-1.32,whirlStyle(s<0 ? -1 : 1,true,0.12+level*0.09));
       if (this.fine && Math.random()<0.38*level) {
-        _v.multiplyScalar(0.68); _v.y += 0.86;
-        this.alpha.spawn(_p,_v,1.8+1.06*level,1.14,5.1+level*1.6,_c,_c2,opacity*0.49,0.89,-0.66,
+        _v.multiplyScalar(0.78); _v.y += 1.22;
+        this.alpha.spawn(_p,_v,1.8+1.06*level,1.34,5.1+level*1.6,_c,_c2,opacity*0.43,0.89,-0.66,
           whirlStyle(s<0 ? -1 : 1,true,0.19+level*0.32));
       }
     }

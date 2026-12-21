@@ -26,7 +26,7 @@ import { buildWorld, type World, worldTextureSpecs } from './world';
 import { makeSky, sunDirection } from './sky';
 import { radianceMap } from './hdrAssets';
 import { retainedWater } from './visor';
-import { SMOKE_START } from './failure';
+import { BOOST_TRIP, SMOKE_START } from './failure';
 import { buildPodModel, setPodLodScale } from './podModel';
 import { Particles, dustShade, mineMotes, moonDustRoom, moonWakeFar, rivalTrailReach } from './particles';
 import { PostFX, shaftsOn } from './post';
@@ -1087,7 +1087,10 @@ export class Game {
         if (emitScale > 0.02) this.particles.exhaust(this.tmpV3, back, p.vel, this.tmpC, p.input.throttle, thrust, emitScale * load);
         // close to the heat limit the engines spit sparks (more while overdriving)
         if (p.heat > 0.86 && (p.isPlayer || dist < 160) && this.particles.chance(((p.heat - 0.86) * 4 + (p.overT ?? 0) * 0.5) * load)) this.particles.sparks(this.tmpV3, back, p.vel, 3);
-        if ((hp < 20 || p.overheat) && (p.isPlayer || i < 2)) this.particles.fire(this.tmpV3, p.vel, p.isPlayer || hp < 20 ? 1 : rivalVis);
+        if ((hp < BOOST_TRIP || p.overheat) && (p.isPlayer || i < 2)) {
+          const flare = p.overheat ? rivalVis : 0.35 + 0.65 * (1 - THREE.MathUtils.clamp(hp / BOOST_TRIP, 0, 1));
+          this.particles.fire(this.tmpV3, p.vel, flare);
+        }
       }
       // Keep the fluid field continuous. Thin only the distant airborne layer.
       if (p.isPlayer || dist < 74 || Math.random() < 0.47*falloff) this.podWake(p, dist, sp);

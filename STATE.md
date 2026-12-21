@@ -42,20 +42,21 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 8E
+**Step:** 8F
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
 
-All 25 factory views and both production builds are verified. Restoring a pressure dump across frame rates fixed the 60 Hz regression (peak was 0.02379). Blade tint is no longer uniform on Aurora. Tests passed at the published SHA. The daylight smoke review merits a focused refinement.
+Reworked emission close to the nozzle to use the short rolling-billow onset, denser soot, changing entrainment and smaller initial oil flares. The pool size, camera fade, shader detail and particle counts stay unchanged. The 120 m/s regression on the previous revision reached full opacity 15.17 m behind the outlet; the new test requires less than 4 m.
 
 ### NEXT STEP
 
-8F: Improve daylight trail contrast and compare the same damaged bank in side and chase views before final documentation.
+Verify the published SHA, run the smoke, dust, drive and wake checks, rebuild and test side and chase views in daylight, the second moon course on WebGPU and the hangar. Then complete documentation and run full release gates.
 
 ### LAST CHANGES
 
 #### FILES
 
+- 8F: `src/game/{Game,particles,showroom}.ts` and `tools/ci/unit.ts`: graded onset, velocity and contrast of oil smoke, including rate, density and expansion checks.
 - 8E: `src/game/{podMaterials,podModel,podTextures,rotor,showroom,post}.ts` refine light response, oxide, machined blades and pressure relief. Skip redundant fixed-camera work and inactive post effects without lowering a graphics setting.
 - 8E: `src/game/{soundDesign,audio}.ts`, `src/ui/{EngineTest,Hud}.tsx` add a synchronized airbrake phase to the test and a repair indicator for the weaker bank.
 - 8E: `tools/ci/unit.ts`, `tools/harness/{build.mjs,lineup.ts}`, `src/assets/lineup`: add focused regression checks and reproducible stock captures of all 25 racers.
@@ -84,6 +85,7 @@ All 25 factory views and both production builds are verified. Restoring a pressu
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-21T15:42Z | 8F | `THIS` | Typecheck, focused unit checks, production builds, daylight trail, night race and showroom probes | PENDING | Run after remote SHA verification. |
 | 2026-12-21T15:37Z | 8E | `95586f3f09a8fe907e48b9e8ca9256b664db9463` | Chromium WebGL2 and WebGPU, statsAll, 327 audio buffers, HTTP and file menus, 4 races, HUD, lens A/B | PASS | Oovo IV 11 + 9 rocks move 15.04-30.10 m over 2.5 s. Damage 16% cuts pressure; repair above 35% restores boost. Malastare wet 0.855 after 1 s. All checks passed; low smoke contrast on Boonta noted below. |
 | 2026-12-21T15:24Z | 8E | `95586f3f09a8fe907e48b9e8ca9256b664db9463` | npm run build:web, check, build and harness:build | PASS | 384 units, 25 pods, 17 tracks, relay HTTP 200, 103 web files, 30628436-byte offline file. |
 | 2026-12-21T15:00Z | 8E | `ca4da768ed189ea8123c35c3a527fa96878f91d4` | Recovery baseline: npm run check, browser radiance decode, 1496 x 1056 showroom views | PASS | 383 units, 25 models, 17 tracks, relay HTTP 200. 11 linear HDR sources and 4 reference frames (GPT-01, Vortex, Helix and Khepra). |
@@ -104,7 +106,8 @@ All 25 factory views and both production builds are verified. Restoring a pressu
 
 ## COMMITS
 
-- **`THIS`:** 8E receipt: Record 25 validated frames, rendering and release probes.
+- **`THIS`:** 8F: Keep damaged exhaust visible from the nozzle at racing speed.
+- **`d32812328d2999698e5376dc7dc655372d5a2100`:** 8E receipt: Record 25 validated frames, rendering and release probes.
 - **`95586f3f09a8fe907e48b9e8ca9256b664db9463`:** 8E: Finish the material and animation pass, add the factory harness and regenerate the complete lineup.
 - **`ca4da768ed189ea8123c35c3a527fa96878f91d4`:** 8E: Verify active branch and capture baseline for visual finishing.
 - **`dc1a0d32c21f6065f1422e1dc4ab5ce08b8eafde`:** 8P receipt: Verify texture channels, LODs, shadows and draw counts.
