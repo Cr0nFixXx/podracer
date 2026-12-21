@@ -38,20 +38,23 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 6C
+**Step:** 7A
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
 
-Differential bank motion, gimbal, anchored opponent links, continuous gas and binder phases, local lights and emission passed the focused checks. The pilot controls, collision shapes and physics are unchanged.
+The stereo engines follow each bank's turn load. The hangar auditions each side before boost and shows measured levels. Terrain voices, Oovo IV ambience, race signals, impacts, fly-bys and menu sounds are integrated. The three factory frames now show the current models.
 
 ### NEXT STEP
 
-7A: Feed the bank response to the stereo engines and test stand. Check race effects in the mix.
+Verify the published 7A tip; run the release gates and Chromium probes in series. Record any failure before fixing it.
 
 ### LAST CHANGES
 
 #### FILES
 
+- `src/game/{Game,ambientAudio,audio,audioKit,driveAudio,raceCues,soundDesign,showroom}.ts`: bank load, audition clock, listening direction, sound travel, surface response and warning clarity.
+- `src/ui/{EngineTest,screens,useMenuAudio}` and `src/assets/lineup/{vortex,khepra,helix}.webp`: real stereo levels on the test control, selection feedback and new renders of the assembled machines.
+- `tools/ci/unit.ts`, `tools/harness/audioProbe.ts`: bank, material, azimuth, propagation and audition checks.
 - `src/game/{driveLoad,rotor,podModel,podAssembly,podMaterials,Game,raceLights}.ts`: presentation load, integrated clocks, attachment matrices and matching light and particle axes.
 - `tools/ci/{unit,pods}.ts`, `tools/harness/pods.ts`: regressions, merged jet attributes, steering option on show and sheet.
 - `STATE.md` and `docs/verlauf/2026-12-21-arena-dev-state.md`: preserve the prior receipt at `eba424fb949384ed859d11608480820827ade8a5` and pin this continuation.
@@ -65,6 +68,7 @@ Differential bank motion, gimbal, anchored opponent links, continuous gas and bi
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-21T04:39Z | 7A | `THIS` | check, build:web, build, harness:build, sound and alarm probes, offline + served hangars, meter and Oovo IV | PENDING | Re-run against published revision. |
 | 2026-12-21T04:26Z | 6C | `fc553db53627dc395a0a90ce4ecf84a472f41dc6` | tsc, 12 focused units, check:pods, harness:build and Chromium | PASS | statsAll exact 25/25. WebGL2 steering: Vortex, Khepra rival, Helix at 31% bank health. WebGPU: Helix, damaged Quadra rival. Five renders, zero console errors. |
 | 2026-12-21T04:15Z | 6C | `df138d08cfb2d5992437e965053964e4d3833d7a` | Recovery receipt guard, statsAll on unchanged model code | PASS | Published tip verified. Browser returned 25 model rows. |
 | 2026-12-21T04:12Z | 6C | `883f100cd6ac5fcdc3ac0a6020d89a6abaae3dc7` | Baseline npm run check, harness:build, browser soundProbe and alarmProbe | PASS | 368 units, 25 pods, 17 tracks, net (404 before web build). Initial command wait timed out, same process completed all gates in its log. 240 audio cases and 7 alarm levels; stress peaks below 0.711, split sum below 0.768. |
@@ -75,7 +79,8 @@ Differential bank motion, gimbal, anchored opponent links, continuous gas and bi
 
 ## COMMITS
 
-- **`THIS`:** 6C receipt: verify steering, sockets and model rendering.
+- **`THIS`:** 7A: Connect stereo thrust, material effects, spatial cues and the hangar listening test.
+- **`7b8735261cdb8a967064fc8a32dd73f42da9a9ca`:** 6C receipt: verify steering, sockets and model rendering.
 - **`fc553db53627dc395a0a90ce4ecf84a472f41dc6`:** 6C: Synchronize steering, hover and thrust effects across both engine banks.
 - **`df138d08cfb2d5992437e965053964e4d3833d7a`:** 6C: Reconcile Codex recovery, baseline evidence and pending work.
 - **`883f100cd6ac5fcdc3ac0a6020d89a6abaae3dc7`:** Published recovery point including #19, #20 and #21.

@@ -112,6 +112,7 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
     const yaw = angle + (outside && !dragging ? Math.sin(t * 0.23) * 0.039 : 0);
     const bank = outside ? -0.204 : -0.093, d = length * 1.79 + 6.4;
     const cp = Math.cos(pitch), sp = Math.sin(pitch), ca = Math.cos(yaw), sa = Math.sin(yaw), cb = Math.cos(bank), sb = Math.sin(bank);
+    if (testClock) testClock.axis = ca * cb;
     let minX = 1, maxX = -1, minY = 1, maxY = -1;
     for (let i = 0; i < pts.length; i += 3) {
       const x = cb * pts[i] - sb * pts[i + 1], y = sb * pts[i] + cb * pts[i + 1], z = pts[i + 2];
@@ -132,7 +133,7 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
     pod.setEngineMotion(sw, -sw, 0, 0, 0);
     const snap = Math.sin(31 * t) * 0.9 + Math.cos(79 * t + 1.1) * 0.65;
     binder.intensity = 8.6 + snap + boost * 4.2;
-    driver.steer = 0.28 * Math.sin(t * 1.32);
+    driver.steer = test?.steer ?? 0.28 * Math.sin(t * 1.32);
     driver.roll = sw;
     pod.update(t, test?.throttle ?? 0.18, boost, 0, health / 100, health / 100, 0.057 + 0.53 * boost, driver);
     if (closeUp) {
@@ -239,7 +240,10 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
       clearTimeout(pending);
       if (pod) { scene.remove(pod.group); pod.dispose(); pod = undefined; }
       activate = undefined; rotor = undefined;
-      if (id !== look.podId) { zoom = 1; angle = startAngle; pitch = outside ? 0.221 : 0.254; focus = undefined; }
+      if (id !== look.podId) {
+        zoom = 1; angle = startAngle; pitch = outside ? 0.221 : 0.254; focus = undefined;
+        if (testClock) testClock.axis = Math.cos(angle);
+      }
       id = look.podId;
       // Debounce quick browsing on software GL. An idle selection must still
       // become a live 3D model, with actual spinning hubs and moving pilot.

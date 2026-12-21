@@ -201,7 +201,11 @@ export function makeBus(ctx: BaseAudioContext, volume: number, seat: -1 | 0 | 1 
   const subTight = filter(ctx, comp, 'highpass', 24, 0.55);
   const lowWarm = filter(ctx, subTight, 'lowshelf', 92, 0.7, 2.0);
   const dry = filter(ctx, lowWarm, 'peaking', 2650, 0.9, 1.4);
-  const cabin = filter(ctx, dry, 'lowpass', nyq(ctx, 15400), 0.72);
+  // Cut a narrow space in the engines and reflected sound at the moving
+  // warning frequency. Never filter the warning or race signals themselves.
+  const mask = filter(ctx, dry, 'peaking', 620, 1.65);
+  const priority = gain(ctx, mask, 1);
+  const cabin = filter(ctx, priority, 'lowpass', nyq(ctx, 15400), 0.72);
   const bed = gain(ctx, cabin, 0.73), effects = gain(ctx, cabin, 0.92), send = ctx.createGain();
   send.gain.value = 0; bed.connect(send); effects.connect(send);
   const taps: [number, number, number, number][] = [
@@ -219,5 +223,10 @@ export function makeBus(ctx: BaseAudioContext, volume: number, seat: -1 | 0 | 1 
   // keep their own stereo image, even though only view one plays them.
   const focus = (target: AudioNode, width: number) => seat ? stereo(ctx, target, seat * width) : target;
   const personal = { bed: focus(bed, 0.39), effects: focus(effects, 0.41), direct: focus(dry, 0.48) };
-  return { master, bed, effects, direct: dry, personal, send: send.gain, cabin: cabin.frequency };
+  const announce = (t: number, duration: number) => {
+    priority.gain.cancelScheduledValues(t);
+    priority.gain.setTargetAtTime(0.64, t, 0.014);
+    priority.gain.setTargetAtTime(1, t + duration, 0.107);
+  };
+  return { master, bed, effects, direct: dry, personal, send: send.gain, cabin: cabin.frequency, mask, announce };
 }

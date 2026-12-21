@@ -4,13 +4,20 @@ import { podLayout } from './podLayouts';
 export const unit = (x: number) => Math.max(0, Math.min(1, x));
 
 export const TEST_SECONDS = 4.2;
-export type TestStandClock = { current: (() => number) | null };
+export type TestStandClock = { current: (() => number) | null; axis?: number };
+
+function sweep(seconds: number, start: number) {
+  const u = unit((seconds - start) / 0.64);
+  return u === 0 || u === 1 ? 0 : Math.sin(Math.PI * u) ** 2;
+}
 
 /** Audio automation samples this in advance; the showroom samples it at draw time. */
 export function testStand(seconds: number) {
   const rev = unit((seconds - 0.42) / 1.54) * unit((3.91 - seconds) / 0.98);
   const pressure = unit((seconds - 1.96) * 3.3) * unit((3.08 - seconds) * 4);
-  return { speed: 111 * rev, throttle: Math.sqrt(rev), pressure };
+  // Exercise the banks in sequence before both converge for boost.
+  const steer = 0.96 * (sweep(seconds, 0.65) - sweep(seconds, 1.29));
+  return { speed: 111 * rev, throttle: Math.sqrt(rev), pressure, steer };
 }
 
 // Idle, shaft range, pulsation, compressor and electrical field. A shared
@@ -74,6 +81,13 @@ export function panAt(x: number, z: number, rightX: number, rightZ: number) {
   return 0.92 * (x * rightX + z * rightZ) / Math.max(4, Math.hypot(x, z));
 }
 
+/** Position at closest approach over the coming half second. A fast rival can
+ * still be almost directly behind when the one-shot fly-by is triggered. */
+export function passPan(x: number, z: number, vx: number, vz: number, rightX: number, rightZ: number) {
+  const dt = Math.max(0, Math.min(0.5, -(x * vx + z * vz) / Math.max(1, vx * vx + vz * vz)));
+  return panAt(x + vx * dt, z + vz * dt, rightX, rightZ);
+}
+
 /** Positive on approach. Differencing nearest distances spikes when that rival changes. */
 export function closingSpeed(x: number, z: number, vx: number, vz: number) {
   const distance = Math.hypot(x, z);
@@ -85,8 +99,12 @@ export function shotLevel(energy: number, distance = 0) {
 }
 
 const WASH = {
+  road:    { hz: 488,  gain: 0.067, q: 0.96, toneHz: 130, toneGain: 0.009, kind: 'pink' as const },
   metal:   { hz: 730,  gain: 0.072, q: 2.6, toneHz: 185,  toneGain: 0.016, kind: 'pink' as const },
   rock:    { hz: 392,  gain: 0.086, q: 0.8, toneHz: 112,  toneGain: 0.008, kind: 'pink' as const },
+  gravel:  { hz: 1460, gain: 0.15, q: 1.16, toneHz: 0, toneGain: 0, kind: 'crackle' as const },
+  moon:    { hz: 820,  gain: 0.106, q: 0.55, toneHz: 0, toneGain: 0, kind: 'crackle' as const },
+  earth:   { hz: 334,  gain: 0.132, q: 0.67, toneHz: 0, toneGain: 0, kind: 'brown' as const },
   sand:    { hz: 1250, gain: 0.098, q: 0.48, toneHz: 0,   toneGain: 0,     kind: 'white' as const },
   powder:  { hz: 685,  gain: 0.092, q: 0.36, toneHz: 0,   toneGain: 0,     kind: 'pink' as const },
   ice:     { hz: 2840, gain: 0.068, q: 3.1, toneHz: 1380, toneGain: 0.010, kind: 'white' as const },
@@ -98,9 +116,13 @@ const WASH = {
 };
 export function groundVoice(id: string) {
   switch (id) {
-    case 'deck': case 'road': return WASH.metal;
+    case 'deck': return WASH.metal;
+    case 'road': return WASH.road;
+    case 'regolith': return WASH.moon;
+    case 'gravel': return WASH.gravel;
+    case 'soil': return WASH.earth;
     case 'ice': case 'icelake': return WASH.ice;
-    case 'snow': case 'powder': case 'regolith': return WASH.powder;
+    case 'snow': case 'powder': return WASH.powder;
     case 'sand': case 'beach': case 'dunes': case 'ash': return WASH.sand;
     case 'mud': case 'swamp': return WASH.mud;
     case 'reef': case 'water': case 'mirror': return WASH.water;

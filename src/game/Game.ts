@@ -28,7 +28,7 @@ import { buildPodModel, setPodLodScale } from './podModel';
 import { Particles, dustShade, mineMotes, moonDustRoom, moonWakeFar, rivalTrailReach } from './particles';
 import { PostFX, shaftsOn } from './post';
 import { AudioFX, boostAlarmLevel, type WorldAudioState } from './audio';
-import { closingSpeed, panAt } from './soundDesign';
+import { closingSpeed, driveVoice, panAt, passPan } from './soundDesign';
 import { buildIntroFlight, type FlightPose, type IntroFlight } from './introFlight';
 import { HOVER, boostThrust, updateBoostPressure, aiInputs, applyDamage, bodyToWorld, manualReset, podParams, stepPod, tickRespawn, worldToBody, type PodState, collidePods } from './physics';
 import { damageModel, lostMessage, partLamps } from './podDamage';
@@ -822,7 +822,7 @@ export class Game {
     const fly = this.state === 'intro', pp = fly ? this.camera.position : this.player.pos; // the listener: the player's pod – in the intro the flying camera
     const right = v.soundRight.set(1, 0, 0).applyQuaternion(this.camera.quaternion);
     const velocity = fly ? v.ambVel : this.player.vel;
-    let nd = 1e9, os = 0, pack = 0, closing = 0, pan = 0, rival = PODS[0];
+    let nd = 1e9, os = 0, pack = 0, closing = 0, pan = 0, rival = PODS[0], pressure = 0, health = 1;
     for (const p of this.pods) {
       if (p === this.player || p.dead > 0) continue;
       const d = p.pos.distanceTo(pp);
@@ -830,8 +830,10 @@ export class Game {
       const dx = p.pos.x - pp.x, dz = p.pos.z - pp.z;
       const vx = p.vel.x - velocity.x, vz = p.vel.z - velocity.z;
       const approach = closingSpeed(dx, dz, vx, vz);
-      if (d < 17 && this.clock > v.flybyT && approach > 4 && Math.hypot(vx, vz) > 9) {
-        this.audio.cues?.pass(Math.min(1, Math.hypot(vx, vz) / 38) * (1 - d / 24), this.soundPan(p.pos.x, p.pos.z));
+      if ((!fly || world) && d < 17 && this.clock > v.flybyT && approach > 4 && Math.hypot(vx, vz) > 9) {
+        const speed = Math.hypot(vx, vz);
+        this.audio.cues?.pass(Math.min(1, speed / 38) * (1 - d / 24),
+          passPan(dx, dz, vx, vz, right.x, right.z), false, driveVoice(p.def), speed);
         v.flybyT = this.clock + 1.4;
       }
       if (!world || p.isPlayer) continue; // the second local engine already has its own voice
@@ -839,9 +841,10 @@ export class Game {
       if (d < nd) {
         nd = d; os = Math.hypot(p.vel.x, p.vel.z); closing = approach;
         pan = this.soundPan(p.pos.x, p.pos.z); rival = p.def;
+        pressure = boostThrust(p); health = (p.hpL + p.hpR) / 200;
       }
     }
-    this.audio.setRivals(closing, pack, pan, rival);
+    this.audio.setRivals(closing, pack, pan, rival, pressure, health);
     let geyserW = 0, rotorW = 0, rotorHz = 2, ventPan = 0, rotorPan = 0;
     if (world) {
       for (const hz of this.td.hazards) {

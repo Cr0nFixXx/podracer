@@ -3,7 +3,7 @@ import { AudioKit, glide, harmonics, makeBus } from './audioKit';
 import { makeTraffic, makeWash, makeWorld, type WorldAudioState } from './ambientAudio';
 import { IDLE, makeDrive, type MotorState } from './driveAudio';
 import { RaceCues } from './raceCues';
-import { driveVoice, TEST_SECONDS, testStand, unit } from './soundDesign';
+import { driveVoice, TEST_SECONDS, testStand, unit, type TestStandClock } from './soundDesign';
 
 export type { WorldAudioState } from './ambientAudio';
 
@@ -49,6 +49,7 @@ export function makeBoostAlarm(ctx: BaseAudioContext, out: AudioNode) {
         glide(bp.frequency, v.freq * 1.06, t);
         glide(lfo.frequency, v.rate, t, 0.1);
       }
+      return v.freq;
     },
   };
 }
@@ -66,7 +67,7 @@ export function makeRaceMix(ctx: BaseAudioContext, volume: number, pod: PodDef, 
   const cues = new RaceCues(kit, bus, voice);
   const input = {
     fly: false, slide: 0, surface: 'road', enclosure: 0, rain: 0, wind: 0, alarm: 0,
-    cockpit: false, axis: -1, closing: 0, pack: 0, pan: 0, other: PODS[0],
+    cockpit: false, axis: -1, closing: 0, pack: 0, pan: 0, other: PODS[0], rivalBoost: 0, rivalHealth: 1,
   };
   let boosted = false, hot = false, repairing = false, braking = false, tube = false, dead = false;
   function update(speed: number, throttle: number, boost: number, distance: number, otherSpeed: number,
@@ -83,30 +84,41 @@ export function makeRaceMix(ctx: BaseAudioContext, volume: number, pod: PodDef, 
     }
     boosted = pressure; hot = p.overheat; repairing = p.repairing;
     braking = p.airbraking; tube = p.zeroG; dead = p.dead > 0;
-    drive(t, speed, throttle, boost, p, x.axis, live);
+    const shift = drive.update(t, speed, throttle, boost, p, live);
+    drive.orient(t, x.axis); drive.fieldPosition(t, x.axis, shift);
     wash(t, x.fly && seat === 1 ? 0 : speed, x.surface, live && p.grounded, x.slide, p.zeroG && live);
-    traffic?.(t, distance, otherSpeed, x.closing, x.pack, x.pan, driveVoice(x.other));
-    ambience?.(t, dt, world, x.rain, x.wind, x.enclosure);
+    traffic?.(t, distance, otherSpeed, x.closing, x.pack, x.pan, driveVoice(x.other), x.rivalBoost, x.rivalHealth);
+    ambience?.(t, dt, world, x.rain, x.wind, x.enclosure, x.surface);
     const warning = live ? unit(x.alarm) : 0;
-    alarm.set(warning, t);
+    const warningHz = alarm.set(warning, t);
     // The warning and race director stay dry and clear over a crowded field.
-    glide(bus.bed.gain, 0.73 - 0.224 * warning, t, 0.102);
+    glide(bus.mask.frequency, warningHz, t);
+    glide(bus.mask.gain, -6 * warning, t, 0.065);
+    glide(bus.bed.gain, 0.73 - 0.156 * warning, t, 0.102);
     glide(bus.send, x.enclosure * 0.31, t, 0.15);
     glide(bus.cabin, Math.min(ctx.sampleRate * 0.47, x.cockpit && live ? 3580 : 15400), t, 0.135);
   }
   // Queue the throttle curve and its final fade on the audio clock. Compiling
   // a showroom shader can otherwise stall a JS timer with the motor at full power.
-  function audition(health: number) {
+  function audition(health: number, view?: TestStandClock) {
     const start = ctx.currentTime + 0.025, state = { ...IDLE, grounded: false, hpL: health, hpR: health };
+    // The hangar is front-facing, unlike the chase camera.
+    const axis = view?.axis ?? 1;
+    drive.orient(ctx.currentTime, axis);
     for (let frame = 0; frame <= TEST_SECONDS * 25; frame++) {
       const t = frame / 25;
-      const { speed, throttle, pressure } = testStand(t);
-      drive(start + t, speed, throttle, pressure, state);
+      const { speed, throttle, pressure, steer } = testStand(t);
+      state.steer = steer;
+      const shift = drive.update(start + t, speed, throttle, pressure, state);
+      drive.fieldPosition(start + t, axis, shift);
     }
     cues.valve('open', start + 2.04); cues.valve('release', start + 3.08);
     bus.master.gain.setValueAtTime(volume, start + TEST_SECONDS - 0.2);
     bus.master.gain.linearRampToValueAtTime(0, start + TEST_SECONDS);
-    return () => ctx.currentTime - start;
+    return () => {
+      if (view) drive.orient(ctx.currentTime, view.axis ?? 1);
+      return ctx.currentTime - start;
+    };
   }
   return { update, master: bus.master, input, cues, audition };
 }
@@ -131,7 +143,7 @@ export class AudioFX {
   }
 
   get cues() { return !this.paused && this.volume && this.ctx?.state === 'running' ? this.mix?.cues : undefined; }
-  audition(health: number) { this.resume(); return this.mix?.audition(health); }
+  audition(health: number, view?: TestStandClock) { this.resume(); return this.mix?.audition(health, view); }
   thunder(vol: number) { this.cues?.thunder(vol); }
   setEnv(slide: number, enclosure: number, rain: number, wind: number, surface = 'road', cockpit = false, axis = -1) {
     if (!this.mix) return;
@@ -141,9 +153,10 @@ export class AudioFX {
   }
   setFlyover(on: boolean) { if (this.mix) this.mix.input.fly = on; }
   setBoostAlarm(level: number) { if (this.mix) this.mix.input.alarm = level; }
-  setRivals(closing: number, pack: number, pan = 0, other = PODS[0]) {
+  setRivals(closing: number, pack: number, pan = 0, other = PODS[0], pressure = 0, health = 1) {
     if (!this.mix) return;
     const x = this.mix.input; x.closing = closing; x.pack = pack; x.pan = pan; x.other = other;
+    x.rivalBoost = unit(pressure); x.rivalHealth = unit(health);
   }
   update(speed: number, throttle: number, boost: number, nearestOther: number, otherSpeed: number,
     world?: WorldAudioState, dt = 0.016, pod?: MotorState) {

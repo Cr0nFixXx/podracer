@@ -56,7 +56,8 @@ import { DAMAGE_RULES, damageModel, lostMessage, partLamps, partsFx, zoneFactor,
 import { buildTrack, frameAt, roadClimb, tunnelCeiling, baySameStretch, zgRockAt, DS, TUNNEL_SHOULDER, type Path, type Sample, type TrackData } from '../../src/game/trackBuilder';
 import { defaultOnline, defaultProfile, effectiveStats, loadProfile, sanitizeCustom, sanitizeGfx, saveProfile, CAMERA_NAMES, ENV_MAP_SIZE, GFX_REV, KIT_SLOTS, MAX_LAPS, PRESETS, type GfxSettings } from '../../src/game/settings';
 import { ALARM_FROM, boostAlarmLevel, boostAlarmVoice } from '../../src/game/audio';
-import { bankPower, driveVoice, exhaustNote, panAt, closingSpeed, doppler, groundVoice, shotLevel, testStand } from '../../src/game/soundDesign';
+import { bankPower, driveVoice, exhaustNote, panAt, closingSpeed, doppler, groundVoice, passPan, shotLevel, testStand } from '../../src/game/soundDesign';
+import { bankLoad, thrustShift } from '../../src/game/driveLoad';
 import { PadRepeater, nextFocus, orbitStick, readPadNav, stepRange, type NavRect, type PadSnapshot } from '../../src/ui/padNav';
 import { FLIGHT_BAND, FLIGHT_LOOK, FLIGHT_SPEED, buildIntroFlight, type FlightPose } from '../../src/game/introFlight';
 import { TrackLayer, TRACK_FADE_IN, TRACK_SEG, trackLife } from '../../src/game/groundTracks';
@@ -3158,6 +3159,27 @@ test('sound: the hangar runs one bounded throttle and pressure curve for both au
     const { throttle, pressure, speed } = testStand(i / 100);
     ok(pressure >= 0 && pressure <= throttle && throttle <= 1 && speed >= 0 && speed <= 111);
   }
+});
+test('sound: test stand sweeps both banks before ignition and centres for the boost', () => {
+  const l = testStand(1), r = testStand(1.62);
+  ok(l.steer > 0.7 && r.steer < -0.7, 'missing left and right sweep');
+  for (const t of [-1,0.1,2.04,2.42,3.7,4.5]) eq(testStand(t).steer, 0);
+  for (const d of [-1, 1]) {
+    const shift = thrustShift(d, 1, 1);
+    ok(bankLoad(d, shift) > bankLoad(-d, shift), 'outer bank');
+    ok(Math.abs(thrustShift(d, 1, 1, 1)) < Math.abs(shift));
+    eq(Math.abs(thrustShift(d, 0, 0)), 0);
+  }
+});
+test('sound: pass projection identifies the crossing side before the rival reaches the camera', () => {
+  ok(passPan(1,-14,9,45,1,0) > 0.65, 'right-hand pass projected too close to centre');
+  ok(passPan(1,-14,9,45,-1,0) < -0.65, 'rear view must mirror the pass');
+  eq(passPan(0,0,0,0,1,0), 0);
+  eq(passPan(0,40,0,-10,1,0), 0);
+});
+test('sound: station deck, regolith, snow and gravel use different material responses', () => {
+  const samples = ['road', 'deck', 'rock', 'gravel', 'snow', 'regolith'];
+  eq(new Set(samples.map(id => JSON.stringify(groundVoice(id)))).size, samples.length);
 });
 test('sound: real drive layouts yield individual motors, not one shared pitch curve', () => {
   const signatures = new Set<string>();

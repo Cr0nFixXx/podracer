@@ -15,6 +15,7 @@ import dusk from '../assets/arena-dusk.jpg';
 import { Btn, Panel, Slider, StatBar } from './common';
 import PodPreview from './PodPreview';
 import { EngineTest } from './EngineTest';
+import type { TestStandClock } from '../game/soundDesign';
 import { StyleParts } from './StyleParts';
 import type { StyleSlot } from '../game/styleChoices';
 import { OnlineSeats, hostCanStart } from './Online';
@@ -140,12 +141,12 @@ export function MainMenu({ profile, update, go }: { profile: Profile; update: Up
           <button type="button" title={wide || full ? 'Vollbild verlassen' : 'Vollbild'} onClick={expand}>{wide || full ? <Minimize/> : <Maximize/>}</button>
         </div>
         <div className="quick-select absolute flex items-center justify-center">
-          <button type="button" onClick={() => switchPod(-1)} aria-label="Vorheriger Pod"><ChevronLeft/></button>
+          <button type="button" onClick={() => switchPod(-1)} data-audio-pod={PODS[(index + PODS.length - 1) % PODS.length].id} aria-label="Vorheriger Pod"><ChevronLeft/></button>
           <div className="pod-caption text-center">
             <div className="pod-caption-label">Aktueller Pod</div>
             <div aria-live="polite" className="pod-caption-name"><span key={pod.id}>{pod.name}</span></div>
           </div>
-          <button type="button" onClick={() => switchPod(1)} aria-label="Nächster Pod"><ChevronRight/></button>
+          <button type="button" onClick={() => switchPod(1)} data-audio-pod={PODS[(index + 1) % PODS.length].id} aria-label="Nächster Pod"><ChevronRight/></button>
         </div>
         <div className="menu-keys absolute flex items-center" aria-hidden="true">
           <kbd><ArrowUp/></kbd><kbd><ArrowDown/></kbd>Auswahl
@@ -374,7 +375,7 @@ export function Garage({ profile, update, go }: { profile: Profile; update: Upd;
   const [tab, setTab] = useState<'lack' | 'teile'>('lack');
   // Schadens-Vorschau: engine health of the preview pod (both sides) and the racer's Bruchteile per step
   const [health, setHealth] = useState(100);
-  const testClock = useRef<(() => number) | null>(null);
+  const testClock = useRef<TestStandClock>({ current: null }).current;
   const breaks = useMemo(() => [50, 35, 20].map(step => ({ step, label: [...new Set(damageModel(sel).parts.filter(b => b.step === step).map(b => b.label))].join(' / ') })), [sel]);
   return (
     <div className="relative w-full h-full overflow-hidden">

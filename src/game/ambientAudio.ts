@@ -14,7 +14,9 @@ export function makeWash(kit: AudioKit, out: AudioNode) {
   const air = [-1, 1].map(side => kit.wash(out, 680, 0.50, side * 0.82, 'pink'));
   const hullWind = kit.wash(out, 115, 0.55, 0, 'brown', 'lowpass');
   // Dual-layer ground-effect hover wash (broadband surface spray + subtle resonant ground tone).
-  const spray = kit.wash(out, 800, 0.58, 0, 'pink');
+  // Preallocate the textures: crossing a seam should crossfade, not replace
+  // the playing buffer or allocate a source on every physics tick.
+  const textures = (['pink','brown','white','crackle'] as const).map(kind => ({ kind, layer: kit.wash(out, 800, 0.58, 0, kind) }));
   const sprayHi = kit.wash(out, 2400, 0.72, 0, 'white');
   const surfTone = kit.motor(out, 'sine', 180);
   // Two-band lateral drift/slide (gritty low-mid roar + resonant tire/repulsor shear).
@@ -33,9 +35,14 @@ export function makeWash(kit: AudioKit, out: AudioNode) {
 
     const on = grounded && !zeroG ? k : 0;
     const flutter = 0.82 + 0.18 * Math.sin(t * 7.4);
-    glide(spray.level, on * ground.gain * flutter, t);
-    glide(spray.hz, nyq(ctx, ground.hz * (0.56 + k)), t);
-    glide(spray.q, ground.q, t);
+    for (const { layer, kind } of textures) {
+      const selected = ground.kind === kind;
+      glide(layer.level, selected ? on * ground.gain * flutter : 0, t, 0.052);
+      if (selected) {
+        glide(layer.hz, nyq(ctx, ground.hz * (0.56 + k)), t);
+        glide(layer.q, ground.q, t);
+      }
+    }
     const bright = ground.kind === 'white' || ground.kind === 'crackle' ? 0.42 : ground.kind === 'pink' ? 0.22 : 0.06;
     glide(sprayHi.level, on * ground.gain * bright * flutter, t);
     glide(sprayHi.hz, nyq(ctx, Math.max(1200, ground.hz * 1.45) * (0.7 + 0.6 * k)), t);
@@ -59,17 +66,18 @@ export function makeTraffic(kit: AudioKit, out: AudioNode) {
   const hiss = kit.wash(panner, 2100, 0.85, 0, 'white');
   const field = [-1, 1].map(side => kit.wash(out, 145, 0.68, side * 0.48, 'brown'));
 
-  return (t: number, distance: number, speed: number, closing: number, pack: number, pan: number, voice: DriveVoice) => {
-    const near = unit(1 - distance / 175) ** 1.55, shift = doppler(closing);
-    const f = nyq(ctx, exhaustNote(voice, speed, unit(speed / 84), 0) * shift, 24);
+  return (t: number, distance: number, speed: number, closing: number, pack: number, pan: number, voice: DriveVoice,
+    pressure: number, health: number) => {
+    const near = unit(1 - distance / 175) ** 1.55 * (0.4 + 0.6 * health), shift = doppler(closing);
+    const f = nyq(ctx, exhaustNote(voice, speed, unit(speed / 84), pressure) * shift * (0.82 + 0.18 * health), 24);
     glide(panner.pan, safePan(pan), t, 0.048);
     glide(core.hz, f, t); glide(core.level, near * (0.118 + voice.pulse * 0.044), t);
     glide(sub.hz, nyq(ctx, f * 0.5, 24), t); glide(sub.level, near * near * (0.052 + voice.pulse * 0.028), t);
     glide(shaft.hz, nyq(ctx, f * (1.5 + voice.field * 2.55)), t);
     glide(shaft.level, near * (0.028 + voice.field * 0.022), t);
     glide(roar.hz, nyq(ctx, (480 + 7.2 * speed) * shift), t);
-    glide(roar.level, near * near * (0.175 + voice.whistle * 0.095), t);
-    glide(hiss.hz, nyq(ctx, (1650 + 11 * speed) * shift), t);
+    glide(roar.level, near * near * (0.175 + voice.whistle * 0.095 + 0.095 * pressure), t);
+    glide(hiss.hz, nyq(ctx, (1650 + 11 * speed + pressure * 780) * shift), t);
     glide(hiss.level, near * near * (0.042 + voice.whistle * 0.055), t);
     const packAmt = unit((pack - 1) / 5);
     for (const [i, layer] of field.entries()) {
@@ -100,9 +108,11 @@ export function makeWorld(kit: AudioKit, out: AudioNode) {
   const hum = kit.motor(rotorPan, harmonics(ctx, 1, 0.35, 0.12), 92);
   const crawler = kit.motor(crawlerPan, harmonics(ctx, 1, 0.67, 0.22, 0.39, 0.14), 37);
   const tread = kit.wash(crawlerPan, 440, 1.55, 0, 'crackle');
+  const station = kit.motor(out, harmonics(ctx, 1, 0.12, 0.35, 0.05, 0.17), 55);
+  const transformers = kit.wash(out, 232, 2.6, 0, 'pink');
   let phase = 0, birdAt = 1.5, herdAt = 3.7;
 
-  return (t: number, dt: number, world: WorldAudioState | undefined, wet: number, howl: number, enc: number) => {
+  return (t: number, dt: number, world: WorldAudioState | undefined, wet: number, howl: number, enc: number, surface: string) => {
     const level = wet * (1 - enc * 0.67);
     for (const [i, layer] of rain.entries()) {
       const sway = 0.014 * Math.sin(2.4 * t + i * 4);
@@ -118,6 +128,12 @@ export function makeWorld(kit: AudioKit, out: AudioNode) {
     glide(windB.hz, nyq(ctx, 312 + 410 * howl + Math.cos(t * 0.43 + 1.2) * 76), t, 0.26);
     glide(windB.level, howl * howl * 0.052, t, 0.34);
     glide(gust.level, howl * (0.125 + Math.sin(t * 1.25) * 0.042), t, 0.34);
+
+    // The prison grid resonates on steel decks and under the ceiling, not on open regolith.
+    const grid = world?.themeId === 'oovo' ? Math.max(enc, surface === 'deck' ? 0.76 : 0) : 0;
+    glide(station.level, grid * (0.048 + 0.008 * Math.sin(t * 3.9)), t, 0.23);
+    glide(station.hz, 55 + grid * 2.8, t, 0.3);
+    glide(transformers.level, grid * 0.105, t, 0.17);
 
     const lava = world?.themeId === 'lava', steam = world?.geyser ?? 0;
     const bubble = lava ? 0.8 + 0.2 * Math.sin(t * 9.5) : 1;

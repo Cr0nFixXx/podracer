@@ -1,11 +1,15 @@
 import { AudioKit, filter, gain, glide, harmonics, nyq, saturator, stereo } from './audioKit';
 import { bankPower, exhaustNote, unit, type DriveVoice } from './soundDesign';
+import { bankLoad, thrustShift } from './driveLoad';
 
 /** The same instruments are used on the test stand and by the player's pod. */
 export interface MotorState {
   hpL: number; hpR: number; heat: number; steer: number;
   dead: number; repairing: boolean; overheat: boolean; airbraking: boolean;
   grounded: boolean; zeroG: boolean;
+  visual?: { drive: { shift: number } } | null;
+  rollCtl?: number;
+  input?: { brake: number };
 }
 export const IDLE: MotorState = {
   hpL: 100, hpR: 100, heat: 0, steer: 0, dead: 0, repairing: false,
@@ -46,9 +50,10 @@ export function makeDrive(kit: AudioKit, out: AudioNode, voice: DriveVoice, seat
   const core = kit.motor(drive, 'sine', 38);
   const hover = kit.motor(drive, harmonics(ctx, 1, 0.18, 0.05), 62);
   // Energy binder: FM plasma hum + sparse high-voltage crackling arc discharges.
-  const coils = kit.motor(drive, harmonics(ctx, 1, 0.30, 0.15, 0.05, 0.06), 135);
+  const fieldPan = stereo(ctx, drive);
+  const coils = kit.motor(fieldPan, harmonics(ctx, 1, 0.30, 0.15, 0.05, 0.06), 135);
   const induction = kit.motor(coils.hz, 'sine', 90);
-  const arcCrackle = kit.wash(drive, 2900, 1.35, 0, 'crackle');
+  const arcCrackle = kit.wash(fieldPan, 2900, 1.35, 0, 'crackle');
   // Multi-band fighter-jet afterburner: deep sub-rumble + turbulent throat + supersonic crackle + spool whine.
   const abSub = kit.wash(drive, 125, 0.65, 0, 'brown', 'lowpass');
   const abThroatGain = gain(ctx, drive, 0);
@@ -63,27 +68,34 @@ export function makeDrive(kit: AudioKit, out: AudioNode, voice: DriveVoice, seat
   const weld = kit.wash(drive, 3400, 1.8, 0, 'crackle');
   kit.motor(servo.hz, 'sine', 6.4, 28);
 
-  return (t: number, speed: number, throttle: number, boost: number, p = IDLE, axis = -1, own = true) => {
+  // Orientation stays live during an audition even though the motor automation
+  // itself is queued up front. It never restarts or seeks the engine.
+  const orient = (t: number, axis: number) => {
+    for (const b of banks) glide(b.pan.pan, b.side * axis * (seat ? 0.28 : 0.58), t, 0.043);
+  };
+  function update(t: number, speed: number, throttle: number, boost: number, p = IDLE, own = true) {
     const live = own && p.dead <= 0, temp = unit(p.heat), travel = unit(speed / 147);
     const load = p.overheat ? 0 : unit(throttle) * (p.repairing ? 0.26 : 1);
     const power = p.overheat || p.repairing ? 0 : unit(boost);
     const note = exhaustNote(voice, speed, load, power) * (p.overheat ? 0.53 : 1);
     const left = bankPower(p.hpL), right = bankPower(p.hpR), hp = (left + right) * 0.5;
     const damage = 1 - hp;
+    const shift = p.overheat || p.repairing ? 0 : p.visual?.drive.shift ?? thrustShift(p.steer, load, power,
+      p.airbraking ? 1 : (p.input?.brake ?? 0) * 0.78, p.rollCtl);
     glide(drive.gain, live ? 1 : 0, t, live ? 0.068 : 0.022);
 
     for (const b of banks) {
       const health = b.side < 0 ? left : right, wear = 1 - health;
       const insideTurn = unit(-b.side * p.steer);
-      const bias = b.side * (spread + p.steer * travel * 0.032);
+      const bias = b.side * (spread + shift * (0.028 + pulse * 0.011 + travel * 0.018));
       const hz = nyq(ctx, note * (1 + bias) * (1 - 0.19 * wear), 22);
-      const force = health * (p.overheat ? 0.34 : 1);
-      glide(b.pan.pan, b.side * axis * (seat ? 0.28 : 0.52), t);
+      const pressure = bankLoad(b.side, shift);
+      const force = health * (p.overheat ? 0.34 : pressure);
       glide(b.shaft.hz, hz, t, spool);
       glide(b.shaft.level, (0.068 + load * 0.072 + power * 0.030) * force, t);
       glide(b.sub.hz, nyq(ctx, hz * 0.5, 22), t, spool * 1.1);
       glide(b.sub.level, (0.038 + pulse * 0.034 + load * 0.038 + power * 0.028) * force, t);
-      glide(b.chamber.frequency, nyq(ctx, 210 + hz * (2.5 + load * 4.6) + power * 920), t, spool);
+      glide(b.chamber.frequency, nyq(ctx, 210 + hz * (2.5 + load * 4.6 * pressure) + power * 920), t, spool);
       // Iconic pulsing firing order; chops rougher when the bank is damaged.
       glide(b.piston.hz, nyq(ctx, hz * (0.095 + pulse * 0.068), 3), t, spool);
       glide(b.piston.level, 0.055 + pulse * 0.27 + wear * 0.44, t);
@@ -97,7 +109,7 @@ export function makeDrive(kit: AudioKit, out: AudioNode, voice: DriveVoice, seat
 
       // Stereo airbrake/steering-flap aero buffet (boost streamlines flaps shut so steering drag quiets).
       const flapOpen = p.airbraking ? 1.0 : insideTurn * 0.56 * (1 - 0.6 * power);
-      const aero = flapOpen * travel * hp;
+      const aero = flapOpen * travel * health;
       glide(b.flapAir.level, aero * (p.airbraking ? 0.165 : 0.095), t, 0.036);
       glide(b.flapAir.hz, nyq(ctx, 420 + travel * 1180 + (p.airbraking ? 280 : 0)), t);
       glide(b.flapHiss.level, aero * (p.airbraking ? 0.068 : 0.032), t, 0.032);
@@ -116,9 +128,9 @@ export function makeDrive(kit: AudioKit, out: AudioNode, voice: DriveVoice, seat
     glide(coils.level, hp * (0.008 + field * 0.038 + power * 0.022), t);
     glide(induction.hz, nyq(ctx, note * 0.71, 18), t, spool);
     glide(induction.level, (26 + power * 96 + temp * 26 + damage * 54) * (0.28 + 0.72 * field), t);
-    const arcEnergy = (0.014 + field * 0.034 + power * 0.046 + Math.abs(p.steer) * 0.018 + damage * 0.052) * hp;
+    const arcEnergy = (0.014 + field * 0.034 + power * 0.046 + Math.abs(shift) * 0.043 + damage * 0.052) * hp;
     glide(arcCrackle.level, arcEnergy, t, 0.04);
-    glide(arcCrackle.hz, nyq(ctx, 2400 + field * 1100 + power * 1450 + Math.abs(p.steer) * 420), t, 0.05);
+    glide(arcCrackle.hz, nyq(ctx, 2400 + field * 1100 + power * 1450 + Math.abs(shift) * 640), t, 0.05);
 
     // Multi-band afterburner roar.
     glide(abSub.level, hp * power * 0.28, t, 0.048);
@@ -141,5 +153,10 @@ export function makeDrive(kit: AudioKit, out: AudioNode, voice: DriveVoice, seat
     glide(servo.level, p.repairing ? 0.052 : 0, t);
     glide(servo.hz, nyq(ctx, 185 + 135 * hp), t);
     glide(weld.level, p.repairing ? 0.058 : 0, t, 0.05);
+    return shift;
+  }
+  const fieldPosition = (t: number, axis: number, shift: number) => {
+    glide(fieldPan.pan, shift * axis * (seat ? 0.19 : 0.37), t, 0.081);
   };
+  return { update, orient, fieldPosition };
 }
