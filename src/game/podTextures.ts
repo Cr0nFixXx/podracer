@@ -6,7 +6,7 @@ import * as THREE from 'three';
  *  mask   : R = ambient occlusion, G = roughness, B = wear potential (chipped paint), A = grime
  *  decal  : R = dark stencil (labels / numbers / stripes), G = hazard yellow, B = emissive lights
  */
-export interface HullTex { normal: THREE.DataTexture; mask: THREE.DataTexture; decal: THREE.DataTexture; }
+export interface HullTex { normal: THREE.DataTexture; mask: THREE.DataTexture; decal: THREE.DataTexture; height: THREE.DataTexture; }
 
 function mulberry(a: number) {
   return () => { a |= 0; a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -15,23 +15,17 @@ function mulberry(a: number) {
 class TNoise {
   v = new Float32Array(256 * 256);
   constructor(seed: number) { const r = mulberry(seed); for (let i = 0; i < this.v.length; i++) this.v[i] = r(); }
-  at(ix: number, iy: number, p: number) { ix = ((ix % p) + p) % p; iy = ((iy % p) + p) % p; return this.v[(iy & 255) * 256 + (ix & 255)]; }
-  /** tileable value noise, u,v in [0,1), integer frequency p */
-  n(u: number, v: number, p: number) {
-    const x = u * p, y = v * p; const ix = Math.floor(x), iy = Math.floor(y); const fx = x - ix, fy = y - iy;
-    const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
-    const a = this.at(ix, iy, p), b = this.at(ix + 1, iy, p), c = this.at(ix, iy + 1, p), d = this.at(ix + 1, iy + 1, p);
-    return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
-  }
-  /** anisotropic tileable noise with separate integer frequencies */
+  /** Atlas coordinates live in [0,2), periods in [1,256]. Wrap once per
+   * axis, not four times per neighbour for every octave of every texel. */
   n2(u: number, v: number, px: number, py: number) {
     const x = u * px, y = v * py; const ix = Math.floor(x), iy = Math.floor(y); const fx = x - ix, fy = y - iy;
     const sx = fx * fx * (3 - 2 * fx), sy = fy * fy * (3 - 2 * fy);
-    const w = (i: number, j: number) => this.v[((((j % py) + py) % py) & 255) * 256 + ((((i % px) + px) % px) & 255)];
-    const a = w(ix, iy), b = w(ix + 1, iy), c = w(ix, iy + 1), d = w(ix + 1, iy + 1);
+    const x0 = ix >= px ? ix-px : ix, x1 = x0+1 === px ? 0 : x0+1;
+    const y0 = iy >= py ? iy-py : iy, y1 = y0+1 === py ? 0 : y0+1;
+    const a = this.v[y0*256+x0], b = this.v[y0*256+x1], c = this.v[y1*256+x0], d = this.v[y1*256+x1];
     return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
   }
-  fbm(u: number, v: number, base: number, oct: number) { let s = 0, a = 1, nn = 0, p = base; for (let o = 0; o < oct; o++) { s += this.n(u, v, p) * a; nn += a; a *= 0.5; p *= 2; } return s / nn; }
+  fbm(u: number, v: number, base: number, oct: number) { let s = 0, a = 1, nn = 0, p = base; for (let o = 0; o < oct; o++) { s += this.n2(u, v, p, p) * a; nn += a; a *= 0.5; p *= 2; } return s / nn; }
 }
 
 function blur(src: Float32Array, size: number, r: number) {
@@ -62,7 +56,7 @@ function normalFromHeight(h: Float32Array, size: number, strength: number, out: 
     const xm = (x - 1 + size) % size, xp = (x + 1) % size, ym = ((y - 1 + size) % size) * size, yp = ((y + 1) % size) * size, yr = y * size;
     const gx = (h[ym + xp] + 2 * h[yr + xp] + h[yp + xp]) - (h[ym + xm] + 2 * h[yr + xm] + h[yp + xm]);
     const gy = (h[yp + xm] + 2 * h[yp + x] + h[yp + xp]) - (h[ym + xm] + 2 * h[ym + x] + h[ym + xp]);
-    let nx = -gx * strength, ny = -gy * strength, nz = 1; const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l;
+    let nx = -gx * strength, ny = -gy * strength, nz = 1; const l = Math.sqrt(nx*nx + ny*ny + 1); nx /= l; ny /= l; nz /= l;
     const i = (yr + x) * 4; out[i] = (nx * 0.5 + 0.5) * 255; out[i + 1] = (ny * 0.5 + 0.5) * 255; out[i + 2] = (nz * 0.5 + 0.5) * 255; out[i + 3] = 255;
   }
 }
@@ -236,7 +230,7 @@ export function hullTextures(size = 1024): HullTex {
     H.strokeStyle = g; H.lineWidth = (1.1 + rnd() * 3.2) * k; H.beginPath(); H.moveTo(x, y); H.quadraticCurveTo(x + 4 * k, y + len * 0.46, x + 1.5 * k, y + len); H.stroke();
   }
   // scratches (wear + slightly lower height), drawn wrap-around
-  for (let i = 0; i < 460; i++) {
+  for (let i = 0; i < 640; i++) {
     const x0 = rnd() * S, y0 = rnd() * S, a = rnd() * Math.PI * 2, l = (10 + rnd() * 50) * k;
     for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) {
       if (x0 + ox < -l || x0 + ox > S + l || y0 + oy < -l || y0 + oy > S + l) continue;
@@ -256,19 +250,19 @@ export function hullTextures(size = 1024): HullTex {
   const n = S * S;
   const read = (c: CanvasRenderingContext2D) => { const d = c.getImageData(0, 0, S, S).data; const o = new Float32Array(n); for (let i = 0; i < n; i++) o[i] = d[i * 4] / 255; return o; };
   const hRaw = read(H), dk = read(Dk), hz = read(Hz), em = read(Em), wr = read(Wr);
-  for (let i = 0; i < n; i++) hRaw[i] -= wr[i] * 0.05;
+  for (let i = 0; i < n; i++) hRaw[i] -= wr[i] * 0.083;
   const hS = blur(hRaw, S, 1);
   const hB = blur(blur(hRaw, S, Math.max(2, Math.round(6 * k))), S, Math.max(2, Math.round(6 * k)));
-  const nrm = new Uint8Array(n * 4), mask = new Uint8Array(n * 4), dec = new Uint8Array(n * 4);
-  normalFromHeight(hS, S, 1.6 * Math.max(1, k * 0.8), nrm);
+  const nrm = new Uint8Array(n * 4), mask = new Uint8Array(n * 4), dec = new Uint8Array(n * 4), heights = new Uint8Array(n);
+  normalFromHeight(hS, S, 1.87 * Math.max(1, k * 0.8), nrm);
   // Rolled alloy: parallel machining lines broken by the seams. Bake into existing channels, including spare decal alpha.
   const brush = new Float32Array(S); for (let y = 0; y < S; y++) brush[y] = rnd() - 0.5;
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
     const i = y * S + x; const u = x / S, v = y / S;
     const cav = Math.max(0, Math.min(1, 0.5 + (hRaw[i] - hB[i]) * 2.6));
-    const ao = 0.4 + 0.6 * Math.min(1, cav * 1.88);
+    const ao = 0.24 + 0.76 * Math.min(1, cav * 1.93);
     const xm = (x - 1 + S) % S, xp = (x + 1) % S, ym = ((y - 1 + S) % S) * S, yp = ((y + 1) % S) * S;
-    const grad = Math.hypot(hS[y * S + xp] - hS[y * S + xm], hS[yp + x] - hS[ym + x]);
+    const grad = Math.sqrt((hS[y * S + xp] - hS[y * S + xm])**2 + (hS[yp + x] - hS[ym + x])**2);
     const n1 = N.fbm(u, v, 8, 5), n2 = N.fbm(u + 0.37, v + 0.11, 24, 3);
     const edge = Math.min(1, grad * 9) * (cav > 0.5 ? 1 : 0.25);
     let wear = edge * (0.35 + 1.1 * n1) + wr[i] * 0.85 + Math.max(0, n2 - 0.7) * 2.2;
@@ -279,15 +273,46 @@ export function hullTextures(size = 1024): HullTex {
     const tool = brush[y] * (0.28 + 0.72 * n2) + (rnd() - 0.5) * 0.35;
     const pit = N.n2(u + 0.17, v + 0.08, 241, 173);
     const deep = sstep(0.735, 0.973, wear * 0.61 + wr[i] * 0.45 + Math.max(0, pit - 0.53) * 0.7);
-    const rough = Math.max(0, Math.min(1, 0.4 + (n2 - 0.5) * 0.68 + (1 - cav) * 0.27 - wr[i] * 0.19 + tool * 0.26 + deep * 0.17));
+    // Exposed lips polish with use. Oxide and deposited dirt scatter light in recesses.
+    const polish = edge * (0.18 + n1 * 0.2);
+    const oxide = sstep(0.48, 0.85, grime * 0.54 + pit * 0.23 + flow * 0.67 + streak * 0.48);
+    const rough = Math.max(0.08, Math.min(1, 0.38 + (n2 - 0.5) * 0.77 + (1 - cav) * 0.29 - wr[i] * 0.17 + tool * 0.24 + oxide * 0.31 - polish));
+    heights[i] = Math.max(0, Math.min(255, (hS[i] * 0.8 + hRaw[i] * 0.2 - deep * 0.16) * 255));
     mask[i * 4] = Math.pow(ao, 1.09) * 255; mask[i * 4 + 1] = rough * 255; mask[i * 4 + 2] = wear * 255; mask[i * 4 + 3] = grime * 255;
     dec[i * 4] = dk[i] * 255; dec[i * 4 + 1] = hz[i] * 255; dec[i * 4 + 2] = em[i] * 255;
-    dec[i * 4 + 3] = Math.max(0, Math.min(255, 128 + tool * 164 + (n1 - 0.5) * 92));
+    dec[i * 4 + 3] = Math.max(0, Math.min(255, 128 + tool * 151 + (n1 - 0.5) * 97 - oxide * 62 + polish * 57));
     nrm[i * 4 + 3] = Math.max(0, Math.min(255, deep * 255));
   }
-  const out: HullTex = { normal: dataTex(nrm, S), mask: dataTex(mask, S), decal: dataTex(dec, S) };
+  const height = dataTex(heights, S); height.format = THREE.RedFormat;
+  const out: HullTex = { normal: dataTex(nrm, S), mask: dataTex(mask, S), decal: dataTex(dec, S), height };
   hullCache.set(size, out);
   return out;
+}
+
+/** Rolled stock for pipes and bare mechanisms. Unlike the cowling, narrow
+ * pipes must not inherit whole access hatches or decals from the hull UVs. */
+let stock: { normal: THREE.DataTexture; finish: THREE.DataTexture } | undefined;
+export function millFinish() {
+  if (stock) return stock;
+  const size = 512, random = mulberry(10568), noise = new TNoise(883);
+  const height = new Float32Array(size*size), finish = new Uint8Array(size*size*4);
+  for (let y=0; y<size; y++) {
+    const lathe = (random()-0.5) * 0.13;
+    for (let x=0; x<size; x++) {
+      const u = x/size, v = y/size, i = y*size + x;
+      const oil = noise.n2(u,v,6,11), scratch = noise.n2(u,v,13,221);
+      const dust = noise.n2(u,v,83,65);
+      const grain = (scratch - 0.5) * 0.21 + lathe + (random()-0.5) * 0.04;
+      const pit = sstep(0.8, 1, dust) * oil;
+      height[i] = grain - pit * 0.42;
+      finish[4*i] = 254 - Math.floor(45 * oil + 87 * pit);
+      finish[4*i+1] = Math.max(60, Math.min(255, 97 + 107 * oil + 176 * grain + 46 * pit));
+      finish[4*i+2] = 254 - Math.floor(128 * pit + 40 * oil);
+      finish[4*i+3] = 255;
+    }
+  }
+  const normal = new Uint8Array(finish.length); normalFromHeight(height, size, 0.84, normal);
+  return stock = { normal: dataTex(normal,size), finish: dataTex(finish,size) };
 }
 
 // ---------------- cockpit interior (bolsters + instrument panels) ----------------

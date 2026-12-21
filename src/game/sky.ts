@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import type { ThemeDef } from './data';
+import { SKY_GRADE } from './radiance';
 import { cloudAtlas, macroTexture } from './textures';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -61,7 +62,7 @@ export function sunDirection2(theme: ThemeDef) {
  *  - The weather timeline lights two drifting cloud layers. Oovo IV keeps its belt and gas giant.
  *  - Environment captures omit tiny stars and hard solar discs to avoid strobing on reflective surfaces.
  */
-export function makeSky(theme: ThemeDef, forEnv = false) {
+export function makeSky(theme: ThemeDef, forEnv = false, radiance?: THREE.Texture) {
   const isPrison = theme.terrain === 'prison';
   const hasSun2 = !forEnv && (theme.id === 'desert' || theme.id === 'mesa');
   const uniforms = {
@@ -86,6 +87,24 @@ export function makeSky(theme: ThemeDef, forEnv = false) {
 
   // Night sky is attenuated by the cloud decks and the horizon below.
   const nightMix = isPrison ? float(1) : uniforms.stars;
+  const [light, sky] = SKY_GRADE[theme.id] ?? [1, 0];
+  if (radiance && (forEnv || sky > 0)) {
+    const az = Math.PI * (0.5 - theme.sunAz / 180);
+    const coords = vec2(atan(d.z, d.x).sub(az).mul(1 / (2*Math.PI)).add(0.5), asin(d.y.clamp(-1,1)).mul(1/Math.PI).add(0.5));
+    const hdr = texture(radiance, coords).level(0).rgb.mul(light);
+    if (forEnv) {
+      // Keep the brightest sky in the dynamic timeline as the exposure reference.
+      const lum = new THREE.Color(theme.skyTop).lerp(new THREE.Color(theme.skyHorizon), 0.6);
+      const ev = isPrison ? 0.78 : Math.min(1.2, 2.5 * (lum.r*0.213 + lum.g*0.715 + lum.b*0.072));
+      col = mix(col, hdr.mul(ev), mix(0.76, 0.49, smoothstep(-0.11,0.36,d.y)));
+    } else {
+      // Modulate cloud contrast rather than adding another photographic sun.
+      const textureLight = hdr.div(hdr.add(0.7)).mul(1.8).add(0.19);
+      const horizon = smoothstep(theme.id === 'ice' || theme.id === 'aquilaris' ? 0.21 : 0.024, 0.45, d.y);
+      const strength = horizon.mul(sky).mul(isPrison ? 1 : oneMinus(nightMix));
+      col = mix(col, col.mul(textureLight), strength);
+    }
+  }
   const altitude = max(d.y, 0);
   const sunFade = oneMinus(nightMix);
   if (!forEnv && !isPrison) {

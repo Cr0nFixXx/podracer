@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 8
+**Session Number:** 9
 
 **Goal:** Give the nine worlds individual HDR lighting, add depth to surfaces and pods, improve motion and damage and make both Oovo IV tube courses and rough roads feel alive.
 
@@ -40,17 +40,19 @@ Part of the Skill: arena-wa-state
 
 **Step:** 8A
 
-**Status:** `IN_PROGRESS`
+**Status:** `PENDING_CHECKS`
 
-The restored working tree matches the remote Codex 03 exactly. Baseline completed on its published revision. The session starts here without rewriting history.
+Apply calibrated landscape HDR maps, physical material layers, visor retention and cheaper depth sampling.
 
 ### NEXT STEP
 
-Build and verify the world-specific radiance and material pipeline.
+Validate the published 8A tip with tsc, lens and radiance checks, browser comparisons and race probes.
 
 ### LAST CHANGES
 
 #### FILES
+
+- 8A: src/assets/radiance, src/game/{hdrAssets,radiance,sky,showroom,materials,podTextures,podMaterials,podModel,Game,visor,post,world}.ts and tools/ci/unit.ts: ten distinct CC0 sources graded into eleven log-light maps, panel parallax, rolled alloy, depth, retained water and regression checks.
 
 - `STATE.md`, `docs/verlauf/2026-12-21-codex-03-state.md`: preserve the previous release receipt and track the new request.
 
@@ -62,6 +64,7 @@ Build and verify the world-specific radiance and material pipeline.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-21T10:57Z | 8A | `THIS` | Typecheck, lens, atlas timings, radiance, WebGPU/WebGL2 | PENDING | Verify after push. |
 | 2026-12-21T10:30Z | 8A | `517d4d975d2f265c5c5bcef4aa0a9db48f573994` | Baseline npm run check | PASS | 374 units, 25 racers, 17 tracks, relay HTTP 200. |
 
 ## PROBLEMS/LIMITS
@@ -70,5 +73,7 @@ Build and verify the world-specific radiance and material pipeline.
 
 ## COMMITS
 
-- **`THIS`:** 8A: Pin the verified game and record scope for the graphics upgrade.
+- **`THIS`:** 8A: Apply calibrated landscape HDR maps, physical material layers, visor retention and cheaper depth sampling.
+
+- **`18c081a80a8a77ae17c813a0b2ba0edfe836079d`:** 8A: Pin the verified game and record scope for the graphics upgrade.
 - **`517d4d975d2f265c5c5bcef4aa0a9db48f573994`:** Previous published and checked game.

@@ -156,7 +156,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const roadOpts: SurfaceOpts = {
     formation: theme.road === 'ice' ? 'ice' : theme.road === 'mud' ? 'sediment' : 'deck', detailKind: T === 'prison' ? 'grit' : detailKindForTheme(theme.id),
     aggregate: theme.road === 'mud' ? 0.91 : theme.road === 'road' || theme.road === 'lavaRoad' ? 0.68 : 0,
-    cloud: theme.clouds * 0.4, parallax: plx * (theme.road === 'mud' || theme.road === 'road' ? 0.046 : 0.026), layers,
+    cloud: theme.clouds * 0.4, parallax: plx * (theme.road === 'mud' || theme.road === 'road' ? 0.057 : 0.032), layers,
     wet: theme.ambient === 'rain' ? 0.85 : theme.road === 'mud' ? 0.14 : 0,
     puddles: theme.ambient === 'rain' ? 0.38 : 0.24, rain: theme.ambient === 'rain',
     snow: theme.id === 'ice' ? 1 : theme.ambient === 'snow' ? 0.7 : 0, macro: 0.14, detail: 0.42, bump, displace: disp,
@@ -192,7 +192,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
       formation: t.kind === 'ice' ? 'ice' : t.kind === 'oovoRoad' ? 'deck' : 'sediment',
       aggregate: SURFACES[i].flat || t.kind === 'ice' || t.kind === 'snow' || i === SURF.deck ? 0 :
         i === SURF.gravel || i === SURF.rock || i === SURF.basalt ? 1 : i === SURF.dunes ? 0.39 : 0.86,
-      worldUV: true, cloud: theme.clouds * 0.4, parallax: plx * (t.kind === 'ice' || SURFACES[i].flat ? 0.02 : i === SURF.deck ? 0.034 : 0.049),
+      worldUV: true, cloud: theme.clouds * 0.4, parallax: plx * (t.kind === 'ice' || SURFACES[i].flat ? 0.02 : i === SURF.deck ? 0.041 : 0.062),
       layers, macro: 0.2, detail: 0.36, detailScale: 3.7, bump,
       normalScale: t.normal ?? 1, roughness: t.rough ?? 1, metalness: t.metal ?? 0, micro: 0.5, microScale: [5, 5], detailKind: i === SURF.deck ? 'grit' : detailKindForTheme(theme.id),
       envMapIntensity: t.env ?? 0.7, wet: t.wet ?? (theme.ambient === 'rain' ? 0.4 : 0), rain: theme.ambient === 'rain', puddles: 0.34, emissive: t.emissive, emissiveIntensity: t.glow ?? 1.5,
@@ -209,7 +209,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const wallOpts: SurfaceOpts = {
     formation: hasBuiltWall(theme) ? 'deck' : 'rock',
     strata: hasBuiltWall(theme) ? undefined : STRATA[theme.id], ledge: wallLedge, detailKind: T === 'prison' ? 'grit' : detailKindForTheme(theme.id),
-    cloud: theme.clouds * 0.4, parallax: plx * 0.045, layers, normalScale: 1.5,
+    cloud: theme.clouds * 0.4, parallax: plx * 0.058, layers, normalScale: 1.5,
     macro: 0.3, detail: 0.62, bump, displace: 0, micro: 0.65, microScale: [18 / 1.7, 18 / 1.7],
     emissive: theme.id === 'crystal' ? '#c87aff' : theme.id === 'oovo' ? '#89d5ff' : '#ff5a10',
     emissiveIntensity: theme.id === 'crystal' ? 0.8 : theme.id === 'oovo' ? 0.95 : 1.35,

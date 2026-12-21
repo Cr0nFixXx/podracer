@@ -24,6 +24,8 @@ import { pickRivals, rivalKit } from './roster';
 import { buildTrack, type TrackData } from './trackBuilder';
 import { buildWorld, type World, worldTextureSpecs } from './world';
 import { makeSky, sunDirection } from './sky';
+import { radianceMap } from './hdrAssets';
+import { retainedWater } from './visor';
 import { buildPodModel, setPodLodScale } from './podModel';
 import { Particles, dustShade, mineMotes, moonDustRoom, moonWakeFar, rivalTrailReach } from './particles';
 import { PostFX, shaftsOn } from './post';
@@ -131,6 +133,7 @@ export class Game {
   get prevStartBtn() { return this.cur.prevStartBtn; } set prevStartBtn(v: boolean) { this.cur.prevStartBtn = v; }
   get prevRoll() { return this.cur.prevRoll; } set prevRoll(v: number) { this.cur.prevRoll = v; }
   sky!: ReturnType<typeof makeSky>; sun!: THREE.DirectionalLight; sunDir = new THREE.Vector3();
+  private radiance?: THREE.DataTexture;
   sunShadow!: SunShadow; /** whether the scene pass of `post` carries the reflection targets */ private postSsr = false;
   /** does the track have water at all (spray on the lens) */
   private sprayTrack: boolean | null = null;
@@ -220,9 +223,10 @@ export class Game {
     if (hasTextureWorkers()) void generateTextures(worldTextureSpecs(theme, gfx), gfx.anisotropy ?? 8).catch(() => { /* buildWorld retries */ });
     this.cb.onLoading(0.01, 'Initialisiere Renderer …');
     const r = new THREE.WebGPURenderer({ antialias: false, powerPreference: 'high-performance', forceWebGL: gfx.backend === 'webgl' });
-    await Promise.all([r.init(), restoreSkyTiles()]);
+    const [radiance] = await Promise.all([radianceMap(theme.id), r.init(), restoreSkyTiles()]);
     this.backend = (r.backend as unknown as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'WebGPU' : 'WebGL2';
-    if (this.disposed) { r.dispose(); return; }
+    if (this.disposed) { radiance?.dispose(); r.dispose(); return; }
+    this.radiance = radiance;
     // splitscreen draws every view into a canvas of its own (THREE.CanvasTarget) – the WebGL2 fallback has no such thing
     if (this.split && this.backend !== 'WebGPU') { r.dispose(); throw new Error('Splitscreen braucht WebGPU – dieser Browser bietet nur WebGL2.'); }
     const w0 = Math.max(1, this.container.clientWidth), h0 = Math.max(1, this.container.clientHeight);
@@ -242,7 +246,7 @@ export class Game {
     this.layoutViews(w0, h0);
 
     // sky & softened-sun PMREM (prevents pinpoint sun-disc specular flickering on water/ice/metal!)
-    this.sky = makeSky(theme, false);
+    this.sky = makeSky(theme, false, radiance);
     this.scene.add(this.sky.mesh);
     this.sunDir.copy(sunDirection(theme));
     this.sunRight.crossVectors(UP, this.sunDir).normalize();
@@ -251,10 +255,11 @@ export class Game {
 
     const pm = new THREE.PMREMGenerator(r);
     // reflections are baked from the brightest sky the timeline reaches and dimmed at runtime (applyEnv)
-    const envScene = new THREE.Scene(); const envSky = makeSky(build.envTheme, true); envScene.add(envSky.mesh);
+    const envScene = new THREE.Scene(); const envSky = makeSky(build.envTheme, true, radiance); envScene.add(envSky.mesh);
     { const c1 = new THREE.Color(build.envTheme.skyHorizon), c2 = new THREE.Color(build.envTheme.skyTop), L = (c: THREE.Color) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b; this.envLum = Math.max(1e-3, L(c1) * 0.6 + L(c2) * 0.4); }
     this.scene.environment = pm.fromScene(envScene, 0.035, 1, 2000, { size: this.profile.gfx.texRes >= 1024 ? ENV_MAP_SIZE : 256 }).texture; // (512 per face since 2026-11-25; 256 only with the smallest textures)
     this.scene.environmentIntensity = 0.85;
+    this.scene.environment.name = radiance?.name ?? 'procedural';
     envSky.mesh.geometry.dispose(); (envSky.mesh.material as THREE.Material).dispose();
     pm.dispose();
 
@@ -429,7 +434,7 @@ export class Game {
       const geo = this.profile.gfx.geometry;
       // player: saved paint, Style-Teile and the Tuning-Teile of the tuning steps · Gegner: paint pattern and Style-Teile by grid slot (look only)
       const podOpts = e.human ? { pattern: custom?.pattern, finish: custom?.finish, kit: custom?.kit, tune: custom?.tuning, partColor: custom?.partColor } : { pattern: (g + 1) % 6, kit: rivalKit(g * 31 + e.def.id.length * 7 + e.def.id.charCodeAt(0)) };
-      const vis = buildPodModel(e.def, colors, geo, this.profile.gfx.texRes, !e.isPlayer, podOpts);
+      const vis = buildPodModel(e.def, colors, geo, this.profile.gfx.texRes, !e.isPlayer, podOpts, this.profile.gfx.parallax);
       this.scene.add(vis.group);
       const eLat = Math.min(1, Math.abs(lat) / s.hw);
       const gY = s.y - lat * s.bank + (1 - eLat * eLat) * 0.2 + 0.08;
@@ -1333,12 +1338,12 @@ export class Game {
     return Math.max((g.weatherFx ?? 2) > 0 ? this.envBuild.maxRain : 0, this.sprayTrack ? 0.6 : 0);
   }
 
-  /** Drops on the lens: rain, or spray from lakes and puddles (collected from this frame's wakes in `updateVisuals`). Spray builds
-   *  up in half a second and dries off in about three. */
+  /** Roofs stop deposition, not the drops that already landed on this visor. */
   updateLens(dt: number) {
-    const tgt = this.cur.lensSplashIn; this.cur.lensSplashIn = 0;
-    this.lensWet += tgt > this.lensWet ? (tgt - this.lensWet) * Math.min(1, dt * 4.6) : -Math.min(this.lensWet, dt * 0.18);
-    if (this.post) this.post.lens.rain.value = Math.max(this.wxQ > 0 ? this.env.rain * (1 - this.cover) : 0, this.lensWet);
+    const rain = this.wxQ > 0 ? this.env.rain * (1 - this.cover) : 0;
+    this.lensWet = retainedWater(this.lensWet, rain, this.cur.lensSplashIn, dt);
+    this.cur.lensSplashIn = 0;
+    if (this.post) this.post.lens.rain.value = Math.max(rain, this.lensWet);
   }
 
   /** wake / dust colour of a ground surface (null = the world's default dust colour) */
@@ -1642,6 +1647,7 @@ export class Game {
     this.weather?.dispose(); this.world?.dispose(); this.particles?.dispose(); this.debris?.dispose(); this.scrap?.dispose(); for (const v of this.views) v.post?.dispose(); this.sunShadow?.dispose(); this.shields?.dispose(); this.tracksDisp.forEach(d => d.dispose());
     this.sky?.mesh.geometry.dispose(); (this.sky?.mesh.material as THREE.Material | undefined)?.dispose();
     (this.scene.environment as THREE.Texture | null)?.dispose();
+    this.radiance?.dispose();
     for (const v of this.views) if (v.index > 0 && v.target) { v.target.dispose(); v.canvas?.remove(); } // (a view's own canvas)
     this.renderer?.dispose();
     this.renderer?.domElement.remove();

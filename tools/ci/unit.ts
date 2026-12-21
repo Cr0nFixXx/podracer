@@ -77,7 +77,8 @@ import { addFlyers, flyerSpots } from '../../src/game/flyers';
 import * as GPU3 from 'three/webgpu';
 import { setupSunShadow, CSM_FAR, CSM_SPLIT, SH_BACK, SH_BOX } from '../../src/game/sunShadow';
 import { RaceLights } from '../../src/game/raceLights';
-import { visorTile } from '../../src/game/visor';
+import { visorTile, retainedWater } from '../../src/game/visor';
+import { radianceValue, SKY_GRADE } from '../../src/game/radiance';
 
 let failed = 0, passed = 0;
 const ONLY = process.env.ONLY;
@@ -3269,6 +3270,27 @@ test('alarm: a held boost on the plain deck – the alarm starts at least 0.6 s 
 });
 
 // ---- drops on the lens from spray (2026-11-23, user: „Wasserspritzer auf der Linse auch bei Fahrten über Wasser/Pfützen, wenn es nicht regnet") ----
+test('radiance: a calibrated panoramic light source for each world with a linear HDR decode', () => {
+  eq(Object.keys(SKY_GRADE).sort(), Object.keys(THEMES).sort());
+  eq(radianceValue(0), 0); ok(radianceValue(255) > 32);
+  for (let i=1; i<256; i++) ok(radianceValue(i) > radianceValue(i-1));
+  for (const value of [0.01, 0.18, 1, 4, 12, 18]) {
+    const code = Math.round(Math.log2(1 + 16*value)*25.5);
+    ok(Math.abs(radianceValue(code)-value) < 0.002 + value * 0.02, `bad exposure at ${value}`);
+  }
+});
+test('lens: roof stops incoming rain but the glass drains gradually and independently', () => {
+  let reservoir = 0;
+  for (let i=0; i<36; i++) reservoir = retainedWater(reservoir, 0.94, 0, 1/60);
+  ok(reservoir > 0.89, 'rain wets glass');
+  const atEntry = reservoir;
+  for (let i=0; i<60; i++) reservoir = retainedWater(reservoir, 0, 0, 1/60);
+  ok(reservoir > 0.63 && reservoir < atEntry, 'instant tunnel wipe or permanent drops');
+  ok(Math.abs(reservoir - retainedWater(atEntry, 0, 0, 1)) < 1e-6, 'frame-dependent evaporation');
+  eq(retainedWater(reservoir, 0, 0, 12), 0);
+  eq(retainedWater(0, 0, 0, 1), 0);
+  ok(retainedWater(0, 0, 0.72, 0.56) > 0.6, 'spray must persist too');
+});
 test('lens: the visor has scattered, filtered beads and wet trails rather than a periodic screen grid', () => {
   for (const moving of [false, true]) {
     const map = visorTile(moving);

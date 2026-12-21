@@ -7,6 +7,7 @@ import { buildPodModel, type PodLook, type PodVisual } from './podModel';
 import type { StyleSlot } from './styleChoices';
 import { orbitStick } from '../ui/padNav';
 import { TEST_SECONDS, testStand, type TestStandClock } from './soundDesign';
+import { radianceMap } from './hdrAssets';
 
 export interface PreviewLook extends PodLook { podId: string; colors: [string, string, string] }
 export type Inspection = StyleSlot | 'pilot' | 'spinner';
@@ -66,14 +67,14 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = T.PCFShadowMap;
   const canvas = renderer.domElement;
   canvas.setAttribute('aria-hidden', 'true'); canvas.style.width = canvas.style.height = '100%';
-  const key = new T.DirectionalLight(outside ? '#ffddac' : '#ffecd0', outside ? 3.75 : 3.05);
+  const key = new T.DirectionalLight(outside ? '#ffe1bc' : '#ffe6c9', outside ? 3.6 : 3.15);
   key.position.set(4, 12, -8); key.castShadow = true; key.shadow.mapSize.setScalar(1536);
   Object.assign(key.shadow.camera, { left: -13, right: 13, top: 12, bottom: -12, near: 0.5, far: 39 });
   key.shadow.camera.updateProjectionMatrix(); key.shadow.bias = -0.00026; key.shadow.normalBias = 0.011; key.shadow.radius = 3.2;
-  const fill = new T.DirectionalLight('#d9e7ff', outside ? 1.64 : 2.28); fill.position.set(-4, 8, 6);
-  const rim = new T.DirectionalLight(outside ? '#ffac58' : '#7bbcff', 2.15); rim.position.set(8, 1, -3);
-  scene.add(key, fill, rim, new T.HemisphereLight('#dae7ff', outside ? '#f7a867' : '#ac9181', 0.64));
-  const environment = reflectionMap(outside); scene.environment = environment; scene.environmentIntensity = outside ? 0.68 : 1.23;
+  const fill = new T.DirectionalLight('#d9e7ff', outside ? 1.07 : 1.32); fill.position.set(-4, 7, 6);
+  const rim = new T.DirectionalLight(outside ? '#ffad63' : '#83bdff', 2.64); rim.position.set(8, 1, -3);
+  scene.add(key, fill, rim, new T.HemisphereLight('#dae7ff', outside ? '#f7a867' : '#ac9181', 0.36));
+  let environment: T.Texture | undefined;
   const shade = contactShade(), plane = new T.PlaneGeometry(1, 1), shadows = new T.Group();
   const patches = Array.from({ length: 3 }, () => { const m = new T.Mesh(plane, shade); m.rotation.x = -Math.PI / 2; return m; });
   shadows.add(...patches); scene.add(shadows);
@@ -218,8 +219,12 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
 
   return {
     async start(lost: () => void) {
-      await renderer.init();
-      if (disposed) return;
+      const [photo] = await Promise.all([radianceMap(outside ? 'dusk' : 'hangar'), renderer.init()]);
+      if (disposed) { photo?.dispose(); return; }
+      environment = photo ?? reflectionMap(outside);
+      environment.mapping = T.EquirectangularReflectionMapping;
+      scene.environment = environment;
+      scene.environmentIntensity = outside ? 0.84 : 0.76;
       renderer.onDeviceLost = () => { if (!disposed) lost(); };
       const backend = renderer.backend as unknown as { isWebGPUBackend?: boolean; device?: { adapterInfo?: { isFallbackAdapter?: boolean; architecture?: string } } };
       if (backend.isWebGPUBackend) {
@@ -310,7 +315,7 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
       disposed = true; events.abort(); cancelAnimationFrame(raf); observer.disconnect();
       clearTimeout(pending);
       if (gl && fence) gl.deleteSync(fence);
-      pod?.dispose(); plane.dispose(); shade.map?.dispose(); shade.dispose(); key.shadow.dispose(); environment.dispose();
+      pod?.dispose(); plane.dispose(); shade.map?.dispose(); shade.dispose(); key.shadow.dispose(); environment?.dispose();
       canvas.remove(); delete el.dataset.rendered; delete el.dataset.driver;
       void renderer.dispose().catch(() => {});
     },
