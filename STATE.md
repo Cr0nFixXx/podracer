@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a27797-6ac0-7995-9948-72b93020951f_gemini`
 
-**Last Successful Commit:** `16337198188e65f328aea1cf6fb16d631269cbe3`
+**Last Successful Commit:** `1072a83e48a2fd67105e27dad17000cbe55a075b`
 
 **Remote:** `origin`
 
@@ -29,9 +29,9 @@ Part of the Skill: arena-wa-state
 
 ## TODO PROGRESS LIST
 
-1. [ ] *Part 1: Grafik-Upgrade, HDRIs, Performance, Regentropfen & Hitzeflimmern*
+1. [x] *Part 1: Grafik-Upgrade, HDRIs, Performance, Regentropfen & Hitzeflimmern*
    - [x] *1A: Welt-HDRIs, fotorealistische Shader, tieferes POM/Bump und verlustfreie Performance-Optimierungen*
-   - [ ] *1B: PostFX-Upgrade (AO, Grading, Early-Outs), deutlichere persistente Linsen-Regentropfen und sanfteres Hitzeflimmern*
+   - [x] *1B: PostFX-Upgrade (AO, Grading, Early-Outs), deutlichere persistente Linsen-Regentropfen und sanfteres Hitzeflimmern*
 2. [ ] *Part 2: Pods-Upgrade & Schadensmodell*
    - [ ] *2A: Sämtliche Pod-Texturen und fotorealistische Pod-PBR-Materialien (inkl. Hull-Parallax) überarbeiten*
    - [ ] *2B: Gerundete Lenk-/Bremsklappen, dynamische Lenk-/Brems-/Boost-Animation, mehr Details und mehr bewegliche Teile*
@@ -47,13 +47,13 @@ Part of the Skill: arena-wa-state
 
 **Step:** 1B
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-Implemented step 1B: upgraded `visorTile` (spherical-cap meniscus slopes, hero/medium/satellite bead hierarchy, beaded sinuous rivulets) and added `stepLensWet` + `HEAT_HAZE_AMP` (`0.00125`); wired persistent lens-wetness and paused tunnel drop-births in `playerView.ts` and `Game.ts` (no instant overwrite in `applyEnv`); upgraded `post.ts` with crisp optical raindrops (0.044 refraction, 2-scale beads, close-lens defocus & chromatic dispersion, dark TIR meniscus, specular crescent/glint + internal caustic with tunnel-readable ambient floor), gentler tighter heat haze, 6-pair multi-scale chroma-preserving AO, filmic linear-space grading (contrast, highlight desat, 3-way split-tone, zero grain), single-eval `convertToTexture` before bloom, and lossless WGSL-safe early-outs for SSR, planar lake mirror, rain, heat haze and lens flare; added `lens:` persistence unit test.
+Part 1 is complete and verified on `1072a83e48a2fd67105e27dad17000cbe55a075b` (`tsc` clean; 14 focused unit checks passed: `lens:` 7, `methane:` 4, `ice reflections:` 1, `afterburner:` 2).
 
 ### NEXT STEP
 
-Run pending `1B` checks on the verified pushed SHA: `npx tsc --noEmit -p .` and focused `check:unit` (`lens:`, `methane:`, `ice reflections:`, `afterburner:`).
+Implement step 2A: upgrade all pod textures and photorealistic pod PBR materials (`src/game/podTextures.ts`, `src/game/podMaterials.ts`, `src/game/rotor.ts`, `src/game/textures.ts` anisotropy hook if needed) across all 25 pods, including hull parallax, per-panel variation, `aoNode`, heat-temper patina, dedicated brushed/cast/copper/carbon/hazard/braid/leather/fabric/skin/interior PBR maps, `MeshPhysicalMaterial` canopy/visor, and tempered-titanium `petalMaterial`.
 
 ### LAST CHANGES
 
@@ -74,13 +74,14 @@ Run pending `1B` checks on the verified pushed SHA: `npx tsc --noEmit -p .` and 
 
 #### COMPLETED STEPS
 
+- **1B** (`1072a83e48a2fd67105e27dad17000cbe55a075b`): Upgraded `visorTile`, added `stepLensWet` tunnel persistence & `HEAT_HAZE_AMP = 0.00125`, upgraded `post.ts` (6-pair multi-scale AO, single-eval `convertToTexture` before bloom, `WARM_FRAMES = 5`, lossless early-outs, optical raindrops, gentler heat haze, filmic grading), and wired `Game.ts`/`playerView.ts`. `tsc` clean; 14 focused unit checks passed.
 - **1A** (`16337198188e65f328aea1cf6fb16d631269cbe3`): Added bespoke linear `HalfFloatType` HDRIs for all 9 worlds + showroom, deeper POM with cached `prevH` & soft directional self-shadowing, cave triplanar parallax, cavity `aoNode`, Toksvig specular AA, matte/metallic PBR calibration, under-lit clouds, subtle Oovo IV smog, and lossless GPU/CPU perf wins. `tsc` clean; 16 focused unit checks passed.
 
 ### CHECKS
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-21 10:42 | 1B | `THIS` | `npx tsc --noEmit -p .`, focused `check:unit` (`lens:`, `methane:`, `ice reflections:`, `afterburner:`) | PENDING | Run after remote SHA verification. |
+| 2026-12-21 10:43 | 1B | `1072a83e48a2fd67105e27dad17000cbe55a075b` | `npx tsc --noEmit -p .`, focused `check:unit` (`lens:`, `methane:`, `ice reflections:`, `afterburner:`) | PASS | `tsc` clean; 14/14 passed (`lens:` 7, `methane:` 4, `ice reflections:` 1, `afterburner:` 2). |
 | 2026-12-21 10:39 | 1A | `16337198188e65f328aea1cf6fb16d631269cbe3` | `npx tsc --noEmit -p .`, focused `check:unit` (`hdri:`, `terrain:`, `night materials:`, `lava:`, `resolution:`, `surface cache:`, `ice reflections:`) | PASS | `tsc` clean; 16/16 passed (`hdri:` 1, `terrain:` 5, `night materials:` 2, `lava:` 3, `resolution:` 2, `surface cache:` 2, `ice reflections:` 1). |
 | 2026-12-21 10:35 | base | `2b828797eacf8b85dfcfee5035856ae5334efa4f` | `git status -sb`, `git diff --stat`, `git ls-remote` | PASS | Clean workspace matching `origin/01a27797-6ac0-7995-9948-72b93020951f_gemini` (`2b82879`); `origin/arena` at `6ce5508b470debe992e94c7e947ed4678d27004b`. |
 
@@ -91,6 +92,7 @@ Run pending `1B` checks on the verified pushed SHA: `npx tsc --noEmit -p .` and 
 
 ## COMMITS
 
-- **`THIS`:** 1B: upgrade PostFX AO/grading/early-outs, crisp tunnel-persistent lens raindrops and gentler heat haze.
+- **`THIS`:** 1B receipt: verify PostFX, persistent lens raindrops and gentler heat haze (`1072a83`).
+- **`1072a83e48a2fd67105e27dad17000cbe55a075b`:** 1B: upgrade PostFX AO/grading/early-outs, crisp tunnel-persistent lens raindrops and gentler heat haze.
 - **`31fff21b6375828afec60ef3a0ae0e4fda18351a`:** 1A receipt: verify per-world HDRIs, shaders, POM and perf optimizations (`1633719`).
 - **`16337198188e65f328aea1cf6fb16d631269cbe3`:** 1A: add per-world HDRIs, photorealistic shaders, deeper POM/bump and lossless perf optimizations.
