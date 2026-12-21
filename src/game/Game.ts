@@ -30,6 +30,7 @@ import { createWorldHdri, worldHdriSpec } from './worldHdri';
 import { buildPodModel, setPodLodScale } from './podModel';
 import { Particles, dustShade, mineMotes, moonDustRoom, moonWakeFar, rivalTrailReach } from './particles';
 import { PostFX, shaftsOn } from './post';
+import { stepLensWet } from './visor';
 import { AudioFX, boostAlarmLevel, stereoPan, type WorldAudioState } from './audio';
 import { buildIntroFlight, type FlightPose, type IntroFlight } from './introFlight';
 import { HOVER, boostThrust, updateBoostPressure, aiInputs, applyDamage, bodyToWorld, manualReset, podParams, stepPod, tickRespawn, worldToBody, type PodState, collidePods } from './physics';
@@ -1270,7 +1271,10 @@ export class Game {
       this.setSunDir(s.dir[0], s.dir[1], s.dir[2]);
       e.rain = s.rain; e.lightning = s.lightning; e.wind = s.wind; e.flare = s.flare; e.dark = s.dark; e.gustAmt = s.gustAmt; e.volFog = s.volFog; e.grip = s.grip;
       this.gripMul = this.baseGrip * s.grip; e.heat = s.heat; this.heatMul = s.heat;
-      for (const v of this.views) if (v.post) { v.post.lens.rain.value = s.rain; v.post.lens.sunColor?.value.setRGB(s.sun[0], s.sun[1], s.sun[2], S); }
+      for (const v of this.views) if (v.post) {
+        v.post.lens.sunColor?.value.setRGB(s.sun[0], s.sun[1], s.sun[2], S);
+        if (!this.envInit || snapWet) this.withView(v, () => this.updateLens(0, true));
+      }
       this.particles?.setAmbientAmount(s.amb / b.ambMax * this.wxQ);
       this.wetTarget = b.rainRoad ? s.wet : 1;
       const k = Math.max(0, Math.min(1, (s.rain - 0.1) / 0.3));
@@ -1361,12 +1365,19 @@ export class Game {
     return Math.max((g.weatherFx ?? 2) > 0 ? this.envBuild.maxRain : 0, this.sprayTrack ? 0.6 : 0);
   }
 
-  /** Drops on the lens: rain, or spray from lakes and puddles (collected from this frame's wakes in `updateVisuals`). Spray builds
-   *  up in half a second and dries off in about three. */
-  updateLens(dt: number) {
-    const tgt = this.cur.lensSplashIn; this.cur.lensSplashIn = 0;
-    this.lensWet += tgt > this.lensWet ? (tgt - this.lensWet) * Math.min(1, dt * 4.6) : -Math.min(this.lensWet, dt * 0.18);
-    if (this.post) this.post.lens.rain.value = Math.max(this.wxQ > 0 ? this.env.rain * (1 - this.cover) : 0, this.lensWet);
+  /** Drops on the lens: rain and wake spray both integrate through `stepLensWet` so raindrops stay on the glass
+   *  when entering a tunnel and gradually blow off / evaporate instead of vanishing immediately. */
+  updateLens(dt: number, snap = false) {
+    const v = this.cur, splash = v.lensSplashIn; v.lensSplashIn = 0;
+    const rain = this.wxQ > 0 ? this.env.rain : 0;
+    const spd = this.state === 'intro' ? this.flightSpeed : Math.hypot(this.player.vel.x, this.player.vel.z);
+    const next = stepLensWet({ wet: v.lensWet, birth: v.lensBirth, feed: v.lensFeed }, rain, splash, v.cover, spd, dt, snap);
+    v.lensWet = next.wet; v.lensBirth = next.birth; v.lensFeed = next.feed;
+    if (this.post) {
+      this.post.lens.rain.value = next.wet;
+      this.post.lens.birth.value = next.birth;
+      this.post.lens.feed.value = next.feed;
+    }
   }
 
   /** wake / dust colour of a ground surface (null = the world's default dust colour) */
@@ -1536,7 +1547,7 @@ export class Game {
       const emitPod = (pod: PodState, slot: number, maxDist: number, scale: number) => {
         const v = pod.visual; if (!v || pod.dead > 0) return false;
         const podSpd = Math.hypot(pod.vel.x, pod.vel.z), boost = boostThrust(pod);
-        const w0 = Math.min(1.21, 0.22 + pod.input.throttle*0.56 + boost*0.51 + pod.heat*0.23) * (1 - 0.14*Math.min(1, podSpd/125)) * scale;
+        const w0 = Math.min(0.95, 0.08 + pod.input.throttle*0.38 + boost*0.48 + pod.heat*0.18) * (1 - 0.18*Math.min(1, podSpd/125)) * scale;
         let gotL = false, gotR = false, any = false;
         for (let i = 0; i < v.exhaustLocal.length; i++) {
           const left = v.exhaustLocal[i].x < 0;
@@ -1546,14 +1557,14 @@ export class Game {
           if (dist <= 3 || dist >= maxDist) continue;
           this.tmpV3.project(this.camera);
           if (this.tmpV3.z <= 0 || this.tmpV3.z >= 1 || Math.abs(this.tmpV3.x) > 1.12 || Math.abs(this.tmpV3.y) > 1.12) continue;
-          const rad = THREE.MathUtils.clamp((0.72+boost*0.22) / dist, 0.007, 0.058);
-          const dFade = 1 - THREE.MathUtils.smoothstep(dist,maxDist*0.57,maxDist);
+          const rad = THREE.MathUtils.clamp((0.52+boost*0.16) / dist, 0.006, 0.042);
+          const dFade = 1 - THREE.MathUtils.smoothstep(dist,maxDist*0.55,maxDist);
           const j = slot === 0 ? i : slot + (left ? 0 : 1);
           P[j].value.set(this.tmpV3.x*0.5+0.5, 0.5-this.tmpV3.y*0.5, 1/rad, w0*dFade);
-          v.exhaustWorld(i, this.clock, this.tmpV2, undefined, 2.8+1.86*boost+pod.input.throttle);
+          v.exhaustWorld(i, this.clock, this.tmpV2, undefined, 2.15+1.45*boost+0.72*pod.input.throttle);
           this.tmpV2.project(this.camera);
           if (this.tmpV2.z > 0 && this.tmpV2.z < 1) hz.tails[j].value.set(
-            (this.tmpV2.x-this.tmpV3.x)*0.5, (this.tmpV3.y-this.tmpV2.y)*0.5).clampLength(0,0.24);
+            (this.tmpV2.x-this.tmpV3.x)*0.5, (this.tmpV3.y-this.tmpV2.y)*0.5).clampLength(0,0.18);
           any = true;
           if (left) gotL = true; else gotR = true;
         }

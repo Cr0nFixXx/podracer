@@ -45,19 +45,24 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 1A
+**Step:** 1B
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
 
-Step 1A is verified on `16337198188e65f328aea1cf6fb16d631269cbe3` (`tsc` clean; 16 focused unit checks passed: `hdri:` 1, `terrain:` 5, `night materials:` 2, `lava:` 3, `resolution:` 2, `surface cache:` 2, `ice reflections:` 1). Live WebGL2/WebGPU shader compilation and visual inspection follow in `4A`.
+Implemented step 1B: upgraded `visorTile` (spherical-cap meniscus slopes, hero/medium/satellite bead hierarchy, beaded sinuous rivulets) and added `stepLensWet` + `HEAT_HAZE_AMP` (`0.00125`); wired persistent lens-wetness and paused tunnel drop-births in `playerView.ts` and `Game.ts` (no instant overwrite in `applyEnv`); upgraded `post.ts` with crisp optical raindrops (0.044 refraction, 2-scale beads, close-lens defocus & chromatic dispersion, dark TIR meniscus, specular crescent/glint + internal caustic with tunnel-readable ambient floor), gentler tighter heat haze, 6-pair multi-scale chroma-preserving AO, filmic linear-space grading (contrast, highlight desat, 3-way split-tone, zero grain), single-eval `convertToTexture` before bloom, and lossless WGSL-safe early-outs for SSR, planar lake mirror, rain, heat haze and lens flare; added `lens:` persistence unit test.
 
 ### NEXT STEP
 
-Implement step 1B: upgrade `src/game/post.ts` (6-pair multi-scale AO, filmic contrast/highlight-desat grading, single-eval `convertToTexture` before bloom, lossless early-outs for SSR/mirror/flare/heat/rain, gentler heat haze, crisp photorealistic lens-raindrop optics) and `src/game/visor.ts` + `src/game/Game.ts` + `src/game/playerView.ts` (richer irregular beads/rivulets and `stepLensWet` so raindrops persist and slowly clear inside tunnels), plus unit checks.
+Run pending `1B` checks on the verified pushed SHA: `npx tsc --noEmit -p .` and focused `check:unit` (`lens:`, `methane:`, `ice reflections:`, `afterburner:`).
 
 ### LAST CHANGES
 
 #### FILES
+
+- **`src/game/visor.ts`** (1B): Spherical-cap meniscus slopes, richer hero/medium/rivulet drop hierarchy, `stepLensWet` tunnel-persistence integrator, and `HEAT_HAZE_AMP = 0.00125`.
+- **`src/game/post.ts`** (1B): 6-pair multi-scale AO, single-eval `convertToTexture` before bloom, lossless early-outs (SSR/mirror/rain/heat/flare), optical raindrops (refraction, defocus, dispersion, meniscus, specular/caustic), gentler heat haze, and filmic grading (zero grain).
+- **`src/game/playerView.ts`**, **`src/game/Game.ts`** (1B): Store `lensBirth`/`lensFeed`, drive `updateLens` via `stepLensWet` (seed only on init/`snapWet`), and tighten exhaust heat-haze weight/radius/tail.
+- **`tools/ci/unit.ts`** (1B): Add `lens:` unit check for rain buildup, tunnel persistence, paused births, speed-dependent drying, and `HEAT_HAZE_AMP`.
 
 - **`src/game/worldHdri.ts`** (1A): New pure-`three` linear `HalfFloatType` equirectangular HDRI generator for all 9 worlds + outdoor/hangar showroom stages.
 - **`src/game/sky.ts`**, **`src/game/atmosphere.ts`**, **`src/game/showroom.ts`** (1A): Add `makeHdriDome`, under-lit cloud bellies (lava/malastare/crystal), subtle Oovo IV height smog, and HDRI showroom environment.
@@ -75,6 +80,7 @@ Implement step 1B: upgrade `src/game/post.ts` (6-pair multi-scale AO, filmic con
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-21 10:42 | 1B | `THIS` | `npx tsc --noEmit -p .`, focused `check:unit` (`lens:`, `methane:`, `ice reflections:`, `afterburner:`) | PENDING | Run after remote SHA verification. |
 | 2026-12-21 10:39 | 1A | `16337198188e65f328aea1cf6fb16d631269cbe3` | `npx tsc --noEmit -p .`, focused `check:unit` (`hdri:`, `terrain:`, `night materials:`, `lava:`, `resolution:`, `surface cache:`, `ice reflections:`) | PASS | `tsc` clean; 16/16 passed (`hdri:` 1, `terrain:` 5, `night materials:` 2, `lava:` 3, `resolution:` 2, `surface cache:` 2, `ice reflections:` 1). |
 | 2026-12-21 10:35 | base | `2b828797eacf8b85dfcfee5035856ae5334efa4f` | `git status -sb`, `git diff --stat`, `git ls-remote` | PASS | Clean workspace matching `origin/01a27797-6ac0-7995-9948-72b93020951f_gemini` (`2b82879`); `origin/arena` at `6ce5508b470debe992e94c7e947ed4678d27004b`. |
 
@@ -85,5 +91,6 @@ Implement step 1B: upgrade `src/game/post.ts` (6-pair multi-scale AO, filmic con
 
 ## COMMITS
 
-- **`THIS`:** 1A receipt: verify per-world HDRIs, shaders, POM and perf optimizations (`1633719`).
+- **`THIS`:** 1B: upgrade PostFX AO/grading/early-outs, crisp tunnel-persistent lens raindrops and gentler heat haze.
+- **`31fff21b6375828afec60ef3a0ae0e4fda18351a`:** 1A receipt: verify per-world HDRIs, shaders, POM and perf optimizations (`1633719`).
 - **`16337198188e65f328aea1cf6fb16d631269cbe3`:** 1A: add per-world HDRIs, photorealistic shaders, deeper POM/bump and lossless perf optimizations.

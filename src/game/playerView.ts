@@ -31,7 +31,7 @@ export class PlayerView {
   /** the Gegner this human last hit and for how long the HUD still shows what the hit did to it */
   ramPod: PodState | null = null; ramT = 0;
   /** drops on the lens (0 … 1), what this frame's wakes throw at it; how far the viewer is under a roof */
-  lensWet = 0; lensSplashIn = 0; cover = 0;
+  lensWet = 0; lensBirth = 0; lensFeed = 0; lensSplashIn = 0; cover = 0;
   prevCamBtn = false; prevResetBtn = false; prevStartBtn = false; stuckT = 0; stuckShown = false;
   minimap: HTMLCanvasElement | null = null; mapBg: HTMLCanvasElement | null = null; mapW = 0; mapH = 0;
   /** sound state: knife-edge whoosh, closing speed of the nearest rival, fly-by, edge-triggered pod cues */

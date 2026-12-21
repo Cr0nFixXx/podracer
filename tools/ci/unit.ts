@@ -74,7 +74,7 @@ import { addFlyers, flyerSpots } from '../../src/game/flyers';
 import * as GPU3 from 'three/webgpu';
 import { setupSunShadow, CSM_FAR, CSM_SPLIT, SH_BACK, SH_BOX } from '../../src/game/sunShadow';
 import { RaceLights } from '../../src/game/raceLights';
-import { visorTile } from '../../src/game/visor';
+import { HEAT_HAZE_AMP, stepLensWet, visorTile } from '../../src/game/visor';
 
 let failed = 0, passed = 0;
 const ONLY = process.env.ONLY;
@@ -3050,6 +3050,27 @@ test('lens: the visor has scattered, filtered beads and wet trails rather than a
       ok(peak < 0.2, `regular droplet pattern ${peak}`);
     }
   }
+});
+test('lens: raindrops build up in rain, linger inside tunnels instead of vanishing, and pause new births under a roof', () => {
+  let s = { wet: 0, birth: 0, feed: 0 };
+  // 1 s of open heavy rain wets the lens strongly and advances droplet births
+  for (let i = 0; i < 60; i++) s = stepLensWet(s, 0.9, 0, 0, 120, 1 / 60);
+  ok(s.wet > 0.85 && s.birth > 0.15 && s.feed === 0.9, `open rain wet=${s.wet} birth=${s.birth}`);
+  const enterBirth = s.birth, enterWet = s.wet;
+  // Enter a tunnel (cover = 1) at 120 m/s: after 2 s most drops are STILL visible and no new beads spawn
+  for (let i = 0; i < 120; i++) s = stepLensWet(s, 0.9, 0, 1, 120, 1 / 60);
+  ok(s.wet > enterWet * 0.72 && s.wet < enterWet, `2 s in tunnel wet=${s.wet.toFixed(3)} (entered ${enterWet.toFixed(3)})`);
+  eq(s.birth, enterBirth, 'new stationary raindrops must not spawn under a dry tunnel roof');
+  // Standing still dries slower than racing at 150 m/s
+  let slow = { wet: 0.9, birth: 1, feed: 0 }, fast = { wet: 0.9, birth: 1, feed: 0 };
+  for (let i = 0; i < 240; i++) { slow = stepLensWet(slow, 0.9, 0, 1, 0, 1 / 60); fast = stepLensWet(fast, 0.9, 0, 1, 150, 1 / 60); }
+  ok(slow.wet > fast.wet + 0.12 && fast.wet > 0.4, `tunnel dry slow=${slow.wet.toFixed(3)} fast=${fast.wet.toFixed(3)}`);
+  // Long dry tunnel eventually clears the lens completely
+  for (let i = 0; i < 1200; i++) fast = stepLensWet(fast, 0.9, 0, 1, 150, 1 / 60);
+  eq(fast.wet, 0, 'lens eventually clears in a long dry tunnel');
+  // Snap seeds initial rain on race start; heat haze stays gentler than the old 0.00275
+  eq(stepLensWet({ wet: 0, birth: 0, feed: 0 }, 0.8, 0, 0, 0, 0, true).wet, 0.8, 'snap seeds rain');
+  ok(HEAT_HAZE_AMP > 0.0005 && HEAT_HAZE_AMP < 0.0018, `heat haze amp ${HEAT_HAZE_AMP}`);
 });
 test('lens: every lake but lava (and the frozen lake) throws drops at the lens; solid ground never does', () => {
   const wet = SURFACES.filter(splashes).map(s => s.id).sort();
