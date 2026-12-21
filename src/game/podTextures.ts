@@ -25,7 +25,39 @@ class TNoise {
     const a = this.v[y0*256+x0], b = this.v[y0*256+x1], c = this.v[y1*256+x0], d = this.v[y1*256+x1];
     return a + (b - a) * sx + (c - a) * sy + (a - b - c + d) * sx * sy;
   }
-  fbm(u: number, v: number, base: number, oct: number) { let s = 0, a = 1, nn = 0, p = base; for (let o = 0; o < oct; o++) { s += this.n2(u, v, p, p) * a; nn += a; a *= 0.5; p *= 2; } return s / nn; }
+
+  /** Rasterize a regular noise field one scanline at a time. The horizontal
+   * cell and blend don't change across rows. Float64 keeps the exact old
+   * interpolation order up to the final byte conversion. */
+  rows(size: number, px: number, py: number, octaves = 1, du = 0, dv = 0) {
+    const samples = new Float64Array(size);
+    const layers = Array.from({ length: octaves }, (_, i) => {
+      const width = px << i, height = py << i;
+      const left = new Uint8Array(size), right = new Uint8Array(size), weight = new Float64Array(size);
+      for (let x=0; x<size; x++) {
+        const u = (x / size + du) * width, ix = Math.floor(u), f = u - ix;
+        left[x] = ix % width; right[x] = (ix+1) % width;
+        weight[x] = f*f*(3-2*f);
+      }
+      return { left, right, weight, height, gain: 1 / (1 << i) };
+    });
+    const norm = layers.reduce((a,b) => a + b.gain, 0);
+    const source = this.v;
+    return (row: number) => {
+      samples.fill(0);
+      for (const { left, right, weight, height, gain } of layers) {
+        const y = (row / size + dv) * height, iy = Math.floor(y), f = y - iy;
+        const y0 = (iy % height) * 256, y1 = ((iy + 1) % height) * 256, t = f*f*(3-2*f);
+        for (let x=0; x<size; x++) {
+          const s = weight[x], l = left[x], r = right[x];
+          const a = source[y0+l], b = source[y0+r], c = source[y1+l], d = source[y1+r];
+          samples[x] += (a + (b-a)*s + (c-a)*t + (a-b-c+d)*s*t) * gain;
+        }
+      }
+      if (norm !== 1) for (let x=0; x<size; x++) samples[x] /= norm;
+      return samples;
+    };
+  }
 }
 
 function blur(src: Float32Array, size: number, r: number) {
@@ -257,31 +289,36 @@ export function hullTextures(size = 1024): HullTex {
   normalFromHeight(hS, S, 1.87 * Math.max(1, k * 0.8), nrm);
   // Rolled alloy: parallel machining lines broken by the seams. Bake into existing channels, including spare decal alpha.
   const brush = new Float32Array(S); for (let y = 0; y < S; y++) brush[y] = rnd() - 0.5;
-  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-    const i = y * S + x; const u = x / S, v = y / S;
-    const cav = Math.max(0, Math.min(1, 0.5 + (hRaw[i] - hB[i]) * 2.6));
-    const ao = 0.24 + 0.76 * Math.min(1, cav * 1.93);
-    const xm = (x - 1 + S) % S, xp = (x + 1) % S, ym = ((y - 1 + S) % S) * S, yp = ((y + 1) % S) * S;
-    const grad = Math.sqrt((hS[y * S + xp] - hS[y * S + xm])**2 + (hS[yp + x] - hS[ym + x])**2);
-    const n1 = N.fbm(u, v, 8, 5), n2 = N.fbm(u + 0.37, v + 0.11, 24, 3);
-    const edge = Math.min(1, grad * 9) * (cav > 0.5 ? 1 : 0.25);
-    let wear = edge * (0.35 + 1.1 * n1) + wr[i] * 0.85 + Math.max(0, n2 - 0.7) * 2.2;
-    wear = Math.max(0, Math.min(1, wear));
-    const streak = N.n2(u, v, 96, 6) * N.n2(u + 0.5, v, 24, 3);
-    const flow = Math.max(0, N.n2(u + n1 * 0.014, v, 3, 92) - 0.43);
-    const grime = Math.max(0, Math.min(1, (1 - cav) * 1.12 + Math.max(0, streak - 0.31) * 1.05 + (n1 - 0.5) * 0.33 + flow * 0.72));
-    const tool = brush[y] * (0.28 + 0.72 * n2) + (rnd() - 0.5) * 0.35;
-    const pit = N.n2(u + 0.17, v + 0.08, 241, 173);
-    const deep = sstep(0.735, 0.973, wear * 0.61 + wr[i] * 0.45 + Math.max(0, pit - 0.53) * 0.7);
-    // Exposed lips polish with use. Oxide and deposited dirt scatter light in recesses.
-    const polish = edge * (0.18 + n1 * 0.2);
-    const oxide = sstep(0.48, 0.85, grime * 0.54 + pit * 0.23 + flow * 0.67 + streak * 0.48);
-    const rough = Math.max(0.08, Math.min(1, 0.38 + (n2 - 0.5) * 0.77 + (1 - cav) * 0.29 - wr[i] * 0.17 + tool * 0.24 + oxide * 0.31 - polish));
-    heights[i] = Math.max(0, Math.min(255, (hS[i] * 0.8 + hRaw[i] * 0.2 - deep * 0.16) * 255));
-    mask[i * 4] = Math.pow(ao, 1.09) * 255; mask[i * 4 + 1] = rough * 255; mask[i * 4 + 2] = wear * 255; mask[i * 4 + 3] = grime * 255;
-    dec[i * 4] = dk[i] * 255; dec[i * 4 + 1] = hz[i] * 255; dec[i * 4 + 2] = em[i] * 255;
-    dec[i * 4 + 3] = Math.max(0, Math.min(255, 128 + tool * 151 + (n1 - 0.5) * 97 - oxide * 62 + polish * 57));
-    nrm[i * 4 + 3] = Math.max(0, Math.min(255, deep * 255));
+  const coarse = N.rows(S,8,8,5), fine = N.rows(S,24,24,3,0.37,0.11);
+  const across = N.rows(S,96,6), along = N.rows(S,24,3,1,0.5), pits = N.rows(S,241,173,1,0.17,0.08);
+  for (let y=0; y<S; y++) {
+    const coarseRow = coarse(y), fineRow = fine(y), crossRow = across(y), streakRow = along(y), pitRow = pits(y);
+    for (let x=0; x<S; x++) {
+      const i = y * S + x; const u = x / S, v = y / S;
+      const cav = Math.max(0, Math.min(1, 0.5 + (hRaw[i] - hB[i]) * 2.6));
+      const ao = 0.24 + 0.76 * Math.min(1, cav * 1.93);
+      const xm = (x - 1 + S) % S, xp = (x + 1) % S, ym = ((y - 1 + S) % S) * S, yp = ((y + 1) % S) * S;
+      const grad = Math.sqrt((hS[y * S + xp] - hS[y * S + xm])**2 + (hS[yp + x] - hS[ym + x])**2);
+      const n1 = coarseRow[x], n2 = fineRow[x];
+      const edge = Math.min(1, grad * 9) * (cav > 0.5 ? 1 : 0.25);
+      let wear = edge * (0.35 + 1.1 * n1) + wr[i] * 0.85 + Math.max(0, n2 - 0.7) * 2.2;
+      wear = Math.max(0, Math.min(1, wear));
+      const streak = crossRow[x] * streakRow[x];
+      const flow = Math.max(0, N.n2(u + n1 * 0.014, v, 3, 92) - 0.43);
+      const grime = Math.max(0, Math.min(1, (1 - cav) * 1.12 + Math.max(0, streak - 0.31) * 1.05 + (n1 - 0.5) * 0.33 + flow * 0.72));
+      const tool = brush[y] * (0.28 + 0.72 * n2) + (rnd() - 0.5) * 0.35;
+      const pit = pitRow[x];
+      const deep = sstep(0.735, 0.973, wear * 0.61 + wr[i] * 0.45 + Math.max(0, pit - 0.53) * 0.7);
+      // Exposed lips polish with use. Oxide and deposited dirt scatter light in recesses.
+      const polish = edge * (0.18 + n1 * 0.2);
+      const oxide = sstep(0.48, 0.85, grime * 0.54 + pit * 0.23 + flow * 0.67 + streak * 0.48);
+      const rough = Math.max(0.08, Math.min(1, 0.38 + (n2 - 0.5) * 0.77 + (1 - cav) * 0.29 - wr[i] * 0.17 + tool * 0.24 + oxide * 0.31 - polish));
+      heights[i] = Math.max(0, Math.min(255, (hS[i] * 0.8 + hRaw[i] * 0.2 - deep * 0.16) * 255));
+      mask[i * 4] = Math.pow(ao, 1.09) * 255; mask[i * 4 + 1] = rough * 255; mask[i * 4 + 2] = wear * 255; mask[i * 4 + 3] = grime * 255;
+      dec[i * 4] = dk[i] * 255; dec[i * 4 + 1] = hz[i] * 255; dec[i * 4 + 2] = em[i] * 255;
+      dec[i * 4 + 3] = Math.max(0, Math.min(255, 128 + tool * 151 + (n1 - 0.5) * 97 - oxide * 62 + polish * 57));
+      nrm[i * 4 + 3] = Math.max(0, Math.min(255, deep * 255));
+    }
   }
   const height = dataTex(heights, S); height.format = THREE.RedFormat;
   const out: HullTex = { normal: dataTex(nrm, S), mask: dataTex(mask, S), decal: dataTex(dec, S), height };

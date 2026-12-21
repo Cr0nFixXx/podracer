@@ -41,20 +41,21 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 8D
+**Step:** 8P
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
 
-Road relief, chips and reflected light checked. All material, suspension and distance limits retained. Split the lossless optimization work out of 8E for a reproducible comparison before the final lighting and factory renders.
+Scenery and ground cover index camera tiles once before rendering. Each frame retains exact squared distances, near/far switches, and live shadow settings. Panel generation reuses horizontal interpolation coefficients per scanline, without subsampling.
 
 ### NEXT STEP
 
-8P: compare old and new texture buffers in the same browser, and exercise the same cameras, LOD and shadow distances against exhaustive culling.
+Verify the published 8P tip. Compare four panel buffers at three sizes against 0ae522b, indexed vs exhaustive visibility and the same Boonta camera.
 
 ### LAST CHANGES
 
 #### FILES
 
+- 8P: `src/game/{groundCover,sectorView,world,podTextures}.ts`, `tools/ci/unit.ts`: exact culling and reusable noise scanlines with regression checks for visibility, LOD and shadows.
 - 8D: `src/game/{roadBed,roadChips,world,setPieces}.ts`, `tools/ci/unit.ts`: irregular exposed aggregate, rock ledges and instanced scree, overhead spill and regression gates for area, relief, clearance, range and triangle count.
 - 8C: `src/game/{trackBuilder,physics,setPieces}.ts`, `tools/ci/unit.ts`: moving course poses, relative velocity, rival interception, renderer and replacement of the obsolete fixed-station limit with continuous clearance, travel and contact tests.
 
@@ -77,6 +78,7 @@ Road relief, chips and reflected light checked. All material, suspension and dis
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-21T13:50Z | 8P | `THIS` | tsc, visibility, matched texture outputs, harness:build, Boonta view | PENDING | Check against 0ae522b after publication. |
 | 2026-12-21T13:45Z | 8D | `0ae522b3ab7af6e283594290943eaf65517f9bb1` | tsc, road bed (6), surface cache (2), zerog (12), terrain (5), harness:build, strip and Chromium | PASS | 25 focused tests. Identical Boonta camera and frame size; WebGPU Executioner gave 9 moving rocks. No renderer errors. |
 | 2026-12-21T13:33Z | 8C | `461f63c1f320a2aaabbbfa889886a70ed5ab0436` | npm run check, harness:build, zerog, 20 Hz sampler over 500 s, Oovo / Executioner simulations and Chromium | PASS | 381 units, 25 racers, 17 tracks, relay HTTP 200. Minimum observed clearance: 1.73 m deck, 2.71 m wall, 4.02 m between rocks. GL2: 11 rocks; WebGPU: 9. Over 2.5 s moved 15.0 to 30.1 m, repeated time and reset deterministic, zero console errors. |
 | 2026-12-21T13:09Z | 8C | `c6fa95d4151baa9cd5614a5159111da23fa18d99` | Recovered baseline: npm run check and harness:build | PASS | 379 units, 25 racers, 17 tracks, relay. Reference 340 m dry rock strip: 729 chips, 158 over 65 cm, 36120 triangles. |
@@ -91,7 +93,8 @@ Road relief, chips and reflected light checked. All material, suspension and dis
 
 ## COMMITS
 
-- **`THIS`:** 8D receipt: Verify exposed stone coverage, continuity, cost and visibility.
+- **`THIS`:** 8P: Index camera candidates and reuse exact panel noise weights.
+- **`7a1febc8d42a341d7c9b72293554241f6625b6f3`:** 8D receipt: Verify exposed stone coverage, continuity, cost and visibility.
 - **`0ae522b3ab7af6e283594290943eaf65517f9bb1`:** 8D: Expose fractured rock and cross-ridges within the existing visibility and clearance limits.
 - **`5e0b6e250aadeecbe91a33ac69f5c0a2e806c61e`:** 8C receipt: Verify asteroid travel and record the clean branch recovery.
 - **`461f63c1f320a2aaabbbfa889886a70ed5ab0436`:** 8C: Carry asteroids along the actual road frames and predict moving contacts.

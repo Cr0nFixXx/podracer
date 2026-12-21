@@ -8,6 +8,7 @@ import type { TrackData } from './trackBuilder';
 import type { TexSet } from './textures';
 import { fanCrown } from './decorGeo';
 import { mulberry32 } from './trackBuilder';
+import { sectorView, type SectorCell } from './sectorView';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
@@ -374,12 +375,11 @@ function coverMaterial(t: CoverType, H: number, isImpostor = false, tex?: { map:
   return mat;
 }
 
-interface CoverCell { mesh: THREE.InstancedMesh; x: number; z: number; min2: number; max2: number; shadow2: number }
 
 export function buildGroundCover(td: TrackData, theme: ThemeDef, gfx: GfxSettings, field: TerrainField, waterY: number, rng: () => number, group: THREE.Group, disp: Disp, rockSet?: TexSet) {
   const t0 = performance.now();
   let set = SETS[theme.id];
-  const cells: CoverCell[] = [];
+  const cells: SectorCell[] = [];
   if (!set) return { update: (cam: THREE.Vector3) => { void cam; }, count: 0, ms: 0 };
   // 260 m cells cut total InstancedMesh count & draw calls by ~3× while keeping tight frustum & distance culling
   const CELL = 260, PAD = CELL * 0.72; const S = td.main.samples, N = S.length; const km = (N * 2) / 1000; const det = Math.min(1.15, gfx.detail);
@@ -437,25 +437,18 @@ export function buildGroundCover(td: TrackData, theme: ThemeDef, gfx: GfxSetting
       if (t.geo === 'rosette') im.name = 'groveUnderstory';
       cell.m.forEach((m, i) => { im.setMatrixAt(i, m); im.setColorAt(i, cell.c[i]); });
       im.castShadow = false; im.receiveShadow = true; im.computeBoundingSphere(); group.add(im);
-      cells.push({ mesh: im, x: cell.x, z: cell.z, min2: 0, max2: hasLod ? switchD * switchD : (t.view + PAD) ** 2, shadow2: sh2 });
+      cells.push({ mesh: im, x: cell.x, z: cell.z, min2: 0, view2: hasLod ? switchD * switchD : (t.view + PAD) ** 2, shadow2: sh2 });
       if (hasLod) {
         // Strict non-overlapping cell handoff: near 3D mesh and far dome impostor are NEVER visible at the same time!
         const lim = new THREE.InstancedMesh(built.lod!, lodMat!, cell.m.length);
         cell.m.forEach((m, i) => { lim.setMatrixAt(i, m); lim.setColorAt(i, cell.c[i]); });
         lim.castShadow = false; lim.receiveShadow = true; lim.computeBoundingSphere(); group.add(lim);
         const maxD = t.farView! + PAD;
-        cells.push({ mesh: lim, x: cell.x, z: cell.z, min2: switchD * switchD, max2: maxD * maxD, shadow2: 0 });
+        cells.push({ mesh: lim, x: cell.x, z: cell.z, min2: switchD * switchD, view2: maxD * maxD, shadow2: 0 });
       }
     }
     total += placed;
   });
-  const update = (cam: THREE.Vector3) => {
-    for (let i = 0; i < cells.length; i++) {
-      const c = cells[i]; const dx = c.x - cam.x, dz = c.z - cam.z, d2 = dx * dx + dz * dz;
-      const vis = d2 >= c.min2 && d2 < c.max2;
-      c.mesh.visible = vis;
-      if (c.shadow2 > 0) c.mesh.castShadow = vis && d2 < c.shadow2;
-    }
-  };
+  const update = sectorView(cells);
   return { update, count: total, ms: Math.round(performance.now() - t0) };
 }

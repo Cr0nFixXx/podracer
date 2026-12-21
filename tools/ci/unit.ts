@@ -8,6 +8,7 @@ import { rebound } from '../../src/game/physics';
 import { galleryGuides, turnGuides } from '../../src/game/turnGuides';
 import { bedHeight, canScatter, forkSoil, gritTile } from '../../src/game/roadBed';
 import { roadChips } from '../../src/game/roadChips';
+import { sectorView } from '../../src/game/sectorView';
 import { DustFront } from '../../src/game/dustFront';
 import { computeTexture } from '../../src/game/texCore';
 import { packedPhotoKey, registerPbr } from '../../src/game/pbrTex';
@@ -1785,6 +1786,36 @@ test('groves: folded palm crowns and their distance twins stay rooted, bounded a
     for (const g of [tree,twin,copy]) g.dispose();
   }
 });
+test('visibility: indexed cover, distant twins and shadows agree exactly with a full scan, even for alternating cameras', () => {
+  const model = () => ({ visible: true, castShadow: false });
+  const cells = Array.from({length: 1225}, (_, i) => ({
+    x: (i%35-17)*260, z: (Math.floor(i/35)-17)*260, mesh: model(),
+    view2: (318 + (i%6)*156)**2, min2: i%4 === 0 ? 105**2 : 0,
+    pad: i%3 === 0 ? 125 : 0, shadow2: i%3 === 1 ? 215**2 : 0,
+    lod: i%5 === 0 ? model() : undefined, lod2: 172**2,
+  }));
+  const view = sectorView(cells);
+  const camera = new THREE.Vector3();
+  let visited = 0, visible = 0;
+  for (let i = 0; i < 200; i++) {
+    const lod = i%2 ? 0.64 : 2.25, reach = 60 + i%3 * 152;
+    if (i%5 !== 1) camera.set(Math.sin(i*0.19)*4680,70,Math.cos(i*0.051)*4100);
+    if (i%8 === 0) camera.set(-768, 0, 384);
+    if (i%19 === 0) camera.set(0,0,0);
+    if (i%23 === 0) camera.set(11000,0,11000);
+    visited += view(camera, lod, reach);
+    for (const c of cells) {
+      const d2 = (c.x-camera.x)**2 + (c.z-camera.z)**2;
+      const vis = d2 >= c.min2 && d2 < c.view2, near = d2 < c.lod2 * lod;
+      const cast = vis && d2 < (c.pad ? (reach + c.pad)**2 : c.shadow2);
+      if (vis) visible++;
+      ok(c.mesh.visible === (vis && (!c.lod || near)) && c.mesh.castShadow === cast, `cell ${c.x}/${c.z} frame ${i}`);
+      if (c.lod) ok(c.lod.visible === (vis && !near) && c.lod.castShadow === cast, 'wrong far twin');
+    }
+  }
+  ok(visible > 1500 && visited < cells.length * 40, `visited ${visited} sectors`);
+});
+
 test('road bed: bounded relief and debris stop at protected course features and road seams', () => {
   const natural = { ...trackOf('jungle').main.samples[0], hw: 24, s: 123, lvl: 0, surf: SURF.soil,
     gap: false, ramp: 0, openL: false, openR: false, roof: 0, lake: false, bridge: false, zeroG: false, underpass: false };
