@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a27797-6ac0-7995-9948-72b93020951f_gemini`
 
-**Last Successful Commit:** `1072a83e48a2fd67105e27dad17000cbe55a075b`
+**Last Successful Commit:** `d7e86342598e2a05c7b49c9739647204d1af18df`
 
 **Remote:** `origin`
 
@@ -33,7 +33,7 @@ Part of the Skill: arena-wa-state
    - [x] *1A: Welt-HDRIs, fotorealistische Shader, tieferes POM/Bump und verlustfreie Performance-Optimierungen*
    - [x] *1B: PostFX-Upgrade (AO, Grading, Early-Outs), deutlichere persistente Linsen-Regentropfen und sanfteres Hitzeflimmern*
 2. [ ] *Part 2: Pods-Upgrade & Schadensmodell*
-   - [ ] *2A: Sämtliche Pod-Texturen und fotorealistische Pod-PBR-Materialien (inkl. Hull-Parallax) überarbeiten*
+   - [x] *2A: Sämtliche Pod-Texturen und fotorealistische Pod-PBR-Materialien (inkl. Hull-Parallax) überarbeiten*
    - [ ] *2B: Gerundete Lenk-/Bremsklappen, dynamische Lenk-/Brems-/Boost-Animation, mehr Details und mehr bewegliche Teile*
    - [ ] *2C: Schadensmodell – größere abfallende Karosserieteile, Boost-Ausfall bei schwerem Schaden, dynamische Rauchfahnen*
 3. [ ] *Part 3: Strecken-Upgrade*
@@ -47,13 +47,13 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2A
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-Implemented step 2A: overhauled `src/game/podTextures.ts` (added `HullTex.detail` with true height, per-panel tone, roughness/flake & weld/fastener mask; centered dome & flush rivets; recessed honeycomb hex grates; panel-aligned hatches/louvres/conduits/weld beads/seam-origin oil drips; segmented Outer-Rim glyph stencils; multi-scale normals & multi-radius AO; dedicated tileable PBR sets for `brushed`, `cast`, `copper` with heat-temper patina, `braid`, `carbon`, `hazard`, `leather`, `fabric`, `skin`, and upgraded `interior` with stitched bolsters, crisp avionics & `rough` map; `setPodTextureAnisotropy`), upgraded `src/game/podMaterials.ts` (4-step `safeHullParallax`, true PBR enamel/metallic/matte finishes, `aoNode`, per-panel variation, exhaust heat-temper patina, Toksvig specular AA, `Treffermarken` heat-blued rim, upgraded single-pipeline `sharedOpponentHullMaterial`, all dedicated secondary maps + `interior.normal`/`rough` bound, `MeshPhysicalMaterial` `carbon`/`visor`/`canopyGlass`, textured `cableFlexMaterial`, heat-tempered Inconel `petalMaterial`), upgraded `spinnerMap` to 512 px with lathe-brushing/bolt ring in `rotor.ts`, hooked `setPodTextureAnisotropy` in `Game.ts`, and added `pod textures:` unit check.
+Step 2A is verified on `d7e86342598e2a05c7b49c9739647204d1af18df` (`tsc` clean; 10 focused unit checks passed: `pod textures:` 1, `rotors:` 2, `spinner` 3, `kit paint:` 2, `Treffermarken:` 2).
 
 ### NEXT STEP
 
-Run pending `2A` checks on the verified pushed SHA: `npx tsc --noEmit -p .` and focused `check:unit` (`pod textures:`, `rotors:`, `spinner`, `kit paint:`, `Treffermarken:`).
+Implement step 2B: curved engine-hugging steering/brake flaps (`refitLeaves` + concentric double-brake offset in `podKitParts.ts`), upgraded `FlapServos` & dynamic steer/brake/boost engine-bank choreography (with exact pinned `uMotorL`/`uMotorR` cables & `uOffL`/`uOffR` binder + cable tension/flutter + 2-axis thrust-vectoring nozzle petals & flames), extra mechanical details (3D-thickened nozzle petals + flameholder, flap-hinge brackets, rear-quarter hardware), and GPU-animated moving parts (`mechMaterial`: counter-rotating rear turbine wheel, reciprocating shoulder pistons, active thermal radiator gills, telescoping airbrake actuator struts, sliding boost shroud ring, active dorsal trim vanes) across all 25 pods.
 
 ### LAST CHANGES
 
@@ -78,6 +78,7 @@ Run pending `2A` checks on the verified pushed SHA: `npx tsc --noEmit -p .` and 
 
 #### COMPLETED STEPS
 
+- **2A** (`d7e86342598e2a05c7b49c9739647204d1af18df`): Overhauled all pod textures (`HullTex.detail`, centered rivets, recessed hex grates, panel-aligned hardware, weld beads, seam drips, 8 dedicated secondary PBR sets, upgraded `interior` with `normal`/`rough`, 512 px `spinnerMap`) and pod PBR materials (hull parallax, true PBR finishes, `aoNode`, per-panel variation, heat-temper patina, specular AA, physical `carbon`/`visor`/`canopyGlass`, tempered `petalMaterial`). `tsc` clean; 10 focused unit checks passed.
 - **1B** (`1072a83e48a2fd67105e27dad17000cbe55a075b`): Upgraded `visorTile`, added `stepLensWet` tunnel persistence & `HEAT_HAZE_AMP = 0.00125`, upgraded `post.ts` (6-pair multi-scale AO, single-eval `convertToTexture` before bloom, `WARM_FRAMES = 5`, lossless early-outs, optical raindrops, gentler heat haze, filmic grading), and wired `Game.ts`/`playerView.ts`. `tsc` clean; 14 focused unit checks passed.
 - **1A** (`16337198188e65f328aea1cf6fb16d631269cbe3`): Added bespoke linear `HalfFloatType` HDRIs for all 9 worlds + showroom, deeper POM with cached `prevH` & soft directional self-shadowing, cave triplanar parallax, cavity `aoNode`, Toksvig specular AA, matte/metallic PBR calibration, under-lit clouds, subtle Oovo IV smog, and lossless GPU/CPU perf wins. `tsc` clean; 16 focused unit checks passed.
 
@@ -85,7 +86,7 @@ Run pending `2A` checks on the verified pushed SHA: `npx tsc --noEmit -p .` and 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-21 10:46 | 2A | `THIS` | `npx tsc --noEmit -p .`, focused `check:unit` (`pod textures:`, `rotors:`, `spinner`, `kit paint:`, `Treffermarken:`) | PENDING | Run after remote SHA verification. |
+| 2026-12-21 10:48 | 2A | `d7e86342598e2a05c7b49c9739647204d1af18df` | `npx tsc --noEmit -p .`, focused `check:unit` (`pod textures:`, `rotors:`, `spinner`, `kit paint:`, `Treffermarken:`) | PASS | `tsc` clean; 10/10 passed (`pod textures:` 1, `rotors:` 2, `spinner` 3, `kit paint:` 2, `Treffermarken:` 2). |
 | 2026-12-21 10:43 | 1B | `1072a83e48a2fd67105e27dad17000cbe55a075b` | `npx tsc --noEmit -p .`, focused `check:unit` (`lens:`, `methane:`, `ice reflections:`, `afterburner:`) | PASS | `tsc` clean; 14/14 passed (`lens:` 7, `methane:` 4, `ice reflections:` 1, `afterburner:` 2). |
 | 2026-12-21 10:39 | 1A | `16337198188e65f328aea1cf6fb16d631269cbe3` | `npx tsc --noEmit -p .`, focused `check:unit` (`hdri:`, `terrain:`, `night materials:`, `lava:`, `resolution:`, `surface cache:`, `ice reflections:`) | PASS | `tsc` clean; 16/16 passed (`hdri:` 1, `terrain:` 5, `night materials:` 2, `lava:` 3, `resolution:` 2, `surface cache:` 2, `ice reflections:` 1). |
 | 2026-12-21 10:35 | base | `2b828797eacf8b85dfcfee5035856ae5334efa4f` | `git status -sb`, `git diff --stat`, `git ls-remote` | PASS | Clean workspace matching `origin/01a27797-6ac0-7995-9948-72b93020951f_gemini` (`2b82879`); `origin/arena` at `6ce5508b470debe992e94c7e947ed4678d27004b`. |
@@ -97,7 +98,8 @@ Run pending `2A` checks on the verified pushed SHA: `npx tsc --noEmit -p .` and 
 
 ## COMMITS
 
-- **`THIS`:** 2A: overhaul all pod textures and photorealistic pod PBR materials with hull parallax.
+- **`THIS`:** 2A receipt: verify overhauled pod textures and PBR materials (`d7e8634`).
+- **`d7e86342598e2a05c7b49c9739647204d1af18df`:** 2A: overhaul all pod textures and photorealistic pod PBR materials with hull parallax.
 - **`320e5fcd884b4f1144ce53f7fbee55f930b83ed7`:** 1B receipt: verify PostFX, persistent lens raindrops and gentler heat haze (`1072a83`).
 - **`1072a83e48a2fd67105e27dad17000cbe55a075b`:** 1B: upgrade PostFX AO/grading/early-outs, crisp tunnel-persistent lens raindrops and gentler heat haze.
 - **`31fff21b6375828afec60ef3a0ae0e4fda18351a`:** 1A receipt: verify per-world HDRIs, shaders, POM and perf optimizations (`1633719`).
