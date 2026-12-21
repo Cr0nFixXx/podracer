@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a27797-6ac0-7995-9948-72b93020951f_gemini`
 
-**Last Successful Commit:** `ef0e3d056151ae6ef82e3a1811aa5f951f66e196`
+**Last Successful Commit:** `0b052cd45b1c6e6745d70e4809cd6210f1473c26`
 
 **Remote:** `origin`
 
@@ -32,10 +32,10 @@ Part of the Skill: arena-wa-state
 1. [x] *Part 1: Grafik-Upgrade, HDRIs, Performance, Regentropfen & Hitzeflimmern*
    - [x] *1A: Welt-HDRIs, fotorealistische Shader, tieferes POM/Bump und verlustfreie Performance-Optimierungen*
    - [x] *1B: PostFX-Upgrade (AO, Grading, Early-Outs), deutlichere persistente Linsen-Regentropfen und sanfteres Hitzeflimmern*
-2. [ ] *Part 2: Pods-Upgrade & Schadensmodell*
+2. [x] *Part 2: Pods-Upgrade & Schadensmodell*
    - [x] *2A: Sämtliche Pod-Texturen und fotorealistische Pod-PBR-Materialien (inkl. Hull-Parallax) überarbeiten*
    - [x] *2B: Gerundete Lenk-/Bremsklappen, dynamische Lenk-/Brems-/Boost-Animation, mehr Details und mehr bewegliche Teile*
-   - [ ] *2C: Schadensmodell – größere abfallende Karosserieteile, Boost-Ausfall bei schwerem Schaden, dynamische Rauchfahnen*
+   - [x] *2C: Schadensmodell – größere abfallende Karosserieteile, Boost-Ausfall bei schwerem Schaden, dynamische Rauchfahnen*
 3. [ ] *Part 3: Strecken-Upgrade*
    - [ ] *3A: Durch den Zero-G-Tunnel treibende Asteroiden und mehr Fahrbahn-Unebenheiten (grobes Gestein, Geröll, Schutt)*
 4. [ ] *Part 4: Sichtprüfung, Release-Checks & Dokumentation*
@@ -47,13 +47,13 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2C
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-Implemented larger detachable curved body/cowling panels (`cowl50±`, `cowl20±`, enlarged `vent±` fairing, plus classic-engine `0.30..0.70·L` side armor plates) over permanent exposed dark bulkhead liners, steel ribs and copper conduits across all 25 pods, with upgraded `Wreckage` (`MAX_WRECKAGE = 128`, `0.62·vel`, shadows on large panels); severe-damage boost failure (`BOOST_FAIL_HP = 28`, `BOOST_FAIL_BOTH_HP = 38`, `BOOST_RECOVER_HP = 45`, crash respawn clears, manual reset keeps, HUD `BOOST DEFEKT` + `REPARIEREN ≥ 45 %`, dash-lamp blink, `boostFail`/`boostDenied` SFX & sparks); and progressive dynamic engine smoke plumes starting at `78 %` HP (`engineSmokeLevel` + `Particles.engineSmoke` with sub-frame backfill, slipstream drift, `whirlStyle` fast fade-in, long trailing ribbon & critical embers).
+Part 2 is complete and verified on `0b052cd45b1c6e6745d70e4809cd6210f1473c26` (production code identical to `5d68408`). `tsc` clean, 25/25 pods passed audit (`podHulls.json` & `pods-shapes.json` unchanged, 0 extra draws, 0 extra lite-rival tris), and all 60 focused unit checks passed across 12 suites (`Schadensmodell:` 6, `heat:` 2 re-run on `0b052cd`; other 10 suites 52/52 on identical `src/` at `5d68408`).
 
 ### NEXT STEP
 
-Run post-push `2C` checks on the verified SHA: `npx tsc --noEmit -p .`, `npm run check:pods --silent`, and focused `check:unit` (`Schadensmodell:`, `Bruchteile:`, `structure:`, `heat:`, `Treffermarke:`, `alarm:`, `reset:`, `ram:`, `moon`, `tunnel ceiling`, `overheads`).
+Implement step 3A: (1) make zero-G tunnel asteroids genuinely drift along the full spline of each anti-gravity tube (synced with collision & AI prediction, smooth portal fade-in/out or continuous wrap, animated during intro/countdown too, plus ambient smaller drifting/tumbling asteroidlets & rock-normal shading), and (2) deepen road unevenness (`roadBed.ts`) and upgrade `roadChips.ts` to denser, PBR-textured, 4-silhouette coarse rock, scree, rubble clusters & broken slabs (including rougher natural roads, canyon verges, and subtle cave-floor rubble).
 
 ### LAST CHANGES
 
@@ -86,6 +86,7 @@ Run post-push `2C` checks on the verified SHA: `npx tsc --noEmit -p .`, `npm run
 
 #### COMPLETED STEPS
 
+- **2C** (`0b052cd45b1c6e6745d70e4809cd6210f1473c26`): Added large detachable curved cowling panels (`cowl50±`, `cowl20±`, enlarged `vent±`, classic-engine side armor plates) over exposed dark bulkhead liners, steel ribs & copper conduits across all 25 pods (`Wreckage` `MAX_WRECKAGE = 128`, `0.62·vel`, metallic finish, large-panel shadows); severe-damage boost failure (`28 %` single / `38 %` both / `45 %` repair recovery, crash respawn clears, manual reset keeps, HUD `BOOST DEFEKT`, dash-lamp blink, `boostFail`/`boostDenied` SFX & sparks); and progressive dynamic engine smoke plumes from `78 %` HP (`engineSmokeLevel` + `Particles.engineSmoke`). `tsc` clean; 25/25 pods passed audit (0 extra draws, 0 extra lite-rival tris, `podHulls.json`/`pods-shapes.json` unchanged); 60/60 focused unit checks passed (`Schadensmodell:` 6 & `heat:` 2 on `0b052cd`, other 10 suites 52/52 on identical `src/` at `5d68408`).
 - **2B** (`ef0e3d056151ae6ef82e3a1811aa5f951f66e196`): Added curved engine-hugging steering/airbrake flaps (`buildCurvedFlap`, concentric 12 mm double-brake leaves, lean `seg < 20` rival tier), 3D-thickened interleaved `irisPetals` + `flameHolder`, hinge clevis brackets & rear-quarter hardware, 6 GPU-animated moving-part kinds (`buildEngineMech` + shared `mechMaterial`), `FlapServos.dynamicAngle`, and 6-DOF `BankChoreo` with pinned `uMotorL`/`uMotorR` cables/binders, cable tension/flutter, and 2-axis thrust-vectoring petals/flames. `tsc` clean; 25/25 pods passed audit (`pods-shapes.json` unchanged); 56/56 focused unit checks passed.
 - **2A** (`d7e86342598e2a05c7b49c9739647204d1af18df`): Overhauled all pod textures (`HullTex.detail`, centered rivets, recessed hex grates, panel-aligned hardware, weld beads, seam drips, 8 dedicated secondary PBR sets, upgraded `interior` with `normal`/`rough`, 512 px `spinnerMap`) and pod PBR materials (hull parallax, true PBR finishes, `aoNode`, per-panel variation, heat-temper patina, specular AA, physical `carbon`/`visor`/`canopyGlass`, tempered `petalMaterial`). `tsc` clean; 10 focused unit checks passed.
 - **1B** (`1072a83e48a2fd67105e27dad17000cbe55a075b`): Upgraded `visorTile`, added `stepLensWet` tunnel persistence & `HEAT_HAZE_AMP = 0.00125`, upgraded `post.ts` (6-pair multi-scale AO, single-eval `convertToTexture` before bloom, `WARM_FRAMES = 5`, lossless early-outs, optical raindrops, gentler heat haze, filmic grading), and wired `Game.ts`/`playerView.ts`. `tsc` clean; 14 focused unit checks passed.
@@ -95,7 +96,7 @@ Run post-push `2C` checks on the verified SHA: `npx tsc --noEmit -p .`, `npm run
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-21 13:29 | 2C | `THIS` | `npx tsc --noEmit -p .`, `ONLY=Schadensmodell:` & `ONLY=heat:` | PENDING | Queued after verified push of `2C` test-only fix (`src/` unchanged from `5d68408`). |
+| 2026-12-21 13:30 | 2C | `0b052cd45b1c6e6745d70e4809cd6210f1473c26` | `npx tsc --noEmit -p .`, `ONLY=Schadensmodell:` & `ONLY=heat:` (plus 25-pod audit & 10 suites on identical `src/` at `5d68408`) | PASS | `tsc` ok; `Schadensmodell:` 6/6, `heat:` 2/2 passed (total 60/60 across 12 suites; 25/25 pods ok). |
 | 2026-12-21 13:27 | 2C | `5d6840800a992892fa2345cf48a6408dd99c1a86` | `npx tsc --noEmit -p .`, `npm run check:pods --silent`, focused `check:unit` (12 suites) | FAIL | `tsc` ok; 25/25 pods passed (`podHulls.json` & `pods-shapes.json` unchanged); 58/60 unit checks passed (`Bruchteile:` 12, `structure:` 7, `Treffermarke:` 3, `alarm:` 4, `reset:` 4, `ram:` 3, `moon` 13, `new racers:` 5, `tunnel ceiling` 3, `overheads` 1, `Schadensmodell:` 5/6, `heat:` 1/2). Two test-only failures: `trackOf` called before `TRACK_MEMO` init; `heat:` `.find()` picked new `cowl50-` (`0.30..0.70`) instead of Aurora's layout wing plate (`.at(-1)`). |
 | 2026-12-21 13:18 | 2B | `ef0e3d056151ae6ef82e3a1811aa5f951f66e196` | `npx tsc --noEmit -p .`, `npm run check:pods --silent`, focused `check:unit` (13 suites) | PASS | `tsc` ok; 25/25 pods passed (`hull 0.00/0.03`, `pods-shapes.json` unchanged, `gasvaro` kit rival 39 304 ≤ 39 328); 56/56 unit checks passed (`servos:` 4, `Treffermarken:` 2, `Treffermarke:` 3, `control cables:` 1, `cockpit` 14, `heat:` 2, `kit:` 6, `kit paint:` 2, `exhaust:` 2, `new racers:` 5, `Bruchteile:` 11, `tunnel ceiling` 3, `overheads` 1). |
 | 2026-12-21 10:48 | 2A | `d7e86342598e2a05c7b49c9739647204d1af18df` | `npx tsc --noEmit -p .`, focused `check:unit` (`pod textures:`, `rotors:`, `spinner`, `kit paint:`, `Treffermarken:`) | PASS | `tsc` clean; 10/10 passed (`pod textures:` 1, `rotors:` 2, `spinner` 3, `kit paint:` 2, `Treffermarken:` 2). |
@@ -110,7 +111,8 @@ Run post-push `2C` checks on the verified SHA: `npx tsc --noEmit -p .`, `npm run
 
 ## COMMITS
 
-- **`THIS`:** 2C fix: use `buildTrack(TRACKS[0])` before `TRACK_MEMO` and select Aurora's layout wing-plate range in `heat:` test.
+- **`THIS`:** 2C receipt: verify large detachable panels, boost failure and progressive engine smoke (`0b052cd`).
+- **`0b052cd45b1c6e6745d70e4809cd6210f1473c26`:** 2C fix: use `buildTrack(TRACKS[0])` before `TRACK_MEMO` and select Aurora's layout wing-plate range in `heat:` test.
 - **`5d6840800a992892fa2345cf48a6408dd99c1a86`:** 2C: add larger detachable curved cowling panels, severe-damage boost failure and progressive engine smoke plumes.
 - **`56a3da6af4361502977ac9fd7f18006951a9d5e9`:** 2B receipt: verify curved flaps, dynamic choreography, 3D petals and moving parts (`ef0e3d0`).
 - **`ef0e3d056151ae6ef82e3a1811aa5f951f66e196`:** 2B: add curved engine-hugging flaps, 6-DOF bank choreography, 3D nozzle petals, extra hardware and 6 GPU-animated moving parts.
