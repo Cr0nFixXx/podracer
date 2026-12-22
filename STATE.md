@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a27797-6ac0-7995-9948-72b93020951f_Codex_05`
 
-**Last Successful Commit:** `45b95dce948a09001e2ca1dbdf3b2f0058a5076c`
+**Last Successful Commit:** `0a342796d777858bc6050f05a49cb21e1de1c6f7`
 
 **Remote:** `origin`
 
@@ -30,7 +30,7 @@ Part of the Skill: arena-wa-state
 ## TODO PROGRESS LIST
 
 9. [ ] *Lighting, visibility and camera*
-   - [ ] *9A: Fit the headlights and their beam origins to the actual moving inlets.*
+   - [x] *9A: Fit the headlights and their beam origins to the actual moving inlets.*
    - [ ] *9B: Stabilize daylight and fog across portals and overhead structures.*
    - [ ] *9C: Cull occluded geometry and reduce Ultra field costs.*
    - [ ] *9D: Add rear view, test both rendering paths and complete release documents.*
@@ -41,13 +41,13 @@ Part of the Skill: arena-wa-state
 
 **Step:** 9A
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-Resumed the published 05 planning checkpoint. The new intake hardpoints follow the articulated engine matrices and the rigid distant hull. Front optics, markers and fog beams no longer float in front of the fans. Updated all showroom frames.
+All 25 mounting plans passed the frame, failure and count checks. The hardware is instanced outside the original hull draws.
 
 ### NEXT STEP
 
-Verify the 9A SHA, run tsc, focused light and motion units, pod audit, statsAll and WebGL2/WebGPU rendering.
+9B: Check sun reveal across an overhead edge, then stabilize the lens, shafts and indoor haze.
 
 ### LAST CHANGES
 
@@ -58,13 +58,14 @@ Verify the 9A SHA, run tsc, focused light and motion units, pod audit, statsAll 
 
 #### COMPLETED STEPS
 
-- Previous release and new baseline verified. No new feature accepted yet.
+- 9A `0a342796d777858bc6050f05a49cb21e1de1c6f7`: All 25 mounting plans passed the frame, failure and count checks. The hardware is instanced outside the original hull draws.
+- Previous release and new baseline verified.
 
 ### CHECKS
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-22T02:09Z | 9A | `THIS` | tsc, lights, bank articulation, model audit and browser renders | PENDING | Verify after publication. |
+| 2026-12-22T02:12Z | 9A | `0a342796d777858bc6050f05a49cb21e1de1c6f7` | tsc, eight focused tests, check:pods, statsAll, harness:build and Chromium | PASS | 25 matching model rows; Vortex and stacked Quadra rival on WebGL2, GPT-01 and slotted Manta on WebGPU. No browser errors. |
 | 2026-12-22T02:00Z | 9A | `f1e1ca8594662c75a85a11c03f0470dc721f481f` | Restored 05 baseline, npm run harness:build and npm run check | PASS | 387 units, 25 racers, 17 simulations, net HTTP 200. |
 | 2026-12-22T01:40Z | 9A | `45b95dce948a09001e2ca1dbdf3b2f0058a5076c` | npm run check and harness:build before changes | PASS | 387 unit checks, 25 racers, 17 tracks, relay HTTP 200; clean snapshot and merged history matched. |
 
@@ -75,6 +76,7 @@ Verify the 9A SHA, run tsc, focused light and motion units, pod audit, statsAll 
 
 ## COMMITS
 
-- **`THIS`:** 9A: Fit phased projector banks to the actual intake lips.
+- **`THIS`:** 9A receipt: Verify the complete roster and moving lamps on both renderers.
+- **`0a342796d777858bc6050f05a49cb21e1de1c6f7`:** 9A: Fit phased projector banks to the actual intake lips.
 - **`f1e1ca8594662c75a85a11c03f0470dc721f481f`:** 9A: Pin verified integration and record release scope.
 - **`45b95dce948a09001e2ca1dbdf3b2f0058a5076c`:** Published Codex integration after #22.
