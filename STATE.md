@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 20
+**Session Number:** 21
 
 **Goal:** Replace floating headlights, stabilize daytime tunnel and arch crossings, reduce Ultra workload with a large field, and add rear vision.
 
@@ -43,11 +43,11 @@ Part of the Skill: arena-wa-state
 
 **Status:** `IN_PROGRESS`
 
-The checkout again matched 33e11a4 without Git metadata. Restored the correct session from its verified 9B receipt at 9551f61, not the older integration branch. Baseline, lamp views and solar transitions passed on the recovered revision.
+Restored the Codex 05 tip at f523793 after verifying the snapshot matched 33e11a4, with no unrecorded edits. Rechecked the integrated lights, solar transitions and baseline. Six deterministic ten-rival views recorded on Boonta. The baseline case is intentionally within the software device budget, not an FPS measurement of Ultra on a physical GPU.
 
 ### NEXT STEP
 
-9C: Compare the ten-rival field at the same geometry, reduce redundant submissions and reject only occluded geometry in the current camera pass.
+9C: Test conservative terrain occlusion per camera, restrict static submissions and batch compatible engine finishes while preserving visible geometry, damage, lighting and all LOD radii.
 
 ### LAST CHANGES
 
@@ -68,6 +68,7 @@ The checkout again matched 33e11a4 without Git metadata. Restored the correct se
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-22T20:21Z | 9B | `f523793cca0c2a531d2721f2a584c95d72a8b942` | Recovery: check, harness:build, Chromium portal, lamps and ten-rival baseline | PASS | 390 units, 25 exact browser rows, 17 tracks, relay 200, both backends peak 2.83/255 and rise 18.81/255. Six Boonta frames: 359 main and 180 shadow rival draws per view. |
 | 2026-12-22T06:59Z | 9B | `9551f61370c81db3818e81d9382d484a1c776393` | Recovery: npm run check, harness:build, portal and lamp probes in Chromium | PASS | 390 unit checks; 25 browser model rows; 17 simulations; HTTP 200. Four renders, two 44-frame light probes, peak 2.83/255 on both APIs. |
 | 2026-12-22T02:57Z | 9B | `7c8849e92a700e5b4f9ddb224174a944e2ca7cbd` | npm run harness:build, npm run check, Chromium portal.html, pods.html and game.html on WebGL2/WebGPU | PASS | 390 units, 25 matching model rows, 17 tracks, relay HTTP 200. Both 44-frame probes peak 2.83/255, four lamp views, Boonta day shafts enabled at samples 863-951, zero console errors. |
 | 2026-12-22T02:33Z | 9A | `e9d8788dcf807aefeab1db0b45af4e5acaa4d14c` | Resumed baseline, npm run check, harness:build, statsAll, 4 lamp views | PASS | 388 unit checks, 25 model rows, 17 tracks, relay HTTP 200, no WebGL2 or WebGPU console errors. |
@@ -82,7 +83,8 @@ The checkout again matched 33e11a4 without Git metadata. Restored the correct se
 
 ## COMMITS
 
-- **`THIS`:** 9C: Restore the integrated race project and record the repeated baseline.
+- **`THIS`:** 9C: Record reproducible ten-rival and portal baselines on the resumed tip.
+- **`f523793cca0c2a531d2721f2a584c95d72a8b942`:** 9C: Restore the integrated race project and record the repeated baseline.
 - **`9551f61370c81db3818e81d9382d484a1c776393`:** 9B receipt: Verify portal lighting on both renderers.
 - **`7c8849e92a700e5b4f9ddb224174a944e2ca7cbd`:** 9B: Smooth daylight, shaft exposure and portal haze per camera.
 - **`e9d8788dcf807aefeab1db0b45af4e5acaa4d14c`:** 9A receipt: Verify the complete roster and moving lamps on both renderers.
