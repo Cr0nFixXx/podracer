@@ -30,6 +30,7 @@ const AEROSOL: Record<string, [number, number, number]> = {
 export function applyAtmosphere(scene: THREE.Scene, theme: ThemeDef, density: number, baseY: number, sunDir: THREE.Vector3, volFog = 0.25, quality = 2) {
   const fogCol = uniform(new THREE.Color(theme.fogColor)), sunCol = uniform(new THREE.Color(theme.sunColor)), vf = uniform(volFog);
   const dens = uniform(density), sd = uniform(sunDir.clone().normalize());
+  const shelter = uniform(0);
   const hStr = HEIGHT_FOG[theme.id] ?? 0.4;
   const dist = positionView.length();
   const toFrag = positionWorld.sub(cameraPosition), rd = normalize(toFrag);
@@ -73,6 +74,15 @@ export function applyAtmosphere(scene: THREE.Scene, theme: ThemeDef, density: nu
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let sunAmt: any = pow(mu, 8.0).mul(0.3);
   if (fh) sunAmt = sunAmt.add(pow(mu, 40.0).mul(fh).mul(vf.mul(0.25).add(0.2)));
-  (scene as unknown as { fogNode: unknown }).fogNode = fog(mix(haze, sunCol.mul(1.1), clamp(sunAmt, 0.0, 0.62)), factor);
-  return { color: fogCol, sunColor: sunCol, density: dens, volFog: vf, sunDir: sd, hOn, bankOn } as { hOn: { value: number }; bankOn: { value: number }; color: { value: THREE.Color }; sunColor: { value: THREE.Color }; density: { value: number }; volFog: { value: number }; sunDir: { value: THREE.Vector3 } };
+  // The outdoor height fog can be far below a mountain tunnel. Suspend a
+  // short, softly lit dust layer in the vault; never fog the cockpit or sky.
+  const indoor = shelter.mul(hOn);
+  const dust = smoothstep(4, 135, dist).mul(indoor).mul(vf.mul(0.13).add(0.19));
+  const shaft = clamp(sunAmt, 0.0, 0.62).mul(oneMinus(indoor.mul(0.88)));
+  const outdoor = mix(haze, sunCol.mul(1.1), shaft);
+  const reflected = mix(fogCol.mul(0.22), vec3(0.118,0.141,0.17), 0.55);
+  const weight = factor.add(dust.mul(oneMinus(factor)));
+  const tint = mix(outdoor, reflected, dust.div(max(weight, 0.0001)));
+  (scene as unknown as { fogNode: unknown }).fogNode = fog(tint, weight);
+  return { color: fogCol, sunColor: sunCol, density: dens, volFog: vf, sunDir: sd, hOn, bankOn, shelter } as { shelter: { value: number }; hOn: { value: number }; bankOn: { value: number }; color: { value: THREE.Color }; sunColor: { value: THREE.Color }; density: { value: number }; volFog: { value: number }; sunDir: { value: THREE.Vector3 } };
 }

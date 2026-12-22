@@ -11,7 +11,8 @@ import { DRIFT, surfaceWeather, WIND_DIR } from './terrainMaterial';
 import { bankPressure, SeaState } from './seaState';
 import { DebrisPool } from './debris';
 import { Wreckage } from './wreckage';
-import { DS, TUNNEL_SHOULDER, roadClimb, roadSurfaceAt, tunnelCeiling } from './trackBuilder';
+import { roadClimb, roadSurfaceAt } from './trackBuilder';
+import { adaptLight, cameraShelter, clampChase } from './portalLight';
 import { SURF, WORLD_GRIP, lensSpray, splashes, surfaceOf, surfacePalette, trackHasSurface, trackSplashes, type SurfaceDef } from './surfaces';
 import { SnowField } from './snowField';
 import { keysLabel, normalizeKeys, padLabel, padValue, type Action, type KeyMap } from './keymap';
@@ -1405,16 +1406,7 @@ export class Game {
       const gy = p.zeroG ? -1e9 : this.world.heightAt(cam.position.x, cam.position.z);
       const S = this.td.paths[p.path].samples[p.idx];
       cam.position.y = Math.max(cam.position.y, Math.max(gy, S.gap ? -1e9 : S.y) + 2.2);
-      if (S.roof > 0 && !p.upper) { // Session 20: the chase camera stays inside the tunnel vault (it used to poke through the ceiling near the walls)
-        const P = this.td.paths[p.path], n = P.samples.length, back = Math.round(dist / DS);
-        const cs = P.samples[P.closed ? ((p.idx - back) % n + n) % n : Math.max(0, p.idx - back)];
-        if (cs.roof > 0) {
-          let lat = (cam.position.x - cs.x) * cs.rx + (cam.position.z - cs.z) * cs.rz;
-          const lim = (cs.hw + TUNNEL_SHOULDER + (cs.caveW ?? 0)) * 0.9;
-          if (Math.abs(lat) > lim) { const k = Math.sign(lat) * lim - lat; cam.position.x += cs.rx * k; cam.position.z += cs.rz * k; lat += k; }
-          cam.position.y = Math.min(cam.position.y, cs.y + cs.ramp - lat * cs.bank + tunnelCeiling(cs, lat) - 1.4);
-        }
-      }
+      clampChase(this.td.paths[p.path], p.idx, cam.position, !!p.upper);
       cam.up.set(0, 1, 0);
       cam.lookAt(p.pos.x + fx * 16, p.pos.y + (mode === 0 ? 1.6 : 2.3), p.pos.z + fz * 16);
       cam.rotateZ(-p.roll * 0.2 + (p.zeroG ? Math.sin(this.clock * 0.6) * 0.25 : 0));
@@ -1489,6 +1481,11 @@ export class Game {
     }
     this.particles.setScale(view.rect.h * r.getPixelRatio()); // (size cap of the particles: a share of the view's height)
     const post = this.post; const p = this.player;
+    const fly = this.state === 'intro' && this.flight;
+    const cover = fly ? cameraShelter(this.td.main, fly.sampleAt(this.flightDist), view.camera.position)
+      : cameraShelter(this.td.paths[p.path], p.idx, view.camera.position, p.upper);
+    view.shelter = adaptLight(view.shelter, cover, dt);
+    this.fog.shelter.value = view.shelter;
     const sp = Math.hypot(p.vel.x, p.vel.z);
     const u = post.cine.uniforms;
     u.time.value = this.clock; u.speed.value = Math.min(1.5, sp / 150) * (this.camMode === 4 ? 0.2 : 1);
@@ -1496,8 +1493,9 @@ export class Game {
     u.damage.value = Math.max(0, 1 - Math.min(p.hpL, p.hpR) / 40) * 0.8;
     u.flash.value = this.flash; u.flow.value += dt * (0.35 + 1.9 * Math.min(1, sp / 150));
     if (post.godRays) {
-      const sp3 = this.tmpV.copy(this.camera.position).addScaledVector(this.sunDir, 5000).project(this.camera);
+      // getWorldDirection updates the camera matrices; project into this frame, not the last one.
       const camDir = this.camera.getWorldDirection(this.tmpV2);
+      const sp3 = this.tmpV.copy(this.camera.position).addScaledVector(this.sunDir, 5000).project(this.camera);
       const facing = camDir.dot(this.sunDir);
       // screenUV has its origin TOP-left on both backends → flip y (the old `+ sp3.y * 0.5` mirrored the sun, so shafts never showed)
       post.godRays.uniforms.sunPos.value.set(sp3.x * 0.5 + 0.5, 0.5 - sp3.y * 0.5);
@@ -1554,7 +1552,7 @@ export class Game {
       hz.strength.value += ((anyHaze ? 1 : 0) - hz.strength.value) * Math.min(1, dt * 6);
     }
     post.mirror?.draw(this.camera, p, this.pods, this.td);
-    post.render();
+    post.render(dt);
   }
 
   hud(): HudState {

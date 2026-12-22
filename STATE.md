@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 17
+**Session Number:** 18
 
 **Goal:** Replace floating headlights, stabilize daytime tunnel and arch crossings, reduce Ultra workload with a large field, and add rear vision.
 
@@ -39,20 +39,22 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 9A
+**Step:** 9B
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
 
-All 25 mounting plans passed the frame, failure and count checks. The hardware is instanced outside the original hull draws.
+Restored the published 9A receipt on the existing branch. Equal-luminance sun occultation reproduced a 19.02/255 frame jump. Added per-camera portal sampling and filtered the two picture-wide lighting inputs, not the game image.
 
 ### NEXT STEP
 
-9B: Check sun reveal across an overhead edge, then stabilize the lens, shafts and indoor haze.
+Verify 9B, then run the portal regression and a live daytime tunnel with volumetrics on both backends.
 
 ### LAST CHANGES
 
 #### FILES
 
+- `src/game/{portalLight,Game,playerView,atmosphere,post,sunShafts}.ts`: camera-local shelter, vault clamp, suspended dust and a one-texel GPU light history per view.
+- `tools/ci/unit.ts`, `tools/harness/{portal.ts,build.mjs}`: camera/roof tests and a repeatable solar edge comparison.
 - `src/game/{Game,lights,podModel,showroom}.ts`, `src/assets/lineup/`, `tools/{ci/unit,harness/pods}.ts`: one instanced projector batch for each scene, two bank anchors per model, coordinated road light, failure cutout, live previews and tests.
 - `STATE.md`, `docs/verlauf/2026-12-22-codex-04-state.md`: preserve the previous receipt and record the task.
 
@@ -65,6 +67,8 @@ All 25 mounting plans passed the frame, failure and count checks. The hardware i
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-22T02:38Z | 9B | `THIS` | Typecheck, camera/portal, lens, shadow and volumetric checks; portal and game harness GL2/GPU | PENDING | Recheck after publishing. |
+| 2026-12-22T02:33Z | 9A | `e9d8788dcf807aefeab1db0b45af4e5acaa4d14c` | Resumed baseline, npm run check, harness:build, statsAll, 4 lamp views | PASS | 388 unit checks, 25 model rows, 17 tracks, relay HTTP 200, no WebGL2 or WebGPU console errors. |
 | 2026-12-22T02:12Z | 9A | `0a342796d777858bc6050f05a49cb21e1de1c6f7` | tsc, eight focused tests, check:pods, statsAll, harness:build and Chromium | PASS | 25 matching model rows; Vortex and stacked Quadra rival on WebGL2, GPT-01 and slotted Manta on WebGPU. No browser errors. |
 | 2026-12-22T02:00Z | 9A | `f1e1ca8594662c75a85a11c03f0470dc721f481f` | Restored 05 baseline, npm run harness:build and npm run check | PASS | 387 units, 25 racers, 17 simulations, net HTTP 200. |
 | 2026-12-22T01:40Z | 9A | `45b95dce948a09001e2ca1dbdf3b2f0058a5076c` | npm run check and harness:build before changes | PASS | 387 unit checks, 25 racers, 17 tracks, relay HTTP 200; clean snapshot and merged history matched. |
@@ -76,7 +80,8 @@ All 25 mounting plans passed the frame, failure and count checks. The hardware i
 
 ## COMMITS
 
-- **`THIS`:** 9A receipt: Verify the complete roster and moving lamps on both renderers.
+- **`THIS`:** 9B: Smooth daylight, shaft exposure and portal haze per camera.
+- **`e9d8788dcf807aefeab1db0b45af4e5acaa4d14c`:** 9A receipt: Verify the complete roster and moving lamps on both renderers.
 - **`0a342796d777858bc6050f05a49cb21e1de1c6f7`:** 9A: Fit phased projector banks to the actual intake lips.
 - **`f1e1ca8594662c75a85a11c03f0470dc721f481f`:** 9A: Pin verified integration and record release scope.
 - **`45b95dce948a09001e2ca1dbdf3b2f0058a5076c`:** Published Codex integration after #22.

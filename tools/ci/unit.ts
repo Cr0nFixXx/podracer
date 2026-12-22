@@ -15,6 +15,7 @@ import { packedPhotoKey, registerPbr } from '../../src/game/pbrTex';
 import { photoDetailSuffix } from '../../src/game/photoTex';
 import { starAtlas } from '../../src/game/sky';
 import { Headlights, lampSockets, runningLights } from '../../src/game/lights';
+import { cameraShelter, clampChase, adaptLight } from '../../src/game/portalLight';
 import { asteroidGeometry, emergentTree, fanPalmGeometry, hasFanPalms, jungleTreeGeometry, mesaGeometry, outcropGeometry } from '../../src/game/decorGeo';
 import { softSkin } from '../../src/game/softSkin';
 import { pilotMotion } from '../../src/game/pilotMotion';
@@ -3455,6 +3456,44 @@ test('radiance: a calibrated panoramic light source for each world with a linear
     const code = Math.round(Math.log2(1 + 16*value)*25.5);
     ok(Math.abs(radianceValue(code)-value) < 0.002 + value * 0.02, `bad exposure at ${value}`);
   }
+});
+test('portal light: sample the actual camera, outside the cockpit and below the deck only', () => {
+  const path = trackOf('boonta').main, samples = path.samples;
+  const exit = samples.findIndex((s,i) => i > 60 && s.roof > 0 && !samples[i+1]?.roof);
+  ok(exit > 0);
+  const at = (i: number, rise = 6) => new THREE.Vector3(samples[i].x, samples[i].y + rise, samples[i].z);
+  const inside = at(exit - 4);
+  ok(cameraShelter(path, exit + 4, inside) > 0.53, 'pod exited before the chase camera');
+  eq(cameraShelter(path, exit, at(exit - 6, 90)), 0);
+  eq(cameraShelter(path, exit, at(exit - 4), true), 0);
+  const roof = samples[exit - 5], clamped = at(exit - 5, roof.roof + 2);
+  clampChase(path, exit + 2, clamped, false);
+  ok(clamped.y <= roof.y + roof.ramp + roof.roof - 1.39, 'chase view escaped through vault');
+  const above = at(exit - 5, roof.roof + 9), y = above.y;
+  clampChase(path, exit + 2, above, false);
+  eq(above.y, y, 'leaving the upper deck is not a tunnel exit');
+  let last = 1;
+  for (let i = exit-18; i<=exit+18; i++) {
+    const amount = cameraShelter(path, i+7, at(i));
+    ok(amount >= 0 && amount <= 1 && Math.abs(last-amount) < 0.11, `hard fog seam at ${i}: ${amount}`);
+    last = amount;
+  }
+  eq(last, 0);
+});
+test('portal light: single-frame openings and alternating beams cannot pump exposure', () => {
+  let exposure = 0;
+  for (let i=0; i<120; i++) {
+    const next = adaptLight(exposure, i % 2, 1/60);
+    ok(Math.abs(next-exposure) < 0.15 && next < 0.65);
+    exposure = next;
+  }
+  eq(adaptLight(0.4, 1, 0), 0.4);
+  const approach = (hz: number) => {
+    let v = 0;
+    for (let i=0; i<hz/2; i++) v = adaptLight(v,1,1/hz);
+    return v;
+  };
+  ok(approach(30)>0.97 && Math.abs(approach(30)-approach(120)) < 1e-6);
 });
 test('lens: roof stops incoming rain but the glass drains gradually and independently', () => {
   let reservoir = 0;

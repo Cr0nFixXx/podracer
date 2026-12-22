@@ -9,6 +9,7 @@ import { makeSunShafts, type SunShafts } from './sunShafts';
 import type { SunShadow } from './sunShadow';
 import { LakeMirror } from './lakeMirror';
 import { visorTile } from './visor';
+import { adaptLight } from './portalLight';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
@@ -112,6 +113,7 @@ export class PostFX {
   /** Projected tail segments: six player nozzles and one per bank for two rivals. */
   heat: { plumes: { value: THREE.Vector4 }[]; tails: { value: THREE.Vector2 }[]; strength: { value: number } } | null = null;
   private disposables: { dispose?: () => void }[] = [];
+  private meter?: { begin(dt: number): void; end(): void };
 
   constructor(renderer: THREE.WebGPURenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, gfx: GfxSettings, env: { rain?: number; flare?: boolean; lakes?: boolean; ice?: boolean; /** the sun shadows, for the sun shafts */ sunShadow?: SunShadow | null } = {}) {
     const lensOn = gfx.lensFx ?? true; const flareOn = lensOn && !!env.flare; const rainOn = lensOn && (env.rain ?? 0) > 0.05;
@@ -274,7 +276,7 @@ export class PostFX {
     // would evaluate the composite a second time, and the shafts must not glow. ----
     if (shaftSrc && depthNode) {
       const sh = makeSunShafts(depthNode, camera, shaftSrc, (gfx.shaderDetail ?? 1) >= 2 ? 32 : 20);
-      col = sh.apply(col); this.shafts = sh; this.disposables.push(sh);
+      this.shafts = sh; this.disposables.push(sh);
     }
 
     // ---- Lightweight depth-occluded sun shafts (textureLoad inside If/Loop = 100% WGSL valid, 0 ms off-sun) ----
@@ -288,6 +290,49 @@ export class PostFX {
       this.godRays = { uniforms: { sunPos: sunPosU, intensity: sunIntU } };
     }
     this.lens = { flare: flareU, aspect: aspectU, rain: rainU, sunColor: sunColU, rainTint: rainTintU };
+    // One texel per camera: R = visible solar disc, G = shaft illumination.
+    // Filter only these lighting signals; never blend moving scene pixels.
+    let solar = float(1);
+    if ((this.godRays || this.shafts) && depthNode) {
+      const history = new THREE.DataTexture(new Uint16Array(4), 1, 1, THREE.RGBAFormat, THREE.HalfFloatType);
+      history.needsUpdate = true;
+      const amount = uniform(1), shafts = this.shafts;
+      const meter = TSL.rtt(Fn(() => {
+        const sun = float(0).toVar();
+        if (sunPosU) If(sunIntU.add(flareU).greaterThan(0), () => {
+          // The rim of a real source clears a beam gradually. The former nine
+          // tests at every pixel could switch an entire image in one frame.
+          for (let i=0; i<21; i++) {
+            const a = i * 2.399963, radius = Math.sqrt(i / 20) * 0.021;
+            const q = sunPosU.add(vec2(Math.cos(a)*radius,Math.sin(a)*radius).div(vec2(aspectU,1)));
+            const valid = step(0, q.x).mul(step(q.x,1)).mul(step(0,q.y)).mul(step(q.y,1));
+            sun.addAssign(step(0.99995, depthNode.sample(q).level(0).r).mul(valid));
+          }
+        });
+        const current = vec2(sun.div(21), shafts ? shafts.mean() : 0);
+        const previous = textureLoad(history, ivec2(0)).rg;
+        return vec4(mix(previous, current, amount), 0, 1);
+      })(), 1, 1, { depthBuffer: false, type: THREE.HalfFloatType });
+      const reading = meter.sample(vec2(0.5)).level(0);
+      solar = reading.r;
+      if (shafts) col = shafts.apply(col, reading.g);
+      let first = true, skipped = false;
+      this.meter = {
+        begin(dt) {
+          const active = !!shafts || sunIntU.value > 0 || flareU.value > 0;
+          // Clear the history once when the sun leaves view, then idle.
+          meter.autoUpdate = active || !skipped;
+          amount.value = first || !active ? 1 : adaptLight(0, 1, dt);
+          skipped = !active;
+        },
+        end() {
+          if (!meter.autoUpdate) return;
+          renderer.copyTextureToTexture(meter.renderTarget.texture, history);
+          first = false;
+        },
+      };
+      this.disposables.push(meter, history);
+    }
     const heatP = Array.from({ length: 10 }, () => uniform(new THREE.Vector4(-2, -2, 25, 0))), heatS = uniform(0);
     const tails = heatP.map(() => uniform(new THREE.Vector2()));
     if (lensOn) this.heat = { plumes: heatP, tails, strength: heatS };
@@ -399,7 +444,7 @@ export class PostFX {
       }
       if (hasRays) {
         const toSun = sunPosU.sub(uvv);
-        const fall = ssInv(0.68, 0.0, length(toSun)).mul(sunIntU);
+        const fall = ssInv(0.68, 0.0, length(toSun)).mul(sunIntU).mul(solar.mul(0.94).add(0.06));
         If(fall.greaterThan(0.008), () => {
           const dSz = vec2(textureSize(textureLoad(depthTex!)));
           const maxPx = ivec2(dSz.sub(vec2(1.0)));
@@ -419,18 +464,8 @@ export class PostFX {
         });
       }
       // ---- Sun glare + lens flare: soft veil, core glow, anamorphic streak and 4 ghosts on the sun→centre axis.
-      // Sun visibility = 9 depth taps at the sun's pixel (identical for every fragment → uniform control flow). Peak add < 0.85, no overexposure.
       if (flareOn && depthTex && sunPosU) {
-        const dSz = vec2(textureSize(textureLoad(depthTex)));
-        const maxPx = ivec2(dSz.sub(vec2(1.0)));
-        let vis: N = float(0.0);
-        const taps: [number, number][] = [[0, 0], [0.009, 0], [-0.009, 0], [0, 0.016], [0, -0.016], [0.006, 0.011], [-0.006, 0.011], [0.006, -0.011], [-0.006, -0.011]];
-        for (const [ox, oy] of taps) {
-          const q = sunPosU.add(vec2(ox, oy));
-          const inScr = step(0.0, q.x).mul(step(q.x, 1.0)).mul(step(0.0, q.y)).mul(step(q.y, 1.0));
-          vis = vis.add(step(0.99995, float(textureLoad(depthTex, clamp(ivec2(q.mul(dSz)), ivec2(0), maxPx)))).mul(inScr));
-        }
-        const I = flareU.mul(vis.div(taps.length));
+        const I = flareU.mul(solar);
         const asp = vec2(aspectU, 1.0);
         const dS = uvv.sub(sunPosU).mul(asp); const dl = length(dS);
         let fl: N = sunColU.mul(exp(dl.mul(-3.4)).mul(0.2).add(exp(dl.mul(-24.0)).mul(0.42)));
@@ -441,8 +476,6 @@ export class PostFX {
           const gd = length(uvv.sub(sunPosU.add(axis.mul(k))).mul(asp));
           fl = fl.add(vec3(cr, cg, cb).mul(oneMinus(smoothstep(gr * 0.72, gr, gd))).mul(smoothstep(0.0, gr, gd).mul(0.7).add(0.3)).mul(ga));
         }
-        // Construct the expression lazily in the uniform branch. When the
-        // sun is out of view there is no reason to read nine depth texels.
         const lit = vec3(g).toVar();
         If(flareU.greaterThan(0), () => { lit.addAssign(fl.mul(I)); });
         g = lit;
@@ -484,7 +517,11 @@ export class PostFX {
   }
 
   setSize(w: number, h: number) { void w; void h; }
-  render() { this.pipeline.render(); }
+  render(dt = 1/60) {
+    this.meter?.begin(dt);
+    this.pipeline.render();
+    this.meter?.end();
+  }
   dispose() {
     for (const d of this.disposables) d.dispose?.();
     this.disposables.length = 0;

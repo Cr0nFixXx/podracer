@@ -32,6 +32,7 @@ export class PlayerView {
   ramPod: PodState | null = null; ramT = 0;
   /** drops on the lens (0 … 1), what this frame's wakes throw at it; how far the viewer is under a roof */
   lensWet = 0; lensSplashIn = 0; cover = 0;
+  shelter = 0;
   prevCamBtn = false; prevResetBtn = false; prevStartBtn = false; stuckT = 0; stuckShown = false;
   minimap: HTMLCanvasElement | null = null; mapBg: HTMLCanvasElement | null = null; mapW = 0; mapH = 0;
   /** The camera's right vector is shared by motor, fly-by and contact panning. */
