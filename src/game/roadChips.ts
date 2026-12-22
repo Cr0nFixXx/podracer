@@ -207,7 +207,7 @@ export function roadChips(theme: string, detail: number) {
       group.add(mesh); disposables.push(mesh);
       // Only coarse boulder-slabs (kind 3) enter the shadow pass (pad > 0); small scree relies on baked base AO + SSAO.
       const reach = kind === 3 || kind === 0 ? 195 : 150;
-      return { mesh, x, z, pad: kind === 3 ? pad : 0, view2: (pad + reach) ** 2 };
+      return { mesh, x, z, pad: kind === 3 ? pad : 0, shMax: kind === 3 ? 120 : undefined, view2: (pad + reach) ** 2 };
     });
   }
   return { scatter, build };

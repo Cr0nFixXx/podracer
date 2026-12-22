@@ -179,7 +179,17 @@ export class PostFX {
       // and is bisected onto the surface: no more gaps in the mirror image of thin things (rails, pylons, pods), and its edges are
       // sharp instead of stepped. „Ultra" (shader detail 2) also takes half as many steps again.
       const sd = gfx.shaderDetail ?? 1;
-      const s = ssr(sceneColor, depthNode, normal, { metalnessNode: mrNode.r, roughnessNode: mrNode.g, camera, binaryRefine: sd >= 1 });
+      // Lossless SSR raymarch gate: the composite below rejects vz >= 102 m, roughness >= 0.287, reflectivity <= 0.061
+      // and sky (d > 0.9998). Zeroing `metalnessNode` slightly outside those thresholds lets SSRNode discard those
+      // pixels BEFORE running the 60-step raymarch + binary refinement (keeps a small margin for the 1-px cross filter).
+      const ssrMask = sample((uvN: N) => {
+        const mr = mrNode.sample(uvN);
+        const d = depthNode.sample(uvN).r;
+        const vz = perspectiveDepthToViewZ(d, camNear, camFar).negate();
+        const keep = step(float(0.055), mr.r).mul(step(mr.g, float(0.292))).mul(step(vz, float(108.0))).mul(step(d, float(0.9998)));
+        return vec4(mr.r.mul(keep), 0.0, 0.0, 0.0);
+      });
+      const s = ssr(sceneColor, depthNode, normal, { metalnessNode: ssrMask.r, roughnessNode: mrNode.g, camera, binaryRefine: sd >= 1 });
       s.resolutionScale = Math.max(0.25, Math.min(1, gfx.reflRes ?? 1)); // adjustable; „Hoch" and „Ultra": 100 % (2026-11-25; 75 % before, 35 % before Session 17)
       s.quality.value = sd >= 2 ? 0.94 : sd === 1 ? 0.64 : 0.29;
       s.maxDistance.value = 92; // closer, better-distributed ray steps instead of a soft smear at the horizon

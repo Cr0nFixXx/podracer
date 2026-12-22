@@ -14,7 +14,7 @@ import type { WindForcing } from './seaState';
 // TSL typings are stricter than the runtime → loosely typed on purpose (see CLAUDE.md)
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { abs, float, max, oneMinus, smoothstep, texture, uniform, vec2 } = TSL;
+const { Fn, If, abs, float, max, oneMinus, smoothstep, texture, uniform, vec2, vec4 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 
@@ -81,9 +81,9 @@ export function buildWaterDeck(level: number, disp: { dispose: () => void }[]): 
     settle(dt, weather) { near.settle(dt, weather); far.settle(dt); },
     look: {
       ripple(x, d) {
-        const a = near.look.ripple(x, d), b = far.look.ripple(x, d);
         const outer = oneMinus(near.fade(x, d));
-        return { grad: a.grad.add(b.grad.mul(outer)), h: a.h.add(b.h.mul(outer)), foam: a.foam.add(b.foam.mul(outer)) };
+        const a = near.look.ripple(x, d), b = far.rippleGated(x, d, outer);
+        return { grad: a.grad.add(b.grad), h: a.h.add(b.h), foam: a.foam.add(b.foam) };
       },
       lift: (x, d) => near.look.lift(x, d).add(far.look.lift(x, d).mul(oneMinus(near.fade(x, d)))),
     },
@@ -109,17 +109,28 @@ function cascade(field: WaveField, ahead: number, range: [number, number], disp:
     return (1 - THREE.MathUtils.smoothstep(edge, edge0, edge1)) *
       (1 - THREE.MathUtils.smoothstep(distance, range[0], range[1]));
   }
-  const ripple = (wxz: N, dist: N) => {
-    const uvF: N = wxz.div(size), e = 1 / n;
-    const s0: N = texture(tex, uvF), hx: N = texture(tex, uvF.add(vec2(e, 0))).r, hz: N = texture(tex, uvF.add(vec2(0, e))).r, k = fade(wxz, dist);
-    const bx = texture(tex, uvF.sub(vec2(e, 0))).r, bz = texture(tex, uvF.sub(vec2(0, e))).r;
-    const foam = s0.g.add(max(float(0), s0.r.mul(4).sub(hx.add(hz).add(bx).add(bz))).mul(0.28));
-    return { grad: vec2(hx.sub(bx), hz.sub(bz)).mul(toM / (2*cell)).mul(k), h: s0.r.sub(128 / 255).mul(toM).mul(k), foam: foam.mul(k) };
+  const rippleGated = (wxz: N, dist: N, gate?: N) => {
+    // Lossless early-out: `tex` has no mipmaps (`.level(0)` is identical); skip 5 reads outside the active wake band.
+    const res = Fn(() => {
+      const k0 = fade(wxz, dist), k = gate ? k0.mul(gate) : k0;
+      const out = vec4(0.0).toVar();
+      If(k.greaterThan(0.001), () => {
+        const uvF: N = wxz.div(size), e = 1 / n;
+        const s0: N = texture(tex, uvF).level(0);
+        const hx: N = texture(tex, uvF.add(vec2(e, 0))).level(0).r, hz: N = texture(tex, uvF.add(vec2(0, e))).level(0).r;
+        const bx: N = texture(tex, uvF.sub(vec2(e, 0))).level(0).r, bz: N = texture(tex, uvF.sub(vec2(0, e))).level(0).r;
+        const foam = s0.g.add(max(float(0), s0.r.mul(4).sub(hx.add(hz).add(bx).add(bz))).mul(0.28));
+        out.assign(vec4(vec2(hx.sub(bx), hz.sub(bz)).mul(toM / (2*cell)).mul(k), s0.r.sub(128 / 255).mul(toM).mul(k), foam.mul(k)));
+      });
+      return out;
+    })();
+    return { grad: res.xy, h: res.z, foam: res.w };
   };
+  const ripple = (wxz: N, dist: N) => rippleGated(wxz, dist);
   const lift = (wxz: N, dist: N): N => texture(tex, wxz.div(size)).level(0).r.sub(128 / 255).mul(toM).mul(fade(wxz, dist));
   const dir = new THREE.Vector3();
   return {
-    field, fade, weight, look: { ripple, lift },
+    field, fade, weight, rippleGated, look: { ripple, lift },
     follow: (cam: THREE.Camera) => {
       cam.getWorldDirection(dir); // (not normalised on the ground: a camera that looks down has its water close by)
       const x = cam.position.x + dir.x * ahead, z = cam.position.z + dir.z * ahead;

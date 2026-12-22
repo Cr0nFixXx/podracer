@@ -8,7 +8,6 @@ export const RINGS = 12, SPOKES = 12;
 const DT = 1 / 120, N = RINGS * SPOKES, TAU = 2*Math.PI;
 const clamp = (v: number, l: number, h: number) => Math.max(l, Math.min(h, v));
 export type CageBox = { x: number; y: number; z: number; rx: number; ry: number; rz: number };
-type Beam = { a: number; b: number; original: number; rest: number; compliance: number; lambda: number; fatigue: number; broken: boolean };
 export type Contact = { x: number; y: number; z: number };
 
 export class CrushCage {
@@ -18,7 +17,20 @@ export class CrushCage {
   private readonly pins = new Float32Array(N*3);
   private readonly vel = new Float32Array(N*3);
   private readonly previous = new Float32Array(N*3);
-  private readonly beams: Beam[] = [];
+  // Structure-of-Arrays XPBD constraints (cache-local, zero per-beam heap objects or GC in 10-pod pile-ups;
+  // Float64 keeps identical solver precision to the original JS-number Beam objects).
+  private readonly bCount: number;
+  private readonly bA: Uint16Array;
+  private readonly bB: Uint16Array;
+  private readonly bOrig: Float64Array;
+  private readonly bRest: Float64Array;
+  private readonly bComp: Float64Array;
+  private readonly bLambda: Float64Array;
+  private readonly bFatigue: Float64Array;
+  private readonly bIa: Float64Array;
+  private readonly bIb: Float64Array;
+  private readonly bDen: Float64Array;
+  private readonly bBroken: Uint8Array;
   private readonly invMass = new Float32Array(N);
   private readonly damage = new Float32Array(N);
   private active = 0;
@@ -29,15 +41,16 @@ export class CrushCage {
   constructor(readonly box: CageBox) {
     const { rx, ry, rz } = box;
     for (let slice = 0; slice < RINGS; slice++) for (let j = 0; j < SPOKES; j++) {
-      const id = slice*SPOKES+j, a = j*TAU/SPOKES;
-      this.rest.set([rx*Math.cos(a), ry*Math.sin(a), rz*(2*slice/(RINGS-1)-1)], id*3);
+      const id = slice*SPOKES+j, a = j*TAU/SPOKES, o = id*3;
+      this.rest[o] = rx*Math.cos(a); this.rest[o+1] = ry*Math.sin(a); this.rest[o+2] = rz*(2*slice/(RINGS-1)-1);
       this.invMass[id] = slice === 0 || slice === RINGS-1 ? 1.26 : 0.92;
     }
     this.pos.set(this.rest); this.pins.set(this.rest);
+    const tA: number[] = [], tB: number[] = [], tR: number[] = [], tC: number[] = [];
     const connect = (u: number, v: number, compliance: number) => {
       const a = 3*u, b = 3*v, p = this.rest;
-      const rest = Math.hypot(p[a]-p[b], p[a+1]-p[b+1], p[a+2]-p[b+2]);
-      this.beams.push({ a, b, rest, original: rest, compliance: compliance / (DT*DT), lambda: 0, fatigue: 0, broken: false });
+      const dx = p[a]-p[b], dy = p[a+1]-p[b+1], dz = p[a+2]-p[b+2];
+      tA.push(a); tB.push(b); tR.push(Math.sqrt(dx*dx + dy*dy + dz*dz)); tC.push(compliance / (DT*DT));
     };
     for (let s = 0; s < RINGS; s++) for (let j = 0; j < SPOKES; j++) {
       const a = s*SPOKES+j, b = s*SPOKES+(j+1)%SPOKES;
@@ -58,7 +71,20 @@ export class CrushCage {
         connect(a, d+(j+SPOKES-2)%SPOKES, 0.0021);
       }
     }
+    const m = tA.length;
+    this.bCount = m;
+    this.bA = new Uint16Array(tA); this.bB = new Uint16Array(tB);
+    this.bOrig = new Float64Array(tR); this.bRest = new Float64Array(tR);
+    this.bComp = new Float64Array(tC); this.bLambda = new Float64Array(m);
+    this.bFatigue = new Float64Array(m); this.bBroken = new Uint8Array(m);
+    this.bIa = new Float64Array(m); this.bIb = new Float64Array(m); this.bDen = new Float64Array(m);
+    for (let k = 0; k < m; k++) {
+      const ia = this.invMass[tA[k] / 3], ib = this.invMass[tB[k] / 3];
+      this.bIa[k] = ia; this.bIb[k] = ib; this.bDen[k] = 1 / (ia + ib + tC[k]);
+    }
   }
+
+  isAwake(repair: boolean): boolean { return this.active > 0 || (repair && this.strain > 0.0001); }
 
   hit(side: number, zone: DamageZone, force: number, contact?: Contact) {
     if (force <= 0 || zone === 'heat') return;
@@ -90,62 +116,84 @@ export class CrushCage {
 
   step(repair: boolean) {
     if (this.active <= 0 && !(repair && this.strain > 0.0001)) return;
-    const { pos: p, rest, previous: old, vel: v, beams, pins } = this;
+    const p = this.pos, rest = this.rest, old = this.previous, v = this.vel, pins = this.pins, dmg = this.damage, delta = this.delta;
     this.active -= DT;
     const mend = repair ? Math.exp(-1.22*DT) : 1;
     if (repair) this.active = Math.max(0.32, this.active);
     old.set(p);
-    for (let i = 0; i < p.length; i++) {
-      if (repair) pins[i] = rest[i] + (pins[i]-rest[i])*mend;
+    const kMount = DT * 795;
+    for (let id = 0, i = 0; id < N; id++, i += 3) {
       // Local shock mounts attach the jacket to the non-deforming drive shaft.
-      v[i] += (pins[i]-p[i])*DT*795*(1 - 0.52*this.damage[Math.floor(i/3)]);
-      p[i] += v[i]*DT;
+      const ks = kMount * (1 - 0.52 * dmg[id]);
+      if (repair) {
+        pins[i] = rest[i] + (pins[i]-rest[i])*mend;
+        pins[i+1] = rest[i+1] + (pins[i+1]-rest[i+1])*mend;
+        pins[i+2] = rest[i+2] + (pins[i+2]-rest[i+2])*mend;
+      }
+      v[i] += (pins[i]-p[i])*ks; p[i] += v[i]*DT;
+      v[i+1] += (pins[i+1]-p[i+1])*ks; p[i+1] += v[i+1]*DT;
+      v[i+2] += (pins[i+2]-p[i+2])*ks; p[i+2] += v[i+2]*DT;
     }
-    for (const beam of beams) beam.lambda = 0;
-    for (let iteration = 0; iteration < 4; iteration++) for (const beam of beams) {
-      if (beam.broken) continue;
-      const { a, b, compliance } = beam;
-      const x = p[a]-p[b], y = p[a+1]-p[b+1], z = p[a+2]-p[b+2];
-      const len = Math.sqrt(x*x+y*y+z*z) || 1e-6;
-      const ia = this.invMass[a/3], ib = this.invMass[b/3];
-      // Extended position-based dynamics: finite compliance rather than rigid projections.
-      const dl = (beam.rest - len - compliance*beam.lambda)/(ia + ib + compliance);
-      beam.lambda += dl;
-      const sa = ia*dl/len, sb = ib*dl/len;
-      p[a] += x*sa; p[a+1] += y*sa; p[a+2] += z*sa;
-      p[b] -= x*sb; p[b+1] -= y*sb; p[b+2] -= z*sb;
-      if (iteration !== 0) continue;
-      const strain = (len - beam.rest)/beam.original;
-      if (Math.abs(strain) > 0.068) {
-        const yieldLength = (strain - Math.sign(strain)*0.068)*beam.original;
-        beam.rest = clamp(beam.rest + 0.43*yieldLength, beam.original*0.61, beam.original*1.23);
+    const m = this.bCount, bA = this.bA, bB = this.bB, bOrig = this.bOrig, bRest = this.bRest;
+    const bComp = this.bComp, bLam = this.bLambda, bFat = this.bFatigue, bBrk = this.bBroken;
+    const bIa = this.bIa, bIb = this.bIb, bDen = this.bDen;
+    bLam.fill(0);
+    for (let iteration = 0; iteration < 4; iteration++) {
+      for (let k = 0; k < m; k++) {
+        if (bBrk[k]) continue;
+        const a = bA[k], b = bB[k];
+        const x = p[a]-p[b], y = p[a+1]-p[b+1], z = p[a+2]-p[b+2];
+        const len = Math.sqrt(x*x+y*y+z*z) || 1e-6;
+        const rLen = bRest[k];
+        // Extended position-based dynamics: finite compliance rather than rigid projections.
+        const dl = (rLen - len - bComp[k]*bLam[k]) * bDen[k];
+        bLam[k] += dl;
+        const invL = dl / len, sa = bIa[k]*invL, sb = bIb[k]*invL;
+        p[a] += x*sa; p[a+1] += y*sa; p[a+2] += z*sa;
+        p[b] -= x*sb; p[b+1] -= y*sb; p[b+2] -= z*sb;
+        if (iteration !== 0) continue;
+        const orig = bOrig[k], strain = (len - rLen) / orig, absS = strain < 0 ? -strain : strain;
+        let nextR = rLen;
+        if (absS > 0.068) {
+          const yieldLength = (strain - (strain < 0 ? -0.068 : 0.068)) * orig;
+          nextR = clamp(nextR + 0.43*yieldLength, orig*0.61, orig*1.23);
+        }
+        // Only repeated excursions above the elastic range fatigue a joint.
+        // Restoring pressure straightens it but never reconnects a torn beam.
+        if (absS > 0.089) {
+          const overload = absS - 0.089;
+          bFat[k] += overload*overload*10;
+        }
+        if (bFat[k] >= 1 || (absS > 0.359 && Math.abs(len-orig) > 0.238)) {
+          bBrk[k] = 1; this.broken++;
+          // Failed joints reduce local support on subsequent impacts. Repair
+          // straightens bent members but cannot replace a torn fastener.
+          const pa = a / 3, pb = b / 3;
+          dmg[pa] = Math.min(1, dmg[pa] + 0.21);
+          dmg[pb] = Math.min(1, dmg[pb] + 0.21);
+        }
+        if (repair) nextR = orig + (nextR - orig)*mend;
+        bRest[k] = nextR;
       }
-      // Only repeated excursions above the elastic range fatigue a joint.
-      // Restoring pressure straightens it but never reconnects a torn beam.
-      const overload = Math.max(0, Math.abs(strain) - 0.089);
-      beam.fatigue += overload*overload*10;
-      if (beam.fatigue >= 1 || (Math.abs(strain) > 0.359 && Math.abs(len-beam.original) > 0.238)) {
-        beam.broken = true; this.broken++;
-        // Failed joints reduce local support on subsequent impacts. Repair
-        // straightens bent members but cannot replace a torn fastener.
-        for (const point of [a/3, b/3]) this.damage[point] = Math.min(1, this.damage[point] + 0.21);
-      }
-      if (repair) beam.rest = beam.original+(beam.rest-beam.original)*mend;
     }
     let worst = 0, motion = 0;
-    const limit = Math.min(0.48, this.box.rx*0.415, this.box.ry*0.49);
-    for (let i = 0; i < p.length; i += 3) {
-      const d = Math.hypot(p[i]-rest[i], p[i+1]-rest[i+1], p[i+2]-rest[i+2]);
+    const limit = Math.min(0.48, this.box.rx*0.415, this.box.ry*0.49), damp = 0.819 / DT;
+    for (let i = 0; i < N * 3; i += 3) {
+      const dx = p[i]-rest[i], dy = p[i+1]-rest[i+1], dz = p[i+2]-rest[i+2];
+      const d = Math.sqrt(dx*dx + dy*dy + dz*dz);
       const scale = d > limit ? limit/d : 1;
       const creep = !repair && d > 0.073 ? (1 - 0.073/d)*0.48 : 0;
       for (let j = i; j < i+3; j++) {
-        p[j] = rest[j] + (p[j]-rest[j])*scale;
+        const pj = rest[j] + (p[j]-rest[j])*scale;
+        p[j] = pj;
         // Plastic set is driven by solved displacement, never by health alone.
-        if (Math.abs(p[j]-pins[j]) > 0.058) pins[j] += (p[j]-pins[j])*creep;
-        v[j] = (p[j] - old[j]) * 0.819 / DT;
-        this.delta[j] = p[j] - rest[j];
-        worst = Math.max(worst, Math.abs(pins[j] - rest[j]));
-        motion = Math.max(motion, Math.abs(v[j]));
+        const dp = pj - pins[j];
+        if (dp > 0.058 || dp < -0.058) pins[j] += dp*creep;
+        const vj = (pj - old[j]) * damp;
+        v[j] = vj;
+        delta[j] = pj - rest[j];
+        const w = Math.abs(pins[j] - rest[j]); if (w > worst) worst = w;
+        const av = vj < 0 ? -vj : vj; if (av > motion) motion = av;
       }
     }
     this.strain = Math.min(1, worst/limit + this.broken*0.036);
@@ -189,10 +237,15 @@ export class Chassis {
     if (side === 0 || side === 'both') this.cages[2].hit(0, zone, (left+right)*0.69, contact);
   }
   advance(dt: number, repairing: boolean) {
+    const cs = this.cages;
+    if (!cs[0].isAwake(repairing) && !cs[1].isAwake(repairing) && !cs[2].isAwake(repairing)) {
+      this.remainder = 0;
+      return;
+    }
     this.remainder += clamp(dt, 0, 0.1);
     while (this.remainder + 1e-10 >= DT) {
       this.remainder -= DT;
-      for (const cage of this.cages) cage.step(repairing);
+      cs[0].step(repairing); cs[1].step(repairing); cs[2].step(repairing);
     }
   }
 }

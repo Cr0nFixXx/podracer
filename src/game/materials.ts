@@ -143,7 +143,9 @@ function pomUV(mapWithH: THREE.Texture, uvIn: N, scale: number, maxLayers: numbe
         out.assign(uvIn.sub(P.mul(df)));
         hitD.assign(df.mul(fade));
       } else {
-        const layers = mix(float(peakL), float(baseL), clamp(abs(Vt.z), 0.0, 1.0));
+        // Scale POM steps with distance `fade` as `P` shrinks (full steps up close; keeps UV step size <= close-up!)
+        const rawL = mix(float(peakL), float(baseL), clamp(abs(Vt.z), 0.0, 1.0));
+        const layers = max(float(3.0), rawL.mul(mix(float(0.32), float(1.0), smoothstep(0.0, 0.72, fade))));
         const layerDepth = float(1).div(layers);
         const dUv = P.div(layers);
         const cur = vec2(uvIn).toVar();
@@ -176,11 +178,14 @@ function pomUV(mapWithH: THREE.Texture, uvIn: N, scale: number, maxLayers: numbe
         const occ = float(0.0).toVar();
         for (let k = 1; k <= shSteps; k++) {
           const frac = k / (shSteps + 0.5);
-          const rayD = startD.mul(1 - frac);
-          const sUv = out.add(Lvec.mul(startD.mul(frac)));
-          const sD = depth(sUv);
-          const pen = clamp(rayD.sub(sD).sub(0.025).mul(3.4 * (1 - frac * 0.45)), 0.0, 1.0);
-          occ.assign(max(occ, pen));
+          const stepTap = () => {
+            const rayD = startD.mul(1 - frac);
+            const sUv = out.add(Lvec.mul(startD.mul(frac)));
+            const sD = depth(sUv);
+            const pen = clamp(rayD.sub(sD).sub(0.025).mul(3.4 * (1 - frac * 0.45)), 0.0, 1.0);
+            occ.assign(max(occ, pen));
+          };
+          if (k === 1) stepTap(); else If(occ.lessThan(0.98), stepTap);
         }
         sh.assign(mix(float(1.0), clamp(float(1.0).sub(occ.mul(0.58)), 0.42, 1.0), shFade));
       });
@@ -496,9 +501,10 @@ export function caveMaterial(set: TexSet, o: CaveOpts) {
   const pFade = ssInv(58.0, 10.0, dist);
   const Vw = normalize(cameraPosition.sub(pw));
   const triShift = (uv0: N, d1: N, d2: N, v2: N, vn: N, wt: N) => Fn(() => {
+    const g1 = d1.toVar(), g2 = d2.toVar();
     const out = vec2(uv0).toVar();
     If(pFade.greaterThan(0.02).and(wt.greaterThan(0.08)), () => {
-      const hh = oneMinus(texture(set.map, uv0).grad(d1, d2).a).sub(0.5);
+      const hh = oneMinus(texture(set.map, uv0).grad(g1, g2).a).sub(0.5);
       out.subAssign(clamp(v2.div(max(abs(vn), 0.35)), vec2(-1.4), vec2(1.4)).mul(hh.mul(pFade.mul(0.036))));
     });
     return out;
@@ -506,8 +512,15 @@ export function caveMaterial(set: TexSet, o: CaveOpts) {
   const ux = triShift(ux0, dux1, dux2, Vw.zy, Vw.x, w.x);
   const uy = triShift(uy0, duy1, duy2, Vw.xz, Vw.y, w.y);
   const uz = triShift(uz0, duz1, duz2, Vw.xy, Vw.z, w.z);
-  const tri = (t: THREE.Texture): N => texture(t, ux).grad(dux1, dux2).mul(w.x)
-    .add(texture(t, uy).grad(duy1, duy2).mul(w.y)).add(texture(t, uz).grad(duz1, duz2).mul(w.z));
+  // Lossless triplanar early-out: skip negligible axes (|n|^4 <= 0.004); hoist dFdx/dFdy before If for strict WGSL.
+  const tri = (t: THREE.Texture): N => Fn(() => {
+    const gx1 = dux1.toVar(), gx2 = dux2.toVar(), gy1 = duy1.toVar(), gy2 = duy2.toVar(), gz1 = duz1.toVar(), gz2 = duz2.toVar();
+    const acc = vec4(0.0).toVar();
+    If(w.x.greaterThan(0.004), () => { acc.addAssign(texture(t, ux).grad(gx1, gx2).mul(w.x)); });
+    If(w.y.greaterThan(0.004), () => { acc.addAssign(texture(t, uy).grad(gy1, gy2).mul(w.y)); });
+    If(w.z.greaterThan(0.004), () => { acc.addAssign(texture(t, uz).grad(gz1, gz2).mul(w.z)); });
+    return acc;
+  })();
 
   const macroAmt = o.macro ?? 0.34;
   const macroV = texture(macro, uy0.mul(0.0931).add(pw.y.mul(0.004))).r.mul(0.6).add(texture(macro, uz0.mul(0.0217).add(0.37)).g.mul(0.4));
@@ -521,13 +534,23 @@ export function caveMaterial(set: TexSet, o: CaveOpts) {
   mat.aoNode = clamp(mix(float(0.32), float(1.0), cav), 0.28, 1.0);
 
   // Relief: per projection the slope along (u, v) of the normal map, plus a finer copy of it close to the camera; z carries the roughness.
-  const ns = o.normalScale ?? 1.4, detStr = o.detail ?? 0.62, dFade = ssInv(84.0, 8.0, dist).mul(detStr);
-  const slope = (uvp: N, d1: N, d2: N): N => {
-    const a = texture(set.normalMap, uvp).grad(d1, d2); let xy: N = a.xy.mul(2).sub(1).mul(ns);
-    if (detStr > 0.01) xy = xy.add(texture(set.normalMap, uvp.mul(o.detailScale ?? 5.3).add(0.13)).grad(d1.mul(o.detailScale ?? 5.3), d2.mul(o.detailScale ?? 5.3)).xy.mul(2).sub(1).mul(dFade));
-    return vec3(xy, a.a);
-  };
-  const sX = slope(ux, dux1, dux2), sY = slope(uy, duy1, duy2), sZ = slope(uz, duz1, duz2);
+  const ns = o.normalScale ?? 1.4, detStr = o.detail ?? 0.62, detSc = o.detailScale ?? 5.3, dFade = ssInv(84.0, 8.0, dist).mul(detStr);
+  const slope = (uvp: N, d1: N, d2: N, wt: N): N => Fn(() => {
+    const g1 = d1.toVar(), g2 = d2.toVar();
+    const out = vec3(0.0, 0.0, 0.85).toVar();
+    If(wt.greaterThan(0.004), () => {
+      const a = texture(set.normalMap, uvp).grad(g1, g2);
+      const xy = a.xy.mul(2).sub(1).mul(ns).toVar();
+      if (detStr > 0.01) {
+        If(dFade.greaterThan(0.004), () => {
+          xy.addAssign(texture(set.normalMap, uvp.mul(detSc).add(0.13)).grad(g1.mul(detSc), g2.mul(detSc)).xy.mul(2).sub(1).mul(dFade));
+        });
+      }
+      out.assign(vec3(xy, a.a));
+    });
+    return out;
+  })();
+  const sX = slope(ux, dux1, dux2, w.x), sY = slope(uy, duy1, duy2, w.y), sZ = slope(uz, duz1, duz2, w.z);
   // u, v of each projection are world axes (x-projection: u = z, v = y …) – the slopes add up to one world-space tilt of the normal
   const tilt = vec3(0, sX.y, sX.x).mul(w.x).add(vec3(sY.x, 0, sY.y).mul(w.y)).add(vec3(sZ.x, sZ.y, 0).mul(w.z)).mul(ssInv(480.0, 110.0, dist));
   mat.normalNode = normalize(normalize(normalView).add(cameraViewMatrix.mul(vec4(tilt, 0.0)).xyz));

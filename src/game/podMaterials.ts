@@ -358,8 +358,9 @@ const suitCache = new Map<string, THREE.MeshStandardMaterial>();
 function rep<T extends THREE.Texture>(t: T, rx: number, ry: number): T {
   const c = t.clone() as T; c.repeat.set(rx, ry); c.needsUpdate = true; return c;
 }
-export function sharedPodMaterials(texSize: number) {
-  const hit = sharedCache.get(texSize); if (hit) return hit;
+export function sharedPodMaterials(_texSize: number) {
+  // Secondary PBR textures are resolution-independent: share one material/texture/bind-group set across hero (2048) & rivals (1024).
+  const hit = sharedCache.get(0); if (hit) return hit;
   const mt = metalTextures(), it = interiorTextures(), br = braidTextures(), cb = carbonTextures(), hz = hazardTextures(), lt = leatherTextures();
   const m: Partial<Record<MatKey, THREE.Material>> = {
     chrome: new THREE.MeshStandardMaterial({ color: '#e6ebf2', map: rep(mt.brushed.map, 2, 2), roughnessMap: rep(mt.brushed.rough, 2, 2), normalMap: rep(mt.brushed.normal, 2, 2), normalScale: new THREE.Vector2(0.18, 0.18), metalness: 0.98, roughness: 0.24, envMapIntensity: 1.32 }),
@@ -374,7 +375,7 @@ export function sharedPodMaterials(texSize: number) {
     hazard: new THREE.MeshStandardMaterial({ map: rep(hz.map, 4, 4), roughnessMap: rep(hz.rough, 4, 4), normalMap: rep(hz.normal, 4, 4), normalScale: new THREE.Vector2(0.45, 0.45), roughness: 0.95, metalness: 0.24, envMapIntensity: 0.9 }),
   };
   for (const mat of Object.values(m)) mat!.userData.shared = true;
-  sharedCache.set(texSize, m);
+  sharedCache.set(0, m);
   return m;
 }
 

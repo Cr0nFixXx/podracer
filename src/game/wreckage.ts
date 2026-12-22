@@ -6,6 +6,7 @@ import { surfaceOf } from './surfaces';
 import { damageModel } from './podDamage';
 import { COCKPIT_SWAY } from './podDesigns';
 import { stackPhase, type HeroAssembly, type RivalAssembly } from './podAssembly';
+import { LOCAL_SHADOW_LAYER } from './culling';
 
 const metal: Record<string, number> = { dark: 0x232936, carbon: 0x36373b, copper: 0xcc7941, chrome: 0xc3ccd3, steel: 0x686d78 };
 export const MAX_WRECKAGE = 128;
@@ -91,6 +92,7 @@ export class Wreckage {
       geo.translate(-mesh.position.x, -mesh.position.y, -mesh.position.z);
       geo.computeBoundingSphere(); mesh.name = 'Detached component'; mesh.receiveShadow = true;
       mesh.castShadow = geo.boundingSphere!.radius > 0.55;
+      if (mesh.castShadow) mesh.layers.enable(LOCAL_SHADOW_LAYER);
       bodyToWorld(p, bodyZ, mesh.position);
       mesh.rotation.set(p.pitch, p.yaw, p.roll, 'YXZ');
       const kick = 4.2 + Math.random()*7.5;

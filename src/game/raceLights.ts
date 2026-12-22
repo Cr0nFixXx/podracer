@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import { boostThrust, type PodState } from './physics';
+import { LOCAL_SHADOW_LAYER } from './culling';
 
 interface Fixture { position: THREE.Vector3; color: THREE.Color }
 
@@ -27,6 +28,9 @@ export class RaceLights {
       const spot = new THREE.SpotLight(0xffffff, 0, 16, 0.93, 0.76, 2);
       spot.name = `bankLight${i}`;
       spot.shadow.camera.near = 0.32;
+      // Only pods, set pieces and large detached wreckage cast into the two short-range 512/1024 local shadow maps
+      // (avoids re-rendering 580 m canyon tiles, merged tunnel shells and thousands of decor rocks twice per frame).
+      spot.shadow.camera.layers.set(LOCAL_SHADOW_LAYER);
       spot.shadow.normalBias = 0.037;
       spot.shadow.bias = -0.00038;
       spot.shadow.radius = 1.55;

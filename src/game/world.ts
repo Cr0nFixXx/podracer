@@ -829,8 +829,8 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   };
 
   progress(0.95, 'Kompiliere Shader …'); await yield_();
-  let lodB2 = (gfx.lodBias ?? 1) ** 2; // graphics setting "LOD-Distanz" (live)
-  const setLodBias = (v: number) => { lodB2 = v * v; };
+  let lodB = gfx.lodBias ?? 1; // graphics setting "LOD-Distanz" (live; scales only the LOD distance, NOT the sector half-diagonal!)
+  const setLodBias = (v: number) => { lodB = Math.max(0.25, v); };
   let shReach = 150; // scenery throws shadows up to here (+ the sector's own radius); set by the game from the reach of the sun shadows
   const setShadowReach = (m: number) => { shReach = Math.max(60, m); };
   // 2026-11-22: the powder snow fields as a layer of snow that keeps the trails of the pods (snowDeck.ts) – only when a race runs on the track
@@ -844,10 +844,10 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
       for (let i = 0; i < decorCells.length; i++) {
         const dc = decorCells[i]; const dx = dc.x - cam.x, dz = dc.z - cam.z, d2 = dx * dx + dz * dz;
         const vis = d2 < dc.view2;
-        if (dc.lod) { const near = d2 < dc.lod2! * lodB2; dc.mesh.visible = vis && near; dc.lod.visible = vis && !near; } else dc.mesh.visible = vis;
+        if (dc.lod) { const rl = dc.lodD! * lodB + (dc.secPad ?? 0), near = d2 < rl * rl; dc.mesh.visible = vis && near; dc.lod.visible = vis && !near; } else dc.mesh.visible = vis;
         // (2026-11-23: the reach follows the sun shadows, and the far twin throws the shadow where it stands in for the near mesh –
-        //  before, every rock's shadow ended at 150 m, or at the twin's switch distance)
-        if (dc.pad > 0) { const r = shReach + dc.pad, cast = vis && d2 < r * r; dc.mesh.castShadow = cast; if (dc.lod) dc.lod.castShadow = cast; }
+        //  before, every rock's shadow ended at 150 m, or at the twin's switch distance. Small scree caps via `shMax`.)
+        if (dc.pad > 0) { const r = (dc.shMax !== undefined && dc.shMax < shReach ? dc.shMax : shReach) + dc.pad, cast = vis && d2 < r * r; dc.mesh.castShadow = cast; if (dc.lod) dc.lod.castShadow = cast; }
       }
     }
   };
@@ -1745,7 +1745,7 @@ function heightSampler(set: { map: THREE.Texture }, res = 16): ((u: number, v: n
 /** A sector of instanced scenery: hidden beyond `view2`, far twin beyond `lod2` (squared distances from the sector centre); shadows
  *  only within the reach of the sun shadows + `pad` (`setShadowReach`). */
 interface TallSpot { x: number; z: number; r: number; top: number }
-interface DecorCell { mesh: THREE.InstancedMesh; x: number; z: number; view2: number; /** radius of the sector if it throws shadows, else 0 */ pad: number; lod?: THREE.InstancedMesh; lod2?: number }
+interface DecorCell { mesh: THREE.InstancedMesh; x: number; z: number; view2: number; /** radius of the sector if it throws shadows, else 0 */ pad: number; /** optional max shadow distance for small scree (stays crisp in near cascade, skips sub-texel far cascade) */ shMax?: number; lod?: THREE.InstancedMesh; lodD?: number; secPad?: number }
 
 /** 2026-11-23: the rock rows along natural roads. `borderRocks.ts` says where a rock stands and how big it is; here it gets its shape
  *  and its seat: the base below the lowest drawn ground under it, the top as high above the road edge as the border the physics
@@ -1802,7 +1802,7 @@ function addBorderRocks(
       im.receiveShadow = true; im.castShadow = false; im.computeBoundingSphere(); im.name = 'borderRocks'; group.add(im); return im;
     };
     const cell: DecorCell = { mesh: mk(sh.near), x: sec.cx, z: sec.cz, view2: (1000 + pad) ** 2, pad };
-    if (sh.far) { cell.lod = mk(sh.far); cell.lod.visible = false; cell.lod2 = (140 + pad) ** 2; }
+    if (sh.far) { cell.lod = mk(sh.far); cell.lod.visible = false; cell.lodD = 140; cell.secPad = pad; }
     cells.push(cell);
   }
   return cells;
@@ -1845,7 +1845,7 @@ function shoulderScree(
     const mesh = new THREE.InstancedMesh(geo, mat, matrices.length);
     matrices.forEach((m, i) => mesh.setMatrixAt(i, m));
     mesh.name = 'shoulderScree'; mesh.receiveShadow = true; mesh.computeBoundingSphere(); group.add(mesh);
-    cells.push({ mesh, x, z, view2: (pad + 185)**2, pad });
+    cells.push({ mesh, x, z, view2: (pad + 185)**2, pad, shMax: 110 });
   }
   return cells;
 }
@@ -1917,7 +1917,7 @@ function scatterDecor(
           const lm = new THREE.InstancedMesh(opts.lod.geo, mat, sec.m.length);
           for (let i = 0; i < sec.m.length; i++) { lm.setMatrixAt(i, sec.m[i]); if (sec.c.length) lm.setColorAt(i, sec.c[i]); }
           lm.receiveShadow = true; lm.visible = false; lm.computeBoundingSphere(); group.add(lm);
-          cell.lod = lm; cell.lod2 = (opts.lod.dist + pad) ** 2;
+          cell.lod = lm; cell.lodD = opts.lod.dist; cell.secPad = pad;
         }
         decorCells.push(cell);
       }

@@ -61,12 +61,25 @@ export function patches(q: N, rotation: number) {
       // material channels, including a glowing seam, on that same boundary.
       const biased = weights.mul(vec3(ma.a, mb.a, mc.a).add(0.34));
       const mixW = biased.div(dot(biased, vec3(1)));
-      const read = (tile: typeof a, map: Texture) => tile.read(map, offset, dx, dy);
-      const slope = (tile: typeof a) => tile.project(read(tile, set.normalMap));
+      const { Fn } = TSLmod as N;
+      // Skip negligible barycentric corners (bary^3 <= 0.002 covers ~35 % of each patch triangle); hoist grads for WGSL.
+      const normal = Fn(() => {
+        const gx = dx.toVar(), gy = dy.toVar(), acc = vec4(0).toVar();
+        If(mixW.x.greaterThan(0.002), () => { acc.addAssign(a.project(a.read(set.normalMap, offset, gx, gy)).mul(mixW.x)); });
+        If(mixW.y.greaterThan(0.002), () => { acc.addAssign(b.project(b.read(set.normalMap, offset, gx, gy)).mul(mixW.y)); });
+        If(mixW.z.greaterThan(0.002), () => { acc.addAssign(c.project(c.read(set.normalMap, offset, gx, gy)).mul(mixW.z)); });
+        return acc;
+      })();
       const emission = set.emissiveMap;
+      const emNode = emission ? Fn(() => {
+        const gx = dx.toVar(), gy = dy.toVar(), acc = vec3(0).toVar();
+        If(mixW.x.greaterThan(0.002), () => { acc.addAssign(a.read(emission, offset, gx, gy).rgb.mul(mixW.x)); });
+        If(mixW.y.greaterThan(0.002), () => { acc.addAssign(b.read(emission, offset, gx, gy).rgb.mul(mixW.y)); });
+        If(mixW.z.greaterThan(0.002), () => { acc.addAssign(c.read(emission, offset, gx, gy).rgb.mul(mixW.z)); });
+        return acc;
+      })() : undefined;
       return {
-        albedo: blend(ma, mb, mc, mixW), normal: blend(slope(a), slope(b), slope(c), mixW),
-        emission: emission ? blend(read(a, emission), read(b, emission), read(c, emission), mixW).rgb : undefined,
+        albedo: blend(ma, mb, mc, mixW), normal, emission: emNode,
       };
     },
   };

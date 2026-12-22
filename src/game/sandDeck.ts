@@ -12,7 +12,7 @@ import type { TrackLayer } from './groundTracks';
 // TSL typings are stricter than the runtime → loosely typed on purpose (see CLAUDE.md)
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { abs, max, oneMinus, smoothstep, texture, uniform, vec2 } = TSL;
+const { Fn, If, abs, max, oneMinus, smoothstep, texture, uniform, vec2, vec3 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 
@@ -52,14 +52,24 @@ export function buildSandDeck(level: number, disp: { dispose: () => void }[]): S
   const edge = (p: N) => { const d = abs(p.sub(centre)); return oneMinus(smoothstep(edge0, edge1, max(d.x, d.y))); };
   const lift = (p: N) => texture(tex, p.div(size)).level(0).r.sub(128 / 255).mul(toM).mul(edge(p));
   const relief = (wxz: N, dist: N) => {
-    const uvF: N = wxz.div(size), e = 1 / n;
-    const h0: N = texture(tex, uvF).r, hx: N = texture(tex, uvF.add(vec2(e, 0))).r, hz: N = texture(tex, uvF.add(vec2(0, e))).r;
-    const k = edge(wxz).mul(oneMinus(smoothstep(SAND_FADE[0], SAND_FADE[1], dist)));
-    const h = h0.sub(128 / 255).mul(toM / SAND_DEPTH).mul(k);
-    const x0 = level >= 2 ? texture(tex, uvF.sub(vec2(e, 0))).r : h0;
-    const z0 = level >= 2 ? texture(tex, uvF.sub(vec2(0, e))).r : h0;
-    const grad = vec2(hx.sub(x0), hz.sub(z0)).mul(toM / (level >= 2 ? 2 * cell : cell)).mul(k);
-    return { grad, h, crest: smoothstep(0.015, 0.37, h) };
+    // Lossless early-out: `tex` has no mipmaps (`.level(0)` is identical); skip 3–5 reads outside the 95 m window.
+    const res = Fn(() => {
+      const k = edge(wxz).mul(oneMinus(smoothstep(SAND_FADE[0], SAND_FADE[1], dist)));
+      const out = vec3(0.0).toVar();
+      If(k.greaterThan(0.001), () => {
+        const uvF: N = wxz.div(size), e = 1 / n;
+        const h0: N = texture(tex, uvF).level(0).r;
+        const hx: N = texture(tex, uvF.add(vec2(e, 0))).level(0).r;
+        const hz: N = texture(tex, uvF.add(vec2(0, e))).level(0).r;
+        const h = h0.sub(128 / 255).mul(toM / SAND_DEPTH).mul(k);
+        const x0 = level >= 2 ? texture(tex, uvF.sub(vec2(e, 0))).level(0).r : h0;
+        const z0 = level >= 2 ? texture(tex, uvF.sub(vec2(0, e))).level(0).r : h0;
+        const grad = vec2(hx.sub(x0), hz.sub(z0)).mul(toM / (level >= 2 ? 2 * cell : cell)).mul(k);
+        out.assign(vec3(grad, h));
+      });
+      return out;
+    })();
+    return { grad: res.xy, h: res.z, crest: smoothstep(0.015, 0.37, res.z) };
   };
   const dir = new THREE.Vector3();
   return {

@@ -9,33 +9,36 @@ function attach(g: THREE.BufferGeometry, cage: CrushCage, pivot: THREE.Vector3) 
   const normals = g.getAttribute('normal') as THREE.BufferAttribute;
   const originalNormals = new Float32Array(normals.array);
   const rest = new Float32Array(attr.array), { box } = cage;
-  const binding = new Float32Array(attr.count*5);
-  for (let i = 0; i < attr.count; i++) {
-    const x = (rest[i*3] + pivot.x - box.x)/box.rx;
-    const y = (rest[i*3+1] + pivot.y - box.y)/box.ry;
-    const r = Math.sqrt(x*x + y*y);
-    const a = (Math.atan2(y, x)/(Math.PI*2)+1)*SPOKES;
-    const z = THREE.MathUtils.clamp(((rest[i*3+2]+pivot.z-box.z)/box.rz+1)*0.5, 0, 1)*(RINGS-1);
-    const slice = Math.min(RINGS-2, Math.floor(z)), k = i*5;
-    binding[k] = (slice*SPOKES + Math.floor(a)%SPOKES)*3;
-    binding[k+1] = (slice*SPOKES + (Math.floor(a)+1)%SPOKES)*3;
-    binding[k+2] = a - Math.floor(a); binding[k+3] = z - slice;
-    binding[k+4] = Math.min(1, r*r*1.24);
+  const count = attr.count;
+  const idx = new Uint16Array(count * 2);
+  const wts = new Float32Array(count * 4); // precomputed masked bilinear weights (w00, w10, w01, w11)
+  for (let i = 0; i < count; i++) {
+    const o = i * 3;
+    const x = (rest[o] + pivot.x - box.x)/box.rx;
+    const y = (rest[o+1] + pivot.y - box.y)/box.ry;
+    const r2 = x*x + y*y;
+    const a = (Math.atan2(y, x)/(Math.PI*2)+1)*SPOKES, af = Math.floor(a);
+    const z = THREE.MathUtils.clamp(((rest[o+2]+pivot.z-box.z)/box.rz+1)*0.5, 0, 1)*(RINGS-1);
+    const slice = Math.min(RINGS-2, Math.floor(z));
+    const u = a - af, v = z - slice, mask = Math.min(1, r2*1.24);
+    const i2 = i * 2, i4 = i * 4, mv0 = (1 - v) * mask, mv1 = v * mask;
+    idx[i2] = (slice*SPOKES + af%SPOKES)*3;
+    idx[i2+1] = (slice*SPOKES + (af+1)%SPOKES)*3;
+    wts[i4] = (1 - u) * mv0; wts[i4+1] = u * mv0; wts[i4+2] = (1 - u) * mv1; wts[i4+3] = u * mv1;
   }
   attr.setUsage(THREE.DynamicDrawUsage);
   let lastShape = 0;
   return (c?: CrushCage) => {
-    const p = attr.array;
+    const p = attr.array as Float32Array;
     if (!c) p.set(rest);
     else {
       const d = c.delta, stride = SPOKES*3;
-      for (let i = 0, k = 0; i < attr.count; i++, k+=5) {
-        const a = binding[k], b = binding[k+1], u = binding[k+2], v = binding[k+3], mask = binding[k+4];
-        for (let j = 0; j < 3; j++) {
-          const t = a+j, s = b+j;
-          const lower = (1-u)*d[t] + u*d[s], upper = (1-u)*d[t+stride] + u*d[s+stride];
-          p[i*3+j] = rest[i*3+j] + mask*(lower + (upper-lower)*v);
-        }
+      for (let i = 0, o = 0, i2 = 0, i4 = 0; i < count; i++, o += 3, i2 += 2, i4 += 4) {
+        const a = idx[i2], b = idx[i2+1], a1 = a + stride, b1 = b + stride;
+        const w00 = wts[i4], w10 = wts[i4+1], w01 = wts[i4+2], w11 = wts[i4+3];
+        p[o]   = rest[o]   + w00*d[a]   + w10*d[b]   + w01*d[a1]   + w11*d[b1];
+        p[o+1] = rest[o+1] + w00*d[a+1] + w10*d[b+1] + w01*d[a1+1] + w11*d[b1+1];
+        p[o+2] = rest[o+2] + w00*d[a+2] + w10*d[b+2] + w01*d[a1+2] + w11*d[b1+2];
       }
     }
     attr.needsUpdate = true;

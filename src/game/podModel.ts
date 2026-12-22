@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { PILOTS, type PodDef } from './data';
-import { assembleHero, assembleRival, bindExhaust, bindLights, segFor, skinPoint, socketFrame, stackPhase, STACK_TRAVEL, visibleIndices, type BreakShow, type PartRange } from './podAssembly';
+import { assembleHero, assembleRival, bindExhaust, bindLights, rivalLodTier, segFor, skinPoint, socketFrame, stackPhase, STACK_TRAVEL, visibleIndices, type BreakShow, type PartRange, type RivalAssembly } from './podAssembly';
 import { damageModel } from './podDamage';
 import { tuneTiers, type KitSpec } from './podKitParts';
 import type { StatKey } from './data';
@@ -11,7 +11,7 @@ import { pilotMotion } from './pilotMotion';
 import type { Chassis } from './softBody';
 import { FlapServos, RotorClock, shaftAdvance, spinnerMap, spinnerUVs } from './rotor';
 import { COCKPIT_SWAY } from './podDesigns';
-import { setMeshOccluded } from './culling';
+import { LOCAL_SHADOW_LAYER, setMeshOccluded } from './culling';
 import {
   binderMaterial, cableFlexMaterial, distantExhaust, flameMaterial, hullMaterial, mechMaterial, podSharedTime,
   sharedOpponentBinderMaterial, sharedOpponentFlameMaterial, sharedOpponentHullMaterial,
@@ -101,8 +101,8 @@ export interface PodVisual {
   update: (t: number, throttle: number, boost: number, airbrake: number, dmgL: number, dmgR: number, heat: number, driver?: Driver) => void;
   /** Applies dynamic left/right engine vertical heave & pitch (moves engines, binder & control cables seamlessly!) */
   setEngineMotion: (yL: number, yR: number, pitchL: number, pitchR: number, rollBank: number) => void;
-  /** Switches automatic distance LOD & shadow casting on opponent pods (use forceAll=true for shader warmup) */
-  setDistance: (dist: number, forceAll?: boolean) => void;
+  /** Switches automatic distance LOD & shadow casting on opponent pods (use forceAll=true for shader warmup; `inView=false` skips off-screen CPU skinning & drops to shadow LOD) */
+  setDistance: (dist: number, forceAll?: boolean, inView?: boolean) => void;
   /** Shadow-safe per-view occlusion toggle (disables layer 0 on pod meshes, keeps `SUN_SHADOW_LAYER` when `keepShadow`). */
   setOccluded?: (occluded: boolean, keepShadow: boolean) => void;
   /** hero pod: cockpit pendulum offset in body space (cables follow) */
@@ -210,64 +210,70 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
 
   const group = new THREE.Group(); const body = new THREE.Group(); group.add(body);
 
-  // ==================== SHARED-PIPELINE, ARTICULATED 2-LOD OPPONENT POD ====================
+  // ==================== SHARED-PIPELINE, ARTICULATED 2/3-LOD OPPONENT POD ====================
+  // On Ultra (quality >= 3, seg 28), adds a 14-seg `mid` tier (body.children[2], keeping near=[0] & far=[1] for statsAll!)
+  // with identical shared materials (0 extra pipelines) and ~3× fewer triangles beyond 54 m or when off-screen.
   if (isOpponent) {
     const A = assembleRival(def, seg, pilot.head, colors, opts?.pattern, kit);
-    const animate = rig(A, pilot.skill*27);
+    const posePilot = pilotMotion(A, pilot.skill * 27), deformSkin = softSkin(A);
     body.position.z = A.bodyZ;
     const oppHull = sharedOpponentHullMaterial(1024);
     const oppFlame = sharedOpponentFlameMaterial();
     const oppBinder = sharedOpponentBinderMaterial();
     const oppGlow = getOppGlow();
-    const shadowMeshes: THREE.Mesh[] = [];
-    const engines: THREE.Object3D[] = [];
+    const hiders: Hider[] = []; // meshes that carry Bruchteile (both near & mid tiers)
 
-    const nearGrp = new THREE.Group(); body.add(nearGrp);
-    const hiders: Hider[] = []; // meshes that carry Bruchteile
-    const sootMeshes: { m: THREE.Mesh; where: 'cockpit' | number }[] = []; // hull meshes: soot per mesh (userData.scorch)
-    const plumes: { m: THREE.Mesh; side: number }[] = [];                  // one merged plume mesh per engine side (userData.power)
-    const addBuckets = (buckets: Map<string, THREE.BufferGeometry>, parent: THREE.Object3D, where: 'cockpit' | number) => {
-      for (const [k, mg] of buckets) {
-        const mat = k === 'hull' ? oppHull : k === 'glow' ? oppGlow : k === 'suit' ? suit : k === 'skin' ? skin : shared[k];
-        if (!mat) continue;
-        const m = new THREE.Mesh(mg, mat);
-        const fx = k === 'glow' || k === 'glass';
-        const cast = OPP_SHADOW_KEYS.has(k);
-        m.castShadow = cast; m.receiveShadow = !fx;
-        if (cast) shadowMeshes.push(m);
-        if (k === 'glass') m.renderOrder = 1;
-        if (k === 'hull') { m.userData.scorch = 0; m.userData.flapAngle = 0; sootMeshes.push({ m, where }); }
-        parent.add(m);
-        const rg = rangesIn(A.breaks, where, k); if (rg.length) hiders.push(new Hider(m, rg));
-      }
+    const buildTier = (R: RivalAssembly) => {
+      const grp = new THREE.Group();
+      const shadows: { m: THREE.Mesh; primary: boolean; hullOnly: boolean }[] = [];
+      const engs: THREE.Object3D[] = [];
+      const pivots: THREE.Vector3[] = [];
+      const soot: { m: THREE.Mesh; where: 'cockpit' | number }[] = [];
+      const plumes: { m: THREE.Mesh; side: number }[] = [];
+      const petals: THREE.Mesh[] = [];
+      const rotors: { m: THREE.Mesh; spin: number; engine: number; geo: THREE.BufferGeometry; lost?: THREE.BufferGeometry }[] = [];
+      const binders: { m: THREE.Mesh; y: number }[] = [];
+      const addBuckets = (buckets: Map<string, THREE.BufferGeometry>, parent: THREE.Object3D, where: 'cockpit' | number) => {
+        for (const [k, mg] of buckets) {
+          const mat = k === 'hull' ? oppHull : k === 'glow' ? oppGlow : k === 'suit' ? suit : k === 'skin' ? skin : shared[k];
+          if (!mat) continue;
+          const m = new THREE.Mesh(mg, mat);
+          const fx = k === 'glow' || k === 'glass';
+          const cast = OPP_SHADOW_KEYS.has(k);
+          m.castShadow = cast; m.receiveShadow = !fx;
+          if (cast) shadows.push({ m, primary: k === 'hull' || k === 'dark', hullOnly: k === 'hull' });
+          if (k === 'glass') m.renderOrder = 1;
+          if (k === 'hull') { m.userData.scorch = 0; m.userData.flapAngle = 0; soot.push({ m, where }); }
+          parent.add(m);
+          const rg = rangesIn(R.breaks, where, k); if (rg.length) hiders.push(new Hider(m, rg));
+        }
+      };
+      R.banks.forEach((bank, bi) => {
+        pivots.push(bank.pivot);
+        const eg = new THREE.Group(); eg.position.copy(bank.pivot); grp.add(eg); engs.push(eg);
+        addBuckets(bank.buckets, eg, bi);
+        for (const r of bank.rotors) { const rm = new THREE.Mesh(coat(r.geo, R.owned), shaftMat); rm.name = `Rotor-${r.engine}`; rm.rotation.z = r.engine*0.7; rm.position.copy(r.pos); rm.castShadow = false; rm.receiveShadow = true; eg.add(rm); rotors.push({ m: rm, spin: r.spin, engine: r.engine, geo: rm.geometry, lost: r.lost && coat(r.lost, R.owned) }); }
+        if (bank.petals) { const pm = new THREE.Mesh(bank.petals, petalMaterial()); pm.userData.open = 0; pm.userData.vecX = 0; pm.userData.vecY = 0; eg.add(pm); petals.push(pm); }
+        if (bank.flames) {
+          const fm = new THREE.Mesh(bank.flames, oppFlame); fm.renderOrder = 2; fm.userData.power = 1; eg.add(fm); plumes.push({ m: fm, side: bank.side });
+          const rg: PartRange[] = []; for (const [id, sh] of R.breaks) for (const f of sh.flames) if (f.bank === bi) rg.push({ id, start: f.start, count: f.count });
+          if (rg.length) hiders.push(new Hider(fm, rg));
+        }
+      });
+      addBuckets(R.cockpit, grp, 'cockpit');
+      if (R.layout.floatingStack) for (const r of rotors) if (r.engine >= 2) r.m.userData.upperSide = r.engine === 2 ? -1 : 1;
+      R.binders.forEach(b => {
+        const bm = new THREE.Mesh(b.geo, oppBinder); bm.position.y = b.baseY; bm.renderOrder = 3; grp.add(bm); binders.push({ m: bm, y: b.baseY });
+      });
+      const floatStack = R.layout.floatingStack ? floatingEngines(grp) : undefined;
+      return { R, grp, shadows, engs, pivots, soot, plumes, petals, rotors, binders, floatStack, cabPrev: new Float64Array(6).fill(NaN) };
     };
 
-    // Articulated Left & Right engine groups pivoted at each bank's true 3D centroid!
-    const oppPetals: THREE.Mesh[] = []; let oppOpen = 0;
-    const oppRotors: { m: THREE.Mesh; spin: number; engine: number; geo: THREE.BufferGeometry; lost?: THREE.BufferGeometry }[] = []; // open rotors turn on Gegner pods too (shared material, own mesh)
-    const oppPivots: THREE.Vector3[] = [];
-    A.banks.forEach((bank, bi) => {
-      oppPivots.push(bank.pivot);
-      const grp = new THREE.Group(); grp.position.copy(bank.pivot); nearGrp.add(grp); engines.push(grp);
-      addBuckets(bank.buckets, grp, bi);
-      for (const r of bank.rotors) { const rm = new THREE.Mesh(coat(r.geo,A.owned), shaftMat); rm.name = `Rotor-${r.engine}`; rm.rotation.z = r.engine*0.7; rm.position.copy(r.pos); rm.castShadow = false; rm.receiveShadow = true; grp.add(rm); oppRotors.push({ m: rm, spin: r.spin, engine: r.engine, geo: rm.geometry, lost: r.lost && coat(r.lost,A.owned) }); }
-      if (bank.petals) { const pm = new THREE.Mesh(bank.petals, petalMaterial()); pm.userData.open = 0; pm.userData.vecX = 0; pm.userData.vecY = 0; grp.add(pm); oppPetals.push(pm); }
-      if (bank.flames) {
-        const fm = new THREE.Mesh(bank.flames, oppFlame); fm.renderOrder = 2; fm.userData.power = 1; grp.add(fm); plumes.push({ m: fm, side: bank.side });
-        const rg: PartRange[] = []; for (const [id, sh] of A.breaks) for (const f of sh.flames) if (f.bank === bi) rg.push({ id, start: f.start, count: f.count }); // plumes of engines that can flame out
-        if (rg.length) hiders.push(new Hider(fm, rg));
-      }
-    });
-    // Cockpit + cables + extras
-    addBuckets(A.cockpit, nearGrp, 'cockpit');
-    const spanX = A.spanX;
-    if (A.layout.floatingStack) for (const r of oppRotors) if (r.engine >= 2) r.m.userData.upperSide = r.engine === 2 ? -1 : 1;
-    const binderMeshes: { m: THREE.Mesh; y: number }[] = [];
-    A.binders.forEach(b => {
-      const bm = new THREE.Mesh(b.geo, oppBinder); bm.position.y = b.baseY; bm.renderOrder = 3; nearGrp.add(bm); binderMeshes.push({ m: bm, y: b.baseY });
-    });
+    const nearT = buildTier(A);
+    const nearGrp = nearT.grp, engines = nearT.engs, oppPivots = nearT.pivots;
+    body.add(nearGrp); // body.children[0] (expected by tools/harness/pods.ts statsAll)
 
-    // Far LOD (> 48 m): 3 shared-material draws
+    // Far LOD: 3 shared-material draws — body.children[1] (expected by statsAll)
     const farGrp = new THREE.Group(); farGrp.visible = false; body.add(farGrp);
     const fhM = new THREE.Mesh(A.far.hull, getOppFarHull()); fhM.receiveShadow = true; farGrp.add(fhM);
     farGrp.add(new THREE.Mesh(A.far.dark, shared.dark));
@@ -275,70 +281,131 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     farLight.userData.power = 1; farLight.userData.lost = 0;
     farGrp.add(farLight);
 
-    const setDistance = (d: number, forceAll = false) => {
-      if (forceAll) { nearGrp.visible = true; farGrp.visible = true; return; }
-      const useNear = d < 48 * podLodScale;
-      nearGrp.visible = useNear;
-      farGrp.visible = !useNear && d < 520 * Math.max(1, podLodScale);
-      const wantSh = d < 78 * Math.min(2, podLodScale);
-      if (useNear) for (let i = 0; i < shadowMeshes.length; i++) shadowMeshes[i].castShadow = wantSh;
-      else fhM.castShadow = wantSh;
+    // Optional Ultra mid LOD (14-seg, identical shared pipelines) — body.children[2]
+    const midSeg = segFor(2, true);
+    const midA = seg > midSeg ? assembleRival(def, midSeg, pilot.head, colors, opts?.pattern, kit) : null;
+    const midT = midA ? buildTier(midA) : null;
+    if (midT) { midT.grp.visible = false; body.add(midT.grp); }
+
+    let curDist = 0, curInView = true, oppOpen = 0;
+    const setDistance = (d: number, forceAll = false, inView = true) => {
+      curDist = d; curInView = inView;
+      if (forceAll) {
+        nearGrp.visible = true; farGrp.visible = true; if (midT) midT.grp.visible = true;
+        for (let i = 0; i < nearT.shadows.length; i++) { nearT.shadows[i].m.castShadow = true; nearT.shadows[i].m.layers.enable(LOCAL_SHADOW_LAYER); }
+        return;
+      }
+      const tier = rivalLodTier(d, podLodScale, !!midT, inView);
+      nearGrp.visible = tier === 'near';
+      if (midT) midT.grp.visible = tier === 'mid';
+      farGrp.visible = tier === 'far';
+      const shMax = 78 * Math.min(2, podLodScale), wantLocal = d < 68;
+      if (tier === 'near') {
+        for (let i = 0; i < nearT.shadows.length; i++) {
+          const s = nearT.shadows[i], c = d < shMax && (d < 68 || s.hullOnly);
+          s.m.castShadow = c;
+          if (c && wantLocal) s.m.layers.enable(LOCAL_SHADOW_LAYER); else s.m.layers.disable(LOCAL_SHADOW_LAYER);
+        }
+      } else if (tier === 'mid' && midT) {
+        for (let i = 0; i < midT.shadows.length; i++) {
+          const s = midT.shadows[i], c = d < shMax && (d < 110 ? s.primary : s.hullOnly);
+          s.m.castShadow = c;
+          if (c && wantLocal) s.m.layers.enable(LOCAL_SHADOW_LAYER); else s.m.layers.disable(LOCAL_SHADOW_LAYER);
+        }
+      } else if (tier === 'far') {
+        fhM.castShadow = d < shMax;
+      }
     };
-    const floatStack = A.layout.floatingStack ? floatingEngines(nearGrp) : undefined;
+    const spanX = A.spanX;
     const choreo = new BankChoreo();
     const oppML = new THREE.Matrix4(), oppMR = new THREE.Matrix4(), oppInv = new THREE.Matrix4();
     let left = 0, right = 0, pL0 = 0, pR0 = 0, rB0 = 0;
-    const applyOppBanks = (t: number, dL: number, dR: number) => {
+    const applyOppBanks = (t: number, dL: number, dR: number, active: typeof nearT) => {
       if (engines[0]) { choreo.apply(engines[0], oppPivots[0], -1, left, pL0, rB0, t, dL, 0, 0.72); engines[0].updateMatrix(); oppInv.makeTranslation(-oppPivots[0].x, -oppPivots[0].y, -oppPivots[0].z); oppML.multiplyMatrices(engines[0].matrix, oppInv); }
       if (engines[1]) { choreo.apply(engines[1], oppPivots[1], 1, right, pR0, rB0, t, dR, 0, 0.72); engines[1].updateMatrix(); oppInv.makeTranslation(-oppPivots[1].x, -oppPivots[1].y, -oppPivots[1].z); oppMR.multiplyMatrices(engines[1].matrix, oppInv); }
+      if (active !== nearT) {
+        for (let i = 0; i < active.engs.length; i++) {
+          if (!engines[i]) continue;
+          active.engs[i].position.copy(engines[i].position);
+          active.engs[i].rotation.copy(engines[i].rotation);
+        }
+      }
       const dzL = engines[0] ? engines[0].position.z - oppPivots[0].z : 0, dzR = engines[1] ? engines[1].position.z - oppPivots[1].z : 0;
-      for (const b of binderMeshes) {
+      const rz = Math.atan2(right - left, spanX), ry = -Math.atan2(dzR - dzL, spanX);
+      for (let i = 0; i < active.binders.length; i++) {
+        const b = active.binders[i];
         b.m.position.y = b.y + (left + right) * 0.5;
         b.m.position.z = (dzL + dzR) * 0.5;
-        b.m.rotation.z = Math.atan2(right - left, spanX);
-        b.m.rotation.y = -Math.atan2(dzR - dzL, spanX);
+        b.m.rotation.z = rz; b.m.rotation.y = ry;
       }
+    };
+    const syncCables = (tier: typeof nearT, t: number) => {
+      const cp = tier.cabPrev;
+      const dirty = !!A.layout.floatingStack
+        || !(Math.abs(cp[0] - left) < 2e-4 && Math.abs(cp[1] - right) < 2e-4
+          && Math.abs(cp[2] - choreo.steer) < 2e-4 && Math.abs(cp[3] - choreo.brake) < 2e-4
+          && Math.abs(cp[4] - choreo.lunge) < 2e-4 && Math.abs(cp[5] - choreo.pitch) < 2e-4);
+      if (!dirty) return;
+      cp[0] = left; cp[1] = right; cp[2] = choreo.steer; cp[3] = choreo.brake; cp[4] = choreo.lunge; cp[5] = choreo.pitch;
+      tier.R.moveCables(left, right, t, oppML, oppMR);
     };
     const setEngineMotion = (yL: number, yR: number, pitchL: number, pitchR: number, rollBank: number) => {
       left = yL; right = yR; pL0 = pitchL; pR0 = pitchR; rB0 = rollBank;
-      if (nearGrp.visible) applyOppBanks(podSharedTime.value, 0, 0);
+      const active = nearGrp.visible ? nearT : midT?.grp.visible ? midT : null;
+      if (active) applyOppBanks(podSharedTime.value, 0, 0, active);
     };
     // rivals: nozzle petals open with boost (shared material, per-mesh userData). `dmgL` / `dmgR` are HEALTH fractions like on the player pod.
     const update = (t: number, throttle = 0, boost = 0, airbrake = 0, dmgL = 1, dmgR = 1, _heat = 0, driver?: Driver) => {
       const brk = Math.max(airbrake, (driver?.input?.brake ?? 0) * 0.75);
       const dtR = servos.step(t, driver?.steer ?? 0, driver?.input?.brake ?? 0, airbrake);
       choreo.step(dtR, driver?.steer ?? 0, brk, boost, driver?.pitchCtl ?? 0);
-      if (nearGrp.visible) {
-        applyOppBanks(t, Math.max(0, 0.5 - dmgL), Math.max(0, 0.5 - dmgR));
-        animate(t, throttle, boost, airbrake, driver);
-        for (const { m, where } of sootMeshes) {
-          if (where !== 'cockpit') m.userData.flapAngle = servos.angle(A.banks[where].side);
-        }
-        A.moveCables(left, right, t, oppML, oppMR); floatStack?.(t);
-      }
       podSharedTime.value = t; oppOpen += (boost - oppOpen) * 0.14;
-      farLight.userData.power = 0.61 + 0.27*throttle + 0.29*oppOpen;
-      farLight.userData.lost = engineOut.reduce((mask, lost, i) => lost ? mask | (1 << i) : mask, 0);
-      if (nearGrp.visible) { // damage look: soot per engine side, weaker and sputtering plumes below 35 % / 15 % health
-        const hpMin = Math.min(dmgL, dmgR);
-        for (let i = 0; i < sootMeshes.length; i++) { const s = sootMeshes[i]; s.m.userData.scorch = s.where === 'cockpit' ? Math.min(0.6, (1 - hpMin) * 0.6) : Math.min(1, (1 - (A.banks[s.where].side < 0 ? dmgL : dmgR)) * 1.1); }
-        for (let i = 0; i < plumes.length; i++) { const hp = plumes[i].side < 0 ? dmgL : dmgR; plumes[i].m.userData.power = (hp < 0.35 ? 0.55 + 0.45 * hp / 0.35 : 1) * (hp < 0.15 ? 0.35 + 0.55 * Math.abs(Math.sin(t * (41 + i * 6))) : 1); }
+      const angle = shaft.step(t, throttle, boost);
+      if (farGrp.visible) farLight.userData.power = 0.61 + 0.27*throttle + 0.29*oppOpen;
+      const active = nearGrp.visible ? nearT : midT?.grp.visible ? midT : null;
+      if (!active) return;
+      applyOppBanks(t, Math.max(0, 0.5 - dmgL), Math.max(0, 0.5 - dmgR), active);
+      if (!curInView) return; // off-screen rival: banks positioned for accurate shadow, skip CPU skinning & VBO uploads!
+      if (active === nearT) {
+        if (curDist < 42) posePilot(t, driver?.steer ?? 0, throttle, boost, airbrake, driver?.roll ?? 0, driver?.shake ?? 0);
+        if (curDist < 65) deformSkin(driver?.structure);
+      }
+      const hpMin = Math.min(dmgL, dmgR), banks = active.R.banks;
+      for (let i = 0; i < active.soot.length; i++) {
+        const s = active.soot[i];
+        if (s.where === 'cockpit') s.m.userData.scorch = Math.min(0.6, (1 - hpMin) * 0.6);
+        else {
+          const sd = banks[s.where].side;
+          s.m.userData.flapAngle = servos.angle(sd);
+          s.m.userData.scorch = Math.min(1, (1 - (sd < 0 ? dmgL : dmgR)) * 1.1);
+        }
+      }
+      syncCables(active, t);
+      active.floatStack?.(t);
+      for (let i = 0; i < active.plumes.length; i++) {
+        const pl = active.plumes[i], hp = pl.side < 0 ? dmgL : dmgR;
+        pl.m.userData.power = (hp < 0.35 ? 0.55 + 0.45 * hp / 0.35 : 1) * (hp < 0.15 ? 0.35 + 0.55 * Math.abs(Math.sin(t * (41 + i * 6))) : 1);
       }
       const o = 0.1 * throttle + 0.9 * oppOpen - brk * (1 - oppOpen) * 0.12;
-      for (let i = 0; i < oppPetals.length; i++) { oppPetals[i].userData.open = o; oppPetals[i].userData.vecX = choreo.steer * 0.26; oppPetals[i].userData.vecY = -choreo.pitch * 0.2; }
-      const angle = shaft.step(t, throttle, boost);
-      if (nearGrp.visible) for (const r of oppRotors) if (!engineOut[r.engine]) r.m.rotation.z += shaftAdvance(angle,r.spin,A.layout.engines[r.engine].spec.blades);
+      for (let i = 0; i < active.petals.length; i++) { const pm = active.petals[i]; pm.userData.open = o; pm.userData.vecX = choreo.steer * 0.26; pm.userData.vecY = -choreo.pitch * 0.2; }
+      for (let i = 0; i < active.rotors.length; i++) { const r = active.rotors[i]; if (!engineOut[r.engine]) r.m.rotation.z += shaftAdvance(angle, r.spin, A.layout.engines[r.engine].spec.blades); }
     };
     // Bruchteile: geometry is cut out of the shared-material meshes (no extra draws, no extra pipelines); a rotor swaps to its damaged twin
     const engineOut = A.layout.engines.map(() => false);
     const setParts = partsSwitch(def.id, A.breaks, hiders, (_id, lost, sh) => {
       for (const e of sh.engines) engineOut[e] = lost;
-      for (const e of sh.fans) for (const r of oppRotors) if (r.engine === e && r.lost) r.m.geometry = lost ? r.lost : r.geo;
+      let mask = 0; for (let i = 0; i < engineOut.length; i++) if (engineOut[i]) mask |= 1 << i;
+      farLight.userData.lost = mask;
+      for (const e of sh.fans) {
+        for (const r of nearT.rotors) if (r.engine === e && r.lost) r.m.geometry = lost ? r.lost : r.geo;
+        if (midT) for (const r of midT.rotors) if (r.engine === e && r.lost) r.m.geometry = lost ? r.lost : r.geo;
+      }
     });
     const partBody = (i: number, out: THREE.Vector3) => { const sh = A.breaks.get(damageModel(def.id).parts[i]?.id ?? ''); return sh ? out.copy(sh.center) : out.set(0, 0, 0); };
-    const dispose = () => { A.owned.forEach(g => g.dispose()); };
-    const exhaustWorld = bindExhaust(A, body, engines, nearGrp);
-    const lightWorld = bindLights(A, body, engines, () => nearGrp.visible);
+    const dispose = () => { A.owned.forEach(g => g.dispose()); midA?.owned.forEach(g => g.dispose()); };
+    const isArt = () => nearGrp.visible || !!midT?.grp.visible;
+    const exhaustWorld = bindExhaust(A, body, engines, isArt);
+    const lightWorld = bindLights(A, body, engines, isArt);
     const hasLightHousing = () => nearGrp.visible && A.lights.hasHousing;
     const allMeshes: THREE.Mesh[] = [];
     body.traverse(o => { if ((o as THREE.Mesh).isMesh) allMeshes.push(o as THREE.Mesh); });
@@ -380,6 +447,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
       const mat = matFor(k, hull); if (!mat) continue;
       const m = new THREE.Mesh(g, mat); const fx = k === 'glow' || k === 'glass';
       m.castShadow = !fx && SHADOW_KEYS.has(k); m.receiveShadow = !fx;
+      if (m.castShadow) m.layers.enable(LOCAL_SHADOW_LAYER);
       if (k === 'hull') m.userData.heatK = where === 'cockpit' ? 0 : 1;
       if (k === 'glass') m.renderOrder = 1; parent.add(m); made.push({ k, m });
       const rg = rangesIn(A.breaks, where, k);
@@ -410,7 +478,8 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     for (const { index, off, geo: eg, flaps: egFlaps } of bank.engines) {
       const firstChild = engGrp.children.length;
       const fan = new THREE.Mesh(coat(eg.fan,A.owned), shaftMat); fan.name = `Rotor-${index}`; fan.rotation.z = index*0.7; fan.position.set(off.x, off.y, off.z + eg.fanZ);
-      fan.castShadow = !!eg.openRotor; fan.receiveShadow = !!eg.openRotor; fan.userData.spin = eg.fanSpin ?? 1; fan.userData.engine = index; engGrp.add(fan); fans.push(fan); fanGeo[index] = { fan: fan.geometry, lost: eg.fanLost && coat(eg.fanLost,A.owned) }; // a big open rotor throws a shadow, an enclosed fan does not
+      fan.castShadow = !!eg.openRotor; fan.receiveShadow = !!eg.openRotor;
+      if (fan.castShadow) fan.layers.enable(LOCAL_SHADOW_LAYER); fan.userData.spin = eg.fanSpin ?? 1; fan.userData.engine = index; engGrp.add(fan); fans.push(fan); fanGeo[index] = { fan: fan.geometry, lost: eg.fanLost && coat(eg.fanLost,A.owned) }; // a big open rotor throws a shadow, an enclosed fan does not
       { const pm = new THREE.Mesh(eg.petals, petalMaterial()); pm.position.copy(off); pm.userData.open = 0; pm.userData.vecX = 0; pm.userData.vecY = 0; pm.castShadow = false; engGrp.add(pm); petals.push({ m: pm, side }); }
       if (eg.mech) {
         const mm = new THREE.Mesh(eg.mech, mechMaterial()); mm.position.copy(off);

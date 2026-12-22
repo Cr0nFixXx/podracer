@@ -12,19 +12,29 @@ function joints(g: THREE.BufferGeometry) {
   for (let i = 0; i < tag.count; i++) if (tag.getZ(i) < 0) { first = Math.min(first, i); end = i+1; }
   if (!end) return;
   const position = g.attributes.position as THREE.BufferAttribute, normal = g.attributes.normal as THREE.BufferAttribute;
-  const rest = position.array.slice(3*first, 3*end), direction = normal.array.slice(3*first, 3*end);
-  const tmp = new V();
+  const span = end - first, base = 3 * first, len = 3 * span;
+  const rest = new Float32Array(position.array.slice(base, base + len));
+  const direction = new Float32Array(normal.array.slice(base, base + len));
+  const jid = new Uint8Array(span);
+  for (let k = 0; k < span; k++) { const j = -tag.getZ(first + k); jid[k] = j > 0 ? j : 0; }
   position.setUsage(THREE.DynamicDrawUsage); normal.setUsage(THREE.DynamicDrawUsage);
   return (bones: THREE.Matrix4[]) => {
-    for (let i = first; i < end; i++) {
-      const j = -tag.getZ(i); if (j <= 0) continue;
-      const off = 3*(i-first), m = bones[j];
-      tmp.fromArray(rest, off).applyMatrix4(m).toArray(position.array, 3*i);
-      tmp.fromArray(direction, off).transformDirection(m).toArray(normal.array, 3*i);
+    const pa = position.array as Float32Array, na = normal.array as Float32Array;
+    for (let k = 0, off = 0, dst = base; k < span; k++, off += 3, dst += 3) {
+      const j = jid[k]; if (!j) continue;
+      const e = bones[j].elements;
+      const rx = rest[off], ry = rest[off+1], rz = rest[off+2];
+      pa[dst]   = e[0]*rx + e[4]*ry + e[8]*rz  + e[12];
+      pa[dst+1] = e[1]*rx + e[5]*ry + e[9]*rz  + e[13];
+      pa[dst+2] = e[2]*rx + e[6]*ry + e[10]*rz + e[14];
+      // Rigid rotation+translation bone matrices preserve unit normal length
+      const dx = direction[off], dy = direction[off+1], dz = direction[off+2];
+      const nx = e[0]*dx + e[4]*dy + e[8]*dz, ny = e[1]*dx + e[5]*dy + e[9]*dz, nz = e[2]*dx + e[6]*dy + e[10]*dz;
+      const inv = 1 / (Math.sqrt(nx*nx + ny*ny + nz*nz) || 1);
+      na[dst] = nx*inv; na[dst+1] = ny*inv; na[dst+2] = nz*inv;
     }
-    for (const a of [position, normal]) {
-      a.clearUpdateRanges(); a.addUpdateRange(3*first, 3*(end-first)); a.needsUpdate = true;
-    }
+    position.clearUpdateRanges(); position.addUpdateRange(base, len); position.needsUpdate = true;
+    normal.clearUpdateRanges(); normal.addUpdateRange(base, len); normal.needsUpdate = true;
   };
 }
 

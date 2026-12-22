@@ -56,14 +56,29 @@ export const stackPhase = (side: number, t: number) => 0.5 + 0.34*Math.sin(t*(2.
 
 /** Bind once in bank coordinates. The far model is rigid, so never sample its
  * hidden near banks. A positive trail offset goes aft along the nozzle axis. */
-export function bindExhaust(model: HeroAssembly | RivalAssembly, body: THREE.Object3D, engines: THREE.Object3D[], near?: THREE.Object3D) {
+export type RivalTier = 'near' | 'mid' | 'far' | 'none';
+/** Pure 3-tier opponent LOD selector (Ultra adds a 14-seg `mid` tier between 28-seg `near` and 3-draw `far`;
+ *  at 54 m a 14-seg vs 28-seg 1.1 m barrel differs by 2.7 cm, < 0.6 px at 1080p, saving ~3× tris & shadow cost). */
+export function rivalLodTier(dist: number, lodScale: number, hasMid: boolean, inView = true): RivalTier {
+  const s = Math.max(0.3, Math.min(4, lodScale));
+  if (dist >= 520 * Math.max(1, s)) return 'none';
+  const artCut = 48 * s;
+  if (dist >= artCut) return 'far';
+  if (!hasMid) return !inView && dist > 60 ? 'far' : 'near';
+  // Off-screen rivals only need a shadow silhouette, never the 50k–104k-tri near mesh behind the camera
+  if (!inView) return dist < 60 ? 'mid' : 'far';
+  const nearCut = Math.min(artCut, 36 + 6 * s);
+  return dist < nearCut ? 'near' : 'mid';
+}
+
+export function bindExhaust(model: HeroAssembly | RivalAssembly, body: THREE.Object3D, engines: THREE.Object3D[], near?: THREE.Object3D | (() => boolean)) {
   const sockets = model.exhaustLocal.map((exit, i) => {
     const side = sideOf(exit.x), bank = model.banks.findIndex(b => b.side === side);
     const offset = exit.clone().sub(model.banks[bank].pivot);
     return { exit, offset, side, bank: engines[bank], upper: model.layout.floatingStack && i >= 2 };
   });
   return (i: number, time: number, point: THREE.Vector3, axis?: THREE.Vector3, trail = 0) => {
-    const s = sockets[i], articulated = near?.visible !== false;
+    const s = sockets[i], articulated = typeof near === 'function' ? near() : near?.visible !== false;
     const frame = articulated ? s.bank : body;
     point.copy(articulated ? s.offset : s.exit);
     if (articulated && s.upper) point.y -= STACK_TRAVEL * stackPhase(s.side, time);
@@ -807,22 +822,26 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
   const cockpit = mergeAll(T.lists, owned, `${def.id} rival cockpit`, bake);
   // A near rival shares a shader and a draw with the cockpit; update only the tail of this buffer.
   const pos = cockpit.get('dark')!.getAttribute('position') as THREE.BufferAttribute;
-  const first = pos.count - cableRest.length / 4;
+  pos.setUsage(THREE.DynamicDrawUsage);
+  const cabArr = new Float32Array(cableRest), cabLen = cabArr.length, first = pos.count - (cabLen >> 2);
   const moveCables = (left: number, right: number, t = 0, mL?: THREE.Matrix4, mR?: THREE.Matrix4) => {
-    const half = cableRest.length / 2;
-    for (let j = 0, vi = first; j < cableRest.length; j += 4, vi++) {
-      const rx = cableRest[j], ry = cableRest[j + 1], rz = cableRest[j + 2], ws = cableRest[j + 3];
-      const isL = ws < 0, w = Math.abs(ws);
-      const drop = L.floatingStack && j >= half ? STACK_TRAVEL * stackPhase(isL ? -1 : 1, t) : 0;
-      const m = isL ? mL : mR;
-      if (m) {
-        const e = m.elements, y0 = ry - drop;
+    const pa = pos.array as Float32Array, half = cabLen >> 1;
+    const dropL = L.floatingStack ? STACK_TRAVEL * stackPhase(-1, t) : 0;
+    const dropR = L.floatingStack ? STACK_TRAVEL * stackPhase(1, t) : 0;
+    const eL = mL?.elements, eR = mR?.elements;
+    for (let j = 0, o = first * 3; j < cabLen; j += 4, o += 3) {
+      const rx = cabArr[j], ry = cabArr[j + 1], rz = cabArr[j + 2], ws = cabArr[j + 3];
+      const isL = ws < 0, w = isL ? -ws : ws;
+      const drop = j >= half ? (isL ? dropL : dropR) : 0;
+      const e = isL ? eL : eR;
+      if (e) {
+        const y0 = ry - drop;
         const mx = e[0] * rx + e[4] * y0 + e[8] * rz + e[12];
         const my = e[1] * rx + e[5] * y0 + e[9] * rz + e[13];
         const mz = e[2] * rx + e[6] * y0 + e[10] * rz + e[14];
-        pos.setXYZ(vi, rx + (mx - rx) * w, ry + (my - ry) * w, rz + (mz - rz) * w);
+        pa[o] = rx + (mx - rx) * w; pa[o + 1] = ry + (my - ry) * w; pa[o + 2] = rz + (mz - rz) * w;
       } else {
-        pos.setY(vi, ry + w * ((isL ? left : right) - drop));
+        pa[o + 1] = ry + w * ((isL ? left : right) - drop);
       }
     }
     pos.clearUpdateRanges(); pos.addUpdateRange(3 * first, (pos.count - first) * 3); pos.needsUpdate = true;

@@ -6,7 +6,7 @@ import { macroTexture } from './textures';
 const TSL = TSLmod as any;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
-const { cameraFar, cameraNear, cameraViewMatrix, dot, normalize, vec2, clamp, color, cos, exp, float, fract, hash, instanceIndex, instancedBufferAttribute, length, max: tslMax, min: tslMin, mix, oneMinus, perspectiveDepthToViewZ, positionView, pow, sin, smoothstep, sqrt, step, texture, uniform, uv, varying, vec3, vec4, viewportDepthTexture } = TSL;
+const { Fn, If, dFdx, dFdy, cameraFar, cameraNear, cameraViewMatrix, dot, normalize, vec2, clamp, color, cos, exp, float, fract, hash, instanceIndex, instancedBufferAttribute, length, max: tslMax, min: tslMin, mix, oneMinus, perspectiveDepthToViewZ, positionView, pow, sin, smoothstep, sqrt, step, texture, uniform, uv, varying, vec3, vec4, viewportDepthTexture } = TSL;
 
 /** Soft round disc with early edge falloff (no square corners). */
 const softDisc = () => pow(tslMax(oneMinus(length(uv().sub(0.5)).mul(2.0)), 0.0), 1.7);
@@ -168,10 +168,11 @@ class Pool {
       const sdir: N = pV.xy.mul(vV.z).sub(vV.xy.mul(pV.z));
       const rHat: N = normalize(pV), vPerp: N = vV.sub(rHat.mul(dot(vV, rHat)));
       const stretch: N = mix(float(1.0), clamp(length(vPerp).mul(0.028).div(tslMax(size, float(0.02))), 1.0, 7.0), streak); // ≈ 1/36 s of exposure
-      mat.sizeNode = tslMin(size.mul(stretch).mul(1.45).mul(alive), maxWorldSz).mul(step(float(1.2), vz));
       // per particle, the same at its four corners: colour + alpha · (billow, age, streak, stretch) · (turn, place in the noise) · (sun, soft length)
       // (a whirling particle is there at once: fading in over an eighth of its two seconds it would be behind the camera before it shows)
       const fadeW: N = C0.w.mul(mix(tslMin(t.mul(8.0), float(1.0)), tslMin(age.mul(14.0), float(1.0)), wh)).mul(oneMinus(t)).mul(alive);
+      // Zero-size completely faded-out sprites so they rasterize 0 fragments
+      mat.sizeNode = tslMin(size.mul(stretch).mul(1.45).mul(alive), maxWorldSz).mul(step(float(1.2), vz)).mul(step(float(0.0015), fadeW));
       const c = varying(vec4(mix(C0.xyz, C1.xyz, t), fadeW.div(sqrt(stretch)))); // (a longer streak is not a brighter spark)
       const vK = varying(vec4(puff, t, streak, stretch));
       const ang: N = ph.add(age.mul(s2.sub(0.5)).mul(0.9));
@@ -184,20 +185,29 @@ class Pool {
       // the billow: two octaves of the tiling noise, turned with the particle; the threshold climbs with age – it frays, then dissolves
       const qr: N = vec2(q.x.mul(vR.x).sub(q.y.mul(vR.y)), q.x.mul(vR.y).add(q.y.mul(vR.x)));
       const mt = macroTexture();
-      const curl: N = texture(mt, qr.mul(0.42).add(vR.zw));
-      const n1: N = curl.r;
-      const eddy = qr.mul(1.15).add(vR.wz).add(vK.y.mul(0.12));
-      // The growing outer folds of a smoke plume turn at a different speed to its core.
-      const folded = additive ? eddy : eddy.add(curl.gb.sub(0.5).mul(vK.y.mul(0.21).add(0.05)));
-      const n2: N = texture(mt, folded).g;
-      const density = !additive && fx.detail >= 2
-        ? n1.mul(0.48).add(n2.mul(0.34)).add(texture(mt, folded.mul(2.94).sub(vK.y.mul(0.32))).r.mul(0.18))
-        : n1.mul(0.6).add(n2.mul(0.4));
-      // (a bell without a core, and the noise decides more than the radius: overlapping billows run into one cloud instead of
-      //  standing side by side as balls)
-      // (a glowing billow is a flame: ragged from the first moment – as a full bell it is an orange ball)
-      const body: N = oneMinus(smoothstep(0.0, 1.0, r)), erode: N = additive ? mix(float(0.3), float(0.72), vK.y) : mix(float(0.1), float(0.6), vK.y);
-      const billow: N = clamp(body.mul(density.mul(additive ? 1.8 : 1.74).add(additive ? 0.2 : 0.17)).sub(erode).div(oneMinus(erode)), 0.0, 1.0);
+      // Lossless early-out: skip the 2–3 macroTexture reads on DISC/STREAK sprites and empty quad corners (r >= 1.0).
+      // Gradients are hoisted into locals BEFORE `If` for strict WGSL uniform-control-flow validity.
+      const puffData: N = Fn(() => {
+        const dqx = dFdx(qr).toVar(), dqy = dFdy(qr).toVar();
+        const out = vec4(0.0, 0.5, 0.5, 0.5).toVar();
+        If(vK.x.greaterThan(0.001).and(vK.z.lessThan(0.999)).and(r.lessThan(1.0)), () => {
+          const curl: N = texture(mt, qr.mul(0.42).add(vR.zw)).grad(dqx.mul(0.42), dqy.mul(0.42));
+          const c1: N = curl.r;
+          const eddy = qr.mul(1.15).add(vR.wz).add(vK.y.mul(0.12));
+          // The growing outer folds of a smoke plume turn at a different speed to its core.
+          const folded = additive ? eddy : eddy.add(curl.gb.sub(0.5).mul(vK.y.mul(0.21).add(0.05)));
+          const c2: N = texture(mt, folded).grad(dqx.mul(1.15), dqy.mul(1.15)).g;
+          const dens = !additive && fx.detail >= 2
+            ? c1.mul(0.48).add(c2.mul(0.34)).add(texture(mt, folded.mul(2.94).sub(vK.y.mul(0.32))).grad(dqx.mul(3.38), dqy.mul(3.38)).r.mul(0.18))
+            : c1.mul(0.6).add(c2.mul(0.4));
+          const body: N = oneMinus(smoothstep(0.0, 1.0, r));
+          const erode: N = additive ? mix(float(0.3), float(0.72), vK.y) : mix(float(0.1), float(0.6), vK.y);
+          const bl: N = clamp(body.mul(dens.mul(additive ? 1.8 : 1.74).add(additive ? 0.2 : 0.17)).sub(erode).div(oneMinus(erode)), 0.0, 1.0);
+          out.assign(vec4(bl, c1, c2, dens));
+        });
+        return out;
+      })();
+      const billow: N = puffData.x, n1: N = puffData.y, n2: N = puffData.z, density: N = puffData.w;
       const along: N = dot(q, vD), across: N = dot(q, vec2(vD.y.negate(), vD.x));
       const line: N = pow(tslMax(oneMinus(across.abs().mul(3.4).mul(vK.w)), 0.0), 1.7).mul(oneMinus(smoothstep(0.2, 0.5, along.abs())));
       const shape: N = mix(mix(disc, billow, vK.x), line, vK.z);

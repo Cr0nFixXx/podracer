@@ -78,6 +78,7 @@ import { addFlyers, flyerSpots } from '../../src/game/flyers';
 import * as GPU3 from 'three/webgpu';
 import { setupSunShadow, CSM_FAR, CSM_SPLIT, SH_BACK, SH_BOX } from '../../src/game/sunShadow';
 import { LOCAL_SHADOW_LAYER, MinHeightGrid, SUN_SHADOW_LAYER, WorldCuller, buildTunnelZones, buildWallChains, setMeshOccluded, type WallChain } from '../../src/game/culling';
+import { rivalLodTier } from '../../src/game/podAssembly';
 import { RaceLights } from '../../src/game/raceLights';
 import { HEAT_HAZE_AMP, stepLensWet, visorTile } from '../../src/game/visor';
 
@@ -6393,6 +6394,41 @@ test('culling: shadow-safe layer toggling preserves visible/mirror/local layers 
   ok(csm.lights[1].shadow.needsUpdate, 'invalidateFar marks far cascade dirty');
   r2.dispose();
   m.geometry.dispose();
+});
+
+test('perf: 3-tier Ultra rival LOD, off-screen shadow tier, RaceLights LOCAL_SHADOW_LAYER and SoA CrushCage sleep', () => {
+  // Ultra (podDetail = 3, hasMid = true): near < 54 m, mid 54..144 m, far 144..1560 m, none >= 1560 m
+  eq(rivalLodTier(20, 3, true, true), 'near', 'Ultra close in-view');
+  eq(rivalLodTier(53.9, 3, true, true), 'near', 'Ultra just inside nearCut');
+  eq(rivalLodTier(55, 3, true, true), 'mid', 'Ultra mid tier');
+  eq(rivalLodTier(140, 3, true, true), 'mid', 'Ultra far end of mid tier');
+  eq(rivalLodTier(150, 3, true, true), 'far', 'Ultra far tier');
+  eq(rivalLodTier(1600, 3, true, true), 'none', 'Ultra beyond maxD');
+  // Off-screen rivals drop to mid (< 60 m) or far (>= 60 m) for cheap shadows
+  eq(rivalLodTier(20, 3, true, false), 'mid', 'Ultra close off-screen');
+  eq(rivalLodTier(80, 3, true, false), 'far', 'Ultra mid off-screen');
+  // High/Medium (hasMid = false): unchanged 2-tier in-view
+  eq(rivalLodTier(40, 1, false, true), 'near', 'High near');
+  eq(rivalLodTier(50, 1, false, true), 'far', 'High far');
+  eq(rivalLodTier(530, 1, false, true), 'none', 'High none');
+  // RaceLights shadow cameras isolate LOCAL_SHADOW_LAYER (22) while the lights themselves stay on layer 0
+  const sc = new GPU3.Scene(), rl = new RaceLights(sc);
+  eq(rl.spots.length, 2, 'two RaceLights spots');
+  for (const sp of rl.spots) {
+    ok(sp.layers.isEnabled(0), 'spot light remains on layer 0 for main camera');
+    eq(sp.shadow.camera.layers.mask, 1 << LOCAL_SHADOW_LAYER, 'spot shadow camera renders ONLY LOCAL_SHADOW_LAYER');
+    ok((sp.shadow.camera.layers.mask & 0xFFFFFFFE) !== 0, 'ShadowNode will not overwrite custom mask');
+  }
+  rl.dispose();
+  // SoA CrushCage starts asleep, wakes on hit, settles back to sleep cleanly
+  const ch = new Chassis(PODS[0]);
+  ok(ch.cages.every(c => !c.isAwake(false)), 'fresh Chassis cages sleep');
+  ch.advance(0.05, false);
+  ok(ch.cages.every(c => c.version === 0), 'sleeping Chassis does zero XPBD steps');
+  ch.strike(-1, 'side', 18, 0);
+  ok(ch.cages[0].isAwake(false), 'struck cage wakes');
+  for (let i = 0; i < 40; i++) ch.advance(0.05, false);
+  ok(!ch.cages[0].isAwake(false) && ch.cages[0].version > 0, 'struck cage settles back to sleep');
 });
 
 console.log(failed ? `\n${failed} unit check(s) FAILED, ${passed} passed.` : `All ${passed} unit checks passed.`);

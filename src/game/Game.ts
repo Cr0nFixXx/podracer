@@ -174,6 +174,17 @@ export class Game {
   tmpV = new THREE.Vector3(); tmpV2 = new THREE.Vector3(); tmpV3 = new THREE.Vector3();
   private readonly spraySample = { height: 0, foam: 0 };
   private readonly tmpBox = new THREE.Box3();
+  private readonly tmpSphere = new THREE.Sphere();
+  private readonly tmpPV = new THREE.Matrix4();
+  private readonly viewFrustums: THREE.Frustum[] = [];
+  private readonly glowCols = new Map<string, THREE.Color>();
+  private readonly occRivals = new Set<PodState>();
+  private shieldsWasAny = false;
+  private glowColorOf(hex: string): THREE.Color {
+    let c = this.glowCols.get(hex);
+    if (!c) { c = new THREE.Color(hex).multiplyScalar(0.88); this.glowCols.set(hex, c); }
+    return c;
+  }
   tmpQ = new THREE.Quaternion(); tmpQ2 = new THREE.Quaternion(); tmpC = new THREE.Color(); dustCol = new THREE.Color(); barrierGlow = new THREE.Color();
   private snowLight = 1; private moonShade = new THREE.Color(1, 1, 1); private moonDusty = false; // (a track with regolith)
   /** methane rain (Malastare): colour of the spray off the wet road and of the flames a boost lights in the rain; null = water */
@@ -974,6 +985,19 @@ export class Game {
       } else if (Math.random() < 0.2) this.particles.sparks(this.tmpV.set(hz.x, hz.y + 0.4, hz.z), UP, ZERO, 2);
     }
 
+    // Refresh each shown view's frustum once per frame (after updateCamera) to gate off-screen rival CPU skinning & particles
+    const gateFrustum = this.running && this.state !== 'loading';
+    let nFr = 0;
+    if (gateFrustum) {
+      for (let i = 0; i < this.views.length; i++) {
+        const vw = this.views[i]; if (!vw.shown) continue;
+        vw.camera.updateMatrixWorld();
+        const fr = this.viewFrustums[nFr] ?? (this.viewFrustums[nFr] = new THREE.Frustum());
+        this.tmpPV.multiplyMatrices(vw.camera.projectionMatrix, vw.camera.matrixWorldInverse);
+        fr.setFromProjectionMatrix(this.tmpPV);
+        nFr++;
+      }
+    }
     for (let pi = 0; pi < this.pods.length; pi++) {
       const p = this.pods[pi];
       const dist = this.camDist(p.pos);
@@ -981,7 +1005,14 @@ export class Game {
       const pv = this.viewOf(p); // (a human's events go to its own view: sound, message, hit marks, ram display)
       if (p.events.length) { if (pv) this.withView(pv, () => this.podEvents(p, dist, near)); else this.podEvents(p, dist, near); }
       p.events.length = 0;
-      this.podLook(p, dist);
+      let inView = true;
+      if (!p.isPlayer && gateFrustum && nFr > 0 && dist < 520) {
+        // Generous sphere covers 6-DOF banks, flames and planar lake-mirror reflections (within 86 m)
+        this.tmpSphere.set(p.pos, dist < 86 ? 24 : 18);
+        inView = false;
+        for (let fi = 0; fi < nFr; fi++) if (this.viewFrustums[fi].intersectsSphere(this.tmpSphere)) { inView = true; break; }
+      }
+      this.podLook(p, dist, inView);
     }
   }
 
@@ -1098,12 +1129,12 @@ export class Game {
   }
 
   /** The model of a pod placed for this frame, and what it throws (exhaust, wakes, smoke, slide plume). */
-  private podLook(p: PodState, dist: number) {
+  private podLook(p: PodState, dist: number, inView = true) {
       const v = p.visual!;
       const alive = p.dead <= 0 && !(p.invuln > 0 && Math.floor(this.clock * 12) % 2 === 0);
       v.group.visible = alive && (p.isPlayer || dist < 520);
       if (!v.group.visible) return;
-      if (!p.isPlayer) v.setDistance(dist);
+      if (!p.isPlayer) v.setDistance(dist, false, inView);
       v.group.position.copy(p.pos);
       v.group.rotation.set(0, p.yaw, 0);
       v.body.rotation.set(p.pitch, 0, p.roll);
@@ -1123,9 +1154,13 @@ export class Game {
       const hurt = !p.isPlayer && dist < 240 && Math.min(p.hpL, p.hpR) < SMOKE_START_HP;
       const sp = Math.hypot(p.vel.x, p.vel.z);
       if (!emitScale && !hurt) return;
+      // Skip unseen rival particle spam (keeps close pursuers < 85 m trailing smoothly for instant rear-view flips,
+      // and never skips pods within 38 m that can splash the player's lens).
+      const occ = !p.isPlayer && !this.split && this.occRivals.has(p);
+      if (!p.isPlayer && (occ && dist > 60 || (!inView && dist > 85))) return;
+      const emitShort = p.isPlayer || (inView && !occ) || dist <= 30;
       const back = this.tmpV2;
-      const glowHex = this.colorsOf(p)[2];
-      this.tmpC.set(glowHex).multiplyScalar(0.88);
+      this.tmpC.copy(this.glowColorOf(this.colorsOf(p)[2]));
       const rivalVis = p.isPlayer ? 1 : 0.32, roofed = (this.td.paths[p.path]?.samples[p.idx]?.roof ?? 0) > 0;
       const methane = this.env.rain > 0.15 && !(roofed && !p.upper) && thrust > 0.02 ? this.methaneFlame : null;
       if (methane) this.tmpC.lerp(methane, 0.75 * thrust);
@@ -1141,17 +1176,21 @@ export class Game {
           continue;
         }
         // methane rain is flammable: a boost sets it alight – green flames in the exhaust and a flame trail behind every engine
-        if (methane) this.particles.flameTrail(this.tmpV3, back, p.vel, methane, thrust * (p.isPlayer ? 1 : 0.5));
-        if (emitScale > 0.02) this.particles.exhaust(this.tmpV3, back, p.vel, this.tmpC, p.input.throttle, thrust, emitScale);
-        // close to the heat limit the engines spit sparks (more while overdriving)
-        if (p.heat > 0.86 && (p.isPlayer || dist < 160) && this.particles.chance((p.heat - 0.86) * 4 + (p.overT ?? 0) * 0.5)) this.particles.sparks(this.tmpV3, back, p.vel, 3);
+        if (emitShort) {
+          if (methane) this.particles.flameTrail(this.tmpV3, back, p.vel, methane, thrust * (p.isPlayer ? 1 : 0.5));
+          if (emitScale > 0.02) this.particles.exhaust(this.tmpV3, back, p.vel, this.tmpC, p.input.throttle, thrust, emitScale);
+          // close to the heat limit the engines spit sparks (more while overdriving)
+          if (p.heat > 0.86 && (p.isPlayer || dist < 160) && this.particles.chance((p.heat - 0.86) * 4 + (p.overT ?? 0) * 0.5)) this.particles.sparks(this.tmpV3, back, p.vel, 3);
+        }
         const hp = loc.x < 0 ? p.hpL : p.hpR;
         const smk = engineSmokeLevel(hp) + (p.boostOut && hp < 45 ? 0.14 : 0) + (p.overheat ? 0.22 : 0);
         if (smk > 0.005 && (p.isPlayer || (dist < 240 && i < 2))) {
           this.particles.engineSmoke(this.tmpV3, back, p.vel, Math.min(1, smk), cyS * sg, -syS * sg, sg, (p.isPlayer ? bankNorm : 1) * rivalSmokeFade, smokeLight);
         }
-        if ((hp < 24 || p.overheat) && (p.isPlayer || i < 2)) this.particles.fire(this.tmpV3, p.vel, p.isPlayer || hp < 22 ? 1 : rivalVis);
-        if (hp < 32 && (p.isPlayer || dist < 150) && this.particles.chance((32 - hp) * 0.012)) this.particles.sparks(this.tmpV3, back, p.vel, 2);
+        if (emitShort) {
+          if ((hp < 24 || p.overheat) && (p.isPlayer || i < 2)) this.particles.fire(this.tmpV3, p.vel, p.isPlayer || hp < 22 ? 1 : rivalVis);
+          if (hp < 32 && (p.isPlayer || dist < 150) && this.particles.chance((32 - hp) * 0.012)) this.particles.sparks(this.tmpV3, back, p.vel, 2);
+        }
       }
       // Keep the fluid field continuous. Thin only the distant airborne layer.
       if (p.isPlayer || dist < 74 || Math.random() < 0.47*falloff) this.podWake(p, dist, sp);
@@ -1362,7 +1401,9 @@ export class Game {
       q.setFromEuler(this.tmpE.set(p.pitch, p.yaw, 0, 'YXZ')); // (level across: the bowl does not bank with the pod)
       m.compose(pos, q, sc.set(halfW, 2.6 + 0.5 * a, (front - back) * 0.5)); sh.mesh.setMatrixAt(i, m);
     });
-    sh.mesh.visible = any; sh.mesh.instanceMatrix.needsUpdate = true; sh.strength.needsUpdate = true;
+    sh.mesh.visible = any;
+    if (any || this.shieldsWasAny) { sh.mesh.instanceMatrix.needsUpdate = true; sh.strength.needsUpdate = true; }
+    this.shieldsWasAny = any;
   }
 
   /** Mounted headlights (recessed multi-optic lenses, directional glint, aperture-matched volumetric beams)
@@ -1667,6 +1708,7 @@ export class Game {
     });
     if (culler.justUnsealed) this.sunShadow.invalidateFar();
     const box = this.tmpBox, sealed = culler.isSealed;
+    if (!this.split) this.occRivals.clear();
     for (let i = 0; i < this.pods.length; i++) {
       const q = this.pods[i], vis = q.visual;
       if (!vis?.setOccluded) continue;
@@ -1680,6 +1722,7 @@ export class Game {
       if (occ) {
         const keepSh = !sealed && q.pos.distanceToSquared(cp) < 165 * 165;
         vis.setOccluded(true, keepSh);
+        if (!this.split) this.occRivals.add(q);
         culler.stats.rivalsCulled++;
       } else {
         vis.setOccluded(false, false);

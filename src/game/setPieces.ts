@@ -5,6 +5,7 @@ import * as TSLmod from 'three/tsl';
 import type { ThemeDef } from './data';
 import type { PodState } from './physics';
 import { asteroidGeometry, rockGeometry } from './decorGeo';
+import { LOCAL_SHADOW_LAYER } from './culling';
 import { DS, ZG_AXIS, boulderState, bridgeSwing, bridgeWarn, gateDrop, gateWarn, mulberry32, nearestOnPath, rotorAngle, zgRockAt, type Obstacle, type Sample, type TrackData } from './trackBuilder';
 
 // TSL typings are stricter than the runtime → loosely typed on purpose (see CLAUDE.md)
@@ -71,7 +72,7 @@ function cragRock(g: THREE.BufferGeometry, amp: number, seed: number) {
   if (uv) for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) + p.getZ(i)) / 14, p.getY(i) / 14);
   return gg;
 }
-const mesh = (g: THREE.BufferGeometry, m: THREE.Material, cast = true) => { const o = new THREE.Mesh(g, m); o.castShadow = cast; o.receiveShadow = true; return o; };
+const mesh = (g: THREE.BufferGeometry, m: THREE.Material, cast = true) => { const o = new THREE.Mesh(g, m); o.castShadow = cast; if (cast) o.layers.enable(LOCAL_SHADOW_LAYER); o.receiveShadow = true; return o; };
 const merged = (list: THREE.BufferGeometry[]) => { const g = mergeGeometries(list.map(x => (x.index ? x.toNonIndexed() : x))); list.forEach(x => x.dispose()); return g!; };
 
 /** Safe foundation drop in local `s.y`-relative coordinates so side towers/arches never float above banked slopes or valleys. */

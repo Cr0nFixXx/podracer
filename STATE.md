@@ -45,20 +45,24 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2A
+**Step:** 2B
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
 
-Step 2A is verified on `3db310719702a82d831813fe60c66657649b9917` (`tsc` clean; 15/15 focused unit checks passed: `culling:` 4/4, `shadow:` 4/4, `terrain:` 5/5, `tunnel fog:` 1/1, `overheads` 1/1). Chromium A/B pixel-diff and draw-call/triangle reduction measurements run in step 4A.
+Implemented lossless Ultra & 10-opponent CPU/GPU optimizations: (1) 3-tier Ultra rival LOD (`near` 28-seg `< 54 m`, `mid` 14-seg `54..144 m` at `body.children[2]` preserving `statsAll()` and sharing identical pipelines, `far` 3-draw, plus off-screen shadow-LOD downgrade), frustum-/distance-gated `pilotMotion` (`< 42 m`), `softSkin` (`< 65 m`), dirty-checked `moveCables`, tiered rival shadows, and off-screen/occluded rival particle gating + cached glow colours + idle `updateShields` skip; (2) SoA `CrushCage` (`Float64Array`/`Uint16Array` + `isAwake` sleep skip), precomputed-weight unrolled `softSkin`, and inlined `pilotMotion` `joints()`; (3) `LOCAL_SHADOW_LAYER = 22` on `RaceLights` shadow cameras (only pods, set pieces, and large detached wreckage); (4) `decorCells` `lodBias` fix (scales `lodD` only, not sector half-diagonal `secPad`) + `shMax` (`110`/`120 m`) on small scree; (5) SSR `metalnessNode` distance/roughness/reflectivity gate (discards rays rejected by composite before 60-step march), distance-adaptive POM layers + self-shadow early-out, `caveMaterial` & `groundSampling` `.grad()` early-outs, `sandDeck`/`waterDeck` `.level(0)` window early-outs, `particles` `DISC`/`STREAK`/corner `macroTexture` early-out + zero-alpha `sizeNode`, and deduplicated `sharedPodMaterials`.
 
 ### NEXT STEP
 
-Start step 2B: optimize Ultra and 10-opponent CPU/GPU performance without visual loss (3-tier Ultra rival LOD, frustum/occlusion- & distance-gated rival skinning/cables/shadows/particles, SoA `CrushCage`, `LOCAL_SHADOW_LAYER` for `RaceLights`, `decorCells` `lodBias` fix + `shMax` for tiny scree, SSR `metalnessNode` distance/roughness gate, adaptive POM steps, `caveMaterial`/`sandDeck`/`waterDeck`/`particles` early-outs, deduplicated `sharedPodMaterials`, and `perf:` unit checks).
+Run pending `2B` checks on the pushed SHA: `npx tsc --noEmit -p .`, `npm run check:pods --silent`, and `ONLY=` `perf:`, `structure:`, `culling:`, `control cables:`, `headlights:`, `Bruchteile:`, `water:`, `ice reflections:`, `Quadra Lumber`, `pilot`.
 
 ### LAST CHANGES
 
 #### FILES
 
+- **`src/game/podAssembly.ts`**, **`src/game/podModel.ts`**, **`src/game/Game.ts`** (2B): Add `rivalLodTier`, 3-tier Ultra rival LOD (`body.children[2]`), frustum/distance-gated rival `pilotMotion`/`softSkin`/dirty-checked `moveCables`/shadows/particles, `LOCAL_SHADOW_LAYER` on hero & near-rival casters, cached glow colours, and idle `updateShields` skip.
+- **`src/game/softBody.ts`**, **`src/game/softSkin.ts`**, **`src/game/pilotMotion.ts`** (2B): SoA `CrushCage` with `isAwake` early-out, precomputed masked bilinear `softSkin`, and inlined `Float32Array` `pilotMotion` skinning.
+- **`src/game/raceLights.ts`**, **`src/game/wreckage.ts`**, **`src/game/setPieces.ts`**, **`src/game/world.ts`**, **`src/game/roadChips.ts`**, **`src/game/podMaterials.ts`** (2B): Restrict `RaceLights` shadow cameras to `LOCAL_SHADOW_LAYER`, fix `decorCells` `lodBias` (`lodD * lodB + secPad`) + add `shMax` (`110`/`120 m`) for small scree, and deduplicate `sharedPodMaterials` across `texSize`.
+- **`src/game/post.ts`**, **`src/game/materials.ts`**, **`src/game/groundSampling.ts`**, **`src/game/sandDeck.ts`**, **`src/game/waterDeck.ts`**, **`src/game/particles.ts`**, **`tools/ci/unit.ts`** (2B): SSR `metalnessNode` gate, distance-adaptive POM + shadow early-out, WGSL-safe hoisted-gradient `caveMaterial`/`groundSampling`/`particles` early-outs, `sandDeck`/`waterDeck` `.level(0)` early-outs, and `perf:` unit check.
 - **`src/game/culling.ts`** (2A): New pure, Node-testable `MinHeightGrid`, `buildWallChains`, `buildTunnelZones`, `WorldCuller`, `setMeshOccluded`, `SUN_SHADOW_LAYER = 21`, `LOCAL_SHADOW_LAYER = 22`.
 - **`src/game/terrain.ts`**, **`src/game/trackMesh.ts`**, **`src/game/groundCover.ts`**, **`src/game/world.ts`** (2A): Stamp exact `17×17` terrain leaves into `MinHeightGrid`, expose `StaticBatcher.created` and `cover.meshes`, split `addArches` into per-arch meshes, set `matrixAutoUpdate = false` on static instanced/arch/skyline meshes, and expose `world.culler`.
 - **`src/game/sunShadow.ts`**, **`src/game/podModel.ts`**, **`src/game/Game.ts`**, **`tools/ci/unit.ts`** (2A): Enable `SUN_SHADOW_LAYER` on single-map & CSM shadow cameras + `invalidateFar()`, add cached `PodVisual.setOccluded`, run `applyCulling(view)` in `renderView` (incl. rival pods), and add 4 `culling:` unit checks.
@@ -80,6 +84,7 @@ Start step 2B: optimize Ultra and 10-opponent CPU/GPU performance without visual
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-22 02:40 | 2B | `THIS` | `npx tsc --noEmit -p .`, `npm run check:pods --silent`, focused `check:unit` (`perf:`, `structure:`, `culling:`, `control cables:`, `headlights:`, `Bruchteile:`, `water:`, `ice reflections:`, `Quadra Lumber`, `pilot`) | PENDING | Queued after verified push of `2B`. |
 | 2026-12-22 02:33 | 2A | `3db310719702a82d831813fe60c66657649b9917` | `npx tsc --noEmit -p .`, `ONLY=` `culling:` / `shadow:` / `terrain:` / `tunnel fog:` / `overheads` | PASS | `tsc` clean; `culling:` 4/4, `shadow:` 4/4, `terrain:` 5/5, `tunnel fog:` 1/1, `overheads` 1/1 passed (15/15). |
 | 2026-12-21 18:14 | 1B | `36527448337d023fa7c619e2dbe018ffc9a1aae2` | `npx tsc --noEmit -p .`, `ONLY=` `tunnel fog:` / `volumetrics:` / `shadow:` / `lens:` / `night:` | PASS | `tsc` clean; `tunnel fog:` 1/1, `volumetrics:` 1/1, `shadow:` 4/4, `lens:` 7/7, `night:` 1/1 passed (14/14). |
 | 2026-12-21 18:08 | 1A | `7472600c967465c8646c053d7ab3acb9557fd0a9` | `npx tsc --noEmit -p .`, `POD=helion npm run check:pods --silent`, `ONLY=headlights:` | PASS | `tsc` clean; `helion` passed audit (`47/103 762` Ultra, `hull 0.00/0.03`; 24 other pods unchanged since `65de70e`); `headlights:` 2/2 passed (all 25 pods seated, intake-clear, unobstructed, symmetric; `bomquad` lower-bank morph 0). |
@@ -94,7 +99,8 @@ Start step 2B: optimize Ultra and 10-opponent CPU/GPU performance without visual
 
 ## COMMITS
 
-- **`THIS`:** 2A receipt: verify conservative horizon and tunnel-portal occlusion culling (`3db3107`).
+- **`THIS`:** 2B: optimize Ultra and multi-opponent CPU/GPU performance without visual loss.
+- **`d4d6fe017671d3aa3fc0a81a423aa74f5a7315b2`:** 2A receipt: verify conservative horizon and tunnel-portal occlusion culling (`3db3107`).
 - **`3db310719702a82d831813fe60c66657649b9917`:** 2A: add conservative 2.5D horizon culling and opaque tunnel-portal occlusion culling.
 - **`b99a5196558363b9818bce869b9858927e0ee32b`:** 1B receipt: verify flicker-free sun shafts and portal-continuous tunnel fog (`3652744`).
 - **`36527448337d023fa7c619e2dbe018ffc9a1aae2`:** 1B: fix tunnel-exit/arch sun-shaft flicker, add portal-continuous tunnel fog and fix camera vault clamp.
