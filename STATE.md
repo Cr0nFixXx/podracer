@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a27797-6ac0-7995-9948-72b93020951f_gemini`
 
-**Last Successful Commit:** `36527448337d023fa7c619e2dbe018ffc9a1aae2`
+**Last Successful Commit:** `3db310719702a82d831813fe60c66657649b9917`
 
 **Remote:** `origin`
 
@@ -33,7 +33,7 @@ Part of the Skill: arena-wa-state
    - [x] *1A: Echte, je Pod angepasste 3D-Scheinwerfer, Optiken & bündige Positionslichter (alle 25 Racer)*
    - [x] *1B: Tunnel-/Bogen-Flackern beheben (sunShafts, Flare, Kamera-Vault-Clamp) und Tunnelnebel ergänzen*
 2. [ ] *Part 2: Culling & Ultra-Performance*
-   - [ ] *2A: Konservatives Horizon-Culling & Tunnel-Portal-Occlusion-Culling implementieren*
+   - [x] *2A: Konservatives Horizon-Culling & Tunnel-Portal-Occlusion-Culling implementieren*
    - [ ] *2B: Ultra- & Mehr-Gegner-Performance ohne visuelle Verluste optimieren*
 3. [ ] *Part 3: Rückansicht*
    - [ ] *3A: Rückansicht als Halten-Aktion (V/B, R3) und Kameramodus inkl. HUD-Anzeige ergänzen*
@@ -47,13 +47,13 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2A
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-Resumed `01a27797-6ac0-7995-9948-72b93020951f_gemini` at `b99a5196558363b9818bce869b9858927e0ee32b` (Session 2; local reset snapshot matched ancestor `1fbb4bb` with zero diffs and zero untracked files). Implemented conservative, shadow-safe, zero-allocation `src/game/culling.ts` (`MinHeightGrid` stamped from exact quadtree terrain leaves + track carving, contiguous front-facing canyon-wall polylines, lazy 192×16 polar horizon buffer with exact 2D wedge-distance refinement, and Luebke-Georges opaque tunnel/cave portal-sequence occlusion culling skipping glass sea tubes `tun === 2`, plus `SUN_SHADOW_LAYER = 21` and `LOCAL_SHADOW_LAYER = 22`). Wired into `terrain.ts`, `trackMesh.ts`, `groundCover.ts`, `world.ts` (incl. per-arch `rockArch` meshes, `matrixAutoUpdate = false`, and `sealedOnly` exterior meshes), `sunShadow.ts` (layer 21 + `invalidateFar()`), `podModel.ts` (`setOccluded`), and `Game.ts` (`applyCulling` per view in `renderView`, incl. rival occlusion), with 4 new `culling:` unit checks.
+Step 2A is verified on `3db310719702a82d831813fe60c66657649b9917` (`tsc` clean; 15/15 focused unit checks passed: `culling:` 4/4, `shadow:` 4/4, `terrain:` 5/5, `tunnel fog:` 1/1, `overheads` 1/1). Chromium A/B pixel-diff and draw-call/triangle reduction measurements run in step 4A.
 
 ### NEXT STEP
 
-Run pending `2A` checks on the pushed SHA: `npx tsc --noEmit -p .` and `ONLY=` `culling:`, `shadow:`, `terrain:`, `tunnel fog:`, `overheads` in `npm run check:unit --silent`.
+Start step 2B: optimize Ultra and 10-opponent CPU/GPU performance without visual loss (3-tier Ultra rival LOD, frustum/occlusion- & distance-gated rival skinning/cables/shadows/particles, SoA `CrushCage`, `LOCAL_SHADOW_LAYER` for `RaceLights`, `decorCells` `lodBias` fix + `shMax` for tiny scree, SSR `metalnessNode` distance/roughness gate, adaptive POM steps, `caveMaterial`/`sandDeck`/`waterDeck`/`particles` early-outs, deduplicated `sharedPodMaterials`, and `perf:` unit checks).
 
 ### LAST CHANGES
 
@@ -72,6 +72,7 @@ Run pending `2A` checks on the pushed SHA: `npx tsc --noEmit -p .` and `ONLY=` `
 
 #### COMPLETED STEPS
 
+- **2A** (`3db310719702a82d831813fe60c66657649b9917`): Added pure, Node-testable `src/game/culling.ts` (`MinHeightGrid` from exact quadtree leaves + track carving, canyon-wall polylines, lazy 192×16 polar horizon buffer with exact 2D wedge-distance refinement, Luebke-Georges opaque tunnel/cave portal culling skipping `tun === 2`, `SUN_SHADOW_LAYER = 21`, `LOCAL_SHADOW_LAYER = 22`), split `addArches` into per-arch meshes, wired `sunShadow.ts` (layer 21 + `invalidateFar()`), `podModel.ts` (`setOccluded`), and `Game.ts` (`applyCulling` per view incl. rivals). Verified: `tsc` clean, 15/15 focused unit checks passed.
 - **1B** (`36527448337d023fa7c619e2dbe018ffc9a1aae2`): Replaced `sunShafts.ts` screen-mean mipmap gate with smooth camera-depth `mouthU` + per-ray `beam`/`shade` (no mipmaps, 24/18 steps, `c.z` bounds, early-outs), added portal-continuous per-world tunnel/cave fog (`atmosphere.ts`, 0 extra textures), softened `flare` ring, fixed trailing chase-camera tunnel-vault clamp, and refreshed CSM `lights[1]` in `onFov()`. Verified: `tsc` clean, 14/14 focused unit checks passed.
 - **1A** (`7472600c967465c8646c053d7ab3acb9557fd0a9`): Added bespoke 3D headlights & flush nav markers for all 25 pods (`podLights.ts`, `lights.ts`, `podAssembly.ts`, `podModel.ts`, `Game.ts`, `pods-baseline.json`, `unit.ts`), fixing `helion` nav `azDeg` 44 → 40 after `65de70e`. Verified: `tsc` ok, `POD=helion` audit ok (all 25/25 ok on `65de70e`, 0 extra draws, `podHulls.json` & `pods-shapes.json` unchanged), `headlights:` 2/2 (plus `night lights:` 1/1, `Quadra Lumber` 2/2, `Bruchteile:` 12/12, `cockpit sight:` 2/2, `kit:` 6/6 on `65de70e`).
 
@@ -79,7 +80,7 @@ Run pending `2A` checks on the pushed SHA: `npx tsc --noEmit -p .` and `ONLY=` `
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-22 02:32 | 2A | `THIS` | `npx tsc --noEmit -p .`, `ONLY=` `culling:` / `shadow:` / `terrain:` / `tunnel fog:` / `overheads` | PENDING | Queued after verified push of `2A`. |
+| 2026-12-22 02:33 | 2A | `3db310719702a82d831813fe60c66657649b9917` | `npx tsc --noEmit -p .`, `ONLY=` `culling:` / `shadow:` / `terrain:` / `tunnel fog:` / `overheads` | PASS | `tsc` clean; `culling:` 4/4, `shadow:` 4/4, `terrain:` 5/5, `tunnel fog:` 1/1, `overheads` 1/1 passed (15/15). |
 | 2026-12-21 18:14 | 1B | `36527448337d023fa7c619e2dbe018ffc9a1aae2` | `npx tsc --noEmit -p .`, `ONLY=` `tunnel fog:` / `volumetrics:` / `shadow:` / `lens:` / `night:` | PASS | `tsc` clean; `tunnel fog:` 1/1, `volumetrics:` 1/1, `shadow:` 4/4, `lens:` 7/7, `night:` 1/1 passed (14/14). |
 | 2026-12-21 18:08 | 1A | `7472600c967465c8646c053d7ab3acb9557fd0a9` | `npx tsc --noEmit -p .`, `POD=helion npm run check:pods --silent`, `ONLY=headlights:` | PASS | `tsc` clean; `helion` passed audit (`47/103 762` Ultra, `hull 0.00/0.03`; 24 other pods unchanged since `65de70e`); `headlights:` 2/2 passed (all 25 pods seated, intake-clear, unobstructed, symmetric; `bomquad` lower-bank morph 0). |
 | 2026-12-21 18:06 | 1A | `65de70eca95e28264ad9b1d39b226240bbcecb11` | `npx tsc --noEmit -p .`, `npm run check:pods --silent`, `ONLY=` `headlights:` / `night lights:` / `Quadra Lumber` / `Bruchteile:` / `cockpit sight:` / `kit:` | FAIL | `tsc` ok; 25/25 pods passed audit (`podHulls.json` & `pods-shapes.json` unchanged, 0 extra meshes); `night lights:` 1/1, `Quadra Lumber` 2/2, `Bruchteile:` 12/12, `cockpit sight:` 2/2, `kit:` 6/6 passed; `headlights:` 1/2 (`helion` nav marker at `azDeg: 44` missed the edge of the permanent Venturi arch; all 25 headlights & 24/25 nav markers passed). |
@@ -93,7 +94,8 @@ Run pending `2A` checks on the pushed SHA: `npx tsc --noEmit -p .` and `ONLY=` `
 
 ## COMMITS
 
-- **`THIS`:** 2A: add conservative 2.5D horizon culling and opaque tunnel-portal occlusion culling.
+- **`THIS`:** 2A receipt: verify conservative horizon and tunnel-portal occlusion culling (`3db3107`).
+- **`3db310719702a82d831813fe60c66657649b9917`:** 2A: add conservative 2.5D horizon culling and opaque tunnel-portal occlusion culling.
 - **`b99a5196558363b9818bce869b9858927e0ee32b`:** 1B receipt: verify flicker-free sun shafts and portal-continuous tunnel fog (`3652744`).
 - **`36527448337d023fa7c619e2dbe018ffc9a1aae2`:** 1B: fix tunnel-exit/arch sun-shaft flicker, add portal-continuous tunnel fog and fix camera vault clamp.
 - **`f8603cb07649f505070172ec071dd13f6c5a3d05`:** 1A receipt: verify bespoke 3D headlights and flush nav markers for all 25 pods (`7472600`).
