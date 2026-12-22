@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 19
+**Session Number:** 20
 
 **Goal:** Replace floating headlights, stabilize daytime tunnel and arch crossings, reduce Ultra workload with a large field, and add rear vision.
 
@@ -39,15 +39,15 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 9B
+**Step:** 9C
 
-**Status:** `VERIFIED`
+**Status:** `IN_PROGRESS`
 
-The checkout matched 33e11a4 without Git metadata. Recovered the matching session branch including its pending 9B revision. Tested that exact SHA before making further changes. Both backends passed the equal-luminance occlusion and actual tunnel tests.
+The checkout again matched 33e11a4 without Git metadata. Restored the correct session from its verified 9B receipt at 9551f61, not the older integration branch. Baseline, lamp views and solar transitions passed on the recovered revision.
 
 ### NEXT STEP
 
-9C: Measure the ten-rival field with Ultra geometry. Implement conservative terrain occlusion, reduce redundant submissions and compare identical poses.
+9C: Compare the ten-rival field at the same geometry, reduce redundant submissions and reject only occluded geometry in the current camera pass.
 
 ### LAST CHANGES
 
@@ -68,6 +68,7 @@ The checkout matched 33e11a4 without Git metadata. Recovered the matching sessio
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-22T06:59Z | 9B | `9551f61370c81db3818e81d9382d484a1c776393` | Recovery: npm run check, harness:build, portal and lamp probes in Chromium | PASS | 390 unit checks; 25 browser model rows; 17 simulations; HTTP 200. Four renders, two 44-frame light probes, peak 2.83/255 on both APIs. |
 | 2026-12-22T02:57Z | 9B | `7c8849e92a700e5b4f9ddb224174a944e2ca7cbd` | npm run harness:build, npm run check, Chromium portal.html, pods.html and game.html on WebGL2/WebGPU | PASS | 390 units, 25 matching model rows, 17 tracks, relay HTTP 200. Both 44-frame probes peak 2.83/255, four lamp views, Boonta day shafts enabled at samples 863-951, zero console errors. |
 | 2026-12-22T02:33Z | 9A | `e9d8788dcf807aefeab1db0b45af4e5acaa4d14c` | Resumed baseline, npm run check, harness:build, statsAll, 4 lamp views | PASS | 388 unit checks, 25 model rows, 17 tracks, relay HTTP 200, no WebGL2 or WebGPU console errors. |
 | 2026-12-22T02:12Z | 9A | `0a342796d777858bc6050f05a49cb21e1de1c6f7` | tsc, eight focused tests, check:pods, statsAll, harness:build and Chromium | PASS | 25 matching model rows; Vortex and stacked Quadra rival on WebGL2, GPT-01 and slotted Manta on WebGPU. No browser errors. |
@@ -81,7 +82,8 @@ The checkout matched 33e11a4 without Git metadata. Recovered the matching sessio
 
 ## COMMITS
 
-- **`THIS`:** 9B receipt: Verify portal lighting on both renderers.
+- **`THIS`:** 9C: Restore the integrated race project and record the repeated baseline.
+- **`9551f61370c81db3818e81d9382d484a1c776393`:** 9B receipt: Verify portal lighting on both renderers.
 - **`7c8849e92a700e5b4f9ddb224174a944e2ca7cbd`:** 9B: Smooth daylight, shaft exposure and portal haze per camera.
 - **`e9d8788dcf807aefeab1db0b45af4e5acaa4d14c`:** 9A receipt: Verify the complete roster and moving lamps on both renderers.
 - **`0a342796d777858bc6050f05a49cb21e1de1c6f7`:** 9A: Fit phased projector banks to the actual intake lips.
