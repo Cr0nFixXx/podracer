@@ -10,6 +10,7 @@ import { engineKit, NO_KIT, type KitSpec } from './podKitParts';
 import { cockpitGeo, type PilotRig, type CockpitDetail } from './podCockpits';
 import { podLayout, type Extras, type PodLayout } from './podLayouts';
 import { damageModel, type DamageModel } from './podDamage';
+import { buildHeadlightHousing, buildNavBezel, podLightSpec, resolveBankLightSockets, type LightSocket, type PodLightSockets } from './podLights';
 
 const BINDER_PTS = 18;
 
@@ -80,16 +81,63 @@ function suspensionTarget(g: THREE.BufferGeometry, side: number, weight: (i: num
   (g.userData.suspension ??= []).push(side);
 }
 
-function stackTargets(a: HeroAssembly | RivalAssembly) {
-  // Both identical engines use the same kit. Damage only hides indices.
-  for (const b of a.banks) {
-    const parts = [...b.buckets.values()];
-    if ('rotors' in b) { if (b.petals) parts.push(b.petals); if (b.flames) parts.push(b.flames); }
-    for (const geo of parts) {
-      const start = geo.attributes.position.count / 2;
+/** Bind the 4 pod light sockets (0/1 = head L/R, 2/3 = nav L/R) in articulated engine-bank space.
+ *  Updates only the 3 ancestor matrices (group -> body -> bank) so callers never pay a full-subtree traverse. */
+export function bindLights(model: HeroAssembly | RivalAssembly, body: THREE.Object3D, engines: THREE.Object3D[], isArticulated?: () => boolean) {
+  const all: LightSocket[] = [model.lights.head[0], model.lights.head[1], model.lights.nav[0], model.lights.nav[1]];
+  const zAxis = new THREE.Vector3(0, 0, 1);
+  const sockets = all.map(sk => {
+    const bank = model.banks.findIndex(b => b.side === sk.side);
+    return {
+      sk,
+      offset: sk.pos.clone().sub(model.banks[bank].pivot),
+      bank: engines[bank],
+      rollQ: new THREE.Quaternion().setFromAxisAngle(zAxis, sk.roll),
+      upper: !!model.layout.floatingStack && sk.engine >= 2,
+    };
+  });
+  const tmpQ = new THREE.Quaternion(), tmpP = new THREE.Vector3(), tmpS = new THREE.Vector3();
+  return (slot: 0 | 1 | 2 | 3, time: number, point: THREE.Vector3, quat: THREE.Quaternion, sync = false): LightSocket => {
+    const s = sockets[slot], art = isArticulated ? isArticulated() : true;
+    const frame = art ? s.bank : body;
+    if (sync) {
+      const grp = body.parent;
+      if (grp) { grp.updateMatrix(); grp.matrixWorld.copy(grp.matrix); }
+      body.updateMatrix();
+      if (grp) body.matrixWorld.multiplyMatrices(grp.matrixWorld, body.matrix); else body.matrixWorld.copy(body.matrix);
+      if (art) { frame.updateMatrix(); frame.matrixWorld.multiplyMatrices(body.matrixWorld, frame.matrix); }
+    }
+    point.copy(art ? s.offset : s.sk.pos);
+    if (art && s.upper) point.y -= STACK_TRAVEL * stackPhase(s.sk.side, time);
+    point.applyMatrix4(frame.matrixWorld);
+    frame.matrixWorld.decompose(tmpP, tmpQ, tmpS);
+    quat.multiplyQuaternions(tmpQ, s.rollQ);
+    return s.sk;
+  };
+}
+
+/** Vertex count currently queued in `T.lists` for bucket `k` (exact split for `floatingStack` morphs). */
+function queuedVerts(lists: Lists): Map<string, number> {
+  const m = new Map<string, number>();
+  for (const [k, arr] of lists) { let n = 0; for (const g of arr) n += g.attributes.position.count; m.set(k, n); }
+  return m;
+}
+
+function stackTargets(a: HeroAssembly | RivalAssembly, splits?: Map<string, number>[]) {
+  // Both engines share a bank; the lower engine may carry the headlight, so use the exact recorded split when present.
+  a.banks.forEach((b, bi) => {
+    const sp = splits?.[bi];
+    for (const [k, geo] of b.buckets) {
+      const start = sp?.get(k) ?? geo.attributes.position.count / 2;
       suspensionTarget(geo, b.side, i => i >= start ? 1 : 0);
     }
-  }
+    if ('rotors' in b) {
+      for (const geo of [b.petals, b.flames]) if (geo) {
+        const start = geo.attributes.position.count / 2;
+        suspensionTarget(geo, b.side, i => i >= start ? 1 : 0);
+      }
+    }
+  });
   a.binders.forEach((link, j) => {
     const geo = 'geo' in link ? link.geo : link;
     suspensionTarget(geo, j === 0 ? 1 : -1, i => j === 0 ? geo.attributes.uv.getX(i) : 1 - geo.attributes.uv.getX(i));
@@ -393,6 +441,8 @@ interface Base {
   exhaustLocal: THREE.Vector3[];
   /** the pilot's eye (body space, cockpit at rest) = where the cockpit camera sits; `hood` = the free view over the engines */
   eye: THREE.Vector3; hood: THREE.Vector3;
+  /** per-pod bespoke headlight & flush nav-marker sockets (body space, at rest) */
+  lights: PodLightSockets;
 }
 type ExtraSet = { parts: Map<string, THREE.BufferGeometry>; breaks: BreakPart[]; spread: number };
 // Per-side visual allowance including the largest optional kit. The original
@@ -418,7 +468,8 @@ function base(def: PodDef, seg: number, head: PilotHead, isOpponent: boolean) {
   // pod extras: built fresh per model (the callers merge or dispose them); their Bruchteile (`pb.brk`) come as sets of their own
   const hi = seg >= 24; // full detail: player pod, Gegner on Ultra
   const build = (fn?: Extras): ExtraSet => { const pb = new PartBuilder(); fn?.(pb, podLayout(def), hi); return { parts: pb.build() as Map<string, THREE.BufferGeometry>, breaks: pb.buildBreaks(), spread }; };
-  const b: Base = { pilotRig: ck.rig, layout: L, bodyZ: -L.cockpit.z * 0.25, exhaustLocal, eye, hood };
+  const lights = { head: [] as unknown as [LightSocket, LightSocket], nav: [] as unknown as [LightSocket, LightSocket], hasHousing: seg >= 20 };
+  const b: Base = { pilotRig: ck.rig, layout: L, bodyZ: -L.cockpit.z * 0.25, exhaustLocal, eye, hood, lights };
   const model = damageModel(def.id);
   return { b, ck, engineExtras: build(L.engineExtras), model, wanted: new Set(model.parts.map(p => p.id)) as ReadonlySet<string> };
 }
@@ -548,15 +599,20 @@ function cockpitViewScale(parts: Iterable<THREE.BufferGeometry>, eye: THREE.Vect
 export function assembleHero(def: PodDef, seg: number, head: PilotHead, kit: KitSpec = NO_KIT): HeroAssembly {
   const { b, ck, engineExtras, model, wanted } = base(def, seg, head, false); const L = b.layout; const owned: THREE.BufferGeometry[] = [];
   const banks: HeroBank[] = []; const br = new Breaks(); const outOf = flameOutOf(L, wanted);
+  const lSpec = podLightSpec(def.id), stackSplits: Map<string, number>[] = [];
   for (const side of [-1, 1] as const) {
     const mounts = L.engines.map((em, index) => ({ em, index })).filter(m => sideOf(m.em.x) === side);
     if (!mounts.length) continue;
+    const ls = resolveBankLightSockets(def.id, side, mounts), si = side < 0 ? 0 : 1;
+    b.lights.head[si] = ls.head; b.lights.nav[si] = ls.nav;
     // Pivot each engine bank around its true 3D center of mass so pitch & roll stay crisp and balanced!
     const piv = new THREE.Vector3();
     for (const { em } of mounts) { piv.x += em.x; piv.y += em.y; piv.z += em.z; }
     piv.divideScalar(mounts.length);
     const T = new Tagged(); const engines: EnginePart[] = [];
-    for (const { em, index } of mounts) {
+    let upperSplit: Map<string, number> | undefined;
+    mounts.forEach(({ em, index }, mi) => {
+      if (L.floatingStack && mi === 1) upperSplit = queuedVerts(T.lists);
       const off = new THREE.Vector3(em.x - piv.x, em.y - piv.y, em.z - piv.z);
       const eg = engineGeo(em.spec, seg); const emM = M4.t(off.x, off.y, off.z);
       for (const [k, g] of eg.parts) { const gc = g.clone(); gc.applyMatrix4(emM); T.push(k, gc, k === 'glow' ? outOf.get(index) : undefined); } // (the lights of an engine that can flame out go with it)
@@ -567,12 +623,23 @@ export function assembleHero(def: PodDef, seg: number, head: PilotHead, kit: Kit
       }
       const ek = engineKit(em.spec, seg, kit);
       for (const [k, g] of ek.parts) { const gc = g.clone(); gc.applyMatrix4(emM); T.push(k, gc, k === 'glow' ? outOf.get(index) : undefined); } // (kit lights go out with their engine as well)
+      // Bespoke 3D headlight housing & flush nav-marker bezel merged into existing buckets (0 extra draws)
+      if (b.lights.hasHousing && mi === ls.headSlot) {
+        const hm = emM.clone().multiply(ls.headLocal);
+        const hp = buildHeadlightHousing(lSpec, seg, k => T.lists.has(k));
+        for (const [k, g] of hp) { g.applyMatrix4(hm); T.push(k, g); }
+      }
+      if (b.lights.hasHousing && mi === ls.navSlot) {
+        const nm = emM.clone().multiply(ls.navLocal);
+        for (const [k, g] of buildNavBezel()) { g.applyMatrix4(nm); T.push(k, g); }
+      }
       const flaps = ek.flaps.map(f => { // into bank space (a flap left in its hinge space showed the hull's Treffermarken in the wrong places)
         const hinge = new THREE.Vector3(off.x + f.pivot.x, off.y + f.pivot.y, off.z + f.pivot.z), geo = f.geo.clone().translate(hinge.x, hinge.y, hinge.z);
         owned.push(geo); return { geo, hinge, sign: f.sign, gain: f.gain };
       });
       engines.push({ index, off, geo: eg, flaps });
-    }
+    });
+    if (upperSplit) stackSplits.push(upperSplit);
     addSideExtras(T, engineExtras, side, piv, model, br, bankSpan(mounts));
     br.tags(T, banks.length);
     banks.push({ side, pivot: piv, engines, buckets: mergeAll(T.lists, owned, `${def.id} engine bank ${side}`) });
@@ -608,7 +675,7 @@ export function assembleHero(def: PodDef, seg: number, head: PilotHead, kit: Kit
   }
   layoutBreaks(L, wanted, br, arcAt);
   const assembly = { ...b, banks, cockpit, pilotStart, lamps, lampCount: ck.lampCount, viewScale, cables, cableAnchors, binders, breaks: br.map, owned };
-  if (L.floatingStack) stackTargets(assembly);
+  if (L.floatingStack) stackTargets(assembly, stackSplits);
   return assembly;
 }
 
@@ -654,14 +721,19 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
 
   // Articulated Left & Right engine groups pivoted at each bank's true 3D centroid!
   const banks: RivalBank[] = [];
+  const lSpec = podLightSpec(def.id), stackSplits: Map<string, number>[] = [];
   for (const side of [-1, 1] as const) {
     const sideMs = L.engines.map((em, index) => ({ em, index })).filter(m => sideOf(m.em.x) === side);
+    const ls = resolveBankLightSockets(def.id, side, sideMs), si = side < 0 ? 0 : 1;
+    b.lights.head[si] = ls.head; b.lights.nav[si] = ls.nav;
     const piv = new THREE.Vector3();
     for (const { em } of sideMs) { piv.x += em.x; piv.y += em.y; piv.z += em.z; }
     if (sideMs.length) piv.divideScalar(sideMs.length);
     const T = new Tagged(); const fls: THREE.BufferGeometry[] = []; const pts: THREE.BufferGeometry[] = []; const rotors: RivalRotor[] = []; let flameN = 0;
     const hinges: { first: number; end: number; x: number; z: number; gain: number }[] = [];
-    for (const { em, index } of sideMs) {
+    let upperSplit: Map<string, number> | undefined;
+    sideMs.forEach(({ em, index }, mi) => {
+      if (L.floatingStack && mi === 1) upperSplit = queuedVerts(T.lists);
       const ox = em.x - piv.x, oy = em.y - piv.y, oz = em.z - piv.z;
       const eg = engineGeo(em.spec, seg); const emM = M4.t(ox, oy, oz);
       for (const [k, g] of eg.parts) pushC(T, k, g, emM, k === 'glow' ? outOf.get(index) : undefined);
@@ -672,6 +744,15 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
       }
       const ek = engineKit(em.spec, seg, kit);
       for (const [k, g] of ek.parts) pushC(T, k, g, emM, k === 'glow' ? outOf.get(index) : undefined);
+      if (b.lights.hasHousing && mi === ls.headSlot) {
+        const hm = emM.clone().multiply(ls.headLocal);
+        const hp = buildHeadlightHousing(lSpec, seg, k => T.lists.has(k));
+        for (const [k, g] of hp) { g.applyMatrix4(hm); T.push(k, g); }
+      }
+      if (b.lights.hasHousing && mi === ls.navSlot) {
+        const nm = emM.clone().multiply(ls.navLocal);
+        for (const [k, g] of buildNavBezel()) { g.applyMatrix4(nm); T.push(k, g); }
+      }
       rotors.push({ geo: eg.fan, pos: new THREE.Vector3(ox, oy, oz + eg.fanZ), mat: eg.fanMat ?? 'dark', spin: eg.fanSpin ?? 1, engine: index, lost: eg.fanLost });
       for (const f of ek.flaps) {
         const first = T.count('hull'), x = ox + f.pivot.x, z = oz + f.pivot.z;
@@ -681,7 +762,8 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
       const fo = eg.flameOuter.clone(); fo.applyMatrix4(M4.t(ox, oy, oz + eg.flameZ)); fls.push(fo);
       flameAt.set(index, { bank: banks.length, start: flameN, count: fo.index!.count }); flameN += fo.index!.count;
       pts.push(eg.petals.clone().translate(ox, oy, oz));
-    }
+    });
+    if (upperSplit) stackSplits.push(upperSplit);
     addSideExtras(T, engineExtras, side, piv, model, br, bankSpan(sideMs)); // Session 20: Gegner extras heave with their engines too (wings, struts)
     br.tags(T, banks.length);
     const buckets = mergeAll(T.lists, owned, `${def.id} rival bank ${side}`, bake);
@@ -771,6 +853,6 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
   const hull = bakeHullVertexColors(far0.hull.clone(), colors[0], colors[1], liv); owned.push(hull);
   const glow = bakeSolidColor(far0.glow.clone(), glowBoost); owned.push(glow);
   const assembly = { ...b, banks, cockpit, moveCables, binders, spanX, far: { hull, dark: far0.dark, glow }, breaks: br.map, owned };
-  if (L.floatingStack) stackTargets(assembly);
+  if (L.floatingStack) stackTargets(assembly, stackSplits);
   return assembly;
 }

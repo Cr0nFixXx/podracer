@@ -14,6 +14,8 @@ import { packedPhotoKey, registerPbr } from '../../src/game/pbrTex';
 import { photoDetailSuffix } from '../../src/game/photoTex';
 import { starAtlas } from '../../src/game/sky';
 import { runningLights } from '../../src/game/lights';
+import { HEADLIGHT_SPECS, podLightSpec } from '../../src/game/podLights';
+import { bindLights } from '../../src/game/podAssembly';
 import { asteroidGeometry, emergentTree, fanPalmGeometry, hasFanPalms, jungleTreeGeometry, mesaGeometry, outcropGeometry } from '../../src/game/decorGeo';
 import { softSkin } from '../../src/game/softSkin';
 import { pilotMotion } from '../../src/game/pilotMotion';
@@ -139,6 +141,88 @@ test('night lights: no white beacon above the canopy, forward lamps and coloured
   eq(runningLights.length, 4);
   eq(runningLights.filter(c => Math.min(c.r, c.g, c.b) > 1).length, 2);
   ok(runningLights[2].g > runningLights[2].r && runningLights[3].r > runningLights[3].g);
+});
+test('headlights: every racer has a bespoke, seated, intake-clear, unobstructed 3D headlight & flush nav marker', () => {
+  eq(Object.keys(HEADLIGHT_SPECS).sort(), PODS.map(p => p.id).sort(), 'exact 1:1 spec per pod');
+  throws(() => podLightSpec('no-such-pod'), /no-such-pod/);
+  const kinds = new Set(PODS.map(p => podLightSpec(p.id).kind));
+  eq(kinds.size, 5, 'all 5 headlight archetypes used');
+  const SOLID = ['hull', 'steel', 'dark', 'chrome', 'carbon', 'copper'] as const;
+  const mat = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
+  const rc = new THREE.Raycaster();
+  const errs: string[] = [];
+  const chk = (cond: boolean, msg: string) => { if (!cond) errs.push(msg); };
+  for (const def of PODS) {
+    const head = PILOTS.find(p => p.id === def.pilotId)!.head;
+    const a = assembleHero(def, 28, head);
+    ok(a.lights.hasHousing, `${def.id}: hero has merged 3D headlight housing`);
+    // Build full intact pod bank group (incl. Bruchteile & engineExtras) for forward-beam clearance
+    const full = new THREE.Group();
+    for (const bk of a.banks) {
+      const bg = new THREE.Group(); bg.position.copy(bk.pivot);
+      for (const [k, g] of bk.buckets) if (k !== 'glass' && k !== 'glow') bg.add(new THREE.Mesh(g, mat));
+      full.add(bg);
+    }
+    full.updateMatrixWorld(true);
+    // Permanent (non-Bruchteil) engine mesh for mount-contact check
+    const perm = new THREE.Group();
+    for (const em of a.layout.engines) {
+      const eg = engineGeo(em.spec, 28), egG = new THREE.Group(); egG.position.set(em.x, em.y, em.z);
+      for (const k of SOLID) { const g = eg.parts.get(k); if (g) egG.add(new THREE.Mesh(g, mat)); }
+      perm.add(egG);
+    }
+    perm.updateMatrixWorld(true);
+    for (const s of [0, 1] as const) {
+      const hl = a.lights.head[s], nv = a.lights.nav[s];
+      const em = a.layout.engines[hl.engine], eg = engineGeo(em.spec, 28), m = eg.hard.mouth;
+      // 1. Outside the intake bore (never blocking the spinning rotor/spike!)
+      const lx = hl.pos.x - em.x, ly = hl.pos.y - em.y;
+      if (m.slot) chk(Math.abs(lx) > m.slot[0] * 0.9 || Math.abs(ly) > m.slot[1] + 0.05, `${def.id}[${s}]: blocks slot intake`);
+      else chk(Math.hypot(lx, ly) > m.ri + 0.02, `${def.id}[${s}]: blocks round intake (r=${Math.hypot(lx, ly).toFixed(2)} <= ri=${m.ri.toFixed(2)})`);
+      // 2. Mounting foot contacts permanent engine skin (ray inward along -localY from seat + 0.14 to seat - 0.14)
+      const nrm = new THREE.Vector3(-Math.sin(hl.roll), Math.cos(hl.roll), 0);
+      rc.set(hl.seat.clone().addScaledVector(nrm, 0.14), nrm.clone().negate()); rc.near = 0; rc.far = 0.28;
+      const hitH = rc.intersectObject(perm, true)[0];
+      chk(!!hitH && Math.abs(hitH.distance - 0.14) <= 0.075, `${def.id}[${s}]: headlight seat not on permanent skin (d=${hitH ? (hitH.distance - 0.14).toFixed(3) : 'miss'})`);
+      // 3. Forward beam ray from just past the lens/cage (+0.05 m) is completely unobstructed by the intact pod
+      rc.set(new THREE.Vector3(hl.pos.x, hl.pos.y, hl.pos.z + 0.05), new THREE.Vector3(0, 0, 1)); rc.near = 0; rc.far = 16;
+      const blk = rc.intersectObject(full, true)[0];
+      chk(!blk, `${def.id}[${s}]: headlight beam blocked at z=${blk?.point.z.toFixed(2)}`);
+      // 4. Flush nav marker sits on permanent engine skin
+      const nn = new THREE.Vector3(-Math.sin(nv.roll), Math.cos(nv.roll), 0);
+      rc.set(nv.seat.clone().addScaledVector(nn, 0.14), nn.clone().negate()); rc.near = 0; rc.far = 0.28;
+      const hitN = rc.intersectObject(perm, true)[0];
+      chk(!!hitN && Math.abs(hitN.distance - 0.14) <= 0.075, `${def.id}[${s}]: nav marker not on permanent skin (d=${hitN ? (hitN.distance - 0.14).toFixed(3) : 'miss'})`);
+      // 5. Realistic HDR tint (all channels > 1, bounded <= 3.3)
+      chk(Math.min(...hl.tint) > 1 && Math.max(...hl.tint) <= 3.3, `${def.id}[${s}]: tint bounds`);
+    }
+    // 6. Symmetry between left & right headlights
+    chk(Math.abs(a.lights.head[0].pos.x + a.lights.head[1].pos.x) < 1e-4, `${def.id}: symmetric X`);
+    chk(Math.abs(a.lights.head[0].pos.y - a.lights.head[1].pos.y) < 1e-4, `${def.id}: symmetric Y`);
+    chk(Math.abs(a.lights.head[0].pos.z - a.lights.head[1].pos.z) < 1e-4, `${def.id}: symmetric Z`);
+    a.owned.forEach(g => g.dispose());
+  }
+  mat.dispose();
+  ok(errs.length === 0, errs.join(' | '));
+});
+test('headlights: bindLights tracks 6-DOF engine bank motion and Quadra Lumber keeps lower-bank lamps stationary under stack morph', () => {
+  const def = PODS.find(p => p.id === 'bomquad')!;
+  const a = assembleHero(def, 28, 'dome');
+  const grp = new THREE.Group(), body = new THREE.Group(); grp.add(body);
+  const engs = a.banks.map(b => { const g = new THREE.Group(); g.position.copy(b.pivot); body.add(g); return g; });
+  const lw = bindLights(a, body, engs);
+  const p0 = new THREE.Vector3(), p1 = new THREE.Vector3(), q = new THREE.Quaternion();
+  lw(0, 0, p0, q, true);
+  engs[0].position.y += 0.75; engs[0].position.z += 0.25;
+  lw(0, 0, p1, q, true);
+  ok(Math.abs((p1.y - p0.y) - 0.75) < 1e-5 && Math.abs((p1.z - p0.z) - 0.25) < 1e-5, 'follows bank heave & lunge');
+  // Every vertex of bomquad's lower-engine headlight (y < 0 in bank space) must have 0 morph delta
+  const dark = a.banks[0].buckets.get('dark')!, pos = dark.attributes.position, mp = dark.morphAttributes.position?.[0];
+  ok(!!mp, 'bomquad has suspension morph');
+  for (let i = 0; i < pos.count; i++) {
+    if (pos.getY(i) < -0.2) ok(Math.abs(mp!.getY(i)) < 1e-6, `lower vertex ${i} at y=${pos.getY(i)} moved by upper morph`);
+  }
+  a.owned.forEach(g => g.dispose());
 });
 test('cockpit height: the cockpit envelope stays above the pilot', () => {
   for (const p of PODS) {

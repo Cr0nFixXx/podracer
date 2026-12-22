@@ -3,7 +3,7 @@ import { METHANE, resolveEnvironment, type EnvBuild, type EnvFx, type EnvTimelin
 import { SUN_LIGHT, WEATHER } from './materials';
 import { warmLakeSurfaces } from './lakeMirror';
 import { beginTextureEpoch, generateTextures, hasTextureWorkers, restoreSkyTiles, setTextureAnisotropy, textureStats } from './textures';
-import { makeBeams, runningLights } from './lights';
+import { makeBeams, makeHeadlightRig } from './lights';
 import { RaceLights } from './raceLights';
 import { makeHeatShields } from './heatShield';
 import { buildGroundTracks, trackLife, TrackLayer, TRACK_SAND_LIFE, type GroundTracks } from './groundTracks';
@@ -141,7 +141,8 @@ export class Game {
   private raceLights?: RaceLights;
   keymap: KeyMap = normalizeKeys(null); envLabel = '';
   fog!: ReturnType<typeof applyAtmosphere>;
-  navLights: THREE.InstancedMesh | null = null; private tmpM = new THREE.Matrix4();
+  lightRig: ReturnType<typeof makeHeadlightRig> | null = null; private tmpM = new THREE.Matrix4();
+  private beamDipQ = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), 0.048);
   /** Session 13: environment timeline (time of day × weather) + derived runtime state */
   tl!: EnvTimeline; envBuild!: EnvBuild; envInit = false; baseGrip = 1; wet = 0; wetTarget = 0; private sunBaseI = 1; private envI = 0.85; private envLum = 1;
   private sevPrev = 0; private darkPrev = 0; private dustBase = new THREE.Color(); lightLevel = 0;
@@ -317,14 +318,16 @@ export class Game {
     this.createPods();
     this.raceLights = new RaceLights(this.scene);
     this.raceLights.quality(gfx.shadows);
-    // Session 12: pods switch their lights on when the sky is dark (night, volcano, deep space):
-    // Two headlights and two steady, coloured wingtip markers per racer.
-    if (build.lights) {
-      const g = new THREE.IcosahedronGeometry(1, 1), m = new THREE.MeshBasicMaterial({ color: 0xffffff });
-      const im = new THREE.InstancedMesh(g, m, this.pods.length * runningLights.length); im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-      for (let i = 0; i < im.count; i++) im.setColorAt(i, runningLights[i % runningLights.length]);
-      this.scene.add(im); this.navLights = im;
+    // Bespoke mounted 3D headlights + flush port/starboard nav markers (2026-12-21: replaces floating spheres).
+    // Cheap instanced optics/beams also switch on inside tunnels on daytime races (0 draws when off in open daylight);
+    // the real SpotLight `headLamp` stays gated by `build.lights` so daytime shaders keep the lower light count.
+    const hasTunnels = this.td.paths.some(pa => pa.samples.some(q => q.roof > 0));
+    if (build.lights || hasTunnels) {
+      this.lightRig = makeHeadlightRig(this.pods.length);
+      this.scene.add(this.lightRig.group);
       if ((gfx.volumetrics ?? 2) > 0) { this.beams = makeBeams(this.pods.length * 2); this.scene.add(this.beams.mesh); }
+    }
+    if (build.lights) {
       // (2026-11-23: wider and with a flatter falloff – decay 1.7 instead of 2 – so that walls and rock borders 150 m ahead still catch light)
       for (const v of this.views) { const sl = new THREE.SpotLight('#dfeaff', HEAD_LAMP, 0, 0.62, 0.7, 1.7); this.scene.add(sl); this.scene.add(sl.target); v.headLamp = sl; } // (one per human)
     }
@@ -362,6 +365,8 @@ export class Game {
     this.particles.seedWarmup(this.camera.position);
     for (const p of this.pods) if (!p.isPlayer) p.visual?.setDistance(10, true); // expose both near & far LOD once for compilation
     this.debris.warm(true); this.scrap.warm(true); this.wreckage.warm(true);
+    if (this.lightRig) { this.lightRig.lenses.visible = this.lightRig.halos.visible = this.lightRig.markers.visible = this.lightRig.housings.visible = true; }
+    if (this.beams) this.beams.mesh.visible = true;
     const restoreLakes = warmLakeSurfaces(this.world);
     try {
       for (const v of this.views) {
@@ -372,6 +377,7 @@ export class Game {
     } finally { restoreLakes(); }
     r.setCanvasTarget(this.views[0].target);
     this.debris.warm(false); this.scrap.warm(false); this.wreckage.warm(false);
+    this.updateLights();
     this.particles.clear();
     for (const p of this.pods) if (!p.isPlayer) p.visual?.setDistance(p.pos.distanceTo(this.camera.position), false);
     if (this.disposed) return;
@@ -1247,7 +1253,7 @@ export class Game {
     this.wxQ = [0, 0.5, 1][g.weatherFx ?? 2] ?? 1; this.weather.quality = this.wxQ; this.envDirty = true; // also re-applies fog density (draw distance)
     if (g.particles !== prev.particles) this.particles.amount = g.particles;
     { const vq = g.volumetrics ?? 2; this.fog.hOn.value = vq > 0 ? 1 : 0; this.fog.bankOn.value = vq >= 2 ? 1 : 0; // fog layers + light cones
-      if (vq > 0 && !this.beams && this.navLights) { this.beams = makeBeams(this.pods.length * 2); this.scene.add(this.beams.mesh); }
+      if (vq > 0 && !this.beams && this.lightRig) { this.beams = makeBeams(this.pods.length * 2); this.scene.add(this.beams.mesh); }
       if (this.beams) this.beams.mesh.userData.off = vq === 0; }
     if ((g.anisotropy ?? 8) !== (prev.anisotropy ?? 8)) { setTextureAnisotropy(g.anisotropy ?? 8); setPodTextureAnisotropy(g.anisotropy ?? 8); }
     if (g.shadows !== prev.shadows && !this.sunShadow.csm) { // sun shadows on/off + resolution and range (cascaded shadows stay as built)
@@ -1351,41 +1357,116 @@ export class Game {
     sh.mesh.visible = any; sh.mesh.instanceMatrix.needsUpdate = true; sh.strength.needsUpdate = true;
   }
 
-  /** Running lights (fade in with darkness): headlights with soft volumetric beams at both engine noses and wingtip markers.
-   *  The player's lamp is a real spot light: it follows steering and pitch, brightens with boost and flickers on a damaged engine. */
+  /** Mounted headlights (recessed multi-optic lenses, directional glint, aperture-matched volumetric beams)
+   *  and flush port/starboard nav markers, pinned directly to each pod's 6-DOF articulated engine banks.
+   *  Fades in at dusk/night and inside tunnels (including daytime tunnels); 0 draws when off in open daylight. */
   updateLights() {
     const a = this.views[0].pod, b = this.views[1]?.pod ?? a;
     this.raceLights?.update(a, b, this.clock, this.lightLevel, this.colorsOf(a)[2], this.colorsOf(b)[2]);
-    const im = this.navLights; if (!im) return;
-    // (2026-11-23: also inside a tunnel – `cover` is 1 while the player is under a roof. Only in races that have lights at all,
-    //  i.e. whose weather or time of day can get dark: `EnvBuild.lights`.)
-    let cov = 0; for (const v of this.views) cov = Math.max(cov, v.cover);
-    const lv = Math.max(this.lightLevel, cov), bm = this.beams;
-    im.visible = lv > 0.01; if (bm) { bm.mesh.visible = lv > 0.01 && !bm.mesh.userData.off; bm.strength.value = lv; }
-    if (lv <= 0.01) { for (const v of this.views) if (v.headLamp) v.headLamp.intensity = 0; return; }
-    const m = this.tmpM, q0 = this.tmpQ.identity(), pos = this.tmpV, sc = this.tmpV2, qb = this.tmpQ2; let n = 0, nb = 0;
-    for (const p of this.pods) {
-      const env = podEnvelope(p.def), dead = p.dead > 0;
-      const cy = Math.cos(p.yaw), sy = Math.sin(p.yaw), cr = Math.cos(p.roll), sr = Math.sin(p.roll);
-      qb.setFromEuler(this.tmpE.set(p.pitch + 0.07, p.yaw, 0, 'YXZ'));
-      const put = (lx: number, ly: number, lz: number, s: number, beam = false) => {
-        const x = lx * cr - ly * sr, y = lx * sr + ly * cr - lz * p.pitch;
-        pos.set(p.pos.x + x * cy + lz * sy, p.pos.y + y, p.pos.z - x * sy + lz * cy);
-        m.compose(pos, q0, sc.setScalar(dead ? 0 : s * lv)); im.setMatrixAt(n++, m);
-        if (beam && bm) { const hpS = lx < 0 ? p.hpL : p.hpR; m.compose(pos, qb, sc.setScalar(dead || hpS < 12 ? 0 : 1)); bm.mesh.setMatrixAt(nb++, m); }
-      };
-      const eL = env.engL, eR = env.engR, yL = (p.engYL ?? 0) + eL.axisY, yR = (p.engYR ?? 0) + eR.axisY; // nav lights sit on the (lowest) engine axis
-      put(eL.x, yL, eL.frontZ + 0.15, 0.24, true); put(eR.x, yR, eR.frontZ + 0.15, 0.24, true);
-      put(eL.outerX, yL, (eL.frontZ + eL.backZ) * 0.5, 0.18); put(eR.outerX, yR, (eR.frontZ + eR.backZ) * 0.5, 0.18);
+    const rig = this.lightRig; if (!rig) return;
+    const bm = this.beams, m = this.tmpM, q = this.tmpQ, qb = this.tmpQ2, pos = this.tmpV, sc = this.tmpV2, fwd = this.tmpV3;
+    const t = this.clock, skyLv = this.lightLevel;
+    let anyLit = false, anyMark = false, anyHouse = false, anyBeam = false;
+    const optArr = rig.aOptic.array as Float32Array, colArr = rig.aColor.array as Float32Array;
+    const bmArr = bm ? (bm.aTint.array as Float32Array) : null;
+    for (let pi = 0; pi < this.pods.length; pi++) {
+      const p = this.pods[pi], vis = p.visual;
+      const pv = p.isPlayer ? this.viewOf(p) : null;
+      const ps = this.td.paths[p.path]?.samples[p.idx];
+      const podCov = pv ? pv.cover : (ps && ps.roof > 0 && !p.upper ? 1 : 0);
+      const pLv = Math.max(skyLv, podCov);
+      const shown = !!vis && vis.group.visible && p.dead <= 0;
+      const needHouse = shown && !vis.hasLightHousing() && this.camDist2(p.pos.x, p.pos.z) < 220 * 220;
+      const lit = shown && pLv > 0.01;
+      for (let s = 0; s < 2; s++) {
+        const idx = pi * 2 + s;
+        if (!lit && !needHouse) {
+          m.makeScale(0, 0, 0);
+          rig.lenses.setMatrixAt(idx, m); rig.halos.setMatrixAt(idx, m);
+          rig.markers.setMatrixAt(idx, m); rig.housings.setMatrixAt(idx, m);
+          if (bm) bm.mesh.setMatrixAt(idx, m);
+          continue;
+        }
+        const sk = vis!.lightWorld(s as 0 | 1, t, pos, q, true);
+        if (needHouse) {
+          m.compose(pos, q, sc.set(sk.w, sk.h, sk.depth));
+          rig.housings.setMatrixAt(idx, m); anyHouse = true;
+        } else {
+          m.makeScale(0, 0, 0); rig.housings.setMatrixAt(idx, m);
+        }
+        const hpS = s === 0 ? p.hpL : p.hpR;
+        const flick = hpS < 12 ? 0 : hpS < 32 ? (Math.sin(t * (43 + s * 9 + pi * 3)) > -0.15 ? 1 : 0.3) : 1;
+        const lvl = lit ? pLv * flick * (1 + boostThrust(p) * 0.14) : 0;
+        if (lvl > 0.005) {
+          anyLit = true;
+          const o4 = idx * 4, c3 = idx * 3;
+          optArr[o4] = sk.optics; optArr[o4 + 1] = sk.shape; optArr[o4 + 2] = lvl; optArr[o4 + 3] = 0;
+          colArr[c3] = sk.tint[0]; colArr[c3 + 1] = sk.tint[1]; colArr[c3 + 2] = sk.tint[2];
+          m.compose(pos, q, sc.set(sk.w, sk.h, 1));
+          rig.lenses.setMatrixAt(idx, m);
+          // Offset subtle directional glint 2.4 cm forward of the lens (clears rock-guard cage bars on 'caged' lamps)
+          fwd.set(0, 0, 0.024).applyQuaternion(q);
+          m.compose(fwd.add(pos), q, sc.set(Math.max(0.42, sk.w * 2.55), Math.max(0.30, sk.h * 2.55), 1));
+          rig.halos.setMatrixAt(idx, m);
+          if (bm && bmArr && !bm.mesh.userData.off) {
+            // Aim volumetric cone slightly downward along the bank's forward axis, independent of housing roll
+            qb.setFromEuler(this.tmpE.set(p.pitch, p.yaw, 0, 'YXZ')).multiply(this.beamDipQ);
+            const bw = THREE.MathUtils.clamp(sk.w / 0.24, 0.78, 1.38);
+            const bh = THREE.MathUtils.clamp(sk.h / 0.15, 0.72, 1.12);
+            m.compose(pos, qb, sc.set(bw, bh, p.isPlayer ? 1.05 : 0.88));
+            bm.mesh.setMatrixAt(idx, m);
+            const inv = 1 / Math.max(sk.tint[0], sk.tint[1], sk.tint[2], 1);
+            bmArr[o4] = sk.tint[0] * inv; bmArr[o4 + 1] = sk.tint[1] * inv; bmArr[o4 + 2] = sk.tint[2] * inv;
+            bmArr[o4 + 3] = lvl * (p.isPlayer ? 1 : 0.82);
+            anyBeam = true;
+          } else if (bm) { m.makeScale(0, 0, 0); bm.mesh.setMatrixAt(idx, m); }
+        } else {
+          m.makeScale(0, 0, 0);
+          rig.lenses.setMatrixAt(idx, m); rig.halos.setMatrixAt(idx, m);
+          if (bm) bm.mesh.setMatrixAt(idx, m);
+        }
+        // Flush port/starboard nav marker (stays steady whenever lights are on and pod is alive)
+        if (lit) {
+          vis!.lightWorld((2 + s) as 2 | 3, t, pos, q, false);
+          m.compose(pos, q, sc.setScalar(0.85 + 0.15 * pLv));
+          rig.markers.setMatrixAt(idx, m); anyMark = true;
+        } else {
+          m.makeScale(0, 0, 0); rig.markers.setMatrixAt(idx, m);
+        }
+      }
     }
-    im.instanceMatrix.needsUpdate = true; if (bm) bm.mesh.instanceMatrix.needsUpdate = true;
-    for (const view of this.views) { // every human's own head lamp
+    rig.strength.value = anyLit ? 1 : 0;
+    rig.lenses.visible = rig.halos.visible = anyLit;
+    rig.markers.visible = anyMark;
+    rig.housings.visible = anyHouse;
+    if (anyLit) {
+      rig.lenses.instanceMatrix.needsUpdate = true;
+      rig.halos.instanceMatrix.needsUpdate = true;
+      rig.aOptic.needsUpdate = true; rig.aColor.needsUpdate = true;
+    }
+    if (anyMark) rig.markers.instanceMatrix.needsUpdate = true;
+    if (anyHouse) rig.housings.instanceMatrix.needsUpdate = true;
+    if (bm) {
+      bm.mesh.visible = anyBeam && !bm.mesh.userData.off;
+      bm.strength.value = anyBeam ? 1 : 0;
+      if (anyBeam) { bm.mesh.instanceMatrix.needsUpdate = true; bm.aTint.needsUpdate = true; }
+    }
+    for (const view of this.views) { // every human's own real SpotLight (anchored between its two actual headlight sockets)
       const pl = view.pod, sl = view.headLamp; if (!sl) continue;
+      const lv = Math.max(skyLv, view.cover);
+      if (pl.dead > 0 || lv <= 0.01) { sl.intensity = 0; continue; }
       const fx = Math.sin(pl.yaw), fz = Math.cos(pl.yaw), rx = -fz, rz = fx, st = pl.steer * 9; // beam leads into the corner
-      sl.position.set(pl.pos.x + fx * 6, pl.pos.y + 1.6, pl.pos.z + fz * 6);
+      if (pl.visual) {
+        pl.visual.lightWorld(0, t, pos, q, true);
+        pl.visual.lightWorld(1, t, sc, q, true);
+        sl.position.copy(pos).add(sc).multiplyScalar(0.5);
+        sl.position.y += 0.35;
+      } else {
+        sl.position.set(pl.pos.x + fx * 6, pl.pos.y + 1.6, pl.pos.z + fz * 6);
+      }
       sl.target.position.set(pl.pos.x + fx * 60 + rx * st * 1.6, Math.min(pl.groundY, pl.pos.y - 2.5) - pl.pitch * 22, pl.pos.z + fz * 60 + rz * st * 1.6);
-      const hurt = Math.min(pl.hpL, pl.hpR) < 35 ? (Math.sin(this.clock * 47) > 0.2 ? 1 : 0.35) : 1;
-      sl.intensity = pl.dead > 0 ? 0 : HEAD_LAMP * lv * (1 + boostThrust(pl)*0.2) * hurt;
+      const hurt = Math.min(pl.hpL, pl.hpR) < 35 ? (Math.sin(t * 47) > 0.2 ? 1 : 0.35) : 1;
+      sl.intensity = HEAD_LAMP * lv * (1 + boostThrust(pl) * 0.2) * hurt;
     }
   }
 
@@ -1706,7 +1787,7 @@ export class Game {
     window.removeEventListener('keydown', this.onKey); window.removeEventListener('keyup', this.onKeyUp);
     this.ro?.disconnect();
     for (const v of this.views) v.audio?.dispose();
-    this.raceLights?.dispose();
+    this.raceLights?.dispose(); this.lightRig?.dispose(); this.beams?.dispose();
     this.pods.forEach(p => p.visual?.dispose());
     this.wreckage.dispose();
     this.weather?.dispose(); this.world?.dispose(); this.particles?.dispose(); this.debris?.dispose(); this.scrap?.dispose(); for (const v of this.views) v.post?.dispose(); this.sunShadow?.dispose(); this.shields?.dispose(); this.tracksDisp.forEach(d => d.dispose());
