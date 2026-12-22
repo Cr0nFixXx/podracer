@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a27797-6ac0-7995-9948-72b93020951f_Codex_05`
 
-**Last Successful Commit:** `0a342796d777858bc6050f05a49cb21e1de1c6f7`
+**Last Successful Commit:** `7c8849e92a700e5b4f9ddb224174a944e2ca7cbd`
 
 **Remote:** `origin`
 
@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 18
+**Session Number:** 19
 
 **Goal:** Replace floating headlights, stabilize daytime tunnel and arch crossings, reduce Ultra workload with a large field, and add rear vision.
 
@@ -31,7 +31,7 @@ Part of the Skill: arena-wa-state
 
 9. [ ] *Lighting, visibility and camera*
    - [x] *9A: Fit the headlights and their beam origins to the actual moving inlets.*
-   - [ ] *9B: Stabilize daylight and fog across portals and overhead structures.*
+   - [x] *9B: Stabilize daylight and fog across portals and overhead structures.*
    - [ ] *9C: Cull occluded geometry and reduce Ultra field costs.*
    - [ ] *9D: Add rear view, test both rendering paths and complete release documents.*
 
@@ -41,13 +41,13 @@ Part of the Skill: arena-wa-state
 
 **Step:** 9B
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-Restored the published 9A receipt on the existing branch. Equal-luminance sun occultation reproduced a 19.02/255 frame jump. Added per-camera portal sampling and filtered the two picture-wide lighting inputs, not the game image.
+The checkout matched 33e11a4 without Git metadata. Recovered the matching session branch including its pending 9B revision. Tested that exact SHA before making further changes. Both backends passed the equal-luminance occlusion and actual tunnel tests.
 
 ### NEXT STEP
 
-Verify 9B, then run the portal regression and a live daytime tunnel with volumetrics on both backends.
+9C: Measure the ten-rival field with Ultra geometry. Implement conservative terrain occlusion, reduce redundant submissions and compare identical poses.
 
 ### LAST CHANGES
 
@@ -60,6 +60,7 @@ Verify 9B, then run the portal regression and a live daytime tunnel with volumet
 
 #### COMPLETED STEPS
 
+- 9B `7c8849e92a700e5b4f9ddb224174a944e2ca7cbd`: Solar-mask peak 2.83/255 instead of 19.02/255, final rise 18.81/255. Real Boonta shelter decayed smoothly after the pilot cleared the vault on both backends.
 - 9A `0a342796d777858bc6050f05a49cb21e1de1c6f7`: All 25 mounting plans passed the frame, failure and count checks. The hardware is instanced outside the original hull draws.
 - Previous release and new baseline verified.
 
@@ -67,7 +68,7 @@ Verify 9B, then run the portal regression and a live daytime tunnel with volumet
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-22T02:38Z | 9B | `THIS` | Typecheck, camera/portal, lens, shadow and volumetric checks; portal and game harness GL2/GPU | PENDING | Recheck after publishing. |
+| 2026-12-22T02:57Z | 9B | `7c8849e92a700e5b4f9ddb224174a944e2ca7cbd` | npm run harness:build, npm run check, Chromium portal.html, pods.html and game.html on WebGL2/WebGPU | PASS | 390 units, 25 matching model rows, 17 tracks, relay HTTP 200. Both 44-frame probes peak 2.83/255, four lamp views, Boonta day shafts enabled at samples 863-951, zero console errors. |
 | 2026-12-22T02:33Z | 9A | `e9d8788dcf807aefeab1db0b45af4e5acaa4d14c` | Resumed baseline, npm run check, harness:build, statsAll, 4 lamp views | PASS | 388 unit checks, 25 model rows, 17 tracks, relay HTTP 200, no WebGL2 or WebGPU console errors. |
 | 2026-12-22T02:12Z | 9A | `0a342796d777858bc6050f05a49cb21e1de1c6f7` | tsc, eight focused tests, check:pods, statsAll, harness:build and Chromium | PASS | 25 matching model rows; Vortex and stacked Quadra rival on WebGL2, GPT-01 and slotted Manta on WebGPU. No browser errors. |
 | 2026-12-22T02:00Z | 9A | `f1e1ca8594662c75a85a11c03f0470dc721f481f` | Restored 05 baseline, npm run harness:build and npm run check | PASS | 387 units, 25 racers, 17 simulations, net HTTP 200. |
@@ -80,7 +81,8 @@ Verify 9B, then run the portal regression and a live daytime tunnel with volumet
 
 ## COMMITS
 
-- **`THIS`:** 9B: Smooth daylight, shaft exposure and portal haze per camera.
+- **`THIS`:** 9B receipt: Verify portal lighting on both renderers.
+- **`7c8849e92a700e5b4f9ddb224174a944e2ca7cbd`:** 9B: Smooth daylight, shaft exposure and portal haze per camera.
 - **`e9d8788dcf807aefeab1db0b45af4e5acaa4d14c`:** 9A receipt: Verify the complete roster and moving lamps on both renderers.
 - **`0a342796d777858bc6050f05a49cb21e1de1c6f7`:** 9A: Fit phased projector banks to the actual intake lips.
 - **`f1e1ca8594662c75a85a11c03f0470dc721f481f`:** 9A: Pin verified integration and record release scope.
