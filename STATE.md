@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a27797-6ac0-7995-9948-72b93020951f_gemini`
 
-**Last Successful Commit:** `08241c314d11e925f68d96b77b853bc414f32a34`
+**Last Successful Commit:** `930e5ab4c3b58e920e12f86fc6d19be24f59f8cb`
 
 **Remote:** `origin`
 
@@ -35,8 +35,8 @@ Part of the Skill: arena-wa-state
 2. [x] *Part 2: Culling & Ultra-Performance*
    - [x] *2A: Konservatives Horizon-Culling & Tunnel-Portal-Occlusion-Culling implementieren*
    - [x] *2B: Ultra- & Mehr-Gegner-Performance ohne visuelle Verluste optimieren*
-3. [ ] *Part 3: Rückansicht*
-   - [ ] *3A: Rückansicht als Halten-Aktion (V/B, R3) und Kameramodus inkl. HUD-Anzeige ergänzen*
+3. [x] *Part 3: Rückansicht*
+   - [x] *3A: Rückansicht als Halten-Aktion (V/B, R3) und Kameramodus inkl. HUD-Anzeige ergänzen*
 4. [ ] *Part 4: Sichtprüfung, Release-Checks & Dokumentation*
    - [ ] *4A: Chromium-Sichtprüfung, Flacker-/Culling-A/B-Messung, WebGPU-Checks & Feinschliff*
    - [ ] *4B: Volle Release-Checks, beide Builds und Abschlussdokumentation*
@@ -47,13 +47,13 @@ Part of the Skill: arena-wa-state
 
 **Step:** 3A
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-Added rear view: rebindable `lookBack` hold action (`KeyV`/`KeyB` in both presets, gamepad `R3` button 11, 14 actions still 4 rows in `grid-cols-4`, collision-free migration via `normalizeKeys`/`normalizePad`) and appended `CAMERA_NAMES[6] = 'Rückansicht'` (`REAR_CAM = 6`, `rearCamDistance`). `Game.ts` places the rear camera ahead of each pod's engine noses (`nose + 8.5..11 m`, `+4.6 m` high) looking back past the pod at pursuers, with ground, tunnel-vault (shared `clampVault`), and canyon-wall clamping, shadow-box flip + `invalidateFar()`, instant `tunInit`/`camSet`/HUD refresh on toggle, cockpit/audio/splitscreen/pause handling, gentler rear-view speed blur/heat haze, `data-hud-rear` badge in `Hud.tsx`, loading-tip mention in `RaceView.tsx`, and `rear view:` unit check.
+Part 3 is complete and verified on `930e5ab4c3b58e920e12f86fc6d19be24f59f8cb` (`tsc` clean; 34/34 focused unit checks passed: `rear view:` 1/1, `reset:` 4/4, `profile:` 13/13, `split:` 8/8, `padnav:` 8/8).
 
 ### NEXT STEP
 
-Run pending `3A` checks on the pushed SHA: `npx tsc --noEmit -p .` and `ONLY=` `rear view:`, `reset:`, `profile:`, `split:`, `padnav:`.
+Start step 4A: build `dist/`, `build/`, and `tools/harness/out/`, install Puppeteer in `/var/tmp/t`, and run (1) WebGPU `check:gpu` on Oovo IV, Lava Ultra, and Aquilaris storm+SSR, (2) `pods.html` `statsAll()` + `sharedPodMaterials` identity + 25-pod 3D headlight & lit-optic visual contact sheet, (3) Boonta day `vol=3` tunnel-exit & arch fly-under luminance sweep + tunnel-fog shots + culling A/B pixel-diff & draw/tri metrics (plus 10-opponent Ultra LOD/shadow metrics), (4) curved-cave portal-culling A/B (Oovo IV / Prism), and (5) `dist/index.html` `pui.mjs` (14-action Steuerung 720p, Hangar, setup camera list) + live-race rear-view (`V` hold & mode 6, `RÜCKANSICHT` badge, night headlights + beams). Fix any defects found in a `4A` commit.
 
 ### LAST CHANGES
 
@@ -77,6 +77,7 @@ Run pending `3A` checks on the pushed SHA: `npx tsc --noEmit -p .` and `ONLY=` `
 
 #### COMPLETED STEPS
 
+- **3A** (`930e5ab4c3b58e920e12f86fc6d19be24f59f8cb`): Added `lookBack` hold action (`V`/`B`, gamepad `R3`, 14 actions in 4 rows, collision-free migration), `CAMERA_NAMES[6] = 'Rückansicht'` (`REAR_CAM`, `rearCamDistance`), rear-view camera with ground/vault/canyon-wall clamp, shadow-box flip + `invalidateFar()`, instant `tunInit`/`camSet`/HUD refresh, cockpit/audio/splitscreen/pause handling, `data-hud-rear` badge, and loading tip. Verified: `tsc` clean, 34/34 focused unit checks passed.
 - **2B** (`08241c314d11e925f68d96b77b853bc414f32a34`): Added 3-tier Ultra rival LOD (`rivalLodTier`, `body.children[2]`), frustum/occlusion/distance-gated rival `pilotMotion`/`softSkin`/dirty-checked `moveCables`/shadows/particles, SoA `CrushCage`, unrolled `softSkin`, inlined `pilotMotion`, `LOCAL_SHADOW_LAYER = 22` on `RaceLights`, `decorCells` `lodBias` fix + `shMax`, SSR `metalnessNode` gate, distance-adaptive POM + shadow early-out, `caveMaterial`/`groundSampling`/`sandDeck`/`waterDeck`/`particles` early-outs, deduplicated `sharedPodMaterials`, cached glow colours, and idle `updateShields` skip. Verified: `tsc` clean, 25/25 pods passed audit, 58/58 focused unit checks passed.
 - **2A** (`3db310719702a82d831813fe60c66657649b9917`): Added pure, Node-testable `src/game/culling.ts` (`MinHeightGrid` from exact quadtree leaves + track carving, canyon-wall polylines, lazy 192×16 polar horizon buffer with exact 2D wedge-distance refinement, Luebke-Georges opaque tunnel/cave portal culling skipping `tun === 2`, `SUN_SHADOW_LAYER = 21`, `LOCAL_SHADOW_LAYER = 22`), split `addArches` into per-arch meshes, wired `sunShadow.ts` (layer 21 + `invalidateFar()`), `podModel.ts` (`setOccluded`), and `Game.ts` (`applyCulling` per view incl. rivals). Verified: `tsc` clean, 15/15 focused unit checks passed.
 - **1B** (`36527448337d023fa7c619e2dbe018ffc9a1aae2`): Replaced `sunShafts.ts` screen-mean mipmap gate with smooth camera-depth `mouthU` + per-ray `beam`/`shade` (no mipmaps, 24/18 steps, `c.z` bounds, early-outs), added portal-continuous per-world tunnel/cave fog (`atmosphere.ts`, 0 extra textures), softened `flare` ring, fixed trailing chase-camera tunnel-vault clamp, and refreshed CSM `lights[1]` in `onFov()`. Verified: `tsc` clean, 14/14 focused unit checks passed.
@@ -86,7 +87,7 @@ Run pending `3A` checks on the pushed SHA: `npx tsc --noEmit -p .` and `ONLY=` `
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-22 02:46 | 3A | `THIS` | `npx tsc --noEmit -p .`, `ONLY=` `rear view:` / `reset:` / `profile:` / `split:` / `padnav:` | PENDING | Queued after verified push of `3A`. |
+| 2026-12-22 02:47 | 3A | `930e5ab4c3b58e920e12f86fc6d19be24f59f8cb` | `npx tsc --noEmit -p .`, `ONLY=` `rear view:` / `reset:` / `profile:` / `split:` / `padnav:` | PASS | `tsc` clean; `rear view:` 1/1, `reset:` 4/4, `profile:` 13/13, `split:` 8/8, `padnav:` 8/8 passed (34/34). |
 | 2026-12-22 02:42 | 2B | `08241c314d11e925f68d96b77b853bc414f32a34` | `npx tsc --noEmit -p .`, `npm run check:pods --silent`, focused `check:unit` (11 suites incl. `night lights:`) | PASS | `tsc` clean; 25/25 pods passed audit (`hull 0.00/0.03`); 58/58 unit checks passed (`perf:` 1, `structure:` 7, `culling:` 4, `control cables:` 1, `headlights:` 2, `Bruchteile:` 12, `water:` 18, `ice reflections:` 1, `Quadra Lumber` 2, `pilot` 9, `night lights:` 1). |
 | 2026-12-22 02:33 | 2A | `3db310719702a82d831813fe60c66657649b9917` | `npx tsc --noEmit -p .`, `ONLY=` `culling:` / `shadow:` / `terrain:` / `tunnel fog:` / `overheads` | PASS | `tsc` clean; `culling:` 4/4, `shadow:` 4/4, `terrain:` 5/5, `tunnel fog:` 1/1, `overheads` 1/1 passed (15/15). |
 | 2026-12-21 18:14 | 1B | `36527448337d023fa7c619e2dbe018ffc9a1aae2` | `npx tsc --noEmit -p .`, `ONLY=` `tunnel fog:` / `volumetrics:` / `shadow:` / `lens:` / `night:` | PASS | `tsc` clean; `tunnel fog:` 1/1, `volumetrics:` 1/1, `shadow:` 4/4, `lens:` 7/7, `night:` 1/1 passed (14/14). |
@@ -102,7 +103,8 @@ Run pending `3A` checks on the pushed SHA: `npx tsc --noEmit -p .` and `ONLY=` `
 
 ## COMMITS
 
-- **`THIS`:** 3A: add rear view hold action (V/B, R3), camera mode 6, clamps, shadow flip and HUD badge.
+- **`THIS`:** 3A receipt: verify rear view bindings, camera mode 6 and nose clearance (`930e5ab`).
+- **`930e5ab4c3b58e920e12f86fc6d19be24f59f8cb`:** 3A: add rear view hold action (V/B, R3), camera mode 6, clamps, shadow flip and HUD badge.
 - **`b5df86726d340b4c72094dbca1e3d58f9c69d272`:** 2B receipt: verify Ultra and multi-opponent performance optimizations (`08241c3`).
 - **`08241c314d11e925f68d96b77b853bc414f32a34`:** 2B: optimize Ultra and multi-opponent CPU/GPU performance without visual loss.
 - **`d4d6fe017671d3aa3fc0a81a423aa74f5a7315b2`:** 2A receipt: verify conservative horizon and tunnel-portal occlusion culling (`3db3107`).
