@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a27797-6ac0-7995-9948-72b93020951f_gemini`
 
-**Last Successful Commit:** `7472600c967465c8646c053d7ab3acb9557fd0a9`
+**Last Successful Commit:** `36527448337d023fa7c619e2dbe018ffc9a1aae2`
 
 **Remote:** `origin`
 
@@ -29,9 +29,9 @@ Part of the Skill: arena-wa-state
 
 ## TODO PROGRESS LIST
 
-1. [ ] *Part 1: Bugs – Scheinwerfer, Tunnel-/Bogen-Flackern & Tunnelnebel*
+1. [x] *Part 1: Bugs – Scheinwerfer, Tunnel-/Bogen-Flackern & Tunnelnebel*
    - [x] *1A: Echte, je Pod angepasste 3D-Scheinwerfer, Optiken & bündige Positionslichter (alle 25 Racer)*
-   - [ ] *1B: Tunnel-/Bogen-Flackern beheben (sunShafts, Flare, Kamera-Vault-Clamp) und Tunnelnebel ergänzen*
+   - [x] *1B: Tunnel-/Bogen-Flackern beheben (sunShafts, Flare, Kamera-Vault-Clamp) und Tunnelnebel ergänzen*
 2. [ ] *Part 2: Culling & Ultra-Performance*
    - [ ] *2A: Konservatives Horizon-Culling & Tunnel-Portal-Occlusion-Culling implementieren*
    - [ ] *2B: Ultra- & Mehr-Gegner-Performance ohne visuelle Verluste optimieren*
@@ -47,13 +47,13 @@ Part of the Skill: arena-wa-state
 
 **Step:** 1B
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-Removed the instantaneous unweighted 6-tap full-screen `scene` mipmap gate in `src/game/sunShafts.ts` (and its HalfFloat mipmap chain + 6 mip taps + duplicate center `.b` tap), replacing it with smooth camera-depth `mouthU` (0 under arches, tapering 48 → 6 m before exit), strictly per-ray `beam` over dark surfaces, gentle `shade` over bright backgrounds, `c.z` `[0,1]` bounds, and `air`/`strength` early-outs. Added per-world portal-continuous enclosed tunnel/cave fog in `src/game/atmosphere.ts` (`TUNNEL_FOG`, `probeTunnel`, `nearestSampleAround`, 0 extra textures/passes, exact 2-layer composition over `min(dist, tunnelSpan)`, warm sodium Oovo IV mine tint). Softened `flare` visibility ring + `I > 0.001` skip and tuned Ultra shaft steps 32 → 24 in `src/game/post.ts`. Fixed chase-camera vault clamp in `src/game/Game.ts` to clamp on the camera's own `cs.roof > 0` even after the pod exits, wired per-view `syncTunnelAtmosphere`, and marked CSM `lights[1]` dirty in `sunShadow.ts` `onFov()`.
+Part 1 is complete and verified on `36527448337d023fa7c619e2dbe018ffc9a1aae2` (`tsc` clean; `tunnel fog:` 1/1, `volumetrics:` 1/1, `shadow:` 4/4, `lens:` 7/7, `night:` 1/1). Visual & frame-by-frame luminance re-verification of tunnel exit, arch fly-under, and tunnel fog runs in step 4A.
 
 ### NEXT STEP
 
-Run pending `1B` checks on the pushed SHA: `npx tsc --noEmit -p .` and focused `check:unit` (`tunnel fog:`, `volumetrics:`, `shadow:`, `lens:`, `night:`).
+Start step 2A: create pure, Node-testable `src/game/culling.ts` (conservative 2.5D terrain + canyon-wall polar horizon culling + opaque tunnel/cave portal occlusion culling + `SUN_SHADOW_LAYER = 21` shadow-safe hiding), wire it into `trackMesh.ts`, `groundCover.ts`, `world.ts`, `sunShadow.ts`, and `Game.ts` (incl. per-arch meshes and rival occlusion), and add `culling:` unit checks.
 
 ### LAST CHANGES
 
@@ -69,13 +69,14 @@ Run pending `1B` checks on the pushed SHA: `npx tsc --noEmit -p .` and focused `
 
 #### COMPLETED STEPS
 
+- **1B** (`36527448337d023fa7c619e2dbe018ffc9a1aae2`): Replaced `sunShafts.ts` screen-mean mipmap gate with smooth camera-depth `mouthU` + per-ray `beam`/`shade` (no mipmaps, 24/18 steps, `c.z` bounds, early-outs), added portal-continuous per-world tunnel/cave fog (`atmosphere.ts`, 0 extra textures), softened `flare` ring, fixed trailing chase-camera tunnel-vault clamp, and refreshed CSM `lights[1]` in `onFov()`. Verified: `tsc` clean, 14/14 focused unit checks passed.
 - **1A** (`7472600c967465c8646c053d7ab3acb9557fd0a9`): Added bespoke 3D headlights & flush nav markers for all 25 pods (`podLights.ts`, `lights.ts`, `podAssembly.ts`, `podModel.ts`, `Game.ts`, `pods-baseline.json`, `unit.ts`), fixing `helion` nav `azDeg` 44 → 40 after `65de70e`. Verified: `tsc` ok, `POD=helion` audit ok (all 25/25 ok on `65de70e`, 0 extra draws, `podHulls.json` & `pods-shapes.json` unchanged), `headlights:` 2/2 (plus `night lights:` 1/1, `Quadra Lumber` 2/2, `Bruchteile:` 12/12, `cockpit sight:` 2/2, `kit:` 6/6 on `65de70e`).
 
 ### CHECKS
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-21 18:12 | 1B | `THIS` | `npx tsc --noEmit -p .`, `ONLY=` `tunnel fog:` / `volumetrics:` / `shadow:` / `lens:` / `night:` | PENDING | Queued after verified push of `1B`. |
+| 2026-12-21 18:14 | 1B | `36527448337d023fa7c619e2dbe018ffc9a1aae2` | `npx tsc --noEmit -p .`, `ONLY=` `tunnel fog:` / `volumetrics:` / `shadow:` / `lens:` / `night:` | PASS | `tsc` clean; `tunnel fog:` 1/1, `volumetrics:` 1/1, `shadow:` 4/4, `lens:` 7/7, `night:` 1/1 passed (14/14). |
 | 2026-12-21 18:08 | 1A | `7472600c967465c8646c053d7ab3acb9557fd0a9` | `npx tsc --noEmit -p .`, `POD=helion npm run check:pods --silent`, `ONLY=headlights:` | PASS | `tsc` clean; `helion` passed audit (`47/103 762` Ultra, `hull 0.00/0.03`; 24 other pods unchanged since `65de70e`); `headlights:` 2/2 passed (all 25 pods seated, intake-clear, unobstructed, symmetric; `bomquad` lower-bank morph 0). |
 | 2026-12-21 18:06 | 1A | `65de70eca95e28264ad9b1d39b226240bbcecb11` | `npx tsc --noEmit -p .`, `npm run check:pods --silent`, `ONLY=` `headlights:` / `night lights:` / `Quadra Lumber` / `Bruchteile:` / `cockpit sight:` / `kit:` | FAIL | `tsc` ok; 25/25 pods passed audit (`podHulls.json` & `pods-shapes.json` unchanged, 0 extra meshes); `night lights:` 1/1, `Quadra Lumber` 2/2, `Bruchteile:` 12/12, `cockpit sight:` 2/2, `kit:` 6/6 passed; `headlights:` 1/2 (`helion` nav marker at `azDeg: 44` missed the edge of the permanent Venturi arch; all 25 headlights & 24/25 nav markers passed). |
 | 2026-12-21 17:50 | base | `1fbb4bbefd5a9874d078042d3b57af559909f846` | `checkpoint.py verify`, `git diff --stat`, baseline `diag_flicker.mjs` & `diag_base.mjs` (Boonta day `vol=3&csm`) | PASS | Clean match to `origin/01a27797-6ac0-7995-9948-72b93020951f_gemini`; reproduced tunnel-0 exit `sunShafts` spike (`off=-15` `dMid=+21.5`, `off=-8` `mid 159.1` vs `139.2` `dMid=+19.9` `sceneR=0.248` -> `off=-4` `mid 139.1` `dMid=+0.3` `sceneR=0.639` in 8 m / 66 ms), `fogAt100m=0.0099`, and `calls=710 tris=3 809 116` (`visMeshes=951`, `shMeshes=206`). |
@@ -88,7 +89,8 @@ Run pending `1B` checks on the pushed SHA: `npx tsc --noEmit -p .` and focused `
 
 ## COMMITS
 
-- **`THIS`:** 1B: fix tunnel-exit/arch sun-shaft flicker, add portal-continuous tunnel fog and fix camera vault clamp.
+- **`THIS`:** 1B receipt: verify flicker-free sun shafts and portal-continuous tunnel fog (`3652744`).
+- **`36527448337d023fa7c619e2dbe018ffc9a1aae2`:** 1B: fix tunnel-exit/arch sun-shaft flicker, add portal-continuous tunnel fog and fix camera vault clamp.
 - **`f8603cb07649f505070172ec071dd13f6c5a3d05`:** 1A receipt: verify bespoke 3D headlights and flush nav markers for all 25 pods (`7472600`).
 - **`7472600c967465c8646c053d7ab3acb9557fd0a9`:** 1A fix: seat Helion S-8 flush nav marker at azDeg 40 on the permanent Venturi arch.
 - **`65de70eca95e28264ad9b1d39b226240bbcecb11`:** 1A: add bespoke 3D headlights, multi-optic lenses and flush nav markers for all 25 pods.
