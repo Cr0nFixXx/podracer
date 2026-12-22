@@ -77,6 +77,7 @@ import { laneDistance, lanePose } from '../../src/game/flightLanes';
 import { addFlyers, flyerSpots } from '../../src/game/flyers';
 import * as GPU3 from 'three/webgpu';
 import { setupSunShadow, CSM_FAR, CSM_SPLIT, SH_BACK, SH_BOX } from '../../src/game/sunShadow';
+import { LOCAL_SHADOW_LAYER, MinHeightGrid, SUN_SHADOW_LAYER, WorldCuller, buildTunnelZones, buildWallChains, setMeshOccluded, type WallChain } from '../../src/game/culling';
 import { RaceLights } from '../../src/game/raceLights';
 import { HEAT_HAZE_AMP, stepLensWet, visorTile } from '../../src/game/visor';
 
@@ -6242,6 +6243,156 @@ test('pod textures: every dedicated secondary PBR set is cached, tileable, mipma
   const sk = skinTextures();
   checkNorm('skin', sk.normal);
   ok(sk.rough.colorSpace === THREE.NoColorSpace, 'skin rough colorSpace');
+});
+
+// ---- conservative horizon & tunnel-portal occlusion culling (2026-12-22) ----
+test('culling: MinHeightGrid stampLeaf is a strict lower bound and horizon culls behind a ridge safely', () => {
+  // 17x17 leaf with a sharp dip in the middle: every stamped cell must stay <= the lowest corner touching it (minus safety)
+  const g = new MinHeightGrid(0, 0, 160, 160, 40);
+  const pos = new Float32Array(17 * 17 * 3);
+  for (let j = 0; j < 17; j++) for (let i = 0; i < 17; i++) {
+    const k = (j * 17 + i) * 3;
+    pos[k] = i * 10; pos[k + 1] = (i === 6 && j === 6) ? 12 : 50; pos[k + 2] = j * 10;
+  }
+  g.stampLeaf(0, 0, 160, pos, 16);
+  g.finalize(2.0);
+  ok(g.minOnSegment(55, 55, 65, 65) <= 10 + 1e-5, 'dip cell must hold min corner minus safety');
+  ok(g.minOnSegment(5, 5, 15, 15) <= 48 + 1e-5 && g.minOnSegment(5, 5, 15, 15) >= 47.9, 'flat cell height');
+  ok(g.minOnSegment(-10, 5, 5, 5) < -1e8, 'out-of-bounds segment never occludes');
+
+  // Synthetic 60 m ridge at z = 140..260 (x = -500..500); camera at (0, 5, 0) looking +Z
+  const ridge = MinHeightGrid.fromSampler(-600, -100, 600, 900, 32, (_x, z) => (z >= 140 && z <= 260 ? 60 : 0));
+  const culler = new WorldCuller(null, ridge, [], []);
+  const cam = new THREE.PerspectiveCamera(75, 16 / 9, 0.8, 4000);
+  cam.position.set(0, 5, 0); cam.lookAt(0, 5, 100); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+  culler.prepare(cam, { groundY: 0 });
+  const box = (x0: number, y0: number, z0: number, x1: number, y1: number, z1: number) =>
+    new THREE.Box3(new THREE.Vector3(x0, y0, z0), new THREE.Vector3(x1, y1, z1));
+  ok(culler.isHorizonOccluded(box(-40, 0, 360, 40, 40, 440)), 'low box behind 60 m ridge is culled');
+  ok(!culler.isHorizonOccluded(box(-40, 0, 360, 40, 140, 440)), 'tall peak rising above ridge stays visible');
+  ok(!culler.isHorizonOccluded(box(-20, 0, 80, 20, 10, 120)), 'box in front of ridge stays visible');
+  ok(!culler.isHorizonOccluded(box(-10, 0, 15, 10, 4, 30)), 'very near box (<= 40 m) is never culled');
+  // Camera below local ground (e.g. sunken probe) must disable 2.5D terrain horizon culling
+  culler.prepare(cam, { groundY: 8 });
+  ok(!culler.isHorizonOccluded(box(-40, 0, 360, 40, 40, 440)), 'underground camera disables horizon culling');
+  // Camera above ridge looking down: box tucked right behind the drop stays culled, distant flat box at same y stays visible
+  cam.position.set(0, 80, 0); cam.lookAt(0, 40, 200); cam.updateMatrixWorld();
+  culler.prepare(cam, { groundY: 0 });
+  ok(culler.isHorizonOccluded(box(-30, 0, 300, 30, 20, 340)), 'valley box tucked behind ridge crest is culled');
+  ok(!culler.isHorizonOccluded(box(-30, 0, 300, 30, 58, 340)), 'box peeking over downward crest stays visible');
+});
+
+test('culling: canyon-wall polylines occlude strictly from the front side and respect wall ends', () => {
+  // Straight solid canyon wall along x = 30 (rim at x = 42), z = -200..+200, facing -X, y = 0..45
+  const pts: number[] = [];
+  for (let z = -200; z <= 200; z += 10) pts.push(30, z, 42, z, -1, 0, 0, 42);
+  const chain: WallChain = { count: pts.length / 8, v: new Float32Array(pts), minX: 30, minZ: -200, maxX: 42, maxZ: 200 };
+  const culler = new WorldCuller(null, null, [chain], []);
+  const cam = new THREE.PerspectiveCamera(80, 16 / 9, 0.8, 2000);
+  cam.position.set(0, 4, 0); cam.lookAt(100, 4, 0); cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+  culler.prepare(cam, { groundY: 0 });
+  const behind = new THREE.Box3(new THREE.Vector3(120, 0, -40), new THREE.Vector3(180, 60, 40));
+  const onLedge = new THREE.Box3(new THREE.Vector3(32, 0, -10), new THREE.Vector3(40, 20, 10));
+  const pastEnd = new THREE.Box3(new THREE.Vector3(120, 0, 580), new THREE.Vector3(180, 20, 640));
+  const above = new THREE.Box3(new THREE.Vector3(120, 0, -20), new THREE.Vector3(180, 200, 20));
+  ok(culler.isHorizonOccluded(behind), 'box behind canyon wall is culled');
+  ok(!culler.isHorizonOccluded(onLedge), 'box on the wall ledge (closer than rim) stays visible');
+  ok(!culler.isHorizonOccluded(pastEnd), 'box past the end of the wall stays visible');
+  ok(!culler.isHorizonOccluded(above), 'tall spire above canyon rim stays visible');
+  // From the back side (x = 90 looking -X), the FrontSide wall must NOT occlude
+  cam.position.set(90, 4, 0); cam.lookAt(-100, 4, 0); cam.updateMatrixWorld();
+  culler.prepare(cam, { groundY: 0 });
+  ok(!culler.isHorizonOccluded(new THREE.Box3(new THREE.Vector3(-120, 0, -20), new THREE.Vector3(-80, 20, 20))), 'back side of wall never occludes');
+  // Real track (Boonta) yields non-empty solid canyon wall chains with finite bounds
+  const boonta = buildTrack(TRACKS[0]);
+  const bWalls = buildWallChains(boonta);
+  ok(bWalls.length > 0, 'Boonta has canyon-wall occluder chains');
+  for (const w of bWalls) ok(w.count >= 3 && Number.isFinite(w.minX) && w.maxX >= w.minX, 'valid wall chain');
+});
+
+test('culling: tunnel-portal culling skips glass sea tubes, keeps portal sightlines and seals curved caves', () => {
+  // Aquilaris (track 5): sea tubes (tun === 2) must NEVER become sealed opaque zones
+  const aq = buildTrack(TRACKS[5]);
+  const aqZones = buildTunnelZones(aq);
+  for (const z of aqZones) for (const r of z.runs) {
+    for (let k = r.a; k <= r.b; k++) ok(aq.paths[r.pathId].samples[k].tun !== 2, 'sea tube must not be sealed');
+  }
+  // Boonta (track 0): opaque tunnel culls exterior beside the tunnel, keeps exterior directly through the exit portal & interior track
+  const boonta = buildTrack(TRACKS[0]);
+  const bCull = new WorldCuller(boonta, null);
+  ok(bCull.zones.length > 0, 'Boonta has sealed opaque tunnel zones');
+  const z0 = bCull.zones.find(z => z.runs[0].pathId === 0 && z.runs[0].b - z.runs[0].a >= 80)!;
+  ok(!!z0, 'found a >= 160 m Boonta tunnel');
+  const r0 = z0.runs[0], S = boonta.main.samples;
+  const camIdx = r0.b - 25, cs = S[camIdx], ex = S[r0.b];
+  const cam = new THREE.PerspectiveCamera(75, 16 / 9, 0.8, 4000);
+  cam.position.set(cs.x, cs.y + 4, cs.z);
+  cam.lookAt(ex.x, ex.y + 6, ex.z);
+  cam.updateMatrixWorld(); cam.updateProjectionMatrix();
+  bCull.prepare(cam, { pathId: 0, idx: camIdx, upper: false });
+  // Directly beyond the exit portal -> must stay visible
+  const throughPortal = new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(ex.x + ex.tx * 90, ex.y + 6, ex.z + ex.tz * 90), new THREE.Vector3(12, 12, 12));
+  ok(!bCull.isBoxOccluded(throughPortal, 'exterior'), 'object centered through exit portal stays visible');
+  // Far to the side (inside camera frustum at wide angle, outside the portal) -> culled
+  const sideExt = new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(ex.x + ex.rx * 220 + ex.tx * 40, ex.y + 6, ex.z + ex.rz * 220 + ex.tz * 40), new THREE.Vector3(20, 20, 20));
+  ok(bCull.isBoxOccluded(sideExt, 'exterior'), 'exterior object beside tunnel portal is culled');
+  // Exterior object sitting above the tunnel behind the exit portal plane -> culled
+  const mid = S[r0.b - 12];
+  const roofExt = new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(mid.x, mid.y + mid.roof + 20, mid.z), new THREE.Vector3(8, 8, 8));
+  ok(bCull.isBoxOccluded(roofExt, 'exterior'), 'exterior object above tunnel behind portal plane is culled');
+  // Track mesh inside the tunnel -> kept
+  const inTrack = new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(mid.x, mid.y + 1, mid.z), new THREE.Vector3(10, 4, 10));
+  ok(!bCull.isBoxOccluded(inTrack, 'track'), 'track mesh inside active tunnel is kept');
+  // Camera riding on the tunnel deck -> NOT inside tunnel
+  cam.position.set(cs.x, cs.y + cs.roof + 6, cs.z); cam.updateMatrixWorld();
+  bCull.prepare(cam, { pathId: 0, idx: camIdx, upper: false });
+  ok(!bCull.isPortalOccluded(sideExt, 'exterior'), 'camera above tunnel deck is not portal-culled');
+  // Long curved cave (Kristallschlucht/Prism or Canopy): verify at least one deep pose seals all exterior portals (0 visible)
+  const prism = buildTrack(TRACKS.find(t => t.id === 'prism')!);
+  const pCull = new WorldCuller(prism, null);
+  let sawSealed = false;
+  for (const z of pCull.zones) {
+    const r = z.runs[0]; if (r.b - r.a < 180) continue;
+    const PS = prism.paths[r.pathId].samples;
+    for (let k = r.a + 60; k <= r.b - 60; k += 20) {
+      const s = PS[k], a = PS[k + 6];
+      cam.position.set(s.x, s.y + 4, s.z); cam.lookAt(a.x, a.y + 4, a.z); cam.updateMatrixWorld();
+      pCull.prepare(cam, { pathId: r.pathId, idx: k });
+      if (pCull.isSealed) { sawSealed = true; break; }
+    }
+    if (sawSealed) break;
+  }
+  ok(sawSealed, 'deep curved cave/tunnel on Prismen-Ring seals to 0 visible portals');
+});
+
+test('culling: shadow-safe layer toggling preserves visible/mirror/local layers and sunShadow enables SUN_SHADOW_LAYER', () => {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(10, 10, 10));
+  m.castShadow = true;
+  m.layers.enable(LOCAL_SHADOW_LAYER);
+  m.layers.enable(23); // MIRROR_LAYER
+  setMeshOccluded(m, true, true);
+  ok(m.visible, 'visible flag untouched');
+  ok(!m.layers.isEnabled(0) && m.layers.isEnabled(SUN_SHADOW_LAYER), 'hidden from cam, kept for sun shadow');
+  ok(m.layers.isEnabled(LOCAL_SHADOW_LAYER) && m.layers.isEnabled(23), 'local shadow & mirror layers preserved');
+  setMeshOccluded(m, true, false);
+  ok(!m.layers.isEnabled(0) && !m.layers.isEnabled(SUN_SHADOW_LAYER), 'hidden from both cam and sun shadow when out of reach/sealed');
+  setMeshOccluded(m, false, false);
+  ok(m.layers.isEnabled(0) && !m.layers.isEnabled(SUN_SHADOW_LAYER) && m.layers.isEnabled(LOCAL_SHADOW_LAYER) && m.layers.isEnabled(23), 'cleanly restored');
+  // Single-map and CSM sun shadow cameras must have SUN_SHADOW_LAYER enabled (so ShadowNode keeps mask instead of copying camera.layers)
+  const s1 = new GPU3.DirectionalLight(0xffffff, 1), r1 = setupSunShadow(s1, 2, false);
+  ok(s1.shadow.camera.layers.isEnabled(0) && s1.shadow.camera.layers.isEnabled(SUN_SHADOW_LAYER), 'single-map sun shadow camera layers');
+  r1.dispose();
+  const s2 = new GPU3.DirectionalLight(0xffffff, 1), r2 = setupSunShadow(s2, 3, true);
+  const cam = new GPU3.PerspectiveCamera(75, 16 / 9, 0.8, 4000);
+  const csm = r2.csm as unknown as { _init(o: unknown): void; lights: { shadow: GPU3.LightShadow & { needsUpdate: boolean } }[] };
+  csm._init({ camera: cam, renderer: { coordinateSystem: GPU3.WebGPUCoordinateSystem, reversedDepthBuffer: false } });
+  r2.update(new GPU3.Vector3(), new GPU3.Vector3(1, 0, 0), new GPU3.Vector3(0, 1, 0));
+  for (const l of csm.lights) ok(l.shadow.camera.layers.isEnabled(0) && l.shadow.camera.layers.isEnabled(SUN_SHADOW_LAYER), 'CSM cascade shadow camera layers');
+  csm.lights[1].shadow.needsUpdate = false;
+  r2.invalidateFar();
+  ok(csm.lights[1].shadow.needsUpdate, 'invalidateFar marks far cascade dirty');
+  r2.dispose();
+  m.geometry.dispose();
 });
 
 console.log(failed ? `\n${failed} unit check(s) FAILED, ${passed} passed.` : `All ${passed} unit checks passed.`);

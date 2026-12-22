@@ -23,6 +23,7 @@ import { cactusMaterial, pineMaterial, treeMaterial } from './foliage';
 import { TUNNEL_DECK } from './physics';
 import { addTrackDetail } from './trackDetail';
 import { GROUND_ORDER, StaticBatcher } from './trackMesh';
+import { MinHeightGrid, WorldCuller } from './culling';
 import { boulderGeometry, fanPalmGeometry, hasFanPalms, outcropGeometry, pylonGeometry, cactusGeometry, crystalClusterGeometry, jungleTreeGeometry, mesaGeometry, pineGeometry, rockGeometry, snowPineGeometry, spireGeometry } from './decorGeo';
 import { addSkyline, buildTerrain, makeTerrainField, terrainCell, terrainMeshHeight } from './terrain';
 import { clipOutside } from './meshClip';
@@ -63,6 +64,8 @@ export interface World {
   update: (t: number, cam?: THREE.Vector3, pods?: PodPos[], skipView?: boolean) => void;
   /** the parts that follow the camera (planet, ground cover, decor LOD, shadow casters) – splitscreen: once per view before it is drawn */
   view: (cam: THREE.Vector3) => void;
+  /** Conservative 2.5D horizon + opaque tunnel-portal occlusion culler (toggle `culler.enabled` for A/B checks). */
+  culler: WorldCuller;
   flashField: (x: number, y: number, z: number, strength?: number) => void;
   nearAudio: (pos: THREE.Vector3, out: LifeAudio) => void;
   cascades: CascadeSpot[];
@@ -684,7 +687,13 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   progress(0.55, 'Generiere Terrain (LOD) …'); await yield_();
   const tTer0 = performance.now();
   const { cx: cxm, cz: czm, W, D } = terrExt; // (the same extent `groundY` was built for)
-  await buildTerrain(field, theme, gfx, groundMat, batcher, { cx: cxm, cz: czm, W, D }, (p, m) => progress(0.55 + 0.25 * p, m));
+  const gMinX = Math.max(cxm - W / 2, tb.minX - 2400), gMaxX = Math.min(cxm + W / 2, tb.maxX + 2400);
+  const gMinZ = Math.max(czm - D / 2, tb.minZ - 2400), gMaxZ = Math.min(czm + D / 2, tb.maxZ + 2400);
+  const gCell = Math.max(32, Math.ceil(Math.max(gMaxX - gMinX, gMaxZ - gMinZ) / 220));
+  const minGrid = new MinHeightGrid(gMinX, gMinZ, gMaxX, gMaxZ, gCell);
+  await buildTerrain(field, theme, gfx, groundMat, batcher, { cx: cxm, cz: czm, W, D }, (p, m) => progress(0.55 + 0.25 * p, m), (lx, lz, sz, pos) => minGrid.stampLeaf(lx, lz, sz, pos));
+  minGrid.carveTrack(td);
+  minGrid.finalize();
   addSkyline(theme, group, disposables, avgY, { cx: cxm, cz: czm, W, D });
   const terrainMs = Math.round(performance.now() - tTer0);
 
@@ -713,7 +722,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const decorCells = scatterDecor(theme, group, td, heightAt, distToTrack, gfx, disposables, rng, rockTex, roadClear, waterY, tall);
   decorCells.push(...shoulderScree(edgeStrips, edgeY, field.edgeDist, rockMat, group, gfx, disposables));
   decorCells.push(...chips.build(group, disposables, rockTex));
-  addArches(td, group, rockMat, disposables, rng, roadClear, heightAt, waterY, T === 'prison');
+  const archMeshes = addArches(td, group, rockMat, disposables, rng, roadClear, heightAt, waterY, T === 'prison');
   // obstacle rocks on the track are the closest rocks of all → HQ boulder (wallMat has no uv repeat: 2.4 rock units per tile)
   const obstRockH = gfx.geometry >= 2 ? heightSampler(rockTex) : undefined;
   const obstFx = addObstacles(td, group, theme, rockMat, disposables, gfx.geometry >= 2 ? boulderGeometry(gfx.geometry >= 3 ? 6 : 5, 9, 1.05, obstRockH, 2.4) : undefined);
@@ -796,6 +805,23 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const detail = addTrackDetail(td, theme, group, disposables, rng, rockMat, { across, disp: roadDispOff, detail: gfx.detail, tvCams, batcher, groundTex, heightAt: (x, z) => groundMin(x, z, 1.8), drift });
   batcher.build(group, disposables);
 
+  // Register static world geometry with the conservative horizon + tunnel-portal occlusion culler (shadow-safe via layer 21)
+  const culler = new WorldCuller(td, minGrid);
+  for (const m of batcher.created) culler.register(m, m.material === groundMat ? 'exterior' : 'track');
+  for (const dc of decorCells) {
+    const kind = dc.mesh.name === 'laneScree' ? 'track' : 'exterior';
+    dc.mesh.matrixAutoUpdate = false;
+    culler.register(dc.mesh, kind);
+    if (dc.lod) { dc.lod.matrixAutoUpdate = false; culler.register(dc.lod, kind); }
+  }
+  for (const m of cover.meshes) culler.register(m, 'exterior');
+  for (const m of archMeshes) culler.register(m, 'exterior');
+  group.traverse(o => {
+    if (!(o as THREE.Mesh).isMesh && !(o as THREE.Sprite).isSprite) return;
+    if (o.name === 'skyline' || o.name.startsWith('flyer:') || o.name.startsWith('ambience:')) culler.register(o, 'sealedOnly');
+  });
+  if (planet) planet.traverse(o => { if ((o as THREE.Mesh).isMesh) culler.register(o, 'sealedOnly'); });
+
   const timings: WorldTimings = {
     texMs, trackMs, terrainMs, coverMs: cover.ms,
     totalMs: Math.round(performance.now() - tStart),
@@ -832,7 +858,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   };
   return {
     breakObstacle: obstFx.breakObstacle, setLodBias, setShadowReach,
-    group, heightAt, update, view, flashField: detail.flashField, nearAudio: life.nearAudio, cascades, timings,
+    group, heightAt, update, view, culler, flashField: detail.flashField, nearAudio: life.nearAudio, cascades, timings,
     tvCams, glossy, emitters: props.emitters, setPieces, sand: sandDeck, water: waterDeck, lava: lavaDeck, prison,
     ambience,
     setLight: (k: number) => { if (!isPrison) prison?.setLight(k); ambience.setLight(k); },
@@ -2037,10 +2063,11 @@ function addArches(
   td: TrackData, group: THREE.Group, mat: THREE.Material, disp: { dispose: () => void }[], rng: () => number,
   roadClear: (x: number, z: number, r: number, margin?: number) => boolean,
   heightAt: (x: number, z: number) => number, waterY: number, isPrison: boolean,
-) {
-  const S = td.main.samples; const list: THREE.BufferGeometry[] = [];
+): THREE.Mesh[] {
+  const S = td.main.samples; const out: THREE.Mesh[] = [];
   const upV = new THREE.Vector3(0, 1, 0);
   for (const idx of td.arches) {
+    const list: THREE.BufferGeometry[] = [];
     const s = S[idx]; const span = s.hw + 12;
     if (s.roof > 0 || s.zeroG || s.bridge || s.underpass || s.openL || s.openR) continue;
     const feetOk = [-1, 1].every(sd => roadClear(s.x + s.rx * sd * span, s.z + s.rz * sd * span, 5.5, 0.5));
@@ -2081,10 +2108,15 @@ function addArches(
       leg.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(fx, bot + pH * 0.5, fz), qY, new THREE.Vector3(1, 1, 1)));
       list.push(leg.toNonIndexed()); leg.dispose();
     }
+    // One mesh per arch so frustum, shadow-map, horizon and portal culling skip distant arches independently
+    const merged = mergeGeometries(list); list.forEach(g => g.dispose());
+    if (!merged) continue;
+    merged.computeBoundingBox(); merged.computeBoundingSphere();
+    const mesh = new THREE.Mesh(merged, mat);
+    mesh.name = 'rockArch'; mesh.castShadow = true; mesh.receiveShadow = true; mesh.matrixAutoUpdate = false;
+    group.add(mesh); disp.push(merged); out.push(mesh);
   }
-  if (!list.length) return;
-  const merged = mergeGeometries(list); list.forEach(g => g.dispose()); if (!merged) return;
-  const mesh = new THREE.Mesh(merged, mat); mesh.castShadow = true; mesh.receiveShadow = true; group.add(mesh); disp.push(merged);
+  return out;
 }
 
 function addObstacles(td: TrackData, group: THREE.Group, theme: ThemeDef, rockMat: THREE.Material, disp: { dispose: () => void }[], hqRock?: THREE.BufferGeometry) {

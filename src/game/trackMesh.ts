@@ -52,6 +52,8 @@ const MAX_VERTS = 60000;
 
 export class StaticBatcher {
   batched: boolean; meshes = 0; batches = 0;
+  /** Every merged/unmerged mesh emitted by `build()` (for occlusion-culler registration). */
+  readonly created: THREE.Mesh[] = [];
   private groups = new Map<string, Group>();
   constructor(batched: boolean) { this.batched = batched; }
   /** `order` (optional): render order of the meshes of this group – the same material can be drawn in several orders (`GROUND_ORDER`). */
@@ -76,7 +78,7 @@ export class StaticBatcher {
         if (grp.order !== undefined) mesh.renderOrder = grp.order; else if (isTrans) mesh.renderOrder = 4;
         mesh.matrixAutoUpdate = false;
         mesh.updateMatrix();
-        parent.add(mesh); disp.push(geo);
+        parent.add(mesh); this.created.push(mesh); disp.push(geo);
       };
       if (!this.batched || grp.items.length <= 1) {
         for (const it of grp.items) { if (it.m) it.g.applyMatrix4(it.m); addMesh(it.g); this.meshes++; }

@@ -11,6 +11,7 @@ import { pilotMotion } from './pilotMotion';
 import type { Chassis } from './softBody';
 import { FlapServos, RotorClock, shaftAdvance, spinnerMap, spinnerUVs } from './rotor';
 import { COCKPIT_SWAY } from './podDesigns';
+import { setMeshOccluded } from './culling';
 import {
   binderMaterial, cableFlexMaterial, distantExhaust, flameMaterial, hullMaterial, mechMaterial, podSharedTime,
   sharedOpponentBinderMaterial, sharedOpponentFlameMaterial, sharedOpponentHullMaterial,
@@ -102,6 +103,8 @@ export interface PodVisual {
   setEngineMotion: (yL: number, yR: number, pitchL: number, pitchR: number, rollBank: number) => void;
   /** Switches automatic distance LOD & shadow casting on opponent pods (use forceAll=true for shader warmup) */
   setDistance: (dist: number, forceAll?: boolean) => void;
+  /** Shadow-safe per-view occlusion toggle (disables layer 0 on pod meshes, keeps `SUN_SHADOW_LAYER` when `keepShadow`). */
+  setOccluded?: (occluded: boolean, keepShadow: boolean) => void;
   /** hero pod: cockpit pendulum offset in body space (cables follow) */
   setCockpitSway?: (x: number, y: number, z: number) => void;
   /** hero pod: `true` = cockpit camera. The pilot's body is hidden and the cockpit is enlarged about his eye, so the dashboard,
@@ -337,7 +340,16 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     const exhaustWorld = bindExhaust(A, body, engines, nearGrp);
     const lightWorld = bindLights(A, body, engines, () => nearGrp.visible);
     const hasLightHousing = () => nearGrp.visible && A.lights.hasHousing;
-    return { group, body, engines, exhaustLocal: A.exhaustLocal, exhaustWorld, lightWorld, hasLightHousing, eye: A.eye, hood: A.hood, update, setEngineMotion, setDistance, setParts, engineOut, partBody, fragments: fragmentSource(A, def.id, colors), dispose };
+    const allMeshes: THREE.Mesh[] = [];
+    body.traverse(o => { if ((o as THREE.Mesh).isMesh) allMeshes.push(o as THREE.Mesh); });
+    let occState = 0; // 0 = visible, 1 = occluded+shadow, 2 = occluded-no-shadow
+    const setOccluded = (occluded: boolean, keepShadow: boolean) => {
+      const next = !occluded ? 0 : keepShadow ? 1 : 2;
+      if (next === occState) return;
+      occState = next;
+      for (let i = 0; i < allMeshes.length; i++) setMeshOccluded(allMeshes[i], occluded, keepShadow);
+    };
+    return { group, body, engines, exhaustLocal: A.exhaustLocal, exhaustWorld, lightWorld, hasLightHousing, eye: A.eye, hood: A.hood, update, setEngineMotion, setDistance, setOccluded, setParts, engineOut, partBody, fragments: fragmentSource(A, def.id, colors), dispose };
   }
 
   // ==================== FULL HERO PLAYER / HANGAR POD ====================
@@ -603,5 +615,17 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
   const dispose = () => { own.forEach(m => m.dispose()); A.owned.forEach(g => g.dispose()); };
   const exhaustWorld = bindExhaust(A, body, engines);
   const lightWorld = bindLights(A, body, engines);
-  return { group, body, engines, exhaustLocal: A.exhaustLocal, exhaustWorld, lightWorld, hasLightHousing: () => A.lights.hasHousing, eye: A.eye, cockpitFrame: ckGrp, hood: A.hood, update, setEngineMotion, setDistance: () => {}, setCockpitSway, setCockpitView, setParts, engineOut, partBody, fragments: fragmentSource(A, def.id, colors), hitMark, clearMarks, dispose };
+  const allMeshes: THREE.Mesh[] = [];
+  body.traverse(o => { if ((o as THREE.Mesh).isMesh) allMeshes.push(o as THREE.Mesh); });
+  let occState = 0;
+  const setOccluded = (occluded: boolean, keepShadow: boolean) => {
+    const next = !occluded ? 0 : keepShadow ? 1 : 2;
+    if (next === occState) return;
+    occState = next;
+    for (let i = 0; i < allMeshes.length; i++) {
+      const m = allMeshes[i];
+      setMeshOccluded(m, occluded, keepShadow && m.castShadow);
+    }
+  };
+  return { group, body, engines, exhaustLocal: A.exhaustLocal, exhaustWorld, lightWorld, hasLightHousing: () => A.lights.hasHousing, eye: A.eye, cockpitFrame: ckGrp, hood: A.hood, update, setEngineMotion, setDistance: () => {}, setOccluded, setCockpitSway, setCockpitView, setParts, engineOut, partBody, fragments: fragmentSource(A, def.id, colors), hitMark, clearMarks, dispose };
 }

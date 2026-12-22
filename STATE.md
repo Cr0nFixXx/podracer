@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 1
+**Session Number:** 2
 
 **Goal:** Fix both reported bugs and deliver all three requested improvements on top of `1fbb4bbefd5a9874d078042d3b57af559909f846`: (1) replace floating white headlight spheres with real 3D headlights tailored to every one of the 25 pods (plus flush nav markers and 6-DOF-pinned optics/beams); (2) fix the brief bright daytime flicker when exiting tunnels or flying under arches and add atmospheric fog inside tunnels/caves; (3) optimize Ultra performance further without visual loss, especially with many opponents simultaneously; (4) implement conservative horizon culling and tunnel-portal occlusion culling; (5) add a rear view (hold-to-look-back key/gamepad binding + selectable camera mode).
 
@@ -45,20 +45,23 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 1B
+**Step:** 2A
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
 
-Part 1 is complete and verified on `36527448337d023fa7c619e2dbe018ffc9a1aae2` (`tsc` clean; `tunnel fog:` 1/1, `volumetrics:` 1/1, `shadow:` 4/4, `lens:` 7/7, `night:` 1/1). Visual & frame-by-frame luminance re-verification of tunnel exit, arch fly-under, and tunnel fog runs in step 4A.
+Resumed `01a27797-6ac0-7995-9948-72b93020951f_gemini` at `b99a5196558363b9818bce869b9858927e0ee32b` (Session 2; local reset snapshot matched ancestor `1fbb4bb` with zero diffs and zero untracked files). Implemented conservative, shadow-safe, zero-allocation `src/game/culling.ts` (`MinHeightGrid` stamped from exact quadtree terrain leaves + track carving, contiguous front-facing canyon-wall polylines, lazy 192×16 polar horizon buffer with exact 2D wedge-distance refinement, and Luebke-Georges opaque tunnel/cave portal-sequence occlusion culling skipping glass sea tubes `tun === 2`, plus `SUN_SHADOW_LAYER = 21` and `LOCAL_SHADOW_LAYER = 22`). Wired into `terrain.ts`, `trackMesh.ts`, `groundCover.ts`, `world.ts` (incl. per-arch `rockArch` meshes, `matrixAutoUpdate = false`, and `sealedOnly` exterior meshes), `sunShadow.ts` (layer 21 + `invalidateFar()`), `podModel.ts` (`setOccluded`), and `Game.ts` (`applyCulling` per view in `renderView`, incl. rival occlusion), with 4 new `culling:` unit checks.
 
 ### NEXT STEP
 
-Start step 2A: create pure, Node-testable `src/game/culling.ts` (conservative 2.5D terrain + canyon-wall polar horizon culling + opaque tunnel/cave portal occlusion culling + `SUN_SHADOW_LAYER = 21` shadow-safe hiding), wire it into `trackMesh.ts`, `groundCover.ts`, `world.ts`, `sunShadow.ts`, and `Game.ts` (incl. per-arch meshes and rival occlusion), and add `culling:` unit checks.
+Run pending `2A` checks on the pushed SHA: `npx tsc --noEmit -p .` and `ONLY=` `culling:`, `shadow:`, `terrain:`, `tunnel fog:`, `overheads` in `npm run check:unit --silent`.
 
 ### LAST CHANGES
 
 #### FILES
 
+- **`src/game/culling.ts`** (2A): New pure, Node-testable `MinHeightGrid`, `buildWallChains`, `buildTunnelZones`, `WorldCuller`, `setMeshOccluded`, `SUN_SHADOW_LAYER = 21`, `LOCAL_SHADOW_LAYER = 22`.
+- **`src/game/terrain.ts`**, **`src/game/trackMesh.ts`**, **`src/game/groundCover.ts`**, **`src/game/world.ts`** (2A): Stamp exact `17×17` terrain leaves into `MinHeightGrid`, expose `StaticBatcher.created` and `cover.meshes`, split `addArches` into per-arch meshes, set `matrixAutoUpdate = false` on static instanced/arch/skyline meshes, and expose `world.culler`.
+- **`src/game/sunShadow.ts`**, **`src/game/podModel.ts`**, **`src/game/Game.ts`**, **`tools/ci/unit.ts`** (2A): Enable `SUN_SHADOW_LAYER` on single-map & CSM shadow cameras + `invalidateFar()`, add cached `PodVisual.setOccluded`, run `applyCulling(view)` in `renderView` (incl. rival pods), and add 4 `culling:` unit checks.
 - **`src/game/sunShafts.ts`**, **`src/game/atmosphere.ts`**, **`src/game/post.ts`**, **`src/game/sunShadow.ts`**, **`src/game/playerView.ts`**, **`src/game/Game.ts`**, **`tools/ci/unit.ts`** (1B): Flicker-free mipmap-less sun shafts, portal-continuous per-world tunnel/cave fog, softer lens-flare occlusion ring, trailing chase-camera tunnel-vault clamp, CSM `onFov` far-cascade refresh, and `tunnel fog:` unit check.
 - **`src/game/podLights.ts`** (1A): New material-free per-pod headlight & flush nav-marker specs for all 25 racers and 5 machined 3D housing builders (`projector`, `twin`, `caged`, `bar`, `slit`).
 - **`src/game/lights.ts`** (1A): Add `makeHeadlightRig` (`FrontSide` multi-optic lenses, directional halo, low-LOD fallback housing, flush capsule nav markers) and upgrade `makeBeams` (per-pod tint, bezel fade-in, near-camera fade, `forceSinglePass`); keep `runningLights` (4 entries).
@@ -76,6 +79,7 @@ Start step 2A: create pure, Node-testable `src/game/culling.ts` (conservative 2.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-22 02:32 | 2A | `THIS` | `npx tsc --noEmit -p .`, `ONLY=` `culling:` / `shadow:` / `terrain:` / `tunnel fog:` / `overheads` | PENDING | Queued after verified push of `2A`. |
 | 2026-12-21 18:14 | 1B | `36527448337d023fa7c619e2dbe018ffc9a1aae2` | `npx tsc --noEmit -p .`, `ONLY=` `tunnel fog:` / `volumetrics:` / `shadow:` / `lens:` / `night:` | PASS | `tsc` clean; `tunnel fog:` 1/1, `volumetrics:` 1/1, `shadow:` 4/4, `lens:` 7/7, `night:` 1/1 passed (14/14). |
 | 2026-12-21 18:08 | 1A | `7472600c967465c8646c053d7ab3acb9557fd0a9` | `npx tsc --noEmit -p .`, `POD=helion npm run check:pods --silent`, `ONLY=headlights:` | PASS | `tsc` clean; `helion` passed audit (`47/103 762` Ultra, `hull 0.00/0.03`; 24 other pods unchanged since `65de70e`); `headlights:` 2/2 passed (all 25 pods seated, intake-clear, unobstructed, symmetric; `bomquad` lower-bank morph 0). |
 | 2026-12-21 18:06 | 1A | `65de70eca95e28264ad9b1d39b226240bbcecb11` | `npx tsc --noEmit -p .`, `npm run check:pods --silent`, `ONLY=` `headlights:` / `night lights:` / `Quadra Lumber` / `Bruchteile:` / `cockpit sight:` / `kit:` | FAIL | `tsc` ok; 25/25 pods passed audit (`podHulls.json` & `pods-shapes.json` unchanged, 0 extra meshes); `night lights:` 1/1, `Quadra Lumber` 2/2, `Bruchteile:` 12/12, `cockpit sight:` 2/2, `kit:` 6/6 passed; `headlights:` 1/2 (`helion` nav marker at `azDeg: 44` missed the edge of the permanent Venturi arch; all 25 headlights & 24/25 nav markers passed). |
@@ -89,7 +93,8 @@ Start step 2A: create pure, Node-testable `src/game/culling.ts` (conservative 2.
 
 ## COMMITS
 
-- **`THIS`:** 1B receipt: verify flicker-free sun shafts and portal-continuous tunnel fog (`3652744`).
+- **`THIS`:** 2A: add conservative 2.5D horizon culling and opaque tunnel-portal occlusion culling.
+- **`b99a5196558363b9818bce869b9858927e0ee32b`:** 1B receipt: verify flicker-free sun shafts and portal-continuous tunnel fog (`3652744`).
 - **`36527448337d023fa7c619e2dbe018ffc9a1aae2`:** 1B: fix tunnel-exit/arch sun-shaft flicker, add portal-continuous tunnel fog and fix camera vault clamp.
 - **`f8603cb07649f505070172ec071dd13f6c5a3d05`:** 1A receipt: verify bespoke 3D headlights and flush nav markers for all 25 pods (`7472600`).
 - **`7472600c967465c8646c053d7ab3acb9557fd0a9`:** 1A fix: seat Helion S-8 flush nav marker at azDeg 40 on the permanent Venturi arch.

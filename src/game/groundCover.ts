@@ -380,7 +380,7 @@ export function buildGroundCover(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const t0 = performance.now();
   let set = SETS[theme.id];
   const cells: CoverCell[] = [];
-  if (!set) return { update: (cam: THREE.Vector3) => { void cam; }, count: 0, ms: 0 };
+  if (!set) return { update: (cam: THREE.Vector3) => { void cam; }, meshes: [] as THREE.InstancedMesh[], count: 0, ms: 0 };
   // 260 m cells cut total InstancedMesh count & draw calls by ~3× while keeping tight frustum & distance culling
   const CELL = 260, PAD = CELL * 0.72; const S = td.main.samples, N = S.length; const km = (N * 2) / 1000; const det = Math.min(1.15, gfx.detail);
   const up = new THREE.Vector3(0, 1, 0), nrm = new THREE.Vector3(), q = new THREE.Quaternion(), qy = new THREE.Quaternion(), pos = new THREE.Vector3(), scl = new THREE.Vector3();
@@ -436,13 +436,13 @@ export function buildGroundCover(td: TrackData, theme: ThemeDef, gfx: GfxSetting
       const im = new THREE.InstancedMesh(built.geo, mat, cell.m.length);
       if (t.geo === 'rosette') im.name = 'groveUnderstory';
       cell.m.forEach((m, i) => { im.setMatrixAt(i, m); im.setColorAt(i, cell.c[i]); });
-      im.castShadow = false; im.receiveShadow = true; im.computeBoundingSphere(); group.add(im);
+      im.castShadow = false; im.receiveShadow = true; im.matrixAutoUpdate = false; im.computeBoundingBox(); im.computeBoundingSphere(); group.add(im);
       cells.push({ mesh: im, x: cell.x, z: cell.z, min2: 0, max2: hasLod ? switchD * switchD : (t.view + PAD) ** 2, shadow2: sh2 });
       if (hasLod) {
         // Strict non-overlapping cell handoff: near 3D mesh and far dome impostor are NEVER visible at the same time!
         const lim = new THREE.InstancedMesh(built.lod!, lodMat!, cell.m.length);
         cell.m.forEach((m, i) => { lim.setMatrixAt(i, m); lim.setColorAt(i, cell.c[i]); });
-        lim.castShadow = false; lim.receiveShadow = true; lim.computeBoundingSphere(); group.add(lim);
+        lim.castShadow = false; lim.receiveShadow = true; lim.matrixAutoUpdate = false; lim.computeBoundingBox(); lim.computeBoundingSphere(); group.add(lim);
         const maxD = t.farView! + PAD;
         cells.push({ mesh: lim, x: cell.x, z: cell.z, min2: switchD * switchD, max2: maxD * maxD, shadow2: 0 });
       }
@@ -457,5 +457,5 @@ export function buildGroundCover(td: TrackData, theme: ThemeDef, gfx: GfxSetting
       if (c.shadow2 > 0) c.mesh.castShadow = vis && d2 < c.shadow2;
     }
   };
-  return { update, count: total, ms: Math.round(performance.now() - t0) };
+  return { update, meshes: cells.map(c => c.mesh), count: total, ms: Math.round(performance.now() - t0) };
 }

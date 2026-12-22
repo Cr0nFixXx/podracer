@@ -13,6 +13,7 @@
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { CSMShadowNode } from 'three/examples/jsm/csm/CSMShadowNode.js';
+import { SUN_SHADOW_LAYER } from './culling';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
@@ -71,6 +72,7 @@ export interface SunShadow {
   /** every frame, after the sun and its target have been placed: `centre` = the target, the two axes of the light's plane */
   update(centre: THREE.Vector3, right: THREE.Vector3, up: THREE.Vector3): void;
   /** the camera's field of view changed: the cascades follow */ onFov(): void;
+  /** force the far CSM cascade to re-render on the next frame (e.g. exiting a sealed tunnel or flipping to rear view) */ invalidateFar(): void;
   /** The shadow maps in use: one – or the near and the far cascade. Empty until the first material has been built (three creates
    *  the maps then) and when the shadows were off at the start of the race. */
   maps(): ShadowMapRef[];
@@ -82,6 +84,7 @@ export function setupSunShadow(sun: THREE.DirectionalLight, quality: number, cas
   sun.shadow = new FilteredSun().copy(sun.shadow);
   const box = () => SH_BOX[Math.max(0, Math.min(3, state.q))] ?? SH_BOX[2];
   const cam = sun.shadow.camera as THREE.OrthographicCamera;
+  cam.layers.enable(SUN_SHADOW_LAYER); // keep camera-occluded shadow casters visible to the sun shadow pass
   const ext = uniform(1), centre = uniform(new THREE.Vector3()), right = uniform(new THREE.Vector3(1, 0, 0)), up = uniform(new THREE.Vector3(0, 0, 1));
   const applyBox = () => {
     const b = box(); if (!b.map) return;
@@ -114,6 +117,7 @@ export function setupSunShadow(sun: THREE.DirectionalLight, quality: number, cas
     const lights = (csm as unknown as { lights: Cascade[] } | null)?.lights; if (!lights || !lights.length) return false;
     lights.forEach((l, i) => {
       const sh = l.shadow, c = sh.camera as THREE.OrthographicCamera, size = c.right - c.left, texel = size / sh.mapSize.width;
+      c.layers.enable(SUN_SHADOW_LAYER);
       c.near = 20; c.far = SH_BACK + size + 40; c.updateProjectionMatrix(); // (`size` = the longest diagonal of the cascade's slice ≥ its depth along the light)
       sh.bias = -(0.3 + 0.5 * texel) / (c.far - c.near);
       sh.radius = i === 0 ? 1.45 : 1.08;
@@ -142,6 +146,11 @@ export function setupSunShadow(sun: THREE.DirectionalLight, quality: number, cas
     onFov() {
       if (!csm || !csm.camera) return;
       csm.updateFrustums(); tuned = tune();
+      const lights = (csm as unknown as { lights?: Cascade[] }).lights;
+      if (lights?.[1]) lights[1].shadow.needsUpdate = true;
+    },
+    invalidateFar() {
+      if (!csm) return;
       const lights = (csm as unknown as { lights?: Cascade[] }).lights;
       if (lights?.[1]) lights[1].shadow.needsUpdate = true;
     },

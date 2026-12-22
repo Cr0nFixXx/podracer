@@ -470,7 +470,7 @@ export function terrainLeafMaker(field: TerrainField, theme: ThemeDef): (x0: num
 }
 
 /** Quadtree LOD terrain: leaves of 16×16 cells, fine near track, coarse far away; skirts hide T-junction cracks. */
-export async function buildTerrain(field: TerrainField, theme: ThemeDef, gfx: GfxSettings, mat: THREE.Material, batcher: StaticBatcher, ext: Extent, progress: (p: number, m: string) => void) {
+export async function buildTerrain(field: TerrainField, theme: ThemeDef, gfx: GfxSettings, mat: THREE.Material, batcher: StaticBatcher, ext: Extent, progress: (p: number, m: string) => void, onLeaf?: (x0: number, z0: number, sz: number, pos: ArrayLike<number>) => void) {
   const geoQ = gfx.geometry;
   const minLeaf = terrainLeaf(geoQ), maxLeaf = 1700;
   const S0 = Math.max(ext.W, ext.D);
@@ -487,7 +487,9 @@ export async function buildTerrain(field: TerrainField, theme: ThemeDef, gfx: Gf
   const leafGeo = terrainLeafMaker(field, theme);
   for (let li = 0; li < leaves.length; li++) {
     const [x0, z0, sz] = leaves[li];
-    batcher.add(leafGeo(x0, z0, sz), mat, false);
+    const g = leafGeo(x0, z0, sz);
+    if (onLeaf) onLeaf(x0, z0, sz, g.attributes.position.array);
+    batcher.add(g, mat, false);
     if (li % 28 === 27) { progress(li / leaves.length, `Generiere Terrain (LOD ${li}/${leaves.length}) …`); await new Promise(r => setTimeout(r, 0)); }
   }
   return leaves.length;
@@ -545,6 +547,6 @@ export function addSkyline(theme: ThemeDef, group: THREE.Group, disp: { dispose:
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeBoundingSphere();
     const m = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide });
-    const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = -8 + li; group.add(mesh); disp.push(g, m);
+    const mesh = new THREE.Mesh(g, m); mesh.name = 'skyline'; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.renderOrder = -8 + li; group.add(mesh); disp.push(g, m);
   });
 }

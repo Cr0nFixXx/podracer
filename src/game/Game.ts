@@ -173,6 +173,7 @@ export class Game {
   // Pre-allocated scratch math objects (zero per-frame GC allocations!)
   tmpV = new THREE.Vector3(); tmpV2 = new THREE.Vector3(); tmpV3 = new THREE.Vector3();
   private readonly spraySample = { height: 0, foam: 0 };
+  private readonly tmpBox = new THREE.Box3();
   tmpQ = new THREE.Quaternion(); tmpQ2 = new THREE.Quaternion(); tmpC = new THREE.Color(); dustCol = new THREE.Color(); barrierGlow = new THREE.Color();
   private snowLight = 1; private moonShade = new THREE.Color(1, 1, 1); private moonDusty = false; // (a track with regolith)
   /** methane rain (Malastare): colour of the spray off the wet road and of the flames a boost lights in the rain; null = water */
@@ -1648,6 +1649,44 @@ export class Game {
     this.fog.tunnelColor.value.copy(this.tunBaseCol).lerp(this.tunMineCol, view.tunMine).multiplyScalar(1 - 0.35 * this.env.dark);
   }
 
+  /** Per-view conservative 2.5D horizon + opaque tunnel-portal occlusion culling (world tiles + other pods). */
+  private applyCulling(view: PlayerView) {
+    const culler = this.world.culler, cam = view.camera, cp = cam.position;
+    const fly = this.state === 'intro' && !!this.flight, pl = view.pod;
+    const path = fly ? this.td.main : this.td.paths[pl.path];
+    const hintIdx = fly ? this.flight!.sampleAt(this.flightDist) : pl.idx;
+    const ci = nearestSampleAround(path, hintIdx, cp.x, cp.z, 24);
+    const cs = path.samples[ci];
+    const nearRoad = cs ? (cp.x - cs.x) ** 2 + (cp.z - cs.z) ** 2 < (cs.hw + (cs.caveW ?? 0) + 18) ** 2 : false;
+    const skipHorizon = !!(nearRoad && cs && (cs.tun === 2 || cs.zeroG));
+    culler.apply(cam, {
+      pathId: path.id, idx: ci, upper: !fly && !!pl.upper,
+      groundY: culler.enabled && !skipHorizon ? this.world.heightAt(cp.x, cp.z) : undefined,
+      skipHorizon,
+      shadowReach: this.sunShadow.csm ? 720 : this.sunShadow.reach,
+    });
+    if (culler.justUnsealed) this.sunShadow.invalidateFar();
+    const box = this.tmpBox, sealed = culler.isSealed;
+    for (let i = 0; i < this.pods.length; i++) {
+      const q = this.pods[i], vis = q.visual;
+      if (!vis?.setOccluded) continue;
+      if (!culler.enabled || q === pl || !vis.group.visible || q.dead > 0) { vis.setOccluded(false, false); continue; }
+      const env = podEnvelope(q.def);
+      const hr = Math.max(env.length * 0.65, -env.engL.outerX, env.engR.outerX) + 4.5;
+      box.min.set(q.pos.x - hr, q.pos.y - 4.5, q.pos.z - hr);
+      box.max.set(q.pos.x + hr, q.pos.y + 6.5, q.pos.z + hr);
+      if (!culler.inFrustum(box)) { vis.setOccluded(false, false); continue; }
+      const occ = culler.isBoxOccluded(box, q.upper ? 'exterior' : 'track');
+      if (occ) {
+        const keepSh = !sealed && q.pos.distanceToSquared(cp) < 165 * 165;
+        vis.setOccluded(true, keepSh);
+        culler.stats.rivalsCulled++;
+      } else {
+        vis.setOccluded(false, false);
+      }
+    }
+  }
+
   /** Draws every view into its canvas (single player: the one). */
   render(dt: number): void {
     for (const v of this.views) if (v.shown) this.withView(v, () => this.renderView(dt));
@@ -1668,6 +1707,7 @@ export class Game {
     }
     this.particles.setScale(view.rect.h * r.getPixelRatio()); // (size cap of the particles: a share of the view's height)
     this.syncTunnelAtmosphere(view, dt);
+    this.applyCulling(view);
     const post = this.post; const p = this.player;
     const sp = Math.hypot(p.vel.x, p.vel.z);
     const u = post.cine.uniforms;
