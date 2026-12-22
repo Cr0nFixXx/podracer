@@ -99,7 +99,7 @@ export const HEADLIGHT_SPECS: Record<string, PodLightSpec> = {
   nautil:  { bankSlot: 0, kind: 'twin',      azDeg: 48, r: 1.02,  z: 3.08, scale: 0.92, trim: 'copper', tint: WARM_XENON, nav: { azDeg: 86, r: 1.08,  z: 2.90 } },
   // ---- 2026-12-20 Forge (3) ----
   varden:  { bankSlot: 0, kind: 'twin',      azDeg: 58, r: 1.07,  z: 3.12, scale: 1.00, trim: 'steel',  tint: XENON,      nav: { azDeg: 88, r: 1.075, z: 2.90 } },
-  helion:  { bankSlot: 0, kind: 'bar',       azDeg: 35, r: 1.24,  z: 3.34, scale: 0.88, wide: 1.02, trim: 'chrome', tint: LASER, nav: { azDeg: 44, r: 1.24, z: 3.10 } },
+  helion:  { bankSlot: 0, kind: 'bar',       azDeg: 35, r: 1.24,  z: 3.34, scale: 0.88, wide: 1.02, trim: 'chrome', tint: LASER, nav: { azDeg: 40, r: 1.24, z: 3.10 } },
   korsak:  { bankSlot: 0, kind: 'caged',     azDeg: 86, r: 0.955, z: 2.44, scale: 0.96, trim: 'copper', tint: HALOGEN,    nav: { azDeg: 98, r: 0.96,  z: 2.18 } },
 };
 

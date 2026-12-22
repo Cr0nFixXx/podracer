@@ -74,7 +74,8 @@ Run pending `1A` checks on the pushed SHA: `npx tsc --noEmit -p .`, `npm run che
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-21 18:05 | 1A | `THIS` | `npx tsc --noEmit -p .`, `npm run check:pods --silent`, `ONLY=` `headlights:` / `night lights:` / `Quadra Lumber` / `Bruchteile:` / `cockpit sight:` / `kit:` | PENDING | Queued after verified push of `1A`. |
+| 2026-12-21 18:07 | 1A | `THIS` | `npx tsc --noEmit -p .`, `POD=helion npm run check:pods --silent`, `ONLY=headlights:` | PENDING | Queued after verified push of `1A` fix (`helion` nav `azDeg` 44 → 40). |
+| 2026-12-21 18:06 | 1A | `65de70eca95e28264ad9b1d39b226240bbcecb11` | `npx tsc --noEmit -p .`, `npm run check:pods --silent`, `ONLY=` `headlights:` / `night lights:` / `Quadra Lumber` / `Bruchteile:` / `cockpit sight:` / `kit:` | FAIL | `tsc` ok; 25/25 pods passed audit (`podHulls.json` & `pods-shapes.json` unchanged, 0 extra meshes); `night lights:` 1/1, `Quadra Lumber` 2/2, `Bruchteile:` 12/12, `cockpit sight:` 2/2, `kit:` 6/6 passed; `headlights:` 1/2 (`helion` nav marker at `azDeg: 44` missed the edge of the permanent Venturi arch; all 25 headlights & 24/25 nav markers passed). |
 | 2026-12-21 17:50 | base | `1fbb4bbefd5a9874d078042d3b57af559909f846` | `checkpoint.py verify`, `git diff --stat`, baseline `diag_flicker.mjs` & `diag_base.mjs` (Boonta day `vol=3&csm`) | PASS | Clean match to `origin/01a27797-6ac0-7995-9948-72b93020951f_gemini`; reproduced tunnel-0 exit `sunShafts` spike (`off=-15` `dMid=+21.5`, `off=-8` `mid 159.1` vs `139.2` `dMid=+19.9` `sceneR=0.248` -> `off=-4` `mid 139.1` `dMid=+0.3` `sceneR=0.639` in 8 m / 66 ms), `fogAt100m=0.0099`, and `calls=710 tris=3 809 116` (`visMeshes=951`, `shMeshes=206`). |
 
 ## PROBLEMS/LIMITS
@@ -85,4 +86,5 @@ Run pending `1A` checks on the pushed SHA: `npx tsc --noEmit -p .`, `npm run che
 
 ## COMMITS
 
-- **`THIS`:** 1A: add bespoke 3D headlights, multi-optic lenses and flush nav markers for all 25 pods.
+- **`THIS`:** 1A fix: seat Helion S-8 flush nav marker at azDeg 40 on the permanent Venturi arch.
+- **`65de70eca95e28264ad9b1d39b226240bbcecb11`:** 1A: add bespoke 3D headlights, multi-optic lenses and flush nav markers for all 25 pods.
