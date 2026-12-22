@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a27797-6ac0-7995-9948-72b93020951f_gemini`
 
-**Last Successful Commit:** `1fbb4bbefd5a9874d078042d3b57af559909f846`
+**Last Successful Commit:** `7472600c967465c8646c053d7ab3acb9557fd0a9`
 
 **Remote:** `origin`
 
@@ -30,7 +30,7 @@ Part of the Skill: arena-wa-state
 ## TODO PROGRESS LIST
 
 1. [ ] *Part 1: Bugs – Scheinwerfer, Tunnel-/Bogen-Flackern & Tunnelnebel*
-   - [ ] *1A: Echte, je Pod angepasste 3D-Scheinwerfer, Optiken & bündige Positionslichter (alle 25 Racer)*
+   - [x] *1A: Echte, je Pod angepasste 3D-Scheinwerfer, Optiken & bündige Positionslichter (alle 25 Racer)*
    - [ ] *1B: Tunnel-/Bogen-Flackern beheben (sunShafts, Flare, Kamera-Vault-Clamp) und Tunnelnebel ergänzen*
 2. [ ] *Part 2: Culling & Ultra-Performance*
    - [ ] *2A: Konservatives Horizon-Culling & Tunnel-Portal-Occlusion-Culling implementieren*
@@ -47,13 +47,13 @@ Part of the Skill: arena-wa-state
 
 **Step:** 1A
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-Restored `.git` from `origin/01a27797-6ac0-7995-9948-72b93020951f_gemini` at `1fbb4bbefd5a9874d078042d3b57af559909f846` (local workspace matched with 0 diffs/untracked) and archived prior `STATE.md`. Replaced the floating `IcosahedronGeometry` white/coloured spheres with bespoke per-pod 3D headlight housings (`src/game/podLights.ts`, 5 archetypes across all 25 racers, merged into existing engine-bank buckets for `seg >= 20` with 0 extra draws, exact `stackTargets` split for `bomquad`), `bindLights` 6-DOF socket tracking, `makeHeadlightRig` (`FrontSide` 1/2/4-cell projector lenses, forward-only glint, compact fallback housings for `seg < 20`/far rivals, flush pill nav markers), and upgraded aperture-matched `makeBeams` (also active in daytime tunnels, with `headLamp` anchored between the player's real sockets). Updated `tools/ci/pods-baseline.json` (`podHulls.json` and `pods-shapes.json` unchanged).
+Step 1A is verified on `7472600c967465c8646c053d7ab3acb9557fd0a9`. All 25 racers now have bespoke, permanent-skin-seated, intake-clear, forward-unobstructed 3D headlight housings (5 archetypes, 0 extra meshes/draws, `podHulls.json` & `pods-shapes.json` unchanged), flush nav markers, `FrontSide` multi-optic lenses, directional halos, low-LOD fallback housings, and 6-DOF aperture-matched beams.
 
 ### NEXT STEP
 
-Run pending `1A` checks on the pushed SHA: `npx tsc --noEmit -p .`, `npm run check:pods --silent`, and focused `check:unit` (`headlights:`, `night lights:`, `Quadra Lumber`, `Bruchteile:`, `cockpit sight:`, `kit:`).
+Start step 1B: remove the instantaneous full-screen `scene` mipmap gate in `src/game/sunShafts.ts`, add portal-continuous theme-tinted tunnel/cave fog in `src/game/atmosphere.ts`, soften `flare` sampling in `src/game/post.ts`, fix the chase-camera tunnel-vault clamp and per-view tunnel probe in `src/game/Game.ts`, and refresh `lights[1]` in `sunShadow.ts` `onFov()`.
 
 ### LAST CHANGES
 
@@ -68,13 +68,13 @@ Run pending `1A` checks on the pushed SHA: `npx tsc --noEmit -p .`, `npm run che
 
 #### COMPLETED STEPS
 
-- None yet in this task (baseline `1fbb4bbefd5a9874d078042d3b57af559909f846` verified).
+- **1A** (`7472600c967465c8646c053d7ab3acb9557fd0a9`): Added bespoke 3D headlights & flush nav markers for all 25 pods (`podLights.ts`, `lights.ts`, `podAssembly.ts`, `podModel.ts`, `Game.ts`, `pods-baseline.json`, `unit.ts`), fixing `helion` nav `azDeg` 44 → 40 after `65de70e`. Verified: `tsc` ok, `POD=helion` audit ok (all 25/25 ok on `65de70e`, 0 extra draws, `podHulls.json` & `pods-shapes.json` unchanged), `headlights:` 2/2 (plus `night lights:` 1/1, `Quadra Lumber` 2/2, `Bruchteile:` 12/12, `cockpit sight:` 2/2, `kit:` 6/6 on `65de70e`).
 
 ### CHECKS
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-21 18:07 | 1A | `THIS` | `npx tsc --noEmit -p .`, `POD=helion npm run check:pods --silent`, `ONLY=headlights:` | PENDING | Queued after verified push of `1A` fix (`helion` nav `azDeg` 44 → 40). |
+| 2026-12-21 18:08 | 1A | `7472600c967465c8646c053d7ab3acb9557fd0a9` | `npx tsc --noEmit -p .`, `POD=helion npm run check:pods --silent`, `ONLY=headlights:` | PASS | `tsc` clean; `helion` passed audit (`47/103 762` Ultra, `hull 0.00/0.03`; 24 other pods unchanged since `65de70e`); `headlights:` 2/2 passed (all 25 pods seated, intake-clear, unobstructed, symmetric; `bomquad` lower-bank morph 0). |
 | 2026-12-21 18:06 | 1A | `65de70eca95e28264ad9b1d39b226240bbcecb11` | `npx tsc --noEmit -p .`, `npm run check:pods --silent`, `ONLY=` `headlights:` / `night lights:` / `Quadra Lumber` / `Bruchteile:` / `cockpit sight:` / `kit:` | FAIL | `tsc` ok; 25/25 pods passed audit (`podHulls.json` & `pods-shapes.json` unchanged, 0 extra meshes); `night lights:` 1/1, `Quadra Lumber` 2/2, `Bruchteile:` 12/12, `cockpit sight:` 2/2, `kit:` 6/6 passed; `headlights:` 1/2 (`helion` nav marker at `azDeg: 44` missed the edge of the permanent Venturi arch; all 25 headlights & 24/25 nav markers passed). |
 | 2026-12-21 17:50 | base | `1fbb4bbefd5a9874d078042d3b57af559909f846` | `checkpoint.py verify`, `git diff --stat`, baseline `diag_flicker.mjs` & `diag_base.mjs` (Boonta day `vol=3&csm`) | PASS | Clean match to `origin/01a27797-6ac0-7995-9948-72b93020951f_gemini`; reproduced tunnel-0 exit `sunShafts` spike (`off=-15` `dMid=+21.5`, `off=-8` `mid 159.1` vs `139.2` `dMid=+19.9` `sceneR=0.248` -> `off=-4` `mid 139.1` `dMid=+0.3` `sceneR=0.639` in 8 m / 66 ms), `fogAt100m=0.0099`, and `calls=710 tris=3 809 116` (`visMeshes=951`, `shMeshes=206`). |
 
@@ -86,5 +86,6 @@ Run pending `1A` checks on the pushed SHA: `npx tsc --noEmit -p .`, `npm run che
 
 ## COMMITS
 
-- **`THIS`:** 1A fix: seat Helion S-8 flush nav marker at azDeg 40 on the permanent Venturi arch.
+- **`THIS`:** 1A receipt: verify bespoke 3D headlights and flush nav markers for all 25 pods (`7472600`).
+- **`7472600c967465c8646c053d7ab3acb9557fd0a9`:** 1A fix: seat Helion S-8 flush nav marker at azDeg 40 on the permanent Venturi arch.
 - **`65de70eca95e28264ad9b1d39b226240bbcecb11`:** 1A: add bespoke 3D headlights, multi-optic lenses and flush nav markers for all 25 pods.
