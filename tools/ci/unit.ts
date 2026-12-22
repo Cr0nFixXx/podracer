@@ -14,7 +14,7 @@ import { computeTexture } from '../../src/game/texCore';
 import { packedPhotoKey, registerPbr } from '../../src/game/pbrTex';
 import { photoDetailSuffix } from '../../src/game/photoTex';
 import { starAtlas } from '../../src/game/sky';
-import { runningLights } from '../../src/game/lights';
+import { Headlights, lampSockets, runningLights } from '../../src/game/lights';
 import { asteroidGeometry, emergentTree, fanPalmGeometry, hasFanPalms, jungleTreeGeometry, mesaGeometry, outcropGeometry } from '../../src/game/decorGeo';
 import { softSkin } from '../../src/game/softSkin';
 import { pilotMotion } from '../../src/game/pilotMotion';
@@ -156,6 +156,41 @@ test('cockpit height: the cockpit envelope stays above the pilot', () => {
 const ARENA_PODS = ['kestrel', 'vanta', 'codex', 'vesper', 'bastion', 'gpt01', 'silex', 'nautil', 'vortex', 'khepra', 'helix'];
 const NEW_PODS = ['cyclone', 'halo', 'manta', 'volt', ...ARENA_PODS];
 const podById = (id: string) => { const p = PODS.find(x => x.id === id); if (!p) throw new Error(`pod "${id}" is not in PODS`); return p; };
+test('night lights: each pair sits on a real intake rim, moves with the bank and shares one housing draw', () => {
+  const patterns = new Set<string>(), lamps = new Headlights(1);
+  for (const def of PODS) {
+    const a = assembleHero(def, 20, PILOTS.find(p => p.id === def.pilotId)!.head);
+    const mounts = lampSockets(def.id, a, 20);
+    eq(mounts.length, 2, def.id);
+    const body = new THREE.Group(), engines = a.banks.map(b => {
+      const g = new THREE.Group(); g.position.copy(b.pivot); g.position.y += b.side * 0.7;
+      g.rotation.set(0.05, -0.13, b.side * 0.21); body.add(g); return g;
+    });
+    body.position.set(2, 3, -7); body.rotation.y = 1.34;
+    const visual = { body, engines, lamps: mounts, engineOut: a.layout.engines.map(() => false) };
+    lamps.begin(); lamps.write(visual, 1, 100, 100); lamps.end();
+    eq(lamps.mesh.count, mounts[0].cells.length * 2, def.id);
+    patterns.add(JSON.stringify(mounts[0].cells.map(m=>m.elements)));
+    let cell = 0;
+    for (const [bi,m] of mounts.entries()) {
+      const e = a.layout.engines[m.index], mouth = engineGeo(e.spec,20).hard.mouth;
+      ok((e.x < 0) === (bi === 0), `${def.id}: side`);
+      for (const local of m.cells) {
+        const q = new THREE.Vector3().setFromMatrixPosition(local).add(a.banks[bi].pivot).sub(new THREE.Vector3(e.x, e.y, e.z));
+        ok(Math.abs(q.z - mouth.z) < 0.24 || e.spec.style === 'split', `${def.id}: unseated casing`);
+        if (!mouth.slot) ok(Math.hypot(q.x,q.y) > mouth.ri * 0.93 && Math.hypot(q.x,q.y) < mouth.r*1.08, `${def.id}: covers impeller`);
+        const drawn = new THREE.Matrix4(); lamps.mesh.getMatrixAt(cell++,drawn);
+        const expected = engines[bi].matrixWorld.clone().multiply(local);
+        ok(drawn.elements.every((v,i) => Math.abs(v - expected.elements[i]) < 0.00001), `${def.id}: light detached`);
+      }
+    }
+    visual.engineOut[mounts[0].index] = true;
+    lamps.begin(); lamps.write(visual, 1, 100, 100); lamps.end();
+    eq(lamps.mesh.geometry.attributes.lampFlux.getX(0), 0, 'failed outlet still lit');
+    a.owned.forEach(g=>g.dispose());
+  }
+  eq(patterns.size, PODS.length, 'individual reflector layouts'); lamps.dispose();
+});
 test('new racers: Vortex-09 keeps the viewer twin compressors, exposed cores and swept tail', () => {
   const def = podById('vortex'), layout = podLayout(def);
   eq(PODS[22].id, def.id); eq(def.name, 'VORTEX-09');

@@ -20,7 +20,9 @@ await r.init();
 const BACKEND = (r.backend as unknown as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'WebGPU' : 'WebGL2'; r.setSize(W, H); r.setPixelRatio(1); document.body.style.margin = '0'; document.body.style.background = '#111'; document.body.appendChild(r.domElement);
 r.domElement.style.width = '100%'; r.domElement.style.height = 'auto'; // fit narrow preview panes; the frame itself stays 1280 × 720
 r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.0; r.outputColorSpace = THREE.SRGBColorSpace; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
+import { Headlights } from '../../src/game/lights';
 const scene = new THREE.Scene();
+const lights = new Headlights(1); scene.add(lights.mesh);
 const sky = makeSky(THEMES.desert); scene.add(sky.mesh);
 const pm = new THREE.PMREMGenerator(r); const es = new THREE.Scene(); es.add(makeSky(THEMES.desert).mesh); scene.environment = pm.fromScene(es, 0.02, 1, 20000).texture;
 const sun = new THREE.DirectionalLight('#fff1dd', 3.4); sun.position.set(14, 18, 10); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
@@ -56,6 +58,7 @@ function build(idx: number, quality: number, rival: boolean, far = false, o: Sho
 function settle(p: PodVisual, t: number, boost: number, airbrake: number, hpL: number, hpR: number, heat: number, steer = 0) {
   const driver = { steer, roll: 0, shake: 0 };
   for (let i = 39; i >= 0; i--) p.update(t - i * 0.1, 1, boost, airbrake, hpL, hpR, heat, driver);
+  lights.begin(); lights.write(p, 1, hpL * 100, hpR * 100); lights.end();
 }
 
 win.show = async (idx: number, dmg = 1, quality = 3, o: ShowOpts = {}) => {

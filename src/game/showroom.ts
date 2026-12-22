@@ -8,6 +8,7 @@ import type { StyleSlot } from './styleChoices';
 import { orbitStick } from '../ui/padNav';
 import { TEST_SECONDS, testStand, type TestStandClock } from './soundDesign';
 import { radianceMap } from './hdrAssets';
+import { Headlights } from './lights';
 import { BOOST_TRIP, SMOKE_START } from './failure';
 import { Particles } from './particles';
 
@@ -83,6 +84,8 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
   const patches = Array.from({ length: 3 }, () => { const m = new T.Mesh(plane, shade); m.rotation.x = -Math.PI / 2; return m; });
   shadows.add(...patches); scene.add(shadows);
   const binder = new T.PointLight(0x7bc4ff, 7.4, 5, 1.64);
+  const lights = new Headlights(1);
+  scene.add(lights.mesh);
   let pod: PodVisual | undefined, id = '', health = 100, length = 17, pts: Float32Array = new Float32Array(0);
   let fumes: Particles | undefined, lastFume = 0;
   const outlet = new T.Vector3(), jet = new T.Vector3(), stationary = new T.Vector3();
@@ -155,6 +158,7 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
     driver.steer = test?.steer ?? 0.28 * Math.sin(t * 1.32);
     driver.roll = sw;
     pod.update(t, test?.throttle ?? 0.18, boost, test?.airbrake ?? 0, health / 100, health / 100, 0.057 + 0.53 * boost, driver);
+    lights.begin(); lights.write(pod, outside ? 0.13 : 0.65, health, health); lights.end();
     if (!outside && !reduce && !closeUp && health < SMOKE_START) {
       if (!fumes) {
         fumes = new Particles(0.42, 0, 1);
@@ -357,6 +361,7 @@ export function showroom(el: HTMLDivElement, outside: boolean, animated: boolean
     },
     dispose() {
       clearFumes();
+      lights.dispose();
       disposed = true; events.abort(); cancelAnimationFrame(raf); observer.disconnect();
       clearTimeout(pending);
       if (gl && fence) gl.deleteSync(fence);

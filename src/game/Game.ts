@@ -3,7 +3,7 @@ import { METHANE, resolveEnvironment, type EnvBuild, type EnvFx, type EnvTimelin
 import { WEATHER } from './materials';
 import { warmLakeSurfaces } from './lakeMirror';
 import { beginTextureEpoch, generateTextures, hasTextureWorkers, restoreSkyTiles, setTextureAnisotropy, textureStats } from './textures';
-import { makeBeams, runningLights } from './lights';
+import { Headlights, makeBeams } from './lights';
 import { RaceLights } from './raceLights';
 import { makeHeatShields } from './heatShield';
 import { buildGroundTracks, trackLife, TrackLayer, TRACK_SAND_LIFE, type GroundTracks } from './groundTracks';
@@ -141,7 +141,7 @@ export class Game {
   private raceLights?: RaceLights;
   keymap: KeyMap = normalizeKeys(null); envLabel = '';
   fog!: ReturnType<typeof applyAtmosphere>;
-  navLights: THREE.InstancedMesh | null = null; private tmpM = new THREE.Matrix4();
+  headlights?: Headlights; private tmpM = new THREE.Matrix4();
   /** Session 13: environment timeline (time of day × weather) + derived runtime state */
   tl!: EnvTimeline; envBuild!: EnvBuild; envInit = false; baseGrip = 1; wet = 0; wetTarget = 0; private sunBaseI = 1; private envI = 0.85; private envLum = 1;
   private sevPrev = 0; private darkPrev = 0; private dustBase = new THREE.Color(); lightLevel = 0;
@@ -172,7 +172,7 @@ export class Game {
   // Pre-allocated scratch math objects (zero per-frame GC allocations!)
   tmpV = new THREE.Vector3(); tmpV2 = new THREE.Vector3(); tmpV3 = new THREE.Vector3();
   private readonly spraySample = { height: 0, foam: 0 };
-  tmpQ = new THREE.Quaternion(); tmpQ2 = new THREE.Quaternion(); tmpC = new THREE.Color(); dustCol = new THREE.Color(); barrierGlow = new THREE.Color();
+  tmpQ = new THREE.Quaternion(); tmpC = new THREE.Color(); dustCol = new THREE.Color(); barrierGlow = new THREE.Color();
   private snowLight = 1; private moonShade = new THREE.Color(1, 1, 1); private moonDusty = false; // (a track with regolith)
   /** methane rain (Malastare): colour of the spray off the wet road and of the flames a boost lights in the rain; null = water */
   private methaneSpray: THREE.Color | null = null; private methaneFlame: THREE.Color | null = null;
@@ -304,13 +304,9 @@ export class Game {
     this.createPods();
     this.raceLights = new RaceLights(this.scene);
     this.raceLights.quality(gfx.shadows);
-    // Session 12: pods switch their lights on when the sky is dark (night, volcano, deep space):
-    // Two headlights and two steady, coloured wingtip markers per racer.
+    this.headlights = new Headlights(this.pods.length);
+    this.scene.add(this.headlights.mesh);
     if (build.lights) {
-      const g = new THREE.IcosahedronGeometry(1, 1), m = new THREE.MeshBasicMaterial({ color: 0xffffff });
-      const im = new THREE.InstancedMesh(g, m, this.pods.length * runningLights.length); im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-      for (let i = 0; i < im.count; i++) im.setColorAt(i, runningLights[i % runningLights.length]);
-      this.scene.add(im); this.navLights = im;
       if ((gfx.volumetrics ?? 2) > 0) { this.beams = makeBeams(this.pods.length * 2); this.scene.add(this.beams.mesh); }
       // (2026-11-23: wider and with a flatter falloff – decay 1.7 instead of 2 – so that walls and rock borders 150 m ahead still catch light)
       for (const v of this.views) { const sl = new THREE.SpotLight('#dfeaff', HEAD_LAMP, 0, 0.62, 0.7, 1.7); this.scene.add(sl); this.scene.add(sl.target); v.headLamp = sl; } // (one per human)
@@ -1205,7 +1201,7 @@ export class Game {
     this.wxQ = [0, 0.5, 1][g.weatherFx ?? 2] ?? 1; this.weather.quality = this.wxQ; this.envDirty = true; // also re-applies fog density (draw distance)
     if (g.particles !== prev.particles) this.particles.amount = g.particles;
     { const vq = g.volumetrics ?? 2; this.fog.hOn.value = vq > 0 ? 1 : 0; this.fog.bankOn.value = vq >= 2 ? 1 : 0; // fog layers + light cones
-      if (vq > 0 && !this.beams && this.navLights) { this.beams = makeBeams(this.pods.length * 2); this.scene.add(this.beams.mesh); }
+      if (vq > 0 && !this.beams && this.envBuild.lights) { this.beams = makeBeams(this.pods.length * 2); this.scene.add(this.beams.mesh); }
       if (this.beams) this.beams.mesh.userData.off = vq === 0; }
     if ((g.anisotropy ?? 8) !== (prev.anisotropy ?? 8)) setTextureAnisotropy(g.anisotropy ?? 8);
     if (g.shadows !== prev.shadows && !this.sunShadow.csm) { // sun shadows on/off + resolution and range (cascaded shadows stay as built)
@@ -1303,41 +1299,38 @@ export class Game {
     sh.mesh.visible = any; sh.mesh.instanceMatrix.needsUpdate = true; sh.strength.needsUpdate = true;
   }
 
-  /** Running lights (fade in with darkness): headlights with soft volumetric beams at both engine noses and wingtip markers.
-   *  The player's lamp is a real spot light: it follows steering and pitch, brightens with boost and flickers on a damaged engine. */
+  /** One mechanical projector batch, one optional beam batch. Each human's
+   * two lenses share one ground spot; opponents do not multiply scene lights. */
   updateLights() {
     const a = this.views[0].pod, b = this.views[1]?.pod ?? a;
     this.raceLights?.update(a, b, this.clock, this.lightLevel, this.colorsOf(a)[2], this.colorsOf(b)[2]);
-    const im = this.navLights; if (!im) return;
-    // (2026-11-23: also inside a tunnel – `cover` is 1 while the player is under a roof. Only in races that have lights at all,
-    //  i.e. whose weather or time of day can get dark: `EnvBuild.lights`.)
-    let cov = 0; for (const v of this.views) cov = Math.max(cov, v.cover);
-    const lv = Math.max(this.lightLevel, cov), bm = this.beams;
-    im.visible = lv > 0.01; if (bm) { bm.mesh.visible = lv > 0.01 && !bm.mesh.userData.off; bm.strength.value = lv; }
-    if (lv <= 0.01) { for (const v of this.views) if (v.headLamp) v.headLamp.intensity = 0; return; }
-    const m = this.tmpM, q0 = this.tmpQ.identity(), pos = this.tmpV, sc = this.tmpV2, qb = this.tmpQ2; let n = 0, nb = 0;
+    const lamps = this.headlights, beams = this.beams;
+    if (!lamps) return;
+    lamps.begin();
+    if (beams) { beams.mesh.count = 0; beams.strength.value = 1; }
     for (const p of this.pods) {
-      const env = podEnvelope(p.def), dead = p.dead > 0;
-      const cy = Math.cos(p.yaw), sy = Math.sin(p.yaw), cr = Math.cos(p.roll), sr = Math.sin(p.roll);
-      qb.setFromEuler(this.tmpE.set(p.pitch + 0.07, p.yaw, 0, 'YXZ'));
-      const put = (lx: number, ly: number, lz: number, s: number, beam = false) => {
-        const x = lx * cr - ly * sr, y = lx * sr + ly * cr - lz * p.pitch;
-        pos.set(p.pos.x + x * cy + lz * sy, p.pos.y + y, p.pos.z - x * sy + lz * cy);
-        m.compose(pos, q0, sc.setScalar(dead ? 0 : s * lv)); im.setMatrixAt(n++, m);
-        if (beam && bm) { const hpS = lx < 0 ? p.hpL : p.hpR; m.compose(pos, qb, sc.setScalar(dead || hpS < 12 ? 0 : 1)); bm.mesh.setMatrixAt(nb++, m); }
-      };
-      const eL = env.engL, eR = env.engR, yL = (p.engYL ?? 0) + eL.axisY, yR = (p.engYR ?? 0) + eR.axisY; // nav lights sit on the (lowest) engine axis
-      put(eL.x, yL, eL.frontZ + 0.15, 0.24, true); put(eR.x, yR, eR.frontZ + 0.15, 0.24, true);
-      put(eL.outerX, yL, (eL.frontZ + eL.backZ) * 0.5, 0.18); put(eR.outerX, yR, (eR.frontZ + eR.backZ) * 0.5, 0.18);
+      const v = p.visual, view = this.viewOf(p), spot = view?.headLamp;
+      if (spot) spot.intensity = 0;
+      if (!v?.group.visible || p.dead > 0) continue;
+      const level = Math.max(this.lightLevel, view?.cover ?? (p.inRoof && !p.upper ? 1 : 0));
+      const live = lamps.write(v, level, p.hpL, p.hpR, spot);
+      if (spot && live) {
+        const lead = p.steer * 5;
+        spot.target.position.x -= Math.cos(p.yaw) * lead;
+        spot.target.position.z += Math.sin(p.yaw) * lead;
+        spot.intensity = HEAD_LAMP * level * live * (1 + boostThrust(p) * 0.2);
+      }
+      if (beams && level > 0 && !beams.mesh.userData.off) for (const lamp of v.lamps) {
+        if (!lamp.output) continue;
+        const i = beams.mesh.count++, k = 0.34 * lamp.output * level, c = lamp.tint;
+        beams.mesh.setMatrixAt(i, lamp.world);
+        beams.flux.setXYZ(i, c.r*k, c.g*k, c.b*k);
+      }
     }
-    im.instanceMatrix.needsUpdate = true; if (bm) bm.mesh.instanceMatrix.needsUpdate = true;
-    for (const view of this.views) { // every human's own head lamp
-      const pl = view.pod, sl = view.headLamp; if (!sl) continue;
-      const fx = Math.sin(pl.yaw), fz = Math.cos(pl.yaw), rx = -fz, rz = fx, st = pl.steer * 9; // beam leads into the corner
-      sl.position.set(pl.pos.x + fx * 6, pl.pos.y + 1.6, pl.pos.z + fz * 6);
-      sl.target.position.set(pl.pos.x + fx * 60 + rx * st * 1.6, Math.min(pl.groundY, pl.pos.y - 2.5) - pl.pitch * 22, pl.pos.z + fz * 60 + rz * st * 1.6);
-      const hurt = Math.min(pl.hpL, pl.hpR) < 35 ? (Math.sin(this.clock * 47) > 0.2 ? 1 : 0.35) : 1;
-      sl.intensity = pl.dead > 0 ? 0 : HEAD_LAMP * lv * (1 + boostThrust(pl)*0.2) * hurt;
+    lamps.end();
+    if (beams) {
+      beams.mesh.visible = beams.mesh.count > 0;
+      beams.mesh.instanceMatrix.needsUpdate = beams.flux.needsUpdate = true;
     }
   }
 
@@ -1652,7 +1645,8 @@ export class Game {
     window.removeEventListener('keydown', this.onKey); window.removeEventListener('keyup', this.onKeyUp);
     this.ro?.disconnect();
     for (const v of this.views) v.audio?.dispose();
-    this.raceLights?.dispose();
+    this.raceLights?.dispose(); this.headlights?.dispose();
+    if (this.beams) { const m = this.beams.mesh; m.geometry.dispose(); m.material.dispose(); m.dispose(); }
     this.pods.forEach(p => p.visual?.dispose());
     this.wreckage.dispose();
     this.weather?.dispose(); this.world?.dispose(); this.particles?.dispose(); this.debris?.dispose(); this.scrap?.dispose(); for (const v of this.views) v.post?.dispose(); this.sunShadow?.dispose(); this.shields?.dispose(); this.tracksDisp.forEach(d => d.dispose());
