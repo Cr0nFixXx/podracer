@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a27797-6ac0-7995-9948-72b93020951f_gemini`
 
-**Last Successful Commit:** `3db310719702a82d831813fe60c66657649b9917`
+**Last Successful Commit:** `08241c314d11e925f68d96b77b853bc414f32a34`
 
 **Remote:** `origin`
 
@@ -32,9 +32,9 @@ Part of the Skill: arena-wa-state
 1. [x] *Part 1: Bugs – Scheinwerfer, Tunnel-/Bogen-Flackern & Tunnelnebel*
    - [x] *1A: Echte, je Pod angepasste 3D-Scheinwerfer, Optiken & bündige Positionslichter (alle 25 Racer)*
    - [x] *1B: Tunnel-/Bogen-Flackern beheben (sunShafts, Flare, Kamera-Vault-Clamp) und Tunnelnebel ergänzen*
-2. [ ] *Part 2: Culling & Ultra-Performance*
+2. [x] *Part 2: Culling & Ultra-Performance*
    - [x] *2A: Konservatives Horizon-Culling & Tunnel-Portal-Occlusion-Culling implementieren*
-   - [ ] *2B: Ultra- & Mehr-Gegner-Performance ohne visuelle Verluste optimieren*
+   - [x] *2B: Ultra- & Mehr-Gegner-Performance ohne visuelle Verluste optimieren*
 3. [ ] *Part 3: Rückansicht*
    - [ ] *3A: Rückansicht als Halten-Aktion (V/B, R3) und Kameramodus inkl. HUD-Anzeige ergänzen*
 4. [ ] *Part 4: Sichtprüfung, Release-Checks & Dokumentation*
@@ -47,13 +47,13 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2B
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-Implemented lossless Ultra & 10-opponent CPU/GPU optimizations: (1) 3-tier Ultra rival LOD (`near` 28-seg `< 54 m`, `mid` 14-seg `54..144 m` at `body.children[2]` preserving `statsAll()` and sharing identical pipelines, `far` 3-draw, plus off-screen shadow-LOD downgrade), frustum-/distance-gated `pilotMotion` (`< 42 m`), `softSkin` (`< 65 m`), dirty-checked `moveCables`, tiered rival shadows, and off-screen/occluded rival particle gating + cached glow colours + idle `updateShields` skip; (2) SoA `CrushCage` (`Float64Array`/`Uint16Array` + `isAwake` sleep skip), precomputed-weight unrolled `softSkin`, and inlined `pilotMotion` `joints()`; (3) `LOCAL_SHADOW_LAYER = 22` on `RaceLights` shadow cameras (only pods, set pieces, and large detached wreckage); (4) `decorCells` `lodBias` fix (scales `lodD` only, not sector half-diagonal `secPad`) + `shMax` (`110`/`120 m`) on small scree; (5) SSR `metalnessNode` distance/roughness/reflectivity gate (discards rays rejected by composite before 60-step march), distance-adaptive POM layers + self-shadow early-out, `caveMaterial` & `groundSampling` `.grad()` early-outs, `sandDeck`/`waterDeck` `.level(0)` window early-outs, `particles` `DISC`/`STREAK`/corner `macroTexture` early-out + zero-alpha `sizeNode`, and deduplicated `sharedPodMaterials`.
+Part 2 is complete and verified on `08241c314d11e925f68d96b77b853bc414f32a34` (`tsc` clean, 25/25 pod audit passed, 58/58 focused unit checks passed across 11 suites). WebGPU shader compilation, `statsAll()`, `sharedPodMaterials` identity, and draw-call/triangle/visual verification run in step 4A.
 
 ### NEXT STEP
 
-Run pending `2B` checks on the pushed SHA: `npx tsc --noEmit -p .`, `npm run check:pods --silent`, and `ONLY=` `perf:`, `structure:`, `culling:`, `control cables:`, `headlights:`, `Bruchteile:`, `water:`, `ice reflections:`, `Quadra Lumber`, `pilot`.
+Start step 3A: add rear view (`lookBack` rebindable hold action: `KeyV`/`KeyB`, gamepad `R3` button 11, solo & splitscreen, 14 actions in 4 rows fitting 720p) + appended `CAMERA_NAMES` entry `'Rückansicht'` (index 6), camera placement ahead of the pod looking back with ground & tunnel-vault clamp, shadow-box flip + `invalidateFar()`, cockpit/audio/splitscreen handling, HUD `RÜCKANSICHT` badge, and `rear view:` unit checks.
 
 ### LAST CHANGES
 
@@ -76,6 +76,7 @@ Run pending `2B` checks on the pushed SHA: `npx tsc --noEmit -p .`, `npm run che
 
 #### COMPLETED STEPS
 
+- **2B** (`08241c314d11e925f68d96b77b853bc414f32a34`): Added 3-tier Ultra rival LOD (`rivalLodTier`, `body.children[2]`), frustum/occlusion/distance-gated rival `pilotMotion`/`softSkin`/dirty-checked `moveCables`/shadows/particles, SoA `CrushCage`, unrolled `softSkin`, inlined `pilotMotion`, `LOCAL_SHADOW_LAYER = 22` on `RaceLights`, `decorCells` `lodBias` fix + `shMax`, SSR `metalnessNode` gate, distance-adaptive POM + shadow early-out, `caveMaterial`/`groundSampling`/`sandDeck`/`waterDeck`/`particles` early-outs, deduplicated `sharedPodMaterials`, cached glow colours, and idle `updateShields` skip. Verified: `tsc` clean, 25/25 pods passed audit, 58/58 focused unit checks passed.
 - **2A** (`3db310719702a82d831813fe60c66657649b9917`): Added pure, Node-testable `src/game/culling.ts` (`MinHeightGrid` from exact quadtree leaves + track carving, canyon-wall polylines, lazy 192×16 polar horizon buffer with exact 2D wedge-distance refinement, Luebke-Georges opaque tunnel/cave portal culling skipping `tun === 2`, `SUN_SHADOW_LAYER = 21`, `LOCAL_SHADOW_LAYER = 22`), split `addArches` into per-arch meshes, wired `sunShadow.ts` (layer 21 + `invalidateFar()`), `podModel.ts` (`setOccluded`), and `Game.ts` (`applyCulling` per view incl. rivals). Verified: `tsc` clean, 15/15 focused unit checks passed.
 - **1B** (`36527448337d023fa7c619e2dbe018ffc9a1aae2`): Replaced `sunShafts.ts` screen-mean mipmap gate with smooth camera-depth `mouthU` + per-ray `beam`/`shade` (no mipmaps, 24/18 steps, `c.z` bounds, early-outs), added portal-continuous per-world tunnel/cave fog (`atmosphere.ts`, 0 extra textures), softened `flare` ring, fixed trailing chase-camera tunnel-vault clamp, and refreshed CSM `lights[1]` in `onFov()`. Verified: `tsc` clean, 14/14 focused unit checks passed.
 - **1A** (`7472600c967465c8646c053d7ab3acb9557fd0a9`): Added bespoke 3D headlights & flush nav markers for all 25 pods (`podLights.ts`, `lights.ts`, `podAssembly.ts`, `podModel.ts`, `Game.ts`, `pods-baseline.json`, `unit.ts`), fixing `helion` nav `azDeg` 44 → 40 after `65de70e`. Verified: `tsc` ok, `POD=helion` audit ok (all 25/25 ok on `65de70e`, 0 extra draws, `podHulls.json` & `pods-shapes.json` unchanged), `headlights:` 2/2 (plus `night lights:` 1/1, `Quadra Lumber` 2/2, `Bruchteile:` 12/12, `cockpit sight:` 2/2, `kit:` 6/6 on `65de70e`).
@@ -84,7 +85,7 @@ Run pending `2B` checks on the pushed SHA: `npx tsc --noEmit -p .`, `npm run che
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-22 02:40 | 2B | `THIS` | `npx tsc --noEmit -p .`, `npm run check:pods --silent`, focused `check:unit` (`perf:`, `structure:`, `culling:`, `control cables:`, `headlights:`, `Bruchteile:`, `water:`, `ice reflections:`, `Quadra Lumber`, `pilot`) | PENDING | Queued after verified push of `2B`. |
+| 2026-12-22 02:42 | 2B | `08241c314d11e925f68d96b77b853bc414f32a34` | `npx tsc --noEmit -p .`, `npm run check:pods --silent`, focused `check:unit` (11 suites incl. `night lights:`) | PASS | `tsc` clean; 25/25 pods passed audit (`hull 0.00/0.03`); 58/58 unit checks passed (`perf:` 1, `structure:` 7, `culling:` 4, `control cables:` 1, `headlights:` 2, `Bruchteile:` 12, `water:` 18, `ice reflections:` 1, `Quadra Lumber` 2, `pilot` 9, `night lights:` 1). |
 | 2026-12-22 02:33 | 2A | `3db310719702a82d831813fe60c66657649b9917` | `npx tsc --noEmit -p .`, `ONLY=` `culling:` / `shadow:` / `terrain:` / `tunnel fog:` / `overheads` | PASS | `tsc` clean; `culling:` 4/4, `shadow:` 4/4, `terrain:` 5/5, `tunnel fog:` 1/1, `overheads` 1/1 passed (15/15). |
 | 2026-12-21 18:14 | 1B | `36527448337d023fa7c619e2dbe018ffc9a1aae2` | `npx tsc --noEmit -p .`, `ONLY=` `tunnel fog:` / `volumetrics:` / `shadow:` / `lens:` / `night:` | PASS | `tsc` clean; `tunnel fog:` 1/1, `volumetrics:` 1/1, `shadow:` 4/4, `lens:` 7/7, `night:` 1/1 passed (14/14). |
 | 2026-12-21 18:08 | 1A | `7472600c967465c8646c053d7ab3acb9557fd0a9` | `npx tsc --noEmit -p .`, `POD=helion npm run check:pods --silent`, `ONLY=headlights:` | PASS | `tsc` clean; `helion` passed audit (`47/103 762` Ultra, `hull 0.00/0.03`; 24 other pods unchanged since `65de70e`); `headlights:` 2/2 passed (all 25 pods seated, intake-clear, unobstructed, symmetric; `bomquad` lower-bank morph 0). |
@@ -99,7 +100,8 @@ Run pending `2B` checks on the pushed SHA: `npx tsc --noEmit -p .`, `npm run che
 
 ## COMMITS
 
-- **`THIS`:** 2B: optimize Ultra and multi-opponent CPU/GPU performance without visual loss.
+- **`THIS`:** 2B receipt: verify Ultra and multi-opponent performance optimizations (`08241c3`).
+- **`08241c314d11e925f68d96b77b853bc414f32a34`:** 2B: optimize Ultra and multi-opponent CPU/GPU performance without visual loss.
 - **`d4d6fe017671d3aa3fc0a81a423aa74f5a7315b2`:** 2A receipt: verify conservative horizon and tunnel-portal occlusion culling (`3db3107`).
 - **`3db310719702a82d831813fe60c66657649b9917`:** 2A: add conservative 2.5D horizon culling and opaque tunnel-portal occlusion culling.
 - **`b99a5196558363b9818bce869b9858927e0ee32b`:** 1B receipt: verify flicker-free sun shafts and portal-continuous tunnel fog (`3652744`).
