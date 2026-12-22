@@ -27,6 +27,8 @@ export class PlayerView {
   /** where the view is drawn: the renderer's own canvas (view 1) or a canvas of its own (`CanvasTarget`, view 2) */
   target!: THREE.CanvasTarget; canvas!: HTMLCanvasElement; rect: ViewRect = { x: 0, y: 0, w: 1, h: 1 }; shown = true;
   camMode: number; camYaw = 0; camY = 0; camInit = false; tvIdx = -1; flash = 0; csmFov = 0;
+  /** Hold-to-look-back input (`lookBack` action) and previous effective rear-view state (for instant shadow/fog/HUD refresh). */
+  lookBack = false; prevRear = false;
   message = ''; messageT = 0;
   /** the Gegner this human last hit and for how long the HUD still shows what the hit did to it */
   ramPod: PodState | null = null; ramT = 0;

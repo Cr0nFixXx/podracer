@@ -55,7 +55,7 @@ import { ZG_AXIS, ZG_EXIT_FROM, ZG_REACH, aiInputs, applyDamage, bodyToWorld, co
 import { ACTIONS, KEY_PRESETS, defaultPad, normalizeKeys, normalizePad, type KeyMap, type PadMap } from '../../src/game/keymap';
 import { BOOST_FAIL_BOTH_HP, BOOST_FAIL_HP, BOOST_RECOVER_HP, DAMAGE_RULES, SMOKE_START_HP, damageModel, engineSmokeLevel, lostMessage, partLamps, partsFx, updateBoostFault, zoneFactor, type DamageZone } from '../../src/game/podDamage';
 import { buildTrack, frameAt, roadClimb, tunnelCeiling, baySameStretch, zgRockAt, DS, TUNNEL_SHOULDER, type Path, type Sample, type TrackData } from '../../src/game/trackBuilder';
-import { defaultOnline, defaultProfile, effectiveStats, loadProfile, sanitizeCustom, sanitizeGfx, saveProfile, CAMERA_NAMES, ENV_MAP_SIZE, GFX_REV, KIT_SLOTS, MAX_LAPS, PRESETS, type GfxSettings } from '../../src/game/settings';
+import { defaultOnline, defaultProfile, effectiveStats, loadProfile, sanitizeCustom, sanitizeGfx, saveProfile, CAMERA_NAMES, ENV_MAP_SIZE, GFX_REV, KIT_SLOTS, MAX_LAPS, PRESETS, REAR_CAM, rearCamDistance, type GfxSettings } from '../../src/game/settings';
 import { ALARM_FROM, BIOME_AUDIO, ENGINE_VOICES, SURFACE_AUDIO, biomeAudio, boostAlarmLevel, boostAlarmVoice, dopplerFactor, engineVoice, makeSaturationCurve, stereoPan, surfaceAudio } from '../../src/game/audio';
 import { WORLD_HDRI, createShowroomHdri, createWorldHdri, showroomHdriPixels, worldHdriPixels } from '../../src/game/worldHdri';
 import { braidTextures, carbonTextures, fabricTextures, hazardTextures, leatherTextures, metalTextures, skinTextures } from '../../src/game/podTextures';
@@ -6429,6 +6429,42 @@ test('perf: 3-tier Ultra rival LOD, off-screen shadow tier, RaceLights LOCAL_SHA
   ok(ch.cages[0].isAwake(false), 'struck cage wakes');
   for (let i = 0; i < 40; i++) ch.advance(0.05, false);
   ok(!ch.cages[0].isAwake(false) && ch.cages[0].version > 0, 'struck cage settles back to sleep');
+});
+
+test('rear view: lookBack binding (V/B, R3), collision-free profile migration, CAMERA_NAMES[6] and nose clearance', () => {
+  ok(ACTIONS.some(([a]) => a === 'lookBack'), 'lookBack in ACTIONS');
+  eq(ACTIONS.length, 14, '14 actions (still 4 rows in grid-cols-4)');
+  for (const [name, pre] of Object.entries(KEY_PRESETS)) {
+    const mine = pre.keys.lookBack;
+    eq(mine, ['KeyV', 'KeyB'], `${name} default keys`);
+    for (const [a] of ACTIONS) if (a !== 'lookBack') for (const c of pre.keys[a]) ok(!mine.includes(c), `${name}: ${c} collides with ${a}`);
+  }
+  const pad = defaultPad();
+  eq(pad.lookBack, [{ b: 11 }], 'gamepad default R3');
+  for (const [a] of ACTIONS) if (a !== 'lookBack') for (const x of pad[a]) ok(!('b' in x && x.b === 11), `gamepad R3 collides with ${a}`);
+  // Older saved layouts without lookBack receive defaults without stealing a player's existing binding
+  const old = JSON.parse(JSON.stringify(KEY_PRESETS.flight.keys)) as Partial<KeyMap>; delete old.lookBack;
+  eq(normalizeKeys(old).lookBack, ['KeyV', 'KeyB'], 'old keymap gets V/B');
+  const taken = { ...old, repair: ['KeyV'] };
+  eq(normalizeKeys(taken).lookBack, ['KeyB'], 'keeps B when V is already bound');
+  const takenBoth = { ...old, repair: ['KeyV'], view: ['KeyB'] };
+  eq(normalizeKeys(takenBoth).lookBack, [], 'never double-binds when both V and B are taken');
+  const oldPad = JSON.parse(JSON.stringify(defaultPad())) as Partial<PadMap>; delete oldPad.lookBack;
+  eq(normalizePad(oldPad).lookBack, [{ b: 11 }], 'old padmap gets R3');
+  eq(normalizePad({ ...oldPad, view: [{ b: 11 }] }).lookBack, [], 'never double-binds R3');
+  // Camera mode appended at index 6; saved profiles keep 0..5 and accept 6
+  eq(REAR_CAM, 6, 'REAR_CAM index');
+  eq(CAMERA_NAMES[REAR_CAM], 'Rückansicht', 'CAMERA_NAMES[6]');
+  saved(V2, { race: { camera: REAR_CAM } });
+  eq(loadProfile().race.camera, REAR_CAM, 'saved camera 6 survives loadProfile');
+  saved(V2, { race: { camera: 2 } });
+  eq(loadProfile().race.camera, 2, 'saved cockpit camera 2 stays intact');
+  // Rear camera sits cleanly ahead of every one of the 25 pods' engine noses
+  for (const def of PODS) {
+    const env = podEnvelope(def), nose = Math.max(env.engL.frontZ, env.engR.frontZ);
+    const d0 = rearCamDistance(nose, 0), d1 = rearCamDistance(nose, 180);
+    ok(d0 >= nose + 8.5 - 1e-6 && d1 > d0 && d1 <= nose + 11.0 + 1e-6, `${def.id}: nose=${nose} d0=${d0} d1=${d1}`);
+  }
 });
 
 console.log(failed ? `\n${failed} unit check(s) FAILED, ${passed} passed.` : `All ${passed} unit checks passed.`);

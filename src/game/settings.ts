@@ -156,7 +156,11 @@ const KEY_V1 = 'podracer-profile-v1';
 export const MAX_OPPONENTS = 10;
 
 /** Camera modes (the `C` key cycles through them; `RaceConfig.camera` is an index into this list). */
-export const CAMERA_NAMES = ['Verfolger', 'Verfolger (fern)', 'Cockpit', 'Motorhaube', 'TV-Kamera', 'Kino-Orbit'];
+export const CAMERA_NAMES = ['Verfolger', 'Verfolger (fern)', 'Cockpit', 'Motorhaube', 'TV-Kamera', 'Kino-Orbit', 'Rückansicht'];
+/** Index of the selectable rear-view camera in `CAMERA_NAMES` (appended so saved indices 0..5 stay intact). */
+export const REAR_CAM = 6;
+/** Rear-view camera distance ahead of the pod origin (m): clears every racer's engine noses/spikes and widens slightly with speed. */
+export const rearCamDistance = (frontZ: number, speedMs: number) => Math.max(6, frontZ) + 8.5 + Math.min(2.5, Math.max(0, speedMs) * 0.012);
 /** Most laps the race setup offers. */
 export const MAX_LAPS = 7;
 const TIMES_OF_DAY: readonly TimeOfDay[] = ['auto', 'dawn', 'day', 'dusk', 'night', 'sunset', 'sunrise', 'cycle'];

@@ -21,7 +21,7 @@ import { insideDetention } from './detention';
 import { WeatherFx } from './weather';
 import { SH_BACK, setupSunShadow, type SunShadow } from './sunShadow';
 import { DIFFICULTIES, PILOTS, PODS, THEMES, TRACKS } from './data';
-import { CAMERA_NAMES, ENV_MAP_SIZE, effectiveStats, MAX_OPPONENTS, type Profile, type GfxSettings } from './settings';
+import { CAMERA_NAMES, ENV_MAP_SIZE, REAR_CAM, effectiveStats, MAX_OPPONENTS, rearCamDistance, type Profile, type GfxSettings } from './settings';
 import { pickRivals, rivalKit } from './roster';
 import { buildTrack, type TrackData } from './trackBuilder';
 import { buildWorld, type World, worldTextureSpecs } from './world';
@@ -77,6 +77,8 @@ export interface HudState {
   partsL: number[]; partsR: number[];
   /** splitscreen: whose view this is („Spieler 1") and that human's colour – '' in single player */
   who: string; whoColor: string;
+  /** 2026-12-22: true while looking back (hold action or `Rückansicht` camera mode) */
+  rearView?: boolean;
 }
 export interface RaceResult { place: number; name: string; pod: string; color: string; isPlayer: boolean; time: number | null; bestLap: number | null; /** online: the human's place in the room */ slot?: number; /** online: left the race */ out?: boolean; }
 
@@ -526,7 +528,7 @@ export class Game {
     this.state = 'countdown'; this.countdown = 4; this.lastBeep = -1;
     if (this.split) this.resize(); // (splitscreen: the intro flight was full screen in view 1 – now the window is shared)
     for (const v of this.views) this.withView(v, () => {
-      this.camInit = false; this.cover = 0;
+      this.camInit = false; this.cover = 0; v.lookBack = false; v.prevRear = false;
       this.prevStartBtn = true; this.prevResetBtn = true; this.prevCamBtn = true; // (the button that started the race is still held)
       this.audio.setFlyover(false); this.audio.resume();
       this.updateCamera(0.016); this.camera.fov = this.fovFor(this.profile.gfx.fov); this.camera.updateProjectionMatrix();
@@ -534,6 +536,7 @@ export class Game {
   }
   /** the vertical field of view for the current view: in splitscreen a view wider than 16:9 keeps the horizontal view of 16:9 (session.ts) */
   private fovFor(fov: number) { return this.split ? viewFov(fov, this.camera.aspect) : fov; }
+  private isRearView(v: PlayerView = this.cur) { return this.state !== 'intro' && (v.lookBack || v.camMode === REAR_CAM); }
   cycleCamera() { this.camMode = (this.camMode + 1) % CAMERA_NAMES.length; this.camInit = false; this.showMsg(CAMERA_NAMES[this.camMode], 1.2); this.audio?.cameraClick(); }
   /** Reset key (2026-11-23): puts the player's pod back on the track – only while the race runs (`manualReset` in physics.ts). */
   resetPlayer() {
@@ -562,7 +565,7 @@ export class Game {
     if (!p) this.pauseNote = '';
     this.paused = p; this.cb.onPause(p);
     for (const v of this.views) {
-      if (p) { if (!this.net) v.audio?.suspend(); } else { v.audio?.resume(); v.prevStartBtn = true; v.prevResetBtn = true; v.prevCamBtn = true; } // (a button held while resuming is not a new press)
+      if (p) { v.lookBack = false; if (!this.net) v.audio?.suspend(); } else { v.audio?.resume(); v.prevStartBtn = true; v.prevResetBtn = true; v.prevCamBtn = true; } // (a button held while resuming is not a new press)
     }
     if (!p) this.lastT = performance.now();
   }
@@ -586,6 +589,7 @@ export class Game {
     let repair = on('repair') === 1;
     let roll = on('rollRight') - on('rollLeft');
     let pitch = on('pitchUp') - on('pitchDown');
+    let lookBack = on('lookBack') === 1;
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     // splitscreen: a human whose gamepad is gone pauses the race (it comes back with the same index when it is plugged in again)
     if (this.split && dev.pad !== null && !pads[dev.pad]?.connected) { if (!this.paused && this.state !== 'post') { this.pauseNote = `Gamepad von ${v.human.name} getrennt – wieder anschließen, dann „Weiter".`; this.setPaused(true); } return; }
@@ -598,12 +602,14 @@ export class Game {
       if (pv('boost') > 0.5) boost = true; if (pv('airbrake') > 0.5) airbrake = true; if (pv('repair') > 0.5) repair = true;
       const rl = pv('rollRight') - pv('rollLeft'); if (Math.abs(rl) > 0.02) roll = rl;
       const pt = pv('pitchUp') - pv('pitchDown'); if (Math.abs(pt) > 0.02) pitch = pt;
+      if (pv('lookBack') > 0.5) lookBack = true;
       const cam = pv('view') > 0.5; if (cam && !this.prevCamBtn) this.cycleCamera(); this.prevCamBtn = cam;
       const rs = pv('reset') > 0.5; if (rs && !this.prevResetBtn) this.resetPlayer(); this.prevResetBtn = rs;
       // Start pauses on the press, not while held: the menu's own Start = „Weiter" would otherwise pause again at once (usePadNav.tsx)
       { const st = !!gp.buttons[9]?.pressed; if (st && !this.prevStartBtn && !this.paused) this.setPaused(true); this.prevStartBtn = st; }
       break;
     }
+    v.lookBack = lookBack;
     inp.steer = steer; inp.throttle = throttle; inp.brake = brake; inp.boost = boost; inp.airbrake = airbrake; inp.repair = repair; inp.pitch = pitch; inp.roll = roll;
   }
 
@@ -639,8 +645,8 @@ export class Game {
 
     if (this.state === 'intro') { /* the pods wait; the overlay's button, Enter and the gamepad's Start / A end the intro (RaceView, onKey, usePadNav) */ }
     else for (const v of this.views) { // (a human who is home – or still flying when the race is over – is flown by the autopilot)
-      if (v.pod.finished || this.state === 'post') { if (!v.pod.ai) v.pod.ai = AUTO_PILOT(); }
-      else if (this.paused) { const i = v.pod.input; i.throttle = 0; i.brake = 0; i.steer = 0; i.boost = false; i.airbrake = false; i.repair = false; i.pitch = 0; i.roll = 0; } // (online, pause menu open)
+      if (v.pod.finished || this.state === 'post') { v.lookBack = false; if (!v.pod.ai) v.pod.ai = AUTO_PILOT(); }
+      else if (this.paused) { v.lookBack = false; const i = v.pod.input; i.throttle = 0; i.brake = 0; i.steer = 0; i.boost = false; i.airbrake = false; i.repair = false; i.pitch = 0; i.roll = 0; } // (online, pause menu open)
       else this.withView(v, () => this.readInput());
     }
     const humans = this.humans, targets = this.net ? this.allHumans : humans; // (online: the humans of every machine are the Gegner's targets)
@@ -914,7 +920,8 @@ export class Game {
     pa.hpL = pl.hpR / 100; pa.hpR = pl.hpL / 100; pa.steer = pl.steer; pa.heat = pl.heat;
     pa.overheat = pl.overheat; pa.airbrake = pl.airbraking ? 1 : 0; pa.repairing = pl.repairing;
     pa.grounded = pl.grounded; pa.zeroG = pl.zeroG; pa.dead = pl.dead > 0;
-    pa.cockpit = !fly && this.camMode === 2; pa.hood = !fly && this.camMode === 3;
+    const rear = this.isRearView(v);
+    pa.cockpit = !fly && !rear && this.camMode === 2; pa.hood = !fly && !rear && this.camMode === 3;
     pa.surfId = surfaceOf(ps?.surf).id; pa.slideCharge = pl.slideK ?? 0;
     pa.binderUnstable = arcUnstable;
     pa.methaneBoost = this.methaneFlame !== null && this.env.rain > 0.05 && this.cover < 0.5 && pl.boosting;
@@ -1574,7 +1581,8 @@ export class Game {
   updateCamera(dt: number) {
     if (this.state === 'intro' && this.flight) { this.player.visual?.setCockpitView?.(false); this.updateFlightCamera(dt); return; }
     const p = this.player; const cam = this.camera; const gfx = this.profile.gfx;
-    p.visual?.setCockpitView?.(this.camMode === 2); // Session 20: the cockpit camera sits in the pilot's head and shows the cockpit from inside (see PodVisual.setCockpitView)
+    const rear = this.isRearView(), mode = rear ? REAR_CAM : this.camMode;
+    p.visual?.setCockpitView?.(mode === 2); // Session 20: the cockpit camera sits in the pilot's head and shows the cockpit from inside (see PodVisual.setCockpitView)
     const sp = Math.hypot(p.vel.x, p.vel.z); const vmax = podParams(p).vmax0; // (undamaged top speed: lost parts must not widen the view)
     let fov = gfx.fov + Math.min(1.3, sp / vmax) * 16 + boostThrust(p) * 8 + (p.zeroG ? 8 : 0); // zero-G: wider view = more sense of speed
     const velYaw = sp > 8 ? Math.atan2(p.vel.x, p.vel.z) : p.yaw;
@@ -1588,28 +1596,50 @@ export class Game {
       + (1 - (p.snowPack ?? 0)) * Math.min(1.3, (p.snowDepth ?? 0) / 2) * 0.05; // 3D snow: the pod shudders while it ploughs fresh powder (0 in a trench, off the field)
     const sx = (Math.random() - 0.5) * shake, sy = (Math.random() - 0.5) * shake;
     const fx = Math.sin(this.camYaw), fz = Math.cos(this.camYaw);
-    const mode = this.camMode;
+    const clampVault = (cs: typeof this.td.main.samples[number], podRoof: number) => {
+      if (cs.roof > 0 && (podRoof > 0 || cam.position.y < cs.y + cs.ramp + cs.roof + 2.0)) {
+        let lat = (cam.position.x - cs.x) * cs.rx + (cam.position.z - cs.z) * cs.rz;
+        const lim = (cs.hw + TUNNEL_SHOULDER + (cs.caveW ?? 0)) * 0.9;
+        if (Math.abs(lat) > lim) { const k = Math.sign(lat) * lim - lat; cam.position.x += cs.rx * k; cam.position.z += cs.rz * k; lat += k; }
+        cam.position.y = Math.min(cam.position.y, cs.y + cs.ramp - lat * cs.bank + tunnelCeiling(cs, lat) - 1.4);
+      }
+    };
     if (mode === 0 || mode === 1) {
       // (2026-11-25, user: "etwas nähere Verfolger-Cam" – it was 13.5 m + up to 5 m with speed, 4.5 m high: 16.2 m at full speed, now 14.5 m.
       //  The far camera is unchanged.)
       const dist = mode === 0 ? CHASE_DIST + Math.min(4, sp * 0.018) - boostThrust(p) * 1.5 : 24 + Math.min(5, sp * 0.02) - boostThrust(p) * 1.5; const hgt = mode === 0 ? CHASE_HEIGHT : 7.6;
       cam.position.set(p.pos.x - fx * dist + sx, this.camY + hgt + sy, p.pos.z - fz * dist);
       const gy = p.zeroG ? -1e9 : this.world.heightAt(cam.position.x, cam.position.z);
-      const S = this.td.paths[p.path].samples[p.idx];
+      const P = this.td.paths[p.path], S = P.samples[p.idx];
       cam.position.y = Math.max(cam.position.y, Math.max(gy, S.gap ? -1e9 : S.y) + 2.2);
       if (!p.upper) { // Keep the chase camera inside the tunnel vault even while trailing a pod that has just exited the portal
-        const P = this.td.paths[p.path], n = P.samples.length, back = Math.round(dist / DS);
-        const cs = P.samples[P.closed ? ((p.idx - back) % n + n) % n : Math.max(0, p.idx - back)];
-        if (cs.roof > 0 && (S.roof > 0 || cam.position.y < cs.y + cs.ramp + cs.roof + 2.0)) {
-          let lat = (cam.position.x - cs.x) * cs.rx + (cam.position.z - cs.z) * cs.rz;
-          const lim = (cs.hw + TUNNEL_SHOULDER + (cs.caveW ?? 0)) * 0.9;
-          if (Math.abs(lat) > lim) { const k = Math.sign(lat) * lim - lat; cam.position.x += cs.rx * k; cam.position.z += cs.rz * k; lat += k; }
-          cam.position.y = Math.min(cam.position.y, cs.y + cs.ramp - lat * cs.bank + tunnelCeiling(cs, lat) - 1.4);
-        }
+        const n = P.samples.length, back = Math.round(dist / DS);
+        clampVault(P.samples[P.closed ? ((p.idx - back) % n + n) % n : Math.max(0, p.idx - back)], S.roof);
       }
       cam.up.set(0, 1, 0);
       cam.lookAt(p.pos.x + fx * 16, p.pos.y + (mode === 0 ? 1.6 : 2.3), p.pos.z + fz * 16);
       cam.rotateZ(-p.roll * 0.2 + (p.zeroG ? Math.sin(this.clock * 0.6) * 0.25 : 0));
+    } else if (mode === REAR_CAM) {
+      // Rear view (2026-12-22): sits ahead of the pod's engine noses looking back over the own pod & down the track at pursuers
+      const env = podEnvelope(p.def), dist = rearCamDistance(Math.max(env.engL.frontZ, env.engR.frontZ), sp);
+      cam.position.set(p.pos.x + fx * dist + sx, this.camY + 4.6 + sy, p.pos.z + fz * dist);
+      const P = this.td.paths[p.path], n = P.samples.length, S = P.samples[p.idx];
+      const ahead = Math.round(dist / DS);
+      const cs = P.samples[P.closed ? ((p.idx + ahead) % n + n) % n : Math.min(n - 1, p.idx + ahead)];
+      const gy = p.zeroG ? -1e9 : this.world.heightAt(cam.position.x, cam.position.z);
+      const roadFloor = cs && !cs.gap ? cs.y + cs.ramp : (S.gap ? -1e9 : S.y);
+      cam.position.y = Math.max(cam.position.y, Math.max(gy, roadFloor) + 2.2);
+      if (!p.upper && cs) {
+        if (cs.roof > 0) clampVault(cs, S.roof);
+        else { // Keep the forward-placed camera out of solid canyon walls on tight bends
+          const lat = (cam.position.x - cs.x) * cs.rx + (cam.position.z - cs.z) * cs.rz, lim = Math.max(2, cs.hw - 1.6);
+          if (lat > lim && cs.hR > 3 && !cs.openR) { cam.position.x += cs.rx * (lim - lat); cam.position.z += cs.rz * (lim - lat); }
+          else if (lat < -lim && cs.hL > 3 && !cs.openL) { cam.position.x += cs.rx * (-lim - lat); cam.position.z += cs.rz * (-lim - lat); }
+        }
+      }
+      cam.up.set(0, 1, 0);
+      cam.lookAt(p.pos.x - fx * 22, p.pos.y + 1.8, p.pos.z - fz * 22);
+      cam.rotateZ(p.roll * 0.16 + (p.zeroG ? -Math.sin(this.clock * 0.6) * 0.2 : 0));
     } else if (mode === 2 || mode === 3) {
       // Camera update precedes podLook. Read this physics step's pendulum, not the last render's.
       if (mode === 2) p.visual?.setCockpitSway?.(p.ckX ?? 0, p.ckY ?? 0, p.ckZ ?? 0);
@@ -1640,7 +1670,14 @@ export class Game {
     fov = this.fovFor(fov); // (splitscreen: a view wider than 16:9 keeps the horizontal view of 16:9)
     cam.fov += (fov - cam.fov) * Math.min(1, dt * 4); cam.updateProjectionMatrix();
     this.sky.mesh.position.copy(cam.position);
-    this.placeShadow(p.pos.x, p.pos.y, p.pos.z, fx, fz);
+    this.placeShadow(p.pos.x, p.pos.y, p.pos.z, rear ? -fx : fx, rear ? -fz : fz);
+    if (rear !== this.cur.prevRear) {
+      this.cur.prevRear = rear;
+      this.cur.tunInit = false; // snap tunnel-fog span to the portal in the new look direction
+      this.cur.camSet = false;  // avoid a bogus rain-streak velocity spike across the camera flip
+      this.sunShadow.invalidateFar();
+      if (this.running) this.cb.onHud(this.hud(), this.cur.index);
+    }
   }
 
   /** The shadow box follows the point (the player), its centre `ahead` metres along (fx, fz); snapped to whole texels of the map in
@@ -1746,7 +1783,7 @@ export class Game {
       const sa = view.shadowAt; this.placeShadow(sa[0], sa[1], sa[2], sa[3], sa[4]);
       this.world.view(this.camera.position);
       this.particles.setView(this.camera.position, view.ambVel); this.particles.setAmbientFade(1 - view.cover);
-      for (const u of this.views) u.pod.visual?.setCockpitView?.(u === view && u.camMode === 2 && this.state !== 'intro');
+      for (const u of this.views) u.pod.visual?.setCockpitView?.(u === view && u.camMode === 2 && !this.isRearView(u) && this.state !== 'intro');
     }
     this.particles.setScale(view.rect.h * r.getPixelRatio()); // (size cap of the particles: a share of the view's height)
     this.syncTunnelAtmosphere(view, dt);
@@ -1754,7 +1791,8 @@ export class Game {
     const post = this.post; const p = this.player;
     const sp = Math.hypot(p.vel.x, p.vel.z);
     const u = post.cine.uniforms;
-    u.time.value = this.clock; u.speed.value = Math.min(1.5, sp / 150) * (this.camMode === 4 ? 0.2 : 1);
+    const rear = this.isRearView(view);
+    u.time.value = this.clock; u.speed.value = Math.min(1.5, sp / 150) * (rear ? 0.45 : this.camMode === 4 ? 0.2 : 1);
     u.boost.value += ((boostThrust(p)) - u.boost.value) * Math.min(1, dt * 5);
     u.damage.value = Math.max(0, 1 - Math.min(p.hpL, p.hpR) / 40) * 0.8;
     u.flash.value = this.flash; u.flow.value += dt * (0.35 + 1.9 * Math.min(1, sp / 150));
@@ -1803,7 +1841,7 @@ export class Game {
         }
         return any;
       };
-      let anyHaze = emitPod(p, 0, 55, 1.0);
+      let anyHaze = emitPod(p, 0, 55, rear ? 0.35 : 1.0);
       // Pick the two closest living rival pods within 82 m for the remaining four slots (allocation-free)
       let r1: PodState | null = null, r2: PodState | null = null, d1 = 82 * 82, d2 = 82 * 82;
       for (let i = 0; i < this.pods.length; i++) {
@@ -1832,7 +1870,7 @@ export class Game {
       // HUD boxes mean screen-left / screen-right. Internal "L" is local x < 0 = the RIGHT engine in the chase view → swapped here.
       hpL: Math.max(0, p.hpR), hpR: Math.max(0, p.hpL), partsL: partLamps(dm, lostParts, 1), partsR: partLamps(dm, lostParts, -1), heat: p.heat, boosting: p.boosting, overheat: p.overheat, boostOut: !!p.boostOut, repairing: p.repairing, airbrake: p.airbraking,
       wrongWay: p.wrongWay > 1.2, zeroG: p.zeroG, countdown: this.state === 'countdown' ? this.countdown : -1, intro: this.state === 'intro', trackKm: this.td.main.length / 1000,
-      message: this.messageT > 0 ? this.message : '', camName: CAMERA_NAMES[this.camMode], fps: this.fps, backend: this.backend,
+      message: this.messageT > 0 ? this.message : '', camName: CAMERA_NAMES[this.isRearView() ? REAR_CAM : this.camMode], rearView: this.isRearView(), fps: this.fps, backend: this.backend,
       ram: this.ramT > 0 && this.ramPod ? { name: this.ramPod.name, hp: this.ramPod.dead > 0 ? 0 : Math.max(1, Math.round(Math.min(this.ramPod.hpL, this.ramPod.hpR))) } : null,
       standings: [], dead: p.dead > 0, finished: p.finished,
       who: this.split ? this.cur.human.name : '', whoColor: this.cur.human.color,

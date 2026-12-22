@@ -119,6 +119,8 @@ export function Hud({ h, rect, showFps, mapRef }: Props) {
 
       {/* splitscreen: whose view this is */}
       {h.who && <div className="absolute top-[4.1rem] left-1/2 -translate-x-1/2 text-[11px] font-black tracking-[0.45em] uppercase" style={{ color: h.whoColor, textShadow: '0 1px 2px #000' }}>{h.who}</div>}
+      {/* 2026-12-22: compact rear-view indicator below the top bar (below player label in splitscreen, clear of zero-G & minimap) */}
+      {h.rearView && <div data-hud-rear className={`absolute ${h.who ? 'top-[5.35rem]' : 'top-[4.2rem]'} left-1/2 -translate-x-1/2 px-3 py-0.5 rounded-sm border border-cyan-300/60 bg-sky-950/70 text-[10px] font-bold tracking-[0.35em] text-cyan-200 uppercase whitespace-nowrap`} style={{ textShadow: '0 1px 2px #000' }}>◀ RÜCKANSICHT ▶</div>}
       {/* ===== messages ===== */}
       {h.sprint && <div className="absolute top-20 left-6 text-sm tracking-[0.3em]">{Math.round(h.progress * 100)}%</div>}
       {h.countdown > 0 && h.countdown <= 3.2 && (
