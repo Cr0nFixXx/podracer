@@ -288,7 +288,7 @@ export class PostFX {
     // ---- Sun shafts: light and shadow in the air, marched through the sun shadow map (2026-12-05). After the bloom: the bloom
     // would evaluate the composite a second time, and the shafts must not glow. ----
     if (shaftSrc && depthNode) {
-      const sh = makeSunShafts(depthNode, camera, shaftSrc, (gfx.shaderDetail ?? 1) >= 2 ? 32 : 20);
+      const sh = makeSunShafts(depthNode, camera, shaftSrc, (gfx.shaderDetail ?? 1) >= 2 ? 24 : 18);
       col = sh.apply(col); this.shafts = sh; this.disposables.push(sh);
     }
 
@@ -469,24 +469,27 @@ export class PostFX {
           const dSz = vec2(textureSize(textureLoad(depthTex)));
           const maxPx = ivec2(dSz.sub(vec2(1.0)));
           let vis: N = float(0.0);
-          const taps: [number, number][] = [[0, 0], [0.009, 0], [-0.009, 0], [0, 0.016], [0, -0.016], [0.006, 0.011], [-0.006, 0.011], [0.006, -0.011], [-0.006, -0.011]];
+          // Slightly wider soft sun-disc visibility ring so arch edges & tunnel portal lips fade smoothly instead of snapping in 1 frame
+          const taps: [number, number][] = [[0, 0], [0.016, 0], [-0.016, 0], [0, 0.028], [0, -0.028], [0.011, 0.019], [-0.011, 0.019], [0.011, -0.019], [-0.011, -0.019]];
           for (const [ox, oy] of taps) {
             const q = sunPosU.add(vec2(ox, oy));
             const inScr = step(0.0, q.x).mul(step(q.x, 1.0)).mul(step(0.0, q.y)).mul(step(q.y, 1.0));
             vis = vis.add(step(0.99995, float(textureLoad(depthTex, clamp(ivec2(q.mul(dSz)), ivec2(0), maxPx)))).mul(inScr));
           }
           const I = flareU.mul(vis.div(taps.length));
-          const asp = vec2(aspectU, 1.0);
-          const dS = uvv.sub(sunPosU).mul(asp); const dl = length(dS);
-          let fl: N = sunColU.mul(exp(dl.mul(-3.4)).mul(0.2).add(exp(dl.mul(-24.0)).mul(0.42)));
-          fl = fl.add(vec3(0.55, 0.75, 1.0).mul(exp(abs(dS.y).mul(-110.0)).mul(exp(abs(dS.x).mul(-2.6))).mul(0.2)));
-          const axis = vec2(0.5).sub(sunPosU);
-          const ghosts: [number, number, number, number, number, number][] = [[0.45, 0.035, 1.0, 0.7, 0.4, 0.07], [0.9, 0.06, 0.5, 0.9, 0.6, 0.05], [1.35, 0.022, 0.6, 0.7, 1.0, 0.08], [1.8, 0.1, 0.9, 0.6, 1.0, 0.035]];
-          for (const [k, gr, cr, cg, cb, ga] of ghosts) {
-            const gd = length(uvv.sub(sunPosU.add(axis.mul(k))).mul(asp));
-            fl = fl.add(vec3(cr, cg, cb).mul(oneMinus(smoothstep(gr * 0.72, gr, gd))).mul(smoothstep(0.0, gr, gd).mul(0.7).add(0.3)).mul(ga));
-          }
-          gFl.addAssign(fl.mul(I));
+          If(I.greaterThan(0.001), () => {
+            const asp = vec2(aspectU, 1.0);
+            const dS = uvv.sub(sunPosU).mul(asp); const dl = length(dS);
+            let fl: N = sunColU.mul(exp(dl.mul(-3.4)).mul(0.2).add(exp(dl.mul(-24.0)).mul(0.42)));
+            fl = fl.add(vec3(0.55, 0.75, 1.0).mul(exp(abs(dS.y).mul(-110.0)).mul(exp(abs(dS.x).mul(-2.6))).mul(0.2)));
+            const axis = vec2(0.5).sub(sunPosU);
+            const ghosts: [number, number, number, number, number, number][] = [[0.45, 0.035, 1.0, 0.7, 0.4, 0.07], [0.9, 0.06, 0.5, 0.9, 0.6, 0.05], [1.35, 0.022, 0.6, 0.7, 1.0, 0.08], [1.8, 0.1, 0.9, 0.6, 1.0, 0.035]];
+            for (const [k, gr, cr, cg, cb, ga] of ghosts) {
+              const gd = length(uvv.sub(sunPosU.add(axis.mul(k))).mul(asp));
+              fl = fl.add(vec3(cr, cg, cb).mul(oneMinus(smoothstep(gr * 0.72, gr, gd))).mul(smoothstep(0.0, gr, gd).mul(0.7).add(0.3)).mul(ga));
+            }
+            gFl.addAssign(fl.mul(I));
+          });
         });
         g = gFl;
       }

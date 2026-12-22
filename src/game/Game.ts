@@ -36,7 +36,7 @@ import { AudioFX, boostAlarmLevel, stereoPan, type WorldAudioState } from './aud
 import { buildIntroFlight, type FlightPose, type IntroFlight } from './introFlight';
 import { HOVER, boostThrust, updateBoostPressure, aiInputs, applyDamage, bodyToWorld, manualReset, podParams, stepPod, tickRespawn, worldToBody, type PodState, collidePods } from './physics';
 import { SMOKE_START_HP, damageModel, engineSmokeLevel, lostMessage, partLamps } from './podDamage';
-import { applyAtmosphere } from './atmosphere';
+import { applyAtmosphere, nearestSampleAround, probeTunnel, tunnelFogSpec } from './atmosphere';
 import type { LifeAudio } from './wildlife';
 import { PlayerView, seatCamera } from './playerView';
 import { raceOver, soloSession, viewFov, viewRects, type Human, type NetRace, type RaceSession } from './session';
@@ -177,6 +177,7 @@ export class Game {
   private snowLight = 1; private moonShade = new THREE.Color(1, 1, 1); private moonDusty = false; // (a track with regolith)
   /** methane rain (Malastare): colour of the spray off the wet road and of the flames a boost lights in the rain; null = water */
   private methaneSpray: THREE.Color | null = null; private methaneFlame: THREE.Color | null = null;
+  private tunBaseCol = new THREE.Color(); private tunMineCol = new THREE.Color();
   private envRT: { dispose: () => void } | null = null;
   private layoutCache = new Map<string, PodLayout>();
   private layoutOf(def: PodState['def']): PodLayout {
@@ -290,7 +291,13 @@ export class Game {
     await new Promise(res => setTimeout(res, 0));
     this.td = buildTrack(trackDef);
     { const sf = new SnowField(this.td); if (sf.runs.length) this.td.snow = sf; } // 2026-11-22: powder snow keeps the trails of the pods
-    { const avgY = this.td.main.samples.reduce((a, s) => a + s.y, 0) / this.td.N; const fogFloor = Math.min(avgY - 14, this.td.bounds.minY - 6); this.fog = applyAtmosphere(this.scene, theme, theme.fogDensity / gfx.drawDistance, fogFloor, this.sunDir, fx.volFog, gfx.volumetrics ?? 2); }
+    {
+      const avgY = this.td.main.samples.reduce((a, s) => a + s.y, 0) / this.td.N;
+      const fogFloor = Math.min(avgY - 14, this.td.bounds.minY - 6);
+      this.fog = applyAtmosphere(this.scene, theme, theme.fogDensity / gfx.drawDistance, fogFloor, this.sunDir, fx.volFog, gfx.volumetrics ?? 2);
+      const tfs = tunnelFogSpec(theme.id);
+      this.tunBaseCol.set(tfs.color); this.tunMineCol.set(tfs.mineColor ?? tfs.color);
+    }
     this.world = await buildWorld(this.td, theme, gfx, (p, m) => this.cb.onLoading(0.05 + p * 0.85, m));
     this.world.setShadowReach(this.sunShadow.reach);
     if (this.disposed) return;
@@ -1548,10 +1555,10 @@ export class Game {
       const gy = p.zeroG ? -1e9 : this.world.heightAt(cam.position.x, cam.position.z);
       const S = this.td.paths[p.path].samples[p.idx];
       cam.position.y = Math.max(cam.position.y, Math.max(gy, S.gap ? -1e9 : S.y) + 2.2);
-      if (S.roof > 0 && !p.upper) { // Session 20: the chase camera stays inside the tunnel vault (it used to poke through the ceiling near the walls)
+      if (!p.upper) { // Keep the chase camera inside the tunnel vault even while trailing a pod that has just exited the portal
         const P = this.td.paths[p.path], n = P.samples.length, back = Math.round(dist / DS);
         const cs = P.samples[P.closed ? ((p.idx - back) % n + n) % n : Math.max(0, p.idx - back)];
-        if (cs.roof > 0) {
+        if (cs.roof > 0 && (S.roof > 0 || cam.position.y < cs.y + cs.ramp + cs.roof + 2.0)) {
           let lat = (cam.position.x - cs.x) * cs.rx + (cam.position.z - cs.z) * cs.rz;
           const lim = (cs.hw + TUNNEL_SHOULDER + (cs.caveW ?? 0)) * 0.9;
           if (Math.abs(lat) > lim) { const k = Math.sign(lat) * lim - lat; cam.position.x += cs.rx * k; cam.position.z += cs.rz * k; lat += k; }
@@ -1612,6 +1619,35 @@ export class Game {
     rig.update(this.tmpV, this.sunRight, this.sunUp);
   }
 
+  /** Updates per-view portal-continuous tunnel/cave fog & volumetric portal-mouth weight from the camera's own position. */
+  private syncTunnelAtmosphere(view: PlayerView, dt: number) {
+    const cam = view.camera, cp = cam.position, fly = this.state === 'intro' && !!this.flight;
+    const pl = view.pod, path = fly ? this.td.main : this.td.paths[pl.path];
+    const hint = fly ? this.flight!.sampleAt(this.flightDist) : pl.idx;
+    const ci = nearestSampleAround(path, hint, cp.x, cp.z, 24);
+    const cs = path.samples[ci];
+    const dir = cam.getWorldDirection(this.tmpV2);
+    const lookSign: 1 | -1 = cs && dir.x * cs.tx + dir.z * cs.tz < 0 ? -1 : 1;
+    // Also verify the camera is actually near the track (TV/orbit/harness probe cameras far outside get 0)
+    const nearRoad = cs ? (cp.x - cs.x) ** 2 + (cp.z - cs.z) ** 2 < (cs.hw + (cs.caveW ?? 0) + 18) ** 2 : false;
+    const pr = nearRoad ? probeTunnel(path, ci, cp.y, !fly && !!pl.upper, lookSign) : null;
+    const tAmt = pr ? pr.fogAmt : 0, tSpan = pr ? pr.spanAhead : 0, tMouth = pr ? pr.mouth : 0, tMine = pr ? pr.mine : 0;
+    const snap = !view.tunInit || dt <= 0 || cp.distanceToSquared(view.tunCamPrev) > 35 * 35;
+    if (snap) {
+      view.tunAmt = tAmt; view.tunSpan = tSpan; view.tunMouth = tMouth; view.tunMine = tMine;
+    } else {
+      const k = 1 - Math.exp(-dt * 8), ks = 1 - Math.exp(-dt * 14);
+      view.tunAmt += (tAmt - view.tunAmt) * k;
+      view.tunSpan = tAmt > 0 && view.tunAmt < 0.02 ? tSpan : view.tunSpan + (tSpan - view.tunSpan) * ks;
+      view.tunMouth += (tMouth - view.tunMouth) * k;
+      view.tunMine += (tMine - view.tunMine) * k;
+    }
+    view.tunCamPrev.copy(cp); view.tunInit = true;
+    this.fog.tunnel.value = view.tunAmt;
+    this.fog.tunnelSpan.value = view.tunSpan;
+    this.fog.tunnelColor.value.copy(this.tunBaseCol).lerp(this.tunMineCol, view.tunMine).multiplyScalar(1 - 0.35 * this.env.dark);
+  }
+
   /** Draws every view into its canvas (single player: the one). */
   render(dt: number): void {
     for (const v of this.views) if (v.shown) this.withView(v, () => this.renderView(dt));
@@ -1631,6 +1667,7 @@ export class Game {
       for (const u of this.views) u.pod.visual?.setCockpitView?.(u === view && u.camMode === 2 && this.state !== 'intro');
     }
     this.particles.setScale(view.rect.h * r.getPixelRatio()); // (size cap of the particles: a share of the view's height)
+    this.syncTunnelAtmosphere(view, dt);
     const post = this.post; const p = this.player;
     const sp = Math.hypot(p.vel.x, p.vel.z);
     const u = post.cine.uniforms;
@@ -1646,12 +1683,12 @@ export class Game {
       post.godRays.uniforms.sunPos.value.set(sp3.x * 0.5 + 0.5, 0.5 - sp3.y * 0.5);
       post.godRays.uniforms.intensity.value = sp3.z < 1 ? THREE.MathUtils.smoothstep(facing, 0.05, 0.72) * 0.5 : 0;
       const edge = 1 - THREE.MathUtils.smoothstep(Math.max(Math.abs(sp3.x), Math.abs(sp3.y)), 0.8, 0.98);
-      post.lens.flare.value = sp3.z < 1 ? THREE.MathUtils.smoothstep(facing, 0.0, 0.55) * this.env.flare * edge : 0;
+      post.lens.flare.value = sp3.z < 1 ? THREE.MathUtils.smoothstep(facing, 0.0, 0.55) * this.env.flare * edge * (1 - view.tunAmt * 0.5) : 0;
     }
-    // Sun shafts (volumetrics 3): as strong as the direct light (moon and storm sun: faint) and as the air is hazy.
+    // Sun shafts (volumetrics 3): smooth per-ray scattering + camera-depth tunnel-mouth factor (0 under arches, no exit flash).
     if (post.shafts) {
       if (post.shafts.pending && this.sunShadow.maps().length) { this.rebuildPost(this.profile.gfx, this.postSsr); return this.renderView(dt); } // (built before the shadow maps existed)
-      post.shafts.set(this.sunDir, this.sun.color, Math.max(0, Math.min(1, (this.sunBaseI - 0.8) / 1.9)) * (0.6 + 0.8 * this.env.volFog)); // (clear day 0.8 · fog, dust storm 1.4 · moon 0.15)
+      post.shafts.set(this.sunDir, this.sun.color, Math.max(0, Math.min(1, (this.sunBaseI - 0.8) / 1.9)) * (0.6 + 0.8 * this.env.volFog), view.tunMouth, view.tunAmt);
     }
     post.lens.aspect.value = this.camera.aspect;
     if (post.heat) {

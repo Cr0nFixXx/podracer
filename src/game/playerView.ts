@@ -32,6 +32,8 @@ export class PlayerView {
   ramPod: PodState | null = null; ramT = 0;
   /** drops on the lens (0 … 1), what this frame's wakes throw at it; how far the viewer is under a roof */
   lensWet = 0; lensBirth = 0; lensFeed = 0; lensSplashIn = 0; cover = 0;
+  /** smoothed camera-space tunnel/cave fog & volumetric portal-mouth state (2026-12-21) */
+  tunAmt = 0; tunSpan = 0; tunMouth = 0; tunMine = 0; tunInit = false; tunCamPrev = new THREE.Vector3();
   prevCamBtn = false; prevResetBtn = false; prevStartBtn = false; stuckT = 0; stuckShown = false;
   minimap: HTMLCanvasElement | null = null; mapBg: HTMLCanvasElement | null = null; mapW = 0; mapH = 0;
   /** sound state: knife-edge whoosh, closing speed of the nearest rival, fly-by, edge-triggered pod cues */

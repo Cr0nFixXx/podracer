@@ -16,6 +16,7 @@ import { starAtlas } from '../../src/game/sky';
 import { runningLights } from '../../src/game/lights';
 import { HEADLIGHT_SPECS, podLightSpec } from '../../src/game/podLights';
 import { bindLights } from '../../src/game/podAssembly';
+import { TUNNEL_FOG, nearestSampleAround, probeTunnel, tunnelFogSpec } from '../../src/game/atmosphere';
 import { asteroidGeometry, emergentTree, fanPalmGeometry, hasFanPalms, jungleTreeGeometry, mesaGeometry, outcropGeometry } from '../../src/game/decorGeo';
 import { softSkin } from '../../src/game/softSkin';
 import { pilotMotion } from '../../src/game/pilotMotion';
@@ -4348,6 +4349,53 @@ test('ice reflections: both ice surfaces and their soft transitions opt in, wet 
 });
 // 2026-12-05: sun shafts marched through the shadow map are the fourth step of the volumetrics slider – „Ultra" only (the lower
 // presets must not get slower). A profile saved as „Ultra" before keeps its stored 2 unless it gets the raise once.
+test('tunnel fog: every world has a spec, arches stay 0, and fog/mouth taper smoothly to 0 before the exit portal', () => {
+  for (const id of Object.keys(THEMES)) {
+    ok(id in TUNNEL_FOG, `missing TUNNEL_FOG for ${id}`);
+    const sp = tunnelFogSpec(id);
+    ok(sp.density >= 0.002 && sp.density <= 0.006, `${id} density ${sp.density}`);
+  }
+  ok(!!tunnelFogSpec('oovo').mineColor, 'Oovo IV defines warm sodium mine fog tint');
+  const td = trackOf('boonta'), P = td.main, S = P.samples;
+  // Find first tunnel run
+  const a = S.findIndex(s => s.roof > 0);
+  let b = a; while (b + 1 < S.length && S[b + 1].roof > 0) b++;
+  ok(b - a > 40, 'boonta has a tunnel > 80 m');
+  const mid = (a + b) >> 1;
+  const deep = probeTunnel(P, mid, S[mid].y + 5, false, 1);
+  ok(deep.inside && deep.fogAmt > 0.99 && deep.mouth > 0.99 && deep.spanAhead > 80, `deep tunnel: ${JSON.stringify(deep)}`);
+  // Riding on top of the tunnel deck (upper = true) or above the roof gets 0
+  eq(probeTunnel(P, mid, S[mid].y + 5, true, 1).fogAmt, 0, 'upper deck has no tunnel fog');
+  eq(probeTunnel(P, mid, S[mid].y + S[mid].roof + 10, false, 1).fogAmt, 0, 'above roof has no tunnel fog');
+  // Approaching exit: mouth and fogAmt are strictly non-increasing and reach 0 right at the exit (no flash!)
+  let prevM = 2, prevF = 2;
+  for (let i = b - 28; i <= b + 2; i++) {
+    const pr = probeTunnel(P, i, S[i].y + 5, false, 1);
+    ok(pr.mouth <= prevM + 1e-9, `mouth must not rise near exit at ${i - b}: ${pr.mouth} > ${prevM}`);
+    ok(pr.fogAmt <= prevF + 1e-9, `fogAmt must not rise near exit at ${i - b}: ${pr.fogAmt} > ${prevF}`);
+    prevM = pr.mouth; prevF = pr.fogAmt;
+  }
+  eq(probeTunnel(P, b - 2, S[b - 2].y + 5, false, 1).mouth, 0, 'mouth is already 0 within 6 m of exit');
+  eq(probeTunnel(P, b + 1, S[b + 1].y + 5, false, 1).fogAmt, 0, 'outside exit has 0 tunnel fog');
+  // Rear-view lookSign swaps spanAhead & spanBehind
+  const fwd = probeTunnel(P, a + 10, S[a + 10].y + 5, false, 1);
+  const rev = probeTunnel(P, a + 10, S[a + 10].y + 5, false, -1);
+  eq(fwd.spanAhead, rev.spanBehind, 'rear view flips spanAhead/spanBehind');
+  // Arches have roof === 0 -> never trigger tunnel fog or mouth glow
+  for (const ai of td.arches) if (!(S[ai].roof > 0)) {
+    const ap = probeTunnel(P, ai, S[ai].y + 5, false, 1);
+    eq(ap.mouth, 0, `arch ${ai} mouth`); eq(ap.fogAmt, 0, `arch ${ai} fog`);
+  }
+  // Glass sea tube (Aquilaris) uses reduced haze and 0 dark-tunnel mouth boost
+  const aq = trackOf('aquilaris'), si = aq.main.samples.findIndex(s => s.roof > 0 && s.tun === 2);
+  if (si >= 0) {
+    const sp = probeTunnel(aq.main, si + 20, aq.main.samples[si + 20].y + 5, false, 1);
+    eq(sp.mouth, 0, 'glass sea tube has no mouth boost');
+    ok(sp.fogAmt <= 0.35 + 1e-6, `glass sea tube gentle haze: ${sp.fogAmt}`);
+  }
+  // nearestSampleAround finds camera sample behind pod
+  eq(nearestSampleAround(P, mid, S[mid - 7].x, S[mid - 7].z, 16), mid - 7, 'nearestSampleAround');
+});
 test('volumetrics: step 3 (sun shafts) is the default of „Ultra" only – and a saved „Ultra" profile gets the raise once', () => {
   eq([PRESETS.low.volumetrics, PRESETS.medium.volumetrics, PRESETS.high.volumetrics, PRESETS.ultra.volumetrics], [0, 1, 2, 3], 'preset volumetrics [Niedrig, Mittel, Hoch, Ultra]:');
   const d = defaultProfile().gfx, ultra: GfxSettings = { ...d, preset: 'ultra', ...PRESETS.ultra };

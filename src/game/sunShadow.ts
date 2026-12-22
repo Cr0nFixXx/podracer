@@ -139,7 +139,12 @@ export function setupSunShadow(sun: THREE.DirectionalLight, quality: number, cas
       const lights = (csm as unknown as { lights: Cascade[] }).lights;
       if (tuned && lights[1] && ((frame++ & 1) === 0 || farAt.distanceToSquared(c) > 400)) { lights[1].shadow.needsUpdate = true; farAt.copy(c); }
     },
-    onFov() { if (!csm || !csm.camera) return; csm.updateFrustums(); tuned = tune(); },
+    onFov() {
+      if (!csm || !csm.camera) return;
+      csm.updateFrustums(); tuned = tune();
+      const lights = (csm as unknown as { lights?: Cascade[] }).lights;
+      if (lights?.[1]) lights[1].shadow.needsUpdate = true;
+    },
     maps() {
       if (csm) {
         const lights = (csm as unknown as { lights?: Cascade[] }).lights ?? [];
