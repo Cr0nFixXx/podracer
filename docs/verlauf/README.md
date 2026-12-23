@@ -7,6 +7,8 @@ Eine Datei je Aufgabe oder Sitzung, neueste zuerst. Jede Datei hält fest, was g
 
 | Datum | Datei | Inhalt |
 |---|---|---|
+| 2026-12-23 | [Rückblick und Licht](2026-12-23-rueckblick-und-licht.md) | Scheinwerfer, Tunnelübergänge, große Rennfelder, Rückblick und Ton beim Verlassen des Rennens |
+| 2026-12-22 | [Codex 04](2026-12-22-codex-04-state.md) | Archiv des über PR #22 übernommenen Grafik- und Schadensstands |
 | 2026-12-21 | [Grafik und Schaden](2026-12-21-grafik-und-schaden.md) | HDR-Umgebungen, Materialtiefe, Klappen, Rauch, Boost-Ausfall, Geröll, Röhren und Messwerte |
 | 2026-12-21 | [Codex 03](2026-12-21-codex-03-state.md) | Archiv des abgeschlossenen Arbeitsstands vor dem Grafikauftrag |
 | 2026-12-21 | [Kurvenschub und Ton](2026-12-21-kurvenschub-und-ton.md) | Lastwechsel, Triebwerksbewegung, Stereoanzeige, 327 Audiomessungen und Probefahrten auf Oovo IV |

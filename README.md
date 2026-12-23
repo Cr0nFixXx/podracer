@@ -7,13 +7,13 @@ Podracer-Rennspiel im Stil von *Star Wars Episode I: Racer*. Läuft komplett im 
 ```bash
 npm install
 npm run dev      # Entwicklungsserver
-npm run build    # erzeugt dist/index.html (alles inline, offline lauffähig, ca. 27 MB)
-npm run build:web  # erzeugt den Ordner build/ für einen Webserver (mehrere Dateien, ca. 20 MB)
+npm run build    # erzeugt dist/index.html (alles inline, offline lauffähig, ca. 31 MB)
+npm run build:web  # erzeugt den Ordner build/ für einen Webserver (mehrere Dateien, ca. 24 MB)
 ```
 
 `dist/index.html` direkt im Browser öffnen – fertig. Rechts unten im Rennen steht, welcher Renderer läuft (`WebGPU` oder `WebGL2`).
 
-**Online stellen:** `npm run build:web` und den Ordner `build/` hochladen (Vercel, GitHub Pages, jeder statische Webspace – er läuft auch in einem Unterordner). Dieser Build lädt beim Start nur den Code (0,6 MB komprimiert) und jede Textur erst, wenn eine Strecke sie braucht; der Browser behält alles im Cache. Er läuft nur über einen Webserver, nicht per Doppelklick. Lokal ansehen: `npm run preview:web`.
+**Online stellen:** `npm run build:web` und den Ordner `build/` hochladen (Vercel, GitHub Pages oder statischer Webspace, auch in einem Unterordner). Der Browser kann Code, Bilder und Texturen einzeln zwischenspeichern. Dieser Build braucht einen Webserver. Lokal ansehen: `npm run preview:web`.
 
 ## Steuerung
 
@@ -33,12 +33,17 @@ npm run build:web  # erzeugt den Ordner build/ für einen Webserver (mehrere Dat
 | Rolle nach links / rechts (90°) | `←` / `→` | rechter Stick links / rechts |
 | Reparatur (langsamer fahren) | `R` | X |
 | Ansicht wechseln | `C` | Y |
+| Rückblick halten | `V` | R3 (rechten Stick drücken) |
 | Zurück auf die Strecke (Reset) | `⌫` Rücktaste | Back / Select |
 | Pause | `Esc` / `P` | Start |
 
 **Intro-Flug:** Nach dem Laden fliegt die Kamera in einer Endlosschleife über die Strecke – 20 bis 35 m über der Fahrbahn, so schnell wie ein Podracer ohne Boost (rund 520 km/h), durch Tunnel und Röhren hindurch. Unten stehen Strecke, Länge, Runden, Wetter und Gegner. **„Rennen starten"** (auch `Enter` oder Gamepad **A** / **Start**) schneidet auf die Startaufstellung, dann läuft der Countdown. Bei „Neustart" und „Nochmal" entfällt der Flug.
 
 **Gamepad im Menü:** Alle Menüs lassen sich mit dem Gamepad bedienen – auch Pause und Ergebnis. Steuerkreuz oder linker Stick bewegen die Markierung (türkiser Rahmen), **A** wählt aus, **B** geht zurück, **Start** startet das Rennen bzw. setzt es fort. Auf Schiebereglern und Auswahllisten ändern links / rechts den Wert; **LB / RB** springen von dort zur Nachbarspalte. Unten im Fenster steht die Tastenhilfe, solange das Gamepad benutzt wird; bewegt man die Maus, verschwindet sie.
+
+**Rückblick:** Halte im Countdown oder im Rennen `V` oder R3. Du blickst über die Lufteinlässe nach hinten. Unter der Rennzeit steht „Rückblick“. Die Schadensanzeigen wechseln passend zu den sichtbaren Triebwerksseiten. Lass los, um sofort zu deiner bisherigen Kamera zurückzukehren. Während des Rückblicks ändern `C` und Y die Kamera nicht. Die sechs Startkameras bleiben unverändert.
+
+Unter **Einstellungen → Steuerung → Rückblick (halten)** kannst du die Belegung ändern. Wenn ein älteres Profil `V` oder R3 bereits verwendet, behält es die alte Funktion. Wähle dann eine freie Taste. Die Rennvorbereitung zeigt neben „Startkamera“ deine aktuelle Belegung.
 
 Rückwärts (Umkehrschub halten, bis der Pod zurücksetzt) lenkt der Pod wie ein Auto im Rückwärtsgang: das Heck schwenkt zur gelenkten Seite.
 
@@ -126,6 +131,7 @@ Hauptmenü → **„Splitscreen"**. Zwei Spieler fliegen dasselbe Rennen, jeder 
 - **Geräte:** Spieler 1 fliegt mit der Tastatur, Spieler 2 mit einem Gamepad. Sind zwei Gamepads angeschlossen, bekommt Spieler 1 zusätzlich das erste. Ohne Gamepad für Spieler 2 lässt sich das Rennen nicht starten – ein Gamepad anschließen und eine Taste darauf drücken (der Browser meldet ein Gamepad erst danach). Eine Tastatur für zwei gibt es nicht.
 - **„⇄ Tauschen"** im Setup vertauscht die Geräte: mit einem Gamepad fliegt dann Spieler 1 mit dem Gamepad und Spieler 2 mit der Tastatur; mit zwei Gamepads tauschen die beiden Gamepads (die Tastatur bleibt bei Spieler 1). Im Setup steht unter jedem Racer, wer womit fliegt („Spieler 1 · Tastatur + Gamepad 1").
 - **Bild:** „Übereinander" (Standard) oder „Nebeneinander", im Setup umschaltbar. Der Intro-Flug läuft bildschirmfüllend; geteilt wird bei „Rennen starten".
+- **Rückblick:** Beide Spieler können unabhängig voneinander oder gleichzeitig nach hinten sehen. Jeder kehrt beim Loslassen zur eigenen Kamera zurück. Spieler 2 kann R3 unter **Einstellungen → Steuerung → Gamepad → Spieler 2** neu belegen.
 - **Eigener Racer, eigener Hangar:** Spieler 2 wählt seinen Racer im Setup und hat im Hangar (Umschalter „Spieler 1 | Spieler 2" oben) eigene Lackierungen, Teile und eigenes Tuning. Beide dürfen denselben Racer fliegen; die Gegner fliegen nie einen Racer, den ein Spieler gewählt hat.
 - **Gamepad-Belegung von Spieler 2:** Einstellungen → Steuerung → Abschnitt „Gamepad", Umschalter **„Spieler 2"**. Zum Belegen darf man eine Taste an einem beliebigen Gamepad drücken – die Belegung gehört dem Spieler, nicht dem Gerät.
 - **Pause:** **Start** auf dem Gamepad jedes Spielers pausiert (Tastatur: `Esc` / `P`). Alle Gamepads bedienen die Menüs. Geht das Gamepad eines Spielers verloren (Akku, Kabel), pausiert das Rennen mit einem Hinweis – wieder anschließen, dann „Weiter".
@@ -177,7 +183,7 @@ Dazu überall drei **Wetterverläufe**: „Aufziehendes Unwetter" (ruhig → hef
 - **Methanregen (Malastare):** auf Malastare regnet es kein Wasser. Die Tropfen sind giftgrün, der Dunst grün-gelb, die Piste glänzt grün, auch die Tropfen auf der Linse und die Blitze sind grün. Die Welt ist insgesamt düsterer. **Der Regen brennt:** die Haftung ist wie bei Regen, aber der Boost heizt die Triebwerke 12 % schneller auf (Wasserregen kühlt um 10 %) – und wer im Regen boostet, zieht grüne Flammenfahnen hinter sich her.
 - **Gischt auf der Linse:** auch ohne Regen landen Tropfen auf der Linse, wenn du über einen See, Sumpf oder Methansee fliegst, durch Pfützen nach einem Regen fährst oder dicht hinter einem Pod durch dessen Gischt. Nach etwa drei Sekunden über trockenem Boden ist die Linse wieder klar.
 - **Gewitter:** verzweigte Blitze mit Folgeblitzen, lauter Donner mit Verzögerung je nach Entfernung, Wind.
-- **Lichter:** Bei Dunkelheit schalten die Pods zwei Frontlichter und feste farbige Positionslichter ein. Dein Scheinwerfer folgt der Lenkung.
+- **Lichter:** Die Scheinwerfer sitzen an den Triebwerkseinlässen der 25 Racer. Sie bewegen sich mit den Motoren und leuchten bei schwerem Schaden schwächer. Fällt ein Triebwerk aus, erlischt sein Licht. Beim Durchfliegen von Torbögen und Tunneln passt sich die Sonnenblendung stufenweise an. Die Kamera berücksichtigt dabei ihre eigene Position unter dem Dach.
 - **Sound:** Turbinen mit Whine und Sub-Bass, deutlich hörbare Gegner (mit Vorbeiflug-Geräusch), Düsenrauschen beim Boost, Zischen im Slide, Regen, Wind, Donner, Echo in Schluchten und Tunneln.
 
 **Linseneffekte** (Sonnenblendung, Regentropfen, Hitzeflimmern) lassen sich in den Grafik-Einstellungen abschalten.
@@ -322,6 +328,8 @@ Dazu überall drei **Wetterverläufe**: „Aufziehendes Unwetter" (ruhig → hef
 
 ## Grafik-Einstellungen (Auswahl)
 
+**Große Rennfelder:** Das Spiel spart Zeichenarbeit für verdeckte Streckenteile und fasst passende Metallflächen an den Gegnern zusammen. Du musst dafür weder die Geometriedetails noch die Sichtweite reduzieren. [Messungen mit zehn Gegnern](docs/verlauf/2026-12-23-rueckblick-und-licht.md).
+
 **Vulkanwelt:** Auch bei Kaskadenschatten und lokalen Schattenlichtern bleibt der Boden neben der Strecke sichtbar. Nachts gibt es am Pod zwei Frontlichter und zwei feste farbige Positionslichter, keine weiße Blinklichtquelle über dem Cockpit. [Bilder und Prüfungen](docs/verlauf/2026-12-19-vulkanwelt-oovo.md).
 
 **Dynamik: Sand, Wasser, Lava** gilt ab dem nächsten Rennen. „Hoch“ schaltet die Felder für neue Profile ein, „Ultra“ wählt „Fein“. Ein bereits gespeichertes „Aus“ bleibt aus. Im Splitscreen sind die kameragebundenen Felder deaktiviert.
@@ -351,7 +359,7 @@ Dazu überall drei **Wetterverläufe**: „Aufziehendes Unwetter" (ruhig → hef
 
 ## Git: Stand und Sicherung
 
-**Wiederaufnahme:** Zuerst [STATE.md](STATE.md) und [HANDOFF.md](HANDOFF.md) lesen. Für den [Stand mit den Oovo-Gefängnisblöcken](docs/verlauf/2026-12-19-vulkanwelt-oovo.md) den Arbeitszweig `01a279d0-a348-7f10-b551-298310457dbd_Codex-07` oder den bestätigten Merge verwenden. Das [vorherige Skill-Protokoll](docs/verlauf/2026-12-19-skill-state.md) bleibt im Archiv.
+**Wiederaufnahme:** [STATE.md](STATE.md) und [HANDOFF.md](HANDOFF.md) nennen den aktuellen Arbeitszweig. Der [Stand mit Rückblick und angepasster Beleuchtung](docs/verlauf/2026-12-23-rueckblick-und-licht.md) liegt auf `01a27797-6ac0-7995-9948-72b93020951f_Codex_05`, nicht auf dem Standardzweig. Bei einem neuen Klon `--branch 01a27797-6ac0-7995-9948-72b93020951f_Codex_05` angeben.
 
 **Skill für weitere Projekte:** Den kompletten Ordner [`.skills/arena-wa-state/`](.skills/arena-wa-state/) kopieren. [SKILL.md](.skills/arena-wa-state/SKILL.md) erklärt den Ablauf auf Englisch. Für neue Aufgaben die [Vorlage](.skills/arena-wa-state/STATE.example.md) statt des aktuellen Projektstands verwenden. Der optionale Selbsttest läuft ohne Netzwerk mit `python3 .skills/arena-wa-state/scripts/selftest.py`.
 
