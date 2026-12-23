@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a27797-6ac0-7995-9948-72b93020951f_gemini`
 
-**Last Successful Commit:** `7392021d26c70feeb8ba97f50cc5c1a5641b3763`
+**Last Successful Commit:** `0c63d5f3018fe8de79295f68f2fb5ff23bcc60f5`
 
 **Remote:** `origin`
 
@@ -40,9 +40,9 @@ Part of the Skill: arena-wa-state
 4. [ ] *Part 4: Sichtprüfung, Release-Checks & Dokumentation*
    - [ ] *4A: Chromium-Sichtprüfung, Flacker-/Culling-A/B-Messung, WebGPU-Checks & Feinschliff*
    - [ ] *4B: Volle Release-Checks, beide Builds und Abschlussdokumentation*
-5. [ ] *Part 5: Doku-Aufräumung (Nutzerauftrag 2026-12-23)*
+5. [x] *Part 5: Doku-Aufräumung (Nutzerauftrag 2026-12-23)*
    - [x] *5A: Aktive Doku gegen Code prüfen, kürzen, Alt-Stände nach docs/archiv/ auslagern und User-Tests/Veraltetes aus TODO.md entfernen*
-   - [ ] *5B: Zweitprüfung der aufgeräumten Doku – Rest-Ungenauigkeiten und veralteten TODO-Eintrag korrigieren*
+   - [x] *5B: Zweitprüfung der aufgeräumten Doku – Rest-Ungenauigkeiten und veralteten TODO-Eintrag korrigieren*
 
 ## DETAILS
 
@@ -50,13 +50,13 @@ Part of the Skill: arena-wa-state
 
 **Step:** 5B
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-Resumed `01a27797-6ac0-7995-9948-72b93020951f_gemini` at `36f7b2fca1d45de502ae23034fd4660217ec9e19` (Session 4; local reset copy matched ancestor `1fbb4bb` with zero diffs/untracked files; `5A` was already pushed and verified at `7392021`/`36f7b2f`). Re-audited all 13 active docs against `930e5ab` and fixed remaining factual inaccuracies (docs-only, zero code changes): `net.mjs:38-39`, `tryCaveBranch` (`magma`/`ashfall` < 45 m, not `howler`), `KICK_TODO` ref, removed obsolete ambience-tri-count `TODO.md` item (38 → 37 open, 0 user-test tasks), `gfx.backend === 'webgl'`, `headLamp` gated by `build.lights`, `nocache`/`noworkers` app-only, `terrainCell` order & `shMax` split, `README.md` `dunepass` planet & UI labels, `DESIGN.md` 8 `PbrSet`s + skin/interior, `HANDOFF.md` commit-count wording, and `git-sandbox.md` size. **Part 4 (`4A`, `4B`) remains open** for `930e5ab`.
+Part 5 (`5A` + `5B`, docs-only, zero code changes since `930e5ab4c3b58e920e12f86fc6d19be24f59f8cb`) is complete and verified on `0c63d5f3018fe8de79295f68f2fb5ff23bcc60f5`. All 13 active docs total `154 647` B (down from `648 702` B, `−76.2 %`), full pre-cleanup snapshots live in `docs/archiv/2026-12-23/`, and `TODO.md` holds 37 open technical/feature/decision items (`0` checked, `0` user-test tasks). **Part 4 (`4A`, `4B`) remains open** for the 2026-12-22 code changes (`1A`–`3A`, last code commit `930e5ab`).
 
 ### NEXT STEP
 
-Run pending `5B` checks on the pushed SHA: docs-only diff check (vs `930e5ab`), repo-wide Markdown link & anchor + `verlauf` index check, `TODO.md` count/user-test scan, `npm run build`, `npm run build:web`, and `npm run check:net`; then publish the `5B` `VERIFIED` receipt (leaving `4A`/`4B` open for user decision before merge).
+Start step 4A (before merging into `arena`): build `tools/harness/out/`, install Puppeteer in `/var/tmp/t`, and run WebGPU `check:gpu` (Oovo IV, Lava Ultra, Aquilaris storm+SSR), `pods.html` `statsAll()` + 25-pod 3D headlight contact sheet, Boonta day `vol=3` tunnel-exit/arch luma sweep + tunnel fog + culling A/B pixel-diff (and curved-cave portal culling on Oovo IV / Prism), `pui.mjs` (14-action `Steuerung` 720p), and live-race rear view (`V` hold & mode 6, `RÜCKANSICHT` badge, night headlights/beams); then run `4B` (full `npm run check`, optional WebP refresh for 3D headlights, and `1A`–`3A` release protocol).
 
 ### LAST CHANGES
 
@@ -84,6 +84,7 @@ Run pending `5B` checks on the pushed SHA: docs-only diff check (vs `930e5ab`), 
 
 #### COMPLETED STEPS
 
+- **5B** (`0c63d5f3018fe8de79295f68f2fb5ff23bcc60f5`): Second-pass fact-check of all 13 active docs against `930e5ab`: fixed `net.mjs:38-39`, `tryCaveBranch` (`magma` 39.6/30.5 m & `ashfall` 42.0 m < 45 m; `howler` is 46.6 m), `KICK_TODO` ref, `gfx.backend === 'webgl'`, `build.lights`-gated `headLamp`, app-only `nocache`/`noworkers`, `terrainCell` order (`13.75/7/4.5 m` for `geoQ` `1/2/3`) & `shMax` split (`120`/`110 m`), `dunepass` planet & `GfxPanels` UI labels, `DESIGN.md` 8 `PbrSet`s + skin/interior, `HANDOFF.md` commit-count wording, and `git-sandbox.md` size; removed obsolete ambience-tri-count `TODO.md` item (38 → 37 open, 0 user-test tasks). Verified: strictly `.md`-only since `930e5ab`, 83 `.md` files / 281 links (0 broken, 0 broken anchors), 46/46 `verlauf` indexed, 0 stale hits, `dist/index.html` `27 006 047` B, `build/` 92 files (`20 916 657` B), `check:net` HTTP 200.
 - **5A** (`7392021d26c70feeb8ba97f50cc5c1a5641b3763`): Docs-only cleanup and fact-check against `492ae6d` (incl. `1A`–`3A`): 13 active docs shrunk `648 702` → `153 857` B (`−76.3 %`), full pre-cleanup snapshots archived in `docs/archiv/2026-12-23/`, all user-test tasks, `[x]` items and outdated items removed from `TODO.md` (38 open items left), `docs/verlauf/README.md` compacted and completed, 2 broken links in `docs/verlauf/2026-12-19-vulkanwelt-oovo-state.md` fixed, and `docs/verlauf/2026-12-23-doku-aufraeumen.md` added. Verified: 83 `.md` files / 281 relative links (0 broken), 0 unindexed `verlauf` files, 0 stale-phrase hits, `tsc` clean, `dist/index.html` `27 006 047` B, `build/` 92 files (`20 916 657` B), `check:net` HTTP 200.
 - **3A** (`930e5ab4c3b58e920e12f86fc6d19be24f59f8cb`): Added `lookBack` hold action (`V`/`B`, gamepad `R3`, 14 actions in 4 rows, collision-free migration), `CAMERA_NAMES[6] = 'Rückansicht'` (`REAR_CAM`, `rearCamDistance`), rear-view camera with ground/vault/canyon-wall clamp, shadow-box flip + `invalidateFar()`, instant `tunInit`/`camSet`/HUD refresh, cockpit/audio/splitscreen/pause handling, `data-hud-rear` badge, and loading tip. Verified: `tsc` clean, 34/34 focused unit checks passed.
 - **2B** (`08241c314d11e925f68d96b77b853bc414f32a34`): Added 3-tier Ultra rival LOD (`rivalLodTier`, `body.children[2]`), frustum/occlusion/distance-gated rival `pilotMotion`/`softSkin`/dirty-checked `moveCables`/shadows/particles, SoA `CrushCage`, unrolled `softSkin`, inlined `pilotMotion`, `LOCAL_SHADOW_LAYER = 22` on `RaceLights`, `decorCells` `lodBias` fix + `shMax`, SSR `metalnessNode` gate, distance-adaptive POM + shadow early-out, `caveMaterial`/`groundSampling`/`sandDeck`/`waterDeck`/`particles` early-outs, deduplicated `sharedPodMaterials`, cached glow colours, and idle `updateShields` skip. Verified: `tsc` clean, 25/25 pods passed audit, 58/58 focused unit checks passed.
@@ -95,7 +96,7 @@ Run pending `5B` checks on the pushed SHA: docs-only diff check (vs `930e5ab`), 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-23 10:08 | 5B | `THIS` | Docs-only diff vs `930e5ab`, repo-wide Markdown link/anchor & `verlauf` index check, `TODO.md` count/user-test scan, `npm run build`, `npm run build:web`, `npm run check:net` | PENDING | Queued after verified push of `5B`. |
+| 2026-12-23 10:09 | 5B | `0c63d5f3018fe8de79295f68f2fb5ff23bcc60f5` | Docs-only diff vs `930e5ab`, repo-wide Markdown link/anchor & `verlauf` index check, `TODO.md` count/user-test/stale scan, `npm run build`, `npm run build:web`, `npm run check:net` | PASS | Strictly `.md`-only since `930e5ab`; 83 `.md` files, 281 relative links, 0 broken, 0 broken anchors; 46 `verlauf` files (0 unindexed); `TODO.md` 37 open / 0 checked / 0 user-test hits; 0 stale hits; 13 active docs `154 647` B (`−76.2 %` vs `648 702` B); `dist/index.html` 27 006 047 B (gzip 19 179.72 kB); `build/` 92 files (20 916 657 B); `check:net` port 41543 HTTP 200. (`4A`/`4B` remain open.) |
 | 2026-12-23 08:27 | 5A | `7392021d26c70feeb8ba97f50cc5c1a5641b3763` | Docs-only diff, repo-wide Markdown link & `verlauf` index check, `TODO.md` & stale-phrase scan, `npx tsc --noEmit -p .`, `npm run build`, `npm run build:web`, `npm run check:net` | PASS | Strictly `.md`-only (31 files); 83 `.md` files, 281 relative links, 0 broken; 0 unindexed `docs/verlauf/*.md`; `TODO.md` 38 open / 0 checked / 0 user-test hits; 0 stale hits; 13 active docs `153 857` B; `tsc` ok; `dist/index.html` 27 006 047 B (gzip 19 179.72 kB); `build/` 92 files (20 916 657 B); `check:net` port 43953 HTTP 200. (`4A`/`4B` remain open.) |
 | 2026-12-22 02:47 | 3A | `930e5ab4c3b58e920e12f86fc6d19be24f59f8cb` | `npx tsc --noEmit -p .`, `ONLY=` `rear view:` / `reset:` / `profile:` / `split:` / `padnav:` | PASS | `tsc` clean; `rear view:` 1/1, `reset:` 4/4, `profile:` 13/13, `split:` 8/8, `padnav:` 8/8 passed (34/34). |
 | 2026-12-22 02:42 | 2B | `08241c314d11e925f68d96b77b853bc414f32a34` | `npx tsc --noEmit -p .`, `npm run check:pods --silent`, focused `check:unit` (11 suites incl. `night lights:`) | PASS | `tsc` clean; 25/25 pods passed audit (`hull 0.00/0.03`); 58/58 unit checks passed (`perf:` 1, `structure:` 7, `culling:` 4, `control cables:` 1, `headlights:` 2, `Bruchteile:` 12, `water:` 18, `ice reflections:` 1, `Quadra Lumber` 2, `pilot` 9, `night lights:` 1). |
@@ -116,7 +117,8 @@ Run pending `5B` checks on the pushed SHA: docs-only diff check (vs `930e5ab`), 
 
 ## COMMITS
 
-- **`THIS`:** 5B: fix remaining factual inaccuracies from second-pass doc audit and drop obsolete TODO item.
+- **`THIS`:** 5B receipt: verify second-pass doc fixes, links/anchors, builds and relay (`0c63d5f`).
+- **`0c63d5f3018fe8de79295f68f2fb5ff23bcc60f5`:** 5B: fix remaining factual inaccuracies from second-pass doc audit and drop obsolete TODO item.
 - **`36f7b2fca1d45de502ae23034fd4660217ec9e19`:** 5A receipt: verify doc cleanup, links, typecheck, both builds and relay (`7392021`).
 - **`7392021d26c70feeb8ba97f50cc5c1a5641b3763`:** 5A: clean up, fact-check and archive active documentation; remove user-test and outdated items from TODO.md.
 - **`492ae6d4db91a1759c20b28406d405dc9f8afad1`:** 3A receipt: verify rear view bindings, camera mode 6 and nose clearance (`930e5ab`).
