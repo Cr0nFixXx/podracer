@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a27797-6ac0-7995-9948-72b93020951f_gemini`
 
-**Last Successful Commit:** `930e5ab4c3b58e920e12f86fc6d19be24f59f8cb`
+**Last Successful Commit:** `7392021d26c70feeb8ba97f50cc5c1a5641b3763`
 
 **Remote:** `origin`
 
@@ -40,8 +40,8 @@ Part of the Skill: arena-wa-state
 4. [ ] *Part 4: Sichtprüfung, Release-Checks & Dokumentation*
    - [ ] *4A: Chromium-Sichtprüfung, Flacker-/Culling-A/B-Messung, WebGPU-Checks & Feinschliff*
    - [ ] *4B: Volle Release-Checks, beide Builds und Abschlussdokumentation*
-5. [ ] *Part 5: Doku-Aufräumung (Nutzerauftrag 2026-12-23)*
-   - [ ] *5A: Aktive Doku gegen Code prüfen, kürzen, Alt-Stände nach docs/archiv/ auslagern und User-Tests/Veraltetes aus TODO.md entfernen*
+5. [x] *Part 5: Doku-Aufräumung (Nutzerauftrag 2026-12-23)*
+   - [x] *5A: Aktive Doku gegen Code prüfen, kürzen, Alt-Stände nach docs/archiv/ auslagern und User-Tests/Veraltetes aus TODO.md entfernen*
 
 ## DETAILS
 
@@ -49,13 +49,13 @@ Part of the Skill: arena-wa-state
 
 **Step:** 5A
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-Resumed `01a27797-6ac0-7995-9948-72b93020951f_gemini` at `492ae6d4db91a1759c20b28406d405dc9f8afad1` (Session 3; local reset copy matched ancestor `1fbb4bb` with zero diffs/untracked files, so the user's local `STATE.md` still showed `FINAL_REVIEW` while remote had 11 newer commits `1A`–`3A` with `4A`/`4B` open). Per user request, skipped the initial baseline check and performed a docs-only cleanup (`5A`) against actual code at `492ae6d`: archived all 13 pre-cleanup active docs (with rewritten relative links) in `docs/archiv/2026-12-23/`, compacted and fact-checked `HANDOFF.md`, `TODO.md`, `README.md`, `DESIGN.md`, `CONTEXT.md` and all 8 `docs/regeln/*.md` (`648 702` B → `~153 860` B, `−76.3 %`), removed all user-test tasks, `[x]` items and outdated items from `TODO.md`, updated `docs/verlauf/README.md`, fixed 2 broken links in `docs/verlauf/2026-12-19-vulkanwelt-oovo-state.md`, and added `docs/verlauf/2026-12-23-doku-aufraeumen.md`. `CLAUDE.md`, `docs/adr/*`, `.archiv/`, `src/`, `tools/`, `server/`, `package.json` and `vite.config.ts` are untouched. `4A` and `4B` remain open.
+Step 5A (docs-only cleanup, zero code changes since `930e5ab4c3b58e920e12f86fc6d19be24f59f8cb`) is verified on `7392021d26c70feeb8ba97f50cc5c1a5641b3763`. All 13 active docs dropped from `648 702` B to `153 857` B (`−76.3 %`), full pre-cleanup snapshots are archived in `docs/archiv/2026-12-23/`, and `TODO.md` contains 38 open technical/feature/decision items (`0` checked, `0` user-test tasks). **Part 4 (`4A`, `4B`) remains open** for the 2026-12-22 code changes (`1A`–`3A`, last code commit `930e5ab`).
 
 ### NEXT STEP
 
-Run pending `5A` checks on the pushed SHA: repo-wide relative Markdown link check, docs-only diff & `TODO.md` user-test scan, `npx tsc --noEmit -p .`, `npm run build`, `npm run build:web`, and `npm run check:net`; then publish the `5A` `VERIFIED` receipt and report the still-open `4A`/`4B` steps to the user.
+Start step 4A (before merging into `arena`): build `tools/harness/out/`, install Puppeteer in `/var/tmp/t`, and run WebGPU `check:gpu` (Oovo IV, Lava Ultra, Aquilaris storm+SSR), `pods.html` `statsAll()` + 25-pod 3D headlight contact sheet, Boonta day `vol=3` tunnel-exit/arch luma sweep + tunnel fog + culling A/B pixel-diff (and curved-cave portal culling on Oovo IV / Prism), `pui.mjs` (14-action `Steuerung` 720p), and live-race rear view (`V` hold & mode 6, `RÜCKANSICHT` badge, night headlights/beams); then run `4B` (full `npm run check`, optional WebP refresh for 3D headlights, and `1A`–`3A` release protocol).
 
 ### LAST CHANGES
 
@@ -82,6 +82,7 @@ Run pending `5A` checks on the pushed SHA: repo-wide relative Markdown link chec
 
 #### COMPLETED STEPS
 
+- **5A** (`7392021d26c70feeb8ba97f50cc5c1a5641b3763`): Docs-only cleanup and fact-check against `492ae6d` (incl. `1A`–`3A`): 13 active docs shrunk `648 702` → `153 857` B (`−76.3 %`), full pre-cleanup snapshots archived in `docs/archiv/2026-12-23/`, all user-test tasks, `[x]` items and outdated items removed from `TODO.md` (38 open items left), `docs/verlauf/README.md` compacted and completed, 2 broken links in `docs/verlauf/2026-12-19-vulkanwelt-oovo-state.md` fixed, and `docs/verlauf/2026-12-23-doku-aufraeumen.md` added. Verified: 83 `.md` files / 281 relative links (0 broken), 0 unindexed `verlauf` files, 0 stale-phrase hits, `tsc` clean, `dist/index.html` `27 006 047` B, `build/` 92 files (`20 916 657` B), `check:net` HTTP 200.
 - **3A** (`930e5ab4c3b58e920e12f86fc6d19be24f59f8cb`): Added `lookBack` hold action (`V`/`B`, gamepad `R3`, 14 actions in 4 rows, collision-free migration), `CAMERA_NAMES[6] = 'Rückansicht'` (`REAR_CAM`, `rearCamDistance`), rear-view camera with ground/vault/canyon-wall clamp, shadow-box flip + `invalidateFar()`, instant `tunInit`/`camSet`/HUD refresh, cockpit/audio/splitscreen/pause handling, `data-hud-rear` badge, and loading tip. Verified: `tsc` clean, 34/34 focused unit checks passed.
 - **2B** (`08241c314d11e925f68d96b77b853bc414f32a34`): Added 3-tier Ultra rival LOD (`rivalLodTier`, `body.children[2]`), frustum/occlusion/distance-gated rival `pilotMotion`/`softSkin`/dirty-checked `moveCables`/shadows/particles, SoA `CrushCage`, unrolled `softSkin`, inlined `pilotMotion`, `LOCAL_SHADOW_LAYER = 22` on `RaceLights`, `decorCells` `lodBias` fix + `shMax`, SSR `metalnessNode` gate, distance-adaptive POM + shadow early-out, `caveMaterial`/`groundSampling`/`sandDeck`/`waterDeck`/`particles` early-outs, deduplicated `sharedPodMaterials`, cached glow colours, and idle `updateShields` skip. Verified: `tsc` clean, 25/25 pods passed audit, 58/58 focused unit checks passed.
 - **2A** (`3db310719702a82d831813fe60c66657649b9917`): Added pure, Node-testable `src/game/culling.ts` (`MinHeightGrid` from exact quadtree leaves + track carving, canyon-wall polylines, lazy 192×16 polar horizon buffer with exact 2D wedge-distance refinement, Luebke-Georges opaque tunnel/cave portal culling skipping `tun === 2`, `SUN_SHADOW_LAYER = 21`, `LOCAL_SHADOW_LAYER = 22`), split `addArches` into per-arch meshes, wired `sunShadow.ts` (layer 21 + `invalidateFar()`), `podModel.ts` (`setOccluded`), and `Game.ts` (`applyCulling` per view incl. rivals). Verified: `tsc` clean, 15/15 focused unit checks passed.
@@ -92,7 +93,7 @@ Run pending `5A` checks on the pushed SHA: repo-wide relative Markdown link chec
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-23 08:12 | 5A | `THIS` | Repo-wide Markdown link check, docs-only diff & `TODO.md` scan, `npx tsc --noEmit -p .`, `npm run build`, `npm run build:web`, `npm run check:net` | PENDING | Queued after verified push of `5A` (initial check skipped per user request; `4A`/`4B` remain open). |
+| 2026-12-23 08:27 | 5A | `7392021d26c70feeb8ba97f50cc5c1a5641b3763` | Docs-only diff, repo-wide Markdown link & `verlauf` index check, `TODO.md` & stale-phrase scan, `npx tsc --noEmit -p .`, `npm run build`, `npm run build:web`, `npm run check:net` | PASS | Strictly `.md`-only (31 files); 83 `.md` files, 281 relative links, 0 broken; 0 unindexed `docs/verlauf/*.md`; `TODO.md` 38 open / 0 checked / 0 user-test hits; 0 stale hits; 13 active docs `153 857` B; `tsc` ok; `dist/index.html` 27 006 047 B (gzip 19 179.72 kB); `build/` 92 files (20 916 657 B); `check:net` port 43953 HTTP 200. (`4A`/`4B` remain open.) |
 | 2026-12-22 02:47 | 3A | `930e5ab4c3b58e920e12f86fc6d19be24f59f8cb` | `npx tsc --noEmit -p .`, `ONLY=` `rear view:` / `reset:` / `profile:` / `split:` / `padnav:` | PASS | `tsc` clean; `rear view:` 1/1, `reset:` 4/4, `profile:` 13/13, `split:` 8/8, `padnav:` 8/8 passed (34/34). |
 | 2026-12-22 02:42 | 2B | `08241c314d11e925f68d96b77b853bc414f32a34` | `npx tsc --noEmit -p .`, `npm run check:pods --silent`, focused `check:unit` (11 suites incl. `night lights:`) | PASS | `tsc` clean; 25/25 pods passed audit (`hull 0.00/0.03`); 58/58 unit checks passed (`perf:` 1, `structure:` 7, `culling:` 4, `control cables:` 1, `headlights:` 2, `Bruchteile:` 12, `water:` 18, `ice reflections:` 1, `Quadra Lumber` 2, `pilot` 9, `night lights:` 1). |
 | 2026-12-22 02:33 | 2A | `3db310719702a82d831813fe60c66657649b9917` | `npx tsc --noEmit -p .`, `ONLY=` `culling:` / `shadow:` / `terrain:` / `tunnel fog:` / `overheads` | PASS | `tsc` clean; `culling:` 4/4, `shadow:` 4/4, `terrain:` 5/5, `tunnel fog:` 1/1, `overheads` 1/1 passed (15/15). |
@@ -112,7 +113,8 @@ Run pending `5A` checks on the pushed SHA: repo-wide relative Markdown link chec
 
 ## COMMITS
 
-- **`THIS`:** 5A: clean up, fact-check and archive active documentation; remove user-test and outdated items from TODO.md.
+- **`THIS`:** 5A receipt: verify doc cleanup, links, typecheck, both builds and relay (`7392021`).
+- **`7392021d26c70feeb8ba97f50cc5c1a5641b3763`:** 5A: clean up, fact-check and archive active documentation; remove user-test and outdated items from TODO.md.
 - **`492ae6d4db91a1759c20b28406d405dc9f8afad1`:** 3A receipt: verify rear view bindings, camera mode 6 and nose clearance (`930e5ab`).
 - **`930e5ab4c3b58e920e12f86fc6d19be24f59f8cb`:** 3A: add rear view hold action (V/B, R3), camera mode 6, clamps, shadow flip and HUD badge.
 - **`b5df86726d340b4c72094dbca1e3d58f9c69d272`:** 2B receipt: verify Ultra and multi-opponent performance optimizations (`08241c3`).
