@@ -673,7 +673,7 @@ export function cableFlexMaterial() {
 }
 
 /**
- * Shared convergent-nozzle petal material across player, rivals and hangar (1 pipeline for all 25 pods).
+ * Shared convergent-nozzle petal material across player, rivals and hangar (1 pipeline for all pods).
  * `aPet`: (outX, outY, swing). `aPetMeta`: (tipFrac, kind, finish 0..5, uAcross 0..1).
  * `userData.open`: +0.82 relaxed open bell -> -0.72.. -0.84 tightly cinched boost cone.
  * `userData.heat`: 0..1.18 incandescent glow (stronger on the inside ceramic liner, restrained on outside tips).

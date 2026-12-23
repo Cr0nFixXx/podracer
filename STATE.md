@@ -40,18 +40,21 @@ Part of the Skill: arena-wa-state
 
 **Step:** 1A
 
-**Status:** `IN_PROGRESS`
+**Status:** `PENDING_CHECKS`
 
-The requested base is clean. The old state belongs to a completed task. The viewer model source was preserved before cloning.
+The native racer and stock render are ready. Preflight rejected the absent racer first, then passed with real assemblies and unchanged geometry data for the existing 25 racers.
 
 ### NEXT STEP
 
-Add the failing Cinder registration and turbine tests to `tools/ci/unit.ts`.
+Run `npm run check` on the verified branch tip, then check both browser backends and the hangar.
 
 ### LAST CHANGES
 
 #### FILES
 
+- `src/game/cinder.ts`, `podCockpits.ts` and the game registries: two 32-blade compressors, Yara Venn, lights, flaps, drive voice, nozzle, damage, distant silhouette.
+- `src/assets/lineup/cinder.webp`, `src/game/podHulls.json`, `tools/ci/pods-*.json`: stock render, measured hull, collision and rendering baselines.
+- `tools/ci/unit.ts`: separate identity, assemblies, binder colour and both saved seats.
 - `STATE.md`, `docs/verlauf/2026-12-23-codex-05-state.md`: start this task and preserve the prior receipt.
 
 #### COMPLETED STEPS
@@ -62,6 +65,7 @@ Add the failing Cinder registration and turbine tests to `tools/ci/unit.ts`.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-23T11:27Z | 1A | `THIS` | npm run check, harness:build, browser previews and Oovo IV | PENDING | Verify after push. |
 | 2026-12-23T11:16Z | 1A | `c19a821f6ed121a40d9e76c0d473587eb656d9dc` | npm run build:web, harness:build, check | PASS | Baseline: 399 units, 25 models, 17 tracks, relay HTTP 200. |
 
 ## PROBLEMS/LIMITS
@@ -70,4 +74,5 @@ Add the failing Cinder registration and turbine tests to `tools/ci/unit.ts`.
 
 ## COMMITS
 
-- **`THIS`:** 1A: Pin the requested base and record the verified baseline.
+- **`THIS`:** 1A: Port Cinder CX-32 into the race assembly and roster.
+- **`d9196abe7ba93d3e2e755d2c0f41f1eb0845ed65`:** 1A: Pin the requested base and record the verified baseline.

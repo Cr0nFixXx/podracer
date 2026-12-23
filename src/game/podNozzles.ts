@@ -1,4 +1,4 @@
-// Bespoke, high-detail convergent-divergent exhaust nozzle designs for all 25 podracers.
+// Bespoke, high-detail convergent-divergent exhaust nozzle designs for all podracers.
 // Replaces the legacy 1-quad-per-petal trapezoids with 12 distinct 3D architectures,
 // 6 tempered metallic/thermal finishes, folded ribbed outer primary petals, alternating
 // recessed dark ceramic inner seal petals, animated sliding actuator linkages, and
@@ -58,6 +58,7 @@ export const POD_NOZZLES: Record<string, NozzlePlan> = {
   vortex:     { style: 'crown',    finish: 0, petals: 16, lenScale: 1.48, restTaper: 0.78, ridge: 0.065, tier: 0.24, cone: true,  spraybars: true },
   gpt01:      { style: 'bell',     finish: 2, petals: 16, lenScale: 1.42, restTaper: 0.80, ridge: 0.055, tier: 0.06, cone: true,  spraybars: true },
   codex:      { style: 'chevron',  finish: 4, petals: 14, lenScale: 1.38, restTaper: 0.77, ridge: 0.062, tier: 0.16, cone: true,  spraybars: true },
+  cinder:     { style: 'fighter',  finish: 2, petals: 18, lenScale: 1.34, restTaper: 0.79, ridge: 0.059, tier: 0.10, cone: true,  spraybars: true },
   aurora:     { style: 'bell',     finish: 0, petals: 14, lenScale: 1.28, restTaper: 0.81, ridge: 0.058, tier: 0.08, cone: true,  spraybars: true },
   kestrel:    { style: 'crown',    finish: 5, petals: 12, lenScale: 1.38, restTaper: 0.78, ridge: 0.062, tier: 0.24, cone: true,  spraybars: true },
   // ---- High-Mach slim needle / long racers ----

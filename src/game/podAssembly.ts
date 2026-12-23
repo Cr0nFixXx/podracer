@@ -249,6 +249,11 @@ function buildOpponentFarGeo(def: PodDef, L: PodLayout) {
       if (style === 'rotor' || style === 'hoop') pb.add('hull', torus(ext.side - 0.1, 0.08, 4, 12), M4.t(em.x, em.y, em.z + len * (style === 'rotor' ? 0.36 : 0.06)), [0, 0, 3]);
       if (style === 'sunburst' || style === 'compressor' || style === 'cryofan') pb.add('glow', torus(R * 0.81, 0.051, 3, 12), M4.t(em.x, em.y, em.z + len * 0.5));
       if (style === 'cryofan') pb.add('hull', new THREE.BoxGeometry(0.18, 0.671, 0.89), M4.trs(em.x, em.y + 1.265, em.z - 1.067, 0.52), [0, 0, 3]);
+      if (style === 'axial') {
+        pb.add('glow', torus(1.01, 0.037, 3, 12), M4.t(em.x, em.y, em.z + 3.19));
+        pb.add('hull', lathe(prof([[1.27,1.52],[1.331,1.72],[1.331,2.59]]),12,3), M4.t(em.x,em.y,em.z));
+        for (const s of [-1,1]) pb.add('hull',new THREE.BoxGeometry(0.13,0.31,1.96),M4.trs(em.x,em.y+s*1.381,em.z+2.47,s*0.18));
+      }
       if (style === 'vortex') {
         pb.add('glow', torus(1.066,0.043,3,12),M4.t(em.x,em.y,em.z+2.86));
         pb.add('hull',lathe(prof([[1.34,1.95],[1.36,2.63]]),10,3),M4.t(em.x,em.y,em.z));
@@ -407,7 +412,7 @@ type ExtraSet = { parts: Map<string, THREE.BufferGeometry>; breaks: BreakPart[];
 // The upper tandem pair of the Ironclad passes the Magma vault on a bank.
 const bankSpacing: Record<string, number> = { teemo: 0.184, rattis: 0.051, elana: 0.121, manta: 0.102, bastion: 0.095,
   codex: 0.202, volt: 0.154, brute: 0.276, mavik: 0.245, gpt01: 0.258, vanta: 0.25, kestrel: 0.275, aldo: 0.273, gasvaro: 0.27,
-  vortex: 0.22, khepra: 0.177, helix: 0.316 };
+  vortex: 0.22, khepra: 0.177, helix: 0.316, cinder: 0.29 };
 function base(def: PodDef, seg: number, head: PilotHead, isOpponent: boolean) {
   const L = podLayout(def);
   const spread = bankSpacing[def.id] ?? 0.329;

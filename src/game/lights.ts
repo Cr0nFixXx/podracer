@@ -28,7 +28,7 @@ const lampPlans: Record<string, [number, number, number, number, number]> = {
   bastion: [0,   3, 0.96, 0.20, 0xffe8c2], gpt01:  [-77, 2, 0.81, 0.19, 0xb7f3ff],
   silex:   [-50, 3, 0.57, 0.18, 0xf2dcff], nautil: [-19, 1, 0.49, 0.21, 0xe4fffa],
   vortex:  [-48, 3, 0.91, 0.23, 0xfff1d8], khepra: [9,  2, 0.63, 0.24, 0xffdb99],
-  helix:   [-31, 2, 0.52, 0.16, 0xbcefff],
+  helix:   [-31, 2, 0.52, 0.16, 0xbcefff], cinder: [-36, 3, 0.68, 0.17, 0xffe4bb],
 };
 
 /** Near: relative to the actual moving engine, including its visual spacing.
@@ -120,7 +120,7 @@ interface FittedPod {
   body: THREE.Object3D; engines: THREE.Object3D[]; engineOut: boolean[]; lamps: ReturnType<typeof lampSockets>;
 }
 
-/** A single opaque draw for all 25 possible headlight assemblies. */
+/** A single opaque draw for all active headlight assemblies. */
 export class Headlights {
   readonly mesh;
   private readonly flux;

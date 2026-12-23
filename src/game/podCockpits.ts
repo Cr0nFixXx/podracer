@@ -1261,7 +1261,69 @@ const helix: Design = k => {
   return {head:p.head,eye:p.eye,anchors:anchors(k,[V(-0.817,0.228,1.069),V(0.817,0.228,1.069)])};
 };
 
-const DESIGNS: Record<string, Design> = { aurora, mavik, rattis, elana, gasvaro, brute, bomquad, aldo, teemo, odo, cyclone, halo, manta, volt, kestrel, vanta, codex, vesper, bastion, gpt01, silex, nautil, vortex, khepra, helix };
+// Cinder: translate the viewer's long monocoque and vented shoulder pods into
+// the racing tub. The pilot, instruments and winches use the shared moving rig.
+const cinder: Design = k => {
+  const { pb, hi, ultra } = k;
+  const t = shell(k, [
+    [-0.5,0.61,0.287,0.389,3.2,0],[-0.414,0.863,0.371,0.491,3.36,0],[-0.246,0.976,0.423,0.545,3,0],
+    [-0.154,0.99,0.342,0.565,2.91,0.54],[0.016,0.985,0.328,0.563,2.88,0.625],[0.143,0.966,0.286,0.509,2.82,0],
+    [0.231,0.878,0.264,0.491,2.78,0],[0.389,0.709,0.152,0.46,3.27,0],[0.48,0.409,0.072,0.359,3.71,0],
+    [0.5,0.226,0.027,0.221,4,0],
+  ]);
+  seat(k,t.hip,0.182);
+  const p = pilot(k,t.hip,0.182);
+  levers(k,p.hands,t.floorY);
+  dash(k,V(0,t.rimY-0.069,t.zB-0.207),1.214,2,1);
+  windscreen(k,'dome',V(0,0.191,0.373),0.811,0.324,1.339);
+  pb.add('steel',tube([V(-0.584,0.29,-0.965),V(-0.512,0.806,-1.102),V(-0.293,1.013,-1.165),
+    V(0.293,1.013,-1.165),V(0.512,0.806,-1.102),V(0.584,0.29,-0.965)],0.06,hi?26:8,hi?8:4));
+  pb.add('dark',rbox(0.499,0.247,0.097,0.02),M4.t(0,-0.088,2.842));
+  pb.add('steel',rbox(0.393,0.056,0.026),M4.t(0,-0.104,2.896));
+  for (const s of [-1,1]) {
+    const side = (x: number) => M4.t(x*s,0,0);
+    const mirror = s<0 ? M4.mirrorX() : undefined;
+    const nose = foil([[0.207,1.312],[0.696,1.36],[0.683,2.199],[0.379,2.752],[0.112,2.752]],0.082,0.008,'x');
+    nose.rotateX(HALF+0.164).translate(0,0.527,0);
+    pb.add('hull',nose,mirror,SEC);
+    pb.add('dark',fin([[2.531,-0.179],[1.136,0.215],[-0.502,0.392],[-1.106,0.154],[-0.775,-0.391],[1.404,-0.381]],0.303),side(0.961));
+    pb.add('hull',fin([[2.486,-0.04],[1.122,0.313],[-0.636,0.368],[-0.403,0.158],[1.473,0.085]],0.201),side(1.026));
+    pb.add('hull',fin([[1.936,-0.115],[1.184,0.137],[-0.403,0.197],[-0.115,-0.234],[1.232,-0.348]],0.225),side(1.079),SEC);
+    pb.add('steel',cyl(0.124,0.157,0.621,hi?16:7).rotateX(HALF),M4.t(1.113*s,-0.033,1.917));
+    pb.add('dark',rbox(0.431,0.277,0.474,hi?0.037:0),M4.t(0.978*s,0.01,1.881));
+    pb.add('copper',cyl(0.108,0.135,0.268,hi?10:6),M4.t(1.109*s,0.073,1.967));
+    // The vented shoulders carry the two separate repulsor bells, not a third motor.
+    pb.add('dark',fin([[-0.193,0.096],[-0.864,0.55],[-1.796,0.58],[-2.661,0.046],[-1.696,-0.287],[-0.959,-0.43]],0.447),side(1.078));
+    pb.add('hull',fin([[-0.6,0.308],[-1.291,0.607],[-2.088,0.539],[-2.344,0.218],[-1.967,-0.177],[-0.908,-0.295]],0.248),side(1.305));
+    pb.add('dark',fin([[-1.05,0.298],[-1.366,0.422],[-2.17,0.362],[-1.864,-0.023],[-1.328,-0.106]],0.044),side(1.369));
+    if (hi) {
+      for (let j=0; j<5; j++) pb.add('steel',rbox(0.044,0.368,0.063),M4.trs(1.39*s,0.168,-1.302-j*0.148,0.502));
+      pb.add('chrome',tube([V(0.618*s,-0.359,2.27),V(0.899*s,-0.448,1.87),V(1.083*s,-0.5,0.324),
+        V(1.055*s,-0.332,-1.59),V(0.743*s,0,-1.79)],0.054,ultra?28:14,6));
+      pb.add('copper',tube([V(1.121*s,-0.329,1.246),V(1.149*s,-0.274,0.177),V(1.168*s,-0.174,-0.151),
+        V(1.217*s,0.154,-0.49),V(1.218*s,0.209,-1.06)],0.025,ultra?24:9,6));
+    }
+    pb.add('steel',cyl(0.344,0.311,0.819,hi?20:8).rotateX(HALF),M4.t(s*0.931,0,-2.291));
+    pb.add('dark',cyl(0.278,0.278,0.033,hi?20:8).rotateX(HALF),M4.t(s*0.931,0,-2.713));
+    pb.add('glow',torus(0.209,0.039,4,hi?20:8),M4.t(s*0.931,0,-2.731));
+    const root = M4.trs(1.091*s,0,0,0,0,-s*0.245);
+    part(k,s<0?'finL':'finR',V(1.331*s,0.767,-1.877),g=>{
+      g.add('hull',fin([[-0.453,0.339],[-1.035,0.705],[-2.319,1.416],[-2.684,1.447],[-2.303,0.32]],0.128),root,SEC);
+      g.add('hull',fin([[-1.828,1.164],[-2.309,1.461],[-2.698,1.468],[-2.601,1.187]],0.159),root);
+      g.add('dark',fin([[-1.134,0.654],[-2.408,0.712],[-2.321,0.381]],0.175),root);
+      g.add('glow',rbox(0.048,0.031,0.104),root.clone().multiply(M4.t(0,1.465,-2.603)));
+    });
+  }
+  part(k,'cooler',V(0,0.392,-2.026),g=>{
+    g.add('dark',rbox(1.062,0.33,1.041,hi?0.049:0),M4.t(0,0.318,-2.02));
+    for (let j=0; j<8; j++) g.add('steel',rbox(1.022,0.124,0.061),M4.trs(0,0.489-j*0.007,-1.625-j*0.108,0.33));
+    for (const s of [-1,1]) g.add('glow',rbox(0.379,0.042,0.034),M4.t(s*0.312,0.409,-2.546));
+  });
+  belly(k,1.21,2.03,-t.hBm-0.034,0);
+  return {head:p.head,eye:p.eye,anchors:anchors(k,[V(-1.109,0.205,1.967),V(1.109,0.205,1.967)])};
+};
+
+const DESIGNS: Record<string, Design> = { aurora, mavik, rattis, elana, gasvaro, brute, bomquad, aldo, teemo, odo, cyclone, halo, manta, volt, kestrel, vanta, codex, vesper, bastion, gpt01, silex, nautil, vortex, khepra, helix, cinder };
 
 function lampGeo(at: THREE.Vector3[], n: THREE.Vector3) {
   const q = new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), n.clone().normalize());

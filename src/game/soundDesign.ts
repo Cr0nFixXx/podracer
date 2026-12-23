@@ -48,6 +48,7 @@ const DRIVES: Record<EngineStyle, [number, number, number, number, number]> = {
   vortex:     [46,115, 0.42, 1.00, 0.32], // twin 28-blade compressors
   carapace:   [31, 71, 1.00, 0.19, 0.08], // short radial pump under armour
   induction:  [64,126, 0.07, 0.38, 1.00], // two open field windings
+  axial:      [45,108, 0.53, 0.88, 0.39], // CX-32 bypass and compressor whine
 };
 
 export interface DriveVoice {
