@@ -79,11 +79,11 @@ In `game.html` verändert `?ultra` unter anderem die Qualität, der Harness setz
 
 ## Test-Setup für WebGPU und UI
 
-Der separate [GPU-Check](../../tools/ci/gpu.mjs) benötigt Puppeteer, dessen Chromium und die Systembibliotheken. Puppeteer ist keine Projektabhängigkeit. Das Beispiel installiert es außerhalb des Checkouts und prüft nur den Frostspalt-Ring:
+Der separate [GPU-Check](../../tools/ci/gpu.mjs) benötigt Puppeteer, dessen Chrome und die Systembibliotheken. Puppeteer ist keine Projektabhängigkeit. Das Beispiel verwendet die mit Node 20 geprüfte Version außerhalb des Checkouts und lädt nur den Frostspalt-Ring:
 
 ```sh
 PUPPETEER_DIR=$(mktemp -d)
-npm install --prefix "$PUPPETEER_DIR" puppeteer
+npm install --prefix "$PUPPETEER_DIR" puppeteer@24.37.5
 PUPPETEER_DIR="$PUPPETEER_DIR" TRACKS=1 QUERY='?tex=256' npm run check:gpu
 ```
 
