@@ -21,7 +21,7 @@ Part of the Skill: arena-wa-state
 
 **Goal:** Repair volcano and night rendering, improve hangar controls, machinery, damage and exhaust, and expand the race environments, especially Oovo IV.
 
-**Scope and exclusions:** Preserve the existing 22 racers, saves, inputs and course identities. Original models only. No force push or base changes. Previous [skill log](docs/verlauf/2026-12-19-skill-state.md).
+**Scope and exclusions:** Preserve the existing 22 racers, saves, inputs and course identities. Original models only. No force push or base changes. Previous [skill log](2026-12-19-skill-state.md).
 
 **Acceptance criteria:** Reproduce the visual fixes in the game, validate mechanics and clearance, verify all tracked steps in this branch, and deliver the offline and web builds.
 
@@ -53,7 +53,7 @@ Part of the Skill: arena-wa-state
 
 **Status:** `FINAL_REVIEW`
 
-All steps are complete. Release tests passed on `a2fb9ca` and the verification receipt `dc401a5` was confirmed on GitHub. This final checkpoint updates documentation only. See the [release report](docs/verlauf/2026-12-19-vulkanwelt-oovo.md) for controls, measurements, views and limitations.
+All steps are complete. Release tests passed on `a2fb9ca` and the verification receipt `dc401a5` was confirmed on GitHub. This final checkpoint updates documentation only. See the [release report](2026-12-19-vulkanwelt-oovo.md) for controls, measurements, views and limitations.
 
 ### NEXT STEP
 

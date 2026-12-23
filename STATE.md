@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 2
+**Session Number:** 3
 
 **Goal:** Fix both reported bugs and deliver all three requested improvements on top of `1fbb4bbefd5a9874d078042d3b57af559909f846`: (1) replace floating white headlight spheres with real 3D headlights tailored to every one of the 25 pods (plus flush nav markers and 6-DOF-pinned optics/beams); (2) fix the brief bright daytime flicker when exiting tunnels or flying under arches and add atmospheric fog inside tunnels/caves; (3) optimize Ultra performance further without visual loss, especially with many opponents simultaneously; (4) implement conservative horizon culling and tunnel-portal occlusion culling; (5) add a rear view (hold-to-look-back key/gamepad binding + selectable camera mode).
 
@@ -40,25 +40,30 @@ Part of the Skill: arena-wa-state
 4. [ ] *Part 4: Sichtprüfung, Release-Checks & Dokumentation*
    - [ ] *4A: Chromium-Sichtprüfung, Flacker-/Culling-A/B-Messung, WebGPU-Checks & Feinschliff*
    - [ ] *4B: Volle Release-Checks, beide Builds und Abschlussdokumentation*
+5. [ ] *Part 5: Doku-Aufräumung (Nutzerauftrag 2026-12-23)*
+   - [ ] *5A: Aktive Doku gegen Code prüfen, kürzen, Alt-Stände nach docs/archiv/ auslagern und User-Tests/Veraltetes aus TODO.md entfernen*
 
 ## DETAILS
 
 ### CURRENT PART/STEP
 
-**Step:** 3A
+**Step:** 5A
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
 
-Part 3 is complete and verified on `930e5ab4c3b58e920e12f86fc6d19be24f59f8cb` (`tsc` clean; 34/34 focused unit checks passed: `rear view:` 1/1, `reset:` 4/4, `profile:` 13/13, `split:` 8/8, `padnav:` 8/8).
+Resumed `01a27797-6ac0-7995-9948-72b93020951f_gemini` at `492ae6d4db91a1759c20b28406d405dc9f8afad1` (Session 3; local reset copy matched ancestor `1fbb4bb` with zero diffs/untracked files, so the user's local `STATE.md` still showed `FINAL_REVIEW` while remote had 11 newer commits `1A`–`3A` with `4A`/`4B` open). Per user request, skipped the initial baseline check and performed a docs-only cleanup (`5A`) against actual code at `492ae6d`: archived all 13 pre-cleanup active docs (with rewritten relative links) in `docs/archiv/2026-12-23/`, compacted and fact-checked `HANDOFF.md`, `TODO.md`, `README.md`, `DESIGN.md`, `CONTEXT.md` and all 8 `docs/regeln/*.md` (`648 702` B → `~153 860` B, `−76.3 %`), removed all user-test tasks, `[x]` items and outdated items from `TODO.md`, updated `docs/verlauf/README.md`, fixed 2 broken links in `docs/verlauf/2026-12-19-vulkanwelt-oovo-state.md`, and added `docs/verlauf/2026-12-23-doku-aufraeumen.md`. `CLAUDE.md`, `docs/adr/*`, `.archiv/`, `src/`, `tools/`, `server/`, `package.json` and `vite.config.ts` are untouched. `4A` and `4B` remain open.
 
 ### NEXT STEP
 
-Start step 4A: build `dist/`, `build/`, and `tools/harness/out/`, install Puppeteer in `/var/tmp/t`, and run (1) WebGPU `check:gpu` on Oovo IV, Lava Ultra, and Aquilaris storm+SSR, (2) `pods.html` `statsAll()` + `sharedPodMaterials` identity + 25-pod 3D headlight & lit-optic visual contact sheet, (3) Boonta day `vol=3` tunnel-exit & arch fly-under luminance sweep + tunnel-fog shots + culling A/B pixel-diff & draw/tri metrics (plus 10-opponent Ultra LOD/shadow metrics), (4) curved-cave portal-culling A/B (Oovo IV / Prism), and (5) `dist/index.html` `pui.mjs` (14-action Steuerung 720p, Hangar, setup camera list) + live-race rear-view (`V` hold & mode 6, `RÜCKANSICHT` badge, night headlights + beams). Fix any defects found in a `4A` commit.
+Run pending `5A` checks on the pushed SHA: repo-wide relative Markdown link check, docs-only diff & `TODO.md` user-test scan, `npx tsc --noEmit -p .`, `npm run build`, `npm run build:web`, and `npm run check:net`; then publish the `5A` `VERIFIED` receipt and report the still-open `4A`/`4B` steps to the user.
 
 ### LAST CHANGES
 
 #### FILES
 
+- **`HANDOFF.md`**, **`TODO.md`**, **`README.md`**, **`DESIGN.md`**, **`CONTEXT.md`**, **`docs/regeln/*.md`** (5A, 13 files): Fact-checked against `492ae6d` (incl. `1A`–`3A`), deduplicated, removed contradictions and outdated entries (`−76.3 %`); removed all user-test tasks, completed and outdated items from `TODO.md`.
+- **`docs/archiv/README.md`**, **`docs/archiv/2026-12-23/**`** (5A, 14 files): Archived full pre-cleanup snapshots of the 13 active docs from `492ae6d` with rewritten relative links.
+- **`docs/verlauf/2026-12-23-doku-aufraeumen.md`**, **`docs/verlauf/README.md`**, **`docs/verlauf/2026-12-19-vulkanwelt-oovo-state.md`** (5A): Cleanup protocol, compacted index (incl. `2026-12-21-grafik-pods-strecken-state.md`), and fixed 2 broken relative links.
 - **`src/game/keymap.ts`**, **`src/game/settings.ts`**, **`src/game/playerView.ts`**, **`src/game/Game.ts`**, **`src/ui/Hud.tsx`**, **`src/ui/RaceView.tsx`**, **`tools/ci/unit.ts`** (3A): Add `lookBack` hold action (`V`/`B`, `R3`), `CAMERA_NAMES[6] = 'Rückansicht'` (`REAR_CAM`, `rearCamDistance`), rear-view camera with ground/vault/canyon clamp, shadow flip + `invalidateFar()`, instant HUD/tunnel-fog/rain-vel refresh, `data-hud-rear` badge, loading tip, and `rear view:` unit check.
 - **`src/game/podAssembly.ts`**, **`src/game/podModel.ts`**, **`src/game/Game.ts`** (2B): Add `rivalLodTier`, 3-tier Ultra rival LOD (`body.children[2]`), frustum/distance-gated rival `pilotMotion`/`softSkin`/dirty-checked `moveCables`/shadows/particles, `LOCAL_SHADOW_LAYER` on hero & near-rival casters, cached glow colours, and idle `updateShields` skip.
 - **`src/game/softBody.ts`**, **`src/game/softSkin.ts`**, **`src/game/pilotMotion.ts`** (2B): SoA `CrushCage` with `isAwake` early-out, precomputed masked bilinear `softSkin`, and inlined `Float32Array` `pilotMotion` skinning.
@@ -87,6 +92,7 @@ Start step 4A: build `dist/`, `build/`, and `tools/harness/out/`, install Puppet
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-23 08:12 | 5A | `THIS` | Repo-wide Markdown link check, docs-only diff & `TODO.md` scan, `npx tsc --noEmit -p .`, `npm run build`, `npm run build:web`, `npm run check:net` | PENDING | Queued after verified push of `5A` (initial check skipped per user request; `4A`/`4B` remain open). |
 | 2026-12-22 02:47 | 3A | `930e5ab4c3b58e920e12f86fc6d19be24f59f8cb` | `npx tsc --noEmit -p .`, `ONLY=` `rear view:` / `reset:` / `profile:` / `split:` / `padnav:` | PASS | `tsc` clean; `rear view:` 1/1, `reset:` 4/4, `profile:` 13/13, `split:` 8/8, `padnav:` 8/8 passed (34/34). |
 | 2026-12-22 02:42 | 2B | `08241c314d11e925f68d96b77b853bc414f32a34` | `npx tsc --noEmit -p .`, `npm run check:pods --silent`, focused `check:unit` (11 suites incl. `night lights:`) | PASS | `tsc` clean; 25/25 pods passed audit (`hull 0.00/0.03`); 58/58 unit checks passed (`perf:` 1, `structure:` 7, `culling:` 4, `control cables:` 1, `headlights:` 2, `Bruchteile:` 12, `water:` 18, `ice reflections:` 1, `Quadra Lumber` 2, `pilot` 9, `night lights:` 1). |
 | 2026-12-22 02:33 | 2A | `3db310719702a82d831813fe60c66657649b9917` | `npx tsc --noEmit -p .`, `ONLY=` `culling:` / `shadow:` / `terrain:` / `tunnel fog:` / `overheads` | PASS | `tsc` clean; `culling:` 4/4, `shadow:` 4/4, `terrain:` 5/5, `tunnel fog:` 1/1, `overheads` 1/1 passed (15/15). |
@@ -97,13 +103,17 @@ Start step 4A: build `dist/`, `build/`, and `tools/harness/out/`, install Puppet
 
 ## PROBLEMS/LIMITS
 
+- User prompt on 2026-12-23 assumed `STATE.md` only needed user sign-off (matching the stale local `1fbb4bb` snapshot), whereas `origin/01a27797-6ac0-7995-9948-72b93020951f_gemini` is at `492ae6d` with `4A` and `4B` still open. Kept `4A`/`4B` unchecked and surfaced this prominently before merge.
+- `CLAUDE.md` line 11 still says „13-track node physics sim" (actual: 17 tracks + `check:net`); left untouched per the recorded rule that only the user edits `CLAUDE.md` (tracked in `TODO.md` section 1).
+- `src/assets/lineup/*.webp` were rendered on `5e3e4cf`, before `1A` (`7472600`) added 3D headlight housings (tracked in `TODO.md` section 3 and `HANDOFF.md`).
 - Sandbox reset removed `.git` and `/var/tmp/t`; `.git` restored cleanly from `origin/01a27797-6ac0-7995-9948-72b93020951f_gemini` (workspace `111 MB` incl. `build/`, `90 MB` excl. `build/`; keep under 128 MB).
 - Sandbox has 2 CPUs, 1.9 GiB RAM, software GL only, and no speakers; real-GPU FPS remains a user-device check.
 - `gasvaro` `rivalQ2` kit sits at `39 304 / 39 328` (`budgetRef`); therefore merged 3D headlight housings apply to `seg >= 20` (all hero tiers + Ultra `rivalQ3`), while `seg < 20` / `far` rivals receive the 1-draw instanced fallback housing in `makeHeadlightRig`.
 
 ## COMMITS
 
-- **`THIS`:** 3A receipt: verify rear view bindings, camera mode 6 and nose clearance (`930e5ab`).
+- **`THIS`:** 5A: clean up, fact-check and archive active documentation; remove user-test and outdated items from TODO.md.
+- **`492ae6d4db91a1759c20b28406d405dc9f8afad1`:** 3A receipt: verify rear view bindings, camera mode 6 and nose clearance (`930e5ab`).
 - **`930e5ab4c3b58e920e12f86fc6d19be24f59f8cb`:** 3A: add rear view hold action (V/B, R3), camera mode 6, clamps, shadow flip and HUD badge.
 - **`b5df86726d340b4c72094dbca1e3d58f9c69d272`:** 2B receipt: verify Ultra and multi-opponent performance optimizations (`08241c3`).
 - **`08241c314d11e925f68d96b77b853bc414f32a34`:** 2B: optimize Ultra and multi-opponent CPU/GPU performance without visual loss.
