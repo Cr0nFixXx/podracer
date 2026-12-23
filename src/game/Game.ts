@@ -475,8 +475,8 @@ export class Game {
     }
     if (kb && this.keymap.reset.includes(e.code)) { e.preventDefault(); this.withView(kb, () => this.resetPlayer()); } // (Backspace must not page back in the browser)
     if (this.state === 'intro' && (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space')) { e.preventDefault(); this.beginRace(); return; }
-    if (e.code === 'Escape' || e.code === 'KeyP') this.setPaused(!this.paused);
-    if (!this.paused) for (const v of this.views) v.audio?.resume(); // (was unconditional: pressing Esc suspended the audio and resumed it right away)
+    if (e.code === 'Escape' || e.code === 'KeyP') { this.setPaused(!this.paused); return; }
+    if (!this.paused) for (const v of this.views) v.audio?.resume();
   };
   onKeyUp = (e: KeyboardEvent) => { this.keys.delete(e.code); };
   private onBlur = () => {

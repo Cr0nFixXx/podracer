@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 24
+**Session Number:** 25
 
 **Goal:** Replace floating headlights, stabilize daytime tunnel and arch crossings, reduce Ultra workload with a large field, and add rear vision.
 
@@ -43,16 +43,17 @@ Part of the Skill: arena-wa-state
 
 **Status:** `PENDING_CHECKS`
 
-Resumed at the published 9C receipt, skipping the initial suite as requested. A held keyboard or controller action switches just the current player's camera and HUD. The selected camera stays unchanged. The new regression cases cover both bindings, old profiles, split cuts, 25 hulls and tunnel clearance.
+Resumed directly at the published 9D attempt. The camera, profile and split checks passed, but immediate disposal after resuming left uncaught Web Audio cancellations. Keep 9D open for this fix. Pause keys now request one transition per seat; disposal handles only the expected cancellation silently.
 
 ### NEXT STEP
 
-Verify the published 9D revision. Run the focused checks and release gates, then test all six returns, controls, saved layouts and both rendering backends including WebGPU split views. Finish documentation only after passing.
+Verify the published fix, then rerun pauseExitProbe, focused checks, release gates, actual six-camera returns, saved layouts and WebGPU split views. Finish the documentation after passing.
 
 ### LAST CHANGES
 
 #### FILES
 
+- 9D fix: `src/game/{Game,audio}.ts` prevent duplicate pause-key requests and handle pending transitions when a view closes; `tools/harness/{audioProbe,game}.ts` add a live `pauseExitProbe()` regression.
 - `src/game/{keymap,playerView,Game}.ts`: rear bindings, per-view override, inlet clearance, portal clamp, audio, camera cuts and input cleanup.
 - `src/ui/{KeyBindings,Hud,RaceView,screens}.tsx`: controls, binding-aware hints and rear indicator in the timer row.
 - `tools/ci/unit.ts`: focused rear-view tests for migration, screen ownership, framing and vaults.
@@ -75,7 +76,9 @@ Verify the published 9D revision. Run the focused checks and release gates, then
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-23T01:16Z | 9D | `THIS` | rear, profile, split, online and portal tests; check, both builds, harness:build and Chromium | PENDING | Verify the new control in live views and old saves after publication. |
+| 2026-12-23T02:43Z | 9D | `THIS` | pauseExitProbe, camera/audio checks, both builds, check, harness:build, Chromium | PENDING | Verify rapid pause, resume and exit with live audio, then all controls and both renderers. |
+| 2026-12-23T02:40Z | 9D | `1716b43f32c511f15726b2c6c24b6c724a99a59a` | Repeated WebGL2 rear key, pause/resume, then immediate dispose | FAIL | Three unhandled resume() rejections. Isolated live AudioFX reproduction: nine InvalidStateError rejections in three runs. |
+| 2026-12-23T02:34Z | 9D | `1716b43f32c511f15726b2c6c24b6c724a99a59a` | Focused checks, builds, check, harness:build and first Chromium pass | PASS | 39 focused, 399 units, 25 pods, 17 tracks, net 200; six returns on both backends, split stack and side, remaps and four resolutions passed before the follow-up exit failure. |
 | 2026-12-23T00:55Z | 9C | `0f8ff33aa367eb442472dfdcef1aab59a6e98e7e` | Chromium WebGL2 and WebGPU: portal, statsAll, show, fieldFrame | PASS | Both 44-frame probes peak 2.83/255, rise 18.81. Both 25-row audits match, four renders clean. Boonta 230/876/940/1840/2715/3740, Ultra vehicle geometry, 10 rivals, 0 differing channels, 303 main and 70 shadow rival draws per pass. |
 | 2026-12-23T00:51Z | 9C | `0f8ff33aa367eb442472dfdcef1aab59a6e98e7e` | tsc, focused units, check:pods and harness:build | PASS | 25 focused tests passed, 25 models within limits and unchanged triangle counts. |
 | 2026-12-22T20:21Z | 9B | `f523793cca0c2a531d2721f2a584c95d72a8b942` | Recovery: check, harness:build, Chromium portal, lamps and ten-rival baseline | PASS | 390 units, 25 exact browser rows, 17 tracks, relay 200, both backends peak 2.83/255 and rise 18.81/255. Six Boonta frames: 359 main and 180 shadow rival draws per view. |
@@ -88,12 +91,14 @@ Verify the published 9D revision. Run the focused checks and release gates, then
 
 ## PROBLEMS/LIMITS
 
+- 9D: A rapid exit after unpausing may close the context before the audio thread resolves `resume()`. The new regression fails on the previous implementation. This is separate from the camera movement.
 - Browser comparisons use software graphics. Do not report hardware frame rates from them.
 - Initial optional Ultra benchmark of the prior game on software WebGPU lost its adapter. Do not use those numbers. Compare identical settings and real frames for 9C.
 
 ## COMMITS
 
-- **`THIS`:** 9D: Add a rebindable hold-to-look-back camera per player.
+- **`THIS`:** 9D fix: Handle pending playback cancellations when leaving a race.
+- **`1716b43f32c511f15726b2c6c24b6c724a99a59a`:** 9D: Add a rebindable hold-to-look-back camera per player.
 - **`3191acf45467018f1e47d5aa5645fdc04cb754be`:** 9C receipt: Verify terrain filtering and the rival batches on both backends.
 - **`0f8ff33aa367eb442472dfdcef1aab59a6e98e7e`:** 9C: Bound static submissions to each camera and batch compatible rival alloys.
 - **`2c6b7353c52dbd272fca0621aa97c84f11b3cbd1`:** 9C: Record reproducible ten-rival and portal baselines on the resumed tip.
