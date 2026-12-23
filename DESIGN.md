@@ -56,7 +56,7 @@ Leitidee: **Jeder Racer ist an Triebwerk und Cockpit schon als Silhouette erkenn
 | Korsak M-6 | oliv-rostorange, geteilte Rammkiefer, 6-fach-Revolver | kantiges Cockpit, Seitenausleger, Heckbügel |
 
 ### Materialien, Bewegung, Licht & Cockpit
-- **Texturen & PBR:** Servicebleche, Dichtungen, mehrstufiger Lackabrieb (Klarlack → Farbe → Grundierung → Metall), Hull-Parallax, Panel-Variation, Anlassfarben, 8 sekundäre PBR-Sets (Metalle, Kupfer, Carbon-Köper, Warnstreifen, Geflecht, Leder, Stoff/Haut) und 512-px-Spinner (6 Muster, nur auf der Kappe).
+- **Texturen & PBR:** Servicebleche, Dichtungen, mehrstufiger Lackabrieb (Klarlack → Farbe → Grundierung → Metall), Hull-Parallax, Panel-Variation, Anlassfarben, 8 sekundäre PBR-Sets (gebürstetes/gegossenes Metall, Kupfer, Carbon-Köper, Warnstreifen, Geflecht, Leder, Stoff) plus Haut- (Normal/Roughness) und Cockpit-Innenraum-Maps sowie 512-px-Spinner (6 Muster, nur auf der Kappe).
 - **Klappen & Mechanik:** Gebogene Lenk-/Bremsklappen schmiegen sich an die Triebwerksrundung an (schlanke Außen-Strakes, Querrippen nur innen) und reagieren mit Überschwingen, Flankendifferenz und Anlegen beim Boost. 3D-überlappende Düsenblätter öffnen beim Boost mit 2-Achsen-Schubvektor. Sechs GPU-animierte Teilarten (gegenläufige Turbinen, Hubkolben, Kühlkiemen, Klappenzylinder, Boost-Schürze, Trimmklappen) + 6-DOF-Gondelchoreografie mit fest verankerten Seilen (flacher Motorsattel ↔ Winde) und Energiebrücken.
 - **Energiebrücke:** haardünner heller Kern plus vier unabhängig wandernde, flackernde Bögen; bleibt auch bei geschwächter Kopplung (`instabil`) sichtbar.
 - **Scheinwerfer:** je Racer passend auf der festen Außenhaut sitzende 3D-Gehäuse (5 Bauformen: `projector`, `twin`, `caged`, `bar`, `slit`) mit Mehrfach-Optik, dezentem Vorwärts-Glanz, 32-m-Lichtkegeln in Pod-Tönung (nah zur Kamera ausgeblendet, damit die Rückansicht nicht überstrahlt) und bündigen rot/grünen Positionslichtern. Aktiv bei Dämmerung, Nacht und in Tunneln (auch tagsüber).
@@ -125,7 +125,7 @@ Leitidee: **Der Boden erzählt den Planeten; Technik leuchtet schmal und bewegt 
 - **PostFX:** 6-Paar-Multiskalen-AO (Fade 38–135 m, 0 MRT), Half-Res-Bloom (`threshold = 2,1`), flackerfreie volumetrische Sonnenstrahlen (18/24 Schritte, `SHAFT_MAX = 0,24`, ohne Mipmap-Mittelwert), 14-Tap-God-Rays, dezentes filmisches Grading (0 Grain), SSR + gefilterter Seespiegel (auf Eis weicher), sanftes Hitzeflimmern (`HEAT_HAZE_AMP = 0,00125`, 10 projizierte Segmente).
 - **Linsentropfen:** kristallklare, brechende Tropfen mit dünnem TIR-Meniskus, Glanzpunkt und Kaustik (kein milchiger Schleier); im Tunnel entstehen keine neuen Tropfen, vorhandene haften und blasen über ~10–22 s ab (trockene Gischt ~4–6 s).
 - **Staubfahnen & Partikel:** sonnenschattierte Schwaden (nie heller als ihre Eigenfarbe), feine Körner/Tropfen, dünner Schleier, weiche Tiefenkanten ab „Hoch", Funken als kurze Striche. Bodenfarbe je Untergrund (Gischt über Seen, Glut über Lava, feiner wirbelnder Mondstaub auf Oovo IV, keine Fahne auf Eis/Deck/Kristall).
-- **Lichtquellen:** Sonne/Mond + Hemisphäre, ein lenkender `SpotLight`-Scheinwerfer je Spieler und zwei geteilte `RaceLights`-Spots (wechseln zwischen Düsen und Tunnellampen).
+- **Lichtquellen:** Sonne/Mond + Hemisphäre, ein lenkender `SpotLight`-Scheinwerfer je Spieler (nur bei Rennen mit Dunkelphase / `build.lights`; in reinen Tagestunneln leuchten nur die instanzierten Optiken und Lichtkegel) und zwei geteilte `RaceLights`-Spots (wechseln zwischen Düsen und Tunnellampen).
 
 ## 8. Audio
 

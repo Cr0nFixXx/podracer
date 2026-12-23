@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 3
+**Session Number:** 4
 
 **Goal:** Fix both reported bugs and deliver all three requested improvements on top of `1fbb4bbefd5a9874d078042d3b57af559909f846`: (1) replace floating white headlight spheres with real 3D headlights tailored to every one of the 25 pods (plus flush nav markers and 6-DOF-pinned optics/beams); (2) fix the brief bright daytime flicker when exiting tunnels or flying under arches and add atmospheric fog inside tunnels/caves; (3) optimize Ultra performance further without visual loss, especially with many opponents simultaneously; (4) implement conservative horizon culling and tunnel-portal occlusion culling; (5) add a rear view (hold-to-look-back key/gamepad binding + selectable camera mode).
 
@@ -40,27 +40,29 @@ Part of the Skill: arena-wa-state
 4. [ ] *Part 4: Sichtprüfung, Release-Checks & Dokumentation*
    - [ ] *4A: Chromium-Sichtprüfung, Flacker-/Culling-A/B-Messung, WebGPU-Checks & Feinschliff*
    - [ ] *4B: Volle Release-Checks, beide Builds und Abschlussdokumentation*
-5. [x] *Part 5: Doku-Aufräumung (Nutzerauftrag 2026-12-23)*
+5. [ ] *Part 5: Doku-Aufräumung (Nutzerauftrag 2026-12-23)*
    - [x] *5A: Aktive Doku gegen Code prüfen, kürzen, Alt-Stände nach docs/archiv/ auslagern und User-Tests/Veraltetes aus TODO.md entfernen*
+   - [ ] *5B: Zweitprüfung der aufgeräumten Doku – Rest-Ungenauigkeiten und veralteten TODO-Eintrag korrigieren*
 
 ## DETAILS
 
 ### CURRENT PART/STEP
 
-**Step:** 5A
+**Step:** 5B
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
 
-Step 5A (docs-only cleanup, zero code changes since `930e5ab4c3b58e920e12f86fc6d19be24f59f8cb`) is verified on `7392021d26c70feeb8ba97f50cc5c1a5641b3763`. All 13 active docs dropped from `648 702` B to `153 857` B (`−76.3 %`), full pre-cleanup snapshots are archived in `docs/archiv/2026-12-23/`, and `TODO.md` contains 38 open technical/feature/decision items (`0` checked, `0` user-test tasks). **Part 4 (`4A`, `4B`) remains open** for the 2026-12-22 code changes (`1A`–`3A`, last code commit `930e5ab`).
+Resumed `01a27797-6ac0-7995-9948-72b93020951f_gemini` at `36f7b2fca1d45de502ae23034fd4660217ec9e19` (Session 4; local reset copy matched ancestor `1fbb4bb` with zero diffs/untracked files; `5A` was already pushed and verified at `7392021`/`36f7b2f`). Re-audited all 13 active docs against `930e5ab` and fixed remaining factual inaccuracies (docs-only, zero code changes): `net.mjs:38-39`, `tryCaveBranch` (`magma`/`ashfall` < 45 m, not `howler`), `KICK_TODO` ref, removed obsolete ambience-tri-count `TODO.md` item (38 → 37 open, 0 user-test tasks), `gfx.backend === 'webgl'`, `headLamp` gated by `build.lights`, `nocache`/`noworkers` app-only, `terrainCell` order & `shMax` split, `README.md` `dunepass` planet & UI labels, `DESIGN.md` 8 `PbrSet`s + skin/interior, `HANDOFF.md` commit-count wording, and `git-sandbox.md` size. **Part 4 (`4A`, `4B`) remains open** for `930e5ab`.
 
 ### NEXT STEP
 
-Start step 4A (before merging into `arena`): build `tools/harness/out/`, install Puppeteer in `/var/tmp/t`, and run WebGPU `check:gpu` (Oovo IV, Lava Ultra, Aquilaris storm+SSR), `pods.html` `statsAll()` + 25-pod 3D headlight contact sheet, Boonta day `vol=3` tunnel-exit/arch luma sweep + tunnel fog + culling A/B pixel-diff (and curved-cave portal culling on Oovo IV / Prism), `pui.mjs` (14-action `Steuerung` 720p), and live-race rear view (`V` hold & mode 6, `RÜCKANSICHT` badge, night headlights/beams); then run `4B` (full `npm run check`, optional WebP refresh for 3D headlights, and `1A`–`3A` release protocol).
+Run pending `5B` checks on the pushed SHA: docs-only diff check (vs `930e5ab`), repo-wide Markdown link & anchor + `verlauf` index check, `TODO.md` count/user-test scan, `npm run build`, `npm run build:web`, and `npm run check:net`; then publish the `5B` `VERIFIED` receipt (leaving `4A`/`4B` open for user decision before merge).
 
 ### LAST CHANGES
 
 #### FILES
 
+- **`TODO.md`**, **`HANDOFF.md`**, **`README.md`**, **`DESIGN.md`**, **`docs/regeln/{strecken,umwelt,ui,tests,git-sandbox}.md`**, **`docs/verlauf/2026-12-23-doku-aufraeumen.md`** (5B, 10 files): Second-pass fact-check fixes against `930e5ab` (`net.mjs:38-39`, `tryCaveBranch` `magma`/`ashfall`, `KICK_TODO`, removed obsolete ambience-doc TODO, `gfx.backend === 'webgl'`, `build.lights`-gated `headLamp`, app-only `nocache`/`noworkers`, `terrainCell` order & `shMax`, `dunepass` planet/UI labels, `PbrSet` wording, `HANDOFF.md` wording, workspace size) and `5B` addendum.
 - **`HANDOFF.md`**, **`TODO.md`**, **`README.md`**, **`DESIGN.md`**, **`CONTEXT.md`**, **`docs/regeln/*.md`** (5A, 13 files): Fact-checked against `492ae6d` (incl. `1A`–`3A`), deduplicated, removed contradictions and outdated entries (`−76.3 %`); removed all user-test tasks, completed and outdated items from `TODO.md`.
 - **`docs/archiv/README.md`**, **`docs/archiv/2026-12-23/**`** (5A, 14 files): Archived full pre-cleanup snapshots of the 13 active docs from `492ae6d` with rewritten relative links.
 - **`docs/verlauf/2026-12-23-doku-aufraeumen.md`**, **`docs/verlauf/README.md`**, **`docs/verlauf/2026-12-19-vulkanwelt-oovo-state.md`** (5A): Cleanup protocol, compacted index (incl. `2026-12-21-grafik-pods-strecken-state.md`), and fixed 2 broken relative links.
@@ -93,6 +95,7 @@ Start step 4A (before merging into `arena`): build `tools/harness/out/`, install
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-23 10:08 | 5B | `THIS` | Docs-only diff vs `930e5ab`, repo-wide Markdown link/anchor & `verlauf` index check, `TODO.md` count/user-test scan, `npm run build`, `npm run build:web`, `npm run check:net` | PENDING | Queued after verified push of `5B`. |
 | 2026-12-23 08:27 | 5A | `7392021d26c70feeb8ba97f50cc5c1a5641b3763` | Docs-only diff, repo-wide Markdown link & `verlauf` index check, `TODO.md` & stale-phrase scan, `npx tsc --noEmit -p .`, `npm run build`, `npm run build:web`, `npm run check:net` | PASS | Strictly `.md`-only (31 files); 83 `.md` files, 281 relative links, 0 broken; 0 unindexed `docs/verlauf/*.md`; `TODO.md` 38 open / 0 checked / 0 user-test hits; 0 stale hits; 13 active docs `153 857` B; `tsc` ok; `dist/index.html` 27 006 047 B (gzip 19 179.72 kB); `build/` 92 files (20 916 657 B); `check:net` port 43953 HTTP 200. (`4A`/`4B` remain open.) |
 | 2026-12-22 02:47 | 3A | `930e5ab4c3b58e920e12f86fc6d19be24f59f8cb` | `npx tsc --noEmit -p .`, `ONLY=` `rear view:` / `reset:` / `profile:` / `split:` / `padnav:` | PASS | `tsc` clean; `rear view:` 1/1, `reset:` 4/4, `profile:` 13/13, `split:` 8/8, `padnav:` 8/8 passed (34/34). |
 | 2026-12-22 02:42 | 2B | `08241c314d11e925f68d96b77b853bc414f32a34` | `npx tsc --noEmit -p .`, `npm run check:pods --silent`, focused `check:unit` (11 suites incl. `night lights:`) | PASS | `tsc` clean; 25/25 pods passed audit (`hull 0.00/0.03`); 58/58 unit checks passed (`perf:` 1, `structure:` 7, `culling:` 4, `control cables:` 1, `headlights:` 2, `Bruchteile:` 12, `water:` 18, `ice reflections:` 1, `Quadra Lumber` 2, `pilot` 9, `night lights:` 1). |
@@ -113,7 +116,8 @@ Start step 4A (before merging into `arena`): build `tools/harness/out/`, install
 
 ## COMMITS
 
-- **`THIS`:** 5A receipt: verify doc cleanup, links, typecheck, both builds and relay (`7392021`).
+- **`THIS`:** 5B: fix remaining factual inaccuracies from second-pass doc audit and drop obsolete TODO item.
+- **`36f7b2fca1d45de502ae23034fd4660217ec9e19`:** 5A receipt: verify doc cleanup, links, typecheck, both builds and relay (`7392021`).
 - **`7392021d26c70feeb8ba97f50cc5c1a5641b3763`:** 5A: clean up, fact-check and archive active documentation; remove user-test and outdated items from TODO.md.
 - **`492ae6d4db91a1759c20b28406d405dc9f8afad1`:** 3A receipt: verify rear view bindings, camera mode 6 and nose clearance (`930e5ab`).
 - **`930e5ab4c3b58e920e12f86fc6d19be24f59f8cb`:** 3A: add rear view hold action (V/B, R3), camera mode 6, clamps, shadow flip and HUD badge.

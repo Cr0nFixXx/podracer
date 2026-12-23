@@ -14,7 +14,7 @@ Part of `CLAUDE.md`. Read before your first commit, after a sandbox reset and be
 
 ## Sandbox storage limit: 128 MB
 - The saved sandbox workspace (including `.git`) is capped at **128 MB** (1 MB = 1 048 576 B). Excluded (and lost on reset): `node_modules`, `dist`, any folder named `out`, `.npm`, `.cache`, `.git/config`. Exceeding 128 MB can silently drop the latest local commit on reset.
-- **Current size (2026-12-23):** ~90 MB without `build/` (`.git` ~65 MB, `src` ~21 MB); ~110 MB with `build/` (~20 MB).
+- **Current size (2026-12-23):** ~92 MB without `build/` (`.git` ~67 MB, `src` ~21 MB); ~112 MB with `build/` (~20 MB).
 - **After every commit:** run `git gc --prune=now`, verify `git count-objects -vH` shows `size: 0 bytes`, and ensure `.git/refs/.keep` still exists (`test -f .git/refs/.keep || touch .git/refs/.keep`).
 - **Comparing older commits:** use `git show <sha>:<path>` or `git archive <sha> | tar -x -C /var/tmp/<dir>`.
 - **Full repack / reserve if tight:** `git -c pack.threads=1 -c pack.windowMemory=500m repack -a -d -f --window=50 --depth=50 && git fsck --full`. Last resort: `git fetch --depth 1` (keeps full history on GitHub).

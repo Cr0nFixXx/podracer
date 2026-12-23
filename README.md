@@ -88,7 +88,7 @@ Jede Strecke hat 2–3 lange **Nebenstrecken** (violett auf Karte/Minimap, mit P
 | # | Strecke | Welt (Theme) | Typ | Länge | Kreuz. | Nebenstrecken / Besonderheiten |
 |---:|---|---|---|---:|---:|---|
 | 0 | Boonta-Kessel | Tatooine (`desert`) | Rundkurs | 13,3 km | 3 | Seitenschlucht, Hochbahn, 1 Abkürzung |
-| 3 | Dünenpass-Sprint | Rote Tafelberge (`mesa`) | Sprint | 13,6 km | 2 | Seitenschlucht, Stollen |
+| 3 | Dünenpass-Sprint | Tatooine / Rote Tafelberge (`mesa`) | Sprint | 13,6 km | 2 | Seitenschlucht, Stollen |
 | 9 | Mos-Espa-Arena | Tatooine (`desert`) | Rundkurs | 13,5 km | 2 | Hochbahn, Stollen, 1 Abkürzung |
 | 1 | Frostspalt-Ring | Ando Prime (`ice`) | Rundkurs | 15,0 km | 3 | Seitenschlucht, Hochbahn, 1 Abk., Eishöhle (1 Abzw.), Pulverschnee, Eissee |
 | 10 | Heulerschlucht-Sprint | Ando Prime (`ice`) | Sprint | 14,8 km | 3 | Hochbahn (2,9 km, längste), Stollen, Eishöhle (1 Abzw.), Pulverschnee |
@@ -137,8 +137,8 @@ Jede Strecke hat 2–3 lange **Nebenstrecken** (violett auf Karte/Minimap, mit P
 
 Erreichbar unter *Einstellungen → Grafik & Ton* und im Rennen über *Pause → Grafik-Einstellungen*. **Ultra** setzt alle Qualitätsoptionen auf Maximum (Ziel: Gaming-PC); kein Filmkorn, kein überstrahlender Bloom.
 
-- **Sofort wirksam:** Bloom (+ Stärke), AO (6-Paar, bis 135 m), God Rays, Bewegungsunschärfe, Kino-Shader, Linseneffekte (Blendung, Regentropfen, dezentes Hitzeflimmern), Kantenglättung, Schatten (196 / 245 / 295 m bei 2048 / 3072 / 4096 px), Anisotropie, Volumetrie (Aus / Einfach / Voll / Voll + Sonnenstrahlen), Partikel, Wetter-Effekte, Sichtweite, LOD-Distanz, Gegner-Pod-Detail, Render-Skalierung, Sichtfeld, FPS-Anzeige, Lautstärke.
-- **Neustart des Rennens nötig:** Texturauflösung, Geometrie, Detail-Dichte, Tessellation, Shader-Detail, Parallax/Bump, *Dynamik: Sand, Wasser, Lava* (Aus / Ein / Fein; auf „Hoch" Ein, auf „Ultra" Fein), SSR & Spiegelungs-Auflösung (35–100 %), Kaskaden-Schatten (700 m, bis ~102 m scharf), Static Batching, *WebGL2 erzwingen*.
+- **Sofort wirksam:** Bloom (+ Stärke), AO (6-Paar, bis 135 m), God Rays, Geschwindigkeits-Unschärfe, Kino-Shader, Linseneffekte (Blendung, Regentropfen, dezentes Hitzeflimmern), Kantenglättung, Schatten (196 / 245 / 295 m bei 2048 / 3072 / 4096 px; Menü-Label Stufe 1: „195 m"), Anisotropie, Volumetrie (Aus / Einfach / Voll / Voll + Sonnenstrahlen), Partikel, Wetter-Effekte, Sichtweite, LOD-Distanz, Gegner-Pod-Detail, Render-Skalierung, Sichtfeld, FPS-Anzeige, Lautstärke.
+- **Neustart des Rennens nötig:** Texturauflösung, Geometrie-Detail, Detaildichte, Tessellation, Shader-Details, Parallax/Bump, *Dynamik: Sand, Wasser, Lava* (Aus / Ein / Fein; auf „Hoch" Ein, auf „Ultra" Fein), SSR & Spiegelungs-Auflösung (35–100 %), Kaskaden-Schatten (700 m, bis ~102 m scharf), Static Batching, *WebGL2 erzwingen*.
 - **Performance:** Konservatives Horizon- und Tunnel-Portal-Occlusion-Culling sowie 3-stufiges Gegner-LOD auf Ultra laufen automatisch ohne visuelle Verluste.
 
 ## Für Entwickler
