@@ -7,17 +7,17 @@
 //                             tents, drums and crates, masts of metal. And marker poles all along the open road: striped poles
 //                             9 m beyond the road edge with a lamp on top – amber on the left, sea green on the right – that
 //                             flash one after the other, a light that runs ahead of the pods (what a road in the snow needs).
-//   Vulkanwelt (lava)       – the two kinds of site as a volcano watch: shelters of concrete – half barrels with a cold light in
+//   Mustafar (lava)         – the two kinds of site as a volcano watch: shelters of concrete – half barrels with a cold light in
 //                             the doorway –, a row of heat shields behind them, tanks and crates, lamps in cold colours (the one
 //                             cool thing in a red world). And spatter cones beside the open road: small cones of slag with a glowing
 //                             crater, lava running down their flanks and a fountain of glowing lumps that rises and falls.
 //                             Every road of this world runs between two trenches (terrain.ts, LAVA_TRENCH): camps and cones stand
 //                             beyond them, and the masts of a lookout rise out of the trench behind its canyon wall.
-//   Dschungelmond (jungle)  – the two kinds of site as a village of the river people: huts on stilts under a steep roof of palm
+//   Baroonda (jungle)       – the two kinds of site as a village of the river people: huts on stilts under a steep roof of palm
 //                             leaves – most land beside a road lies metres below it, the stilts lift the floor to the height of
 //                             the road –, a ladder, a warm light in the doorway, a dugout on two logs, baskets, masts of bamboo
 //                             with lanterns in amber, pink and jade. And glow mushrooms beside the open road: clumps of two or
-//                             three (young ones of the giant mushrooms of this moon), their gills shine jade or violet from
+//                             three (young ones of the giant mushrooms of Baroonda), their gills shine jade or violet from
 //                             under the cap, and glowing spores drift up from them.
 //   Aquilaris (aquilaris)   – the two kinds of site as a post of the coast guard on the beach: a shade sail on three posts, sea
 //                             marks hauled ashore on their cradles (a ball of a float under a small tower, its lamp still
@@ -25,7 +25,7 @@
 //                             sailcloth white, turquoise, coral and navy. And beacons beside the open road, the marks of a
 //                             fairway: red with a can on top to the left, green with a cone to the right, each with a lamp
 //                             that flashes twice and pauses. A beacon may stand in the shallows, its foot on the sea bed.
-//   Kristallschluchten (crystal) – the two kinds of site as a camp of crystal prospectors: a drill rig – a machine house under a slim
+//   Ilum (crystal)          – the two kinds of site as a camp of crystal prospectors: a drill rig – a machine house under a slim
 //                             tower with a red lamp that flashes –, living capsules (six-sided drums on legs, a ramp down to the
 //                             ground, a lit door), open crates of raw crystal that glow, drums, masts of pale steel with pennants
 //                             in lime, white, teal and copper – the one green thing in a violet world. And way crystals beside
@@ -61,7 +61,7 @@ export const AMBIENCE: Record<string, AmbKit | undefined> = { desert: 'camp', me
 export const CAMP_STEP = 440, LOOK_STEP = 360;
 /** The middle of a camp lies this far beyond the road edge (m; tried in this order) · radius of its footprint (m). */
 const CAMP_OFF = [24, 30, 36, 20], CAMP_R = 16;
-/** Vulkanwelt: nothing stands nearer to a road edge than LAVA_NEAR metres – beyond the trench that lies beside every road there
+/** Mustafar: nothing stands nearer to a road edge than LAVA_NEAR metres – beyond the trench that lies beside every road there
  *  (terrain.ts) and beyond the slope its far end is drawn as (one mesh cell wide: up to 13.75 m at the lowest geometry setting) ·
  *  the middle of a camp lies this far beyond the road edge. */
 export const LAVA_NEAR = LAVA_TRENCH[1] + 14;
@@ -83,7 +83,7 @@ const ROCK_MAX = 6.5;
  *  neither: further back the rim hides the masts from the road, further forward they stand in the rock face). The land there lies
  *  up to RIM_DEEP metres below the rim – the massif behind a wall reaches the height of the rim only 30 to 40 m behind the road
  *  edge, the cap of the wall bridges the gap –, so a mast has its foot down in that land and is as much longer: what shows above
- *  the cap is RIM_MAST metres of it. On the Vulkanwelt the trench of the road lies behind the wall (terrain.ts): the masts rise
+ *  the cap is RIM_MAST metres of it. On Mustafar the trench of the road lies behind the wall (terrain.ts): the masts rise
  *  out of it, their feet up to RIM_DEEP_LAVA metres below the rim. */
 export const LOOK_WALL = 12, RIM_LEAN = 0.6, RIM_BACK = 4, RIM_DEEP = 18, RIM_DEEP_LAVA = 64;
 export const RIM_MAST: [number, number] = [12, 14.5];
@@ -118,7 +118,7 @@ export const HUT_FLOOR: [number, number] = [2.3, 2.9], HUT_LIFT = 6.5, HUT_WALL 
 /** Glow mushrooms (kit 'jungle'): one clump about every SHROOM_STEP metres of open road, on alternating sides (every second one
  *  below "Details" 1.25) · the cap of its big mushroom ends SHROOM_OFF metres beyond the road edge · what that mushroom shows above
  *  the road edge (m; its foot may lie SHROOM_DOWN m below that edge or SHROOM_UP m above it; behind a row of rocks – most open
- *  road of the Dschungelmond has one – its cap begins SHROOM_OVER m above the rocks, and it does not stand behind rocks higher
+ *  road on Baroonda has one – its cap begins SHROOM_OVER m above the rocks, and it does not stand behind rocks higher
  *  than POLE_ROCK) · radius of its cap = SHROOM_CAP × that height, and at least SHROOM_WIDE × its whole height: most land beside
  *  a road lies 5 to 10 m below it, a mushroom there is a giant – with the cap and the stem of one, not a parasol on a stick ·
  *  the smaller ones of a clump are SHROOM_SMALL times as high above the road ·
@@ -618,16 +618,16 @@ const LOOKS: Record<AmbKit, Look> = {
   camp: { cloth: CLOTH, mast: WOOD, foot: CLAY, bulbs: BULBS },
   // Ando Prime: the orange, red, yellow and blue of an expedition, grey metal, lamps in cold white, ice blue, amber and sea green
   ice: { cloth: [[0.86, 0.34, 0.07], [0.62, 0.1, 0.08], [0.88, 0.68, 0.12], [0.1, 0.22, 0.46], [0.8, 0.82, 0.86]], mast: [0.36, 0.38, 0.42], foot: [0.2, 0.21, 0.23], bulbs: [[1.75, 1.85, 2.1], [0.5, 1.35, 2.1], [2.1, 0.95, 0.3], [0.45, 1.5, 1.35]] },
-  // Vulkanwelt: heat foil in silver, signal yellow, black, signal red and white, dark steel, lamps in cold white, ice blue, pale
+  // Mustafar: heat foil in silver, signal yellow, black, signal red and white, dark steel, lamps in cold white, ice blue, pale
   // yellow and green – against the red of the lava
   lava: { cloth: [[0.72, 0.73, 0.71], [0.86, 0.68, 0.08], [0.1, 0.1, 0.11], [0.72, 0.1, 0.06], [0.84, 0.84, 0.82]], mast: [0.2, 0.2, 0.22], foot: [0.12, 0.11, 0.11], bulbs: [[1.6, 1.9, 2.1], [0.5, 1.45, 2.1], [2.0, 1.75, 0.8], [0.55, 1.9, 1.1]] },
-  // Dschungelmond: cloth in saffron, crimson, turquoise, ivory and violet, bamboo on a foot of dark wood, lanterns in amber, pink,
+  // Baroonda: cloth in saffron, crimson, turquoise, ivory and violet, bamboo on a foot of dark wood, lanterns in amber, pink,
   // jade and warm white
   jungle: { cloth: [[0.9, 0.55, 0.1], [0.62, 0.08, 0.12], [0.08, 0.5, 0.52], [0.85, 0.8, 0.66], [0.4, 0.16, 0.5]], mast: [0.55, 0.5, 0.25], foot: [0.2, 0.14, 0.09], bulbs: [[2.1, 1.3, 0.5], [2.0, 0.6, 0.75], [0.6, 1.9, 0.9], [2.1, 1.75, 0.9]] },
   // Aquilaris: sailcloth white, turquoise, coral, navy and sand, masts painted white on a foot of grey concrete, lamps in cold
   // white, turquoise, coral and warm white
   sea: { cloth: [[0.86, 0.86, 0.82], [0.06, 0.5, 0.55], [0.86, 0.3, 0.2], [0.08, 0.16, 0.36], [0.8, 0.7, 0.5]], mast: [0.7, 0.72, 0.72], foot: [0.3, 0.32, 0.34], bulbs: [[1.7, 1.95, 2.1], [0.4, 1.7, 1.9], [2.1, 0.75, 0.5], [2.1, 1.5, 0.7]] },
-  // Kristallschluchten: the gear of prospectors in lime, white, teal, copper and graphite – lime is the one colour this violet world
+  // Ilum: the gear of prospectors in lime, white, teal, copper and graphite – lime is the one colour this violet world
   // does not have –, masts of pale steel on a dark foot, lamps in lime white, ice blue, warm white and magenta
   crystal: { cloth: [[0.5, 0.74, 0.12], [0.84, 0.84, 0.88], [0.05, 0.42, 0.46], [0.72, 0.36, 0.12], [0.14, 0.14, 0.18]], mast: [0.52, 0.54, 0.6], foot: [0.18, 0.17, 0.22], bulbs: [[1.6, 2.1, 0.9], [0.5, 1.7, 2.1], [2.1, 1.6, 0.9], [2.0, 0.6, 1.6]] },
   // Malastare: the gear of the methane workers in rust orange, hazard lime, cream, petrol and soot, masts of weathered steel on a
@@ -648,7 +648,7 @@ const LAVA: RGB = [2.0, 0.6, 0.1], LAVA_RUN: RGB = [1.6, 0.4, 0.06], LAVA_GLOW: 
 const SPARK_HOT: RGB = [2.1, 1.45, 0.55], SPARK_MID: RGB = [2.0, 0.62, 0.12], SPARK_COOL: RGB = [0.85, 0.12, 0.03];
 /** a hut on stilts: its stilts, braces and ladder, the planks of its floor, its walls of woven cane, the palm leaves of its roof
  *  (lower tier, upper tier) · the warm light in its doorway and the lantern beside the door · a dugout · a basket
- *  · a glow mushroom: its stem, its veil, the top of its cap (the purple of the giant mushrooms of this moon, and a dark blue) ·
+ *  · a glow mushroom: its stem, its veil, the top of its cap (the purple of the giant mushrooms of Baroonda, and a dark blue) ·
  *  its gills (jade, violet) – they shine by day as well, so they are no brighter than a wall in the sun –, the glow under its cap,
  *  a spore. Nothing above 2.1. */
 const STILT: RGB = [0.2, 0.14, 0.09], PLANK: RGB = [0.36, 0.27, 0.16], CANE: RGB = [0.52, 0.42, 0.23], THATCH: RGB = [0.4, 0.33, 0.15], THATCH_TOP: RGB = [0.27, 0.22, 0.1];

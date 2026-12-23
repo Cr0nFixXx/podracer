@@ -58,7 +58,7 @@ const PARAMS: Record<string, [number, number, number, number]> = {
   canyon: [18, 400, 1480, 260], mountains: [25, 320, 1650, 500], jungle: [22, 360, 1560, 235], lava: [20, 360, 1480, 320], dunes: [28, 560, 1950, 140],
   prison: [11, 480, 1900, 240], // Session 20: Oovo IV has a real moon surface (regolith plains, craters, distant crater-rim ranges)
 };
-/** Vulkanwelt: on both sides of every road the ground drops into a trench. It starts LAVA_TRENCH[0] m beyond the road edge and is
+/** Mustafar: on both sides of every road the ground drops into a trench. It starts LAVA_TRENCH[0] m beyond the road edge and is
  *  LAVA_TRENCH[2] m deep where it ends, LAVA_TRENCH[1] m beyond the edge – there the ground steps back up to the land, where that
  *  lies higher (also behind a canyon wall: the massif starts beyond the trench). Whatever stands beside a road of this world
  *  stands beyond the trench or rises out of it (ambience.ts). */

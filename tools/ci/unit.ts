@@ -97,6 +97,20 @@ function throws(fn: () => void, re: RegExp) {
   throw new Error('did not throw');
 }
 
+test('planets: track filters and race titles agree for the existing courses', () => {
+  for (const [theme, planet, ids] of [
+    ['lava', 'Mustafar', ['magma', 'ashfall']],
+    ['jungle', 'Baroonda', ['jungle', 'canopy']],
+    ['crystal', 'Ilum', ['crystal', 'prism']],
+  ] as const) {
+    eq(THEMES[theme].name, planet, theme);
+    for (const id of ids) {
+      const track = TRACKS.find(t => t.id === id);
+      eq([track?.theme, track?.planet], [theme, planet], id);
+    }
+  }
+});
+
 // ------------------------------------------------------------------ pod layouts
 test('podLayout: every pod in PODS has its own layout', () => { for (const p of PODS) ok(podLayout(p).engines.length >= 2, p.id); });
 test('podLayout: an unknown pod id throws instead of silently building another pod', () => {
@@ -5467,7 +5481,7 @@ test('methane: the rain is flammable – the boost heats 12 % faster than in cle
   ok(engineHeat('malastare', 'rain', 1, 0) <= 1.25, 'the heat factor leaves its range');
   for (const wx of ['rain', 'storm'] as WeatherKind[]) near(resolveEnvironment(THEMES.malastare, 'day', wx).fx.grip, resolveEnvironment(THEMES.jungle, 'day', wx).fx.grip, `grip in a methane ${wx}:`);
 });
-test('methane: haze, drops, wetness, lens and lightning are green – on the jungle moon the same weather stays blue-grey', () => {
+test('methane: haze, drops, wetness, lens and lightning are green – on Baroonda the same weather stays blue-grey', () => {
   for (const wx of ['rain', 'storm'] as WeatherKind[]) for (const tod of ['day', 'night'] as TimeOfDay[]) {
     const m = resolveEnvironment(THEMES.malastare, tod, wx), j = resolveEnvironment(THEMES.jungle, tod, wx);
     ok(isGreen(hexRGB(m.theme.fogColor)), `Malastare ${tod} ${wx}: the haze ${m.theme.fogColor} is not green-yellow`);
@@ -5960,7 +5974,7 @@ test('ambience: every track of a world with a kit gets camps on level ground bes
       const g0 = h(it.x, it.z), big = it.kind === 'tent' || it.kind === 'awning' || it.kind === 'dome' || it.kind === 'bunker' || it.kind === 'hut' || it.kind === 'sail' || it.kind === 'cabin' || it.kind === 'tank';
       // (a spatter cone stands on the lowest ground under it, at most CONE_SLOPE × its height below its middle)
       ok(big ? Math.abs(it.y - g0) <= ITEM_SLOPE / 2 + 0.01 && SKIRT >= ITEM_SLOPE / 2 : it.y <= g0 + 0.01 && it.y >= g0 - (it.kind === 'cone' ? CONE_SLOPE * it.h + 0.01 : 2.51), `${what} a ${it.kind} (${it.h.toFixed(1)} m high) has its foot ${(it.y - g0).toFixed(1)} m off the ground`);
-      // (on the Vulkanwelt a camp stands beyond the trench beside every road: all its things LAVA_NEAR metres from every road edge, its middle 8 m more)
+      // (on Mustafar a camp stands beyond the trench beside every road: all its things LAVA_NEAR metres from every road edge, its middle 8 m more)
       if (AMBIENCE[def.theme] === 'lava' && it.site >= 0 && sp.sites[it.site].kind === 'camp') ok(gap >= LAVA_NEAR - 0.01, `${what} a ${it.kind} of the camp at sample ${sp.sites[it.site].i} stands ${gap.toFixed(1)} m from a road edge, inside the trench beside it`);
     }
     if (AMBIENCE[def.theme] === 'lava') for (const c of camps) { let gap = 1e9; for (const p of td.paths) for (const q of p.samples) { const g = Math.hypot(q.x - c.x, q.z - c.z) - q.hw; if (g < gap) gap = g; } ok(gap >= LAVA_NEAR + 8 - 0.01, `${what} the middle of the camp at sample ${c.i} lies ${gap.toFixed(1)} m from a road edge`); }
@@ -6013,13 +6027,13 @@ test('ambience: Ando Prime – its camps are snow domes, and marker poles line t
     ok(pairs >= near.length * 0.5, `${what} only ${pairs} of ${near.length} marker poles on the left follow the one before after ${POLE_STEP} m`);
   }
 });
-test('ambience: Vulkanwelt – its camps are shelters behind heat shields beyond the trench beside the road, and spatter cones stand beside the open road every CONE_STEP metres: each keeps LAVA_NEAR metres between its foot and every road edge, stands on the lowest ground under it, is the taller the lower its ground lies and has a fountain of its own', () => {
+test('ambience: Mustafar – its camps are shelters behind heat shields beyond the trench beside the road, and spatter cones stand beside the open road every CONE_STEP metres: each keeps LAVA_NEAR metres between its foot and every road edge, stands on the lowest ground under it, is the taller the lower its ground lies and has a fountain of its own', () => {
   const LAVA = TRACKS.filter(t => AMBIENCE[t.theme] === 'lava');
-  ok(LAVA.length >= 2, `only ${LAVA.length} tracks with the kit of the Vulkanwelt`);
+  ok(LAVA.length >= 2, `only ${LAVA.length} tracks with the kit of Mustafar`);
   for (const def of TRACKS) {
     const sp = ambOf(def.id), what = `${def.id}:`, cones = sp.items.filter(q => q.kind === 'cone'), bunkers = sp.items.filter(q => q.kind === 'bunker'), shields = sp.items.filter(q => q.kind === 'shield');
     if (AMBIENCE[def.theme] !== 'lava') { eq(cones.length + bunkers.length + shields.length, 0, `${what} spatter cones, shelters or heat shields on another world –`); continue; }
-    eq(sp.items.filter(q => q.kind === 'tent' || q.kind === 'awning' || q.kind === 'dome' || q.kind === 'pole').length, 0, `${what} tents, awnings, snow domes or marker poles on the Vulkanwelt –`);
+    eq(sp.items.filter(q => q.kind === 'tent' || q.kind === 'awning' || q.kind === 'dome' || q.kind === 'pole').length, 0, `${what} tents, awnings, snow domes or marker poles on Mustafar –`);
     const td = trackOf(def.id), S = td.main.samples, camps = sp.sites.filter(q => q.kind === 'camp'), h = prisonGround(def.id);
     ok(bunkers.length >= camps.length * 1.2 && shields.length >= camps.length * 0.7, `${what} ${bunkers.length} shelters and ${shields.length} rows of heat shields in ${camps.length} camps`);
     ok(bunkers.every(b => b.w > 2.6 && b.w < 3.8 && b.h > 5.4 && b.h < 9.1) && shields.every(q => q.w > 8.3 && q.w < 9.7 && q.h > 5.5 && q.h < 7.1), `${what} a shelter or a heat shield of an odd size`);
@@ -6059,13 +6073,13 @@ test('ambience: Vulkanwelt – its camps are shelters behind heat shields beyond
     for (const c of cones) for (const q of sp.sites) ok(Math.hypot(c.x - q.x, c.z - q.z) >= c.w + q.r - 0.01, `${what} a spatter cone stands in the ${q.kind} at sample ${q.i}`);
   }
 });
-test('ambience: Dschungelmond – a village of the river people has its two masts and at least one hut on stilts; the floor of a hut lies HUT_FLOOR metres above its foot and as much higher as that lies below the road edge (HUT_LIFT at most); huts, dugout and fire keep from every road what the camps of the other kits keep', () => {
+test('ambience: Baroonda – a village of the river people has its two masts and at least one hut on stilts; the floor of a hut lies HUT_FLOOR metres above its foot and as much higher as that lies below the road edge (HUT_LIFT at most); huts, dugout and fire keep from every road what the camps of the other kits keep', () => {
   const JUNGLE = TRACKS.filter(t => AMBIENCE[t.theme] === 'jungle');
-  ok(JUNGLE.length >= 2, `only ${JUNGLE.length} tracks with the kit of the Dschungelmond`);
+  ok(JUNGLE.length >= 2, `only ${JUNGLE.length} tracks with the kit of Baroonda`);
   for (const def of TRACKS) {
     const sp = ambOf(def.id), what = `${def.id}:`, huts = sp.items.filter(q => q.kind === 'hut'), canoes = sp.items.filter(q => q.kind === 'canoe'), shrooms = sp.items.filter(q => q.kind === 'shroom');
     if (AMBIENCE[def.theme] !== 'jungle') { eq(huts.length + shrooms.length + (AMBIENCE[def.theme] === 'sea' ? 0 : canoes.length), 0, `${what} huts, dugouts or glow mushrooms on another world (a boat of the coast guard on Aquilaris is a dugout too) –`); continue; }
-    eq(sp.items.filter(q => q.kind === 'tent' || q.kind === 'awning' || q.kind === 'dome' || q.kind === 'pole' || q.kind === 'bunker' || q.kind === 'shield' || q.kind === 'cone').length, 0, `${what} tents, awnings, snow domes, marker poles, shelters, heat shields or spatter cones on the Dschungelmond –`);
+    eq(sp.items.filter(q => q.kind === 'tent' || q.kind === 'awning' || q.kind === 'dome' || q.kind === 'pole' || q.kind === 'bunker' || q.kind === 'shield' || q.kind === 'cone').length, 0, `${what} tents, awnings, snow domes, marker poles, shelters, heat shields or spatter cones on Baroonda –`);
     const td = trackOf(def.id), camps = sp.sites.filter(q => q.kind === 'camp');
     if (process.env.DEBUG) console.log(`    ${def.id}: ${camps.length} villages with ${huts.length} huts (floor ${Math.min(...huts.map(q => q.h)).toFixed(1)} … ${Math.max(...huts.map(q => q.h)).toFixed(1)} m), ${canoes.length} dugouts`);
     ok(huts.length >= camps.length * 1.3 && canoes.length >= camps.length * 0.6, `${what} ${huts.length} huts and ${canoes.length} dugouts in ${camps.length} villages`);
@@ -6083,7 +6097,7 @@ test('ambience: Dschungelmond – a village of the river people has its two mast
     }
   }
 });
-test('ambience: Dschungelmond – glow mushrooms stand in clumps of one big one and up to two small ones beside the open road, on both sides and in both colours; every cap is at least SHROOM_WIDE × the height wide, and no cap reaches over a road, into a site or into a fork mouth', () => {
+test('ambience: Baroonda – glow mushrooms stand in clumps of one big one and up to two small ones beside the open road, on both sides and in both colours; every cap is at least SHROOM_WIDE × the height wide, and no cap reaches over a road, into a site or into a fork mouth', () => {
   let steep = 0;
   for (const def of TRACKS.filter(t => AMBIENCE[t.theme] === 'jungle')) {
     const sp = ambOf(def.id), what = `${def.id}:`, shrooms = sp.items.filter(q => q.kind === 'shroom'), td = trackOf(def.id), S = td.main.samples, st = Math.round(SHROOM_STEP / DS);
@@ -6125,9 +6139,9 @@ test('ambience: Dschungelmond – glow mushrooms stand in clumps of one big one 
     ok(clumps.size >= 80 && low >= 40 && low < clumps.size * 0.7, `${what} ${clumps.size} clumps of glow mushrooms, ${low} at a lower detail setting (every second candidate is left out there)`);
     ok(left >= 30 && right >= 30 && glow[0] >= 15 && glow[1] >= 15, `${what} ${left} clumps on the left, ${right} on the right, ${glow[0]} jade and ${glow[1]} violet`);
   }
-  ok(steep > 0, 'no mushroom of the Dschungelmond was kept off a steep bank – the rule is not exercised');
+  ok(steep > 0, 'no mushroom on Baroonda was kept off a steep bank – the rule is not exercised');
 });
-test('ambience: Dschungelmond, Aquilaris, Kristallschluchten and Malastare – nothing of their kits that glows is brighter than 2.1 (where the bloom starts): the glow mesh, the lamps and the spores, at night; on Malastare the faces of the pressure lights in the glow mesh, drawn unlit and so by day too, are no brighter than ≈ 1.0 – a wall in the sun', () => {
+test('ambience: Baroonda, Aquilaris, Ilum and Malastare – nothing of their kits that glows is brighter than 2.1 (where the bloom starts): the glow mesh, the lamps and the spores, at night; on Malastare the faces of the pressure lights in the glow mesh, drawn unlit and so by day too, are no brighter than ≈ 1.0 – a wall in the sun', () => {
   // (the colours are read off what addAmbience builds: the vertex colours of the glow mesh, and the colour attributes the colour nodes of the instanced lamps and spores read)
   const attrsOf = (root: unknown) => { const out: { itemSize: number; array: ArrayLike<number>; count: number }[] = [], seen = new Set<unknown>(); const walk = (o: unknown, depth: number) => { if (!o || typeof o !== 'object' || seen.has(o) || depth > 40) return; seen.add(o); const a = o as { isInstancedBufferAttribute?: boolean; isNode?: boolean; itemSize: number; array: ArrayLike<number>; count: number }; if (a.isInstancedBufferAttribute) { out.push(a); return; } if (!a.isNode && !Array.isArray(o)) return; for (const v of Object.values(o)) walk(v, depth + 1); }; walk(root, 0); return out; };
   for (const def of TRACKS.filter(t => AMBIENCE[t.theme] === 'jungle' || AMBIENCE[t.theme] === 'sea' || AMBIENCE[t.theme] === 'crystal' || AMBIENCE[t.theme] === 'refinery')) {
@@ -6153,10 +6167,10 @@ test('ambience: Dschungelmond, Aquilaris, Kristallschluchten and Malastare – n
     }
   }
 });
-test('roads: a widened stretch of road (an open flat) never lies on a bridge or an underpass – on every track that reads its widths off the spline (all but LEGACY_WIDTHS, which holds only tracks that exist and none of the Dschungelmond, of Aquilaris, of the Kristallschluchten or of Malastare)', () => {
+test('roads: open flats avoid bridges and underpasses on spline-width tracks; LEGACY_WIDTHS excludes Baroonda, Aquilaris, Ilum and Malastare', () => {
   const ids = new Set(TRACKS.map(t => t.id));
   ok([...LEGACY_WIDTHS].every(id => ids.has(id)), `LEGACY_WIDTHS names a track that does not exist: ${[...LEGACY_WIDTHS].filter(id => !ids.has(id)).join()}`);
-  ok(['jungle', 'canopy', 'aquilaris', 'reef', 'crystal', 'prism', 'malastare', 'methane'].every(id => !LEGACY_WIDTHS.has(id)), 'a rebuilt track (Dschungelmond, Aquilaris, Kristallschluchten, Malastare) reads its widths the old way');
+  ok(['jungle', 'canopy', 'aquilaris', 'reef', 'crystal', 'prism', 'malastare', 'methane'].every(id => !LEGACY_WIDTHS.has(id)), 'a rebuilt track (Baroonda, Aquilaris, Ilum, Malastare) reads its widths the old way');
   eq(LEGACY_WIDTHS.size, 9, 'tracks that read their widths the old way:');
   const fresh = TRACKS.filter(t => !LEGACY_WIDTHS.has(t.id));
   ok(fresh.length >= 8, `only ${fresh.length} tracks read their widths off the spline`);
@@ -6217,9 +6231,9 @@ test('ambience: Aquilaris – beacons of the fairway line the open main road abo
     ok(left >= beacons.length * 0.25 && right >= beacons.length * 0.25, `${what} ${left} beacons on the left, ${right} on the right`);
   }
 });
-test('ambience: Kristallschluchten – a camp of crystal prospectors has its two masts, a drill rig and a living capsule on legs; rig and capsule are as much taller or lifted as their foot lies below the road; rig, capsule and crates of ore keep from every road what the camps of the other kits keep; only things of this kit', () => {
+test('ambience: Ilum – a camp of crystal prospectors has its two masts, a drill rig and a living capsule on legs; rig and capsule are as much taller or lifted as their foot lies below the road; rig, capsule and crates of ore keep from every road what the camps of the other kits keep; only things of this kit', () => {
   const CRY = TRACKS.filter(t => AMBIENCE[t.theme] === 'crystal');
-  ok(CRY.length >= 2, `only ${CRY.length} tracks with the kit of the Kristallschluchten`);
+  ok(CRY.length >= 2, `only ${CRY.length} tracks with the kit of Ilum`);
   for (const def of TRACKS) {
     const sp = ambOf(def.id), what = `${def.id}:`, rigs = sp.items.filter(q => q.kind === 'rig'), cabins = sp.items.filter(q => q.kind === 'cabin'), ores = sp.items.filter(q => q.kind === 'ore'), steles = sp.items.filter(q => q.kind === 'stele');
     if (AMBIENCE[def.theme] !== 'crystal') { eq(rigs.length + cabins.length + ores.length + steles.length, 0, `${what} drill rigs, capsules, crates of ore or way crystals on another world –`); continue; }
@@ -6245,7 +6259,7 @@ test('ambience: Kristallschluchten – a camp of crystal prospectors has its two
     }
   }
 });
-test('ambience: Kristallschluchten – way crystals line the open main road about every STELE_STEP metres on both sides: STELE_H above the road edge (taller where their foot lies lower), never on a steep bank, a lake, a bridge, a ramp or at a mouth, none nearer than AMB_CLEAR to a road – a lower detail setting leaves them out by pairs, both sides alike', () => {
+test('ambience: Ilum – way crystals line the open main road about every STELE_STEP metres on both sides: STELE_H above the road edge (taller where their foot lies lower), never on a steep bank, a lake, a bridge, a ramp or at a mouth, none nearer than AMB_CLEAR to a road – a lower detail setting leaves them out by pairs, both sides alike', () => {
   for (const def of TRACKS.filter(t => AMBIENCE[t.theme] === 'crystal')) {
     const sp = ambOf(def.id), what = `${def.id}:`, steles = sp.items.filter(q => q.kind === 'stele'), td = trackOf(def.id), S = td.main.samples, h = prisonGround(def.id);
     ok(steles.every(b => b.site === -1) && sp.items.every(q => q.kind === 'stele' || q.site >= 0), `${what} a way crystal that belongs to a site, or a thing of a site without one`);
@@ -6358,8 +6372,8 @@ test('ambience: the camps of a track are built as at most eight draw calls and f
     if (process.env.DEBUG) console.log(`    ${what} ${amb.stats.meshes} draw calls, ${Math.round(amb.stats.tris)} triangles – ${group.children.map(o => `${o.name}${(o as unknown as { count?: number }).count ? ' × ' + (o as unknown as { count: number }).count : ''}`).join(', ')}`);
     const names = group.children.map(o => o.name);
     for (const n of ['ambience:body', 'ambience:glow', 'ambience:pennants', 'ambience:flames', 'ambience:lamps']) ok(names.includes(n), `${what} no mesh ${n}`);
-    eq(names.includes('ambience:sparks'), AMBIENCE[def.theme] === 'lava', `${what} the fountains of the spatter cones (only on the Vulkanwelt):`);
-    eq(names.includes('ambience:spores'), AMBIENCE[def.theme] === 'jungle' || AMBIENCE[def.theme] === 'crystal', `${what} the spores of the glow mushrooms and the glints of the way crystals (only on the Dschungelmond and in the Kristallschluchten):`);
+    eq(names.includes('ambience:sparks'), AMBIENCE[def.theme] === 'lava', `${what} the fountains of the spatter cones (only on Mustafar):`);
+    eq(names.includes('ambience:spores'), AMBIENCE[def.theme] === 'jungle' || AMBIENCE[def.theme] === 'crystal', `${what} the spores of the glow mushrooms and the glints of the way crystals (only on Baroonda and Ilum):`);
     const spores = group.children.find(o => o.name === 'ambience:spores') as unknown as { count: number } | undefined, nBig = amb.spots.items.filter(q => q.kind === 'shroom' && q.tint >= 2).length;
     const nGem = amb.spots.items.filter(q => q.kind === 'stele').length;
     if (spores && AMBIENCE[def.theme] === 'jungle') eq(spores.count, nBig * (d >= 0.85 ? SHROOM_SPORES : Math.round(SHROOM_SPORES * 0.6)), `${what} spores of ${nBig} clumps of glow mushrooms:`);

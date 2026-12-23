@@ -262,14 +262,14 @@ export const THEMES: Record<string, ThemeDef> = {
     decor: ['iceSpikes', 'pines', 'rocks', 'pylons'], ambient: 'snow', terrain: 'mountains', barrierColor: '#5ad8ff',
   },
   lava: {
-    id: 'lava', name: 'Vulkanwelt', skyTop: '#1a0a08', skyHorizon: '#a03a14', sunColor: '#ff9a50', sunElev: 10, sunAz: 300, clouds: 0.7,
+    id: 'lava', name: 'Mustafar', skyTop: '#1a0a08', skyHorizon: '#a03a14', sunColor: '#ff9a50', sunElev: 10, sunAz: 300, clouds: 0.7,
     fogColor: '#4a1a0e', fogDensity: 0.0009, sunIntensity: 2.4, hemiSky: '#ff7a40', hemiGround: '#3a0a04', exposure: 1.15,
     road: 'lavaRoad', wall: 'basalt', ground: 'basalt',
     palette: { road: ['#1e1814', '#3a2c24', '#5a4434'], wall: ['#141010', '#2e2420', '#4a3a30'], ground: ['#100c0a', '#241a16', '#3a2a22'] },
     decor: ['lavaRocks', 'spires', 'wrecks'], ambient: 'embers', terrain: 'lava', emissiveGround: '#ff4a10', barrierColor: '#ff6a1a',
   },
   jungle: {
-    id: 'jungle', name: 'Dschungelmond', skyTop: '#4a8ab8', skyHorizon: '#d8eac8', sunColor: '#fff4c8', sunElev: 35, sunAz: 80, clouds: 0.6,
+    id: 'jungle', name: 'Baroonda', skyTop: '#4a8ab8', skyHorizon: '#d8eac8', sunColor: '#fff4c8', sunElev: 35, sunAz: 80, clouds: 0.6,
     fogColor: '#a8c8a0', fogDensity: 0.0009, sunIntensity: 3.6, hemiSky: '#c8ffd0', hemiGround: '#3a5a20', exposure: 0.95,
     road: 'mud', wall: 'rock', ground: 'jungle',
     palette: { road: ['#4a3a24', '#6a5434', '#8a7048'], wall: ['#3a4a30', '#5a6a48', '#8a9070'], ground: ['#1e3a12', '#3a6020', '#5a8a30'] },
@@ -291,7 +291,7 @@ export const THEMES: Record<string, ThemeDef> = {
     decor: ['asteroids', 'cells', 'satellites', 'antennas', 'debris'], ambient: 'sparkle', terrain: 'prison', barrierColor: '#3ad8ff',
   },
   crystal: {
-    id: 'crystal', name: 'Kristallschluchten', skyTop: '#1a1a4a', skyHorizon: '#c88ad8', sunColor: '#e0d0ff', sunElev: 18, sunAz: 200, clouds: 0.3,
+    id: 'crystal', name: 'Ilum', skyTop: '#1a1a4a', skyHorizon: '#c88ad8', sunColor: '#e0d0ff', sunElev: 18, sunAz: 200, clouds: 0.3,
     fogColor: '#6a4a8a', fogDensity: 0.0008, sunIntensity: 3.0, hemiSky: '#b0a0ff', hemiGround: '#40205a', exposure: 1.05,
     road: 'road', wall: 'crystal', ground: 'rock',
     palette: { road: ['#4a3a5a', '#6a5a7a', '#8a7a9a'], wall: ['#3a2a5a', '#6a4a9a', '#a07ad8'], ground: ['#2a1a3a', '#4a3a5a', '#6a5a7a'] },
@@ -424,7 +424,7 @@ export const TRACKS: TrackDef[] = [
     // over gorge and viaduct, up to 57 m above the start.
     // Two ramps only (2026-12-08): a third one late in the lap landed on the last straight, 500 m before the grid. Between its level
     // stretch and the level stretch of the grid the rolling hills cut a hollow 17 m deep, and a boosted pod flew 255 m into it.
-    id: 'magma', name: 'Magma-Inferno', planet: 'Vulkanwelt', theme: 'lava', type: 'circuit', difficulty: 4, setPieces: { arch: [0.16], boulder: [0.5], gate: [0.44], rotor: [0.36] },
+    id: 'magma', name: 'Magma-Inferno', planet: 'Mustafar', theme: 'lava', type: 'circuit', difficulty: 4, setPieces: { arch: [0.16], boulder: [0.5], gate: [0.44], rotor: [0.36] },
     desc: 'Fast fünfzehn Kilometer Glut: Lavasee, Basaltklamm mit drei Brücken, Aschefeld und ein verzweigtes Höhlensystem mit fünf Kammern – dazu die Lavaröhre unter dem Seeufer und die Hochbahn über die Klamm als Nebenstrecken.',
     pts: [[0,0,0,32],[4.5,0,-2,30],[7.5,-1.5,-6,26],[9.5,-4.5,-10,26],[12.5,-7,-12,26],[17.1,-6.6,-12,26],[19.2,-4,-11,26],[19.5,-0.8,-10,26],[18,2,-10,26],[15,3.4,-12,26],[11.6,3.2,-13,24],[8.2,3.4,-13,24],[5.2,3.3,-13,24],[4.6,6,-12,24],[6,9,-4,26],[8.5,11.2,6,26],[11,12,12,26],[15.6,12.4,14,26],[18,10.6,18,26],[18.4,7.6,20,26],[16.8,5.6,20,26],[14.6,3.6,21,26],[12.4,1.8,21,26],[10,1.2,22,26],[8,2.2,22,26],[5.9,4.6,21,26],[3.2,5.8,20,26],[0,6.6,16,26],[-3.2,6.6,12,26],[-6,5.4,8,26],[-7.6,3,4,26],[-7.4,0.4,2,26],[-5,-0.4,0,28],[-2.5,0,0,30]],
     canyons: [[0.05, 0.1], [0.3, 0.46], [0.62, 0.66], [0.86, 0.92]],
@@ -461,7 +461,7 @@ export const TRACKS: TrackDef[] = [
     // came through (the old track's signature); the last dive passes under the first eastbound leg. The swamp lies on the south
     // side of loop 1 (seg 5→6, the longest open segment), the gravel bank on the northern descent (seg 23→24). All x and z are the
     // drawn layout × 0.8.
-    id: 'jungle', name: 'Dschungelfluss-Sprint', planet: 'Dschungelmond', theme: 'jungle', type: 'sprint', difficulty: 3, setPieces: { boulder: [0.075, 0.77], arch: [0.41] },
+    id: 'jungle', name: 'Dschungelfluss-Sprint', planet: 'Baroonda', theme: 'jungle', type: 'sprint', difficulty: 3, setPieces: { boulder: [0.075, 0.77], arch: [0.41] },
     desc: 'Vom Hochland hinab ins Delta: Sumpf, Karsthöhlen, der Viadukt hoch über der eigenen Flussschlucht und drei Kreuzungen.',
     pts: [[0.0,0.0,60,34],[3.6,0.16,56,30],[6.4,1.28,50,26],[8.32,3.36,44,26],[8.96,5.92,38,26],[7.84,8.32,32,26],[4.32,9.44,26,26],[2.56,7.68,20,26],[2.4,5.44,14,26],[4.0,3.84,8,26],[6.4,4.0,5,26],[10.0,4.48,2,26],[12.64,4.0,-2,26],[14.88,2.56,-4,26],[17.12,1.44,0,26],[19.36,2.08,8,26],[20.64,4.16,16,26],[19.84,6.4,24,26],[17.6,7.2,30,26],[15.2,6.4,34,26],[13.76,4.48,36,26],[13.28,1.92,36,26],[14.08,-0.32,32,26],[16.16,-1.44,26,26],[19.52,-1.28,20,26],[21.28,-0.16,14,26],[22.88,1.6,8,26],[23.68,4.16,2,26],[23.04,6.72,-4,26],[21.12,8.32,-10,26],[18.56,9.12,-16,26],[16.0,8.96,-21,26],[13.44,8.16,-26,26],[11.68,6.24,-30,26],[10.56,2.72,-33,26],[10.4,0.0,-36,26],[11.52,-2.4,-38,26],[13.92,-3.68,-40,26],[16.8,-4.0,-42,30],[19.84,-3.84,-44,34]],
     canyons: [[0.06, 0.12], [0.3, 0.36], [0.44, 0.495], [0.56, 0.62], [0.86, 0.92]],
@@ -534,7 +534,7 @@ export const TRACKS: TrackDef[] = [
     // storeys of the sack, the spiral and the way home lie over each other, every one keeps its height; the cave dips 3 m only.
     // All segments but the crossing spans are under 330 m (no meander of the builder); the two longest free ones are the west bulge
     // (306 m: the mirror lake) and leg 3 (261 m: the crystal field).
-    id: 'crystal', name: 'Kristallschlucht-Sprint', planet: 'Kristallschluchten', theme: 'crystal', type: 'sprint', difficulty: 5, setPieces: { arch: [0.045], gate: [0.425], rotor: [0.915] },
+    id: 'crystal', name: 'Kristallschlucht-Sprint', planet: 'Ilum', theme: 'crystal', type: 'sprint', difficulty: 5, setPieces: { arch: [0.045], gate: [0.425], rotor: [0.915] },
     desc: 'Eine Schluchtenkette bergab: zwei Kehren, der Schwanenhals mit dem Kehrtunnel, der tiefe Sack, der Abwurf vor der Wendel – eine Höhle, die sich einmal um sich selbst dreht und unter dem eigenen Viadukt hinausführt –, Weitsprung hinter dem Spiegelsee und die Heimfahrt im Zickzack zweimal unter dem Sack hindurch; dazu Kehrenklamm, Kristallstollen und Schluchtbahn als Nebenstrecken.',
     pts: [[20.19,0.13,50,34],[18.71,0.13,50,32],[17.23,0,50,28],[15.76,0.65,49.2,26],[15.32,2.13,48.3,26],[16.54,3.04,47.5,26],[17.76,2.44,47.5,26],[18.97,3.04,47.1,26],[20.28,3.31,46.7,26],[20.28,4.55,46.4,26],[20.28,5.8,46.1,26],[20.28,7.05,45.8,26],[19.67,8.18,45.4,26],[17.76,8.79,45,26],[16.1,9.05,44.6,26],[15.06,8.18,44.2,26],[14.88,6.87,43.9,26],[14.62,5.74,43.7,26],[13.93,4.79,43.3,26],[12.97,3.86,43.1,26],[12.01,2.94,42.9,26],[11.06,2.01,42.7,26],[10.1,1.09,42.5,26],[8.71,0.43,42.5,26],[7.32,1.04,42.1,26],[6.45,2.17,41.7,26],[7.23,3.39,41.4,26],[6.79,4.61,41.2,26],[7.84,5.66,40.8,26],[9.75,6.26,40.4,26],[11.14,6.61,40,26],[12.32,7.57,39.6,26],[13.49,8.53,39.2,26],[14.06,9.48,39.2,26],[13.91,10.92,39.2,26],[13.75,12.35,39.2,26],[13.41,13.57,38.8,26],[13.14,14.79,38.3,26],[12.88,15.92,37.9,26],[12.19,16.96,37.5,26],[10.8,16.96,37.5,26],[9.4,16.96,37.5,26],[8.62,16.18,37.5,26],[8.71,14.96,37.9,26],[8.97,13.31,37.9,26],[9.67,11.57,38.3,26],[9.58,10.01,38.3,26],[9.23,8.53,38.3,26],[8.27,7.39,38.3,26],[7.03,6.47,38.3,26],[5.78,5.54,38.3,26],[4.53,4.61,38.3,26],[3.31,4.52,38.3,26],[2.79,5.57,37.9,26],[2.79,7.02,37.6,26],[2.79,8.47,37.4,26],[2.79,9.92,37.1,26],[3.09,11.37,35.8,26],[3.97,12.58,33.3,26],[5.4,13.05,30,26],[6.83,12.58,26.2,26],[7.72,11.37,22.5,26],[7.72,9.86,18.8,26],[6.83,8.64,15,26],[5.15,8.19,10,26],[1.57,9.48,4.6,26],[0.36,10.7,4.3,26],[0.18,13.05,4.2,26],[1.14,14.36,4.2,26],[2.44,15.05,4.2,26],[3.66,15.05,4.2,26],[4.88,15.05,4.2,26],[6.1,15.05,4.2,26],[7.32,15.05,4.2,26],[8.27,14.44,4.6,26],[10.1,13.57,4.6,26],[11.32,14.44,5,26],[12.28,13.75,5,26],[14.45,14.36,5.4,26],[15.84,14.88,5.8,26],[17.32,14.31,6.2,26],[18.8,13.75,6.7,26],[20.19,13.75,6.7,26],[21.32,13.83,6.7,26]],
     canyons: [[0.02, 0.06], [0.158, 0.186], [0.898, 0.925]],
@@ -677,7 +677,7 @@ export const TRACKS: TrackDef[] = [
     arches: 6,
   },
   {
-    // 2026-12-05 – new: the sprint of the Vulkanwelt, 122 m down the flank of the volcano with four crossings. Loop 1 (pts 3 … 12)
+    // 2026-12-05 – new: the sprint on Mustafar, 122 m down the flank of the volcano with four crossings. Loop 1 (pts 3 … 12)
     // comes back under the start leg; loop 2 (pts 15 … 24) is the rim of a crater and dives under its own road; after the lava lake
     // (seg 27→28, the longest open segment: the builder gives the lake to the longest) the road turns back and runs across the crater
     // floor, under the rim road twice – in the middle of seg 16→17 and of seg 20→21. The ash field lies on the east rim of the crater
@@ -685,7 +685,7 @@ export const TRACKS: TrackDef[] = [
     // drawn layout × 0.93 (the builder adds a meander to every segment of 330 m and more).
     // Nebenstrecken: a Seitenschlucht straight through loop 1 (the main road beside it runs through the cave), and the Hochbahn over
     // the crater rim instead of the tunnel under it.
-    id: 'ashfall', name: 'Aschefall-Sprint', planet: 'Vulkanwelt', theme: 'lava', type: 'sprint', difficulty: 4, setPieces: { boulder: [0.56], arch: [0.52], rotor: [0.62], gate: [0.9] },
+    id: 'ashfall', name: 'Aschefall-Sprint', planet: 'Mustafar', theme: 'lava', type: 'sprint', difficulty: 4, setPieces: { boulder: [0.56], arch: [0.52], rotor: [0.62], gate: [0.9] },
     desc: '122 Höhenmeter die Vulkanflanke hinab mit vier Kreuzungen: Kraterrand mit Aschefeld, Lavasee und der Durchstich über den Kraterboden – dazu eine Seitenschlucht an der Höhle vorbei und die Hochbahn über den Kraterrand als Nebenstrecken.',
     pts: [[0.0,0.0,70,34],[3.53,0.28,66,30],[6.14,1.4,60,26],[8.0,3.35,54,26],[8.46,5.77,50,26],[8.56,8.0,48,26],[8.0,10.04,46,26],[6.42,11.72,42,26],[3.91,12.18,38,26],[2.05,10.6,34,26],[1.86,8.18,31,26],[3.07,5.95,29,26],[4.74,3.91,27,26],[6.7,2.05,26,26],[8.74,0.19,24,26],[10.97,-1.12,20,26],[13.58,-1.12,15,26],[16.37,0.19,10,26],[17.21,2.42,7,26],[17.02,6.14,3,26],[15.07,7.81,-1,26],[12.46,7.81,-5,26],[11.07,5.95,-9,26],[11.25,3.53,-13,26],[12.28,0.74,-17,26],[12.65,-2.05,-20,26],[14.69,-4.0,-24,26],[17.11,-4.84,-28,26],[21.76,-4.56,-30,26],[23.16,-2.7,-31,26],[21.86,-0.84,-32,26],[19.34,-0.84,-33,26],[16.74,-1.86,-34,26],[14.32,0.37,-35,26],[13.86,3.16,-36,26],[13.76,5.77,-37,26],[13.58,8.93,-39,26],[14.14,11.35,-42,26],[16.18,12.65,-45,26],[18.97,12.83,-48,28],[22.13,12.65,-52,34]],
     canyons: [[0.06, 0.1], [0.27, 0.33], [0.6, 0.66], [0.9, 0.96]],
@@ -709,7 +709,7 @@ export const TRACKS: TrackDef[] = [
     // east bow – the main road is slow there, a route flown flat out would gain 8 s), the Wurzelstollen ('mine') across the south loop
     // and the Farnklamm ('gorge') past the first S. Corners 6, 8, 17 and 23 are sharpened by hand (two helper points 180 m from the
     // apex): bends of R 250–500 m are flown flat out. The points come from the approved sketch and were tuned by hand.
-    id: 'canopy', name: 'Kronendach-Ring', planet: 'Dschungelmond', theme: 'jungle', type: 'circuit', difficulty: 4, setPieces: { arch: [0.235], boulder: [0.56] },
+    id: 'canopy', name: 'Kronendach-Ring', planet: 'Baroonda', theme: 'jungle', type: 'circuit', difficulty: 4, setPieces: { arch: [0.235], boulder: [0.56] },
     desc: 'Verschlungen unter dem Blätterdach: zweimal im S quer durch die Mitte, viermal über oder unter der eigenen Bahn, Weitsprung über die Schlucht, Abwurf in den Ostbogen und die Wurzelhöhle mit sechs Kammern – dazu Kronenpfad, Wurzelstollen und Farnklamm als Nebenstrecken.',
     pts: [[1.84,11.05,-2,34],[0,8.39,0,26],[0.2,5.12,2,26],[2.25,2.25,6,26],[4.71,1.43,12,26],[6.75,2.87,22,26],[9.02,4.27,24.6,26],[10.2,5,26,26],[9.52,6.2,25.2,26],[8.39,8.19,24,26],[8.12,9.83,19.6,26],[7.9,11.2,16,26],[6.52,11.12,16,26],[5.32,11.05,16,26],[4.09,12.49,18,26],[1.12,15.17,18,26],[1.23,17.19,8,26],[3.28,19.65,-4,26],[6.75,20.26,-4,26],[8.59,19.86,-4,26],[10.44,19.45,-4,26],[12.23,18.8,3,26],[13.71,17.6,10,26],[14.32,16.51,13.8,26],[15,15.3,18,26],[13.92,14.44,20.6,26],[12.49,13.3,24,26],[12.08,10.85,18,26],[10.64,9.01,6,26],[8.39,8.19,-8,26],[6.35,7.37,-8,26],[5.5,6.56,-6.6,26],[4.5,5.6,-5,26],[5.28,4.46,-5.8,26],[5.53,4.09,-6,26],[6.75,2.87,-10,26],[10.8,-0.8,-8,26],[12.2,-0.78,-8,26],[13.6,-0.75,-8,26],[15.35,0.82,-6,26],[17.81,2.87,-8,26],[17.4,5.53,-10,26],[19.45,7.37,-8,26],[20.47,10.03,-4,26],[18.63,12.28,0,26],[15.97,11.87,0,26],[14.12,12.28,-4,26],[12.49,13.3,-6,26],[10.23,14.12,-6,26],[7.98,14.94,-6,26],[5.73,14.12,-10,26],[4.09,12.49,-12,26]],
     canyons: [[0.1, 0.128], [0.555, 0.6], [0.94, 0.968]],
@@ -788,7 +788,7 @@ export const TRACKS: TrackDef[] = [
     // Abwürfe: the road is level through the climb before the edge (the builder adds the climb, behind the edge the drawn profile goes
     // on) and falls 3 % at most in the 230 m behind it – on a steeper landing zone the flight with boost passes 200 m. The bump of the
     // crossing under the ridge road still tilts the landing zone of the first one: 14 m there, not 15.
-    id: 'prism', name: 'Prismen-Ring', planet: 'Kristallschluchten', theme: 'crystal', type: 'circuit', difficulty: 4, setPieces: { gate: [0.148], rotor: [0.499], arch: [0.6] },
+    id: 'prism', name: 'Prismen-Ring', planet: 'Ilum', theme: 'crystal', type: 'circuit', difficulty: 4, setPieces: { gate: [0.148], rotor: [0.499], arch: [0.6] },
     desc: 'Ein Berg aus Kristall: drei Kehren hinauf, jede eine Etage höher, die Gipfelschleife durch den Kristalldom, Weitsprung auf dem Grat und der Sturz quer unter allen drei Kehren hindurch – dazu Splitterklamm, Gratbahn und Prismenstollen als Nebenstrecken.',
     pts: [[12.99,17.01,0,34],[10.3,17.4,0,26],[8.9,17.4,0,26],[7.5,17.4,0,26],[6.1,17.4,0,26],[3.75,18,0,26],[1.2,17,0,26],[0.2,14.3,1.7,26],[1.5,12.7,5.8,26],[4,12.9,10.8,26],[5.07,13,13.1,26],[6.13,13.11,15.3,26],[7.2,13.21,17.5,26],[9.91,14.11,25,26],[11.02,13.64,26.7,26],[12.13,13.17,28.3,26],[13.24,12.7,30,26],[14.6,11.35,31.7,26],[13.5,9.85,33.3,26],[10.46,9.59,34.2,26],[8.7,10.3,35.8,26],[7.63,10.23,36.7,26],[6.57,10.17,37.5,26],[5.5,10.1,38.3,26],[3.65,8.75,40,26],[3.65,6.42,44.2,26],[5.2,5.2,47.5,26],[7.4,5.15,50,26],[9.9,5.4,50,26],[10.95,5.18,42.9,26],[12,4.97,36.2,26],[13.05,4.75,35.4,26],[14.12,4.83,35.4,26],[15.18,4.92,35.4,26],[16.25,5,32.1,26],[17.9,5.1,25.8,26],[20.04,6.15,26.7,26],[20.47,7.38,28.1,26],[20.9,8.6,29.6,26],[20.4,10.4,32.5,26],[19.3,10.3,35,26],[18.4,11.2,37.5,26],[17,10.8,41.7,26],[16.45,9.7,44.6,26],[15.9,8.6,47.5,26],[16.17,7.38,50.8,26],[16.43,6.15,54.2,26],[17.15,4.79,58.3,26],[17.22,3.71,57.9,26],[17.28,2.64,57.5,26],[17.35,1.56,57.1,26],[17,-0.6,55,26],[15.6,-2,53.8,26],[14.47,-2,53.4,26],[13.35,-2,53.1,26],[12.22,-2,52.8,26],[11.1,-2,52.5,26],[9.85,-1.65,48.3,26],[9.26,-1.1,45,26],[9.08,0.02,45,26],[8.87,1.28,43.3,26],[8.69,2.4,40.2,26],[8.52,3.45,32.9,26],[8.35,4.5,25.4,26],[8.12,5.9,18.8,26],[8.47,6.88,16.7,26],[9.73,8.14,11.2,26],[10.09,9.72,3.3,26],[9.73,11.22,1.7,26],[8.47,12.12,-1.7,26],[7.92,13.48,-5.8,26],[8.47,15.02,-4.2,26],[10.28,15.74,-2.5,26],[11.61,15.5,-1.9,26],[12.93,15.26,-1.4,26],[14.26,15.02,-0.8,26],[15.35,15.38,-0.4,26],[16.43,15.74,0,26],[17.15,17.55,0,26],[15.7,18.45,0,26]],
     canyons: [[0.235, 0.272], [0.7125, 0.733]],

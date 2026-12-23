@@ -1,6 +1,6 @@
 # 23.12.2026: Cinder CX-32 und Dokumentation
 
-Basis `Codex_dev` bei `c19a821`. Der Einbau des Racers und die spätere Doku-Bereinigung sind zwei getrennte Schritte. [Sitzungsprotokoll mit Prüfergebnissen](../../STATE.md) · [Archivregister](archiv/README.md)
+Basis `Codex_dev` bei `c19a821`. Der Einbau des Racers und die spätere Doku-Bereinigung sind zwei getrennte Schritte. [Sitzungsprotokoll mit Prüfergebnissen](2026-12-23-cinder-state.md) · [Archivregister](archiv/README.md)
 
 ## 1A: Racer übernommen
 
@@ -39,4 +39,4 @@ Damit sind die alten Aufträge, genau diese Läufe nachzuholen, erledigt. Die vi
 
 **Gezielte Abzweige:** [routes.ts](../../tools/ci/routes.ts) mit Offset 0 für `howler`, `jungle`, `frost`, `magma`, `oovo`, `executioner`, `canopy`, `prism`, `crystal`, `reef`, `methane`, `malastare`, `ashfall` und `mosespa`. Der Referenzgegner verfehlte fünf Höhlenabzweige (`howler:3`, `jungle:3`, `canopy:4`, `canopy:5`, `ashfall:4`). Beide Höhlenabzweige auf `crystal` befuhr er dagegen. Für die Hochbahn und Seitenschlucht von `jungle` betrug der Gewinn 1,3 bzw. 5,2 s, für den Riffsteg 1,8 s. Das liegt außerhalb des Entwurfsziels, aber innerhalb der CI-Grenzen. [Reproduktion](../regeln/tests.md)
 
-Die Diagnosen ändern weder Fahrphysik noch Messgrenzen. Die verbindlichen Prüfungen, der jeweils geprüfte Git-Stand und eventuelle Einschränkungen stehen in [STATE.md](../../STATE.md).
+Die Diagnosen ändern weder Fahrphysik noch Messgrenzen. Die verbindlichen Prüfungen, der jeweils geprüfte Git-Stand und eventuelle Einschränkungen stehen im [Sitzungsprotokoll](2026-12-23-cinder-state.md).

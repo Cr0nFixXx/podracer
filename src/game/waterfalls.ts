@@ -14,7 +14,7 @@ type N = any;
 const ssInv = (a: number, b: number, x: N) => oneMinus(smoothstep(b, a, x));
 
 /**
- * Canyon-wall waterfalls (Jungle, Aquilaris, Ando Prime) & molten lavafalls (Vulkanwelt).
+ * Canyon-wall waterfalls (Baroonda, Aquilaris, Ando Prime) & molten lavafalls (Mustafar).
  * Built as curved multi-step cascade ribbons pouring from tall gorge rims down into animated
  * foaming plunge pools / glowing magma pools at the cliff foot, plus rising mist/smoke columns.
  * Two draw calls total (one merged ribbon mesh, one merged pool mesh), pure TSL shaders.
