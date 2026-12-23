@@ -3,7 +3,7 @@ import { METHANE, resolveEnvironment, type EnvBuild, type EnvFx, type EnvTimelin
 import { WEATHER } from './materials';
 import { warmLakeSurfaces } from './lakeMirror';
 import { beginTextureEpoch, generateTextures, hasTextureWorkers, restoreSkyTiles, setTextureAnisotropy, textureStats } from './textures';
-import { makeBeams, runningLights } from './lights';
+import { Headlights, makeBeams } from './lights';
 import { RaceLights } from './raceLights';
 import { makeHeatShields } from './heatShield';
 import { buildGroundTracks, trackLife, TrackLayer, TRACK_SAND_LIFE, type GroundTracks } from './groundTracks';
@@ -11,7 +11,9 @@ import { DRIFT, surfaceWeather, WIND_DIR } from './terrainMaterial';
 import { bankPressure, SeaState } from './seaState';
 import { DebrisPool } from './debris';
 import { Wreckage } from './wreckage';
-import { DS, TUNNEL_SHOULDER, roadClimb, roadSurfaceAt, tunnelCeiling } from './trackBuilder';
+import { roadClimb, roadSurfaceAt } from './trackBuilder';
+import { adaptLight, cameraShelter, clampChase } from './portalLight';
+import { CoursePipeline } from './courseView';
 import { SURF, WORLD_GRIP, lensSpray, splashes, surfaceOf, surfacePalette, trackHasSurface, trackSplashes, type SurfaceDef } from './surfaces';
 import { SnowField } from './snowField';
 import { keysLabel, normalizeKeys, padLabel, padValue, type Action, type KeyMap } from './keymap';
@@ -37,7 +39,7 @@ import { HOVER, boostThrust, updateBoostPressure, aiInputs, applyDamage, bodyToW
 import { damageModel, lostMessage, partLamps } from './podDamage';
 import { applyAtmosphere } from './atmosphere';
 import type { LifeAudio } from './wildlife';
-import { PlayerView, seatCamera } from './playerView';
+import { PlayerView, rearCamera, seatCamera } from './playerView';
 import { raceOver, soloSession, viewFov, viewRects, type Human, type NetRace, type RaceSession } from './session';
 import { GO_LEAD, INTERP_DELAY, LOAD_WAIT, SEND_HZ, SnapBuffer, packPod, unpackPod } from '../net/protocol';
 import type { NetMsg } from '../net/lobby';
@@ -60,7 +62,7 @@ export interface HudState {
   hpL: number; hpR: number; heat: number; boosting: boolean; boostFault: boolean; overheat: boolean; repairing: boolean; airbrake: boolean;
   /** 2026-11-23: the intro flight is showing (RaceView then shows the track's card and „Rennen starten" instead of the HUD); length of the main path */
   intro: boolean; trackKm: number;
-  wrongWay: boolean; zeroG: boolean; countdown: number; message: string; camName: string; fps: number; backend: string; standings: Standing[]; dead: boolean;
+  wrongWay: boolean; zeroG: boolean; countdown: number; message: string; camName: string; rearView: boolean; fps: number; backend: string; standings: Standing[]; dead: boolean;
   /** 2026-11-25: the Gegner the player hit a moment ago and its weaker engine in percent (0 = destroyed) – null when there is none */
   ram: { name: string; hp: number } | null;
   finished: boolean;
@@ -140,8 +142,9 @@ export class Game {
   private readonly sea = new SeaState();
   private raceLights?: RaceLights;
   keymap: KeyMap = normalizeKeys(null); envLabel = '';
+  private blurred = false;
   fog!: ReturnType<typeof applyAtmosphere>;
-  navLights: THREE.InstancedMesh | null = null; private tmpM = new THREE.Matrix4();
+  headlights?: Headlights; private tmpM = new THREE.Matrix4();
   /** Session 13: environment timeline (time of day × weather) + derived runtime state */
   tl!: EnvTimeline; envBuild!: EnvBuild; envInit = false; baseGrip = 1; wet = 0; wetTarget = 0; private sunBaseI = 1; private envI = 0.85; private envLum = 1;
   private sevPrev = 0; private darkPrev = 0; private dustBase = new THREE.Color(); lightLevel = 0;
@@ -172,7 +175,7 @@ export class Game {
   // Pre-allocated scratch math objects (zero per-frame GC allocations!)
   tmpV = new THREE.Vector3(); tmpV2 = new THREE.Vector3(); tmpV3 = new THREE.Vector3();
   private readonly spraySample = { height: 0, foam: 0 };
-  tmpQ = new THREE.Quaternion(); tmpQ2 = new THREE.Quaternion(); tmpC = new THREE.Color(); dustCol = new THREE.Color(); barrierGlow = new THREE.Color();
+  tmpQ = new THREE.Quaternion(); tmpC = new THREE.Color(); dustCol = new THREE.Color(); barrierGlow = new THREE.Color();
   private snowLight = 1; private moonShade = new THREE.Color(1, 1, 1); private moonDusty = false; // (a track with regolith)
   /** methane rain (Malastare): colour of the spray off the wet road and of the flames a boost lights in the rain; null = water */
   private methaneSpray: THREE.Color | null = null; private methaneFlame: THREE.Color | null = null;
@@ -304,13 +307,9 @@ export class Game {
     this.createPods();
     this.raceLights = new RaceLights(this.scene);
     this.raceLights.quality(gfx.shadows);
-    // Session 12: pods switch their lights on when the sky is dark (night, volcano, deep space):
-    // Two headlights and two steady, coloured wingtip markers per racer.
+    this.headlights = new Headlights(this.pods.length);
+    this.scene.add(this.headlights.mesh);
     if (build.lights) {
-      const g = new THREE.IcosahedronGeometry(1, 1), m = new THREE.MeshBasicMaterial({ color: 0xffffff });
-      const im = new THREE.InstancedMesh(g, m, this.pods.length * runningLights.length); im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
-      for (let i = 0; i < im.count; i++) im.setColorAt(i, runningLights[i % runningLights.length]);
-      this.scene.add(im); this.navLights = im;
       if ((gfx.volumetrics ?? 2) > 0) { this.beams = makeBeams(this.pods.length * 2); this.scene.add(this.beams.mesh); }
       // (2026-11-23: wider and with a flatter falloff – decay 1.7 instead of 2 – so that walls and rock borders 150 m ahead still catch light)
       for (const v of this.views) { const sl = new THREE.SpotLight('#dfeaff', HEAD_LAMP, 0, 0.62, 0.7, 1.7); this.scene.add(sl); this.scene.add(sl.target); v.headLamp = sl; } // (one per human)
@@ -360,8 +359,10 @@ export class Game {
     this.particles.clear();
     for (const p of this.pods) if (!p.isPlayer) p.visual?.setDistance(p.pos.distanceTo(this.camera.position), false);
     if (this.disposed) return;
+    r.drawingPipeline = new CoursePipeline(this.views.map(v => v.camera), this.world.group);
 
     window.addEventListener('keydown', this.onKey); window.addEventListener('keyup', this.onKeyUp);
+    window.addEventListener('blur', this.onBlur); window.addEventListener('focus', this.onFocus);
     this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(this.container);
     if (this.cb.intro) this.startIntro(); else { this.state = 'countdown'; this.countdown = 4; }
     this.running = true;
@@ -464,16 +465,26 @@ export class Game {
 
   onKey = (e: KeyboardEvent) => {
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+    const rear = this.keymap.rear.includes(e.code);
+    if (rear && !this.paused && this.state !== 'intro') e.preventDefault();
     if (e.repeat) return;
-    this.keys.add(e.code);
+    if (!rear || (!this.paused && this.state !== 'intro')) this.keys.add(e.code);
     const kb = this.views.find(v => v.human.device.keyboard) ?? null; // (splitscreen: the keyboard belongs to one human)
-    if (kb && this.keymap.view.includes(e.code)) this.withView(kb, () => this.cycleCamera());
+    if (kb && this.keymap.view.includes(e.code) && !this.keymap.rear.some(key => this.keys.has(key))) {
+      this.withView(kb, () => this.cycleCamera());
+    }
     if (kb && this.keymap.reset.includes(e.code)) { e.preventDefault(); this.withView(kb, () => this.resetPlayer()); } // (Backspace must not page back in the browser)
     if (this.state === 'intro' && (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space')) { e.preventDefault(); this.beginRace(); return; }
-    if (e.code === 'Escape' || e.code === 'KeyP') this.setPaused(!this.paused);
-    if (!this.paused) for (const v of this.views) v.audio?.resume(); // (was unconditional: pressing Esc suspended the audio and resumed it right away)
+    if (e.code === 'Escape' || e.code === 'KeyP') { this.setPaused(!this.paused); return; }
+    if (!this.paused) for (const v of this.views) v.audio?.resume();
   };
   onKeyUp = (e: KeyboardEvent) => { this.keys.delete(e.code); };
+  private onBlur = () => {
+    this.blurred = true;
+    this.keys.clear(); // the browser may deliver keyup to a different window
+    for (const v of this.views) v.setRearView(false);
+  };
+  private onFocus = () => { this.blurred = false; };
 
   /** Intro flight (2026-11-23): the camera flies along the track in a loop, the pods wait on the grid, until `beginRace`. */
   startIntro() {
@@ -494,7 +505,12 @@ export class Game {
   }
   /** the vertical field of view for the current view: in splitscreen a view wider than 16:9 keeps the horizontal view of 16:9 (session.ts) */
   private fovFor(fov: number) { return this.split ? viewFov(fov, this.camera.aspect) : fov; }
-  cycleCamera() { this.camMode = (this.camMode + 1) % CAMERA_NAMES.length; this.camInit = false; this.showMsg(CAMERA_NAMES[this.camMode], 1.2); }
+  cycleCamera() {
+    if (this.cur.rearView) return;
+    this.camMode = (this.camMode + 1) % CAMERA_NAMES.length;
+    this.camInit = false;
+    this.showMsg(CAMERA_NAMES[this.camMode], 1.2);
+  }
   /** Reset key (2026-11-23): puts the player's pod back on the track – only while the race runs (`manualReset` in physics.ts). */
   resetPlayer() {
     if (this.paused || this.state !== 'race') return;
@@ -520,8 +536,10 @@ export class Game {
   setPaused(p: boolean) {
     if (this.state === 'loading' || this.state === 'post' && this.finishShown) return;
     if (!p) this.pauseNote = '';
+    if (p) for (const code of this.keymap.rear) this.keys.delete(code);
     this.paused = p; this.cb.onPause(p);
     for (const v of this.views) {
+      if (p) v.setRearView(false);
       if (p) { if (!this.net) v.audio?.suspend(); } else { v.audio?.resume(); v.prevStartBtn = true; v.prevResetBtn = true; v.prevCamBtn = true; } // (a button held while resuming is not a new press)
     }
     if (!p) this.lastT = performance.now();
@@ -544,13 +562,14 @@ export class Game {
     let boost = on('boost') === 1;
     let airbrake = on('airbrake') === 1;
     let repair = on('repair') === 1;
+    let rear = on('rear') === 1;
     let roll = on('rollRight') - on('rollLeft');
     let pitch = on('pitchUp') - on('pitchDown');
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     // splitscreen: a human whose gamepad is gone pauses the race (it comes back with the same index when it is plugged in again)
     if (this.split && dev.pad !== null && !pads[dev.pad]?.connected) { if (!this.paused && this.state !== 'post') { this.pauseNote = `Gamepad von ${v.human.name} getrennt – wieder anschließen, dann „Weiter".`; this.setPaused(true); } return; }
     for (const gp of pads) {
-      if (!gp || (this.split && gp.index !== dev.pad)) continue;
+      if (!gp?.connected || (this.split && gp.index !== dev.pad)) continue;
       // Session 16: rebindable gamepad mapping (keymap.ts → PadMap); analog triggers / sticks stay analog
       const pm = this.padmap, pv = (a: Action) => padValue(gp, pm[a]);
       const st = pv('right') - pv('left'); if (Math.abs(st) > 0.02) steer = st;
@@ -558,12 +577,14 @@ export class Game {
       if (pv('boost') > 0.5) boost = true; if (pv('airbrake') > 0.5) airbrake = true; if (pv('repair') > 0.5) repair = true;
       const rl = pv('rollRight') - pv('rollLeft'); if (Math.abs(rl) > 0.02) roll = rl;
       const pt = pv('pitchUp') - pv('pitchDown'); if (Math.abs(pt) > 0.02) pitch = pt;
-      const cam = pv('view') > 0.5; if (cam && !this.prevCamBtn) this.cycleCamera(); this.prevCamBtn = cam;
+      rear ||= pv('rear') > 0.5;
+      const cam = pv('view') > 0.5; if (cam && !this.prevCamBtn && !rear) this.cycleCamera(); this.prevCamBtn = cam;
       const rs = pv('reset') > 0.5; if (rs && !this.prevResetBtn) this.resetPlayer(); this.prevResetBtn = rs;
       // Start pauses on the press, not while held: the menu's own Start = „Weiter" would otherwise pause again at once (usePadNav.tsx)
       { const st = !!gp.buttons[9]?.pressed; if (st && !this.prevStartBtn && !this.paused) this.setPaused(true); this.prevStartBtn = st; }
       break;
     }
+    v.setRearView(rear && !this.blurred && !this.paused && this.player.dead <= 0);
     inp.steer = steer; inp.throttle = throttle; inp.brake = brake; inp.boost = boost; inp.airbrake = airbrake; inp.repair = repair; inp.pitch = pitch; inp.roll = roll;
   }
 
@@ -888,7 +909,7 @@ export class Game {
       this.audio.setEnv(Math.max(pl.slideK ?? 0, Math.min(1, cross / 24)), enc,
         world ? this.env.rain * (1 - 0.85 * this.cover) : 0,
         world ? Math.min(1, this.env.wind * (0.55 + 0.45 * this.weather.gust) + (this.env.gust !== 'none' ? 0.15 : 0)) : 0,
-        surfaceOf(pl.upper ? SURF.deck : ps?.surf).id, this.camMode === 2, axis);
+        surfaceOf(pl.upper ? SURF.deck : ps?.surf).id, v.inCockpit, axis);
       const rc = Math.abs(pl.rollCtl ?? 0);
       if (rc > 0.5 && this.prevRoll <= 0.5) this.audio.cues?.pass(0.72, Math.sign(pl.rollCtl!) * 0.79, true);
       this.prevRoll = rc;
@@ -1205,7 +1226,7 @@ export class Game {
     this.wxQ = [0, 0.5, 1][g.weatherFx ?? 2] ?? 1; this.weather.quality = this.wxQ; this.envDirty = true; // also re-applies fog density (draw distance)
     if (g.particles !== prev.particles) this.particles.amount = g.particles;
     { const vq = g.volumetrics ?? 2; this.fog.hOn.value = vq > 0 ? 1 : 0; this.fog.bankOn.value = vq >= 2 ? 1 : 0; // fog layers + light cones
-      if (vq > 0 && !this.beams && this.navLights) { this.beams = makeBeams(this.pods.length * 2); this.scene.add(this.beams.mesh); }
+      if (vq > 0 && !this.beams && this.envBuild.lights) { this.beams = makeBeams(this.pods.length * 2); this.scene.add(this.beams.mesh); }
       if (this.beams) this.beams.mesh.userData.off = vq === 0; }
     if ((g.anisotropy ?? 8) !== (prev.anisotropy ?? 8)) setTextureAnisotropy(g.anisotropy ?? 8);
     if (g.shadows !== prev.shadows && !this.sunShadow.csm) { // sun shadows on/off + resolution and range (cascaded shadows stay as built)
@@ -1303,41 +1324,38 @@ export class Game {
     sh.mesh.visible = any; sh.mesh.instanceMatrix.needsUpdate = true; sh.strength.needsUpdate = true;
   }
 
-  /** Running lights (fade in with darkness): headlights with soft volumetric beams at both engine noses and wingtip markers.
-   *  The player's lamp is a real spot light: it follows steering and pitch, brightens with boost and flickers on a damaged engine. */
+  /** One mechanical projector batch, one optional beam batch. Each human's
+   * two lenses share one ground spot; opponents do not multiply scene lights. */
   updateLights() {
     const a = this.views[0].pod, b = this.views[1]?.pod ?? a;
     this.raceLights?.update(a, b, this.clock, this.lightLevel, this.colorsOf(a)[2], this.colorsOf(b)[2]);
-    const im = this.navLights; if (!im) return;
-    // (2026-11-23: also inside a tunnel – `cover` is 1 while the player is under a roof. Only in races that have lights at all,
-    //  i.e. whose weather or time of day can get dark: `EnvBuild.lights`.)
-    let cov = 0; for (const v of this.views) cov = Math.max(cov, v.cover);
-    const lv = Math.max(this.lightLevel, cov), bm = this.beams;
-    im.visible = lv > 0.01; if (bm) { bm.mesh.visible = lv > 0.01 && !bm.mesh.userData.off; bm.strength.value = lv; }
-    if (lv <= 0.01) { for (const v of this.views) if (v.headLamp) v.headLamp.intensity = 0; return; }
-    const m = this.tmpM, q0 = this.tmpQ.identity(), pos = this.tmpV, sc = this.tmpV2, qb = this.tmpQ2; let n = 0, nb = 0;
+    const lamps = this.headlights, beams = this.beams;
+    if (!lamps) return;
+    lamps.begin();
+    if (beams) { beams.mesh.count = 0; beams.strength.value = 1; }
     for (const p of this.pods) {
-      const env = podEnvelope(p.def), dead = p.dead > 0;
-      const cy = Math.cos(p.yaw), sy = Math.sin(p.yaw), cr = Math.cos(p.roll), sr = Math.sin(p.roll);
-      qb.setFromEuler(this.tmpE.set(p.pitch + 0.07, p.yaw, 0, 'YXZ'));
-      const put = (lx: number, ly: number, lz: number, s: number, beam = false) => {
-        const x = lx * cr - ly * sr, y = lx * sr + ly * cr - lz * p.pitch;
-        pos.set(p.pos.x + x * cy + lz * sy, p.pos.y + y, p.pos.z - x * sy + lz * cy);
-        m.compose(pos, q0, sc.setScalar(dead ? 0 : s * lv)); im.setMatrixAt(n++, m);
-        if (beam && bm) { const hpS = lx < 0 ? p.hpL : p.hpR; m.compose(pos, qb, sc.setScalar(dead || hpS < 12 ? 0 : 1)); bm.mesh.setMatrixAt(nb++, m); }
-      };
-      const eL = env.engL, eR = env.engR, yL = (p.engYL ?? 0) + eL.axisY, yR = (p.engYR ?? 0) + eR.axisY; // nav lights sit on the (lowest) engine axis
-      put(eL.x, yL, eL.frontZ + 0.15, 0.24, true); put(eR.x, yR, eR.frontZ + 0.15, 0.24, true);
-      put(eL.outerX, yL, (eL.frontZ + eL.backZ) * 0.5, 0.18); put(eR.outerX, yR, (eR.frontZ + eR.backZ) * 0.5, 0.18);
+      const v = p.visual, view = this.viewOf(p), spot = view?.headLamp;
+      if (spot) spot.intensity = 0;
+      if (!v?.group.visible || p.dead > 0) continue;
+      const level = Math.max(this.lightLevel, view?.cover ?? (p.inRoof && !p.upper ? 1 : 0));
+      const live = lamps.write(v, level, p.hpL, p.hpR, spot);
+      if (spot && live) {
+        const lead = p.steer * 5;
+        spot.target.position.x -= Math.cos(p.yaw) * lead;
+        spot.target.position.z += Math.sin(p.yaw) * lead;
+        spot.intensity = HEAD_LAMP * level * live * (1 + boostThrust(p) * 0.2);
+      }
+      if (beams && level > 0 && !beams.mesh.userData.off) for (const lamp of v.lamps) {
+        if (!lamp.output) continue;
+        const i = beams.mesh.count++, k = 0.34 * lamp.output * level, c = lamp.tint;
+        beams.mesh.setMatrixAt(i, lamp.world);
+        beams.flux.setXYZ(i, c.r*k, c.g*k, c.b*k);
+      }
     }
-    im.instanceMatrix.needsUpdate = true; if (bm) bm.mesh.instanceMatrix.needsUpdate = true;
-    for (const view of this.views) { // every human's own head lamp
-      const pl = view.pod, sl = view.headLamp; if (!sl) continue;
-      const fx = Math.sin(pl.yaw), fz = Math.cos(pl.yaw), rx = -fz, rz = fx, st = pl.steer * 9; // beam leads into the corner
-      sl.position.set(pl.pos.x + fx * 6, pl.pos.y + 1.6, pl.pos.z + fz * 6);
-      sl.target.position.set(pl.pos.x + fx * 60 + rx * st * 1.6, Math.min(pl.groundY, pl.pos.y - 2.5) - pl.pitch * 22, pl.pos.z + fz * 60 + rz * st * 1.6);
-      const hurt = Math.min(pl.hpL, pl.hpR) < 35 ? (Math.sin(this.clock * 47) > 0.2 ? 1 : 0.35) : 1;
-      sl.intensity = pl.dead > 0 ? 0 : HEAD_LAMP * lv * (1 + boostThrust(pl)*0.2) * hurt;
+    lamps.end();
+    if (beams) {
+      beams.mesh.visible = beams.mesh.count > 0;
+      beams.mesh.instanceMatrix.needsUpdate = beams.flux.needsUpdate = true;
     }
   }
 
@@ -1387,9 +1405,11 @@ export class Game {
   }
 
   updateCamera(dt: number) {
+    const view = this.cur;
+    if ((this.state !== 'race' && this.state !== 'countdown') || this.player.dead > 0 || this.player.finished) view.setRearView(false);
     if (this.state === 'intro' && this.flight) { this.player.visual?.setCockpitView?.(false); this.updateFlightCamera(dt); return; }
     const p = this.player; const cam = this.camera; const gfx = this.profile.gfx;
-    p.visual?.setCockpitView?.(this.camMode === 2); // Session 20: the cockpit camera sits in the pilot's head and shows the cockpit from inside (see PodVisual.setCockpitView)
+    p.visual?.setCockpitView?.(view.inCockpit);
     const sp = Math.hypot(p.vel.x, p.vel.z); const vmax = podParams(p).vmax0; // (undamaged top speed: lost parts must not widen the view)
     let fov = gfx.fov + Math.min(1.3, sp / vmax) * 16 + boostThrust(p) * 8 + (p.zeroG ? 8 : 0); // zero-G: wider view = more sense of speed
     const velYaw = sp > 8 ? Math.atan2(p.vel.x, p.vel.z) : p.yaw;
@@ -1402,9 +1422,14 @@ export class Game {
     const shake = p.shake * 0.5 + Math.min(1, sp / 180) * 0.032 + boostThrust(p) * 0.042
       + (1 - (p.snowPack ?? 0)) * Math.min(1.3, (p.snowDepth ?? 0) / 2) * 0.05; // 3D snow: the pod shudders while it ploughs fresh powder (0 in a trench, off the field)
     const sx = (Math.random() - 0.5) * shake, sy = (Math.random() - 0.5) * shake;
-    const fx = Math.sin(this.camYaw), fz = Math.cos(this.camYaw);
+    // Keep the chase spring warm while looking back, including through a drift.
+    const fx = view.rearView ? -Math.sin(p.yaw) : Math.sin(this.camYaw);
+    const fz = view.rearView ? -Math.cos(p.yaw) : Math.cos(this.camYaw);
     const mode = this.camMode;
-    if (mode === 0 || mode === 1) {
+    if (view.rearView) {
+      cam.fov = this.fovFor(THREE.MathUtils.clamp(gfx.fov - 8, 60, 82));
+      rearCamera(cam, p, podEnvelope(p.def), this.td.paths[p.path], this.world.heightAt);
+    } else if (mode === 0 || mode === 1) {
       // (2026-11-25, user: "etwas nähere Verfolger-Cam" – it was 13.5 m + up to 5 m with speed, 4.5 m high: 16.2 m at full speed, now 14.5 m.
       //  The far camera is unchanged.)
       const dist = mode === 0 ? CHASE_DIST + Math.min(4, sp * 0.018) - boostThrust(p) * 1.5 : 24 + Math.min(5, sp * 0.02) - boostThrust(p) * 1.5; const hgt = mode === 0 ? CHASE_HEIGHT : 7.6;
@@ -1412,16 +1437,7 @@ export class Game {
       const gy = p.zeroG ? -1e9 : this.world.heightAt(cam.position.x, cam.position.z);
       const S = this.td.paths[p.path].samples[p.idx];
       cam.position.y = Math.max(cam.position.y, Math.max(gy, S.gap ? -1e9 : S.y) + 2.2);
-      if (S.roof > 0 && !p.upper) { // Session 20: the chase camera stays inside the tunnel vault (it used to poke through the ceiling near the walls)
-        const P = this.td.paths[p.path], n = P.samples.length, back = Math.round(dist / DS);
-        const cs = P.samples[P.closed ? ((p.idx - back) % n + n) % n : Math.max(0, p.idx - back)];
-        if (cs.roof > 0) {
-          let lat = (cam.position.x - cs.x) * cs.rx + (cam.position.z - cs.z) * cs.rz;
-          const lim = (cs.hw + TUNNEL_SHOULDER + (cs.caveW ?? 0)) * 0.9;
-          if (Math.abs(lat) > lim) { const k = Math.sign(lat) * lim - lat; cam.position.x += cs.rx * k; cam.position.z += cs.rz * k; lat += k; }
-          cam.position.y = Math.min(cam.position.y, cs.y + cs.ramp - lat * cs.bank + tunnelCeiling(cs, lat) - 1.4);
-        }
-      }
+      clampChase(this.td.paths[p.path], p.idx, cam.position, !!p.upper);
       cam.up.set(0, 1, 0);
       cam.lookAt(p.pos.x + fx * 16, p.pos.y + (mode === 0 ? 1.6 : 2.3), p.pos.z + fz * 16);
       cam.rotateZ(-p.roll * 0.2 + (p.zeroG ? Math.sin(this.clock * 0.6) * 0.25 : 0));
@@ -1452,8 +1468,11 @@ export class Game {
       cam.position.set(p.pos.x + Math.sin(a) * r, p.pos.y + 4 + Math.sin(this.clock * 0.5) * 2, p.pos.z + Math.cos(a) * r);
       cam.up.set(0, 1, 0); cam.lookAt(p.pos);
     }
-    fov = this.fovFor(fov); // (splitscreen: a view wider than 16:9 keeps the horizontal view of 16:9)
-    cam.fov += (fov - cam.fov) * Math.min(1, dt * 4); cam.updateProjectionMatrix();
+    // A TV lens can be as narrow as 8 degrees. Never interpolate that zoom
+    // through the player's engine intakes on the way into or out of rear view.
+    if (!view.rearView) cam.fov += (this.fovFor(fov) - cam.fov) * (view.cameraCut ? 1 : Math.min(1, dt * 4));
+    if (view.cameraCut) { this.hudTimer = 0.09; view.cameraCut = false; }
+    cam.updateProjectionMatrix();
     this.sky.mesh.position.copy(cam.position);
     this.placeShadow(p.pos.x, p.pos.y, p.pos.z, fx, fz);
   }
@@ -1492,19 +1511,25 @@ export class Game {
       const sa = view.shadowAt; this.placeShadow(sa[0], sa[1], sa[2], sa[3], sa[4]);
       this.world.view(this.camera.position);
       this.particles.setView(this.camera.position, view.ambVel); this.particles.setAmbientFade(1 - view.cover);
-      for (const u of this.views) u.pod.visual?.setCockpitView?.(u === view && u.camMode === 2 && this.state !== 'intro');
+      for (const u of this.views) u.pod.visual?.setCockpitView?.(u === view && u.inCockpit && this.state !== 'intro');
     }
     this.particles.setScale(view.rect.h * r.getPixelRatio()); // (size cap of the particles: a share of the view's height)
     const post = this.post; const p = this.player;
+    const fly = this.state === 'intro' && this.flight;
+    const cover = fly ? cameraShelter(this.td.main, fly.sampleAt(this.flightDist), view.camera.position)
+      : cameraShelter(this.td.paths[p.path], p.idx, view.camera.position, p.upper);
+    view.shelter = adaptLight(view.shelter, cover, dt);
+    this.fog.shelter.value = view.shelter;
     const sp = Math.hypot(p.vel.x, p.vel.z);
     const u = post.cine.uniforms;
-    u.time.value = this.clock; u.speed.value = Math.min(1.5, sp / 150) * (this.camMode === 4 ? 0.2 : 1);
+    u.time.value = this.clock; u.speed.value = Math.min(1.5, sp / 150) * (!view.rearView && this.camMode === 4 ? 0.2 : 1);
     u.boost.value += ((boostThrust(p)) - u.boost.value) * Math.min(1, dt * 5);
     u.damage.value = Math.max(0, 1 - Math.min(p.hpL, p.hpR) / 40) * 0.8;
     u.flash.value = this.flash; u.flow.value += dt * (0.35 + 1.9 * Math.min(1, sp / 150));
     if (post.godRays) {
-      const sp3 = this.tmpV.copy(this.camera.position).addScaledVector(this.sunDir, 5000).project(this.camera);
+      // getWorldDirection updates the camera matrices; project into this frame, not the last one.
       const camDir = this.camera.getWorldDirection(this.tmpV2);
+      const sp3 = this.tmpV.copy(this.camera.position).addScaledVector(this.sunDir, 5000).project(this.camera);
       const facing = camDir.dot(this.sunDir);
       // screenUV has its origin TOP-left on both backends → flip y (the old `+ sp3.y * 0.5` mirrored the sun, so shafts never showed)
       post.godRays.uniforms.sunPos.value.set(sp3.x * 0.5 + 0.5, 0.5 - sp3.y * 0.5);
@@ -1561,7 +1586,7 @@ export class Game {
       hz.strength.value += ((anyHaze ? 1 : 0) - hz.strength.value) * Math.min(1, dt * 6);
     }
     post.mirror?.draw(this.camera, p, this.pods, this.td);
-    post.render();
+    post.render(dt);
   }
 
   hud(): HudState {
@@ -1569,15 +1594,19 @@ export class Game {
     const best = p.lapTimes.length ? Math.min(...p.lapTimes) : null;
     const total = closed ? this.profile.race.laps : 1;
     const dm = damageModel(p.def.id), lostParts = p.parts ?? 0;
+    const rearView = this.cur.rearView;
     return {
       speed: Math.round(Math.hypot(p.vel.x, p.vel.z) * 3.6), place: p.place, total: this.pods.length,
       lap: Math.max(1, Math.min(total, p.lap + 1)), laps: total, sprint: !closed,
       progress: closed ? 0 : Math.max(0, Math.min(1, p.rel / (this.td.finishIdx - this.td.startIdx))),
       time: this.raceTime, lastLap: p.lapTimes.length ? p.lapTimes[p.lapTimes.length - 1] : null, bestLap: closed ? best : null,
-      // HUD boxes mean screen-left / screen-right. Internal "L" is local x < 0 = the RIGHT engine in the chase view → swapped here.
-      hpL: Math.max(0, p.hpR), hpR: Math.max(0, p.hpL), partsL: partLamps(dm, lostParts, 1), partsR: partLamps(dm, lostParts, -1), heat: p.heat, boosting: p.boosting, boostFault: !!p.boostFault, overheat: p.overheat, repairing: p.repairing, airbrake: p.airbraking,
+      // Internal L is screen-right in chase but screen-left in the rear-facing camera.
+      hpL: Math.max(0, rearView ? p.hpL : p.hpR), hpR: Math.max(0, rearView ? p.hpR : p.hpL),
+      partsL: partLamps(dm, lostParts, rearView ? -1 : 1), partsR: partLamps(dm, lostParts, rearView ? 1 : -1),
+      heat: p.heat, boosting: p.boosting, boostFault: !!p.boostFault, overheat: p.overheat, repairing: p.repairing, airbrake: p.airbraking,
       wrongWay: p.wrongWay > 1.2, zeroG: p.zeroG, countdown: this.state === 'countdown' ? this.countdown : -1, intro: this.state === 'intro', trackKm: this.td.main.length / 1000,
-      message: this.messageT > 0 ? this.message : '', camName: CAMERA_NAMES[this.camMode], fps: this.fps, backend: this.backend,
+      message: this.messageT > 0 && !(rearView && this.message === CAMERA_NAMES[this.camMode]) ? this.message : '',
+      rearView, camName: rearView ? 'Rückblick' : CAMERA_NAMES[this.camMode], fps: this.fps, backend: this.backend,
       ram: this.ramT > 0 && this.ramPod ? { name: this.ramPod.name, hp: this.ramPod.dead > 0 ? 0 : Math.max(1, Math.round(Math.min(this.ramPod.hpL, this.ramPod.hpR))) } : null,
       standings: [], dead: p.dead > 0, finished: p.finished,
       who: this.split ? this.cur.human.name : '', whoColor: this.cur.human.color,
@@ -1650,9 +1679,11 @@ export class Game {
   dispose() {
     this.disposed = true; cancelAnimationFrame(this.raf); this.netOff?.();
     window.removeEventListener('keydown', this.onKey); window.removeEventListener('keyup', this.onKeyUp);
+    window.removeEventListener('blur', this.onBlur); window.removeEventListener('focus', this.onFocus);
     this.ro?.disconnect();
     for (const v of this.views) v.audio?.dispose();
-    this.raceLights?.dispose();
+    this.raceLights?.dispose(); this.headlights?.dispose();
+    if (this.beams) { const m = this.beams.mesh; m.geometry.dispose(); m.material.dispose(); m.dispose(); }
     this.pods.forEach(p => p.visual?.dispose());
     this.wreckage.dispose();
     this.weather?.dispose(); this.world?.dispose(); this.particles?.dispose(); this.debris?.dispose(); this.scrap?.dispose(); for (const v of this.views) v.post?.dispose(); this.sunShadow?.dispose(); this.shields?.dispose(); this.tracksDisp.forEach(d => d.dispose());

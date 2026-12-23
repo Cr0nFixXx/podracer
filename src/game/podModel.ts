@@ -13,6 +13,7 @@ import { DriveRig, FlapServos, nozzleAperture, RotorClock, shaftAdvance, spinner
 import { COCKPIT_SWAY } from './podDesigns';
 import { millFinish } from './podTextures';
 import { EngineSmoke } from './failure';
+import { lampSockets } from './lights';
 import {
   binderMaterial, cableFlexMaterial, distantExhaust, flameMaterial, flapHardwareMaterial, flapRamMaterial, hullMaterial, podSharedTime,
   sharedOpponentBinderMaterial, sharedOpponentFlameMaterial, sharedOpponentHullMaterial,
@@ -84,6 +85,7 @@ export interface PodVisual {
   exhaustWorld: ReturnType<typeof bindExhaust>;
   drive: DriveRig;
   smoke: EngineSmoke[];
+  lamps: ReturnType<typeof lampSockets>;
   eye: THREE.Vector3;
   hood: THREE.Vector3;
   update: (t: number, throttle: number, boost: number, airbrake: number, dmgL: number, dmgR: number, heat: number, driver?: Driver) => void;
@@ -214,12 +216,14 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     const engines: THREE.Object3D[] = [];
 
     const nearGrp = new THREE.Group(); body.add(nearGrp);
+    const lamps = lampSockets(def.id, A, seg, kit.intake, nearGrp);
     const hiders: Hider[] = []; // meshes that carry Bruchteile
     const sootMeshes: { m: THREE.Mesh; where: 'cockpit' | number }[] = []; // hull meshes: soot per mesh (userData.scorch)
     const plumes: { m: THREE.Mesh; side: number }[] = [];                  // one merged plume mesh per engine side (userData.power)
     const addBuckets = (buckets: Map<string, THREE.BufferGeometry>, parent: THREE.Object3D, where: 'cockpit' | number) => {
       for (const [k, mg] of buckets) {
-        const mat = k === 'hull' ? oppHull : k === 'glow' ? oppGlow : k === 'suit' ? suit : k === 'skin' ? skin : shared[k];
+        const mat = mg.hasAttribute('aFinish') ? (k === 'steel' ? shared.castAlloy : shared.trimAlloy)
+          : k === 'hull' ? oppHull : k === 'glow' ? oppGlow : k === 'suit' ? suit : k === 'skin' ? skin : shared[k];
         if (!mat) continue;
         const m = new THREE.Mesh(mg, mat);
         const fx = k === 'glow' || k === 'glass';
@@ -345,11 +349,12 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     const partBody = (i: number, out: THREE.Vector3) => { const sh = A.breaks.get(damageModel(def.id).parts[i]?.id ?? ''); return sh ? out.copy(sh.center) : out.set(0, 0, 0); };
     const dispose = () => { A.owned.forEach(g => g.dispose()); };
     const exhaustWorld = bindExhaust(A, body, engines, nearGrp, drive.aim);
-    return { group, body, engines, drive, smoke: engineOut.map(() => new EngineSmoke()), exhaustLocal: A.exhaustLocal, exhaustWorld, eye: A.eye, hood: A.hood, update, setEngineMotion, setDistance, setParts, engineOut, partBody, fragments: fragmentSource(A, def.id, colors), dispose };
+    return { group, body, engines, drive, lamps, smoke: engineOut.map(() => new EngineSmoke()), exhaustLocal: A.exhaustLocal, exhaustWorld, eye: A.eye, hood: A.hood, update, setEngineMotion, setDistance, setParts, engineOut, partBody, fragments: fragmentSource(A, def.id, colors), dispose };
   }
 
   // ==================== FULL HERO PLAYER / HANGAR POD ====================
   const A = assembleHero(def, seg, pilot.head, kit);
+  const lamps = lampSockets(def.id, A, seg, kit.intake);
   const animate = rig(A, pilot.skill*27);
   body.position.z = A.bodyZ;
   const liv = opts?.pattern !== undefined && opts.pattern >= 0 ? opts.pattern : A.layout.livery;
@@ -627,5 +632,5 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
   const clearMarks = () => { for (const h of hulls) for (const u of h) u.value.set(0, 0, 0, 0); };
   const dispose = () => { own.forEach(m => m.dispose()); A.owned.forEach(g => g.dispose()); };
   const exhaustWorld = bindExhaust(A, body, engines, undefined, drive.aim);
-  return { group, body, engines, drive, smoke: engineOut.map(() => new EngineSmoke()), exhaustLocal: A.exhaustLocal, exhaustWorld, eye: A.eye, cockpitFrame: ckGrp, hood: A.hood, update, setEngineMotion, setDistance: () => {}, setCockpitSway, setCockpitView, setParts, engineOut, partBody, fragments: fragmentSource(A, def.id, colors), hitMark, clearMarks, dispose };
+  return { group, body, engines, drive, lamps, smoke: engineOut.map(() => new EngineSmoke()), exhaustLocal: A.exhaustLocal, exhaustWorld, eye: A.eye, cockpitFrame: ckGrp, hood: A.hood, update, setEngineMotion, setDistance: () => {}, setCockpitSway, setCockpitView, setParts, engineOut, partBody, fragments: fragmentSource(A, def.id, colors), hitMark, clearMarks, dispose };
 }

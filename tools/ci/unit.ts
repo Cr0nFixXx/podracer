@@ -9,19 +9,22 @@ import { galleryGuides, turnGuides } from '../../src/game/turnGuides';
 import { bedHeight, canScatter, forkSoil, gritTile } from '../../src/game/roadBed';
 import { roadChips } from '../../src/game/roadChips';
 import { sectorView } from '../../src/game/sectorView';
+import { CoursePipeline, RidgeMask } from '../../src/game/courseView';
+import { StaticBatcher } from '../../src/game/trackMesh';
 import { DustFront } from '../../src/game/dustFront';
 import { computeTexture } from '../../src/game/texCore';
 import { packedPhotoKey, registerPbr } from '../../src/game/pbrTex';
 import { photoDetailSuffix } from '../../src/game/photoTex';
 import { starAtlas } from '../../src/game/sky';
-import { runningLights } from '../../src/game/lights';
+import { Headlights, lampSockets, runningLights } from '../../src/game/lights';
+import { cameraShelter, clampChase, adaptLight } from '../../src/game/portalLight';
 import { asteroidGeometry, emergentTree, fanPalmGeometry, hasFanPalms, jungleTreeGeometry, mesaGeometry, outcropGeometry } from '../../src/game/decorGeo';
 import { softSkin } from '../../src/game/softSkin';
 import { pilotMotion } from '../../src/game/pilotMotion';
 import { DriveRig, FlapServos, flapTarget, nozzleAperture, nozzleExitRatio, nozzleHeat, RotorClock, shaftAdvance, spinnerMap, servoTarget, SPINNER_LOOKS, SteerRig } from '../../src/game/rotor';
 import { computeRamOffsets, flapConfigFor, POD_FLAPS } from '../../src/game/podFlaps';
 import { nozzlePlanFor, POD_NOZZLES } from '../../src/game/podNozzles';
-import { seatCamera } from '../../src/game/playerView';
+import { PlayerView, rearCamera, seatCamera } from '../../src/game/playerView';
 import { DIFFICULTIES, PILOTS, PODS, STAT_KEYS, THEMES, TRACKS, type PodDef, type StatKey, type TrackDef } from '../../src/game/data';
 import { makeTerrainField, terrainLeafMaker } from '../../src/game/terrain';
 import { detailKindForTheme, detailNormalTexture, surfaceTileKey } from '../../src/game/textures';
@@ -52,9 +55,9 @@ import { ALT_END, ALT_GRADE, ALT_SEP, ASTEROID_SHAPES, DROP_GAP, DROP_LAND, LEGA
 import { addAmbience, ambienceSpots, AMBIENCE, AMB_CLEAR, CONE_DOWN, CONE_GROW, CONE_H, CONE_MAX, CONE_OFF, CONE_R, CONE_SLOPE, CONE_SPARKS, CONE_STEP, CONE_UP, LAVA_NEAR, RIM_DEEP_LAVA, HUT_FLOOR, HUT_LIFT, BEACON_DOWN, BEACON_H, BEACON_OVER, BEACON_SLOPE, BEACON_STEP, BEACON_UP, BUOY_H, BUOY_R, SEA_DRY, SHROOM_SLOPE, CABIN_FLOOR, RIG_H, STELE_DOWN, STELE_H, STELE_OVER, STACK_FLAME, STACK_H, TANK_LEGS, TANK_R, VENT_DOWN, VENT_FLAME, VENT_H, VENT_OVER, VENT_SLOPE, VENT_STEP, VENT_UP, WISP_FLAME, WISP_STEP, WISP_OFF, WISP_SHORE, STELE_GLINTS, STELE_SLOPE, STELE_STEP, STELE_UP, SHROOM_SPORES, SHROOM_STEP, SHROOM_WIDE, type AmbItem, POLE_DOWN, POLE_H, POLE_OVER, POLE_ROCK, POLE_STEP, POLE_UP, CAMP_DOWN, CAMP_MAST, CAMP_UP, FIRE_UP, ITEM_DY, ITEM_SLOPE, LOOK_WALL, RIM_BACK, RIM_DEEP, RIM_LEAN, RIM_MAST, SKIRT, TRIPOD } from '../../src/game/ambience';
 import { addPrison, prisonSpots, newSearch, stepSearch, sweepPoint, CATCH, RIM_MAX, SEARCH_REACH, SPOT_R, TOWER_EDGE, TOWER_STEP, TOWER_TOP, type SearchState } from '../../src/game/prison';
 import { ZG_AXIS, ZG_EXIT_FROM, ZG_REACH, aiInputs, applyDamage, bodyToWorld, collidePods, hullWorld, kill, manualReset, podParams, respawn, stepPod, tickRespawn, vaultOver, worldToBody, FX_NONE, HOVER, RESET_COOLDOWN, RESET_WAIT, VAULT_CLAMP, type PodState } from '../../src/game/physics';
-import { ACTIONS, KEY_PRESETS, defaultPad, normalizeKeys, normalizePad, type KeyMap, type PadMap } from '../../src/game/keymap';
+import { ACTIONS, KEY_PRESETS, bindKey, bindPad, defaultPad, normalizeKeys, normalizePad, padValue, rearBindings, type KeyMap, type PadMap } from '../../src/game/keymap';
 import { DAMAGE_RULES, damageModel, lostMessage, partLamps, partsFx, zoneFactor, type DamageZone } from '../../src/game/podDamage';
-import { buildTrack, frameAt, roadClimb, tunnelCeiling, baySameStretch, zgRockAt, zgIntercept, DS, TUNNEL_SHOULDER, type Path, type Sample, type TrackData } from '../../src/game/trackBuilder';
+import { buildTrack, frameAt, nearestOnPath, roadClimb, tunnelCeiling, baySameStretch, zgRockAt, zgIntercept, DS, TUNNEL_SHOULDER, type Path, type Sample, type TrackData } from '../../src/game/trackBuilder';
 import { defaultOnline, defaultProfile, effectiveStats, loadProfile, sanitizeCustom, sanitizeGfx, saveProfile, CAMERA_NAMES, ENV_MAP_SIZE, GFX_REV, KIT_SLOTS, MAX_LAPS, PRESETS, type GfxSettings } from '../../src/game/settings';
 import { ALARM_FROM, boostAlarmLevel, boostAlarmVoice } from '../../src/game/audio';
 import { bankPower, driveVoice, exhaustNote, panAt, closingSpeed, doppler, groundVoice, passPan, shotLevel, testStand } from '../../src/game/soundDesign';
@@ -156,6 +159,41 @@ test('cockpit height: the cockpit envelope stays above the pilot', () => {
 const ARENA_PODS = ['kestrel', 'vanta', 'codex', 'vesper', 'bastion', 'gpt01', 'silex', 'nautil', 'vortex', 'khepra', 'helix'];
 const NEW_PODS = ['cyclone', 'halo', 'manta', 'volt', ...ARENA_PODS];
 const podById = (id: string) => { const p = PODS.find(x => x.id === id); if (!p) throw new Error(`pod "${id}" is not in PODS`); return p; };
+test('night lights: each pair sits on a real intake rim, moves with the bank and shares one housing draw', () => {
+  const patterns = new Set<string>(), lamps = new Headlights(1);
+  for (const def of PODS) {
+    const a = assembleHero(def, 20, PILOTS.find(p => p.id === def.pilotId)!.head);
+    const mounts = lampSockets(def.id, a, 20);
+    eq(mounts.length, 2, def.id);
+    const body = new THREE.Group(), engines = a.banks.map(b => {
+      const g = new THREE.Group(); g.position.copy(b.pivot); g.position.y += b.side * 0.7;
+      g.rotation.set(0.05, -0.13, b.side * 0.21); body.add(g); return g;
+    });
+    body.position.set(2, 3, -7); body.rotation.y = 1.34;
+    const visual = { body, engines, lamps: mounts, engineOut: a.layout.engines.map(() => false) };
+    lamps.begin(); lamps.write(visual, 1, 100, 100); lamps.end();
+    eq(lamps.mesh.count, mounts[0].cells.length * 2, def.id);
+    patterns.add(JSON.stringify(mounts[0].cells.map(m=>m.elements)));
+    let cell = 0;
+    for (const [bi,m] of mounts.entries()) {
+      const e = a.layout.engines[m.index], mouth = engineGeo(e.spec,20).hard.mouth;
+      ok((e.x < 0) === (bi === 0), `${def.id}: side`);
+      for (const local of m.cells) {
+        const q = new THREE.Vector3().setFromMatrixPosition(local).add(a.banks[bi].pivot).sub(new THREE.Vector3(e.x, e.y, e.z));
+        ok(Math.abs(q.z - mouth.z) < 0.24 || e.spec.style === 'split', `${def.id}: unseated casing`);
+        if (!mouth.slot) ok(Math.hypot(q.x,q.y) > mouth.ri * 0.93 && Math.hypot(q.x,q.y) < mouth.r*1.08, `${def.id}: covers impeller`);
+        const drawn = new THREE.Matrix4(); lamps.mesh.getMatrixAt(cell++,drawn);
+        const expected = engines[bi].matrixWorld.clone().multiply(local);
+        ok(drawn.elements.every((v,i) => Math.abs(v - expected.elements[i]) < 0.00001), `${def.id}: light detached`);
+      }
+    }
+    visual.engineOut[mounts[0].index] = true;
+    lamps.begin(); lamps.write(visual, 1, 100, 100); lamps.end();
+    eq(lamps.mesh.geometry.attributes.lampFlux.getX(0), 0, 'failed outlet still lit');
+    a.owned.forEach(g=>g.dispose());
+  }
+  eq(patterns.size, PODS.length, 'individual reflector layouts'); lamps.dispose();
+});
 test('new racers: Vortex-09 keeps the viewer twin compressors, exposed cores and swept tail', () => {
   const def = podById('vortex'), layout = podLayout(def);
   eq(PODS[22].id, def.id); eq(def.name, 'VORTEX-09');
@@ -1808,6 +1846,67 @@ test('groves: folded palm crowns and their distance twins stay rooted, bounded a
     for (const g of [tree,twin,copy]) g.dispose();
   }
 });
+test('visibility: terrain only hides a complete angular footprint behind a solid ridge', () => {
+  const camera = new THREE.PerspectiveCamera(80, 1.5, 0.5, 3000);
+  camera.position.set(0, 0, 0); camera.lookAt(0,0,1); camera.updateMatrixWorld();
+  const mask = new RidgeMask();
+  const field = { heightAt: (x:number, z:number) => 0.5 * (z - 80) - (Math.abs(x) > 29 ? 60 : 0), splat: { g:0, b:0, c:0 } };
+  const leaf = terrainLeafMaker(field as ReturnType<typeof makeTerrainField>, THEMES.desert)(-48,32,96);
+  const cover = () => { mask.clear(camera); mask.add(leaf.attributes.position, 0); };
+  const box = (x:number, y:number, z:number, width=4) => new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(x,y,z),new THREE.Vector3(width,4,8));
+  cover();
+  ok(mask.hidden(box(0,0,300)), 'complete object behind a ridge should be hidden');
+  ok(!mask.hidden(box(0,0,42)), 'near object');
+  ok(!mask.hidden(box(0,65,300)), 'over the ridge');
+  ok(!mask.hidden(box(0,-270,300)), 'below the near edge');
+  ok(!mask.hidden(box(0,0,300,240)), 'edge exposed');
+  ok(!mask.hidden(box(0,0,0)), 'camera inside');
+  for (let i=8;i<=16*17+8;i+=17) leaf.attributes.position.setY(i,-80);
+  cover(); ok(!mask.hidden(box(0,0,300)), 'gap in the ridge');
+  mask.clear(camera); ok(!mask.hidden(box(0,0,300)), 'second camera inherited a stale occluder');
+  leaf.dispose();
+});
+
+test('visibility: ground in any quadrant must be beyond the near plane before it can occlude', () => {
+  const mask = new RidgeMask(), cam = new THREE.PerspectiveCamera(75,1,1,1000);
+  const extent = new THREE.Vector3(3,3,3);
+  for (const sign of [-1,1]) for (const axis of ['x','z']) {
+    const target = new THREE.Vector3(axis === 'x' ? 260*sign : 0, 0, axis === 'z' ? 260*sign : 0);
+    const field = { heightAt: (x:number,z:number) => 0.6 * (sign*(axis === 'x' ? x : z)-80), splat: { g:0,b:0,c:0 } };
+    const origin = 80*sign-48;
+    const leaf = terrainLeafMaker(field as ReturnType<typeof makeTerrainField>, THEMES.desert)(axis === 'x' ? origin : -48,axis === 'z' ? origin : -48,96);
+    cam.lookAt(target); cam.updateMatrixWorld();
+    const box = new THREE.Box3().setFromCenterAndSize(target,extent);
+    for (const near of [1,140]) {
+      cam.near=near; mask.clear(cam); mask.add(leaf.attributes.position,0);
+      eq(mask.hidden(box),near===1,`${axis}/${sign} camera near ${near}`);
+    }
+    leaf.dispose();
+  }
+});
+
+test('visibility: trim static runs in the main camera only, never a mirror, a shadow or a forced warmup', () => {
+  const scene = new THREE.Group(), batch = new StaticBatcher(true), mat = new THREE.MeshBasicMaterial();
+  for (const x of [240,10,215]) batch.add(new THREE.BoxGeometry(4,4,4).translate(x,0,80), mat, true);
+  batch.build(scene, []);
+  const cam = new THREE.PerspectiveCamera(56,1,1,1200);
+  cam.lookAt(0,0,80); cam.updateMatrixWorld();
+  const pipe = new CoursePipeline([cam], scene), tile = scene.children[0] as THREE.Mesh;
+  const ranges: number[][] = [];
+  const list = { push(_obj: unknown, _geo: unknown, _mat: unknown, _order: number, _z: number, range?: THREE.GeometryGroup) {
+    ranges.push(range ? [range.start, range.count] : [0, tile.geometry.index!.count]);
+  } };
+  const render = (camera: THREE.Camera) => {
+    pipe.begin(camera, {});
+    pipe.pushRenderItem(list,tile,tile.geometry,mat,0,0,null,null!);
+  };
+  render(cam); render(cam.clone()); render(new THREE.OrthographicCamera());
+  tile.frustumCulled = false; render(cam);
+  eq(ranges, [[36,36],[0,108],[0,108],[0,108]]);
+  eq(tile.geometry.drawRange.count, Infinity); ok(tile.castShadow && tile.visible);
+  tile.geometry.dispose(); mat.dispose();
+});
+
 test('visibility: indexed cover, distant twins and shadows agree exactly with a full scan, even for alternating cameras', () => {
   const model = () => ({ visible: true, castShadow: false });
   const cells = Array.from({length: 1225}, (_, i) => ({
@@ -2461,6 +2560,33 @@ test('clipOutside: a square cut by a plane keeps exactly the half outside, witho
 // ---- climate and weather change the boost (2026-11-22, user decision: only the engine heat, ±10–25 %, Gegner too) ----
 /** The engine-heat factor of a world at a time of day and a weather (1 = neutral, below 1 = the engines stay cooler). */
 const envHeat = (theme: string, tod: TimeOfDay, wx: WeatherKind) => resolveEnvironment(THEMES[theme], tod, wx).fx.heat;
+test('rival finish: both metals keep whole triangles, actuator morphs and fracture colours in the correct shadow bucket', () => {
+  for (const def of PODS) {
+    const a = assembleRival(def, 28, headOf(def), def.colors);
+    for (const bank of a.banks) {
+      ok(!bank.buckets.has('chrome') && !bank.buckets.has('dark'), `${def.id}: unbatched engine`);
+      for (const k of ['steel','copper']) {
+        const geo = bank.buckets.get(k)!;
+        const tag = geo.attributes.aFinish, idx = geo.index!;
+        ok(tag && tag.count === geo.attributes.position.count, `no finish tag on ${def.id}/${k}`);
+        for (let i = 0; i < idx.count; i+=3) {
+          const f = tag.getX(idx.getX(i));
+          ok((f === 0 || f === 1) && f === tag.getX(idx.getX(i+1)) && f === tag.getX(idx.getX(i+2)), 'interpolated finish');
+        }
+        if (a.layout.floatingStack) ok(geo.userData.suspension && geo.userData.stroke !== 0, 'suspension overwritten');
+        if (k === 'copper') ok(geo.userData.stroke !== undefined, 'actuator lost');
+      }
+    }
+    for (const part of a.breaks.values()) for (const r of part.ranges) {
+      if (r.where === 'cockpit' || !['steel','copper'].includes(r.key)) continue;
+      const g = a.banks[r.where].buckets.get(r.key)!;
+      const second = g.attributes.aFinish.getX(g.index!.getX(r.start));
+      eq(r.finish ?? r.key, second ? r.key === 'steel' ? 'dark' : 'chrome' : r.key, 'debris lost original metal');
+    }
+    a.owned.forEach(g=>g.dispose());
+  }
+});
+
 test('refit: a single failing bank trips boost until repairs restore pressure', () => {
   eq(boostFault(false, 30, 100), false); eq(boostFault(false, 100, 17), true);
   eq(boostFault(true, 100, BOOST_RECOVERY - 0.01), true);
@@ -3288,6 +3414,102 @@ test('reset: the key is in both keyboard layouts and on the gamepad, free of oth
   eq(normalizePad(takenPad).reset.length, 0, 'gamepad: the button the player already uses is not bound twice –');
 });
 
+test('rear: the held action is separate from all six selectable cameras and has free defaults', () => {
+  eq(CAMERA_NAMES.length, 6);
+  eq(ACTIONS.filter(([a]) => a === 'rear').length, 1);
+  for (const preset of Object.values(KEY_PRESETS)) {
+    eq(preset.keys.rear, ['KeyV']);
+    eq(ACTIONS.filter(([a]) => preset.keys[a].includes('KeyV')).length, 1);
+  }
+  const buttons = defaultPad();
+  eq(buttons.rear, [{ b: 11 }]);
+  eq(ACTIONS.filter(([a]) => buttons[a].some(b => 'b' in b && b.b === 11)).length, 1);
+  const gp = { buttons: [], axes: [0,-0.97] } as unknown as Gamepad;
+  ok(padValue(gp, bindPad(buttons, 'rear', { a: 1, d: -1 }).rear) > 0.5);
+  eq(padValue(gp, buttons.rear), 0, 'no R3 on this pad');
+});
+
+test('rear: migrate both seats, preserve custom bindings, unbound actions and saved start camera', () => {
+  const keyboard: Partial<KeyMap> = normalizeKeys(), pad: Partial<PadMap> = defaultPad();
+  delete keyboard.rear; delete pad.rear;
+  saved(V2, { race: { camera: 5 }, keys: keyboard, pad, player2: { pad: { ...pad, repair: [{ b: 11 }] } } });
+  const p = loadProfile();
+  eq(p.keys!.rear, ['KeyV']); eq(p.pad!.rear, [{ b: 11 }]);
+  eq(rearBindings(p.keys, p.pad), 'V / R3');
+  eq(p.player2.pad.rear, []); eq(p.player2.pad.repair, [{ b: 11 }]);
+  eq(normalizeKeys({ ...keyboard, view: ['KeyV'] }).rear, []);
+  eq(normalizePad({ ...pad, view: [{ b: 11 }] }).rear, []);
+  p.keys = bindKey(p.keys!, 'rear', 'KeyQ');
+  p.pad = bindPad(p.pad!, 'rear', { b: 10 });
+  p.player2.pad = bindPad(p.player2.pad, 'rear', { a: 1, d: 1 });
+  saveProfile(p);
+  const q = loadProfile();
+  eq(q.keys!.rear, ['KeyQ']); eq(q.pad!.rear, [{ b: 10 }]); eq(q.player2.pad.rear, [{ a: 1, d: 1 }]);
+  eq(rearBindings(q.keys, q.pad), 'Q / L3');
+  eq(rearBindings({ ...q.keys!, rear: [] }, { ...q.pad!, rear: [] }), '');
+  eq(q.race.camera, 5); eq(normalizeKeys({ rear: [] }).rear, []);
+});
+
+test('rear: each seat restores its own mode and rejects a fake velocity on both camera cuts', () => {
+  const seats = splitSession(defaultProfile(), [1,3]).humans;
+  for (let i = 0; i < CAMERA_NAMES.length; i++) {
+    const a = new PlayerView(0, seats[0], i), b = new PlayerView(1, seats[1], 2);
+    a.camera = new GPU3.PerspectiveCamera(); a.trackCam(1/60);
+    a.setRearView(true);
+    ok(a.rearView && !a.inCockpit && !b.rearView && b.inCockpit, 'leaked into other view');
+    a.camera.position.z = 12; a.trackCam(0.05);
+    eq(a.ambVel.lengthSq(), 0, 'camera cut became wind');
+    a.setRearView(true); a.camera.position.z = 13; a.trackCam(0.05);
+    ok(a.ambVel.z > 0, 'holding resets velocity each tick');
+    b.setRearView(true); a.setRearView(false);
+    eq(a.camMode, i); eq(a.inCockpit, i === 2);
+    ok(b.rearView && !b.inCockpit, 'release changed other player');
+    a.camera.position.z = 2; a.trackCam(0.05); eq(a.ambVel.lengthSq(), 0);
+    b.setRearView(false); eq(b.camMode, 2); ok(b.inCockpit);
+  }
+});
+
+test('rear: camera clears each fitted nose, frames both intakes and looks behind the racer', () => {
+  const camera = new THREE.PerspectiveCamera(75, 16/9, 0.8, 9500);
+  const pos = new THREE.Vector3(240, 5, -73), path = trackOf('boonta').main;
+  const flat = () => 0;
+  for (const def of PODS) for (const aspect of [8/9, 16/9, 32/9]) for (const yaw of [0, -1.6, Math.PI - 0.01]) {
+    const env = podEnvelope(def), p = { pos, yaw, pitch: 0, idx: 230, upper: true };
+    camera.aspect = aspect; camera.fov = viewFov(67, aspect); camera.updateProjectionMatrix();
+    rearCamera(camera, p, env, path, flat);
+    camera.updateMatrixWorld(true);
+    const forward = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+    ok(camera.getWorldDirection(new THREE.Vector3()).dot(forward) < -0.93, `${def.id} not looking back`);
+    const gap = camera.position.clone().sub(pos).dot(forward);
+    for (const side of [env.hull.L, env.hull.R]) {
+      for (let j = 2; j < side.length; j += 3) ok(gap - env.bodyZ - side[j] > 2, `${def.id}: camera inside nose`);
+    }
+    for (const e of [env.engL, env.engR]) {
+      const intake = new THREE.Vector3(e.x, e.axisY, e.frontZ).applyAxisAngle(new THREE.Vector3(0,1,0),yaw).add(pos).project(camera);
+      ok(Math.abs(intake.x) < 0.93 && Math.abs(intake.y) < 0.97 && intake.z < 1, `${def.id} intake ${intake.toArray()}`);
+    }
+  }
+});
+
+test('rear: the camera enters the vault before its driver and stays above open terrain', () => {
+  const path = trackOf('boonta').main;
+  const entrance = path.samples.findIndex((s, i) => i > 50 && s.roof > 0 && !path.samples[i-1].roof);
+  ok(entrance > 10);
+  const idx = entrance - 4, here = path.samples[idx];
+  const env = podEnvelope(podById('vortex'));
+  const camera = new THREE.PerspectiveCamera(67, 16/9, 0.8, 9500);
+  const p = { pos: new THREE.Vector3(here.x, here.y + path.samples[entrance].roof - 3, here.z),
+    yaw: Math.atan2(here.tx, here.tz), pitch: 0, idx, upper: false };
+  rearCamera(camera, p, env, path, () => here.y);
+  const station = nearestOnPath(path, camera.position.x, camera.position.z, idx, 18, 18);
+  const f = frameAt(path, station, camera.position.x, camera.position.z);
+  const road = f.s.y + f.s.ramp - f.lat * f.s.bank;
+  ok(f.s.roof > 0 && camera.position.y <= road + tunnelCeiling(f.s, f.lat) - 1.1, 'rear camera clipped through tunnel');
+  p.upper = true;
+  rearCamera(camera, p, env, path, () => here.y + 40);
+  ok(camera.position.y >= here.y + 42, 'upper view pulled through the roof');
+});
+
 test('sound: the hangar runs one bounded throttle and pressure curve for both audio and model', () => {
   const idle = testStand(0.3), rising = testStand(1.2), boost = testStand(2.4), dump = testStand(3.3);
   eq(idle.throttle, 0); eq(idle.pressure, 0);
@@ -3420,6 +3642,44 @@ test('radiance: a calibrated panoramic light source for each world with a linear
     const code = Math.round(Math.log2(1 + 16*value)*25.5);
     ok(Math.abs(radianceValue(code)-value) < 0.002 + value * 0.02, `bad exposure at ${value}`);
   }
+});
+test('portal light: sample the actual camera, outside the cockpit and below the deck only', () => {
+  const path = trackOf('boonta').main, samples = path.samples;
+  const exit = samples.findIndex((s,i) => i > 60 && s.roof > 0 && !samples[i+1]?.roof);
+  ok(exit > 0);
+  const at = (i: number, rise = 6) => new THREE.Vector3(samples[i].x, samples[i].y + rise, samples[i].z);
+  const inside = at(exit - 4);
+  ok(cameraShelter(path, exit + 4, inside) > 0.53, 'pod exited before the chase camera');
+  eq(cameraShelter(path, exit, at(exit - 6, 90)), 0);
+  eq(cameraShelter(path, exit, at(exit - 4), true), 0);
+  const roof = samples[exit - 5], clamped = at(exit - 5, roof.roof + 2);
+  clampChase(path, exit + 2, clamped, false);
+  ok(clamped.y <= roof.y + roof.ramp + roof.roof - 1.39, 'chase view escaped through vault');
+  const above = at(exit - 5, roof.roof + 9), y = above.y;
+  clampChase(path, exit + 2, above, false);
+  eq(above.y, y, 'leaving the upper deck is not a tunnel exit');
+  let last = 1;
+  for (let i = exit-18; i<=exit+18; i++) {
+    const amount = cameraShelter(path, i+7, at(i));
+    ok(amount >= 0 && amount <= 1 && Math.abs(last-amount) < 0.11, `hard fog seam at ${i}: ${amount}`);
+    last = amount;
+  }
+  eq(last, 0);
+});
+test('portal light: single-frame openings and alternating beams cannot pump exposure', () => {
+  let exposure = 0;
+  for (let i=0; i<120; i++) {
+    const next = adaptLight(exposure, i % 2, 1/60);
+    ok(Math.abs(next-exposure) < 0.15 && next < 0.65);
+    exposure = next;
+  }
+  eq(adaptLight(0.4, 1, 0), 0.4);
+  const approach = (hz: number) => {
+    let v = 0;
+    for (let i=0; i<hz/2; i++) v = adaptLight(v,1,1/hz);
+    return v;
+  };
+  ok(approach(30)>0.97 && Math.abs(approach(30)-approach(120)) < 1e-6);
 });
 test('lens: roof stops incoming rain but the glass drains gradually and independently', () => {
   let reservoir = 0;

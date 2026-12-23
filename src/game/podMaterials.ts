@@ -513,32 +513,42 @@ export function sharedOpponentBinderMaterial() {
 }
 
 /* ---------------------------------- shared (colour independent) ---------------------------------- */
-const sharedCache = new Map<number, Partial<Record<MatKey, THREE.Material>>>();
+type MaterialSet = Partial<Record<MatKey | 'castAlloy' | 'trimAlloy', THREE.Material>>;
+const sharedCache = new Map<number, MaterialSet>();
 const suitCache = new Map<string, THREE.MeshStandardMaterial>();
+
+type Finish = [color: string, metalness: number, roughness: number, scale: number];
+const chrome: Finish = ['#d3d9e0', 0.99, 0.26, 0.16];
+const steel: Finish = ['#8b929b', 0.95, 0.52, 0.36];
+const dark: Finish = ['#23272e', 0.82, 0.8, 0.5];
+const copper: Finish = ['#c47c49', 0.97, 0.46, 0.27];
 
 export function sharedPodMaterials(texSize: number) {
   const hit = sharedCache.get(texSize); if (hit) return hit;
   const t = millFinish(); const it = interiorTextures();
-  const alloy = (color: string, metalness: number, roughness: number, scale: number) => {
+  const alloy = ([color, metalness, roughness, scale]: Finish, second?: Finish) => {
     const mat = new THREE.MeshStandardNodeMaterial({ color, metalness, roughness, envMapIntensity: 1.08 });
+    const other = second && attribute('aFinish', 'float').greaterThan(0.5);
+    const tint = second ? select(other, TSL.color(second[0]), materialColor.rgb) : materialColor.rgb;
+    const metal = second ? select(other, float(second[1]), materialMetalness) : materialMetalness;
+    const rough = second ? select(other, float(second[2]), materialRoughness) : materialRoughness;
+    const bump = second ? select(other, float(second[3]), float(scale)) : scale;
     // One packed sample for all four properties. Oxidation clouds dull the
     // recesses without turning the entire cylinder into a uniform grey tube.
     const f = texture(t.finish, uv());
-    mat.colorNode = materialColor.rgb.mul(mix(vec3(0.46,0.39,0.35), vec3(1.07,1.08,1.09), f.a));
+    mat.colorNode = tint.mul(mix(vec3(0.46,0.39,0.35), vec3(1.07,1.08,1.09), f.a));
     mat.aoNode = f.r;
-    mat.metalnessNode = materialMetalness.mul(f.b);
-    mat.roughnessNode = materialRoughness.mul(f.g).add(oneMinus(f.a).mul(0.097)).clamp(0.13,0.97);
-    mat.normalNode = safeHullNormal(texture(t.normal, uv()), uv(), scale);
+    mat.metalnessNode = metal.mul(f.b);
+    mat.roughnessNode = rough.mul(f.g).add(oneMinus(f.a).mul(0.097)).clamp(0.13,0.97);
+    mat.normalNode = safeHullNormal(texture(t.normal, uv()), uv(), bump);
     return mat;
   };
   const braid = braidNormal().clone(); braid.repeat.set(26, 6); braid.needsUpdate = true;
   const carbon = carbonTexture().clone(); carbon.repeat.set(3, 3); carbon.needsUpdate = true;
   const hazard = hazardTexture().clone(); hazard.repeat.set(5, 5); hazard.needsUpdate = true;
-  const m: Partial<Record<MatKey, THREE.Material>> = {
-    chrome: alloy('#d3d9e0', 0.99, 0.26, 0.16),
-    steel: alloy('#8b929b', 0.95, 0.52, 0.36),
-    dark: alloy('#23272e', 0.82, 0.8, 0.5),
-    copper: alloy('#c47c49', 0.97, 0.46, 0.27),
+  const m: MaterialSet = {
+    chrome: alloy(chrome), steel: alloy(steel), dark: alloy(dark), copper: alloy(copper),
+    castAlloy: alloy(steel, dark), trimAlloy: alloy(copper, chrome),
     rubber: new THREE.MeshStandardMaterial({ color: '#151517', metalness: 0.08, roughness: 0.65, normalMap: braid, normalScale: new THREE.Vector2(0.7, 0.7) }),
     carbon: new THREE.MeshStandardMaterial({ map: carbon, bumpMap: carbon, bumpScale: 0.034, metalness: 0.27, roughness: 0.39, envMapIntensity: 1.04 }),
     interior: new THREE.MeshStandardMaterial({ map: it.map, normalMap: it.normal, normalScale: new THREE.Vector2(0.54, 0.54), emissiveMap: it.emissive, emissive: '#ffffff', emissiveIntensity: 0.85, roughness: 0.72, metalness: 0.1, side: THREE.DoubleSide }),

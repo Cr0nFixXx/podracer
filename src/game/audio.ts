@@ -176,20 +176,26 @@ export class AudioFX {
     this.master.gain.cancelScheduledValues(t);
     this.master.gain.setTargetAtTime(this.volume, t, 0.014);
   }
+  private readonly playbackError = (error: unknown) => {
+    // Closing a race rejects any unfinished resume/suspend requests. Only
+    // that cancellation is expected; report failures while the seat is live.
+    if (!this.ctx && error instanceof DOMException && error.name === 'InvalidStateError') return;
+    console.warn('Podracer: audio transition failed', error);
+  };
   resume() {
-    if (!this.ctx || (!this.paused && this.ctx.state === 'running')) return;
+    if (!this.ctx || this.ctx.state === 'closed' || (!this.paused && this.ctx.state === 'running')) return;
     this.paused = false; this.setVolume(this.volume);
-    void this.ctx.resume();
+    void this.ctx.resume().catch(this.playbackError);
   }
   suspend() {
-    if (!this.ctx) return;
+    if (!this.ctx || this.ctx.state === 'closed' || this.paused) return;
     this.paused = true;
     // suspend() may freeze the context before the next automation quantum.
     this.master.gain.cancelScheduledValues(0); this.master.gain.value = 0;
-    void this.ctx.suspend();
+    void this.ctx.suspend().catch(this.playbackError);
   }
   dispose() {
     const ctx = this.ctx; this.ctx = null; this.mix = undefined;
-    if (ctx && ctx.state !== 'closed') void ctx.close();
+    if (ctx && ctx.state !== 'closed') void ctx.close().catch(error => console.warn('Podracer: audio close failed', error));
   }
 }

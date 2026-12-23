@@ -1,7 +1,35 @@
-import { makeRaceMix, type WorldAudioState } from '../../src/game/audio';
+import { AudioFX, makeRaceMix, type WorldAudioState } from '../../src/game/audio';
 import { PODS } from '../../src/game/data';
 import { IDLE } from '../../src/game/driveAudio';
 import { driveVoice } from '../../src/game/soundDesign';
+
+/** A held camera key can request audio again while a resume is pending.
+ * Only a real-time context can exercise a close in that same event turn. */
+export async function pauseExitProbe() {
+  const audio = new AudioFX(0.4), ctx = audio.ctx;
+  if (!ctx) throw new Error('Audio unavailable');
+  const errors: string[] = [];
+  const record = (e: PromiseRejectionEvent) => errors.push(String(e.reason));
+  window.addEventListener('unhandledrejection', record);
+  try {
+    await ctx.resume();
+    audio.suspend();
+    await ctx.suspend(); // wait for the audio thread, not an arbitrary number of frames
+    audio.setVolume(0.6);
+    if (audio.master.gain.value !== 0) throw new Error('Audio unmuted during pause');
+    audio.resume();
+    audio.resume();
+    audio.dispose();
+    // Allow the browser to report any pending, unhandled rejections.
+    await new Promise(resolve => setTimeout(resolve, 100));
+    if (errors.length) throw new Error(errors.join('; '));
+    if (ctx.state !== 'closed' || audio.ctx) throw new Error('Race audio still active after exit');
+    return ctx.state;
+  } finally {
+    window.removeEventListener('unhandledrejection', record);
+    audio.dispose();
+  }
+}
 
 /** Exercise the production graph without speakers, game startup or autoplay permission. */
 export async function soundProbe(rate = 24000) {

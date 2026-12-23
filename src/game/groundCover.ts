@@ -9,6 +9,7 @@ import type { TexSet } from './textures';
 import { fanCrown } from './decorGeo';
 import { mulberry32 } from './trackBuilder';
 import { sectorView, type SectorCell } from './sectorView';
+import { registerScenery } from './trackMesh';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
@@ -437,12 +438,14 @@ export function buildGroundCover(td: TrackData, theme: ThemeDef, gfx: GfxSetting
       if (t.geo === 'rosette') im.name = 'groveUnderstory';
       cell.m.forEach((m, i) => { im.setMatrixAt(i, m); im.setColorAt(i, cell.c[i]); });
       im.castShadow = false; im.receiveShadow = true; im.computeBoundingSphere(); group.add(im);
+      registerScenery(im);
       cells.push({ mesh: im, x: cell.x, z: cell.z, min2: 0, view2: hasLod ? switchD * switchD : (t.view + PAD) ** 2, shadow2: sh2 });
       if (hasLod) {
         // Strict non-overlapping cell handoff: near 3D mesh and far dome impostor are NEVER visible at the same time!
         const lim = new THREE.InstancedMesh(built.lod!, lodMat!, cell.m.length);
         cell.m.forEach((m, i) => { lim.setMatrixAt(i, m); lim.setColorAt(i, cell.c[i]); });
         lim.castShadow = false; lim.receiveShadow = true; lim.computeBoundingSphere(); group.add(lim);
+        registerScenery(lim);
         const maxD = t.farView! + PAD;
         cells.push({ mesh: lim, x: cell.x, z: cell.z, min2: switchD * switchD, view2: maxD * maxD, shadow2: 0 });
       }

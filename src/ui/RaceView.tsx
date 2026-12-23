@@ -1,4 +1,4 @@
-import { keysLabel, normalizeKeys, type Action } from '../game/keymap';
+import { keysLabel, normalizeKeys, rearBindings, type Action } from '../game/keymap';
 import { useEffect, useRef, useState } from 'react';
 import { Game, fmt, type HudState, type RaceResult } from '../game/Game';
 import { THEMES, TRACKS } from '../game/data';
@@ -66,6 +66,7 @@ export default function RaceView({ profile: own, update, onExit, onBest, split =
   const theme = THEMES[track.theme];
   const h = hud;
   const km = normalizeKeys(profile.keys); const kl = (a: Action) => keysLabel(km[a]);
+  const rear = loading && !split ? rearBindings(km, profile.pad) : '';
 
   return (
     <div className="relative w-full h-full bg-black overflow-hidden select-none">
@@ -107,7 +108,11 @@ export default function RaceView({ profile: own, update, onExit, onBest, split =
             <div className="font-display text-5xl text-amber-100 mb-8 tracking-widest">{track.name}</div>
             <div className="w-96 h-2 bg-white/10 overflow-hidden mx-auto"><div className="h-full bg-gradient-to-r from-amber-600 to-amber-300 transition-all" style={{ width: `${loading.p * 100}%` }} /></div>
             <div className="mt-3 text-stone-300 text-sm tracking-widest">{loading.msg}</div>
-            <div className="mt-10 text-stone-400 text-xs max-w-md mx-auto leading-relaxed">Tipp: Boost erhitzt die Triebwerke. Lass rechtzeitig los, bevor sie Feuer fangen – {kl('airbrake')} = Luftbremse, mit Lenken ein Slide durch Haarnadeln. {kl('pitchUp')} anheben (weiter springen), {kl('pitchDown')} neigen (schneller landen), {kl('rollLeft')} / {kl('rollRight')} 90°-Rolle durch enge Lücken.</div>
+            <div className="mt-10 text-stone-300 text-xs max-w-md mx-auto leading-relaxed">
+              {rear && <p className="mb-2">Für den Rückblick <strong className="text-cyan-200">{rear}</strong> halten. Loslassen bringt dich zur gewählten Kamera zurück.</p>}
+              {split && <p className="mb-2">Jeder Spieler kann mit seiner Rückblick-Taste unabhängig nach hinten sehen.</p>}
+              Tipp: Boost erhitzt die Triebwerke. Lass rechtzeitig los, bevor sie Feuer fangen. {kl('airbrake')} = Luftbremse, mit Lenken ein Slide durch Haarnadeln. {kl('pitchUp')} anheben (weiter springen), {kl('pitchDown')} neigen (schneller landen), {kl('rollLeft')} / {kl('rollRight')} 90°-Rolle durch enge Lücken.
+            </div>
             {error && <div className="mt-6 text-red-400 text-sm max-w-lg">Fehler: {error}<div className="mt-3"><Btn pad="default back" onClick={onExit}>Zurück</Btn></div></div>}
           </div>
         </div>

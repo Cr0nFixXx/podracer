@@ -68,7 +68,9 @@ export const SHAFT_FAR = [400, 1500] as const;
 
 export interface SunShafts {
   /** the colour with the shafts in it (`prev` = the picture so far, a vec4 node) */
-  apply(prev: N): N;
+  apply(prev: N, scene: N): N;
+  /** Estimated field illumination. Evaluate once per view in the lens meter. */
+  mean(): N;
   /** every frame, before the picture is drawn: direction to the sun, its colour, strength (0 = the pass is not drawn; 1 = full
    *  daylight in clear air, more in hazy air) */
   set(sunDir: THREE.Vector3, sunColor: THREE.Color, strength: number): void;
@@ -123,7 +125,14 @@ export function makeSunShafts(depthNode: N, camera: THREE.PerspectiveCamera, sha
   const rt = rtt(march(), null, null, { resolutionScale: 0.5, depthBuffer: false, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
 
   return {
-    apply(prev: N) {
+    mean() {
+      // Six readings of a small mip, not the biased last mip of an NPOT target.
+      const lvl = log2(textureSize(rt).y.toFloat().div(4.0));
+      let all: N = float(0.0);
+      for (const v of [0.25, 0.75]) for (const u of [1 / 6, 0.5, 5 / 6]) all = all.add(rt.sample(vec2(u, v)).level(lvl).r);
+      return all.div(6.0);
+    },
+    apply(prev: N, scene: N) {
       return Fn(() => {
         const b = prev.rgb, dist = hit().dist, air = airTo(dist);
         const size = vec2(textureSize(rt)), texel = vec2(1.0).div(size);
@@ -136,11 +145,6 @@ export function makeSunShafts(depthNode: N, camera: THREE.PerspectiveCamera, sha
           sum = sum.add(s.r.mul(w)); ws = ws.add(w);
         }
         const share = clamp(sum.div(ws), 0.0, 1.0), lum = luminance(b);
-        // the picture as a whole: 3 × 2 samples of the level whose texels are a quarter of the picture high
-        const lvl = log2(size.y.div(4.0));
-        let all: N = float(0.0);
-        for (const v of [0.25, 0.75]) for (const u of [1 / 6, 0.5, 5 / 6]) all = all.add(rt.sample(vec2(u, v)).level(lvl).r);
-        const scene = all.div(6.0);
         const k = rt.sample(screenUV).level(0).b.mul(air).mul(strength);
         // (test picture, harness query `shaftdbg`: red = lit share of the ray, green = the picture as a whole, blue = air in front of the surface)
         if ((globalThis as { __SHAFT_DEBUG?: boolean }).__SHAFT_DEBUG) return vec4(share, scene, air, 1.0);

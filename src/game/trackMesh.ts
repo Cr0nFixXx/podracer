@@ -50,6 +50,18 @@ export const GROUND_ORDER = { BODY: -3, OVER: -2, FORK: -1 } as const;
 const CELL = 580;
 const MAX_VERTS = 60000;
 
+interface Piece { bounds: THREE.Box3; start: number; end: number; vertex: number }
+interface Tile { bounds: THREE.Box3; pieces: Piece[]; range: THREE.GeometryGroup }
+
+// Immutable world-space bounds only. Dynamic props, water, snow, pods and
+// particles do not use these bounds. No changes to the shared drawRange.
+export const trackTiles = new WeakMap<THREE.Object3D, Tile>();
+export function registerScenery(mesh: THREE.InstancedMesh) {
+  if (Array.isArray(mesh.material) || ('positionNode' in mesh.material && mesh.material.positionNode)) return;
+  mesh.computeBoundingBox();
+  trackTiles.set(mesh, { bounds: mesh.boundingBox!.clone().expandByScalar(0.25), pieces: [], range: { start: 0, count: 0 } });
+}
+
 export class StaticBatcher {
   batched: boolean; meshes = 0; batches = 0;
   private groups = new Map<string, Group>();
@@ -68,7 +80,7 @@ export class StaticBatcher {
     const cTmp = new THREE.Vector3();
     for (const grp of this.groups.values()) {
       const isTrans = grp.mat.transparent;
-      const addMesh = (geo: THREE.BufferGeometry) => {
+      const addMesh = (geo: THREE.BufferGeometry, parts: THREE.BufferGeometry[] = [geo]) => {
         geo.computeBoundingBox(); geo.computeBoundingSphere();
         const mesh = new THREE.Mesh(geo, grp.mat);
         mesh.castShadow = grp.cast && !isTrans;
@@ -76,6 +88,17 @@ export class StaticBatcher {
         if (grp.order !== undefined) mesh.renderOrder = grp.order; else if (isTrans) mesh.renderOrder = 4;
         mesh.matrixAutoUpdate = false;
         mesh.updateMatrix();
+        // Keep the original strip boundaries for clipping the ends of a batch.
+        // The allowance exceeds the maximum road displacement (8 cm).
+        let end = 0, vertex = 0;
+        const pieces = parts.map(g => {
+          if (!g.boundingBox) g.computeBoundingBox();
+          const first = vertex, start = end;
+          vertex += g.attributes.position.count;
+          end += g.index?.count ?? g.attributes.position.count;
+          return { bounds: g.boundingBox!.clone().expandByScalar(0.25), start, end, vertex: first };
+        });
+        trackTiles.set(mesh, { bounds: geo.boundingBox!.clone().expandByScalar(0.25), pieces, range: { start: 0, count: end } });
         parent.add(mesh); disp.push(geo);
       };
       if (!this.batched || grp.items.length <= 1) {
@@ -97,7 +120,7 @@ export class StaticBatcher {
       const flush = (batch: THREE.BufferGeometry[]) => {
         if (batch.length === 1) { addMesh(batch[0]); this.meshes++; return; }
         const mg = mergeGeometries(batch, false);
-        if (mg) { batch.forEach(x => x.dispose()); addMesh(mg); this.batches++; }
+        if (mg) { addMesh(mg, batch); batch.forEach(x => x.dispose()); this.batches++; }
         else for (const x of batch) { addMesh(x); this.meshes++; }
       };
       for (const list of cells.values()) {

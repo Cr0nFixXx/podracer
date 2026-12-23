@@ -132,6 +132,8 @@ Leitidee: **Jeder Racer ist an seinem Cockpit erkennbar – auch als Silhouette.
 
 ## 4. Flug, Steuerung & Kamera
 
+**Rückblick (2026-12-23):** Die gehaltene Taste übersteuert nur die eigene Ansicht. Die Kamera steht vor den Einlässen und blickt an den Motoren vorbei zum Verfolger. Die Nase bestimmt die Richtung, nicht die Geschwindigkeit. Bei einem Drift bleibt der Horizont ruhig. „Rückblick“ ersetzt das Zeitlabel, ohne die Rennzeit zu verdecken. Beim Loslassen gelten sofort wieder die vorherige Brennweite und Cockpitdarstellung. Die Ansicht ändert keine Lenkachse.
+
 **Kurven unter Schub (2026-12-21):** Das innere Triebwerk lenkt enger ein, das äußere hebt sich leicht und übernimmt mehr Last. Die Düsen öffnen sich unterschiedlich weit. Flammen, Funken, Licht und Hitzeflimmern folgen den bewegten Auslässen. Die Ringe des Energiebinders laufen unter Last vom äußeren zum inneren Triebwerk. Ohne Lenkeinschlag laufen sie gegenläufig. Die Bewegung ergänzt die Federung nur optisch, ohne zusätzlichen Schub in der Physik.
 
 **2026-12-16:** Langsame Hubbewegung, kurze Impulse und ortsfeste Bodenwellen überlagern sich. Federung und Cockpitpendel übertragen die Bewegung, keine zufällige Verschiebung des Auges. Der Boost baut Druck schneller auf, als er ihn abbaut. Schub, Düsenglut, Klang, Sprühfahne und Blickwinkel folgen dem Druck statt einem binären Schalter.
@@ -342,7 +344,7 @@ Leitidee: **Wetter verändert die Lesbarkeit, nie die Fairness.** Sicht wird wei
 | Gischt / Spritzer | Gischt weißgrau, hinter dem Pod, wächst mit Tempo; für Gegner unter 24 m aus (Sicht). Spritzer: winzige Kronen, 0,15 s. | S13 |
 | Blitz | weißer Kern, sechsmal so breites weiches Glühen, 3 Äste, 2–4 Folgeblitze in 0,3 s. Erhellt Wolken und Umgebungslicht, kein Vollbild-Weiß. | S13 |
 | Donner | Knall nur bei nahen Einschlägen, sonst Schlag + Grollen; Verzögerung = Entfernung / 343 m/s (max. 3 s). | S13 |
-| Lichtkegel | 30 m lang, kühles Weiß, Deckkraft ≤ 0,15, zur Kante weich auslaufend; blendet mit der Dunkelheit ein. | S13 |
+| Lichtkegel | 30 m lang, Farbton des jeweiligen Projektors, zur Kante weich auslaufend. Der Lichtaustritt folgt der Motorseite und erlischt bei deren Ausfall. | 2026-12-23 |
 | Nässe | Straße wird in ~12 s nass, trocknet in ~50 s; Pfützen spiegeln, Staub wird zu Gischt. | S13 |
 | Tageszeit | verschiebt Sonnenstand, Himmels-/Nebel-/Hemisphärenfarben; Nacht = Mondlicht (bläulich, Intensität 1,15), nie schwarz | S11 |
 | Wetter | entsättigt den Himmel helligkeitsgleich (Regen/Sturm/Schnee) oder färbt ihn zur Bodenfarbe (Staub); Nebel verdichtet nur den Höhennebel | S11 |
@@ -365,7 +367,11 @@ Leitidee: **Wetter verändert die Lesbarkeit, nie die Fairness.** Sicht wird wei
 
 **Rennfeld:** Der Fernstrahl erhält einen kleinen hellen Kern statt eines längeren Lichtkegels. Staub und Gischt werden mit der Entfernung seltener. Ein zweites Wellenfeld trägt die physische Spur weiter. Regen zeichnet unregelmäßige, brechende Tropfen und kurze Schlieren auf die Linse. Schaum und schräg versetzte Strömungsfilme unterbrechen das Methan, ohne sichtbares Zellenraster.
 
-**Licht:** Zwei lokale Schattenlichter wechseln zwischen den Düsen und nahen Tunnellampen. Zwei Frontlichter und zwei farbige Seitenmarker bleiben am Fahrzeug, ohne blinkenden Mast. Die heißen Druckzellen sind auch von hinten sichtbar. Feine Funken und Hitzeschlieren folgen der projizierten Auslassrichtung, ohne die gesamte Szene aufzuhellen.
+**Licht (2026-12-23):** Ein bis drei versenkte Projektorzellen je Motorseite folgen dem Einlassprofil. Gehäuse, Reflektor und Positionsstreifen gehören zum Fahrzeug. Die aktiven Seiten teilen sich pro Spieler einen Lichtfleck auf der Straße. Zwei lokale Schattenlichter wechseln zwischen den Düsen und nahen Tunnellampen. Die heißen Druckzellen sind auch von hinten sichtbar. Feine Funken und Hitzeschlieren folgen der projizierten Auslassrichtung, ohne die gesamte Szene aufzuhellen.
+
+**Tunnel und Torbögen (2026-12-23):** Die Kamera kann noch unter dem Dach sein, während der Racer schon in der Sonne fährt. Jede Ansicht passt ihren Dunst und die sichtbare Sonnenfläche getrennt an. Ein kurzer Lichtspalt zwischen zwei Trägern soll nicht die gesamte Blendung einschalten. Die Filterung betrifft nur das Lichtsignal, nicht das bewegte Bild.
+
+**Großes Feld (2026-12-23):** Die Rennkamera darf verdeckte Abschnitte weglassen, aber keine Lücken zwischen Felsen schließen. Spiegelungen und Schatten behalten ihre eigene Sicht. Bei Gegnern teilen sich Metallflächen mit gleichem Schattenverhalten einen Zeichenaufruf. Auch abgefallene Teile behalten ihr Material.
 
 **Ruhige Oberflächen:** Unterbrochene Fugen, schmale Serviceleuchten und diagonal versetztes Carbon ersetzen regelmäßige Punkt- und Leuchtraster. Auf Wasser bestimmen die langen Wellen die Silhouette. Kurze Wellen und Regenringe werden unterhalb der Pixelauflösung ausgeblendet. Die feinste Zellstruktur liegt im Schaum, nicht auf dem offenen Wasser.
 

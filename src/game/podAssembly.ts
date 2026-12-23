@@ -318,7 +318,7 @@ export interface PartRange { id: string; start: number; count: number }
  *  index buffer of its bucket (`visibleIndices`), the rest are switches for podModel.ts. */
 export interface BreakShow {
   /** triangles to hide: index ranges in a bucket of the cockpit ('cockpit') or of an engine bank (index into `banks`) */
-  ranges: { where: 'cockpit' | number; key: string; start: number; count: number }[];
+  ranges: { where: 'cockpit' | number; key: string; finish?: string; start: number; count: number }[];
   /** engines that flame out (indices into layout.engines) */
   engines: number[];
   /** engines whose fan loses a blade (`EngineGeo.fanLost`) */
@@ -342,10 +342,24 @@ export function visibleIndices(full: Uint16Array | Uint32Array, ranges: readonly
 /** Bucket lists that remember where tagged geometry ends up in the merged index buffer of its bucket. Every part of a bucket
  *  must be pushed through here, in the order it is merged. */
 class Tagged {
-  lists: Lists = new Map(); tags: (PartRange & { key: string })[] = []; private at = new Map<string, number>();
+  lists: Lists = new Map(); tags: (PartRange & { key: string; finish?: string })[] = []; private at = new Map<string, number>();
+  constructor(private readonly bankAlloys = false) {}
   push(k: string, g: THREE.BufferGeometry, id?: string) {
+    const original = k;
+    // Pack before tagging so fracture offsets and the upper-engine half of a
+    // stacked bank still refer to the final index and vertex order. Never mix
+    // shadow casters (steel/dark) with non-casters (copper/chrome).
+    if (this.bankAlloys) {
+      if (k === 'dark') k = 'steel';
+      if (k === 'chrome') k = 'copper';
+      if (k === 'steel' || k === 'copper') {
+        const tag = new Float32Array(g.attributes.position.count);
+        if (k !== original) tag.fill(1);
+        g.setAttribute('aFinish', new THREE.BufferAttribute(tag, 1));
+      }
+    }
     const a = this.at.get(k) ?? 0, n = g.index ? g.index.count : g.attributes.position.count;
-    if (id) { if (!g.index) throw new Error(`pod assembly: Bruchteil "${id}" has geometry without an index (bucket "${k}")`); this.tags.push({ key: k, id, start: a, count: n }); }
+    if (id) { if (!g.index) throw new Error(`pod assembly: Bruchteil "${id}" has geometry without an index (bucket "${k}")`); this.tags.push({ key: k, finish: original, id, start: a, count: n }); }
     this.at.set(k, a + n); push(this.lists, k, g);
   }
   count(k: string) { return this.at.get(k) ?? 0; }
@@ -356,7 +370,7 @@ class Breaks {
   get(id: string) { let s = this.map.get(id); if (!s) { s = { ranges: [], engines: [], fans: [], arcs: [], flames: [], center: new THREE.Vector3() }; this.map.set(id, s); } return s; }
   /** one more place where this Bruchteil sits (the centre is their mean) */
   at(id: string, x: number, y: number, z: number) { const s = this.get(id), k = this.n.get(id) ?? 0; s.center.multiplyScalar(k).add(new THREE.Vector3(x, y, z)).divideScalar(k + 1); this.n.set(id, k + 1); }
-  tags(T: Tagged, where: 'cockpit' | number) { for (const t of T.tags) this.get(t.id).ranges.push({ where, key: t.key, start: t.start, count: t.count }); }
+  tags(T: Tagged, where: 'cockpit' | number) { for (const t of T.tags) this.get(t.id).ranges.push({ where, key: t.key, finish: t.finish, start: t.start, count: t.count }); }
 }
 /** Which Bruchteil a break part of an engine builder is on the bank of `side` (undefined = plain geometry there): flank parts
  *  ('…-' / '…+') count only on the pod's outer flank; the id gets the side's suffix. */
@@ -661,7 +675,7 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
     const piv = new THREE.Vector3();
     for (const { em } of sideMs) { piv.x += em.x; piv.y += em.y; piv.z += em.z; }
     if (sideMs.length) piv.divideScalar(sideMs.length);
-    const T = new Tagged(); const fls: THREE.BufferGeometry[] = []; const pts: THREE.BufferGeometry[] = []; const rotors: RivalRotor[] = []; let flameN = 0;
+    const T = new Tagged(true); const fls: THREE.BufferGeometry[] = []; const pts: THREE.BufferGeometry[] = []; const rotors: RivalRotor[] = []; let flameN = 0;
     const hinges: { first: number; end: number; x: number; y: number; z: number; phi: number; gain: number }[] = [];
     const bankSlots = sideMs.map(({ em }) => {
       const eg = engineGeo(em.spec, seg);

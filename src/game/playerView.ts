@@ -9,6 +9,9 @@ import type { PodState } from './physics';
 import { normalizePad, type PadMap } from './keymap';
 import type { Human, ViewRect } from './session';
 import { DustFront } from './dustFront';
+import type { PodEnvelope } from './podDesigns';
+import type { Path } from './trackBuilder';
+import { clampChase } from './portalLight';
 
 /** Seat, dashboard and sockets share one rigid frame. The view enlargement is
  * about the eye, so use the parent frame, not its scaled cockpit meshes. */
@@ -21,17 +24,40 @@ export function seatCamera(cam: THREE.PerspectiveCamera, frame: THREE.Object3D, 
   cam.rotateX(-Math.atan2(3.2, 60 - eye.z));
 }
 
+/** Look aft over the inlets. Follow the nose, not velocity: drifting or
+ * reversing must never flip the view. The horizon stays level in a roll. */
+export function rearCamera(cam: THREE.PerspectiveCamera,
+  pod: Pick<PodState, 'pos' | 'yaw' | 'pitch' | 'idx' | 'upper'> & { zeroG?: boolean },
+  envelope: PodEnvelope, path: Path, heightAt: (x: number, z: number) => number) {
+  const { pos, yaw, pitch } = pod, { engL, engR } = envelope;
+  const fx = Math.sin(yaw), fz = Math.cos(yaw);
+  const nose = Math.max(engL.frontZ, engR.frontZ);
+  const spread = Math.max(-engL.outerX, engR.outerX);
+  // A stacked split has a much smaller vertical field. A side split needs
+  // horizontal room for the wider pods. Frame both without a second render.
+  const half = Math.tan(cam.fov * Math.PI / 360);
+  const reach = nose + THREE.MathUtils.clamp(Math.max(4.9, 1.35 * spread / cam.aspect) / half, 9.3, 18);
+  const tilt = THREE.MathUtils.clamp(-Math.sin(pitch) * nose, -1.4, 2.8);
+  const eye = cam.position.set(pos.x + fx * reach, pos.y + 4.6 + tilt, pos.z + fz * reach);
+  if (!pod.zeroG) eye.y = Math.max(eye.y, heightAt(eye.x, eye.z) + 2.2);
+  clampChase(path, pod.idx, eye, !!pod.upper);
+  cam.up.set(0, 1, 0);
+  cam.lookAt(pos.x - fx * 11, pos.y + 0.25 - tilt * 0.45, pos.z - fz * 11);
+}
+
 export class PlayerView {
   readonly index: number; readonly human: Human; padmap: PadMap;
   pod!: PodState; camera!: THREE.PerspectiveCamera; post!: PostFX; audio!: AudioFX;
   /** where the view is drawn: the renderer's own canvas (view 1) or a canvas of its own (`CanvasTarget`, view 2) */
   target!: THREE.CanvasTarget; canvas!: HTMLCanvasElement; rect: ViewRect = { x: 0, y: 0, w: 1, h: 1 }; shown = true;
   camMode: number; camYaw = 0; camY = 0; camInit = false; tvIdx = -1; flash = 0; csmFov = 0;
+  rearView = false; cameraCut = false;
   message = ''; messageT = 0;
   /** the Gegner this human last hit and for how long the HUD still shows what the hit did to it */
   ramPod: PodState | null = null; ramT = 0;
   /** drops on the lens (0 … 1), what this frame's wakes throw at it; how far the viewer is under a roof */
   lensWet = 0; lensSplashIn = 0; cover = 0;
+  shelter = 0;
   prevCamBtn = false; prevResetBtn = false; prevStartBtn = false; stuckT = 0; stuckShown = false;
   minimap: HTMLCanvasElement | null = null; mapBg: HTMLCanvasElement | null = null; mapW = 0; mapH = 0;
   /** The camera's right vector is shared by motor, fly-by and contact panning. */
@@ -49,6 +75,16 @@ export class PlayerView {
     this.dust = new DustFront(8421 + index);
   }
   showMsg(m: string, t = 2) { this.message = m; this.messageT = t; }
+  get inCockpit() { return !this.rearView && this.camMode === 2; }
+
+  /** Temporary override, never another persistent camera index. */
+  setRearView(held: boolean) {
+    if (held === this.rearView) return;
+    this.rearView = held;
+    this.cameraCut = true;
+    this.camSet = false;
+    this.ambVel.set(0, 0, 0);
+  }
   /** follows the camera's velocity for the rain streaks of this view */
   trackCam(dt: number) {
     const c = this.camera.position;

@@ -1,6 +1,7 @@
 import { Fit } from './Fit';
 import { GfxPanels } from './GfxPanels';
 import { KeyBindings, PadBindings } from './KeyBindings';
+import { rearBindings } from '../game/keymap';
 import { resolveEnvironment, sanitizeEnv, timeOptionsFor, weatherOptionsFor, type TimeOfDay, type WeatherKind } from '../game/environment';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { DIFFICULTIES, PILOTS, PODS, STAT_KEYS, STAT_LABELS, THEMES, TRACKS, type StatKey } from '../game/data';
@@ -205,6 +206,7 @@ export function RaceSetup({ profile, update, go, start, split = false, online = 
   const set = (k: keyof Profile['race'], v: number | string) => update(p => ({ ...p, race: { ...p.race, [k]: v } }));
   const td = useMemo(() => getTrack(track.id), [track.id]);
   const best = profile.best[track.id];
+  const rear = rearBindings(profile.keys, profile.pad);
   return (
     <div className="relative w-full h-full overflow-hidden">
       <Background dim={0.7} />
@@ -275,8 +277,11 @@ export function RaceSetup({ profile, update, go, start, split = false, online = 
               </div>
             </div>
             {online ? <OnlineSeats lobby={online} profile={profile} update={update} go={go} /> : split ? <SplitPlayers profile={profile} update={update} go={go} pads={pads} /> : (<>
-            <div className="text-[11px] uppercase tracking-widest text-stone-300 mb-2">Startkamera</div>
-            <select value={r.camera} onChange={e => set('camera', parseInt(e.target.value))} className="w-full bg-black/60 border border-stone-600 text-amber-100 p-2 mb-5 text-sm">
+            <div className="flex items-baseline gap-2 justify-between text-[11px] text-stone-300 mb-2">
+              <label htmlFor="start-camera" className="uppercase tracking-widest">Startkamera</label>
+              {rear && <span className="truncate text-stone-300" data-rear-hint title={`Rückblick: ${rear} halten`}>Rückblick: <strong className="text-cyan-200">{rear}</strong> halten</span>}
+            </div>
+            <select id="start-camera" value={r.camera} onChange={e => set('camera', parseInt(e.target.value))} className="w-full bg-black/60 border border-stone-600 text-amber-100 p-2 mb-5 text-sm">
               {CAMERA_NAMES.map((c, i) => <option key={c} value={i}>{c}</option>)}
             </select>
             <div className="border-t border-stone-700 pt-4 mb-4">

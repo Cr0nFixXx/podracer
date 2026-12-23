@@ -103,7 +103,10 @@ function rival(def: PodDef, quality: number, kit: KitSpec = NO_KIT) {
   const a = assembleRival(def, segFor(quality, true), pilot.head, def.colors, 1, kit);
   const near = new Tally(), far = new Tally(); const w = `${def.id} rival q${quality}`;
   for (const b of a.banks) {
-    for (const [k, g] of b.buckets) near.add(g, `${w} bank ${b.side} ${k}`, k === 'hull' || k === 'glow' ? [...BUCKET, 'color'] : BUCKET, b.pivot);
+    for (const [k, g] of b.buckets) {
+      const need = k === 'hull' || k === 'glow' ? [...BUCKET, 'color'] : k === 'steel' || k === 'copper' ? [...BUCKET, 'aFinish'] : BUCKET;
+      near.add(g, `${w} bank ${b.side} ${k}`, need, b.pivot);
+    }
     if (b.petals) near.add(b.petals, `${w} petals`, ['position', 'normal', 'aPet', 'aPetMeta'], b.pivot);
     for (const r of b.rotors) near.add(r.geo, `${w} rotor`, BUCKET, V(b.pivot, r.pos));
     if (b.flames) near.add(b.flames, `${w} flames`, ['position', 'aLiv', 'color', 'aJet'], b.pivot, false);
