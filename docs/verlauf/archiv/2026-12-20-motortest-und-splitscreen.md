@@ -28,4 +28,4 @@ Stummschaltung und zweite Weltspur ergaben jeweils 0. Der Motortest war ab 4,25 
 
 ## Nicht geprüft
 
-Keine Hardware-FPS, kein physischer Controller und kein subjektiver Hörvergleich. Die [Hörprobe am Zielgerät](../../TODO.md) bleibt offen. Keine Änderungen an `arena` oder `dev`.
+Keine Hardware-FPS, kein physischer Controller und kein subjektiver Hörvergleich. Die [Hörprobe am Zielgerät](handbuch/aufgaben.md) bleibt offen. Keine Änderungen an `arena` oder `dev`.

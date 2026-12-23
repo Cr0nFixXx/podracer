@@ -14,7 +14,7 @@ sind befahrbare, eigens für diese Kurse modellierte Streckenabschnitte.
 
 `01a279d0-a348-7f10-b551-298310457dbd_Codex-07` wurde auf `69991cb` des
 Zweigs `_Codex-06` begonnen. Nach PR #11 enthält der Zielzweig `_Codex` bei
-`45a008b` denselben Git-Baum. Die Basis in [STATE.md](../../STATE.md) bleibt
+`45a008b` denselben Git-Baum. Die Basis in [STATE.md](2026-12-19-vulkanwelt-state.md) bleibt
 der ursprüngliche Startpunkt. Kein direkter Push oder Merge auf die Basis.
 
 Die letzte Auslieferung ohne Git-Daten wurde zuerst mit `69991cb` verglichen.
@@ -113,4 +113,4 @@ GPT-01.
 ## Grenzen
 
 Kein Hardware-Benchmark und keine Messung mit physischem Controller. Kein
-Mehrrechnertest. Offene Geräteproben: [TODO.md](../../TODO.md), Abschnitt 1.
+Mehrrechnertest. Offene Geräteproben: [TODO.md](handbuch/aufgaben.md), Abschnitt 1.

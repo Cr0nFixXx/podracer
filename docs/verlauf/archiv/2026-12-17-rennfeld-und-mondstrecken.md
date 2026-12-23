@@ -1,6 +1,6 @@
 # Arena: Rennfeld, Antriebe, Wetter und Mondstrecken
 
-Arbeitszweig `01a279d0-a348-7f10-b551-298310457dbd_Codex-05`, aufgebaut auf dem Merge von PR #9 (`e025ec4`). Letzte Codefassung `343bd91`, Prüfungen `5e54dad` und `760155f`. Die ausgelieferte Arbeitskopie ohne Git-Daten wurde vor der Wiederherstellung mit `57e21e0` verglichen. Der neuere Zweig wurde im Projektstamm wiederhergestellt. [STATE.md](../../STATE.md) dokumentiert die Sicherungen. Kein Merge auf `arena`.
+Arbeitszweig `01a279d0-a348-7f10-b551-298310457dbd_Codex-05`, aufgebaut auf dem Merge von PR #9 (`e025ec4`). Letzte Codefassung `343bd91`, Prüfungen `5e54dad` und `760155f`. Die ausgelieferte Arbeitskopie ohne Git-Daten wurde vor der Wiederherstellung mit `57e21e0` verglichen. Der neuere Zweig wurde im Projektstamm wiederhergestellt. [STATE.md](2026-12-17-state.md) dokumentiert die Sicherungen. Kein Merge auf `arena`.
 
 ## Erledigt
 
@@ -78,4 +78,4 @@ Messungen von `17fbe56`, Sicherungen `3bb42db` und `52ad008`:
 
 ## Grenzen
 
-Die Freigabe ist kein Hardware-Benchmark. Komplette Rennen auf „Ultra“ mit mehreren Gegnern, Bildzeiten bei Wechseln der Schattenquellen, vollständige Ladezeiten, physische Gamepads und Betrieb zwischen mehreren Rechnern bleiben Geräteproben. Siehe [TODO.md](../../TODO.md). Die gebauten Spielkopien sind keine versionierten Quellen.
+Die Freigabe ist kein Hardware-Benchmark. Komplette Rennen auf „Ultra“ mit mehreren Gegnern, Bildzeiten bei Wechseln der Schattenquellen, vollständige Ladezeiten, physische Gamepads und Betrieb zwischen mehreren Rechnern bleiben Geräteproben. Siehe [TODO.md](handbuch/aufgaben.md). Die gebauten Spielkopien sind keine versionierten Quellen.

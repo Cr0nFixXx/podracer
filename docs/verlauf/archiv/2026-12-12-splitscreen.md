@@ -1,6 +1,6 @@
 # 2026-12-12 – Multiplayer: Splitscreen gebaut, Online entworfen
 
-Zweig: **`multiplayer`**, angelegt von `nextgen-g`. Nichts gepusht. Plan mit allen Entscheidungen: vom Nutzer freigegeben am 2026-12-12 (Plan „Multiplayer: Splitscreen bauen, Online entwerfen"). Grundsatz-Entscheidung: [ADR 0004](../adr/0004-splitscreen-und-online.md).
+Zweig: **`multiplayer`**, angelegt von `nextgen-g`. Nichts gepusht. Plan mit allen Entscheidungen: vom Nutzer freigegeben am 2026-12-12 (Plan „Multiplayer: Splitscreen bauen, Online entwerfen"). Grundsatz-Entscheidung: [ADR 0004](../../adr/0004-splitscreen-und-online.md).
 
 ## Auftrag (wörtlich)
 > entwerfe einen multiplayer modus. sowohl online als auch splitscreen, mit support für einen zweiten controller. beginne mit dem splitscreen.

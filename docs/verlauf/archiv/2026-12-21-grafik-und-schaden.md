@@ -4,7 +4,7 @@
 
 ## Stand
 
-`01a27797-6ac0-7995-9948-72b93020951f_Codex_04` baut auf dem gepr&uuml;ften [Vorg&auml;nger](2026-12-21-codex-03-state.md) bei `517d4d9` auf. Die lokale Kopie entsprach diesem alten Stand, w&auml;hrend der zugeh&ouml;rige Grafikzweig bereits 17 weitere Commits enthielt. Wiederaufnahme direkt am ver&ouml;ffentlichten `f7509b2`. Letzter Spielcode `5856d28`, danach nur Dokumentation. Kein Merge. [Pr&uuml;fprotokoll mit Commit-IDs](../../STATE.md).
+`01a27797-6ac0-7995-9948-72b93020951f_Codex_04` baut auf dem gepr&uuml;ften [Vorg&auml;nger](2026-12-21-codex-03-state.md) bei `517d4d9` auf. Die lokale Kopie entsprach diesem alten Stand, w&auml;hrend der zugeh&ouml;rige Grafikzweig bereits 17 weitere Commits enthielt. Wiederaufnahme direkt am ver&ouml;ffentlichten `f7509b2`. Letzter Spielcode `5856d28`, danach nur Dokumentation. Kein Merge. [Pr&uuml;fprotokoll mit Commit-IDs](2026-12-22-codex-04-state.md).
 
 ## Erledigt
 
@@ -38,4 +38,4 @@ WebGPU und WebGL 2 lieferten bei der neuen Fassung dieselben Werte. Der Test wir
 
 ## Grenzen
 
-Chromium nutzte Software-Rendering. Die reduzierte Testaufl&ouml;sung ist keine &Auml;nderung der Spielprofile. Die Messung der Sektoren ist kein FPS-Vergleich. Offen bleiben die [Probe auf einer physischen GPU](../../TODO.md), vollst&auml;ndige Runden von Hand sowie die subjektive Sicht beim Fahren im dichten Feld.
+Chromium nutzte Software-Rendering. Die reduzierte Testaufl&ouml;sung ist keine &Auml;nderung der Spielprofile. Die Messung der Sektoren ist kein FPS-Vergleich. Offen bleiben die [Probe auf einer physischen GPU](handbuch/aufgaben.md), vollst&auml;ndige Runden von Hand sowie die subjektive Sicht beim Fahren im dichten Feld.

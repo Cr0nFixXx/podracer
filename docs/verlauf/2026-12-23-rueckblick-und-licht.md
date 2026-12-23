@@ -4,7 +4,7 @@
 
 ## Erledigt
 
-Der Arbeitszweig `01a27797-6ac0-7995-9948-72b93020951f_Codex_05` baut auf `45b95dc` nach PR #22 auf. Die urspr&uuml;ngliche Basis ist `arena` bei `6ce5508`. [Vorheriger Stand](2026-12-22-codex-04-state.md), [Pr&uuml;fprotokoll](../../STATE.md). Keine &Auml;nderung der Fahrphysik, Strecken, Netzregeln oder Grafikprofile in dieser Runde.
+Der Arbeitszweig `01a27797-6ac0-7995-9948-72b93020951f_Codex_05` baut auf `45b95dc` nach PR #22 auf. Die urspr&uuml;ngliche Basis ist `arena` bei `6ce5508`. [Vorheriger Stand](archiv/2026-12-22-codex-04-state.md), [Pr&uuml;fprotokoll](2026-12-23-codex-05-state.md). Keine &Auml;nderung der Fahrphysik, Strecken, Netzregeln oder Grafikprofile in dieser Runde.
 
 1. **9A, `0a34279`:** Alle 25 Racer haben versenkte Projektoren am Einlass. Die Aufnahmen bewegen sich mit den Triebwerken. Eine ausgefallene Seite erzeugt weder Lichtkegel noch Stra&szlig;enlicht. Alle Projektorgeh&auml;use der Szene teilen sich einen Zeichenaufruf.
 2. **9B, `7c8849e`:** Die Kamera pr&uuml;ft das Tunneldach an ihrer eigenen Position. Das Licht unter einem Tr&auml;ger wechselt sanft, der Dunst bleibt sichtbar. Jede Ansicht speichert nur die Lichtwerte des letzten Bildes, nicht dessen Farbe. Dadurch entstehen keine Nachbilder fahrender Pods.
@@ -38,4 +38,4 @@ Zum Nachstellen des Feldvergleichs `game.html?field&nophoto&tex=256&rs=0.32&sd=0
 
 ## Grenzen
 
-Chromium verwendete Software-Rendering. Kein Langzeittest auf einer physischen GPU, kein echter Controller und keine LAN-Partie in dieser Sitzung. Die [Ger&auml;teprobe](../../TODO.md) bleibt offen. Der Zweig wurde nicht zusammengef&uuml;hrt.
+Chromium verwendete Software-Rendering. Kein Langzeittest auf einer physischen GPU, kein echter Controller und keine LAN-Partie in dieser Sitzung. Die [Ger&auml;teprobe](archiv/handbuch/aufgaben.md) bleibt offen. Der Zweig wurde nicht zusammengef&uuml;hrt.

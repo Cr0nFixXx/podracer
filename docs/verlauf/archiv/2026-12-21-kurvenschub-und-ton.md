@@ -11,7 +11,7 @@
 
 | VORTEX-09 | Khepra S6 | Helix Q-7 |
 |---|---|---|
-| ![VORTEX-09](../../src/assets/lineup/vortex.webp) | ![Khepra S6](../../src/assets/lineup/khepra.webp) | ![Helix Q-7](../../src/assets/lineup/helix.webp) |
+| ![VORTEX-09](../../../src/assets/lineup/vortex.webp) | ![Khepra S6](../../../src/assets/lineup/khepra.webp) | ![Helix Q-7](../../../src/assets/lineup/helix.webp) |
 | Zwei Verdichter mit je 28 Blättern | Gepanzerte Radialpumpen | Offene Feldspulen, zwei Energiebinder |
 
 ## Prüfungen
@@ -45,4 +45,4 @@ Alle drei Kontexte liefen, Stumm ergab 0, Offline-Pause `suspended` bei Gain 0, 
 
 ## Grenzen
 
-Die Fahrprobe ist kein vollständiges Rennen und kein Leistungstest auf einer physischen GPU. Kein echter Controller, keine LAN-Partie, keine subjektive Hörprobe. Auf dem Zielgerät bleiben der Vergleich mit Kopfhörern und die Mischung im Splitscreen offen, siehe [TODO](../../TODO.md).
+Die Fahrprobe ist kein vollständiges Rennen und kein Leistungstest auf einer physischen GPU. Kein echter Controller, keine LAN-Partie, keine subjektive Hörprobe. Auf dem Zielgerät bleiben der Vergleich mit Kopfhörern und die Mischung im Splitscreen offen, siehe [TODO](handbuch/aufgaben.md).
