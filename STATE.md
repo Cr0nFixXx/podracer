@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a27797-6ac0-7995-9948-72b93020951f_Codex_05`
 
-**Last Successful Commit:** `7c8849e92a700e5b4f9ddb224174a944e2ca7cbd`
+**Last Successful Commit:** `0f8ff33aa367eb442472dfdcef1aab59a6e98e7e`
 
 **Remote:** `origin`
 
@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 22
+**Session Number:** 23
 
 **Goal:** Replace floating headlights, stabilize daytime tunnel and arch crossings, reduce Ultra workload with a large field, and add rear vision.
 
@@ -32,7 +32,7 @@ Part of the Skill: arena-wa-state
 9. [ ] *Lighting, visibility and camera*
    - [x] *9A: Fit the headlights and their beam origins to the actual moving inlets.*
    - [x] *9B: Stabilize daylight and fog across portals and overhead structures.*
-   - [ ] *9C: Cull occluded geometry and reduce Ultra field costs.*
+   - [x] *9C: Cull occluded geometry and reduce Ultra field costs.*
    - [ ] *9D: Add rear view, test both rendering paths and complete release documents.*
 
 ## DETAILS
@@ -41,13 +41,13 @@ Part of the Skill: arena-wa-state
 
 **Step:** 9C
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-Resumed 2c6b735 directly from GitHub, skipping another initial test run at the user's request. Added conservative terrain and strip culling scoped to the player cameras, two compatible finish pairs per rival engine bank and an instrumented 10-rival comparison. No settings, LOD distances, physics or damage IDs changed.
+Resumed the published 9C implementation directly, without repeating the initial check. Twelve paired renders of a ten-rival grid matched pixel for pixel. All 25 rival models save four draws at either near detail level with no change in triangle counts or budget references.
 
 ### NEXT STEP
 
-9C: Verify the remote SHA, then run typecheck, targeted units, check:pods, harness:build, portal, statsAll and paired field frames on WebGL2 and WebGPU.
+9D: Implement a per-player hold-to-look-back action and restore the selected camera on release. Verify input migration, both renderers, split views and builds.
 
 ### LAST CHANGES
 
@@ -63,6 +63,7 @@ Resumed 2c6b735 directly from GitHub, skipping another initial test run at the u
 
 #### COMPLETED STEPS
 
+- 9C `0f8ff33aa367eb442472dfdcef1aab59a6e98e7e`: Typecheck, focused units, audit, portal, models and paired frames passed. Six views per backend: 25298518 to 23459543 submitted triangles and 5407 to 5258 draws with terrain filtering; the alloy pairing was active in both passes.
 - 9B `7c8849e92a700e5b4f9ddb224174a944e2ca7cbd`: Solar-mask peak 2.83/255 instead of 19.02/255, final rise 18.81/255. Real Boonta shelter decayed smoothly after the pilot cleared the vault on both backends.
 - 9A `0a342796d777858bc6050f05a49cb21e1de1c6f7`: All 25 mounting plans passed the frame, failure and count checks. The hardware is instanced outside the original hull draws.
 - Previous release and new baseline verified.
@@ -71,7 +72,8 @@ Resumed 2c6b735 directly from GitHub, skipping another initial test run at the u
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-23T00:27Z | 9C | `THIS` | Typecheck, visibility and vehicle tests, both renderers with two-pass field comparison | PENDING | Test the published SHA. |
+| 2026-12-23T00:55Z | 9C | `0f8ff33aa367eb442472dfdcef1aab59a6e98e7e` | Chromium WebGL2 and WebGPU: portal, statsAll, show, fieldFrame | PASS | Both 44-frame probes peak 2.83/255, rise 18.81. Both 25-row audits match, four renders clean. Boonta 230/876/940/1840/2715/3740, Ultra vehicle geometry, 10 rivals, 0 differing channels, 303 main and 70 shadow rival draws per pass. |
+| 2026-12-23T00:51Z | 9C | `0f8ff33aa367eb442472dfdcef1aab59a6e98e7e` | tsc, focused units, check:pods and harness:build | PASS | 25 focused tests passed, 25 models within limits and unchanged triangle counts. |
 | 2026-12-22T20:21Z | 9B | `f523793cca0c2a531d2721f2a584c95d72a8b942` | Recovery: check, harness:build, Chromium portal, lamps and ten-rival baseline | PASS | 390 units, 25 exact browser rows, 17 tracks, relay 200, both backends peak 2.83/255 and rise 18.81/255. Six Boonta frames: 359 main and 180 shadow rival draws per view. |
 | 2026-12-22T06:59Z | 9B | `9551f61370c81db3818e81d9382d484a1c776393` | Recovery: npm run check, harness:build, portal and lamp probes in Chromium | PASS | 390 unit checks; 25 browser model rows; 17 simulations; HTTP 200. Four renders, two 44-frame light probes, peak 2.83/255 on both APIs. |
 | 2026-12-22T02:57Z | 9B | `7c8849e92a700e5b4f9ddb224174a944e2ca7cbd` | npm run harness:build, npm run check, Chromium portal.html, pods.html and game.html on WebGL2/WebGPU | PASS | 390 units, 25 matching model rows, 17 tracks, relay HTTP 200. Both 44-frame probes peak 2.83/255, four lamp views, Boonta day shafts enabled at samples 863-951, zero console errors. |
@@ -87,7 +89,8 @@ Resumed 2c6b735 directly from GitHub, skipping another initial test run at the u
 
 ## COMMITS
 
-- **`THIS`:** 9C: Bound static submissions to each camera and batch compatible rival alloys.
+- **`THIS`:** 9C receipt: Verify terrain filtering and the rival batches on both backends.
+- **`0f8ff33aa367eb442472dfdcef1aab59a6e98e7e`:** 9C: Bound static submissions to each camera and batch compatible rival alloys.
 - **`2c6b7353c52dbd272fca0621aa97c84f11b3cbd1`:** 9C: Record reproducible ten-rival and portal baselines on the resumed tip.
 - **`f523793cca0c2a531d2721f2a584c95d72a8b942`:** 9C: Restore the integrated race project and record the repeated baseline.
 - **`9551f61370c81db3818e81d9382d484a1c776393`:** 9B receipt: Verify portal lighting on both renderers.
