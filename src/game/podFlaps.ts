@@ -2,7 +2,7 @@
 // GPU-hinged multi-material mechanical hardware (dark cavity, brushed steel ribs,
 // chrome hinge pins, copper bars, anodized brass/gold actuators, louvers) and
 // GPU-telescoping single/twin/triple hydraulic rams.
-// Bespoke per-racer configuration for all 25 podracers across 14 silhouette shapes,
+// Bespoke per-racer configuration across 14 silhouette shapes,
 // 2..6 scoops per bank, mixed-shape arrays, opposing clamshells, pierced cooling
 // slots, and Anakin-style forward overhang past the intake rim on front-scoop pods.
 // Material-free (no three/webgpu, TSL or DOM imports — bundled in node CI).
@@ -163,7 +163,7 @@ function crown3(
 }
 
 /**
- * Bespoke radial scoop flap configurations for ALL 25 podracers.
+ * Bespoke radial scoop flap configurations for the full roster.
  * - Counts per bank vary from 2 to 6 scoops.
  * - Uses all 14 silhouettes, 7 trim styles, 6 hardware rigs, and single/twin/triple pistons.
  * - 10 front-scoop racers feature bold Anakin-style forward overhang (+0.85..+1.95 m past mouth.z),
@@ -419,6 +419,15 @@ export const POD_FLAPS: Record<string, PodFlapConfig> = {
       { alpha: D(124), r: 0.895, z:  2.76, w: 0.52, chord: 1.86, dir: 1, shape: 'trident', flare: 0.88, accent: false, inset: 0.13, tipCurl: 0.04 },
     ],
   },
+  // The narrow fixed fences leave room for two slotted brakes and an aft relief flap.
+  cinder: {
+    shape: 'louvre', dir: 1, thick: 0.046, stripe: 0.20, trim: 'tip', hwStyle: 'sleek', rams: 'twin',
+    mounts: [
+      { alpha: D(42), r: 1.36, z: 1.68, w: 0.59, chord: 1.86, flare: 0.96, inset: 0.15, perforate: 3, tipCurl: 0.055 },
+      { alpha: D(133), r: 1.36, z: 1.62, w: 0.61, chord: 1.78, flare: 0.86, inset: 0.15, perforate: 2 },
+      { alpha: D(55), r: 1.25, z: -0.47, w: 0.55, chord: 1.64, dir: -1, shape: 'taper', trim: 'twin', accent: true, rams: 'single' },
+    ],
+  },
 };
 
 /** Maps an EngineSpec (from engineGeo/engineKit without podId) to its canonical pod flap config. */
@@ -447,6 +456,7 @@ export function podIdForSpec(spec: EngineSpec): string {
     case 'vortex': return 'vortex';
     case 'carapace': return 'khepra';
     case 'induction': return 'helix';
+    case 'axial': return 'cinder';
   }
 }
 

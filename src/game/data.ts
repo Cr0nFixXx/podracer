@@ -15,7 +15,7 @@ export const STAT_LABELS: Record<StatKey, string> = {
 /** The first eight styles are variants of the round turbine builder (podParts.ts); the Session 20 pods have builders of their own
  *  (podEngines.ts): `rotor` open propfan in a guard hoop · `hoop` slim core in a ring wing · `slab` flat plate · `cage` open truss. */
 export type EngineStyle = 'turbine' | 'long' | 'split' | 'heavy' | 'needle' | 'quad' | 'ring' | 'blade' | 'rotor' | 'hoop' | 'slab' | 'cage' | 'sunburst' | 'talon'
-  | 'compressor' | 'scythe' | 'stack' | 'cryofan' | 'triad' | 'gyre' | 'vortex' | 'carapace' | 'induction';
+  | 'compressor' | 'scythe' | 'stack' | 'cryofan' | 'triad' | 'gyre' | 'vortex' | 'carapace' | 'induction' | 'axial';
 
 export interface PodDef {
   id: string;
@@ -74,6 +74,7 @@ export const PILOTS: PilotDef[] = [
   { id: 'ryn', name: 'Ryn Korda', species: 'Mensch', head: 'aero', skin: '#aa7253', skill: 0.89, aggression: 0.58, color: '#ff551b' },
   { id: 'siv', name: 'Siva Rekk', species: 'Brakkan', head: 'horn', skin: '#806656', skill: 0.79, aggression: 0.83, color: '#eab033' },
   { id: 'eko', name: 'Eko Saan', species: 'Synth', head: 'optic', skin: '#8d9cb0', skill: 0.91, aggression: 0.44, color: '#35ecce' },
+  { id: 'yra', name: 'Yara Venn', species: 'Mensch', head: 'aero', skin: '#905d4a', skill: 0.87, aggression: 0.61, color: '#ff641d' },
 ];
 
 export const PODS: PodDef[] = [
@@ -202,6 +203,11 @@ export const PODS: PodDef[] = [
     id: 'helix', name: 'Helix Q-7', pilotId: 'eko', desc: 'Die offenen Feldspulen kühlen im Fahrtwind. Auf langen Geraden kaum einzuholen, beim Bremsen braucht Eko Platz.',
     stats: { topSpeed: 0.97, accel: 0.74, turn: 0.67, traction: 0.59, airbrake: 0.53, cooling: 0.87, repair: 0.44 },
     colors: ['#10c8ab', '#f7f3dd', '#ff4399'],
+  },
+  {
+    id: 'cinder', name: 'Cinder CX-32', pilotId: 'yra', desc: 'Zwei Axialturbinen mit je 32 Schaufeln. Yara bremst spät und startet schnell, muss aber die offenen Stellzylinder schützen.',
+    stats: { topSpeed: 0.79, accel: 0.92, turn: 0.69, traction: 0.78, airbrake: 0.91, cooling: 0.62, repair: 0.48 },
+    colors: ['#fb5419', '#ebeae3', '#ff741f'], binder: '#ad67ff',
   },
 ];
 

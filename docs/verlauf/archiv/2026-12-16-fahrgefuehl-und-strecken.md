@@ -1,6 +1,6 @@
 # Arena: Fahrgefühl, Cockpit, Modelle und Strecken
 
-Arbeitszweig `01a279d0-a348-7f10-b551-298310457dbd_Codex-04`. Grundlage ist der über PR #8 integrierte Stand von `_Codex-03`. Der Arbeitszweig wurde aus GitHub wiederhergestellt, ohne die alte lokale Kopie über die neueren Commits zu schreiben. [STATE.md](../../STATE.md) enthält die Sicherungen. Es gab keinen Push auf `arena`.
+Arbeitszweig `01a279d0-a348-7f10-b551-298310457dbd_Codex-04`. Grundlage ist der über PR #8 integrierte Stand von `_Codex-03`. Der Arbeitszweig wurde aus GitHub wiederhergestellt, ohne die alte lokale Kopie über die neueren Commits zu schreiben. [STATE.md](2026-12-17-state.md) enthält die Sicherungen. Es gab keinen Push auf `arena`.
 
 ## Erledigt
 
@@ -8,7 +8,7 @@ Arbeitszweig `01a279d0-a348-7f10-b551-298310457dbd_Codex-04`. Grundlage ist der 
 
 Die Seile folgen den beiden Motorbänken und der Bewegung der Cockpitwinden. Ein flacher Sattel ersetzt den hohen Stützpfosten. Schlauch, Dichtung und Schelle sitzen am Antrieb. In der Innenansicht übernimmt `seatCamera` Position und Orientierung aus dem aktuellen Sitzrahmen, ohne eine zweite zufällige Verschiebung. Das Pendeln des Cockpits und der geschwindigkeitsabhängige Blickwinkel bleiben erhalten.
 
-Bei der Endkontrolle blieb die Mitte der Winde zwar fest, die Außenkante der Hülse stimmte aber nicht mit der vergrößerten Aufnahme überein. Der erweiterte Test am Aurora meldete zuerst 0,130574 m Versatz bei 3,2-facher Ansichtsvergrößerung. Das ist ein Fehler im Darstellungsraum, nicht der Fahrphysik. `socketFrame` übergibt jetzt die vollständige Transformation. Durch die [projektive Gewichtung](../adr/0003-cockpit-camera-enlarges-the-cockpit.md) bleiben die Seilpunkte auf den richtigen Blickstrahlen. Die Motorenden werden nicht mit dem Cockpit vergrößert. Bei 936 einzeln nachgerechneten Posen der Hauptseile betrug der größte Rechenfehler weniger als 1e-12 m. Das ist ein Geometrietest, keine Aussage zur Genauigkeit eines Bildschirmpixels.
+Bei der Endkontrolle blieb die Mitte der Winde zwar fest, die Außenkante der Hülse stimmte aber nicht mit der vergrößerten Aufnahme überein. Der erweiterte Test am Aurora meldete zuerst 0,130574 m Versatz bei 3,2-facher Ansichtsvergrößerung. Das ist ein Fehler im Darstellungsraum, nicht der Fahrphysik. `socketFrame` übergibt jetzt die vollständige Transformation. Durch die [projektive Gewichtung](../../adr/0003-cockpit-camera-enlarges-the-cockpit.md) bleiben die Seilpunkte auf den richtigen Blickstrahlen. Die Motorenden werden nicht mit dem Cockpit vergrößert. Bei 936 einzeln nachgerechneten Posen der Hauptseile betrug der größte Rechenfehler weniger als 1e-12 m. Das ist ein Geometrietest, keine Aussage zur Genauigkeit eines Bildschirmpixels.
 
 ### Modelle und Tuning
 
@@ -61,4 +61,4 @@ Bei den ersten drei Proben zusätzlich jeweils 96 Lenkschritte bei 60 Hz mit Ric
 
 ## Nicht geprüft
 
-Bildzeiten auf einer echten Gaming-GPU, vollständige Rennen mit physischen Controllern, subjektive Abstimmung von Ton und Federung sowie Mehrrechnerbetrieb. Die offenen Geräteproben stehen in [TODO.md](../../TODO.md).
+Bildzeiten auf einer echten Gaming-GPU, vollständige Rennen mit physischen Controllern, subjektive Abstimmung von Ton und Federung sowie Mehrrechnerbetrieb. Die offenen Geräteproben stehen in [TODO.md](handbuch/aufgaben.md).

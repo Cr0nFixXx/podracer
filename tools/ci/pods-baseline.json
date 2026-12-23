@@ -15,7 +15,7 @@
     "far meshes",
     "far tris"
   ],
-  "measured": "9C: Combine identical shader families per rival bank in separate caster and trim draws. Same triangles, distances and hero geometry.",
+  "measured": "Cinder CX-32: axial compressor, vented cockpit shoulders and three radial brakes. Existing assemblies and budget references unchanged.",
   "rows": [
     ["aurora",48,29026,50,47042,50,92592,28,14864,32,44248,3,444],
     ["brute",43,28222,45,46070,47,92744,26,16244,29,43276,3,492],
@@ -41,7 +41,8 @@
     ["nautil",50,30422,50,58290,52,101588,30,17608,30,54904,3,600],
     ["vortex",45,27898,47,45054,49,119132,25,13994,29,41852,3,640],
     ["khepra",47,26606,49,41962,51,92792,25,13032,29,38576,3,424],
-    ["helix",46,31982,48,51542,50,135456,25,17004,28,47840,3,1030]
+    ["helix",46,31982,48,51542,50,135456,25,17004,28,47840,3,1030],
+    ["cinder",45,27406,47,46638,49,130272,26,14032,29,43628,3,744]
   ],
   "budgetRef": { "note": "Session 19 numbers (before the pod overhaul, measured in the browser at commit d7b9c4b). Budget reference for the old pods: never edit.", "rows": [
     ["aurora",40,26132,40,39692,40,51068,31,22184,31,23824,3,544],

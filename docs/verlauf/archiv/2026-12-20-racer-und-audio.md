@@ -4,13 +4,13 @@
 
 ## Stand
 
-Basis `arena` bei `6ce5508`. Die auf GitHub gesicherten Schritte für genau diesen Auftrag wurden bis zum geprüften Stand `2044278` wieder aufgenommen: VORTEX-09 zuerst (`7580b69`), danach Khepra und Helix (`b34af2f`, Korrektur `53720ff`). Der neue Zweig `01a27797-6ac0-7995-9948-72b93020951f_Codex-02` enthält diese Historie, den Ton (`146e4ac`) und die Prüfungen (`6fa6f5c`). Kein direkter Push oder Merge nach `arena` oder `dev`. Siehe [STATE.md](../../STATE.md).
+Basis `arena` bei `6ce5508`. Die auf GitHub gesicherten Schritte für genau diesen Auftrag wurden bis zum geprüften Stand `2044278` wieder aufgenommen: VORTEX-09 zuerst (`7580b69`), danach Khepra und Helix (`b34af2f`, Korrektur `53720ff`). Der neue Zweig `01a27797-6ac0-7995-9948-72b93020951f_Codex-02` enthält diese Historie, den Ton (`146e4ac`) und die Prüfungen (`6fa6f5c`). Kein direkter Push oder Merge nach `arena` oder `dev`. Siehe [STATE.md](2026-12-20-codex-02-state.md).
 
 ## Racer
 
 | VORTEX-09 | Khepra S6 | Helix Q-7 |
 | --- | --- | --- |
-| ![Vortex mit Verdichtern](../../src/assets/lineup/vortex.webp) | ![Khepra mit Panzerschalen](../../src/assets/lineup/khepra.webp) | ![Helix mit Feldspulen](../../src/assets/lineup/helix.webp) |
+| ![Vortex mit Verdichtern](../../../src/assets/lineup/vortex.webp) | ![Khepra mit Panzerschalen](../../../src/assets/lineup/khepra.webp) | ![Helix mit Feldspulen](../../../src/assets/lineup/helix.webp) |
 | Ryn Korda, Mensch | Siva Rekk, Brakkan | Eko Saan, Synth |
 | Schneller Antritt, zwei 28-Blatt-Verdichter. | Kurze Radialpumpen, viel Traktion, gepanzerte Front. | Offene Induktionswicklungen, zwei Lichtbögen, hohes Endtempo. |
 | Druckleitung, Seitenleitwerk, Ladeluftkühler. | Stoßhorn, Schulterpanzer, Bremsfächer. | Gleitspitze, Feldspule, Speicherzelle. |
@@ -42,4 +42,4 @@ Treffer, Landung, Abreißen, Plasma, Explosion, Fallgitter, Eisbruch und Felsstu
 
 ## Grenzen
 
-Software-Rendering und gemessene Audiopuffer sind keine Aussage über Hardware-FPS oder subjektiven Klang. Keine vollständige Runde von Hand, kein Hörtest mit zwei lokalen Spielern, keine echte LAN-Partie. Offene Hörprobe: [TODO](../../TODO.md), Abschnitte 1 und 12.
+Software-Rendering und gemessene Audiopuffer sind keine Aussage über Hardware-FPS oder subjektiven Klang. Keine vollständige Runde von Hand, kein Hörtest mit zwei lokalen Spielern, keine echte LAN-Partie. Offene Hörprobe: [TODO](handbuch/aufgaben.md), Abschnitte 1 und 12.

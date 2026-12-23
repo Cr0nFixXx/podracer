@@ -44,7 +44,7 @@ Part of the Skill: arena-wa-state
 
 **Status:** `FINAL_REVIEW`
 
-The [portable skill](../../.skills/arena-wa-state/SKILL.md) and [template](../../.skills/arena-wa-state/STATE.example.md) passed validation outside this repository. This checkpoint combines the last verification receipt and the [final documentation](2026-12-19-arena-wa-state.md). No gameplay files changed.
+The [portable skill](../../../.skills/arena-wa-state/SKILL.md) and [template](../../../.skills/arena-wa-state/STATE.example.md) passed validation outside this repository. This checkpoint combines the last verification receipt and the [final documentation](2026-12-19-arena-wa-state.md). No gameplay files changed.
 
 ### NEXT STEP
 

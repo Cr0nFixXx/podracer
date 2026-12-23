@@ -1,8 +1,12 @@
-# One race model for every human: views through `CanvasTarget`, online later over an own small server
+# One race session, local views and a relay for online races
 
-A race has one `RaceSession` (`src/game/session.ts`, no three import): the list of humans that fly in it (racer, paint, pad layout, device, name, colour) and how the window is shared (`solo`, `stack`, `side`). Single player is a session with one human taken from the profile; splitscreen adds Spieler 2 from `Profile.player2`; online will add humans without a view to the same list. Every human at this screen gets one **Ansicht** (`PlayerView`, `src/game/playerView.ts`): camera, its own unchanged `PostFX` chain, its own `AudioFX`, minimap, lens, messages and a canvas of its own. All views are drawn by ONE renderer from ONE scene – each into its own canvas through a `THREE.CanvasTarget` (three r187, `renderer.setCanvasTarget`). The simulation runs once per frame; then every view is prepared (canvas target, sky, shadow box round its human, decor LOD, weather round its camera) and drawn. `Game.player`, `.camera`, `.post` and the other view fields read and write the current view (`Game.cur`), so the per-view code kept its wording and the test harness still sees view 1. Decided with the user on 2026-12-12 (plan „Multiplayer: Splitscreen bauen, Online entwerfen"); splitscreen is built; online was built on 2026-12-12 as well (see „Stand: online built" below).
+**Accepted and implemented, 2026-12-12.** [Splitscreen record](../verlauf/archiv/2026-12-12-splitscreen.md) · [Online record](../verlauf/archiv/2026-12-12-online.md)
 
-**Online (designed with the splitscreen, built on 2026-12-12 – what changed against this text: „Stand" below):** an own small Node server (`server/relay.mjs`, package `ws`) holds rooms with a code and only passes messages on; it knows no rules of the game and may serve `build/` as well (with the game on https it needs TLS, `wss`; the single-file build gets a field „Server-Adresse", saved in the profile). The **Host** – whoever opens the **Raum** – computes the Gegner, the race clock, start, finish and result. Every machine computes its own pod and sends its state 30 times a second; foreign pods are smoothed with a 100 ms buffer; in a contact each machine resolves only its own pod. Hazards and boulders already depend on the race time only and agree once the clocks are matched. Up to 4 humans per race (user). Lobby with four places: the host picks track, laps, Gegner and weather, every human sends racer, paint and tuning; the host draws the Gegner and hands out the grid. V1 without late joining, reconnecting, splitscreen inside an online race and protection against cheating; when the host leaves, the race ends. What splitscreen already delivers for it: `RaceSession`, several human pods, the finish rule (`raceOver`), a result with several humans.
+## Decision
+
+One [RaceSession](../../src/game/session.ts) lists every human in the race. The simulation runs once. Only local humans have a [PlayerView](../../src/game/playerView.ts), with their own camera, canvas, effects, sound, HUD and minimap. A single renderer draws the same scene into the current `CanvasTarget` for each view. `Game.cur` selects that view; outside the render loop the harness sees the first one.
+
+For online play the [relay](../../server/relay.mjs) provides rooms, message forwarding and a shared clock, not a second simulation. The host chooses the race, deals the grid, computes AI opponents and publishes the result. Each machine simulates its own pod. A guest or an opponent received from another machine has no local view. Contact resolution changes only locally owned pods.
 
 ## Considered options
 
@@ -14,20 +18,7 @@ A race has one `RaceSession` (`src/game/session.ts`, no three import): the list 
 
 ## Consequences
 
-- Splitscreen V1 needs WebGPU: the WebGL2 fallback has no `CanvasTarget`. The main menu locks „Splitscreen" and says why (`splitLock`); `Game` throws a clear error if it is started anyway.
-- In splitscreen `Game.splitGfx` switches off the cascaded shadows (`CSMShadowNode` hangs on one camera – each view gets one shadow map placed round its own human) and „Dynamischer Boden und Wasser" (`surfaceSim`: the sand and water fields are a window round one camera and have a memory). Trails in snow and the flat tracks stay.
-- Scene and shadow map are drawn once per view. On the dev laptop splitscreen costs about four times single player (21 FPS → 4.7–5.7 FPS); the cause is not found (not fill rate, not the per-view switches). The frame rate on „Ultra" can only be measured on the user's gaming PC (ADR 0002).
-- Everything that hangs on „the" camera must be set per view before it is drawn (`renderView`): a new camera-bound system needs a per-view hook (`docs/regeln/grafik.md` → „Views").
-
-## Stand: online built (2026-12-12)
-
-Built as designed, order „setz den multiplayer plan weiter um (online)". Record: `docs/verlauf/2026-12-12-online.md`. What is fixed now, or differs from the text above:
-
-- **Relay:** `server/relay.mjs` (package `ws`, `npm run server`, port 8787 or `PORT` / first argument) on top of the pure room logic `server/rooms.mjs`. It also serves `build/` over HTTP, so `npm run build:web` + `npm run server` is one address for everybody. TLS is not built: a game on https needs a proxy that speaks `wss`.
-- **Room code:** 4 characters from `ABCDEFGHJKMNPQRSTUVWXYZ23456789` (no 0/O, 1/I/L – readable over a call), any case when typed. The host locks the room while a race runs; a dead socket is dropped by a heartbeat every 20 s.
-- **Start:** the host sends `go` with a time on the relay's clock, `GO_LEAD` = 4.5 s after every human has loaded – at the latest after `LOAD_WAIT` = 90 s. Every machine counts down to that moment. The clock offset comes from the ping with the shortest round trip (`ClockSync`).
-- **Foreign pods:** a pod state is 32 numbers (`packPod`); `SnapBuffer` draws it `INTERP_DELAY` = 100 ms in the past, carries it on along its speed for at most `EXTRAP_MAX` = 0.25 s, and never glides across a jump > 40 m (respawn).
-- **Contact rule:** in `collidePods` each machine moves, pushes and damages only its own pods (`PodState.remote` = computed elsewhere). The other machine sees the same contact and resolves its pod there. A remote pod is not stepped, not hit by hazards, not respawned and not finished locally; its explosion is shown when its `dead` turns positive.
-- **Leaving:** a guest who leaves the race only takes its pod off the track (others see „… hat das Rennen verlassen"; in the result „ausgestiegen"). The host ending the race ends it for everybody; the host leaving the room closes it.
-- **Pause online** does not stop the race: the input is zeroed and the pod rolls out. No restart, no intro flight, no best times online.
-- **Known cost of the host model:** a host whose tab stalls freezes the Gegner for everybody (seen with two WebGPU tabs on one laptop). `TODO.md` → Online.
+- Local splitscreen requires WebGPU. Prepare camera-dependent state separately for each view. Disable cascaded shadows and moving surface fields in the split race, not in the saved profile. See [rendering rules](../regeln/grafik.md).
+- The [room](../../server/rooms.mjs) holds at most four humans. The host locks it during the race. Leaving as a guest removes only that participant; leaving as host closes the room. No late join, reconnect or second local player online.
+- The [protocol](../../src/net/protocol.ts) shares the start time and buffers remote snapshots instead of simulating lockstep. A stalled host can therefore stall the opponents. The relay cannot validate driving or arbitrate cheating. An HTTPS deployment needs a secure WebSocket endpoint.
+- An online pause releases local controls without stopping the race. There is no local restart, intro flight or best-time write online. Splitscreen also leaves solo best times untouched.

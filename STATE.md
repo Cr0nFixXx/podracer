@@ -5,114 +5,90 @@ Part of the Skill: arena-wa-state
 
 **Repo:** `https://github.com/Cr0nFixXx/podracer.git`
 
-**Base Branch:** `arena` at `6ce5508b470debe992e94c7e947ed4678d27004b`
+**Base Branch:** `Codex_dev` at `c19a821f6ed121a40d9e76c0d473587eb656d9dc`
 
-**Session Branch:** `01a27797-6ac0-7995-9948-72b93020951f_Codex_05`
+**Session Branch:** `01a281b2-5732-7ad7-82f0-d192c29ff814_Codex`
 
-**Last Successful Commit:** `556b282dd9df67093a5d9ad8b336378d4f110b31`
+**Last Successful Commit:** `b5ca74a5245166b70cb6bd48756d30ea44faeb30`
 
 **Remote:** `origin`
 
-**Pull Request:** No PR for this session. Only the session branch is authorized for publication. No merge.
+**Pull Request:** Not opened. Only the session branch is authorized. No merge.
 
 ## TASK DESCRIPTION
 
-**Session Number:** 26
+**Session Number:** 2
 
-**Goal:** Replace floating headlights, stabilize daytime tunnel and arch crossings, reduce Ultra workload with a large field, and add rear vision.
+**Goal:** Bring the original viewer racer into the game as Cinder CX-32. Make the current documentation usable again.
 
-**Scope and exclusions:** New session on the merged Codex tip (PR #22, [previous work](docs/verlauf/2026-12-22-codex-04-state.md)). Preserve quality presets, physics, racing lines, saved bindings, two local views and online controls.
+**Scope and exclusions:** Keep CODEX-01, its saves, all previous racer IDs and the driving limits intact. [Previous session](docs/verlauf/2026-12-23-codex-05-state.md) merged in PR #23.
 
-**Acceptance criteria:** Fitted lights for each model, no white balls. Visible indoor haze and gradual light transitions. Conservative visibility rejection without changing the visible detail settings or shadow and reflection coverage. Rebindable rear view with automatic return to the chosen camera.
+**Acceptance criteria:** A distinct 26th racer in selection, hangar, player and opponent builds. Active docs reflect the code; TODO contains only open work, no player test requests.
 
-**Required checks:** Focused CPU tests and browser probes for each part. Final npm run check, build:web, build and harness:build, WebGPU and WebGL2 validation, camera and profile checks.
+**Required checks:** 1A: focused units, stock render, hull and budget audit, browser probes. 2A: Markdown, archive coverage, source and backlog audit, npm run check, harness:build, build:web, check:net (HTTP 200), build.
 
 ## TODO PROGRESS LIST
 
-9. [x] *Lighting, visibility and camera*
-   - [x] *9A: Fit the headlights and their beam origins to the actual moving inlets.*
-   - [x] *9B: Stabilize daylight and fog across portals and overhead structures.*
-   - [x] *9C: Cull occluded geometry and reduce Ultra field costs.*
-   - [x] *9D: Add rear view, test both rendering paths and complete release documents.*
+1. [x] *Part 1: Cinder CX-32*
+   - [x] *1A: Port the viewer geometry and integrate the racer with gameplay, previews and tests.*
+2. [x] *Part 2: Documentation*
+   - [x] *2A: Archive dated material and verify active guides, rules and backlog against the implementation.*
 
 ## DETAILS
 
 ### CURRENT PART/STEP
 
-**Step:** 9D
+**Step:** 2A
 
 **Status:** `FINAL_REVIEW`
 
-Resumed at the verified 9D fix without a new baseline. All four steps passed. The last gameplay change is `556b282dd9df67093a5d9ad8b336378d4f110b31`. This receipt only updates the [release notes and test record](docs/verlauf/2026-12-23-rueckblick-und-licht.md) and project documentation.
+Step 2A passed on the published commit below. The [report](docs/verlauf/2026-12-23-cinder-und-doku.md) separates the route measurements from the [remaining work](TODO.md). No game changes since the 1A receipt. This final record also pins the tested Puppeteer version in the optional Node 20 recipe.
 
 ### NEXT STEP
 
-On the target GPU compare sustained frame times with ten rivals using identical Ultra settings. Keep the branch separate until explicitly authorized for PR or merge.
+Review `git diff --stat origin/Codex_dev...HEAD`. No further implementation, pull request or merge is authorized.
 
 ### LAST CHANGES
 
 #### FILES
 
-- 9D receipt: `STATE.md`, `HANDOFF.md`, `README.md`, `TODO.md`, `DESIGN.md`, `docs/regeln/`, `docs/verlauf/`: player controls, developer constraints, reproducible results and remaining device checks.
-- 9D fix: `src/game/{Game,audio}.ts` prevent duplicate pause-key requests and handle pending transitions when a view closes; `tools/harness/{audioProbe,game}.ts` add a live `pauseExitProbe()` regression.
-- `src/game/{keymap,playerView,Game}.ts`: rear bindings, per-view override, inlet clearance, portal clamp, audio, camera cuts and input cleanup.
-- `src/ui/{KeyBindings,Hud,RaceView,screens}.tsx`: controls, binding-aware hints and rear indicator in the timer row.
-- `tools/ci/unit.ts`: focused rear-view tests for migration, screen ownership, framing and vaults.
-- `src/game/{courseView,trackMesh,world,groundCover,Game}.ts`: conservative terrain mask and pass-local static index spans. Shadows, mirrors, animated scenery and forced warm-up geometry retain their own passes.
-- `src/game/{podAssembly,podModel,podMaterials,wreckage}.ts`: per-face alloy tags within shadow-equivalent batches. Preserve original finishes for detached parts.
-- `tools/ci/{unit.ts,pods.ts,pods-baseline.json}`, `tools/harness/{field,game}.ts`: geometry tests, refreshed rival draw counts only and deterministic ten-rival A/B probe.
-- `src/game/{portalLight,Game,playerView,atmosphere,post,sunShafts}.ts`: camera-local shelter, vault clamp, suspended dust and a one-texel GPU light history per view.
-- `tools/ci/unit.ts`, `tools/harness/{portal.ts,build.mjs}`: camera/roof tests and a repeatable solar edge comparison.
-- `src/game/{Game,lights,podModel,showroom}.ts`, `src/assets/lineup/`, `tools/{ci/unit,harness/pods}.ts`: one instanced projector batch for each scene, two bank anchors per model, coordinated road light, failure cutout, live previews and tests.
-- `STATE.md`, `docs/verlauf/2026-12-22-codex-04-state.md`: preserve the previous receipt and record the task.
+- `README.md`, `HANDOFF.md`, `TODO.md`: current play, recovery and open work only. No user test requests in the backlog.
+- `DESIGN.md`, `CONTEXT.md`, `docs/regeln/`, `docs/adr/0004-splitscreen-und-online.md`: active terminology, constraints, workflow, probes and multiplayer decisions checked against the implementation.
+- `docs/verlauf/`: current register, Cinder report and reproduced route findings. `archiv/` holds earlier sessions and pre-cleanup handbooks. Relative links follow the moved targets.
+- `src/game/cinder.ts`, `podCockpits.ts` and the game registries: two 32-blade compressors, Yara Venn, lights, flaps, drive voice, nozzle, damage, distant silhouette.
+- `src/assets/lineup/cinder.webp`, `src/game/podHulls.json`, `tools/ci/pods-*.json`: stock render, measured hull, collision and rendering baselines.
+- `tools/ci/unit.ts`: separate identity, assemblies, binder colour and both saved seats.
+- `STATE.md`, `docs/verlauf/2026-12-23-codex-05-state.md`: start this task and preserve the prior receipt.
 
 #### COMPLETED STEPS
 
-- 9D `556b282dd9df67093a5d9ad8b336378d4f110b31`: The pending Web Audio cancellation is resolved. Both camera paths, split layouts, bindings, audio probes, release builds and the 399-test suite passed.
-- 9C `0f8ff33aa367eb442472dfdcef1aab59a6e98e7e`: Typecheck, focused units, audit, portal, models and paired frames passed. Six views per backend: 25298518 to 23459543 submitted triangles and 5407 to 5258 draws with terrain filtering; the alloy pairing was active in both passes.
-- 9B `7c8849e92a700e5b4f9ddb224174a944e2ca7cbd`: Solar-mask peak 2.83/255 instead of 19.02/255, final rise 18.81/255. Real Boonta shelter decayed smoothly after the pilot cleared the vault on both backends.
-- 9A `0a342796d777858bc6050f05a49cb21e1de1c6f7`: All 25 mounting plans passed the frame, failure and count checks. The hardware is instanced outside the original hull draws.
-- Previous release and new baseline verified.
+- 2A `b5ca74a5245166b70cb6bd48756d30ea44faeb30`: active manuals and history index reduced by 87%. Preserved 52 older records and 14 handbook snapshots in the [archive](docs/verlauf/archiv/README.md). The backlog holds 23 open items and no user test requests.
+- 1A `640f9e854287f71f4901feab683d0ec1725e4816`: stock and damaged models, roster, profiles, kit geometry and Oovo IV drive verified.
 
 ### CHECKS
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-23T03:42Z | 9D | `556b282dd9df67093a5d9ad8b336378d4f110b31` | Chromium WebGPU, completed-frame capture | PASS | Rechecked the stacked HUD on each seat separately and the six camera returns after GPU submission. Exit closed the live audio contexts. |
-| 2026-12-23T03:38Z | 9D | `556b282dd9df67093a5d9ad8b336378d4f110b31` | Chromium WebGL2 and WebGPU, keyboard and two virtual controllers, offline and HTTP | PASS | Six returns per backend. Independent and simultaneous rear views in both layouts. Saved remaps and four resolutions per build. 327 audio cases and seven alarm levels. Both portal probes 2.83 peak, 18.81 rise, statsAll exact 25/25, no console errors. |
-| 2026-12-23T03:31Z | 9D | `556b282dd9df67093a5d9ad8b336378d4f110b31` | npm run build:web, check, build, harness:build | PASS | 399 unit checks, all 25 racers, 17 simulations, relay HTTP 200, 103 web files and 30661143-byte standalone HTML. |
-| 2026-12-23T03:26Z | 9D | `556b282dd9df67093a5d9ad8b336378d4f110b31` | Published SHA verified, live pauseExitProbe, tsc, focused checks | PASS | 12 exits closed cleanly; another 12 passed with the audio suite. 44 focused tests: rear, padnav, split, online, sound, alarm, cockpit sight. |
-| 2026-12-23T02:40Z | 9D | `1716b43f32c511f15726b2c6c24b6c724a99a59a` | Repeated WebGL2 rear key, pause/resume, then immediate dispose | FAIL | Three unhandled resume() rejections. Isolated live AudioFX reproduction: nine InvalidStateError rejections in three runs. |
-| 2026-12-23T02:34Z | 9D | `1716b43f32c511f15726b2c6c24b6c724a99a59a` | Focused checks, builds, check, harness:build and first Chromium pass | PASS | 39 focused, 399 units, 25 pods, 17 tracks, net 200; six returns on both backends, split stack and side, remaps and four resolutions passed before the follow-up exit failure. |
-| 2026-12-23T00:55Z | 9C | `0f8ff33aa367eb442472dfdcef1aab59a6e98e7e` | Chromium WebGL2 and WebGPU: portal, statsAll, show, fieldFrame | PASS | Both 44-frame probes peak 2.83/255, rise 18.81. Both 25-row audits match, four renders clean. Boonta 230/876/940/1840/2715/3740, Ultra vehicle geometry, 10 rivals, 0 differing channels, 303 main and 70 shadow rival draws per pass. |
-| 2026-12-23T00:51Z | 9C | `0f8ff33aa367eb442472dfdcef1aab59a6e98e7e` | tsc, focused units, check:pods and harness:build | PASS | 25 focused tests passed, 25 models within limits and unchanged triangle counts. |
-| 2026-12-22T20:21Z | 9B | `f523793cca0c2a531d2721f2a584c95d72a8b942` | Recovery: check, harness:build, Chromium portal, lamps and ten-rival baseline | PASS | 390 units, 25 exact browser rows, 17 tracks, relay 200, both backends peak 2.83/255 and rise 18.81/255. Six Boonta frames: 359 main and 180 shadow rival draws per view. |
-| 2026-12-22T06:59Z | 9B | `9551f61370c81db3818e81d9382d484a1c776393` | Recovery: npm run check, harness:build, portal and lamp probes in Chromium | PASS | 390 unit checks; 25 browser model rows; 17 simulations; HTTP 200. Four renders, two 44-frame light probes, peak 2.83/255 on both APIs. |
-| 2026-12-22T02:57Z | 9B | `7c8849e92a700e5b4f9ddb224174a944e2ca7cbd` | npm run harness:build, npm run check, Chromium portal.html, pods.html and game.html on WebGL2/WebGPU | PASS | 390 units, 25 matching model rows, 17 tracks, relay HTTP 200. Both 44-frame probes peak 2.83/255, four lamp views, Boonta day shafts enabled at samples 863-951, zero console errors. |
-| 2026-12-22T02:33Z | 9A | `e9d8788dcf807aefeab1db0b45af4e5acaa4d14c` | Resumed baseline, npm run check, harness:build, statsAll, 4 lamp views | PASS | 388 unit checks, 25 model rows, 17 tracks, relay HTTP 200, no WebGL2 or WebGPU console errors. |
-| 2026-12-22T02:12Z | 9A | `0a342796d777858bc6050f05a49cb21e1de1c6f7` | tsc, eight focused tests, check:pods, statsAll, harness:build and Chromium | PASS | 25 matching model rows; Vortex and stacked Quadra rival on WebGL2, GPT-01 and slotted Manta on WebGPU. No browser errors. |
-| 2026-12-22T02:00Z | 9A | `f1e1ca8594662c75a85a11c03f0470dc721f481f` | Restored 05 baseline, npm run harness:build and npm run check | PASS | 387 units, 25 racers, 17 simulations, net HTTP 200. |
-| 2026-12-22T01:40Z | 9A | `45b95dce948a09001e2ca1dbdf3b2f0058a5076c` | npm run check and harness:build before changes | PASS | 387 unit checks, 25 racers, 17 tracks, relay HTTP 200; clean snapshot and merged history matched. |
+| 2026-12-23T15:32Z | 2A | `b5ca74a5245166b70cb6bd48756d30ea44faeb30` | Optional TRACKS=1 QUERY='?tex=256' npm run check:gpu | PASS | Node 20.20.2, Puppeteer 24.37.5, Chrome 145, WebGPU frost/r. Script returned 0 with no console errors or warnings. Not a pixel or performance test. |
+| 2026-12-23T15:29Z | 2A | `b5ca74a5245166b70cb6bd48756d30ea44faeb30` | Offline menu in Chrome: select Cinder and CODEX-01 on separate seats, reload, choose Oovo IV | PASS | Fresh GPT-01, 26 racers, both selections preserved, 9 circuits, 8 sprints, 8 planets, 6 cameras. |
+| 2026-12-23T15:29Z | 2A | `b5ca74a5245166b70cb6bd48756d30ea44faeb30` | npm run harness:build, build:web, check:net, build | PASS | Six bundles, web build, relay HTTP 200, offline HTML 31,044,309 bytes. Clean checkout. |
+| 2026-12-23T15:28Z | 2A | `b5ca74a5245166b70cb6bd48756d30ea44faeb30` | npm run check | PASS | TypeScript, 401 unit checks, 26 models, 17 track simulations, network check. |
+| 2026-12-23T15:22Z | 2A | `b5ca74a5245166b70cb6bd48756d30ea44faeb30` | Resolve local Markdown references, compare archival texts, verify catalogue and scope | PASS | 577 references in 94 files, none broken. All 54 existing dated records and 14 manuals accounted for. Only documentation changed. |
+| 2026-12-23T14:59Z | 2A | `b7c3bbacd56e5dba4ba94b51e9c721b119598e32` | Recovery guard, 14 routes with offset 0, four 150 s simulations | PASS | Remote HEAD matched. Isolated frost, prism, canopy and reef runs passed. Route diagnostics reproduced five missed cave entries. |
+| 2026-12-23T14:57Z | 2A | `b7c3bbacd56e5dba4ba94b51e9c721b119598e32` | Baseline npm run check | PASS | Outer wait expired during simulation; the same process finished its log: 401 units, 26 models, 17 tracks, relay HTTP 404 without build/. |
+| 2026-12-23T11:36Z | 1A | `640f9e854287f71f4901feab683d0ec1725e4816` | Chromium WebGPU + WebGL2, track 6, plough_2566_0_93_1_1_0_1 | PASS | Player cinder, 7 rivals, 131 m/s, boost pressure 0.995 on both. |
+| 2026-12-23T11:34Z | 1A | `640f9e854287f71f4901feab683d0ec1725e4816` | Chromium statsAll and show(25) on both APIs, menu and garage | PASS | Each matched all 26 rows. Five window sizes, independent seats, saved choice and wraparound. |
+| 2026-12-23T11:32Z | 1A | `640f9e854287f71f4901feab683d0ec1725e4816` | npm run harness:build, npm run check | PASS | 401 units, 26 models, all 17 tracks, relay HTTP 200. |
+| 2026-12-23T11:16Z | 1A | `c19a821f6ed121a40d9e76c0d473587eb656d9dc` | npm run build:web, harness:build, check | PASS | Baseline: 399 units, 25 models, 17 tracks, relay HTTP 200. |
 
 ## PROBLEMS/LIMITS
 
-- Resolved 9D: rapid exit after unpausing could close the context before `resume()` resolved on `1716b43`. The new regression passed on `556b282`; only the expected cancellation of a disposed seat is silent.
-- No physical controller, sustained hardware GPU timing or real LAN playtest in this session. See `TODO.md` section 1.
-- Browser comparisons use software graphics. Do not report hardware frame rates from them.
-- Initial optional Ultra benchmark of the prior game on software WebGPU lost its adapter. Do not use those numbers. Compare identical settings and real frames for 9C.
+- Browser checks use software graphics, not hardware performance measurements.
 
 ## COMMITS
 
-- **`THIS`:** 9D receipt: document the verified rear-view, lighting, visibility and audio release.
-- **`556b282dd9df67093a5d9ad8b336378d4f110b31`:** 9D fix: Handle pending playback cancellations when leaving a race.
-- **`1716b43f32c511f15726b2c6c24b6c724a99a59a`:** 9D: Add a rebindable hold-to-look-back camera per player.
-- **`3191acf45467018f1e47d5aa5645fdc04cb754be`:** 9C receipt: Verify terrain filtering and the rival batches on both backends.
-- **`0f8ff33aa367eb442472dfdcef1aab59a6e98e7e`:** 9C: Bound static submissions to each camera and batch compatible rival alloys.
-- **`2c6b7353c52dbd272fca0621aa97c84f11b3cbd1`:** 9C: Record reproducible ten-rival and portal baselines on the resumed tip.
-- **`f523793cca0c2a531d2721f2a584c95d72a8b942`:** 9C: Restore the integrated race project and record the repeated baseline.
-- **`9551f61370c81db3818e81d9382d484a1c776393`:** 9B receipt: Verify portal lighting on both renderers.
-- **`7c8849e92a700e5b4f9ddb224174a944e2ca7cbd`:** 9B: Smooth daylight, shaft exposure and portal haze per camera.
-- **`e9d8788dcf807aefeab1db0b45af4e5acaa4d14c`:** 9A receipt: Verify the complete roster and moving lamps on both renderers.
-- **`0a342796d777858bc6050f05a49cb21e1de1c6f7`:** 9A: Fit phased projector banks to the actual intake lips.
-- **`f1e1ca8594662c75a85a11c03f0470dc721f481f`:** 9A: Pin verified integration and record release scope.
-- **`45b95dce948a09001e2ca1dbdf3b2f0058a5076c`:** Published Codex integration after #22.
+- **`THIS`:** 2A receipt: Record the verified documentation revision and the compatible browser-check recipe.
+- **`b5ca74a5245166b70cb6bd48756d30ea44faeb30`:** 2A: Reconcile the guides, archive past work and remove player test requests from the backlog.
+- **`b7c3bbacd56e5dba4ba94b51e9c721b119598e32`:** 1A receipt: Record gameplay and rendering checks.
+- **`640f9e854287f71f4901feab683d0ec1725e4816`:** 1A: Port Cinder CX-32 into the race assembly and roster.
+- **`d9196abe7ba93d3e2e755d2c0f41f1eb0845ed65`:** 1A: Pin the requested base and record the verified baseline.

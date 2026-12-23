@@ -397,6 +397,12 @@ LAYOUTS.helix = () => ({
   binders: [{ a: 0, b: 1 }, { a: 0, b: 1, zOff: -4.773 }], livery: 4,
 });
 
+LAYOUTS.cinder = () => ({
+  engines: pair(spec(6.42, 1.311, 'axial', 8, 32), 3.05, 0, 3.03),
+  cockpit: { hw: 1.1, len: 5.68, y: 1.39, z: -8.74, pilot: 1.11, topY: 1.49, far: 'fin' },
+  binders: MAIN, livery: 0,
+});
+
 /** Layout of a pod. Every pod id needs its own entry – an unknown id is a bug (it used to build the Mandrel Ram silently). */
 export function podLayout(def: PodDef): PodLayout {
   const make = LAYOUTS[def.id];

@@ -156,7 +156,7 @@ test('cockpit height: the cockpit envelope stays above the pilot', () => {
 });
 
 // ------------------------------------------------------------------ Session 20 / Phase 3: four new racers
-const ARENA_PODS = ['kestrel', 'vanta', 'codex', 'vesper', 'bastion', 'gpt01', 'silex', 'nautil', 'vortex', 'khepra', 'helix'];
+const ARENA_PODS = ['kestrel', 'vanta', 'codex', 'vesper', 'bastion', 'gpt01', 'silex', 'nautil', 'vortex', 'khepra', 'helix', 'cinder'];
 const NEW_PODS = ['cyclone', 'halo', 'manta', 'volt', ...ARENA_PODS];
 const podById = (id: string) => { const p = PODS.find(x => x.id === id); if (!p) throw new Error(`pod "${id}" is not in PODS`); return p; };
 test('night lights: each pair sits on a real intake rim, moves with the bank and shares one housing draw', () => {
@@ -232,6 +232,37 @@ test('new racers: Khepra shields and Helix coils have different silhouettes, con
   for (const [p,i] of [[heavy,23],[sprint,24]] as const) {
     const newer = defaultProfile(); newer.podId = p.id;
     eq(newer.custom[PODS[i].id].colors,p.colors);
+  }
+});
+test('new racers: Cinder CX-32 ports the viewer without replacing CODEX-01', () => {
+  const cinder = podById('cinder'), old = podById('codex');
+  eq(PODS[16].id, 'codex'); eq(old.name, 'CODEX-01'); eq(old.pilotId, 'sen');
+  eq(PODS[25].id, cinder.id); eq(cinder.name, 'Cinder CX-32');
+  const layout = podLayout(cinder);
+  eq(layout.engines.length, 2); eq(layout.binders, [{ a: 0, b: 1 }]);
+  for (const { spec } of layout.engines) {
+    eq(spec.blades, 32); eq(spec.style, 'axial');
+    for (const seg of [14, 20, 28, 40]) {
+      const motor = engineGeo(spec, seg);
+      ok(motor.openRotor && motor.fanZ < motor.hard.mouth.z, 'recessed rotating compressor');
+      ok(motor.binder.z > 0 && motor.pylon.z < 0, 'forward arc, aft tow point');
+      for (const s of ['-', '+']) ok(motor.breakParts.some(part => part.id === 'ram'+s && part.parts.has('chrome')));
+    }
+  }
+  eq(damageModel(cinder.id).parts.map(p => p.id), ['ramL', 'ramR', 'finL', 'finR', 'cooler']);
+  const profile = defaultProfile();
+  eq(profile.custom.cinder.colors, cinder.colors); eq(profile.custom.codex.colors, old.colors);
+  ok(profile.custom.cinder !== profile.custom.codex, 'independent tuning slots');
+});
+test('new racers: Cinder factory arc is violet; custom glow reaches both rival detail levels', () => {
+  const def = podById('cinder');
+  for (const glow of [def.colors[2], '#30eba4']) {
+    const rival = assembleRival(def,14,'aero',[def.colors[0],def.colors[1],glow]);
+    const tint = new THREE.Color(glow === def.colors[2] ? '#ad67ff' : glow);
+    const near = rival.binders[0].geo.attributes.color, far = rival.far.glow.attributes.color;
+    eq(near.getZ(0), Math.fround(tint.b)); eq(far.getZ(far.count-1), Math.fround(1.2*tint.b));
+    eq(far.getZ(0), Math.fround(1.2*new THREE.Color(glow).b));
+    rival.owned.forEach(g => g.dispose());
   }
 });
 test('new racers: each has their own pilot, engine, cockpit and damage model', () => {
@@ -1400,7 +1431,7 @@ test('drive motion: turn load moves outwards, reflected turn swaps banks and hov
 });
 
 test('drive motion: rival couplers keep body-space sockets; moving the banks never moves cockpit collars', () => {
-  for (const id of ['vortex', 'khepra', 'helix', 'bomquad', 'volt']) {
+  for (const id of ['vortex', 'khepra', 'helix', 'cinder', 'bomquad', 'volt']) {
     const def = podById(id), a = assembleRival(def, 14, headOf(def), def.colors);
     const left = new THREE.Matrix4().makeRotationY(-0.12).setPosition(0, -0.14, -0.45);
     const right = new THREE.Matrix4().makeRotationY(-0.08).setPosition(0, 0.27, 0.45);
@@ -1439,7 +1470,7 @@ test('drive motion: flow accumulates instead of jumping with throttle or steerin
   ok(d.field.w > field.w && d.field.w-field.w < 0.03, 'continuous helix');
 });
 
-test('nozzle: bespoke 25-pod nozzles cover 12 styles, 6 finishes and contract smoothly without inverting or clipping', () => {
+test('nozzle: bespoke nozzles cover 12 styles, 6 finishes and contract smoothly without inverting or clipping', () => {
   const idle = nozzleAperture(0, 0), half = nozzleAperture(0.5, 0), full = nozzleAperture(1, 0);
   const midB = nozzleAperture(1, 0.5), maxB = nozzleAperture(1, 1), overB = nozzleAperture(1.25, 1.25);
   ok(idle > half && half > full && full > midB && midB > maxB && maxB > overB, `expected contraction: ${[idle, half, full, midB, maxB, overB]}`);
@@ -1483,17 +1514,18 @@ test('profile: a new pilot starts in the GPT-01 without replacing a returning pi
   eq(p.podId, 'gpt01'); eq(Object.keys(p.custom).sort(), PODS.map(x => x.id).sort());
   saved(V2, { podId: 'codex' }); eq(loadProfile().podId, 'codex');
 });
-test('profile: a 22-racer save gains all three new racers for both pilots without changing the active one', () => {
+test('profile: a 22-racer save gains the remaining racers for both pilots without changing the active one', () => {
   const old = defaultProfile();
   old.podId = 'nautil'; old.player2.podId = 'gpt01'; old.volume = 0;
   old.custom.nautil.tuning.cooling = 4;
-  for (const id of ['vortex', 'khepra', 'helix']) {
+  const additions = PODS.slice(22);
+  for (const {id} of additions) {
     delete old.custom[id]; delete old.player2.custom[id];
   }
   saved(V2, old);
   const p = loadProfile();
   eq(p.podId, 'nautil'); eq(p.player2.podId, 'gpt01'); eq(p.volume, 0); eq(p.custom.nautil.tuning.cooling, 4);
-  for (const id of ['vortex', 'khepra', 'helix']) {
+  for (const {id} of additions) {
     eq(p.custom[id].colors, podById(id).colors); eq(p.player2.custom[id].colors, podById(id).colors);
     p.podId = p.player2.podId = id;
     p.player2.custom[id].colors[2] = '#876abc'; p.custom[id].tuning.topSpeed = 3;

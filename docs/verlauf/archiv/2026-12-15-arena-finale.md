@@ -2,7 +2,7 @@
 
 ## Stand und Wiederaufnahme
 
-Arbeitszweig: `01a279d0-a348-7f10-b551-298310457dbd_Codex-03`, Basis `arena` (`28ef436`). Nach den Resets zuerst [STATE.md](../../STATE.md) und [HANDOFF.md](../../HANDOFF.md) lesen. Der Stand des Arbeitszweigs enthaelt die vorigen Codex-Sicherungen; sie nicht erneut importieren. Kein Push auf `arena`.
+Arbeitszweig: `01a279d0-a348-7f10-b551-298310457dbd_Codex-03`, Basis `arena` (`28ef436`). Nach den Resets zuerst [STATE.md](2026-12-17-state.md) und [HANDOFF.md](handbuch/uebergabe.md) lesen. Der Stand des Arbeitszweigs enthaelt die vorigen Codex-Sicherungen; sie nicht erneut importieren. Kein Push auf `arena`.
 
 1. `a487df9` und `5444aa4`: GPT-01 und Silex V3. `1fcc99e` und `3fc3f8d`: Nautil IX und Style-Teile.
 2. `84393bb`, `69ce123`, `3ad9e12`: Wetter, Wasser und Gischt. `58a3ef6`, `25383bc`: Schmelze und Kruste. PR #7 brachte diese Aenderungen in `_Codex` (`f790910`).
@@ -52,4 +52,4 @@ Der zentrale Ausschnitt des Racers (258 x 107 ab 247/227) war bei beiden Eisprob
 
 ## Nicht geprueft
 
-Die Browser liefen auf einem Softwareadapter. Keine Hardware-Bildzeiten oder Sichtpruefung eines kompletten Rennens mit echtem Gamepad. Kein Mehrrechnertest. Die offenen Hardwareproben stehen in [TODO.md](../../TODO.md).
+Die Browser liefen auf einem Softwareadapter. Keine Hardware-Bildzeiten oder Sichtpruefung eines kompletten Rennens mit echtem Gamepad. Kein Mehrrechnertest. Die offenen Hardwareproben stehen in [TODO.md](handbuch/aufgaben.md).
