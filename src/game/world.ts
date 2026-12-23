@@ -22,7 +22,7 @@ import { addSciFi, oceanWindowMaterial } from './scifi';
 import { cactusMaterial, pineMaterial, treeMaterial } from './foliage';
 import { TUNNEL_DECK } from './physics';
 import { addTrackDetail } from './trackDetail';
-import { GROUND_ORDER, StaticBatcher } from './trackMesh';
+import { GROUND_ORDER, registerScenery, StaticBatcher } from './trackMesh';
 import { boulderGeometry, fanPalmGeometry, hasFanPalms, outcropGeometry, pylonGeometry, cactusGeometry, crystalClusterGeometry, jungleTreeGeometry, mesaGeometry, pineGeometry, rockGeometry, snowPineGeometry, spireGeometry } from './decorGeo';
 import { addSkyline, buildTerrain, makeTerrainField, terrainCell, terrainMeshHeight } from './terrain';
 import { clipOutside } from './meshClip';
@@ -804,6 +804,10 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const setShadowReach = (m: number) => { shReach = Math.max(60, m); };
   // 2026-11-22: the powder snow fields as a layer of snow that keeps the trails of the pods (snowDeck.ts) – only when a race runs on the track
   const snowDeck = td.snow ? buildSnowDeck(td.snow, geoQ, group, disposables, sim > 0) : null;
+  for (const cell of decorCells) {
+    registerScenery(cell.mesh);
+    if (cell.lod) registerScenery(cell.lod);
+  }
   const updateScenery = sectorView(decorCells);
   /** what depends on the camera: the planet in the sky, ground cover, decor LOD and who throws shadows (splitscreen: called for
    *  every view right before it is drawn) */

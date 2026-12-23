@@ -15,12 +15,12 @@ export const MAX_WRECKAGE = 96;
 export function fragmentSource(model: HeroAssembly | RivalAssembly, id: string, paint: string[]) {
   const source = damageModel(id).parts.map(part => {
     const ranges = model.breaks.get(part.id)?.ranges ?? [];
-    return ranges.flatMap(({ key, where, start, count }) => {
+    return ranges.flatMap(({ key, finish, where, start, count }) => {
       if (key === 'glow' || key === 'glass') return [];
       const bank = where === 'cockpit' ? null : model.banks[where];
       const g = (bank?.buckets ?? model.cockpit).get(key);
       if (!g?.index || !count) return [];
-      return [{ key, bank, g, indices: g.index.array.slice(start, start + count) }];
+      return [{ key: finish ?? key, bank, g, indices: g.index.array.slice(start, start + count) }];
     });
   });
   return (index: number, p: PodState, clock: number) => {

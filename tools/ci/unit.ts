@@ -9,6 +9,8 @@ import { galleryGuides, turnGuides } from '../../src/game/turnGuides';
 import { bedHeight, canScatter, forkSoil, gritTile } from '../../src/game/roadBed';
 import { roadChips } from '../../src/game/roadChips';
 import { sectorView } from '../../src/game/sectorView';
+import { CoursePipeline, RidgeMask } from '../../src/game/courseView';
+import { StaticBatcher } from '../../src/game/trackMesh';
 import { DustFront } from '../../src/game/dustFront';
 import { computeTexture } from '../../src/game/texCore';
 import { packedPhotoKey, registerPbr } from '../../src/game/pbrTex';
@@ -1844,6 +1846,67 @@ test('groves: folded palm crowns and their distance twins stay rooted, bounded a
     for (const g of [tree,twin,copy]) g.dispose();
   }
 });
+test('visibility: terrain only hides a complete angular footprint behind a solid ridge', () => {
+  const camera = new THREE.PerspectiveCamera(80, 1.5, 0.5, 3000);
+  camera.position.set(0, 0, 0); camera.lookAt(0,0,1); camera.updateMatrixWorld();
+  const mask = new RidgeMask();
+  const field = { heightAt: (x:number, z:number) => 0.5 * (z - 80) - (Math.abs(x) > 29 ? 60 : 0), splat: { g:0, b:0, c:0 } };
+  const leaf = terrainLeafMaker(field as ReturnType<typeof makeTerrainField>, THEMES.desert)(-48,32,96);
+  const cover = () => { mask.clear(camera); mask.add(leaf.attributes.position, 0); };
+  const box = (x:number, y:number, z:number, width=4) => new THREE.Box3().setFromCenterAndSize(new THREE.Vector3(x,y,z),new THREE.Vector3(width,4,8));
+  cover();
+  ok(mask.hidden(box(0,0,300)), 'complete object behind a ridge should be hidden');
+  ok(!mask.hidden(box(0,0,42)), 'near object');
+  ok(!mask.hidden(box(0,65,300)), 'over the ridge');
+  ok(!mask.hidden(box(0,-270,300)), 'below the near edge');
+  ok(!mask.hidden(box(0,0,300,240)), 'edge exposed');
+  ok(!mask.hidden(box(0,0,0)), 'camera inside');
+  for (let i=8;i<=16*17+8;i+=17) leaf.attributes.position.setY(i,-80);
+  cover(); ok(!mask.hidden(box(0,0,300)), 'gap in the ridge');
+  mask.clear(camera); ok(!mask.hidden(box(0,0,300)), 'second camera inherited a stale occluder');
+  leaf.dispose();
+});
+
+test('visibility: ground in any quadrant must be beyond the near plane before it can occlude', () => {
+  const mask = new RidgeMask(), cam = new THREE.PerspectiveCamera(75,1,1,1000);
+  const extent = new THREE.Vector3(3,3,3);
+  for (const sign of [-1,1]) for (const axis of ['x','z']) {
+    const target = new THREE.Vector3(axis === 'x' ? 260*sign : 0, 0, axis === 'z' ? 260*sign : 0);
+    const field = { heightAt: (x:number,z:number) => 0.6 * (sign*(axis === 'x' ? x : z)-80), splat: { g:0,b:0,c:0 } };
+    const origin = 80*sign-48;
+    const leaf = terrainLeafMaker(field as ReturnType<typeof makeTerrainField>, THEMES.desert)(axis === 'x' ? origin : -48,axis === 'z' ? origin : -48,96);
+    cam.lookAt(target); cam.updateMatrixWorld();
+    const box = new THREE.Box3().setFromCenterAndSize(target,extent);
+    for (const near of [1,140]) {
+      cam.near=near; mask.clear(cam); mask.add(leaf.attributes.position,0);
+      eq(mask.hidden(box),near===1,`${axis}/${sign} camera near ${near}`);
+    }
+    leaf.dispose();
+  }
+});
+
+test('visibility: trim static runs in the main camera only, never a mirror, a shadow or a forced warmup', () => {
+  const scene = new THREE.Group(), batch = new StaticBatcher(true), mat = new THREE.MeshBasicMaterial();
+  for (const x of [240,10,215]) batch.add(new THREE.BoxGeometry(4,4,4).translate(x,0,80), mat, true);
+  batch.build(scene, []);
+  const cam = new THREE.PerspectiveCamera(56,1,1,1200);
+  cam.lookAt(0,0,80); cam.updateMatrixWorld();
+  const pipe = new CoursePipeline([cam], scene), tile = scene.children[0] as THREE.Mesh;
+  const ranges: number[][] = [];
+  const list = { push(_obj: unknown, _geo: unknown, _mat: unknown, _order: number, _z: number, range?: THREE.GeometryGroup) {
+    ranges.push(range ? [range.start, range.count] : [0, tile.geometry.index!.count]);
+  } };
+  const render = (camera: THREE.Camera) => {
+    pipe.begin(camera, {});
+    pipe.pushRenderItem(list,tile,tile.geometry,mat,0,0,null,null!);
+  };
+  render(cam); render(cam.clone()); render(new THREE.OrthographicCamera());
+  tile.frustumCulled = false; render(cam);
+  eq(ranges, [[36,36],[0,108],[0,108],[0,108]]);
+  eq(tile.geometry.drawRange.count, Infinity); ok(tile.castShadow && tile.visible);
+  tile.geometry.dispose(); mat.dispose();
+});
+
 test('visibility: indexed cover, distant twins and shadows agree exactly with a full scan, even for alternating cameras', () => {
   const model = () => ({ visible: true, castShadow: false });
   const cells = Array.from({length: 1225}, (_, i) => ({
@@ -2497,6 +2560,33 @@ test('clipOutside: a square cut by a plane keeps exactly the half outside, witho
 // ---- climate and weather change the boost (2026-11-22, user decision: only the engine heat, ±10–25 %, Gegner too) ----
 /** The engine-heat factor of a world at a time of day and a weather (1 = neutral, below 1 = the engines stay cooler). */
 const envHeat = (theme: string, tod: TimeOfDay, wx: WeatherKind) => resolveEnvironment(THEMES[theme], tod, wx).fx.heat;
+test('rival finish: both metals keep whole triangles, actuator morphs and fracture colours in the correct shadow bucket', () => {
+  for (const def of PODS) {
+    const a = assembleRival(def, 28, headOf(def), def.colors);
+    for (const bank of a.banks) {
+      ok(!bank.buckets.has('chrome') && !bank.buckets.has('dark'), `${def.id}: unbatched engine`);
+      for (const k of ['steel','copper']) {
+        const geo = bank.buckets.get(k)!;
+        const tag = geo.attributes.aFinish, idx = geo.index!;
+        ok(tag && tag.count === geo.attributes.position.count, `no finish tag on ${def.id}/${k}`);
+        for (let i = 0; i < idx.count; i+=3) {
+          const f = tag.getX(idx.getX(i));
+          ok((f === 0 || f === 1) && f === tag.getX(idx.getX(i+1)) && f === tag.getX(idx.getX(i+2)), 'interpolated finish');
+        }
+        if (a.layout.floatingStack) ok(geo.userData.suspension && geo.userData.stroke !== 0, 'suspension overwritten');
+        if (k === 'copper') ok(geo.userData.stroke !== undefined, 'actuator lost');
+      }
+    }
+    for (const part of a.breaks.values()) for (const r of part.ranges) {
+      if (r.where === 'cockpit' || !['steel','copper'].includes(r.key)) continue;
+      const g = a.banks[r.where].buckets.get(r.key)!;
+      const second = g.attributes.aFinish.getX(g.index!.getX(r.start));
+      eq(r.finish ?? r.key, second ? r.key === 'steel' ? 'dark' : 'chrome' : r.key, 'debris lost original metal');
+    }
+    a.owned.forEach(g=>g.dispose());
+  }
+});
+
 test('refit: a single failing bank trips boost until repairs restore pressure', () => {
   eq(boostFault(false, 30, 100), false); eq(boostFault(false, 100, 17), true);
   eq(boostFault(true, 100, BOOST_RECOVERY - 0.01), true);

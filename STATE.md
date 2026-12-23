@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 21
+**Session Number:** 22
 
 **Goal:** Replace floating headlights, stabilize daytime tunnel and arch crossings, reduce Ultra workload with a large field, and add rear vision.
 
@@ -41,18 +41,21 @@ Part of the Skill: arena-wa-state
 
 **Step:** 9C
 
-**Status:** `IN_PROGRESS`
+**Status:** `PENDING_CHECKS`
 
-Restored the Codex 05 tip at f523793 after verifying the snapshot matched 33e11a4, with no unrecorded edits. Rechecked the integrated lights, solar transitions and baseline. Six deterministic ten-rival views recorded on Boonta. The baseline case is intentionally within the software device budget, not an FPS measurement of Ultra on a physical GPU.
+Resumed 2c6b735 directly from GitHub, skipping another initial test run at the user's request. Added conservative terrain and strip culling scoped to the player cameras, two compatible finish pairs per rival engine bank and an instrumented 10-rival comparison. No settings, LOD distances, physics or damage IDs changed.
 
 ### NEXT STEP
 
-9C: Test conservative terrain occlusion per camera, restrict static submissions and batch compatible engine finishes while preserving visible geometry, damage, lighting and all LOD radii.
+9C: Verify the remote SHA, then run typecheck, targeted units, check:pods, harness:build, portal, statsAll and paired field frames on WebGL2 and WebGPU.
 
 ### LAST CHANGES
 
 #### FILES
 
+- `src/game/{courseView,trackMesh,world,groundCover,Game}.ts`: conservative terrain mask and pass-local static index spans. Shadows, mirrors, animated scenery and forced warm-up geometry retain their own passes.
+- `src/game/{podAssembly,podModel,podMaterials,wreckage}.ts`: per-face alloy tags within shadow-equivalent batches. Preserve original finishes for detached parts.
+- `tools/ci/{unit.ts,pods.ts,pods-baseline.json}`, `tools/harness/{field,game}.ts`: geometry tests, refreshed rival draw counts only and deterministic ten-rival A/B probe.
 - `src/game/{portalLight,Game,playerView,atmosphere,post,sunShafts}.ts`: camera-local shelter, vault clamp, suspended dust and a one-texel GPU light history per view.
 - `tools/ci/unit.ts`, `tools/harness/{portal.ts,build.mjs}`: camera/roof tests and a repeatable solar edge comparison.
 - `src/game/{Game,lights,podModel,showroom}.ts`, `src/assets/lineup/`, `tools/{ci/unit,harness/pods}.ts`: one instanced projector batch for each scene, two bank anchors per model, coordinated road light, failure cutout, live previews and tests.
@@ -68,6 +71,7 @@ Restored the Codex 05 tip at f523793 after verifying the snapshot matched 33e11a
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-23T00:27Z | 9C | `THIS` | Typecheck, visibility and vehicle tests, both renderers with two-pass field comparison | PENDING | Test the published SHA. |
 | 2026-12-22T20:21Z | 9B | `f523793cca0c2a531d2721f2a584c95d72a8b942` | Recovery: check, harness:build, Chromium portal, lamps and ten-rival baseline | PASS | 390 units, 25 exact browser rows, 17 tracks, relay 200, both backends peak 2.83/255 and rise 18.81/255. Six Boonta frames: 359 main and 180 shadow rival draws per view. |
 | 2026-12-22T06:59Z | 9B | `9551f61370c81db3818e81d9382d484a1c776393` | Recovery: npm run check, harness:build, portal and lamp probes in Chromium | PASS | 390 unit checks; 25 browser model rows; 17 simulations; HTTP 200. Four renders, two 44-frame light probes, peak 2.83/255 on both APIs. |
 | 2026-12-22T02:57Z | 9B | `7c8849e92a700e5b4f9ddb224174a944e2ca7cbd` | npm run harness:build, npm run check, Chromium portal.html, pods.html and game.html on WebGL2/WebGPU | PASS | 390 units, 25 matching model rows, 17 tracks, relay HTTP 200. Both 44-frame probes peak 2.83/255, four lamp views, Boonta day shafts enabled at samples 863-951, zero console errors. |
@@ -83,7 +87,8 @@ Restored the Codex 05 tip at f523793 after verifying the snapshot matched 33e11a
 
 ## COMMITS
 
-- **`THIS`:** 9C: Record reproducible ten-rival and portal baselines on the resumed tip.
+- **`THIS`:** 9C: Bound static submissions to each camera and batch compatible rival alloys.
+- **`2c6b7353c52dbd272fca0621aa97c84f11b3cbd1`:** 9C: Record reproducible ten-rival and portal baselines on the resumed tip.
 - **`f523793cca0c2a531d2721f2a584c95d72a8b942`:** 9C: Restore the integrated race project and record the repeated baseline.
 - **`9551f61370c81db3818e81d9382d484a1c776393`:** 9B receipt: Verify portal lighting on both renderers.
 - **`7c8849e92a700e5b4f9ddb224174a944e2ca7cbd`:** 9B: Smooth daylight, shaft exposure and portal haze per camera.

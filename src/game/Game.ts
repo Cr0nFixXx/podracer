@@ -13,6 +13,7 @@ import { DebrisPool } from './debris';
 import { Wreckage } from './wreckage';
 import { roadClimb, roadSurfaceAt } from './trackBuilder';
 import { adaptLight, cameraShelter, clampChase } from './portalLight';
+import { CoursePipeline } from './courseView';
 import { SURF, WORLD_GRIP, lensSpray, splashes, surfaceOf, surfacePalette, trackHasSurface, trackSplashes, type SurfaceDef } from './surfaces';
 import { SnowField } from './snowField';
 import { keysLabel, normalizeKeys, padLabel, padValue, type Action, type KeyMap } from './keymap';
@@ -357,6 +358,7 @@ export class Game {
     this.particles.clear();
     for (const p of this.pods) if (!p.isPlayer) p.visual?.setDistance(p.pos.distanceTo(this.camera.position), false);
     if (this.disposed) return;
+    r.drawingPipeline = new CoursePipeline(this.views.map(v => v.camera), this.world.group);
 
     window.addEventListener('keydown', this.onKey); window.addEventListener('keyup', this.onKeyUp);
     this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(this.container);
