@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a281b2-5732-7ad7-82f0-d192c29ff814_Codex`
 
-**Last Successful Commit:** `none`
+**Last Successful Commit:** `640f9e854287f71f4901feab683d0ec1725e4816`
 
 **Remote:** `origin`
 
@@ -29,8 +29,8 @@ Part of the Skill: arena-wa-state
 
 ## TODO PROGRESS LIST
 
-1. [ ] *Part 1: Cinder CX-32*
-   - [ ] *1A: Port the viewer geometry and integrate the racer with gameplay, previews and tests.*
+1. [x] *Part 1: Cinder CX-32*
+   - [x] *1A: Port the viewer geometry and integrate the racer with gameplay, previews and tests.*
 2. [ ] *Part 2: Documentation*
    - [ ] *2A: Archive dated material and verify active guides, rules and backlog against the implementation.*
 
@@ -40,13 +40,13 @@ Part of the Skill: arena-wa-state
 
 **Step:** 1A
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-The native racer and stock render are ready. Preflight rejected the absent racer first, then passed with real assemblies and unchanged geometry data for the existing 25 racers.
+Cinder CX-32 is selectable as racer 26. All previous models retain their render counts, collision shapes and measured hulls.
 
 ### NEXT STEP
 
-Run `npm run check` on the verified branch tip, then check both browser backends and the hangar.
+2A: Reconcile the active guides and TODO against the checked source. Preserve the old entries in docs/verlauf/.
 
 ### LAST CHANGES
 
@@ -59,13 +59,15 @@ Run `npm run check` on the verified branch tip, then check both browser backends
 
 #### COMPLETED STEPS
 
-- No implementation steps verified yet.
+- 1A `640f9e854287f71f4901feab683d0ec1725e4816`: stock and damaged models, roster, profiles, kit geometry and Oovo IV drive verified.
 
 ### CHECKS
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-23T11:27Z | 1A | `THIS` | npm run check, harness:build, browser previews and Oovo IV | PENDING | Verify after push. |
+| 2026-12-23T11:36Z | 1A | `640f9e854287f71f4901feab683d0ec1725e4816` | Chromium WebGPU + WebGL2, track 6, plough_2566_0_93_1_1_0_1 | PASS | Player cinder, 7 rivals, 131 m/s, boost pressure 0.995 on both. |
+| 2026-12-23T11:34Z | 1A | `640f9e854287f71f4901feab683d0ec1725e4816` | Chromium statsAll and show(25) on both APIs, menu and garage | PASS | Each matched all 26 rows. Five window sizes, independent seats, saved choice and wraparound. |
+| 2026-12-23T11:32Z | 1A | `640f9e854287f71f4901feab683d0ec1725e4816` | npm run harness:build, npm run check | PASS | 401 units, 26 models, all 17 tracks, relay HTTP 200. |
 | 2026-12-23T11:16Z | 1A | `c19a821f6ed121a40d9e76c0d473587eb656d9dc` | npm run build:web, harness:build, check | PASS | Baseline: 399 units, 25 models, 17 tracks, relay HTTP 200. |
 
 ## PROBLEMS/LIMITS
@@ -74,5 +76,6 @@ Run `npm run check` on the verified branch tip, then check both browser backends
 
 ## COMMITS
 
-- **`THIS`:** 1A: Port Cinder CX-32 into the race assembly and roster.
+- **`THIS`:** 1A receipt: Record gameplay and rendering checks.
+- **`640f9e854287f71f4901feab683d0ec1725e4816`:** 1A: Port Cinder CX-32 into the race assembly and roster.
 - **`d9196abe7ba93d3e2e755d2c0f41f1eb0845ed65`:** 1A: Pin the requested base and record the verified baseline.
