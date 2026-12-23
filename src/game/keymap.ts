@@ -1,22 +1,23 @@
 // ===== Session 12: rebindable keyboard controls =====
-export type Action = 'thrust' | 'brake' | 'left' | 'right' | 'boost' | 'airbrake' | 'pitchDown' | 'pitchUp' | 'rollLeft' | 'rollRight' | 'repair' | 'view' | 'reset';
+export type Action = 'thrust' | 'brake' | 'left' | 'right' | 'boost' | 'airbrake' | 'pitchDown' | 'pitchUp' | 'rollLeft' | 'rollRight' | 'repair' | 'view' | 'rear' | 'reset';
 export type KeyMap = Record<Action, string[]>; // KeyboardEvent.code values
 
 export const ACTIONS: [Action, string][] = [
   ['thrust', 'Schub'], ['brake', 'Umkehrschub / Bremse'], ['left', 'Links lenken'], ['right', 'Rechts lenken'],
   ['boost', 'Boost'], ['airbrake', 'Luftbremse / Sliden'], ['pitchDown', 'Neigung (Nase runter)'], ['pitchUp', 'Anheben (Nase hoch)'],
   ['rollLeft', 'Rolle nach links'], ['rollRight', 'Rolle nach rechts'], ['repair', 'Reparatur'], ['view', 'Ansicht'],
+  ['rear', 'Rückblick (halten)'],
   ['reset', 'Zurück auf die Strecke'], // 2026-11-23 (user request): puts the pod back on the track – physics.ts `manualReset`
 ];
 
 export const KEY_PRESETS: Record<'flight' | 'classic', { name: string; keys: KeyMap }> = {
   flight: {
     name: 'Standard (WASD + Pfeile = Fluglage)',
-    keys: { thrust: ['KeyW'], brake: ['KeyS'], left: ['KeyA'], right: ['KeyD'], boost: ['ShiftLeft', 'ShiftRight'], airbrake: ['Space'], pitchDown: ['ArrowUp'], pitchUp: ['ArrowDown'], rollLeft: ['ArrowLeft'], rollRight: ['ArrowRight'], repair: ['KeyR'], view: ['KeyC'], reset: ['Backspace'] },
+    keys: { thrust: ['KeyW'], brake: ['KeyS'], left: ['KeyA'], right: ['KeyD'], boost: ['ShiftLeft', 'ShiftRight'], airbrake: ['Space'], pitchDown: ['ArrowUp'], pitchUp: ['ArrowDown'], rollLeft: ['ArrowLeft'], rollRight: ['ArrowRight'], repair: ['KeyR'], view: ['KeyC'], rear: ['KeyV'], reset: ['Backspace'] },
   },
   classic: {
     name: 'Klassisch (Pfeile lenken, IJKL = Fluglage)',
-    keys: { thrust: ['KeyW', 'ArrowUp'], brake: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], boost: ['ShiftLeft', 'ShiftRight'], airbrake: ['Space'], pitchDown: ['KeyI'], pitchUp: ['KeyK'], rollLeft: ['KeyJ'], rollRight: ['KeyL'], repair: ['KeyR'], view: ['KeyC'], reset: ['Backspace'] },
+    keys: { thrust: ['KeyW', 'ArrowUp'], brake: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'], boost: ['ShiftLeft', 'ShiftRight'], airbrake: ['Space'], pitchDown: ['KeyI'], pitchUp: ['KeyK'], rollLeft: ['KeyJ'], rollRight: ['KeyL'], repair: ['KeyR'], view: ['KeyC'], rear: ['KeyV'], reset: ['Backspace'] },
   },
 };
 export const defaultKeys = (): KeyMap => JSON.parse(JSON.stringify(KEY_PRESETS.flight.keys)) as KeyMap;
@@ -55,6 +56,7 @@ export type PadMap = Record<Action, PadBind[]>;
 export const defaultPad = (): PadMap => ({
   thrust: [{ b: 7 }], brake: [{ b: 6 }], left: [{ a: 0, d: -1 }], right: [{ a: 0, d: 1 }], boost: [{ b: 0 }], airbrake: [{ b: 1 }, { b: 4 }, { b: 5 }],
   pitchDown: [{ a: 3, d: -1 }], pitchUp: [{ a: 3, d: 1 }], rollLeft: [{ a: 2, d: -1 }], rollRight: [{ a: 2, d: 1 }], repair: [{ b: 2 }], view: [{ b: 3 }],
+  rear: [{ b: 11 }], // R3
   reset: [{ b: 8 }], // Back / Select
 });
 const isBind = (x: unknown): x is PadBind => !!x && typeof x === 'object' && (typeof (x as { b?: unknown }).b === 'number' || typeof (x as { a?: unknown }).a === 'number');
@@ -90,3 +92,9 @@ export function readPadBind(gp: Gamepad): PadBind | null {
 const BTN = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', 'Back', 'Start', 'L3', 'R3', 'D-Pad ↑', 'D-Pad ↓', 'D-Pad ←', 'D-Pad →'];
 const AXIS = [['L-Stick ←', 'L-Stick →'], ['L-Stick ↑', 'L-Stick ↓'], ['R-Stick ←', 'R-Stick →'], ['R-Stick ↑', 'R-Stick ↓']];
 export const padLabel = (binds: PadBind[]) => binds.length ? binds.map(x => 'b' in x ? BTN[x.b] ?? 'Taste ' + x.b : AXIS[x.a]?.[x.d > 0 ? 1 : 0] ?? `Achse ${x.a}${x.d > 0 ? '+' : '−'}`).join(' / ') : '—';
+
+/** Don't advertise a default that was already assigned in an older save. */
+export function rearBindings(keys?: KeyMap, pad?: PadMap) {
+  const k = normalizeKeys(keys).rear, p = normalizePad(pad).rear;
+  return [k.length ? keysLabel(k) : '', p.length ? padLabel(p) : ''].filter(Boolean).join(' / ');
+}

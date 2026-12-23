@@ -26,7 +26,11 @@ export function Hud({ h, rect, showFps, mapRef }: Props) {
         </div>
         <div className="absolute top-1 left-1/2 -translate-x-1/2 text-center leading-none">
           <div className="text-3xl font-black italic tracking-widest tabular-nums" style={{ textShadow: '0 2px 0 #06243f' }}>{fmt(h.time).replace(/^0:/, '0:')}</div>
-          <div className="text-[11px] tracking-[0.45em] text-sky-100/80">TIME</div>
+          {h.rearView ? (
+            <div data-rear-view className="flex justify-center items-center gap-2 text-[11px] font-bold tracking-[0.28em] text-amber-200 uppercase" style={{ textShadow: '0 1px 3px #000' }}>
+              <span className="h-px w-4 bg-amber-200/80" />{h.camName}<span className="h-px w-4 bg-amber-200/80" />
+            </div>
+          ) : <div className="text-[11px] tracking-[0.45em] text-sky-100/80">TIME</div>}
         </div>
         <div className="absolute top-1 right-6 text-center leading-none">
           <div className="text-3xl font-black italic tracking-wider" style={{ textShadow: '0 2px 0 #06243f' }}>{h.place}/{h.total}</div>

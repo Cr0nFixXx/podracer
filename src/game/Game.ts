@@ -39,7 +39,7 @@ import { HOVER, boostThrust, updateBoostPressure, aiInputs, applyDamage, bodyToW
 import { damageModel, lostMessage, partLamps } from './podDamage';
 import { applyAtmosphere } from './atmosphere';
 import type { LifeAudio } from './wildlife';
-import { PlayerView, seatCamera } from './playerView';
+import { PlayerView, rearCamera, seatCamera } from './playerView';
 import { raceOver, soloSession, viewFov, viewRects, type Human, type NetRace, type RaceSession } from './session';
 import { GO_LEAD, INTERP_DELAY, LOAD_WAIT, SEND_HZ, SnapBuffer, packPod, unpackPod } from '../net/protocol';
 import type { NetMsg } from '../net/lobby';
@@ -62,7 +62,7 @@ export interface HudState {
   hpL: number; hpR: number; heat: number; boosting: boolean; boostFault: boolean; overheat: boolean; repairing: boolean; airbrake: boolean;
   /** 2026-11-23: the intro flight is showing (RaceView then shows the track's card and „Rennen starten" instead of the HUD); length of the main path */
   intro: boolean; trackKm: number;
-  wrongWay: boolean; zeroG: boolean; countdown: number; message: string; camName: string; fps: number; backend: string; standings: Standing[]; dead: boolean;
+  wrongWay: boolean; zeroG: boolean; countdown: number; message: string; camName: string; rearView: boolean; fps: number; backend: string; standings: Standing[]; dead: boolean;
   /** 2026-11-25: the Gegner the player hit a moment ago and its weaker engine in percent (0 = destroyed) – null when there is none */
   ram: { name: string; hp: number } | null;
   finished: boolean;
@@ -142,6 +142,7 @@ export class Game {
   private readonly sea = new SeaState();
   private raceLights?: RaceLights;
   keymap: KeyMap = normalizeKeys(null); envLabel = '';
+  private blurred = false;
   fog!: ReturnType<typeof applyAtmosphere>;
   headlights?: Headlights; private tmpM = new THREE.Matrix4();
   /** Session 13: environment timeline (time of day × weather) + derived runtime state */
@@ -361,6 +362,7 @@ export class Game {
     r.drawingPipeline = new CoursePipeline(this.views.map(v => v.camera), this.world.group);
 
     window.addEventListener('keydown', this.onKey); window.addEventListener('keyup', this.onKeyUp);
+    window.addEventListener('blur', this.onBlur); window.addEventListener('focus', this.onFocus);
     this.ro = new ResizeObserver(() => this.resize()); this.ro.observe(this.container);
     if (this.cb.intro) this.startIntro(); else { this.state = 'countdown'; this.countdown = 4; }
     this.running = true;
@@ -463,16 +465,26 @@ export class Game {
 
   onKey = (e: KeyboardEvent) => {
     if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
+    const rear = this.keymap.rear.includes(e.code);
+    if (rear && !this.paused && this.state !== 'intro') e.preventDefault();
     if (e.repeat) return;
-    this.keys.add(e.code);
+    if (!rear || (!this.paused && this.state !== 'intro')) this.keys.add(e.code);
     const kb = this.views.find(v => v.human.device.keyboard) ?? null; // (splitscreen: the keyboard belongs to one human)
-    if (kb && this.keymap.view.includes(e.code)) this.withView(kb, () => this.cycleCamera());
+    if (kb && this.keymap.view.includes(e.code) && !this.keymap.rear.some(key => this.keys.has(key))) {
+      this.withView(kb, () => this.cycleCamera());
+    }
     if (kb && this.keymap.reset.includes(e.code)) { e.preventDefault(); this.withView(kb, () => this.resetPlayer()); } // (Backspace must not page back in the browser)
     if (this.state === 'intro' && (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space')) { e.preventDefault(); this.beginRace(); return; }
     if (e.code === 'Escape' || e.code === 'KeyP') this.setPaused(!this.paused);
     if (!this.paused) for (const v of this.views) v.audio?.resume(); // (was unconditional: pressing Esc suspended the audio and resumed it right away)
   };
   onKeyUp = (e: KeyboardEvent) => { this.keys.delete(e.code); };
+  private onBlur = () => {
+    this.blurred = true;
+    this.keys.clear(); // the browser may deliver keyup to a different window
+    for (const v of this.views) v.setRearView(false);
+  };
+  private onFocus = () => { this.blurred = false; };
 
   /** Intro flight (2026-11-23): the camera flies along the track in a loop, the pods wait on the grid, until `beginRace`. */
   startIntro() {
@@ -493,7 +505,12 @@ export class Game {
   }
   /** the vertical field of view for the current view: in splitscreen a view wider than 16:9 keeps the horizontal view of 16:9 (session.ts) */
   private fovFor(fov: number) { return this.split ? viewFov(fov, this.camera.aspect) : fov; }
-  cycleCamera() { this.camMode = (this.camMode + 1) % CAMERA_NAMES.length; this.camInit = false; this.showMsg(CAMERA_NAMES[this.camMode], 1.2); }
+  cycleCamera() {
+    if (this.cur.rearView) return;
+    this.camMode = (this.camMode + 1) % CAMERA_NAMES.length;
+    this.camInit = false;
+    this.showMsg(CAMERA_NAMES[this.camMode], 1.2);
+  }
   /** Reset key (2026-11-23): puts the player's pod back on the track – only while the race runs (`manualReset` in physics.ts). */
   resetPlayer() {
     if (this.paused || this.state !== 'race') return;
@@ -519,8 +536,10 @@ export class Game {
   setPaused(p: boolean) {
     if (this.state === 'loading' || this.state === 'post' && this.finishShown) return;
     if (!p) this.pauseNote = '';
+    if (p) for (const code of this.keymap.rear) this.keys.delete(code);
     this.paused = p; this.cb.onPause(p);
     for (const v of this.views) {
+      if (p) v.setRearView(false);
       if (p) { if (!this.net) v.audio?.suspend(); } else { v.audio?.resume(); v.prevStartBtn = true; v.prevResetBtn = true; v.prevCamBtn = true; } // (a button held while resuming is not a new press)
     }
     if (!p) this.lastT = performance.now();
@@ -543,13 +562,14 @@ export class Game {
     let boost = on('boost') === 1;
     let airbrake = on('airbrake') === 1;
     let repair = on('repair') === 1;
+    let rear = on('rear') === 1;
     let roll = on('rollRight') - on('rollLeft');
     let pitch = on('pitchUp') - on('pitchDown');
     const pads = navigator.getGamepads ? navigator.getGamepads() : [];
     // splitscreen: a human whose gamepad is gone pauses the race (it comes back with the same index when it is plugged in again)
     if (this.split && dev.pad !== null && !pads[dev.pad]?.connected) { if (!this.paused && this.state !== 'post') { this.pauseNote = `Gamepad von ${v.human.name} getrennt – wieder anschließen, dann „Weiter".`; this.setPaused(true); } return; }
     for (const gp of pads) {
-      if (!gp || (this.split && gp.index !== dev.pad)) continue;
+      if (!gp?.connected || (this.split && gp.index !== dev.pad)) continue;
       // Session 16: rebindable gamepad mapping (keymap.ts → PadMap); analog triggers / sticks stay analog
       const pm = this.padmap, pv = (a: Action) => padValue(gp, pm[a]);
       const st = pv('right') - pv('left'); if (Math.abs(st) > 0.02) steer = st;
@@ -557,12 +577,14 @@ export class Game {
       if (pv('boost') > 0.5) boost = true; if (pv('airbrake') > 0.5) airbrake = true; if (pv('repair') > 0.5) repair = true;
       const rl = pv('rollRight') - pv('rollLeft'); if (Math.abs(rl) > 0.02) roll = rl;
       const pt = pv('pitchUp') - pv('pitchDown'); if (Math.abs(pt) > 0.02) pitch = pt;
-      const cam = pv('view') > 0.5; if (cam && !this.prevCamBtn) this.cycleCamera(); this.prevCamBtn = cam;
+      rear ||= pv('rear') > 0.5;
+      const cam = pv('view') > 0.5; if (cam && !this.prevCamBtn && !rear) this.cycleCamera(); this.prevCamBtn = cam;
       const rs = pv('reset') > 0.5; if (rs && !this.prevResetBtn) this.resetPlayer(); this.prevResetBtn = rs;
       // Start pauses on the press, not while held: the menu's own Start = „Weiter" would otherwise pause again at once (usePadNav.tsx)
       { const st = !!gp.buttons[9]?.pressed; if (st && !this.prevStartBtn && !this.paused) this.setPaused(true); this.prevStartBtn = st; }
       break;
     }
+    v.setRearView(rear && !this.blurred && !this.paused && this.player.dead <= 0);
     inp.steer = steer; inp.throttle = throttle; inp.brake = brake; inp.boost = boost; inp.airbrake = airbrake; inp.repair = repair; inp.pitch = pitch; inp.roll = roll;
   }
 
@@ -887,7 +909,7 @@ export class Game {
       this.audio.setEnv(Math.max(pl.slideK ?? 0, Math.min(1, cross / 24)), enc,
         world ? this.env.rain * (1 - 0.85 * this.cover) : 0,
         world ? Math.min(1, this.env.wind * (0.55 + 0.45 * this.weather.gust) + (this.env.gust !== 'none' ? 0.15 : 0)) : 0,
-        surfaceOf(pl.upper ? SURF.deck : ps?.surf).id, this.camMode === 2, axis);
+        surfaceOf(pl.upper ? SURF.deck : ps?.surf).id, v.inCockpit, axis);
       const rc = Math.abs(pl.rollCtl ?? 0);
       if (rc > 0.5 && this.prevRoll <= 0.5) this.audio.cues?.pass(0.72, Math.sign(pl.rollCtl!) * 0.79, true);
       this.prevRoll = rc;
@@ -1383,9 +1405,11 @@ export class Game {
   }
 
   updateCamera(dt: number) {
+    const view = this.cur;
+    if ((this.state !== 'race' && this.state !== 'countdown') || this.player.dead > 0 || this.player.finished) view.setRearView(false);
     if (this.state === 'intro' && this.flight) { this.player.visual?.setCockpitView?.(false); this.updateFlightCamera(dt); return; }
     const p = this.player; const cam = this.camera; const gfx = this.profile.gfx;
-    p.visual?.setCockpitView?.(this.camMode === 2); // Session 20: the cockpit camera sits in the pilot's head and shows the cockpit from inside (see PodVisual.setCockpitView)
+    p.visual?.setCockpitView?.(view.inCockpit);
     const sp = Math.hypot(p.vel.x, p.vel.z); const vmax = podParams(p).vmax0; // (undamaged top speed: lost parts must not widen the view)
     let fov = gfx.fov + Math.min(1.3, sp / vmax) * 16 + boostThrust(p) * 8 + (p.zeroG ? 8 : 0); // zero-G: wider view = more sense of speed
     const velYaw = sp > 8 ? Math.atan2(p.vel.x, p.vel.z) : p.yaw;
@@ -1398,9 +1422,14 @@ export class Game {
     const shake = p.shake * 0.5 + Math.min(1, sp / 180) * 0.032 + boostThrust(p) * 0.042
       + (1 - (p.snowPack ?? 0)) * Math.min(1.3, (p.snowDepth ?? 0) / 2) * 0.05; // 3D snow: the pod shudders while it ploughs fresh powder (0 in a trench, off the field)
     const sx = (Math.random() - 0.5) * shake, sy = (Math.random() - 0.5) * shake;
-    const fx = Math.sin(this.camYaw), fz = Math.cos(this.camYaw);
+    // Keep the chase spring warm while looking back, including through a drift.
+    const fx = view.rearView ? -Math.sin(p.yaw) : Math.sin(this.camYaw);
+    const fz = view.rearView ? -Math.cos(p.yaw) : Math.cos(this.camYaw);
     const mode = this.camMode;
-    if (mode === 0 || mode === 1) {
+    if (view.rearView) {
+      cam.fov = this.fovFor(THREE.MathUtils.clamp(gfx.fov - 8, 60, 82));
+      rearCamera(cam, p, podEnvelope(p.def), this.td.paths[p.path], this.world.heightAt);
+    } else if (mode === 0 || mode === 1) {
       // (2026-11-25, user: "etwas nähere Verfolger-Cam" – it was 13.5 m + up to 5 m with speed, 4.5 m high: 16.2 m at full speed, now 14.5 m.
       //  The far camera is unchanged.)
       const dist = mode === 0 ? CHASE_DIST + Math.min(4, sp * 0.018) - boostThrust(p) * 1.5 : 24 + Math.min(5, sp * 0.02) - boostThrust(p) * 1.5; const hgt = mode === 0 ? CHASE_HEIGHT : 7.6;
@@ -1439,8 +1468,11 @@ export class Game {
       cam.position.set(p.pos.x + Math.sin(a) * r, p.pos.y + 4 + Math.sin(this.clock * 0.5) * 2, p.pos.z + Math.cos(a) * r);
       cam.up.set(0, 1, 0); cam.lookAt(p.pos);
     }
-    fov = this.fovFor(fov); // (splitscreen: a view wider than 16:9 keeps the horizontal view of 16:9)
-    cam.fov += (fov - cam.fov) * Math.min(1, dt * 4); cam.updateProjectionMatrix();
+    // A TV lens can be as narrow as 8 degrees. Never interpolate that zoom
+    // through the player's engine intakes on the way into or out of rear view.
+    if (!view.rearView) cam.fov += (this.fovFor(fov) - cam.fov) * (view.cameraCut ? 1 : Math.min(1, dt * 4));
+    if (view.cameraCut) { this.hudTimer = 0.09; view.cameraCut = false; }
+    cam.updateProjectionMatrix();
     this.sky.mesh.position.copy(cam.position);
     this.placeShadow(p.pos.x, p.pos.y, p.pos.z, fx, fz);
   }
@@ -1479,7 +1511,7 @@ export class Game {
       const sa = view.shadowAt; this.placeShadow(sa[0], sa[1], sa[2], sa[3], sa[4]);
       this.world.view(this.camera.position);
       this.particles.setView(this.camera.position, view.ambVel); this.particles.setAmbientFade(1 - view.cover);
-      for (const u of this.views) u.pod.visual?.setCockpitView?.(u === view && u.camMode === 2 && this.state !== 'intro');
+      for (const u of this.views) u.pod.visual?.setCockpitView?.(u === view && u.inCockpit && this.state !== 'intro');
     }
     this.particles.setScale(view.rect.h * r.getPixelRatio()); // (size cap of the particles: a share of the view's height)
     const post = this.post; const p = this.player;
@@ -1490,7 +1522,7 @@ export class Game {
     this.fog.shelter.value = view.shelter;
     const sp = Math.hypot(p.vel.x, p.vel.z);
     const u = post.cine.uniforms;
-    u.time.value = this.clock; u.speed.value = Math.min(1.5, sp / 150) * (this.camMode === 4 ? 0.2 : 1);
+    u.time.value = this.clock; u.speed.value = Math.min(1.5, sp / 150) * (!view.rearView && this.camMode === 4 ? 0.2 : 1);
     u.boost.value += ((boostThrust(p)) - u.boost.value) * Math.min(1, dt * 5);
     u.damage.value = Math.max(0, 1 - Math.min(p.hpL, p.hpR) / 40) * 0.8;
     u.flash.value = this.flash; u.flow.value += dt * (0.35 + 1.9 * Math.min(1, sp / 150));
@@ -1562,15 +1594,19 @@ export class Game {
     const best = p.lapTimes.length ? Math.min(...p.lapTimes) : null;
     const total = closed ? this.profile.race.laps : 1;
     const dm = damageModel(p.def.id), lostParts = p.parts ?? 0;
+    const rearView = this.cur.rearView;
     return {
       speed: Math.round(Math.hypot(p.vel.x, p.vel.z) * 3.6), place: p.place, total: this.pods.length,
       lap: Math.max(1, Math.min(total, p.lap + 1)), laps: total, sprint: !closed,
       progress: closed ? 0 : Math.max(0, Math.min(1, p.rel / (this.td.finishIdx - this.td.startIdx))),
       time: this.raceTime, lastLap: p.lapTimes.length ? p.lapTimes[p.lapTimes.length - 1] : null, bestLap: closed ? best : null,
-      // HUD boxes mean screen-left / screen-right. Internal "L" is local x < 0 = the RIGHT engine in the chase view → swapped here.
-      hpL: Math.max(0, p.hpR), hpR: Math.max(0, p.hpL), partsL: partLamps(dm, lostParts, 1), partsR: partLamps(dm, lostParts, -1), heat: p.heat, boosting: p.boosting, boostFault: !!p.boostFault, overheat: p.overheat, repairing: p.repairing, airbrake: p.airbraking,
+      // Internal L is screen-right in chase but screen-left in the rear-facing camera.
+      hpL: Math.max(0, rearView ? p.hpL : p.hpR), hpR: Math.max(0, rearView ? p.hpR : p.hpL),
+      partsL: partLamps(dm, lostParts, rearView ? -1 : 1), partsR: partLamps(dm, lostParts, rearView ? 1 : -1),
+      heat: p.heat, boosting: p.boosting, boostFault: !!p.boostFault, overheat: p.overheat, repairing: p.repairing, airbrake: p.airbraking,
       wrongWay: p.wrongWay > 1.2, zeroG: p.zeroG, countdown: this.state === 'countdown' ? this.countdown : -1, intro: this.state === 'intro', trackKm: this.td.main.length / 1000,
-      message: this.messageT > 0 ? this.message : '', camName: CAMERA_NAMES[this.camMode], fps: this.fps, backend: this.backend,
+      message: this.messageT > 0 && !(rearView && this.message === CAMERA_NAMES[this.camMode]) ? this.message : '',
+      rearView, camName: rearView ? 'Rückblick' : CAMERA_NAMES[this.camMode], fps: this.fps, backend: this.backend,
       ram: this.ramT > 0 && this.ramPod ? { name: this.ramPod.name, hp: this.ramPod.dead > 0 ? 0 : Math.max(1, Math.round(Math.min(this.ramPod.hpL, this.ramPod.hpR))) } : null,
       standings: [], dead: p.dead > 0, finished: p.finished,
       who: this.split ? this.cur.human.name : '', whoColor: this.cur.human.color,
@@ -1643,6 +1679,7 @@ export class Game {
   dispose() {
     this.disposed = true; cancelAnimationFrame(this.raf); this.netOff?.();
     window.removeEventListener('keydown', this.onKey); window.removeEventListener('keyup', this.onKeyUp);
+    window.removeEventListener('blur', this.onBlur); window.removeEventListener('focus', this.onFocus);
     this.ro?.disconnect();
     for (const v of this.views) v.audio?.dispose();
     this.raceLights?.dispose(); this.headlights?.dispose();

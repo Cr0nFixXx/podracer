@@ -24,7 +24,7 @@ import { pilotMotion } from '../../src/game/pilotMotion';
 import { DriveRig, FlapServos, flapTarget, nozzleAperture, nozzleExitRatio, nozzleHeat, RotorClock, shaftAdvance, spinnerMap, servoTarget, SPINNER_LOOKS, SteerRig } from '../../src/game/rotor';
 import { computeRamOffsets, flapConfigFor, POD_FLAPS } from '../../src/game/podFlaps';
 import { nozzlePlanFor, POD_NOZZLES } from '../../src/game/podNozzles';
-import { seatCamera } from '../../src/game/playerView';
+import { PlayerView, rearCamera, seatCamera } from '../../src/game/playerView';
 import { DIFFICULTIES, PILOTS, PODS, STAT_KEYS, THEMES, TRACKS, type PodDef, type StatKey, type TrackDef } from '../../src/game/data';
 import { makeTerrainField, terrainLeafMaker } from '../../src/game/terrain';
 import { detailKindForTheme, detailNormalTexture, surfaceTileKey } from '../../src/game/textures';
@@ -55,9 +55,9 @@ import { ALT_END, ALT_GRADE, ALT_SEP, ASTEROID_SHAPES, DROP_GAP, DROP_LAND, LEGA
 import { addAmbience, ambienceSpots, AMBIENCE, AMB_CLEAR, CONE_DOWN, CONE_GROW, CONE_H, CONE_MAX, CONE_OFF, CONE_R, CONE_SLOPE, CONE_SPARKS, CONE_STEP, CONE_UP, LAVA_NEAR, RIM_DEEP_LAVA, HUT_FLOOR, HUT_LIFT, BEACON_DOWN, BEACON_H, BEACON_OVER, BEACON_SLOPE, BEACON_STEP, BEACON_UP, BUOY_H, BUOY_R, SEA_DRY, SHROOM_SLOPE, CABIN_FLOOR, RIG_H, STELE_DOWN, STELE_H, STELE_OVER, STACK_FLAME, STACK_H, TANK_LEGS, TANK_R, VENT_DOWN, VENT_FLAME, VENT_H, VENT_OVER, VENT_SLOPE, VENT_STEP, VENT_UP, WISP_FLAME, WISP_STEP, WISP_OFF, WISP_SHORE, STELE_GLINTS, STELE_SLOPE, STELE_STEP, STELE_UP, SHROOM_SPORES, SHROOM_STEP, SHROOM_WIDE, type AmbItem, POLE_DOWN, POLE_H, POLE_OVER, POLE_ROCK, POLE_STEP, POLE_UP, CAMP_DOWN, CAMP_MAST, CAMP_UP, FIRE_UP, ITEM_DY, ITEM_SLOPE, LOOK_WALL, RIM_BACK, RIM_DEEP, RIM_LEAN, RIM_MAST, SKIRT, TRIPOD } from '../../src/game/ambience';
 import { addPrison, prisonSpots, newSearch, stepSearch, sweepPoint, CATCH, RIM_MAX, SEARCH_REACH, SPOT_R, TOWER_EDGE, TOWER_STEP, TOWER_TOP, type SearchState } from '../../src/game/prison';
 import { ZG_AXIS, ZG_EXIT_FROM, ZG_REACH, aiInputs, applyDamage, bodyToWorld, collidePods, hullWorld, kill, manualReset, podParams, respawn, stepPod, tickRespawn, vaultOver, worldToBody, FX_NONE, HOVER, RESET_COOLDOWN, RESET_WAIT, VAULT_CLAMP, type PodState } from '../../src/game/physics';
-import { ACTIONS, KEY_PRESETS, defaultPad, normalizeKeys, normalizePad, type KeyMap, type PadMap } from '../../src/game/keymap';
+import { ACTIONS, KEY_PRESETS, bindKey, bindPad, defaultPad, normalizeKeys, normalizePad, padValue, rearBindings, type KeyMap, type PadMap } from '../../src/game/keymap';
 import { DAMAGE_RULES, damageModel, lostMessage, partLamps, partsFx, zoneFactor, type DamageZone } from '../../src/game/podDamage';
-import { buildTrack, frameAt, roadClimb, tunnelCeiling, baySameStretch, zgRockAt, zgIntercept, DS, TUNNEL_SHOULDER, type Path, type Sample, type TrackData } from '../../src/game/trackBuilder';
+import { buildTrack, frameAt, nearestOnPath, roadClimb, tunnelCeiling, baySameStretch, zgRockAt, zgIntercept, DS, TUNNEL_SHOULDER, type Path, type Sample, type TrackData } from '../../src/game/trackBuilder';
 import { defaultOnline, defaultProfile, effectiveStats, loadProfile, sanitizeCustom, sanitizeGfx, saveProfile, CAMERA_NAMES, ENV_MAP_SIZE, GFX_REV, KIT_SLOTS, MAX_LAPS, PRESETS, type GfxSettings } from '../../src/game/settings';
 import { ALARM_FROM, boostAlarmLevel, boostAlarmVoice } from '../../src/game/audio';
 import { bankPower, driveVoice, exhaustNote, panAt, closingSpeed, doppler, groundVoice, passPan, shotLevel, testStand } from '../../src/game/soundDesign';
@@ -3412,6 +3412,102 @@ test('reset: the key is in both keyboard layouts and on the gamepad, free of oth
   eq(JSON.stringify(normalizePad(oldPad).reset), JSON.stringify(defaultPad().reset), 'an old gamepad layout gets –');
   const takenPad = JSON.parse(JSON.stringify(oldPad)) as Partial<PadMap>; takenPad.view = [defaultPad().reset[0]];
   eq(normalizePad(takenPad).reset.length, 0, 'gamepad: the button the player already uses is not bound twice –');
+});
+
+test('rear: the held action is separate from all six selectable cameras and has free defaults', () => {
+  eq(CAMERA_NAMES.length, 6);
+  eq(ACTIONS.filter(([a]) => a === 'rear').length, 1);
+  for (const preset of Object.values(KEY_PRESETS)) {
+    eq(preset.keys.rear, ['KeyV']);
+    eq(ACTIONS.filter(([a]) => preset.keys[a].includes('KeyV')).length, 1);
+  }
+  const buttons = defaultPad();
+  eq(buttons.rear, [{ b: 11 }]);
+  eq(ACTIONS.filter(([a]) => buttons[a].some(b => 'b' in b && b.b === 11)).length, 1);
+  const gp = { buttons: [], axes: [0,-0.97] } as unknown as Gamepad;
+  ok(padValue(gp, bindPad(buttons, 'rear', { a: 1, d: -1 }).rear) > 0.5);
+  eq(padValue(gp, buttons.rear), 0, 'no R3 on this pad');
+});
+
+test('rear: migrate both seats, preserve custom bindings, unbound actions and saved start camera', () => {
+  const keyboard: Partial<KeyMap> = normalizeKeys(), pad: Partial<PadMap> = defaultPad();
+  delete keyboard.rear; delete pad.rear;
+  saved(V2, { race: { camera: 5 }, keys: keyboard, pad, player2: { pad: { ...pad, repair: [{ b: 11 }] } } });
+  const p = loadProfile();
+  eq(p.keys!.rear, ['KeyV']); eq(p.pad!.rear, [{ b: 11 }]);
+  eq(rearBindings(p.keys, p.pad), 'V / R3');
+  eq(p.player2.pad.rear, []); eq(p.player2.pad.repair, [{ b: 11 }]);
+  eq(normalizeKeys({ ...keyboard, view: ['KeyV'] }).rear, []);
+  eq(normalizePad({ ...pad, view: [{ b: 11 }] }).rear, []);
+  p.keys = bindKey(p.keys!, 'rear', 'KeyQ');
+  p.pad = bindPad(p.pad!, 'rear', { b: 10 });
+  p.player2.pad = bindPad(p.player2.pad, 'rear', { a: 1, d: 1 });
+  saveProfile(p);
+  const q = loadProfile();
+  eq(q.keys!.rear, ['KeyQ']); eq(q.pad!.rear, [{ b: 10 }]); eq(q.player2.pad.rear, [{ a: 1, d: 1 }]);
+  eq(rearBindings(q.keys, q.pad), 'Q / L3');
+  eq(rearBindings({ ...q.keys!, rear: [] }, { ...q.pad!, rear: [] }), '');
+  eq(q.race.camera, 5); eq(normalizeKeys({ rear: [] }).rear, []);
+});
+
+test('rear: each seat restores its own mode and rejects a fake velocity on both camera cuts', () => {
+  const seats = splitSession(defaultProfile(), [1,3]).humans;
+  for (let i = 0; i < CAMERA_NAMES.length; i++) {
+    const a = new PlayerView(0, seats[0], i), b = new PlayerView(1, seats[1], 2);
+    a.camera = new GPU3.PerspectiveCamera(); a.trackCam(1/60);
+    a.setRearView(true);
+    ok(a.rearView && !a.inCockpit && !b.rearView && b.inCockpit, 'leaked into other view');
+    a.camera.position.z = 12; a.trackCam(0.05);
+    eq(a.ambVel.lengthSq(), 0, 'camera cut became wind');
+    a.setRearView(true); a.camera.position.z = 13; a.trackCam(0.05);
+    ok(a.ambVel.z > 0, 'holding resets velocity each tick');
+    b.setRearView(true); a.setRearView(false);
+    eq(a.camMode, i); eq(a.inCockpit, i === 2);
+    ok(b.rearView && !b.inCockpit, 'release changed other player');
+    a.camera.position.z = 2; a.trackCam(0.05); eq(a.ambVel.lengthSq(), 0);
+    b.setRearView(false); eq(b.camMode, 2); ok(b.inCockpit);
+  }
+});
+
+test('rear: camera clears each fitted nose, frames both intakes and looks behind the racer', () => {
+  const camera = new THREE.PerspectiveCamera(75, 16/9, 0.8, 9500);
+  const pos = new THREE.Vector3(240, 5, -73), path = trackOf('boonta').main;
+  const flat = () => 0;
+  for (const def of PODS) for (const aspect of [8/9, 16/9, 32/9]) for (const yaw of [0, -1.6, Math.PI - 0.01]) {
+    const env = podEnvelope(def), p = { pos, yaw, pitch: 0, idx: 230, upper: true };
+    camera.aspect = aspect; camera.fov = viewFov(67, aspect); camera.updateProjectionMatrix();
+    rearCamera(camera, p, env, path, flat);
+    camera.updateMatrixWorld(true);
+    const forward = new THREE.Vector3(Math.sin(yaw), 0, Math.cos(yaw));
+    ok(camera.getWorldDirection(new THREE.Vector3()).dot(forward) < -0.93, `${def.id} not looking back`);
+    const gap = camera.position.clone().sub(pos).dot(forward);
+    for (const side of [env.hull.L, env.hull.R]) {
+      for (let j = 2; j < side.length; j += 3) ok(gap - env.bodyZ - side[j] > 2, `${def.id}: camera inside nose`);
+    }
+    for (const e of [env.engL, env.engR]) {
+      const intake = new THREE.Vector3(e.x, e.axisY, e.frontZ).applyAxisAngle(new THREE.Vector3(0,1,0),yaw).add(pos).project(camera);
+      ok(Math.abs(intake.x) < 0.93 && Math.abs(intake.y) < 0.97 && intake.z < 1, `${def.id} intake ${intake.toArray()}`);
+    }
+  }
+});
+
+test('rear: the camera enters the vault before its driver and stays above open terrain', () => {
+  const path = trackOf('boonta').main;
+  const entrance = path.samples.findIndex((s, i) => i > 50 && s.roof > 0 && !path.samples[i-1].roof);
+  ok(entrance > 10);
+  const idx = entrance - 4, here = path.samples[idx];
+  const env = podEnvelope(podById('vortex'));
+  const camera = new THREE.PerspectiveCamera(67, 16/9, 0.8, 9500);
+  const p = { pos: new THREE.Vector3(here.x, here.y + path.samples[entrance].roof - 3, here.z),
+    yaw: Math.atan2(here.tx, here.tz), pitch: 0, idx, upper: false };
+  rearCamera(camera, p, env, path, () => here.y);
+  const station = nearestOnPath(path, camera.position.x, camera.position.z, idx, 18, 18);
+  const f = frameAt(path, station, camera.position.x, camera.position.z);
+  const road = f.s.y + f.s.ramp - f.lat * f.s.bank;
+  ok(f.s.roof > 0 && camera.position.y <= road + tunnelCeiling(f.s, f.lat) - 1.1, 'rear camera clipped through tunnel');
+  p.upper = true;
+  rearCamera(camera, p, env, path, () => here.y + 40);
+  ok(camera.position.y >= here.y + 42, 'upper view pulled through the roof');
 });
 
 test('sound: the hangar runs one bounded throttle and pressure curve for both audio and model', () => {

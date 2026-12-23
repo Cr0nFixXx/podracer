@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 23
+**Session Number:** 24
 
 **Goal:** Replace floating headlights, stabilize daytime tunnel and arch crossings, reduce Ultra workload with a large field, and add rear vision.
 
@@ -39,20 +39,23 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 9C
+**Step:** 9D
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
 
-Resumed the published 9C implementation directly, without repeating the initial check. Twelve paired renders of a ten-rival grid matched pixel for pixel. All 25 rival models save four draws at either near detail level with no change in triangle counts or budget references.
+Resumed at the published 9C receipt, skipping the initial suite as requested. A held keyboard or controller action switches just the current player's camera and HUD. The selected camera stays unchanged. The new regression cases cover both bindings, old profiles, split cuts, 25 hulls and tunnel clearance.
 
 ### NEXT STEP
 
-9D: Implement a per-player hold-to-look-back action and restore the selected camera on release. Verify input migration, both renderers, split views and builds.
+Verify the published 9D revision. Run the focused checks and release gates, then test all six returns, controls, saved layouts and both rendering backends including WebGPU split views. Finish documentation only after passing.
 
 ### LAST CHANGES
 
 #### FILES
 
+- `src/game/{keymap,playerView,Game}.ts`: rear bindings, per-view override, inlet clearance, portal clamp, audio, camera cuts and input cleanup.
+- `src/ui/{KeyBindings,Hud,RaceView,screens}.tsx`: controls, binding-aware hints and rear indicator in the timer row.
+- `tools/ci/unit.ts`: focused rear-view tests for migration, screen ownership, framing and vaults.
 - `src/game/{courseView,trackMesh,world,groundCover,Game}.ts`: conservative terrain mask and pass-local static index spans. Shadows, mirrors, animated scenery and forced warm-up geometry retain their own passes.
 - `src/game/{podAssembly,podModel,podMaterials,wreckage}.ts`: per-face alloy tags within shadow-equivalent batches. Preserve original finishes for detached parts.
 - `tools/ci/{unit.ts,pods.ts,pods-baseline.json}`, `tools/harness/{field,game}.ts`: geometry tests, refreshed rival draw counts only and deterministic ten-rival A/B probe.
@@ -72,6 +75,7 @@ Resumed the published 9C implementation directly, without repeating the initial 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-23T01:16Z | 9D | `THIS` | rear, profile, split, online and portal tests; check, both builds, harness:build and Chromium | PENDING | Verify the new control in live views and old saves after publication. |
 | 2026-12-23T00:55Z | 9C | `0f8ff33aa367eb442472dfdcef1aab59a6e98e7e` | Chromium WebGL2 and WebGPU: portal, statsAll, show, fieldFrame | PASS | Both 44-frame probes peak 2.83/255, rise 18.81. Both 25-row audits match, four renders clean. Boonta 230/876/940/1840/2715/3740, Ultra vehicle geometry, 10 rivals, 0 differing channels, 303 main and 70 shadow rival draws per pass. |
 | 2026-12-23T00:51Z | 9C | `0f8ff33aa367eb442472dfdcef1aab59a6e98e7e` | tsc, focused units, check:pods and harness:build | PASS | 25 focused tests passed, 25 models within limits and unchanged triangle counts. |
 | 2026-12-22T20:21Z | 9B | `f523793cca0c2a531d2721f2a584c95d72a8b942` | Recovery: check, harness:build, Chromium portal, lamps and ten-rival baseline | PASS | 390 units, 25 exact browser rows, 17 tracks, relay 200, both backends peak 2.83/255 and rise 18.81/255. Six Boonta frames: 359 main and 180 shadow rival draws per view. |
@@ -89,7 +93,8 @@ Resumed the published 9C implementation directly, without repeating the initial 
 
 ## COMMITS
 
-- **`THIS`:** 9C receipt: Verify terrain filtering and the rival batches on both backends.
+- **`THIS`:** 9D: Add a rebindable hold-to-look-back camera per player.
+- **`3191acf45467018f1e47d5aa5645fdc04cb754be`:** 9C receipt: Verify terrain filtering and the rival batches on both backends.
 - **`0f8ff33aa367eb442472dfdcef1aab59a6e98e7e`:** 9C: Bound static submissions to each camera and batch compatible rival alloys.
 - **`2c6b7353c52dbd272fca0621aa97c84f11b3cbd1`:** 9C: Record reproducible ten-rival and portal baselines on the resumed tip.
 - **`f523793cca0c2a531d2721f2a584c95d72a8b942`:** 9C: Restore the integrated race project and record the repeated baseline.
