@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a281b2-5732-7ad7-82f0-d192c29ff814_Codex_planeten`
 
-**Last Successful Commit:** `none`
+**Last Successful Commit:** `926ee326c542c1520e4c5f6dc2d7b853364aa5da`
 
 **Remote:** `origin`
 
@@ -29,8 +29,8 @@ Part of the Skill: arena-wa-state
 
 ## TODO PROGRESS LIST
 
-1. [ ] *Part 1: Planet names*
-   - [ ] *1A: Update the three themes and six track labels together and verify saved selections.*
+1. [x] *Part 1: Planet names*
+   - [x] *1A: Update the three themes and six track labels together and verify saved selections.*
 
 ## DETAILS
 
@@ -38,13 +38,13 @@ Part of the Skill: arena-wa-state
 
 **Step:** 1A
 
-**Status:** `PENDING_CHECKS`
+**Status:** `FINAL_REVIEW`
 
-The six courses use the new display names. Local comparison and menu checks passed before publication.
+Mustafar, Baroonda and Ilum are verified on the published game revision. [Course mapping](docs/verlauf/2026-12-23-planetennamen.md). This receipt changes only STATE.md.
 
 ### NEXT STEP
 
-Verify the session SHA and run the focused catalogue test on the published revision.
+Review the session branch against `Codex_dev`. No PR or merge was requested.
 
 ### LAST CHANGES
 
@@ -56,13 +56,15 @@ Verify the session SHA and run the focused catalogue test on the published revis
 
 #### COMPLETED STEPS
 
-- None verified yet.
+- 1A `926ee326c542c1520e4c5f6dc2d7b853364aa5da`: only three theme labels and six planet fields differ in the exported game data.
 
 ### CHECKS
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-23T20:47Z | 1A | `THIS` | Catalogue, data diff, links, Chrome menu and release checks | PENDING | Verify the six labels, eight planets and unchanged best times. |
+| 2026-12-23T20:55Z | 1A | `926ee326c542c1520e4c5f6dc2d7b853364aa5da` | Chrome offline: select each planet, open all six saved tracks | PASS | Eight planets, 17 tracks, correct circuit and sprint per filter, six matching loading titles, best times preserved. |
+| 2026-12-23T20:54Z | 1A | `926ee326c542c1520e4c5f6dc2d7b853364aa5da` | npm run check, harness:build, build:web, check:net and build | PASS | 402 unit checks, 26 models, all 17 tracks, relay HTTP 200, both builds and harness. |
+| 2026-12-23T20:48Z | 1A | `926ee326c542c1520e4c5f6dc2d7b853364aa5da` | ONLY='planets:' npm run check:unit, compare exports to PR #24, resolve Markdown links | PASS | Six track IDs matched; no other data changes. All 586 local references resolved. |
 
 ## PROBLEMS/LIMITS
 
@@ -70,4 +72,5 @@ Verify the session SHA and run the focused catalogue test on the published revis
 
 ## COMMITS
 
-- **`THIS`:** 1A: Rename the planets on the merged Codex_dev baseline.
+- **`THIS`:** 1A receipt: Record the verified planet labels, saved tracks and release checks.
+- **`926ee326c542c1520e4c5f6dc2d7b853364aa5da`:** 1A: Rename the planets on the merged Codex_dev baseline.
