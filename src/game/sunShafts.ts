@@ -83,7 +83,7 @@ export interface SunShafts {
 
 /** `depthNode` = the depth of the scene pass, `shadows.maps()` is asked when the pass is built (the maps exist only after the first
  *  material of the scene has been built), `steps` = shadow lookups per ray. */
-export function makeSunShafts(depthNode: N, camera: THREE.PerspectiveCamera, shadows: { maps(): ShadowMapRef[] }, steps: number): SunShafts {
+export function makeSunShafts(depthNode: N, camera: THREE.PerspectiveCamera, shadows: { maps(): ShadowMapRef[]; boxed?: boolean }, steps: number): SunShafts {
   const sunDir = uniform(new THREE.Vector3(0, 1, 0)), sunCol = uniform(new THREE.Color(1, 1, 1)), strength = uniform(0), reach = uniform(SHAFT_REACH_CSM);
   const camWorld = uniform(camera.matrixWorld), projInv = uniform(camera.projectionMatrixInverse); // (by reference: always the frame's camera)
   const bias = [uniform(0), uniform(0)];
@@ -106,13 +106,16 @@ export function makeSunShafts(depthNode: N, camera: THREE.PerspectiveCamera, sha
       const c = mats[k].mul(vec4(p, 1.0)), uv = vec2(c.x, oneMinus(c.y)); // (as three's shadow lookup: y down)
       const edge = max(abs(uv.x.sub(0.5)), abs(uv.y.sub(0.5))).mul(2.0);
       const w = soft ? oneMinus(smoothstep(0.76, 0.97, edge)) : step(edge, 0.995);
-      return vec2(texture(maps[k].depth, uv).compare(c.z.add(bias[k])).mul(w), w);
+      const map = texture(maps[k].depth, uv), layer = maps[k].layer;
+      return vec2((layer === undefined ? map : map.depth(layer)).compare(c.z.add(bias[k])).mul(w), w);
     };
     const jit = interleavedGradientNoise(screenCoordinate), lit = vec2(0.0).toVar(); // (x = lit samples, y = samples the maps know)
     Loop(steps, ({ i }: { i: N }) => {
       const t = log(oneMinus(float(i).add(jit).div(steps).mul(air))).mul(-SHAFT_L); // equal shares of the air's weight
       const p = ro.add(dir.mul(t));
-      if (maps.length > 1) If(t.mul(cosV).lessThan(CSM_FAR * CSM_SPLIT * 0.97), () => { lit.addAssign(tap(0, p, false)); }).Else(() => { lit.addAssign(tap(1, p, false)); });
+      if (maps.length > 1 && shadows.boxed) { // the near box where it knows the point, the far one everywhere else
+        const c = mats[0].mul(vec4(p, 1.0)); If(max(abs(c.x.sub(0.5)), abs(c.y.sub(0.5))).lessThan(0.48), () => { lit.addAssign(tap(0, p, false)); }).Else(() => { lit.addAssign(tap(1, p, false)); });
+      } else if (maps.length > 1) If(t.mul(cosV).lessThan(CSM_FAR * CSM_SPLIT * 0.97), () => { lit.addAssign(tap(0, p, false)); }).Else(() => { lit.addAssign(tap(1, p, false)); });
       else lit.addAssign(tap(0, p, true));
     });
     // forward scattering (Henyey-Greenstein, 1 when looking into the sun) on a floor of 0.2: a shaft seen from the side stays visible

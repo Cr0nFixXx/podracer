@@ -17,6 +17,9 @@ Die Laufzeit verwendet Three.js r188. Renderer und Node-Materialien aus `three/w
 
 - **`classic`** ([post.ts](../../src/game/post.ts)) ist eingefroren und dient als Vergleich. Die Spiegelung nutzt die r187-Fassung `ssr187.js`. Entfällt mit Schritt 1P.
 - **`next`** zeichnet zuerst den Vorpass ([prepass.ts](../../src/game/render/prepass.ts)): Tiefe, zwei Normalen, Material, Bewegung. Danach das beleuchtete Bild.
+- **Verdeckung und Kontaktschatten** ([shadows.ts](../../src/game/render/shadows.ts), 1D) entstehen dazwischen und gehen über `pass.contextNode` in die Beleuchtung. Verdeckung trifft nur das Umgebungslicht. Unbeleuchtete Materialien (`MeshBasicNodeMaterial`, etwa die Bergkulisse) sind ausgenommen, weil three sie sonst auf die ganze Farbe multipliziert.
+- **Puffer für das beleuchtete Bild als einfache Textur binden**, nicht als `rtt()`. Ein Node mit eigenem Durchgang wird mit jedem neu gebauten Material erneut übersetzt.
+- **Sonnenschatten** ([cascades.ts](../../src/game/render/cascades.ts), 1E): drei Kästen um den Pod (9, 60, 700 m Halbmaß) als drei Lagen **einer** Textur. Einzelne Karten brachten das Gelände auf 16 von 16 Texturen. Splitscreen behält die Einzelkarte aus `sunShadow.ts`.
 - Linse und Farbe (`grade.ts`), Spiegelungen (`reflections.ts`) und Licht in der Luft (`volumetrics.ts`) benutzen beide. Eine Änderung dort ändert auch `classic`.
 - **Bewegungsvektoren:** Ein Material mit `positionNode` wird starr mit seinem Objekt geführt. Netze, die der Kamera in Schritten folgen, brauchen `userData.world = true`.
 - **TRAA** läuft dort, wo `classic` SMAA rechnet (`aa: 'smaa'`). Ein Kamerasprung über 25 m oder 35° verwirft den Verlauf von selbst, `post.cut()` erzwingt es.

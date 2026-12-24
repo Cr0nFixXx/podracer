@@ -81,6 +81,7 @@ import { addFlyers, flyerSpots } from '../../src/game/flyers';
 import * as GPU3 from 'three/webgpu';
 import { benchProfile, benchText, Dice, summarise, type BenchResult } from '../../src/game/bench';
 import { setupSunShadow, CSM_FAR, CSM_SPLIT, SH_BACK, SH_BOX } from '../../src/game/sunShadow';
+import { RING as SUN_BOX, RING_MAP, setupPodCascades } from '../../src/game/render/cascades';
 import { RaceLights } from '../../src/game/raceLights';
 import { visorTile, retainedWater } from '../../src/game/visor';
 import { BOOST_RECOVERY, boostFault, EngineSmoke } from '../../src/game/failure';
@@ -4916,6 +4917,31 @@ test('shadow: reach – one map shades at least 190 m ahead of the pod, the casc
   const sun = new GPU3.DirectionalLight(0xffffff, 1), one = setupSunShadow(sun, 2, false), two = setupSunShadow(new GPU3.DirectionalLight(0xffffff, 1), 3, true);
   ok(one.reach >= SH_BOX[2].ext + SH_BOX[2].ahead, `scenery reach ${one.reach} m with one map`); ok(two.reach >= 400, `scenery reach ${two.reach} m with cascades`);
   one.dispose(); two.dispose();
+});
+
+// ---- sun shadows of the next chain (2026-12-24, plan step 1E): three boxes round the pod ----
+test('shadow: next chain – fine on the pod, wide in the country, and no box moves by a part of a texel', () => {
+  ok(RING_MAP[3] >= 4096 && SUN_BOX[0] * 2 / RING_MAP[3] <= 0.0045, `Ultra: ${(SUN_BOX[0] * 2000 / RING_MAP[3]).toFixed(1)} mm per texel on the pod`);
+  for (const q of [1, 2, 3]) ok(SUN_BOX[0] * 2 / RING_MAP[q] <= 0.012 && SUN_BOX[1] * 2 / RING_MAP[q] <= 0.08, `quality ${q}: ${(SUN_BOX[0] * 2000 / RING_MAP[q]).toFixed(0)} mm on the pod, ${(SUN_BOX[1] * 200 / RING_MAP[q]).toFixed(0)} cm round it`);
+  const bad: string[] = [], crawl: string[] = []; let n = 0;
+  for (const [name, elev] of SUNS) for (let k = 0; k < 4; k++) {
+    const scene = new GPU3.Scene(), sun = new GPU3.DirectionalLight(0xffffff, 1); scene.add(sun, sun.target);
+    const rig = setupPodCascades(sun, scene, 3), d = sunVec(elev, k * Math.PI / 2 + 0.2), right = new GPU3.Vector3().crossVectors(new GPU3.Vector3(0, 1, 0), d).normalize(), up = new GPU3.Vector3().crossVectors(d, right).normalize();
+    const pod = new GPU3.Vector3(412.37, 18.2, -96.11), along = new GPU3.Vector3(0.6, 0, 0.8), fixed = new GPU3.Vector3(415, 16, -95), was = [NaN, NaN, NaN, NaN, NaN, NaN];
+    const place = () => { sun.target.position.copy(pod); sun.position.copy(pod).addScaledVector(d, SH_BACK); rig.update(pod, right, up, along); };
+    for (let f = 0; f < 24; f++) {
+      place(); pod.addScaledVector(along, 2.5 + 0.013 * f); // (150 m/s at 60 pictures per second)
+      rig.rings.forEach((r, i) => { // a point of the ground may only wander by whole texels of the map
+        const p = fixed.clone().applyMatrix4(r.matrix), t = 2 / RING_MAP[3], a = [p.x / t, p.y / t];
+        a.forEach((v, j) => { const o = was[i * 2 + j]; if (!Number.isNaN(o) && Math.abs(v - o - Math.round(v - o)) > 0.02) crawl.push(`${name} box ${i}: ${(v - o).toFixed(3)} texels`); was[i * 2 + j] = v; });
+      });
+    }
+    place();
+    // the pod (12 m long), a gate 80 m ahead, a canyon wall 600 m away: each lies in its box, and a wall 900 m up-sun still throws its shadow in
+    for (const [i, at] of [[0, new GPU3.Vector3(0, 0, 0)], [0, along.clone().multiplyScalar(6)], [1, along.clone().multiplyScalar(80)], [2, along.clone().multiplyScalar(600)], [0, d.clone().multiplyScalar(900)], [1, d.clone().multiplyScalar(900)]] as [number, GPU3.Vector3][]) { n++; const why = inShadowBox(rig.rings[i].light as never, pod.clone().add(at)); if (why) bad.push(`${name} box ${i} at ${at.length().toFixed(0)} m: ${why}`); }
+    rig.dispose(); eq(scene.children.filter(o => /^Sonne/.test(o.name)).length, 0, 'lights left in the scene:');
+  }
+  ok(n > 100 && !bad.length, `${bad.length} of ${n}: ${bad.slice(0, 3).join(' · ')}`); ok(!crawl.length, `${crawl.length} jumps: ${crawl.slice(0, 3).join(' · ')}`);
 });
 
 // ---- lava (2026-11-23, user: "bei Fahrten über Lava extrem kurze Boost-Möglichkeit") ----

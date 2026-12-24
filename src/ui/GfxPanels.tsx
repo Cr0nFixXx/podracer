@@ -49,6 +49,8 @@ export function GfxPanels({ profile, update }: { profile: Profile; update: Upd }
         <Toggle label="Spiegelungen (Screen Space Reflections)" value={g.ssr} onChange={v => set('ssr', v)} />
         <Slider label="Spiegelungs-Auflösung" value={g.reflRes ?? 1} min={0.35} max={1} step={0.05} onChange={v => set('reflRes', v)} fmt={v => Math.round(v * 100) + '%'} />
         <Toggle label="Ambient Occlusion" value={g.ao} onChange={v => set('ao', v)} />
+        {g.engine === 'next' && <Toggle label="Kontaktschatten" value={g.contactShadows ?? true} onChange={v => set('contactShadows', v)} />}
+        {g.engine === 'next' && g.aa === 'smaa' && <Toggle label="Farbstreuung (SSGI, sehr teuer)" value={!!g.ssgi} onChange={v => set('ssgi', v)} />}
         <Toggle label="God Rays" value={g.godRays} onChange={v => set('godRays', v)} />
         <Toggle label="Linseneffekte (Blendung, Regentropfen)" value={g.lensFx ?? true} onChange={v => set('lensFx', v)} />
         <Toggle label="Geschwindigkeits-Unschärfe" value={g.motionBlur} onChange={v => set('motionBlur', v)} />

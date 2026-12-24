@@ -32,6 +32,7 @@ import { BOOST_TRIP, SMOKE_START } from './failure';
 import { buildPodModel, setPodLodScale } from './podModel';
 import { Particles, dustShade, mineMotes, moonDustRoom, moonWakeFar, rivalTrailReach } from './particles';
 import { createPost } from './render/pipeline';
+import { setupPodCascades } from './render/cascades';
 import { shaftsOn } from './render/volumetrics';
 import type { PostChain } from './render/chain';
 import type { Bench } from './bench';
@@ -138,7 +139,7 @@ export class Game {
   get prevRoll() { return this.cur.prevRoll; } set prevRoll(v: number) { this.cur.prevRoll = v; }
   sky!: ReturnType<typeof makeSky>; sun!: THREE.DirectionalLight; sunDir = new THREE.Vector3();
   private radiance?: THREE.DataTexture;
-  sunShadow!: SunShadow; /** whether the scene pass of `post` carries the reflection targets */ private postSsr = false;
+  private readonly shadowWay = new THREE.Vector3(); sunShadow!: SunShadow; /** whether the scene pass of `post` carries the reflection targets */ private postSsr = false;
   /** does the track have water at all (spray on the lens) */
   private sprayTrack: boolean | null = null;
   env!: EnvFx; weather!: WeatherFx; hemi!: THREE.HemisphereLight;
@@ -275,7 +276,8 @@ export class Game {
     sun.castShadow = gfx.shadows > 0;
     this.scene.add(sun); this.scene.add(sun.target); this.sun = sun;
     // range, depth and soft ends of the sun shadows – one map or two cascades (`gfx.csm`): sunShadow.ts
-    this.sunShadow = setupSunShadow(sun, gfx.shadows, !!gfx.csm);
+    // The next chain has three boxes round the pod instead (render/cascades.ts); splitscreen keeps the single map, one box cannot follow two pods.
+    this.sunShadow = gfx.engine === 'next' && !this.split ? setupPodCascades(sun, this.scene, gfx.shadows, gfx.aa === 'smaa') : setupSunShadow(sun, gfx.shadows, !!gfx.csm);
 
     // track & world
     this.loadMs.init = Math.round(performance.now() - tL0);
@@ -1218,9 +1220,9 @@ export class Game {
    *  cascaded shadows, screen-space reflections – they are baked into geometry, compiled materials or the
    *  render-target layout. */
   static readonly LIVE_GFX: (keyof GfxSettings)[] = ['fov', 'showFps', 'renderScale', 'lodBias', 'podDetail', 'weatherFx', 'preset',
-    'bloom', 'bloomStrength', 'ao', 'godRays', 'motionBlur', 'cinematic', 'aa', 'lensFx', 'shadows', 'particles', 'drawDistance', 'volumetrics', 'anisotropy'];
+    'bloom', 'bloomStrength', 'ao', 'contactShadows', 'ssgi', 'godRays', 'motionBlur', 'cinematic', 'aa', 'lensFx', 'shadows', 'particles', 'drawDistance', 'volumetrics', 'anisotropy'];
   // (SSR is NOT live: it adds two render targets to the scene pass; pipelines compiled for the old attachment layout become invalid on WebGPU)
-  private static readonly POST_KEYS: (keyof GfxSettings)[] = ['bloom', 'bloomStrength', 'ao', 'godRays', 'motionBlur', 'cinematic', 'aa', 'lensFx', 'weatherFx'];
+  private static readonly POST_KEYS: (keyof GfxSettings)[] = ['bloom', 'bloomStrength', 'ao', 'contactShadows', 'ssgi', 'godRays', 'motionBlur', 'cinematic', 'aa', 'lensFx', 'weatherFx'];
   applyLiveGfx(g: GfxSettings, volume?: number) {
     if (this.split) g = Game.splitGfx(g);
     const prev = this.profile.gfx; this.profile = { ...this.profile, gfx: g, volume: volume ?? this.profile.volume };
@@ -1244,7 +1246,7 @@ export class Game {
     if (Game.POST_KEYS.some(k => g[k] !== prev[k]) || shaftsOn(g) !== shaftsOn(prev)) for (const v of this.views) this.withView(v, () => this.rebuildPost(g, prev.ssr && g.ssr));
   }
   private postEnvironment(g: GfxSettings, flare: boolean) {
-    return { rain: this.lensRainMax(g), flare, sunShadow: this.sunShadow,
+    return { rain: this.lensRainMax(g), flare, sunShadow: this.sunShadow, sun: this.sun,
       lakes: !this.split && this.world.glossy.length > 0, ice: this.td.def.theme === 'ice' };
   }
   /** The post-processing chain built anew while the race runs. `ssr` = whether the scene pass keeps its reflection targets (not live). */
@@ -1497,7 +1499,7 @@ export class Game {
     }
     this.sun.target.position.copy(this.tmpV);
     this.sun.position.copy(this.tmpV).addScaledVector(this.sunDir, SH_BACK);
-    rig.update(this.tmpV, this.sunRight, this.sunUp);
+    rig.update(this.tmpV, this.sunRight, this.sunUp, this.shadowWay.set(fx, 0, fz));
   }
 
   /** Draws every view into its canvas (single player: the one). */
