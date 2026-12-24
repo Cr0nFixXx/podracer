@@ -12,7 +12,7 @@ const { abs, cameraPosition, clamp, dot, exp, fog, max, min, mix, normalize, one
 const HEIGHT_FOG: Record<string, number> = { desert: 0.32, mesa: 0.32, ice: 0.55, jungle: 0.65, malastare: 0.75, lava: 0.55, crystal: 0.5, aquilaris: 0.45, oovo: 0 };
 
 /** Brightness of the haze against the sky at the horizon (next chain). */
-const HAZE_LEVEL = 0.74;
+export const HAZE_LEVEL = 0.74;
 /** Haze per metre on the valley floor (what the height fog below integrates), for the lit air of the next chain. */
 export const valleyHaze = (world: string, volFog: number) => (volFog * 2 + 1) * 0.00145 * (HEIGHT_FOG[world] ?? 0.4);
 

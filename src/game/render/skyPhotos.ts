@@ -3,6 +3,7 @@
 // light comes from. Stored as b = x / (x + 4) with the sRGB curve: the GPU undoes the curve, `decode` the rest (0 … 262).
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
+import { HAZE_LEVEL } from '../atmosphere';
 import { SKIES, SKY_CROP, type SkyName, type SkyPart } from '../skies';
 import amber from '../../assets/sky/amber.webp';
 import ash_day from '../../assets/sky/ash_day.webp';
@@ -38,7 +39,7 @@ const URLS: Record<SkyName, string> = {
 };
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { asin, atan, clamp, dot, float, length, max, mix, smoothstep, texture, uniform, vec2, vec3 } = TSL;
+const { asin, atan, attribute, cameraPosition, clamp, dot, float, length, max, mix, normalize, positionWorld, smoothstep, texture, uniform, vec2, vec3 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 
@@ -132,5 +133,16 @@ export class SkyPhotos {
     const sky = mix(one(this.slots[0]), one(this.slots[1]), this.fade);
     return env ? mix(vec3(this.ground), sky, smoothstep(-0.05, 0.015, d.y)) : sky;
   }
-  dispose() { for (const t of this.maps.values()) t.dispose(); this.maps.clear(); }
+  /** The rings of far mountains (terrain.ts, `addSkyline`) carry the colours of the painted sky. Here they stand in the haze of the photograph:
+   *  the further back, the more air; what stays of the vertex colours are the folds. */
+  paintSkyline(world: THREE.Object3D, fog: string) {
+    const c = new THREE.Color(fog), level = Math.max(0.01, 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b);
+    world.traverse(o => {
+      const mesh = o as THREE.Mesh; if (mesh.name !== 'skyline') return; const li = mesh.userData.layer as number, m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, fog: false }); m.name = 'Fernkulisse';
+      const fold = clamp(dot(attribute('color', 'vec3'), vec3(0.2126, 0.7152, 0.0722)).div(level), 0.4, 1.3), air = this.haze(normalize(positionWorld.sub(cameraPosition))).mul(HAZE_LEVEL);
+      m.colorNode = mix(vec3(this.ground).mul(0.5), air, [0.62, 0.78, 0.9][li] ?? 0.9).mul(fold); mesh.material = m; this.painted.push(m);
+    });
+  }
+  private readonly painted: THREE.Material[] = [];
+  dispose() { for (const t of this.maps.values()) t.dispose(); this.maps.clear(); for (const m of this.painted) m.dispose(); }
 }

@@ -155,6 +155,7 @@ Bildproben von 1F, 1G, 1N und 1M auf beiden Renderern auswerten, dann `npm run c
 
 #### FILES
 
+- `src/game/render/skyPhotos.ts`, `terrain.ts`, `atmosphere.ts`, `Game.ts`: Fernkulisse steht im Dunst des Fotos statt in den Farben des gemalten Himmels (1G).
 - `src/game/render/pipeline.ts`: Der Verlauf von TRAA wird nur bei einem echten Kameraschnitt verworfen (1M).
 - `src/game/settings.ts`: die acht neuen Regler stehen im Standardprofil (1N, 1M).
 - `tools/photos/sky.mjs`, `src/assets/sky/index.json`, `src/game/skies.ts`, `terrainMaterial.ts`, `Game.ts`: Wolkenschatten nach gemessener Wolkigkeit des Himmels (1E, Punkt 4).
@@ -206,9 +207,11 @@ Bildproben von 1F, 1G, 1N und 1M auf beiden Renderern auswerten, dann `npm run c
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-24T19:22Z | 1M | `e819b9ff77bc0dfc69eb10e6c54e4bf4b91d7e05` | Prüfseite magma (`fast`), Startplatz, WebGPU | PASS | 0 Meldungen, 206 Pipelines, glatte Kanten an Tor und Pods, Verlauf der Glättung bleibt erhalten. |
+| 2026-12-24T19:22Z | 1M | `e819b9ff77bc0dfc69eb10e6c54e4bf4b91d7e05` | npm run check im sauberen Checkout | PASS | 407 Modultests, 26 Modelle, 17 Strecken, Relay, Exit 0. Zeilen layout und tunnels gleich `73eb6fb`. Gilt für 1D bis 1N. |
 | 2026-12-24T19:10Z | 1G | `1b0a30e386534ed42e438e18fb1bc8314f8e8b1d` | Prüfseite boonta (`fast`), Startplatz, WebGL2 | PASS | 0 Meldungen. Felswand zur Sonne hin sichtbar, Bergkanten heben sich vom Himmel ab, Kontrast sinkt mit der Entfernung in Himmelsfarbe. |
 | 2026-12-24T19:10Z | 1M | `1b0a30e386534ed42e438e18fb1bc8314f8e8b1d` | Prüfseite boonta (`fast`), Startplatz, WebGL2 | FAIL | Treppen an Tor und Pods. `cut()` setzte ein Merkfeld, das im nächsten Bild wieder `cut()` auslöste, TRAA und Bewegungsunschärfe waren dadurch wirkungslos. Reihenfolge berichtigt. |
-| 2026-12-24T19:05Z | 1M | `e327720057a99190fdd75df032edccc4912e4098` | npm run check im sauberen Checkout | PENDING | Gilt für 1D bis 1N. Vergleich der Zeilen layout und tunnels mit `73eb6fb` |
+| 2026-12-24T19:05Z | 1M | `e327720057a99190fdd75df032edccc4912e4098` | npm run check im sauberen Checkout | SKIP | Abgebrochen und auf `e819b9f` wiederholt. |
 | 2026-12-24T19:05Z | 1M | `1b0a30e386534ed42e438e18fb1bc8314f8e8b1d` | npm run check im sauberen Checkout | FAIL | Test „profile: every setting …“: acht neue Felder fehlten im Standardprofil und tauchten erst nach dem Laden auf. Im Standardprofil ergänzt. |
 | 2026-12-24T18:58Z | 1G | `c037183add7fb7525a7e37428a7b42821524dd69` | Prüfseite boonta (`fast`), Startplatz, WebGPU | FAIL | Läuft ohne Meldung, aber der Dunst überstrahlt zur Sonne hin die Kulisse. Helligkeit und Sonnenanteil gesenkt. |
 | 2026-12-24T18:51Z | 1M | `d1b5ca9e7e51188525739d95c32635d34337098c` | Prüfseite boonta, Verfolger mit 110 m/s | PENDING | Eigener Pod scharf, Boden verwischt, Konsolenmeldungen |
@@ -262,7 +265,8 @@ Bildproben von 1F, 1G, 1N und 1M auf beiden Renderern auswerten, dann `npm run c
 
 ## COMMITS
 
-- **`THIS`:** 1M: Verlauf nur bei einem echten Kameraschnitt verwerfen.
+- **`THIS`:** 1G: Fernkulisse im Dunst des Foto-Himmels.
+- **`e819b9ff77bc0dfc69eb10e6c54e4bf4b91d7e05`:** 1M: Verlauf nur bei einem echten Kameraschnitt verwerfen.
 - **`e327720057a99190fdd75df032edccc4912e4098`:** 1N: Neue Regler im Standardprofil.
 - **`1b0a30e386534ed42e438e18fb1bc8314f8e8b1d`:** 1G: Dunst dunkler als der Himmel dahinter. 1E: Wolkenschatten aus dem Foto-Himmel.
 - **`d1b5ca9e7e51188525739d95c32635d34337098c`:** 1M: Kamera auf Federn, weiches Wackeln, Bewegungsunschärfe je Pixel, Tiefenschärfe.
