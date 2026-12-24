@@ -5,32 +5,137 @@ Part of the Skill: arena-wa-state
 
 **Repo:** `https://github.com/Cr0nFixXx/podracer.git`
 
-**Base Branch:** `Codex_dev` at `85da7bad32a8db46df6f98e60e23a78deeb8c966`
+**Base Branch:** `Claude_dev` at `ad92221a3ee6b57398aaad3969972eedb4a3d3d8`
 
-**Session Branch:** `01a281b2-5732-7ad7-82f0-d192c29ff814_Codex_planeten`
+**Session Branch:** `01a29e8a-c14a-77e2-90fe-cdb958cdd2f5_Claude_01`
 
-**Last Successful Commit:** `926ee326c542c1520e4c5f6dc2d7b853364aa5da`
+**Last Successful Commit:** `none`
 
 **Remote:** `origin`
 
-**Pull Request:** None. Only the session branch is authorized for publication. No merge.
+**Pull Request:** Keiner. Nur der Sitzungsbranch ist für Pushes freigegeben, kein Merge.
 
 ## TASK DESCRIPTION
 
 **Session Number:** 1
 
-**Goal:** Rename the three planets to Mustafar, Baroonda and Ilum.
+**Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
-**Scope and exclusions:** Display names only. Preserve course names, track IDs, theme keys, saves and gameplay. [Previous work](docs/verlauf/2026-12-23-cinder-state.md) merged in PR #24.
+**Scope and exclusions:** Sitzung 1 liefert nur den Plan, die Ausgangsbilder und die Demo als Referenz. Kein Spielcode. Streckenverlauf, Kollisionsformen, Fahrwerte, IDs und Reihenfolgen bleiben in allen Teilen unverändert. Neue Bauten, Tiere und Fahrer sind eigene Entwürfe.
 
-**Acceptance criteria:** The planet filter, track labels and race titles agree for all six courses. All other game data matches the merged base.
+**Acceptance criteria:** Jeder Schritt erfüllt die Abnahme in seiner Plandatei. Vergleichswerte der 17 Strecken in [PLAN.PART2.md](PLAN.PART2.md) bleiben gleich.
 
-**Required checks:** Focused catalogue test, exported-data comparison, Markdown links, offline menu, npm run check, harness:build, build:web, check:net and build.
+**Required checks:** npm run check, harness:build, build:web, check:net, build. Dazu ab Schritt 1A der Kontaktbogen mit Bewertungsbogen.
 
 ## TODO PROGRESS LIST
 
-1. [x] *Part 1: Planet names*
-   - [x] *1A: Update the three themes and six track labels together and verify saved selections.*
+1. [ ] *Teil 1: Grafikengine*
+   - [ ] *1A: Messlatte und Vergleichswerkzeug*
+   - [ ] *1B: Three.js r188 und neues Render-Gerüst*
+   - [ ] *1C: Vorpass, Bewegungsvektoren, zeitliche Kantenglättung*
+   - [ ] *1D: Verdeckung, Kontaktschatten, Streulicht*
+   - [ ] *1E: Schatten*
+   - [ ] *1F: HDRI-Himmel, Umgebungslicht, Belichtung*
+   - [ ] *1G: Volumetrische Luft*
+   - [ ] *1H: Material-Kern*
+   - [ ] *1I: Texturen in zwei Güteklassen*
+   - [ ] *1J: Reflexionen*
+   - [ ] *1K: Partikel 2.0*
+   - [ ] *1L: Wetter 2.0*
+   - [ ] *1M: Kamera, Wackeln, Bewegungsunschärfe*
+   - [ ] *1N: Farbe und Ausgabe*
+   - [ ] *1O: Grafikeinstellungen*
+   - [ ] *1P: Abnahme Teil 1*
+2. [ ] *Teil 2: Strecken und Welten*
+   - [ ] *2A: Gelände-Unterbau und Erosion*
+   - [ ] *2B: Felsbaukasten*
+   - [ ] *2C: Übergänge und Streckenrelief*
+   - [ ] *2D: Streu und Erzählorte*
+   - [ ] *2E: Fluide*
+   - [ ] *2F: Vegetation*
+   - [ ] *2G: Architekturbaukasten und Startanlagen*
+   - [ ] *2H: Zerstörbare Objekte*
+   - [ ] *2I: Spuren und Ablagerung*
+   - [ ] *2J: Leben*
+   - [ ] *2K: Tatooine: Weltsatz*
+   - [ ] *2KA: Boonta-Kessel*
+   - [ ] *2KB: Mos-Espa-Arena*
+   - [ ] *2KC: Dünenpass-Sprint*
+   - [ ] *2L: Ando Prime: Weltsatz*
+   - [ ] *2LA: Frostspalt-Ring*
+   - [ ] *2LB: Heulerschlucht-Sprint*
+   - [ ] *2M: Malastare: Weltsatz*
+   - [ ] *2MA: Malastare-100-Sprint*
+   - [ ] *2MB: Methan-Derby*
+   - [ ] *2N: Mustafar: Weltsatz*
+   - [ ] *2NA: Magma-Inferno*
+   - [ ] *2NB: Aschefall-Sprint*
+   - [ ] *2O: Baroonda: Weltsatz*
+   - [ ] *2OA: Dschungelfluss-Sprint*
+   - [ ] *2OB: Kronendach-Ring*
+   - [ ] *2P: Aquilaris: Weltsatz*
+   - [ ] *2PA: Aquilaris-Küstenlauf*
+   - [ ] *2PB: Hufeisenriff-Sprint*
+   - [ ] *2Q: Oovo IV: Weltsatz*
+   - [ ] *2QA: Oovo-IV-Gefängnis*
+   - [ ] *2QB: Henker-Sprint*
+   - [ ] *2R: Ilum: Weltsatz*
+   - [ ] *2RA: Kristallschlucht-Sprint*
+   - [ ] *2RB: Prismen-Ring*
+   - [ ] *2S: Abnahme Teil 2*
+3. [ ] *Teil 3: Pods, Cockpits, Fahrer, Schaden*
+   - [ ] *3A: Pod-Schmiede*
+   - [ ] *3B: Lack, Metall, Alterung*
+   - [ ] *3C: Klappensystem*
+   - [ ] *3D: Triebwerk, Düse, Abgas, Hitze*
+   - [ ] *3E: Überlast und Funken*
+   - [ ] *3F: Schwebephysik*
+   - [ ] *3G: Schadensmodell*
+   - [ ] *3H: Crash und Explosion*
+   - [ ] *3I: Cockpits und Armaturen*
+   - [ ] *3J: Fahrer*
+   - [ ] *3K: Animationen*
+   - [ ] *3L: Tuning- und Style-Teile*
+   - [ ] *3N: Hangar und Vorschau*
+   - [ ] *3O: Abnahme Teil 3*
+   - [ ] *3MA: Aurora XR-7*
+   - [ ] *3MB: Vrak Splitter-X*
+   - [ ] *3MC: Tenroc 6-Fach*
+   - [ ] *3MD: Quadra Lumber*
+   - [ ] *3ME: Hollo Needle*
+   - [ ] *3MF: Tyr Vespa*
+   - [ ] *3MG: Beerak Fireflare*
+   - [ ] *3MH: Pagali Ironclad*
+   - [ ] *3MI: Mak Starling*
+   - [ ] *3MJ: Mandrel Ram*
+   - [ ] *3MK: Tarn Cyclone*
+   - [ ] *3ML: Lyss Halo-9*
+   - [ ] *3MM: Dorn Manta*
+   - [ ] *3MN: Quill Voltspire*
+   - [ ] *3MO: Kestrel VX-9*
+   - [ ] *3MP: Vanta Rift*
+   - [ ] *3MQ: CODEX-01*
+   - [ ] *3MR: Vesper K-6*
+   - [ ] *3MS: Bastion R-4*
+   - [ ] *3MT: GPT-01*
+   - [ ] *3MU: Silex V3*
+   - [ ] *3MV: Nautil IX*
+   - [ ] *3MW: VORTEX-09*
+   - [ ] *3MX: Khepra S6*
+   - [ ] *3MY: Helix Q-7*
+   - [ ] *3MZ: Cinder CX-32*
+4. [ ] *Teil 4: Optimierung und HUD*
+   - [ ] *4A: Messstand*
+   - [ ] *4B: Geometrie und Sichtbarkeit*
+   - [ ] *4C: Shader und Ladezeit*
+   - [ ] *4D: Speicher und Texturen*
+   - [ ] *4E: Dynamische Auflösung*
+   - [ ] *4F: Splitscreen und Online*
+   - [ ] *4G: Fahrdaten*
+   - [ ] *4H: Rennen und Strecke*
+   - [ ] *4I: Modi, Cockpit, Zugänglichkeit*
+   - [ ] *4J: Grafikmenü und Benchmark*
+   - [ ] *4K: Endabnahme*
 
 ## DETAILS
 
@@ -38,39 +143,36 @@ Part of the Skill: arena-wa-state
 
 **Step:** 1A
 
-**Status:** `FINAL_REVIEW`
+**Status:** `IN_PROGRESS`
 
-Mustafar, Baroonda and Ilum are verified on the published game revision. [Course mapping](docs/verlauf/2026-12-23-planetennamen.md). This receipt changes only STATE.md.
+Der Plan ist geschrieben. Es fehlen noch Ausgangsbilder, Demo-Referenz und die Prüfung des veröffentlichten Stands.
 
 ### NEXT STEP
 
-Review the session branch against `Codex_dev`. No PR or merge was requested.
+Ausgangsbilder und Demo-Referenz ablegen, danach alle Pflichtprüfungen auf dem gepushten Stand laufen lassen.
 
 ### LAST CHANGES
 
 #### FILES
 
-- `src/game/data.ts`: theme names for loading and intro, planet fields for selection and filtering.
-- `tools/ci/unit.ts`: exercise the six existing track IDs. Related test labels, source comments and design notes use the same names.
-- `HANDOFF.md`, `docs/verlauf/` and `STATE.md`: preserve the previous receipt and identify the new task.
+- `PLAN.PART1.md` bis `PLAN.PART4.md`: Schritte mit Dateien, Abnahme und Zeit.
+- `PLAN.WORLDS.md`: Vorgaben je Planet für Licht, Stoffe, Formen, Bauten und Erzählorte.
+- `docs/verlauf/2026-12-23-planetennamen-state.md`: abgeschlossener Stand der vorigen Aufgabe.
 
 #### COMPLETED STEPS
 
-- 1A `926ee326c542c1520e4c5f6dc2d7b853364aa5da`: only three theme labels and six planet fields differ in the exported game data.
+- Noch keiner. Dieser Commit ist der Planungs-Checkpoint vor 1A.
 
 ### CHECKS
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-23T20:55Z | 1A | `926ee326c542c1520e4c5f6dc2d7b853364aa5da` | Chrome offline: select each planet, open all six saved tracks | PASS | Eight planets, 17 tracks, correct circuit and sprint per filter, six matching loading titles, best times preserved. |
-| 2026-12-23T20:54Z | 1A | `926ee326c542c1520e4c5f6dc2d7b853364aa5da` | npm run check, harness:build, build:web, check:net and build | PASS | 402 unit checks, 26 models, all 17 tracks, relay HTTP 200, both builds and harness. |
-| 2026-12-23T20:48Z | 1A | `926ee326c542c1520e4c5f6dc2d7b853364aa5da` | ONLY='planets:' npm run check:unit, compare exports to PR #24, resolve Markdown links | PASS | Six track IDs matched; no other data changes. All 586 local references resolved. |
+| 2026-12-24T00:50Z | 1A | `ad92221a3ee6b57398aaad3969972eedb4a3d3d8` | npm run check auf der Basis | PASS | 17 Strecken, 26 Modelle, Relay. Laufzeit 3:59 min. |
 
 ## PROBLEMS/LIMITS
 
-- No changes to track geometry, graphics settings or the online protocol.
+- Die Sandbox hat 2 GB RAM und keine Grafikkarte. Bildraten sind hier nicht messbar.
 
 ## COMMITS
 
-- **`THIS`:** 1A receipt: Record the verified planet labels, saved tracks and release checks.
-- **`926ee326c542c1520e4c5f6dc2d7b853364aa5da`:** 1A: Rename the planets on the merged Codex_dev baseline.
+- **`THIS`:** 1A: Planungs-Checkpoint mit Plan in vier Teilen und Weltvorgaben.
