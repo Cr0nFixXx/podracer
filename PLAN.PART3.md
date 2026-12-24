@@ -22,7 +22,7 @@
 | Gegner mittel (neu) | – | 40.000 | 60.000 |
 | Gegner fern | 1.100 | 1.100 | 1.100 |
 
-Zum Vergleich: Der Demo-Racer hat auf mittlerer Netzdichte 1,48 Mio. Dreiecke. Niedrig, Mittel und Hoch behalten ihre heutigen Grenzen aus `tools/ci/pods.ts`.
+Zum Vergleich: Der Demo-Racer hat auf Stufe Hoch 2,1 Mio. Dreiecke (gemessen). Niedrig, Mittel und Hoch behalten ihre heutigen Grenzen aus `tools/ci/pods.ts`.
 
 ---
 

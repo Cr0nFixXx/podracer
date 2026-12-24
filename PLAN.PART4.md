@@ -160,6 +160,20 @@ Zielrechner laut `docs/adr/0002`: Core i9 mit RTX 4090. **Diese Sandbox hat kein
 
 Zeitbasis: Zeitklassen in [Teil 1](PLAN.PART1.md). Eine Sitzung hat höchstens 75 Werkzeugrunden. Bei 10, 20 und 40 Runden je M, L und XL sowie 10 Runden für Einrichtung und Übergabe sind das **rund 30 Sitzungen**. Jeder Schritt ist einzeln gesichert, du kannst nach jedem aufhören oder die Reihenfolge ändern.
 
+## Haltepunkte für deine Freigabe
+
+An diesen Stellen ist etwas Spielbares fertig. Du testest auf der RTX 4090 und entscheidest, bevor es in die Breite geht.
+
+| Halt | Nach Schritt | Du siehst | Du entscheidest |
+|---|---|---|---|
+| H1 | 1P | Neue Engine auf allen alten Strecken | Bildrate und Grundlook |
+| H2 | 2KA | Erste fertige Strecke: Boonta-Kessel | Stil für die übrigen 16 |
+| H3 | 3MZ | Erster fertiger Racer: Cinder CX-32 | Stil für die übrigen 25 |
+| H4 | 2S und 3O | Alle Strecken, alle Racer | Reihenfolge der Feinarbeit |
+| H5 | 4K | Fertiges Upgrade | Pull Request |
+
+Bei H2 und H3 kostet eine Kursänderung am wenigsten. Danach wird derselbe Stil 16- und 25-mal angewendet.
+
 ## Größte Risiken
 
 | Risiko | Gegenmaßnahme |

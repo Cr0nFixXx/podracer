@@ -13,6 +13,7 @@ Grafik, Strecken, Pods und HUD werden in 103 Schritten erneuert. Bisher gibt es 
 | [PLAN.PART3.md](PLAN.PART3.md) | 26 Racer, Schaden, Cockpits, Fahrer, Schritte 3A bis 3O |
 | [PLAN.PART4.md](PLAN.PART4.md) | Optimierung und HUD, Schritte 4A bis 4K |
 | [PLAN.WORLDS.md](PLAN.WORLDS.md) | Verbindliche Vorgaben je Planet |
+| [reference/pod-demo](reference/pod-demo/README.md) | Demo-Racer als Messlatte: Quelltext, sieben Bilder, Textur-Skript |
 
 Die alten Gestaltungsvorgaben in [DESIGN.md](DESIGN.md) sind für diesen Auftrag aufgehoben und werden in Schritt 1P neu gefasst. Weiter gilt: kein Filmkorn, kein dominanter Bloom, Strecke bei Renntempo lesbar.
 
@@ -37,7 +38,7 @@ Nur der Sitzungsbranch ist für Pushes freigegeben. Kein PR, kein Merge ohne neu
 ## Arbeiten in der Sandbox
 
 1. Vor jedem langen Renderlauf committen und pushen. Am 24.12. fiel die Sandbox bei Testbildern wegen Speichermangel aus.
-2. Nie zwei Renderläufe gleichzeitig starten (2 GB RAM, keine Grafikkarte).
+2. Nie zwei Renderläufe gleichzeitig starten (2 GB RAM, keine Grafikkarte). Den Offline-Build mit `GOMAXPROCS=1 NODE_OPTIONS=--max-old-space-size=900 npm run build` ausführen, sonst bricht er mit Exit 137 ab.
 3. Nach einem Neustart kann `.git` fehlen. Dann flach klonen (`--depth 5`), nur den Ordner `.git` übernehmen und mit `git status` vergleichen.
 
 ## Wegweiser

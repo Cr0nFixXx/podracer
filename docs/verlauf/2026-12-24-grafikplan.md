@@ -32,13 +32,21 @@ Startkamera, Racer Aurora XR-7, sieben Gegner, WebGPU auf einem Software-Rendere
 | Laden und Aufnehmen einer Welt auf Ultra | meist 149 bis 218 s, einmal 509 s unter Speicherdruck |
 | Startplätze `boonta`, `frost`, `magma`, `jungle` | 845 bis 1.000 Zeichenaufrufe, 4,9 bis 6,6 Mio. Dreiecke |
 | Flacher Klon mit fünf Commits | 37 MB `.git` |
+| Offline-Build in der Sandbox | 31,0 MB, 18 s, nur mit auf 900 MB begrenztem Heap |
+
+## Referenz
+
+Der Demo-Racer liegt unter [reference/pod-demo](../../reference/pod-demo/README.md) mit sieben Ansichten: [Totale](../../reference/pod-demo/shots/01-totale.jpg) · [Klappen](../../reference/pod-demo/shots/02-klappen.jpg) · [Binder](../../reference/pod-demo/shots/03-binder.jpg) · [Cockpitgondel](../../reference/pod-demo/shots/04-cockpitgondel.jpg) · [Verfolger](../../reference/pod-demo/shots/05-verfolger.jpg) · [Cockpit](../../reference/pod-demo/shots/06-cockpit.jpg) · [Regen](../../reference/pod-demo/shots/07-regen.jpg).
+
+Aufgenommen mit WebGPU auf Stufe Hoch, 960 × 540, ohne Shader- oder Konsolenfehler. 2,1 Mio. Dreiecke im Racer, 8,7 bis 17,8 Mio. je Bild. Die Texturen (14 MB) erzeugt `tools/textures.mjs`, sie liegen nicht in Git.
 
 ## Nicht geprüft
 
 - Bildraten. Die Sandbox hat keine Grafikkarte.
 - Andere Kameras, Tageszeiten und Wetterlagen. Die Bilder zeigen nur den Startplatz.
 - WebGL2 und Splitscreen in diesem Durchgang.
+- Die Referenz auf Stufe Ultra mit 4K-Texturen.
 
 ## Zwischenfall
 
-Parallele Testbilder haben den Speicher (2 GB) erschöpft, die Sandbox musste neu starten. Die Plandateien blieben erhalten, der Git-Ordner und die Demo nicht. Folge für den Plan: vor jedem langen Lauf pushen, nie zwei Renderläufe gleichzeitig.
+Parallele Testbilder haben den Speicher (2 GB) erschöpft, die Sandbox musste neu starten. Die Plandateien blieben erhalten, der Git-Ordner und die Demo nicht. Die Demo ist aus dem Sitzungsverlauf neu aufgebaut, ohne ihre Menüoberfläche. Folge für den Plan: vor jedem langen Lauf pushen, nie zwei Renderläufe gleichzeitig.

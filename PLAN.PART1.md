@@ -3,7 +3,7 @@
 **Nächste Aktion:** Schritt 1A starten. Dafür `reference/pod-demo/` ansehen und `tools/harness/ref.mjs` anlegen.
 
 **Stand:** Plan fertig, noch kein Spielcode geändert. Ausgangspunkt `ad92221`, `npm run check` grün.
-**Reihenfolge:** Teil 1 → [Teil 2](PLAN.PART2.md) → [Teil 3](PLAN.PART3.md) → [Teil 4](PLAN.PART4.md). Weltvorgaben: [PLAN.WORLDS.md](PLAN.WORLDS.md).
+**Reihenfolge:** Teil 1 → [Teil 2](PLAN.PART2.md) → [Teil 3](PLAN.PART3.md) → [Teil 4](PLAN.PART4.md). Ausnahme: Der Messstand 4A kommt direkt nach 1B. Weltvorgaben: [PLAN.WORLDS.md](PLAN.WORLDS.md). Haltepunkte für deine Freigabe: [Teil 4](PLAN.PART4.md).
 
 ## So liest du die Schritte
 
@@ -41,6 +41,7 @@ Grundlage sind Aufnahmen auf Ultra aus der Startkamera, abgelegt unter `docs/ver
 - **Streckenverlauf bleibt.** `pts`, `alts`, Breiten und Set-Piece-Positionen sind tabu. Beweis: Die Zeilen `layout:` und `tunnels:` aus `npm run check` stimmen vor und nach jedem Schritt überein.
 - **Beide Renderer laufen.** WebGPU und WebGL2 für Solo und Online, Splitscreen nur WebGPU.
 - **16 Texturen je Shader-Stufe** sind das WebGPU-Grundlimit. Die Demo hat es einmal überschritten, dann zeichnet die GPU nichts. Schritt 1H baut dafür eine automatische Prüfung.
+- **2 GB Arbeitsspeicher in der Sandbox.** `npm run build` braucht hier `GOMAXPROCS=1 NODE_OPTIONS=--max-old-space-size=900`, sonst beendet ihn das System.
 - **128 MB Arbeitsbereich** samt `.git`. Jede Binärdatei zählt doppelt (Arbeitskopie plus Git-Objekt).
 - **Eigene Entwürfe.** Neue Bauten, Wracks, Tiere und Piloten bekommen eigene Formen und Namen. Keine Nachbauten bekannter Filmrequisiten, Figuren oder Kulissen.
 
@@ -53,7 +54,7 @@ Aufgehoben sind laut Auftrag die alten Gestaltungsvorgaben in `DESIGN.md`. Weite
 **Ergebnis:** Jeder spätere Schritt lässt sich mit einem Befehl gegen Demo und Ausgangslage vergleichen.
 
 1. `tools/harness/ref.mjs` anlegen: je Strecke vier feste Ansichten (Startplatz, Verfolger bei Tempo, Kurve aus Fahrersicht, Landschaft).
-2. Kontaktbogen erzeugen: links Ausgangslage, Mitte aktuell, rechts passendes Demo-Bild.
+2. Kontaktbogen erzeugen: links Ausgangslage, Mitte aktuell, rechts passendes Demo-Bild aus `reference/pod-demo/shots/`.
 3. Bewertungsbogen fest einbauen (siehe unten) und Werte als JSON neben die Bilder schreiben.
 4. Konsolenfehler, Shaderfehler und Texturzahl je Material mitprotokollieren.
 
@@ -189,8 +190,8 @@ Dazu `tools/ci/shaderlimits.ts`: zählt Texturen je Material im gebauten Shader 
 
 | Posten | Heute | Ziel |
 |---|---:|---:|
-| `.git` (flacher Klon) | 48 MB | höchstens 70 MB |
-| Arbeitskopie ohne `node_modules` | 42 MB mit Demo | höchstens 50 MB |
+| `.git` (flacher Klon) | 39 MB | höchstens 65 MB |
+| Arbeitskopie ohne `node_modules` und Bauprodukte | 30 MB | höchstens 50 MB |
 | Neue Scans und Himmel gesamt | 0 | höchstens 12 MB |
 
 **Abnahme:** Summe unter 120 MB nach `git gc --prune=now`. Offline-Start ohne `hq/` funktioniert.

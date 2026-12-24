@@ -145,18 +145,20 @@ Part of the Skill: arena-wa-state
 
 **Status:** `IN_PROGRESS`
 
-Plan, Ausgangsbilder, Übergabe und Quelltext der Referenz sind veröffentlicht. Es fehlen die sieben Referenzbilder.
+Planung vollständig veröffentlicht: Plan, Weltvorgaben, Ausgangsbilder, Referenz mit sieben Bildern. Die Pflichtprüfungen auf diesem Stand folgen und werden als Quittung nachgetragen.
 
 ### NEXT STEP
 
-Referenzbilder rendern, unter `reference/pod-demo/shots/` ablegen und prüfen.
+Schritt 1A aus [PLAN.PART1.md](PLAN.PART1.md) beginnen: `tools/harness/ref.mjs` mit vier festen Ansichten je Strecke und Kontaktbogen anlegen.
 
 ### LAST CHANGES
 
 #### FILES
 
-- `reference/pod-demo/`: Demo-Racer als Grafikreferenz, dazu `tools/textures.mjs` für Himmel und Scans.
+- `PLAN.PART1.md` bis `PLAN.PART4.md`, `PLAN.WORLDS.md`: Plan mit 103 Schritten, Haltepunkten und Weltvorgaben.
+- `reference/pod-demo/`: Demo-Racer als Grafikreferenz mit sieben Bildern und Textur-Skript.
 - `docs/verlauf/2026-12-24-ausgangslage/`, `docs/verlauf/2026-12-24-grafikplan.md`: Startbilder und Bericht.
+- `HANDOFF.md`, `TODO.md`, `docs/verlauf/README.md`: Einstieg und Index.
 
 #### COMPLETED STEPS
 
@@ -176,9 +178,11 @@ Referenzbilder rendern, unter `reference/pod-demo/shots/` ablegen und prüfen.
 - Die Sandbox hat 2 GB RAM und keine Grafikkarte. Bildraten sind hier nicht messbar.
 - Parallele Renderläufe haben die Sandbox am 24.12. zum Absturz gebracht. Vor langen Läufen pushen, nie zwei gleichzeitig.
 - `npm run build` wurde mit 1.300 MB Heap vom System beendet (Exit 137). Mit `GOMAXPROCS=1 NODE_OPTIONS=--max-old-space-size=900` läuft er durch.
+- Der Branch `01a29e8a-c14a-77e2-90fe-cdb958cdd2f5_Claude_4d` gehört zu einem parallelen Planungslauf und bleibt unberührt.
 
 ## COMMITS
 
-- **`THIS`:** 1A: Demo-Racer als Grafikreferenz mit Textur-Skript.
+- **`THIS`:** 1A: Referenzbilder, Haltepunkte und gemessenes Speicherbudget.
+- **`7c7b1d5d6ca994ca0a6e848cd2577cd6f771a670`:** 1A: Demo-Racer als Grafikreferenz mit Textur-Skript.
 - **`6cfb82cb8568bd059cfe52066a1ba9aeb3223e1d`:** 1A: Ausgangsbilder, Bericht und Übergabe zum Grafikplan.
 - **`013427c10845814b92f1d2d3d62e255c002b20ef`:** 1A: Planungs-Checkpoint mit Plan in vier Teilen und Weltvorgaben.
