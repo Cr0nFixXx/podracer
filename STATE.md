@@ -5,11 +5,11 @@ Part of the Skill: arena-wa-state
 
 **Repo:** `https://github.com/Cr0nFixXx/podracer.git`
 
-**Base Branch:** `Claude_proto` at `43dc152222cde7b506b16ea8e613b63cbf81316f`
+**Base Branch:** `Claude_proto` at `55217dcb5afd8d506aed3e853c9d278e61e8f2cc`
 
-**Session Branch:** `01a29e89-9cfb-7664-a29c-b39a8bc8556d_Claude_10`
+**Session Branch:** `01a29e89-9cfb-7664-a29c-b39a8bc8556d_Claude_f8`
 
-**Last Successful Commit:** `d6451fc3f7ee0275eaa54b4a8c0c641776ae2584`
+**Last Successful Commit:** `6381969006100b15a44300ba851eb7bb844fedb4`
 
 **Remote:** `origin`
 
@@ -17,11 +17,11 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 2
+**Session Number:** 3
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
-**Scope and exclusions:** Sitzung 1 lieferte Plan, Ausgangsbilder und Demo. Sitzung 2 setzt Teil 1 um, beginnend mit 1A. Streckenverlauf, Kollisionsformen, Fahrwerte, IDs und Reihenfolgen bleiben in allen Teilen unverändert. Neue Bauten, Tiere und Fahrer sind eigene Entwürfe.
+**Scope and exclusions:** Sitzung 1 lieferte Plan, Ausgangsbilder und Demo. Sitzung 2 lieferte 1A. Sitzung 3 setzt Teil 1 ab 1B fort. Streckenverlauf, Kollisionsformen, Fahrwerte, IDs und Reihenfolgen bleiben in allen Teilen unverändert. Neue Bauten, Tiere und Fahrer sind eigene Entwürfe.
 
 **Acceptance criteria:** Jeder Schritt erfüllt die Abnahme in seiner Plandatei. Vergleichswerte der 17 Strecken in [PLAN.PART2.md](PLAN.PART2.md) bleiben gleich.
 
@@ -31,8 +31,8 @@ Part of the Skill: arena-wa-state
 
 1. [ ] *Teil 1: Grafikengine*
    - [x] *1A: Messlatte und Vergleichswerkzeug*
-   - [ ] *1B: Three.js r188 und neues Render-Gerüst*
-   - [ ] *1C: Vorpass, Bewegungsvektoren, zeitliche Kantenglättung*
+   - [x] *1B: Three.js r188 und neues Render-Gerüst*
+   - [x] *1C: Vorpass, Bewegungsvektoren, zeitliche Kantenglättung*
    - [ ] *1D: Verdeckung, Kontaktschatten, Streulicht*
    - [ ] *1E: Schatten*
    - [ ] *1F: HDRI-Himmel, Umgebungslicht, Belichtung*
@@ -125,7 +125,7 @@ Part of the Skill: arena-wa-state
    - [ ] *3MY: Helix Q-7*
    - [ ] *3MZ: Cinder CX-32*
 4. [ ] *Teil 4: Optimierung und HUD*
-   - [ ] *4A: Messstand*
+   - [x] *4A: Messstand*
    - [ ] *4B: Geometrie und Sichtbarkeit*
    - [ ] *4C: Shader und Ladezeit*
    - [ ] *4D: Speicher und Texturen*
@@ -141,20 +141,31 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 1A
+**Step:** 1D
 
-**Status:** `VERIFIED`
+**Status:** `IN_PROGRESS`
 
-`tools/harness/ref.mjs` vergleicht je Strecke vier feste Ansichten mit Ausgangslage und Demo, misst Belichtung, Schärfe, Pipelines und Texturen je Shader-Stufe und führt den Bewertungsbogen als JSON. Neue Ansichten `refShot` in `tools/harness/game.ts`. Die Abnahme ist erfüllt.
+Noch kein Code. Dieser Commit trägt nur die Doku der Schritte 1B, 4A und 1C nach: [Neue Render-Kette](docs/verlauf/2026-12-24-render-kette.md).
 
 ### NEXT STEP
 
-Schritt 1B: Three.js r188 und die umschaltbare Kette `classic` / `next` prüfen und veröffentlichen.
+Schritt 1D: `src/game/render/shadows.ts` anlegen, GTAO über `builtinAOContext` und Kontaktschatten (`SSSNode`, 0,4 m) in einem gemeinsamen Puffer an das beleuchtete Bild geben.
 
 ### LAST CHANGES
 
 #### FILES
 
+- `docs/verlauf/2026-12-24-render-kette.md`, `docs/verlauf/README.md`: Bericht der Schritte 1B, 4A und 1C.
+- `docs/regeln/grafik.md`, `docs/regeln/tests.md`, `README.md`, `HANDOFF.md`, `PLAN.PART1.md`: zwei Ketten, Messlauf, Einstieg.
+- `src/game/render/pipeline.ts`: TRAA, Schärfung, Erkennung von Kameraschnitten, Prüfbilder.
+- `src/game/Game.ts`, `src/game/settings.ts`, `src/ui/GfxPanels.tsx`, `tools/harness/game.ts`: Schnitt beim Rückblick, Beschriftung TRAA, Parameter `post` und `aa`, zwölf Bilder je Aufnahme.
+- `src/game/bench.ts`, `src/ui/BenchPanel.tsx`: Messlauf, Auswertung, Anzeige.
+- `src/App.tsx`, `src/ui/RaceView.tsx`, `src/ui/screens.tsx`, `src/game/Game.ts`, `src/game/render/chain.ts`, `src/game/post.ts`, `src/game/render/pipeline.ts`: Anschluss des Messlaufs.
+- `tools/ci/unit.ts`: Test für Auswertung, festen Zufall und festes Feld.
+- `package.json`, `package-lock.json`: three und @types/three 0.188.0.
+- `src/game/render/`: `chain.ts` (Schnittstelle, Aufwärmen, Pipelinezähler), `prepass.ts`, `pipeline.ts`, `grade.ts`, `reflections.ts`, `volumetrics.ts`, `ssr187.js` (r187-Fassung der Spiegelungs-Node, MIT).
+- `src/game/post.ts`, `src/game/sunShadow.ts`: auf die Bausteine und r188 umgestellt.
+- `src/game/Game.ts`, `playerView.ts`, `settings.ts`, `src/ui/GfxPanels.tsx`, `tools/harness/game.ts`: Umschalter `engine`, `GFX_REV` 4.
 - `tools/harness/ref.mjs`, `tools/harness/game.ts`, `docs/regeln/tests.md`: Vergleichswerkzeug mit Bogen, Messwerten und Anleitung.
 - `STATE.md`, `HANDOFF.md`: Basis, Sitzungsbranch und Freigabe für Sitzung 2.
 - `PLAN.PART1.md` bis `PLAN.PART4.md`, `PLAN.WORLDS.md`: Plan mit 103 Schritten, Haltepunkten und Weltvorgaben.
@@ -164,12 +175,27 @@ Schritt 1B: Three.js r188 und die umschaltbare Kette `classic` / `next` prüfen 
 
 #### COMPLETED STEPS
 
+- **1C:** Vorpass mit Bewegungsvektoren, TRAA, RCAS. Beleg: Prüfläufe auf `6381969`.
+- **4A:** Messstand. Beleg: Prüflauf und zwei Messläufe auf `25d91d5`.
+- **1B:** Three.js r188, Umschalter `engine`, neue Kette mit Vorpass. Beleg: Prüfläufe auf `21a93ea`.
 - **1A:** `node tools/harness/ref.mjs <strecke>` liefert Bogen und JSON ohne Handarbeit. Beleg: Lauf auf `boonta` mit Exit 0, 184 Pipelines, höchstens 14 Texturen je Stufe.
 
 ### CHECKS
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-24T17:04Z | 1C | `6381969006100b15a44300ba851eb7bb844fedb4` | Prüfseite boonta, `engine=next` mit TRAA auf WebGL2, Startplatz | PASS | 202 Pipelines, keine Konsolen- oder Shadermeldung. |
+| 2026-12-24T16:59Z | 1C | `6381969006100b15a44300ba851eb7bb844fedb4` | harness:build, build:web, check:net, build auf diesem Code | PASS | Alle vier Exit 0, HTTP 200, dist/index.html 31,1 MB. |
+| 2026-12-24T16:58Z | 1C | `6381969006100b15a44300ba851eb7bb844fedb4` | Standbild nach zwölf Bildern, 512 x 288 auf 1280 x 720 | PASS | Keine Treppen an Starttor und Pods, keine Konsolenmeldung. |
+| 2026-12-24T16:58Z | 1C | `6381969006100b15a44300ba851eb7bb844fedb4` | Geschwindigkeitspuffer am Startplatz, `next` auf WebGPU | PASS | Kamera in Ruhe: 147.456 Bildpunkte exakt 0. Gegenprobe mit 0,5 m Versatz: 72,2 % bewegt, danach wieder 0. Sprung um 40 m verwirft den Verlauf einmal. |
+| 2026-12-24T16:46Z | 1C | `6381969006100b15a44300ba851eb7bb844fedb4` | npm run check im sauberen Klon | PASS | 403 Modultests, 26 Modelle, 17 Strecken, Streckenwerte gleich 1B, Exit 0. |
+| 2026-12-24T16:44Z | 4A | `25d91d54ca64038a50282bb2f3420c7e4000021e` | Zwei Messläufe hintereinander im Browser (`next`, WebGPU, 0,1 s) | PASS | Zielpunkte 206,0 und 205,2 m. GPU gesamt 3440 und 3361 ms, 2,3 % Abweichung auf dem Software-Renderer. Keine Pipeline nachgebaut. |
+| 2026-12-24T16:34Z | 4A | `25d91d54ca64038a50282bb2f3420c7e4000021e` | npm run check im sauberen Klon | PASS | 403 Modultests, 17 Strecken, Streckenwerte gleich 1B, Exit 0. |
+| 2026-12-24T16:17Z | 4A | `9be2e1533eb6efa19313179809dc968de7f16ca0` | Zwei Messläufe hintereinander im Browser, Zielpunkt vergleichen | FAIL | 249,0 gegen 219,2 m. Gegnerfeld würfelte nach dem Laden, Countdown lief vor der Übernahme an. |
+| 2026-12-24T16:29Z | 4A | `9be2e1533eb6efa19313179809dc968de7f16ca0` | npm run check im sauberen Klon | PASS | 403 Modultests, 17 Strecken, Streckenwerte gleich 1B, Exit 0. |
+| 2026-12-24T16:15Z | 1B | `21a93eaefad6b00751e1cddebad369f4ae102d4b` | Alte gegen neue Kette auf r188, `engine=classic`, Startplatz | PASS | 97,9 % der Pixel gleich, Rest höchstens 1 von 255. `next` gegen `classic`: höchstens 8, Mittel 0,11. |
+| 2026-12-24T16:15Z | 1B | `21a93eaefad6b00751e1cddebad369f4ae102d4b` | Prüfseite boonta, `engine=next` auf WebGPU und WebGL2 | PASS | Startplatz und Verfolger ohne Konsolen- oder Shadermeldung. 228 und 216 Pipelines nach dem Aufwärmen. |
+| 2026-12-24T15:48Z | 1B | `21a93eaefad6b00751e1cddebad369f4ae102d4b` | npm run check im sauberen Klon | PASS | 402 Modultests, 26 Modelle, 17 Strecken, Relay, Exit 0. |
 | 2026-12-24T09:00Z | 1A | `d6451fc3f7ee0275eaa54b4a8c0c641776ae2584` | node tools/harness/ref.mjs boonta in sauberem Klon | PASS | Vier Ansichten in einem Lauf, Exit 0, 0 Meldungen, 767 s. |
 | 2026-12-24T08:35Z | 1A | `fd4323eec039ea8ee685f747229aa1635e7ec0d2` | node tools/harness/ref.mjs boonta --base --only landschaft in sauberem Klon | FAIL | Fehlendes Bild aufgenommen, aber 506 s: Der GPU-Prozess des ersten Browsers lief nach close() weiter, zwei Browser teilten sich 2 GB. Browser wird jetzt samt Kindprozessen beendet. |
 | 2026-12-24T08:15Z | 1A | `ffd1b19653e021a5cf4551e9f084387d29c3e6ce` | node tools/harness/ref.mjs boonta --base in sauberem Klon | FAIL | Sieben von acht Bildern. Browser beim letzten Bild der Ausgangslage vom System beendet (Speicher). Zweiter Versuch eingebaut. |
@@ -187,6 +213,9 @@ Schritt 1B: Three.js r188 und die umschaltbare Kette `classic` / `next` prüfen 
 
 ## PROBLEMS/LIMITS
 
+- **1C:** Bei bewegter Kamera meldet mindestens ein Bildpunkt eine Geschwindigkeit von 72.333 Bildpunkten. TRAA verwirft ihn. Vor der Bewegungsunschärfe (1M) die Stelle suchen und den Wert begrenzen.
+- **4A:** Die Abnahme „höchstens 3 % Abweichung auf deinem Rechner“ kann nur der Auftraggeber bestätigen. In der Sandbox liegen zwei Läufe 0,8 m auseinander, weil das erste Rennen Zustände auf der Seite hinterlässt.
+- **1B, offen für den Auftraggeber:** r188 rechnet die Mehrfachstreuung der Umgebungsspiegelung neu. Metall in `classic` weicht deshalb von r187 ab (Startplatz: Mittel 1,4, höchstens 63 von 255; Himmel und Gelände sind gleich). Pixelgleich ginge nur mit einer Kopie des alten Lichtmodells. `classic` entfällt mit 1P.
 - Die Sandbox hat 2 GB RAM und keine Grafikkarte. Bildraten sind hier nicht messbar.
 - Parallele Renderläufe haben die Sandbox am 24.12. zum Absturz gebracht. Vor langen Läufen pushen, nie zwei gleichzeitig.
 - `npm run build` wurde mit 1.300 MB Heap vom System beendet (Exit 137). Mit `GOMAXPROCS=1 NODE_OPTIONS=--max-old-space-size=900` läuft er durch.
@@ -194,7 +223,17 @@ Schritt 1B: Three.js r188 und die umschaltbare Kette `classic` / `next` prüfen 
 
 ## COMMITS
 
-- **`THIS`:** 1A: Quittung.
+- **`THIS`:** 1D: Nachweis für TRAA auf WebGL2 nachgetragen.
+- **`d3bbb44933e352c5c070de3ee123ee198829d048`:** 1D: Doku der Schritte 1B, 4A und 1C, Einstieg für den nächsten Schritt.
+- **`a072bf0346d11f36ad435670003ddd690fe62468`:** 1C: Quittung.
+- **`6381969006100b15a44300ba851eb7bb844fedb4`:** 1C: Zeitliche Kantenglättung und Schärfung in der neuen Kette.
+- **`6339c5d4e4646bfab715641bb37ad1b177e172ae`:** 4A: Quittung.
+- **`25d91d54ca64038a50282bb2f3420c7e4000021e`:** 4A: Gleiches Feld und gleiche Uhr in jedem Messlauf.
+- **`9be2e1533eb6efa19313179809dc968de7f16ca0`:** 4A: Anlauf der Messfahrt ohne Zeichnen.
+- **`e209dda876f30e749ea9a639797c74747bd69468`:** 4A: Messstand mit fester Messfahrt, Text und JSON.
+- **`9d0b29b361ee132a1352ed7746c1cacb7536fbf9`:** 1B: Quittung.
+- **`21a93eaefad6b00751e1cddebad369f4ae102d4b`:** 1B: Three.js r188 und neues Render-Gerüst neben der alten Kette.
+- **`6083e19a6e935a77f615dd4347f76fcecfcbdc29`:** 1A: Quittung.
 - **`d6451fc3f7ee0275eaa54b4a8c0c641776ae2584`:** 1A: Browser nach jedem Lauf vollständig beenden.
 - **`fd4323eec039ea8ee685f747229aa1635e7ec0d2`:** 1A: Zweiter Versuch, wenn das System den Browser beendet.
 - **`ffd1b19653e021a5cf4551e9f084387d29c3e6ce`:** 1A: Typfehler im Harness behoben.

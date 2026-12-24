@@ -4,7 +4,7 @@
 
 ## Aktueller Auftrag
 
-Grafik, Strecken, Pods und HUD werden in 103 Schritten erneuert. Bisher gibt es Plan, Ausgangsbilder und Referenz, noch keinen neuen Spielcode.
+Grafik, Strecken, Pods und HUD werden in 103 Schritten erneuert. Fertig sind Vergleichswerkzeug (1A), Render-Gerüst (1B), zeitliche Kantenglättung (1C) und Messstand (4A). Die neue Kette ist im Spiel über Einstellungen → „Neue Grafik-Engine“ wählbar, Standard bleibt die alte. [Bericht](docs/verlauf/2026-12-24-render-kette.md)
 
 | Datei | Inhalt |
 |---|---|
@@ -22,9 +22,9 @@ Die alten Gestaltungsvorgaben in [DESIGN.md](DESIGN.md) sind für diesen Auftrag
 | Rolle | Stand |
 |---|---|
 | Repository | `origin` = `https://github.com/Cr0nFixXx/podracer.git` |
-| Ausgangspunkt | `Claude_proto` bei `43dc152222cde7b506b16ea8e613b63cbf81316f` |
-| Sitzungsbranch | `01a29e89-9cfb-7664-a29c-b39a8bc8556d_Claude_10` |
-| Andere Läufe | `01a29e8a-c14a-77e2-90fe-cdb958cdd2f5_Claude_01` (Planung) und `…_Claude_4d` (eigener Plan zur selben Aufgabe). Nicht vermischen, nicht überschreiben. |
+| Ausgangspunkt | `Claude_proto` bei `55217dcb5afd8d506aed3e853c9d278e61e8f2cc` |
+| Sitzungsbranch | `01a29e89-9cfb-7664-a29c-b39a8bc8556d_Claude_f8` |
+| Andere Läufe | `01a29e8a-c14a-77e2-90fe-cdb958cdd2f5_Claude_01` (Planung), `…_Claude_10` (1A, bereits in `Claude_proto`), `…_Claude_15` und `…_Claude_4d` (eigene Läufe zur selben Aufgabe). Nicht vermischen, nicht überschreiben. |
 
 Nur der Sitzungsbranch ist für Pushes freigegeben. Kein PR, kein Merge ohne neue Freigabe. Zugangsdaten nie in Dateien, Commits oder Git-Konfiguration ablegen. Die Hinweise auf `dev` und 13 Strecken im benutzergepflegten `CLAUDE.md` beschreiben nicht diesen Auftrag. [Git und Wiederaufnahme](docs/regeln/git-sandbox.md)
 

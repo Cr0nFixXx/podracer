@@ -530,7 +530,7 @@ export function SettingsScreen({ profile, update, go }: { profile: Profile; upda
       <div className="relative z-10 flex-1 flex flex-col min-h-0 w-full p-6 max-w-[1720px] mx-auto">
         <div className="flex items-center justify-between mb-4 shrink-0">
           <h2 className="font-display text-3xl text-amber-200 tracking-[0.3em]">EINSTELLUNGEN</h2>
-          <div className="flex gap-2"><Btn active={tab === 'gfx'} onClick={() => setTab('gfx')}>Grafik &amp; Ton</Btn><Btn active={tab === 'keys'} onClick={() => setTab('keys')}>Steuerung</Btn><Btn pad="back" onClick={() => go('menu')}>‹ Zurück</Btn></div>
+          <div className="flex gap-2"><Btn onClick={() => go('bench')}>Messlauf (1 Minute)</Btn><Btn active={tab === 'gfx'} onClick={() => setTab('gfx')}>Grafik &amp; Ton</Btn><Btn active={tab === 'keys'} onClick={() => setTab('keys')}>Steuerung</Btn><Btn pad="back" onClick={() => go('menu')}>‹ Zurück</Btn></div>
         </div>
         <div className="grid grid-cols-3 gap-4 content-start">
           {tab === 'gfx' && <GfxPanels profile={profile} update={update} />}

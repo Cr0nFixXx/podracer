@@ -3,7 +3,7 @@ import { Btn, Panel, Slider, Toggle } from './common';
 
 type Upd = (fn: (p: Profile) => Profile) => void;
 /** Changing one of these keeps the selected preset; everything else switches it to "Benutzerdefiniert". */
-const KEEP: (keyof GfxSettings)[] = ['fov', 'showFps', 'bloomStrength', 'backend'];
+const KEEP: (keyof GfxSettings)[] = ['fov', 'showFps', 'bloomStrength', 'backend', 'engine'];
 
 /** All graphics panels (shared by the settings screen and the pause menu). Render inside a 3-column grid. */
 export function GfxPanels({ profile, update }: { profile: Profile; update: Upd }) {
@@ -42,6 +42,7 @@ export function GfxPanels({ profile, update }: { profile: Profile; update: Upd }
         <Toggle label="Parallax-Occlusion-Mapping" value={g.parallax} onChange={v => set('parallax', v)} />
         <Toggle label="Bump-Mapping" value={g.bumpMapping ?? true} onChange={v => set('bumpMapping', v)} />
         <Toggle label="Static Batching" value={g.batching ?? true} onChange={v => set('batching', v)} />
+        <Toggle label="Neue Grafik-Engine (Vorschau, ab nächstem Rennen)" value={g.engine === 'next'} onChange={v => set('engine', v ? 'next' : 'classic')} />
         <Toggle label="WebGL2 erzwingen (statt WebGPU)" value={g.backend === 'webgl'} onChange={v => set('backend', v ? 'webgl' : 'auto')} />
       </Panel>
       <Panel title="Effekte & Ton">
@@ -55,7 +56,7 @@ export function GfxPanels({ profile, update }: { profile: Profile; update: Upd }
         <Toggle label="Bloom" value={g.bloom} onChange={v => set('bloom', v)} />
         <Slider label="Bloom-Stärke" value={g.bloomStrength ?? 0.5} min={0} max={1.5} step={0.05} onChange={v => update(p => ({ ...p, gfx: { ...p.gfx, bloomStrength: v } }))} fmt={v => Math.round(v * 100) + '%'} />
         <div className="text-[11px] uppercase tracking-widest text-stone-300 mt-1 mb-1.5">Kantenglättung</div>
-        <div className="flex gap-2 mb-2">{(['none', 'fxaa', 'smaa'] as const).map(a => <Btn key={a} active={g.aa === a} onClick={() => set('aa', a)}>{a === 'none' ? 'Aus' : a.toUpperCase()}</Btn>)}</div>
+        <div className="flex gap-2 mb-2">{(['none', 'fxaa', 'smaa'] as const).map(a => <Btn key={a} active={g.aa === a} onClick={() => set('aa', a)}>{a === 'none' ? 'Aus' : a === 'smaa' && g.engine === 'next' ? 'TRAA' : a.toUpperCase()}</Btn>)}</div>
         <Toggle label="FPS anzeigen" value={g.showFps} onChange={v => set('showFps', v)} />
         <Slider label="Lautstärke" value={profile.volume} min={0} max={1} step={0.05} onChange={v => update(p => ({ ...p, volume: v }))} fmt={v => Math.round(v * 100) + '%'} />
       </Panel>

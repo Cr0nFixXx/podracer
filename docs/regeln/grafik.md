@@ -4,12 +4,23 @@ Stand 23.12.2026. [Gestaltung](../../DESIGN.md) · [Umwelt und Licht](umwelt.md)
 
 ## Renderer und Ansichten
 
-Die Laufzeit verwendet Three.js r187. Renderer und Node-Materialien aus `three/webgpu`, Shaderbausteine aus `three/tsl`. WebGPU und der WebGL2-Fallback müssen für Einzel- und Online-Rennen funktionieren. Die reine Node-Simulation darf keinen Browserkontext benötigen. Bei Grafikänderungen auf beiden Backends den tatsächlich gemeldeten Renderer und die Konsole prüfen.
+Die Laufzeit verwendet Three.js r188. Renderer und Node-Materialien aus `three/webgpu`, Shaderbausteine aus `three/tsl`. WebGPU und der WebGL2-Fallback müssen für Einzel- und Online-Rennen funktionieren. Die reine Node-Simulation darf keinen Browserkontext benötigen. Bei Grafikänderungen auf beiden Backends den tatsächlich gemeldeten Renderer und die Konsole prüfen.
 
 1. [Game.ts](../../src/game/Game.ts) simuliert einmal und zeichnet jede sichtbare [PlayerView](../../src/game/playerView.ts) getrennt. `withView` bindet die aktuelle Ansicht. Im Splitscreen ein Renderer, eine Szene und je Ansicht ein `CanvasTarget` mit eigener Kamera, Effektkette und HUD. Geometrie nicht doppelt aufbauen.
 2. Das Ziel vor Größenänderung, Vorbereitung und Zeichnen aktivieren. `viewRects` teilt ganze Pixel ohne Lücke, `viewFov` erhält bei breiten Ausschnitten den horizontalen Bildwinkel. Partikelgröße von der aktiven Höhe in Gerätepixeln ableiten. Danach das Ziel der ersten Ansicht wiederherstellen.
 3. Kameragebundene Zustände vor jeder Zeichnung aktualisieren: Himmel, Schattenbereich, lokale Lichter, Wetterausschnitt, LOD, Partikel und Cockpitsicht. Keine Sichtbarkeitsentscheidung der ersten Kamera in die zweite übernehmen. Bei `splitGfx` bleiben `csm` und `surfaceSim` aus, ohne das gespeicherte Profil zu ändern.
 4. Aufwärmen je Ansicht mit den tatsächlich verwendeten Zielen, Schatten, Partikeln, Spiegelungen und beiden Gegner-Detailstufen. `PostFX.warmup` zeichnet vier Bilder, damit auch verschachtelte Pässe ihre Pipelines aufbauen. Diese Durchläufe sind keine Messung der Bildrate.
+
+## Zwei Ketten: `classic` und `next` (24.12.2026)
+
+`gfx.engine` wählt die Kette, `createPost` in [pipeline.ts](../../src/game/render/pipeline.ts) baut sie. Beide erfüllen `PostChain` aus [chain.ts](../../src/game/render/chain.ts). Der Wechsel wirkt erst im nächsten Rennen, weil die Szene für die Ziele einer Kette übersetzt wird.
+
+- **`classic`** ([post.ts](../../src/game/post.ts)) ist eingefroren und dient als Vergleich. Die Spiegelung nutzt die r187-Fassung `ssr187.js`. Entfällt mit Schritt 1P.
+- **`next`** zeichnet zuerst den Vorpass ([prepass.ts](../../src/game/render/prepass.ts)): Tiefe, zwei Normalen, Material, Bewegung. Danach das beleuchtete Bild.
+- Linse und Farbe (`grade.ts`), Spiegelungen (`reflections.ts`) und Licht in der Luft (`volumetrics.ts`) benutzen beide. Eine Änderung dort ändert auch `classic`.
+- **Bewegungsvektoren:** Ein Material mit `positionNode` wird starr mit seinem Objekt geführt. Netze, die der Kamera in Schritten folgen, brauchen `userData.world = true`.
+- **TRAA** läuft dort, wo `classic` SMAA rechnet (`aa: 'smaa'`). Ein Kamerasprung über 25 m oder 35° verwirft den Verlauf von selbst, `post.cut()` erzwingt es.
+- Durchscheinende Bodenränder (`userData.ground`) nimmt der Vorpass als festen Boden auf. Alles andere Durchscheinende fehlt dort.
 
 ## Sichtbarkeit und Budgets
 

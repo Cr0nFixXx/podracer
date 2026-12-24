@@ -1,0 +1,90 @@
+// ===== The next post chain and the switch between the two (plan part 1) =====
+// Order of a frame: pre-pass (prepass.ts) -> lit scene -> reflections -> light in the air -> edges over time (TRAA) -> bloom -> lens and
+// grade -> tone curve -> sharpening. The steps 1C to 1N fill in the rest; what they replace is named at its place. Every view owns one chain.
+import * as THREE from 'three/webgpu';
+import * as TSLmod from 'three/tsl';
+import { bloom } from 'three/examples/jsm/tsl/display/BloomNode.js';
+import { sharpen } from 'three/examples/jsm/tsl/display/SharpenNode.js';
+import { traa } from 'three/examples/jsm/tsl/display/TRAANode.js';
+import { fxaa } from 'three/examples/jsm/tsl/display/FXAANode.js';
+import type { GfxSettings } from '../settings';
+import { LakeMirror } from '../lakeMirror';
+import { PostFX } from '../post';
+import { warmChain, type PostChain } from './chain';
+import { Grade, type PostEnv } from './grade';
+import { Prepass } from './prepass';
+import { composeReflections } from './reflections';
+import { Air } from './volumetrics';
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const TSL = TSLmod as any;
+const { Fn, abs, clamp, convertToTexture, float, pass, renderOutput, screenUV, uniform, vec3, vec4 } = TSL;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type N = any;
+
+/** Strength of the sharpening after the tone curve (RCAS: 0 = strongest, 2 = off). TRAA softens by about as much as this gives back. */
+const SHARP = 0.55;
+/** A camera that moves this far (m) or turns this much (cosine) within one frame has been cut. A pod at 540 km/h covers 15 m at 10 fps. */
+const CUT_FAR = 25, CUT_TURN = 0.82;
+/** Test pictures of the harness (`?post=velocity`): what the pre-pass stored instead of the finished picture. */
+const testView = () => (globalThis as { __POST_VIEW?: string }).__POST_VIEW;
+
+export class NextPost implements PostChain {
+  readonly mirror?: LakeMirror; readonly pipeline: THREE.RenderPipeline; readonly pre: Prepass;
+  /** whether the edges are smoothed over time (the best step of the setting: SMAA in the classic chain, TRAA here) */ readonly temporal: boolean;
+  private readonly taa: N = null; private readonly eye = new THREE.Vector3(1e9, 0, 0); private readonly look = new THREE.Vector3(); private readonly camera: THREE.PerspectiveCamera;
+  private readonly scenePass: N; private readonly grade: Grade; private readonly air: Air; private own: { dispose?: () => void }[] = [];
+  get cine() { return this.grade.cine; } get godRays() { return this.grade.godRays; } get lens() { return this.grade.lens; } get heat() { return this.grade.heat; }
+  get shafts() { return this.air.shafts; }
+
+  constructor(renderer: THREE.WebGPURenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, gfx: GfxSettings, env: PostEnv = {}) {
+    const own = <T extends { dispose?: () => void }>(d: T): T => { this.own.push(d); return d; };
+    this.camera = camera; this.temporal = gfx.aa === 'smaa';
+    const pre = this.pre = own(new Prepass(scene, camera, env));
+    const lit = this.scenePass = own(pass(scene, camera)); lit.name = 'Hauptbild';
+    const sceneColor = lit.getTextureNode('output');
+    // (HDR stays in 0 … 12: no NaN, no negative light and no firefly may reach the filters)
+    let col: N = Fn(() => vec4(clamp(sceneColor.sample(screenUV).rgb, vec3(0), vec3(12)), float(1)))();
+    if (gfx.ssr) {
+      if (env.lakes && gfx.shaderDetail > 0) this.mirror = own(new LakeMirror(renderer, scene, gfx.reflRes ?? 1));
+      col = composeReflections({ prev: col, sceneColor, depthNode: pre.depth, normal: pre.mirrorNormal, mrNode: pre.surface, camera, gfx, ice: !!env.ice, lakes: this.mirror, own });
+    }
+    this.grade = new Grade(camera, gfx, env, true);
+    // (before TRAA: the shafts are cut out with this frame's shifted depth and would shimmer along every edge after it)
+    this.air = own(new Air(renderer, camera, gfx, this.grade, pre.depth, env.sunShadow ?? null)); col = this.air.apply(col);
+    if (this.temporal) { const t = this.taa = own(traa(convertToTexture(col), pre.depth, pre.velocity, camera) as N); t.useSubpixelCorrection = false; col = t.getTextureNode(); }
+    if (gfx.bloom && gfx.bloomStrength > 0) { const b = own(bloom(col, 0.2 * gfx.bloomStrength, 0.28, 2.1) as N); b.setResolutionScale?.(0.5); col = col.add(b); }
+    col = this.grade.build(convertToTexture(col), pre.depthTex, this.air.solar);
+    this.pipeline = new THREE.RenderPipeline(renderer); this.pipeline.outputColorTransform = false;
+    const out = renderOutput(col), show = testView();
+    this.pipeline.outputNode = show ? this.test(show) : this.temporal ? own(sharpen(convertToTexture(out), uniform(SHARP) as N) as N).getTextureNode() : gfx.aa === 'fxaa' ? fxaa(out) : out;
+  }
+
+  async warmup(renderer: THREE.WebGPURenderer) { await warmChain('next', renderer, this.scenePass, this.pipeline); }
+  setSize(w: number, h: number) { void w; void h; }
+  /** Forgets the history: TRAA starts anew from this frame when the size of its history does not match. */
+  cut() { this.taa?._historyRenderTarget.setSize(1, 1); }
+  /** respawn, replay cut, another camera, a look behind: nothing the last frame showed is worth keeping */
+  private jumped() {
+    const e = this.camera.matrixWorld.elements, moved = Math.hypot(e[12] - this.eye.x, e[13] - this.eye.y, e[14] - this.eye.z), turn = this.look.x * e[8] + this.look.y * e[9] + this.look.z * e[10];
+    this.eye.set(e[12], e[13], e[14]); this.look.set(e[8], e[9], e[10]);
+    return moved > CUT_FAR || turn < CUT_TURN;
+  }
+  private test(name: string): N {
+    const p = this.pre;
+    if (name === 'velocity') return vec4(abs(p.velocity.sample(screenUV).xyz).mul(vec3(40, 40, 4)), 1);
+    if (name === 'surface') return vec4(p.surface.sample(screenUV).rgb, 1);
+    return vec4(p.normal.sample(screenUV).mul(0.5).add(0.5), 1);
+  }
+  render(dt = 1 / 60) {
+    this.camera.updateMatrixWorld(); if (this.jumped()) this.cut();
+    this.air.begin(dt); this.pipeline.render(); this.air.end();
+  }
+  stages(): [string, { updateBefore(frame: unknown): unknown }][] { return [['Vorpass', this.pre.pass], ['Hauptbild', this.scenePass]]; }
+  dispose() { for (const d of this.own) d.dispose?.(); this.own.length = 0; this.pipeline.dispose(); }
+}
+
+/** The post chain the settings ask for. The switch takes effect with the next race: the scene is compiled for the targets of one chain. */
+export function createPost(renderer: THREE.WebGPURenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, gfx: GfxSettings, env: PostEnv = {}): PostChain {
+  return gfx.engine === 'next' ? new NextPost(renderer, scene, camera, gfx, env) : new PostFX(renderer, scene, camera, gfx, env);
+}

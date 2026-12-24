@@ -22,13 +22,13 @@
   "dependencies": {
     "@fontsource-variable/orbitron": "^5.3.1",
     "@fontsource/rajdhani": "^5.3.1",
-    "@types/three": "^0.187.0",
+    "@types/three": "^0.188.0",
     "clsx": "2.1.1",
     "lucide-react": "^1.73.0",
     "react": "19.2.6",
     "react-dom": "19.2.6",
     "tailwind-merge": "3.4.0",
-    "three": "^0.187.0",
+    "three": "^0.188.0",
     "ws": "^8.23.1"
   },
   "devDependencies": {
