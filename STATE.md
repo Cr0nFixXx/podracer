@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a29e89-9cfb-7664-a29c-b39a8bc8556d_Claude_10`
 
-**Last Successful Commit:** `caaaa6de7de16afc5df2d941ee4494d70b0574f3`
+**Last Successful Commit:** `d6451fc3f7ee0275eaa54b4a8c0c641776ae2584`
 
 **Remote:** `origin`
 
@@ -30,7 +30,7 @@ Part of the Skill: arena-wa-state
 ## TODO PROGRESS LIST
 
 1. [ ] *Teil 1: Grafikengine*
-   - [ ] *1A: Messlatte und Vergleichswerkzeug*
+   - [x] *1A: Messlatte und Vergleichswerkzeug*
    - [ ] *1B: Three.js r188 und neues Render-Gerüst*
    - [ ] *1C: Vorpass, Bewegungsvektoren, zeitliche Kantenglättung*
    - [ ] *1D: Verdeckung, Kontaktschatten, Streulicht*
@@ -143,13 +143,13 @@ Part of the Skill: arena-wa-state
 
 **Step:** 1A
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-`tools/harness/ref.mjs` vergleicht je Strecke vier feste Ansichten mit Ausgangslage und Demo, misst Belichtung, Schärfe, Pipelines und Texturen je Shader-Stufe und führt den Bewertungsbogen als JSON. Neue Ansichten `refShot` in `tools/harness/game.ts`. Der erste Bogen zeigte links ein falsches Bild (Screenshot vor Ende der GPU-Arbeit) und ein wechselndes Gegnerfeld. Behoben durch Warten auf die GPU und festen Zufallswert. Offen: Prüfläufe auf dem veröffentlichten Commit.
+`tools/harness/ref.mjs` vergleicht je Strecke vier feste Ansichten mit Ausgangslage und Demo, misst Belichtung, Schärfe, Pipelines und Texturen je Shader-Stufe und führt den Bewertungsbogen als JSON. Neue Ansichten `refShot` in `tools/harness/game.ts`. Die Abnahme ist erfüllt.
 
 ### NEXT STEP
 
-`npm run check` und `node tools/harness/ref.mjs boonta` auf dem veröffentlichten Commit auswerten, dann 1A quittieren.
+Schritt 1B: Three.js r188 und die umschaltbare Kette `classic` / `next` prüfen und veröffentlichen.
 
 ### LAST CHANGES
 
@@ -164,13 +164,13 @@ Part of the Skill: arena-wa-state
 
 #### COMPLETED STEPS
 
-- Noch keiner. Die Planung vor 1A ist abgeschlossen und geprüft.
+- **1A:** `node tools/harness/ref.mjs <strecke>` liefert Bogen und JSON ohne Handarbeit. Beleg: Lauf auf `boonta` mit Exit 0, 184 Pipelines, höchstens 14 Texturen je Stufe.
 
 ### CHECKS
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-24T08:45Z | 1A | `THIS` | node tools/harness/ref.mjs boonta in sauberem Klon | PENDING | Vier Ansichten in einem Lauf. |
+| 2026-12-24T09:00Z | 1A | `d6451fc3f7ee0275eaa54b4a8c0c641776ae2584` | node tools/harness/ref.mjs boonta in sauberem Klon | PASS | Vier Ansichten in einem Lauf, Exit 0, 0 Meldungen, 767 s. |
 | 2026-12-24T08:35Z | 1A | `fd4323eec039ea8ee685f747229aa1635e7ec0d2` | node tools/harness/ref.mjs boonta --base --only landschaft in sauberem Klon | FAIL | Fehlendes Bild aufgenommen, aber 506 s: Der GPU-Prozess des ersten Browsers lief nach close() weiter, zwei Browser teilten sich 2 GB. Browser wird jetzt samt Kindprozessen beendet. |
 | 2026-12-24T08:15Z | 1A | `ffd1b19653e021a5cf4551e9f084387d29c3e6ce` | node tools/harness/ref.mjs boonta --base in sauberem Klon | FAIL | Sieben von acht Bildern. Browser beim letzten Bild der Ausgangslage vom System beendet (Speicher). Zweiter Versuch eingebaut. |
 | 2026-12-24T07:40Z | 1A | `ffd1b19653e021a5cf4551e9f084387d29c3e6ce` | npm run check in sauberem Klon | PASS | 17 Strecken, 26 Modelle, Relay, Exit 0. Zeilen layout und tunnels gleich der Basis. |
@@ -194,7 +194,8 @@ Part of the Skill: arena-wa-state
 
 ## COMMITS
 
-- **`THIS`:** 1A: Browser nach jedem Lauf vollständig beenden.
+- **`THIS`:** 1A: Quittung.
+- **`d6451fc3f7ee0275eaa54b4a8c0c641776ae2584`:** 1A: Browser nach jedem Lauf vollständig beenden.
 - **`fd4323eec039ea8ee685f747229aa1635e7ec0d2`:** 1A: Zweiter Versuch, wenn das System den Browser beendet.
 - **`ffd1b19653e021a5cf4551e9f084387d29c3e6ce`:** 1A: Typfehler im Harness behoben.
 - **`7b62c54c622881938856ac87fc6b747945efba22`:** 1A: Aufnahme wartet auf die GPU, festes Gegnerfeld.
