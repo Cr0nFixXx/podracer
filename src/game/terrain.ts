@@ -545,6 +545,6 @@ export function addSkyline(theme: ThemeDef, group: THREE.Group, disp: { dispose:
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.computeBoundingSphere();
     const m = new THREE.MeshBasicMaterial({ vertexColors: true, fog: false, side: THREE.DoubleSide });
-    const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = -8 + li; group.add(mesh); disp.push(g, m);
+    const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; mesh.renderOrder = -8 + li; mesh.name = 'skyline'; mesh.userData.layer = li; group.add(mesh); disp.push(g, m);
   });
 }

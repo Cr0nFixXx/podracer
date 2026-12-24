@@ -29,7 +29,7 @@ if (unknown.length) { console.error(`unknown bundle: ${unknown.join(', ')} (know
 fs.mkdirSync(out, { recursive: true });
 for (const name of want.length ? want : Object.keys(JOBS)) {
   const job = JOBS[name], t0 = Date.now(), file = path.join(out, name + '.js');
-  await build({ entryPoints: [job.entry], bundle: true, format: job.format, loader: { '.jpg': 'dataurl' }, outfile: file, logLevel: 'error' });
+  await build({ entryPoints: [job.entry], bundle: true, format: job.format, loader: { '.jpg': 'dataurl', '.webp': 'dataurl' }, outfile: file, logLevel: 'error' });
   if (job.page) fs.writeFileSync(path.join(out, name + '.html'), `<!doctype html><html><head><link rel="icon" href="data:,"></head><body><script type=module src=./${name}.js></script></body></html>\n`);
   console.log(`${path.relative(process.cwd(), file)}  ${(fs.statSync(file).size / 1e6).toFixed(1)} MB  ${Date.now() - t0} ms`);
 }

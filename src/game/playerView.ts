@@ -2,6 +2,7 @@
 // camera, the post-processing chain, the canvas it is drawn into, the camera state, lens, messages, ram display, button edges, minimap,
 // sound. `Game` keeps a list of these (`views`) and works on one at a time (`Game.cur`); its old fields (`player`, `camera`, `post`,
 // `camMode` …) read and write the current view, so the per-view code kept its wording.
+import { CameraFeel } from './cameraFeel';
 import * as THREE from 'three/webgpu';
 import type { PostChain } from './render/chain';
 import type { AudioFX } from './audio';
@@ -52,6 +53,7 @@ export class PlayerView {
   target!: THREE.CanvasTarget; canvas!: HTMLCanvasElement; rect: ViewRect = { x: 0, y: 0, w: 1, h: 1 }; shown = true;
   camMode: number; camYaw = 0; camY = 0; camInit = false; tvIdx = -1; flash = 0; csmFov = 0;
   rearView = false; cameraCut = false;
+  /** shaking, head and spring of this camera */ readonly feel = new CameraFeel();
   message = ''; messageT = 0;
   /** the Gegner this human last hit and for how long the HUD still shows what the hit did to it */
   ramPod: PodState | null = null; ramT = 0;

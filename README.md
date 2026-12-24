@@ -95,6 +95,7 @@ Die Auswahl, beide Hangars, Steuerung, Grafik und Bestzeiten speichert der Brows
 ## Bildnachweis
 
 - [Poly Haven](https://polyhaven.com) (CC0): `aerial_beach_01`, `sandstone_cracks`, `cliff_side`, `mud_cracked_dry_03`, `burned_ground_01`, `moon_02`, `brown_mud_02`, `forest_floor`, `river_small_rocks`, `metal_plate_02`, `coast_land_rocks_01`.
+- [Poly Haven](https://polyhaven.com) (CC0), Himmel der neuen Grafik-Engine: `belfast_sunset_puresky`, `evening_road_01_puresky`, `industrial_sunset_02_puresky`, `industrial_sunset_puresky`, `kloofendal_28d_misty_puresky`, `kloofendal_48d_partly_cloudy_puresky`, `kloofendal_misty_morning_puresky`, `kloofendal_overcast_puresky`, `kloppenheim_02_puresky`, `kloppenheim_06_puresky`, `kloppenheim_07_puresky`, `mud_road_puresky`, `overcast_soil_puresky`, `qwantani_dawn_puresky`, `qwantani_dusk_1_puresky`, `qwantani_dusk_2_puresky`, `qwantani_moon_noon_puresky`, `qwantani_moonrise_puresky`, `qwantani_night_puresky`, `qwantani_sunset_puresky`, `rosendal_park_sunset_puresky`, `snow_field_2_puresky`, `snow_field_puresky`, `syferfontein_18d_clear_puresky`, `syferfontein_6d_clear_puresky`, `table_mountain_2_puresky`, `wasteland_clouds_puresky`. [Aufbereitung](tools/photos/sky.mjs).
 - [ambientCG](https://ambientcg.com) (CC0): `Ice003`, `Lava001`, `Snow010A`, `Snow008A`.
 - Pexels: Alfo Medeiros (Fels), Marina Leonova (Rinde), Alejandro Henriquez (Sand) und Engin Akyurt (Boden).
 

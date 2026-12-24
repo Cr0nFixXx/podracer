@@ -5,6 +5,7 @@
 // - Compile-time features (rain shader on the road, lens droplets, bolt mesh, stars, lights, ambient particle type) are the UNION of
 //   everything the timeline can reach, so nothing has to be recompiled while racing.
 import type { ThemeDef } from './data';
+import { addSky, SKIES, skyFor, skyGain, type SkyName, type SkyPart } from './skies';
 
 export type TimeOfDay = 'auto' | 'dawn' | 'day' | 'dusk' | 'night' | 'sunset' | 'sunrise' | 'cycle';
 export type WeatherKind = 'auto' | 'clear' | 'rain' | 'storm' | 'snow' | 'dust' | 'fog' | 'front' | 'clearing' | 'changing';
@@ -72,6 +73,7 @@ export interface EnvFx {
   night: number;       // 0..1
   dark: number;        // 0..1 how dark the sky is (pods switch their lights on above ~0.45)
   amb: number;         // 0..1 density of the ambient weather particles
+  sky: SkyName | null; // the photographic sky of this hour and weather (next chain), null = procedural
 }
 /** Floors for a night in bad weather (see `resolveOne`): moonlight, sRGB luminance of sky fill / ground fill / horizon / fog, the most
  *  the fog may thicken (× the world's own density), exposure factor. A clear night has moon 1.15 and a fill of about 0.5. */
@@ -117,7 +119,8 @@ export function engineHeat(themeId: string, wx: Wx, k: number, dark: number) {
   return Math.max(0.75, Math.min(1.25, (HEAT_CLIMATE[themeId] ?? 1) * tod * w));
 }
 
-function resolveOne(base: ThemeDef, tod: Tod, key: WxKey): EnvState {
+/** `photo`: the next chain hangs a photographed sky up – then the light comes from where its sun stands (see the end). */
+function resolveOne(base: ThemeDef, tod: Tod, key: WxKey, photo = false): EnvState {
   const th: ThemeDef = { ...base };
   const clim = CLIMATE[base.id];
   let night = 0;
@@ -146,7 +149,7 @@ function resolveOne(base: ThemeDef, tod: Tod, key: WxKey): EnvState {
 
   const [wx, k]: [Wx, number] = !clim ? ['clear', 1] : key === 'auto' ? clim.auto : key;
   const methane = base.id === 'malastare' && (wx === 'rain' || wx === 'storm'), H = METHANE.haze;
-  const fx: EnvFx = { weather: wx, tod, rain: 0, methane, lightning: 0, gust: 'none', gustColor: '#ffffff', gustAmt: 0, wind: 0.15, volFog: clim ? 0.25 : 0, flare: 0.85, grip: 1, heat: 1, night, dark: 0, amb: 0.45 };
+  const fx: EnvFx = { weather: wx, tod, rain: 0, methane, lightning: 0, gust: 'none', gustColor: '#ffffff', gustAmt: 0, wind: 0.15, volFog: clim ? 0.25 : 0, flare: 0.85, grip: 1, heat: 1, night, dark: 0, amb: 0.45, sky: null };
   const wetAmbient = th.ambient === 'rain' || th.ambient === 'snow';
   if (clim) switch (wx) {
     case 'clear':
@@ -199,14 +202,27 @@ function resolveOne(base: ThemeDef, tod: Tod, key: WxKey): EnvState {
     th.exposure *= NIGHT_WX.exp;
     if (fx.gust === 'mist') { fx.gustColor = th.fogColor; fx.gustAmt *= 0.65; } // rain squalls: veils of that haze, and thinner – at night they were black curtains
   }
+  if (photo) {
+    fx.sky = skyFor(base.id, tod, wx, k); const sun = fx.sky && !night ? SKIES[fx.sky].sun : null;
+    if (sun) {
+      // Shadows and the photographed sun must agree. A lower sun lights level ground less; the eye makes up for most of it.
+      const lit = (deg: number) => lumL(rgb(th.skyHorizon)) * 0.6 + lumL(rgb(th.skyTop)) * 0.4 + th.sunIntensity * Math.sin(deg * Math.PI / 180) / Math.PI, was = lit(th.sunElev);
+      th.sunElev = Math.max(LOW_SUN, sun[1]); th.exposure *= Math.max(0.85, Math.min(1.7, Math.pow(was / lit(th.sunElev), 0.6)));
+    }
+  }
   return { theme: th, fx };
 }
+/** Lowest sun (degrees) the shadow boxes still follow well. */
+const LOW_SUN = 3.5;
+/** How far the hue of a picture follows the world: a little as a rule, far where the air itself has a colour (sand, ash, methane). */
+const CAST = 0.3, CAST_THICK = 0.72;
 
 // ---------------- runtime snapshot + timeline ----------------
 export interface EnvSnap {
   top: RGB; hor: RGB; sun: RGB; fog: RGB; hemiS: RGB; hemiG: RGB; dir: RGB; moon: number; // colours = sRGB triples
   clouds: number; dens: number; sunI: number; exp: number; stars: number; lit: number; lum: number;
   rain: number; lightning: number; wind: number; grip: number; heat: number; volFog: number; flare: number; dark: number; gustAmt: number; amb: number; wet: number; sev: number;
+  /** the pictures on the dome (next chain), weights add up to 1; empty = procedural sky */ skies: SkyPart[];
 }
 const NUM: (keyof EnvSnap)[] = ['moon', 'clouds', 'dens', 'sunI', 'exp', 'stars', 'lit', 'lum', 'rain', 'lightning', 'wind', 'grip', 'heat', 'volFog', 'flare', 'dark', 'gustAmt', 'amb', 'wet', 'sev'];
 const COL: (keyof EnvSnap)[] = ['top', 'hor', 'sun', 'fog', 'hemiS', 'hemiG', 'dir'];
@@ -219,14 +235,20 @@ function snapOf(s: EnvState, ambient: string): EnvSnap {
     clouds: t.clouds, dens: t.fogDensity, sunI: t.sunIntensity, exp: t.exposure, stars: t.stars ?? 0,
     lit: Math.min(1, lumL(hor) * 2.4 + lumL(top) * 0.8), lum: lumL(hor) * 0.6 + lumL(top) * 0.4,
     rain: f.rain, lightning: f.lightning, wind: f.wind, grip: f.grip, heat: f.heat, volFog: f.volFog, flare: f.flare, dark: f.dark, gustAmt: f.gustAmt,
-    amb: t.ambient === ambient ? f.amb : 0, wet: f.rain > 0.05 ? Math.min(1, 0.35 + f.rain) : 0, sev: Math.max(f.rain * 0.9, f.lightning, f.gustAmt * 0.8),
+    amb: t.ambient === ambient ? f.amb : 0, wet: f.rain > 0.05 ? Math.min(1, 0.35 + f.rain) : 0, sev: Math.max(f.rain * 0.9, f.lightning, f.gustAmt * 0.8), skies: skyOf(s, top, hor),
   };
 }
-const emptySnap = (): EnvSnap => ({ top: [0, 0, 0], hor: [0, 0, 0], sun: [0, 0, 0], fog: [0, 0, 0], hemiS: [0, 0, 0], hemiG: [0, 0, 0], dir: [0, 1, 0], moon: 0, clouds: 0, dens: 0, sunI: 0, exp: 1, stars: 0, lit: 1, lum: 1, rain: 0, lightning: 0, wind: 0, grip: 1, heat: 1, volFog: 0, flare: 0, dark: 0, gustAmt: 0, amb: 0, wet: 0, sev: 0 });
+function skyOf({ theme: t, fx: f }: EnvState, top: RGB, hor: RGB): SkyPart[] {
+  if (!f.sky) return [];
+  const mean = [0, 1, 2].map(i => lin(hor[i]) * 0.6 + lin(top[i]) * 0.4) as RGB, thick = f.methane || f.weather === 'dust';
+  return [{ name: f.sky, w: 1, gain: skyGain(f.sky, lumL(hor) * 0.6 + lumL(top) * 0.4, mean, thick ? CAST_THICK : CAST), az: t.sunAz }];
+}
+const emptySnap = (): EnvSnap => ({ top: [0, 0, 0], hor: [0, 0, 0], sun: [0, 0, 0], fog: [0, 0, 0], hemiS: [0, 0, 0], hemiG: [0, 0, 0], dir: [0, 1, 0], moon: 0, clouds: 0, dens: 0, sunI: 0, exp: 1, stars: 0, lit: 1, lum: 1, rain: 0, lightning: 0, wind: 0, grip: 1, heat: 1, volFog: 0, flare: 0, dark: 0, gustAmt: 0, amb: 0, wet: 0, sev: 0, skies: [] });
 function blend(o: EnvSnap, a: EnvSnap, b: EnvSnap, s: number) {
   const O = o as unknown as Record<string, number | RGB>, A = a as unknown as Record<string, number | RGB>, B = b as unknown as Record<string, number | RGB>;
   for (const k of NUM) O[k] = (A[k] as number) + ((B[k] as number) - (A[k] as number)) * s;
   for (const k of COL) { const x = A[k] as RGB, y = B[k] as RGB, z = O[k] as RGB; z[0] = x[0] + (y[0] - x[0]) * s; z[1] = x[1] + (y[1] - x[1]) * s; z[2] = x[2] + (y[2] - x[2]) * s; }
+  if (o !== a || s > 0) { const l: SkyPart[] = []; for (const p of a.skies) addSky(l, { ...p, w: p.w * (1 - s) }); for (const p of b.skies) addSky(l, { ...p, w: p.w * s }); o.skies = l; }
 }
 
 interface Track<T> { keys: { t: number; v: T }[]; loop?: number }
@@ -253,10 +275,10 @@ export class EnvTimeline {
   readonly cur = emptySnap();
   private cache = new Map<string, EnvSnap>(); private A = emptySnap(); private B = emptySnap();
   readonly dynamic: boolean;
-  constructor(private base: ThemeDef, private tod: Track<Tod>, private wx: Track<WxKey>, private ambient: string) { this.dynamic = tod.keys.length > 1 || wx.keys.length > 1; }
+  constructor(private base: ThemeDef, private tod: Track<Tod>, private wx: Track<WxKey>, private ambient: string, private photo = false) { this.dynamic = tod.keys.length > 1 || wx.keys.length > 1; }
   private state(t: Tod, w: WxKey) {
     const key = t + '|' + (w === 'auto' ? 'auto' : w.join(':')); let s = this.cache.get(key);
-    if (!s) { s = snapOf(resolveOne(this.base, t, w), this.ambient); this.cache.set(key, s); }
+    if (!s) { s = snapOf(resolveOne(this.base, t, w, this.photo), this.ambient); this.cache.set(key, s); }
     return s;
   }
   /** Blends tod (a→b) × weather (c→d). Sun ↔ moon hand-overs dip the light to zero before it returns from the new direction. */
@@ -276,21 +298,21 @@ export class EnvTimeline {
   }
 }
 
-export interface EnvResult extends EnvState { build: EnvBuild; timeline: EnvTimeline; label: string }
-export function resolveEnvironment(base: ThemeDef, todIn: TimeOfDay = 'auto', wxIn: WeatherKind = 'auto'): EnvResult {
+export interface EnvResult extends EnvState { build: EnvBuild; timeline: EnvTimeline; label: string; /** every photographic sky this race can show */ skies: SkyName[] }
+export function resolveEnvironment(base: ThemeDef, todIn: TimeOfDay = 'auto', wxIn: WeatherKind = 'auto', photo = false): EnvResult {
   const [tod, wx] = sanitizeEnv(base.id, todIn, wxIn);
   const clim = CLIMATE[base.id];
   const tTr: Track<Tod> = TOD_TRACKS[tod] ?? { keys: [{ t: 0, v: tod as Tod }] };
   const wTr: Track<WxKey> = clim ? wxTrack(clim, wx) : { keys: [{ t: 0, v: 'auto' }] };
   // union over everything the two tracks can reach
   const states: EnvState[] = [];
-  for (const a of tTr.keys) for (const b of wTr.keys) states.push(resolveOne(base, a.v, b.v));
+  for (const a of tTr.keys) for (const b of wTr.keys) states.push(resolveOne(base, a.v, b.v, photo));
   const sev = (s: EnvState) => Math.max(s.fx.rain * 0.9, s.fx.lightning, s.fx.gustAmt * 0.8);
   const worst = states.reduce((m, s) => sev(s) > sev(m) ? s : m, states[0]);
   const bright = states.reduce((m, s) => lumL(rgb(s.theme.skyHorizon)) > lumL(rgb(m.theme.skyHorizon)) ? s : m, states[0]);
   const ambient = worst.theme.ambient;
   const max = (f: (s: EnvState) => number) => states.reduce((m, s) => Math.max(m, f(s)), 0);
-  const timeline = new EnvTimeline(base, tTr, wTr, ambient);
+  const timeline = new EnvTimeline(base, tTr, wTr, ambient, photo);
   const build: EnvBuild = {
     rainRoad: max(s => s.fx.rain) > 0.05, maxRain: max(s => s.fx.rain), bolt: max(s => s.fx.lightning) > 0, flare: max(s => s.fx.flare) > 0.02,
     lights: max(s => s.fx.dark) > 0.4, stars: max(s => s.theme.stars ?? 0) > 0, wind: max(s => s.fx.wind),
@@ -301,5 +323,5 @@ export function resolveEnvironment(base: ThemeDef, todIn: TimeOfDay = 'auto', wx
   const theme: ThemeDef = { ...start.theme, ambient, clouds: Math.max(start.theme.clouds, timeline.dynamic ? 0.02 : 0) };
   if (build.stars) theme.stars = start.theme.stars ?? 0; else delete theme.stars;
   const fx: EnvFx = { ...start.fx, tod, gust: worst.fx.gust, gustColor: worst.fx.gustColor, gustAmt: s0.gustAmt, amb: s0.amb };
-  return { theme, fx, build, timeline, label: envLabel(base.id, tod, wx) };
+  return { theme, fx, build, timeline, label: envLabel(base.id, tod, wx), skies: [...new Set(states.flatMap(s => (s.fx.sky ? [s.fx.sky] : [])))] };
 }

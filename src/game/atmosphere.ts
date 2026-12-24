@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import type { ThemeDef } from './data';
 import { macroTexture } from './textures';
+import type { SkyPhotos } from './render/skyPhotos';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
@@ -9,6 +10,11 @@ const { abs, cameraPosition, clamp, dot, exp, fog, max, min, mix, normalize, one
 
 /** Valley-haze strength per theme (0 = none, e.g. space) */
 const HEIGHT_FOG: Record<string, number> = { desert: 0.32, mesa: 0.32, ice: 0.55, jungle: 0.65, malastare: 0.75, lava: 0.55, crystal: 0.5, aquilaris: 0.45, oovo: 0 };
+
+/** Brightness of the haze against the sky at the horizon (next chain). */
+export const HAZE_LEVEL = 0.74;
+/** Haze per metre on the valley floor (what the height fog below integrates), for the lit air of the next chain. */
+export const valleyHaze = (world: string, volFog: number) => (volFog * 2 + 1) * 0.00145 * (HEIGHT_FOG[world] ?? 0.4);
 
 // Multipliers, not emissive colours: mist inherits the current light level.
 const AEROSOL: Record<string, [number, number, number]> = {
@@ -27,7 +33,7 @@ const AEROSOL: Record<string, [number, number, number]> = {
  *  - drifting FOG BANKS: smoothly 3D-scrolled noise taps along the ray (explicit LOD → uniform-flow safe in WGSL),
  *  - forward (Mie) in-scattering towards the sun.
  */
-export function applyAtmosphere(scene: THREE.Scene, theme: ThemeDef, density: number, baseY: number, sunDir: THREE.Vector3, volFog = 0.25, quality = 2) {
+export function applyAtmosphere(scene: THREE.Scene, theme: ThemeDef, density: number, baseY: number, sunDir: THREE.Vector3, volFog = 0.25, quality = 2, air?: SkyPhotos) {
   const fogCol = uniform(new THREE.Color(theme.fogColor)), sunCol = uniform(new THREE.Color(theme.sunColor)), vf = uniform(volFog);
   const dens = uniform(density), sd = uniform(sunDir.clone().normalize());
   const shelter = uniform(0);
@@ -35,7 +41,10 @@ export function applyAtmosphere(scene: THREE.Scene, theme: ThemeDef, density: nu
   const dist = positionView.length();
   const toFrag = positionWorld.sub(cameraPosition), rd = normalize(toFrag);
   const fd = oneMinus(exp(dens.mul(dist).pow(2).negate()));
-  let haze = vec3(fogCol);
+  // The next chain knows the sky: the distance fades into the colour it has in that direction, warm towards the sun and blue away from it.
+  // (A little darker than the sky behind it: a ridge must stand out from the air above it, also under the sun.)
+  const far = air ? mix(fogCol, air.haze(rd), 0.82).mul(HAZE_LEVEL) : vec3(fogCol);
+  let haze = far;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let factor: any = fd, fh: any = null;
   const hOn = uniform(quality > 0 ? 1 : 0), bankOn = uniform(quality >= 2 ? 1 : 0);
@@ -67,7 +76,7 @@ export function applyAtmosphere(scene: THREE.Scene, theme: ThemeDef, density: nu
       .mul(layer).mul(bankFade).mul(bankOn).mul(oneMinus(smoothstep(390,1050,dist)));
     fh = oneMinus(exp(rhoAvg.mul(dist).mul(bank.add(veil.mul(0.84))).negate())).mul(hOn);
     const tint = AEROSOL[theme.id] ?? [1,1,1];
-    haze = fogCol.mul(mix(vec3(1),vec3(...tint),veil.mul(0.81).add(bankFade.mul(0.17).mul(hOn))));
+    haze = far.mul(mix(vec3(1),vec3(...tint),veil.mul(0.81).add(bankFade.mul(0.17).mul(hOn))));
     factor = clamp(fd.add(fh.mul(oneMinus(fd))), 0.0, 1.0);
   }
   const mu = max(dot(rd, sd), 0.0);
@@ -79,7 +88,7 @@ export function applyAtmosphere(scene: THREE.Scene, theme: ThemeDef, density: nu
   const indoor = shelter.mul(hOn);
   const dust = smoothstep(4, 135, dist).mul(indoor).mul(vf.mul(0.13).add(0.19));
   const shaft = clamp(sunAmt, 0.0, 0.62).mul(oneMinus(indoor.mul(0.88)));
-  const outdoor = mix(haze, sunCol.mul(1.1), shaft);
+  const outdoor = air ? haze : mix(haze, sunCol.mul(1.1), shaft); // (there the sun in the air is marched through the shadow boxes: airVolume.ts)
   const reflected = mix(fogCol.mul(0.22), vec3(0.118,0.141,0.17), 0.55);
   const weight = factor.add(dust.mul(oneMinus(factor)));
   const tint = mix(outdoor, reflected, dust.div(max(weight, 0.0001)));

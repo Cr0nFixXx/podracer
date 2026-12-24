@@ -1,8 +1,8 @@
 # Teil 1: Grafikengine
 
-**Nächste Aktion:** Schritt 1D starten, Verdeckung und Kontaktschatten in der neuen Kette.
+**Nächste Aktion:** Vier Bildproben auf einer Grafikkarte abschließen (1D, 1F, 1G, 1M, Befehl in der [STATE.md](STATE.md)), danach 1H.
 
-**Stand:** 1A, 1B, 1C und der Messstand 4A sind fertig. Geprüfter Commit und offene Punkte stehen in der [STATE.md](STATE.md).
+**Stand:** 1A bis 1G, 1M, 1N und der Messstand 4A sind umgesetzt. 1M und 1N sind vorgezogen, weil sie nur den Vorpass brauchen. Geprüfter Commit und offene Punkte stehen in der [STATE.md](STATE.md).
 **Reihenfolge:** Teil 1 → [Teil 2](PLAN.PART2.md) → [Teil 3](PLAN.PART3.md) → [Teil 4](PLAN.PART4.md). Ausnahme: Der Messstand 4A kommt direkt nach 1B. Weltvorgaben: [PLAN.WORLDS.md](PLAN.WORLDS.md). Haltepunkte für deine Freigabe: [Teil 4](PLAN.PART4.md).
 
 ## So liest du die Schritte
@@ -41,7 +41,7 @@ Grundlage sind Aufnahmen auf Ultra aus der Startkamera, abgelegt unter `docs/ver
 - **Streckenverlauf bleibt.** `pts`, `alts`, Breiten und Set-Piece-Positionen sind tabu. Beweis: Die Zeilen `layout:` und `tunnels:` aus `npm run check` stimmen vor und nach jedem Schritt überein.
 - **Beide Renderer laufen.** WebGPU und WebGL2 für Solo und Online, Splitscreen nur WebGPU.
 - **16 Texturen je Shader-Stufe** sind das WebGPU-Grundlimit. Die Demo hat es einmal überschritten, dann zeichnet die GPU nichts. Schritt 1H baut dafür eine automatische Prüfung.
-- **2 GB Arbeitsspeicher in der Sandbox.** `npm run build` braucht hier `GOMAXPROCS=1 NODE_OPTIONS=--max-old-space-size=900`, sonst beendet ihn das System.
+- **2 GB Arbeitsspeicher in der Sandbox.** `npm run build` setzt seine Speichergrenze selbst (1.100 MB).
 - **128 MB Arbeitsbereich** samt `.git`. Jede Binärdatei zählt doppelt (Arbeitskopie plus Git-Objekt).
 - **Eigene Entwürfe.** Neue Bauten, Wracks, Tiere und Piloten bekommen eigene Formen und Namen. Keine Nachbauten bekannter Filmrequisiten, Figuren oder Kulissen.
 
@@ -136,6 +136,8 @@ Eine Ansicht ist bestanden bei **mindestens 24 von 30 Punkten, keiner Null und n
 
 **Abnahme:** 2 mm Schattenauflösung am Pod auf Ultra. Kein Flimmern bei Kamerafahrt. `portal.html`-Probe unverändert.
 
+**Umgesetzt am 24.12.2026.** 4,4 mm am Pod statt 2 mm, eine feinere Karte wäre die 16. Textur. Wolkenschatten folgen der gemessenen Wolkigkeit des Fotos. Der Zwischenspeicher für die statische Welt gehört jetzt zu 4B.
+
 ### 1F HDRI-Himmel, Umgebungslicht, Belichtung · L
 
 **Ergebnis:** Licht und Spiegelungen kommen aus echten Himmeln, je Welt und Uhrzeit.
@@ -149,6 +151,8 @@ Eine Ansicht ist bestanden bei **mindestens 24 von 30 Punkten, keiner Null und n
 **Quellen je Welt:** [PLAN.WORLDS.md](PLAN.WORLDS.md), alle IDs am 24.12.2026 im Poly-Haven-Katalog bestätigt.
 **Abnahme:** Chromkugel im Harness zeigt Sonne an der Schattenrichtung (Abweichung unter 2°). Kein Helligkeitssprung über 0,3 EV beim Überblenden.
 
+**Umgesetzt am 24.12.2026.** 27 Himmel mit 4K statt 8K, nur die obere Hälfte (2,8 MB). 8K folgt in der HQ-Klasse von 1I. Die alten Lichtkarten bleiben bis 1P für `classic` und den Hangar.
+
 ### 1G Volumetrische Luft · L
 
 **Ergebnis:** Dunst mit Tiefe, Lichtschächte, Bodennebel, Rauch, der Licht fängt.
@@ -160,6 +164,8 @@ Eine Ansicht ist bestanden bei **mindestens 24 von 30 Punkten, keiner Null und n
 5. Parameter je Welt und Wetter in `EnvFx`.
 
 **Abnahme:** Berge verlieren mit der Entfernung Kontrast in Himmelsfarbe. Lichtschächte nur, wo Kaskaden Schatten werfen. Kosten unter 1,2 ms bei 1440p auf der RTX 4090 (dein Test).
+
+**Umgesetzt am 24.12.2026.** Das Volumen ersetzt die Sonnenstrahlen und fügt Licht hinzu, der Dunst bleibt im Nebelknoten der Materialien. Offen sind örtliche Nebelkörper (Tunnelmünder, Methan, Gischt) und die Zeitmessung auf der RTX 4090.
 
 ### 1H Material-Kern · XL
 
@@ -245,6 +251,8 @@ Dazu `tools/ci/shaderlimits.ts`: zählt Texturen je Material im gebauten Shader 
 
 **Abnahme:** Wackeln bei 0 ergibt eine ruhige Kamera. Eigener Pod bleibt bei 500 km/h scharf.
 
+**Umgesetzt am 24.12.2026.** Offen ist die Tiefenschärfe im Hangar, er läuft bis 1P ohne die neue Kette.
+
 ### 1N Farbe und Ausgabe · S
 
 **Ergebnis:** Filmischer, nicht übersättigter Look.
@@ -254,6 +262,8 @@ Dazu `tools/ci/shaderlimits.ts`: zählt Texturen je Material im gebauten Shader 
 3. Bloom nur oberhalb der Belichtungsgrenze, Dithering gegen Farbstufen.
 
 **Abnahme:** Unter 0,5 % ausgebrannte Pixel außer Sonne, Düse, Lava. Kein Filmkorn im Code.
+
+**Umgesetzt am 24.12.2026.** Helligkeit, Kontrast und Sättigung aus 1O sind schon als Regler da.
 
 ### 1O Grafikeinstellungen · M
 

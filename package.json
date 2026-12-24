@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "node --max-old-space-size=1100 node_modules/vite/bin/vite.js build",
     "preview": "vite preview",
     "check": "tsc --noEmit -p . && npm run check:unit --silent && npm run check:pods --silent && esbuild tools/ci/sim.ts --bundle --platform=node --format=esm --outfile=tools/ci/out/sim.mjs --log-level=error && node tools/ci/out/sim.mjs && npm run check:net --silent",
     "check:gpu": "node tools/ci/gpu.mjs",
