@@ -59,6 +59,12 @@ node tools/ci/out/map.mjs oovo
 - `info` beschreibt den gebauten Kurs. `map` schreibt `tools/harness/out/map.html`. `outlines` erzeugt die Umrissübersicht, `outlineSim` vergleicht Kurse paarweise. Bei einer neuen Linie auch die Liste der tatsächlich gebauten Alternativen und die Gabelungen auf der Karte kontrollieren.
 - [altplan.ts](../../tools/ci/altplan.ts) schlägt Alternativen vor, ändert `data.ts` nicht. Beispiel nach dem Bündeln: `node tools/ci/out/altplan.mjs oovo deck forks=1`. Beim Kandidatenvergleich `gain=1` verwenden. Die endgültige Gegenprobe ist der [gebaute Kurs](strecken.md) mit allen Nebenstrecken.
 
+## Messlauf
+
+Seit 24.12.2026. `?bench=boonta` startet ihn sofort, `&secs=20` verkürzt ihn. Im Spiel: Einstellungen → „Messlauf (1 Minute)“. Die Simulation rückt je Bild um genau 1/60 s vor, ein Autopilot fliegt, der Zufall ist fest. Vor einem Vergleich beide Läufe mit denselben Grafikwerten und derselben Fenstergröße ausführen. Die GPU-Zeiten gelten für das ganze Bild und je Szenendurchgang, sie wechseln sich von Bild zu Bild ab. Ohne Grafikkarte sagen die Werte nichts über die Bildrate.
+
+Prüfseite der neuen Kette: `game.html?engine=next`, dazu `&post=velocity`, `&post=surface` oder `&post=normal` für den Inhalt des Vorpasses und `&aa=none|fxaa|smaa`.
+
 ## Vergleich mit Ausgangslage und Demo
 
 Seit 24.12.2026. `ref.mjs` nimmt je Strecke vier feste Ansichten auf und legt sie neben die Ausgangslage und das passende Demo-Bild. Braucht Playwright mit Chromium **außerhalb** des Projekts:

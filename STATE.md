@@ -141,11 +141,11 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 1C
+**Step:** 1D
 
-**Status:** `VERIFIED`
+**Status:** `IN_PROGRESS`
 
-TRAA, Schärfung und Bewegungsvektoren laufen in der neuen Kette. Bericht: [Neue Render-Kette](docs/verlauf/2026-12-24-render-kette.md).
+Noch kein Code. Dieser Commit trägt nur die Doku der Schritte 1B, 4A und 1C nach: [Neue Render-Kette](docs/verlauf/2026-12-24-render-kette.md).
 
 ### NEXT STEP
 
@@ -155,6 +155,8 @@ Schritt 1D: `src/game/render/shadows.ts` anlegen, GTAO über `builtinAOContext` 
 
 #### FILES
 
+- `docs/verlauf/2026-12-24-render-kette.md`, `docs/verlauf/README.md`: Bericht der Schritte 1B, 4A und 1C.
+- `docs/regeln/grafik.md`, `docs/regeln/tests.md`, `README.md`, `HANDOFF.md`, `PLAN.PART1.md`: zwei Ketten, Messlauf, Einstieg.
 - `src/game/render/pipeline.ts`: TRAA, Schärfung, Erkennung von Kameraschnitten, Prüfbilder.
 - `src/game/Game.ts`, `src/game/settings.ts`, `src/ui/GfxPanels.tsx`, `tools/harness/game.ts`: Schnitt beim Rückblick, Beschriftung TRAA, Parameter `post` und `aa`, zwölf Bilder je Aufnahme.
 - `src/game/bench.ts`, `src/ui/BenchPanel.tsx`: Messlauf, Auswertung, Anzeige.
@@ -182,6 +184,7 @@ Schritt 1D: `src/game/render/shadows.ts` anlegen, GTAO über `builtinAOContext` 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-24T16:59Z | 1C | `6381969006100b15a44300ba851eb7bb844fedb4` | harness:build, build:web, check:net, build auf diesem Code | PASS | Alle vier Exit 0, HTTP 200, dist/index.html 31,1 MB. |
 | 2026-12-24T16:58Z | 1C | `6381969006100b15a44300ba851eb7bb844fedb4` | Standbild nach zwölf Bildern, 512 x 288 auf 1280 x 720 | PASS | Keine Treppen an Starttor und Pods, keine Konsolenmeldung. |
 | 2026-12-24T16:58Z | 1C | `6381969006100b15a44300ba851eb7bb844fedb4` | Geschwindigkeitspuffer am Startplatz, `next` auf WebGPU | PASS | Kamera in Ruhe: 147.456 Bildpunkte exakt 0. Gegenprobe mit 0,5 m Versatz: 72,2 % bewegt, danach wieder 0. Sprung um 40 m verwirft den Verlauf einmal. |
 | 2026-12-24T16:46Z | 1C | `6381969006100b15a44300ba851eb7bb844fedb4` | npm run check im sauberen Klon | PASS | 403 Modultests, 26 Modelle, 17 Strecken, Streckenwerte gleich 1B, Exit 0. |
@@ -219,7 +222,8 @@ Schritt 1D: `src/game/render/shadows.ts` anlegen, GTAO über `builtinAOContext` 
 
 ## COMMITS
 
-- **`THIS`:** 1C: Quittung.
+- **`THIS`:** 1D: Doku der Schritte 1B, 4A und 1C, Einstieg für den nächsten Schritt.
+- **`a072bf0346d11f36ad435670003ddd690fe62468`:** 1C: Quittung.
 - **`6381969006100b15a44300ba851eb7bb844fedb4`:** 1C: Zeitliche Kantenglättung und Schärfung in der neuen Kette.
 - **`6339c5d4e4646bfab715641bb37ad1b177e172ae`:** 4A: Quittung.
 - **`25d91d54ca64038a50282bb2f3420c7e4000021e`:** 4A: Gleiches Feld und gleiche Uhr in jedem Messlauf.

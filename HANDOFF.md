@@ -4,7 +4,7 @@
 
 ## Aktueller Auftrag
 
-Grafik, Strecken, Pods und HUD werden in 103 Schritten erneuert. Bisher gibt es Plan, Ausgangsbilder und Referenz, noch keinen neuen Spielcode.
+Grafik, Strecken, Pods und HUD werden in 103 Schritten erneuert. Fertig sind Vergleichswerkzeug (1A), Render-Gerüst (1B), zeitliche Kantenglättung (1C) und Messstand (4A). Die neue Kette ist im Spiel über Einstellungen → „Neue Grafik-Engine“ wählbar, Standard bleibt die alte. [Bericht](docs/verlauf/2026-12-24-render-kette.md)
 
 | Datei | Inhalt |
 |---|---|

@@ -87,6 +87,7 @@ Die Auswahl, beide Hangars, Steuerung, Grafik und Bestzeiten speichert der Brows
 | `npm run build:web` | Ordner `build/` für einen Webserver; lokal mit `npm run preview:web` ansehen |
 | `npm run check` | TypeScript, Unit-Tests, Pod-Audit, Streckensimulation und Relay-Test |
 | `npm run harness:build` | Browser-Prüfseiten in `tools/harness/out/` |
+| `?bench=boonta` an der Adresse | Messlauf über eine Minute mit Text und JSON, siehe [Messlauf](docs/regeln/tests.md) |
 | `npm run check:gpu` | Separater WebGPU-Check mit Puppeteer, siehe [Testaufbau](docs/regeln/tests.md) |
 
 [Übergabe und Git-Stand](HANDOFF.md) · [Offene Arbeit](TODO.md) · [Gestaltung](DESIGN.md) · [Begriffe](CONTEXT.md) · [Verlauf und Archiv](docs/verlauf/README.md)

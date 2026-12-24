@@ -1,8 +1,8 @@
 # Teil 1: Grafikengine
 
-**Nächste Aktion:** Schritt 1A starten. Dafür `reference/pod-demo/` ansehen und `tools/harness/ref.mjs` anlegen.
+**Nächste Aktion:** Schritt 1D starten, Verdeckung und Kontaktschatten in der neuen Kette.
 
-**Stand:** Plan fertig, noch kein Spielcode geändert. Ausgangspunkt `ad92221`, `npm run check` grün.
+**Stand:** 1A, 1B, 1C und der Messstand 4A sind fertig. Geprüfter Commit und offene Punkte stehen in der [STATE.md](STATE.md).
 **Reihenfolge:** Teil 1 → [Teil 2](PLAN.PART2.md) → [Teil 3](PLAN.PART3.md) → [Teil 4](PLAN.PART4.md). Ausnahme: Der Messstand 4A kommt direkt nach 1B. Weltvorgaben: [PLAN.WORLDS.md](PLAN.WORLDS.md). Haltepunkte für deine Freigabe: [Teil 4](PLAN.PART4.md).
 
 ## So liest du die Schritte
