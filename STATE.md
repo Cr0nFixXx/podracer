@@ -5,11 +5,11 @@ Part of the Skill: arena-wa-state
 
 **Repo:** `https://github.com/Cr0nFixXx/podracer.git`
 
-**Base Branch:** `Claude_proto` at `ecd74f70f7f940b689d7f44cc03757da62e1ec55`
+**Base Branch:** `Claude_proto` at `3c051c45320368eecc179d386e910d5d3cf2a0bc`
 
-**Session Branch:** `01a29e89-9cfb-7664-a29c-b39a8bc8556d_Claude_e9`
+**Session Branch:** `01a29e89-9cfb-7664-a29c-b39a8bc8556d_Claude_1e`
 
-**Last Successful Commit:** `6381969006100b15a44300ba851eb7bb844fedb4`
+**Last Successful Commit:** `73eb6fb1a9a32523cf9308d6815bc43e032f3eb8`
 
 **Remote:** `origin`
 
@@ -17,11 +17,11 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 4
+**Session Number:** 5
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
-**Scope and exclusions:** Sitzung 1 lieferte Plan, Ausgangsbilder und Demo. Sitzung 2 lieferte 1A. Sitzung 3 lieferte 1B, 4A und 1C. Sitzung 4 setzt Teil 1 ab 1D fort. Streckenverlauf, Kollisionsformen, Fahrwerte, IDs und Reihenfolgen bleiben in allen Teilen unverändert. Neue Bauten, Tiere und Fahrer sind eigene Entwürfe.
+**Scope and exclusions:** Sitzung 1 lieferte Plan, Ausgangsbilder und Demo. Sitzung 2 lieferte 1A. Sitzung 3 lieferte 1B, 4A und 1C. Sitzung 4 lieferte den Code von 1D und 1E. Sitzung 5 nimmt beide ab und setzt Teil 1 ab 1F fort. Streckenverlauf, Kollisionsformen, Fahrwerte, IDs und Reihenfolgen bleiben in allen Teilen unverändert. Neue Bauten, Tiere und Fahrer sind eigene Entwürfe.
 
 **Acceptance criteria:** Jeder Schritt erfüllt die Abnahme in seiner Plandatei. Vergleichswerte der 17 Strecken in [PLAN.PART2.md](PLAN.PART2.md) bleiben gleich.
 
@@ -34,7 +34,7 @@ Part of the Skill: arena-wa-state
    - [x] *1B: Three.js r188 und neues Render-Gerüst*
    - [x] *1C: Vorpass, Bewegungsvektoren, zeitliche Kantenglättung*
    - [ ] *1D: Verdeckung, Kontaktschatten, Streulicht*
-   - [ ] *1E: Schatten*
+   - [x] *1E: Schatten*
    - [ ] *1F: HDRI-Himmel, Umgebungslicht, Belichtung*
    - [ ] *1G: Volumetrische Luft*
    - [ ] *1H: Material-Kern*
@@ -141,15 +141,15 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 1E
+**Step:** 1D
 
 **Status:** `PENDING_CHECKS`
 
-Drei Kästen um den Pod (9, 60, 700 m Halbmaß) als Lagen einer Textur, weicher Rand nach Abstand zum Verursacher, Bewegung in ganzen Texeln. Auf Ultra 4,4 mm je Texel am Pod statt 80 mm. Abweichung vom Plan: 2 mm bräuchten eine eigene Karte und damit die 16. Textur, siehe PROBLEMS.
+1E ist abgenommen. Bei 1D fehlt der Bildvergleich mit und ohne Verdeckung auf besonnten Flächen.
 
 ### NEXT STEP
 
-`npm run check`, Probe auf WebGL2 und Texturzahl auf `magma`.
+Prüfseite boonta am Startplatz: `ao` und `contactShadows` im laufenden Spiel aus- und einschalten, besonnte Flächen vergleichen (Grenze 2 %).
 
 ### LAST CHANGES
 
@@ -180,6 +180,7 @@ Drei Kästen um den Pod (9, 60, 700 m Halbmaß) als Lagen einer Textur, weicher 
 
 #### COMPLETED STEPS
 
+- **1E:** Drei Schattenkästen in einer Textur. Beleg: Prüfläufe auf `73eb6fb`.
 - **1C:** Vorpass mit Bewegungsvektoren, TRAA, RCAS. Beleg: Prüfläufe auf `6381969`.
 - **4A:** Messstand. Beleg: Prüflauf und zwei Messläufe auf `25d91d5`.
 - **1B:** Three.js r188, Umschalter `engine`, neue Kette mit Vorpass. Beleg: Prüfläufe auf `21a93ea`.
@@ -189,9 +190,8 @@ Drei Kästen um den Pod (9, 60, 700 m Halbmaß) als Lagen einer Textur, weicher 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-24T17:55Z | 1E | `THIS` | Prüfseite boonta und magma, `next`, WebGPU und WebGL2 | PENDING | Shadermeldungen und Texturzahl |
-| 2026-12-24T17:55Z | 1E | `THIS` | npm run check | PENDING | Vergleich der Zeilen layout und tunnels mit dem Lauf auf `ecd74f7` |
-| 2026-12-24T17:24Z | 1D | `969c861642d5d1c0abeebed5ddbbbef69ab0117e` | npm run check | PENDING | Vergleich der Zeilen layout und tunnels mit dem Lauf auf `ecd74f7` |
+| 2026-12-24T18:35Z | 1E | `73eb6fb1a9a32523cf9308d6815bc43e032f3eb8` | npm run check im sauberen Checkout (Baum gleich `3c051c4`) | PASS | 17 Strecken, 26 Modelle, Relay, Exit 0. Gilt auch für 1D. |
+| 2026-12-24T18:35Z | 1E | `73eb6fb1a9a32523cf9308d6815bc43e032f3eb8` | Prüfseite magma (`fast`), `next`, WebGPU und WebGL2 | PASS | 0 Shader- und Konsolenfehler, 204 und 198 Pipelines, höchstens 12 von 16 Texturen je Stufe. WebGL2 meldet nur einen Leistungshinweis des Software-Treibers. |
 | 2026-12-24T17:24Z | 1D | `969c861642d5d1c0abeebed5ddbbbef69ab0117e` | Bildprobe boonta, Startplatz, Effekte einzeln an und aus | PENDING | WebGPU und WebGL2 |
 | 2026-12-24T17:04Z | 1C | `6381969006100b15a44300ba851eb7bb844fedb4` | Prüfseite boonta, `engine=next` mit TRAA auf WebGL2, Startplatz | PASS | 202 Pipelines, keine Konsolen- oder Shadermeldung. |
 | 2026-12-24T16:59Z | 1C | `6381969006100b15a44300ba851eb7bb844fedb4` | harness:build, build:web, check:net, build auf diesem Code | PASS | Alle vier Exit 0, HTTP 200, dist/index.html 31,1 MB. |
@@ -232,7 +232,8 @@ Drei Kästen um den Pod (9, 60, 700 m Halbmaß) als Lagen einer Textur, weicher 
 
 ## COMMITS
 
-- **`THIS`:** 1E: Drei Schattenkästen um den Pod in einer Textur.
+- **`THIS`:** 1E: Quittung, Sitzung 5 auf eigenem Branch.
+- **`73eb6fb1a9a32523cf9308d6815bc43e032f3eb8`:** 1E: Drei Schattenkästen um den Pod in einer Textur.
 - **`e6be361d72f246b23848bc034b39ec94f2e7359a`:** 1D: Puffer als einfache Textur, Verdeckung nur auf beleuchteten und nahen Flächen, schnelle Shaderprobe.
 - **`969c861642d5d1c0abeebed5ddbbbef69ab0117e`:** 1D: Verdeckung und Kontaktschatten aus dem Vorpass, SSGI als Option.
 - **`845d878d10b8cc55c7458a4a922388c573354c7a`:** 1D: Nachweis für TRAA auf WebGL2 nachgetragen.
