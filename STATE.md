@@ -171,6 +171,7 @@ Part of the Skill: arena-wa-state
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
 | 2026-12-24T06:50Z | 1A | `THIS` | npm run check und node tools/harness/ref.mjs boonta --base in sauberem Klon | PENDING | Läuft nach dem Push. |
+| 2026-12-24T07:05Z | 1A | `7b62c54c622881938856ac87fc6b747945efba22` | tsc --noEmit -p . | FAIL | TS2304 in tools/harness/game.ts: Typ GPUDevice unbekannt. Durch eigenen Strukturtyp ersetzt. |
 | 2026-12-24T06:35Z | 1A | `b6471f3294d915124089b58983e361f2de6ceb0f` | Sichtprüfung des Bogens boonta | FAIL | Linke Spalte bei tempo zeigt den Startplatz, Gegnerfeld in beiden Spalten verschieden. |
 | 2026-12-24T05:58Z | 1A | `caaaa6de7de16afc5df2d941ee4494d70b0574f3` | npm run check auf dem Sitzungsstart | PASS | 17 Strecken, 26 Modelle, Relay. Zeilen layout und tunnels als Vergleichswert gesichert. |
 | 2026-12-24T03:20Z | 1A | `8cb04c89f74c5f0de6844214e71e76f373d50649` | npm run check, harness:build, build:web, check:net, build in sauberem Klon | PASS | Alle fünf mit Exit 0, 17 Strecken, 26 Modelle, Offline-Datei 31,0 MB, keine geänderten Dateien. |
@@ -190,7 +191,8 @@ Part of the Skill: arena-wa-state
 
 ## COMMITS
 
-- **`THIS`:** 1A: Aufnahme wartet auf die GPU, festes Gegnerfeld.
+- **`THIS`:** 1A: Typfehler im Harness behoben.
+- **`7b62c54c622881938856ac87fc6b747945efba22`:** 1A: Aufnahme wartet auf die GPU, festes Gegnerfeld.
 - **`b6471f3294d915124089b58983e361f2de6ceb0f`:** 1A: Vergleichswerkzeug mit vier Ansichten, Messwerten und Bewertungsbogen.
 - **`caaaa6de7de16afc5df2d941ee4494d70b0574f3`:** 1A: Sitzung 2 übernimmt den Plan auf eigenem Branch.
 - **`43dc152222cde7b506b16ea8e613b63cbf81316f`:** 1A: Quittung der Planung, Verweis bei Befund B3 berichtigt.

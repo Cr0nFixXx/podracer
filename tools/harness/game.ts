@@ -409,7 +409,7 @@ let grid: { pos: THREE.Vector3; yaw: number; idx: number; path: number } | null 
   }
   const info = await shoot(i, view); G.camMode = 0;
   // The picture on screen is only this view once the GPU has worked off everything before it (software rendering lags by seconds).
-  const queue = (G.renderer as unknown as { backend?: { device?: GPUDevice } }).backend?.device?.queue;
+  const queue = (G.renderer as unknown as { backend?: { device?: { queue: { onSubmittedWorkDone(): Promise<unknown> } } } }).backend?.device?.queue;
   for (let k = 0; k < 2; k++) { G.render(0.016); if (queue) await queue.onSubmittedWorkDone(); await new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r()))); }
   return `${view} ${info.trim()}`;
 };
