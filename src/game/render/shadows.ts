@@ -16,7 +16,7 @@ import type { Prepass } from './prepass';
 const TSL = TSLmod as any;
 const {
   Break, Fn, If, Loop, abs, builtinAOContext, builtinIndirectDiffuseContext, builtinShadowContext, dot, exp, float, getScreenPosition, getViewPosition,
-  interleavedGradientNoise, max, mix, normalize, rtt, screenCoordinate, screenUV, smoothstep, uniform, uv, vec2, vec4,
+  interleavedGradientNoise, max, mix, normalize, rtt, screenCoordinate, screenUV, smoothstep, texture, uniform, uv, vec2, vec4,
 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
@@ -26,14 +26,34 @@ type N = any;
 const REACH = 0.4, DEPTH = 0.35, STEPS = 16;
 /** Occlusion: how far a surface looks for others (m), directions x steps, and the strength of the darkening. */
 const AO_RADIUS = 1.8, AO_SAMPLES = 12, AO_POWER = 1.15;
+/** Occlusion ends where its radius covers this many pixels (from … to): beyond it only the coarse depth of the distance would speak. */
+const AO_PIXELS = [3, 9] as const;
 /** Pixels that cover more ground than this (m, along the view) carry no contact shadow: their depth is too coarse to tell. */
 const COARSE = [0.18, 0.42] as const;
 
 export interface GroundingOptions { camera: THREE.PerspectiveCamera; pre: Prepass; /** the lit pass: its last picture is what SSGI scatters */ lit: N; sun: THREE.DirectionalLight | null; gfx: GfxSettings; /** TRAA follows and settles the noise */ temporal: boolean; own<T extends { dispose?: () => void }>(d: T): T }
 
+/** A picture worked out from the pre-pass right before the lit pass draws. The materials bind it as a plain texture: a node with a pass of
+ *  its own (`rtt`) would be set up – and compiled – again with every material that is built, in the middle of a race too. */
+class Layer {
+  readonly target: THREE.RenderTarget; private readonly quad = new THREE.QuadMesh(new THREE.NodeMaterial()); private state: N; private readonly size = new THREE.Vector2();
+  constructor(name: string, node: N, type: THREE.TextureDataType) {
+    this.target = new THREE.RenderTarget(1, 1, { depthBuffer: false, type }); this.target.texture.name = name;
+    const m = this.quad.material as THREE.NodeMaterial; m.name = name; m.fragmentNode = node; this.quad.name = name;
+  }
+  at(where: N): N { return texture(this.target.texture).sample(where); }
+  draw(renderer: THREE.WebGPURenderer) {
+    this.state = THREE.RendererUtils.resetRendererState(renderer, this.state);
+    const s = renderer.getDrawingBufferSize(this.size); this.target.setSize(s.x, s.y);
+    renderer.setRenderTarget(this.target); this.quad.render(renderer);
+    THREE.RendererUtils.restoreRendererState(renderer, this.state);
+  }
+  dispose() { this.target.dispose(); (this.quad.material as THREE.Material).dispose(); }
+}
+
 export class Grounding {
   /** for `pass.contextNode` of the lit pass; null = every effect is off */ readonly context: N = null;
-  /** r occlusion, g contact shadow – for the test pictures of the harness */ readonly buffer: N = null;
+  /** r occlusion, g contact shadow */ readonly buffer: Layer | null = null; private readonly layers: Layer[] = [];
   private readonly toSun = uniform(new THREE.Vector3(0, 1, 0)); private readonly pixel = uniform(0.001); private readonly tick = uniform(0);
   private readonly camera: THREE.PerspectiveCamera; private readonly sun: THREE.DirectionalLight | null;
 
@@ -51,13 +71,16 @@ export class Grounding {
       a.resolutionScale = 0.5; a.radius.value = AO_RADIUS; a.samples.value = AO_SAMPLES; a.scale.value = AO_POWER; a.thickness.value = 1.2; a.distanceExponent.value = 1.3; a.useTemporalFiltering = temporal;
       shade = a.getTextureNode();
     }
-    this.buffer = own(rtt(this.gather(pre, shade, contact, temporal), null, null, { type: THREE.UnsignedByteType }) as N);
-    const q = this.buffer.sample(screenUV).toVar();
+    this.buffer = own(new Layer('Erdung', this.gather(pre, shade, contact, temporal), THREE.UnsignedByteType)); this.layers.push(this.buffer);
+    const q = this.buffer.at(screenUV).toVar();
     let ctx: N = null;
-    if (occlusion) ctx = builtinAOContext(q.r, ctx);
+    // (three multiplies the occlusion onto the whole colour of an unlit material: the painted mountains lost their haze to it)
+    if (occlusion) ctx = builtinAOContext(Fn((_p: N, builder: N) => builder.material.isMeshBasicNodeMaterial ? float(1) : q.r)(), ctx);
     if (contact) ctx = builtinShadowContext(q.g, sun, ctx);
-    if (bounce) ctx = builtinIndirectDiffuseContext(vec4(bounce.sample(screenUV).rgb.mul(Math.PI), 0), ctx);
-    this.context = ctx;
+    if (bounce) { const b = own(new Layer('Farbstreuung', vec4(bounce.sample(uv()).rgb.mul(Math.PI), 0), THREE.HalfFloatType)); this.layers.push(b); ctx = builtinIndirectDiffuseContext(b.at(screenUV), ctx); }
+    this.context = lit.contextNode = ctx;
+    // (inside the frame of the lit pass: the pre-pass has the same shift of the camera then, see TRAA)
+    const draw = lit.updateBefore.bind(lit); lit.updateBefore = (frame: N) => { for (const l of this.layers) l.draw(frame.renderer); return draw(frame); };
   }
 
   /** One pass over the picture: the half-size occlusion brought up without crossing an edge, and the walk towards the sun. */
@@ -75,7 +98,7 @@ export class Grounding {
             const q = at.add(px.mul(vec2(x, y)).mul(1.5)), k = exp(abs(z.sub(pre.viewZ(q))).div(soft).negate()).mul(x && y ? 0.6 : 1).add(1e-4);
             sum.addAssign(shade.sample(q).r.mul(k)); w.addAssign(k);
           }
-          occ.assign(sum.div(w));
+          occ.assign(mix(float(1), sum.div(w), smoothstep(AO_PIXELS[0], AO_PIXELS[1], float(AO_RADIUS).div(z.negate().mul(pixel)))));
         }
         if (contact) {
           const facing = dot(n, toSun).toVar();

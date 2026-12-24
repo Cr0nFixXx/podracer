@@ -43,7 +43,7 @@ export class NextPost implements PostChain {
     this.camera = camera; this.renderer = renderer; this.temporal = gfx.aa === 'smaa';
     const pre = this.pre = own(new Prepass(scene, camera, env));
     const lit = this.scenePass = own(pass(scene, camera)); lit.name = 'Hauptbild';
-    const ground = this.ground = new Grounding({ camera, pre, lit, sun: env.sun ?? null, gfx, temporal: this.temporal, own }); if (ground.context) lit.contextNode = ground.context;
+    this.ground = new Grounding({ camera, pre, lit, sun: env.sun ?? null, gfx, temporal: this.temporal, own });
     const sceneColor = lit.getTextureNode('output');
     // (HDR stays in 0 … 12: no NaN, no negative light and no firefly may reach the filters)
     let col: N = Fn(() => vec4(clamp(sceneColor.sample(screenUV).rgb, vec3(0), vec3(12)), float(1)))();
@@ -76,7 +76,7 @@ export class NextPost implements PostChain {
     const p = this.pre;
     if (name === 'velocity') return vec4(abs(p.velocity.sample(screenUV).xyz).mul(vec3(40, 40, 4)), 1);
     if (name === 'surface') return vec4(p.surface.sample(screenUV).rgb, 1);
-    if (name === 'ground') return this.ground.buffer ? vec4(this.ground.buffer.sample(screenUV).rgb, 1) : vec4(1);
+    if (name === 'ground') return this.ground.buffer ? vec4(this.ground.buffer.at(screenUV).rgb, 1) : vec4(1);
     return vec4(p.normal.sample(screenUV).mul(0.5).add(0.5), 1);
   }
   render(dt = 1 / 60) {

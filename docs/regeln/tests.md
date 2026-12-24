@@ -63,6 +63,8 @@ node tools/ci/out/map.mjs oovo
 
 Seit 24.12.2026. `?bench=boonta` startet ihn sofort, `&secs=20` verkürzt ihn. Im Spiel: Einstellungen → „Messlauf (1 Minute)“. Die Simulation rückt je Bild um genau 1/60 s vor, ein Autopilot fliegt, der Zufall ist fest. Vor einem Vergleich beide Läufe mit denselben Grafikwerten und derselben Fenstergröße ausführen. Die GPU-Zeiten gelten für das ganze Bild und je Szenendurchgang, sie wechseln sich von Bild zu Bild ab. Ohne Grafikkarte sagen die Werte nichts über die Bildrate.
 
+Schnelle Shaderprobe ohne Grafikkarte: `game.html?engine=next&fast` lädt die kleinste Welt mit zwei Gegnern (rund 90 s statt über 5 min). Nur für Shader, Texturzahl und Schattenlage, nicht für Bildurteile. `ao=0|1`, `contact=0|1` und `ssgi=0|1` schalten einzeln, `post=ground` zeigt den Puffer aus Verdeckung (rot) und Kontaktschatten (grün).
+
 Prüfseite der neuen Kette: `game.html?engine=next`, dazu `&post=velocity`, `&post=surface` oder `&post=normal` für den Inhalt des Vorpasses und `&aa=none|fxaa|smaa`.
 
 ## Vergleich mit Ausgangslage und Demo

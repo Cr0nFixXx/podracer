@@ -145,16 +145,17 @@ Part of the Skill: arena-wa-state
 
 **Status:** `PENDING_CHECKS`
 
-Verdeckung (GTAO, halbe Auflösung) und Kontaktschatten (16 Schritte, 0,4 m) entstehen aus dem Vorpass und gehen in einem Puffer an das beleuchtete Bild. SSGI ist als Option da, Standard aus. Offen: Bildprobe auf WebGPU und WebGL2, Texturzahl, `npm run check`.
+Korrektur nach der ersten Bildprobe: Die unbeleuchtete Bergkulisse verlor durch die Verdeckung ihren Dunst. Der Puffer ist jetzt eine einfache Textur, damit neue Materialien ihn nicht neu übersetzen. `fast` verkürzt Shaderproben auf rund 90 s.
 
 ### NEXT STEP
 
-Bildprobe 1D: `boonta`, Startplatz, `engine=next`, Verdeckung und Kontaktschatten einzeln an und aus. Danach `npm run check`.
+`npm run check` und Probe auf WebGL2 abwarten.
 
 ### LAST CHANGES
 
 #### FILES
 
+- `docs/regeln/grafik.md`, `docs/regeln/tests.md`: Regeln zu Verdeckung, Puffer, Schattenkästen, schneller Probe.
 - `src/game/render/shadows.ts`, `pipeline.ts`, `grade.ts`: Verdeckung, Kontaktschatten, SSGI der neuen Kette (1D).
 - `src/game/Game.ts`, `settings.ts`, `src/ui/GfxPanels.tsx`, `tools/harness/game.ts`: Schalter `contactShadows` und `ssgi`, Parameter der Prüfseite (1D).
 - `docs/verlauf/2026-12-24-render-kette.md`, `docs/verlauf/README.md`: Bericht der Schritte 1B, 4A und 1C.
@@ -186,8 +187,8 @@ Bildprobe 1D: `boonta`, Startplatz, `engine=next`, Verdeckung und Kontaktschatte
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-24T17:24Z | 1D | `THIS` | npm run check | PENDING | Vergleich der Zeilen layout und tunnels mit dem Lauf auf `ecd74f7` |
-| 2026-12-24T17:24Z | 1D | `THIS` | Bildprobe boonta, Startplatz, Effekte einzeln an und aus | PENDING | WebGPU und WebGL2 |
+| 2026-12-24T17:24Z | 1D | `969c861642d5d1c0abeebed5ddbbbef69ab0117e` | npm run check | PENDING | Vergleich der Zeilen layout und tunnels mit dem Lauf auf `ecd74f7` |
+| 2026-12-24T17:24Z | 1D | `969c861642d5d1c0abeebed5ddbbbef69ab0117e` | Bildprobe boonta, Startplatz, Effekte einzeln an und aus | PENDING | WebGPU und WebGL2 |
 | 2026-12-24T17:04Z | 1C | `6381969006100b15a44300ba851eb7bb844fedb4` | Prüfseite boonta, `engine=next` mit TRAA auf WebGL2, Startplatz | PASS | 202 Pipelines, keine Konsolen- oder Shadermeldung. |
 | 2026-12-24T16:59Z | 1C | `6381969006100b15a44300ba851eb7bb844fedb4` | harness:build, build:web, check:net, build auf diesem Code | PASS | Alle vier Exit 0, HTTP 200, dist/index.html 31,1 MB. |
 | 2026-12-24T16:58Z | 1C | `6381969006100b15a44300ba851eb7bb844fedb4` | Standbild nach zwölf Bildern, 512 x 288 auf 1280 x 720 | PASS | Keine Treppen an Starttor und Pods, keine Konsolenmeldung. |
@@ -227,7 +228,8 @@ Bildprobe 1D: `boonta`, Startplatz, `engine=next`, Verdeckung und Kontaktschatte
 
 ## COMMITS
 
-- **`THIS`:** 1D: Verdeckung und Kontaktschatten aus dem Vorpass, SSGI als Option.
+- **`THIS`:** 1D: Puffer als einfache Textur, Verdeckung nur auf beleuchteten und nahen Flächen, schnelle Shaderprobe.
+- **`969c861642d5d1c0abeebed5ddbbbef69ab0117e`:** 1D: Verdeckung und Kontaktschatten aus dem Vorpass, SSGI als Option.
 - **`845d878d10b8cc55c7458a4a922388c573354c7a`:** 1D: Nachweis für TRAA auf WebGL2 nachgetragen.
 - **`d3bbb44933e352c5c070de3ee123ee198829d048`:** 1D: Doku der Schritte 1B, 4A und 1C, Einstieg für den nächsten Schritt.
 - **`a072bf0346d11f36ad435670003ddd690fe62468`:** 1C: Quittung.
