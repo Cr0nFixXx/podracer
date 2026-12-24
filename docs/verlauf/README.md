@@ -6,6 +6,7 @@
 
 | Datum | Änderung | Nachweis |
 |---|---|---|
+| 24.12. | [Neue Render-Kette: Himmel, Luft, Farbe, Kamera](2026-12-24-licht-und-luft.md) | Bildproben auf beiden Renderern, [Stand der laufenden Aufgabe](../../STATE.md) |
 | 24.12. | [Neue Render-Kette: Gerüst, Messstand, TRAA](2026-12-24-render-kette.md) | Pixelvergleiche, zwei Messläufe, [Stand der laufenden Aufgabe](../../STATE.md) |
 | 24.12. | [Grafik-Upgrade: Plan und Ausgangslage](2026-12-24-grafikplan.md) | Ausgangsbilder von neun Strecken, [Stand der laufenden Aufgabe](../../STATE.md) |
 | 23.12. | [Mustafar, Baroonda und Ilum](2026-12-23-planetennamen.md) | Planetennamen in der Streckenauswahl, beim Laden und im Intro, [abgeschlossener Stand](2026-12-23-planetennamen-state.md) |

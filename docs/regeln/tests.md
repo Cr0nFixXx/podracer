@@ -65,6 +65,8 @@ Seit 24.12.2026. `?bench=boonta` startet ihn sofort, `&secs=20` verkürzt ihn. I
 
 Schnelle Shaderprobe ohne Grafikkarte: `game.html?engine=next&fast` lädt die kleinste Welt mit zwei Gegnern (rund 90 s statt über 5 min). Nur für Shader, Texturzahl und Schattenlage, nicht für Bildurteile. `ao=0|1`, `contact=0|1` und `ssgi=0|1` schalten einzeln, `post=ground` zeigt den Puffer aus Verdeckung (rot) und Kontaktschatten (grün).
 
+Bildkosten ohne Grafikkarte (24.12.2026): `magma` 7 bis 10 s je Bild, `boonta` 25 s. TRAA braucht zwölf Bilder je Aufnahme, `&aa=none` nur zwei. Für Vergleiche einzelner Effekte deshalb `magma` mit `&fast&aa=none` nehmen und den Check nicht gleichzeitig laufen lassen.
+
 Prüfseite der neuen Kette: `game.html?engine=next`, dazu `&post=velocity`, `&post=surface` oder `&post=normal` für den Inhalt des Vorpasses und `&aa=none|fxaa|smaa`.
 
 ## Vergleich mit Ausgangslage und Demo

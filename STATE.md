@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a29e89-9cfb-7664-a29c-b39a8bc8556d_Claude_1e`
 
-**Last Successful Commit:** `73eb6fb1a9a32523cf9308d6815bc43e032f3eb8`
+**Last Successful Commit:** `17dc98a3908d6c75caefe43cd82ada85a2a44bcf`
 
 **Remote:** `origin`
 
@@ -43,7 +43,7 @@ Part of the Skill: arena-wa-state
    - [ ] *1K: Partikel 2.0*
    - [ ] *1L: Wetter 2.0*
    - [ ] *1M: Kamera, Wackeln, Bewegungsunschärfe*
-   - [ ] *1N: Farbe und Ausgabe*
+   - [x] *1N: Farbe und Ausgabe*
    - [ ] *1O: Grafikeinstellungen*
    - [ ] *1P: Abnahme Teil 1*
 2. [ ] *Teil 2: Strecken und Welten*
@@ -141,20 +141,22 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 1M
+**Step:** 1D
 
-**Status:** `PENDING_CHECKS`
+**Status:** `BLOCKED`
 
-1M ist vorgezogen, weil es nur den Vorpass aus 1C braucht. Der Hangar hat noch keine Tiefenschärfe, er läuft bis 1P ohne die neue Kette. 1H bis 1L stehen aus.
+Code von 1D, 1F, 1G und 1M ist fertig und besteht alle automatischen Prüfungen. Es fehlt je eine Bildprobe in voller Güte, die der Software-Renderer nicht im Zeitlimit schafft. 1E und 1N sind abgenommen.
 
 ### NEXT STEP
 
-Bildproben von 1F, 1G, 1N und 1M auf beiden Renderern auswerten, dann `npm run check` auf dem letzten Commit. Offen aus 1D: Bildvergleich mit und ohne Verdeckung.
+Auf einem Rechner mit Grafikkarte `REF_GPU=1 node tools/harness/ref.mjs boonta --query probe` ausführen. Der Bogen belegt 1D (Kontakt zum Boden), 1F (Kugel und Schatten), 1G (Schächte) und 1M (`tempo`). Danach 1H beginnen.
 
 ### LAST CHANGES
 
 #### FILES
 
+- `package.json`: `npm run build` setzt seine Speichergrenze selbst (1.100 MB).
+- `HANDOFF.md`, `PLAN.PART1.md`, `README.md`, `docs/`: Stand, Regeln, Quellen, Bericht der Schritte 1D bis 1N.
 - `src/game/render/skyPhotos.ts`, `terrain.ts`, `atmosphere.ts`, `Game.ts`: Fernkulisse steht im Dunst des Fotos statt in den Farben des gemalten Himmels (1G).
 - `src/game/render/pipeline.ts`: Der Verlauf von TRAA wird nur bei einem echten Kameraschnitt verworfen (1M).
 - `src/game/settings.ts`: die acht neuen Regler stehen im Standardprofil (1N, 1M).
@@ -197,6 +199,7 @@ Bildproben von 1F, 1G, 1N und 1M auf beiden Renderern auswerten, dann `npm run c
 
 #### COMPLETED STEPS
 
+- **1N:** Tonkurve, Farbkorrektur je Welt, Regler. Beleg: Messung an vier Aufnahmen, Prüfläufe auf `17dc98a`.
 - **1E:** Drei Schattenkästen in einer Textur. Beleg: Prüfläufe auf `73eb6fb`.
 - **1C:** Vorpass mit Bewegungsvektoren, TRAA, RCAS. Beleg: Prüfläufe auf `6381969`.
 - **4A:** Messstand. Beleg: Prüflauf und zwei Messläufe auf `25d91d5`.
@@ -207,6 +210,11 @@ Bildproben von 1F, 1G, 1N und 1M auf beiden Renderern auswerten, dann `npm run c
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-24T19:44Z | 1G | `17dc98a3908d6c75caefe43cd82ada85a2a44bcf` | Prüfseite magma (`fast`), Startplatz, WebGPU | PASS | 0 Meldungen, Fernkulisse steht im Dunst des Himmels. |
+| 2026-12-24T19:44Z | 1G | `17dc98a3908d6c75caefe43cd82ada85a2a44bcf` | npm run check im sauberen Checkout, harness:build, build:web, check:net | PASS | 407 Modultests, 17 Strecken, Streckenwerte gleich `73eb6fb`, HTTP 200, alle Exit 0. |
+| 2026-12-24T19:44Z | 1N | `THIS` | npm run build ohne Vorgaben | PASS | Exit 0 in 20 s, dist/index.html 34,8 MB. |
+| 2026-12-24T19:44Z | 1N | `17dc98a3908d6c75caefe43cd82ada85a2a44bcf` | npm run build mit 900 MB Heap | FAIL | Exit 134, die Himmel vergrößern die Einzeldatei auf 34,8 MB. Das Skript `build` setzt jetzt selbst 1.100 MB. |
+| 2026-12-24T19:44Z | 1F | `17dc98a3908d6c75caefe43cd82ada85a2a44bcf` | Tag-Nacht-Zeitraffer im Browser, Spiegelungen neu backen | BLOCKED | Zeitlimit nach dem Aufwärmen (213 Pipelines, 0 Meldungen). Überblendung nur im Modultest belegt. |
 | 2026-12-24T19:22Z | 1M | `e819b9ff77bc0dfc69eb10e6c54e4bf4b91d7e05` | Prüfseite magma (`fast`), Startplatz, WebGPU | PASS | 0 Meldungen, 206 Pipelines, glatte Kanten an Tor und Pods, Verlauf der Glättung bleibt erhalten. |
 | 2026-12-24T19:22Z | 1M | `e819b9ff77bc0dfc69eb10e6c54e4bf4b91d7e05` | npm run check im sauberen Checkout | PASS | 407 Modultests, 26 Modelle, 17 Strecken, Relay, Exit 0. Zeilen layout und tunnels gleich `73eb6fb`. Gilt für 1D bis 1N. |
 | 2026-12-24T19:10Z | 1G | `1b0a30e386534ed42e438e18fb1bc8314f8e8b1d` | Prüfseite boonta (`fast`), Startplatz, WebGL2 | PASS | 0 Meldungen. Felswand zur Sonne hin sichtbar, Bergkanten heben sich vom Himmel ab, Kontrast sinkt mit der Entfernung in Himmelsfarbe. |
@@ -214,18 +222,18 @@ Bildproben von 1F, 1G, 1N und 1M auf beiden Renderern auswerten, dann `npm run c
 | 2026-12-24T19:05Z | 1M | `e327720057a99190fdd75df032edccc4912e4098` | npm run check im sauberen Checkout | SKIP | Abgebrochen und auf `e819b9f` wiederholt. |
 | 2026-12-24T19:05Z | 1M | `1b0a30e386534ed42e438e18fb1bc8314f8e8b1d` | npm run check im sauberen Checkout | FAIL | Test „profile: every setting …“: acht neue Felder fehlten im Standardprofil und tauchten erst nach dem Laden auf. Im Standardprofil ergänzt. |
 | 2026-12-24T18:58Z | 1G | `c037183add7fb7525a7e37428a7b42821524dd69` | Prüfseite boonta (`fast`), Startplatz, WebGPU | FAIL | Läuft ohne Meldung, aber der Dunst überstrahlt zur Sonne hin die Kulisse. Helligkeit und Sonnenanteil gesenkt. |
-| 2026-12-24T18:51Z | 1M | `d1b5ca9e7e51188525739d95c32635d34337098c` | Prüfseite boonta, Verfolger mit 110 m/s | PENDING | Eigener Pod scharf, Boden verwischt, Konsolenmeldungen |
+| 2026-12-24T18:51Z | 1M | `d1b5ca9e7e51188525739d95c32635d34337098c` | Prüfseite boonta, Verfolger mit 110 m/s | BLOCKED | Ansicht im Zeitlimit nicht erreicht. |
 | 2026-12-24T18:51Z | 1M | `d1b5ca9e7e51188525739d95c32635d34337098c` | ONLY="camera: at 0" npm run check:unit | PASS | Mit beiden Reglern auf 0 exakt 0 in allen sechs Kanälen. Federn erreichen bei 10, 30, 60 und 144 Bildern je Sekunde denselben Endwert. |
-| 2026-12-24T18:47Z | 1N | `39cea2750eb7bb539df552219183f075006961b3` | Prüfseite boonta, ausgebrannte Pixel unter 0,5 % | PENDING | Messung ohne Sonne, Düse und Lava |
+| 2026-12-24T18:47Z | 1N | `39cea2750eb7bb539df552219183f075006961b3` | Prüfseite boonta, ausgebrannte Pixel unter 0,5 % | PASS | Vier Aufnahmen: höchstens 0,007 % ausgebrannt (Grenze 0,5 %). |
 | 2026-12-24T18:47Z | 1F | `fc9e19e51bba4eff39688d202f4ece870061dfe1` | Prüfseite boonta mit Chromkugel in voller Güte | BLOCKED | Zeitlimit von 700 s vor dem ersten Bild erreicht (222 Pipelines in 169 s übersetzt, 0 Meldungen). Wiederholung mit `fast`. |
-| 2026-12-24T18:43Z | 1G | `c037183add7fb7525a7e37428a7b42821524dd69` | Prüfseite boonta, Startplatz und Landschaft, WebGPU und WebGL2 | PENDING | Berge verlieren Kontrast in Himmelsfarbe, Schächte nur an Schatten, Konsolenmeldungen |
-| 2026-12-24T18:43Z | 1G | `c037183add7fb7525a7e37428a7b42821524dd69` | npm run check | PENDING | Vergleich der Zeilen layout und tunnels mit dem Lauf auf `73eb6fb` |
+| 2026-12-24T18:43Z | 1G | `c037183add7fb7525a7e37428a7b42821524dd69` | Prüfseite boonta, Startplatz und Landschaft, WebGPU und WebGL2 | PASS | Startplatz auf beiden Renderern, Landschaft auf WebGPU, 0 Meldungen. Kontrast der Berge sinkt mit der Entfernung in Himmelsfarbe. |
+| 2026-12-24T18:43Z | 1G | `c037183add7fb7525a7e37428a7b42821524dd69` | npm run check | SKIP | Ersetzt durch den Lauf auf `17dc98a`. |
 | 2026-12-24T18:35Z | 1F | `fc9e19e51bba4eff39688d202f4ece870061dfe1` | ONLY="photographic skies" npm run check:unit | PASS | 2 Tests: jede Welt, Stunde und Wetterlage hat einen Himmel, Lichthöhe gleich Foto auf 0,01°, Sprünge unter 0,3 EV. |
-| 2026-12-24T18:35Z | 1F | `fc9e19e51bba4eff39688d202f4ece870061dfe1` | Prüfseite boonta mit Chromkugel (`probe`), WebGPU und WebGL2 | PENDING | Sonne in Kugel und Schatten, Belichtung, Konsolenmeldungen |
+| 2026-12-24T18:35Z | 1F | `fc9e19e51bba4eff39688d202f4ece870061dfe1` | Prüfseite boonta mit Chromkugel (`probe`), WebGPU und WebGL2 | BLOCKED | Startplatz läuft auf WebGPU und WebGL2 ohne Meldung, die Kugel liegt aber außerhalb des Ausschnitts. Sonnenstand bisher nur rechnerisch belegt. |
 | 2026-12-24T18:35Z | 1F | `fc9e19e51bba4eff39688d202f4ece870061dfe1` | npm run check im sauberen Checkout | PASS | 406 Modultests, 26 Modelle, 17 Strecken, Relay, Exit 0. Zeilen layout und tunnels gleich `73eb6fb`. |
 | 2026-12-24T18:35Z | 1E | `73eb6fb1a9a32523cf9308d6815bc43e032f3eb8` | npm run check im sauberen Checkout (Baum gleich `3c051c4`) | PASS | 17 Strecken, 26 Modelle, Relay, Exit 0. Gilt auch für 1D. |
 | 2026-12-24T18:35Z | 1E | `73eb6fb1a9a32523cf9308d6815bc43e032f3eb8` | Prüfseite magma (`fast`), `next`, WebGPU und WebGL2 | PASS | 0 Shader- und Konsolenfehler, 204 und 198 Pipelines, höchstens 12 von 16 Texturen je Stufe. WebGL2 meldet nur einen Leistungshinweis des Software-Treibers. |
-| 2026-12-24T17:24Z | 1D | `969c861642d5d1c0abeebed5ddbbbef69ab0117e` | Bildprobe boonta, Startplatz, Effekte einzeln an und aus | PENDING | WebGPU und WebGL2 |
+| 2026-12-24T17:24Z | 1D | `969c861642d5d1c0abeebed5ddbbbef69ab0117e` | Bildprobe boonta, Startplatz, Effekte einzeln an und aus | BLOCKED | Drei Anläufe im Zeitlimit des Software-Renderers geendet. `fast` schaltet die Verdeckung ab und taugt dafür nicht. In voller Güte übersetzen alle 222 Pipelines auf WebGPU ohne Meldung. |
 | 2026-12-24T17:04Z | 1C | `6381969006100b15a44300ba851eb7bb844fedb4` | Prüfseite boonta, `engine=next` mit TRAA auf WebGL2, Startplatz | PASS | 202 Pipelines, keine Konsolen- oder Shadermeldung. |
 | 2026-12-24T16:59Z | 1C | `6381969006100b15a44300ba851eb7bb844fedb4` | harness:build, build:web, check:net, build auf diesem Code | PASS | Alle vier Exit 0, HTTP 200, dist/index.html 31,1 MB. |
 | 2026-12-24T16:58Z | 1C | `6381969006100b15a44300ba851eb7bb844fedb4` | Standbild nach zwölf Bildern, 512 x 288 auf 1280 x 720 | PASS | Keine Treppen an Starttor und Pods, keine Konsolenmeldung. |
@@ -255,17 +263,20 @@ Bildproben von 1F, 1G, 1N und 1M auf beiden Renderern auswerten, dann `npm run c
 
 ## PROBLEMS/LIMITS
 
+- **1D, 1F, 1G, 1M:** je eine Bildprobe in voller Güte offen, siehe NEXT STEP. 1G verlangt zusätzlich die Zeitmessung auf der RTX 4090 (unter 1,2 ms), örtliche Nebelkörper fehlen. 1M: keine Tiefenschärfe im Hangar.
+- **1F:** Der Wechsel zwischen zwei Himmeln mit neu gebackenen Spiegelungen ist im Browser ungeprüft.
 - **1C:** Bei bewegter Kamera meldet mindestens ein Bildpunkt eine Geschwindigkeit von 72.333 Bildpunkten. TRAA verwirft ihn. Vor der Bewegungsunschärfe (1M) die Stelle suchen und den Wert begrenzen.
 - **4A:** Die Abnahme „höchstens 3 % Abweichung auf deinem Rechner“ kann nur der Auftraggeber bestätigen. In der Sandbox liegen zwei Läufe 0,8 m auseinander, weil das erste Rennen Zustände auf der Seite hinterlässt.
 - **1B, offen für den Auftraggeber:** r188 rechnet die Mehrfachstreuung der Umgebungsspiegelung neu. Metall in `classic` weicht deshalb von r187 ab (Startplatz: Mittel 1,4, höchstens 63 von 255; Himmel und Gelände sind gleich). Pixelgleich ginge nur mit einer Kopie des alten Lichtmodells. `classic` entfällt mit 1P.
 - Die Sandbox hat 2 GB RAM und keine Grafikkarte. Bildraten sind hier nicht messbar.
 - Parallele Renderläufe haben die Sandbox am 24.12. zum Absturz gebracht. Vor langen Läufen pushen, nie zwei gleichzeitig.
-- `npm run build` wurde mit 1.300 MB Heap vom System beendet (Exit 137). Mit `GOMAXPROCS=1 NODE_OPTIONS=--max-old-space-size=900` läuft er durch.
+- `npm run build` braucht seit den Foto-Himmeln 1.000 MB Heap. Das Skript setzt 1.100 MB. Ohne Auslagerungsspeicher beendete das System am 24.12. einen Lauf mit 1.300 MB.
 - Der Branch `01a29e8a-c14a-77e2-90fe-cdb958cdd2f5_Claude_4d` gehört zu einem parallelen Planungslauf und bleibt unberührt.
 
 ## COMMITS
 
-- **`THIS`:** 1G: Fernkulisse im Dunst des Foto-Himmels.
+- **`THIS`:** 1N: Abnahme, Speichergrenze im Build-Skript, Doku der Schritte 1D bis 1N.
+- **`17dc98a3908d6c75caefe43cd82ada85a2a44bcf`:** 1G: Fernkulisse im Dunst des Foto-Himmels.
 - **`e819b9ff77bc0dfc69eb10e6c54e4bf4b91d7e05`:** 1M: Verlauf nur bei einem echten Kameraschnitt verwerfen.
 - **`e327720057a99190fdd75df032edccc4912e4098`:** 1N: Neue Regler im Standardprofil.
 - **`1b0a30e386534ed42e438e18fb1bc8314f8e8b1d`:** 1G: Dunst dunkler als der Himmel dahinter. 1E: Wolkenschatten aus dem Foto-Himmel.
