@@ -13,6 +13,7 @@ import { PostFX } from '../post';
 import { warmChain, type PostChain } from './chain';
 import { Exposure } from './exposure';
 import { Grade, type PostEnv } from './grade';
+import { lookOf, Output } from './look';
 import { Prepass } from './prepass';
 import { composeReflections } from './reflections';
 import { Grounding } from './shadows';
@@ -20,7 +21,7 @@ import { Air } from './volumetrics';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { Fn, abs, clamp, convertToTexture, float, pass, renderOutput, screenUV, uniform, vec3, vec4 } = TSL;
+const { Fn, abs, clamp, convertToTexture, float, pass, screenUV, uniform, vec3, vec4 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 
@@ -36,7 +37,7 @@ export class NextPost implements PostChain {
   /** whether the edges are smoothed over time (the best step of the setting: SMAA in the classic chain, TRAA here) */ readonly temporal: boolean;
   private readonly taa: N = null; private readonly eye = new THREE.Vector3(1e9, 0, 0); private readonly look = new THREE.Vector3(); private readonly camera: THREE.PerspectiveCamera;
   private readonly scenePass: N; private readonly ground: Grounding; private readonly renderer: THREE.WebGPURenderer; private readonly size = new THREE.Vector2(); private readonly grade: Grade; private readonly air: Air; private own: { dispose?: () => void }[] = [];
-  /** exposure that follows the picture; `night` (0..1) keeps it from turning night into day */ readonly exposure: Exposure; night = 0;
+  /** exposure that follows the picture; `night` (0..1) keeps it from turning night into day */ readonly exposure: Exposure; night = 0; private readonly output: Output;
   get cine() { return this.grade.cine; } get godRays() { return this.grade.godRays; } get lens() { return this.grade.lens; } get heat() { return this.grade.heat; }
   get shafts() { return this.air.shafts; }
   /** the haze and its lamps */ get volume() { return this.air.volume; }
@@ -62,10 +63,12 @@ export class NextPost implements PostChain {
     if (gfx.bloom && gfx.bloomStrength > 0) { const b = own(bloom(col, 0.2 * gfx.bloomStrength, 0.28, 2.1) as N); b.setResolutionScale?.(0.5); col = col.add(b); }
     col = this.grade.build(convertToTexture(col), pre.depthTex, this.air.solar);
     this.pipeline = new THREE.RenderPipeline(renderer); this.pipeline.outputColorTransform = false;
-    const out = renderOutput(col), show = testView();
-    this.pipeline.outputNode = show ? this.test(show) : this.temporal ? own(sharpen(convertToTexture(out), uniform(SHARP) as N) as N).getTextureNode() : gfx.aa === 'fxaa' ? fxaa(out) : out;
+    this.output = new Output(gfx.tone ?? 'agx', lookOf(env.world)); this.output.tune(gfx);
+    const out = this.output.apply(col), show = testView();
+    this.pipeline.outputNode = show ? this.test(show) : this.output.spread(this.temporal ? own(sharpen(convertToTexture(out), uniform(SHARP) as N) as N).getTextureNode() : gfx.aa === 'fxaa' ? fxaa(out) : out);
   }
 
+  /** brightness, contrast and saturation of the settings, at once */ tune(g: GfxSettings) { this.output.tune(g); }
   async warmup(renderer: THREE.WebGPURenderer) { await warmChain('next', renderer, this.scenePass, this.pipeline); }
   setSize(w: number, h: number) { void w; void h; }
   /** Forgets the history: TRAA starts anew from this frame when the size of its history does not match. */

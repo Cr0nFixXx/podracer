@@ -141,20 +141,22 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 1G
+**Step:** 1N
 
 **Status:** `PENDING_CHECKS`
 
-Jeder Sehstrahl läuft mit 14, 22 oder 34 Schritten bis 520 m durch die beiden äußeren Schattenkästen. Der Dunst selbst bleibt im Nebelknoten der Materialien, damit Rauch und Glas ihn behalten. Seine Farbe kommt aus dem Horizont des Fotos, zerlegt in sieben Farbwerte statt in eine weitere Textur. 1F ist veröffentlicht, die Bildprobe läuft.
+1F, 1G und 1N sind veröffentlicht. 1N ist vorgezogen, weil die Tonkurve bestimmt, wie Himmel und Luft wirken. Ein Mittelgrau (0,18) liegt bei allen drei Kurven gleich hell, dadurch gelten die Belichtungen der Welten weiter.
 
 ### NEXT STEP
 
-Bilder von 1F und 1G ansehen, dann `npm run check` auf dem letzten Commit. Offen aus 1D: Bildvergleich mit und ohne Verdeckung.
+Schnelle Bildprobe (`&fast`) auf boonta, danach `npm run check` auf dem letzten Commit. Offen aus 1D: Bildvergleich mit und ohne Verdeckung.
 
 ### LAST CHANGES
 
 #### FILES
 
+- `src/game/render/look.ts`, `pipeline.ts`, `grade.ts`: Tonkurve AgX, ACES oder Neutral, Farbkorrektur je Welt, Streuung unter einer Farbstufe (1N).
+- `src/game/settings.ts`, `src/ui/GfxPanels.tsx`, `src/game/Game.ts`: Farbwiedergabe, Helligkeit, Kontrast, Sättigung, sofort wirksam (1N).
 - `src/game/render/airVolume.ts`, `volumetrics.ts`, `pipeline.ts`: Luftvolumen mit Schattenkästen und Lampen statt der Sonnenstrahlen, ab Stufe 1 der Volumetrie (1G).
 - `src/game/render/skyPhotos.ts`, `src/game/atmosphere.ts`, `src/game/Game.ts`: Dunst in der Himmelsfarbe der Blickrichtung, Dichte und Düsenlicht je Bild (1G).
 - `tools/photos/sky.mjs`, `src/assets/sky/`: Himmelswerkzeug, 27 Himmel (Poly Haven, CC0) mit 2,8 MB und gemessenem Sonnenstand (1F).
@@ -197,8 +199,10 @@ Bilder von 1F und 1G ansehen, dann `npm run check` auf dem letzten Commit. Offen
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-24T18:43Z | 1G | `THIS` | Prüfseite boonta, Startplatz und Landschaft, WebGPU und WebGL2 | PENDING | Berge verlieren Kontrast in Himmelsfarbe, Schächte nur an Schatten, Konsolenmeldungen |
-| 2026-12-24T18:43Z | 1G | `THIS` | npm run check | PENDING | Vergleich der Zeilen layout und tunnels mit dem Lauf auf `73eb6fb` |
+| 2026-12-24T18:47Z | 1N | `THIS` | Prüfseite boonta, ausgebrannte Pixel unter 0,5 % | PENDING | Messung ohne Sonne, Düse und Lava |
+| 2026-12-24T18:47Z | 1F | `fc9e19e51bba4eff39688d202f4ece870061dfe1` | Prüfseite boonta mit Chromkugel in voller Güte | BLOCKED | Zeitlimit von 700 s vor dem ersten Bild erreicht (222 Pipelines in 169 s übersetzt, 0 Meldungen). Wiederholung mit `fast`. |
+| 2026-12-24T18:43Z | 1G | `c037183add7fb7525a7e37428a7b42821524dd69` | Prüfseite boonta, Startplatz und Landschaft, WebGPU und WebGL2 | PENDING | Berge verlieren Kontrast in Himmelsfarbe, Schächte nur an Schatten, Konsolenmeldungen |
+| 2026-12-24T18:43Z | 1G | `c037183add7fb7525a7e37428a7b42821524dd69` | npm run check | PENDING | Vergleich der Zeilen layout und tunnels mit dem Lauf auf `73eb6fb` |
 | 2026-12-24T18:35Z | 1F | `fc9e19e51bba4eff39688d202f4ece870061dfe1` | ONLY="photographic skies" npm run check:unit | PASS | 2 Tests: jede Welt, Stunde und Wetterlage hat einen Himmel, Lichthöhe gleich Foto auf 0,01°, Sprünge unter 0,3 EV. |
 | 2026-12-24T18:35Z | 1F | `fc9e19e51bba4eff39688d202f4ece870061dfe1` | Prüfseite boonta mit Chromkugel (`probe`), WebGPU und WebGL2 | PENDING | Sonne in Kugel und Schatten, Belichtung, Konsolenmeldungen |
 | 2026-12-24T18:35Z | 1F | `fc9e19e51bba4eff39688d202f4ece870061dfe1` | npm run check | PENDING | Vergleich der Zeilen layout und tunnels mit dem Lauf auf `73eb6fb` |
@@ -244,7 +248,8 @@ Bilder von 1F und 1G ansehen, dann `npm run check` auf dem letzten Commit. Offen
 
 ## COMMITS
 
-- **`THIS`:** 1G: Luftvolumen mit Schatten, Dunst in Himmelsfarbe, Düsenlicht im Dunst.
+- **`THIS`:** 1N: Tonkurve wählbar, Farbkorrektur je Welt, Regler für Helligkeit, Kontrast und Sättigung.
+- **`c037183add7fb7525a7e37428a7b42821524dd69`:** 1G: Luftvolumen mit Schatten, Dunst in Himmelsfarbe, Düsenlicht im Dunst.
 - **`fc9e19e51bba4eff39688d202f4ece870061dfe1`:** 1F: Foto-Himmel je Welt und Wetter, Spiegelungen daraus, Belichtung nach dem Bild.
 - **`e161e715ae3c00573ce227fd963617b12d0b5677`:** 1E: Quittung, Sitzung 5 auf eigenem Branch.
 - **`73eb6fb1a9a32523cf9308d6815bc43e032f3eb8`:** 1E: Drei Schattenkästen um den Pod in einer Textur.

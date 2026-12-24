@@ -17,7 +17,7 @@ const {
 type N = any;
 const ssInv = (a: number, b: number, x: N) => oneMinus(smoothstep(b, a, x));
 
-export interface PostEnv { rain?: number; flare?: boolean; lakes?: boolean; ice?: boolean; /** the sun shadows, for the sun shafts */ sunShadow?: SunShadow | null; /** the sun itself, for the contact shadows */ sun?: THREE.DirectionalLight | null }
+export interface PostEnv { /** id of the world, for its colour correction */ world?: string; rain?: number; flare?: boolean; lakes?: boolean; ice?: boolean; /** the sun shadows, for the sun shafts */ sunShadow?: SunShadow | null; /** the sun itself, for the contact shadows */ sun?: THREE.DirectionalLight | null }
 export type CineUniforms = { uniforms: { time: { value: number }; speed: { value: number }; boost: { value: number }; damage: { value: number }; flash: { value: number }; flow: { value: number } } };
 export type GodRays = { uniforms: { sunPos: { value: THREE.Vector2 }; intensity: { value: number } } };
 /** Session 11 lens effects: sun glare/flare strength, viewport aspect, rain droplets on the lens (0..1), sun colour */
