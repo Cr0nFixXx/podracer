@@ -45,7 +45,7 @@ Zielrechner laut `docs/adr/0002`: Core i9 mit RTX 4090. **Diese Sandbox hat kein
 3. Schattenkarten der statischen Welt zwischenspeichern, nur Pods jedes Bild neu.
 4. Weiche Detailwechsel über Rasterblende, vom TRAA geglättet.
 
-**Abnahme:** Höchstens 1.500 Zeichenaufrufe je Bild auf Ultra. Heute sind es auf den neun Startplätzen 845 bis 1.000 bei 4,9 bis 6,6 Mio. Dreiecken.
+**Abnahme:** Höchstens 1.500 Zeichenaufrufe je Bild auf Ultra. Gemessen am 24.12.2026 auf vier Startplätzen (`boonta`, `frost`, `magma`, `jungle`): 845 bis 1.000 Aufrufe bei 4,9 bis 6,6 Mio. Dreiecken.
 
 ### 4C Shader und Ladezeit · L
 

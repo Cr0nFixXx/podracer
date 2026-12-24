@@ -145,34 +145,38 @@ Part of the Skill: arena-wa-state
 
 **Status:** `IN_PROGRESS`
 
-Der Plan ist geschrieben. Es fehlen noch Ausgangsbilder, Demo-Referenz und die Prüfung des veröffentlichten Stands.
+Plan, Ausgangsbilder und Übergabe sind veröffentlicht. Es fehlen die Demo-Referenz und die Pflichtprüfungen auf dem veröffentlichten Stand.
 
 ### NEXT STEP
 
-Ausgangsbilder und Demo-Referenz ablegen, danach alle Pflichtprüfungen auf dem gepushten Stand laufen lassen.
+Demo-Referenz unter `reference/pod-demo/` ablegen und mit sieben Bildern belegen.
 
 ### LAST CHANGES
 
 #### FILES
 
-- `PLAN.PART1.md` bis `PLAN.PART4.md`: Schritte mit Dateien, Abnahme und Zeit.
-- `PLAN.WORLDS.md`: Vorgaben je Planet für Licht, Stoffe, Formen, Bauten und Erzählorte.
-- `docs/verlauf/2026-12-23-planetennamen-state.md`: abgeschlossener Stand der vorigen Aufgabe.
+- `docs/verlauf/2026-12-24-ausgangslage/`: Startbilder von neun Strecken als Vergleichsgrundlage.
+- `docs/verlauf/2026-12-24-grafikplan.md`, `docs/verlauf/README.md`: Bericht und Index.
+- `HANDOFF.md`, `TODO.md`: Einstieg auf den neuen Auftrag umgestellt.
+- `PLAN.PART4.md`: Messwerte zu Zeichenaufrufen auf vier belegte Strecken eingegrenzt.
 
 #### COMPLETED STEPS
 
-- Noch keiner. Dieser Commit ist der Planungs-Checkpoint vor 1A.
+- Noch keiner. Planung vor 1A.
 
 ### CHECKS
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-24T02:40Z | 1A | `013427c10845814b92f1d2d3d62e255c002b20ef` | Links der Plandateien, 56 Himmel- und Textur-IDs gegen den Poly-Haven-Katalog | PASS | 86 lokale Links ohne Fehler, alle IDs vorhanden. |
 | 2026-12-24T00:50Z | 1A | `ad92221a3ee6b57398aaad3969972eedb4a3d3d8` | npm run check auf der Basis | PASS | 17 Strecken, 26 Modelle, Relay. Laufzeit 3:59 min. |
 
 ## PROBLEMS/LIMITS
 
 - Die Sandbox hat 2 GB RAM und keine Grafikkarte. Bildraten sind hier nicht messbar.
+- Parallele Renderläufe haben die Sandbox am 24.12. zum Absturz gebracht. Vor langen Läufen pushen, nie zwei gleichzeitig.
 
 ## COMMITS
 
-- **`THIS`:** 1A: Planungs-Checkpoint mit Plan in vier Teilen und Weltvorgaben.
+- **`THIS`:** 1A: Ausgangsbilder, Bericht und Übergabe zum Grafikplan.
+- **`013427c10845814b92f1d2d3d62e255c002b20ef`:** 1A: Planungs-Checkpoint mit Plan in vier Teilen und Weltvorgaben.

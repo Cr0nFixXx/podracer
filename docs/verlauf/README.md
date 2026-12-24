@@ -6,7 +6,8 @@
 
 | Datum | Änderung | Nachweis |
 |---|---|---|
-| 23.12. | [Mustafar, Baroonda und Ilum](2026-12-23-planetennamen.md) | Planetennamen in der Streckenauswahl, beim Laden und im Intro |
+| 24.12. | [Grafik-Upgrade: Plan und Ausgangslage](2026-12-24-grafikplan.md) | Ausgangsbilder von neun Strecken, [Stand der laufenden Aufgabe](../../STATE.md) |
+| 23.12. | [Mustafar, Baroonda und Ilum](2026-12-23-planetennamen.md) | Planetennamen in der Streckenauswahl, beim Laden und im Intro, [abgeschlossener Stand](2026-12-23-planetennamen-state.md) |
 | 23.12. | [Cinder CX-32 und Dokumentation](2026-12-23-cinder-und-doku.md) | [Abgeschlossener Stand vor PR #24](2026-12-23-cinder-state.md) |
 | 23.12. | [Rückblick, Scheinwerfer und große Rennfelder](2026-12-23-rueckblick-und-licht.md) | [Abgeschlossener Stand vor PR #23](2026-12-23-codex-05-state.md) |
 

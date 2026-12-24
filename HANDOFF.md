@@ -1,31 +1,52 @@
 # Übergabe
 
-**Zuerst [STATE.md](STATE.md) lesen.** Dort stehen der geprüfte Commit, der aktuelle Schritt und die nächste Aktion. Bei `PENDING_CHECKS` die Prüfung auf dem angegebenen Stand abschließen.
+**Zuerst [STATE.md](STATE.md) lesen, dann den aktuellen Schritt im Plan öffnen.** Dort stehen der geprüfte Commit, der offene Schritt und die nächste Aktion.
+
+## Aktueller Auftrag
+
+Grafik, Strecken, Pods und HUD werden in 103 Schritten erneuert. Bisher gibt es Plan, Ausgangsbilder und Referenz, noch keinen neuen Spielcode.
+
+| Datei | Inhalt |
+|---|---|
+| [PLAN.PART1.md](PLAN.PART1.md) | Grafikengine, Schritte 1A bis 1P |
+| [PLAN.PART2.md](PLAN.PART2.md) | Zehn Systeme und 17 Strecken, Schritte 2A bis 2S |
+| [PLAN.PART3.md](PLAN.PART3.md) | 26 Racer, Schaden, Cockpits, Fahrer, Schritte 3A bis 3O |
+| [PLAN.PART4.md](PLAN.PART4.md) | Optimierung und HUD, Schritte 4A bis 4K |
+| [PLAN.WORLDS.md](PLAN.WORLDS.md) | Verbindliche Vorgaben je Planet |
+
+Die alten Gestaltungsvorgaben in [DESIGN.md](DESIGN.md) sind für diesen Auftrag aufgehoben und werden in Schritt 1P neu gefasst. Weiter gilt: kein Filmkorn, kein dominanter Bloom, Strecke bei Renntempo lesbar.
 
 ## Git-Stand
 
 | Rolle | Stand |
 |---|---|
 | Repository | `origin` = `https://github.com/Cr0nFixXx/podracer.git` |
-| Ausgangspunkt | `Codex_dev` bei `85da7bad32a8db46df6f98e60e23a78deeb8c966` nach PR #24 |
-| Sitzungsbranch | `01a281b2-5732-7ad7-82f0-d192c29ff814_Codex_planeten` |
-| Spiel | [Mustafar, Baroonda und Ilum](docs/verlauf/2026-12-23-planetennamen.md): nur Anzeigenamen, keine neuen Strecken oder IDs. |
+| Ausgangspunkt | `Claude_dev` bei `ad92221a3ee6b57398aaad3969972eedb4a3d3d8` nach PR #25 |
+| Sitzungsbranch | `01a29e8a-c14a-77e2-90fe-cdb958cdd2f5_Claude_01` |
+| Paralleler Lauf | `01a29e8a-c14a-77e2-90fe-cdb958cdd2f5_Claude_4d` enthält einen eigenen Plan zur selben Aufgabe. Nicht vermischen, nicht überschreiben. |
 
-Nur der Sitzungsbranch ist für Pushes freigegeben. Kein PR, kein Merge. Die alten Hinweise auf `dev` und 13 Strecken im benutzergepflegten `CLAUDE.md` beschreiben nicht diesen Auftrag. Die Simulation verwendet alle 17 Einträge aus `TRACKS`. [Git und Wiederaufnahme](docs/regeln/git-sandbox.md)
+Nur der Sitzungsbranch ist für Pushes freigegeben. Kein PR, kein Merge ohne neue Freigabe. Zugangsdaten nie in Dateien, Commits oder Git-Konfiguration ablegen. Die Hinweise auf `dev` und 13 Strecken im benutzergepflegten `CLAUDE.md` beschreiben nicht diesen Auftrag. [Git und Wiederaufnahme](docs/regeln/git-sandbox.md)
 
 ## Was erhalten bleiben muss
 
-- **Cinder CX-32** (`cinder`, Yara Venn, `PODS[25]`) ist der eigenständige 26. Racer. **CODEX-01** (`codex`, Sena Ryde, `PODS[16]`) bleibt unverändert. Keine Umbenennung von IDs, keine Neuordnung der Auswahl oder der Style-Teile.
-- 17 Strecken auf acht Planeten, neun Grafikthemen. Solo und online unterstützen WebGPU und WebGL2. Der lokale Splitscreen braucht WebGPU. Die Spielgrenzen bleiben bei zehn KI-Gegnern, zwei lokalen oder vier Online-Spielern.
-- Für die Entwicklung `npm ci` und [die Prüfreihenfolge](docs/regeln/tests.md) verwenden. Ein sauberer Klon benötigt keinen restaurierten Build. `npm run save` bleibt aus.
+- Streckenverlauf, Kollisionsformen, Fahrwerte, IDs und Reihenfolgen. Vergleichswerte stehen in [Teil 2](PLAN.PART2.md).
+- 26 Racer, 17 Strecken auf acht Planeten, neun Grafikthemen. **Cinder CX-32** (`cinder`) und **CODEX-01** (`codex`) sind getrennte Racer.
+- Solo und online auf WebGPU und WebGL2, Splitscreen nur auf WebGPU. Höchstens zehn KI-Gegner, zwei lokale oder vier Online-Spieler.
+- Für die Entwicklung `npm ci` und [die Prüfreihenfolge](docs/regeln/tests.md) verwenden. `npm run save` bleibt aus.
+
+## Arbeiten in der Sandbox
+
+1. Vor jedem langen Renderlauf committen und pushen. Am 24.12. fiel die Sandbox bei Testbildern wegen Speichermangel aus.
+2. Nie zwei Renderläufe gleichzeitig starten (2 GB RAM, keine Grafikkarte).
+3. Nach einem Neustart kann `.git` fehlen. Dann flach klonen (`--depth 5`), nur den Ordner `.git` übernehmen und mit `git status` vergleichen.
 
 ## Wegweiser
 
 | Gesucht | Einstieg |
 |---|---|
 | Spiel starten, Tasten, Hosting | [README](README.md) |
-| Offene Arbeit | [TODO](TODO.md) mit Verweisen auf Code und Messungen |
-| Sprache und Gestaltung | [Begriffe](CONTEXT.md), [Design](DESIGN.md), [Entscheidungen](docs/adr/) |
+| Offene Arbeit außerhalb des Plans | [TODO](TODO.md) |
+| Sprache und Entscheidungen | [Begriffe](CONTEXT.md), [Entscheidungen](docs/adr/) |
 | Arbeiten am Projekt | [Agentenhandbuch](CLAUDE.md), [Fachregeln](docs/regeln/), [Checkpoint-Verfahren](.skills/arena-wa-state/SKILL.md) |
 | Messungen und ältere Aufträge | [Verlauf](docs/verlauf/README.md), [Archiv](docs/verlauf/archiv/README.md) |
 
