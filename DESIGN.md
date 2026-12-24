@@ -44,11 +44,11 @@ Bernsteinfarbene Kurvenleittafeln zeigen die Richtung. Pfeiltafel und Flutlicht 
 |---|---|
 | Tatooine | Rennlager und Wimpel in der Wüste, rote Tafelberge am Dünenpass. Sand geht ohne gemalte Asphaltkante in Fels über. |
 | Ando Prime | Lauflicht an den Schneestangen. Eis lässt den Pod nachrutschen, Pulverschnee zeigt ausgefahrene Spuren. |
-| Vulkanwelt | Basalt, Lavakruste und helle Schmelze. Der Hitzeschild muss gegen die Lava erkennbar bleiben. |
-| Dschungelmond | Baumkronen staffeln die Höhe. Wurzeln, Pfahlbauten und Leuchtpilze lassen die Fahrspur frei. |
+| Mustafar | Basalt, Lavakruste und helle Schmelze. Der Hitzeschild muss gegen die Lava erkennbar bleiben. |
+| Baroonda | Baumkronen staffeln die Höhe. Wurzeln, Pfahlbauten und Leuchtpilze lassen die Fahrspur frei. |
 | Aquilaris | Seezeichen, Riff, Brücken und die Glaskuppel im Hufeisenriff-Sprint trennen Wasser- und Tunnelpassagen. |
 | Oovo IV | Die Hauptlinie wechselt zwischen Regolith und Station. Auf dem Rundkurs liegt Block 07, im Sprint Block 12. Warme Grubenlichter und Suchscheinwerfer führen durch die dunkle Landschaft. |
-| Kristallschluchten | Wegkristalle markieren den Lauf zwischen Wänden und Spiegelseen. Die Silhouette der nächsten Kehre bleibt sichtbar. |
+| Ilum | Wegkristalle markieren den Lauf zwischen Wänden und Spiegelseen. Die Silhouette der nächsten Kehre bleibt sichtbar. |
 | Malastare | Pumpstationen, Gasfackeln und Methanregen unterscheiden die Welt von einer gewöhnlichen Regentour. |
 
 Wasser ist eine befahrbare Oberfläche. Die Ausweichlinie in einer Höhle muss nicht schneller sein als die Hauptröhre. Die Entwurfsziele für längere Nebenstrecken stehen in den [Streckenregeln](docs/regeln/strecken.md).

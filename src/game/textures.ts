@@ -270,8 +270,8 @@ export function spriteTexture() {
  *  - 'dunes'   (Tatooine/Mesa): crisp wind-blown aeolian sand ripples + quartz grains
  *  - 'sastrugi'(Ando Prime): directional wind-carved snow rills + frost facets
  *  - 'humus'   (Jungle/Malastare): fine rootlets, fallen twigs, moss pores & soil crumbs
- *  - 'lava'    (Vulkanwelt): ropy pahoehoe lava folds + sharp vesicular scoria
- *  - 'crystal' (Kristallschluchten): geometric mineral cleavage steps & facets
+ *  - 'lava'    (Mustafar): ropy pahoehoe lava folds + sharp vesicular scoria
+ *  - 'crystal' (Ilum): geometric mineral cleavage steps & facets
  *  - 'beach'   (Aquilaris): wave-rippled coastal sand + shell fragments
  */
 export type DetailKind = 'grit' | 'dunes' | 'sastrugi' | 'humus' | 'lava' | 'crystal' | 'beach' | 'regolith';

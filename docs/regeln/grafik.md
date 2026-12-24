@@ -44,7 +44,7 @@ Für Renderer, Texturauflösung, Geometrie, Detaildichte, Tessellation, Shaderde
 
 `texCore.ts` bleibt frei von Three.js und DOM, damit Hauptthread und Worker dieselben Daten erzeugen. `textures.ts` steuert den Lebenszyklus der Sets. [texStore.ts](../../src/game/texStore.ts) ist ein optionaler IndexedDB-Cache. Bei geänderter Synthese oder Packung auch die Cache-Kennung aktualisieren. Ungültige Einträge verwerfen, ohne einen Spielstart zu verhindern. Keine Bilddaten in Schlüsseln speichern.
 
-Die CC0-Quellen registriert `photoAssets.ts`, ihre Kanäle verarbeitet `pbrTex.ts`. Farb- und Datenkarten unterscheiden. Makrostruktur, Geröll, Wolken und Flüssigkeitsdetails müssen nach einem Cachetreffer wie beim ersten Aufbau aussehen. In der Vulkanwelt auch den Materialpfad mit Kaskaden und zwei lokalen Schattenlichtern auf das Texturbudget prüfen.
+Die CC0-Quellen registriert `photoAssets.ts`, ihre Kanäle verarbeitet `pbrTex.ts`. Farb- und Datenkarten unterscheiden. Makrostruktur, Geröll, Wolken und Flüssigkeitsdetails müssen nach einem Cachetreffer wie beim ersten Aufbau aussehen. Auf Mustafar auch den Materialpfad mit Kaskaden und zwei lokalen Schattenlichtern auf das Texturbudget prüfen.
 
 Höhenänderung und Normale zusammen entwickeln. Beim Materialübergang an Fahrbahn und Gelände denselben Verlauf verwenden. Steilheit aus den angrenzenden Flächen ableiten. Gewachsener Fels, gemauerte Wand und Höhleninneres sind verschiedene Oberflächen. Bei doppelseitig sichtbaren Flächen Ausrichtung und Schattenwurf getrennt prüfen.
 

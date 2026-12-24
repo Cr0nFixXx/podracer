@@ -1,15 +1,15 @@
 # Übergabe
 
-**Zuerst [STATE.md](STATE.md) lesen.** Dort stehen der geprüfte Commit, der aktuelle Schritt und genau die nächste Aktion. Bei `PENDING_CHECKS` die Prüfung auf dem angegebenen Stand abschließen, nicht den Pod erneut einbauen.
+**Zuerst [STATE.md](STATE.md) lesen.** Dort stehen der geprüfte Commit, der aktuelle Schritt und die nächste Aktion. Bei `PENDING_CHECKS` die Prüfung auf dem angegebenen Stand abschließen.
 
 ## Git-Stand
 
 | Rolle | Stand |
 |---|---|
 | Repository | `origin` = `https://github.com/Cr0nFixXx/podracer.git` |
-| Ausgangspunkt | `Codex_dev` bei `c19a821f6ed121a40d9e76c0d473587eb656d9dc` |
-| Sitzungsbranch | `01a281b2-5732-7ad7-82f0-d192c29ff814_Codex` |
-| Spiel | `640f9e8`, Prüfbeleg `b7c3bba`. Schritt 2A betrifft ausschließlich Dokumentation. |
+| Ausgangspunkt | `Codex_dev` bei `85da7bad32a8db46df6f98e60e23a78deeb8c966` nach PR #24 |
+| Sitzungsbranch | `01a281b2-5732-7ad7-82f0-d192c29ff814_Codex_planeten` |
+| Spiel | [Mustafar, Baroonda und Ilum](docs/verlauf/2026-12-23-planetennamen.md): nur Anzeigenamen, keine neuen Strecken oder IDs. |
 
 Nur der Sitzungsbranch ist für Pushes freigegeben. Kein PR, kein Merge. Die alten Hinweise auf `dev` und 13 Strecken im benutzergepflegten `CLAUDE.md` beschreiben nicht diesen Auftrag. Die Simulation verwendet alle 17 Einträge aus `TRACKS`. [Git und Wiederaufnahme](docs/regeln/git-sandbox.md)
 
