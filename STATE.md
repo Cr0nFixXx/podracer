@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a29e8a-c14a-77e2-90fe-cdb958cdd2f5_Claude_01`
 
-**Last Successful Commit:** `none`
+**Last Successful Commit:** `013427c10845814b92f1d2d3d62e255c002b20ef`
 
 **Remote:** `origin`
 
@@ -145,20 +145,18 @@ Part of the Skill: arena-wa-state
 
 **Status:** `IN_PROGRESS`
 
-Plan, Ausgangsbilder und Übergabe sind veröffentlicht. Es fehlen die Demo-Referenz und die Pflichtprüfungen auf dem veröffentlichten Stand.
+Plan, Ausgangsbilder, Übergabe und Quelltext der Referenz sind veröffentlicht. Es fehlen die sieben Referenzbilder.
 
 ### NEXT STEP
 
-Demo-Referenz unter `reference/pod-demo/` ablegen und mit sieben Bildern belegen.
+Referenzbilder rendern, unter `reference/pod-demo/shots/` ablegen und prüfen.
 
 ### LAST CHANGES
 
 #### FILES
 
-- `docs/verlauf/2026-12-24-ausgangslage/`: Startbilder von neun Strecken als Vergleichsgrundlage.
-- `docs/verlauf/2026-12-24-grafikplan.md`, `docs/verlauf/README.md`: Bericht und Index.
-- `HANDOFF.md`, `TODO.md`: Einstieg auf den neuen Auftrag umgestellt.
-- `PLAN.PART4.md`: Messwerte zu Zeichenaufrufen auf vier belegte Strecken eingegrenzt.
+- `reference/pod-demo/`: Demo-Racer als Grafikreferenz, dazu `tools/textures.mjs` für Himmel und Scans.
+- `docs/verlauf/2026-12-24-ausgangslage/`, `docs/verlauf/2026-12-24-grafikplan.md`: Startbilder und Bericht.
 
 #### COMPLETED STEPS
 
@@ -168,15 +166,19 @@ Demo-Referenz unter `reference/pod-demo/` ablegen und mit sieben Bildern belegen
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-24T02:40Z | 1A | `013427c10845814b92f1d2d3d62e255c002b20ef` | Links der Plandateien, 56 Himmel- und Textur-IDs gegen den Poly-Haven-Katalog | PASS | 86 lokale Links ohne Fehler, alle IDs vorhanden. |
+| 2026-12-24T02:27Z | 1A | `013427c10845814b92f1d2d3d62e255c002b20ef` | npm run build mit GOMAXPROCS=1 und 900 MB Heap in sauberem Klon | PASS | dist/index.html 31,0 MB, 18 s. |
+| 2026-12-24T02:26Z | 1A | `013427c10845814b92f1d2d3d62e255c002b20ef` | npm run check, harness:build, build:web, check:net in sauberem Klon | PASS | Alle vier mit Exit 0, keine geänderten Dateien. |
+| 2026-12-24T02:20Z | 1A | `013427c10845814b92f1d2d3d62e255c002b20ef` | Links der Plandateien, 56 Himmel- und Textur-IDs gegen den Poly-Haven-Katalog | PASS | 86 lokale Links ohne Fehler, alle IDs vorhanden. |
 | 2026-12-24T00:50Z | 1A | `ad92221a3ee6b57398aaad3969972eedb4a3d3d8` | npm run check auf der Basis | PASS | 17 Strecken, 26 Modelle, Relay. Laufzeit 3:59 min. |
 
 ## PROBLEMS/LIMITS
 
 - Die Sandbox hat 2 GB RAM und keine Grafikkarte. Bildraten sind hier nicht messbar.
 - Parallele Renderläufe haben die Sandbox am 24.12. zum Absturz gebracht. Vor langen Läufen pushen, nie zwei gleichzeitig.
+- `npm run build` wurde mit 1.300 MB Heap vom System beendet (Exit 137). Mit `GOMAXPROCS=1 NODE_OPTIONS=--max-old-space-size=900` läuft er durch.
 
 ## COMMITS
 
-- **`THIS`:** 1A: Ausgangsbilder, Bericht und Übergabe zum Grafikplan.
+- **`THIS`:** 1A: Demo-Racer als Grafikreferenz mit Textur-Skript.
+- **`6cfb82cb8568bd059cfe52066a1ba9aeb3223e1d`:** 1A: Ausgangsbilder, Bericht und Übergabe zum Grafikplan.
 - **`013427c10845814b92f1d2d3d62e255c002b20ef`:** 1A: Planungs-Checkpoint mit Plan in vier Teilen und Weltvorgaben.

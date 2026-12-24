@@ -1,0 +1,22 @@
+{
+  "name": "pod-demo",
+  "version": "1.0.0",
+  "scripts": {
+    "textures": "node tools/textures.mjs",
+    "dev": "vite",
+    "build": "vite build",
+    "check": "tsc --noEmit"
+  },
+  "description": "Grafikreferenz CLAUDE MK-I",
+  "type": "module",
+  "private": true,
+  "dependencies": {
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "@types/three": "^0.188.0",
+    "sharp": "^0.35.6",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.7"
+  }
+}
