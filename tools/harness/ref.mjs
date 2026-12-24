@@ -74,7 +74,12 @@ const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; ch
 const server = http.createServer((q, r) => { const f = path.join(OUT, path.basename(new URL(q.url, 'http://x').pathname)); if (!TYPES[path.extname(f)] || !fs.existsSync(f)) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'Content-Type': TYPES[path.extname(f)], 'Cache-Control': 'no-store' }); fs.createReadStream(f).pipe(r); });
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const origin = `http://127.0.0.1:${server.address().port}`;
-const launch = () => chromium.launch({ channel: 'chromium', headless: true, args: ['--no-sandbox', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu', ...(process.env.REF_GPU ? [] : ['--enable-features=Vulkan', '--use-vulkan=swiftshader', '--use-webgpu-adapter=swiftshader', '--use-angle=swiftshader', '--disable-gpu-watchdog'])] });
+/** A closed browser goes on working off its queue on the software GPU for minutes, and two of them do not fit into 2 GB: `end` kills the
+ *  whole process group and waits until it is gone. */
+async function launch() {
+  const server = await chromium.launchServer({ channel: 'chromium', headless: true, args: ['--no-sandbox', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu', ...(process.env.REF_GPU ? [] : ['--enable-features=Vulkan', '--use-vulkan=swiftshader', '--use-webgpu-adapter=swiftshader', '--use-angle=swiftshader', '--disable-gpu-watchdog'])] }), browser = await chromium.connect(server.wsEndpoint());
+  return { newPage: o => browser.newPage(o), end: async () => { await browser.close().catch(() => {}); await server.kill(); } };
+}
 
 /** With 2 GB of memory the system sometimes ends the browser in the middle of a run: the missing pictures get one more try. */
 async function shoot(id, views, query, dir) {
@@ -96,7 +101,7 @@ async function shootOnce(id, views, query, dir) {
     p.setDefaultTimeout(900000);
     for (const v of views) { const t1 = Date.now(); info[v] = await p.evaluate(([n, q]) => window.refShot(n, q), [i, v]); await p.screenshot({ path: path.join(dir, `${id}_${v}.jpg`), type: 'jpeg', quality: 90, timeout: 240000 }); console.log(`  ${id} ${v.padEnd(10)} ${((Date.now() - t1) / 1000).toFixed(0)} s  ${info[v].split(' ')[0]}`); }
   } catch (e) { add('error', String(e.message ?? e).split('\n')[0]); }
-  const gpu = await p.evaluate(() => window.__gpuStats).catch(() => null); await b.close().catch(() => {});
+  const gpu = await p.evaluate(() => window.__gpuStats).catch(() => null); await b.end();
   return { info, gpu, log: [...log].map(([k, n]) => (n > 1 ? `${k} (${n}x)` : k)), seconds: Math.round((Date.now() - t0) / 1000) };
 }
 const dataUrl = f => (f ? 'data:image/jpeg;base64,' + fs.readFileSync(f).toString('base64') : null);
@@ -111,14 +116,14 @@ async function sheet(id, data) {
     rows.push(`<h2>${esc(VIEWS[v])}</h2><div class="r">${src.map((s, k) => `<figure>${s ? `<img src="${s}">` : '<div class="x"></div>'}<figcaption>${['Ausgangslage', 'Jetzt', 'Demo'][k]}: ${cap(m[k])}</figcaption></figure>`).join('')}</div><p>${marks}</p>`);
   }
   await p.setContent(`<style>body{margin:0;padding:20px;background:#17181b;color:#e8e4da;font:15px/1.4 system-ui,sans-serif}h1{font-size:24px;margin:0 0 4px}h2{font-size:18px;margin:18px 0 6px}.r{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}figure{margin:0}img,.x{width:100%;aspect-ratio:16/9;object-fit:cover;display:block;background:#2a2c31}figcaption,p{margin:5px 0 0;color:#bdb7a9}.ok{color:#8fd08a}.no{color:#f08a6a}</style><h1>${esc(id)}</h1><p>${esc(data.stand)} · ${data.pipelines} Pipelines · höchstens ${data.texturen_hoechstens} Texturen je Stufe (${esc(data.texturen_material)}) · ${data.meldungen.length} Meldungen</p>${rows.join('')}`);
-  await p.screenshot({ path: path.join(REF, id + '.jpg'), type: 'jpeg', quality: 84, fullPage: true }); await b.close();
+  await p.screenshot({ path: path.join(REF, id + '.jpg'), type: 'jpeg', quality: 84, fullPage: true }); await b.end();
 }
 
 const pairs = n => Object.fromEntries(args.flatMap((a, i) => (a === '--' + n ? [args[i + 1].split('=')] : [])));
 const notes = pairs('note'), blocks = pairs('block'), only = opt('only', '') ? opt('only').split(',') : Object.keys(VIEWS), extra = opt('query', '') ? '&' + opt('query') : '';
 for (const v of [...only, ...Object.keys(notes), ...Object.keys(blocks)]) if (!VIEWS[v]) { console.error(`unbekannte Ansicht „${v}" (${Object.keys(VIEWS).join(', ')})`); process.exit(2); }
 let ids = wanted.split(','), failed = false;
-if (wanted === 'all') { const b = await launch(), p = await b.newPage(); await p.goto(`${origin}/game.html`); await p.waitForFunction(() => typeof window.trackIds === 'function'); ids = await p.evaluate(() => window.trackIds()); await b.close(); }
+if (wanted === 'all') { const b = await launch(), p = await b.newPage(); await p.goto(`${origin}/game.html`); await p.waitForFunction(() => typeof window.trackIds === 'function'); ids = await p.evaluate(() => window.trackIds()); await b.end(); }
 const commit = execFileSync('git', ['-C', ROOT, 'log', '-1', '--format=%h'], { encoding: 'utf8' }).trim() + (execFileSync('git', ['-C', ROOT, 'status', '--porcelain', 'src'], { encoding: 'utf8' }).trim() ? ' mit Änderungen' : '');
 const judging = Object.keys(notes).length + Object.keys(blocks).length > 0;
 for (const id of ids) {
