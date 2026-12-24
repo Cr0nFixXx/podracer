@@ -31,7 +31,9 @@ import { retainedWater } from './visor';
 import { BOOST_TRIP, SMOKE_START } from './failure';
 import { buildPodModel, setPodLodScale } from './podModel';
 import { Particles, dustShade, mineMotes, moonDustRoom, moonWakeFar, rivalTrailReach } from './particles';
-import { PostFX, shaftsOn } from './post';
+import { createPost } from './render/pipeline';
+import { shaftsOn } from './render/volumetrics';
+import type { PostChain } from './render/chain';
 import { AudioFX, boostAlarmLevel, type WorldAudioState } from './audio';
 import { closingSpeed, driveVoice, panAt, passPan } from './soundDesign';
 import { buildIntroFlight, type FlightPose, type IntroFlight } from './introFlight';
@@ -111,7 +113,7 @@ export class Game {
   get split() { return this.views.length > 1; }
   get player() { return this.cur.pod; } set player(v: PodState) { this.cur.pod = v; }
   get camera() { return this.cur.camera; } set camera(v: THREE.PerspectiveCamera) { this.cur.camera = v; }
-  get post() { return this.cur.post; } set post(v: PostFX) { this.cur.post = v; }
+  get post() { return this.cur.post; } set post(v: PostChain) { this.cur.post = v; }
   get audio() { return this.cur.audio; } set audio(v: AudioFX) { this.cur.audio = v; }
   get padmap() { return this.cur.padmap; }
   get camMode() { return this.cur.camMode; } set camMode(v: number) { this.cur.camMode = v; }
@@ -325,7 +327,7 @@ export class Game {
     }
 
     for (const v of this.views) this.withView(v, () => {
-      this.post = new PostFX(r, this.scene, this.camera, gfx, this.postEnvironment(gfx, build.flare)); this.tintLens(); this.updateLens(0);
+      this.post = createPost(r, this.scene, this.camera, gfx, this.postEnvironment(gfx, build.flare)); this.tintLens(); this.updateLens(0);
       this.post.lens.sunColor?.value.set(theme.sunColor);
       this.audio = new AudioFX(this.profile.volume, v.pod.def, this.split ? (v.index ? 1 : -1) : 0);
     });
@@ -1245,7 +1247,7 @@ export class Game {
   /** The post-processing chain built anew while the race runs. `ssr` = whether the scene pass keeps its reflection targets (not live). */
   private rebuildPost(g: GfxSettings, ssr: boolean) {
     const old = this.post; this.postSsr = ssr;
-    this.post = new PostFX(this.renderer, this.scene, this.camera, { ...g, ssr }, this.postEnvironment(g, this.envBuild.flare)); this.tintLens(); this.updateLens(0);
+    this.post = createPost(this.renderer, this.scene, this.camera, { ...g, ssr }, this.postEnvironment(g, this.envBuild.flare)); this.tintLens(); this.updateLens(0);
     old.dispose(); // no async warm-up here: it would interleave with running frames and compile pipelines for the wrong target layout
     this.envDirty = true; // (the sun colour of the lens effects is set by the environment)
   }

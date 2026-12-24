@@ -42,6 +42,8 @@ export interface GfxSettings {
   showFps: boolean;
   backend?: 'auto' | 'webgl'; // auto = WebGPU with WebGL2 fallback
   /** revision of the saved settings (`GFX_REV`): an older save gets the raises made since, once */ rev?: number;
+  /** which post chain draws the picture: the classic one, or the next one (render/pipeline.ts, in the making). Takes effect with the next race. */
+  engine?: 'classic' | 'next';
   batching?: boolean; // static track geometry as BatchedMesh (per-object culling, fewer draws)
 }
 
@@ -55,11 +57,12 @@ export const PRESETS: Record<'low' | 'medium' | 'high' | 'ultra', Omit<GfxSettin
 
 /** Revision of the saved graphics settings. 2 (2026-11-25, user: "Schatten- und Reflektions-Auflösung erhöhen"): the reflections of
  *  „Hoch" run at 100 % instead of 75 % – a profile saved before gets the same raise once (`sanitizeGfx`), a value chosen after it stays.
- *  3 (2026-12-05): the volumetrics slider has a fourth step, the sun shafts – a profile saved as „Ultra" with the old maximum (2) gets it once. */
-export const GFX_REV = 3;
+ *  3 (2026-12-05): the volumetrics slider has a fourth step, the sun shafts – a profile saved as „Ultra" with the old maximum (2) gets it once.
+ *  4 (2026-12-24): `engine`, the choice of the post chain – a profile saved before stays with the classic one. */
+export const GFX_REV = 4;
 /** Pixels per cube face of the sky that pods, ice and water reflect (it was 256). */
 export const ENV_MAP_SIZE = 512;
-export const defaultGfx = (): GfxSettings => ({ preset: 'high', backend: 'auto', batching: true, fov: 75, showFps: true, bloomStrength: 0.5, rev: GFX_REV, ...PRESETS.high });
+export const defaultGfx = (): GfxSettings => ({ preset: 'high', backend: 'auto', engine: 'classic', batching: true, fov: 75, showFps: true, bloomStrength: 0.5, rev: GFX_REV, ...PRESETS.high });
 
 export type PaintFinish = 0 | 1 | 2; // 0 = Klarlack, 1 = Chrom-Metallic, 2 = Carbon-Matt
 export const LIVERY_PATTERNS = ['Klassik', 'Streifen', 'Flammen', 'Rennringe', 'Chevron', 'Rallye'] as const;
@@ -229,6 +232,7 @@ export function sanitizeGfx(g: Partial<GfxSettings> | undefined | null, d: GfxSe
     drawDistance: clampNum(o.drawDistance, 0.5, 1.5, d.drawDistance),
     showFps: bool(o.showFps, d.showFps),
     backend: oneOf(o.backend, ['auto', 'webgl'] as const, d.backend ?? 'auto'),
+    engine: oneOf(o.engine, ['classic', 'next'] as const, d.engine ?? 'classic'),
     batching: bool(o.batching, d.batching ?? true),
     rev: GFX_REV,
   };

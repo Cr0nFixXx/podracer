@@ -3,7 +3,7 @@ import { Btn, Panel, Slider, Toggle } from './common';
 
 type Upd = (fn: (p: Profile) => Profile) => void;
 /** Changing one of these keeps the selected preset; everything else switches it to "Benutzerdefiniert". */
-const KEEP: (keyof GfxSettings)[] = ['fov', 'showFps', 'bloomStrength', 'backend'];
+const KEEP: (keyof GfxSettings)[] = ['fov', 'showFps', 'bloomStrength', 'backend', 'engine'];
 
 /** All graphics panels (shared by the settings screen and the pause menu). Render inside a 3-column grid. */
 export function GfxPanels({ profile, update }: { profile: Profile; update: Upd }) {
@@ -42,6 +42,7 @@ export function GfxPanels({ profile, update }: { profile: Profile; update: Upd }
         <Toggle label="Parallax-Occlusion-Mapping" value={g.parallax} onChange={v => set('parallax', v)} />
         <Toggle label="Bump-Mapping" value={g.bumpMapping ?? true} onChange={v => set('bumpMapping', v)} />
         <Toggle label="Static Batching" value={g.batching ?? true} onChange={v => set('batching', v)} />
+        <Toggle label="Neue Grafik-Engine (Vorschau, ab nächstem Rennen)" value={g.engine === 'next'} onChange={v => set('engine', v ? 'next' : 'classic')} />
         <Toggle label="WebGL2 erzwingen (statt WebGPU)" value={g.backend === 'webgl'} onChange={v => set('backend', v ? 'webgl' : 'auto')} />
       </Panel>
       <Panel title="Effekte & Ton">

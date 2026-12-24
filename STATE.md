@@ -5,11 +5,11 @@ Part of the Skill: arena-wa-state
 
 **Repo:** `https://github.com/Cr0nFixXx/podracer.git`
 
-**Base Branch:** `Claude_proto` at `43dc152222cde7b506b16ea8e613b63cbf81316f`
+**Base Branch:** `Claude_proto` at `55217dcb5afd8d506aed3e853c9d278e61e8f2cc`
 
-**Session Branch:** `01a29e89-9cfb-7664-a29c-b39a8bc8556d_Claude_10`
+**Session Branch:** `01a29e89-9cfb-7664-a29c-b39a8bc8556d_Claude_f8`
 
-**Last Successful Commit:** `d6451fc3f7ee0275eaa54b4a8c0c641776ae2584`
+**Last Successful Commit:** `none`
 
 **Remote:** `origin`
 
@@ -17,11 +17,11 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 2
+**Session Number:** 3
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
-**Scope and exclusions:** Sitzung 1 lieferte Plan, Ausgangsbilder und Demo. Sitzung 2 setzt Teil 1 um, beginnend mit 1A. Streckenverlauf, Kollisionsformen, Fahrwerte, IDs und Reihenfolgen bleiben in allen Teilen unverändert. Neue Bauten, Tiere und Fahrer sind eigene Entwürfe.
+**Scope and exclusions:** Sitzung 1 lieferte Plan, Ausgangsbilder und Demo. Sitzung 2 lieferte 1A. Sitzung 3 setzt Teil 1 ab 1B fort. Streckenverlauf, Kollisionsformen, Fahrwerte, IDs und Reihenfolgen bleiben in allen Teilen unverändert. Neue Bauten, Tiere und Fahrer sind eigene Entwürfe.
 
 **Acceptance criteria:** Jeder Schritt erfüllt die Abnahme in seiner Plandatei. Vergleichswerte der 17 Strecken in [PLAN.PART2.md](PLAN.PART2.md) bleiben gleich.
 
@@ -141,20 +141,24 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 1A
+**Step:** 1B
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
 
-`tools/harness/ref.mjs` vergleicht je Strecke vier feste Ansichten mit Ausgangslage und Demo, misst Belichtung, Schärfe, Pipelines und Texturen je Shader-Stufe und führt den Bewertungsbogen als JSON. Neue Ansichten `refShot` in `tools/harness/game.ts`. Die Abnahme ist erfüllt.
+Three.js steht auf r188. `gfx.engine` wählt zwischen der eingefrorenen Kette `classic` (post.ts) und der neuen `next` (render/pipeline.ts mit Vorpass). Linse und Farbe, Spiegelungen und Licht in der Luft sind wortgleich nach `src/game/render/` gezogen und werden von beiden benutzt. Offen: Pixelvergleich r187 gegen r188, Start von `next` auf WebGPU und WebGL2, `npm run check` im sauberen Klon.
 
 ### NEXT STEP
 
-Schritt 1B: Three.js r188 und die umschaltbare Kette `classic` / `next` prüfen und veröffentlichen.
+Pixelvergleich `classic` auf r187 gegen r188 auswerten.
 
 ### LAST CHANGES
 
 #### FILES
 
+- `package.json`, `package-lock.json`: three und @types/three 0.188.0.
+- `src/game/render/`: `chain.ts` (Schnittstelle, Aufwärmen, Pipelinezähler), `prepass.ts`, `pipeline.ts`, `grade.ts`, `reflections.ts`, `volumetrics.ts`, `ssr187.js` (r187-Fassung der Spiegelungs-Node, MIT).
+- `src/game/post.ts`, `src/game/sunShadow.ts`: auf die Bausteine und r188 umgestellt.
+- `src/game/Game.ts`, `playerView.ts`, `settings.ts`, `src/ui/GfxPanels.tsx`, `tools/harness/game.ts`: Umschalter `engine`, `GFX_REV` 4.
 - `tools/harness/ref.mjs`, `tools/harness/game.ts`, `docs/regeln/tests.md`: Vergleichswerkzeug mit Bogen, Messwerten und Anleitung.
 - `STATE.md`, `HANDOFF.md`: Basis, Sitzungsbranch und Freigabe für Sitzung 2.
 - `PLAN.PART1.md` bis `PLAN.PART4.md`, `PLAN.WORLDS.md`: Plan mit 103 Schritten, Haltepunkten und Weltvorgaben.
@@ -170,6 +174,7 @@ Schritt 1B: Three.js r188 und die umschaltbare Kette `classic` / `next` prüfen 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-24T15:48Z | 1B | `THIS` | npm run check im sauberen Klon, Pixelvergleich, Start von next auf beiden Renderern | PENDING | Nach dem Push. |
 | 2026-12-24T09:00Z | 1A | `d6451fc3f7ee0275eaa54b4a8c0c641776ae2584` | node tools/harness/ref.mjs boonta in sauberem Klon | PASS | Vier Ansichten in einem Lauf, Exit 0, 0 Meldungen, 767 s. |
 | 2026-12-24T08:35Z | 1A | `fd4323eec039ea8ee685f747229aa1635e7ec0d2` | node tools/harness/ref.mjs boonta --base --only landschaft in sauberem Klon | FAIL | Fehlendes Bild aufgenommen, aber 506 s: Der GPU-Prozess des ersten Browsers lief nach close() weiter, zwei Browser teilten sich 2 GB. Browser wird jetzt samt Kindprozessen beendet. |
 | 2026-12-24T08:15Z | 1A | `ffd1b19653e021a5cf4551e9f084387d29c3e6ce` | node tools/harness/ref.mjs boonta --base in sauberem Klon | FAIL | Sieben von acht Bildern. Browser beim letzten Bild der Ausgangslage vom System beendet (Speicher). Zweiter Versuch eingebaut. |
@@ -194,7 +199,8 @@ Schritt 1B: Three.js r188 und die umschaltbare Kette `classic` / `next` prüfen 
 
 ## COMMITS
 
-- **`THIS`:** 1A: Quittung.
+- **`THIS`:** 1B: Three.js r188 und neues Render-Gerüst neben der alten Kette.
+- **`6083e19a6e935a77f615dd4347f76fcecfcbdc29`:** 1A: Quittung.
 - **`d6451fc3f7ee0275eaa54b4a8c0c641776ae2584`:** 1A: Browser nach jedem Lauf vollständig beenden.
 - **`fd4323eec039ea8ee685f747229aa1635e7ec0d2`:** 1A: Zweiter Versuch, wenn das System den Browser beendet.
 - **`ffd1b19653e021a5cf4551e9f084387d29c3e6ce`:** 1A: Typfehler im Harness behoben.

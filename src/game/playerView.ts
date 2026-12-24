@@ -3,7 +3,7 @@
 // sound. `Game` keeps a list of these (`views`) and works on one at a time (`Game.cur`); its old fields (`player`, `camera`, `post`,
 // `camMode` …) read and write the current view, so the per-view code kept its wording.
 import * as THREE from 'three/webgpu';
-import type { PostFX } from './post';
+import type { PostChain } from './render/chain';
 import type { AudioFX } from './audio';
 import type { PodState } from './physics';
 import { normalizePad, type PadMap } from './keymap';
@@ -47,7 +47,7 @@ export function rearCamera(cam: THREE.PerspectiveCamera,
 
 export class PlayerView {
   readonly index: number; readonly human: Human; padmap: PadMap;
-  pod!: PodState; camera!: THREE.PerspectiveCamera; post!: PostFX; audio!: AudioFX;
+  pod!: PodState; camera!: THREE.PerspectiveCamera; post!: PostChain; audio!: AudioFX;
   /** where the view is drawn: the renderer's own canvas (view 1) or a canvas of its own (`CanvasTarget`, view 2) */
   target!: THREE.CanvasTarget; canvas!: HTMLCanvasElement; rect: ViewRect = { x: 0, y: 0, w: 1, h: 1 }; shown = true;
   camMode: number; camYaw = 0; camY = 0; camInit = false; tvIdx = -1; flash = 0; csmFov = 0;

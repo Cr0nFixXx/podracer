@@ -39,19 +39,28 @@ const CSM_DECOR_REACH = 420;
 type Cascade = { shadow: THREE.LightShadow & { autoUpdate: boolean; needsUpdate: boolean } };
 
 // A fixed tent instead of screen-space jitter: nine hardware-filtered depth
-// comparisons. CSM instantiates each copy via the shadow's own constructor.
-const SunMap = new THREE.DirectionalLight().shadow.constructor as new () => THREE.DirectionalLight['shadow'];
-class FilteredSun extends SunMap {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  filterNode({ depthTexture, shadowCoord, shadow: source, depthLayer }: any) {
-    const delta = TSL.reference('radius', 'float', source).div(TSL.reference('mapSize', 'vec2', source));
-    let sum = float(0);
-    for (const x of [-1,0,1]) for (const y of [-1,0,1]) {
-      let tap = TSL.texture(depthTexture, shadowCoord.xy.add(delta.mul(TSL.vec2(x,y))));
-      if (depthTexture.isArrayTexture) tap = tap.depth(depthLayer);
-      sum = sum.add(tap.compare(shadowCoord.z).mul((x ? 1 : 2)*(y ? 1 : 2)));
-    }
-    return sum.mul(1/16);
+// comparisons. Since three r188 the filter is a property of the shadow that
+// `copy` hands on, so every cascade receives it with the clone of the sun's.
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const tentFilter = ({ depthTexture, shadowCoord, shadow: source, depthLayer }: any) => {
+  const delta = TSL.reference('radius', 'float', source).div(TSL.reference('mapSize', 'vec2', source));
+  let sum = float(0);
+  for (const x of [-1,0,1]) for (const y of [-1,0,1]) {
+    let tap = TSL.texture(depthTexture, shadowCoord.xy.add(delta.mul(TSL.vec2(x,y))));
+    if (depthTexture.isArrayTexture) tap = tap.depth(depthLayer);
+    sum = sum.add(tap.compare(shadowCoord.z).mul((x ? 1 : 2)*(y ? 1 : 2)));
+  }
+  return sum.mul(1/16);
+};
+
+/** r188 measures the overlap of the cascades against `maxFar`, r187 did against the camera's far plane: 175 m instead of 13 m on the
+ *  far cascade, which made its texels coarser. The boxes keep their old size until step 1E builds the new cascades. */
+class SunCascades extends CSMShadowNode {
+  _updateShadowBounds() {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const reach = this.maxFar, base = CSMShadowNode.prototype as any;
+    this.maxFar = Math.max(reach, (this.camera as THREE.PerspectiveCamera | null)?.far ?? reach);
+    try { base._updateShadowBounds.call(this); } finally { this.maxFar = reach; }
   }
 }
 
@@ -79,7 +88,7 @@ export interface SunShadow {
 
 export function setupSunShadow(sun: THREE.DirectionalLight, quality: number, cascaded: boolean): SunShadow {
   const state = { q: quality };
-  sun.shadow = new FilteredSun().copy(sun.shadow);
+  (sun.shadow as unknown as { filterNode: unknown }).filterNode = tentFilter;
   const box = () => SH_BOX[Math.max(0, Math.min(3, state.q))] ?? SH_BOX[2];
   const cam = sun.shadow.camera as THREE.OrthographicCamera;
   const ext = uniform(1), centre = uniform(new THREE.Vector3()), right = uniform(new THREE.Vector3(1, 0, 0)), up = uniform(new THREE.Vector3(0, 0, 1));
@@ -100,7 +109,7 @@ export function setupSunShadow(sun: THREE.DirectionalLight, quality: number, cas
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let base: any = null;
   if (cascaded && quality > 0) {
-    csm = new CSMShadowNode(sun, { cascades: 2, maxFar: CSM_FAR, mode: 'custom', lightMargin: SH_BACK, customSplitsCallback: (_n: number, _near: number, _far: number, out: number[]) => { out.push(CSM_SPLIT, 1); } });
+    csm = new SunCascades(sun, { cascades: 2, maxFar: CSM_FAR, mode: 'custom', lightMargin: SH_BACK, customSplitsCallback: (_n: number, _near: number, _far: number, out: number[]) => { out.push(CSM_SPLIT, 1); } });
     csm.fade = true; sun.shadow.shadowNode = csm;
   } else {
     // one map: fade the shadow out towards the edge of the map (measured in the light's plane, where the map is a square).
