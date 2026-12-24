@@ -141,20 +141,22 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 1D
+**Step:** 1E
 
 **Status:** `PENDING_CHECKS`
 
-Korrektur nach der ersten Bildprobe: Die unbeleuchtete Bergkulisse verlor durch die Verdeckung ihren Dunst. Der Puffer ist jetzt eine einfache Textur, damit neue Materialien ihn nicht neu übersetzen. `fast` verkürzt Shaderproben auf rund 90 s.
+Drei Kästen um den Pod (9, 60, 700 m Halbmaß) als Lagen einer Textur, weicher Rand nach Abstand zum Verursacher, Bewegung in ganzen Texeln. Auf Ultra 4,4 mm je Texel am Pod statt 80 mm. Abweichung vom Plan: 2 mm bräuchten eine eigene Karte und damit die 16. Textur, siehe PROBLEMS.
 
 ### NEXT STEP
 
-`npm run check` und Probe auf WebGL2 abwarten.
+`npm run check`, Probe auf WebGL2 und Texturzahl auf `magma`.
 
 ### LAST CHANGES
 
 #### FILES
 
+- `tools/ci/unit.ts`: Test für Auflösung, Abdeckung und Bewegung der Schattenkästen (1E).
+- `src/game/render/cascades.ts`, `src/game/sunShadow.ts`, `sunShafts.ts`, `Game.ts`: drei Schattenkästen, Lage der Karte für die Sonnenstrahlen (1E).
 - `docs/regeln/grafik.md`, `docs/regeln/tests.md`: Regeln zu Verdeckung, Puffer, Schattenkästen, schneller Probe.
 - `src/game/render/shadows.ts`, `pipeline.ts`, `grade.ts`: Verdeckung, Kontaktschatten, SSGI der neuen Kette (1D).
 - `src/game/Game.ts`, `settings.ts`, `src/ui/GfxPanels.tsx`, `tools/harness/game.ts`: Schalter `contactShadows` und `ssgi`, Parameter der Prüfseite (1D).
@@ -187,6 +189,8 @@ Korrektur nach der ersten Bildprobe: Die unbeleuchtete Bergkulisse verlor durch 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-24T17:55Z | 1E | `THIS` | Prüfseite boonta und magma, `next`, WebGPU und WebGL2 | PENDING | Shadermeldungen und Texturzahl |
+| 2026-12-24T17:55Z | 1E | `THIS` | npm run check | PENDING | Vergleich der Zeilen layout und tunnels mit dem Lauf auf `ecd74f7` |
 | 2026-12-24T17:24Z | 1D | `969c861642d5d1c0abeebed5ddbbbef69ab0117e` | npm run check | PENDING | Vergleich der Zeilen layout und tunnels mit dem Lauf auf `ecd74f7` |
 | 2026-12-24T17:24Z | 1D | `969c861642d5d1c0abeebed5ddbbbef69ab0117e` | Bildprobe boonta, Startplatz, Effekte einzeln an und aus | PENDING | WebGPU und WebGL2 |
 | 2026-12-24T17:04Z | 1C | `6381969006100b15a44300ba851eb7bb844fedb4` | Prüfseite boonta, `engine=next` mit TRAA auf WebGL2, Startplatz | PASS | 202 Pipelines, keine Konsolen- oder Shadermeldung. |
@@ -228,7 +232,8 @@ Korrektur nach der ersten Bildprobe: Die unbeleuchtete Bergkulisse verlor durch 
 
 ## COMMITS
 
-- **`THIS`:** 1D: Puffer als einfache Textur, Verdeckung nur auf beleuchteten und nahen Flächen, schnelle Shaderprobe.
+- **`THIS`:** 1E: Drei Schattenkästen um den Pod in einer Textur.
+- **`e6be361d72f246b23848bc034b39ec94f2e7359a`:** 1D: Puffer als einfache Textur, Verdeckung nur auf beleuchteten und nahen Flächen, schnelle Shaderprobe.
 - **`969c861642d5d1c0abeebed5ddbbbef69ab0117e`:** 1D: Verdeckung und Kontaktschatten aus dem Vorpass, SSGI als Option.
 - **`845d878d10b8cc55c7458a4a922388c573354c7a`:** 1D: Nachweis für TRAA auf WebGL2 nachgetragen.
 - **`d3bbb44933e352c5c070de3ee123ee198829d048`:** 1D: Doku der Schritte 1B, 4A und 1C, Einstieg für den nächsten Schritt.

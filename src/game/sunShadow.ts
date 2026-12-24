@@ -67,7 +67,7 @@ class SunCascades extends CSMShadowNode {
 /** One sun shadow map as the sun shafts read it (sunShafts.ts, 2026-12-05). */
 export interface ShadowMapRef {
   /** world → shadow coordinate (three's `shadow.matrix`): x, y in 0 … 1 across the map, z = depth 0 … 1; written whenever the map is rendered */ matrix: THREE.Matrix4;
-  /** the depth map (a comparison sampler) */ depth: THREE.DepthTexture;
+  /** the depth map (a comparison sampler) */ depth: THREE.DepthTexture; /** its layer, when several maps share one texture */ layer?: number;
   /** bias and map size are read from it */ shadow: THREE.LightShadow;
 }
 
@@ -78,7 +78,8 @@ export interface SunShadow {
   /** how far away scenery still has to throw shadows, metres */ reach: number;
   /** shadow quality switched live (single map only) */ setQuality(q: number): void;
   /** every frame, after the sun and its target have been placed: `centre` = the target, the two axes of the light's plane */
-  update(centre: THREE.Vector3, right: THREE.Vector3, up: THREE.Vector3): void;
+  update(centre: THREE.Vector3, right: THREE.Vector3, up: THREE.Vector3, /** where the pod flies (boxes of the next chain) */ along?: THREE.Vector3): void;
+  /** the maps are boxes of a fixed place in the world (render/cascades.ts), not slices of the camera's view */ readonly boxed?: boolean;
   /** the camera's field of view changed: the cascades follow */ onFov(): void;
   /** The shadow maps in use: one – or the near and the far cascade. Empty until the first material has been built (three creates
    *  the maps then) and when the shadows were off at the start of the race. */
