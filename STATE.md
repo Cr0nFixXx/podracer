@@ -141,20 +141,25 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 1D
+**Step:** 1F
 
 **Status:** `PENDING_CHECKS`
 
-1E ist abgenommen. Bei 1D fehlt der Bildvergleich mit und ohne Verdeckung auf besonnten Flächen.
+Foto-Himmel nur in der neuen Kette, `classic` bleibt unverändert. Abweichungen vom Plan: 4K statt 8K und nur die obere Hälfte (8K gehört in die HQ-Klasse von 1I). Die alten Lichtkarten bleiben, solange `classic` und der Hangar sie brauchen (1P). Auf dem Foto-Himmel steht eine Sonne, weil es nur eine Lichtquelle gibt.
 
 ### NEXT STEP
 
-Prüfseite boonta am Startplatz: `ao` und `contactShadows` im laufenden Spiel aus- und einschalten, besonnte Flächen vergleichen (Grenze 2 %).
+Prüfseite boonta mit `?engine=next&probe` ansehen, dann `npm run check`. Offen aus 1D: Bildvergleich mit und ohne Verdeckung.
 
 ### LAST CHANGES
 
 #### FILES
 
+- `tools/photos/sky.mjs`, `src/assets/sky/`: Himmelswerkzeug, 27 Himmel (Poly Haven, CC0) mit 2,8 MB und gemessenem Sonnenstand (1F).
+- `src/game/skies.ts`, `src/game/environment.ts`: Himmel je Welt, Stunde und Wetter, Sonnenhöhe aus dem Foto, Überblendung auf der Zeitachse (1F).
+- `src/game/render/skyPhotos.ts`, `src/game/sky.ts`, `src/game/Game.ts`: Foto-Himmel auf der Kuppel und in den Spiegelungen, Bodenfarbe unter dem Horizont (1F).
+- `src/game/render/exposure.ts`, `src/game/render/pipeline.ts`: Belichtung folgt dem Bild (1F).
+- `tools/ci/unit.ts`, `tools/harness/build.mjs`: zwei Tests für die Himmel, WebP in den Prüfseiten (1F).
 - `tools/ci/unit.ts`: Test für Auflösung, Abdeckung und Bewegung der Schattenkästen (1E).
 - `src/game/render/cascades.ts`, `src/game/sunShadow.ts`, `sunShafts.ts`, `Game.ts`: drei Schattenkästen, Lage der Karte für die Sonnenstrahlen (1E).
 - `docs/regeln/grafik.md`, `docs/regeln/tests.md`: Regeln zu Verdeckung, Puffer, Schattenkästen, schneller Probe.
@@ -190,6 +195,9 @@ Prüfseite boonta am Startplatz: `ao` und `contactShadows` im laufenden Spiel au
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-24T18:35Z | 1F | `THIS` | ONLY="photographic skies" npm run check:unit | PASS | 2 Tests: jede Welt, Stunde und Wetterlage hat einen Himmel, Lichthöhe gleich Foto auf 0,01°, Sprünge unter 0,3 EV. |
+| 2026-12-24T18:35Z | 1F | `THIS` | Prüfseite boonta mit Chromkugel (`probe`), WebGPU und WebGL2 | PENDING | Sonne in Kugel und Schatten, Belichtung, Konsolenmeldungen |
+| 2026-12-24T18:35Z | 1F | `THIS` | npm run check | PENDING | Vergleich der Zeilen layout und tunnels mit dem Lauf auf `73eb6fb` |
 | 2026-12-24T18:35Z | 1E | `73eb6fb1a9a32523cf9308d6815bc43e032f3eb8` | npm run check im sauberen Checkout (Baum gleich `3c051c4`) | PASS | 17 Strecken, 26 Modelle, Relay, Exit 0. Gilt auch für 1D. |
 | 2026-12-24T18:35Z | 1E | `73eb6fb1a9a32523cf9308d6815bc43e032f3eb8` | Prüfseite magma (`fast`), `next`, WebGPU und WebGL2 | PASS | 0 Shader- und Konsolenfehler, 204 und 198 Pipelines, höchstens 12 von 16 Texturen je Stufe. WebGL2 meldet nur einen Leistungshinweis des Software-Treibers. |
 | 2026-12-24T17:24Z | 1D | `969c861642d5d1c0abeebed5ddbbbef69ab0117e` | Bildprobe boonta, Startplatz, Effekte einzeln an und aus | PENDING | WebGPU und WebGL2 |
@@ -232,7 +240,8 @@ Prüfseite boonta am Startplatz: `ao` und `contactShadows` im laufenden Spiel au
 
 ## COMMITS
 
-- **`THIS`:** 1E: Quittung, Sitzung 5 auf eigenem Branch.
+- **`THIS`:** 1F: Foto-Himmel je Welt und Wetter, Spiegelungen daraus, Belichtung nach dem Bild.
+- **`e161e715ae3c00573ce227fd963617b12d0b5677`:** 1E: Quittung, Sitzung 5 auf eigenem Branch.
 - **`73eb6fb1a9a32523cf9308d6815bc43e032f3eb8`:** 1E: Drei Schattenkästen um den Pod in einer Textur.
 - **`e6be361d72f246b23848bc034b39ec94f2e7359a`:** 1D: Puffer als einfache Textur, Verdeckung nur auf beleuchteten und nahen Flächen, schnelle Shaderprobe.
 - **`969c861642d5d1c0abeebed5ddbbbef69ab0117e`:** 1D: Verdeckung und Kontaktschatten aus dem Vorpass, SSGI als Option.

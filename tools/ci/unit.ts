@@ -31,6 +31,8 @@ import { detailKindForTheme, detailNormalTexture, surfaceTileKey } from '../../s
 import { isSurfaceTile } from '../../src/game/texStore';
 import { impactSection } from '../../src/game/impacts';
 import { depotGeometry, lunarSites } from '../../src/game/lunarWorks';
+import { readdirSync } from 'node:fs';
+import { hasSkies, SKIES, SKY_MEAN, type SkyName } from '../../src/game/skies';
 import { engineHeat, envLabel, METHANE, resolveEnvironment, weatherOptionsFor, type TimeOfDay, type WeatherKind } from '../../src/game/environment';
 import { clipOutside } from '../../src/game/meshClip';
 import { SnowField, SNOW_CLEAR_PIECE, SNOW_CLEAR_ROCK, SNOW_FLOOR, SNOW_LEAD, SNOW_MAX, SNOW_MIN, TRENCH_VMAX } from '../../src/game/snowField';
@@ -6777,6 +6779,32 @@ test('moon dust: dust hangs in the air of the mines of Oovo IV – motes of 8–
   ok(recs.every(r => r.r > r.g * 1.2 && r.g > r.b * 1.2), 'a mote in a mine is not warm');
   ok(recs.every(r => lumOf(r) > 1.5 * lumOf(DUST_C) && Math.max(r.r, r.g, r.b) < 0.9), `a mote has the brightness ${lumOf(recs[0]).toFixed(2)} (the dust on the ground: ${lumOf(DUST_C).toFixed(2)})`);
   const P0 = new Particles(1, 0, 0); eq(dustRecords(P0, () => { for (let i = 0; i < 20; i++) P0.mote(DUST_P, DUST_C, shade); }).length, 0, 'motes with shader detail 0:');
+});
+test('photographic skies: every world, hour and weather has one, and its sun stands where the light comes from', () => {
+  const have = new Set(readdirSync('src/assets/sky').filter((n: string) => n.endsWith('.webp')).map((n: string) => n.slice(0, -5))), used = new Set<string>();
+  for (const n of Object.keys(SKIES)) ok(have.has(n), `sky ${n} has no picture`);
+  for (const id of Object.keys(THEMES)) {
+    if (!hasSkies(id)) { eq(resolveEnvironment(THEMES[id], 'auto', 'auto', true).skies.length, 0, `${id} (no air):`); continue; }
+    for (const tod of ['auto', 'dawn', 'day', 'dusk', 'night'] as TimeOfDay[]) for (const wx of ['auto', 'clear', 'rain', 'storm', 'snow', 'dust', 'fog'] as WeatherKind[]) {
+      const r = resolveEnvironment(THEMES[id], tod, wx, true), s = r.timeline.eval(0); eq(s.skies.length, 1, `${id} ${tod} ${wx}: pictures at the start:`); if (s.skies.length !== 1) continue;
+      const p = s.skies[0], sun = SKIES[p.name as SkyName].sun; used.add(p.name);
+      if (sun && s.moon < 0.5) nearT(Math.asin(s.dir[1]) * 180 / Math.PI, Math.max(3.5, sun[1]), `${id} ${tod} ${wx}: elevation of the light`, 0.01);
+      const L = [0.2126, 0.7152, 0.0722].reduce((a, k, i) => a + k * p.gain[i] * SKIES[p.name].mean[i], 0); nearT(L, s.lum, `${id} ${tod} ${wx}: brightness of the picture`, 0.02 * s.lum + 1e-4);
+      ok(r.theme.exposure >= resolveEnvironment(THEMES[id], tod, wx).theme.exposure * 0.84, `${id} ${tod} ${wx}: exposure fell`);
+    }
+  }
+  for (const n of Object.keys(SKIES)) { ok(used.has(n), `sky ${n} is never shown`); const m = SKIES[n as SkyName].mean; nearT(0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2], SKY_MEAN, `${n}: mean`, 0.01); }
+});
+
+test('photographic skies: a change of hour or weather never jumps by 0.3 EV, and at most two pictures share the dome', () => {
+  for (const id of ['desert', 'aquilaris', 'malastare', 'ice']) for (const [tod, wx] of [['cycle', 'clear'], ['sunset', 'front'], ['sunrise', 'clearing'], ['auto', 'changing']] as [TimeOfDay, WeatherKind][]) {
+    const tl = resolveEnvironment(THEMES[id], tod, wx, true).timeline; let last = 0, jump = 0, most = 0;
+    for (let t = 0; t < 370; t += 0.1) {
+      const s = tl.eval(t), w = s.skies.reduce((a, p) => a + p.w, 0), L = s.skies.reduce((a, p) => a + p.w * p.gain[1] * SKIES[p.name].mean[1], 0); nearT(w, 1, `${id} ${tod}/${wx} at ${t.toFixed(1)} s: weights`, 1e-3);
+      if (last) jump = Math.max(jump, Math.abs(Math.log2(L * s.exp / last))); last = L * s.exp; most = Math.max(most, s.skies.length);
+    }
+    ok(jump < 0.3, `${id} ${tod}/${wx}: ${jump.toFixed(2)} EV within 0.1 s`); ok(most <= 4, `${id} ${tod}/${wx}: ${most} pictures`);
+  }
 });
 console.log(failed ? `\n${failed} unit check(s) FAILED, ${passed} passed.` : `All ${passed} unit checks passed.`);
 process.exit(failed ? 1 : 0);

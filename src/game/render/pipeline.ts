@@ -1,5 +1,5 @@
 // ===== The next post chain and the switch between the two (plan part 1) =====
-// Order of a frame: pre-pass (prepass.ts) -> occlusion and contact shadows (shadows.ts) -> lit scene -> reflections -> light in the air -> edges over time (TRAA) -> bloom -> lens and
+// Order of a frame: pre-pass (prepass.ts) -> occlusion and contact shadows (shadows.ts) -> lit scene -> reflections -> light in the air -> edges over time (TRAA) -> exposure -> bloom -> lens and
 // grade -> tone curve -> sharpening. The steps 1E to 1N fill in the rest; what they replace is named at its place. Every view owns one chain.
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
@@ -11,6 +11,7 @@ import type { GfxSettings } from '../settings';
 import { LakeMirror } from '../lakeMirror';
 import { PostFX } from '../post';
 import { warmChain, type PostChain } from './chain';
+import { Exposure } from './exposure';
 import { Grade, type PostEnv } from './grade';
 import { Prepass } from './prepass';
 import { composeReflections } from './reflections';
@@ -35,6 +36,7 @@ export class NextPost implements PostChain {
   /** whether the edges are smoothed over time (the best step of the setting: SMAA in the classic chain, TRAA here) */ readonly temporal: boolean;
   private readonly taa: N = null; private readonly eye = new THREE.Vector3(1e9, 0, 0); private readonly look = new THREE.Vector3(); private readonly camera: THREE.PerspectiveCamera;
   private readonly scenePass: N; private readonly ground: Grounding; private readonly renderer: THREE.WebGPURenderer; private readonly size = new THREE.Vector2(); private readonly grade: Grade; private readonly air: Air; private own: { dispose?: () => void }[] = [];
+  /** exposure that follows the picture; `night` (0..1) keeps it from turning night into day */ readonly exposure: Exposure; night = 0;
   get cine() { return this.grade.cine; } get godRays() { return this.grade.godRays; } get lens() { return this.grade.lens; } get heat() { return this.grade.heat; }
   get shafts() { return this.air.shafts; }
 
@@ -55,6 +57,7 @@ export class NextPost implements PostChain {
     // (before TRAA: the shafts are cut out with this frame's shifted depth and would shimmer along every edge after it)
     this.air = own(new Air(renderer, camera, gfx, this.grade, pre.depth, env.sunShadow ?? null)); col = this.air.apply(col);
     if (this.temporal) { const t = this.taa = own(traa(convertToTexture(col), pre.depth, pre.velocity, camera) as N); t.useSubpixelCorrection = false; col = t.getTextureNode(); }
+    this.exposure = own(new Exposure(renderer, sceneColor)); col = vec4(col.rgb.mul(this.exposure.gain), 1);
     if (gfx.bloom && gfx.bloomStrength > 0) { const b = own(bloom(col, 0.2 * gfx.bloomStrength, 0.28, 2.1) as N); b.setResolutionScale?.(0.5); col = col.add(b); }
     col = this.grade.build(convertToTexture(col), pre.depthTex, this.air.solar);
     this.pipeline = new THREE.RenderPipeline(renderer); this.pipeline.outputColorTransform = false;
@@ -82,7 +85,7 @@ export class NextPost implements PostChain {
   render(dt = 1 / 60) {
     this.camera.updateMatrixWorld(); if (this.jumped()) this.cut();
     this.ground.begin(this.renderer.getDrawingBufferSize(this.size).y);
-    this.air.begin(dt); this.pipeline.render(); this.air.end();
+    this.air.begin(dt); this.exposure.begin(dt, this.night); this.pipeline.render(); this.exposure.end(); this.air.end();
   }
   stages(): [string, { updateBefore(frame: unknown): unknown }][] { return [['Vorpass', this.pre.pass], ['Hauptbild', this.scenePass]]; }
   dispose() { for (const d of this.own) d.dispose?.(); this.own.length = 0; this.pipeline.dispose(); }

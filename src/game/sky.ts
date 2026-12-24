@@ -3,6 +3,7 @@ import * as TSLmod from 'three/tsl';
 import type { ThemeDef } from './data';
 import { SKY_GRADE } from './radiance';
 import { cloudAtlas, macroTexture } from './textures';
+import type { SkyPhotos } from './render/skyPhotos';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
@@ -62,9 +63,9 @@ export function sunDirection2(theme: ThemeDef) {
  *  - The weather timeline lights two drifting cloud layers. Oovo IV keeps its belt and gas giant.
  *  - Environment captures omit tiny stars and hard solar discs to avoid strobing on reflective surfaces.
  */
-export function makeSky(theme: ThemeDef, forEnv = false, radiance?: THREE.Texture) {
+export function makeSky(theme: ThemeDef, forEnv = false, radiance?: THREE.Texture, photos?: SkyPhotos) {
   const isPrison = theme.terrain === 'prison';
-  const hasSun2 = !forEnv && (theme.id === 'desert' || theme.id === 'mesa');
+  const hasSun2 = !photos && !forEnv && (theme.id === 'desert' || theme.id === 'mesa');
   const uniforms = {
     top: uniform(new THREE.Color(theme.skyTop)),
     horizon: uniform(new THREE.Color(theme.skyHorizon)),
@@ -85,10 +86,12 @@ export function makeSky(theme: ThemeDef, forEnv = false, radiance?: THREE.Textur
   // Smooth solar corona; omit the pinpoint disc from the reflection probe.
   col = col.add(uniforms.sunColor.mul(pow(sd, 6.0).mul(0.26).add(pow(sd, forEnv ? 24.0 : 64.0).mul(forEnv ? 0.37 : 0.57)).mul(oneMinus(uniforms.stars.mul(0.85)))));
 
+  // The next chain: a photograph instead of gradient, haze, clouds and sun disc. Stars, aurora, moon and lightning stay on top of it.
+  if (photos) col = photos.colour(d, forEnv);
   // Night sky is attenuated by the cloud decks and the horizon below.
   const nightMix = isPrison ? float(1) : uniforms.stars;
   const [light, sky] = SKY_GRADE[theme.id] ?? [1, 0];
-  if (radiance && (forEnv || sky > 0)) {
+  if (!photos && radiance && (forEnv || sky > 0)) {
     const az = Math.PI * (0.5 - theme.sunAz / 180);
     const coords = vec2(atan(d.z, d.x).sub(az).mul(1 / (2*Math.PI)).add(0.5), asin(d.y.clamp(-1,1)).mul(1/Math.PI).add(0.5));
     const hdr = texture(radiance, coords).level(0).rgb.mul(light);
@@ -107,7 +110,7 @@ export function makeSky(theme: ThemeDef, forEnv = false, radiance?: THREE.Textur
   }
   const altitude = max(d.y, 0);
   const sunFade = oneMinus(nightMix);
-  if (!forEnv && !isPrison) {
+  if (!photos && !forEnv && !isPrison) {
     // Blue zenith and a shallow warm aerosol layer at lower sun elevations.
     const dusk = ssInv(0.48,0.075,uniforms.sunDir.y).mul(sunFade);
     const haze = exp(altitude.mul(-5.7)).mul(smoothstep(-0.04,0.056,d.y));
@@ -147,7 +150,7 @@ export function makeSky(theme: ThemeDef, forEnv = false, radiance?: THREE.Textur
     col = col.add(glow.mul(0.55).mul(uniforms.stars).mul(smoothstep(0.05, 0.16, d.y)).mul(ssInv(0.86, 0.7, d.y)));
   }
   let covN: N = float(0.0);
-  if (theme.clouds > 0.001) {
+  if (!photos && theme.clouds > 0.001) {
     const m = cloudAtlas();
     const cuv = d.xz.div(max(d.y, 0.0).add(0.1)).mul(0.26).add(vec2(uniforms.time.mul(0.0025), uniforms.time.mul(0.0014)));
     const ridge = texture(m, cuv), wisps = texture(m, cuv.mul(2.3).add(0.37));
@@ -184,7 +187,7 @@ export function makeSky(theme: ThemeDef, forEnv = false, radiance?: THREE.Textur
   if (!forEnv) {
     const transmission = oneMinus(covN.mul(0.91));
     const sun = smoothstep(0.99926,0.99951,sd).mul(4.4).mul(sunFade);
-    col = col.add(uniforms.sunColor.mul(sun).mul(transmission));
+    if (!photos) col = col.add(uniforms.sunColor.mul(sun).mul(transmission));
     if (!isPrison && theme.stars !== undefined) {
       // Light a sphere in its own tangent frame so the terminator curves and
       // the surface features stay attached as the moon changes azimuth.

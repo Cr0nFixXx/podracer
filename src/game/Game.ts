@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
-import { METHANE, resolveEnvironment, type EnvBuild, type EnvFx, type EnvTimeline } from './environment';
+import { METHANE, resolveEnvironment, type EnvBuild, type EnvFx, type EnvSnap, type EnvTimeline } from './environment';
+import type { ThemeDef } from './data';
 import { WEATHER } from './materials';
 import { warmLakeSurfaces } from './lakeMirror';
 import { beginTextureEpoch, generateTextures, hasTextureWorkers, restoreSkyTiles, setTextureAnisotropy, textureStats } from './textures';
@@ -27,6 +28,8 @@ import { buildTrack, type TrackData } from './trackBuilder';
 import { buildWorld, type World, worldTextureSpecs } from './world';
 import { makeSky, sunDirection } from './sky';
 import { radianceMap } from './hdrAssets';
+import { SkyPhotos } from './render/skyPhotos';
+import { NextPost } from './render/pipeline';
 import { retainedWater } from './visor';
 import { BOOST_TRIP, SMOKE_START } from './failure';
 import { buildPodModel, setPodLodScale } from './podModel';
@@ -151,6 +154,7 @@ export class Game {
   headlights?: Headlights; private tmpM = new THREE.Matrix4();
   /** Session 13: environment timeline (time of day × weather) + derived runtime state */
   tl!: EnvTimeline; envBuild!: EnvBuild; envInit = false; baseGrip = 1; wet = 0; wetTarget = 0; private sunBaseI = 1; private envI = 0.85; private envLum = 1;
+  private photos?: SkyPhotos; private themeNow?: ThemeDef; private rebake?: (lum: number) => boolean; private endBake?: () => void; private bakeWait = 0;
   private sevPrev = 0; private darkPrev = 0; private dustBase = new THREE.Color(); lightLevel = 0;
   beams: ReturnType<typeof makeBeams> | null = null; private tmpE = new THREE.Euler();
   /** 2026-11-23: plasma heat shields under the pods over lava (look only); `shieldAmt` = how far each pod's shield is up, 0 … 1 */
@@ -216,7 +220,7 @@ export class Game {
     const trackDef = TRACKS.find(t => t.id === this.profile.race.trackId) ?? TRACKS[0];
     // Session 11: time of day + weather produce a derived theme; everything below keeps reading `theme`
     const tL0 = performance.now();
-    const res = resolveEnvironment(THEMES[trackDef.theme], this.profile.race.timeOfDay, this.profile.race.weather);
+    const res = resolveEnvironment(THEMES[trackDef.theme], this.profile.race.timeOfDay, this.profile.race.weather, gfx.engine === 'next');
     const { theme, fx, build } = res;
     this.env = fx; this.envBuild = build; this.tl = res.timeline; this.envLabel = res.label; this.keymap = normalizeKeys(this.profile.keys);
     this.baseGrip = WORLD_GRIP; // 2026-11-23: the surfaces carry it all (surfaces.ts) – the weather still multiplies it
@@ -230,10 +234,10 @@ export class Game {
     if (hasTextureWorkers()) void generateTextures(worldTextureSpecs(theme, gfx), gfx.anisotropy ?? 8).catch(() => { /* buildWorld retries */ });
     this.cb.onLoading(0.01, 'Initialisiere Renderer …');
     const r = new THREE.WebGPURenderer({ antialias: false, powerPreference: 'high-performance', forceWebGL: gfx.backend === 'webgl' });
-    const [radiance] = await Promise.all([radianceMap(theme.id), r.init(), restoreSkyTiles()]);
+    const [radiance, , , photos] = await Promise.all([radianceMap(theme.id), r.init(), restoreSkyTiles(), res.skies.length ? SkyPhotos.load(res.skies, gfx.texRes >= 1024 ? 4096 : 2048) : undefined]);
     this.backend = (r.backend as unknown as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'WebGPU' : 'WebGL2';
-    if (this.disposed) { radiance?.dispose(); r.dispose(); return; }
-    this.radiance = radiance;
+    if (this.disposed) { radiance?.dispose(); photos?.dispose(); r.dispose(); return; }
+    this.radiance = radiance; this.photos = photos;
     // splitscreen draws every view into a canvas of its own (THREE.CanvasTarget) – the WebGL2 fallback has no such thing
     if (this.split && this.backend !== 'WebGPU') { r.dispose(); throw new Error('Splitscreen braucht WebGPU – dieser Browser bietet nur WebGL2.'); }
     const w0 = Math.max(1, this.container.clientWidth), h0 = Math.max(1, this.container.clientHeight);
@@ -253,7 +257,8 @@ export class Game {
     this.layoutViews(w0, h0);
 
     // sky & softened-sun PMREM (prevents pinpoint sun-disc specular flickering on water/ice/metal!)
-    this.sky = makeSky(theme, false, radiance);
+    if (photos) this.feedSky(this.tl.eval(0), 0, theme);
+    this.sky = makeSky(theme, false, radiance, photos);
     this.scene.add(this.sky.mesh);
     this.sunDir.copy(sunDirection(theme));
     this.sunRight.crossVectors(UP, this.sunDir).normalize();
@@ -262,13 +267,17 @@ export class Game {
 
     const pm = new THREE.PMREMGenerator(r);
     // reflections are baked from the brightest sky the timeline reaches and dimmed at runtime (applyEnv)
-    const envScene = new THREE.Scene(); const envSky = makeSky(build.envTheme, true, radiance); envScene.add(envSky.mesh);
+    const envScene = new THREE.Scene(); const envSky = makeSky(build.envTheme, true, radiance, photos); envScene.add(envSky.mesh);
     { const c1 = new THREE.Color(build.envTheme.skyHorizon), c2 = new THREE.Color(build.envTheme.skyTop), L = (c: THREE.Color) => 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b; this.envLum = Math.max(1e-3, L(c1) * 0.6 + L(c2) * 0.4); }
-    this.scene.environment = pm.fromScene(envScene, 0.035, 1, 2000, { size: this.profile.gfx.texRes >= 1024 ? ENV_MAP_SIZE : 256 }).texture; // (512 per face since 2026-11-25; 256 only with the smallest textures)
+    const envSize = this.profile.gfx.texRes >= 1024 ? ENV_MAP_SIZE : 256, envMap = pm.fromScene(envScene, 0.035, 1, 2000, { size: envSize }); this.scene.environment = envMap.texture; // (512 per face since 2026-11-25; 256 only with the smallest textures)
     this.scene.environmentIntensity = 0.85;
     this.scene.environment.name = radiance?.name ?? 'procedural';
-    envSky.mesh.geometry.dispose(); (envSky.mesh.material as THREE.Material).dispose();
-    pm.dispose();
+    const endBake = () => { envSky.mesh.geometry.dispose(); (envSky.mesh.material as THREE.Material).dispose(); pm.dispose(); };
+    // Photographic skies change with the hour and the weather: the reflections are baked again into the same map (no material notices).
+    if (photos && build.dynamic) {
+      let then = photos.state(); this.envLum = Math.max(1e-3, this.tl.cur.lum); this.endBake = endBake;
+      this.rebake = lum => { const now = photos.state(); if (Math.max(...now.map((v, i) => Math.abs(v - then[i]) / Math.max(0.35, Math.abs(then[i])))) < 0.12) return false; then = now; this.envLum = Math.max(1e-3, lum); pm.fromScene(envScene, 0.035, 1, 2000, { size: envSize, renderTarget: envMap } as never); return true; };
+    } else { if (photos) this.envLum = Math.max(1e-3, this.tl.cur.lum); endBake(); }
 
     this.scene.fog = new THREE.FogExp2(theme.fogColor, theme.fogDensity / gfx.drawDistance);
     const hemi = new THREE.HemisphereLight(theme.hemiSky, theme.hemiGround, 0.58); this.scene.add(hemi); this.hemi = hemi;
@@ -1271,6 +1280,13 @@ export class Game {
 
   /** Applies the environment timeline (time of day × weather) for the current race time: sky, fog, lights, exposure, rain,
    *  lightning, wind, grip, particle density, road wetness (with soak/dry lag) and the lightning flash. `snapWet` skips the lag. */
+  /** Hands the pictures of this moment and the colour of the ground below them to the photographic sky (next chain). */
+  private feedSky(s: EnvSnap, dt: number, theme = this.themeNow) {
+    const p = this.photos; if (!p) return; this.themeNow = theme; p.update(s.skies, dt);
+    // what level ground sends back up: sky and sun on the colour of the soil
+    p.ground.value.set(theme!.palette.ground[1]).multiplyScalar(0.85 * (s.lum + s.sunI * Math.max(0, s.dir[1]) / Math.PI));
+  }
+
   applyEnv(dt: number, snapWet = false) {
     const tl = this.tl, e = this.env, b = this.envBuild;
     if (tl.dynamic || !this.envInit || this.envDirty) {
@@ -1278,7 +1294,8 @@ export class Game {
       const s = tl.eval(this.raceTime), U = this.sky.uniforms, S = THREE.SRGBColorSpace;
       U.top.value.setRGB(s.top[0], s.top[1], s.top[2], S); U.horizon.value.setRGB(s.hor[0], s.hor[1], s.hor[2], S); U.sunColor.value.setRGB(s.sun[0], s.sun[1], s.sun[2], S);
       U.clouds.value = s.clouds; U.stars.value = s.stars; U.cloudLit.value = s.lit;
-      this.fog.color.value.setRGB(s.fog[0], s.fog[1], s.fog[2], S); this.fog.sunColor.value.setRGB(s.sun[0], s.sun[1], s.sun[2], S);
+      this.fog.color.value.setRGB(s.fog[0], s.fog[1], s.fog[2], S);
+      if (this.photos) { this.feedSky(s, dt); this.fog.color.value.lerp(this.photos.horizon, 0.6); if ((this.bakeWait -= dt) <= 0 && this.rebake?.(s.lum)) this.bakeWait = 0.5; } this.fog.sunColor.value.setRGB(s.sun[0], s.sun[1], s.sun[2], S);
       this.fog.density.value = s.dens / this.profile.gfx.drawDistance; this.fog.volFog.value = s.volFog;
       this.sun.color.setRGB(s.sun[0], s.sun[1], s.sun[2], S); this.sunBaseI = s.sunI;
       this.hemi.color.setRGB(s.hemiS[0], s.hemiS[1], s.hemiS[2], S); this.hemi.groundColor.setRGB(s.hemiG[0], s.hemiG[1], s.hemiG[2], S);
@@ -1286,7 +1303,7 @@ export class Game {
       this.setSunDir(s.dir[0], s.dir[1], s.dir[2]);
       e.rain = s.rain; e.lightning = s.lightning; e.wind = s.wind; e.flare = s.flare; e.dark = s.dark; e.gustAmt = s.gustAmt; e.volFog = s.volFog; e.grip = s.grip;
       this.gripMul = this.baseGrip * s.grip; e.heat = s.heat; this.heatMul = s.heat;
-      for (const v of this.views) if (v.post) { v.post.lens.rain.value = s.rain; v.post.lens.sunColor?.value.setRGB(s.sun[0], s.sun[1], s.sun[2], S); }
+      for (const v of this.views) if (v.post) { if (v.post instanceof NextPost) v.post.night = s.dark; v.post.lens.rain.value = s.rain; v.post.lens.sunColor?.value.setRGB(s.sun[0], s.sun[1], s.sun[2], S); }
       this.particles?.setAmbientAmount(s.amb / b.ambMax * this.wxQ);
       this.wetTarget = b.rainRoad ? s.wet : 1;
       const k = Math.max(0, Math.min(1, (s.rain - 0.1) / 0.3));
@@ -1695,7 +1712,7 @@ export class Game {
     this.wreckage.dispose();
     this.weather?.dispose(); this.world?.dispose(); this.particles?.dispose(); this.debris?.dispose(); this.scrap?.dispose(); for (const v of this.views) v.post?.dispose(); this.sunShadow?.dispose(); this.shields?.dispose(); this.tracksDisp.forEach(d => d.dispose());
     this.sky?.mesh.geometry.dispose(); (this.sky?.mesh.material as THREE.Material | undefined)?.dispose();
-    (this.scene.environment as THREE.Texture | null)?.dispose();
+    (this.scene.environment as THREE.Texture | null)?.dispose(); this.endBake?.(); this.photos?.dispose();
     this.radiance?.dispose();
     for (const v of this.views) if (v.index > 0 && v.target) { v.target.dispose(); v.canvas?.remove(); } // (a view's own canvas)
     this.renderer?.dispose();
