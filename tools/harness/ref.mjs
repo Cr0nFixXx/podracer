@@ -50,6 +50,8 @@ const countTextures = () => {
   P.createPipelineLayout = function (d) { const l = layout.call(this, d); layouts.set(l, [0, 1].map(s => [...d.bindGroupLayouts].reduce((n, b) => n + (sets.get(b)?.[s] ?? 0), 0))); return l; };
   for (const k of ['createRenderPipeline', 'createRenderPipelineAsync']) { const make = P[k]; P[k] = function (d) { R.pipelines++; const c = layouts.get(d.layout); if (c) { const n = (d.label || 'ohne Namen').replace(/^renderPipeline_/, '').replace(/_\d+$/, ''); R.textures[n] = Math.max(R.textures[n] ?? 0, ...c); } return make.call(this, d); }; }
 };
+/** The same throw of the dice in every run: grid, clouds and scattered things match between the columns. */
+const fixedDice = () => { let s = 20261224; Math.random = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 /** What can be measured in a picture. `kante` is the mean of the strongest 2 % of all gradients, `spanne` the light range in stops (P10 … P90). */
 const measure = async srcs => {
   const lin = v => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4), out = [];
@@ -78,7 +80,7 @@ const launch = () => chromium.launch({ channel: 'chromium', headless: true, args
 async function shoot(id, views, query, dir) {
   const b = await launch(), p = await b.newPage({ viewport: { width: 1280, height: 720 } }), log = new Map(), t0 = Date.now(), add = (k, t) => { const s = `${k}: ${t}`.slice(0, 400); log.set(s, (log.get(s) ?? 0) + 1); };
   p.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') add(m.type(), m.text()); }); p.on('pageerror', e => add('error', e.message)); p.on('crash', () => add('error', 'Seite abgestürzt'));
-  await p.addInitScript(countTextures); const info = {};
+  await p.addInitScript(countTextures); await p.addInitScript(fixedDice); const info = {};
   try {
     await p.goto(`${origin}/game.html?ultra&tex=${opt('tex', '1024')}&rs=${opt('rs', '0.6')}${query}`); await p.waitForFunction(() => typeof window.refShot === 'function', null, { timeout: 120000 });
     const i = await p.evaluate(t => window.trackIndex(t), id); if (i < 0) throw new Error(`unbekannte Strecke „${id}": ${(await p.evaluate(() => window.trackIds())).join(', ')}`);
