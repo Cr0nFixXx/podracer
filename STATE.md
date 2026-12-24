@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a29e89-9cfb-7664-a29c-b39a8bc8556d_Claude_f8`
 
-**Last Successful Commit:** `25d91d54ca64038a50282bb2f3420c7e4000021e`
+**Last Successful Commit:** `6381969006100b15a44300ba851eb7bb844fedb4`
 
 **Remote:** `origin`
 
@@ -32,7 +32,7 @@ Part of the Skill: arena-wa-state
 1. [ ] *Teil 1: Grafikengine*
    - [x] *1A: Messlatte und Vergleichswerkzeug*
    - [x] *1B: Three.js r188 und neues Render-Gerüst*
-   - [ ] *1C: Vorpass, Bewegungsvektoren, zeitliche Kantenglättung*
+   - [x] *1C: Vorpass, Bewegungsvektoren, zeitliche Kantenglättung*
    - [ ] *1D: Verdeckung, Kontaktschatten, Streulicht*
    - [ ] *1E: Schatten*
    - [ ] *1F: HDRI-Himmel, Umgebungslicht, Belichtung*
@@ -143,13 +143,13 @@ Part of the Skill: arena-wa-state
 
 **Step:** 1C
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-Die neue Kette glättet Kanten über die Zeit (TRAA), wo die alte SMAA rechnet, und schärft nach der Tonkurve (RCAS). Bewegungsvektoren kommen aus dem Vorpass: Materialien mit eigener Vertexbewegung werden starr mit ihrem Objekt geführt, damit ruhender Boden die Geschwindigkeit null behält. Sprünge der Kamera über 25 m oder 35° und jeder Wechsel zum Rückblick verwerfen den Verlauf. Prüfbilder: `?post=velocity|surface|normal`.
+TRAA, Schärfung und Bewegungsvektoren laufen in der neuen Kette. Bericht: [Neue Render-Kette](docs/verlauf/2026-12-24-render-kette.md).
 
 ### NEXT STEP
 
-Geschwindigkeit am ruhenden Startplatz auslesen, Standbild ansehen, `npm run check` im sauberen Klon.
+Schritt 1D: `src/game/render/shadows.ts` anlegen, GTAO über `builtinAOContext` und Kontaktschatten (`SSSNode`, 0,4 m) in einem gemeinsamen Puffer an das beleuchtete Bild geben.
 
 ### LAST CHANGES
 
@@ -173,6 +173,7 @@ Geschwindigkeit am ruhenden Startplatz auslesen, Standbild ansehen, `npm run che
 
 #### COMPLETED STEPS
 
+- **1C:** Vorpass mit Bewegungsvektoren, TRAA, RCAS. Beleg: Prüfläufe auf `6381969`.
 - **4A:** Messstand. Beleg: Prüflauf und zwei Messläufe auf `25d91d5`.
 - **1B:** Three.js r188, Umschalter `engine`, neue Kette mit Vorpass. Beleg: Prüfläufe auf `21a93ea`.
 - **1A:** `node tools/harness/ref.mjs <strecke>` liefert Bogen und JSON ohne Handarbeit. Beleg: Lauf auf `boonta` mit Exit 0, 184 Pipelines, höchstens 14 Texturen je Stufe.
@@ -181,7 +182,9 @@ Geschwindigkeit am ruhenden Startplatz auslesen, Standbild ansehen, `npm run che
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-24T16:46Z | 1C | `THIS` | Geschwindigkeitspuffer am Startplatz, Standbild, npm run check im sauberen Klon | PENDING | Nach dem Push. |
+| 2026-12-24T16:58Z | 1C | `6381969006100b15a44300ba851eb7bb844fedb4` | Standbild nach zwölf Bildern, 512 x 288 auf 1280 x 720 | PASS | Keine Treppen an Starttor und Pods, keine Konsolenmeldung. |
+| 2026-12-24T16:58Z | 1C | `6381969006100b15a44300ba851eb7bb844fedb4` | Geschwindigkeitspuffer am Startplatz, `next` auf WebGPU | PASS | Kamera in Ruhe: 147.456 Bildpunkte exakt 0. Gegenprobe mit 0,5 m Versatz: 72,2 % bewegt, danach wieder 0. Sprung um 40 m verwirft den Verlauf einmal. |
+| 2026-12-24T16:46Z | 1C | `6381969006100b15a44300ba851eb7bb844fedb4` | npm run check im sauberen Klon | PASS | 403 Modultests, 26 Modelle, 17 Strecken, Streckenwerte gleich 1B, Exit 0. |
 | 2026-12-24T16:44Z | 4A | `25d91d54ca64038a50282bb2f3420c7e4000021e` | Zwei Messläufe hintereinander im Browser (`next`, WebGPU, 0,1 s) | PASS | Zielpunkte 206,0 und 205,2 m. GPU gesamt 3440 und 3361 ms, 2,3 % Abweichung auf dem Software-Renderer. Keine Pipeline nachgebaut. |
 | 2026-12-24T16:34Z | 4A | `25d91d54ca64038a50282bb2f3420c7e4000021e` | npm run check im sauberen Klon | PASS | 403 Modultests, 17 Strecken, Streckenwerte gleich 1B, Exit 0. |
 | 2026-12-24T16:17Z | 4A | `9be2e1533eb6efa19313179809dc968de7f16ca0` | Zwei Messläufe hintereinander im Browser, Zielpunkt vergleichen | FAIL | 249,0 gegen 219,2 m. Gegnerfeld würfelte nach dem Laden, Countdown lief vor der Übernahme an. |
@@ -206,6 +209,7 @@ Geschwindigkeit am ruhenden Startplatz auslesen, Standbild ansehen, `npm run che
 
 ## PROBLEMS/LIMITS
 
+- **1C:** Bei bewegter Kamera meldet mindestens ein Bildpunkt eine Geschwindigkeit von 72.333 Bildpunkten. TRAA verwirft ihn. Vor der Bewegungsunschärfe (1M) die Stelle suchen und den Wert begrenzen.
 - **4A:** Die Abnahme „höchstens 3 % Abweichung auf deinem Rechner“ kann nur der Auftraggeber bestätigen. In der Sandbox liegen zwei Läufe 0,8 m auseinander, weil das erste Rennen Zustände auf der Seite hinterlässt.
 - **1B, offen für den Auftraggeber:** r188 rechnet die Mehrfachstreuung der Umgebungsspiegelung neu. Metall in `classic` weicht deshalb von r187 ab (Startplatz: Mittel 1,4, höchstens 63 von 255; Himmel und Gelände sind gleich). Pixelgleich ginge nur mit einer Kopie des alten Lichtmodells. `classic` entfällt mit 1P.
 - Die Sandbox hat 2 GB RAM und keine Grafikkarte. Bildraten sind hier nicht messbar.
@@ -215,7 +219,8 @@ Geschwindigkeit am ruhenden Startplatz auslesen, Standbild ansehen, `npm run che
 
 ## COMMITS
 
-- **`THIS`:** 1C: Zeitliche Kantenglättung und Schärfung in der neuen Kette.
+- **`THIS`:** 1C: Quittung.
+- **`6381969006100b15a44300ba851eb7bb844fedb4`:** 1C: Zeitliche Kantenglättung und Schärfung in der neuen Kette.
 - **`6339c5d4e4646bfab715641bb37ad1b177e172ae`:** 4A: Quittung.
 - **`25d91d54ca64038a50282bb2f3420c7e4000021e`:** 4A: Gleiches Feld und gleiche Uhr in jedem Messlauf.
 - **`9be2e1533eb6efa19313179809dc968de7f16ca0`:** 4A: Anlauf der Messfahrt ohne Zeichnen.
