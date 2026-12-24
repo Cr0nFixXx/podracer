@@ -379,6 +379,42 @@ function driveFrame(game: Game, keys: Set<string>) {
   for (let k = 0; k < 3; k++) { G.render(0.016); await new Promise(r => setTimeout(r, 900)); }
   return `${(window as unknown as Record<string, unknown>).loadInfo ?? ''} ${(window as unknown as Record<string, unknown>).coverInfo ?? ''} ${G.backend} ${TRACKS[i].id}/${view} calls=${(G.renderer.info.render as unknown as { drawCalls?: number }).drawCalls ?? G.renderer.info.render.calls} tris=${G.renderer.info.render.triangles}`; // (calls = draw calls of the last frame; `render.calls` only counts render passes since the start)
 };
+/** 2026-12-24 – the four fixed views of `tools/harness/ref.mjs`. They are worked out from the course itself, so they stay put as long as the
+ *  layout does: `start` the grid, `tempo` the chase camera on the calmest stretch of the first third, `kurve` the driver's eyes before
+ *  the tightest open bend, `landschaft` a standing eye beside the widest open spot. `?probe` adds a chrome ball (radius 0.8 m) and a
+ *  figure of 1.8 m next to the pod: they show whether light, reflections and scale are right. */
+let grid: { pos: THREE.Vector3; yaw: number; idx: number; path: number } | null = null, gridOf = -1;
+(window as unknown as Record<string, unknown>).refShot = async (i: number, name: string) => {
+  const shoot = (window as unknown as { track: (i: number, v: string) => Promise<string> }).track;
+  if (cur !== i) await shoot(i, 'a');
+  const G = g!, S = G.td.main.samples, N = S.length, pl = G.player;
+  if (gridOf !== i) { grid = { pos: pl.pos.clone(), yaw: pl.yaw, idx: pl.idx, path: pl.path }; gridOf = i; }
+  const open = (k: number) => { const q = S[((k % N) + N) % N]; return !q.gap && !q.roof && q.ramp === 0; };
+  const best = (from: number, to: number, score: (k: number) => number) => { let b = -1, v = -Infinity; for (let k = Math.floor(from); k < to; k += 2) { const q = score(k); if (q > v) { v = q; b = k; } } return b; };
+  const bend = (k: number) => { let c = 0; for (let j = 0; j < 40; j += 4) c += Math.abs(S[(k + j) % N].curv); return c; };
+  let view = 'a'; G.camMode = 0;
+  if (name === 'start') { pl.pos.copy(grid!.pos); pl.vel.set(0, 0, 0); pl.yaw = grid!.yaw; pl.idx = grid!.idx; pl.path = grid!.path; }
+  else if (name === 'tempo') view = `chase_${best(N * 0.08, N * 0.36, k => open(k) && open(k + 24) && open(k + 48) ? -bend(k) : -1e9)}_0_110`;
+  else if (name === 'kurve') { const k = best(N * 0.05, N * 0.95, q => open(q) && open(q - 16) && open(q - 30) ? Math.abs(S[q].curv) : -1); G.camMode = 2; view = `chase_${(k - 16 + N) % N}_0_70`; }
+  else if (name === 'landschaft') {
+    const k = best(N * 0.1, N * 0.9, q => open(q) && open(q + 40) && !S[q].canyon ? S[q].hw - bend(q) * 200 : -1e9), a = S[k], b = S[(k + 46) % N], out = Math.sign(a.curv || 1) * -1;
+    const p = [a.x + a.rx * out * (a.hw + 9), a.y + 6.5, a.z + a.rz * out * (a.hw + 9), b.x + b.rx * out * (b.hw + 26), b.y + 5, b.z + b.rz * out * (b.hw + 26)];
+    view = `at_${p.map(v => v.toFixed(1)).join('_')}`;
+  } else throw new Error(`unknown reference view "${name}"`);
+  if (location.search.includes('probe') && !G.scene.getObjectByName('refProbe')) {
+    const { MeshStandardNodeMaterial } = await import('three/webgpu'), group = new THREE.Group(); group.name = 'refProbe';
+    const add = (geo: THREE.BufferGeometry, color: number, metal: number, rough: number, x: number, y: number) => { const m = new MeshStandardNodeMaterial(); m.color.set(color); m.metalness = metal; m.roughness = rough; const o = new THREE.Mesh(geo, m); o.position.set(x, y, 0); o.castShadow = o.receiveShadow = true; group.add(o); };
+    add(new THREE.SphereGeometry(0.8, 64, 40), 0xffffff, 1, 0.02, 4.6, 0.8); add(new THREE.SphereGeometry(0.8, 64, 40), 0x808080, 0, 0.9, 6.6, 0.8); add(new THREE.CapsuleGeometry(0.24, 1.32, 8, 20), 0xb06a3c, 0, 0.7, 8.2, 0.9);
+    const s = S[grid!.idx]; group.position.set(grid!.pos.x, s.y + s.ramp, grid!.pos.z); group.rotation.y = grid!.yaw; G.scene.add(group);
+  }
+  const info = await shoot(i, view); G.camMode = 0;
+  // The picture on screen is only this view once the GPU has worked off everything before it (software rendering lags by seconds).
+  const queue = (G.renderer as unknown as { backend?: { device?: { queue: { onSubmittedWorkDone(): Promise<unknown> } } } }).backend?.device?.queue;
+  for (let k = 0; k < 2; k++) { G.render(0.016); if (queue) await queue.onSubmittedWorkDone(); await new Promise<void>(r => requestAnimationFrame(() => requestAnimationFrame(() => r()))); }
+  return `${view} ${info.trim()}`;
+};
+(window as unknown as Record<string, unknown>).trackIndex = (id: string) => TRACKS.findIndex(t => t.id === id);
+(window as unknown as Record<string, unknown>).trackIds = () => TRACKS.map(t => t.id);
 /** Session 20 – frame-time benchmark of one view: positions the camera like `track(i, view)`, then times `n` full frames (synchronised with readPixels).
  *  Software rendering (SwiftShader) → only useful to COMPARE views / builds, not as an absolute FPS figure. */
 (window as unknown as Record<string, unknown>).bench = async (i: number, view: string, n = 6) => {

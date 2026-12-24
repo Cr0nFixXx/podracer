@@ -5,11 +5,11 @@ Part of the Skill: arena-wa-state
 
 **Repo:** `https://github.com/Cr0nFixXx/podracer.git`
 
-**Base Branch:** `Claude_dev` at `ad92221a3ee6b57398aaad3969972eedb4a3d3d8`
+**Base Branch:** `Claude_proto` at `43dc152222cde7b506b16ea8e613b63cbf81316f`
 
-**Session Branch:** `01a29e8a-c14a-77e2-90fe-cdb958cdd2f5_Claude_01`
+**Session Branch:** `01a29e89-9cfb-7664-a29c-b39a8bc8556d_Claude_10`
 
-**Last Successful Commit:** `8cb04c89f74c5f0de6844214e71e76f373d50649`
+**Last Successful Commit:** `d6451fc3f7ee0275eaa54b4a8c0c641776ae2584`
 
 **Remote:** `origin`
 
@@ -17,11 +17,11 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 1
+**Session Number:** 2
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
-**Scope and exclusions:** Sitzung 1 liefert nur den Plan, die Ausgangsbilder und die Demo als Referenz. Kein Spielcode. Streckenverlauf, Kollisionsformen, Fahrwerte, IDs und Reihenfolgen bleiben in allen Teilen unverändert. Neue Bauten, Tiere und Fahrer sind eigene Entwürfe.
+**Scope and exclusions:** Sitzung 1 lieferte Plan, Ausgangsbilder und Demo. Sitzung 2 setzt Teil 1 um, beginnend mit 1A. Streckenverlauf, Kollisionsformen, Fahrwerte, IDs und Reihenfolgen bleiben in allen Teilen unverändert. Neue Bauten, Tiere und Fahrer sind eigene Entwürfe.
 
 **Acceptance criteria:** Jeder Schritt erfüllt die Abnahme in seiner Plandatei. Vergleichswerte der 17 Strecken in [PLAN.PART2.md](PLAN.PART2.md) bleiben gleich.
 
@@ -30,7 +30,7 @@ Part of the Skill: arena-wa-state
 ## TODO PROGRESS LIST
 
 1. [ ] *Teil 1: Grafikengine*
-   - [ ] *1A: Messlatte und Vergleichswerkzeug*
+   - [x] *1A: Messlatte und Vergleichswerkzeug*
    - [ ] *1B: Three.js r188 und neues Render-Gerüst*
    - [ ] *1C: Vorpass, Bewegungsvektoren, zeitliche Kantenglättung*
    - [ ] *1D: Verdeckung, Kontaktschatten, Streulicht*
@@ -143,18 +143,20 @@ Part of the Skill: arena-wa-state
 
 **Step:** 1A
 
-**Status:** `IN_PROGRESS`
+**Status:** `VERIFIED`
 
-Planung abgeschlossen. Plan, Weltvorgaben, Ausgangsbilder und Referenz sind veröffentlicht und auf dem angegebenen Commit geprüft. Am Spielcode wurde nichts geändert. Diese Quittung korrigiert zusätzlich einen Schrittverweis in PLAN.PART1.md (Befund B3).
+`tools/harness/ref.mjs` vergleicht je Strecke vier feste Ansichten mit Ausgangslage und Demo, misst Belichtung, Schärfe, Pipelines und Texturen je Shader-Stufe und führt den Bewertungsbogen als JSON. Neue Ansichten `refShot` in `tools/harness/game.ts`. Die Abnahme ist erfüllt.
 
 ### NEXT STEP
 
-Schritt 1A aus [PLAN.PART1.md](PLAN.PART1.md) beginnen: `tools/harness/ref.mjs` mit vier festen Ansichten je Strecke und Kontaktbogen anlegen.
+Schritt 1B: Three.js r188 und die umschaltbare Kette `classic` / `next` prüfen und veröffentlichen.
 
 ### LAST CHANGES
 
 #### FILES
 
+- `tools/harness/ref.mjs`, `tools/harness/game.ts`, `docs/regeln/tests.md`: Vergleichswerkzeug mit Bogen, Messwerten und Anleitung.
+- `STATE.md`, `HANDOFF.md`: Basis, Sitzungsbranch und Freigabe für Sitzung 2.
 - `PLAN.PART1.md` bis `PLAN.PART4.md`, `PLAN.WORLDS.md`: Plan mit 103 Schritten, Haltepunkten und Weltvorgaben.
 - `reference/pod-demo/`: Demo-Racer als Grafikreferenz mit sieben Bildern und Textur-Skript.
 - `docs/verlauf/2026-12-24-ausgangslage/`, `docs/verlauf/2026-12-24-grafikplan.md`: Startbilder und Bericht.
@@ -162,12 +164,19 @@ Schritt 1A aus [PLAN.PART1.md](PLAN.PART1.md) beginnen: `tools/harness/ref.mjs` 
 
 #### COMPLETED STEPS
 
-- Noch keiner. Die Planung vor 1A ist abgeschlossen und geprüft.
+- **1A:** `node tools/harness/ref.mjs <strecke>` liefert Bogen und JSON ohne Handarbeit. Beleg: Lauf auf `boonta` mit Exit 0, 184 Pipelines, höchstens 14 Texturen je Stufe.
 
 ### CHECKS
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-24T09:00Z | 1A | `d6451fc3f7ee0275eaa54b4a8c0c641776ae2584` | node tools/harness/ref.mjs boonta in sauberem Klon | PASS | Vier Ansichten in einem Lauf, Exit 0, 0 Meldungen, 767 s. |
+| 2026-12-24T08:35Z | 1A | `fd4323eec039ea8ee685f747229aa1635e7ec0d2` | node tools/harness/ref.mjs boonta --base --only landschaft in sauberem Klon | FAIL | Fehlendes Bild aufgenommen, aber 506 s: Der GPU-Prozess des ersten Browsers lief nach close() weiter, zwei Browser teilten sich 2 GB. Browser wird jetzt samt Kindprozessen beendet. |
+| 2026-12-24T08:15Z | 1A | `ffd1b19653e021a5cf4551e9f084387d29c3e6ce` | node tools/harness/ref.mjs boonta --base in sauberem Klon | FAIL | Sieben von acht Bildern. Browser beim letzten Bild der Ausgangslage vom System beendet (Speicher). Zweiter Versuch eingebaut. |
+| 2026-12-24T07:40Z | 1A | `ffd1b19653e021a5cf4551e9f084387d29c3e6ce` | npm run check in sauberem Klon | PASS | 17 Strecken, 26 Modelle, Relay, Exit 0. Zeilen layout und tunnels gleich der Basis. |
+| 2026-12-24T07:05Z | 1A | `7b62c54c622881938856ac87fc6b747945efba22` | tsc --noEmit -p . | FAIL | TS2304 in tools/harness/game.ts: Typ GPUDevice unbekannt. Durch eigenen Strukturtyp ersetzt. |
+| 2026-12-24T06:35Z | 1A | `b6471f3294d915124089b58983e361f2de6ceb0f` | Sichtprüfung des Bogens boonta | FAIL | Linke Spalte bei tempo zeigt den Startplatz, Gegnerfeld in beiden Spalten verschieden. |
+| 2026-12-24T05:58Z | 1A | `caaaa6de7de16afc5df2d941ee4494d70b0574f3` | npm run check auf dem Sitzungsstart | PASS | 17 Strecken, 26 Modelle, Relay. Zeilen layout und tunnels als Vergleichswert gesichert. |
 | 2026-12-24T03:20Z | 1A | `8cb04c89f74c5f0de6844214e71e76f373d50649` | npm run check, harness:build, build:web, check:net, build in sauberem Klon | PASS | Alle fünf mit Exit 0, 17 Strecken, 26 Modelle, Offline-Datei 31,0 MB, keine geänderten Dateien. |
 | 2026-12-24T03:12Z | 1A | `8cb04c89f74c5f0de6844214e71e76f373d50649` | Lokale Links in Plan, Übergabe, Bericht und Referenz | PASS | 116 Links, keiner defekt. |
 | 2026-12-24T03:05Z | 1A | `7c7b1d5d6ca994ca0a6e848cd2577cd6f771a670` | Referenz: tsc, Textur-Skript, sieben Ansichten auf WebGPU | PASS | Keine Typ-, Shader- oder Konsolenfehler, 2,1 Mio. Dreiecke im Racer. |
@@ -185,7 +194,14 @@ Schritt 1A aus [PLAN.PART1.md](PLAN.PART1.md) beginnen: `tools/harness/ref.mjs` 
 
 ## COMMITS
 
-- **`THIS`:** 1A: Quittung der Planung, Verweis bei Befund B3 berichtigt.
+- **`THIS`:** 1A: Quittung.
+- **`d6451fc3f7ee0275eaa54b4a8c0c641776ae2584`:** 1A: Browser nach jedem Lauf vollständig beenden.
+- **`fd4323eec039ea8ee685f747229aa1635e7ec0d2`:** 1A: Zweiter Versuch, wenn das System den Browser beendet.
+- **`ffd1b19653e021a5cf4551e9f084387d29c3e6ce`:** 1A: Typfehler im Harness behoben.
+- **`7b62c54c622881938856ac87fc6b747945efba22`:** 1A: Aufnahme wartet auf die GPU, festes Gegnerfeld.
+- **`b6471f3294d915124089b58983e361f2de6ceb0f`:** 1A: Vergleichswerkzeug mit vier Ansichten, Messwerten und Bewertungsbogen.
+- **`caaaa6de7de16afc5df2d941ee4494d70b0574f3`:** 1A: Sitzung 2 übernimmt den Plan auf eigenem Branch.
+- **`43dc152222cde7b506b16ea8e613b63cbf81316f`:** 1A: Quittung der Planung, Verweis bei Befund B3 berichtigt.
 - **`8cb04c89f74c5f0de6844214e71e76f373d50649`:** 1A: Referenzbilder, Haltepunkte und gemessenes Speicherbudget.
 - **`7c7b1d5d6ca994ca0a6e848cd2577cd6f771a670`:** 1A: Demo-Racer als Grafikreferenz mit Textur-Skript.
 - **`6cfb82cb8568bd059cfe52066a1ba9aeb3223e1d`:** 1A: Ausgangsbilder, Bericht und Übergabe zum Grafikplan.
