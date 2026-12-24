@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a29e89-9cfb-7664-a29c-b39a8bc8556d_Claude_10`
 
-**Last Successful Commit:** `none`
+**Last Successful Commit:** `caaaa6de7de16afc5df2d941ee4494d70b0574f3`
 
 **Remote:** `origin`
 
@@ -143,18 +143,19 @@ Part of the Skill: arena-wa-state
 
 **Step:** 1A
 
-**Status:** `IN_PROGRESS`
+**Status:** `PENDING_CHECKS`
 
-Sitzung 2 hat den Plan auf einem eigenen Branch übernommen. Noch kein Spielcode geändert. `8cb04c8` war auf dem Planungsbranch geprüft, liegt aber vor der neuen Basis. Der Ausgangsstand wird deshalb erneut geprüft, danach folgt das Vergleichswerkzeug.
+`tools/harness/ref.mjs` vergleicht je Strecke vier feste Ansichten mit Ausgangslage und Demo, misst Belichtung, Schärfe, Pipelines und Texturen je Shader-Stufe und führt den Bewertungsbogen als JSON. Neue Ansichten `refShot` in `tools/harness/game.ts`. Offen: Prüfläufe auf dem veröffentlichten Commit.
 
 ### NEXT STEP
 
-Schritt 1A aus [PLAN.PART1.md](PLAN.PART1.md) beginnen: `tools/harness/ref.mjs` mit vier festen Ansichten je Strecke und Kontaktbogen anlegen.
+`npm run check` und `node tools/harness/ref.mjs boonta` auf dem veröffentlichten Commit auswerten, dann 1A quittieren.
 
 ### LAST CHANGES
 
 #### FILES
 
+- `tools/harness/ref.mjs`, `tools/harness/game.ts`, `docs/regeln/tests.md`: Vergleichswerkzeug mit Bogen, Messwerten und Anleitung.
 - `STATE.md`, `HANDOFF.md`: Basis, Sitzungsbranch und Freigabe für Sitzung 2.
 - `PLAN.PART1.md` bis `PLAN.PART4.md`, `PLAN.WORLDS.md`: Plan mit 103 Schritten, Haltepunkten und Weltvorgaben.
 - `reference/pod-demo/`: Demo-Racer als Grafikreferenz mit sieben Bildern und Textur-Skript.
@@ -169,6 +170,8 @@ Schritt 1A aus [PLAN.PART1.md](PLAN.PART1.md) beginnen: `tools/harness/ref.mjs` 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-24T06:20Z | 1A | `THIS` | npm run check und node tools/harness/ref.mjs boonta | PENDING | Läuft nach dem Push. |
+| 2026-12-24T05:58Z | 1A | `caaaa6de7de16afc5df2d941ee4494d70b0574f3` | npm run check auf dem Sitzungsstart | PASS | 17 Strecken, 26 Modelle, Relay. Zeilen layout und tunnels als Vergleichswert gesichert. |
 | 2026-12-24T03:20Z | 1A | `8cb04c89f74c5f0de6844214e71e76f373d50649` | npm run check, harness:build, build:web, check:net, build in sauberem Klon | PASS | Alle fünf mit Exit 0, 17 Strecken, 26 Modelle, Offline-Datei 31,0 MB, keine geänderten Dateien. |
 | 2026-12-24T03:12Z | 1A | `8cb04c89f74c5f0de6844214e71e76f373d50649` | Lokale Links in Plan, Übergabe, Bericht und Referenz | PASS | 116 Links, keiner defekt. |
 | 2026-12-24T03:05Z | 1A | `7c7b1d5d6ca994ca0a6e848cd2577cd6f771a670` | Referenz: tsc, Textur-Skript, sieben Ansichten auf WebGPU | PASS | Keine Typ-, Shader- oder Konsolenfehler, 2,1 Mio. Dreiecke im Racer. |
@@ -186,7 +189,8 @@ Schritt 1A aus [PLAN.PART1.md](PLAN.PART1.md) beginnen: `tools/harness/ref.mjs` 
 
 ## COMMITS
 
-- **`THIS`:** 1A: Sitzung 2 übernimmt den Plan auf eigenem Branch.
+- **`THIS`:** 1A: Vergleichswerkzeug mit vier Ansichten, Messwerten und Bewertungsbogen.
+- **`caaaa6de7de16afc5df2d941ee4494d70b0574f3`:** 1A: Sitzung 2 übernimmt den Plan auf eigenem Branch.
 - **`43dc152222cde7b506b16ea8e613b63cbf81316f`:** 1A: Quittung der Planung, Verweis bei Befund B3 berichtigt.
 - **`8cb04c89f74c5f0de6844214e71e76f373d50649`:** 1A: Referenzbilder, Haltepunkte und gemessenes Speicherbudget.
 - **`7c7b1d5d6ca994ca0a6e848cd2577cd6f771a670`:** 1A: Demo-Racer als Grafikreferenz mit Textur-Skript.

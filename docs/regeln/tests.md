@@ -59,6 +59,24 @@ node tools/ci/out/map.mjs oovo
 - `info` beschreibt den gebauten Kurs. `map` schreibt `tools/harness/out/map.html`. `outlines` erzeugt die Umrissübersicht, `outlineSim` vergleicht Kurse paarweise. Bei einer neuen Linie auch die Liste der tatsächlich gebauten Alternativen und die Gabelungen auf der Karte kontrollieren.
 - [altplan.ts](../../tools/ci/altplan.ts) schlägt Alternativen vor, ändert `data.ts` nicht. Beispiel nach dem Bündeln: `node tools/ci/out/altplan.mjs oovo deck forks=1`. Beim Kandidatenvergleich `gain=1` verwenden. Die endgültige Gegenprobe ist der [gebaute Kurs](strecken.md) mit allen Nebenstrecken.
 
+## Vergleich mit Ausgangslage und Demo
+
+Seit 24.12.2026. `ref.mjs` nimmt je Strecke vier feste Ansichten auf und legt sie neben die Ausgangslage und das passende Demo-Bild. Braucht Playwright mit Chromium **außerhalb** des Projekts:
+
+```sh
+npm i --prefix /tmp/pw playwright && npx --prefix /tmp/pw playwright install chromium
+node tools/harness/ref.mjs boonta                       # vier Ansichten, Bogen und JSON
+node tools/harness/ref.mjs boonta --only start          # nur eine Ansicht
+node tools/harness/ref.mjs boonta --query probe         # mit Chromkugel, Graukugel und Maßfigur (1,8 m)
+node tools/harness/ref.mjs boonta --note start=2,2,2,1,1,1,2,2,1,2 --block start=flaches-licht
+```
+
+1. Ergebnis: `tools/harness/out/ref/<strecke>.jpg` und `.json`. Der Harness wird vorher neu gebaut (`--no-build` schaltet das ab).
+2. Ansichten: `start` Startplatz, `tempo` Verfolger mit 110 m/s auf dem ruhigsten Stück des ersten Drittels, `kurve` Cockpit vor der engsten offenen Kurve, `landschaft` Blick neben der breitesten offenen Stelle. Die Punkte werden aus dem Kurs berechnet und bleiben gleich, solange der Verlauf gleich bleibt.
+3. Gemessen werden ausgebrannte und schwarze Flächen, Helligkeitsspanne in EV, Sättigung, Kantenschärfe gegen die Demo, Pipelines und **Texturen je Shader-Stufe**. Über 16 Texturen, bei Konsolenfehlern oder fehlendem Bild endet der Lauf mit Exit 1.
+4. Die zehn Noten (0 bis 3) vergibt ein Mensch oder Agent nach Augenschein. Sie gehören zu genau einem Bild und verfallen mit der nächsten Aufnahme. Bestanden ab 24 von 30 Punkten, ohne Null und ohne Eintrag der Sperrliste.
+5. Fehlt die linke Spalte, nimmt das Werkzeug sie mit `engine=classic` selbst auf. `REF_GPU=1` verwendet die echte Grafikkarte statt SwiftShader. Ein voller Lauf dauert in der Sandbox etwa 5 min, beim ersten Mal 10 min.
+
 ## Browser-Harness
 
 `npm run harness:build`, danach `node tools/harness/shot-server.mjs`. Der lokale Server auf `http://127.0.0.1:5174/` liefert die Dateien **direkt unter ihrem Namen**. Die Wurzel zeigt nur eine Textmeldung. Bei Änderungen die betroffenen Seiten neu bauen und laden.
