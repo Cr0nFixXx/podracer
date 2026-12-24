@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a29e89-9cfb-7664-a29c-b39a8bc8556d_Claude_f8`
 
-**Last Successful Commit:** `none`
+**Last Successful Commit:** `21a93eaefad6b00751e1cddebad369f4ae102d4b`
 
 **Remote:** `origin`
 
@@ -31,7 +31,7 @@ Part of the Skill: arena-wa-state
 
 1. [ ] *Teil 1: Grafikengine*
    - [x] *1A: Messlatte und Vergleichswerkzeug*
-   - [ ] *1B: Three.js r188 und neues Render-Gerüst*
+   - [x] *1B: Three.js r188 und neues Render-Gerüst*
    - [ ] *1C: Vorpass, Bewegungsvektoren, zeitliche Kantenglättung*
    - [ ] *1D: Verdeckung, Kontaktschatten, Streulicht*
    - [ ] *1E: Schatten*
@@ -143,13 +143,13 @@ Part of the Skill: arena-wa-state
 
 **Step:** 1B
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-Three.js steht auf r188. `gfx.engine` wählt zwischen der eingefrorenen Kette `classic` (post.ts) und der neuen `next` (render/pipeline.ts mit Vorpass). Linse und Farbe, Spiegelungen und Licht in der Luft sind wortgleich nach `src/game/render/` gezogen und werden von beiden benutzt. Offen: Pixelvergleich r187 gegen r188, Start von `next` auf WebGPU und WebGL2, `npm run check` im sauberen Klon.
+Das Gerüst steht und ist umschaltbar. Eine Einschränkung der Abnahme: Gegen r187 ist `classic` nur ohne Metall pixelgleich, siehe PROBLEMS/LIMITS.
 
 ### NEXT STEP
 
-Pixelvergleich `classic` auf r187 gegen r188 auswerten.
+Schritt 4A: Messstand mit fester Messfahrt, laut Plan direkt nach 1B.
 
 ### LAST CHANGES
 
@@ -168,13 +168,16 @@ Pixelvergleich `classic` auf r187 gegen r188 auswerten.
 
 #### COMPLETED STEPS
 
+- **1B:** Three.js r188, Umschalter `engine`, neue Kette mit Vorpass. Beleg: Prüfläufe auf `21a93ea`.
 - **1A:** `node tools/harness/ref.mjs <strecke>` liefert Bogen und JSON ohne Handarbeit. Beleg: Lauf auf `boonta` mit Exit 0, 184 Pipelines, höchstens 14 Texturen je Stufe.
 
 ### CHECKS
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-24T15:48Z | 1B | `THIS` | npm run check im sauberen Klon, Pixelvergleich, Start von next auf beiden Renderern | PENDING | Nach dem Push. |
+| 2026-12-24T16:15Z | 1B | `21a93eaefad6b00751e1cddebad369f4ae102d4b` | Alte gegen neue Kette auf r188, `engine=classic`, Startplatz | PASS | 97,9 % der Pixel gleich, Rest höchstens 1 von 255. `next` gegen `classic`: höchstens 8, Mittel 0,11. |
+| 2026-12-24T16:15Z | 1B | `21a93eaefad6b00751e1cddebad369f4ae102d4b` | Prüfseite boonta, `engine=next` auf WebGPU und WebGL2 | PASS | Startplatz und Verfolger ohne Konsolen- oder Shadermeldung. 228 und 216 Pipelines nach dem Aufwärmen. |
+| 2026-12-24T15:48Z | 1B | `21a93eaefad6b00751e1cddebad369f4ae102d4b` | npm run check im sauberen Klon | PASS | 402 Modultests, 26 Modelle, 17 Strecken, Relay, Exit 0. |
 | 2026-12-24T09:00Z | 1A | `d6451fc3f7ee0275eaa54b4a8c0c641776ae2584` | node tools/harness/ref.mjs boonta in sauberem Klon | PASS | Vier Ansichten in einem Lauf, Exit 0, 0 Meldungen, 767 s. |
 | 2026-12-24T08:35Z | 1A | `fd4323eec039ea8ee685f747229aa1635e7ec0d2` | node tools/harness/ref.mjs boonta --base --only landschaft in sauberem Klon | FAIL | Fehlendes Bild aufgenommen, aber 506 s: Der GPU-Prozess des ersten Browsers lief nach close() weiter, zwei Browser teilten sich 2 GB. Browser wird jetzt samt Kindprozessen beendet. |
 | 2026-12-24T08:15Z | 1A | `ffd1b19653e021a5cf4551e9f084387d29c3e6ce` | node tools/harness/ref.mjs boonta --base in sauberem Klon | FAIL | Sieben von acht Bildern. Browser beim letzten Bild der Ausgangslage vom System beendet (Speicher). Zweiter Versuch eingebaut. |
@@ -192,6 +195,7 @@ Pixelvergleich `classic` auf r187 gegen r188 auswerten.
 
 ## PROBLEMS/LIMITS
 
+- **1B, offen für den Auftraggeber:** r188 rechnet die Mehrfachstreuung der Umgebungsspiegelung neu. Metall in `classic` weicht deshalb von r187 ab (Startplatz: Mittel 1,4, höchstens 63 von 255; Himmel und Gelände sind gleich). Pixelgleich ginge nur mit einer Kopie des alten Lichtmodells. `classic` entfällt mit 1P.
 - Die Sandbox hat 2 GB RAM und keine Grafikkarte. Bildraten sind hier nicht messbar.
 - Parallele Renderläufe haben die Sandbox am 24.12. zum Absturz gebracht. Vor langen Läufen pushen, nie zwei gleichzeitig.
 - `npm run build` wurde mit 1.300 MB Heap vom System beendet (Exit 137). Mit `GOMAXPROCS=1 NODE_OPTIONS=--max-old-space-size=900` läuft er durch.
@@ -199,7 +203,8 @@ Pixelvergleich `classic` auf r187 gegen r188 auswerten.
 
 ## COMMITS
 
-- **`THIS`:** 1B: Three.js r188 und neues Render-Gerüst neben der alten Kette.
+- **`THIS`:** 1B: Quittung.
+- **`21a93eaefad6b00751e1cddebad369f4ae102d4b`:** 1B: Three.js r188 und neues Render-Gerüst neben der alten Kette.
 - **`6083e19a6e935a77f615dd4347f76fcecfcbdc29`:** 1A: Quittung.
 - **`d6451fc3f7ee0275eaa54b4a8c0c641776ae2584`:** 1A: Browser nach jedem Lauf vollständig beenden.
 - **`fd4323eec039ea8ee685f747229aa1635e7ec0d2`:** 1A: Zweiter Versuch, wenn das System den Browser beendet.
