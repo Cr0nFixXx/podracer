@@ -76,8 +76,17 @@ await new Promise(r => server.listen(0, '127.0.0.1', r));
 const origin = `http://127.0.0.1:${server.address().port}`;
 const launch = () => chromium.launch({ channel: 'chromium', headless: true, args: ['--no-sandbox', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu', ...(process.env.REF_GPU ? [] : ['--enable-features=Vulkan', '--use-vulkan=swiftshader', '--use-webgpu-adapter=swiftshader', '--use-angle=swiftshader', '--disable-gpu-watchdog'])] });
 
-/** One browser per run: the memory of a world is only given back with the process (2 GB sandbox). */
+/** With 2 GB of memory the system sometimes ends the browser in the middle of a run: the missing pictures get one more try. */
 async function shoot(id, views, query, dir) {
+  const first = await shootOnce(id, views, query, dir), left = views.filter(v => !first.info[v]);
+  if (!left.length || !first.log.some(l => /has been closed|abgestürzt|crashed/.test(l))) return first;
+  console.log(`  Browser vom System beendet, zweiter Versuch: ${left.join(', ')}`);
+  const again = await shootOnce(id, left, query, dir), textures = { ...first.gpu?.textures };
+  for (const [n, c] of Object.entries(again.gpu?.textures ?? {})) textures[n] = Math.max(textures[n] ?? 0, c);
+  return { info: { ...first.info, ...again.info }, gpu: { pipelines: Math.max(first.gpu?.pipelines ?? 0, again.gpu?.pipelines ?? 0), textures }, log: [...first.log.filter(l => !/has been closed|abgestürzt|crashed/.test(l)), ...again.log], seconds: first.seconds + again.seconds };
+}
+/** One browser per run: the memory of a world is only given back with the process. */
+async function shootOnce(id, views, query, dir) {
   const b = await launch(), p = await b.newPage({ viewport: { width: 1280, height: 720 } }), log = new Map(), t0 = Date.now(), add = (k, t) => { const s = `${k}: ${t}`.slice(0, 400); log.set(s, (log.get(s) ?? 0) + 1); };
   p.on('console', m => { if (m.type() === 'error' || m.type() === 'warning') add(m.type(), m.text()); }); p.on('pageerror', e => add('error', e.message)); p.on('crash', () => add('error', 'Seite abgestürzt'));
   await p.addInitScript(countTextures); await p.addInitScript(fixedDice); const info = {};

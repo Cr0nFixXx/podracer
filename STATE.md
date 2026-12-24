@@ -170,7 +170,9 @@ Part of the Skill: arena-wa-state
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-24T06:50Z | 1A | `THIS` | npm run check und node tools/harness/ref.mjs boonta --base in sauberem Klon | PENDING | Läuft nach dem Push. |
+| 2026-12-24T08:20Z | 1A | `THIS` | node tools/harness/ref.mjs boonta --base --only landschaft in sauberem Klon | PENDING | Fehlendes Bild der Ausgangslage. |
+| 2026-12-24T08:15Z | 1A | `ffd1b19653e021a5cf4551e9f084387d29c3e6ce` | node tools/harness/ref.mjs boonta --base in sauberem Klon | FAIL | Sieben von acht Bildern. Browser beim letzten Bild der Ausgangslage vom System beendet (Speicher). Zweiter Versuch eingebaut. |
+| 2026-12-24T07:40Z | 1A | `ffd1b19653e021a5cf4551e9f084387d29c3e6ce` | npm run check in sauberem Klon | PASS | 17 Strecken, 26 Modelle, Relay, Exit 0. Zeilen layout und tunnels gleich der Basis. |
 | 2026-12-24T07:05Z | 1A | `7b62c54c622881938856ac87fc6b747945efba22` | tsc --noEmit -p . | FAIL | TS2304 in tools/harness/game.ts: Typ GPUDevice unbekannt. Durch eigenen Strukturtyp ersetzt. |
 | 2026-12-24T06:35Z | 1A | `b6471f3294d915124089b58983e361f2de6ceb0f` | Sichtprüfung des Bogens boonta | FAIL | Linke Spalte bei tempo zeigt den Startplatz, Gegnerfeld in beiden Spalten verschieden. |
 | 2026-12-24T05:58Z | 1A | `caaaa6de7de16afc5df2d941ee4494d70b0574f3` | npm run check auf dem Sitzungsstart | PASS | 17 Strecken, 26 Modelle, Relay. Zeilen layout und tunnels als Vergleichswert gesichert. |
@@ -191,7 +193,8 @@ Part of the Skill: arena-wa-state
 
 ## COMMITS
 
-- **`THIS`:** 1A: Typfehler im Harness behoben.
+- **`THIS`:** 1A: Zweiter Versuch, wenn das System den Browser beendet.
+- **`ffd1b19653e021a5cf4551e9f084387d29c3e6ce`:** 1A: Typfehler im Harness behoben.
 - **`7b62c54c622881938856ac87fc6b747945efba22`:** 1A: Aufnahme wartet auf die GPU, festes Gegnerfeld.
 - **`b6471f3294d915124089b58983e361f2de6ceb0f`:** 1A: Vergleichswerkzeug mit vier Ansichten, Messwerten und Bewertungsbogen.
 - **`caaaa6de7de16afc5df2d941ee4494d70b0574f3`:** 1A: Sitzung 2 übernimmt den Plan auf eigenem Branch.
