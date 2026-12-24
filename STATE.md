@@ -155,6 +155,7 @@ Bildproben von 1F, 1G, 1N und 1M auf beiden Renderern auswerten, dann `npm run c
 
 #### FILES
 
+- `src/game/settings.ts`: die acht neuen Regler stehen im Standardprofil (1N, 1M).
 - `tools/photos/sky.mjs`, `src/assets/sky/index.json`, `src/game/skies.ts`, `terrainMaterial.ts`, `Game.ts`: Wolkenschatten nach gemessener Wolkigkeit des Himmels (1E, Punkt 4).
 - `src/game/atmosphere.ts`, `render/airVolume.ts`, `Game.ts`: Dunst 26 % dunkler als der Horizont, halber Sonnenanteil in der Luft (1G).
 - `src/game/cameraFeel.ts`, `playerView.ts`, `Game.ts`: weiches Wackeln je Ursache, Kopfträgheit im Cockpit, Federung im Verfolger (1M).
@@ -204,6 +205,8 @@ Bildproben von 1F, 1G, 1N und 1M auf beiden Renderern auswerten, dann `npm run c
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-24T19:05Z | 1M | `THIS` | npm run check im sauberen Checkout | PENDING | Gilt für 1D bis 1N. Vergleich der Zeilen layout und tunnels mit `73eb6fb` |
+| 2026-12-24T19:05Z | 1M | `1b0a30e386534ed42e438e18fb1bc8314f8e8b1d` | npm run check im sauberen Checkout | FAIL | Test „profile: every setting …“: acht neue Felder fehlten im Standardprofil und tauchten erst nach dem Laden auf. Im Standardprofil ergänzt. |
 | 2026-12-24T18:58Z | 1G | `c037183add7fb7525a7e37428a7b42821524dd69` | Prüfseite boonta (`fast`), Startplatz, WebGPU | FAIL | Läuft ohne Meldung, aber der Dunst überstrahlt zur Sonne hin die Kulisse. Helligkeit und Sonnenanteil gesenkt. |
 | 2026-12-24T18:51Z | 1M | `d1b5ca9e7e51188525739d95c32635d34337098c` | Prüfseite boonta, Verfolger mit 110 m/s | PENDING | Eigener Pod scharf, Boden verwischt, Konsolenmeldungen |
 | 2026-12-24T18:51Z | 1M | `d1b5ca9e7e51188525739d95c32635d34337098c` | ONLY="camera: at 0" npm run check:unit | PASS | Mit beiden Reglern auf 0 exakt 0 in allen sechs Kanälen. Federn erreichen bei 10, 30, 60 und 144 Bildern je Sekunde denselben Endwert. |
@@ -256,7 +259,8 @@ Bildproben von 1F, 1G, 1N und 1M auf beiden Renderern auswerten, dann `npm run c
 
 ## COMMITS
 
-- **`THIS`:** 1G: Dunst dunkler als der Himmel dahinter. 1E: Wolkenschatten aus dem Foto-Himmel.
+- **`THIS`:** 1N: Neue Regler im Standardprofil.
+- **`1b0a30e386534ed42e438e18fb1bc8314f8e8b1d`:** 1G: Dunst dunkler als der Himmel dahinter. 1E: Wolkenschatten aus dem Foto-Himmel.
 - **`d1b5ca9e7e51188525739d95c32635d34337098c`:** 1M: Kamera auf Federn, weiches Wackeln, Bewegungsunschärfe je Pixel, Tiefenschärfe.
 - **`39cea2750eb7bb539df552219183f075006961b3`:** 1N: Tonkurve wählbar, Farbkorrektur je Welt, Regler für Helligkeit, Kontrast und Sättigung.
 - **`c037183add7fb7525a7e37428a7b42821524dd69`:** 1G: Luftvolumen mit Schatten, Dunst in Himmelsfarbe, Düsenlicht im Dunst.

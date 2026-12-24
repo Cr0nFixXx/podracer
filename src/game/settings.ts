@@ -66,7 +66,7 @@ export const PRESETS: Record<'low' | 'medium' | 'high' | 'ultra', Omit<GfxSettin
 export const GFX_REV = 4;
 /** Pixels per cube face of the sky that pods, ice and water reflect (it was 256). */
 export const ENV_MAP_SIZE = 512;
-export const defaultGfx = (): GfxSettings => ({ preset: 'high', backend: 'auto', engine: 'classic', batching: true, fov: 75, showFps: true, bloomStrength: 0.5, rev: GFX_REV, ...PRESETS.high });
+export const defaultGfx = (): GfxSettings => ({ preset: 'high', backend: 'auto', engine: 'classic', batching: true, fov: 75, showFps: true, bloomStrength: 0.5, tone: 'agx', brightness: 0, contrast: 1, saturation: 1, camShake: 1, camTilt: 1, blurAmount: 1, depthOfField: true, rev: GFX_REV, ...PRESETS.high });
 
 export type PaintFinish = 0 | 1 | 2; // 0 = Klarlack, 1 = Chrom-Metallic, 2 = Carbon-Matt
 export const LIVERY_PATTERNS = ['Klassik', 'Streifen', 'Flammen', 'Rennringe', 'Chevron', 'Rallye'] as const;
