@@ -141,20 +141,22 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 4A
+**Step:** 1C
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
 
-Messlauf startet über `?bench=<strecke>` und über die Einstellungen, liefert Text und JSON. Offen bleibt die Bestätigung der 3 % auf einem Rechner mit Grafikkarte.
+Die neue Kette glättet Kanten über die Zeit (TRAA), wo die alte SMAA rechnet, und schärft nach der Tonkurve (RCAS). Bewegungsvektoren kommen aus dem Vorpass: Materialien mit eigener Vertexbewegung werden starr mit ihrem Objekt geführt, damit ruhender Boden die Geschwindigkeit null behält. Sprünge der Kamera über 25 m oder 35° und jeder Wechsel zum Rückblick verwerfen den Verlauf. Prüfbilder: `?post=velocity|surface|normal`.
 
 ### NEXT STEP
 
-Schritt 1C: Bewegungsvektoren prüfen, TRAA je Ansicht, Schärfung nach der Tonkurve.
+Geschwindigkeit am ruhenden Startplatz auslesen, Standbild ansehen, `npm run check` im sauberen Klon.
 
 ### LAST CHANGES
 
 #### FILES
 
+- `src/game/render/pipeline.ts`: TRAA, Schärfung, Erkennung von Kameraschnitten, Prüfbilder.
+- `src/game/Game.ts`, `src/game/settings.ts`, `src/ui/GfxPanels.tsx`, `tools/harness/game.ts`: Schnitt beim Rückblick, Beschriftung TRAA, Parameter `post` und `aa`, zwölf Bilder je Aufnahme.
 - `src/game/bench.ts`, `src/ui/BenchPanel.tsx`: Messlauf, Auswertung, Anzeige.
 - `src/App.tsx`, `src/ui/RaceView.tsx`, `src/ui/screens.tsx`, `src/game/Game.ts`, `src/game/render/chain.ts`, `src/game/post.ts`, `src/game/render/pipeline.ts`: Anschluss des Messlaufs.
 - `tools/ci/unit.ts`: Test für Auswertung, festen Zufall und festes Feld.
@@ -179,6 +181,7 @@ Schritt 1C: Bewegungsvektoren prüfen, TRAA je Ansicht, Schärfung nach der Tonk
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-24T16:46Z | 1C | `THIS` | Geschwindigkeitspuffer am Startplatz, Standbild, npm run check im sauberen Klon | PENDING | Nach dem Push. |
 | 2026-12-24T16:44Z | 4A | `25d91d54ca64038a50282bb2f3420c7e4000021e` | Zwei Messläufe hintereinander im Browser (`next`, WebGPU, 0,1 s) | PASS | Zielpunkte 206,0 und 205,2 m. GPU gesamt 3440 und 3361 ms, 2,3 % Abweichung auf dem Software-Renderer. Keine Pipeline nachgebaut. |
 | 2026-12-24T16:34Z | 4A | `25d91d54ca64038a50282bb2f3420c7e4000021e` | npm run check im sauberen Klon | PASS | 403 Modultests, 17 Strecken, Streckenwerte gleich 1B, Exit 0. |
 | 2026-12-24T16:17Z | 4A | `9be2e1533eb6efa19313179809dc968de7f16ca0` | Zwei Messläufe hintereinander im Browser, Zielpunkt vergleichen | FAIL | 249,0 gegen 219,2 m. Gegnerfeld würfelte nach dem Laden, Countdown lief vor der Übernahme an. |
@@ -212,7 +215,8 @@ Schritt 1C: Bewegungsvektoren prüfen, TRAA je Ansicht, Schärfung nach der Tonk
 
 ## COMMITS
 
-- **`THIS`:** 4A: Quittung.
+- **`THIS`:** 1C: Zeitliche Kantenglättung und Schärfung in der neuen Kette.
+- **`6339c5d4e4646bfab715641bb37ad1b177e172ae`:** 4A: Quittung.
 - **`25d91d54ca64038a50282bb2f3420c7e4000021e`:** 4A: Gleiches Feld und gleiche Uhr in jedem Messlauf.
 - **`9be2e1533eb6efa19313179809dc968de7f16ca0`:** 4A: Anlauf der Messfahrt ohne Zeichnen.
 - **`e209dda876f30e749ea9a639797c74747bd69468`:** 4A: Messstand mit fester Messfahrt, Text und JSON.

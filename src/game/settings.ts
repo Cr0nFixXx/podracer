@@ -32,7 +32,7 @@ export interface GfxSettings {
   particles: number;
   detail: number;
   geometry: number; // 1..3
-  aa: 'none' | 'fxaa' | 'smaa';
+  aa: 'none' | 'fxaa' | 'smaa'; // (the next engine smooths over time – TRAA – where the classic one runs SMAA)
   anisotropy: number; // 1, 4, 8, 16
   shaderDetail: number; // 0..2
   bumpMapping: boolean;

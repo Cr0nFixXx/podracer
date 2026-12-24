@@ -56,7 +56,7 @@ export function GfxPanels({ profile, update }: { profile: Profile; update: Upd }
         <Toggle label="Bloom" value={g.bloom} onChange={v => set('bloom', v)} />
         <Slider label="Bloom-Stärke" value={g.bloomStrength ?? 0.5} min={0} max={1.5} step={0.05} onChange={v => update(p => ({ ...p, gfx: { ...p.gfx, bloomStrength: v } }))} fmt={v => Math.round(v * 100) + '%'} />
         <div className="text-[11px] uppercase tracking-widest text-stone-300 mt-1 mb-1.5">Kantenglättung</div>
-        <div className="flex gap-2 mb-2">{(['none', 'fxaa', 'smaa'] as const).map(a => <Btn key={a} active={g.aa === a} onClick={() => set('aa', a)}>{a === 'none' ? 'Aus' : a.toUpperCase()}</Btn>)}</div>
+        <div className="flex gap-2 mb-2">{(['none', 'fxaa', 'smaa'] as const).map(a => <Btn key={a} active={g.aa === a} onClick={() => set('aa', a)}>{a === 'none' ? 'Aus' : a === 'smaa' && g.engine === 'next' ? 'TRAA' : a.toUpperCase()}</Btn>)}</div>
         <Toggle label="FPS anzeigen" value={g.showFps} onChange={v => set('showFps', v)} />
         <Slider label="Lautstärke" value={profile.volume} min={0} max={1} step={0.05} onChange={v => update(p => ({ ...p, volume: v }))} fmt={v => Math.round(v * 100) + '%'} />
       </Panel>

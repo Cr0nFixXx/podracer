@@ -1476,7 +1476,7 @@ export class Game {
     // A TV lens can be as narrow as 8 degrees. Never interpolate that zoom
     // through the player's engine intakes on the way into or out of rear view.
     if (!view.rearView) cam.fov += (this.fovFor(fov) - cam.fov) * (view.cameraCut ? 1 : Math.min(1, dt * 4));
-    if (view.cameraCut) { this.hudTimer = 0.09; view.cameraCut = false; }
+    if (view.cameraCut) { this.hudTimer = 0.09; view.cameraCut = false; this.post.cut(); }
     cam.updateProjectionMatrix();
     this.sky.mesh.position.copy(cam.position);
     this.placeShadow(p.pos.x, p.pos.y, p.pos.z, fx, fz);
