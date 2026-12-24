@@ -11,7 +11,7 @@ import { Background } from './screens';
 import { Hud } from './Hud';
 import { connectedPads, onlineSession, splitSession, viewRects } from '../game/session';
 import type { OnlineLobby } from '../net/lobby';
-import { Bench, benchProfile, loadDice, type BenchResult } from '../game/bench';
+import { Bench, benchProfile, type BenchResult } from '../game/bench';
 import { BenchPanel } from './BenchPanel';
 
 interface Props { profile: Profile; update: (fn: (p: Profile) => Profile) => void; onExit: () => void; onBest: (trackId: string, t: number) => void; /** 2026-12-12: two humans on one screen */ split?: boolean; /** 2026-12-12: a race of an online room */ online?: OnlineLobby | null; /** the test run instead of a race (bench.ts) */ bench?: { track: string; seconds: number } | null }
@@ -44,7 +44,7 @@ export default function RaceView({ profile: own, update, onExit, onBest, split =
   const track = TRACKS.find(t => t.id === profile.race.trackId)!;
 
   useEffect(() => {
-    const dice = bench ? loadDice() : null; setBenchResult(null); setBenchAt(0);
+    const run = bench ? new Bench(bench.seconds, setBenchResult) : null; setBenchResult(null); setBenchAt(0);
     const g = new Game(ref.current!, profile, {
       intro: runId === 0 && !net && !bench, // the flight over the track comes before the first start only – „Neustart" and „Nochmal" go straight to the grid (online: never – the host gives the start)
       onHud: (h, i) => setHuds(prev => { const n = prev.slice(); n[i] = h; return n; }),
@@ -57,11 +57,11 @@ export default function RaceView({ profile: own, update, onExit, onBest, split =
         if (!split && !net && me && me.time && TRACKS.find(t => t.id === profile.race.trackId)) onBest(profile.race.trackId, me.time); // (splitscreen and online write no best times)
       },
     }, net ? onlineSession(profile, net.net) : split ? splitSession(profile, connectedPads()) : undefined);
-    gameRef.current = g; startGfx.current = profile.gfx;
+    g.bench = run; gameRef.current = g; startGfx.current = profile.gfx;
     (window as unknown as { __podracer?: Game }).__podracer = g; // debug / test handle
-    g.start().then(() => { if (bench && !g.disposed) g.bench = new Bench(g, bench.seconds, setBenchResult); }).catch(e => { console.error(e); setError(String(e?.message ?? e)); });
-    const poll = bench ? setInterval(() => setBenchAt(g.bench?.progress ?? 0), 500) : undefined;
-    return () => { clearInterval(poll); g.bench?.dispose(); dice?.(); g.dispose(); gameRef.current = null; };
+    g.start().catch(e => { console.error(e); setError(String(e?.message ?? e)); });
+    const poll = run ? setInterval(() => setBenchAt(run.progress), 500) : undefined;
+    return () => { clearInterval(poll); run?.dispose(); g.dispose(); gameRef.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [runId]);
 

@@ -55,7 +55,7 @@ function watch(name: string, renderer: THREE.WebGPURenderer, warm: number) {
   let frame = 0, last = warm;
   const step = () => {
     frame++;
-    if (LATE.includes(frame)) { const now = pipelineCount(renderer); if (now !== last) console.info(`[post] ${name}: ${now - last} Pipelines nachkompiliert (Bild ${frame}, ${now} gesamt)`); last = now; }
+    if (LATE.includes(frame)) { const now = pipelineCount(renderer); if (now < last) return; /* (the race is over and its renderer gone) */ if (now !== last) console.info(`[post] ${name}: ${now - last} Pipelines nachkompiliert (Bild ${frame}, ${now} gesamt)`); last = now; }
     if (frame < LATE[LATE.length - 1]) requestAnimationFrame(step);
   };
   requestAnimationFrame(step);

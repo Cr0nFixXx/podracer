@@ -308,7 +308,7 @@ export class Game {
     this.loadMs.world = Math.round(performance.now() - tL0) - this.loadMs.init;
     this.cb.onLoading(0.92, 'Montiere Podracer …');
     await new Promise(res => setTimeout(res, 0));
-    this.createPods();
+    this.bench?.deal(); this.createPods();
     this.raceLights = new RaceLights(this.scene);
     this.raceLights.quality(gfx.shadows);
     this.headlights = new Headlights(this.pods.length);
@@ -595,7 +595,7 @@ export class Game {
   loop = (now: number) => {
     if (this.disposed) return;
     this.raf = requestAnimationFrame(this.loop);
-    if (this.bench) { if (!this.paused) this.bench.frame(now); return; } // (the test run keeps the clock itself)
+    if (this.bench) { if (!this.paused) this.bench.frame(this, now); return; } // (the test run keeps the clock itself)
     if (this.paused && !this.net) return; // (online the race goes on under the pause menu – the others are still flying)
     let dt = (now - this.lastT) / 1000; this.lastT = now;
     dt = Math.min(dt, 0.05);

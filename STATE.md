@@ -178,7 +178,9 @@ Messlauf im Browser starten und `npm run check` im sauberen Klon ausführen.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-24T16:17Z | 4A | `THIS` | npm run check im sauberen Klon, Messlauf im Browser | PENDING | Nach dem Push. |
+| 2026-12-24T16:34Z | 4A | `THIS` | npm run check im sauberen Klon, zwei Messläufe im Browser | PENDING | Nach dem Push. |
+| 2026-12-24T16:17Z | 4A | `9be2e1533eb6efa19313179809dc968de7f16ca0` | Zwei Messläufe hintereinander im Browser, Zielpunkt vergleichen | FAIL | 249,0 gegen 219,2 m. Gegnerfeld würfelte nach dem Laden, Countdown lief vor der Übernahme an. |
+| 2026-12-24T16:29Z | 4A | `9be2e1533eb6efa19313179809dc968de7f16ca0` | npm run check im sauberen Klon | PASS | 403 Modultests, 17 Strecken, Streckenwerte gleich 1B, Exit 0. |
 | 2026-12-24T16:15Z | 1B | `21a93eaefad6b00751e1cddebad369f4ae102d4b` | Alte gegen neue Kette auf r188, `engine=classic`, Startplatz | PASS | 97,9 % der Pixel gleich, Rest höchstens 1 von 255. `next` gegen `classic`: höchstens 8, Mittel 0,11. |
 | 2026-12-24T16:15Z | 1B | `21a93eaefad6b00751e1cddebad369f4ae102d4b` | Prüfseite boonta, `engine=next` auf WebGPU und WebGL2 | PASS | Startplatz und Verfolger ohne Konsolen- oder Shadermeldung. 228 und 216 Pipelines nach dem Aufwärmen. |
 | 2026-12-24T15:48Z | 1B | `21a93eaefad6b00751e1cddebad369f4ae102d4b` | npm run check im sauberen Klon | PASS | 402 Modultests, 26 Modelle, 17 Strecken, Relay, Exit 0. |
@@ -207,7 +209,8 @@ Messlauf im Browser starten und `npm run check` im sauberen Klon ausführen.
 
 ## COMMITS
 
-- **`THIS`:** 4A: Anlauf der Messfahrt ohne Zeichnen.
+- **`THIS`:** 4A: Gleiches Feld und gleiche Uhr in jedem Messlauf.
+- **`9be2e1533eb6efa19313179809dc968de7f16ca0`:** 4A: Anlauf der Messfahrt ohne Zeichnen.
 - **`e209dda876f30e749ea9a639797c74747bd69468`:** 4A: Messstand mit fester Messfahrt, Text und JSON.
 - **`9d0b29b361ee132a1352ed7746c1cacb7536fbf9`:** 1B: Quittung.
 - **`21a93eaefad6b00751e1cddebad369f4ae102d4b`:** 1B: Three.js r188 und neues Render-Gerüst neben der alten Kette.

@@ -1,7 +1,7 @@
 // ===== Test run (plan step 4A) =====
 // One press, one file: the same flight over the same course against the same field. The race advances by exactly 1/60 s per picture,
-// however long the machine takes to draw it, the dice are loaded and an autopilot flies – so two runs draw the same pictures and
-// differ only in the time they took. Start: `?bench=boonta` (`&secs=20` for a shorter run) or the button in the settings.
+// however long the machine takes to draw it, the dice are loaded and an autopilot flies – so two runs draw almost the same pictures
+// and differ in the time they took. (Measured: 0.8 m apart after 200 m; what an earlier race on the page leaves behind makes the rest.) Start: `?bench=boonta` (`&secs=20` for a shorter run) or the button in the settings.
 import * as THREE from 'three/webgpu';
 import { PODS } from './data';
 import type { Game } from './Game';
@@ -22,7 +22,7 @@ export interface BenchResult {
   /** ms per picture on the main thread */ cpu: Record<string, Stat>;
   /** ms per picture on the GPU; null when the browser hands out no time stamps */ gpu: Record<string, Stat> | null;
   memory: { heapMB: number | null; textures: number; geometries: number }; pipelines: { total: number; late: number };
-  /** where the player's pod was at the end: equal in two runs of the same build */ end: [number, number, number];
+  /** where the player's pod was at the end: two runs of the same build come within a few metres */ end: [number, number, number];
   gfx: GfxSettings; browser: string;
 }
 
@@ -37,11 +37,17 @@ export function benchProfile(p: Profile, trackId: string): Profile {
   return { ...p, podId: PODS[0].id, race: { trackId, laps: 9, opponents: 7, difficulty: 1, camera: 0, timeOfDay: 'auto', weather: 'auto' } };
 }
 
-/** Replaces `Math.random` by a fixed sequence; returns the way back. */
-export function loadDice(seed = 20261224): () => void {
-  const real = Math.random; let s = seed;
-  Math.random = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
-  return () => { Math.random = real; };
+/** Replaces `Math.random` by fixed sequences. The race and the picture throw their own: three draws numbers for the names of objects it
+ *  creates while drawing, and how many depends on what an earlier race has left in its caches. */
+export class Dice {
+  private readonly real = Math.random; private readonly at = [0, 0]; private stream = 0;
+  constructor(private readonly seed = 20261224) {
+    this.deal();
+    Math.random = () => { const s = this.at[this.stream] = (this.at[this.stream] + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  }
+  /** both sequences from their beginning */ deal() { this.at[0] = this.seed; this.at[1] = this.seed ^ 0x5bd1e995; this.stream = 0; }
+  use(stream: 'race' | 'picture') { this.stream = stream === 'race' ? 0 : 1; }
+  restore() { Math.random = this.real; }
 }
 
 const de = (v: number, d = 2) => v.toFixed(d).replace('.', ',');
@@ -52,7 +58,7 @@ export function benchText(r: BenchResult): string {
     `Bilder/s   Mittel ${de(r.fps.mean, 1)} · 1-%-Wert ${de(r.fps.low1, 1)}`, `Bildzeit   Mittel ${de(r.frame.mean)} ms · längstes Bild ${de(r.frame.max, 1)} ms`,
     `CPU in ms  ${list(r.cpu)}`, `GPU in ms  ${r.gpu ? list(r.gpu) : 'keine Zeitstempel in diesem Browser'}`,
     `Speicher   ${r.memory.heapMB === null ? '' : `JS ${r.memory.heapMB} MB · `}${r.memory.textures} Texturen · ${r.memory.geometries} Geometrien`,
-    `Pipelines  ${r.pipelines.total}, davon ${r.pipelines.late} während der Fahrt gebaut`, `Zielpunkt  ${r.end.map(v => de(v, 1)).join(' / ')} (gleich in jedem Lauf desselben Stands)`].join('\n');
+    `Pipelines  ${r.pipelines.total}, davon ${r.pipelines.late} während der Fahrt gebaut`, `Zielpunkt  ${r.end.map(v => de(v, 1)).join(' / ')} m (zum Abgleich zweier Läufe)`].join('\n');
 }
 
 export class Bench {
@@ -60,8 +66,16 @@ export class Bench {
   private frames: number; private last = 0; private pipes = 0;
   private readonly times: number[] = []; private readonly cpu: Record<string, number[]> = {}; private readonly gpu: Record<string, number[]> = {};
   private readonly now: Record<string, number> = {}; private undo: (() => void)[] = []; private timer: THREE.GPUTimer | null = null;
-  constructor(private readonly game: Game, private readonly seconds = BENCH_SECONDS, private readonly done: (r: BenchResult) => void = () => {}) {
+  private game!: Game; private readonly dice = new Dice();
+  /** Made before the race is built, so that the field on the grid already comes from the loaded dice. */
+  constructor(private readonly seconds = BENCH_SECONDS, private readonly done: (r: BenchResult) => void = () => {}) {
     this.frames = -Math.max(1, Math.min(WARM_PICTURES, Math.ceil(seconds * 15)));
+  }
+  /** The game is about to line up the field: how many numbers the loading took must not matter. */
+  deal() { this.dice.deal(); }
+  /** first picture after the loading */
+  private attach(game: Game) {
+    this.game = game; this.dice.deal(); game.countdown = 4; game.clock = 0;
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const g = game as any;
     for (const [name, o, k] of [['Welt', g.world, 'update'], ['Partikel', g.particles, 'update'], ['Pods', g, 'updateVisuals'], ['Lichter', g, 'updateLights'], ['Kamera', g, 'updateCamera']] as const) this.clockIn(name, o, k);
@@ -85,15 +99,17 @@ export class Bench {
     try { draw(); } finally { node.updateBefore = f; }
   }
   /** Called by the game instead of its own step, once per picture of the screen. */
-  frame(at: number) {
-    const g = this.game; if (this.result) return;
+  frame(game: Game, at: number) {
+    if (this.result) return;
+    if (!this.game) this.attach(game);
+    const g = game; this.dice.use('race');
     if (g.state !== 'race' || g.raceTime < BENCH_LEAD) { for (let i = 0; i < LEAD_STEPS && (g.state !== 'race' || g.raceTime < BENCH_LEAD); i++) g.update(STEP); return; }
     if (this.frames === 0) this.pipes = pipelineCount(g.renderer);
     const on = this.frames >= 0;
     if (on && this.last) this.times.push(at - this.last);
     this.last = at; for (const k of Object.keys(this.now)) this.now[k] = 0;
     const a = performance.now(); g.update(STEP);
-    const b = performance.now(); this.time(on ? this.frames : -1, () => g.render(STEP));
+    const b = performance.now(); this.dice.use('picture'); this.time(on ? this.frames : -1, () => g.render(STEP));
     const c = performance.now();
     if (!on) { this.frames++; return; }
     const parts = Object.values(this.now).reduce((x, y) => x + y, 0);
@@ -115,5 +131,5 @@ export class Bench {
     if (Object.keys(this.gpu).length) r.gpu = all(this.gpu);
     this.done(r);
   }
-  dispose() { for (const f of this.undo) f(); this.undo = []; }
+  dispose() { for (const f of this.undo) f(); this.undo = []; this.dice.restore(); }
 }
