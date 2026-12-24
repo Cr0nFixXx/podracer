@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a29e8a-c14a-77e2-90fe-cdb958cdd2f5_Claude_01`
 
-**Last Successful Commit:** `013427c10845814b92f1d2d3d62e255c002b20ef`
+**Last Successful Commit:** `8cb04c89f74c5f0de6844214e71e76f373d50649`
 
 **Remote:** `origin`
 
@@ -145,7 +145,7 @@ Part of the Skill: arena-wa-state
 
 **Status:** `IN_PROGRESS`
 
-Planung vollständig veröffentlicht: Plan, Weltvorgaben, Ausgangsbilder, Referenz mit sieben Bildern. Die Pflichtprüfungen auf diesem Stand folgen und werden als Quittung nachgetragen.
+Planung abgeschlossen. Plan, Weltvorgaben, Ausgangsbilder und Referenz sind veröffentlicht und auf dem angegebenen Commit geprüft. Am Spielcode wurde nichts geändert. Diese Quittung korrigiert zusätzlich einen Schrittverweis in PLAN.PART1.md (Befund B3).
 
 ### NEXT STEP
 
@@ -162,12 +162,15 @@ Schritt 1A aus [PLAN.PART1.md](PLAN.PART1.md) beginnen: `tools/harness/ref.mjs` 
 
 #### COMPLETED STEPS
 
-- Noch keiner. Planung vor 1A.
+- Noch keiner. Die Planung vor 1A ist abgeschlossen und geprüft.
 
 ### CHECKS
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-24T03:20Z | 1A | `8cb04c89f74c5f0de6844214e71e76f373d50649` | npm run check, harness:build, build:web, check:net, build in sauberem Klon | PASS | Alle fünf mit Exit 0, 17 Strecken, 26 Modelle, Offline-Datei 31,0 MB, keine geänderten Dateien. |
+| 2026-12-24T03:12Z | 1A | `8cb04c89f74c5f0de6844214e71e76f373d50649` | Lokale Links in Plan, Übergabe, Bericht und Referenz | PASS | 116 Links, keiner defekt. |
+| 2026-12-24T03:05Z | 1A | `7c7b1d5d6ca994ca0a6e848cd2577cd6f771a670` | Referenz: tsc, Textur-Skript, sieben Ansichten auf WebGPU | PASS | Keine Typ-, Shader- oder Konsolenfehler, 2,1 Mio. Dreiecke im Racer. |
 | 2026-12-24T02:27Z | 1A | `013427c10845814b92f1d2d3d62e255c002b20ef` | npm run build mit GOMAXPROCS=1 und 900 MB Heap in sauberem Klon | PASS | dist/index.html 31,0 MB, 18 s. |
 | 2026-12-24T02:26Z | 1A | `013427c10845814b92f1d2d3d62e255c002b20ef` | npm run check, harness:build, build:web, check:net in sauberem Klon | PASS | Alle vier mit Exit 0, keine geänderten Dateien. |
 | 2026-12-24T02:20Z | 1A | `013427c10845814b92f1d2d3d62e255c002b20ef` | Links der Plandateien, 56 Himmel- und Textur-IDs gegen den Poly-Haven-Katalog | PASS | 86 lokale Links ohne Fehler, alle IDs vorhanden. |
@@ -182,7 +185,8 @@ Schritt 1A aus [PLAN.PART1.md](PLAN.PART1.md) beginnen: `tools/harness/ref.mjs` 
 
 ## COMMITS
 
-- **`THIS`:** 1A: Referenzbilder, Haltepunkte und gemessenes Speicherbudget.
+- **`THIS`:** 1A: Quittung der Planung, Verweis bei Befund B3 berichtigt.
+- **`8cb04c89f74c5f0de6844214e71e76f373d50649`:** 1A: Referenzbilder, Haltepunkte und gemessenes Speicherbudget.
 - **`7c7b1d5d6ca994ca0a6e848cd2577cd6f771a670`:** 1A: Demo-Racer als Grafikreferenz mit Textur-Skript.
 - **`6cfb82cb8568bd059cfe52066a1ba9aeb3223e1d`:** 1A: Ausgangsbilder, Bericht und Übergabe zum Grafikplan.
 - **`013427c10845814b92f1d2d3d62e255c002b20ef`:** 1A: Planungs-Checkpoint mit Plan in vier Teilen und Weltvorgaben.

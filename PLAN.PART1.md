@@ -30,7 +30,7 @@ Grundlage sind Aufnahmen auf Ultra aus der Startkamera, abgelegt unter `docs/ver
 |---|---|---|---|
 | B1 | Schwarze Konturlinien um Pods, Tore und Bäume, wirkt wie ein Comic | Eigene AO in `post.ts` ab Zeile 220 dunkelt das fertige Bild ab, auch direktes Licht | 1C, 1D |
 | B2 | Flaches Licht, Objekte schweben | Keine Kontaktschatten, Nahkaskade reicht bis 112 m und löst Kleinteile nicht auf | 1D, 1E |
-| B3 | Übersättigte Farben, graue Einheitsluft | ACES mit gemalten Paletten, linearer Nebel statt Streulicht | 1F, 1G, 1O |
+| B3 | Übersättigte Farben, graue Einheitsluft | ACES mit gemalten Paletten, linearer Nebel statt Streulicht | 1F, 1G, 1N |
 | B4 | Boden wie bedruckte Platte: Fugen, gelbe Mittellinie auf Aquilaris, rote Strichlinien auf Mustafar | Eine Lage je Untergrund, Kanten als Textur statt als Übergang | 1H, 1I, Teil 2 |
 | B5 | Gleiche Felsen, gleiches Starttor auf jedem Planeten | `addStartArea` und `rockGeo` in `world.ts` gelten für alle Welten | Teil 2 |
 
