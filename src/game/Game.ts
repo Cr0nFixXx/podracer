@@ -1218,9 +1218,9 @@ export class Game {
    *  cascaded shadows, screen-space reflections – they are baked into geometry, compiled materials or the
    *  render-target layout. */
   static readonly LIVE_GFX: (keyof GfxSettings)[] = ['fov', 'showFps', 'renderScale', 'lodBias', 'podDetail', 'weatherFx', 'preset',
-    'bloom', 'bloomStrength', 'ao', 'godRays', 'motionBlur', 'cinematic', 'aa', 'lensFx', 'shadows', 'particles', 'drawDistance', 'volumetrics', 'anisotropy'];
+    'bloom', 'bloomStrength', 'ao', 'contactShadows', 'ssgi', 'godRays', 'motionBlur', 'cinematic', 'aa', 'lensFx', 'shadows', 'particles', 'drawDistance', 'volumetrics', 'anisotropy'];
   // (SSR is NOT live: it adds two render targets to the scene pass; pipelines compiled for the old attachment layout become invalid on WebGPU)
-  private static readonly POST_KEYS: (keyof GfxSettings)[] = ['bloom', 'bloomStrength', 'ao', 'godRays', 'motionBlur', 'cinematic', 'aa', 'lensFx', 'weatherFx'];
+  private static readonly POST_KEYS: (keyof GfxSettings)[] = ['bloom', 'bloomStrength', 'ao', 'contactShadows', 'ssgi', 'godRays', 'motionBlur', 'cinematic', 'aa', 'lensFx', 'weatherFx'];
   applyLiveGfx(g: GfxSettings, volume?: number) {
     if (this.split) g = Game.splitGfx(g);
     const prev = this.profile.gfx; this.profile = { ...this.profile, gfx: g, volume: volume ?? this.profile.volume };
@@ -1244,7 +1244,7 @@ export class Game {
     if (Game.POST_KEYS.some(k => g[k] !== prev[k]) || shaftsOn(g) !== shaftsOn(prev)) for (const v of this.views) this.withView(v, () => this.rebuildPost(g, prev.ssr && g.ssr));
   }
   private postEnvironment(g: GfxSettings, flare: boolean) {
-    return { rain: this.lensRainMax(g), flare, sunShadow: this.sunShadow,
+    return { rain: this.lensRainMax(g), flare, sunShadow: this.sunShadow, sun: this.sun,
       lakes: !this.split && this.world.glossy.length > 0, ice: this.td.def.theme === 'ice' };
   }
   /** The post-processing chain built anew while the race runs. `ssr` = whether the scene pass keeps its reflection targets (not live). */

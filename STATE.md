@@ -5,9 +5,9 @@ Part of the Skill: arena-wa-state
 
 **Repo:** `https://github.com/Cr0nFixXx/podracer.git`
 
-**Base Branch:** `Claude_proto` at `55217dcb5afd8d506aed3e853c9d278e61e8f2cc`
+**Base Branch:** `Claude_proto` at `ecd74f70f7f940b689d7f44cc03757da62e1ec55`
 
-**Session Branch:** `01a29e89-9cfb-7664-a29c-b39a8bc8556d_Claude_f8`
+**Session Branch:** `01a29e89-9cfb-7664-a29c-b39a8bc8556d_Claude_e9`
 
 **Last Successful Commit:** `6381969006100b15a44300ba851eb7bb844fedb4`
 
@@ -17,11 +17,11 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 3
+**Session Number:** 4
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
-**Scope and exclusions:** Sitzung 1 lieferte Plan, Ausgangsbilder und Demo. Sitzung 2 lieferte 1A. Sitzung 3 setzt Teil 1 ab 1B fort. Streckenverlauf, Kollisionsformen, Fahrwerte, IDs und Reihenfolgen bleiben in allen Teilen unverändert. Neue Bauten, Tiere und Fahrer sind eigene Entwürfe.
+**Scope and exclusions:** Sitzung 1 lieferte Plan, Ausgangsbilder und Demo. Sitzung 2 lieferte 1A. Sitzung 3 lieferte 1B, 4A und 1C. Sitzung 4 setzt Teil 1 ab 1D fort. Streckenverlauf, Kollisionsformen, Fahrwerte, IDs und Reihenfolgen bleiben in allen Teilen unverändert. Neue Bauten, Tiere und Fahrer sind eigene Entwürfe.
 
 **Acceptance criteria:** Jeder Schritt erfüllt die Abnahme in seiner Plandatei. Vergleichswerte der 17 Strecken in [PLAN.PART2.md](PLAN.PART2.md) bleiben gleich.
 
@@ -143,18 +143,20 @@ Part of the Skill: arena-wa-state
 
 **Step:** 1D
 
-**Status:** `IN_PROGRESS`
+**Status:** `PENDING_CHECKS`
 
-Noch kein Code. Dieser Commit trägt nur die Doku der Schritte 1B, 4A und 1C nach: [Neue Render-Kette](docs/verlauf/2026-12-24-render-kette.md).
+Verdeckung (GTAO, halbe Auflösung) und Kontaktschatten (16 Schritte, 0,4 m) entstehen aus dem Vorpass und gehen in einem Puffer an das beleuchtete Bild. SSGI ist als Option da, Standard aus. Offen: Bildprobe auf WebGPU und WebGL2, Texturzahl, `npm run check`.
 
 ### NEXT STEP
 
-Schritt 1D: `src/game/render/shadows.ts` anlegen, GTAO über `builtinAOContext` und Kontaktschatten (`SSSNode`, 0,4 m) in einem gemeinsamen Puffer an das beleuchtete Bild geben.
+Bildprobe 1D: `boonta`, Startplatz, `engine=next`, Verdeckung und Kontaktschatten einzeln an und aus. Danach `npm run check`.
 
 ### LAST CHANGES
 
 #### FILES
 
+- `src/game/render/shadows.ts`, `pipeline.ts`, `grade.ts`: Verdeckung, Kontaktschatten, SSGI der neuen Kette (1D).
+- `src/game/Game.ts`, `settings.ts`, `src/ui/GfxPanels.tsx`, `tools/harness/game.ts`: Schalter `contactShadows` und `ssgi`, Parameter der Prüfseite (1D).
 - `docs/verlauf/2026-12-24-render-kette.md`, `docs/verlauf/README.md`: Bericht der Schritte 1B, 4A und 1C.
 - `docs/regeln/grafik.md`, `docs/regeln/tests.md`, `README.md`, `HANDOFF.md`, `PLAN.PART1.md`: zwei Ketten, Messlauf, Einstieg.
 - `src/game/render/pipeline.ts`: TRAA, Schärfung, Erkennung von Kameraschnitten, Prüfbilder.
@@ -184,6 +186,8 @@ Schritt 1D: `src/game/render/shadows.ts` anlegen, GTAO über `builtinAOContext` 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-24T17:24Z | 1D | `THIS` | npm run check | PENDING | Vergleich der Zeilen layout und tunnels mit dem Lauf auf `ecd74f7` |
+| 2026-12-24T17:24Z | 1D | `THIS` | Bildprobe boonta, Startplatz, Effekte einzeln an und aus | PENDING | WebGPU und WebGL2 |
 | 2026-12-24T17:04Z | 1C | `6381969006100b15a44300ba851eb7bb844fedb4` | Prüfseite boonta, `engine=next` mit TRAA auf WebGL2, Startplatz | PASS | 202 Pipelines, keine Konsolen- oder Shadermeldung. |
 | 2026-12-24T16:59Z | 1C | `6381969006100b15a44300ba851eb7bb844fedb4` | harness:build, build:web, check:net, build auf diesem Code | PASS | Alle vier Exit 0, HTTP 200, dist/index.html 31,1 MB. |
 | 2026-12-24T16:58Z | 1C | `6381969006100b15a44300ba851eb7bb844fedb4` | Standbild nach zwölf Bildern, 512 x 288 auf 1280 x 720 | PASS | Keine Treppen an Starttor und Pods, keine Konsolenmeldung. |
@@ -223,7 +227,8 @@ Schritt 1D: `src/game/render/shadows.ts` anlegen, GTAO über `builtinAOContext` 
 
 ## COMMITS
 
-- **`THIS`:** 1D: Nachweis für TRAA auf WebGL2 nachgetragen.
+- **`THIS`:** 1D: Verdeckung und Kontaktschatten aus dem Vorpass, SSGI als Option.
+- **`845d878d10b8cc55c7458a4a922388c573354c7a`:** 1D: Nachweis für TRAA auf WebGL2 nachgetragen.
 - **`d3bbb44933e352c5c070de3ee123ee198829d048`:** 1D: Doku der Schritte 1B, 4A und 1C, Einstieg für den nächsten Schritt.
 - **`a072bf0346d11f36ad435670003ddd690fe62468`:** 1C: Quittung.
 - **`6381969006100b15a44300ba851eb7bb844fedb4`:** 1C: Zeitliche Kantenglättung und Schärfung in der neuen Kette.

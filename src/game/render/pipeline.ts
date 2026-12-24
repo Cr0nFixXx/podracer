@@ -1,6 +1,6 @@
 // ===== The next post chain and the switch between the two (plan part 1) =====
-// Order of a frame: pre-pass (prepass.ts) -> lit scene -> reflections -> light in the air -> edges over time (TRAA) -> bloom -> lens and
-// grade -> tone curve -> sharpening. The steps 1C to 1N fill in the rest; what they replace is named at its place. Every view owns one chain.
+// Order of a frame: pre-pass (prepass.ts) -> occlusion and contact shadows (shadows.ts) -> lit scene -> reflections -> light in the air -> edges over time (TRAA) -> bloom -> lens and
+// grade -> tone curve -> sharpening. The steps 1E to 1N fill in the rest; what they replace is named at its place. Every view owns one chain.
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { bloom } from 'three/examples/jsm/tsl/display/BloomNode.js';
@@ -14,6 +14,7 @@ import { warmChain, type PostChain } from './chain';
 import { Grade, type PostEnv } from './grade';
 import { Prepass } from './prepass';
 import { composeReflections } from './reflections';
+import { Grounding } from './shadows';
 import { Air } from './volumetrics';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -33,15 +34,16 @@ export class NextPost implements PostChain {
   readonly mirror?: LakeMirror; readonly pipeline: THREE.RenderPipeline; readonly pre: Prepass;
   /** whether the edges are smoothed over time (the best step of the setting: SMAA in the classic chain, TRAA here) */ readonly temporal: boolean;
   private readonly taa: N = null; private readonly eye = new THREE.Vector3(1e9, 0, 0); private readonly look = new THREE.Vector3(); private readonly camera: THREE.PerspectiveCamera;
-  private readonly scenePass: N; private readonly grade: Grade; private readonly air: Air; private own: { dispose?: () => void }[] = [];
+  private readonly scenePass: N; private readonly ground: Grounding; private readonly renderer: THREE.WebGPURenderer; private readonly size = new THREE.Vector2(); private readonly grade: Grade; private readonly air: Air; private own: { dispose?: () => void }[] = [];
   get cine() { return this.grade.cine; } get godRays() { return this.grade.godRays; } get lens() { return this.grade.lens; } get heat() { return this.grade.heat; }
   get shafts() { return this.air.shafts; }
 
   constructor(renderer: THREE.WebGPURenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, gfx: GfxSettings, env: PostEnv = {}) {
     const own = <T extends { dispose?: () => void }>(d: T): T => { this.own.push(d); return d; };
-    this.camera = camera; this.temporal = gfx.aa === 'smaa';
+    this.camera = camera; this.renderer = renderer; this.temporal = gfx.aa === 'smaa';
     const pre = this.pre = own(new Prepass(scene, camera, env));
     const lit = this.scenePass = own(pass(scene, camera)); lit.name = 'Hauptbild';
+    const ground = this.ground = new Grounding({ camera, pre, lit, sun: env.sun ?? null, gfx, temporal: this.temporal, own }); if (ground.context) lit.contextNode = ground.context;
     const sceneColor = lit.getTextureNode('output');
     // (HDR stays in 0 … 12: no NaN, no negative light and no firefly may reach the filters)
     let col: N = Fn(() => vec4(clamp(sceneColor.sample(screenUV).rgb, vec3(0), vec3(12)), float(1)))();
@@ -74,10 +76,12 @@ export class NextPost implements PostChain {
     const p = this.pre;
     if (name === 'velocity') return vec4(abs(p.velocity.sample(screenUV).xyz).mul(vec3(40, 40, 4)), 1);
     if (name === 'surface') return vec4(p.surface.sample(screenUV).rgb, 1);
+    if (name === 'ground') return this.ground.buffer ? vec4(this.ground.buffer.sample(screenUV).rgb, 1) : vec4(1);
     return vec4(p.normal.sample(screenUV).mul(0.5).add(0.5), 1);
   }
   render(dt = 1 / 60) {
     this.camera.updateMatrixWorld(); if (this.jumped()) this.cut();
+    this.ground.begin(this.renderer.getDrawingBufferSize(this.size).y);
     this.air.begin(dt); this.pipeline.render(); this.air.end();
   }
   stages(): [string, { updateBefore(frame: unknown): unknown }][] { return [['Vorpass', this.pre.pass], ['Hauptbild', this.scenePass]]; }
