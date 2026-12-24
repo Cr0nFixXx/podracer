@@ -141,20 +141,23 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 1B
+**Step:** 4A
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
 
-Das Gerüst steht und ist umschaltbar. Eine Einschränkung der Abnahme: Gegen r187 ist `classic` nur ohne Metall pixelgleich, siehe PROBLEMS/LIMITS.
+Messlauf über `?bench=<strecke>` (wahlweise `&secs=20`) und über den Knopf in den Einstellungen. Jeder Schritt der Simulation dauert genau 1/60 s, der Zufall ist fest, ein Autopilot fliegt. Gemessen werden Bildzeit, CPU-Zeit je Teilsystem, GPU-Zeit gesamt und je Szenendurchgang, Speicher und nachgebaute Pipelines. Ausgabe als Text und JSON.
 
 ### NEXT STEP
 
-Schritt 4A: Messstand mit fester Messfahrt, laut Plan direkt nach 1B.
+Messlauf im Browser starten und `npm run check` im sauberen Klon ausführen.
 
 ### LAST CHANGES
 
 #### FILES
 
+- `src/game/bench.ts`, `src/ui/BenchPanel.tsx`: Messlauf, Auswertung, Anzeige.
+- `src/App.tsx`, `src/ui/RaceView.tsx`, `src/ui/screens.tsx`, `src/game/Game.ts`, `src/game/render/chain.ts`, `src/game/post.ts`, `src/game/render/pipeline.ts`: Anschluss des Messlaufs.
+- `tools/ci/unit.ts`: Test für Auswertung, festen Zufall und festes Feld.
 - `package.json`, `package-lock.json`: three und @types/three 0.188.0.
 - `src/game/render/`: `chain.ts` (Schnittstelle, Aufwärmen, Pipelinezähler), `prepass.ts`, `pipeline.ts`, `grade.ts`, `reflections.ts`, `volumetrics.ts`, `ssr187.js` (r187-Fassung der Spiegelungs-Node, MIT).
 - `src/game/post.ts`, `src/game/sunShadow.ts`: auf die Bausteine und r188 umgestellt.
@@ -175,6 +178,7 @@ Schritt 4A: Messstand mit fester Messfahrt, laut Plan direkt nach 1B.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-24T16:17Z | 4A | `THIS` | npm run check im sauberen Klon, Messlauf im Browser | PENDING | Nach dem Push. |
 | 2026-12-24T16:15Z | 1B | `21a93eaefad6b00751e1cddebad369f4ae102d4b` | Alte gegen neue Kette auf r188, `engine=classic`, Startplatz | PASS | 97,9 % der Pixel gleich, Rest höchstens 1 von 255. `next` gegen `classic`: höchstens 8, Mittel 0,11. |
 | 2026-12-24T16:15Z | 1B | `21a93eaefad6b00751e1cddebad369f4ae102d4b` | Prüfseite boonta, `engine=next` auf WebGPU und WebGL2 | PASS | Startplatz und Verfolger ohne Konsolen- oder Shadermeldung. 228 und 216 Pipelines nach dem Aufwärmen. |
 | 2026-12-24T15:48Z | 1B | `21a93eaefad6b00751e1cddebad369f4ae102d4b` | npm run check im sauberen Klon | PASS | 402 Modultests, 26 Modelle, 17 Strecken, Relay, Exit 0. |
@@ -203,7 +207,8 @@ Schritt 4A: Messstand mit fester Messfahrt, laut Plan direkt nach 1B.
 
 ## COMMITS
 
-- **`THIS`:** 1B: Quittung.
+- **`THIS`:** 4A: Messstand mit fester Messfahrt, Text und JSON.
+- **`9d0b29b361ee132a1352ed7746c1cacb7536fbf9`:** 1B: Quittung.
 - **`21a93eaefad6b00751e1cddebad369f4ae102d4b`:** 1B: Three.js r188 und neues Render-Gerüst neben der alten Kette.
 - **`6083e19a6e935a77f615dd4347f76fcecfcbdc29`:** 1A: Quittung.
 - **`d6451fc3f7ee0275eaa54b4a8c0c641776ae2584`:** 1A: Browser nach jedem Lauf vollständig beenden.

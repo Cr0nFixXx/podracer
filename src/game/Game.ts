@@ -34,6 +34,7 @@ import { Particles, dustShade, mineMotes, moonDustRoom, moonWakeFar, rivalTrailR
 import { createPost } from './render/pipeline';
 import { shaftsOn } from './render/volumetrics';
 import type { PostChain } from './render/chain';
+import type { Bench } from './bench';
 import { AudioFX, boostAlarmLevel, type WorldAudioState } from './audio';
 import { closingSpeed, driveVoice, panAt, passPan } from './soundDesign';
 import { buildIntroFlight, type FlightPose, type IntroFlight } from './introFlight';
@@ -170,6 +171,7 @@ export class Game {
   /** intro flight (introFlight.ts): the path, metres flown, the camera's pose and its smoothed bank */
   flight: IntroFlight | null = null; flightDist = 0; private flightPose: FlightPose = { x: 0, y: 0, z: 0, lx: 0, ly: 0, lz: 0, roll: 0 }; private flightRoll = 0; private flightSpeed = 0;
   countdown = 4; raceTime = 0; clock = 0; acc = 0; lastT = 0;
+  /** the test run (bench.ts): it drives the clock, an autopilot flies the player's pod */ bench: Bench | null = null;
   hudTimer = 0; mapTimer = 0; fps = 60; fpsAcc = 0; fpsCount = 0;
   finishShown = false; postTimer = 0;
   gripMul = 1; /** engine-heat factor of climate and weather (EnvFx.heat) */ heatMul = 1; private snowAcc = 0; lastBeep = 99;
@@ -593,6 +595,7 @@ export class Game {
   loop = (now: number) => {
     if (this.disposed) return;
     this.raf = requestAnimationFrame(this.loop);
+    if (this.bench) { if (!this.paused) this.bench.frame(now); return; } // (the test run keeps the clock itself)
     if (this.paused && !this.net) return; // (online the race goes on under the pause menu – the others are still flying)
     let dt = (now - this.lastT) / 1000; this.lastT = now;
     dt = Math.min(dt, 0.05);
@@ -622,13 +625,13 @@ export class Game {
 
     if (this.state === 'intro') { /* the pods wait; the overlay's button, Enter and the gamepad's Start / A end the intro (RaceView, onKey, usePadNav) */ }
     else for (const v of this.views) { // (a human who is home – or still flying when the race is over – is flown by the autopilot)
-      if (v.pod.finished || this.state === 'post') { if (!v.pod.ai) v.pod.ai = AUTO_PILOT(); }
+      if (v.pod.finished || this.state === 'post' || this.bench) { if (!v.pod.ai) v.pod.ai = AUTO_PILOT(); }
       else if (this.paused) { const i = v.pod.input; i.throttle = 0; i.brake = 0; i.steer = 0; i.boost = false; i.airbrake = false; i.repair = false; i.pitch = 0; i.roll = 0; } // (online, pause menu open)
       else this.withView(v, () => this.readInput());
     }
     const humans = this.humans, targets = this.net ? this.allHumans : humans; // (online: the humans of every machine are the Gegner's targets)
     for (const p of this.pods) {
-      if (p.ai && !p.remote && (!p.isPlayer || p.finished || this.state === 'post')) aiInputs(p, this.td, this.pods, this.raceTime, p.isPlayer ? null : targets);
+      if (p.ai && !p.remote && (!p.isPlayer || p.finished || this.state === 'post' || this.bench)) aiInputs(p, this.td, this.pods, this.raceTime, p.isPlayer ? null : targets);
       if (frozen) p.input.boost = false;
     }
     if (this.net) this.netFollow(dt, frozen); // pods computed elsewhere: their state at the moment INTERP_DELAY s ago

@@ -51,6 +51,7 @@ export class NextPost implements PostChain {
   setSize(w: number, h: number) { void w; void h; }
   cut() { /* the history arrives with step 1C */ }
   render(dt = 1 / 60) { this.air.begin(dt); this.pipeline.render(); this.air.end(); }
+  stages(): [string, { updateBefore(frame: unknown): unknown }][] { return [['Vorpass', this.pre.pass], ['Hauptbild', this.scenePass]]; }
   dispose() { for (const d of this.own) d.dispose?.(); this.own.length = 0; this.pipeline.dispose(); }
 }
 

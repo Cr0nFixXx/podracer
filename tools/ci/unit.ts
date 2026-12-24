@@ -79,6 +79,7 @@ import { flyerGeometry, flyerPlan, flyerTotal, FLYERS_BEFORE } from '../../src/g
 import { laneDistance, lanePose } from '../../src/game/flightLanes';
 import { addFlyers, flyerSpots } from '../../src/game/flyers';
 import * as GPU3 from 'three/webgpu';
+import { benchProfile, benchText, loadDice, summarise, type BenchResult } from '../../src/game/bench';
 import { setupSunShadow, CSM_FAR, CSM_SPLIT, SH_BACK, SH_BOX } from '../../src/game/sunShadow';
 import { RaceLights } from '../../src/game/raceLights';
 import { visorTile, retainedWater } from '../../src/game/visor';
@@ -112,6 +113,16 @@ test('planets: track filters and race titles agree for the existing courses', ()
 });
 
 // ------------------------------------------------------------------ pod layouts
+test('bench: the slowest hundredth, loaded dice and a fixed field', () => {
+  const ms = Array.from({ length: 200 }, (_, i) => (i < 2 ? 40 : 10)), q = summarise(ms);
+  ok(Math.abs(q.mean - 10.3) < 1e-9 && q.worst1 === 40 && q.max === 40, JSON.stringify(q)); ok(summarise([]).mean === 0, 'an empty run has no numbers');
+  const roll = () => { const back = loadDice(); const v = [Math.random(), Math.random(), Math.random()]; back(); return v.join(); }, real = Math.random;
+  ok(roll() === roll(), 'two runs must throw the same dice'); ok(Math.random === real, 'the real dice must come back');
+  const p = defaultProfile(); p.podId = PODS[5].id; p.gfx.engine = 'next'; p.race.weather = 'rain' as never; const b = benchProfile(p, 'boonta');
+  ok(b.podId === PODS[0].id && b.race.weather === 'auto' && b.race.opponents === 7 && b.gfx.engine === 'next', 'field and weather are fixed, the graphics are the player\'s own');
+  const st = { mean: 1, worst1: 2, max: 3 }, r: BenchResult = { track: 'boonta', date: 'x', engine: 'next', backend: 'WebGPU', width: 1, height: 1, preset: 'ultra', seconds: 60, frames: 3600, fps: { mean: 143.84, low1: 96.1 }, frame: st, cpu: { Simulation: st }, gpu: null, memory: { heapMB: null, textures: 1, geometries: 1 }, pipelines: { total: 2, late: 0 }, end: [1, 2, 3], gfx: p.gfx, browser: '' };
+  ok(benchText(r).includes('Mittel 143,8') && benchText(r).includes('keine Zeitstempel'), benchText(r));
+});
 test('podLayout: every pod in PODS has its own layout', () => { for (const p of PODS) ok(podLayout(p).engines.length >= 2, p.id); });
 test('podLayout: an unknown pod id throws instead of silently building another pod', () => {
   throws(() => podLayout({ ...PODS[0], id: 'no-such-pod' }), /no layout.*no-such-pod/i);

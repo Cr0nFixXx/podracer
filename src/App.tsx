@@ -5,13 +5,22 @@ import { loadProfile, saveProfile, type Profile } from './game/settings';
 import { Garage, MainMenu, RaceSetup, SettingsScreen } from './ui/screens';
 import RaceView from './ui/RaceView';
 import { PadLegend, usePadNav } from './ui/usePadNav';
+import { BENCH_SECONDS } from './game/bench';
+import { TRACKS } from './game/data';
 import { useMenuAudio } from './ui/useMenuAudio';
+
+/** `?bench=<track>`, optionally `&secs=20`: the test run starts at once (bench.ts) */
+function benchFromUrl() {
+  const q = new URLSearchParams(location.search), id = q.get('bench'), secs = Number(q.get('secs'));
+  return id && TRACKS.some(t => t.id === id) ? { track: id, seconds: secs > 0 && secs <= 600 ? secs : BENCH_SECONDS } : null;
+}
 
 type Screen = 'menu' | 'setup' | 'garage' | 'settings' | 'race' | 'online';
 
 export default function App() {
   const [profile, setProfile] = useState<Profile>(() => loadProfile());
-  const [screen, setScreen] = useState<Screen>('menu');
+  const [bench, setBench] = useState(benchFromUrl);
+  const [screen, setScreen] = useState<Screen>(bench ? 'race' : 'menu');
   // splitscreen (2026-12-12): the main menu picks the mode; setup and race read it, the hangar and the settings ignore it
   const [split, setSplit] = useState(false);
   // online (2026-12-12, ADR 0004): one lobby for as long as the player is online – it keeps the connection across the screens
@@ -22,7 +31,8 @@ export default function App() {
   useEffect(() => { saveProfile(profile); }, [profile]);
   const update = useCallback((fn: (p: Profile) => Profile) => setProfile(fn), []);
   const go = (s: string) => {
-    if (s === 'solo' || s === 'split') { setSplit(s === 'split'); setOnline(false); setScreen('setup'); }
+    if (s === 'bench') { setSplit(false); setOnline(false); setBench({ track: profile.race.trackId, seconds: BENCH_SECONDS }); setScreen('race'); }
+    else if (s === 'solo' || s === 'split') { setSplit(s === 'split'); setOnline(false); setScreen('setup'); }
     else if (s === 'online') { setSplit(false); setOnline(true); setScreen('online'); }
     else if (s === 'menu' && online && lobby.inRoom) setScreen('online'); // (in a room the hangar and the settings lead back to the lobby)
     else { if (s === 'menu') setOnline(false); setScreen(s as Screen); }
@@ -56,7 +66,8 @@ export default function App() {
           update={update}
           split={split}
           online={online && lobby.race ? lobby : null}
-          onExit={() => { if (online) { lobby.endRace(); setScreen('online'); } else setScreen('setup'); }}
+          bench={bench}
+          onExit={() => { if (bench) { setBench(null); setScreen('settings'); } else if (online) { lobby.endRace(); setScreen('online'); } else setScreen('setup'); }}
           onBest={(id, t) => setProfile(p => (!p.best[id] || t < p.best[id] ? { ...p, best: { ...p.best, [id]: t } } : p))}
         />
       )}

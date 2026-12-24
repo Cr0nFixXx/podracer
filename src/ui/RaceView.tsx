@@ -11,13 +11,16 @@ import { Background } from './screens';
 import { Hud } from './Hud';
 import { connectedPads, onlineSession, splitSession, viewRects } from '../game/session';
 import type { OnlineLobby } from '../net/lobby';
+import { Bench, benchProfile, loadDice, type BenchResult } from '../game/bench';
+import { BenchPanel } from './BenchPanel';
 
-interface Props { profile: Profile; update: (fn: (p: Profile) => Profile) => void; onExit: () => void; onBest: (trackId: string, t: number) => void; /** 2026-12-12: two humans on one screen */ split?: boolean; /** 2026-12-12: a race of an online room */ online?: OnlineLobby | null }
+interface Props { profile: Profile; update: (fn: (p: Profile) => Profile) => void; onExit: () => void; onBest: (trackId: string, t: number) => void; /** 2026-12-12: two humans on one screen */ split?: boolean; /** 2026-12-12: a race of an online room */ online?: OnlineLobby | null; /** the test run instead of a race (bench.ts) */ bench?: { track: string; seconds: number } | null }
 
-export default function RaceView({ profile: own, update, onExit, onBest, split = false, online = null }: Props) {
+export default function RaceView({ profile: own, update, onExit, onBest, split = false, online = null, bench = null }: Props) {
   // online: the host's race settings, the player's own camera, graphics and controls
   const net = online?.race ?? null;
-  const profile = net ? { ...own, race: { ...own.race, ...net.cfg } } : own;
+  const profile = bench ? benchProfile(own, bench.track) : net ? { ...own, race: { ...own.race, ...net.cfg } } : own;
+  const [benchAt, setBenchAt] = useState(0); const [benchResult, setBenchResult] = useState<BenchResult | null>(null);
   const ref = useRef<HTMLDivElement>(null);
   const mapEls = useRef<(HTMLCanvasElement | null)[]>([]);
   const gameRef = useRef<Game | null>(null);
@@ -41,8 +44,9 @@ export default function RaceView({ profile: own, update, onExit, onBest, split =
   const track = TRACKS.find(t => t.id === profile.race.trackId)!;
 
   useEffect(() => {
+    const dice = bench ? loadDice() : null; setBenchResult(null); setBenchAt(0);
     const g = new Game(ref.current!, profile, {
-      intro: runId === 0 && !net, // the flight over the track comes before the first start only – „Neustart" and „Nochmal" go straight to the grid (online: never – the host gives the start)
+      intro: runId === 0 && !net && !bench, // the flight over the track comes before the first start only – „Neustart" and „Nochmal" go straight to the grid (online: never – the host gives the start)
       onHud: (h, i) => setHuds(prev => { const n = prev.slice(); n[i] = h; return n; }),
       onLoading: (p, msg) => setLoading({ p, msg }),
       onReady: () => setLoading(null),
@@ -55,8 +59,9 @@ export default function RaceView({ profile: own, update, onExit, onBest, split =
     }, net ? onlineSession(profile, net.net) : split ? splitSession(profile, connectedPads()) : undefined);
     gameRef.current = g; startGfx.current = profile.gfx;
     (window as unknown as { __podracer?: Game }).__podracer = g; // debug / test handle
-    g.start().catch(e => { console.error(e); setError(String(e?.message ?? e)); });
-    return () => { g.dispose(); gameRef.current = null; };
+    g.start().then(() => { if (bench && !g.disposed) g.bench = new Bench(g, bench.seconds, setBenchResult); }).catch(e => { console.error(e); setError(String(e?.message ?? e)); });
+    const poll = bench ? setInterval(() => setBenchAt(g.bench?.progress ?? 0), 500) : undefined;
+    return () => { clearInterval(poll); g.bench?.dispose(); dice?.(); g.dispose(); gameRef.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [runId]);
 
@@ -99,6 +104,8 @@ export default function RaceView({ profile: own, update, onExit, onBest, split =
       {!loading && !results && huds.map((hv, i) => hv && !hv.intro && rects[i] && <Hud key={i} h={hv} rect={rects[i]} showFps={profile.gfx.showFps && i === 0} mapRef={c => { mapEls.current[i] = c; const g = gameRef.current; if (g && g.views[i]) g.views[i].minimap = c; }} />)}
       {/* splitscreen: a thin line between the two views */}
       {!loading && split && rects.length > 1 && <div className="absolute bg-black pointer-events-none z-[5]" style={layout === 'side' ? { left: rects[1].x - 1, top: 0, width: 2, height: vp.h } : { left: 0, top: rects[1].y - 1, width: vp.w, height: 2 }} />}
+
+      {bench && !loading && <BenchPanel progress={benchAt} seconds={bench.seconds} result={benchResult} onExit={onExit} onAgain={restart} />}
 
       {loading && (
         <div className="absolute inset-0 z-20 flex flex-col items-center justify-center">

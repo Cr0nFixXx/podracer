@@ -12,6 +12,7 @@ export interface PostChain {
   setSize(w: number, h: number): void;
   /** the camera jumped (new camera, respawn, replay cut): forget what earlier frames looked like */ cut(): void;
   render(dt?: number): void;
+  /** the scene passes by name, for the test run (bench.ts) to time one by one */ stages(): [string, { updateBefore(frame: unknown): unknown }][];
   dispose(): void;
 }
 
