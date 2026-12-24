@@ -6794,6 +6794,8 @@ test('photographic skies: every world, hour and weather has one, and its sun sta
       ok(r.theme.exposure >= resolveEnvironment(THEMES[id], tod, wx).theme.exposure * 0.84, `${id} ${tod} ${wx}: exposure fell`);
     }
   }
+  // shadows of clouds only where the picture shows clouds and a sun
+  ok(SKIES.cumulus.clouds > 0.9, `cumulus: ${SKIES.cumulus.clouds}`); for (const n of ['dry_day', 'snow_day', 'haze', 'overcast', 'murk', 'night_clear'] as SkyName[]) eq(SKIES[n].clouds, 0, `${n}: clouds that throw shadows:`);
   for (const n of Object.keys(SKIES)) { ok(used.has(n), `sky ${n} is never shown`); const m = SKIES[n as SkyName].mean; nearT(0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2], SKY_MEAN, `${n}: mean`, 0.01); }
 });
 

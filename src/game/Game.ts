@@ -29,6 +29,8 @@ import { buildWorld, type World, worldTextureSpecs } from './world';
 import { makeSky, sunDirection } from './sky';
 import { radianceMap } from './hdrAssets';
 import { SkyPhotos } from './render/skyPhotos';
+import { cloudsOf } from './skies';
+import { CLOUDS } from './terrainMaterial';
 import { NextPost } from './render/pipeline';
 import { retainedWater } from './visor';
 import { BOOST_TRIP, SMOKE_START } from './failure';
@@ -258,6 +260,7 @@ export class Game {
     this.layoutViews(w0, h0);
 
     // sky & softened-sun PMREM (prevents pinpoint sun-disc specular flickering on water/ice/metal!)
+    CLOUDS.photo.value = photos ? 1 : 0; // (a global of all ground materials: set for every race)
     if (photos) this.feedSky(this.tl.eval(0), 0, theme);
     this.sky = makeSky(theme, false, radiance, photos);
     this.scene.add(this.sky.mesh);
@@ -1285,8 +1288,8 @@ export class Game {
   /** The lit air of the next chain: strength of the sun, haze of the world, and the nozzles that glow in it (own pod left and right, two nearest rivals). */
   private feedAir(air: AirVolume) {
     const q = this.profile.gfx.volumetrics ?? 2, vf = this.fog.volFog.value, eye = this.camera.position;
-    air.set(this.sunDir, this.sun.color, this.sunBaseI * 1.15);
-    air.medium(this.fog.density.value * 0.8, valleyHaze(this.themeNow?.id ?? '', vf), this.fogFloor, q >= 2 ? Math.min(0.85, 0.35 + 0.5 * vf) : 0);
+    air.set(this.sunDir, this.sun.color, this.sunBaseI * 0.55);
+    air.medium(this.fog.density.value * 0.6, valleyHaze(this.themeNow?.id ?? '', vf), this.fogFloor, q >= 2 ? Math.min(0.85, 0.35 + 0.5 * vf) : 0);
     const mine = this.player, lamp = (i: number, pod: PodState | null, side: number) => {
       const v = pod?.visual; if (!pod || !v || pod.dead > 0) { air.lamp(i, null); return; }
       const n = v.exhaustLocal.findIndex((e, k) => !v.engineOut[k] && (side === 0 || Math.sign(e.x) === side)); if (n < 0) { air.lamp(i, null); return; }
@@ -1300,6 +1303,7 @@ export class Game {
   /** Hands the pictures of this moment and the colour of the ground below them to the photographic sky (next chain). */
   private feedSky(s: EnvSnap, dt: number, theme = this.themeNow) {
     const p = this.photos; if (!p) return; this.themeNow = theme; p.update(s.skies, dt);
+    CLOUDS.amount.value = 0.62 * cloudsOf(s.skies);
     // what level ground sends back up: sky and sun on the colour of the soil
     p.ground.value.set(theme!.palette.ground[1]).multiplyScalar(0.85 * (s.lum + s.sunI * Math.max(0, s.dir[1]) / Math.PI));
   }

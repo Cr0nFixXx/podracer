@@ -5,7 +5,7 @@ import INDEX from '../assets/sky/index.json';
 type RGB = [number, number, number];
 export type SkyName = keyof typeof INDEX;
 /** `sun`: azimuth and elevation of the photographed sun in degrees, null = hidden. Colours are linear, the mean of the upper half has luminance 0.55. */
-export interface SkyInfo { id: string; sun: [number, number] | null; mean: RGB; hor: RGB; zen: RGB }
+export interface SkyInfo { id: string; sun: [number, number] | null; mean: RGB; hor: RGB; zen: RGB; /** 0 … 1: how strongly drifting clouds break the sun up; 0 = clear, or no sun to be seen */ clouds: number }
 export const SKIES = INDEX as unknown as Record<SkyName, SkyInfo>;
 /** luminance every picture was brought to */ export const SKY_MEAN = 0.55;
 /** part of the full height that is stored: zenith down to 5.6° below the horizon */ export const SKY_CROP = 0.53125;
@@ -24,6 +24,8 @@ const PLAN: Record<string, Record<Hour, SkyName> & Partial<Record<Wx, SkyName>>>
 };
 /** Strength (0..1) from which the weather brings its own sky. */
 const STRONG = 0.5;
+/** Clouds of the pictures on the dome, by weight. */
+export const cloudsOf = (parts: SkyPart[]) => parts.reduce((a, p) => a + p.w * SKIES[p.name].clouds, 0);
 export const hasSkies = (world: string) => world in PLAN;
 export function skyFor(world: string, hour: Hour, wx: Wx, strength: number): SkyName | null {
   const p = PLAN[world]; if (!p) return null;

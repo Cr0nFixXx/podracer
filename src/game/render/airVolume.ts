@@ -23,9 +23,9 @@ export const AIR_REACH = 520;
 /** Height (1/m) over which the haze of the valleys thins out – the same as in atmosphere.ts. */
 const THIN = 0.022;
 /** The most light the air may add, in parts of the sun colour: looking into the sun through thick haze must not burn out. */
-const AIR_MAX = 0.42;
+const AIR_MAX = 0.3;
 /** Share of it that also lies over the open sky: the photograph already holds the glow of its own air. */
-const OVER_SKY = 0.3;
+const OVER_SKY = 0.2;
 /** Lamps in the haze. */ export const AIR_LAMPS = 4;
 
 export interface AirVolume extends SunShafts {

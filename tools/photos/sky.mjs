@@ -77,11 +77,23 @@ async function bake(name, [id, sunny]) {
   return info;
 }
 
+/** Wolkigkeit 0 … 1: örtlicher Helligkeitskontrast (Blenden) oberhalb von 12° Höhe. Klare Himmel liegen bei 0,05 bis 0,08, Quellwolken bei 0,40. Ohne sichtbare Sonne gibt es keine Wolkenschatten. */
+async function clouds(name, sunny) {
+  if (!sunny) return 0;
+  const W = 512, H = 136, R = 14, lin = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4), { data } = await sharp(path.join(OUT, `${name}.webp`)).resize(W, H, { kernel: 'cubic' }).removeAlpha().raw().toBuffer({ resolveWithObject: true }), L = new Float32Array(W * H);
+  for (let i = 0; i < W * H; i++) { const f = (k) => { const b = lin(data[i * 3 + k] / 255); return (4 * b) / Math.max(0.0152, 1 - b); }; L[i] = Math.log2(Math.max(1e-3, lum(f(0), f(1), f(2)))); }
+  const rows = Math.round(((0.5 - 12 / 180) / CROP) * H); let s = 0, w = 0;
+  for (let y = 4; y < rows; y++) { const ce = Math.cos((0.5 - ((y + 0.5) / H) * CROP) * Math.PI); for (let x = 0; x < W; x += 2) { let m = 0, c = 0; for (let dy = -R; dy <= R; dy += 7) for (let dx = -R; dx <= R; dx += 7) { const yy = y + dy; if (yy >= 0 && yy < rows) { m += L[yy * W + ((x + dx + W) % W)]; c++; } } s += Math.min(1.5, Math.abs(L[y * W + x] - m / c)) * ce; w += ce; } }
+  return r4(Math.min(1, Math.max(0, (s / w - 0.09) / 0.25)));
+}
+
 const idx = path.join(OUT, 'index.json'), done = fs.existsSync(idx) ? JSON.parse(fs.readFileSync(idx, 'utf8')) : {}, only = process.argv.slice(2);
 for (const [name, def] of Object.entries(SKIES)) {
   if (only.length ? !only.includes(name) : done[name] && fs.existsSync(path.join(OUT, `${name}.webp`))) continue;
   done[name] = await bake(name, def);
   fs.writeFileSync(idx, JSON.stringify(Object.fromEntries(Object.keys(SKIES).filter((k) => done[k]).map((k) => [k, done[k]])), null, 1) + '\n');
 }
+for (const [name, def] of Object.entries(SKIES)) if (done[name] && done[name].clouds === undefined) done[name].clouds = await clouds(name, def[1]);
+fs.writeFileSync(idx, JSON.stringify(Object.fromEntries(Object.keys(SKIES).filter((k) => done[k]).map((k) => [k, done[k]])), null, 1) + '\n');
 const total = fs.readdirSync(OUT).filter((n) => n.endsWith('.webp')).reduce((a, n) => a + fs.statSync(path.join(OUT, n)).size, 0);
 console.log(Object.keys(done).length, 'Himmel,', (total / 1e6).toFixed(2), 'MB');

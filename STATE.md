@@ -155,6 +155,8 @@ Bildproben von 1F, 1G, 1N und 1M auf beiden Renderern auswerten, dann `npm run c
 
 #### FILES
 
+- `tools/photos/sky.mjs`, `src/assets/sky/index.json`, `src/game/skies.ts`, `terrainMaterial.ts`, `Game.ts`: Wolkenschatten nach gemessener Wolkigkeit des Himmels (1E, Punkt 4).
+- `src/game/atmosphere.ts`, `render/airVolume.ts`, `Game.ts`: Dunst 26 % dunkler als der Horizont, halber Sonnenanteil in der Luft (1G).
 - `src/game/cameraFeel.ts`, `playerView.ts`, `Game.ts`: weiches Wackeln je Ursache, Kopfträgheit im Cockpit, Federung im Verfolger (1M).
 - `src/game/render/lensBlur.ts`, `pipeline.ts`: Bewegungsunschärfe je Pixel, Tiefenschärfe für TV, Orbit und Einflug (1M).
 - `src/game/settings.ts`, `src/ui/GfxPanels.tsx`, `tools/ci/unit.ts`: Regler für Wackeln, Neigung, Unschärfe, Tiefenschärfe, Test der Kamera (1M).
@@ -202,8 +204,9 @@ Bildproben von 1F, 1G, 1N und 1M auf beiden Renderern auswerten, dann `npm run c
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-24T18:51Z | 1M | `THIS` | Prüfseite boonta, Verfolger mit 110 m/s | PENDING | Eigener Pod scharf, Boden verwischt, Konsolenmeldungen |
-| 2026-12-24T18:51Z | 1M | `THIS` | ONLY="camera: at 0" npm run check:unit | PASS | Mit beiden Reglern auf 0 exakt 0 in allen sechs Kanälen. Federn erreichen bei 10, 30, 60 und 144 Bildern je Sekunde denselben Endwert. |
+| 2026-12-24T18:58Z | 1G | `c037183add7fb7525a7e37428a7b42821524dd69` | Prüfseite boonta (`fast`), Startplatz, WebGPU | FAIL | Läuft ohne Meldung, aber der Dunst überstrahlt zur Sonne hin die Kulisse. Helligkeit und Sonnenanteil gesenkt. |
+| 2026-12-24T18:51Z | 1M | `d1b5ca9e7e51188525739d95c32635d34337098c` | Prüfseite boonta, Verfolger mit 110 m/s | PENDING | Eigener Pod scharf, Boden verwischt, Konsolenmeldungen |
+| 2026-12-24T18:51Z | 1M | `d1b5ca9e7e51188525739d95c32635d34337098c` | ONLY="camera: at 0" npm run check:unit | PASS | Mit beiden Reglern auf 0 exakt 0 in allen sechs Kanälen. Federn erreichen bei 10, 30, 60 und 144 Bildern je Sekunde denselben Endwert. |
 | 2026-12-24T18:47Z | 1N | `39cea2750eb7bb539df552219183f075006961b3` | Prüfseite boonta, ausgebrannte Pixel unter 0,5 % | PENDING | Messung ohne Sonne, Düse und Lava |
 | 2026-12-24T18:47Z | 1F | `fc9e19e51bba4eff39688d202f4ece870061dfe1` | Prüfseite boonta mit Chromkugel in voller Güte | BLOCKED | Zeitlimit von 700 s vor dem ersten Bild erreicht (222 Pipelines in 169 s übersetzt, 0 Meldungen). Wiederholung mit `fast`. |
 | 2026-12-24T18:43Z | 1G | `c037183add7fb7525a7e37428a7b42821524dd69` | Prüfseite boonta, Startplatz und Landschaft, WebGPU und WebGL2 | PENDING | Berge verlieren Kontrast in Himmelsfarbe, Schächte nur an Schatten, Konsolenmeldungen |
@@ -253,7 +256,8 @@ Bildproben von 1F, 1G, 1N und 1M auf beiden Renderern auswerten, dann `npm run c
 
 ## COMMITS
 
-- **`THIS`:** 1M: Kamera auf Federn, weiches Wackeln, Bewegungsunschärfe je Pixel, Tiefenschärfe.
+- **`THIS`:** 1G: Dunst dunkler als der Himmel dahinter. 1E: Wolkenschatten aus dem Foto-Himmel.
+- **`d1b5ca9e7e51188525739d95c32635d34337098c`:** 1M: Kamera auf Federn, weiches Wackeln, Bewegungsunschärfe je Pixel, Tiefenschärfe.
 - **`39cea2750eb7bb539df552219183f075006961b3`:** 1N: Tonkurve wählbar, Farbkorrektur je Welt, Regler für Helligkeit, Kontrast und Sättigung.
 - **`c037183add7fb7525a7e37428a7b42821524dd69`:** 1G: Luftvolumen mit Schatten, Dunst in Himmelsfarbe, Düsenlicht im Dunst.
 - **`fc9e19e51bba4eff39688d202f4ece870061dfe1`:** 1F: Foto-Himmel je Welt und Wetter, Spiegelungen daraus, Belichtung nach dem Bild.

@@ -95,12 +95,15 @@ export function strataTint(def: StrataDef | null | undefined): N {
   return mix(vec3(1), t, float(def.amount).mul(ridge.g.mul(0.552).add(0.619)));
 }
 
+/** Shadows of the clouds with a photographic sky (next chain): `photo` 1 = `amount` counts, measured in the picture that hangs above, instead
+ *  of the value of the world. A clear sky throws none. */
+export const CLOUDS = { photo: uniform(0), amount: uniform(0) };
 export function cloudShade(amount: number): N {
   if (amount <= 0) return float(1);
   const wp = positionWorld.xz; const m = macroTexture();
   const n = texture(m, wp.mul(1 / 1500).add(vec2(time.mul(0.0055), time.mul(0.003)))).r.mul(0.65)
     .add(texture(m, wp.mul(1 / 520).add(vec2(time.mul(0.008), 0.3))).g.mul(0.35));
-  return oneMinus(smoothstep(0.5, 0.66, n).mul(amount));
+  return oneMinus(smoothstep(0.5, 0.66, n).mul(mix(float(amount), CLOUDS.amount, CLOUDS.photo)));
 }
 
 /** 2026-12-05 – glint grains: loose, crystalline ground (sand, snow, ice, moon dust) carries a sparse set of mirror grains, each

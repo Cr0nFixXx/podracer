@@ -19,7 +19,8 @@
    0.1115,
    0.1891,
    0.3542
-  ]
+  ],
+  "clouds": 0
  },
  "dry_day": {
   "id": "syferfontein_18d_clear_puresky",
@@ -41,7 +42,8 @@
    0.09983,
    0.1844,
    0.3996
-  ]
+  ],
+  "clouds": 0
  },
  "dry_dusk": {
   "id": "qwantani_sunset_puresky",
@@ -63,7 +65,8 @@
    0.1522,
    0.2365,
    0.3924
-  ]
+  ],
+  "clouds": 0
  },
  "night_clear": {
   "id": "qwantani_night_puresky",
@@ -82,7 +85,8 @@
    0.3385,
    0.3153,
    0.3253
-  ]
+  ],
+  "clouds": 0
  },
  "haze": {
   "id": "kloofendal_28d_misty_puresky",
@@ -104,7 +108,8 @@
    0.3097,
    0.3318,
    0.3882
-  ]
+  ],
+  "clouds": 0
  },
  "gold": {
   "id": "kloppenheim_06_puresky",
@@ -126,7 +131,8 @@
    0.234,
    0.3216,
    0.4838
-  ]
+  ],
+  "clouds": 0.3027
  },
  "violet": {
   "id": "belfast_sunset_puresky",
@@ -148,7 +154,8 @@
    0.3663,
    0.3849,
    0.5918
-  ]
+  ],
+  "clouds": 0.02296
  },
  "snow_dawn": {
   "id": "snow_field_2_puresky",
@@ -170,7 +177,8 @@
    0.5956,
    0.5844,
    0.5833
-  ]
+  ],
+  "clouds": 0
  },
  "snow_day": {
   "id": "snow_field_puresky",
@@ -192,7 +200,8 @@
    0.5203,
    0.5321,
    0.5333
-  ]
+  ],
+  "clouds": 0
  },
  "snow_dusk": {
   "id": "qwantani_dusk_1_puresky",
@@ -211,7 +220,8 @@
    0.3233,
    0.4293,
    0.6466
-  ]
+  ],
+  "clouds": 0
  },
  "night_moon": {
   "id": "qwantani_moon_noon_puresky",
@@ -230,7 +240,8 @@
    0.3268,
    0.528,
    0.8404
-  ]
+  ],
+  "clouds": 0
  },
  "overcast": {
   "id": "kloofendal_overcast_puresky",
@@ -249,7 +260,8 @@
    0.493,
    0.5512,
    0.6762
-  ]
+  ],
+  "clouds": 0
  },
  "soil": {
   "id": "overcast_soil_puresky",
@@ -268,7 +280,8 @@
    0.7582,
    0.7522,
    0.7584
-  ]
+  ],
+  "clouds": 0
  },
  "sulphur": {
   "id": "industrial_sunset_02_puresky",
@@ -290,7 +303,8 @@
    0.1448,
    0.3254,
    0.6106
-  ]
+  ],
+  "clouds": 0
  },
  "night_blue": {
   "id": "kloppenheim_02_puresky",
@@ -309,7 +323,8 @@
    0.2056,
    0.2684,
    0.3891
-  ]
+  ],
+  "clouds": 0
  },
  "murk": {
   "id": "mud_road_puresky",
@@ -328,7 +343,8 @@
    0.6914,
    0.7153,
    0.8214
-  ]
+  ],
+  "clouds": 0
  },
  "ash_day": {
   "id": "wasteland_clouds_puresky",
@@ -350,7 +366,8 @@
    0.1778,
    0.3172,
    0.4551
-  ]
+  ],
+  "clouds": 0.1179
  },
  "ash_dusk": {
   "id": "industrial_sunset_puresky",
@@ -372,7 +389,8 @@
    0.4017,
    0.4796,
    0.6328
-  ]
+  ],
+  "clouds": 0.105
  },
  "night_ash": {
   "id": "kloppenheim_07_puresky",
@@ -391,7 +409,8 @@
    0.4565,
    0.5194,
    0.6163
-  ]
+  ],
+  "clouds": 0
  },
  "mist": {
   "id": "kloofendal_misty_morning_puresky",
@@ -410,7 +429,8 @@
    0.5479,
    0.6157,
    0.7489
-  ]
+  ],
+  "clouds": 0
  },
  "cumulus": {
   "id": "kloofendal_48d_partly_cloudy_puresky",
@@ -432,7 +452,8 @@
    0.6158,
    0.6868,
    0.942
-  ]
+  ],
+  "clouds": 1
  },
  "amber": {
   "id": "evening_road_01_puresky",
@@ -454,7 +475,8 @@
    0.225,
    0.3215,
    0.4411
-  ]
+  ],
+  "clouds": 0.3384
  },
  "night_rise": {
   "id": "qwantani_moonrise_puresky",
@@ -473,7 +495,8 @@
    0.1077,
    0.2066,
    0.3704
-  ]
+  ],
+  "clouds": 0
  },
  "sea_day": {
   "id": "table_mountain_2_puresky",
@@ -495,7 +518,8 @@
    0.2323,
    0.2556,
    0.332
-  ]
+  ],
+  "clouds": 0.3245
  },
  "sea_dusk": {
   "id": "rosendal_park_sunset_puresky",
@@ -517,7 +541,8 @@
    0.1273,
    0.2062,
    0.3993
-  ]
+  ],
+  "clouds": 0
  },
  "frost_dawn": {
   "id": "qwantani_dawn_puresky",
@@ -539,7 +564,8 @@
    0.2086,
    0.2599,
    0.3823
-  ]
+  ],
+  "clouds": 0
  },
  "frost_dusk": {
   "id": "qwantani_dusk_2_puresky",
@@ -558,6 +584,7 @@
    0.3426,
    0.3644,
    0.6077
-  ]
+  ],
+  "clouds": 0
  }
 }
