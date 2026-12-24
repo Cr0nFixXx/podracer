@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a29e89-9cfb-7664-a29c-b39a8bc8556d_Claude_1e`
 
-**Last Successful Commit:** `17dc98a3908d6c75caefe43cd82ada85a2a44bcf`
+**Last Successful Commit:** `348e95503778cb63b2ec6545d3b3f79c413ae12d`
 
 **Remote:** `origin`
 
@@ -210,9 +210,10 @@ Auf einem Rechner mit Grafikkarte `REF_GPU=1 node tools/harness/ref.mjs boonta -
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-24T19:50Z | 1N | `348e95503778cb63b2ec6545d3b3f79c413ae12d` | npm run check im sauberen Checkout | PASS | 407 Modultests, 26 Modelle, 17 Strecken, Relay, Exit 0. Streckenwerte gleich `73eb6fb`. |
 | 2026-12-24T19:44Z | 1G | `17dc98a3908d6c75caefe43cd82ada85a2a44bcf` | Prüfseite magma (`fast`), Startplatz, WebGPU | PASS | 0 Meldungen, Fernkulisse steht im Dunst des Himmels. |
 | 2026-12-24T19:44Z | 1G | `17dc98a3908d6c75caefe43cd82ada85a2a44bcf` | npm run check im sauberen Checkout, harness:build, build:web, check:net | PASS | 407 Modultests, 17 Strecken, Streckenwerte gleich `73eb6fb`, HTTP 200, alle Exit 0. |
-| 2026-12-24T19:44Z | 1N | `THIS` | npm run build ohne Vorgaben | PASS | Exit 0 in 20 s, dist/index.html 34,8 MB. |
+| 2026-12-24T19:44Z | 1N | `348e95503778cb63b2ec6545d3b3f79c413ae12d` | npm run build ohne Vorgaben | PASS | Exit 0 in 20 s, dist/index.html 34,8 MB. |
 | 2026-12-24T19:44Z | 1N | `17dc98a3908d6c75caefe43cd82ada85a2a44bcf` | npm run build mit 900 MB Heap | FAIL | Exit 134, die Himmel vergrößern die Einzeldatei auf 34,8 MB. Das Skript `build` setzt jetzt selbst 1.100 MB. |
 | 2026-12-24T19:44Z | 1F | `17dc98a3908d6c75caefe43cd82ada85a2a44bcf` | Tag-Nacht-Zeitraffer im Browser, Spiegelungen neu backen | BLOCKED | Zeitlimit nach dem Aufwärmen (213 Pipelines, 0 Meldungen). Überblendung nur im Modultest belegt. |
 | 2026-12-24T19:22Z | 1M | `e819b9ff77bc0dfc69eb10e6c54e4bf4b91d7e05` | Prüfseite magma (`fast`), Startplatz, WebGPU | PASS | 0 Meldungen, 206 Pipelines, glatte Kanten an Tor und Pods, Verlauf der Glättung bleibt erhalten. |
@@ -275,7 +276,8 @@ Auf einem Rechner mit Grafikkarte `REF_GPU=1 node tools/harness/ref.mjs boonta -
 
 ## COMMITS
 
-- **`THIS`:** 1N: Abnahme, Speichergrenze im Build-Skript, Doku der Schritte 1D bis 1N.
+- **`THIS`:** 1N: Quittung.
+- **`348e95503778cb63b2ec6545d3b3f79c413ae12d`:** 1N: Abnahme, Speichergrenze im Build-Skript, Doku der Schritte 1D bis 1N.
 - **`17dc98a3908d6c75caefe43cd82ada85a2a44bcf`:** 1G: Fernkulisse im Dunst des Foto-Himmels.
 - **`e819b9ff77bc0dfc69eb10e6c54e4bf4b91d7e05`:** 1M: Verlauf nur bei einem echten Kameraschnitt verwerfen.
 - **`e327720057a99190fdd75df032edccc4912e4098`:** 1N: Neue Regler im Standardprofil.
