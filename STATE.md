@@ -141,20 +141,22 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 1F
+**Step:** 1G
 
 **Status:** `PENDING_CHECKS`
 
-Foto-Himmel nur in der neuen Kette, `classic` bleibt unverändert. Abweichungen vom Plan: 4K statt 8K und nur die obere Hälfte (8K gehört in die HQ-Klasse von 1I). Die alten Lichtkarten bleiben, solange `classic` und der Hangar sie brauchen (1P). Auf dem Foto-Himmel steht eine Sonne, weil es nur eine Lichtquelle gibt.
+Jeder Sehstrahl läuft mit 14, 22 oder 34 Schritten bis 520 m durch die beiden äußeren Schattenkästen. Der Dunst selbst bleibt im Nebelknoten der Materialien, damit Rauch und Glas ihn behalten. Seine Farbe kommt aus dem Horizont des Fotos, zerlegt in sieben Farbwerte statt in eine weitere Textur. 1F ist veröffentlicht, die Bildprobe läuft.
 
 ### NEXT STEP
 
-Prüfseite boonta mit `?engine=next&probe` ansehen, dann `npm run check`. Offen aus 1D: Bildvergleich mit und ohne Verdeckung.
+Bilder von 1F und 1G ansehen, dann `npm run check` auf dem letzten Commit. Offen aus 1D: Bildvergleich mit und ohne Verdeckung.
 
 ### LAST CHANGES
 
 #### FILES
 
+- `src/game/render/airVolume.ts`, `volumetrics.ts`, `pipeline.ts`: Luftvolumen mit Schattenkästen und Lampen statt der Sonnenstrahlen, ab Stufe 1 der Volumetrie (1G).
+- `src/game/render/skyPhotos.ts`, `src/game/atmosphere.ts`, `src/game/Game.ts`: Dunst in der Himmelsfarbe der Blickrichtung, Dichte und Düsenlicht je Bild (1G).
 - `tools/photos/sky.mjs`, `src/assets/sky/`: Himmelswerkzeug, 27 Himmel (Poly Haven, CC0) mit 2,8 MB und gemessenem Sonnenstand (1F).
 - `src/game/skies.ts`, `src/game/environment.ts`: Himmel je Welt, Stunde und Wetter, Sonnenhöhe aus dem Foto, Überblendung auf der Zeitachse (1F).
 - `src/game/render/skyPhotos.ts`, `src/game/sky.ts`, `src/game/Game.ts`: Foto-Himmel auf der Kuppel und in den Spiegelungen, Bodenfarbe unter dem Horizont (1F).
@@ -195,9 +197,11 @@ Prüfseite boonta mit `?engine=next&probe` ansehen, dann `npm run check`. Offen 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-24T18:35Z | 1F | `THIS` | ONLY="photographic skies" npm run check:unit | PASS | 2 Tests: jede Welt, Stunde und Wetterlage hat einen Himmel, Lichthöhe gleich Foto auf 0,01°, Sprünge unter 0,3 EV. |
-| 2026-12-24T18:35Z | 1F | `THIS` | Prüfseite boonta mit Chromkugel (`probe`), WebGPU und WebGL2 | PENDING | Sonne in Kugel und Schatten, Belichtung, Konsolenmeldungen |
-| 2026-12-24T18:35Z | 1F | `THIS` | npm run check | PENDING | Vergleich der Zeilen layout und tunnels mit dem Lauf auf `73eb6fb` |
+| 2026-12-24T18:43Z | 1G | `THIS` | Prüfseite boonta, Startplatz und Landschaft, WebGPU und WebGL2 | PENDING | Berge verlieren Kontrast in Himmelsfarbe, Schächte nur an Schatten, Konsolenmeldungen |
+| 2026-12-24T18:43Z | 1G | `THIS` | npm run check | PENDING | Vergleich der Zeilen layout und tunnels mit dem Lauf auf `73eb6fb` |
+| 2026-12-24T18:35Z | 1F | `fc9e19e51bba4eff39688d202f4ece870061dfe1` | ONLY="photographic skies" npm run check:unit | PASS | 2 Tests: jede Welt, Stunde und Wetterlage hat einen Himmel, Lichthöhe gleich Foto auf 0,01°, Sprünge unter 0,3 EV. |
+| 2026-12-24T18:35Z | 1F | `fc9e19e51bba4eff39688d202f4ece870061dfe1` | Prüfseite boonta mit Chromkugel (`probe`), WebGPU und WebGL2 | PENDING | Sonne in Kugel und Schatten, Belichtung, Konsolenmeldungen |
+| 2026-12-24T18:35Z | 1F | `fc9e19e51bba4eff39688d202f4ece870061dfe1` | npm run check | PENDING | Vergleich der Zeilen layout und tunnels mit dem Lauf auf `73eb6fb` |
 | 2026-12-24T18:35Z | 1E | `73eb6fb1a9a32523cf9308d6815bc43e032f3eb8` | npm run check im sauberen Checkout (Baum gleich `3c051c4`) | PASS | 17 Strecken, 26 Modelle, Relay, Exit 0. Gilt auch für 1D. |
 | 2026-12-24T18:35Z | 1E | `73eb6fb1a9a32523cf9308d6815bc43e032f3eb8` | Prüfseite magma (`fast`), `next`, WebGPU und WebGL2 | PASS | 0 Shader- und Konsolenfehler, 204 und 198 Pipelines, höchstens 12 von 16 Texturen je Stufe. WebGL2 meldet nur einen Leistungshinweis des Software-Treibers. |
 | 2026-12-24T17:24Z | 1D | `969c861642d5d1c0abeebed5ddbbbef69ab0117e` | Bildprobe boonta, Startplatz, Effekte einzeln an und aus | PENDING | WebGPU und WebGL2 |
@@ -240,7 +244,8 @@ Prüfseite boonta mit `?engine=next&probe` ansehen, dann `npm run check`. Offen 
 
 ## COMMITS
 
-- **`THIS`:** 1F: Foto-Himmel je Welt und Wetter, Spiegelungen daraus, Belichtung nach dem Bild.
+- **`THIS`:** 1G: Luftvolumen mit Schatten, Dunst in Himmelsfarbe, Düsenlicht im Dunst.
+- **`fc9e19e51bba4eff39688d202f4ece870061dfe1`:** 1F: Foto-Himmel je Welt und Wetter, Spiegelungen daraus, Belichtung nach dem Bild.
 - **`e161e715ae3c00573ce227fd963617b12d0b5677`:** 1E: Quittung, Sitzung 5 auf eigenem Branch.
 - **`73eb6fb1a9a32523cf9308d6815bc43e032f3eb8`:** 1E: Drei Schattenkästen um den Pod in einer Textur.
 - **`e6be361d72f246b23848bc034b39ec94f2e7359a`:** 1D: Puffer als einfache Textur, Verdeckung nur auf beleuchteten und nahen Flächen, schnelle Shaderprobe.

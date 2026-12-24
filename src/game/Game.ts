@@ -37,6 +37,7 @@ import { Particles, dustShade, mineMotes, moonDustRoom, moonWakeFar, rivalTrailR
 import { createPost } from './render/pipeline';
 import { setupPodCascades } from './render/cascades';
 import { shaftsOn } from './render/volumetrics';
+import type { AirVolume } from './render/airVolume';
 import type { PostChain } from './render/chain';
 import type { Bench } from './bench';
 import { AudioFX, boostAlarmLevel, type WorldAudioState } from './audio';
@@ -44,7 +45,7 @@ import { closingSpeed, driveVoice, panAt, passPan } from './soundDesign';
 import { buildIntroFlight, type FlightPose, type IntroFlight } from './introFlight';
 import { HOVER, boostThrust, updateBoostPressure, aiInputs, applyDamage, bodyToWorld, manualReset, podParams, stepPod, tickRespawn, worldToBody, type PodState, collidePods } from './physics';
 import { damageModel, lostMessage, partLamps } from './podDamage';
-import { applyAtmosphere } from './atmosphere';
+import { applyAtmosphere, valleyHaze } from './atmosphere';
 import type { LifeAudio } from './wildlife';
 import { PlayerView, rearCamera, seatCamera } from './playerView';
 import { raceOver, soloSession, viewFov, viewRects, type Human, type NetRace, type RaceSession } from './session';
@@ -154,7 +155,7 @@ export class Game {
   headlights?: Headlights; private tmpM = new THREE.Matrix4();
   /** Session 13: environment timeline (time of day × weather) + derived runtime state */
   tl!: EnvTimeline; envBuild!: EnvBuild; envInit = false; baseGrip = 1; wet = 0; wetTarget = 0; private sunBaseI = 1; private envI = 0.85; private envLum = 1;
-  private photos?: SkyPhotos; private themeNow?: ThemeDef; private rebake?: (lum: number) => boolean; private endBake?: () => void; private bakeWait = 0;
+  private photos?: SkyPhotos; private themeNow?: ThemeDef; private rebake?: (lum: number) => boolean; private endBake?: () => void; private bakeWait = 0; private fogFloor = 0;
   private sevPrev = 0; private darkPrev = 0; private dustBase = new THREE.Color(); lightLevel = 0;
   beams: ReturnType<typeof makeBeams> | null = null; private tmpE = new THREE.Euler();
   /** 2026-11-23: plasma heat shields under the pods over lava (look only); `shieldAmt` = how far each pod's shield is up, 0 … 1 */
@@ -294,7 +295,7 @@ export class Game {
     await new Promise(res => setTimeout(res, 0));
     this.td = buildTrack(trackDef);
     { const sf = new SnowField(this.td); if (sf.runs.length) this.td.snow = sf; } // 2026-11-22: powder snow keeps the trails of the pods
-    { const avgY = this.td.main.samples.reduce((a, s) => a + s.y, 0) / this.td.N; const fogFloor = Math.min(avgY - 14, this.td.bounds.minY - 6); this.fog = applyAtmosphere(this.scene, theme, theme.fogDensity / gfx.drawDistance, fogFloor, this.sunDir, fx.volFog, gfx.volumetrics ?? 2); }
+    { const avgY = this.td.main.samples.reduce((a, s) => a + s.y, 0) / this.td.N; const fogFloor = Math.min(avgY - 14, this.td.bounds.minY - 6); this.fog = applyAtmosphere(this.scene, theme, theme.fogDensity / gfx.drawDistance, fogFloor, this.sunDir, fx.volFog, gfx.volumetrics ?? 2, photos); this.fogFloor = fogFloor; }
     this.world = await buildWorld(this.td, theme, gfx, (p, m) => this.cb.onLoading(0.05 + p * 0.85, m));
     this.world.setShadowReach(this.sunShadow.reach);
     if (this.disposed) return;
@@ -1252,7 +1253,7 @@ export class Game {
       if (on) { this.sunShadow.setQuality(g.shadows); this.sun.shadow.map?.dispose(); (this.sun.shadow as unknown as { map: unknown }).map = null; this.world.setShadowReach(this.sunShadow.reach); }
     }
     // rebuild the post-processing chain with the new options (the sun shafts: volumetrics step 3, and only with sun shadows)
-    if (Game.POST_KEYS.some(k => g[k] !== prev[k]) || shaftsOn(g) !== shaftsOn(prev)) for (const v of this.views) this.withView(v, () => this.rebuildPost(g, prev.ssr && g.ssr));
+    if (Game.POST_KEYS.some(k => g[k] !== prev[k]) || shaftsOn(g) !== shaftsOn(prev) || (g.engine === 'next' && g.volumetrics !== prev.volumetrics)) for (const v of this.views) this.withView(v, () => this.rebuildPost(g, prev.ssr && g.ssr));
   }
   private postEnvironment(g: GfxSettings, flare: boolean) {
     return { rain: this.lensRainMax(g), flare, sunShadow: this.sunShadow, sun: this.sun,
@@ -1280,6 +1281,21 @@ export class Game {
 
   /** Applies the environment timeline (time of day × weather) for the current race time: sky, fog, lights, exposure, rain,
    *  lightning, wind, grip, particle density, road wetness (with soak/dry lag) and the lightning flash. `snapWet` skips the lag. */
+  /** The lit air of the next chain: strength of the sun, haze of the world, and the nozzles that glow in it (own pod left and right, two nearest rivals). */
+  private feedAir(air: AirVolume) {
+    const q = this.profile.gfx.volumetrics ?? 2, vf = this.fog.volFog.value, eye = this.camera.position;
+    air.set(this.sunDir, this.sun.color, this.sunBaseI * 1.15);
+    air.medium(this.fog.density.value * 0.8, valleyHaze(this.themeNow?.id ?? '', vf), this.fogFloor, q >= 2 ? Math.min(0.85, 0.35 + 0.5 * vf) : 0);
+    const mine = this.player, lamp = (i: number, pod: PodState | null, side: number) => {
+      const v = pod?.visual; if (!pod || !v || pod.dead > 0) { air.lamp(i, null); return; }
+      const n = v.exhaustLocal.findIndex((e, k) => !v.engineOut[k] && (side === 0 || Math.sign(e.x) === side)); if (n < 0) { air.lamp(i, null); return; }
+      v.exhaustWorld(n, this.clock, this.tmpV3, undefined, 1.6); const push = pod.input.throttle * 0.55 + boostThrust(pod) * 0.9 + 0.12;
+      air.lamp(i, this.tmpV3, this.tmpC.set(pod.def.colors[2]), push * Math.max(0, 1 - this.tmpV3.distanceTo(eye) / 170));
+    };
+    let a: PodState | null = null, b: PodState | null = null, da = 170 * 170, db = da;
+    for (const r of this.pods) { if (r === mine) continue; const d = r.pos.distanceToSquared(eye); if (d < da) { b = a; db = da; a = r; da = d; } else if (d < db) { b = r; db = d; } }
+    lamp(0, mine, -1); lamp(1, mine, 1); lamp(2, a, 0); lamp(3, b, 0);
+  }
   /** Hands the pictures of this moment and the colour of the ground below them to the photographic sky (next chain). */
   private feedSky(s: EnvSnap, dt: number, theme = this.themeNow) {
     const p = this.photos; if (!p) return; this.themeNow = theme; p.update(s.skies, dt);
@@ -1565,6 +1581,7 @@ export class Game {
     if (post.shafts) {
       if (post.shafts.pending && this.sunShadow.maps().length) { this.rebuildPost(this.profile.gfx, this.postSsr); return this.renderView(dt); } // (built before the shadow maps existed)
       post.shafts.set(this.sunDir, this.sun.color, Math.max(0, Math.min(1, (this.sunBaseI - 0.8) / 1.9)) * (0.6 + 0.8 * this.env.volFog)); // (clear day 0.8 · fog, dust storm 1.4 · moon 0.15)
+      if (post instanceof NextPost && post.volume) this.feedAir(post.volume);
     }
     post.lens.aspect.value = this.camera.aspect;
     if (post.heat) {

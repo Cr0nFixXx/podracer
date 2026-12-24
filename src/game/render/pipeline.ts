@@ -39,6 +39,7 @@ export class NextPost implements PostChain {
   /** exposure that follows the picture; `night` (0..1) keeps it from turning night into day */ readonly exposure: Exposure; night = 0;
   get cine() { return this.grade.cine; } get godRays() { return this.grade.godRays; } get lens() { return this.grade.lens; } get heat() { return this.grade.heat; }
   get shafts() { return this.air.shafts; }
+  /** the haze and its lamps */ get volume() { return this.air.volume; }
 
   constructor(renderer: THREE.WebGPURenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, gfx: GfxSettings, env: PostEnv = {}) {
     const own = <T extends { dispose?: () => void }>(d: T): T => { this.own.push(d); return d; };
@@ -55,7 +56,7 @@ export class NextPost implements PostChain {
     }
     this.grade = new Grade(camera, gfx, env, true);
     // (before TRAA: the shafts are cut out with this frame's shifted depth and would shimmer along every edge after it)
-    this.air = own(new Air(renderer, camera, gfx, this.grade, pre.depth, env.sunShadow ?? null)); col = this.air.apply(col);
+    this.air = own(new Air(renderer, camera, gfx, this.grade, pre.depth, env.sunShadow ?? null, true)); col = this.air.apply(col);
     if (this.temporal) { const t = this.taa = own(traa(convertToTexture(col), pre.depth, pre.velocity, camera) as N); t.useSubpixelCorrection = false; col = t.getTextureNode(); }
     this.exposure = own(new Exposure(renderer, sceneColor)); col = vec4(col.rgb.mul(this.exposure.gain), 1);
     if (gfx.bloom && gfx.bloomStrength > 0) { const b = own(bloom(col, 0.2 * gfx.bloomStrength, 0.28, 2.1) as N); b.setResolutionScale?.(0.5); col = col.add(b); }

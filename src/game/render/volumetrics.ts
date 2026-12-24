@@ -8,6 +8,7 @@ import type { SunShadow } from '../sunShadow';
 import { adaptLight } from '../portalLight';
 import { makeSunShafts, type SunShafts } from '../sunShafts';
 import type { Grade } from './grade';
+import { makeAirVolume, type AirVolume } from './airVolume';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
@@ -16,18 +17,21 @@ const { Fn, If, float, ivec2, mix, step, textureLoad, uniform, vec2, vec4 } = TS
 type N = any;
 
 /** Sun shafts marched through the shadow map (sunShafts.ts): the fourth step of the volumetrics slider, and only with sun shadows. */
-export const shaftsOn = (g: GfxSettings) => (g.volumetrics ?? 2) >= 3 && g.shadows > 0;
+export const shaftsOn = (g: GfxSettings) => (g.volumetrics ?? 2) >= (g.engine === 'next' ? 1 : 3) && g.shadows > 0;
+/** Steps of a ray through the lit air (next chain) by the volumetrics slider. */
+const AIR_STEPS = [0, 14, 22, 34];
 
 /** One texel per camera: R = visible solar disc, G = shaft illumination. Filter only these lighting signals; never blend moving scene pixels. */
 export class Air {
   /** light and shadow in the air (volumetrics 3 with sun shadows), else null; the game feeds it every frame */
   readonly shafts: SunShafts | null = null;
+  /** the same object in the next chain: haze and lamps can be set */ readonly volume: AirVolume | null = null;
   /** how much of the sun's disc is visible */ readonly solar: N = float(1);
   private lit: N = null; private meter?: { begin(dt: number): void; end(): void }; private own: { dispose?: () => void }[] = [];
 
-  constructor(renderer: THREE.WebGPURenderer, camera: THREE.PerspectiveCamera, gfx: GfxSettings, grade: Grade, depthNode: N, sunShadow: SunShadow | null) {
+  constructor(renderer: THREE.WebGPURenderer, camera: THREE.PerspectiveCamera, gfx: GfxSettings, grade: Grade, depthNode: N, sunShadow: SunShadow | null, volume = false) {
     // After the bloom: the bloom would evaluate the composite a second time, and the shafts must not glow.
-    if (shaftsOn(gfx) && sunShadow && depthNode) { this.shafts = makeSunShafts(depthNode, camera, sunShadow, (gfx.shaderDetail ?? 1) >= 2 ? 32 : 20); this.own.push(this.shafts); }
+    if (shaftsOn(gfx) && sunShadow && depthNode) { if (volume) this.shafts = this.volume = makeAirVolume(depthNode, camera, sunShadow, AIR_STEPS[Math.min(3, gfx.volumetrics ?? 2)], gfx.aa === 'smaa'); else this.shafts = makeSunShafts(depthNode, camera, sunShadow, (gfx.shaderDetail ?? 1) >= 2 ? 32 : 20); this.own.push(this.shafts); }
     const sunPosU: N = grade.godRays?.uniforms.sunPos ?? null, sunIntU: N = grade.godRays?.uniforms.intensity ?? null, flareU: N = grade.lens.flare, aspectU: N = grade.lens.aspect;
     if ((grade.godRays || this.shafts) && depthNode) {
       const history = new THREE.DataTexture(new Uint16Array(4), 1, 1, THREE.RGBAFormat, THREE.HalfFloatType);
@@ -45,7 +49,7 @@ export class Air {
             sun.addAssign(step(0.99995, depthNode.sample(q).level(0).r).mul(valid));
           }
         });
-        const current = vec2(sun.div(21), shafts ? shafts.mean() : 0);
+        const current = vec2(sun.div(21), shafts && !volume ? shafts.mean() : 0);
         const previous = textureLoad(history, ivec2(0)).rg;
         return vec4(mix(previous, current, amount), 0, 1);
       })(), 1, 1, { depthBuffer: false, type: THREE.HalfFloatType });
