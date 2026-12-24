@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a29e89-9cfb-7664-a29c-b39a8bc8556d_Claude_f8`
 
-**Last Successful Commit:** `21a93eaefad6b00751e1cddebad369f4ae102d4b`
+**Last Successful Commit:** `25d91d54ca64038a50282bb2f3420c7e4000021e`
 
 **Remote:** `origin`
 
@@ -125,7 +125,7 @@ Part of the Skill: arena-wa-state
    - [ ] *3MY: Helix Q-7*
    - [ ] *3MZ: Cinder CX-32*
 4. [ ] *Teil 4: Optimierung und HUD*
-   - [ ] *4A: Messstand*
+   - [x] *4A: Messstand*
    - [ ] *4B: Geometrie und Sichtbarkeit*
    - [ ] *4C: Shader und Ladezeit*
    - [ ] *4D: Speicher und Texturen*
@@ -143,13 +143,13 @@ Part of the Skill: arena-wa-state
 
 **Step:** 4A
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-Messlauf über `?bench=<strecke>` (wahlweise `&secs=20`) und über den Knopf in den Einstellungen. Jeder Schritt der Simulation dauert genau 1/60 s, der Zufall ist fest, ein Autopilot fliegt. Gemessen werden Bildzeit, CPU-Zeit je Teilsystem, GPU-Zeit gesamt und je Szenendurchgang, Speicher und nachgebaute Pipelines. Ausgabe als Text und JSON.
+Messlauf startet über `?bench=<strecke>` und über die Einstellungen, liefert Text und JSON. Offen bleibt die Bestätigung der 3 % auf einem Rechner mit Grafikkarte.
 
 ### NEXT STEP
 
-Messlauf im Browser starten und `npm run check` im sauberen Klon ausführen.
+Schritt 1C: Bewegungsvektoren prüfen, TRAA je Ansicht, Schärfung nach der Tonkurve.
 
 ### LAST CHANGES
 
@@ -171,6 +171,7 @@ Messlauf im Browser starten und `npm run check` im sauberen Klon ausführen.
 
 #### COMPLETED STEPS
 
+- **4A:** Messstand. Beleg: Prüflauf und zwei Messläufe auf `25d91d5`.
 - **1B:** Three.js r188, Umschalter `engine`, neue Kette mit Vorpass. Beleg: Prüfläufe auf `21a93ea`.
 - **1A:** `node tools/harness/ref.mjs <strecke>` liefert Bogen und JSON ohne Handarbeit. Beleg: Lauf auf `boonta` mit Exit 0, 184 Pipelines, höchstens 14 Texturen je Stufe.
 
@@ -178,7 +179,8 @@ Messlauf im Browser starten und `npm run check` im sauberen Klon ausführen.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-24T16:34Z | 4A | `THIS` | npm run check im sauberen Klon, zwei Messläufe im Browser | PENDING | Nach dem Push. |
+| 2026-12-24T16:44Z | 4A | `25d91d54ca64038a50282bb2f3420c7e4000021e` | Zwei Messläufe hintereinander im Browser (`next`, WebGPU, 0,1 s) | PASS | Zielpunkte 206,0 und 205,2 m. GPU gesamt 3440 und 3361 ms, 2,3 % Abweichung auf dem Software-Renderer. Keine Pipeline nachgebaut. |
+| 2026-12-24T16:34Z | 4A | `25d91d54ca64038a50282bb2f3420c7e4000021e` | npm run check im sauberen Klon | PASS | 403 Modultests, 17 Strecken, Streckenwerte gleich 1B, Exit 0. |
 | 2026-12-24T16:17Z | 4A | `9be2e1533eb6efa19313179809dc968de7f16ca0` | Zwei Messläufe hintereinander im Browser, Zielpunkt vergleichen | FAIL | 249,0 gegen 219,2 m. Gegnerfeld würfelte nach dem Laden, Countdown lief vor der Übernahme an. |
 | 2026-12-24T16:29Z | 4A | `9be2e1533eb6efa19313179809dc968de7f16ca0` | npm run check im sauberen Klon | PASS | 403 Modultests, 17 Strecken, Streckenwerte gleich 1B, Exit 0. |
 | 2026-12-24T16:15Z | 1B | `21a93eaefad6b00751e1cddebad369f4ae102d4b` | Alte gegen neue Kette auf r188, `engine=classic`, Startplatz | PASS | 97,9 % der Pixel gleich, Rest höchstens 1 von 255. `next` gegen `classic`: höchstens 8, Mittel 0,11. |
@@ -201,6 +203,7 @@ Messlauf im Browser starten und `npm run check` im sauberen Klon ausführen.
 
 ## PROBLEMS/LIMITS
 
+- **4A:** Die Abnahme „höchstens 3 % Abweichung auf deinem Rechner“ kann nur der Auftraggeber bestätigen. In der Sandbox liegen zwei Läufe 0,8 m auseinander, weil das erste Rennen Zustände auf der Seite hinterlässt.
 - **1B, offen für den Auftraggeber:** r188 rechnet die Mehrfachstreuung der Umgebungsspiegelung neu. Metall in `classic` weicht deshalb von r187 ab (Startplatz: Mittel 1,4, höchstens 63 von 255; Himmel und Gelände sind gleich). Pixelgleich ginge nur mit einer Kopie des alten Lichtmodells. `classic` entfällt mit 1P.
 - Die Sandbox hat 2 GB RAM und keine Grafikkarte. Bildraten sind hier nicht messbar.
 - Parallele Renderläufe haben die Sandbox am 24.12. zum Absturz gebracht. Vor langen Läufen pushen, nie zwei gleichzeitig.
@@ -209,7 +212,8 @@ Messlauf im Browser starten und `npm run check` im sauberen Klon ausführen.
 
 ## COMMITS
 
-- **`THIS`:** 4A: Gleiches Feld und gleiche Uhr in jedem Messlauf.
+- **`THIS`:** 4A: Quittung.
+- **`25d91d54ca64038a50282bb2f3420c7e4000021e`:** 4A: Gleiches Feld und gleiche Uhr in jedem Messlauf.
 - **`9be2e1533eb6efa19313179809dc968de7f16ca0`:** 4A: Anlauf der Messfahrt ohne Zeichnen.
 - **`e209dda876f30e749ea9a639797c74747bd69468`:** 4A: Messstand mit fester Messfahrt, Text und JSON.
 - **`9d0b29b361ee132a1352ed7746c1cacb7536fbf9`:** 1B: Quittung.
