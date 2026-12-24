@@ -184,6 +184,7 @@ Schritt 1D: `src/game/render/shadows.ts` anlegen, GTAO über `builtinAOContext` 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-24T17:04Z | 1C | `6381969006100b15a44300ba851eb7bb844fedb4` | Prüfseite boonta, `engine=next` mit TRAA auf WebGL2, Startplatz | PASS | 202 Pipelines, keine Konsolen- oder Shadermeldung. |
 | 2026-12-24T16:59Z | 1C | `6381969006100b15a44300ba851eb7bb844fedb4` | harness:build, build:web, check:net, build auf diesem Code | PASS | Alle vier Exit 0, HTTP 200, dist/index.html 31,1 MB. |
 | 2026-12-24T16:58Z | 1C | `6381969006100b15a44300ba851eb7bb844fedb4` | Standbild nach zwölf Bildern, 512 x 288 auf 1280 x 720 | PASS | Keine Treppen an Starttor und Pods, keine Konsolenmeldung. |
 | 2026-12-24T16:58Z | 1C | `6381969006100b15a44300ba851eb7bb844fedb4` | Geschwindigkeitspuffer am Startplatz, `next` auf WebGPU | PASS | Kamera in Ruhe: 147.456 Bildpunkte exakt 0. Gegenprobe mit 0,5 m Versatz: 72,2 % bewegt, danach wieder 0. Sprung um 40 m verwirft den Verlauf einmal. |
@@ -222,7 +223,8 @@ Schritt 1D: `src/game/render/shadows.ts` anlegen, GTAO über `builtinAOContext` 
 
 ## COMMITS
 
-- **`THIS`:** 1D: Doku der Schritte 1B, 4A und 1C, Einstieg für den nächsten Schritt.
+- **`THIS`:** 1D: Nachweis für TRAA auf WebGL2 nachgetragen.
+- **`d3bbb44933e352c5c070de3ee123ee198829d048`:** 1D: Doku der Schritte 1B, 4A und 1C, Einstieg für den nächsten Schritt.
 - **`a072bf0346d11f36ad435670003ddd690fe62468`:** 1C: Quittung.
 - **`6381969006100b15a44300ba851eb7bb844fedb4`:** 1C: Zeitliche Kantenglättung und Schärfung in der neuen Kette.
 - **`6339c5d4e4646bfab715641bb37ad1b177e172ae`:** 4A: Quittung.
