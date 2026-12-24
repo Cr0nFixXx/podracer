@@ -207,7 +207,8 @@ Messlauf im Browser starten und `npm run check` im sauberen Klon ausführen.
 
 ## COMMITS
 
-- **`THIS`:** 4A: Messstand mit fester Messfahrt, Text und JSON.
+- **`THIS`:** 4A: Anlauf der Messfahrt ohne Zeichnen.
+- **`e209dda876f30e749ea9a639797c74747bd69468`:** 4A: Messstand mit fester Messfahrt, Text und JSON.
 - **`9d0b29b361ee132a1352ed7746c1cacb7536fbf9`:** 1B: Quittung.
 - **`21a93eaefad6b00751e1cddebad369f4ae102d4b`:** 1B: Three.js r188 und neues Render-Gerüst neben der alten Kette.
 - **`6083e19a6e935a77f615dd4347f76fcecfcbdc29`:** 1A: Quittung.

@@ -9,8 +9,10 @@ import type { GfxSettings, Profile } from './settings';
 import { pipelineCount } from './render/chain';
 
 const STEP = 1 / 60;
-/** Seconds of the race that are measured; the countdown and the first seconds after it are flown but not counted. */
+/** Seconds of the race that are measured. The countdown and the first seconds after it are flown without a picture, then a few pictures
+ *  are drawn without counting them: caches and shaders settle. */
 export const BENCH_SECONDS = 60, BENCH_LEAD = 3;
+const LEAD_STEPS = 90, WARM_PICTURES = 30;
 
 export interface Stat { mean: number; /** mean of the slowest hundredth */ worst1: number; max: number }
 export interface BenchResult {
@@ -55,10 +57,11 @@ export function benchText(r: BenchResult): string {
 
 export class Bench {
   /** 0 … 1 */ progress = 0; result: BenchResult | null = null;
-  private frames = -1; private last = 0; private pipes = 0;
+  private frames: number; private last = 0; private pipes = 0;
   private readonly times: number[] = []; private readonly cpu: Record<string, number[]> = {}; private readonly gpu: Record<string, number[]> = {};
   private readonly now: Record<string, number> = {}; private undo: (() => void)[] = []; private timer: THREE.GPUTimer | null = null;
   constructor(private readonly game: Game, private readonly seconds = BENCH_SECONDS, private readonly done: (r: BenchResult) => void = () => {}) {
+    this.frames = -Math.max(1, Math.min(WARM_PICTURES, Math.ceil(seconds * 15)));
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     const g = game as any;
     for (const [name, o, k] of [['Welt', g.world, 'update'], ['Partikel', g.particles, 'update'], ['Pods', g, 'updateVisuals'], ['Lichter', g, 'updateLights'], ['Kamera', g, 'updateCamera']] as const) this.clockIn(name, o, k);
@@ -84,14 +87,15 @@ export class Bench {
   /** Called by the game instead of its own step, once per picture of the screen. */
   frame(at: number) {
     const g = this.game; if (this.result) return;
-    if (this.frames < 0 && g.state === 'race' && g.raceTime >= BENCH_LEAD) { this.frames = 0; this.last = 0; this.pipes = pipelineCount(g.renderer); }
+    if (g.state !== 'race' || g.raceTime < BENCH_LEAD) { for (let i = 0; i < LEAD_STEPS && (g.state !== 'race' || g.raceTime < BENCH_LEAD); i++) g.update(STEP); return; }
+    if (this.frames === 0) this.pipes = pipelineCount(g.renderer);
     const on = this.frames >= 0;
     if (on && this.last) this.times.push(at - this.last);
     this.last = at; for (const k of Object.keys(this.now)) this.now[k] = 0;
     const a = performance.now(); g.update(STEP);
     const b = performance.now(); this.time(on ? this.frames : -1, () => g.render(STEP));
     const c = performance.now();
-    if (!on) return;
+    if (!on) { this.frames++; return; }
     const parts = Object.values(this.now).reduce((x, y) => x + y, 0);
     for (const [k, v] of [['Simulation', Math.max(0, b - a - parts)], ...Object.entries(this.now), ['Zeichnen', c - b]] as [string, number][]) (this.cpu[k] ??= []).push(v);
     this.frames++; this.progress = Math.min(1, this.frames * STEP / this.seconds);
