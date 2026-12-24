@@ -1230,7 +1230,7 @@ export class Game {
    *  cascaded shadows, screen-space reflections – they are baked into geometry, compiled materials or the
    *  render-target layout. */
   static readonly LIVE_GFX: (keyof GfxSettings)[] = ['fov', 'showFps', 'renderScale', 'lodBias', 'podDetail', 'weatherFx', 'preset',
-    'bloom', 'bloomStrength', 'ao', 'contactShadows', 'ssgi', 'godRays', 'motionBlur', 'cinematic', 'aa', 'lensFx', 'shadows', 'particles', 'drawDistance', 'volumetrics', 'anisotropy', 'tone', 'brightness', 'contrast', 'saturation'];
+    'bloom', 'bloomStrength', 'ao', 'contactShadows', 'ssgi', 'godRays', 'motionBlur', 'cinematic', 'aa', 'lensFx', 'shadows', 'particles', 'drawDistance', 'volumetrics', 'anisotropy', 'tone', 'brightness', 'contrast', 'saturation', 'camShake', 'camTilt', 'blurAmount', 'depthOfField'];
   // (SSR is NOT live: it adds two render targets to the scene pass; pipelines compiled for the old attachment layout become invalid on WebGPU)
   private static readonly POST_KEYS: (keyof GfxSettings)[] = ['bloom', 'bloomStrength', 'ao', 'contactShadows', 'ssgi', 'godRays', 'motionBlur', 'cinematic', 'aa', 'lensFx', 'weatherFx', 'tone'];
   applyLiveGfx(g: GfxSettings, volume?: number) {
@@ -1440,6 +1440,7 @@ export class Game {
     this.flightRoll += (P.roll - this.flightRoll) * Math.min(1, dt * 3);
     cam.position.set(P.x, P.y, P.z); cam.up.set(0, 1, 0); cam.lookAt(P.lx, P.ly, P.lz); cam.rotateZ(this.flightRoll);
     cam.fov += (this.profile.gfx.fov + 4 - cam.fov) * Math.min(1, dt * 4); cam.updateProjectionMatrix();
+    if (this.post instanceof NextPost) this.post.blur.lens(Math.max(14, Math.hypot(P.lx - P.x, P.ly - P.y, P.lz - P.z)), (this.profile.gfx.depthOfField ?? true) ? 0.7 : 0);
     this.sky.mesh.position.copy(cam.position);
     const fx = P.lx - P.x, fz = P.lz - P.z, k = Math.hypot(fx, fz) || 1;
     this.placeShadow(P.x, P.ly, P.z, fx / k, fz / k); // the shadow box lies on the road below and ahead of the camera
@@ -1460,9 +1461,11 @@ export class Game {
     let d = tgtYaw - this.camYaw; while (d > Math.PI) d -= Math.PI * 2; while (d < -Math.PI) d += Math.PI * 2;
     this.camYaw += d * Math.min(1, dt * 5.5);
     this.camY += (p.pos.y - this.camY) * Math.min(1, dt * (p.grounded ? 7 : 3.5));
-    const shake = p.shake * 0.5 + Math.min(1, sp / 180) * 0.032 + boostThrust(p) * 0.042
-      + (1 - (p.snowPack ?? 0)) * Math.min(1.3, (p.snowDepth ?? 0) / 2) * 0.05; // 3D snow: the pod shudders while it ploughs fresh powder (0 in a trench, off the field)
-    const sx = (Math.random() - 0.5) * shake, sy = (Math.random() - 0.5) * shake;
+    // smooth noise per cause (cameraFeel.ts). 3D snow: the pod shudders while it ploughs fresh powder (0 in a trench, off the field)
+    const feel = view.feel, plough = (1 - (p.snowPack ?? 0)) * Math.min(1.3, (p.snowDepth ?? 0) / 2), tilt = gfx.camTilt ?? 1;
+    if (view.cameraCut) feel.reset();
+    feel.update(this.paused ? 0 : dt, { speed: sp, boost: boostThrust(p), shock: Math.min(1, p.shake + plough * 0.34), gust: this.env.wind > 0.6 && this.cover < 0.5 ? this.weather.gust * (this.env.wind - 0.5) * 2 : 0, vy: p.vel.y, grounded: p.grounded, yawRate: p.yawRate ?? 0 }, gfx.camShake ?? 1, tilt);
+    const sx = feel.x, sy = feel.y; let focus = 0;
     // Keep the chase spring warm while looking back, including through a drift.
     const fx = view.rearView ? -Math.sin(p.yaw) : Math.sin(this.camYaw);
     const fz = view.rearView ? -Math.cos(p.yaw) : Math.cos(this.camYaw);
@@ -1473,15 +1476,15 @@ export class Game {
     } else if (mode === 0 || mode === 1) {
       // (2026-11-25, user: "etwas nähere Verfolger-Cam" – it was 13.5 m + up to 5 m with speed, 4.5 m high: 16.2 m at full speed, now 14.5 m.
       //  The far camera is unchanged.)
-      const dist = mode === 0 ? CHASE_DIST + Math.min(4, sp * 0.018) - boostThrust(p) * 1.5 : 24 + Math.min(5, sp * 0.02) - boostThrust(p) * 1.5; const hgt = mode === 0 ? CHASE_HEIGHT : 7.6;
-      cam.position.set(p.pos.x - fx * dist + sx, this.camY + hgt + sy, p.pos.z - fz * dist);
+      const dist = mode === 0 ? CHASE_DIST + Math.min(4, sp * 0.018) - boostThrust(p) * 1.5 : 24 + Math.min(5, sp * 0.02) - boostThrust(p) * 1.5; const hgt = mode === 0 ? CHASE_HEIGHT : 7.6, back = dist + feel.lag;
+      cam.position.set(p.pos.x - fx * back + fz * sx, this.camY + hgt + sy, p.pos.z - fz * back - fx * sx);
       const gy = p.zeroG ? -1e9 : this.world.heightAt(cam.position.x, cam.position.z);
       const S = this.td.paths[p.path].samples[p.idx];
       cam.position.y = Math.max(cam.position.y, Math.max(gy, S.gap ? -1e9 : S.y) + 2.2);
       clampChase(this.td.paths[p.path], p.idx, cam.position, !!p.upper);
       cam.up.set(0, 1, 0);
       cam.lookAt(p.pos.x + fx * 16, p.pos.y + (mode === 0 ? 1.6 : 2.3), p.pos.z + fz * 16);
-      cam.rotateZ(-p.roll * 0.2 + (p.zeroG ? Math.sin(this.clock * 0.6) * 0.25 : 0));
+      cam.rotateZ(-p.roll * 0.2 * tilt + feel.roll + (p.zeroG ? Math.sin(this.clock * 0.6) * 0.25 : 0));
     } else if (mode === 2 || mode === 3) {
       // Camera update precedes podLook. Read this physics step's pendulum, not the last render's.
       if (mode === 2) p.visual?.setCockpitSway?.(p.ckX ?? 0, p.ckY ?? 0, p.ckZ ?? 0);
@@ -1489,6 +1492,8 @@ export class Game {
       if (mode === 2) {
         // Random translation here made even a correctly anchored cable jump in the driver's view.
         seatCamera(cam, v.cockpitFrame ?? v.body, v.eye);
+        // (the head turns, it does not travel: the frame of the cockpit stays where it is)
+        cam.rotateX(feel.headNod + feel.y * 0.03); cam.rotateZ(feel.headRoll + feel.roll);
       } else {
         v.body.localToWorld(this.tmpV.copy(v.hood));
         cam.position.set(this.tmpV.x + sx * 0.5, this.tmpV.y + sy * 0.5, this.tmpV.z);
@@ -1503,12 +1508,13 @@ export class Game {
       for (let i = 0; i < cams.length; i++) { const c = cams[i]; const dd = c.distanceTo(p.pos); const ahead = (c.x - p.pos.x) * fx + (c.z - p.pos.z) * fz; if (ahead > -60 && dd < bd) { bd = dd; best = i; } }
       if (best !== this.tvIdx) this.tvIdx = best;
       const c = cams[Math.max(0, this.tvIdx)]; cam.position.copy(c); cam.up.set(0, 1, 0); cam.lookAt(p.pos);
-      const dist = c.distanceTo(p.pos); fov = THREE.MathUtils.clamp(2 * Math.atan(14 / dist) * 180 / Math.PI, 8, 70);
+      const dist = c.distanceTo(p.pos); fov = THREE.MathUtils.clamp(2 * Math.atan(14 / dist) * 180 / Math.PI, 8, 70); focus = dist;
     } else {
       const a = this.clock * 0.35; const r = 18;
       cam.position.set(p.pos.x + Math.sin(a) * r, p.pos.y + 4 + Math.sin(this.clock * 0.5) * 2, p.pos.z + Math.cos(a) * r);
-      cam.up.set(0, 1, 0); cam.lookAt(p.pos);
+      cam.up.set(0, 1, 0); cam.lookAt(p.pos); focus = cam.position.distanceTo(p.pos);
     }
+    if (this.post instanceof NextPost) this.post.blur.lens(focus || 20, focus && !view.rearView && (gfx.depthOfField ?? true) ? 1 : 0);
     // A TV lens can be as narrow as 8 degrees. Never interpolate that zoom
     // through the player's engine intakes on the way into or out of rear view.
     if (!view.rearView) cam.fov += (this.fovFor(fov) - cam.fov) * (view.cameraCut ? 1 : Math.min(1, dt * 4));

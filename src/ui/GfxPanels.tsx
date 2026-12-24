@@ -57,7 +57,11 @@ export function GfxPanels({ profile, update }: { profile: Profile; update: Upd }
           <Slider label="Helligkeit" value={g.brightness ?? 0} min={-1.5} max={1.5} step={0.1} onChange={v => set('brightness', v)} fmt={v => `${v > 0 ? '+' : ''}${v.toFixed(1).replace('.', ',')} EV`} />
           <Slider label="Kontrast" value={g.contrast ?? 1} min={0} max={2} step={0.05} onChange={v => set('contrast', v)} fmt={v => Math.round(v * 100) + '%'} />
           <Slider label="Sättigung" value={g.saturation ?? 1} min={0} max={1.6} step={0.05} onChange={v => set('saturation', v)} fmt={v => Math.round(v * 100) + '%'} />
+          {g.motionBlur && <Slider label="Bewegungsunschärfe" value={g.blurAmount ?? 1} min={0} max={1.5} step={0.05} onChange={v => set('blurAmount', v)} fmt={v => Math.round(v * 100) + '%'} />}
+          <Toggle label="Tiefenschärfe (TV, Orbit, Einflug)" value={g.depthOfField ?? true} onChange={v => set('depthOfField', v)} />
         </>}
+        <Slider label="Kamerawackeln" value={g.camShake ?? 1} min={0} max={1.5} step={0.05} onChange={v => set('camShake', v)} fmt={v => v === 0 ? 'Aus' : Math.round(v * 100) + '%'} />
+        <Slider label="Kameraneigung" value={g.camTilt ?? 1} min={0} max={1.5} step={0.05} onChange={v => set('camTilt', v)} fmt={v => v === 0 ? 'Aus' : Math.round(v * 100) + '%'} />
         <Toggle label="God Rays" value={g.godRays} onChange={v => set('godRays', v)} />
         <Toggle label="Linseneffekte (Blendung, Regentropfen)" value={g.lensFx ?? true} onChange={v => set('lensFx', v)} />
         <Toggle label="Geschwindigkeits-Unschärfe" value={g.motionBlur} onChange={v => set('motionBlur', v)} />

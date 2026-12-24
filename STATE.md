@@ -141,20 +141,23 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 1N
+**Step:** 1M
 
 **Status:** `PENDING_CHECKS`
 
-1F, 1G und 1N sind veröffentlicht. 1N ist vorgezogen, weil die Tonkurve bestimmt, wie Himmel und Luft wirken. Ein Mittelgrau (0,18) liegt bei allen drei Kurven gleich hell, dadurch gelten die Belichtungen der Welten weiter.
+1M ist vorgezogen, weil es nur den Vorpass aus 1C braucht. Der Hangar hat noch keine Tiefenschärfe, er läuft bis 1P ohne die neue Kette. 1H bis 1L stehen aus.
 
 ### NEXT STEP
 
-Schnelle Bildprobe (`&fast`) auf boonta, danach `npm run check` auf dem letzten Commit. Offen aus 1D: Bildvergleich mit und ohne Verdeckung.
+Bildproben von 1F, 1G, 1N und 1M auf beiden Renderern auswerten, dann `npm run check` auf dem letzten Commit. Offen aus 1D: Bildvergleich mit und ohne Verdeckung.
 
 ### LAST CHANGES
 
 #### FILES
 
+- `src/game/cameraFeel.ts`, `playerView.ts`, `Game.ts`: weiches Wackeln je Ursache, Kopfträgheit im Cockpit, Federung im Verfolger (1M).
+- `src/game/render/lensBlur.ts`, `pipeline.ts`: Bewegungsunschärfe je Pixel, Tiefenschärfe für TV, Orbit und Einflug (1M).
+- `src/game/settings.ts`, `src/ui/GfxPanels.tsx`, `tools/ci/unit.ts`: Regler für Wackeln, Neigung, Unschärfe, Tiefenschärfe, Test der Kamera (1M).
 - `src/game/render/look.ts`, `pipeline.ts`, `grade.ts`: Tonkurve AgX, ACES oder Neutral, Farbkorrektur je Welt, Streuung unter einer Farbstufe (1N).
 - `src/game/settings.ts`, `src/ui/GfxPanels.tsx`, `src/game/Game.ts`: Farbwiedergabe, Helligkeit, Kontrast, Sättigung, sofort wirksam (1N).
 - `src/game/render/airVolume.ts`, `volumetrics.ts`, `pipeline.ts`: Luftvolumen mit Schattenkästen und Lampen statt der Sonnenstrahlen, ab Stufe 1 der Volumetrie (1G).
@@ -199,13 +202,15 @@ Schnelle Bildprobe (`&fast`) auf boonta, danach `npm run check` auf dem letzten 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-24T18:47Z | 1N | `THIS` | Prüfseite boonta, ausgebrannte Pixel unter 0,5 % | PENDING | Messung ohne Sonne, Düse und Lava |
+| 2026-12-24T18:51Z | 1M | `THIS` | Prüfseite boonta, Verfolger mit 110 m/s | PENDING | Eigener Pod scharf, Boden verwischt, Konsolenmeldungen |
+| 2026-12-24T18:51Z | 1M | `THIS` | ONLY="camera: at 0" npm run check:unit | PASS | Mit beiden Reglern auf 0 exakt 0 in allen sechs Kanälen. Federn erreichen bei 10, 30, 60 und 144 Bildern je Sekunde denselben Endwert. |
+| 2026-12-24T18:47Z | 1N | `39cea2750eb7bb539df552219183f075006961b3` | Prüfseite boonta, ausgebrannte Pixel unter 0,5 % | PENDING | Messung ohne Sonne, Düse und Lava |
 | 2026-12-24T18:47Z | 1F | `fc9e19e51bba4eff39688d202f4ece870061dfe1` | Prüfseite boonta mit Chromkugel in voller Güte | BLOCKED | Zeitlimit von 700 s vor dem ersten Bild erreicht (222 Pipelines in 169 s übersetzt, 0 Meldungen). Wiederholung mit `fast`. |
 | 2026-12-24T18:43Z | 1G | `c037183add7fb7525a7e37428a7b42821524dd69` | Prüfseite boonta, Startplatz und Landschaft, WebGPU und WebGL2 | PENDING | Berge verlieren Kontrast in Himmelsfarbe, Schächte nur an Schatten, Konsolenmeldungen |
 | 2026-12-24T18:43Z | 1G | `c037183add7fb7525a7e37428a7b42821524dd69` | npm run check | PENDING | Vergleich der Zeilen layout und tunnels mit dem Lauf auf `73eb6fb` |
 | 2026-12-24T18:35Z | 1F | `fc9e19e51bba4eff39688d202f4ece870061dfe1` | ONLY="photographic skies" npm run check:unit | PASS | 2 Tests: jede Welt, Stunde und Wetterlage hat einen Himmel, Lichthöhe gleich Foto auf 0,01°, Sprünge unter 0,3 EV. |
 | 2026-12-24T18:35Z | 1F | `fc9e19e51bba4eff39688d202f4ece870061dfe1` | Prüfseite boonta mit Chromkugel (`probe`), WebGPU und WebGL2 | PENDING | Sonne in Kugel und Schatten, Belichtung, Konsolenmeldungen |
-| 2026-12-24T18:35Z | 1F | `fc9e19e51bba4eff39688d202f4ece870061dfe1` | npm run check | PENDING | Vergleich der Zeilen layout und tunnels mit dem Lauf auf `73eb6fb` |
+| 2026-12-24T18:35Z | 1F | `fc9e19e51bba4eff39688d202f4ece870061dfe1` | npm run check im sauberen Checkout | PASS | 406 Modultests, 26 Modelle, 17 Strecken, Relay, Exit 0. Zeilen layout und tunnels gleich `73eb6fb`. |
 | 2026-12-24T18:35Z | 1E | `73eb6fb1a9a32523cf9308d6815bc43e032f3eb8` | npm run check im sauberen Checkout (Baum gleich `3c051c4`) | PASS | 17 Strecken, 26 Modelle, Relay, Exit 0. Gilt auch für 1D. |
 | 2026-12-24T18:35Z | 1E | `73eb6fb1a9a32523cf9308d6815bc43e032f3eb8` | Prüfseite magma (`fast`), `next`, WebGPU und WebGL2 | PASS | 0 Shader- und Konsolenfehler, 204 und 198 Pipelines, höchstens 12 von 16 Texturen je Stufe. WebGL2 meldet nur einen Leistungshinweis des Software-Treibers. |
 | 2026-12-24T17:24Z | 1D | `969c861642d5d1c0abeebed5ddbbbef69ab0117e` | Bildprobe boonta, Startplatz, Effekte einzeln an und aus | PENDING | WebGPU und WebGL2 |
@@ -248,7 +253,8 @@ Schnelle Bildprobe (`&fast`) auf boonta, danach `npm run check` auf dem letzten 
 
 ## COMMITS
 
-- **`THIS`:** 1N: Tonkurve wählbar, Farbkorrektur je Welt, Regler für Helligkeit, Kontrast und Sättigung.
+- **`THIS`:** 1M: Kamera auf Federn, weiches Wackeln, Bewegungsunschärfe je Pixel, Tiefenschärfe.
+- **`39cea2750eb7bb539df552219183f075006961b3`:** 1N: Tonkurve wählbar, Farbkorrektur je Welt, Regler für Helligkeit, Kontrast und Sättigung.
 - **`c037183add7fb7525a7e37428a7b42821524dd69`:** 1G: Luftvolumen mit Schatten, Dunst in Himmelsfarbe, Düsenlicht im Dunst.
 - **`fc9e19e51bba4eff39688d202f4ece870061dfe1`:** 1F: Foto-Himmel je Welt und Wetter, Spiegelungen daraus, Belichtung nach dem Bild.
 - **`e161e715ae3c00573ce227fd963617b12d0b5677`:** 1E: Quittung, Sitzung 5 auf eigenem Branch.

@@ -47,6 +47,7 @@ export interface GfxSettings {
   /** which post chain draws the picture: the classic one, or the next one (render/pipeline.ts, in the making). Takes effect with the next race. */
   engine?: 'classic' | 'next';
   /** next engine: tone curve, and the player's brightness (stops), contrast and saturation on top of the look of the world (live) */ tone?: 'agx' | 'aces' | 'neutral'; brightness?: number; contrast?: number; saturation?: number;
+  /** strength of the camera's shaking and of its leaning (0 = still, 1 = as designed), length of the motion blur and depth of field of the outside cameras (next engine) – all live */ camShake?: number; camTilt?: number; blurAmount?: number; depthOfField?: boolean;
   batching?: boolean; // static track geometry as BatchedMesh (per-object culling, fewer draws)
 }
 
@@ -209,7 +210,8 @@ export function sanitizeGfx(g: Partial<GfxSettings> | undefined | null, d: GfxSe
     renderScale: clampNum(o.renderScale, 0.5, 1.5, d.renderScale),
     shadows: clampInt(o.shadows, 0, 3, d.shadows),
     texRes: oneOf(o.texRes, [512, 1024, 2048], d.texRes),
-    parallax: bool(o.parallax, d.parallax), ao: bool(o.ao, d.ao), contactShadows: bool(o.contactShadows, d.contactShadows ?? true), ssgi: bool(o.ssgi, d.ssgi ?? false), tone: oneOf(o.tone, ['agx', 'aces', 'neutral'] as const, d.tone ?? 'agx'), brightness: clampNum(o.brightness, -1.5, 1.5, d.brightness ?? 0), contrast: clampNum(o.contrast, 0, 2, d.contrast ?? 1), saturation: clampNum(o.saturation, 0, 1.6, d.saturation ?? 1), bloom: bool(o.bloom, d.bloom),
+    parallax: bool(o.parallax, d.parallax), ao: bool(o.ao, d.ao), contactShadows: bool(o.contactShadows, d.contactShadows ?? true), ssgi: bool(o.ssgi, d.ssgi ?? false), tone: oneOf(o.tone, ['agx', 'aces', 'neutral'] as const, d.tone ?? 'agx'), brightness: clampNum(o.brightness, -1.5, 1.5, d.brightness ?? 0), contrast: clampNum(o.contrast, 0, 2, d.contrast ?? 1), saturation: clampNum(o.saturation, 0, 1.6, d.saturation ?? 1),
+    camShake: clampNum(o.camShake, 0, 1.5, d.camShake ?? 1), camTilt: clampNum(o.camTilt, 0, 1.5, d.camTilt ?? 1), blurAmount: clampNum(o.blurAmount, 0, 1.5, d.blurAmount ?? 1), depthOfField: bool(o.depthOfField, d.depthOfField ?? true), bloom: bool(o.bloom, d.bloom),
     bloomStrength: clampNum(o.bloomStrength, 0, 1.5, d.bloomStrength),
     godRays: bool(o.godRays, d.godRays), ssr: bool(o.ssr, d.ssr),
     // (a save from before GFX_REV 2: the old default of 75 % becomes 100 %, any other value rises by the same factor)

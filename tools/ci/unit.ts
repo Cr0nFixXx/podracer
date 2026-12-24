@@ -32,6 +32,7 @@ import { isSurfaceTile } from '../../src/game/texStore';
 import { impactSection } from '../../src/game/impacts';
 import { depotGeometry, lunarSites } from '../../src/game/lunarWorks';
 import { readdirSync } from 'node:fs';
+import { CameraFeel, type FeelInput } from '../../src/game/cameraFeel';
 import { hasSkies, SKIES, SKY_MEAN, type SkyName } from '../../src/game/skies';
 import { engineHeat, envLabel, METHANE, resolveEnvironment, weatherOptionsFor, type TimeOfDay, type WeatherKind } from '../../src/game/environment';
 import { clipOutside } from '../../src/game/meshClip';
@@ -6806,5 +6807,19 @@ test('photographic skies: a change of hour or weather never jumps by 0.3 EV, and
     ok(jump < 0.3, `${id} ${tod}/${wx}: ${jump.toFixed(2)} EV within 0.1 s`); ok(most <= 4, `${id} ${tod}/${wx}: ${most} pictures`);
   }
 });
+test('camera: at 0 it stands still, otherwise it moves smoothly, and a hit weighs more than a rough road', () => {
+  const run = (shake: number, tilt: number, q: Partial<FeelInput>, fps = 60, secs = 3) => {
+    const f = new CameraFeel(), out: number[][] = []; const base: FeelInput = { speed: 140, boost: 0, shock: 0, gust: 0, vy: 0, grounded: true, yawRate: 0 };
+    for (let i = 0; i < secs * fps; i++) { f.update(1 / fps, { ...base, ...q }, shake, tilt); out.push([f.x, f.y, f.roll, f.headRoll, f.headNod, f.lag]); } return out;
+  };
+  const most = (a: number[][], k: number) => Math.max(...a.map(v => Math.abs(v[k])));
+  const still = run(0, 0, { shock: 1, boost: 1, gust: 1, yawRate: 0.6 }); for (let k = 0; k < 6; k++) eq(most(still, k), 0, `channel ${k} with both settings at 0:`);
+  // smooth: the way of one frame is a small part of the whole travel (the old camera jumped anywhere within it)
+  const hit = run(1, 1, { shock: 1 }), road = run(1, 1, {}), step = Math.max(...hit.slice(1).map((v, i) => Math.abs(v[0] - hit[i][0]))); ok(step < most(hit, 0) * 1.1, `a hit moves the view ${step.toFixed(3)} m in one frame of ${most(hit, 0).toFixed(3)} m`);
+  ok(most(hit, 0) > 6 * most(road, 0) && most(road, 0) > 0.004, `hit ${most(hit, 0).toFixed(3)} m, road ${most(road, 0).toFixed(3)} m`); ok(most(hit, 0) < 0.5, 'a hit throws the camera more than half a metre');
+  // springs settle at the same place at any frame rate, and never explode
+  for (const fps of [10, 30, 60, 144]) { const c = run(1, 1, { yawRate: 0.5 }, fps); nearT(c[c.length - 1][3], 0.05, `lean of the head at ${fps} fps`, 0.004); ok(most(c, 3) < 0.075, `head at ${fps} fps: ${most(c, 3).toFixed(3)} rad`); }
+});
+
 console.log(failed ? `\n${failed} unit check(s) FAILED, ${passed} passed.` : `All ${passed} unit checks passed.`);
 process.exit(failed ? 1 : 0);
