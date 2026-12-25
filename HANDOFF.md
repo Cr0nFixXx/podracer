@@ -4,7 +4,7 @@
 
 ## Aktueller Auftrag
 
-Grafik, Strecken, Pods und HUD werden in 103 Schritten erneuert. Abgenommen sind 1A, 1B, 1C, 1E, 1N und der Messstand 4A. Im Code fertig, aber mit je einer offenen Bildprobe: Verdeckung (1D), Foto-Himmel und Belichtung (1F), Luft (1G), Kamera (1M). Die Proben brauchen eine Grafikkarte, der Befehl steht in der STATE.md unter NEXT STEP. Danach kommt der Material-Kern (1H). Die neue Kette ist im Spiel über Einstellungen → „Neue Grafik-Engine“ wählbar, Standard bleibt die alte. [Bericht 1](docs/verlauf/2026-12-24-render-kette.md), [Bericht 2](docs/verlauf/2026-12-24-licht-und-luft.md)
+Grafik, Strecken, Pods und HUD werden in 103 Schritten erneuert. Abgenommen sind 1A, 1B, 1C, 1E, 1N und der Messstand 4A. Im Code fertig, aber mit je einer offenen Bildprobe: Verdeckung (1D), Foto-Himmel und Belichtung (1F), Luft (1G), Kamera (1M). Die Bilder in `User_Uploads` zeigen die alte Kette und zählen nicht als Nachweis, die Proben laufen jetzt in der Sandbox ([offene Prüfsitzung](docs/regeln/tests.md)). Gemeldet und noch ohne Ursache: durchsichtiger Boden neben der Strecke. Danach kommt der Material-Kern (1H). Die neue Kette ist im Spiel über Einstellungen → „Neue Grafik-Engine“ wählbar, Standard bleibt die alte. [Bericht 1](docs/verlauf/2026-12-24-render-kette.md), [Bericht 2](docs/verlauf/2026-12-24-licht-und-luft.md), [Bericht 3](docs/verlauf/2026-12-25-bildproben-und-boden.md)
 
 | Datei | Inhalt |
 |---|---|
@@ -22,14 +22,15 @@ Die alten Gestaltungsvorgaben in [DESIGN.md](DESIGN.md) sind für diesen Auftrag
 | Rolle | Stand |
 |---|---|
 | Repository | `origin` = `https://github.com/Cr0nFixXx/podracer.git` |
-| Ausgangspunkt | `Claude_proto` bei `3c051c45320368eecc179d386e910d5d3cf2a0bc` |
-| Sitzungsbranch | `01a29e89-9cfb-7664-a29c-b39a8bc8556d_Claude_1e` |
-| Andere Läufe | `01a29e8a-c14a-77e2-90fe-cdb958cdd2f5_Claude_01` (Planung), `…_Claude_10`, `…_Claude_f8` und `…_Claude_e9` (1A bis 1E, bereits in `Claude_proto`), `…_Claude_15` und `…_Claude_4d` (eigene Läufe zur selben Aufgabe). Nicht vermischen, nicht überschreiben. |
+| Ausgangspunkt | `Claude_proto` bei `84508b66b61d7de0e613df77f262a3f314a51464` |
+| Sitzungsbranch | `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E` |
+| Andere Läufe | `01a29e8a-c14a-77e2-90fe-cdb958cdd2f5_Claude_01` (Planung), `…_Claude_10`, `…_Claude_f8` und `…_Claude_e9` (1A bis 1E) sowie `…_Claude_1e` (1D bis 1N), alle bereits in `Claude_proto`, `…_Claude_15` und `…_Claude_4d` (eigene Läufe zur selben Aufgabe). Nicht vermischen, nicht überschreiben. |
 
 Nur der Sitzungsbranch ist für Pushes freigegeben. Kein PR, kein Merge ohne neue Freigabe. Zugangsdaten nie in Dateien, Commits oder Git-Konfiguration ablegen. Die Hinweise auf `dev` und 13 Strecken im benutzergepflegten `CLAUDE.md` beschreiben nicht diesen Auftrag. [Git und Wiederaufnahme](docs/regeln/git-sandbox.md)
 
 ## Was erhalten bleiben muss
 
+- **Alle Streckennamen** (Entscheidung des Auftraggebers, 25.12.2026).
 - Streckenverlauf, Kollisionsformen, Fahrwerte, IDs und Reihenfolgen. Vergleichswerte stehen in [Teil 2](PLAN.PART2.md).
 - 26 Racer, 17 Strecken auf acht Planeten, neun Grafikthemen. **Cinder CX-32** (`cinder`) und **CODEX-01** (`codex`) sind getrennte Racer.
 - Solo und online auf WebGPU und WebGL2, Splitscreen nur auf WebGPU. Höchstens zehn KI-Gegner, zwei lokale oder vier Online-Spieler.

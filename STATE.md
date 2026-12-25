@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`
 
-**Last Successful Commit:** `348e95503778cb63b2ec6545d3b3f79c413ae12d`
+**Last Successful Commit:** `6d27b52a3419c645af50e0e89fb89c3a110e8ce5`
 
 **Remote:** `origin`
 
@@ -145,16 +145,17 @@ Part of the Skill: arena-wa-state
 
 **Status:** `IN_PROGRESS`
 
-Die GPU-Proben des Auftraggebers (`User_Uploads/Bildproben/26122423/`) zeigen die alte Kette: Im Befehl fehlte `engine=next`, die Pipelineliste nennt SMAA statt TRAA. Sie gelten als Ausgangslage, nicht als Beleg für 1D, 1F, 1G und 1M. Gemeldeter Fehler: Mit der neuen Kette ist der Boden neben der Strecke durchsichtig.
+Die GPU-Proben des Auftraggebers (`User_Uploads/Bildproben/26122423/`) zeigen die alte Kette: Im Befehl fehlte `engine=next`, die Pipelineliste nennt SMAA statt TRAA. Sie gelten als Ausgangslage, nicht als Beleg für 1D, 1F, 1G und 1M. Gemeldeter Fehler: Mit der neuen Kette ist der Boden neben der Strecke durchsichtig. In der Sandbox nicht nachgestellt, Ursache offen ([Bericht](docs/verlauf/2026-12-25-bildproben-und-boden.md)). Behoben ist der Wechsel der Kette mitten im Rennen.
 
 ### NEXT STEP
 
-Den durchsichtigen Boden mit `engine=next` und Profil „Hoch“ in einer offenen Prüfsitzung (`tools/harness/live.mjs`) nachstellen, Ursache beheben, dann die Proben für 1D, 1F, 1G und 1M mit `engine=next` aufnehmen.
+Vom Auftraggeber Strecke, Grafikstufe und ein Bild des durchsichtigen Bodens holen und genau dort mit `tools/harness/live.mjs` nachstellen. Ohne diese Angaben: die Lochmessung auf den übrigen Strecken fortsetzen, dann die Proben für 1D, 1F, 1G und 1M mit `engine=next` abschließen, danach 1H.
 
 ### LAST CHANGES
 
 #### FILES
 
+- `docs/verlauf/2026-12-25-bildproben-und-boden.md`, `docs/regeln/`, `HANDOFF.md`, `TODO.md`: Bericht, offene Prüfsitzung, Vorgabe „Streckennamen bleiben“, offener Punkt zum Boden.
 - `src/game/settings.ts` (`liveGfx`), `src/game/Game.ts`, `tools/ci/unit.ts`: Der Schalter „Neue Grafik-Engine“ im Pausenmenü tauschte beim nächsten geänderten Regler die Kette mitten im Rennen. Ein laufendes Rennen behält jetzt die Kette seiner Welt, Test dazu.
 - `tools/harness/ref.mjs`, `docs/regeln/tests.md`: Spalte „Jetzt“ immer mit `engine=next`, Abbruch ohne TRAA-Pipeline.
 - `tools/harness/live.mjs`: Prüfseite, die offen bleibt. Laden einmal, danach je Bild 35 bis 170 s statt über 5 min.
@@ -213,7 +214,8 @@ Den durchsichtigen Boden mit `engine=next` und Profil „Hoch“ in einer offene
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-25T02:12Z | 1D | `THIS` | npm run check auf dem Arbeitsbaum dieses Commits | PASS | Exit 0, 17 Strecken, 26 Modelle, Relay, neuer Test „a running race keeps the post chain“. |
+| 2026-12-25T02:25Z | 1F | `6d27b52a3419c645af50e0e89fb89c3a110e8ce5` | live.mjs, `engine=next&tex=256&rs=0.45&probe`, Startplatz mit Chromkugel | BLOCKED | Nach 7 min kein Bild, nur noch 33 MB Speicher frei, Sandbox stand still. Nächster Versuch mit `rs=0.3&aa=none` und ohne Arbeit nebenher. |
+| 2026-12-25T02:12Z | 1D | `6d27b52a3419c645af50e0e89fb89c3a110e8ce5` | npm run check auf dem Arbeitsbaum dieses Commits | PASS | Exit 0, 17 Strecken, 26 Modelle, Relay, neuer Test „a running race keeps the post chain“. |
 | 2026-12-25T02:02Z | 1D | `dd0b79833be535cbdc43880398e75475342b4636` | Rennen mit `classic` starten, im laufenden Spiel `engine: next` setzen, dann die Tonkurve ändern | FAIL | `PostFX` wird zu `NextPost`, Foto-Himmel und Schattenkästen fehlen. Behoben mit `liveGfx`. |
 | 2026-12-25T01:58Z | 1D | `dd0b79833be535cbdc43880398e75475342b4636` | Trockenlauf Ultra: Bodenteile in Vorpass und Hauptbild vergleichen (boonta 41, malastare 15, oovo 15 Kamerapunkte) | PASS | Beide Durchgänge zeichnen dieselben Bodenteile. |
 | 2026-12-25T01:45Z | 1D | `dd0b79833be535cbdc43880398e75475342b4636` | Durchsichtigen Boden nachstellen: boonta mit `next`, reduziert, „Hoch“ und Ultra, Standbilder, 16 m Fahrt | BLOCKED | Boden in allen Bildern geschlossen. 9 Blicke gegen magentafarbenen Himmel ohne Loch. Strecke und Stufe des Auftraggebers unbekannt. |
@@ -272,6 +274,7 @@ Den durchsichtigen Boden mit `engine=next` und Profil „Hoch“ in einer offene
 
 ## PROBLEMS/LIMITS
 
+- **Boden neben der Strecke (neue Kette):** erwartet dicht, gemeldet durchsichtig. In der Sandbox auf boonta nicht nachgestellt. Fehler, die nur unter Windows mit echter Grafikkarte auftreten, sind hier nicht sichtbar.
 - **1D, 1F, 1G, 1M:** je eine Bildprobe in voller Güte offen, siehe NEXT STEP. 1G verlangt zusätzlich die Zeitmessung auf der RTX 4090 (unter 1,2 ms), örtliche Nebelkörper fehlen. 1M: keine Tiefenschärfe im Hangar.
 - **1F:** Der Wechsel zwischen zwei Himmeln mit neu gebackenen Spiegelungen ist im Browser ungeprüft.
 - **1C:** Bei bewegter Kamera meldet mindestens ein Bildpunkt eine Geschwindigkeit von 72.333 Bildpunkten. TRAA verwirft ihn. Vor der Bewegungsunschärfe (1M) die Stelle suchen und den Wert begrenzen.
@@ -284,7 +287,8 @@ Den durchsichtigen Boden mit `engine=next` und Profil „Hoch“ in einer offene
 
 ## COMMITS
 
-- **`THIS`:** 1D: Laufendes Rennen behält seine Effektkette.
+- **`THIS`:** 1D: Bericht, Regeln und Übergabe zu Bildproben und Boden.
+- **`6d27b52a3419c645af50e0e89fb89c3a110e8ce5`:** 1D: Laufendes Rennen behält seine Effektkette.
 - **`dd0b79833be535cbdc43880398e75475342b4636`:** 1D: Vergleichswerkzeug nimmt die neue Kette auf, Trockenlauf zählt Texturen je Welt.
 - **`6e9709d7669edbe5a71009d27a575ff89b2d48ad`:** 1D: Sitzung 6, offene Prüfsitzung für Bildproben in der Sandbox.
 - **`5682660463d4cdafd0be4490ffc2523024ad5eb5`:** Bildproben des Auftraggebers.

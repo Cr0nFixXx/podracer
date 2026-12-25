@@ -6,6 +6,8 @@ Offene Entwicklungsarbeit, nach Thema geordnet. Die [Messungen zu den Strecken](
 
 - [ ] **103 Schritte in vier Teilen:** Reihenfolge, Abnahme und Zeiten stehen in [PLAN.PART1.md](PLAN.PART1.md) bis [PLAN.PART4.md](PLAN.PART4.md), der Fortschritt in [STATE.md](STATE.md). Diese Liste enthält nur Arbeit außerhalb des Plans oder solche, die der Plan ausdrücklich aufgreift.
 
+- [ ] **Boden neben der Strecke durchsichtig (neue Kette):** Meldung vom 25.12.2026, in der Sandbox nicht nachgestellt. Es fehlen Strecke, Grafikstufe und ein Bild. Ausgeschlossene Ursachen stehen im [Bericht](docs/verlauf/2026-12-25-bildproben-und-boden.md).
+
 ## Eingabe und Menü
 
 - [ ] **Gamepad im Einzelrennen:** Das zuletzt aktiv benutzte Gerät statt des ersten erkannten Pads berücksichtigen. Beim Verlust des aktiven Pads pausieren, beim Abziehen eines unbenutzten Pads nicht. Die feste Zuordnung im Splitscreen und die laufende Online-Simulation erhalten. [Game.readInput](src/game/Game.ts) · [Geräteverteilung](src/game/session.ts)

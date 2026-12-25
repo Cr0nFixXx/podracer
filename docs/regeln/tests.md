@@ -69,6 +69,23 @@ Bildkosten ohne Grafikkarte (24.12.2026): `magma` 7 bis 10 s je Bild, `boonta` 2
 
 Prüfseite der neuen Kette: `game.html?engine=next`, dazu `&post=velocity`, `&post=surface` oder `&post=normal` für den Inhalt des Vorpasses und `&aa=none|fxaa|smaa`.
 
+## Offene Prüfsitzung
+
+Seit 25.12.2026. Für Bildproben ohne Grafikkarte: Die Seite wird einmal geladen, jedes weitere Bild kostet Sekunden bis wenige Minuten.
+
+```sh
+node tools/harness/build.mjs game
+node tools/harness/live.mjs start "engine=next&tex=256&rs=0.45" 1280x720 &   # „Hoch“, `&ultra` für Ultra, `&fast` für reduziert
+node tools/harness/live.mjs shot boonta start tools/harness/out/live/a.jpg
+node tools/harness/live.mjs eval "g.applyLiveGfx({ ...g.profile.gfx, ao: false })"
+node tools/harness/live.mjs stop
+```
+
+1. Die Seite ist fest 1280 x 720 groß. Kleinere Fenster zeigen nur einen Ausschnitt, die Kosten senkt `rs`.
+2. `start … dry` und danach `limits "<parameter>"` zählt die Texturen je Shader-Stufe in jeder Welt, ohne zu übersetzen oder zu zeichnen. Über 16 zeichnet WebGPU das Material gar nicht.
+3. Während einer Aufnahme nichts anderes starten. Am 25.12.2026 stand die Sandbox bei `rs=0.45` mit zwölf Bildern je Aufnahme still, 33 MB Speicher waren frei. Sicher liefen `rs=0.3` und `aa=none`.
+4. Vor dem Neustart `stop` abwarten. Ein alter Prozess hält sonst den Port 5199.
+
 ## Vergleich mit Ausgangslage und Demo
 
 Seit 24.12.2026. `ref.mjs` nimmt je Strecke vier feste Ansichten auf und legt sie neben die Ausgangslage und das passende Demo-Bild. Braucht Playwright mit Chromium **außerhalb** des Projekts:

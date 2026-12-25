@@ -13,7 +13,7 @@ Die Laufzeit verwendet Three.js r188. Renderer und Node-Materialien aus `three/w
 
 ## Zwei Ketten: `classic` und `next` (24.12.2026)
 
-`gfx.engine` wählt die Kette, `createPost` in [pipeline.ts](../../src/game/render/pipeline.ts) baut sie. Beide erfüllen `PostChain` aus [chain.ts](../../src/game/render/chain.ts). Der Wechsel wirkt erst im nächsten Rennen, weil die Szene für die Ziele einer Kette übersetzt wird.
+`gfx.engine` wählt die Kette, `createPost` in [pipeline.ts](../../src/game/render/pipeline.ts) baut sie. Beide erfüllen `PostChain` aus [chain.ts](../../src/game/render/chain.ts). Der Wechsel wirkt erst im nächsten Rennen, weil die Szene für die Ziele einer Kette übersetzt wird. Ein laufendes Rennen behält seine Kette, dafür sorgt `liveGfx` in `settings.ts` (25.12.2026).
 
 - **`classic`** ([post.ts](../../src/game/post.ts)) ist eingefroren und dient als Vergleich. Die Spiegelung nutzt die r187-Fassung `ssr187.js`. Entfällt mit Schritt 1P.
 - **`next`** zeichnet zuerst den Vorpass ([prepass.ts](../../src/game/render/prepass.ts)): Tiefe, zwei Normalen, Material, Bewegung. Danach das beleuchtete Bild.
