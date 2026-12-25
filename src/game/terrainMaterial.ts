@@ -2,7 +2,7 @@ import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { detailKindForTheme, detailNormalTexture, heightSpan, lavaDetailTexture, macroTexture, type TexSet } from './textures';
 import { deposits, patches, settleEdge } from './groundSampling';
-import { calmGloss, groundRelief, RELIEF } from './render/surface';
+import { calmGloss, groundRelief, poolWaves, RELIEF, runoff, RUNOFF_TINT, soaked, WEATHER } from './render/surface';
 import type { WaveLook } from './waterDeck';
 import type { LavaLook } from './lavaDeck';
 import { WIND_DIR, type SeaState } from './seaState';
@@ -173,7 +173,8 @@ export interface TerrainMatOpts {
   drift?: string;
   /** next chain (plan step 1H): real depth of the loose ground up to 25 m from the eye. 1 = two looks, 2 = a march with the shadow it throws on itself */
   relief?: 0 | 1 | 2;
-  /** next chain: gloss that does not flicker where the relief is finer than a pixel */ calm?: boolean;
+  /** next chain: gloss that does not flicker where the relief is finer than a pixel, hollows that see less sky, water streaks on rock */ calm?: boolean;
+  /** next chain, worlds with rain: the country gets as wet as the road (`WEATHER.wet`), with puddles where it is level */ rain?: boolean;
   /** how much of the ground's colour a full veil replaces (default `DRIFT_TINT`) */
   driftTint?: number;
 }
@@ -184,7 +185,9 @@ export function terrainMaterial(o: TerrainMatOpts) {
   const layered = (set: TexSet, key: 'map' | 'normalMap', at: N): N => { const t = texture(set[key], at); return set.layer === undefined ? t : t.depth(int(set.layer)); };
   const volcanic = o.themeId === 'lava';
   const mat = new THREE.MeshStandardNodeMaterial(); mat.roughness = 1; mat.metalness = 0; mat.envMapIntensity = 0.78;
-  const wp = positionWorld, nW = normalize(normalWorld); const dist = length(positionView);
+  // (the core asks the mesh how steep the ground is, never the finished normal: colour, gloss, occlusion and the normal itself share these
+  //  weights, and three writes a name twice when one of them is worked out while the normal is still being made – WebGPU refuses that shader)
+  const wp = positionWorld, nW = normalize(o.calm ? normalWorldGeometry : normalWorld); const dist = length(positionView);
   const sp = attribute('aSplat', 'vec4');
   const uvG = uv().mul(o.groundScale ?? 1); const m = macroTexture();
   const mv = texture(m, uv().mul(0.0931)).r.mul(0.6).add(texture(m, uv().mul(0.0217).add(0.37)).g.mul(0.4));
@@ -192,10 +195,10 @@ export function terrainMaterial(o: TerrainMatOpts) {
   const warp = texture(m, wp.xz.mul(1 / 76)).rg.sub(0.5);
   const groundAt = uvG.add(warp.mul(0.146)), groundField = patches(groundAt, 0.426), perMetre = (o.groundScale ?? 1) / 30; // (mesh UVs: one tile every 30 m)
   // Loose ground and gravel have depth near the eye. The rock keeps its place: its projections run along the wall, not along the ground.
+  const full = (h: N, set: TexSet): N => { const [lo, hi] = heightSpan(set); return clamp(h.sub(lo).div(hi - lo), 0, 1); };
   let sunk: N = null;
   if (o.relief) {
     const gx = dFdx(groundAt), gy = dFdy(groundAt), sx = dFdx(wp.xz).div(7.2), sy = dFdy(wp.xz).div(7.2), stony = clamp(sp.x, 0, 1);
-    const full = (h: N, set: TexSet): N => { const [lo, hi] = heightSpan(set); return clamp(h.sub(lo).div(hi - lo), 0, 1); };
     const tall = (move: N): N => {
       const loose = full(groundField.height(o.ground.map, move.mul(perMetre), gx, gy, o.ground.layer), o.ground);
       const t = texture(o.gravel.map, wp.xz.add(warp.mul(3.78)).add(move).div(7.2)), stones = full((o.gravel.layer === undefined ? t : t.depth(int(o.gravel.layer))).grad(sx, sy).a, o.gravel);
@@ -303,7 +306,21 @@ export function terrainMaterial(o: TerrainMatOpts) {
     .mul(mix(float(1), detFine.a.mul(0.54).add(0.73), microF))
     .mul(vertexColor())
     .mul(cloudShade(o.cloud));
+  // next chain: streaks of water on steep rock, and rain that wets the country as it wets the road
+  const upright = nW, dry = mix(mix(gNrm.a, rNT.a, wG), kNT.a, wK), rain: N = o.calm && o.rain ? WEATHER.wet : null;
+  let pool: N = null, streak: N = null;
+  if (o.calm) { streak = runoff(m, wp, upright.y, upright.xz, rockWarp.x.add(0.5), oneMinus(kT.a)).mul(wK); col = mix(col, col.mul(vec3(...RUNOFF_TINT)), streak.mul(0.6)); }
+  if (rain) {
+    const low = texture(m, wp.xz.mul(1 / 61)).b.mul(0.6).add(texture(m, wp.xz.mul(1 / 17).add(0.37)).r.mul(0.4)).add(float(0.5).sub(full(gT.a, o.ground)).mul(0.12));
+    pool = smoothstep(0.60, 0.66, low).mul(smoothstep(0.965, 0.991, upright.y)).mul(rain).mul(ssInv(260.0, 120.0, dist));
+    col = col.mul(soaked(rain, dry)).mul(mix(float(1), float(0.72), pool)).mul(mix(vec3(1, 1, 1), WEATHER.tint as unknown as N, clamp(rain.mul(0.35).add(pool.mul(0.5)), 0, 1)));
+  }
   mat.colorNode = col;
+  // Hollows see less of the sky, and three keeps reflections out of them with the same number.
+  if (o.calm) {
+    const loose = mix(full(gT.a, o.ground), full(rT.a, o.gravel), wG), tall = mix(loose, full(kT.a, o.rock), wK), near = ssInv(140.0, 40.0, dist);
+    mat.aoNode = mix(float(1), smoothstep(0, 0.55, tall).mul(0.42).add(0.58), pool ? near.mul(oneMinus(pool)) : near);
+  }
 
   let tilt: N = null;
   if (o.bump) {
@@ -315,6 +332,10 @@ export function terrainMaterial(o: TerrainMatOpts) {
     let nxy: N = n.xy.mul(nFade).add(midN).add(fineN);
     if (veil) nxy = nxy.mul(oneMinus(veil.mul(0.55))); // (a veil is smooth: it hides the grain of the ground under it)
     if (glint) nxy = mix(nxy, glint.tilt, glint.m);
+    if (pool) { // rings of the drops and waves of the wind on the puddles, a film of water over the rest
+      const foot = length(fwidth(wp.xz)), ring = rainSlopes(m, wp.xz.mul(0.93).add(warp.mul(0.7)), ssInv(48, 11, dist).mul(ssInv(0.28, 0.06, foot)));
+      nxy = mix(nxy.mul(oneMinus(rain.mul(0.22))), ring.add(poolWaves(wp.xz, foot)), pool);
+    }
     tilt = nxy; // (before the next line: what the ice of a basin smooths away is taken off the gloss below)
     if (o.layers.basinRough < 0.3) {
       // The steepness of the mesh, not `exposedBasin`: that one reads `normalWorld`, which is being made right here. three then declared a
@@ -334,7 +355,9 @@ export function terrainMaterial(o: TerrainMatOpts) {
   // Distance specular anti-aliasing: glossy frozen lakes & swamps smoothly widen roughness with distance
   rough = mix(rough, max(rough, float(0.42)), smoothstep(45.0, 240.0, dist));
   if (glint) rough = mix(rough, float(GLINT_ROUGH), glint.m);
-  const gloss = clamp(rough, 0.14, 1.0);
+  if (streak) rough = mix(rough, rough.mul(0.8), streak);
+  if (rain) rough = mix(mix(rough, rough.mul(mix(float(0.5), float(0.78), dry)), rain), float(0.055), pool);
+  const gloss = clamp(rough, rain ? 0.05 : 0.14, 1.0);
   mat.roughnessNode = o.calm && tilt ? calmGloss(gloss, tilt, o.layers.basinRough < 0.3 ? oneMinus(exposedBasin.mul(0.942)) : float(1)) : gloss;
   if (o.layers.basinMetal > 0) mat.metalnessNode = exposedBasin.mul(o.layers.basinMetal);
 

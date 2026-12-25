@@ -8,7 +8,7 @@
 //
 // Part of `npm run check` (unit.ts, last test). Alone, with the list of every binding of the ground:
 //   npx esbuild tools/ci/shaderlimits.ts --bundle --platform=node --format=esm --outfile=tools/ci/out/shaderlimits.mjs --log-level=error
-//   THEME=lava node tools/ci/out/shaderlimits.mjs      (without THEME: every world)
+//   THEME=lava node tools/ci/out/shaderlimits.mjs      (without THEME: every world; CORE=0|1: surface core off or on; LINES=1: the line of a doubled name)
 import * as THREE from 'three/webgpu';
 import { layersFor, STRATA, terrainMaterial, type TerrainMatOpts } from '../../src/game/terrainMaterial';
 import { caveMaterial, surfaceMaterial } from '../../src/game/materials';
@@ -43,7 +43,7 @@ const twice = new Set<string>();
 function read(d: Any) {
   const blocks: Set<string>[] = [new Set()];
   for (const line of String(d.code ?? '').split('\n')) {
-    const m = /^\s*(?:let|var(?:<[^>]*>)?)\s+(\w+)\s*[:=]/.exec(line); if (m) { const b = blocks[blocks.length - 1]; if (b.has(m[1])) twice.add(`${String(d.label ?? '').replace(/^\w+?_/, '')}: ${m[1]}`); b.add(m[1]); }
+    const m = /^\s*(?:let|var(?:<[^>]*>)?)\s+(\w+)\s*[:=]/.exec(line); if (m) { const b = blocks[blocks.length - 1]; if (b.has(m[1])) twice.add(`${String(d.label ?? '').replace(/^\w+?_/, '')}: ${m[1]}${process.env.LINES ? ` ${line.trim().slice(0, 260)}` : ''}`); b.add(m[1]); }
     for (const c of line) if (c === '{') blocks.push(new Set()); else if (c === '}' && blocks.length > 1) blocks.pop();
   }
   return thing({ getCompilationInfo: async () => ({ messages: [] }) });
@@ -93,7 +93,7 @@ async function world(theme: string) {
   // (as in world.ts: gravel and basin never exceed 1024, ground and rock follow the setting – two sizes at 2K and 4K, the dearer case)
   const [ground, gravel, basin, rock] = stackSets([set('Boden', glow, 8), set('Geröll'), set('Senke', !!layers.basinEmissive), set('Fels', false, 8)]).sets;
   const core = surfaceCore(); // (as in the game)
-  const o: TerrainMatOpts = { relief: core ? 2 : 0, calm: core, themeId: theme, ground, gravel, basin, rock, layers, strata: STRATA[theme], cloud: 0.4, bump: true, waterY: theme === 'desert' || theme === 'mesa' || theme === 'oovo' ? undefined : -20, glint: 0.5, drift: '#ccaa88' };
+  const o: TerrainMatOpts = { relief: core ? 2 : 0, calm: core, rain: ['jungle', 'aquilaris', 'malastare', 'crystal'].includes(theme), themeId: theme, ground, gravel, basin, rock, layers, strata: STRATA[theme], cloud: 0.4, bump: true, waterY: theme === 'desert' || theme === 'mesa' || theme === 'oovo' ? undefined : -20, glint: 0.5, drift: '#ccaa88' };
   const mats: [string, THREE.Material][] = [['terrain', terrainMaterial(o)], ['road', surfaceMaterial(set('Piste', glow), { core, formation: theme === 'ice' ? 'ice' : 'deck', aggregate: 0.68, parallax: 0.057, layers: 14, wet: 0.85, rain: true, puddles: 0.38, snow: theme === 'ice' ? 1 : 0, displace: 0.4, micro: 0.92, cloud: 0.2, glint: theme === 'ice' ? 0.8 : 0, glintOn: 'snow' })],
     ['cliff', surfaceMaterial(set('Fels'), { core, formation: 'rock', strata: STRATA[theme], ledge: { color: '#ccbbaa', amount: 0.5 }, parallax: 0.058, layers: 14, normalScale: 1.5, detail: 0.62, micro: 0.65, cloud: 0.2 })], ['caveRock', caveMaterial(set('Höhle'), { tile: 15, strata: STRATA[theme], normalScale: 1.5 } as Any)]];
   // Every ground of the game, in a world with rain and in a dry one: solid and as the soft edge that blends into its neighbour

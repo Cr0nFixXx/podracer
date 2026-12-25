@@ -5,7 +5,7 @@ const TSL = TSLmod as any;
 /** Session 13: global runtime weather level for all surface materials. `wet` 0..1 scales puddles, darkening and gloss of every material
  *  compiled with `wet > 0` (dynamic rain → the road gets wet and dries again). Keep it at 1 on worlds without dynamic rain. */
 /** `tint` (2026-11-23, methane rain on Malastare): colour of the wetness – a multiplier on wet ground and puddles. White = water. */
-export const WEATHER: { wet: { value: number }; tint: { value: THREE.Color } } = { wet: TSL.uniform(1), tint: TSL.uniform(new THREE.Color(1, 1, 1)) };
+export { WEATHER };
 const {
   Break, Fn, If, Loop, abs, attribute, cameraPosition, cameraViewMatrix, clamp, color, cross, dFdx, dFdy, dot, float, fwidth, inverseSqrt, length, materialColor, materialRoughness, max, mix, vec4,
   normalLocal, normalView, normalViewGeometry, normalWorldGeometry, normalize, positionLocal, positionView, positionWorld, pow,
@@ -15,7 +15,7 @@ import { heightSpan, aggregateTexture, detailNormalTexture, macroTexture, type D
 import { rainSlopes, DRIFT_SNOW, DRIFT_TINT, GLINT_ROUGH, cloudShade, driftVeil, glintGrains, strataTint, type StrataDef } from './terrainMaterial';
 import type { SandLook } from './sandDeck';
 import { deposits, patches, settleEdge } from './groundSampling';
-import { calmGloss, RELIEF_REACH, selfShadow, TO_SUN } from './render/surface';
+import { calmGloss, poolWaves, RELIEF_REACH, runoff, RUNOFF_TINT, selfShadow, soaked, TO_SUN, WEATHER } from './render/surface';
 
 /* ------------------------------------------------------------------------------------------------
  * High-performance, flicker-free track & cliff surface material (WebGPU + WebGL2 fallback):
@@ -296,18 +296,9 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
     ledgeM = smoothstep(0.46, 0.78, nw.y.add(sampleH.sub(0.5).mul(0.28)).add(macroV.sub(0.5).mul(0.2))).mul(o.ledge.amount);
     col = mix(col, color(o.ledge.color).mul(mix(float(0.82), float(1.12), macroV)), ledgeM);
   }
-  // Water that ran down steep rock leaves darker, smoother streaks. They start under ledges and hold on to hollows.
   let streak: N = null;
-  if (core && rock) {
-    const along = positionWorld.x.add(positionWorld.z).mul(0.7071), across = positionWorld.x.sub(positionWorld.z).mul(0.7071);
-    const face = mix(along, across, smoothstep(0.35, 0.65, abs(nw.x.add(nw.z)).mul(0.7071).div(max(length(nw.xz), 0.05))));
-    const run = texture(macro, vec2(face.mul(0.115).add(mWarp.r.mul(0.09)), positionWorld.y.mul(0.0061)));
-    streak = smoothstep(0.54, 0.83, run.g.mul(0.62).add(run.b.mul(0.38))).mul(smoothstep(0.45, 0.12, clamp(nw.y, 0.0, 1.0)))
-      .mul(oneMinus(sampleH).mul(0.45).add(0.55));
-    col = mix(col, col.mul(vec3(0.60, 0.55, 0.52)), streak.mul(0.72));
-  }
-  // Porous ground drinks water and turns dark, dense stone hardly changes: the roughness of the dry surface tells which it is.
-  if (wetAmt > 0) col = core ? col.mul(oneMinus(wetU.mul(wetAmt).mul(mix(float(0.16), float(0.58), smoothstep(0.35, 0.92, sampleN.a))))).mul(mix(float(1), float(0.8), puddle))
+  if (core && rock) { streak = runoff(macro, positionWorld, nw.y, nw.xz, mWarp.r, oneMinus(sampleH)); col = mix(col, col.mul(vec3(...RUNOFF_TINT)), streak.mul(0.72)); }
+  if (wetAmt > 0) col = core ? col.mul(soaked(wetU.mul(wetAmt), sampleN.a)).mul(mix(float(1), float(0.8), puddle))
     : col.mul(oneMinus(wetU.mul(0.36 * wetAmt))).mul(mix(float(1), float(0.74), puddle));
   if (wetAmt > 0) col = col.mul(mix(vec3(1.0, 1.0, 1.0), WEATHER.tint as unknown as N, clamp(wetU.mul(0.85 * wetAmt).add(puddle.mul(0.5)), 0.0, 1.0))); // (white while the rain is water)
   if (snowAmt > 0) col = mix(col, vec3(0.9, 0.94, 1.0), snowM);
@@ -348,7 +339,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
     }
     if (o.ledge && o.ledge.amount > 0) n = mix(n, vec3(n.x.mul(0.35), n.y.mul(0.35), 1.0), ledgeM.mul(0.65));
     if (ice) n = mix(vec3(0, 0, 1), n, float(0.038).add(oneMinus(smoothstep(0.4, 0.85, sampleH)).mul(0.278)));
-    if (wetAmt > 0) n = normalize(mix(n, vec3(0,0,1), smoothstep(0.08,0.73,puddle)).add(vec3(ripple,0)));
+    if (wetAmt > 0) n = normalize(mix(n, vec3(0,0,1), smoothstep(0.08,0.73,puddle)).add(vec3(core ? ripple.add(poolWaves(wpos, length(fwidth(wpos))).mul(puddle)) : ripple,0)));
     if (snowAmt > 0) n = mix(n, vec3(0, 0, 1), snowM.mul(0.78));
     if (veil) n = mix(n, vec3(0, 0, 1), veil.mul(0.55)); // (a veil is smooth: it hides the grain of the ground under it)
     if (press) n = mix(n, vec3(0, 0, 1), press);

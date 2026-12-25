@@ -5,7 +5,7 @@ import * as TSLmod from 'three/tsl';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { Break, Fn, If, Loop, cameraPosition, clamp, dFdx, dFdy, dot, float, length, max, min, mix, normalWorldGeometry, normalize, oneMinus, positionWorld, smoothstep, sqrt, uniform, vec2, vec3 } = TSL;
+const { Break, Fn, If, Loop, abs, cameraPosition, clamp, cos, dFdx, dFdy, dot, float, length, max, min, mix, normalWorldGeometry, normalize, oneMinus, positionWorld, smoothstep, sqrt, texture, time, uniform, vec2, vec3 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 
@@ -14,6 +14,34 @@ export const surfaceCore = (): boolean => (globalThis as { __SURFACE_CORE?: bool
 
 /** Direction to the light of the sky (sun or moon) in the world. The game sets it once per picture, every material reads the same one. */
 export const TO_SUN: { value: THREE.Vector3 } & N = uniform(new THREE.Vector3(0, 1, 0));
+
+/** Wetness of the ground (0 dry … 1 soaked) and the colour of what falls, for every material of a race. Set by the game. */
+export const WEATHER: { wet: { value: number }; tint: { value: THREE.Color } } = { wet: uniform(1), tint: uniform(new THREE.Color(1, 1, 1)) };
+
+/** Porous ground drinks water and turns dark, dense stone hardly changes. `dry` = the roughness of the dry surface, it tells which it is.
+ *  Returns the factor on the colour. */
+export const soaked = (wet: N, dry: N): N => oneMinus(wet.mul(mix(float(0.16), float(0.58), smoothstep(0.35, 0.92, dry))));
+
+/** Slope (x, z) of the small waves wind drives over a puddle: three trains, 31 to 11 cm long. `foot` = metres one pixel covers, they end where
+ *  a pixel no longer resolves them. */
+export function poolWaves(at: N, foot: N): N {
+  let slope: N = vec2(0, 0);
+  for (const [length_, turn, height] of [[0.31, 0.35, 0.0011], [0.19, -0.42, 0.0006], [0.11, 0.95, 0.00028]]) {
+    const k = 2 * Math.PI / length_, d = vec2(Math.cos(turn), Math.sin(turn));
+    slope = slope.add(d.mul(cos(dot(at, d).mul(k).sub(time.mul(Math.sqrt(9.81 * k)))).mul(height * k)));
+  }
+  return slope.mul(oneMinus(smoothstep(0.015, 0.06, foot)));
+}
+
+/** Water that ran down steep rock leaves darker, smoother streaks: they start under ledges and hold on to hollows. `up` = y of the normal of the
+ *  mesh, `flat` = its (x, z), `wobble` 0 … 1 bends them, `hollow` 0 (raised) … 1 (deep). One read of the coarse noise. */
+export function runoff(noise: THREE.Texture, at: N, up: N, flat: N, wobble: N, hollow: N): N {
+  const along = at.x.add(at.z).mul(0.7071), across = at.x.sub(at.z).mul(0.7071);
+  const face = mix(along, across, smoothstep(0.35, 0.65, abs(flat.x.add(flat.y)).mul(0.7071).div(max(length(flat), 0.05))));
+  const run = texture(noise, vec2(face.mul(0.115).add(wobble.mul(0.09)), at.y.mul(0.0061)));
+  return smoothstep(0.54, 0.83, run.g.mul(0.62).add(run.b.mul(0.38))).mul(oneMinus(smoothstep(0.12, 0.45, clamp(up, 0, 1)))).mul(hollow.mul(0.45).add(0.55));
+}
+export const RUNOFF_TINT = [0.60, 0.55, 0.52] as const;
 
 /** The brightest gloss a pixel can still show: where the relief turns faster than one pixel resolves, the surface is rougher as a whole.
  *  Without it wet stone and packed sand sparkle at random while driving (Tokuyoshi & Kaplanyan 2019, the two constants are theirs).

@@ -157,6 +157,7 @@ Bildprobe des Material-Kerns auf der Render-Sandbox: `engine=next&core=1&aa=none
 
 #### FILES
 
+- `src/game/render/surface.ts`, `terrainMaterial.ts`, `materials.ts`: Gelände wird im Regen so nass wie die Piste, Pfützen auf ebenen Flächen mit Regenringen und Windwellen, Laufspuren am Fels (1H, Punkte 3 und 4).
 - `src/game/render/surface.ts`, `materials.ts`, `terrainMaterial.ts`: Material-Kern auch für Piste, Fels und alle Untergründe: Selbstschatten im Relief, ruhiger Glanz, Verdeckung in Vertiefungen, Nässe nach Porosität, Laufspuren an Felswänden. Noch ausgeschaltet (1H).
 - `src/game/textures.ts` (`heightSpan`): genutzter Höhenbereich je Textursatz, Relief in echten Zentimetern (1H).
 - `src/game/groundOptions.ts`, `world.ts`: Optionen der Untergründe in einem Modul, das Spiel und Shaderprüfung gemeinsam nutzen.
@@ -237,9 +238,11 @@ Bildprobe des Material-Kerns auf der Render-Sandbox: `engine=next&core=1&aa=none
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-25T17:40Z | 1H | `THIS` | npm run check | PENDING | |
-| 2026-12-25T17:40Z | 1H | `THIS` | Bildproben mit `core=1`: boonta (nah, Start, Kurve), frost, aquilaris im Regen | PENDING | |
-| 2026-12-25T17:37Z | 1H | `THIS` | CORE=1 shaderlimits: neun Welten, alle Untergründe fest und mit weichem Rand | PASS | Höchstens 12 Texturen, kein Name doppelt. |
+| 2026-12-25T17:47Z | 1H | `THIS` | Bildproben mit `core=1`: boonta (nah, Start, Kurve), frost, aquilaris im Regen | PENDING | |
+| 2026-12-25T17:45Z | 1H | `THIS` | CORE=1 shaderlimits mit Regen in vier Welten | PASS | Höchstens 12 Texturen, kein Name doppelt. |
+| 2026-12-25T17:42Z | 1H | Arbeitsbaum | CORE=1 shaderlimits | FAIL | Ein Name im Gelände jeder Welt doppelt: Verdeckung las die Projektionsgewichte über `normalWorld`. Der Kern nimmt jetzt überall die Normale der Geometrie. |
+| 2026-12-25T17:46Z | 1H | `badad8e463dd8cd5ddaa435d0ca991ef1850815a` | npm run check | PASS | Exit 0, 340 s, 17 Strecken, 26 Modelle, Relay. |
+| 2026-12-25T17:37Z | 1H | `badad8e463dd8cd5ddaa435d0ca991ef1850815a` | CORE=1 shaderlimits: neun Welten, alle Untergründe fest und mit weichem Rand | PASS | Höchstens 12 Texturen, kein Name doppelt. |
 | 2026-12-25T17:36Z | 1H | `3586a574e1228db495339bffd9754203c7fbf623` | Höhenkanal der Bodentexturen gemessen (boonta) | FAIL | Lockerer Boden 0,39 bis 0,56, Geröll 0,46 bis 0,64. Relief von 5 cm kam als 8 mm an. Behoben mit `heightSpan`. |
 | 2026-12-25T17:27Z | 1H | `3586a574e1228db495339bffd9754203c7fbf623` | live.mjs, `engine=next&core=1&aa=none&sh=3&sd=2&tex=1024&rs=1`, boonta Landschaft, mit und ohne Relief | PASS | 222 Pipelines, 0 Fehler, Relief ohne Bildfehler, Wirkung zu schwach. |
 | 2026-12-25T16:40Z | 1G | `a1efca349cc118ce59846650a24c008bf5099e64` | npm run proben 1G auf der RTX 4090 des Auftraggebers, 2560 x 1440, 320 Messungen | PASS | Luft 0,17 ms (Strahlen allein 0,17, Unterschied des ganzen Bilds 0,10), Grenze 1,2 ms. Ganzes Bild 20,8 ms. [Werte](User_Uploads/Bildproben/26122517/proben.json) |
@@ -349,7 +352,8 @@ Bildprobe des Material-Kerns auf der Render-Sandbox: `engine=next&core=1&aa=none
 
 ## COMMITS
 
-- **`THIS`:** 1H: Kern für Piste, Fels und alle Untergründe, Höhenbereich je Textursatz gemessen.
+- **`THIS`:** 1H: Gelände im Regen nass mit Pfützen, Laufspuren am Fels, Verdeckung in Vertiefungen.
+- **`badad8e463dd8cd5ddaa435d0ca991ef1850815a`:** 1H: Kern für Piste, Fels und alle Untergründe, Höhenbereich je Textursatz gemessen.
 - **`3586a574e1228db495339bffd9754203c7fbf623`:** 1G: Abnahme mit der Messung auf der RTX 4090, Render-Sandbox dokumentiert.
 - **`954fe270d32e1e216dee0b15c1a879b35ed64f97`:** Bildproben des Auftraggebers (1G auf der RTX 4090).
 - **`a1efca349cc118ce59846650a24c008bf5099e64`:** 1D, 1F, 1M: Quittung der Abnahme.
