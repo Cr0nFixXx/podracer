@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`
 
-**Last Successful Commit:** `99810fc5cda4a1473ccaa414d8139a76b4663d04`
+**Last Successful Commit:** `593459aab1a4124d9e7e8b2776a573908f9bc2ff`
 
 **Remote:** `origin`
 
@@ -143,7 +143,7 @@ Part of the Skill: arena-wa-state
 
 **Step:** 1H
 
-**Status:** `PENDING_CHECKS`
+**Status:** `IN_PROGRESS`
 
 Aktiv: Boden, Geröll, Senke und Fels als Ebenen gemeinsamer Texturen (`stackSets`), Texturprüfung in `npm run check`. Gebaut, aber ausgeschaltet (`surfaceCore`): Bodenrelief mit Selbstschatten und Glanz-Kantenglättung in `render/surface.ts`. Offen in 1H: die Bildprobe des Kerns, Höhenmischung, Verwitterung, Nässe.
 
@@ -151,7 +151,9 @@ Der durchsichtige Boden (1D) ist in der Sandbox belegt behoben. Die Bestätigung
 
 ### NEXT STEP
 
-`npm run check`, `harness:build`, `build:web`, `check:net`, `build` auf dem Commit dieses Standes. Danach Bildprobe des Kerns: Prüfseite mit `engine=next&core=1&aa=none&tex=256&rs=0.25`, Ansicht `landschaft` auf boonta, einmal mit Relief und einmal mit `userData.relief.value = 0`. Bei Erfolg `surfaceCore` einschalten.
+Bildprobe des Material-Kerns: Prüfseite mit `engine=next&core=1&aa=none&tex=256&rs=0.25`, Ansicht `landschaft` auf boonta, einmal mit Relief und einmal mit `userData.relief.value = 0`. Bei Erfolg `surfaceCore` einschalten, danach Höhenmischung, Verwitterung und Nässe (1H, Punkte 1, 3, 4).
+
+Vom Auftraggeber erbeten: auf der RTX 4090 mit SSGI je ein Blick auf Boonta-Kessel und Frostspalt-Ring, ob der Boden überall geschlossen ist.
 
 ### LAST CHANGES
 
@@ -227,8 +229,8 @@ Der durchsichtige Boden (1D) ist in der Sandbox belegt behoben. Die Bestätigung
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-25T05:55Z | 1H | `THIS` | npm run check, harness:build, build:web, check:net, build | PENDING | |
-| 2026-12-25T05:54Z | 1H | `THIS` | shaderlimits, neun Welten, mit und ohne `CORE=1` | PASS | Höchstens 13 Texturen im Gelände, kein Name doppelt. |
+| 2026-12-25T05:56Z | 1H | `593459aab1a4124d9e7e8b2776a573908f9bc2ff` | npm run check, harness:build, build:web, check:net, build, dazu `.npmrc` dieses Standes | PASS | Alle Exit 0: 411 Modultests, 26 Modelle, 17 Strecken, Relay, HTTP 200, dist/index.html 34,8 MB. |
+| 2026-12-25T05:54Z | 1H | `593459aab1a4124d9e7e8b2776a573908f9bc2ff` | shaderlimits, neun Welten, mit und ohne `CORE=1` | PASS | Höchstens 13 Texturen im Gelände, kein Name doppelt. |
 | 2026-12-25T05:51Z | 1H | `5556ebe0f2a153f7f1494fb087a3fea0d5bd7460` | shaderlimits auf dem Ausgangsstand | FAIL | `ice`, `malastare`, `crystal`: ein Name im Gelände doppelt, auch ohne SSGI. Bestand schon vor dieser Sitzung. |
 | 2026-12-25T05:46Z | 1H | `e876ab6155f3a2677ac4c05c3a044955d82105fd` | npm run check | FAIL | Abgebrochen: Der neue Test meldet den Doppelnamen auf drei Welten. |
 | 2026-12-25T05:42Z | 1H | `e876ab6155f3a2677ac4c05c3a044955d82105fd` | Bildprobe des Bodenreliefs, boonta | BLOCKED | Drei Anläufe: ungültiger Shader (behoben), Zeit, Speicher. |
@@ -315,12 +317,13 @@ Der durchsichtige Boden (1D) ist in der Sandbox belegt behoben. Die Bestätigung
 - **1B, offen für den Auftraggeber:** r188 rechnet die Mehrfachstreuung der Umgebungsspiegelung neu. Metall in `classic` weicht deshalb von r187 ab (Startplatz: Mittel 1,4, höchstens 63 von 255; Himmel und Gelände sind gleich). Pixelgleich ginge nur mit einer Kopie des alten Lichtmodells. `classic` entfällt mit 1P.
 - Die Sandbox hat 2 GB RAM und keine Grafikkarte. Bildraten sind hier nicht messbar.
 - Parallele Renderläufe haben die Sandbox am 24.12. zum Absturz gebracht. Vor langen Läufen pushen, nie zwei gleichzeitig.
-- `npm run build` braucht seit den Foto-Himmeln 1.000 MB Heap. Das Skript setzt 1.100 MB. Ohne Auslagerungsspeicher beendete das System am 24.12. einen Lauf mit 1.300 MB.
+- `npm run build` braucht seit den Foto-Himmeln 1.000 MB Heap. Das Skript setzt 1.100 MB, `.npmrc` dazu einen Kurzzeitspeicher von 1 MB. Mit 4 MB brach einer von zwei Läufen ab. Der große Check wird dadurch langsamer, Aufruf in `docs/regeln/tests.md`. Ohne Auslagerungsspeicher beendete das System am 24.12. einen Lauf mit 1.300 MB.
 - Der Branch `01a29e8a-c14a-77e2-90fe-cdb958cdd2f5_Claude_4d` gehört zu einem parallelen Planungslauf und bleibt unberührt.
 
 ## COMMITS
 
-- **`THIS`:** 1H: Gelände auf Eis, Malastare und Ilum ohne doppelten Namen.
+- **`THIS`:** 1H: Quittung der Sitzung 7, Speicherregeln für Build und Check.
+- **`593459aab1a4124d9e7e8b2776a573908f9bc2ff`:** 1H: Gelände auf Eis, Malastare und Ilum ohne doppelten Namen.
 - **`e876ab6155f3a2677ac4c05c3a044955d82105fd`:** 1H: Material-Kern gebaut und ausgeschaltet, Prüfung auf doppelte Namen, Build mit weniger Speicher.
 - **`8c7cfb16115f76cee3c316fa6c73cd6e17d98e50`:** 1H: Vier Bodenarten als Textur-Ebenen, Gelände bindet 12 statt 16 Texturen.
 - **`67061108c15a04da5b5334d9c8ee59fa538888ea`:** 1H: Texturprüfung je Welt in `npm run check`.

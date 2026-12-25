@@ -69,6 +69,14 @@ Bildkosten ohne Grafikkarte (24.12.2026): `magma` 7 bis 10 s je Bild, `boonta` 2
 
 Prüfseite der neuen Kette: `game.html?engine=next`, dazu `&post=velocity`, `&post=surface` oder `&post=normal` für den Inhalt des Vorpasses und `&aa=none|fxaa|smaa`.
 
+## Speicher der Skripte
+
+`.npmrc` gibt Node einen Kurzzeitspeicher von 1 MB, sonst beendet eine Maschine mit 2 GB `npm run build` (Spitze 1,26 statt 1,32 GB, mit 4 MB brach einer von zwei Läufen ab). Simulationen werden damit etwa halb so schnell. Für den großen Check deshalb überschreiben:
+
+```sh
+npm run check --node-options=--max-semi-space-size=16
+```
+
 ## Texturgrenze
 
 WebGPU erlaubt 16 Texturen und 16 Sampler je Shader-Stufe und zeichnet ein Material darüber **nicht**, ohne Hinweis im Spiel. [shaderlimits.ts](../../tools/ci/shaderlimits.ts) zählt jede Welt mit Ultra, SSGI und beiden Schattenlampen und ist der letzte Test in `npm run check`. Einzeln, mit Liste der Bindungen:

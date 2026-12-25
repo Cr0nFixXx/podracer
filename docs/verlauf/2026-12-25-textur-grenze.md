@@ -35,4 +35,4 @@ Die neue Prüfung fand denselben Fehlertyp im Ausgangsstand `5556ebe`: Auf `ice`
 
 ## Build
 
-`npm run build` brach zweimal mit Exit 137 ab, der Node-Prozess lag bei 1,32 GB. Mit `.npmrc` (`--max-semi-space-size=1`) liegt die Spitze bei 1,26 GB, zwei Läufe hintereinander bestanden.
+`npm run build` brach zweimal mit Exit 137 ab, der Node-Prozess lag bei 1,32 GB. Mit `.npmrc` (`--max-semi-space-size=1`) liegt die Spitze bei 1,26 GB, zwei Läufe hintereinander bestanden. Mit 4 MB brach einer von zwei Läufen ab. Der große Check wird mit 1 MB deutlich langsamer, der Aufruf dafür steht in den [Regeln](../regeln/tests.md).
