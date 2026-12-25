@@ -10,6 +10,8 @@ Diese Datei enthält keine Zugangsdaten. Passwörter nie hier ablegen.
 | Name | `arena-sandbox-pve02` |
 | Host | `connect0.k-obs.com`, Port `22811`, Benutzer `root` |
 | System | Debian 13, 10 Kerne, 24 GB RAM, **keine GPU** |
+
+**GPU-Sandbox:** `arena-gpu-sandbox-pve02`, Host `connect0.k-obs.com`, Port `22822`, Benutzer `root`, Debian 13, 10 Kerne, 16 GB RAM, AMD Radeon Pro VII 16 GB. Einrichtung wie unten, Stand: nicht erreichbar (Anmeldung abgelehnt).
 | Zugang | SSH mit Passwort (vom Auftraggeber geliefert) |
 
 ## Einrichtungsstand
@@ -17,8 +19,9 @@ Diese Datei enthält keine Zugangsdaten. Passwörter nie hier ablegen.
 | Datum (UTC) | Stand | Ergebnis |
 |---|---|---|
 | 2026-12-25 | Anmeldung mit zwei Passwortformen (Platzhalter `<DEINE-HEX-ID>` durch `B4` und `Claude_B4` ersetzt) | `Authentication failed`. Keine Einrichtung möglich. |
+| 2026-12-25 (Sitzung 7, zweiter Lauf) | Anmeldung auf CPU-Sandbox (`22811`) mit `Claude_B4_…` und `CLAUDE_B4_…`, auf GPU-Sandbox (`22822`) mit `Claude_B4_…` | `Permission denied (publickey,password)` auf beiden Hosts. Keine Einrichtung möglich. Nicht weiter probiert, um keine Sperre auszulösen. |
 
-**Stand: nicht eingerichtet, nicht erreichbar.** Es wurde nichts auf dem Server verändert. `/root/RENDER.STATE.md` existiert dort noch nicht.
+**Stand: nicht eingerichtet, nicht erreichbar (beide Hosts).** Es wurde nichts auf dem Server verändert. `/root/RENDER.STATE.md` existiert dort noch nicht.
 
 ## Nächste Aktion
 
