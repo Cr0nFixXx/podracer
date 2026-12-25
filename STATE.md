@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 6 (Sitzung 6 auf `01a29b76-…_Claude_B4`, Auftrag des Nutzers: Bodenfehler beheben, Bildproben in der Sandbox, Streckennamen unverändert)
+**Session Number:** 7 (Wiederaufnahme auf `01a29b76-…_Claude_B4`, Sitzung 6 war unterbrochen. Auftrag: Stand fortsetzen, Streckennamen unverändert)
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -143,7 +143,7 @@ Part of the Skill: arena-wa-state
 
 **Step:** 1D-Fix „Boden neben den Strecken durchsichtig“ (Nutzerbefund Sitzung 6)
 
-**Status:** `PENDING_CHECKS`. Ursache im Code belegt: `src/game/render/prepass.ts` cachte die Liste der Bodenmaterialien (`userData.ground`) beim ersten Bild. Später erzeugte Bodenmaterialien blieben im Vorpass transparent und fehlten in Tiefe und Normalen. Fix: Liste jedes Bild neu aufbauen. Typcheck und `npm run check` sind grün. Die Sichtprobe fehlt noch.
+**Status:** `VERIFIED` für die automatischen Prüfungen auf `e1fc51c` (alle Freigabebefehle Exit 0). Die Sichtprobe in voller Güte bleibt `BLOCKED` (keine Grafikkarte, siehe NEXT STEP). Ursache im Code belegt: `src/game/render/prepass.ts` cachte die Liste der Bodenmaterialien (`userData.ground`) beim ersten Bild. Später erzeugte Bodenmaterialien blieben im Vorpass transparent und fehlten in Tiefe und Normalen. Fix: Liste jedes Bild neu aufbauen. Typcheck und `npm run check` sind grün. Sandbox-Proben bei `369c55f` sind `PASS`, siehe CHECKS.
 
 Vorher galt: 1D `BLOCKED` (Bildprobe in voller Güte, siehe unten).
 
@@ -213,7 +213,8 @@ Code von 1D, 1F, 1G und 1M ist fertig und besteht alle automatischen Prüfungen.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-25 | 1D-Fix | `THIS` | npm run check (Sandbox, lokal vor dem Commit) | PASS | tsc, 17 Strecken, Relay, Exit 0. Gelaufen auf dem Arbeitsstand vor dem Commit. |
+| 2026-12-25 | 1D-Fix | `e1fc51c` | npm run check, harness:build, build:web, check:net, build (Sitzung 7, sauberer Checkout von `e1fc51c`, npm ci) | PASS | Alle Exit 0. 17 Strecken, `All tracks passed`, Relay HTTP 200, `dist/index.html` 34,8 MB. |
+| 2026-12-25 | 1D-Fix | `e1fc51c` | Sichtprobe Boden bei Renntempo in voller Güte | BLOCKED | Keine Grafikkarte in der Sandbox. Probe nur auf dem Rechner des Auftraggebers mit `REF_GPU=1`. |
 | 2026-12-25 | 1D-Fix | `369c55f` | node tools/harness/ref.mjs magma --only landschaft --query "fast&aa=none" | PASS (Probe) | 147 Pipelines, 0 Meldungen, keine durchsichtigen Bodenstellen sichtbar. Ausgangslage und jetzt gleich. |
 | 2026-12-25 | 1D-Fix | `369c55f` | node tools/harness/ref.mjs boonta --only landschaft (Standard) | PASS (Probe) | 173 Pipelines, 14 Texturen, 0 Meldungen, Sand neben der Strecke voll. Ausgangslage und jetzt gleich. Der gemeldete Fehler ist hier NICHT reproduziert. |
 | 2026-12-24T19:50Z | 1N | `348e95503778cb63b2ec6545d3b3f79c413ae12d` | npm run check im sauberen Checkout | PASS | 407 Modultests, 26 Modelle, 17 Strecken, Relay, Exit 0. Streckenwerte gleich `73eb6fb`. |
@@ -282,7 +283,8 @@ Code von 1D, 1F, 1G und 1M ist fertig und besteht alle automatischen Prüfungen.
 
 ## COMMITS
 
-- **`THIS`:** 1D-Fix: Bodenliste im Vorpass je Bild neu aufbauen (Sitzung 6, Branch `01a29b76-…_Claude_B4`).
+- **`THIS`:** Sitzung 7: Receipt zu `e1fc51c`. Alle Freigabeprüfungen PASS, 1D-Fix automatisch verifiziert, Sichtprobe in voller Güte BLOCKED (Branch `01a29b76-…_Claude_B4`).
+- **`e1fc51c`:** STATE: Sichtproben 1D-Fix (magma, boonta), Befund nicht reproduziert.
 - **`84508b66b61d7de0e613df77f262a3f314a51464`:** Stand `Claude_proto` beim Sitzungsstart (Basis, kein eigener Commit).
 - **`348e95503778cb63b2ec6545d3b3f79c413ae12d`:** 1N: Abnahme, Speichergrenze im Build-Skript, Doku der Schritte 1D bis 1N.
 - Älter: 1N: Quittung.
