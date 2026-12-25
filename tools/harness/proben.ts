@@ -79,18 +79,27 @@ W.probeSun = async (i: number): Promise<ProbeResult> => {
   return { werte: { kugel_grad: ballMost, himmel_grad: skyMost, ...werte }, bilder };
 };
 
-/** 1F, second half: the hours run past, no step of the picture may be brighter or darker by 0.3 EV. Needs `?tod=cycle`. */
-W.probeFade = async (i: number, from: number, to: number, step: number): Promise<ProbeResult> => {
-  await W.refShot(i, 'landschaft'); const G = game(), bilder: Record<string, string> = {}, fwd = G.camera.getWorldDirection(new THREE.Vector3()), l = Math.hypot(fwd.x, fwd.z) || 1, at = G.camera.position, rows: [number, number][] = [];
-  const lin = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4), marks = [from, (from + to) / 2, to];
-  G.state = 'race'; G.raceTime = from; for (let k = 0; k < 12; k++) G.applyEnv(0.5); for (let k = 0; k < 3; k++) await show(G, 0.5);
-  for (let t = from; t <= to + 1e-6; t += step) {
-    G.raceTime = t; for (let k = 0; k < 4; k++) G.applyEnv(step / 4); G.placeShadow(at.x, at.y, at.z, fwd.x / l, fwd.z / l);
-    const p = await draw(G, step), d = p.data.data; let sum = 0; for (let k = 0; k < d.length; k += 16) sum += 0.2126 * lin(d[k] / 255) + 0.7152 * lin(d[k + 1] / 255) + 0.0722 * lin(d[k + 2] / 255);
-    rows.push([t, Math.log2(Math.max(1e-5, sum / (d.length / 16)))]); if (marks.some(q => Math.abs(q - t) < step / 2)) bilder[`zeit_${Math.round(t)}s`] = p.url();
+/** 1F, second half: the hours run past, the picture may not jump by 0.3 EV. Needs `?tod=cycle`. A step of several seconds cannot tell a jump from
+ *  an even dusk: where it changes by a quarter of a stop or more, the same seconds are walked again in steps of `fine`. */
+W.probeFade = async (i: number, from: number, to: number, step: number, fine: number): Promise<ProbeResult> => {
+  await W.refShot(i, 'landschaft'); const G = game(), bilder: Record<string, string> = {}, fwd = G.camera.getWorldDirection(new THREE.Vector3()), l = Math.hypot(fwd.x, fwd.z) || 1, at = G.camera.position;
+  const lin = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4), marks = [from, (from + to) / 2, to]; G.state = 'race';
+  const walk = async (a: number, b: number, s: number, keep: boolean): Promise<[number, number][]> => {
+    const rows: [number, number][] = []; G.raceTime = a; for (let k = 0; k < 12; k++) G.applyEnv(0.5); for (let k = 0; k < 3; k++) await show(G, 0.5);
+    for (let t = a; t <= b + 1e-6; t += s) {
+      G.raceTime = t; for (let k = 0; k < 4; k++) G.applyEnv(s / 4); G.placeShadow(at.x, at.y, at.z, fwd.x / l, fwd.z / l);
+      const p = await draw(G, s), d = p.data.data; let sum = 0; for (let k = 0; k < d.length; k += 16) sum += 0.2126 * lin(d[k] / 255) + 0.7152 * lin(d[k + 1] / 255) + 0.0722 * lin(d[k + 2] / 255);
+      rows.push([t, Math.log2(Math.max(1e-5, sum / (d.length / 16)))]); if (keep && marks.some(q => Math.abs(q - t) < s / 2)) bilder[`zeit_${Math.round(t)}s`] = p.url();
+    }
+    return rows;
+  };
+  const most = (r: [number, number][]): [number, number] => r.reduce<[number, number]>((m, q, k) => (k && Math.abs(q[1] - r[k - 1][1]) > m[0] ? [Math.abs(q[1] - r[k - 1][1]), q[0]] : m), [0, r[0][0]]);
+  const rows = await walk(from, to, step, true), coarse = most(rows); let jump = coarse, looked = '';
+  if (fine < step) {
+    const spans: [number, number][] = []; rows.forEach((q, k) => { if (!k || Math.abs(q[1] - rows[k - 1][1]) < 0.25) return; const last = spans[spans.length - 1]; if (last && last[1] === rows[k - 1][0]) last[1] = q[0]; else spans.push([rows[k - 1][0], q[0]]); });
+    jump = [0, 0]; for (const [a, b] of spans) { const r = await walk(a, b, fine, false), m = most(r); if (m[0] > jump[0]) jump = m; looked += `${a}-${b} s: ${r.map(q => q[1].toFixed(2)).join(' ')} | `; }
   }
-  let jump = 0, when = 0; for (let k = 1; k < rows.length; k++) { const d = Math.abs(rows[k][1] - rows[k - 1][1]); if (d > jump) { jump = d; when = rows[k][0]; } }
-  return { werte: { sprung_ev: jump, sprung_bei_s: when, schritt_s: step, von_s: from, bis_s: to, spanne_ev: Math.max(...rows.map(r => r[1])) - Math.min(...rows.map(r => r[1])), verlauf: rows.map(r => r[1].toFixed(2)).join(' ') }, bilder };
+  return { werte: { sprung_ev: jump[0], sprung_bei_s: jump[1], sprung_in_s: fine, grob_ev: coarse[0], grob_bei_s: coarse[1], grob_in_s: step, nachgemessen: looked, spanne_ev: Math.max(...rows.map(r => r[1])) - Math.min(...rows.map(r => r[1])), verlauf: rows.map(r => r[1].toFixed(2)).join(' ') }, bilder };
 };
 
 /** 1G: what the lit air costs on the graphics card. The march is timed by itself, march and composite as the difference of the whole picture. */

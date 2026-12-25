@@ -151,7 +151,7 @@ Stand 1H unverändert: Bodenarten als Textur-Ebenen und Texturprüfung aktiv, Re
 
 ### NEXT STEP
 
-`node tools/harness/proben.mjs --software --rs 0.35` auf dem Commit dieses Standes, danach `npm run check`, `harness:build`, `build:web`, `check:net`, `build`.
+`node tools/harness/proben.mjs 1F --nur zeiten --software` auf dem Commit dieses Standes, danach `npm run check`, `harness:build`, `build:web`, `check:net`, `build`.
 
 ### LAST CHANGES
 
@@ -231,8 +231,12 @@ Stand 1H unverändert: Bodenarten als Textur-Ebenen und Texturprüfung aktiv, Re
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-25T15:50Z | 1D | `THIS` | proben.mjs --software, alle Proben, dazu npm run check, harness:build, build:web, check:net, build | PENDING | |
-| 2026-12-25T15:47Z | 1G | `THIS` | proben.mjs 1G --software, Ablaufprobe | SKIP | Ablauf fehlerfrei, Werte ohne Grafikkarte nicht wertbar. Verlangt ist die RTX 4090. |
+| 2026-12-25T16:10Z | 1F | `THIS` | proben.mjs 1F --nur zeit --software, dazu npm run check, harness:build, build:web, check:net, build | PENDING | |
+| 2026-12-25T16:09Z | 1M | `7f80819949b86ab35f837cde0da512b2e7583b6a` | proben.mjs 1M --software --rs 0.35 | PASS | Eigener Pod behält 97 % seiner Kanten bei 500 km/h, Boden in Fahrtrichtung 46 %. |
+| 2026-12-25T16:05Z | 1F | `7f80819949b86ab35f837cde0da512b2e7583b6a` | proben.mjs 1F, Überblendung, ganzer Tag in Schritten von 4 s | FAIL | 0,34 EV zwischen Sekunde 136 und 140. Der Schritt trennt Sprung und gleichmäßigen Abfall nicht, auffällige Stellen werden jetzt in 0,5 s nachgemessen. |
+| 2026-12-25T15:58Z | 1F | `7f80819949b86ab35f837cde0da512b2e7583b6a` | proben.mjs 1F, Chromkugel | PASS | Höchstens 0,4° in der Kugel, 0,2° am Himmel, bei Tag, Abend und Morgen. |
+| 2026-12-25T15:54Z | 1D | `7f80819949b86ab35f837cde0da512b2e7583b6a` | proben.mjs 1D --software --rs 0.35 | PASS | Flächen in der Sonne 1,56 %, im Schatten 5,9 %. |
+| 2026-12-25T15:47Z | 1G | `7f80819949b86ab35f837cde0da512b2e7583b6a` | proben.mjs 1G --software, Ablaufprobe | SKIP | Ablauf fehlerfrei, Werte ohne Grafikkarte nicht wertbar. Verlangt ist die RTX 4090. |
 | 2026-12-25T15:40Z | 1G | `8bc6f3727ae3339acf23c50a958a01b61ee130f7` | Erste Fassung der Probe | FAIL | Ganzes Bild kürzer als sein Teil: drei Aufrufe je Bildschirmbild, Three.js führt Durchgänge aber nur einmal aus. Jetzt wartet jede Aufnahme auf den Bildschirm. |
 | 2026-12-25T15:20Z | 1F | `8bc6f3727ae3339acf23c50a958a01b61ee130f7` | Erste Fassung der Kugelprobe | FAIL | 7,7° Abweichung, gemessen wurde die Mitte des gedeckelten Scheins. Mit angehobenem Deckel 0,4°. |
 | 2026-12-25T05:56Z | 1H | `593459aab1a4124d9e7e8b2776a573908f9bc2ff` | npm run check, harness:build, build:web, check:net, build, dazu `.npmrc` dieses Standes | PASS | Alle Exit 0: 411 Modultests, 26 Modelle, 17 Strecken, Relay, HTTP 200, dist/index.html 34,8 MB. |
@@ -329,7 +333,8 @@ Stand 1H unverändert: Bodenarten als Textur-Ebenen und Texturprüfung aktiv, Re
 
 ## COMMITS
 
-- **`THIS`:** 1D, 1F, 1G, 1M: Abnahmeproben mit einem Befehl.
+- **`THIS`:** 1F: Überblendung misst auffällige Sekunden fein nach.
+- **`7f80819949b86ab35f837cde0da512b2e7583b6a`:** 1D, 1F, 1G, 1M: Abnahmeproben mit einem Befehl.
 - **`8bc6f3727ae3339acf23c50a958a01b61ee130f7`:** 1H: Quittung der Sitzung 7, Speicherregeln für Build und Check.
 - **`593459aab1a4124d9e7e8b2776a573908f9bc2ff`:** 1H: Gelände auf Eis, Malastare und Ilum ohne doppelten Namen.
 - **`e876ab6155f3a2677ac4c05c3a044955d82105fd`:** 1H: Material-Kern gebaut und ausgeschaltet, Prüfung auf doppelte Namen, Build mit weniger Speicher.
