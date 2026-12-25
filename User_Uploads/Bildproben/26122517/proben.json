@@ -1,0 +1,25 @@
+{
+ "proben": {
+  "1G Kosten der Luft": {
+   "bestanden": true,
+   "text": "0,17 ms bei 2560 x 1440 auf nvidia lovelace NVIDIA GeForce RTX 4090 (Grenze 1,2 ms), ganzes Bild 20,8 ms",
+   "werte": {
+    "luft_ms": 0.166912,
+    "strahlen_ms": 0.166912,
+    "unterschied_ms": 0.09830399999999884,
+    "bild_mit_ms": 20.767744,
+    "bild_ohne_ms": 20.66944,
+    "messungen": 320,
+    "stimmig": "ja",
+    "breite": 2560,
+    "hoehe": 1440,
+    "karte": "nvidia lovelace NVIDIA GeForce RTX 4090"
+   },
+   "meldungen": [],
+   "parameter": "engine=next&aa=smaa&ao=1&contact=1&vol=3&sh=3&tex=1024&rs=2",
+   "stand": "a1efca3",
+   "zeit": "2026-12-25T16:40:49.543Z",
+   "sekunden": 50
+  }
+ }
+}
