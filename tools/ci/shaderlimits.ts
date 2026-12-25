@@ -16,7 +16,7 @@ import { setupPodCascades } from '../../src/game/render/cascades';
 import { NextPost } from '../../src/game/render/pipeline';
 import { RaceLights } from '../../src/game/raceLights';
 import { PRESETS } from '../../src/game/settings';
-import type { TexSet } from '../../src/game/textures';
+import { stackSets, type TexSet } from '../../src/game/textures';
 
 const MAX = 16, FRAGMENT = 2;
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -58,8 +58,8 @@ function pretend(): () => void {
 const canvas: Any = { width: 64, height: 64, style: {}, addEventListener() {}, removeEventListener() {}, setAttribute() {}, getContext: () => thing({ getCurrentTexture: () => thing({ width: 64, height: 64, format: 'bgra8unorm' }) }) };
 
 // ---- the worlds
-const tex = (name: string, srgb = false) => { const t = new THREE.DataTexture(new Uint8Array(64).fill(128), 4, 4); t.name = name; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; return t; };
-const set = (name: string, glow = false): TexSet => ({ map: tex(`${name} Farbe`, true), normalMap: tex(`${name} Relief`), rhMap: tex(`${name} Höhe`), ...(glow ? { emissiveMap: tex(`${name} Glut`, true) } : {}) });
+const tex = (name: string, srgb = false, n = 4) => { const t = new THREE.DataTexture(new Uint8Array(n * n * 4).fill(128), n, n); t.name = name; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; return t; };
+const set = (name: string, glow = false, n = 4): TexSet => ({ map: tex(`${name} Farbe`, true, n), normalMap: tex(`${name} Relief`, false, n), rhMap: tex(`${name} Höhe`, false, n), ...(glow ? { emissiveMap: tex(`${name} Glut`, true, n) } : {}) });
 const THEMES = Object.keys(STRATA);
 
 async function world(theme: string) {
@@ -72,7 +72,9 @@ async function world(theme: string) {
   const shadow = setupPodCascades(sun, scene, gfx.shadows, true);
   const lamps = new RaceLights(scene); lamps.quality(gfx.shadows);
   const glow = theme === 'lava', layers = layersFor(theme);
-  const o: TerrainMatOpts = { themeId: theme, ground: set('Boden', glow), gravel: set('Geröll'), basin: set('Senke', !!layers.basinEmissive), rock: set('Fels'), layers, strata: STRATA[theme], cloud: 0.4, bump: true, waterY: theme === 'desert' || theme === 'mesa' || theme === 'oovo' ? undefined : -20, glint: 0.5, drift: '#ccaa88' };
+  // (as in world.ts: gravel and basin never exceed 1024, ground and rock follow the setting – two sizes at 2K and 4K, the dearer case)
+  const [ground, gravel, basin, rock] = stackSets([set('Boden', glow, 8), set('Geröll'), set('Senke', !!layers.basinEmissive), set('Fels', false, 8)]).sets;
+  const o: TerrainMatOpts = { themeId: theme, ground, gravel, basin, rock, layers, strata: STRATA[theme], cloud: 0.4, bump: true, waterY: theme === 'desert' || theme === 'mesa' || theme === 'oovo' ? undefined : -20, glint: 0.5, drift: '#ccaa88' };
   const mats: [string, THREE.Material][] = [['terrain', terrainMaterial(o)], ['road', surfaceMaterial(set('Piste', glow), {})], ['caveRock', caveMaterial(set('Höhle'), { tile: 15, strata: STRATA[theme], normalScale: 1.5 } as Any)]];
   for (const [name, m] of mats) {
     m.name = name; const geo = new THREE.PlaneGeometry(20, 20, 2, 2); geo.rotateX(-Math.PI / 2); const n = geo.attributes.position.count;

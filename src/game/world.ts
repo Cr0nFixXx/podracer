@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { hasBuiltWall, THEMES, type ThemeDef } from './data';
 import type { GfxSettings } from './settings';
-import { detailKindForTheme, generateTexture, generateTextures, restoreSurfaceTiles, waterDetailTexture, type TexSet, type TexSpec } from './textures';
+import { detailKindForTheme, generateTexture, generateTextures, restoreSurfaceTiles, stackSets, waterDetailTexture, type TexSet, type TexSpec } from './textures';
 import { caveMaterial, surfaceMaterial, type CaveOpts, type SurfaceOpts } from './materials';
 import { LAVA_TEX, SURF, SURFACES, surfaceOf, surfacePalette, trackSplashes } from './surfaces';
 import { TUNNEL_SHOULDER, mulberry32, tunnelArc, tunnelProfile, type Path, type Sample, type TrackData, type Obstacle } from './trackBuilder';
@@ -265,8 +265,9 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     const hull = rockMat.clone(); hull.side = THREE.BackSide; hull.name = 'mineHull';
     caveRock.mine = { lit, vault, hull, top: rockMat, out, glow }; disposables.push(glow, out, lit, vault, hull);
   }
+  const grounds = stackSets([groundTex, gravelTex, basinTex, cliffTex]), [groundSet, gravelSet, basinSet, rockSet] = grounds.sets; disposables.push(grounds);
   const groundMat = terrainMaterial({
-    themeId: theme.id, ground: groundTex, gravel: gravelTex, basin: basinTex, rock: cliffTex, meanElevation: avgY,
+    themeId: theme.id, ground: groundSet, gravel: gravelSet, basin: basinSet, rock: rockSet, meanElevation: avgY,
     groundScale: !theme.emissiveGround && hasPbr(PHOTO_GROUND[theme.id]) ? 2.7 : 1, // photo ground: ~11 m tiles instead of 30 m
     layers: TL, strata: STRATA[theme.id], cloud: theme.clouds * 0.45, bump, waterY,
     emissive: theme.emissiveGround ?? '#ff4a10', emissiveIntensity: 1.1,

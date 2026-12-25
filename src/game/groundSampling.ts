@@ -5,7 +5,7 @@ import type { TexSet, DetailKind } from './textures';
 // Match the node types of materials.ts (TSL swizzles are resolved by the backend).
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
-const { abs, clamp, dFdx, dFdy, dot, float, floor, fract, mix, normalize, oneMinus, smoothstep, step, texture, vec2, vec3, vec4 } = TSLmod as N;
+const { abs, clamp, dFdx, dFdy, dot, float, floor, int, fract, mix, normalize, oneMinus, smoothstep, step, texture, vec2, vec3, vec4 } = TSLmod as N;
 
 /** Move material into the lower layer's hollows only within the transition.
  * Bounded contrast keeps coverage monotone and the 0/1 endpoints exact. */
@@ -33,7 +33,7 @@ export function patches(q: N, rotation: number) {
     const local = q.sub(vec2(cell.x.add(cell.y.mul(0.5)), cell.y.mul(0.866025404)).div(1.48));
     const spin = (v: N) => vec2(unit.x.mul(v.x).sub(unit.y.mul(v.y)), dot(unit.yx, v)).mul(scale);
     const uv = spin(local).add(hash.xy);
-    const read = (map: Texture, shift: N, dx: N, dy: N) => texture(map, shift ? uv.add(spin(shift)) : uv).grad(spin(dx), spin(dy));
+    const read = (map: Texture, shift: N, dx: N, dy: N, layer?: number) => { const t = texture(map, shift ? uv.add(spin(shift)) : uv); return (layer === undefined ? t : t.depth(int(layer))).grad(spin(dx), spin(dy)); };
     const project = (n: N) => {
       const v = n.xy.sub(0.5);
       return vec4(vec2(dot(unit, v), unit.x.mul(v.y).sub(unit.y.mul(v.x))).add(0.5), n.zw);
@@ -50,13 +50,13 @@ export function patches(q: N, rotation: number) {
       return blend(a.read(map, offset, ddx, ddy).a, b.read(map, offset, ddx, ddy).a, c.read(map, offset, ddx, ddy).a, weights);
     },
     sample(set: TexSet, offset?: N) {
-      const ma = a.read(set.map, offset, dx, dy), mb = b.read(set.map, offset, dx, dy), mc = c.read(set.map, offset, dx, dy);
+      const k = set.layer, ma = a.read(set.map, offset, dx, dy, k), mb = b.read(set.map, offset, dx, dy, k), mc = c.read(set.map, offset, dx, dy, k);
       // Let the high parts of the stone cross the patch boundary. Keep all
       // material channels, including a glowing seam, on that same boundary.
       const biased = weights.mul(vec3(ma.a, mb.a, mc.a).add(0.34));
       const mixW = biased.div(dot(biased, vec3(1)));
       const read = (tile: typeof a, map: Texture) => tile.read(map, offset, dx, dy);
-      const slope = (tile: typeof a) => tile.project(read(tile, set.normalMap));
+      const slope = (tile: typeof a) => tile.project(tile.read(set.normalMap, offset, dx, dy, k));
       const emission = set.emissiveMap;
       return {
         albedo: blend(ma, mb, mc, mixW), normal: blend(slope(a), slope(b), slope(c), mixW),

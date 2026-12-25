@@ -29,7 +29,7 @@ import { nozzlePlanFor, POD_NOZZLES } from '../../src/game/podNozzles';
 import { PlayerView, rearCamera, seatCamera } from '../../src/game/playerView';
 import { DIFFICULTIES, PILOTS, PODS, STAT_KEYS, THEMES, TRACKS, type PodDef, type StatKey, type TrackDef } from '../../src/game/data';
 import { makeTerrainField, terrainLeafMaker } from '../../src/game/terrain';
-import { detailKindForTheme, detailNormalTexture, surfaceTileKey } from '../../src/game/textures';
+import { detailKindForTheme, detailNormalTexture, surfaceTileKey, setTextureAnisotropy, stackSets } from '../../src/game/textures';
 import { isSurfaceTile } from '../../src/game/texStore';
 import { impactSection } from '../../src/game/impacts';
 import { depotGeometry, lunarSites } from '../../src/game/lunarWorks';
@@ -6842,6 +6842,18 @@ test('ground buffer: occlusion and contact shadow survive the trip through one h
   ok(worst < 1e-9, `largest error ${worst}`); ok(top < 2048, `largest number ${top}, a half float is exact up to 2048`);
   // out of range and between two steps: never into the neighbour's bits
   for (const [o, s] of [[-1, 2], [2, -1], [1, 1], [0, 0], [0.999, 0.999], [0.5, 0.5]]) for (const d of [0, 0.5, 0.999]) { const [bo, bs] = unpackGround(packGround(o, s, d)); nearT(bo, Math.min(1, Math.max(0, o)), `occlusion ${o}`, 1.01 / OCC_STEPS); nearT(bs, Math.min(1, Math.max(0, s)), `shadow ${s}`, 1.01 / SUN_STEPS); }
+});
+
+test('ground layers: sets of one size share an array, every layer holds the bytes of its set, a second user keeps the originals', () => {
+  const make = (n: number, v: number) => { const t = (k: number) => { const d = new THREE.DataTexture(new Uint8Array(n * n * 4).fill(v + k), n, n); d.anisotropy = 4; return d; }; return { map: t(0), normalMap: t(1), rhMap: t(2) }; };
+  const a = make(8, 10), b = make(4, 20), c = make(4, 30), d = make(8, 40), { sets, dispose } = stackSets([a, b, c, d]);
+  const bytes = (t: THREE.Texture) => (t.image as { data: Uint8Array; depth: number });
+  eq(sets.map(s => s.layer), [0, 0, 1, 1], 'layers:'); ok(sets[0].map === sets[3].map && sets[1].map === sets[2].map && sets[0].map !== sets[1].map, 'one array per size');
+  for (const [i, s] of [a, b, c, d].entries()) for (const [key, off] of [['map', 0], ['normalMap', 1]] as const) { const o = bytes(s[key]).data, t = bytes(sets[i][key]).data, k = sets[i].layer! * o.length; ok(o.every((v, j) => t[k + j] === v) && o[0] === [10, 20, 30, 40][i] + off, `set ${i}, ${key}`); }
+  eq(sets[0].map.anisotropy, 4, 'anisotropy:'); setTextureAnisotropy(16); eq(sets[0].normalMap.anisotropy, 16, 'anisotropy of a running race:'); ok(a.map.image !== sets[0].map.image && !('layer' in a), 'the originals stay as they are');
+  // one ground used twice needs one layer, a set alone in its size stays a plain texture
+  const twice = stackSets([a, a, d]); eq(twice.sets.map(s => s.layer), [0, 0, 1], 'the same set twice:'); eq(bytes(twice.sets[0].map).depth, 2, 'layers of it:'); const lone = stackSets([a, b]); ok(lone.sets[0] === a && lone.sets[1] === b, 'nothing to share');
+  dispose(); twice.dispose(); lone.dispose(); setTextureAnisotropy(8); eq(sets[0].map.anisotropy, 16, 'a disposed array is let go:');
 });
 
 // (last: it draws every world with the real post chain on a device made of paper, see shaderlimits.ts)

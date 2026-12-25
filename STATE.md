@@ -141,20 +141,23 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 1D
+**Step:** 1H
 
 **Status:** `PENDING_CHECKS`
 
-Durchsichtiger Boden behoben. Ursache: Im Rennen werfen ab Schattenstufe 2 zwei bewegte Lampen (`raceLights.ts`) eigene Schatten. Das Gelände bindet dann 16 Texturen je Shader-Stufe, mit Farbstreuung (SSGI) 17. WebGPU erlaubt 16 und zeichnet das Material nicht. Verdeckung, Kontaktschatten und Farbstreuung liegen jetzt in einer Textur (`groundPack.ts`). Offen ist die Bildprobe mit SSGI in der Sandbox und die Bestätigung des Auftraggebers auf der RTX 4090.
+Erster Teil von 1H: Boden, Geröll, Senke und Fels sind Ebenen gemeinsamer Texturen (`stackSets`), die Texturprüfung läuft in `npm run check`. Offen in 1H: `render/surface.ts` mit Höhenmischung, Parallax mit Selbstschatten, Verwitterung, Nässe, Glanz-Kantenglättung.
+
+Der durchsichtige Boden (1D) ist in der Sandbox belegt behoben. Die Bestätigung auf der RTX 4090 steht aus.
 
 ### NEXT STEP
 
-`npm run check`, `harness:build`, `build:web`, `check:net`, `build` auf dem Commit dieses Standes, danach das Startbild boonta mit `engine=next&ssgi=1&sh=3&wx=dust` rendern. Danach 1H.
+`npm run check` und das Startbild boonta (`engine=next&aa=smaa&wx=dust&ssgi=1&sh=3&tex=256&rs=0.3`) auf dem Commit dieses Standes, Vergleich mit `docs/verlauf/2026-12-25-bildproben/boonta_start_ssgi_behoben.jpg`. Danach 1H, Punkt 5 (Glanz-Kantenglättung) und Punkt 2 (Parallax im Gelände).
 
 ### LAST CHANGES
 
 #### FILES
 
+- `src/game/textures.ts` (`stackSets`), `groundSampling.ts`, `terrainMaterial.ts`, `world.ts`: vier Bodenarten als Ebenen von zwei (gleiche Größe) oder vier Texturen statt acht (1H).
 - `tools/ci/shaderlimits.ts`, `unit.ts`: Texturprüfung aus Plan 1H. Die echte Kette zeichnet jede Welt auf einem GPU-Gerät aus Papier, gezählt wird wie bei WebGPU. Letzter Test in `npm run check`, 5 s, ohne Browser.
 - `src/game/render/groundPack.ts`, `shadows.ts`, `pipeline.ts`: Farbstreuung in rgb, Verdeckung (64 Stufen) und Kontaktschatten (32 Stufen) im Alphakanal einer Halbfließkomma-Textur, ohne Sampler gelesen. Gestreutes Licht auf 24 begrenzt, Verlaufstextur wird freigegeben (1D).
 - `src/game/render/grade.ts`, `pipeline.ts`: Sonnenstrahlen und Blendflecken lesen den Tiefenpuffer über den Knoten. SSGI tauscht aktuelle und vorige Tiefe je Bild, bisher galt jedes zweite Bild die alte (1D).
@@ -220,10 +223,13 @@ Durchsichtiger Boden behoben. Ursache: Im Rennen werfen ab Schattenstufe 2 zwei 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-25T05:12Z | 1H | `THIS` | ONLY="materials: no material" npm run check:unit | PASS | Neun Welten auf dem Papiergerät, Gelände höchstens 16 Texturen und 16 Sampler. |
+| 2026-12-25T05:14Z | 1H | `THIS` | npm run check | PENDING | |
+| 2026-12-25T05:14Z | 1H | `THIS` | Startbild boonta mit Textur-Ebenen gegen das Bild ohne | PENDING | |
+| 2026-12-25T05:13Z | 1H | `THIS` | shaderlimits, Ultra mit SSGI, neun Welten | PASS | Gelände 12 Texturen und 12 Sampler in jeder Welt, vorher 16. |
+| 2026-12-25T05:12Z | 1H | `67061108c15a04da5b5334d9c8ee59fa538888ea` | ONLY="materials: no material" npm run check:unit | PASS | Neun Welten auf dem Papiergerät, Gelände höchstens 16 Texturen und 16 Sampler. |
 | 2026-12-25T05:11Z | 1H | `5556ebe0f2a153f7f1494fb087a3fea0d5bd7460` | shaderlimits auf dem alten Stand, Ultra mit SSGI | FAIL | 17 Texturen im Gelände von 8 der 9 Welten, nur `lava` lag bei 16. Der gemeldete Fehler betraf also fast jede Welt. |
 | 2026-12-25T05:03Z | 1D | `99810fc5cda4a1473ccaa414d8139a76b4663d04` | npm run check, harness:build, build:web, check:net, build | PASS | Alle Exit 0: 17 Strecken, 26 Modelle, Relay, HTTP 200, dist/index.html 34,8 MB. |
-| 2026-12-25T04:56Z | 1D | `99810fc5cda4a1473ccaa414d8139a76b4663d04` | Startbild boonta mit `engine=next&ssgi=1&sh=3&wx=dust` | PENDING | |
+| 2026-12-25T05:07Z | 1D | `67061108c15a04da5b5334d9c8ee59fa538888ea` | live.mjs shot boonta start, `engine=next&aa=smaa&wx=dust&ssgi=1&sh=3&tex=256&rs=0.3`, WebGPU | PASS | Bild in 246 s, 227 Pipelines, 0 Fehler. Gelände neben der Strecke vollständig, zwei Schattenlampen aktiv. [Bild](docs/verlauf/2026-12-25-bildproben/boonta_start_ssgi_behoben.jpg) |
 | 2026-12-25T04:55Z | 1D | `99810fc5cda4a1473ccaa414d8139a76b4663d04` | live.mjs limits boonta, `ultra&engine=next&wx=dust&ssgi=1&tex=256&sh=3`, Trockenlauf | PASS | Gelände 16 von 16 Texturen, 2 Schattenlampen, 0 Meldungen. |
 | 2026-12-25T04:55Z | 1D | `5556ebe0f2a153f7f1494fb087a3fea0d5bd7460` | Gleicher Lauf auf dem alten Stand | FAIL | Gelände 17 Texturen. „The number of sampled textures (17) in the Fragment stage exceeds the maximum per-stage limit (16)“. Damit ist der gemeldete Fehler nachgestellt. |
 | 2026-12-25T02:42Z | 1F | `439efcd27cc5d06a650670824d6bcd7882fb9679` | live.mjs, `engine=next&tex=256&rs=0.3&aa=none&probe`, Startplatz boonta | BLOCKED | Bild in 131 s, 0 Fehler. Chromkugel spiegelt Himmel oben und Bodenfarbe unten. Die Abweichung unter 2° ist bei 384 x 216 nicht messbar. |
@@ -290,7 +296,7 @@ Durchsichtiger Boden behoben. Ursache: Im Rennen werfen ab Schattenstufe 2 zwei 
 ## PROBLEMS/LIMITS
 
 - **Boden neben der Strecke (neue Kette), behoben in Sitzung 7:** mit SSGI durchsichtig, weil das Gelände 17 statt 16 Texturen band. Frühere Prüfungen fanden es nicht, weil die Prüfseite Schattenstufe 1 erzwang und `ultra` den Schalter `ssgi=1` zurücksetzte. Die Prüfung vom 25.12. 01:22 Uhr („höchstens 14“) lief ohne SSGI und ohne Schattenlampen und ist überholt.
-- **Texturbudget:** Bei Schattenstufe 2 und 3 hat das Gelände keinen freien Platz mehr. Jede weitere Textur in den Materialien (1H, 1I, 2I) braucht einen Tausch, etwa beide Lampenschatten in einer Textur.
+- **Texturbudget:** Gelände 12 von 16 bei Ultra mit SSGI und zwei Schattenlampen. Boden und Fels liegen zusätzlich als Einzeltexturen im Speicher, weil andere Materialien sie noch einzeln lesen: 21 MB bei 1K, 85 MB bei 2K (gerechnet). Entfällt, wenn 1H auch Piste und Fels umstellt.
 - **1D, 1F, 1G, 1M:** je eine Bildprobe in voller Güte offen, siehe NEXT STEP. 1G verlangt zusätzlich die Zeitmessung auf der RTX 4090 (unter 1,2 ms), örtliche Nebelkörper fehlen. 1M: keine Tiefenschärfe im Hangar.
 - **1F:** Der Wechsel zwischen zwei Himmeln mit neu gebackenen Spiegelungen ist im Browser ungeprüft.
 - **1C:** Bei bewegter Kamera meldet mindestens ein Bildpunkt eine Geschwindigkeit von 72.333 Bildpunkten. TRAA verwirft ihn. Vor der Bewegungsunschärfe (1M) die Stelle suchen und den Wert begrenzen.
@@ -303,7 +309,8 @@ Durchsichtiger Boden behoben. Ursache: Im Rennen werfen ab Schattenstufe 2 zwei 
 
 ## COMMITS
 
-- **`THIS`:** 1H: Texturprüfung je Welt in `npm run check`.
+- **`THIS`:** 1H: Vier Bodenarten als Textur-Ebenen, Gelände bindet 12 statt 16 Texturen.
+- **`67061108c15a04da5b5334d9c8ee59fa538888ea`:** 1H: Texturprüfung je Welt in `npm run check`.
 - **`99810fc5cda4a1473ccaa414d8139a76b4663d04`:** 1D: Durchsichtiger Boden mit SSGI behoben, Prüfseite misst den echten Fall.
 - **`5556ebe0f2a153f7f1494fb087a3fea0d5bd7460`:** Bildproben des Auftraggebers mit SSGI, davor `1902402` und `ca9ceca`.
 - **`12014d4`:** 1D: Quittung, Startplatz-Probe der neuen Kette.

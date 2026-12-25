@@ -10,7 +10,7 @@ import { WIND_DIR, type SeaState } from './seaState';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
 const {
-  abs, attribute, cameraPosition, clamp, color, cos, cross, dot, float, floor, fract, fwidth, length, max, mix, normalWorld, normalize, oneMinus, positionGeometry,
+  abs, attribute, cameraPosition, clamp, color, cos, cross, dot, float, floor, fract, fwidth, int, length, max, mix, normalWorld, normalize, oneMinus, positionGeometry,
   positionLocal, positionView, positionWorld, select, sin, smoothstep, step, texture, time, transformNormalToView, uniform, uv, vec2, vec3, vertexColor,
 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -175,8 +175,9 @@ export interface TerrainMatOpts {
 }
 
 export function terrainMaterial(o: TerrainMatOpts) {
-  // Keep two slots free for the moving shadow lights even with cascades and
-  // the emission map. Gravel and crust on a volcano share the basalt relief.
+  // The four grounds arrive as layers of arrays (`stackSets`): two or four textures instead of eight, which leaves room for the two lamps
+  // that cast shadows in a race. Gravel and crust on a volcano share the basalt relief. Counted for every world in tools/ci/shaderlimits.ts.
+  const layered = (set: TexSet, key: 'map' | 'normalMap', at: N): N => { const t = texture(set[key], at); return set.layer === undefined ? t : t.depth(int(set.layer)); };
   const volcanic = o.themeId === 'lava';
   const mat = new THREE.MeshStandardNodeMaterial(); mat.roughness = 1; mat.metalness = 0; mat.envMapIntensity = 0.78;
   const wp = positionWorld, nW = normalize(normalWorld); const dist = length(positionView);
@@ -189,8 +190,8 @@ export function terrainMaterial(o: TerrainMatOpts) {
   const gT = ground.albedo, gNrm = ground.normal;
   const dust = deposits(m, wp.xz, kind, gT.a, float(0.951));
   const bed = wp.xz.add(warp.mul(3.78)).add(dust.drift.mul(1.144));
-  const uvR = bed.mul(1 / 7.2); const rT = texture(o.gravel.map, uvR);
-  const rNT = texture(volcanic ? o.ground.normalMap : o.gravel.normalMap, uvR);
+  const uvR = bed.mul(1 / 7.2); const rT = layered(o.gravel, 'map', uvR);
+  const rNT = layered(volcanic ? o.ground : o.gravel, 'normalMap', uvR);
   const basin = patches(bed.mul(1 / 17.5), 0.68).sample(o.basin);
   const bT = basin.albedo, bNT = volcanic ? gNrm : basin.normal;
   const ts = o.rockScale ?? 1 / 19;
@@ -200,8 +201,8 @@ export function terrainMaterial(o: TerrainMatOpts) {
   const rockWarp = texture(m, wp.xz.add(wp.y.mul(0.571)).mul(1/139)).rg.sub(0.5);
   const uvKx = wp.zy.mul(ts).add(rockWarp.mul(0.57)), uvKz = wp.xy.mul(ts).sub(rockWarp.mul(0.631));
   const uvKy = bed.mul(ts).add(rockWarp.mul(0.27));
-  const rockSample = (map: THREE.Texture) => texture(map, uvKx).mul(bx).add(texture(map, uvKz).mul(bz)).add(texture(map, uvKy).mul(by));
-  const kT = rockSample(o.rock.map), kNT = rockSample(o.rock.normalMap);
+  const rockSample = (key: 'map' | 'normalMap') => layered(o.rock, key, uvKx).mul(bx).add(layered(o.rock, key, uvKz).mul(bz)).add(layered(o.rock, key, uvKy).mul(by));
+  const kT = rockSample('map'), kNT = rockSample('normalMap');
 
   const dTex = detailNormalTexture(kind);
   const lunar = kind === 'regolith';

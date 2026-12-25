@@ -13,6 +13,7 @@ export interface TexSet {
   normalMap: THREE.Texture; // RGB = dual-scale tangent normal, A = packed roughness
   rhMap: THREE.Texture;     // R = height, G = roughness, B = cavity (legacy / POM)
   emissiveMap?: THREE.Texture;
+  /** set by `stackSets`: `map` and `normalMap` are arrays shared with other sets, this is the layer to read */ layer?: number;
 }
 
 function toTex(data: Uint8Array, size: number, srgb: boolean, aniso: number) {
@@ -25,6 +26,28 @@ function toTex(data: Uint8Array, size: number, srgb: boolean, aniso: number) {
 }
 
 const cache = new Map<string, TexSet>();
+
+/** The arrays in use, for a change of the anisotropy in a running race. */
+const stacks = new Set<THREE.DataArrayTexture>();
+/** Several sets as the layers of one colour and one relief array (plan step 1H). A material that reads four grounds binds two textures then
+ *  instead of eight – WebGPU allows 16 per stage, and the lamps, the sun, the sky and the light between surfaces want theirs too.
+ *  Sets of one size share an array, a glow keeps its own texture. The sets given stay as they are for whoever else reads them. */
+export function stackSets(sets: TexSet[]): { sets: TexSet[]; dispose: () => void } {
+  const size = (s: TexSet) => (s.map.image as { width: number }).width, made: THREE.DataArrayTexture[] = [], out: TexSet[] = [...sets];
+  for (const n of new Set(sets.map(size))) {
+    const at = sets.map((_, i) => i).filter(i => size(sets[i]) === n), own = [...new Set(at.map(i => sets[i].map))]; if (own.length < 2) continue;
+    const stack = (key: 'map' | 'normalMap') => {
+      const bytes = n * n * 4, data = new Uint8Array(bytes * own.length), first = sets[at[0]][key];
+      own.forEach((m, k) => data.set((sets.find(s => s.map === m)![key].image as { data: Uint8Array }).data.subarray(0, bytes), k * bytes));
+      const t = new THREE.DataArrayTexture(data, n, n, own.length); t.name = `Lagen ${key === 'map' ? 'Farbe' : 'Relief'} ${n}`; t.format = THREE.RGBAFormat;
+      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter;
+      t.anisotropy = first.anisotropy; t.colorSpace = first.colorSpace; t.needsUpdate = true; made.push(t); stacks.add(t); return t;
+    };
+    const map = stack('map'), normalMap = stack('normalMap');
+    for (const i of at) out[i] = { ...sets[i], map, normalMap, layer: own.indexOf(sets[i].map) };
+  }
+  return { sets: out, dispose: () => { for (const t of made) { stacks.delete(t); t.dispose(); } } };
+}
 // Session 20: the cache keeps the sets of the current and the previous world only. Photo sets are 1024² × 2 textures each – without
 // eviction every further world added ~100 MB (the software-rendering test sandbox ran out of memory on the third track).
 let epoch = 0; const usedIn = new Map<string, number>();
@@ -394,6 +417,7 @@ export function microTexture() { return detailNormalTexture('grit'); }
 
 /** Live graphics option: anisotropic filtering of all generated texture sets. */
 export function setTextureAnisotropy(a: number) {
+  for (const t of stacks) if (t.anisotropy !== a) { t.anisotropy = a; t.needsUpdate = true; }
   for (const [kind, t] of surfaceTiles) if (kind !== 'cloud' && kind !== 'macro' && t.anisotropy !== a) { t.anisotropy = a; t.needsUpdate = true; }
   for (const set of cache.values()) for (const t of [set.map, set.normalMap, set.rhMap, set.emissiveMap]) if (t && t.anisotropy !== a) { t.anisotropy = a; t.needsUpdate = true; }
 }
