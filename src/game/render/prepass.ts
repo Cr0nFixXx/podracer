@@ -56,11 +56,14 @@ export class Prepass {
 
   /** Road edges blend into the country (`fade: 'soft'`) and are transparent for three, but they ARE the ground: they join this pass. */
   private solidGround(scene: THREE.Scene) {
-    let list: THREE.Material[] | null = null;
     const draw = this.pass.updateBefore.bind(this.pass);
     this.pass.updateBefore = (frame: N) => {
       this.near.value = this.camera.near; this.far.value = this.camera.far;
-      if (!list) { const set = new Set<THREE.Material>(); scene.traverse(o => { const m = (o as THREE.Mesh).material; for (const q of Array.isArray(m) ? m : m ? [m] : []) if (q.transparent && q.userData?.ground) set.add(q); }); list = [...set]; }
+      // Fresh list every frame: ground materials created after the first frame (lazy road and wall blends,
+      // a new track on the same pipeline) were missing from a cached list and stayed transparent in the pass.
+      const set = new Set<THREE.Material>();
+      scene.traverse(o => { const m = (o as THREE.Mesh).material; for (const q of Array.isArray(m) ? m : m ? [m] : []) if (q.transparent && q.userData?.ground) set.add(q); });
+      const list = [...set];
       for (const m of list) m.transparent = false;
       try { draw(frame); } finally { for (const m of list) m.transparent = true; }
     };

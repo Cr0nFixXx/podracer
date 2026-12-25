@@ -5,11 +5,11 @@ Part of the Skill: arena-wa-state
 
 **Repo:** `https://github.com/Cr0nFixXx/podracer.git`
 
-**Base Branch:** `Claude_proto` at `3c051c45320368eecc179d386e910d5d3cf2a0bc`
+**Base Branch:** `Claude_proto` at `84508b66b61d7de0e613df77f262a3f314a51464` (Stand dieser Sitzung; `3c051c4` ist Vorfahr)
 
-**Session Branch:** `01a29e89-9cfb-7664-a29c-b39a8bc8556d_Claude_1e`
+**Session Branch:** `01a29b76-1fcd-799d-9dec-027c28272358_Claude_B4` (Sitzung 6, existierte beim Start nicht online)
 
-**Last Successful Commit:** `348e95503778cb63b2ec6545d3b3f79c413ae12d`
+**Last Successful Commit:** `none` (auf diesem Sitzungsbranch noch kein veröffentlichter, geprüfter Stand)
 
 **Remote:** `origin`
 
@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 5
+**Session Number:** 6 (Sitzung 6 auf `01a29b76-…_Claude_B4`, Auftrag des Nutzers: Bodenfehler beheben, Bildproben in der Sandbox, Streckennamen unverändert)
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -141,15 +141,18 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 1D
+**Step:** 1D-Fix „Boden neben den Strecken durchsichtig“ (Nutzerbefund Sitzung 6)
 
-**Status:** `BLOCKED`
+**Status:** `PENDING_CHECKS`. Ursache im Code belegt: `src/game/render/prepass.ts` cachte die Liste der Bodenmaterialien (`userData.ground`) beim ersten Bild. Später erzeugte Bodenmaterialien blieben im Vorpass transparent und fehlten in Tiefe und Normalen. Fix: Liste jedes Bild neu aufbauen. Typcheck und `npm run check` sind grün. Die Sichtprobe fehlt noch.
+
+Vorher galt: 1D `BLOCKED` (Bildprobe in voller Güte, siehe unten).
 
 Code von 1D, 1F, 1G und 1M ist fertig und besteht alle automatischen Prüfungen. Es fehlt je eine Bildprobe in voller Güte, die der Software-Renderer nicht im Zeitlimit schafft. 1E und 1N sind abgenommen.
 
 ### NEXT STEP
 
-Auf einem Rechner mit Grafikkarte `REF_GPU=1 node tools/harness/ref.mjs boonta --query probe` ausführen. Der Bogen belegt 1D (Kontakt zum Boden), 1F (Kugel und Schatten), 1G (Schächte) und 1M (`tempo`). Danach 1H beginnen.
+1. Sichtprobe in der Sandbox: `node tools/harness/build.mjs` und dann `game.html?engine=next&fast&aa=none` auf `magma` oder `boonta`, Startplatz und Kurve neben der Strecke. Bild mit `User_Uploads` vergleichen. Erst danach 1D abnehmen oder erneut `BLOCKED` setzen.
+2. Älterer Stand, weiter gültig: Auf einem Rechner mit Grafikkarte `REF_GPU=1 node tools/harness/ref.mjs boonta --query probe` ausführen. Der Bogen belegt 1D (Kontakt zum Boden), 1F (Kugel und Schatten), 1G (Schächte) und 1M (`tempo`). Danach 1H beginnen.
 
 ### LAST CHANGES
 
@@ -210,6 +213,8 @@ Auf einem Rechner mit Grafikkarte `REF_GPU=1 node tools/harness/ref.mjs boonta -
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-25 | 1D-Fix | `THIS` | npm run check (Sandbox, lokal vor dem Commit) | PASS | tsc, 17 Strecken, Relay, Exit 0. Gelaufen auf dem Arbeitsstand vor dem Commit. |
+| 2026-12-25 | 1D-Fix | `THIS` | Sichtprobe Boden neben der Strecke | PENDING | Siehe NEXT STEP. |
 | 2026-12-24T19:50Z | 1N | `348e95503778cb63b2ec6545d3b3f79c413ae12d` | npm run check im sauberen Checkout | PASS | 407 Modultests, 26 Modelle, 17 Strecken, Relay, Exit 0. Streckenwerte gleich `73eb6fb`. |
 | 2026-12-24T19:44Z | 1G | `17dc98a3908d6c75caefe43cd82ada85a2a44bcf` | Prüfseite magma (`fast`), Startplatz, WebGPU | PASS | 0 Meldungen, Fernkulisse steht im Dunst des Himmels. |
 | 2026-12-24T19:44Z | 1G | `17dc98a3908d6c75caefe43cd82ada85a2a44bcf` | npm run check im sauberen Checkout, harness:build, build:web, check:net | PASS | 407 Modultests, 17 Strecken, Streckenwerte gleich `73eb6fb`, HTTP 200, alle Exit 0. |
@@ -276,7 +281,10 @@ Auf einem Rechner mit Grafikkarte `REF_GPU=1 node tools/harness/ref.mjs boonta -
 
 ## COMMITS
 
-- **`THIS`:** 1N: Quittung.
+- **`THIS`:** 1D-Fix: Bodenliste im Vorpass je Bild neu aufbauen (Sitzung 6, Branch `01a29b76-…_Claude_B4`).
+- **`84508b66b61d7de0e613df77f262a3f314a51464`:** Stand `Claude_proto` beim Sitzungsstart (Basis, kein eigener Commit).
+- **`348e95503778cb63b2ec6545d3b3f79c413ae12d`:** 1N: Abnahme, Speichergrenze im Build-Skript, Doku der Schritte 1D bis 1N.
+- Älter: 1N: Quittung.
 - **`348e95503778cb63b2ec6545d3b3f79c413ae12d`:** 1N: Abnahme, Speichergrenze im Build-Skript, Doku der Schritte 1D bis 1N.
 - **`17dc98a3908d6c75caefe43cd82ada85a2a44bcf`:** 1G: Fernkulisse im Dunst des Foto-Himmels.
 - **`e819b9ff77bc0dfc69eb10e6c54e4bf4b91d7e05`:** 1M: Verlauf nur bei einem echten Kameraschnitt verwerfen.

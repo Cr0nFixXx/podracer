@@ -22,8 +22,8 @@ Die alten Gestaltungsvorgaben in [DESIGN.md](DESIGN.md) sind für diesen Auftrag
 | Rolle | Stand |
 |---|---|
 | Repository | `origin` = `https://github.com/Cr0nFixXx/podracer.git` |
-| Ausgangspunkt | `Claude_proto` bei `3c051c45320368eecc179d386e910d5d3cf2a0bc` |
-| Sitzungsbranch | `01a29e89-9cfb-7664-a29c-b39a8bc8556d_Claude_1e` |
+| Ausgangspunkt | `Claude_proto` bei `84508b66b61d7de0e613df77f262a3f314a51464` (Sitzung 6) |
+| Sitzungsbranch | `01a29b76-1fcd-799d-9dec-027c28272358_Claude_B4` (Sitzung 6). Vorher `01a29e89-…_Claude_1e` (Sitzung 5) |
 | Andere Läufe | `01a29e8a-c14a-77e2-90fe-cdb958cdd2f5_Claude_01` (Planung), `…_Claude_10`, `…_Claude_f8` und `…_Claude_e9` (1A bis 1E, bereits in `Claude_proto`), `…_Claude_15` und `…_Claude_4d` (eigene Läufe zur selben Aufgabe). Nicht vermischen, nicht überschreiben. |
 
 Nur der Sitzungsbranch ist für Pushes freigegeben. Kein PR, kein Merge ohne neue Freigabe. Zugangsdaten nie in Dateien, Commits oder Git-Konfiguration ablegen. Die Hinweise auf `dev` und 13 Strecken im benutzergepflegten `CLAUDE.md` beschreiben nicht diesen Auftrag. [Git und Wiederaufnahme](docs/regeln/git-sandbox.md)
