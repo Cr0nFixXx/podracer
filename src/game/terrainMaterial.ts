@@ -315,7 +315,12 @@ export function terrainMaterial(o: TerrainMatOpts) {
     if (veil) nxy = nxy.mul(oneMinus(veil.mul(0.55))); // (a veil is smooth: it hides the grain of the ground under it)
     if (glint) nxy = mix(nxy, glint.tilt, glint.m);
     tilt = nxy; // (before the next line: what the ice of a basin smooths away is taken off the gloss below)
-    if (o.layers.basinRough < 0.3) nxy = nxy.mul(oneMinus(exposedBasin.mul(0.942)));
+    if (o.layers.basinRough < 0.3) {
+      // The steepness of the mesh, not `exposedBasin`: that one reads `normalWorld`, which is being made right here. three then declared a
+      // name twice and WebGPU refused the ground of ice, malastare and crystal in the next chain (found 2026-12-25 by shaderlimits.ts).
+      const flat = ssInv(0.26, 0.035, oneMinus(clamp(normalize(normalWorldGeometry).y, 0.0, 1.0)));
+      nxy = nxy.mul(oneMinus(settleEdge(sp.y, basinBias, resolved).mul(flat).mul(0.942)));
+    }
     mat.normalNode = xzNormalToView(nW, nxy, max(n.z, float(0.35)));
   }
 

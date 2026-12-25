@@ -25,9 +25,13 @@
 
 Alle drei Punkte sind behoben. `tools/ci/shaderlimits.ts` zählt jetzt in `npm run check` jede Welt mit den teuersten Einstellungen, in 5 s und ohne Browser. Auf dem alten Stand schlägt die Prüfung an.
 
+## Zweiter Fehler: Eis, Malastare, Ilum
+
+Die neue Prüfung fand denselben Fehlertyp im Ausgangsstand `5556ebe`: Auf `ice`, `malastare` und `crystal` vergab der Geländeshader der neuen Kette einen Namen doppelt, auch ohne SSGI. WebGPU weist einen solchen Shader ab. Ursache war eine Zeile, die beim Bau der Normale die Steilheit aus `normalWorld` las. Sie nimmt jetzt die Normale der Geometrie. Auf einer Grafikkarte ist das noch nicht nachgesehen.
+
 ## Material-Kern: gebaut, ausgeschaltet
 
-`render/surface.ts` enthält Bodenrelief mit Selbstschatten bis 25 m und eine Glanz-Kantenglättung. Die Bildprobe fand einen ungültigen Shader (Namen doppelt vergeben), der das Gelände erneut hätte verschwinden lassen. Behoben auf sechs Welten, offen auf `ice`, `malastare` und `crystal`. Die Texturprüfung erkennt solche Shader jetzt in einer Sekunde. Eine fertige Bildprobe fehlt, der Speicher der Sandbox reichte nicht. Bis dahin nutzt das Spiel den Kern nicht.
+`render/surface.ts` enthält Bodenrelief mit Selbstschatten bis 25 m und eine Glanz-Kantenglättung. Die Bildprobe fand einen ungültigen Shader (Namen doppelt vergeben), der das Gelände erneut hätte verschwinden lassen. Behoben. Die Texturprüfung erkennt solche Shader jetzt in einer Sekunde. Eine fertige Bildprobe fehlt, der Speicher der Sandbox reichte nicht. Bis dahin nutzt das Spiel den Kern nicht.
 
 ## Build
 

@@ -9,8 +9,7 @@ const { Break, Fn, If, Loop, cameraPosition, clamp, dFdx, dFdy, dot, float, leng
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 
-/** Off until a picture has proven it (2026-12-25): on `ice`, `malastare` and `crystal` the ground still declares one name twice, WebGPU would
- *  refuse it. The harness turns it on with `core=1`, the texture check with `CORE=1`. */
+/** Off until a picture has proven it (2026-12-25): its shaders pass the check of every world, but nobody has seen them yet. The harness turns it on with `core=1`, the texture check with `CORE=1`. */
 export const surfaceCore = (): boolean => (globalThis as { __SURFACE_CORE?: boolean }).__SURFACE_CORE === true;
 
 /** Direction to the light of the sky (sun or moon) in the world. The game sets it once per picture, every material reads the same one. */

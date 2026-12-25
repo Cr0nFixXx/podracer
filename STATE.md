@@ -145,18 +145,19 @@ Part of the Skill: arena-wa-state
 
 **Status:** `PENDING_CHECKS`
 
-Aktiv: Boden, Geröll, Senke und Fels als Ebenen gemeinsamer Texturen (`stackSets`), Texturprüfung in `npm run check`. Gebaut, aber ausgeschaltet (`surfaceCore`): Bodenrelief mit Selbstschatten und Glanz-Kantenglättung in `render/surface.ts`. Offen in 1H: der Doppelname auf drei Welten, die Bildprobe, Höhenmischung, Verwitterung, Nässe.
+Aktiv: Boden, Geröll, Senke und Fels als Ebenen gemeinsamer Texturen (`stackSets`), Texturprüfung in `npm run check`. Gebaut, aber ausgeschaltet (`surfaceCore`): Bodenrelief mit Selbstschatten und Glanz-Kantenglättung in `render/surface.ts`. Offen in 1H: die Bildprobe des Kerns, Höhenmischung, Verwitterung, Nässe.
 
 Der durchsichtige Boden (1D) ist in der Sandbox belegt behoben. Die Bestätigung auf der RTX 4090 steht aus.
 
 ### NEXT STEP
 
-`THEME=ice CORE=1 node tools/ci/out/shaderlimits.mjs` (Befehl in `docs/regeln/tests.md`): den doppelt vergebenen Namen im Gelände finden. Verdacht: `exposedBasin` hängt über die Steilheit an `normalWorld` und fließt in Normale und Glanz ein. Danach Bildprobe mit `core=1&aa=none&tex=256&rs=0.25`, dann den Kern einschalten.
+`npm run check`, `harness:build`, `build:web`, `check:net`, `build` auf dem Commit dieses Standes. Danach Bildprobe des Kerns: Prüfseite mit `engine=next&core=1&aa=none&tex=256&rs=0.25`, Ansicht `landschaft` auf boonta, einmal mit Relief und einmal mit `userData.relief.value = 0`. Bei Erfolg `surfaceCore` einschalten.
 
 ### LAST CHANGES
 
 #### FILES
 
+- `src/game/terrainMaterial.ts`: Gelände auf `ice`, `malastare` und `crystal` vergibt keinen Namen mehr doppelt (1H).
 - `src/game/render/surface.ts`, `terrainMaterial.ts`, `groundSampling.ts`, `world.ts`, `Game.ts`: Material-Kern mit Bodenrelief und Glanz-Kantenglättung, ausgeschaltet (1H).
 - `tools/ci/shaderlimits.ts`: erkennt doppelt vergebene Namen, `CORE=1` prüft den ausgeschalteten Kern mit.
 - `.npmrc`: kleiner Kurzzeitspeicher für Node, senkt die Spitze von `npm run build` von 1,32 auf 1,26 GB.
@@ -226,9 +227,11 @@ Der durchsichtige Boden (1D) ist in der Sandbox belegt behoben. Die Bestätigung
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-25T05:45Z | 1H | `THIS` | npm run check, harness:build, build:web, check:net, build | PENDING | |
-| 2026-12-25T05:42Z | 1H | `THIS` | CORE=1 shaderlimits, neun Welten | FAIL | `ice`, `malastare`, `crystal`: ein Name im Gelände doppelt vergeben. Kern deshalb ausgeschaltet. |
-| 2026-12-25T05:42Z | 1H | `THIS` | Bildprobe des Bodenreliefs, boonta | BLOCKED | Drei Anläufe: ungültiger Shader (behoben), Zeit, Speicher. |
+| 2026-12-25T05:55Z | 1H | `THIS` | npm run check, harness:build, build:web, check:net, build | PENDING | |
+| 2026-12-25T05:54Z | 1H | `THIS` | shaderlimits, neun Welten, mit und ohne `CORE=1` | PASS | Höchstens 13 Texturen im Gelände, kein Name doppelt. |
+| 2026-12-25T05:51Z | 1H | `5556ebe0f2a153f7f1494fb087a3fea0d5bd7460` | shaderlimits auf dem Ausgangsstand | FAIL | `ice`, `malastare`, `crystal`: ein Name im Gelände doppelt, auch ohne SSGI. Bestand schon vor dieser Sitzung. |
+| 2026-12-25T05:46Z | 1H | `e876ab6155f3a2677ac4c05c3a044955d82105fd` | npm run check | FAIL | Abgebrochen: Der neue Test meldet den Doppelnamen auf drei Welten. |
+| 2026-12-25T05:42Z | 1H | `e876ab6155f3a2677ac4c05c3a044955d82105fd` | Bildprobe des Bodenreliefs, boonta | BLOCKED | Drei Anläufe: ungültiger Shader (behoben), Zeit, Speicher. |
 | 2026-12-25T05:19Z | 1H | `8c7cfb16115f76cee3c316fa6c73cd6e17d98e50` | npm run check, harness:build, build:web, check:net | PASS | Alle Exit 0, 293 s, HTTP 200. |
 | 2026-12-25T05:19Z | 1H | `8c7cfb16115f76cee3c316fa6c73cd6e17d98e50` | npm run build | FAIL | Exit 137, Node bei 1,32 GB vom System beendet, zweimal. Behoben mit `.npmrc`. |
 | 2026-12-25T05:18Z | 1H | `8c7cfb16115f76cee3c316fa6c73cd6e17d98e50` | Startbild boonta mit Textur-Ebenen gegen das Bild ohne | PASS | Boden und Piste deckungsgleich, Unterschiede nur bei den zufälligen Gegnern. 227 Pipelines, 0 Fehler. |
@@ -303,6 +306,7 @@ Der durchsichtige Boden (1D) ist in der Sandbox belegt behoben. Die Bestätigung
 ## PROBLEMS/LIMITS
 
 - **Boden neben der Strecke (neue Kette), behoben in Sitzung 7:** mit SSGI durchsichtig, weil das Gelände 17 statt 16 Texturen band. Frühere Prüfungen fanden es nicht, weil die Prüfseite Schattenstufe 1 erzwang und `ultra` den Schalter `ssgi=1` zurücksetzte. Die Prüfung vom 25.12. 01:22 Uhr („höchstens 14“) lief ohne SSGI und ohne Schattenlampen und ist überholt.
+- **Eis, Malastare, Ilum (neue Kette):** Der Geländeshader war seit dem Ausgangsstand ungültig, unabhängig von SSGI. Behoben und mit `shaderlimits.ts` geprüft, auf einer Grafikkarte noch nicht nachgesehen.
 - **Texturbudget:** Gelände 12 von 16 bei Ultra mit SSGI und zwei Schattenlampen. Boden und Fels liegen zusätzlich als Einzeltexturen im Speicher, weil andere Materialien sie noch einzeln lesen: 21 MB bei 1K, 85 MB bei 2K (gerechnet). Entfällt, wenn 1H auch Piste und Fels umstellt.
 - **1D, 1F, 1G, 1M:** je eine Bildprobe in voller Güte offen, siehe NEXT STEP. 1G verlangt zusätzlich die Zeitmessung auf der RTX 4090 (unter 1,2 ms), örtliche Nebelkörper fehlen. 1M: keine Tiefenschärfe im Hangar.
 - **1F:** Der Wechsel zwischen zwei Himmeln mit neu gebackenen Spiegelungen ist im Browser ungeprüft.
@@ -316,7 +320,8 @@ Der durchsichtige Boden (1D) ist in der Sandbox belegt behoben. Die Bestätigung
 
 ## COMMITS
 
-- **`THIS`:** 1H: Material-Kern gebaut und ausgeschaltet, Prüfung auf doppelte Namen, Build mit weniger Speicher.
+- **`THIS`:** 1H: Gelände auf Eis, Malastare und Ilum ohne doppelten Namen.
+- **`e876ab6155f3a2677ac4c05c3a044955d82105fd`:** 1H: Material-Kern gebaut und ausgeschaltet, Prüfung auf doppelte Namen, Build mit weniger Speicher.
 - **`8c7cfb16115f76cee3c316fa6c73cd6e17d98e50`:** 1H: Vier Bodenarten als Textur-Ebenen, Gelände bindet 12 statt 16 Texturen.
 - **`67061108c15a04da5b5334d9c8ee59fa538888ea`:** 1H: Texturprüfung je Welt in `npm run check`.
 - **`99810fc5cda4a1473ccaa414d8139a76b4663d04`:** 1D: Durchsichtiger Boden mit SSGI behoben, Prüfseite misst den echten Fall.
