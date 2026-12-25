@@ -1,0 +1,29 @@
+{
+ "proben": {
+  "1H Kosten des Material-Kerns": {
+   "bestanden": true,
+   "text": "Material-Kern 0,22 ms bei 2560 x 1440 auf nvidia lovelace NVIDIA GeForce RTX 4090 (Richtwert 1,0 ms). Ganzes Bild 23,5 ms: Vorpass 6,3, Hauptbild mit Schatten 13,2, Rest 4,1",
+   "werte": {
+    "kern_ms": 0.2150400000000019,
+    "kern_ganzes_bild_ms": -0.9113599999999984,
+    "bild_ms": 23.525376,
+    "vorpass_ms": 6.258688,
+    "hauptbild_ms": 13.205504,
+    "rest_ms": 4.061184000000001,
+    "bild_ohne_kern_ms": 24.436736,
+    "vorpass_ohne_kern_ms": 6.104064,
+    "hauptbild_ohne_kern_ms": 13.145088,
+    "messungen": 480,
+    "stimmig": "ja",
+    "breite": 2560,
+    "hoehe": 1440,
+    "karte": "nvidia lovelace NVIDIA GeForce RTX 4090"
+   },
+   "meldungen": [],
+   "parameter": "engine=next&aa=smaa&ao=1&contact=1&vol=3&sh=3&sd=2&tex=1024&rs=2",
+   "stand": "e51f41c",
+   "zeit": "2026-12-25T21:30:03.709Z",
+   "sekunden": 69
+  }
+ }
+}
