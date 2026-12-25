@@ -4,7 +4,7 @@
 
 ## Aktueller Auftrag
 
-Grafik, Strecken, Pods und HUD werden in 103 Schritten erneuert. Abgenommen sind 1A bis 1F, 1M, 1N und der Messstand 4A. Von 1G (Luft) fehlt nur die GPU-Zeit auf der RTX 4090: `npm run proben 1G`. Alle übrigen Abnahmepunkte misst `npm run proben` ([Regeln](docs/regeln/tests.md), [Bericht](docs/verlauf/2026-12-25-abnahme.md)). Der durchsichtige Boden mit SSGI ist behoben (17 statt 16 Texturen im Gelände, [Bericht 4](docs/verlauf/2026-12-25-textur-grenze.md)). Der Material-Kern (1H) ist begonnen: Bodenarten als Textur-Ebenen sind aktiv, Relief und Glanz sind gebaut, aber ausgeschaltet. Die neue Kette ist im Spiel über Einstellungen → „Neue Grafik-Engine“ wählbar, Standard bleibt die alte. [Bericht 1](docs/verlauf/2026-12-24-render-kette.md), [Bericht 2](docs/verlauf/2026-12-24-licht-und-luft.md), [Bericht 3](docs/verlauf/2026-12-25-bildproben-und-boden.md)
+Grafik, Strecken, Pods und HUD werden in 103 Schritten erneuert. Abgenommen sind 1A bis 1G, 1M, 1N und der Messstand 4A. Die Abnahmepunkte misst `npm run proben` ([Regeln](docs/regeln/tests.md), [Bericht](docs/verlauf/2026-12-25-abnahme.md)). Der durchsichtige Boden mit SSGI ist behoben (17 statt 16 Texturen im Gelände, [Bericht 4](docs/verlauf/2026-12-25-textur-grenze.md)). Der Material-Kern (1H) ist begonnen: Bodenarten als Textur-Ebenen sind aktiv, Relief und Glanz sind gebaut, aber ausgeschaltet. Die neue Kette ist im Spiel über Einstellungen → „Neue Grafik-Engine“ wählbar, Standard bleibt die alte. [Bericht 1](docs/verlauf/2026-12-24-render-kette.md), [Bericht 2](docs/verlauf/2026-12-24-licht-und-luft.md), [Bericht 3](docs/verlauf/2026-12-25-bildproben-und-boden.md)
 
 | Datei | Inhalt |
 |---|---|

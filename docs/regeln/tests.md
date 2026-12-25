@@ -77,6 +77,17 @@ Prüfseite der neuen Kette: `game.html?engine=next`, dazu `&post=velocity`, `&po
 npm run check --node-options=--max-semi-space-size=16
 ```
 
+## Render-Sandbox
+
+Seit 25.12.2026 stellt der Auftraggeber eine eigene Maschine für Bildproben: Debian 13, 4 Kerne, 16 GB, keine Grafikkarte, dauerhaft. Zugangsdaten gibt er im Chat, sie gehören **nicht** ins Projekt.
+
+```sh
+bash remote-setup.sh <Branch>      # einmalig, rund 3 min (tools/harness/remote-setup.sh)
+PLAYWRIGHT_DIR=/root/pw bash tools/harness/ab.sh relief 5201 "engine=next&core=1&aa=none&sh=3&tex=1024&rs=1" boonta landschaft "<Code für das zweite Bild>"
+```
+
+Mit eigenem Port laufen zwei bis drei Sitzungen nebeneinander, je Sitzung rund 2 GB. Der Speicherwächter `guard.sh` ist dort nicht nötig.
+
 ## Texturgrenze
 
 WebGPU erlaubt 16 Texturen und 16 Sampler je Shader-Stufe und zeichnet ein Material darüber **nicht**, ohne Hinweis im Spiel. [shaderlimits.ts](../../tools/ci/shaderlimits.ts) zählt jede Welt mit Ultra, SSGI und beiden Schattenlampen und ist der letzte Test in `npm run check`. Einzeln, mit Liste der Bindungen:

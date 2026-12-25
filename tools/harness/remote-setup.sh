@@ -1,0 +1,12 @@
+#!/bin/bash
+# Richtet eine Render-Sandbox mit Debian 13 ein (als root, mehrfach startbar): Node, Browser mit Software-Renderer, Projekt.
+#   bash remote-setup.sh <Branch>
+# Zugangsdaten stehen NICHT im Projekt, sie kommen vom Auftraggeber.
+export DEBIAN_FRONTEND=noninteractive LANG=C.UTF-8
+say() { echo "$(date -u +%H:%M:%S) $*"; }
+apt-get update -q > /dev/null 2>&1
+apt-get install -y -q --no-install-recommends git rsync curl ca-certificates nodejs npm imagemagick procps psmisc jq fonts-liberation > /tmp/apt.log 2>&1; say "apt $? · node $(node -v)"
+mkdir -p /root/pw && cd /root/pw && { [ -f package.json ] || npm init -y > /dev/null 2>&1; }; npm install playwright > /tmp/pw.log 2>&1; say "playwright $?"
+npx playwright install --with-deps chromium > /tmp/pw2.log 2>&1; say "browser $?"
+cd /root && { [ -d podracer/.git ] || git clone -q --branch "$1" https://github.com/Cr0nFixXx/podracer.git podracer; }
+cd podracer && npm ci --no-audit --no-fund > /tmp/ci.log 2>&1; say "npm ci $? · Stand $(git rev-parse --short HEAD)"; say FERTIG

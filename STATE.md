@@ -17,11 +17,11 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 8
+**Session Number:** 9
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
-**Scope and exclusions:** Sitzung 1 lieferte Plan, Ausgangsbilder und Demo. Sitzung 2 lieferte 1A. Sitzung 3 lieferte 1B, 4A und 1C. Sitzung 4 lieferte den Code von 1D und 1E. Sitzung 5 nahm 1E ab und lieferte 1F, 1G, 1M und 1N. Sitzung 6 behebt den durchsichtigen Boden der neuen Kette, holt die offenen Bildproben in der Sandbox nach und setzt mit 1H fort. Sitzung 7 fand und behob die Ursache des durchsichtigen Bodens. Sitzung 8 baut `npm run proben` und nimmt damit 1D, 1F und 1M in der Sandbox ab. Streckenverlauf, Kollisionsformen, Fahrwerte, IDs und Reihenfolgen bleiben in allen Teilen unverändert. Neue Bauten, Tiere und Fahrer sind eigene Entwürfe.
+**Scope and exclusions:** Sitzung 1 lieferte Plan, Ausgangsbilder und Demo. Sitzung 2 lieferte 1A. Sitzung 3 lieferte 1B, 4A und 1C. Sitzung 4 lieferte den Code von 1D und 1E. Sitzung 5 nahm 1E ab und lieferte 1F, 1G, 1M und 1N. Sitzung 6 behebt den durchsichtigen Boden der neuen Kette, holt die offenen Bildproben in der Sandbox nach und setzt mit 1H fort. Sitzung 7 fand und behob die Ursache des durchsichtigen Bodens. Sitzung 8 baut `npm run proben` und nimmt damit 1D, 1F und 1M in der Sandbox ab. Sitzung 9 nimmt 1G mit der Messung des Auftraggebers ab und setzt 1H auf der Render-Sandbox fort. Streckenverlauf, Kollisionsformen, Fahrwerte, IDs und Reihenfolgen bleiben in allen Teilen unverändert. Neue Bauten, Tiere und Fahrer sind eigene Entwürfe.
 
 **Acceptance criteria:** Jeder Schritt erfüllt die Abnahme in seiner Plandatei. Vergleichswerte der 17 Strecken in [PLAN.PART2.md](PLAN.PART2.md) bleiben gleich.
 
@@ -36,7 +36,7 @@ Part of the Skill: arena-wa-state
    - [x] *1D: Verdeckung, Kontaktschatten, Streulicht*
    - [x] *1E: Schatten*
    - [x] *1F: HDRI-Himmel, Umgebungslicht, Belichtung*
-   - [ ] *1G: Volumetrische Luft*
+   - [x] *1G: Volumetrische Luft*
    - [ ] *1H: Material-Kern*
    - [ ] *1I: Texturen in zwei Güteklassen*
    - [ ] *1J: Reflexionen*
@@ -145,13 +145,13 @@ Part of the Skill: arena-wa-state
 
 **Status:** `IN_PROGRESS`
 
-1D, 1F und 1M sind in der Sandbox gemessen und abgenommen ([Bericht](docs/verlauf/2026-12-25-abnahme.md)). Der Auftraggeber hat bestätigt, dass der Boden mit SSGI wieder sichtbar ist. Von 1G fehlt nur die GPU-Zeit auf der RTX 4090.
+1G ist abgenommen: Die Luft kostet auf der RTX 4090 bei 2560 x 1440 0,17 ms (Grenze 1,2 ms). Damit sind 1A bis 1G, 1M und 1N fertig.
 
-Stand 1H unverändert: Bodenarten als Textur-Ebenen und Texturprüfung aktiv, Relief und Glanz gebaut, aber ausgeschaltet (`surfaceCore`).
+1H: Bodenarten als Textur-Ebenen und Texturprüfung sind aktiv. Relief und Glanz sind gebaut, aber ausgeschaltet (`surfaceCore`), bis die Bildprobe vorliegt. Bildproben laufen ab Sitzung 9 auf einer eigenen Render-Sandbox mit 4 Kernen und 16 GB ([Regeln](docs/regeln/tests.md)).
 
 ### NEXT STEP
 
-Vom Auftraggeber erbeten: `npm run proben 1G` auf der RTX 4090, Ergebnisblock in den Chat. Unabhängig davon weiter mit 1H: Bildprobe des Material-Kerns (`engine=next&core=1&aa=none&tex=256&rs=0.25&fast`, Ansicht `landschaft` auf boonta, mit Relief und mit `userData.relief.value = 0`). Bei Erfolg `surfaceCore` einschalten.
+Bildprobe des Material-Kerns auf der Render-Sandbox: `engine=next&core=1&aa=none&sh=3&sd=2&tex=1024&rs=1`, Ansicht `landschaft` auf boonta, mit Relief und mit `userData.relief.value = 0`. Bei Erfolg `surfaceCore` einschalten, danach Piste und Untergründe umstellen.
 
 ### LAST CHANGES
 
@@ -220,6 +220,7 @@ Vom Auftraggeber erbeten: `npm run proben 1G` auf der RTX 4090, Ergebnisblock in
 
 #### COMPLETED STEPS
 
+- **1G:** Luftvolumen, Dunst in Himmelsfarbe. Beleg: 0,17 ms auf der RTX 4090, Stand `a1efca3`. Örtliche Nebelkörper laufen in 1L mit.
 - **1N:** Tonkurve, Farbkorrektur je Welt, Regler. Beleg: Messung an vier Aufnahmen, Prüfläufe auf `17dc98a`.
 - **1E:** Drei Schattenkästen in einer Textur. Beleg: Prüfläufe auf `73eb6fb`.
 - **1C:** Vorpass mit Bewegungsvektoren, TRAA, RCAS. Beleg: Prüfläufe auf `6381969`.
@@ -231,6 +232,7 @@ Vom Auftraggeber erbeten: `npm run proben 1G` auf der RTX 4090, Ergebnisblock in
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-25T16:40Z | 1G | `a1efca349cc118ce59846650a24c008bf5099e64` | npm run proben 1G auf der RTX 4090 des Auftraggebers, 2560 x 1440, 320 Messungen | PASS | Luft 0,17 ms (Strahlen allein 0,17, Unterschied des ganzen Bilds 0,10), Grenze 1,2 ms. Ganzes Bild 20,8 ms. [Werte](User_Uploads/Bildproben/26122517/proben.json) |
 | 2026-12-25T16:42Z | 1F | `a0f9938084a290757ff59b75f08f23b1a55a9050` | proben.mjs 1F --nur zeiten --software --rs 0.2, ganzer Tag | PASS | Überblendung 0,04 EV in 0,5 s, Grenze 0,3 EV. |
 | 2026-12-25T16:44Z | 1F | `a0f9938084a290757ff59b75f08f23b1a55a9050` | npx tsc --noEmit, harness:build, npm run build (nur Prüfwerkzeug geändert, voller Lauf auf `6220861`) | PASS | Alle Exit 0. |
 | 2026-12-25T16:26Z | 1F | `6220861aad91027f04d0e08891cf724207c1b6f4` | npm run check, harness:build, build:web, check:net, build | PASS | Alle Exit 0: 411 Modultests, 17 Strecken, HTTP 200. |
@@ -323,8 +325,9 @@ Vom Auftraggeber erbeten: `npm run proben 1G` auf der RTX 4090, Ergebnisblock in
 - **Boden neben der Strecke (neue Kette), behoben in Sitzung 7:** mit SSGI durchsichtig, weil das Gelände 17 statt 16 Texturen band. Frühere Prüfungen fanden es nicht, weil die Prüfseite Schattenstufe 1 erzwang und `ultra` den Schalter `ssgi=1` zurücksetzte. Die Prüfung vom 25.12. 01:22 Uhr („höchstens 14“) lief ohne SSGI und ohne Schattenlampen und ist überholt.
 - **Eis, Malastare, Ilum (neue Kette):** Der Geländeshader war seit dem Ausgangsstand ungültig, unabhängig von SSGI. Behoben und mit `shaderlimits.ts` geprüft, auf einer Grafikkarte noch nicht nachgesehen.
 - **Texturbudget:** Gelände 12 von 16 bei Ultra mit SSGI und zwei Schattenlampen. Boden und Fels liegen zusätzlich als Einzeltexturen im Speicher, weil andere Materialien sie noch einzeln lesen: 21 MB bei 1K, 85 MB bei 2K (gerechnet). Entfällt, wenn 1H auch Piste und Fels umstellt.
+- **Bildzeit auf der RTX 4090:** 20,8 ms je Bild bei 2560 x 1440 (neue Kette, Volumetrik 3, Schatten 3, 1K-Texturen), rund 48 Bilder je Sekunde. Ziel für Ultra sind 8,3 ms ([Teil 4](PLAN.PART4.md)). Die Luft ist nicht die Ursache. Aufschlüsselung mit dem Messlauf in 4B und 4C.
 - **Abnahmeproben (Sitzung 8):** 1D, 1F und 1M werden in der Sandbox gemessen, 1G nur auf der Karte des Auftraggebers.
-- **1D, 1F, 1G, 1M (Stand Sitzung 7):** je eine Bildprobe in voller Güte offen, siehe NEXT STEP. 1G verlangt zusätzlich die Zeitmessung auf der RTX 4090 (unter 1,2 ms), örtliche Nebelkörper fehlen. 1M: keine Tiefenschärfe im Hangar.
+- **1M:** keine Tiefenschärfe im Hangar.
 - **1F:** Der Wechsel zwischen den Himmeln mit neu gebackenen Spiegelungen ist seit Sitzung 8 im Browser geprüft (ganzer Tag, boonta). Andere Wetterlagen nur im Modultest.
 - **1C:** Bei bewegter Kamera meldet mindestens ein Bildpunkt eine Geschwindigkeit von 72.333 Bildpunkten. TRAA verwirft ihn. Vor der Bewegungsunschärfe (1M) die Stelle suchen und den Wert begrenzen.
 - **4A:** Die Abnahme „höchstens 3 % Abweichung auf deinem Rechner“ kann nur der Auftraggeber bestätigen. In der Sandbox liegen zwei Läufe 0,8 m auseinander, weil das erste Rennen Zustände auf der Seite hinterlässt.
@@ -336,7 +339,9 @@ Vom Auftraggeber erbeten: `npm run proben 1G` auf der RTX 4090, Ergebnisblock in
 
 ## COMMITS
 
-- **`THIS`:** 1D, 1F, 1M: Quittung der Abnahme.
+- **`THIS`:** 1G: Abnahme mit der Messung auf der RTX 4090, Render-Sandbox dokumentiert.
+- **`954fe270d32e1e216dee0b15c1a879b35ed64f97`:** Bildproben des Auftraggebers (1G auf der RTX 4090).
+- **`a1efca349cc118ce59846650a24c008bf5099e64`:** 1D, 1F, 1M: Quittung der Abnahme.
 - **`a0f9938084a290757ff59b75f08f23b1a55a9050`:** 1F: Belichtung läuft im Zeitraffer der Probe mit.
 - **`6220861aad91027f04d0e08891cf724207c1b6f4`:** 1F: Überblendung misst auffällige Sekunden fein nach.
 - **`7f80819949b86ab35f837cde0da512b2e7583b6a`:** 1D, 1F, 1G, 1M: Abnahmeproben mit einem Befehl.

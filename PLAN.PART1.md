@@ -165,7 +165,7 @@ Eine Ansicht ist bestanden bei **mindestens 24 von 30 Punkten, keiner Null und n
 
 **Abnahme:** Berge verlieren mit der Entfernung Kontrast in Himmelsfarbe. Lichtschächte nur, wo Kaskaden Schatten werfen. Kosten unter 1,2 ms bei 1440p auf der RTX 4090 (dein Test).
 
-**Umgesetzt am 24.12.2026.** Das Volumen ersetzt die Sonnenstrahlen und fügt Licht hinzu, der Dunst bleibt im Nebelknoten der Materialien. Offen sind örtliche Nebelkörper (Tunnelmünder, Methan, Gischt) und die Zeitmessung auf der RTX 4090.
+**Umgesetzt am 24.12.2026.** Das Volumen ersetzt die Sonnenstrahlen und fügt Licht hinzu, der Dunst bleibt im Nebelknoten der Materialien. **Abgenommen am 25.12.2026:** 0,17 ms bei 2560 x 1440 auf der RTX 4090. Punkt 2 (örtliche Nebelkörper) läuft in 1L mit.
 
 ### 1H Material-Kern · XL
 
@@ -235,6 +235,7 @@ Dazu `tools/ci/shaderlimits.ts`: zählt Texturen je Material im gebauten Shader 
 3. **Sand und Asche:** Sturmfront als volumetrische Wand (`dustFront.ts`), Schleier über der Strecke, Ablagerung auf Pods.
 4. **Schnee:** Flocken mit Tiefe, Verwehungen, Vereisung auf Hülle und Scheibe.
 5. **Linse:** kleine, laufende Tropfen statt der heutigen großen Blasen, abschaltbar.
+6. **Örtliche Nebelkörper (aus 1G):** Senken, Schluchten, Tunnelmünder, Methan, Gischt als Dichte im Luftvolumen.
 
 **Dateien:** `weather.ts`, `environment.ts`, `visor.ts`, `dustFront.ts`, `vortex.ts`.
 **Abnahme:** Fahrwerte je Wetter unverändert zu heute. `weatherFx: 0` lässt nur Optik weg, nicht die Wirkung.
