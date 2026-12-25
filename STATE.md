@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`
 
-**Last Successful Commit:** `6d27b52a3419c645af50e0e89fb89c3a110e8ce5`
+**Last Successful Commit:** `439efcd27cc5d06a650670824d6bcd7882fb9679`
 
 **Remote:** `origin`
 
@@ -214,6 +214,9 @@ Vom Auftraggeber Strecke, Grafikstufe und ein Bild des durchsichtigen Bodens hol
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-25T02:42Z | 1F | `439efcd27cc5d06a650670824d6bcd7882fb9679` | live.mjs, `engine=next&tex=256&rs=0.3&aa=none&probe`, Startplatz boonta | BLOCKED | Bild in 131 s, 0 Fehler. Chromkugel spiegelt Himmel oben und Bodenfarbe unten. Die Abweichung unter 2° ist bei 384 x 216 nicht messbar. |
+| 2026-12-25T02:42Z | 1D | `439efcd27cc5d06a650670824d6bcd7882fb9679` | Startplatz boonta gegen magentafarbenen Himmel | PASS | Helle Fläche neben der Geraden bleibt 215/202/187, also Boden und kein Loch. |
+| 2026-12-25T02:34Z | 1D | `439efcd27cc5d06a650670824d6bcd7882fb9679` | harness:build, build:web, check:net, build | PASS | Alle Exit 0, HTTP 200, dist/index.html 34,8 MB. |
 | 2026-12-25T02:25Z | 1F | `6d27b52a3419c645af50e0e89fb89c3a110e8ce5` | live.mjs, `engine=next&tex=256&rs=0.45&probe`, Startplatz mit Chromkugel | BLOCKED | Nach 7 min kein Bild, nur noch 33 MB Speicher frei, Sandbox stand still. Nächster Versuch mit `rs=0.3&aa=none` und ohne Arbeit nebenher. |
 | 2026-12-25T02:12Z | 1D | `6d27b52a3419c645af50e0e89fb89c3a110e8ce5` | npm run check auf dem Arbeitsbaum dieses Commits | PASS | Exit 0, 17 Strecken, 26 Modelle, Relay, neuer Test „a running race keeps the post chain“. |
 | 2026-12-25T02:02Z | 1D | `dd0b79833be535cbdc43880398e75475342b4636` | Rennen mit `classic` starten, im laufenden Spiel `engine: next` setzen, dann die Tonkurve ändern | FAIL | `PostFX` wird zu `NextPost`, Foto-Himmel und Schattenkästen fehlen. Behoben mit `liveGfx`. |
@@ -287,7 +290,8 @@ Vom Auftraggeber Strecke, Grafikstufe und ein Bild des durchsichtigen Bodens hol
 
 ## COMMITS
 
-- **`THIS`:** 1D: Bericht, Regeln und Übergabe zu Bildproben und Boden.
+- **`THIS`:** 1D: Quittung, Startplatz-Probe der neuen Kette.
+- **`439efcd27cc5d06a650670824d6bcd7882fb9679`:** 1D: Bericht, Regeln und Übergabe zu Bildproben und Boden.
 - **`6d27b52a3419c645af50e0e89fb89c3a110e8ce5`:** 1D: Laufendes Rennen behält seine Effektkette.
 - **`dd0b79833be535cbdc43880398e75475342b4636`:** 1D: Vergleichswerkzeug nimmt die neue Kette auf, Trockenlauf zählt Texturen je Welt.
 - **`6e9709d7669edbe5a71009d27a575ff89b2d48ad`:** 1D: Sitzung 6, offene Prüfsitzung für Bildproben in der Sandbox.

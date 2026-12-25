@@ -15,12 +15,14 @@
 |---|---|---|
 | Geländematerial über 16 Texturen, wird nicht gezeichnet | Trockenlauf, Ultra, Nacht, Regen, Farbstreuung, sieben Welten | Höchstens 14, scheidet aus |
 | Bodenteile fehlen in einem Durchgang | Trockenlauf, Ultra: boonta 41, malastare 15, oovo 15 Kamerapunkte | Beide Durchgänge gleich, scheidet dort aus |
-| Loch im Gelände, durch das der helle Foto-Himmel scheint | boonta, 9 Blicke gegen magentafarbenen Himmel | Kein Loch. Weitere Strecken offen |
+| Loch im Gelände, durch das der helle Foto-Himmel scheint | boonta, 9 Blicke und der Startplatz gegen magentafarbenen Himmel | Kein Loch, auch nicht in der fast weißen Fläche neben der Startgeraden. Weitere Strecken offen |
 | Zeitliche Glättung verschmiert bei Fahrt | boonta, 16 m Fahrt, reduzierte Einstellungen | Boden dicht. Renntempo offen |
 | Randstreifen zählt im Vorpass ab 1,2 % Deckkraft als Boden | Schwelle 0,5 im laufenden Spiel verglichen | Unterschied im Mittel 0,7 von 255, erklärt es nicht |
 | Kette mitten im Rennen gewechselt | Im laufenden Spiel nachgestellt | Fehler bestätigt und behoben, Boden war im Testbild trotzdem dicht |
 
 Alle Bilder stammen vom Software-Renderer. Ein Fehler, der nur auf der RTX 4090 unter Windows auftritt, ist hier nicht sichtbar.
+
+![Startplatz boonta mit neuer Kette, Profil Hoch, Software-Renderer](2026-12-25-bildproben/boonta_start_neue_kette.jpg)
 
 ## Neues Werkzeug
 
