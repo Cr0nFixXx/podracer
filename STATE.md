@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`
 
-**Last Successful Commit:** `ecd656415b1ee98ca2319458d006bc5854afd1d6`
+**Last Successful Commit:** `d7fc2fae60d867a4d4a4ec66560342d968a94d57`
 
 **Remote:** `origin`
 
@@ -141,24 +141,26 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 1J
+**Step:** 1K
 
 **Status:** `PENDING_CHECKS`
 
-1I ist abgenommen: Fotosätze in zwei Klassen, Basis 1024² als AVIF (6,7 MB), HQ 2048² in `public/hq` (8,7 MB), Entpacken im Worker, stiller Rückfall ([Bericht](docs/verlauf/2026-12-25-texturklassen.md)).
+1I und 1J sind abgenommen ([Texturen](docs/verlauf/2026-12-25-texturklassen.md), [Spiegelungen](docs/verlauf/2026-12-25-spiegelungen.md)).
 
-1J im Code fertig: Spiegelungen als Teil des Materials, berechneter Raum für Tunnel, Höhlen und Seeröhre, eigene Gütestufe ([Bericht](docs/verlauf/2026-12-25-spiegelungen.md)).
+1K, Punkte 2 und 3 im Code: Staub, Rauch und Gischt bekommen in der neuen Kette Sonne durch die Schattenkästen, Himmelslicht, Streuung im Gegenlicht und den Schein der vier nächsten Düsen (`render/cloudLight.ts`). Punkt 1 (Ringpuffer) und 5 (weiche Kanten) bestanden schon. Offen: Punkt 4 (Kraftfelder) und die Messung der CPU-Zeit bei 30.000 Partikeln.
 
 **Vorgabe des Auftraggebers (25.12.2026):** keine Bildproben auf der RTX 4090 mehr anfordern, Leistungsmessungen erst im Optimierungsteil. Starke Einbrüche meldet er selbst.
 
 ### NEXT STEP
 
-Pflichtprüfungen auf dem Commit dieses Standes, Endbilder von See und Eis ansehen. Danach 1K (Partikel 2.0).
+Pflichtprüfungen auf dem Commit dieses Standes. Danach 1K, Punkt 4: Abwind der Pods als Kraftfeld auf Staub, CPU-Zeit bei 30.000 Partikeln messen.
 
 ### LAST CHANGES
 
 #### FILES
 
+- `src/game/render/cloudLight.ts`, `particles.ts`, `Game.ts`: Licht auf Staub, Rauch und Gischt in der neuen Kette (1K).
+- `tools/harness/spiegel.ts`, `spiegel.mjs`, `tools/ci/shaderlimits.ts`: Wolkenmessungen, Partikel in der Shaderprüfung.
 - `src/game/render/mirror.ts`, `room.ts`, `layer.ts`, `pipeline.ts`, `reflections.ts`, `shadows.ts`, `Game.ts`: Spiegelungen der neuen Kette, Raum im Tunnel (1J).
 - `src/game/settings.ts`, `src/ui/GfxPanels.tsx`: `reflQuality` (Schnell, Fein, Voll), sofort wirksam (1J).
 - `tools/harness/spiegel.ts`, `spiegel.mjs`, `tools/ci/unit.ts`, `shaderlimits.ts`: Messseite für 1J, Test der Tunnelgeometrie, Raum und Spiegelung in der Texturprüfung.
@@ -251,9 +253,11 @@ Pflichtprüfungen auf dem Commit dieses Standes, Endbilder von See und Eis anseh
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-25T22:55Z | 1J | `THIS` | npm run check, harness:build, build:web, check:net, build | PENDING | |
-| 2026-12-25T22:55Z | 1J | `THIS` | Endbilder jungle (See) und frost (Eis) | PENDING | |
-| 2026-12-25T22:53Z | 1J | `THIS` | spiegel.mjs, WebGPU und WebGL2 | PASS | Himmel im Tunnel 0,6 % (Grenze 4), trockener Fels unverändert, nasser Boden spiegelt. Je 7 Messungen. |
+| 2026-12-25T23:05Z | 1K | `THIS` | npm run check, harness:build, build:web, check:net, build | PENDING | |
+| 2026-12-25T23:04Z | 1K | `THIS` | spiegel.mjs, vier Wolkenbilder | PASS | Staub im Schatten 62 % der Helligkeit in der Sonne (alte Kette 104 %), Gegenlicht 22 % heller, Düse färbt den Staub. |
+| 2026-12-25T22:58Z | 1J | `d7fc2fae60d867a4d4a4ec66560342d968a94d57` | npm run check, harness:build, build:web, check:net, build (Render-Sandbox) | PASS | Alle Exit 0: 415 Modultests, 17 Strecken, Relay, HTTP 200. |
+| 2026-12-25T22:58Z | 1J | `d7fc2fae60d867a4d4a4ec66560342d968a94d57` | Endbilder jungle (See) und frost (Eis) | PASS | See spiegelt Bäume und Tafeln, Eis Sonne, Pods und Startanlage. 0 Fehler. [Bilder](docs/verlauf/2026-12-25-spiegelungen.md) |
+| 2026-12-25T22:53Z | 1J | `d7fc2fae60d867a4d4a4ec66560342d968a94d57` | spiegel.mjs, WebGPU und WebGL2 | PASS | Himmel im Tunnel 0,6 % (Grenze 4), trockener Fels unverändert, nasser Boden spiegelt. Je 7 Messungen. |
 | 2026-12-25T22:47Z | 1J | Arbeitsbaum | spiegel.mjs | FAIL | Raumwerte kamen bei Materialien ohne eigene Nodes nicht an. Behoben mit `renderGroup`. |
 | 2026-12-25T22:34Z | 1I | `982b0149b52d29656120fad713f2626af1e257a1` | npm run check, harness:build, build:web, check:net, build (Render-Sandbox) | PASS | Alle Exit 0: 414 Modultests, 17 Strecken, Relay, HTTP 200. |
 | 2026-12-25T22:41Z | 1I | `c290d3d647234f84e9a9a64a95435a36d3ab7458` | klassen.mjs: Einzeldatei, Server ohne und mit `hq/` | PASS | 8, 8 und 12 Fotosätze, HQ-Bilder 0, 0 und 24. |
@@ -382,7 +386,8 @@ Pflichtprüfungen auf dem Commit dieses Standes, Endbilder von See und Eis anseh
 
 ## COMMITS
 
-- **`THIS`:** 1J: Spiegelungen als Teil des Materials, im Tunnel spiegelt sich der Tunnel.
+- **`THIS`:** 1K: Staub und Rauch im Licht von Sonne, Himmel und Düsen, mit Schatten.
+- **`d7fc2fae60d867a4d4a4ec66560342d968a94d57`:** 1J: Spiegelungen als Teil des Materials, im Tunnel spiegelt sich der Tunnel.
 - **`c290d3d647234f84e9a9a64a95435a36d3ab7458`:** 1I: HQ-Verzeichnis wird auch gefunden, wenn der Weltaufbau den Hauptthread blockiert.
 - **`982b0149b52d29656120fad713f2626af1e257a1`:** 1I: Fotosätze in zwei Güteklassen, Basis als AVIF, HQ in 2K.
 - **`3a54a0dab8c94287e441634c0c689b14da8d058f`:** Bildproben des Auftraggebers zu 1H.

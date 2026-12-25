@@ -318,7 +318,7 @@ export class Game {
     this.moonDusty = trackHasSurface(this.td.paths, 'regolith');
     this.sprayTrack = trackSplashes(this.td.paths);
     const sprayRoom = this.sprayTrack && gfx.shaderDetail > 0 ? 1900 : 0;
-    this.particles = new Particles(gfx.particles, sprayRoom + (this.td.snow ? 1400 : 0) + moonDustRoom(this.moonDusty, gfx.shaderDetail ?? 1), gfx.shaderDetail ?? 1);
+    this.particles = new Particles(gfx.particles, sprayRoom + (this.td.snow ? 1400 : 0) + moonDustRoom(this.moonDusty, gfx.shaderDetail ?? 1), gfx.shaderDetail ?? 1, gfx.engine === 'next' ? this.sunShadow : undefined);
     this.particles.initAmbient(theme.ambient, build.wind, Math.max(1, build.ambMax / 0.45), build.methane ? METHANE.rain : undefined);
     // 2026-11-23 (user): on Malastare it rains methane – green drops, wetness, spray, lightning and lens drops; the boost sets it alight
     if (build.methane) { this.methaneSpray = new THREE.Color(0.5, 0.72, 0.3); this.methaneFlame = new THREE.Color(METHANE.flame).multiplyScalar(1.25); this.sky.uniforms.flashCol.value.setRGB(...METHANE.flash); }
@@ -1295,15 +1295,17 @@ export class Game {
   /** Applies the environment timeline (time of day × weather) for the current race time: sky, fog, lights, exposure, rain,
    *  lightning, wind, grip, particle density, road wetness (with soak/dry lag) and the lightning flash. `snapWet` skips the lag. */
   /** The lit air of the next chain: strength of the sun, haze of the world, and the nozzles that glow in it (own pod left and right, two nearest rivals). */
-  private feedAir(air: AirVolume) {
+  private feedAir(air: AirVolume | null) {
+    const clouds = this.particles.cloud, glow = (i: number, at: THREE.Vector3 | null, colour?: THREE.Color, gain = 1) => { air?.lamp(i, at, colour, gain); clouds?.lamp(i, at, colour, gain * 0.9); };
+    clouds?.tint(this.sun.color, this.hemi.color);
     const q = this.profile.gfx.volumetrics ?? 2, vf = this.fog.volFog.value, eye = this.camera.position;
-    air.set(this.sunDir, this.sun.color, this.sunBaseI * 0.55);
-    air.medium(this.fog.density.value * 0.6, valleyHaze(this.themeNow?.id ?? '', vf), this.fogFloor, q >= 2 ? Math.min(0.85, 0.35 + 0.5 * vf) : 0);
+    if (air) air.set(this.sunDir, this.sun.color, this.sunBaseI * 0.55);
+    if (air) air.medium(this.fog.density.value * 0.6, valleyHaze(this.themeNow?.id ?? '', vf), this.fogFloor, q >= 2 ? Math.min(0.85, 0.35 + 0.5 * vf) : 0);
     const mine = this.player, lamp = (i: number, pod: PodState | null, side: number) => {
-      const v = pod?.visual; if (!pod || !v || pod.dead > 0) { air.lamp(i, null); return; }
-      const n = v.exhaustLocal.findIndex((e, k) => !v.engineOut[k] && (side === 0 || Math.sign(e.x) === side)); if (n < 0) { air.lamp(i, null); return; }
+      const v = pod?.visual; if (!pod || !v || pod.dead > 0) { glow(i, null); return; }
+      const n = v.exhaustLocal.findIndex((e, k) => !v.engineOut[k] && (side === 0 || Math.sign(e.x) === side)); if (n < 0) { glow(i, null); return; }
       v.exhaustWorld(n, this.clock, this.tmpV3, undefined, 1.6); const push = pod.input.throttle * 0.55 + boostThrust(pod) * 0.9 + 0.12;
-      air.lamp(i, this.tmpV3, this.tmpC.set(pod.def.colors[2]), push * Math.max(0, 1 - this.tmpV3.distanceTo(eye) / 170));
+      glow(i, this.tmpV3, this.tmpC.set(pod.def.colors[2]), push * Math.max(0, 1 - this.tmpV3.distanceTo(eye) / 170));
     };
     let a: PodState | null = null, b: PodState | null = null, da = 170 * 170, db = da;
     for (const r of this.pods) { if (r === mine) continue; const d = r.pos.distanceToSquared(eye); if (d < da) { b = a; db = da; a = r; da = d; } else if (d < db) { b = r; db = d; } }
@@ -1605,7 +1607,7 @@ export class Game {
     if (post.shafts) {
       if (post.shafts.pending && this.sunShadow.maps().length) { this.rebuildPost(this.profile.gfx, this.postSsr); return this.renderView(dt); } // (built before the shadow maps existed)
       post.shafts.set(this.sunDir, this.sun.color, Math.max(0, Math.min(1, (this.sunBaseI - 0.8) / 1.9)) * (0.6 + 0.8 * this.env.volFog)); // (clear day 0.8 · fog, dust storm 1.4 · moon 0.15)
-      if (post instanceof NextPost && post.volume) this.feedAir(post.volume);
+      if (post instanceof NextPost && (post.volume || this.particles.cloud)) this.feedAir(post.volume ?? null);
     }
     post.lens.aspect.value = this.camera.aspect;
     if (post.heat) {

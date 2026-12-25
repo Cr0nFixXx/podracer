@@ -23,6 +23,8 @@
 ![Links im Tunnel, rechts ohne Raum, Himmel magenta](2026-12-25-spiegelungen/kugeln.jpg)
 ![Tunnel auf boonta](2026-12-25-spiegelungen/tunnel_boonta.jpg)
 ![Regen auf malastare](2026-12-25-spiegelungen/regen_malastare.jpg)
+![See auf jungle](2026-12-25-spiegelungen/see_jungle.jpg)
+![Eis auf frost](2026-12-25-spiegelungen/eis_frost.jpg)
 
 ## Gefundener Fehler
 

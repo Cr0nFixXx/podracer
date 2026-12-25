@@ -1,4 +1,5 @@
-// Acceptance of plan step 1J: no sky in the reflections of a tunnel, dry rock does not mirror, wet ground does.
+// Acceptance of the plan steps 1J and 1K: no sky in the reflections of a tunnel, dry rock does not mirror, wet ground does; dust is lit by
+// the sun through its shadows, glows against the light and takes the colour of a nozzle beside it.
 //   node tools/harness/spiegel.mjs [webgl]     (Playwright outside the project; pictures in tools/harness/out/spiegel/) – about a minute
 import { createRequire } from 'node:module';
 import { build } from 'esbuild';
@@ -24,4 +25,11 @@ say(t.inside.chrome.peak > 3 * t.inside.chrome.mean && t.inside.chrome.mean > 6,
 const f = {}; for (const [n, rough] of [['trocken', 0.85], ['nass', 0.08]]) for (const on of [true, false]) { const v = await page.evaluate(([a, b]) => window.floor(a, b), [rough, on]); f[n + on] = v.red; save(`boden_${n}_${on ? 'mit' : 'ohne'}`, v.url); }
 say(Math.abs(f.trockentrue - f.trockenfalse) < 1.5, `Trockener Fels: Rot ${f.trockentrue.toFixed(1)} mit und ${f.trockenfalse.toFixed(1)} ohne Spiegelung (Unterschied unter 1,5)`);
 say(f.nasstrue - f.nassfalse > 12, `Nasser Boden: Rot ${f.nasstrue.toFixed(1)} mit und ${f.nassfalse.toFixed(1)} ohne Spiegelung (Unterschied über 12)`);
+const c = {}; for (const [n, a] of [['wolke_schatten', [false, false]], ['wolke_klassisch', [false, false, false]], ['wolke_gegenlicht', [true, false]], ['wolke_duese', [false, true]]]) { c[n] = await page.evaluate(q => window.cloud(...q), a); save(n, c[n].url); }
+const s0 = c.wolke_schatten, sk = c.wolke_klassisch, sb = c.wolke_gegenlicht, sd = c.wolke_duese, part = s0.left.light / Math.max(1, s0.right.light);
+say(s0.left.area > 1500 && s0.right.area > 1500, `Wolken im Bild: ${s0.left.area} und ${s0.right.area} Bildpunkte`);
+say(part > 0.25 && part < 0.8, `Staub im Schatten einer Wand: ${(part * 100).toFixed(0)} % der Helligkeit in der Sonne (alte Kette ${(100 * sk.left.light / Math.max(1, sk.right.light)).toFixed(0)} %)`);
+say(Math.abs(s0.right.light / Math.max(1, sk.right.light) - 1) < 0.25, `Staub in offener Sonne: ${s0.right.light.toFixed(0)} gegen ${sk.right.light.toFixed(0)} in der alten Kette (Abweichung unter 25 %)`);
+say(sb.right.light > s0.right.light * 1.08 && sb.right.light < s0.right.light * 1.6, `Staub im Gegenlicht: ${sb.right.light.toFixed(0)} gegen ${s0.right.light.toFixed(0)} mit der Sonne im Rücken (8 bis 60 % heller)`);
+say(sd.left.red > s0.left.red + 12, `Düse neben dem Staub: Rotanteil ${sd.left.red.toFixed(0)} gegen ${s0.left.red.toFixed(0)}`);
 say(!said.length, said.length ? `Meldungen der Seite: ${said.slice(0, 3).join(' | ')}` : 'keine Fehlermeldungen'); await browser.close(); server.close(); process.exit(bad ? 1 : 0);

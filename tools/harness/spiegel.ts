@@ -1,9 +1,11 @@
-// Measuring page for plan step 1J (run by spiegel.mjs): two tiny scenes with the real room node and the real post chain. Seconds instead of
+// Measuring page for the plan steps 1J and 1K (run by spiegel.mjs): three tiny scenes with the real room node and the real post chain. Seconds instead of
 // the minutes a whole track takes, and numbers instead of an impression.
 import * as THREE from 'three/webgpu';
 import { TunnelRoom } from '../../src/game/render/room';
 import { NextPost } from '../../src/game/render/pipeline';
 import { PRESETS, type GfxSettings } from '../../src/game/settings';
+import { Particles, PUFF } from '../../src/game/particles';
+import { setupPodCascades } from '../../src/game/render/cascades';
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
 type Any = any;
@@ -42,5 +44,24 @@ page.floor = async (rough: number, ssr: boolean) => {
   const post = new NextPost(r, scene, camera, gfx, { world: 'desert', sun, sunShadow: null } as Any); let p: Awaited<ReturnType<typeof picture>> | null = null;
   for (let i = 0; i < 5; i++) { p = await picture(r, () => { post.render(1 / 60); }); await new Promise(q => setTimeout(q, 0)); }
   let red = 0, n = 0; for (let y = 172; y < 205; y++) for (let x = 190; x < 290; x++) { const i = (y * W + x) * 4; red += p!.d[i] - (p!.d[i + 1] + p!.d[i + 2]) / 2; n++; } post.dispose(); r.dispose(); return { red: red / n, url: p!.url };
+};
+/** Two clouds of dust, the left one behind a wall that takes the sun from it. `back`: the sun stands behind them. `lamp`: a red nozzle beside the
+ *  left one. `next` false: lit as in the classic chain. */
+page.cloud = async (back: boolean, lamp: boolean, next = true) => {
+  const r = await start(), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(45, W / H, 0.5, 900); camera.position.set(0, 4, 24); camera.lookAt(0, 4, 0); scene.background = new THREE.Color(0, 0, 0); scene.environment = sky(r, '#000000');
+  r.shadowMap.enabled = true; const dir = new THREE.Vector3(0.05, 0.45, back ? -1 : 1).normalize(), sun = new THREE.DirectionalLight('#ffffff', 3); sun.castShadow = true; sun.position.copy(dir).multiplyScalar(100); scene.add(sun, sun.target);
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardNodeMaterial({ color: '#050505', roughness: 1 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+  const wall = new THREE.Mesh(new THREE.BoxGeometry(11, 24, 1), new THREE.MeshBasicNodeMaterial({ color: '#000000' })); wall.position.set(-6.5, 8, 0).addScaledVector(dir, 40); wall.castShadow = true; wall.layers.set(1); wall.layers.enable(0); scene.add(wall);
+  const shadows = setupPodCascades(sun, scene, 2, false), dust = new Particles(1.5, 0, 2, next ? shadows : undefined), grey = new THREE.Color(0.32, 0.3, 0.27), still = new THREE.Vector3(); scene.add(dust.group);
+  let seed = 7; const dice = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (const x of [-6.5, 6.5]) for (let i = 0; i < 60; i++) dust.alpha.spawn(new THREE.Vector3(x + (dice() - 0.5) * 5, 4 + (dice() - 0.5) * 4, (dice() - 0.5) * 4), still, 60, 3.2, 3.6, grey, grey, 0.4, 1, 0, PUFF);
+  dust.setLight(dir, 1); dust.setScale(H); if (lamp) dust.cloud?.lamp(0, new THREE.Vector3(-6.5, 3, 3.5), new THREE.Color('#ff2010'), 1.2);
+  const right = new THREE.Vector3(1, 0, 0), up = new THREE.Vector3().crossVectors(dir, right).normalize(); right.crossVectors(up, dir).normalize();
+  const gfx: GfxSettings = { ...PRESETS.high, engine: 'next', ssr: false, aa: 'none', ao: false, contactShadows: false, bloom: false, godRays: false, motionBlur: false, lensFx: false, volumetrics: 0, shadows: 2, cinematic: false } as Any;
+  const post = new NextPost(r, scene, camera, gfx, { world: 'desert', sun, sunShadow: shadows } as Any); let p: Awaited<ReturnType<typeof picture>> | null = null;
+  if (back) wall.visible = false; // (it would stand in the way of the light on both, and of the view)
+  for (let i = 0; i < 4; i++) { dust.update(i ? 0.02 : 4, camera.position, i * 0.02); shadows.update(new THREE.Vector3(0, 3, 0), right, up, new THREE.Vector3(0, 0, 1)); p = await picture(r, () => { post.render(1 / 60); }); await new Promise(q => setTimeout(q, 0)); }
+  const half = (x0: number, x1: number) => { let a = 0, b = 0, n = 0, top = 0; for (let y = 60; y < 140; y++) for (let x = x0; x < x1; x++) { /* (above the ground, which shines against the light) */ const i = (y * W + x) * 4, l = (p!.d[i] + p!.d[i + 1] + p!.d[i + 2]) / 3; if (l < 4) continue; a += l; b += p!.d[i] - p!.d[i + 2]; top = Math.max(top, l); n++; } return { light: a / Math.max(1, n), red: b / Math.max(1, n), area: n, top }; };
+  const out = { left: half(40, W / 2 - 20), right: half(W / 2 + 20, W - 40), url: p!.url }; post.dispose(); r.dispose(); return out;
 };
 page.ready = true;

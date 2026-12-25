@@ -1,13 +1,15 @@
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { macroTexture } from './textures';
+import { CloudLight } from './render/cloudLight';
+import type { ShadowMapRef } from './sunShadow';
 import type { EngineSmoke } from './failure';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
-const { cameraFar, cameraNear, cameraViewMatrix, dot, normalize, vec2, clamp, color, cos, exp, float, fract, hash, instanceIndex, instancedBufferAttribute, length, max: tslMax, min: tslMin, mix, oneMinus, perspectiveDepthToViewZ, positionView, pow, sin, smoothstep, sqrt, step, texture, uniform, uv, varying, vec3, vec4, viewportDepthTexture } = TSL;
+const { cameraFar, cameraNear, cameraViewMatrix, dot, normalize, vec2, clamp, color, cos, exp, float, fract, hash, instanceIndex, instancedBufferAttribute, length, max: tslMax, min: tslMin, mix, oneMinus, perspectiveDepthToViewZ, positionView, positionWorld, pow, sin, smoothstep, sqrt, step, texture, uniform, uv, varying, vec3, vec4, viewportDepthTexture } = TSL;
 
 /** Soft round disc with early edge falloff (no square corners). */
 const softDisc = () => pow(tslMax(oneMinus(length(uv().sub(0.5)).mul(2.0)), 0.0), 1.7);
@@ -97,7 +99,7 @@ const SNOW_SHADE = new THREE.Color(0.35, 0.43, 0.59), SNOW_LIT = new THREE.Color
  *  times its width (longer and it reads as rain) */
 const SNOW_SHUTTER = 0.0036, SNOW_STROKE = 3.8;
 /** What the two pools share: the sun for the shading of the billows, the camera's velocity for the streaks, ONE copy of the scene depth. */
-interface PoolFx { detail: number; big: boolean; sun: N; lit: N; camVel: N; depth: N | null }
+interface PoolFx { detail: number; big: boolean; sun: N; lit: N; camVel: N; depth: N | null; /** next chain: sun, shadow, sky and lamps on the billows */ cloud: CloudLight | null }
 
 /**
  * High-speed, clear-sightline particle pools (WebGPU + WebGL2):
@@ -245,7 +247,10 @@ class Pool {
         const through: N = pow(tslMax(vS.z.negate(), 0.0), 2.0).mul(oneMinus(billow)).mul(0.45);
         const optical = billow.mul(density).mul(0.24);
         const scatter = lit.mul(0.49).add(0.55).sub(optical).add(through);
-        mat.colorNode = c.xyz.mul(mix(float(1), clamp(scatter, 0.32, 1.0), fx.lit.mul(vK.x)));
+        if (fx.cloud) {
+          const sky = cameraViewMatrix.mul(vec4(0, 1, 0, 0)).xyz, eye = normalize(positionView);
+          mat.colorNode = c.xyz.mul(fx.cloud.shade({ at: positionWorld, size: vS.w.mul(3), side: lit, up: dot(nrm, sky), look: dot(eye, vS.xyz), thick: billow, noise: n2, direct: fx.lit.mul(vK.x) }));
+        } else mat.colorNode = c.xyz.mul(mix(float(1), clamp(scatter, 0.32, 1.0), fx.lit.mul(vK.x)));
       }
       let op: N = c.w.mul(shape).mul(nearFade);
       // soft edges: where a particle cuts into the ground, a wall or a pod it fades over `soft length` instead of ending in a line
@@ -335,13 +340,16 @@ export class Particles {
   fine: boolean;
   /** `extraAlpha`: more room in the soft (non-glowing) pool – a track with a powder field needs it for the snow the pods plough up.
    *  `detail`: shader detail 0–2 (`GfxSettings.shaderDetail`) – 0 plain discs as before 2026-12-05, from 1 billows and streaks. */
-  constructor(amount: number, extraAlpha = 0, detail = 1) {
+  /** next chain only */ readonly cloud: CloudLight | null = null;
+  /** `shadows`: the sun shadows of the next chain, the billows are lit through them then (render/cloudLight.ts); undefined = as in the classic chain */
+  constructor(amount: number, extraAlpha = 0, detail = 1, shadows?: { maps(): ShadowMapRef[] } | null) {
+    if (shadows !== undefined && detail >= 1) this.cloud = new CloudLight(shadows, this.sun);
     this.amount = amount; this.fine = detail >= 1;
     // (2026-12-05) Soft edges from a particle amount of 1 („Hoch", „Ultra"). One node for both pools: three copies the scene depth
     // once per frame for it – at the first particle sprite, after everything opaque. Below that amount nobody pays for the copy.
     // Pool sizes: as before up to an amount of 1; above it („Ultra", 1.5) there is room for the fine layers of a whole field of pods.
     const big = amount > 1 && this.fine;
-    const fx: PoolFx = { detail, big, sun: this.sun, lit: this.lit, camVel: this.ambVel, depth: this.fine && amount >= 1 ? viewportDepthTexture() : null };
+    const fx: PoolFx = { detail, big, sun: this.sun, lit: this.lit, camVel: this.ambVel, depth: this.fine && amount >= 1 ? viewportDepthTexture() : null, cloud: this.cloud };
     this.add = new Pool(big ? 4200 : Math.min(3200, Math.floor(2400 * amount) + 300), true, fx);
     this.alpha = new Pool((big ? 5200 : Math.min(2200, Math.floor(1600 * amount) + 300)) + Math.floor(extraAlpha * Math.min(1, amount)), false, fx);
     this.group.add(this.alpha.sprite, this.add.sprite);
