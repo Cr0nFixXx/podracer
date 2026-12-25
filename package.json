@@ -14,6 +14,7 @@
     "check:pods": "esbuild tools/ci/pods.ts --bundle --platform=node --format=esm --outfile=tools/ci/out/pods.mjs --log-level=error && node tools/ci/out/pods.mjs",
     "check:unit": "esbuild tools/ci/unit.ts --bundle --platform=node --format=esm --outfile=tools/ci/out/unit.mjs --log-level=error && node tools/ci/out/unit.mjs",
     "harness:build": "node tools/harness/build.mjs",
+    "proben": "node tools/harness/proben.mjs",
     "build:web": "vite build --config vite.web.config.ts",
     "preview:web": "vite preview --config vite.web.config.ts",
     "server": "node server/relay.mjs",

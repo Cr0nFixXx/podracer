@@ -88,6 +88,26 @@ THEME=desert node tools/ci/out/shaderlimits.mjs
 
 Der Test schreibt Shader, übersetzt sie aber nicht. Schreibfehler im WGSL zeigt erst eine echte Bildprobe oder `live.mjs start … dry wgsl`.
 
+## Abnahmeproben
+
+[proben.mjs](../../tools/harness/proben.mjs) misst, was der Plan für 1D, 1F, 1G und 1M verlangt, vergleicht mit den Grenzen und gibt je Probe eine Zeile aus. Läuft ohne Umgebungsvariablen unter Windows, Linux und macOS und lädt Playwright bei Bedarf selbst.
+
+```sh
+npm run proben              # alle, echte Grafikkarte, Bericht in User_Uploads/Bildproben/<JJMMTTSS>/
+npm run proben 1G           # nur die Kosten der Luft bei 2560 x 1440
+node tools/harness/proben.mjs 1D --software --rs 0.35     # Sandbox, rund 2 bis 5 min je Probe
+```
+
+| Probe | Gemessen wird | Grenze |
+|---|---|---|
+| 1D | Licht im Hauptbild mit und ohne Verdeckung, nur Flächen mit über 50 % Sonnenanteil | unter 2 % |
+| 1F Kugel | Sonne des Himmelsfotos in der Chromkugel gegen die Schattenrichtung, Tag, Abend, Morgen | unter 2° |
+| 1F Überblendung | Helligkeit des fertigen Bilds über die Tageszeiten | unter 0,3 EV je Schritt |
+| 1G | GPU-Zeit der Luft: Strahlen allein und Unterschied des ganzen Bilds, der größere Wert zählt | unter 1,2 ms |
+| 1M | Kanten des eigenen Pods mit und ohne Unschärfe im selben Moment | mindestens 85 % |
+
+In der Sandbox nie zwei Läufe gleichzeitig. 1G gilt nur auf einer Grafikkarte, sonst meldet die Probe „offen“.
+
 ## Offene Prüfsitzung
 
 Seit 25.12.2026. Für Bildproben ohne Grafikkarte: Die Seite wird einmal geladen, jedes weitere Bild kostet Sekunden bis wenige Minuten.

@@ -17,11 +17,11 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 7
+**Session Number:** 8
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
-**Scope and exclusions:** Sitzung 1 lieferte Plan, Ausgangsbilder und Demo. Sitzung 2 lieferte 1A. Sitzung 3 lieferte 1B, 4A und 1C. Sitzung 4 lieferte den Code von 1D und 1E. Sitzung 5 nahm 1E ab und lieferte 1F, 1G, 1M und 1N. Sitzung 6 behebt den durchsichtigen Boden der neuen Kette, holt die offenen Bildproben in der Sandbox nach und setzt mit 1H fort. Sitzung 7 fand und behob die Ursache des durchsichtigen Bodens. Streckenverlauf, Kollisionsformen, Fahrwerte, IDs und Reihenfolgen bleiben in allen Teilen unverändert. Neue Bauten, Tiere und Fahrer sind eigene Entwürfe.
+**Scope and exclusions:** Sitzung 1 lieferte Plan, Ausgangsbilder und Demo. Sitzung 2 lieferte 1A. Sitzung 3 lieferte 1B, 4A und 1C. Sitzung 4 lieferte den Code von 1D und 1E. Sitzung 5 nahm 1E ab und lieferte 1F, 1G, 1M und 1N. Sitzung 6 behebt den durchsichtigen Boden der neuen Kette, holt die offenen Bildproben in der Sandbox nach und setzt mit 1H fort. Sitzung 7 fand und behob die Ursache des durchsichtigen Bodens. Sitzung 8 baut `npm run proben` und nimmt damit 1D, 1F und 1M in der Sandbox ab. Streckenverlauf, Kollisionsformen, Fahrwerte, IDs und Reihenfolgen bleiben in allen Teilen unverändert. Neue Bauten, Tiere und Fahrer sind eigene Entwürfe.
 
 **Acceptance criteria:** Jeder Schritt erfüllt die Abnahme in seiner Plandatei. Vergleichswerte der 17 Strecken in [PLAN.PART2.md](PLAN.PART2.md) bleiben gleich.
 
@@ -143,22 +143,24 @@ Part of the Skill: arena-wa-state
 
 **Step:** 1H
 
-**Status:** `IN_PROGRESS`
+**Status:** `PENDING_CHECKS`
 
-Aktiv: Boden, Geröll, Senke und Fels als Ebenen gemeinsamer Texturen (`stackSets`), Texturprüfung in `npm run check`. Gebaut, aber ausgeschaltet (`surfaceCore`): Bodenrelief mit Selbstschatten und Glanz-Kantenglättung in `render/surface.ts`. Offen in 1H: die Bildprobe des Kerns, Höhenmischung, Verwitterung, Nässe.
+Der Auftraggeber hat bestätigt, dass der Boden mit SSGI wieder sichtbar ist. Neu ist `npm run proben`: Das Werkzeug misst die Abnahmepunkte von 1D, 1F, 1G und 1M und nennt je Probe bestanden oder nicht. Vorläufe in der Sandbox: 1D, 1F und 1M innerhalb der Grenzen. Der Lauf auf dem veröffentlichten Stand steht aus. 1G braucht die RTX 4090.
 
-Der durchsichtige Boden (1D) ist in der Sandbox belegt behoben. Die Bestätigung auf der RTX 4090 steht aus.
+Stand 1H unverändert: Bodenarten als Textur-Ebenen und Texturprüfung aktiv, Relief und Glanz gebaut, aber ausgeschaltet (`surfaceCore`).
 
 ### NEXT STEP
 
-Bildprobe des Material-Kerns: Prüfseite mit `engine=next&core=1&aa=none&tex=256&rs=0.25`, Ansicht `landschaft` auf boonta, einmal mit Relief und einmal mit `userData.relief.value = 0`. Bei Erfolg `surfaceCore` einschalten, danach Höhenmischung, Verwitterung und Nässe (1H, Punkte 1, 3, 4).
-
-Vom Auftraggeber erbeten: auf der RTX 4090 mit SSGI je ein Blick auf Boonta-Kessel und Frostspalt-Ring, ob der Boden überall geschlossen ist.
+`node tools/harness/proben.mjs --software --rs 0.35` auf dem Commit dieses Standes, danach `npm run check`, `harness:build`, `build:web`, `check:net`, `build`.
 
 ### LAST CHANGES
 
 #### FILES
 
+- `tools/harness/proben.mjs`, `proben.ts`, `package.json`: `npm run proben` misst 1D, 1F, 1G und 1M gegen die Grenzen des Plans, unter Windows, Linux und macOS, mit Bericht und Bildern.
+- `tools/harness/game.ts`: `aa` gilt auch nach `fast` und `ultra`, neuer Parameter `mb=0|1` (Bewegungsunschärfe).
+- `src/game/render/skyPhotos.ts`: Obergrenze der Sonne in den Spiegelungen als einstellbare Größe, Wert unverändert.
+- `docs/verlauf/2026-12-25-abnahme.md`, `docs/regeln/tests.md`: Bericht und Regeln der Abnahmeproben.
 - `src/game/terrainMaterial.ts`: Gelände auf `ice`, `malastare` und `crystal` vergibt keinen Namen mehr doppelt (1H).
 - `src/game/render/surface.ts`, `terrainMaterial.ts`, `groundSampling.ts`, `world.ts`, `Game.ts`: Material-Kern mit Bodenrelief und Glanz-Kantenglättung, ausgeschaltet (1H).
 - `tools/ci/shaderlimits.ts`: erkennt doppelt vergebene Namen, `CORE=1` prüft den ausgeschalteten Kern mit.
@@ -229,6 +231,10 @@ Vom Auftraggeber erbeten: auf der RTX 4090 mit SSGI je ein Blick auf Boonta-Kess
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-25T15:50Z | 1D | `THIS` | proben.mjs --software, alle Proben, dazu npm run check, harness:build, build:web, check:net, build | PENDING | |
+| 2026-12-25T15:47Z | 1G | `THIS` | proben.mjs 1G --software, Ablaufprobe | SKIP | Ablauf fehlerfrei, Werte ohne Grafikkarte nicht wertbar. Verlangt ist die RTX 4090. |
+| 2026-12-25T15:40Z | 1G | `8bc6f3727ae3339acf23c50a958a01b61ee130f7` | Erste Fassung der Probe | FAIL | Ganzes Bild kürzer als sein Teil: drei Aufrufe je Bildschirmbild, Three.js führt Durchgänge aber nur einmal aus. Jetzt wartet jede Aufnahme auf den Bildschirm. |
+| 2026-12-25T15:20Z | 1F | `8bc6f3727ae3339acf23c50a958a01b61ee130f7` | Erste Fassung der Kugelprobe | FAIL | 7,7° Abweichung, gemessen wurde die Mitte des gedeckelten Scheins. Mit angehobenem Deckel 0,4°. |
 | 2026-12-25T05:56Z | 1H | `593459aab1a4124d9e7e8b2776a573908f9bc2ff` | npm run check, harness:build, build:web, check:net, build, dazu `.npmrc` dieses Standes | PASS | Alle Exit 0: 411 Modultests, 26 Modelle, 17 Strecken, Relay, HTTP 200, dist/index.html 34,8 MB. |
 | 2026-12-25T05:54Z | 1H | `593459aab1a4124d9e7e8b2776a573908f9bc2ff` | shaderlimits, neun Welten, mit und ohne `CORE=1` | PASS | Höchstens 13 Texturen im Gelände, kein Name doppelt. |
 | 2026-12-25T05:51Z | 1H | `5556ebe0f2a153f7f1494fb087a3fea0d5bd7460` | shaderlimits auf dem Ausgangsstand | FAIL | `ice`, `malastare`, `crystal`: ein Name im Gelände doppelt, auch ohne SSGI. Bestand schon vor dieser Sitzung. |
@@ -310,7 +316,8 @@ Vom Auftraggeber erbeten: auf der RTX 4090 mit SSGI je ein Blick auf Boonta-Kess
 - **Boden neben der Strecke (neue Kette), behoben in Sitzung 7:** mit SSGI durchsichtig, weil das Gelände 17 statt 16 Texturen band. Frühere Prüfungen fanden es nicht, weil die Prüfseite Schattenstufe 1 erzwang und `ultra` den Schalter `ssgi=1` zurücksetzte. Die Prüfung vom 25.12. 01:22 Uhr („höchstens 14“) lief ohne SSGI und ohne Schattenlampen und ist überholt.
 - **Eis, Malastare, Ilum (neue Kette):** Der Geländeshader war seit dem Ausgangsstand ungültig, unabhängig von SSGI. Behoben und mit `shaderlimits.ts` geprüft, auf einer Grafikkarte noch nicht nachgesehen.
 - **Texturbudget:** Gelände 12 von 16 bei Ultra mit SSGI und zwei Schattenlampen. Boden und Fels liegen zusätzlich als Einzeltexturen im Speicher, weil andere Materialien sie noch einzeln lesen: 21 MB bei 1K, 85 MB bei 2K (gerechnet). Entfällt, wenn 1H auch Piste und Fels umstellt.
-- **1D, 1F, 1G, 1M:** je eine Bildprobe in voller Güte offen, siehe NEXT STEP. 1G verlangt zusätzlich die Zeitmessung auf der RTX 4090 (unter 1,2 ms), örtliche Nebelkörper fehlen. 1M: keine Tiefenschärfe im Hangar.
+- **Abnahmeproben (Sitzung 8):** 1D, 1F und 1M werden in der Sandbox gemessen, 1G nur auf der Karte des Auftraggebers.
+- **1D, 1F, 1G, 1M (Stand Sitzung 7):** je eine Bildprobe in voller Güte offen, siehe NEXT STEP. 1G verlangt zusätzlich die Zeitmessung auf der RTX 4090 (unter 1,2 ms), örtliche Nebelkörper fehlen. 1M: keine Tiefenschärfe im Hangar.
 - **1F:** Der Wechsel zwischen zwei Himmeln mit neu gebackenen Spiegelungen ist im Browser ungeprüft.
 - **1C:** Bei bewegter Kamera meldet mindestens ein Bildpunkt eine Geschwindigkeit von 72.333 Bildpunkten. TRAA verwirft ihn. Vor der Bewegungsunschärfe (1M) die Stelle suchen und den Wert begrenzen.
 - **4A:** Die Abnahme „höchstens 3 % Abweichung auf deinem Rechner“ kann nur der Auftraggeber bestätigen. In der Sandbox liegen zwei Läufe 0,8 m auseinander, weil das erste Rennen Zustände auf der Seite hinterlässt.
@@ -322,7 +329,8 @@ Vom Auftraggeber erbeten: auf der RTX 4090 mit SSGI je ein Blick auf Boonta-Kess
 
 ## COMMITS
 
-- **`THIS`:** 1H: Quittung der Sitzung 7, Speicherregeln für Build und Check.
+- **`THIS`:** 1D, 1F, 1G, 1M: Abnahmeproben mit einem Befehl.
+- **`8bc6f3727ae3339acf23c50a958a01b61ee130f7`:** 1H: Quittung der Sitzung 7, Speicherregeln für Build und Check.
 - **`593459aab1a4124d9e7e8b2776a573908f9bc2ff`:** 1H: Gelände auf Eis, Malastare und Ilum ohne doppelten Namen.
 - **`e876ab6155f3a2677ac4c05c3a044955d82105fd`:** 1H: Material-Kern gebaut und ausgeschaltet, Prüfung auf doppelte Namen, Build mit weniger Speicher.
 - **`8c7cfb16115f76cee3c316fa6c73cd6e17d98e50`:** 1H: Vier Bodenarten als Textur-Ebenen, Gelände bindet 12 statt 16 Texturen.

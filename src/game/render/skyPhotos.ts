@@ -74,6 +74,7 @@ interface Slot { node: N; gain: { value: THREE.Vector3 }; turn: { value: number 
 export class SkyPhotos {
   private readonly maps = new Map<SkyName, THREE.Texture>(); private readonly series = new Map<SkyName, Float32Array>(); private readonly waves: { value: THREE.Vector3 }[] = Array.from({ length: 1 + WAVES * 2 }, () => uniform(new THREE.Vector3())); private readonly slots: Slot[]; private readonly fade = uniform(0);
   /** radiance of the ground seen from above: what metal and water mirror below the horizon */ readonly ground = uniform(new THREE.Color(0.2, 0.17, 0.13));
+  /** brightest value a reflection takes from the picture; the acceptance probe lifts it to see where a reflection puts the sun itself */ readonly cap = uniform(ENV_CAP * 0.55);
   /** colour of the air at the horizon, for the haze */ readonly horizon = new THREE.Color();
   /** rises with every visible change: the reflections are baked again */ version = 0;
   private constructor(photos: Map<SkyName, { map: THREE.Texture; series: Float32Array }>) {
@@ -121,14 +122,14 @@ export class SkyPhotos {
     return max(sum, vec3(W[0]).mul(0.25));
   }
   /** Sum of everything a bake depends on: compare two of them to see whether the reflections are out of date. */
-  state(): number[] { const [a, b] = this.slots, f = this.fade.value as number; return [this.version, f * 4, ...[a, b].flatMap((s, i) => { const k = i ? f : 1 - f; return [s.gain.value.x * k, s.gain.value.y * k, s.gain.value.z * k]; }), this.ground.value.r, this.ground.value.g]; }
+  state(): number[] { const [a, b] = this.slots, f = this.fade.value as number; return [this.version, f * 4, this.cap.value as number, ...[a, b].flatMap((s, i) => { const k = i ? f : 1 - f; return [s.gain.value.x * k, s.gain.value.y * k, s.gain.value.z * k]; }), this.ground.value.r, this.ground.value.g]; }
 
   /** Radiance of the sky in direction `d`. `env` = for the reflections: no sun disc, and the ground of the world below the horizon. */
   colour(d: N, env = false, level: N = float(env ? 2 : 0)): N {
     const az = atan(d.z, d.x).div(2 * Math.PI).add(0.5), v = float(0.5).sub(asin(clamp(d.y, -1, 1)).div(Math.PI)).div(SKY_CROP);
     const one = (s: Slot) => {
       const b = s.node.sample(vec2(az.add(s.turn), clamp(v, 0.001, 0.94))).level(level).rgb, x = b.mul(4).div(max(b.oneMinus(), 0.0152));
-      return (env ? x.mul(clamp(float(ENV_CAP * 0.55).div(max(dot(x, vec3(0.2126, 0.7152, 0.0722)), 1e-3)), 0, 1)) : x).mul(s.gain);
+      return (env ? x.mul(clamp(float(this.cap).div(max(dot(x, vec3(0.2126, 0.7152, 0.0722)), 1e-3)), 0, 1)) : x).mul(s.gain);
     };
     const sky = mix(one(this.slots[0]), one(this.slots[1]), this.fade);
     return env ? mix(vec3(this.ground), sky, smoothstep(-0.05, 0.015, d.y)) : sky;
