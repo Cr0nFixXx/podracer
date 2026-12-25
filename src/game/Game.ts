@@ -22,7 +22,7 @@ import { podCollision, podEnvelope } from './podDesigns';
 import { WeatherFx } from './weather';
 import { SH_BACK, setupSunShadow, type SunShadow } from './sunShadow';
 import { DIFFICULTIES, PILOTS, PODS, THEMES, TRACKS } from './data';
-import { CAMERA_NAMES, ENV_MAP_SIZE, effectiveStats, MAX_OPPONENTS, type Profile, type GfxSettings } from './settings';
+import { CAMERA_NAMES, ENV_MAP_SIZE, effectiveStats, liveGfx, MAX_OPPONENTS, type Profile, type GfxSettings } from './settings';
 import { pickRivals, rivalKit } from './roster';
 import { buildTrack, type TrackData } from './trackBuilder';
 import { buildWorld, type World, worldTextureSpecs } from './world';
@@ -1239,7 +1239,7 @@ export class Game {
   private static readonly POST_KEYS: (keyof GfxSettings)[] = ['bloom', 'bloomStrength', 'ao', 'contactShadows', 'ssgi', 'godRays', 'motionBlur', 'cinematic', 'aa', 'lensFx', 'weatherFx', 'tone'];
   applyLiveGfx(g: GfxSettings, volume?: number) {
     if (this.split) g = Game.splitGfx(g);
-    const prev = this.profile.gfx; this.profile = { ...this.profile, gfx: g, volume: volume ?? this.profile.volume };
+    const prev = this.profile.gfx; g = liveGfx(prev, g); this.profile = { ...this.profile, gfx: g, volume: volume ?? this.profile.volume };
     if (volume !== undefined) for (const v of this.views) v.audio?.setVolume(volume);
     if (!this.renderer || !this.world || !this.weather || !this.post) return;
     if (g.renderScale !== prev.renderScale) this.resize();

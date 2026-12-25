@@ -68,6 +68,11 @@ export const GFX_REV = 4;
 export const ENV_MAP_SIZE = 512;
 export const defaultGfx = (): GfxSettings => ({ preset: 'high', backend: 'auto', engine: 'classic', batching: true, fov: 75, showFps: true, bloomStrength: 0.5, tone: 'agx', brightness: 0, contrast: 1, saturation: 1, camShake: 1, camTilt: 1, blurAmount: 1, depthOfField: true, rev: GFX_REV, ...PRESETS.high });
 
+/** What a running race takes over when the settings change in the pause menu: everything except the post chain. Sky, sun shadows and haze
+ *  of a race are built for ONE chain; the menu may already hold the choice for the next race. (2026-12-25: the next change of a setting
+ *  then put the new chain on a world of the old one.) */
+export const liveGfx = (built: GfxSettings, wanted: GfxSettings): GfxSettings => ({ ...wanted, engine: built.engine });
+
 export type PaintFinish = 0 | 1 | 2; // 0 = Klarlack, 1 = Chrom-Metallic, 2 = Carbon-Matt
 export const LIVERY_PATTERNS = ['Klassik', 'Streifen', 'Flammen', 'Rennringe', 'Chevron', 'Rallye'] as const;
 export const PAINT_FINISHES = ['Klarlack', 'Metallic', 'Matt'] as const;

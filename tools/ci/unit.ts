@@ -61,7 +61,7 @@ import { ZG_AXIS, ZG_EXIT_FROM, ZG_REACH, aiInputs, applyDamage, bodyToWorld, co
 import { ACTIONS, KEY_PRESETS, bindKey, bindPad, defaultPad, normalizeKeys, normalizePad, padValue, rearBindings, type KeyMap, type PadMap } from '../../src/game/keymap';
 import { DAMAGE_RULES, damageModel, lostMessage, partLamps, partsFx, zoneFactor, type DamageZone } from '../../src/game/podDamage';
 import { buildTrack, frameAt, nearestOnPath, roadClimb, tunnelCeiling, baySameStretch, zgRockAt, zgIntercept, DS, TUNNEL_SHOULDER, type Path, type Sample, type TrackData } from '../../src/game/trackBuilder';
-import { defaultOnline, defaultProfile, effectiveStats, loadProfile, sanitizeCustom, sanitizeGfx, saveProfile, CAMERA_NAMES, ENV_MAP_SIZE, GFX_REV, KIT_SLOTS, MAX_LAPS, PRESETS, type GfxSettings } from '../../src/game/settings';
+import { defaultOnline, defaultProfile, effectiveStats, liveGfx, loadProfile, sanitizeCustom, sanitizeGfx, saveProfile, CAMERA_NAMES, ENV_MAP_SIZE, GFX_REV, KIT_SLOTS, MAX_LAPS, PRESETS, type GfxSettings } from '../../src/game/settings';
 import { ALARM_FROM, boostAlarmLevel, boostAlarmVoice } from '../../src/game/audio';
 import { bankPower, driveVoice, exhaustNote, panAt, closingSpeed, doppler, groundVoice, passPan, shotLevel, testStand } from '../../src/game/soundDesign';
 import { bankLoad, thrustShift } from '../../src/game/driveLoad';
@@ -1539,6 +1539,13 @@ const store = new Map<string, string>();
 const V1 = 'podracer-profile-v1', V2 = 'podracer-profile-v2';
 const saved = (key: string, data: unknown) => { store.clear(); store.set(key, JSON.stringify(data)); };
 
+test('settings: a running race keeps the post chain it was built with, every other change goes through', () => {
+  for (const [built, wanted] of [['classic', 'next'], ['next', 'classic']] as const) {
+    const now: GfxSettings = { ...defaultProfile().gfx, engine: built }, menu: GfxSettings = { ...now, ...PRESETS.ultra, preset: 'ultra', engine: wanted, contactShadows: false, tone: 'aces' };
+    const live = liveGfx(now, menu); ok(live.engine === built, `the race built for ${built} switched to ${live.engine}`);
+    for (const k of Object.keys(menu) as (keyof GfxSettings)[]) if (k !== 'engine') ok(live[k] === menu[k], `${k} did not reach the running race`);
+  }
+});
 test('profile: a new pilot starts in the GPT-01 without replacing a returning pilot', () => {
   store.clear(); const p = loadProfile();
   eq(p.podId, 'gpt01'); eq(Object.keys(p.custom).sort(), PODS.map(x => x.id).sort());

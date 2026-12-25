@@ -155,6 +155,7 @@ Den durchsichtigen Boden mit `engine=next` und Profil „Hoch“ in einer offene
 
 #### FILES
 
+- `src/game/settings.ts` (`liveGfx`), `src/game/Game.ts`, `tools/ci/unit.ts`: Der Schalter „Neue Grafik-Engine“ im Pausenmenü tauschte beim nächsten geänderten Regler die Kette mitten im Rennen. Ein laufendes Rennen behält jetzt die Kette seiner Welt, Test dazu.
 - `tools/harness/ref.mjs`, `docs/regeln/tests.md`: Spalte „Jetzt“ immer mit `engine=next`, Abbruch ohne TRAA-Pipeline.
 - `tools/harness/live.mjs`: Prüfseite, die offen bleibt. Laden einmal, danach je Bild 35 bis 170 s statt über 5 min.
 - `package.json`: `npm run build` setzt seine Speichergrenze selbst (1.100 MB).
@@ -212,6 +213,10 @@ Den durchsichtigen Boden mit `engine=next` und Profil „Hoch“ in einer offene
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-25T02:12Z | 1D | `THIS` | npm run check auf dem Arbeitsbaum dieses Commits | PASS | Exit 0, 17 Strecken, 26 Modelle, Relay, neuer Test „a running race keeps the post chain“. |
+| 2026-12-25T02:02Z | 1D | `dd0b79833be535cbdc43880398e75475342b4636` | Rennen mit `classic` starten, im laufenden Spiel `engine: next` setzen, dann die Tonkurve ändern | FAIL | `PostFX` wird zu `NextPost`, Foto-Himmel und Schattenkästen fehlen. Behoben mit `liveGfx`. |
+| 2026-12-25T01:58Z | 1D | `dd0b79833be535cbdc43880398e75475342b4636` | Trockenlauf Ultra: Bodenteile in Vorpass und Hauptbild vergleichen (boonta 41, malastare 15, oovo 15 Kamerapunkte) | PASS | Beide Durchgänge zeichnen dieselben Bodenteile. |
+| 2026-12-25T01:45Z | 1D | `dd0b79833be535cbdc43880398e75475342b4636` | Durchsichtigen Boden nachstellen: boonta mit `next`, reduziert, „Hoch“ und Ultra, Standbilder, 16 m Fahrt | BLOCKED | Boden in allen Bildern geschlossen. 9 Blicke gegen magentafarbenen Himmel ohne Loch. Strecke und Stufe des Auftraggebers unbekannt. |
 | 2026-12-25T01:22Z | 1D | `6e9709d7669edbe5a71009d27a575ff89b2d48ad` | live.mjs limits, `ultra&engine=next&tod=night&wx=rain&ssgi=1`, sieben Welten, Trockenlauf | PASS | Höchstens 14 von 16 Texturen je Stufe (Gelände). Der durchsichtige Boden kommt nicht von dieser Grenze. |
 | 2026-12-24T19:50Z | 1N | `348e95503778cb63b2ec6545d3b3f79c413ae12d` | npm run check im sauberen Checkout | PASS | 407 Modultests, 26 Modelle, 17 Strecken, Relay, Exit 0. Streckenwerte gleich `73eb6fb`. |
 | 2026-12-24T19:44Z | 1G | `17dc98a3908d6c75caefe43cd82ada85a2a44bcf` | Prüfseite magma (`fast`), Startplatz, WebGPU | PASS | 0 Meldungen, Fernkulisse steht im Dunst des Himmels. |
@@ -279,7 +284,8 @@ Den durchsichtigen Boden mit `engine=next` und Profil „Hoch“ in einer offene
 
 ## COMMITS
 
-- **`THIS`:** 1D: Vergleichswerkzeug nimmt die neue Kette auf, Trockenlauf zählt Texturen je Welt.
+- **`THIS`:** 1D: Laufendes Rennen behält seine Effektkette.
+- **`dd0b79833be535cbdc43880398e75475342b4636`:** 1D: Vergleichswerkzeug nimmt die neue Kette auf, Trockenlauf zählt Texturen je Welt.
 - **`6e9709d7669edbe5a71009d27a575ff89b2d48ad`:** 1D: Sitzung 6, offene Prüfsitzung für Bildproben in der Sandbox.
 - **`5682660463d4cdafd0be4490ffc2523024ad5eb5`:** Bildproben des Auftraggebers.
 - **`06ac18ce4c9fc998b30aa5decdfe80104f051014`:** 1N: Quittung.
