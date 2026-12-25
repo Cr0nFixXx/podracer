@@ -312,10 +312,11 @@ export function terrainMaterial(o: TerrainMatOpts) {
   if (o.calm) { streak = runoff(m, wp, upright.y, upright.xz, rockWarp.x.add(0.5), oneMinus(kT.a)).mul(wK); col = mix(col, col.mul(vec3(...RUNOFF_TINT)), streak.mul(0.6)); }
   if (rain) {
     const low = texture(m, wp.xz.mul(1 / 61)).b.mul(0.6).add(texture(m, wp.xz.mul(1 / 17).add(0.37)).r.mul(0.4)).add(float(0.5).sub(full(gT.a, o.ground)).mul(0.12));
-    pool = smoothstep(0.60, 0.66, low).mul(smoothstep(0.965, 0.991, upright.y)).mul(rain).mul(ssInv(260.0, 120.0, dist));
+    // (the noise passes 0.56 on a fifth of all ground: about that much of the level country stands under water in heavy rain)
+    pool = smoothstep(0.55, 0.60, low).mul(smoothstep(0.965, 0.991, upright.y)).mul(rain).mul(ssInv(260.0, 120.0, dist));
     col = col.mul(soaked(rain, dry)).mul(mix(float(1), float(0.72), pool)).mul(mix(vec3(1, 1, 1), WEATHER.tint as unknown as N, clamp(rain.mul(0.35).add(pool.mul(0.5)), 0, 1)));
   }
-  mat.colorNode = col;
+  mat.colorNode = col; if (rain) mat.userData.wet = WEATHER.wet; // (for the harness: the same place dry)
   // Hollows see less of the sky, and three keeps reflections out of them with the same number.
   if (o.calm) {
     const loose = mix(full(gT.a, o.ground), full(rT.a, o.gravel), wG), tall = mix(loose, full(kT.a, o.rock), wK), near = ssInv(140.0, 40.0, dist);

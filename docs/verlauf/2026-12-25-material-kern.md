@@ -18,6 +18,10 @@ Alle 25 Untergründe, das Gelände, Fels und Höhlen laufen in der neuen Kette �
 |---|---|
 | ![Boden aus 1 m Höhe](2026-12-25-material-kern/relief_ohne_mit.jpg) | ![Startplatz](2026-12-25-material-kern/boonta_start.jpg) |
 
+| Startplatz frost, Eis | Küstenwelt, trocken (oben) und im Regen (unten) |
+|---|---|
+| ![Eis](2026-12-25-material-kern/frost_start.jpg) | ![Pfütze im Gelände](2026-12-25-material-kern/regen_trocken_nass.jpg) |
+
 ## Zwei Befunde
 
 1. **Das Relief war zu flach, weil die Höhenkarten kaum genutzt werden.** Lockerer Boden belegt nur 0,39 bis 0,56 des Bereichs, Geröll 0,46 bis 0,64. Aus 5 cm wurden 8 mm. `heightSpan` misst den genutzten Bereich je Textursatz beim Laden und spreizt ihn.
@@ -27,7 +31,7 @@ Alle 25 Untergründe, das Gelände, Fels und Höhlen laufen in der neuen Kette �
 
 - **Schritte im Relief:** 10 im Gelände, 8 bis 16 auf Piste und Fels statt 8 bis 48. Das ganze Bild braucht auf der RTX 4090 schon 20,8 ms, das Ziel für Ultra sind 8,3 ms. Mehr Schritte erst nach 4B und 4C.
 - **Kantenabrieb und Rost** gehören zu Metall und Lack und laufen in 3B.
-- **Kosten auf der Grafikkarte** sind nicht gemessen, die Render-Sandbox hat keine.
+- **Kosten auf der Grafikkarte** sind nicht gemessen, die Render-Sandbox hat keine. `npm run proben 1H` misst sie auf der RTX 4090 und zeigt dabei, welcher Durchgang die 20,8 ms je Bild braucht.
 
 ## Render-Sandbox
 
