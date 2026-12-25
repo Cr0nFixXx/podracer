@@ -6,6 +6,7 @@
 
 | Datum | Änderung | Nachweis |
 |---|---|---|
+| 25.12. | [Partikel](2026-12-25-partikel.md) | Licht auf Staub, Abwind der Pods, CPU-Zeit bei 30.000 Partikeln |
 | 25.12. | [Spiegelungen](2026-12-25-spiegelungen.md) | Chromkugel im Tunnel, trockener und nasser Boden, zwei Strecken |
 | 25.12. | [Texturen in zwei Güteklassen](2026-12-25-texturklassen.md) | Basis als AVIF, HQ in 2K, drei Starts mit und ohne `hq/` |
 | 25.12. | [Abnahme der Schritte 1D, 1F und 1M](2026-12-25-abnahme.md) | Fünf Messungen gegen die Grenzen des Plans, Software-Renderer |

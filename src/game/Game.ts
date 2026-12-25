@@ -8,6 +8,7 @@ import { Headlights, makeBeams } from './lights';
 import { RaceLights } from './raceLights';
 import { TO_SUN } from './render/surface';
 import { TunnelRoom } from './render/room';
+import { FIELDS } from './render/dustField';
 import { makeHeatShields } from './heatShield';
 import { buildGroundTracks, trackLife, TrackLayer, TRACK_SAND_LIFE, type GroundTracks } from './groundTracks';
 import { DRIFT, surfaceWeather, WIND_DIR } from './terrainMaterial';
@@ -318,7 +319,7 @@ export class Game {
     this.moonDusty = trackHasSurface(this.td.paths, 'regolith');
     this.sprayTrack = trackSplashes(this.td.paths);
     const sprayRoom = this.sprayTrack && gfx.shaderDetail > 0 ? 1900 : 0;
-    this.particles = new Particles(gfx.particles, sprayRoom + (this.td.snow ? 1400 : 0) + moonDustRoom(this.moonDusty, gfx.shaderDetail ?? 1), gfx.shaderDetail ?? 1, gfx.engine === 'next' ? this.sunShadow : undefined);
+    this.particles = new Particles(gfx.particles, sprayRoom + (this.td.snow ? 1400 : 0) + moonDustRoom(this.moonDusty, gfx.shaderDetail ?? 1), gfx.shaderDetail ?? 1, gfx.engine === 'next' ? { shadows: this.sunShadow, compute: !!(r.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend } : undefined);
     this.particles.initAmbient(theme.ambient, build.wind, Math.max(1, build.ambMax / 0.45), build.methane ? METHANE.rain : undefined);
     // 2026-11-23 (user): on Malastare it rains methane – green drops, wetness, spray, lightning and lens drops; the boost sets it alight
     if (build.methane) { this.methaneSpray = new THREE.Color(0.5, 0.72, 0.3); this.methaneFlame = new THREE.Color(METHANE.flame).multiplyScalar(1.25); this.sky.uniforms.flashCol.value.setRGB(...METHANE.flash); }
@@ -754,7 +755,7 @@ export class Game {
     if (!frozen) this.td.snow?.settle(dt, this.env.wind);
     this.updateVisuals(dt);
     this.updateLights(); this.updateShields(dt);
-    this.particles.update(dt, this.camera.position, this.clock); this.debris.update(dt); this.scrap.update(dt);
+    this.particles.update(dt, this.camera.position, this.clock); this.stirDust(dt); this.debris.update(dt); this.scrap.update(dt);
     this.wreckage.update(dt, this.world.heightAt);
     for (const v of this.views) v.trackCam(dt);
     { // tracks in loose ground: the flat stripes (groundTracks.ts) and, with the dynamic ground, their relief around the camera (sandDeck.ts)
@@ -1294,6 +1295,20 @@ export class Game {
 
   /** Applies the environment timeline (time of day × weather) for the current race time: sky, fog, lights, exposure, rain,
    *  lightning, wind, grip, particle density, road wetness (with soak/dry lag) and the lightning flash. `snapWet` skips the lag. */
+  private readonly near: { p: PodState; d: number }[] = [];
+  /** The pods near the camera push the dust under and beside them (next chain on WebGPU, render/dustField.ts). Looks only: no pod feels it. */
+  private stirDust(dt: number) {
+    const field = this.particles.alpha.field; if (!field) return;
+    const list = this.near, eye = this.camera.position; list.length = 0;
+    for (const p of this.pods) { if (p.dead > 0) continue; const d = p.pos.distanceToSquared(eye); if (d < 220 * 220) list.push({ p, d }); }
+    list.sort((a, b) => a.d - b.d);
+    for (let i = 0; i < FIELDS; i++) {
+      const p = list[i]?.p; if (!p) { field.pod(i, null); continue; }
+      const ground = p.groundY ?? p.pos.y - 2.8, high = Math.max(0, p.pos.y - ground - 3), speed = Math.hypot(p.vel.x, p.vel.z);
+      field.pod(i, p.pos, p.vel, ground, (0.35 + 0.3 * p.input.throttle + 0.5 * boostThrust(p) + Math.min(0.35, speed / 320)) * Math.exp(-high / 5));
+    }
+    field.step(this.renderer, dt);
+  }
   /** The lit air of the next chain: strength of the sun, haze of the world, and the nozzles that glow in it (own pod left and right, two nearest rivals). */
   private feedAir(air: AirVolume | null) {
     const clouds = this.particles.cloud, glow = (i: number, at: THREE.Vector3 | null, colour?: THREE.Color, gain = 1) => { air?.lamp(i, at, colour, gain); clouds?.lamp(i, at, colour, gain * 0.9); };

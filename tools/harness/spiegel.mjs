@@ -15,7 +15,7 @@ const server = http.createServer((q, a) => { const js = q.url.endsWith('.js'); a
 const browser = await pw.chromium.launch({ channel: 'chromium', headless: true, args: ['--no-sandbox', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu', '--enable-features=Vulkan', '--use-vulkan=swiftshader', '--use-webgpu-adapter=swiftshader', '--use-gl=angle', '--use-angle=swiftshader', '--disable-vulkan-surface'] });
 const page = await browser.newPage({ viewport: { width: 480, height: 270 } }), said = []; page.setDefaultTimeout(600000); page.on('console', m => { if (m.type() === 'error' || /error/i.test(m.text())) said.push(m.text().slice(0, 300)); }); page.on('pageerror', e => said.push(String(e).slice(0, 300)));
 await page.goto(`http://127.0.0.1:${server.address().port}/${gl ? '?webgl' : ''}`); await page.waitForFunction(() => window.ready);
-const save = (n, url) => fs.writeFileSync(path.join(OUT, `${n}.png`), Buffer.from(url.split(',')[1], 'base64')); let bad = 0; const say = (ok, text) => { if (!ok) bad++; console.log(`${ok ? 'BESTANDEN' : 'FEHLER   '} ${text}`); };
+const save = (n, url) => fs.writeFileSync(path.join(OUT, `${gl ? 'gl_' : ''}${n}.png`), Buffer.from(url.split(',')[1], 'base64')); let bad = 0; const say = (ok, text) => { if (!ok) bad++; console.log(`${ok ? 'BESTANDEN' : 'FEHLER   '} ${text}`); };
 const t = await page.evaluate(() => window.tube()); save('tunnel_innen', t.inside.url); save('tunnel_ohne_raum', t.outside.url);
 const share = (a, b) => 100 * a.sky / Math.max(0.01, b.sky);
 say(t.outside.chrome.sky > 60, `Vergleich ohne Raum: Chromkugel zeigt den Himmel (${t.outside.chrome.sky.toFixed(0)} von 255)`);
@@ -32,4 +32,10 @@ say(part > 0.25 && part < 0.8, `Staub im Schatten einer Wand: ${(part * 100).toF
 say(Math.abs(s0.right.light / Math.max(1, sk.right.light) - 1) < 0.25, `Staub in offener Sonne: ${s0.right.light.toFixed(0)} gegen ${sk.right.light.toFixed(0)} in der alten Kette (Abweichung unter 25 %)`);
 say(sb.right.light > s0.right.light * 1.08 && sb.right.light < s0.right.light * 1.6, `Staub im Gegenlicht: ${sb.right.light.toFixed(0)} gegen ${s0.right.light.toFixed(0)} mit der Sonne im Rücken (8 bis 60 % heller)`);
 say(sd.left.red > s0.left.red + 12, `Düse neben dem Staub: Rotanteil ${sd.left.red.toFixed(0)} gegen ${s0.left.red.toFixed(0)}`);
+const w = await page.evaluate(() => window.wash(0, 1)), idle = await page.evaluate(() => window.wash(0, 0.35)), flat = v => v.middle / Math.max(1, v.rim), k0 = flat(w.before), k = flat(w.after), ki = flat(idle.after); save('staub_vorher', w.url); save('staub_leerlauf', idle.url2); save('staub_vollschub', w.url2);
+if (w.compute) {
+  say(k < k0 * 0.5, `Abwind bei Vollschub nach 0,7 s: Mitte zu Rand ${k0.toFixed(2)} -> ${k.toFixed(2)} (unter der Hälfte)`);
+  say(ki > k0 * 0.3 && ki < k0 * 0.9, `Abwind im Leerlauf: ${k0.toFixed(2)} -> ${ki.toFixed(2)} (dünner, aber nicht leer: 30 bis 90 %)`);
+} else say(Math.abs(k - k0) < 0.12, `WebGL2 ohne Kraftfeld: Staub bleibt auf seiner Bahn (${k0.toFixed(2)} -> ${k.toFixed(2)})`);
+say(w.room >= 30000 && w.cpu < 0.5, `${w.room} Partikel: ${w.cpu.toFixed(3)} ms CPU je Bild für Geburten und Übergabe (Grenze 0,5 ms)`);
 say(!said.length, said.length ? `Meldungen der Seite: ${said.slice(0, 3).join(' | ')}` : 'keine Fehlermeldungen'); await browser.close(); server.close(); process.exit(bad ? 1 : 0);

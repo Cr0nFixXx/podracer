@@ -1,5 +1,6 @@
 // Headless unit checks for pure game logic (part of `npm run check`). No framework: tiny test / expect helpers.
 // Env: ONLY=<substring> runs only the tests whose name contains it.
+import { podPush } from '../../src/game/render/dustField';
 import { roomAt, SHOULDER } from '../../src/game/render/room';
 import { LIMIT, shaderLimits } from './shaderlimits';
 import { OCC_STEPS, SUN_STEPS, packGround, unpackGround } from '../../src/game/render/groundPack';
@@ -6903,6 +6904,16 @@ test('tunnel room: ends, bend, slope and lamps come out of the course, in metres
   // a tube longer than the reach has no mouth to see, and one across the start line of a circuit is one tube
   const long = Array.from({ length: 400 }, (_, i) => ({ x: 0, y: 0, z: i * 2, tx: 0, tz: 1, rx: 1, rz: 0, hw: 10, ramp: 0, roof: 12, tun: 1 })); const q = at(200, { samples: long }); eq([q.back, q.front, q.mouthBack, q.mouthFront], [-150, 150, 0, 0], 'a long tube:');
   const ring = long.map((s, i) => ({ ...s, roof: i < 10 || i > 389 ? 12 : 0 })); eq(at(2, { samples: ring, closed: true }).back, -24, 'over the start line:'); eq(at(2, { samples: ring }).back, -4, 'an open course ends there:');
+});
+
+test('dust field: a pod blows dust outwards along the ground, draws it in ahead, and leaves alone what is far or high', () => {
+  const len = (v: number[]) => Math.hypot(...v), still: [number, number, number] = [0, 0, 0];
+  for (const a of [0, 1, 2.5, 4]) { const d: [number, number, number] = [3 * Math.cos(a), -2, 3 * Math.sin(a)], p = podPush(d, 0.5, still, 1); ok(p[0] * d[0] + p[2] * d[2] > 8, `outwards at ${a}: ${p}`); ok(p[1] >= 0, 'never into the ground'); }
+  ok(podPush([5, -2, 0], 0.5, still, 1)[1] > podPush([1, -2, 0], 0.5, still, 1)[1], 'the jet rolls up at its rim, not under the pod');
+  ok(len(podPush([3, 0, 0], 12, still, 1)) < 0.1 * len(podPush([3, 0, 0], 0.5, still, 1)), 'dust high above the ground stays'); ok(len(podPush([22, -2, 0], 0.5, still, 1)) < 0.01, 'and dust 22 m away'); eq(podPush([3, -2, 1], 1, still, 0).map(v => Math.abs(v)), [0, 0, 0], 'no power, no push:');
+  // flying along +x: dust ahead and to the side of the intake is pulled towards it, dust beside the pod is dragged along
+  const fly: [number, number, number] = [90, 0, 0]; ok(podPush([5.5, 0, 2.5], 9, fly, 1)[2] < -3, 'the intake draws in'); ok(podPush([0.5, -2, 3], 0.5, fly, 1)[0] > podPush([0.5, -2, 3], 0.5, still, 1)[0] + 10, 'the wake drags along');
+  for (const d of [[0, 0, 0], [1e-6, 0, 1e-6]] as [number, number, number][]) ok(podPush(d, 0, fly, 1.5).every(Number.isFinite), 'finite right under the pod');
 });
 
 // (last: it draws every world with the real post chain on a device made of paper, see shaderlimits.ts)

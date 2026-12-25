@@ -52,7 +52,7 @@ page.cloud = async (back: boolean, lamp: boolean, next = true) => {
   r.shadowMap.enabled = true; const dir = new THREE.Vector3(0.05, 0.45, back ? -1 : 1).normalize(), sun = new THREE.DirectionalLight('#ffffff', 3); sun.castShadow = true; sun.position.copy(dir).multiplyScalar(100); scene.add(sun, sun.target);
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardNodeMaterial({ color: '#050505', roughness: 1 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
   const wall = new THREE.Mesh(new THREE.BoxGeometry(11, 24, 1), new THREE.MeshBasicNodeMaterial({ color: '#000000' })); wall.position.set(-6.5, 8, 0).addScaledVector(dir, 40); wall.castShadow = true; wall.layers.set(1); wall.layers.enable(0); scene.add(wall);
-  const shadows = setupPodCascades(sun, scene, 2, false), dust = new Particles(1.5, 0, 2, next ? shadows : undefined), grey = new THREE.Color(0.32, 0.3, 0.27), still = new THREE.Vector3(); scene.add(dust.group);
+  const shadows = setupPodCascades(sun, scene, 2, false), dust = new Particles(1.5, 0, 2, next ? { shadows, compute: false } : undefined), grey = new THREE.Color(0.32, 0.3, 0.27), still = new THREE.Vector3(); scene.add(dust.group);
   let seed = 7; const dice = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
   for (const x of [-6.5, 6.5]) for (let i = 0; i < 60; i++) dust.alpha.spawn(new THREE.Vector3(x + (dice() - 0.5) * 5, 4 + (dice() - 0.5) * 4, (dice() - 0.5) * 4), still, 60, 3.2, 3.6, grey, grey, 0.4, 1, 0, PUFF);
   dust.setLight(dir, 1); dust.setScale(H); if (lamp) dust.cloud?.lamp(0, new THREE.Vector3(-6.5, 3, 3.5), new THREE.Color('#ff2010'), 1.2);
@@ -63,5 +63,19 @@ page.cloud = async (back: boolean, lamp: boolean, next = true) => {
   for (let i = 0; i < 4; i++) { dust.update(i ? 0.02 : 4, camera.position, i * 0.02); shadows.update(new THREE.Vector3(0, 3, 0), right, up, new THREE.Vector3(0, 0, 1)); p = await picture(r, () => { post.render(1 / 60); }); await new Promise(q => setTimeout(q, 0)); }
   const half = (x0: number, x1: number) => { let a = 0, b = 0, n = 0, top = 0; for (let y = 60; y < 140; y++) for (let x = x0; x < x1; x++) { /* (above the ground, which shines against the light) */ const i = (y * W + x) * 4, l = (p!.d[i] + p!.d[i + 1] + p!.d[i + 2]) / 3; if (l < 4) continue; a += l; b += p!.d[i] - p!.d[i + 2]; top = Math.max(top, l); n++; } return { light: a / Math.max(1, n), red: b / Math.max(1, n), area: n, top }; };
   const out = { left: half(40, W / 2 - 20), right: half(W / 2 + 20, W - 40), url: p!.url }; post.dispose(); r.dispose(); return out;
+};
+/** A flat cloud under a pod that stands (or flies along +x): the picture before and after 0.7 s, and what the CPU spends on 30,000 particles. */
+page.wash = async (speed: number, power: number) => {
+  const r = await start(), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(45, W / H, 0.5, 900); camera.position.set(0, 34, 0.01); camera.lookAt(0, 0, 0); scene.background = new THREE.Color(0, 0, 0);
+  const compute = !!(r as Any).backend.isWebGPUBackend, dust = new Particles(1.5, 0, 2, { shadows: null, compute }), grey = new THREE.Color(0.5, 0.48, 0.44), still = new THREE.Vector3(); scene.add(dust.group); dust.setLight(new THREE.Vector3(0, 1, 0), 0); dust.setScale(H);
+  let seed = 7; const dice = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+  for (let i = 0; i < 900; i++) dust.alpha.spawn(new THREE.Vector3((dice() - 0.5) * 26, 0.6 + dice() * 0.8, (dice() - 0.5) * 16), still, 60, 2.6, 3, grey, grey, 0.34, 1.6, 0, PUFF);
+  const middle = (d: Uint8ClampedArray) => { let a = 0, n = 0, b = 0, m = 0; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const q = Math.hypot(x - W / 2, y - H / 2), l = d[(y * W + x) * 4]; if (q < 26) { a += l; n++; } else if (q > 60 && q < 95) { b += l; m++; } } return { middle: a / n, rim: b / m }; };
+  dust.update(3, camera.position, 0); r.render(scene, camera); const before = await picture(r, () => { r.render(scene, camera); });
+  for (let i = 0; i < 42; i++) { const x = (i - 21) / 60 * speed; dust.alpha.field?.pod(0, { x, y: 2.8, z: 0 }, { x: speed, y: 0, z: 0 }, 0, power); dust.update(1 / 60, camera.position, 3 + i / 60); dust.alpha.field?.step(r, 1 / 60); r.render(scene, camera); }
+  const after = await picture(r, () => { r.render(scene, camera); });
+  // births at the rate that keeps 30,000 alive for two seconds, on top of a full pool
+  const at = new THREE.Vector3(), t: number[] = []; for (let f = 0; f < 240; f++) { const t0 = performance.now(); for (let i = 0; i < 183; i++) dust.alpha.spawn(at, still, 2, 1, 2, grey, grey, 0.4, 1, 0, PUFF); for (let i = 0; i < 67; i++) dust.add.spawn(at, still, 2, 1, 2, grey, grey, 0.4, 1, 0, PUFF); dust.update(1 / 60, camera.position, 4 + f / 60); t.push(performance.now() - t0); for (const p of [dust.alpha, dust.add]) for (const a of [p.aPos, p.aVel, p.aC0, p.aC1, p.aMisc]) a.clearUpdateRanges(); }
+  const out = { compute, before: middle(before.d), after: middle(after.d), cpu: t.slice(40).reduce((a, b) => a + b, 0) / (t.length - 40), room: dust.alpha.max + dust.add.max, url: before.url, url2: after.url }; r.dispose(); return out;
 };
 page.ready = true;

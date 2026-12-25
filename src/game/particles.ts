@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { macroTexture } from './textures';
 import { CloudLight } from './render/cloudLight';
+import { DustField } from './render/dustField';
 import type { ShadowMapRef } from './sunShadow';
 import type { EngineSmoke } from './failure';
 
@@ -99,7 +100,7 @@ const SNOW_SHADE = new THREE.Color(0.35, 0.43, 0.59), SNOW_LIT = new THREE.Color
  *  times its width (longer and it reads as rain) */
 const SNOW_SHUTTER = 0.0036, SNOW_STROKE = 3.8;
 /** What the two pools share: the sun for the shading of the billows, the camera's velocity for the streaks, ONE copy of the scene depth. */
-interface PoolFx { detail: number; big: boolean; sun: N; lit: N; camVel: N; depth: N | null; /** next chain: sun, shadow, sky and lamps on the billows */ cloud: CloudLight | null }
+interface PoolFx { detail: number; big: boolean; sun: N; lit: N; camVel: N; depth: N | null; /** next chain: sun, shadow, sky and lamps on the billows */ cloud: CloudLight | null; /** next chain on WebGPU: pods stir what this pool has thrown (only the soft one) */ stirred: boolean }
 
 /**
  * High-speed, clear-sightline particle pools (WebGPU + WebGL2):
@@ -120,10 +121,11 @@ class Pool {
   aPos: THREE.InstancedBufferAttribute; aVel: THREE.InstancedBufferAttribute; aC0: THREE.InstancedBufferAttribute; aC1: THREE.InstancedBufferAttribute; aMisc: THREE.InstancedBufferAttribute;
   private attrs: THREE.InstancedBufferAttribute[];
   private uTime = uniform(0);
-  sprite: THREE.Sprite; mat: THREE.PointsNodeMaterial;
+  sprite: THREE.Sprite; mat: THREE.PointsNodeMaterial; readonly field: DustField | null = null;
   constructor(max: number, additive: boolean, fx: PoolFx) {
     this.max = max;
-    const mk = () => { const at = new THREE.InstancedBufferAttribute(new Float32Array(max * 4), 4); at.setUsage(THREE.DynamicDrawUsage); return at; };
+    const stirred = fx.stirred && !additive, Record = stirred ? THREE.StorageInstancedBufferAttribute : THREE.InstancedBufferAttribute; // (a compute shader reads storage only)
+    const mk = () => { const at = new Record(new Float32Array(max * 4), 4); at.setUsage(THREE.DynamicDrawUsage); return at; };
     this.aPos = mk(); this.aVel = mk(); this.aC0 = mk(); this.aC1 = mk(); this.aMisc = mk(); // (p0,t0) (v0,life) (c0,alpha) (c1,drag) (s0,s1,grav,style)
     this.attrs = [this.aPos, this.aVel, this.aC0, this.aC1, this.aMisc];
     const mat = new THREE.PointsNodeMaterial({
@@ -134,7 +136,8 @@ class Pool {
     const age = this.uTime.sub(A.w), life = tslMax(B.w, float(1e-4)), t = clamp(age.div(life), 0.0, 1.0);
     const alive = step(float(0.0), age).mul(step(age, B.w.sub(1e-5)));
     const k = tslMax(C1.w, float(0.02)), f1 = oneMinus(exp(k.negate().mul(age))).div(k);
-    const path: N = A.xyz.add(B.xyz.mul(f1)).sub(vec3(0, 1, 0).mul(M.z.mul(age.sub(f1)).div(k)));
+    if (stirred) this.field = new DustField(max, { pos: this.aPos, vel: this.aVel, c1: this.aC1, misc: this.aMisc }, this.uTime);
+    const thrown: N = A.xyz.add(B.xyz.mul(f1)).sub(vec3(0, 1, 0).mul(M.z.mul(age.sub(f1)).div(k))), path: N = this.field ? thrown.add(this.field.offset()) : thrown;
     const size: N = mix(M.x, M.y, t);
     // Strict camera-plane guard: zero size behind/at camera, max ~16% viewport height when close -> 0 overdraw lag!
     const vz = positionView.z.negate();
@@ -296,7 +299,7 @@ class Pool {
     (this.aVel.array as Float32Array).fill(0); this.aVel.clearUpdateRanges(); this.aVel.needsUpdate = true;
     this.head = 0; this.live = 0; this.dirty = 0; this.sprite.count = 0;
   }
-  dispose() { this.mat.dispose(); }
+  dispose() { this.mat.dispose(); this.field?.dispose(); }
 }
 
 const _v = new THREE.Vector3(), _p = new THREE.Vector3(), _c = new THREE.Color();
@@ -341,17 +344,19 @@ export class Particles {
   /** `extraAlpha`: more room in the soft (non-glowing) pool – a track with a powder field needs it for the snow the pods plough up.
    *  `detail`: shader detail 0–2 (`GfxSettings.shaderDetail`) – 0 plain discs as before 2026-12-05, from 1 billows and streaks. */
   /** next chain only */ readonly cloud: CloudLight | null = null;
-  /** `shadows`: the sun shadows of the next chain, the billows are lit through them then (render/cloudLight.ts); undefined = as in the classic chain */
-  constructor(amount: number, extraAlpha = 0, detail = 1, shadows?: { maps(): ShadowMapRef[] } | null) {
-    if (shadows !== undefined && detail >= 1) this.cloud = new CloudLight(shadows, this.sun);
+  /** `next`: the next chain. The billows are lit through its sun shadows (render/cloudLight.ts), and where `compute` runs the pods stir them
+   *  (render/dustField.ts). Without it everything is as in the classic chain. */
+  constructor(amount: number, extraAlpha = 0, detail = 1, next?: { shadows: { maps(): ShadowMapRef[] } | null; compute: boolean }) {
+    if (next && detail >= 1) this.cloud = new CloudLight(next.shadows, this.sun);
     this.amount = amount; this.fine = detail >= 1;
     // (2026-12-05) Soft edges from a particle amount of 1 („Hoch", „Ultra"). One node for both pools: three copies the scene depth
     // once per frame for it – at the first particle sprite, after everything opaque. Below that amount nobody pays for the copy.
     // Pool sizes: as before up to an amount of 1; above it („Ultra", 1.5) there is room for the fine layers of a whole field of pods.
     const big = amount > 1 && this.fine;
-    const fx: PoolFx = { detail, big, sun: this.sun, lit: this.lit, camVel: this.ambVel, depth: this.fine && amount >= 1 ? viewportDepthTexture() : null, cloud: this.cloud };
-    this.add = new Pool(big ? 4200 : Math.min(3200, Math.floor(2400 * amount) + 300), true, fx);
-    this.alpha = new Pool((big ? 5200 : Math.min(2200, Math.floor(1600 * amount) + 300)) + Math.floor(extraAlpha * Math.min(1, amount)), false, fx);
+    const fx: PoolFx = { detail, big, sun: this.sun, lit: this.lit, camVel: this.ambVel, depth: this.fine && amount >= 1 ? viewportDepthTexture() : null, cloud: this.cloud, stirred: !!this.cloud && !!next?.compute };
+    const full = big && !!this.cloud; // (30,000 in all: nothing has to die early to make room for the wake of a whole field of pods)
+    this.add = new Pool(full ? 8000 : big ? 4200 : Math.min(3200, Math.floor(2400 * amount) + 300), true, fx);
+    this.alpha = new Pool((full ? 22000 : big ? 5200 : Math.min(2200, Math.floor(1600 * amount) + 300)) + Math.floor(extraAlpha * Math.min(1, amount)), false, fx);
     this.group.add(this.alpha.sprite, this.add.sprite);
   }
   /** The sun (or moon) for the shading of the billows: `dir` points at it, `k` 0 … 1 = how much direct light there is (0 at night, in

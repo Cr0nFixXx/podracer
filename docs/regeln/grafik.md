@@ -78,6 +78,8 @@ Höhenänderung und Normale zusammen entwickeln. Beim Materialübergang an Fahrb
 
 ## Abgas, Staub und Wasser
 
+**Partikel der neuen Kette** (1K): [cloudLight.ts](../../src/game/render/cloudLight.ts) multipliziert die Farbe eines Emitters mit dem Licht am Ort, in offener Sonne ergibt das rund 1. Emitterfarben deshalb nicht zusätzlich abdunkeln. [dustField.ts](../../src/game/render/dustField.ts) speichert nur die **Abweichung** von der Bahnformel. Wer die Formel in `Pool` ändert, ändert sie auch dort. Die Kraftformel steht doppelt (`podPush` und Shader).
+
 `PostFX.heat` projiziert bis zu zehn endliche Segmente: sechs eigene Auslässe und zwei Bänke je nahem Gegner für zwei Gegner. Nicht benutzte Einträge deaktivieren. Den Effekt am Austritt verankern und nach Tiefe begrenzen. Defekte Triebwerke liefern eigene Rauchquellen statt eines globalen Nebels.
 
 Partikel in Pools wiederverwenden. Nur geänderte Attributbereiche hochladen. Entlang der zurückgelegten Strecke verteilen, damit bei langsamen Bildern keine Klumpen entstehen. Sichtweite und Weichzeichnung der Qualitätsstufe anpassen. Staub dem Bodenprofil folgen lassen; über Flüssigkeiten Sprühwasser statt trockenen Staubs. Keine dauerhaften aufgemalten Reifenspuren. Für die tatsächlichen Spur- und Wasserfelder gelten die [Oberflächenregeln](strecken.md).

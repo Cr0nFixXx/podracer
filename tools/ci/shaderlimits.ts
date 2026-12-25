@@ -115,9 +115,9 @@ async function world(theme: string) {
     geo.setAttribute('aSplat', new THREE.BufferAttribute(new Float32Array(n * 4).fill(0.3), 4)); geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3)); geo.setAttribute('aFade', new THREE.BufferAttribute(new Float32Array(n).fill(0.5), 1));
     const mesh = new THREE.Mesh(geo, m); mesh.receiveShadow = mesh.castShadow = true; mesh.frustumCulled = false; scene.add(mesh);
   }
-  const dust = new Particles(1.5, 0, 2, shadow), at = new THREE.Vector3(0, 1, 0); dust.alpha.mat.name = 'dust'; dust.add.mat.name = 'glow'; scene.add(dust.group); // (one billow and one spark: what is not drawn is not counted)
+  const dust = new Particles(1.5, 0, 2, { shadows: shadow, compute: true }), at = new THREE.Vector3(0, 1, 0); dust.alpha.mat.name = 'dust'; dust.add.mat.name = 'glow'; scene.add(dust.group); // (one billow and one spark: what is not drawn is not counted)
   for (const pool of [dust.alpha, dust.add]) pool.spawn(at, at, 9, 1, 2, new THREE.Color(1, 1, 1), new THREE.Color(1, 1, 1), 0.5, 1, 0, PUFF);
-  dust.update(0.016, camera.position, 0);
+  dust.update(0.016, camera.position, 0); dust.alpha.field!.pod(0, at, at); dust.alpha.field!.step(renderer, 0.016);
   const post = new NextPost(renderer, scene, camera, gfx, { world: theme, sun, sunShadow: shadow, flare: true, rain: 0 } as Any);
   for (let i = 0; i < 2; i++) { shadow.update(new THREE.Vector3(0, 1, 0), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)); post.render(1 / 60); }
   post.dispose(); lamps.dispose();
