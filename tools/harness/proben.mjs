@@ -16,6 +16,7 @@ import { fileURLToPath } from 'node:url';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url)), ROOT = path.join(HERE, '../..'), OUT = path.join(HERE, 'out');
 const args = process.argv.slice(2), software = args.includes('--software'), track = 'boonta', opt = (n, d) => { const i = args.indexOf('--' + n); return i < 0 ? d : args[i + 1]; };
+const hours = opt('zeit', '0,360').split(',').map(Number); // --zeit 132,152: only these seconds of the day (one day = 360 s)
 const rs = +opt('rs', software ? 0.3 : 1), tex = software ? 256 : 1024, de = (v, n = 1) => (Number.isFinite(v) ? v.toFixed(n).replace('.', ',') : 'keine Messung');
 
 /** `ruft`: function of proben.ts and its arguments · `urteil`: values -> [passed (null = says nothing), text] */
@@ -24,8 +25,8 @@ const PROBEN = [
     urteil: w => [w.sonne_mittel_prozent < 2 && w.schatten_mittel_prozent > 0.5, `Flächen in der Sonne ändern sich mit Verdeckung um ${de(w.sonne_mittel_prozent, 2)} % (Grenze 2 %), im Schatten um ${de(w.schatten_mittel_prozent)} %`] },
   { schritt: '1F', name: 'Sonne in der Chromkugel', query: 'probe&tod=cycle&aa=none&ao=0&contact=0&vol=0&sh=1', ruft: ['probeSun'],
     urteil: w => [w.kugel_grad < 2 && w.himmel_grad < 2, `Sonne höchstens ${de(w.kugel_grad)}° neben der Schattenrichtung in der Kugel, ${de(w.himmel_grad)}° am Himmel, geprüft bei Tag, Abend und Morgen (Grenze 2°)`] },
-  { schritt: '1F', name: 'Tageszeiten überblenden', query: 'tod=cycle&aa=none&ao=0&contact=0&vol=0&sh=1', ruft: ['probeFade', 0, 360, software ? 4 : 0.5, 0.5], rs: software ? Math.min(rs, 0.2) : 0.5,
-    urteil: w => [w.sprung_ev < 0.3, `größter Helligkeitssprung ${de(w.sprung_ev, 2)} EV in ${de(w.sprung_in_s)} s bei Sekunde ${de(w.sprung_bei_s, 0)}, ganzer Tag geprüft (Grenze 0,3 EV)`] },
+  { schritt: '1F', name: 'Tageszeiten überblenden', query: 'tod=cycle&aa=none&ao=0&contact=0&vol=0&sh=1', ruft: ['probeFade', ...hours, software ? 4 : 0.5, 0.5], rs: software ? Math.min(rs, 0.2) : 0.5,
+    urteil: w => [w.ende_abweichung_ev > 0.12 ? null : w.sprung_ev < 0.3, `größter Helligkeitssprung ${de(w.sprung_ev, 2)} EV in ${de(w.sprung_in_s)} s bei Sekunde ${de(w.sprung_bei_s, 0)}, geprüft Sekunde ${hours.join(' bis ')} (Grenze 0,3 EV)${w.ende_abweichung_ev > 0.12 ? `, aber grober und feiner Durchgang enden ${de(w.ende_abweichung_ev, 2)} EV auseinander` : ''}`] },
   { schritt: '1G', name: 'Kosten der Luft', query: 'aa=smaa&ao=1&contact=1&vol=3&sh=3', ruft: ['probeAir', software ? 4 : 160], rs: software ? Math.min(rs, 0.2) : 2,
     urteil: w => [software || w.stimmig !== 'ja' || /swiftshader|basic render|llvmpipe/i.test(w.karte) ? null : w.luft_ms < 1.2, `${de(w.luft_ms, 2)} ms bei ${w.breite} x ${w.hoehe} auf ${w.karte} (Grenze 1,2 ms)${/swiftshader|basic render|llvmpipe/i.test(w.karte) ? ', ohne Grafikkarte nicht wertbar' : w.stimmig !== 'ja' ? ', aber die GPU-Zeiten widersprechen sich oder fehlen, nicht wertbar' : `, ganzes Bild ${de(w.bild_mit_ms)} ms`}`] },
   { schritt: '1M', name: 'Schärfe bei 500 km/h', query: 'aa=smaa&mb=1&ao=0&contact=0&vol=0&sh=1', ruft: ['probeFast', 139, software ? 8 : 24],

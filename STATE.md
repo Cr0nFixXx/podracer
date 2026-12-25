@@ -231,7 +231,9 @@ Stand 1H unverändert: Bodenarten als Textur-Ebenen und Texturprüfung aktiv, Re
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-25T16:10Z | 1F | `THIS` | proben.mjs 1F --nur zeit --software, dazu npm run check, harness:build, build:web, check:net, build | PENDING | |
+| 2026-12-25T16:28Z | 1F | `THIS` | proben.mjs 1F --nur zeiten --software --rs 0.2, ganzer Tag | PENDING | |
+| 2026-12-25T16:26Z | 1F | `6220861aad91027f04d0e08891cf724207c1b6f4` | npm run check, harness:build, build:web, check:net, build | PASS | Alle Exit 0: 411 Modultests, 17 Strecken, HTTP 200. |
+| 2026-12-25T16:15Z | 1F | `6220861aad91027f04d0e08891cf724207c1b6f4` | proben.mjs 1F, Überblendung mit Nachmessung | FAIL | Meldete 0,05 EV, aber grober und feiner Durchgang lagen bei Sekunde 140 um 0,26 EV auseinander. Ursache: Die Belichtung passt sich je Bild um höchstens 0,1 s an, ein Bild der Probe steht für bis zu 4 s. Sie läuft jetzt mit, das Fenster ist breiter, beide Enden werden verglichen. |
 | 2026-12-25T16:09Z | 1M | `7f80819949b86ab35f837cde0da512b2e7583b6a` | proben.mjs 1M --software --rs 0.35 | PASS | Eigener Pod behält 97 % seiner Kanten bei 500 km/h, Boden in Fahrtrichtung 46 %. |
 | 2026-12-25T16:05Z | 1F | `7f80819949b86ab35f837cde0da512b2e7583b6a` | proben.mjs 1F, Überblendung, ganzer Tag in Schritten von 4 s | FAIL | 0,34 EV zwischen Sekunde 136 und 140. Der Schritt trennt Sprung und gleichmäßigen Abfall nicht, auffällige Stellen werden jetzt in 0,5 s nachgemessen. |
 | 2026-12-25T15:58Z | 1F | `7f80819949b86ab35f837cde0da512b2e7583b6a` | proben.mjs 1F, Chromkugel | PASS | Höchstens 0,4° in der Kugel, 0,2° am Himmel, bei Tag, Abend und Morgen. |
@@ -333,7 +335,8 @@ Stand 1H unverändert: Bodenarten als Textur-Ebenen und Texturprüfung aktiv, Re
 
 ## COMMITS
 
-- **`THIS`:** 1F: Überblendung misst auffällige Sekunden fein nach.
+- **`THIS`:** 1F: Belichtung läuft im Zeitraffer der Probe mit.
+- **`6220861aad91027f04d0e08891cf724207c1b6f4`:** 1F: Überblendung misst auffällige Sekunden fein nach.
 - **`7f80819949b86ab35f837cde0da512b2e7583b6a`:** 1D, 1F, 1G, 1M: Abnahmeproben mit einem Befehl.
 - **`8bc6f3727ae3339acf23c50a958a01b61ee130f7`:** 1H: Quittung der Sitzung 7, Speicherregeln für Build und Check.
 - **`593459aab1a4124d9e7e8b2776a573908f9bc2ff`:** 1H: Gelände auf Eis, Malastare und Ilum ohne doppelten Namen.

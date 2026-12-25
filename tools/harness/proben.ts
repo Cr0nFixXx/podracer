@@ -80,10 +80,13 @@ W.probeSun = async (i: number): Promise<ProbeResult> => {
 };
 
 /** 1F, second half: the hours run past, the picture may not jump by 0.3 EV. Needs `?tod=cycle`. A step of several seconds cannot tell a jump from
- *  an even dusk: where it changes by a quarter of a stop or more, the same seconds are walked again in steps of `fine`. */
+ *  an even dusk: where it changes by a quarter of a stop or more, those seconds are walked again in steps of `fine`, with one step before and
+ *  three behind them. (Reflections and sky follow the hour with a delay: the same change comes a little later in a slow walk.) */
 W.probeFade = async (i: number, from: number, to: number, step: number, fine: number): Promise<ProbeResult> => {
   await W.refShot(i, 'landschaft'); const G = game(), bilder: Record<string, string> = {}, fwd = G.camera.getWorldDirection(new THREE.Vector3()), l = Math.hypot(fwd.x, fwd.z) || 1, at = G.camera.position;
   const lin = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4), marks = [from, (from + to) / 2, to]; G.state = 'race';
+  // The eye of the game follows by a tenth of a second per picture at most. A picture here stands for many of them: it follows for as long as they take.
+  const eye = G.post.exposure, begin = eye.begin; eye.begin = function (this: Any, dt: number, night: number) { begin.call(this, dt, night); if (dt > 0.1) this.amount.value = 1 - Math.pow(1 - this.amount.value, dt / 0.1); };
   const walk = async (a: number, b: number, s: number, keep: boolean): Promise<[number, number][]> => {
     const rows: [number, number][] = []; G.raceTime = a; for (let k = 0; k < 12; k++) G.applyEnv(0.5); for (let k = 0; k < 3; k++) await show(G, 0.5);
     for (let t = a; t <= b + 1e-6; t += s) {
@@ -94,12 +97,12 @@ W.probeFade = async (i: number, from: number, to: number, step: number, fine: nu
     return rows;
   };
   const most = (r: [number, number][]): [number, number] => r.reduce<[number, number]>((m, q, k) => (k && Math.abs(q[1] - r[k - 1][1]) > m[0] ? [Math.abs(q[1] - r[k - 1][1]), q[0]] : m), [0, r[0][0]]);
-  const rows = await walk(from, to, step, true), coarse = most(rows); let jump = coarse, looked = '';
+  const rows = await walk(from, to, step, true), coarse = most(rows); let jump = coarse, looked = '', apart = 0;
   if (fine < step) {
-    const spans: [number, number][] = []; rows.forEach((q, k) => { if (!k || Math.abs(q[1] - rows[k - 1][1]) < 0.25) return; const last = spans[spans.length - 1]; if (last && last[1] === rows[k - 1][0]) last[1] = q[0]; else spans.push([rows[k - 1][0], q[0]]); });
-    jump = [0, 0]; for (const [a, b] of spans) { const r = await walk(a, b, fine, false), m = most(r); if (m[0] > jump[0]) jump = m; looked += `${a}-${b} s: ${r.map(q => q[1].toFixed(2)).join(' ')} | `; }
+    const spans: [number, number][] = []; rows.forEach((q, k) => { if (!k || Math.abs(q[1] - rows[k - 1][1]) < 0.25) return; const a = Math.max(from, rows[k - 1][0] - step), b = Math.min(to, q[0] + step * 3), last = spans[spans.length - 1]; if (last && last[1] >= a) last[1] = b; else spans.push([a, b]); });
+    jump = [0, 0]; for (const [a, b] of spans) { const r = await walk(a, b, fine, false), m = most(r), there = rows.reduce((x, q) => (Math.abs(q[0] - b) < Math.abs(x[0] - b) ? q : x)); if (m[0] > jump[0]) jump = m; apart = Math.max(apart, Math.abs(r[r.length - 1][1] - there[1])); looked += `${a}-${b} s: ${r.map(q => q[1].toFixed(2)).join(' ')} | `; }
   }
-  return { werte: { sprung_ev: jump[0], sprung_bei_s: jump[1], sprung_in_s: fine, grob_ev: coarse[0], grob_bei_s: coarse[1], grob_in_s: step, nachgemessen: looked, spanne_ev: Math.max(...rows.map(r => r[1])) - Math.min(...rows.map(r => r[1])), verlauf: rows.map(r => r[1].toFixed(2)).join(' ') }, bilder };
+  return { werte: { sprung_ev: jump[0], sprung_bei_s: jump[1], sprung_in_s: fine, ende_abweichung_ev: apart, grob_ev: coarse[0], grob_bei_s: coarse[1], grob_in_s: step, nachgemessen: looked, spanne_ev: Math.max(...rows.map(r => r[1])) - Math.min(...rows.map(r => r[1])), verlauf: rows.map(r => r[1].toFixed(2)).join(' ') }, bilder };
 };
 
 /** 1G: what the lit air costs on the graphics card. The march is timed by itself, march and composite as the difference of the whole picture. */
