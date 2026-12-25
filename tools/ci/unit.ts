@@ -1,5 +1,6 @@
 // Headless unit checks for pure game logic (part of `npm run check`). No framework: tiny test / expect helpers.
 // Env: ONLY=<substring> runs only the tests whose name contains it.
+import { LIMIT, shaderLimits } from './shaderlimits';
 import { OCC_STEPS, SUN_STEPS, packGround, unpackGround } from '../../src/game/render/groundPack';
 import * as THREE from 'three';
 import { Chassis } from '../../src/game/softBody';
@@ -6842,6 +6843,19 @@ test('ground buffer: occlusion and contact shadow survive the trip through one h
   // out of range and between two steps: never into the neighbour's bits
   for (const [o, s] of [[-1, 2], [2, -1], [1, 1], [0, 0], [0.999, 0.999], [0.5, 0.5]]) for (const d of [0, 0.5, 0.999]) { const [bo, bs] = unpackGround(packGround(o, s, d)); nearT(bo, Math.min(1, Math.max(0, o)), `occlusion ${o}`, 1.01 / OCC_STEPS); nearT(bs, Math.min(1, Math.max(0, s)), `shadow ${s}`, 1.01 / SUN_STEPS); }
 });
+
+// (last: it draws every world with the real post chain on a device made of paper, see shaderlimits.ts)
+const LIMITS = 'materials: no material of any world binds more than 16 textures or samplers per stage';
+if (!ONLY || LIMITS.includes(ONLY)) {
+  const rows = await shaderLimits();
+  test(LIMITS, () => {
+    eq(rows.length, 9, 'worlds counted:');
+    for (const { theme, materials, ground } of rows) {
+      ok(ground.length > 8, `${theme}: the ground was not drawn, the count says nothing`);
+      for (const m of materials) ok(m.textures <= LIMIT && m.samplers <= LIMIT, `${theme}: „${m.name}“ binds ${m.textures} textures and ${m.samplers} samplers, WebGPU allows ${LIMIT} and does not draw it`);
+    }
+  });
+}
 
 console.log(failed ? `\n${failed} unit check(s) FAILED, ${passed} passed.` : `All ${passed} unit checks passed.`);
 process.exit(failed ? 1 : 0);

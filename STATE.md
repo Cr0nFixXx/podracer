@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`
 
-**Last Successful Commit:** `439efcd27cc5d06a650670824d6bcd7882fb9679`
+**Last Successful Commit:** `99810fc5cda4a1473ccaa414d8139a76b4663d04`
 
 **Remote:** `origin`
 
@@ -155,6 +155,7 @@ Durchsichtiger Boden behoben. Ursache: Im Rennen werfen ab Schattenstufe 2 zwei 
 
 #### FILES
 
+- `tools/ci/shaderlimits.ts`, `unit.ts`: Texturprüfung aus Plan 1H. Die echte Kette zeichnet jede Welt auf einem GPU-Gerät aus Papier, gezählt wird wie bei WebGPU. Letzter Test in `npm run check`, 5 s, ohne Browser.
 - `src/game/render/groundPack.ts`, `shadows.ts`, `pipeline.ts`: Farbstreuung in rgb, Verdeckung (64 Stufen) und Kontaktschatten (32 Stufen) im Alphakanal einer Halbfließkomma-Textur, ohne Sampler gelesen. Gestreutes Licht auf 24 begrenzt, Verlaufstextur wird freigegeben (1D).
 - `src/game/render/grade.ts`, `pipeline.ts`: Sonnenstrahlen und Blendflecken lesen den Tiefenpuffer über den Knoten. SSGI tauscht aktuelle und vorige Tiefe je Bild, bisher galt jedes zweite Bild die alte (1D).
 - `tools/harness/game.ts`: `ultra` überschreibt `ao`, `contact`, `ssgi` nicht mehr, geänderte Parameter laden die Welt neu, neuer Parameter `sh=0..3` (vorher immer Stufe 1).
@@ -219,9 +220,11 @@ Durchsichtiger Boden behoben. Ursache: Im Rennen werfen ab Schattenstufe 2 zwei 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-25T04:56Z | 1D | `THIS` | npm run check, harness:build, build:web, check:net, build | PENDING | |
-| 2026-12-25T04:56Z | 1D | `THIS` | Startbild boonta mit `engine=next&ssgi=1&sh=3&wx=dust` | PENDING | |
-| 2026-12-25T04:55Z | 1D | `THIS` | live.mjs limits boonta, `ultra&engine=next&wx=dust&ssgi=1&tex=256&sh=3`, Trockenlauf | PASS | Gelände 16 von 16 Texturen, 2 Schattenlampen, 0 Meldungen. |
+| 2026-12-25T05:12Z | 1H | `THIS` | ONLY="materials: no material" npm run check:unit | PASS | Neun Welten auf dem Papiergerät, Gelände höchstens 16 Texturen und 16 Sampler. |
+| 2026-12-25T05:11Z | 1H | `5556ebe0f2a153f7f1494fb087a3fea0d5bd7460` | shaderlimits auf dem alten Stand, Ultra mit SSGI | FAIL | 17 Texturen im Gelände von 8 der 9 Welten, nur `lava` lag bei 16. Der gemeldete Fehler betraf also fast jede Welt. |
+| 2026-12-25T05:03Z | 1D | `99810fc5cda4a1473ccaa414d8139a76b4663d04` | npm run check, harness:build, build:web, check:net, build | PASS | Alle Exit 0: 17 Strecken, 26 Modelle, Relay, HTTP 200, dist/index.html 34,8 MB. |
+| 2026-12-25T04:56Z | 1D | `99810fc5cda4a1473ccaa414d8139a76b4663d04` | Startbild boonta mit `engine=next&ssgi=1&sh=3&wx=dust` | PENDING | |
+| 2026-12-25T04:55Z | 1D | `99810fc5cda4a1473ccaa414d8139a76b4663d04` | live.mjs limits boonta, `ultra&engine=next&wx=dust&ssgi=1&tex=256&sh=3`, Trockenlauf | PASS | Gelände 16 von 16 Texturen, 2 Schattenlampen, 0 Meldungen. |
 | 2026-12-25T04:55Z | 1D | `5556ebe0f2a153f7f1494fb087a3fea0d5bd7460` | Gleicher Lauf auf dem alten Stand | FAIL | Gelände 17 Texturen. „The number of sampled textures (17) in the Fragment stage exceeds the maximum per-stage limit (16)“. Damit ist der gemeldete Fehler nachgestellt. |
 | 2026-12-25T02:42Z | 1F | `439efcd27cc5d06a650670824d6bcd7882fb9679` | live.mjs, `engine=next&tex=256&rs=0.3&aa=none&probe`, Startplatz boonta | BLOCKED | Bild in 131 s, 0 Fehler. Chromkugel spiegelt Himmel oben und Bodenfarbe unten. Die Abweichung unter 2° ist bei 384 x 216 nicht messbar. |
 | 2026-12-25T02:42Z | 1D | `439efcd27cc5d06a650670824d6bcd7882fb9679` | Startplatz boonta gegen magentafarbenen Himmel | PASS | Helle Fläche neben der Geraden bleibt 215/202/187, also Boden und kein Loch. |
@@ -300,7 +303,8 @@ Durchsichtiger Boden behoben. Ursache: Im Rennen werfen ab Schattenstufe 2 zwei 
 
 ## COMMITS
 
-- **`THIS`:** 1D: Durchsichtiger Boden mit SSGI behoben, Prüfseite misst den echten Fall.
+- **`THIS`:** 1H: Texturprüfung je Welt in `npm run check`.
+- **`99810fc5cda4a1473ccaa414d8139a76b4663d04`:** 1D: Durchsichtiger Boden mit SSGI behoben, Prüfseite misst den echten Fall.
 - **`5556ebe0f2a153f7f1494fb087a3fea0d5bd7460`:** Bildproben des Auftraggebers mit SSGI, davor `1902402` und `ca9ceca`.
 - **`12014d4`:** 1D: Quittung, Startplatz-Probe der neuen Kette.
 - **`439efcd27cc5d06a650670824d6bcd7882fb9679`:** 1D: Bericht, Regeln und Übergabe zu Bildproben und Boden.

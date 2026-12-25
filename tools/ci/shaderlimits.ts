@@ -1,0 +1,110 @@
+// How many textures does a material bind? (plan step 1H, 2026-12-25)
+//
+// WebGPU allows 16 sampled textures and 16 samplers per shader stage. A material above that is not drawn at all, without a word to the
+// player: with SSGI the ground of every world was gone, because two lamps of a race cast shadows from "Hoch" on and nobody had counted them.
+//
+// Here the real post chain draws a small scene with the real materials on a device made of paper: every shader is written and every
+// layout is counted the way WebGPU counts it, but nothing is compiled. Takes seconds, needs no browser and no graphics card.
+//
+// Part of `npm run check` (unit.ts, last test). Alone, with the list of every binding of the ground:
+//   npx esbuild tools/ci/shaderlimits.ts --bundle --platform=node --format=esm --outfile=tools/ci/out/shaderlimits.mjs --log-level=error
+//   THEME=lava node tools/ci/out/shaderlimits.mjs      (without THEME: every world)
+import * as THREE from 'three/webgpu';
+import { layersFor, STRATA, terrainMaterial, type TerrainMatOpts } from '../../src/game/terrainMaterial';
+import { caveMaterial, surfaceMaterial } from '../../src/game/materials';
+import { setupPodCascades } from '../../src/game/render/cascades';
+import { NextPost } from '../../src/game/render/pipeline';
+import { RaceLights } from '../../src/game/raceLights';
+import { PRESETS } from '../../src/game/settings';
+import type { TexSet } from '../../src/game/textures';
+
+const MAX = 16, FRAGMENT = 2;
+/* eslint-disable @typescript-eslint/no-explicit-any */
+type Any = any;
+
+// ---- a graphics card made of paper
+const layouts = new Map<object, Any[]>(), found = new Map<string, { textures: number; samplers: number; buffers: number; list: string[] }>();
+function count(d: Any) {
+  const name = String(d.label ?? '').replace(/^renderPipeline_/, '').replace(/_\d+$/, '') || 'ohne Namen';
+  const all = ((d.layout?.groups ?? []) as object[]).flatMap(g => layouts.get(g) ?? []).filter(e => e.visibility & FRAGMENT);
+  const now = { textures: all.filter(e => e.texture).length, samplers: all.filter(e => e.sampler).length, buffers: all.filter(e => e.buffer?.type === 'uniform' || (e.buffer && !e.buffer.type)).length, list: all.filter(e => e.texture).map(e => `${e.texture.viewDimension ?? '2d'}${e.texture.sampleType === 'depth' ? ' Schatten/Tiefe' : ''}`) };
+  const old = found.get(name); if (!old || now.textures > old.textures) found.set(name, now);
+  return thing({ getBindGroupLayout: () => ({}) });
+}
+/** answers every question with something harmless */
+const thing = (own: Any = {}): Any => new Proxy(own, { get: (o, k) => (k in o ? o[k] : k === 'then' ? undefined : k === Symbol.toPrimitive ? () => 0 : () => thing()) });
+const device: Any = thing({
+  features: new Set(['core-features-and-limits', 'rg11b10ufloat-renderable', 'float32-filterable', 'timestamp-query'].slice(0, 3)),
+  limits: { maxSampledTexturesPerShaderStage: MAX, maxTextureDimension2D: 8192, maxColorAttachments: 8, maxUniformBufferBindingSize: 65536, maxStorageBufferBindingSize: 134217728, maxTextureArrayLayers: 256, minUniformBufferOffsetAlignment: 256 },
+  lost: new Promise(() => {}), queue: thing(), popErrorScope: async () => null, addEventListener() {},
+  createBindGroupLayout: (d: Any) => { const l = { label: d.label }; layouts.set(l, [...d.entries]); return l; },
+  createPipelineLayout: (d: Any) => ({ groups: d.bindGroupLayouts }),
+  createRenderPipeline: count, createRenderPipelineAsync: async (d: Any) => count(d), createShaderModule: () => thing({ getCompilationInfo: async () => ({ messages: [] }) }),
+  createTexture: (d: Any) => thing({ width: d.size.width ?? 1, height: d.size.height ?? 1, depthOrArrayLayers: d.size.depthOrArrayLayers ?? 1, mipLevelCount: d.mipLevelCount ?? 1, sampleCount: d.sampleCount ?? 1, format: d.format, usage: d.usage, dimension: d.dimension ?? '2d', textureBindingViewDimension: d.textureBindingViewDimension }),
+  createBuffer: (d: Any) => { const m = new ArrayBuffer(Math.max(4, d.size)); return thing({ size: d.size, usage: d.usage, getMappedRange: () => m, mapAsync: async () => undefined, mapState: 'unmapped' }); },
+});
+/** what three expects of a browser; the answer puts everything back as it was */
+function pretend(): () => void {
+  const g = globalThis as Any, was = new Map<string, PropertyDescriptor | undefined>();
+  const put = (k: string, value: unknown) => { was.set(k, Object.getOwnPropertyDescriptor(g, k)); Object.defineProperty(g, k, { configurable: true, writable: true, value }); };
+  put('self', g); put('requestAnimationFrame', () => 0); put('cancelAnimationFrame', () => {});
+  put('navigator', { userAgent: 'node', gpu: { getPreferredCanvasFormat: () => 'bgra8unorm', wgslLanguageFeatures: new Set() } });
+  put('GPUTextureUsage', { COPY_SRC: 1, COPY_DST: 2, TEXTURE_BINDING: 4, STORAGE_BINDING: 8, RENDER_ATTACHMENT: 16 });
+  put('GPUBufferUsage', { MAP_READ: 1, MAP_WRITE: 2, COPY_SRC: 4, COPY_DST: 8, INDEX: 16, VERTEX: 32, UNIFORM: 64, STORAGE: 128, INDIRECT: 256, QUERY_RESOLVE: 512 });
+  put('GPUMapMode', { READ: 1, WRITE: 2 }); put('GPURenderBundleEncoder', class {});
+  const warn = console.warn; console.warn = () => {};
+  return () => { console.warn = warn; for (const [k, d] of was) if (d) Object.defineProperty(g, k, d); else delete g[k]; };
+}
+const canvas: Any = { width: 64, height: 64, style: {}, addEventListener() {}, removeEventListener() {}, setAttribute() {}, getContext: () => thing({ getCurrentTexture: () => thing({ width: 64, height: 64, format: 'bgra8unorm' }) }) };
+
+// ---- the worlds
+const tex = (name: string, srgb = false) => { const t = new THREE.DataTexture(new Uint8Array(64).fill(128), 4, 4); t.name = name; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; return t; };
+const set = (name: string, glow = false): TexSet => ({ map: tex(`${name} Farbe`, true), normalMap: tex(`${name} Relief`), rhMap: tex(`${name} Höhe`), ...(glow ? { emissiveMap: tex(`${name} Glut`, true) } : {}) });
+const THEMES = Object.keys(STRATA);
+
+async function world(theme: string) {
+  found.clear();
+  const gfx = { ...PRESETS.ultra, engine: 'next', ssgi: true, aa: 'smaa' } as Any;
+  const renderer = new THREE.WebGPURenderer({ canvas, device, antialias: false } as Any); await renderer.init(); renderer.shadowMap.enabled = true; renderer.setSize(64, 64, false);
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, 1, 0.8, 9500); camera.position.set(0, 4, 12);
+  const room = tex('Umgebung'); room.mapping = THREE.EquirectangularReflectionMapping; scene.environment = room;
+  const sun = new THREE.DirectionalLight(0xffffff, 3); sun.castShadow = true; sun.position.set(40, 60, 20); scene.add(sun, sun.target, new THREE.HemisphereLight(0xffffff, 0x444444, 0.6));
+  const shadow = setupPodCascades(sun, scene, gfx.shadows, true);
+  const lamps = new RaceLights(scene); lamps.quality(gfx.shadows);
+  const glow = theme === 'lava', layers = layersFor(theme);
+  const o: TerrainMatOpts = { themeId: theme, ground: set('Boden', glow), gravel: set('Geröll'), basin: set('Senke', !!layers.basinEmissive), rock: set('Fels'), layers, strata: STRATA[theme], cloud: 0.4, bump: true, waterY: theme === 'desert' || theme === 'mesa' || theme === 'oovo' ? undefined : -20, glint: 0.5, drift: '#ccaa88' };
+  const mats: [string, THREE.Material][] = [['terrain', terrainMaterial(o)], ['road', surfaceMaterial(set('Piste', glow), {})], ['caveRock', caveMaterial(set('Höhle'), { tile: 15, strata: STRATA[theme], normalScale: 1.5 } as Any)]];
+  for (const [name, m] of mats) {
+    m.name = name; const geo = new THREE.PlaneGeometry(20, 20, 2, 2); geo.rotateX(-Math.PI / 2); const n = geo.attributes.position.count;
+    geo.setAttribute('aSplat', new THREE.BufferAttribute(new Float32Array(n * 4).fill(0.3), 4)); geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3));
+    const mesh = new THREE.Mesh(geo, m); mesh.receiveShadow = mesh.castShadow = true; mesh.frustumCulled = false; scene.add(mesh);
+  }
+  const post = new NextPost(renderer, scene, camera, gfx, { world: theme, sun, sunShadow: shadow, flare: true, rain: 0 } as Any);
+  for (let i = 0; i < 2; i++) { shadow.update(new THREE.Vector3(0, 1, 0), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)); post.render(1 / 60); }
+  post.dispose(); lamps.dispose();
+  return new Map(found);
+}
+
+export interface LimitRow { theme: string; /** dearest material first */ materials: { name: string; textures: number; samplers: number }[]; /** what the ground binds; empty = it was not drawn, the count says nothing */ ground: string[] }
+export const LIMIT = MAX;
+export async function shaderLimits(themes: string[] = THEMES): Promise<LimitRow[]> {
+  const back = pretend(), rows: LimitRow[] = [];
+  try {
+    for (const theme of themes) {
+      const r = await world(theme);
+      rows.push({ theme, materials: [...r].map(([name, v]) => ({ name, textures: v.textures, samplers: v.samplers })).sort((a, b) => b.textures - a.textures), ground: r.get('terrain')?.list ?? [] });
+    }
+  } finally { back(); }
+  return rows;
+}
+
+if (/shaderlimits/.test(process.argv[1] ?? '')) {
+  const only = process.env.THEME, rows = await shaderLimits(only ? [only] : THEMES); let bad = 0;
+  for (const { theme, materials, ground } of rows) {
+    const over = !ground.length || materials.some(m => m.textures > MAX || m.samplers > MAX); if (over) bad++;
+    console.log(`${theme.padEnd(10)} ${!ground.length ? 'FEHLT   ' : over ? 'ZU VIELE' : 'ok      '} ${materials.slice(0, 4).map(m => `${m.name} ${m.textures}/${m.samplers}`).join(' · ')}`);
+    if (only) console.log(`  Gelände: ${ground.join(' | ')}`);
+  }
+  console.log(bad ? `Shader limits: ${bad} world(s) above ${MAX} textures or samplers per stage.` : `Shader limits: ${rows.length} world(s), at most ${MAX} textures and samplers per stage.`);
+  process.exit(bad ? 1 : 0);
+}
