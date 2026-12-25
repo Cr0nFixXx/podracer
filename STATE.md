@@ -17,11 +17,11 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 6
+**Session Number:** 7
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
-**Scope and exclusions:** Sitzung 1 lieferte Plan, Ausgangsbilder und Demo. Sitzung 2 lieferte 1A. Sitzung 3 lieferte 1B, 4A und 1C. Sitzung 4 lieferte den Code von 1D und 1E. Sitzung 5 nahm 1E ab und lieferte 1F, 1G, 1M und 1N. Sitzung 6 behebt den durchsichtigen Boden der neuen Kette, holt die offenen Bildproben in der Sandbox nach und setzt mit 1H fort. Streckenverlauf, Kollisionsformen, Fahrwerte, IDs und Reihenfolgen bleiben in allen Teilen unverändert. Neue Bauten, Tiere und Fahrer sind eigene Entwürfe.
+**Scope and exclusions:** Sitzung 1 lieferte Plan, Ausgangsbilder und Demo. Sitzung 2 lieferte 1A. Sitzung 3 lieferte 1B, 4A und 1C. Sitzung 4 lieferte den Code von 1D und 1E. Sitzung 5 nahm 1E ab und lieferte 1F, 1G, 1M und 1N. Sitzung 6 behebt den durchsichtigen Boden der neuen Kette, holt die offenen Bildproben in der Sandbox nach und setzt mit 1H fort. Sitzung 7 fand und behob die Ursache des durchsichtigen Bodens. Streckenverlauf, Kollisionsformen, Fahrwerte, IDs und Reihenfolgen bleiben in allen Teilen unverändert. Neue Bauten, Tiere und Fahrer sind eigene Entwürfe.
 
 **Acceptance criteria:** Jeder Schritt erfüllt die Abnahme in seiner Plandatei. Vergleichswerte der 17 Strecken in [PLAN.PART2.md](PLAN.PART2.md) bleiben gleich.
 
@@ -143,22 +143,23 @@ Part of the Skill: arena-wa-state
 
 **Step:** 1D
 
-**Status:** `IN_PROGRESS`
+**Status:** `PENDING_CHECKS`
 
-Die GPU-Proben des Auftraggebers (`User_Uploads/Bildproben/26122423/`) zeigen die alte Kette: Im Befehl fehlte `engine=next`, die Pipelineliste nennt SMAA statt TRAA. Sie gelten als Ausgangslage, nicht als Beleg für 1D, 1F, 1G und 1M. Gemeldeter Fehler: Mit der neuen Kette ist der Boden neben der Strecke durchsichtig. In der Sandbox nicht nachgestellt, Ursache offen ([Bericht](docs/verlauf/2026-12-25-bildproben-und-boden.md)). Behoben ist der Wechsel der Kette mitten im Rennen.
-
-**ANMERKUNG DES AUFTRAGEBERS:** Neue aktuelle GPU-Proben liegen bereit.
+Durchsichtiger Boden behoben. Ursache: Im Rennen werfen ab Schattenstufe 2 zwei bewegte Lampen (`raceLights.ts`) eigene Schatten. Das Gelände bindet dann 16 Texturen je Shader-Stufe, mit Farbstreuung (SSGI) 17. WebGPU erlaubt 16 und zeichnet das Material nicht. Verdeckung, Kontaktschatten und Farbstreuung liegen jetzt in einer Textur (`groundPack.ts`). Offen ist die Bildprobe mit SSGI in der Sandbox und die Bestätigung des Auftraggebers auf der RTX 4090.
 
 ### NEXT STEP
 
-Vom Auftraggeber Strecke, Grafikstufe und ein Bild des durchsichtigen Bodens holen und genau dort mit `tools/harness/live.mjs` nachstellen. Ohne diese Angaben: die Lochmessung auf den übrigen Strecken fortsetzen, dann die Proben für 1D, 1F, 1G und 1M mit `engine=next` abschließen, danach 1H.
-
-**ANMERKUNG DES AUFTRAGEBERS:** Die Grafikfehler (durchsichtigkeit des Bodens) treten nur auf wenn Farbstreuung (SSGI) aktiviert ist.
+`npm run check`, `harness:build`, `build:web`, `check:net`, `build` auf dem Commit dieses Standes, danach das Startbild boonta mit `engine=next&ssgi=1&sh=3&wx=dust` rendern. Danach 1H.
 
 ### LAST CHANGES
 
 #### FILES
 
+- `src/game/render/groundPack.ts`, `shadows.ts`, `pipeline.ts`: Farbstreuung in rgb, Verdeckung (64 Stufen) und Kontaktschatten (32 Stufen) im Alphakanal einer Halbfließkomma-Textur, ohne Sampler gelesen. Gestreutes Licht auf 24 begrenzt, Verlaufstextur wird freigegeben (1D).
+- `src/game/render/grade.ts`, `pipeline.ts`: Sonnenstrahlen und Blendflecken lesen den Tiefenpuffer über den Knoten. SSGI tauscht aktuelle und vorige Tiefe je Bild, bisher galt jedes zweite Bild die alte (1D).
+- `tools/harness/game.ts`: `ultra` überschreibt `ao`, `contact`, `ssgi` nicht mehr, geänderte Parameter laden die Welt neu, neuer Parameter `sh=0..3` (vorher immer Stufe 1).
+- `tools/harness/live.mjs`, `guard.sh`: `limits` nennt Schattenkarten, Schattenlampen und WebGPU-Fehler, `dry wgsl` prüft jeden Shadertext. `guard.sh` beendet den Browser, bevor die Sandbox stillsteht.
+- `tools/ci/unit.ts`: Test für die gepackte Textur.
 - `docs/verlauf/2026-12-25-bildproben-und-boden.md`, `docs/regeln/`, `HANDOFF.md`, `TODO.md`: Bericht, offene Prüfsitzung, Vorgabe „Streckennamen bleiben“, offener Punkt zum Boden.
 - `src/game/settings.ts` (`liveGfx`), `src/game/Game.ts`, `tools/ci/unit.ts`: Der Schalter „Neue Grafik-Engine“ im Pausenmenü tauschte beim nächsten geänderten Regler die Kette mitten im Rennen. Ein laufendes Rennen behält jetzt die Kette seiner Welt, Test dazu.
 - `tools/harness/ref.mjs`, `docs/regeln/tests.md`: Spalte „Jetzt“ immer mit `engine=next`, Abbruch ohne TRAA-Pipeline.
@@ -218,6 +219,10 @@ Vom Auftraggeber Strecke, Grafikstufe und ein Bild des durchsichtigen Bodens hol
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-25T04:56Z | 1D | `THIS` | npm run check, harness:build, build:web, check:net, build | PENDING | |
+| 2026-12-25T04:56Z | 1D | `THIS` | Startbild boonta mit `engine=next&ssgi=1&sh=3&wx=dust` | PENDING | |
+| 2026-12-25T04:55Z | 1D | `THIS` | live.mjs limits boonta, `ultra&engine=next&wx=dust&ssgi=1&tex=256&sh=3`, Trockenlauf | PASS | Gelände 16 von 16 Texturen, 2 Schattenlampen, 0 Meldungen. |
+| 2026-12-25T04:55Z | 1D | `5556ebe0f2a153f7f1494fb087a3fea0d5bd7460` | Gleicher Lauf auf dem alten Stand | FAIL | Gelände 17 Texturen. „The number of sampled textures (17) in the Fragment stage exceeds the maximum per-stage limit (16)“. Damit ist der gemeldete Fehler nachgestellt. |
 | 2026-12-25T02:42Z | 1F | `439efcd27cc5d06a650670824d6bcd7882fb9679` | live.mjs, `engine=next&tex=256&rs=0.3&aa=none&probe`, Startplatz boonta | BLOCKED | Bild in 131 s, 0 Fehler. Chromkugel spiegelt Himmel oben und Bodenfarbe unten. Die Abweichung unter 2° ist bei 384 x 216 nicht messbar. |
 | 2026-12-25T02:42Z | 1D | `439efcd27cc5d06a650670824d6bcd7882fb9679` | Startplatz boonta gegen magentafarbenen Himmel | PASS | Helle Fläche neben der Geraden bleibt 215/202/187, also Boden und kein Loch. |
 | 2026-12-25T02:34Z | 1D | `439efcd27cc5d06a650670824d6bcd7882fb9679` | harness:build, build:web, check:net, build | PASS | Alle Exit 0, HTTP 200, dist/index.html 34,8 MB. |
@@ -281,7 +286,8 @@ Vom Auftraggeber Strecke, Grafikstufe und ein Bild des durchsichtigen Bodens hol
 
 ## PROBLEMS/LIMITS
 
-- **Boden neben der Strecke (neue Kette):** erwartet dicht, gemeldet durchsichtig. In der Sandbox auf boonta nicht nachgestellt. Fehler, die nur unter Windows mit echter Grafikkarte auftreten, sind hier nicht sichtbar.
+- **Boden neben der Strecke (neue Kette), behoben in Sitzung 7:** mit SSGI durchsichtig, weil das Gelände 17 statt 16 Texturen band. Frühere Prüfungen fanden es nicht, weil die Prüfseite Schattenstufe 1 erzwang und `ultra` den Schalter `ssgi=1` zurücksetzte. Die Prüfung vom 25.12. 01:22 Uhr („höchstens 14“) lief ohne SSGI und ohne Schattenlampen und ist überholt.
+- **Texturbudget:** Bei Schattenstufe 2 und 3 hat das Gelände keinen freien Platz mehr. Jede weitere Textur in den Materialien (1H, 1I, 2I) braucht einen Tausch, etwa beide Lampenschatten in einer Textur.
 - **1D, 1F, 1G, 1M:** je eine Bildprobe in voller Güte offen, siehe NEXT STEP. 1G verlangt zusätzlich die Zeitmessung auf der RTX 4090 (unter 1,2 ms), örtliche Nebelkörper fehlen. 1M: keine Tiefenschärfe im Hangar.
 - **1F:** Der Wechsel zwischen zwei Himmeln mit neu gebackenen Spiegelungen ist im Browser ungeprüft.
 - **1C:** Bei bewegter Kamera meldet mindestens ein Bildpunkt eine Geschwindigkeit von 72.333 Bildpunkten. TRAA verwirft ihn. Vor der Bewegungsunschärfe (1M) die Stelle suchen und den Wert begrenzen.
@@ -294,7 +300,9 @@ Vom Auftraggeber Strecke, Grafikstufe und ein Bild des durchsichtigen Bodens hol
 
 ## COMMITS
 
-- **`THIS`:** 1D: Quittung, Startplatz-Probe der neuen Kette.
+- **`THIS`:** 1D: Durchsichtiger Boden mit SSGI behoben, Prüfseite misst den echten Fall.
+- **`5556ebe0f2a153f7f1494fb087a3fea0d5bd7460`:** Bildproben des Auftraggebers mit SSGI, davor `1902402` und `ca9ceca`.
+- **`12014d4`:** 1D: Quittung, Startplatz-Probe der neuen Kette.
 - **`439efcd27cc5d06a650670824d6bcd7882fb9679`:** 1D: Bericht, Regeln und Übergabe zu Bildproben und Boden.
 - **`6d27b52a3419c645af50e0e89fb89c3a110e8ce5`:** 1D: Laufendes Rennen behält seine Effektkette.
 - **`dd0b79833be535cbdc43880398e75475342b4636`:** 1D: Vergleichswerkzeug nimmt die neue Kette auf, Trockenlauf zählt Texturen je Welt.

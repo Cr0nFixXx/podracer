@@ -64,7 +64,7 @@ export class NextPost implements PostChain {
     this.blurOn = gfx.motionBlur; this.blurAmount = gfx.blurAmount ?? 1; col = this.blur.apply(convertToTexture(col), pre.velocity, (at: N) => TSL.perspectiveDepthToViewZ(pre.depth.sample(at).r, uniform(camera.near), uniform(camera.far)));
     this.exposure = own(new Exposure(renderer, sceneColor)); col = vec4(col.rgb.mul(this.exposure.gain), 1);
     if (gfx.bloom && gfx.bloomStrength > 0) { const b = own(bloom(col, 0.2 * gfx.bloomStrength, 0.28, 2.1) as N); b.setResolutionScale?.(0.5); col = col.add(b); }
-    col = this.grade.build(convertToTexture(col), pre.depthTex, this.air.solar);
+    col = this.grade.build(convertToTexture(col), pre.depth, this.air.solar); // (the node, not the bare texture: SSGI keeps the depth of the last picture and swaps the two each frame)
     this.pipeline = new THREE.RenderPipeline(renderer); this.pipeline.outputColorTransform = false;
     this.output = new Output(gfx.tone ?? 'agx', lookOf(env.world)); this.output.tune(gfx);
     const out = this.output.apply(col), show = testView();
@@ -86,7 +86,7 @@ export class NextPost implements PostChain {
     const p = this.pre;
     if (name === 'velocity') return vec4(abs(p.velocity.sample(screenUV).xyz).mul(vec3(40, 40, 4)), 1);
     if (name === 'surface') return vec4(p.surface.sample(screenUV).rgb, 1);
-    if (name === 'ground') return this.ground.buffer ? vec4(this.ground.buffer.at(screenUV).rgb, 1) : vec4(1);
+    if (name === 'ground') return this.ground.shown ?? vec4(1);
     return vec4(p.normal.sample(screenUV).mul(0.5).add(0.5), 1);
   }
   render(dt = 1 / 60) {

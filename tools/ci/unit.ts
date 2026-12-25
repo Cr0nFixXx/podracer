@@ -1,5 +1,6 @@
 // Headless unit checks for pure game logic (part of `npm run check`). No framework: tiny test / expect helpers.
 // Env: ONLY=<substring> runs only the tests whose name contains it.
+import { OCC_STEPS, SUN_STEPS, packGround, unpackGround } from '../../src/game/render/groundPack';
 import * as THREE from 'three';
 import { Chassis } from '../../src/game/softBody';
 import { addDetention, detentionLayout, insideDetention } from '../../src/game/detention';
@@ -6828,6 +6829,18 @@ test('camera: at 0 it stands still, otherwise it moves smoothly, and a hit weigh
   ok(most(hit, 0) > 6 * most(road, 0) && most(road, 0) > 0.004, `hit ${most(hit, 0).toFixed(3)} m, road ${most(road, 0).toFixed(3)} m`); ok(most(hit, 0) < 0.5, 'a hit throws the camera more than half a metre');
   // springs settle at the same place at any frame rate, and never explode
   for (const fps of [10, 30, 60, 144]) { const c = run(1, 1, { yawRate: 0.5 }, fps); nearT(c[c.length - 1][3], 0.05, `lean of the head at ${fps} fps`, 0.004); ok(most(c, 3) < 0.075, `head at ${fps} fps: ${most(c, 3).toFixed(3)} rad`); }
+});
+
+test('ground buffer: occlusion and contact shadow survive the trip through one half float', () => {
+  // (as two textures they were the 17th of the ground material, and WebGPU did not draw the ground any more)
+  let worst = 0, top = 0;
+  for (let o = 0; o <= OCC_STEPS; o++) for (let s = 0; s <= SUN_STEPS; s++) {
+    const a = packGround(o / OCC_STEPS, s / SUN_STEPS), half = THREE.DataUtils.fromHalfFloat(THREE.DataUtils.toHalfFloat(a)), [bo, bs] = unpackGround(half);
+    top = Math.max(top, a); eq(half, a, `step ${o}/${s} as a half float:`); worst = Math.max(worst, Math.abs(bo - o / OCC_STEPS), Math.abs(bs - s / SUN_STEPS));
+  }
+  ok(worst < 1e-9, `largest error ${worst}`); ok(top < 2048, `largest number ${top}, a half float is exact up to 2048`);
+  // out of range and between two steps: never into the neighbour's bits
+  for (const [o, s] of [[-1, 2], [2, -1], [1, 1], [0, 0], [0.999, 0.999], [0.5, 0.5]]) for (const d of [0, 0.5, 0.999]) { const [bo, bs] = unpackGround(packGround(o, s, d)); nearT(bo, Math.min(1, Math.max(0, o)), `occlusion ${o}`, 1.01 / OCC_STEPS); nearT(bs, Math.min(1, Math.max(0, s)), `shadow ${s}`, 1.01 / SUN_STEPS); }
 });
 
 console.log(failed ? `\n${failed} unit check(s) FAILED, ${passed} passed.` : `All ${passed} unit checks passed.`);

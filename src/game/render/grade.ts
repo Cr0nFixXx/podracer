@@ -44,7 +44,7 @@ export class Grade {
 
   /** Single-pass cinematic grading + speed blur + god rays (ZERO film grain). `src` = the finished HDR picture as a texture, `solar` =
    *  how much of the sun's disc is visible (volumetrics.ts). */
-  build(src: N, depthTex: THREE.Texture | null, solar: N): N {
+  build(src: N, depthTex: THREE.Texture | N | null, solar: N): N {
     const { gfx, lensOn, flareOn, rainOn } = this, u = this.cine.uniforms as N;
     const sunPosU: N = this.godRays?.uniforms.sunPos ?? null, sunIntU: N = this.godRays?.uniforms.intensity ?? null, sunColU: N = this.lens.sunColor;
     const flareU: N = this.lens.flare, aspectU: N = this.lens.aspect, rainU: N = this.lens.rain, rainTintU: N = this.lens.rainTint;

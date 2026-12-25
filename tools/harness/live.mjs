@@ -38,12 +38,16 @@ if (cmd !== 'start') {
   p.on('console', m => { if (m.type() !== 'debug') log.push(`${m.type()}: ${m.text().slice(0, 500)}`); }); p.on('pageerror', e => log.push('pageerror: ' + String(e.stack ?? e).slice(0, 600))); p.on('crash', () => log.push('Seite abgestürzt'));
   // the same throw of the dice in every session, so that two pictures can be compared
   await p.addInitScript(() => { let s = 20261224; Math.random = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; });
-  if (rest.includes('dry')) await p.addInitScript(() => {
+  if (rest.includes('dry')) await p.addInitScript(check => {
     if (typeof GPUDevice === 'undefined') return;
     const P = GPUDevice.prototype, make = P.createRenderPipeline, shader = P.createShaderModule, known = new WeakMap();
     const tiny = d => { let t = known.get(d); if (!t) { const m = shader.call(d, { code: '@vertex fn v() -> @builtin(position) vec4f { return vec4f(); } @fragment fn f() -> @location(0) vec4f { return vec4f(); }' }); t = { m, p: make.call(d, { layout: 'auto', vertex: { module: m }, fragment: { module: m, targets: [{ format: 'rgba16float' }] } }) }; known.set(d, t); } return t; };
-    P.createShaderModule = function () { return tiny(this).m; }; P.createRenderPipeline = function () { return tiny(this).p; }; P.createRenderPipelineAsync = async function () { return tiny(this).p; };
-  });
+    // (`dry wgsl`: the text of every shader is still read and checked, so that one the real card would refuse does not pass. Needs some 400 MB more.)
+    P.createShaderModule = function (d) {
+      if (check) shader.call(this, d).getCompilationInfo().then(i => { for (const e of i.messages) if (e.type === 'error') console.error(`WGSL ${d.label ?? ''} Zeile ${e.lineNum}: ${e.message} | ${d.code.split('\n')[e.lineNum - 1]?.trim().slice(0, 200)}`); });
+      return tiny(this).m;
+    }; P.createRenderPipeline = function () { return tiny(this).p; }; P.createRenderPipelineAsync = async function () { return tiny(this).p; };
+  }, rest.includes('wgsl'));
   await p.goto(`http://127.0.0.1:${pages.address().port}/game.html?${rest[0] ?? 'engine=next&fast'}`); await p.waitForFunction(() => typeof window.refShot === 'function');
   let last = null; // [track, view] of the picture `again` repeats
   const save = f => p.screenshot({ path: f, type: f.endsWith('.png') ? 'png' : 'jpeg', ...(f.endsWith('.png') ? {} : { quality: 92 }), timeout: 600000 });
@@ -59,9 +63,11 @@ if (cmd !== 'start') {
         const r = await p.evaluate(async ([t, q]) => {
           history.replaceState(null, '', '?' + q); await window.track(window.trackIndex(t), 'a');
           const best = {}; for (const [code, stage] of window.__podracer.renderer._pipelines.programs.fragment) { const n = (stage.name || 'ohne Namen').replace(/_\d+$/, ''), c = [...code.matchAll(/var\s+\w+\s*:\s*texture_(?!storage)/g)].length; best[n] = Math.max(best[n] ?? 0, c); }
-          return Object.entries(best).sort((a, b) => b[1] - a[1]).slice(0, 4);
+          const top = Object.entries(best).sort((a, b) => b[1] - a[1]).slice(0, 4), casts = []; window.__podracer.scene.traverse(l => { if (l.isLight && l.castShadow && !l.isDirectionalLight) casts.push(l.name || l.type); });
+          const own = [...window.__podracer.renderer._pipelines.programs.fragment].filter(([, s]) => (s.name ?? '').replace(/_\d+$/, '') === top[0][0]).map(([c]) => c.match(/var\s+\w+\s*:\s*texture_(?!storage)\w+/g) ?? []).sort((a, b) => b.length - a.length)[0], depth = own.filter(t => t.includes('depth')).length;
+          top.push([`(${top[0][0]}: davon Schattenkarten`, `${depth}, Schattenlampen ${casts.length})`]); return top;
         }, [id, query]);
-        if (r[0][1] > 16) bad++; log.length = 0; say(`${id.padEnd(12)} ${r[0][1] > 16 ? 'ZU VIELE' : 'ok      '} ${r.map(([n, c]) => `${n} ${c}`).join(' · ')}`);
+        if (r[0][1] > 16) bad++; const wgsl = [...new Set(log.filter(l => /WGSL|exceed|limit/i.test(l)))].slice(0, 4); log.length = 0; say(`${id.padEnd(12)} ${r[0][1] > 16 ? 'ZU VIELE' : 'ok      '} ${r.map(([n, c]) => `${n} ${c}`).join(' · ')}${wgsl.length ? '\n   ' + wgsl.join('\n   ') : ''}`);
       }
       return `${ids.length} Strecken, ${bad} über 16 Texturen`;
     },
