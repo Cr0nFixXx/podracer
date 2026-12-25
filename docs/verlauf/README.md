@@ -7,6 +7,7 @@
 | Datum | Änderung | Nachweis |
 |---|---|---|
 | 25.12. | [Abnahme der Schritte 1D, 1F und 1M](2026-12-25-abnahme.md) | Fünf Messungen gegen die Grenzen des Plans, Software-Renderer |
+| 25.12. | [Material-Kern: Boden mit echter Tiefe](2026-12-25-material-kern.md) | Bildproben mit und ohne Relief, Höhenbereich der Texturen, Shaderprüfung aller Untergründe |
 | 25.12. | [Durchsichtiger Boden: die siebzehnte Textur](2026-12-25-textur-grenze.md) | Zählung in neun Welten vor und nach der Behebung, Bildprobe mit SSGI |
 | 25.12. | [Bildproben und Boden neben der Strecke](2026-12-25-bildproben-und-boden.md) | Texturzählung in sieben Welten, Vergleich der Durchgänge, [Stand der laufenden Aufgabe](../../STATE.md) |
 | 24.12. | [Neue Render-Kette: Himmel, Luft, Farbe, Kamera](2026-12-24-licht-und-luft.md) | Bildproben auf beiden Renderern, [Stand der laufenden Aufgabe](../../STATE.md) |

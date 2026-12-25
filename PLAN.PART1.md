@@ -182,6 +182,8 @@ Dazu `tools/ci/shaderlimits.ts`: zählt Texturen je Material im gebauten Shader 
 **Dateien:** neu `render/surface.ts`; Ablösung von `surfaceMaterial`, `caveMaterial` (`materials.ts`), `terrainMaterial` (`terrainMaterial.ts`).
 **Abnahme:** Alle 25 Untergründe aus `surfaces.ts` im neuen Kern. Grip und Tempo unverändert. Limitprüfung läuft in `npm run check`.
 
+**Umgesetzt am 25.12.2026.** Alle fünf Punkte, eingeschaltet in der neuen Kette. Relief mit 8 bis 16 statt bis zu 48 Schritten, bis die Bildzeit in 4B und 4C sinkt. Kantenabrieb und Rost folgen mit Metall und Lack in 3B. [Bericht](docs/verlauf/2026-12-25-material-kern.md)
+
 ### 1I Texturen in zwei Güteklassen · L
 
 **Ergebnis:** 4K-Scans für starke Rechner, ohne die Einzeldatei zu sprengen.

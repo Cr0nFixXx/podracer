@@ -157,6 +157,8 @@ Part of the Skill: arena-wa-state
 
 #### FILES
 
+- `tools/harness/proben.ts`, `proben.mjs`: Probe `1H` misst Vorpass, Hauptbild und Rest des Bilds mit und ohne Material-Kern.
+- `docs/verlauf/2026-12-25-material-kern.md`, `docs/regeln/`, `HANDOFF.md`, `PLAN.PART1.md`: Bericht, drei Regeln für Materialien, Stand.
 - `src/game/render/surface.ts` (`surfaceCore`), `tools/harness/game.ts`: Material-Kern in der neuen Kette eingeschaltet, `core=0` zeigt den alten Boden (1H).
 - `src/game/terrainMaterial.ts`, `materials.ts`, `world.ts`: ruhiger Glanz auch auf Wasser, Seen und Lava, Höhlen- und Minenfels im Kern (1H).
 - `src/game/render/surface.ts`, `terrainMaterial.ts`, `materials.ts`: Gelände wird im Regen so nass wie die Piste, Pfützen auf ebenen Flächen mit Regenringen und Windwellen, Laufspuren am Fels (1H, Punkte 3 und 4).
@@ -240,10 +242,12 @@ Part of the Skill: arena-wa-state
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-25T17:55Z | 1H | `THIS` | npm run check, harness:build, build:web, check:net, build | PENDING | |
-| 2026-12-25T17:54Z | 1H | `THIS` | shaderlimits mit und ohne Kern, 19 Untergründe, Piste, fünf Flüssigkeiten | PASS | Neun Welten gültig, höchstens 12 Texturen. |
+| 2026-12-25T18:00Z | 1H | `THIS` | tsc, harness:build, build:web, check:net, build | PENDING | |
+| 2026-12-25T17:59Z | 1H | `bb6026790aa286ec9bfbc4cf257c623c864a7afb` | npm run check | PASS | Exit 0, 314 s, 412 Modultests, 26 Modelle, 17 Strecken. Keine Datei mit Fahrwerten oder Strecken geändert. |
+| 2026-12-25T17:54Z | 1H | `bb6026790aa286ec9bfbc4cf257c623c864a7afb` | shaderlimits mit und ohne Kern, 19 Untergründe, Piste, fünf Flüssigkeiten | PASS | Neun Welten gültig, höchstens 12 Texturen. |
 | 2026-12-25T17:53Z | 1H | `8f4d401ad53983f377b9d57132a11130eb6721a8` | live.mjs auf der Render-Sandbox, `engine=next&core=1&aa=none&blur=0&sh=3&sd=2&tex=1024&rs=0.7`, boonta nah und Start | PASS | 222 Pipelines, 0 Fehler. Steine und Risse mit Tiefe und Schattenkanten, Boden geschlossen. [Bilder](docs/verlauf/2026-12-25-material-kern/) |
-| 2026-12-25T17:47Z | 1H | `8f4d401ad53983f377b9d57132a11130eb6721a8` | Bildproben frost und aquilaris im Regen | PENDING | |
+| 2026-12-25T18:00Z | 1H | `THIS` | Bildprobe aquilaris im Regen auf der Render-Sandbox | PENDING | |
+| 2026-12-25T17:58Z | 1H | `8f4d401ad53983f377b9d57132a11130eb6721a8` | Bildprobe frost, Startplatz | PASS | 209 neue Pipelines, 0 Fehler. Der Geländeshader dieser Welt war bis Sitzung 7 ungültig. [Bild](docs/verlauf/2026-12-25-material-kern/frost_start.jpg) |
 | 2026-12-25T17:45Z | 1H | `8f4d401ad53983f377b9d57132a11130eb6721a8` | CORE=1 shaderlimits mit Regen in vier Welten | PASS | Höchstens 12 Texturen, kein Name doppelt. |
 | 2026-12-25T17:42Z | 1H | Arbeitsbaum | CORE=1 shaderlimits | FAIL | Ein Name im Gelände jeder Welt doppelt: Verdeckung las die Projektionsgewichte über `normalWorld`. Der Kern nimmt jetzt überall die Normale der Geometrie. |
 | 2026-12-25T17:46Z | 1H | `badad8e463dd8cd5ddaa435d0ca991ef1850815a` | npm run check | PASS | Exit 0, 340 s, 17 Strecken, 26 Modelle, Relay. |
@@ -357,7 +361,8 @@ Part of the Skill: arena-wa-state
 
 ## COMMITS
 
-- **`THIS`:** 1H: Material-Kern eingeschaltet, auch für Flüssigkeiten und Höhlenfels.
+- **`THIS`:** 1H: Probe für die Kosten des Material-Kerns, Bericht und Regeln.
+- **`bb6026790aa286ec9bfbc4cf257c623c864a7afb`:** 1H: Material-Kern eingeschaltet, auch für Flüssigkeiten und Höhlenfels.
 - **`8f4d401ad53983f377b9d57132a11130eb6721a8`:** 1H: Gelände im Regen nass mit Pfützen, Laufspuren am Fels, Verdeckung in Vertiefungen.
 - **`badad8e463dd8cd5ddaa435d0ca991ef1850815a`:** 1H: Kern für Piste, Fels und alle Untergründe, Höhenbereich je Textursatz gemessen.
 - **`3586a574e1228db495339bffd9754203c7fbf623`:** 1G: Abnahme mit der Messung auf der RTX 4090, Render-Sandbox dokumentiert.

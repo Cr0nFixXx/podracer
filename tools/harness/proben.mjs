@@ -1,7 +1,7 @@
 // Takes the acceptance probes of the open plan steps, compares them with their limits and says in one line each whether they pass.
 //
 //   npm run proben                    all of them on the real graphics card, report and pictures in User_Uploads/Bildproben/<YYMMDDhh>/
-//   npm run proben 1G                 only one step (1D | 1F | 1G | 1M), several separated by a blank
+//   npm run proben 1G                 only one step (1D | 1F | 1G | 1H | 1M), several separated by a blank
 //   node tools/harness/proben.mjs 1F --nur kugel      only the probe with this word in its name
 //   node tools/harness/proben.mjs 1D --software [--rs 0.3]     without a graphics card (sandbox): small pictures in tools/harness/out/proben/
 //
@@ -19,6 +19,7 @@ const args = process.argv.slice(2), software = args.includes('--software'), trac
 const hours = opt('zeit', '0,360').split(',').map(Number); // --zeit 132,152: only these seconds of the day (one day = 360 s)
 const rs = +opt('rs', software ? 0.3 : 1), tex = software ? 256 : 1024, de = (v, n = 1) => (Number.isFinite(v) ? v.toFixed(n).replace('.', ',') : 'keine Messung');
 
+/** no graphics card behind the page */ const SLOW = /swiftshader|basic render|llvmpipe/i;
 /** `ruft`: function of proben.ts and its arguments · `urteil`: values -> [passed (null = says nothing), text] */
 const PROBEN = [
   { schritt: '1D', name: 'Verdeckung', query: 'aa=none&ao=1&contact=1&vol=0&sh=2', ruft: ['probeOcclusion'],
@@ -29,10 +30,12 @@ const PROBEN = [
     urteil: w => [w.ende_abweichung_ev > 0.12 ? null : w.sprung_ev < 0.3, `größter Helligkeitssprung ${de(w.sprung_ev, 2)} EV in ${de(w.sprung_in_s)} s bei Sekunde ${de(w.sprung_bei_s, 0)}, geprüft Sekunde ${hours.join(' bis ')} (Grenze 0,3 EV)${w.ende_abweichung_ev > 0.12 ? `, aber grober und feiner Durchgang enden ${de(w.ende_abweichung_ev, 2)} EV auseinander` : ''}`] },
   { schritt: '1G', name: 'Kosten der Luft', query: 'aa=smaa&ao=1&contact=1&vol=3&sh=3', ruft: ['probeAir', software ? 4 : 160], rs: software ? Math.min(rs, 0.2) : 2,
     urteil: w => [software || w.stimmig !== 'ja' || /swiftshader|basic render|llvmpipe/i.test(w.karte) ? null : w.luft_ms < 1.2, `${de(w.luft_ms, 2)} ms bei ${w.breite} x ${w.hoehe} auf ${w.karte} (Grenze 1,2 ms)${/swiftshader|basic render|llvmpipe/i.test(w.karte) ? ', ohne Grafikkarte nicht wertbar' : w.stimmig !== 'ja' ? ', aber die GPU-Zeiten widersprechen sich oder fehlen, nicht wertbar' : `, ganzes Bild ${de(w.bild_mit_ms)} ms`}`] },
+  { schritt: '1H', name: 'Kosten des Material-Kerns', query: 'aa=smaa&ao=1&contact=1&vol=3&sh=3&sd=2', ruft: ['probeCore', software ? 6 : 240], rs: software ? Math.min(rs, 0.2) : 2,
+    urteil: w => [software || w.stimmig !== 'ja' || SLOW.test(w.karte) ? null : w.kern_ms < 1, `Material-Kern ${de(w.kern_ms, 2)} ms bei ${w.breite} x ${w.hoehe} auf ${w.karte} (Richtwert 1,0 ms). Ganzes Bild ${de(w.bild_ms)} ms: Vorpass ${de(w.vorpass_ms)}, Hauptbild mit Schatten ${de(w.hauptbild_ms)}, Rest ${de(w.rest_ms)}${SLOW.test(w.karte) ? ', ohne Grafikkarte nicht wertbar' : w.stimmig !== 'ja' ? ', aber die Zeiten passen nicht zusammen' : ''}`] },
   { schritt: '1M', name: 'Schärfe bei 500 km/h', query: 'aa=smaa&mb=1&ao=0&contact=0&vol=0&sh=1', ruft: ['probeFast', 139, software ? 8 : 24],
     urteil: w => [w.pod_kanten_prozent >= 85 && w.boden_kanten_prozent <= 80, `eigener Pod behält ${de(w.pod_kanten_prozent, 0)} % seiner Kanten bei ${de(w.km_h, 0)} km/h (mindestens 85 %), der Boden in Fahrtrichtung ${de(w.boden_kanten_prozent, 0)} % (höchstens 80 %, sonst fehlt die Unschärfe)`] },
 ];
-const asked = args.filter((a, i) => /^1[DFGM]$/i.test(a) && !args[i - 1]?.startsWith('--')).map(a => a.toUpperCase()), part = opt('nur', ''), list = PROBEN.filter(p => (!asked.length || asked.includes(p.schritt)) && p.name.toLowerCase().includes(part.toLowerCase()));
+const asked = args.filter((a, i) => /^1[DFGHM]$/i.test(a) && !args[i - 1]?.startsWith('--')).map(a => a.toUpperCase()), part = opt('nur', ''), list = PROBEN.filter(p => (!asked.length || asked.includes(p.schritt)) && p.name.toLowerCase().includes(part.toLowerCase()));
 if (!list.length) { console.error(`Keine Probe passt. Es gibt: ${PROBEN.map(p => `${p.schritt} ${p.name}`).join(', ')}`); process.exit(2); }
 
 function playwright() {

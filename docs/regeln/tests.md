@@ -115,9 +115,10 @@ node tools/harness/proben.mjs 1D --software --rs 0.35     # Sandbox, rund 2 bis 
 | 1F Kugel | Sonne des Himmelsfotos in der Chromkugel gegen die Schattenrichtung, Tag, Abend, Morgen | unter 2° |
 | 1F Überblendung | Helligkeit des fertigen Bilds über die Tageszeiten | unter 0,3 EV je Schritt |
 | 1G | GPU-Zeit der Luft: Strahlen allein und Unterschied des ganzen Bilds, der größere Wert zählt | unter 1,2 ms |
+| 1H | GPU-Zeit mit und ohne Material-Kern, dazu Vorpass, Hauptbild und Rest des Bilds | Richtwert 1,0 ms |
 | 1M | Kanten des eigenen Pods mit und ohne Unschärfe im selben Moment | mindestens 85 % |
 
-In der Sandbox nie zwei Läufe gleichzeitig. 1G gilt nur auf einer Grafikkarte, sonst meldet die Probe „offen“.
+In der alten Sandbox (2 GB) nie zwei Läufe gleichzeitig. 1G und 1H gelten nur auf einer Grafikkarte, sonst meldet die Probe „offen“.
 
 ## Offene Prüfsitzung
 

@@ -1,4 +1,4 @@
-// ===== Acceptance probes of the open steps 1D, 1F, 1G and 1M (2026-12-25) =====
+// ===== Acceptance probes of the steps 1D, 1F, 1G, 1H and 1M (2026-12-25) =====
 // What the plan asks for is measured here, in the page, on the running game; `proben.mjs` opens the page, compares with the limits and
 // writes the report. Light is read from the lit pass itself: linear, before the haze, the eye and the tone curve.
 import * as THREE from 'three/webgpu';
@@ -123,6 +123,33 @@ W.probeAir = async (i: number, frames: number): Promise<ProbeResult> => {
   G.applyLiveGfx(g3); await run(warm, null); const c = await run(frames, G.post.volume?.pass);
   const all = median([...a.all, ...c.all]), none = median(b.all), march = median([...a.march, ...c.march]), known = [march, all - none].filter(Number.isFinite);
   return { werte: { luft_ms: known.length ? Math.max(...known) : NaN, strahlen_ms: march, unterschied_ms: all - none, bild_mit_ms: all, bild_ohne_ms: none, messungen: a.all.length + b.all.length + c.all.length, stimmig: Number.isFinite(all) && Number.isFinite(march) && all > march ? 'ja' : 'nein', breite: size.x, hoehe: size.y, karte: [info.vendor, info.architecture, info.description].filter(Boolean).join(' ') || 'unbekannt' }, bilder };
+};
+
+/** 1H: what the surface core costs on the graphics card, and where the time of a picture goes. The core is part of the materials, so the world is
+ *  built twice. Every pass is timed in pictures of its own: a timer inside another one would count twice. */
+W.probeCore = async (i: number, frames: number): Promise<ProbeResult> => {
+  const home = location.search, bilder: Record<string, string> = {}; let size = new THREE.Vector2(), info: Any = {}, taken = 0;
+  const measure = async (core: boolean): Promise<Record<string, number>> => {
+    const q = new URLSearchParams(home); q.set('core', core ? '1' : '0'); history.replaceState(null, '', '?' + q);
+    await W.refShot(i, 'start'); const G = game(), clock = new THREE.GPUTimer(G.renderer), open: Promise<unknown>[] = [], times: Record<string, number[]> = { bild: [] };
+    size = G.renderer.getDrawingBufferSize(new THREE.Vector2()); info = G.renderer.backend?.device?.adapterInfo ?? {};
+    const stages: [string, Any][] = [['bild', null], ...(G.post.stages() as [string, Any][]).map(([n, p]) => [n.toLowerCase(), p] as [string, Any])]; for (const [n] of stages) times[n] = [];
+    const keep = (to: number[] | null) => { open.push(Promise.resolve(clock.end()).then((r: Any) => { if (to && r && Number.isFinite(r.delta)) { to.push(r.delta); taken++; } }).catch(() => {})); };
+    const run = async (n: number, count: boolean) => {
+      for (let k = 0; k < n; k++) {
+        await new Promise<void>(r => requestAnimationFrame(() => r())); const [name, p] = stages[k % stages.length], to = count ? times[name] : null;
+        if (!p) { clock.begin(); G.render(1 / 60); keep(to); continue; }
+        const f = p.updateBefore; p.updateBefore = (frame: unknown) => { clock.begin(); try { return f.call(p, frame); } finally { keep(to); } }; try { G.render(1 / 60); } finally { p.updateBefore = f; }
+      }
+      await settle(G); await Promise.all(open);
+    };
+    await run(Math.ceil(frames / 2), false); await run(frames, true); bilder[core ? 'kern_an' : 'kern_aus'] = (await draw(G)).url();
+    return Object.fromEntries(Object.entries(times).map(([n, t]) => [n, median(t)]));
+  };
+  const on = await measure(true), off = await measure(false); history.replaceState(null, '', home);
+  const passes = (m: Record<string, number>) => m.vorpass + m.hauptbild, known = [passes(on) - passes(off), on.bild - off.bild].filter(Number.isFinite);
+  return { werte: { kern_ms: known.length ? Math.max(...known) : NaN, kern_ganzes_bild_ms: on.bild - off.bild, bild_ms: on.bild, vorpass_ms: on.vorpass, hauptbild_ms: on.hauptbild, rest_ms: on.bild - passes(on), bild_ohne_kern_ms: off.bild, vorpass_ohne_kern_ms: off.vorpass, hauptbild_ohne_kern_ms: off.hauptbild, messungen: taken,
+    stimmig: on.bild > on.hauptbild && on.hauptbild > 0 && on.vorpass > 0 ? 'ja' : 'nein', breite: size.x, hoehe: size.y, karte: [info.vendor, info.architecture, info.description].filter(Boolean).join(' ') || 'unbekannt' }, bilder };
 };
 
 /** 1M: the own pod stays sharp at 500 km/h while the ground is smeared. A flight in the real game loop, one and the same moment with and without blur. */
