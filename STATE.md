@@ -147,9 +147,13 @@ Part of the Skill: arena-wa-state
 
 Die GPU-Proben des Auftraggebers (`User_Uploads/Bildproben/26122423/`) zeigen die alte Kette: Im Befehl fehlte `engine=next`, die Pipelineliste nennt SMAA statt TRAA. Sie gelten als Ausgangslage, nicht als Beleg für 1D, 1F, 1G und 1M. Gemeldeter Fehler: Mit der neuen Kette ist der Boden neben der Strecke durchsichtig. In der Sandbox nicht nachgestellt, Ursache offen ([Bericht](docs/verlauf/2026-12-25-bildproben-und-boden.md)). Behoben ist der Wechsel der Kette mitten im Rennen.
 
+**ANMERKUNG DES AUFTRAGEBERS:** Neue aktuelle GPU-Proben liegen bereit.
+
 ### NEXT STEP
 
 Vom Auftraggeber Strecke, Grafikstufe und ein Bild des durchsichtigen Bodens holen und genau dort mit `tools/harness/live.mjs` nachstellen. Ohne diese Angaben: die Lochmessung auf den übrigen Strecken fortsetzen, dann die Proben für 1D, 1F, 1G und 1M mit `engine=next` abschließen, danach 1H.
+
+**ANMERKUNG DES AUFTRAGEBERS:** Die Grafikfehler (durchsichtigkeit des Bodens) treten nur auf wenn Farbstreuung (SSGI) aktiviert ist.
 
 ### LAST CHANGES
 
