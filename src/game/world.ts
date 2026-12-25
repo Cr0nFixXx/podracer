@@ -218,7 +218,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   // `lit` reads the baked light per vertex (vault, shelves, end walls), `flat` has a fixed amount (instanced stalactites).
   // A BUILT wall keeps the vault's own UVs instead (panels follow the tube; projected in world space their seams would cross it at
   // any angle) – that is the wall material, double-sided, as before 2026-11-23.
-  const caveOpts: CaveOpts = { tile: 15, strata: STRATA[theme.id], normalScale: 1.5, emissive: wallOpts.emissive, emissiveIntensity: wallOpts.emissiveIntensity };
+  const caveOpts: CaveOpts = { core, tile: 15, strata: STRATA[theme.id], normalScale: 1.5, emissive: wallOpts.emissive, emissiveIntensity: wallOpts.emissiveIntensity };
   // How much of it depends on the world. In a dark one (lava, moon, crystal) the lamps are all the light a tunnel has: CAVE_LIGHT[0].
   // In a bright one the fill light of the sky already lights the rock, the lamps only add a little: CAVE_LIGHT[1] – with the dark
   // amount the jungle cave glowed lime green, three to five times brighter than the land outside. Measure = the luminance of the
@@ -250,7 +250,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   if (theme.terrain === 'prison') {
     const glow = new THREE.MeshBasicMaterial({ color: new THREE.Color(MINE_LAMP).multiplyScalar(1.5), side: THREE.DoubleSide });
     const out = rockMat.clone(); out.side = THREE.DoubleSide; out.name = 'mineRidge';
-    const lit = caveMaterial(rockTex, { tile: 15, strata: STRATA[theme.id], normalScale: 1.5, light: { color: new THREE.Color(MINE_LAMP).multiplyScalar(caveGain) } }); lit.name = 'mineRock';
+    const lit = caveMaterial(rockTex, { core, tile: 15, strata: STRATA[theme.id], normalScale: 1.5, light: { color: new THREE.Color(MINE_LAMP).multiplyScalar(caveGain) } }); lit.name = 'mineRock';
     // (the vault's triangles face inwards – `buildTunnel` winds its rings that way)
     const vault = lit.clone(); vault.side = THREE.FrontSide; vault.name = 'mineVault';
     const hull = rockMat.clone(); hull.side = THREE.BackSide; hull.name = 'mineHull';
@@ -634,7 +634,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   // ---- elevated overpass viaduct bridges where the track crosses over itself ----
   buildBridges(td, group, abutmentMetal, wallMat, theme, disposables, heightAt, roadClear, waterY);
   // ---- Session 20: lakes, frozen lakes and plateaus of the open passages ----
-  buildBasins(td, group, theme, surfMat, wallMat, abutmentMetal, disposables, glossy, lavaSet, sim > 0 ? { level: sim, look: waterDeck?.look ?? null, seaY: T === 'ocean' ? waterY : undefined, lava: lavaDeck?.look } : undefined);
+  buildBasins(td, group, theme, surfMat, wallMat, abutmentMetal, disposables, glossy, lavaSet, sim > 0 ? { level: sim, look: waterDeck?.look ?? null, seaY: T === 'ocean' ? waterY : undefined, lava: lavaDeck?.look } : undefined, core);
 
   // ---- flush ramp-conforming warning chevrons (sit directly on curved ramp slope + bank, never float!) ----
   {
@@ -678,12 +678,12 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
 
   // ---- TSL animated water / molten lava planes + architectural viaduct piers ----
   if (T === 'lava') {
-    const lm = lavaSeaMaterial(lavaSet!);
+    const lm = lavaSeaMaterial(lavaSet!, undefined, core);
     const lp = liquidPlane(W, D, lm); lp.position.set(cxm, waterY, czm); group.add(lp);
     disposables.push(lm, lp.geometry);
   } else if (T === 'jungle' || theme.id === 'ice' || T === 'ocean') {
     // (fluid water: the swell everywhere; the wakes of the pods only where the track comes down to the water – the ocean world)
-    const wm = waterMaterial(theme.id, waterDetailTexture(), theme.clouds * 0.35, T === 'ocean' ? tunnelWaterMask(td, waterY, disposables) : undefined, undefined, sim > 0 ? { swell: 1, sim: T === 'ocean' ? waterDeck?.look : undefined } : undefined);
+    const wm = waterMaterial(theme.id, waterDetailTexture(), theme.clouds * 0.35, T === 'ocean' ? tunnelWaterMask(td, waterY, disposables) : undefined, undefined, sim > 0 ? { swell: 1, sim: T === 'ocean' ? waterDeck?.look : undefined } : undefined, core);
     wm.userData.lake = T === 'ocean';
     const wp = liquidPlane(W, D, wm); wp.position.set(cxm, waterY, czm); wp.receiveShadow = true; group.add(wp); glossy.push(wp);
     disposables.push(wm, wp.geometry);
@@ -1028,6 +1028,7 @@ function buildBasins(
   disp: { dispose: () => void }[], glossy: THREE.Mesh[], lavaSet?: TexSet,
   /** fluid water (graphics setting `surfaceSim`): its step, the waves of the pods (null: none on this track), the level of the sea on an ocean world */
   water?: { level: number; look: WaveLook | null; seaY?: number; lava?: LavaLook },
+  /** the surface core of the next chain */ core = false,
 ) {
   const S = td.main.samples, N = S.length;
   const runs: [number, number][] = []; let a0 = -1;
@@ -1095,10 +1096,10 @@ function buildBasins(
     g.setAttribute('aFade', new THREE.Float32BufferAttribute(fade, 1)); g.setIndex(ind); disp.push(g);
     if (fine) g.setAttribute('aSwell', new THREE.Float32BufferAttribute(lift, 1));
     let mat: THREE.Material;
-    if (liquid === 'lava' && lavaSet) { const lm = lavaSeaMaterial(lavaSet, water?.lava); lm.name = 'melt'; disp.push(lm); mat = lm; }
+    if (liquid === 'lava' && lavaSet) { const lm = lavaSeaMaterial(lavaSet, water?.lava, core); lm.name = 'melt'; disp.push(lm); mat = lm; }
     else if (liquid) {
       const fx: WaterFx | undefined = water ? { swell: sea ? 1 : LIQUIDS[liquid]?.calm ?? 0.7, sim: water.look, displace: fine, lift: sea ? SEA_LIFT : 0 } : undefined;
-      const wm = waterMaterial(theme.id, waterDetailTexture(), theme.clouds * 0.35, undefined, LIQUIDS[liquid], fx);
+      const wm = waterMaterial(theme.id, waterDetailTexture(), theme.clouds * 0.35, undefined, LIQUIDS[liquid], fx, core);
       if (sea) wm.polygonOffset = false; // (it lies on the sea plane, which is pushed back)
       disp.push(wm); mat = wm;
     }

@@ -147,16 +147,18 @@ Part of the Skill: arena-wa-state
 
 1G ist abgenommen: Die Luft kostet auf der RTX 4090 bei 2560 x 1440 0,17 ms (Grenze 1,2 ms). Damit sind 1A bis 1G, 1M und 1N fertig.
 
-1H: Bodenarten als Textur-Ebenen und Texturprüfung sind aktiv. Relief und Glanz sind gebaut, aber ausgeschaltet (`surfaceCore`), bis die Bildprobe vorliegt. Bildproben laufen ab Sitzung 9 auf einer eigenen Render-Sandbox mit 4 Kernen und 16 GB ([Regeln](docs/regeln/tests.md)).
+1H: Der Material-Kern ist in der neuen Kette eingeschaltet, für alle 25 Untergründe, Gelände, Fels und Höhlen: Relief in echten Zentimetern mit Selbstschatten, ruhiger Glanz, Verdeckung in Vertiefungen, Laufspuren, Nässe nach Porosität, Pfützen. Offen sind die Bildproben für Eis und Regen und die Prüfläufe.
 
 ### NEXT STEP
 
-Bildprobe des Material-Kerns auf der Render-Sandbox: `engine=next&core=1&aa=none&sh=3&sd=2&tex=1024&rs=1`, Ansicht `landschaft` auf boonta, mit Relief und mit `userData.relief.value = 0`. Bei Erfolg `surfaceCore` einschalten, danach Piste und Untergründe umstellen.
+`npm run check`, `harness:build`, `build:web`, `check:net`, `build` auf dem Commit dieses Standes. Dazu Bildproben auf der Render-Sandbox: `frost` (Eis) und `aquilaris` im Regen mit `g.wet = 1`. Danach 1I (Texturen in zwei Güteklassen).
 
 ### LAST CHANGES
 
 #### FILES
 
+- `src/game/render/surface.ts` (`surfaceCore`), `tools/harness/game.ts`: Material-Kern in der neuen Kette eingeschaltet, `core=0` zeigt den alten Boden (1H).
+- `src/game/terrainMaterial.ts`, `materials.ts`, `world.ts`: ruhiger Glanz auch auf Wasser, Seen und Lava, Höhlen- und Minenfels im Kern (1H).
 - `src/game/render/surface.ts`, `terrainMaterial.ts`, `materials.ts`: Gelände wird im Regen so nass wie die Piste, Pfützen auf ebenen Flächen mit Regenringen und Windwellen, Laufspuren am Fels (1H, Punkte 3 und 4).
 - `src/game/render/surface.ts`, `materials.ts`, `terrainMaterial.ts`: Material-Kern auch für Piste, Fels und alle Untergründe: Selbstschatten im Relief, ruhiger Glanz, Verdeckung in Vertiefungen, Nässe nach Porosität, Laufspuren an Felswänden. Noch ausgeschaltet (1H).
 - `src/game/textures.ts` (`heightSpan`): genutzter Höhenbereich je Textursatz, Relief in echten Zentimetern (1H).
@@ -238,8 +240,11 @@ Bildprobe des Material-Kerns auf der Render-Sandbox: `engine=next&core=1&aa=none
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-25T17:47Z | 1H | `THIS` | Bildproben mit `core=1`: boonta (nah, Start, Kurve), frost, aquilaris im Regen | PENDING | |
-| 2026-12-25T17:45Z | 1H | `THIS` | CORE=1 shaderlimits mit Regen in vier Welten | PASS | Höchstens 12 Texturen, kein Name doppelt. |
+| 2026-12-25T17:55Z | 1H | `THIS` | npm run check, harness:build, build:web, check:net, build | PENDING | |
+| 2026-12-25T17:54Z | 1H | `THIS` | shaderlimits mit und ohne Kern, 19 Untergründe, Piste, fünf Flüssigkeiten | PASS | Neun Welten gültig, höchstens 12 Texturen. |
+| 2026-12-25T17:53Z | 1H | `8f4d401ad53983f377b9d57132a11130eb6721a8` | live.mjs auf der Render-Sandbox, `engine=next&core=1&aa=none&blur=0&sh=3&sd=2&tex=1024&rs=0.7`, boonta nah und Start | PASS | 222 Pipelines, 0 Fehler. Steine und Risse mit Tiefe und Schattenkanten, Boden geschlossen. [Bilder](docs/verlauf/2026-12-25-material-kern/) |
+| 2026-12-25T17:47Z | 1H | `8f4d401ad53983f377b9d57132a11130eb6721a8` | Bildproben frost und aquilaris im Regen | PENDING | |
+| 2026-12-25T17:45Z | 1H | `8f4d401ad53983f377b9d57132a11130eb6721a8` | CORE=1 shaderlimits mit Regen in vier Welten | PASS | Höchstens 12 Texturen, kein Name doppelt. |
 | 2026-12-25T17:42Z | 1H | Arbeitsbaum | CORE=1 shaderlimits | FAIL | Ein Name im Gelände jeder Welt doppelt: Verdeckung las die Projektionsgewichte über `normalWorld`. Der Kern nimmt jetzt überall die Normale der Geometrie. |
 | 2026-12-25T17:46Z | 1H | `badad8e463dd8cd5ddaa435d0ca991ef1850815a` | npm run check | PASS | Exit 0, 340 s, 17 Strecken, 26 Modelle, Relay. |
 | 2026-12-25T17:37Z | 1H | `badad8e463dd8cd5ddaa435d0ca991ef1850815a` | CORE=1 shaderlimits: neun Welten, alle Untergründe fest und mit weichem Rand | PASS | Höchstens 12 Texturen, kein Name doppelt. |
@@ -352,7 +357,8 @@ Bildprobe des Material-Kerns auf der Render-Sandbox: `engine=next&core=1&aa=none
 
 ## COMMITS
 
-- **`THIS`:** 1H: Gelände im Regen nass mit Pfützen, Laufspuren am Fels, Verdeckung in Vertiefungen.
+- **`THIS`:** 1H: Material-Kern eingeschaltet, auch für Flüssigkeiten und Höhlenfels.
+- **`8f4d401ad53983f377b9d57132a11130eb6721a8`:** 1H: Gelände im Regen nass mit Pfützen, Laufspuren am Fels, Verdeckung in Vertiefungen.
 - **`badad8e463dd8cd5ddaa435d0ca991ef1850815a`:** 1H: Kern für Piste, Fels und alle Untergründe, Höhenbereich je Textursatz gemessen.
 - **`3586a574e1228db495339bffd9754203c7fbf623`:** 1G: Abnahme mit der Messung auf der RTX 4090, Render-Sandbox dokumentiert.
 - **`954fe270d32e1e216dee0b15c1a879b35ed64f97`:** Bildproben des Auftraggebers (1G auf der RTX 4090).

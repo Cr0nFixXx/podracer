@@ -442,7 +442,7 @@ export function rainSlopes(tile: THREE.Texture, coord: N, detail: N) {
  *  and lies in world coordinates · `lift` (metres): the sheet lies over another water surface – it is raised by this much where
  *  `aSwell` is 1 and no trough reaches deeper, so the surface below never shows through. */
 export interface WaterFx { swell: number; sim?: WaveLook | null; displace?: boolean; lift?: number }
-export function waterMaterial(themeId: string, normTex: THREE.Texture, cloud: number, hole?: { tex: THREE.Texture; x0: number; z0: number; sx: number; sz: number }, look?: LiquidLook, fx?: WaterFx) {
+export function waterMaterial(themeId: string, normTex: THREE.Texture, cloud: number, hole?: { tex: THREE.Texture; x0: number; z0: number; sx: number; sz: number }, look?: LiquidLook, fx?: WaterFx, core = false) { // (`core`: next chain, plan step 1H)
   const mat = new THREE.MeshStandardNodeMaterial({ polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
   const wp = positionWorld.xz; const dist = length(positionView); const m = macroTexture();
   const ocean = themeId === 'aquilaris', calm = look?.calm ?? (ocean ? 1 : 0.73);
@@ -522,7 +522,8 @@ export function waterMaterial(themeId: string, normTex: THREE.Texture, cloud: nu
   const rough = float(look?.rough ?? (themeId === 'ice' ? 0.114 : 0.083)).add(wind.mul(calm*0.05)).add(rain.mul(0.013))
     .add(oneMinus(resolved).mul(0.039));
   const base = mix(rough,float(look ? Math.max(look.rough,0.22) : 0.344),smoothstep(42,231,dist));
-  mat.roughnessNode = mix(base,float(0.629),max(scum,foam));
+  const gloss = mix(base,float(0.629),max(scum,foam));
+  mat.roughnessNode = core ? calmGloss(gloss, tilt) : gloss;
   mat.metalnessNode = oneMinus(foam).mul(look?.metal ?? 0.081);
   mat.envMapIntensity = 1.08;
   if (hole) { // Session 17: no water where an underwater tunnel breaks through the surface (otherwise the plane would cut through its interior)
@@ -555,7 +556,7 @@ function convection(p: N) {
   return { height, grad };
 }
 
-export function lavaSeaMaterial(lava: TexSet, sim?: LavaLook) {
+export function lavaSeaMaterial(lava: TexSet, sim?: LavaLook, core = false) {
   const mat = new THREE.MeshStandardNodeMaterial({ polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
   const wp = positionWorld.xz; const dist = length(positionView); const m = macroTexture();
   const flow = vec2(SWELL.clock.mul(0.03), SWELL.clock.mul(0.018));
@@ -614,7 +615,8 @@ export function lavaSeaMaterial(lava: TexSet, sim?: LavaLook) {
   const basalt = mix(vec3(0.009,0.006,0.006),vec3(0.067,0.045,0.034),cooled);
   mat.colorNode = mix(basalt.add(c1.rgb.mul(0.26)),vec3(0.28,0.055,0.012),heat);
   mat.normalNode = transformNormalToView(normalize(vec3(nxy.x, float(1.0), nxy.y)));
-  mat.roughnessNode = mix(float(0.76), float(0.17), heat);
+  const gloss = mix(float(0.76), float(0.17), heat);
+  mat.roughnessNode = core ? calmGloss(gloss, nxy) : gloss;
   mat.metalness = 0.04; mat.envMapIntensity = 0.84;
   const pulse = sin(SWELL.clock.mul(1.6).add(wp.x.mul(0.073)).add(wp.y.mul(0.092))).mul(0.071).add(0.92);
   const radiance = mix(color('#cb2806'), color('#ffab33'), hotCore).mul(heat).mul(1.63);

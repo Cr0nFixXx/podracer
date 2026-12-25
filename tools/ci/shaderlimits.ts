@@ -10,7 +10,7 @@
 //   npx esbuild tools/ci/shaderlimits.ts --bundle --platform=node --format=esm --outfile=tools/ci/out/shaderlimits.mjs --log-level=error
 //   THEME=lava node tools/ci/out/shaderlimits.mjs      (without THEME: every world; CORE=0|1: surface core off or on; LINES=1: the line of a doubled name)
 import * as THREE from 'three/webgpu';
-import { layersFor, STRATA, terrainMaterial, type TerrainMatOpts } from '../../src/game/terrainMaterial';
+import { lavaSeaMaterial, layersFor, LIQUIDS, STRATA, terrainMaterial, waterMaterial, type TerrainMatOpts } from '../../src/game/terrainMaterial';
 import { caveMaterial, surfaceMaterial } from '../../src/game/materials';
 import { setupPodCascades } from '../../src/game/render/cascades';
 import { NextPost } from '../../src/game/render/pipeline';
@@ -95,7 +95,7 @@ async function world(theme: string) {
   const core = surfaceCore(); // (as in the game)
   const o: TerrainMatOpts = { relief: core ? 2 : 0, calm: core, rain: ['jungle', 'aquilaris', 'malastare', 'crystal'].includes(theme), themeId: theme, ground, gravel, basin, rock, layers, strata: STRATA[theme], cloud: 0.4, bump: true, waterY: theme === 'desert' || theme === 'mesa' || theme === 'oovo' ? undefined : -20, glint: 0.5, drift: '#ccaa88' };
   const mats: [string, THREE.Material][] = [['terrain', terrainMaterial(o)], ['road', surfaceMaterial(set('Piste', glow), { core, formation: theme === 'ice' ? 'ice' : 'deck', aggregate: 0.68, parallax: 0.057, layers: 14, wet: 0.85, rain: true, puddles: 0.38, snow: theme === 'ice' ? 1 : 0, displace: 0.4, micro: 0.92, cloud: 0.2, glint: theme === 'ice' ? 0.8 : 0, glintOn: 'snow' })],
-    ['cliff', surfaceMaterial(set('Fels'), { core, formation: 'rock', strata: STRATA[theme], ledge: { color: '#ccbbaa', amount: 0.5 }, parallax: 0.058, layers: 14, normalScale: 1.5, detail: 0.62, micro: 0.65, cloud: 0.2 })], ['caveRock', caveMaterial(set('Höhle'), { tile: 15, strata: STRATA[theme], normalScale: 1.5 } as Any)]];
+    ['cliff', surfaceMaterial(set('Fels'), { core, formation: 'rock', strata: STRATA[theme], ledge: { color: '#ccbbaa', amount: 0.5 }, parallax: 0.058, layers: 14, normalScale: 1.5, detail: 0.62, micro: 0.65, cloud: 0.2 })], ['caveRock', caveMaterial(set('Höhle'), { core, tile: 15, strata: STRATA[theme], normalScale: 1.5 } as Any)]];
   // Every ground of the game, in a world with rain and in a dry one: solid and as the soft edge that blends into its neighbour
   if (GROUNDS_IN.includes(theme)) {
     const deck = buildSandDeck(2, []);
@@ -103,6 +103,9 @@ async function world(theme: string) {
       if (!s.tex) return; const so = groundOptions(i, WORLDS[theme], { plx: 1, layers: 14, bump: true, sim: 2, core, sand: deck && trackLife(i) > 0 ? deck.look : undefined });
       for (const fade of [undefined, 'soft'] as const) mats.push([`${s.id}${fade ? ' weich' : ''}`, surfaceMaterial(set(s.id, !!s.tex.emissive), { ...so, fade })]);
     });
+    // … and the five liquids: the open water of the world, the three lakes with a look of their own, molten lava
+    mats.push(['water', waterMaterial(theme, tex('Wellen'), 0.3, undefined, undefined, { swell: 1 }, core)], ['lavalake', lavaSeaMaterial(set('Schmelze', true), undefined, core)]);
+    for (const l in LIQUIDS) mats.push([l, waterMaterial(theme, tex('Wellen'), 0.3, undefined, LIQUIDS[l], { swell: 0.4 }, core)]);
   }
   for (const [name, m] of mats) {
     m.name = name; const geo = new THREE.PlaneGeometry(20, 20, 2, 2); geo.rotateX(-Math.PI / 2); const n = geo.attributes.position.count;

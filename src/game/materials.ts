@@ -411,6 +411,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
 }
 
 export interface CaveOpts {
+  /** next chain (plan step 1H): gloss that does not flicker, hollows that see less light */ core?: boolean;
   /** metres per repeat of the photo set */
   tile: number;
   strata?: StrataDef | null; normalScale?: number; detail?: number; detailScale?: number; macro?: number; envMapIntensity?: number;
@@ -442,7 +443,8 @@ export function caveMaterial(set: TexSet, o: CaveOpts) {
 
   const macroAmt = o.macro ?? 0.3;
   const macroV = texture(macro, uy.mul(0.0931).add(pw.y.mul(0.004))).r.mul(0.6).add(texture(macro, uz.mul(0.0217).add(0.37)).g.mul(0.4));
-  let col: N = tri(set.map).rgb.mul(mix(float(1 - macroAmt), float(1 + macroAmt * 0.8), macroV));
+  const stone = tri(set.map);
+  let col: N = stone.rgb.mul(mix(float(1 - macroAmt), float(1 + macroAmt * 0.8), macroV));
   if (o.strata) col = col.mul(strataTint(o.strata));
   // Cool seepage in recesses and a warmer crust across projecting ledges.
   const seep = smoothstep(0.48, 0.746, texture(macro, pw.xz.mul(0.042).add(pw.y.mul(0.008))).r.add(bend.x.mul(0.21)));
@@ -460,7 +462,9 @@ export function caveMaterial(set: TexSet, o: CaveOpts) {
   const tilt = vec3(0, sX.y, sX.x).mul(w.x).add(vec3(sY.x, 0, sY.y).mul(w.y)).add(vec3(sZ.x, sZ.y, 0).mul(w.z)).mul(ssInv(440.0, 110.0, dist));
   mat.normalNode = normalize(normalize(normalView).add(cameraViewMatrix.mul(vec4(tilt, 0.0)).xyz));
   const rough = sX.z.mul(w.x).add(sY.z.mul(w.y)).add(sZ.z.mul(w.z)).mul(materialRoughness);
-  mat.roughnessNode = clamp(rough.sub(seep.mul(0.148)), 0.52, 1.0);
+  // (in the core wet seepage is really smooth, the lamps draw their light on it)
+  mat.roughnessNode = o.core ? calmGloss(clamp(rough.sub(seep.mul(0.34)), 0.3, 1.0), tilt) : clamp(rough.sub(seep.mul(0.148)), 0.52, 1.0);
+  if (o.core) { const [lo, hi] = heightSpan(set); mat.aoNode = mix(float(1), smoothstep(lo, lo + (hi - lo) * 0.55, stone.a).mul(0.42).add(0.58), ssInv(90.0, 25.0, dist)); }
 
   let em: N | null = set.emissiveMap ? tri(set.emissiveMap).rgb.mul(color(o.emissive ?? '#ffffff')).mul(o.emissiveIntensity ?? 1.6) : null;
   if (o.light) {

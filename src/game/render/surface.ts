@@ -9,8 +9,9 @@ const { Break, Fn, If, Loop, abs, cameraPosition, clamp, cos, dFdx, dFdy, dot, f
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 
-/** Off until a picture has proven it (2026-12-25): its shaders pass the check of every world, but nobody has seen them yet. The harness turns it on with `core=1`, the texture check with `CORE=1`. */
-export const surfaceCore = (): boolean => (globalThis as { __SURFACE_CORE?: boolean }).__SURFACE_CORE === true;
+/** On in every race of the next chain since 2026-12-25. The harness turns it off with `core=0`, the shader check with `CORE=0`: the ground as it
+ *  was before plan step 1H, for comparisons. */
+export const surfaceCore = (): boolean => (globalThis as { __SURFACE_CORE?: boolean }).__SURFACE_CORE !== false;
 
 /** Direction to the light of the sky (sun or moon) in the world. The game sets it once per picture, every material reads the same one. */
 export const TO_SUN: { value: THREE.Vector3 } & N = uniform(new THREE.Vector3(0, 1, 0));
