@@ -6,7 +6,7 @@ import { impactSection, stampImpacts } from './impacts';
 import { TileNoise, aeolianWave, blur, clamp01, computeTexture, sstep, type TexBytes } from './texCore';
 import { readTiles, SURFACE_SIZE, texGet, texPut, textureFingerprint } from './texStore';
 import { applyPhotoDetail, photoDetailSuffix, photosReady } from './photoTex';
-import { hasPbr, packedPhotoKey, pbrBytes } from './pbrTex';
+import { BASE_SIZE, hasPbr, hqReady, packedPhotoKey, pbrBytes, photoJob, photoSize } from './pbrTex';
 
 export interface TexSet {
   map: THREE.Texture;       // RGB = sRGB albedo (with baked multi-scale cavity AO), A = packed height
@@ -70,7 +70,7 @@ let epoch = 0; const usedIn = new Map<string, number>();
 const touch = (k: string) => { usedIn.set(k, epoch); };
 /** Call once before the textures of a new world are requested. */
 export function beginTextureEpoch() {
-  epoch++;
+  epoch++; textureStats.photos = 0; // (counted over all textures of a world)
   for (const [k, e] of usedIn) {
     if (e >= epoch - 1) continue;
     const s = cache.get(k); if (s) { for (const t of [s.map, s.normalMap, s.rhMap, s.emissiveMap]) t?.dispose(); cache.delete(k); }
@@ -102,7 +102,7 @@ const specKey = (s: TexSpec) => hasPbr(s.photo) ? packedPhotoKey(s.photo!, s.siz
 let workerFactory: (() => Worker) | null = null;
 /** The app registers an inlined worker (main.tsx); without a factory (test harness, node) everything runs synchronously. */
 export function setTextureWorkerFactory(f: (() => Worker) | null) { workerFactory = f; }
-export const textureStats = { workers: 0, ms: 0, jobMs: [] as number[], cached: 0 };
+export const textureStats = { workers: 0, ms: 0, jobMs: [] as number[], cached: 0, photos: 0 };
 let storeOn = false;
 /** Persistent cache (IndexedDB). Off by default (harness, node); the app switches it on in main.tsx (`?nocache` disables). */
 export function setTextureCacheEnabled(on: boolean) { storeOn = on; }
@@ -125,6 +125,7 @@ export function generateTextures(specs: TexSpec[], aniso: number): Promise<TexSe
 }
 async function runTextures(specs: TexSpec[], aniso: number): Promise<TexSet[]> {
   await photosReady(); // the successfully loaded detail layers determine the final keys
+  if (specs.some(s => s.size > BASE_SIZE && hasPbr(s.photo))) await hqReady(); // (nobody asks for the HQ class at lower settings)
   const t0 = performance.now();
   const keys = specs.map(specKey); keys.forEach(touch);
   const todo: number[] = []; const seen = new Set<string>();
@@ -138,21 +139,20 @@ async function runTextures(specs: TexSpec[], aniso: number): Promise<TexSet[]> {
     const hit = await texGet(todo.map(diskKey));
     for (let q = todo.length - 1; q >= 0; q--) {
       const i = todo[q], b = hit.get(diskKey(i)), sp = specs[i];
-      const photo = hasPbr(sp.photo), size = photo ? Math.min(sp.size, 1024) : sp.size;
+      const photo = hasPbr(sp.photo), size = photo ? photoSize(sp.photo!, sp.size) : sp.size;
       if (!b || b.map.length !== size*size*4 || b.nrm.length !== b.map.length ||
           (b.em && b.em.length !== b.map.length) || (b.rh.length !== 4 && b.rh.length !== b.map.length)) continue;
       cache.set(keys[i], wrap(b, size, aniso));
       todo.splice(q, 1); textureStats.cached++;
     }
   }
-  for (let q = todo.length - 1; q >= 0; q--) {
-    const i = todo[q], sp = specs[i]; if (!hasPbr(sp.photo)) continue;
-    const sz = Math.min(sp.size, 1024), b = await pbrBytes(sp.photo!, sz, sp.palette, sp.grade ?? 1);
-    if (b) {
-      cache.set(keys[i], wrap(b, sz, aniso)); fresh.push([diskKey(i), b]); todo.splice(q, 1);
-    }
-  }
-  // 2) synthesise the rest: worker pool, or the calling thread as fallback
+  /** A photo set has arrived. Only the basis goes to the disk: a HQ set is 34 MB there and 1 MB as a picture, which the browser keeps anyway. */
+  const photographed = (i: number, b: TexBytes) => {
+    const size = Math.sqrt(b.map.length / 4), full = size === photoSize(specs[i].photo!, specs[i].size);
+    cache.set(keys[i], wrap(b, size, aniso)); textureStats.photos++; if (full && size <= BASE_SIZE) fresh.push([diskKey(i), b]);
+  };
+  const onThisThread = async (i: number) => { const sp = specs[i], b = await pbrBytes(sp.photo!, sp.size, sp.palette, sp.grade ?? 1); if (b) photographed(i, b); return !!b; };
+  // 2) unpack photos and synthesise the rest: worker pool, or the calling thread as fallback
   const generated = (i: number, bytes: TexBytes) => {
     // Only fresh worker/synthesis buffers are mutable. Store the finished maps,
     // not the base that would require two copies and a per-pixel pass on reload.
@@ -163,18 +163,21 @@ async function runTextures(specs: TexSpec[], aniso: number): Promise<TexSet[]> {
   };
   const cores = typeof navigator !== 'undefined' ? navigator.hardwareConcurrency || 4 : 1;
   const n = workerFactory && typeof Worker !== 'undefined' ? Math.min(todo.length, Math.min(6, Math.max(2, cores - 1))) : 0; // the main thread mostly waits → 2 workers even on dual-core
-  if (n >= 2) {
+  if (n >= 2 || (n && hasPbr(specs[todo[0]].photo))) { // (a single photo set is worth a worker too: a quarter of a second in 2K)
     try {
       await new Promise<void>((resolve, reject) => {
         let next = 0, done = 0; const ws: Worker[] = [];
         const fail = (e: unknown) => { ws.forEach(w => w.terminate()); reject(e); };
-        const feed = (w: Worker) => { if (next >= todo.length) { w.terminate(); return; } const i = todo[next++], sp = specs[i]; w.postMessage({ id: i, kind: sp.kind, palette: sp.palette, size: sp.size, seed: sp.seed, emissive: sp.emissive, natural: sp.natural }); };
+        const feed = (w: Worker) => { if (next >= todo.length) { w.terminate(); return; } const i = todo[next++], sp = specs[i]; w.postMessage({ id: i, kind: sp.kind, palette: sp.palette, size: sp.size, seed: sp.seed, emissive: sp.emissive, natural: sp.natural, photo: hasPbr(sp.photo) ? photoJob(sp.photo!, sp.size, sp.palette, sp.grade ?? 1) : undefined }); };
         for (let k = 0; k < n; k++) {
           const w = workerFactory!(); ws.push(w);
           w.onerror = e => fail(e);
-          w.onmessage = (e: MessageEvent<TexBytes & { id: number; ms: number }>) => {
-            const d = e.data, i = d.id, b: TexBytes = d.em ? { map: d.map, nrm: d.nrm, rh: d.rh, em: d.em } : { map: d.map, nrm: d.nrm, rh: d.rh };
-            textureStats.jobMs.push(d.ms); generated(i, b);
+          w.onmessage = (e: MessageEvent<TexBytes & { id: number; ms: number; missing?: string }>) => {
+            const d = e.data, i = d.id;
+            if (!d.missing) {
+              const b: TexBytes = d.em ? { map: d.map, nrm: d.nrm, rh: d.rh, em: d.em } : { map: d.map, nrm: d.nrm, rh: d.rh };
+              textureStats.jobMs.push(d.ms); if (hasPbr(specs[i].photo)) photographed(i, b); else generated(i, b);
+            } // (a photo that did not arrive is left to the loop below: basis instead of HQ, then the procedural kind)
             if (++done === todo.length) { ws.forEach(x => x.terminate()); resolve(); } else feed(w);
           };
           feed(w);
@@ -185,6 +188,7 @@ async function runTextures(specs: TexSpec[], aniso: number): Promise<TexSet[]> {
   }
   for (const i of todo) {
     if (cache.has(keys[i])) continue;
+    if (hasPbr(specs[i].photo) && await onThisThread(i)) continue;
     const sp = specs[i], b = computeTexture(sp.kind, sp.palette, sp.size, sp.seed, sp.emissive, sp.natural);
     generated(i, b);
     await new Promise(r => setTimeout(r, 0)); // keep the loading bar alive

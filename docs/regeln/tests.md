@@ -88,6 +88,14 @@ PLAYWRIGHT_DIR=/root/pw bash tools/harness/ab.sh relief 5201 "engine=next&core=1
 
 Mit eigenem Port laufen zwei bis drei Sitzungen nebeneinander, je Sitzung rund 2 GB. Der Speicherwächter `guard.sh` ist dort nicht nötig.
 
+## Render-Sandbox
+
+Bildproben und Pflichtprüfungen laufen seit 25.12.2026 auf einer Maschine des Auftraggebers mit 10 Kernen und 24 GB, ohne Grafikkarte. Zugangsdaten kommen vom Auftraggeber und stehen nicht im Projekt. Einrichtung und Befehle: `/root/RENDER.STATE.md` auf der Maschine.
+
+Bildproben auf der Grafikkarte des Auftraggebers **nicht** mehr anfordern (Vorgabe 25.12.2026). Leistung wird erst im Optimierungsteil gemessen, bis dahin meldet er starke Einbrüche selbst.
+
+**Güteklassen der Texturen:** `npm run build && node tools/harness/klassen.mjs` startet die Einzeldatei als Datei, vom Server ohne `hq/` und mit `hq/`.
+
 ## Texturgrenze
 
 WebGPU erlaubt 16 Texturen und 16 Sampler je Shader-Stufe und zeichnet ein Material darüber **nicht**, ohne Hinweis im Spiel. [shaderlimits.ts](../../tools/ci/shaderlimits.ts) zählt jede Welt mit Ultra, SSGI und beiden Schattenlampen und ist der letzte Test in `npm run check`. Einzeln, mit Liste der Bindungen:

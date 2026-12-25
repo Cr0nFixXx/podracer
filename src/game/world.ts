@@ -175,7 +175,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const roadFadeMat = () => { if (!roadFade) { roadFade = surfaceMaterial(roadTex, { ...roadOpts, displace: 0, fade: 'soft' }); if (theme.road === 'ice') (roadFade as THREE.MeshStandardMaterial).roughness = 0.6; disposables.push(roadFade); } return roadFade; };
   // ---- Session 20: one material per ground surface used on this track (photo sets graded to the world palette, world-space UVs) ----
   const usedSurf = [...new Set(td.paths.flatMap(pa => pa.samples.map(q => q.surf)))].filter(i => i > 0 && !!SURFACES[i].tex);
-  const surfSets = await generateTextures(usedSurf.map(i => { const t = SURFACES[i].tex!; return { kind: t.kind, natural: true, palette: surfacePalette(theme.id, SURFACES[i]), size: Math.min(gfx.texRes, 1024), seed: 200 + i, emissive: t.emissive, photo: t.set || undefined }; }), aniso);
+  const surfSets = await generateTextures(usedSurf.map(i => { const t = SURFACES[i].tex!; return { kind: t.kind, natural: true, palette: surfacePalette(theme.id, SURFACES[i]), size: hasPbr(t.set || undefined) ? gfx.texRes : Math.min(gfx.texRes, 1024), /* (a photo comes in 2K where the HQ class is there, else in 1K) */ seed: 200 + i, emissive: t.emissive, photo: t.set || undefined }; }), aniso);
   // 2026-11-23: two materials per surface. `surfMat` = the solid ground (opaque). `surfBlend` = the same picture alpha-blended by the
   // vertex attribute `aFade` (materials.ts, `fade: 'soft'`): where one surface runs into the next, and on the shoulders of a natural
   // road. (Before: one material with a hard noise dissolve – the transitions were cut-out blotches.)

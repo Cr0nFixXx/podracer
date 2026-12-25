@@ -1,13 +1,19 @@
-// ===== Session 20: real PBR photo texture sets (CC0, Poly Haven / ambientCG – see tools/photos/pbr.py and README "Bildnachweis") =====
-// Each set is three JPEGs: <name>_c (albedo), <name>_n (tangent normal, OpenGL), <name>_p (R = AO, G = roughness, B = height),
+// ===== Session 20: real PBR photo texture sets (CC0, Poly Haven / ambientCG – see tools/photos/pbr.mjs and README "Bildnachweis") =====
+// Each set is three AVIF pictures: <name>_c (albedo), <name>_n (tangent normal, OpenGL), <name>_p (R = AO, G = roughness, B = height),
 // optionally <name>_e (emission). At load time a set is packed into the game's TexSet layout (map = albedo + height in A,
 // normalMap = normal + roughness in A) and its albedo is graded to the palette of the world: the photo keeps all its structure and
-// colour variation, but its average colour becomes the palette's mid tone (so Tatooine rock stays warm and Ando Prime ice stays blue).
-// Browser only (canvas). Without registered sets (node CI, `?nophoto`) the procedural kind of the request is used instead.
+// colour variation, but its average colour becomes the palette's mid tone (so the rock of a desert stays warm and ice stays blue).
+// Browser only. Without registered sets (node CI, `?nophoto`) the procedural kind of the request is used instead.
+//
+// Two classes since 2026-12-25 (plan step 1I): the basis (1024²) is part of the game and always there. The HQ class (2048²) lies beside it
+// in `hq/` and is only fetched when textures above 1024 are asked for AND the game comes from a web server. A file opened by double click,
+// a server without the folder, a broken download: each falls back to the basis without a word.
+import { packPhoto, type PhotoJob, type PhotoUrls } from './photoPack';
 import type { TexBytes } from './texCore';
 import { textureFingerprint } from './texStore';
 
-export interface PbrUrls { c: string; n: string; p: string; e?: string }
+export type PbrUrls = PhotoUrls;
+export const BASE_SIZE = 1024;
 const sets = new Map<string, PbrUrls>();
 const signatures = new Map<string, string>();
 export function registerPbr(all: Record<string, PbrUrls>) {
@@ -15,17 +21,49 @@ export function registerPbr(all: Record<string, PbrUrls>) {
 }
 export const hasPbr = (name: string | undefined) => !!name && sets.has(name) && typeof document !== 'undefined';
 
-// The web build uses hashed URLs, but the offline build inlines entire JPEGs.
+// ---- HQ class
+export interface HqIndex { /** changes with the pictures, part of their address and of the cache key */ rev: string; size: number; /** set → which pictures it has, e.g. "cnp" */ sets: Record<string, string> }
+let hq: (HqIndex & { base: string }) | null = null, asked: Promise<void> | null = null, wanted = true;
+/** Registers the HQ class found at `base` (null = none). */
+export function registerHq(base: string, index: HqIndex | null) {
+  const ok = !!index && typeof index.rev === 'string' && index.size > BASE_SIZE && !!index.sets && typeof index.sets === 'object';
+  hq = ok ? { ...index!, base } : null;
+}
+/** off for comparisons (`?hq=0`) */
+export function setHqEnabled(on: boolean) { wanted = on; if (!on) hq = null; }
+/** Looks once whether the folder is there. Never rejects and never waits longer than four seconds. */
+export function hqReady(): Promise<void> {
+  if (!wanted || typeof document === 'undefined' || !/^https?:$/.test(location.protocol)) return Promise.resolve();
+  return (asked ??= (async () => {
+    try {
+      const base = new URL('hq/', document.baseURI).href, r = await fetch(`${base}index.json`, { signal: AbortSignal.timeout(4000) });
+      if (r.ok) registerHq(base, await r.json() as HqIndex); // (a server that answers every address with its start page: no JSON, no HQ)
+    } catch { /* no HQ class here */ }
+  })());
+}
+/** The size a set really comes in when `size` is asked for. */
+export const photoSize = (name: string, size: number) => (size > BASE_SIZE && hq?.sets[name]?.includes('cnp') ? Math.min(size, hq.size) : Math.min(BASE_SIZE, size));
+
+/** Where to read a set, absolute because a worker made from a blob has no address of its own. null = not registered. */
+export function photoJob(name: string, size: number, palette: string[], grade = 1): PhotoJob | null {
+  const base = sets.get(name); if (!base) return null;
+  const real = photoSize(name, size), full = (u: string) => (typeof document === 'undefined' || /^(data|blob|https?):/.test(u) ? u : new URL(u, document.baseURI).href);
+  if (real > BASE_SIZE) { const at = (k: string) => `${hq!.base}${name}_${k}.avif?${hq!.rev}`; return { urls: { c: at('c'), n: at('n'), p: at('p'), ...(base.e ? { e: hq!.sets[name].includes('e') ? at('e') : full(base.e) } : {}) }, size: real, palette, grade }; }
+  return { urls: { c: full(base.c), n: full(base.n), p: full(base.p), ...(base.e ? { e: full(base.e) } : {}) }, size: real, palette, grade };
+}
+
+// The web build uses hashed URLs, but the offline build inlines entire pictures.
 // Fingerprint each set once; never use a multi-megabyte URL as an IndexedDB key.
 export function packedPhotoKey(name: string, size: number, palette: string[], grade = 1) {
   const source = sets.get(name);
   if (!source) return null;
   let hash = signatures.get(name);
   if (!hash) {
-    hash = textureFingerprint(pbrBytes.toString(), source.c, source.n, source.p, source.e ?? '');
+    hash = textureFingerprint(packPhoto.toString(), source.c, source.n, source.p, source.e ?? '');
     signatures.set(name, hash);
   }
-  return `pbr-v1|${name}|${hash}|${Math.min(1024, size)}|${palette.join(',')}|${grade}`;
+  const real = photoSize(name, size);
+  return `pbr-v2|${name}|${hash}|${real > BASE_SIZE ? `${real}.${hq!.rev}` : real}|${palette.join(',')}|${grade}`;
 }
 
 const pix = new Map<string, Promise<Uint8ClampedArray | null>>();
@@ -48,30 +86,15 @@ function pixels(url: string, size: number): Promise<Uint8ClampedArray | null> {
   }
   return p;
 }
-const hex = (h: string) => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
 
-/** Packs a photo set into TexBytes (null when the set is missing or cannot be decoded). `gradeAmt` 0 = original photo colours. */
+/** Packs a photo set into TexBytes on this thread (null when the set is missing or cannot be decoded). A HQ set that fails comes in the size of
+ *  the basis: the caller reads the size from the bytes. */
 export async function pbrBytes(name: string, size: number, palette: string[], gradeAmt = 1): Promise<TexBytes | null> {
-  const u = sets.get(name); if (!u || typeof document === 'undefined') return null;
-  const [c, n, p, e] = await Promise.all([pixels(u.c, size), pixels(u.n, size), pixels(u.p, size), u.e ? pixels(u.e, size) : Promise.resolve(null)]);
-  if (!c || !n || !p || (u.e && !e)) return null;
-  const N = size * size, map = new Uint8Array(N * 4), nrm = new Uint8Array(N * 4), rh = new Uint8Array([128, 200, 255, 255]); // rh: 1×1 (unused by the materials)
-  // --- colour grade: per-channel gain so the photo's mean hits the palette mid tone, shadows lean to the dark, lights to the bright tone
-  let mr = 0, mg = 0, mb = 0; for (let i = 0; i < N * 4; i += 16) { mr += c[i]; mg += c[i + 1]; mb += c[i + 2]; }
-  const k = 4 / N; mr *= k; mg *= k; mb *= k;
-  const [d0, m0, l0] = [palette[0], palette[1], palette[2]].map(hex), lum = (r: number, g: number, b: number) => r * 0.3 + g * 0.59 + b * 0.11;
-  const gain = (t: number, m: number) => 1 + (Math.max(0.2, Math.min(6, t / Math.max(4, m))) - 1) * gradeAmt;
-  const gr = gain(m0[0], mr), gg = gain(m0[1], mg), gb = gain(m0[2], mb), mL = Math.max(8, lum(mr * gr, mg * gg, mb * gb));
-  for (let i = 0, j = 0; j < N; i += 4, j++) {
-    let r = c[i] * gr, g = c[i + 1] * gg, b = c[i + 2] * gb;
-    const t = Math.max(-1, Math.min(1, (lum(r, g, b) / mL - 1) * 1.3)) * 0.42 * gradeAmt;
-    if (t > 0) { r += (l0[0] - r) * t; g += (l0[1] - g) * t; b += (l0[2] - b) * t; } else { r += (d0[0] - r) * -t; g += (d0[1] - g) * -t; b += (d0[2] - b) * -t; }
-    const ao = 0.6 + 0.4 * p[i] / 255;
-    map[i] = Math.min(255, r * ao); map[i + 1] = Math.min(255, g * ao); map[i + 2] = Math.min(255, b * ao); map[i + 3] = p[i + 2];
-    // the image's top row lands on v = 0 → the green (v) component flips to stay consistent with the procedural normal maps
-    nrm[i] = n[i]; nrm[i + 1] = 255 - n[i + 1]; nrm[i + 2] = n[i + 2]; nrm[i + 3] = p[i + 1];
+  if (typeof document === 'undefined') return null;
+  for (const want of new Set([size, Math.min(size, BASE_SIZE)])) {
+    const job = photoJob(name, want, palette, gradeAmt); if (!job) return null;
+    const { urls: u, size: s } = job, [c, n, p, e] = await Promise.all([pixels(u.c, s), pixels(u.n, s), pixels(u.p, s), u.e ? pixels(u.e, s) : Promise.resolve(null)]);
+    if (c && n && p && (!u.e || e)) return packPhoto(c, n, p, e, s, palette, gradeAmt);
   }
-  const out: TexBytes = { map, nrm, rh };
-  if (e) { const em = new Uint8Array(N * 4); em.set(e); out.em = em; }
-  return out;
+  return null;
 }

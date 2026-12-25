@@ -1,0 +1,22 @@
+{
+ "rev": "c92c2884ad",
+ "size": 2048,
+ "sets": {
+  "ash": "cnp",
+  "cliff": "cnp",
+  "cracked": "cnp",
+  "gravel": "cnp",
+  "ice": "cnp",
+  "lava": "cnpe",
+  "mud": "cnp",
+  "plate": "cnp",
+  "powder": "cnp",
+  "reef": "cnp",
+  "regolith": "cnp",
+  "rock": "cnp",
+  "sand": "cnp",
+  "snow": "cnp",
+  "soil": "cnp",
+  "wash": "cnp"
+ }
+}

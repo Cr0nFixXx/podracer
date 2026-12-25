@@ -47,8 +47,8 @@ function playwright() {
 }
 const { chromium } = playwright();
 execFileSync(process.execPath, [path.join(HERE, 'build.mjs'), 'game'], { stdio: 'inherit' });
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8' };
-const server = http.createServer((q, r) => { const f = path.join(OUT, path.basename(new URL(q.url, 'http://x').pathname)); if (!TYPES[path.extname(f)] || !fs.existsSync(f)) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'Content-Type': TYPES[path.extname(f)], 'Cache-Control': 'no-store' }); fs.createReadStream(f).pipe(r); });
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.json': 'application/json', '.avif': 'image/avif' };
+const server = http.createServer((q, r) => { const at = new URL(q.url, 'http://x').pathname, f = path.join(at.startsWith('/hq/') ? path.join(HERE, '../../public/hq') : OUT, path.basename(at)); if (!TYPES[path.extname(f)] || !fs.existsSync(f)) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'Content-Type': TYPES[path.extname(f)], 'Cache-Control': 'no-store' }); fs.createReadStream(f).pipe(r); });
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const SOFT = ['--enable-features=Vulkan', '--use-vulkan=swiftshader', '--use-webgpu-adapter=swiftshader', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-gpu-watchdog'];
 

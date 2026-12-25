@@ -17,11 +17,11 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 9
+**Session Number:** 10
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
-**Scope and exclusions:** Sitzung 1 lieferte Plan, Ausgangsbilder und Demo. Sitzung 2 lieferte 1A. Sitzung 3 lieferte 1B, 4A und 1C. Sitzung 4 lieferte den Code von 1D und 1E. Sitzung 5 nahm 1E ab und lieferte 1F, 1G, 1M und 1N. Sitzung 6 behebt den durchsichtigen Boden der neuen Kette, holt die offenen Bildproben in der Sandbox nach und setzt mit 1H fort. Sitzung 7 fand und behob die Ursache des durchsichtigen Bodens. Sitzung 8 baut `npm run proben` und nimmt damit 1D, 1F und 1M in der Sandbox ab. Sitzung 9 nimmt 1G mit der Messung des Auftraggebers ab und setzt 1H auf der Render-Sandbox fort. Streckenverlauf, Kollisionsformen, Fahrwerte, IDs und Reihenfolgen bleiben in allen Teilen unverändert. Neue Bauten, Tiere und Fahrer sind eigene Entwürfe.
+**Scope and exclusions:** Sitzung 1 lieferte Plan, Ausgangsbilder und Demo. Sitzung 2 lieferte 1A. Sitzung 3 lieferte 1B, 4A und 1C. Sitzung 4 lieferte den Code von 1D und 1E. Sitzung 5 nahm 1E ab und lieferte 1F, 1G, 1M und 1N. Sitzung 6 behebt den durchsichtigen Boden der neuen Kette, holt die offenen Bildproben in der Sandbox nach und setzt mit 1H fort. Sitzung 7 fand und behob die Ursache des durchsichtigen Bodens. Sitzung 8 baut `npm run proben` und nimmt damit 1D, 1F und 1M in der Sandbox ab. Sitzung 9 nimmt 1G mit der Messung des Auftraggebers ab und setzt 1H auf der Render-Sandbox fort. Sitzung 10 richtet die neue Render-Sandbox ein, liefert 1I und setzt mit 1J fort. Streckenverlauf, Kollisionsformen, Fahrwerte, IDs und Reihenfolgen bleiben in allen Teilen unverändert. Neue Bauten, Tiere und Fahrer sind eigene Entwürfe.
 
 **Acceptance criteria:** Jeder Schritt erfüllt die Abnahme in seiner Plandatei. Vergleichswerte der 17 Strecken in [PLAN.PART2.md](PLAN.PART2.md) bleiben gleich.
 
@@ -141,24 +141,27 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 1H
+**Step:** 1I
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
 
-1G ist abgenommen: Die Luft kostet auf der RTX 4090 bei 2560 x 1440 0,17 ms (Grenze 1,2 ms). Damit sind 1A bis 1G, 1M und 1N fertig.
+1H: Der Material-Kern kostet auf der RTX 4090 bei 2560 x 1440 0,22 ms (Richtwert 1,0 ms), gemessen vom Auftraggeber auf `e51f41c`.
 
-1H: Der Material-Kern ist in der neuen Kette eingeschaltet, für alle 25 Untergründe, Gelände, Fels und Höhlen: Relief in echten Zentimetern mit Selbstschatten, ruhiger Glanz, Verdeckung in Vertiefungen, Laufspuren, Nässe nach Porosität, Pfützen. Belegt mit Bildern aus Wüste, Eis und Regen. Abgenommen. Was der Kern auf der RTX 4090 kostet, misst `npm run proben 1H` beim Auftraggeber.
+1I im Code fertig: Fotosätze in zwei Klassen. Basis 1024² als AVIF (10,7 auf 6,7 MB, Abweichung mindestens 34 dB), HQ 2048² in `public/hq` (16 Sätze, 8,7 MB), Entpacken im Worker, stiller Rückfall auf die Basis. Fahrbahnbeläge, Boden und Fels lesen HQ ab Texturauflösung 2048.
+
+**Vorgabe des Auftraggebers (25.12.2026):** keine Bildproben auf der RTX 4090 mehr anfordern, Leistungsmessungen erst im Optimierungsteil. Starke Einbrüche meldet er selbst.
 
 ### NEXT STEP
 
-1I, Punkt 4: Bodensätze in `src/assets/pbr` nach AVIF umwandeln, mit Bildvergleich. Gemessen an 14 von 49 Dateien: 3,79 auf 2,38 MB (63 %, Güte 58 bis 66). Lader für `.avif` in `tools/harness/build.mjs` ergänzen. Danach die HQ-Klasse (Punkte 1 bis 3).
-
-Vom Auftraggeber erbeten: `npm run proben 1H` auf der RTX 4090, Ergebnisblock in den Chat.
+Pflichtprüfungen auf der Render-Sandbox (`/root/bin/gates.sh <SHA>`), `node tools/harness/klassen.mjs`, Bildvergleich boonta Basis alt/neu und HQ. Danach 1J.
 
 ### LAST CHANGES
 
 #### FILES
 
+- `src/game/photoPack.ts`, `pbrTex.ts`, `texWorker.ts`, `textures.ts`, `world.ts`: zwei Güteklassen der Fotosätze, Entpacken im Worker, neue Kennung `pbr-v2` im Zwischenspeicher (1I).
+- `src/assets/pbr/*.avif`, `public/hq/`, `tools/photos/pbr.mjs`: Basis als AVIF, HQ-Klasse aus CC0-Scans, Werkzeug für beide (1I).
+- `tools/harness/klassen.mjs`, `live.mjs`, `proben.mjs`, `ref.mjs`, `build.mjs`, `game.ts`, `ab.sh`: Abnahmeprobe der Klassen, Prüfseiten liefern `hq/`, Worker wie im Spiel, `hq=0` schaltet die Klasse ab.
 - `tools/harness/proben.ts`, `proben.mjs`: Probe `1H` misst Vorpass, Hauptbild und Rest des Bilds mit und ohne Material-Kern.
 - `docs/verlauf/2026-12-25-material-kern.md`, `docs/regeln/`, `HANDOFF.md`, `PLAN.PART1.md`: Bericht, drei Regeln für Materialien, Stand.
 - `src/game/render/surface.ts` (`surfaceCore`), `tools/harness/game.ts`: Material-Kern in der neuen Kette eingeschaltet, `core=0` zeigt den alten Boden (1H).
@@ -245,6 +248,10 @@ Vom Auftraggeber erbeten: `npm run proben 1H` auf der RTX 4090, Ergebnisblock in
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-25T22:28Z | 1I | `THIS` | npm run check, harness:build, build:web, check:net, build | PENDING | |
+| 2026-12-25T22:28Z | 1I | `THIS` | klassen.mjs: Einzeldatei, Server ohne und mit `hq/` | PENDING | |
+| 2026-12-25T22:28Z | 1I | `THIS` | Bildvergleich boonta: alte Basis, neue Basis, HQ | PENDING | |
+| 2026-12-25T21:28Z | 1H | `e51f41c` | npm run proben 1H, RTX 4090, 2560 x 1440 (Auftraggeber) | PASS | Material-Kern 0,22 ms (Richtwert 1,0 ms). Ganzes Bild 23,5 ms: Vorpass 6,3, Hauptbild mit Schatten 13,2, Rest 4,1. |
 | 2026-12-25T18:26Z | 1H | `THIS` | proben.mjs 1H --software --rs 0.2 auf der Render-Sandbox | PASS | Läuft durch und meldet ohne Grafikkarte „offen“. Vorpass, Hauptbild und Rest ergeben das ganze Bild. Ein erster Lauf neben einer Bildprobe war verfälscht, die Probe erkennt das jetzt. |
 | 2026-12-25T18:27Z | 1H | `ecd656415b1ee98ca2319458d006bc5854afd1d6` | npm run check, harness:build, build:web, check:net, build | PASS | Alle Exit 0: 412 Modultests, 26 Modelle, 17 Strecken, Relay, HTTP 200, dist/index.html 34,8 MB. |
 | 2026-12-25T18:20Z | 1H | `ecd656415b1ee98ca2319458d006bc5854afd1d6` | Bildprobe aquilaris, dieselbe Landstelle trocken und nass | PASS | Pfütze spiegelt den Himmel, Rand dunkel, 0 Fehler. [Bild](docs/verlauf/2026-12-25-material-kern/regen_trocken_nass.jpg) |
@@ -367,6 +374,8 @@ Vom Auftraggeber erbeten: `npm run proben 1H` auf der RTX 4090, Ergebnisblock in
 
 ## COMMITS
 
+- **`THIS`:** 1I: Fotosätze in zwei Güteklassen, Basis als AVIF, HQ in 2K.
+- **`3a54a0dab8c94287e441634c0c689b14da8d058f`:** Bildproben des Auftraggebers zu 1H.
 - **`THIS`:** 1H: Quittung der Abnahme, Probe erkennt verfälschte Zeiten.
 - **`ecd656415b1ee98ca2319458d006bc5854afd1d6`:** 1H: Pfützen auf einem Fünftel der ebenen Flächen, Bildbeleg trocken und nass.
 - **`3fed5421ccb6391828a18e6b27493c2ecbe4ef7e`:** 1H: Probe für die Kosten des Material-Kerns, Bericht und Regeln.

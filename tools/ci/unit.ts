@@ -15,7 +15,8 @@ import { CoursePipeline, RidgeMask } from '../../src/game/courseView';
 import { StaticBatcher } from '../../src/game/trackMesh';
 import { DustFront } from '../../src/game/dustFront';
 import { computeTexture } from '../../src/game/texCore';
-import { packedPhotoKey, registerPbr } from '../../src/game/pbrTex';
+import { packedPhotoKey, photoJob, photoSize, registerHq, registerPbr } from '../../src/game/pbrTex';
+import { packPhoto } from '../../src/game/photoPack';
 import { photoDetailSuffix } from '../../src/game/photoTex';
 import { starAtlas } from '../../src/game/sky';
 import { Headlights, lampSockets, runningLights } from '../../src/game/lights';
@@ -1778,6 +1779,26 @@ test('packed photos: keys distinguish image revisions, grades and output sizes w
   ok(k !== packedPhotoKey('fixture', 1024, [...palette].reverse()));
   registerPbr({ fixture: { ...photo, c: 'B' + photo.c.slice(1) } });
   ok(k !== packedPhotoKey('fixture', 1024, palette));
+});
+
+test('photo sets: the HQ class answers only for sizes above the basis, and everything falls back when it is not there', () => {
+  const pal = ['#202020', '#808080', '#e0e0e0'], url = { c: 'data:c', n: 'data:n', p: 'data:p' };
+  registerPbr({ hqa: url, hqb: { ...url, e: 'data:e' }, hqc: url }); registerHq('http://x/hq/', null);
+  const plain = packedPhotoKey('hqa', 2048, pal); eq(photoSize('hqa', 2048), 1024, 'without the folder:'); eq(photoJob('hqa', 2048, pal)!.urls.c, 'data:c', 'address without the folder:');
+  registerHq('http://x/hq/', { rev: 'r1', size: 2048, sets: { hqa: 'cnp', hqb: 'cnpe', hqc: 'cn' } });
+  eq([512, 1024, 2048, 4096].map(s => photoSize('hqa', s)), [512, 1024, 2048, 2048], 'sizes with the folder:');
+  eq(photoSize('hqc', 2048), 1024, 'a set that is not complete stays with the basis:'); eq(photoSize('unknown', 2048), 1024, 'a set the folder does not have:');
+  eq(photoJob('hqa', 2048, pal)!.urls, { c: 'http://x/hq/hqa_c.avif?r1', n: 'http://x/hq/hqa_n.avif?r1', p: 'http://x/hq/hqa_p.avif?r1' }, 'addresses:'); eq(photoJob('hqb', 2048, pal)!.urls.e, 'http://x/hq/hqb_e.avif?r1', 'the glow comes along:'); eq(photoJob('hqa', 1024, pal)!.urls.c, 'data:c', 'at 1024 the basis is read:');
+  const k2 = packedPhotoKey('hqa', 2048, pal); ok(k2 !== plain && packedPhotoKey('hqa', 1024, pal) === plain, 'the two classes have keys of their own');
+  registerHq('http://x/hq/', { rev: 'r2', size: 2048, sets: { hqa: 'cnp' } }); ok(packedPhotoKey('hqa', 2048, pal) !== k2, 'new pictures, new key');
+  for (const bad of [{}, { rev: 1 }, { rev: 'x', size: 512, sets: {} }, { rev: 'x', size: 2048 }]) { registerHq('http://x/hq/', bad as never); eq(photoSize('hqa', 2048), 1024, 'a broken list is no list:'); }
+  registerHq('http://x/hq/', null);
+});
+test('photo sets: packing keeps height, roughness and relief exactly and brings the colour to the palette', () => {
+  const n = 16, N = n * n, px = (f: (i: number) => number[]) => { const a = new Uint8ClampedArray(N * 4); for (let i = 0; i < N; i++) a.set([...f(i), 255], i * 4); return a; };
+  const b = packPhoto(px(i => [90 + i % 40, 70 + i % 30, 50]), px(i => [i % 256, (i * 3) % 256, 200]), px(i => [255, i % 200, (i * 7) % 256]), null, n, ['#101820', '#406080', '#c0d0e0']);
+  let r = 0, bl = 0; for (let i = 0; i < N; i++) { eq([b.nrm[i * 4], b.nrm[i * 4 + 1], b.nrm[i * 4 + 2], b.nrm[i * 4 + 3], b.map[i * 4 + 3]], [i % 256, 255 - (i * 3) % 256, 200, i % 200, (i * 7) % 256], `pixel ${i}:`); r += b.map[i * 4] / N; bl += b.map[i * 4 + 2] / N; }
+  ok(Math.abs(r - 0x40) < 14, `mean red ${r.toFixed(0)}, palette 64`); ok(Math.abs(bl - 0x80) < 14, `mean blue ${bl.toFixed(0)}, palette 128`); ok(!b.em && b.rh.length === 4, 'no glow without a picture of it');
 });
 
 test('night sky: sparse subpixel stars, continuous mip filtering and a bounded shared atlas', () => {

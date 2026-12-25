@@ -99,4 +99,4 @@ Die Auswahl, beide Hangars, Steuerung, Grafik und Bestzeiten speichert der Brows
 - [ambientCG](https://ambientcg.com) (CC0): `Ice003`, `Lava001`, `Snow010A`, `Snow008A`.
 - Pexels: Alfo Medeiros (Fels), Marina Leonova (Rinde), Alejandro Henriquez (Sand) und Engin Akyurt (Boden).
 
-Die Karte `wash` kombiniert Sand aus dem eigenen CODEX-01-Modell mit dem Sandscan. [Aufbereitung der CC0-Sets](tools/photos/pbr.py) mit Python 3 und Pillow.
+Die Karte `wash` kombiniert Sand aus dem eigenen CODEX-01-Modell mit dem Sandscan. Die Basis (1024) liegt als AVIF im Spiel, die HQ-Klasse (2048) in `public/hq`. [Aufbereitung beider Klassen](tools/photos/pbr.mjs), Ursprung der Basis: [pbr.py](tools/photos/pbr.py).
