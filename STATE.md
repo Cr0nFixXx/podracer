@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`
 
-**Last Successful Commit:** `a0f9938084a290757ff59b75f08f23b1a55a9050`
+**Last Successful Commit:** `ecd656415b1ee98ca2319458d006bc5854afd1d6`
 
 **Remote:** `origin`
 
@@ -37,7 +37,7 @@ Part of the Skill: arena-wa-state
    - [x] *1E: Schatten*
    - [x] *1F: HDRI-Himmel, Umgebungslicht, Belichtung*
    - [x] *1G: Volumetrische Luft*
-   - [ ] *1H: Material-Kern*
+   - [x] *1H: Material-Kern*
    - [ ] *1I: Texturen in zwei Güteklassen*
    - [ ] *1J: Reflexionen*
    - [ ] *1K: Partikel 2.0*
@@ -143,15 +143,17 @@ Part of the Skill: arena-wa-state
 
 **Step:** 1H
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
 1G ist abgenommen: Die Luft kostet auf der RTX 4090 bei 2560 x 1440 0,17 ms (Grenze 1,2 ms). Damit sind 1A bis 1G, 1M und 1N fertig.
 
-1H: Der Material-Kern ist in der neuen Kette eingeschaltet, für alle 25 Untergründe, Gelände, Fels und Höhlen: Relief in echten Zentimetern mit Selbstschatten, ruhiger Glanz, Verdeckung in Vertiefungen, Laufspuren, Nässe nach Porosität, Pfützen. Belegt mit Bildern aus Wüste, Eis und Regen. Offen ist nur der Prüflauf auf diesem Stand. Was der Kern auf der RTX 4090 kostet, misst `npm run proben 1H` beim Auftraggeber.
+1H: Der Material-Kern ist in der neuen Kette eingeschaltet, für alle 25 Untergründe, Gelände, Fels und Höhlen: Relief in echten Zentimetern mit Selbstschatten, ruhiger Glanz, Verdeckung in Vertiefungen, Laufspuren, Nässe nach Porosität, Pfützen. Belegt mit Bildern aus Wüste, Eis und Regen. Abgenommen. Was der Kern auf der RTX 4090 kostet, misst `npm run proben 1H` beim Auftraggeber.
 
 ### NEXT STEP
 
-`npm run check`, `harness:build`, `build:web`, `check:net`, `build` auf dem Commit dieses Standes. Dazu Bildproben auf der Render-Sandbox: `frost` (Eis) und `aquilaris` im Regen mit `g.wet = 1`. Danach 1I (Texturen in zwei Güteklassen).
+1I, Punkt 4: Bodensätze in `src/assets/pbr` nach AVIF umwandeln, mit Bildvergleich. Gemessen an 14 von 49 Dateien: 3,79 auf 2,38 MB (63 %, Güte 58 bis 66). Lader für `.avif` in `tools/harness/build.mjs` ergänzen. Danach die HQ-Klasse (Punkte 1 bis 3).
+
+Vom Auftraggeber erbeten: `npm run proben 1H` auf der RTX 4090, Ergebnisblock in den Chat.
 
 ### LAST CHANGES
 
@@ -230,6 +232,7 @@ Part of the Skill: arena-wa-state
 
 #### COMPLETED STEPS
 
+- **1H:** Material-Kern für alle 25 Untergründe, Gelände, Fels und Höhlen. Beleg: Bilder aus Wüste, Eis und Regen mit 0 Fehlern, Prüfläufe auf `ecd6564`, keine Datei mit Fahrwerten geändert.
 - **1G:** Luftvolumen, Dunst in Himmelsfarbe. Beleg: 0,17 ms auf der RTX 4090, Stand `a1efca3`. Örtliche Nebelkörper laufen in 1L mit.
 - **1N:** Tonkurve, Farbkorrektur je Welt, Regler. Beleg: Messung an vier Aufnahmen, Prüfläufe auf `17dc98a`.
 - **1E:** Drei Schattenkästen in einer Textur. Beleg: Prüfläufe auf `73eb6fb`.
@@ -242,8 +245,9 @@ Part of the Skill: arena-wa-state
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-25T18:21Z | 1H | `THIS` | npm run check, harness:build, build:web, check:net, build | PENDING | |
-| 2026-12-25T18:20Z | 1H | `THIS` | Bildprobe aquilaris, dieselbe Landstelle trocken und nass | PASS | Pfütze spiegelt den Himmel, Rand dunkel, 0 Fehler. [Bild](docs/verlauf/2026-12-25-material-kern/regen_trocken_nass.jpg) |
+| 2026-12-25T18:26Z | 1H | `THIS` | proben.mjs 1H --software --rs 0.2 auf der Render-Sandbox | PASS | Läuft durch und meldet ohne Grafikkarte „offen“. Vorpass, Hauptbild und Rest ergeben das ganze Bild. Ein erster Lauf neben einer Bildprobe war verfälscht, die Probe erkennt das jetzt. |
+| 2026-12-25T18:27Z | 1H | `ecd656415b1ee98ca2319458d006bc5854afd1d6` | npm run check, harness:build, build:web, check:net, build | PASS | Alle Exit 0: 412 Modultests, 26 Modelle, 17 Strecken, Relay, HTTP 200, dist/index.html 34,8 MB. |
+| 2026-12-25T18:20Z | 1H | `ecd656415b1ee98ca2319458d006bc5854afd1d6` | Bildprobe aquilaris, dieselbe Landstelle trocken und nass | PASS | Pfütze spiegelt den Himmel, Rand dunkel, 0 Fehler. [Bild](docs/verlauf/2026-12-25-material-kern/regen_trocken_nass.jpg) |
 | 2026-12-25T18:01Z | 1H | `3fed5421ccb6391828a18e6b27493c2ecbe4ef7e` | tsc, harness:build, build:web, check:net, build | PASS | Alle Exit 0, HTTP 200. |
 | 2026-12-25T17:59Z | 1H | `bb6026790aa286ec9bfbc4cf257c623c864a7afb` | npm run check | PASS | Exit 0, 314 s, 412 Modultests, 26 Modelle, 17 Strecken. Keine Datei mit Fahrwerten oder Strecken geändert. |
 | 2026-12-25T17:54Z | 1H | `bb6026790aa286ec9bfbc4cf257c623c864a7afb` | shaderlimits mit und ohne Kern, 19 Untergründe, Piste, fünf Flüssigkeiten | PASS | Neun Welten gültig, höchstens 12 Texturen. |
@@ -363,7 +367,8 @@ Part of the Skill: arena-wa-state
 
 ## COMMITS
 
-- **`THIS`:** 1H: Pfützen auf einem Fünftel der ebenen Flächen, Bildbeleg trocken und nass.
+- **`THIS`:** 1H: Quittung der Abnahme, Probe erkennt verfälschte Zeiten.
+- **`ecd656415b1ee98ca2319458d006bc5854afd1d6`:** 1H: Pfützen auf einem Fünftel der ebenen Flächen, Bildbeleg trocken und nass.
 - **`3fed5421ccb6391828a18e6b27493c2ecbe4ef7e`:** 1H: Probe für die Kosten des Material-Kerns, Bericht und Regeln.
 - **`bb6026790aa286ec9bfbc4cf257c623c864a7afb`:** 1H: Material-Kern eingeschaltet, auch für Flüssigkeiten und Höhlenfels.
 - **`8f4d401ad53983f377b9d57132a11130eb6721a8`:** 1H: Gelände im Regen nass mit Pfützen, Laufspuren am Fels, Verdeckung in Vertiefungen.

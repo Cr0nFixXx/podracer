@@ -149,7 +149,8 @@ W.probeCore = async (i: number, frames: number): Promise<ProbeResult> => {
   const on = await measure(true), off = await measure(false); history.replaceState(null, '', home);
   const passes = (m: Record<string, number>) => m.vorpass + m.hauptbild, known = [passes(on) - passes(off), on.bild - off.bild].filter(Number.isFinite);
   return { werte: { kern_ms: known.length ? Math.max(...known) : NaN, kern_ganzes_bild_ms: on.bild - off.bild, bild_ms: on.bild, vorpass_ms: on.vorpass, hauptbild_ms: on.hauptbild, rest_ms: on.bild - passes(on), bild_ohne_kern_ms: off.bild, vorpass_ohne_kern_ms: off.vorpass, hauptbild_ohne_kern_ms: off.hauptbild, messungen: taken,
-    stimmig: on.bild > on.hauptbild && on.hauptbild > 0 && on.vorpass > 0 ? 'ja' : 'nein', breite: size.x, hoehe: size.y, karte: [info.vendor, info.architecture, info.description].filter(Boolean).join(' ') || 'unbekannt' }, bilder };
+    // (the two passes are parts of the picture: together they cannot take longer than all of it, and the world without the core must be a like one)
+    stimmig: on.vorpass > 0 && on.hauptbild > 0 && passes(on) < on.bild * 1.05 && passes(off) < off.bild * 1.05 ? 'ja' : 'nein', breite: size.x, hoehe: size.y, karte: [info.vendor, info.architecture, info.description].filter(Boolean).join(' ') || 'unbekannt' }, bilder };
 };
 
 /** 1M: the own pod stays sharp at 500 km/h while the ground is smeared. A flight in the real game loop, one and the same moment with and without blur. */
