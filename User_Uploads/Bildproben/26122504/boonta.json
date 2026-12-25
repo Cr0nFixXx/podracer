@@ -1,0 +1,178 @@
+{
+ "strecke": "boonta",
+ "ansichten": {
+  "start": {
+   "bild": "4932ca93dd85",
+   "info": "a load=25164ms {\"texMs\":1931,\"trackMs\":1270,\"terrainMs\":6452,\"coverMs\":698,\"totalMs\":11730,\"coverCount\":57924,\"lifeCount\":95} {\"init\":286,\"world\":12095,\"pods\":946}  WebGPU boonta/a calls=0 tris=0",
+   "noten": null,
+   "sperre": [],
+   "summe": null,
+   "bestanden": null,
+   "messwerte": {
+    "ausgangslage": {
+     "ausgebrannt": 0,
+     "schwarz": 0,
+     "spanne": 4,
+     "saettigung": 0.31,
+     "kante": 110.6
+    },
+    "jetzt": {
+     "ausgebrannt": 0,
+     "schwarz": 0,
+     "spanne": 4.3,
+     "saettigung": 0.27,
+     "kante": 94
+    },
+    "demo": {
+     "ausgebrannt": 0,
+     "schwarz": 0.06,
+     "spanne": 3.8,
+     "saettigung": 0.32,
+     "kante": 85.4
+    }
+   },
+   "kante_zu_demo": 110
+  },
+  "tempo": {
+   "bild": "202f841ec11f",
+   "info": "chase_756_0_110 load=25164ms {\"texMs\":1931,\"trackMs\":1270,\"terrainMs\":6452,\"coverMs\":698,\"totalMs\":11730,\"coverCount\":57924,\"lifeCount\":95} {\"init\":286,\"world\":12095,\"pods\":946}  WebGPU boonta/chase_756_0_110 calls=0 tris=0",
+   "noten": null,
+   "sperre": [],
+   "summe": null,
+   "bestanden": null,
+   "messwerte": {
+    "ausgangslage": {
+     "ausgebrannt": 0,
+     "schwarz": 0,
+     "spanne": 2.3,
+     "saettigung": 0.42,
+     "kante": 60.1
+    },
+    "jetzt": {
+     "ausgebrannt": 0.2,
+     "schwarz": 0,
+     "spanne": 2.5,
+     "saettigung": 0.37,
+     "kante": 52.5
+    },
+    "demo": {
+     "ausgebrannt": 0.05,
+     "schwarz": 0.02,
+     "spanne": 4.5,
+     "saettigung": 0.17,
+     "kante": 70.6
+    }
+   },
+   "kante_zu_demo": 74
+  },
+  "kurve": {
+   "bild": "02a49e7cee5c",
+   "info": "chase_568_0_70 load=25164ms {\"texMs\":1931,\"trackMs\":1270,\"terrainMs\":6452,\"coverMs\":698,\"totalMs\":11730,\"coverCount\":57924,\"lifeCount\":95} {\"init\":286,\"world\":12095,\"pods\":946}  WebGPU boonta/chase_568_0_70 calls=0 tris=0",
+   "noten": null,
+   "sperre": [],
+   "summe": null,
+   "bestanden": null,
+   "messwerte": {
+    "ausgangslage": {
+     "ausgebrannt": 0,
+     "schwarz": 0,
+     "spanne": 5.6,
+     "saettigung": 0.27,
+     "kante": 96.4
+    },
+    "jetzt": {
+     "ausgebrannt": 0.58,
+     "schwarz": 0,
+     "spanne": 5.4,
+     "saettigung": 0.24,
+     "kante": 74.5
+    },
+    "demo": {
+     "ausgebrannt": 0.06,
+     "schwarz": 1.6,
+     "spanne": 4.8,
+     "saettigung": 0.31,
+     "kante": 89.6
+    }
+   },
+   "kante_zu_demo": 83
+  },
+  "landschaft": {
+   "bild": "a3195770af3b",
+   "info": "at_2595.5_20.6_262.8_2544.1_17.8_164.2 load=25164ms {\"texMs\":1931,\"trackMs\":1270,\"terrainMs\":6452,\"coverMs\":698,\"totalMs\":11730,\"coverCount\":57924,\"lifeCount\":95} {\"init\":286,\"world\":12095,\"pods\":946}  WebGPU boonta/at_2595.5_20.6_262.8_2544.1_17.8_164.2 calls=0 tris=0",
+   "noten": null,
+   "sperre": [],
+   "summe": null,
+   "bestanden": null,
+   "messwerte": {
+    "ausgangslage": {
+     "ausgebrannt": 0,
+     "schwarz": 0,
+     "spanne": 1.2,
+     "saettigung": 0.37,
+     "kante": 37.6
+    },
+    "jetzt": {
+     "ausgebrannt": 0,
+     "schwarz": 0,
+     "spanne": 1.5,
+     "saettigung": 0.42,
+     "kante": 51.7
+    },
+    "demo": {
+     "ausgebrannt": 0.01,
+     "schwarz": 0.02,
+     "spanne": 3.7,
+     "saettigung": 0.2,
+     "kante": 61.9
+    }
+   },
+   "kante_zu_demo": 84
+  }
+ },
+ "stand": "12014d4",
+ "parameter": "tex=1024 rs=0.6&engine=next",
+ "zeit": "2026-12-25T03:46:28.951Z",
+ "sekunden": 44,
+ "pipelines": 255,
+ "texturen_hoechstens": 14,
+ "texturen_material": "terrain",
+ "texturen": {
+  "terrain": 14,
+  "ground": 10,
+  "groundBlend": 10,
+  "road": 9,
+  "MeshStandardNodeMaterial": 9,
+  "MeshPhysicalNodeMaterial": 9,
+  "cliff": 8,
+  "MeshStandardMaterial": 8,
+  "cliffBlend": 8,
+  "caveRock": 7,
+  "RTT": 5,
+  "TRAA / Resolve": 5,
+  "Bloom_comp": 5,
+  "SSRNode.SSR": 4,
+  "Bloom_highPass": 4,
+  "GTAO": 3,
+  "Erdung": 3,
+  "MeshBasicMaterial": 2,
+  "curveLight": 2,
+  "PointsNodeMaterial": 2,
+  "MeshBasicNodeMaterial": 1,
+  "PMREM / Blur": 1,
+  "PMREM / GGX": 1,
+  "PMREM / Integration": 1,
+  "groundTracks": 1,
+  "ShadowMaterial": 1,
+  "SSRNode.Copy": 1,
+  "SSRNode.Blur": 1,
+  "Bloom_separable": 1,
+  "Sharpen_RCAS": 1,
+  "RenderPipeline": 1,
+  "Fernkulisse": 0
+ },
+ "meldungen": [
+  "warning: The powerPreference option is currently ignored when calling requestAdapter() on Windows. See https://crbug.com/369219127"
+ ],
+ "bestanden": false
+}
