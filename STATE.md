@@ -151,7 +151,7 @@ Code von 1D, 1F, 1G und 1M ist fertig und besteht alle automatischen Prüfungen.
 
 ### NEXT STEP
 
-1. Sichtprobe in der Sandbox: `node tools/harness/build.mjs` und dann `game.html?engine=next&fast&aa=none` auf `magma` oder `boonta`, Startplatz und Kurve neben der Strecke. Bild mit `User_Uploads` vergleichen. Erst danach 1D abnehmen oder erneut `BLOCKED` setzen.
+1. Den gemeldeten Fall gezielt suchen: Nutzer nennt „neue Settings“. Vermutlich `engine=next` mit Kontaktschatten/SSGI oder den Schaltern aus 1M/1N. Probe: `node tools/harness/ref.mjs boonta --only kurve --query "engine=next&..."` mit diesen Schaltern, Bild gegen `User_Uploads/Bildproben/26122423/` vergleichen. Standardansichten zeigen den Fehler nicht.
 2. Älterer Stand, weiter gültig: Auf einem Rechner mit Grafikkarte `REF_GPU=1 node tools/harness/ref.mjs boonta --query probe` ausführen. Der Bogen belegt 1D (Kontakt zum Boden), 1F (Kugel und Schatten), 1G (Schächte) und 1M (`tempo`). Danach 1H beginnen.
 
 ### LAST CHANGES
@@ -214,7 +214,8 @@ Code von 1D, 1F, 1G und 1M ist fertig und besteht alle automatischen Prüfungen.
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
 | 2026-12-25 | 1D-Fix | `THIS` | npm run check (Sandbox, lokal vor dem Commit) | PASS | tsc, 17 Strecken, Relay, Exit 0. Gelaufen auf dem Arbeitsstand vor dem Commit. |
-| 2026-12-25 | 1D-Fix | `THIS` | Sichtprobe Boden neben der Strecke | PENDING | Siehe NEXT STEP. |
+| 2026-12-25 | 1D-Fix | `369c55f` | node tools/harness/ref.mjs magma --only landschaft --query "fast&aa=none" | PASS (Probe) | 147 Pipelines, 0 Meldungen, keine durchsichtigen Bodenstellen sichtbar. Ausgangslage und jetzt gleich. |
+| 2026-12-25 | 1D-Fix | `369c55f` | node tools/harness/ref.mjs boonta --only landschaft (Standard) | PASS (Probe) | 173 Pipelines, 14 Texturen, 0 Meldungen, Sand neben der Strecke voll. Ausgangslage und jetzt gleich. Der gemeldete Fehler ist hier NICHT reproduziert. |
 | 2026-12-24T19:50Z | 1N | `348e95503778cb63b2ec6545d3b3f79c413ae12d` | npm run check im sauberen Checkout | PASS | 407 Modultests, 26 Modelle, 17 Strecken, Relay, Exit 0. Streckenwerte gleich `73eb6fb`. |
 | 2026-12-24T19:44Z | 1G | `17dc98a3908d6c75caefe43cd82ada85a2a44bcf` | Prüfseite magma (`fast`), Startplatz, WebGPU | PASS | 0 Meldungen, Fernkulisse steht im Dunst des Himmels. |
 | 2026-12-24T19:44Z | 1G | `17dc98a3908d6c75caefe43cd82ada85a2a44bcf` | npm run check im sauberen Checkout, harness:build, build:web, check:net | PASS | 407 Modultests, 17 Strecken, Streckenwerte gleich `73eb6fb`, HTTP 200, alle Exit 0. |
