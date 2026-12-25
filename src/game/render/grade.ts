@@ -5,7 +5,7 @@ import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import type { GfxSettings } from '../settings';
 import type { SunShadow } from '../sunShadow';
-import { visorTile } from '../visor';
+import { VISOR_FIELD, visorTile } from '../visor';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
@@ -67,9 +67,10 @@ export class Grade {
           const amount = life.mul(smoothstep(0, 0.47, wet)).mul(wet.mul(0.34).add(0.66));
           return vec3(texel.rg.sub(128 / 255).mul(2), texel.b).mul(amount);
         };
-        const field = vec2(1 / 2.4, 1 / 1.2);
-        const beads = patch(texture(visorTile(false), cc.mul(field).add(0.5)), u.time.mul(0.215));
-        const moving = visorTile(true);
+        const fine = gfx.engine === 'next', [across, down] = fine ? VISOR_FIELD.fine : VISOR_FIELD.classic; // (small drops in the next chain, plan step 1L)
+        const field = vec2(1 / across, 1 / down);
+        const beads = patch(texture(visorTile(false, fine), cc.mul(field).add(0.5)), u.time.mul(0.215));
+        const moving = visorTile(true, fine);
         const gravityUV = vec2(cc.x.add(sin(cc.y.mul(9)).mul(0.013)), cc.y.sub(u.time.mul(0.206)));
         const gravity = patch(texture(moving, gravityUV.mul(field).add(0.23)), u.time.mul(0.33));
         // A continuous polar lookup carries curved trails outwards without
@@ -92,7 +93,9 @@ export class Grade {
         const fresnel = smoothstep(0.22, 0.71, length(offset));
         rim = smoothstep(0.14, 0.66, slope).mul(0.28).add(fresnel.mul(0.048));
         dropM = dropM.mul(0.42).add(fresnel.mul(0.56));
-        uvS = clamp(uvv.sub(offset.mul(0.021).div(asp)), vec2(0.001), vec2(0.999));
+        // (a small lens bends the picture just as much, but over a shorter way; and it is clear glass, not a grey ball)
+        if (fine) { dropM = dropM.mul(0.5); rim = rim.mul(0.8); }
+        uvS = clamp(uvv.sub(offset.mul(fine ? 0.011 : 0.021).div(asp)), vec2(0.001), vec2(0.999));
       }
       // Exhaust refraction uses the existing scene sample. Only pixels inside a projected plume need the distortion.
       if (lensOn) {

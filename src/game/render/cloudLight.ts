@@ -21,6 +21,7 @@ export const SHARE = { flat: 0.2, side: 0.6, sky: 0.46, forward: 3.4 } as const;
 export class CloudLight {
   private readonly toSun: N; private readonly lamps = Array.from({ length: CLOUD_LAMPS }, () => ({ at: uniform(new THREE.Vector3()), colour: uniform(new THREE.Color(0, 0, 0)) }));
   /** colour of the sky light against that of the sun (its mean is 1: it tints, it does not brighten) */ private readonly skyTint = uniform(new THREE.Color(0.92, 0.98, 1.1)); private readonly sunTint = uniform(new THREE.Color(1.06, 1, 0.9));
+  /** light of a lightning flash, colour times strength (black = none) */ readonly flash = new THREE.Color(0, 0, 0); private readonly flashNode = uniform(this.flash);
   constructor(private readonly shadows: { maps(): ShadowMapRef[] } | null, sun: N) { this.toSun = sun; }
 
   /** 1 = the sun reaches this point. The boxes are looked up when the shader is written: by then the ground has made them. */
@@ -46,7 +47,7 @@ export class CloudLight {
       const day = this.sunTint.mul(sun.mul(side.mul(SHARE.side).add(SHARE.flat).add(rim)).mul(own)).add(this.skyTint.mul(up.mul(0.22).add(0.9).mul(SHARE.sky)));
       const glow = vec3(0).toVar();
       for (const l of this.lamps) { const way = l.at.sub(at), d2 = dot(way, way); glow.addAssign(l.colour.mul(float(1).div(d2.mul(0.22).add(1)).mul(oneMinus(smoothstep(100, 900, d2))))); }
-      return mix(vec3(1), day, direct).add(glow);
+      return mix(vec3(1), day, direct).add(glow).add(this.flashNode.mul(up.mul(0.3).add(0.7)));
     })();
   }
 

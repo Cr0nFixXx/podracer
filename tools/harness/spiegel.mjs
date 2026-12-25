@@ -25,13 +25,16 @@ say(t.inside.chrome.peak > 3 * t.inside.chrome.mean && t.inside.chrome.mean > 6,
 const f = {}; for (const [n, rough] of [['trocken', 0.85], ['nass', 0.08]]) for (const on of [true, false]) { const v = await page.evaluate(([a, b]) => window.floor(a, b), [rough, on]); f[n + on] = v.red; save(`boden_${n}_${on ? 'mit' : 'ohne'}`, v.url); }
 say(Math.abs(f.trockentrue - f.trockenfalse) < 1.5, `Trockener Fels: Rot ${f.trockentrue.toFixed(1)} mit und ${f.trockenfalse.toFixed(1)} ohne Spiegelung (Unterschied unter 1,5)`);
 say(f.nasstrue - f.nassfalse > 12, `Nasser Boden: Rot ${f.nasstrue.toFixed(1)} mit und ${f.nassfalse.toFixed(1)} ohne Spiegelung (Unterschied über 12)`);
-const c = {}; for (const [n, a] of [['wolke_schatten', [false, false]], ['wolke_klassisch', [false, false, false]], ['wolke_gegenlicht', [true, false]], ['wolke_duese', [false, true]]]) { c[n] = await page.evaluate(q => window.cloud(...q), a); save(n, c[n].url); }
+const c = {}; for (const [n, a] of [['wolke_schatten', [false, false]], ['wolke_klassisch', [false, false, false]], ['wolke_gegenlicht', [true, false]], ['wolke_duese', [false, true]], ['sturm_dunkel', [false, false, true, 0]], ['sturm_blitz', [false, false, true, 1]]]) { c[n] = await page.evaluate(q => window.cloud(...q), a); save(n, c[n].url); }
 const s0 = c.wolke_schatten, sk = c.wolke_klassisch, sb = c.wolke_gegenlicht, sd = c.wolke_duese, part = s0.left.light / Math.max(1, s0.right.light);
 say(s0.left.area > 1500 && s0.right.area > 1500, `Wolken im Bild: ${s0.left.area} und ${s0.right.area} Bildpunkte`);
 say(part > 0.25 && part < 0.8, `Staub im Schatten einer Wand: ${(part * 100).toFixed(0)} % der Helligkeit in der Sonne (alte Kette ${(100 * sk.left.light / Math.max(1, sk.right.light)).toFixed(0)} %)`);
 say(Math.abs(s0.right.light / Math.max(1, sk.right.light) - 1) < 0.25, `Staub in offener Sonne: ${s0.right.light.toFixed(0)} gegen ${sk.right.light.toFixed(0)} in der alten Kette (Abweichung unter 25 %)`);
 say(sb.right.light > s0.right.light * 1.08 && sb.right.light < s0.right.light * 1.6, `Staub im Gegenlicht: ${sb.right.light.toFixed(0)} gegen ${s0.right.light.toFixed(0)} mit der Sonne im Rücken (8 bis 60 % heller)`);
 say(sd.left.red > s0.left.red + 12, `Düse neben dem Staub: Rotanteil ${sd.left.red.toFixed(0)} gegen ${s0.left.red.toFixed(0)}`);
+const da = c.sturm_dunkel, bl = c.sturm_blitz;
+say(bl.left.light > da.left.light * 1.25, `Blitz auf Staub im Schatten: ${da.left.light.toFixed(0)} -> ${bl.left.light.toFixed(0)}`);
+say(bl.haze > da.haze + 15, `Blitz im Dunst: ${da.haze.toFixed(0)} -> ${bl.haze.toFixed(0)}`);
 const w = await page.evaluate(() => window.wash(0, 1)), idle = await page.evaluate(() => window.wash(0, 0.35)), flat = v => v.middle / Math.max(1, v.rim), k0 = flat(w.before), k = flat(w.after), ki = flat(idle.after); save('staub_vorher', w.url); save('staub_leerlauf', idle.url2); save('staub_vollschub', w.url2);
 if (w.compute) {
   say(k < k0 * 0.5, `Abwind bei Vollschub nach 0,7 s: Mitte zu Rand ${k0.toFixed(2)} -> ${k.toFixed(2)} (unter der Hälfte)`);

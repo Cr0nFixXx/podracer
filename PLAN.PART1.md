@@ -1,8 +1,8 @@
 # Teil 1: Grafikengine
 
-**Nächste Aktion:** 1K (Partikel 2.0). Stand und Befehle in der [STATE.md](STATE.md).
+**Nächste Aktion:** 1L (Wetter 2.0), begonnen: feine Linsentropfen, Blitzlicht in Dunst und Staub. Stand und Befehle in der [STATE.md](STATE.md).
 
-**Stand:** 1A bis 1J, 1M, 1N und der Messstand 4A sind umgesetzt. 1M und 1N sind vorgezogen, weil sie nur den Vorpass brauchen. Geprüfter Commit und offene Punkte stehen in der [STATE.md](STATE.md).
+**Stand:** 1A bis 1K, 1M, 1N und der Messstand 4A sind umgesetzt. 1M und 1N sind vorgezogen, weil sie nur den Vorpass brauchen. Geprüfter Commit und offene Punkte stehen in der [STATE.md](STATE.md).
 **Reihenfolge:** Teil 1 → [Teil 2](PLAN.PART2.md) → [Teil 3](PLAN.PART3.md) → [Teil 4](PLAN.PART4.md). Ausnahme: Der Messstand 4A kommt direkt nach 1B. Weltvorgaben: [PLAN.WORLDS.md](PLAN.WORLDS.md). Haltepunkte für deine Freigabe: [Teil 4](PLAN.PART4.md).
 
 ## So liest du die Schritte

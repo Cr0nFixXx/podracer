@@ -47,7 +47,7 @@ page.floor = async (rough: number, ssr: boolean) => {
 };
 /** Two clouds of dust, the left one behind a wall that takes the sun from it. `back`: the sun stands behind them. `lamp`: a red nozzle beside the
  *  left one. `next` false: lit as in the classic chain. */
-page.cloud = async (back: boolean, lamp: boolean, next = true) => {
+page.cloud = async (back: boolean, lamp: boolean, next = true, storm: null | number = null) => { // (`storm`: hazy air, and a flash of this strength in it)
   const r = await start(), scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(45, W / H, 0.5, 900); camera.position.set(0, 4, 24); camera.lookAt(0, 4, 0); scene.background = new THREE.Color(0, 0, 0); scene.environment = sky(r, '#000000');
   r.shadowMap.enabled = true; const dir = new THREE.Vector3(0.05, 0.45, back ? -1 : 1).normalize(), sun = new THREE.DirectionalLight('#ffffff', 3); sun.castShadow = true; sun.position.copy(dir).multiplyScalar(100); scene.add(sun, sun.target);
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardNodeMaterial({ color: '#050505', roughness: 1 })); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
@@ -57,12 +57,13 @@ page.cloud = async (back: boolean, lamp: boolean, next = true) => {
   for (const x of [-6.5, 6.5]) for (let i = 0; i < 60; i++) dust.alpha.spawn(new THREE.Vector3(x + (dice() - 0.5) * 5, 4 + (dice() - 0.5) * 4, (dice() - 0.5) * 4), still, 60, 3.2, 3.6, grey, grey, 0.4, 1, 0, PUFF);
   dust.setLight(dir, 1); dust.setScale(H); if (lamp) dust.cloud?.lamp(0, new THREE.Vector3(-6.5, 3, 3.5), new THREE.Color('#ff2010'), 1.2);
   const right = new THREE.Vector3(1, 0, 0), up = new THREE.Vector3().crossVectors(dir, right).normalize(); right.crossVectors(up, dir).normalize();
-  const gfx: GfxSettings = { ...PRESETS.high, engine: 'next', ssr: false, aa: 'none', ao: false, contactShadows: false, bloom: false, godRays: false, motionBlur: false, lensFx: false, volumetrics: 0, shadows: 2, cinematic: false } as Any;
+  const gfx: GfxSettings = { ...PRESETS.high, engine: 'next', ssr: false, aa: 'none', ao: false, contactShadows: false, bloom: false, godRays: false, motionBlur: false, lensFx: false, volumetrics: storm === null ? 0 : 1, shadows: 2, cinematic: false } as Any;
   const post = new NextPost(r, scene, camera, gfx, { world: 'desert', sun, sunShadow: shadows } as Any); let p: Awaited<ReturnType<typeof picture>> | null = null;
+  if (storm !== null) { dust.cloud!.flash.setRGB(0.5, 0.6, 0.85).multiplyScalar(storm * 1.6); post.volume!.flash.setRGB(0.5, 0.6, 0.85).multiplyScalar(storm); post.volume!.medium(0.002, 0.002, 0, 0); post.volume!.set(dir, new THREE.Color(1, 1, 1), 0.02); }
   if (back) wall.visible = false; // (it would stand in the way of the light on both, and of the view)
   for (let i = 0; i < 4; i++) { dust.update(i ? 0.02 : 4, camera.position, i * 0.02); shadows.update(new THREE.Vector3(0, 3, 0), right, up, new THREE.Vector3(0, 0, 1)); p = await picture(r, () => { post.render(1 / 60); }); await new Promise(q => setTimeout(q, 0)); }
   const half = (x0: number, x1: number) => { let a = 0, b = 0, n = 0, top = 0; for (let y = 60; y < 140; y++) for (let x = x0; x < x1; x++) { /* (above the ground, which shines against the light) */ const i = (y * W + x) * 4, l = (p!.d[i] + p!.d[i + 1] + p!.d[i + 2]) / 3; if (l < 4) continue; a += l; b += p!.d[i] - p!.d[i + 2]; top = Math.max(top, l); n++; } return { light: a / Math.max(1, n), red: b / Math.max(1, n), area: n, top }; };
-  const out = { left: half(40, W / 2 - 20), right: half(W / 2 + 20, W - 40), url: p!.url }; post.dispose(); r.dispose(); return out;
+  let haze = 0; for (let y = 6; y < 40; y++) for (let x = 0; x < W; x++) haze += p!.d[(y * W + x) * 4 + 2] / (34 * W); const out = { left: half(40, W / 2 - 20), right: half(W / 2 + 20, W - 40), haze, url: p!.url }; post.dispose(); r.dispose(); return out;
 };
 /** A flat cloud under a pod that stands (or flies along +x): the picture before and after 0.7 s, and what the CPU spends on 30,000 particles. */
 page.wash = async (speed: number, power: number) => {

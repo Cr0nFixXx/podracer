@@ -1,6 +1,8 @@
 import * as THREE from 'three/webgpu';
 
-const fields = new Map<boolean, THREE.DataTexture>();
+const fields = new Map<string, THREE.DataTexture>();
+/** How much of the view one tile covers (in heights of the picture, across and down). */
+export const VISOR_FIELD = { classic: [2.4, 1.2], fine: [2, 1] } as const;
 
 export function retainedWater(previous: number, rain: number, spray: number, dt: number) {
   const source = Math.min(1, Math.max(0, rain, spray));
@@ -11,11 +13,13 @@ export function retainedWater(previous: number, rain: number, spray: number, dt:
 
 /** A sheet of irregular refraction lenses, not one dot per screen cell.
  * RG = signed lens slope, B = coverage, A = drop phase. Premultiplying
- * by coverage keeps both the silhouette and phase stable through mip levels. */
-export function visorTile(moving: boolean) {
-  const cached = fields.get(moving);
+ * by coverage keeps both the silhouette and phase stable through mip levels.
+ * `fine` (next chain, plan step 1L): what stands on glass in rain is mostly mist-fine, a few beads, and now and then one that runs and leaves
+ * a thin trail. The largest is a good third of what it was (2 % of the picture's height instead of 5.5 %). */
+export function visorTile(moving: boolean, fine = false) {
+  const id = `${moving}${fine}`, cached = fields.get(id);
   if (cached) return cached;
-  const h = moving ? 512 : 640, w = 2*h;
+  const h = fine ? 768 : moving ? 512 : 640, w = 2*h;
   const bytes = new Uint8Array(w*h*4);
   for (let i=0; i<bytes.length; i+=4) bytes[i] = bytes[i+1] = 128;
   let seed = moving ? 24537 : 71012;
@@ -24,7 +28,7 @@ export function visorTile(moving: boolean) {
   function stamp(x: number, y: number, r: number, tail: number) {
     const phase = rand(), lean = rand()-0.5, skew = rand()-0.5;
     const sy = (0.88 + rand()*0.34 + (tail ? 0.54 : 0))*r;
-    const refract = Math.min(1, r/9 + 0.31);
+    const refract = Math.min(1, r/(fine ? 6 : 9) + 0.31);
     for (let j=Math.floor(y-sy-tail); j<=y+sy; j++) {
       const v = (j-y)/sy, t = tail ? Math.min(1, Math.max(0, (y-j)/tail)) : 0;
       const axis = x + r*(lean*Math.min(1, Math.abs(v))*0.27 + t*Math.sin(5*t+phase*6.28)*0.51);
@@ -45,10 +49,10 @@ export function visorTile(moving: boolean) {
     }
   }
 
-  for (let i=0; i<(moving ? 87 : 695); i++) {
-    const x = rand()*w, y = rand()*h, r = moving ? 2.9+rand()*7.9 : 1.84+rand()**2.5*12.75;
-    stamp(x,y,r,moving ? 9+rand()**2*61 : 0);
-    if (r > 5) {
+  for (let i=0; i<(fine ? (moving ? 46 : 1450) : moving ? 87 : 695); i++) {
+    const x = rand()*w, y = rand()*h, r = fine ? (moving ? 2.1+rand()*2.7 : 1.1+rand()**4*4) : moving ? 2.9+rand()*7.9 : 1.84+rand()**2.5*12.75;
+    stamp(x,y,r,moving ? (fine ? 40+rand()**2*120 : 9+rand()**2*61) : 0);
+    if (r > (fine ? 3.4 : 5)) {
       const dir = rand()*Math.PI*2, offset = r*(1.45+rand()*1.4);
       stamp(x+offset*Math.cos(dir),y+offset*Math.sin(dir),r*(0.19+rand()*0.24),0);
     }
@@ -57,6 +61,6 @@ export function visorTile(moving: boolean) {
   map.wrapS = map.wrapT = THREE.RepeatWrapping;
   map.minFilter = THREE.LinearMipmapLinearFilter; map.magFilter = THREE.LinearFilter;
   map.generateMipmaps = true; map.needsUpdate = true;
-  fields.set(moving,map);
+  fields.set(id,map);
   return map;
 }

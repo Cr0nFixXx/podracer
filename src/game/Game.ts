@@ -1371,6 +1371,8 @@ export class Game {
     WEATHER.wet.value = b.rainRoad ? this.wet : 1;
     const f = this.weather ? this.weather.flash : 0;
     this.sun.intensity = this.sunBaseI; this.hemi.intensity = 0.58 + f * 3.0; this.scene.environmentIntensity = this.envI + f * 1.1; this.sky.uniforms.flash.value = f;
+    // the haze and the clouds of dust light up with it (next chain, plan step 1L)
+    { const c = this.sky.uniforms.flashCol.value as THREE.Color; this.particles.cloud?.flash.copy(c).multiplyScalar(f * 1.6); for (const v of this.views) if (v.post instanceof NextPost) v.post.volume?.flash.copy(c).multiplyScalar(f); }
   }
 
   /** Plasma heat shields (2026-11-23, look only): a pod over a lava lake raises its shield within a quarter of a second and drops

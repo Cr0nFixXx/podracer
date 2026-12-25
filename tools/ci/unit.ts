@@ -91,7 +91,7 @@ import { benchProfile, benchText, Dice, summarise, type BenchResult } from '../.
 import { setupSunShadow, CSM_FAR, CSM_SPLIT, SH_BACK, SH_BOX } from '../../src/game/sunShadow';
 import { RING as SUN_BOX, RING_MAP, setupPodCascades } from '../../src/game/render/cascades';
 import { RaceLights } from '../../src/game/raceLights';
-import { visorTile, retainedWater } from '../../src/game/visor';
+import { visorTile, retainedWater, VISOR_FIELD } from '../../src/game/visor';
 import { BOOST_RECOVERY, boostFault, EngineSmoke } from '../../src/game/failure';
 import { radianceValue, SKY_GRADE } from '../../src/game/radiance';
 
@@ -6914,6 +6914,13 @@ test('dust field: a pod blows dust outwards along the ground, draws it in ahead,
   // flying along +x: dust ahead and to the side of the intake is pulled towards it, dust beside the pod is dragged along
   const fly: [number, number, number] = [90, 0, 0]; ok(podPush([5.5, 0, 2.5], 9, fly, 1)[2] < -3, 'the intake draws in'); ok(podPush([0.5, -2, 3], 0.5, fly, 1)[0] > podPush([0.5, -2, 3], 0.5, still, 1)[0] + 10, 'the wake drags along');
   for (const d of [[0, 0, 0], [1e-6, 0, 1e-6]] as [number, number, number][]) ok(podPush(d, 0, fly, 1.5).every(Number.isFinite), 'finite right under the pod');
+});
+
+test('lens drops of the next chain: many fine beads, few runners, none larger than 2.2 % of the picture height', () => {
+  const widest = (moving: boolean, fine: boolean) => { const t = visorTile(moving, fine), { data, width, height } = t.image as { data: Uint8Array; width: number; height: number }; let most = 0, wet = 0; for (let y = 0; y < height; y++) { let run = 0; for (let x = 0; x < width; x++) { const on = data[(y * width + x) * 4 + 2] > 200; run = on ? run + 1 : 0; wet += on ? 1 : 0; most = Math.max(most, run); } } return { share: most / height * (fine ? VISOR_FIELD.fine : VISOR_FIELD.classic)[1], wet: wet / (width * height) }; };
+  const old = widest(false, false), beads = widest(false, true), run = widest(true, true); ok(old.share > 0.04, `classic ${old.share.toFixed(3)}`);
+  ok(beads.share < 0.022 && run.share < 0.022, `widest bead ${(beads.share * 100).toFixed(1)} %, runner ${(run.share * 100).toFixed(1)} % of the height`); ok(beads.wet > 0.006 && beads.wet < 0.06, `beads cover ${(beads.wet * 100).toFixed(1)} % of the glass`); ok(run.wet < beads.wet, 'runners are the exception');
+  ok(visorTile(false, true) !== visorTile(false) && visorTile(false, true) === visorTile(false, true), 'each kind is made once');
 });
 
 // (last: it draws every world with the real post chain on a device made of paper, see shaderlimits.ts)

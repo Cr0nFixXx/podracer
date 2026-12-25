@@ -29,13 +29,14 @@ const OVER_SKY = 0.2;
 /** Lamps in the haze. */ export const AIR_LAMPS = 4;
 
 export interface AirVolume extends SunShafts {
+  /** light of a lightning flash in the haze, colour times strength (black = none) */ readonly flash: THREE.Color;
   /** haze per metre far up and on the valley floor, the height of that floor, strength of the drifting banks (0..1) */
   medium(clear: number, valley: number, floor: number, banks: number): void;
   /** a lamp glowing in the haze; colour black = off */ lamp(i: number, at: THREE.Vector3 | null, colour?: THREE.Color, gain?: number): void;
 }
 
 export function makeAirVolume(depthNode: N, camera: THREE.PerspectiveCamera, shadows: { maps(): ShadowMapRef[] }, steps: number, temporal: boolean): AirVolume {
-  const sunDir = uniform(new THREE.Vector3(0, 1, 0)), sunCol = uniform(new THREE.Color(1, 1, 1)), strength = uniform(0), tick = uniform(0);
+  const sunDir = uniform(new THREE.Vector3(0, 1, 0)), sunCol = uniform(new THREE.Color(1, 1, 1)), strength = uniform(0), tick = uniform(0), flash = uniform(new THREE.Color(0, 0, 0));
   const clear = uniform(0.0004), valley = uniform(0.0008), floor = uniform(0), banks = uniform(0.3), drift = uniform(new THREE.Vector2());
   const camWorld = uniform(camera.matrixWorld), projInv = uniform(camera.projectionMatrixInverse), bias = [uniform(0), uniform(0)];
   const lamps = Array.from({ length: AIR_LAMPS }, () => ({ at: uniform(new THREE.Vector3()), colour: uniform(new THREE.Color(0, 0, 0)) }));
@@ -64,16 +65,18 @@ export function makeAirVolume(depthNode: N, camera: THREE.PerspectiveCamera, sha
   const rt = rtt(march(), null, null, { resolutionScale: 0.5, depthBuffer: false, type: THREE.HalfFloatType });
 
   return {
+    flash: flash.value as THREE.Color,
     mean: () => float(0),
     apply(prev: N) {
       return Fn(() => {
-        const { dist, ro, dir } = ray(), texel = vec2(1).div(vec2(textureSize(rt, 0))), sum = float(0).toVar(), ws = float(0).toVar(), end = dist.div(4000).min(1);
+        const { dist, ro, dir } = ray(), texel = vec2(1).div(vec2(textureSize(rt, 0))), sum = float(0).toVar(), air = float(0).toVar(), ws = float(0).toVar(), end = dist.div(4000).min(1);
         for (let y = -1; y <= 1; y++) for (let x = -1; x <= 1; x++) {
           const s = rt.sample(screenUV.add(vec2(x, y).mul(texel))).level(0), w = exp(abs(s.a.sub(end)).div(end.mul(0.07).add(0.0002)).negate()).add(1e-3).mul((2 - Math.abs(x)) * (2 - Math.abs(y)) / 16);
-          sum.addAssign(s.r.mul(w)); ws.addAssign(w);
+          sum.addAssign(s.r.mul(w)); air.addAssign(s.g.mul(w)); ws.addAssign(w);
         }
         const open = step(0.9999, end), asked = sum.div(ws).mul(strength), light = oneMinus(exp(asked.div(-AIR_MAX))).mul(AIR_MAX).mul(mix(float(1), float(OVER_SKY), open));
-        const c = prev.rgb.add(sunCol.mul(light)).toVar();
+        // (a flash comes from the whole cloud deck, not from the sun: all the air on the way glows for a moment, shadow or not)
+        const c = prev.rgb.add(sunCol.mul(light)).add(flash.mul(oneMinus(exp(air.div(ws).mul(-6))).mul(0.5))).toVar();
         // ∫ 1/(h² + s²) ds along the ray: the glow of a point lamp in even haze
         for (const l of lamps) {
           const o = l.at.sub(ro), b = dot(o, dir), h = sqrt(max(dot(o, o).sub(b.mul(b)), 0.05));

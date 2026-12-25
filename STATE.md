@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`
 
-**Last Successful Commit:** `22be3f9414c4082a93402db44b4ba8941b697230`
+**Last Successful Commit:** `de7f963ea41de77a12a61fd8079008969a744640`
 
 **Remote:** `origin`
 
@@ -40,7 +40,7 @@ Part of the Skill: arena-wa-state
    - [x] *1H: Material-Kern*
    - [x] *1I: Texturen in zwei Güteklassen*
    - [x] *1J: Reflexionen*
-   - [ ] *1K: Partikel 2.0*
+   - [x] *1K: Partikel 2.0*
    - [ ] *1L: Wetter 2.0*
    - [x] *1M: Kamera, Wackeln, Bewegungsunschärfe*
    - [x] *1N: Farbe und Ausgabe*
@@ -141,24 +141,26 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 1K
+**Step:** 1L
 
 **Status:** `PENDING_CHECKS`
 
-1I und 1J sind abgenommen ([Texturen](docs/verlauf/2026-12-25-texturklassen.md), [Spiegelungen](docs/verlauf/2026-12-25-spiegelungen.md)).
+1I, 1J und 1K sind abgenommen ([Texturen](docs/verlauf/2026-12-25-texturklassen.md), [Spiegelungen](docs/verlauf/2026-12-25-spiegelungen.md), [Partikel](docs/verlauf/2026-12-25-partikel.md)).
 
-1K im Code vollständig: Licht auf Staub, Rauch und Gischt (`render/cloudLight.ts`), Abwind der Pods als Kraftfeld auf WebGPU (`render/dustField.ts`), 30.000 Partikel auf Ultra ([Bericht](docs/verlauf/2026-12-25-partikel.md)).
+1L begonnen. Fertig: Punkt 5 (feine Linsentropfen statt großer Blasen) und aus Punkt 2 das Blitzlicht in Dunst und Staub. Verzögerter Donner war schon da. Offen: Regenfäden mit Licht und Rinnsale (1), Sturmfront als Wand im Luftvolumen (3), Vereisung (4), örtliche Nebelkörper (6).
 
 **Vorgabe des Auftraggebers (25.12.2026):** keine Bildproben auf der RTX 4090 mehr anfordern, Leistungsmessungen erst im Optimierungsteil. Starke Einbrüche meldet er selbst.
 
 ### NEXT STEP
 
-Pflichtprüfungen und die Bildprobe mit fahrendem Pod auf dem Commit dieses Standes. Danach 1L (Wetter 2.0).
+Pflichtprüfungen auf dem Commit dieses Standes (`/root/bin/gates.sh <SHA>` auf der Render-Sandbox). Danach 1L, Punkt 6: örtliche Nebelkörper als Dichte im Luftvolumen (`render/airVolume.ts`), dann Punkt 3.
 
 ### LAST CHANGES
 
 #### FILES
 
+- `src/game/visor.ts`, `render/grade.ts`: feine Linsentropfen der neuen Kette (1L).
+- `src/game/render/airVolume.ts`, `cloudLight.ts`, `Game.ts`: Blitze erhellen Dunst und Staub (1L).
 - `src/game/render/dustField.ts`, `particles.ts`, `Game.ts`: Abwind, Mitreißen und Ansaugen der Pods wirken auf Staub, größere Pools auf Ultra (1K).
 - `src/game/render/cloudLight.ts`, `particles.ts`, `Game.ts`: Licht auf Staub, Rauch und Gischt in der neuen Kette (1K).
 - `tools/harness/spiegel.ts`, `spiegel.mjs`, `tools/ci/shaderlimits.ts`: Wolkenmessungen, Partikel in der Shaderprüfung.
@@ -254,9 +256,12 @@ Pflichtprüfungen und die Bildprobe mit fahrendem Pod auf dem Commit dieses Stan
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-25T23:14Z | 1K | `THIS` | npm run check, harness:build, build:web, check:net, build | PENDING | |
-| 2026-12-25T23:14Z | 1K | `THIS` | Bildprobe boonta, Verfolger bei 110 m/s mit Staub | PENDING | |
-| 2026-12-25T23:12Z | 1K | `THIS` | spiegel.mjs, WebGPU | PASS | 15 Messungen. 30.000 Partikel: 0,03 ms CPU (Grenze 0,5). Abwind im Leerlauf 1,13 auf 0,55, bei Vollschub auf 0,04. |
+| 2026-12-25T23:22Z | 1L | `THIS` | npm run check, harness:build, build:web, check:net, build | PENDING | |
+| 2026-12-25T23:22Z | 1L | `THIS` | Bildprobe malastare im Regen, neue Linsentropfen | PENDING | |
+| 2026-12-25T23:20Z | 1L | `THIS` | spiegel.mjs, Blitz | PASS | Staub im Schatten 64 auf 87, leerer Dunst 0 auf 83 (von 255). |
+| 2026-12-25T23:17Z | 1K | `de7f963ea41de77a12a61fd8079008969a744640` | npm run check, harness:build, build:web, check:net, build (Render-Sandbox) | PASS | Alle Exit 0: 416 Modultests, 17 Strecken, HTTP 200. |
+| 2026-12-25T23:14Z | 1K | `de7f963ea41de77a12a61fd8079008969a744640` | Bildprobe boonta, Verfolger bei 110 m/s mit Staub | PENDING | |
+| 2026-12-25T23:12Z | 1K | `de7f963ea41de77a12a61fd8079008969a744640` | spiegel.mjs, WebGPU | PASS | 15 Messungen. 30.000 Partikel: 0,03 ms CPU (Grenze 0,5). Abwind im Leerlauf 1,13 auf 0,55, bei Vollschub auf 0,04. |
 | 2026-12-25T23:08Z | 1K | `22be3f9414c4082a93402db44b4ba8941b697230` | npm run check, harness:build, build:web, check:net, build (Render-Sandbox) | PASS | Alle Exit 0: 415 Modultests, 17 Strecken, HTTP 200. |
 | 2026-12-25T23:04Z | 1K | `22be3f9414c4082a93402db44b4ba8941b697230` | spiegel.mjs, vier Wolkenbilder | PASS | Staub im Schatten 62 % der Helligkeit in der Sonne (alte Kette 104 %), Gegenlicht 22 % heller, Düse färbt den Staub. |
 | 2026-12-25T22:58Z | 1J | `d7fc2fae60d867a4d4a4ec66560342d968a94d57` | npm run check, harness:build, build:web, check:net, build (Render-Sandbox) | PASS | Alle Exit 0: 415 Modultests, 17 Strecken, Relay, HTTP 200. |
@@ -390,7 +395,8 @@ Pflichtprüfungen und die Bildprobe mit fahrendem Pod auf dem Commit dieses Stan
 
 ## COMMITS
 
-- **`THIS`:** 1K: Pods verdrängen Staub, 30.000 Partikel auf Ultra.
+- **`THIS`:** 1L: Feine Linsentropfen, Blitze erhellen Dunst und Staub.
+- **`de7f963ea41de77a12a61fd8079008969a744640`:** 1K: Pods verdrängen Staub, 30.000 Partikel auf Ultra.
 - **`22be3f9414c4082a93402db44b4ba8941b697230`:** 1K: Staub und Rauch im Licht von Sonne, Himmel und Düsen, mit Schatten.
 - **`d7fc2fae60d867a4d4a4ec66560342d968a94d57`:** 1J: Spiegelungen als Teil des Materials, im Tunnel spiegelt sich der Tunnel.
 - **`c290d3d647234f84e9a9a64a95435a36d3ab7458`:** 1I: HQ-Verzeichnis wird auch gefunden, wenn der Weltaufbau den Hauptthread blockiert.
