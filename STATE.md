@@ -151,8 +151,12 @@ Code von 1D, 1F, 1G und 1M ist fertig und besteht alle automatischen Prüfungen.
 
 ### NEXT STEP
 
-1. Den gemeldeten Fall gezielt suchen: Nutzer nennt „neue Settings“. Vermutlich `engine=next` mit Kontaktschatten/SSGI oder den Schaltern aus 1M/1N. Probe: `node tools/harness/ref.mjs boonta --only kurve --query "engine=next&..."` mit diesen Schaltern, Bild gegen `User_Uploads/Bildproben/26122423/` vergleichen. Standardansichten zeigen den Fehler nicht.
-2. Älterer Stand, weiter gültig: Auf einem Rechner mit Grafikkarte `REF_GPU=1 node tools/harness/ref.mjs boonta --query probe` ausführen. Der Bogen belegt 1D (Kontakt zum Boden), 1F (Kugel und Schatten), 1G (Schächte) und 1M (`tempo`). Danach 1H beginnen.
+### NEXT STEP
+
+1. Auftraggeber: Passwort der Render-Sandbox bestätigen oder Schlüssel bereitstellen. Die Anmeldung schlug mit `B4_…` und `Claude_B4_…` fehl. Danach Einrichtung nach [RENDER.STATE.md](RENDER.STATE.md).
+2. Auftraggeber: Entscheiden, wie die Linien zusammengeführt werden. Die 1H-Proben (`3a54a0d`, Branch `…_CLAUDE_9E`) gehören zu einer anderen Linie mit 27 Commits ab `84508b6`. Diese Branch (`…_Claude_B4`) hat 4 eigene Commits (1D-Fix). Ohne Freigabe nicht vermischen.
+3. Bis dahin ohne Render-Arbeit weitermachen ist nicht sinnvoll: 1I ändert Texturen, die auch 1H auf der anderen Linie ändert.
+4. Vorgabe des Auftraggebers: Performance-Tests und Optimierungen erst in Teil 3.
 
 ### LAST CHANGES
 
@@ -215,6 +219,8 @@ Code von 1D, 1F, 1G und 1M ist fertig und besteht alle automatischen Prüfungen.
 |---|---|---|---|---|---|
 | 2026-12-25 | 1D-Fix | `e1fc51c` | npm run check, harness:build, build:web, check:net, build (Sitzung 7, sauberer Checkout von `e1fc51c`, npm ci) | PASS | Alle Exit 0. 17 Strecken, `All tracks passed`, Relay HTTP 200, `dist/index.html` 34,8 MB. |
 | 2026-12-25 | Sitzung 7 | `435032d` | Anmeldung externe Render-Sandbox (SSH, Port 22811, Benutzer root) | BLOCKED | Anmeldung mit zwei Passwortformen abgelehnt. Kein weiterer Versuch ohne bestätigtes Passwort. |
+| 2026-12-25 | Sitzung 7 | `1ccf2bc` | SSH root@connect0.k-obs.com:22811, paramiko, zwei Passwortformen erneut | BLOCKED | `Authentication failed` bei beiden. Keine Einrichtung. Details in RENDER.STATE.md. |
+| 2026-12-25 | 1H | `3a54a0d` (Branch `…_CLAUDE_9E`, andere Linie) | Nutzerprobe RTX 4090, `proben.json` | PASS (fremde Linie) | Material-Kern 0,22 ms bei 2560x1440, Ganzes Bild 23,5 ms, 480 Messungen, keine Meldungen. Nicht auf dieser Branch, daher nicht abgenommen. |
 | 2026-12-25 | 1D-Fix | `e1fc51c` | Sichtprobe Boden bei Renntempo in voller Güte | BLOCKED | Keine Grafikkarte in der Sandbox. Probe nur auf dem Rechner des Auftraggebers mit `REF_GPU=1`. |
 | 2026-12-25 | 1D-Fix | `369c55f` | node tools/harness/ref.mjs magma --only landschaft --query "fast&aa=none" | PASS (Probe) | 147 Pipelines, 0 Meldungen, keine durchsichtigen Bodenstellen sichtbar. Ausgangslage und jetzt gleich. |
 | 2026-12-25 | 1D-Fix | `369c55f` | node tools/harness/ref.mjs boonta --only landschaft (Standard) | PASS (Probe) | 173 Pipelines, 14 Texturen, 0 Meldungen, Sand neben der Strecke voll. Ausgangslage und jetzt gleich. Der gemeldete Fehler ist hier NICHT reproduziert. |
@@ -272,7 +278,9 @@ Code von 1D, 1F, 1G und 1M ist fertig und besteht alle automatischen Prüfungen.
 
 ## PROBLEMS/LIMITS
 
-- **Externe Render-Sandbox:** SSH-Anmeldung auf `connect0.k-obs.com:22811` (root) abgelehnt. Entsperren: das Passwort vom Auftraggeber bestätigen lassen. Zugangsdaten gehören nicht in Dateien.
+- **Externe Render-Sandbox:** SSH-Anmeldung auf `connect0.k-obs.com:22811` (root) abgelehnt, zweimal. Entsperren: das Passwort vom Auftraggeber bestätigen lassen. Zugangsdaten gehören nicht in Dateien. Stand: [RENDER.STATE.md](RENDER.STATE.md).
+- **Zwei Linien:** `…_Claude_B4` (eigene Linie, 1D-Fix) und `…_CLAUDE_9E` (andere Linie ab `84508b6`, enthält 1G und 1H). Nicht vermischen ohne Freigabe.
+- **Lokaler Clone nach Neustart:** `.git` fehlte, wurde flach geholt. `core.fileMode=false` gesetzt, weil Dateimodi beim Kopieren verloren gingen.
 - **RTX-Proben (1G, Stand `a1efca3`):** Liegen auf Branch `01a29b76-…_CLAUDE_9E` (Commit `954fe27`, Ordner `User_Uploads/Bildproben/26122517/`). Nicht auf diesem Branch. Nicht vermischen. Ergebnis 1G: 0,17 ms bei 2560x1440, Grenze 1,2 ms, auf RTX 4090.
 - **1D, 1F, 1G, 1M:** je eine Bildprobe in voller Güte offen, siehe NEXT STEP. 1G verlangt zusätzlich die Zeitmessung auf der RTX 4090 (unter 1,2 ms), örtliche Nebelkörper fehlen. 1M: keine Tiefenschärfe im Hangar.
 - **1F:** Der Wechsel zwischen zwei Himmeln mit neu gebackenen Spiegelungen ist im Browser ungeprüft.
@@ -286,7 +294,8 @@ Code von 1D, 1F, 1G und 1M ist fertig und besteht alle automatischen Prüfungen.
 
 ## COMMITS
 
-- **`THIS`:** Sitzung 7: Receipt zu externer Sandbox (BLOCKED, Anmeldung) und Verweis auf RTX-Proben in Branch `…_CLAUDE_9E` (`954fe27`, Stand `a1efca3`), nicht übernommen.
+- **`THIS`:** Sitzung 7 (Wiederaufnahme): Sandbox weiter BLOCKED, `RENDER.STATE.md` angelegt, Linienkonflikt zu `…_CLAUDE_9E` dokumentiert, Nächste Aktion neu gesetzt.
+- **`1ccf2bc`:** Sitzung 7: Receipt zu externer Sandbox (BLOCKED, Anmeldung) und Verweis auf RTX-Proben in Branch `…_CLAUDE_9E`, nicht übernommen.
 - **`435032d`:** Sitzung 7: Receipt zu `e1fc51c`. Alle Freigabeprüfungen PASS, 1D-Fix automatisch verifiziert, Sichtprobe in voller Güte BLOCKED (Branch `01a29b76-…_Claude_B4`).
 - **`e1fc51c`:** STATE: Sichtproben 1D-Fix (magma, boonta), Befund nicht reproduziert.
 - **`84508b66b61d7de0e613df77f262a3f314a51464`:** Stand `Claude_proto` beim Sitzungsstart (Basis, kein eigener Commit).
