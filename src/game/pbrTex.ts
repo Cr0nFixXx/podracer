@@ -31,14 +31,16 @@ export function registerHq(base: string, index: HqIndex | null) {
 }
 /** off for comparisons (`?hq=0`) */
 export function setHqEnabled(on: boolean) { wanted = on; if (!on) hq = null; }
-/** Looks once whether the folder is there. Never rejects and never waits longer than four seconds. */
+/** Looks once whether the folder is there. Never rejects, and gives up after four seconds in which this thread was free: a world is being built
+ *  meanwhile and may block it for longer. A plain time-out then won against an answer that had long arrived (2026-12-25, klassen.mjs). */
 export function hqReady(): Promise<void> {
   if (!wanted || typeof document === 'undefined' || !/^https?:$/.test(location.protocol)) return Promise.resolve();
   return (asked ??= (async () => {
+    const stop = new AbortController(); let ticks = 0; const clock = setInterval(() => { if (++ticks >= 8) stop.abort(); }, 500);
     try {
-      const base = new URL('hq/', document.baseURI).href, r = await fetch(`${base}index.json`, { signal: AbortSignal.timeout(4000) });
+      const base = new URL('hq/', document.baseURI).href, r = await fetch(`${base}index.json`, { signal: stop.signal });
       if (r.ok) registerHq(base, await r.json() as HqIndex); // (a server that answers every address with its start page: no JSON, no HQ)
-    } catch { /* no HQ class here */ }
+    } catch { /* no HQ class here */ } finally { clearInterval(clock); }
   })());
 }
 /** The size a set really comes in when `size` is asked for. */
