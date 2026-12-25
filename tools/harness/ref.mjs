@@ -120,7 +120,7 @@ async function sheet(id, data) {
 }
 
 const pairs = n => Object.fromEntries(args.flatMap((a, i) => (a === '--' + n ? [args[i + 1].split('=')] : [])));
-const notes = pairs('note'), blocks = pairs('block'), only = opt('only', '') ? opt('only').split(',') : Object.keys(VIEWS), extra = opt('query', '') ? '&' + opt('query') : '';
+const notes = pairs('note'), blocks = pairs('block'), only = opt('only', '') ? opt('only').split(',') : Object.keys(VIEWS), asked = opt('query', '') ? '&' + opt('query') : '', extra = /(^|&)engine=/.test(asked) ? asked : asked + '&engine=next'; // (2026-12-25: without it the middle column showed the classic chain)
 for (const v of [...only, ...Object.keys(notes), ...Object.keys(blocks)]) if (!VIEWS[v]) { console.error(`unbekannte Ansicht „${v}" (${Object.keys(VIEWS).join(', ')})`); process.exit(2); }
 let ids = wanted.split(','), failed = false;
 if (wanted === 'all') { const b = await launch(), p = await b.newPage(); await p.goto(`${origin}/game.html`); await p.waitForFunction(() => typeof window.trackIds === 'function'); ids = await p.evaluate(() => window.trackIds()); await b.end(); }
@@ -130,9 +130,10 @@ for (const id of ids) {
   const data = jsonOf(id), errors = [];
   if (!judging) {
     const missing = flag('base') ? only : only.filter(v => !basePicture(id, v));
-    if (missing.length) { console.log(`${id}: Ausgangslage aufnehmen (${missing.join(', ')})`); const r = await shoot(id, missing, extra + '&engine=classic', BASE); errors.push(...r.log.filter(l => l.startsWith('error')).map(l => 'Ausgangslage ' + l)); }
+    if (missing.length) { console.log(`${id}: Ausgangslage aufnehmen (${missing.join(', ')})`); const r = await shoot(id, missing, asked.replace(/&engine=\w+/, '') + '&engine=classic', BASE); errors.push(...r.log.filter(l => l.startsWith('error')).map(l => 'Ausgangslage ' + l)); }
     console.log(`${id}: aktuellen Stand aufnehmen`); const r = await shoot(id, only, extra, REF), worst = Object.entries(r.gpu?.textures ?? {}).sort((a, b) => b[1] - a[1]);
     Object.assign(data, { stand: commit, parameter: `tex=${opt('tex', '1024')} rs=${opt('rs', '0.6')}${extra}`, zeit: new Date().toISOString(), sekunden: r.seconds, pipelines: r.gpu?.pipelines ?? 0, texturen_hoechstens: worst[0]?.[1] ?? 0, texturen_material: worst[0]?.[0] ?? 'keine WebGPU-Pipeline', texturen: Object.fromEntries(worst), meldungen: r.log });
+    if (extra.includes('engine=next') && r.info[only[0]]?.includes('WebGPU') && r.gpu?.pipelines && !Object.keys(r.gpu.textures).some(n => n.startsWith('TRAA'))) errors.push('Die Aufnahme stammt nicht aus der neuen Kette: keine TRAA-Pipeline');
     errors.push(...r.log.filter(l => l.startsWith('error')), ...worst.filter(([, n]) => n > TEXTURE_LIMIT).map(([n, c]) => `${n}: ${c} Texturen, erlaubt sind ${TEXTURE_LIMIT}`));
     for (const v of only) { const f = picture(`${id}_${v}.jpg`); if (!f || !r.info[v]) { errors.push(`Bild fehlt: ${v}`); continue; } const hash = createHash('sha1').update(fs.readFileSync(f)).digest('hex').slice(0, 12), old = data.ansichten[v]; data.ansichten[v] = old?.bild === hash ? old : { bild: hash, info: r.info[v], noten: null, sperre: [] }; }
   }

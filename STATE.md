@@ -155,6 +155,7 @@ Den durchsichtigen Boden mit `engine=next` und Profil „Hoch“ in einer offene
 
 #### FILES
 
+- `tools/harness/ref.mjs`, `docs/regeln/tests.md`: Spalte „Jetzt“ immer mit `engine=next`, Abbruch ohne TRAA-Pipeline.
 - `tools/harness/live.mjs`: Prüfseite, die offen bleibt. Laden einmal, danach je Bild 35 bis 170 s statt über 5 min.
 - `package.json`: `npm run build` setzt seine Speichergrenze selbst (1.100 MB).
 - `HANDOFF.md`, `PLAN.PART1.md`, `README.md`, `docs/`: Stand, Regeln, Quellen, Bericht der Schritte 1D bis 1N.
@@ -211,6 +212,7 @@ Den durchsichtigen Boden mit `engine=next` und Profil „Hoch“ in einer offene
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-25T01:22Z | 1D | `6e9709d7669edbe5a71009d27a575ff89b2d48ad` | live.mjs limits, `ultra&engine=next&tod=night&wx=rain&ssgi=1`, sieben Welten, Trockenlauf | PASS | Höchstens 14 von 16 Texturen je Stufe (Gelände). Der durchsichtige Boden kommt nicht von dieser Grenze. |
 | 2026-12-24T19:50Z | 1N | `348e95503778cb63b2ec6545d3b3f79c413ae12d` | npm run check im sauberen Checkout | PASS | 407 Modultests, 26 Modelle, 17 Strecken, Relay, Exit 0. Streckenwerte gleich `73eb6fb`. |
 | 2026-12-24T19:44Z | 1G | `17dc98a3908d6c75caefe43cd82ada85a2a44bcf` | Prüfseite magma (`fast`), Startplatz, WebGPU | PASS | 0 Meldungen, Fernkulisse steht im Dunst des Himmels. |
 | 2026-12-24T19:44Z | 1G | `17dc98a3908d6c75caefe43cd82ada85a2a44bcf` | npm run check im sauberen Checkout, harness:build, build:web, check:net | PASS | 407 Modultests, 17 Strecken, Streckenwerte gleich `73eb6fb`, HTTP 200, alle Exit 0. |
@@ -277,7 +279,8 @@ Den durchsichtigen Boden mit `engine=next` und Profil „Hoch“ in einer offene
 
 ## COMMITS
 
-- **`THIS`:** 1D: Sitzung 6, offene Prüfsitzung für Bildproben in der Sandbox.
+- **`THIS`:** 1D: Vergleichswerkzeug nimmt die neue Kette auf, Trockenlauf zählt Texturen je Welt.
+- **`6e9709d7669edbe5a71009d27a575ff89b2d48ad`:** 1D: Sitzung 6, offene Prüfsitzung für Bildproben in der Sandbox.
 - **`5682660463d4cdafd0be4490ffc2523024ad5eb5`:** Bildproben des Auftraggebers.
 - **`06ac18ce4c9fc998b30aa5decdfe80104f051014`:** 1N: Quittung.
 - **`348e95503778cb63b2ec6545d3b3f79c413ae12d`:** 1N: Abnahme, Speichergrenze im Build-Skript, Doku der Schritte 1D bis 1N.

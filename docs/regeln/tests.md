@@ -78,6 +78,7 @@ npm i --prefix /tmp/pw playwright && npx --prefix /tmp/pw playwright install chr
 node tools/harness/ref.mjs boonta                       # vier Ansichten, Bogen und JSON
 node tools/harness/ref.mjs boonta --only start          # nur eine Ansicht
 node tools/harness/ref.mjs boonta --query probe         # mit Chromkugel, Graukugel und Maßfigur (1,8 m)
+node tools/harness/ref.mjs boonta --query engine=classic  # alte Kette statt der neuen
 node tools/harness/ref.mjs boonta --note start=2,2,2,1,1,1,2,2,1,2 --block start=flaches-licht
 ```
 
