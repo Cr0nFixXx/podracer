@@ -214,6 +214,7 @@ Code von 1D, 1F, 1G und 1M ist fertig und besteht alle automatischen Prüfungen.
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
 | 2026-12-25 | 1D-Fix | `e1fc51c` | npm run check, harness:build, build:web, check:net, build (Sitzung 7, sauberer Checkout von `e1fc51c`, npm ci) | PASS | Alle Exit 0. 17 Strecken, `All tracks passed`, Relay HTTP 200, `dist/index.html` 34,8 MB. |
+| 2026-12-25 | Sitzung 7 | `435032d` | Anmeldung externe Render-Sandbox (SSH, Port 22811, Benutzer root) | BLOCKED | Anmeldung mit zwei Passwortformen abgelehnt. Kein weiterer Versuch ohne bestätigtes Passwort. |
 | 2026-12-25 | 1D-Fix | `e1fc51c` | Sichtprobe Boden bei Renntempo in voller Güte | BLOCKED | Keine Grafikkarte in der Sandbox. Probe nur auf dem Rechner des Auftraggebers mit `REF_GPU=1`. |
 | 2026-12-25 | 1D-Fix | `369c55f` | node tools/harness/ref.mjs magma --only landschaft --query "fast&aa=none" | PASS (Probe) | 147 Pipelines, 0 Meldungen, keine durchsichtigen Bodenstellen sichtbar. Ausgangslage und jetzt gleich. |
 | 2026-12-25 | 1D-Fix | `369c55f` | node tools/harness/ref.mjs boonta --only landschaft (Standard) | PASS (Probe) | 173 Pipelines, 14 Texturen, 0 Meldungen, Sand neben der Strecke voll. Ausgangslage und jetzt gleich. Der gemeldete Fehler ist hier NICHT reproduziert. |
@@ -271,6 +272,8 @@ Code von 1D, 1F, 1G und 1M ist fertig und besteht alle automatischen Prüfungen.
 
 ## PROBLEMS/LIMITS
 
+- **Externe Render-Sandbox:** SSH-Anmeldung auf `connect0.k-obs.com:22811` (root) abgelehnt. Entsperren: das Passwort vom Auftraggeber bestätigen lassen. Zugangsdaten gehören nicht in Dateien.
+- **RTX-Proben (1G, Stand `a1efca3`):** Liegen auf Branch `01a29b76-…_CLAUDE_9E` (Commit `954fe27`, Ordner `User_Uploads/Bildproben/26122517/`). Nicht auf diesem Branch. Nicht vermischen. Ergebnis 1G: 0,17 ms bei 2560x1440, Grenze 1,2 ms, auf RTX 4090.
 - **1D, 1F, 1G, 1M:** je eine Bildprobe in voller Güte offen, siehe NEXT STEP. 1G verlangt zusätzlich die Zeitmessung auf der RTX 4090 (unter 1,2 ms), örtliche Nebelkörper fehlen. 1M: keine Tiefenschärfe im Hangar.
 - **1F:** Der Wechsel zwischen zwei Himmeln mit neu gebackenen Spiegelungen ist im Browser ungeprüft.
 - **1C:** Bei bewegter Kamera meldet mindestens ein Bildpunkt eine Geschwindigkeit von 72.333 Bildpunkten. TRAA verwirft ihn. Vor der Bewegungsunschärfe (1M) die Stelle suchen und den Wert begrenzen.
@@ -283,7 +286,8 @@ Code von 1D, 1F, 1G und 1M ist fertig und besteht alle automatischen Prüfungen.
 
 ## COMMITS
 
-- **`THIS`:** Sitzung 7: Receipt zu `e1fc51c`. Alle Freigabeprüfungen PASS, 1D-Fix automatisch verifiziert, Sichtprobe in voller Güte BLOCKED (Branch `01a29b76-…_Claude_B4`).
+- **`THIS`:** Sitzung 7: Receipt zu externer Sandbox (BLOCKED, Anmeldung) und Verweis auf RTX-Proben in Branch `…_CLAUDE_9E` (`954fe27`, Stand `a1efca3`), nicht übernommen.
+- **`435032d`:** Sitzung 7: Receipt zu `e1fc51c`. Alle Freigabeprüfungen PASS, 1D-Fix automatisch verifiziert, Sichtprobe in voller Güte BLOCKED (Branch `01a29b76-…_Claude_B4`).
 - **`e1fc51c`:** STATE: Sichtproben 1D-Fix (magma, boonta), Befund nicht reproduziert.
 - **`84508b66b61d7de0e613df77f262a3f314a51464`:** Stand `Claude_proto` beim Sitzungsstart (Basis, kein eigener Commit).
 - **`348e95503778cb63b2ec6545d3b3f79c413ae12d`:** 1N: Abnahme, Speichergrenze im Build-Skript, Doku der Schritte 1D bis 1N.
