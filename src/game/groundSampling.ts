@@ -46,8 +46,8 @@ export function patches(q: N, rotation: number) {
   return {
     // POM uses a fixed triangle during the short march. The offset is in the
     // original tangent plane, so this works with rotated/scaled patches too.
-    height(map: Texture, offset: N, ddx: N, ddy: N) {
-      return blend(a.read(map, offset, ddx, ddy).a, b.read(map, offset, ddx, ddy).a, c.read(map, offset, ddx, ddy).a, weights);
+    height(map: Texture, offset: N, ddx: N, ddy: N, layer?: number) {
+      return blend(a.read(map, offset, ddx, ddy, layer).a, b.read(map, offset, ddx, ddy, layer).a, c.read(map, offset, ddx, ddy, layer).a, weights);
     },
     sample(set: TexSet, offset?: N) {
       const k = set.layer, ma = a.read(set.map, offset, dx, dy, k), mb = b.read(set.map, offset, dx, dy, k), mc = c.read(set.map, offset, dx, dy, k);

@@ -6,6 +6,7 @@ import { warmLakeSurfaces } from './lakeMirror';
 import { beginTextureEpoch, generateTextures, hasTextureWorkers, restoreSkyTiles, setTextureAnisotropy, textureStats } from './textures';
 import { Headlights, makeBeams } from './lights';
 import { RaceLights } from './raceLights';
+import { TO_SUN } from './render/surface';
 import { makeHeatShields } from './heatShield';
 import { buildGroundTracks, trackLife, TrackLayer, TRACK_SAND_LIFE, type GroundTracks } from './groundTracks';
 import { DRIFT, surfaceWeather, WIND_DIR } from './terrainMaterial';
@@ -264,7 +265,7 @@ export class Game {
     if (photos) this.feedSky(this.tl.eval(0), 0, theme);
     this.sky = makeSky(theme, false, radiance, photos);
     this.scene.add(this.sky.mesh);
-    this.sunDir.copy(sunDirection(theme));
+    this.sunDir.copy(sunDirection(theme)); TO_SUN.value.copy(this.sunDir);
     this.sunRight.crossVectors(UP, this.sunDir).normalize();
     if (this.sunRight.lengthSq() < 1e-4) this.sunRight.set(1, 0, 0);
     this.sunUp.crossVectors(this.sunDir, this.sunRight).normalize();
@@ -1278,7 +1279,7 @@ export class Game {
     d.set(x, y, z).normalize();
     this.sunRight.crossVectors(UP, d).normalize(); if (this.sunRight.lengthSq() < 1e-4) this.sunRight.set(1, 0, 0);
     this.sunUp.crossVectors(d, this.sunRight).normalize();
-    const U = this.sky.uniforms; U.sunDir.value.copy(d); this.fog.sunDir.value.copy(d);
+    const U = this.sky.uniforms; U.sunDir.value.copy(d); this.fog.sunDir.value.copy(d); TO_SUN.value.copy(d);
     const el = Math.asin(d.y) - 2.5 * Math.PI / 180, az = Math.atan2(d.x, d.z) + 7 * Math.PI / 180;
     U.sunDir2.value.set(Math.cos(el) * Math.sin(az), Math.sin(el), Math.cos(el) * Math.cos(az));
     if (!this.sun.castShadow) this.sun.position.copy(this.sun.target.position).addScaledVector(d, 360);

@@ -145,18 +145,21 @@ Part of the Skill: arena-wa-state
 
 **Status:** `PENDING_CHECKS`
 
-Erster Teil von 1H: Boden, Geröll, Senke und Fels sind Ebenen gemeinsamer Texturen (`stackSets`), die Texturprüfung läuft in `npm run check`. Offen in 1H: `render/surface.ts` mit Höhenmischung, Parallax mit Selbstschatten, Verwitterung, Nässe, Glanz-Kantenglättung.
+Aktiv: Boden, Geröll, Senke und Fels als Ebenen gemeinsamer Texturen (`stackSets`), Texturprüfung in `npm run check`. Gebaut, aber ausgeschaltet (`surfaceCore`): Bodenrelief mit Selbstschatten und Glanz-Kantenglättung in `render/surface.ts`. Offen in 1H: der Doppelname auf drei Welten, die Bildprobe, Höhenmischung, Verwitterung, Nässe.
 
 Der durchsichtige Boden (1D) ist in der Sandbox belegt behoben. Die Bestätigung auf der RTX 4090 steht aus.
 
 ### NEXT STEP
 
-`npm run check` und das Startbild boonta (`engine=next&aa=smaa&wx=dust&ssgi=1&sh=3&tex=256&rs=0.3`) auf dem Commit dieses Standes, Vergleich mit `docs/verlauf/2026-12-25-bildproben/boonta_start_ssgi_behoben.jpg`. Danach 1H, Punkt 5 (Glanz-Kantenglättung) und Punkt 2 (Parallax im Gelände).
+`THEME=ice CORE=1 node tools/ci/out/shaderlimits.mjs` (Befehl in `docs/regeln/tests.md`): den doppelt vergebenen Namen im Gelände finden. Verdacht: `exposedBasin` hängt über die Steilheit an `normalWorld` und fließt in Normale und Glanz ein. Danach Bildprobe mit `core=1&aa=none&tex=256&rs=0.25`, dann den Kern einschalten.
 
 ### LAST CHANGES
 
 #### FILES
 
+- `src/game/render/surface.ts`, `terrainMaterial.ts`, `groundSampling.ts`, `world.ts`, `Game.ts`: Material-Kern mit Bodenrelief und Glanz-Kantenglättung, ausgeschaltet (1H).
+- `tools/ci/shaderlimits.ts`: erkennt doppelt vergebene Namen, `CORE=1` prüft den ausgeschalteten Kern mit.
+- `.npmrc`: kleiner Kurzzeitspeicher für Node, senkt die Spitze von `npm run build` von 1,32 auf 1,26 GB.
 - `src/game/textures.ts` (`stackSets`), `groundSampling.ts`, `terrainMaterial.ts`, `world.ts`: vier Bodenarten als Ebenen von zwei (gleiche Größe) oder vier Texturen statt acht (1H).
 - `tools/ci/shaderlimits.ts`, `unit.ts`: Texturprüfung aus Plan 1H. Die echte Kette zeichnet jede Welt auf einem GPU-Gerät aus Papier, gezählt wird wie bei WebGPU. Letzter Test in `npm run check`, 5 s, ohne Browser.
 - `src/game/render/groundPack.ts`, `shadows.ts`, `pipeline.ts`: Farbstreuung in rgb, Verdeckung (64 Stufen) und Kontaktschatten (32 Stufen) im Alphakanal einer Halbfließkomma-Textur, ohne Sampler gelesen. Gestreutes Licht auf 24 begrenzt, Verlaufstextur wird freigegeben (1D).
@@ -223,9 +226,13 @@ Der durchsichtige Boden (1D) ist in der Sandbox belegt behoben. Die Bestätigung
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-25T05:14Z | 1H | `THIS` | npm run check | PENDING | |
-| 2026-12-25T05:14Z | 1H | `THIS` | Startbild boonta mit Textur-Ebenen gegen das Bild ohne | PENDING | |
-| 2026-12-25T05:13Z | 1H | `THIS` | shaderlimits, Ultra mit SSGI, neun Welten | PASS | Gelände 12 Texturen und 12 Sampler in jeder Welt, vorher 16. |
+| 2026-12-25T05:45Z | 1H | `THIS` | npm run check, harness:build, build:web, check:net, build | PENDING | |
+| 2026-12-25T05:42Z | 1H | `THIS` | CORE=1 shaderlimits, neun Welten | FAIL | `ice`, `malastare`, `crystal`: ein Name im Gelände doppelt vergeben. Kern deshalb ausgeschaltet. |
+| 2026-12-25T05:42Z | 1H | `THIS` | Bildprobe des Bodenreliefs, boonta | BLOCKED | Drei Anläufe: ungültiger Shader (behoben), Zeit, Speicher. |
+| 2026-12-25T05:19Z | 1H | `8c7cfb16115f76cee3c316fa6c73cd6e17d98e50` | npm run check, harness:build, build:web, check:net | PASS | Alle Exit 0, 293 s, HTTP 200. |
+| 2026-12-25T05:19Z | 1H | `8c7cfb16115f76cee3c316fa6c73cd6e17d98e50` | npm run build | FAIL | Exit 137, Node bei 1,32 GB vom System beendet, zweimal. Behoben mit `.npmrc`. |
+| 2026-12-25T05:18Z | 1H | `8c7cfb16115f76cee3c316fa6c73cd6e17d98e50` | Startbild boonta mit Textur-Ebenen gegen das Bild ohne | PASS | Boden und Piste deckungsgleich, Unterschiede nur bei den zufälligen Gegnern. 227 Pipelines, 0 Fehler. |
+| 2026-12-25T05:13Z | 1H | `8c7cfb16115f76cee3c316fa6c73cd6e17d98e50` | shaderlimits, Ultra mit SSGI, neun Welten | PASS | Gelände 12 Texturen und 12 Sampler in jeder Welt, vorher 16. |
 | 2026-12-25T05:12Z | 1H | `67061108c15a04da5b5334d9c8ee59fa538888ea` | ONLY="materials: no material" npm run check:unit | PASS | Neun Welten auf dem Papiergerät, Gelände höchstens 16 Texturen und 16 Sampler. |
 | 2026-12-25T05:11Z | 1H | `5556ebe0f2a153f7f1494fb087a3fea0d5bd7460` | shaderlimits auf dem alten Stand, Ultra mit SSGI | FAIL | 17 Texturen im Gelände von 8 der 9 Welten, nur `lava` lag bei 16. Der gemeldete Fehler betraf also fast jede Welt. |
 | 2026-12-25T05:03Z | 1D | `99810fc5cda4a1473ccaa414d8139a76b4663d04` | npm run check, harness:build, build:web, check:net, build | PASS | Alle Exit 0: 17 Strecken, 26 Modelle, Relay, HTTP 200, dist/index.html 34,8 MB. |
@@ -309,7 +316,8 @@ Der durchsichtige Boden (1D) ist in der Sandbox belegt behoben. Die Bestätigung
 
 ## COMMITS
 
-- **`THIS`:** 1H: Vier Bodenarten als Textur-Ebenen, Gelände bindet 12 statt 16 Texturen.
+- **`THIS`:** 1H: Material-Kern gebaut und ausgeschaltet, Prüfung auf doppelte Namen, Build mit weniger Speicher.
+- **`8c7cfb16115f76cee3c316fa6c73cd6e17d98e50`:** 1H: Vier Bodenarten als Textur-Ebenen, Gelände bindet 12 statt 16 Texturen.
 - **`67061108c15a04da5b5334d9c8ee59fa538888ea`:** 1H: Texturprüfung je Welt in `npm run check`.
 - **`99810fc5cda4a1473ccaa414d8139a76b4663d04`:** 1D: Durchsichtiger Boden mit SSGI behoben, Prüfseite misst den echten Fall.
 - **`5556ebe0f2a153f7f1494fb087a3fea0d5bd7460`:** Bildproben des Auftraggebers mit SSGI, davor `1902402` und `ca9ceca`.

@@ -6,6 +6,7 @@
 
 | Datum | Änderung | Nachweis |
 |---|---|---|
+| 25.12. | [Durchsichtiger Boden: die siebzehnte Textur](2026-12-25-textur-grenze.md) | Zählung in neun Welten vor und nach der Behebung, Bildprobe mit SSGI |
 | 25.12. | [Bildproben und Boden neben der Strecke](2026-12-25-bildproben-und-boden.md) | Texturzählung in sieben Welten, Vergleich der Durchgänge, [Stand der laufenden Aufgabe](../../STATE.md) |
 | 24.12. | [Neue Render-Kette: Himmel, Luft, Farbe, Kamera](2026-12-24-licht-und-luft.md) | Bildproben auf beiden Renderern, [Stand der laufenden Aufgabe](../../STATE.md) |
 | 24.12. | [Neue Render-Kette: Gerüst, Messstand, TRAA](2026-12-24-render-kette.md) | Pixelvergleiche, zwei Messläufe, [Stand der laufenden Aufgabe](../../STATE.md) |

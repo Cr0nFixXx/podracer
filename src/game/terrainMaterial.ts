@@ -2,6 +2,7 @@ import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { detailKindForTheme, detailNormalTexture, lavaDetailTexture, macroTexture, type TexSet } from './textures';
 import { deposits, patches, settleEdge } from './groundSampling';
+import { calmGloss, groundRelief, RELIEF } from './render/surface';
 import type { WaveLook } from './waterDeck';
 import type { LavaLook } from './lavaDeck';
 import { WIND_DIR, type SeaState } from './seaState';
@@ -10,7 +11,7 @@ import { WIND_DIR, type SeaState } from './seaState';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
 const {
-  abs, attribute, cameraPosition, clamp, color, cos, cross, dot, float, floor, fract, fwidth, int, length, max, mix, normalWorld, normalize, oneMinus, positionGeometry,
+  abs, attribute, cameraPosition, clamp, color, cos, cross, dFdx, dFdy, dot, float, floor, fract, fwidth, int, length, max, mix, normalWorld, normalWorldGeometry, normalize, oneMinus, positionGeometry,
   positionLocal, positionView, positionWorld, select, sin, smoothstep, step, texture, time, transformNormalToView, uniform, uv, vec2, vec3, vertexColor,
 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -170,6 +171,9 @@ export interface TerrainMatOpts {
   glint?: number;
   /** 2026-12-05: colour of the veils of sand the wind drives over the loose ground layer ('#rrggbb'), see `driftVeil` – none without it */
   drift?: string;
+  /** next chain (plan step 1H): real depth of the loose ground up to 25 m from the eye. 1 = two looks, 2 = a march with the shadow it throws on itself */
+  relief?: 0 | 1 | 2;
+  /** next chain: gloss that does not flicker where the relief is finer than a pixel */ calm?: boolean;
   /** how much of the ground's colour a full veil replaces (default `DRIFT_TINT`) */
   driftTint?: number;
 }
@@ -186,10 +190,27 @@ export function terrainMaterial(o: TerrainMatOpts) {
   const mv = texture(m, uv().mul(0.0931)).r.mul(0.6).add(texture(m, uv().mul(0.0217).add(0.37)).g.mul(0.4));
   const kind = detailKindForTheme(o.themeId);
   const warp = texture(m, wp.xz.mul(1 / 76)).rg.sub(0.5);
-  const ground = patches(uvG.add(warp.mul(0.146)), 0.426).sample(o.ground);
+  const groundAt = uvG.add(warp.mul(0.146)), groundField = patches(groundAt, 0.426), perMetre = (o.groundScale ?? 1) / 30; // (mesh UVs: one tile every 30 m)
+  // Loose ground and gravel have depth near the eye. The rock keeps its place: its projections run along the wall, not along the ground.
+  let sunk: N = null;
+  if (o.relief) {
+    const gx = dFdx(groundAt), gy = dFdy(groundAt), sx = dFdx(wp.xz).div(7.2), sy = dFdy(wp.xz).div(7.2), stony = clamp(sp.x, 0, 1);
+    const tall = (move: N): N => {
+      const loose = groundField.height(o.ground.map, move.mul(perMetre), gx, gy, o.ground.layer);
+      const t = texture(o.gravel.map, wp.xz.add(warp.mul(3.78)).add(move).div(7.2)), stones = (o.gravel.layer === undefined ? t : t.depth(int(o.gravel.layer))).grad(sx, sy).a;
+      return mix(loose, stones, stony);
+    };
+    // (none on a slope that is rock anyway. The normal of the mesh, not `normalWorld`: that one is made from this very relief, and asking
+    //  for it here made three write half of the material twice – WebGPU refused the shader)
+    const level = smoothstep(0.62, 0.88, normalize(normalWorldGeometry).y);
+    sunk = groundRelief({ height: tall, depth: mix(float(0.05), float(0.085), stony).mul(level), full: o.relief > 1 });
+    mat.receivedShadowNode = ((light: N) => light.mul(sunk.sun)) as N; mat.userData.relief = RELIEF;
+  }
+  const moved = (scale: number): N => (sunk ? sunk.move.mul(scale) : undefined);
+  const ground = groundField.sample(o.ground, moved(perMetre));
   const gT = ground.albedo, gNrm = ground.normal;
   const dust = deposits(m, wp.xz, kind, gT.a, float(0.951));
-  const bed = wp.xz.add(warp.mul(3.78)).add(dust.drift.mul(1.144));
+  const still = wp.xz.add(warp.mul(3.78)).add(dust.drift.mul(1.144)), bed = sunk ? still.add(sunk.move) : still;
   const uvR = bed.mul(1 / 7.2); const rT = layered(o.gravel, 'map', uvR);
   const rNT = layered(volcanic ? o.ground : o.gravel, 'normalMap', uvR);
   const basin = patches(bed.mul(1 / 17.5), 0.68).sample(o.basin);
@@ -207,7 +228,8 @@ export function terrainMaterial(o: TerrainMatOpts) {
   const dTex = detailNormalTexture(kind);
   const lunar = kind === 'regolith';
   const detMid = texture(dTex, wp.xz.mul(lunar ? 1 / 91 : 1 / 9.5).add(warp.mul(lunar ? 0.048 : 0.35)));
-  const fineUV = vec2(wp.x.mul(0.83).sub(wp.z.mul(0.558)), wp.x.mul(0.558).add(wp.z.mul(0.83)))
+  const fx = sunk ? wp.x.add(sunk.move.x) : wp.x, fz = sunk ? wp.z.add(sunk.move.y) : wp.z;
+  const fineUV = vec2(fx.mul(0.83).sub(fz.mul(0.558)), fx.mul(0.558).add(fz.mul(0.83)))
     .mul(1 / 1.93).add(dust.drift.mul(0.31));
   const detFine = texture(dTex, fineUV).bias(0.61);
   const midF = float(o.bump ? (lunar ? 0.88 : 0.38) : 0).mul(ssInv(lunar ? 370 : 182, 22, dist));
@@ -282,6 +304,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
     .mul(cloudShade(o.cloud));
   mat.colorNode = col;
 
+  let tilt: N = null;
   if (o.bump) {
     const dec = (t: N) => t.xyz.mul(2).sub(1);
     const nFade = ssInv(750.0, 140.0, dist); // distance normal attenuation eliminates horizon specular shimmer
@@ -291,6 +314,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
     let nxy: N = n.xy.mul(nFade).add(midN).add(fineN);
     if (veil) nxy = nxy.mul(oneMinus(veil.mul(0.55))); // (a veil is smooth: it hides the grain of the ground under it)
     if (glint) nxy = mix(nxy, glint.tilt, glint.m);
+    tilt = nxy; // (before the next line: what the ice of a basin smooths away is taken off the gloss below)
     if (o.layers.basinRough < 0.3) nxy = nxy.mul(oneMinus(exposedBasin.mul(0.942)));
     mat.normalNode = xzNormalToView(nW, nxy, max(n.z, float(0.35)));
   }
@@ -304,7 +328,8 @@ export function terrainMaterial(o: TerrainMatOpts) {
   // Distance specular anti-aliasing: glossy frozen lakes & swamps smoothly widen roughness with distance
   rough = mix(rough, max(rough, float(0.42)), smoothstep(45.0, 240.0, dist));
   if (glint) rough = mix(rough, float(GLINT_ROUGH), glint.m);
-  mat.roughnessNode = clamp(rough, 0.14, 1.0);
+  const gloss = clamp(rough, 0.14, 1.0);
+  mat.roughnessNode = o.calm && tilt ? calmGloss(gloss, tilt, o.layers.basinRough < 0.3 ? oneMinus(exposedBasin.mul(0.942)) : float(1)) : gloss;
   if (o.layers.basinMetal > 0) mat.metalnessNode = exposedBasin.mul(o.layers.basinMetal);
 
   let em: N = null;

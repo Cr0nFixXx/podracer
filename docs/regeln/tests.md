@@ -69,6 +69,17 @@ Bildkosten ohne Grafikkarte (24.12.2026): `magma` 7 bis 10 s je Bild, `boonta` 2
 
 Prüfseite der neuen Kette: `game.html?engine=next`, dazu `&post=velocity`, `&post=surface` oder `&post=normal` für den Inhalt des Vorpasses und `&aa=none|fxaa|smaa`.
 
+## Texturgrenze
+
+WebGPU erlaubt 16 Texturen und 16 Sampler je Shader-Stufe und zeichnet ein Material darüber **nicht**, ohne Hinweis im Spiel. [shaderlimits.ts](../../tools/ci/shaderlimits.ts) zählt jede Welt mit Ultra, SSGI und beiden Schattenlampen und ist der letzte Test in `npm run check`. Einzeln, mit Liste der Bindungen:
+
+```sh
+npx esbuild tools/ci/shaderlimits.ts --bundle --platform=node --format=esm --outfile=tools/ci/out/shaderlimits.mjs --log-level=error
+THEME=desert node tools/ci/out/shaderlimits.mjs
+```
+
+Der Test schreibt Shader, übersetzt sie aber nicht. Schreibfehler im WGSL zeigt erst eine echte Bildprobe oder `live.mjs start … dry wgsl`.
+
 ## Offene Prüfsitzung
 
 Seit 25.12.2026. Für Bildproben ohne Grafikkarte: Die Seite wird einmal geladen, jedes weitere Bild kostet Sekunden bis wenige Minuten.
@@ -84,7 +95,9 @@ node tools/harness/live.mjs stop
 1. Die Seite ist fest 1280 x 720 groß. Kleinere Fenster zeigen nur einen Ausschnitt, die Kosten senkt `rs`.
 2. `start … dry` und danach `limits "<parameter>"` zählt die Texturen je Shader-Stufe in jeder Welt, ohne zu übersetzen oder zu zeichnen. Über 16 zeichnet WebGPU das Material gar nicht.
 3. Während einer Aufnahme nichts anderes starten. Am 25.12.2026 stand die Sandbox bei `rs=0.45` mit zwölf Bildern je Aufnahme still, 33 MB Speicher waren frei. Sicher liefen `rs=0.3` und `aa=none`.
-4. Vor dem Neustart `stop` abwarten. Ein alter Prozess hält sonst den Port 5199.
+4. Schattenstufe mit `sh=0..3` setzen, ohne Angabe gilt 1. Das Spiel nutzt auf „Hoch“ 2 und auf Ultra 3, erst dort werfen die Lampen des Rennens Schatten.
+5. `sh tools/harness/guard.sh 60 &` daneben starten: beendet den Browser, bevor die Sandbox stillsteht.
+6. Vor dem Neustart `stop` abwarten. Ein alter Prozess hält sonst den Port 5199.
 
 ## Vergleich mit Ausgangslage und Demo
 

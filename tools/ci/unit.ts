@@ -6862,7 +6862,8 @@ if (!ONLY || LIMITS.includes(ONLY)) {
   const rows = await shaderLimits();
   test(LIMITS, () => {
     eq(rows.length, 9, 'worlds counted:');
-    for (const { theme, materials, ground } of rows) {
+    for (const { theme, materials, ground, broken } of rows) {
+      eq(broken, [], `${theme}: names declared twice, WebGPU refuses the shader:`);
       ok(ground.length > 8, `${theme}: the ground was not drawn, the count says nothing`);
       for (const m of materials) ok(m.textures <= LIMIT && m.samplers <= LIMIT, `${theme}: „${m.name}“ binds ${m.textures} textures and ${m.samplers} samplers, WebGPU allows ${LIMIT} and does not draw it`);
     }

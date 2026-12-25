@@ -31,6 +31,17 @@ function count(d: Any) {
   const old = found.get(name); if (!old || now.textures > old.textures) found.set(name, now);
   return thing({ getBindGroupLayout: () => ({}) });
 }
+/** a name declared twice in one block: WGSL refuses the whole shader, and three can write one when a node reads `normalView` while the
+ *  normal itself is still being built (2026-12-25, the gloss of the ground) */
+const twice = new Set<string>();
+function read(d: Any) {
+  const blocks: Set<string>[] = [new Set()];
+  for (const line of String(d.code ?? '').split('\n')) {
+    const m = /^\s*(?:let|var(?:<[^>]*>)?)\s+(\w+)\s*[:=]/.exec(line); if (m) { const b = blocks[blocks.length - 1]; if (b.has(m[1])) twice.add(`${String(d.label ?? '').replace(/^\w+?_/, '')}: ${m[1]}`); b.add(m[1]); }
+    for (const c of line) if (c === '{') blocks.push(new Set()); else if (c === '}' && blocks.length > 1) blocks.pop();
+  }
+  return thing({ getCompilationInfo: async () => ({ messages: [] }) });
+}
 /** answers every question with something harmless */
 const thing = (own: Any = {}): Any => new Proxy(own, { get: (o, k) => (k in o ? o[k] : k === 'then' ? undefined : k === Symbol.toPrimitive ? () => 0 : () => thing()) });
 const device: Any = thing({
@@ -39,7 +50,7 @@ const device: Any = thing({
   lost: new Promise(() => {}), queue: thing(), popErrorScope: async () => null, addEventListener() {},
   createBindGroupLayout: (d: Any) => { const l = { label: d.label }; layouts.set(l, [...d.entries]); return l; },
   createPipelineLayout: (d: Any) => ({ groups: d.bindGroupLayouts }),
-  createRenderPipeline: count, createRenderPipelineAsync: async (d: Any) => count(d), createShaderModule: () => thing({ getCompilationInfo: async () => ({ messages: [] }) }),
+  createRenderPipeline: count, createRenderPipelineAsync: async (d: Any) => count(d), createShaderModule: read,
   createTexture: (d: Any) => thing({ width: d.size.width ?? 1, height: d.size.height ?? 1, depthOrArrayLayers: d.size.depthOrArrayLayers ?? 1, mipLevelCount: d.mipLevelCount ?? 1, sampleCount: d.sampleCount ?? 1, format: d.format, usage: d.usage, dimension: d.dimension ?? '2d', textureBindingViewDimension: d.textureBindingViewDimension }),
   createBuffer: (d: Any) => { const m = new ArrayBuffer(Math.max(4, d.size)); return thing({ size: d.size, usage: d.usage, getMappedRange: () => m, mapAsync: async () => undefined, mapState: 'unmapped' }); },
 });
@@ -62,8 +73,9 @@ const tex = (name: string, srgb = false, n = 4) => { const t = new THREE.DataTex
 const set = (name: string, glow = false, n = 4): TexSet => ({ map: tex(`${name} Farbe`, true, n), normalMap: tex(`${name} Relief`, false, n), rhMap: tex(`${name} Höhe`, false, n), ...(glow ? { emissiveMap: tex(`${name} Glut`, true, n) } : {}) });
 const THEMES = Object.keys(STRATA);
 
+let broken: string[] = [];
 async function world(theme: string) {
-  found.clear();
+  found.clear(); twice.clear();
   const gfx = { ...PRESETS.ultra, engine: 'next', ssgi: true, aa: 'smaa' } as Any;
   const renderer = new THREE.WebGPURenderer({ canvas, device, antialias: false } as Any); await renderer.init(); renderer.shadowMap.enabled = true; renderer.setSize(64, 64, false);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, 1, 0.8, 9500); camera.position.set(0, 4, 12);
@@ -74,7 +86,7 @@ async function world(theme: string) {
   const glow = theme === 'lava', layers = layersFor(theme);
   // (as in world.ts: gravel and basin never exceed 1024, ground and rock follow the setting – two sizes at 2K and 4K, the dearer case)
   const [ground, gravel, basin, rock] = stackSets([set('Boden', glow, 8), set('Geröll'), set('Senke', !!layers.basinEmissive), set('Fels', false, 8)]).sets;
-  const o: TerrainMatOpts = { themeId: theme, ground, gravel, basin, rock, layers, strata: STRATA[theme], cloud: 0.4, bump: true, waterY: theme === 'desert' || theme === 'mesa' || theme === 'oovo' ? undefined : -20, glint: 0.5, drift: '#ccaa88' };
+  const o: TerrainMatOpts = { relief: process.env.CORE ? 2 : 0, calm: !!process.env.CORE, /* as in the game, see `surfaceCore` */ themeId: theme, ground, gravel, basin, rock, layers, strata: STRATA[theme], cloud: 0.4, bump: true, waterY: theme === 'desert' || theme === 'mesa' || theme === 'oovo' ? undefined : -20, glint: 0.5, drift: '#ccaa88' };
   const mats: [string, THREE.Material][] = [['terrain', terrainMaterial(o)], ['road', surfaceMaterial(set('Piste', glow), {})], ['caveRock', caveMaterial(set('Höhle'), { tile: 15, strata: STRATA[theme], normalScale: 1.5 } as Any)]];
   for (const [name, m] of mats) {
     m.name = name; const geo = new THREE.PlaneGeometry(20, 20, 2, 2); geo.rotateX(-Math.PI / 2); const n = geo.attributes.position.count;
@@ -84,17 +96,17 @@ async function world(theme: string) {
   const post = new NextPost(renderer, scene, camera, gfx, { world: theme, sun, sunShadow: shadow, flare: true, rain: 0 } as Any);
   for (let i = 0; i < 2; i++) { shadow.update(new THREE.Vector3(0, 1, 0), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)); post.render(1 / 60); }
   post.dispose(); lamps.dispose();
-  return new Map(found);
+  broken = [...twice]; return new Map(found);
 }
 
-export interface LimitRow { theme: string; /** dearest material first */ materials: { name: string; textures: number; samplers: number }[]; /** what the ground binds; empty = it was not drawn, the count says nothing */ ground: string[] }
+export interface LimitRow { theme: string; /** dearest material first */ materials: { name: string; textures: number; samplers: number }[]; /** what the ground binds; empty = it was not drawn, the count says nothing */ ground: string[]; /** names a shader declares twice, WebGPU refuses it then */ broken: string[] }
 export const LIMIT = MAX;
 export async function shaderLimits(themes: string[] = THEMES): Promise<LimitRow[]> {
   const back = pretend(), rows: LimitRow[] = [];
   try {
     for (const theme of themes) {
       const r = await world(theme);
-      rows.push({ theme, materials: [...r].map(([name, v]) => ({ name, textures: v.textures, samplers: v.samplers })).sort((a, b) => b.textures - a.textures), ground: r.get('terrain')?.list ?? [] });
+      rows.push({ theme, materials: [...r].map(([name, v]) => ({ name, textures: v.textures, samplers: v.samplers })).sort((a, b) => b.textures - a.textures), ground: r.get('terrain')?.list ?? [], broken });
     }
   } finally { back(); }
   return rows;
@@ -102,9 +114,10 @@ export async function shaderLimits(themes: string[] = THEMES): Promise<LimitRow[
 
 if (/shaderlimits/.test(process.argv[1] ?? '')) {
   const only = process.env.THEME, rows = await shaderLimits(only ? [only] : THEMES); let bad = 0;
-  for (const { theme, materials, ground } of rows) {
-    const over = !ground.length || materials.some(m => m.textures > MAX || m.samplers > MAX); if (over) bad++;
+  for (const { theme, materials, ground, broken: names } of rows) {
+    const over = !ground.length || names.length > 0 || materials.some(m => m.textures > MAX || m.samplers > MAX); if (over) bad++;
     console.log(`${theme.padEnd(10)} ${!ground.length ? 'FEHLT   ' : over ? 'ZU VIELE' : 'ok      '} ${materials.slice(0, 4).map(m => `${m.name} ${m.textures}/${m.samplers}`).join(' · ')}`);
+    if (names.length) console.log(`  doppelt vergeben: ${names.slice(0, 4).join(' · ')}`);
     if (only) console.log(`  Gelände: ${ground.join(' | ')}`);
   }
   console.log(bad ? `Shader limits: ${bad} world(s) above ${MAX} textures or samplers per stage.` : `Shader limits: ${rows.length} world(s), at most ${MAX} textures and samplers per stage.`);
