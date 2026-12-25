@@ -38,8 +38,8 @@ Part of the Skill: arena-wa-state
    - [x] *1F: HDRI-Himmel, Umgebungslicht, Belichtung*
    - [x] *1G: Volumetrische Luft*
    - [x] *1H: Material-Kern*
-   - [ ] *1I: Texturen in zwei Güteklassen*
-   - [ ] *1J: Reflexionen*
+   - [x] *1I: Texturen in zwei Güteklassen*
+   - [x] *1J: Reflexionen*
    - [ ] *1K: Partikel 2.0*
    - [ ] *1L: Wetter 2.0*
    - [x] *1M: Kamera, Wackeln, Bewegungsunschärfe*
@@ -141,24 +141,27 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 1I
+**Step:** 1J
 
 **Status:** `PENDING_CHECKS`
 
-1H: Der Material-Kern kostet auf der RTX 4090 bei 2560 x 1440 0,22 ms (Richtwert 1,0 ms), gemessen vom Auftraggeber auf `e51f41c`.
+1I ist abgenommen: Fotosätze in zwei Klassen, Basis 1024² als AVIF (6,7 MB), HQ 2048² in `public/hq` (8,7 MB), Entpacken im Worker, stiller Rückfall ([Bericht](docs/verlauf/2026-12-25-texturklassen.md)).
 
-1I im Code fertig: Fotosätze in zwei Klassen. Basis 1024² als AVIF (10,7 auf 6,7 MB, Abweichung mindestens 34 dB), HQ 2048² in `public/hq` (16 Sätze, 8,7 MB), Entpacken im Worker, stiller Rückfall auf die Basis. Fahrbahnbeläge, Boden und Fels lesen HQ ab Texturauflösung 2048.
+1J im Code fertig: Spiegelungen als Teil des Materials, berechneter Raum für Tunnel, Höhlen und Seeröhre, eigene Gütestufe ([Bericht](docs/verlauf/2026-12-25-spiegelungen.md)).
 
 **Vorgabe des Auftraggebers (25.12.2026):** keine Bildproben auf der RTX 4090 mehr anfordern, Leistungsmessungen erst im Optimierungsteil. Starke Einbrüche meldet er selbst.
 
 ### NEXT STEP
 
-Pflichtprüfungen auf der Render-Sandbox (`/root/bin/gates.sh <SHA>`), `node tools/harness/klassen.mjs`, Bildvergleich boonta Basis alt/neu und HQ. Danach 1J.
+Pflichtprüfungen auf dem Commit dieses Standes, Endbilder von See und Eis ansehen. Danach 1K (Partikel 2.0).
 
 ### LAST CHANGES
 
 #### FILES
 
+- `src/game/render/mirror.ts`, `room.ts`, `layer.ts`, `pipeline.ts`, `reflections.ts`, `shadows.ts`, `Game.ts`: Spiegelungen der neuen Kette, Raum im Tunnel (1J).
+- `src/game/settings.ts`, `src/ui/GfxPanels.tsx`: `reflQuality` (Schnell, Fein, Voll), sofort wirksam (1J).
+- `tools/harness/spiegel.ts`, `spiegel.mjs`, `tools/ci/unit.ts`, `shaderlimits.ts`: Messseite für 1J, Test der Tunnelgeometrie, Raum und Spiegelung in der Texturprüfung.
 - `src/game/photoPack.ts`, `pbrTex.ts`, `texWorker.ts`, `textures.ts`, `world.ts`: zwei Güteklassen der Fotosätze, Entpacken im Worker, neue Kennung `pbr-v2` im Zwischenspeicher (1I).
 - `src/assets/pbr/*.avif`, `public/hq/`, `tools/photos/pbr.mjs`: Basis als AVIF, HQ-Klasse aus CC0-Scans, Werkzeug für beide (1I).
 - `tools/harness/klassen.mjs`, `live.mjs`, `proben.mjs`, `ref.mjs`, `build.mjs`, `game.ts`, `ab.sh`: Abnahmeprobe der Klassen, Prüfseiten liefern `hq/`, Worker wie im Spiel, `hq=0` schaltet die Klasse ab.
@@ -248,9 +251,14 @@ Pflichtprüfungen auf der Render-Sandbox (`/root/bin/gates.sh <SHA>`), `node too
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-25T22:28Z | 1I | `THIS` | npm run check, harness:build, build:web, check:net, build | PENDING | |
-| 2026-12-25T22:28Z | 1I | `THIS` | klassen.mjs: Einzeldatei, Server ohne und mit `hq/` | PENDING | |
-| 2026-12-25T22:28Z | 1I | `THIS` | Bildvergleich boonta: alte Basis, neue Basis, HQ | PENDING | |
+| 2026-12-25T22:55Z | 1J | `THIS` | npm run check, harness:build, build:web, check:net, build | PENDING | |
+| 2026-12-25T22:55Z | 1J | `THIS` | Endbilder jungle (See) und frost (Eis) | PENDING | |
+| 2026-12-25T22:53Z | 1J | `THIS` | spiegel.mjs, WebGPU und WebGL2 | PASS | Himmel im Tunnel 0,6 % (Grenze 4), trockener Fels unverändert, nasser Boden spiegelt. Je 7 Messungen. |
+| 2026-12-25T22:47Z | 1J | Arbeitsbaum | spiegel.mjs | FAIL | Raumwerte kamen bei Materialien ohne eigene Nodes nicht an. Behoben mit `renderGroup`. |
+| 2026-12-25T22:34Z | 1I | `982b0149b52d29656120fad713f2626af1e257a1` | npm run check, harness:build, build:web, check:net, build (Render-Sandbox) | PASS | Alle Exit 0: 414 Modultests, 17 Strecken, Relay, HTTP 200. |
+| 2026-12-25T22:41Z | 1I | `c290d3d647234f84e9a9a64a95435a36d3ab7458` | klassen.mjs: Einzeldatei, Server ohne und mit `hq/` | PASS | 8, 8 und 12 Fotosätze, HQ-Bilder 0, 0 und 24. |
+| 2026-12-25T22:37Z | 1I | `982b0149b52d29656120fad713f2626af1e257a1` | klassen.mjs | FAIL | Server mit `hq/` lud keine HQ-Bilder: Frist von 4 s lief ab, während der Geländebau den Hauptthread blockierte. |
+| 2026-12-25T22:46Z | 1I | `982b0149b52d29656120fad713f2626af1e257a1` | Bildvergleich boonta: alte Basis, neue Basis, HQ | PASS | Gleicher Farbton, HQ zeichnet Steine und Rippen feiner. 0 Fehler. [Bild](docs/verlauf/2026-12-25-texturklassen/basis_hq.jpg) |
 | 2026-12-25T21:28Z | 1H | `e51f41c` | npm run proben 1H, RTX 4090, 2560 x 1440 (Auftraggeber) | PASS | Material-Kern 0,22 ms (Richtwert 1,0 ms). Ganzes Bild 23,5 ms: Vorpass 6,3, Hauptbild mit Schatten 13,2, Rest 4,1. |
 | 2026-12-25T18:26Z | 1H | `THIS` | proben.mjs 1H --software --rs 0.2 auf der Render-Sandbox | PASS | Läuft durch und meldet ohne Grafikkarte „offen“. Vorpass, Hauptbild und Rest ergeben das ganze Bild. Ein erster Lauf neben einer Bildprobe war verfälscht, die Probe erkennt das jetzt. |
 | 2026-12-25T18:27Z | 1H | `ecd656415b1ee98ca2319458d006bc5854afd1d6` | npm run check, harness:build, build:web, check:net, build | PASS | Alle Exit 0: 412 Modultests, 26 Modelle, 17 Strecken, Relay, HTTP 200, dist/index.html 34,8 MB. |
@@ -374,7 +382,9 @@ Pflichtprüfungen auf der Render-Sandbox (`/root/bin/gates.sh <SHA>`), `node too
 
 ## COMMITS
 
-- **`THIS`:** 1I: Fotosätze in zwei Güteklassen, Basis als AVIF, HQ in 2K.
+- **`THIS`:** 1J: Spiegelungen als Teil des Materials, im Tunnel spiegelt sich der Tunnel.
+- **`c290d3d647234f84e9a9a64a95435a36d3ab7458`:** 1I: HQ-Verzeichnis wird auch gefunden, wenn der Weltaufbau den Hauptthread blockiert.
+- **`982b0149b52d29656120fad713f2626af1e257a1`:** 1I: Fotosätze in zwei Güteklassen, Basis als AVIF, HQ in 2K.
 - **`3a54a0dab8c94287e441634c0c689b14da8d058f`:** Bildproben des Auftraggebers zu 1H.
 - **`THIS`:** 1H: Quittung der Abnahme, Probe erkennt verfälschte Zeiten.
 - **`ecd656415b1ee98ca2319458d006bc5854afd1d6`:** 1H: Pfützen auf einem Fünftel der ebenen Flächen, Bildbeleg trocken und nass.

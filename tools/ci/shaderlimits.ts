@@ -15,6 +15,7 @@ import { caveMaterial, surfaceMaterial } from '../../src/game/materials';
 import { setupPodCascades } from '../../src/game/render/cascades';
 import { NextPost } from '../../src/game/render/pipeline';
 import { RaceLights } from '../../src/game/raceLights';
+import { TunnelRoom } from '../../src/game/render/room';
 import { PRESETS } from '../../src/game/settings';
 import { stackSets, type TexSet } from '../../src/game/textures';
 import { THEMES as WORLDS } from '../../src/game/data';
@@ -86,6 +87,7 @@ async function world(theme: string) {
   const renderer = new THREE.WebGPURenderer({ canvas, device, antialias: false } as Any); await renderer.init(); renderer.shadowMap.enabled = true; renderer.setSize(64, 64, false);
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(60, 1, 0.8, 9500); camera.position.set(0, 4, 12);
   const room = tex('Umgebung'); room.mapping = THREE.EquirectangularReflectionMapping; scene.environment = room;
+  const tube = new TunnelRoom(room, { wall: new THREE.Color('#665544'), floor: new THREE.Color('#444444'), lamp: { 1: new THREE.Color('#b8ddff') }, sea: new THREE.Color('#1c6f8c') }); scene.environmentNode = tube.node; // (as in Game.ts)
   const sun = new THREE.DirectionalLight(0xffffff, 3); sun.castShadow = true; sun.position.set(40, 60, 20); scene.add(sun, sun.target, new THREE.HemisphereLight(0xffffff, 0x444444, 0.6));
   const shadow = setupPodCascades(sun, scene, gfx.shadows, true);
   const lamps = new RaceLights(scene); lamps.quality(gfx.shadows);

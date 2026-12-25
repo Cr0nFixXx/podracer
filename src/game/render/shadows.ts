@@ -12,13 +12,14 @@ import { ssgi } from 'three/examples/jsm/tsl/display/SSGINode.js';
 import { reprojectedBeauty } from 'three/examples/jsm/tsl/display/ReprojectedBeautyNode.js';
 import type { GfxSettings } from '../settings';
 import { OCC_STEPS, SUN_ROOM, SUN_STEPS } from './groundPack';
+import { Layer } from './layer';
 import type { Prepass } from './prepass';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
 const {
   Break, Fn, If, Loop, abs, builtinAOContext, builtinIndirectDiffuseContext, builtinShadowContext, clamp, dot, exp, float, floor, fract, getScreenPosition, getViewPosition,
-  interleavedGradientNoise, ivec2, max, min, mix, normalize, rtt, screenCoordinate, screenUV, smoothstep, texture, textureLoad, textureSize, uniform, uv, vec2, vec3, vec4,
+  interleavedGradientNoise, max, min, mix, normalize, rtt, screenCoordinate, screenUV, smoothstep, uniform, uv, vec2, vec3, vec4,
 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
@@ -39,26 +40,6 @@ const BOUNCE_MAX = 24;
 const unpack = (a: N): N => { const whole = floor(a.add(0.5)), o = floor(whole.div(SUN_ROOM)); return vec2(o.div(OCC_STEPS), whole.sub(o.mul(SUN_ROOM)).div(SUN_STEPS)); };
 
 export interface GroundingOptions { camera: THREE.PerspectiveCamera; pre: Prepass; /** the lit pass: its last picture is what SSGI scatters */ lit: N; sun: THREE.DirectionalLight | null; gfx: GfxSettings; /** TRAA follows and settles the noise */ temporal: boolean; own<T extends { dispose?: () => void }>(d: T): T }
-
-/** A picture worked out from the pre-pass right before the lit pass draws. The materials bind it as a plain texture: a node with a pass of
- *  its own (`rtt`) would be set up – and compiled – again with every material that is built, in the middle of a race too. */
-class Layer {
-  readonly target: THREE.RenderTarget; private readonly quad = new THREE.QuadMesh(new THREE.NodeMaterial()); private state: N; private readonly size = new THREE.Vector2();
-  constructor(name: string, node: N, type: THREE.TextureDataType) {
-    this.target = new THREE.RenderTarget(1, 1, { depthBuffer: false, type }); this.target.texture.name = name;
-    const m = this.quad.material as THREE.NodeMaterial; m.name = name; m.fragmentNode = node; this.quad.name = name;
-  }
-  at(where: N): N { return texture(this.target.texture).sample(where); }
-  /** the very pixel, unfiltered and without a sampler (a packed number must not be mixed with its neighbour) */
-  texel(): N { const t = this.target.texture; return textureLoad(t, ivec2(screenUV.mul(vec2(textureSize(textureLoad(t)))))); }
-  draw(renderer: THREE.WebGPURenderer) {
-    this.state = THREE.RendererUtils.resetRendererState(renderer, this.state);
-    const s = renderer.getDrawingBufferSize(this.size); this.target.setSize(s.x, s.y);
-    renderer.setRenderTarget(this.target); this.quad.render(renderer);
-    THREE.RendererUtils.restoreRendererState(renderer, this.state);
-  }
-  dispose() { this.target.dispose(); (this.quad.material as THREE.Material).dispose(); }
-}
 
 export class Grounding {
   /** for `pass.contextNode` of the lit pass; null = every effect is off */ readonly context: N = null;

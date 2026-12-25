@@ -47,6 +47,7 @@ export function GfxPanels({ profile, update }: { profile: Profile; update: Upd }
       </Panel>
       <Panel title="Effekte & Ton">
         <Toggle label="Spiegelungen (Screen Space Reflections)" value={g.ssr} onChange={v => set('ssr', v)} />
+        {g.engine === 'next' && <Slider label="Spiegelungs-Güte" value={g.reflQuality ?? 1} min={0} max={2} step={1} onChange={v => set('reflQuality', v)} fmt={v => ['Schnell', 'Fein', 'Voll'][v] ?? ''} />}
         <Slider label="Spiegelungs-Auflösung" value={g.reflRes ?? 1} min={0.35} max={1} step={0.05} onChange={v => set('reflRes', v)} fmt={v => Math.round(v * 100) + '%'} />
         <Toggle label="Ambient Occlusion" value={g.ao} onChange={v => set('ao', v)} />
         {g.engine === 'next' && <Toggle label="Kontaktschatten" value={g.contactShadows ?? true} onChange={v => set('contactShadows', v)} />}

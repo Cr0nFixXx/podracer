@@ -6,6 +6,8 @@
 
 | Datum | Änderung | Nachweis |
 |---|---|---|
+| 25.12. | [Spiegelungen](2026-12-25-spiegelungen.md) | Chromkugel im Tunnel, trockener und nasser Boden, zwei Strecken |
+| 25.12. | [Texturen in zwei Güteklassen](2026-12-25-texturklassen.md) | Basis als AVIF, HQ in 2K, drei Starts mit und ohne `hq/` |
 | 25.12. | [Abnahme der Schritte 1D, 1F und 1M](2026-12-25-abnahme.md) | Fünf Messungen gegen die Grenzen des Plans, Software-Renderer |
 | 25.12. | [Material-Kern: Boden mit echter Tiefe](2026-12-25-material-kern.md) | Bildproben mit und ohne Relief, Höhenbereich der Texturen, Shaderprüfung aller Untergründe |
 | 25.12. | [Durchsichtiger Boden: die siebzehnte Textur](2026-12-25-textur-grenze.md) | Zählung in neun Welten vor und nach der Behebung, Bildprobe mit SSGI |

@@ -7,6 +7,7 @@ import { beginTextureEpoch, generateTextures, hasTextureWorkers, restoreSkyTiles
 import { Headlights, makeBeams } from './lights';
 import { RaceLights } from './raceLights';
 import { TO_SUN } from './render/surface';
+import { TunnelRoom } from './render/room';
 import { makeHeatShields } from './heatShield';
 import { buildGroundTracks, trackLife, TrackLayer, TRACK_SAND_LIFE, type GroundTracks } from './groundTracks';
 import { DRIFT, surfaceWeather, WIND_DIR } from './terrainMaterial';
@@ -151,7 +152,7 @@ export class Game {
   private sprayTrack: boolean | null = null;
   env!: EnvFx; weather!: WeatherFx; hemi!: THREE.HemisphereLight;
   private readonly sea = new SeaState();
-  private raceLights?: RaceLights;
+  private raceLights?: RaceLights; private room?: TunnelRoom;
   keymap: KeyMap = normalizeKeys(null); envLabel = '';
   private blurred = false;
   fog!: ReturnType<typeof applyAtmosphere>;
@@ -277,6 +278,12 @@ export class Game {
     const envSize = this.profile.gfx.texRes >= 1024 ? ENV_MAP_SIZE : 256, envMap = pm.fromScene(envScene, 0.035, 1, 2000, { size: envSize }); this.scene.environment = envMap.texture; // (512 per face since 2026-11-25; 256 only with the smallest textures)
     this.scene.environmentIntensity = 0.85;
     this.scene.environment.name = radiance?.name ?? 'procedural';
+    // Next chain: inside a tunnel the surroundings are the tunnel (render/room.ts), not the sky.
+    if (gfx.engine === 'next') {
+      const c = (h: string, k = 1) => new THREE.Color(h).multiplyScalar(k), lamp = c('#b8ddff', 1.15), cave = c(theme.id === 'oovo' ? '#ffb060' : theme.barrierColor).lerp(new THREE.Color(1, 1, 1), 0.4);
+      this.room = new TunnelRoom(envMap.texture, { wall: c(theme.palette.wall[1], 0.8), floor: c(theme.palette.road[1], 0.8), lamp: { 1: lamp, 2: c('#8fe6e0', 0.9), 3: cave, 4: lamp }, sea: c('#1c6f8c', 0.22) });
+      this.scene.environmentNode = this.room.node as THREE.Scene['environmentNode'];
+    }
     const endBake = () => { envSky.mesh.geometry.dispose(); (envSky.mesh.material as THREE.Material).dispose(); pm.dispose(); };
     // Photographic skies change with the hour and the weather: the reflections are baked again into the same map (no material notices).
     if (photos && build.dynamic) {
@@ -1235,9 +1242,9 @@ export class Game {
    *  cascaded shadows, screen-space reflections – they are baked into geometry, compiled materials or the
    *  render-target layout. */
   static readonly LIVE_GFX: (keyof GfxSettings)[] = ['fov', 'showFps', 'renderScale', 'lodBias', 'podDetail', 'weatherFx', 'preset',
-    'bloom', 'bloomStrength', 'ao', 'contactShadows', 'ssgi', 'godRays', 'motionBlur', 'cinematic', 'aa', 'lensFx', 'shadows', 'particles', 'drawDistance', 'volumetrics', 'anisotropy', 'tone', 'brightness', 'contrast', 'saturation', 'camShake', 'camTilt', 'blurAmount', 'depthOfField'];
+    'bloom', 'bloomStrength', 'ao', 'contactShadows', 'ssgi', 'reflQuality', 'godRays', 'motionBlur', 'cinematic', 'aa', 'lensFx', 'shadows', 'particles', 'drawDistance', 'volumetrics', 'anisotropy', 'tone', 'brightness', 'contrast', 'saturation', 'camShake', 'camTilt', 'blurAmount', 'depthOfField'];
   // (SSR is NOT live: it adds two render targets to the scene pass; pipelines compiled for the old attachment layout become invalid on WebGPU)
-  private static readonly POST_KEYS: (keyof GfxSettings)[] = ['bloom', 'bloomStrength', 'ao', 'contactShadows', 'ssgi', 'godRays', 'motionBlur', 'cinematic', 'aa', 'lensFx', 'weatherFx', 'tone'];
+  private static readonly POST_KEYS: (keyof GfxSettings)[] = ['bloom', 'bloomStrength', 'ao', 'contactShadows', 'ssgi', 'reflQuality', 'godRays', 'motionBlur', 'cinematic', 'aa', 'lensFx', 'weatherFx', 'tone'];
   applyLiveGfx(g: GfxSettings, volume?: number) {
     if (this.split) g = Game.splitGfx(g);
     const prev = this.profile.gfx; g = liveGfx(prev, g); this.profile = { ...this.profile, gfx: g, volume: volume ?? this.profile.volume };
@@ -1573,6 +1580,10 @@ export class Game {
       : cameraShelter(this.td.paths[p.path], p.idx, view.camera.position, p.upper);
     view.shelter = adaptLight(view.shelter, cover, dt);
     this.fog.shelter.value = view.shelter;
+    if (this.room) { // (on the deck over a tunnel the sky is the right one)
+      const q = fly ? this.td.main : this.td.paths[p.path], i = fly ? Math.round(fly.sampleAt(this.flightDist)) : p.idx, S = q.samples, a = S[Math.min(i, S.length - 2)], b = S[Math.min(i, S.length - 2) + 1];
+      this.room.update(!fly && p.upper ? null : { samples: S, closed: q === this.td.main }, i, a && b ? Math.max(0.5, Math.hypot(b.x - a.x, b.z - a.z)) : 2, this.scene.environmentIntensity);
+    }
     const sp = Math.hypot(p.vel.x, p.vel.z);
     const u = post.cine.uniforms;
     u.time.value = this.clock; u.speed.value = Math.min(1.5, sp / 150) * (!view.rearView && this.camMode === 4 ? 0.2 : 1);

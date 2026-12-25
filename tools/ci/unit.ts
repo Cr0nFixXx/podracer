@@ -1,5 +1,6 @@
 // Headless unit checks for pure game logic (part of `npm run check`). No framework: tiny test / expect helpers.
 // Env: ONLY=<substring> runs only the tests whose name contains it.
+import { roomAt, SHOULDER } from '../../src/game/render/room';
 import { LIMIT, shaderLimits } from './shaderlimits';
 import { OCC_STEPS, SUN_STEPS, packGround, unpackGround } from '../../src/game/render/groundPack';
 import * as THREE from 'three';
@@ -6887,6 +6888,21 @@ test('height span: the used part of a height channel, per layer, never narrower 
   // as layers of one array each keeps its own span, and a set without bytes (a picture still loading) is taken as it is
   const { sets, dispose } = stackSets([sand, full]); eq(sets.map(s => heightSpan(s)), [[a, b], [e, f]], 'layers:'); dispose();
   eq(heightSpan({ map: new THREE.Texture({ width: 4, height: 4 } as never) } as never as TexSet), [0, 1], 'no bytes:');
+});
+
+test('tunnel room: ends, bend, slope and lamps come out of the course, in metres seen from the road under the viewer', () => {
+  // a tube from sample 20 to 80 (2 m apart) that bends with a radius of 200 m and climbs 5 %
+  const S = Array.from({ length: 120 }, (_, i) => { const a = i * 2 / 200; return { x: 200 * (1 - Math.cos(a)), y: i * 0.1, z: 200 * Math.sin(a), tx: Math.sin(a), tz: Math.cos(a), rx: -Math.cos(a), rz: Math.sin(a), hw: 12, ramp: 0, roof: i >= 20 && i <= 80 ? 14 : 0, tun: 3 }; }) as never[];
+  const at = (i: number, p: object = { samples: S }) => roomAt(p as never, i, 2)!, m = at(50);
+  eq([m.back, m.front, m.mouthBack, m.mouthFront, m.half, m.height, m.kind], [-60, 60, 1, 1, 12 + SHOULDER, 14, 3], 'the middle of the tube:');
+  ok(Math.abs(Math.abs(m.bendFront) - 1 / 200) < 3e-4 && Math.sign(m.bendFront) === Math.sign(m.bendBack), `bend ${m.bendFront.toFixed(5)}, radius 200 m`); ok(Math.abs(m.slopeFront - 0.05) < 0.002 && Math.abs(m.slopeBack - 0.05) < 0.002, `slope ${m.slopeFront.toFixed(3)}`);
+  // the lamps hang at samples 20, 32, 44, 56 …: the same lamp, seen from two places
+  eq([m.every, at(45).lamp, at(43).lamp, at(56).lamp], [24, -2, 2, 0], 'lamps:');
+  // outside: the tube ahead counts from 60 m on, open road does not
+  eq([at(0).back, at(0).front, at(0).x], [0, 120, (S[20] as { x: number }).x], 'before the mouth:'); ok(roomAt({ samples: S } as never, 115, 2) === null, 'far behind the tube there is no room');
+  // a tube longer than the reach has no mouth to see, and one across the start line of a circuit is one tube
+  const long = Array.from({ length: 400 }, (_, i) => ({ x: 0, y: 0, z: i * 2, tx: 0, tz: 1, rx: 1, rz: 0, hw: 10, ramp: 0, roof: 12, tun: 1 })); const q = at(200, { samples: long }); eq([q.back, q.front, q.mouthBack, q.mouthFront], [-150, 150, 0, 0], 'a long tube:');
+  const ring = long.map((s, i) => ({ ...s, roof: i < 10 || i > 389 ? 12 : 0 })); eq(at(2, { samples: ring, closed: true }).back, -24, 'over the start line:'); eq(at(2, { samples: ring }).back, -4, 'an open course ends there:');
 });
 
 // (last: it draws every world with the real post chain on a device made of paper, see shaderlimits.ts)

@@ -16,6 +16,7 @@ import { Grade, type PostEnv } from './grade';
 import { LensBlur } from './lensBlur';
 import { lookOf, Output } from './look';
 import { Prepass } from './prepass';
+import { Mirror } from './mirror';
 import { composeReflections } from './reflections';
 import { Grounding } from './shadows';
 import { Air } from './volumetrics';
@@ -53,9 +54,10 @@ export class NextPost implements PostChain {
     const sceneColor = lit.getTextureNode('output');
     // (HDR stays in 0 … 12: no NaN, no negative light and no firefly may reach the filters)
     let col: N = Fn(() => vec4(clamp(sceneColor.sample(screenUV).rgb, vec3(0), vec3(12)), float(1)))();
-    if (gfx.ssr) {
-      if (env.lakes && gfx.shaderDetail > 0) this.mirror = own(new LakeMirror(renderer, scene, gfx.reflRes ?? 1));
-      col = composeReflections({ prev: col, sceneColor, depthNode: pre.depth, normal: pre.mirrorNormal, mrNode: pre.surface, camera, gfx, ice: !!env.ice, lakes: this.mirror, own });
+    if (gfx.ssr) new Mirror({ camera, pre, lit, gfx, own }); // (after the grounding, whose context it extends)
+    if (gfx.ssr && env.lakes) {
+      if (gfx.shaderDetail > 0) this.mirror = own(new LakeMirror(renderer, scene, gfx.reflRes ?? 1));
+      col = composeReflections({ prev: col, sceneColor, depthNode: pre.depth, normal: pre.mirrorNormal, mrNode: pre.surface, camera, gfx, ice: !!env.ice, lakes: this.mirror, own, rays: false });
     }
     this.grade = new Grade(camera, { ...gfx, motionBlur: false }, env, true); // (here the blur follows the vectors of the pre-pass, not the middle of the picture)
     // (before TRAA: the shafts are cut out with this frame's shifted depth and would shimmer along every edge after it)

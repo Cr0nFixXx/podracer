@@ -94,10 +94,22 @@ export interface MirrorInputs {
   /** what the rays find */ sceneColor: N;
   depthNode: N; /** view-space normal at a uv */ normal: N; /** r reflectivity, g roughness, b surface tag */ mrNode: N;
   camera: THREE.PerspectiveCamera; gfx: GfxSettings; ice: boolean; lakes?: LakeMirror; own(d: { dispose?: () => void }): void;
+  /** false: only the planes of the lakes, the rays are part of the materials (mirror.ts) */ rays?: boolean;
+}
+
+/** The mirror planes of the lakes alone. */
+function layLakes(prev: N, depthNode: N, mrNode: N, camera: THREE.PerspectiveCamera, icy: boolean, lakes: LakeMirror): N {
+  return Fn(() => {
+    const d = depthNode.sample(screenUV).r, vz = perspectiveDepthToViewZ(d, float(camera.near), float(camera.far)).negate(), mr = mrNode.sample(screenUV), ice = icy ? frozen(mr.b) : null;
+    const border = min(screenUV, oneMinus(screenUV)), fade = ssInv(102.0, 42.0, vz).mul(smoothstep(0.0, 0.07, min(border.x, border.y))).mul(step(d, 0.9998));
+    const lake = ice ? step(0.8125, mr.b) : smoothstep(0.7, 0.95, mr.b), plane = resolvePlane(lakes.target.texture, ice), coverage = lakes.amount.mul(lake).mul(fade).mul(ssInv(0.287, 0.102, mr.g));
+    return vec4(prev.rgb.mul(oneMinus(plane.a.mul(coverage))).add(clamp(plane.rgb, vec3(0), vec3(2.18)).mul(coverage)), 1);
+  })();
 }
 
 /** Uniform-flow, flicker-free SSR and the lake plane, laid over the picture so far. */
-export function composeReflections({ prev, sceneColor, depthNode, normal, mrNode, camera, gfx, ice: icy, lakes, own }: MirrorInputs): N {
+export function composeReflections({ prev, sceneColor, depthNode, normal, mrNode, camera, gfx, ice: icy, lakes, own, rays = true }: MirrorInputs): N {
+  if (!rays) return lakes ? layLakes(prev, depthNode, mrNode, camera, icy, lakes) : prev;
   const camNear = float(camera.near), camFar = float(camera.far);
   // 2026-12-05: `binaryRefine` (shader detail ≥ 1) – a ray that passes behind a surface between two steps still counts as a hit
   // and is bisected onto the surface: no more gaps in the mirror image of thin things (rails, pylons, pods), and its edges are
