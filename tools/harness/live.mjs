@@ -1,0 +1,51 @@
+// A harness page that stays open (2026-12-25): on a machine without a graphics card loading a track takes minutes, a further picture
+// only seconds. The page is loaded once, after that every command goes to a local control port.
+//
+//   node tools/harness/live.mjs start "engine=next&fast&tex=256" 960x540    (runs until `stop`, start it in the background)
+//   node tools/harness/live.mjs shot  boonta start /tmp/a.jpg               track, view (start | tempo | kurve | landschaft or any view of game.ts), file
+//   node tools/harness/live.mjs eval  "return __podracer.gfx.engine"        any code in the page, `g` is the running game
+//   node tools/harness/live.mjs again /tmp/b.jpg "g.scene.fog = null"       change something in the running scene, draw it again and take a picture
+//   node tools/harness/live.mjs log                                         messages of the page since the last call
+//   node tools/harness/live.mjs stop
+//
+// Build the page first: node tools/harness/build.mjs game. Needs Playwright outside the project (see ref.mjs). LIVE_GPU=1 uses the real card.
+import { createRequire } from 'node:module';
+import fs from 'node:fs';
+import http from 'node:http';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const HERE = path.dirname(fileURLToPath(import.meta.url)), OUT = path.join(HERE, 'out'), PORT = +(process.env.LIVE_PORT ?? 5199);
+const [cmd, ...rest] = process.argv.slice(2);
+
+if (cmd !== 'start') {
+  const body = JSON.stringify({ cmd, rest: cmd === 'shot' ? [rest[0], rest[1], path.resolve(rest[2] ?? 'live.jpg')] : cmd === 'again' ? [path.resolve(rest[0]), rest[1] ?? ''] : rest });
+  const req = http.request({ host: '127.0.0.1', port: PORT, method: 'POST', timeout: 1200000 }, r => { let t = ''; r.on('data', d => { t += d; }); r.on('end', () => { console.log(t); process.exit(r.statusCode === 200 ? 0 : 1); }); });
+  req.on('error', e => { console.error(`Keine Sitzung auf Port ${PORT}: ${e.message}`); process.exit(2); }); req.end(body);
+} else {
+  const load = () => { for (const d of [process.env.PLAYWRIGHT_DIR, '/tmp/pw', process.cwd()].filter(Boolean)) try { return createRequire(path.join(d, 'x.js'))('playwright'); } catch { /* next place */ } console.error('Playwright fehlt, siehe ref.mjs'); process.exit(2); };
+  const { chromium } = load(), [w, h] = (rest[1] ?? '960x540').split('x').map(Number);
+  const pages = http.createServer((q, r) => { const f = path.join(OUT, path.basename(new URL(q.url, 'http://x').pathname)); if (!fs.existsSync(f)) { r.writeHead(404); r.end(); return; } r.writeHead(200, { 'Content-Type': f.endsWith('.html') ? 'text/html; charset=utf-8' : 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' }); fs.createReadStream(f).pipe(r); });
+  await new Promise(r => pages.listen(0, '127.0.0.1', r));
+  const browser = await chromium.launchServer({ channel: 'chromium', headless: true, args: ['--no-sandbox', '--ignore-gpu-blocklist', '--enable-unsafe-webgpu', ...(process.env.LIVE_GPU ? [] : ['--enable-features=Vulkan', '--use-vulkan=swiftshader', '--use-webgpu-adapter=swiftshader', '--use-angle=swiftshader', '--disable-gpu-watchdog'])] });
+  const p = await (await chromium.connect(browser.wsEndpoint())).newPage({ viewport: { width: w, height: h } }), log = [];
+  p.setDefaultTimeout(1200000);
+  p.on('console', m => { if (m.type() !== 'debug') log.push(`${m.type()}: ${m.text().slice(0, 500)}`); }); p.on('pageerror', e => log.push('pageerror: ' + String(e.stack ?? e).slice(0, 600))); p.on('crash', () => log.push('Seite abgestürzt'));
+  // the same throw of the dice in every session, so that two pictures can be compared
+  await p.addInitScript(() => { let s = 20261224; Math.random = () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; });
+  await p.goto(`http://127.0.0.1:${pages.address().port}/game.html?${rest[0] ?? 'engine=next&fast'}`); await p.waitForFunction(() => typeof window.refShot === 'function');
+  let last = null; // [track, view] of the picture `again` repeats
+  const save = f => p.screenshot({ path: f, type: f.endsWith('.png') ? 'png' : 'jpeg', ...(f.endsWith('.png') ? {} : { quality: 92 }), timeout: 600000 });
+  const run = code => p.evaluate(c => new Function('g', `return (async () => { ${c} })()`)(window.__podracer), code);
+  const does = {
+    shot: async ([track, view, file]) => { const i = await p.evaluate(t => window.trackIndex(t), track); if (i < 0) throw new Error('unbekannte Strecke ' + track); last = [i, view]; const known = ['start', 'tempo', 'kurve', 'landschaft'].includes(view), info = await p.evaluate(([n, v, r]) => (r ? window.refShot(n, v) : window.track(n, v)), [i, view, known]); await save(file); return `${info ?? ''}`.slice(0, 300); },
+    again: async ([file, code]) => { const r = code ? await run(code) : undefined; if (!last) throw new Error('erst ein Bild mit shot'); await p.evaluate(([n, v, k]) => (k ? window.refShot(n, v) : window.track(n, v)), [...last, ['start', 'tempo', 'kurve', 'landschaft'].includes(last[1])]); await save(file); return r === undefined ? 'ok' : JSON.stringify(r); },
+    eval: async ([code]) => JSON.stringify(await run(code), null, 1) ?? 'undefined',
+    log: async () => log.splice(0).join('\n') || 'keine Meldungen',
+  };
+  http.createServer((q, r) => { let t = ''; q.on('data', d => { t += d; }); q.on('end', async () => {
+    const { cmd: c, rest: a } = JSON.parse(t), t0 = Date.now();
+    if (c === 'stop') { r.end('beendet'); await browser.kill(); process.exit(0); }
+    try { const o = await does[c](a); r.end(`${o}\n[${((Date.now() - t0) / 1000).toFixed(1)} s, ${log.length} Meldungen]`); } catch (e) { r.writeHead(500); r.end(`FEHLER ${String(e.message ?? e).split('\n').slice(0, 6).join('\n')}`); }
+  }); }).listen(PORT, '127.0.0.1', () => console.log('bereit'));
+}

@@ -5,9 +5,9 @@ Part of the Skill: arena-wa-state
 
 **Repo:** `https://github.com/Cr0nFixXx/podracer.git`
 
-**Base Branch:** `Claude_proto` at `3c051c45320368eecc179d386e910d5d3cf2a0bc`
+**Base Branch:** `Claude_proto` at `84508b66b61d7de0e613df77f262a3f314a51464`
 
-**Session Branch:** `01a29e89-9cfb-7664-a29c-b39a8bc8556d_Claude_1e`
+**Session Branch:** `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`
 
 **Last Successful Commit:** `348e95503778cb63b2ec6545d3b3f79c413ae12d`
 
@@ -17,11 +17,11 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 5
+**Session Number:** 6
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
-**Scope and exclusions:** Sitzung 1 lieferte Plan, Ausgangsbilder und Demo. Sitzung 2 lieferte 1A. Sitzung 3 lieferte 1B, 4A und 1C. Sitzung 4 lieferte den Code von 1D und 1E. Sitzung 5 nimmt beide ab und setzt Teil 1 ab 1F fort. Streckenverlauf, Kollisionsformen, Fahrwerte, IDs und Reihenfolgen bleiben in allen Teilen unverändert. Neue Bauten, Tiere und Fahrer sind eigene Entwürfe.
+**Scope and exclusions:** Sitzung 1 lieferte Plan, Ausgangsbilder und Demo. Sitzung 2 lieferte 1A. Sitzung 3 lieferte 1B, 4A und 1C. Sitzung 4 lieferte den Code von 1D und 1E. Sitzung 5 nahm 1E ab und lieferte 1F, 1G, 1M und 1N. Sitzung 6 behebt den durchsichtigen Boden der neuen Kette, holt die offenen Bildproben in der Sandbox nach und setzt mit 1H fort. Streckenverlauf, Kollisionsformen, Fahrwerte, IDs und Reihenfolgen bleiben in allen Teilen unverändert. Neue Bauten, Tiere und Fahrer sind eigene Entwürfe.
 
 **Acceptance criteria:** Jeder Schritt erfüllt die Abnahme in seiner Plandatei. Vergleichswerte der 17 Strecken in [PLAN.PART2.md](PLAN.PART2.md) bleiben gleich.
 
@@ -143,18 +143,19 @@ Part of the Skill: arena-wa-state
 
 **Step:** 1D
 
-**Status:** `BLOCKED`
+**Status:** `IN_PROGRESS`
 
-Code von 1D, 1F, 1G und 1M ist fertig und besteht alle automatischen Prüfungen. Es fehlt je eine Bildprobe in voller Güte, die der Software-Renderer nicht im Zeitlimit schafft. 1E und 1N sind abgenommen.
+Die GPU-Proben des Auftraggebers (`User_Uploads/Bildproben/26122423/`) zeigen die alte Kette: Im Befehl fehlte `engine=next`, die Pipelineliste nennt SMAA statt TRAA. Sie gelten als Ausgangslage, nicht als Beleg für 1D, 1F, 1G und 1M. Gemeldeter Fehler: Mit der neuen Kette ist der Boden neben der Strecke durchsichtig.
 
 ### NEXT STEP
 
-Auf einem Rechner mit Grafikkarte `REF_GPU=1 node tools/harness/ref.mjs boonta --query probe` ausführen. Der Bogen belegt 1D (Kontakt zum Boden), 1F (Kugel und Schatten), 1G (Schächte) und 1M (`tempo`). Danach 1H beginnen.
+Den durchsichtigen Boden mit `engine=next` und Profil „Hoch“ in einer offenen Prüfsitzung (`tools/harness/live.mjs`) nachstellen, Ursache beheben, dann die Proben für 1D, 1F, 1G und 1M mit `engine=next` aufnehmen.
 
 ### LAST CHANGES
 
 #### FILES
 
+- `tools/harness/live.mjs`: Prüfseite, die offen bleibt. Laden einmal, danach je Bild 35 bis 170 s statt über 5 min.
 - `package.json`: `npm run build` setzt seine Speichergrenze selbst (1.100 MB).
 - `HANDOFF.md`, `PLAN.PART1.md`, `README.md`, `docs/`: Stand, Regeln, Quellen, Bericht der Schritte 1D bis 1N.
 - `src/game/render/skyPhotos.ts`, `terrain.ts`, `atmosphere.ts`, `Game.ts`: Fernkulisse steht im Dunst des Fotos statt in den Farben des gemalten Himmels (1G).
@@ -276,7 +277,9 @@ Auf einem Rechner mit Grafikkarte `REF_GPU=1 node tools/harness/ref.mjs boonta -
 
 ## COMMITS
 
-- **`THIS`:** 1N: Quittung.
+- **`THIS`:** 1D: Sitzung 6, offene Prüfsitzung für Bildproben in der Sandbox.
+- **`5682660463d4cdafd0be4490ffc2523024ad5eb5`:** Bildproben des Auftraggebers.
+- **`06ac18ce4c9fc998b30aa5decdfe80104f051014`:** 1N: Quittung.
 - **`348e95503778cb63b2ec6545d3b3f79c413ae12d`:** 1N: Abnahme, Speichergrenze im Build-Skript, Doku der Schritte 1D bis 1N.
 - **`17dc98a3908d6c75caefe43cd82ada85a2a44bcf`:** 1G: Fernkulisse im Dunst des Foto-Himmels.
 - **`e819b9ff77bc0dfc69eb10e6c54e4bf4b91d7e05`:** 1M: Verlauf nur bei einem echten Kameraschnitt verwerfen.
