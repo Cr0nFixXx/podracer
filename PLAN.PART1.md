@@ -1,6 +1,6 @@
 # Teil 1: Grafikengine
 
-**Nächste Aktion:** Vier Bildproben auf einer Grafikkarte abschließen (1D, 1F, 1G, 1M, Befehl in der [STATE.md](STATE.md)), danach 1H.
+**Nächste Aktion:** `npm run proben 1G` auf der RTX 4090 (GPU-Zeit der Luft), daneben 1H fortsetzen. 1D, 1F und 1M sind abgenommen ([Bericht](docs/verlauf/2026-12-25-abnahme.md)).
 
 **Stand:** 1A bis 1G, 1M, 1N und der Messstand 4A sind umgesetzt. 1M und 1N sind vorgezogen, weil sie nur den Vorpass brauchen. Geprüfter Commit und offene Punkte stehen in der [STATE.md](STATE.md).
 **Reihenfolge:** Teil 1 → [Teil 2](PLAN.PART2.md) → [Teil 3](PLAN.PART3.md) → [Teil 4](PLAN.PART4.md). Ausnahme: Der Messstand 4A kommt direkt nach 1B. Weltvorgaben: [PLAN.WORLDS.md](PLAN.WORLDS.md). Haltepunkte für deine Freigabe: [Teil 4](PLAN.PART4.md).

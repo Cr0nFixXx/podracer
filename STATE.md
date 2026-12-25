@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`
 
-**Last Successful Commit:** `593459aab1a4124d9e7e8b2776a573908f9bc2ff`
+**Last Successful Commit:** `a0f9938084a290757ff59b75f08f23b1a55a9050`
 
 **Remote:** `origin`
 
@@ -33,16 +33,16 @@ Part of the Skill: arena-wa-state
    - [x] *1A: Messlatte und Vergleichswerkzeug*
    - [x] *1B: Three.js r188 und neues Render-Gerüst*
    - [x] *1C: Vorpass, Bewegungsvektoren, zeitliche Kantenglättung*
-   - [ ] *1D: Verdeckung, Kontaktschatten, Streulicht*
+   - [x] *1D: Verdeckung, Kontaktschatten, Streulicht*
    - [x] *1E: Schatten*
-   - [ ] *1F: HDRI-Himmel, Umgebungslicht, Belichtung*
+   - [x] *1F: HDRI-Himmel, Umgebungslicht, Belichtung*
    - [ ] *1G: Volumetrische Luft*
    - [ ] *1H: Material-Kern*
    - [ ] *1I: Texturen in zwei Güteklassen*
    - [ ] *1J: Reflexionen*
    - [ ] *1K: Partikel 2.0*
    - [ ] *1L: Wetter 2.0*
-   - [ ] *1M: Kamera, Wackeln, Bewegungsunschärfe*
+   - [x] *1M: Kamera, Wackeln, Bewegungsunschärfe*
    - [x] *1N: Farbe und Ausgabe*
    - [ ] *1O: Grafikeinstellungen*
    - [ ] *1P: Abnahme Teil 1*
@@ -143,15 +143,15 @@ Part of the Skill: arena-wa-state
 
 **Step:** 1H
 
-**Status:** `PENDING_CHECKS`
+**Status:** `IN_PROGRESS`
 
-Der Auftraggeber hat bestätigt, dass der Boden mit SSGI wieder sichtbar ist. Neu ist `npm run proben`: Das Werkzeug misst die Abnahmepunkte von 1D, 1F, 1G und 1M und nennt je Probe bestanden oder nicht. Vorläufe in der Sandbox: 1D, 1F und 1M innerhalb der Grenzen. Der Lauf auf dem veröffentlichten Stand steht aus. 1G braucht die RTX 4090.
+1D, 1F und 1M sind in der Sandbox gemessen und abgenommen ([Bericht](docs/verlauf/2026-12-25-abnahme.md)). Der Auftraggeber hat bestätigt, dass der Boden mit SSGI wieder sichtbar ist. Von 1G fehlt nur die GPU-Zeit auf der RTX 4090.
 
 Stand 1H unverändert: Bodenarten als Textur-Ebenen und Texturprüfung aktiv, Relief und Glanz gebaut, aber ausgeschaltet (`surfaceCore`).
 
 ### NEXT STEP
 
-`node tools/harness/proben.mjs 1F --nur zeiten --software` auf dem Commit dieses Standes, danach `npm run check`, `harness:build`, `build:web`, `check:net`, `build`.
+Vom Auftraggeber erbeten: `npm run proben 1G` auf der RTX 4090, Ergebnisblock in den Chat. Unabhängig davon weiter mit 1H: Bildprobe des Material-Kerns (`engine=next&core=1&aa=none&tex=256&rs=0.25&fast`, Ansicht `landschaft` auf boonta, mit Relief und mit `userData.relief.value = 0`). Bei Erfolg `surfaceCore` einschalten.
 
 ### LAST CHANGES
 
@@ -231,7 +231,8 @@ Stand 1H unverändert: Bodenarten als Textur-Ebenen und Texturprüfung aktiv, Re
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-25T16:28Z | 1F | `THIS` | proben.mjs 1F --nur zeiten --software --rs 0.2, ganzer Tag | PENDING | |
+| 2026-12-25T16:42Z | 1F | `a0f9938084a290757ff59b75f08f23b1a55a9050` | proben.mjs 1F --nur zeiten --software --rs 0.2, ganzer Tag | PASS | Überblendung 0,04 EV in 0,5 s, Grenze 0,3 EV. |
+| 2026-12-25T16:44Z | 1F | `a0f9938084a290757ff59b75f08f23b1a55a9050` | npx tsc --noEmit, harness:build, npm run build (nur Prüfwerkzeug geändert, voller Lauf auf `6220861`) | PASS | Alle Exit 0. |
 | 2026-12-25T16:26Z | 1F | `6220861aad91027f04d0e08891cf724207c1b6f4` | npm run check, harness:build, build:web, check:net, build | PASS | Alle Exit 0: 411 Modultests, 17 Strecken, HTTP 200. |
 | 2026-12-25T16:15Z | 1F | `6220861aad91027f04d0e08891cf724207c1b6f4` | proben.mjs 1F, Überblendung mit Nachmessung | FAIL | Meldete 0,05 EV, aber grober und feiner Durchgang lagen bei Sekunde 140 um 0,26 EV auseinander. Ursache: Die Belichtung passt sich je Bild um höchstens 0,1 s an, ein Bild der Probe steht für bis zu 4 s. Sie läuft jetzt mit, das Fenster ist breiter, beide Enden werden verglichen. |
 | 2026-12-25T16:09Z | 1M | `7f80819949b86ab35f837cde0da512b2e7583b6a` | proben.mjs 1M --software --rs 0.35 | PASS | Eigener Pod behält 97 % seiner Kanten bei 500 km/h, Boden in Fahrtrichtung 46 %. |
@@ -324,7 +325,7 @@ Stand 1H unverändert: Bodenarten als Textur-Ebenen und Texturprüfung aktiv, Re
 - **Texturbudget:** Gelände 12 von 16 bei Ultra mit SSGI und zwei Schattenlampen. Boden und Fels liegen zusätzlich als Einzeltexturen im Speicher, weil andere Materialien sie noch einzeln lesen: 21 MB bei 1K, 85 MB bei 2K (gerechnet). Entfällt, wenn 1H auch Piste und Fels umstellt.
 - **Abnahmeproben (Sitzung 8):** 1D, 1F und 1M werden in der Sandbox gemessen, 1G nur auf der Karte des Auftraggebers.
 - **1D, 1F, 1G, 1M (Stand Sitzung 7):** je eine Bildprobe in voller Güte offen, siehe NEXT STEP. 1G verlangt zusätzlich die Zeitmessung auf der RTX 4090 (unter 1,2 ms), örtliche Nebelkörper fehlen. 1M: keine Tiefenschärfe im Hangar.
-- **1F:** Der Wechsel zwischen zwei Himmeln mit neu gebackenen Spiegelungen ist im Browser ungeprüft.
+- **1F:** Der Wechsel zwischen den Himmeln mit neu gebackenen Spiegelungen ist seit Sitzung 8 im Browser geprüft (ganzer Tag, boonta). Andere Wetterlagen nur im Modultest.
 - **1C:** Bei bewegter Kamera meldet mindestens ein Bildpunkt eine Geschwindigkeit von 72.333 Bildpunkten. TRAA verwirft ihn. Vor der Bewegungsunschärfe (1M) die Stelle suchen und den Wert begrenzen.
 - **4A:** Die Abnahme „höchstens 3 % Abweichung auf deinem Rechner“ kann nur der Auftraggeber bestätigen. In der Sandbox liegen zwei Läufe 0,8 m auseinander, weil das erste Rennen Zustände auf der Seite hinterlässt.
 - **1B, offen für den Auftraggeber:** r188 rechnet die Mehrfachstreuung der Umgebungsspiegelung neu. Metall in `classic` weicht deshalb von r187 ab (Startplatz: Mittel 1,4, höchstens 63 von 255; Himmel und Gelände sind gleich). Pixelgleich ginge nur mit einer Kopie des alten Lichtmodells. `classic` entfällt mit 1P.
@@ -335,7 +336,8 @@ Stand 1H unverändert: Bodenarten als Textur-Ebenen und Texturprüfung aktiv, Re
 
 ## COMMITS
 
-- **`THIS`:** 1F: Belichtung läuft im Zeitraffer der Probe mit.
+- **`THIS`:** 1D, 1F, 1M: Quittung der Abnahme.
+- **`a0f9938084a290757ff59b75f08f23b1a55a9050`:** 1F: Belichtung läuft im Zeitraffer der Probe mit.
 - **`6220861aad91027f04d0e08891cf724207c1b6f4`:** 1F: Überblendung misst auffällige Sekunden fein nach.
 - **`7f80819949b86ab35f837cde0da512b2e7583b6a`:** 1D, 1F, 1G, 1M: Abnahmeproben mit einem Befehl.
 - **`8bc6f3727ae3339acf23c50a958a01b61ee130f7`:** 1H: Quittung der Sitzung 7, Speicherregeln für Build und Check.
