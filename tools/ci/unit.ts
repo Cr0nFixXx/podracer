@@ -29,7 +29,7 @@ import { nozzlePlanFor, POD_NOZZLES } from '../../src/game/podNozzles';
 import { PlayerView, rearCamera, seatCamera } from '../../src/game/playerView';
 import { DIFFICULTIES, PILOTS, PODS, STAT_KEYS, THEMES, TRACKS, type PodDef, type StatKey, type TrackDef } from '../../src/game/data';
 import { makeTerrainField, terrainLeafMaker } from '../../src/game/terrain';
-import { detailKindForTheme, detailNormalTexture, surfaceTileKey, setTextureAnisotropy, stackSets } from '../../src/game/textures';
+import { detailKindForTheme, detailNormalTexture, heightSpan, type TexSet, surfaceTileKey, setTextureAnisotropy, stackSets } from '../../src/game/textures';
 import { isSurfaceTile } from '../../src/game/texStore';
 import { impactSection } from '../../src/game/impacts';
 import { depotGeometry, lunarSites } from '../../src/game/lunarWorks';
@@ -6854,6 +6854,18 @@ test('ground layers: sets of one size share an array, every layer holds the byte
   // one ground used twice needs one layer, a set alone in its size stays a plain texture
   const twice = stackSets([a, a, d]); eq(twice.sets.map(s => s.layer), [0, 0, 1], 'the same set twice:'); eq(bytes(twice.sets[0].map).depth, 2, 'layers of it:'); const lone = stackSets([a, b]); ok(lone.sets[0] === a && lone.sets[1] === b, 'nothing to share');
   dispose(); twice.dispose(); lone.dispose(); setTextureAnisotropy(8); eq(sets[0].map.anisotropy, 16, 'a disposed array is let go:');
+});
+
+test('height span: the used part of a height channel, per layer, never narrower than 8 % and never outside a readable picture', () => {
+  const make = (n: number, f: (i: number) => number) => { const d = new Uint8Array(n * n * 4); for (let i = 0; i < n * n; i++) d[i * 4 + 3] = f(i); const t = new THREE.DataTexture(d, n, n); return { map: t, normalMap: t, rhMap: t } as never as TexSet; };
+  // the loose ground of the desert (0.39 … 0.56), an even plate, and the whole range
+  const sand = make(64, i => 100 + (i % 44)), plate = make(64, () => 128), full = make(64, i => i % 256);
+  const [a, b] = heightSpan(sand); nearT(a, 100 / 255, 'sand from', 0.02); nearT(b, 143 / 255, 'sand to', 0.02);
+  const [c, d] = heightSpan(plate); nearT(d - c, 0.08, 'an even plate stays shallow', 1e-9); nearT((c + d) / 2, 128 / 255, 'around its own height', 0.01);
+  const [e, f] = heightSpan(full); ok(e < 0.04 && f > 0.96, `the whole range: ${e} … ${f}`);
+  // as layers of one array each keeps its own span, and a set without bytes (a picture still loading) is taken as it is
+  const { sets, dispose } = stackSets([sand, full]); eq(sets.map(s => heightSpan(s)), [[a, b], [e, f]], 'layers:'); dispose();
+  eq(heightSpan({ map: new THREE.Texture({ width: 4, height: 4 } as never) } as never as TexSet), [0, 1], 'no bytes:');
 });
 
 // (last: it draws every world with the real post chain on a device made of paper, see shaderlimits.ts)

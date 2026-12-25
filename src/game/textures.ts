@@ -27,6 +27,22 @@ function toTex(data: Uint8Array, size: number, srgb: boolean, aniso: number) {
 
 const cache = new Map<string, TexSet>();
 
+const spans = new WeakMap<THREE.Texture, Map<number, [number, number]>>();
+/** What the height channel of a set really uses: from its 2nd to its 98th hundredth. The photo sets of loose ground stay within a sixth of
+ *  the range (2026-12-25: 0.39 … 0.56), so a relief meant to be 5 cm deep came out as 8 mm. Measured once per set. */
+export function heightSpan(set: TexSet): [number, number] {
+  const layer = set.layer ?? 0, known = spans.get(set.map) ?? new Map<number, [number, number]>(), old = known.get(layer); if (old) return old;
+  const { data, width, height } = set.map.image as { data?: Uint8Array; width: number; height: number }, count = width * height, bins = new Uint32Array(256);
+  let span: [number, number] = [0, 1];
+  if (data && data.length >= (layer + 1) * count * 4) {
+    const step = Math.max(1, Math.floor(count / 90000) | 1); let n = 0;
+    for (let i = 0; i < count; i += step) { bins[data[(layer * count + i) * 4 + 3]]++; n++; }
+    const at = (share: number) => { let s = 0; for (let b = 0; b < 256; b++) { s += bins[b]; if (s >= share * n) return b / 255; } return 1; };
+    const lo = at(0.02), hi = at(0.98), half = Math.max(0.04, (hi - lo) / 2), mid = (lo + hi) / 2; span = [mid - half, mid + half]; // (an almost even set has no relief to dig up)
+  }
+  known.set(layer, span); spans.set(set.map, known); return span;
+}
+
 /** The arrays in use, for a change of the anisotropy in a running race. */
 const stacks = new Set<THREE.DataArrayTexture>();
 /** Several sets as the layers of one colour and one relief array (plan step 1H). A material that reads four grounds binds two textures then

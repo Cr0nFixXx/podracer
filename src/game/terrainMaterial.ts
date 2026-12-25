@@ -1,6 +1,6 @@
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
-import { detailKindForTheme, detailNormalTexture, lavaDetailTexture, macroTexture, type TexSet } from './textures';
+import { detailKindForTheme, detailNormalTexture, heightSpan, lavaDetailTexture, macroTexture, type TexSet } from './textures';
 import { deposits, patches, settleEdge } from './groundSampling';
 import { calmGloss, groundRelief, RELIEF } from './render/surface';
 import type { WaveLook } from './waterDeck';
@@ -195,9 +195,10 @@ export function terrainMaterial(o: TerrainMatOpts) {
   let sunk: N = null;
   if (o.relief) {
     const gx = dFdx(groundAt), gy = dFdy(groundAt), sx = dFdx(wp.xz).div(7.2), sy = dFdy(wp.xz).div(7.2), stony = clamp(sp.x, 0, 1);
+    const full = (h: N, set: TexSet): N => { const [lo, hi] = heightSpan(set); return clamp(h.sub(lo).div(hi - lo), 0, 1); };
     const tall = (move: N): N => {
-      const loose = groundField.height(o.ground.map, move.mul(perMetre), gx, gy, o.ground.layer);
-      const t = texture(o.gravel.map, wp.xz.add(warp.mul(3.78)).add(move).div(7.2)), stones = (o.gravel.layer === undefined ? t : t.depth(int(o.gravel.layer))).grad(sx, sy).a;
+      const loose = full(groundField.height(o.ground.map, move.mul(perMetre), gx, gy, o.ground.layer), o.ground);
+      const t = texture(o.gravel.map, wp.xz.add(warp.mul(3.78)).add(move).div(7.2)), stones = full((o.gravel.layer === undefined ? t : t.depth(int(o.gravel.layer))).grad(sx, sy).a, o.gravel);
       return mix(loose, stones, stony);
     };
     // (none on a slope that is rock anyway. The normal of the mesh, not `normalWorld`: that one is made from this very relief, and asking

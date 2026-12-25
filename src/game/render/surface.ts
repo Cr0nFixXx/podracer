@@ -30,6 +30,17 @@ export const RELIEF: { value: number } & N = uniform(1);
 export const RELIEF_REACH = [13, 25] as const;
 const LOOK = 10, BACK = 4;
 
+/** How much of the sun a hollow loses to its own surroundings, 0 … 0.85. `base` = how deep the point lies (0 top … 1 bottom), `low` = how deep
+ *  the relief is where the ray has climbed that far. `gain` = how many times the heights would fit into 0 … 1, see `heightSpan`. */
+export function selfShadow(base: N, low: (climbed: N) => N, gain = 1): N {
+  const block = float(0).toVar();
+  Loop({ start: 1, end: BACK + 1 }, ({ i }: { i: N }) => {
+    const climbed = base.mul(float(i).div(BACK + 1)).toVar();
+    block.assign(max(block, base.sub(climbed).sub(low(climbed))));
+  });
+  return smoothstep(0.03, 0.26, gain === 1 ? block : block.mul(gain)).mul(0.85);
+}
+
 export interface ReliefOptions {
   /** height 0 … 1 at a point moved by `move` metres (x, z); has to bring its own gradients, it is read inside a loop */ height: (move: N) => N;
   /** from the lowest to the highest point, metres */ depth: N;
@@ -56,15 +67,12 @@ export function groundRelief({ height, depth, full }: ReliefOptions): { move: N;
         const over = deep.sub(ground), under = before.sub(deep).add(step), back = clamp(over.div(max(over.add(under), 1e-4)), 0, 1).toVar();
         at.addAssign(way.mul(step).mul(back)); const base = clamp(deep.sub(back.mul(step)), 0, 1).toVar();
         // back towards the sun: does something nearby stand higher than the ray?
-        const rise = dot(TO_SUN, n).toVar(), block = float(0).toVar();
+        const rise = dot(TO_SUN, n).toVar(), lost = float(0).toVar();
         If(rise.greaterThan(0.02), () => {
           const slope = TO_SUN.sub(n.mul(rise)).div(max(rise, 0.16)).xz.mul(depth).toVar();
-          Loop({ start: 1, end: BACK + 1 }, ({ i }: { i: N }) => {
-            const climbed = base.mul(float(i).div(BACK + 1)).toVar();
-            block.assign(max(block, base.sub(climbed).sub(low(at.add(slope.mul(climbed))))));
-          });
+          lost.assign(selfShadow(base, climbed => low(at.add(slope.mul(climbed)))));
         });
-        out.assign(vec3(at, oneMinus(smoothstep(0.03, 0.26, block).mul(near).mul(0.85))));
+        out.assign(vec3(at, oneMinus(lost.mul(near))));
       }
     });
     return out;

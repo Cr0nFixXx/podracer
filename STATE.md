@@ -143,7 +143,7 @@ Part of the Skill: arena-wa-state
 
 **Step:** 1H
 
-**Status:** `IN_PROGRESS`
+**Status:** `PENDING_CHECKS`
 
 1G ist abgenommen: Die Luft kostet auf der RTX 4090 bei 2560 x 1440 0,17 ms (Grenze 1,2 ms). Damit sind 1A bis 1G, 1M und 1N fertig.
 
@@ -157,6 +157,11 @@ Bildprobe des Material-Kerns auf der Render-Sandbox: `engine=next&core=1&aa=none
 
 #### FILES
 
+- `src/game/render/surface.ts`, `materials.ts`, `terrainMaterial.ts`: Material-Kern auch für Piste, Fels und alle Untergründe: Selbstschatten im Relief, ruhiger Glanz, Verdeckung in Vertiefungen, Nässe nach Porosität, Laufspuren an Felswänden. Noch ausgeschaltet (1H).
+- `src/game/textures.ts` (`heightSpan`): genutzter Höhenbereich je Textursatz, Relief in echten Zentimetern (1H).
+- `src/game/groundOptions.ts`, `world.ts`: Optionen der Untergründe in einem Modul, das Spiel und Shaderprüfung gemeinsam nutzen.
+- `tools/ci/shaderlimits.ts`, `unit.ts`: zeichnet jeden Untergrund fest und weich, dazu Piste und Fels je Welt. Test für `heightSpan`.
+- `tools/harness/game.ts` (`blur=0`), `ab.sh`, `remote-setup.sh`: Bildproben ohne Bewegungsunschärfe, Einrichtung der Render-Sandbox.
 - `tools/harness/proben.mjs`, `proben.ts`, `package.json`: `npm run proben` misst 1D, 1F, 1G und 1M gegen die Grenzen des Plans, unter Windows, Linux und macOS, mit Bericht und Bildern.
 - `tools/harness/game.ts`: `aa` gilt auch nach `fast` und `ultra`, neuer Parameter `mb=0|1` (Bewegungsunschärfe).
 - `src/game/render/skyPhotos.ts`: Obergrenze der Sonne in den Spiegelungen als einstellbare Größe, Wert unverändert.
@@ -232,6 +237,11 @@ Bildprobe des Material-Kerns auf der Render-Sandbox: `engine=next&core=1&aa=none
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-25T17:40Z | 1H | `THIS` | npm run check | PENDING | |
+| 2026-12-25T17:40Z | 1H | `THIS` | Bildproben mit `core=1`: boonta (nah, Start, Kurve), frost, aquilaris im Regen | PENDING | |
+| 2026-12-25T17:37Z | 1H | `THIS` | CORE=1 shaderlimits: neun Welten, alle Untergründe fest und mit weichem Rand | PASS | Höchstens 12 Texturen, kein Name doppelt. |
+| 2026-12-25T17:36Z | 1H | `3586a574e1228db495339bffd9754203c7fbf623` | Höhenkanal der Bodentexturen gemessen (boonta) | FAIL | Lockerer Boden 0,39 bis 0,56, Geröll 0,46 bis 0,64. Relief von 5 cm kam als 8 mm an. Behoben mit `heightSpan`. |
+| 2026-12-25T17:27Z | 1H | `3586a574e1228db495339bffd9754203c7fbf623` | live.mjs, `engine=next&core=1&aa=none&sh=3&sd=2&tex=1024&rs=1`, boonta Landschaft, mit und ohne Relief | PASS | 222 Pipelines, 0 Fehler, Relief ohne Bildfehler, Wirkung zu schwach. |
 | 2026-12-25T16:40Z | 1G | `a1efca349cc118ce59846650a24c008bf5099e64` | npm run proben 1G auf der RTX 4090 des Auftraggebers, 2560 x 1440, 320 Messungen | PASS | Luft 0,17 ms (Strahlen allein 0,17, Unterschied des ganzen Bilds 0,10), Grenze 1,2 ms. Ganzes Bild 20,8 ms. [Werte](User_Uploads/Bildproben/26122517/proben.json) |
 | 2026-12-25T16:42Z | 1F | `a0f9938084a290757ff59b75f08f23b1a55a9050` | proben.mjs 1F --nur zeiten --software --rs 0.2, ganzer Tag | PASS | Überblendung 0,04 EV in 0,5 s, Grenze 0,3 EV. |
 | 2026-12-25T16:44Z | 1F | `a0f9938084a290757ff59b75f08f23b1a55a9050` | npx tsc --noEmit, harness:build, npm run build (nur Prüfwerkzeug geändert, voller Lauf auf `6220861`) | PASS | Alle Exit 0. |
@@ -339,7 +349,8 @@ Bildprobe des Material-Kerns auf der Render-Sandbox: `engine=next&core=1&aa=none
 
 ## COMMITS
 
-- **`THIS`:** 1G: Abnahme mit der Messung auf der RTX 4090, Render-Sandbox dokumentiert.
+- **`THIS`:** 1H: Kern für Piste, Fels und alle Untergründe, Höhenbereich je Textursatz gemessen.
+- **`3586a574e1228db495339bffd9754203c7fbf623`:** 1G: Abnahme mit der Messung auf der RTX 4090, Render-Sandbox dokumentiert.
 - **`954fe270d32e1e216dee0b15c1a879b35ed64f97`:** Bildproben des Auftraggebers (1G auf der RTX 4090).
 - **`a1efca349cc118ce59846650a24c008bf5099e64`:** 1D, 1F, 1M: Quittung der Abnahme.
 - **`a0f9938084a290757ff59b75f08f23b1a55a9050`:** 1F: Belichtung läuft im Zeitraffer der Probe mit.

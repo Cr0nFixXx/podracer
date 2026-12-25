@@ -11,10 +11,11 @@ const {
   normalLocal, normalView, normalViewGeometry, normalWorldGeometry, normalize, positionLocal, positionView, positionWorld, pow,
   oneMinus, smoothstep, texture, uniform, uv, vec2, vec3, vertexColor, min,
 } = TSL;
-import { aggregateTexture, detailNormalTexture, macroTexture, type DetailKind, type TexSet } from './textures';
+import { heightSpan, aggregateTexture, detailNormalTexture, macroTexture, type DetailKind, type TexSet } from './textures';
 import { rainSlopes, DRIFT_SNOW, DRIFT_TINT, GLINT_ROUGH, cloudShade, driftVeil, glintGrains, strataTint, type StrataDef } from './terrainMaterial';
 import type { SandLook } from './sandDeck';
 import { deposits, patches, settleEdge } from './groundSampling';
+import { calmGloss, RELIEF_REACH, selfShadow, TO_SUN } from './render/surface';
 
 /* ------------------------------------------------------------------------------------------------
  * High-performance, flicker-free track & cliff surface material (WebGPU + WebGL2 fallback):
@@ -70,6 +71,9 @@ export interface SurfaceOpts {
   /** 2026-12-05 – dynamic ground: the relief of the furrows the engines press into this ground (sandDeck.ts). Lit like the ground
    *  itself: the slope of the relief tilts the normal, a trough is a little darker, a rim a little lighter. */
   sand?: SandLook;
+  /** next chain (plan step 1H): the relief throws its own shadow, the gloss does not flicker, hollows hide from the light of the sky, wet
+   *  ground darkens by how porous it is, and water runs down steep rock. Without it the material is the one of the classic chain. */
+  core?: boolean;
   /** 2026-12-05 – drifting sand: colour of the veils the wind drives over this ground and how much of them it carries (0 … 1),
    *  see `driftVeil` in terrainMaterial.ts */
   drift?: { color: string; amount: number; /** how much of the ground's colour a full veil replaces (default `DRIFT_TINT`) */ tint?: number };
@@ -97,9 +101,10 @@ function safePerturbNormal(tsN: N, uvIn: N, dist: N) {
   return normalize(T.mul(tsN.x.mul(sc)).add(B.mul(tsN.y.mul(sc))).add(Nn.mul(max(tsN.z, float(0.25)))));
 }
 
-/** Fast 6–12 step adaptive POM with secant refinement & strict epsilon guard. */
-function pomUV(mapWithH: THREE.Texture, uvIn: N, scale: number, maxLayers: number, field?: ReturnType<typeof patches>) {
-  const baseL = Math.max(4, Math.min(6, Math.round(maxLayers * 0.45)));
+/** Fast 6–12 step adaptive POM with secant refinement & strict epsilon guard. With `shade` (next chain, from Ultra on; the gain of
+ *  its heights, see `selfShadow`) the way back to the sun is looked at as well: z = how much of its light arrives in the hollow. */
+function pomUV(mapWithH: THREE.Texture, uvIn: N, scale: number, maxLayers: number, field?: ReturnType<typeof patches>, shade = 0): N {
+  const baseL = Math.max(4, Math.min(6, Math.round(maxLayers * 0.45))) + (shade ? 2 : 0);
   const peakL = baseL * 2;
   return Fn(() => {
     const p = positionView; const d = length(p);
@@ -113,7 +118,7 @@ function pomUV(mapWithH: THREE.Texture, uvIn: N, scale: number, maxLayers: numbe
     const det = max(dot(T, T), dot(B, B));
     const quadJump = dot(dp1, dp1).add(dot(dp2, dp2));
     const fade = ssInv(field ? 87.0 : 65.0, field ? 21.0 : 16.0, d).mul(smoothstep(1e-7, 2e-6, det)).mul(ssInv(180000.0, 45000.0, quadJump));
-    const out = vec2(uvIn).toVar();
+    const out = (shade ? vec3(uvIn, 1) : vec2(uvIn)).toVar();
     If(fade.greaterThan(0.01), () => {
       const invmax = inverseSqrt(max(det, float(1e-7)));
       const V = normalize(p.negate());
@@ -148,7 +153,15 @@ function pomUV(mapWithH: THREE.Texture, uvIn: N, scale: number, maxLayers: numbe
       const after = h.sub(curDepth);
       const before = previous.sub(curDepth).add(layerDepth);
       const w = clamp(after.negate().div(max(before.sub(after), 1e-5)), 0.0, 1.0);
-      out.assign(mix(cur, prev, w));
+      if (!shade) { out.assign(mix(cur, prev, w)); return; }
+      const hit = mix(cur, prev, w).toVar(), base = clamp(curDepth.sub(w.mul(layerDepth)), 0, 1).toVar();
+      const sun = cameraViewMatrix.mul(vec4(TO_SUN, 0)).xyz, rise = dot(sun, Nn).toVar();
+      out.assign(vec3(hit, 1));
+      If(rise.greaterThan(0.02).and(d.lessThan(RELIEF_REACH[1])), () => {
+        const slope = vec2(dot(sun, T.mul(invmax)), dot(sun, B.mul(invmax))).div(max(rise, 0.16)).mul(scale);
+        const block = selfShadow(base, (climbed: N) => depth(hit.add(slope.mul(climbed))), shade);
+        out.assign(vec3(hit, oneMinus(block.mul(oneMinus(smoothstep(RELIEF_REACH[0], RELIEF_REACH[1], d))))));
+      });
     });
     return out;
   })();
@@ -176,7 +189,10 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   const warpedBase = scatter ? baseUV.add(mWarp.rg.sub(0.5).mul(rock ? 0.176 : 0.125)) : baseUV;
   const field = scatter ? patches(warpedBase, rock ? 0.142 : ice ? 0.81 : 0.46) : undefined;
   const plx = o.parallax ?? 0;
-  const pUV = plx > 0 ? pomUV(set.map, warpedBase, plx, o.layers ?? 10, field) : warpedBase;
+  const span = o.core ? heightSpan(set) : [0, 1] as [number, number]; // (what the height channel really uses)
+  const core = !!o.core, shaded = core && plx > 0 && (o.layers ?? 10) >= 12;
+  const looked = plx > 0 ? pomUV(set.map, warpedBase, plx, o.layers ?? 10, field, shaded ? Math.min(5, 1 / (span[1] - span[0])) : 0) : warpedBase, pUV = shaded ? looked.xy : looked;
+  if (shaded) mat.receivedShadowNode = ((light: N) => light.mul(looked.z)) as N;
   const dist = length(positionView);
   const sampleSet = field?.sample(set, plx ? pUV.sub(warpedBase) : undefined);
   const baseSample = sampleSet?.albedo ?? texture(set.map, pUV);
@@ -280,7 +296,19 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
     ledgeM = smoothstep(0.46, 0.78, nw.y.add(sampleH.sub(0.5).mul(0.28)).add(macroV.sub(0.5).mul(0.2))).mul(o.ledge.amount);
     col = mix(col, color(o.ledge.color).mul(mix(float(0.82), float(1.12), macroV)), ledgeM);
   }
-  if (wetAmt > 0) col = col.mul(oneMinus(wetU.mul(0.36 * wetAmt))).mul(mix(float(1), float(0.74), puddle));
+  // Water that ran down steep rock leaves darker, smoother streaks. They start under ledges and hold on to hollows.
+  let streak: N = null;
+  if (core && rock) {
+    const along = positionWorld.x.add(positionWorld.z).mul(0.7071), across = positionWorld.x.sub(positionWorld.z).mul(0.7071);
+    const face = mix(along, across, smoothstep(0.35, 0.65, abs(nw.x.add(nw.z)).mul(0.7071).div(max(length(nw.xz), 0.05))));
+    const run = texture(macro, vec2(face.mul(0.115).add(mWarp.r.mul(0.09)), positionWorld.y.mul(0.0061)));
+    streak = smoothstep(0.54, 0.83, run.g.mul(0.62).add(run.b.mul(0.38))).mul(smoothstep(0.45, 0.12, clamp(nw.y, 0.0, 1.0)))
+      .mul(oneMinus(sampleH).mul(0.45).add(0.55));
+    col = mix(col, col.mul(vec3(0.60, 0.55, 0.52)), streak.mul(0.72));
+  }
+  // Porous ground drinks water and turns dark, dense stone hardly changes: the roughness of the dry surface tells which it is.
+  if (wetAmt > 0) col = core ? col.mul(oneMinus(wetU.mul(wetAmt).mul(mix(float(0.16), float(0.58), smoothstep(0.35, 0.92, sampleN.a))))).mul(mix(float(1), float(0.8), puddle))
+    : col.mul(oneMinus(wetU.mul(0.36 * wetAmt))).mul(mix(float(1), float(0.74), puddle));
   if (wetAmt > 0) col = col.mul(mix(vec3(1.0, 1.0, 1.0), WEATHER.tint as unknown as N, clamp(wetU.mul(0.85 * wetAmt).add(puddle.mul(0.5)), 0.0, 1.0))); // (white while the rain is water)
   if (snowAmt > 0) col = mix(col, vec3(0.9, 0.94, 1.0), snowM);
   // ---- dynamic ground (2026-12-05): veils of sand in the wind; a trough is darker than the ground beside it, a rim lighter ----
@@ -295,6 +323,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   mat.colorNode = col;
 
   // ---- NaN-safe, flicker-free normal mapping ----
+  let tilt: N = null;
   if (bump) {
     const ns = (o.normalScale ?? 1) * (ice ? 1 : rock ? 1.14 : 1.19);
     const nT = sampleN.xyz.mul(2).sub(1);
@@ -329,6 +358,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
       n = mix(n, vec3(g.tilt, 1.0), glintM);
     }
     // Modulate UV kept in compact range via baseUV derivatives so high sAcc never loses precision
+    if (core) { const flat = normalize(n); tilt = gravel ? flat.xy.add(gravel.rg.sub(128/255).mul(exposure).mul(2.42)) : flat.xy; }
     const roadNormal = safePerturbNormal(normalize(n), baseUV, dist);
     mat.normalNode = roadNormal;
     if (gravel) {
@@ -351,7 +381,10 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   rough = mix(rough, max(rough, float(0.36)), smoothstep(48.0, 220.0, dist));
   if (glintM) rough = mix(rough, float(GLINT_ROUGH), glintM);
   if (microT && !ice) rough = rough.add(microT.a.sub(0.5).mul(microF).mul(0.09).mul(oneMinus(puddle)));
-  mat.roughnessNode = clamp(rough, 0.067, 1.0);
+  if (streak) rough = mix(rough, rough.mul(0.8), streak);
+  mat.roughnessNode = tilt ? calmGloss(clamp(rough, 0.067, 1.0), tilt) : clamp(rough, 0.067, 1.0);
+  // Hollows see less of the sky. three takes the same number to keep reflections out of them, so a crack does not shine like a mirror.
+  if (core) mat.aoNode = mix(float(1), smoothstep(span[0], span[0] + (span[1] - span[0]) * 0.55, sampleH).mul(0.42).add(0.58), oneMinus(puddle).mul(ssInv(140.0, 40.0, dist)));
 
   // ---- emissive ----
   if (set.emissiveMap) mat.emissiveNode = (sampleSet?.emission ?? texture(set.emissiveMap, pUV).rgb).mul(color(o.emissive ?? '#ffffff')).mul(o.emissiveIntensity ?? 1.6);

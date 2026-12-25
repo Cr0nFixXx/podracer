@@ -17,6 +17,12 @@ import { NextPost } from '../../src/game/render/pipeline';
 import { RaceLights } from '../../src/game/raceLights';
 import { PRESETS } from '../../src/game/settings';
 import { stackSets, type TexSet } from '../../src/game/textures';
+import { THEMES as WORLDS } from '../../src/game/data';
+import { groundOptions } from '../../src/game/groundOptions';
+import { trackLife } from '../../src/game/groundTracks';
+import { surfaceCore } from '../../src/game/render/surface';
+import { buildSandDeck } from '../../src/game/sandDeck';
+import { SURFACES } from '../../src/game/surfaces';
 
 const MAX = 16, FRAGMENT = 2;
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -71,7 +77,7 @@ const canvas: Any = { width: 64, height: 64, style: {}, addEventListener() {}, r
 // ---- the worlds
 const tex = (name: string, srgb = false, n = 4) => { const t = new THREE.DataTexture(new Uint8Array(n * n * 4).fill(128), n, n); t.name = name; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.needsUpdate = true; return t; };
 const set = (name: string, glow = false, n = 4): TexSet => ({ map: tex(`${name} Farbe`, true, n), normalMap: tex(`${name} Relief`, false, n), rhMap: tex(`${name} Höhe`, false, n), ...(glow ? { emissiveMap: tex(`${name} Glut`, true, n) } : {}) });
-const THEMES = Object.keys(STRATA);
+const THEMES = Object.keys(STRATA), /** where every ground is drawn: with rain, and dry */ GROUNDS_IN = ['jungle', 'desert'];
 
 let broken: string[] = [];
 async function world(theme: string) {
@@ -86,11 +92,21 @@ async function world(theme: string) {
   const glow = theme === 'lava', layers = layersFor(theme);
   // (as in world.ts: gravel and basin never exceed 1024, ground and rock follow the setting – two sizes at 2K and 4K, the dearer case)
   const [ground, gravel, basin, rock] = stackSets([set('Boden', glow, 8), set('Geröll'), set('Senke', !!layers.basinEmissive), set('Fels', false, 8)]).sets;
-  const o: TerrainMatOpts = { relief: process.env.CORE ? 2 : 0, calm: !!process.env.CORE, /* as in the game, see `surfaceCore` */ themeId: theme, ground, gravel, basin, rock, layers, strata: STRATA[theme], cloud: 0.4, bump: true, waterY: theme === 'desert' || theme === 'mesa' || theme === 'oovo' ? undefined : -20, glint: 0.5, drift: '#ccaa88' };
-  const mats: [string, THREE.Material][] = [['terrain', terrainMaterial(o)], ['road', surfaceMaterial(set('Piste', glow), {})], ['caveRock', caveMaterial(set('Höhle'), { tile: 15, strata: STRATA[theme], normalScale: 1.5 } as Any)]];
+  const core = surfaceCore(); // (as in the game)
+  const o: TerrainMatOpts = { relief: core ? 2 : 0, calm: core, themeId: theme, ground, gravel, basin, rock, layers, strata: STRATA[theme], cloud: 0.4, bump: true, waterY: theme === 'desert' || theme === 'mesa' || theme === 'oovo' ? undefined : -20, glint: 0.5, drift: '#ccaa88' };
+  const mats: [string, THREE.Material][] = [['terrain', terrainMaterial(o)], ['road', surfaceMaterial(set('Piste', glow), { core, formation: theme === 'ice' ? 'ice' : 'deck', aggregate: 0.68, parallax: 0.057, layers: 14, wet: 0.85, rain: true, puddles: 0.38, snow: theme === 'ice' ? 1 : 0, displace: 0.4, micro: 0.92, cloud: 0.2, glint: theme === 'ice' ? 0.8 : 0, glintOn: 'snow' })],
+    ['cliff', surfaceMaterial(set('Fels'), { core, formation: 'rock', strata: STRATA[theme], ledge: { color: '#ccbbaa', amount: 0.5 }, parallax: 0.058, layers: 14, normalScale: 1.5, detail: 0.62, micro: 0.65, cloud: 0.2 })], ['caveRock', caveMaterial(set('Höhle'), { tile: 15, strata: STRATA[theme], normalScale: 1.5 } as Any)]];
+  // Every ground of the game, in a world with rain and in a dry one: solid and as the soft edge that blends into its neighbour
+  if (GROUNDS_IN.includes(theme)) {
+    const deck = buildSandDeck(2, []);
+    SURFACES.forEach((s, i) => {
+      if (!s.tex) return; const so = groundOptions(i, WORLDS[theme], { plx: 1, layers: 14, bump: true, sim: 2, core, sand: deck && trackLife(i) > 0 ? deck.look : undefined });
+      for (const fade of [undefined, 'soft'] as const) mats.push([`${s.id}${fade ? ' weich' : ''}`, surfaceMaterial(set(s.id, !!s.tex.emissive), { ...so, fade })]);
+    });
+  }
   for (const [name, m] of mats) {
     m.name = name; const geo = new THREE.PlaneGeometry(20, 20, 2, 2); geo.rotateX(-Math.PI / 2); const n = geo.attributes.position.count;
-    geo.setAttribute('aSplat', new THREE.BufferAttribute(new Float32Array(n * 4).fill(0.3), 4)); geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3));
+    geo.setAttribute('aSplat', new THREE.BufferAttribute(new Float32Array(n * 4).fill(0.3), 4)); geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3)); geo.setAttribute('aFade', new THREE.BufferAttribute(new Float32Array(n).fill(0.5), 1));
     const mesh = new THREE.Mesh(geo, m); mesh.receiveShadow = mesh.castShadow = true; mesh.frustumCulled = false; scene.add(mesh);
   }
   const post = new NextPost(renderer, scene, camera, gfx, { world: theme, sun, sunShadow: shadow, flare: true, rain: 0 } as Any);
@@ -113,10 +129,11 @@ export async function shaderLimits(themes: string[] = THEMES): Promise<LimitRow[
 }
 
 if (/shaderlimits/.test(process.argv[1] ?? '')) {
+  if (process.env.CORE) (globalThis as Any).__SURFACE_CORE = process.env.CORE === '1';
   const only = process.env.THEME, rows = await shaderLimits(only ? [only] : THEMES); let bad = 0;
   for (const { theme, materials, ground, broken: names } of rows) {
     const over = !ground.length || names.length > 0 || materials.some(m => m.textures > MAX || m.samplers > MAX); if (over) bad++;
-    console.log(`${theme.padEnd(10)} ${!ground.length ? 'FEHLT   ' : over ? 'ZU VIELE' : 'ok      '} ${materials.slice(0, 4).map(m => `${m.name} ${m.textures}/${m.samplers}`).join(' · ')}`);
+    console.log(`${theme.padEnd(10)} ${!ground.length ? 'FEHLT   ' : over ? 'ZU VIELE' : 'ok      '} ${materials.slice(0, 4).map(m => `${m.name} ${m.textures}/${m.samplers}`).join(' · ')} (${materials.length} Materialien)`);
     if (names.length) console.log(`  doppelt vergeben: ${names.slice(0, 4).join(' · ')}`);
     if (only) console.log(`  Gelände: ${ground.join(' | ')}`);
   }
