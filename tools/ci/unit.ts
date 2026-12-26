@@ -1,5 +1,7 @@
 // Headless unit checks for pure game logic (part of `npm run check`). No framework: tiny test / expect helpers.
 // Env: ONLY=<substring> runs only the tests whose name contains it.
+import { FogPicker, fogBodies, frontAt, FRONT_NEAR, upwindEdge } from '../../src/game/render/localFog';
+import { Coat, COAT } from '../../src/game/render/coat';
 import { podPush } from '../../src/game/render/dustField';
 import { roomAt, SHOULDER } from '../../src/game/render/room';
 import { LIMIT, shaderLimits } from './shaderlimits';
@@ -6921,6 +6923,38 @@ test('lens drops of the next chain: many fine beads, few runners, none larger th
   const old = widest(false, false), beads = widest(false, true), run = widest(true, true); ok(old.share > 0.04, `classic ${old.share.toFixed(3)}`);
   ok(beads.share < 0.022 && run.share < 0.022, `widest bead ${(beads.share * 100).toFixed(1)} %, runner ${(run.share * 100).toFixed(1)} % of the height`); ok(beads.wet > 0.006 && beads.wet < 0.06, `beads cover ${(beads.wet * 100).toFixed(1)} % of the glass`); ok(run.wet < beads.wet, 'runners are the exception');
   ok(visorTile(false, true) !== visorTile(false) && visorTile(false, true) === visorTile(false, true), 'each kind is made once');
+});
+
+test('local fog: lies at features of the road, comes and goes without a jump, and never on an airless moon', () => {
+  let most = 0;
+  for (const def of TRACKS) {
+    const td = buildTrack(def), falls = [{ x: 10, y: 0, z: 10 }], a = fogBodies(td, def.theme, falls), b = fogBodies(td, def.theme, falls);
+    if (def.theme === 'oovo') { eq(a.length, 0, `${def.id}: mist without air:`); continue; }
+    ok(a.length > 3, `${def.id}: only ${a.length} bodies`); eq(a, b, `${def.id}: the same track, the same mist:`);
+    for (const f of a) ok([f.x, f.y, f.z, f.rx, f.ry, f.rz, f.yaw, f.thick].every(Number.isFinite) && f.rx > 5 && f.ry > 1 && f.rz > 5 && f.thick < 3, `${def.id}: ${JSON.stringify(f)}`);
+    // a ride along the road at 150 m/s and 60 pictures a second: no body jumps in or out
+    const p = new FogPicker(a), was = new Map<unknown, number>(), S = td.main.samples; let last = new Map(was);
+    for (let i = 0; i < 1200 && i + 1 < S.length; i++) for (let k = 0; k < 2; k++) {
+      const s = S[i], q = S[i + 1], t = k / 2, now = new Map<unknown, number>(); p.pick({ x: s.x + (q.x - s.x) * t, y: s.y + 4, z: s.z + (q.z - s.z) * t }, (_, body, share) => { if (body) now.set(body, share); });
+      if (i || k) for (const body of new Set([...now.keys(), ...last.keys()])) most = Math.max(most, Math.abs((now.get(body) ?? 0) - (last.get(body) ?? 0))); last = now;
+    }
+  }
+  ok(most < 0.12, `a body changed by ${most.toFixed(3)} within one metre`);
+});
+test('storm front: a wall behind the upwind edge at any strength, it never crosses the track', () => {
+  for (const def of TRACKS) for (const az of [0.3, 2.1, 4.4]) {
+    const td = buildTrack(def), wx = Math.sin(az), wz = Math.cos(az), edge = upwindEdge(td, wx, wz); let before = -1e9;
+    for (let s = 0; s <= 1.001; s += 0.1) { const at = frontAt(edge, s); ok(at >= before && at <= edge - FRONT_NEAR + 1e-6, `${def.id}: the wall stands at ${at.toFixed(0)}, the track begins at ${edge.toFixed(0)}`); before = at; }
+    ok(td.paths.every(p => p.samples.every(q => q.x * wx + q.z * wz >= edge - 1e-6)), `${def.id}: edge`);
+  }
+});
+test('coat of the weather: settles on a field that stood in it, grows, melts and dries, and is only a look', () => {
+  Coat.clear(); const c = new Coat(), storm = { gust: 'dust', gustAmt: 1, gustColor: '#c8a070', rain: 0, cover: 0 }, calm = { ...storm, gust: 'none', gustAmt: 0 }, wet = { ...calm, rain: 1 };
+  c.step(0.016, storm); const grid = COAT.dust.value; ok(grid > 0.5 && grid < 0.9, `on the grid ${grid}`); for (let t = 0; t < 60; t += 0.1) c.step(0.1, storm); ok(COAT.dust.value > grid && COAT.dust.value <= 1, `after a minute ${COAT.dust.value}`);
+  for (let t = 0; t < 20; t += 0.1) c.step(0.1, wet); ok(COAT.dust.value < 0.1 && COAT.wet.value > 0.95, `rain washes it off: ${COAT.dust.value}, wet ${COAT.wet.value}`); for (let t = 0; t < 30; t += 0.1) c.step(0.1, calm); ok(COAT.wet.value < 0.05, `dry again: ${COAT.wet.value}`);
+  // what the weather does to a race comes from the environment alone: the same numbers whatever the graphics settings are
+  for (const theme of ['desert', 'ice', 'jungle', 'lava']) for (const wx of ['dust', 'snow', 'storm', 'fog'] as const) { const th = THEMES[theme], go = () => { const t = resolveEnvironment(th, 'day', wx).timeline.eval(30); return [t.grip, t.heat, t.wind, t.wet]; }; eq(go(), go(), `${theme}/${wx}:`); }
+  Coat.clear(); eq([COAT.dust.value, COAT.frost.value, COAT.wet.value], [0, 0, 0], 'cleared:');
 });
 
 // (last: it draws every world with the real post chain on a device made of paper, see shaderlimits.ts)

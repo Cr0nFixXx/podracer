@@ -51,6 +51,21 @@ export class CloudLight {
     })();
   }
 
+  private readonly beamAt = uniform(new THREE.Vector3()); private readonly beamWay = uniform(new THREE.Vector3(0, 0, 1)); private readonly beamPower = uniform(0);
+  /** the head lamp that shines into the rain, null = off */
+  beam(at: THREE.Vector3 | null, to?: THREE.Vector3, power = 0) { this.beamPower.value = at && to ? power : 0; if (at && to) { this.beamAt.value.copy(at); this.beamWay.value.copy(to).sub(at).normalize(); } }
+  /** Light a falling drop or flake throws at the eye: it is a small lens, so lamps behind and beside it, the sun ahead and a flash of lightning
+   *  make it flare up. `p` = its place, `look` = the way from the eye to it. For the vertex stage: once per drop, not per pixel. */
+  drop(p: N, look: N): N {
+    return Fn(() => {
+      const glow = this.flashNode.mul(0.9).toVar();
+      for (const l of this.lamps) { const way = l.at.sub(p); glow.addAssign(l.colour.mul(4.2).div(dot(way, way).mul(0.05).add(1))); }
+      const out = p.sub(this.beamAt), far = dot(out, out).sqrt().max(0.5), cone = smoothstep(0.84, 0.985, dot(out.div(far), this.beamWay));
+      glow.addAssign(vec3(0.87, 0.94, 1).mul(cone.mul(this.beamPower).mul(5.5).div(far.mul(0.07).add(1).pow(2))));
+      return glow.add(this.sunTint.mul(pow(max(dot(look, this.toSun), 0), 14).mul(0.9)));
+    })();
+  }
+
   /** `colour` null = off */
   lamp(i: number, at: THREE.Vector3 | null, colour?: THREE.Color, gain = 1) { const l = this.lamps[i]; if (!l) return; if (!at || !colour) { l.colour.value.setRGB(0, 0, 0); return; } l.at.value.copy(at); l.colour.value.copy(colour).multiplyScalar(gain); }
   /** colours of sun and sky as they are now, brought to a mean of 1 */

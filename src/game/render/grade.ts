@@ -6,6 +6,7 @@ import * as TSLmod from 'three/tsl';
 import type { GfxSettings } from '../settings';
 import type { SunShadow } from '../sunShadow';
 import { VISOR_FIELD, visorTile } from '../visor';
+import { macroTexture } from '../textures';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
@@ -21,7 +22,7 @@ export interface PostEnv { /** id of the world, for its colour correction */ wor
 export type CineUniforms = { uniforms: { time: { value: number }; speed: { value: number }; boost: { value: number }; damage: { value: number }; flash: { value: number }; flow: { value: number } } };
 export type GodRays = { uniforms: { sunPos: { value: THREE.Vector2 }; intensity: { value: number } } };
 /** Session 11 lens effects: sun glare/flare strength, viewport aspect, rain droplets on the lens (0..1), sun colour */
-export type Lens = { flare: { value: number }; aspect: { value: number }; rain: { value: number }; sunColor: { value: THREE.Color } | null; /** colour of the drops (white = water; Malastare: methane green) */ rainTint: { value: THREE.Color } };
+export type Lens = { flare: { value: number }; aspect: { value: number }; rain: { value: number }; sunColor: { value: THREE.Color } | null; /** colour of the drops (white = water; Malastare: methane green) */ rainTint: { value: THREE.Color }; /** ice that grows from the rim of the lens, 0 … 1 (null: this world has no frost) */ frost: { value: number } | null };
 /** Projected tail segments: six player nozzles and one per bank for two rivals. */
 export type Heat = { plumes: { value: THREE.Vector4 }[]; tails: { value: THREE.Vector2 }[]; strength: { value: number } };
 
@@ -38,7 +39,7 @@ export class Grade {
       sunColor = uniform(new THREE.Color(1.0, 0.9, 0.72));
       this.godRays = { uniforms: { sunPos: uniform(new THREE.Vector2(0.5, 0.5)), intensity: uniform(0) } };
     }
-    this.lens = { flare: uniform(0), aspect: uniform(camera.aspect), rain: uniform(env.rain ?? 0), sunColor, rainTint: uniform(new THREE.Color(1, 1, 1)) };
+    this.lens = { flare: uniform(0), aspect: uniform(camera.aspect), rain: uniform(env.rain ?? 0), sunColor, rainTint: uniform(new THREE.Color(1, 1, 1)), frost: this.lensOn && env.ice && gfx.engine === 'next' ? uniform(0) : null };
     if (this.lensOn) this.heat = { plumes: Array.from({ length: 10 }, () => uniform(new THREE.Vector4(-2, -2, 25, 0))), tails: Array.from({ length: 10 }, () => uniform(new THREE.Vector2())), strength: uniform(0) };
   }
 
@@ -97,6 +98,15 @@ export class Grade {
         if (fine) { dropM = dropM.mul(0.5); rim = rim.mul(0.8); }
         uvS = clamp(uvv.sub(offset.mul(fine ? 0.011 : 0.021).div(asp)), vec2(0.001), vec2(0.999));
       }
+      // Frost (plan step 1L): needles of ice from the rim inwards, thick at the corners, the middle stays clear at any strength.
+      let ice: N = null, needles: N = null;
+      if (this.lens.frost) {
+        const F = this.lens.frost as unknown as N, q = c.mul(vec2(aspectU, 1)), rimward = smoothstep(0.48, 1.0, length(q)); ice = float(0).toVar();
+        const wide = texture(macroTexture(), q.mul(0.83).add(0.21)).level(0), thin = texture(macroTexture(), q.mul(3.4).add(wide.rg.mul(0.16))).level(0);
+        const fine_ = texture(macroTexture(), q.mul(9.7).add(thin.rg.mul(0.22))).level(0); needles = thin.b.mul(0.62).add(fine_.b.mul(0.38)).toVar();
+        ice.assign(smoothstep(0.6, 0.86, rimward.mul(F.mul(0.5).add(0.16)).add(needles.mul(0.62)).add(wide.b.mul(0.14)).sub(0.06)).mul(smoothstep(0, 0.2, rimward)).mul(smoothstep(0, 0.12, F)));
+        uvS = clamp(uvS.sub(thin.rg.sub(0.5).mul(ice).mul(0.026)), vec2(0.001), vec2(0.999));
+      }
       // Exhaust refraction uses the existing scene sample. Only pixels inside a projected plume need the distortion.
       if (lensOn) {
         const asp2 = vec2(aspectU, 1.0);
@@ -128,6 +138,7 @@ export class Grade {
         uvS = clamp(refracted, vec2(0.001), vec2(0.999));
       }
       const base = vec3(src.sample(uvS).level(0).rgb).toVar();
+      if (ice) base.assign(mix(base, vec3(0.86, 0.95, 1.06).mul(luminance(base).mul(0.7).add(0.09)).mul(needles.mul(1.5).add(0.42)), ice.mul(0.66)));
       if (motion) {
         const bs = u.speed.mul(smoothstep(0.27, 0.68, r)).mul(0.018);
         If(bs.greaterThan(0.0015), () => {

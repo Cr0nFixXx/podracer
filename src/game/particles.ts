@@ -625,7 +625,8 @@ export class Particles {
     }
   }
   /** Tiny short-lived splash crown where a rain drop hits the road. */
-  splash(p: THREE.Vector3, col: THREE.Color = C_SPLASH) { _v.set(0, 1.3, 0); this.alpha.spawn(p, _v, 0.13 + Math.random() * 0.09, 0.06, 0.46, col, col, 0.36, 0.5, 6); }
+  /** `vel` = speed of what the drop hits (a pod), so that the crown stays on it */
+  splash(p: THREE.Vector3, col: THREE.Color = C_SPLASH, vel?: THREE.Vector3) { _v.set(0, 1.3, 0); if (vel) _v.add(vel); this.alpha.spawn(p, _v, 0.13 + Math.random() * 0.09, 0.06, 0.46, col, col, 0.36, 0.5, 6); }
 
   /** Clean plasma exhaust sparks (no blinding grey smoke behind healthy pods!). */
   exhaust(p: THREE.Vector3, back: THREE.Vector3, baseVel: THREE.Vector3, col: THREE.Color, power: number, boost: number, scale = 1) {
@@ -862,7 +863,9 @@ export class Particles {
       const streak = oneMinus(smoothstep(wUv.mul(0.45), wUv, across.abs())).mul(oneMinus(smoothstep(0.3, 0.46, along.abs())));
       const taper = smoothstep(-0.43, 0.39, along).mul(0.68).add(0.41);
       mat.opacityNode = streak.mul(taper).mul(clamp(width.div(px), 0.27, 1)).mul(gustOpacity).mul(smoothstep(2.5, 7.0, vz)).mul(this.ambFade);
-      mat.colorNode = ambientTint.mul(varying(terminal)).mul(this.ambLight.mul(0.55).add(0.45));
+      const base: N = ambientTint.mul(varying(terminal)).mul(this.ambLight.mul(0.55).add(0.45));
+      // (next chain: threads of light where the engines, the head lamp, the sun or a flash shine through them)
+      mat.colorNode = this.cloud ? base.add(ambientTint.mul(varying(this.cloud.drop(wrapped, normalize(wrapped.sub(this.ambCam)))))) : base;
     } else if (flake) {
       // A flake is never smaller than about two pixels (a point of width w at distance d is w · half the screen height / d pixels
       // wide) – far away it is enlarged to that and fainter instead, so the distance fills with fine specks. Across the view it is
@@ -882,7 +885,7 @@ export class Particles {
       const tumble = varying(cos(t.mul(2.2).add(ph)).mul(0.13).add(0.87));
       const cap = rV.mul(tumble);
       mat.opacityNode = oneMinus(smoothstep(cap.mul(0.32), cap, dCap)).mul(lightV).mul(gustOpacity).mul(smoothstep(2.5, 6.2, vz)).mul(this.ambFade);
-      mat.colorNode = mix(color(SNOW_SHADE), color(tint ? new THREE.Color(tint) : SNOW_LIT), varying(flake.tone)).mul(this.ambLight);
+      mat.colorNode = mix(color(SNOW_SHADE), color(tint ? new THREE.Color(tint) : SNOW_LIT), varying(flake.tone)).mul(this.ambLight).mul(this.cloud ? varying(this.cloud.drop(wrapped, normalize(wrapped.sub(this.ambCam))).mul(0.55)).add(1) : float(1));
     } else mat.opacityNode = softDisc().mul(type === 'dust' ? 0.32 : 0.8).mul(gustOpacity).mul(smoothstep(2.5, 7.0, vz)).mul(this.ambFade);
     const sp = new THREE.Sprite(mat); sp.count = n; sp.frustumCulled = false;
     this.ambient = sp; this.ambN = n;

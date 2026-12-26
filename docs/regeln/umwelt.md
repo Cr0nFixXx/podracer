@@ -2,6 +2,13 @@
 
 Stand 23.12.2026. [Grafikkette](grafik.md) · [Fahrphysik](physik-steuerung.md) · [frühere Licht- und Klangabstimmungen](../verlauf/archiv/handbuch/regeln/umwelt.md)
 
+## Wetter der neuen Kette (1L)
+
+- **Nebelkörper** ([localFog.ts](../../src/game/render/localFog.ts)) stehen an Merkmalen der Strecke, nie zufällig. Neue Arten über `MIST` je Welt und `fogBodies`. `FOG_CAP` nicht erhöhen: Ein Gegner im dichtesten Nebel muss sichtbar bleiben.
+- **Sturmfront:** `frontAt` hält 330 m Abstand zur Strecke. Nie über die Fahrbahn ziehen lassen.
+- **Belag** ([coat.ts](../../src/game/render/coat.ts)) gilt für das ganze Feld und ist reine Optik. Neue Pod-Materialien über `coated()` führen, sonst glänzt ein Teil im Sandsturm wie frisch gewaschen.
+- Prüfansichten: `nebel_<dip|canyon|mouth|lake|spray>_<nr>_<abstand>_<höhe>` und `front_<höhe>`. Regen und Flocken stehen in der angehaltenen Prüfseite am Weltursprung, bis `g.particles.update(…)` sie zur Kamera holt.
+
 ## Zeit, Klima und Wetter
 
 [environment.ts](../../src/game/environment.ts) ist die gemeinsame Quelle für Auswahl, gültige Kombinationen, Beschriftung und Laufzeitwerte. Die UI fragt `timeOptionsFor` und `weatherOptionsFor` mit der **Themen-ID** ab. `sanitizeEnv` ersetzt unpassende Werte durch „Standard der Welt“. Für Oovo IV gibt es weder einen wählbaren Tagesverlauf noch einen Wetterwechsel.

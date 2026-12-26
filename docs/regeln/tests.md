@@ -77,20 +77,20 @@ Prüfseite der neuen Kette: `game.html?engine=next`, dazu `&post=velocity`, `&po
 npm run check --node-options=--max-semi-space-size=16
 ```
 
-## Render-Sandbox
+## Render-Sandboxes
 
-Seit 25.12.2026 stellt der Auftraggeber eine eigene Maschine für Bildproben: Debian 13, 4 Kerne, 16 GB, keine Grafikkarte, dauerhaft. Zugangsdaten gibt er im Chat, sie gehören **nicht** ins Projekt.
+Seit 26.12.2026 zwei Maschinen des Auftraggebers, beide Debian 13 und dauerhaft. Zugangsdaten gibt er im Chat, sie gehören **nicht** ins Projekt. Einrichtung und Befehle stehen auf jeder Maschine in `/root/RENDER.STATE.md`.
+
+| Maschine | Ausstattung | Aufgabe |
+|---|---|---|
+| GPU | 10 Kerne, 16 GB, Radeon Pro VII (RADV) | Alle Bildproben in voller Güte, Zeitmessungen |
+| CPU | 10 Kerne, 24 GB | Pflichtprüfungen (`/root/bin/gates.sh <SHA>`, rund 6 min), einzelne Modultests, Bildumwandlung |
 
 ```sh
-bash remote-setup.sh <Branch>      # einmalig, rund 3 min (tools/harness/remote-setup.sh)
-PLAYWRIGHT_DIR=/root/pw bash tools/harness/ab.sh relief 5201 "engine=next&core=1&aa=none&sh=3&tex=1024&rs=1" boonta landschaft "<Code für das zweite Bild>"
+LIVE_GPU=1 PLAYWRIGHT_DIR=/root/pw bash tools/harness/ab.sh name 5201 "engine=next&aa=smaa&sh=3&sd=2&tex=1024&rs=1&vol=3" boonta start "<Code für ein zweites Bild>"
 ```
 
-Mit eigenem Port laufen zwei bis drei Sitzungen nebeneinander, je Sitzung rund 2 GB. Der Speicherwächter `guard.sh` ist dort nicht nötig.
-
-## Render-Sandbox
-
-Bildproben und Pflichtprüfungen laufen seit 25.12.2026 auf einer Maschine des Auftraggebers mit 10 Kernen und 24 GB, ohne Grafikkarte. Zugangsdaten kommen vom Auftraggeber und stehen nicht im Projekt. Einrichtung und Befehle: `/root/RENDER.STATE.md` auf der Maschine.
+Unter Linux braucht Chromium für WebGPU genau `--enable-features=Vulkan --use-angle=vulkan`, `LIVE_GPU=1` setzt das. Ein Bild kostet 30 bis 40 s ab Start, jedes weitere 3 bis 4 s. Sechs Sitzungen nebeneinander liefen ohne Speichermangel. Zeitmessungen nur ohne zweite Sitzung.
 
 Bildproben auf der Grafikkarte des Auftraggebers **nicht** mehr anfordern (Vorgabe 25.12.2026). Leistung wird erst im Optimierungsteil gemessen, bis dahin meldet er starke Einbrüche selbst.
 

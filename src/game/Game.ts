@@ -6,6 +6,8 @@ import { warmLakeSurfaces } from './lakeMirror';
 import { beginTextureEpoch, generateTextures, hasTextureWorkers, restoreSkyTiles, setTextureAnisotropy, textureStats } from './textures';
 import { Headlights, makeBeams } from './lights';
 import { RaceLights } from './raceLights';
+import { FogPicker, fogBodies, frontAt, MIST_LEVEL, mistTint, upwindEdge } from './render/localFog';
+import { Coat, COAT } from './render/coat';
 import { TO_SUN } from './render/surface';
 import { TunnelRoom } from './render/room';
 import { FIELDS } from './render/dustField';
@@ -160,7 +162,8 @@ export class Game {
   headlights?: Headlights; private tmpM = new THREE.Matrix4();
   /** Session 13: environment timeline (time of day × weather) + derived runtime state */
   tl!: EnvTimeline; envBuild!: EnvBuild; envInit = false; baseGrip = 1; wet = 0; wetTarget = 0; private sunBaseI = 1; private envI = 0.85; private envLum = 1;
-  private photos?: SkyPhotos; private themeNow?: ThemeDef; private rebake?: (lum: number) => boolean; private endBake?: () => void; private bakeWait = 0; private fogFloor = 0;
+  private photos?: SkyPhotos; private themeNow?: ThemeDef; private rebake?: (lum: number) => boolean; private endBake?: () => void; private bakeWait = 0; private fogFloor = 0; private windAz = 0;
+  private mistNow: { picker: FogPicker; wx: number; wz: number; edge: number } | null = null;
   private sevPrev = 0; private darkPrev = 0; private dustBase = new THREE.Color(); lightLevel = 0;
   beams: ReturnType<typeof makeBeams> | null = null; private tmpE = new THREE.Euler();
   /** 2026-11-23: plasma heat shields under the pods over lava (look only); `shieldAmt` = how far each pod's shield is up, 0 … 1 */
@@ -325,7 +328,8 @@ export class Game {
     if (build.methane) { this.methaneSpray = new THREE.Color(0.5, 0.72, 0.3); this.methaneFlame = new THREE.Color(METHANE.flame).multiplyScalar(1.25); this.sky.uniforms.flashCol.value.setRGB(...METHANE.flash); }
     WEATHER.tint.value.setRGB(...(build.methane ? METHANE.wet : [1, 1, 1] as [number, number, number])); // (a global of all ground materials: set for every race)
     this.wxQ = [0, 0.5, 1][gfx.weatherFx ?? 2] ?? 1; setPodLodScale(gfx.podDetail ?? 1);
-    this.weather = new WeatherFx(fx, this.particles, this.scene, theme.sunAz * Math.PI / 180 + 1.1, build.bolt, build.methane); this.weather.quality = this.wxQ;
+    this.windAz = theme.sunAz * Math.PI / 180 + 1.1;
+    this.weather = new WeatherFx(fx, this.particles, this.scene, this.windAz, build.bolt, build.methane); this.weather.quality = this.wxQ;
     this.scene.add(this.particles.group); this.scene.add(this.debris.mesh); this.scene.add(this.scrap.mesh);
     this.scene.add(this.wreckage.group);
 
@@ -1025,6 +1029,13 @@ export class Game {
         const s = S[k]; if (s.gap || s.roof > 0) continue; const lat = (Math.random() * 2 - 1) * s.hw, x = s.x + s.rx * lat, z = s.z + s.rz * lat;
         this.particles.splash(this.tmpV.set(x, roadSurfaceAt(path, k, x, z).y + 0.07, z), this.methaneSpray ?? undefined);
       }
+      // … and on the engines of the own pod: along the top of each nacelle, from the nozzle forward
+      const v = pl.visual, jets = v?.exhaustLocal.length ?? 0;
+      if (v && jets && pl.dead <= 0) for (let i = Math.round(n * 0.22); i > 0; i--) {
+        v.exhaustWorld(Math.floor(Math.random() * jets), this.clock, this.tmpV, this.tmpV3, 0); const back = Math.random() * 3.4;
+        this.tmpV.addScaledVector(this.tmpV3, -back); this.tmpV.y += 0.62; this.tmpV.x += (Math.random() - 0.5) * 0.8; this.tmpV.z += (Math.random() - 0.5) * 0.8;
+        this.particles.splash(this.tmpV, this.methaneSpray ?? undefined, pl.vel);
+      }
     }
   }
 
@@ -1313,8 +1324,10 @@ export class Game {
   private feedAir(air: AirVolume | null) {
     const clouds = this.particles.cloud, glow = (i: number, at: THREE.Vector3 | null, colour?: THREE.Color, gain = 1) => { air?.lamp(i, at, colour, gain); clouds?.lamp(i, at, colour, gain * 0.9); };
     clouds?.tint(this.sun.color, this.hemi.color);
+    { const hl = this.views[0]?.headLamp; if (hl && hl.intensity > 0) clouds?.beam(hl.position, hl.target.position, hl.intensity / HEAD_LAMP); else clouds?.beam(null); }
     const q = this.profile.gfx.volumetrics ?? 2, vf = this.fog.volFog.value, eye = this.camera.position;
     if (air) air.set(this.sunDir, this.sun.color, this.sunBaseI * 0.55);
+    if (air) this.feedMist(air);
     if (air) air.medium(this.fog.density.value * 0.6, valleyHaze(this.themeNow?.id ?? '', vf), this.fogFloor, q >= 2 ? Math.min(0.85, 0.35 + 0.5 * vf) : 0);
     const mine = this.player, lamp = (i: number, pod: PodState | null, side: number) => {
       const v = pod?.visual; if (!pod || !v || pod.dead > 0) { glow(i, null); return; }
@@ -1325,6 +1338,22 @@ export class Game {
     let a: PodState | null = null, b: PodState | null = null, da = 170 * 170, db = da;
     for (const r of this.pods) { if (r === mine) continue; const d = r.pos.distanceToSquared(eye); if (d < da) { b = a; db = da; a = r; da = d; } else if (d < db) { b = r; db = d; } }
     lamp(0, mine, -1); lamp(1, mine, 1); lamp(2, a, 0); lamp(3, b, 0);
+  }
+  /** what the weather leaves on the pods (render/coat.ts) */ private readonly coat = new Coat();
+  /** Mist and storm wall of this track, made on first use. */
+  get mist() {
+    if (this.mistNow) return this.mistNow;
+    const wx = Math.sin(this.windAz), wz = Math.cos(this.windAz);
+    return (this.mistNow = { picker: new FogPicker(fogBodies(this.td, this.td.def.theme, this.world.cascades)), wx, wz, edge: upwindEdge(this.td, wx, wz) });
+  }
+  /** Mist where the land holds it, and the wall of a storm behind the upwind edge of the track (render/localFog.ts). Looks only. */
+  private feedMist(air: AirVolume) {
+    const fx = this.env, world = this.td.def.theme, m = this.mist, amount = Math.min(1.5, 0.55 + 0.95 * fx.volFog + 0.25 * fx.night);
+    m.picker.pick(this.camera.position, (i, b, k) => air.bodies.set(i, b, k * amount)); air.bodies.tint.setRGB(...mistTint(world));
+    air.bodies.air.copy(this.fog.color.value).multiplyScalar(MIST_LEVEL);
+    const wall = (fx.gust === 'dust' || fx.gust === 'snow') ? fx.gustAmt * this.wxQ : 0;
+    if (wall > 0) { air.front.colour.set(fx.gustColor); air.front.air.copy(this.fog.color.value); }
+    air.front.set(wall, m.wx, m.wz, frontAt(m.edge, wall), this.fogFloor, this.clock);
   }
   /** Hands the pictures of this moment and the colour of the ground below them to the photographic sky (next chain). */
   private feedSky(s: EnvSnap, dt: number, theme = this.themeNow) {
@@ -1369,6 +1398,7 @@ export class Game {
     }
     if (b.rainRoad) { if (snapWet) this.wet = this.wetTarget; else this.wet += Math.max(-0.02 * dt, Math.min(0.085 * dt, this.wetTarget - this.wet)); } // soaks in ~12 s, dries in ~50 s
     WEATHER.wet.value = b.rainRoad ? this.wet : 1;
+    if (this.profile.gfx.engine === 'next' && this.wxQ > 0) this.coat.step(dt, { gust: e.gust, gustAmt: e.gustAmt, gustColor: e.gustColor, rain: e.rain, cover: this.cover }); else Coat.clear();
     const f = this.weather ? this.weather.flash : 0;
     this.sun.intensity = this.sunBaseI; this.hemi.intensity = 0.58 + f * 3.0; this.scene.environmentIntensity = this.envI + f * 1.1; this.sky.uniforms.flash.value = f;
     // the haze and the clouds of dust light up with it (next chain, plan step 1L)
@@ -1626,7 +1656,7 @@ export class Game {
       post.shafts.set(this.sunDir, this.sun.color, Math.max(0, Math.min(1, (this.sunBaseI - 0.8) / 1.9)) * (0.6 + 0.8 * this.env.volFog)); // (clear day 0.8 · fog, dust storm 1.4 · moon 0.15)
       if (post instanceof NextPost && (post.volume || this.particles.cloud)) this.feedAir(post.volume ?? null);
     }
-    post.lens.aspect.value = this.camera.aspect;
+    post.lens.aspect.value = this.camera.aspect; if (post.lens.frost) post.lens.frost.value = this.wxQ > 0 ? COAT.frost.value : 0;
     if (post.heat) {
       const hz = post.heat, P = hz.plumes, camP = this.camera.position;
       for (let k = 0; k < P.length; k++) { P[k].value.set(-2,-2,30,0); hz.tails[k].value.set(0,0); }

@@ -11,6 +11,7 @@ import * as TSLmod from 'three/tsl';
 import type { ShadowMapRef } from '../sunShadow';
 import type { SunShafts } from '../sunShafts';
 import { macroTexture } from '../textures';
+import { makeFogBodies, makeStormFront, type FogBodies, type StormFront } from './localFog';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
@@ -32,6 +33,7 @@ export interface AirVolume extends SunShafts {
   /** light of a lightning flash in the haze, colour times strength (black = none) */ readonly flash: THREE.Color;
   /** haze per metre far up and on the valley floor, the height of that floor, strength of the drifting banks (0..1) */
   medium(clear: number, valley: number, floor: number, banks: number): void;
+  /** mist that lies at a place, and the wall of a storm (localFog.ts) */ readonly bodies: FogBodies; readonly front: StormFront;
   /** a lamp glowing in the haze; colour black = off */ lamp(i: number, at: THREE.Vector3 | null, colour?: THREE.Color, gain?: number): void;
 }
 
@@ -43,16 +45,19 @@ export function makeAirVolume(depthNode: N, camera: THREE.PerspectiveCamera, sha
   const state = { built: false, maps: [] as ShadowMapRef[], lit: false };
   const ray = () => { const vp = getViewPosition(screenUV, depthNode.sample(screenUV).r, projInv), dist = max(length(vp), 1e-3).toVar(); return { dist, ro: camWorld.mul(vec4(0, 0, 0, 1)).xyz, dir: camWorld.mul(vec4(vp.div(dist), 0)).xyz.toVar() }; };
 
+  const far = (at: N): N => max(length(getViewPosition(at, depthNode.sample(at).r, projInv)), 1e-3);
+  const bodies = makeFogBodies(), front = makeStormFront(ray, far, sunDir, sunCol.mul(strength), { tick });
+
   const march = Fn(() => {
     const maps = shadows.maps(); state.built = true; state.maps = maps; if (!maps.length) return vec4(0, 0, 0, 1);
-    const mats = maps.map(m => uniform(m.matrix)), { dist, ro, dir } = ray(), far = min(dist, AIR_REACH).toVar();
+    const mats = maps.map(m => uniform(m.matrix)), { dist, ro, dir } = ray(), reach = min(dist, AIR_REACH).toVar();
     const look = (k: number, p: N): N => { const c = mats[k].mul(vec4(p, 1)), map = texture(maps[k].depth, vec2(c.x, oneMinus(c.y))), layer = maps[k].layer; return (layer === undefined ? map : map.depth(layer)).compare(c.z.add(bias[k])); };
     const inside = (k: number, p: N): N => { const c = mats[k].mul(vec4(p, 1)); return max(abs(c.x.sub(0.5)), abs(c.y.sub(0.5))); };
     const mu = dot(dir, sunDir), hg = (g: number): N => float((1 - g * g) / (4 * Math.PI)).div(pow(max(float(1 + g * g).sub(mu.mul(2 * g)), 1e-3), 1.5));
     const phase = hg(0.74).mul(0.62).add(hg(0.12).mul(0.38)), jit = interleavedGradientNoise(screenCoordinate.xy.add(tick.mul(5.588238)));
     const through = float(1).toVar(), lit = float(0).toVar(), all = float(0).toVar(), prev = float(0).toVar();
     Loop(steps, ({ i }: { i: N }) => {
-      const a = float(i).add(1).div(steps), t1 = far.mul(a.mul(a)), dt = t1.sub(prev).toVar(), p = ro.add(dir.mul(prev.add(dt.mul(jit)))).toVar(); prev.assign(t1);
+      const a = float(i).add(1).div(steps), t1 = reach.mul(a.mul(a)), dt = t1.sub(prev).toVar(), p = ro.add(dir.mul(prev.add(dt.mul(jit)))).toVar(); prev.assign(t1);
       const m = texture(macroTexture(), p.xz.mul(0.0019).add(drift)).level(0), bank = mix(float(1), clamp(m.r.mul(1.5).add(m.g.mul(0.9)).sub(0.32), 0.15, 2.1), banks);
       const haze = clear.add(valley.mul(exp(max(p.y.sub(floor), 0).mul(-THIN)))).mul(bank), keep = exp(haze.mul(dt).negate()).toVar(), here = through.mul(oneMinus(keep));
       const sun = float(1).toVar();
@@ -76,7 +81,10 @@ export function makeAirVolume(depthNode: N, camera: THREE.PerspectiveCamera, sha
         }
         const open = step(0.9999, end), asked = sum.div(ws).mul(strength), light = oneMinus(exp(asked.div(-AIR_MAX))).mul(AIR_MAX).mul(mix(float(1), float(OVER_SKY), open));
         // (a flash comes from the whole cloud deck, not from the sun: all the air on the way glows for a moment, shadow or not)
-        const c = prev.rgb.add(sunCol.mul(light)).add(flash.mul(oneMinus(exp(air.div(ws).mul(-6))).mul(0.5))).toVar();
+        const c = vec3(prev.rgb).toVar(); front.lay(c, dist, flash);
+        c.addAssign(sunCol.mul(light).add(flash.mul(oneMinus(exp(air.div(ws).mul(-6))).mul(0.5))));
+        // (lit over all air on the way: the share of it the sun reaches, so a rock cuts its shadow out of the mist as well)
+        bodies.lay(c, { ro, dir, dist, lit: sum.add(1e-6).div(air.add(1e-6)), sun: sunCol.mul(strength), mu: dot(dir, sunDir), drift, flash });
         // ∫ 1/(h² + s²) ds along the ray: the glow of a point lamp in even haze
         for (const l of lamps) {
           const o = l.at.sub(ro), b = dot(o, dir), h = sqrt(max(dot(o, o).sub(b.mul(b)), 0.05));
@@ -95,7 +103,7 @@ export function makeAirVolume(depthNode: N, camera: THREE.PerspectiveCamera, sha
     medium(c, v, f, b) { clear.value = c; valley.value = v; floor.value = f; banks.value = b; },
     lamp(i, at, colour, gain = 1) { const l = lamps[i]; if (!l) return; if (!at || !colour) { l.colour.value.setRGB(0, 0, 0); return; } l.at.value.copy(at); l.colour.value.copy(colour).multiplyScalar(gain); },
     get pending() { return state.built && state.maps.length === 0; },
-    pass: rt,
-    dispose() { rt.dispose(); },
+    pass: rt, bodies, front,
+    dispose() { rt.dispose(); front.dispose(); },
   };
 }

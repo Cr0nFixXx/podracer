@@ -1,5 +1,6 @@
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
+import { coated } from './render/coat';
 import { braidNormal, carbonTexture, hazardTexture, hullTextures, interiorTextures, millFinish } from './podTextures';
 import type { MatKey } from './podKit';
 import type { styleChoices } from './styleChoices';
@@ -143,11 +144,13 @@ export function hullMaterial(c1: string, c2: string, glow: string, livery: numbe
   // Reuse filtered mask channels rather than layering another detail texture.
   const deposits = ssInv(0.42, 0.015, a).mul(hGrime).mul(oneMinus(hBare));
   const weathered = mix(burnish, burnish.mul(vec3(0.56,0.39,0.28)), deposits);
-  mat.colorNode = weathered.mul(hMask.r.mul(0.84).add(0.16)).mul(brushing.mul(0.31).add(0.92));
+  const paint = weathered.mul(hMask.r.mul(0.84).add(0.16)).mul(brushing.mul(0.31).add(0.92));
   mat.aoNode = hMask.r.mul(oneMinus(hGrime.mul(0.37)));
   const enamelRough = materialRoughness.mul(hMask.g.mul(0.84).add(0.56));
-  mat.roughnessNode = clamp(mix(mix(mix(enamelRough, hMask.g.mul(0.28).add(0.3), scuffed), float(0.35), deepChip).add(hGrime.mul(0.31)).add(hScorch.mul(0.42)).add(brushing.mul(0.07)).add(oil.mul(-0.13)), float(0.34), hBare), 0.1, 1.0);
-  mat.metalnessNode = mix(mix(mix(materialMetalness, float(0.24), scuffed), float(0.96), max(deepChip,lip)).mul(oneMinus(hScorch.mul(0.7))).mul(oneMinus(hGrime.mul(0.25))).mul(oneMinus(oil.mul(0.38))), float(0.95), hBare);
+  const gloss = clamp(mix(mix(mix(enamelRough, hMask.g.mul(0.28).add(0.3), scuffed), float(0.35), deepChip).add(hGrime.mul(0.31)).add(hScorch.mul(0.42)).add(brushing.mul(0.07)).add(oil.mul(-0.13)), float(0.34), hBare), 0.1, 1.0);
+  const metal = mix(mix(mix(materialMetalness, float(0.24), scuffed), float(0.96), max(deepChip,lip)).mul(oneMinus(hScorch.mul(0.7))).mul(oneMinus(hGrime.mul(0.25))).mul(oneMinus(oil.mul(0.38))), float(0.95), hBare);
+  const w = coated({ colour: paint, rough: gloss, metal, hollow: hGrime, noise: hMask.b });
+  mat.colorNode = w.colour; mat.roughnessNode = w.rough; mat.metalnessNode = w.metal;
   mat.clearcoatNode = float(baseCoat).mul(oneMinus(scuffed)).mul(oneMinus(deepChip)).mul(oneMinus(hGrime.mul(0.64))).mul(oneMinus(hScorch)).mul(oneMinus(hBare)).mul(oneMinus(oil));
   mat.clearcoatRoughnessNode = clamp(brushing.mul(0.2).add(mat.clearcoatRoughness).add(hGrime.mul(0.14)).add(scuffed.mul(0.19)), 0.085, 0.8);
   // A second copy of the panel atlas at 6.37x repeated every seam in the clear coat.
@@ -214,9 +217,11 @@ export function sharedOpponentHullMaterial(texSize: number, relief = true) {
   // One pipeline for all Gegner as before – the value travels with the object. EVERY mesh that uses this material must define it.
   const hScorch = clamp(userDataN('scorch', 'float').mul(hMask.a.mul(0.7).add(0.55)), 0.0, 0.92);
   col = mix(col, vec3(0.02, 0.018, 0.016), hScorch);
-  mat.colorNode = col.mul(hMask.r.mul(0.96).add(0.04));
-  mat.roughnessNode = clamp(mix(mix(hMask.g.mul(0.18).add(0.22), hMask.g.mul(0.26).add(0.28), hWear), float(0.34), hDeep).add(hGrime.mul(0.32)).add(hScorch.mul(0.42)), 0.14, 1.0);
-  mat.metalnessNode = mix(mix(float(0.48), float(0.16), hWear), float(0.94), hDeep).mul(oneMinus(hGrime.mul(0.28))).mul(oneMinus(hScorch.mul(0.7)));
+  const paint = col.mul(hMask.r.mul(0.96).add(0.04));
+  const gloss = clamp(mix(mix(hMask.g.mul(0.18).add(0.22), hMask.g.mul(0.26).add(0.28), hWear), float(0.34), hDeep).add(hGrime.mul(0.32)).add(hScorch.mul(0.42)), 0.14, 1.0);
+  const metal = mix(mix(float(0.48), float(0.16), hWear), float(0.94), hDeep).mul(oneMinus(hGrime.mul(0.28))).mul(oneMinus(hScorch.mul(0.7)));
+  const w = coated({ colour: paint, rough: gloss, metal, hollow: hGrime, noise: hMask.b });
+  mat.colorNode = w.colour; mat.roughnessNode = w.rough; mat.metalnessNode = w.metal;
   mat.aoNode = hMask.r;
   mat.normalNode = safeHullNormal(normalSample, tuv, 0.84);
   mat.emissiveNode = vec3(1.0, 0.68, 0.28).mul(hDec.b.mul(0.9));

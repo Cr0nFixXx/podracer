@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`
 
-**Last Successful Commit:** `de7f963ea41de77a12a61fd8079008969a744640`
+**Last Successful Commit:** `25692f1667aded5689a2feeaf1af4cffa4d1a8a1`
 
 **Remote:** `origin`
 
@@ -17,11 +17,11 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 10
+**Session Number:** 11
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
-**Scope and exclusions:** Sitzung 1 lieferte Plan, Ausgangsbilder und Demo. Sitzung 2 lieferte 1A. Sitzung 3 lieferte 1B, 4A und 1C. Sitzung 4 lieferte den Code von 1D und 1E. Sitzung 5 nahm 1E ab und lieferte 1F, 1G, 1M und 1N. Sitzung 6 behebt den durchsichtigen Boden der neuen Kette, holt die offenen Bildproben in der Sandbox nach und setzt mit 1H fort. Sitzung 7 fand und behob die Ursache des durchsichtigen Bodens. Sitzung 8 baut `npm run proben` und nimmt damit 1D, 1F und 1M in der Sandbox ab. Sitzung 9 nimmt 1G mit der Messung des Auftraggebers ab und setzt 1H auf der Render-Sandbox fort. Sitzung 10 richtet die neue Render-Sandbox ein, liefert 1I und setzt mit 1J fort. Streckenverlauf, Kollisionsformen, Fahrwerte, IDs und Reihenfolgen bleiben in allen Teilen unverändert. Neue Bauten, Tiere und Fahrer sind eigene Entwürfe.
+**Scope and exclusions:** Sitzung 1 lieferte Plan, Ausgangsbilder und Demo. Sitzung 2 lieferte 1A. Sitzung 3 lieferte 1B, 4A und 1C. Sitzung 4 lieferte den Code von 1D und 1E. Sitzung 5 nahm 1E ab und lieferte 1F, 1G, 1M und 1N. Sitzung 6 behebt den durchsichtigen Boden der neuen Kette, holt die offenen Bildproben in der Sandbox nach und setzt mit 1H fort. Sitzung 7 fand und behob die Ursache des durchsichtigen Bodens. Sitzung 8 baut `npm run proben` und nimmt damit 1D, 1F und 1M in der Sandbox ab. Sitzung 9 nimmt 1G mit der Messung des Auftraggebers ab und setzt 1H auf der Render-Sandbox fort. Sitzung 10 richtet die neue Render-Sandbox ein, liefert 1I und setzt mit 1J fort. Sitzung 11 richtet die GPU-Sandbox ein und liefert 1L. Streckenverlauf, Kollisionsformen, Fahrwerte, IDs und Reihenfolgen bleiben in allen Teilen unverändert. Neue Bauten, Tiere und Fahrer sind eigene Entwürfe.
 
 **Acceptance criteria:** Jeder Schritt erfüllt die Abnahme in seiner Plandatei. Vergleichswerte der 17 Strecken in [PLAN.PART2.md](PLAN.PART2.md) bleiben gleich.
 
@@ -145,20 +145,24 @@ Part of the Skill: arena-wa-state
 
 **Status:** `PENDING_CHECKS`
 
-1I, 1J und 1K sind abgenommen ([Texturen](docs/verlauf/2026-12-25-texturklassen.md), [Spiegelungen](docs/verlauf/2026-12-25-spiegelungen.md), [Partikel](docs/verlauf/2026-12-25-partikel.md)).
+Alle sechs Punkte von 1L sind gebaut ([Bericht](docs/verlauf/2026-12-26-wetter.md)): Nebelkörper, Sturmfront, Belag auf den Pods, Regen im Licht, Reif auf der Linse, dazu die Tropfen und Blitze aus Sitzung 10. Offen sind nur die Pflichtprüfungen auf dem Commit dieses Standes.
 
-1L begonnen. Fertig: Punkt 5 (feine Linsentropfen statt großer Blasen) und aus Punkt 2 das Blitzlicht in Dunst und Staub. Verzögerter Donner war schon da. Offen: Regenfäden mit Licht und Rinnsale (1), Sturmfront als Wand im Luftvolumen (3), Vereisung (4), örtliche Nebelkörper (6).
-
-**Vorgabe des Auftraggebers (25.12.2026):** keine Bildproben auf der RTX 4090 mehr anfordern, Leistungsmessungen erst im Optimierungsteil. Starke Einbrüche meldet er selbst.
+**Vorgabe des Auftraggebers (25.12.2026):** keine Bildproben auf der RTX 4090 mehr anfordern, Leistungsmessungen erst im Optimierungsteil. Starke Einbrüche meldet er selbst. Bildproben laufen auf der GPU-Sandbox ([Regeln](docs/regeln/tests.md)).
 
 ### NEXT STEP
 
-Pflichtprüfungen auf dem Commit dieses Standes (`/root/bin/gates.sh <SHA>` auf der Render-Sandbox). Danach 1L, Punkt 6: örtliche Nebelkörper als Dichte im Luftvolumen (`render/airVolume.ts`), dann Punkt 3.
+Pflichtprüfungen auf dem Commit dieses Standes (`/root/bin/gates.sh <SHA>` auf der CPU-Sandbox). Danach 1O: Stufe „Extrem“ und die neuen Regler in `settings.ts` und `GfxPanels.tsx`.
 
 ### LAST CHANGES
 
 #### FILES
 
+- `src/game/render/localFog.ts`, `airVolume.ts`, `Game.ts`: Nebelkörper an Merkmalen der Strecke und Sturmfront als Wand, beide in der Luft der neuen Kette (1L).
+- `src/game/render/coat.ts`, `podMaterials.ts`: Staub, Reif und Wasserfilm auf den Pods (1L).
+- `src/game/render/cloudLight.ts`, `particles.ts`, `Game.ts`: Tropfen und Flocken im Licht von Düsen, Scheinwerfer, Sonne und Blitz, Aufschlag auf den Triebwerken (1L).
+- `src/game/render/grade.ts`: Reif auf der Linse (1L).
+- `tools/harness/live.mjs`, `game.ts`: WebGPU auf der Grafikkarte unter Linux, Ansichten `nebel_…` und `front_…`.
+- `tools/ci/unit.ts`: Tests für Nebelkörper, Sturmfront und Belag.
 - `src/game/visor.ts`, `render/grade.ts`: feine Linsentropfen der neuen Kette (1L).
 - `src/game/render/airVolume.ts`, `cloudLight.ts`, `Game.ts`: Blitze erhellen Dunst und Staub (1L).
 - `src/game/render/dustField.ts`, `particles.ts`, `Game.ts`: Abwind, Mitreißen und Ansaugen der Pods wirken auf Staub, größere Pools auf Ultra (1K).
@@ -256,6 +260,10 @@ Pflichtprüfungen auf dem Commit dieses Standes (`/root/bin/gates.sh <SHA>` auf 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-26T00:22Z | 1L | `THIS` | npm run check, harness:build, build:web, check:net, build (CPU-Sandbox) | PENDING | |
+| 2026-12-26T00:20Z | 1L | `THIS` | live.mjs auf der Radeon Pro VII: boonta, ashfall, methane, jungle, howler, frost, aquilaris, `engine=next&aa=smaa&sh=3&sd=2&tex=1024&vol=3` | PASS | 0 Shaderfehler, Bilder im [Bericht](docs/verlauf/2026-12-26-wetter.md). |
+| 2026-12-26T00:18Z | 1L | `THIS` | Modultests „local fog“, „storm front“, „coat of the weather“ | PASS | 17 Strecken, kein Sprung über 12 % je Meter, Wand quert die Strecke nie. |
+| 2026-12-25T23:27Z | 1L | `25692f1667aded5689a2feeaf1af4cffa4d1a8a1` | npm run check, harness:build, build:web, check:net, build (CPU-Sandbox) | PASS | Alle Exit 0: 417 Modultests, 17 Strecken, HTTP 200. |
 | 2026-12-25T23:22Z | 1L | `THIS` | npm run check, harness:build, build:web, check:net, build | PENDING | |
 | 2026-12-25T23:22Z | 1L | `THIS` | Bildprobe malastare im Regen, neue Linsentropfen | PENDING | |
 | 2026-12-25T23:20Z | 1L | `THIS` | spiegel.mjs, Blitz | PASS | Staub im Schatten 64 auf 87, leerer Dunst 0 auf 83 (von 255). |
@@ -395,7 +403,8 @@ Pflichtprüfungen auf dem Commit dieses Standes (`/root/bin/gates.sh <SHA>` auf 
 
 ## COMMITS
 
-- **`THIS`:** 1L: Feine Linsentropfen, Blitze erhellen Dunst und Staub.
+- **`THIS`:** 1L: Nebelkörper, Sturmfront, Belag auf den Pods, Regen im Licht, Reif auf der Linse.
+- **`25692f1667aded5689a2feeaf1af4cffa4d1a8a1`:** 1L: Feine Linsentropfen, Blitze erhellen Dunst und Staub.
 - **`de7f963ea41de77a12a61fd8079008969a744640`:** 1K: Pods verdrängen Staub, 30.000 Partikel auf Ultra.
 - **`22be3f9414c4082a93402db44b4ba8941b697230`:** 1K: Staub und Rauch im Licht von Sonne, Himmel und Düsen, mit Schatten.
 - **`d7fc2fae60d867a4d4a4ec66560342d968a94d57`:** 1J: Spiegelungen als Teil des Materials, im Tunnel spiegelt sich der Tunnel.

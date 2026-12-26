@@ -213,6 +213,13 @@ function driveFrame(game: Game, keys: Set<string>) {
   } else if (view === 's') { // look from above the road towards the sun (lens flare / god-ray / glare check)
     const S = G.td.main.samples, a = S[Math.floor(S.length * 0.2)];
     G.camera.position.set(a.x, a.y + 6, a.z); G.camera.lookAt(a.x + G.sunDir.x * 100, a.y + 6 + G.sunDir.y * 60, a.z + G.sunDir.z * 100);
+  } else if (view.startsWith('nebel_')) { // before a body of mist: nebel_<dip|canyon|mouth|lake|spray>_<k>_<metres back>_<height>
+    const [, kind, k = '0', back = '60', up = '3.2'] = view.split('_'); const list = G.mist.picker.bodies.filter(b => b.kind === kind), b = list[+k % Math.max(1, list.length)];
+    (window as unknown as Record<string, unknown>).coverInfo = `${kind}: ${list.length} von ${G.mist.picker.bodies.length}`;
+    if (b) { const c = Math.cos(b.yaw), s = Math.sin(b.yaw), y = G.world.heightAt(b.x - c * +back, b.z - s * +back); G.camera.position.set(b.x - c * +back, Math.max(y, b.y - 2) + +up, b.z - s * +back); G.camera.lookAt(b.x + c * 20, b.y + 1.5, b.z + s * 20); }
+  } else if (view.startsWith('front')) { // towards the wall of a storm from the point of the main road nearest to it: front_<height>
+    const m = G.mist, up = +(view.split('_')[1] ?? 6), S = G.td.main.samples; let s = S[0]; for (const q of S) if (!q.roof && !q.canyon && q.x * m.wx + q.z * m.wz < s.x * m.wx + s.z * m.wz) s = q;
+    G.camera.position.set(s.x, s.y + up, s.z); G.camera.lookAt(s.x - m.wx * 400 + m.wz * 160, s.y + 60, s.z - m.wz * 400 - m.wx * 160);
   } else if (view.startsWith('at_')) { // camera at a world position looking at another: at_<x>_<y>_<z>_<tx>_<ty>_<tz> (positions as `pick` prints them)
     const v = view.split('_').slice(1).map(Number); G.camera.position.set(v[0], v[1], v[2]); G.camera.lookAt(v[3], v[4], v[5]);
   } else if (/^p\d/.test(view)) { // generic probe: p<idx>_<lat>_<height>_<ahead>_<path>_<lookLat>_<lookHeight> – camera on sample idx looking `ahead` samples forward
