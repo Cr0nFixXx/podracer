@@ -24,10 +24,11 @@ Diese Datei enthält keine Zugangsdaten. Passwörter nie hier ablegen.
 | 2026-12-26 01:58 (Sitzung 8, paramiko) | Je ein Anmeldeversuch mit Passwort `Claude_B4_…` auf `22811` und `22822` über einen Passwort-Client (kein `ssh`-Askpass) | `AuthenticationException` auf beiden Hosts. Methode ist damit nicht die Ursache. Keine weiteren Varianten probiert. |
 | 2026-12-26 (Sitzung 9, Vorgabe des Auftraggebers) | Je ein Versuch mit `Claude_B4_ab3429…` auf `22811` und `22822`, Paramiko, Host-Key ignoriert | `Authentication failed` auf beiden Hosts. Keine weiteren Varianten probiert, um keine Sperre auszulösen. |
 | 2026-12-26 (Sitzung 10, Paramiko, Host-Key ignoriert) | Je ein Versuch nur mit dem Suffix `ab3429…` (ohne Hex-ID-Präfix) auf `22811` und `22822` | `Authentication failed` auf beiden Hosts. Letzte noch nicht getestete Variante, danach keine weiteren Versuche. |
+| 2026-12-26 (Sitzung 12) | Je ein Versuch mit `Claude_B4_ab3429…` auf `22811` und `22822`, Paramiko, Host-Key ignoriert. Keine weiteren Varianten. | `Authentication failed` auf beiden Hosts. Blockiert. |
 | 2026-12-26 (Sitzung 11) | Keine neuen Versuche. Alle Formen (`B4_`, `Claude_B4_`, `CLAUDE_B4_`, `ab3429…`) sind bereits abgelehnt. Eine weitere Variante würde nur raten. | Nicht geprüft, BLOCKED |
 | 2026-12-26 00:57 (Sitzung 7, vierter Lauf) | Erreichbarkeit ohne Passwort: `ssh -o PreferredAuthentications=none` auf `22811` und `22822` | Beide Hosts erreichbar, bieten `publickey,password`. Kein Passwort gesendet, da alle bisherigen Formen (`B4_`, `Claude_B4_`, `CLAUDE_B4_`) abgelehnt wurden. |
 
-**Stand: nicht eingerichtet, Anmeldung abgelehnt (beide Hosts, Hosts sind erreichbar). Auch Sitzung 10 und 11 abgelehnt.** Es wurde nichts auf dem Server verändert. `/root/RENDER.STATE.md` existiert dort noch nicht.
+**Stand: nicht eingerichtet, Anmeldung abgelehnt (beide Hosts, Hosts sind erreichbar). Auch Sitzung 10, 11 und 12 abgelehnt.** Es wurde nichts auf dem Server verändert. `/root/RENDER.STATE.md` existiert dort noch nicht.
 
 ## Nächste Aktion
 
