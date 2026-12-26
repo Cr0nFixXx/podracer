@@ -54,6 +54,8 @@ export interface SurfaceOpts {
   micro?: number;
   microScale?: [number, number];
   vertexColors?: boolean;
+  /** plan step 2B: ground that has gathered at the foot of a stone. The mesh carries the ground it stands on as a plane per instance
+   *  (`aSeat`: height at the origin, rise along x and z, height of the deposit in metres, see rockKit.ts) */ seat?: { color: string };
   wet?: number;
   puddles?: number;
   rain?: boolean;
@@ -316,6 +318,14 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
     const cover = color(o.ledge.color).mul(mix(float(0.82), float(1.12), macroV));
     col = mix(col, stone ? cover.mul(grain.mul(0.75).add(0.55)).mul(clump.y.mul(0.5).add(0.75)) : cover, ledgeM);
   }
+  let buried: N = null;
+  if (o.seat && stone) {
+    // sand and rubble lie against the foot, high in the hollows and on every step, and run out in a ragged line
+    const seat = attribute('aSeat', 'vec4'), p = positionWorld, above = p.y.sub(seat.x.add(seat.y.mul(p.x)).add(seat.z.mul(p.z))).div(max(seat.w, 0.05));
+    const drift = texture(macro, p.xz.add(p.y.mul(vec2(0.31, -0.23))).mul(1 / 7.3)).rg, grainS = clamp(sampleH.sub(span[0]).div(span[1] - span[0]), 0, 1);
+    buried = oneMinus(smoothstep(0.12, 0.95, above.add(drift.x.sub(0.5).mul(1.5)).add(grainS.sub(0.5).mul(0.55)).sub(max(normalize(normalWorldGeometry).y, 0).mul(0.5)))).mul(smoothstep(0.0, 0.05, seat.w)).toVar();
+    col = mix(col, color(o.seat.color).mul(drift.y.mul(0.34).add(0.83)).mul(grainS.mul(0.3).add(0.85)), buried.mul(0.93));
+  }
   let streak: N = null;
   if (core && rock) { streak = runoff(macro, positionWorld, nw.y, nw.xz, mWarp.r, oneMinus(sampleH)); col = mix(col, col.mul(vec3(...RUNOFF_TINT)), streak.mul(0.72)); }
   if (wetAmt > 0) col = core ? col.mul(soaked(wetU.mul(wetAmt), sampleN.a)).mul(mix(float(1), float(0.8), puddle))
@@ -372,7 +382,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
     // Modulate UV kept in compact range via baseUV derivatives so high sAcc never loses precision
     if (core) { const flat = normalize(n); tilt = gravel ? flat.xy.add(gravel.rg.sub(128/255).mul(exposure).mul(2.42)) : flat.xy; }
     // (a stone knows its directions in the world, no need to work them out from the UVs of neighbouring pixels)
-    const lean = stone ? n.xy.div(max(n.z, float(0.35))).mul(ssInv(520.0, 130.0, dist)) : null;
+    const lean = stone ? n.xy.div(max(n.z, float(0.35))).mul(ssInv(520.0, 130.0, dist)).mul(buried ? oneMinus(buried.mul(0.62)) : 1) : null;
     const roadNormal = stone ? normalize(normalize(normalView).add(cameraViewMatrix.mul(vec4(stone.T.mul(lean.x).add(stone.B.mul(lean.y)), 0.0)).xyz)) : safePerturbNormal(normalize(n), baseUV, dist);
     mat.normalNode = roadNormal;
     if (gravel) {
@@ -396,6 +406,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   if (glintM) rough = mix(rough, float(GLINT_ROUGH), glintM);
   if (microT && !ice) rough = rough.add(microT.a.sub(0.5).mul(microF).mul(0.09).mul(oneMinus(puddle)));
   if (streak) rough = mix(rough, rough.mul(0.8), streak);
+  if (buried) rough = mix(rough, float(0.94), buried);
   mat.roughnessNode = tilt ? calmGloss(clamp(rough, 0.067, 1.0), tilt) : clamp(rough, 0.067, 1.0);
   // Hollows see less of the sky. three takes the same number to keep reflections out of them, so a crack does not shine like a mirror.
   if (core) mat.aoNode = mix(float(1), smoothstep(span[0], span[0] + (span[1] - span[0]) * 0.55, sampleH).mul(0.42).add(0.58), oneMinus(puddle).mul(ssInv(140.0, 40.0, dist)));

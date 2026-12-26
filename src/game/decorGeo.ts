@@ -71,69 +71,6 @@ function flat(g: THREE.BufferGeometry) { const ng = g.index ? g.toNonIndexed() :
 function smooth(g: THREE.BufferGeometry) { const ng = g.index ? g.toNonIndexed() : g; if (ng !== g) g.dispose(); return ng; }
 function merge(parts: THREE.BufferGeometry[]) { const g = mergeGeometries(parts)!; parts.forEach(p => p.dispose()); g.computeBoundingSphere(); return g; }
 
-/** The fault direction is shared across the blocks of an outcrop. Sandstone
- * recedes below its harder cap; broken schist leans and basalt splits vertically. */
-interface Bed {
-  height: number; depth: number; lean: number; shelf: number; cap: number;
-  faces: number; count: number; mineral: V3;
-}
-const BEDS: Record<string, Bed> = {
-  desert:    { height: 0.89, depth: 0.93, lean:  0.06, shelf: 0.21, cap: 0.81, faces:  9, count: 5, mineral: [1.24,1.05,0.83] },
-  mesa:      { height: 1.31, depth: 0.79, lean: -0.03, shelf: 0.28, cap: 0.96, faces:  8, count: 4, mineral: [1.30,0.93,0.72] },
-  ice:       { height: 1.58, depth: 0.52, lean:  0.21, shelf: 0.04, cap: 0.32, faces:  6, count: 6, mineral: [1.14,1.29,1.49] },
-  lava:      { height: 1.44, depth: 0.86, lean:  0.03, shelf: 0.03, cap: 0.93, faces:  6, count: 7, mineral: [1.29,1.04,0.96] },
-  jungle:    { height: 1.17, depth: 1.08, lean:  0.08, shelf: 0.12, cap: 0.44, faces:  8, count: 5, mineral: [0.77,1.18,0.69] },
-  aquilaris: { height: 0.81, depth: 0.73, lean: -0.18, shelf: 0.23, cap: 0.71, faces:  8, count: 5, mineral: [1.38,1.42,1.27] },
-  oovo:      { height: 0.96, depth: 0.74, lean:  0.15, shelf: 0.08, cap: 0.57, faces:  7, count: 5, mineral: [1.04,1.12,1.22] },
-  crystal:   { height: 1.78, depth: 0.43, lean: -0.24, shelf: 0.02, cap: 0.14, faces:  5, count: 6, mineral: [1.26,1.06,1.51] },
-  malastare: { height: 0.73, depth: 1.19, lean:  0.13, shelf: 0.18, cap: 0.63, faces:  8, count: 5, mineral: [1.24,1.30,0.78] },
-};
-
-export function outcropGeometry(region: string, seed: number, far = false) {
-  const bed = BEDS[region] ?? BEDS.desert, random = rng(seed), pieces: THREE.BufferGeometry[] = [];
-  const strike = random() * TAU, dip = (random() - 0.5) * 0.21;
-  for (let i = 0; i < bed.count; i++) {
-    // Derive the entire block before choosing a tessellation. Near and far
-    // meshes share the same fractures, base, peak positions and footprint.
-    const axis = i * 2.4 + strike, phase = random() * TAU;
-    const reach = i ? 0.36 + 0.265 * random() : 0;
-    const cx = reach * Math.cos(axis), cz = reach * Math.sin(axis) * 0.75;
-    const width = i ? 0.253 + 0.125 * random() : 0.493;
-    const top = bed.height * (i ? 0.26 + 0.57 * random() : 0.93 + 0.14 * random());
-    const split = 0.27 + 0.32 * random(), tint = 0.82 + random() * 0.23;
-    const lean = bed.lean * top, cut = bed.shelf * (i ? 0.36 : 0.84), cap = bed.cap * (0.74 + 0.23 * random());
-    const section = far ? [[-0.24,1.31],[0.71,0.85],[0.946,cap]] : [
-      [-0.24,1.36], [0.076,1.093], [split-0.073,0.955-cut], [split,0.943],
-      [split+0.09,0.894], [0.734,0.819-cut*0.47], [0.817,0.832], [0.946,cap],
-    ];
-    const radial = far ? 4 : bed.faces;
-    const block = flat(ringSurface(radial, section.length, (a, j) => {
-      const [t, r] = section[j];
-      const angle = a + phase;
-      const cleft = Math.max(0, Math.cos(2*angle + phase + t)) ** 6;
-      const broken = 1 + 0.112 * Math.cos(3*angle + phase) + 0.112 * Math.sin(5*angle + t*4.8) - 0.19 * cleft;
-      const x = Math.cos(angle) * width * r * broken, z = Math.sin(angle) * width * bed.depth * r * broken;
-      const tilt = ((dip + 0.23*Math.cos(phase)) * x + 0.25 * z - cleft * top * 0.117) * sstep(0, 0.27, t);
-      return [cx + x + lean*t, top*t + tilt, cz + z];
-    }, [cx + lean, top * 1.023, cz], [cx, -top * 0.251, cz]));
-    // Box projection keeps the top faces and cut edges at the same texel density.
-    const p = block.attributes.position, n = block.attributes.normal, uv = block.attributes.uv;
-    for (let k = 0; k < p.count; k++) {
-      const x = Math.abs(n.getX(k)), y = Math.abs(n.getY(k)), z = Math.abs(n.getZ(k));
-      uv.setXY(k, (x > y && x > z ? p.getZ(k) : p.getX(k)) * 0.63, (y > x && y > z ? p.getZ(k) : p.getY(k)) * 0.63);
-    }
-    pieces.push(paint(block, (x,y,z,ny) => {
-      const lift = sstep(-0.07, top * 0.57, y);
-      const shade = (0.43 + lift*0.51) * tint * (0.94 + Math.min(ny,0) * 0.24);
-      const vein = sstep(0.29, 0.69, fbm(x*3 + seed, z*3 + y*0.84, 3)) * (0.33 + Math.max(ny,0)*0.67);
-      return bed.mineral.map(c => shade * lerp(1, c, vein)) as V3;
-    }));
-  }
-  const geo = merge(pieces);
-  geo.name = far ? 'outcropFar' : 'outcrop';
-  return geo;
-}
-
 /** Cratered basalt, contact binary, slab, breccia, eroded core and spindle.
  * Weld the unit sphere first: cuts on UV seams must not open up while tumbling.
  * The shader maps the rock in object space, so no UV splits are needed. */
@@ -275,50 +212,6 @@ export function boulderGeometry(detail: number, seed: number, stretch = 1, heigh
   pos.needsUpdate = true;
   g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('normal', new THREE.BufferAttribute(nr, 3));
   g.computeBoundingSphere(); g.name = 'boulder'; // name = handle for the harness close-up view `g_<name>`
-  return g;
-}
-
-/** Hoodoo / rock needle: alternating hard & soft strata (overhanging ledges), fluted erosion, talus skirt, weathered caprock, slight lean. Height 0..1. */
-export function spireGeometry(seed: number, radial = 20, strata = 11): THREE.BufferGeometry {
-  const r = rng(seed * 53 + 3); const hard: number[] = []; for (let s = 0; s <= strata; s++) hard.push(r());
-  const ph1 = r() * TAU, ph2 = r() * TAU, lean = (r() - 0.5) * 0.5, leanA = r() * TAU, lobes = 2 + Math.floor(r() * 3);
-  const rings = strata * 2 + 3;
-  const tOf = (j: number) => j === 0 ? 0 : j >= rings - 2 ? (j === rings - 2 ? 0.955 : 0.99) : (Math.floor((j - 1) / 2) + ((j - 1) % 2 ? 0.86 : 0.04)) / strata * 0.93 + 0.012;
-  return ringSurface(radial, rings, (a, j) => {
-    let t = tOf(j); const s = Math.max(0, Math.min(strata, Math.floor((j - 1) / 2)));
-    if (j > 0 && j < rings - 2) t += Math.sin(a * 3 + s * 1.7 + ph1) * 0.006 + (fbm(a * 1.3 + s, s * 3.1, 2) - 0.5) * 0.012;
-    const skirt = 1 + 0.7 * Math.exp(-t * 12) + 0.3 * Math.exp(-t * 4.5);
-    const taper = lerp(1.0, 0.5, Math.pow(t, 0.85)) - Math.sin(t * Math.PI) * 0.1;
-    const layer = j === 0 ? 1.1 : 0.8 + hard[s] * 0.26 + (hard[s] > 0.72 ? 0.08 : 0);
-    const cap = t > 0.9 ? 1.22 * Math.sqrt(Math.max(0.02, 1 - Math.pow((t - 0.93) / 0.075, 2))) : 1;
-    const plan = 1 + 0.15 * Math.cos(a * lobes + ph1 + t * 2.2) + 0.08 * Math.cos(a * 5 + ph2 - t * 3) + (fbm(a * 2.4 + seed, t * 7 + seed, 3) - 0.5) * 0.6 + (fbm(a * 1.1 + seed * 3, t * 2.2, 2) - 0.5) * 0.3;
-    const flute = 1 - 0.1 * Math.pow(Math.abs(Math.sin(a * 4.5 + fbm(a * 1.5, t * 2 + seed, 2) * 2.4)), 3) * sstep(0.1, 0.3, t) * (1 - hard[s] * 0.6);
-    const rad = 0.62 * skirt * taper * layer * cap * plan * flute;
-    const off = lean * t * t;
-    return [Math.cos(a) * rad + Math.cos(leanA) * off, t, Math.sin(a) * rad + Math.sin(leanA) * off];
-  }, [Math.cos(leanA) * lean, 1.0, Math.sin(leanA) * lean]);
-}
-
-/** Tiered table mountain: lobed plan, talus aprons below vertical gullied cliff bands, benches, flat weathered summit. Height 0..1, radius ≈ 1.4. */
-export function mesaGeometry(seed: number, radial = 44): THREE.BufferGeometry {
-  const r = rng(seed * 19 + 11); const ph = [r() * TAU, r() * TAU, r() * TAU];
-  // [height t, radius, gully strength]
-  const prof: V3[] = [[0, 1.62, 0.15], [0.09, 1.44, 0.2], [0.2, 1.24, 0.35], [0.23, 1.13, 1], [0.5, 1.09, 1], [0.53, 1.0, 0.4], [0.61, 0.94, 0.35], [0.64, 0.87, 1], [0.93, 0.84, 1], [0.97, 0.8, 0.5], [1.0, 0.74, 0.2]];
-  const g = ringSurface(radial, prof.length, (a, j) => {
-    const [t, pr, gs] = prof[j];
-    const plan = 1 + 0.2 * Math.cos(a * 2 + ph[0]) + 0.13 * Math.cos(a * 3 + ph[1]) + 0.07 * Math.cos(a * 7 + ph[2]) + (fbm(a * 1.9 + seed, seed * 0.37, 3) - 0.5) * 0.36;
-    const gully = Math.pow(Math.abs(Math.sin(a * 8.5 + fbm(a * 2.2 + seed, 3.3, 2) * 3.2)), 2.4) * 0.09 * gs + (fbm(a * 6.5, t * 5 + seed, 3) - 0.5) * 0.11 * gs;
-    const rad = pr * plan * (1 - gully) + (j < 3 ? (fbm(a * 3.1, j * 2.7 + seed, 2) - 0.5) * 0.16 : 0);
-    const y = t + (j > 0 && j < prof.length - 1 ? (fbm(a * 2.6 + j * 5.1, seed, 2) - 0.5) * 0.03 : 0);
-    return [Math.cos(a) * rad, y, Math.sin(a) * rad];
-  }, [0, 1.012, 0]);
-  g.name = 'mesa'; // (the harness finds it by name)
-  // The footprint is not the nominal radius: erosion, lobes and the talus
-  // skirt can put a toe more than two radii away from the axis.
-  const p = g.getAttribute('position');
-  let radius = 0;
-  for (let i = 0; i < p.count; i++) radius = Math.max(radius, Math.hypot(p.getX(i), p.getZ(i)));
-  g.userData.footprint = radius;
   return g;
 }
 

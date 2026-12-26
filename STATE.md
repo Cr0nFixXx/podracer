@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`
 
-**Last Successful Commit:** `bbf2931efea89be5615d4e4e12c78167d96effed`
+**Last Successful Commit:** `dc495f9c7199cf3e252c72af48a4511e86c82b32`
 
 **Remote:** `origin`
 
@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 13
+**Session Number:** 14
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -141,22 +141,28 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2A
+**Step:** 2B
 
 **Status:** `PENDING_CHECKS`
 
-2A: Gebirge, Erosion, Fernland und Zwischenspeicher sind gebaut und im Bild geprüft ([Bericht](docs/verlauf/2026-12-26-erosion.md)). Offen aus 2A: kameranahe Verfeinerung auf 0,5 m (Punkt 3).
+2B: Alle fünf Punkte sind gebaut und im Bild geprüft ([Bericht](docs/verlauf/2026-12-26-felsen.md)): 24 eigene Formen je Welt, Fels in Metern, Detailstufen, eingebettete Füße, alte Formen abgelöst. Offen ist nur die Pflichtprüfung. Aus 2A offen: kameranahe Verfeinerung des Geländes auf 0,5 m (Punkt 3).
 
 **Vorgabe des Auftraggebers (25.12.2026):** keine Bildproben auf der RTX 4090 mehr anfordern, Leistungsmessungen erst im Optimierungsteil. Starke Einbrüche meldet er selbst. Bildproben laufen auf der GPU-Sandbox ([Regeln](docs/regeln/tests.md)).
 
 ### NEXT STEP
 
-`/root/bin/gates.sh <SHA>` auf der CPU-Sandbox für den Commit dieses Standes. Danach 2B, Punkt 2: Felsen ohne gestreckte Texturen (dreiseitige Projektion im Material `landRock` und `rockMat`, `world.ts`).
+`/root/bin/gates.sh <SHA>` auf der CPU-Sandbox für den Commit dieses Standes, danach 2B abhaken. Weiter mit 2C, Punkt 4: gelbe Mittellinien und Fahrbahnstriche entfernen, dann Punkt 1 (Fahrbahnrand).
 
 ### LAST CHANGES
 
 #### FILES
 
+- `src/game/rockField.ts`: Formen als Volumen, `carve` für alle Detailstufen, Vielfalt-Regel `Variety`, Felstore (2B).
+- `src/game/rockKit.ts`: Netze, Formen in den Textur-Workern, `RockField` mit einem Objekt je Form und Stufe (2B).
+- `src/game/world.ts`, `borderRocks.ts`, `materials.ts` (`seat`), `texWorker.ts`: Platzierung, Geröll um Türme, Felsreihen, Ablagerung am Fuß (2B).
+- `src/game/decorGeo.ts`: `spireGeometry`, `mesaGeometry`, `outcropGeometry` entfernt.
+- `tools/ci/rocksheet.ts`: zeichnet alle Formen einer Welt ohne Browser. `unit.ts`: drei Tests zum Baukasten. `shaderlimits.ts`: Felsmaterial in der Zählung.
+- `tools/harness/build.mjs`: `game` baut den Worker mit. Ladezeiten der Prüfseite waren vorher zu hoch.
 - `src/game/terrainErosion.ts`: Gebirge durch Hebung und Flüsse, Rutschungen, Ablagerung, Karten für Neigung, Wasser, Ablagerung und freien Himmel (2A).
 - `src/game/terrain.ts`: Differenz im Höhenfeld mit Sperrzone, feineres Netz in Bergen, `farAt` für ferne Geländeteile, `addFarLand` statt der gemalten Ringe in der neuen Kette, Zwischenspeicher (2A).
 - `src/game/terrainMaterial.ts` (`landMap`), `render/skyPhotos.ts`, `world.ts`, `texStore.ts` (`readBytes`): Geländekarte im Material, Licht und Dunst auf dem Fernland (2A).
@@ -279,9 +285,14 @@ Part of the Skill: arena-wa-state
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-26T02:45Z | 2A | `THIS` | npm run check, harness:build, build:web, check:net, build (CPU-Sandbox) | PENDING | |
-| 2026-12-26T02:35Z | 2A | `THIS` | Weltaufbau boonta, „Hoch“, GPU-Sandbox: vorher, erster Start, aus dem Zwischenspeicher | PASS | 14,3 s, 17,7 s, 14,7 s. Grenzen 6 s und 1 s eingehalten. |
-| 2026-12-26T02:28Z | 2A | `THIS` | Bildproben auf zwölf Strecken, Ansichten `e`, `tempo`, `landschaft` (Radeon Pro VII) | PASS | 0 Shaderfehler, Bilder im [Bericht](docs/verlauf/2026-12-26-erosion.md). |
+| 2026-12-26T03:44Z | 2B | `THIS` | npm run check, harness:build, build:web, check:net, build (CPU-Sandbox) | PENDING | |
+| 2026-12-26T03:40Z | 2B | `THIS` | Bildproben auf neun Strecken, Ansichten `landschaft`, `e`, `tempo` (Radeon Pro VII) | PASS | 0 Shaderfehler, Bilder im [Bericht](docs/verlauf/2026-12-26-felsen.md). |
+| 2026-12-26T03:36Z | 2B | `THIS` | laden3.sh boonta, „Hoch“, 1920 x 1080: Prozessorzeit je Bild, alter Stand gegen neuen | PASS | 24,3 auf 23,1 ms trotz 24 statt 8 Formen. Die Welt wartet 0 ms auf die Formen. |
+| 2026-12-26T03:38Z | 2B | `THIS` | ONLY="rock" npm run check:unit | PASS | 19 Tests. Auf 300 m höchstens zwei gleiche Felsen innerhalb von 15°, alle 17 Strecken. |
+| 2026-12-26T03:06Z | 2B | `dc495f9c7199cf3e252c72af48a4511e86c82b32` | npm run check, harness:build, build:web, check:net, build (CPU-Sandbox) | PASS | Alle Exit 0: 429 Modultests, 17 Strecken, HTTP 200, 578 s. |
+| 2026-12-26T02:45Z | 2A | `801ddeafc0c608fd353fa41f7bee1c658a389b87` | npm run check, harness:build, build:web, check:net, build (CPU-Sandbox) | PASS | Alle Exit 0: 429 Modultests, 17 Strecken, HTTP 200, 572 s. |
+| 2026-12-26T02:35Z | 2A | `801ddeafc0c608fd353fa41f7bee1c658a389b87` | Weltaufbau boonta, „Hoch“, GPU-Sandbox: vorher, erster Start, aus dem Zwischenspeicher | PASS | 14,3 s, 17,7 s, 14,7 s. Grenzen 6 s und 1 s eingehalten. |
+| 2026-12-26T02:28Z | 2A | `801ddeafc0c608fd353fa41f7bee1c658a389b87` | Bildproben auf zwölf Strecken, Ansichten `e`, `tempo`, `landschaft` (Radeon Pro VII) | PASS | 0 Shaderfehler, Bilder im [Bericht](docs/verlauf/2026-12-26-erosion.md). |
 | 2026-12-26T02:06Z | 1P | `bbf2931efea89be5615d4e4e12c78167d96effed` | npm run check, harness:build, build:web, check:net, build (CPU-Sandbox, zwei Läufe) | PASS | Alle Exit 0: 425 Modultests, 17 Strecken, HTTP 200. |
 | 2026-12-26T02:02Z | 1P | `bbf2931efea89be5615d4e4e12c78167d96effed` | Kontaktbogen: 17 Strecken, vier Ansichten, `engine=next&preset=high`, Bewertung und Messung je Ansicht | PASS | B1 bis B3 nirgends sichtbar, 0 Shaderfehler. 10 von 68 Ansichten erreichen 24 Punkte, die Mängel gehören zu Teil 2 und 3 ([Bericht](docs/verlauf/2026-12-26-abnahme-teil1.md)). |
 | 2026-12-26T01:44Z | 1P | `bbf2931efea89be5615d4e4e12c78167d96effed` | runde.mjs boonta, aquilaris, magma, WebGPU und WebGL2, neue Kette, „Hoch“ | PASS | Sechs Läufe ohne Fehler, 18 bis 27 Bilder je Sekunde auf der Radeon Pro VII. |
@@ -299,9 +310,9 @@ Part of the Skill: arena-wa-state
 | 2026-12-26T00:20Z | 1L | `c62906e7865419e689c153a59d4efa622ba807f1` | live.mjs auf der Radeon Pro VII: boonta, ashfall, methane, jungle, howler, frost, aquilaris, `engine=next&aa=smaa&sh=3&sd=2&tex=1024&vol=3` | PASS | 0 Shaderfehler, Bilder im [Bericht](docs/verlauf/2026-12-26-wetter.md). |
 | 2026-12-26T00:18Z | 1L | `c62906e7865419e689c153a59d4efa622ba807f1` | Modultests „local fog“, „storm front“, „coat of the weather“ | PASS | 17 Strecken, kein Sprung über 12 % je Meter, Wand quert die Strecke nie. |
 | 2026-12-25T23:27Z | 1L | `25692f1667aded5689a2feeaf1af4cffa4d1a8a1` | npm run check, harness:build, build:web, check:net, build (CPU-Sandbox) | PASS | Alle Exit 0: 417 Modultests, 17 Strecken, HTTP 200. |
-| 2026-12-25T23:22Z | 1L | `THIS` | npm run check, harness:build, build:web, check:net, build | PENDING | |
-| 2026-12-25T23:22Z | 1L | `THIS` | Bildprobe malastare im Regen, neue Linsentropfen | PENDING | |
-| 2026-12-25T23:20Z | 1L | `THIS` | spiegel.mjs, Blitz | PASS | Staub im Schatten 64 auf 87, leerer Dunst 0 auf 83 (von 255). |
+| 2026-12-25T23:22Z | 1L | `801ddeafc0c608fd353fa41f7bee1c658a389b87` | npm run check, harness:build, build:web, check:net, build | PENDING | |
+| 2026-12-25T23:22Z | 1L | `801ddeafc0c608fd353fa41f7bee1c658a389b87` | Bildprobe malastare im Regen, neue Linsentropfen | PENDING | |
+| 2026-12-25T23:20Z | 1L | `801ddeafc0c608fd353fa41f7bee1c658a389b87` | spiegel.mjs, Blitz | PASS | Staub im Schatten 64 auf 87, leerer Dunst 0 auf 83 (von 255). |
 | 2026-12-25T23:17Z | 1K | `de7f963ea41de77a12a61fd8079008969a744640` | npm run check, harness:build, build:web, check:net, build (Render-Sandbox) | PASS | Alle Exit 0: 416 Modultests, 17 Strecken, HTTP 200. |
 | 2026-12-25T23:14Z | 1K | `de7f963ea41de77a12a61fd8079008969a744640` | Bildprobe boonta, Verfolger bei 110 m/s mit Staub | PENDING | |
 | 2026-12-25T23:12Z | 1K | `de7f963ea41de77a12a61fd8079008969a744640` | spiegel.mjs, WebGPU | PASS | 15 Messungen. 30.000 Partikel: 0,03 ms CPU (Grenze 0,5). Abwind im Leerlauf 1,13 auf 0,55, bei Vollschub auf 0,04. |
@@ -316,7 +327,7 @@ Part of the Skill: arena-wa-state
 | 2026-12-25T22:37Z | 1I | `982b0149b52d29656120fad713f2626af1e257a1` | klassen.mjs | FAIL | Server mit `hq/` lud keine HQ-Bilder: Frist von 4 s lief ab, während der Geländebau den Hauptthread blockierte. |
 | 2026-12-25T22:46Z | 1I | `982b0149b52d29656120fad713f2626af1e257a1` | Bildvergleich boonta: alte Basis, neue Basis, HQ | PASS | Gleicher Farbton, HQ zeichnet Steine und Rippen feiner. 0 Fehler. [Bild](docs/verlauf/2026-12-25-texturklassen/basis_hq.jpg) |
 | 2026-12-25T21:28Z | 1H | `e51f41c` | npm run proben 1H, RTX 4090, 2560 x 1440 (Auftraggeber) | PASS | Material-Kern 0,22 ms (Richtwert 1,0 ms). Ganzes Bild 23,5 ms: Vorpass 6,3, Hauptbild mit Schatten 13,2, Rest 4,1. |
-| 2026-12-25T18:26Z | 1H | `THIS` | proben.mjs 1H --software --rs 0.2 auf der Render-Sandbox | PASS | Läuft durch und meldet ohne Grafikkarte „offen“. Vorpass, Hauptbild und Rest ergeben das ganze Bild. Ein erster Lauf neben einer Bildprobe war verfälscht, die Probe erkennt das jetzt. |
+| 2026-12-25T18:26Z | 1H | `801ddeafc0c608fd353fa41f7bee1c658a389b87` | proben.mjs 1H --software --rs 0.2 auf der Render-Sandbox | PASS | Läuft durch und meldet ohne Grafikkarte „offen“. Vorpass, Hauptbild und Rest ergeben das ganze Bild. Ein erster Lauf neben einer Bildprobe war verfälscht, die Probe erkennt das jetzt. |
 | 2026-12-25T18:27Z | 1H | `ecd656415b1ee98ca2319458d006bc5854afd1d6` | npm run check, harness:build, build:web, check:net, build | PASS | Alle Exit 0: 412 Modultests, 26 Modelle, 17 Strecken, Relay, HTTP 200, dist/index.html 34,8 MB. |
 | 2026-12-25T18:20Z | 1H | `ecd656415b1ee98ca2319458d006bc5854afd1d6` | Bildprobe aquilaris, dieselbe Landstelle trocken und nass | PASS | Pfütze spiegelt den Himmel, Rand dunkel, 0 Fehler. [Bild](docs/verlauf/2026-12-25-material-kern/regen_trocken_nass.jpg) |
 | 2026-12-25T18:01Z | 1H | `3fed5421ccb6391828a18e6b27493c2ecbe4ef7e` | tsc, harness:build, build:web, check:net, build | PASS | Alle Exit 0, HTTP 200. |
@@ -439,7 +450,9 @@ Part of the Skill: arena-wa-state
 
 ## COMMITS
 
-- **`THIS`:** 2A: Gebirge durch Hebung und Flüsse, Fernland, Karten im Material.
+- **`THIS`:** 2B: Felsbaukasten mit 24 Formen je Welt, Vielfalt-Regel, ein Feld statt vieler Objekte.
+- **`dc495f9c7199cf3e252c72af48a4511e86c82b32`:** 2B: Gewachsener Fels in Metern statt je Objekt, Bewuchs in Vertiefungen.
+- **`801ddeafc0c608fd353fa41f7bee1c658a389b87`:** 2A: Gebirge durch Hebung und Flüsse, Fernland, Karten im Material.
 - **`fd27798990370b31d394641144690b4cf8857baa`:** 1P: Abnahme Teil 1, Regeln und Gestaltung neu gefasst.
 - **`bbf2931efea89be5615d4e4e12c78167d96effed`:** 1P: Neue Kette ist Standard neuer Profile, Triebwerkslampen werfen am Tag keine Schatten.
 - **`b80657a87448977713348786092f79594d4093de`:** 1P: „Niedrig“ und „Mittel“ zeichnen die Szene einmal, Puffer gehen nur bei Änderung zur Karte.

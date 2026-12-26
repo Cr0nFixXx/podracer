@@ -9,6 +9,8 @@ import { caveMaterial, surfaceMaterial, type CaveOpts, type SurfaceOpts } from '
 import { LAVA_TEX, SURF, SURFACES, surfaceOf, surfacePalette, trackSplashes } from './surfaces';
 import { TUNNEL_SHOULDER, mulberry32, tunnelArc, tunnelProfile, type Path, type Sample, type TrackData, type Obstacle } from './trackBuilder';
 import { borderRocks, ROCK_VARIANTS } from './borderRocks';
+import { archRock, carve, Variety, type Family } from './rockField';
+import { prepareRocks, REACH_DIRS, RockField, rockForms, rockGeometryOf, type RockForm, type RockSpot } from './rockKit';
 import { bedHeight, canScatter, forkSoil } from './roadBed';
 import { roadChips } from './roadChips';
 import { galleryGuides } from './turnGuides';
@@ -25,7 +27,7 @@ import { cactusMaterial, pineMaterial, treeMaterial } from './foliage';
 import { TUNNEL_DECK } from './physics';
 import { addTrackDetail } from './trackDetail';
 import { GROUND_ORDER, registerScenery, StaticBatcher } from './trackMesh';
-import { boulderGeometry, fanPalmGeometry, hasFanPalms, outcropGeometry, pylonGeometry, cactusGeometry, crystalClusterGeometry, jungleTreeGeometry, mesaGeometry, pineGeometry, rockGeometry, snowPineGeometry, spireGeometry } from './decorGeo';
+import { boulderGeometry, fanPalmGeometry, hasFanPalms, pylonGeometry, cactusGeometry, crystalClusterGeometry, jungleTreeGeometry, pineGeometry, rockGeometry, snowPineGeometry } from './decorGeo';
 import { addFarLand, addSkyline, buildTerrain, keepLand, makeTerrainField, recallLand, terrainCell, terrainMeshHeight } from './terrain';
 import { clipOutside } from './meshClip';
 import { buildSnowDeck } from './snowDeck';
@@ -56,9 +58,10 @@ function fbm(x: number, y: number, o = 5) { let s = 0, a = 0.5, f = 1; for (let 
 export function ridged(x: number, y: number, o = 5) { let s = 0, a = 0.5, f = 1; for (let i = 0; i < o; i++) { const n = 1 - Math.abs(vnoise(x * f, y * f) * 2 - 1); s += n * n * a; a *= 0.5; f *= 2.03; } return s; }
 export const sstep = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-export interface WorldTimings { texMs: number; trackMs: number; terrainMs: number; coverMs: number; totalMs: number; coverCount: number; lifeCount: number }
+export interface WorldTimings { texMs: number; trackMs: number; terrainMs: number; coverMs: number; /** how long the world waited for the shapes of its rocks */ rockWaitMs?: number; /** placing them, the arches and the rows */ rocksMs?: number; totalMs: number; coverCount: number; lifeCount: number }
 
 export interface World {
+  /** the rocks of the land, one field per family (rockKit.ts) */ rocks: RockField[];
   breakObstacle: (o: Obstacle) => void; setLodBias: (v: number) => void;
   /** how far away scenery still throws shadows, metres (the reach of the sun shadows: sunShadow.ts) */ setShadowReach: (m: number) => void;
   group: THREE.Group;
@@ -129,6 +132,8 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const TL = layersFor(theme.id);
   const specs = worldTextureSpecs(theme, gfx);
   const texJob = generateTextures(specs, aniso);
+  // (the shapes of the rocks are carved in further workers meanwhile, see rockKit.ts)
+  const rockJob = prepareRocks(theme.id, ['shelf', ...(theme.decor.includes('spires') ? ['tower' as const] : []), ...(theme.decor.includes('mesas') ? ['table' as const] : []), 'stone'], geoQ);
   const T = theme.terrain;
   const hasLake = trackSplashes(td.paths);
   const hasMelt = td.main.samples.some(q => surfaceOf(q.surf).liquid === 'lava');
@@ -216,6 +221,9 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   if (builtWall) { rockMat.name = 'rock'; disposables.push(rockMat); }
   // Stones, rock rows and arches: the same rock laid on in metres (2026-12-26, plan step 2B, `stoneFace`). A wall keeps its own UVs.
   const stoneMat = surfaceMaterial(rockTex, { ...wallOpts, formation: 'rock', strata: STRATA[theme.id], metres: 5.2, micro: 0 }); stoneMat.name = 'stone'; disposables.push(stoneMat);
+  // The rock kit (plan step 2B): stones, towers, tables and shelves of this world in one material. Sand of the land gathers at their feet.
+  const kitMat = surfaceMaterial(rockTex, { ...wallOpts, formation: 'rock', strata: STRATA[theme.id], metres: 5.2, micro: 0, vertexColors: true, seat: { color: footColor(theme) } });
+  kitMat.name = 'stoneKit'; kitMat.userData.world = true; disposables.push(kitMat); // (`world`: a stone changes its place in the buffers with its level, never in the land – prepass.ts)
   // Rock inside tunnels and caves: the walls' photo set projected in world space, lit by the tunnel's own lamps (`caveMaterial`).
   // `lit` reads the baked light per vertex (vault, shelves, end walls), `flat` has a fixed amount (instanced stalactites).
   // A BUILT wall keeps the vault's own UVs instead (panels follow the tube; projected in world space their seams would cross it at
@@ -702,14 +710,21 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const distToTrack = (x: number, z: number) => nearest(x, z);
   const tall: TallSpot[] = [...campus];
   const detention = addDetention(td,campus,group,disposables);
-  const decorCells = scatterDecor(theme, group, td, heightAt, distToTrack, gfx, disposables, rng, rockTex, roadClear, waterY, tall);
+  const tRock0 = performance.now(); await rockJob; const rockWait = Math.round(performance.now() - tRock0);
+  const kit: RockKit = { theme: theme.id, quality: geoQ, variety: new Variety(ROCK_VARIANTS), ground: groundY, spots: { stone: [], tower: [], table: [], shelf: [] } };
+  const decorCells = scatterDecor(theme, group, td, heightAt, distToTrack, gfx, disposables, rng, rockTex, roadClear, waterY, tall, kit);
   decorCells.push(...shoulderScree(edgeStrips, edgeY, field.edgeDist, stoneMat, group, gfx, disposables));
   decorCells.push(...chips.build(group, disposables));
-  addArches(td, group, stoneMat, disposables, rng, roadClear, heightAt, waterY, T === 'prison');
+  addArches(td, group, kitMat, disposables, rng, roadClear, heightAt, waterY, T === 'prison', kit);
   // obstacle rocks on the track are the closest rocks of all → HQ boulder (wallMat has no uv repeat: 2.4 rock units per tile)
   const obstRockH = gfx.geometry >= 2 ? heightSampler(rockTex) : undefined;
   const obstFx = addObstacles(td, group, theme, stoneMat, disposables, gfx.geometry >= 2 ? boulderGeometry(gfx.geometry >= 3 ? 6 : 5, 9, 1.05, obstRockH, 2.4) : undefined);
-  decorCells.push(...addBorderRocks(td, group, stoneMat, gfx, field.edgeDist, groundY, obstRockH, disposables));
+  addBorderRocks(td, gfx, field.edgeDist, kit);
+  const rockFields = (Object.keys(kit.spots) as Family[]).filter(f => kit.spots[f].length).map(f => {
+    const field = new RockField(rockForms(theme.id, f, geoQ), kit.spots[f], kitMat, group, { name: f === 'stone' ? 'stones' : f === 'tower' ? 'rockTowers' : f === 'table' ? 'tableRocks' : 'rockShelves', family: f, quality: geoQ, gone: f === 'stone' || f === 'shelf' ? 420 : undefined, view: f === 'table' ? 5200 : f === 'tower' ? 3600 : 1500 });
+    disposables.push(field); return field;
+  });
+  const rocksMs = Math.round(performance.now() - tRock0) - rockWait;
   progress(0.9, 'Platziere Streckendetails …'); await yield_();
   // Session 15: objects are seated on the LOWEST ground point under their footprint (sampling only the centre left them floating on slopes)
   const groundMin = (x: number, z: number, r: number) => Math.min(heightAt(x, z), heightAt(x + r, z), heightAt(x - r, z), heightAt(x, z + r), heightAt(x, z - r));
@@ -789,7 +804,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   batcher.build(group, disposables);
 
   const timings: WorldTimings = {
-    texMs, trackMs, terrainMs, coverMs: cover.ms,
+    texMs, trackMs, terrainMs, coverMs: cover.ms, rockWaitMs: rockWait, rocksMs,
     totalMs: Math.round(performance.now() - tStart),
     coverCount: cover.count, lifeCount: life.count,
   };
@@ -812,6 +827,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     if (planet) planet.position.copy(cam).add(planet.userData.dir as THREE.Vector3);
     cover.update(cam);
     updateScenery(cam, lodB2, shReach);
+    for (const f of rockFields) f.update(cam, lodB2, shReach);
   };
   const update = (t: number, cam?: THREE.Vector3, pods?: PodPos[]) => {
     smoke.update(t); life.update(t, pods); detention?.(t);
@@ -821,7 +837,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   return {
     breakObstacle: obstFx.breakObstacle, setLodBias, setShadowReach,
     group, heightAt, update, view, flashField: detail.flashField, nearAudio: life.nearAudio, cascades, timings,
-    tvCams, glossy, emitters: props.emitters, setPieces, sand: sandDeck, water: waterDeck, lava: lavaDeck, prison,
+    rocks: rockFields, tvCams, glossy, emitters: props.emitters, setPieces, sand: sandDeck, water: waterDeck, lava: lavaDeck, prison,
     ambience,
     setLight: (k: number) => { if (!isPrison) prison?.setLight(k); ambience.setLight(k); },
     dispose: () => disposables.forEach(d => d.dispose()),
@@ -1714,33 +1730,16 @@ interface DecorCell { mesh: THREE.InstancedMesh; x: number; z: number; view2: nu
  *  and its seat: the base below the lowest drawn ground under it, the top as high above the road edge as the border the physics
  *  knows. A rock that would reach into another stretch of road (forks, hairpins) is made smaller or left out. One InstancedMesh per
  *  shape and 340 m sector with a far twin; the cells are switched with the decor cells (view distance, LOD, shadows near the camera). */
-function addBorderRocks(
-  td: TrackData, group: THREE.Group, mat: THREE.Material, gfx: GfxSettings, edgeDist: (x: number, z: number) => number,
-  groundY: (x: number, z: number) => number, rockH: ((u: number, v: number) => number) | undefined, disp: { dispose: () => void }[],
-): DecorCell[] {
-  const gq = gfx.geometry, DIRS = 48, SEEDS: [number, number][] = [[3, 1.0], [12, 1.18], [41, 0.772], [79, 1.371]];
-  const shapes = Array.from({ length: ROCK_VARIANTS }, (_, v) => {
-    const [sd, st] = SEEDS[v % SEEDS.length];
-    const near = gq >= 2 ? boulderGeometry(gq >= 3 ? 4 : 3, sd, st, rockH, 2.4) : rockGeometry(1, sd, st);
-    const far = gq >= 2 ? boulderGeometry(gq >= 3 ? 2 : 1, sd, st, rockH, 2.4) : undefined;
-    // measured on the near shape: lowest and highest point, reach in 48 horizontal directions (the row is laid out with these)
-    const p = near.attributes.position, reach = new Float32Array(DIRS); let y0 = 1e9, y1 = -1e9;
-    for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i), y = p.getY(i), z = p.getZ(i); if (y < y0) y0 = y; if (y > y1) y1 = y;
-      for (let a = 0; a < DIRS; a++) { const ang = a / DIRS * Math.PI * 2, r = x * Math.cos(ang) + z * Math.sin(ang); if (r > reach[a]) reach[a] = r; }
-    }
-    disp.push(near); if (far) disp.push(far);
-    return { near, far, y0, y1, reach };
-  });
-  const rocks = borderRocks(td, (v, ang) => shapes[v].reach[((Math.round(ang / (Math.PI * 2) * DIRS) % DIRS) + DIRS) % DIRS]);
-  const SEC = 340, pad = SEC * 0.72, keepBack = Math.min(1, gfx.detail);
-  const sectors = new Map<string, { v: number; cx: number; cz: number; m: THREE.Matrix4[] }>();
-  const q = new THREE.Quaternion(), UPY = new THREE.Vector3(0, 1, 0), pv = new THREE.Vector3(), sv = new THREE.Vector3();
+function addBorderRocks(td: TrackData, gfx: GfxSettings, edgeDist: (x: number, z: number) => number, kit: RockKit) {
+  const forms = rockForms(kit.theme, 'stone', kit.quality), groundY = kit.ground;
+  // (on its head a stone reaches as far, mirrored about its own x axis)
+  const rocks = borderRocks(td, (v, ang) => { const k = Math.round((v & 1 ? -ang : ang) / (Math.PI * 2) * REACH_DIRS); return forms[v >> 1].reach[((k % REACH_DIRS) + REACH_DIRS) % REACH_DIRS]; }, kit.variety);
+  const keepBack = Math.min(1, gfx.detail), q = new THREE.Quaternion(), pv = new THREE.Vector3(), sv = new THREE.Vector3();
   let n = 0;
   for (const R of rocks) {
     n++;
     if (R.back && ((n * 0.61803398875) % 1) > keepBack) continue; // (the detail setting thins out the rocks behind the row – never the row)
-    const sh = shapes[R.variant], S = td.paths[R.path].samples, s = S[Math.min(S.length - 1, Math.round(R.at))];
+    const f = forms[R.variant >> 1], head = (R.variant & 1) === 1, y1 = head ? -f.low : f.top, S = td.paths[R.path].samples, s = S[Math.min(S.length - 1, Math.round(R.at))];
     const tx = -R.oz, tz = R.ox; // along the border
     // another road behind the rock? (tested on its far half – its near half stands at its own road)
     let k = 0;
@@ -1752,24 +1751,25 @@ function addBorderRocks(
     const r = R.r * k, x = R.x - R.ox * R.off * (1 - k), z = R.z - R.oz * R.off * (1 - k);
     const edgeY = s.y + s.ramp - R.side * s.hw * s.bank, topY = edgeY + R.top * (k < 1 ? 0.8 : 1);
     let g = groundY(x, z); for (const [a, b] of [[0.6, 0], [0.3, 0.6], [0.3, -0.6]]) g = Math.min(g, groundY(x + (R.ox * a + tx * b) * r, z + (R.oz * a + tz * b) * r));
-    const base = Math.min(g - 0.3, edgeY - 0.5), sy = Math.max(0.6 * r, Math.min(2.2 * r, (topY - base) / (sh.y1 - sh.y0)));
-    const sx = Math.floor(x / SEC), sz = Math.floor(z / SEC), key = `${R.variant}|${sx},${sz}`;
-    let sec = sectors.get(key); if (!sec) { sec = { v: R.variant, cx: (sx + 0.5) * SEC, cz: (sz + 0.5) * SEC, m: [] }; sectors.set(key, sec); }
-    sec.m.push(new THREE.Matrix4().compose(pv.set(x, topY - sh.y1 * sy, z), q.setFromAxisAngle(UPY, R.yaw), sv.set(r, sy, r)));
+    const base = Math.min(g, edgeY - 0.3), cut = head ? -0.26 : -0.2, sy = Math.max(0.62 * r, Math.min(3 * r, (topY - base) / (y1 - cut))); // (the ground cuts it where it is wide, not at its rounded underside)
+    // the ground it stands on: the shoulder of the road on one side, the land on the other
+    const u = r * 0.85, h0 = Math.max(groundY(x - R.ox * u, z - R.oz * u), edgeY - 0.1), h1 = groundY(x + R.ox * u, z + R.oz * u), ha = groundY(x + tx * u, z + tz * u), hb = groundY(x - tx * u, z - tz * u), so = clampRise((h1 - h0) / (2 * u)), st = clampRise((ha - hb) / (2 * u));
+    const rx = so * R.ox + st * tx, rz = so * R.oz + st * tz;
+    kit.spots.stone.push({ form: R.variant >> 1, size: r, matrix: new THREE.Matrix4().compose(pv.set(x, topY - y1 * sy, z), standing(q, R.yaw, head), sv.set(r, sy, r)), seat: [(h0 + h1) / 2 - rx * x - rz * z, rx, rz, 0.3 + r * 0.16] });
   }
-  const cells: DecorCell[] = [];
-  for (const sec of sectors.values()) {
-    const sh = shapes[sec.v], mk = (geo: THREE.BufferGeometry) => {
-      const im = new THREE.InstancedMesh(geo, mat, sec.m.length);
-      for (let i = 0; i < sec.m.length; i++) im.setMatrixAt(i, sec.m[i]);
-      im.receiveShadow = true; im.castShadow = false; im.computeBoundingSphere(); im.name = 'borderRocks'; group.add(im); return im;
-    };
-    const cell: DecorCell = { mesh: mk(sh.near), x: sec.cx, z: sec.cz, view2: (1000 + pad) ** 2, pad };
-    if (sh.far) { cell.lod = mk(sh.far); cell.lod.visible = false; cell.lod2 = (140 + pad) ** 2; }
-    cells.push(cell);
-  }
-  return cells;
 }
+const clampRise = (v: number) => Math.max(-1.2, Math.min(1.2, v));
+const TURN = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), OVER = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), Math.PI);
+/** turned by `yaw`, on its head or not, leaning by `a` and `b` */
+const standing = (q: THREE.Quaternion, yaw: number, head: boolean, a = 0, b = 0) => { q.setFromEuler(new THREE.Euler(a, 0, b)).multiply(TURN.setFromAxisAngle(UP, yaw)); return head ? q.multiply(OVER) : q; };
+/** What the kit needs to know about the world it stands in, and the stones collected for it. */
+interface RockKit { theme: string; quality: number; variety: Variety; /** height of the DRAWN ground */ ground: (x: number, z: number) => number; spots: Record<Family, RockSpot[]> }
+/** The land under a foot of radius `r` as a plane, and a deposit `strip` metres high against it. */
+function seatOn(kit: RockKit, x: number, z: number, r: number, strip: number): [number, number, number, number] {
+  const g = kit.ground, a = g(x + r, z), b = g(x - r, z), c = g(x, z + r), d = g(x, z - r), rx = clampRise((a - b) / (2 * r)), rz = clampRise((c - d) / (2 * r)); return [(a + b + c + d) / 4 - rx * x - rz * z, rx, rz, strip];
+}
+/** The colour of what gathers at the foot of a rock: the loose ground of the world. */
+const footColor = (theme: ThemeDef) => `#${new THREE.Color(theme.palette.ground[1]).lerp(new THREE.Color(theme.palette.ground[2]), 0.45).getHexString()}`;
 
 /** Debris fans lie on the graded shoulder, not on the (lower) terrain grid.
  * Their own seed keeps all existing props, obstacles and AI paths unchanged. */
@@ -1819,6 +1819,7 @@ function scatterDecor(
   wallTex: ReturnType<typeof generateTexture>, roadClear: (x: number, z: number, r: number, margin?: number) => boolean, waterY: number,
   /** filled with what stands more than 30 m above the road next to it (table mountains, needles, pylons): the craft of flyers.ts fly round or above it */
   tall: TallSpot[] = [],
+  kit?: RockKit,
 ) {
   const det = gfx.detail; const gq = gfx.geometry; const dens = Math.min(2.6, Math.max(1, td.N / 3000) * 1.2);
   const rockMat = surfaceMaterial(wallTex, {
@@ -1830,6 +1831,26 @@ function scatterDecor(
   disp.push(rockMat);
   const decorCells: DecorCell[] = [];
   // Sector-chunked + distance/shadow-culled InstancedMesh placement: skips distant sectors & shadows beyond the shadow box!
+  /** Rocks of a family: `count` places in the land, shape and turn by the variety rule, sand at the foot, and rubble around what is big. */
+  const rocksOf = (family: Family, count: number, dMin: number, dMax: number, sMin: number, sMax: number, o: { foot?: number; sink?: number; tilt?: number; scaleY?: [number, number]; seed?: number; bank?: boolean; rubble?: number } = {}) => {
+    if (!kit) return; const forms: RockForm[] = rockForms(kit.theme, family, kit.quality), random = o.seed === undefined ? rng : mulberry32(o.seed), n = Math.floor(count * det * dens), stone = family === 'stone', foot = o.foot ?? Math.max(...forms.map(f => f.foot)) * 1.04, q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3();
+    const kinds = stone ? kit.variety : new Variety(forms.length);
+    for (let done = 0, tries = 0; done < n && tries < n * 20; tries++) {
+      const s = td.main.samples[Math.floor(random() * td.N)]; if (o.bank && (s.openL || s.openR || s.gap || s.lake || s.roof || s.bridge || s.underpass)) continue;
+      const ang = o.bank ? Math.atan2(s.rz, s.rx) + (random() < 0.5 ? 0 : Math.PI) : random() * Math.PI * 2, dist = dMin + Math.pow(random(), 1.5) * (dMax - dMin), x = s.x + Math.cos(ang) * (dist + s.hw), z = s.z + Math.sin(ang) * (dist + s.hw), nn = near(x, z), size = sMin + random() * (sMax - sMin);
+      if (nn.d < nn.s.hw + dMin * 0.5 || !roadClear(x, z, size * foot, 2)) continue;
+      const fr = Math.min(16, size * foot * 0.55), gy = Math.min(heightAt(x, z), heightAt(x + fr, z), heightAt(x - fr, z), heightAt(x, z + fr), heightAt(x, z - fr)), sy = size * (o.scaleY ? o.scaleY[0] + random() * (o.scaleY[1] - o.scaleY[0]) : 0.85 + random() * 0.3), wx = size * (0.86 + random() * 0.28), tilt = o.tilt ?? 0;
+      const { look, yaw } = kinds.pick(x, z, random), form = stone ? look >> 1 : look, head = stone && (look & 1) === 1, f = forms[form], y = gy + (head ? 0.22 : -(o.sink ?? 0.03)) * sy, seat = seatOn(kit, x, z, Math.max(1.5, size * 0.8), Math.min(stone ? 2.4 : family === 'table' ? 9 : 5, 0.3 + size * (stone ? 0.14 : family === 'table' ? 0.06 : 0.16)));
+      kit.spots[family].push({ form, size, seat, matrix: new THREE.Matrix4().compose(p.set(x, y, z), standing(q, yaw, head, (random() - 0.5) * tilt, (random() - 0.5) * tilt), sc.set(wx, sy, size * 2 - wx)) });
+      const top = y + f.top * sy; if (top > nn.s.y + 30) tall.push({ x, z, r: size * foot, top }); done++;
+      // what has broken off lies around the foot, small pieces far more often than big ones
+      const pieces = Math.round((o.rubble ?? 0) * Math.min(1.4, det) * (0.6 + random() * 0.8)), unit = family === 'table' ? size * 0.045 : size * 0.13;
+      for (let k = 0; k < pieces; k++) {
+        const a = random() * Math.PI * 2, d = size * f.foot * (0.82 + Math.pow(random(), 1.7) * 0.5), px = x + Math.cos(a) * d, pz = z + Math.sin(a) * d, r = unit * (0.28 + Math.pow(random(), 2.6) * 1.1), g = heightAt(px, pz); if (!roadClear(px, pz, r * 1.3, 1)) continue;
+        const v = kit.variety.pick(px, pz, random); kit.spots.stone.push({ form: v.look >> 1, size: r, seat: seatOn(kit, px, pz, Math.max(1, r), 0.2 + r * 0.2), matrix: new THREE.Matrix4().compose(p.set(px, g + (v.look & 1 ? 0.2 : -0.05) * r, pz), standing(q, v.yaw, (v.look & 1) === 1, (random() - 0.5) * 0.7, (random() - 0.5) * 0.7), sc.set(r, r * (0.7 + random() * 0.5), r)) });
+      }
+    }
+  };
   const place = (geo: THREE.BufferGeometry, mat: THREE.Material, count: number, dMin: number, dMax: number, sMin: number, sMax: number, opts: { seed?: number; bank?: boolean; foot?: number; yOff?: number; tilt?: number; air?: number; shadow?: boolean; scaleY?: [number, number]; colors?: string[]; keepDry?: boolean; view?: number; lod?: { geo: THREE.BufferGeometry; dist: number } } = {}) => {
     const random = opts.seed === undefined ? rng : mulberry32(opts.seed);
     count = Math.floor(count * det * dens); // Session 18: density follows the (longer) track + 20 % more decoration
@@ -1887,36 +1908,13 @@ function scatterDecor(
     }
     disp.push(geo); if (opts.lod) disp.push(opts.lod.geo);
   };
-  const d1 = gq >= 2 ? 2 : 1; // detail=2 = 320 crisp faceted tris/rock (4× leaner than detail=3, identical with normal map)
-  const rockH = gq >= 2 ? heightSampler(wallTex) : undefined;
-  const boulder = (detail: number, seed: number, stretch: number) => boulderGeometry(detail, seed, stretch, rockH ? (u, v) => rockH(u * 2, v * 2) : undefined); // ×2 = `repeat` of rockMat
   for (const kind of theme.decor) {
     switch (kind) {
-      // Session 20: HQ boulders from geometry level 2 – displaced by the rock texture's own height channel, box-mapped, creased
-      // normals (720 / 980 triangles within 120 m, the 180-triangle twin of the same shape beyond). Level 1 keeps the old rocks.
-      case 'rocks': for (let v = 0; v < 3; v++) {
-        const sd = 1 + v * 5, st = 0.66 + v * 0.1;
-        if (gq >= 2) place(boulder(gq >= 3 ? 6 : 5, sd, st), rockMat, 160, 8, 320, 1.5, 7.2, { foot: 1.5, yOff: -0.06, tilt: 0.38, lod: { geo: boulder(2, sd, st), dist: 120 } });
-        else place(rockGeo(d1, sd, st), rockMat, 160, 8, 320, 1.5, 7.2, { foot: 1.5, yOff: -0.06, tilt: 0.38 });
-      } break;
-      case 'lavaRocks': for (let v = 0; v < 3; v++) {
-        const sd = 4 + v * 3, st = 0.74 + v * 0.1;
-        if (gq >= 2) place(boulder(gq >= 3 ? 6 : 5, sd, st), rockMat, 160, 8, 420, 2, 12.5, { foot: 1.5, yOff: -0.08, tilt: 0.38, lod: { geo: boulder(2, sd, st), dist: 150 } });
-        else place(rockGeo(d1, sd, st), rockMat, 160, 8, 420, 2, 12.5, { foot: 1.5, yOff: -0.08, tilt: 0.38 });
-      } break;
-      case 'spires': {
-        // Stratified hoodoos (hard/soft ledges, flutes, talus skirt, caprock) – 3 seeded variants
-        const per = [64, 52, 44];
-        for (let v = 0; v < 3; v++) place(spireGeometry(11 + v * 7, gq >= 2 ? 22 : 14, gq >= 2 ? 11 : 8), rockMat, per[v], 40, 920, 8, 22, { foot: 1.6, scaleY: [2.3, 5.0], yOff: -0.02, lod: { geo: spireGeometry(11 + v * 7, gq >= 2 ? 11 : 9, gq >= 2 ? 11 : 8), dist: 430 } });
-        break;
-      }
-      case 'mesas': {
-        for (let v = 0; v < 2; v++) {
-          const mesa = mesaGeometry(3 + v * 5, gq >= 2 ? 48 : 30);
-          place(mesa, rockMat, 21, 300, 2200, 52, 165, { foot: mesa.userData.footprint, scaleY: [0.5, 1.15], yOff: -0.03, shadow: false });
-        }
-        break;
-      }
+      // Rock of the world's own making (rockField.ts, plan step 2B): eight stones, eight towers, four tables, each once per view.
+      case 'rocks': rocksOf('stone', 480, 8, 320, 1.5, 7.2, { foot: 1.3, sink: 0.12, tilt: 0.34 }); break;
+      case 'lavaRocks': rocksOf('stone', 480, 8, 420, 2, 12.5, { foot: 1.3, sink: 0.14, tilt: 0.34 }); break;
+      case 'spires': rocksOf('tower', 160, 40, 920, 8, 22, { sink: 0.02, scaleY: [0.8, 1.35], rubble: 11 }); break;
+      case 'mesas': rocksOf('table', 42, 300, 2200, 52, 165, { sink: 0.02, scaleY: [0.75, 1.4], rubble: 14 }); break;
       case 'cacti': {
         // Session 20: HQ skin (ribs shaded into the valleys, areoles with spines) wherever a canvas exists; node audits keep the plain green
         let cm: THREE.Material;
@@ -1980,23 +1978,8 @@ function scatterDecor(
   }
   // Exposed beds outside the clear zone. Separate seeds keep all existing
   // landmarks, trees and approach signs in the same places on every preset.
-  const bedding = layersFor(theme.id);
-  const shelfMat = surfaceMaterial(wallTex, {
-    formation: 'rock', metres: 6.4, core: gfx.engine === 'next' && surfaceCore(), strata: STRATA[theme.id], detailKind: detailKindForTheme(theme.id),
-    vertexColors: true, bump: gfx.bumpMapping ?? true, normalScale: 1.14, cloud: theme.clouds * 0.35,
-    ledge: bedding.ledgeColor && bedding.ledgeAmt ? { color: bedding.ledgeColor, amount: bedding.ledgeAmt * 0.52 } : undefined,
-    emissive: theme.id === 'lava' ? '#ef4711' : '#974bcb',
-    emissiveIntensity: theme.id === 'lava' ? 0.66 : theme.id === 'crystal' ? 0.42 : 0,
-  });
-  disp.push(shelfMat);
-  for (const seed of [47,112]) {
-    const large = seed === 112;
-    place(outcropGeometry(theme.id, seed, gq < 2), shelfMat, large ? 92 : 148,
-      large ? 33 : 13, large ? 247 : 103, large ? 6.3 : 2.9, large ? 11.7 : 6.4, {
-        seed: 51300 + seed, bank: true, foot: 1.55, yOff: -0.014, view: 624, scaleY: [0.78,1.21],
-        lod: gq < 2 ? undefined : { geo: outcropGeometry(theme.id, seed, true), dist: large ? 199 : 118 },
-      });
-  }
+  rocksOf('shelf', 148, 13, 103, 2.9, 6.4, { seed: 51347, bank: true, sink: 0.05, scaleY: [0.6, 1.05], rubble: 3 });
+  rocksOf('shelf', 92, 33, 247, 6.3, 11.7, { seed: 51412, bank: true, sink: 0.05, scaleY: [0.55, 1], rubble: 5 });
   // Fill the near banks without moving the old trees, pylons or wrecks. The
   // dry-foot test also keeps these groves off water-world causeways.
   if (typeof document !== 'undefined' && hasFanPalms(theme.id)) {
@@ -2025,7 +2008,7 @@ function scatterDecor(
 function addArches(
   td: TrackData, group: THREE.Group, mat: THREE.Material, disp: { dispose: () => void }[], rng: () => number,
   roadClear: (x: number, z: number, r: number, margin?: number) => boolean,
-  heightAt: (x: number, z: number) => number, waterY: number, isPrison: boolean,
+  heightAt: (x: number, z: number) => number, waterY: number, isPrison: boolean, kit: RockKit,
 ) {
   const S = td.main.samples; const list: THREE.BufferGeometry[] = [];
   const upV = new THREE.Vector3(0, 1, 0);
@@ -2035,41 +2018,15 @@ function addArches(
     const feetOk = [-1, 1].every(sd => roadClear(s.x + s.rx * sd * span, s.z + s.rz * sd * span, 5.5, 0.5));
     if (!feetOk) continue;
     const tube = 4.2 + rng() * 3.2;
-    const g = new THREE.TorusGeometry(span, tube, 20, 56, Math.PI);
-    const p = g.attributes.position as THREE.BufferAttribute;
-    for (let i = 0; i < p.count; i++) {
-      const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
-      const n = 0.8 + fbm(x * 0.15, y * 0.15 + z * 0.2, 4) * 0.62;
-      const ledge = Math.sin(y * 0.55) * 0.45;
-      p.setXYZ(i, x + (x * 0.06) * (n - 1) * 5, y * 0.76 + (n - 1) * 3, z * n * 1.65 + ledge);
-    }
-    g.computeVertexNormals();
-    const uv = g.attributes.uv as THREE.BufferAttribute; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 6, uv.getY(i) * 2.2);
-    const syR = 1.3 + rng() * 0.72, qY = new THREE.Quaternion().setFromAxisAngle(upV, Math.atan2(s.tx, s.tz));
-    g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(s.x, s.y - 2.5, s.z), qY, new THREE.Vector3(1, syR, 1)));
-    (td.overheads ??= []).push({ idx, y0: 0, y1: 0, half: tube * 1.35, arch: { R: span, sy: 0.76 * syR, inner: tube * 1.3, yOff: -2.5, thick: tube * 2 * 0.76 * syR } });
-    list.push(g.index ? g.toNonIndexed() : g); if (g.index) g.dispose();
-    // Sculpted stratified rock pillar foundations extending from BOTH arch feet deep into the terrain/seabed below (0 floating arches!)
-    for (const sd of [-1, 1]) {
-      const fx = s.x + s.rx * sd * span, fz = s.z + s.rz * sd * span;
-      const top = s.y + 0.5;
-      const gMin = isPrison ? s.y - 14 : Math.min(
-        heightAt(fx, fz), heightAt(fx + 5, fz), heightAt(fx - 5, fz), heightAt(fx, fz + 5), heightAt(fx, fz - 5),
-        waterY > -1e8 ? Math.max(waterY - 10, heightAt(fx, fz) - 6) : 1e9,
-      ) - 9;
-      const bot = Math.max(s.y - 52, Math.min(s.y - 11, gMin)), pH = Math.max(8, top - bot);
-      const leg = new THREE.CylinderGeometry(tube * 1.05, tube * 1.62, pH, 14, 6);
-      const lp = leg.attributes.position as THREE.BufferAttribute;
-      for (let i = 0; i < lp.count; i++) {
-        const lx = lp.getX(i), ly = lp.getY(i), lz = lp.getZ(i);
-        const k = 0.86 + fbm(lx * 0.16 + sd * 3, ly * 0.14 + lz * 0.18, 3) * 0.42;
-        lp.setXYZ(i, lx * k, ly, lz * k * 1.55);
-      }
-      leg.computeVertexNormals();
-      const luv = leg.attributes.uv as THREE.BufferAttribute; for (let i = 0; i < luv.count; i++) luv.setXY(i, luv.getX(i) * 2.4, pH / 16 * luv.getY(i));
-      leg.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(fx, bot + pH * 0.5, fz), qY, new THREE.Vector3(1, 1, 1)));
-      list.push(leg.toNonIndexed()); leg.dispose();
-    }
+    const syR = 1.3 + rng() * 0.72, sy = 0.76 * syR, qY = new THREE.Quaternion().setFromAxisAngle(upV, Math.atan2(s.tx, s.tz)), y0 = s.y - 2.5;
+    (td.overheads ??= []).push({ idx, y0: 0, y1: 0, half: tube * 1.35, arch: { R: span, sy, inner: tube * 1.3, yOff: -2.5, thick: tube * 2 * sy } });
+    // both feet go down through the land or the sea bed below: no arch hangs in the air
+    const feet = [-1, 1].map(sd => ({ x: s.x + s.rx * sd * span, z: s.z + s.rz * sd * span }));
+    const ground = Math.min(...feet.map(({ x, z }) => isPrison ? s.y - 14 : Math.min(heightAt(x, z), heightAt(x + 5, z), heightAt(x - 5, z), heightAt(x, z + 5), heightAt(x, z - 5), waterY > -1e8 ? Math.max(waterY - 10, heightAt(x, z) - 6) : 1e9) - 5));
+    const rock = archRock(kit.theme, idx, span, sy, tube, Math.min(52, Math.max(9, y0 - ground))), g = rockGeometryOf(carve(rock, kit.quality >= 3 ? 0.17 : kit.quality === 2 ? 0.21 : 0.3), 'arch');
+    g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(s.x, y0, s.z), qY, new THREE.Vector3(rock.unit, rock.unit, rock.unit)));
+    const p = g.attributes.position, seat = new Float32Array(p.count * 4), planes = feet.map(f => seatOn(kit, f.x, f.z, tube, 1.2 + tube * 0.34)); for (let i = 0; i < p.count; i++) seat.set(planes[(p.getX(i) - s.x) * s.rx + (p.getZ(i) - s.z) * s.rz < 0 ? 0 : 1], i * 4);
+    g.setAttribute('aSeat', new THREE.BufferAttribute(seat, 4)); list.push(g.toNonIndexed()); g.dispose();
   }
   if (!list.length) return;
   const merged = mergeGeometries(list); list.forEach(g => g.dispose()); if (!merged) return;

@@ -102,6 +102,8 @@ const specKey = (s: TexSpec) => hasPbr(s.photo) ? packedPhotoKey(s.photo!, s.siz
 let workerFactory: (() => Worker) | null = null;
 /** The app registers an inlined worker (main.tsx); without a factory (test harness, node) everything runs synchronously. */
 export function setTextureWorkerFactory(f: (() => Worker) | null) { workerFactory = f; }
+/** one more of these workers for other work off the main thread (rockKit.ts), null where there are none */
+export const newTextureWorker = (): Worker | null => hasTextureWorkers() ? workerFactory!() : null;
 export const textureStats = { workers: 0, ms: 0, jobMs: [] as number[], cached: 0, photos: 0 };
 let storeOn = false;
 /** Persistent cache (IndexedDB). Off by default (harness, node); the app switches it on in main.tsx (`?nocache` disables). */

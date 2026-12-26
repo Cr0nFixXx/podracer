@@ -6,10 +6,12 @@
 // This module turns the line into what the player SEES: a row of single rocks that touch the line with their faces, overlap each
 // other so the row has no gap at ground level, and are about as tall as the border the physics knows. Behind the row, here and
 // there, a smaller rock – the land beyond stays open (terrain.ts builds no massif behind a rock border).
+import { Variety } from './rockField';
 import { DS, mulberry32, type Sample, type TrackData } from './trackBuilder';
 
-/** number of rock shapes the world builder provides (`variant` 0 … ROCK_VARIANTS − 1) */
-export const ROCK_VARIANTS = 4;
+/** number of looks the world builder provides (`variant` 0 … ROCK_VARIANTS − 1): the eight stones of a world (rockField.ts), each the right
+ *  way up (even) and on its head (odd) */
+export const ROCK_VARIANTS = 16;
 /** a rock's face may stand at most this far inside the collision line */
 export const ROCK_PROTRUDE = 0.25;
 /** centres of two neighbours in a row are at most this fraction of the sum of their radii apart (1 = they only touch) */
@@ -41,7 +43,8 @@ export type RockReach = (variant: number, ang: number) => number;
 
 const hash = (str: string) => { let h = 2166136261; for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; };
 
-export function borderRocks(td: TrackData, reach: RockReach = () => 1): BorderRock[] {
+/** `variety` keeps equal rocks that are turned alike apart; the world builder shares it with the stones lying in the land */
+export function borderRocks(td: TrackData, reach: RockReach = () => 1, variety = new Variety(ROCK_VARIANTS)): BorderRock[] {
   const out: BorderRock[] = []; let runNo = 0;
   for (const path of td.paths) {
     const S = path.samples, n = S.length;
@@ -91,7 +94,7 @@ export function borderRocks(td: TrackData, reach: RockReach = () => 1): BorderRo
         const draw = () => ({ fT: 0.82 + rnd() * 0.3, fR: 0.8 + rnd() * 0.4 });
         const sized = (h: number, f: { fT: number; fR: number }) => { const top = Math.max(1, h * f.fT); return { top, r: Math.min(6, Math.max(1.5, top * f.fR)) }; };
         const put = (u: number, r: number, top: number, out2: number, back: boolean) => {
-          const p = at(u), yaw = rnd() * Math.PI * 2, variant = Math.floor(rnd() * ROCK_VARIANTS) % ROCK_VARIANTS;
+          const p = at(u), { look: variant, yaw } = variety.pick(p.x, p.z, rnd);
           // direction towards the road in the rock's own frame (three.js: a rotation by `yaw` about +Y turns local (x, z) into
           // (x cos + z sin, −x sin + z cos) – the inverse is applied to the world direction)
           const wx = -p.ox, wz = -p.oz, lx = wx * Math.cos(yaw) - wz * Math.sin(yaw), lz = wx * Math.sin(yaw) + wz * Math.cos(yaw);

@@ -26,7 +26,7 @@ import { photoDetailSuffix } from '../../src/game/photoTex';
 import { starAtlas } from '../../src/game/sky';
 import { Headlights, lampSockets, runningLights } from '../../src/game/lights';
 import { cameraShelter, clampChase, adaptLight } from '../../src/game/portalLight';
-import { asteroidGeometry, emergentTree, fanPalmGeometry, hasFanPalms, jungleTreeGeometry, mesaGeometry, outcropGeometry } from '../../src/game/decorGeo';
+import { asteroidGeometry, emergentTree, fanPalmGeometry, hasFanPalms, jungleTreeGeometry } from '../../src/game/decorGeo';
 import { softSkin } from '../../src/game/softSkin';
 import { pilotMotion } from '../../src/game/pilotMotion';
 import { DriveRig, FlapServos, flapTarget, nozzleAperture, nozzleExitRatio, nozzleHeat, RotorClock, shaftAdvance, spinnerMap, servoTarget, SPINNER_LOOKS, SteerRig } from '../../src/game/rotor';
@@ -46,6 +46,9 @@ import { engineHeat, envLabel, METHANE, resolveEnvironment, weatherOptionsFor, t
 import { clipOutside } from '../../src/game/meshClip';
 import { SnowField, SNOW_CLEAR_PIECE, SNOW_CLEAR_ROCK, SNOW_FLOOR, SNOW_LEAD, SNOW_MAX, SNOW_MIN, TRENCH_VMAX } from '../../src/game/snowField';
 import { borderRocks, ROCK_PROTRUDE, type BorderRock } from '../../src/game/borderRocks';
+import { mulberry32 as seeded } from '../../src/game/trackBuilder';
+import { ALIKE, carve, FAMILY_SIZE, ROCK_WORLDS, rockOf, SIGHT, Variety, type Family } from '../../src/game/rockField';
+import { RockField, rockForms, type RockSpot } from '../../src/game/rockKit';
 import { LAVA_TEX, SURF, SURFACES, THEME_SURFACES, WORLD_GRIP, lensSpray, splashes, trackHasSurface, trackSplashes } from '../../src/game/surfaces';
 import { podLayout } from '../../src/game/podLayouts';
 import { foil } from '../../src/game/podKit';
@@ -1857,42 +1860,54 @@ test('night materials: Oovo wall light is confined to service strips, not glowin
   ok(lit > 120 && activeRows < 24, `${lit} lights across ${activeRows} rows`);
 });
 
-test('geology: the entire mesa skirt stays in its placement footprint at every quality', () => {
-  for (const seed of [3,8]) for (const sides of [30,48]) {
-    const g = mesaGeometry(seed, sides), p = g.getAttribute('position');
-    for (let i=0; i<p.count; i++) ok(Math.hypot(p.getX(i), p.getZ(i)) <= g.userData.footprint, 'mesa overhang');
-    g.dispose();
-  }
-});
-test('geology: each world has rooted, distinct rock beds with matching distant silhouettes', () => {
-  const silhouettes = new Set<string>();
+// ---- rock kit (plan step 2B, 2026-12-26): rockField.ts carves the shapes, rockKit.ts places and draws them ----
+test('rock kit: every world has its own eight stones and eight towers, rooted in the ground, closed, and the far twin keeps the outline', () => {
+  const prints = new Set<string>(), rows = new Set<string>();
   for (const theme of Object.keys(THEMES)) {
-    for (const seed of [47, 112]) {
-      const a = outcropGeometry(theme, seed), b = outcropGeometry(theme, seed, true);
-      for (const g of [a,b]) {
-        const p = g.attributes.position;
-        ok(p.count / 3 <= (g === a ? 720 : 180), `${theme}: rock budget`);
-        for (const key of ['normal','uv','color']) {
-          const attr = g.getAttribute(key);
-          ok(attr.count === p.count && attr.array.every(Number.isFinite), `${theme}: invalid ${key}`);
-        }
-        for (let i = 0; i < p.count; i++) {
-          ok(Math.hypot(p.getX(i), p.getZ(i)) < 1.5, `${theme}: outside placement footprint`);
-          ok(g.attributes.normal.getX(i)**2 + g.attributes.normal.getY(i)**2 + g.attributes.normal.getZ(i)**2 > 0.98,
-            `${theme}: degenerate facet ${i}`);
-        }
-        g.computeBoundingBox();
-        ok(g.boundingBox!.min.y < -0.1 && g.boundingBox!.max.y > 0.49, `${theme}: not seated`);
+    ok(ROCK_WORLDS[theme], `${theme}: no rock of its own`); ok(STRATA[theme], `${theme}: missing mineral layers`);
+    rows.add(JSON.stringify([ROCK_WORLDS[theme].tower, ROCK_WORLDS[theme].lie]));
+    for (const family of ['stone', 'tower', 'table', 'shelf'] as Family[]) for (let i = 0; i < FAMILY_SIZE[family]; i++) {
+      const rock = rockOf(theme, family, i), cell = family === 'table' ? 0.06 : family === 'tower' ? 0.13 : 0.15, near = carve(rock, cell), far = carve(rock, cell * 1.8), what = rock.name;
+      for (const g of [near, far]) {
+        const n = g.pos.length / 3; ok(n > 60 && g.idx.length > 300, `${what}: only ${n} points`); ok(g.pos.every(Number.isFinite) && g.nor.every(Number.isFinite), `${what}: a point is not a number`);
+        for (let k = 0; k < n; k += 7) { ok(Math.abs(Math.hypot(g.nor[k * 3], g.nor[k * 3 + 1], g.nor[k * 3 + 2]) - 1) < 0.01, `${what}: normal`); ok(g.open[k] > 0 && g.open[k] <= 1, `${what}: light ${g.open[k]}`); }
+        // closed: every edge belongs to two faces (seen from both sides), so no hole shows the inside. Only the cut deep in the ground is left open
+        const edges = new Map<number, number>(); for (let t = 0; t < g.idx.length; t += 3) for (let e = 0; e < 3; e++) { const a = g.idx[t + e], b = g.idx[t + (e + 1) % 3], key = Math.min(a, b) * n + Math.max(a, b); edges.set(key, (edges.get(key) ?? 0) + (a < b ? 1 : -1)); }
+        let open = 0; for (const [key, v] of edges) if (v !== 0 && !(family !== 'stone' && Math.max(g.pos[Math.floor(key / n) * 3 + 1], g.pos[key % n * 3 + 1]) < rock.box[0][1] + cell * 4)) open++; ok(open < edges.size * 0.002, `${what}: ${open} of ${edges.size} edges are open`);
       }
-      ok(Math.abs(a.boundingBox!.max.y - b.boundingBox!.max.y) < 0.065, `${theme}: LOD height jump`);
-      const repeat = outcropGeometry(theme, seed);
-      eq(Array.from(a.attributes.position.array), Array.from(repeat.attributes.position.array));
-      if (seed === 47) silhouettes.add(Array.from(a.attributes.position.array.slice(0,96)).join(','));
-      a.dispose(); b.dispose(); repeat.dispose();
+      const span = (g: typeof near) => { let lo = 1e9, hi = -1e9, r = 0; for (let k = 0; k < g.pos.length; k += 3) { lo = Math.min(lo, g.pos[k + 1]); hi = Math.max(hi, g.pos[k + 1]); r = Math.max(r, Math.hypot(g.pos[k], g.pos[k + 2])); } return [lo, hi, r]; }, [l1, h1, r1] = span(near), [, h2, r2] = span(far);
+      ok(l1 < -0.1 && h1 > 0.2, `${what}: not rooted (${l1.toFixed(2)} … ${h1.toFixed(2)})`); ok(Math.abs(h1 - h2) < Math.max(0.16, h1 * 0.14) && Math.abs(r1 - r2) < 0.16, `${what}: the far twin jumps, height ${h1.toFixed(2)} and ${h2.toFixed(2)}, reach ${r1.toFixed(2)} and ${r2.toFixed(2)}`);
+      const print = Array.from(near.pos.slice(0, 60)).map(v => v.toFixed(3)).join(); ok(!prints.has(print), `${what}: looks like another`); prints.add(print);
     }
-    ok(STRATA[theme], `${theme}: missing mineral layers`);
   }
-  eq(silhouettes.size, Object.keys(THEMES).length, 'distinct regional forms');
+  eq(rows.size, Object.keys(THEMES).length, 'worlds with a row of shapes of their own:');
+});
+/** the most rocks of one look that stand within `ALIKE` degrees of each other, among those in sight from (x, z) along (tx, tz) */
+const alikeInSight = (rocks: { x: number; z: number; variant: number; yaw: number }[], x: number, z: number, tx: number, tz: number) => {
+  const by = new Map<number, number[]>(); for (const r of rocks) { const dx = r.x - x, dz = r.z - z, d = Math.hypot(dx, dz); if (d > SIGHT || dx * tx + dz * tz < d * 0.7) continue; let l = by.get(r.variant); if (!l) by.set(r.variant, l = []); l.push(((r.yaw * 180 / Math.PI) % 360 + 360) % 360); }
+  let worst = 0; for (const l of by.values()) { l.sort((a, b) => a - b); for (let i = 0; i < l.length; i++) { let n = 1; while (n < l.length && ((l[(i + n) % l.length] - l[i] + 360) % 360) < ALIKE) n++; worst = Math.max(worst, n); } } return worst;
+};
+test('rock kit: on 300 m of view no more than two rocks of one shape are turned alike, on every track', () => {
+  for (const def of TRACKS) {
+    const td = trackOf(def.id), rocks = borderRocks(td); let worst = 0, at = 0;
+    for (const path of td.paths) for (let i = 0; i < path.samples.length; i += 25) { const s = path.samples[i], n = alikeInSight(rocks, s.x, s.z, s.tx, s.tz); if (n > worst) { worst = n; at = i; } }
+    ok(worst <= 2, `${def.id}: ${worst} alike in one view at sample ${at}`);
+  }
+  // (and in a field of stones three times as dense as any world has)
+  const v = new Variety(16), rnd = seeded(5), all = Array.from({ length: 900 }, () => { const x = rnd() * 900, z = rnd() * 900, p = v.pick(x, z, rnd); return { x, z, variant: p.look, yaw: p.yaw }; }); let worst = 0;
+  for (let k = 0; k < 60; k++) { const a = rnd() * 7; worst = Math.max(worst, alikeInSight(all, 450 + 300 * Math.cos(k), 450 + 300 * Math.sin(k), Math.cos(a), Math.sin(a))); } ok(worst <= 2, `${worst} alike in a dense field`);
+});
+test('rock kit: every rock is drawn once, in the level its distance asks for, however the camera moves', () => {
+  const forms = rockForms('desert', 'stone', 1), rnd = seeded(9), spots: RockSpot[] = Array.from({ length: 400 }, (_, i) => { const size = 0.6 + rnd() * 6; return { form: i % forms.length, size, seat: [i, 0, 0, 1], matrix: new THREE.Matrix4().makeScale(size, size, size).setPosition(rnd() * 2400, 0, rnd() * 2400) }; });
+  const group = new THREE.Group(), field = new RockField(forms, spots, new THREE.MeshBasicMaterial(), group, { name: 'stones', family: 'stone', quality: 1, gone: 420, view: 1500 }), eye = new THREE.Vector3(), seen = new Set<string>();
+  for (let step = 0; step < 90; step++) {
+    if (step % 30 === 29) eye.set(rnd() * 2400, 5, rnd() * 2400); else eye.add(new THREE.Vector3(27, 0, 11)); field.update(eye, step === 60 ? 2 : 1, 200);
+    const drawn = new Map<number, number>();
+    for (const m of field.meshes) for (let k = 0; k < m.count; k++) { const a = m.instanceMatrix.array as Float32Array, seat = m.geometry.getAttribute('aSeat').array as Float32Array, i = seat[k * 4]; ok(!drawn.has(i), `rock ${i} is drawn twice`); drawn.set(i, m.userData.level); ok(spots[i].matrix.elements.every((v, j) => Math.abs(v - a[k * 16 + j]) < 1e-3), `rock ${i} has the place of another`); seen.add(`${m.userData.level}`); }
+    spots.forEach((s, i) => { const d = Math.max(0, eye.distanceTo(new THREE.Vector3().setFromMatrixPosition(s.matrix)) - s.size); if (d < 6) eq(drawn.get(i), 0, `rock ${i} at ${d.toFixed(0)} m:`); if (d > 1600) ok(!drawn.has(i), `rock ${i} at ${d.toFixed(0)} m is still drawn`); });
+    ok(field.meshes.every(m => m.visible === m.count > 0), 'an empty object is drawn'); ok(field.meshes.length <= 32, `${field.meshes.length} objects`);
+  }
+  ok(seen.size >= 3, `levels used: ${[...seen].join()}`); field.dispose(); eq(group.children.length, 0, 'left in the scene:');
 });
 test('groves: giant trees have layered crowns inside their reserved footprint without moving the ruins', () => {
   for (const height of [132, 161, 194]) {

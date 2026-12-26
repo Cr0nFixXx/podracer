@@ -99,6 +99,7 @@ async function world(theme: string) {
   const land = { tex: tex('Landkarte'), x0: -500, z0: -500, cell: 10, nx: 100, nz: 100 };
   const o: TerrainMatOpts = { land, relief: core ? 2 : 0, calm: core, rain: ['jungle', 'aquilaris', 'malastare', 'crystal'].includes(theme), themeId: theme, ground, gravel, basin, rock, layers, strata: STRATA[theme], cloud: 0.4, bump: true, waterY: theme === 'desert' || theme === 'mesa' || theme === 'oovo' ? undefined : -20, glint: 0.5, drift: '#ccaa88' };
   const mats: [string, THREE.Material][] = [['terrain', terrainMaterial(o)], ['road', surfaceMaterial(set('Piste', glow), { core, formation: theme === 'ice' ? 'ice' : 'deck', aggregate: 0.68, parallax: 0.057, layers: 14, wet: 0.85, rain: true, puddles: 0.38, snow: theme === 'ice' ? 1 : 0, displace: 0.4, micro: 0.92, cloud: 0.2, glint: theme === 'ice' ? 0.8 : 0, glintOn: 'snow' })],
+    ['stoneKit', surfaceMaterial(set('Stein'), { core, formation: 'rock', metres: 5.2, strata: STRATA[theme], ledge: { color: '#ccbbaa', amount: 0.5 }, normalScale: 1.5, detail: 0.62, micro: 0, cloud: 0.3, vertexColors: true, seat: { color: '#aa9977' } })],
     ['cliff', surfaceMaterial(set('Fels'), { core, formation: 'rock', strata: STRATA[theme], ledge: { color: '#ccbbaa', amount: 0.5 }, parallax: 0.058, layers: 14, normalScale: 1.5, detail: 0.62, micro: 0.65, cloud: 0.2 })], ['stone', surfaceMaterial(set('Findling'), { core, formation: 'rock', metres: 5.2, strata: STRATA[theme], ledge: { color: '#ccbbaa', amount: 0.5 }, normalScale: 1.5, detail: 0.62, cloud: 0.2 })], ['caveRock', caveMaterial(set('Höhle'), { core, tile: 15, strata: STRATA[theme], normalScale: 1.5 } as Any)]];
   // Every ground of the game, in a world with rain and in a dry one: solid and as the soft edge that blends into its neighbour
   if (GROUNDS_IN.includes(theme)) {
@@ -113,7 +114,7 @@ async function world(theme: string) {
   }
   for (const [name, m] of mats) {
     m.name = name; const geo = new THREE.PlaneGeometry(20, 20, 2, 2); geo.rotateX(-Math.PI / 2); const n = geo.attributes.position.count;
-    geo.setAttribute('aSplat', new THREE.BufferAttribute(new Float32Array(n * 4).fill(0.3), 4)); geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3)); geo.setAttribute('aFade', new THREE.BufferAttribute(new Float32Array(n).fill(0.5), 1));
+    geo.setAttribute('aSeat', new THREE.BufferAttribute(new Float32Array(n * 4).fill(0.4), 4)); geo.setAttribute('aSplat', new THREE.BufferAttribute(new Float32Array(n * 4).fill(0.3), 4)); geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3)); geo.setAttribute('aFade', new THREE.BufferAttribute(new Float32Array(n).fill(0.5), 1));
     const mesh = new THREE.Mesh(geo, m); mesh.receiveShadow = mesh.castShadow = true; mesh.frustumCulled = false; scene.add(mesh);
   }
   const dust = new Particles(1.5, 0, 2, { shadows: shadow, compute: true }), at = new THREE.Vector3(0, 1, 0); dust.alpha.mat.name = 'dust'; dust.add.mat.name = 'glow'; scene.add(dust.group); // (one billow and one spark: what is not drawn is not counted)

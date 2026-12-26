@@ -50,3 +50,13 @@ Boden, Hindernisse und Fahrbahnränder bleiben auch nachts, im Unwetter und auß
 2. Je lokaler Ansicht ein `AudioFX`. `makeRaceMix` trennt eigene Motoren, Treffer und Warnungen von gemeinsamen Ereignissen. Donner erklingt nur einmal.
 3. `boostAlarmLevel` berücksichtigt Hitze und laufenden Boost. Alarm, Temperatur und Motorschaden nicht aus derselben Anzeige ableiten. Keine neuen Audioknoten je Bild.
 4. [audio.ts](../../src/game/audio.ts) verträgt Pause, Lautstärke und ausstehende `resume`-Aufrufe beim Beenden. Lokale Pause schaltet stumm, online läuft der Ton weiter. Fehlende Audiofreigabe verhindert keinen Start. [Audio- und Portalproben](tests.md)
+
+## Felsen (seit 26.12.2026, Schritt 2B)
+
+[rockField.ts](../../src/game/rockField.ts) enthält die Formen als reine Rechnung, [rockKit.ts](../../src/game/rockKit.ts) macht daraus Netze und zeichnet sie. `ROCK_WORLDS` ist die Tabelle je Welt: Eigenschaften des Gesteins, acht Türme, acht Steine, vier Tafelberge.
+
+1. **Formen ansehen ohne Browser:** `npx esbuild tools/ci/rocksheet.ts --bundle --platform=node --format=esm --outfile=tools/ci/out/rocksheet.mjs --log-level=error`, dann `node tools/ci/out/rocksheet.mjs lava /tmp/lava.ppm tower,stone`.
+2. **Neue Bauart:** Eintrag in `FORMS` mit Körper, Breite und Höhe. Dünne Hälse brauchen `heart`, sonst fehlt nah die obere Hälfte und erscheint in der Ferne wieder.
+3. **Form und Drehung immer über `Variety.pick` holen**, nie würfeln. Felsreihen und Steine teilen sich dieselbe Instanz.
+4. **Neue Felsen als `RockSpot` in `kit.spots` legen**, keine eigenen Objekte anlegen. `seat` ist der Boden unter dem Stein als Ebene, daran richtet sich die Ablagerung.
+5. Das Material trägt `userData.world`: Ein Stein wechselt mit der Stufe seinen Platz im Puffer, steht aber fest in der Welt. Ohne die Kennung flackert die zeitliche Glättung.

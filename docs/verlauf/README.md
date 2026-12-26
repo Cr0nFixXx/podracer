@@ -6,6 +6,7 @@
 
 | Datum | Änderung | Nachweis |
 |---|---|---|
+| 26.12. | [Felsbaukasten: eigene Gesteine je Welt](2026-12-26-felsen.md) | Formen, Vielfalt, Detailstufen, Prozessor- und Ladezeit |
 | 26.12. | [Gebirge, Erosion, Fernland](2026-12-26-erosion.md) | Reliefkarten, Bildproben auf zwölf Strecken, Ladezeit mit und ohne Zwischenspeicher |
 | 26.12. | [Abnahme Teil 1](2026-12-26-abnahme-teil1.md) | 68 Ansichten bewertet und gemessen, Rundenfahrten auf beiden Renderern |
 | 26.12. | [Grafikeinstellungen](2026-12-26-grafikmenue.md) | Bildvergleich je Regler auf der GPU-Sandbox, Gamepad-Erreichbarkeit im Browser |

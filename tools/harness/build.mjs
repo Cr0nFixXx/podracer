@@ -6,7 +6,7 @@
 //   out/texWorker.js              texture worker for the "tex" benchmark of the track harness
 // The files are build artefacts and not in git: build them after a clone, after a sandbox reset and after every source change.
 // Usage: npm run harness:build                (everything, ≈ 5 s)
-//        node tools/harness/build.mjs game    (only that one: game | pods | lineup | smoke | texWorker)
+//        node tools/harness/build.mjs game    (only that one, `game` brings its worker along: game | pods | lineup | smoke | texWorker)
 // Pictures afterwards: pshot.mjs (docs/regeln/tests.md → "Test-Setup").
 import { build } from 'esbuild';
 import fs from 'node:fs';
@@ -23,6 +23,7 @@ const JOBS = {
   texWorker: { entry: path.join(here, '../../src/game/texWorker.ts'), format: 'iife', page: false },
 };
 const want = process.argv.slice(2);
+if (want.includes('game') && !want.includes('texWorker')) want.push('texWorker'); // (the page uses the workers as the game does. Without them every load time is wrong)
 const unknown = want.filter(n => !(n in JOBS));
 if (unknown.length) { console.error(`unknown bundle: ${unknown.join(', ')} (known: ${Object.keys(JOBS).join(', ')})`); process.exit(2); }
 
