@@ -1,6 +1,6 @@
 # Racer: Aufbau, Teile und Schaden
 
-Stand 23.12.2026. Pfade ohne Ordner liegen in [src/game](../../src/game/). [Begriffe](../../CONTEXT.md) · [Design](../../DESIGN.md) · [ältere Konstruktionsnotizen](../verlauf/archiv/handbuch/regeln/pods.md)
+Stand 26.12.2026. Pfade ohne Ordner liegen in [src/game](../../src/game/). [Begriffe](../../CONTEXT.md) · [Design](../../DESIGN.md) · [ältere Konstruktionsnotizen](../verlauf/archiv/handbuch/regeln/pods.md)
 
 ## Einen Racer ergänzen
 
@@ -33,6 +33,17 @@ Entwurfsgrenzen für neue Modelle: maximal 4,6 m halbe Breite, tiefster Punkt h�
 
 Für die Innenansicht das Cockpit um den Augenpunkt skalieren, nicht die Nahgrenze der gesamten Szene verschieben. Kopf und störende Körperteile über die Zeichenbereiche ausblenden, Instrumente und Hände erhalten. `seatCamera` folgt dem unskalierten Rahmen. Für die Kabel die Winde im skalierten Cockpit und den Motorsattel im unskalierten Triebwerk verbinden. Die Projektion der freien Strecke und der Sitz beider Hülsen dürfen beim Wechsel nicht springen. [ADR 0003](../adr/0003-cockpit-camera-enlarges-the-cockpit.md)
 
+**Instrumente (26.12.2026, bisher nur Cinder):** Ein Cockpit zeichnet seine Anzeigen mit `k.sheet` ([gauges.ts](../../src/game/gauges.ts)): `screen`, `text`, `digits`, `bar`, `arc`. Alle Flächen landen in einem Mesh mit einem Material ([gaugesMaterial.ts](../../src/game/gaugesMaterial.ts)), die Werte stehen in `GaugeRig.v`. Ein Cockpit ohne solche Anzeigen behält `dash`.
+
+1. **+X liegt für den Piloten links.** Kanäle mit 0 am Ende gehören zu seiner linken Seite, im Code ist das die rechte Bank (`hpR`).
+2. Flächen im Pult dürfen sich überlappen, nur die Rückwand eines Bildschirms ist geschlossen.
+3. Kleinste Schrift 13 Pixel hoch auf einem 1080er-Bild, der Modultest `Instrumente am Cinder` misst das.
+4. Bild vom Sitz: `await seat(25, 3, { kmh: 640, hpR: 0.2 })` in `pods.html`. `probe(x, y)` nennt danach das Bauteil unter einem Bildpunkt.
+
+**Fahrer (26.12.2026):** `rider` baut die Figur aus [pilotForge.ts](../../src/game/pilotForge.ts), `pilot` die alte. Beide benutzen dieselben acht Gelenke. Auf „Hoch“ gilt die leichte Ausführung, sonst reißt das Budget von 70.000 Dreiecken.
+
+**Beschläge an der Scheibe** in Metern bauen, nicht mit der Matrix der Scheibe: Sie streckt jedes Teil ein zweites Mal.
+
 `styleChoices.ts` ist eine gespeicherte und übertragene Reihenfolge: nur hinten ergänzen. Die vier Plätze haben je zwölf Ausführungen. `tuneTiers` bildet Schritte 0/1, 2/3 und 4/5 auf die drei sichtbaren Stufen ab. Reine Farbwechsel dürfen die Geometrie nicht verändern. Für Bau- und Vorschau-Caches alle geometriewirksamen Varianten berücksichtigen.
 
 `pickRivals` in [roster.ts](../../src/game/roster.ts) zieht unterschiedliche Gegner ohne die von Menschen gewählten IDs. Menschen dürfen denselben Racer wählen. `rivalKit` bestimmt den Stil aus einem Startplatz-Seed. Bei Online-Rennen bestimmt der Host das Feld.
@@ -43,6 +54,10 @@ Für die Innenansicht das Cockpit um den Augenpunkt skalieren, nicht die Nahgren
 
 Die intakten Indexbereiche vor dem Ausblenden sichern. Verformungen über `softBody.ts` und `softSkin.ts` auf die Baugruppe übertragen. `wreckage.ts` braucht die tatsächlich gelöste Form und den ursprünglichen Werkstoff. Für Treffermarken die Pose des aktuellen Simulationsschritts (`worldToBody` / `bodyToWorld`) nutzen, nicht die noch veraltete Weltmatrix. Der Binder ist kein abwerfbares Triebwerksteil. `dmgL` und `dmgR` der Darstellung sind Zustandsanteile: 1 bedeutet intakt.
 
+**Überlast (26.12.2026):** [render/heat.ts](../../src/game/render/heat.ts) wirft Funken, Rauch und Flammen aus Lager, Binder, Düsenrand und Leitung (`hotSpots`, aus den Haltepunkten des Triebwerks). `signs` legt die Stufen fest. Abpraller sind zweite Partikel mit späterer Geburtszeit. Beim Cinder verdeckt die Gondel im Verfolger die Innenseite der Triebwerke, deshalb fliegen Funken bevorzugt nach außen und oben.
+
+**Segmentring:** Eine Klappe kann nicht größer werden als ihre Öffnung. Tuning „Luftbremse“ öffnet deshalb weitere Felder der Innenflanke (`innerMoving` in [podRings.ts](../../src/game/podRings.ts)).
+
 ## Audit und Grenzen
 
 Maßgeblich ist [tools/ci/pods.ts](../../tools/ci/pods.ts). Die Vergleichsdaten in [pods-baseline.json](../../tools/ci/pods-baseline.json) sind keine Zielwerte zum Auffüllen. `budgetRef` bleibt unverändert. Die Kollisionskreise und Bodengrenzen bestehender Racer in [pods-shapes.json](../../tools/ci/pods-shapes.json) nicht mit einer optischen Änderung verschieben.
@@ -51,10 +66,10 @@ Maßgeblich ist [tools/ci/pods.ts](../../tools/ci/pods.ts). Die Vergleichsdaten 
 |---|---|
 | Modell mit `budgetRef` | Spieler Geometrie 1 und 2 höchstens 120 % der Referenzdreiecke, Gegner nah auf Stufe 2 höchstens 100 % |
 | Modell ohne `budgetRef` | Spieler auf Stufe 2 höchstens 70.000 Dreiecke, Gegner nah auf Stufe 2 höchstens 26.000 |
-| Stufe 3 | Spieler höchstens 250.000 Dreiecke / 110 Meshes, Gegner nah höchstens 100.000 Dreiecke. Für nahe Gegner höchstens 60 Meshes. |
+| Ultra (3) und Extrem (4) | Spieler höchstens 500.000 und 1.200.000 Dreiecke, 110 Meshes. Gegner nah 150.000 und 250.000, Mitte 40.000 auf beiden Stufen, höchstens 60 Meshes |
 | Fernmodell | Höchstens 1.100 Dreiecke und 3 Meshes |
 | Gemessene Hülle | Höchstens 2 cm Überstand und 9 cm überschüssige Hülle |
 
 Der Audit enthält das Werk und elf kombinierte Anbausätze, nicht das kartesische Produkt aller Teile. Für die Hülle gelten die festen Vertices der Spielermodelle, nicht die Abgasflammen. Ein bestandener Audit ist keine Messung jeder ausgefahrenen Animation.
 
-`POD=cinder npm run check:pods` grenzt die Prüfung ein. `UPDATE=1` gibt Kandidaten aus, **ohne** den normalen Vergleich. Nur nach bewusster Modelländerung und ohne `POD` schreibt `UPDATE=write npm run check:pods` die Referenztabellen; `HULL=write npm run check:pods` misst [podHulls.json](../../src/game/podHulls.json) neu. Den Diff begründen und danach ohne Schalter vollständig prüfen.
+`POD=cinder npm run check:pods` grenzt die Prüfung ein. Der volle Lauf braucht rund 75 s, deshalb im Hintergrund starten. `UPDATE=1` gibt Kandidaten aus, **ohne** den normalen Vergleich. Nur nach bewusster Modelländerung und ohne `POD` schreibt `UPDATE=write npm run check:pods` die Referenztabellen; `HULL=write npm run check:pods` misst [podHulls.json](../../src/game/podHulls.json) neu. Den Diff begründen und danach ohne Schalter vollständig prüfen.

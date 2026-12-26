@@ -41,6 +41,7 @@ import { CLOUDS } from './terrainMaterial';
 import { NextPost } from './render/pipeline';
 import { retainedWater } from './visor';
 import { BOOST_TRIP, SMOKE_START } from './failure';
+import { Overload } from './render/heat';
 import { buildPodModel, setPodLodScale } from './podModel';
 import { Particles, dustShade, mineMotes, moonDustRoom, moonWakeFar, rivalTrailReach } from './particles';
 import { createPost } from './render/pipeline';
@@ -1105,6 +1106,7 @@ export class Game {
       }
   }
 
+  private overload = new Overload();
   /** The model of a pod placed for this frame, and what it throws (exhaust, wakes, smoke, slide plume). */
   private podLook(p: PodState, dist: number, dt: number) {
       const v = p.visual!;
@@ -1155,13 +1157,12 @@ export class Game {
         // methane rain is flammable: a boost sets it alight – green flames in the exhaust and a flame trail behind every engine
         if (methane) this.particles.flameTrail(this.tmpV3, back, p.vel, methane, thrust * load * (p.isPlayer ? 1 : 0.5));
         if (emitScale > 0.02) this.particles.exhaust(this.tmpV3, back, p.vel, this.tmpC, p.input.throttle, thrust, emitScale * load);
-        // close to the heat limit the engines spit sparks (more while overdriving)
-        if (p.heat > 0.86 && (p.isPlayer || dist < 160) && this.particles.chance(((p.heat - 0.86) * 4 + (p.overT ?? 0) * 0.5) * load)) this.particles.sparks(this.tmpV3, back, p.vel, 3);
         if ((hp < BOOST_TRIP || p.overheat) && (p.isPlayer || i < 2)) {
           const flare = p.overheat ? rivalVis : 0.35 + 0.65 * (1 - THREE.MathUtils.clamp(hp / BOOST_TRIP, 0, 1));
           this.particles.fire(this.tmpV3, p.vel, flare);
         }
       }
+      this.overload.step(p, v, dt, p.isPlayer ? 1 : 0.5 * (1 - THREE.MathUtils.smoothstep(dist, 40, 150)), this.particles); // near the limit: sparks from bearing, binder and nozzle
       // Keep the fluid field continuous. Thin only the distant airborne layer.
       if (p.isPlayer || dist < 74 || Math.random() < 0.47*falloff) this.podWake(p, dist, sp);
       // Slide plume: the rear steps out and throws ground material (or spray) sideways + a few skid sparks

@@ -17,6 +17,7 @@ import { lampSockets } from './lights';
 import { plumeBox, plumeMaterial } from './render/exhaust';
 import { GaugeRig } from './gauges';
 import { gaugeMaterial } from './gaugesMaterial';
+import { hotSpots, type HotSpot } from './render/heat';
 import {
   binderMaterial, cableFlexMaterial, distantExhaust, flameMaterial, flapHardwareMaterial, flapRamMaterial, hullMaterial, podSharedTime,
   sharedOpponentBinderMaterial, sharedOpponentFlameMaterial, sharedOpponentHullMaterial,
@@ -109,6 +110,7 @@ export interface PodVisual {
   setParts: (mask: number) => void;
   /** engines that have flamed out (same order as `exhaustLocal`) */
   engineOut: boolean[];
+  /** where an overloaded drive throws sparks (render/heat.ts), in the space of `engines` */ hotSpots: HotSpot[];
   /** the place where Bruchteil `i` sat, in body space (debris and sparks start there; to the world with `bodyToWorld` of the physics pose) */
   partBody: (i: number, out: THREE.Vector3) => THREE.Vector3;
   fragments: ReturnType<typeof fragmentSource>;
@@ -327,7 +329,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
       farLight.userData.lost = engineOut.reduce((mask, lost, i) => lost ? mask | (1 << i) : mask, 0);
       if (detail.visible) { // damage look: soot per engine side, weaker and sputtering plumes below 35 % / 15 % health
         const hpMin = Math.min(dmgL, dmgR);
-        for (const h of hotMeshes) { const b = drive.bank(h.side); h.m.userData.glow = Math.min(1, 0.34 * b.throttle + 0.34 * b.boost + 0.5 * Math.max(0, heat - 0.35)); }
+        for (const h of hotMeshes) { const b = drive.bank(h.side); h.m.userData.glow = Math.min(1, 0.34 * b.throttle + 0.34 * b.boost + 0.5 * Math.max(0, heat - 0.35) + 1.6 * Math.max(0, heat - 0.8)); }
         for (let i = 0; i < sootMeshes.length; i++) { const s = sootMeshes[i]; s.m.userData.scorch = s.where === 'cockpit' ? Math.min(0.6, (1 - hpMin) * 0.6) : Math.min(1, (1 - (A.banks[s.where].side < 0 ? dmgL : dmgR)) * 1.1); }
         for (const link of binderMeshes) {
           link.userData.shift = sp.shift; link.userData.boost = oppBoost;
@@ -360,7 +362,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     const partBody = (i: number, out: THREE.Vector3) => { const sh = A.breaks.get(damageModel(def.id).parts[i]?.id ?? ''); return sh ? out.copy(sh.center) : out.set(0, 0, 0); };
     const dispose = () => { A.owned.forEach(g => g.dispose()); };
     const exhaustWorld = bindExhaust(A, body, engines, detail, drive.aim);
-    return { group, body, engines, drive, lamps, smoke: engineOut.map(() => new EngineSmoke()), exhaustLocal: A.exhaustLocal, exhaustWorld, eye: A.eye, hood: A.hood, update, setEngineMotion, setDistance, setParts, engineOut, partBody, fragments: fragmentSource(A, def.id, colors), dispose };
+    return { group, body, engines, drive, lamps, smoke: engineOut.map(() => new EngineSmoke()), exhaustLocal: A.exhaustLocal, exhaustWorld, eye: A.eye, hood: A.hood, hotSpots: hotSpots(A.layout, A.banks, seg), update, setEngineMotion, setDistance, setParts, engineOut, partBody, fragments: fragmentSource(A, def.id, colors), dispose };
   }
 
   // ==================== FULL HERO PLAYER / HANGAR POD ====================
@@ -601,7 +603,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     }
     // The hull glow lags the heat value (metal warms up slowly and stays hot for a while) – a readable overheating indicator
     glowH += (heat - glowH) * Math.min(1, dtF * (heat > glowH ? 1.5 : 0.55));
-    for (const h of hotMeshes) { const b = drive.bank(h.side); h.m.userData.glow = Math.min(1, 0.34 * b.throttle + 0.34 * b.boost + 0.5 * Math.max(0, glowH - 0.35)); }
+    for (const h of hotMeshes) { const b = drive.bank(h.side); h.m.userData.glow = Math.min(1, 0.34 * b.throttle + 0.34 * b.boost + 0.5 * Math.max(0, glowH - 0.35) + 1.6 * Math.max(0, glowH - 0.8)); /* near the limit the hot end turns yellow whatever the throttle does */ }
     const uL = hullL.userData.u as HullU, uR = hullR.userData.u as HullU, uC = hullC.userData.u as HullU;
     uL.uScorch.value = Math.min(1, (1 - dmgL) * 1.1 + Math.max(0, heat - 0.75) * 0.8); uL.uHeat.value = glowH; uL.uWear.value = 0.28 + (1 - dmgL) * 0.35;
     uR.uScorch.value = Math.min(1, (1 - dmgR) * 1.1 + Math.max(0, heat - 0.75) * 0.8); uR.uHeat.value = glowH; uR.uWear.value = 0.28 + (1 - dmgR) * 0.35;
@@ -658,5 +660,5 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
   const clearMarks = () => { for (const h of hulls) for (const u of h) u.value.set(0, 0, 0, 0); };
   const dispose = () => { own.forEach(m => m.dispose()); A.owned.forEach(g => g.dispose()); };
   const exhaustWorld = bindExhaust(A, body, engines, undefined, drive.aim);
-  return { group, body, engines, drive, lamps, smoke: engineOut.map(() => new EngineSmoke()), exhaustLocal: A.exhaustLocal, exhaustWorld, eye: A.eye, cockpitFrame: ckGrp, hood: A.hood, update, setEngineMotion, setDistance: () => {}, setCockpitSway, setCockpitView, setParts, engineOut, partBody, fragments: fragmentSource(A, def.id, colors), hitMark, clearMarks, dispose };
+  return { group, body, engines, drive, lamps, smoke: engineOut.map(() => new EngineSmoke()), exhaustLocal: A.exhaustLocal, exhaustWorld, eye: A.eye, cockpitFrame: ckGrp, hood: A.hood, hotSpots: hotSpots(A.layout, A.banks, seg), update, setEngineMotion, setDistance: () => {}, setCockpitSway, setCockpitView, setParts, engineOut, partBody, fragments: fragmentSource(A, def.id, colors), hitMark, clearMarks, dispose };
 }

@@ -13,7 +13,9 @@ import { NO_KIT } from '../../src/game/podKitParts';
 import { FlapServos } from '../../src/game/rotor';
 import { CH, DIGIT0, GaugeRig, GaugeSheet, GLYPHS, glyphAtlas, ATLAS_COLS, CELL_W, CELL_H, type GaugeInput } from '../../src/game/gauges';
 import { cockpitGeo } from '../../src/game/podCockpits';
+import { heightAt, hotSpots, landing, Overload, signs, SIGNS, throwSpark } from '../../src/game/render/heat';
 import { podLayout } from '../../src/game/podLayouts';
+import { engineExtent } from '../../src/game/podParts';
 
 export interface Bench {
   test(name: string, fn: () => void): void; ok(v: unknown, msg?: string): void; eq(a: unknown, b: unknown, msg?: string): void;
@@ -173,6 +175,28 @@ export function podTests({ test, ok, eq }: Bench) {
     const visor = c.pilot.get('visor')!; for (let i = 0; i < visor.attributes.position.count; i++) { all++; if (v.fromBufferAttribute(visor.attributes.position, i).sub(at).dot(n.fromBufferAttribute(visor.attributes.normal, i)) > 0) out++; } ok(out / all > 0.75, `visor looks outwards: ${(out / all).toFixed(2)}`);
     const joints = new Set<number>(); for (const set of [c.parts, c.pilot]) for (const g of set.values()) { const l = g.attributes.aLiv; for (let i = 0; i < l.count; i++) if (l.getZ(i) < 0) joints.add(-l.getZ(i)); } eq([...joints].sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8], 'joints:');
     for (const arm of c.rig.arms) { ok(arm.hand.z < c.gauges!.boundingBox!.min.z - 0.1, 'the hand rests in front of the screens'); ok(arm.pivot!.y < arm.hand.y - 0.4, 'the lever turns at the floor'); }
+  });
+  type Rec = { p: THREE.Vector3; v: THREE.Vector3; life: number; s0: number; born: number; style: number };
+  const recorder = () => { const list: Rec[] = [], add = { time: 5, spawn: (p: THREE.Vector3, v: THREE.Vector3, life: number, s0: number, _s1: number, _a: unknown, _b: unknown, _o: number, _k: number, _g: number, style = 0, born = 5) => { list.push({ p: p.clone(), v: v.clone(), life, s0, born, style }); } }; return { list, fx: { add, alpha: { spawn: () => undefined }, amount: 1 } as unknown as Parameters<Overload['step']>[4] }; };
+  test('Überlast: the signs come one after another, a cool healthy drive shows none', () => {
+    const at = (h: number, over = 0, shut = false, hp = 100) => signs(h, over, shut, hp); ok(SIGNS.shimmer < SIGNS.glow && SIGNS.glow < SIGNS.spit && SIGNS.spit < SIGNS.rain, 'order');
+    for (const h of [0, 0.3, 0.6]) eq(Object.values(at(h)), [0, 0, 0, 0], `heat ${h}:`); ok(at(0.8).spit > 0.3 && at(0.8).rain === 0, 'single sparks first'); ok(at(0.95).rain > 0.2 && at(0.95).flame === 0, 'then the rain'); ok(at(1).flame > 0.3 && at(1, 3).flame > at(1).flame, 'flames at the limit, more with the overdrive');
+    ok(at(0.4, 0, true).flame === 1, 'a drive that shut down burns'); ok(at(0.2, 0, false, 10).torn > 0.6 && at(0.2, 0, false, 60).torn === 0, 'a torn line only on a badly damaged side');
+  });
+  test('Überlast: a spark lands on the ground, bounces from the very spot and never dives below it', () => {
+    ok(near(heightAt(3, 4, landing(3, 4, 0, 5)), 0, 0.01), 'landing'); eq(landing(30, 0, 0, 0.3), 0.3, 'too high to land:');
+    const r = recorder(); for (let i = 0; i < 300; i++) throwSpark(r.fx, new THREE.Vector3(0, 0.4 + (i % 7) * 0.5, 0), new THREE.Vector3(20, (i % 11) - 4, 6), 0.4 + (i % 5) * 0.2, 0.03, 0); let bounced = 0;
+    for (let i = 0; i < r.list.length; i++) { const s = r.list[i], n = r.list[i + 1]; ok(s.style === -1 && s.s0 < 0.11, 'fine streaks'); if (s.born > 5) { bounced++; continue; } for (let t = 0; t <= s.life; t += 0.02) ok(heightAt(s.p.y, s.v.y, t) > -0.01, 'above the ground'); if (n && n.born > 5) { ok(near(n.born, 5 + s.life, 1e-6) && near(heightAt(s.p.y, s.v.y, s.life), n.p.y, 0.02), 'starts where the first ended'); ok(n.v.y > 0, 'goes up again'); } }
+    ok(bounced > 100, `${bounced} of 300 bounced`);
+  });
+  test('Überlast: all 26 racers throw their sparks from bearing, binder, nozzle and line of every engine, as many at 30 as at 120 pictures a second', () => {
+    for (const def of PODS) {
+      const L = podLayout(def), a = assembleRival(def, 14, 'goggles', ['#888888', '#666666', '#ff8800']), spots = hotSpots(L, a.banks, 14); eq(spots.length, L.engines.length * 4, `${def.id}:`);
+      for (const s of spots) { const em = L.engines[s.engine], q = s.at.clone().add(a.banks[s.bank].pivot).sub(new THREE.Vector3(em.x, em.y, em.z)); const ex = engineExtent(em.spec); ok(Math.abs(q.z) < em.spec.L * 0.75 && Math.hypot(q.x, q.y) + s.r < Math.max(em.spec.R, ex.top, ex.side) * 1.35, `${def.id} ${s.kind} lies off its engine: ${Math.hypot(q.x, q.y).toFixed(2)} + ${s.r.toFixed(2)} m, z ${q.z.toFixed(2)}`); }
+    }
+    const def = PODS.find(p => p.id === 'cinder')!, a = assembleRival(def, 14, 'goggles', ['#888888', '#666666', '#ff8800']), model = { hotSpots: hotSpots(podLayout(def), a.banks, 14), engines: a.banks.map(() => new THREE.Object3D()), engineOut: [false, false] };
+    const count = (fps: number, heat: number) => { const r = recorder(), o = new Overload(); for (let i = 0; i < fps * 3; i++) o.step({ vel: new THREE.Vector3(0, 0, 100), heat, overheat: false, hpL: 100, hpR: 100, groundY: -2, isPlayer: true, input: { throttle: 1 } }, model, 1 / fps, 1, r.fx); return r.list.filter(s => s.born === 5 && s.style === -1).length; };
+    const slow = count(30, 1), fast = count(120, 1); ok(slow > 350 && Math.abs(slow - fast) < 0.25 * slow, `${slow} against ${fast}`); eq(count(60, 0.5), 0, 'below the first sign:'); ok(count(60, 0.8) > 5 && count(60, 0.8) < slow / 3, 'single sparks are few');
   });
   test('settings: pod geometry follows the preset, an older save keeps its geometry step', () => {
     const d = defaultGfx(); eq((['low', 'medium', 'high', 'ultra', 'extreme'] as const).map(preset => podGeometryOf({ ...d, podGeometry: 1, ...PRESETS[preset], preset })), [1, 2, 2, 3, 4], 'a preset wins over an older slider value:');

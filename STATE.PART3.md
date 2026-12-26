@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Session Branch:** `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`
 
-**Last Successful Commit:** `7ea7ad9` (3A, 3B, 3C und 3D am Cinder)
+**Last Successful Commit:** `b85aec4` (3A, 3B, dazu 3C, 3D, 3I und 3J am Cinder)
 
 **Remote:** `origin`
 
@@ -75,11 +75,13 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### CURRENT PART/STEP
 
-**Step:** 3I
+**Step:** 3E
 
 **Status:** `PENDING_CHECKS`
 
-3A und 3B abgenommen (`5f49174`), 3C und 3D am Cinder abgenommen (`7ea7ad9`). 3I und 3J sind am Cinder gebaut, Pflichtprüfung läuft. Die übrigen 25 Racer haben noch das alte Pult und den alten Fahrer.
+3A und 3B abgenommen (`5f49174`), 3C und 3D am Cinder abgenommen (`7ea7ad9`). 3I und 3J am Cinder abgenommen (`b85aec4`), die übrigen 25 Racer haben noch das alte Pult und den alten Fahrer. 3E ist gebaut, Pflichtprüfung läuft.
+
+- **3E, alle Racer:** `render/heat.ts` mit Stufen (`signs`), Quellen je Triebwerk (`hotSpots`), Abprallern am Boden. Im Bild nur am Cinder auf `boonta` gesehen. Der dunkle Rauch ist gegen den Himmel schwach.
 
 - **3I am Cinder:** `gauges.ts` (Strichschrift, Anzeigeflächen, Fahrdaten, Ausfall), `gaugesMaterial.ts` (ein Material, ein Zeichenaufruf), Pult mit drei Bildschirmen, Warnzeile, Schaltern. +X liegt für den Piloten links. Offen: Kabinenlicht aus Warnlampen, Tropfen und Staub auf der Scheibe.
 - **3J am Cinder:** `pilotForge.ts` (Anzug mit Falten, Gurte, greifende Handschuhe, Hebel, eigener Helm), leichte Ausführung bis „Hoch“. Offen: Haut, Augen, Fell der übrigen Kopftypen, Jubel, Porträts.
@@ -89,7 +91,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### NEXT STEP
 
-`cat /root/g_3ij.log` auf der CPU-Sandbox lesen. Danach 3E committen (Überlast und Funken, `render/heat.ts`), dann den Auftraggeber das Cockpit am Cinder ansehen lassen, bevor weitere Racer folgen.
+`cat /root/g_3e.log` auf der CPU-Sandbox lesen. Danach die Freigabe des Auftraggebers für das Musterstück einholen ([Bericht mit Bildern](docs/verlauf/teil3/2026-12-26-cinder-cockpit.md)). Bis dahin 3D zu Ende bringen: räumliches Hitzeflimmern, Schleier bei hoher Drehzahl, Binderlicht, Strahl der Gegner.
 
 ### BITTEN AN TEIL 2
 
@@ -99,6 +101,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 #### FILES
 
+- `render/heat.ts` (neu), `podModel.ts` (`hotSpots`, Glut nahe dem Limit), `Game.ts` (ein Aufruf statt der alten Funkenzeile), `unitPods.ts`: 3E. `docs/regeln/pods.md`, `docs/verlauf/teil3/`: Regeln und Bericht.
 - `gauges.ts`, `gaugesMaterial.ts`, `pilotForge.ts` (neu), `podCockpits.ts` (Pult, Fahrerin, Wanne, Scheibenbeschläge aller Racer), `podAssembly.ts`, `podModel.ts`, `podMaterials.ts` (Anzugstoff, ruhigeres dunkles Metall), `shaderlimits.ts`, `unitPods.ts`, `tools/harness/pods.ts` (`seat`, `probe`), `pods-baseline.json`: 3I, 3J.
 - `podRings.ts`, `podFlaps.ts`, `unit.ts`, `unitPods.ts`: Luftbremse-Tuning am Segmentring.
 - `render/exhaust.ts`, `podModel.ts`, `cinder.ts` (Schaufeln): 3D.
@@ -112,12 +115,15 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 #### COMPLETED STEPS
 
 - 3A, 3B: `5f49174`, alle fünf Pflichtprüfungen, Bildproben auf WebGPU und WebGL2.
+- Am Cinder: 3C und 3D `7ea7ad9`, 3I und 3J `b85aec4`. Die Schritte bleiben offen, bis alle Racer folgen.
 
 ### CHECKS
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 26.12. 21:03 | 3I, 3J | `THIS` | `bash tools/harness/gates.sh` | PENDING | läuft auf der CPU-Sandbox |
+| 26.12. 21:21 | 3E | `THIS` | `bash tools/harness/gates.sh` | PENDING | läuft auf der CPU-Sandbox |
+| 26.12. 21:20 | 3E | Arbeitsstand | Bildprobe sechs Zustände, `boonta`, 426 km/h, WebGPU | PASS | jede Stufe unterscheidbar, drei Nachbesserungen vorher |
+| 26.12. 21:16 | 3I, 3J | `b85aec4` | `bash tools/harness/gates.sh` | PASS | alle fünf, 453 Modultests, alle Strecken, 693 s |
 | 26.12. 21:01 | 3I, 3J | Arbeitsstand | Pod-Audit aller 26 nach `HULL=write` und `UPDATE=write` | PASS | Hüllen unverändert. Cinder „Hoch“ 65.750 von 70.000, Ultra 384.090. Übrige Racer: nur Ultra und Extrem, höchstens 444 Dreiecke durch die Scheibenbeschläge |
 | 26.12. 20:47 | 3I, 3J | Arbeitsstand | Bildproben Halle (WebGPU, WebGL2) und Cockpit auf `boonta` (WebGPU) | PASS | alle Werte lesbar, keine Shadermeldung |
 | 26.12. 20:38 | 3C, 3D | `7ea7ad9` | `bash tools/harness/gates.sh` | PASS | alle fünf, 448 Modultests, alle Strecken, 691 s |
@@ -143,7 +149,8 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ## COMMITS
 
-- `THIS` 3I und 3J am Cinder: Instrumente mit Fahrdaten, Fahrerin, Scheibenbeschläge.
+- `THIS` 3E: Überlast in Stufen, Funken mit Aufprall, Regeln und Bericht.
+- `b85aec4` 3I und 3J am Cinder: Instrumente mit Fahrdaten, Fahrerin, Scheibenbeschläge.
 - `7ea7ad9` 3C: Luftbremse-Tuning am Segmentring öffnet weitere Felder.
 - `a377b8f` 3D: Abgasstrahl als Raymarching, geschlossene Verdichterschaufeln.
 - `df3041c` 3C am Cinder: Segmentring mit Schacht und Hydraulik, eigene Klappenform statt Filmvorlage.
