@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 10 (Sitzung 9 unterbrochen; Wiederaufnahme auf `01a29b76-…_Claude_B4`, Sitzung 6 war unterbrochen. Auftrag: Stand fortsetzen, Streckennamen unverändert)
+**Session Number:** 11 (Sitzung 10 unterbrochen; Wiederaufnahme auf `01a29b76-…_Claude_B4`, Sitzung 6 war unterbrochen. Auftrag: Stand fortsetzen, Streckennamen unverändert)
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -216,6 +216,7 @@ Code von 1D, 1F, 1G und 1M ist fertig und besteht alle automatischen Prüfungen.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-26 (Sitzung 11) | Render-Sandbox | `4f4e32c` | Keine neuen Anmeldeversuche. Die Formen `B4_`, `Claude_B4_`, `CLAUDE_B4_` und `ab3429…` sind alle bereits abgelehnt. Nichts auf dem Server ausgeführt. | BLOCKED | Auftraggeber muss das exakte Passwort oder einen SSH-Schlüssel bestätigen. Details in RENDER.STATE.md. |
 | 2026-12-26 01:58 | Render-Sandbox | `9fa9716` | paramiko Passwort-Login, je ein Versuch, CPU `22811` und GPU `22822` | BLOCKED | `AuthenticationException` auf beiden Hosts. Kein Befehl auf dem Server ausgeführt. |
 | 2026-12-26 00:57 | Render-Sandbox | `221bd1a` | Erreichbarkeit beider Hosts ohne Passwort (`PreferredAuthentications=none`) | BLOCKED | Ports 22811 und 22822 erreichbar, Methoden `publickey,password`. Keine Anmeldung in diesem Lauf. Details in RENDER.STATE.md. |
 | 2026-12-25 | 1D-Fix | `e1fc51c` | npm run check, harness:build, build:web, check:net, build (Sitzung 7, sauberer Checkout von `e1fc51c`, npm ci) | PASS | Alle Exit 0. 17 Strecken, `All tracks passed`, Relay HTTP 200, `dist/index.html` 34,8 MB. |
@@ -296,7 +297,8 @@ Code von 1D, 1F, 1G und 1M ist fertig und besteht alle automatischen Prüfungen.
 
 ## COMMITS
 
-- **`THIS`:** Sitzung 10: Anmeldung auf beiden Render-Sandboxes mit Suffix-Passwort erneut abgelehnt, BLOCKED. RENDER.STATE.md ergänzt.
+- **`THIS`:** Sitzung 11: Wiederaufnahme. Render-Sandboxes weiterhin ohne Anmeldung, BLOCKED. Repo nach Neustart wiederhergestellt.
+- **`4f4e32c`:** Sitzung 10: Anmeldung auf beiden Render-Sandboxes mit Suffix-Passwort erneut abgelehnt, BLOCKED. RENDER.STATE.md ergänzt.
 - **`d62270f`:** Sitzung 9: Render-Sandboxes erneut abgelehnt (Vorgabe-Form), Handoff ergänzt.
 - **`9fa9716`:** Sitzung 7 (vierter Lauf): Erreichbarkeit beider Sandboxes ohne Passwort geprüft, beide BLOCKED. Keine Anmeldung.
 - **`0aca536`:** Sitzung 7 (Wiederaufnahme): Sandbox weiter BLOCKED, `RENDER.STATE.md` angelegt, Linienkonflikt zu `…_CLAUDE_9E` dokumentiert, Nächste Aktion neu gesetzt.
