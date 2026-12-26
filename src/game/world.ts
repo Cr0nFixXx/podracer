@@ -39,7 +39,8 @@ import { trackLife } from './groundTracks';
 import { buildSetPieces, type SetPieceFx } from './setPieces';
 import { addLandmarks } from './landmarks';
 import { bareStretches, eyeCatchers, storyClearing, storySites, type StorySite } from './storySites';
-import { addStoryPlaces } from './storyPlaces';
+import { litterSpots, type LitterStore } from './litter';
+import { addLitter, addStoryPlaces } from './storyPlaces';
 import { DRIFT_GROUND, DRIFT_SNOW, landMap, lavaSeaMaterial, layersFor, LIQUIDS, STRATA, TERRAIN_GLINT, terrainMaterial, waterMaterial, type WaterFx } from './terrainMaterial';
 import { hasPbr } from './pbrTex';
 import { buildGroundCover } from './groundCover';
@@ -730,6 +731,12 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const obstRockH = gfx.geometry >= 2 ? heightSampler(rockTex) : undefined;
   const obstFx = addObstacles(td, group, theme, stoneMat, disposables, gfx.geometry >= 2 ? boulderGeometry(gfx.geometry >= 3 ? 6 : 5, 9, 1.05, obstRockH, 2.4) : undefined);
   addBorderRocks(td, gfx, field.edgeDist, kit);
+  // plan step 2D: scree at the foot of the slopes (litter.ts), stones of the same kit
+  const litterGround = { land: groundY, clear: (x: number, z: number, r: number, m?: number) => field.roadClear(x, z, r, m), sea: waterY }, litterSeed = 9241 + td.N;
+  {
+    const random = mulberry32(litterSeed + 5), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3();
+    for (const l of litterSpots(td, litterGround, litterSeed, [], gfx.detail, taken, ['slope'])) { const v = kit.variety.pick(l.x, l.z, random), head = (v.look & 1) === 1, r = l.size; kit.spots.stone.push({ form: v.look >> 1, size: r, seat: seatOn(kit, l.x, l.z, Math.max(1, r), 0.2 + r * 0.2), matrix: new THREE.Matrix4().compose(p.set(l.x, groundY(l.x, l.z) + (head ? 0.2 : -0.06) * r, l.z), standing(q, v.yaw, head, (random() - 0.5) * 0.6, (random() - 0.5) * 0.6), sc.set(r, r * (0.7 + random() * 0.45), r)) }); }
+  }
   const rockFields = (Object.keys(kit.spots) as Family[]).filter(f => kit.spots[f].length).map(f => {
     const field = new RockField(rockForms(theme.id, f, geoQ), kit.spots[f], kitMat, group, { name: f === 'stone' ? 'stones' : f === 'tower' ? 'rockTowers' : f === 'table' ? 'tableRocks' : 'rockShelves', family: f, quality: geoQ, gone: f === 'stone' || f === 'shelf' ? 420 : undefined, view: f === 'table' ? 5200 : f === 'tower' ? 3600 : 1500 });
     disposables.push(field); return field;
@@ -828,6 +835,12 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
       const places = addStoryPlaces(stories, theme, group, disposables, { land: groundY, soil: mat, soilOrder: GROUND_ORDER.OVER, tile: 7.2, detail: gfx.detail });
       // (drawn within sight only, like the other decor)
       for (const { mesh, site } of places.meshes) decorCells.push({ mesh, x: site.x, z: site.z, view2: (mesh.castShadow ? 1100 : 420) ** 2, pad: mesh.castShadow ? site.r + 6 : 0 });
+      // what lies about for a reason (litter.ts): driftwood, spare parts around whoever needs them, splinters behind the hard bends
+      const start = td.main.samples[td.startIdx], WORKS = ['dump', 'drill', 'crawler', 'pipe', 'hull'], LIVED = ['tents', 'capsule', 'boat', 'raft'], stores: LitterStore[] = [...ambience.spots.sites.map(a => ({ x: a.x, z: a.z, r: a.r, kind: 'camp' as const })), ...stories.filter(s => WORKS.includes(s.kind) || LIVED.includes(s.kind)).map(s => ({ x: s.x, z: s.z, r: s.r, kind: WORKS.includes(s.kind) ? 'works' as const : 'camp' as const })), ...[-1, 1].map(k => ({ x: start.x + start.rx * k * (start.hw + 14), z: start.z + start.rz * k * (start.hw + 14), r: 5, kind: 'pit' as const }))];
+      const spots = litterSpots(td, litterGround, litterSeed, stores, gfx.detail, [...ambience.spots.sites, ...stories], ['water', 'store', 'bend']);
+      const litter = addLitter(spots, theme, group, disposables, { land: groundY, material: places.material, seed: litterSeed });
+      for (const c of litter.meshes) decorCells.push({ mesh: c.mesh, x: c.x, z: c.z, view2: (c.view + c.pad) ** 2, pad: c.mesh.castShadow ? c.pad : 0 });
+      group.userData.litter = { spots, pieces: litter.pieces, meshes: litter.meshes.length, triangles: litter.triangles };
       group.userData.stories = { ...places, bare: bareStretches(td, [...marks, ...stories.map(s => s.i)]) }; // (for the harness)
     }
   }

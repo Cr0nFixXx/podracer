@@ -11,7 +11,7 @@ export type StoryKind = 'crash' | 'hull' | 'drill' | 'mast' | 'dump' | 'pipe' | 
 export const STORY_SCALE: Partial<Record<StoryKind, number>> = { hull: 1.9, dump: 1.6, pipe: 1.7, crawler: 2, cairn: 1.8, tents: 1.6, boat: 1.9, capsule: 1.9, ruin: 1.9, raft: 1.8, duct: 1.3, crash: 1.15 };
 /** Footprint (radius, m) and height of the tallest part (m). */
 export const STORY_SIZE: Record<StoryKind, { r: number; top: number }> = {
-  crash: { r: 14, top: 5 }, hull: { r: 21, top: 13.5 }, drill: { r: 10, top: 30 }, mast: { r: 6, top: 25 }, dump: { r: 11, top: 6 }, pipe: { r: 20, top: 7.4 }, crawler: { r: 15, top: 12 },
+  crash: { r: 14, top: 7.5 }, hull: { r: 21, top: 13.5 }, drill: { r: 10, top: 30 }, mast: { r: 6, top: 25 }, dump: { r: 11, top: 6 }, pipe: { r: 20, top: 7.4 }, crawler: { r: 15, top: 12 },
   cairn: { r: 8, top: 9.5 }, tents: { r: 14, top: 7.6 }, boat: { r: 14, top: 8.6 }, capsule: { r: 14, top: 8.6 }, ruin: { r: 19, top: 15 }, span: { r: 4, top: 0 }, duct: { r: 4, top: 0 }, raft: { r: 10, top: 10 }, relay: { r: 5, top: 30 },
 };
 /** What tells a story by itself; the rest only keeps the eye awake. Every track gets at least `STORIES` of them. */
@@ -34,6 +34,8 @@ export interface StorySite { kind: StoryKind; /** sample of the main road */ i: 
 
 /** longest stretch without an eye-catcher that is allowed (m) · the planner's own aim · free space to every road edge (m) */
 export const LONGEST = 400, AIM = 385, CLEAR = 5;
+/** The same kind of place comes again after this much road at the earliest (m). */
+export const APART = 600;
 /** The middle of a place lies its radius and this much beyond the road edge (m, tried in this order). */
 const OFF = [5.5, 9, 14, 21, 30, 42, 56], WIDE = [...OFF, 74, 96, 120]; // (the wide ones only where nothing else was found)
 /** height of a pilot's eye · from these distances ahead a place has to be seen (m): 110 m of flight, one second at racing speed */
@@ -76,7 +78,7 @@ export function storySites(td: TrackData, g: StoryGround, seed: number, marks: n
   };
   /** the best place beside the road at sample `i` for a thing of this kind, with what it shows from the road */
   const beside = (i: number, kind: StoryKind, side: number, offs = OFF): { hit: StorySite; view: number } | null => {
-    const s = W(i), { r, top: size } = STORY_SIZE[kind]; if (s.roof > 0 || s.gap || s.lake || s.bridge || s.underpass || s.zeroG || (side > 0 ? s.openR : s.openL)) return no('no land beside the road');
+    const s = W(i), { r, top: size } = STORY_SIZE[kind]; if (s.roof > 0 || s.gap || s.lake || s.bridge || s.zeroG || /* (a road overhead: `clear` keeps away from every deck. The stretch that counts as an underpass is far longer than the deck) */ (side > 0 ? s.openR : s.openL)) return no('no land beside the road');
     const edge = s.y - side * s.hw * s.bank; let best: { hit: StorySite; view: number } | null = null;
     for (const off of offs) {
       const lat = s.hw + r + off, x = s.x + s.rx * side * lat, z = s.z + s.rz * side * lat; if (!g.clear(x, z, r, CLEAR)) { no('a road'); continue; }
@@ -99,13 +101,14 @@ export function storySites(td: TrackData, g: StoryGround, seed: number, marks: n
     return no('neither walls nor ceiling');
   };
 
-  const count = (k: StoryKind) => out.filter(o => o.kind === k).length;
-  /** The best place of the samples `at`: what shows most, and rather what this track has little of. Never the same kind twice in a row. */
+  const count = (k: StoryKind) => out.filter(o => o.kind === k).length, apart = (a: number, b: number) => { const d = Math.abs(((a % N) + N) % N - ((b % N) + N) % N); return (closed ? Math.min(d, N - d) : d) * DS; };
+  /** no second one of its kind within this distance along the road (m) */ const again = (k: StoryKind, i: number) => out.some(o => o.kind === k && apart(o.i, i) < APART);
+  /** The best place of the samples `at`: what shows most, and rather what this track has little of. */
   const story = (at: number[], offs = OFF, of: StoryKind[] = kinds): { hit: StorySite; where: number } | null => {
-    const before = out.length ? out[out.length - 1].kind : null, fewest = Math.min(...of.map(count)); let best: { hit: StorySite; where: number } | null = null, top = 0;
+    const fewest = Math.min(...of.map(count)); let best: { hit: StorySite; where: number } | null = null, top = 0;
     for (const kind of of) {
-      if (kind === before) continue; const rare = 1 / (1 + 1.5 * (count(kind) - fewest)) * (TELLS.includes(kind) ? 1 : 0.4);
-      for (const i of at) for (const side of [-1, 1]) { const b = beside(i, kind, side, offs); if (b && Math.min(0.09, b.view) * rare > top) { top = Math.min(0.09, b.view) * rare; best = { hit: b.hit, where: i }; } }
+      const rare = 1 / (1 + 1.5 * (count(kind) - fewest)) * (TELLS.includes(kind) ? 1 : 0.4);
+      for (const i of at) if (!again(kind, i)) for (const side of [-1, 1]) { const b = beside(i, kind, side, offs); if (b && Math.min(0.09, b.view) * rare > top) { top = Math.min(0.09, b.view) * rare; best = { hit: b.hit, where: i }; } }
     }
     return best;
   };
@@ -128,9 +131,9 @@ export function storySites(td: TrackData, g: StoryGround, seed: number, marks: n
 
 /** Does something at (x, z) stand on one of the places or between it and the road the pilot looks from? Trees and loose rocks give way there. */
 export function storyClearing(td: TrackData, sites: StorySite[]): (x: number, z: number) => boolean {
-  const list = sites.filter(s => s.kind !== 'span' && s.kind !== 'duct' && s.kind !== 'raft').map(s => { const q = td.main.samples[s.i]; return { s, q, lat: Math.abs((s.x - q.x) * q.rx + (s.z - q.z) * q.rz) }; });
+  const list = sites.filter(s => s.kind !== 'span' && s.kind !== 'duct').map(s => { const q = td.main.samples[s.i]; return { s, q, lat: Math.abs((s.x - q.x) * q.rx + (s.z - q.z) * q.rz) }; });
   return (x, z) => list.some(({ s, q, lat }) => {
-    const dx = x - s.x, dz = z - s.z; if (dx * dx + dz * dz < (s.r + 2) ** 2) return true; if (dx * dx + dz * dz > 170 ** 2) return false;
+    const dx = x - s.x, dz = z - s.z; if (dx * dx + dz * dz < (s.r + (s.kind === 'raft' ? 14 : 2)) ** 2) return true; /* (and no trunk in the water beside the platform) */ if (dx * dx + dz * dz > 170 ** 2) return false;
     const ax = x - q.x, az = z - q.z, u = ax * q.tx + az * q.tz, v = (ax * q.rx + az * q.rz) * s.side, t = (v - q.hw) / (lat - q.hw); // (u along the road, t = 0 at its rim … 1 at the place)
     return t > 0 && t < 1.05 && u < s.r + 2 && u > -s.r - 2 - 95 * (1 - t);
   });

@@ -1,5 +1,7 @@
 // Headless unit checks for pure game logic (part of `npm run check`). No framework: tiny test / expect helpers.
 // Env: ONLY=<substring> runs only the tests whose name contains it.
+import { APART, bareStretches, CLEAR, eyeCatchers, STORIES, STORY_KINDS, storySites, TELLS } from '../../src/game/storySites';
+import { FOOT, hardBends, litterSpots, RING_FROM, steepAbove, WASH, type LitterStore } from '../../src/game/litter';
 import { REACH, bankGeometry, tongue } from '../../src/game/roadBank';
 import { EROSION, packErosion, unpackErosion, type ErosionMap } from '../../src/game/terrainErosion';
 import { FogPicker, fogBodies, frontAt, FRONT_NEAR, upwindEdge } from '../../src/game/render/localFog';
@@ -7072,6 +7074,39 @@ test('road banks: on land only, above the deck, thin at both ends, and no road i
     ok(!at.bridge && !at.lake && !at.gap && !(at.roof > 0), 'a bank on a bridge, a lake or in a tunnel');
   }
   ok(checked > 20, `${checked} corners checked`);
+});
+
+// ---- plan step 2D: places where something has happened, and what lies about for a reason
+const storyWorld = (id: string) => {
+  const td = trackOf(id), theme = THEMES[td.def.theme], f = makeTerrainField(td, theme, 7, false), taken: { x: number; z: number; r: number }[] = [], T = theme.terrain;
+  const towers = T === 'prison' ? prisonSpots(td, f.heightAt, 1.6, 4711 + td.N, taken, true).towers : []; for (const t of towers) taken.push({ x: t.x, z: t.z, r: 7 });
+  const camps = ambienceSpots(td, f.heightAt, 1.6, 5381 + td.N, taken).sites; for (const a of camps) taken.push(a);
+  const sea = T === 'ocean' ? td.seaY ?? f.avgY - 26 : T === 'jungle' || td.def.theme === 'ice' ? Math.min(f.avgY - 12, td.bounds.minY - 12) : -1e9;
+  return { td, f, taken, camps, sea, marks: eyeCatchers(td, camps, towers) };
+};
+test('story places: no road is longer than 400 m without an eye-catcher, five of them tell something, none stands on a road', () => {
+  for (const t of TRACKS) {
+    const { td, f, taken, marks, sea } = storyWorld(t.id), l = storySites(td, { land: f.heightAt, clear: f.roadClear, sea }, 7331 + td.N, marks, taken), bare = bareStretches(td, [...marks, ...l.map(s => s.i)]);
+    eq(bare.map(([a, b]) => `${a}-${b}: ${(b - a) * DS} m`), [], `${t.id}, stretches without anything to look at:`); ok(l.filter(s => TELLS.includes(s.kind)).length >= STORIES, `${t.id}: only ${l.filter(s => TELLS.includes(s.kind)).length} places tell something`);
+    for (const a of l) for (const b of l) if (a.i < b.i && a.kind === b.kind && !['span', 'duct', 'raft'].includes(a.kind)) { const d = Math.abs(a.i - b.i), q = (td.main.closed ? Math.min(d, td.N - d) : d) * DS; ok(q >= APART, `${t.id}: two of the kind ${a.kind} within ${q} m`); }
+    for (const s of l) if (s.kind !== 'span' && s.kind !== 'duct' && s.kind !== 'raft') { ok(f.roadClear(s.x, s.z, s.r, CLEAR - 0.01), `${t.id}: ${s.kind} at ${s.i} reaches into a road`); ok(STORY_KINDS[td.def.theme].includes(s.kind) || s.kind === 'relay', `${t.id}: ${s.kind} does not belong to this world`); }
+      else if (s.kind === 'duct') ok(td.main.samples[s.i].roof > 9, `${t.id}: a duct without a ceiling at ${s.i}`);
+  }
+});
+test('litter: every piece lies where it does for its reason, clear of the road, and one reason does not move the others', () => {
+  for (const id of ['boonta', 'reef', 'jungle', 'ashfall', 'howler']) {
+    const { td, f, camps, sea } = storyWorld(id), g = { land: f.heightAt, clear: f.roadClear, sea }, s0 = td.main.samples[td.startIdx], stores: LitterStore[] = [...camps.map(a => ({ x: a.x, z: a.z, r: a.r, kind: 'camp' as const })), { x: s0.x + s0.rx * (s0.hw + 14), z: s0.z + s0.rz * (s0.hw + 14), r: 5, kind: 'pit' }];
+    const l = litterSpots(td, g, 9241 + td.N, stores, 1.2, camps), by = (c: string) => l.filter(q => q.cause === c), S = td.main.samples, bends = hardBends(td, 40);
+    ok(by('slope').length > 80 && by('store').length > 20 && by('bend').length > 15, `${id}: ${by('slope').length} stones, ${by('store').length} spare parts, ${by('bend').length} splinters`);
+    for (const q of l) { ok(f.roadClear(q.x, q.z, q.size * 0.5, 0.7), `${id}: ${q.kind} on a road`); ok(q.size >= RING_FROM[q.ring] && (q.ring === 2 || q.size < RING_FROM[q.ring + 1]), `${id}: ${q.kind} of ${q.size.toFixed(2)} m in ring ${q.ring}`); }
+    for (const q of by('slope')) { const e = steepAbove(g, q.x, q.z); ok(e.here <= FOOT[0] && e.above >= FOOT[1] * 0.8, `${id}: a stone with nothing above it that it could have fallen from (${e.here.toFixed(2)} / ${e.above.toFixed(2)})`); }
+    for (const q of by('store')) ok(stores.some(s => Math.hypot(s.x - q.x, s.z - q.z) < s.r + 11), `${id}: ${q.kind} belongs to nobody`);
+    for (const q of by('bend')) ok(bends.some(b => { const s = S[b.i]; return Math.hypot(s.x - q.x, s.z - q.z) < s.hw + 55; }), `${id}: ${q.kind} far from every bend`);
+    if (id === 'reef') { const h = by('water').map(q => f.heightAt(q.x, q.z) - sea); ok(h.length > 150 && h.every(v => v >= WASH.sea[0] && v <= WASH.sea[1]), `${id}: ${h.length} pieces of driftwood, ${Math.min(...h).toFixed(2)} … ${Math.max(...h).toFixed(2)} m over the sea`); }
+    // clumps, not an even spread: half of the land that has something has most of it
+    const cells = new Map<string, number>(); for (const q of by('slope')) { const k = `${Math.floor(q.x / 60)},${Math.floor(q.z / 60)}`; cells.set(k, (cells.get(k) ?? 0) + 1); } const c = [...cells.values()].sort((a, b) => b - a), half = c.slice(0, c.length >> 1).reduce((a, b) => a + b, 0) / c.reduce((a, b) => a + b, 0); ok(half > 0.68, `${id}: the fuller half of the cells holds only ${(half * 100).toFixed(0)} %`);
+    eq(litterSpots(td, g, 9241 + td.N, stores, 1.2, camps, ['bend']), by('bend'), `${id}, the splinters alone:`);
+  }
 });
 
 // (last: it draws every world with the real post chain on a device made of paper, see shaderlimits.ts)
