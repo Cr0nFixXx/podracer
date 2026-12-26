@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { legacyAttrs } from './forge/bridge';
 
 /**
  * Geometry toolkit for the podracers.
@@ -73,6 +74,11 @@ export class PartBuilder {
     let list = this.buckets.get(key); if (!list) { list = []; this.buckets.set(key, list); }
     list.push(geo);
     return this;
+  }
+  /** Schmiede-Bauteil (`MB.build()`, eine Geometrie je `MatKey`) im heutigen Vertrag einfügen, siehe ADR 0030 Stufe 1.
+   *  Verändert `g` (UVs in Kacheln, ohne `tint`/`mask`). Livreemodus wie bei `add`. */
+  addForge(key: MatKey, g: THREE.BufferGeometry, m?: THREE.Matrix4, mode = 0) {
+    return this.add(key, legacyAttrs(g, TILE), m, [0, 0, mode]);
   }
   build() {
     const out = new Map<MatKey, THREE.BufferGeometry>();

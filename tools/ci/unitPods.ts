@@ -5,6 +5,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { PODS } from '../../src/game/data';
 import { KIND, MAT, MB, hinge, type Surf } from '../../src/game/forge';
+import { PartBuilder, TILE, cyl } from '../../src/game/podKit';
 
 export interface Bench {
   test(name: string, fn: () => void): void; ok(v: unknown, msg?: string): void; eq(a: unknown, b: unknown, msg?: string): void;
@@ -26,6 +27,21 @@ function volume(g: THREE.BufferGeometry): number {
   return v;
 }
 const size = (g: THREE.BufferGeometry) => g.boundingBox!.getSize(new THREE.Vector3());
+/** Median von UV-Fläche / Weltfläche über die Dreiecke der Oberseite (Normale +Z, über 2 cm). */
+function topUvRatio(g: THREE.BufferGeometry): { n: number; med: number } {
+  const p = g.attributes.position as THREE.BufferAttribute, uv = g.attributes.uv as THREE.BufferAttribute, ix = g.index!;
+  const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), r: number[] = [];
+  for (let i = 0; i < ix.count; i += 3) {
+    const [a, b, c] = [ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)];
+    A.fromBufferAttribute(p, a); B.fromBufferAttribute(p, b); C.fromBufferAttribute(p, c);
+    const n = B.clone().sub(A).cross(C.clone().sub(A)), area = n.length() / 2;
+    if (area < 1e-9 || n.normalize().z < 0.999 || Math.min(A.z, B.z, C.z) < 0.02) continue;
+    const ua = Math.abs((uv.getX(b) - uv.getX(a)) * (uv.getY(c) - uv.getY(a)) - (uv.getX(c) - uv.getX(a)) * (uv.getY(b) - uv.getY(a))) / 2;
+    r.push(ua / area);
+  }
+  r.sort((x, y) => x - y);
+  return { n: r.length, med: r[r.length >> 1] };
+}
 /** Rechtecktafel in der XY-Ebene, u = x in Metern, v = y in Metern. */
 const flat = (w: number, h: number): Surf => (u, v, o) => { o.set(u * w, v * h, 0); };
 
@@ -70,23 +86,10 @@ export function podTests({ test, ok, eq }: Bench) {
       feat: [{ k: 'sink', x0: 0.2, x1: 0.5, y0: 0.2, y1: 0.7, d: 0.004 }, { k: 'louver', x0: 0.6, x1: 0.9, y0: 0.2, y1: 0.8, d: 0.005, n: 5 }],
       heat: () => 1, seed: 0,
     });
-    const g = mb.build(), p = g.attributes.position as THREE.BufferAttribute, uv = g.attributes.uv as THREE.BufferAttribute;
-    const mk = g.attributes.mask as THREE.BufferAttribute, ix = g.index!;
-    // Dreiecke der Oberseite (Normale +Z, über der halben Dicke): UV-Fläche = Weltfläche
-    const A = new THREE.Vector3(), B = new THREE.Vector3(), C = new THREE.Vector3(), ratios: number[] = [];
-    for (let i = 0; i < ix.count; i += 3) {
-      const [a, b, c] = [ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)];
-      A.fromBufferAttribute(p, a); B.fromBufferAttribute(p, b); C.fromBufferAttribute(p, c);
-      const n = B.clone().sub(A).cross(C.clone().sub(A)), area = n.length() / 2;
-      if (area < 1e-9 || n.normalize().z < 0.999 || Math.min(A.z, B.z, C.z) < 0.02) continue;
-      const u0 = [uv.getX(a), uv.getY(a)], u1 = [uv.getX(b), uv.getY(b)], u2 = [uv.getX(c), uv.getY(c)];
-      const ua = Math.abs((u1[0] - u0[0]) * (u2[1] - u0[1]) - (u2[0] - u0[0]) * (u1[1] - u0[1])) / 2;
-      ratios.push(ua / area);
-    }
-    ok(ratios.length > 200, 'top triangles ' + ratios.length);
-    ratios.sort((x, y) => x - y);
-    const med = ratios[ratios.length >> 1];
-    ok(Math.abs(med - 1) < 0.03, 'uv area / world area = ' + med);
+    const g = mb.build(), mk = g.attributes.mask as THREE.BufferAttribute;
+    const top = topUvRatio(g);
+    ok(top.n > 200, 'top triangles ' + top.n);
+    ok(Math.abs(top.med - 1) < 0.03, 'uv area / world area = ' + top.med);
     let edge = 0, cav = 0, heat = 0, kind = 0;
     for (let i = 0; i < mk.count; i++) { edge = Math.max(edge, mk.getX(i)); cav = Math.max(cav, mk.getY(i)); heat = Math.max(heat, mk.getZ(i)); kind = Math.max(kind, mk.getW(i)); }
     ok(edge > 0.7, 'edge mask ' + edge);
@@ -147,5 +150,36 @@ export function podTests({ test, ok, eq }: Bench) {
     for (let i = 0; i < n; i += 17) ok(Math.abs(Math.hypot(na.getX(i), na.getY(i), na.getZ(i)) - 1) < 1e-3, 'normal length at ' + i);
     eq(Array.from(a.attributes.position.array as Float32Array), Array.from(b.attributes.position.array as Float32Array), 'positions are reproducible');
     eq(Array.from(ix.array), Array.from(b.index!.array), 'indices are reproducible');
+  });
+
+  test('pods: forge bridge delivers the present vertex contract and merges with old parts', () => {
+    const forge = () => {
+      const mb = new MB(1).use(MAT.steel);
+      mb.panel(flat(0.6, 0.4), 0, 1, 0, 1, { th: 0.03, back: true, feat: [{ k: 'louver', x0: 0.2, x1: 0.8, y0: 0.2, y1: 0.8, d: 0.004, n: 4 }] });
+      return mb.build();
+    };
+    const src = forge(), nSrc = src.attributes.position.count, box = size(src);
+    const pb = new PartBuilder();
+    const old = cyl(0.05, 0.05, 0.2, 12), nOld = old.attributes.position.count;
+    pb.add('steel', old);
+    pb.addForge('steel', src, undefined, 3);
+    const out = pb.build(), steel = out.get('steel');
+    ok(steel, 'bucket merged (null would mean mismatching attributes)');
+    eq(Object.keys(steel!.attributes).sort(), ['aLiv', 'normal', 'position', 'uv'], 'attributes after the merge:');
+    eq(steel!.attributes.position.count, nOld + nSrc, 'vertex count:');
+    const liv = steel!.attributes.aLiv as THREE.BufferAttribute;
+    ok(liv.getZ(nOld) === 3 && liv.getZ(nOld + nSrc - 1) === 3 && liv.getZ(0) === 0, 'livery mode of the forge part is 3, of the old part 0');
+    // Welt-Maße bleiben, UVs werden von Metern auf Kacheln umgerechnet
+    const fresh = forge();
+    eq(box.toArray().map(v => +v.toFixed(5)), size(fresh).toArray().map(v => +v.toFixed(5)), 'size is untouched:');
+    const top = topUvRatio(new PartBuilder().addForge('steel', fresh).build().get('steel')!);
+    ok(top.n > 100, 'top triangles after the bridge: ' + top.n);
+    ok(Math.abs(top.med * TILE * TILE - 1) < 0.03, 'uv area is in tiles: ' + top.med * TILE * TILE);
+    // Bruchteile: Teile in brk() landen nicht im Hauptsatz
+    const pb2 = new PartBuilder();
+    pb2.brk('forge-flap', () => pb2.addForge('steel', forge()));
+    ok(pb2.build().size === 0, 'break part stays out of the main set');
+    const br = pb2.buildBreaks();
+    ok(br.length === 1 && br[0].id === 'forge-flap' && br[0].parts.has('steel'), 'break part is collected under its id');
   });
 }
