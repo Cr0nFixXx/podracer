@@ -1,4 +1,7 @@
 import * as THREE from 'three/webgpu';
+import { type BuildingSet, dice, pieceQuality } from './buildings';
+import { buildHoop } from './buildings/pieces';
+import { strokeText } from './buildings/signs';
 import * as TSLmod from 'three/tsl';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { ThemeDef } from './data';
@@ -26,12 +29,11 @@ function surfY(s: Sample, lat: number) { const e = Math.min(1, Math.abs(lat) / s
 function yawOf(s: Sample) { return Math.atan2(s.tx, s.tz); }
 function faceOncoming(s: Sample) { return new THREE.Quaternion().setFromAxisAngle(UP, yawOf(s)); }
 
-export function addProps(td: TrackData, theme: ThemeDef, group: THREE.Group, gfx: GfxSettings, heightAt: (x: number, z: number) => number, disp: Disp, rng: () => number, clear: (x: number, z: number, r: number, margin?: number) => boolean, dOff = 0) {
+export function addProps(td: TrackData, theme: ThemeDef, group: THREE.Group, gfx: GfxSettings, heightAt: (x: number, z: number) => number, disp: Disp, rng: () => number, clear: (x: number, z: number, r: number, margin?: number) => boolean, dOff = 0, /** materials of what is built in this world */ builds?: BuildingSet) {
   const S = td.main.samples; const N = S.length;
   const det = gfx.detail;
   const anim: ((t: number) => void)[] = [];
   const emitters: Emitter[] = [];
-  const barrier = new THREE.Color(theme.barrierColor);
   const metal = new THREE.MeshStandardMaterial({ color: '#7d828c', metalness: 0.88, roughness: 0.32 });
   const darkMetal = new THREE.MeshStandardMaterial({ color: '#31353d', metalness: 0.8, roughness: 0.44 });
   const cyanGlow = new THREE.MeshBasicMaterial({ color: new THREE.Color('#42dcff').multiplyScalar(1.25) });
@@ -136,7 +138,7 @@ export function addProps(td: TrackData, theme: ThemeDef, group: THREE.Group, gfx
       c.fillStyle = '#0f1216'; c.fillRect(0, 0, 256, 192);
       c.strokeStyle = '#ffbe22'; c.lineWidth = 10; c.strokeRect(6, 6, 244, 180);
       c.fillStyle = '#ffbe22'; c.fillRect(22, 24, 212, 18); c.fillRect(22, 150, 212, 18);
-      c.fillStyle = '#f5eed8'; c.font = 'bold 58px monospace'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('SEC', 128, 98);
+      c.fillStyle = '#f5eed8'; strokeText(c, 'SEK', 128, 98, 58, 190);
     });
     const mat = new THREE.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: '#ffffff', emissiveIntensity: 0.42, roughness: 0.55, side: THREE.DoubleSide });
     disp.push(mat, tex);
@@ -277,7 +279,7 @@ export function addProps(td: TrackData, theme: ThemeDef, group: THREE.Group, gfx
       const g = c.createLinearGradient(0, 0, 0, 512); g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#c8c4bc'); c.fillStyle = g; c.fillRect(0, 0, 128, 512);
       c.fillStyle = 'rgba(0,0,0,0.78)'; c.fillRect(0, 0, 128, 42); c.fillRect(0, 470, 128, 42);
       c.fillStyle = 'rgba(255,210,90,0.9)'; c.fillRect(0, 44, 128, 8); c.fillRect(0, 460, 128, 8);
-      c.save(); c.translate(68, 256); c.rotate(-Math.PI / 2); c.fillStyle = 'rgba(0,0,0,0.85)'; c.font = 'bold 54px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('PODRACE', 0, 0); c.restore();
+      c.save(); c.translate(68, 256); c.rotate(-Math.PI / 2); c.fillStyle = 'rgba(0,0,0,0.85)'; strokeText(c, 'VELUR', 0, 0, 58, 330); c.restore();
       c.fillStyle = 'rgba(0,0,0,0.5)'; for (let y = 64; y < 454; y += 28) c.fillRect(8, y, 8, 14);
     });
     const bg = new THREE.PlaneGeometry(2.2, 7, 4, 4); bg.translate(1.1, 0, 0);
@@ -310,50 +312,18 @@ export function addProps(td: TrackData, theme: ThemeDef, group: THREE.Group, gfx
 
   // ---------- 4. checkpoint energy gates over the track ----------
   {
-    const ringMat = new THREE.MeshBasicMaterial({ color: barrier.clone().multiplyScalar(1.45), transparent: true, opacity: 0.85, side: THREE.DoubleSide });
-    disp.push(ringMat);
-    const frames: THREE.BufferGeometry[] = [], rings: THREE.BufferGeometry[] = [], feet: THREE.BufferGeometry[] = [];
     const count = Math.round(N * 2 / 650);
     for (let g = 0; g < count; g++) {
       const i = Math.floor((g + 0.5) / count * N); const s = S[i];
       if (s.gap || s.ramp > 0 || nearStart(i) || s.openL || s.openR || s.roof > 0 || s.zeroG || s.bridge || s.underpass || s.lake) continue;
       const R = s.hw + 5;
       if (![-1, 1].every(sd => clear(s.x + s.rx * sd * R, s.z + s.rz * sd * R, 2.6, -0.5))) continue;
-      const qY = new THREE.Quaternion().setFromAxisAngle(UP, yawOf(s));
-      const m = new THREE.Matrix4().compose(new THREE.Vector3(s.x, s.y, s.z), qY, new THREE.Vector3(1, 0.82, 1));
-      const m1 = new THREE.Matrix4().compose(new THREE.Vector3(s.x, s.y, s.z), qY, new THREE.Vector3(1, 1, 1));
       (td.overheads ??= []).push({ idx: i, y0: 0, y1: 0, half: 1.3, arch: { R, sy: 0.82 } });
-      frames.push(new THREE.TorusGeometry(R, 1.15, 14, 72, Math.PI).applyMatrix4(m));
-      rings.push(new THREE.TorusGeometry(R - 1.65, 0.26, 8, 96, Math.PI).applyMatrix4(m));
-      for (let k = 1; k < 12; k++) {
-        const a = Math.PI * k / 12;
-        frames.push(new THREE.BoxGeometry(0.9, 1.6, 2.2).rotateZ(a - Math.PI / 2).translate(Math.cos(a) * R, Math.sin(a) * R, 0).applyMatrix4(m));
-        rings.push(new THREE.BoxGeometry(0.45, 0.45, 2.8).translate(Math.cos(a) * (R - 1.5), Math.sin(a) * (R - 1.5), 0).applyMatrix4(m));
-      }
-      // Deep grounded foundation piers (or structural road-deck outrigger brackets on prison/ocean) so checkpoint arches NEVER float!
-      for (const sd of [-1, 1]) {
-        const wSide = -sd; // local +X = world -rx
-        const fx = s.x + s.rx * wSide * R, fz = s.z + s.rz * wSide * R;
-        const edgeOff = -wSide * s.hw * s.bank;
-        if (floatWorld) {
-          const bot = Math.min(-3.8, edgeOff - 2.6), pH = 1.2 - bot;
-          feet.push(new THREE.CylinderGeometry(2.1, 2.9, pH, 16).translate(sd * R, bot + pH * 0.5, 0).applyMatrix4(m1));
-          feet.push(new THREE.BoxGeometry(7.8, 1.35, 3.6).translate(sd * (R - 3.2), edgeOff - 1.1, 0).applyMatrix4(m1));
-          feet.push(new THREE.BoxGeometry(4.8, 0.9, 5.2).translate(sd * R, bot, 0).applyMatrix4(m1));
-        } else {
-          const gyRel = Math.max(-32, Math.min(edgeOff - 0.8, heightAt(fx, fz) - s.y));
-          const bot = gyRel - 4.5, pH = Math.max(5.5, 1.2 - bot);
-          feet.push(new THREE.CylinderGeometry(2.1, 3.3, pH, 16).translate(sd * R, bot + pH * 0.5, 0).applyMatrix4(m1));
-          feet.push(new THREE.BoxGeometry(5.4, 1.4, 5.8).translate(sd * R, gyRel - 0.2, 0).applyMatrix4(m1));
-        }
-      }
+      // (2026-12-26, plan step 2G: the stones of the planet instead of one black tube with neon on all eight)
+      const edge = (sd: number) => sd * s.hw * s.bank, ground = (sd: number) => { const wSide = -sd, fx = s.x + s.rx * wSide * R, fz = s.z + s.rz * wSide * R; return floatWorld ? Math.min(-3.8, edge(sd) - 2.6) : Math.max(-32, Math.min(edge(sd) - 0.8, heightAt(fx, fz) - s.y)); };
+      if (!builds) continue; const p = buildHoop({ theme: theme.id, R, rise: 0.82, ground: [ground(1), ground(-1)], deck: floatWorld ? [edge(1), edge(-1)] : undefined, dice: dice(980 + i), q: pieceQuality(gfx.geometry) });
+      for (const [g2, mat] of [[p.solid, builds.solid], [p.cloth, builds.cloth]] as const) if (g2) { const mesh = new THREE.Mesh(g2, mat); mesh.name = 'Streckenbogen'; mesh.position.set(s.x, s.y, s.z); mesh.rotation.y = yawOf(s); mesh.castShadow = mesh.receiveShadow = true; group.add(mesh); disp.push(g2); }
     }
-    const merge = (list: THREE.BufferGeometry[], mat: THREE.Material, shadow: boolean) => {
-      if (!list.length) return; const g = mergeGeometries(list.map(x => x.index ? x.toNonIndexed() : x)); list.forEach(x => x.dispose()); if (!g) return;
-      const mesh = new THREE.Mesh(g, mat); mesh.castShadow = shadow; mesh.receiveShadow = true; group.add(mesh); disp.push(g);
-    };
-    merge(frames, metal, true); merge(rings, ringMat, false); merge(feet, darkMetal, true);
-    anim.push(t => { ringMat.opacity = 0.68 + Math.sin(t * 4) * 0.18; });
   }
 
   // ---------- 5. turbine scorch on the built race deck (deterministic) ----------
@@ -423,7 +393,7 @@ export function addProps(td: TrackData, theme: ThemeDef, group: THREE.Group, gfx
       c.lineWidth = 12; c.beginPath(); c.moveTo(18, 18); c.lineTo(238, 238); c.stroke();
       c.strokeStyle = 'rgba(255,255,255,0.25)'; c.lineWidth = 2; c.strokeRect(2, 2, 252, 252);
       c.fillStyle = '#d9d9d9'; for (const [x, y] of [[9, 9], [247, 9], [9, 247], [247, 247], [128, 9], [128, 247], [9, 128], [247, 128]]) { c.beginPath(); c.arc(x, y, 5, 0, 7); c.fill(); }
-      c.fillStyle = '#1a1a1a'; c.font = 'bold 22px monospace'; c.textAlign = 'center'; c.fillText('PODRACE', 128, 112); c.font = 'bold 14px monospace'; c.fillText('PARTS · 7-B', 128, 134);
+      c.fillStyle = '#1a1a1a'; strokeText(c, 'HALDENWERK', 128, 106, 20, 150); strokeText(c, 'TEILE 7-B', 128, 134, 12, 100);
       c.fillStyle = '#d9a514'; c.beginPath(); c.moveTo(196, 160); c.lineTo(236, 160); c.lineTo(236, 236); c.closePath(); c.fill();
       c.fillStyle = '#111'; for (let k = 0; k < 4; k++) { c.beginPath(); c.moveTo(206 + k * 10, 160); c.lineTo(211 + k * 10, 160); c.lineTo(236, 185 + k * 12); c.lineTo(236, 179 + k * 12); c.fill(); }
     });
@@ -435,7 +405,7 @@ export function addProps(td: TrackData, theme: ThemeDef, group: THREE.Group, gfx
       for (let i = 0; i < 160; i++) { c.fillStyle = `rgba(30,25,20,${0.04 + h2(i, 6) * 0.1})`; c.fillRect(h2(i, 7) * 256, h2(i, 8) * 128, 1 + h2(i, 9) * 2, 6 + h2(i, 10) * 40); }
       c.fillStyle = 'rgba(0,0,0,0.35)'; c.fillRect(0, 30, 256, 6); c.fillRect(0, 92, 256, 6);
       c.fillStyle = '#e8e2d0'; c.fillRect(96, 44, 64, 40); c.fillStyle = '#d9a514'; c.beginPath(); c.moveTo(128, 50); c.lineTo(146, 78); c.lineTo(110, 78); c.closePath(); c.fill();
-      c.fillStyle = '#111'; c.font = 'bold 18px monospace'; c.textAlign = 'center'; c.fillText('!', 128, 75); c.font = 'bold 9px monospace'; c.fillText('FUEL-X', 128, 86);
+      c.fillStyle = '#111'; c.font = 'bold 18px monospace'; c.textAlign = 'center'; c.fillText('!', 128, 75); strokeText(c, 'TARRIK', 128, 90, 9, 56);
     });
     const barrelMat = new THREE.MeshStandardMaterial({ map: barrelTex, roughness: 0.44, metalness: 0.62 }); disp.push(barrelMat, barrelTex);
     inst(bg, barrelMat, barrels, false, bc);

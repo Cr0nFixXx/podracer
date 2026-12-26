@@ -44,6 +44,7 @@ export function buildingSkin(theme: string, atlas: THREE.Texture): THREE.MeshSta
   const lie = smoothstep(0.4, 0.88, up.add(b.r.sub(0.5).mul(0.6)).add(mask.y.mul(0.3))).mul(w.cover).mul(plain);
   col = mix(col, vec3(...w.on).mul(b.g.mul(0.4).add(0.8)), lie);
   const pic = texture(atlas, p); col = mix(col, pic.rgb.mul(a.g.mul(0.35).add(0.72)), sign);
+  col = mix(col, vec3(0.02), light); // (a lamp shines, it is not painted white: red turned pink in the sun)
   mat.colorNode = vec4(col, 1);
   const metalness = clamp(max(metal, wear.mul(0.7)).mul(oneMinus(lie)).mul(oneMinus(drip.mul(0.55))), 0, 1); mat.metalnessNode = metalness;
   const tilt = fine.xy.mul(2).sub(1).mul(mix(float(0.22), float(0.75), stone));
@@ -53,7 +54,7 @@ export function buildingSkin(theme: string, atlas: THREE.Texture): THREE.MeshSta
   // 0 steady, 1 start lights, 2 warning lamps that turn, 3 fire
   const ch = mask.x.mul(4), on = (k: number): N => float(abs(ch.sub(k)).lessThan(0.5)), phase = positionWorld.x.mul(0.13).add(positionWorld.z.mul(0.17));
   const beat = smoothstep(0.55, 0.95, sin(time.mul(4.4).add(phase.mul(9)))), flicker = sin(time.mul(11).add(phase.mul(40))).mul(0.16).add(sin(time.mul(17.3).add(phase.mul(23))).mul(0.12)).add(0.9);
-  const start = mix(vec3(1, 0.012, 0.004).mul(2.3), vec3(0.03, 0.9, 0.14).mul(2.1), STARTLIGHT), glow = tint.rgb.mul(tint.rgb);
+  const start = mix(vec3(1, 0.006, 0.002).mul(1.9), vec3(0.015, 0.9, 0.1).mul(1.8), STARTLIGHT), glow = tint.rgb.mul(tint.rgb);
   mat.emissiveNode = glow.mul(on(0)).mul(2.6).add(start.mul(on(1))).add(glow.mul(on(2)).mul(beat.mul(6).add(0.12))).add(glow.mul(on(3)).mul(flicker).mul(4.4)).mul(light).add(pic.rgb.mul(pic.a).mul(sign).mul(2.4));
   return mat;
 }

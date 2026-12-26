@@ -1,4 +1,6 @@
 import * as THREE from 'three/webgpu';
+import { type BuildingSet, dice, pieceQuality } from './buildings';
+import { buildGantry } from './buildings/pieces';
 import * as TSLmod from 'three/tsl';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { ThemeDef } from './data';
@@ -25,7 +27,7 @@ const ssInv = (a: number, b: number, x: N) => oneMinus(smoothstep(b, a, x));
  *  - TV camera towers, angled space-truss sponsor gantries, and mineral-crater geyser/lava vents
  */
 type Disp = { dispose: () => void }[];
-export interface DetailOpts {
+export interface DetailOpts { /** materials of what is built in this world, and how finely */ builds?: BuildingSet; geometry?: number;
   across: number; disp: number; detail: number; tvCams: THREE.Vector3[]; batcher: StaticBatcher; groundTex?: TexSet; heightAt?: (x: number, z: number) => number;
   /** 2026-11-23: the wind-blown drifts are strips of the world's loose ground (sand, snow): `mat` = its alpha-blended surface material
    *  (world-space UVs with `tile` metres per repeat, vertex attribute `aFade`), `same` = the surfaces that are this ground themselves
@@ -478,16 +480,8 @@ export function addTrackDetail(td: TrackData, theme: ThemeDef, group: THREE.Grou
 
   // ---------------- overhead space-truss sponsor gantries on long straights ----------------
   {
-    const words = ['BOONTA CLASSIC', 'HYPERSPEED', 'WATTO PARTS', 'GALACTIC CUP', 'OUTER RIM GP'];
-    const bannerTex = canvasTex(1024, 128, c => {
-      const g = c.createLinearGradient(0, 0, 1024, 0); g.addColorStop(0, '#0f0a05'); g.addColorStop(0.5, '#2b1b08'); g.addColorStop(1, '#0f0a05'); c.fillStyle = g; c.fillRect(0, 0, 1024, 128);
-      c.strokeStyle = theme.barrierColor; c.lineWidth = 6; c.strokeRect(6, 6, 1012, 116);
-      c.fillStyle = theme.barrierColor; c.fillRect(24, 24, 14, 80); c.fillRect(986, 24, 14, 80);
-      c.fillStyle = '#f5d588'; c.font = 'bold 62px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(words[Math.floor(rng() * words.length)] + ' ◆ PODRACING', 512, 66);
-    });
-    const bannerMat = new THREE.MeshStandardMaterial({ map: bannerTex, emissiveMap: bannerTex, emissive: '#ffffff', emissiveIntensity: 0.55, roughness: 0.55, side: THREE.DoubleSide });
-    disp.push(bannerTex, bannerMat);
-    const truss: THREE.BufferGeometry[] = [], banners: THREE.BufferGeometry[] = [], lamps: THREE.BufferGeometry[] = [];
+    // (2026-12-26, plan step 2G: one per straight, built in the language of the planet, with the makers of buildings/signs.ts)
+    let brand = Math.floor(rng() * 5);
     let last = -1e9;
     for (let i = 60; i < N - 60; i += 10) {
       if (i - last < 280 || insideDetention(td,i)) continue;
@@ -495,23 +489,10 @@ export function addTrackDetail(td: TrackData, theme: ThemeDef, group: THREE.Grou
       if (!ok || Math.abs(i - td.startIdx) < 90 || td.setPieces.some(sp => Math.abs(sp.idx - i) < 70)) continue;
       last = i; const s = S[i]; const yaw = Math.atan2(s.tx, s.tz); const span = Math.max(s.wallL, s.wallR) + 1.8; const H = 21;
       (td.overheads ??= []).push({ idx: i, y0: s.y + H - 1.8 - span * 1.5 / 16, y1: s.y + H + 2.1, half: 1.0 });
-      const m = new THREE.Matrix4().compose(new THREE.Vector3(s.x, s.y, s.z), new THREE.Quaternion().setFromAxisAngle(UP, yaw), new THREE.Vector3(1, 1, 1));
-      // Twin A-frame legs per side sunk deep into real terrain (or road-deck cantilever on prison/ocean) so bases NEVER float!
-      for (const sd of [-1, 1]) {
-        const wSide = -sd, fx = s.x + s.rx * wSide * span, fz = s.z + s.rz * wSide * span, edgeOff = -wSide * s.hw * s.bank;
-        const gyRel = floatWorld ? edgeOff - 2.2 : Math.max(-28, Math.min(edgeOff - 0.6, gAt(fx, fz) - s.y));
-        const bot = gyRel - (floatWorld ? 0.4 : 4.2), legH = H + 1.8 - bot;
-        for (const dz of [-0.9, 0.9]) truss.push(new THREE.BoxGeometry(0.85, legH, 0.65).rotateX(dz * -0.05).translate(sd * span, bot + legH * 0.5, dz).applyMatrix4(m));
-        truss.push(new THREE.BoxGeometry(3.2, 1.1, 3.8).translate(sd * span, gyRel - 0.2, 0).applyMatrix4(m));
-        if (floatWorld) truss.push(new THREE.BoxGeometry(4.8, 0.9, 3.2).translate(sd * (span - 1.8), edgeOff - 1.0, 0).applyMatrix4(m));
-      }
-      for (const dy of [0, 1.7]) for (const dz of [-0.55, 0.55]) truss.push(new THREE.BoxGeometry(span * 2 + 1.4, 0.32, 0.32).translate(0, H + dy, dz).applyMatrix4(m));
-      for (let x = -span; x < span; x += 2.2) truss.push(new THREE.BoxGeometry(0.16, 2.0, 0.16).rotateZ(((x / 2.2) | 0) % 2 ? 0.55 : -0.55).translate(x + 1.1, H + 0.85, -0.55).applyMatrix4(m));
-      banners.push(new THREE.PlaneGeometry(span * 1.5, span * 1.5 / 8).rotateY(Math.PI).translate(0, H - 1.55, -0.62).applyMatrix4(m));
-      for (let x = -span * 0.8; x <= span * 0.8 + 0.01; x += span * 0.32) lamps.push(new THREE.BoxGeometry(1.0, 0.26, 0.55).translate(x, H - 0.22, -0.85).applyMatrix4(m));
+      const ground = (sd: number) => { const wSide = -sd, fx = s.x + s.rx * wSide * span, fz = s.z + s.rz * wSide * span, edgeOff = -wSide * s.hw * s.bank; return floatWorld ? edgeOff - 2.2 : Math.max(-28, Math.min(edgeOff - 0.6, gAt(fx, fz) - s.y)); };
+      const p = buildGantry({ theme: theme.id, span, y0: H - 1.8 - span * 1.5 / 16, y1: H + 2.1, ground: [ground(1), ground(-1)], brand: brand++, dice: dice(970 + i), q: pieceQuality(o.geometry ?? 2) });
+      if (o.builds) for (const [g, mat] of [[p.solid, o.builds.solid], [p.cloth, o.builds.cloth]] as const) if (g) { const mesh = new THREE.Mesh(g, mat); mesh.name = 'Werbetor'; mesh.position.set(s.x, s.y, s.z); mesh.rotation.y = yaw; mesh.castShadow = mesh.receiveShadow = true; group.add(mesh); disp.push(g); }
     }
-    const addMerged = (list: THREE.BufferGeometry[], mat: THREE.Material, cast: boolean) => { if (!list.length) return; const g = mergeGeometries(list.map(x => x.index ? x.toNonIndexed() : x)); list.forEach(x => x.dispose()); if (!g) return; const mesh = new THREE.Mesh(g, mat); mesh.castShadow = cast; mesh.receiveShadow = true; group.add(mesh); disp.push(g); };
-    addMerged(truss, trussMat, true); addMerged(banners, bannerMat, false); addMerged(lamps, glowMat, false);
   }
 
   // ---------------- geyser / lava vents with sculpted mineral sinter crater & pulsing warning ring ----------------

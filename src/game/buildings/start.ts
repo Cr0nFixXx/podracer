@@ -4,7 +4,8 @@
 // Local frame: x across the road, y up, z the way the pods fly. The drivers wait at negative z and look towards +z.
 import * as THREE from 'three/webgpu';
 import { type Mat, stuff, v3 } from './kit';
-import { ALARM, BRASS, type Clad, COOL, DARK, type Dice, FIRE, GAP, GO, IRON, RUBBER, type Seat, STEEL, WARM, Works } from './parts';
+import { ALARM, BRASS, type Clad, COOL, DARK, type Dice, FIRE, GO, IRON, RUBBER, type Seat, STEEL, WARM, Works } from './parts';
+import { masonry } from './pieces';
 import { type Lettering, rowOf } from './signs';
 
 const PI = Math.PI;
@@ -42,13 +43,6 @@ function pit(k: Works, o: StartInput, s: number, z0: number, bays: number, step:
     for (let c = 0; c < 2 + D() * 3; c++) k.drum(x - s * (2 + D() * 3), y, z + step * 0.25 + c * 0.72, k.pick(p.boxes));
     k.use(p.hose); const a = v3(x + s * 5.5, y + 0.05, z + 2), b = v3(x, y + 0.05, z - 0.6); k.tube([a, v3(a.x - s * 1.6, y + 0.04, z + 2.8), v3(x + s * 1.5, y + 0.04, z + 0.9), v3(x + s * 0.8, y + 0.04, z - 1.8), b, v3(x, y + 0.9, z - 0.3)], 0.045, 7);
     for (let c = 0; c < 2 + D() * 2.4; c++) k.crew(x + (D() - 0.5) * 7, y, z + (D() - 0.5) * 6, D() * 6.28, true);
-  }
-}
-/** courses of squared stone round a core */
-function masonry(k: Works, x: number, y: number, z: number, w: number, h: number, d: number, mats: Mat[], course = 0.95, rough = 0.09) {
-  k.use(GAP); k.block(x, y, z, w - 0.3, h, d - 0.3, 0.02); const rows = Math.max(1, Math.round(h / (course * (k.fine ? 1 : 2.6)))), H = h / rows;
-  for (let r = 0; r < rows; r++) for (const [len, dep, turn] of [[w, d, 0], [w, d, PI], [d, w, PI / 2], [d, w, -PI / 2]] as const) {
-    k.at(x, y + (r + 0.5) * H, z, 0, turn, 0); let a = -len / 2 + (r % 2 ? 0 : -0.35); while (a < len / 2 - 0.05) { const l = Math.min(len / 2 - a, (1.1 + k.dice() * 1.3) * (k.fine ? 1 : 2)); if (l < 0.25) break; const out = (k.dice() - 0.4) * rough; k.use(k.pick(mats)); k.at(a + l / 2, 0, dep / 2 - 0.2 + out); k.plate(l - 0.04, H - 0.035, 0.5, 0.04); k.pop(); a += l; } k.pop();
   }
 }
 function flags(k: Works, o: StartInput, mats: Mat[], pole: Mat, h = 11.5, w = 2.1, l = 7.6) { for (let i = 0; i < 8; i++) { const s = i % 2 ? 1 : -1, x = s * (o.hw + 2.4), z = 15 + i * 12; const g = Math.min(0, o.drop(x, z)); k.flag(x, g, z, h - g, w, l, mats[i % mats.length], pole, s > 0 ? PI / 2 : -PI / 2); } }

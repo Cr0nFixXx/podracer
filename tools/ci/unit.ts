@@ -1,3 +1,4 @@
+import { buildArms, buildBoom, buildChute, buildColumn, buildGantry, buildGate, buildHoop, buildLeaf, buildMouth, buildPost, buildStump } from '../../src/game/buildings/pieces';
 import { buildStart } from '../../src/game/buildings/start';
 import { dice as startDice } from '../../src/game/buildings';
 import { leafAtlas } from '../../src/game/flora/leafAtlas';
@@ -7174,6 +7175,23 @@ test('start areas: eight of them, every number finite, the road free, the beam w
     for (const s of b.seats) ok(Math.abs(s.x) > hw + 1.5, `${at}: somebody sits on the road at ${s.x.toFixed(1)}`);
   }
   eq(seen.size, 8, 'different start areas:');
+});
+
+test('pieces along the road: every planet its own, every number finite, nothing lower or higher than the race knows', () => {
+  const box = (g: THREE.BufferGeometry) => { g.computeBoundingBox(); return g.boundingBox!; }, prints = new Set<string>();
+  for (const theme of ['desert', 'ice', 'malastare', 'lava', 'jungle', 'aquilaris', 'oovo', 'crystal']) for (const q of [0.85, 0.4]) {
+    const o = { theme, dice: startDice(7), q }, hw = 16, span = 20, y0 = 21 - 1.8 - span * 1.5 / 16, low = 18.6;
+    const all = { gantry: buildGantry({ ...o, span, y0, y1: 23.1, ground: [-3, -9], brand: 2 }), gate: buildGate({ ...o, span, bays: [-5, 5], ground: [-3, -6], low, top: 24.6 }), leaf: buildLeaf({ ...o, w: 10, h: 11.7 }), post: buildPost(o), arms: buildArms({ ...o, arms: 2, len: 9 }), stump: buildStump({ ...o, ground: -4, edge: 0, top: 9, s: 1 }), boom: buildBoom({ ...o, len: 12, dir: 1 }), column: buildColumn({ ...o, q: 0.5 }), hoop: buildHoop({ ...o, R: 21, rise: 0.82, ground: [-2, -6] }), chute: buildChute({ ...o, x: -21, s: 1, ground: -4, mast: [-17.8, -3] }), mouth: buildMouth({ ...o, at: t => [Math.cos(t * Math.PI) * 18, Math.sin(t * Math.PI) * 14], foot: -3.8 }) };
+    let sum = 0; for (const [n, p] of Object.entries(all)) { const v = p.solid.attributes.position.array as Float32Array; let i = 0; while (i < v.length && Number.isFinite(v[i])) i++; ok(i === v.length, `${theme}/${q}: ${n} has a hole at ${Math.floor(i / 3)}`); sum += p.solid.index!.count / 3; ok(p.solid.index!.count / 3 < 130000, `${theme}/${q}: ${n} has ${p.solid.index!.count / 3} triangles`); }
+    // what hangs over the road stays above the height the race treats as solid
+    const lowest = (g: THREE.BufferGeometry) => { const a = g.attributes.position; let m = 1e9; for (let i = 0; i < a.count; i++) if (Math.abs(a.getX(i)) < hw - 1) m = Math.min(m, a.getY(i)); return m; };
+    ok(lowest(all.gantry.solid) > y0 - 0.12, `${theme}/${q}: the sign hangs at ${lowest(all.gantry.solid).toFixed(2)} m, the race lets a pod pass below ${y0.toFixed(2)}`); ok(lowest(all.gate.solid) > 12.9, `${theme}/${q}: the gate reaches down to ${lowest(all.gate.solid).toFixed(2)} m`);
+    // a rotor and a boom are as long and as high as the race thinks
+    const a = box(all.arms.solid), b = box(all.boom.solid), l = box(all.leaf.solid); ok(Math.abs(a.max.x - 9) < 0.35 && a.min.y > 0.05 && a.max.y < 4.0, `${theme}/${q}: arm to ${a.max.x.toFixed(2)} m, ${a.min.y.toFixed(2)} … ${a.max.y.toFixed(2)} m high`); ok(Math.abs(b.max.x - 13.8) < 0.45, `${theme}/${q}: boom to ${b.max.x.toFixed(2)} m`); ok(l.max.x - l.min.x < 10.6 && l.min.y > 0, `${theme}/${q}: door ${(l.max.x - l.min.x).toFixed(2)} m wide from ${l.min.y.toFixed(2)} m`);
+    { const c = box(all.column.solid); ok(c.max.y < 4.25 && c.min.y > -0.25 && c.max.x < 2.6 && all.column.solid.index!.count / 3 < 1700, `${theme}: a course of a pier is ${c.max.y.toFixed(2)} m high with ${all.column.solid.index!.count / 3} triangles`); }
+    if (q > 0.5) prints.add(String(sum)); for (const p of Object.values(all)) { p.solid.dispose(); p.cloth?.dispose(); }
+  }
+  eq(prints.size, 8, 'different sets:');
 });
 
 // (last: it draws every world with the real post chain on a device made of paper, see shaderlimits.ts)

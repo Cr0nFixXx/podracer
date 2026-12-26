@@ -17,6 +17,11 @@ const GLYPHS: Record<string, Stroke[]> = {
 };
 /** Invented makers: engines, coolant, oil, bearings, lamps. */
 export const BRANDS = ['VELUR ANTRIEBE', 'HALDENWERK', 'BRAMOS KUEHLUNG', 'TARRIK OELE', 'OHMTAL LAGER'];
+/** The same letters on a canvas: `h` metres … pixels high, centred on (x, y), no wider than `room`. */
+export function strokeText(c: CanvasRenderingContext2D, text: string, x: number, y: number, h: number, room = 1e9, bold = 0.95) {
+  const u = Math.min(h / 6, room / (text.length * 5.6 - 1.6)), step = u * 5.6, x0 = x - (text.length * step - u * 1.6) / 2, y0 = y + u * 3; c.save(); c.strokeStyle = c.fillStyle; c.lineWidth = u * bold; c.lineCap = 'round'; c.beginPath();
+  [...text].forEach((l, n) => { for (const [a, b, d, e] of GLYPHS[l] ?? []) { c.moveTo(x0 + n * step + a * u, y0 - b * u); c.lineTo(x0 + n * step + d * u, y0 - e * u); } }); c.stroke(); c.restore();
+}
 export const ROWS = 8, SIZE = 512;
 export type Row = 'start' | 'ziel' | 'zeit' | 'marke' | 'streifen';
 /** [u0, v0, width, height] of a row; brands are rows 2 … 6 */

@@ -1,5 +1,6 @@
 // Fixed, shared freight and passenger routes plus spectator boxes and holograms.
 import { airRoute, lanePose, type Lane } from './flightLanes';
+import { strokeText } from './buildings/signs';
 import * as THREE from 'three';
 import type { ThemeDef } from './data';
 import { mulberry32, type Sample, type TrackData } from './trackBuilder';
@@ -118,10 +119,10 @@ function holoAtlas(): THREE.Texture {
   const W = 512, H = 288, c = document.createElement('canvas'); c.width = W * 2; c.height = H * 2;
   const x = c.getContext('2d')!;
   const ads: { tint: string; pane: string; title: string; sub: string; logo: (cx: number, cy: number, r: number) => void }[] = [
-    { tint: '#a6ecff', pane: '#06344c', title: 'REPULSOR-TEC', sub: 'SCHWEBT. IMMER.', logo: (cx, cy, r) => { for (const k of [1, 0.66, 0.34]) { x.beginPath(); x.ellipse(cx, cy + (1 - k) * r * 0.9, r * k, r * k * 0.34, 0, 0, Math.PI * 2); x.stroke(); } } },
-    { tint: '#ffd493', pane: '#4c2604', title: 'KESSEL FUEL', sub: '12 PARSEC POWER', logo: (cx, cy, r) => { x.beginPath(); x.moveTo(cx, cy - r); x.bezierCurveTo(cx + r, cy - r * 0.2, cx + r * 0.7, cy + r, cx, cy + r); x.bezierCurveTo(cx - r * 0.7, cy + r, cx - r, cy - r * 0.2, cx, cy - r); x.stroke(); x.beginPath(); x.arc(cx, cy + r * 0.45, r * 0.3, 0, Math.PI * 2); x.fill(); } },
-    { tint: '#fff2a8', pane: '#453804', title: 'GRAND ARENA', sub: 'BOONTA EVE CLASSIC', logo: (cx, cy, r) => { for (const sx of [-1, 1]) { x.beginPath(); x.arc(cx + sx * r * 0.55, cy - r * 0.35, r * 0.3, 0, Math.PI * 2); x.stroke(); x.beginPath(); x.moveTo(cx + sx * r * 0.55, cy - r * 0.05); x.lineTo(cx, cy + r * 0.8); x.stroke(); } x.beginPath(); x.arc(cx, cy + r * 0.8, r * 0.16, 0, Math.PI * 2); x.fill(); } },
-    { tint: '#baffc2', pane: '#063c18', title: 'TOYDARIAN PARTS', sub: 'NO REPUBLIC CREDITS', logo: (cx, cy, r) => { x.beginPath(); for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, rr = i % 2 ? r : r * 0.74; x.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } x.closePath(); x.stroke(); x.beginPath(); x.arc(cx, cy, r * 0.32, 0, Math.PI * 2); x.stroke(); } },
+    { tint: '#a6ecff', pane: '#06344c', title: 'VELUR ANTRIEBE', sub: 'SCHUB, DER BLEIBT', logo: (cx, cy, r) => { for (const k of [1, 0.66, 0.34]) { x.beginPath(); x.ellipse(cx, cy + (1 - k) * r * 0.9, r * k, r * k * 0.34, 0, 0, Math.PI * 2); x.stroke(); } } },
+    { tint: '#ffd493', pane: '#4c2604', title: 'TARRIK OELE', sub: 'LAEUFT WIE NEU', logo: (cx, cy, r) => { x.beginPath(); x.moveTo(cx, cy - r); x.bezierCurveTo(cx + r, cy - r * 0.2, cx + r * 0.7, cy + r, cx, cy + r); x.bezierCurveTo(cx - r * 0.7, cy + r, cx - r, cy - r * 0.2, cx, cy - r); x.stroke(); x.beginPath(); x.arc(cx, cy + r * 0.45, r * 0.3, 0, Math.PI * 2); x.fill(); } },
+    { tint: '#fff2a8', pane: '#453804', title: 'BRAMOS KUEHLUNG', sub: 'BLEIBT KALT', logo: (cx, cy, r) => { for (const sx of [-1, 1]) { x.beginPath(); x.arc(cx + sx * r * 0.55, cy - r * 0.35, r * 0.3, 0, Math.PI * 2); x.stroke(); x.beginPath(); x.moveTo(cx + sx * r * 0.55, cy - r * 0.05); x.lineTo(cx, cy + r * 0.8); x.stroke(); } x.beginPath(); x.arc(cx, cy + r * 0.8, r * 0.16, 0, Math.PI * 2); x.fill(); } },
+    { tint: '#baffc2', pane: '#063c18', title: 'HALDENWERK', sub: 'TEILE JEDER ART', logo: (cx, cy, r) => { x.beginPath(); for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2, rr = i % 2 ? r : r * 0.74; x.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); } x.closePath(); x.stroke(); x.beginPath(); x.arc(cx, cy, r * 0.32, 0, Math.PI * 2); x.stroke(); } },
   ];
   x.clearRect(0, 0, W * 2, H * 2);
   ads.forEach((ad, i) => {
@@ -132,9 +133,7 @@ function holoAtlas(): THREE.Texture {
     x.globalAlpha = 1; x.strokeStyle = ad.tint; x.fillStyle = ad.tint; x.lineWidth = 5; x.lineJoin = 'round';
     x.strokeRect(9, 9, W - 18, H - 18);
     x.lineWidth = 7; ad.logo(86, H * 0.42, 54);
-    x.textBaseline = 'middle'; x.font = '900 46px "Arial Black", "Segoe UI", Arial, sans-serif';
-    const tw = x.measureText(ad.title).width, room = W - 184; x.save(); x.translate(160, H * 0.36); x.scale(Math.min(1, room / tw), 1); x.fillText(ad.title, 0, 0); x.restore();
-    x.font = '700 22px "Segoe UI", Arial, sans-serif'; x.fillText(ad.sub, 162, H * 0.58);
+    strokeText(x, ad.title, 160 + (W - 184) / 2, H * 0.36, 40, W - 184, 1.15); strokeText(x, ad.sub, 160 + (W - 184) / 2, H * 0.58, 20, W - 200, 1);
     x.globalAlpha = 0.8; for (let k = 0; k < 9; k++) x.fillRect(162 + k * 36, H * 0.76, 22 + (k * 7 % 3) * 5, 10); // a line of small print
     x.restore();
   });

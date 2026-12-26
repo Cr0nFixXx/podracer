@@ -62,3 +62,13 @@ Boden, Hindernisse und Fahrbahnränder bleiben auch nachts, im Unwetter und auß
 3. **Form und Drehung immer über `Variety.pick` holen**, nie würfeln. Felsreihen und Steine teilen sich dieselbe Instanz.
 4. **Neue Felsen als `RockSpot` in `kit.spots` legen**, keine eigenen Objekte anlegen. `seat` ist der Boden unter dem Stein als Ebene, daran richtet sich die Ablagerung.
 5. Das Material trägt `userData.world`: Ein Stein wechselt mit der Stufe seinen Platz im Puffer, steht aber fest in der Welt. Ohne die Kennung flackert die zeitliche Glättung.
+
+## Bauten
+
+Stand 26.12.2026. Was an der Strecke gebaut ist, entsteht im Baukasten [buildings/](../../src/game/buildings/).
+
+- **Neue Bauteile** in `pieces.ts` aus den Funktionen der Bausprache zusammensetzen (`tongue(theme)`: `pier`, `girder`, `wall`, `leaf`, `beam`, `stone`, `column`), nie eine Form für alle Planeten.
+- **Maße** gibt das Rennen vor: Überkopfbauten nur zwischen den Höhen aus `td.overheads`, Arme und Schranken genau so lang wie `armLen`. Der Test „pieces along the road“ prüft beides.
+- **Material:** ein Satz je Welt (`buildingSet`), sechs Stoffarten in einem Shader. Farbe und Art stehen im Eckpunkt, neue Texturen sind nicht nötig.
+- **Aufschriften** nur mit `strokeText` oder dem Schilderatlas (`signs.ts`) und den erfundenen Marken aus `BRANDS`. Das Alphabet hat keine Umlaute.
+- **Bilder ohne Strecke:** `/root/bin/bauten.sh start` auf der GPU-Sandbox. Im Spiel zeigt die Ansicht `vor_<Name>_<Nummer>_<Meter>` das n-te Bauteil eines Namens (`Werbetor`, `Streckenbogen`, `Tunnelportal`, `Pfeiler`).

@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`
 
-**Last Successful Commit:** `4b111dc4166cccbb43139b1a7c698923482679e5`
+**Last Successful Commit:** `6b7e264b3a7e0a740cf3cb8b7932b4d4b98d695e`
 
 **Remote:** `origin`
 
@@ -105,13 +105,13 @@ Part of the Skill: arena-wa-state
 
 **Status:** `PENDING_CHECKS`
 
-Sitzung 19 wurde mitten in 2G unterbrochen, der Baukasten lag nur in `/root/work` auf der GPU-Sandbox. Sitzung 20 hat ihn übernommen. Fertig: Baukasten `src/game/buildings/`, eigene Schrift und Marken, acht Startanlagen im Spiel anstelle der alten, Startampel, Flächen und Lichtungen. Offen: Ampelfarbe, Banner mit fremden Namen, Verkleidung von Tunneln, Brücken, Hochbahnen und Set-Pieces je Welt, Bericht.
+Alle fünf Punkte von 2G sind gebaut ([Bericht](docs/verlauf/2026-12-26-bauten.md)): Baukasten, acht Startanlagen, eigene Bausprache je Planet für Sperrtor, Rotor, Schwenkbrücke, Felsrutsche, Werbetor, Streckenbogen, Tunnelportal und Brückenpfeiler, eigene Schrift mit erfundenen Marken. Offen sind nur die Pflichtprüfungen auf diesem Stand.
 
 **Vorgabe des Auftraggebers (25.12.2026):** keine Bildproben auf der RTX 4090 mehr anfordern, Leistungsmessungen erst im Optimierungsteil. Starke Einbrüche meldet er selbst. Bildproben laufen auf der GPU-Sandbox ([Regeln](docs/regeln/tests.md)).
 
 ### NEXT STEP
 
-`/root/bin/gates.sh <SHA dieses Standes>` auf der CPU-Sandbox. Danach 2G, Punkt 5: Werbebanner mit fremden Namen (`BOONTA CLASSIC`, `WATTO PARTS`, `HYPERSPEED`) durch die Marken aus `buildings/signs.ts` ersetzen. Danach 2G, Punkt 4. Startbilder: `/root/bin/start8.sh <name> "start"` auf der GPU-Sandbox, 2 min für alle acht.
+`/root/bin/gates.sh <SHA dieses Standes>` auf der CPU-Sandbox. Danach 2H (zerstörbare Objekte).
 
 **Zweiter Agent:** baut seit 26.12.2026 Teil 3 auf `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_<ERSTELLTE-ID>`, Ausgangspunkt `Claude_part3_base` = `28373c48eb79f6791089c1ae90a50f04e4009075`. Grenze und Regeln: [PART3.AGENT.HANDOFF.md](PART3.AGENT.HANDOFF.md). Vor jedem Commit `node tools/ci/bereiche.mjs teil2`.
 
@@ -119,6 +119,9 @@ Sitzung 19 wurde mitten in 2G unterbrochen, der Baukasten lag nur in `/root/work
 
 #### FILES
 
+- `src/game/buildings/pieces.ts` (neu), `signs.ts` (`strokeText`), `index.ts` (`buildingSet`): Bausprache je Planet und die Bauteile daraus (2G).
+- `src/game/setPieces.ts`, `trackDetail.ts`, `props.ts`, `flyers.ts`, `world.ts`: Hüllen ersetzt, Bewegung, Maße und Kollision unverändert, fremde Markennamen entfernt (2G).
+- `docs/regeln/umwelt.md`: Regeln für Bauten. `tools/harness/game.ts`: Ansicht `vor_<Name>` (2G).
 - `src/game/buildings/` (neu): `kit.ts` Formen, `parts.ts` Bauteile und Verkleidung, `skin.ts` Material je Welt, `signs.ts` Schrift und Marken, `start.ts` acht Startanlagen, `index.ts` Einbau mit Nah- und Fernbau, Leuten, Bäumen (2G).
 - `src/game/world.ts` (`addStartArea`), `Game.ts` (`STARTLIGHT`): alte Startanlage ersetzt. Balken über der Straße, Ziellinie und Zufallsfolge der Welt sind unverändert (2G).
 - `tools/harness/bauten.ts`, `florabild.mjs`, `build.mjs`, `tools/ci/unit.ts`, `shaderlimits.ts`: Bilder der Anlagen ohne Strecke, Test, drei neue Materialien in der Texturprüfung (2G).
@@ -280,11 +283,14 @@ Sitzung 19 wurde mitten in 2G unterbrochen, der Baukasten lag nur in `/root/work
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-26T20:08Z | 2G | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
-| 2026-12-26T20:01Z | 2G | `THIS` | Startbilder von acht Planeten im Spiel, Radeon Pro VII, 1280 x 720 | PASS | 0 Fehler, 0 Shadermeldungen. Jede Anlage ohne Himmel erkennbar. |
-| 2026-12-26T19:57Z | 2G | `THIS` | shaderlimits, neun Welten | PASS | Höchstens 14 von 16 Texturen, `building`, `cloth`, `crowd` mitgezählt. |
-| 2026-12-26T20:06Z | 2G | `THIS` | ONLY="start areas" npm run check:unit | PASS | Straße frei, nichts unter 15,5 m, höchstens 602.000 Dreiecke nah. |
-| 2026-12-26T19:57Z | 2F | `THIS` | Pflanzen im Bild auf Ultra, sieben Orte (`ultra.sh`) | PASS | Malastare 136.893, Dschungel 116.770, Ilum 108.610. Abnahmewert 120.000. |
+| 2026-12-26T20:33Z | 2G | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-26T20:31Z | 2G | `THIS` | Alle 17 Strecken geladen, je drei Ansichten, dazu Tore, Portale, Bögen, Pfeiler auf der Radeon Pro VII | PASS | 0 Fehler, 0 Shadermeldungen. Jedes Bauteil auf jedem Planeten eigen. |
+| 2026-12-26T20:24Z | 2G | `THIS` | ONLY="pieces along" npm run check:unit | PASS | Nichts hängt tiefer als die Höhe aus der Physik, Arme und Schranken haben ihre Länge. |
+| 2026-12-26T20:14Z | 2G | `6b7e264b3a7e0a740cf3cb8b7932b4d4b98d695e` | gates.sh auf der CPU-Sandbox | PASS | Alle Exit 0: 442 Modultests, 26 Modelle, 17 Strecken, Relay, HTTP 200. |
+| 2026-12-26T20:01Z | 2G | `6b7e264b3a7e0a740cf3cb8b7932b4d4b98d695e` | Startbilder von acht Planeten im Spiel, Radeon Pro VII, 1280 x 720 | PASS | 0 Fehler, 0 Shadermeldungen. Jede Anlage ohne Himmel erkennbar. |
+| 2026-12-26T19:57Z | 2G | `6b7e264b3a7e0a740cf3cb8b7932b4d4b98d695e` | shaderlimits, neun Welten | PASS | Höchstens 14 von 16 Texturen, `building`, `cloth`, `crowd` mitgezählt. |
+| 2026-12-26T20:06Z | 2G | `6b7e264b3a7e0a740cf3cb8b7932b4d4b98d695e` | ONLY="start areas" npm run check:unit | PASS | Straße frei, nichts unter 15,5 m, höchstens 602.000 Dreiecke nah. |
+| 2026-12-26T19:57Z | 2F | `6b7e264b3a7e0a740cf3cb8b7932b4d4b98d695e` | Pflanzen im Bild auf Ultra, sieben Orte (`ultra.sh`) | PASS | Malastare 136.893, Dschungel 116.770, Ilum 108.610. Abnahmewert 120.000. |
 | 2026-12-26T19:25Z | 2F | `4b111dc4166cccbb43139b1a7c698923482679e5` | gates.sh auf der CPU-Sandbox | PASS | Alle Exit 0: 441 Modultests, 26 Modelle, 17 Strecken, Relay, HTTP 200. |
 | 2026-12-26T19:14Z | 2F | `4b111dc4166cccbb43139b1a7c698923482679e5` | Ladeprobe aller 17 Strecken auf der Radeon Pro VII, je drei Ansichten | PASS | 0 Fehler, 0 Shadermeldungen. |
 | 2026-12-26T19:12Z | 2F | `4b111dc4166cccbb43139b1a7c698923482679e5` | ONLY="plants" und ONLY="meadow" npm run check:unit | PASS | Laub höchstens 0,45 m unter dem Stammfuß, Kletterpflanzen jeder Welt haben ihr Blattbild. |
@@ -475,7 +481,8 @@ Sitzung 19 wurde mitten in 2G unterbrochen, der Baukasten lag nur in `/root/work
 
 ## COMMITS
 
-- **`THIS`:** 2F: Quittung und Bericht. 2G: Baukasten und acht Startanlagen im Spiel.
+- **`THIS`:** 2G: Eigene Bausprache je Planet für Tore, Rotoren, Bögen, Portale und Pfeiler, erfundene Marken.
+- **`6b7e264b3a7e0a740cf3cb8b7932b4d4b98d695e`:** 2F: Quittung und Bericht. 2G: Baukasten und acht Startanlagen im Spiel.
 - **`4b111dc4166cccbb43139b1a7c698923482679e5`:** 2F: Gras in Horsten, Äste liegen auf, Aquilaris startet wieder, Flechten heller.
 - **`c9df5605a49894fa097fb2d0413c53dc201a38d2`:** 2E: Quittung. 2F: Zwischenstand Vegetation aus der Render-Sandbox übernommen, noch nicht geprüft.
 - **`ae7731c4f7ee1f9c369b815f26dd1056d1699b1b`:** 2E: Lava mit treibenden Schollen, klares Methan, Bäche, Fälle an der gezeichneten Wand.

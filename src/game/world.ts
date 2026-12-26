@@ -9,7 +9,8 @@ import { caveMaterial, surfaceMaterial, type CaveOpts, type SurfaceOpts } from '
 import { LAVA_TEX, SURF, SURFACES, surfaceOf, surfacePalette, trackSplashes } from './surfaces';
 import { TUNNEL_SHOULDER, mulberry32, tunnelArc, tunnelProfile, type Path, type Sample, type TrackData, type Obstacle } from './trackBuilder';
 import { borderRocks, ROCK_VARIANTS } from './borderRocks';
-import { StartArea } from './buildings';
+import { type BuildingSet, buildingSet, dice, pieceQuality, StartArea } from './buildings';
+import { buildColumn, buildMouth } from './buildings/pieces';
 import { archRock, carve, Variety, type Family } from './rockField';
 import { prepareRocks, REACH_DIRS, RockField, rockForms, rockGeometryOf, type RockForm, type RockSpot } from './rockKit';
 import { bankGeometry, wander } from './roadBank';
@@ -146,6 +147,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const openSea = theme.terrain === 'ocean' && gfx.engine === 'next' && surfaceCore() ? oceanLoop() : null;
   // (the shapes of the rocks are carved in further workers meanwhile, see rockKit.ts)
   const rockJob = prepareRocks(theme.id, ['shelf', ...(theme.decor.includes('spires') ? ['tower' as const] : []), ...(theme.decor.includes('mesas') ? ['table' as const] : []), 'stone'], geoQ);
+  const builds = buildingSet(theme.id); disposables.push(builds); // (gates, start areas and tunnel mouths share it)
   const T = theme.terrain;
   const hasLake = trackSplashes(td.paths);
   const hasMelt = td.main.samples.some(q => surfaceOf(q.surf).liquid === 'lava');
@@ -662,13 +664,13 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     }
 
     // ---- high-clearance tunnels, underwater tubes, underpasses & widened/branching caverns ----
-    buildTunnel(td, path, group, wallMat, caveRock, roadMat, abutmentMetal, disposables, theme, waterY, heightAt);
+    buildTunnel(td, path, group, wallMat, caveRock, roadMat, abutmentMetal, disposables, theme, waterY, heightAt, builds, geoQ);
     if (td.def.theme === 'oovo') buildZeroGTubes(path, group, wallMat, abutmentMetal, disposables, theme);
   }
   // ---- sculpted rock bifurcation wedges with glowing direction chevrons at every branching cave split & reunion ----
   buildCaveForkPylons(td, group, rockMat, abutmentMetal, theme, disposables); // (the world's rock: on Oovo IV the wall is built panels)
   // ---- elevated overpass viaduct bridges where the track crosses over itself ----
-  buildBridges(td, group, abutmentMetal, wallMat, theme, disposables, heightAt, roadClear, waterY);
+  const piers: DecorCell[] = buildBridges(td, group, abutmentMetal, wallMat, theme, disposables, heightAt, waterY, builds, geoQ); // (shown course by course near the eye, see `pierCells`)
   // ---- Session 20: lakes, frozen lakes and plateaus of the open passages ----
   buildBasins(td, group, theme, surfMat, wallMat, abutmentMetal, disposables, glossy, lavaSet, sim > 0 ? { level: sim, look: waterDeck?.look ?? null, seaY: T === 'ocean' ? waterY : undefined, lava: lavaDeck?.look } : undefined, core);
 
@@ -701,7 +703,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   }
 
   // ---- upgraded start / finish arena (grounded foundations + road-conforming finish line) ----
-  const starts = addStartArea(td, group, theme, gfx, disposables, rng, roadDispOff, heightAt);
+  const starts = addStartArea(td, group, theme, gfx, builds, disposables, rng, roadDispOff, heightAt);
   { const clear = field.roadClear; field.roadClear = (x, z, r, margin) => clear(x, z, r, margin) && !starts.some(a => a.covers(x, z, r)); } // (nothing else is built between pits and stands)
   const trackMs = Math.round(performance.now() - tTrack0);
 
@@ -727,11 +729,11 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     wm.userData.lake = T === 'ocean';
     const wp = sea2 ? oceanMesh(wm, waterY) : liquidPlane(W, D, wm); if (!sea2) wp.position.set(cxm, waterY, czm); wp.receiveShadow = true; group.add(wp); glossy.push(wp);
     disposables.push(wm, wp.geometry);
-    if (T === 'ocean') addViaductPiers(td, group, abutmentMetal, disposables, 44, s => s.bridge || s.tun === 2 ? null : ({ bot: waterY - 8, top: s.y - 1.2, w: s.hw * 1.65, r: 1.9 }), roadClear);
+    if (T === 'ocean') piers.push(...addViaductPiers(td, group, abutmentMetal, disposables, 44, s => s.bridge || s.tun === 2 ? null : ({ bot: waterY - 8, top: s.y - 1.2, w: s.hw * 1.65, r: 1.9 }), builds, theme, geoQ));
   } else if (T === 'prison') {
     addAsteroidBelt(td, group, stoneMat, disposables, rng);
     // Session 20: the decks of the prison station stand on piers on the moon surface (no more stilts into the void)
-    addViaductPiers(td, group, abutmentMetal, disposables, 56, s => s.zeroG || s.bridge || s.surf > 0 ? null : ({ bot: heightAt(s.x, s.z) - 3, top: s.y - 1.5, w: s.hw * 1.7, r: 2.5 }), roadClear);
+    piers.push(...addViaductPiers(td, group, abutmentMetal, disposables, 56, s => s.zeroG || s.bridge || s.surf > 0 ? null : ({ bot: heightAt(s.x, s.z) - 3, top: s.y - 1.5, w: s.hw * 1.7, r: 2.5 }), builds, theme, geoQ));
   }
 
   progress(0.82, 'Platziere Landschaftsdetails …'); await yield_();
@@ -743,6 +745,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   // (what grows: flora/. The trees keep the places the old ones had, everything else is scattered there)
   const plants = hasPlants(theme.id) ? new Plants({ theme: theme.id, td, gfx, field, waterY, group, disposables }) : null; if (plants) disposables.push(plants);
   const decorCells = scatterDecor(theme, group, td, heightAt, distToTrack, gfx, disposables, rng, rockTex, roadClear, waterY, tall, kit, growClear, plants);
+  decorCells.push(...piers);
   decorCells.push(...shoulderScree(edgeStrips, edgeY, field.edgeDist, stoneMat, group, gfx, disposables));
   decorCells.push(...chips.build(group, disposables));
   addArches(td, group, kitMat, disposables, rng, roadClear, heightAt, waterY, T === 'prison', kit);
@@ -764,10 +767,10 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   progress(0.9, 'Platziere Streckendetails …'); await yield_();
   // Session 15: objects are seated on the LOWEST ground point under their footprint (sampling only the centre left them floating on slopes)
   const groundMin = (x: number, z: number, r: number) => Math.min(heightAt(x, z), heightAt(x + r, z), heightAt(x - r, z), heightAt(x, z + r), heightAt(x, z - r));
-  const props = addProps(td, theme, group, gfx, (x, z) => groundMin(x, z, 1.4), disposables, rng, roadClear, roadDispOff);
+  const props = addProps(td, theme, group, gfx, (x, z) => groundMin(x, z, 1.4), disposables, rng, roadClear, roadDispOff, builds);
   addSciFi(td, theme, group as never, disposables, (x, z) => groundMin(x, z, 1.6), roadDispOff);
   const mech = addMechProps(td, theme, group, disposables, (x, z) => groundMin(x, z, 2.8), roadClear, waterY, gfx.detail);
-  const setPieces = buildSetPieces(td, theme, group, disposables, stoneMat, (x, z) => groundMin(x, z, 2.5),
+  const setPieces = buildSetPieces(td, theme, group, disposables, stoneMat, (x, z) => groundMin(x, z, 2.5), builds, geoQ,
     td.zgRocks.length ? { cliff: rockTex.map, regolith: groundTex.map, quality: geoQ } : undefined);
   const landRock = surfaceMaterial(rockTex, {
     formation: 'rock', metres: 7.5, core, detailKind: detailKindForTheme(theme.id),
@@ -876,7 +879,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   }
   const driftSurf = theme.id === 'ice' ? SURF.snow : theme.id === 'desert' || theme.id === 'mesa' ? SURF.sand : -1;
   const drift = surfBlend.has(driftSurf) ? { mat: surfBlend.get(driftSurf)!, tile: SURFACES[driftSurf].tex!.tile, same: [driftSurf, theme.id === 'ice' ? SURF.powder : SURF.dunes] } : undefined;
-  const detail = addTrackDetail(td, theme, group, disposables, rng, rockMat, { across, disp: roadDispOff, detail: gfx.detail, tvCams, batcher, groundTex, heightAt: (x, z) => groundMin(x, z, 1.8), drift });
+  const detail = addTrackDetail(td, theme, group, disposables, rng, rockMat, { across, disp: roadDispOff, detail: gfx.detail, builds, geometry: geoQ, tvCams, batcher, groundTex, heightAt: (x, z) => groundMin(x, z, 1.8), drift });
   batcher.build(group, disposables);
 
   const timings: WorldTimings = {
@@ -921,12 +924,35 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   };
 }
 
+/** The shafts of piers in the language of the planet (plan step 2G): courses of 4 m where the eye is near, the plain shaft further off.
+ *  `cols` = centre, turn and size (radius, height, radius) of each shaft in the order of the road. A shaft that goes deeper than 48 m (over
+ *  the abyss of the moon) keeps the plain one below. */
+function pierCells(cols: THREE.Matrix4[], plain: THREE.BufferGeometry, group: THREE.Group, mat: THREE.Material, builds: BuildingSet, theme: ThemeDef, geoQ: number, disp: { dispose: () => void }[]): DecorCell[] {
+  disp.push(plain); if (!cols.length) return [];
+  const cells: DecorCell[] = [], H = 4, MOST = 12, c = new THREE.Vector3(), q = new THREE.Quaternion(), d = new THREE.Vector3(), m = new THREE.Matrix4(), v = new THREE.Vector3();
+  const rich = geoQ >= 2, course = rich ? buildColumn({ theme: theme.id, dice: dice(955), q: 0.5 }).solid : null; if (course) disp.push(course);
+  const inst = (g: THREE.BufferGeometry, k: THREE.Material, l: THREE.Matrix4[]) => { const im = new THREE.InstancedMesh(g, k, l.length); l.forEach((x, i) => im.setMatrixAt(i, x)); im.castShadow = im.receiveShadow = true; im.computeBoundingSphere(); im.name = 'Pfeiler'; group.add(im); return im; };
+  for (let a = 0; a < cols.length; a += 12) {
+    const part = cols.slice(a, a + 12), far = inst(plain, mat, part); if (!course) continue;
+    const list: THREE.Matrix4[] = [], deep: THREE.Matrix4[] = [], mid = new THREE.Vector3(); let reach = 0;
+    for (const p of part) {
+      p.decompose(c, q, d); mid.add(c); const top = c.y + d.y / 2, n = Math.min(MOST, Math.ceil(d.y / H)), w = d.x / 2.15;
+      for (let k = 0; k < n; k++) list.push(new THREE.Matrix4().compose(v.set(c.x, top - (k + 1) * H, c.z), q, new THREE.Vector3(w, 1, w)));
+      if (d.y > n * H + 0.5) deep.push(new THREE.Matrix4().compose(v.set(c.x, (top - n * H + c.y - d.y / 2) / 2, c.z), q, new THREE.Vector3(d.x, d.y - n * H, d.z)));
+    }
+    mid.divideScalar(part.length); for (const p of part) { m.copy(p); reach = Math.max(reach, Math.hypot(p.elements[12] - mid.x, p.elements[14] - mid.z)); }
+    const near = inst(course, builds.solid, list); if (deep.length) inst(plain, mat, deep); // (the deep part stands at every distance, its twin above only far off)
+    cells.push({ mesh: near, x: mid.x, z: mid.z, view2: 1e12, pad: reach + 20, lod: far, lod2: (reach + 190) ** 2 });
+  }
+  return cells;
+}
+
 /** Tapered twin-leg architectural viaduct piers + hammerhead box-girder deck capitals */
 function addViaductPiers(
   td: TrackData, group: THREE.Group, mat: THREE.Material, disp: { dispose: () => void }[],
   step: number, spec: (s: Sample) => { bot: number; top: number; w: number; r: number } | null,
-  roadClear?: (x: number, z: number, r: number, margin?: number) => boolean,
-) {
+  builds: BuildingSet, theme: ThemeDef, geoQ: number,
+): DecorCell[] {
   const S = td.main.samples, N = S.length; const cols: THREE.Matrix4[] = [], caps: THREE.Matrix4[] = [];
   const up = new THREE.Vector3(0, 1, 0);
   // Check that a pier does not drop through a lower crossing road deck
@@ -942,7 +968,6 @@ function addViaductPiers(
     }
     return true;
   };
-  void roadClear;
   for (let i = 0; i < S.length; i += step) {
     const s = S[i]; if (s.gap) continue;
     const sp = spec(s); if (!sp || sp.top - sp.bot < 6) continue;
@@ -959,15 +984,13 @@ function addViaductPiers(
       cols.push(new THREE.Matrix4().compose(new THREE.Vector3(lx, sp.bot + hl / 2, lz), q, new THREE.Vector3(sp.r, hl, sp.r)));
     });
   }
-  if (cols.length) {
-    const cg = new THREE.CylinderGeometry(0.78, 1.15, 1, 10); const im = new THREE.InstancedMesh(cg, mat, cols.length);
-    cols.forEach((m, i) => im.setMatrixAt(i, m)); im.castShadow = true; im.receiveShadow = true; group.add(im); disp.push(cg);
-  }
+  const cells = pierCells(cols, new THREE.CylinderGeometry(0.78, 1.15, 1, 10), group, mat, builds, theme, geoQ, disp);
   if (caps.length) {
     const kg = mergeGeometries([new THREE.BoxGeometry(1, 0.65, 1).translate(0, 0.18, 0), new THREE.BoxGeometry(0.82, 0.45, 0.85).translate(0, -0.28, 0)].map(x => x.toNonIndexed()))!;
     const im = new THREE.InstancedMesh(kg, mat, caps.length);
     caps.forEach((m, i) => im.setMatrixAt(i, m)); im.receiveShadow = true; group.add(im); disp.push(kg);
   }
+  return cells;
 }
 
 /** Top-down mask (1 = no water) over the footprints of underwater tunnels where the tube rises above sea level. */
@@ -991,8 +1014,8 @@ function tunnelWaterMask(td: TrackData, seaY: number, disp: { dispose: () => voi
 function buildBridges(
   td: TrackData, group: THREE.Group, steelMat: THREE.Material, wallMat: THREE.Material, theme: ThemeDef,
   disp: { dispose: () => void }[], heightAt: (x: number, z: number) => number,
-  _roadClear: (x: number, z: number, r: number, margin?: number) => boolean, waterY: number,
-) {
+  waterY: number, builds: BuildingSet, geoQ: number,
+): DecorCell[] {
   // (2026-12-05: the bridge runs of EVERY path – a Nebenstrecke of the kind 'deck' is a gantry, a bridge from end to end)
   const runs: [Sample[], number, number][] = [];
   for (const path of td.paths) {
@@ -1003,7 +1026,7 @@ function buildBridges(
       if ((!on || i === n - 1) && a0 >= 0) { const b0 = on ? i : i - 1; if (b0 - a0 >= 6) runs.push([S, a0, b0]); a0 = -1; }
     }
   }
-  if (!runs.length) return;
+  if (!runs.length) return [];
   const gPos: number[] = [], gUv: number[] = [], gInd: number[] = [];
   const lPos: number[] = [], lUv: number[] = [], lInd: number[] = [];
   const ribs: THREE.BufferGeometry[] = [], abuts: THREE.BufferGeometry[] = [];
@@ -1094,15 +1117,13 @@ function buildBridges(
   }
   if (ribs.length) { const rg = mergeGeometries(ribs)!; ribs.forEach(x => x.dispose()); const rm = new THREE.Mesh(rg, steelMat); rm.castShadow = true; rm.receiveShadow = true; group.add(rm); disp.push(rg); }
   if (abuts.length) { const ag = mergeGeometries(abuts)!; abuts.forEach(x => x.dispose()); const am = new THREE.Mesh(ag, wallMat); am.castShadow = true; am.receiveShadow = true; group.add(am); disp.push(ag); }
-  if (pierCols.length) {
-    const cg = new THREE.CylinderGeometry(0.82, 1.18, 1, 12); const im = new THREE.InstancedMesh(cg, steelMat, pierCols.length);
-    pierCols.forEach((m, i) => im.setMatrixAt(i, m)); im.castShadow = true; im.receiveShadow = true; group.add(im); disp.push(cg);
-  }
+  const cells = pierCells(pierCols, new THREE.CylinderGeometry(0.82, 1.18, 1, 12), group, steelMat, builds, theme, geoQ, disp);
   if (pierCaps.length) {
     const kg = mergeGeometries([new THREE.BoxGeometry(1, 0.65, 1).translate(0, 0.18, 0), new THREE.BoxGeometry(0.82, 0.45, 0.85).translate(0, -0.28, 0)].map(x => x.toNonIndexed()))!;
     const im = new THREE.InstancedMesh(kg, steelMat, pierCaps.length);
     pierCaps.forEach((m, i) => im.setMatrixAt(i, m)); im.receiveShadow = true; group.add(im); disp.push(kg);
   }
+  return cells;
 }
 
 function joinRows(row: number, cols: number, indices: number[]) {
@@ -1313,7 +1334,7 @@ interface CaveRock {
 
 function buildTunnel(
   td: TrackData, path: Path, group: THREE.Group, mat: THREE.Material, rock: CaveRock, roadMat: THREE.Material, ribMat: THREE.Material,
-  disp: { dispose: () => void }[], theme: ThemeDef, seaY: number, heightAt: (x: number, z: number) => number,
+  disp: { dispose: () => void }[], theme: ThemeDef, seaY: number, heightAt: (x: number, z: number) => number, builds: BuildingSet, geoQ: number,
 ) {
   // Four tunnel kinds (Sample.tun). Cross-section = superellipse (`tunnelArc`, nearly vertical walls), half width Wd = hw + 3.4 m:
   //  1 standard  – vaulted shell + terrain-seated earth berm + DRIVABLE DECK on top (PodState.upper) with glowing edge lines,
@@ -1345,7 +1366,7 @@ function buildTunnel(
       return false;
     };
   }
-  const segA = TUN_SEG, DECK = TUNNEL_DECK; const lamps: THREE.Matrix4[] = [], ribs: THREE.BufferGeometry[] = [], tites: THREE.Matrix4[] = [];
+  const segA = TUN_SEG, DECK = TUNNEL_DECK; const lamps: THREE.Matrix4[] = [], ribs: THREE.BufferGeometry[] = [], tites: THREE.Matrix4[] = [], mouths: { s: Sample; R: number; H: number }[] = [];
   const winSeg: boolean[] = []; for (let a = 0; a < segA; a++) { const my = (TUN_ARC[a][1] + TUN_ARC[a + 1][1]) / 2, mx = Math.abs(TUN_ARC[a][0] + TUN_ARC[a + 1][0]) / 2; winSeg.push(my > 0.2 && my < 0.95 && mx > 0.36); }
   // (2026-12-19 – the glass dome of a long sea tube, `TrackDef.seaTube.dome`: where the roof stands higher than at the portal of its tube,
   // the whole vault is glass down to the window sill – all but a steel spine along the crown, where the lamps hang)
@@ -1561,7 +1582,7 @@ function buildTunnel(
     if (!path.isCave) for (const e of [ra, rb]) {
       const s = S[e], H = s.roof - 1.5, Wd = s.hw + TUNNEL_SHOULDER, D = s.roof + DECK;
       const dw = sea ? Wd + 11 : Math.max(s.hw + 1.5, Wd - 1.2), fw = sea ? dw : dw + (underP ? 10 + D * 0.4 : 12 + D * 0.5);
-      ribs.push(arch(s, Wd + 0.9, 1.25, H + 1.1));
+      mouths.push({ s, R: Wd + 0.9, H: H + 1.1 });
       const b = sea ? steel : mineRun ? ridgeHead : berm, r0 = b.pos.length / 3;
       for (let a = 0; a <= segA; a++) {
         const [ax, ay] = TUN_ARC[a];
@@ -1575,6 +1596,15 @@ function buildTunnel(
       for (let a = 0; a < segA; a++) { const k = r0 + a * 2; b.ind.push(k, k + 1, k + 2, k + 1, k + 3, k + 2); }
     }
   }
+
+  // the frames round the mouths, in the language of the planet (buildings/pieces.ts); tunnels of one size share their stones
+  { const made = new Map<string, THREE.Mesh[]>(), turn = new THREE.Matrix4(), bank = new THREE.Matrix4();
+    for (const { s, R, H } of mouths) {
+      const key = `${R.toFixed(1)}|${H.toFixed(1)}`; let set = made.get(key);
+      if (!set) { const p = buildMouth({ theme: theme.id, at: t => { const [ax, ay] = tunnelArc(Math.PI * t); return [ax * R, ay * H]; }, foot: -3.8, dice: dice(960 + mouths.length), q: pieceQuality(geoQ) }); set = [new THREE.Mesh(p.solid, builds.solid)]; disp.push(p.solid); if (p.cloth) { set.push(new THREE.Mesh(p.cloth, builds.cloth)); disp.push(p.cloth); } made.set(key, set); }
+      bank.set(1, 0, 0, 0, s.bank, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1); turn.compose(new THREE.Vector3(s.x, s.y + s.ramp + 1.5, s.z), new THREE.Quaternion().setFromAxisAngle(upV, Math.atan2(s.tx, s.tz)), new THREE.Vector3(1, 1, 1)).multiply(bank);
+      for (const m of set) { const c = new THREE.Mesh(m.geometry, m.material); c.name = 'Tunnelportal'; c.castShadow = c.receiveShadow = true; c.matrixAutoUpdate = false; c.matrix.copy(turn); group.add(c); }
+    } }
 
   // ---- Session 20: boolean union of the cave tubes of all paths (main cavern + branch tubes) ----
   // A triangle of this path's cave shell is dropped when ALL its corners lie inside another path's cave tube → the walls open exactly
@@ -1644,12 +1674,12 @@ function buildTunnel(
 
 /** Start and finish. What the race knows of them stands here: the beam over the road and the line. The buildings come from buildings/
  *  (plan step 2G), one language per planet. */
-function addStartArea(td: TrackData, group: THREE.Group, theme: ThemeDef, gfx: GfxSettings, disp: { dispose: () => void }[], rng: () => number, dOff = 0, heightAt: (x: number, z: number) => number = () => -20): StartArea[] {
+function addStartArea(td: TrackData, group: THREE.Group, theme: ThemeDef, gfx: GfxSettings, skins: BuildingSet, disp: { dispose: () => void }[], rng: () => number, dOff = 0, heightAt: (x: number, z: number) => number = () => -20): StartArea[] {
   const S = td.main.samples, areas: StartArea[] = [];
   const mkGate = (idx: number, finish: boolean) => {
     const s = S[idx], yaw = Math.atan2(s.tx, s.tz);
     (td.overheads ??= []).push({ idx, y0: s.y + 15.8, y1: s.y + 21.3, half: 1.7 }); // the beam with its lights is solid
-    const area = new StartArea({ theme: theme.id, hw: s.hw, x: s.x, y: s.y, z: s.z, yaw, heightAt, finish, seed: 4711 + idx, geometry: gfx.geometry, detail: gfx.detail });
+    const area = new StartArea({ theme: theme.id, skins, hw: s.hw, x: s.x, y: s.y, z: s.z, yaw, heightAt, finish, seed: 4711 + idx, geometry: gfx.geometry, detail: gfx.detail });
     group.add(area.group); disp.push(area); areas.push(area);
     for (let i = 0; i < 4200; i++) rng(); // (the crowd of the old stands drew this often: everything placed after it keeps its place)
     const g = new THREE.Group(); g.position.set(s.x, s.y, s.z); g.rotation.y = yaw; group.add(g);

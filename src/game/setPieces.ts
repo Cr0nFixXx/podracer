@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { type BuildingSet, dice, pieceQuality } from './buildings';
+import { buildArms, buildBoom, buildChute, buildGate, buildLeaf, buildPost, buildStump, type Piece } from './buildings/pieces';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { MeshStandardNodeMaterial } from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
@@ -25,39 +27,6 @@ type Disp = { dispose: () => void }[];
 type Fn = (t: number, rt: number, pods: PodState[], dt: number, frozen: boolean, fx: SetPieceFx[]) => void;
 
 function h2(x: number, y: number) { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }
-function hazardTex() {
-  const cv = document.createElement('canvas'); cv.width = cv.height = 128; const c = cv.getContext('2d')!;
-  c.fillStyle = '#d9a514'; c.fillRect(0, 0, 128, 128); c.fillStyle = '#121212';
-  for (let i = -128; i < 256; i += 32) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i + 16, 0); c.lineTo(i + 16 - 128, 128); c.lineTo(i - 128, 128); c.fill(); }
-  c.fillStyle = 'rgba(40,30,20,0.35)'; for (let i = 0; i < 200; i++) c.fillRect(h2(i, 1) * 128, h2(i, 2) * 128, 1 + h2(i, 3) * 6, 1 + h2(i, 4) * 2);
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4, 1); t.anisotropy = 8; return t;
-}
-/** Futuristic armored blast-door panel texture: beveled alloy plates, recessed hex-ribs & subtle sci-fi caution chevrons */
-function airlockTex(accentHex: string) {
-  const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256; const c = cv.getContext('2d')!;
-  const g = c.createLinearGradient(0, 0, 0, 256);
-  g.addColorStop(0, '#3a414c'); g.addColorStop(0.5, '#262b34'); g.addColorStop(1, '#1c2028');
-  c.fillStyle = g; c.fillRect(0, 0, 256, 256);
-  // Horizontal armored bulkhead seams + beveled highlights
-  for (const y of [56, 128, 200]) {
-    c.fillStyle = '#0e1116'; c.fillRect(0, y - 3, 256, 6);
-    c.fillStyle = 'rgba(210,225,245,0.18)'; c.fillRect(0, y + 3, 256, 2);
-  }
-  // Vertical interlocking stiffener channels
-  for (let x = 32; x < 256; x += 64) {
-    c.fillStyle = 'rgba(12,15,20,0.55)'; c.fillRect(x - 6, 10, 12, 236);
-    c.fillStyle = 'rgba(180,200,220,0.12)'; c.fillRect(x + 6, 10, 2, 236);
-  }
-  // Bottom interlocking docking chevron band in world's barrier accent
-  c.fillStyle = accentHex; c.globalAlpha = 0.72; c.fillRect(0, 226, 256, 22);
-  c.globalAlpha = 1; c.fillStyle = '#12151b';
-  for (let x = -32; x < 288; x += 32) { c.beginPath(); c.moveTo(x, 226); c.lineTo(x + 14, 226); c.lineTo(x + 2, 248); c.lineTo(x - 12, 248); c.fill(); }
-  // Central futuristic diamond lock emblem
-  c.strokeStyle = accentHex; c.lineWidth = 4; c.globalAlpha = 0.65;
-  c.beginPath(); c.moveTo(128, 84); c.lineTo(164, 128); c.lineTo(128, 172); c.lineTo(92, 128); c.closePath(); c.stroke();
-  c.globalAlpha = 1;
-  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t;
-}
 function cragRock(g: THREE.BufferGeometry, amp: number, seed: number) {
   const gg = g.index ? g.toNonIndexed() : g; if (gg !== g) g.dispose();
   const p = gg.attributes.position as THREE.BufferAttribute;
@@ -86,7 +55,7 @@ function footDrop(s: Sample, worldSide: number, off: number, heightAt: (x: numbe
 interface AsteroidSkin { cliff: THREE.Texture; regolith: THREE.Texture; quality: number }
 
 export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Group, disp: Disp, rockMat: THREE.Material,
-    heightAt: (x: number, z: number) => number = () => -40, skin?: AsteroidSkin) {
+    heightAt: (x: number, z: number) => number, skins: BuildingSet, geometry: number, skin?: AsteroidSkin) {
   const S = td.main.samples, N = S.length; const fns: Fn[] = [];
   if (!td.setPieces.length && !td.zgRocks.length) return { update: (): SetPieceFx[] => [] };
   // Reuse the six silhouettes and one material. A separate bound per rock
@@ -154,118 +123,35 @@ export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Grou
       fns.push((_t, rt) => place(rt));
     }
   }
-  const isPrison = theme.terrain === 'prison', isOcean = theme.terrain === 'ocean', isIce = theme.id === 'ice', isCrystal = theme.id === 'crystal';
-  // Biome-tinted architectural alloy so futuristic gates blend harmoniously into each world's palette
-  const wallTint = new THREE.Color(theme.palette.wall[1]).lerp(new THREE.Color('#646c78'), isPrison || isOcean ? 0.75 : 0.52);
-  const metal = new THREE.MeshStandardMaterial({ color: wallTint, metalness: 0.84, roughness: 0.34 });
+  const isPrison = theme.terrain === 'prison', isOcean = theme.terrain === 'ocean';
+  // (2026-12-26, plan step 2G: every planet builds these in its own language, buildings/pieces.ts. Here stay their places and movements.)
+  const id = theme.id, fineness = pieceQuality(geometry), put = (to: THREE.Object3D, p: Piece) => { for (const [g, m] of [[p.solid, skins.solid], [p.cloth, skins.cloth]] as const) if (g) { disp.push(g); to.add(mesh(g, m)); } };
   const dark = new THREE.MeshStandardMaterial({ color: '#242932', metalness: 0.78, roughness: 0.44 });
-  const accentMat = new THREE.MeshStandardMaterial({ color: theme.barrierColor, metalness: 0.45, roughness: 0.36, emissive: theme.barrierColor, emissiveIntensity: 0.25 });
-  const tex = hazardTex(); const hazard = new THREE.MeshStandardMaterial({ map: tex, metalness: 0.32, roughness: 0.48 });
-  const lockTex = airlockTex(theme.barrierColor);
-  const doorMat = new THREE.MeshStandardMaterial({ map: lockTex, metalness: 0.82, roughness: 0.32 });
   const glow = new THREE.MeshBasicMaterial({ color: new THREE.Color(theme.barrierColor).multiplyScalar(1.3) });
   const iceMat = new THREE.MeshStandardMaterial({ color: '#b4e4ff', roughness: 0.18, metalness: 0.1, emissive: '#2c78b4', emissiveIntensity: 0.32 });
-  const crystalMat = new THREE.MeshStandardMaterial({ color: '#c89aff', roughness: 0.16, metalness: 0.15, emissive: '#7a34e8', emissiveIntensity: 0.55, flatShading: true });
-  disp.push(metal, dark, accentMat, tex, hazard, lockTex, doorMat, glow, iceMat, crystalMat);
+  disp.push(dark, glow, iceMat);
   const RED = new THREE.Color('#ff2e1c').multiplyScalar(1.4), AMBER = new THREE.Color('#ffae1e').multiplyScalar(1.35), OPEN = new THREE.Color(theme.barrierColor).lerp(new THREE.Color('#34ff9a'), 0.55).multiplyScalar(1.2), OFF = new THREE.Color('#1c1410');
 
   for (const sp of td.setPieces) {
     const s = S[sp.idx]; const yaw = Math.atan2(s.tx, s.tz);
     if (sp.type === 'rotor') {
       const root = new THREE.Group(); root.position.set(sp.x, sp.y, sp.z); group.add(root);
-      // Deep foundation plinth (-2.6 m) so the rotor hub sits solidly embedded on any slope or banked curve
-      const pylonG = merged([
-        new THREE.CylinderGeometry(3.5, 4.1, 2.8, 24).translate(0, -1.35, 0),
-        new THREE.CylinderGeometry(3.0, 3.6, 0.9, 24).translate(0, 0.42, 0),
-        new THREE.CylinderGeometry(1.5, 1.9, 8.0, 20).translate(0, 4.0, 0),
-        new THREE.TorusGeometry(2.1, 0.28, 8, 24).rotateX(Math.PI / 2).translate(0, 0.95, 0),
-        new THREE.TorusGeometry(1.75, 0.2, 8, 24).rotateX(Math.PI / 2).translate(0, 5.2, 0),
-      ]);
-      const capG = new THREE.SphereGeometry(0.55, 12, 8).translate(0, 8.3, 0);
-      disp.push(pylonG, capG);
-      root.add(mesh(pylonG, metal)); root.add(mesh(capG, glow, false));
-      const rot = new THREE.Group(); root.add(rot);
-      const hubG = new THREE.CylinderGeometry(2.4, 2.4, 1.9, 20).translate(0, 2.0, 0); disp.push(hubG);
-      rot.add(mesh(hubG, dark));
-      const len = sp.armLen - 1.6;
-      for (let k = 0; k < sp.arms; k++) {
-        const arm = new THREE.Group(); arm.rotation.y = -(k / sp.arms) * Math.PI * 2; rot.add(arm);
-        const bg = new THREE.BoxGeometry(len, 2.5, 1.35).translate(1.6 + len / 2, 1.9, 0);
-        const tg = new THREE.BoxGeometry(1.3, 3.4, 1.95).translate(sp.armLen - 0.6, 1.9, 0);
-        const lg = new THREE.SphereGeometry(0.44, 10, 8).translate(sp.armLen - 0.6, 3.9, 0);
-        disp.push(bg, tg, lg);
-        arm.add(mesh(bg, hazard)); arm.add(mesh(tg, dark)); arm.add(mesh(lg, glow, false));
-      }
+      put(root, buildPost({ theme: id, dice: dice(900 + sp.idx), q: fineness }));
+      const rot = new THREE.Group(); root.add(rot); put(rot, buildArms({ theme: id, arms: sp.arms, len: sp.armLen, dice: dice(901 + sp.idx), q: fineness }));
+      const lamps = [new THREE.SphereGeometry(0.44, 10, 8)]; disp.push(lamps[0]);
+      for (let k = 0; k < sp.arms; k++) { const l = mesh(lamps[0], glow, false), a = (k / sp.arms) * Math.PI * 2; l.position.set(Math.cos(a) * (sp.armLen - 0.6), 3.9, Math.sin(a) * (sp.armLen - 0.6)); rot.add(l); }
       fns.push((_t, rt) => { rot.rotation.y = -rotorAngle(sp, rt); });
     } else if (sp.type === 'gate') {
-      // ==================== FUTURISTIC BIOME-FUSED 3-BAY AIRLOCK / BLAST-DOOR BULKHEAD ====================
-      // Replaces old iron portcullis with a sculpted sci-fi lock chamber organically embedded in the map's rock/ice/station architecture!
+      // three sliding doors under one housing
       const root = new THREE.Group(); root.position.set(sp.x, sp.y, sp.z); root.rotation.y = yaw; group.add(root);
       const span = Math.max(s.wallL, s.wallR) + 1.6; const w3 = (2 * sp.hw) / 3;
       const H_HEADER = 19.6, H_TOP = 24.4;
       (td.overheads ??= []).push({ idx: sp.idx, y0: s.y + H_HEADER - 1.1, y1: s.y + H_TOP + 0.6, half: 2.9 });
 
-      const frameM: THREE.BufferGeometry[] = [], frameD: THREE.BufferGeometry[] = [], frameA: THREE.BufferGeometry[] = [];
-      const glowParts: THREE.BufferGeometry[] = [], bioParts: THREE.BufferGeometry[] = [];
-
-      // 1. Massive side bulkhead towers + organic rock/glacier/crystal/caisson formations fusing the lock seamlessly into the scenery
-      for (const sd of [-1, 1]) {
-        const wSide = -sd; // local +X corresponds to world -rx (left)
-        const yBot = footDrop(s, wSide, span + 2.5, heightAt, isPrison);
-        const pH = H_TOP - yBot;
-        const px = sd * span;
-        // Slanted futuristic armored bulkhead pier + hydraulic side buttress + glowing plasma power core
-        frameM.push(new THREE.BoxGeometry(3.6, pH, 5.4).translate(px, yBot + pH / 2, 0));
-        frameD.push(new THREE.BoxGeometry(1.4, pH - 2, 6.2).translate(px - sd * 1.25, yBot + pH / 2, 0));
-        frameM.push(new THREE.BoxGeometry(3.2, pH * 0.72, 3.8).rotateZ(sd * 0.18).translate(px + sd * 2.9, yBot + pH * 0.34, 0));
-        // Horizontal tech cooling ribs & glowing conduit rings along the pier
-        for (const ry of [4.2, 8.8, 13.4, 17.6]) {
-          frameD.push(new THREE.BoxGeometry(4.3, 0.55, 5.9).translate(px, ry, 0));
-          glowParts.push(new THREE.BoxGeometry(0.24, 2.8, 0.32).translate(px - sd * 1.85, ry - 1.6, 2.65));
-          glowParts.push(new THREE.BoxGeometry(0.24, 2.8, 0.32).translate(px - sd * 1.85, ry - 1.6, -2.65));
-        }
-        frameA.push(new THREE.BoxGeometry(4.1, 0.42, 5.8).translate(px, H_HEADER - 0.6, 0));
-        // Connect solidly to road deck on orbital/ocean maps
-        if (isPrison || isOcean) {
-          const rEdge = s.hw * wSide * -s.bank;
-          frameD.push(new THREE.BoxGeometry(6.5, 2.2, 5.6).translate(px - sd * 2.2, rEdge - 1.2, 0));
-          // Armored seawall / orbital docking wings fusing outward
-          frameM.push(new THREE.CylinderGeometry(2.6, 3.8, pH * 0.85, 8).translate(px + sd * 5.2, yBot + pH * 0.4, 0));
-          glowParts.push(new THREE.TorusGeometry(2.85, 0.16, 6, 8).rotateX(Math.PI / 2).translate(px + sd * 5.2, 12.5, 0));
-        } else {
-          // Sculpted rock / glacier-ice / crystal outcrops growing naturally around the outer bulkhead & framing the arch shoulders!
-          const bH = 21 + h2(sp.idx, sd + 5) * 6;
-          bioParts.push(cragRock(new THREE.ConeGeometry(7.2, bH, 9), 0.28, sp.idx + sd * 7).translate(px + sd * 4.8, yBot + bH * 0.46, 0));
-          bioParts.push(cragRock(new THREE.CylinderGeometry(3.4, 6.2, bH * 0.78, 8), 0.3, sp.idx + sd * 13).rotateZ(sd * -0.22).translate(px + sd * 2.4, yBot + bH * 0.52, -1.2));
-          if (isCrystal) {
-            for (const [ox, oy, oz, rz] of [[3.2, 11, 2.4, 0.38], [5.4, 15, -1.8, 0.52]]) {
-              const cg = new THREE.ConeGeometry(1.1, 6.8, 6).rotateZ(sd * -rz).translate(px + sd * ox, oy, oz);
-              disp.push(cg); root.add(mesh(cg, crystalMat, false));
-            }
-          }
-        }
-      }
-
-      // 2. Armored futuristic overhead airlock chamber housing (houses retracted blast doors cleanly inside!)
-      const bridgeW = 2 * span + 5.2;
-      frameM.push(new THREE.BoxGeometry(bridgeW, 4.4, 5.6).translate(0, H_HEADER + 2.1, 0));
-      frameD.push(new THREE.BoxGeometry(bridgeW + 0.8, 1.1, 6.3).translate(0, H_HEADER - 0.35, 0));
-      frameD.push(new THREE.BoxGeometry(bridgeW - 1.2, 1.0, 4.4).translate(0, H_TOP + 0.2, 0));
-      frameA.push(new THREE.BoxGeometry(bridgeW + 0.4, 0.32, 6.45).translate(0, H_HEADER + 4.15, 0));
-      // Ribbed structural clamp arches along the overhead lock chamber
-      const nRibs = Math.max(5, Math.round(sp.hw / 4.5));
-      for (let r = 0; r <= nRibs; r++) {
-        const rx = -span + 2 + (r / nRibs) * (2 * (span - 2));
-        frameD.push(new THREE.BoxGeometry(0.65, 4.9, 6.2).translate(rx, H_HEADER + 2.1, 0));
-      }
-      // Glowing continuous energy-conduit lines across front & rear header fascias
-      for (const fz of [-3.2, 3.2]) glowParts.push(new THREE.BoxGeometry(bridgeW - 4, 0.18, 0.14).translate(0, H_HEADER + 3.4, fz));
-      // Overhead twin vertical blast-track guide mullions between the 3 airlock bays (above flight envelope: y = 13.4..19.6)
-      for (let k = 1; k < 3; k++) {
-        const mx = -(-sp.hw + k * w3);
-        frameD.push(new THREE.BoxGeometry(1.05, 6.8, 2.4).translate(mx, H_HEADER - 3.2, 0));
-        glowParts.push(new THREE.BoxGeometry(0.18, 6.2, 2.55).translate(mx, H_HEADER - 3.2, 0));
-      }
+      // (local +x is the left side of the road, world -rx)
+      const edge = (sd: number) => s.hw * sd * s.bank;
+      put(root, buildGate({ theme: id, span, bays: [1, 2].map(k => sp.hw - k * w3), ground: [footDrop(s, -1, span + 2.5, heightAt, isPrison), footDrop(s, 1, span + 2.5, heightAt, isPrison)], deck: isPrison || isOcean ? [edge(1), edge(-1)] : undefined, low: H_HEADER - 1, top: H_TOP + 0.2, dice: dice(910 + sp.idx), q: fineness }));
+      const frameD: THREE.BufferGeometry[] = [];
 
       // 3. Road-conforming recessed floor docking sill (sheared to exact road bank, tucked -1.2 m deep → zero floating!)
       for (let k = 0; k < 3; k++) {
@@ -279,10 +165,7 @@ export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Grou
         frameD.push(sill.translate(lx, sillY - 0.58, 0));
       }
 
-      const fgM = merged(frameM), fgD = merged(frameD), fgA = merged(frameA), fgG = merged(glowParts);
-      disp.push(fgM, fgD, fgA, fgG);
-      root.add(mesh(fgM, metal)); root.add(mesh(fgD, dark)); root.add(mesh(fgA, accentMat)); root.add(mesh(fgG, glow, false));
-      if (bioParts.length) { const bg = merged(bioParts); disp.push(bg); root.add(mesh(bg, isIce ? iceMat : rockMat)); }
+      const sills = merged(frameD); disp.push(sills); root.add(mesh(sills, dark));
 
       // 4. Three sequenced futuristic armored blast-door bulkheads + synchronized plasma containment seams + chevron status bars
       const DOOR_H = 11.4, LIFT = 12.6;
@@ -294,23 +177,7 @@ export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Grou
         const pw = w3 - 0.75;
         const dGrp = new THREE.Group(); dGrp.position.set(lx, baseY + LIFT, 0); root.add(dGrp);
 
-        // Thick chamfered armored blast bulkhead slab + twin chrome hydraulic actuator pistons + interlocking teeth
-        const slabParts: THREE.BufferGeometry[] = [
-          new THREE.BoxGeometry(pw, DOOR_H, 1.05).translate(0, DOOR_H * 0.5 + 0.35, 0),
-          new THREE.BoxGeometry(pw * 0.92, 0.55, 1.42).translate(0, 0.45, 0), // heavy lower pressure-seal shoe
-          new THREE.BoxGeometry(pw * 0.92, 0.55, 1.38).translate(0, DOOR_H + 0.5, 0),
-          // Twin hydraulic actuator rods extending up into overhead airlock housing
-          new THREE.CylinderGeometry(0.28, 0.32, 8.5, 10).translate(-pw * 0.3, DOOR_H + 4.5, 0),
-          new THREE.CylinderGeometry(0.28, 0.32, 8.5, 10).translate(pw * 0.3, DOOR_H + 4.5, 0),
-        ];
-        // Sculpted diagonal sci-fi armor ribs on front & rear faces
-        const ribParts: THREE.BufferGeometry[] = [
-          new THREE.BoxGeometry(pw + 0.15, 0.42, 1.48).translate(0, DOOR_H * 0.34, 0),
-          new THREE.BoxGeometry(pw + 0.15, 0.42, 1.48).translate(0, DOOR_H * 0.7, 0),
-        ];
-        for (const sx of [-0.34, 0, 0.34]) ribParts.push(new THREE.BoxGeometry(0.55, DOOR_H - 0.4, 1.36).translate(sx * pw, DOOR_H * 0.5 + 0.35, 0));
-        const sg = merged(slabParts), rg = merged(ribParts); disp.push(sg, rg);
-        dGrp.add(mesh(sg, doorMat)); dGrp.add(mesh(rg, dark));
+        put(dGrp, buildLeaf({ theme: id, w: pw, h: DOOR_H + 0.3, dice: dice(920 + sp.idx + k), q: fineness }));
 
         // Status light material (shared by overhead bay indicator bar & blast-door plasma lock seam)
         const lm = new THREE.MeshBasicMaterial({ color: OPEN.clone() });
@@ -362,19 +229,10 @@ export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Grou
       const lx = -side * (sp.hw + 5.5);
       const yBot = footDrop(s, side, sp.hw + 5.5, heightAt, isPrison);
       const mastBot = footDrop(s, side, sp.hw + 1.8, heightAt, isPrison);
-      const chuteG = merged([
-        new THREE.BoxGeometry(10, 0.8, 8.5).rotateZ(side * 0.48).translate(lx, 5.2, 0),
-        new THREE.BoxGeometry(10, 2.2, 0.7).rotateZ(side * 0.48).translate(lx, 6.1, -4.1),
-        new THREE.BoxGeometry(10, 2.2, 0.7).rotateZ(side * 0.48).translate(lx, 6.1, 4.1),
-        // Support stanchions anchoring the chute firmly into the ground/canyon below (never floats!)
-        new THREE.BoxGeometry(2.4, 6.0 - yBot, 7.6).translate(lx - side * 2.5, (6.0 + yBot) * 0.5, 0),
-        new THREE.BoxGeometry(1.4, 3.6 - yBot, 7.2).translate(lx + side * 2.5, (3.6 + yBot) * 0.5, 0),
-        new THREE.CylinderGeometry(0.22, 0.34, 9.6 - mastBot, 8).translate(-side * (sp.hw + 1.8), (9.6 + mastBot) * 0.5, -4.8),
-      ]);
+      put(chute, buildChute({ theme: id, x: lx, s: side, ground: yBot, mast: [-side * (sp.hw + 1.8), mastBot], dice: dice(930 + sp.idx), q: fineness }));
       const lampMat = new THREE.MeshBasicMaterial({ color: OPEN.clone() });
       const lampG = new THREE.SphereGeometry(0.65, 12, 8).translate(-side * (sp.hw + 1.8), 9.8, -4.8);
-      disp.push(chuteG, lampMat, lampG);
-      chute.add(mesh(chuteG, dark)); chute.add(mesh(lampG, lampMat, false));
+      disp.push(lampMat, lampG); chute.add(mesh(lampG, lampMat, false));
 
       const bGeo = new THREE.IcosahedronGeometry(sp.armLen, 3);
       const bp = bGeo.attributes.position as THREE.BufferAttribute;
@@ -410,21 +268,13 @@ export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Grou
         const edgeOff = -sd * sp.hw * s.bank;
         const yBot = footDrop(s, sd, sp.hw + 1.8, heightAt, isPrison);
         const topY = edgeOff + 9.0;
-        const towerG = merged([
-          new THREE.CylinderGeometry(1.7, 2.35, topY - yBot, 16).translate(px, (topY + yBot) * 0.5, 0),
-          new THREE.TorusGeometry(1.95, 0.25, 8, 20).rotateX(Math.PI / 2).translate(px, edgeOff + 3.6, 0),
-          new THREE.BoxGeometry(4.2, 1.4, 4.2).translate(px, edgeOff - 0.5, 0),
-        ]);
-        const lg = new THREE.SphereGeometry(0.6, 12, 8).translate(px, topY + 0.45, 0);
-        disp.push(towerG, lg);
-        root.add(mesh(towerG, metal)); root.add(mesh(lg, lampMat, false));
+        const post = new THREE.Group(); post.position.x = px; root.add(post); put(post, buildStump({ theme: id, ground: yBot, edge: edgeOff, top: topY, s: -sd, dice: dice(940 + sp.idx + sd), q: fineness }));
+        const lg = new THREE.SphereGeometry(0.6, 12, 8).translate(px, topY + 1.5, 0);
+        disp.push(lg); root.add(mesh(lg, lampMat, false));
         const piv = new THREE.Group(); piv.position.set(px, edgeOff + 2.1, 0); root.add(piv);
         const L = sp.armLen; const dir = sd;
-        const boomG = new THREE.BoxGeometry(L, 2.4, 1.35).translate(dir * (L / 2 + 1.2), 0, 0);
-        const tipG = new THREE.BoxGeometry(1.1, 3.1, 1.8).translate(dir * (L + 1.2), 0, 0);
-        const tipL = new THREE.SphereGeometry(0.42, 10, 8).translate(dir * (L + 1.2), 1.85, 0);
-        disp.push(boomG, tipG, tipL);
-        piv.add(mesh(boomG, hazard)); piv.add(mesh(tipG, dark)); piv.add(mesh(tipL, lampMat, false));
+        const tipL = new THREE.SphereGeometry(0.42, 10, 8).translate(dir * (L + 1.2), 2.0, 0); disp.push(tipL);
+        put(piv, buildBoom({ theme: id, len: L, dir, dice: dice(950 + sp.idx + sd), q: fineness })); piv.add(mesh(tipL, lampMat, false));
         pivots.push(piv);
       }
       fns.push((t, rt) => {
