@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Session Branch:** `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_Claude_E3` (Agent-ID `Claude_E3`)
 
-**Last Successful Commit:** `5b34fb08b346d2b535d52ce44fcdded8085675d3` (Checkpoint 3A-1, Pflichtprüfungen grün)
+**Last Successful Commit:** `9cc1ccc9f24b2a6785629283d2da2516da9ded5e` (Checkpoint 3A-2, Pflichtprüfungen grün)
 
 **Remote:** `origin`
 
@@ -77,17 +77,17 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Step:** 3A
 
-**Status:** `PENDING_CHECKS`
+**Status:** `IN_PROGRESS`
 
 Checkpoint **3A-1** (Punkte 1 und 2, Schmiede `src/game/forge/`) ist **VERIFIED** auf `5b34fb0`.
 
-Checkpoint **3A-2** (Punkt 3, erste Scheibe, rein additiv): Brücke von der Schmiede in den bestehenden `PartBuilder`. `forge/bridge.ts` (`legacyAttrs`: entfernt `tint`/`mask`, rechnet UVs von Metern auf `TILE` um) und `PartBuilder.addForge(key, geometry, matrix?, modus)` in `podKit.ts`. Funktioniert auch innerhalb von `brk(id, …)`. ADR 0030 hält fest: Vertex-Vertrag in zwei Stufen (Masken erst mit 3B im Rumpfshader), die vierte Detailstufe kommt als **neues** Feld in `settings.ts`. Kein vorhandenes Modell ändert sich, das Audit ist bit-gleich (Cinder Ultra 55 Meshes / 151696).
+Checkpoint **3A-2 VERIFIED** auf `9cc1ccc` (Punkt 3, erste Scheibe, rein additiv): Brücke von der Schmiede in den bestehenden `PartBuilder`. `forge/bridge.ts` (`legacyAttrs`: entfernt `tint`/`mask`, rechnet UVs von Metern auf `TILE` um) und `PartBuilder.addForge(key, geometry, matrix?, modus)` in `podKit.ts`. Funktioniert auch innerhalb von `brk(id, …)`. ADR 0030 hält fest: Vertex-Vertrag in zwei Stufen (Masken erst mit 3B im Rumpfshader), die vierte Detailstufe kommt als **neues** Feld in `settings.ts`. Kein vorhandenes Modell ändert sich, das Audit ist bit-gleich (Cinder Ultra 55 Meshes / 151696).
 
 Noch offen in 3A: Rest von Punkt 3 (`podEngineKit.ts`, `podFoundry.ts` tatsächlich auf Schmiedeteile umstellen, `HardPoints` erhalten), Punkt 4 (vierte Detailstufe, mittlere Gegnerstufe), Punkt 5 (neue Budgets in `tools/ci/pods.ts`).
 
 ### NEXT STEP
 
-Erste Prüfung, kein neues Feature: `bash tools/harness/gates.sh <SHA von 3A-2>` auf dem CPU-Render-Rechner (Arbeitsbaum mit `.git` per `rsync --no-owner --no-group` dorthin, siehe `/root/RENDER.STATE.md`, rund 11 min). Bei Erfolg STATE-Quittung. Danach 3A Punkt 4: neues Feld in `settings.ts` für die vierte Stufe, Segmentzahl in `podAssembly.ts`, Audit-Spalte `hero q4`.
+Checkpoint **3A-3** (Punkt 4, vierte Detailstufe), erste Aktion: in `src/game/settings.ts` **nur eine neue Zeile** mit dem Feld für die vierte Stufe ergänzen (Vorschlag `podGeoExtra`, `GFX_REV` erhöht, wer zusammenführt; Spanne von `geometry` 1..3 bleibt, siehe ADR 0030). Danach die Segmentzahl der Stufe 4 in `podAssembly.ts` (`assembleHero`) und die Spalte `hero q4` in `tools/ci/pods.ts`. Erster Prüfpunkt: `POD=cinder npm run check:pods` zeigt `hero q4` höchstens 500.000 Dreiecke (Budget „Neu, Ultra“ aus `PLAN.PART3.md`) bei Hülle höchstens 2 cm Überstand. Vorher `node tools/ci/bereiche.mjs wem src/game/settings.ts` (geteilte Datei, nur Feld ergänzen, nichts umformatieren).
 
 ### BITTEN AN TEIL 2
 
@@ -109,7 +109,8 @@ Erste Prüfung, kein neues Feature: `bash tools/harness/gates.sh <SHA von 3A-2>`
 
 #### COMPLETED STEPS
 
-- Checkpoint 3A-1 (Punkte 1 und 2): verifiziert auf `5b34fb08b346d2b535d52ce44fcdded8085675d3`, `gates.sh` BESTANDEN. **3A selbst ist nicht abgeschlossen** (Punkte 3 bis 5 offen).
+- Checkpoint 3A-1 (Punkte 1 und 2): verifiziert auf `5b34fb08b346d2b535d52ce44fcdded8085675d3`, `gates.sh` BESTANDEN.
+- Checkpoint 3A-2 (Punkt 3, erste Scheibe): verifiziert auf `9cc1ccc9f24b2a6785629283d2da2516da9ded5e`, `gates.sh` BESTANDEN. **3A selbst ist nicht abgeschlossen** (Rest von Punkt 3, Punkte 4 und 5 offen).
 
 ### CHECKS
 
@@ -124,7 +125,7 @@ Erste Prüfung, kein neues Feature: `bash tools/harness/gates.sh <SHA von 3A-2>`
 | 2026-12-26 19:35 | 3A-2 | Arbeitsbaum vor Commit | `npx tsc --noEmit -p .` | PASS | Exit 0 |
 | 2026-12-26 19:35 | 3A-2 | Arbeitsbaum vor Commit | `npm run check:pods` (alle 26 Racer) | PASS | `All pods passed the audit`, Cinder unverändert: Ultra 55 Meshes / 151696 (+21424) |
 | 2026-12-26 19:35 | 3A-2 | Arbeitsbaum vor Commit | `node tools/ci/bereiche.mjs teil3` | PASS | 9 Dateien, 9 eigene, 0 geteilte, 0 fremde |
-| 2026-12-26 19:35 | 3A-2 | THIS | `bash tools/harness/gates.sh THIS` (CPU-Render-Rechner) | PENDING | npm run check, harness:build, build:web, check:net, build |
+| 2026-12-26 19:49 | 3A-2 | `9cc1ccc9f24b2a6785629283d2da2516da9ded5e` | `bash tools/harness/gates.sh 9cc1ccc` (CPU-Render-Rechner, Worktree des gepushten Commits) | PASS | `BESTANDEN 9cc1ccc`: check exit 0 in 629 s (`All 446 unit checks passed`, `All tracks passed`, Net check passed), harness:build 0, build:web 0 (11 s), check:net 0 (HTTP 200), build 0 (15 s), keine geänderten Dateien |
 
 ## PROBLEMS/LIMITS
 
@@ -135,6 +136,6 @@ Erste Prüfung, kein neues Feature: `bash tools/harness/gates.sh <SHA von 3A-2>`
 
 ## COMMITS
 
-- `THIS` 3A-2: Brücke `forge/bridge.ts` + `PartBuilder.addForge`, ADR 0030, Brückentest. Push zu verifizieren, Pflichtprüfungen ausstehend.
+- `9cc1ccc9f24b2a6785629283d2da2516da9ded5e` 3A-2: Brücke `forge/bridge.ts` + `PartBuilder.addForge`, ADR 0030, Brückentest. Push verifiziert, Pflichtprüfungen PASS.
 - `5b34fb08b346d2b535d52ce44fcdded8085675d3` 3A-1: Schmiede `src/game/forge/` (Platten, Rohre, Scharnier, Schrauben, metrische UVs, Masken) und sieben Modultests. Push verifiziert, Pflichtprüfungen PASS.
 - `f3526796adaa0217f33e8c431218591735c8c8f3` Sitzung 1: Branch und Base-SHA in `STATE.PART3.md` eingetragen (Planungs-Checkpoint, kein Code). Push verifiziert.
