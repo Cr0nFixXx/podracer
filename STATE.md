@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`
 
-**Last Successful Commit:** `29cee5c9ee1ebb41141fd46bef02866f4892eb6d`
+**Last Successful Commit:** `ae7731c4f7ee1f9c369b815f26dd1056d1699b1b`
 
 **Remote:** `origin`
 
@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 18
+**Session Number:** 19
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -51,7 +51,7 @@ Part of the Skill: arena-wa-state
    - [x] *2B: Felsbaukasten*
    - [x] *2C: Übergänge und Streckenrelief*
    - [x] *2D: Streu und Erzählorte*
-   - [ ] *2E: Fluide*
+   - [x] *2E: Fluide*
    - [ ] *2F: Vegetation*
    - [ ] *2G: Architekturbaukasten und Startanlagen*
    - [ ] *2H: Zerstörbare Objekte*
@@ -101,17 +101,17 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2E
+**Step:** 2F
 
-**Status:** `PENDING_CHECKS`
+**Status:** `IN_PROGRESS`
 
-Fertig: offenes Meer (Punkte 1 bis 3). Drei Wellenfelder aus einem JONSWAP-Spektrum, einmal beim Laden als nahtlose Schleife berechnet statt je Bild auf der Karte: Der Engpass ist der Prozessor, so kostet das Meer keinen Durchgang und sieht auf WebGL2 gleich aus. Eigenes Wassernetz bis zum Horizont, Tiefenkarte, Brechung, Lichtnetze, Brandung, Schaum aus der Faltung, Kielwasser der Pods bleibt. Dazu Lava mit treibenden Schollen, klares Methan, Bäche aus der Erosionskarte, Fälle an der gezeichneten Wand ([Bericht](docs/verlauf/2026-12-26-fluide.md)).
+Sitzung 18 wurde mitten in 2F unterbrochen, die Arbeit lag nur in `/root/work` auf beiden Render-Sandboxes. Sitzung 19 hat sie übernommen. Gebaut: 19 eigene Pflanzenarten für acht Welten aus einem Blattatlas, drei Detailstufen mit räumlichem Fernbild, Bodenwuchs um die Kamera, Wind mit Böen, Abwind der Pods, Kletterpflanzen auf Bauten, Schneelast mit Abrieseln (`src/game/flora/`). Offen: ein Modultest, Bildprobe je Welt, Zählung der sichtbaren Pflanzen, Zeitmessung, Bericht.
 
 **Vorgabe des Auftraggebers (25.12.2026):** keine Bildproben auf der RTX 4090 mehr anfordern, Leistungsmessungen erst im Optimierungsteil. Starke Einbrüche meldet er selbst. Bildproben laufen auf der GPU-Sandbox ([Regeln](docs/regeln/tests.md)).
 
 ### NEXT STEP
 
-`/root/bin/gates.sh <SHA dieses Standes>` auf der CPU-Sandbox. Danach 2F (Vegetation): Blattlicht von hinten, Wind mit Böen, Abwind der Pods, Wuchsformen je Klimazone.
+Frosttanne so formen, dass kein Zweig unter dem Stammfuß endet (`flora/species.ts`, `plant.ts`), `ONLY="plants" npm run check:unit`. Danach je Welt ein Bild auf der GPU-Sandbox.
 
 **Zweiter Agent:** baut seit 26.12.2026 Teil 3 auf `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_<ERSTELLTE-ID>`, Ausgangspunkt `Claude_part3_base` = `28373c48eb79f6791089c1ae90a50f04e4009075`. Grenze und Regeln: [PART3.AGENT.HANDOFF.md](PART3.AGENT.HANDOFF.md). Vor jedem Commit `node tools/ci/bereiche.mjs teil2`.
 
@@ -119,6 +119,9 @@ Fertig: offenes Meer (Punkte 1 bis 3). Drei Wellenfelder aus einem JONSWAP-Spekt
 
 #### FILES
 
+- `src/game/flora/` (neu): `species.ts` Arten und Welten, `plant.ts` Wuchs, `leafAtlas.ts` Blattbilder, `material.ts` Blattlicht, `wind.ts` Böen und Abwind, `stand.ts` Bäume und Sträucher mit Fernbild, `meadow.ts` Bodenwuchs, `climb.ts` Bewuchs auf Bauten (2F).
+- `src/game/world.ts`, `groundCover.ts`, `Game.ts`, `weather.ts`: alte Bäume und Halme durch `Plants` ersetzt, Böen aus dem Wetter (2F).
+- `tools/harness/flora.ts`, `florabild.mjs`, `game.ts`, `build.mjs`, `tools/ci/unit.ts`: Bilder einzelner Arten, Ansichten und Tests für Pflanzen (2F).
 - `src/game/lavaCrust.ts`, `streams.ts`, `liquidVents.ts` (neu), `terrainMaterial.ts`, `particles.ts`, `props.ts`: Schollen und Blasen der Lava, klares Methan mit Reif, Bäche, Fontänen und Flammen (2E).
 - `src/game/waterfalls.ts`, `world.ts`, `render/localFog.ts`: Fälle folgen der gezeichneten Wand, dünnerer Sprühnebel (2E).
 - `tools/harness/gpuprobe.mjs`, `remote-setup.sh`: Einrichtung einer Render-Sandbox mit Grafikkarte im Repo statt nur auf der Maschine.
@@ -253,6 +256,7 @@ Fertig: offenes Meer (Punkte 1 bis 3). Drei Wellenfelder aus einem JONSWAP-Spekt
 
 #### COMPLETED STEPS
 
+- **2E:** Meer, Lava, Methan, Bäche, Fälle. Beleg: Prüfläufe auf `ae7731c4f7ee1f9c369b815f26dd1056d1699b1b`, [Bericht](docs/verlauf/2026-12-26-fluide.md).
 - **2D:** Erzählorte und Streu nach Ursache, kein Abschnitt über 400 m ohne Blickfang. Beleg: Prüfläufe auf `f4e0146`, Lückenmessung im Spiel, [Bericht](docs/verlauf/2026-12-26-orte-und-meer.md).
 - **2C:** Übergänge und Streckenrelief, 170 von 170 Randstellen ohne gerade Kante über 6 m. Beleg: Prüfläufe auf `7543519`, [Bericht](docs/verlauf/2026-12-26-uebergaenge.md).
 - **2B:** Felsbaukasten mit 24 Formen je Welt, Vielfalt-Regel. Beleg: Prüfläufe auf `ef543a9`, [Bericht](docs/verlauf/2026-12-26-felsen.md).
@@ -271,9 +275,10 @@ Fertig: offenes Meer (Punkte 1 bis 3). Drei Wellenfelder aus einem JONSWAP-Spekt
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-26T15:16Z | 2E | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
-| 2026-12-26T15:14Z | 2E | `THIS` | Lava und Methan aus 60 m Höhe, WebGPU und WebGL2 (Radeon Pro VII) | PASS | Kein Kachelmuster, 0 Shaderfehler. |
-| 2026-12-26T15:10Z | 2E | `THIS` | 36 Fälle auf jungle, howler, magma, aquilaris aus Fahrersicht | PASS | Alle sichtbar, vorher steckten sie im Fels. |
+| 2026-12-26T19:14Z | 2F | `THIS` | ONLY="plants" npm run check:unit | FAIL | `ice/frosttanne`: Zweige reichen 1,70 m unter den Stammfuß. |
+| 2026-12-26T15:21Z | 2E | `ae7731c4f7ee1f9c369b815f26dd1056d1699b1b` | gates.sh auf der CPU-Sandbox | PASS | Alle Exit 0: 439 Modultests, 26 Modelle, 17 Strecken, Relay, HTTP 200. |
+| 2026-12-26T15:14Z | 2E | `ae7731c4f7ee1f9c369b815f26dd1056d1699b1b` | Lava und Methan aus 60 m Höhe, WebGPU und WebGL2 (Radeon Pro VII) | PASS | Kein Kachelmuster, 0 Shaderfehler. |
+| 2026-12-26T15:10Z | 2E | `ae7731c4f7ee1f9c369b815f26dd1056d1699b1b` | 36 Fälle auf jungle, howler, magma, aquilaris aus Fahrersicht | PASS | Alle sichtbar, vorher steckten sie im Fels. |
 | 2026-12-26T14:53Z | 2E | `29cee5c9ee1ebb41141fd46bef02866f4892eb6d` | npm run check, harness:build, build:web, check:net, build | PASS | Alle Exit 0: 438 Modultests, 26 Modelle, 17 Strecken, Relay, HTTP 200. |
 | 2026-12-26T13:31Z | 2E | `2b5c3ca56e116ad6ed44e386aeafb358e55022ad` | gates.sh auf der CPU-Sandbox | PASS | Alle Exit 0, 437 Modultests. Offenes Meer abgenommen. |
 | 2026-12-26T14:42Z | 2E | `29cee5c9ee1ebb41141fd46bef02866f4892eb6d` | Merge-Versuch: beide Teile ändern Statusdatei, Übergabe, Tests, `Game.ts` | PASS | Ohne Vorbereitung vier Konflikte, mit ihr keiner. |
@@ -456,7 +461,8 @@ Fertig: offenes Meer (Punkte 1 bis 3). Drei Wellenfelder aus einem JONSWAP-Spekt
 
 ## COMMITS
 
-- **`THIS`:** 2E: Lava mit treibenden Schollen, klares Methan, Bäche, Fälle an der gezeichneten Wand.
+- **`THIS`:** 2E: Quittung. 2F: Zwischenstand Vegetation aus der Render-Sandbox übernommen, noch nicht geprüft.
+- **`ae7731c4f7ee1f9c369b815f26dd1056d1699b1b`:** 2E: Lava mit treibenden Schollen, klares Methan, Bäche, Fälle an der gezeichneten Wand.
 - **`28373c48eb79f6791089c1ae90a50f04e4009075`:** Quittung, Ausgangspunkt für Teil 3 (`Claude_part3_base`).
 - **`29cee5c9ee1ebb41141fd46bef02866f4892eb6d`:** Teil 3 für einen zweiten Agenten vorbereitet: Grenze, Übergabe, eigene Status- und Testdatei.
 - **`2b5c3ca56e116ad6ed44e386aeafb358e55022ad`:** 2D: Quittung. 2E: Offenes Meer aus dem Wellenspektrum.

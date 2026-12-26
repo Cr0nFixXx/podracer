@@ -24,11 +24,13 @@ import { addDetention, detentionLayout } from './detention';
 import { addLunarWorks, lunarSites } from './lunarWorks';
 import { addAmbience, type Ambience } from './ambience';
 import { addSciFi, oceanWindowMaterial } from './scifi';
-import { cactusMaterial, pineMaterial, treeMaterial } from './foliage';
+import { cactusMaterial } from './foliage';
+import { hasPlants, Plants } from './flora';
+import { climbOver, weathered } from './flora/climb';
 import { TUNNEL_DECK } from './physics';
 import { addTrackDetail } from './trackDetail';
 import { GROUND_ORDER, registerScenery, StaticBatcher } from './trackMesh';
-import { boulderGeometry, fanPalmGeometry, hasFanPalms, pylonGeometry, cactusGeometry, crystalClusterGeometry, jungleTreeGeometry, pineGeometry, rockGeometry, snowPineGeometry } from './decorGeo';
+import { boulderGeometry, pylonGeometry, cactusGeometry, crystalClusterGeometry, rockGeometry } from './decorGeo';
 import { addFarLand, addSkyline, buildTerrain, keepLand, makeTerrainField, recallLand, terrainCell, terrainMeshHeight } from './terrain';
 import { clipOutside } from './meshClip';
 import { buildSnowDeck } from './snowDeck';
@@ -68,6 +70,7 @@ export const sstep = (a: number, b: number, x: number) => { const t = Math.max(0
 export interface WorldTimings { texMs: number; trackMs: number; terrainMs: number; /** depth map of the open sea */ seaMs: number; coverMs: number; /** how long the world waited for the shapes of its rocks */ rockWaitMs?: number; /** placing them, the arches and the rows */ rocksMs?: number; totalMs: number; coverCount: number; lifeCount: number }
 
 export interface World {
+  /** what grows (flora/); null on the moon */ plants: Plants | null;
   /** the rocks of the land, one field per family (rockKit.ts) */ rocks: RockField[];
   breakObstacle: (o: Obstacle) => void; setLodBias: (v: number) => void;
   /** how far away scenery still throws shadows, metres (the reach of the sun shadows: sunShadow.ts) */ setShadowReach: (m: number) => void;
@@ -303,7 +306,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     [0, 0], [0.22, 0.08], [1.35, 0.22], [0.85, 0.36], [1.9, 0.5],
     [3.1, 0.57], [2.55, 0.68], [4.8, 0.77], [7.4, 0.84], [10.4, 0.92], [15, 1.0],
   ];
-  const abutmentMetal = new THREE.MeshStandardMaterial({ color: '#4d525c', metalness: 0.82, roughness: 0.38 });
+  const abutmentMetal = weathered({ color: '#4d525c', metalness: 0.82, roughness: 0.38 }, theme.id) as THREE.MeshStandardMaterial;
   disposables.push(abutmentMetal);
 
   // ---- 2026-11-23: what lies beside a natural road (user decision: no visible road edge on natural ground) ----
@@ -735,7 +738,9 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const detention = addDetention(td,campus,group,disposables);
   const tRock0 = performance.now(); await rockJob; const rockWait = Math.round(performance.now() - tRock0);
   const kit: RockKit = { theme: theme.id, quality: geoQ, variety: new Variety(ROCK_VARIANTS), ground: groundY, spots: { stone: [], tower: [], table: [], shelf: [] } };
-  const decorCells = scatterDecor(theme, group, td, heightAt, distToTrack, gfx, disposables, rng, rockTex, roadClear, waterY, tall, kit, growClear);
+  // (what grows: flora/. The trees keep the places the old ones had, everything else is scattered there)
+  const plants = hasPlants(theme.id) ? new Plants({ theme: theme.id, td, gfx, field, waterY, group, disposables }) : null; if (plants) disposables.push(plants);
+  const decorCells = scatterDecor(theme, group, td, heightAt, distToTrack, gfx, disposables, rng, rockTex, roadClear, waterY, tall, kit, growClear, plants);
   decorCells.push(...shoulderScree(edgeStrips, edgeY, field.edgeDist, stoneMat, group, gfx, disposables));
   decorCells.push(...chips.build(group, disposables));
   addArches(td, group, kitMat, disposables, rng, roadClear, heightAt, waterY, T === 'prison', kit);
@@ -807,6 +812,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   // (what grows or lies loose on such a place and in front of it gives way: a glade, not a wreck behind forty trees)
   { const free = storyClearing(td, stories), m = new THREE.Matrix4(), none = new THREE.Matrix4().makeScale(0, 0, 0);
     if (stories.length) for (const c of decorCells) for (const im of [c.mesh, c.lod]) if (im) { let some = false; for (let k = 0; k < im.count; k++) { im.getMatrixAt(k, m); if (free(m.elements[12], m.elements[14])) { im.setMatrixAt(k, none.setPosition(m.elements[12], m.elements[13], m.elements[14])); some = true; } } if (some) im.instanceMatrix.needsUpdate = true; } }
+  plants?.clear(storyClearing(td, stories), stories.map(s => ({ x: s.x, z: s.z, r: s.r * 0.85 })));
   // (a crash site is found by its smoke, a burst pipe by what still comes out of it – not on the moon, where nothing rises)
   if (!isPrison) for (const s of stories) if (s.kind === 'crash' || s.kind === 'pipe') smokes.push({ x: s.x, y: s.y + 1.5, z: s.z, kind: s.kind === 'crash' ? 'dark' : theme.id === 'malastare' ? 'methane' : 'steam', scale: s.kind === 'crash' ? 0.55 : 0.3 });
   const flyers = addFlyers(td, theme, group, disposables, (x, z) => groundMin(x, z, 3), gfx.detail, 9173 + td.N, taken, tall);
@@ -840,6 +846,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   for (let i = 0; i < S.length; i += 110) { const s = S[i]; const side = (i / 110) % 2 ? 1 : -1; tvCams.push(new THREE.Vector3(s.x + s.rx * side * (s.hw + 6), s.y + 7 + (s.canyon ? 6 : 0), s.z + s.rz * side * (s.hw + 6))); }
 
   // (drifts: the loose ground of the world – sand, snow – blown against the borders; none on passages that are that ground themselves)
+  let ruins: ReturnType<typeof addStoryPlaces> | null = null;
   // plan step 2C: the land comes up over the rim of what is built (roadBank.ts), in the picture of the stony ground beside every road
   {
     const g = bankGeometry({ paths: td.paths, land: groundY, edgeDist: field.edgeDist, across, lift: 0.05 + roadDispOff, tile: 7.2 });
@@ -847,7 +854,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
       // (the moon and the snow lie beside the road as they are, everywhere else grit does: see `splat` in terrain.ts)
       let mat = surfBlend.get(T === 'prison' ? SURF.regolith : theme.id === 'ice' ? SURF.snow : -1); if (!mat) { mat = surfaceMaterial(gravelTex, { ...groundOptions(SURF.gravel, theme, { plx, layers, bump, sim: 0, core }), fade: 'soft' }); mat.name = 'groundBlend'; disposables.push(mat); }
       if (g) batcher.addStrip(g, mat, 5400, false, GROUND_ORDER.OVER);
-      const places = addStoryPlaces(stories, theme, group, disposables, { land: groundY, soil: mat, soilOrder: GROUND_ORDER.OVER, tile: 7.2, detail: gfx.detail });
+      const places = ruins = addStoryPlaces(stories, theme, group, disposables, { land: groundY, soil: mat, soilOrder: GROUND_ORDER.OVER, tile: 7.2, detail: gfx.detail });
       // (drawn within sight only, like the other decor)
       for (const { mesh, site } of places.meshes) decorCells.push({ mesh, x: site.x, z: site.z, view2: (mesh.castShadow ? 1100 : 420) ** 2, pad: mesh.castShadow ? site.r + 6 : 0 });
       // what lies about for a reason (litter.ts): driftwood, spare parts around whoever needs them, splinters behind the hard bends
@@ -858,6 +865,11 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
       group.userData.litter = { spots, pieces: litter.pieces, meshes: litter.meshes.length, triangles: litter.triangles };
       group.userData.stories = { ...places, bare: bareStretches(td, [...marks, ...stories.map(s => s.i)]) }; // (for the harness)
     }
+  }
+  // plan step 2F: piers, abutments and what stands abandoned beside the road are taken back by climbers, roots and ferns
+  if (plants) {
+    const built = group.children.filter(o => (o as THREE.Mesh).material === abutmentMetal); climbOver(plants, theme.id, { meshes: built, land: groundY, detail: gfx.detail, seed: 40127 + td.N });
+    if (ruins) climbOver(plants, theme.id, { meshes: ruins.meshes.map(m => m.mesh), land: groundY, detail: gfx.detail * 0.6, seed: 51907 + td.N, age: 0.7 }); plants.finish();
   }
   const driftSurf = theme.id === 'ice' ? SURF.snow : theme.id === 'desert' || theme.id === 'mesa' ? SURF.sand : -1;
   const drift = surfBlend.has(driftSurf) ? { mat: surfBlend.get(driftSurf)!, tile: SURFACES[driftSurf].tex!.tile, same: [driftSurf, theme.id === 'ice' ? SURF.powder : SURF.dunes] } : undefined;
@@ -872,7 +884,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
 
   progress(0.95, 'Kompiliere Shader …'); await yield_();
   let lodB2 = (gfx.lodBias ?? 1) ** 2; // graphics setting "LOD-Distanz" (live)
-  const setLodBias = (v: number) => { lodB2 = v * v; };
+  const setLodBias = (v: number) => { lodB2 = v * v; plants?.setReach(v); };
   let shReach = 150; // scenery throws shadows up to here (+ the sector's own radius); set by the game from the reach of the sun shadows
   const setShadowReach = (m: number) => { shReach = Math.max(60, m); };
   // 2026-11-22: the powder snow fields as a layer of snow that keeps the trails of the pods (snowDeck.ts) – only when a race runs on the track
@@ -886,17 +898,18 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
    *  every view right before it is drawn) */
   const view = (cam: THREE.Vector3) => {
     if (planet) planet.position.copy(cam).add(planet.userData.dir as THREE.Vector3);
-    cover.update(cam);
+    cover.update(cam); plants?.update(cam);
     updateScenery(cam, lodB2, shReach);
     for (const f of rockFields) f.update(cam, lodB2, shReach);
   };
   const update = (t: number, cam?: THREE.Vector3, pods?: PodPos[]) => {
     smoke.update(t); life.update(t, pods); detention?.(t);
+    if (cam && plants) plants.step(cam, (pods as (PodPos & { vel?: THREE.Vector3; input?: { throttle: number } })[] | undefined ?? []).filter(p => !(p.dead > 0)).map(p => ({ x: p.pos.x, y: p.pos.y, z: p.pos.z, vx: p.vel?.x ?? 0, vz: p.vel?.z ?? 0, load: p.input?.throttle ?? 0.4 })));
     if (cam) view(cam);
     props.update(t); detail.update(t); mech.update(t); flyers.update(t); prison?.update(t, cam, pods); snowDeck?.update();
   };
   return {
-    breakObstacle: obstFx.breakObstacle, setLodBias, setShadowReach,
+    breakObstacle: obstFx.breakObstacle, setLodBias, setShadowReach, plants,
     group, heightAt, update, view, flashField: detail.flashField, nearAudio: life.nearAudio, cascades, timings,
     rocks: rockFields, tvCams, glossy, emitters: props.emitters, setPieces, sand: sandDeck, water: waterDeck, lava: lavaDeck, prison,
     ambience,
@@ -1874,6 +1887,8 @@ function shoulderScree(
   return cells;
 }
 
+/** `place` with `grow` needs no mesh of its own */
+const NONE = new THREE.BufferGeometry(), PLAIN = new THREE.MeshStandardMaterial();
 function scatterDecor(
   theme: ThemeDef, group: THREE.Group, td: TrackData, heightAt: (x: number, z: number) => number,
   near: (x: number, z: number) => { d: number; s: Sample }, gfx: GfxSettings, disp: { dispose: () => void }[], rng: () => number,
@@ -1881,7 +1896,7 @@ function scatterDecor(
   /** filled with what stands more than 30 m above the road next to it (table mountains, needles, pylons): the craft of flyers.ts fly round or above it */
   tall: TallSpot[] = [],
   kit?: RockKit,
-  /** `roadClear` for what grows (`place`): such a spot is given up again for a story place */ growClear = roadClear,
+  /** `roadClear` for what grows (`place`): such a spot is given up again for a story place */ growClear = roadClear, plants: Plants | null = null,
 ) {
   const det = gfx.detail; const gq = gfx.geometry; const dens = Math.min(2.6, Math.max(1, td.N / 3000) * 1.2);
   const rockMat = surfaceMaterial(wallTex, {
@@ -1913,11 +1928,11 @@ function scatterDecor(
       }
     }
   };
-  const place = (geo: THREE.BufferGeometry, mat: THREE.Material, count: number, dMin: number, dMax: number, sMin: number, sMax: number, opts: { seed?: number; bank?: boolean; foot?: number; yOff?: number; tilt?: number; air?: number; shadow?: boolean; scaleY?: [number, number]; colors?: string[]; keepDry?: boolean; view?: number; lod?: { geo: THREE.BufferGeometry; dist: number } } = {}) => {
+  const place = (geo: THREE.BufferGeometry, mat: THREE.Material, count: number, dMin: number, dMax: number, sMin: number, sMax: number, opts: { seed?: number; bank?: boolean; foot?: number; yOff?: number; tilt?: number; air?: number; shadow?: boolean; scaleY?: [number, number]; colors?: string[]; keepDry?: boolean; view?: number; lod?: { geo: THREE.BufferGeometry; dist: number }; /** plants instead of `geo`: the kinds that may stand here and their scale at size 1 */ grow?: [string, number][] } = {}) => {
     const random = opts.seed === undefined ? rng : mulberry32(opts.seed);
     count = Math.floor(count * det * dens); // Session 18: density follows the (longer) track + 20 % more decoration
     if (count <= 0) { geo.dispose(); opts.lod?.geo.dispose(); return; }
-    geo.computeBoundingBox(); const geoTop = geo.boundingBox!.max.y;
+    if (!opts.grow) geo.computeBoundingBox(); const geoTop = opts.grow ? 13 : geo.boundingBox!.max.y;
     const SEC = dMax > 900 ? 900 : 340;
     const sectors = new Map<string, { m: THREE.Matrix4[]; c: THREE.Color[]; cx: number; cz: number }>();
     const q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
@@ -1944,11 +1959,13 @@ function scatterDecor(
       const sxI = Math.floor(x / SEC), szI = Math.floor(z / SEC);
       const key = chunk ? `${sxI},${szI}` : 'all';
       let sec = sectors.get(key); if (!sec) { sec = { m: [], c: [], cx: (sxI + 0.5) * SEC, cz: (szI + 0.5) * SEC }; sectors.set(key, sec); }
-      sec.m.push(new THREE.Matrix4().compose(v.set(x, y, z), q, sc.set(size, size * sy, size)));
+      if (opts.grow) { const t = 0.86 + random() * 0.26, id = plants!.pick(opts.grow.map(g => g[0]), x, z); plants!.plant(id, x, y - 0.1, z, e.y, size * opts.grow.find(g => g[0] === id)![1], sy, [t * 1.03, t, t * 0.96]); }
+      else sec.m.push(new THREE.Matrix4().compose(v.set(x, y, z), q, sc.set(size, size * sy, size)));
       if (opts.colors) sec.c.push(new THREE.Color(opts.colors[Math.floor(random() * opts.colors.length)]));
       if (!opts.air) { const top = y + geoTop * size * sy; if (top > nn.s.y + 30) tall.push({ x, z, r: size * (opts.foot ?? 1.4), top }); }
       placed++;
     }
+    if (opts.grow) return;
     const cast = opts.shadow ?? (dMin < 40 && sMax >= 2.2);
     const viewD = opts.view ?? (dMax > 900 ? 3400 : Math.min(1350, dMax * 2.1 + 380));
     const pad = SEC * 0.72;
@@ -1991,19 +2008,11 @@ function scatterDecor(
         break;
       }
       case 'pines': {
-        if (gq >= 1 && typeof document !== 'undefined') {
-          // Session 20 – HQ snow pines: needle-branch cards (alpha) + snow sheets near the camera, plain cone twins beyond 230 m
-          const pmHQ = pineMaterial(disp);
-          for (let v = 0; v < 2; v++) place(snowPineGeometry(3 + v * 5, gq), pmHQ, 430, 15, 720, 1.4, 3.1, { foot: 2.6, keepDry: true, scaleY: [0.85, 1.25], colors: ['#ffffff', '#eef3f0', '#e2ece6'], lod: { geo: snowPineGeometry(3 + v * 5, gq, true), dist: 230 } });
-          break;
-        }
-        const pm = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.86 }); disp.push(pm);
-        place(pineGeometry(gq >= 2 ? 6 : 4, gq >= 2 ? 9 : 7, true), pm, 860, 15, 720, 1.4, 3.1, { foot: 2.6, keepDry: true, scaleY: [0.85, 1.25] }); break;
+        for (let v = 0; v < 2; v++) place(NONE, PLAIN, 430, 15, 720, 1.4, 3.1, { foot: 2.6, keepDry: true, scaleY: [0.85, 1.25], grow: [['krueppelkiefer', 0.52], ['frosttanne', 0.5]] });
+        break;
       }
       case 'trees': {
-        // Emergent rainforest trees (buttress roots, forked boughs, layered canopy lobes, lianas) – 2 seeded variants, sector-culled
-        const tm = treeMaterial(disp); // atlas: real bark photo + leaf sprigs with alpha (foliage.ts)
-        for (let v = 0; v < 2; v++) place(jungleTreeGeometry(5 + v * 8, gq), tm, 470, 10, 620, 1, 2.45, { foot: 6.5, keepDry: true, scaleY: [0.85, 1.2], colors: ['#dce8cf', '#ffffff', '#e8f0c8', '#c8dec0'], lod: { geo: jungleTreeGeometry(5 + v * 8, gq, true), dist: 240 } });
+        for (let v = 0; v < 2; v++) place(NONE, PLAIN, 470, 10, 620, 1, 2.45, { foot: 6.5, keepDry: true, scaleY: [0.85, 1.2], grow: [['schirmling', 1.55], ['saeulenbaum', 1.15]] });
         break;
       }
 
@@ -2044,25 +2053,10 @@ function scatterDecor(
   rocksOf('shelf', 92, 33, 247, 6.3, 11.7, { seed: 51412, bank: true, sink: 0.05, scaleY: [0.55, 1], rubble: 5 });
   // Fill the near banks without moving the old trees, pylons or wrecks. The
   // dry-foot test also keeps these groves off water-world causeways.
-  if (typeof document !== 'undefined' && hasFanPalms(theme.id)) {
-    const lush = theme.id === 'jungle', palms = treeMaterial(disp);
-    const colors = lush ? ['#a2d2a1','#daefad','#a7d9ce','#e4faca'] :
-      ['#82debd','#dbfac2'];
-    for (const seed of lush ? [83,139] : [83]) {
-      const geo = fanPalmGeometry(seed); geo.name = 'groveFan';
-      place(geo, palms, lush ? 525 : 258, 11, lush ? 172 : 138, 0.79, lush ? 2.22 : 1.47, {
-        seed: seed*12 + td.N, bank: true, foot: 6.9, keepDry: true, colors, scaleY: [0.78,1.31],
-        view: 613, lod: { geo: fanPalmGeometry(seed,true), dist: 165 },
-      });
-    }
-    if (lush) {
-      const crown = jungleTreeGeometry(62, 1); crown.name = 'groveCrown';
-      place(crown, palms, 1330, 17, 83, 0.97, 2.45, {
-        seed: 63177, bank: true, foot: 10.9, keepDry: true, scaleY: [0.82,1.26],
-        colors: ['#b4d4a8','#86c9ae','#deef94','#739a82'], view: 684, shadow: false,
-        lod: { geo: jungleTreeGeometry(62, 1, true), dist: 141 },
-      });
-    }
+  if (plants && (theme.id === 'jungle' || theme.id === 'aquilaris')) {
+    const lush = theme.id === 'jungle';
+    for (const seed of lush ? [83, 139] : [83]) place(NONE, PLAIN, lush ? 525 : 258, 11, lush ? 172 : 138, 0.79, lush ? 2.22 : 1.47, { seed: seed * 12 + td.N, bank: true, foot: 6.9, keepDry: true, scaleY: [0.78, 1.31], grow: lush ? [['wedelstamm', 0.8], ['paddelblatt', 1.5]] : [['windflucht', 1]] });
+    if (lush) place(NONE, PLAIN, 1330, 17, 83, 0.97, 2.45, { seed: 63177, bank: true, foot: 10.9, keepDry: true, scaleY: [0.82, 1.26], grow: [['schirmling', 1.5], ['saeulenbaum', 0.95]] });
   }
   return decorCells;
 }

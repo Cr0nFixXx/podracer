@@ -20,6 +20,7 @@ const JOBS = {
   lineup: { entry: path.join(here, 'lineup.ts'), format: 'esm', page: true },
   smoke: { entry: path.join(here, 'smoke.ts'), format: 'esm', page: true },
   portal: { entry: path.join(here, 'portal.ts'), format: 'esm', page: true },
+  flora: { entry: path.join(here, 'flora.ts'), format: 'esm', page: true },
   texWorker: { entry: path.join(here, '../../src/game/texWorker.ts'), format: 'iife', page: false },
 };
 const want = process.argv.slice(2);

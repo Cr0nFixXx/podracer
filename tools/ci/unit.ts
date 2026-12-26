@@ -1,3 +1,8 @@
+import { leafAtlas } from '../../src/game/flora/leafAtlas';
+import { plantMaterial } from '../../src/game/flora/material';
+import { cellHash, CoverWindow } from '../../src/game/flora/meadow';
+import { FLORA, growKind, kind, SPREAD } from '../../src/game/flora/species';
+import { Stand } from '../../src/game/flora/stand';
 import { WIND_DIR } from '../../src/game/seaState';
 import { mulberry32 } from '../../src/game/trackBuilder';
 // Headless unit checks for pure game logic (part of `npm run check`). No framework: tiny test / expect helpers.
@@ -35,7 +40,7 @@ import { photoDetailSuffix } from '../../src/game/photoTex';
 import { starAtlas } from '../../src/game/sky';
 import { Headlights, lampSockets, runningLights } from '../../src/game/lights';
 import { cameraShelter, clampChase, adaptLight } from '../../src/game/portalLight';
-import { asteroidGeometry, emergentTree, fanPalmGeometry, hasFanPalms, jungleTreeGeometry } from '../../src/game/decorGeo';
+import { asteroidGeometry, emergentTree } from '../../src/game/decorGeo';
 import { softSkin } from '../../src/game/softSkin';
 import { pilotMotion } from '../../src/game/pilotMotion';
 import { DriveRig, FlapServos, flapTarget, nozzleAperture, nozzleExitRatio, nozzleHeat, RotorClock, shaftAdvance, spinnerMap, servoTarget, SPINNER_LOOKS, SteerRig } from '../../src/game/rotor';
@@ -1936,49 +1941,6 @@ test('groves: giant trees have layered crowns inside their reserved footprint wi
     ok(root && lower > 20 && upper > 20, 'missing root, lower tier or upper crown');
     ok(p.count / 3 <= 2264, 'more triangles than the former landmark');
     tree.dispose();
-  }
-});
-test('groves: tropical palms are absent on Malastare; canopy detail preserves smooth edges and far silhouette', () => {
-  eq(Object.keys(THEMES).filter(hasFanPalms).sort(), ['aquilaris','jungle']);
-  for (const seed of [5,13,62]) {
-    const near = jungleTreeGeometry(seed,2), far = jungleTreeGeometry(seed,2,true);
-    near.computeBoundingBox(); far.computeBoundingBox();
-    ok(Math.abs(near.boundingBox!.max.y-far.boundingBox!.max.y) < 5, 'abrupt height change');
-    ok(near.attributes.position.count < 9000 && far.attributes.position.count < 2700, 'unbounded canopy');
-    ok(far.attributes.position.count > 1200, 'low resolution canopy');
-    for (const g of [near,far]) {
-      const n = g.attributes.normal;
-      const uv = g.attributes.uv;
-      let leaves = 0, solidCrown = 0;
-      for (let i=0;i<n.count;i++) {
-        if (uv.getX(i)<0.5) continue;
-        if (uv.getY(i)<0.92) leaves++;
-        else if (g.attributes.position.getY(i)>16) solidCrown++;
-      }
-      ok(leaves>n.count*0.44 && solidCrown<110, 'opaque shapes showing through tree leaves');
-      for (let i=0;i<n.count;i+=17) ok(Math.abs(Math.hypot(n.getX(i),n.getY(i),n.getZ(i))-1)<0.002, 'invalid leaf normal');
-      g.dispose();
-    }
-  }
-});
-test('groves: folded palm crowns and their distance twins stay rooted, bounded and deterministic', () => {
-  for (const seed of [83, 139]) {
-    const tree = fanPalmGeometry(seed), twin = fanPalmGeometry(seed,true), copy = fanPalmGeometry(seed);
-    const inspect = (g: THREE.BufferGeometry) => {
-      const p = g.attributes.position;
-      eq(g.attributes.color.count,p.count); eq(g.attributes.uv.count,p.count);
-      let top = 0, radius = 0, root = 0;
-      for (let i=0; i<p.count; i++) {
-        top = Math.max(top,p.getY(i)); root = Math.min(root,p.getY(i));
-        radius = Math.max(radius,Math.hypot(p.getX(i),p.getZ(i)));
-      }
-      ok(top > 9 && root < -0.3 && radius < 6.8, `${seed}: ${top} high, ${root} root, ${radius} wide`);
-      return top;
-    };
-    ok(Math.abs(inspect(tree)-inspect(twin)) < 0.7, 'canopy jumps when changing LOD');
-    ok(tree.attributes.position.count/3 < 580 && twin.attributes.position.count < tree.attributes.position.count*0.48);
-    eq(Array.from(tree.attributes.position.array),Array.from(copy.attributes.position.array));
-    for (const g of [tree,twin,copy]) g.dispose();
   }
 });
 test('visibility: terrain only hides a complete angular footprint behind a solid ridge', () => {
@@ -7159,6 +7121,40 @@ test('liquid vents: fountains and flares stand in their lake, clear of the road,
 });
 
 podTests({ test, ok, eq, throws }); // part 3 keeps its own checks in unitPods.ts
+
+test('plants: every kind of every world grows, keeps its size and gets simpler with the distance', () => {
+  for (const [world, f] of Object.entries(FLORA)) {
+    const atlas = leafAtlas(f.tiles, 32, 5, f.hue);
+    for (const id of [...f.trees, ...f.bushes, ...f.low, ...(SPREAD[world] ?? []).map(q => q.id)]) for (let v = 0; v < kind(id).variants; v++) {
+      const [near, mid] = growKind(id, v, atlas), k = kind(id), b = near.boundingBox!, tri = near.index!.count / 3, tri2 = mid.index!.count / 3, at = `${world}/${id}/${v}`;
+      for (const g of [near, mid]) for (const n of ['position', 'normal', 'uv']) ok((g.attributes[n].array as Float32Array).every(Number.isFinite), `${at}: ${n} has a hole`);
+      ok(tri < 42000, `${at}: ${tri} triangles`); ok(tri2 < tri * 0.45, `${at}: middle stage ${tri2} of ${tri}`); ok(b.max.y > k.height * 0.5 && b.max.y < k.height * 1.75, `${at}: ${b.max.y.toFixed(1)} m high, ${k.height} expected`); ok(b.min.y < 0.05 && b.min.y > -1.6, `${at}: foot at ${b.min.y.toFixed(2)} m`);
+      const uv = near.attributes.uv, aux = near.attributes.aux, box = f.tiles.map(t => atlas.rect(t)); for (let i = 0; i < uv.count; i += 7) if (aux.getX(i) > 0.9) ok(box.some(([u, w, du, dw]) => uv.getX(i) >= u - 1e-4 && uv.getX(i) <= u + du + 1e-4 && uv.getY(i) >= w - 1e-4 && uv.getY(i) <= w + dw + 1e-4), `${at}: a leaf reads outside its tile`);
+    }
+  }
+});
+
+test('leaf atlas: a leaf keeps its area in every mip, no texel is empty, a world can turn its colour', () => {
+  const tiles = ['laub', 'nadel', 'wedel'] as const, a = leafAtlas([...tiles], 128, 9), mips = a.color.mipmaps as unknown as { data: Uint8Array; width: number; height: number }[];
+  const area = (l: number, q: number) => { const m = mips[l], t = 128 >> l, x0 = (q % 4) * t; let n = 0; for (let y = 0; y < t; y++) for (let x = 0; x < t; x++) if (m.data[(y * m.width + x0 + x) * 4 + 3] > 127) n++; return n / (t * t); };
+  for (let q = 0; q < tiles.length; q++) for (let l = 1; l < 4; l++) nearT(area(l, q), area(0, q), `${tiles[q]}, mip ${l}`, 0.05);
+  const three = leafAtlas(['laub', 'fein', 'gross', 'wedel', 'nadel', 'pinsel', 'band', 'efeu', 'strang', 'trocken'], 32, 9).color.image as unknown as { data: Uint8Array; width: number }; let dark = 0; for (let i = 32 * 2 * three.width * 4; i < three.data.length; i += 4) if (three.data[i + 3] > 200 && three.data[i] + three.data[i + 1] + three.data[i + 2] < 12) dark++; eq(dark, 0, 'black leaves in the third row of tiles:');
+  const green = leafAtlas(['laub'], 32, 9).color.image as unknown as { data: Uint8Array }, violet = leafAtlas(['laub'], 32, 9, 162).color.image as unknown as { data: Uint8Array }, mean = (d: Uint8Array, k: number) => { let v = 0, n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { v += d[i + k]; n++; } return v / n; }; ok(mean(green.data, 1) > mean(green.data, 2) * 1.5, 'green'); ok(mean(violet.data, 2) > mean(violet.data, 1) * 1.3, 'violet');
+});
+
+test('meadow: the window over the land moves without asking twice, and reads the same as a new one', () => {
+  let asked = 0; const land = (x: number, z: number, o: Float32Array | number[]) => { asked++; o[0] = x * 0.5 - z * 0.25; o[1] = 0.5 + 0.5 * Math.sin(x); o[2] = 0.3; o[3] = 0.7; }, w = new CoverWindow(32, 2, land), a = new Float32Array(4), b = new Float32Array(4); w.update(100, -40); eq(asked, 1024, 'first time:');
+  asked = 0; w.update(100.4, -40.3); eq(asked, 0, 'same cell:'); w.update(106, -40); eq(asked, 3 * 32, 'three columns:'); asked = 0; w.update(98, -46); eq(asked, 4 * 32 + 3 * 28, 'back and sideways:'); asked = 0; w.update(3000, 900); eq(asked, 1024, 'a jump:');
+  for (const [x, z] of [[104, -33], [83, -61], [80, -70]]) w.update(x, z); const fresh = new CoverWindow(32, 2, land); fresh.update(80, -70); for (let k = 0; k < 40; k++) { const x = 80 + (k % 8) * 3.3 - 13, z = -70 + Math.floor(k / 8) * 5.1 - 12; w.read(x, z, a); fresh.read(x, z, b); eq([...a], [...b], `point ${k}:`); nearT(a[0], x * 0.5 - z * 0.25, 'height', 1e-3); }
+  const seen = new Set<number>(); let sum = 0; for (let x = -40; x < 40; x++) for (let z = -40; z < 40; z++) { const h = cellHash(x, z, 11); seen.add(h); sum += (h & 65535) / 65535; } ok(seen.size > 6395, `only ${seen.size} different cells of 6400`); nearT(sum / 6400, 0.5, 'mean of the dice', 0.012);
+});
+
+test('stands: only what is near is a mesh, a glade stays empty, snow that fell is gone', () => {
+  const f = FLORA.ice, atlas = leafAtlas(f.tiles, 32, 5), [near, mid] = growKind('reifstrauch', 0, atlas), s = new Stand({ name: 'Probe', near, mid, height: 1.1, sway: 0.05, pace: 1, soft: 0.2, reach: [24, 70, 300], leaf: 0.5, winter: true, texels: 32, shadow: true }, atlas, plantMaterial(atlas, 0.5, true));
+  for (let x = 0; x < 40; x++) s.plants.push({ x: x * 10, y: 0, z: 0, yaw: 0, scale: 1, tall: 1, tone: [1, 1, 1], snow: 1 }); s.finish(); s.clear(x => x === 30);
+  s.update(new GPU3.Vector3(0, 1, 0)); const count = () => s.group.children.map(m => ((m as THREE.Mesh).geometry as THREE.InstancedBufferGeometry).instanceCount); const [n, m] = count(); ok(n >= 3 && n <= 4, `${n} near`); ok(m >= 5 && m <= 8, `${m} in the middle`);
+  const hit: number[] = []; s.around(52, 1, 9, (_, i) => hit.push(i)); eq(hit, [5, 6], 'plants beside a pod:'); s.shed(5, 0.2); nearT(s.plants[5].snow, 0.2, 'snow left', 1e-6); s.update(new GPU3.Vector3(0, 1, 0)); eq(count(), [n, m], 'after the snow fell:'); s.update(new GPU3.Vector3(5000, 1, 0)); eq(count(), [0, 0], 'far away:');
+});
 
 // (last: it draws every world with the real post chain on a device made of paper, see shaderlimits.ts)
 const LIMITS = 'materials: no material of any world binds more than 16 textures or samplers per stage';
