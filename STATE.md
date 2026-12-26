@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 9 (Sitzung 8 unterbrochen; Wiederaufnahme auf `01a29b76-…_Claude_B4`, Sitzung 6 war unterbrochen. Auftrag: Stand fortsetzen, Streckennamen unverändert)
+**Session Number:** 10 (Sitzung 9 unterbrochen; Wiederaufnahme auf `01a29b76-…_Claude_B4`, Sitzung 6 war unterbrochen. Auftrag: Stand fortsetzen, Streckennamen unverändert)
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -296,7 +296,8 @@ Code von 1D, 1F, 1G und 1M ist fertig und besteht alle automatischen Prüfungen.
 
 ## COMMITS
 
-- **`THIS`:** Sitzung 8: Anmeldung mit Passwort-Client auf beiden Sandboxes erneut abgelehnt, BLOCKED. RENDER.STATE.md ergänzt.
+- **`THIS`:** Sitzung 10: Anmeldung auf beiden Render-Sandboxes mit Suffix-Passwort erneut abgelehnt, BLOCKED. RENDER.STATE.md ergänzt.
+- **`d62270f`:** Sitzung 9: Render-Sandboxes erneut abgelehnt (Vorgabe-Form), Handoff ergänzt.
 - **`9fa9716`:** Sitzung 7 (vierter Lauf): Erreichbarkeit beider Sandboxes ohne Passwort geprüft, beide BLOCKED. Keine Anmeldung.
 - **`0aca536`:** Sitzung 7 (Wiederaufnahme): Sandbox weiter BLOCKED, `RENDER.STATE.md` angelegt, Linienkonflikt zu `…_CLAUDE_9E` dokumentiert, Nächste Aktion neu gesetzt.
 - **`1ccf2bc`:** Sitzung 7: Receipt zu externer Sandbox (BLOCKED, Anmeldung) und Verweis auf RTX-Proben in Branch `…_CLAUDE_9E`, nicht übernommen.
