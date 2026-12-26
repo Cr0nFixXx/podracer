@@ -5,9 +5,9 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Repo:** `https://github.com/Cr0nFixXx/podracer.git`
 
-**Base Branch:** `Claude_part3_base`, Commit mit `git rev-parse origin/Claude_part3_base` eintragen
+**Base Branch:** `Claude_part3_base`, Commit `e9873cb917756afb024bbd5734285ddb1609b3ab`
 
-**Session Branch:** noch keiner, `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_<DEINE-ERSTELLTE-ID>` anlegen und eintragen
+**Session Branch:** `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_Claude_E3` (Agent-ID `Claude_E3`)
 
 **Last Successful Commit:** `none`
 
@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ## TASK DESCRIPTION
 
-**Session Number:** 0
+**Session Number:** 1
 
 **Goal:** 26 Pods, ihre Cockpits, Fahrer und Schäden auf das Niveau des Demo-Racers heben.
 
@@ -79,11 +79,11 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Status:** `IN_PROGRESS`
 
-Noch nichts umgesetzt. Teil 2 hat bis zum Ausgangspunkt keine Pod-Datei geändert.
+Sitzung 1 gestartet (Planungs-Checkpoint). Branch angelegt und eingetragen. Noch keine Pod-Datei geändert. Teil 2 hat bis zum Ausgangspunkt keine Pod-Datei geändert.
 
 ### NEXT STEP
 
-Branch und Sitzung 1 hier eintragen, committen, pushen. Dann `reference/pod-demo/src/engine/geo.ts` lesen und `src/game/forge/` mit Platten, Rohren, Scharnieren und Schrauben anlegen (3A, Punkte 1 und 2). Erster Prüfpunkt: `POD=cinder npm run check:pods`.
+`reference/pod-demo/src/engine/geo.ts` lesen und `src/game/forge/` mit Platten, Rohren, Scharnieren und Schrauben anlegen (3A, Punkte 1 und 2). Erster Prüfpunkt: `POD=cinder npm run check:pods`.
 
 ### BITTEN AN TEIL 2
 
@@ -110,3 +110,4 @@ Branch und Sitzung 1 hier eintragen, committen, pushen. Dann `reference/pod-demo
 
 ## COMMITS
 
+- `THIS` Sitzung 1: Branch und Base-SHA in `STATE.PART3.md` eingetragen (Planungs-Checkpoint, kein Code). Push zu verifizieren.
