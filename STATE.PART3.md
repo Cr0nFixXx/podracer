@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Session Branch:** `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_Claude_E3` (Agent-ID `Claude_E3`)
 
-**Last Successful Commit:** `none`
+**Last Successful Commit:** `5b34fb08b346d2b535d52ce44fcdded8085675d3` (Checkpoint 3A-1, Pflichtprüfungen grün)
 
 **Remote:** `origin`
 
@@ -77,15 +77,15 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Step:** 3A
 
-**Status:** `PENDING_CHECKS`
+**Status:** `IN_PROGRESS`
 
-Checkpoint **3A-1** (Punkte 1 und 2 des Plans). `src/game/forge/` angelegt: `geo.ts` aus `reference/pod-demo/src/engine/geo.ts` übernommen (Klasse `MB`: Platten mit Fase, Radius-Ecken, Vertiefungen, Lamellen und Rückseitenrippen, dazu Rohre, Leitungen, Drehkörper, Tragflächen, Schrauben), gegen `three` statt `three/webgpu` gebaut. Metrische UVs (1 UV = 1 m) und die Masken je Vertex (Kante, Vertiefung, Hitze, Werkstoff) liefert `MB`. Neu: `hinge.ts` (Scharnier mit Rollen, Stift, Lappen und Schrauben, gibt einen `HingePoint` zurück) und `math.ts`. Sieben neue Modultests in `tools/ci/unitPods.ts`.
+Checkpoint **3A-1 VERIFIED** auf `5b34fb0` (siehe CHECKS). Inhalt: Checkpoint **3A-1** (Punkte 1 und 2 des Plans). `src/game/forge/` angelegt: `geo.ts` aus `reference/pod-demo/src/engine/geo.ts` übernommen (Klasse `MB`: Platten mit Fase, Radius-Ecken, Vertiefungen, Lamellen und Rückseitenrippen, dazu Rohre, Leitungen, Drehkörper, Tragflächen, Schrauben), gegen `three` statt `three/webgpu` gebaut. Metrische UVs (1 UV = 1 m) und die Masken je Vertex (Kante, Vertiefung, Hitze, Werkstoff) liefert `MB`. Neu: `hinge.ts` (Scharnier mit Rollen, Stift, Lappen und Schrauben, gibt einen `HingePoint` zurück) und `math.ts`. Sieben neue Modultests in `tools/ci/unitPods.ts`.
 
 Noch offen in 3A: Punkt 3 (`podKit.ts`, `podEngineKit.ts`, `podFoundry.ts` auf die Schmiede umstellen, `HardPoints` erhalten), Punkt 4 (vierte Detailstufe, mittlere Gegnerstufe), Punkt 5 (neue Budgets in `tools/ci/pods.ts`). Die Schmiede ist noch an kein Modell angeschlossen, deshalb ändert sich kein Audit-Wert.
 
 ### NEXT STEP
 
-Erste Prüfung, kein neues Feature: `bash tools/harness/gates.sh <SHA dieses Commits>` auf dem CPU-Render-Rechner (Arbeitsbaum mit `.git` per rsync dorthin, siehe `/root/RENDER.STATE.md`). Bei Erfolg Quittung als reiner STATE-Commit, danach Punkt 3.
+Checkpoint **3A-2** (Punkt 3, erste Scheibe, rein additiv): Brücke von der Schmiede in den bestehenden `PartBuilder` (`podKit.ts`), damit neue Schmiede-Bauteile im heutigen Material-Vertrag (`position/normal/uv/aLiv`) nutzbar sind, ohne ein vorhandenes Modell zu verändern. Dazu ADR `docs/adr/0030-…` (Vertex-Vertrag in zwei Stufen; die vierte Detailstufe kommt als **neues** Feld in `settings.ts`, weil `geometry` 1..3 bleibt) und Tests in `tools/ci/unitPods.ts`. Danach `POD=cinder npm run check:pods` (muss unverändert sein), dann Gates auf dem gepushten Stand.
 
 ### BITTEN AN TEIL 2
 
@@ -114,7 +114,7 @@ Erste Prüfung, kein neues Feature: `bash tools/harness/gates.sh <SHA dieses Com
 | 2026-12-26 19:17 | 3A-1 | Arbeitsbaum vor Commit | `npx tsc --noEmit -p .` | PASS | Exit 0 |
 | 2026-12-26 19:17 | 3A-1 | Arbeitsbaum vor Commit | `POD=cinder npm run check:pods` | PASS | cinder `ok`: hero q3 49 / 130272, Hülle 0.00, stale 0.03 (unverändert, Schmiede noch nicht eingebunden) |
 | 2026-12-26 19:17 | 3A-1 | Arbeitsbaum vor Commit | `node tools/ci/bereiche.mjs teil3` | PASS | 0 fremde Dateien |
-| 2026-12-26 19:17 | 3A-1 | THIS | `bash tools/harness/gates.sh THIS` (CPU-Render-Rechner) | PENDING | npm run check, harness:build, build:web, check:net, build |
+| 2026-12-26 19:31 | 3A-1 | `5b34fb08b346d2b535d52ce44fcdded8085675d3` | `bash tools/harness/gates.sh 5b34fb0` (CPU-Render-Rechner, Worktree des gepushten Commits) | PASS | `BESTANDEN 5b34fb0`: check exit 0 in 633 s (`All 445 unit checks passed`, `All tracks passed`, Net check passed), harness:build 0, build:web 0 (11 s), check:net 0 (HTTP 200), build 0 (16 s), keine geänderten Dateien |
 
 ## PROBLEMS/LIMITS
 
@@ -124,5 +124,5 @@ Erste Prüfung, kein neues Feature: `bash tools/harness/gates.sh <SHA dieses Com
 
 ## COMMITS
 
-- `THIS` 3A-1: Schmiede `src/game/forge/` (Platten, Rohre, Scharnier, Schrauben, metrische UVs, Masken) und sieben Modultests. Push zu verifizieren, Pflichtprüfungen ausstehend.
+- `5b34fb08b346d2b535d52ce44fcdded8085675d3` 3A-1: Schmiede `src/game/forge/` (Platten, Rohre, Scharnier, Schrauben, metrische UVs, Masken) und sieben Modultests. Push verifiziert, Pflichtprüfungen PASS.
 - `f3526796adaa0217f33e8c431218591735c8c8f3` Sitzung 1: Branch und Base-SHA in `STATE.PART3.md` eingetragen (Planungs-Checkpoint, kein Code). Push verifiziert.
