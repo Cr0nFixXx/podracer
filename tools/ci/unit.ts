@@ -12,6 +12,7 @@ import { FogPicker, fogBodies, frontAt, FRONT_NEAR, upwindEdge } from '../../src
 import { Coat, COAT } from '../../src/game/render/coat';
 import { podPush } from '../../src/game/render/dustField';
 import { roomAt, SHOULDER } from '../../src/game/render/room';
+import { podTests } from './unitPods';
 import { LIMIT, shaderLimits } from './shaderlimits';
 import { OCC_STEPS, SUN_STEPS, packGround, unpackGround } from '../../src/game/render/groundPack';
 import * as THREE from 'three';
@@ -7139,6 +7140,8 @@ test('ocean: the map of depths follows the shore and asks for the drawn land onl
   let worst = 0; for (let j = 0; j < im.height; j += 3) for (let i = 0; i < im.width; i += 3) { const x = d.x0 + (i + 0.5) * d.sx / im.width, z = d.z0 + (j + 0.5) * d.sz / im.height, r = Math.hypot(x, z), depth = im.data[j * im.width + i] / 255 * 16 - 2, want = 6 - r * 0.05 * (1 + 0.1 * Math.sin(z / 40)); if (Math.abs(want) < 0.6) worst = Math.max(worst, Math.abs(depth - want)); }
   ok(worst < 0.12, `off by ${worst.toFixed(2)} m at the shore`); ok(asked < im.width * im.height * 0.4, `${asked} questions for ${im.width * im.height} points`);
 });
+
+podTests({ test, ok, eq, throws }); // part 3 keeps its own checks in unitPods.ts
 
 // (last: it draws every world with the real post chain on a device made of paper, see shaderlimits.ts)
 const LIMITS = 'materials: no material of any world binds more than 16 textures or samplers per stage';

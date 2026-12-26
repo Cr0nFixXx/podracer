@@ -1,6 +1,6 @@
 # Teil 3: Pods, Cockpits, Fahrer, Schaden
 
-**Nächste Aktion:** Nach Abnahme von Teil 2 mit Schritt 3A beginnen.
+**Nächste Aktion:** 3A. Läuft seit 26.12.2026 **parallel zu Teil 2** auf einem eigenen Branch, Grenze und Reihenfolge in [PART3.AGENT.HANDOFF.md](PART3.AGENT.HANDOFF.md), Stand in [STATE.PART3.md](STATE.PART3.md).
 
 **Stand:** Plan fertig, noch nichts umgesetzt. Zeitklassen S/M/L/XL: siehe [Teil 1](PLAN.PART1.md).
 **Qualitätsmaßstab:** `reference/pod-demo/`, vor allem die Bilder `02-klappen` und `04-cockpitgondel` in `shots/`.
@@ -47,7 +47,7 @@ Zum Vergleich: Der Demo-Racer hat auf Stufe Hoch 2,1 Mio. Dreiecke (gemessen). N
 1. Shader aus der Demo als neue Basis für `hullMaterial` und die geteilten Gegner-Materialien.
 2. Lackierungen (`LIVERY_PATTERNS`), Finish und eigene Farben unverändert wählbar.
 3. Zustand sichtbar: Rennstaub, Ruß, Schrammen und Brandspuren wachsen über das Rennen.
-4. Weltstaub aus 2I: Sandfarbe auf Tatooine, Asche auf Mustafar, Reif auf Ando Prime und Ilum.
+4. Weltstaub: `COAT` aus `render/coat.ts` lesen (vorhanden seit 1L). Sandfarbe auf Tatooine, Asche auf Mustafar, Reif auf Ando Prime und Ilum. Bauch zuerst, Regen wäscht ab.
 5. Glühen von Düse und Hitzeblechen nach Temperatur in Schwarzkörperfarbe.
 
 **Abnahme:** Gegnerfarbe in Nah- und Fernstufe identisch. Texturen je Material unter 16.

@@ -131,7 +131,7 @@ T = Tunnel, U = Unterführung, H = Höhle.
 4. Tunnel, Brücken, Hochbahnen und Set-Pieces (Bogen, Tor, Rotor, Rollfels, Eisfall, Brücke) je Welt neu verkleiden. Maße und Kollision bleiben.
 5. Beschilderung in eigener Schrift mit erfundenen Marken. Vorhandene Banner mit fremden Namen werden ersetzt.
 
-**Dateien:** neu `forge/`, `world.ts`, `setPieces.ts`, `landmarks.ts`, `props.ts`, `scifi.ts`, `mechProps.ts`.
+**Dateien:** neu `buildings/` (`forge/` gehört seit 26.12.2026 Teil 3), `world.ts`, `setPieces.ts`, `landmarks.ts`, `props.ts`, `scifi.ts`, `mechProps.ts`.
 **Abnahme:** Startbilder aller acht Planeten nebeneinander: jeder Planet ist ohne Himmel erkennbar.
 
 ### 2H Zerstörbare Objekte · L
@@ -153,7 +153,7 @@ T = Tunnel, U = Unterführung, H = Höhle.
 1. Furchen mit eigenem Relief, Randwulst und Schatten statt reiner Tönung.
 2. Schneedecke behält ihre Fahrwirkung (`SnowField`), Tiefe optisch bis 60 cm.
 3. Wind verfüllt Spuren je Welt unterschiedlich schnell.
-4. Pods nehmen Weltstaub an: Bauch zuerst, abgewaschen durch Regen.
+4. Entfällt: Weltstaub auf den Pods übernimmt Teil 3 (3B, Punkt 4).
 
 **Abnahme:** Prüfungen `snow:` und `sand:` in `tools/ci/unit.ts` unverändert grün.
 

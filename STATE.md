@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 17
+**Session Number:** 18
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -83,47 +83,7 @@ Part of the Skill: arena-wa-state
    - [ ] *2RA: Kristallschlucht-Sprint*
    - [ ] *2RB: Prismen-Ring*
    - [ ] *2S: Abnahme Teil 2*
-3. [ ] *Teil 3: Pods, Cockpits, Fahrer, Schaden*
-   - [ ] *3A: Pod-Schmiede*
-   - [ ] *3B: Lack, Metall, Alterung*
-   - [ ] *3C: Klappensystem*
-   - [ ] *3D: Triebwerk, Düse, Abgas, Hitze*
-   - [ ] *3E: Überlast und Funken*
-   - [ ] *3F: Schwebephysik*
-   - [ ] *3G: Schadensmodell*
-   - [ ] *3H: Crash und Explosion*
-   - [ ] *3I: Cockpits und Armaturen*
-   - [ ] *3J: Fahrer*
-   - [ ] *3K: Animationen*
-   - [ ] *3L: Tuning- und Style-Teile*
-   - [ ] *3N: Hangar und Vorschau*
-   - [ ] *3O: Abnahme Teil 3*
-   - [ ] *3MA: Aurora XR-7*
-   - [ ] *3MB: Vrak Splitter-X*
-   - [ ] *3MC: Tenroc 6-Fach*
-   - [ ] *3MD: Quadra Lumber*
-   - [ ] *3ME: Hollo Needle*
-   - [ ] *3MF: Tyr Vespa*
-   - [ ] *3MG: Beerak Fireflare*
-   - [ ] *3MH: Pagali Ironclad*
-   - [ ] *3MI: Mak Starling*
-   - [ ] *3MJ: Mandrel Ram*
-   - [ ] *3MK: Tarn Cyclone*
-   - [ ] *3ML: Lyss Halo-9*
-   - [ ] *3MM: Dorn Manta*
-   - [ ] *3MN: Quill Voltspire*
-   - [ ] *3MO: Kestrel VX-9*
-   - [ ] *3MP: Vanta Rift*
-   - [ ] *3MQ: CODEX-01*
-   - [ ] *3MR: Vesper K-6*
-   - [ ] *3MS: Bastion R-4*
-   - [ ] *3MT: GPT-01*
-   - [ ] *3MU: Silex V3*
-   - [ ] *3MV: Nautil IX*
-   - [ ] *3MW: VORTEX-09*
-   - [ ] *3MX: Khepra S6*
-   - [ ] *3MY: Helix Q-7*
-   - [ ] *3MZ: Cinder CX-32*
+3. [ ] *Teil 3: Pods, Cockpits, Fahrer, Schaden* (zweiter Agent, Fortschritt nur in [STATE.PART3.md](STATE.PART3.md) auf dessen Branch)
 4. [ ] *Teil 4: Optimierung und HUD*
    - [x] *4A: Messstand*
    - [ ] *4B: Geometrie und Sichtbarkeit*
@@ -151,12 +111,17 @@ Fertig: offenes Meer (Punkte 1 bis 3). Drei Wellenfelder aus einem JONSWAP-Spekt
 
 ### NEXT STEP
 
-`/root/bin/gates.sh <SHA>` auf der CPU-Sandbox für den Commit dieses Standes. Danach Punkt 5 von 2E: Krustenplatten der Lava in `lavaSeaMaterial`, klarere Oberfläche für Methan, dann Punkt 4.
+`bash tools/harness/gates.sh <SHA dieses Standes>` (oder `/root/bin/gates.sh` auf der CPU-Sandbox). Der Lauf gilt auch für das Meer aus `2b5c3ca`. Besteht er, `Claude_part3_base` auf diesen Commit setzen. Danach Punkt 5 von 2E: Krustenplatten der Lava in `lavaSeaMaterial`, klarere Oberfläche für Methan, dann Punkt 4.
+
+**Zweiter Agent:** baut seit 26.12.2026 Teil 3 auf `Claude_part3_<NAME>_<HEX>`. Grenze und Regeln: [PART3.AGENT.HANDOFF.md](PART3.AGENT.HANDOFF.md). Vor jedem Commit `node tools/ci/bereiche.mjs teil2`.
 
 ### LAST CHANGES
 
 #### FILES
 
+- `PART3.START.md`, `PART3.AGENT.HANDOFF.md`, `STATE.PART3.md`: Startbefehl, Anweisung und Statusdatei für den zweiten Agenten.
+- `tools/ci/bereiche.mjs`: meldet Dateien, die dem anderen Teil gehören. `tools/ci/unitPods.ts`: eigene Testdatei für Teil 3. `tools/harness/gates.sh`: Pflichtprüfungen eines Commits auf jeder Maschine.
+- `PLAN.PART2.md`, `PLAN.PART3.md`, `HANDOFF.md`: `forge/` gehört Teil 3, 2G nutzt `buildings/`, Weltstaub auf Pods wandert zu 3B.
 - `src/game/oceanBake.ts` (neu), `texWorker.ts`: Spektrum, Fourier-Transformation, zugespitzte Kämme, Schaum, Schleife ohne Naht (2E).
 - `src/game/ocean.ts` (neu), `terrainMaterial.ts`, `world.ts`: Wassernetz, Tiefenkarte, Farbe nach Tiefe, Lichtnetze, Brandung (2E).
 - `src/game/world.ts`: Bewuchs sperrt keinen Erzählort mehr (2D).
@@ -303,8 +268,10 @@ Fertig: offenes Meer (Punkte 1 bis 3). Drei Wellenfelder aus einem JONSWAP-Spekt
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-26T13:36Z | 2E | `THIS` | npm run check, harness:build, build:web, check:net, build (CPU-Sandbox) | PENDING | |
-| 2026-12-26T13:33Z | 2E | `THIS` | Meer aus 60 m Höhe, senkrecht, 2 m über dem Wasser, ruhig und Sturm, WebGPU und WebGL2 (Radeon Pro VII) | PASS | 0 Shaderfehler, kein Kachelmuster, beide Renderer gleich. |
+| 2026-12-26T14:46Z | 2E | `THIS` | npm run check, harness:build, build:web, check:net, build | PENDING | Gilt auch für `2b5c3ca`. |
+| 2026-12-26T14:42Z | 2E | `THIS` | Merge-Versuch: beide Teile ändern Statusdatei, Übergabe, Tests, `Game.ts` | PASS | Ohne Vorbereitung vier Konflikte, mit ihr keiner. |
+| 2026-12-26T13:36Z | 2E | `2b5c3ca56e116ad6ed44e386aeafb358e55022ad` | npm run check, harness:build, build:web, check:net, build (CPU-Sandbox) | PENDING | |
+| 2026-12-26T13:33Z | 2E | `2b5c3ca56e116ad6ed44e386aeafb358e55022ad` | Meer aus 60 m Höhe, senkrecht, 2 m über dem Wasser, ruhig und Sturm, WebGPU und WebGL2 (Radeon Pro VII) | PASS | 0 Shaderfehler, kein Kachelmuster, beide Renderer gleich. |
 | 2026-12-26T13:30Z | 2D | `THIS` | Lückenmessung im Spiel: `jungle`, `canopy`, `aquilaris`, `howler` | PASS | 0 Abschnitte über 400 m. |
 | 2026-12-26T13:20Z | 2D | `f4e01460c5f800424bbb51f1d8669ba366008830` | npm run check, harness:build, build:web, check:net, build (CPU-Sandbox) | PASS | Alle Exit 0: 434 Modultests, 17 Strecken, 26 Modelle, Relay, HTTP 200. |
 | 2026-12-26T13:22Z | 2D | `f4e01460c5f800424bbb51f1d8669ba366008830` | Bilder aller Erzählorte und Lückenmessung im Spiel, 17 Strecken (GPU-Sandbox) | FAIL | 0 Shaderfehler. 16 Strecken ohne Lücke, `jungle` noch 750 m: Große Bäume sperrten den Platz. Behoben, `jungle`, `canopy`, `aquilaris`, `howler` im Spiel lückenlos. |
@@ -462,6 +429,8 @@ Fertig: offenes Meer (Punkte 1 bis 3). Drei Wellenfelder aus einem JONSWAP-Spekt
 
 ## PROBLEMS/LIMITS
 
+- **Render-Sandboxes nicht erreichbar (26.12.2026, ab 14:32 UTC):** Beide Ports nehmen die Verbindung an und schließen sie nach 0,15 s, bevor der SSH-Dienst antwortet. SSH zu anderen Servern geht. Bis dahin Prüfungen lokal, ein Lauf dauert dort länger.
+- **`.git` klein halten:** Ein voller Klon hat 116 MB, nach dem letzten Neustart fehlte der Ordner. Flach klonen (`--depth 12 --single-branch`).
 - **Boden neben der Strecke (neue Kette), behoben in Sitzung 7:** mit SSGI durchsichtig, weil das Gelände 17 statt 16 Texturen band. Frühere Prüfungen fanden es nicht, weil die Prüfseite Schattenstufe 1 erzwang und `ultra` den Schalter `ssgi=1` zurücksetzte. Die Prüfung vom 25.12. 01:22 Uhr („höchstens 14“) lief ohne SSGI und ohne Schattenlampen und ist überholt.
 - **Eis, Malastare, Ilum (neue Kette):** Der Geländeshader war seit dem Ausgangsstand ungültig, unabhängig von SSGI. Behoben und mit `shaderlimits.ts` geprüft, auf einer Grafikkarte noch nicht nachgesehen.
 - **Messung auf der GPU-Sandbox:** Die Karte bleibt unter Last bei 860 von 1.700 MHz, absolute Zeiten sind etwa doppelt so hoch wie möglich. „GPU Gesamt“ im Messlauf reicht vom ersten bis zum letzten Durchgang und enthält die Zeit, in der die Karte auf den Prozessor wartet. Engpass ist der Prozessor (Zeichenbefehle), nicht die Karte.
@@ -480,7 +449,8 @@ Fertig: offenes Meer (Punkte 1 bis 3). Drei Wellenfelder aus einem JONSWAP-Spekt
 
 ## COMMITS
 
-- **`THIS`:** 2D: Quittung. 2E: Offenes Meer aus dem Wellenspektrum.
+- **`THIS`:** Teil 3 für einen zweiten Agenten vorbereitet: Grenze, Übergabe, eigene Status- und Testdatei.
+- **`2b5c3ca56e116ad6ed44e386aeafb358e55022ad`:** 2D: Quittung. 2E: Offenes Meer aus dem Wellenspektrum.
 - **`f4e01460c5f800424bbb51f1d8669ba366008830`:** 2D: Erzählorte und Streu nach Ursache.
 - **`55029eb32d44861a2713d1450385cad4e26c07c3`:** 2C: Quittung. 2D: Zwischenstand Erzählorte, noch nicht geprüft.
 - **`754351989bae7d2a59375bb064c493fb2585f390`:** 2C: Ränder auf allen Strecken ohne gerade Kante, Messwerkzeug erkennt den Boden.

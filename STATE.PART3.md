@@ -1,0 +1,112 @@
+# STATE.PART3.md
+Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` gehört Teil 2 und bleibt unberührt.
+
+## GIT
+
+**Repo:** `https://github.com/Cr0nFixXx/podracer.git`
+
+**Base Branch:** `Claude_part3_base`, Commit mit `git rev-parse origin/Claude_part3_base` eintragen
+
+**Session Branch:** noch keiner, `Claude_part3_<NAME>_<HEX>` anlegen und eintragen
+
+**Last Successful Commit:** `none`
+
+**Remote:** `origin`
+
+**Pull Request:** Keiner. Nur der eigene Branch ist für Pushes freigegeben, kein Merge nach `Claude_proto`.
+
+## TASK DESCRIPTION
+
+**Session Number:** 0
+
+**Goal:** 26 Pods, ihre Cockpits, Fahrer und Schäden auf das Niveau des Demo-Racers heben.
+
+**Scope and exclusions:** [PLAN.PART3.md](PLAN.PART3.md), Grenze zu Teil 2 und Schnittstellen in [PART3.AGENT.HANDOFF.md](PART3.AGENT.HANDOFF.md). IDs, Reihenfolge, Fahrwerte und Kollisionsformen bleiben. Alle Formen und Fahrer sind eigene Entwürfe.
+
+**Acceptance criteria:** Jeder Schritt erfüllt die Abnahme in seinem Plan. `node tools/ci/bereiche.mjs teil3` meldet keine fremde Datei.
+
+**Required checks:** `bash tools/harness/gates.sh <commit>` (npm run check, harness:build, build:web, check:net, build), dazu Bildproben des betroffenen Racers auf WebGPU und WebGL2.
+
+## TODO PROGRESS LIST
+
+3. [ ] *Teil 3: Pods, Cockpits, Fahrer, Schaden*
+   - [ ] *3A: Pod-Schmiede*
+   - [ ] *3B: Lack, Metall, Alterung*
+   - [ ] *3C: Klappensystem*
+   - [ ] *3D: Triebwerk, Düse, Abgas, Hitze*
+   - [ ] *3E: Überlast und Funken*
+   - [ ] *3F: Schwebephysik*
+   - [ ] *3G: Schadensmodell*
+   - [ ] *3H: Crash und Explosion*
+   - [ ] *3I: Cockpits und Armaturen*
+   - [ ] *3J: Fahrer*
+   - [ ] *3K: Animationen*
+   - [ ] *3L: Tuning- und Style-Teile*
+   - [ ] *3MZ: Cinder CX-32*
+   - [ ] *3MA: Aurora XR-7*
+   - [ ] *3MB: Vrak Splitter-X*
+   - [ ] *3MC: Tenroc 6-Fach*
+   - [ ] *3MD: Quadra Lumber*
+   - [ ] *3ME: Hollo Needle*
+   - [ ] *3MF: Tyr Vespa*
+   - [ ] *3MG: Beerak Fireflare*
+   - [ ] *3MH: Pagali Ironclad*
+   - [ ] *3MI: Mak Starling*
+   - [ ] *3MJ: Mandrel Ram*
+   - [ ] *3MK: Tarn Cyclone*
+   - [ ] *3ML: Lyss Halo-9*
+   - [ ] *3MM: Dorn Manta*
+   - [ ] *3MN: Quill Voltspire*
+   - [ ] *3MO: Kestrel VX-9*
+   - [ ] *3MP: Vanta Rift*
+   - [ ] *3MQ: CODEX-01*
+   - [ ] *3MR: Vesper K-6*
+   - [ ] *3MS: Bastion R-4*
+   - [ ] *3MT: GPT-01*
+   - [ ] *3MU: Silex V3*
+   - [ ] *3MV: Nautil IX*
+   - [ ] *3MW: VORTEX-09*
+   - [ ] *3MX: Khepra S6*
+   - [ ] *3MY: Helix Q-7*
+   - [ ] *3N: Hangar und Vorschau*
+   - [ ] *3O: Abnahme Teil 3*
+
+## DETAILS
+
+### CURRENT PART/STEP
+
+**Step:** 3A
+
+**Status:** `IN_PROGRESS`
+
+Noch nichts umgesetzt. Teil 2 hat bis zum Ausgangspunkt keine Pod-Datei geändert.
+
+### NEXT STEP
+
+Branch und Sitzung 1 hier eintragen, committen, pushen. Dann `reference/pod-demo/src/engine/geo.ts` lesen und `src/game/forge/` mit Platten, Rohren, Scharnieren und Schrauben anlegen (3A, Punkte 1 und 2). Erster Prüfpunkt: `POD=cinder npm run check:pods`.
+
+### BITTEN AN TEIL 2
+
+- Keine.
+
+### LAST CHANGES
+
+#### FILES
+
+- Keine.
+
+#### COMPLETED STEPS
+
+- Keine.
+
+### CHECKS
+
+| UTC | Step | Commit | Command or procedure | Result | Evidence |
+|---|---|---|---|---|---|
+
+## PROBLEMS/LIMITS
+
+- Der Pod-Audit prüft heute höchstens 250.000 Dreiecke für den Spieler auf Stufe 3. 3A führt die neuen Budgets aus dem Plan ein.
+
+## COMMITS
+

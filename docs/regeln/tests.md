@@ -86,6 +86,8 @@ Seit 26.12.2026 zwei Maschinen des Auftraggebers, beide Debian 13 und dauerhaft.
 | GPU | 10 Kerne, 16 GB, Radeon Pro VII (RADV) | Alle Bildproben in voller Güte, Zeitmessungen |
 | CPU | 10 Kerne, 24 GB | Pflichtprüfungen (`/root/bin/gates.sh <SHA>`, rund 6 min), einzelne Modultests, Bildumwandlung |
 
+Ohne diese Maschinen, auf jedem Rechner mit `npm ci`: `bash tools/harness/gates.sh <SHA>` prüft einen veröffentlichten Commit in einem eigenen Arbeitsbaum. Der zweite Agent (Teil 3) hat eine eigene Maschine.
+
 ```sh
 LIVE_GPU=1 PLAYWRIGHT_DIR=/root/pw bash tools/harness/ab.sh name 5201 "engine=next&aa=smaa&sh=3&sd=2&tex=1024&rs=1&vol=3" boonta start "<Code für ein zweites Bild>"
 ```
