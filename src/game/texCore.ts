@@ -105,7 +105,9 @@ export function blur(src: Float32Array, size: number, r: number) {
   return out;
 }
 
-const KERB_RED = [0.64, 0.1, 0.07], KERB_WHITE = [0.87, 0.86, 0.82], KERB_BLUE = [0.11, 0.38, 0.74], KERB_AMBER = [0.82, 0.48, 0.08];
+
+/** The strip along the rim of a built road is worn away to a different depth every few metres (plan step 2C): it used to end in a ruler line. */
+export const frayed = (N: TileNoise, u: number, v: number) => Math.max(0.2, 2.5 * N.fbm(u < 0.5 ? 0.15 : 0.85, v, 14, 3) - 0.35 + 0.5 * (N.noise2(u < 0.5 ? 0.3 : 0.7, v, 8, 46) - 0.5)); // (no upper bound: a plateau would be a ruler line again)
 
 export interface TexBytes { map: Uint8Array; nrm: Uint8Array; rh: Uint8Array; em?: Uint8Array }
 
@@ -214,14 +216,12 @@ export function computeTexture(kind: TexKind, palette: string[], size: number, s
             h = 0.61 - groove*0.115 + rivet*0.069 - grateSlot*0.12 + f*0.108 + pid*0.038 - scratch*0.025;
             t = 0.38 + pid*0.153 + f*0.24 + scratch*0.11 - grateSlot*0.16 - groove*0.091;
             r = 0.43 + f*0.214 + groove*0.14 + grateSlot*0.19 - scratch*0.081;
-            const edge = Math.min(u, 1 - u);
-            const lane = Math.min(Math.abs(u - 0.25), Math.abs(u - 0.75));
-            if (lane < 0.0065 && Math.floor(v * 20) % 2 === 0) { direct = [0.88, 0.44, 0.06]; e = 0.38; r = 0.28; h = 0.62; }
+            const edge = Math.min(u, 1 - u) / frayed(N, u, v);
             if (edge > 0.032 && edge < 0.052) {
-              const haz = ((v * 24 + (u < 0.5 ? edge : -edge) * 12) % 1 + 1) % 1 < 0.5;
-              direct = haz ? [0.78, 0.54, 0.06] : [0.06, 0.07, 0.1]; h = 0.42; r = 0.5;
+              // (no paint on any road since 2026-12-26, plan step 2C: a beam of bare steel, scuffed)
+              const bare = 0.13 + f * 0.09 + scratch * 0.12; direct = [bare, bare * 1.03, bare * 1.1]; h = 0.42; r = 0.46 + f * 0.2;
             }
-            if (edge <= 0.032) { direct = [0.06, 0.3, 0.42]; e = 0.42; h = 0.82; r = 0.22; }
+            if (edge <= 0.032) { const bare = 0.085 + f * 0.05; direct = [bare, bare * 1.05, bare * 1.12]; h = 0.82; r = 0.4; } // (the light strip stands on the rail, not in the ground)
             break;
           }
           // The tube runs along U. Confine its power lines to recessed strips
@@ -296,13 +296,9 @@ export function computeTexture(kind: TexKind, palette: string[], size: number, s
             h = 0.54 + f*0.08 + sstep(0,0.018,seam)*0.082 - drain*0.22 + grain*0.026;
             t = 0.28 + f * 0.28 + pid * 0.16 - racing * 0.16 + streak * 0.1 - drain * 0.3;
             r = 0.4 + f * 0.22 - racing * 0.15 + drain * 0.35;
-            const lane = Math.min(Math.abs(u - 0.333), Math.abs(u - 0.666));
-            if (lane < 0.0055 && Math.floor(v * 24) % 2 === 0) { direct = [0.88, 0.88, 0.84]; r = 0.3; e = 0.22; h = 0.62; }
-            if (Math.abs(u - 0.5) < 0.004) { direct = [0.92, 0.66, 0.14]; r = 0.34; e = 0.14; h = 0.6; }
-            if (edge > 0.036 && edge < 0.046) { direct = [0.92, 0.76, 0.12]; e = 0.18; h = 0.6; }
           }
           if (kind === 'road') {
-            // Compacted circuit surface: windblown sand shoulder, repaired slab patches, tar seams, expansion joints, worn dashed centerline
+            // Compacted circuit surface: windblown sand shoulder, repaired slab patches, tar seams, expansion joints
             N.worley(u, v, 5, w2);
             const patch = w2[2] > 0.74 && edge > 0.09;
             if (patch) { t -= 0.12; r -= 0.08; h -= 0.025; if (w2[1] - w2[0] < 0.016) { t -= 0.24; h -= 0.13; r -= 0.18; } } // glossy tar seam
@@ -314,11 +310,6 @@ export function computeTexture(kind: TexKind, palette: string[], size: number, s
             const driftSand = sstep(0.22, 0.055, edge) * sstep(0.38, 0.64, N.fbm(u, v, 5, 4));
             const sRip = aeolianWave(v * 44 + u * 8 + f * 2) * driftSand;
             t += driftSand * 0.22 + sRip * 0.06; h += driftSand * 0.08 + sRip * 0.05; r += driftSand * 0.1;
-            const paintWear = sstep(0.32, 0.62, N.fbm(u, v, 18, 3));
-            if (Math.abs(u - 0.5) < 0.005 && (v * 10) % 1 < 0.52 && paintWear > 0.25) {
-              const pw = 0.68 + 0.24 * paintWear;
-              direct = [0.88 * pw, 0.82 * pw, 0.7 * pw]; r = 0.52; h = 0.57;
-            }
           }
           if (kind === 'lavaRoad') {
             // Slagged basalt paving blocks + incandescent magma veins + golden cooling rims
@@ -335,26 +326,21 @@ export function computeTexture(kind: TexKind, palette: string[], size: number, s
 
           // A missing photo on a natural section must never fall back to a painted road.
           if (natural) break;
-          // Shoulder grime + worn boundary line + sculpted serrated rumble kerbs
+          // Shoulder grime + sculpted serrated kerb stones out of the road's own material (no painted line or stripe since 2026-12-26)
           const dirt = sstep(0.13, 0.04, edge);
           t -= dirt * 0.14; r += dirt * 0.07;
-          if (kind !== 'cityRoad' && kind !== 'mud' && edge > 0.044 && edge < 0.052) {
-            const wearL = 0.62 + 0.34 * N.fbm(u, v, 24, 3);
-            if (wearL > 0.7) { direct = [0.84 * wearL, 0.81 * wearL, 0.74 * wearL]; r = 0.52; h = 0.58; }
-          }
-          if (edge < 0.036) {
+          const rim = edge / frayed(N, u, v);
+          if (rim < 0.036) {
             const stripe = Math.floor(v * 16) % 2;
-            const kerbA = kind === 'ice' ? KERB_BLUE : kind === 'cityRoad' ? [0.72, 0.1, 0.52] : kind === 'lavaRoad' ? KERB_AMBER : KERB_RED;
-            const kerbB = kind === 'lavaRoad' ? [0.18, 0.15, 0.13] : KERB_WHITE;
-            const base = stripe ? kerbA : kerbB;
+            ramp(cols, 0.5 + stripe * 0.16 + (N.fbm(u, v, 9, 3) - 0.5) * 0.4, col); const base = [col[0], col[1], col[2]];
             const blockSeam = 1 - sstep(0.0, 0.04, Math.min((v * 16) % 1, 1 - ((v * 16) % 1)));
             const wear = (0.72 + N.fbm(u, v, 32, 3) * 0.34) * (1 - blockSeam * 0.45);
             const ridge = Math.sin(((v * 64) % 1) * Math.PI) * 0.16;
-            const bevelK = 1 - sstep(0.026, 0.036, edge);
+            const bevelK = 1 - sstep(0.026, 0.036, rim);
             direct = [base[0] * wear, base[1] * wear, base[2] * wear];
             h = 0.52 + (0.24 + ridge - blockSeam * 0.18) * bevelK;
             r = 0.44 + grain * 0.18 + blockSeam * 0.25;
-            if (kind === 'cityRoad' && edge < 0.012) { e = 0.95; direct = [0.9, 0.3, 0.8]; }
+            
           }
           break;
         }

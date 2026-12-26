@@ -6,6 +6,7 @@
 
 | Datum | Änderung | Nachweis |
 |---|---|---|
+| 26.12. | [Übergänge: die Strecke liegt in der Landschaft](2026-12-26-uebergaenge.md) | 170 Randstellen auf 17 Strecken gemessen, Bildproben der Regionswechsel |
 | 26.12. | [Felsbaukasten: eigene Gesteine je Welt](2026-12-26-felsen.md) | Formen, Vielfalt, Detailstufen, Prozessor- und Ladezeit |
 | 26.12. | [Gebirge, Erosion, Fernland](2026-12-26-erosion.md) | Reliefkarten, Bildproben auf zwölf Strecken, Ladezeit mit und ohne Zwischenspeicher |
 | 26.12. | [Abnahme Teil 1](2026-12-26-abnahme-teil1.md) | 68 Ansichten bewertet und gemessen, Rundenfahrten auf beiden Renderern |

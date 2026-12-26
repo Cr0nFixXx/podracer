@@ -270,7 +270,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
     ledgeW = ssInv(0.49, 0.13, slope).mul(smoothstep(0.22, 0.81, crest)).mul(o.layers.ledgeAmt!);
     kC = mix(kC, color(o.layers.ledgeColor).mul(mix(float(0.85), float(1.1), mv)), ledgeW);
   }
-  const gravelBias = rT.a.sub(gT.a).mul(1.56).add(dust.bed.sub(0.17).mul(0.65));
+  const gravelBias = rT.a.sub(gT.a).mul(1.56).add(dust.bed.sub(0.17).mul(0.65)).add(dust.drift.x.mul(1.9)); // (`drift`: the belt of grit along a road wanders instead of following it like a ruler, 2C)
   const wG = settleEdge(sp.x.sub(0.055).mul(1.17), gravelBias, resolved);
   const substrate = mix(gT.a, rT.a, wG);
   const basinBias = bT.a.sub(substrate).mul(1.25).add(mv.sub(0.5).mul(0.89));

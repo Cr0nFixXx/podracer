@@ -4,7 +4,7 @@
 
 ## Aktueller Auftrag
 
-Grafik, Strecken, Pods und HUD werden in 103 Schritten erneuert. **Teil 1 (Grafikengine) ist abgenommen**, dazu der Messstand 4A. Jetzt läuft Teil 2 mit Schritt 2A (Gelände und Erosion). Die Mängelliste, die Teil 2 abarbeitet, steht im [Abnahmebericht](docs/verlauf/2026-12-26-abnahme-teil1.md). Bildproben laufen auf der GPU-Sandbox, Pflichtprüfungen auf der CPU-Sandbox. Beide sind eingerichtet, Anleitung dort unter `/root/RENDER.STATE.md`.
+Grafik, Strecken, Pods und HUD werden in 103 Schritten erneuert. **Teil 1 (Grafikengine) ist abgenommen**, dazu der Messstand 4A. Teil 2 läuft: Gelände (2A) und Felsbaukasten (2B) sind geliefert, aktuell ist 2C (Übergänge, [Bericht](docs/verlauf/2026-12-26-uebergaenge.md)). Die Mängelliste, die Teil 2 abarbeitet, steht im [Abnahmebericht](docs/verlauf/2026-12-26-abnahme-teil1.md). Bildproben laufen auf der GPU-Sandbox, Pflichtprüfungen auf der CPU-Sandbox. Beide sind eingerichtet, Anleitung dort unter `/root/RENDER.STATE.md`.
 
 | Datei | Inhalt |
 |---|---|

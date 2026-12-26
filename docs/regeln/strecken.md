@@ -56,6 +56,14 @@ Auf Aquilaris sind Wasserhöhe, Ufer, Außenhülle und Deck aufeinander abzustim
 | Felsgrenzen und Buchten | Die Physik verwendet eine glatte Linie; [borderRocks.ts](../../src/game/borderRocks.ts) liefert die sichtbaren Felsen. Buchten verbreitern die Piste auf beiden Seiten über `hw`. Gabelungen, Wände, Dachläufe und Becken ausnehmen. |
 | Gelände | Zwischen Straßen die Höhen beider Wege und unter Brücken die Unterkante einbeziehen. Mündungen freihalten, steile Flächen als Fels behandeln. Gegen grobe wie feine Tessellation prüfen. |
 
+### Ränder und Übergänge (2C)
+
+- Keine aufgemalten Linien, Streifen oder Leuchtbänder im Boden. Orientierung geben Geländer, Felsreihen, Randsteine und einzelne Leuchten.
+- Keine gerade Grenze zweier Böden über 6 m. Prüfen mit [rand.mjs](../../tools/harness/rand.mjs), siehe [Prüfungen](tests.md).
+- [roadBank.ts](../../src/game/roadBank.ts) legt Boden der Landschaft über den Rand gebauter Straßen. Nur Optik. Die Reichweite auf dem Deck bleibt unter 7,5 m, die Höhe unter Flughöhe.
+- Sichtbare Wände dürfen am Fuß zurückweichen, nie über ihre Kollisionsform vorstehen.
+- Weiche Ränder (`aFade`) brauchen Querreihen im Abstand von höchstens 2 m. Bei 6 m wird jede Kante zwischen zwei Reihen gerade.
+
 ## Landmarken
 
 [ambience.ts](../../src/game/ambience.ts) verteilt weltbezogene Gruppen. Ihre Freiflächen gelten für die gesamte Gruppe, nicht bloß ihren Mittelpunkt. Starttor, Flugverkehr und Streckendekor gehören in die vorhandenen Baugruppen. LOD-Wechsel dürfen weder Kollision noch Fahrspur verändern. Die Kurvenleittafel kündigt einen Richtungswechsel an, Pfeiltafeln und Flutlicht eine Abzweigung.

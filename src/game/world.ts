@@ -11,6 +11,7 @@ import { TUNNEL_SHOULDER, mulberry32, tunnelArc, tunnelProfile, type Path, type 
 import { borderRocks, ROCK_VARIANTS } from './borderRocks';
 import { archRock, carve, Variety, type Family } from './rockField';
 import { prepareRocks, REACH_DIRS, RockField, rockForms, rockGeometryOf, type RockForm, type RockSpot } from './rockKit';
+import { bankGeometry, wander } from './roadBank';
 import { bedHeight, canScatter, forkSoil } from './roadBed';
 import { roadChips } from './roadChips';
 import { galleryGuides } from './turnGuides';
@@ -308,7 +309,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const tb = td.bounds, tMargin = 2600 * gfx.drawDistance;
   const terrExt = { cx: (tb.minX + tb.maxX) / 2, cz: (tb.minZ + tb.maxZ) / 2, W: tb.maxX - tb.minX + tMargin * 2, D: tb.maxZ - tb.minZ + tMargin * 2 };
   const groundY = terrainMeshHeight(field, terrExt, geoQ);
-  const SHOULDER = 9 + terrainCell(geoQ) * 0.35, APRON = 1.7;
+  const SHOULDER = 9 + terrainCell(geoQ) * 0.35, APRON = 3.9; // (2C: the foot of a wall recedes by up to 2.9 m, the ground follows into its niches)
   interface EdgeStrip { w: [number, number]; k: [number, number] } // per side (0 = left, 1 = right): width in metres, kind
   const edgeStrips = new Map<Sample, EdgeStrip>();
   const stripOf = (q: Sample) => { let e = edgeStrips.get(q); if (!e) { e = { w: [0, 0], k: [0, 0] }; edgeStrips.set(q, e); } return e; };
@@ -335,9 +336,10 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     const e = edgeStrips.get(q), si = sd > 0 ? 1 : 0, w = e ? e.w[si] : 0;
     const yP = q.y + q.ramp - sd * q.hw * q.bank - d * (sd * q.bank + 0.4 / q.hw); // the road's own cross slope continued (camber + crown)
     if (d <= 0 || w <= 0) return yP;
-    if (e!.k[si] === 2) return yP + 0.34 * d / w;
+    if (e!.k[si] === 2) return yP + (0.3 + 0.75 * fbm(q.s * 0.17 + sd * 5.1, 2.7, 3)) * d / w; // (heaped up unevenly against the wall)
     const lat = sd * (q.hw + d), u = Math.min(1, d / w), t = Math.max(0, Math.min(1, (u - 0.1) / 0.56)), k = t * t * (3 - 2 * t);
-    return yP + (Math.min(groundY(q.x + q.rx * lat, q.z + q.rz * lat) + 0.16, yP) - yP) * k;
+    // (where the land stands higher than the road the shoulder climbs onto it: it used to dive under it there, and the cut was a line, 2C)
+    const g = groundY(q.x + q.rx * lat, q.z + q.rz * lat) + 0.16; return Math.max(yP + (Math.min(g, yP) - yP) * k, d > 0.7 ? Math.min(g, yP + 1.1 * d) : -1e9);
   };
 
   for (const path of td.paths) {
@@ -349,7 +351,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
       const flag = pv.gap !== b.gap || pv.canyon !== b.canyon || pv.openL !== b.openL || pv.openR !== b.openR || pv.bridge !== b.bridge || b.ramp > 0 || pv.ramp > 0 || pv.surf !== b.surf;
       const dy = Math.abs((b.y + b.ramp) - (a.y + a.ramp)) + Math.abs(b.bank - a.bank) * b.hw;
       if (flag && i - 1 > last) { idxs.push(i - 1); last = i - 1; }
-      const spacing = canScatter(b) ? (geoQ > 1 ? 1 : b.surf === SURF.road ? 3 : 2) : maxStep;
+      const spacing = canScatter(b) ? (geoQ > 1 ? 1 : b.surf === SURF.road ? 3 : 2) : b.surf > 0 && geoQ > 1 ? 1 : maxStep; // (2 m on every natural ground: its shoulders cannot thin out unevenly between rows 6 m apart, 2C)
       if (flag || i - last >= spacing || turn > 0.02 || dy > 0.36) { idxs.push(i); last = i; }
     }
     if (path.closed) idxs.push(0); else if (idxs[idxs.length - 1] !== n - 1) idxs.push(n - 1);
@@ -427,7 +429,11 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
           return;
         }
         // natural ground: fades in over the end of the previous passage and – above built decks and basins – out over the start of the next
-        const kA = prev ? span(r.a, -1, prev.a, 30) : r.a, kB = next && cls(next.sf) !== 1 ? span(last, 1, Math.min(K - 1, next.b), 30) : last;
+        // plan step 2C: one ground becomes the next over 40 … 120 m, every place in its own length, but never over more than half a passage
+        const zone = (k: number, room: number) => Math.min(Math.max(26, room * 0.5), 40 + 80 * wander(S[idxs[k]].s * 0.137 + 0.5, 211)), roomIn = prev ? dAcc[r.a] - dAcc[prev.a] : 0, roomOut = next ? dAcc[Math.min(K - 1, next.b)] - dAcc[last] : 0;
+        const kA = prev ? span(r.a, -1, prev.a, zone(r.a, roomIn)) : r.a, kB = next && cls(next.sf) !== 1 ? span(last, 1, Math.min(K - 1, next.b), zone(last, roomOut)) : last;
+        // The new ground does not come as a front: it lies in islands first, then the old one shows through in islands (`f` 0 … 1 along the zone).
+        const isle = (x: number, z: number, f: number) => { if (f <= 0 || f >= 1) return f; const at = 0.12 + 0.76 * sstep(0.26, 0.62, fbm(x / 21 + 3.3, z / 21 - 7.1, 4)); return Math.min(1, Math.max(0, sstep(at - 0.24, at + 0.24, f), (f - 0.9) * 10)) * Math.min(1, f * 9); };
         const tile = SURFACES[r.sf].tex!.tile, lift0 = 0.05 + roadDispOff, pos: number[] = [], uv: number[] = [], fade: number[] = [];
         const lenIn = Math.max(1, dAcc[r.a] - dAcc[kA]), lenOut = Math.max(1, dAcc[kB] - dAcc[last]);
         // 2026-11-23: ONE grid per passage – left shoulder · road · right shoulder – so the normals run smoothly over the road edge;
@@ -436,7 +442,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
         const cols = across + 1 + 2 * NA, kinds: number[] = []; // (kinds: per row the kind of the left and of the right edge strip)
         const shoulder = (q: Sample, sd: number, w: number, kind: number, j: number, f: number, lift: number) => {
           const d = w * SU[j], lat = sd * (q.hw + d), x = q.x + q.rx * lat, z = q.z + q.rz * lat;
-          pos.push(x, edgeY(q, sd, d) + lift, z); uv.push(x / tile, z / tile); fade.push(w > 0 ? f * (kind === 2 ? 1 : SF[j]) : 0);
+          pos.push(x, edgeY(q, sd, d) + lift, z); uv.push(x / tile, z / tile); fade.push(w > 0 ? isle(x, z, f) * (kind === 2 ? 1 : j && j < NA - 1 ? Math.min(1, Math.max(0, SF[j] + 0.95 * (wander(q.s / 5.7 + j * 4.1, sd * 7 + 60) - 0.5) + 0.7 * (wander(q.s / 2.3 + j * 9.7, sd * 7 + 75) - 0.5))) : SF[j]) : 0); // (2C: thins out here sooner, there later)
         };
         for (let k = kA; k <= kB; k++) {
           const f = Math.min(k < r.a ? (dAcc[k] - dAcc[kA]) / lenIn : 1, k > last ? 1 - (dAcc[k] - dAcc[last]) / lenOut : 1);
@@ -448,7 +454,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
           if (k > r.a+1 && k < r.b && (path.id === 0 || (idxs[k] > 70 && idxs[k] < n-70))) {
             chips.scatter(S[idxs[k-1]], q, pos, (k-kA-1)*cols+NA, cols, across);
           }
-          for (let a = 0; a <= across; a++) fade.push(f);
+          for (let a = 0, v = pos.length - (across + 1) * 3; a <= across; a++, v += 3) fade.push(isle(pos[v], pos[v + 2], f));
           for (let j = 0; j < NA; j++) shoulder(q, 1, wR, es ? es.k[1] : 0, j, f, lift);
         }
         const nrm = (() => { // smooth normals of the whole grid
@@ -544,6 +550,9 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
         // back up to 4.6 m per 2 m of height (and the cap runs level): measured by height the picture was stretched up to 2.5 times
         // there – the smeared band along every rim. The length is taken on the profile without its crags and ribs (they change from
         // one cross-section to the next: the bedding of the picture would wobble along the wall).
+        // plan step 2C: niches along the foot. The wall only ever steps BACK from the road, so it never stands closer than its collision shape.
+        // (what is built stands in folded panels of 5 m instead)
+        const niche = (hasBuiltWall(theme) ? 0.95 * Math.abs(((sAcc / 9.6 + side * 0.2) % 1 + 1) % 1 * 2 - 1) : 2.9 * wander(sAcc / 3.4, side * 5 + 130)) * lowK;
         let latTop = 0.6, vLen = 0, pOff = 0, pHh = 0;
         for (let j = 0; j < K; j++) {
           const f = j / (K - 1); const pf = f * (cliffProf.length - 1);
@@ -555,7 +564,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
           const crag = (fbm(sAcc * 0.052, f * 4.5 + side * 7, 4) - 0.5) * 5.2 * Math.min(1, f * 3.2) * lowK;
           const ribPush = -buttress * Math.sin(f * Math.PI) * Math.min(1, f * 4) * lowK; // protrudes slightly above driver height (keeps wall collision intact!)
           const fault = hasBuiltWall(theme) ? 0 : (fbm(sAcc * 0.17 + 26, hh * 13.4 - side * 2.3, 3) - 0.42) * 1.46 * Math.sin(f * Math.PI) * lowK;
-          const lat = Math.max(0.55, 0.6 + off * (H / 25) + crag + ribPush + fault);
+          const lat = Math.max(0.55, 0.6 + off * (H / 25) + crag + ribPush + fault) + niche * Math.max(0, 1 - Math.max(0, hh * H - 1.15) / 2.3); // (gone at the height a pod flies at)
           wp.push(ex + s.rx * side * lat, ey - 1.15 + hh * H, ez + s.rz * side * lat);
           vLen += Math.hypot((off - pOff) * (H / 25), (hh - pHh) * H); pOff = off; pHh = hh;
           wu.push(sAcc / 18, vLen / 18);
@@ -659,14 +668,13 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
         for (const side of [-1, 1]) {
           // Pointed V-chevron arm conforming vertex-by-vertex to the rising ramp deck
           const lIn = side * s0.hw * 0.14, lOut = side * s0.hw * 0.56;
-          const v = pos.length / 3;
-          pos.push(
-            s0.x + s0.rx * lOut, rSurf(s0, lOut), s0.z + s0.rz * lOut,
-            s1.x + s1.rx * lOut, rSurf(s1, lOut), s1.z + s1.rz * lOut,
-            s1.x + s1.rx * lIn, rSurf(s1, lIn), s1.z + s1.rz * lIn,
-            s2.x + s2.rx * lIn, rSurf(s2, lIn), s2.z + s2.rz * lIn,
-          );
-          ind.push(v, v + 1, v + 2, v + 1, v + 3, v + 2);
+          // (single lamps let into the ramp, 2C: no painted bars on any road any more, but a jump still has to be seen at full speed)
+          const at = (q: Sample, l: number) => [q.x + q.rx * l, rSurf(q, l) + 0.02, q.z + q.rz * l], A = [at(s0, lOut), at(s1, lOut)], B = [at(s1, lIn), at(s2, lIn)], cells = Math.max(3, Math.round(Math.abs(lOut - lIn) / 2.1));
+          const spot = (t: number, u: number) => [0, 1, 2].map(k => (A[0][k] + (A[1][k] - A[0][k]) * u) * (1 - t) + (B[0][k] + (B[1][k] - B[0][k]) * u) * t);
+          for (let m = 0; m < cells; m++) {
+            const v = pos.length / 3, t0 = (m + 0.36) / cells, t1 = (m + 0.64) / cells;
+            pos.push(...spot(t0, 0.4), ...spot(t0, 0.6), ...spot(t1, 0.4), ...spot(t1, 0.6)); ind.push(v, v + 1, v + 2, v + 1, v + 3, v + 2);
+          }
         }
       }
     }
@@ -798,6 +806,15 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   for (let i = 0; i < S.length; i += 110) { const s = S[i]; const side = (i / 110) % 2 ? 1 : -1; tvCams.push(new THREE.Vector3(s.x + s.rx * side * (s.hw + 6), s.y + 7 + (s.canyon ? 6 : 0), s.z + s.rz * side * (s.hw + 6))); }
 
   // (drifts: the loose ground of the world – sand, snow – blown against the borders; none on passages that are that ground themselves)
+  // plan step 2C: the land comes up over the rim of what is built (roadBank.ts), in the picture of the stony ground beside every road
+  {
+    const g = bankGeometry({ paths: td.paths, land: groundY, edgeDist: field.edgeDist, across, lift: 0.05 + roadDispOff, tile: 7.2 });
+    if (g) {
+      // (the moon and the snow lie beside the road as they are, everywhere else grit does: see `splat` in terrain.ts)
+      let mat = surfBlend.get(T === 'prison' ? SURF.regolith : theme.id === 'ice' ? SURF.snow : -1); if (!mat) { mat = surfaceMaterial(gravelTex, { ...groundOptions(SURF.gravel, theme, { plx, layers, bump, sim: 0, core }), fade: 'soft' }); mat.name = 'groundBlend'; disposables.push(mat); }
+      batcher.addStrip(g, mat, 5400, false, GROUND_ORDER.OVER);
+    }
+  }
   const driftSurf = theme.id === 'ice' ? SURF.snow : theme.id === 'desert' || theme.id === 'mesa' ? SURF.sand : -1;
   const drift = surfBlend.has(driftSurf) ? { mat: surfBlend.get(driftSurf)!, tile: SURFACES[driftSurf].tex!.tile, same: [driftSurf, theme.id === 'ice' ? SURF.powder : SURF.dunes] } : undefined;
   const detail = addTrackDetail(td, theme, group, disposables, rng, rockMat, { across, disp: roadDispOff, detail: gfx.detail, tvCams, batcher, groundTex, heightAt: (x, z) => groundMin(x, z, 1.8), drift });

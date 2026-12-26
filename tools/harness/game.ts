@@ -1,4 +1,5 @@
-import './proben'; // acceptance probes (`npm run proben`)
+import './proben';
+import './rand'; // acceptance probes (`npm run proben`)
 import * as THREE from 'three';
 import { Game } from '../../src/game/Game';
 import { TRACKS } from '../../src/game/data';

@@ -143,20 +143,25 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2C
 
-**Status:** `IN_PROGRESS`
+**Status:** `PENDING_CHECKS`
 
-2B ist abgenommen. Aus 2A offen: kameranahe Verfeinerung des Geländes auf 0,5 m (Punkt 3). 2C läuft: Die unterbrochene Arbeit (Fahrbahnstriche entfernt, Startplätze als Einsätze im Boden) lag ungesichert auf der GPU-Sandbox und ist übernommen.
+Punkte 1, 3 und 4 sind gebaut und gemessen ([Bericht](docs/verlauf/2026-12-26-uebergaenge.md)): 159 von 170 Randstellen ohne gerade Materialkante über 6 m. Die Abnahme verlangt alle, elf fehlen, die längste misst 11,8 m (Henker-Sprint, Startbereich). Punkt 5 (Physik) ist unberührt. Punkt 2 (Relief auf der Fahrbahn) besteht aus 1H, ist hier aber nicht gemessen. Aus 2A offen: kameranahe Verfeinerung des Geländes auf 0,5 m (Punkt 3).
 
 **Vorgabe des Auftraggebers (25.12.2026):** keine Bildproben auf der RTX 4090 mehr anfordern, Leistungsmessungen erst im Optimierungsteil. Starke Einbrüche meldet er selbst. Bildproben laufen auf der GPU-Sandbox ([Regeln](docs/regeln/tests.md)).
 
 ### NEXT STEP
 
-2C, Punkt 1: `node tools/harness/rand.mjs` auf der GPU-Sandbox misst je Strecke zehn Randstellen, Grenze 6 m gerade Kante.
+`/root/bin/gates.sh <SHA>` auf der CPU-Sandbox für den Commit dieses Standes. Danach die sieben offenen Randstellen an Decks (Liste im Bericht), zuerst Henker-Sprint 27 rechts, und Punkt 2 messen. Dann 2C abhaken und weiter mit 2D.
 
 ### LAST CHANGES
 
 #### FILES
 
+- `src/game/roadBank.ts` (neu), `world.ts`: Boden der Landschaft über dem Rand gebauter Straßen, Wandfuß mit Nischen, Regionswechsel über 40 bis 120 m in Inseln, dichtere Querreihen, Rampenpfeile als Leuchten (2C).
+- `src/game/texCore.ts`, `textures.ts`: Fahrbahntexturen ohne Linien, Farbblöcke und Leuchtbänder, ausgefranster Randstreifen, Fingerabdruck des Zwischenspeichers erweitert (2C).
+- `src/game/trackDetail.ts`: Startplätze als Einsätze im Boden, Randsteine aus dem Gestein der Welt mit Lücken, Sandwehen laufen nach außen aus (2C).
+- `src/game/terrainMaterial.ts`: Geröllzone am Weg mit unruhiger Grenze (2C).
+- `tools/harness/rand.mjs`, `rand.ts`, `tools/ci/unit.ts`: Messung der Fahrbahnränder, zwei Tests zur Anschüttung.
 - `src/game/rockField.ts`: Formen als Volumen, `carve` für alle Detailstufen, Vielfalt-Regel `Variety`, Felstore (2B).
 - `src/game/rockKit.ts`: Netze, Formen in den Textur-Workern, `RockField` mit einem Objekt je Form und Stufe (2B).
 - `src/game/world.ts`, `borderRocks.ts`, `materials.ts` (`seat`), `texWorker.ts`: Platzierung, Geröll um Türme, Felsreihen, Ablagerung am Fuß (2B).
@@ -286,6 +291,9 @@ Part of the Skill: arena-wa-state
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-26T04:58Z | 2C | `THIS` | npm run check, harness:build, build:web, check:net, build (CPU-Sandbox) | PENDING | |
+| 2026-12-26T04:56Z | 2C | `THIS` | Bildproben auf sechs Strecken, Ansichten `start`, `e`, `tempo` (Radeon Pro VII) | PASS | 0 Shaderfehler, keine Rückschritte im Bild. |
+| 2026-12-26T04:52Z | 2C | `THIS` | rand.mjs, 17 Strecken, je zehn Randstellen, Grenze 6 m | FAIL | 159 von 170 bestehen, längste Kante 11,8 m. Vor dem Umbau auf acht Strecken 26 von 80. |
 | 2026-12-26T03:45Z | 2B | `ef543a92c22bde240d27451d27daca84fe3cbce6` | npm run check, harness:build, build:web, check:net, build (CPU-Sandbox) | PASS | Alle Exit 0: 430 Modultests, 17 Strecken, HTTP 200, 589 s. |
 | 2026-12-26T03:40Z | 2B | `ef543a92c22bde240d27451d27daca84fe3cbce6` | Bildproben auf neun Strecken, Ansichten `landschaft`, `e`, `tempo` (Radeon Pro VII) | PASS | 0 Shaderfehler, Bilder im [Bericht](docs/verlauf/2026-12-26-felsen.md). |
 | 2026-12-26T03:36Z | 2B | `ef543a92c22bde240d27451d27daca84fe3cbce6` | laden3.sh boonta, „Hoch“, 1920 x 1080: Prozessorzeit je Bild, alter Stand gegen neuen | PASS | 24,3 auf 23,1 ms trotz 24 statt 8 Formen. Die Welt wartet 0 ms auf die Formen. |
@@ -451,7 +459,8 @@ Part of the Skill: arena-wa-state
 
 ## COMMITS
 
-- **`THIS`:** 2B: Quittung, Sitzung 15 beginnt 2C.
+- **`THIS`:** 2C: Fahrbahnränder, Regionswechsel, Startplätze, Messwerkzeug für Ränder.
+- **`634acb0ddf11766a10796bdee09e3d2930a804ac`:** 2B: Quittung, Sitzung 15 beginnt 2C.
 - **`ef543a92c22bde240d27451d27daca84fe3cbce6`:** 2B: Felsbaukasten mit 24 Formen je Welt, Vielfalt-Regel, ein Feld statt vieler Objekte.
 - **`dc495f9c7199cf3e252c72af48a4511e86c82b32`:** 2B: Gewachsener Fels in Metern statt je Objekt, Bewuchs in Vertiefungen.
 - **`801ddeafc0c608fd353fa41f7bee1c658a389b87`:** 2A: Gebirge durch Hebung und Flüsse, Fernland, Karten im Material.

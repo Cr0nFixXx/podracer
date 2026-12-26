@@ -1,5 +1,6 @@
 // Headless unit checks for pure game logic (part of `npm run check`). No framework: tiny test / expect helpers.
 // Env: ONLY=<substring> runs only the tests whose name contains it.
+import { REACH, bankGeometry, tongue } from '../../src/game/roadBank';
 import { EROSION, packErosion, unpackErosion, type ErosionMap } from '../../src/game/terrainErosion';
 import { FogPicker, fogBodies, frontAt, FRONT_NEAR, upwindEdge } from '../../src/game/render/localFog';
 import { Coat, COAT } from '../../src/game/render/coat';
@@ -7051,6 +7052,26 @@ test('erosion: the land comes back from the cache of the browser as it went in, 
   const e = landOf('oovo'), extra = new Uint8Array(77).map((_, i) => i), raw = packErosion(e, extra), back = unpackErosion(raw)!; ok(raw.length < 5e6, `${raw.length} bytes`);
   for (const [x, z] of [[300, 200], [-900, 1400], [2500, -700], [9e5, 0]]) { nearT(back.map.at(x, z), e.at(x, z), 'difference', 0.03); nearT(back.map.high(x, z), e.high(x, z), 'land', 0.03); eq(back.map.read(back.map.sky, x, z), e.read(e.sky, x, z), 'sky'); eq(back.map.read(back.map.flow, x, z), e.read(e.flow, x, z), 'water'); }
   eq([...back.extra], [...extra], 'what travels along'); eq(unpackErosion(raw.subarray(0, raw.length - 3)), null, 'cut short:'); eq(unpackErosion(new Uint8Array(200)), null, 'something else:');
+});
+
+test('road banks: single tongues, no bare rim longer than 6 m, never past their reach, the same in every run', () => {
+  for (const side of [-1, 1]) {
+    let bare = 0, worst = 0, top = 0, low = 1e9;
+    for (let s = 0; s < 6000; s += 0.5) { const r = tongue(s, side); eq(r, tongue(s, side), 'repeatable:'); top = Math.max(top, r); low = Math.min(low, r); bare = r < 0.9 ? bare + 0.5 : 0; worst = Math.max(worst, bare); }
+    ok(low >= 0.15 && top < REACH + 1, `from ${low.toFixed(2)} to ${top.toFixed(2)} m`); ok(top > 4.5, `longest tongue ${top.toFixed(1)} m`); ok(worst <= 6, `bare rim over ${worst} m`);
+  }
+});
+test('road banks: on land only, above the deck, thin at both ends, and no road is crossed', () => {
+  const td = buildTrack(TRACKS.find(t => t.id === 'aquilaris')!), S = td.main.samples, across = 40, lift = 0.1;
+  const g = bankGeometry({ paths: [td.main], land: () => -40, edgeDist: () => 50, across, lift, tile: 7 })!, p = g.attributes.position, f = g.attributes.aFade; ok(!!g && p.count > 1000, `${p?.count} corners`);
+  let checked = 0;
+  for (let v = 0; v < p.count; v += 97) {
+    let best = 1e9, at = S[0]; for (const s of S) { const d = (s.x - p.getX(v)) ** 2 + (s.z - p.getZ(v)) ** 2; if (d < best) { best = d; at = s; } }
+    const lat = (p.getX(v) - at.x) * at.rx + (p.getZ(v) - at.z) * at.rz, inside = at.hw - Math.abs(lat); ok(f.getX(v) >= 0 && f.getX(v) <= 1, `fade ${f.getX(v)}`); ok(inside < 7.6, `${inside.toFixed(1)} m onto the deck`);
+    if (inside > 0.2) { const deck = at.y + at.ramp - lat * at.bank; ok(p.getY(v) > deck - 0.25 && p.getY(v) < deck + 1.4, `${(p.getY(v) - deck).toFixed(2)} m over the deck`); checked++; }
+    ok(!at.bridge && !at.lake && !at.gap && !(at.roof > 0), 'a bank on a bridge, a lake or in a tunnel');
+  }
+  ok(checked > 20, `${checked} corners checked`);
 });
 
 // (last: it draws every world with the real post chain on a device made of paper, see shaderlimits.ts)

@@ -3,7 +3,7 @@ import type { TexKind } from './data';
 import { capillaryTile, crustTile } from './liquidDetail';
 import { gritTile } from './roadBed';
 import { impactSection, stampImpacts } from './impacts';
-import { TileNoise, aeolianWave, blur, clamp01, computeTexture, sstep, type TexBytes } from './texCore';
+import { TileNoise, aeolianWave, frayed, blur, clamp01, computeTexture, sstep, type TexBytes } from './texCore';
 import { readTiles, SURFACE_SIZE, texGet, texPut, textureFingerprint } from './texStore';
 import { applyPhotoDetail, photoDetailSuffix, photosReady } from './photoTex';
 import { BASE_SIZE, hasPbr, hqReady, packedPhotoKey, pbrBytes, photoJob, photoSize } from './pbrTex';
@@ -111,7 +111,7 @@ export function setTextureCacheEnabled(on: boolean) { storeOn = on; }
 /** The cache key carries a hash of the synthesis code itself – any change to texCore.ts invalidates old entries automatically. */
 let codeHash = '';
 function storeKey(k: string) {
-  codeHash ||= textureFingerprint(computeTexture.toString(), TileNoise.toString(), blur.toString(), aeolianWave.toString());
+  codeHash ||= textureFingerprint(computeTexture.toString(), TileNoise.toString(), blur.toString(), aeolianWave.toString(), frayed.toString());
   return codeHash + '|' + k;
 }
 

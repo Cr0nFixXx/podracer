@@ -96,6 +96,16 @@ Bildproben auf der Grafikkarte des Auftraggebers **nicht** mehr anfordern (Vorga
 
 **Güteklassen der Texturen:** `npm run build && node tools/harness/klassen.mjs` startet die Einzeldatei als Datei, vom Server ohne `hq/` und mit `hq/`.
 
+### Fahrbahnränder messen
+
+```sh
+node tools/harness/build.mjs game
+LIVE_GPU=1 PLAYWRIGHT_DIR=/root/pw node tools/harness/rand.mjs --out /root/out/rand --side 9          # alle Strecken, 140 s
+LIVE_GPU=1 PLAYWRIGHT_DIR=/root/pw node tools/harness/rand.mjs --out /root/out/rand boonta oovo       # einzelne
+```
+
+Schreibt `rand.json` und je Strecke einen Bogen mit zehn Stellen. Exit 1, sobald eine Stelle über 6 m liegt.
+
 ## Texturgrenze
 
 WebGPU erlaubt 16 Texturen und 16 Sampler je Shader-Stufe und zeichnet ein Material darüber **nicht**, ohne Hinweis im Spiel. [shaderlimits.ts](../../tools/ci/shaderlimits.ts) zählt jede Welt mit Ultra, SSGI und beiden Schattenlampen und ist der letzte Test in `npm run check`. Einzeln, mit Liste der Bindungen:

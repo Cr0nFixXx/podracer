@@ -5,6 +5,7 @@ import type { ThemeDef } from './data';
 import type { TexSet } from './textures';
 import type { Sample, TrackData } from './trackBuilder';
 import { GROUND_ORDER, type StaticBatcher } from './trackMesh';
+import { banked, wander } from './roadBank';
 import { insideDetention } from './detention';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -127,8 +128,8 @@ export function addTrackDetail(td: TrackData, theme: ThemeDef, group: THREE.Grou
   }
 
   // Theme-matched sculpted rumble kerb texture
-  const kerbColA = theme.id === 'ice' ? '#1c62b8' : theme.id === 'lava' ? '#d47814' : theme.id === 'oovo' ? '#1a98c8' : '#b5241c';
-  const kerbColB = theme.id === 'lava' ? '#2c2622' : '#eae6de';
+  // (cut from the rock of the world, block by block a little lighter or darker – no painted red and white any more, plan step 2C)
+  const stoneOf = (a: string, b: string, k: number) => `#${new THREE.Color(a).lerp(new THREE.Color(b), k).getHexString()}`, kerbColA = stoneOf(theme.palette.wall[1], theme.palette.ground[1], 0.4), kerbColB = stoneOf(theme.palette.wall[2], theme.palette.ground[2], 0.4);
   const kerbTex = canvasTex(128, 256, c => {
     c.fillStyle = kerbColA; c.fillRect(0, 0, 128, 128); c.fillStyle = kerbColB; c.fillRect(0, 128, 128, 128);
     c.fillStyle = 'rgba(0,0,0,0.42)'; c.fillRect(0, 125, 128, 6); c.fillRect(0, 0, 128, 4); // mortar joints
@@ -137,13 +138,15 @@ export function addTrackDetail(td: TrackData, theme: ThemeDef, group: THREE.Grou
     for (let y = 16; y < 256; y += 32) { c.fillStyle = 'rgba(0,0,0,0.14)'; c.fillRect(14, y, 100, 5); c.fillStyle = 'rgba(255,255,255,0.1)'; c.fillRect(14, y + 5, 100, 3); }
     for (let i = 0; i < 360; i++) { c.fillStyle = `rgba(26,22,18,${0.05 + h2(i, 11) * 0.2})`; c.fillRect(h2(i, 12) * 128, h2(i, 13) * 256, 1 + h2(i, 14) * 6, 1 + h2(i, 15) * 4); }
   });
-  const kerbMat = new THREE.MeshStandardMaterial({ map: kerbTex, roughness: 0.52, metalness: 0.06 });
-  const paintMat = new THREE.MeshStandardMaterial({ color: '#f2efe6', roughness: 0.48, emissive: '#ffffff', emissiveIntensity: 0.12 });
+  const kerbMat = new THREE.MeshStandardMaterial({ map: kerbTex, roughness: 0.52, metalness: 0.06 }); kerbMat.name = 'kerb';
+  // The places of the grid are slabs let into the ground, every world in what it builds with. The feet of a thousand races have worn them.
+  const INLAY: Record<string, [string, number, number]> = { desert: ['#8f6c43', 0.82, 0.5], mesa: ['#6f5b4c', 0.85, 0.58], ice: ['#93a4b2', 0.9, 0.36], lava: ['#4a433e', 0.9, 0.52], jungle: ['#8b9079', 0.02, 0.88], malastare: ['#7a5638', 0.7, 0.68], crystal: ['#b8a8e4', 0.08, 0.24], aquilaris: ['#cbc5b4', 0.02, 0.8], oovo: ['#878e98', 0.9, 0.42] };
+  const inlay = INLAY[theme.id] ?? INLAY.desert, inlayMat = new THREE.MeshStandardMaterial({ color: inlay[0], metalness: inlay[1], roughness: inlay[2] });
   const trussMat = new THREE.MeshStandardMaterial({ color: '#585e68', metalness: 0.85, roughness: 0.34 });
   const cableMat = new THREE.MeshStandardMaterial({ color: '#23262b', metalness: 0.6, roughness: 0.65 });
   const hazardTex = canvasTex(128, 128, c => { c.fillStyle = '#d9a514'; c.fillRect(0, 0, 128, 128); c.fillStyle = '#111'; for (let i = -128; i < 256; i += 32) { c.beginPath(); c.moveTo(i, 0); c.lineTo(i + 16, 0); c.lineTo(i + 16 - 128, 128); c.lineTo(i - 128, 128); c.fill(); } });
   const hazardMat = new THREE.MeshStandardMaterial({ map: hazardTex, roughness: 0.48, metalness: 0.22 });
-  disp.push(railTex, railMat, postMat, glowMat, fieldMat, studA, studB, redL, greenL, kerbTex, kerbMat, paintMat, trussMat, cableMat, hazardTex, hazardMat);
+  disp.push(railTex, railMat, postMat, glowMat, fieldMat, studA, studB, redL, greenL, kerbTex, kerbMat, inlayMat, trussMat, cableMat, hazardTex, hazardMat);
 
   const addStrip = (pos: number[], uvA: number[], idx: number[], mat: THREE.Material, cast: boolean, tris = 3000) => {
     if (!idx.length) return;
@@ -280,7 +283,7 @@ export function addTrackDetail(td: TrackData, theme: ThemeDef, group: THREE.Grou
       for (const side of [-1, 1]) {
         let prev = false;
         for (let i = 0; i < n; i += 2) {
-          const s = P[i]; const on = !s.gap && s.ramp === 0 && !(side > 0 ? s.openR : s.openL) && !s.zeroG && !s.lake && !(soft && soft.same.includes(s.surf));
+          const s = P[i]; const on = !s.gap && s.ramp === 0 && !(side > 0 ? s.openR : s.openL) && !s.zeroG && !s.lake && !(soft && (soft.same.includes(s.surf) || banked(s, side)));
           if (on) {
             const wall = Math.min(side > 0 ? s.wallR : s.wallL, s.hw + 0.4);
             // strength of the drift: slow swell along the track (soft drifts: no jump from one block of samples to the next)
@@ -289,12 +292,13 @@ export function addTrackDetail(td: TrackData, theme: ThemeDef, group: THREE.Grou
               : 0.22 + 0.78 * Math.max(0, Math.sin(s.s * 0.011 + side * 2.1) * 0.55 + Math.sin(s.s * 0.031) * 0.2 + h2(i >> 3, side + 5) * 0.5);
             const width = soft ? 3.2 + amp * 5.2 : 2.0 + amp * 3.5, flat = s.surf > 0; // (natural ground has no kerb lip – `surf()` adds one)
             for (let k = 0; k < PR; k++) {
-              const f = k / (PR - 1); const lat = side * (wall - f * width);
+              // (on natural ground it begins thin 2.6 m further out, on the shoulder: at its full strength the strip ended in a line there, plan step 2C)
+              const f = k / (PR - 1); const lat = side * (wall - f * width + (soft && flat ? (k === 0 ? 2.6 : k === 1 ? 1.4 : 0) : 0));
               const crest = Math.pow(1 - f, 1.55) * (1 + 0.14 * Math.sin(f * Math.PI));
-              const e = Math.min(1, Math.abs(lat) / s.hw), y0 = flat ? s.y + s.ramp - lat * s.bank + (1 - e * e) * 0.2 + 0.06 : surf(s, lat);
+              const e = Math.min(1.2, Math.abs(lat) / s.hw), y0 = flat ? s.y + s.ramp - lat * s.bank + (1 - e * e) * 0.2 + 0.06 : surf(s, lat);
               const x = s.x + s.rx * lat, z = s.z + s.rz * lat;
               sp.push(x, y0 + dOff + amp * 0.92 * crest + (soft ? 0.06 : k === PR - 1 ? -0.02 : 0.02), z);
-              if (soft) { su.push(x / soft.tile, z / soft.tile); sf.push(FADE[k] * amp * (0.3 + 0.7 * amp)); } else su.push(f * (width / 12), s.s / 12); // (a weak drift is a few faint patches, not a narrow stripe)
+              if (soft) { su.push(x / soft.tile, z / soft.tile); sf.push(Math.min(1, (flat && k < 2 ? k * 0.55 : FADE[k]) * (0.45 + 1.1 * wander(s.s / 5.3 + k * 3.7, side * 9 + 70))) * amp * (0.3 + 0.7 * amp)); } else su.push(f * (width / 12), s.s / 12); // (a weak drift is a few faint patches, not a narrow stripe)
             }
             if (prev) { const a = sv - PR, b = sv; for (let k = 0; k < PR - 1; k++) { if (side > 0) si.push(a + k, b + k, a + k + 1, a + k + 1, b + k, b + k + 1); else si.push(a + k, a + k + 1, b + k, a + k + 1, b + k + 1, b + k); } }
             sv += PR;
@@ -329,7 +333,8 @@ export function addTrackDetail(td: TrackData, theme: ThemeDef, group: THREE.Grou
             const lat = side * (s.hw - 3.5 + (p / (PL - 1)) * 2.9);
             kp.push(s.x + s.rx * lat, surf(s, lat) + 0.035 + dOff + prof[p] * taper, s.z + s.rz * lat); ku.push(p / (PL - 1), along / 6);
           }
-          if (k > i) { const a = kv - PL, b = kv; for (let p = 0; p < PL - 1; p++) { if (side > 0) ki.push(a + p, a + p + 1, b + p, a + p + 1, b + p + 1, b + p); else ki.push(a + p, b + p, a + p + 1, a + p + 1, b + p, b + p + 1); } }
+          // (stones of 4 m with a gap after each, one in four broken out: no line runs along the inside of a corner any more)
+          if (k > i && (k - i) % 3 && h2(((k - i) / 3 | 0) + 5, i + 3) > 0.25) { const a = kv - PL, b = kv; for (let p = 0; p < PL - 1; p++) { if (side > 0) ki.push(a + p, a + p + 1, b + p, a + p + 1, b + p + 1, b + p); else ki.push(a + p, b + p, a + p + 1, a + p + 1, b + p, b + p + 1); } }
           kv += PL;
         }
       }
@@ -340,20 +345,31 @@ export function addTrackDetail(td: TrackData, theme: ThemeDef, group: THREE.Grou
 
   // ---------------- start grid boxes + glowing grid docking lights ----------------
   {
-    const marks: THREE.Matrix4[] = [], gridLeds: THREE.Matrix4[] = [];
+    const marks: THREE.Matrix4[] = [], shades: THREE.Color[] = [], gridLeds: THREE.Matrix4[] = [];
+    // a bar of slabs `len` m long and `wide` m broad from `at` along `along`: gaps between them, one here and there sunk, turned or gone
+    const bar = (at: THREE.Vector3, q: THREE.Quaternion, along: THREE.Vector3, len: number, wide: number, across: boolean, seed: number) => {
+      const n = Math.round(len / 1.25), L = len / n; for (let k = 0; k < n; k++) {
+        const a = h2(seed, k), b = h2(seed + 31, k), c = h2(seed + 67, k); if (a < 0.07) continue;
+        const p = at.clone().addScaledVector(along, (k + 0.5) * L - len / 2), m = new THREE.Matrix4().compose(p.add(new THREE.Vector3(0, -0.02 - b * 0.045, 0)), q.clone().multiply(new THREE.Quaternion().setFromAxisAngle(UP, (c - 0.5) * 0.05)), across ? new THREE.Vector3((L - 0.09) * (0.9 + a * 0.1), 1, wide * (0.86 + b * 0.14)) : new THREE.Vector3(wide * (0.86 + b * 0.14), 1, (L - 0.09) * (0.9 + a * 0.1)));
+        marks.push(m); shades.push(new THREE.Color().setScalar(0.62 + c * 0.42));
+      }
+    };
     for (let g = 0; g < 11; g++) {
       const row = Math.floor(g / 3), col = g % 3;
       let idx = td.startIdx - 6 - row * 13; idx = td.main.closed ? ((idx % N) + N) % N : Math.max(0, idx);
       const fIdx = Math.min(N - 1, idx + 2), front = S[fIdx], s = S[idx]; const lat = (col - 1) * s.hw * 0.55;
       const qF = roadQ(fIdx, lat);
-      marks.push(M(front.x + front.rx * lat, surf(front, lat) + dOff, front.z + front.rz * lat, qF, 7.2, 1, 0.45));
+      bar(new THREE.Vector3(front.x + front.rx * lat, surf(front, lat) + dOff, front.z + front.rz * lat), qF, new THREE.Vector3(1, 0, 0).applyQuaternion(qF), 7.2, 0.5, true, g * 7 + 1);
       gridLeds.push(M(front.x + front.rx * lat, surf(front, lat) + 0.02 + dOff, front.z + front.rz * lat, qF, 2.2, 1, 0.18));
       for (const sd of [-1, 1]) {
         const l2 = lat + sd * 3.6;
-        marks.push(M(s.x + s.rx * l2 + s.tx * 1.5, surf(s, l2) + dOff, s.z + s.rz * l2 + s.tz * 1.5, roadQ(idx, l2), 0.42, 1, 5.2));
+        const qS = roadQ(idx, l2); bar(new THREE.Vector3(s.x + s.rx * l2 + s.tx * 1.5, surf(s, l2) + dOff, s.z + s.rz * l2 + s.tz * 1.5), qS, new THREE.Vector3(0, 0, 1).applyQuaternion(qS), 5.2, 0.46, false, g * 7 + 3 + sd);
       }
     }
-    inst(new THREE.BoxGeometry(1, 0.14, 1), paintMat, marks, false); // embedded 7 cm down into road surface (never floats!)
+    { // (0.14 m thick, let in to half of it; the upper edge is worn round)
+      const g = new THREE.BoxGeometry(1, 0.14, 1, 5, 2, 5), p = g.attributes.position; for (let i = 0; i < p.count; i++) if (p.getY(i) > 0.06) { const e = Math.max(Math.abs(p.getX(i)), Math.abs(p.getZ(i))); p.setY(i, 0.07 - (e > 0.45 ? 0.022 : e > 0.25 ? 0.004 : 0) - h2(Math.round(p.getX(i) * 5) + 3, Math.round(p.getZ(i) * 5)) * 0.006); }
+      g.computeVertexNormals(); const im = new THREE.InstancedMesh(g, inlayMat, marks.length); marks.forEach((m, i) => { im.setMatrixAt(i, m); im.setColorAt(i, shades[i]); }); im.receiveShadow = true; im.name = 'gridInlays'; im.computeBoundingSphere(); group.add(im); disp.push(g);
+    }
     inst(new THREE.BoxGeometry(1, 0.14, 1), glowMat, gridLeds, false);
   }
 
