@@ -7,7 +7,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Base Branch:** `Claude_part3_base`, Commit mit `git rev-parse origin/Claude_part3_base` eintragen
 
-**Session Branch:** noch keiner, `Claude_part3_<NAME>_<HEX>` anlegen und eintragen
+**Session Branch:** noch keiner, `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_<DEINE-ERSTELLTE-ID>` anlegen und eintragen
 
 **Last Successful Commit:** `none`
 
