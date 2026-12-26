@@ -10,7 +10,7 @@ import { fxaa } from 'three/examples/jsm/tsl/display/FXAANode.js';
 import type { GfxSettings } from '../settings';
 import { LakeMirror } from '../lakeMirror';
 import { PostFX } from '../post';
-import { warmChain, type PostChain } from './chain';
+import { onePicture, warmChain, type PostChain } from './chain';
 import { Exposure } from './exposure';
 import { Grade, type PostEnv } from './grade';
 import { LensBlur } from './lensBlur';
@@ -34,39 +34,47 @@ const CUT_FAR = 25, CUT_TURN = 0.82;
 /** Test pictures of the harness (`?post=velocity`): what the pre-pass stored instead of the finished picture. */
 const testView = () => (globalThis as { __POST_VIEW?: string }).__POST_VIEW;
 
+/** What only the pre-pass can give. A level that asks for none of it draws its scene once (plan step 1P, 2026-12-26): „Niedrig“ and „Mittel“
+ *  are for cards with nothing to spare, and the second look at the whole geometry cost them more than the effects they show. */
+export const needsPrepass = (g: GfxSettings): boolean => g.aa === 'smaa' || g.ao || g.ssr || (g.shadows > 0 && (g.contactShadows ?? true));
+
 export class NextPost implements PostChain {
-  private readonly sharp: { value: number } = uniform(0.55); readonly mirror?: LakeMirror; readonly pipeline: THREE.RenderPipeline; readonly pre: Prepass;
+  private readonly sharp: { value: number } = uniform(0.55); readonly mirror?: LakeMirror; readonly pipeline: THREE.RenderPipeline; /** null on a lean level, see `needsPrepass` */ readonly pre: Prepass | null;
   /** whether the edges are smoothed over time (the best step of the setting: SMAA in the classic chain, TRAA here) */ readonly temporal: boolean;
   private readonly taa: N = null; private readonly eye = new THREE.Vector3(1e9, 0, 0); private readonly look = new THREE.Vector3(); private readonly camera: THREE.PerspectiveCamera;
-  private readonly scenePass: N; private readonly ground: Grounding; private readonly renderer: THREE.WebGPURenderer; private readonly size = new THREE.Vector2(); private readonly grade: Grade; private readonly air: Air; private own: { dispose?: () => void }[] = [];
+  private readonly scenePass: N; private readonly ground: Grounding | null = null; private readonly renderer: THREE.WebGPURenderer; private readonly size = new THREE.Vector2(); private readonly grade: Grade; private readonly air: Air; private own: { dispose?: () => void }[] = [];
   /** exposure that follows the picture; `night` (0..1) keeps it from turning night into day */ readonly exposure: Exposure; night = 0; private readonly output: Output;
   /** motion blur and depth of field */ readonly blur = new LensBlur(); private blurOn = false; private blurAmount = 1; private fresh = true;
   get cine() { return this.grade.cine; } get godRays() { return this.grade.godRays; } get lens() { return this.grade.lens; } get heat() { return this.grade.heat; }
   get shafts() { return this.air.shafts; }
   /** the haze and its lamps */ get volume() { return this.air.volume; }
 
-  constructor(renderer: THREE.WebGPURenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, gfx: GfxSettings, env: PostEnv = {}) {
+  constructor(renderer: THREE.WebGPURenderer, private readonly scene: THREE.Scene, camera: THREE.PerspectiveCamera, gfx: GfxSettings, env: PostEnv = {}) {
     const own = <T extends { dispose?: () => void }>(d: T): T => { this.own.push(d); return d; };
     this.camera = camera; this.renderer = renderer; this.temporal = gfx.aa === 'smaa';
-    const pre = this.pre = own(new Prepass(scene, camera, env));
+    const pre = this.pre = needsPrepass(gfx) ? own(new Prepass(scene, camera, env)) : null;
     const lit = this.scenePass = own(pass(scene, camera)); lit.name = 'Hauptbild';
-    this.ground = new Grounding({ camera, pre, lit, sun: env.sun ?? null, gfx, temporal: this.temporal, own });
+    const depth: N = pre ? pre.depth : lit.getTextureNode('depth');
+    if (pre) this.ground = new Grounding({ camera, pre, lit, sun: env.sun ?? null, gfx, temporal: this.temporal, own });
     const sceneColor = lit.getTextureNode('output');
     // (HDR stays in 0 … 12: no NaN, no negative light and no firefly may reach the filters)
     let col: N = Fn(() => vec4(clamp(sceneColor.sample(screenUV).rgb, vec3(0), vec3(12)), float(1)))();
-    if (gfx.ssr) new Mirror({ camera, pre, lit, gfx, own }); // (after the grounding, whose context it extends)
-    if (gfx.ssr && env.lakes) {
+    if (pre && gfx.ssr) new Mirror({ camera, pre, lit, gfx, own }); // (after the grounding, whose context it extends)
+    if (pre && gfx.ssr && env.lakes) {
       if (gfx.shaderDetail > 0) this.mirror = own(new LakeMirror(renderer, scene, gfx.reflRes ?? 1));
       col = composeReflections({ prev: col, sceneColor, depthNode: pre.depth, normal: pre.mirrorNormal, mrNode: pre.surface, camera, gfx, ice: !!env.ice, lakes: this.mirror, own, rays: false });
     }
-    this.grade = new Grade(camera, { ...gfx, motionBlur: false }, env, true); // (here the blur follows the vectors of the pre-pass, not the middle of the picture)
+    this.grade = new Grade(camera, pre ? { ...gfx, motionBlur: false } : gfx, env, true); // (with a pre-pass the blur follows its vectors, not the middle of the picture)
     // (before TRAA: the shafts are cut out with this frame's shifted depth and would shimmer along every edge after it)
-    this.air = own(new Air(renderer, camera, gfx, this.grade, pre.depth, env.sunShadow ?? null, true)); col = this.air.apply(col);
-    if (this.temporal) { const t = this.taa = own(traa(convertToTexture(col), pre.depth, pre.velocity, camera) as N); t.useSubpixelCorrection = false; col = t.getTextureNode(); }
-    this.blurOn = gfx.motionBlur; this.blurAmount = gfx.blurAmount ?? 1; col = this.blur.apply(convertToTexture(col), pre.velocity, (at: N) => TSL.perspectiveDepthToViewZ(pre.depth.sample(at).r, uniform(camera.near), uniform(camera.far)));
+    this.air = own(new Air(renderer, camera, gfx, this.grade, depth, env.sunShadow ?? null, true)); col = this.air.apply(col);
+    if (pre && this.temporal) { const t = this.taa = own(traa(convertToTexture(col), pre.depth, pre.velocity, camera) as N); t.useSubpixelCorrection = false; col = t.getTextureNode(); }
+    this.blurOn = gfx.motionBlur; this.blurAmount = gfx.blurAmount ?? 1; if (pre) col = this.blur.apply(convertToTexture(col), pre.velocity, (at: N) => TSL.perspectiveDepthToViewZ(pre.depth.sample(at).r, uniform(camera.near), uniform(camera.far)));
     this.exposure = own(new Exposure(renderer, sceneColor)); col = vec4(col.rgb.mul(this.exposure.gain), 1);
-    if (gfx.bloom && gfx.bloomStrength > 0) { const b = own(bloom(col, 0.2 * gfx.bloomStrength, 0.28, 2.1) as N); b.setResolutionScale?.(0.5); col = col.add(b); }
-    col = this.grade.build(convertToTexture(col), pre.depth, this.air.solar); // (the node, not the bare texture: SSGI keeps the depth of the last picture and swaps the two each frame)
+    const glows = gfx.bloom && gfx.bloomStrength > 0;
+    if (glows) { const b = own(bloom(col, 0.2 * gfx.bloomStrength, 0.28, 2.1) as N); b.setResolutionScale?.(0.5); col = col.add(b); }
+    // (nothing between the scene and the grade: it reads the scene itself instead of a copy of it)
+    const direct = !pre && !glows && !this.air.shafts, gain = this.exposure.gain, scene_ = { sample: (at: N) => ({ level: () => vec4(clamp(sceneColor.sample(at).level(0).rgb, vec3(0), vec3(12)).mul(gain), 1) }) };
+    col = this.grade.build(direct ? scene_ : convertToTexture(col), depth, this.air.solar); // (the node, not the bare texture: SSGI keeps the depth of the last picture and swaps the two each frame)
     this.pipeline = new THREE.RenderPipeline(renderer); this.pipeline.outputColorTransform = false;
     this.sharp.value = sharpOf(gfx); this.output = new Output(gfx.tone ?? 'agx', lookOf(env.world)); this.output.tune(gfx);
     const out = this.output.apply(col), show = testView();
@@ -85,19 +93,19 @@ export class NextPost implements PostChain {
     return moved > CUT_FAR || turn < CUT_TURN;
   }
   private test(name: string): N {
-    const p = this.pre;
+    const p = this.pre; if (!p) return vec4(0, 0, 0, 1);
     if (name === 'velocity') return vec4(abs(p.velocity.sample(screenUV).xyz).mul(vec3(40, 40, 4)), 1);
     if (name === 'surface') return vec4(p.surface.sample(screenUV).rgb, 1);
-    if (name === 'ground') return this.ground.shown ?? vec4(1);
+    if (name === 'ground') return this.ground?.shown ?? vec4(1);
     return vec4(p.normal.sample(screenUV).mul(0.5).add(0.5), 1);
   }
   render(dt = 1 / 60) {
     this.camera.updateMatrixWorld(); const cut = this.jumped() || this.fresh; if (cut) this.cut(); this.fresh = false; // (after `cut`, which sets it: otherwise every picture would start anew)
     this.blur.begin(dt, this.blurOn ? this.blurAmount : 0, this.camera.aspect, cut);
-    this.ground.begin(this.renderer.getDrawingBufferSize(this.size).y);
-    this.air.begin(dt); this.exposure.begin(dt, this.night); this.pipeline.render(); this.exposure.end(); this.air.end();
+    this.ground?.begin(this.renderer.getDrawingBufferSize(this.size).y);
+    this.air.begin(dt); this.exposure.begin(dt, this.night); onePicture(this.scene, () => this.pipeline.render()); this.exposure.end(); this.air.end();
   }
-  stages(): [string, { updateBefore(frame: unknown): unknown }][] { return [['Vorpass', this.pre.pass], ['Hauptbild', this.scenePass]]; }
+  stages(): [string, { updateBefore(frame: unknown): unknown }][] { return [...(this.pre ? [['Vorpass', this.pre.pass] as [string, N]] : []), ['Hauptbild', this.scenePass]]; }
   dispose() { for (const d of this.own) d.dispose?.(); this.own.length = 0; this.pipeline.dispose(); }
 }
 

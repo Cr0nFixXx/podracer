@@ -8,6 +8,7 @@
 //   node tools/harness/live.mjs snap  /tmp/c.jpg                            the picture as it stands, without drawing again (after an `eval` that drives)
 //   node tools/harness/live.mjs log                                         messages of the page since the last call
 //   node tools/harness/live.mjs limits "ultra&engine=next&tod=night" [tracks]  textures per shader stage in every world, needs `start … dry`
+//   node tools/harness/live.mjs cpu 60                                      where the processor spends a picture, by function (own time, and with what it calls)
 //   node tools/harness/live.mjs stop
 //
 // `start "<query>" 1280x720 dry`: every shader is written but none is compiled or drawn. A world takes ten seconds then, not minutes.
@@ -72,6 +73,18 @@ if (cmd !== 'start') {
       return `${ids.length} Strecken, ${bad} über 16 Texturen`;
     },
     log: async () => log.splice(0).join('\n') || 'keine Meldungen',
+    // where the processor spends a picture: `cpu 60 ["code run before every picture"]`, own time and time with everything called, in ms per picture
+    cpu: async ([n = '60', code = '']) => {
+      const c = await p.context().newCDPSession(p); await c.send('Profiler.enable'); await c.send('Profiler.setSamplingInterval', { interval: 250 }); await c.send('Profiler.start');
+      const ms = await p.evaluate(async ([k, t]) => { const g = window.__podracer, f = new Function('g', 'i', t); let sum = 0; for (let i = 0; i < k; i++) { f(g, i); const a = performance.now(); g.render(1 / 60); sum += performance.now() - a; await new Promise(q => setTimeout(q, 0)); } return sum / k; }, [+n, code]);
+      const { profile } = await c.send('Profiler.stop'); await c.detach(); const nodes = new Map(profile.nodes.map(x => [x.id, { ...x, ms: 0 }])), up = new Map();
+      for (const x of profile.nodes) for (const k of x.children ?? []) up.set(k, x.id);
+      profile.samples.forEach((id, i) => { nodes.get(id).ms += (profile.timeDeltas[i] ?? 0) / 1000 / +n; });
+      const name = x => `${x.callFrame.functionName || '(ohne Namen)'} ${x.callFrame.url ? ':' + (x.callFrame.lineNumber + 1) : ''}`, own = new Map(), all = new Map();
+      for (const x of nodes.values()) { if (!x.ms) continue; own.set(name(x), (own.get(name(x)) ?? 0) + x.ms); const seen = new Set(); for (let k = x.id; k !== undefined; k = up.get(k)) { const m = name(nodes.get(k)); if (!seen.has(m)) { seen.add(m); all.set(m, (all.get(m) ?? 0) + x.ms); } } }
+      const top = (m, k) => [...m].filter(([a]) => !/^\((program|idle|root)\)/.test(a)).sort((a, b) => b[1] - a[1]).slice(0, k).map(([a, v]) => `${v.toFixed(2).padStart(7)}  ${a}`).join('\n');
+      return `Zeichnen ${ms.toFixed(2)} ms je Bild (${n} Bilder)\n-- eigene Zeit\n${top(own, 32)}\n-- mit allem Aufgerufenen\n${top(all, 44)}`;
+    },
   };
   http.createServer((q, r) => { let t = ''; q.on('data', d => { t += d; }); q.on('end', async () => {
     const { cmd: c, rest: a } = JSON.parse(t), t0 = Date.now();

@@ -68,13 +68,14 @@ import { ZG_AXIS, ZG_EXIT_FROM, ZG_REACH, aiInputs, applyDamage, bodyToWorld, co
 import { ACTIONS, KEY_PRESETS, bindKey, bindPad, defaultPad, normalizeKeys, normalizePad, padValue, rearBindings, type KeyMap, type PadMap } from '../../src/game/keymap';
 import { DAMAGE_RULES, damageModel, lostMessage, partLamps, partsFx, zoneFactor, type DamageZone } from '../../src/game/podDamage';
 import { buildTrack, frameAt, nearestOnPath, roadClimb, tunnelCeiling, baySameStretch, zgRockAt, zgIntercept, DS, TUNNEL_SHOULDER, type Path, type Sample, type TrackData } from '../../src/game/trackBuilder';
-import { defaultOnline, defaultProfile, effectiveStats, liveGfx, loadProfile, sanitizeCustom, sanitizeGfx, saveProfile, CAMERA_NAMES, ENV_MAP_SIZE, GFX_REV, KIT_SLOTS, MAX_LAPS, PRESETS, type GfxSettings } from '../../src/game/settings';
+import { needsPrepass } from '../../src/game/render/pipeline';
+import { defaultGfx, defaultOnline, defaultProfile, effectiveStats, liveGfx, loadProfile, sanitizeCustom, sanitizeGfx, saveProfile, CAMERA_NAMES, ENV_MAP_SIZE, GFX_REV, KIT_SLOTS, MAX_LAPS, PRESETS, type GfxSettings } from '../../src/game/settings';
 import { ALARM_FROM, boostAlarmLevel, boostAlarmVoice } from '../../src/game/audio';
 import { bankPower, driveVoice, exhaustNote, panAt, closingSpeed, doppler, groundVoice, passPan, shotLevel, testStand } from '../../src/game/soundDesign';
 import { bankLoad, thrustShift } from '../../src/game/driveLoad';
 import { PadRepeater, nextFocus, orbitStick, readPadNav, stepRange, type NavRect, type PadSnapshot } from '../../src/ui/padNav';
 import { FLIGHT_BAND, FLIGHT_LOOK, FLIGHT_SPEED, buildIntroFlight, type FlightPose } from '../../src/game/introFlight';
-import { TrackLayer, TRACK_FADE_IN, TRACK_SEG, trackLife } from '../../src/game/groundTracks';
+import { buildGroundTracks, TrackLayer, TRACK_FADE_IN, TRACK_SEG, trackLife } from '../../src/game/groundTracks';
 import { SandField, SAND_DEPTH, SAND_RIM, SAND_SNAP, sandFromTracks, sandGrid, sandRim } from '../../src/game/sandField';
 import { LavaField, LAVA_HEIGHT } from '../../src/game/lavaField';
 import { bankPressure, SeaState } from '../../src/game/seaState';
@@ -6971,6 +6972,22 @@ test('coat of the weather: settles on a field that stood in it, grows, melts and
   // what the weather does to a race comes from the environment alone: the same numbers whatever the graphics settings are
   for (const theme of ['desert', 'ice', 'jungle', 'lava']) for (const wx of ['dust', 'snow', 'storm', 'fog'] as const) { const th = THEMES[theme], go = () => { const t = resolveEnvironment(th, 'day', wx).timeline.eval(30); return [t.grip, t.heat, t.wind, t.wet]; }; eq(go(), go(), `${theme}/${wx}:`); }
   Coat.clear(); eq([COAT.dust.value, COAT.frost.value, COAT.wet.value], [0, 0, 0], 'cleared:');
+});
+
+test('graphics: „Niedrig“ and „Mittel“ draw their scene once, everything above has its pre-pass', () => {
+  // (2026-12-26: with a second pass over the geometry „Niedrig“ took the processor 14.9 ms a picture instead of 3.1)
+  for (const [level, wanted] of [['low', false], ['medium', false], ['high', true], ['ultra', true], ['extreme', true]] as const) eq(needsPrepass({ ...defaultGfx(), ...PRESETS[level], preset: level }), wanted, `${level}:`);
+  const lean = { ...defaultGfx(), ...PRESETS.medium, preset: 'custom' as const };
+  for (const [what, set] of [['TRAA', { aa: 'smaa' }], ['occlusion', { ao: true }], ['reflections', { ssr: true }], ['contact shadows', { contactShadows: true }]] as const) ok(needsPrepass({ ...lean, ...set }), `${what} need it`);
+  ok(!needsPrepass({ ...lean, contactShadows: true, shadows: 0 }), 'contact shadows without shadows need nothing');
+});
+test('buffers: tracks and particles are sent to the card when they change, not with every picture', () => {
+  // three r188 uploads an attribute marked `DynamicDrawUsage` in full before every pass that draws it: 3.9 MB a picture for tracks nobody had touched
+  const layer = new TrackLayer(64), group = new GPU3.Group(), made: { dispose: () => void }[] = [], tracks = buildGroundTracks(layer, group, made), mesh = group.children[0] as GPU3.Mesh;
+  for (const [name, a] of Object.entries(mesh.geometry.attributes)) eq((a as GPU3.BufferAttribute).usage, GPU3.StaticDrawUsage, `tracks, ${name}:`);
+  const at = mesh.geometry.attributes.position as GPU3.BufferAttribute, v = at.version; tracks.update(1); tracks.update(2); eq(at.version, v, 'nothing laid, nothing sent:'); made.forEach(d => d.dispose());
+  const pools = Object.values(new Particles(1, 0, 1) as unknown as Record<string, unknown>).filter((o): o is { aPos: GPU3.BufferAttribute; aVel: GPU3.BufferAttribute; aMisc: GPU3.BufferAttribute } => !!o && typeof o === 'object' && 'aPos' in o);
+  ok(pools.length > 0, 'no particle pool found'); for (const q of pools) for (const k of ['aPos', 'aVel', 'aMisc'] as const) eq(q[k].usage, GPU3.StaticDrawUsage, `particles, ${k}:`);
 });
 
 // (last: it draws every world with the real post chain on a device made of paper, see shaderlimits.ts)

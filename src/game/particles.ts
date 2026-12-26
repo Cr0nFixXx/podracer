@@ -125,7 +125,7 @@ class Pool {
   constructor(max: number, additive: boolean, fx: PoolFx) {
     this.max = max;
     const stirred = fx.stirred && !additive, Record = stirred ? THREE.StorageInstancedBufferAttribute : THREE.InstancedBufferAttribute; // (a compute shader reads storage only)
-    const mk = () => { const at = new Record(new Float32Array(max * 4), 4); at.setUsage(THREE.DynamicDrawUsage); return at; };
+    const mk = () => new Record(new Float32Array(max * 4), 4); // (no `DynamicDrawUsage`: three would send all of it with every picture instead of the ranges `flush` names)
     this.aPos = mk(); this.aVel = mk(); this.aC0 = mk(); this.aC1 = mk(); this.aMisc = mk(); // (p0,t0) (v0,life) (c0,alpha) (c1,drag) (s0,s1,grav,style)
     this.attrs = [this.aPos, this.aVel, this.aC0, this.aC1, this.aMisc];
     const mat = new THREE.PointsNodeMaterial({

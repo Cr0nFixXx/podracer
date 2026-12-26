@@ -14,7 +14,7 @@ function joints(g: THREE.BufferGeometry) {
   const position = g.attributes.position as THREE.BufferAttribute, normal = g.attributes.normal as THREE.BufferAttribute;
   const rest = position.array.slice(3*first, 3*end), direction = normal.array.slice(3*first, 3*end);
   const tmp = new V();
-  position.setUsage(THREE.DynamicDrawUsage); normal.setUsage(THREE.DynamicDrawUsage);
+  // (no `DynamicDrawUsage`, see groundTracks.ts: only the ranges below are sent)
   return (bones: THREE.Matrix4[]) => {
     for (let i = first; i < end; i++) {
       const j = -tag.getZ(i); if (j <= 0) continue;

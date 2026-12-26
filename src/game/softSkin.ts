@@ -22,7 +22,7 @@ function attach(g: THREE.BufferGeometry, cage: CrushCage, pivot: THREE.Vector3) 
     binding[k+2] = a - Math.floor(a); binding[k+3] = z - slice;
     binding[k+4] = Math.min(1, r*r*1.24);
   }
-  attr.setUsage(THREE.DynamicDrawUsage);
+  // (no `DynamicDrawUsage`, see groundTracks.ts: it is sent when `needsUpdate` says so, not with every pass)
   let lastShape = 0;
   return (c?: CrushCage) => {
     const p = attr.array;

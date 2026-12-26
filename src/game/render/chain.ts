@@ -21,6 +21,14 @@ const WARM_FRAMES = 4;
 /** frames after the warm-up at which the number of pipelines is read again */
 const LATE = [30, 300];
 
+/** A picture is several passes over one scene (pre-pass, shadow maps, lit scene), and before each of them three walks the whole tree for
+ *  matrices that cannot have changed since the last pass. Here it does so once. */
+export function onePicture(scene: THREE.Scene, draw: () => void) {
+  const auto = scene.matrixWorldAutoUpdate;
+  if (auto) { scene.updateMatrixWorld(); scene.matrixWorldAutoUpdate = false; }
+  try { draw(); } finally { scene.matrixWorldAutoUpdate = auto; }
+}
+
 /** Render pipelines three has built so far (-1 when the renderer does not say). */
 export function pipelineCount(renderer: THREE.WebGPURenderer): number {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any

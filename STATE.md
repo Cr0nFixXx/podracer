@@ -145,18 +145,22 @@ Part of the Skill: arena-wa-state
 
 **Status:** `IN_PROGRESS`
 
-1O ist abgenommen ([Bericht](docs/verlauf/2026-12-26-grafikmenue.md)). In 1P liegen Kontaktbogen und Rundenfahrten auf beiden Renderern vor. Offen: Bewertung der Ansichten, Zeit je Stufe mit alter und neuer Kette, neue Kette als Standard, Neufassung von `grafik.md`, `umwelt.md` und `DESIGN.md`.
+1O ist abgenommen ([Bericht](docs/verlauf/2026-12-26-grafikmenue.md)). In 1P liegen Kontaktbogen und Rundenfahrten auf beiden Renderern vor. Die neue Kette ist auf „Niedrig“ und „Mittel“ jetzt so schnell wie die alte. Offen: Bewertung der Ansichten, neue Kette als Standard, Neufassung von `grafik.md`, `umwelt.md` und `DESIGN.md`.
 
 **Vorgabe des Auftraggebers (25.12.2026):** keine Bildproben auf der RTX 4090 mehr anfordern, Leistungsmessungen erst im Optimierungsteil. Starke Einbrüche meldet er selbst. Bildproben laufen auf der GPU-Sandbox ([Regeln](docs/regeln/tests.md)).
 
 ### NEXT STEP
 
-`/root/bin/messen.sh` auf der GPU-Sandbox (Ergebnis `/tmp/mess2.txt`): alte gegen neue Kette je Stufe. Danach die neue Kette auf „Niedrig“ und „Mittel“ so weit entlasten, dass sie Standard werden kann.
+`/root/bin/gates.sh <SHA dieses Standes>` auf der CPU-Sandbox, Ergebnis in `/root/gates.txt`. Danach die neue Kette als Standard setzen.
 
 ### LAST CHANGES
 
 #### FILES
 
+- `src/game/render/pipeline.ts` (`needsPrepass`): Stufen ohne TRAA, Verdeckung, Spiegelung und Kontaktschatten zeichnen die Szene einmal statt zweimal (1P).
+- `src/game/groundTracks.ts`, `particles.ts`, `softSkin.ts`, `pilotMotion.ts`: Three.js r188 schickte Puffer mit `DynamicDrawUsage` je Durchgang vollständig zur Karte, allein die Fahrspuren 3,9 MB je Bild. Jetzt nur die geänderten Bereiche, in beiden Ketten (1P).
+- `src/game/render/chain.ts` (`onePicture`): Matrizen der Szene einmal je Bild statt vor jedem Durchgang (1P).
+- `tools/harness/kosten.mjs`: Zeit jedes GPU-Durchgangs mit Name und Ablauf, `TEILE=1` je Material. `live.mjs cpu`: Prozessorzeit je Funktion. `game.ts`: `preset=` mit den Werten der Spielstufe.
 - `tools/harness/runde.mjs`: übergibt die Werte der Stufe statt nur ihren Namen, `SET=` ändert einzelne Werte (1P).
 - `src/game/settings.ts`, `src/ui/GfxPanels.tsx`, `common.tsx`: Stufe „Extrem“, 14 Regler, sechs Reiter, Kostenpunkte, `GFX_REV` 5 (1O).
 - `src/game/render/tuning.ts`, `cascades.ts`, `surface.ts`, `pipeline.ts`, `volumetrics.ts`, `grade.ts`, `materials.ts`, `terrainMaterial.ts`, `pbrTex.ts`, `Game.ts`: Wirkung der Regler (1O).
@@ -265,6 +269,9 @@ Part of the Skill: arena-wa-state
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-26T01:42Z | 1P | `THIS` | npm run check, harness:build, build:web, check:net, build (CPU-Sandbox) | PENDING | |
+| 2026-12-26T01:38Z | 1P | `THIS` | Bildvergleich vorher und nachher, „Niedrig“, „Mittel“, „Hoch“, boonta, Verfolger | PASS | Gleiches Bild auf allen drei Stufen, auch ohne Vorpass. |
+| 2026-12-26T01:35Z | 1P | `THIS` | Prozessorzeit je Bild, live.mjs cpu, boonta, Verfolger (Radeon Pro VII) | PASS | Neue Kette: „Niedrig“ 14,9 auf 3,1 ms, „Mittel“ 18,6 auf 5,6 ms, „Hoch“ 27,8 auf 23,8 ms. Alte Kette: 5,8 auf 3,2, 9,5 auf 5,5, 14,8 auf 13,1 ms. |
 | 2026-12-26T01:05Z | 1P | `c5b0d020c3868c7d1a4d13c7edda1c140b21f65d` | runde.mjs mit „Niedrig“, „Mittel“, „Hoch“ (Lauf vom 00:48Z) | FAIL | Alle Stufen gleich schnell: Das Werkzeug übergab nur den Namen der Stufe, gemessen wurde dreimal „Hoch“. Behoben, Wiederholung läuft. |
 | 2026-12-26T00:48Z | 1O | `c5b0d020c3868c7d1a4d13c7edda1c140b21f65d` | npm run check, harness:build, build:web, check:net, build (CPU-Sandbox) | PASS | Alle Exit 0: 422 Modultests, 17 Strecken, HTTP 200, 372 s. |
 | 2026-12-26T00:43Z | 1P | `c5b0d020c3868c7d1a4d13c7edda1c140b21f65d` | runde.mjs boonta, aquilaris, magma, je 20 s, WebGPU und WebGL2, neue Kette, „Hoch“ (Radeon Pro VII) | PASS | Sechs Läufe ohne Shaderfehler. WebGL2 meldet nur einen Hinweis des Treibers. |
@@ -399,6 +406,7 @@ Part of the Skill: arena-wa-state
 
 - **Boden neben der Strecke (neue Kette), behoben in Sitzung 7:** mit SSGI durchsichtig, weil das Gelände 17 statt 16 Texturen band. Frühere Prüfungen fanden es nicht, weil die Prüfseite Schattenstufe 1 erzwang und `ultra` den Schalter `ssgi=1` zurücksetzte. Die Prüfung vom 25.12. 01:22 Uhr („höchstens 14“) lief ohne SSGI und ohne Schattenlampen und ist überholt.
 - **Eis, Malastare, Ilum (neue Kette):** Der Geländeshader war seit dem Ausgangsstand ungültig, unabhängig von SSGI. Behoben und mit `shaderlimits.ts` geprüft, auf einer Grafikkarte noch nicht nachgesehen.
+- **Messung auf der GPU-Sandbox:** Die Karte bleibt unter Last bei 860 von 1.700 MHz, absolute Zeiten sind etwa doppelt so hoch wie möglich. „GPU Gesamt“ im Messlauf reicht vom ersten bis zum letzten Durchgang und enthält die Zeit, in der die Karte auf den Prozessor wartet. Engpass ist der Prozessor (Zeichenbefehle), nicht die Karte.
 - **Texturbudget:** Gelände 12 von 16 bei Ultra mit SSGI und zwei Schattenlampen. Boden und Fels liegen zusätzlich als Einzeltexturen im Speicher, weil andere Materialien sie noch einzeln lesen: 21 MB bei 1K, 85 MB bei 2K (gerechnet). Entfällt, wenn 1H auch Piste und Fels umstellt.
 - **Bildzeit auf der RTX 4090:** 20,8 ms je Bild bei 2560 x 1440 (neue Kette, Volumetrik 3, Schatten 3, 1K-Texturen), rund 48 Bilder je Sekunde. Ziel für Ultra sind 8,3 ms ([Teil 4](PLAN.PART4.md)). Die Luft ist nicht die Ursache. Aufschlüsselung mit dem Messlauf in 4B und 4C.
 - **Abnahmeproben (Sitzung 8):** 1D, 1F und 1M werden in der Sandbox gemessen, 1G nur auf der Karte des Auftraggebers.
@@ -414,7 +422,8 @@ Part of the Skill: arena-wa-state
 
 ## COMMITS
 
-- **`THIS`:** 1O: Quittung. 1P: Messung je Stufe mit den echten Werten.
+- **`THIS`:** 1P: „Niedrig“ und „Mittel“ zeichnen die Szene einmal, Puffer gehen nur bei Änderung zur Karte.
+- **`0d55eb8133153fff48085e43acc5ce3f43828d15`:** 1O: Quittung. 1P: Messung je Stufe mit den echten Werten.
 - **`c5b0d020c3868c7d1a4d13c7edda1c140b21f65d`:** 1P: Fotofels ohne fremde Farbflecken auf blassen Welten, Rundenfahrt als Werkzeug.
 - **`85739196adc4c567b7026a669391f3a55deb8050`:** 1O: Stufe „Extrem“, 14 neue Regler, Grafikmenü mit Reitern.
 - **`c62906e7865419e689c153a59d4efa622ba807f1`:** 1L: Nebelkörper, Sturmfront, Belag auf den Pods, Regen im Licht, Reif auf der Linse.

@@ -154,7 +154,8 @@ export interface GroundTracks { layer: TrackLayer; /** uploads what was laid sin
 export function buildGroundTracks(layer: TrackLayer, group: THREE.Object3D, disp: { dispose: () => void }[]): GroundTracks {
   const g = new THREE.BufferGeometry();
   const aPos = new THREE.BufferAttribute(layer.pos, 3), aInfo = new THREE.BufferAttribute(layer.info, 4);
-  aPos.setUsage(THREE.DynamicDrawUsage); aInfo.setUsage(THREE.DynamicDrawUsage);
+  // (NOT `DynamicDrawUsage`: three r188 sends such a buffer to the card in full with every picture, version or not. These two hold 3.9 MB, which
+  //  cost 5 ms a picture on the sandbox for tracks that did not change, 2026-12-26. The ranges below are sent when a quad was laid.)
   g.setAttribute('position', aPos); g.setAttribute('aInfo', aInfo);
   const ind = new Uint32Array(layer.cap * 6); for (let k = 0; k < layer.cap; k++) ind.set([k * 4, k * 4 + 1, k * 4 + 2, k * 4 + 1, k * 4 + 3, k * 4 + 2], k * 6);
   g.setIndex(new THREE.BufferAttribute(ind, 1)); g.setDrawRange(0, 0);

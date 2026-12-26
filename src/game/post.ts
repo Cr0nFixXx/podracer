@@ -8,7 +8,7 @@ import { LakeMirror } from './lakeMirror';
 import { Grade, type PostEnv } from './render/grade';
 import { composeReflections, mirrorSurface } from './render/reflections';
 import { Air, shaftsOn } from './render/volumetrics';
-import { warmChain, type PostChain } from './render/chain';
+import { onePicture, warmChain, type PostChain } from './render/chain';
 
 export { shaftsOn };
 
@@ -49,7 +49,7 @@ export class PostFX implements PostChain {
   get cine() { return this.grade.cine; } get godRays() { return this.grade.godRays; } get lens() { return this.grade.lens; } get heat() { return this.grade.heat; }
   get shafts() { return this.air.shafts; }
 
-  constructor(renderer: THREE.WebGPURenderer, scene: THREE.Scene, camera: THREE.PerspectiveCamera, gfx: GfxSettings, env: PostEnv = {}) {
+  constructor(renderer: THREE.WebGPURenderer, private readonly scene: THREE.Scene, camera: THREE.PerspectiveCamera, gfx: GfxSettings, env: PostEnv = {}) {
     const scenePass = pass(scene, camera);
     this.scenePass = scenePass;
     const camNear = float(camera.near), camFar = float(camera.far);
@@ -171,7 +171,7 @@ export class PostFX implements PostChain {
   stages(): [string, { updateBefore(frame: unknown): unknown }][] { return [['Hauptbild', this.scenePass]]; }
   render(dt = 1/60) {
     this.air.begin(dt);
-    this.pipeline.render();
+    onePicture(this.scene, () => this.pipeline.render());
     this.air.end();
   }
   dispose() {
