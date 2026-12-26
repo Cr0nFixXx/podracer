@@ -26,7 +26,8 @@ const TOL = { wide: 0.55, lowEngine: 0.07, lowCockpit: 0, /** how much wider tha
   /** hull round the pod (podHulls.json): the largest outfit may reach this far out of it · and the hull this far past the largest outfit (a stale hull) */ hull: 0.02, hullStale: 0.09 };
 /** Triangle / draw budgets. Old pods are measured against their Session 19 numbers (`budgetRef` in pods-baseline.json):
  *  the player pod may grow 20 % below Ultra, a near Gegner must not grow at all. New pods and Ultra have absolute caps. */
-const BUDGET = { playerGrow: 1.2, newPlayerHigh: 70000, newRivalNear: 26000, ultraPlayer: 250000, ultraPlayerDraws: 110, ultraRival: 100000, rivalDraws: 60, far: 1100 };
+const BUDGET = { playerGrow: 1.2, newPlayerHigh: 70000, newRivalNear: 26000, ultraPlayer: 250000, ultraPlayerDraws: 110, ultraRival: 100000, rivalDraws: 60, far: 1100,
+  /** Part 3 (3A, PLAN.PART3.md "Neue Budgets"): the player pod on the fourth stage (Ultra with `podGeoExtra`), factory pod and every outfit. Extrem (1.2 M) follows with 3B..3MZ. */ stage4Player: 500000 };
 const ONLY = process.env.POD, UPDATE = !!process.env.UPDATE, HULL_WRITE = process.env.HULL === 'write';
 let failed = 0;
 const fail = (msg: string) => { failed++; console.log('  FAIL ' + msg); };
@@ -126,7 +127,7 @@ function shapeOf(def: PodDef) {
   return { halfW: r6(c.halfW), circles: c.circles.map(q => [r6(q.x), r6(q.z), r6(q.r), q.side]), engL: side(e.engL), engR: side(e.engR), cockpit: [r6(e.cockpit.z), r6(e.cockpit.minY)] };
 }
 
-console.log('pod        hero q1        hero q2        hero q3      rival q2      rival q3     far     wide   lowL   lowR   lowCk   hull  stale  result');
+console.log('pod        hero q1        hero q2        hero q3        hero q4      rival q2      rival q3     far     wide   lowL   lowR   lowCk   hull  stale  result');
 const fresh: (string | number)[][] = [], shapes: string[] = [], kitNote: string[] = [];
 const hullFresh: Record<string, Record<'L' | 'R' | 'ck', number[][]>> = {};
 const PARTS = ['L', 'R', 'ck'] as const; // left engine side, right engine side, cockpit
@@ -138,6 +139,7 @@ for (const def of PODS) {
   // hull: the factory pod at every detail level (a coarser build stands up to 8 cm proud of the finest one) and every outfit below
   const clouds: Clouds = { L: new PartCloud(HULL_SLAB), R: new PartCloud(HULL_SLAB), ck: new PartCloud(HULL_SLAB) };
   const h = [1, 2, 3].map(q => hero(def, q, NO_KIT, clouds)), n2 = rival(def, 2), n3 = rival(def, 3);
+  const h4 = hero(def, 4, NO_KIT, clouds); // fourth stage (3A): not in `row` – the golden numbers of pods-baseline.json stay as they were, the budgets below guard it
   const row = [def.id, ...h.flatMap(x => [x.meshes, x.tris]), n2.near.meshes, n2.near.tris, n3.near.meshes, n3.near.tris, n2.far.meshes, n2.far.tris];
   fresh.push(row);
   const gold = (BASE.rows as (string | number)[][]).find(r => r[0] === def.id);
@@ -151,6 +153,7 @@ for (const def of PODS) {
   if (ref) { over('player triangles on "Niedrig"', h[0].tris, ref[2] * BUDGET.playerGrow); over('player triangles on "Hoch"', h[1].tris, ref[4] * BUDGET.playerGrow); over('Gegner (near) triangles below Ultra', n2.near.tris, ref[8]); }
   else { over('player triangles on "Hoch"', h[1].tris, BUDGET.newPlayerHigh); over('Gegner (near) triangles below Ultra', n2.near.tris, BUDGET.newRivalNear); }
   over('player triangles on Ultra', h[2].tris, BUDGET.ultraPlayer); over('player draws on Ultra', h[2].meshes, BUDGET.ultraPlayerDraws);
+  over('player triangles on stage 4', h4.tris, BUDGET.stage4Player); over('player draws on stage 4', h4.meshes, BUDGET.ultraPlayerDraws);
   over('Gegner (near) triangles on Ultra', n3.near.tris, BUDGET.ultraRival); over('Gegner (near) draws', Math.max(n2.near.meshes, n3.near.meshes), BUDGET.rivalDraws);
   over('far LOD triangles', n2.far.tris, BUDGET.far); over('far LOD draws', n2.far.meshes, 3);
   // physics shapes vs their golden numbers
@@ -164,16 +167,24 @@ for (const def of PODS) {
   if (wide > TOL.wide) fail(`${def.id}: ${wide.toFixed(2)} m wider than its collision shape (limit ${TOL.wide})`);
   if (lowL > TOL.lowEngine || lowR > TOL.lowEngine) fail(`${def.id}: engines hang ${Math.max(lowL, lowR).toFixed(2)} m below the ground clamp (limit ${TOL.lowEngine})`);
   if (lowCk > TOL.lowCockpit) fail(`${def.id}: cockpit hangs ${lowCk.toFixed(2)} m below the ground clamp (limit ${TOL.lowCockpit})`);
+  { // the fourth stage lies inside the same shapes
+    const w4 = Math.max(-h4.L.min.x, h4.R.max.x, -h4.ck.min.x, h4.ck.max.x) - halfW, l4 = Math.max(env.engL.minY - h4.L.min.y, env.engR.minY - h4.R.min.y), c4 = env.cockpit.minY - h4.ck.min.y;
+    if (w4 > TOL.wide) fail(`${def.id}: stage 4 is ${w4.toFixed(2)} m wider than its collision shape (limit ${TOL.wide})`);
+    if (l4 > TOL.lowEngine) fail(`${def.id}: stage 4 engines hang ${l4.toFixed(2)} m below the ground clamp (limit ${TOL.lowEngine})`);
+    if (c4 > TOL.lowCockpit) fail(`${def.id}: stage 4 cockpit hangs ${c4.toFixed(2)} m below the ground clamp (limit ${TOL.lowCockpit})`);
+  }
   // Tuning-Teile + Style-Teile (Phase 4): every Style-Teil choice with all tuning at tier 1 / tier 2 must build, stay inside the same
   // tolerances round the physics shapes and inside the Ultra budget; a Gegner with Style-Teile must not cost more than before the overhaul.
-  let kitTris = 0, kitMeshes = 0, kitWide = -9, kitLow = -9, kitRival = 0;
+  let kitTris = 0, kitMeshes = 0, kitWide = -9, kitLow = -9, kitRival = 0, kit4Tris = 0, kitWide4 = -9, kitLow4 = -9;
   let kitTop = Math.max(hq.L.max.y, hq.R.max.y); // top of the engine sides over all outfits
   const styles = Math.max(styleChoices.fins.length, styleChoices.intake.length, styleChoices.nozzle.length);
   for (let ci = 1; ci < styles; ci++) {
     const tier = ci === 1 ? 1 : 2;
     const kit: KitSpec = { fins: ci, intake: ci, nozzle: ci, tune: tuneTiers(Object.fromEntries(STAT_KEYS.map(k => [k, tier * 2]))) };
-    const k = hero(def, 3, kit, clouds), kr = rival(def, 2, { ...kit, tune: NO_KIT.tune });
-    kitTris = Math.max(kitTris, k.tris); kitMeshes = Math.max(kitMeshes, k.meshes); kitRival = Math.max(kitRival, kr.near.tris);
+    const k = hero(def, 3, kit, clouds), kr = rival(def, 2, { ...kit, tune: NO_KIT.tune }), k4 = hero(def, 4, kit, clouds);
+    kitTris = Math.max(kitTris, k.tris); kitMeshes = Math.max(kitMeshes, k.meshes); kitRival = Math.max(kitRival, kr.near.tris); kit4Tris = Math.max(kit4Tris, k4.tris);
+    over(`player triangles on stage 4 with kit ${ci}`, k4.tris, BUDGET.stage4Player); over(`player draws on stage 4 with kit ${ci}`, k4.meshes, BUDGET.ultraPlayerDraws);
+    kitWide4 = Math.max(kitWide4, Math.max(-k4.L.min.x, k4.R.max.x, -k4.ck.min.x, k4.ck.max.x) - halfW); kitLow4 = Math.max(kitLow4, env.engL.minY - k4.L.min.y, env.engR.minY - k4.R.min.y);
     kitWide = Math.max(kitWide, Math.max(-k.L.min.x, k.R.max.x, -k.ck.min.x, k.ck.max.x) - halfW);
     kitLow = Math.max(kitLow, env.engL.minY - k.L.min.y, env.engR.minY - k.R.min.y);
     kitTop = Math.max(kitTop, k.L.max.y, k.R.max.y);
@@ -182,6 +193,8 @@ for (const def of PODS) {
   }
   if (kitWide > Math.max(TOL.wide, wide + TOL.kit)) fail(`${def.id}: with kit ${kitWide.toFixed(2)} m wider than its collision shape (factory ${wide.toFixed(2)}, kit may add ${TOL.kit})`);
   if (kitLow > TOL.lowEngine) fail(`${def.id}: kit parts hang ${kitLow.toFixed(2)} m below the ground clamp (limit ${TOL.lowEngine})`);
+  if (kitWide4 > Math.max(TOL.wide, wide + TOL.kit)) fail(`${def.id}: stage 4 with kit ${kitWide4.toFixed(2)} m wider than its collision shape (factory ${wide.toFixed(2)}, kit may add ${TOL.kit})`);
+  if (kitLow4 > TOL.lowEngine) fail(`${def.id}: stage 4 kit parts hang ${kitLow4.toFixed(2)} m below the ground clamp (limit ${TOL.lowEngine})`);
   // hull round the pod (tunnel vaults, overhead structures): the largest outfit must lie inside the stored hull, and the hull must not be stale.
   // Per part a row of slabs (side-view outline pushed through the slab's width). Checked column by column of the side view (1 cm).
   hullFresh[def.id] = { L: clouds.L.build().map(rowOf), R: clouds.R.build().map(rowOf), ck: clouds.ck.build().map(rowOf) };
@@ -209,10 +222,10 @@ for (const def of PODS) {
     if (hullOut > TOL.hull) fail(`${def.id}: the model reaches ${hullOut > 9 ? 'far' : hullOut.toFixed(2) + ' m'} out of its hull (limit ${TOL.hull}) – it would reach into tunnel vaults; measure the hull again: HULL=write npm run check:pods`);
     else if (hullSlack > TOL.hullStale) fail(`${def.id}: its hull is ${hullSlack >= 9 ? 'a whole slab' : hullSlack.toFixed(2) + ' m'} larger than the largest outfit (limit ${TOL.hullStale}) – a stale hull; measure it again: HULL=write npm run check:pods`);
   }
-  kitNote.push(`${def.id.padEnd(9)} kit: player Ultra up to ${String(kitMeshes).padStart(3)} meshes (+${kitMeshes - hq.meshes}) / ${String(kitTris).padStart(6)} (+${kitTris - hq.tris}) · Gegner with Style-Teile up to ${String(kitRival).padStart(5)} · wide ${kitWide.toFixed(2)} · low ${kitLow.toFixed(2)} · Teile raise the top by ${(kitTop - Math.max(hq.L.max.y, hq.R.max.y)).toFixed(2)} · hull: ${hullPts} corners`);
+  kitNote.push(`${def.id.padEnd(9)} kit: player Ultra up to ${String(kitMeshes).padStart(3)} meshes (+${kitMeshes - hq.meshes}) / ${String(kitTris).padStart(6)} (+${kitTris - hq.tris}) · stage 4 up to ${String(kit4Tris).padStart(6)} · Gegner with Style-Teile up to ${String(kitRival).padStart(5)} · wide ${kitWide.toFixed(2)} · low ${kitLow.toFixed(2)} · Teile raise the top by ${(kitTop - Math.max(hq.L.max.y, hq.R.max.y)).toFixed(2)} · hull: ${hullPts} corners`);
   const c = (m: number, t: number) => `${String(m).padStart(3)}/${String(t).padStart(6)}`;
   const f = (v: number) => v.toFixed(2).padStart(6);
-  console.log(`${def.id.padEnd(9)} ${c(h[0].meshes, h[0].tris)}     ${c(h[1].meshes, h[1].tris)}     ${c(h[2].meshes, h[2].tris)}    ${c(n2.near.meshes, n2.near.tris)}    ${c(n3.near.meshes, n3.near.tris)}  ${c(n2.far.meshes, n2.far.tris).trim().padStart(6)} ${f(wide)} ${f(lowL)} ${f(lowR)} ${f(lowCk)} ${f(Math.min(hullOut, 9.99))} ${f(Math.min(hullSlack, 9.99))}  ${failed > before ? 'FAIL' : 'ok'}`);
+  console.log(`${def.id.padEnd(9)} ${c(h[0].meshes, h[0].tris)}     ${c(h[1].meshes, h[1].tris)}     ${c(h[2].meshes, h[2].tris)}     ${c(h4.meshes, h4.tris)}    ${c(n2.near.meshes, n2.near.tris)}    ${c(n3.near.meshes, n3.near.tris)}  ${c(n2.far.meshes, n2.far.tris).trim().padStart(6)} ${f(wide)} ${f(lowL)} ${f(lowR)} ${f(lowCk)} ${f(Math.min(hullOut, 9.99))} ${f(Math.min(hullSlack, 9.99))}  ${failed > before ? 'FAIL' : 'ok'}`);
 }
 if (UPDATE) console.log('\npods-baseline.json rows:\n' + fresh.map(r => '    ' + JSON.stringify(r)).join(',\n') + '\n\npods-shapes.json:\n{\n' + shapes.join(',\n') + '\n  }');
 console.log(''); for (const l of kitNote) console.log(l);

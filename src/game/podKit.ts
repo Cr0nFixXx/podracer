@@ -11,6 +11,21 @@ import { legacyAttrs } from './forge/bridge';
  */
 export const TILE = 2.4;
 
+/** Part 3 (3A-3, ADR 0030): the fourth detail stage (seg 64) rounds parts finer than the fixed "Ultra" counts written into the builders (96, 72, 64 …).
+ *  While a build runs inside `withTess(seg, …)` the circumference counts of `cyl`, `torus`, `tube`, `lathe` and `loft` are multiplied by seg/40, but by how much
+ *  depends on the radius of the part: bolts and hairline hoses (below 3 cm) keep their count, cowls, nozzles and rings (from 15 cm) get all of it, in between
+ *  linear. The extra triangles go where a silhouette shows them. A tube's path steps grow by the square root of that. At seg <= 40 the factor is 1 and every
+ *  number is the one of before – stages 1 to 3 stay bit-identical (pods-baseline.json). */
+let TESS = 1;
+export const tessFor = (seg: number) => (seg > 40 ? seg / 40 : 1);
+export function withTess<T>(seg: number, build: () => T): T {
+  const before = TESS; TESS = tessFor(seg);
+  try { return build(); } finally { TESS = before; }
+}
+const share = (r: number) => Math.min(1, Math.max(0, (r - 0.03) / 0.12));
+const tr = (n: number, r: number) => (TESS === 1 ? n : Math.max(1, Math.round(n * (1 + (TESS - 1) * share(r)))));
+const trPath = (n: number, r: number) => (TESS === 1 ? n : Math.max(1, Math.round(n * (1 + (Math.sqrt(TESS) - 1) * share(r)))));
+
 export type MatKey = 'hull' | 'chrome' | 'steel' | 'dark' | 'copper' | 'rubber' | 'carbon' | 'glow' | 'glass' | 'interior' | 'leather' | 'suit' | 'skin' | 'visor' | 'hazard';
 
 const V3 = THREE.Vector3;
@@ -136,7 +151,7 @@ function scaleUV(g: THREE.BufferGeometry, su: number, sv: number) {
 }
 
 export function cyl(rTop: number, rBot: number, h: number, seg: number, open = false, hSeg = 1) {
-  const g = new THREE.CylinderGeometry(rTop, rBot, h, seg, hSeg, open);
+  const g = new THREE.CylinderGeometry(rTop, rBot, h, tr(seg, Math.max(rTop, rBot)), hSeg, open);
   if (!open && g.groups.length > 1) {
     // Planar caps have affine UVs and one normal. Triangulate across the rim
     // instead of repeating a centre vertex and two extra faces on every bolt.
@@ -163,11 +178,11 @@ export function sphere(r: number, ws: number, hs: number, phiS = 0, phiL = Math.
   return scaleUV(new THREE.SphereGeometry(r, ws, hs, phiS, phiL, thS, thL), Math.PI * 2 * r / TILE, Math.PI * r / TILE);
 }
 export function torus(R: number, r: number, radSeg: number, tubSeg: number, arc = Math.PI * 2) {
-  return scaleUV(new THREE.TorusGeometry(R, r, radSeg, tubSeg, arc), R * arc / TILE, Math.PI * 2 * r / TILE);
+  return scaleUV(new THREE.TorusGeometry(R, r, tr(radSeg, r), tr(tubSeg, R), arc), R * arc / TILE, Math.PI * 2 * r / TILE);
 }
 export function tube(points: THREE.Vector3[], r: number, segs = 24, radial = 8) {
   const curve = new THREE.CatmullRomCurve3(points, false, 'centripetal');
-  const g = new THREE.TubeGeometry(curve, segs, r, radial, false);
+  const g = new THREE.TubeGeometry(curve, trPath(segs, r), r, tr(radial, r), false);
   return scaleUV(g, curve.getLength() / TILE, Math.PI * 2 * r / TILE);
 }
 export function extrude(pts: [number, number][], depth: number, bevel = 0.02) {
@@ -204,6 +219,7 @@ export interface ProfilePt { r: number; z: number; hard?: boolean }
  * phi = 0 is the top (+Y), increasing towards +X.
  */
 export function lathe(profile: ProfilePt[], seg: number, mode = 1, phiStart = 0, phiLen = Math.PI * 2) {
+  if (TESS !== 1) seg = tr(seg, profile.reduce((m, p) => Math.max(m, p.r), 0));
   // rows with normals in (r,z) plane
   const rows: { r: number; z: number; nr: number; nz: number; s: number }[] = [];
   const segN = (a: ProfilePt, b: ProfilePt) => { const dr = b.r - a.r, dz = b.z - a.z; const l = Math.hypot(dr, dz) || 1; return [dz / l, -dr / l]; };
@@ -264,6 +280,7 @@ function sectionPoint(s: Section, phi: number): [number, number] {
  * `open` (0..0.9) removes the top arc of a section – used for open cockpit tubs.
  */
 export function loft(sections: Section[], seg: number, mode = 0, caps: [boolean, boolean] = [true, true], inward = false) {
+  if (TESS !== 1) seg = tr(seg, sections.reduce((m, s) => Math.max(m, s.w, s.hT, s.hB), 0));
   const R = sections.length, cols = seg + 1;
   const pos = new Float32Array(R * cols * 3), uv = new Float32Array(R * cols * 2), liv = new Float32Array(R * cols * 3);
   const z0 = sections[0].z, z1 = sections[R - 1].z; const zr = Math.max(1e-4, z1 - z0);

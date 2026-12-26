@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { binderTint, type PilotHead, type PodDef } from './data';
-import { M4, PartBuilder, cyl, heatAlong, lathe, prof, rbox, tube, torus, type MatKey } from './podKit';
+import { M4, PartBuilder, cyl, heatAlong, lathe, prof, rbox, tube, torus, withTess, type MatKey } from './podKit';
 import { engineExtent, engineGeo, type BreakPart, type EngineGeo } from './podParts';
 import { assembleBankFlaps } from './podFlaps';
 import { buildBinder3D } from './podBinder';
@@ -17,8 +17,13 @@ import { damageModel, type DamageModel } from './podDamage';
 
 
 /** Tessellation of a pod build (graphics setting "Geometrie" 1..3): the player pod 20 / 28 / 40 segments; Gegner 14, on Ultra 28
- *  (Session 20: close Gegner get the full detail on Ultra – the target there is a gaming PC, see docs/adr/0002). */
-export function segFor(quality: number, isOpponent: boolean) { return isOpponent ? (quality >= 3 ? 28 : 14) : (quality >= 3 ? 40 : quality === 2 ? 28 : 20); }
+ *  (Session 20: close Gegner get the full detail on Ultra – the target there is a gaming PC, see docs/adr/0002).
+ *  Part 3 (3A, ADR 0030): quality 4 = the fourth stage of the player pod, 64 segments (`podQuality` below turns `geometry` 3 + `podGeoExtra` 1
+ *  into it; round parts get the finer count in `withTess`, podKit.ts). Gegner stay on stage 3: their extra stage is the mid stage of 3A-4. */
+export function segFor(quality: number, isOpponent: boolean) { return isOpponent ? (quality >= 3 ? 28 : 14) : (quality >= 4 ? 64 : quality === 3 ? 40 : quality === 2 ? 28 : 20); }
+/** The detail stage a pod is built on (the `quality` of `buildPodModel` / `segFor`): the setting "Geometrie" 1..3, and 4 where it is 3 and
+ *  `podGeoExtra` is on (Ultra, Extrem). The one place that knows how the fourth stage is switched on. */
+export const podQuality = (gfx: { geometry: number; podGeoExtra?: number }) => (gfx.geometry >= 3 && (gfx.podGeoExtra ?? 0) >= 1 ? 4 : gfx.geometry);
 /** Cockpit detail of a build: Gegner below Ultra get the lite cockpit (silhouette + simple pilot); the player pod on Ultra gets the extras. */
 export function detailFor(seg: number, isOpponent: boolean): CockpitDetail { return isOpponent ? (seg >= 24 ? 1 : 0) : (seg >= 40 ? 2 : 1); }
 
@@ -557,7 +562,8 @@ function cockpitViewScale(parts: Iterable<THREE.BufferGeometry>, eye: THREE.Vect
 }
 
 /** `kit`: Tuning-Teile + Style-Teile (podKitParts.ts); their geometry joins the engine buckets – no extra draws except double flaps. */
-export function assembleHero(def: PodDef, seg: number, head: PilotHead, kit: KitSpec = NO_KIT): HeroAssembly {
+export function assembleHero(def: PodDef, seg: number, head: PilotHead, kit: KitSpec = NO_KIT): HeroAssembly { return withTess(seg, () => assembleHeroAt(def, seg, head, kit)); }
+function assembleHeroAt(def: PodDef, seg: number, head: PilotHead, kit: KitSpec): HeroAssembly {
   const { b, ck, engineExtras, model, wanted } = base(def, seg, head, false); const L = b.layout; const owned: THREE.BufferGeometry[] = [];
   const banks: HeroBank[] = []; const br = new Breaks(); const outOf = flameOutOf(L, wanted);
   for (const side of [-1, 1] as const) {

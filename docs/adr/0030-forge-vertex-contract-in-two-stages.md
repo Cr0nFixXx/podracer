@@ -12,7 +12,11 @@ Ein `PartBuilder`-Eimer lässt sich nur zusammenführen, wenn alle Geometrien di
 
 1. **Stufe 1 (3A, jetzt, rein additiv).** `forge/bridge.ts` (`legacyAttrs`) entfernt `tint`/`mask` und rechnet die UVs auf `TILE` um. `PartBuilder.addForge(key, geometry, matrix?, modus)` ruft sie auf und übergibt an `add`. Eine Schmiedegeometrie je `MatKey`, der Werkstoff kommt aus dem Eimer. Kein vorhandenes Modell ändert sich, das Audit bleibt bit-gleich.
 2. **Stufe 2 (3B).** Sobald `hullMaterial` die Masken liest, tragen **alle** Geometrien eines Eimers `tint` und `mask` (Altteile mit neutralen Vorgaben), und `addForge` reicht sie durch. Bis dahin gehen Kanten-, Vertiefungs- und Hitzemasken nicht in den Rumpfshader ein.
-3. **Vierte Detailstufe.** `settings.ts` ist geteilt: „Nur neue Felder ergänzen“. Die Spanne von `geometry` (1 bis 3) bleibt. Die Stufe kommt als **neues** Feld in einer eigenen Zeile, die Segmentzahl der Stufe 4 steht in `podAssembly.ts`. Das Feld entsteht erst mit Schritt 4 von 3A.
+3. **Vierte Detailstufe (umgesetzt in 3A-3).** `settings.ts` ist geteilt: „Nur neue Felder ergänzen“. Die Spanne von `geometry` (1 bis 3) bleibt. Die Stufe kommt als **neues** Feld `podGeoExtra` (0 oder 1; Niedrig, Mittel, Hoch 0, Ultra und Extrem 1), die Segmentzahl der Stufe 4 steht in `podAssembly.ts` (`segFor(4, false)` = 64). `podQuality(gfx)` ergibt 4, wenn `geometry` 3 ist und `podGeoExtra` 1. `GFX_REV` bleibt: ein als Ultra oder Extrem gespeichertes Profil ohne das Feld bekommt die Stufe in `sanitizeGfx` ohne Revisionssprung, so gibt es keinen Konflikt mit Teil 2.
+
+   *Umsetzung.* Die Baugruppen haben für „Ultra“ feste Umfangszahlen (96, 72, 64 …), `seg` allein bringt auf Stufe 4 nur +7,5 % Dreiecke (Cinder). Darum skaliert `withTess` in `podKit.ts` die Umfangszahlen von `cyl`, `torus`, `tube`, `lathe` und `loft` mit seg/40, **nach Radius gewichtet**: Schrauben und Haarschläuche (unter 3 cm) behalten ihre Zahl, Gehäuse, Düsen und Ringe (ab 15 cm) bekommen den vollen Faktor, dazwischen linear. Die Mehrdreiecke landen dort, wo die Silhouette sie zeigt. Ein pauschaler Faktor hätte das 500.000-Budget gesprengt (`gasvaro` mit Anbausatz 604.642). Bis Stufe 3 ist der Faktor 1, `pods-baseline.json` bleibt bit-gleich.
+
+   *Alternativen.* Alle rund 70 festen Zähler in zwölf Dateien einzeln auf `seg` umstellen: viel Streuung, und 3C bis 3MZ ersetzen große Teile dieser Baugruppen ohnehin durch Schmiedeteile. Gegner auf Stufe 4: nicht nötig, ihre Zusatzstufe ist die mittlere Stufe aus 3A-4.
 
 ## Folgen
 

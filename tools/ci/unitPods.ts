@@ -3,9 +3,11 @@
 // `podTests` once and counts the results. New checks of part 3 belong here, checks of part 2 stay in unit.ts.
 import { readdirSync, readFileSync } from 'node:fs';
 import * as THREE from 'three';
-import { PODS } from '../../src/game/data';
+import { PILOTS, PODS } from '../../src/game/data';
 import { KIND, MAT, MB, hinge, type Surf } from '../../src/game/forge';
-import { PartBuilder, TILE, cyl } from '../../src/game/podKit';
+import { PartBuilder, TILE, cyl, lathe, prof, tube, withTess } from '../../src/game/podKit';
+import { assembleHero, podQuality, segFor } from '../../src/game/podAssembly';
+import { PRESETS, defaultGfx, sanitizeGfx } from '../../src/game/settings';
 
 export interface Bench {
   test(name: string, fn: () => void): void; ok(v: unknown, msg?: string): void; eq(a: unknown, b: unknown, msg?: string): void;
@@ -181,5 +183,43 @@ export function podTests({ test, ok, eq }: Bench) {
     ok(pb2.build().size === 0, 'break part stays out of the main set');
     const br = pb2.buildBreaks();
     ok(br.length === 1 && br[0].id === 'forge-flap' && br[0].parts.has('steel'), 'break part is collected under its id');
+  });
+
+  // ---- 3A-3: the fourth detail stage -------------------------------------------------------------------------------------------------------------------
+  test('pods: 3A-3 the stages (segFor) and the switch (podQuality, podGeoExtra)', () => {
+    eq([1, 2, 3, 4].map(q => segFor(q, false)), [20, 28, 40, 64], 'player pod, stages 1 to 4:');
+    eq([1, 2, 3, 4].map(q => segFor(q, true)), [14, 14, 28, 28], 'Gegner stay on stage 3 (their mid stage is 3A-4):');
+    eq(([[1, 1], [2, 1], [3, 0], [3, undefined], [3, 1]] as [number, number | undefined][]).map(([geometry, podGeoExtra]) => podQuality({ geometry, podGeoExtra })), [1, 2, 3, 3, 4], 'podQuality:');
+    eq((Object.keys(PRESETS) as (keyof typeof PRESETS)[]).map(k => [k, PRESETS[k].podGeoExtra]), [['low', 0], ['medium', 0], ['high', 0], ['ultra', 1], ['extreme', 1]], 'presets:');
+    // saved profiles: one saved as Ultra/Extrem before the field existed gets the stage once, a value chosen afterwards stays
+    const d = defaultGfx(), san = (o: object) => sanitizeGfx(o as never, d).podGeoExtra;
+    eq([san({ ...PRESETS.ultra, preset: 'ultra', podGeoExtra: undefined }), san({ ...PRESETS.extreme, preset: 'extreme', podGeoExtra: undefined }), san({ ...PRESETS.high, preset: 'high', podGeoExtra: undefined }), san({ preset: 'custom' })], [1, 1, 0, 0], 'saved before the field:');
+    eq([san({ ...PRESETS.ultra, preset: 'ultra', podGeoExtra: 0 }), san({ ...PRESETS.high, preset: 'custom', podGeoExtra: 1 }), san({ podGeoExtra: 7 }), san({ podGeoExtra: -3 }), san({ podGeoExtra: 'x' })], [0, 1, 1, 0, 0], 'chosen values:');
+  });
+  test('pods: 3A-3 tessellation of stage 4 is scoped, radius-aware and leaves stages 1 to 3 as they were', () => {
+    // radius-aware: a 2 cm bolt keeps its count, a 80 cm cowl gets the finer one
+    const bolt = () => cyl(0.02, 0.02, 0.1, 8).attributes.position.count, cowl = () => lathe(prof([[0.8, 0], [0.8, 1]]), 40).attributes.position.count;
+    const pipe = () => tube([new THREE.Vector3(0, 0, 0), new THREE.Vector3(0.3, 0.1, 1), new THREE.Vector3(0, 0, 2)], 0.02, 20, 6).attributes.position.count;
+    const [b0, c0, p0] = [bolt(), cowl(), pipe()];
+    const [b1, c1, p1] = withTess(64, () => [bolt(), cowl(), pipe()]);
+    eq([b1, p1], [b0, p0], 'bolt and hairline hose at stage 4:');
+    ok(c1 > c0 * 1.5 && c1 < c0 * 1.7, `the cowl gets about 64/40 of its columns: ${c0} -> ${c1}`);
+    eq([bolt(), cowl(), pipe()], [b0, c0, p0], 'withTess has let go:');
+    eq(withTess(40, cowl), c0, 'stage 3 (seg 40) is untouched:');
+    // a build that throws must not leave the factor behind
+    try { withTess(64, () => { throw new Error('boom'); }); } catch { /* expected */ }
+    eq(cowl(), c0, 'after a throwing build:');
+    // a whole pod: stage 4 builds more triangles in the same number of draws, and building it leaves stage 3 as it was
+    const def = PODS.find(p => p.id === 'cinder')!, head = (PILOTS.find(p => p.id === def.pilotId) ?? PILOTS[0]).head;
+    const count = (seg: number) => {
+      const a = assembleHero(def, seg, head); let tris = 0, draws = 0;
+      for (const b of a.banks) for (const [, g] of b.buckets) { tris += g.index!.count / 3; draws++; }
+      a.owned.forEach(g => g.dispose());
+      return { tris, draws };
+    };
+    const s3 = count(40), s4 = count(64), again = count(40);
+    eq(again, s3, 'stage 3 after a stage 4 build:');
+    eq(s4.draws, s3.draws, 'draw calls of the engine buckets:');
+    ok(s4.tris > s3.tris * 1.25 && s4.tris < s3.tris * 2.2, `stage 4 triangles in the bank buckets: ${s3.tris} -> ${s4.tris}`);
   });
 }

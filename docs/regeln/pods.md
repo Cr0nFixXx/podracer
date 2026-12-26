@@ -21,7 +21,10 @@ Entwurfsgrenzen für neue Modelle: maximal 4,6 m halbe Breite, tiefster Punkt h�
 | Bauart | Segmente | Cockpitdetail |
 |---|---|---|
 | Spieler, Geometrie 1 / 2 / 3 | 20 / 28 / 40 | 1 / 1 / 2 |
+| Spieler, Stufe 4 (Geometrie 3 und `podGeoExtra` 1, Ultra und Extrem) | 64 | 2 |
 | Gegner nah, unterhalb Stufe 3 / auf Stufe 3 | 14 / 28 | 0 / 1 |
+
+Stufe 4 wählt `podQuality(gfx)` in `podAssembly.ts`. Runde Bauteile bekommen dort den feineren Umfang nicht über die festen Ultra-Zähler der Baugruppen, sondern zentral in `podKit.ts` (`withTess`): `cyl`, `torus`, `tube`, `lathe` und `loft` vervielfachen ihre Umfangszahl mit seg/40, nach Radius gewichtet (unter 3 cm gar nicht, ab 15 cm voll). Bis Stufe 3 ist der Faktor 1 und nichts ändert sich. Neue Baugruppen schreiben keine eigenen Zähler für Stufe 4, sie bauen wie für Stufe 3.
 | Gegner fern | Vereinfachte Kontur | Teil des Fernmodells |
 
 - Nur Geometrie mit passenden Attributen und Schattenflags zusammenfassen. Fehlgeschlagene Zusammenführungen sind Fehler. `aLiv` enthält auch Markierungen für Pilotengelenke. Nicht vor dem Binden in `pilotMotion.ts` entfernen.
@@ -52,6 +55,7 @@ Maßgeblich ist [tools/ci/pods.ts](../../tools/ci/pods.ts). Die Vergleichsdaten 
 | Modell mit `budgetRef` | Spieler Geometrie 1 und 2 höchstens 120 % der Referenzdreiecke, Gegner nah auf Stufe 2 höchstens 100 % |
 | Modell ohne `budgetRef` | Spieler auf Stufe 2 höchstens 70.000 Dreiecke, Gegner nah auf Stufe 2 höchstens 26.000 |
 | Stufe 3 | Spieler höchstens 250.000 Dreiecke / 110 Meshes, Gegner nah höchstens 100.000 Dreiecke. Für nahe Gegner höchstens 60 Meshes. |
+| Stufe 4 | Spieler höchstens 500.000 Dreiecke / 110 Meshes, Werk und jeder der elf Anbausätze. Die Hülle gilt auch für Stufe 4. Die Spalte `hero q4` steht nicht in `pods-baseline.json`, nur das Budget wacht darüber. |
 | Fernmodell | Höchstens 1.100 Dreiecke und 3 Meshes |
 | Gemessene Hülle | Höchstens 2 cm Überstand und 9 cm überschüssige Hülle |
 

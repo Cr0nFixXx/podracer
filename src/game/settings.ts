@@ -37,6 +37,7 @@ export interface GfxSettings {
   particles: number;
   detail: number;
   geometry: number; // 1..3
+  /** Part 3 (3A, ADR 0030): 1 = the player pod is built on the fourth detail stage (`podQuality`, 64 segments) where `geometry` is 3. 0 = off. Ultra and Extrem: 1. */ podGeoExtra?: number;
   aa: 'none' | 'fxaa' | 'smaa'; // (the next engine smooths over time – TRAA – where the classic one runs SMAA)
   anisotropy: number; // 1, 4, 8, 16
   shaderDetail: number; // 0..2
@@ -61,13 +62,13 @@ export interface GfxSettings {
 }
 
 export const PRESETS: Record<Preset, Omit<GfxSettings, 'preset' | 'fov' | 'showFps' | 'bloomStrength'>> = {
-  low: { renderScale: 0.75, reflQuality: 0, shadows: 0, texRes: 512, parallax: false, ao: false, contactShadows: false, ssgi: false, bloom: false, godRays: false, ssr: false, motionBlur: false, cinematic: false, particles: 0.35, detail: 0.4, geometry: 1, aa: 'none', drawDistance: 0.6, anisotropy: 4, shaderDetail: 0, bumpMapping: true, tessellation: 0, csm: false, lensFx: false, lodBias: 0.6, podDetail: 0.6, weatherFx: 1, volumetrics: 0, reflRes: 0.35, surfaceSim: 0, airSteps: 14, shadowReach: 1, cloudShadows: false, hqTextures: false },
-  medium: { renderScale: 1, reflQuality: 1, shadows: 1, texRes: 1024, parallax: false, ao: false, contactShadows: false, ssgi: false, bloom: true, godRays: true, ssr: false, motionBlur: true, cinematic: true, particles: 0.6, detail: 0.7, geometry: 2, aa: 'fxaa', drawDistance: 0.8, anisotropy: 8, shaderDetail: 1, bumpMapping: true, tessellation: 0, csm: false, lensFx: true, lodBias: 0.8, podDetail: 0.8, weatherFx: 1, volumetrics: 1, reflRes: 0.75, surfaceSim: 0, airSteps: 14, shadowReach: 1, cloudShadows: true, hqTextures: false },
-  high: { renderScale: 1, reflQuality: 1, shadows: 2, texRes: 1024, parallax: true, ao: false, contactShadows: true, ssgi: false, bloom: true, godRays: true, ssr: true, motionBlur: true, cinematic: true, particles: 1, detail: 1, geometry: 2, aa: 'smaa', drawDistance: 1, anisotropy: 8, shaderDetail: 1, bumpMapping: true, tessellation: 1, csm: false, lensFx: true, lodBias: 1, podDetail: 1, weatherFx: 2, volumetrics: 2, reflRes: 1, surfaceSim: 1, airSteps: 22, shadowReach: 1, cloudShadows: true, hqTextures: true },
+  low: { podGeoExtra: 0, renderScale: 0.75, reflQuality: 0, shadows: 0, texRes: 512, parallax: false, ao: false, contactShadows: false, ssgi: false, bloom: false, godRays: false, ssr: false, motionBlur: false, cinematic: false, particles: 0.35, detail: 0.4, geometry: 1, aa: 'none', drawDistance: 0.6, anisotropy: 4, shaderDetail: 0, bumpMapping: true, tessellation: 0, csm: false, lensFx: false, lodBias: 0.6, podDetail: 0.6, weatherFx: 1, volumetrics: 0, reflRes: 0.35, surfaceSim: 0, airSteps: 14, shadowReach: 1, cloudShadows: false, hqTextures: false },
+  medium: { podGeoExtra: 0, renderScale: 1, reflQuality: 1, shadows: 1, texRes: 1024, parallax: false, ao: false, contactShadows: false, ssgi: false, bloom: true, godRays: true, ssr: false, motionBlur: true, cinematic: true, particles: 0.6, detail: 0.7, geometry: 2, aa: 'fxaa', drawDistance: 0.8, anisotropy: 8, shaderDetail: 1, bumpMapping: true, tessellation: 0, csm: false, lensFx: true, lodBias: 0.8, podDetail: 0.8, weatherFx: 1, volumetrics: 1, reflRes: 0.75, surfaceSim: 0, airSteps: 14, shadowReach: 1, cloudShadows: true, hqTextures: false },
+  high: { podGeoExtra: 0, renderScale: 1, reflQuality: 1, shadows: 2, texRes: 1024, parallax: true, ao: false, contactShadows: true, ssgi: false, bloom: true, godRays: true, ssr: true, motionBlur: true, cinematic: true, particles: 1, detail: 1, geometry: 2, aa: 'smaa', drawDistance: 1, anisotropy: 8, shaderDetail: 1, bumpMapping: true, tessellation: 1, csm: false, lensFx: true, lodBias: 1, podDetail: 1, weatherFx: 2, volumetrics: 2, reflRes: 1, surfaceSim: 1, airSteps: 22, shadowReach: 1, cloudShadows: true, hqTextures: true },
   // Session 14: "Ultra" = every option at its maximum (only field of view and bloom strength stay as chosen)
-  ultra: { renderScale: 1.5, reflQuality: 2, shadows: 3, texRes: 2048, parallax: true, ao: true, contactShadows: true, ssgi: false, bloom: true, godRays: true, ssr: true, motionBlur: true, cinematic: true, particles: 1.5, detail: 1.6, geometry: 3, aa: 'smaa', drawDistance: 1.5, anisotropy: 16, shaderDetail: 2, bumpMapping: true, tessellation: 2, csm: true, lensFx: true, lodBias: 2, podDetail: 3, weatherFx: 2, volumetrics: 3, reflRes: 1, surfaceSim: 2, airSteps: 34, shadowReach: 1, cloudShadows: true, hqTextures: true },
+  ultra: { podGeoExtra: 1, renderScale: 1.5, reflQuality: 2, shadows: 3, texRes: 2048, parallax: true, ao: true, contactShadows: true, ssgi: false, bloom: true, godRays: true, ssr: true, motionBlur: true, cinematic: true, particles: 1.5, detail: 1.6, geometry: 3, aa: 'smaa', drawDistance: 1.5, anisotropy: 16, shaderDetail: 2, bumpMapping: true, tessellation: 2, csm: true, lensFx: true, lodBias: 2, podDetail: 3, weatherFx: 2, volumetrics: 3, reflRes: 1, surfaceSim: 2, airSteps: 34, shadowReach: 1, cloudShadows: true, hqTextures: true },
   // Plan step 1O: for cards that have room left at „Ultra“. Only what the next engine brings is raised.
-  extreme: { renderScale: 1.5, reflQuality: 2, shadows: 3, texRes: 2048, parallax: true, ao: true, contactShadows: true, ssgi: true, bloom: true, godRays: true, ssr: true, motionBlur: true, cinematic: true, particles: 1.5, detail: 1.6, geometry: 3, aa: 'smaa', drawDistance: 1.5, anisotropy: 16, shaderDetail: 2, bumpMapping: true, tessellation: 2, csm: true, lensFx: true, lodBias: 2, podDetail: 3, weatherFx: 2, volumetrics: 3, reflRes: 1, surfaceSim: 2, airSteps: 48, shadowReach: 1.35, cloudShadows: true, hqTextures: true },
+  extreme: { podGeoExtra: 1, renderScale: 1.5, reflQuality: 2, shadows: 3, texRes: 2048, parallax: true, ao: true, contactShadows: true, ssgi: true, bloom: true, godRays: true, ssr: true, motionBlur: true, cinematic: true, particles: 1.5, detail: 1.6, geometry: 3, aa: 'smaa', drawDistance: 1.5, anisotropy: 16, shaderDetail: 2, bumpMapping: true, tessellation: 2, csm: true, lensFx: true, lodBias: 2, podDetail: 3, weatherFx: 2, volumetrics: 3, reflRes: 1, surfaceSim: 2, airSteps: 48, shadowReach: 1.35, cloudShadows: true, hqTextures: true },
 };
 
 /** Revision of the saved graphics settings. 2 (2026-11-25, user: "Schatten- und Reflektions-Auflösung erhöhen"): the reflections of
@@ -251,6 +252,8 @@ export function sanitizeGfx(g: Partial<GfxSettings> | undefined | null, d: GfxSe
     particles: clampNum(o.particles, 0.2, 1.5, d.particles),
     detail: clampNum(o.detail, 0.2, 1.6, d.detail),
     geometry: clampInt(o.geometry, 1, 3, d.geometry),
+    // Part 3 (3A): a profile saved as Ultra/Extrem before this field existed gets the fourth pod stage; a value chosen afterwards stays
+    podGeoExtra: clampInt(o.podGeoExtra, 0, 1, o.preset === 'ultra' || o.preset === 'extreme' ? 1 : d.podGeoExtra ?? 0),
     aa: oneOf(o.aa, ['none', 'fxaa', 'smaa'] as const, d.aa),
     anisotropy: oneOf(o.anisotropy, [1, 4, 8, 16], d.anisotropy),
     shaderDetail: clampInt(o.shaderDetail, 0, 2, d.shaderDetail),

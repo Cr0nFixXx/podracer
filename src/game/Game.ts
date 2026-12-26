@@ -42,6 +42,7 @@ import { NextPost } from './render/pipeline';
 import { retainedWater } from './visor';
 import { BOOST_TRIP, SMOKE_START } from './failure';
 import { buildPodModel, setPodLodScale } from './podModel';
+import { podQuality } from './podAssembly';
 import { Particles, dustShade, mineMotes, moonDustRoom, moonWakeFar, rivalTrailReach } from './particles';
 import { createPost } from './render/pipeline';
 import { setupPodCascades } from './render/cascades';
@@ -467,7 +468,7 @@ export class Game {
       const pilot = PILOTS.find(p => p.id === e.def.pilotId) ?? PILOTS[0];
       const custom = e.human ? e.human.custom : undefined; // (online: a human of another machine in its own paint, on the Gegner's model)
       const colors = custom ? custom.colors : e.def.colors;
-      const geo = this.profile.gfx.geometry;
+      const geo = podQuality(this.profile.gfx);
       // player: saved paint, Style-Teile and the Tuning-Teile of the tuning steps · Gegner: paint pattern and Style-Teile by grid slot (look only)
       const podOpts = e.human ? { pattern: custom?.pattern, finish: custom?.finish, kit: custom?.kit, tune: custom?.tuning, partColor: custom?.partColor } : { pattern: (g + 1) % 6, kit: rivalKit(g * 31 + e.def.id.length * 7 + e.def.id.charCodeAt(0)) };
       const vis = buildPodModel(e.def, colors, geo, this.profile.gfx.texRes, !e.isPlayer, podOpts, this.profile.gfx.parallax);

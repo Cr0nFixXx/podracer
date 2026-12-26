@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ## TASK DESCRIPTION
 
-**Session Number:** 1
+**Session Number:** 2 (Sitzung 1 wurde nach 3A-2 unterbrochen, der Branch war online und wurde fortgesetzt)
 
 **Goal:** 26 Pods, ihre Cockpits, Fahrer und Schäden auf das Niveau des Demo-Racers heben.
 
@@ -77,17 +77,19 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Step:** 3A
 
-**Status:** `IN_PROGRESS`
+**Status:** `PENDING_CHECKS` (Checkpoint 3A-3)
+
+Checkpoint **3A-3 (PENDING_CHECKS, Commit `THIS`)**, Punkt 4 erste Hälfte: vierte Detailstufe des Spielerpods. Neues Feld `podGeoExtra` in `settings.ts` (Niedrig bis Hoch 0, Ultra und Extrem 1, Migration in `sanitizeGfx`, `GFX_REV` unverändert), `segFor(4, false)` = 64 und `podQuality(gfx)` in `podAssembly.ts`, in `podKit.ts` skaliert `withTess` die Umfangszahlen von `cyl`/`torus`/`tube`/`lathe`/`loft` nach Radius (unter 3 cm gar nicht, ab 15 cm voll). Stufen 1 bis 3 bit-gleich. Audit: Spalte `hero q4`, Budget 500.000 Dreiecke / 110 Meshes (Werk und jeder Anbausatz), Hülle und Maße auch für Stufe 4; `podHulls.json` neu gemessen (acht Racer ragten aus der alten Hülle). Messung: Cinder q3 130.272, q4 182.116; Gasvaro mit Anbausatz q4 414.182. Vorprüfungen im Arbeitsbaum grün, **Prüfung auf dem gepushten Commit steht aus**. Bericht: `docs/verlauf/teil3/3A-3.md`.
 
 Checkpoint **3A-1** (Punkte 1 und 2, Schmiede `src/game/forge/`) ist **VERIFIED** auf `5b34fb0`.
 
 Checkpoint **3A-2 VERIFIED** auf `9cc1ccc` (Punkt 3, erste Scheibe, rein additiv): Brücke von der Schmiede in den bestehenden `PartBuilder`. `forge/bridge.ts` (`legacyAttrs`: entfernt `tint`/`mask`, rechnet UVs von Metern auf `TILE` um) und `PartBuilder.addForge(key, geometry, matrix?, modus)` in `podKit.ts`. Funktioniert auch innerhalb von `brk(id, …)`. ADR 0030 hält fest: Vertex-Vertrag in zwei Stufen (Masken erst mit 3B im Rumpfshader), die vierte Detailstufe kommt als **neues** Feld in `settings.ts`. Kein vorhandenes Modell ändert sich, das Audit ist bit-gleich (Cinder Ultra 55 Meshes / 151696).
 
-Noch offen in 3A: Rest von Punkt 3 (`podEngineKit.ts`, `podFoundry.ts` tatsächlich auf Schmiedeteile umstellen, `HardPoints` erhalten), Punkt 4 (vierte Detailstufe, mittlere Gegnerstufe), Punkt 5 (neue Budgets in `tools/ci/pods.ts`).
+Noch offen in 3A: Rest von Punkt 3 (`podEngineKit.ts`, `podFoundry.ts` tatsächlich auf Schmiedeteile umstellen, `HardPoints` erhalten), Punkt 4 zweite Hälfte (mittlere Gegnerstufe, Gegner auf Stufe 4 bleiben bewusst bei 28 Segmenten), Punkt 5 Rest (Budgets „Neu, Extrem“ 1,2 Mio. und „Gegner mittel“ 40.000/60.000).
 
 ### NEXT STEP
 
-Checkpoint **3A-3** (Punkt 4, vierte Detailstufe), erste Aktion: in `src/game/settings.ts` **nur eine neue Zeile** mit dem Feld für die vierte Stufe ergänzen (Vorschlag `podGeoExtra`, `GFX_REV` erhöht, wer zusammenführt; Spanne von `geometry` 1..3 bleibt, siehe ADR 0030). Danach die Segmentzahl der Stufe 4 in `podAssembly.ts` (`assembleHero`) und die Spalte `hero q4` in `tools/ci/pods.ts`. Erster Prüfpunkt: `POD=cinder npm run check:pods` zeigt `hero q4` höchstens 500.000 Dreiecke (Budget „Neu, Ultra“ aus `PLAN.PART3.md`) bei Hülle höchstens 2 cm Überstand. Vorher `node tools/ci/bereiche.mjs wem src/game/settings.ts` (geteilte Datei, nur Feld ergänzen, nichts umformatieren).
+Erster Prüfpunkt von **3A-3**: `bash tools/harness/gates.sh <SHA von 3A-3>` im Worktree des gepushten Commits auf dem CPU-Render-Rechner (alle fünf Pflichtprüfungen, rund 11 min). Danach Bildprobe Cinder auf Stufe 4 (GPU-Rechner, `tools/harness/pods.ts`, `quality` 4). Bei grün: Quittung (nur `STATE.PART3.md`), dann **3A-4**: mittlere Gegnerstufe in `assembleRival` (`segFor` bleibt, neue Stufe `rivalMid` mit Budget 40.000 Dreiecke) und Spalte `rival mid` in `tools/ci/pods.ts`.
 
 ### BITTEN AN TEIL 2
 
@@ -96,6 +98,17 @@ Checkpoint **3A-3** (Punkt 4, vierte Detailstufe), erste Aktion: in `src/game/se
 ### LAST CHANGES
 
 #### FILES
+
+3A-3:
+- `src/game/settings.ts` (geteilt, nur Felder): `podGeoExtra` in `GfxSettings`, in allen fünf Presets, Zeile in `sanitizeGfx`.
+- `src/game/Game.ts` (geteilt, nur Aufruf): `podQuality(this.profile.gfx)` statt `gfx.geometry`, eine Importzeile.
+- `src/game/podAssembly.ts`: `segFor(4, false)` = 64, `podQuality`, `assembleHero` baut in `withTess`.
+- `src/game/podKit.ts`: `withTess`, `tessFor`, radiusgewichtete Umfangszahlen in `cyl`/`torus`/`tube`/`lathe`/`loft`.
+- `src/game/podHulls.json`: Hülle neu gemessen (`HULL=write`), Stufe 4 eingerechnet.
+- `tools/ci/pods.ts`: Spalte `hero q4`, `BUDGET.stage4Player`, Hülle und Maße für Stufe 4, auch mit Anbausätzen.
+- `tools/ci/unitPods.ts`: zwei neue Tests (11 insgesamt).
+- `docs/regeln/pods.md`, `docs/adr/0030-forge-vertex-contract-in-two-stages.md`, `docs/verlauf/teil3/3A-3.md` (neu).
+- `STATE.PART3.md`: dieser Stand.
 
 3A-2:
 - `src/game/forge/bridge.ts` (neu): `legacyAttrs`.
@@ -125,10 +138,19 @@ Checkpoint **3A-3** (Punkt 4, vierte Detailstufe), erste Aktion: in `src/game/se
 | 2026-12-26 19:35 | 3A-2 | Arbeitsbaum vor Commit | `npx tsc --noEmit -p .` | PASS | Exit 0 |
 | 2026-12-26 19:35 | 3A-2 | Arbeitsbaum vor Commit | `npm run check:pods` (alle 26 Racer) | PASS | `All pods passed the audit`, Cinder unverändert: Ultra 55 Meshes / 151696 (+21424) |
 | 2026-12-26 19:35 | 3A-2 | Arbeitsbaum vor Commit | `node tools/ci/bereiche.mjs teil3` | PASS | 9 Dateien, 9 eigene, 0 geteilte, 0 fremde |
+| 2026-12-26 20:37 | 3A-3 | Arbeitsbaum vor Commit | `npx tsc --noEmit -p .` (CPU-Render-Rechner) | PASS | Exit 0 |
+| 2026-12-26 20:37 | 3A-3 | Arbeitsbaum vor Commit | `ONLY='pods:' npm run check:unit` | PASS | `All 11 unit checks passed.` Gegenprobe: ohne `finally` in `withTess` schlägt der Test an (`after a throwing build: expected 82, got 130`), danach wiederhergestellt |
+| 2026-12-26 20:37 | 3A-3 | Arbeitsbaum vor Commit | `npm run check:pods` (alle 26 Racer) | PASS | `All pods passed the audit`, 0 FAIL, Stufen 1 bis 3 gleich (Cinder 27.406 / 46.638 / 130.272), q4 Cinder 182.116, Gasvaro mit Anbausatz 414.182, Hülle höchstens 2 cm, überschüssige Hülle höchstens 3 cm. Davor ohne `HULL=write`: 8 Racer außerhalb der Hülle (Stufe 4), pauschaler Faktor: Gasvaro mit Anbausatz 604.642 über Budget, beides behoben |
+| 2026-12-26 20:37 | 3A-3 | Arbeitsbaum vor Commit | `node tools/ci/bereiche.mjs teil3` | PASS | 14 Dateien, 12 eigene, 2 geteilte (`Game.ts`, `settings.ts`), 0 fremde |
+| PENDING | 3A-3 | `THIS` | `bash tools/harness/gates.sh THIS` (CPU-Render-Rechner, Worktree des gepushten Commits) | PENDING | ausstehend |
+| PENDING | 3A-3 | `THIS` | Bildprobe Cinder Stufe 4 (GPU-Rechner, WebGPU und WebGL2) | PENDING | ausstehend |
 | 2026-12-26 19:49 | 3A-2 | `9cc1ccc9f24b2a6785629283d2da2516da9ded5e` | `bash tools/harness/gates.sh 9cc1ccc` (CPU-Render-Rechner, Worktree des gepushten Commits) | PASS | `BESTANDEN 9cc1ccc`: check exit 0 in 629 s (`All 446 unit checks passed`, `All tracks passed`, Net check passed), harness:build 0, build:web 0 (11 s), check:net 0 (HTTP 200), build 0 (15 s), keine geänderten Dateien |
 
 ## PROBLEMS/LIMITS
 
+- 3A-3: Stufe 4 ist noch nicht im Bild geprüft (Bildprobe steht aus). Es gibt noch keinen Schalter für `podGeoExtra` in der Grafikoberfläche (`GfxPanels.tsx` ist geteilt): die Voreinstellungen Ultra und Extrem setzen es, ein eigener Regler fehlt. Der Hangar (`showroom.ts`) baut weiter auf Stufe 3, das gehört zu 3N.
+- 3A-3: `GFX_REV` bewusst nicht erhöht (Regel der geteilten Datei). Beim Zusammenführen mit Teil 2 liegen alle fünf Preset-Zeilen in `settings.ts` im Konflikt, falls Teil 2 sie ebenfalls ändert: `podGeoExtra: 0/0/0/1/1` am Zeilenanfang erhalten.
+- 3A-3: `podHulls.json` ist neu gemessen (Stufe 4). Die Hülle gehört Teil 3, Tunnel und Überbauten von Teil 2 prüfen gegen sie. Sie ist nur dort gewachsen, wo Stufe 4 hinreicht, höchstens wenige Zentimeter.
 - Der Pod-Audit prüft heute höchstens 250.000 Dreiecke für den Spieler auf Stufe 3. 3A führt die neuen Budgets aus dem Plan ein (Punkt 5, noch offen).
 - 3A-1: Das Scharnier ist ein Baustein und an keinem Racer verbaut. Sein Einfluss auf Budget und Hülle ist erst mit Punkt 3 messbar.
 - 3A-2: Bis 3B lesen die Rumpfshader `mask` nicht. Schmiedeteile bringen dort Geometrie (Fasen, Lamellen, Schrauben), aber noch keine Kanten-, Vertiefungs- und Hitzemasken (ADR 0030, Stufe 2).
@@ -136,6 +158,7 @@ Checkpoint **3A-3** (Punkt 4, vierte Detailstufe), erste Aktion: in `src/game/se
 
 ## COMMITS
 
+- `THIS` 3A-3: vierte Detailstufe des Spielerpods (`podGeoExtra`, `segFor(4)` = 64, `withTess` radiusgewichtet), Audit-Spalte `hero q4` mit Budget 500.000, Hülle neu gemessen, zwei Modultests, Doku. Push noch nicht verifiziert, Pflichtprüfungen ausstehend.
 - `9cc1ccc9f24b2a6785629283d2da2516da9ded5e` 3A-2: Brücke `forge/bridge.ts` + `PartBuilder.addForge`, ADR 0030, Brückentest. Push verifiziert, Pflichtprüfungen PASS.
 - `5b34fb08b346d2b535d52ce44fcdded8085675d3` 3A-1: Schmiede `src/game/forge/` (Platten, Rohre, Scharnier, Schrauben, metrische UVs, Masken) und sieben Modultests. Push verifiziert, Pflichtprüfungen PASS.
 - `f3526796adaa0217f33e8c431218591735c8c8f3` Sitzung 1: Branch und Base-SHA in `STATE.PART3.md` eingetragen (Planungs-Checkpoint, kein Code). Push verifiziert.
