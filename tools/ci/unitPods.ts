@@ -8,6 +8,7 @@ import { assembleHero, assembleRival, segFor } from '../../src/game/podAssembly'
 import { defaultGfx, podGeometryOf, PRESETS, sanitizeGfx } from '../../src/game/settings';
 import { MASK, bevelBox, boltParts, forge, forgeLevel, hingeParts, levelFor, plate, revolve, sheet, sweep, bend, turned } from '../../src/game/forge';
 import { cyl, extrude, lathe, prof, rbox } from '../../src/game/podKit';
+import { CINDER_RING, JOINT, ringFlap, hingeOf, skinAt } from '../../src/game/podRings';
 
 export interface Bench {
   test(name: string, fn: () => void): void; ok(v: unknown, msg?: string): void; eq(a: unknown, b: unknown, msg?: string): void;
@@ -91,6 +92,22 @@ export function podTests({ test, ok, eq }: Bench) {
     const def = PODS.find(p => p.id === 'cinder')!, a = assembleHero(def, 40, PILOTS.find(p => p.id === def.pilotId)!.head); let worn = 0, all = 0;
     for (const b of a.banks) for (const [k, g] of b.buckets) { const m = g.attributes[MASK], p = g.attributes.position; ok(m, k); for (let i = 0; i < m.count; i++) { all++; if (m.getX(i) > 0.5) worn++; if (k === 'steel' && p.getZ(i) > 1) ok(m.getZ(i) < 0.01, 'heat at the intake'); } }
     ok(worn / all > 0.05 && worn / all < 0.7, `edge share ${(worn / all).toFixed(2)}`);
+  });
+  test('Segmentring: a closed flap lies flush, its joint is 4 mm wide and the open one shows from behind', () => {
+    const ring = CINDER_RING, h = hingeOf(ring);
+    for (const seg of [14, 28, 40, 56]) {
+      const g = forge(seg, () => ringFlap(ring, seg)), p = g.attributes.position; let proud = -1, wide = 0, back = 9, front = -9;
+      for (let i = 0; i < p.count; i++) {
+        const x = p.getX(i), y = p.getY(i) + h.r, z = p.getZ(i) + h.z, r = Math.hypot(x, y);
+        proud = Math.max(proud, r - skinAt(ring, z)); wide = Math.max(wide, Math.abs(Math.atan2(x, y)) * skinAt(ring, 2)); back = Math.min(back, z); front = Math.max(front, z);
+      }
+      ok(proud < 0.003, `seg ${seg}: stands ${(proud * 1000).toFixed(1)} mm proud`); const joint = 2 * (Math.PI / ring.n * skinAt(ring, 2) - wide);
+      ok(near(joint, JOINT, 0.0015), `seg ${seg}: joint ${(joint * 1000).toFixed(1)} mm`); ok(near(back - ring.z0, JOINT / 2, 0.003) && near(ring.z1 - front, JOINT / 2, 0.001), `seg ${seg}: joints at the ends`); // (behind, the 5 mm chamfer lies on a slope of 33°)
+    }
+    const def = PODS.find(p => p.id === 'cinder')!, head = PILOTS.find(p => p.id === def.pilotId)!.head, a = assembleHero(def, 28, head);
+    for (const b of a.banks) for (const e of b.engines) { eq(e.flaps.length, ring.moving.length); for (const f of e.flaps) { // turned to 55° the trailing edge has to rise well above the cowling
+      const p = f.geo.attributes.position, n = new THREE.Vector3(Math.sin(f.phi), Math.cos(f.phi), 0), axis = new THREE.Vector3(Math.cos(f.phi), -Math.sin(f.phi), 0), v = new THREE.Vector3(); let rise = 0;
+      for (let i = 0; i < p.count; i++) rise = Math.max(rise, v.fromBufferAttribute(p, i).sub(f.hinge).applyAxisAngle(axis, f.sign * 0.96).dot(n)); ok(rise > 0.7, `opens ${rise.toFixed(2)} m`); ok(Math.sign(f.phi) === b.side, 'on the outer flank'); } }
   });
   test('settings: pod geometry follows the preset, an older save keeps its geometry step', () => {
     const d = defaultGfx(); eq((['low', 'medium', 'high', 'ultra', 'extreme'] as const).map(preset => podGeometryOf({ ...d, podGeometry: 1, ...PRESETS[preset], preset })), [1, 2, 2, 3, 4], 'a preset wins over an older slider value:');

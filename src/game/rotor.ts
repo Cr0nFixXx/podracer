@@ -132,6 +132,7 @@ export class FlapServos {
   private relief = 0;
   private vl = 0;
   private vr = 0;
+  private air = 0;
 
   step(time: number, steering: number, brake: number, airbrake: number, throttle?: number, boost = 0) {
     const dt = THREE.MathUtils.clamp(time - this.last, 0, 0.1);
@@ -153,6 +154,7 @@ export class FlapServos {
     }
     this.prevBoost = bst;
     const thr = throttle ?? 0;
+    this.air += (Math.min(1, thr) - this.air) * Math.min(1, dt * 3);
     const tgtL = THREE.MathUtils.clamp(flapTarget(-1, steering, brake, airbrake, thr, bst, time) + this.relief, 0, 1.06);
     const tgtR = THREE.MathUtils.clamp(flapTarget(1, steering, brake, airbrake, thr, bst, time) + this.relief, 0, 1.06);
     // Damped hydraulic cylinders carry velocity through reversals. Smaller
@@ -168,7 +170,8 @@ export class FlapServos {
     return dt;
   }
 
-  angle(side: number) { return 1.05 * (side < 0 ? this.left : this.right); }
+  /** An open flap flutters a little in the airstream (plan step 3C); flush it is still. One value per bank: flap, ribs and rams move as one. */
+  angle(side: number) { return 1.05 * (side < 0 ? this.left : this.right) * (1 + 0.017 * this.air * Math.sin(this.last * 43 + side * 1.3) * Math.sin(this.last * 17)); }
 }
 
 /** The hub is modelled in engine space; the blades live at z=0 in fan space.

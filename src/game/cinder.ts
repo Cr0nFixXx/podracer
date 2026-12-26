@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { PartBuilder, M4, cyl, foil, lathe, prof, radial, rbox, torus, tube } from './podKit';
 import { cablePylon, roundNozzle } from './podEngineKit';
 import type { EngineGeo, EngineExtent, EngineSpec } from './podParts';
+import { CINDER_RING, ringBay } from './podRings';
 
 const TAU = 2 * Math.PI, HALF = Math.PI / 2;
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -35,7 +36,8 @@ function compressorBlade(seg: number) {
 
 function intake(pb: PartBuilder, seg: number) {
   const hi = seg >= 24, ultra = seg >= 40, n = ultra ? 96 : seg;
-  pb.add('dark',lathe(prof([[1.064,1.31],[1.216,1.66],[1.246,2.61],[1.227,3.05],
+  // The casing falls back under the ring: that is the bay of the brake flaps.
+  pb.add('dark',lathe(prof([[1.064,1.31],[1.19,1.485],[CINDER_RING.floor,1.51],[CINDER_RING.floor,2.55],[1.246,2.585],[1.227,3.05],
     [1.168,3.172,1],[1.05,3.172,1],[1.016,3.06],[1.027,2.701,1],[0,2.701]]),n,0));
   pb.add('chrome',lathe(prof([[1.173,3.113],[1.128,3.182],[1.099,3.214,1],
     [1.041,3.207],[1.008,3.14],[1.012,2.915]]),n,0));
@@ -45,19 +47,16 @@ function intake(pb: PartBuilder, seg: number) {
   for (let i=0; i<12; i++) {
     const a = i*TAU/12, start = a-0.254, steps = ultra ? 8 : hi ? 4 : 2;
     pb.add('hull',lathe(prof([[1.198,2.735],[1.307,2.788],[1.212,3.166],[1.139,3.188]]),steps,0,start,0.508));
-    pb.add('hull',lathe(prof([[1.113,1.407],[1.29,1.681],[1.311,2.582],[1.211,2.616]]),steps,
-      i%3 === 0 ? 1 : 3,start,0.508));
-    if (hi && i%3) {
-      pb.add('dark',rbox(0.29,0.03,0.276),at(a,1.293,1.969));
-      for (let j=0; j<5; j++) pb.add('steel',rbox(0.267,0.034,0.023).rotateX(0.56),at(a,1.315,1.874+j*0.053));
-    }
+    // Panels between the fences: on the outer flank they are the flaps, on the inner one they stay (podFlaps.ts knows the side).
+    if (i%3 === 0) pb.add('hull',lathe(prof([[1.113,1.407],[1.29,1.681],[1.311,2.582],[1.211,2.616]]), steps,1,a-0.26,0.52));
     if (ultra) for (const da of [-0.175,0.175]) {
       pb.add('dark',cyl(0.024,0.031,0.052,6),at(a+da,1.28,2.837));
-      pb.add('steel',cyl(0.025,0.034,0.042,6),at(a+da,1.294,1.779));
+      if (i%3 === 0) pb.add('steel',cyl(0.025,0.034,0.042,6),at(a+da,1.294,1.779));
       pb.add('dark',cyl(0.013,0.018,0.024,6).rotateX(HALF),at(a+da,1.079,3.212));
     }
   }
-  // Tapered fences above and below the inlet; the outboard louvers are live brakes.
+  ringBay(pb,CINDER_RING,seg);
+  // Tapered fences above and below the inlet.
   for (const a of [0,Math.PI]) {
     const root = at(a,0,0);
     pb.add('steel',foil([[3.60,1.073],[2.68,1.226],[1.56,1.21],[1.78,1.465],[2.78,1.465],[3.47,1.227]],0.18)

@@ -75,15 +75,15 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### CURRENT PART/STEP
 
-**Step:** 3B
+**Step:** 3C
 
 **Status:** `PENDING_CHECKS`
 
-3A nach zwei Fehlern nachgebessert, 3B umgesetzt, beide in denselben Pflichtprüfungen. 3B: Lack als Schichten (Lack, Grundierung, blankes Metall, Schmutz, Ruß) nach `aMask`, gleich für Spieler und Gegner; Metalle mit Anlassfarben, eigenen Legierungen, Glut nach Last und Weltstaub (`coated`); ruhigerer Atlas mit eigenen Beschriftungen. Offen: Ergebnis der Pflichtprüfungen.
+3A und 3B umgesetzt, Pflichtprüfungen für `5f49174` laufen. 3C begonnen, zuerst am Cinder: **Segmentring** (`podRings.ts`), vier von zwölf Platten am Einlassring sind Klappen, bündig, 4 mm Fuge, darunter ein Schacht mit Gehäuse, Holmen, Kapseln und Leitungen, dreistufige Hydraulik, Rippen, Flattern im Fahrtwind. Die Klappenform nach Filmvorlage ist durch `spaten` ersetzt, Aurora hat eine eigene Anordnung. Offen in 3C: Schuppenfächer, Lamellenfeld, Spreizkiemen, Schwenkflügel (kommen mit den Racern aus 3M) und der Versatz oben/unten beim Nicken.
 
 ### NEXT STEP
 
-Ergebnis von `bash tools/harness/gates.sh <Commit von 3B>` lesen (CPU-Sandbox, `/tmp/gates_<Commit>.txt`). Danach 3C am Cinder: Segmentring aus der Verkleidung schneiden, Formnamen nach Filmvorlagen ersetzen.
+Ergebnis der Pflichtprüfungen für `5f49174` und den Commit von 3C lesen (CPU-Sandbox, `/tmp/gates_<Commit>.txt`). Danach 3D am Cinder: Abgasstrahl als Raymarching.
 
 ### BITTEN AN TEIL 2
 
@@ -93,6 +93,7 @@ Ergebnis von `bash tools/harness/gates.sh <Commit von 3B>` lesen (CPU-Sandbox, `
 
 #### FILES
 
+- `podRings.ts`, `podFlaps.ts`, `cinder.ts`, `rotor.ts`, `tools/ci/unit.ts` (nur Klappentests): 3C.
 - `podMaterials.ts` (`enamel`, Metalle), `podTextures.ts`, `podModel.ts` (`userData.glow`), `tools/ci/shaderlimits.ts` (Pod-Materialien), `tools/harness/pods.ts` (`look`): 3B.
 - `src/game/forge/`: Schmiede (Stufe und Masken, Körper, Drehflächen, Platten, Rohre, Schrauben, Scharniere).
 - `podKit.ts`, `podParts.ts`, `podKitParts.ts`, `podCockpits.ts`, `podAssembly.ts`: bauen in ihrer Schmiedestufe, Hitzemaske, mittlere Gegnerstufe.
@@ -107,7 +108,9 @@ Ergebnis von `bash tools/harness/gates.sh <Commit von 3B>` lesen (CPU-Sandbox, `
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 26.12. 20:24 | 3A, 3B | `THIS` | `bash tools/harness/gates.sh` | PENDING | läuft auf der CPU-Sandbox |
+| 26.12. 20:36 | 3C | `THIS` | `bash tools/harness/gates.sh` | PENDING | läuft auf der CPU-Sandbox |
+| 26.12. 20:33 | 3C | Arbeitsstand | Pod-Audit, `servos:`, `Segmentring:`, Bildprobe | PASS | Klappe höchstens 3 mm über, Fuge 4 mm, offen aus der Verfolgerkamera erkennbar |
+| 26.12. 20:30 | 3A, 3B | `5f49174` | `bash tools/harness/gates.sh` | PENDING | läuft auf der CPU-Sandbox |
 | 26.12. 20:22 | 3B | `b204b56` | Bildprobe Gegner nah und fern | FAIL | nah rot, fern orange: Farbe zweimal multipliziert (alter Fehler), behoben |
 | 26.12. 20:12 | 3B | Arbeitsstand | `shaderlimits.ts` (Wüste, Dschungel), Bildprobe WebGPU und WebGL2 | PASS | Pod-Materialien höchstens 13 von 16 Texturen, keine Shaderfehler |
 | 26.12. 19:55 | 3A | `13dcc59` | Bildprobe Cinder | FAIL | Zweitfarbe fehlte: geschmiedete Teile brachten ein leeres `aLiv` mit. Jetzt Test über alle 26 Racer |
@@ -122,7 +125,8 @@ Ergebnis von `bash tools/harness/gates.sh <Commit von 3B>` lesen (CPU-Sandbox, `
 
 ## COMMITS
 
-- `THIS` 3B: Gegnerfarbe nah wie fern.
+- `THIS` 3C am Cinder: Segmentring mit Schacht und Hydraulik, eigene Klappenform statt Filmvorlage.
+- `5f49174` 3B: Gegnerfarbe nah wie fern.
 - `b204b56` 3A nachgebessert (Lackierzonen, Reglerwert, Kantenband), 3B: Lack, Metall, Alterung.
 - `13dcc59` 3A: Schmiede, Stufe Extrem, mittlere Gegnerstufe, neue Budgets.
 - `614ec70` Planungsstand: Branch, Basis-Commit und Sitzung 1 eingetragen.

@@ -826,7 +826,7 @@ export function flapRamMaterial() {
   const aFlapPt = attribute('aFlapPt', 'vec4'); // fx, fy, fz, t
   const aHinge = attribute('aHinge', 'vec4');   // hx, hy, hz, signedGain
   const phi = attribute('aFlapPhi', 'float');
-  const L = attribute('aLiv', 'vec3');          // restLen, isRod, kind (0 barrel, 1 rod, 2 copper collar)
+  const L = attribute('aLiv', 'vec3');          // restLen, stage (0 barrel, 1 rod, 2 middle stage), kind (0 barrel, 1 rod, 2 copper collar, 3 middle stage)
   const rUV = uv();                             // ru, rv radial cross-section in metres
   m.positionNode = TSL.Fn(() => {
     const morphY = positionLocal.y.sub(aCowl.w);
@@ -848,13 +848,15 @@ export function flapRamMaterial() {
     const vVec = normalize(cross(axis, uVec));
     const barrelAlong = aFlapPt.w.mul(min(L.x, curLen));
     const rodAlong = select(aFlapPt.w.greaterThan(0.5), curLen, min(L.x.mul(0.12), curLen.mul(0.24)));
-    const along = select(L.y.greaterThan(0.5), rodAlong, barrelAlong);
+    // the middle stage follows at half the way between the end of the barrel and the lug
+    const midAlong = select(aFlapPt.w.greaterThan(0.5), mix(min(L.x.mul(0.62), curLen), curLen, 0.5), min(L.x.mul(0.3), curLen.mul(0.3)));
+    const along = select(L.y.greaterThan(1.5), midAlong, select(L.y.greaterThan(0.5), rodAlong, barrelAlong));
     const radialOff = uVec.mul(rUV.x).add(vVec.mul(rUV.y));
     TSL.normalLocal.assign(normalize(radialOff));
     return p0.add(axis.mul(along)).add(radialOff);
   })();
   const isRod = L.y.greaterThan(0.5);
-  const isCollar = L.z.greaterThan(1.5);
+  const isCollar = L.z.greaterThan(1.5).and(L.z.lessThan(2.5));
   m.colorNode = select(isCollar, vec3(0.76, 0.46, 0.24), select(isRod, vec3(0.92, 0.94, 0.97), vec3(0.13, 0.14, 0.17)));
   m.metalnessNode = select(isCollar, float(0.95), select(isRod, float(0.98), float(0.78)));
   m.roughnessNode = select(isCollar, float(0.24), select(isRod, float(0.11), float(0.48)));

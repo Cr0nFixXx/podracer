@@ -1,0 +1,91 @@
+// Segmentring (plan step 3C): brake and steering flaps cut out of the cowling. Flap and fixed panel are made from one surface, so the
+// joint is the same 4 mm all round and a closed flap lies flush. Under it is a real bay: casing, rails, burner capsules, lines.
+// Engine space: z forward, phi = 0 on top, increasing towards +X. Material-free, runs in the node audit.
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { ALLOY, bend, ensureMask, forgeLevel, plate, sweep, type Feat, type Surf } from './forge';
+import { M4, cyl, heatAlong, lathe, prof, rbox, torus, type PartBuilder } from './podKit';
+
+export interface SegmentRing {
+  /** panels of the full ring · the ones that move, counted from the top over the outer flank */ n: number; moving: number[];
+  /** outside of the panels, rear to front: [radius, z] */ skin: [number, number][];
+  /** the flap lies between these stations and is hinged at the front one: it opens backwards, the way the air helps */ z0: number; z1: number;
+  /** radius of the floor of the bay */ floor: number;
+}
+/** joint between two panels (metres) */
+export const JOINT = 0.004;
+const THICK = 0.028, V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+
+export const CINDER_RING: SegmentRing = { n: 12, moving: [1, 2, 4, 5], skin: [[1.113, 1.407], [1.29, 1.681], [1.311, 2.582], [1.211, 2.616]], z0: 1.5, z1: 2.572, floor: 0.94 };
+
+/** Radius of the outside at station z. */
+export function skinAt(ring: SegmentRing, z: number) {
+  const s = ring.skin; let i = 0; while (i < s.length - 2 && z > s[i + 1][1]) i++;
+  const [r0, z0] = s[i], [r1, z1] = s[i + 1]; return r0 + (r1 - r0) * Math.max(0, Math.min(1, (z - z0) / (z1 - z0)));
+}
+/** Hinge axis: just under the skin at the front joint. */
+export const hingeOf = (ring: SegmentRing) => ({ r: skinAt(ring, ring.z1) - 0.009, z: ring.z1 - 0.007 });
+const halfOf = (ring: SegmentRing) => Math.PI / ring.n - JOINT / 2 / skinAt(ring, (ring.z0 + ring.z1) / 2);
+
+/** The flap in the space of its hinge (x tangential, y outwards, z forward), painted outside in the second colour, inside in the first. */
+export function ringFlap(ring: SegmentRing, seg: number): THREE.BufferGeometry {
+  const h = hingeOf(ring), half = halfOf(ring), a = ring.z0 + JOINT / 2, b = ring.z1 - JOINT / 2, tag = (g: THREE.BufferGeometry, mode: number) => {
+    ensureMask(g); const n = g.attributes.position.count, l = new Float32Array(n * 3); for (let i = 0; i < n; i++) { l[i * 3] = 0.25; l[i * 3 + 1] = 0.7; l[i * 3 + 2] = mode; } g.setAttribute('aLiv', new THREE.BufferAttribute(l, 3)); return g;
+  };
+  const S: Surf = (u, v, o) => { const r = skinAt(ring, v); o.set(Math.sin(u) * r, Math.cos(u) * r - h.r, v - h.z); };
+  if (seg < 20) { // Gegner up to „Hoch“: one closed curved slab
+    const rows: [number, number, 1][] = [], zs = [a, ring.skin[1][1], b]; for (const z of zs) rows.push([skinAt(ring, z), z, 1]); for (const z of [...zs].reverse()) rows.push([skinAt(ring, z) - THICK, z, 1]); rows.push([skinAt(ring, a), a, 1]);
+    const g = lathe(prof(rows), 3, 3, -half, half * 2).translate(0, -h.r, -h.z); return tag(g, 3);
+  }
+  const lv = forgeLevel(), fine = lv === 2, feat: Feat[] = lv
+    ? [{ k: 'groove', x0: 0.07, x1: 0.93, y0: 0.06, y1: 0.94, d: 0.003, w: 0.006 }, { k: 'louver', x0: 0.3, x1: 0.7, y0: 0.3, y1: 0.62, d: 0.013, n: 6 }, { k: 'sink', x0: 0.14, x1: 0.24, y0: 0.7, y1: 0.88, d: 0.005 }, { k: 'raise', x0: 0.76, x1: 0.86, y0: 0.7, y1: 0.88, d: 0.0025 }]
+    : [{ k: 'louver', x0: 0.3, x1: 0.7, y0: 0.3, y1: 0.62, d: 0.013, n: 4 }];
+  const { skin, back } = plate(S, -half, half, a, b, { th: THICK, bev: 0.005, rad: 0.024, lift: -THICK, out: -1, back: true, feat, cell: fine ? 0.045 : lv ? 0.08 : 0.24 });
+  const parts = [tag(skin, 3), tag(back!, 0)];
+  if (lv) { // signal band at the trailing edge, 1.5 mm of enamel
+    parts.push(tag(plate(S, -half * 0.86, half * 0.86, a + 0.035, a + 0.115, { th: 0.0015, bev: 0.0004, rad: 0.008, out: -1, cell: 0.08 }).skin, 0));
+  }
+  const g = mergeGeometries(parts, false)!; parts.forEach(p => p.dispose()); return g;
+}
+
+/** What stays: the panel itself where nothing moves, and the two lips that frame a flap. `at` = its place on the ring. */
+export function ringPanel(pb: PartBuilder, ring: SegmentRing, phi: number, moving: boolean, seg: number, L: number, off = V(0, 0, 0)) {
+  const half = halfOf(ring), steps = seg >= 40 ? 8 : seg >= 24 ? 4 : 2, m = M4.t(off.x, off.y, off.z), s = ring.skin, r = (z: number) => skinAt(ring, z);
+  const hull = (rows: [number, number, (0 | 1)?][]) => pb.add('hull', heatAlong(lathe(prof(rows), steps, 3, phi - half, half * 2), -L / 2, L), m);
+  if (moving) {
+    hull([[s[0][0], s[0][1]], [r(ring.z0 - JOINT / 2), ring.z0 - JOINT / 2], [r(ring.z0) - 0.05, ring.z0 - JOINT / 2]]);
+    hull([[r(ring.z1) - 0.05, ring.z1 + JOINT / 2], [r(ring.z1 + JOINT / 2), ring.z1 + JOINT / 2], [s[3][0], s[3][1]]]);
+    return;
+  }
+  hull(s.map(([a, z]): [number, number] => [a, z]));
+  if (seg < 24) return;
+  const at = (q: number, z: number) => m.clone().multiply(M4.trs(Math.sin(phi) * q, Math.cos(phi) * q, z, 0, 0, -phi));
+  pb.add('dark', rbox(0.29, 0.03, 0.276), at(1.293, 1.969)); for (let j = 0; j < 5; j++) pb.add('steel', rbox(0.267, 0.034, 0.023).rotateX(0.56), at(1.315, 1.874 + j * 0.053));
+}
+
+/** The bay under the ring, the same on both flanks: casing with ribs, a rail under every joint, one burner capsule per panel with its lines. */
+export function ringBay(pb: PartBuilder, ring: SegmentRing, seg: number) {
+  const { n, floor: f, z0, z1 } = ring, hi = seg >= 24, lv = forgeLevel(), mid = (z0 + z1) / 2, len = z1 - z0 - 0.03, step = Math.PI * 2 / n, top = Math.min(skinAt(ring, z0), skinAt(ring, mid)) - THICK - 0.02;
+  if (!hi) return;
+  const at = (a: number, r: number, z: number) => M4.trs(Math.sin(a) * r, Math.cos(a) * r, z, 0, 0, -a), round = lv ? 48 : seg;
+  pb.alloy = ALLOY.titan; pb.add('steel', lathe(prof([[f, z0 + 0.02], [f + 0.018, z0 + 0.05], [f + 0.018, z1 - 0.05], [f, z1 - 0.02]]), round, 0));
+  for (const z of [0.2, 0.5, 0.8]) pb.add('steel', lathe(prof([[f, z0 + len * z - 0.02], [f + 0.042, z0 + len * z - 0.016, 1], [f + 0.042, z0 + len * z + 0.016, 1], [f, z0 + len * z + 0.02]]), round, 0));
+  for (let i = 0; i < n; i++) {
+    const a = i * step, rail = a + step / 2, c = f + 0.105;
+    pb.alloy = ALLOY.own; pb.add('steel', rbox(0.046, top - f, len, 0.01), at(rail, (top + f) / 2, mid));
+    pb.alloy = ALLOY.brass; pb.add('copper', cyl(0.052, 0.052, len * 0.52, lv ? 16 : 7).rotateX(Math.PI / 2), at(a - 0.075, c, mid + 0.06));
+    pb.alloy = ALLOY.own; pb.add('chrome', cyl(0.06, 0.06, 0.045, lv ? 16 : 7).rotateX(Math.PI / 2), at(a - 0.075, c, mid - 0.13));
+    pb.add('dark', rbox(0.13, 0.075, 0.2, 0.01), at(a + 0.1, f + 0.055, mid + 0.2));
+    if (!lv) continue;
+    pb.add('steel', cyl(0.03, 0.042, 0.09, 12).rotateX(-Math.PI / 2), at(a - 0.075, c, mid + 0.06 + len * 0.26 + 0.04));
+    for (let k = 0; k < 4; k++) pb.add('steel', rbox(0.115, 0.012, 0.018, 0.002), at(a + 0.1, f + 0.098, mid + 0.13 + k * 0.046));
+    for (const z of [-0.42, -0.14, 0.14, 0.42]) pb.add('chrome', cyl(0.011, 0.011, 0.012, 6), at(rail, top + 0.003, mid + len * z));
+    // bent lines: fuel to the capsule, a black loom to the control box
+    const line = (pts: [number, number, number][], r: number, k: 'copper' | 'rubber' | 'chrome') => pb.add(k, sweep(bend(pts.map(([u, q, z]) => V(Math.sin(a + u) * q, Math.cos(a + u) * q, z)), 0.045, lv === 2 ? 6 : 4), r, lv === 2 ? 9 : 6));
+    line([[-0.075, c + 0.05, mid - 0.06], [-0.075, c + 0.105, mid - 0.06], [0.03, c + 0.105, mid - 0.16], [0.03, f + 0.02, mid - 0.3]], 0.0085, 'copper');
+    line([[0.1, f + 0.05, mid + 0.1], [0.1, f + 0.06, mid - 0.08], [0.19, f + 0.05, mid - 0.18], [0.19, f + 0.05, mid - len * 0.44]], 0.011, 'rubber');
+    line([[-0.2, f + 0.05, mid - len * 0.45], [-0.2, f + 0.05, mid + len * 0.45]], 0.013, 'chrome');
+  }
+  // ignition harness round the engine
+  pb.alloy = ALLOY.own; if (lv) for (const [r, z] of [[f + 0.2, mid + len * 0.44], [f + 0.17, mid + len * 0.4]]) pb.add('copper', torus(r, 0.0105, 6, 72), M4.t(0, 0, z));
+}

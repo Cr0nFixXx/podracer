@@ -710,7 +710,7 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
         T.push('hull', f.geo);
         hinges.push({ first, end: T.count('hull'), x: f.hinge.x, y: f.hinge.y, z: f.hinge.z, phi: f.phi, gain: f.sign * f.gain });
       }
-      for (const g of flapBuild.perEngineCowl[slot].values()) g.dispose();
+      for (const [k, g] of flapBuild.perEngineCowl[slot]) T.push(k, g); // (the fixed panels of a Segmentring; nothing on the other racers)
       // Keep an outlet-relative offset for vectoring each plume inside the shared bank draw.
       const fo = eg.flameOuter.clone();
       fo.setAttribute('aJet', fo.attributes.position.clone());

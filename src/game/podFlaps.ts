@@ -1,19 +1,18 @@
-// Radial GEMINI MK-IV- and Anakin-inspired airbrake / steering scoop flaps,
-// GPU-hinged multi-material mechanical hardware (dark cavity, brushed steel ribs,
-// chrome hinge pins, copper bars, anodized brass/gold actuators, louvers) and
-// GPU-telescoping single/twin/triple hydraulic rams.
-// Bespoke per-racer configuration across 14 silhouette shapes,
-// 2..6 scoops per bank, mixed-shape arrays, opposing clamshells, pierced cooling
-// slots, and Anakin-style forward overhang past the intake rim on front-scoop pods.
-// Material-free (no three/webgpu, TSL or DOM imports — bundled in node CI).
+// Brake and steering flaps of the racers: silhouettes, places and mechanics per racer, all designs of our own.
+// Two ways of building: the Segmentring (podRings.ts, plan step 3C) is cut out of the cowling and lies flush when closed; the older
+// scoops ride on the cowling and are replaced racer by racer (plan 3M). GPU-hinged hardware and telescoping rams serve both.
+// Material-free (no three/webgpu, TSL or DOM imports: bundled in node CI).
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { M4, PartBuilder, cyl, heatAlong, projUV, type MatKey } from './podKit';
+import { M4, PartBuilder, cyl, heatAlong, projUV, rbox, type MatKey } from './podKit';
 import type { EngineSpec, FlapGeo, HardPoints } from './podParts';
+import { forge, hingeParts } from './forge';
+import { CINDER_RING, hingeOf, ringFlap, ringPanel, skinAt, type SegmentRing } from './podRings';
 
 export type ScoopShape =
-  | 'anakin'   // iconic Radon-Ulzer 620C long curved spoon/paddle with rounded nose
-  | 'gemini'   // signature GEMINI MK-IV tapered scoop with proud shoulder & clipped bevel nose
+  | 'segment'  // panel of a Segmentring, flush with the cowling (podRings.ts)
+  | 'spaten'   // straight-sided blade, stepped in at two thirds, with a notched square tip
+  | 'gemini'   // tapered scoop with proud shoulder & clipped bevel nose
   | 'paddle'   // broad brutalist curved high-drag racing paddle
   | 'taper'    // faceted hexagonal aerospace interceptor scoop
   | 'lance'    // ultra-long needle-thin razor scoop with spear tip
@@ -28,7 +27,7 @@ export type ScoopShape =
   | 'louvre';  // skeletonized pierced dive-brake frame with cut-through slots
 
 export type TrimStyle = 'stripe' | 'twin' | 'tip' | 'frame' | 'band' | 'chevron' | 'none';
-export type HwStyle = 'anakin' | 'ribbed' | 'heavy' | 'truss' | 'sleek' | 'organic';
+export type HwStyle = 'joch' | 'ribbed' | 'heavy' | 'truss' | 'sleek' | 'organic';
 export type RamLayout = 'single' | 'twin' | 'triple';
 
 export interface ScoopMount {
@@ -83,9 +82,12 @@ export interface PodFlapConfig {
   hwStyle: HwStyle;
   rams: RamLayout;
   mounts: ScoopMount[];
+  /** the ring its flaps are cut from; shape `segment` */
+  ring?: SegmentRing;
 }
 
 export interface FlapMeta {
+  ring?: SegmentRing;
   phi: number;
   dir: 1 | -1;
   w: number;
@@ -166,21 +168,17 @@ function crown3(
  * Bespoke radial scoop flap configurations for the full roster.
  * - Counts per bank vary from 2 to 6 scoops.
  * - Uses all 14 silhouettes, 7 trim styles, 6 hardware rigs, and single/twin/triple pistons.
- * - 10 front-scoop racers feature bold Anakin-style forward overhang (+0.85..+1.95 m past mouth.z),
+ * - some front-scoop racers reach forward past the intake rim (+0.85..+1.75 m past mouth.z),
  *   contrasted with flush-cowl, mid-body, aft-swept, and opposing butterfly clamshell layouts.
  * - Every mount stays clear of the inner Energy Binder quadrant (alpha = -90°).
  */
 export const POD_FLAPS: Record<string, PodFlapConfig> = {
-  // 1. Aurora XR-7 — ICONIC ANAKIN SKYWALKER HOMAGE (mouthZ 4.50, spikeZ 6.84).
-  // 3 long cupped `anakin` paddles overhanging +1.95 m past the intake rim, framing the shock spike!
+  // 1. Aurora XR-7 — three blades round the shoulder of the barrel, opening backwards. (Its Segmentring at the intake comes with 3MA.)
   aurora: {
-    shape: 'anakin', dir: 1, thick: 0.050, stripe: 0.24, trim: 'tip', hwStyle: 'anakin', rams: 'twin',
-    mounts: crown3([44, 80, 140], 1.195, 3.25, [0.70, 0.80, 0.68], [3.00, 3.20, 2.75], {
-      flare: [0.90, 1.02, 0.78], inset: 0.16, tipCurl: 0.12, winglets: true, compact: true,
-      zOff: [-0.08, 0, -0.14],
-    }),
+    shape: 'spaten', dir: -1, thick: 0.050, stripe: 0.24, trim: 'band', hwStyle: 'joch', rams: 'twin',
+    mounts: [34, 82, 130].map((deg, i) => ({ alpha: D(deg), r: 1.2, z: 3.36 - 0.1 * (i % 2), w: 0.72, chord: 1.92, flare: 0.86 + 0.05 * (i % 2), accent: i % 2 === 1, inset: 0.16, compact: true })),
   },
-  // 2. VORTEX-09 — GEMINI MK-IV flagship (mouthZ 2.90, spikeZ 3.10).
+  // 2. VORTEX-09 (mouthZ 2.90, spikeZ 3.10).
   // 3 bold staggered `gemini` intake scoops overhanging +1.35 m past the intake lip.
   vortex: {
     shape: 'gemini', dir: 1, thick: 0.050, stripe: 0.25, trim: 'stripe', hwStyle: 'ribbed', rams: 'twin',
@@ -192,7 +190,7 @@ export const POD_FLAPS: Record<string, PodFlapConfig> = {
   // 3. GPT-01 — 5-PETAL FLOWER CROWN (mouthZ 2.98, spikeZ 3.21).
   // 5 alternating `gemini`/`taper` scoops wrapping 200° around the cryofan intake, overhanging +1.10 m!
   gpt01: {
-    shape: 'gemini', dir: 1, thick: 0.046, stripe: 0.22, trim: 'twin', hwStyle: 'anakin', rams: 'twin',
+    shape: 'gemini', dir: 1, thick: 0.046, stripe: 0.22, trim: 'twin', hwStyle: 'joch', rams: 'twin',
     mounts: [
       { alpha: D(-28), r: 1.285, z: 1.88, w: 0.56, chord: 1.88, shape: 'taper',  flare: 0.80, accent: false, inset: 0.16, rams: 'single' },
       { alpha: D(30),  r: 1.290, z: 1.92, w: 0.62, chord: 2.02, shape: 'gemini', flare: 0.88, accent: true,  inset: 0.16 },
@@ -212,10 +210,10 @@ export const POD_FLAPS: Record<string, PodFlapConfig> = {
       { alpha: D(154), r: 1.280, z: 2.02, w: 0.60, chord: 2.06, flare: 0.80, accent: false, inset: 0.15, tipCurl: -0.02, rams: 'single' },
     ],
   },
-  // 5. Beerak Fireflare (Aldo) — 2 COLOSSAL OVERHANGING ANAKIN-LANCE JAWS (mouthZ 4.50, spikeZ 6.84).
+  // 5. Beerak Fireflare (Aldo) — two long lances (mouthZ 4.50, spikeZ 6.84).
   // Unique massive twin-jaw scoop layout overhanging +1.75 m past the intake rim!
   aldo: {
-    shape: 'lance', dir: 1, thick: 0.048, stripe: 0.24, trim: 'tip', hwStyle: 'anakin', rams: 'twin',
+    shape: 'lance', dir: 1, thick: 0.048, stripe: 0.24, trim: 'tip', hwStyle: 'joch', rams: 'twin',
     mounts: [
       { alpha: D(58),  r: 1.045, z: 3.12, w: 0.84, chord: 3.13, flare: 0.96, accent: true,  inset: 0.15, winglets: true, compact: true },
       { alpha: D(126), r: 1.045, z: 3.04, w: 0.80, chord: 2.94, flare: 0.86, accent: false, inset: 0.15, winglets: true, compact: true },
@@ -269,19 +267,19 @@ export const POD_FLAPS: Record<string, PodFlapConfig> = {
   },
   // 11. Tenroc 6-Fach (Gasvaro) — 5-SCOOP OVERHANGING 3-BARREL CLUSTER (mouthZ 3.00, +1.12 m overhang!).
   gasvaro: {
-    shape: 'taper', dir: 1, thick: 0.042, stripe: 0.23, trim: 'chevron', hwStyle: 'anakin', rams: 'single',
+    shape: 'taper', dir: 1, thick: 0.042, stripe: 0.23, trim: 'chevron', hwStyle: 'joch', rams: 'single',
     mounts: [
       { slot: 0, alpha: D(148), r: 0.830, z: 1.88, w: 0.50, chord: 1.98, shape: 'taper',   flare: 0.80, accent: false, inset: 0.13, tipCurl: 0.04, compact: true },
       { slot: 1, alpha: D(84),  r: 0.845, z: 1.92, w: 0.58, chord: 2.20, shape: 'trident', flare: 0.98, accent: true,  inset: 0.13, tipCurl: 0.05, compact: true },
       { slot: 1, alpha: D(134), r: 0.835, z: 1.86, w: 0.50, chord: 2.00, shape: 'taper',   flare: 0.84, accent: false, inset: 0.13, tipCurl: 0.04, compact: true },
-      { slot: 2, alpha: D(58),  r: 0.845, z: 1.92, w: 0.54, chord: 2.12, shape: 'anakin',  flare: 0.92, accent: true,  inset: 0.13, tipCurl: 0.05, compact: true },
+      { slot: 2, alpha: D(58),  r: 0.845, z: 1.92, w: 0.54, chord: 2.12, shape: 'spaten',  flare: 0.92, accent: true,  inset: 0.13, tipCurl: 0.05, compact: true },
       { slot: 2, alpha: D(-46), r: 0.845, z: 1.90, w: 0.50, chord: 1.98, shape: 'taper',   flare: 0.82, accent: false, inset: 0.13, tipCurl: 0.04, compact: true },
     ],
   },
-  // 12. Quadra Lumber (Bomquad) — 4-SCOOP OVERHANGING ANAKIN DUAL-STACK (mouthZ 3.80, +1.10 m overhang!).
+  // 12. Quadra Lumber (Bomquad) — four blades on two decks (mouthZ 3.80).
   // Identical lower (slot 0) and upper (slot 1) mounts preserve exact `floatingStack` count/2 morph parity!
   bomquad: {
-    shape: 'anakin', dir: 1, thick: 0.040, stripe: 0.24, trim: 'tip', hwStyle: 'anakin', rams: 'twin',
+    shape: 'spaten', dir: 1, thick: 0.040, stripe: 0.24, trim: 'tip', hwStyle: 'joch', rams: 'twin',
     mounts: [
       { slot: 0, alpha: D(50),  r: 0.640, z: 2.65, w: 0.54, chord: 2.25, flare: 0.96, accent: true,  inset: 0.11, tipCurl: 0.08, compact: true },
       { slot: 0, alpha: D(110), r: 0.640, z: 2.65, w: 0.50, chord: 2.10, flare: 0.84, accent: false, inset: 0.11, tipCurl: 0.07, compact: true },
@@ -336,7 +334,7 @@ export const POD_FLAPS: Record<string, PodFlapConfig> = {
       { alpha: D(0), pos: [ 0.00, 0.565], z: 2.25, w: 0.98, chord: 2.38, dir: -1, flare: 1.00, accent: true,  camber: 0, inset: 0.12, perforate: 2 },
       { alpha: D(0), pos: [ 1.08, 0.520], z: 2.36, w: 0.64, chord: 1.88, dir: -1, flare: 0.88, accent: false, camber: 0, inset: 0.12, rams: 'single' },
       { alpha: D(0), pos: [-1.04, 0.520], z: 2.28, w: 0.62, chord: 1.86, dir: -1, flare: 0.84, accent: false, camber: 0, inset: 0.12, rams: 'single' },
-      { alpha: D(0), pos: [ 0.00, 0.535], z: 2.48, w: 0.88, chord: 1.80, dir:  1, flare: 0.86, accent: false, camber: 0, inset: 0.12, shape: 'anakin', tipCurl: 0.03 },
+      { alpha: D(0), pos: [ 0.00, 0.535], z: 2.48, w: 0.88, chord: 1.80, dir:  1, flare: 0.86, accent: false, camber: 0, inset: 0.12, shape: 'spaten', tipCurl: 0.03 },
     ],
   },
   // 18. Bastion R-4 — 4-DOOR OPPOSING CLAMSHELL FORTRESS (flat-sided stack, SLOT[1.21, 1.17]).
@@ -396,7 +394,7 @@ export const POD_FLAPS: Record<string, PodFlapConfig> = {
       { alpha: D(94),  r: 1.030, z: -1.68, w: 0.54, chord: 1.70, dir: -1, flare: 0.96, accent: true,  inset: 0.14, tipCurl: -0.05 },
       { alpha: D(118), r: 1.025, z: -1.78, w: 0.46, chord: 1.48, dir: -1, flare: 0.78, accent: false, inset: 0.14, tipCurl: -0.04, rams: 'single' },
       // Sleek forward flush nose-brow scoop sitting ahead of the piston bank.
-      { alpha: D(46),  r: 0.975, z:  1.45, w: 0.64, chord: 1.92, dir:  1, shape: 'anakin', flare: 0.92, accent: true, inset: 0.14, tipCurl: 0.04 },
+      { alpha: D(46),  r: 0.975, z:  1.45, w: 0.64, chord: 1.92, dir:  1, shape: 'spaten', flare: 0.92, accent: true, inset: 0.14, tipCurl: 0.04 },
     ],
   },
   // 24. Khepra S6 — 4-WING ARMORED SCARAB ELYTRA (2 huge curved beetle wings + 2 flared lower gill-fangs!).
@@ -419,14 +417,10 @@ export const POD_FLAPS: Record<string, PodFlapConfig> = {
       { alpha: D(124), r: 0.895, z:  2.76, w: 0.52, chord: 1.86, dir: 1, shape: 'trident', flare: 0.88, accent: false, inset: 0.13, tipCurl: 0.04 },
     ],
   },
-  // The narrow fixed fences leave room for two slotted brakes and an aft relief flap.
+  // 26. Cinder CX-32 — Segmentring: four of the twelve panels behind the intake lip, between the fixed fences.
   cinder: {
-    shape: 'louvre', dir: 1, thick: 0.046, stripe: 0.20, trim: 'tip', hwStyle: 'sleek', rams: 'twin',
-    mounts: [
-      { alpha: D(42), r: 1.36, z: 1.68, w: 0.59, chord: 1.86, flare: 0.96, inset: 0.15, perforate: 3, tipCurl: 0.055 },
-      { alpha: D(133), r: 1.36, z: 1.62, w: 0.61, chord: 1.78, flare: 0.86, inset: 0.15, perforate: 2 },
-      { alpha: D(55), r: 1.25, z: -0.47, w: 0.55, chord: 1.64, dir: -1, shape: 'taper', trim: 'twin', accent: true, rams: 'single' },
-    ],
+    shape: 'segment', dir: -1, thick: 0.028, stripe: 0, trim: 'none', hwStyle: 'sleek', rams: 'twin', ring: CINDER_RING,
+    mounts: CINDER_RING.moving.map((i, k) => ({ alpha: i * 2 * PI / CINDER_RING.n, r: hingeOf(CINDER_RING).r, z: hingeOf(CINDER_RING).z, w: 2 * PI / CINDER_RING.n * skinAt(CINDER_RING, 2), chord: CINDER_RING.z1 - CINDER_RING.z0, flare: [0.98, 0.93, 0.88, 0.84][k] })),
   },
 };
 
@@ -491,19 +485,14 @@ function makeScoopShape(shape: ScoopShape, w: number, c: number, lite: boolean, 
     return s;
   }
   switch (shape) {
-    case 'anakin':
-      // Iconic Radon-Ulzer 620C long curved spoon/paddle: wide proud waist + smooth rounded nose tip.
-      s.moveTo(-hw * 0.84, 0);
-      s.lineTo(-hw * 1.14, c * 0.22);
-      s.lineTo(-hw * 1.16, c * 0.48);
-      s.quadraticCurveTo(-hw * 1.02, c * 0.86, -hw * 0.46, c * 0.985);
-      s.quadraticCurveTo(0, c * 1.04, hw * 0.46, c * 0.985);
-      s.quadraticCurveTo(hw * 1.02, c * 0.86, hw * 1.16, c * 0.48);
-      s.lineTo(hw * 1.14, c * 0.22);
-      s.lineTo(hw * 0.84, 0);
+    case 'spaten': {
+      // Straight flanks, one step inwards at two thirds, clipped corners and a notch in the square tip.
+      const right: [number, number][] = [[0.9, 0], [1.08, 0.07], [1.08, 0.6], [0.82, 0.68], [0.82, 0.93], [0.64, 1], [0.2, 1], [0.12, 0.955]];
+      s.moveTo(-hw * 0.9, 0); for (const [x, y] of right.slice(1)) s.lineTo(-hw * x, c * y); for (const [x, y] of [...right].reverse()) s.lineTo(hw * x, c * y);
       break;
+    }
     case 'gemini':
-      // Signature GEMINI MK-IV demo scoop: proud shoulder + sweeping quadratic taper to clipped bevel nose.
+      // Proud shoulder + sweeping quadratic taper to clipped bevel nose.
       s.moveTo(-hw * 0.86, 0);
       s.lineTo(-hw * 1.18, c * 0.28);
       s.quadraticCurveTo(-hw * 1.02, c * 0.80, -hw * 0.48, c);
@@ -768,6 +757,7 @@ function warpGeo(g: THREE.BufferGeometry, m: FlapMeta, w = m.w, c = m.chord) {
 /** Builds a single scoop's `hull` geometry in hinge-centered flap-local space (lx = tangent, ly = radial out, lz = dir * axial). */
 function buildScoopHullLocal(m: FlapMeta, seg: number): { geo: THREE.BufferGeometry; outThick: number } {
   const { w, chord: c, thick, dir, shape, trim } = m;
+  if (m.ring) { const ring = m.ring; return { geo: forge(seg, () => ringFlap(ring, seg)), outThick: thick }; }
   const lite = seg < 20, hi = seg >= 28, ultra = seg >= 40;
   const bevel = ultra ? Math.min(0.014, thick * 0.30) : 0;
   const coreDepth = Math.max(0.018, thick - bevel * 2);
@@ -820,9 +810,9 @@ function buildScoopHullLocal(m: FlapMeta, seg: number): { geo: THREE.BufferGeome
       const sLen = c * 0.64;
       for (const sx of [-1, 1]) addBox(sx * w * 0.28, ty, dir * (c * 0.12 + sLen * 0.5), w * 0.11, 0.011, sLen, trimMode);
     } else if (trim === 'tip') {
-      // Classic Anakin-style bold contrasting painted nose-tip cap!
+      // Contrasting painted tip.
       const tipLen = c * 0.20;
-      const tipW = w * (shape === 'anakin' ? 0.64 : shape === 'paddle' ? 0.86 : 0.42);
+      const tipW = w * (shape === 'spaten' ? 0.62 : shape === 'paddle' ? 0.86 : 0.42);
       addBox(0, ty, dir * (c * 0.74 + tipLen * 0.5), tipW, 0.012, tipLen, trimMode, 1);
       if (hi && !isSplitCenter) {
         addBox(0, ty, dir * (c * 0.40), w * 0.14, 0.010, c * 0.44, trimMode);
@@ -845,7 +835,7 @@ function buildScoopHullLocal(m: FlapMeta, seg: number): { geo: THREE.BufferGeome
     }
   }
 
-  // Optional upturned aerodynamic side-fence winglets (distinct Anakin / F-15 scoop depth!).
+  // Optional upturned aerodynamic side-fence winglets (they give a scoop its depth).
   if (m.winglets && (ultra || (hi && !m.compact))) {
     const fLen = c * 0.58;
     const fH = Math.min(0.095, w * 0.115);
@@ -911,6 +901,7 @@ function resolveMount(
     winglets: !!mount.winglets,
     mountZ: mount.z,
     mirror: (bankSide < 0) !== ((mount.skew ?? 0) < 0),
+    ring: cfg.ring,
   };
   return { pivot, meta };
 }
@@ -967,6 +958,7 @@ export function tuneAirbrakeFlaps(
   };
   const out: FlapGeo[] = base.map(f => {
     const meta = f.geo.userData.flapMeta as FlapMeta | undefined;
+    if (meta?.ring) { const geo = f.geo.clone(); geo.userData = { ...f.geo.userData }; return { ...f, geo, gain: (f.gain ?? 0.9) * 1.06 }; } // (a panel cannot outgrow its opening: it opens wider)
     const geo = scaleInFrame(f, 1.09, 1.0, 1.11);
     geo.userData = meta ? { ...f.geo.userData, flapMeta: { ...meta, w: meta.w * 1.09, chord: meta.chord * 1.11 } } : {};
     return { ...f, geo };
@@ -1041,7 +1033,7 @@ function makeRadialRamTube(
   phi: number,
   signedGain: number,
   radius: number,
-  kind: 0 | 1 | 2, // 0 = dark barrel, 1 = chrome rod, 2 = copper seal gland
+  kind: 0 | 1 | 2 | 3, // 0 = dark barrel, 1 = chrome rod, 2 = copper seal gland, 3 = middle stage of a long ram
   sides: number
 ): THREE.BufferGeometry {
   const dx = flapPt.x - cowl.x, dy = flapPt.y - cowl.y, dz = flapPt.z - cowl.z;
@@ -1051,9 +1043,9 @@ function makeRadialRamTube(
   const uVec = new THREE.Vector3(Math.cos(phi), -Math.sin(phi), 0);
   const vVec = new THREE.Vector3().crossVectors(axis, uVec).normalize();
 
-  const t0 = kind === 0 ? 0.0 : kind === 1 ? 0.12 : 0.56;
-  const t1 = kind === 0 ? 0.62 : kind === 1 ? 1.0 : 0.64;
-  const rad = kind === 0 ? radius : kind === 1 ? radius * 0.54 : radius * 1.24;
+  const t0 = kind === 0 ? 0.0 : kind === 1 ? 0.12 : kind === 3 ? 0.3 : 0.56;
+  const t1 = kind === 0 ? 0.62 : kind === 1 ? 1.0 : kind === 3 ? 0.81 : 0.64;
+  const rad = kind === 0 ? radius : kind === 1 ? radius * 0.54 : kind === 3 ? radius * 0.77 : radius * 1.24;
 
   const verts = (sides + 1) * 2;
   const pos = new Float32Array(verts * 3);
@@ -1082,7 +1074,7 @@ function makeRadialRamTube(
       pos[k * 3] = px; pos[k * 3 + 1] = py; pos[k * 3 + 2] = pz;
       nrm[k * 3] = nx; nrm[k * 3 + 1] = ny; nrm[k * 3 + 2] = nz;
       uv[k * 2] = ru; uv[k * 2 + 1] = rv;
-      liv[k * 3] = restLen; liv[k * 3 + 1] = kind === 1 ? 1 : 0; liv[k * 3 + 2] = kind;
+      liv[k * 3] = restLen; liv[k * 3 + 1] = kind === 3 ? 2 : kind === 1 ? 1 : 0; liv[k * 3 + 2] = kind;
       aCowl[k * 4] = cowl.x; aCowl[k * 4 + 1] = cowl.y; aCowl[k * 4 + 2] = cowl.z; aCowl[k * 4 + 3] = py;
       aFlapPt[k * 4] = flapPt.x; aFlapPt[k * 4 + 1] = flapPt.y; aFlapPt[k * 4 + 2] = flapPt.z; aFlapPt[k * 4 + 3] = t;
       aHinge[k * 4] = hinge.x; aHinge[k * 4 + 1] = hinge.y; aHinge[k * 4 + 2] = hinge.z; aHinge[k * 4 + 3] = signedGain;
@@ -1160,7 +1152,19 @@ export function assembleBankFlaps(
   };
 
   engines.forEach((eng, slot) => {
+    /** hinges, three-stage rams and their feet on the floor of the bay */
+    const mechanics = (ring: SegmentRing, hinge: THREE.Vector3, phi: number, signedGain: number, dir: 1 | -1) => forge(seg, () => {
+      const h = hingeOf(ring), fine = seg >= 56, y = (x: number, z: number, under: number) => Math.sqrt(Math.max(0, (skinAt(ring, h.z + z) - under) ** 2 - x * x)) - h.r;
+      for (const x of [-0.17, 0.17]) {
+        for (const g of hingeParts(0.15, 0.013, hi ? 3 : 1, fine)) hwPieces.push(tagHardwarePiece(g.translate(x, y(x, -0.01, 0.042), -0.012), hinge, phi, signedGain, 1));
+        const foot = Math.sqrt(ring.floor ** 2 - x * x) - h.r + 0.05, from = toBank(hinge, phi, x, foot, dir * 0.2), to = toBank(hinge, phi, x, y(x, dir * 0.66, 0.05), dir * 0.66), n = ultra ? 12 : 7;
+        for (const [k, r] of [[0, 0.031], [3, 0.031], [1, 0.031], ...(ultra ? [[2, 0.031]] : [])] as [0 | 1 | 2 | 3, number][]) ramPieces.push(makeRadialRamTube(from, to, hinge, phi, signedGain, r, k, n));
+        const pad = toBank(hinge, phi, x, foot - 0.02, dir * 0.2); cowlPb.add('dark', rbox(0.1, 0.05, 0.12, 0.008), M4.trs(pad.x, pad.y, pad.z, 0, 0, -phi));
+        const lug = new THREE.BoxGeometry(0.05, 0.04, 0.09).translate(x, y(x, dir * 0.66, 0.045), dir * 0.66); hwPieces.push(tagHardwarePiece(lug, hinge, phi, signedGain, 0));
+      }
+    });
     const cowlPb = new PartBuilder();
+    if (cfg.ring) { const ring = cfg.ring; forge(seg, () => { for (const i of ring.moving) for (const side of [1, -1]) ringPanel(cowlPb, ring, side * bankSide * i * 2 * PI / ring.n, side > 0, seg, eng.spec.L, eng.off); }); }
     const rawFlaps: FlapGeo[] = [];
     for (const mount of mountsForSlot(cfg, slot)) {
       const { pivot, meta } = resolveMount(cfg, mount, bankSide, eng.hard);
@@ -1194,6 +1198,7 @@ export function assembleBankFlaps(
       if (!meta) return;
       const { w, chord, inset, compact, hwStyle, shape, mountZ } = meta;
       const signedGain = f.sign * gain;
+      if (meta.ring) { mechanics(meta.ring, hinge, phi, signedGain, dir); return; }
       const { cowlOff, flapOff } = computeRamOffsets(mountZ, dir, chord, eng.hard);
       const perfActive = ultra ? meta.perforate : (hi && !compact ? meta.perforate : 0);
       const openCenter = perfActive > 0 || shape === 'fork' || shape === 'louvre';
@@ -1209,8 +1214,8 @@ export function assembleBankFlaps(
       };
 
       // ---- 1. GPU-hinged multi-material mechanical scoop hardware (6 distinct `HwStyle`s!) ----
-      // Full-width chrome/steel root hinge pin (heavier tube on `heavy` & `anakin`).
-      const pinR = hwStyle === 'heavy' ? 0.036 : hwStyle === 'anakin' ? 0.032 : hwStyle === 'sleek' ? 0.022 : 0.028;
+      // Full-width chrome/steel root hinge pin (heavier tube on `heavy` & `joch`).
+      const pinR = hwStyle === 'heavy' ? 0.036 : hwStyle === 'joch' ? 0.032 : hwStyle === 'sleek' ? 0.022 : 0.028;
       const pin = cyl(pinR, pinR, w * 0.90, ultra ? 8 : 5).rotateZ(Math.PI / 2);
       pin.translate(0, 0.016, 0);
       hwPieces.push(tagHardwarePiece(pin, hinge, phi, signedGain, hwStyle === 'organic' ? 4 : 2));
@@ -1228,7 +1233,7 @@ export function assembleBankFlaps(
         pushHwBox(0, -0.008, dir * (chord * 0.10 + ribLen * 0.48), w * 0.58, 0.018, ribLen * 0.94, 0, hwSegZ);
       }
 
-      if (hwStyle === 'anakin') {
+      if (hwStyle === 'joch') {
         // Bold brushed-steel side-flange stiffening rails + warm anodized brass/gold cross-yoke.
         const offs = compact && !ultra ? [0] : [-0.28 * w, 0.28 * w];
         for (const rx of offs) pushHwBox(rx, -0.024, ribZ, 0.044, 0.056, ribLen, 1, hwSegZ);
@@ -1266,7 +1271,7 @@ export function assembleBankFlaps(
           if (ultra) pushHwBox(0, -0.020, dir * chord * 0.68, w * 0.42, 0.026, 0.058, 3);
         }
       } else {
-        // Default `ribbed` (GEMINI MK-IV): twin steel ribs + copper tie-bar + 3 recessed Ultra louvers.
+        // Default `ribbed`: twin steel ribs + copper tie-bar + 3 recessed Ultra louvers.
         const offs = compact && !ultra ? [0] : [-0.26 * w, 0.26 * w];
         for (const rx of offs) pushHwBox(rx, -0.022, ribZ, 0.038, 0.048, ribLen, 1, hwSegZ);
         if (hi) pushHwBox(0, -0.024, dir * flapOff, w * 0.58, 0.030, 0.062, 3);

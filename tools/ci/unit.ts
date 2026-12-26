@@ -1060,7 +1060,7 @@ test('refit: every racer has curved scoop faces, moving feed sleeves and large d
     model.owned.forEach(g=>g.dispose());
   }
 });
-test('servos: every racer has an individual radial scoop array with high variety, Anakin overhang and cowl-anchored rams', () => {
+test('servos: every racer has an individual flap array with high variety, forward overhang and cowl-anchored rams', () => {
   const signatures = new Set<string>();
   const shapes = new Set<string>();
   const counts = new Set<number>();
@@ -1106,19 +1106,19 @@ test('servos: every racer has an individual radial scoop array with high variety
       eq(fl.sign, -fl.dir, `${pod.id}: sign matches dir`);
       const bounds = new THREE.Box3().setFromBufferAttribute(fl.geo.attributes.position as THREE.BufferAttribute);
       const size = bounds.getSize(new THREE.Vector3());
-      ok(size.z > 1.30 && bounds.distanceToPoint(fl.hinge) < 0.06, `${pod.id}: flap ${i} misses hinge or too short`);
+      ok(size.z > (cfg.ring ? 0.95 : 1.30) && bounds.distanceToPoint(fl.hinge) < 0.06, `${pod.id}: flap ${i} misses hinge or too short`);
     }
     signatures.add(JSON.stringify(cfg));
     hero.owned.forEach(g => g.dispose());
   }
   eq(Object.keys(POD_FLAPS).length, PODS.length, 'one config per racer');
   eq(signatures.size, PODS.length, 'every racer has a unique radial scoop config');
-  eq(shapes.size, 14, 'all 14 scoop silhouette shapes used');
+  eq(shapes.size, 15, 'the 14 scoop silhouettes and the panel of the Segmentring used');
   eq(counts.size, 5, 'counts span 2, 3, 4, 5 and 6 scoops per bank');
   eq(trims.size, 7, 'all 7 trim styles used');
   eq(hwStyles.size, 6, 'all 6 hardware styles used');
   eq(ramLayouts.size, 3, 'single, twin and triple ram layouts used');
-  ok(overhangingPods >= 9, `expected >= 9 Anakin-style forward-overhanging racers, got ${overhangingPods}`);
+  ok(overhangingPods >= 9, `expected >= 9 forward-overhanging racers, got ${overhangingPods}`);
   ok(opposingPods >= 4, `expected >= 4 opposing-clamshell racers, got ${opposingPods}`);
   ok(mixedShapePods >= 6, `expected >= 6 mixed-shape racers, got ${mixedShapePods}`);
 });
