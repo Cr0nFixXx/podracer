@@ -11,6 +11,9 @@ import { cyl, extrude, lathe, prof, rbox } from '../../src/game/podKit';
 import { CINDER_RING, JOINT, ringFlap, hingeOf, skinAt } from '../../src/game/podRings';
 import { NO_KIT } from '../../src/game/podKitParts';
 import { FlapServos } from '../../src/game/rotor';
+import { CH, DIGIT0, GaugeRig, GaugeSheet, GLYPHS, glyphAtlas, ATLAS_COLS, CELL_W, CELL_H, type GaugeInput } from '../../src/game/gauges';
+import { cockpitGeo } from '../../src/game/podCockpits';
+import { podLayout } from '../../src/game/podLayouts';
 
 export interface Bench {
   test(name: string, fn: () => void): void; ok(v: unknown, msg?: string): void; eq(a: unknown, b: unknown, msg?: string): void;
@@ -128,6 +131,48 @@ export function podTests({ test, ok, eq }: Bench) {
         }
       }
     }
+  });
+  const DRIVE: GaugeInput = { kmh: 640, throttle: 1, boost: 0, heat: 0.4, hpL: 1, hpR: 1, flapL: 0, flapR: 0, height: 1.6, lap: 2, overheat: false, boostCut: false };
+  const run = (g: GaugeRig, s: Partial<GaugeInput>, seconds = 4) => { for (let t = 0; t < seconds; t += 1 / 60) g.step(1 / 60, { ...DRIVE, ...s }); return g.v; };
+  test('Instrumente: every glyph has ink inside its own cell, the digits stand side by side', () => {
+    const a = glyphAtlas(); eq(GLYPHS.slice(DIGIT0, DIGIT0 + 10), '0123456789');
+    [...GLYPHS].forEach((c, i) => {
+      let ink = 0, rim = 0; const cx = (i % ATLAS_COLS) * CELL_W, cy = Math.floor(i / ATLAS_COLS) * CELL_H;
+      for (let y = 0; y < CELL_H; y++) for (let x = 0; x < CELL_W; x++) { const v = a.data[(cy + y) * a.width + cx + x]; if (v > 128) { ink++; if (x < 1 || y < 1 || x > CELL_W - 2 || y > CELL_H - 2) rim++; } }
+      ok(c === ' ' ? ink === 0 : ink > 12, `"${c}": ${ink} texels`); eq(rim, 0, `"${c}" touches the edge of its cell:`);
+    });
+  });
+  test('Instrumente: the pilot reads his left engine on his left (+x, the bank the code calls right), warnings and faults belong to the damaged side', () => {
+    const v = run(new GaugeRig(), { hpR: 0.2, flapR: 1 }); ok(near(v[CH.hp0], 0.2, 0.01) && near(v[CH.hp1], 1, 0.01), 'condition'); ok(v[CH.flap0] > 0.95 && v[CH.flap1] < 0.05, 'flaps');
+    ok(v[CH.fault0] > 0.75 && v[CH.fault1] < 0.01, `faults ${v[CH.fault0]} ${v[CH.fault1]}`); ok(v[CH.rpm0] < v[CH.rpm1] - 0.1, 'the damaged shaft turns slower'); eq([v[CH.kmh], v[CH.lap], v[CH.state0], v[CH.state1]].map(Math.round), [640, 2, 20, 100]);
+    const calm = new GaugeRig(), sick = new GaugeRig(); run(calm, {}); run(sick, { hpR: 0.15 }); const swing = (g: GaugeRig, s: Partial<GaugeInput>) => { let lo = 1e9, hi = 0; for (let i = 0; i < 90; i++) { g.step(1 / 60, { ...DRIVE, ...s }); lo = Math.min(lo, g.v[CH.turns0]); hi = Math.max(hi, g.v[CH.turns0]); } return hi - lo; };
+    eq(swing(calm, {}), 0, 'a healthy shaft shows a steady number:'); ok(swing(sick, { hpR: 0.15 }) > 600, 'the failing one trembles');
+  });
+  test('Instrumente: warnings blink only when they apply, and every value stays on its scale whatever the pod does', () => {
+    const lit = (s: Partial<GaugeInput>, c: number) => { const g = new GaugeRig(); run(g, s, 1); let on = 0; for (let i = 0; i < 60; i++) { g.step(1 / 60, { ...DRIVE, ...s }); on += g.v[c]; } return on / 60; };
+    for (const [s, c] of [[{ heat: 0.95 }, CH.hot], [{ overheat: true }, CH.hot], [{ boostCut: true }, CH.cut], [{ hpL: 0.1 }, CH.hurt]] as const) { const on = lit(s, c); ok(on > 0.4 && on < 0.9, `blinks ${on.toFixed(2)}`); eq(lit({}, c), 0, 'dark without a reason:'); }
+    for (const s of [{ kmh: 9999, boost: 3, heat: 4, height: -5, hpL: -1, hpR: 2, flapL: 1.4, throttle: -1 }, { kmh: -20, boost: -1, heat: -1, height: 1e4 }]) { const v = run(new GaugeRig(), s, 2); for (let c = 0; c <= CH.hurt; c++) ok(v[c] >= 0 && v[c] <= 1, `channel ${c}: ${v[c]}`); ok([...v].every(Number.isFinite), 'numbers'); }
+  });
+  test('Instrumente am Cinder: speed, both shafts, heat, boost, binder, flaps, height and condition are on the panel, upright and turned to the eye', () => {
+    const def = PODS.find(p => p.id === 'cinder')!, head = PILOTS.find(p => p.id === def.pilotId)!.head;
+    for (const [seg, detail] of [[20, 1], [28, 1], [40, 2], [56, 2]] as const) {
+      const c = cockpitGeo(podLayout(def), seg, head, detail), g = c.gauges!; ok(g, 'has instruments');
+      for (const ch of ['speed', 'kmh', 'rpm0', 'rpm1', 'heat', 'celsius', 'boost', 'binder', 'flap0', 'flap1', 'metres', 'hp0', 'hp1', 'hot', 'cut', 'hurt']) ok((g.userData.shown as string[]).includes(ch), ch);
+      const p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv, f = g.attributes.aFace, a = new THREE.Vector3(), b = new THREE.Vector3(), m = new THREE.Vector3(); let small = 9, wide = 0;
+      for (let i = 0; i < p.count; i += 4) {
+        a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 2); m.addVectors(a, b).multiplyScalar(0.5); const see = c.info.eye.clone().sub(m), d = see.length(), kind = f.getX(i); ok(see.dot(new THREE.Vector3().fromBufferAttribute(n, i)) / d > 0.8, 'faces the eye');
+        if (kind === 1 || kind === 2) { ok(u.getX(i) < u.getX(i + 1) && p.getX(i) > p.getX(i + 1), 'reads from the pilot\'s left to his right'); ok(b.y > a.y, 'upright'); small = Math.min(small, Math.abs(b.y - a.y) / d); }
+        wide = Math.max(wide, Math.abs(Math.atan2(m.x - c.info.eye.x, m.z - c.info.eye.z)));
+      }
+      ok(small * 1080 / 2 / Math.tan(79 / 360 * Math.PI) > 13, `smallest letter ${(small * 655).toFixed(1)} px high on a 1080 screen`); ok(wide < 0.75, 'inside the picture');
+    }
+    eq(cockpitGeo(podLayout(def), 14, head, 0).gauges, null, 'a rival below Ultra carries none:'); ok(GaugeSheet.width('KM/H', 0.06) > 0.15, 'text has a width');
+  });
+  test('Fahrerin am Cinder: helmet and pads are closed outwards, both hands hold their levers clear of the console, the joints of the animation are all there', () => {
+    const def = PODS.find(p => p.id === 'cinder')!, head = PILOTS.find(p => p.id === def.pilotId)!.head, c = cockpitGeo(podLayout(def), 40, head, 2), at = c.info.head, v = new THREE.Vector3(), n = new THREE.Vector3(); let out = 0, all = 0;
+    const visor = c.pilot.get('visor')!; for (let i = 0; i < visor.attributes.position.count; i++) { all++; if (v.fromBufferAttribute(visor.attributes.position, i).sub(at).dot(n.fromBufferAttribute(visor.attributes.normal, i)) > 0) out++; } ok(out / all > 0.75, `visor looks outwards: ${(out / all).toFixed(2)}`);
+    const joints = new Set<number>(); for (const set of [c.parts, c.pilot]) for (const g of set.values()) { const l = g.attributes.aLiv; for (let i = 0; i < l.count; i++) if (l.getZ(i) < 0) joints.add(-l.getZ(i)); } eq([...joints].sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8], 'joints:');
+    for (const arm of c.rig.arms) { ok(arm.hand.z < c.gauges!.boundingBox!.min.z - 0.1, 'the hand rests in front of the screens'); ok(arm.pivot!.y < arm.hand.y - 0.4, 'the lever turns at the floor'); }
   });
   test('settings: pod geometry follows the preset, an older save keeps its geometry step', () => {
     const d = defaultGfx(); eq((['low', 'medium', 'high', 'ultra', 'extreme'] as const).map(preset => podGeometryOf({ ...d, podGeometry: 1, ...PRESETS[preset], preset })), [1, 2, 2, 3, 4], 'a preset wins over an older slider value:');

@@ -12,7 +12,9 @@ import type { PilotHead } from './data';
 import { PartBuilder, M4, boltRing, cyl, foil, lathe, loft, loftRim, prof, rbox, sphere, torus, tube, type MatKey, type Section } from './podKit';
 import type { BreakPart } from './podParts';
 import type { PodLayout } from './podLayouts';
-import { forge } from './forge';
+import { boltParts, forge } from './forge';
+import { GaugeSheet, screenAt, type Channel } from './gauges';
+import { forgeArm, forgeGlove, forgeHelmet, forgeLever, forgeTorso } from './pilotForge';
 
 export type CockpitDetail = 0 | 1 | 2;
 export interface CockpitInfo {
@@ -28,6 +30,7 @@ export interface CockpitGeo {
   /** head, torso, upper arms */ pilot: Map<string, THREE.BufferGeometry>;
   /** live dash lamps (boost, heat, damage): one geometry of `lampCount` discs with LAMP_VERTS vertices each and a `color` attribute */
   lamps: THREE.BufferGeometry | null; lampCount: number;
+  /** live instruments of the player's cockpit (gauges.ts), null where a design still has the plain dashboard */ gauges: THREE.BufferGeometry | null;
   /** Bruchteile of this cockpit (own geometry sets; the assembly decides whether they are separate meshes) */
   breakParts: BreakPart[];
   info: CockpitInfo;
@@ -45,7 +48,7 @@ interface Kit {
   rig?: PilotRig;
   pb: PartBuilder; pp: PartBuilder; hw: number; len: number; s: number; seg: number; d: CockpitDetail; head: PilotHead;
   /** fine parts only on full / ultra builds */ hi: boolean; ultra: boolean;
-  lampAt: THREE.Vector3[]; lampN: THREE.Vector3; breaks: BreakPart[];
+  lampAt: THREE.Vector3[]; lampN: THREE.Vector3; breaks: BreakPart[]; sheet: GaugeSheet | null; /** radius of the live lamps */ lampR: number;
 }
 interface Tub { secs: Section[]; zA: number; zB: number; wMax: number; hBm: number; rimY: number; floorY: number; hip: THREE.Vector3; iB: number }
 interface Pilot { head: THREE.Vector3; eye: THREE.Vector3; hands: THREE.Vector3[] }
@@ -65,7 +68,8 @@ function resample(T: Row[], hw: number, len: number, perSpan: number): Section[]
 }
 
 /** Lofted tub: painted outer shell, dark inner shell and chrome rim around the opening. */
-function shell(k: Kit, rows: Row[]): Tub {
+/** `rim` and `lining` = materials of the edge and the inside. A lining of its own gets frames along the walls instead of the painted panels. */
+function shell(k: Kit, rows: Row[], rim: MatKey = 'chrome', lining: MatKey = 'interior'): Tub {
   const { hw, len } = k;
   const secs = resample(rows, hw, len, k.d === 0 ? 2 : k.seg >= 40 ? 6 : k.seg >= 28 ? 4 : 3);
   const segC = k.d === 0 ? 14 : Math.max(24, k.seg);
@@ -78,8 +82,12 @@ function shell(k: Kit, rows: Row[]): Tub {
   const sub = hasOpen ? secs.slice(iA, iB + 1) : secs.slice(Math.floor(secs.length * 0.3), Math.floor(secs.length * 0.7) + 1);
   if (hasOpen) {
     const inner: Section[] = sub.map(s => ({ ...s, w: s.w - th, hT: s.hT - th, hB: s.hB - th }));
-    k.pb.add('interior', loft(inner, segC, 0, [true, true], true));
-    if (k.hi) k.pb.add('chrome', loftRim(sub, inner, segC));
+    k.pb.add(lining, loft(inner, segC, 0, [true, true], true));
+    if (k.hi) k.pb.add(rim, loftRim(sub, inner, segC));
+    if (k.ultra && lining !== 'interior') for (const j of [0.16, 0.36, 0.56, 0.76].map(f => Math.round(f * (inner.length - 1)))) for (const sd of [-1, 1]) { // frames from the edge down to the floor, a stringer between them
+      const s = inner[j], n = s.n ?? 2.4, at = (a: number, d: number) => V(sd * (s.w - d) * Math.abs(Math.cos(a)) ** (2 / n), (Math.sin(a) > 0 ? s.hT - d : s.hB - d) * Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** (2 / n), s.z), top = Math.max(0.1, Math.PI / 2 * (1 - (s.open ?? 0.5)) - 0.05);
+      k.pb.add('steel', tube(Array.from({ length: 9 }, (_, i) => at(top - i / 8 * (top + 1.2), 0.012)), 0.0125, 20, 8)); for (const a of [top - 0.12, 0, -0.55]) { const p = at(a, 0.02); k.pb.add('chrome', cyl(0.009, 0.009, 0.012, 6).rotateZ(HALF), M4.t(p.x, p.y, p.z)); }
+    }
   }
   const zA = sub[0].z, zB = sub[sub.length - 1].z; let wMax = 0, hBm = 0; for (const s of sub) { wMax = Math.max(wMax, s.w); hBm = Math.max(hBm, s.hB); }
   const mid = sub[Math.floor(sub.length / 2)];
@@ -265,6 +273,20 @@ function pilot(k: Kit, hip: THREE.Vector3, lean = 0, reach?: [THREE.Vector3, THR
 }
 
 /** Control levers under the hands. */
+/** The driver in full quality (pilotForge.ts) with both levers. Far and plain builds keep the simple figure. */
+function rider(k: Kit, hip: THREE.Vector3, lean: number, reach: [THREE.Vector3, THREE.Vector3], floorY: number): Pilot {
+  if (k.d === 0) { const p = pilot(k, hip, lean, reach); levers(k, p.hands, floorY); return p; }
+  const s = k.s, { pp, pb, ultra } = k, base = new THREE.Matrix4().compose(hip, new THREE.Quaternion().setFromEuler(new THREE.Euler(-lean, 0, 0)), V(s, s, s)), at = (m: THREE.Matrix4) => base.clone().multiply(m), W = (p: THREE.Vector3) => p.clone().applyMatrix4(base), head = V(0, 0.735, 0.158);
+  const rig: PilotRig = { hip, neck: W(V(0, 0.585, 0.127)), arms: [] }; k.rig = rig;
+  pp.joint = 1; forgeTorso(pp, at, ultra); pp.joint = 2; forgeHelmet(pp, at, head, ultra);
+  [-1, 1].forEach((sd, i) => {
+    const sh = W(V(sd * 0.212, 0.45, 0.092)), hd = reach[i], el = sh.clone().lerp(hd, 0.5).add(V(sd * 0.085 * s, -0.115 * s, -0.03 * s)), foot = V(hd.x, floorY + 0.05, hd.z + 0.1), j = 3 + i * 3;
+    rig.arms.push({ shoulder: sh, elbow: el, hand: hd, pivot: foot }); forgeArm(pp, pb, sh, el, hd, s, sd, ultra, j); forgeGlove(pb, el, hd, s, sd, ultra, j); forgeLever(pb, foot, hd, s, sd, ultra, j);
+  });
+  pp.joint = 0; pb.joint = 0;
+  return { head: W(head), eye: W(V(0, 0.74, 0.2)), hands: reach };
+}
+
 function levers(k: Kit, hands: THREE.Vector3[], floorY: number) {
   if (!k.hi) return;
   for (const [i, hd] of hands.entries()) {
@@ -327,18 +349,62 @@ function dash(k: Kit, pos: THREE.Vector3, dw: number, gauges: number, screens = 
   k.lampAt = [-1, 0, 1].map(i => V(i * dw * 0.3, 0.036, -0.125).applyMatrix4(D));
 }
 
+/** A glass screen in its housing: shell behind, chamfered frame, hood against the sun, four bolts. */
+function housing(k: Kit, m: THREE.Matrix4, w: number, h: number) {
+  const at = (x: number, y: number, z: number, rx = 0) => m.clone().multiply(M4.trs(x, y, z, rx, 0, 0));
+  k.pb.add('carbon', rbox(w + 0.052, h + 0.052, 0.056, 0.014), at(0, 0, -0.033));
+  if (!k.hi) return;
+  for (const s of [-1, 1]) {
+    k.pb.add('steel', rbox(w + 0.046, 0.017, 0.02, 0.004), at(0, s * (h / 2 + 0.0125), 0.001)); k.pb.add('steel', rbox(0.017, h + 0.012, 0.02, 0.004), at(s * (w / 2 + 0.0125), 0, 0.001));
+    if (k.ultra) for (const t of [-1, 1]) for (const g of boltParts(0.0044, false)) k.pb.add('chrome', g.rotateX(HALF), at(s * (w / 2 + 0.0125), t * (h / 2 + 0.0125), 0.0105));
+  }
+  k.pb.add('leather', rbox(w + 0.06, 0.013, 0.074, 0.006), at(0, h / 2 + 0.031, 0.022, 0.1));
+}
+
+/** Console of the Cinder: speed and boost pressure in the middle, one screen per engine on its own side, warnings above, switches below. */
+function cinderConsole(k: Kit, eye: THREE.Vector3) {
+  const { pb, hi, ultra } = k, S = k.sheet, tilt = 0.42, turn = 0.34, W = 0.4, H = 0.22, w = 0.3, h = 0.21, mid = V(0, eye.y - 0.3, eye.z + 0.72), C = screenAt(mid, tilt), on = (m: THREE.Matrix4, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0) => m.clone().multiply(M4.trs(x, y, z, rx, ry, rz));
+  const wing = (s: -1 | 1) => screenAt(V(-s * 0.374, mid.y, mid.z - 0.052), tilt, -s * turn), strip = on(C, 0, H / 2 + 0.054, 0.014, -0.2), shelf = on(C, 0, -H / 2 - 0.05, 0.012, 0.42);
+  housing(k, C, W, H); for (const s of [-1, 1] as const) housing(k, wing(s), w, h);
+  pb.add('leather', rbox(W + 0.03, 0.044, 0.034, 0.012), on(strip, 0, 0, -0.019)); pb.add('carbon', rbox(0.5, 0.062, 0.05, 0.012), on(shelf, 0, 0, -0.026));
+  // pedestal down to the floor, struts to the walls of the tub, looms behind
+  pb.add('carbon', rbox(0.3, 0.56, 0.13, 0.03), M4.trs(0, mid.y - 0.4, mid.z + 0.09, 0.16, 0, 0));
+  for (const s of [-1, 1]) {
+    pb.add('steel', tube([V(s * 0.47, mid.y - 0.02, mid.z + 0.02), V(s * 0.66, mid.y - 0.05, mid.z + 0.05), V(s * 0.86, mid.y - 0.04, mid.z + 0.02)], 0.017, hi ? 8 : 3, hi ? 8 : 4));
+    if (hi) for (const [x, r, key] of [[0.21, 0.012, 'rubber'], [0.25, 0.009, 'copper'], [0.285, 0.011, 'rubber']] as const) pb.add(key, tube([V(s * x, mid.y - 0.06, mid.z + 0.07), V(s * (x + 0.03), mid.y - 0.2, mid.z + 0.12), V(s * (x - 0.02), mid.y - 0.42, mid.z + 0.1), V(s * 0.13, mid.y - 0.58, mid.z + 0.08)], r, ultra ? 18 : 6, ultra ? 8 : 5));
+  }
+  if (ultra) { // switches: two guarded ones for engine and coupler, toggles, two knurled knobs
+    for (const [x, key] of [[-0.205, 'hull'], [0.205, 'hull']] as const) { pb.add(key, rbox(0.034, 0.034, 0.02, 0.005), on(shelf, x, 0.004, 0.012, -0.32), [0, 0, 0]); pb.add('steel', rbox(0.006, 0.042, 0.03, 0.002), on(shelf, x - 0.021, 0, 0.012)); pb.add('steel', rbox(0.006, 0.042, 0.03, 0.002), on(shelf, x + 0.021, 0, 0.012)); }
+    for (const x of [-0.135, 0.135]) { pb.add('steel', cyl(0.017, 0.019, 0.022, ultra ? 24 : 12).rotateX(HALF), on(shelf, x, 0, 0.01)); pb.add('chrome', rbox(0.004, 0.024, 0.004, 0.001), on(shelf, x, 0.002, 0.0225, 0, 0, x * 5)); if (ultra) for (let i = 0; i < 16; i++) { const a = i / 16 * Math.PI * 2; pb.add('dark', rbox(0.0035, 0.0035, 0.018, 0.001), on(shelf, x + Math.cos(a) * 0.0182, Math.sin(a) * 0.0182, 0.01)); } }
+    for (let i = 0; i < 6; i++) { const x = (i - 2.5) * 0.031; pb.add('steel', cyl(0.0075, 0.0075, 0.005, 6).rotateX(HALF), on(shelf, x, -0.006, 0.0015)); pb.add('chrome', cyl(0.0035, 0.0024, 0.026, 8).rotateX(HALF), on(shelf, x, -0.006 + (i % 3 === 1 ? -0.005 : 0.005), 0.015, i % 3 === 1 ? 0.45 : -0.45)); }
+  }
+  k.lampN.set(0, 0, 1).transformDirection(strip); k.lampN.set(0, 0, 1).transformDirection(shelf); k.lampR = 0.0062; k.lampAt = [0.062, 0, -0.062].map(x => V(x, 0.0215, 0.0002).applyMatrix4(shelf)); // boost on the pilot's right, damage on his left, as on the old dashboards
+  if (!S) return;
+  S.screen(on(strip, 0, 0, 0.0005), W, 0.032); for (const [s, x, at, gate] of [['HITZE', -0.188, 0, 'hot'], ['SCHUB AUS', 0, 0.5, 'cut'], ['SCHADEN', 0.188, 1, 'hurt']] as const) S.text(s, x, -0.0082, 0.0165, { at, gate, tone: 'red' });
+  S.screen(C, W, H).arc('speed', 0, -0.05, 0.155, 2.3, 40).digits('kmh', 0.1035, -0.046, 0.058, 4).text('KM/H', 0, -0.071, 0.0155, { at: 0.5, tone: 'quiet' });
+  S.text('LADER', -0.19, -0.1, 0.0165, { tone: 'quiet' }).bar('boost', -0.108, -0.1005, 0.118, -0.083, 26, 'plain', { tone: 'accent' }).digits('bar', 0.19, -0.1, 0.0185, 1, 1);
+  S.text('RUNDE', -0.19, 0.082, 0.0165, { tone: 'quiet' }).digits('lap', -0.17, 0.052, 0.024, 1); S.text('BODEN M', 0.19, 0.082, 0.0165, { at: 1, tone: 'quiet' }).digits('metres', 0.19, 0.052, 0.024, 2, 1);
+  for (const s of [-1, 1] as const) {
+    const i = s < 0 ? '0' : '1', row = (n: number, label: string, ch: Channel, num: Channel | null, places: number, style: 'plain' | 'heat' | 'state', o: { tone?: 'accent'; side?: 0 } = {}) => { const y = 0.03 - n * 0.041; S.text(label, -0.142, y, 0.0165, { tone: 'quiet', side: o.side }).bar(ch, -0.036, y - 0.001, num ? 0.068 : 0.14, y + 0.0185, num ? 14 : 24, style, o); if (num) S.digits(num, 0.141, y, 0.0185, places, 0, { side: o.side }); };
+    S.screen(wing(s), w, h, s).text(s < 0 ? 'LINKS' : 'RECHTS', -0.142, 0.073, 0.0185, { tone: 'accent' }).digits(`turns${i}`, 0.141, 0.071, 0.024, 5);
+    row(0, 'WELLE', `rpm${i}`, null, 0, 'plain'); row(1, 'KLAPPE', `flap${i}`, null, 0, 'plain'); row(2, 'ZUSTAND', `hp${i}`, `state${i}`, 3, 'state');
+    if (s < 0) row(3, 'TEMP °C', 'heat', 'celsius', 4, 'heat', { side: 0 }); else row(3, 'BINDER', 'binder', 'link', 3, 'plain', { tone: 'accent', side: 0 });
+  }
+}
+
 type Glass = 'dome' | 'wrap' | 'bubble' | 'fly';
 /** Windscreen with chrome frame, centred at `pos`, scaled (sx wide, sy high, sz long). */
 function windscreen(k: Kit, kind: Glass, pos: THREE.Vector3, sx: number, sy: number, sz: number) {
   const m = M4.trs(pos.x, pos.y, pos.z, 0, 0, 0, sx, sy, sz), ws = k.d === 0 ? 12 : 28, hs = k.d === 0 ? 5 : 10;
   if (k.ultra) {
-    // hinge shoes and wiper spindles clamp the screen to the hull instead of letting it hover.
-    for (const sd of [-1, 1]) {
-      k.pb.add('dark', rbox(0.1 * sx, 0.06 * sy, 0.15 * sz, 0.018), m.clone().multiply(M4.t(sd * 0.91, 0.02, -0.27)));
-      k.pb.add('chrome', cyl(0.018, 0.022, 0.05, 7).rotateZ(HALF), m.clone().multiply(M4.t(sd * 0.99, 0.055, -0.26)));
+    // Hinge shoes where the frame ends (a full ring: at its widest place) and a wiper that lies on the outside of the glass. Built in
+    // metres: the matrix of the screen would stretch them, and they used to float inside the tub as thin plates.
+    const spot = (x: number, y: number, z: number, out = 1) => V(x * out, y * out, z * out).applyMatrix4(m), end: [number, number] = kind === 'fly' ? [0.81, 0.59] : [1, 0];
+    for (const sd of [-1, 1]) { const q = spot(sd * end[0], 0, end[1]); k.pb.add('dark', rbox(0.062, 0.05, 0.15, 0.012), M4.t(q.x, q.y + 0.004, q.z)); k.pb.add('chrome', cyl(0.013, 0.015, 0.074, 10).rotateZ(HALF), M4.t(q.x, q.y + 0.014, q.z + 0.03)); }
+    if (kind !== 'fly') {
+      const on = (t: number, side: number, out: number) => { const y = 0.1 + 0.5 * t, x = -0.3 + 0.26 * t + side, z = Math.sqrt(Math.max(0, 1 - x * x - y * y)); return spot(x, y, z, out); };
+      k.pb.add('steel', tube([on(0, 0, 1.012), on(0.35, 0, 1.03), on(0.7, 0, 1.024)], 0.0055, 10, 7)); k.pb.add('rubber', tube([on(0.12, 0.02, 1.008), on(0.42, 0.02, 1.01), on(0.75, 0.02, 1.01), on(1, 0.02, 1.008)], 0.005, 14, 6)); const q = on(0, 0, 1.006); k.pb.add('dark', cyl(0.016, 0.019, 0.024, 12), M4.t(q.x, q.y, q.z));
     }
-    k.pb.add('steel', cyl(0.012, 0.017, 0.2 * sx, 6), m.clone().multiply(M4.trs(-0.25, 0.11, -0.35, 0, 0.28, 1.0)));
-    k.pb.add('rubber', rbox(0.035, 0.012, 0.22 * sy, 0.004), m.clone().multiply(M4.trs(-0.18, 0.16, -0.34, 0, -0.3, 1.08)));
   }
   if (kind === 'bubble') { // full canopy over the pilot
     k.pb.add('glass', sphere(1, ws, hs, 0, Math.PI * 2, 0, HALF), m);
@@ -1271,11 +1337,10 @@ const cinder: Design = k => {
     [-0.154,0.99,0.342,0.565,2.91,0.54],[0.016,0.985,0.328,0.563,2.88,0.625],[0.143,0.966,0.286,0.509,2.82,0],
     [0.231,0.878,0.264,0.491,2.78,0],[0.389,0.709,0.152,0.46,3.27,0],[0.48,0.409,0.072,0.359,3.71,0],
     [0.5,0.226,0.027,0.221,4,0],
-  ]);
+  ], 'leather', 'carbon');
   seat(k,t.hip,0.182);
-  const p = pilot(k,t.hip,0.182);
-  levers(k,p.hands,t.floorY);
-  dash(k,V(0,t.rimY-0.069,t.zB-0.207),1.214,2,1);
+  const p = rider(k,t.hip,0.182,[V(-0.27,0.14,-0.03),V(0.27,0.14,-0.03)],t.floorY);
+  cinderConsole(k,p.eye);
   windscreen(k,'dome',V(0,0.191,0.373),0.811,0.324,1.339);
   pb.add('steel',tube([V(-0.584,0.29,-0.965),V(-0.512,0.806,-1.102),V(-0.293,1.013,-1.165),
     V(0.293,1.013,-1.165),V(0.512,0.806,-1.102),V(0.584,0.29,-0.965)],0.06,hi?26:8,hi?8:4));
@@ -1326,9 +1391,9 @@ const cinder: Design = k => {
 
 const DESIGNS: Record<string, Design> = { aurora, mavik, rattis, elana, gasvaro, brute, bomquad, aldo, teemo, odo, cyclone, halo, manta, volt, kestrel, vanta, codex, vesper, bastion, gpt01, silex, nautil, vortex, khepra, helix, cinder };
 
-function lampGeo(at: THREE.Vector3[], n: THREE.Vector3) {
+function lampGeo(at: THREE.Vector3[], n: THREE.Vector3, r: number) {
   const q = new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), n.clone().normalize());
-  const list = at.map(p => { const g = new THREE.CircleGeometry(0.024, LAMP_VERTS - 2); g.deleteAttribute('uv'); g.applyMatrix4(new THREE.Matrix4().compose(p.clone().addScaledVector(n, 0.004), q, V(1, 1, 1))); return g; });
+  const list = at.map(p => { const g = new THREE.CircleGeometry(r, LAMP_VERTS - 2); g.deleteAttribute('uv'); g.applyMatrix4(new THREE.Matrix4().compose(p.clone().addScaledVector(n, 0.004), q, V(1, 1, 1))); return g; });
   const mg = mergeGeometries(list, false)!; list.forEach(g => g.dispose());
   mg.setAttribute('color', new THREE.BufferAttribute(new Float32Array(mg.attributes.position.count * 3).fill(0.05), 3));
   mg.computeBoundingSphere();
@@ -1346,12 +1411,12 @@ function makeCockpit(L: PodLayout, seg: number, head: PilotHead, detail: Cockpit
   const c = L.cockpit, id = c.design ?? '';
   const design = DESIGNS[id];
   if (!design) throw new Error(`No cockpit design "${id}" – add it to DESIGNS in src/game/podCockpits.ts and name it in the pod's layout`);
-  const k: Kit = { pb: new PartBuilder(), pp: new PartBuilder(), hw: c.hw, len: c.len, s: c.pilot, seg, d: detail, head, hi: detail >= 1, ultra: detail >= 2, lampAt: [], lampN: V(0, 1, 0), breaks: [] };
+  const k: Kit = { pb: new PartBuilder(), pp: new PartBuilder(), hw: c.hw, len: c.len, s: c.pilot, seg, d: detail, head, hi: detail >= 1, ultra: detail >= 2, lampAt: [], lampN: V(0, 1, 0), breaks: [], sheet: detail >= 1 ? new GaugeSheet() : null, lampR: 0.024 };
   const info = design(k);
   if (k.hi) cableWinches(k.pb, info.anchors, k.ultra);
   if (k.lampAt.length !== 3) throw new Error(`cockpit design "${id}" has no dashboard (three live lamps are required)`);
   if (!k.rig) throw new Error(`Missing pilot in ${id}`);
-  const out: CockpitGeo = { rig: k.rig, parts: k.pb.build() as Map<string, THREE.BufferGeometry>, pilot: k.pp.build() as Map<string, THREE.BufferGeometry>, lamps: lampGeo(k.lampAt, k.lampN), lampCount: 3, breakParts: k.breaks, info };
+  const out: CockpitGeo = { rig: k.rig, parts: k.pb.build() as Map<string, THREE.BufferGeometry>, pilot: k.pp.build() as Map<string, THREE.BufferGeometry>, lamps: lampGeo(k.lampAt, k.lampN, k.lampR), lampCount: 3, gauges: k.sheet?.shown.size ? k.sheet.build() : null, breakParts: k.breaks, info };
   return out;
 }
 /** ids of all cockpit designs (tests, tools) */

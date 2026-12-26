@@ -510,7 +510,7 @@ const suitCache = new Map<string, THREE.MeshStandardMaterial>();
 type Finish = [color: string, metalness: number, roughness: number, scale: number];
 const chrome: Finish = ['#d3d9e0', 0.99, 0.26, 0.16];
 const steel: Finish = ['#8b929b', 0.95, 0.52, 0.36];
-const dark: Finish = ['#23272e', 0.82, 0.8, 0.5];
+const dark: Finish = ['#23272e', 0.82, 0.8, 0.2]; // (a stronger grain made big black panels look like wood)
 const copper: Finish = ['#c47c49', 0.97, 0.46, 0.27];
 
 export function sharedPodMaterials(texSize: number) {
@@ -580,7 +580,12 @@ export function canopyGlass(tint: number) {
 
 export function suitMaterial(color: string) {
   let m = suitCache.get(color);
-  if (!m) { m = new THREE.MeshStandardMaterial({ color, roughness: 0.66, metalness: 0.05 }); m.userData.shared = true; suitCache.set(color, m); }
+  if (!m) { // ripstop cloth: fine weave with a stronger thread every 7 mm, faded at raised places and dark in seams (`aMask`)
+    const n = new THREE.MeshStandardNodeMaterial({ color, roughness: 0.78, metalness: 0 }), q = uv(), G = attribute('aMask', 'vec4'), cell = q.mul(1 / 0.007), w = clamp(max(fwidth(cell.x), fwidth(cell.y)), 0, 1), near = oneMinus(smoothstep(0.25, 0.9, w));
+    const thread = max(smoothstep(0.36, 0.48, abs(fract(cell.x).sub(0.5))), smoothstep(0.36, 0.48, abs(fract(cell.y).sub(0.5)))).mul(near), cloud = sin(q.x.mul(31).add(sin(q.y.mul(23)).mul(1.7))).mul(sin(q.y.mul(37).add(1.3))).mul(0.5).add(0.5);
+    n.colorNode = materialColor.rgb.mul(mix(float(0.84), float(1.02), cloud)).mul(thread.mul(0.13).add(0.94)).mul(oneMinus(G.y.mul(0.55))).add(G.x.mul(0.05));
+    n.roughnessNode = float(0.8).sub(cloud.mul(0.1)).sub(thread.mul(0.06)); m = n as unknown as THREE.MeshStandardMaterial; m.userData.shared = true; suitCache.set(color, m);
+  }
   return m;
 }
 /** Session 20: skin tone per pilot (`PilotDef.skin`) – cached per colour like the suits, same shader for all. */

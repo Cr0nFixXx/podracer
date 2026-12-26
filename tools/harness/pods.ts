@@ -97,6 +97,27 @@ win.look = async (idx: number, quality: number, from: [number, number, number], 
   const saved = await saveFrame(o.save); cam.fov = 40; return `${BACKEND} ${PODS[idx].id} q${quality} calls=${r.info.render.drawCalls} tris=${r.info.render.triangles}${saved}`;
 };
 
+/** The pilot's view as one full frame: the game's cockpit camera (79°, 0.8 m near plane). The drive data are what the instruments show.
+ *  `await seat(25, 3, { kmh: 640, throttle: 1, heat: 0.4, hpL: 0.9, hpR: 0.4, alt: 1.6, save: 'name' })`; `zoom` narrows the picture, `down` tilts it. */
+win.seat = async (idx: number, quality = 3, o: ShowOpts & { kmh?: number; throttle?: number; hpL?: number; hpR?: number; alt?: number; zoom?: number; down?: number; t?: number } = {}) => {
+  if (pod) { scene.remove(pod.group); pod.dispose(); }
+  pod = build(idx, quality, false, false, o); scene.add(pod.group); const hpL = o.hpL ?? 1, hpR = o.hpR ?? 1, v = (o.kmh ?? 420) / 3.6, t = o.t ?? 6;
+  pod.setParts(partsDue(damageModel(PODS[idx].id), hpL * 100, hpR * 100)); pod.setCockpitView?.(true);
+  const driver = { steer: o.steer ?? 0, roll: 0, shake: 0, vel: new THREE.Vector3(0, 0, v), pos: new THREE.Vector3(0, o.alt ?? 1.5, 0), groundY: 0, lap: 2, place: 3, input: { brake: 0 } };
+  for (let i = 90; i >= 0; i--) pod.update(t - i / 30, o.throttle ?? 0.8, o.boost ? 1 : 0, o.airbrake ?? 0, hpL, hpR, o.heat ?? 0.3, driver);
+  lights.begin(); lights.write(pod, 1, hpL * 100, hpR * 100); lights.end();
+  pod.group.updateMatrixWorld(true); cam.fov = 79 / (o.zoom ?? 1); cam.near = 0.8; cam.aspect = W / H; cam.updateProjectionMatrix(); r.setScissorTest(false); r.setViewport(0, 0, W, H);
+  seatCamera(cam, pod.cockpitFrame ?? pod.body, pod.eye); if (o.down) cam.rotateX(-o.down); sky.mesh.position.copy(cam.position);
+  for (let i = 0; i < 2; i++) r.render(scene, cam);
+  const saved = await saveFrame(o.save); return `${BACKEND} ${PODS[idx].id} q${quality} calls=${r.info.render.drawCalls} tris=${r.info.render.triangles}${saved}`;
+};
+
+/** What lies under a pixel of the last `seat` or `look` picture (1280 x 720): the first parts the ray meets, with their material and place in body space. */
+win.probe = (x: number, y: number) => {
+  const ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(x / W * 2 - 1, 1 - y / H * 2), cam); pod!.group.updateMatrixWorld(true);
+  return ray.intersectObject(pod!.group, true).slice(0, 5).map(h => { const m = (h.object as THREE.Mesh).material as THREE.MeshStandardMaterial, q = pod!.cockpitFrame ? pod!.cockpitFrame.children[0].worldToLocal(h.point.clone()) : h.point; return `${h.distance.toFixed(2)} m #${m.color?.getHexString?.() ?? '-'} metal ${m.metalness ?? '-'} rough ${m.roughness ?? '-'} side ${m.side} ${h.object.name} [${q.toArray().map(v => v.toFixed(2)).join(' ')}]`; }).join(' | ');
+};
+
 /** One cell per pod. `view`: 'pod' whole pod ¾ · 'front' / 'rear' / 'side' cockpit close-ups · 'inside' from the pilot's eye ·
  *  'chase' the game's default camera behind the pod · 'profile' whole pod exactly from the side (cockpit height against the engines). */
 type SheetView = 'pod' | 'front' | 'rear' | 'side' | 'inside' | 'chase' | 'profile';

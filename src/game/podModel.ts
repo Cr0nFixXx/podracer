@@ -15,12 +15,15 @@ import { millFinish } from './podTextures';
 import { EngineSmoke } from './failure';
 import { lampSockets } from './lights';
 import { plumeBox, plumeMaterial } from './render/exhaust';
+import { GaugeRig } from './gauges';
+import { gaugeMaterial } from './gaugesMaterial';
 import {
   binderMaterial, cableFlexMaterial, distantExhaust, flameMaterial, flapHardwareMaterial, flapRamMaterial, hullMaterial, podSharedTime,
   sharedOpponentBinderMaterial, sharedOpponentFlameMaterial, sharedOpponentHullMaterial,
   sharedPodMaterials, skinMaterial, suitMaterial, canopyGlass, type FxU, type HullU, petalMaterial, HIT_MARKS } from './podMaterials';
 
-interface Driver { input?: { brake: number }; steer: number; roll: number; rollCtl?: number; slideK?: number; shake: number; structure?: Chassis }
+interface Driver { input?: { brake: number }; steer: number; roll: number; rollCtl?: number; slideK?: number; shake: number; structure?: Chassis;
+  /** what the instruments show besides the arguments of `update` (all in `PodState`) */ vel?: { x: number; z: number }; pos?: { y: number }; groundY?: number; lap?: number; overheat?: boolean; boostFault?: boolean }
 
 function pressureMotion(engines: THREE.Object3D[], drive: DriveRig) {
   const sliders: { weights: number[]; index: number; side: number }[] = [];
@@ -471,6 +474,9 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     for (let v = i * LAMP_VERTS; v < (i + 1) * LAMP_VERTS; v++) lampCol.setXYZ(v, r, g, b);
     lampCol.needsUpdate = true;
   };
+  // instruments: one mesh, its numbers are uniforms
+  const gauges = A.gauges && new GaugeRig();
+  if (A.gauges && gauges) { const gm = gaugeMaterial(gauges, new THREE.Color(1, 0.84, 0.62), linkCol); own.push(gm); const m = new THREE.Mesh(A.gauges, gm); m.name = 'Instrumente'; m.castShadow = m.receiveShadow = false; ckView.add(m); }
   const cabMesh = new THREE.Mesh(A.cables, cabMat); cabMesh.castShadow = false; cabMesh.receiveShadow = true; body.add(cabMesh);
 
   let binderU: FxU | null = null;
@@ -609,6 +615,11 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
       if (binderU.uShift) binderU.uShift.value = drive.shift;
       binderU.uField?.value.copy(drive.field);
       if (binderU.uInstability) binderU.uInstability.value = instab;
+    }
+    if (gauges) {
+      const v = driver?.vel, limit = 1.05; // full travel of the servos, rad
+      gauges.step(dtF, { kmh: v ? Math.hypot(v.x, v.z) * 3.6 : 0, throttle: thrK, boost: boostK, heat, hpL: dmgL, hpR: dmgR, flapL: servos.angle(-1) / limit, flapR: servos.angle(1) / limit,
+        height: driver?.pos ? driver.pos.y - (driver.groundY ?? 0) : 0, lap: driver?.lap ?? 0, overheat: !!driver?.overheat, boostCut: !!driver?.boostFault });
     }
     // dash lamps: boost (cyan while boosting) · heat (green → amber → red, blinks near the limit) · damage (worse engine side)
     const blink = Math.sin(t * 14) > 0 ? 1 : 0.25, hpMin = Math.min(dmgL, dmgR);

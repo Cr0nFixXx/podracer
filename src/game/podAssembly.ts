@@ -531,6 +531,7 @@ export interface HeroAssembly extends Base {
   pilotStart: Map<string, number>;
   /** live dash lamps: `lampCount` discs of LAMP_VERTS vertices with a `color` attribute (body space, owned) */
   lamps: THREE.BufferGeometry | null; lampCount: number;
+  /** live instruments of the cockpit in one mesh (body space, owned), null for a design without them */ gauges: THREE.BufferGeometry | null;
   /** cockpit camera: enlarge the cockpit by `k` about `eye` (same picture, but nothing sits inside the 0.8 m near plane any more) */
   viewScale: number;
   /** GPU-flexing control cables (aLiv = isRight, weight, 0) */
@@ -615,6 +616,7 @@ export function assembleHero(def: PodDef, seg: number, head: PilotHead, kit: Kit
   const cockpit = mergeAll(T.lists, owned, `${def.id} cockpit`);
   let lamps: THREE.BufferGeometry | null = null;
   if (ck.lamps) { lamps = ck.lamps.clone(); lamps.applyMatrix4(ckM); lamps.computeBoundingSphere(); owned.push(lamps); }
+  const gauges = ck.gauges ? ck.gauges.clone().applyMatrix4(ckM) : null; if (gauges) { gauges.computeBoundingSphere(); owned.push(gauges); }
   const cables = buildFlexCables(L, seg, ck.info.anchors); owned.push(cables);
   const cableAnchors = ck.info.anchors.map(p => p.clone().applyMatrix4(ckM));
   const binders: THREE.BufferGeometry[] = []; const arcAt = new Map<number, { binder: number; start: number; count: number; x: number; y: number; z: number }>();
@@ -629,7 +631,7 @@ export function assembleHero(def: PodDef, seg: number, head: PilotHead, kit: Kit
     binders.push(g); owned.push(g);
   }
   layoutBreaks(L, wanted, br, arcAt);
-  const assembly = { ...b, banks, cockpit, pilotStart, lamps, lampCount: ck.lampCount, viewScale, cables, cableAnchors, binders, breaks: br.map, owned };
+  const assembly = { ...b, banks, cockpit, pilotStart, lamps, lampCount: ck.lampCount, gauges, viewScale, cables, cableAnchors, binders, breaks: br.map, owned };
   if (L.floatingStack) stackTargets(assembly);
   for (const bank of banks) pressureTargets(bank.buckets);
   return assembly;

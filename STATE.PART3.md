@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Session Branch:** `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`
 
-**Last Successful Commit:** `5f49174` (3A und 3B)
+**Last Successful Commit:** `7ea7ad9` (3A, 3B, 3C und 3D am Cinder)
 
 **Remote:** `origin`
 
@@ -75,18 +75,21 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### CURRENT PART/STEP
 
-**Step:** 3C
+**Step:** 3I
 
 **Status:** `PENDING_CHECKS`
 
-3A und 3B abgenommen (`5f49174`). 3C und 3D am Cinder fielen durch einen Modultest (Tuning „Luftbremse“ zeigte am Segmentring nichts), behoben in `THIS`.
+3A und 3B abgenommen (`5f49174`), 3C und 3D am Cinder abgenommen (`7ea7ad9`). 3I und 3J sind am Cinder gebaut, Pflichtprüfung läuft. Die übrigen 25 Racer haben noch das alte Pult und den alten Fahrer.
+
+- **3I am Cinder:** `gauges.ts` (Strichschrift, Anzeigeflächen, Fahrdaten, Ausfall), `gaugesMaterial.ts` (ein Material, ein Zeichenaufruf), Pult mit drei Bildschirmen, Warnzeile, Schaltern. +X liegt für den Piloten links. Offen: Kabinenlicht aus Warnlampen, Tropfen und Staub auf der Scheibe.
+- **3J am Cinder:** `pilotForge.ts` (Anzug mit Falten, Gurte, greifende Handschuhe, Hebel, eigener Helm), leichte Ausführung bis „Hoch“. Offen: Haut, Augen, Fell der übrigen Kopftypen, Jubel, Porträts.
 
 - **3C, fertig am Cinder:** Segmentring (`podRings.ts`), Tuning „Luftbremse“ öffnet zwei, dann vier weitere Felder auf der Innenflanke (`innerMoving`), bündig, 4 mm Fuge, Schacht, dreistufige Hydraulik, Rippen, Flattern. Filmbezug in den Klappenformen ersetzt. Offen: Schuppenfächer, Lamellenfeld, Spreizkiemen, Schwenkflügel (mit den Racern aus 3M), Versatz oben/unten beim Nicken.
 - **3D, fertig:** Abgasstrahl als Raymarching mit Kern, Mantel, Schockzellen (`render/exhaust.ts`, Spieler ab Ultra), geschlossene Verdichterschaufeln am Cinder, Glut der Düse nach Last. Offen: räumliches Hitzeflimmern, Schleier bei hoher Drehzahl, Binderlicht auf Rumpf und Boden, Strahl der Gegner.
 
 ### NEXT STEP
 
-`cat /tmp/gates_<SHA>.txt` auf der CPU-Sandbox lesen. Danach 3I am Cinder: Instrumente mit Fahrdaten.
+`cat /root/g_3ij.log` auf der CPU-Sandbox lesen. Danach 3E committen (Überlast und Funken, `render/heat.ts`), dann den Auftraggeber das Cockpit am Cinder ansehen lassen, bevor weitere Racer folgen.
 
 ### BITTEN AN TEIL 2
 
@@ -96,6 +99,8 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 #### FILES
 
+- `gauges.ts`, `gaugesMaterial.ts`, `pilotForge.ts` (neu), `podCockpits.ts` (Pult, Fahrerin, Wanne, Scheibenbeschläge aller Racer), `podAssembly.ts`, `podModel.ts`, `podMaterials.ts` (Anzugstoff, ruhigeres dunkles Metall), `shaderlimits.ts`, `unitPods.ts`, `tools/harness/pods.ts` (`seat`, `probe`), `pods-baseline.json`: 3I, 3J.
+- `podRings.ts`, `podFlaps.ts`, `unit.ts`, `unitPods.ts`: Luftbremse-Tuning am Segmentring.
 - `render/exhaust.ts`, `podModel.ts`, `cinder.ts` (Schaufeln): 3D.
 - `podRings.ts`, `podFlaps.ts`, `cinder.ts`, `rotor.ts`, `tools/ci/unit.ts` (nur Klappentests): 3C.
 - `podMaterials.ts` (`enamel`, Metalle), `podTextures.ts`, `podModel.ts` (`userData.glow`), `tools/ci/shaderlimits.ts` (Pod-Materialien), `tools/harness/pods.ts` (`look`): 3B.
@@ -112,8 +117,11 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 26.12. 20:36 | 3C, 3D | `THIS` | `bash tools/harness/gates.sh` | PENDING | läuft auf der CPU-Sandbox |
-| 26.12. 20:35 | 3C | Arbeitsstand | `kit:`, `Segmentring`, `servos:`, `Treffermarken`, Pod-Audit Cinder | PASS | 6 statt 4 bzw. 8 Klappen, voll offen mindestens 5 cm vor der Mittelebene |
+| 26.12. 21:03 | 3I, 3J | `THIS` | `bash tools/harness/gates.sh` | PENDING | läuft auf der CPU-Sandbox |
+| 26.12. 21:01 | 3I, 3J | Arbeitsstand | Pod-Audit aller 26 nach `HULL=write` und `UPDATE=write` | PASS | Hüllen unverändert. Cinder „Hoch“ 65.750 von 70.000, Ultra 384.090. Übrige Racer: nur Ultra und Extrem, höchstens 444 Dreiecke durch die Scheibenbeschläge |
+| 26.12. 20:47 | 3I, 3J | Arbeitsstand | Bildproben Halle (WebGPU, WebGL2) und Cockpit auf `boonta` (WebGPU) | PASS | alle Werte lesbar, keine Shadermeldung |
+| 26.12. 20:38 | 3C, 3D | `7ea7ad9` | `bash tools/harness/gates.sh` | PASS | alle fünf, 448 Modultests, alle Strecken, 691 s |
+| 26.12. 20:25 | 3C | Arbeitsstand | `kit:`, `Segmentring`, `servos:`, `Treffermarken`, Pod-Audit Cinder | PASS | 6 statt 4 bzw. 8 Klappen, voll offen mindestens 5 cm vor der Mittelebene |
 | 26.12. 20:24 | 3D | `a377b8f` | `bash tools/harness/gates.sh` | FAIL | gleicher Test wie `df3041c`, die übrigen 446 grün |
 | 26.12. 20:50 | 3D | Arbeitsstand | Bildproben Halle und `boonta`, WebGPU und WebGL2, Bogen aller 26 Racer | PASS | keine Meldung, 0,01 % ausgebrannte Pixel im Verfolger |
 | 26.12. 20:16 | 3C | `df3041c` | `bash tools/harness/gates.sh` | FAIL | `kit:` am Cinder: `airbrake tier 1 shows nothing`, die übrigen vier Pflichtprüfungen grün |
@@ -129,11 +137,14 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 - Grenzen im Audit: Spieler 500.000 (Ultra) und 1,2 Mio. (Extrem), Gegner nah 150.000 und 250.000, Mitte 40.000. Am nächsten dran ist `gasvaro` mit Anbauteilen: 495.954.
 - Jedes Mesh mit einem geteilten Metall braucht `userData.glow` (0 kalt, 1 am Limit), sonst liest der Shader nichts.
+- Der volle Pod-Audit braucht rund 75 s je Lauf auf der CPU-Sandbox und bricht lokal am Zeitlimit ab: dort im Hintergrund starten.
+- Offen, nur in der Prüfhalle gesehen: ein heller senkrechter Strich vor „LINKS“, „RECHTS“ und „RUNDE“. Im Rennen fehlt er, Ursache unbekannt.
 - Der volle Modultest braucht neben anderer Last fast 9 min, deshalb im Hintergrund starten.
 
 ## COMMITS
 
-- `THIS` 3C: Luftbremse-Tuning am Segmentring öffnet weitere Felder.
+- `THIS` 3I und 3J am Cinder: Instrumente mit Fahrdaten, Fahrerin, Scheibenbeschläge.
+- `7ea7ad9` 3C: Luftbremse-Tuning am Segmentring öffnet weitere Felder.
 - `a377b8f` 3D: Abgasstrahl als Raymarching, geschlossene Verdichterschaufeln.
 - `df3041c` 3C am Cinder: Segmentring mit Schacht und Hydraulik, eigene Klappenform statt Filmvorlage.
 - `5f49174` 3B: Gegnerfarbe nah wie fern.
