@@ -34,7 +34,9 @@ import { TUNNEL_DECK } from './physics';
 import { addTrackDetail } from './trackDetail';
 import { GROUND_ORDER, registerScenery, StaticBatcher } from './trackMesh';
 import { pylonGeometry, cactusGeometry, crystalClusterGeometry, rockGeometry } from './decorGeo';
-import { addFarLand, addSkyline, buildTerrain, keepLand, makeTerrainField, recallLand, terrainCell, terrainMeshHeight } from './terrain';
+import { addFarLand, addSkyline, buildTerrain, keepLand, makeTerrainField, recallLand, terrainCell, terrainCorners, terrainMeshHeight } from './terrain';
+import { nearGround, type NearGround } from './nearGround';
+import { groundWithRelief } from './nearRelief';
 import { clipOutside } from './meshClip';
 import { buildSnowDeck } from './snowDeck';
 import { buildSandDeck, type SandDeck } from './sandDeck';
@@ -93,6 +95,7 @@ export interface World {
   /** 2026-12-05 – dynamic ground: the relief of the engines' furrows in loose ground (sandDeck.ts). null: the graphics setting is off
    *  or the track has no such ground. The game steps it. */
   sand: SandDeck | null;
+  /** fine rings of ground round the camera (plan step 2A, point 3); null: setting off */ near: NearGround | null;
   /** 2026-12-05 – Oovo IV: guard towers, searchlights, floodlights and chevron boards (prison.ts). On every other world: the
    *  chevron boards and floodlights at the forks of its Nebenstrecken; null where a track has none. */
   prison: Prison | null;
@@ -285,7 +288,15 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   }
   const land = field.erosion ? landMap(field.erosion) : undefined; if (land) disposables.push(land.tex);
   const grounds = stackSets([groundTex, gravelTex, basinTex, cliffTex]), [groundSet, gravelSet, basinSet, rockSet] = grounds.sets; disposables.push(grounds);
-  const groundMat = terrainMaterial({
+  const tb = td.bounds, tMargin = 2600 * gfx.drawDistance;
+  const terrExt = { cx: (tb.minX + tb.maxX) / 2, cz: (tb.minZ + tb.maxZ) / 2, W: tb.maxX - tb.minX + tMargin * 2, D: tb.maxZ - tb.minZ + tMargin * 2 };
+  const baseY = terrainMeshHeight(field, terrExt, geoQ);
+  // Fine rings of ground round the camera (plan step 2A, point 3): next chain, from „Hoch“ on, one view only. Stones and litter ask `groundY`, which has
+  // the relief of the rings; what brings a ground of its own (shoulders, places, banks) asks `baseY`, and there the relief stays out (`calm`).
+  const fineGround = core && geoQ >= 2 && (gfx.nearGround ?? false), calm: { x: number; z: number; r: number }[] = [];
+  const corners = fineGround ? terrainCorners(field, theme, terrExt, geoQ, { edge: field.edgeDist, water: waterY, calm }) : null, near = corners ? nearGround(theme.id, corners, disposables) : null;
+  const groundY = corners && near ? groundWithRelief(corners, near.tile, { base: baseY, edge: field.edgeDist }) : baseY;
+  const groundLook: Parameters<typeof terrainMaterial>[0] = {
     land, streams: core ? STREAMS[theme.id] : undefined, relief: core && plx ? ((gfx.shaderDetail ?? 1) >= 2 ? 2 : 1) : 0, calm: core, rain: theme.ambient === 'rain',
     themeId: theme.id, ground: groundSet, gravel: gravelSet, basin: basinSet, rock: rockSet, meanElevation: avgY,
     groundScale: !theme.emissiveGround && hasPbr(PHOTO_GROUND[theme.id]) ? 2.7 : 1, // photo ground: ~11 m tiles instead of 30 m
@@ -293,7 +304,9 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     emissive: theme.emissiveGround ?? '#ff4a10', emissiveIntensity: 1.1,
     glint: TERRAIN_GLINT[theme.id] ?? 0,
     drift: sim > 0 && DRIFT_GROUND.includes(theme.ground) ? veilColor(theme.palette.ground[2]) : undefined, driftTint: theme.ground === 'snow' ? DRIFT_SNOW : undefined,
-  });
+  };
+  const groundMat = terrainMaterial({ ...groundLook, hole: near?.inside });
+  if (near) { const m = terrainMaterial({ ...groundLook, near: near.inputs }); m.name = 'terrainNear'; disposables.push(m); near.build(m, group); }
   disposables.push(roadMat, wallMat, groundMat);
   roadMat.name = 'road'; wallMat.name = 'cliff'; groundMat.name = 'terrain'; // (the harness finds meshes by the name of their material)
   if (theme.road === 'ice') roadMat.roughness = 0.6;
@@ -322,9 +335,6 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   //           between road edge and wall that used to end the sand in a straight line.
   // `edgeY` = the surface of the strip `d` metres outside the road edge. A shoulder follows the plane of the road first and then the
   // DRAWN terrain (`groundY`: the terrain mesh, not the field – between its vertices the mesh cuts the field's corners).
-  const tb = td.bounds, tMargin = 2600 * gfx.drawDistance;
-  const terrExt = { cx: (tb.minX + tb.maxX) / 2, cz: (tb.minZ + tb.maxZ) / 2, W: tb.maxX - tb.minX + tMargin * 2, D: tb.maxZ - tb.minZ + tMargin * 2 };
-  const groundY = terrainMeshHeight(field, terrExt, geoQ);
   const SHOULDER = 9 + terrainCell(geoQ) * 0.35, APRON = 3.9; // (2C: the foot of a wall recedes by up to 2.9 m, the ground follows into its niches)
   interface EdgeStrip { w: [number, number]; k: [number, number] } // per side (0 = left, 1 = right): width in metres, kind
   const edgeStrips = new Map<Sample, EdgeStrip>();
@@ -355,7 +365,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     if (e!.k[si] === 2) return yP + (0.3 + 0.75 * fbm(q.s * 0.17 + sd * 5.1, 2.7, 3)) * d / w; // (heaped up unevenly against the wall)
     const lat = sd * (q.hw + d), u = Math.min(1, d / w), t = Math.max(0, Math.min(1, (u - 0.1) / 0.56)), k = t * t * (3 - 2 * t);
     // (where the land stands higher than the road the shoulder climbs onto it: it used to dive under it there, and the cut was a line, 2C)
-    const g = groundY(q.x + q.rx * lat, q.z + q.rz * lat) + 0.16; return Math.max(yP + (Math.min(g, yP) - yP) * k, d > 0.7 ? Math.min(g, yP + 1.1 * d) : -1e9);
+    const g = baseY(q.x + q.rx * lat, q.z + q.rz * lat) + 0.16; return Math.max(yP + (Math.min(g, yP) - yP) * k, d > 0.7 ? Math.min(g, yP + 1.1 * d) : -1e9);
   };
 
   /** the drawn face of the canyon walls: per sample of the main road and side (left, right) its metres beyond the road edge and its height, foot to rim */
@@ -600,7 +610,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
           if (okW) {
             for (const c of [capW, capW * 0.6, capW * 0.3, 2.5]) if (field.edgeDist(ex + s.rx * side * (latTop + c), ez + s.rz * side * (latTop + c)) > 1.2) { back = c; break; }
             if (back > 0) {
-              const g = groundY(ex + s.rx * side * (latTop + back), ez + s.rz * side * (latTop + back));
+              const g = baseY(ex + s.rx * side * (latTop + back), ez + s.rz * side * (latTop + back));
               flat = Math.abs(g - yTop) <= 3.5;
               yB = flat ? g + 0.25 : Math.min(yTop - 0.3, g - 1.2);
             }
@@ -742,7 +752,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const tall: TallSpot[] = [...campus];
   const detention = addDetention(td,campus,group,disposables);
   const tRock0 = performance.now(); await rockJob; const rockWait = Math.round(performance.now() - tRock0);
-  const kit: RockKit = { theme: theme.id, quality: geoQ, variety: new Variety(ROCK_VARIANTS), ground: groundY, spots: { stone: [], tower: [], table: [], shelf: [] } };
+  const kit: RockKit = { theme: theme.id, quality: geoQ, variety: new Variety(ROCK_VARIANTS), ground: baseY /* (a rock stands on the lie of the land, its foot is deeper in it than the relief is high) */, spots: { stone: [], tower: [], table: [], shelf: [] } };
   // (what grows: flora/. The trees keep the places the old ones had, everything else is scattered there)
   const plants = hasPlants(theme.id) ? new Plants({ theme: theme.id, td, gfx, field, waterY, group, disposables }) : null; if (plants) disposables.push(plants);
   const decorCells = scatterDecor(theme, group, td, heightAt, distToTrack, gfx, disposables, rng, rockTex, roadClear, waterY, tall, kit, growClear, plants);
@@ -754,7 +764,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const breakage = new Breakage(td, theme, rockTex, geoQ); group.add(breakage.group); disposables.push(breakage); // (plan step 2H: what breaks when a pod goes through it)
   addBorderRocks(td, gfx, field.edgeDist, kit);
   // plan step 2D: scree at the foot of the slopes (litter.ts), stones of the same kit
-  const litterGround = { land: groundY, clear: (x: number, z: number, r: number, m?: number) => field.roadClear(x, z, r, m), sea: waterY }, litterSeed = 9241 + td.N;
+  const litterGround = { land: baseY /* (for the search only, some hundred thousand questions; what is laid down asks `groundY`) */, clear: (x: number, z: number, r: number, m?: number) => field.roadClear(x, z, r, m), sea: waterY }, litterSeed = 9241 + td.N;
   {
     const random = mulberry32(litterSeed + 5), q = new THREE.Quaternion(), p = new THREE.Vector3(), sc = new THREE.Vector3();
     for (const l of litterSpots(td, litterGround, litterSeed, [], gfx.detail, taken, ['slope'])) { const v = kit.variety.pick(l.x, l.z, random), head = (v.look & 1) === 1, r = l.size; kit.spots.stone.push({ form: v.look >> 1, size: r, seat: seatOn(kit, l.x, l.z, Math.max(1, r), 0.2 + r * 0.2), matrix: new THREE.Matrix4().compose(p.set(l.x, groundY(l.x, l.z) + (head ? 0.2 : -0.06) * r, l.z), standing(q, v.yaw, head, (random() - 0.5) * 0.6, (random() - 0.5) * 0.6), sc.set(r, r * (0.7 + random() * 0.45), r)) }); }
@@ -805,14 +815,15 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   for (const a of ambience.spots.sites) { taken.push({ x: a.x, z: a.z, r: a.r }); tall.push({ x: a.x, z: a.z, r: a.r, top: a.y + a.top }); }
   for (const c of ambience.spots.items) if (c.kind === 'cone' || c.kind === 'shroom') taken.push({ x: c.x, z: c.z, r: c.w }); // (a spatter cone and a glow mushroom have a footprint of their own)
   if (isPrison) {
-    const sites = lunarSites(td,groundY,field.roadClear,taken);
-    addLunarWorks(sites,group,disposables,groundY);
+    const sites = lunarSites(td,baseY,field.roadClear,taken); for (const q of sites) calm.push({ x: q.x, z: q.z, r: (q as { r?: number }).r ?? 14 }); corners?.forget();
+    addLunarWorks(sites,group,disposables,baseY);
     taken.push(...sites); tall.push(...sites);
   }
   // plan step 2D: no 400 m of road without something to look at (storySites.ts says where, the places themselves are built below, once the
   // ground they lie on has its material)
   const marks = eyeCatchers(td, ambience.spots.sites, prison?.spots.towers ?? []);
   const stories: StorySite[] = storySites(td, { land: heightAt, clear: (x, z, r, m) => field.roadClear(x, z, r, m), sea: td.seaY ?? -1e9 }, 7331 + td.N, marks, taken.filter(t => !t.soft));
+  for (const s of stories) calm.push({ x: s.x, z: s.z, r: s.r }); corners?.forget(); // (they bring a ground of their own)
   for (const s of stories) if (s.kind !== 'span' && s.kind !== 'duct') { taken.push({ x: s.x, z: s.z, r: s.r }); tall.push({ x: s.x, z: s.z, r: s.r, top: s.y + s.top }); }
   // (what grows or lies loose on such a place and in front of it gives way: a glade, not a wreck behind forty trees)
   { const free = storyClearing(td, stories), m = new THREE.Matrix4(), none = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -855,12 +866,12 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   let ruins: ReturnType<typeof addStoryPlaces> | null = null;
   // plan step 2C: the land comes up over the rim of what is built (roadBank.ts), in the picture of the stony ground beside every road
   {
-    const g = bankGeometry({ paths: td.paths, land: groundY, edgeDist: field.edgeDist, across, lift: 0.05 + roadDispOff, tile: 7.2 });
+    const g = bankGeometry({ paths: td.paths, land: baseY, edgeDist: field.edgeDist, across, lift: 0.05 + roadDispOff, tile: 7.2 });
     if (g || stories.length) {
       // (the moon and the snow lie beside the road as they are, everywhere else grit does: see `splat` in terrain.ts)
       let mat = surfBlend.get(T === 'prison' ? SURF.regolith : theme.id === 'ice' ? SURF.snow : -1); if (!mat) { mat = surfaceMaterial(gravelTex, { ...groundOptions(SURF.gravel, theme, { plx, layers, bump, sim: 0, core }), fade: 'soft' }); mat.name = 'groundBlend'; disposables.push(mat); }
       if (g) batcher.addStrip(g, mat, 5400, false, GROUND_ORDER.OVER);
-      const places = ruins = addStoryPlaces(stories, theme, group, disposables, { land: groundY, soil: mat, soilOrder: GROUND_ORDER.OVER, tile: 7.2, detail: gfx.detail });
+      const places = ruins = addStoryPlaces(stories, theme, group, disposables, { land: baseY, soil: mat, soilOrder: GROUND_ORDER.OVER, tile: 7.2, detail: gfx.detail });
       // (drawn within sight only, like the other decor)
       for (const { mesh, site } of places.meshes) decorCells.push({ mesh, x: site.x, z: site.z, view2: (mesh.castShadow ? 1100 : 420) ** 2, pad: mesh.castShadow ? site.r + 6 : 0 });
       // what lies about for a reason (litter.ts): driftwood, spare parts around whoever needs them, splinters behind the hard bends
@@ -905,6 +916,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
    *  every view right before it is drawn) */
   const view = (cam: THREE.Vector3) => {
     if (planet) planet.position.copy(cam).add(planet.userData.dir as THREE.Vector3);
+    near?.follow(cam, field.distToTrack(cam.x, cam.z) < 45 && cam.y - baseY(cam.x, cam.z) < 70);
     cover.update(cam); plants?.update(cam); for (const a of starts) a.update(cam);
     updateScenery(cam, lodB2, shReach);
     for (const f of rockFields) f.update(cam, lodB2, shReach);
@@ -919,7 +931,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   return {
     breakage, setLodBias, setShadowReach, plants,
     group, heightAt, update, view, flashField: detail.flashField, nearAudio: life.nearAudio, cascades, timings,
-    rocks: rockFields, tvCams, glossy, emitters: props.emitters, setPieces, sand: sandDeck, water: waterDeck, lava: lavaDeck, prison,
+    rocks: rockFields, tvCams, glossy, emitters: props.emitters, setPieces, sand: sandDeck, near, water: waterDeck, lava: lavaDeck, prison,
     ambience,
     setLight: (k: number) => { if (!isPrison) prison?.setLight(k); ambience.setLight(k); },
     dispose: () => disposables.forEach(d => d.dispose()),

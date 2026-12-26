@@ -2,6 +2,10 @@
 
 Stand 23.12.2026. [Entwurf](../../DESIGN.md) · [Begriffe und Eigennamen](../../CONTEXT.md) · [Werkzeuge](tests.md) · [frühere Bauprotokolle mit Einzelbeispielen](../verlauf/archiv/handbuch/regeln/strecken.md)
 
+## Bodenhöhe abfragen
+
+`baseY` in `world.ts` ist das gezeichnete grobe Netz, `groundY` dasselbe mit dem Kleinrelief des feinen Rings. Kleine Dinge, die auf dem Boden **liegen**, fragen `groundY`. Alles mit eigenem Boden (Schultern, Böschungen, Orte, große Felsen) und jede Platzsuche fragen `baseY`. Neue Orte mit eigenem Boden in `calm` eintragen und danach `corners.forget()` rufen, sonst drückt Relief durch.
+
 ## Layout, Breite und Profil
 
 Die [Streckendaten](../../src/game/data.ts) sind der Entwurf, das Ergebnis von [buildTrack](../../src/game/trackBuilder.ts) ist die befahrene Strecke. Es gibt 9 Rundkurse und 8 Sprints. Die neun Themen verteilen sich auf acht Planeten. Der Dünenpass gehört mit dem Thema `mesa` zu Tatooine.

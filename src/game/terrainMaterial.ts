@@ -6,6 +6,7 @@ import { calmGloss, groundRelief, poolWaves, RELIEF, runoff, RUNOFF_TINT, soaked
 import { TUNE } from './render/tuning';
 import { SLOPE_MAX, type ErosionMap } from './terrainErosion';
 import { sheetPoint, sheetShown, type OceanLook, type SeaDepth } from './ocean';
+import type { NearInputs } from './nearGround';
 import type { WaveLook } from './waterDeck';
 import type { LavaLook } from './lavaDeck';
 import { bubbleAt, crust, meltLight, raftAt } from './lavaCrust';
@@ -179,6 +180,8 @@ export interface TerrainMatOpts {
   drift?: string;
   /** next chain (plan step 1H): real depth of the loose ground up to 25 m from the eye. 1 = two looks, 2 = a march with the shadow it throws on itself */
   relief?: 0 | 1 | 2;
+  /** the fine rings round the camera (nearGround.ts): they bring position, normal, colour and splat themselves */ near?: NearInputs;
+  /** true inside the square those rings cover: the terrain mesh leaves it out */ hole?: N;
   /** what water made of the land, see `landMap` */ land?: ReturnType<typeof landMap>;
   /** next chain (plan step 2E): what runs in the valleys of that map, see streams.ts */ streams?: (typeof STREAMS)[string];
   /** next chain: gloss that does not flicker where the relief is finer than a pixel, hollows that see less sky, water streaks on rock */ calm?: boolean;
@@ -204,15 +207,17 @@ export function terrainMaterial(o: TerrainMatOpts) {
   //  weights, and three writes a name twice when one of them is worked out while the normal is still being made – WebGPU refuses that shader)
   const wp = positionWorld, dist = length(positionView);
   // Far away the mesh is too coarse for the valleys: there the slope comes from the erosion map, pixel by pixel (2026-12-26, plan step 2A).
-  let nW: N = normalize(o.calm || o.land ? normalWorldGeometry : normalWorld), sp: N = attribute('aSplat', 'vec4'), openSky: N = null;
+  const G = o.near ?? { splat: attribute('aSplat', 'vec4'), uv: uv(), tint: vertexColor(), normal: normalWorldGeometry };
+  if (o.near) { mat.positionNode = o.near.position; mat.userData.world = true; } else if (o.hole) mat.maskNode = o.hole.not();
+  let nW: N = normalize(o.calm || o.land ? G.normal : normalWorld), sp: N = G.splat, openSky: N = null;
   if (o.land) {
     const q = o.land, at = wp.xz.sub(vec2(q.x0, q.z0)).div(q.cell).add(0.5).div(vec2(q.nx, q.nz)), map = texture(q.tex, at), rim = min(min(at.x, at.y), min(oneMinus(at.x), oneMinus(at.y)));
     const far = smoothstep(110, 430, dist).mul(smoothstep(0.0, 0.03, rim)), sl = map.xy.sub(128 / 255).mul(255 / 127 * SLOPE_MAX), water = map.z.mul(far);
     nW = normalize(mix(nW, normalize(vec3(sl.x.negate(), 1, sl.y.negate())), far)); openSky = mix(float(1), clamp(map.w.mul(1.5).add(0.25), 0.55, 1.22), far.mul(0.8));
     sp = vec4(max(sp.x, smoothstep(0.25, 0.75, water).mul(0.8)), o.themeId === 'lava' || o.themeId === 'jungle' ? max(sp.y, smoothstep(0.55, 0.9, water).mul(0.85)) : sp.y, sp.z, sp.w.mul(oneMinus(far.mul(0.6))));
   }
-  const uvG = uv().mul(o.groundScale ?? 1); const m = macroTexture();
-  const mv = texture(m, uv().mul(0.0931)).r.mul(0.6).add(texture(m, uv().mul(0.0217).add(0.37)).g.mul(0.4));
+  const uvG = G.uv.mul(o.groundScale ?? 1); const m = macroTexture();
+  const mv = texture(m, G.uv.mul(0.0931)).r.mul(0.6).add(texture(m, G.uv.mul(0.0217).add(0.37)).g.mul(0.4));
   const kind = detailKindForTheme(o.themeId);
   const warp = texture(m, wp.xz.mul(1 / 76)).rg.sub(0.5);
   const groundAt = uvG.add(warp.mul(0.146)), groundField = patches(groundAt, 0.426), perMetre = (o.groundScale ?? 1) / 30; // (mesh UVs: one tile every 30 m)
@@ -228,7 +233,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
     };
     // (none on a slope that is rock anyway. The normal of the mesh, not `normalWorld`: that one is made from this very relief, and asking
     //  for it here made three write half of the material twice – WebGPU refused the shader)
-    const level = smoothstep(0.62, 0.88, normalize(normalWorldGeometry).y);
+    const level = smoothstep(0.62, 0.88, normalize(G.normal).y);
     sunk = groundRelief({ height: tall, depth: mix(float(0.05), float(0.085), stony).mul(level), full: o.relief > 1 });
     mat.receivedShadowNode = ((light: N) => light.mul(sunk.sun)) as N; mat.userData.relief = RELIEF;
   }
@@ -326,7 +331,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
   col = col
     .mul(mix(float(1), detMid.a.mul(0.34).add(0.83), midF.mul(oneMinus(wK.mul(0.6)))))
     .mul(mix(float(1), detFine.a.mul(0.54).add(0.73), microF))
-    .mul(vertexColor())
+    .mul(G.tint)
     .mul(cloudShade(o.cloud));
   // next chain: streaks of water on steep rock, and rain that wets the country as it wets the road
   const upright = nW, dry = mix(mix(gNrm.a, rNT.a, wG), kNT.a, wK), rain: N = o.calm && o.rain ? WEATHER.wet : null;
@@ -373,7 +378,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
     if (o.layers.basinRough < 0.3) {
       // The steepness of the mesh, not `exposedBasin`: that one reads `normalWorld`, which is being made right here. three then declared a
       // name twice and WebGPU refused the ground of ice, malastare and crystal in the next chain (found 2026-12-25 by shaderlimits.ts).
-      const flat = ssInv(0.26, 0.035, oneMinus(clamp(normalize(normalWorldGeometry).y, 0.0, 1.0)));
+      const flat = ssInv(0.26, 0.035, oneMinus(clamp(normalize(G.normal).y, 0.0, 1.0)));
       nxy = nxy.mul(oneMinus(settleEdge(sp.y, basinBias, resolved).mul(flat).mul(0.942)));
     }
     mat.normalNode = xzNormalToView(nW, nxy, max(n.z, float(0.35)));

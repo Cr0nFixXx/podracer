@@ -56,7 +56,9 @@ import { computeRamOffsets, flapConfigFor, POD_FLAPS } from '../../src/game/podF
 import { nozzlePlanFor, POD_NOZZLES } from '../../src/game/podNozzles';
 import { PlayerView, rearCamera, seatCamera } from '../../src/game/playerView';
 import { DIFFICULTIES, PILOTS, PODS, STAT_KEYS, THEMES, TRACKS, type PodDef, type StatKey, type TrackDef } from '../../src/game/data';
-import { makeTerrainField, terrainLeafMaker } from '../../src/game/terrain';
+import { makeTerrainField, terrainCell, terrainCorners, terrainLeafMaker, terrainMeshHeight } from '../../src/game/terrain';
+import { bears, CORNER, CornerWindow, groundWithRelief, NEAR, reliefTile } from '../../src/game/nearRelief';
+import { ringGeometry } from '../../src/game/nearGround';
 import { detailKindForTheme, detailNormalTexture, heightSpan, type TexSet, surfaceTileKey, setTextureAnisotropy, stackSets } from '../../src/game/textures';
 import { isSurfaceTile } from '../../src/game/texStore';
 import { impactSection } from '../../src/game/impacts';
@@ -7258,6 +7260,44 @@ test('furrows: every world fills them at its own pace, a storm three times as fa
   // every ground that keeps a track has its own depth and colour
   for (const s of SURFACES.filter(q => trackLife(SURFACES.indexOf(q)) > 0)) { const f = FURROW[s.id]; ok(f && f.deep >= 1 && f.fresh.every(v => v > 0.4 && v <= 1), `${s.id}: no furrow of its own`); const m = f.deep * SAND_DEPTH; ok(m > 0.2 && m <= 0.6, `${s.id}: ${m.toFixed(2)} m deep, plan: up to 60 cm`); }
   ok(FURROW.snow.deep > FURROW.regolith.deep && FURROW.regolith.deep > FURROW.sand.deep, 'packed snow is cut deepest, dry sand slides back');
+});
+
+// ---- plan step 2A, point 3: fine rings of ground round the camera
+const NEAR_EXT = (td: TrackData) => { const b = td.bounds, m = 5200; return { cx: (b.minX + b.maxX) / 2, cz: (b.minZ + b.maxZ) / 2, W: b.maxX - b.minX + m, D: b.maxZ - b.minZ + m }; };
+test('near ground: its corners are those of the terrain mesh, height, normal, colour and splat – on them both are one surface', () => {
+  for (const id of ['boonta', 'frost', 'oovo']) {
+    const td = trackOf(id), theme = THEMES[td.def.theme], ext = NEAR_EXT(td), field = makeTerrainField(td, theme, terrainCell(3)), cs = terrainCorners(field, theme, ext, 3, { edge: field.edgeDist, water: -1e9, calm: [] }), leaf = terrainLeafMaker(field, theme), v = new Float32Array(CORNER);
+    const s = td.main.samples[400], I = Math.floor((s.x + s.rx * (s.hw + 30) - cs.x0) / cs.c / 16) * 16, J = Math.floor((s.z + s.rz * (s.hw + 30) - cs.z0) / cs.c / 16) * 16, g = leaf(cs.x0 + I * cs.c, cs.z0 + J * cs.c, cs.c * 16), P = g.attributes.position, N = g.attributes.normal, C = g.attributes.color, S = g.attributes.aSplat;
+    let worst = 0; for (let j = 0; j <= 16; j++) for (let i = 0; i <= 16; i++) { const k = j * 17 + i; cs.read(I + i, J + j, v); for (const [a, b] of [[v[0], P.getY(k)], [v[1], N.getX(k)], [v[2], N.getZ(k)], [v[3], S.getW(k)], [v[4], C.getX(k)], [v[5], C.getY(k)], [v[6], C.getZ(k)], [v[7], S.getX(k)], [v[8], S.getY(k)], [v[9], S.getZ(k)]]) worst = Math.max(worst, Math.abs(a - b)); }
+    ok(worst < 2e-3, `${id}: a corner is ${worst.toFixed(4)} off the mesh`);
+    // … and between them: the same two triangles as `terrainMeshHeight`
+    const flat = terrainMeshHeight(field, ext, 3), none = groundWithRelief(cs, new Float32Array(256 * 256)); let off = 0; for (let q = 0; q < 200; q++) { const x = cs.x0 + (I + 16 * ((q * 0.618) % 1)) * cs.c, z = cs.z0 + (J + 16 * ((q * 0.414) % 1)) * cs.c; off = Math.max(off, Math.abs(flat(x, z) - none(x, z))); }
+    ok(off < 2e-3, `${id}: between the corners ${off.toFixed(4)} m off`);
+  }
+});
+test('near ground: no relief on or beside a road, none on rock, at the water or under a place; elsewhere up to a third of a metre', () => {
+  for (const id of ['boonta', 'magma', 'reef', 'oovo']) {
+    const td = trackOf(id), theme = THEMES[td.def.theme], field = makeTerrainField(td, theme, terrainCell(3)), cs = terrainCorners(field, theme, NEAR_EXT(td), 3, { edge: field.edgeDist, water: -1e9, calm: [] }), tile = reliefTile(theme.id), y = groundWithRelief(cs, tile), flat = groundWithRelief(cs, new Float32Array(256 * 256)); let far = 0, most = 0;
+    for (let k = 0; k < td.main.samples.length; k += 97) { const s = td.main.samples[k]; for (const side of [-1, 1]) for (const d of [-s.hw, 0, 4, 8, 10.6, 30, 45]) { const x = s.x + side * s.rx * (s.hw + d), z = s.z + side * s.rz * (s.hw + d), up = Math.abs(y(x, z) - flat(x, z)); if (d <= 10.6 && field.edgeDist(x, z) <= 10.6 && up > 0.03) throw new Error(`${id}, sample ${k}: relief of ${up.toFixed(2)} m ${d} m beside the road`); if (d >= 30) { most = Math.max(most, up); if (up > 0.01) far++; } } }
+    ok(far > 60, `${id}: relief at only ${far} places`); ok(most < 0.45, `${id}: ${most.toFixed(2)} m high`);
+  }
+  // what a loading track asks for: the short way gives the same answers where the rings can be, and the plain mesh elsewhere
+  { const td = trackOf('boonta'), theme = THEMES.desert, ext = NEAR_EXT(td), field = makeTerrainField(td, theme, terrainCell(3)), cs = terrainCorners(field, theme, ext, 3, { edge: field.edgeDist, water: -1e9, calm: [] }), base = terrainMeshHeight(field, ext, 3), tile = reliefTile('desert'), y = groundWithRelief(cs, tile), q = groundWithRelief(cs, tile, { base, edge: field.edgeDist });
+    for (let k = 0; k < td.main.samples.length; k += 61) { const s = td.main.samples[k]; for (const d of [-5, 6, 24, 50, 78, 130, 300]) { const x = s.x + s.rx * (s.hw + d), z = s.z + s.rz * (s.hw + d), e = field.edgeDist(x, z); nearT(q(x, z), e >= 84 ? base(x, z) : y(x, z), `sample ${k}, ${d} m beside the road`, 0.02); } } }
+  const o = { edge: () => 60, water: 0, calm: [{ x: 0, z: 0, r: 20 }] }; eq([bears(5, 5, 9, 0, 0, o), bears(400, 0, 9, 0.5, 0, o), bears(400, 0, 0.2, 0, 0, o), bears(400, 0, 9, 0, 0, { ...o, edge: () => 11 })], [0, 0, 0, 0], 'place, rock, water, road:'); ok(bears(400, 0, 9, 0, 0, o) > 0.4, 'open ground');
+});
+test('near ground: the relief of every world repeats without an edge, is centred, and no two worlds share one', () => {
+  const seen = new Set<string>(); for (const id of Object.keys(NEAR)) {
+    const h = reliefTile(id), n = 256; let step = 0, seam = 0, sum = 0, top = 0; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const v = h[j * n + i], a = Math.abs(v - h[j * n + ((i + 1) % n)]), b = Math.abs(v - h[((j + 1) % n) * n + i]); if (i === n - 1) seam = Math.max(seam, a); else step = Math.max(step, a); if (j === n - 1) seam = Math.max(seam, b); else step = Math.max(step, b); sum += v; top = Math.max(top, Math.abs(v)); }
+    ok(seam <= step * 1.05, `${id}: a step of ${seam.toFixed(3)} m at the edge of the tile, ${step.toFixed(3)} inside`); nearT(sum / h.length, 0, `${id}: middle`, 1e-3); ok(top > 0.08 && top < 0.5, `${id}: up to ${top.toFixed(2)} m`); ok(step < 0.32, `${id}: ${step.toFixed(2)} m from one cell to the next`); seen.add(h.slice(0, 40).join());
+  }
+  eq(seen.size, 9, 'worlds with a relief of their own:');
+});
+test('near ground: the window keeps what stays, works out only what enters, and after a jump starts anew', () => {
+  let asked = 0; const cs = { c: 4, x0: 0, z0: 0, forget() {}, foot: () => [0, 0] as const, read: (i: number, j: number, out: Float32Array, at = 0) => { asked++; out.fill(0, at, at + CORNER); out[at] = i * 1000 + j; } }, w = new CornerWindow(cs, 40), all = () => { for (let j = w.j0; j < w.j0 + 40; j++) for (let i = w.i0; i < w.i0 + 40; i++) { const at = ((((j % 40) + 40) % 40) * 40 + (((i % 40) + 40) % 40)) * 4; if (w.data[0][at] !== i * 1000 + j) return `${i}, ${j}`; } return ''; };
+  ok(w.moveTo(0, 0), 'the first call is a jump'); w.fill(1e6); eq(asked, 1600, 'corners at the start:'); eq(all(), '', 'wrong corner');
+  asked = 0; for (let k = 1; k <= 90; k++) { ok(!w.moveTo(k, -k), 'driving is no jump'); w.fill(1e6); } eq(asked, 90 * 79, 'corners over 90 cells:'); eq(all(), '', 'wrong corner after driving'); ok(w.moveTo(900, 900), 'a jump'); w.fill(100); ok(!w.ready, 'not there yet'); w.fill(1e6); eq(all(), '', 'wrong corner after a jump');
+  const g = ringGeometry(); eq(g.index!.count / 3, 2 * (128 * 128 * 2 - 62 * 62), 'triangles of both rings:');
 });
 
 // (last: it draws every world with the real post chain on a device made of paper, see shaderlimits.ts)

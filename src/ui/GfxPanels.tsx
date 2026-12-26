@@ -105,6 +105,7 @@ export function GfxPanels({ profile, update }: { profile: Profile; update: Upd }
           {next && g.parallax && <Slider label="Tiefe des Bodens" value={g.reliefDepth ?? 1} min={0} max={1.5} step={0.05} onChange={v => set('reliefDepth', v)} fmt={off} />}
           <Toggle label="Bump-Mapping" cost={1} value={g.bumpMapping ?? true} onChange={v => set('bumpMapping', v)} />
           <Slider label="Tessellation" cost={1} value={g.tessellation ?? 1} min={0} max={2} step={1} onChange={v => set('tessellation', v)} fmt={v => ['Aus', 'Mittel', 'Hoch'][v]} />
+          {next && <Toggle label="Feiner Boden um die Kamera" cost={1} value={!!g.nearGround} onChange={v => set('nearGround', v)} />}
           <Slider label="Shader-Details" cost={2} value={g.shaderDetail ?? 1} min={0} max={2} step={1} onChange={v => set('shaderDetail', v)} fmt={v => ['Niedrig', 'Mittel', 'Hoch'][v]} />
         </Panel>
         <Panel title="Alterung und Nässe">

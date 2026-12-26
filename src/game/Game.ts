@@ -213,7 +213,7 @@ export class Game {
     this.profile = this.split ? { ...profile, gfx: Game.splitGfx(profile.gfx) } : profile;
   }
   /** what splitscreen changes in the graphics settings (see the constructor) */
-  static splitGfx(g: GfxSettings): GfxSettings { return { ...g, csm: false, surfaceSim: 0 }; }
+  static splitGfx(g: GfxSettings): GfxSettings { return { ...g, csm: false, surfaceSim: 0, nearGround: false }; }
   /** the view of a human's pod (null for a Gegner) */
   viewOf(p: PodState): PlayerView | null { for (const v of this.views) if (v.pod === p) return v; return null; }
   /** runs `fn` with `v` as the current view and puts view 1 back */

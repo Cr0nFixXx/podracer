@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`
 
-**Last Successful Commit:** `caed6d816327fee6b41e9a38d3d4b4abbef74908`
+**Last Successful Commit:** `95822ee56594ad96abf2f62ca671916f3249ca93`
 
 **Remote:** `origin`
 
@@ -55,7 +55,7 @@ Part of the Skill: arena-wa-state
    - [x] *2F: Vegetation*
    - [x] *2G: Architekturbaukasten und Startanlagen*
    - [x] *2H: Zerstörbare Objekte*
-   - [ ] *2I: Spuren und Ablagerung*
+   - [x] *2I: Spuren und Ablagerung*
    - [ ] *2J: Leben*
    - [ ] *2K: Tatooine: Weltsatz*
    - [ ] *2KA: Boonta-Kessel*
@@ -101,19 +101,17 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2I
+**Step:** 2A
 
 **Status:** `PENDING_CHECKS`
 
-Alle Punkte von 2I sind gebaut ([Bericht](docs/verlauf/2026-12-26-spuren.md)). Offen sind nur die Pflichtprüfungen auf diesem Stand. Während sie laufen, entsteht 2A, Punkt 3.
-
-**Offen aus 2A:** Punkt 3, das Bodennetz mit 0,5 m Maschenweite um die Kamera. Er war bisher nur im [Bericht](docs/verlauf/2026-12-26-erosion.md) vermerkt, deshalb blieb 2A ohne Erklärung offen. Wird direkt nach 2I gebaut, weil beide Schritte dasselbe Netz nutzen.
+Punkt 3 ist gebaut: feiner Boden um die Kamera mit 0,5 m Maschenweite, ohne Risse ([Bericht](docs/verlauf/2026-12-26-erosion.md)). Damit sind alle fünf Punkte von 2A da. Offen sind nur die Pflichtprüfungen auf diesem Stand.
 
 **Vorgabe des Auftraggebers (25.12.2026):** keine Bildproben auf der RTX 4090 mehr anfordern, Leistungsmessungen erst im Optimierungsteil. Starke Einbrüche meldet er selbst. Bildproben laufen auf der GPU-Sandbox ([Regeln](docs/regeln/tests.md)).
 
 ### NEXT STEP
 
-Ergebnis von `gates.sh` für 2I eintragen. Dann 2A, Punkt 3: feines Bodennetz um die Kamera.
+Ergebnis von `gates.sh` eintragen und 2A abhaken. Danach 2J (Leben).
 
 **Zweiter Agent:** baut seit 26.12.2026 Teil 3 auf `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_<ERSTELLTE-ID>`, Ausgangspunkt `Claude_part3_base` = `28373c48eb79f6791089c1ae90a50f04e4009075`. Grenze und Regeln: [PART3.AGENT.HANDOFF.md](PART3.AGENT.HANDOFF.md). Vor jedem Commit `node tools/ci/bereiche.mjs teil2`.
 
@@ -121,6 +119,7 @@ Ergebnis von `gates.sh` für 2I eintragen. Dann 2A, Punkt 3: feines Bodennetz um
 
 #### FILES
 
+- `src/game/nearRelief.ts`, `nearGround.ts`, `terrain.ts` (`terrainCorners`), `terrainMaterial.ts`, `world.ts`, `settings.ts`, `GfxPanels.tsx`: feiner Boden um die Kamera, Schalter in den Einstellungen (2A, Punkt 3).
 - `src/game/sandDeck.ts`, `groundOptions.ts`, `materials.ts`, `groundTracks.ts`, `Game.ts`: Furchen mit Blick in die Tiefe, Schatten, Verdeckung und Kante je Boden, Spur im Schnee, Verfüllung je Welt und Wind (2I).
 - `src/game/breakage/` (neu): `motion.ts` Bewegung, `shapes.ts` Formen, `skin.ts` Material, `index.ts` Verteilung und Ereignisse (2H).
 - `src/net/protocol.ts` (`TrackEvent`, `trackEvent`), `lobby.ts`, `Game.ts`, `setPieces.ts`, `trackBuilder.ts` (`SetPiece.cue`): Treffer, Wellen und Einstürze gehen an alle Rechner, online löst der Gastgeber Set-Pieces aus (2H).
@@ -270,6 +269,7 @@ Ergebnis von `gates.sh` für 2I eintragen. Dann 2A, Punkt 3: feines Bodennetz um
 
 #### COMPLETED STEPS
 
+- **2I:** Furchen als Gräben je Boden, Spur im Schnee, Verfüllung je Welt. Beleg: Prüfläufe auf `95822ee56594ad96abf2f62ca671916f3249ca93`, [Bericht](docs/verlauf/2026-12-26-spuren.md).
 - **2H:** Zerbrechliche Objekte, Geländer, Druckwelle, gleiche Trümmerlage online. Beleg: Prüfläufe auf `caed6d816327fee6b41e9a38d3d4b4abbef74908`, [Bericht](docs/verlauf/2026-12-26-zerbrechliches.md).
 - **2G:** Baukasten, acht Startanlagen, Bausprache je Planet, erfundene Marken. Beleg: Prüfläufe auf `a8b40a4d690e8e73b0b062d8e3c54f8f1e602d54`, [Bericht](docs/verlauf/2026-12-26-bauten.md).
 - **2F:** 19 Pflanzenarten, Wind, Schneelast, Bewuchs auf Bauten. Beleg: Prüfläufe auf `4b111dc`, Zählung und [Bericht](docs/verlauf/2026-12-26-vegetation.md).
@@ -292,9 +292,13 @@ Ergebnis von `gates.sh` für 2I eintragen. Dann 2A, Punkt 3: feines Bodennetz um
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-26T22:05Z | 2I | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
-| 2026-12-26T22:04Z | 2I | `THIS` | alle2i.sh: Sand, Schnee, Asche, Mondstaub, Strand, je zwei Blickwinkel (Radeon Pro VII) | PASS | 0 Shaderfehler, Vergleich vorher und nachher im [Bericht](docs/verlauf/2026-12-26-spuren.md). |
-| 2026-12-26T21:55Z | 2I | `THIS` | ONLY='furrows:', 'tracks:', 'snow:', 'sand:', 'materials: no' npm run check:unit | PASS | 23 Tests. `snow:` und `sand:` unverändert. |
+| 2026-12-26T22:35Z | 2A | `THIS` | gates.sh auf der CPU-Sandbox, Werte der Simulation gegen `95822ee` | PENDING | |
+| 2026-12-26T22:33Z | 2A | `THIS` | lade.sh: boonta ohne und mit feinem Boden, je zwei Läufe (GPU-Sandbox) | PASS | 23,76 s und 24,00 s im Mittel. Ab dem zweiten Start mit Erosion rund +0,64 s, erlaubt 1 s. |
+| 2026-12-26T22:16Z | 2A | `THIS` | riss.sh: Boden gegen Magenta, 50 Ansichten auf vier Strecken | PASS | 0 Pixel, Gegenprobe 126.000 bis 230.000. 0,08 bis 0,17 ms je Bild. |
+| 2026-12-26T22:30Z | 2A | `THIS` | ONLY='near ground:', 'profile:', 'terrain', 'materials: no' npm run check:unit | PASS | 51 Tests, neues Material `terrainNear` innerhalb der Texturgrenze. |
+| 2026-12-26T22:15Z | 2I | `95822ee56594ad96abf2f62ca671916f3249ca93` | gates.sh auf der CPU-Sandbox: npm run check, harness:build, build:web, check:net, build | PASS | Alle Exit 0: 451 Modultests, 17 Strecken, HTTP 200, 658 s. |
+| 2026-12-26T22:04Z | 2I | `95822ee56594ad96abf2f62ca671916f3249ca93` | alle2i.sh: Sand, Schnee, Asche, Mondstaub, Strand, je zwei Blickwinkel (Radeon Pro VII) | PASS | 0 Shaderfehler, Vergleich vorher und nachher im [Bericht](docs/verlauf/2026-12-26-spuren.md). |
+| 2026-12-26T21:55Z | 2I | `95822ee56594ad96abf2f62ca671916f3249ca93` | ONLY='furrows:', 'tracks:', 'snow:', 'sand:', 'materials: no' npm run check:unit | PASS | 23 Tests. `snow:` und `sand:` unverändert. |
 | 2026-12-26T21:20Z | 2H | `caed6d816327fee6b41e9a38d3d4b4abbef74908` | gates.sh auf der CPU-Sandbox: npm run check, harness:build, build:web, check:net, build | PASS | Alle Exit 0: 450 Modultests, 17 Strecken, gleiche Trümmerlage auf zwei Rechnern, HTTP 200, 662 s. |
 | 2026-12-26T21:07Z | 2H | `caed6d816327fee6b41e9a38d3d4b4abbef74908` | Pod fliegt im laufenden Spiel durch eine Kiste (boonta, jungle) und streift ein Geländer (jungle), Radeon Pro VII | PASS | 105,5 auf 97,6 m/s, 9 Punkte Hüllenschaden, 16 Teile in Bewegung, Lücke im Geländer. 0 Fehler. |
 | 2026-12-26T21:06Z | 2H | `caed6d816327fee6b41e9a38d3d4b4abbef74908` | npm run check:net: zwei Rechner, Grafikstufe 1 und 3, 60 und 23 Bilder je Sekunde, gleichzeitiger Treffer, verspätete Nachrichten | PASS | Alle Teile auf beiden bis aufs letzte Bit gleich. |
@@ -497,7 +501,8 @@ Ergebnis von `gates.sh` für 2I eintragen. Dann 2A, Punkt 3: feines Bodennetz um
 
 ## COMMITS
 
-- **`THIS`:** 2I: Furchen als Gräben je Boden, Schnee merkt sich Spuren, Verfüllung je Welt und Wind.
+- **`THIS`:** 2A: Feiner Boden um die Kamera, ohne Risse. 2I: Quittung.
+- **`95822ee56594ad96abf2f62ca671916f3249ca93`:** 2I: Furchen als Gräben je Boden, Schnee merkt sich Spuren, Verfüllung je Welt und Wind.
 - **`ccccdef051eece0392557f67e7f5635de48e6ee5`:** 2H: Quittung. 2A: Grund für den offenen Haken vermerkt.
 - **`caed6d816327fee6b41e9a38d3d4b4abbef74908`:** 2H: Zerbrechliche Hindernisse und Geländer, gleiche Trümmerlage online. 2G: Quittung.
 - **`a8b40a4d690e8e73b0b062d8e3c54f8f1e602d54`:** 2G: Eigene Bausprache je Planet für Tore, Rotoren, Bögen, Portale und Pfeiler, erfundene Marken.

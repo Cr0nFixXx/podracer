@@ -7,6 +7,7 @@ import { SURFACES } from './surfaces';
 import { impactSection } from './impacts';
 import { erode, EROSION, EROSION_N, EROSION_REV, layers as noiseLayers, packErosion, unpackErosion, type ErosionMap } from './terrainErosion';
 import { readBytes, texPut, textureFingerprint } from './texStore';
+import { bears, finestCell, type Corners, type NearOptions } from './nearRelief';
 
 /* ------------------------------------------------------------------------------------------------
  * Open terrain model:
@@ -464,11 +465,51 @@ export function terrainMeshHeight(field: TerrainField, ext: Extent, geoQ: number
 /** 1 − normal.y of a right-angled terrain triangle whose legs of `c` metres along x and z rise by dx and dz. */
 const faceSlope = (dx: number, dz: number, c: number) => 1 - c / Math.sqrt(c * c + dx * dx + dz * dz);
 
+/** Normal, colour and splat of one vertex of the terrain mesh from the heights around it (cells of `c` metres): the leaves use it and the fine
+ *  rings round the camera, so both show the same ground. Writes normal.x, normal.y, normal.z, steepest face, red, green, blue, crest. */
+function dresser(field: TerrainField, theme: ThemeDef) {
+  const hueAmt = theme.id === 'desert' || theme.id === 'mesa' ? 0.11 : theme.id === 'jungle' || theme.id === 'malastare' ? 0.08 : 0.05;
+  return (o: Float64Array, x: number, z: number, c: number, hc: number, hl: number, hr: number, hd: number, hu: number, hA: number, hB: number, crest: number) => {
+    let nx = (hl - hr) / (2 * c), ny = 1, nz = (hd - hu) / (2 * c); const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l;
+    // Macro Laplacian curvature AO: concave gullies & cliff feet darken softly, sunlit ridges lift gently
+    const lap = (hc - (hl + hr + hd + hu) * 0.25) / Math.max(3, c);
+    const open = field.erosion ? Math.max(0.6, Math.min(1.2, 0.5 + field.erosion.read(field.erosion.sky, x, z))) : 1; // valleys see less of the sky than ridges
+    const ao = Math.max(0.59, Math.min(1.14, 1 + lap * 0.84)) * open;
+    const v = (0.71 + fbm(x * 0.004, z * 0.004, 3) * 0.466) * ao;
+    const hue = (fbm(x * 0.0017 + 5, z * 0.0017, 2) - 0.5) * hueAmt * 2;
+    // Rock weight (aSplat.w, 2026-11-23): the slope (1 − normal.y) of the STEEPEST of the six faces that meet in this vertex. The
+    // material blended rock in by the vertex normal alone – a central difference, flat at the foot and at the rim of a low cliff –
+    // so steep faces ran out into sand at such corners: a row of rock teeth along every low cliff. With this value a steep face
+    // is rock in all three corners and the change to sand lies on the flat ground beside it. The faces are those of `baseIdx`
+    // (a-b-d, b-c-d); the neighbouring leaf computes the same from the same heights, so there is no seam.
+    o[0] = nx; o[1] = ny; o[2] = nz; o[4] = v * (1 + hue); o[5] = v; o[6] = v * (1 - hue * 1.2); o[7] = Math.min(1, crest + Math.max(0, lap * 1.4));
+    o[3] = Math.max(faceSlope(hr - hc, hu - hc, c), faceSlope(hc - hl, hA - hl, c), faceSlope(hu - hA, hu - hc, c), faceSlope(hB - hd, hc - hd, c), faceSlope(hr - hc, hr - hB, c), faceSlope(hc - hl, hc - hd, c));
+  };
+}
+
+/** The corners of the finest cells of the terrain mesh, one at a time and exactly as the leaves have them (2026-12-26, plan step 2A, point 3).
+ *  Heights are remembered, a corner needs its eight neighbours. */
+export function terrainCorners(field: TerrainField, theme: ThemeDef, ext: Extent, geoQ: number, near: NearOptions): Corners {
+  const { c, x0, z0 } = finestCell(ext, terrainLeaf(geoQ)), dress = dresser(field, theme), raw = new Map<number, Float32Array>(), feet = new Map<number, readonly [number, number]>(), d = new Float64Array(8), feather = Math.min(0.84, 4.8 / c);
+  const key = (i: number, j: number) => i * 200003 + j;
+  const at = (i: number, j: number): Float32Array => { const k = key(i, j); let v = raw.get(k); if (!v) { if (raw.size > 90000) raw.clear(); const y = field.heightAt(x0 + i * c, z0 + j * c); raw.set(k, v = Float32Array.of(y, field.splat.g, field.splat.b, field.splat.c)); } return v; };
+  const soft = (i: number, j: number, q: 1 | 2) => at(i, j)[q] + feather * (2 * (at(i - 1, j)[q] + at(i + 1, j)[q] + at(i, j - 1)[q] + at(i, j + 1)[q]) + at(i - 1, j - 1)[q] + at(i + 1, j - 1)[q] + at(i - 1, j + 1)[q] + at(i + 1, j + 1)[q] - 12 * at(i, j)[q]) / 16;
+  const foot = (i: number, j: number): readonly [number, number] => {
+    const k = key(i, j); let f = feet.get(k); if (f) return f;
+    const x = x0 + i * c, z = z0 + j * c, y = at(i, j)[0], h = (a: number, b: number) => at(i + a, j + b)[0], hl = h(-1, 0), hr = h(1, 0), hd = h(0, -1), hu = h(0, 1), hA = h(-1, 1), hB = h(1, -1);
+    const steep = Math.max(faceSlope(hr - y, hu - y, c), faceSlope(y - hl, hA - hl, c), faceSlope(hu - hA, hu - y, c), faceSlope(hB - hd, y - hd, c), faceSlope(hr - y, hr - hB, c), faceSlope(y - hl, y - hd, c));
+    if (feet.size > 200000) feet.clear(); feet.set(k, f = [y, bears(x, z, y, steep, soft(i, j, 2), near)]); return f;
+  };
+  return { c, x0, z0, foot, forget: () => feet.clear(), read: (i, j, out, o = 0) => {
+    const y = at(i, j), h = (a: number, b: number) => at(i + a, j + b)[0]; dress(d, x0 + i * c, z0 + j * c, c, y[0], h(-1, 0), h(1, 0), h(0, -1), h(0, 1), h(-1, 1), h(1, -1), y[3]);
+    out[o] = y[0]; out[o + 1] = d[0]; out[o + 2] = d[2]; out[o + 3] = d[3]; out[o + 4] = d[4]; out[o + 5] = d[5]; out[o + 6] = d[6]; out[o + 7] = soft(i, j, 1); out[o + 8] = soft(i, j, 2); out[o + 9] = d[7]; out[o + 10] = foot(i, j)[1]; out[o + 11] = 0;
+  } };
+}
+
 /** Builder of one terrain leaf (16 × 16 cells of `sz / 16` metres from the corner x0, z0; a skirt hangs from its four edges).
  *  `buildTerrain` calls it for every leaf; exported so that the unit checks can look at the mesh that is really drawn. */
 export function terrainLeafMaker(field: TerrainField, theme: ThemeDef): (x0: number, z0: number, sz: number) => THREE.BufferGeometry {
-  const R = 16;
-  const hueAmt = theme.id === 'desert' || theme.id === 'mesa' ? 0.11 : theme.id === 'jungle' || theme.id === 'malastare' ? 0.08 : 0.05;
+  const R = 16, dress = dresser(field, theme), dr = new Float64Array(8);
   const n = R + 1, E = R + 3;
   const hg = new Float32Array(E * E), sg = new Float32Array(E * E), sb = new Float32Array(E * E), sc = new Float32Array(E * E);
   const baseIdx: number[] = [];
@@ -494,29 +535,11 @@ export function terrainLeafMaker(field: TerrainField, theme: ThemeDef): (x0: num
     for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
       const k = j * n + i, x = x0 + i * c, z = z0 + j * c;
       const hc = H(i, j), hl = H(i - 1, j), hr = H(i + 1, j), hd = H(i, j - 1), hu = H(i, j + 1);
-      let nx = (hl - hr) / (2 * c), ny = 1, nz = (hd - hu) / (2 * c); const l = Math.hypot(nx, ny, nz); nx /= l; ny /= l; nz /= l;
-      pos[k * 3] = x; pos[k * 3 + 1] = hc; pos[k * 3 + 2] = z; nor[k * 3] = nx; nor[k * 3 + 1] = ny; nor[k * 3 + 2] = nz;
-      uvs[k * 2] = x / 30; uvs[k * 2 + 1] = z / 30;
-      // Macro Laplacian curvature AO: concave gullies & cliff feet darken softly, sunlit ridges lift gently
-      const lap = (hc - (hl + hr + hd + hu) * 0.25) / Math.max(3, c);
-      const open = field.erosion ? Math.max(0.6, Math.min(1.2, 0.5 + field.erosion.read(field.erosion.sky, x, z))) : 1; // valleys see less of the sky than ridges
-      const ao = Math.max(0.59, Math.min(1.14, 1 + lap * 0.84)) * open;
-      const v = (0.71 + fbm(x * 0.004, z * 0.004, 3) * 0.466) * ao;
-      const hue = (fbm(x * 0.0017 + 5, z * 0.0017, 2) - 0.5) * hueAmt * 2;
-      col[k * 3] = v * (1 + hue); col[k * 3 + 1] = v; col[k * 3 + 2] = v * (1 - hue * 1.2);
-      const ks = (j + 1) * E + (i + 1);
-      const localCrest = Math.min(1, sc[ks] + Math.max(0, lap * 1.4));
-      // Rock weight (aSplat.w, 2026-11-23): the slope (1 − normal.y) of the STEEPEST of the six faces that meet in this vertex. The
-      // material blended rock in by the vertex normal alone – a central difference, flat at the foot and at the rim of a low cliff –
-      // so steep faces ran out into sand at such corners: a row of rock teeth along every low cliff. With this value a steep face
-      // is rock in all three corners and the change to sand lies on the flat ground beside it. The faces are those of `baseIdx`
-      // (a-b-d, b-c-d); the neighbouring leaf computes the same from the same heights, so there is no seam.
-      const hA = H(i - 1, j + 1), hB = H(i + 1, j - 1);
-      const steep = Math.max(
-        faceSlope(hr - hc, hu - hc, c), faceSlope(hc - hl, hA - hl, c), faceSlope(hu - hA, hu - hc, c),
-        faceSlope(hB - hd, hc - hd, c), faceSlope(hr - hc, hr - hB, c), faceSlope(hc - hl, hc - hd, c));
+      const ks = (j + 1) * E + (i + 1); dress(dr, x, z, c, hc, hl, hr, hd, hu, H(i - 1, j + 1), H(i + 1, j - 1), sc[ks]);
+      pos[k * 3] = x; pos[k * 3 + 1] = hc; pos[k * 3 + 2] = z; nor[k * 3] = dr[0]; nor[k * 3 + 1] = dr[1]; nor[k * 3 + 2] = dr[2];
+      uvs[k * 2] = x / 30; uvs[k * 2 + 1] = z / 30; col[k * 3] = dr[4]; col[k * 3 + 1] = dr[5]; col[k * 3 + 2] = dr[6];
       spl[k * 4] = fringe(sg, ks, feather); spl[k * 4 + 1] = fringe(sb, ks, feather);
-      spl[k * 4 + 2] = localCrest; spl[k * 4 + 3] = steep;
+      spl[k * 4 + 2] = dr[7]; spl[k * 4 + 3] = dr[3];
     }
     const idx = baseIdx.slice(); let v = n * n; const drop = c * 0.5 + 2.5;
     for (const e of edges) {
