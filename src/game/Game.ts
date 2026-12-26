@@ -33,6 +33,7 @@ import { CAMERA_NAMES, ENV_MAP_SIZE, effectiveStats, liveGfx, MAX_OPPONENTS, typ
 import { pickRivals, rivalKit } from './roster';
 import { buildTrack, type TrackData } from './trackBuilder';
 import { buildWorld, type World, worldTextureSpecs } from './world';
+import { STARTLIGHT } from './buildings';
 import { makeSky, sunDirection } from './sky';
 import { radianceMap } from './hdrAssets';
 import { SkyPhotos } from './render/skyPhotos';
@@ -772,6 +773,7 @@ export class Game {
       if (sand) sand.settle(dt, this.sandLife);
     }
     this.world.lava?.update(this.camera, dt, this.td, this.state === 'race' || this.state === 'post' ? this.pods : null, this.sea.wind);
+    STARTLIGHT.value = this.state === 'race' || this.state === 'post' ? 1 : 0; // (red until the race is on)
     this.world.setLight(this.lightLevel); this.world.update(this.clock, this.camera.position, this.pods);
     this.sky.uniforms.time.value = this.clock;
     { // lightning and gust sheets are placed round one camera: in splitscreen the views take turns, frame by frame

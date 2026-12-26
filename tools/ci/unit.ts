@@ -1,3 +1,5 @@
+import { buildStart } from '../../src/game/buildings/start';
+import { dice as startDice } from '../../src/game/buildings';
 import { leafAtlas } from '../../src/game/flora/leafAtlas';
 import { plantMaterial } from '../../src/game/flora/material';
 import { cellHash, CoverWindow } from '../../src/game/flora/meadow';
@@ -7158,6 +7160,20 @@ test('stands: only what is near is a mesh, a glade stays empty, snow that fell i
   for (let x = 0; x < 40; x++) s.plants.push({ x: x * 10, y: 0, z: 0, yaw: 0, scale: 1, tall: 1, tone: [1, 1, 1], snow: 1 }); s.finish(); s.clear(x => x === 30);
   s.update(new GPU3.Vector3(0, 1, 0)); const count = () => s.group.children.map(m => ((m as THREE.Mesh).geometry as THREE.InstancedBufferGeometry).instanceCount); const [n, m] = count(); ok(n >= 3 && n <= 4, `${n} near`); ok(m >= 5 && m <= 8, `${m} in the middle`);
   const hit: number[] = []; s.around(52, 1, 9, (_, i) => hit.push(i)); eq(hit, [5, 6], 'plants beside a pod:'); s.shed(5, 0.2); nearT(s.plants[5].snow, 0.2, 'snow left', 1e-6); s.update(new GPU3.Vector3(0, 1, 0)); eq(count(), [n, m], 'after the snow fell:'); s.update(new GPU3.Vector3(5000, 1, 0)); eq(count(), [0, 0], 'far away:');
+});
+
+test('start areas: eight of them, every number finite, the road free, the beam where the race expects it', () => {
+  const seen = new Set<string>();
+  for (const theme of ['desert', 'ice', 'malastare', 'lava', 'jungle', 'aquilaris', 'oovo', 'crystal']) for (const q of [1, 0.4]) {
+    const hw = 16, b = buildStart({ theme, hw, drop: (x, z) => -3 + Math.sin(x * 0.05) * 2.5 + z * 0.01, finish: false, dice: startDice(99), q }), at = `${theme}/${q}`, tris = b.solid.index!.count / 3;
+    for (const [n, g] of [['solid', b.solid], ['cloth', b.cloth]] as const) if (g) for (const a of ['position', 'normal', 'uv']) { const v = g.attributes[a].array as Float32Array; let i = 0; while (i < v.length && Number.isFinite(v[i])) i++; ok(i === v.length, `${at}: ${n} ${a} has a hole at ${Math.floor(i / g.attributes[a].itemSize)} of ${g.attributes[a].count}, near ${[...(g.attributes.position.array as Float32Array).slice(Math.max(0, i - 6), i)].map(x => x.toFixed(1))}`); }
+    ok(tris < (q === 1 ? 620000 : 150000), `${at}: ${tris} triangles`); if (q === 1) seen.add([tris, b.seats.length, b.solid.attributes.position.count].join('/'));
+    // nothing hangs lower than 15.8 m over the road or stands on it, and the beam reaches from tower to tower
+    const p = b.solid.attributes.position; let low = 1e9, l = 0, r = 0; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i); if (Math.abs(x) < hw - 0.5 && y > 0.6 && Math.abs(z) < 60) low = Math.min(low, y); if (y > 15.8 && y < 21.3 && Math.abs(z) < 2.4) { l = Math.min(l, x); r = Math.max(r, x); } }
+    ok(low > 15.5, `${at}: something hangs at ${low.toFixed(2)} m over the road`); ok(l < -hw && r > hw, `${at}: the beam reaches from ${l.toFixed(1)} to ${r.toFixed(1)} m`);
+    for (const s of b.seats) ok(Math.abs(s.x) > hw + 1.5, `${at}: somebody sits on the road at ${s.x.toFixed(1)}`);
+  }
+  eq(seen.size, 8, 'different start areas:');
 });
 
 // (last: it draws every world with the real post chain on a device made of paper, see shaderlimits.ts)

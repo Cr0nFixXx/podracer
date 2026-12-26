@@ -123,6 +123,8 @@ export class Meadow {
     this.group.name = 'Wiese'; const q = Math.min(1, Math.max(0.2, detail / 1.6)), far = 70 + 95 * q, dense = (n: number) => Math.max(5, Math.round(n * Math.sqrt(q)));
     // tufts along one side of a tile; the layers further out are thinner and draw wider blades
     const row = (tile: number, thin: number) => Math.max(4, Math.round(tile * Math.sqrt(cover.grass * q) * thin)), bunch = !!cover.clump;
+    // (from „Hoch“ upwards the land far off fills up: a tuft out there is nine corners, and only the many make a slope look grown over)
+    const rich = 1 + 0.5 * Math.max(0, (q - 0.625) / 0.375);
     const add = (layer: Layer, geo: THREE.InstancedBufferGeometry, make: (f: Field) => THREE.Material, share: number) => {
       const field = new Field(layer, window), mesh = new THREE.Mesh(geo, make(field)); mesh.name = `Wiese ${layer.name}`; mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.castShadow = false; this.group.add(mesh); this.parts.push({ mesh, geo, field, share });
       mesh.onBeforeRender = (_r, _s, camera) => { field.look(camera, this.eye); geo.instanceCount = field.count * layer.side * layer.side; };
@@ -130,7 +132,7 @@ export class Meadow {
     };
     if (cover.grass > 0) {
       add({ name: 'Gras nah', tile: 5, side: row(5, 1), from: -1, to: 20 * (0.6 + 0.4 * q), salt: 11 }, tuft(bunch ? 19 : 7, 3, 5, bunch), f => grassMaterial(f, window, cover, leaf, 1), 1); const a = 20 * (0.6 + 0.4 * q), b = 58 * (0.6 + 0.4 * q);
-      add({ name: 'Gras mittel', tile: 9, side: row(9, 0.85), from: a, to: b, salt: 23 }, tuft(bunch ? 11 : 5, 2, 9, bunch), f => grassMaterial(f, window, cover, leaf, 1.35), 1); add({ name: 'Gras fern', tile: 14, side: row(14, bunch ? 0.72 : 0.61), from: b, to: far, salt: 37 }, tuft(bunch ? 5 : 3, 1, 13, bunch), f => grassMaterial(f, window, cover, leaf, 2.3), 1);
+      add({ name: 'Gras mittel', tile: 9, side: row(9, 0.85), from: a, to: b, salt: 23 }, tuft(bunch ? 11 : 5, 2, 9, bunch), f => grassMaterial(f, window, cover, leaf, 1.35), 1); add({ name: 'Gras fern', tile: 14, side: row(14, (bunch ? 0.72 : 0.61) * rich), from: b, to: far, salt: 37 }, tuft(bunch ? 5 : 3, 1, 13, bunch), f => grassMaterial(f, window, cover, leaf, 2.3), 1);
     }
     if (cover.herbs > 0) {
       const g0 = growTuft(atlas, { tile: cover.herb, leaves: 7, len: cover.herbSize, wide: 0.8, stand: 1.1, droop: 0.25, tint: [[0.85, 0.85, 0.85], [1.15, 1.15, 1.15]], flutter: 0.5, round: 0.6 }, 77, false), geo = new THREE.InstancedBufferGeometry(); geo.setIndex(g0.index); for (const k of Object.keys(g0.attributes)) geo.setAttribute(k, g0.attributes[k]); geo.instanceCount = 0;

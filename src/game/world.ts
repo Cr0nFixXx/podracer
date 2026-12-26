@@ -9,6 +9,7 @@ import { caveMaterial, surfaceMaterial, type CaveOpts, type SurfaceOpts } from '
 import { LAVA_TEX, SURF, SURFACES, surfaceOf, surfacePalette, trackSplashes } from './surfaces';
 import { TUNNEL_SHOULDER, mulberry32, tunnelArc, tunnelProfile, type Path, type Sample, type TrackData, type Obstacle } from './trackBuilder';
 import { borderRocks, ROCK_VARIANTS } from './borderRocks';
+import { StartArea } from './buildings';
 import { archRock, carve, Variety, type Family } from './rockField';
 import { prepareRocks, REACH_DIRS, RockField, rockForms, rockGeometryOf, type RockForm, type RockSpot } from './rockKit';
 import { bankGeometry, wander } from './roadBank';
@@ -700,7 +701,8 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   }
 
   // ---- upgraded start / finish arena (grounded foundations + road-conforming finish line) ----
-  addStartArea(td, group, theme, disposables, rng, roadDispOff, heightAt);
+  const starts = addStartArea(td, group, theme, gfx, disposables, rng, roadDispOff, heightAt);
+  { const clear = field.roadClear; field.roadClear = (x, z, r, margin) => clear(x, z, r, margin) && !starts.some(a => a.covers(x, z, r)); } // (nothing else is built between pits and stands)
   const trackMs = Math.round(performance.now() - tTrack0);
 
   progress(0.55, 'Generiere Terrain (LOD) …'); await yield_();
@@ -813,6 +815,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   { const free = storyClearing(td, stories), m = new THREE.Matrix4(), none = new THREE.Matrix4().makeScale(0, 0, 0);
     if (stories.length) for (const c of decorCells) for (const im of [c.mesh, c.lod]) if (im) { let some = false; for (let k = 0; k < im.count; k++) { im.getMatrixAt(k, m); if (free(m.elements[12], m.elements[14])) { im.setMatrixAt(k, none.setPosition(m.elements[12], m.elements[13], m.elements[14])); some = true; } } if (some) im.instanceMatrix.needsUpdate = true; } }
   plants?.clear(storyClearing(td, stories), stories.map(s => ({ x: s.x, z: s.z, r: s.r * 0.85 })));
+  if (plants) for (const a of starts) { plants.clear((x, z) => a.covers(x, z, 0), a.glades()); for (const t of a.planted()) plants.plant(t.id, t.x, t.y, t.z, t.yaw, t.size, 1); }
   // (a crash site is found by its smoke, a burst pipe by what still comes out of it – not on the moon, where nothing rises)
   if (!isPrison) for (const s of stories) if (s.kind === 'crash' || s.kind === 'pipe') smokes.push({ x: s.x, y: s.y + 1.5, z: s.z, kind: s.kind === 'crash' ? 'dark' : theme.id === 'malastare' ? 'methane' : 'steam', scale: s.kind === 'crash' ? 0.55 : 0.3 });
   const flyers = addFlyers(td, theme, group, disposables, (x, z) => groundMin(x, z, 3), gfx.detail, 9173 + td.N, taken, tall);
@@ -898,7 +901,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
    *  every view right before it is drawn) */
   const view = (cam: THREE.Vector3) => {
     if (planet) planet.position.copy(cam).add(planet.userData.dir as THREE.Vector3);
-    cover.update(cam); plants?.update(cam);
+    cover.update(cam); plants?.update(cam); for (const a of starts) a.update(cam);
     updateScenery(cam, lodB2, shReach);
     for (const f of rockFields) f.update(cam, lodB2, shReach);
   };
@@ -1639,118 +1642,17 @@ function buildTunnel(
   if (tites.length) { const tg = new THREE.ConeGeometry(1, 1, 6); disp.push(tg); const im = new THREE.InstancedMesh(tg, rock.flat(), tites.length); tites.forEach((mm, i) => im.setMatrixAt(i, mm)); im.receiveShadow = true; group.add(im); }
 }
 
-function addStartArea(td: TrackData, group: THREE.Group, theme: ThemeDef, disp: { dispose: () => void }[], rng: () => number, dOff = 0, heightAt: (x: number, z: number) => number = () => -20) {
-  const S = td.main.samples;
-  const mkGate = (idx: number, label: 'start' | 'finish') => {
-    const s = S[idx]; const yaw = Math.atan2(s.tx, s.tz);
-    (td.overheads ??= []).push({ idx, y0: s.y + 15.8, y1: s.y + 21.3, half: 1.7 }); // truss + start lights are solid
+/** Start and finish. What the race knows of them stands here: the beam over the road and the line. The buildings come from buildings/
+ *  (plan step 2G), one language per planet. */
+function addStartArea(td: TrackData, group: THREE.Group, theme: ThemeDef, gfx: GfxSettings, disp: { dispose: () => void }[], rng: () => number, dOff = 0, heightAt: (x: number, z: number) => number = () => -20): StartArea[] {
+  const S = td.main.samples, areas: StartArea[] = [];
+  const mkGate = (idx: number, finish: boolean) => {
+    const s = S[idx], yaw = Math.atan2(s.tx, s.tz);
+    (td.overheads ??= []).push({ idx, y0: s.y + 15.8, y1: s.y + 21.3, half: 1.7 }); // the beam with its lights is solid
+    const area = new StartArea({ theme: theme.id, hw: s.hw, x: s.x, y: s.y, z: s.z, yaw, heightAt, finish, seed: 4711 + idx, geometry: gfx.geometry, detail: gfx.detail });
+    group.add(area.group); disp.push(area); areas.push(area);
+    for (let i = 0; i < 4200; i++) rng(); // (the crowd of the old stands drew this often: everything placed after it keeps its place)
     const g = new THREE.Group(); g.position.set(s.x, s.y, s.z); g.rotation.y = yaw; group.add(g);
-    const metal = new THREE.MeshStandardMaterial({ color: '#868c96', metalness: 0.86, roughness: 0.3 });
-    const dark = new THREE.MeshStandardMaterial({ color: '#2b2f36', metalness: 0.76, roughness: 0.46 });
-    const accent = new THREE.MeshStandardMaterial({ color: theme.barrierColor, roughness: 0.48, metalness: 0.22 });
-    const glass = new THREE.MeshBasicMaterial({ color: new THREE.Color('#6ee4ff').multiplyScalar(1.1) });
-    const lightOn = new THREE.MeshBasicMaterial({ color: new THREE.Color(label === 'start' ? '#ff3428' : '#30ff60').multiplyScalar(1.4) });
-    disp.push(metal, dark, accent, glass, lightOn);
-
-    // Collect every static start-arena element into 5 merged material buckets (~75 draws → 5 draws at the start line!)
-    const buckets = new Map<THREE.Material, THREE.BufferGeometry[]>();
-    const put = (mat: THREE.Material, raw: THREE.BufferGeometry, m?: THREE.Matrix4) => {
-      const ng = raw.index ? raw.toNonIndexed() : raw; if (ng !== raw) raw.dispose();
-      if (m) ng.applyMatrix4(m);
-      let l = buckets.get(mat); if (!l) { l = []; buckets.set(mat, l); } l.push(ng);
-    };
-    // Session 9: fluted towers on stepped plinths with collar rings, braced buttress ladders & stay cables,
-    // Warren box-truss gantry, framed timing screen, visored start-light housings (all merged into the same material buckets)
-    const pSpan = s.hw + 3.4; const UPV = new THREE.Vector3(0, 1, 0), qS = new THREE.Quaternion(), dS = new THREE.Vector3();
-    const strut = (mat: THREE.Material, ax: number, ay: number, az: number, bx: number, by: number, bz: number, w: number, round = false) => {
-      dS.set(bx - ax, by - ay, bz - az); const len = dS.length(); dS.normalize();
-      const gg: THREE.BufferGeometry = round ? new THREE.CylinderGeometry(w * 0.5, w * 0.5, len, 8) : new THREE.BoxGeometry(w, len, w);
-      gg.applyQuaternion(qS.setFromUnitVectors(UPV, dS)); gg.translate((ax + bx) / 2, (ay + by) / 2, (az + bz) / 2); put(mat, gg);
-    };
-    for (const side of [-1, 1]) {
-      const px = side * pSpan, wSide = -side;
-      const fx = s.x + s.rx * wSide * (pSpan + 3), fz = s.z + s.rz * wSide * (pSpan + 3);
-      const subH = theme.terrain === 'prison' ? 6 : Math.max(8, Math.min(28, s.y - heightAt(fx, fz) + 6));
-      put(dark, new THREE.BoxGeometry(10.8, subH, 8.2).translate(px + side * 1.6, 0.35 - subH * 0.5, 0)); // deep foundation pier into slope (never floats!)
-      put(dark, new THREE.BoxGeometry(6.6, 1.3, 7.6).translate(px, -0.25, 0));
-      put(metal, new THREE.BoxGeometry(5.3, 1.7, 6.3).translate(px, 1.15, 0));
-      put(accent, new THREE.BoxGeometry(5.5, 0.22, 6.5).translate(px, 2.05, 0));
-      const tower = new THREE.CylinderGeometry(1.3, 2.15, 22.4, 28, 6); const tp = tower.attributes.position as THREE.BufferAttribute;
-      for (let i = 0; i < tp.count; i++) { const x = tp.getX(i), z = tp.getZ(i); const k = 1 - 0.07 * Math.pow(0.5 + 0.5 * Math.cos(Math.atan2(z, x) * 14), 2); tp.setX(i, x * k); tp.setZ(i, z * k); }
-      tower.computeVertexNormals(); put(metal, tower.translate(px, 12.9, 0));
-      for (const [cy, cr] of [[2.6, 2.4], [9.2, 2.02], [15.6, 1.76], [22.2, 1.52]]) put(dark, new THREE.TorusGeometry(cr, 0.24, 8, 28).rotateX(Math.PI / 2).translate(px, cy, 0));
-      strut(dark, px + side * 4.7, 0.1, 0, px + side * 1.55, 17.6, 0, 0.72);
-      for (let k = 0; k < 6; k++) { const y = 3.2 + k * 2.35, f = (y - 0.4) / 17.2; strut(dark, px + side * (4.7 - f * 3.15), y, 0, px + side * (2.1 - (y - 1.7) / 22.4 * 0.85), y, 0, 0.2, true); }
-      put(metal, new THREE.SphereGeometry(2.3, 22, 14).scale(1, 0.84, 1).translate(px, 25.2, 0));
-      put(dark, new THREE.TorusGeometry(2.33, 0.17, 8, 28).rotateX(Math.PI / 2).translate(px, 25.2, 0));
-      put(accent, new THREE.TorusGeometry(1.5, 0.12, 6, 24).rotateX(Math.PI / 2).translate(px, 26.55, 0));
-      put(metal, new THREE.CylinderGeometry(0.12, 0.35, 7.5, 8).translate(px, 30.6, 0));
-      put(lightOn, new THREE.SphereGeometry(0.42, 8, 6).translate(px, 34.5, 0));
-      strut(dark, px - side * 0.4, 26.8, 0, side * pSpan * 0.42, 21.0, 0, 0.14, true);
-    }
-    const y0 = 18.1, y1 = 20.7, zh = 1.15, xe = pSpan - 1.0;
-    for (const z of [-zh, zh]) for (const y of [y0, y1]) strut(dark, -xe, y, z, xe, y, z, 0.44);
-    const bays = Math.max(8, Math.round(xe * 2 / 3.3)), bw = xe * 2 / bays;
-    for (let i = 0; i <= bays; i++) {
-      const x = -xe + i * bw;
-      for (const z of [-zh, zh]) { strut(metal, x, y0, z, x, y1, z, 0.2); if (i < bays) strut(metal, x, i % 2 ? y1 : y0, z, x + bw, i % 2 ? y0 : y1, z, 0.17); }
-      strut(metal, x, y1, -zh, x, y1, zh, 0.2); strut(metal, x, y0, -zh, x, y0, zh, 0.2);
-    }
-    put(accent, new THREE.BoxGeometry(xe * 2 + 0.6, 0.3, 2.8).translate(0, y1 + 0.42, 0));
-    put(metal, new THREE.BoxGeometry(12, 3.9, 3.0).translate(0, 23.15, 0));
-    for (const y of [21.1, 25.2]) put(dark, new THREE.BoxGeometry(12.7, 0.36, 3.5).translate(0, y, 0));
-    for (const x of [-6.2, 6.2]) put(dark, new THREE.BoxGeometry(0.4, 4.3, 3.5).translate(x, 23.15, 0));
-    put(glass, new THREE.BoxGeometry(10.6, 2.5, 3.12).translate(0, 23.2, 0));
-    for (let i = 0; i < 10; i++) {
-      const lx = -s.hw * 0.9 + i * (s.hw * 1.8 / 9);
-      strut(metal, lx, y0, -0.85, lx, 17.55, -0.85, 0.16);
-      put(dark, new THREE.BoxGeometry(1.2, 1.6, 1.0).translate(lx, 16.8, -0.85));
-      put(dark, new THREE.BoxGeometry(1.34, 0.12, 0.95).translate(lx, 17.62, -1.5));
-      put(lightOn, new THREE.SphereGeometry(0.46, 10, 6).translate(lx, 16.75, -1.38));
-    }
-
-    // Tiered grandstands merged into the same metal/dark/accent buckets + 1 ultra-lean instanced crowd draw (10k tris)
-    const crowdG = new THREE.BoxGeometry(0.52, 1.05, 0.42);
-    const crowdM = new THREE.MeshStandardMaterial({ roughness: 0.82 }); disp.push(crowdG, crowdM);
-    const count = 420; const crowd = new THREE.InstancedMesh(crowdG, crowdM, count * 2);
-    let ci = 0; const col = new THREE.Color();
-    for (const side of [-1, 1]) {
-      const standM = new THREE.Matrix4().compose(new THREE.Vector3(side * (s.hw + 26), 0, -40), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), side * Math.PI / 2), new THREE.Vector3(1, 1, 1));
-      for (let r = 0; r < 8; r++) put(r % 2 ? metal : dark, new THREE.BoxGeometry(72, 1.25, 2.25).translate(0, r * 1.2 + 0.6, r * 2.2), standM);
-      put(dark, new THREE.BoxGeometry(73, 18, 19).translate(0, -9.05, 8.4), standM); // foundation block down into the ground: the stand never floats on a slope
-      for (const px of [-32, -16, 0, 16, 32]) {
-        put(dark, new THREE.CylinderGeometry(0.45, 0.55, 17.5, 8).translate(px, 8.75, 16.8), standM);
-        put(metal, new THREE.BoxGeometry(0.5, 0.65, 21).rotateX(-0.06).translate(px, 16.9, 7.2), standM);
-      }
-      put(accent, new THREE.BoxGeometry(76, 0.45, 21.5).rotateX(-0.06).translate(0, 17.3, 7.2), standM);
-      put(accent, new THREE.BoxGeometry(72, 1.1, 0.3).translate(0, 1.2, -1.2), standM);
-      const local = new THREE.Matrix4(), full = new THREE.Matrix4();
-      for (let i = 0; i < count; i++) {
-        const r = Math.floor(rng() * 8); const x = (rng() - 0.5) * 68;
-        local.makeTranslation(x, r * 1.2 + 1.65, r * 2.2 + (rng() - 0.5) * 1.2);
-        crowd.setMatrixAt(ci, full.multiplyMatrices(standM, local));
-        col.setHSL(rng(), 0.58, 0.34 + rng() * 0.32); crowd.setColorAt(ci, col); ci++;
-      }
-    }
-    crowd.computeBoundingSphere(); g.add(crowd);
-
-    // Paddock flags (1 instanced draw + poles merged into `metal`)
-    const flagGeo = new THREE.PlaneGeometry(2.8, 8.5);
-    const flagMat = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.7 }); disp.push(flagGeo, flagMat);
-    const flagIm = new THREE.InstancedMesh(flagGeo, flagMat, 8);
-    for (let i = 0; i < 8; i++) {
-      const side = i % 2 ? 1 : -1;
-      flagIm.setMatrixAt(i, new THREE.Matrix4().compose(new THREE.Vector3(side * (s.hw + 2.2), 6.2, 16 + i * 12), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI / 2), new THREE.Vector3(1, 1, 1)));
-      flagIm.setColorAt(i, col.setHSL((i * 0.14) % 1, 0.68, 0.48));
-      put(metal, new THREE.CylinderGeometry(0.1, 0.14, 11.5, 6).translate(side * (s.hw + 2.2), 5.75, 14.6 + i * 12));
-    }
-    flagIm.computeBoundingSphere(); g.add(flagIm);
-
-    for (const [mat, list] of buckets) {
-      const mg = mergeGeometries(list)!; list.forEach(x => x.dispose()); mg.computeVertexNormals(); mg.computeBoundingSphere();
-      const cast = mat === metal || mat === dark || mat === accent;
-      const m = new THREE.Mesh(mg, mat); m.castShadow = cast; m.receiveShadow = cast; g.add(m); disp.push(mg);
-    }
 
     // Checkered start/finish line raised cleanly above road crown + displacement (zero Z-fighting!)
     const c = document.createElement('canvas'); c.width = 512; c.height = 64; const ctx = c.getContext('2d')!;
@@ -1772,8 +1674,9 @@ function addStartArea(td: TrackData, group: THREE.Group, theme: ThemeDef, disp: 
     const line = new THREE.Mesh(lineGeo, lineMat);
     line.receiveShadow = true; g.add(line);
   };
-  mkGate(td.startIdx, 'start');
-  if (!td.main.closed) mkGate(td.finishIdx, 'finish');
+  mkGate(td.startIdx, false);
+  if (!td.main.closed) mkGate(td.finishIdx, true);
+  return areas;
 }
 
 function rockGeo(detail: number, seed: number, stretch = 1) { return rockGeometry(detail, seed, stretch); }

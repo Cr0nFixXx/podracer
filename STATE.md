@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`
 
-**Last Successful Commit:** `ae7731c4f7ee1f9c369b815f26dd1056d1699b1b`
+**Last Successful Commit:** `4b111dc4166cccbb43139b1a7c698923482679e5`
 
 **Remote:** `origin`
 
@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 19
+**Session Number:** 20
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -52,7 +52,7 @@ Part of the Skill: arena-wa-state
    - [x] *2C: Übergänge und Streckenrelief*
    - [x] *2D: Streu und Erzählorte*
    - [x] *2E: Fluide*
-   - [ ] *2F: Vegetation*
+   - [x] *2F: Vegetation*
    - [ ] *2G: Architekturbaukasten und Startanlagen*
    - [ ] *2H: Zerstörbare Objekte*
    - [ ] *2I: Spuren und Ablagerung*
@@ -101,17 +101,17 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2F
+**Step:** 2G
 
 **Status:** `PENDING_CHECKS`
 
-Sitzung 18 wurde mitten in 2F unterbrochen, die Arbeit lag nur in `/root/work` auf beiden Render-Sandboxes. Sitzung 19 hat sie übernommen. Gebaut: 19 eigene Pflanzenarten für acht Welten aus einem Blattatlas, drei Detailstufen mit räumlichem Fernbild, Bodenwuchs um die Kamera, Wind mit Böen, Abwind der Pods, Kletterpflanzen auf Bauten, Schneelast mit Abrieseln (`src/game/flora/`). Behoben in Sitzung 19: Äste im Boden, fehlendes Blattbild auf Aquilaris, gleichförmiges Gras (jetzt Horste, Dichte je Welt), zu dunkle Flechten. Offen: Pflichtprüfungen, Zählung auf Ultra, Bericht.
+Sitzung 19 wurde mitten in 2G unterbrochen, der Baukasten lag nur in `/root/work` auf der GPU-Sandbox. Sitzung 20 hat ihn übernommen. Fertig: Baukasten `src/game/buildings/`, eigene Schrift und Marken, acht Startanlagen im Spiel anstelle der alten, Startampel, Flächen und Lichtungen. Offen: Ampelfarbe, Banner mit fremden Namen, Verkleidung von Tunneln, Brücken, Hochbahnen und Set-Pieces je Welt, Bericht.
 
 **Vorgabe des Auftraggebers (25.12.2026):** keine Bildproben auf der RTX 4090 mehr anfordern, Leistungsmessungen erst im Optimierungsteil. Starke Einbrüche meldet er selbst. Bildproben laufen auf der GPU-Sandbox ([Regeln](docs/regeln/tests.md)).
 
 ### NEXT STEP
 
-`/root/bin/gates.sh <SHA dieses Standes>` auf der CPU-Sandbox, Pflanzenzählung auf Ultra (`/root/bin/ultra.sh` auf der GPU-Sandbox), Bericht. Danach 2G: Baukasten `src/game/buildings/` und acht Startanlagen anstelle von `addStartArea` (`world.ts`).
+`/root/bin/gates.sh <SHA dieses Standes>` auf der CPU-Sandbox. Danach 2G, Punkt 5: Werbebanner mit fremden Namen (`BOONTA CLASSIC`, `WATTO PARTS`, `HYPERSPEED`) durch die Marken aus `buildings/signs.ts` ersetzen. Danach 2G, Punkt 4. Startbilder: `/root/bin/start8.sh <name> "start"` auf der GPU-Sandbox, 2 min für alle acht.
 
 **Zweiter Agent:** baut seit 26.12.2026 Teil 3 auf `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_<ERSTELLTE-ID>`, Ausgangspunkt `Claude_part3_base` = `28373c48eb79f6791089c1ae90a50f04e4009075`. Grenze und Regeln: [PART3.AGENT.HANDOFF.md](PART3.AGENT.HANDOFF.md). Vor jedem Commit `node tools/ci/bereiche.mjs teil2`.
 
@@ -119,6 +119,10 @@ Sitzung 18 wurde mitten in 2F unterbrochen, die Arbeit lag nur in `/root/work` a
 
 #### FILES
 
+- `src/game/buildings/` (neu): `kit.ts` Formen, `parts.ts` Bauteile und Verkleidung, `skin.ts` Material je Welt, `signs.ts` Schrift und Marken, `start.ts` acht Startanlagen, `index.ts` Einbau mit Nah- und Fernbau, Leuten, Bäumen (2G).
+- `src/game/world.ts` (`addStartArea`), `Game.ts` (`STARTLIGHT`): alte Startanlage ersetzt. Balken über der Straße, Ziellinie und Zufallsfolge der Welt sind unverändert (2G).
+- `tools/harness/bauten.ts`, `florabild.mjs`, `build.mjs`, `tools/ci/unit.ts`, `shaderlimits.ts`: Bilder der Anlagen ohne Strecke, Test, drei neue Materialien in der Texturprüfung (2G).
+- `src/game/flora/meadow.ts`: ab „Hoch“ mehr Büschel in der Ferne (2F).
 - `src/game/flora/` (neu): `species.ts` Arten und Welten, `plant.ts` Wuchs, `leafAtlas.ts` Blattbilder, `material.ts` Blattlicht, `wind.ts` Böen und Abwind, `stand.ts` Bäume und Sträucher mit Fernbild, `meadow.ts` Bodenwuchs, `climb.ts` Bewuchs auf Bauten (2F).
 - `src/game/world.ts`, `groundCover.ts`, `Game.ts`, `weather.ts`: alte Bäume und Halme durch `Plants` ersetzt, Böen aus dem Wetter (2F).
 - `tools/harness/flora.ts`, `florabild.mjs`, `game.ts`, `build.mjs`, `tools/ci/unit.ts`: Bilder einzelner Arten, Ansichten und Tests für Pflanzen (2F).
@@ -256,6 +260,7 @@ Sitzung 18 wurde mitten in 2F unterbrochen, die Arbeit lag nur in `/root/work` a
 
 #### COMPLETED STEPS
 
+- **2F:** 19 Pflanzenarten, Wind, Schneelast, Bewuchs auf Bauten. Beleg: Prüfläufe auf `4b111dc`, Zählung und [Bericht](docs/verlauf/2026-12-26-vegetation.md).
 - **2E:** Meer, Lava, Methan, Bäche, Fälle. Beleg: Prüfläufe auf `ae7731c4f7ee1f9c369b815f26dd1056d1699b1b`, [Bericht](docs/verlauf/2026-12-26-fluide.md).
 - **2D:** Erzählorte und Streu nach Ursache, kein Abschnitt über 400 m ohne Blickfang. Beleg: Prüfläufe auf `f4e0146`, Lückenmessung im Spiel, [Bericht](docs/verlauf/2026-12-26-orte-und-meer.md).
 - **2C:** Übergänge und Streckenrelief, 170 von 170 Randstellen ohne gerade Kante über 6 m. Beleg: Prüfläufe auf `7543519`, [Bericht](docs/verlauf/2026-12-26-uebergaenge.md).
@@ -275,9 +280,14 @@ Sitzung 18 wurde mitten in 2F unterbrochen, die Arbeit lag nur in `/root/work` a
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-26T19:15Z | 2F | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
-| 2026-12-26T19:14Z | 2F | `THIS` | Ladeprobe aller 17 Strecken auf der Radeon Pro VII, je drei Ansichten | PASS | 0 Fehler, 0 Shadermeldungen. |
-| 2026-12-26T19:12Z | 2F | `THIS` | ONLY="plants" und ONLY="meadow" npm run check:unit | PASS | Laub höchstens 0,45 m unter dem Stammfuß, Kletterpflanzen jeder Welt haben ihr Blattbild. |
+| 2026-12-26T20:08Z | 2G | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-26T20:01Z | 2G | `THIS` | Startbilder von acht Planeten im Spiel, Radeon Pro VII, 1280 x 720 | PASS | 0 Fehler, 0 Shadermeldungen. Jede Anlage ohne Himmel erkennbar. |
+| 2026-12-26T19:57Z | 2G | `THIS` | shaderlimits, neun Welten | PASS | Höchstens 14 von 16 Texturen, `building`, `cloth`, `crowd` mitgezählt. |
+| 2026-12-26T20:06Z | 2G | `THIS` | ONLY="start areas" npm run check:unit | PASS | Straße frei, nichts unter 15,5 m, höchstens 602.000 Dreiecke nah. |
+| 2026-12-26T19:57Z | 2F | `THIS` | Pflanzen im Bild auf Ultra, sieben Orte (`ultra.sh`) | PASS | Malastare 136.893, Dschungel 116.770, Ilum 108.610. Abnahmewert 120.000. |
+| 2026-12-26T19:25Z | 2F | `4b111dc4166cccbb43139b1a7c698923482679e5` | gates.sh auf der CPU-Sandbox | PASS | Alle Exit 0: 441 Modultests, 26 Modelle, 17 Strecken, Relay, HTTP 200. |
+| 2026-12-26T19:14Z | 2F | `4b111dc4166cccbb43139b1a7c698923482679e5` | Ladeprobe aller 17 Strecken auf der Radeon Pro VII, je drei Ansichten | PASS | 0 Fehler, 0 Shadermeldungen. |
+| 2026-12-26T19:12Z | 2F | `4b111dc4166cccbb43139b1a7c698923482679e5` | ONLY="plants" und ONLY="meadow" npm run check:unit | PASS | Laub höchstens 0,45 m unter dem Stammfuß, Kletterpflanzen jeder Welt haben ihr Blattbild. |
 | 2026-12-26T19:07Z | 2F | `c9df5605a49894fa097fb2d0413c53dc201a38d2` | Bildprobe aquilaris | FAIL | „Blattkachel fehlt: strang“, beide Aquilaris-Strecken starteten nicht. Behoben. |
 | 2026-12-26T19:14Z | 2F | `c9df5605a49894fa097fb2d0413c53dc201a38d2` | ONLY="plants" npm run check:unit | FAIL | `ice/frosttanne`: Zweige reichen 1,70 m unter den Stammfuß. |
 | 2026-12-26T15:21Z | 2E | `ae7731c4f7ee1f9c369b815f26dd1056d1699b1b` | gates.sh auf der CPU-Sandbox | PASS | Alle Exit 0: 439 Modultests, 26 Modelle, 17 Strecken, Relay, HTTP 200. |
@@ -465,7 +475,8 @@ Sitzung 18 wurde mitten in 2F unterbrochen, die Arbeit lag nur in `/root/work` a
 
 ## COMMITS
 
-- **`THIS`:** 2F: Gras in Horsten, Äste liegen auf, Aquilaris startet wieder, Flechten heller.
+- **`THIS`:** 2F: Quittung und Bericht. 2G: Baukasten und acht Startanlagen im Spiel.
+- **`4b111dc4166cccbb43139b1a7c698923482679e5`:** 2F: Gras in Horsten, Äste liegen auf, Aquilaris startet wieder, Flechten heller.
 - **`c9df5605a49894fa097fb2d0413c53dc201a38d2`:** 2E: Quittung. 2F: Zwischenstand Vegetation aus der Render-Sandbox übernommen, noch nicht geprüft.
 - **`ae7731c4f7ee1f9c369b815f26dd1056d1699b1b`:** 2E: Lava mit treibenden Schollen, klares Methan, Bäche, Fälle an der gezeichneten Wand.
 - **`28373c48eb79f6791089c1ae90a50f04e4009075`:** Quittung, Ausgangspunkt für Teil 3 (`Claude_part3_base`).
