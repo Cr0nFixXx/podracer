@@ -87,11 +87,11 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 - **3J am Cinder:** `pilotForge.ts` (Anzug mit Falten, Gurte, greifende Handschuhe, Hebel, eigener Helm), leichte Ausführung bis „Hoch“. Offen: Haut, Augen, Fell der übrigen Kopftypen, Jubel, Porträts.
 
 - **3C, fertig am Cinder:** Segmentring (`podRings.ts`), Tuning „Luftbremse“ öffnet zwei, dann vier weitere Felder auf der Innenflanke (`innerMoving`), bündig, 4 mm Fuge, Schacht, dreistufige Hydraulik, Rippen, Flattern. Filmbezug in den Klappenformen ersetzt. Offen: Schuppenfächer, Lamellenfeld, Spreizkiemen, Schwenkflügel (mit den Racern aus 3M), Versatz oben/unten beim Nicken.
-- **3D, fertig:** Abgasstrahl als Raymarching mit Kern, Mantel, Schockzellen (`render/exhaust.ts`, Spieler ab Ultra), geschlossene Verdichterschaufeln am Cinder, Glut der Düse nach Last. Offen: räumliches Hitzeflimmern, Schleier bei hoher Drehzahl, Binderlicht auf Rumpf und Boden, Strahl der Gegner.
+- **3D, fertig:** Abgasstrahl als Raymarching mit Kern, Mantel, Schockzellen (`render/exhaust.ts`, Spieler ab Ultra), geschlossene Verdichterschaufeln am Cinder, Glut der Düse nach Last. Offen: räumliches Hitzeflimmern, Schleier bei hoher Drehzahl, Binderlicht am Boden (auf dem Lack fertig, `uArc` in `hullMaterial`), Strahl der Gegner.
 
 ### NEXT STEP
 
-`cat /root/g_3e.log` auf der CPU-Sandbox lesen. Danach die Freigabe des Auftraggebers für das Musterstück einholen ([Bericht mit Bildern](docs/verlauf/teil3/2026-12-26-cinder-cockpit.md)). Bis dahin 3D zu Ende bringen: räumliches Hitzeflimmern, Schleier bei hoher Drehzahl, Binderlicht, Strahl der Gegner.
+`cat /root/g_3e.log` auf der CPU-Sandbox und `cat /root/g_arc.log` auf der GPU-Sandbox lesen. Danach die Freigabe des Auftraggebers für das Musterstück einholen ([Bericht mit Bildern](docs/verlauf/teil3/2026-12-26-cinder-cockpit.md)). Bis dahin 3D zu Ende bringen: räumliches Hitzeflimmern, Schleier bei hoher Drehzahl, Binderlicht am Boden, Strahl der Gegner.
 
 ### BITTEN AN TEIL 2
 
@@ -101,6 +101,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 #### FILES
 
+- `podMaterials.ts` (`uArc`, `uArcCol`), `podModel.ts` (`arcs`): Binderlicht auf dem Lack, 3D.
 - `render/heat.ts` (neu), `podModel.ts` (`hotSpots`, Glut nahe dem Limit), `Game.ts` (ein Aufruf statt der alten Funkenzeile), `unitPods.ts`: 3E. `docs/regeln/pods.md`, `docs/verlauf/teil3/`: Regeln und Bericht.
 - `gauges.ts`, `gaugesMaterial.ts`, `pilotForge.ts` (neu), `podCockpits.ts` (Pult, Fahrerin, Wanne, Scheibenbeschläge aller Racer), `podAssembly.ts`, `podModel.ts`, `podMaterials.ts` (Anzugstoff, ruhigeres dunkles Metall), `shaderlimits.ts`, `unitPods.ts`, `tools/harness/pods.ts` (`seat`, `probe`), `pods-baseline.json`: 3I, 3J.
 - `podRings.ts`, `podFlaps.ts`, `unit.ts`, `unitPods.ts`: Luftbremse-Tuning am Segmentring.
@@ -121,7 +122,10 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 26.12. 21:21 | 3E | `THIS` | `bash tools/harness/gates.sh` | PENDING | läuft auf der CPU-Sandbox |
+| 26.12. 21:26 | 3D | `THIS` | `bash tools/harness/gates.sh` | PENDING | läuft auf der GPU-Sandbox |
+| 26.12. 21:26 | 3D | Arbeitsstand | Binderlicht: Halle auf WebGPU und WebGL2, Rennen bei Nacht | PASS | keine Shadermeldung, nichts ausgebrannt |
+| 26.12. 21:21 | 3E | `8897c8b` | `bash tools/harness/gates.sh` | PENDING | läuft auf der CPU-Sandbox |
+| 26.12. 21:23 | 3I, 3J | `8897c8b` | Rennen `boonta`, Cockpit: WebGL2, Nacht, Aurora mit altem Pult | PASS | keine Shaderfehler, Anzeigen nachts lesbar |
 | 26.12. 21:20 | 3E | Arbeitsstand | Bildprobe sechs Zustände, `boonta`, 426 km/h, WebGPU | PASS | jede Stufe unterscheidbar, drei Nachbesserungen vorher |
 | 26.12. 21:16 | 3I, 3J | `b85aec4` | `bash tools/harness/gates.sh` | PASS | alle fünf, 453 Modultests, alle Strecken, 693 s |
 | 26.12. 21:01 | 3I, 3J | Arbeitsstand | Pod-Audit aller 26 nach `HULL=write` und `UPDATE=write` | PASS | Hüllen unverändert. Cinder „Hoch“ 65.750 von 70.000, Ultra 384.090. Übrige Racer: nur Ultra und Extrem, höchstens 444 Dreiecke durch die Scheibenbeschläge |
@@ -149,7 +153,8 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ## COMMITS
 
-- `THIS` 3E: Überlast in Stufen, Funken mit Aufprall, Regeln und Bericht.
+- `THIS` 3D: Binderlicht auf dem Lack.
+- `8897c8b` 3E: Überlast in Stufen, Funken mit Aufprall, Regeln und Bericht.
 - `b85aec4` 3I und 3J am Cinder: Instrumente mit Fahrdaten, Fahrerin, Scheibenbeschläge.
 - `7ea7ad9` 3C: Luftbremse-Tuning am Segmentring öffnet weitere Felder.
 - `a377b8f` 3D: Abgasstrahl als Raymarching, geschlossene Verdichterschaufeln.

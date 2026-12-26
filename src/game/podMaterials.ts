@@ -65,6 +65,7 @@ export interface HullU {
   uPaint2: { value: THREE.Color }; /** the own colour of the add-on parts (paint mode 4) */ uPaint3: { value: THREE.Color }; uGlowCol: { value: THREE.Color }; uWear: { value: number }; uScorch: { value: number }; uHeat: { value: number }; uGrime: { value: number }; uLivery: { value: number };
   /** Treffermarken: the last HIT_MARKS hits on this hull – xyz = where (mesh-local), w = strength 0..1 (0 = none) */
   uHits: { value: THREE.Vector4 }[];
+  /** light of the energy binder on the paint: xyz = its end on this bank (mesh-local), w = strength (0 = none), and its colour */ uArc: { value: THREE.Vector4 }; uArcCol: { value: THREE.Color };
 }
 /** hit marks a hull material remembers (ring buffer, the oldest one is overwritten) */
 export const HIT_MARKS = 4;
@@ -106,6 +107,7 @@ export function hullMaterial(c1: string, c2: string, glow: string, livery: numbe
     uPaint2: uniform(new THREE.Color(c2)), uPaint3: uniform(new THREE.Color(partColor)), uGlowCol: uniform(new THREE.Color(glow)), uWear: uniform(0.28),
     uScorch: uniform(0), uHeat: uniform(0), uGrime: uniform(0.75), uLivery: uniform(livery),
     uHits: Array.from({ length: HIT_MARKS }, () => uniform(new THREE.Vector4(0, 0, 0, 0))),
+    uArc: uniform(new THREE.Vector4(0, 0, 0, 0)), uArcCol: uniform(new THREE.Color(1, 1, 1)),
   };
   mat.userData.u = u;
   const L = attribute('aLiv', 'vec3'); const tuv = panelUV(tex.height, relief, true);
@@ -149,7 +151,7 @@ export function hullMaterial(c1: string, c2: string, glow: string, livery: numbe
   mat.aoNode = P.ao;
   const gloss = clamp(mix(P.rough.add(hScorch.mul(0.35)), float(0.34), hBare), 0.1, 1.0), metal = mix(P.metal.mul(oneMinus(hScorch.mul(0.7))), float(0.95), hBare);
   const w = coated({ colour: paint, rough: gloss, metal, hollow: P.hollow, noise: hMask.b });
-  mat.colorNode = w.colour; mat.roughnessNode = w.rough; mat.metalnessNode = w.metal;
+  const painted = w.colour; mat.colorNode = painted; mat.roughnessNode = w.rough; mat.metalnessNode = w.metal;
   mat.clearcoatNode = float(baseCoat).mul(P.clean).mul(oneMinus(hScorch)).mul(oneMinus(hBare));
   mat.clearcoatRoughnessNode = clamp(hDec.a.sub(0.5).mul(0.2).add(mat.clearcoatRoughness).add(P.hollow.mul(0.2)), 0.085, 0.8);
   // The panel relief lies in the enamel, the clear coat flows over it.
@@ -162,7 +164,10 @@ export function hullMaterial(c1: string, c2: string, glow: string, livery: numbe
   const hT = clamp(u.uHeat.mul(1.3).sub(a.mul(1.45)), 0.0, 1.3);
   const hCol = mix(mix(vec3(0.5, 0.03, 0.0), vec3(1.0, 0.3, 0.04), smoothstep(0.1, 0.5, hT)), vec3(1.0, 0.88, 0.4), smoothstep(0.55, 1.05, hT));
   const hGlow = hCol.mul(smoothstep(0.0, 0.35, hT).mul(0.85).add(pow(hT, 3.0).mul(1.5))).mul(hMask.a.mul(0.35).add(0.65));
-  mat.emissiveNode = u.uGlowCol.mul(hDec.b.mul(1.3)).add(hGlow);
+  // the binder lights the flank it is fixed to: its colour on the colour of the paint, falling off with the square of the distance
+  const toArc = u.uArc.xyz.sub(TSL.positionLocal), farArc = TSL.length(toArc), faceArc = clamp(TSL.dot(TSL.normalGeometry, toArc.div(max(farArc, 0.05))), 0.0, 1.0);
+  const arcLight = u.uArcCol.mul(painted.xyz.mul(0.85).add(0.05)).mul(faceArc.mul(0.9).add(0.1)).mul(u.uArc.w).div(farArc.mul(farArc).mul(2.1).add(0.16));
+  mat.emissiveNode = u.uGlowCol.mul(hDec.b.mul(1.3)).add(hGlow).add(arcLight);
   return mat;
 }
 

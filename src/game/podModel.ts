@@ -489,6 +489,8 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     });
   }
   const frames = bankFrames(engines, heroPivots, steerRig.pose);
+  // light of the binder on the paint of both banks, thrown from the place where it is coupled in
+  const arcs = A.binders.length ? A.banks.map(b => { const e = b.engines[0], u = (b.side < 0 ? hullL : hullR).userData.u as HullU; u.uArc.value.set(e.off.x - b.side * Math.abs(e.geo.binder.x), e.off.y + e.geo.binder.y, e.off.z + e.geo.binder.z, 0); return u; }) : [];
   const actuate = pressureMotion(engines, drive);
   let inside = false, ckBX = 0, ckBY = 0, ckBZ = 0;
   let hYL = 0, hYR = 0, hPL = 0, hPR = 0, hRB = 0;
@@ -617,6 +619,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
       if (binderU.uShift) binderU.uShift.value = drive.shift;
       binderU.uField?.value.copy(drive.field);
       if (binderU.uInstability) binderU.uInstability.value = instab;
+      const flash = binderU.uPower.value * (1.05 + 0.2 * Math.sin(t * 37) * Math.sin(t * 13.3) + 0.35 * instab * Math.sin(t * 61)); for (const u of arcs) { u.uArc.value.w = Math.max(0, flash); u.uArcCol.value.copy(binderU.uColor.value); }
     }
     if (gauges) {
       const v = driver?.vel, limit = 1.05; // full travel of the servos, rad

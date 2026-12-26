@@ -10,7 +10,8 @@
 2. **Ausfall ist sichtbar:** Unter 50 % Zustand zittern die Werte dieser Seite, das Bild reißt ab, unter etwa 25 % springt das Glas. HITZE, SCHUB AUS und SCHADEN blinken nur mit Grund.
 3. **Neue Fahrerin:** Anzug mit Falten, Gurte, Handschuhe, die den Hebel umgreifen, eigener Helm.
 4. **Überlast in Stufen:** einzelne Funken ab 68 % Hitze, Funkenregen ab 88 %, Flammen am Limit und nach der Abschaltung. Funken prallen am Boden ab.
-5. **Tuning „Luftbremse“ am Segmentring:** öffnet zwei, dann vier weitere Felder auf der Innenflanke.
+5. **Binderlicht:** Die Plasmabrücke beleuchtet den Lack rund um ihre Koppelstellen, in ihrer Farbe und mit ihrer Leistung (alle Racer mit Binder, nur der eigene).
+6. **Tuning „Luftbremse“ am Segmentring:** öffnet zwei, dann vier weitere Felder auf der Innenflanke.
 
 ## Zahlen
 
@@ -30,11 +31,11 @@
 ## Geprüft
 
 - 3C und 3D: `7ea7ad9`, 3I und 3J: `b85aec4`, jeweils alle fünf Pflichtprüfungen. Das Ergebnis für 3E steht in [STATE.PART3.md](../../../STATE.PART3.md).
-- Bildproben: Halle auf WebGPU und WebGL2, Rennen auf `boonta` nur auf WebGPU.
+- Bildproben: Halle auf WebGPU und WebGL2. Rennen auf `boonta`: Cockpit auf WebGPU und WebGL2, bei Tag und Nacht, dazu der Aurora mit altem Pult.
 
 ## Nicht geprüft oder offen
 
-- Bildrate auf der Karte des Auftraggebers, Splitscreen, andere Strecken und Nacht.
+- Bildrate auf der Karte des Auftraggebers, Splitscreen und andere Strecken.
 - Überlast nur am Cinder im Bild gesehen. Dass alle 26 Racer Funkenquellen haben, belegt der Modultest.
 - Der dunkle Rauch der Überlast ist gegen hellen Himmel schwach.
 - In der Prüfhalle steht ein heller Strich vor „LINKS“, „RECHTS“ und „RUNDE“. Im Rennen fehlt er, die Ursache ist unbekannt.
