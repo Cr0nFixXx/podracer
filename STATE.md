@@ -227,9 +227,9 @@ Code von 1D, 1F, 1G und 1M ist fertig und besteht alle automatischen Prüfungen.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-26 | 2F-Sonderwunsch | `THIS` | npm run check (Arbeitsstand = Commit) | PASS | tsc, 408 Unit-Prüfungen inkl. neuer 2F-Prüfung, Pod-Audit, 17 Strecken, Relay HTTP 200. |
-| 2026-12-26 | 2F-Sonderwunsch | `THIS` | npm run build (Speicher-Abbruch 137 zweimal, dritter Lauf ohne Änderung) | PASS | Ohne Änderung Exit 0. Mit Änderung im dritten Lauf Exit 0, dist/index.html 34,8 MB. Ursache: Speicherausreißer des Systems, kein Fehler im Code. |
-| 2026-12-26 | 2F-Sonderwunsch | `THIS` | Sichtprobe Tatooine und Mustafar | BLOCKED | Render-Sandbox nicht erreichbar (siehe RENDER.STATE.md). Nicht in der Sandbox geprüft. |
+| 2026-12-26 | 2F-Sonderwunsch | `cf135b96763ef605ccf642ea8bfd7d8f97d33634` | npm run check (Arbeitsstand = Commit) | PASS | tsc, 408 Unit-Prüfungen inkl. neuer 2F-Prüfung, Pod-Audit, 17 Strecken, Relay HTTP 200. |
+| 2026-12-26 | 2F-Sonderwunsch | `cf135b96763ef605ccf642ea8bfd7d8f97d33634` | npm run build (Speicher-Abbruch 137 zweimal, dritter Lauf ohne Änderung) | PASS | Ohne Änderung Exit 0. Mit Änderung im dritten Lauf Exit 0, dist/index.html 34,8 MB. Ursache: Speicherausreißer des Systems, kein Fehler im Code. |
+| 2026-12-26 | 2F-Sonderwunsch | `cf135b96763ef605ccf642ea8bfd7d8f97d33634` | Sichtprobe Tatooine und Mustafar | BLOCKED | Render-Sandbox nicht erreichbar (siehe RENDER.STATE.md). Nicht in der Sandbox geprüft. |
 | 2026-12-26 (Sitzung 18) | Render-Sandbox | `5fce111` | paramiko Passwort-Login, je ein Versuch mit der Vorgabe-Form, CPU `22811` und GPU `22822`, Host-Key ignoriert | BLOCKED | `AuthenticationException` auf beiden Hosts. Kein Befehl auf dem Server ausgeführt. Keine weiteren Varianten. |
 | 2026-12-26 | 1D-Fix | `8be9bff` | npm run check nach Wiederherstellung (Sitzung 17, npm ci, sauberer Stand) | PASS | All tracks passed, Relay HTTP 200, Exit 0. |
 | 2026-12-26 (Sitzung 15) | Render-Sandbox | `7b4d2ce` | Anmeldung mit der Vorgabe-Form `Claude_B4_ab3429…` (Paramiko, Host-Key ignoriert, je ein Versuch) auf `22811` (CPU) und `22822` (GPU). Beide `AuthenticationException`. Keine weiteren Varianten. | BLOCKED | Auftraggeber prüft Passwort oder Schlüssel für beide Sandboxes. |
@@ -319,7 +319,7 @@ Code von 1D, 1F, 1G und 1M ist fertig und besteht alle automatischen Prüfungen.
 ## COMMITS
 
 - **`8be9bffbcbf8df1e2a5c0162c9f3cc5f4c345750`:** STATE: Sitzung 16, Wiederaufnahme, Render-Sandbox weiter BLOCKED (kein neuer Anmeldeversuch).
-- **`THIS`:** Sitzung 19: 2F-Sonderwunsch (keine Pflanzen auf Tatooine und Mustafar), Modultest, Doku. Branch `01a29b76-…_Claude_B4`.
+- **`cf135b96763ef605ccf642ea8bfd7d8f97d33634`:** Sitzung 19: 2F-Sonderwunsch (keine Pflanzen auf Tatooine und Mustafar), Modultest, Doku. Branch `01a29b76-…_Claude_B4`.
 - **`8e5c0119a01590bb7acd85eada9d1b9b3296749c`:** STATE: Sitzung 18, Render-Sandbox erneut BLOCKED, 2A-Frage beantwortet (Gate: Teil 1 offen).
 - **`5fce111`:** STATE: Sitzung 17, Wiederaufnahme, npm run check PASS auf `8be9bff`, Render-Sandbox BLOCKED.
 - **`b026a5e`:** Sitzung 15: Wiederaufnahme auf Branch-Stand `7b4d2ce`, Render-Sandboxes erneut abgelehnt (BLOCKED). Teil 3 nicht berührt.
