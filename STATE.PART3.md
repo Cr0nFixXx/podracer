@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Session Branch:** `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`
 
-**Last Successful Commit:** `b85aec4` (3A, 3B, dazu 3C, 3D, 3I und 3J am Cinder)
+**Last Successful Commit:** `6cf301e` (3A, 3B, 3E, dazu 3C, 3D, 3I und 3J am Cinder)
 
 **Remote:** `origin`
 
@@ -34,7 +34,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
    - [x] *3B: Lack, Metall, Alterung*
    - [ ] *3C: Klappensystem*
    - [ ] *3D: Triebwerk, Düse, Abgas, Hitze*
-   - [ ] *3E: Überlast und Funken*
+   - [x] *3E: Überlast und Funken*
    - [ ] *3F: Schwebephysik*
    - [ ] *3G: Schadensmodell*
    - [ ] *3H: Crash und Explosion*
@@ -77,9 +77,9 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Step:** 3E
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-3A und 3B abgenommen (`5f49174`), 3C und 3D am Cinder abgenommen (`7ea7ad9`). 3I und 3J am Cinder abgenommen (`b85aec4`), die übrigen 25 Racer haben noch das alte Pult und den alten Fahrer. 3E ist gebaut, Pflichtprüfung läuft.
+3A und 3B abgenommen (`5f49174`), 3C und 3D am Cinder abgenommen (`7ea7ad9`). 3I und 3J am Cinder abgenommen (`b85aec4`), die übrigen 25 Racer haben noch das alte Pult und den alten Fahrer. 3E für alle Racer abgenommen (`8897c8b`), Binderlicht auf dem Lack ebenso (`6cf301e`).
 
 - **3E, alle Racer:** `render/heat.ts` mit Stufen (`signs`), Quellen je Triebwerk (`hotSpots`), Abprallern am Boden. Im Bild nur am Cinder auf `boonta` gesehen. Der dunkle Rauch ist gegen den Himmel schwach.
 
@@ -91,7 +91,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### NEXT STEP
 
-`cat /root/g_3e.log` auf der CPU-Sandbox und `cat /root/g_arc.log` auf der GPU-Sandbox lesen. Danach die Freigabe des Auftraggebers für das Musterstück einholen ([Bericht mit Bildern](docs/verlauf/teil3/2026-12-26-cinder-cockpit.md)). Bis dahin 3D zu Ende bringen: räumliches Hitzeflimmern, Schleier bei hoher Drehzahl, Binderlicht am Boden, Strahl der Gegner.
+Die Freigabe des Auftraggebers für das Musterstück einholen ([Bericht mit Bildern](docs/verlauf/teil3/2026-12-26-cinder-cockpit.md)). Bis dahin 3D zu Ende bringen: räumliches Hitzeflimmern, Schleier bei hoher Drehzahl, Binderlicht am Boden, Strahl der Gegner.
 
 ### BITTEN AN TEIL 2
 
@@ -116,15 +116,16 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 #### COMPLETED STEPS
 
 - 3A, 3B: `5f49174`, alle fünf Pflichtprüfungen, Bildproben auf WebGPU und WebGL2.
-- Am Cinder: 3C und 3D `7ea7ad9`, 3I und 3J `b85aec4`. Die Schritte bleiben offen, bis alle Racer folgen.
+- 3E: `8897c8b`, alle fünf Pflichtprüfungen, sechs Zustände im Bild am Cinder.
+- Am Cinder: 3C und 3D `7ea7ad9`, 3I und 3J `b85aec4`, Binderlicht `6cf301e`. Die Schritte bleiben offen, bis alle Racer folgen.
 
 ### CHECKS
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 26.12. 21:26 | 3D | `THIS` | `bash tools/harness/gates.sh` | PENDING | läuft auf der GPU-Sandbox |
+| 26.12. 21:39 | 3D | `6cf301e` | `bash tools/harness/gates.sh` | PASS | alle fünf, 456 Modultests, alle Strecken, 682 s |
 | 26.12. 21:26 | 3D | Arbeitsstand | Binderlicht: Halle auf WebGPU und WebGL2, Rennen bei Nacht | PASS | keine Shadermeldung, nichts ausgebrannt |
-| 26.12. 21:21 | 3E | `8897c8b` | `bash tools/harness/gates.sh` | PENDING | läuft auf der CPU-Sandbox |
+| 26.12. 21:34 | 3E | `8897c8b` | `bash tools/harness/gates.sh` | PASS | alle fünf, 456 Modultests, alle Strecken, 698 s |
 | 26.12. 21:23 | 3I, 3J | `8897c8b` | Rennen `boonta`, Cockpit: WebGL2, Nacht, Aurora mit altem Pult | PASS | keine Shaderfehler, Anzeigen nachts lesbar |
 | 26.12. 21:20 | 3E | Arbeitsstand | Bildprobe sechs Zustände, `boonta`, 426 km/h, WebGPU | PASS | jede Stufe unterscheidbar, drei Nachbesserungen vorher |
 | 26.12. 21:16 | 3I, 3J | `b85aec4` | `bash tools/harness/gates.sh` | PASS | alle fünf, 453 Modultests, alle Strecken, 693 s |
@@ -153,7 +154,8 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ## COMMITS
 
-- `THIS` 3D: Binderlicht auf dem Lack.
+- `THIS` Quittung für 3E und das Binderlicht.
+- `6cf301e` 3D: Binderlicht auf dem Lack.
 - `8897c8b` 3E: Überlast in Stufen, Funken mit Aufprall, Regeln und Bericht.
 - `b85aec4` 3I und 3J am Cinder: Instrumente mit Fahrdaten, Fahrerin, Scheibenbeschläge.
 - `7ea7ad9` 3C: Luftbremse-Tuning am Segmentring öffnet weitere Felder.
