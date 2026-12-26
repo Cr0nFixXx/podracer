@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`
 
-**Last Successful Commit:** `dc495f9c7199cf3e252c72af48a4511e86c82b32`
+**Last Successful Commit:** `ef543a92c22bde240d27451d27daca84fe3cbce6`
 
 **Remote:** `origin`
 
@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 14
+**Session Number:** 15
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -48,7 +48,7 @@ Part of the Skill: arena-wa-state
    - [x] *1P: Abnahme Teil 1*
 2. [ ] *Teil 2: Strecken und Welten*
    - [ ] *2A: Gelände-Unterbau und Erosion*
-   - [ ] *2B: Felsbaukasten*
+   - [x] *2B: Felsbaukasten*
    - [ ] *2C: Übergänge und Streckenrelief*
    - [ ] *2D: Streu und Erzählorte*
    - [ ] *2E: Fluide*
@@ -141,17 +141,17 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2B
+**Step:** 2C
 
-**Status:** `PENDING_CHECKS`
+**Status:** `IN_PROGRESS`
 
-2B: Alle fünf Punkte sind gebaut und im Bild geprüft ([Bericht](docs/verlauf/2026-12-26-felsen.md)): 24 eigene Formen je Welt, Fels in Metern, Detailstufen, eingebettete Füße, alte Formen abgelöst. Offen ist nur die Pflichtprüfung. Aus 2A offen: kameranahe Verfeinerung des Geländes auf 0,5 m (Punkt 3).
+2B ist abgenommen. Aus 2A offen: kameranahe Verfeinerung des Geländes auf 0,5 m (Punkt 3). 2C läuft: Die unterbrochene Arbeit (Fahrbahnstriche entfernt, Startplätze als Einsätze im Boden) lag ungesichert auf der GPU-Sandbox und ist übernommen.
 
 **Vorgabe des Auftraggebers (25.12.2026):** keine Bildproben auf der RTX 4090 mehr anfordern, Leistungsmessungen erst im Optimierungsteil. Starke Einbrüche meldet er selbst. Bildproben laufen auf der GPU-Sandbox ([Regeln](docs/regeln/tests.md)).
 
 ### NEXT STEP
 
-`/root/bin/gates.sh <SHA>` auf der CPU-Sandbox für den Commit dieses Standes, danach 2B abhaken. Weiter mit 2C, Punkt 4: gelbe Mittellinien und Fahrbahnstriche entfernen, dann Punkt 1 (Fahrbahnrand).
+2C, Punkt 1: `node tools/harness/rand.mjs` auf der GPU-Sandbox misst je Strecke zehn Randstellen, Grenze 6 m gerade Kante.
 
 ### LAST CHANGES
 
@@ -270,6 +270,7 @@ Part of the Skill: arena-wa-state
 
 #### COMPLETED STEPS
 
+- **2B:** Felsbaukasten mit 24 Formen je Welt, Vielfalt-Regel. Beleg: Prüfläufe auf `ef543a9`, [Bericht](docs/verlauf/2026-12-26-felsen.md).
 - **1P:** Abnahme Teil 1. Beleg: Prüfläufe, 68 Ansichten und sechs Rundenfahrten auf `bbf2931`.
 - **1O:** Stufe „Extrem“, 14 Regler, sechs Reiter. Beleg: Prüfläufe auf `c5b0d02`, Wirkung je Regler im Bild gemessen.
 - **1H:** Material-Kern für alle 25 Untergründe, Gelände, Fels und Höhlen. Beleg: Bilder aus Wüste, Eis und Regen mit 0 Fehlern, Prüfläufe auf `ecd6564`, keine Datei mit Fahrwerten geändert.
@@ -285,10 +286,10 @@ Part of the Skill: arena-wa-state
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-26T03:44Z | 2B | `THIS` | npm run check, harness:build, build:web, check:net, build (CPU-Sandbox) | PENDING | |
-| 2026-12-26T03:40Z | 2B | `THIS` | Bildproben auf neun Strecken, Ansichten `landschaft`, `e`, `tempo` (Radeon Pro VII) | PASS | 0 Shaderfehler, Bilder im [Bericht](docs/verlauf/2026-12-26-felsen.md). |
-| 2026-12-26T03:36Z | 2B | `THIS` | laden3.sh boonta, „Hoch“, 1920 x 1080: Prozessorzeit je Bild, alter Stand gegen neuen | PASS | 24,3 auf 23,1 ms trotz 24 statt 8 Formen. Die Welt wartet 0 ms auf die Formen. |
-| 2026-12-26T03:38Z | 2B | `THIS` | ONLY="rock" npm run check:unit | PASS | 19 Tests. Auf 300 m höchstens zwei gleiche Felsen innerhalb von 15°, alle 17 Strecken. |
+| 2026-12-26T03:45Z | 2B | `ef543a92c22bde240d27451d27daca84fe3cbce6` | npm run check, harness:build, build:web, check:net, build (CPU-Sandbox) | PASS | Alle Exit 0: 430 Modultests, 17 Strecken, HTTP 200, 589 s. |
+| 2026-12-26T03:40Z | 2B | `ef543a92c22bde240d27451d27daca84fe3cbce6` | Bildproben auf neun Strecken, Ansichten `landschaft`, `e`, `tempo` (Radeon Pro VII) | PASS | 0 Shaderfehler, Bilder im [Bericht](docs/verlauf/2026-12-26-felsen.md). |
+| 2026-12-26T03:36Z | 2B | `ef543a92c22bde240d27451d27daca84fe3cbce6` | laden3.sh boonta, „Hoch“, 1920 x 1080: Prozessorzeit je Bild, alter Stand gegen neuen | PASS | 24,3 auf 23,1 ms trotz 24 statt 8 Formen. Die Welt wartet 0 ms auf die Formen. |
+| 2026-12-26T03:38Z | 2B | `ef543a92c22bde240d27451d27daca84fe3cbce6` | ONLY="rock" npm run check:unit | PASS | 19 Tests. Auf 300 m höchstens zwei gleiche Felsen innerhalb von 15°, alle 17 Strecken. |
 | 2026-12-26T03:06Z | 2B | `dc495f9c7199cf3e252c72af48a4511e86c82b32` | npm run check, harness:build, build:web, check:net, build (CPU-Sandbox) | PASS | Alle Exit 0: 429 Modultests, 17 Strecken, HTTP 200, 578 s. |
 | 2026-12-26T02:45Z | 2A | `801ddeafc0c608fd353fa41f7bee1c658a389b87` | npm run check, harness:build, build:web, check:net, build (CPU-Sandbox) | PASS | Alle Exit 0: 429 Modultests, 17 Strecken, HTTP 200, 572 s. |
 | 2026-12-26T02:35Z | 2A | `801ddeafc0c608fd353fa41f7bee1c658a389b87` | Weltaufbau boonta, „Hoch“, GPU-Sandbox: vorher, erster Start, aus dem Zwischenspeicher | PASS | 14,3 s, 17,7 s, 14,7 s. Grenzen 6 s und 1 s eingehalten. |
@@ -450,7 +451,8 @@ Part of the Skill: arena-wa-state
 
 ## COMMITS
 
-- **`THIS`:** 2B: Felsbaukasten mit 24 Formen je Welt, Vielfalt-Regel, ein Feld statt vieler Objekte.
+- **`THIS`:** 2B: Quittung, Sitzung 15 beginnt 2C.
+- **`ef543a92c22bde240d27451d27daca84fe3cbce6`:** 2B: Felsbaukasten mit 24 Formen je Welt, Vielfalt-Regel, ein Feld statt vieler Objekte.
 - **`dc495f9c7199cf3e252c72af48a4511e86c82b32`:** 2B: Gewachsener Fels in Metern statt je Objekt, Bewuchs in Vertiefungen.
 - **`801ddeafc0c608fd353fa41f7bee1c658a389b87`:** 2A: Gebirge durch Hebung und Flüsse, Fernland, Karten im Material.
 - **`fd27798990370b31d394641144690b4cf8857baa`:** 1P: Abnahme Teil 1, Regeln und Gestaltung neu gefasst.
