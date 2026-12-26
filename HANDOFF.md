@@ -19,7 +19,7 @@ Die alten Gestaltungsvorgaben in [DESIGN.md](DESIGN.md) sind für diesen Auftrag
 
 ## Zweiter Agent an Teil 3
 
-Seit 26.12.2026 baut ein zweiter Agent **gleichzeitig** die Pods um. Ausgangspunkt ist `Claude_part3_base`, er pusht auf `Claude_part3_<NAME>_<HEX>`. Regeln, Schnittstellen und Zusammenführung stehen in [PART3.AGENT.HANDOFF.md](PART3.AGENT.HANDOFF.md).
+Seit 26.12.2026 baut ein zweiter Agent **gleichzeitig** die Pods um. Ausgangspunkt ist `Claude_part3_base`, er pusht auf `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_<ERSTELLTE-ID>`. Regeln, Schnittstellen und Zusammenführung stehen in [PART3.AGENT.HANDOFF.md](PART3.AGENT.HANDOFF.md).
 
 - **Hier nicht anfassen:** alle Pod-Dateien, `physics.ts`, `lights.ts`, `raceLights.ts`, `showroom.ts`, `render/coat.ts`, `forge/`, `PLAN.PART3.md`, `STATE.PART3.md`.
 - **Vor jedem Commit:** `node tools/ci/bereiche.mjs teil2` (Exit 1 bei einer fremden Datei).
