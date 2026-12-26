@@ -9,7 +9,7 @@ export { WEATHER };
 const {
   Break, Fn, If, Loop, abs, attribute, cameraPosition, cameraViewMatrix, clamp, color, cross, dFdx, dFdy, dot, float, fwidth, inverseSqrt, length, materialColor, materialRoughness, max, mix, vec4,
   normalLocal, normalView, normalViewGeometry, normalWorldGeometry, normalize, positionLocal, positionView, positionWorld, pow,
-  oneMinus, smoothstep, texture, uniform, uv, vec2, vec3, vertexColor, min,
+  oneMinus, select, smoothstep, texture, uniform, uv, vec2, vec3, vertexColor, min,
 } = TSL;
 import { heightSpan, aggregateTexture, detailNormalTexture, macroTexture, type DetailKind, type TexSet } from './textures';
 import { rainSlopes, DRIFT_SNOW, DRIFT_TINT, GLINT_ROUGH, cloudShade, driftVeil, glintGrains, strataTint, type StrataDef } from './terrainMaterial';
@@ -31,6 +31,7 @@ export interface SurfaceOpts {
   /** Only unbuilt surfaces can rotate. Deck rails, lights and painted lanes stay continuous. */
   formation?: 'sediment' | 'rock' | 'ice' | 'deck';
   repeat?: [number, number];
+  /** `rock` only: one tile of the picture covers this many metres, whatever the size of the object (see `stoneFace`) */ metres?: number;
   parallax?: number;
   layers?: number;
   roughness?: number;
@@ -168,6 +169,20 @@ function pomUV(mapWithH: THREE.Texture, uvIn: N, scale: number, maxLayers: numbe
   })();
 }
 
+/** Rock that grew (plan step 2B): its picture is laid on in METRES, from the side or from above, whichever way the stone faces – not by the
+ *  UVs of a shape that is then blown up to a hundred metres. The grain stays the same size on a pebble and on a table mountain, layers run
+ *  level through the whole formation. Far away a coarser scale takes over, patch by patch, so that a big wall does not turn into grey.
+ *  T, B = the directions of u and v in the world, for the normal. */
+export const STONE_FAR = 4.7;
+function stoneFace(macro: THREE.Texture, metres: number, dist: N) {
+  const p = positionWorld, n = abs(normalWorldGeometry), flat = vec2(p.x.add(p.z.mul(0.62)), p.y.mul(1.13).add(p.z.mul(0.37)).sub(p.x.mul(0.21))).toVar(); // (runs on across every edge)
+  const rough = texture(macro, flat.mul(1 / 23)).rgb.sub(0.5).toVar(), w = vec3(n.x.add(rough.x.mul(0.34)), n.y.mul(1.06).add(rough.y.mul(0.34)), n.z.add(rough.z.mul(0.34))).toVar();
+  const top = w.y.greaterThan(max(w.x, w.z)).toVar(), east = w.x.greaterThan(w.z).toVar();
+  const pick = (v: N): N => select(top, v.xz, select(east, v.zy, v.xy));
+  const far = smoothstep(55, 150, dist).greaterThan(rough.x.add(rough.z).mul(0.9).add(0.5)), k = select(far, float(1 / (metres * STONE_FAR)), float(1 / metres)).toVar();
+  return { uv: pick(p).mul(k).toVar(), dx: pick(dFdx(p)).mul(k).toVar(), dy: pick(dFdy(p)).mul(k).toVar(), flat: flat.mul(1 / metres), T: select(top, vec3(1, 0, 0), select(east, vec3(0, 0, 1), vec3(1, 0, 0))), B: select(top, vec3(0, 0, 1), vec3(0, 1, 0)) };
+}
+
 export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   const [rx, ry] = o.repeat ?? [1, 1];
   const mat = new THREE.MeshStandardNodeMaterial();
@@ -178,18 +193,18 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   const scroll = uniform(new THREE.Vector2(0, 0));
   mat.userData.scroll = scroll;
 
-  const baseUV = uv().mul(vec2(rx, ry)).add(scroll);
-  const macro = macroTexture();
+  const macro = macroTexture(), stone = o.formation === 'rock' && o.metres ? stoneFace(macro, o.metres, length(positionView)) : null;
+  const baseUV = stone ? stone.uv : uv().mul(vec2(rx, ry)).add(scroll), wideUV = stone ? stone.flat : baseUV; // (`wideUV`: for slow variation, never jumps)
   const ice = o.formation === 'ice', rock = o.formation === 'rock';
   if (ice) mat.userData.ice = true;
   const natural = ice || rock || o.formation === 'sediment';
   // Deck UVs include coloured kerbs at u=0 and u=1. Never rotate these atlas
   // borders through the middle of an ice or mud racing lane.
   const scatter = rock || (natural && o.worldUV);
-  const mWarp = texture(macro, baseUV.mul(vec2(0.0763, 0.0955)).add(vec2(0.117, 0.361)));
+  const mWarp = texture(macro, wideUV.mul(vec2(0.0763, 0.0955)).add(vec2(0.117, 0.361)));
   const warpedBase = scatter ? baseUV.add(mWarp.rg.sub(0.5).mul(rock ? 0.176 : 0.125)) : baseUV;
-  const field = scatter ? patches(warpedBase, rock ? 0.142 : ice ? 0.81 : 0.46) : undefined;
-  const plx = o.parallax ?? 0;
+  const field = scatter ? patches(warpedBase, rock ? 0.142 : ice ? 0.81 : 0.46, stone ?? undefined) : undefined;
+  const plx = stone ? 0 : o.parallax ?? 0;
   const span = o.core ? heightSpan(set) : [0, 1] as [number, number]; // (what the height channel really uses)
   const core = !!o.core, shaded = core && plx > 0 && (o.layers ?? 10) >= 12;
   const looked = plx > 0 ? pomUV(set.map, warpedBase, plx, o.layers ?? 10, field, shaded ? Math.min(5, 1 / (span[1] - span[0])) : 0) : warpedBase, pUV = shaded ? looked.xy : looked;
@@ -221,7 +236,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   }
 
   // ---- albedo ----
-  const macroV = mWarp.r.mul(0.6).add(texture(macro, baseUV.mul(0.0217).add(0.37)).g.mul(0.4));
+  const macroV = mWarp.r.mul(0.6).add(texture(macro, wideUV.mul(0.0217).add(0.37)).g.mul(0.4));
   const macroAmt = o.macro ?? 0.22;
   const broad = smoothstep(0.16, 0.84, macroV.add(mWarp.b.sub(0.5).mul(0.12)));
   const tintShift = mWarp.b.sub(0.5).mul(0.17);
@@ -272,7 +287,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
     const shade = max(0, max(contact,cavity.mul(0.81)).sub(gravel.a)).mul(exposure).mul(0.77);
     col = col.mul(clamp(float(1).add(ridges.mul(dry)).add(mineral).sub(shade),0.18,1.99));
   }
-  const microAmt = bump ? (o.micro ?? 0) : 0;
+  const microAmt = bump && !stone ? (o.micro ?? 0) : 0;
   const ms = o.microScale ?? [8, 8];
   const localUV = strata ? warpedBase.add(strata.drift.mul(0.073)) : warpedBase;
   // Never multiply the lane atlas (kerbs, panel gaps, drain slots) into the fine relief.
@@ -294,8 +309,12 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   }
   if (o.strata) col = col.mul(strataTint(o.strata));
   if (o.ledge && o.ledge.amount > 0) {
-    ledgeM = smoothstep(0.46, 0.78, nw.y.add(sampleH.sub(0.5).mul(0.28)).add(macroV.sub(0.5).mul(0.2))).mul(o.ledge.amount);
-    col = mix(col, color(o.ledge.color).mul(mix(float(0.82), float(1.12), macroV)), ledgeM);
+    // (what grows or lies on a stone holds in its hollows first, leaves the edges bare and lets the grain of the rock show through)
+    const grain = stone ? clamp(sampleH.sub(span[0]).div(span[1] - span[0]), 0, 1) : null, clump = stone ? texture(macro, stone.flat.mul(0.61)).rg : null;
+    ledgeM = stone ? smoothstep(0.44, 0.7, nw.y.add(grain.sub(0.5).mul(-0.42)).add(clump.x.sub(0.5).mul(0.62)).add(macroV.sub(0.5).mul(0.3))).mul(o.ledge.amount)
+      : smoothstep(0.46, 0.78, nw.y.add(sampleH.sub(0.5).mul(0.28)).add(macroV.sub(0.5).mul(0.2))).mul(o.ledge.amount);
+    const cover = color(o.ledge.color).mul(mix(float(0.82), float(1.12), macroV));
+    col = mix(col, stone ? cover.mul(grain.mul(0.75).add(0.55)).mul(clump.y.mul(0.5).add(0.75)) : cover, ledgeM);
   }
   let streak: N = null;
   if (core && rock) { streak = runoff(macro, positionWorld, nw.y, nw.xz, mWarp.r, oneMinus(sampleH)); col = mix(col, col.mul(vec3(...RUNOFF_TINT)), streak.mul(0.72)); }
@@ -326,7 +345,8 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
       const detailMap = scatter ? set.normalMap : detailNormalTexture(o.detailKind ?? 'grit');
       const plane = localUV.mul(o.detailScale ?? 5.3);
       const spun = vec2(plane.x.mul(0.8).sub(plane.y.mul(0.6)),plane.x.mul(0.6).add(plane.y.mul(0.8)));
-      const d = texture(detailMap, spun.add(mWarp.rg.mul(0.617))).bias(0.38).xy.mul(2).sub(1);
+      const turn = (v: N): N => vec2(v.x.mul(0.8).sub(v.y.mul(0.6)), v.x.mul(0.6).add(v.y.mul(0.8))).mul(o.detailScale ?? 5.3), fineT = texture(detailMap, spun.add(mWarp.rg.mul(0.617)));
+      const d = (stone ? fineT.grad(turn(stone.dx), turn(stone.dy)) : fineT.bias(0.38)).xy.mul(2).sub(1);
       const dT = vec2(d.x.mul(0.8).add(d.y.mul(0.6)), d.y.mul(0.8).sub(d.x.mul(0.6)));
       nxy = nxy.add(dT.mul(detStr).mul(ssInv(64.0, 6.0, dist)));
     }
@@ -338,7 +358,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
         .add(texture(o.triplanar.set.normalMap, pw.xy.mul(o.triplanar.scale)).mul(wz.mul(inv))).xyz.mul(2).sub(1);
       n = mix(n, tn, triBlend.mul(0.8));
     }
-    if (o.ledge && o.ledge.amount > 0) n = mix(n, vec3(n.x.mul(0.35), n.y.mul(0.35), 1.0), ledgeM.mul(0.65));
+    if (o.ledge && o.ledge.amount > 0) n = mix(n, vec3(n.x.mul(stone ? 0.8 : 0.35), n.y.mul(stone ? 0.8 : 0.35), 1.0), ledgeM.mul(0.65));
     if (ice) n = mix(vec3(0, 0, 1), n, float(0.038).add(oneMinus(smoothstep(0.4, 0.85, sampleH)).mul(0.278)));
     if (wetAmt > 0) n = normalize(mix(n, vec3(0,0,1), smoothstep(0.08,0.73,puddle)).add(vec3(core ? ripple.add(poolWaves(wpos, length(fwidth(wpos))).mul(puddle)) : ripple,0)));
     if (snowAmt > 0) n = mix(n, vec3(0, 0, 1), snowM.mul(0.78));
@@ -351,7 +371,9 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
     }
     // Modulate UV kept in compact range via baseUV derivatives so high sAcc never loses precision
     if (core) { const flat = normalize(n); tilt = gravel ? flat.xy.add(gravel.rg.sub(128/255).mul(exposure).mul(2.42)) : flat.xy; }
-    const roadNormal = safePerturbNormal(normalize(n), baseUV, dist);
+    // (a stone knows its directions in the world, no need to work them out from the UVs of neighbouring pixels)
+    const lean = stone ? n.xy.div(max(n.z, float(0.35))).mul(ssInv(520.0, 130.0, dist)) : null;
+    const roadNormal = stone ? normalize(normalize(normalView).add(cameraViewMatrix.mul(vec4(stone.T.mul(lean.x).add(stone.B.mul(lean.y)), 0.0)).xyz)) : safePerturbNormal(normalize(n), baseUV, dist);
     mat.normalNode = roadNormal;
     if (gravel) {
       const slope = gravel.rg.sub(128/255).mul(exposure).mul(2.42);

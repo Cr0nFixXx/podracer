@@ -18,7 +18,7 @@ export function settleEdge(coverage: N, contrast: N, detail: N) {
 /** A triangle's three corners reference three patches of one scan. Neighbours
  * share the transforms on their common edge; the third weight goes to zero.
  * Gradients belong to the continuous surface, not to the jumps in the hash. */
-export function patches(q: N, rotation: number) {
+export function patches(q: N, rotation: number, slopes?: { dx: N; dy: N }) {
   const grid = vec2(q.x.sub(q.y.mul(0.577350269)), q.y.mul(1.154700538)).mul(1.48);
   const base = floor(grid), f = fract(grid), sum = f.x.add(f.y), upper = step(1, sum);
   const bary = vec3(abs(oneMinus(sum)), mix(f, oneMinus(f.yx), upper));
@@ -42,7 +42,7 @@ export function patches(q: N, rotation: number) {
   };
   const a = corner(base.add(upper)), b = corner(base.add(vec2(1, 0))), c = corner(base.add(vec2(0, 1)));
   const blend = (x: N, y: N, z: N, weight: N) => x.mul(weight.x).add(y.mul(weight.y)).add(z.mul(weight.z));
-  const dx = dFdx(q), dy = dFdy(q);
+  const dx = slopes?.dx ?? dFdx(q), dy = slopes?.dy ?? dFdy(q); // (`slopes`: where q jumps from one projection to the next, its own derivatives would draw a line)
   return {
     // POM uses a fixed triangle during the short march. The offset is in the
     // original tangent plane, so this works with rotated/scaled patches too.

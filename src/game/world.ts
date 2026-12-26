@@ -214,6 +214,8 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const builtWall = hasBuiltWall(theme), rockTex = builtWall ? cliffTex : wallTex;
   const rockMat = builtWall ? surfaceMaterial(rockTex, { ...wallOpts, formation: 'rock', strata: STRATA[theme.id] }) : wallMat;
   if (builtWall) { rockMat.name = 'rock'; disposables.push(rockMat); }
+  // Stones, rock rows and arches: the same rock laid on in metres (2026-12-26, plan step 2B, `stoneFace`). A wall keeps its own UVs.
+  const stoneMat = surfaceMaterial(rockTex, { ...wallOpts, formation: 'rock', strata: STRATA[theme.id], metres: 5.2, micro: 0 }); stoneMat.name = 'stone'; disposables.push(stoneMat);
   // Rock inside tunnels and caves: the walls' photo set projected in world space, lit by the tunnel's own lamps (`caveMaterial`).
   // `lit` reads the baked light per vertex (vault, shelves, end walls), `flat` has a fixed amount (instanced stalactites).
   // A BUILT wall keeps the vault's own UVs instead (panels follow the tube; projected in world space their seams would cross it at
@@ -691,7 +693,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     disposables.push(wm, wp.geometry);
     if (T === 'ocean') addViaductPiers(td, group, abutmentMetal, disposables, 44, s => s.bridge || s.tun === 2 ? null : ({ bot: waterY - 8, top: s.y - 1.2, w: s.hw * 1.65, r: 1.9 }), roadClear);
   } else if (T === 'prison') {
-    addAsteroidBelt(td, group, rockMat, disposables, rng);
+    addAsteroidBelt(td, group, stoneMat, disposables, rng);
     // Session 20: the decks of the prison station stand on piers on the moon surface (no more stilts into the void)
     addViaductPiers(td, group, abutmentMetal, disposables, 56, s => s.zeroG || s.bridge || s.surf > 0 ? null : ({ bot: heightAt(s.x, s.z) - 3, top: s.y - 1.5, w: s.hw * 1.7, r: 2.5 }), roadClear);
   }
@@ -701,23 +703,23 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const tall: TallSpot[] = [...campus];
   const detention = addDetention(td,campus,group,disposables);
   const decorCells = scatterDecor(theme, group, td, heightAt, distToTrack, gfx, disposables, rng, rockTex, roadClear, waterY, tall);
-  decorCells.push(...shoulderScree(edgeStrips, edgeY, field.edgeDist, rockMat, group, gfx, disposables));
+  decorCells.push(...shoulderScree(edgeStrips, edgeY, field.edgeDist, stoneMat, group, gfx, disposables));
   decorCells.push(...chips.build(group, disposables));
-  addArches(td, group, rockMat, disposables, rng, roadClear, heightAt, waterY, T === 'prison');
+  addArches(td, group, stoneMat, disposables, rng, roadClear, heightAt, waterY, T === 'prison');
   // obstacle rocks on the track are the closest rocks of all → HQ boulder (wallMat has no uv repeat: 2.4 rock units per tile)
   const obstRockH = gfx.geometry >= 2 ? heightSampler(rockTex) : undefined;
-  const obstFx = addObstacles(td, group, theme, rockMat, disposables, gfx.geometry >= 2 ? boulderGeometry(gfx.geometry >= 3 ? 6 : 5, 9, 1.05, obstRockH, 2.4) : undefined);
-  decorCells.push(...addBorderRocks(td, group, rockMat, gfx, field.edgeDist, groundY, obstRockH, disposables));
+  const obstFx = addObstacles(td, group, theme, stoneMat, disposables, gfx.geometry >= 2 ? boulderGeometry(gfx.geometry >= 3 ? 6 : 5, 9, 1.05, obstRockH, 2.4) : undefined);
+  decorCells.push(...addBorderRocks(td, group, stoneMat, gfx, field.edgeDist, groundY, obstRockH, disposables));
   progress(0.9, 'Platziere Streckendetails …'); await yield_();
   // Session 15: objects are seated on the LOWEST ground point under their footprint (sampling only the centre left them floating on slopes)
   const groundMin = (x: number, z: number, r: number) => Math.min(heightAt(x, z), heightAt(x + r, z), heightAt(x - r, z), heightAt(x, z + r), heightAt(x, z - r));
   const props = addProps(td, theme, group, gfx, (x, z) => groundMin(x, z, 1.4), disposables, rng, roadClear, roadDispOff);
   addSciFi(td, theme, group as never, disposables, (x, z) => groundMin(x, z, 1.6), roadDispOff);
   const mech = addMechProps(td, theme, group, disposables, (x, z) => groundMin(x, z, 2.8), roadClear, waterY, gfx.detail);
-  const setPieces = buildSetPieces(td, theme, group, disposables, rockMat, (x, z) => groundMin(x, z, 2.5),
+  const setPieces = buildSetPieces(td, theme, group, disposables, stoneMat, (x, z) => groundMin(x, z, 2.5),
     td.zgRocks.length ? { cliff: rockTex.map, regolith: groundTex.map, quality: geoQ } : undefined);
   const landRock = surfaceMaterial(rockTex, {
-    formation: 'rock', detailKind: detailKindForTheme(theme.id),
+    formation: 'rock', metres: 7.5, core, detailKind: detailKindForTheme(theme.id),
     strata: STRATA[theme.id], ledge: wallLedge, cloud: theme.clouds * 0.4,
     macro: 0.35, detail: 0.3, normalScale: 1.35, bump,
     emissive: theme.id === 'lava' ? '#ff5a10' : '#c87aff',
@@ -1821,7 +1823,7 @@ function scatterDecor(
   const det = gfx.detail; const gq = gfx.geometry; const dens = Math.min(2.6, Math.max(1, td.N / 3000) * 1.2);
   const rockMat = surfaceMaterial(wallTex, {
     formation: 'rock', detailKind: detailKindForTheme(theme.id),
-    strata: STRATA[theme.id], repeat: [2, 2], normalScale: 1.55,
+    strata: STRATA[theme.id], metres: 5.2, core: gfx.engine === 'next' && surfaceCore(), normalScale: 1.55,
     emissive: theme.id === 'lava' ? '#ff5a10' : '#c87aff',
     emissiveIntensity: theme.id === 'lava' ? 1.35 : theme.id === 'crystal' ? 0.6 : 0,
   });
@@ -1980,7 +1982,7 @@ function scatterDecor(
   // landmarks, trees and approach signs in the same places on every preset.
   const bedding = layersFor(theme.id);
   const shelfMat = surfaceMaterial(wallTex, {
-    formation: 'rock', strata: STRATA[theme.id], detailKind: detailKindForTheme(theme.id),
+    formation: 'rock', metres: 6.4, core: gfx.engine === 'next' && surfaceCore(), strata: STRATA[theme.id], detailKind: detailKindForTheme(theme.id),
     vertexColors: true, bump: gfx.bumpMapping ?? true, normalScale: 1.14, cloud: theme.clouds * 0.35,
     ledge: bedding.ledgeColor && bedding.ledgeAmt ? { color: bedding.ledgeColor, amount: bedding.ledgeAmt * 0.52 } : undefined,
     emissive: theme.id === 'lava' ? '#ef4711' : '#974bcb',
