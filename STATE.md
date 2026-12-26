@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 12 (Sitzung 11 unterbrochen; Wiederaufnahme auf `01a29b76-…_Claude_B4`, Sitzung 6 war unterbrochen. Auftrag: Stand fortsetzen, Streckennamen unverändert)
+**Session Number:** 13 (Parallelbetrieb Teil 3, Sitzung 11 unterbrochen; Wiederaufnahme auf `01a29b76-…_Claude_B4`, Sitzung 6 war unterbrochen. Auftrag: Stand fortsetzen, Streckennamen unverändert)
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -26,6 +26,15 @@ Part of the Skill: arena-wa-state
 **Acceptance criteria:** Jeder Schritt erfüllt die Abnahme in seiner Plandatei. Vergleichswerte der 17 Strecken in [PLAN.PART2.md](PLAN.PART2.md) bleiben gleich.
 
 **Required checks:** npm run check, harness:build, build:web, check:net, build. Dazu ab Schritt 1A der Kontaktbogen mit Bewertungsbogen.
+
+## PARALLELBETRIEB
+
+- **Teil 3 läuft parallel** auf eigener Base-Branch `Claude_part3-base` bei `e914bdb` (Code identisch zu `e1fc51c`, dazu nur `PART3.START.md` und `PART3.AGENT.HANDOFF.md`). Session-Branch des zweiten Agenten: `Claude_part3-base_P3`.
+- **Einschätzung:** Parallel möglich mit Einschränkungen. Gemeinsame Dateien mit Teil 2: `data.ts`, `world.ts`, `physics.ts`, `particles.ts`, `props.ts`, `environment.ts`, `session.ts`, `roster.ts`, `audio.ts`, `softBody.ts`, `tools/ci/pods.ts` und die Sim-Werte. Gemeinsame Zustandsdateien: `STATE.md`, `HANDOFF.md`, `TODO.md`, `RENDER.STATE.md`. Der zweite Agent führt nur `STATE.PART3.md`.
+- **Abhängigkeit von Teil 1:** 3B braucht 1H (Material-Kern), Teil 1 ist noch offen. 3A, 3C, 3D und 3E sind startbar.
+- **Plan-Abweichung:** `PLAN.PART3.md` verlangt Start nach Abnahme von Teil 2. Der Auftraggeber hat den parallelen Start freigegeben. Der Merge ist kein Schritt, den der zweite Agent allein macht.
+- **Merge-Reihenfolge (Vorschlag):** Teil 2 zuerst in die Hauptlinie, dann Teil 3 mit Rebase. Konflikte erwartet in `data.ts` (nur die PODS-Abschnitte) und in den Sim-Baselines.
+- **Render-Sandboxes:** Dieser Agent nutzt `arena-sandbox-pve02-01` (CPU, Port 22811) und `arena-gpu-sandbox-pve02-01` (GPU, Port 22822), sobald die Anmeldung klappt. Der zweite Agent bekommt eigene Zugangsdaten vom Auftraggeber. Die Sandboxes werden nie geteilt.
 
 ## TODO PROGRESS LIST
 
@@ -216,6 +225,7 @@ Code von 1D, 1F, 1G und 1M ist fertig und besteht alle automatischen Prüfungen.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-26 (Sitzung 13) | Render-Sandboxes: kein neuer Anmeldeversuch. Die Vorgaben `B4_…`, `Claude_B4_…` und `ab3429…` wurden in Sitzung 7 bis 12 bereits abgelehnt. | BLOCKED | Auftraggeber liefert das gültige Passwort oder einen Schlüssel. |
 | 2026-12-26 (Sitzung 11) | Render-Sandbox | `4f4e32c` | Keine neuen Anmeldeversuche. Die Formen `B4_`, `Claude_B4_`, `CLAUDE_B4_` und `ab3429…` sind alle bereits abgelehnt. Nichts auf dem Server ausgeführt. | BLOCKED | Auftraggeber muss das exakte Passwort oder einen SSH-Schlüssel bestätigen. Details in RENDER.STATE.md. |
 | 2026-12-26 01:58 | Render-Sandbox | `9fa9716` | paramiko Passwort-Login, je ein Versuch, CPU `22811` und GPU `22822` | BLOCKED | `AuthenticationException` auf beiden Hosts. Kein Befehl auf dem Server ausgeführt. |
 | 2026-12-26 00:57 | Render-Sandbox | `221bd1a` | Erreichbarkeit beider Hosts ohne Passwort (`PreferredAuthentications=none`) | BLOCKED | Ports 22811 und 22822 erreichbar, Methoden `publickey,password`. Keine Anmeldung in diesem Lauf. Details in RENDER.STATE.md. |
@@ -297,7 +307,8 @@ Code von 1D, 1F, 1G und 1M ist fertig und besteht alle automatischen Prüfungen.
 
 ## COMMITS
 
-- **`THIS`:** Sitzung 12: Wiederaufnahme. Render-Sandboxes auf 22811 und 22822 mit der Vorgabe `Claude_B4_ab3429…` erneut abgelehnt (je ein Versuch, Paramiko). BLOCKED. RENDER.STATE.md ergänzt.
+- **`THIS`:** Sitzung 13: Parallelbetrieb Teil 3 dokumentiert. Base-Branch `Claude_part3-base` bei `e914bdb` angelegt, Handoff und Startbefehl dort committet. Render-Sandboxes weiterhin ohne Anmeldung (BLOCKED, kein neuer Versuch).
+- **`8c3b47b`:** Sitzung 12: Wiederaufnahme. Render-Sandboxes auf 22811 und 22822 mit der Vorgabe `Claude_B4_ab3429…` erneut abgelehnt (je ein Versuch, Paramiko). BLOCKED. RENDER.STATE.md ergänzt.
 - **`c9a2927`:** Sitzung 11: Wiederaufnahme. Render-Sandboxes weiterhin ohne Anmeldung, BLOCKED. Repo nach Neustart wiederhergestellt.
 - **`4f4e32c`:** Sitzung 10: Anmeldung auf beiden Render-Sandboxes mit Suffix-Passwort erneut abgelehnt, BLOCKED. RENDER.STATE.md ergänzt.
 - **`d62270f`:** Sitzung 9: Render-Sandboxes erneut abgelehnt (Vorgabe-Form), Handoff ergänzt.

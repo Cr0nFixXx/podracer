@@ -27,10 +27,13 @@ Diese Datei enthält keine Zugangsdaten. Passwörter nie hier ablegen.
 | 2026-12-26 (Sitzung 12) | Je ein Versuch mit `Claude_B4_ab3429…` auf `22811` und `22822`, Paramiko, Host-Key ignoriert. Keine weiteren Varianten. | `Authentication failed` auf beiden Hosts. Blockiert. |
 | 2026-12-26 (Sitzung 11) | Keine neuen Versuche. Alle Formen (`B4_`, `Claude_B4_`, `CLAUDE_B4_`, `ab3429…`) sind bereits abgelehnt. Eine weitere Variante würde nur raten. | Nicht geprüft, BLOCKED |
 | 2026-12-26 00:57 (Sitzung 7, vierter Lauf) | Erreichbarkeit ohne Passwort: `ssh -o PreferredAuthentications=none` auf `22811` und `22822` | Beide Hosts erreichbar, bieten `publickey,password`. Kein Passwort gesendet, da alle bisherigen Formen (`B4_`, `Claude_B4_`, `CLAUDE_B4_`) abgelehnt wurden. |
+| 2026-12-26 (Sitzung 13) | Kein Anmeldeversuch. Vorgabe-Passwörter sind seit Sitzung 7 bis 12 abgelehnt. Neue Sandbox-Namen notiert: `arena-sandbox-pve02-01` (CPU, 22811) und `arena-gpu-sandbox-pve02-01` (GPU, 22822). | BLOCKED |
 
 **Stand: nicht eingerichtet, Anmeldung abgelehnt (beide Hosts, Hosts sind erreichbar). Auch Sitzung 10, 11 und 12 abgelehnt.** Es wurde nichts auf dem Server verändert. `/root/RENDER.STATE.md` existiert dort noch nicht.
 
 ## Nächste Aktion
+
+Zweiter Agent (Teil 3) bekommt eigene Zugangsdaten vom Auftraggeber. Die Sandboxes werden nicht geteilt.
 
 1. Auftraggeber bestätigt das exakte Passwort oder stellt einen SSH-Schlüssel bereit.
 2. Anmeldung prüfen: `ssh -p 22811 root@connect0.k-obs.com` (Host-Key-Warnungen ignorieren).
