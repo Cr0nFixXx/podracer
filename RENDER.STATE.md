@@ -30,6 +30,7 @@ Diese Datei enthält keine Zugangsdaten. Passwörter nie hier ablegen.
 | 2026-12-26 (Sitzung 13) | Kein Anmeldeversuch. Vorgabe-Passwörter sind seit Sitzung 7 bis 12 abgelehnt. Neue Sandbox-Namen notiert: `arena-sandbox-pve02-01` (CPU, 22811) und `arena-gpu-sandbox-pve02-01` (GPU, 22822). | BLOCKED |
 | 2026-12-26 (Sitzung 15) | Je ein Versuch mit `Claude_B4_…` auf `22811` (CPU, `arena-sandbox-pve02-01`) und `22822` (GPU, `arena-gpu-sandbox-pve02-01`), Paramiko, Host-Key ignoriert | `AuthenticationException` auf beiden Hosts. Blockiert. Keine weiteren Varianten. |
 | 2026-12-26 (Sitzung 16) | Kein Anmeldeversuch. Branch auf `b026a5e` wiederhergestellt, Vorgabe-Passwörter seit Sitzung 7 bis 15 abgelehnt. | BLOCKED |
+| 2026-12-26 (Sitzung 17) | Kein Anmeldeversuch. Vorgabe-Format `Claude_B4_ab3429…` ist in Sitzung 7 bis 15 achtmal abgelehnt. Ohne neues Passwort oder neuen Schlüssel würde ein weiterer Versuch nur die Sperre riskieren. Zugriff auf `/root` der Sandbox besteht nicht (Benutzer `user`), deshalb liegt die Doku hier im Repo. | BLOCKED |
 
 **Stand: nicht eingerichtet, Anmeldung abgelehnt (beide Hosts, Hosts sind erreichbar). Auch Sitzung 10, 11 und 12 abgelehnt.** Es wurde nichts auf dem Server verändert. `/root/RENDER.STATE.md` existiert dort noch nicht.
 
