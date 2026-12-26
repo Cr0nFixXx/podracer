@@ -20,6 +20,7 @@ Diese Datei enthält keine Zugangsdaten. Passwörter nie hier ablegen.
 |---|---|---|
 | 2026-12-25 | Anmeldung mit zwei Passwortformen (Platzhalter `<DEINE-HEX-ID>` durch `B4` und `Claude_B4` ersetzt) | `Authentication failed`. Keine Einrichtung möglich. |
 | 2026-12-25 (Sitzung 7, zweiter Lauf) | Anmeldung auf CPU-Sandbox (`22811`) mit `Claude_B4_…` und `CLAUDE_B4_…`, auf GPU-Sandbox (`22822`) mit `Claude_B4_…` | `Permission denied (publickey,password)` auf beiden Hosts. Keine Einrichtung möglich. Nicht weiter probiert, um keine Sperre auszulösen. |
+| 2026-12-26 (Sitzung 7, dritter Lauf) | Je ein Anmeldeversuch mit dem vom Auftraggeber gelieferten Format `Claude_B4_…` auf CPU (`22811`) und GPU (`22822`) per SSH-Passwort | `Authentication failed` auf beiden Hosts. Keine weiteren Varianten probiert. |
 
 **Stand: nicht eingerichtet, nicht erreichbar (beide Hosts).** Es wurde nichts auf dem Server verändert. `/root/RENDER.STATE.md` existiert dort noch nicht.
 
