@@ -14,7 +14,7 @@ import { PILOTS, PODS, STAT_KEYS, type PodDef } from '../../src/game/data';
 import { styleChoices } from '../../src/game/styleChoices';
 import { tuneTiers, NO_KIT, type KitSpec } from '../../src/game/podKitParts';
 import { podCollision, podEnvelope, HULL_SLAB } from '../../src/game/podDesigns';
-import { assembleHero, assembleRival, segFor } from '../../src/game/podAssembly';
+import { assembleHero, assembleRival, segFor, MID_SEG } from '../../src/game/podAssembly';
 import BASE from './pods-baseline.json';
 import SHAPES from './pods-shapes.json';
 import HULLS from '../../src/game/podHulls.json';
@@ -27,7 +27,8 @@ const TOL = { wide: 0.55, lowEngine: 0.07, lowCockpit: 0, /** how much wider tha
 /** Triangle / draw budgets. Old pods are measured against their Session 19 numbers (`budgetRef` in pods-baseline.json):
  *  the player pod may grow 20 % below Ultra, a near Gegner must not grow at all. New pods and Ultra have absolute caps. */
 const BUDGET = { playerGrow: 1.2, newPlayerHigh: 70000, newRivalNear: 26000, ultraPlayer: 250000, ultraPlayerDraws: 110, ultraRival: 100000, rivalDraws: 60, far: 1100,
-  /** Part 3 (3A, PLAN.PART3.md "Neue Budgets"): the player pod on the fourth stage (Ultra with `podGeoExtra`), factory pod and every outfit. Extrem (1.2 M) follows with 3B..3MZ. */ stage4Player: 500000 };
+  /** Part 3 (3A, PLAN.PART3.md "Neue Budgets"): the player pod on the fourth stage (Ultra with `podGeoExtra`), factory pod and every outfit. Extrem (1.2 M) follows with 3B..3MZ. */ stage4Player: 500000,
+  /** Part 3 (3A-4): the mid stage of a Gegner (static, 3 shared draws, built from 14 segments on every stage). */ mid: 40000, midDraws: 8 };
 const ONLY = process.env.POD, UPDATE = !!process.env.UPDATE, HULL_WRITE = process.env.HULL === 'write';
 let failed = 0;
 const fail = (msg: string) => { failed++; console.log('  FAIL ' + msg); };
@@ -99,9 +100,10 @@ function hero(def: PodDef, quality: number, kit: KitSpec = NO_KIT, clouds?: Clou
   return { meshes: all.meshes, tris: Math.round(all.tris), bodyZ: a.bodyZ, L: bank.L.box, R: bank.R.box, ck: ck.box };
 }
 
-function rival(def: PodDef, quality: number, kit: KitSpec = NO_KIT) {
+/** `withMid`: also build and measure the mid stage (3A-4). The golden numbers (near, far) do not depend on it. */
+function rival(def: PodDef, quality: number, kit: KitSpec = NO_KIT, withMid = false) {
   const pilot = PILOTS.find(p => p.id === def.pilotId) ?? PILOTS[0];
-  const a = assembleRival(def, segFor(quality, true), pilot.head, def.colors, 1, kit);
+  const a = assembleRival(def, segFor(quality, true), pilot.head, def.colors, 1, kit, withMid);
   const near = new Tally(), far = new Tally(); const w = `${def.id} rival q${quality}`;
   for (const b of a.banks) {
     for (const [k, g] of b.buckets) {
@@ -115,8 +117,17 @@ function rival(def: PodDef, quality: number, kit: KitSpec = NO_KIT) {
   for (const [k, g] of a.cockpit) near.add(g, `${w} cockpit ${k}`, k === 'hull' || k === 'glow' ? [...BUCKET, 'color'] : BUCKET);
   for (const b of a.binders) near.add(b.geo, `${w} binder`, ['position', 'normal', 'uv', 'color', 'aPlane', 'aBind', 'aBindCenter', 'aBindSpan'], undefined, false);
   far.add(a.far.hull, `${w} far hull`, ['position', 'normal', 'color']); far.add(a.far.dark, `${w} far dark`, ['position', 'normal']); far.add(a.far.glow, `${w} far glow`, ['position', 'color']);
+  let mid: { meshes: number; tris: number; box: THREE.Box3 } | null = null;
+  if (a.mid) {
+    const m = new Tally();
+    m.add(a.mid.hull, `${w} mid hull`, ['position', 'normal', 'color']); m.add(a.mid.dark, `${w} mid dark`, ['position', 'normal']); m.add(a.mid.glow, `${w} mid glow`, ['position', 'color'], undefined, false);
+    const allowed = { hull: ['position', 'normal', 'color'], dark: ['position', 'normal'], glow: Object.keys(a.far.glow.attributes) }; // glow = a clone of the far glow (distantExhaust reads aLiv and uv)
+    for (const k of ['hull', 'dark', 'glow'] as const) for (const name of Object.keys(a.mid[k].attributes)) if (!allowed[k].includes(name)) fail(`${w}: mid ${k} carries the attribute "${name}" (only what the far materials read belongs there)`);
+    mid = { meshes: m.meshes, tris: Math.round(m.tris), box: m.box };
+  } else if (withMid) fail(`${w}: asked for the mid stage, none built`);
+  const box = near.box.clone();
   for (const g of a.owned) g.dispose();
-  return { near: { meshes: near.meshes, tris: Math.round(near.tris) }, far: { meshes: far.meshes, tris: Math.round(far.tris) } };
+  return { near: { meshes: near.meshes, tris: Math.round(near.tris), box }, far: { meshes: far.meshes, tris: Math.round(far.tris) }, mid };
 }
 
 const r6 = (v: number) => Math.round(v * 1e6) / 1e6;
@@ -127,7 +138,7 @@ function shapeOf(def: PodDef) {
   return { halfW: r6(c.halfW), circles: c.circles.map(q => [r6(q.x), r6(q.z), r6(q.r), q.side]), engL: side(e.engL), engR: side(e.engR), cockpit: [r6(e.cockpit.z), r6(e.cockpit.minY)] };
 }
 
-console.log('pod        hero q1        hero q2        hero q3        hero q4      rival q2      rival q3     far     wide   lowL   lowR   lowCk   hull  stale  result');
+console.log('pod        hero q1        hero q2        hero q3        hero q4      rival q2      rival q3    rival mid     far     wide   lowL   lowR   lowCk   hull  stale  result');
 const fresh: (string | number)[][] = [], shapes: string[] = [], kitNote: string[] = [];
 const hullFresh: Record<string, Record<'L' | 'R' | 'ck', number[][]>> = {};
 const PARTS = ['L', 'R', 'ck'] as const; // left engine side, right engine side, cockpit
@@ -138,7 +149,7 @@ for (const def of PODS) {
   const before = failed;
   // hull: the factory pod at every detail level (a coarser build stands up to 8 cm proud of the finest one) and every outfit below
   const clouds: Clouds = { L: new PartCloud(HULL_SLAB), R: new PartCloud(HULL_SLAB), ck: new PartCloud(HULL_SLAB) };
-  const h = [1, 2, 3].map(q => hero(def, q, NO_KIT, clouds)), n2 = rival(def, 2), n3 = rival(def, 3);
+  const h = [1, 2, 3].map(q => hero(def, q, NO_KIT, clouds)), n2 = rival(def, 2, NO_KIT, true), n3 = rival(def, 3, NO_KIT, true); // (both with the mid stage: stage 3 builds it from 14 segments, too)
   const h4 = hero(def, 4, NO_KIT, clouds); // fourth stage (3A): not in `row` – the golden numbers of pods-baseline.json stay as they were, the budgets below guard it
   const row = [def.id, ...h.flatMap(x => [x.meshes, x.tris]), n2.near.meshes, n2.near.tris, n3.near.meshes, n3.near.tris, n2.far.meshes, n2.far.tris];
   fresh.push(row);
@@ -156,6 +167,17 @@ for (const def of PODS) {
   over('player triangles on stage 4', h4.tris, BUDGET.stage4Player); over('player draws on stage 4', h4.meshes, BUDGET.ultraPlayerDraws);
   over('Gegner (near) triangles on Ultra', n3.near.tris, BUDGET.ultraRival); over('Gegner (near) draws', Math.max(n2.near.meshes, n3.near.meshes), BUDGET.rivalDraws);
   over('far LOD triangles', n2.far.tris, BUDGET.far); over('far LOD draws', n2.far.meshes, 3);
+  // mid stage of the Gegner (3A-4): static, three shared draws, the same on every stage, and it is the near model – not something else
+  const m2 = n2.mid, m3 = n3.mid;
+  if (m2 && m3) {
+    over('Gegner (mid) triangles', Math.max(m2.tris, m3.tris), BUDGET.mid); over('Gegner (mid) draws', Math.max(m2.meshes, m3.meshes), BUDGET.midDraws);
+    if (m2.tris !== m3.tris || m2.meshes !== m3.meshes) fail(`${def.id}: the mid stage differs between Gegner stages (${m2.meshes}/${m2.tris} on stage 2, ${m3.meshes}/${m3.tris} on stage 3) – it is built from ${MID_SEG} segments on both`);
+    if (m2.tris < n2.near.tris * 0.35) fail(`${def.id}: the mid stage has only ${m2.tris} of the near model's ${n2.near.tris} triangles – a bucket was lost`);
+    if (m2.tris <= n2.far.tris * 2) fail(`${def.id}: the mid stage (${m2.tris}) is not richer than the far stage (${n2.far.tris})`);
+    const nb = n2.near.box, mb = m2.box, fmt = (b: THREE.Box3) => `[${b.min.toArray().map(v => v.toFixed(2))}] .. [${b.max.toArray().map(v => v.toFixed(2))}]`;
+    if (!nb.clone().expandByScalar(0.02).containsBox(mb)) fail(`${def.id}: the mid stage leaves the near model's box (mid ${fmt(mb)}, near ${fmt(nb)}) – a bank offset is wrong`);
+    for (const ax of ['x', 'y', 'z'] as const) if (mb.max[ax] - mb.min[ax] < 0.85 * (nb.max[ax] - nb.min[ax])) fail(`${def.id}: the mid stage covers only ${((mb.max[ax] - mb.min[ax]) / (nb.max[ax] - nb.min[ax]) * 100).toFixed(0)} % of the near model along ${ax}`);
+  }
   // physics shapes vs their golden numbers
   const shape = shapeOf(def); shapes.push(`    ${JSON.stringify(def.id)}: ${JSON.stringify(shape)}`);
   if (!UPDATE && JSON.stringify(shape) !== JSON.stringify((SHAPES as Record<string, unknown>)[def.id]))
@@ -225,7 +247,7 @@ for (const def of PODS) {
   kitNote.push(`${def.id.padEnd(9)} kit: player Ultra up to ${String(kitMeshes).padStart(3)} meshes (+${kitMeshes - hq.meshes}) / ${String(kitTris).padStart(6)} (+${kitTris - hq.tris}) · stage 4 up to ${String(kit4Tris).padStart(6)} · Gegner with Style-Teile up to ${String(kitRival).padStart(5)} · wide ${kitWide.toFixed(2)} · low ${kitLow.toFixed(2)} · Teile raise the top by ${(kitTop - Math.max(hq.L.max.y, hq.R.max.y)).toFixed(2)} · hull: ${hullPts} corners`);
   const c = (m: number, t: number) => `${String(m).padStart(3)}/${String(t).padStart(6)}`;
   const f = (v: number) => v.toFixed(2).padStart(6);
-  console.log(`${def.id.padEnd(9)} ${c(h[0].meshes, h[0].tris)}     ${c(h[1].meshes, h[1].tris)}     ${c(h[2].meshes, h[2].tris)}     ${c(h4.meshes, h4.tris)}    ${c(n2.near.meshes, n2.near.tris)}    ${c(n3.near.meshes, n3.near.tris)}  ${c(n2.far.meshes, n2.far.tris).trim().padStart(6)} ${f(wide)} ${f(lowL)} ${f(lowR)} ${f(lowCk)} ${f(Math.min(hullOut, 9.99))} ${f(Math.min(hullSlack, 9.99))}  ${failed > before ? 'FAIL' : 'ok'}`);
+  console.log(`${def.id.padEnd(9)} ${c(h[0].meshes, h[0].tris)}     ${c(h[1].meshes, h[1].tris)}     ${c(h[2].meshes, h[2].tris)}     ${c(h4.meshes, h4.tris)}    ${c(n2.near.meshes, n2.near.tris)}    ${c(n3.near.meshes, n3.near.tris)}    ${m2 ? c(m2.meshes, m2.tris) : '   -/     -'}  ${c(n2.far.meshes, n2.far.tris).trim().padStart(6)} ${f(wide)} ${f(lowL)} ${f(lowR)} ${f(lowCk)} ${f(Math.min(hullOut, 9.99))} ${f(Math.min(hullSlack, 9.99))}  ${failed > before ? 'FAIL' : 'ok'}`);
 }
 if (UPDATE) console.log('\npods-baseline.json rows:\n' + fresh.map(r => '    ' + JSON.stringify(r)).join(',\n') + '\n\npods-shapes.json:\n{\n' + shapes.join(',\n') + '\n  }');
 console.log(''); for (const l of kitNote) console.log(l);

@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { PILOTS, PODS } from '../../src/game/data';
 import { KIND, MAT, MB, hinge, type Surf } from '../../src/game/forge';
 import { PartBuilder, TILE, cyl, lathe, prof, tube, withTess } from '../../src/game/podKit';
-import { assembleHero, podQuality, segFor } from '../../src/game/podAssembly';
+import { MID_SEG, assembleHero, assembleRival, podQuality, segFor } from '../../src/game/podAssembly';
 import { PRESETS, defaultGfx, sanitizeGfx } from '../../src/game/settings';
 
 export interface Bench {
@@ -221,5 +221,37 @@ export function podTests({ test, ok, eq }: Bench) {
     eq(again, s3, 'stage 3 after a stage 4 build:');
     eq(s4.draws, s3.draws, 'draw calls of the engine buckets:');
     ok(s4.tris > s3.tris * 1.25 && s4.tris < s3.tris * 2.2, `stage 4 triangles in the bank buckets: ${s3.tris} -> ${s4.tris}`);
+  });
+
+  // ---- 3A-4: the mid stage of a Gegner -------------------------------------------------------------------------------------------------------------------
+  test('pods: 3A-4 the mid stage is optional, the same on every stage, and frozen in the neutral pose', () => {
+    const def = PODS.find(p => p.id === 'cinder')!, head = (PILOTS.find(p => p.id === def.pilotId) ?? PILOTS[0]).head;
+    const make = (seg: number, mid: boolean) => assembleRival(def, seg, head, def.colors, 1, undefined, mid);
+    const same = (a: ArrayLike<number>, b: ArrayLike<number>) => { if (a.length !== b.length) return false; for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return false; return true; };
+    const tris = (g: THREE.BufferGeometry) => (g.index ? g.index.count : g.attributes.position.count) / 3;
+    const sig = (a: ReturnType<typeof make>) => JSON.stringify([a.banks.map(b => [...b.buckets].map(([k, g]) => [k, g.attributes.position.count, tris(g)])), [...a.cockpit].map(([k, g]) => [k, g.attributes.position.count, tris(g)])]);
+    const plain = make(MID_SEG, false), near = make(MID_SEG, true), fine = make(segFor(3, true), true);
+    ok(plain.mid === undefined, 'no mid stage unless it is asked for');
+    ok(!!near.mid && !!fine.mid, 'asked for: there, on stage 2 and on stage 3');
+    eq(sig(near), sig(plain), 'asking for the mid stage leaves the near model as it was:');
+    const m = near.mid!, f = fine.mid!;
+    eq(Object.keys(m.hull.attributes).sort(), ['color', 'normal', 'position'], 'hull attributes (what the far hull material reads):');
+    eq(Object.keys(m.dark.attributes).sort(), ['normal', 'position'], 'dark attributes:');
+    ok(!!m.glow.attributes.position && !!m.glow.attributes.color, 'glow keeps what the far glow material reads');
+    // the same on every stage: stage 3 builds it from MID_SEG segments, not from its own 28
+    eq([tris(f.hull), tris(f.dark), tris(f.glow)], [tris(m.hull), tris(m.dark), tris(m.glow)], 'triangles from stage 3 and stage 2:');
+    ok(same(f.hull.attributes.position.array, m.hull.attributes.position.array) && same(f.dark.attributes.position.array, m.dark.attributes.position.array), 'identical vertices from stage 3 and stage 2');
+    const total = tris(m.hull) + tris(m.dark) + tris(m.glow);
+    ok(total > tris(near.far.hull) * 2 && total < 40000, `richer than the far stage (${tris(near.far.hull)}) and inside the budget: ${total}`);
+    // frozen: moving the cables moves the near cockpit, not the mid stage
+    const rest = (m.dark.attributes.position.array as Float32Array).slice(), ck = near.cockpit.get('dark')!.attributes.position, ckRest = (ck.array as Float32Array).slice();
+    near.moveCables(new THREE.Matrix4().makeTranslation(0, 0.5, 0), new THREE.Matrix4().makeTranslation(0, -0.5, 0), 0.5);
+    ok(!same(ckRest, ck.array), 'the cables of the near cockpit moved (so the next check means something)');
+    ok(same(rest, m.dark.attributes.position.array), 'the mid stage did not move with them');
+    // the banks sit at their pivots: the hull reaches out to where the engines are
+    m.hull.computeBoundingBox();
+    const reach = Math.max(...near.banks.map(b => Math.abs(b.pivot.x))), box = m.hull.boundingBox!;
+    ok(reach > 0.5 && box.max.x > reach - 0.3 && box.min.x < 0.3 - reach, `hull box x ${box.min.x.toFixed(2)} .. ${box.max.x.toFixed(2)} against the engine pivots at ±${reach.toFixed(2)}`);
+    for (const a of [plain, near, fine]) a.owned.forEach(g => g.dispose());
   });
 }

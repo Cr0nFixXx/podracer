@@ -656,13 +656,68 @@ export interface RivalAssembly extends Base {
   binders: { geo: THREE.BufferGeometry }[];
   /** far LOD (> 48 m): 3 draws */
   far: { hull: THREE.BufferGeometry; dark: THREE.BufferGeometry; glow: THREE.BufferGeometry };
+  /** mid LOD (3A-4): the near model frozen in its neutral pose, 3 draws. Only there when `assembleRival` was asked for it (`withMid`). */
+  mid?: RivalMid;
   /** what every Bruchteil of the racer's Schadensmodell shows on the near model (key = Bruchteil id) */
   breaks: Map<string, BreakShow>;
   owned: THREE.BufferGeometry[];
 }
 
-/** `pattern`: livery pattern 0..5; undefined / negative = the pod's factory pattern. */
-export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors: [string, string, string], pattern?: number, kit: KitSpec = NO_KIT): RivalAssembly {
+/** The mid stage of a Gegner (3A-4), between the near model (animated: flaps, blades, binder, soot, damage) and the far stage (1.100 triangles).
+ *  Static and merged into the three draws of the far stage, so it shares the far stage's materials: `hull` (vertex colours, MeshStandard),
+ *  `dark` and `glow` (the plumes and binder links of the far stage). Attributes: hull `position normal color`, dark `position normal`,
+ *  glow = a clone of the far glow (`position color aLiv uv`, what `distantExhaust` reads). Always built from `MID_SEG` segments, whatever stage
+ *  the near model is on, so it costs the same on every setting. */
+export interface RivalMid { hull: THREE.BufferGeometry; dark: THREE.BufferGeometry; glow: THREE.BufferGeometry }
+export const MID_SEG = 14;
+/** Which of the three draws a near bucket goes to. Everything missing here (flames, petals, lamps, the glow bucket) is not part of the mid stage. */
+const MID_DARK = new Set<string>(['dark', 'rubber', 'glass', 'visor', 'interior', 'leather']);
+/** Buckets that have no baked paint of their own get one flat colour in the mid stage (the hull keeps its livery colours). */
+const MID_TINT: Record<string, number> = { hull: 0x8d939a, steel: 0x8d939a, chrome: 0xc9ced3, copper: 0xa8643a, carbon: 0x1d2024, hazard: 0xd9a21b, suit: 0x8a8e92, skin: 0xa77d62 };
+
+/** A copy of `g` at `at` with only the attributes the far materials read. Indexed, so that the parts merge.
+ *  `tint` (a colour) makes it a hull part: it keeps its own baked `color` (the livery of the hull bucket), a part without one gets `tint` flat. */
+function frozen(g: THREE.BufferGeometry, at: THREE.Vector3, tint?: number): THREE.BufferGeometry {
+  const p = g.attributes.position as THREE.BufferAttribute, nm = g.attributes.normal as THREE.BufferAttribute, n = p.count;
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    pos[i * 3] = p.getX(i) + at.x; pos[i * 3 + 1] = p.getY(i) + at.y; pos[i * 3 + 2] = p.getZ(i) + at.z;
+    nor[i * 3] = nm.getX(i); nor[i * 3 + 1] = nm.getY(i); nor[i * 3 + 2] = nm.getZ(i);
+  }
+  const out = new THREE.BufferGeometry();
+  out.setAttribute('position', new THREE.BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  const col = g.attributes.color as THREE.BufferAttribute | undefined;
+  if (tint !== undefined) { if (col && col.itemSize === 3) out.setAttribute('color', new THREE.BufferAttribute((col.array as Float32Array).slice(), 3)); else bakeSolidColor(out, new THREE.Color(tint)); }
+  if (g.index) out.setIndex(new THREE.BufferAttribute((g.index.array as Uint16Array | Uint32Array).slice(), 1));
+  else { const seq = new Uint32Array(n); for (let i = 0; i < n; i++) seq[i] = i; out.setIndex(new THREE.BufferAttribute(seq, 1)); }
+  return out;
+}
+
+/** Freezes the near model of `a` (neutral pose, nothing hidden) into the three mid draws. Call it before `moveCables` ever ran. */
+function rivalMid(a: Pick<RivalAssembly, 'banks' | 'cockpit' | 'far'>, owned: THREE.BufferGeometry[], where: string): RivalMid {
+  const lists = { hull: [] as THREE.BufferGeometry[], dark: [] as THREE.BufferGeometry[] };
+  const put = (k: string, g: THREE.BufferGeometry, at: THREE.Vector3) => {
+    if (MID_DARK.has(k)) lists.dark.push(frozen(g, at));
+    else if (k in MID_TINT) lists.hull.push(frozen(g, at, MID_TINT[k]));
+  };
+  const zero = new THREE.Vector3(), at = new THREE.Vector3();
+  for (const b of a.banks) {
+    for (const [k, g] of b.buckets) put(k, g, b.pivot);
+    for (const r of b.rotors) put(r.mat, r.geo, at.copy(b.pivot).add(r.pos));
+  }
+  for (const [k, g] of a.cockpit) put(k, g, zero);
+  const merge = (list: THREE.BufferGeometry[], name: string) => {
+    const mg = mergeGeometries(list, false); list.forEach(x => x.dispose());
+    if (!mg) throw new Error(`pod assembly: mid stage "${name}" of ${where} could not be merged`);
+    mg.computeBoundingSphere(); owned.push(mg); return mg;
+  };
+  const glow = a.far.glow.clone(); owned.push(glow); // the plumes and binder links stand for the glow bucket; the clone makes the mid stage independent of the far one
+  return { hull: merge(lists.hull, 'hull'), dark: merge(lists.dark, 'dark'), glow };
+}
+
+/** `pattern`: livery pattern 0..5; undefined / negative = the pod's factory pattern.
+ *  `withMid` (3A-4): also build the mid stage (`RivalAssembly.mid`). Off by default, so that nobody pays for it who does not show it. */
+export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors: [string, string, string], pattern?: number, kit: KitSpec = NO_KIT, withMid = false): RivalAssembly {
   const { b, ck, engineExtras, model, wanted } = base(def, seg, head, true); const L = b.layout; const owned: THREE.BufferGeometry[] = [];
   const liv = pattern !== undefined && pattern >= 0 ? pattern : L.livery;
   const glowCol = new THREE.Color(colors[2]), glowBoost = glowCol.clone().multiplyScalar(1.2);
@@ -805,7 +860,11 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
     const c = glow.attributes.color;
     for (let i=far0.glow.userData.linkStart; i<c.count; i++) c.setXYZ(i,linkCol.r*1.2,linkCol.g*1.2,linkCol.b*1.2);
   }
-  const assembly = { ...b, banks, cockpit, moveCables, binders, far: { hull, dark: far0.dark, glow }, breaks: br.map, owned };
+  const assembly: RivalAssembly = { ...b, banks, cockpit, moveCables, binders, far: { hull, dark: far0.dark, glow }, breaks: br.map, owned };
+  if (withMid) { // before stackTargets / pressureTargets and before moveCables ever ran: the neutral pose. From MID_SEG segments, whatever the near stage is.
+    if (seg <= MID_SEG) assembly.mid = rivalMid(assembly, owned, def.id);
+    else { const low = assembleRival(def, MID_SEG, head, colors, pattern, kit); assembly.mid = rivalMid(low, owned, def.id); low.owned.forEach(g => g.dispose()); }
+  }
   if (L.floatingStack) stackTargets(assembly);
   for (const bank of banks) pressureTargets(bank.buckets);
   return assembly;
