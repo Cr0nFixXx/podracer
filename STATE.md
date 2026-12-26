@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`
 
-**Last Successful Commit:** `a8b40a4d690e8e73b0b062d8e3c54f8f1e602d54`
+**Last Successful Commit:** `caed6d816327fee6b41e9a38d3d4b4abbef74908`
 
 **Remote:** `origin`
 
@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 21
+**Session Number:** 22
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -47,14 +47,14 @@ Part of the Skill: arena-wa-state
    - [x] *1O: Grafikeinstellungen*
    - [x] *1P: Abnahme Teil 1*
 2. [ ] *Teil 2: Strecken und Welten*
-   - [ ] *2A: Gelände-Unterbau und Erosion*
+   - [ ] *2A: Gelände-Unterbau und Erosion* (Punkte 1, 2, 4 und 5 abgenommen, offen ist nur Punkt 3: feines Bodennetz um die Kamera)
    - [x] *2B: Felsbaukasten*
    - [x] *2C: Übergänge und Streckenrelief*
    - [x] *2D: Streu und Erzählorte*
    - [x] *2E: Fluide*
    - [x] *2F: Vegetation*
    - [x] *2G: Architekturbaukasten und Startanlagen*
-   - [ ] *2H: Zerstörbare Objekte*
+   - [x] *2H: Zerstörbare Objekte*
    - [ ] *2I: Spuren und Ablagerung*
    - [ ] *2J: Leben*
    - [ ] *2K: Tatooine: Weltsatz*
@@ -101,17 +101,19 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2H
+**Step:** 2I
 
-**Status:** `PENDING_CHECKS`
+**Status:** `IN_PROGRESS`
 
-Alle fünf Punkte von 2H sind gebaut ([Bericht](docs/verlauf/2026-12-26-zerbrechliches.md)): neun Objektarten aus 12 bis 25 Teilen, Geländer, Fahrtwind und Druckwelle, Feuer, Dampf und Kristallsplitter, Übertragung online mit gleicher Trümmerlage. Offen sind nur die Pflichtprüfungen auf diesem Stand.
+Furchen mit Relief, Randwulst und Schatten je Bodenart, Schnee als Untergrund mit Spur, Verfüllung je Welt und Wind. Der Zwischenstand lag nach einer Unterbrechung nur auf der GPU-Sandbox und ist übernommen.
+
+**Offen aus 2A:** Punkt 3, das Bodennetz mit 0,5 m Maschenweite um die Kamera. Er war bisher nur im [Bericht](docs/verlauf/2026-12-26-erosion.md) vermerkt, deshalb blieb 2A ohne Erklärung offen. Wird direkt nach 2I gebaut, weil beide Schritte dasselbe Netz nutzen.
 
 **Vorgabe des Auftraggebers (25.12.2026):** keine Bildproben auf der RTX 4090 mehr anfordern, Leistungsmessungen erst im Optimierungsteil. Starke Einbrüche meldet er selbst. Bildproben laufen auf der GPU-Sandbox ([Regeln](docs/regeln/tests.md)).
 
 ### NEXT STEP
 
-`/root/bin/gates.sh <SHA dieses Standes>` auf der CPU-Sandbox. Danach 2I (Spuren und Ablagerung).
+2I abschließen: Bildproben auf der GPU-Sandbox (`/root/bin/furche.sh`), Prüfungen `snow:` und `sand:` grün, danach `gates.sh`. Dann 2A, Punkt 3.
 
 **Zweiter Agent:** baut seit 26.12.2026 Teil 3 auf `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_<ERSTELLTE-ID>`, Ausgangspunkt `Claude_part3_base` = `28373c48eb79f6791089c1ae90a50f04e4009075`. Grenze und Regeln: [PART3.AGENT.HANDOFF.md](PART3.AGENT.HANDOFF.md). Vor jedem Commit `node tools/ci/bereiche.mjs teil2`.
 
@@ -267,6 +269,7 @@ Alle fünf Punkte von 2H sind gebaut ([Bericht](docs/verlauf/2026-12-26-zerbrech
 
 #### COMPLETED STEPS
 
+- **2H:** Zerbrechliche Objekte, Geländer, Druckwelle, gleiche Trümmerlage online. Beleg: Prüfläufe auf `caed6d816327fee6b41e9a38d3d4b4abbef74908`, [Bericht](docs/verlauf/2026-12-26-zerbrechliches.md).
 - **2G:** Baukasten, acht Startanlagen, Bausprache je Planet, erfundene Marken. Beleg: Prüfläufe auf `a8b40a4d690e8e73b0b062d8e3c54f8f1e602d54`, [Bericht](docs/verlauf/2026-12-26-bauten.md).
 - **2F:** 19 Pflanzenarten, Wind, Schneelast, Bewuchs auf Bauten. Beleg: Prüfläufe auf `4b111dc`, Zählung und [Bericht](docs/verlauf/2026-12-26-vegetation.md).
 - **2E:** Meer, Lava, Methan, Bäche, Fälle. Beleg: Prüfläufe auf `ae7731c4f7ee1f9c369b815f26dd1056d1699b1b`, [Bericht](docs/verlauf/2026-12-26-fluide.md).
@@ -288,10 +291,10 @@ Alle fünf Punkte von 2H sind gebaut ([Bericht](docs/verlauf/2026-12-26-zerbrech
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-26T21:10Z | 2H | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
-| 2026-12-26T21:07Z | 2H | `THIS` | Pod fliegt im laufenden Spiel durch eine Kiste (boonta, jungle) und streift ein Geländer (jungle), Radeon Pro VII | PASS | 105,5 auf 97,6 m/s, 9 Punkte Hüllenschaden, 16 Teile in Bewegung, Lücke im Geländer. 0 Fehler. |
-| 2026-12-26T21:06Z | 2H | `THIS` | npm run check:net: zwei Rechner, Grafikstufe 1 und 3, 60 und 23 Bilder je Sekunde, gleichzeitiger Treffer, verspätete Nachrichten | PASS | Alle Teile auf beiden bis aufs letzte Bit gleich. |
-| 2026-12-26T21:05Z | 2H | `THIS` | ONLY='breakage:' npm run check:unit, shaderlimits in neun Welten | PASS | 7 Tests, Material mit 11 von 16 Texturen. |
+| 2026-12-26T21:20Z | 2H | `caed6d816327fee6b41e9a38d3d4b4abbef74908` | gates.sh auf der CPU-Sandbox: npm run check, harness:build, build:web, check:net, build | PASS | Alle Exit 0: 450 Modultests, 17 Strecken, gleiche Trümmerlage auf zwei Rechnern, HTTP 200, 662 s. |
+| 2026-12-26T21:07Z | 2H | `caed6d816327fee6b41e9a38d3d4b4abbef74908` | Pod fliegt im laufenden Spiel durch eine Kiste (boonta, jungle) und streift ein Geländer (jungle), Radeon Pro VII | PASS | 105,5 auf 97,6 m/s, 9 Punkte Hüllenschaden, 16 Teile in Bewegung, Lücke im Geländer. 0 Fehler. |
+| 2026-12-26T21:06Z | 2H | `caed6d816327fee6b41e9a38d3d4b4abbef74908` | npm run check:net: zwei Rechner, Grafikstufe 1 und 3, 60 und 23 Bilder je Sekunde, gleichzeitiger Treffer, verspätete Nachrichten | PASS | Alle Teile auf beiden bis aufs letzte Bit gleich. |
+| 2026-12-26T21:05Z | 2H | `caed6d816327fee6b41e9a38d3d4b4abbef74908` | ONLY='breakage:' npm run check:unit, shaderlimits in neun Welten | PASS | 7 Tests, Material mit 11 von 16 Texturen. |
 | 2026-12-26T20:46Z | 2G | `a8b40a4d690e8e73b0b062d8e3c54f8f1e602d54` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 443 Modultests, 26 Modelle, 17 Strecken, Relay, HTTP 200. |
 | 2026-12-26T20:31Z | 2G | `a8b40a4d690e8e73b0b062d8e3c54f8f1e602d54` | Alle 17 Strecken geladen, je drei Ansichten, dazu Tore, Portale, Bögen, Pfeiler auf der Radeon Pro VII | PASS | 0 Fehler, 0 Shadermeldungen. Jedes Bauteil auf jedem Planeten eigen. |
 | 2026-12-26T20:24Z | 2G | `a8b40a4d690e8e73b0b062d8e3c54f8f1e602d54` | ONLY="pieces along" npm run check:unit | PASS | Nichts hängt tiefer als die Höhe aus der Physik, Arme und Schranken haben ihre Länge. |
@@ -490,7 +493,8 @@ Alle fünf Punkte von 2H sind gebaut ([Bericht](docs/verlauf/2026-12-26-zerbrech
 
 ## COMMITS
 
-- **`THIS`:** 2H: Zerbrechliche Hindernisse und Geländer, gleiche Trümmerlage online. 2G: Quittung.
+- **`THIS`:** 2H: Quittung. 2A: Grund für den offenen Haken vermerkt.
+- **`caed6d816327fee6b41e9a38d3d4b4abbef74908`:** 2H: Zerbrechliche Hindernisse und Geländer, gleiche Trümmerlage online. 2G: Quittung.
 - **`a8b40a4d690e8e73b0b062d8e3c54f8f1e602d54`:** 2G: Eigene Bausprache je Planet für Tore, Rotoren, Bögen, Portale und Pfeiler, erfundene Marken.
 - **`6b7e264b3a7e0a740cf3cb8b7932b4d4b98d695e`:** 2F: Quittung und Bericht. 2G: Baukasten und acht Startanlagen im Spiel.
 - **`4b111dc4166cccbb43139b1a7c698923482679e5`:** 2F: Gras in Horsten, Äste liegen auf, Aquilaris startet wieder, Flechten heller.
