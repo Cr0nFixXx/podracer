@@ -3,6 +3,7 @@ import * as TSLmod from 'three/tsl';
 import { detailKindForTheme, detailNormalTexture, heightSpan, lavaDetailTexture, macroTexture, type TexSet } from './textures';
 import { deposits, patches, settleEdge } from './groundSampling';
 import { calmGloss, groundRelief, poolWaves, RELIEF, runoff, RUNOFF_TINT, soaked, WEATHER } from './render/surface';
+import { TUNE } from './render/tuning';
 import type { WaveLook } from './waterDeck';
 import type { LavaLook } from './lavaDeck';
 import { WIND_DIR, type SeaState } from './seaState';
@@ -313,7 +314,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
   if (rain) {
     const low = texture(m, wp.xz.mul(1 / 61)).b.mul(0.6).add(texture(m, wp.xz.mul(1 / 17).add(0.37)).r.mul(0.4)).add(float(0.5).sub(full(gT.a, o.ground)).mul(0.12));
     // (the noise passes 0.56 on a fifth of all ground: about that much of the level country stands under water in heavy rain)
-    pool = smoothstep(0.55, 0.60, low).mul(smoothstep(0.965, 0.991, upright.y)).mul(rain).mul(ssInv(260.0, 120.0, dist));
+    pool = smoothstep(0.55, 0.60, low.add((TUNE.puddles as unknown as N).sub(1).mul(0.11))).mul(smoothstep(0, 0.25, TUNE.puddles as unknown as N)).mul(smoothstep(0.965, 0.991, upright.y)).mul(rain).mul(ssInv(260.0, 120.0, dist));
     col = col.mul(soaked(rain, dry)).mul(mix(float(1), float(0.72), pool)).mul(mix(vec3(1, 1, 1), WEATHER.tint as unknown as N, clamp(rain.mul(0.35).add(pool.mul(0.5)), 0, 1)));
   }
   mat.colorNode = col; if (rain) mat.userData.wet = WEATHER.wet; // (for the harness: the same place dry)

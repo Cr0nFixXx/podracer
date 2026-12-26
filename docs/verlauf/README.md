@@ -6,6 +6,7 @@
 
 | Datum | Änderung | Nachweis |
 |---|---|---|
+| 26.12. | [Grafikeinstellungen](2026-12-26-grafikmenue.md) | Bildvergleich je Regler auf der GPU-Sandbox, Gamepad-Erreichbarkeit im Browser |
 | 26.12. | [Wetter 2.0](2026-12-26-wetter.md) | Bildproben auf der GPU-Sandbox, Modultests über 17 Strecken |
 | 25.12. | [Partikel](2026-12-25-partikel.md) | Licht auf Staub, Abwind der Pods, CPU-Zeit bei 30.000 Partikeln |
 | 25.12. | [Spiegelungen](2026-12-25-spiegelungen.md) | Chromkugel im Tunnel, trockener und nasser Boden, zwei Strecken |

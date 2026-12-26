@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`
 
-**Last Successful Commit:** `25692f1667aded5689a2feeaf1af4cffa4d1a8a1`
+**Last Successful Commit:** `c62906e7865419e689c153a59d4efa622ba807f1`
 
 **Remote:** `origin`
 
@@ -21,7 +21,7 @@ Part of the Skill: arena-wa-state
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
-**Scope and exclusions:** Sitzung 1 lieferte Plan, Ausgangsbilder und Demo. Sitzung 2 lieferte 1A. Sitzung 3 lieferte 1B, 4A und 1C. Sitzung 4 lieferte den Code von 1D und 1E. Sitzung 5 nahm 1E ab und lieferte 1F, 1G, 1M und 1N. Sitzung 6 behebt den durchsichtigen Boden der neuen Kette, holt die offenen Bildproben in der Sandbox nach und setzt mit 1H fort. Sitzung 7 fand und behob die Ursache des durchsichtigen Bodens. Sitzung 8 baut `npm run proben` und nimmt damit 1D, 1F und 1M in der Sandbox ab. Sitzung 9 nimmt 1G mit der Messung des Auftraggebers ab und setzt 1H auf der Render-Sandbox fort. Sitzung 10 richtet die neue Render-Sandbox ein, liefert 1I und setzt mit 1J fort. Sitzung 11 richtet die GPU-Sandbox ein und liefert 1L. Streckenverlauf, Kollisionsformen, Fahrwerte, IDs und Reihenfolgen bleiben in allen Teilen unverändert. Neue Bauten, Tiere und Fahrer sind eigene Entwürfe.
+**Scope and exclusions:** Sitzung 1 lieferte Plan, Ausgangsbilder und Demo. Sitzung 2 lieferte 1A. Sitzung 3 lieferte 1B, 4A und 1C. Sitzung 4 lieferte den Code von 1D und 1E. Sitzung 5 nahm 1E ab und lieferte 1F, 1G, 1M und 1N. Sitzung 6 behebt den durchsichtigen Boden der neuen Kette, holt die offenen Bildproben in der Sandbox nach und setzt mit 1H fort. Sitzung 7 fand und behob die Ursache des durchsichtigen Bodens. Sitzung 8 baut `npm run proben` und nimmt damit 1D, 1F und 1M in der Sandbox ab. Sitzung 9 nimmt 1G mit der Messung des Auftraggebers ab und setzt 1H auf der Render-Sandbox fort. Sitzung 10 richtet die neue Render-Sandbox ein, liefert 1I und setzt mit 1J fort. Sitzung 11 richtet die GPU-Sandbox ein und liefert 1L und 1O. Streckenverlauf, Kollisionsformen, Fahrwerte, IDs und Reihenfolgen bleiben in allen Teilen unverändert. Neue Bauten, Tiere und Fahrer sind eigene Entwürfe.
 
 **Acceptance criteria:** Jeder Schritt erfüllt die Abnahme in seiner Plandatei. Vergleichswerte der 17 Strecken in [PLAN.PART2.md](PLAN.PART2.md) bleiben gleich.
 
@@ -41,7 +41,7 @@ Part of the Skill: arena-wa-state
    - [x] *1I: Texturen in zwei Güteklassen*
    - [x] *1J: Reflexionen*
    - [x] *1K: Partikel 2.0*
-   - [ ] *1L: Wetter 2.0*
+   - [x] *1L: Wetter 2.0*
    - [x] *1M: Kamera, Wackeln, Bewegungsunschärfe*
    - [x] *1N: Farbe und Ausgabe*
    - [ ] *1O: Grafikeinstellungen*
@@ -141,22 +141,25 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 1L
+**Step:** 1O
 
 **Status:** `PENDING_CHECKS`
 
-Alle sechs Punkte von 1L sind gebaut ([Bericht](docs/verlauf/2026-12-26-wetter.md)): Nebelkörper, Sturmfront, Belag auf den Pods, Regen im Licht, Reif auf der Linse, dazu die Tropfen und Blitze aus Sitzung 10. Offen sind nur die Pflichtprüfungen auf dem Commit dieses Standes.
+1L ist abgenommen ([Bericht](docs/verlauf/2026-12-26-wetter.md)). 1O ist gebaut ([Bericht](docs/verlauf/2026-12-26-grafikmenue.md)): Stufe „Extrem“, 14 neue Regler, sechs Reiter mit Kostenhinweis. Offen sind die Pflichtprüfungen auf dem Commit dieses Standes.
 
 **Vorgabe des Auftraggebers (25.12.2026):** keine Bildproben auf der RTX 4090 mehr anfordern, Leistungsmessungen erst im Optimierungsteil. Starke Einbrüche meldet er selbst. Bildproben laufen auf der GPU-Sandbox ([Regeln](docs/regeln/tests.md)).
 
 ### NEXT STEP
 
-Pflichtprüfungen auf dem Commit dieses Standes (`/root/bin/gates.sh <SHA>` auf der CPU-Sandbox). Danach 1O: Stufe „Extrem“ und die neuen Regler in `settings.ts` und `GfxPanels.tsx`.
+Pflichtprüfungen auf dem Commit dieses Standes. Danach 1P: Kontaktbogen aller 17 Strecken auf der GPU-Sandbox, Runden auf `boonta`, `aquilaris`, `magma` mit WebGPU und WebGL2, dann die neue Kette als Standard.
 
 ### LAST CHANGES
 
 #### FILES
 
+- `src/game/settings.ts`, `src/ui/GfxPanels.tsx`, `common.tsx`: Stufe „Extrem“, 14 Regler, sechs Reiter, Kostenpunkte, `GFX_REV` 5 (1O).
+- `src/game/render/tuning.ts`, `cascades.ts`, `surface.ts`, `pipeline.ts`, `volumetrics.ts`, `grade.ts`, `materials.ts`, `terrainMaterial.ts`, `pbrTex.ts`, `Game.ts`: Wirkung der Regler (1O).
+- `tools/harness/menue.mjs`: Bilder des Grafikmenüs und Gamepad-Erreichbarkeit je Reiter.
 - `src/game/render/localFog.ts`, `airVolume.ts`, `Game.ts`: Nebelkörper an Merkmalen der Strecke und Sturmfront als Wand, beide in der Luft der neuen Kette (1L).
 - `src/game/render/coat.ts`, `podMaterials.ts`: Staub, Reif und Wasserfilm auf den Pods (1L).
 - `src/game/render/cloudLight.ts`, `particles.ts`, `Game.ts`: Tropfen und Flocken im Licht von Düsen, Scheinwerfer, Sonne und Blitz, Aufschlag auf den Triebwerken (1L).
@@ -260,9 +263,12 @@ Pflichtprüfungen auf dem Commit dieses Standes (`/root/bin/gates.sh <SHA>` auf 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-26T00:22Z | 1L | `THIS` | npm run check, harness:build, build:web, check:net, build (CPU-Sandbox) | PENDING | |
-| 2026-12-26T00:20Z | 1L | `THIS` | live.mjs auf der Radeon Pro VII: boonta, ashfall, methane, jungle, howler, frost, aquilaris, `engine=next&aa=smaa&sh=3&sd=2&tex=1024&vol=3` | PASS | 0 Shaderfehler, Bilder im [Bericht](docs/verlauf/2026-12-26-wetter.md). |
-| 2026-12-26T00:18Z | 1L | `THIS` | Modultests „local fog“, „storm front“, „coat of the weather“ | PASS | 17 Strecken, kein Sprung über 12 % je Meter, Wand quert die Strecke nie. |
+| 2026-12-26T00:45Z | 1O | `THIS` | npm run check, harness:build, build:web, check:net, build (CPU-Sandbox) | PENDING | |
+| 2026-12-26T00:44Z | 1O | `THIS` | Regler einzeln im laufenden Bild, Radeon Pro VII | PASS | Alle sofort wirksamen Regler über dem Grundrauschen, Tabelle im [Bericht](docs/verlauf/2026-12-26-grafikmenue.md). |
+| 2026-12-26T00:35Z | 1O | `THIS` | menue.mjs, sechs Reiter | PASS | Jede Option mit dem Gamepad erreichbar, keine Seitenfehler. |
+| 2026-12-26T00:32Z | 1L | `c62906e7865419e689c153a59d4efa622ba807f1` | npm run check, harness:build, build:web, check:net, build (CPU-Sandbox) | PASS | Alle Exit 0: 420 Modultests, 17 Strecken, HTTP 200. |
+| 2026-12-26T00:20Z | 1L | `c62906e7865419e689c153a59d4efa622ba807f1` | live.mjs auf der Radeon Pro VII: boonta, ashfall, methane, jungle, howler, frost, aquilaris, `engine=next&aa=smaa&sh=3&sd=2&tex=1024&vol=3` | PASS | 0 Shaderfehler, Bilder im [Bericht](docs/verlauf/2026-12-26-wetter.md). |
+| 2026-12-26T00:18Z | 1L | `c62906e7865419e689c153a59d4efa622ba807f1` | Modultests „local fog“, „storm front“, „coat of the weather“ | PASS | 17 Strecken, kein Sprung über 12 % je Meter, Wand quert die Strecke nie. |
 | 2026-12-25T23:27Z | 1L | `25692f1667aded5689a2feeaf1af4cffa4d1a8a1` | npm run check, harness:build, build:web, check:net, build (CPU-Sandbox) | PASS | Alle Exit 0: 417 Modultests, 17 Strecken, HTTP 200. |
 | 2026-12-25T23:22Z | 1L | `THIS` | npm run check, harness:build, build:web, check:net, build | PENDING | |
 | 2026-12-25T23:22Z | 1L | `THIS` | Bildprobe malastare im Regen, neue Linsentropfen | PENDING | |
@@ -403,7 +409,8 @@ Pflichtprüfungen auf dem Commit dieses Standes (`/root/bin/gates.sh <SHA>` auf 
 
 ## COMMITS
 
-- **`THIS`:** 1L: Nebelkörper, Sturmfront, Belag auf den Pods, Regen im Licht, Reif auf der Linse.
+- **`THIS`:** 1O: Stufe „Extrem“, 14 neue Regler, Grafikmenü mit Reitern.
+- **`c62906e7865419e689c153a59d4efa622ba807f1`:** 1L: Nebelkörper, Sturmfront, Belag auf den Pods, Regen im Licht, Reif auf der Linse.
 - **`25692f1667aded5689a2feeaf1af4cffa4d1a8a1`:** 1L: Feine Linsentropfen, Blitze erhellen Dunst und Staub.
 - **`de7f963ea41de77a12a61fd8079008969a744640`:** 1K: Pods verdrängen Staub, 30.000 Partikel auf Ultra.
 - **`22be3f9414c4082a93402db44b4ba8941b697230`:** 1K: Staub und Rauch im Licht von Sonne, Himmel und Düsen, mit Schatten.

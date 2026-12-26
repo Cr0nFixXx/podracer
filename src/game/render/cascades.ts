@@ -10,6 +10,7 @@
 // what throws the shadow; that distance is felt with comparison lookups alone, so WebGL2 draws the same picture.
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
+import { TUNE } from './tuning';
 import { SH_BACK, type ShadowMapRef, type SunShadow } from '../sunShadow';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -36,7 +37,8 @@ class BoxLight extends THREE.Object3D { target = new THREE.Object3D(); shadow!: 
 
 export interface PodCascades extends SunShadow { readonly rings: readonly { readonly half: number; readonly light: BoxLight; readonly matrix: THREE.Matrix4 }[] }
 
-export function setupPodCascades(sun: THREE.DirectionalLight, scene: THREE.Object3D, quality: number, temporal = true): PodCascades {
+/** `reach` 0.6 … 1.4 scales the far box: shadows further out, each of its texels covers more ground then */
+export function setupPodCascades(sun: THREE.DirectionalLight, scene: THREE.Object3D, quality: number, temporal = true, reach = 1): PodCascades {
   const state = { q: Math.max(0, Math.min(3, quality)), frame: 0 }, tick = uniform(0);
   const last = new THREE.Vector3(1e9, 0, 0), dir = new THREE.Vector3(), at = new THREE.Vector3(), basis = new THREE.Matrix4(), ahead = new THREE.Vector3(0, 0, 1);
   const map = () => RING_MAP[state.q] || 1024;
@@ -49,7 +51,7 @@ export function setupPodCascades(sun: THREE.DirectionalLight, scene: THREE.Objec
     const shadowMap = builder.createRenderTarget(m, m, { count: 0, depth: RING.length, useArrayDepthTexture: true }) as THREE.RenderTarget; shadowMap.depthTexture = depthTexture;
     return (sheet = { shadowMap, depthTexture });
   };
-  const rings = RING.map((half, i) => {
+  const rings = RING.map(h => (h === RING[2] ? h * reach : h)).map((half, i) => {
     const light = new BoxLight(), sh = (light.shadow = sun.shadow.clone()); light.name = `Sonne ${half} m`;
     const cam = sh.camera as THREE.OrthographicCamera; cam.left = -half; cam.right = half; cam.top = half; cam.bottom = -half;
     const far = SH_BACK + half * 2 + 400, range = far - 20; cam.near = 20; cam.far = far; cam.updateProjectionMatrix();
@@ -80,7 +82,7 @@ export function setupPodCascades(sun: THREE.DirectionalLight, scene: THREE.Objec
 
   return {
     csm: null, rings, texel: 0, ahead: 0, boxed: true,
-    get reach() { return state.q ? DECOR_REACH : 150; },
+    get reach() { return state.q ? DECOR_REACH * reach : 150; },
     setQuality(q: number) { state.q = Math.max(0, Math.min(3, q)); size(); last.set(1e9, 0, 0); },
     /** `centre` = the pod, `right` and `up` = the axes of the light's plane, `along` = where the pod flies */
     update(centre, right, up, along) {
@@ -112,9 +114,9 @@ export function setupPodCascades(sun: THREE.DirectionalLight, scene: THREE.Objec
 function softEdge(range: number, texel: N, ring: number, temporal: boolean, tick: N) {
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   return ({ depthTexture, shadowCoord, shadow: source, depthLayer }: any) => {
-    const look = (uv: N, z: N): N => texture(depthTexture, uv).depth(depthLayer).compare(z), step = float(1).div(reference('mapSize', 'vec2', source).x), z = shadowCoord.z, at = shadowCoord.xy;
+    const soft = TUNE.shadowSoft as unknown as N, look = (uv: N, z: N): N => texture(depthTexture, uv).depth(depthLayer).compare(z), step = float(1).div(reference('mapSize', 'vec2', source).x), z = shadowCoord.z, at = shadowCoord.xy;
     const near = float(1).sub(look(at, z.sub(1.2 / range))), distant = float(1).sub(look(at, z.sub(9 / range)));
-    const metres = float(ring === 0 ? 0.6 : 1.6).add(near.mul(5)).add(distant.mul(26)).mul(SUN_DISC), wide = metres.div(texel).clamp(1.1, ring === 0 ? 14 : 5).mul(step).toVar();
+    const metres = float(ring === 0 ? 0.6 : 1.6).add(near.mul(5)).add(distant.mul(26)).mul(SUN_DISC).mul(soft), wide = metres.div(texel).clamp(1.1, soft.mul(ring === 0 ? 14 : 5).max(1.1)).mul(step).toVar();
     const turn = temporal ? interleavedGradientNoise(screenCoordinate.xy.add(tick.mul(5.588238))).mul(Math.PI * 2) : float(0.6), sum = float(0).toVar();
     for (let i = 0; i < TAPS; i++) { const r = Math.sqrt((i + 0.5) / TAPS), a = turn.add(i * 2.39996323); sum.addAssign(look(at.add(vec2(cos(a), sin(a)).mul(wide).mul(r)), z)); }
     return sum.div(TAPS);

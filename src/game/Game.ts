@@ -8,7 +8,9 @@ import { Headlights, makeBeams } from './lights';
 import { RaceLights } from './raceLights';
 import { FogPicker, fogBodies, frontAt, MIST_LEVEL, mistTint, upwindEdge } from './render/localFog';
 import { Coat, COAT } from './render/coat';
-import { TO_SUN } from './render/surface';
+import { setHqTextures } from './pbrTex';
+import { applyTuning } from './render/tuning';
+import { RELIEF, TO_SUN } from './render/surface';
 import { TunnelRoom } from './render/room';
 import { FIELDS } from './render/dustField';
 import { makeHeatShields } from './heatShield';
@@ -270,6 +272,7 @@ export class Game {
     if (photos) this.feedSky(this.tl.eval(0), 0, theme);
     this.sky = makeSky(theme, false, radiance, photos);
     this.scene.add(this.sky.mesh);
+    applyTuning(gfx); RELIEF.value = gfx.reliefDepth ?? 1; setHqTextures(gfx.hqTextures ?? true);
     this.sunDir.copy(sunDirection(theme)); TO_SUN.value.copy(this.sunDir);
     this.sunRight.crossVectors(UP, this.sunDir).normalize();
     if (this.sunRight.lengthSq() < 1e-4) this.sunRight.set(1, 0, 0);
@@ -302,7 +305,7 @@ export class Game {
     this.scene.add(sun); this.scene.add(sun.target); this.sun = sun;
     // range, depth and soft ends of the sun shadows – one map or two cascades (`gfx.csm`): sunShadow.ts
     // The next chain has three boxes round the pod instead (render/cascades.ts); splitscreen keeps the single map, one box cannot follow two pods.
-    this.sunShadow = gfx.engine === 'next' && !this.split ? setupPodCascades(sun, this.scene, gfx.shadows, gfx.aa === 'smaa') : setupSunShadow(sun, gfx.shadows, !!gfx.csm);
+    this.sunShadow = gfx.engine === 'next' && !this.split ? setupPodCascades(sun, this.scene, gfx.shadows, gfx.aa === 'smaa', gfx.shadowReach ?? 1) : setupSunShadow(sun, gfx.shadows, !!gfx.csm);
 
     // track & world
     this.loadMs.init = Math.round(performance.now() - tL0);
@@ -322,7 +325,7 @@ export class Game {
     this.moonDusty = trackHasSurface(this.td.paths, 'regolith');
     this.sprayTrack = trackSplashes(this.td.paths);
     const sprayRoom = this.sprayTrack && gfx.shaderDetail > 0 ? 1900 : 0;
-    this.particles = new Particles(gfx.particles, sprayRoom + (this.td.snow ? 1400 : 0) + moonDustRoom(this.moonDusty, gfx.shaderDetail ?? 1), gfx.shaderDetail ?? 1, gfx.engine === 'next' ? { shadows: this.sunShadow, compute: !!(r.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend } : undefined);
+    this.particles = new Particles(gfx.particles, sprayRoom + (this.td.snow ? 1400 : 0) + moonDustRoom(this.moonDusty, gfx.shaderDetail ?? 1), gfx.shaderDetail ?? 1, gfx.engine === 'next' ? { shadows: gfx.cloudShadows ?? true ? this.sunShadow : null, compute: !!(r.backend as { isWebGPUBackend?: boolean }).isWebGPUBackend } : undefined);
     this.particles.initAmbient(theme.ambient, build.wind, Math.max(1, build.ambMax / 0.45), build.methane ? METHANE.rain : undefined);
     // 2026-11-23 (user): on Malastare it rains methane – green drops, wetness, spray, lightning and lens drops; the boost sets it alight
     if (build.methane) { this.methaneSpray = new THREE.Color(0.5, 0.72, 0.3); this.methaneFlame = new THREE.Color(METHANE.flame).multiplyScalar(1.25); this.sky.uniforms.flashCol.value.setRGB(...METHANE.flash); }
@@ -1254,9 +1257,10 @@ export class Game {
    *  cascaded shadows, screen-space reflections – they are baked into geometry, compiled materials or the
    *  render-target layout. */
   static readonly LIVE_GFX: (keyof GfxSettings)[] = ['fov', 'showFps', 'renderScale', 'lodBias', 'podDetail', 'weatherFx', 'preset',
-    'bloom', 'bloomStrength', 'ao', 'contactShadows', 'ssgi', 'reflQuality', 'godRays', 'motionBlur', 'cinematic', 'aa', 'lensFx', 'shadows', 'particles', 'drawDistance', 'volumetrics', 'anisotropy', 'tone', 'brightness', 'contrast', 'saturation', 'camShake', 'camTilt', 'blurAmount', 'depthOfField'];
+    'bloom', 'bloomStrength', 'ao', 'contactShadows', 'ssgi', 'reflQuality', 'godRays', 'motionBlur', 'cinematic', 'aa', 'lensFx', 'shadows', 'particles', 'drawDistance', 'volumetrics', 'anisotropy', 'tone', 'brightness', 'contrast', 'saturation', 'camShake', 'camTilt', 'blurAmount', 'depthOfField',
+    'sharpness', 'shadowSoft', 'reliefDepth', 'weathering', 'puddles', 'haze', 'shafts', 'mist', 'heatHaze', 'lensDrops', 'airSteps'];
   // (SSR is NOT live: it adds two render targets to the scene pass; pipelines compiled for the old attachment layout become invalid on WebGPU)
-  private static readonly POST_KEYS: (keyof GfxSettings)[] = ['bloom', 'bloomStrength', 'ao', 'contactShadows', 'ssgi', 'reflQuality', 'godRays', 'motionBlur', 'cinematic', 'aa', 'lensFx', 'weatherFx', 'tone'];
+  private static readonly POST_KEYS: (keyof GfxSettings)[] = ['bloom', 'bloomStrength', 'ao', 'contactShadows', 'ssgi', 'reflQuality', 'godRays', 'motionBlur', 'cinematic', 'aa', 'lensFx', 'weatherFx', 'tone', 'lensDrops', 'airSteps'];
   applyLiveGfx(g: GfxSettings, volume?: number) {
     if (this.split) g = Game.splitGfx(g);
     const prev = this.profile.gfx; g = liveGfx(prev, g); this.profile = { ...this.profile, gfx: g, volume: volume ?? this.profile.volume };
@@ -1264,6 +1268,7 @@ export class Game {
     if (!this.renderer || !this.world || !this.weather || !this.post) return;
     if (g.renderScale !== prev.renderScale) this.resize();
     for (const v of this.views) if (v.post instanceof NextPost) v.post.tune(g);
+    applyTuning(g); RELIEF.value = g.reliefDepth ?? 1;
     this.world.setLodBias(g.lodBias ?? 1); setPodLodScale(g.podDetail ?? 1);
     this.wxQ = [0, 0.5, 1][g.weatherFx ?? 2] ?? 1; this.weather.quality = this.wxQ; this.envDirty = true; // also re-applies fog density (draw distance)
     if (g.particles !== prev.particles) this.particles.amount = g.particles;
@@ -1348,7 +1353,7 @@ export class Game {
   }
   /** Mist where the land holds it, and the wall of a storm behind the upwind edge of the track (render/localFog.ts). Looks only. */
   private feedMist(air: AirVolume) {
-    const fx = this.env, world = this.td.def.theme, m = this.mist, amount = Math.min(1.5, 0.55 + 0.95 * fx.volFog + 0.25 * fx.night);
+    const fx = this.env, world = this.td.def.theme, m = this.mist, amount = Math.min(1.5, 0.55 + 0.95 * fx.volFog + 0.25 * fx.night) * (this.profile.gfx.mist ?? 1);
     m.picker.pick(this.camera.position, (i, b, k) => air.bodies.set(i, b, k * amount)); air.bodies.tint.setRGB(...mistTint(world));
     air.bodies.air.copy(this.fog.color.value).multiplyScalar(MIST_LEVEL);
     const wall = (fx.gust === 'dust' || fx.gust === 'snow') ? fx.gustAmt * this.wxQ : 0;
@@ -1372,7 +1377,7 @@ export class Game {
       U.clouds.value = s.clouds; U.stars.value = s.stars; U.cloudLit.value = s.lit;
       this.fog.color.value.setRGB(s.fog[0], s.fog[1], s.fog[2], S);
       if (this.photos) { this.feedSky(s, dt); this.fog.color.value.lerp(this.photos.horizon, 0.6); if ((this.bakeWait -= dt) <= 0 && this.rebake?.(s.lum)) this.bakeWait = 0.5; } this.fog.sunColor.value.setRGB(s.sun[0], s.sun[1], s.sun[2], S);
-      this.fog.density.value = s.dens / this.profile.gfx.drawDistance; this.fog.volFog.value = s.volFog;
+      this.fog.density.value = s.dens / this.profile.gfx.drawDistance * (this.profile.gfx.engine === 'next' ? this.profile.gfx.haze ?? 1 : 1); this.fog.volFog.value = s.volFog;
       this.sun.color.setRGB(s.sun[0], s.sun[1], s.sun[2], S); this.sunBaseI = s.sunI;
       this.hemi.color.setRGB(s.hemiS[0], s.hemiS[1], s.hemiS[2], S); this.hemi.groundColor.setRGB(s.hemiG[0], s.hemiG[1], s.hemiG[2], S);
       this.renderer.toneMappingExposure = s.exp; this.envI = 0.85 * Math.max(0.05, Math.min(1.3, s.lum / this.envLum));
@@ -1653,7 +1658,7 @@ export class Game {
     // Sun shafts (volumetrics 3): as strong as the direct light (moon and storm sun: faint) and as the air is hazy.
     if (post.shafts) {
       if (post.shafts.pending && this.sunShadow.maps().length) { this.rebuildPost(this.profile.gfx, this.postSsr); return this.renderView(dt); } // (built before the shadow maps existed)
-      post.shafts.set(this.sunDir, this.sun.color, Math.max(0, Math.min(1, (this.sunBaseI - 0.8) / 1.9)) * (0.6 + 0.8 * this.env.volFog)); // (clear day 0.8 · fog, dust storm 1.4 · moon 0.15)
+      post.shafts.set(this.sunDir, this.sun.color, Math.max(0, Math.min(1, (this.sunBaseI - 0.8) / 1.9)) * (0.6 + 0.8 * this.env.volFog) * (this.profile.gfx.engine === 'next' ? this.profile.gfx.shafts ?? 1 : 1)); // (clear day 0.8 · fog, dust storm 1.4 · moon 0.15)
       if (post instanceof NextPost && (post.volume || this.particles.cloud)) this.feedAir(post.volume ?? null);
     }
     post.lens.aspect.value = this.camera.aspect; if (post.lens.frost) post.lens.frost.value = this.wxQ > 0 ? COAT.frost.value : 0;
@@ -1697,7 +1702,7 @@ export class Game {
       }
       if (r1 && emitPod(r1, 6, 82, 0.92)) anyHaze = true;
       if (r2 && emitPod(r2, 8, 82, 0.85)) anyHaze = true;
-      hz.strength.value += ((anyHaze ? 1 : 0) - hz.strength.value) * Math.min(1, dt * 6);
+      hz.strength.value += ((anyHaze ? this.profile.gfx.heatHaze ?? 1 : 0) - hz.strength.value) * Math.min(1, dt * 6);
     }
     post.mirror?.draw(this.camera, p, this.pods, this.td);
     post.render(dt);

@@ -2,6 +2,7 @@
 // Building blocks that every ground and rock material shares: relief with real depth, and a gloss that does not flicker.
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
+import { TUNE } from './tuning';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
@@ -40,7 +41,7 @@ export function runoff(noise: THREE.Texture, at: N, up: N, flat: N, wobble: N, h
   const along = at.x.add(at.z).mul(0.7071), across = at.x.sub(at.z).mul(0.7071);
   const face = mix(along, across, smoothstep(0.35, 0.65, abs(flat.x.add(flat.y)).mul(0.7071).div(max(length(flat), 0.05))));
   const run = texture(noise, vec2(face.mul(0.115).add(wobble.mul(0.09)), at.y.mul(0.0061)));
-  return smoothstep(0.54, 0.83, run.g.mul(0.62).add(run.b.mul(0.38))).mul(oneMinus(smoothstep(0.12, 0.45, clamp(up, 0, 1)))).mul(hollow.mul(0.45).add(0.55));
+  return smoothstep(0.54, 0.83, run.g.mul(0.62).add(run.b.mul(0.38))).mul(oneMinus(smoothstep(0.12, 0.45, clamp(up, 0, 1)))).mul(hollow.mul(0.45).add(0.55)).mul(TUNE.grime as unknown as N).min(1);
 }
 export const RUNOFF_TINT = [0.60, 0.55, 0.52] as const;
 

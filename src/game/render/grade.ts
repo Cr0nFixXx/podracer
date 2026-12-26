@@ -32,14 +32,14 @@ export class Grade {
   private readonly lensOn: boolean; private readonly rainOn: boolean;
   /** `depth` = whether a depth texture is there to test the sun against */
   constructor(camera: THREE.PerspectiveCamera, private gfx: GfxSettings, env: PostEnv, depth: boolean) {
-    this.lensOn = gfx.lensFx ?? true; this.flareOn = this.lensOn && !!env.flare; this.rainOn = this.lensOn && (env.rain ?? 0) > 0.05;
+    this.lensOn = gfx.lensFx ?? true; this.flareOn = this.lensOn && !!env.flare; this.rainOn = this.lensOn && (gfx.lensDrops ?? true) && (env.rain ?? 0) > 0.05;
     this.cine = { uniforms: { time: uniform(0), speed: uniform(0), boost: uniform(0), damage: uniform(0), flash: uniform(0), flow: uniform(0) } }; // flow = accumulated airstream phase for lens drops
     let sunColor: N = null;
     if ((gfx.godRays || this.flareOn) && depth) {
       sunColor = uniform(new THREE.Color(1.0, 0.9, 0.72));
       this.godRays = { uniforms: { sunPos: uniform(new THREE.Vector2(0.5, 0.5)), intensity: uniform(0) } };
     }
-    this.lens = { flare: uniform(0), aspect: uniform(camera.aspect), rain: uniform(env.rain ?? 0), sunColor, rainTint: uniform(new THREE.Color(1, 1, 1)), frost: this.lensOn && env.ice && gfx.engine === 'next' ? uniform(0) : null };
+    this.lens = { flare: uniform(0), aspect: uniform(camera.aspect), rain: uniform(env.rain ?? 0), sunColor, rainTint: uniform(new THREE.Color(1, 1, 1)), frost: this.lensOn && (gfx.lensDrops ?? true) && env.ice && gfx.engine === 'next' ? uniform(0) : null };
     if (this.lensOn) this.heat = { plumes: Array.from({ length: 10 }, () => uniform(new THREE.Vector4(-2, -2, 25, 0))), tails: Array.from({ length: 10 }, () => uniform(new THREE.Vector2())), strength: uniform(0) };
   }
 

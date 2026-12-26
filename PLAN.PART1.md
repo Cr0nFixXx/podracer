@@ -270,6 +270,8 @@ Dazu `tools/ci/shaderlimits.ts`: zählt Texturen je Material im gebauten Shader 
 
 ### 1O Grafikeinstellungen · M
 
+> Erledigt am 26.12.2026 ([Bericht](docs/verlauf/2026-12-26-grafikmenue.md)). TAAU folgt mit der dynamischen Auflösung in 4E.
+
 **Ergebnis:** Neue Stufe **Extrem** für High-End-Rechner und deutlich mehr Regler.
 
 | Gruppe | Neue Optionen |

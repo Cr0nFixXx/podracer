@@ -41,19 +41,25 @@ export function StatBar({ label, value, bonus = 0 }: { label: string; value: num
   );
 }
 
-export function Slider({ label, value, min, max, step, onChange, fmt }: { label: string; value: number; min: number; max: number; step: number; onChange: (v: number) => void; fmt?: (v: number) => string }) {
+/** What an option costs the graphics card: 1 low, 2 medium, 3 high. Said in words as well, the dots alone would need the colour. */
+export function Cost({ level }: { level: 1 | 2 | 3 }) {
+  const word = ['', 'niedrig', 'mittel', 'hoch'][level];
+  return <span className="inline-flex items-center gap-[3px] align-middle ml-2" title={`Kosten: ${word}`} aria-label={`Kosten ${word}`}>{[1, 2, 3].map(i => <span key={i} aria-hidden className={`w-[5px] h-[5px] rounded-full ${i <= level ? 'bg-amber-300/80' : 'bg-stone-600'}`} />)}</span>;
+}
+
+export function Slider({ label, value, min, max, step, onChange, fmt, cost }: { label: string; value: number; min: number; max: number; step: number; onChange: (v: number) => void; fmt?: (v: number) => string; cost?: 1 | 2 | 3 }) {
   return (
     <label className="block mb-1.5">
-      <div className="flex justify-between text-[11px] uppercase tracking-widest text-stone-300"><span>{label}</span><span className="text-amber-300 tabular-nums">{fmt ? fmt(value) : value}</span></div>
+      <div className="flex justify-between text-[11px] uppercase tracking-widest text-stone-300"><span>{label}{cost && <Cost level={cost} />}</span><span className="text-amber-300 tabular-nums">{fmt ? fmt(value) : value}</span></div>
       <input type="range" min={min} max={max} step={step} value={value} onChange={e => onChange(parseFloat(e.target.value))} className="w-full accent-amber-400" />
     </label>
   );
 }
 
-export function Toggle({ label, value, onChange }: { label: string; value: boolean; onChange: (v: boolean) => void }) {
+export function Toggle({ label, value, onChange, cost }: { label: string; value: boolean; onChange: (v: boolean) => void; cost?: 1 | 2 | 3 }) {
   return (
     <button onClick={() => onChange(!value)} className="flex items-center justify-between w-full py-1 text-[11px] uppercase tracking-widest text-stone-300 hover:text-white">
-      <span>{label}</span>
+      <span className="text-left">{label}{cost && <Cost level={cost} />}</span>
       <span className={`w-10 h-5 rounded-full relative transition ${value ? 'bg-amber-400' : 'bg-stone-700'}`}><span className={`absolute top-0.5 w-4 h-4 rounded-full bg-black transition-all ${value ? 'left-5' : 'left-0.5'}`} /></span>
     </button>
   );

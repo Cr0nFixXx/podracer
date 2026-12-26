@@ -15,6 +15,7 @@ import { heightSpan, aggregateTexture, detailNormalTexture, macroTexture, type D
 import { rainSlopes, DRIFT_SNOW, DRIFT_TINT, GLINT_ROUGH, cloudShade, driftVeil, glintGrains, strataTint, type StrataDef } from './terrainMaterial';
 import type { SandLook } from './sandDeck';
 import { deposits, patches, settleEdge } from './groundSampling';
+import { TUNE } from './render/tuning';
 import { calmGloss, poolWaves, RELIEF_REACH, runoff, RUNOFF_TINT, selfShadow, soaked, TO_SUN, WEATHER } from './render/surface';
 
 /* ------------------------------------------------------------------------------------------------
@@ -205,7 +206,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   if (wetAmt > 0) {
     const pv = texture(macro, wpos.mul(1 / 70)).b.mul(0.6).add(texture(macro, wpos.mul(1 / 19).add(0.37)).r.mul(0.4));
     const cover = o.puddles ?? 0.3;
-    puddle = smoothstep(1 - cover, 1 - cover + 0.08, pv.add(float(0.5).sub(sampleH).mul(0.3))).mul(wetU.mul(wetAmt));
+    puddle = smoothstep(1 - cover, 1 - cover + 0.08, pv.add(float(0.5).sub(sampleH).mul(0.3)).add((TUNE.puddles as unknown as N).sub(1).mul(0.13))).mul(smoothstep(0, 0.25, TUNE.puddles as unknown as N)).mul(wetU.mul(wetAmt));
     if (o.rain) {
       const ripFade = ssInv(48, 11, dist).mul(ssInv(0.28, 0.06, length(fwidth(wpos))));
       const hit = wpos.mul(0.89).add(mWarp.rg.mul(0.66));

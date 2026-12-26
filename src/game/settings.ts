@@ -5,8 +5,10 @@ import { styleChoices } from './styleChoices';
 import type { TimeOfDay, WeatherKind } from './environment';
 import { defaultKeys, defaultPad, normalizeKeys, normalizePad, type KeyMap, type PadMap } from './keymap';
 
+/** „Extrem“ (`extreme`, plan step 1O) belongs to the next engine: light between surfaces, more steps in the air, shadows further out. */
+export type Preset = 'low' | 'medium' | 'high' | 'ultra' | 'extreme';
 export interface GfxSettings {
-  preset: 'low' | 'medium' | 'high' | 'ultra' | 'custom';
+  preset: Preset | 'custom';
   renderScale: number;
   shadows: number; // 0 off, 1 2048, 2 3072, 3 4096 (map size; box and reach: SH_BOX in sunShadow.ts)
   texRes: number;
@@ -49,25 +51,34 @@ export interface GfxSettings {
   engine?: 'classic' | 'next';
   /** next engine: tone curve, and the player's brightness (stops), contrast and saturation on top of the look of the world (live) */ tone?: 'agx' | 'aces' | 'neutral'; brightness?: number; contrast?: number; saturation?: number;
   /** strength of the camera's shaking and of its leaning (0 = still, 1 = as designed), length of the motion blur and depth of field of the outside cameras (next engine) – all live */ camShake?: number; camTilt?: number; blurAmount?: number; depthOfField?: boolean;
+  /** Plan step 1O, next engine. 1 = as designed. Live: sharpening after TRAA (0..1), softness of sun shadows, depth of ground relief, weathering of
+   *  rock, puddles, density of the haze, strength of the light shafts, mist that lies at places, shimmer of hot air, drops and frost on the lens. */
+  sharpness?: number; shadowSoft?: number; reliefDepth?: number; weathering?: number; puddles?: number; haze?: number; shafts?: number; mist?: number; heatHaze?: number; lensDrops?: boolean;
+  /** steps of a view ray through the lit air (live) · reach of the far shadows · clouds of dust in the shadow of the land · 2K scans where they
+   *  are at hand (the last three with the next race) */
+  airSteps?: number; shadowReach?: number; cloudShadows?: boolean; hqTextures?: boolean;
   batching?: boolean; // static track geometry as BatchedMesh (per-object culling, fewer draws)
 }
 
-export const PRESETS: Record<'low' | 'medium' | 'high' | 'ultra', Omit<GfxSettings, 'preset' | 'fov' | 'showFps' | 'bloomStrength'>> = {
-  low: { renderScale: 0.75, reflQuality: 0, shadows: 0, texRes: 512, parallax: false, ao: false, contactShadows: false, ssgi: false, bloom: false, godRays: false, ssr: false, motionBlur: false, cinematic: false, particles: 0.35, detail: 0.4, geometry: 1, aa: 'none', drawDistance: 0.6, anisotropy: 4, shaderDetail: 0, bumpMapping: true, tessellation: 0, csm: false, lensFx: false, lodBias: 0.6, podDetail: 0.6, weatherFx: 1, volumetrics: 0, reflRes: 0.35, surfaceSim: 0 },
-  medium: { renderScale: 1, reflQuality: 1, shadows: 1, texRes: 1024, parallax: false, ao: false, contactShadows: false, ssgi: false, bloom: true, godRays: true, ssr: false, motionBlur: true, cinematic: true, particles: 0.6, detail: 0.7, geometry: 2, aa: 'fxaa', drawDistance: 0.8, anisotropy: 8, shaderDetail: 1, bumpMapping: true, tessellation: 0, csm: false, lensFx: true, lodBias: 0.8, podDetail: 0.8, weatherFx: 1, volumetrics: 1, reflRes: 0.75, surfaceSim: 0 },
-  high: { renderScale: 1, reflQuality: 1, shadows: 2, texRes: 1024, parallax: true, ao: false, contactShadows: true, ssgi: false, bloom: true, godRays: true, ssr: true, motionBlur: true, cinematic: true, particles: 1, detail: 1, geometry: 2, aa: 'smaa', drawDistance: 1, anisotropy: 8, shaderDetail: 1, bumpMapping: true, tessellation: 1, csm: false, lensFx: true, lodBias: 1, podDetail: 1, weatherFx: 2, volumetrics: 2, reflRes: 1, surfaceSim: 1 },
+export const PRESETS: Record<Preset, Omit<GfxSettings, 'preset' | 'fov' | 'showFps' | 'bloomStrength'>> = {
+  low: { renderScale: 0.75, reflQuality: 0, shadows: 0, texRes: 512, parallax: false, ao: false, contactShadows: false, ssgi: false, bloom: false, godRays: false, ssr: false, motionBlur: false, cinematic: false, particles: 0.35, detail: 0.4, geometry: 1, aa: 'none', drawDistance: 0.6, anisotropy: 4, shaderDetail: 0, bumpMapping: true, tessellation: 0, csm: false, lensFx: false, lodBias: 0.6, podDetail: 0.6, weatherFx: 1, volumetrics: 0, reflRes: 0.35, surfaceSim: 0, airSteps: 14, shadowReach: 1, cloudShadows: false, hqTextures: false },
+  medium: { renderScale: 1, reflQuality: 1, shadows: 1, texRes: 1024, parallax: false, ao: false, contactShadows: false, ssgi: false, bloom: true, godRays: true, ssr: false, motionBlur: true, cinematic: true, particles: 0.6, detail: 0.7, geometry: 2, aa: 'fxaa', drawDistance: 0.8, anisotropy: 8, shaderDetail: 1, bumpMapping: true, tessellation: 0, csm: false, lensFx: true, lodBias: 0.8, podDetail: 0.8, weatherFx: 1, volumetrics: 1, reflRes: 0.75, surfaceSim: 0, airSteps: 14, shadowReach: 1, cloudShadows: true, hqTextures: false },
+  high: { renderScale: 1, reflQuality: 1, shadows: 2, texRes: 1024, parallax: true, ao: false, contactShadows: true, ssgi: false, bloom: true, godRays: true, ssr: true, motionBlur: true, cinematic: true, particles: 1, detail: 1, geometry: 2, aa: 'smaa', drawDistance: 1, anisotropy: 8, shaderDetail: 1, bumpMapping: true, tessellation: 1, csm: false, lensFx: true, lodBias: 1, podDetail: 1, weatherFx: 2, volumetrics: 2, reflRes: 1, surfaceSim: 1, airSteps: 22, shadowReach: 1, cloudShadows: true, hqTextures: true },
   // Session 14: "Ultra" = every option at its maximum (only field of view and bloom strength stay as chosen)
-  ultra: { renderScale: 1.5, reflQuality: 2, shadows: 3, texRes: 2048, parallax: true, ao: true, contactShadows: true, ssgi: false, bloom: true, godRays: true, ssr: true, motionBlur: true, cinematic: true, particles: 1.5, detail: 1.6, geometry: 3, aa: 'smaa', drawDistance: 1.5, anisotropy: 16, shaderDetail: 2, bumpMapping: true, tessellation: 2, csm: true, lensFx: true, lodBias: 2, podDetail: 3, weatherFx: 2, volumetrics: 3, reflRes: 1, surfaceSim: 2 },
+  ultra: { renderScale: 1.5, reflQuality: 2, shadows: 3, texRes: 2048, parallax: true, ao: true, contactShadows: true, ssgi: false, bloom: true, godRays: true, ssr: true, motionBlur: true, cinematic: true, particles: 1.5, detail: 1.6, geometry: 3, aa: 'smaa', drawDistance: 1.5, anisotropy: 16, shaderDetail: 2, bumpMapping: true, tessellation: 2, csm: true, lensFx: true, lodBias: 2, podDetail: 3, weatherFx: 2, volumetrics: 3, reflRes: 1, surfaceSim: 2, airSteps: 34, shadowReach: 1, cloudShadows: true, hqTextures: true },
+  // Plan step 1O: for cards that have room left at „Ultra“. Only what the next engine brings is raised.
+  extreme: { renderScale: 1.5, reflQuality: 2, shadows: 3, texRes: 2048, parallax: true, ao: true, contactShadows: true, ssgi: true, bloom: true, godRays: true, ssr: true, motionBlur: true, cinematic: true, particles: 1.5, detail: 1.6, geometry: 3, aa: 'smaa', drawDistance: 1.5, anisotropy: 16, shaderDetail: 2, bumpMapping: true, tessellation: 2, csm: true, lensFx: true, lodBias: 2, podDetail: 3, weatherFx: 2, volumetrics: 3, reflRes: 1, surfaceSim: 2, airSteps: 48, shadowReach: 1.35, cloudShadows: true, hqTextures: true },
 };
 
 /** Revision of the saved graphics settings. 2 (2026-11-25, user: "Schatten- und Reflektions-Auflösung erhöhen"): the reflections of
  *  „Hoch" run at 100 % instead of 75 % – a profile saved before gets the same raise once (`sanitizeGfx`), a value chosen after it stays.
  *  3 (2026-12-05): the volumetrics slider has a fourth step, the sun shafts – a profile saved as „Ultra" with the old maximum (2) gets it once.
- *  4 (2026-12-24): `engine`, the choice of the post chain – a profile saved before stays with the classic one. */
-export const GFX_REV = 4;
+ *  4 (2026-12-24): `engine`, the choice of the post chain – a profile saved before stays with the classic one.
+ *  5 (2026-12-26): the settings of plan step 1O. A profile saved before gets the values that look as it did. */
+export const GFX_REV = 5;
 /** Pixels per cube face of the sky that pods, ice and water reflect (it was 256). */
 export const ENV_MAP_SIZE = 512;
-export const defaultGfx = (): GfxSettings => ({ preset: 'high', backend: 'auto', engine: 'classic', batching: true, fov: 75, showFps: true, bloomStrength: 0.5, tone: 'agx', brightness: 0, contrast: 1, saturation: 1, camShake: 1, camTilt: 1, blurAmount: 1, depthOfField: true, rev: GFX_REV, ...PRESETS.high });
+export const defaultGfx = (): GfxSettings => ({ preset: 'high', backend: 'auto', engine: 'classic', batching: true, fov: 75, showFps: true, bloomStrength: 0.5, tone: 'agx', brightness: 0, contrast: 1, saturation: 1, camShake: 1, camTilt: 1, blurAmount: 1, depthOfField: true, sharpness: 0.72, shadowSoft: 1, reliefDepth: 1, weathering: 1, puddles: 1, haze: 1, shafts: 1, mist: 1, heatHaze: 1, lensDrops: true, rev: GFX_REV, ...PRESETS.high });
 
 /** What a running race takes over when the settings change in the pause menu: everything except the post chain. Sky, sun shadows and haze
  *  of a race are built for ONE chain; the menu may already hold the choice for the next race. (2026-12-25: the next change of a setting
@@ -212,7 +223,11 @@ export function sanitizeRace(r: Partial<RaceConfig> | undefined | null, d: RaceC
 export function sanitizeGfx(g: Partial<GfxSettings> | undefined | null, d: GfxSettings): GfxSettings {
   const o = (g && typeof g === 'object' ? g : {}) as Partial<GfxSettings>;
   return {
-    preset: oneOf(o.preset, ['low', 'medium', 'high', 'ultra', 'custom'] as const, d.preset),
+    preset: oneOf(o.preset, ['low', 'medium', 'high', 'ultra', 'extreme', 'custom'] as const, d.preset),
+    sharpness: clampNum(o.sharpness, 0, 1, d.sharpness ?? 0.72), shadowSoft: clampNum(o.shadowSoft, 0.4, 2.5, d.shadowSoft ?? 1), reliefDepth: clampNum(o.reliefDepth, 0, 1.5, d.reliefDepth ?? 1), weathering: clampNum(o.weathering, 0, 1.5, d.weathering ?? 1), puddles: clampNum(o.puddles, 0, 1.5, d.puddles ?? 1),
+    haze: clampNum(o.haze, 0.6, 1.4, d.haze ?? 1), shafts: clampNum(o.shafts, 0, 1.5, d.shafts ?? 1), mist: clampNum(o.mist, 0, 1.5, d.mist ?? 1), heatHaze: clampNum(o.heatHaze, 0, 1.5, d.heatHaze ?? 1), lensDrops: bool(o.lensDrops, d.lensDrops ?? true),
+    // (a save from before GFX_REV 5 knew only the volumetrics slider: the steps it stood for stay)
+    airSteps: oneOf(o.airSteps, [14, 22, 34, 48], [14, 14, 22, 34][clampInt(o.volumetrics, 0, 3, d.volumetrics ?? 2)]), shadowReach: clampNum(o.shadowReach, 0.6, 1.4, d.shadowReach ?? 1), cloudShadows: bool(o.cloudShadows, d.cloudShadows ?? true), hqTextures: bool(o.hqTextures, d.hqTextures ?? true),
     renderScale: clampNum(o.renderScale, 0.5, 1.5, d.renderScale),
     shadows: clampInt(o.shadows, 0, 3, d.shadows),
     texRes: oneOf(o.texRes, [512, 1024, 2048], d.texRes),

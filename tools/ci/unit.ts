@@ -1632,8 +1632,16 @@ test('profile: graphics values are forced into the ranges of the settings screen
   eq([g.geometry, g.shadows, g.texRes, g.aa, g.renderScale, g.fov, g.bloom, g.anisotropy, g.preset, g.backend, g.particles], [3, 0, d.texRes, d.aa, 1.5, d.fov, d.bloom, d.anisotropy, d.preset, 'auto', 0.2]);
   ok(!('bogus' in g), 'unknown field kept'); eq(p.volume, 0); eq(p.best, { boonta: 91.5 });
 });
-test('profile: every setting the screens can produce survives saving and loading (all four presets, custom values)', () => {
-  for (const preset of ['low', 'medium', 'high', 'ultra'] as const) {
+test('graphics: an old save keeps its look, „Extrem“ is „Ultra“ plus what the next engine adds, the two low presets cost what they did', () => {
+  const d = defaultProfile().gfx;
+  // before GFX_REV 5 the volumetrics slider alone decided the steps in the air; everything new starts as designed
+  for (const [v, steps] of [[0, 14], [1, 14], [2, 22], [3, 34]] as const) { const g = sanitizeGfx({ ...PRESETS.high, preset: 'custom', volumetrics: v, airSteps: undefined, rev: 4 } as never, d); eq(g.airSteps, steps, `volumetrics ${v}:`); eq([g.sharpness, g.shadowSoft, g.puddles, g.haze, g.mist, g.lensDrops, g.shadowReach], [0.72, 1, 1, 1, 1, true, 1], 'new fields:'); }
+  const same = (Object.keys(PRESETS.ultra) as (keyof typeof PRESETS.ultra)[]).filter(k => PRESETS.ultra[k] !== PRESETS.extreme[k]); eq(same.sort(), ['airSteps', 'shadowReach', 'ssgi'], 'what „Extrem“ raises:');
+  for (const n of ['low', 'medium'] as const) { const g = PRESETS[n]; ok(!g.ssgi && !g.ao && !g.ssr && !g.contactShadows && (g.airSteps ?? 0) <= 14 && g.texRes <= 1024 && !g.hqTextures, `${n} got dearer: ${JSON.stringify(g)}`); }
+  for (const [k, bad, want] of [['sharpness', 9, 1], ['shadowSoft', 0, 0.4], ['haze', 7, 1.4], ['mist', -3, 0], ['airSteps', 23, 22], ['shadowReach', 'x', 1], ['preset', 'extreme', 'extreme']] as const) eq(sanitizeGfx({ ...d, [k]: bad } as never, d)[k], want, `${k} = ${bad}:`);
+});
+test('profile: every setting the screens can produce survives saving and loading (all presets, custom values)', () => {
+  for (const preset of ['low', 'medium', 'high', 'ultra', 'extreme'] as const) {
     const p0 = defaultProfile(); Object.assign(p0.gfx, PRESETS[preset], { preset, fov: 88, bloomStrength: 1.2, showFps: false, backend: 'webgl' });
     p0.volume = 0.25; p0.best = { boonta: 123.4 }; p0.race = { trackId: 'frost', laps: 5, opponents: 9, difficulty: 3, camera: 4, timeOfDay: 'cycle', weather: 'changing' };
     store.clear(); saveProfile(p0); const p = loadProfile();

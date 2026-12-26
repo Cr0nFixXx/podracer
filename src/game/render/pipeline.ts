@@ -28,14 +28,14 @@ const { Fn, abs, clamp, convertToTexture, float, pass, screenUV, uniform, vec3, 
 type N = any;
 
 /** Strength of the sharpening after the tone curve (RCAS: 0 = strongest, 2 = off). TRAA softens by about as much as this gives back. */
-const SHARP = 0.55;
+const sharpOf = (g: GfxSettings) => 2 * (1 - Math.min(1, Math.max(0, g.sharpness ?? 0.72))); // (0.72: the 0.55 of plan step 1C)
 /** A camera that moves this far (m) or turns this much (cosine) within one frame has been cut. A pod at 540 km/h covers 15 m at 10 fps. */
 const CUT_FAR = 25, CUT_TURN = 0.82;
 /** Test pictures of the harness (`?post=velocity`): what the pre-pass stored instead of the finished picture. */
 const testView = () => (globalThis as { __POST_VIEW?: string }).__POST_VIEW;
 
 export class NextPost implements PostChain {
-  readonly mirror?: LakeMirror; readonly pipeline: THREE.RenderPipeline; readonly pre: Prepass;
+  private readonly sharp: { value: number } = uniform(0.55); readonly mirror?: LakeMirror; readonly pipeline: THREE.RenderPipeline; readonly pre: Prepass;
   /** whether the edges are smoothed over time (the best step of the setting: SMAA in the classic chain, TRAA here) */ readonly temporal: boolean;
   private readonly taa: N = null; private readonly eye = new THREE.Vector3(1e9, 0, 0); private readonly look = new THREE.Vector3(); private readonly camera: THREE.PerspectiveCamera;
   private readonly scenePass: N; private readonly ground: Grounding; private readonly renderer: THREE.WebGPURenderer; private readonly size = new THREE.Vector2(); private readonly grade: Grade; private readonly air: Air; private own: { dispose?: () => void }[] = [];
@@ -68,12 +68,12 @@ export class NextPost implements PostChain {
     if (gfx.bloom && gfx.bloomStrength > 0) { const b = own(bloom(col, 0.2 * gfx.bloomStrength, 0.28, 2.1) as N); b.setResolutionScale?.(0.5); col = col.add(b); }
     col = this.grade.build(convertToTexture(col), pre.depth, this.air.solar); // (the node, not the bare texture: SSGI keeps the depth of the last picture and swaps the two each frame)
     this.pipeline = new THREE.RenderPipeline(renderer); this.pipeline.outputColorTransform = false;
-    this.output = new Output(gfx.tone ?? 'agx', lookOf(env.world)); this.output.tune(gfx);
+    this.sharp.value = sharpOf(gfx); this.output = new Output(gfx.tone ?? 'agx', lookOf(env.world)); this.output.tune(gfx);
     const out = this.output.apply(col), show = testView();
-    this.pipeline.outputNode = show ? this.test(show) : this.output.spread(this.temporal ? own(sharpen(convertToTexture(out), uniform(SHARP) as N) as N).getTextureNode() : gfx.aa === 'fxaa' ? fxaa(out) : out);
+    this.pipeline.outputNode = show ? this.test(show) : this.output.spread(this.temporal ? own(sharpen(convertToTexture(out), this.sharp as N) as N).getTextureNode() : gfx.aa === 'fxaa' ? fxaa(out) : out);
   }
 
-  /** brightness, contrast, saturation and blur of the settings, at once */ tune(g: GfxSettings) { this.output.tune(g); this.blurAmount = g.blurAmount ?? 1; }
+  /** brightness, contrast, saturation and blur of the settings, at once */ tune(g: GfxSettings) { this.sharp.value = sharpOf(g); this.output.tune(g); this.blurAmount = g.blurAmount ?? 1; }
   async warmup(renderer: THREE.WebGPURenderer) { await warmChain('next', renderer, this.scenePass, this.pipeline); }
   setSize(w: number, h: number) { void w; void h; }
   /** Forgets the history: TRAA starts anew from this frame when the size of its history does not match. */

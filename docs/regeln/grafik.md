@@ -60,6 +60,10 @@ Für Renderer, Texturauflösung, Geometrie, Detaildichte, Tessellation, Shaderde
 - **God Rays** im Menü und volumetrische Sonnenstrahlen sind getrennte Effekte: `shaftsOn` verlangt `volumetrics >= 3` und aktive Schatten. Kameraschutz und Lichtverlauf im 1×1-Ziel pro Ansicht führen. Den zeitlichen Verlauf bei Kameraschnitten nicht aus einer fremden Ansicht übernehmen. Den Sonnenmittelwert nicht aus einem ungeeigneten letzten Mipmap-Level lesen.
 - [sunShadow.ts](../../src/game/sunShadow.ts) hält Reichweiten und Tiefen der Schattenbereiche zusammen. Weit entfernte Gipfel nicht am Nahende abschneiden. Sichtbare Reichweite und Schattenreichweite sind verschieden. Beim Kopieren eines Kaskadenlichts den Schattenfilter erhalten.
 
+## Grafikeinstellungen
+
+Ein neuer Regler braucht fünf Stellen: Feld und Stufen in [settings.ts](../../src/game/settings.ts), `sanitizeGfx`, Sofortwirkung in `Game.LIVE_GFX` (dazu `POST_KEYS`, wenn die Kette neu gebaut werden muss), Bedienelement in [GfxPanels.tsx](../../src/ui/GfxPanels.tsx) und einen Wirkungsnachweis im Bild. Werte, die Shader sofort lesen, liegen als Uniform in [tuning.ts](../../src/game/render/tuning.ts), 1 heißt „wie entworfen“. „Niedrig“ und „Mittel“ nicht verteuern. Menü prüfen: `node tools/harness/menue.mjs <Ordner> next`.
+
 ## Material und Texturen
 
 **Texturgrenze:** höchstens 16 je Shader-Stufe, Gelände derzeit 12 im teuersten Fall. Neue Karten als Ebene in ein vorhandenes Array legen (`stackSets` in `textures.ts`) und Bildschirmpuffer der Kette zusammenfassen (`groundPack.ts`). Eine Lampe mit Schatten kostet jedes beleuchtete Material eine Textur.

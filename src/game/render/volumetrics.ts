@@ -31,7 +31,7 @@ export class Air {
 
   constructor(renderer: THREE.WebGPURenderer, camera: THREE.PerspectiveCamera, gfx: GfxSettings, grade: Grade, depthNode: N, sunShadow: SunShadow | null, volume = false) {
     // After the bloom: the bloom would evaluate the composite a second time, and the shafts must not glow.
-    if (shaftsOn(gfx) && sunShadow && depthNode) { if (volume) this.shafts = this.volume = makeAirVolume(depthNode, camera, sunShadow, AIR_STEPS[Math.min(3, gfx.volumetrics ?? 2)], gfx.aa === 'smaa'); else this.shafts = makeSunShafts(depthNode, camera, sunShadow, (gfx.shaderDetail ?? 1) >= 2 ? 32 : 20); this.own.push(this.shafts); }
+    if (shaftsOn(gfx) && sunShadow && depthNode) { if (volume) this.shafts = this.volume = makeAirVolume(depthNode, camera, sunShadow, gfx.airSteps ?? AIR_STEPS[Math.min(3, gfx.volumetrics ?? 2)], gfx.aa === 'smaa'); else this.shafts = makeSunShafts(depthNode, camera, sunShadow, (gfx.shaderDetail ?? 1) >= 2 ? 32 : 20); this.own.push(this.shafts); }
     const sunPosU: N = grade.godRays?.uniforms.sunPos ?? null, sunIntU: N = grade.godRays?.uniforms.intensity ?? null, flareU: N = grade.lens.flare, aspectU: N = grade.lens.aspect;
     if ((grade.godRays || this.shafts) && depthNode) {
       const history = new THREE.DataTexture(new Uint16Array(4), 1, 1, THREE.RGBAFormat, THREE.HalfFloatType);

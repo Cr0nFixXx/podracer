@@ -31,10 +31,13 @@ export function registerHq(base: string, index: HqIndex | null) {
 }
 /** off for comparisons (`?hq=0`) */
 export function setHqEnabled(on: boolean) { wanted = on; if (!on) hq = null; }
+/** The player's choice (`GfxSettings.hqTextures`), for the next world. What was found stays known, so that it can be switched back on. */
+let chosen = true;
+export function setHqTextures(on: boolean) { chosen = on; }
 /** Looks once whether the folder is there. Never rejects, and gives up after four seconds in which this thread was free: a world is being built
  *  meanwhile and may block it for longer. A plain time-out then won against an answer that had long arrived (2026-12-25, klassen.mjs). */
 export function hqReady(): Promise<void> {
-  if (!wanted || typeof document === 'undefined' || !/^https?:$/.test(location.protocol)) return Promise.resolve();
+  if (!wanted || !chosen || typeof document === 'undefined' || !/^https?:$/.test(location.protocol)) return Promise.resolve();
   return (asked ??= (async () => {
     const stop = new AbortController(); let ticks = 0; const clock = setInterval(() => { if (++ticks >= 8) stop.abort(); }, 500);
     try {
@@ -44,7 +47,7 @@ export function hqReady(): Promise<void> {
   })());
 }
 /** The size a set really comes in when `size` is asked for. */
-export const photoSize = (name: string, size: number) => (size > BASE_SIZE && hq?.sets[name]?.includes('cnp') ? Math.min(size, hq.size) : Math.min(BASE_SIZE, size));
+export const photoSize = (name: string, size: number) => (size > BASE_SIZE && chosen && hq?.sets[name]?.includes('cnp') ? Math.min(size, hq.size) : Math.min(BASE_SIZE, size));
 
 /** Where to read a set, absolute because a worker made from a blob has no address of its own. null = not registered. */
 export function photoJob(name: string, size: number, palette: string[], grade = 1): PhotoJob | null {
