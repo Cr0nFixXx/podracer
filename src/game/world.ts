@@ -35,7 +35,7 @@ import { buildSetPieces, type SetPieceFx } from './setPieces';
 import { addLandmarks } from './landmarks';
 import { DRIFT_GROUND, DRIFT_SNOW, lavaSeaMaterial, layersFor, LIQUIDS, STRATA, TERRAIN_GLINT, terrainMaterial, waterMaterial, type WaterFx } from './terrainMaterial';
 import { hasPbr } from './pbrTex';
-import { buildGroundCover } from './groundCover';
+import { buildGroundCover, NO_VEGETATION } from './groundCover';
 import { sectorView } from './sectorView';
 import { buildSmoke, type SmokeSrc } from './smoke';
 import { buildLife, type LifeAudio, type PodPos } from './wildlife';
@@ -1920,6 +1920,7 @@ function scatterDecor(
         break;
       }
       case 'cacti': {
+        if (NO_VEGETATION.has(theme.id)) break; // 2F: no plants on Tatooine or Mustafar
         // Session 20: HQ skin (ribs shaded into the valleys, areoles with spines) wherever a canvas exists; node audits keep the plain green
         let cm: THREE.Material;
         if (typeof document !== 'undefined') cm = cactusMaterial(disp); else { cm = new THREE.MeshStandardMaterial({ color: '#4d7034', roughness: 0.8 }); disp.push(cm); }

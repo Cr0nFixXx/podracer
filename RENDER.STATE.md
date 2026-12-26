@@ -58,3 +58,9 @@ Zweiter Agent (Teil 3) bekommt eigene Zugangsdaten vom Auftraggeber. Die Sandbox
 
 - Anmeldung mit der Vorgabe-Form (je ein Versuch, Host-Key ignoriert) auf `22811` und `22822`: `AuthenticationException` auf beiden. Nichts auf den Servern ausgeführt, `/root/RENDER.STATE.md` konnte nicht geprüft oder angelegt werden.
 - Nächste Aktion unverändert: Auftraggeber bestätigt das exakte Passwort oder stellt einen Schlüssel bereit. Dann zuerst prüfen, ob `/root/RENDER.STATE.md` existiert.
+
+## Sitzung 19
+
+- Kein Anmeldeversuch in dieser Sitzung. Die Vorgabe-Passwörter wurden in den Sitzungen 7 bis 18 wiederholt abgelehnt.
+- Stand unverändert: nichts auf den Servern eingerichtet, `/root/RENDER.STATE.md` nicht geprüft (Benutzer `user` hat keinen Zugriff auf `/root`).
+- Nächste Aktion: Auftraggeber bestätigt das exakte Passwort oder stellt einen Schlüssel bereit. Dann zuerst `/root/RENDER.STATE.md` prüfen und die Einrichtung nach dem Abschnitt „Nächste Aktion“ oben ausführen.

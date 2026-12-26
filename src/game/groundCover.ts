@@ -324,6 +324,10 @@ const SETS: Record<string, CoverType[]> = {
 };
 SETS.mesa = SETS.desert;
 
+/** Themes without plants (2F, Nutzerwunsch): Tatooine (desert, mesa) and Mustafar (lava). Stones, sand and scoria stay. */
+export const NO_VEGETATION = new Set(['desert', 'mesa', 'lava']);
+const PLANT_COVER = new Set(['shrubDry', 'agave', 'grassDry', 'shrubDead']);
+
 // Regional pockets, closer to the course than the background canopy. Their
 // own seed keeps the world RNG used by wildlife and other cover unchanged.
 const FLORA: Record<string, [number, number, number, string[]]> = {
@@ -382,12 +386,14 @@ export function buildGroundCover(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   let set = SETS[theme.id];
   const cells: SectorCell[] = [];
   if (!set) return { update: (cam: THREE.Vector3) => { void cam; }, count: 0, ms: 0 };
+  const noPlants = NO_VEGETATION.has(theme.id);
+  if (noPlants) set = set.filter((t) => !PLANT_COVER.has(t.geo));
   // 260 m cells cut total InstancedMesh count & draw calls by ~3× while keeping tight frustum & distance culling
   const CELL = 260, PAD = CELL * 0.72; const S = td.main.samples, N = S.length; const km = (N * 2) / 1000; const det = Math.min(1.15, gfx.detail);
   const up = new THREE.Vector3(0, 1, 0), nrm = new THREE.Vector3(), q = new THREE.Quaternion(), qy = new THREE.Quaternion(), pos = new THREE.Vector3(), scl = new THREE.Vector3();
   const cov = { y: 0, edge: 0, gx: 0, gz: 0 };
   let total = 0;
-  const flowers = FLORA[theme.id];
+  const flowers = noPlants ? undefined : FLORA[theme.id];
   if (flowers) {
     const [perKm,size,extent,cols] = flowers;
     set = [...set, { geo: 'rosette', perKm, dMin: 5.6, dMax: extent, bias: 2.46, view: 217,

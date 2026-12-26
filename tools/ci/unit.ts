@@ -27,6 +27,7 @@ import { nozzlePlanFor, POD_NOZZLES } from '../../src/game/podNozzles';
 import { PlayerView, rearCamera, seatCamera } from '../../src/game/playerView';
 import { DIFFICULTIES, PILOTS, PODS, STAT_KEYS, THEMES, TRACKS, type PodDef, type StatKey, type TrackDef } from '../../src/game/data';
 import { makeTerrainField, terrainLeafMaker } from '../../src/game/terrain';
+import { NO_VEGETATION } from '../../src/game/groundCover';
 import { detailKindForTheme, detailNormalTexture, surfaceTileKey } from '../../src/game/textures';
 import { isSurfaceTile } from '../../src/game/texStore';
 import { impactSection } from '../../src/game/impacts';
@@ -6821,6 +6822,11 @@ test('camera: at 0 it stands still, otherwise it moves smoothly, and a hit weigh
   ok(most(hit, 0) > 6 * most(road, 0) && most(road, 0) > 0.004, `hit ${most(hit, 0).toFixed(3)} m, road ${most(road, 0).toFixed(3)} m`); ok(most(hit, 0) < 0.5, 'a hit throws the camera more than half a metre');
   // springs settle at the same place at any frame rate, and never explode
   for (const fps of [10, 30, 60, 144]) { const c = run(1, 1, { yawRate: 0.5 }, fps); nearT(c[c.length - 1][3], 0.05, `lean of the head at ${fps} fps`, 0.004); ok(most(c, 3) < 0.075, `head at ${fps} fps: ${most(c, 3).toFixed(3)} rad`); }
+});
+
+test('2F: Tatooine (desert, mesa) and Mustafar (lava) have no plant cover', () => {
+  for (const id of ['desert', 'mesa', 'lava']) ok(NO_VEGETATION.has(id), `${id} must be plant-free`);
+  ok(!NO_VEGETATION.has('jungle') && !NO_VEGETATION.has('aquilaris'), 'lush worlds keep their plants');
 });
 
 console.log(failed ? `\n${failed} unit check(s) FAILED, ${passed} passed.` : `All ${passed} unit checks passed.`);
