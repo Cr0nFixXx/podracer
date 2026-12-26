@@ -15,7 +15,7 @@ const TEIL3 = [
 /** both may write here, each only what the note says */
 const GETEILT = {
   'src/game/Game.ts': 'Nur Aufrufe. Neue Logik in eigene Module, nichts umstellen oder neu formatieren.',
-  'src/game/particles.ts': 'Teil 3: exhaust, flameTrail, sparks, smoke, fire, explosion, debris, shimmer, vent. Teil 2: der Rest.',
+  'src/game/particles.ts': 'Teil 3: exhaust, flameTrail, sparks, smoke, fire, explosion, debris, shimmer. Teil 2: der Rest, auch vent (Geysire).',
   'src/game/settings.ts': 'Nur neue Felder ergänzen, eigene Zeile je Teil. GFX_REV erhöht, wer zusammenführt.',
   'src/game/data.ts': 'Teil 3: PILOTS, PODS (Werte bleiben). Teil 2: Themen, TRACKS.',
   'src/game/render/grade.ts': 'Teil 3: nur der Block heat.',

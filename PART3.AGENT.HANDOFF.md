@@ -8,7 +8,7 @@ Du baust die Pods neu: Geometrie, Material, Klappen, Antrieb, Schaden, Cockpits,
 2. Sonst `Claude_part3_base` klonen und einen eigenen Branch `Claude_part3_<NAME>_<zweistellige Hexzahl>` anlegen. Nur dorthin pushen.
 3. `.skills/arena-wa-state/SKILL.md` lesen. **Abweichung:** Deine Statusdatei heißt `STATE.PART3.md`, nicht `STATE.md`. Sie liegt ausgefüllt bereit, trage Branch und Sitzung ein. Das Hilfsskript `checkpoint.py` kennt nur `STATE.md` und entfällt für dich.
 4. Lesen: [PLAN.PART3.md](PLAN.PART3.md), [Regeln für Racer](docs/regeln/pods.md), [Physik](docs/regeln/physik-steuerung.md), [Grafik](docs/regeln/grafik.md), [Prüfungen](docs/regeln/tests.md).
-5. Render-Rechner vom Auftraggeber: erst `/root/RENDER.STATE.md` suchen. Fehlt sie, mit `bash tools/harness/remote-setup.sh <Branch>` einrichten und die Datei anlegen. Zugangsdaten nie ins Projekt schreiben.
+5. Render-Rechner vom Auftraggeber: erst `/root/RENDER.STATE.md` suchen. Fehlt sie, mit `bash tools/harness/remote-setup.sh <Branch>` einrichten und die Datei anlegen. Ob WebGPU auf der Karte läuft, zeigt `node tools/harness/gpuprobe.mjs`. Zugangsdaten nie ins Projekt schreiben.
 6. Mit **3A** beginnen.
 
 ## Die Grenze zu Teil 2
@@ -62,7 +62,7 @@ Von Teil 2 bekommst du fertig: `COAT` in `render/coat.ts` (Staub, Farbe, Reif, N
 ## Prüfungen
 
 ```sh
-bash tools/harness/gates.sh <commit>          # alle fünf Pflichtprüfungen im eigenen Arbeitsbaum, rund 6 min
+bash tools/harness/gates.sh <commit>          # alle fünf Pflichtprüfungen im eigenen Arbeitsbaum, rund 10 min
 POD=cinder npm run check:pods                 # ein Racer: Dreiecke, Hülle, Kollisionsform
 ONLY='pods:' npm run check:unit
 ```

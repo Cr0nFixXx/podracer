@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`
 
-**Last Successful Commit:** `f4e01460c5f800424bbb51f1d8669ba366008830`
+**Last Successful Commit:** `29cee5c9ee1ebb41141fd46bef02866f4892eb6d`
 
 **Remote:** `origin`
 
@@ -103,7 +103,7 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2E
 
-**Status:** `PENDING_CHECKS`
+**Status:** `IN_PROGRESS`
 
 Fertig: offenes Meer (Punkte 1 bis 3). Drei Wellenfelder aus einem JONSWAP-Spektrum, einmal beim Laden als nahtlose Schleife berechnet statt je Bild auf der Karte: Der Engpass ist der Prozessor, so kostet das Meer keinen Durchgang und sieht auf WebGL2 gleich aus. Eigenes Wassernetz bis zum Horizont, Tiefenkarte, Brechung, Lichtnetze, Brandung, Schaum aus der Faltung, Kielwasser der Pods bleibt. Offen: Lava und Methan (Punkt 5), Flüsse und Fälle (Punkt 4).
 
@@ -111,14 +111,15 @@ Fertig: offenes Meer (Punkte 1 bis 3). Drei Wellenfelder aus einem JONSWAP-Spekt
 
 ### NEXT STEP
 
-`bash tools/harness/gates.sh <SHA dieses Standes>` (oder `/root/bin/gates.sh` auf der CPU-Sandbox). Der Lauf gilt auch für das Meer aus `2b5c3ca`. Besteht er, `Claude_part3_base` auf diesen Commit setzen. Danach Punkt 5 von 2E: Krustenplatten der Lava in `lavaSeaMaterial`, klarere Oberfläche für Methan, dann Punkt 4.
+Punkt 5 von 2E: Krustenplatten der Lava, klarere Oberfläche für Methan (in Arbeit, noch nicht veröffentlicht), dann Punkt 4 (Bäche, Fälle). Bildproben auf der GPU-Sandbox.
 
-**Zweiter Agent:** baut seit 26.12.2026 Teil 3 auf `Claude_part3_<NAME>_<HEX>`. Grenze und Regeln: [PART3.AGENT.HANDOFF.md](PART3.AGENT.HANDOFF.md). Vor jedem Commit `node tools/ci/bereiche.mjs teil2`.
+**Zweiter Agent:** baut seit 26.12.2026 Teil 3 auf `Claude_part3_<NAME>_<HEX>`, Ausgangspunkt `Claude_part3_base` = Commit dieses Standes. Grenze und Regeln: [PART3.AGENT.HANDOFF.md](PART3.AGENT.HANDOFF.md). Vor jedem Commit `node tools/ci/bereiche.mjs teil2`.
 
 ### LAST CHANGES
 
 #### FILES
 
+- `tools/harness/gpuprobe.mjs`, `remote-setup.sh`: Einrichtung einer Render-Sandbox mit Grafikkarte im Repo statt nur auf der Maschine.
 - `PART3.START.md`, `PART3.AGENT.HANDOFF.md`, `STATE.PART3.md`: Startbefehl, Anweisung und Statusdatei für den zweiten Agenten.
 - `tools/ci/bereiche.mjs`: meldet Dateien, die dem anderen Teil gehören. `tools/ci/unitPods.ts`: eigene Testdatei für Teil 3. `tools/harness/gates.sh`: Pflichtprüfungen eines Commits auf jeder Maschine.
 - `PLAN.PART2.md`, `PLAN.PART3.md`, `HANDOFF.md`: `forge/` gehört Teil 3, 2G nutzt `buildings/`, Weltstaub auf Pods wandert zu 3B.
@@ -268,8 +269,9 @@ Fertig: offenes Meer (Punkte 1 bis 3). Drei Wellenfelder aus einem JONSWAP-Spekt
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-26T14:46Z | 2E | `THIS` | npm run check, harness:build, build:web, check:net, build | PENDING | Gilt auch für `2b5c3ca`. |
-| 2026-12-26T14:42Z | 2E | `THIS` | Merge-Versuch: beide Teile ändern Statusdatei, Übergabe, Tests, `Game.ts` | PASS | Ohne Vorbereitung vier Konflikte, mit ihr keiner. |
+| 2026-12-26T14:53Z | 2E | `29cee5c9ee1ebb41141fd46bef02866f4892eb6d` | npm run check, harness:build, build:web, check:net, build | PASS | Alle Exit 0: 438 Modultests, 26 Modelle, 17 Strecken, Relay, HTTP 200. |
+| 2026-12-26T13:31Z | 2E | `2b5c3ca56e116ad6ed44e386aeafb358e55022ad` | gates.sh auf der CPU-Sandbox | PASS | Alle Exit 0, 437 Modultests. Offenes Meer abgenommen. |
+| 2026-12-26T14:42Z | 2E | `29cee5c9ee1ebb41141fd46bef02866f4892eb6d` | Merge-Versuch: beide Teile ändern Statusdatei, Übergabe, Tests, `Game.ts` | PASS | Ohne Vorbereitung vier Konflikte, mit ihr keiner. |
 | 2026-12-26T13:36Z | 2E | `2b5c3ca56e116ad6ed44e386aeafb358e55022ad` | npm run check, harness:build, build:web, check:net, build (CPU-Sandbox) | PENDING | |
 | 2026-12-26T13:33Z | 2E | `2b5c3ca56e116ad6ed44e386aeafb358e55022ad` | Meer aus 60 m Höhe, senkrecht, 2 m über dem Wasser, ruhig und Sturm, WebGPU und WebGL2 (Radeon Pro VII) | PASS | 0 Shaderfehler, kein Kachelmuster, beide Renderer gleich. |
 | 2026-12-26T13:30Z | 2D | `THIS` | Lückenmessung im Spiel: `jungle`, `canopy`, `aquilaris`, `howler` | PASS | 0 Abschnitte über 400 m. |
@@ -429,7 +431,7 @@ Fertig: offenes Meer (Punkte 1 bis 3). Drei Wellenfelder aus einem JONSWAP-Spekt
 
 ## PROBLEMS/LIMITS
 
-- **Render-Sandboxes nicht erreichbar (26.12.2026, ab 14:32 UTC):** Beide Ports nehmen die Verbindung an und schließen sie nach 0,15 s, bevor der SSH-Dienst antwortet. SSH zu anderen Servern geht. Bis dahin Prüfungen lokal, ein Lauf dauert dort länger.
+- **Render-Sandboxes zeitweise weg (26.12.2026, 14:32 bis 14:50 UTC):** Ports offen, Verbindung sofort geschlossen, beide waren neu gestartet worden. Dann Prüfungen lokal mit `tools/harness/gates.sh` (10 min).
 - **`.git` klein halten:** Ein voller Klon hat 116 MB, nach dem letzten Neustart fehlte der Ordner. Flach klonen (`--depth 12 --single-branch`).
 - **Boden neben der Strecke (neue Kette), behoben in Sitzung 7:** mit SSGI durchsichtig, weil das Gelände 17 statt 16 Texturen band. Frühere Prüfungen fanden es nicht, weil die Prüfseite Schattenstufe 1 erzwang und `ultra` den Schalter `ssgi=1` zurücksetzte. Die Prüfung vom 25.12. 01:22 Uhr („höchstens 14“) lief ohne SSGI und ohne Schattenlampen und ist überholt.
 - **Eis, Malastare, Ilum (neue Kette):** Der Geländeshader war seit dem Ausgangsstand ungültig, unabhängig von SSGI. Behoben und mit `shaderlimits.ts` geprüft, auf einer Grafikkarte noch nicht nachgesehen.
@@ -449,7 +451,8 @@ Fertig: offenes Meer (Punkte 1 bis 3). Drei Wellenfelder aus einem JONSWAP-Spekt
 
 ## COMMITS
 
-- **`THIS`:** Teil 3 für einen zweiten Agenten vorbereitet: Grenze, Übergabe, eigene Status- und Testdatei.
+- **`THIS`:** Quittung, Ausgangspunkt für Teil 3.
+- **`29cee5c9ee1ebb41141fd46bef02866f4892eb6d`:** Teil 3 für einen zweiten Agenten vorbereitet: Grenze, Übergabe, eigene Status- und Testdatei.
 - **`2b5c3ca56e116ad6ed44e386aeafb358e55022ad`:** 2D: Quittung. 2E: Offenes Meer aus dem Wellenspektrum.
 - **`f4e01460c5f800424bbb51f1d8669ba366008830`:** 2D: Erzählorte und Streu nach Ursache.
 - **`55029eb32d44861a2713d1450385cad4e26c07c3`:** 2C: Quittung. 2D: Zwischenstand Erzählorte, noch nicht geprüft.
