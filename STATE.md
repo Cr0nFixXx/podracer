@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 14 (Wiederaufnahme nach Neustart, `.git` aus Branch wiederhergestellt; Render-Sandbox weiter BLOCKED, keine neuen Anmeldeversuche. Vorher Sitzung 13: Parallelbetrieb Teil 3, Sitzung 11 unterbrochen; Wiederaufnahme auf `01a29b76-…_Claude_B4`, Sitzung 6 war unterbrochen. Auftrag: Stand fortsetzen, Streckennamen unverändert)
+**Session Number:** 15 (Wiederaufnahme, Branch-Stand `7b4d2ce` übernommen. Vorher Sitzung 14: Wiederaufnahme nach Neustart, `.git` aus Branch wiederhergestellt; Render-Sandbox weiter BLOCKED, keine neuen Anmeldeversuche. Vorher Sitzung 13: Parallelbetrieb Teil 3, Sitzung 11 unterbrochen; Wiederaufnahme auf `01a29b76-…_Claude_B4`, Sitzung 6 war unterbrochen. Auftrag: Stand fortsetzen, Streckennamen unverändert)
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -225,6 +225,7 @@ Code von 1D, 1F, 1G und 1M ist fertig und besteht alle automatischen Prüfungen.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-26 (Sitzung 15) | Render-Sandbox | `7b4d2ce` | Anmeldung mit der Vorgabe-Form `Claude_B4_ab3429…` (Paramiko, Host-Key ignoriert, je ein Versuch) auf `22811` (CPU) und `22822` (GPU). Beide `AuthenticationException`. Keine weiteren Varianten. | BLOCKED | Auftraggeber prüft Passwort oder Schlüssel für beide Sandboxes. |
 | 2026-12-26 (Sitzung 14) | Render-Sandbox | `d7c87cb` | Repo-Wiederherstellung: `.git` aus Branch, `git reset --hard` auf HEAD (nur veraltete Dateien und Dateimodi). Keine Anmeldung auf 22811 oder 22822. | BLOCKED | Vorgabe-Passwörter in Sitzung 7 bis 12 abgelehnt. Auftraggeber muss Passwort oder Schlüssel bestätigen. |
 | 2026-12-26 (Sitzung 13) | Render-Sandboxes: kein neuer Anmeldeversuch. Die Vorgaben `B4_…`, `Claude_B4_…` und `ab3429…` wurden in Sitzung 7 bis 12 bereits abgelehnt. | BLOCKED | Auftraggeber liefert das gültige Passwort oder einen Schlüssel. |
 | 2026-12-26 (Sitzung 11) | Render-Sandbox | `4f4e32c` | Keine neuen Anmeldeversuche. Die Formen `B4_`, `Claude_B4_`, `CLAUDE_B4_` und `ab3429…` sind alle bereits abgelehnt. Nichts auf dem Server ausgeführt. | BLOCKED | Auftraggeber muss das exakte Passwort oder einen SSH-Schlüssel bestätigen. Details in RENDER.STATE.md. |
@@ -308,7 +309,8 @@ Code von 1D, 1F, 1G und 1M ist fertig und besteht alle automatischen Prüfungen.
 
 ## COMMITS
 
-- **`THIS`:** Sitzung 14: Wiederaufnahme, Repo wiederhergestellt, Render-Sandbox BLOCKED (keine neuen Versuche). Teil 3 nicht berührt.
+- **`THIS`:** Sitzung 15: Wiederaufnahme auf Branch-Stand `7b4d2ce`, Render-Sandboxes erneut abgelehnt (BLOCKED). Teil 3 nicht berührt.
+- **`7b4d2ce`:** Sitzung 14: Wiederaufnahme, Repo wiederhergestellt, Render-Sandbox BLOCKED (keine neuen Versuche). Teil 3 nicht berührt.
 - **`d7c87cb`:** Sitzung 13: Parallelbetrieb Teil 3 dokumentiert. Base-Branch `Claude_part3-base` bei `e914bdb` angelegt, Handoff und Startbefehl dort committet. Render-Sandboxes weiterhin ohne Anmeldung (BLOCKED, kein neuer Versuch).
 - **`8c3b47b`:** Sitzung 12: Wiederaufnahme. Render-Sandboxes auf 22811 und 22822 mit der Vorgabe `Claude_B4_ab3429…` erneut abgelehnt (je ein Versuch, Paramiko). BLOCKED. RENDER.STATE.md ergänzt.
 - **`c9a2927`:** Sitzung 11: Wiederaufnahme. Render-Sandboxes weiterhin ohne Anmeldung, BLOCKED. Repo nach Neustart wiederhergestellt.
