@@ -78,6 +78,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 **Step:** 3E
 
 **Status:** `VERIFIED`
+**Anmerkung vom User:** Das Cockpit wirkt noch etwas "flach" überarbeite es noch etwas. Mehr Varität: jeder pod muss ein etwas anderes angepasstes cockpit design haben. 
 
 3A und 3B abgenommen (`5f49174`), 3C und 3D am Cinder abgenommen (`7ea7ad9`). 3I und 3J am Cinder abgenommen (`b85aec4`), die übrigen 25 Racer haben noch das alte Pult und den alten Fahrer. 3E für alle Racer abgenommen (`8897c8b`), Binderlicht auf dem Lack ebenso (`6cf301e`).
 
