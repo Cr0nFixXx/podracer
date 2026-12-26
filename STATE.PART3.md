@@ -77,13 +77,13 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Step:** 3A
 
-**Status:** `IN_PROGRESS`
+**Status:** `PENDING_CHECKS`
 
-Sitzung 1 (`CLAUDE_7E`) begonnen, noch kein Code geändert. Teil 2 hat bis zum Ausgangspunkt keine Pod-Datei geändert.
+Schmiede steht in `src/game/forge/`. Ab Ultra rufen die Bausteine in `podKit.ts` sie auf: Fasen, verrundete Kanten, Platten mit Seitenwänden, Maske `aMask` (Kante, Vertiefung, Hitze, Legierung). Bis „Hoch“ ist jede Zahl unverändert. Neu sind die Stufe Extrem (56 / 36 Segmente), eine mittlere Gegnerstufe (22 bis 60 m) und die Einstellung `podGeometry`. Offen: Pflichtprüfungen für den Commit, Bildprobe.
 
 ### NEXT STEP
 
-`reference/pod-demo/src/engine/geo.ts` lesen und `src/game/forge/` mit Platten, Rohren, Scharnieren und Schrauben anlegen (3A, Punkte 1 und 2). Erster Prüfpunkt: `POD=cinder npm run check:pods`.
+Ergebnis von `bash tools/harness/gates.sh <Commit von 3A>` lesen (CPU-Sandbox, `/tmp/gates_<Commit>.txt`). Danach 3B: `aMask` in `hullMaterial` und den Metallen von `podMaterials.ts` auswerten.
 
 ### BITTEN AN TEIL 2
 
@@ -93,7 +93,10 @@ Sitzung 1 (`CLAUDE_7E`) begonnen, noch kein Code geändert. Teil 2 hat bis zum A
 
 #### FILES
 
-- Keine.
+- `src/game/forge/`: Schmiede (Stufe und Masken, Körper, Drehflächen, Platten, Rohre, Schrauben, Scharniere).
+- `podKit.ts`, `podParts.ts`, `podKitParts.ts`, `podCockpits.ts`, `podAssembly.ts`: bauen in ihrer Schmiedestufe, Hitzemaske, mittlere Gegnerstufe.
+- `podModel.ts`: Gegner in drei Entfernungsstufen. `settings.ts`, `Game.ts`, `GfxPanels.tsx`: Einstellung „Pod-Geometrie“.
+- `tools/ci/pods.ts`, `pods-baseline.json`, `podHulls.json`: neue Budgets, neu gemessen (Hülle außen höchstens 2 cm anders), `unitPods.ts`: sieben Tests.
 
 #### COMPLETED STEPS
 
@@ -103,11 +106,15 @@ Sitzung 1 (`CLAUDE_7E`) begonnen, noch kein Code geändert. Teil 2 hat bis zum A
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 26.12. 19:40 | 3A | `THIS` | `bash tools/harness/gates.sh` | PENDING | läuft auf der CPU-Sandbox |
+| 26.12. 19:22 | Basis | `614ec70` | `bash tools/harness/gates.sh` | PASS | alle fünf, 438 Modultests, 631 s |
 
 ## PROBLEMS/LIMITS
 
-- Der Pod-Audit prüft heute höchstens 250.000 Dreiecke für den Spieler auf Stufe 3. 3A führt die neuen Budgets aus dem Plan ein.
+- Grenzen im Audit: Spieler 500.000 (Ultra) und 1,2 Mio. (Extrem), Gegner nah 150.000 und 250.000, Mitte 40.000. Am nächsten dran ist `gasvaro` mit Anbauteilen: 495.954.
+- Das neue Material (3B) fehlt noch: Die Masken sind in der Geometrie, im Bild wirken bisher nur Form und Normalen.
 
 ## COMMITS
 
-- `THIS` Planungsstand: Branch, Basis-Commit und Sitzung 1 eingetragen.
+- `THIS` 3A: Schmiede, Stufe Extrem, mittlere Gegnerstufe, neue Budgets.
+- `614ec70` Planungsstand: Branch, Basis-Commit und Sitzung 1 eingetragen.

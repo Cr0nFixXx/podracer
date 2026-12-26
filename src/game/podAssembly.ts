@@ -13,12 +13,15 @@ import { engineKit, NO_KIT, type KitSpec } from './podKitParts';
 import { cockpitGeo, type PilotRig, type CockpitDetail } from './podCockpits';
 import { podLayout, type Extras, type PodLayout } from './podLayouts';
 import { damageModel, type DamageModel } from './podDamage';
+import { ensureMask, forge } from './forge';
 
 
 
-/** Tessellation of a pod build (graphics setting "Geometrie" 1..3): the player pod 20 / 28 / 40 segments; Gegner 14, on Ultra 28
- *  (Session 20: close Gegner get the full detail on Ultra – the target there is a gaming PC, see docs/adr/0002). */
-export function segFor(quality: number, isOpponent: boolean) { return isOpponent ? (quality >= 3 ? 28 : 14) : (quality >= 3 ? 40 : quality === 2 ? 28 : 20); }
+/** Tessellation of a pod build (detail level of the pods 1..4 = Niedrig, Hoch, Ultra, Extrem): the player pod 20 / 28 / 40 / 56 segments;
+ *  Gegner 14, on Ultra 28, on Extrem 36. From 36 segments on the parts come from the pod forge (`levelFor` in forge/stage.ts). */
+export function segFor(quality: number, isOpponent: boolean) { return isOpponent ? (quality >= 4 ? 36 : quality >= 3 ? 28 : 14) : (quality >= 4 ? 56 : quality >= 3 ? 40 : quality === 2 ? 28 : 20); }
+/** Segments of the middle stage of a Gegner (Ultra and Extrem only): the near model of the lower levels, shown further away. */
+export const MID_SEG = 14;
 /** Cockpit detail of a build: Gegner below Ultra get the lite cockpit (silhouette + simple pilot); the player pod on Ultra gets the extras. */
 export function detailFor(seg: number, isOpponent: boolean): CockpitDetail { return isOpponent ? (seg >= 24 ? 1 : 0) : (seg >= 40 ? 2 : 1); }
 
@@ -350,7 +353,7 @@ class Tagged {
   lists: Lists = new Map(); tags: (PartRange & { key: string; finish?: string })[] = []; private at = new Map<string, number>();
   constructor(private readonly bankAlloys = false) {}
   push(k: string, g: THREE.BufferGeometry, id?: string) {
-    const original = k;
+    const original = k; ensureMask(g);
     // Pack before tagging so fracture offsets and the upper-engine half of a
     // stacked bank still refer to the final index and vertex order. Never mix
     // shadow casters (steel/dark) with non-casters (copper/chrome).
@@ -392,7 +395,7 @@ function engineBreakId(bpId: string, side: -1 | 1, wanted: ReadonlySet<string>, 
 // lamps and the hangar damage preview always shed the very same whole panel.
 function addShroud(bucket: Tagged, eg: EngineGeo, side: -1 | 1, seg: number, offset: THREE.Matrix4, model: DamageModel) {
   const id = model.parts.find(p => p.step === 35 && (!p.side || p.side === side))!.id;
-  for (const [key, g] of serviceCover(eg, side, seg)) bucket.push(key, g.applyMatrix4(offset), id);
+  for (const [key, g] of forge(seg, () => serviceCover(eg, side, seg))) bucket.push(key, g.applyMatrix4(offset), id);
 }
 
 // ------------------------------------------------------------------ shared base
@@ -429,7 +432,7 @@ function base(def: PodDef, seg: number, head: PilotHead, isOpponent: boolean) {
   const hood = new THREE.Vector3(0, sumY / Math.max(1, L.engines.length) + topY * 0.35 + 0.35, frontZ - 1.2);
   // pod extras: built fresh per model (the callers merge or dispose them); their Bruchteile (`pb.brk`) come as sets of their own
   const hi = seg >= 24; // full detail: player pod, Gegner on Ultra
-  const build = (fn?: Extras): ExtraSet => { const pb = new PartBuilder(); fn?.(pb, podLayout(def), hi); return { parts: pb.build() as Map<string, THREE.BufferGeometry>, breaks: pb.buildBreaks(), spread }; };
+  const build = (fn?: Extras): ExtraSet => { const pb = new PartBuilder(); forge(seg, () => fn?.(pb, podLayout(def), hi)); return { parts: pb.build() as Map<string, THREE.BufferGeometry>, breaks: pb.buildBreaks(), spread }; };
   const b: Base = { pilotRig: ck.rig, layout: L, bodyZ: -L.cockpit.z * 0.25, exhaustLocal, eye, hood };
   const model = damageModel(def.id);
   return { b, ck, engineExtras: build(L.engineExtras), model, wanted: new Set(model.parts.map(p => p.id)) as ReadonlySet<string> };
@@ -648,6 +651,8 @@ export interface RivalAssembly extends Base {
   cockpit: Map<string, THREE.BufferGeometry>;
   moveCables: (left: THREE.Matrix4, right: THREE.Matrix4, t: number) => void;
   binders: { geo: THREE.BufferGeometry }[];
+  /** middle stage (Ultra and Extrem): the same pod with `MID_SEG` segments, same banks, same Bruchteile. Its geometry is in `owned` as well. */
+  mid?: RivalAssembly;
   /** far LOD (> 48 m): 3 draws */
   far: { hull: THREE.BufferGeometry; dark: THREE.BufferGeometry; glow: THREE.BufferGeometry };
   /** what every Bruchteil of the racer's Schadensmodell shows on the near model (key = Bruchteil id) */
@@ -799,7 +804,8 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
     const c = glow.attributes.color;
     for (let i=far0.glow.userData.linkStart; i<c.count; i++) c.setXYZ(i,linkCol.r*1.2,linkCol.g*1.2,linkCol.b*1.2);
   }
-  const assembly = { ...b, banks, cockpit, moveCables, binders, far: { hull, dark: far0.dark, glow }, breaks: br.map, owned };
+  const mid = seg > MID_SEG * 1.5 ? assembleRival(def, MID_SEG, head, colors, pattern, kit) : undefined; if (mid) owned.push(...mid.owned);
+  const assembly: RivalAssembly = { ...b, banks, cockpit, moveCables, binders, mid, far: { hull, dark: far0.dark, glow }, breaks: br.map, owned };
   if (L.floatingStack) stackTargets(assembly);
   for (const bank of banks) pressureTargets(bank.buckets);
   return assembly;

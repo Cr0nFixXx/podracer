@@ -1,7 +1,13 @@
 // ===== Unit checks of part 3 (pods) =====
 // A file of its own (2026-12-26): two agents work side by side, and both would add their tests at the end of unit.ts. That file calls
 // `podTests` once and counts the results. New checks of part 3 belong here, checks of part 2 stay in unit.ts.
-import { PODS } from '../../src/game/data';
+import fs from 'node:fs';
+import * as THREE from 'three';
+import { PILOTS, PODS } from '../../src/game/data';
+import { assembleHero, assembleRival, segFor } from '../../src/game/podAssembly';
+import { defaultGfx, PRESETS, sanitizeGfx } from '../../src/game/settings';
+import { MASK, bevelBox, boltParts, forge, forgeLevel, hingeParts, levelFor, plate, revolve, sheet, sweep, bend, turned } from '../../src/game/forge';
+import { cyl, extrude, lathe, prof, rbox } from '../../src/game/podKit';
 
 export interface Bench {
   test(name: string, fn: () => void): void; ok(v: unknown, msg?: string): void; eq(a: unknown, b: unknown, msg?: string): void;
@@ -11,7 +17,71 @@ export interface Bench {
 /** as on 2026-12-26: saved profiles, online rooms and the order of the garage count on it. New racers go to the end. */
 const ORDER = 'aurora brute gasvaro bomquad mavik rattis aldo teemo elana odo cyclone halo manta volt kestrel vanta codex vesper bastion gpt01 silex nautil vortex khepra helix cinder'.split(' ');
 
-export function podTests({ test, eq }: Bench) {
+const box = (g: THREE.BufferGeometry) => { g.computeBoundingBox(); const s = g.boundingBox!.getSize(new THREE.Vector3()); return [s.x, s.y, s.z]; };
+/** Volume inside a closed surface (negative: inside out) and the share of its area whose faces look away from their own vertex normals. */
+function solid(g: THREE.BufferGeometry) {
+  const p = g.attributes.position, n = g.attributes.normal, ix = g.index!.array, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), m = new THREE.Vector3(), f = new THREE.Vector3();
+  let volume = 0, area = 0, wrong = 0;
+  for (let i = 0; i < ix.length; i += 3) {
+    a.fromBufferAttribute(p, ix[i]); b.fromBufferAttribute(p, ix[i + 1]); c.fromBufferAttribute(p, ix[i + 2]); volume += a.dot(f.crossVectors(b, c)) / 6;
+    f.crossVectors(b.sub(a), c.sub(a)); m.set(0, 0, 0); for (let k = 0; k < 3; k++) m.add(a.fromBufferAttribute(n, ix[i + k]));
+    const s = f.length() / 2; area += s; if (f.dot(m) < 0) wrong += s;
+  }
+  return { volume, wrong: wrong / area };
+}
+const near = (a: number, b: number, tol: number) => Math.abs(a - b) <= tol;
+
+export function podTests({ test, ok, eq }: Bench) {
+  test('forge: solids keep their measures, are closed and face outwards', () => {
+    const cases: [string, THREE.BufferGeometry, number[], number][] = [
+      ['box', bevelBox(0.4, 0.2, 0.9, 0.01), [0.4, 0.2, 0.9], 0.072], ['fine box', bevelBox(0.4, 0.2, 0.9, 0.03, true), [0.4, 0.2, 0.9], 0.072],
+      ['rod', turned(0.1, 0.1, 0.5, 24), [0.2, 0.5, 0.2], Math.PI * 0.005], ['nut', turned(0.03, 0.03, 0.02, 6), [0.052, 0.02, 0.06], 0.0000468], ['cone', turned(0.05, 0.1, 0.4, 24), [0.2, 0.4, 0.2], 0.00733],
+      ['sheet', sheet([[0, 0], [1, 0], [1, 0.5], [0, 0.5]], 0.1, 0.01), [1.02, 0.52, 0.12], 0.0605], ['sheet drawn clockwise', sheet([[0, 0.5], [1, 0.5], [1, 0], [0, 0]], 0.1, 0.01, true), [1.02, 0.52, 0.12], 0.0605],
+    ];
+    for (const [name, g, size, volume] of cases) {
+      const s = solid(g); box(g).forEach((v, i) => ok(near(v, size[i], 0.004), `${name}: side ${i} is ${v.toFixed(4)}, drawn ${size[i]}`));
+      ok(near(s.volume, volume, volume * 0.06), `${name}: volume ${s.volume.toFixed(5)}, expected about ${volume}`); ok(s.wrong < 1e-6, `${name}: ${(s.wrong * 100).toFixed(1)} % of the surface looks inwards`);
+    }
+  });
+  test('forge: a panel is a plate with side walls, a full ring stays a ring', () => {
+    const rows = prof([[1.0, 0], [1.1, 0.05], [1.1, 0.95], [1.0, 1]]), arc = revolve(rows, 8, 1, 0.3, 0.6, false), ring = revolve(rows, 40, 1, 0, Math.PI * 2, false);
+    ok(solid(arc).wrong < 1e-6 && solid(ring).wrong < 1e-6, 'surface looks inwards');
+    const p = arc.attributes.position, n = arc.attributes.normal; let walls = 0; for (let i = 0; i < p.count; i++) if (Math.abs(n.getZ(i)) < 1e-6 && Math.abs(n.getX(i) * p.getX(i) + n.getY(i) * p.getY(i)) < 1e-4) walls++;
+    ok(walls >= 8, `side walls: ${walls} vertices`);
+    const m = arc.attributes[MASK]; let worn = 0; for (let i = 0; i < m.count; i++) if (m.getX(i) > 0.9) worn++; ok(worn > 0 && worn < m.count * 0.6, `worn edge on ${worn} of ${m.count} vertices`);
+    ok(Math.max(...Array.from({ length: p.count }, (_, i) => Math.hypot(p.getX(i), p.getY(i)))) <= 1.1 + 1e-6, 'rounding must not reach past the drawn radius');
+  });
+  test('forge: fairing plate, ribs, pipe, bolt and hinge', () => {
+    const { skin, back } = plate((u, v, o) => o.set(Math.sin(u) * 1.2, Math.cos(u) * 1.2, v), -0.4, 0.4, 0, 1.2, { th: 0.03, back: true, out: -1, feat: [{ k: 'sink', x0: 0.2, x1: 0.5, y0: 0.2, y1: 0.4, d: 0.01 }, { k: 'louver', x0: 0.6, x1: 0.9, y0: 0.5, y1: 0.9, d: 0.012 }] });
+    const r = (g: THREE.BufferGeometry) => { const p = g.attributes.position; return Array.from({ length: p.count }, (_, i) => Math.hypot(p.getX(i), p.getY(i))); };
+    ok(near(Math.max(...r(skin)), 1.23, 0.002), `outside at ${Math.max(...r(skin))}`); ok(near(Math.min(...r(back!)), 1.2 - 0.016, 0.003), `ribs reach ${Math.min(...r(back!))}`); ok(solid(skin).wrong < 0.01, 'plate looks inwards');
+    for (const g of [skin, back!, sweep(bend([new THREE.Vector3(), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0.6, 0, 1)], 0.1), 0.02, 9, { ribs: 40 }), ...boltParts(0.01, true), ...hingeParts(0.4, 0.012, 5, false)]) {
+      for (const k of ['position', 'normal', 'uv', 'aLiv', MASK]) ok(g.attributes[k]?.count === g.attributes.position.count, `attribute ${k}`);
+      ok(Array.from(g.attributes.position.array).every(Number.isFinite) && Array.from(g.attributes.normal.array).every(Number.isFinite), 'NaN');
+    }
+  });
+  test('forge: starts at Ultra and leaves the lower levels alone', () => {
+    eq([14, 20, 28, 36, 40, 56].map(levelFor), [0, 0, 0, 1, 1, 2]); eq([1, 2, 3, 4].map(q => segFor(q, false)), [20, 28, 40, 56]); eq([1, 2, 3, 4].map(q => segFor(q, true)), [14, 14, 28, 36]);
+    const parts = () => [rbox(0.1, 0.05, 0.3), cyl(0.05, 0.05, 0.2, 8), lathe(prof([[1, 0, 1], [1, 1, 1], [0.9, 1.1]]), 12), extrude([[0, 0], [1, 0], [0, 1]], 0.05, 0.01)].map(g => (g.index ? g.index.count : g.attributes.position.count) / 3);
+    const plain = parts(); eq(forge(28, parts), plain, 'Hoch:'); ok(forge(40, parts).every((n, i) => n > plain[i]), 'Ultra must be finer'); eq(forgeLevel(), 0, 'level after use:');
+    let level = 0; try { forge(56, () => { level = forgeLevel(); throw new Error('x'); }); } catch { /* the level has to fall back all the same */ } eq([level, forgeLevel()], [2, 0]);
+    for (const f of fs.readdirSync('src/game/forge')) ok(!/from 'three\/(webgpu|tsl)'|document\.|window\./.test(fs.readFileSync(`src/game/forge/${f}`, 'utf8')), `${f} uses browser code`);
+  });
+  test('pods: Gegner have a middle stage on Ultra and Extrem, with the same parts to lose', () => {
+    for (const id of ['cinder', 'teemo', 'bomquad']) {
+      const def = PODS.find(p => p.id === id)!, head = PILOTS.find(p => p.id === def.pilotId)!.head; ok(!assembleRival(def, segFor(2, true), head, def.colors).mid, 'none below Ultra');
+      for (const q of [3, 4]) { const a = assembleRival(def, segFor(q, true), head, def.colors); eq([...a.mid!.breaks.keys()].sort(), [...a.breaks.keys()].sort(), `${id} q${q}:`); ok(a.mid!.banks.every((b, i) => b.pivot.distanceTo(a.banks[i].pivot) < 1e-6), `${id}: banks moved`); }
+    }
+  });
+  test('pods: every bucket of a forged racer carries the wear mask, metals run hot at the nozzle only', () => {
+    const def = PODS.find(p => p.id === 'cinder')!, a = assembleHero(def, 40, PILOTS.find(p => p.id === def.pilotId)!.head); let worn = 0, all = 0;
+    for (const b of a.banks) for (const [k, g] of b.buckets) { const m = g.attributes[MASK], p = g.attributes.position; ok(m, k); for (let i = 0; i < m.count; i++) { all++; if (m.getX(i) > 0.5) worn++; if (k === 'steel' && p.getZ(i) > 1) ok(m.getZ(i) < 0.01, 'heat at the intake'); } }
+    ok(worn / all > 0.05 && worn / all < 0.7, `edge share ${(worn / all).toFixed(2)}`);
+  });
+  test('settings: pod geometry follows the preset, an older save keeps its geometry step', () => {
+    eq((['low', 'medium', 'high', 'ultra', 'extreme'] as const).map(k => PRESETS[k].podGeometry), [1, 2, 2, 3, 4]); const d = defaultGfx();
+    eq(sanitizeGfx({ preset: 'extreme' }, d).podGeometry, 4); eq(sanitizeGfx({ preset: 'custom', geometry: 3 }, d).podGeometry, 3); eq(sanitizeGfx({ preset: 'custom', podGeometry: 9 }, d).podGeometry, 4);
+  });
   test('pods: the 26 racers keep their ids and their order', () => {
     eq(PODS.slice(0, ORDER.length).map(p => p.id), ORDER, 'ids:');
   });

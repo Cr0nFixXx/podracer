@@ -1,21 +1,24 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { TILE, bevelBox, boltParts, ensureMask, forgeLevel, revolve, setAlloy, sheet, turned, type ProfilePt } from './forge';
 
 /**
  * Geometry toolkit for the podracers.
  * Every generator returns an indexed BufferGeometry with world-scale UVs (1 texture repeat = TILE metres)
  * and an `aLiv` attribute (x = circumference 0..1 with 0 = top, y = length 0 rear .. 1 front, z = livery mode).
  * Livery modes: 0 = plain paint, 1 = engine livery, 2 = cockpit livery, 3 = solid secondary paint.
+ * From „Ultra“ on the same calls build with the pod forge (forge/, plan step 3A): chamfers, rounded corners, plates with a thickness and
+ * the wear mask `aMask`. Up to „Hoch“ every triangle stays where it was.
  */
-export const TILE = 2.4;
+export { TILE };
 
 export type MatKey = 'hull' | 'chrome' | 'steel' | 'dark' | 'copper' | 'rubber' | 'carbon' | 'glow' | 'glass' | 'interior' | 'leather' | 'suit' | 'skin' | 'visor' | 'hazard';
 
 const V3 = THREE.Vector3;
 
 function ensureAttrs(g: THREE.BufferGeometry, liv: [number, number, number]) {
-  for (const name of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'aLiv'].includes(name)) g.deleteAttribute(name);
+  for (const name of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'aLiv', 'aMask'].includes(name)) g.deleteAttribute(name);
   if (!g.attributes.normal) g.computeVertexNormals();
   const n = g.attributes.position.count;
   if (!g.attributes.uv) g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(n * 2), 2));
@@ -24,6 +27,7 @@ function ensureAttrs(g: THREE.BufferGeometry, liv: [number, number, number]) {
     g.setAttribute('aLiv', new THREE.Float32BufferAttribute(a, 3));
   }
   if (!g.index) { const idx = new Uint32Array(n); for (let i = 0; i < n; i++) idx[i] = i; g.setIndex(new THREE.BufferAttribute(idx, 1)); }
+  ensureMask(g);
   g.morphAttributes = {}; g.clearGroups();
   return g;
 }
@@ -39,6 +43,8 @@ export class PartBuilder {
   /** Non-painted pilot geometry stores its joint in an unused negative livery id.
    * It survives batching and the cockpit camera's existing draw-range cut. */
   joint = 0;
+  /** alloy of the parts added next (`ALLOY` in forge/stage.ts); 0 = what the bucket stands for */
+  alloy = 0;
   buckets = new Map<MatKey, THREE.BufferGeometry[]>();
   /** Bruchteile: geometry added inside `brk(id, …)` goes into a set of its own (`buildBreaks`), never into `build()` */
   private breaks = new Map<string, PartBuilder>();
@@ -63,8 +69,8 @@ export class PartBuilder {
     return out;
   }
   add(key: MatKey, g: THREE.BufferGeometry, m?: THREE.Matrix4, liv: [number, number, number] = [0, 0, 0]) {
-    if (this.into) { this.into.add(key, g, m, liv); return this; }
-    const geo = ensureAttrs(g, liv);
+    if (this.into) { this.into.alloy = this.alloy; this.into.add(key, g, m, liv); return this; }
+    const geo = ensureAttrs(g, liv); if (this.alloy) setAlloy(geo, this.alloy);
     if (this.joint) {
       const tag = geo.attributes.aLiv;
       for (let i = 0; i < tag.count; i++) tag.setZ(i, -this.joint);
@@ -113,7 +119,11 @@ export function projUV(g: THREE.BufferGeometry, tile = TILE) {
 
 /** Rounded (bevelled) box – crisp BoxGeometry for sub-8cm micro-fins/louvres (25× fewer tris), bevelled for larger machined parts. */
 export function rbox(w: number, h: number, d: number, r = 0.04, seg = 1) {
-  const minDim = Math.min(w, h, d);
+  const minDim = Math.min(w, h, d), lv = forgeLevel();
+  if (lv) {
+    const small = minDim < 0.085 || r < 0.014, b = small ? Math.max(0.0012, Math.min(0.009, minDim * 0.17)) : Math.max(0.004, Math.min(r, minDim * 0.45));
+    return bevelBox(w, h, d, b, lv === 2 ? Math.max(w, h, d) > 0.2 : b > 0.02);
+  }
   if (minDim < 0.085 || r < 0.014) return projUV(new THREE.BoxGeometry(w, h, d));
   const rr = Math.max(0.004, Math.min(r, minDim * 0.45));
   const s = Math.max(w, h, d) > 1.8 ? Math.min(2, seg) : 1;
@@ -130,6 +140,11 @@ function scaleUV(g: THREE.BufferGeometry, su: number, sv: number) {
 }
 
 export function cyl(rTop: number, rBot: number, h: number, seg: number, open = false, hSeg = 1) {
+  const lv = forgeLevel(), big = Math.max(rTop, rBot);
+  if (lv && !open && hSeg === 1 && h > 0.004) { // six sides and flat = a nut, it keeps its faces; every other coarse rod becomes round
+    const nut = seg === 6 && h < big * 1.7, round = big < 0.03 ? (lv === 2 ? 12 : 9) : lv === 2 ? 18 : 11;
+    return turned(rTop, rBot, h, nut ? 6 : Math.max(seg, round));
+  }
   const g = new THREE.CylinderGeometry(rTop, rBot, h, seg, hSeg, open);
   if (!open && g.groups.length > 1) {
     // Planar caps have affine UVs and one normal. Triangulate across the rim
@@ -157,14 +172,17 @@ export function sphere(r: number, ws: number, hs: number, phiS = 0, phiL = Math.
   return scaleUV(new THREE.SphereGeometry(r, ws, hs, phiS, phiL, thS, thL), Math.PI * 2 * r / TILE, Math.PI * r / TILE);
 }
 export function torus(R: number, r: number, radSeg: number, tubSeg: number, arc = Math.PI * 2) {
+  const lv = forgeLevel(); if (lv) { radSeg = Math.max(radSeg, lv === 2 ? 10 : 6); tubSeg = lv === 2 ? Math.round(tubSeg * 1.3) : tubSeg; }
   return scaleUV(new THREE.TorusGeometry(R, r, radSeg, tubSeg, arc), R * arc / TILE, Math.PI * 2 * r / TILE);
 }
 export function tube(points: THREE.Vector3[], r: number, segs = 24, radial = 8) {
-  const curve = new THREE.CatmullRomCurve3(points, false, 'centripetal');
+  const curve = new THREE.CatmullRomCurve3(points, false, 'centripetal'), lv = forgeLevel();
+  if (lv && radial > 4) { radial = Math.max(radial, r < 0.02 ? 6 : lv === 2 ? 12 : 8); segs = Math.round(segs * (lv === 2 ? 1.6 : 1.2)); } // (four sides: a coil whose strokes are tagged per ring)
   const g = new THREE.TubeGeometry(curve, segs, r, radial, false);
   return scaleUV(g, curve.getLength() / TILE, Math.PI * 2 * r / TILE);
 }
 export function extrude(pts: [number, number][], depth: number, bevel = 0.02) {
+  const lv = forgeLevel(); if (lv) return sheet(pts, depth, bevel, lv === 2);
   const s = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)));
   const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 1, curveSegments: 4 });
   g.translate(0, 0, -depth / 2);
@@ -186,11 +204,11 @@ export function foil(pts: [number, number][], depth: number, bevel = 0.012, span
     const t = THREE.MathUtils.clamp(((span === 'x' ? p.getX(i) : p.getY(i)) - root) / length, 0, 1);
     p.setZ(i, p.getZ(i) * (1 - 0.46 * t));
   }
-  g.computeVertexNormals();
+  if (!forgeLevel()) g.computeVertexNormals(); // (a forged sheet has split normals at its chamfers)
   return g;
 }
 
-export interface ProfilePt { r: number; z: number; hard?: boolean }
+export type { ProfilePt };
 
 /**
  * Surface of revolution around the Z axis. Profile ordered along the surface (any direction);
@@ -198,6 +216,10 @@ export interface ProfilePt { r: number; z: number; hard?: boolean }
  * phi = 0 is the top (+Y), increasing towards +X.
  */
 export function lathe(profile: ProfilePt[], seg: number, mode = 1, phiStart = 0, phiLen = Math.PI * 2) {
+  const lv = forgeLevel(); return lv ? revolve(profile, seg, mode, phiStart, phiLen, lv === 2) : spun(profile, seg, mode, phiStart, phiLen);
+}
+/** The plain surface, row by row as drawn: below „Ultra“, and for flames on every level. */
+function spun(profile: ProfilePt[], seg: number, mode: number, phiStart = 0, phiLen = Math.PI * 2) {
   // rows with normals in (r,z) plane
   const rows: { r: number; z: number; nr: number; nz: number; s: number }[] = [];
   const segN = (a: ProfilePt, b: ProfilePt) => { const dr = b.r - a.r, dz = b.z - a.z; const l = Math.hypot(dr, dz) || 1; return [dz / l, -dr / l]; };
@@ -334,13 +356,13 @@ export function loftRim(outer: Section[], inner: Section[], seg: number) {
 
 /** Twisted turbine blade along +Y (root at r0, tip at r1). */
 export function blade(r0: number, r1: number, chord: number, thick: number, twist0: number, twist1: number, segs = 3) {
-  const sN = Math.min(3, segs);
+  const lv = forgeLevel(), sN = lv === 2 ? 7 : lv ? 5 : Math.min(3, segs);
   const secs: Section[] = [];
   for (let k = 0; k <= sN; k++) {
     const f = k / sN; const c = chord * (1 - 0.25 * f);
     secs.push({ z: r0 + (r1 - r0) * f, w: c / 2, hT: thick / 2, hB: thick / 2, n: 5, rot: twist0 + (twist1 - twist0) * f });
   }
-  const g = loft(secs, 6, 0, [false, true]);
+  const g = loft(secs, lv === 2 ? 14 : lv ? 10 : 6, 0, [false, true]);
   g.rotateX(-Math.PI / 2);
   return g;
 }
@@ -371,12 +393,18 @@ export function heatAlong(g: THREE.BufferGeometry, z0: number, len: number, dz =
 export function flameGeo(rn: number, len: number, seg: number) {
   const pts: [number, number, 0][] = [];
   for (let i = 0; i <= 12; i++) { const t = 1 - i / 12; const r = rn * Math.pow(1 - t, 0.55) * (1 + 0.18 * Math.sin(Math.PI * t)) + 0.01; pts.push([r, -t * len, 0]); }
-  return lathe(prof(pts), seg, 0);
+  return spun(prof(pts), seg, 0);
 }
 
 /** Ring of bolt heads facing +Z (or outward when `radialOut`). */
 export function boltRing(R: number, count: number, r: number, z: number, radialOut = false) {
+  const lv = forgeLevel();
   return radial(() => {
+    if (lv) { // hexagon head on a washer, as tall as the plain one
+      const p = boltParts(r, lv === 2), b = mergeGeometries(p, false)!; p.forEach(x => x.dispose());
+      if (radialOut) b.translate(0, R - r * 0.35, z); else { b.rotateX(Math.PI / 2); b.translate(0, R, z - r * 0.33); }
+      return b;
+    }
     const g = cyl(r, r, r * 0.7, 6);
     if (radialOut) g.translate(0, R + r * 0.25, z); else { g.rotateX(Math.PI / 2); g.translate(0, R, z + r * 0.3); }
     return g;

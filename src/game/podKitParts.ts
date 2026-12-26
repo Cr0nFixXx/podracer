@@ -8,6 +8,7 @@ import { STAT_KEYS, type StatKey } from './data';
 import { PartBuilder, M4, boltRing, cyl, extrude, foil, heatAlong, lathe, prof, radial, rbox, sphere, torus, tube, type MatKey } from './podKit';
 import { engineGeo, type EngineSpec, type FlapGeo } from './podParts';
 import { tuneAirbrakeFlaps } from './podFlaps';
+import { forge } from './forge';
 
 export interface KitSpec { fins: number; intake: number; nozzle: number; /** tier 0..2 per tuning value */ tune: Record<StatKey, number>;
   /** paint of the add-on parts: 0 Werk (bare metal) · 1 first colour · 2 second colour · 3 the own colour (`PodCustom.partColor`) */ paint?: number }
@@ -49,6 +50,9 @@ export function engineKit(spec: EngineSpec, seg: number, kit: KitSpec): EngineKi
   if (isWerk(kit)) return { parts: EMPTY, flaps: eg.flaps };
   const key = `${spec.L}|${spec.R}|${spec.style}|${spec.bands}|${spec.blades}|${spec.spike}|${spec.fins}|${seg}|${kitKey(kit)}`;
   const hit = cache.get(key); if (hit) return hit;
+  const made = forge(seg, () => makeKit(eg, spec, seg, kit)); cache.set(key, made); return made;
+}
+function makeKit(eg: ReturnType<typeof engineGeo>, spec: EngineSpec, seg: number, kit: KitSpec): EngineKit {
   const hp = eg.hard, { nozzle: nz, mouth: mo, body: bd, spine: sp, tail: tl } = hp, T = kit.tune, hi = seg >= 24;
   const pb = new PartBuilder(), len = bd.zB - bd.zA, zm = (bd.zA + bd.zB) / 2, s = clamp(bd.r, 0.45, 1.3); // `s`: add-on parts follow the engine size
   // Paint of the add-on parts (2026-11-25, user: "Tuning-Teile auch lackierbar machen"). Ex works a part's SHELL is bare metal and
@@ -543,6 +547,5 @@ export function engineKit(spec: EngineSpec, seg: number, kit: KitSpec): EngineKi
   if (flaps !== eg.flaps) for (const f of flaps) heatAlong(f.geo, -spec.L / 2, spec.L, f.pivot.z);
   // A player can cycle through hundreds of outfits. Assemblies own their merged geometry, not these templates.
   if (cache.size >= 80) cache.delete(cache.keys().next().value!);
-  cache.set(key, out);
   return out;
 }

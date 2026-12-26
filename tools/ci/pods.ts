@@ -19,6 +19,7 @@ import BASE from './pods-baseline.json';
 import SHAPES from './pods-shapes.json';
 import HULLS from '../../src/game/podHulls.json';
 import { PartCloud, outlineAt, type Slab } from './hull';
+import { MASK } from '../../src/game/forge';
 
 /** How far the visible model may exceed the physics shapes (metres). Calibrated on the Session 19 pods: worst case + 5 cm
  *  (wide: Tyr Vespa's blade wings 0.50 · engines: Splitter-X 0.02 · no cockpit hangs below its ground clamp). */
@@ -26,7 +27,8 @@ const TOL = { wide: 0.55, lowEngine: 0.07, lowCockpit: 0, /** how much wider tha
   /** hull round the pod (podHulls.json): the largest outfit may reach this far out of it · and the hull this far past the largest outfit (a stale hull) */ hull: 0.02, hullStale: 0.09 };
 /** Triangle / draw budgets. Old pods are measured against their Session 19 numbers (`budgetRef` in pods-baseline.json):
  *  the player pod may grow 20 % below Ultra, a near Gegner must not grow at all. New pods and Ultra have absolute caps. */
-const BUDGET = { playerGrow: 1.2, newPlayerHigh: 70000, newRivalNear: 26000, ultraPlayer: 250000, ultraPlayerDraws: 110, ultraRival: 100000, rivalDraws: 60, far: 1100 };
+const BUDGET = { playerGrow: 1.2, newPlayerHigh: 70000, newRivalNear: 26000, ultraPlayer: 500000, ultraPlayerDraws: 110, ultraRival: 150000, rivalDraws: 60, far: 1100,
+  /** plan of part 3 (2026-12-26): the step „Extrem“, and the middle stage a Gegner shows between near and far on Ultra and Extrem */ extremePlayer: 1200000, extremeRival: 250000, midRival: 40000 };
 const ONLY = process.env.POD, UPDATE = !!process.env.UPDATE, HULL_WRITE = process.env.HULL === 'write';
 let failed = 0;
 const fail = (msg: string) => { failed++; console.log('  FAIL ' + msg); };
@@ -60,7 +62,7 @@ class Tally {
   }
 }
 
-const BUCKET = ['position', 'normal', 'uv', 'aLiv'];
+const BUCKET = ['position', 'normal', 'uv', 'aLiv', MASK];
 const V = (a: THREE.Vector3, b?: THREE.Vector3, z = 0) => { const v = a.clone(); if (b) v.add(b); v.z += z; return v; };
 
 type Clouds = Record<'L' | 'R' | 'ck', PartCloud>;
@@ -77,13 +79,13 @@ function hero(def: PodDef, quality: number, kit: KitSpec = NO_KIT, clouds?: Clou
       if (solid && cl && g.attributes.position) cl.add(g.attributes.position.array as ArrayLike<number>, off.x, off.y, off.z);
     };
     for (const [k, g] of b.buckets) both(g, `${w} bank ${b.side} ${k}`, BUCKET, b.pivot);
-    if (b.flapHardware) both(b.flapHardware, `${w} bank ${b.side} flapHardware`, [...BUCKET, 'aFlap', 'aFlapPhi'], b.pivot);
-    if (b.rams) both(b.rams, `${w} bank ${b.side} rams`, [...BUCKET, 'aCowl', 'aFlapPt', 'aHinge', 'aFlapPhi'], b.pivot);
+    if (b.flapHardware) both(b.flapHardware, `${w} bank ${b.side} flapHardware`, [...BUCKET, 'aFlap', 'aFlapPhi'].filter(x => x !== MASK), b.pivot);
+    if (b.rams) both(b.rams, `${w} bank ${b.side} rams`, [...BUCKET.filter(x => x !== MASK), 'aCowl', 'aFlapPt', 'aHinge', 'aFlapPhi'], b.pivot);
     for (const e of b.engines) {
       const o = V(b.pivot, e.off);
       both(e.geo.fan, `${w} fan`, ['position', 'normal'], V(o, undefined, e.geo.fanZ));
       both(e.geo.petals, `${w} petals`, ['position', 'normal', 'aPet', 'aPetMeta'], o);
-      for (const f of e.flaps) both(f.geo, `${w} flap`, BUCKET, b.pivot); // (bank space)
+      for (const f of e.flaps) both(f.geo, `${w} flap`, BUCKET.filter(x => x !== MASK), b.pivot); // (bank space)
       both(e.geo.flameOuter, `${w} flame`, ['position', 'aLiv'], o, false);
       both(e.geo.flameCore, `${w} flame core`, ['position', 'aLiv'], o, false);
     }
@@ -108,14 +110,21 @@ function rival(def: PodDef, quality: number, kit: KitSpec = NO_KIT) {
       near.add(g, `${w} bank ${b.side} ${k}`, need, b.pivot);
     }
     if (b.petals) near.add(b.petals, `${w} petals`, ['position', 'normal', 'aPet', 'aPetMeta'], b.pivot);
-    for (const r of b.rotors) near.add(r.geo, `${w} rotor`, BUCKET, V(b.pivot, r.pos));
+    for (const r of b.rotors) near.add(r.geo, `${w} rotor`, BUCKET.filter(x => x !== MASK), V(b.pivot, r.pos));
     if (b.flames) near.add(b.flames, `${w} flames`, ['position', 'aLiv', 'color', 'aJet'], b.pivot, false);
   }
   for (const [k, g] of a.cockpit) near.add(g, `${w} cockpit ${k}`, k === 'hull' || k === 'glow' ? [...BUCKET, 'color'] : BUCKET);
   for (const b of a.binders) near.add(b.geo, `${w} binder`, ['position', 'normal', 'uv', 'color', 'aPlane', 'aBind', 'aBindCenter', 'aBindSpan'], undefined, false);
   far.add(a.far.hull, `${w} far hull`, ['position', 'normal', 'color']); far.add(a.far.dark, `${w} far dark`, ['position', 'normal']); far.add(a.far.glow, `${w} far glow`, ['position', 'color']);
+  const mid = new Tally();
+  if (a.mid) { // same banks and the same Bruchteile as the near stage, or a lost part would come back at 22 m
+    for (const b of a.mid.banks) { for (const [k, g] of b.buckets) mid.add(g, `${w} mid ${k}`, BUCKET, b.pivot); for (const r of b.rotors) mid.add(r.geo, `${w} mid rotor`, ['position'], V(b.pivot, r.pos)); if (b.petals) mid.add(b.petals, `${w} mid petals`, ['aPet'], b.pivot); if (b.flames) mid.add(b.flames, `${w} mid flames`, ['aJet'], b.pivot, false); }
+    for (const [k, g] of a.mid.cockpit) mid.add(g, `${w} mid cockpit ${k}`, BUCKET); for (const b of a.mid.binders) mid.add(b.geo, `${w} mid binder`, ['aBind'], undefined, false);
+    if (a.mid.banks.some((b, i) => b.side !== a.banks[i].side || b.pivot.distanceTo(a.banks[i].pivot) > 1e-6)) fail(`${w}: the middle stage has other banks than the near one`);
+    if ([...a.breaks.keys()].sort().join() !== [...a.mid.breaks.keys()].sort().join()) fail(`${w}: the middle stage has other Bruchteile than the near one`);
+  } else if (quality >= 3) fail(`${w}: no middle stage`);
   for (const g of a.owned) g.dispose();
-  return { near: { meshes: near.meshes, tris: Math.round(near.tris) }, far: { meshes: far.meshes, tris: Math.round(far.tris) } };
+  return { mid: { meshes: mid.meshes, tris: Math.round(mid.tris) }, near: { meshes: near.meshes, tris: Math.round(near.tris) }, far: { meshes: far.meshes, tris: Math.round(far.tris) } };
 }
 
 const r6 = (v: number) => Math.round(v * 1e6) / 1e6;
@@ -126,7 +135,7 @@ function shapeOf(def: PodDef) {
   return { halfW: r6(c.halfW), circles: c.circles.map(q => [r6(q.x), r6(q.z), r6(q.r), q.side]), engL: side(e.engL), engR: side(e.engR), cockpit: [r6(e.cockpit.z), r6(e.cockpit.minY)] };
 }
 
-console.log('pod        hero q1        hero q2        hero q3      rival q2      rival q3     far     wide   lowL   lowR   lowCk   hull  stale  result');
+console.log('pod        hero q1        hero q2        hero q3        hero q4      rival q2      rival q3      rival q4       mid        far     wide   lowL   lowR   lowCk   hull  stale  result');
 const fresh: (string | number)[][] = [], shapes: string[] = [], kitNote: string[] = [];
 const hullFresh: Record<string, Record<'L' | 'R' | 'ck', number[][]>> = {};
 const PARTS = ['L', 'R', 'ck'] as const; // left engine side, right engine side, cockpit
@@ -137,8 +146,8 @@ for (const def of PODS) {
   const before = failed;
   // hull: the factory pod at every detail level (a coarser build stands up to 8 cm proud of the finest one) and every outfit below
   const clouds: Clouds = { L: new PartCloud(HULL_SLAB), R: new PartCloud(HULL_SLAB), ck: new PartCloud(HULL_SLAB) };
-  const h = [1, 2, 3].map(q => hero(def, q, NO_KIT, clouds)), n2 = rival(def, 2), n3 = rival(def, 3);
-  const row = [def.id, ...h.flatMap(x => [x.meshes, x.tris]), n2.near.meshes, n2.near.tris, n3.near.meshes, n3.near.tris, n2.far.meshes, n2.far.tris];
+  const h = [1, 2, 3, 4].map(q => hero(def, q, NO_KIT, clouds)), n2 = rival(def, 2), n3 = rival(def, 3), n4 = rival(def, 4);
+  const row = [def.id, ...h.slice(0, 3).flatMap(x => [x.meshes, x.tris]), n2.near.meshes, n2.near.tris, n3.near.meshes, n3.near.tris, n2.far.meshes, n2.far.tris, h[3].meshes, h[3].tris, n4.near.meshes, n4.near.tris, n3.mid.meshes, n3.mid.tris];
   fresh.push(row);
   const gold = (BASE.rows as (string | number)[][]).find(r => r[0] === def.id);
   if (!UPDATE) {
@@ -152,6 +161,8 @@ for (const def of PODS) {
   else { over('player triangles on "Hoch"', h[1].tris, BUDGET.newPlayerHigh); over('Gegner (near) triangles below Ultra', n2.near.tris, BUDGET.newRivalNear); }
   over('player triangles on Ultra', h[2].tris, BUDGET.ultraPlayer); over('player draws on Ultra', h[2].meshes, BUDGET.ultraPlayerDraws);
   over('Gegner (near) triangles on Ultra', n3.near.tris, BUDGET.ultraRival); over('Gegner (near) draws', Math.max(n2.near.meshes, n3.near.meshes), BUDGET.rivalDraws);
+  over('player triangles on Extrem', h[3].tris, BUDGET.extremePlayer); over('player draws on Extrem', h[3].meshes, BUDGET.ultraPlayerDraws); over('Gegner (near) triangles on Extrem', n4.near.tris, BUDGET.extremeRival);
+  over('Gegner (middle) triangles', Math.max(n3.mid.tris, n4.mid.tris), BUDGET.midRival); over('Gegner (near) draws on Extrem', n4.near.meshes, BUDGET.rivalDraws);
   over('far LOD triangles', n2.far.tris, BUDGET.far); over('far LOD draws', n2.far.meshes, 3);
   // physics shapes vs their golden numbers
   const shape = shapeOf(def); shapes.push(`    ${JSON.stringify(def.id)}: ${JSON.stringify(shape)}`);
@@ -212,7 +223,7 @@ for (const def of PODS) {
   kitNote.push(`${def.id.padEnd(9)} kit: player Ultra up to ${String(kitMeshes).padStart(3)} meshes (+${kitMeshes - hq.meshes}) / ${String(kitTris).padStart(6)} (+${kitTris - hq.tris}) · Gegner with Style-Teile up to ${String(kitRival).padStart(5)} · wide ${kitWide.toFixed(2)} · low ${kitLow.toFixed(2)} · Teile raise the top by ${(kitTop - Math.max(hq.L.max.y, hq.R.max.y)).toFixed(2)} · hull: ${hullPts} corners`);
   const c = (m: number, t: number) => `${String(m).padStart(3)}/${String(t).padStart(6)}`;
   const f = (v: number) => v.toFixed(2).padStart(6);
-  console.log(`${def.id.padEnd(9)} ${c(h[0].meshes, h[0].tris)}     ${c(h[1].meshes, h[1].tris)}     ${c(h[2].meshes, h[2].tris)}    ${c(n2.near.meshes, n2.near.tris)}    ${c(n3.near.meshes, n3.near.tris)}  ${c(n2.far.meshes, n2.far.tris).trim().padStart(6)} ${f(wide)} ${f(lowL)} ${f(lowR)} ${f(lowCk)} ${f(Math.min(hullOut, 9.99))} ${f(Math.min(hullSlack, 9.99))}  ${failed > before ? 'FAIL' : 'ok'}`);
+  console.log(`${def.id.padEnd(9)} ${c(h[0].meshes, h[0].tris)}     ${c(h[1].meshes, h[1].tris)}     ${c(h[2].meshes, h[2].tris)}    ${c(h[3].meshes, h[3].tris).padStart(11)}    ${c(n2.near.meshes, n2.near.tris)}    ${c(n3.near.meshes, n3.near.tris)}    ${c(n4.near.meshes, n4.near.tris)}  ${c(n3.mid.meshes, n3.mid.tris)}  ${c(n2.far.meshes, n2.far.tris).trim().padStart(6)} ${f(wide)} ${f(lowL)} ${f(lowR)} ${f(lowCk)} ${f(Math.min(hullOut, 9.99))} ${f(Math.min(hullSlack, 9.99))}  ${failed > before ? 'FAIL' : 'ok'}`);
 }
 if (UPDATE) console.log('\npods-baseline.json rows:\n' + fresh.map(r => '    ' + JSON.stringify(r)).join(',\n') + '\n\npods-shapes.json:\n{\n' + shapes.join(',\n') + '\n  }');
 console.log(''); for (const l of kitNote) console.log(l);

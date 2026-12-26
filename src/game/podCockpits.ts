@@ -12,6 +12,7 @@ import type { PilotHead } from './data';
 import { PartBuilder, M4, boltRing, cyl, foil, lathe, loft, loftRim, prof, rbox, sphere, torus, tube, type MatKey, type Section } from './podKit';
 import type { BreakPart } from './podParts';
 import type { PodLayout } from './podLayouts';
+import { forge } from './forge';
 
 export type CockpitDetail = 0 | 1 | 2;
 export interface CockpitInfo {
@@ -1339,6 +1340,10 @@ const cockpitCache = new Map<string, CockpitGeo>();
 export function cockpitGeo(L: PodLayout, seg: number, head: PilotHead = 'goggles', detail: CockpitDetail = 1): CockpitGeo {
   const c = L.cockpit, id = c.design ?? ''; const key = `${id}|${c.hw}|${c.len}|${c.pilot}|${head}|${seg}|${detail}`;
   const hit = cockpitCache.get(key); if (hit) return hit;
+  const made = forge(seg, () => makeCockpit(L, seg, head, detail)); cockpitCache.set(key, made); return made;
+}
+function makeCockpit(L: PodLayout, seg: number, head: PilotHead, detail: CockpitDetail): CockpitGeo {
+  const c = L.cockpit, id = c.design ?? '';
   const design = DESIGNS[id];
   if (!design) throw new Error(`No cockpit design "${id}" – add it to DESIGNS in src/game/podCockpits.ts and name it in the pod's layout`);
   const k: Kit = { pb: new PartBuilder(), pp: new PartBuilder(), hw: c.hw, len: c.len, s: c.pilot, seg, d: detail, head, hi: detail >= 1, ultra: detail >= 2, lampAt: [], lampN: V(0, 1, 0), breaks: [] };
@@ -1347,7 +1352,6 @@ export function cockpitGeo(L: PodLayout, seg: number, head: PilotHead = 'goggles
   if (k.lampAt.length !== 3) throw new Error(`cockpit design "${id}" has no dashboard (three live lamps are required)`);
   if (!k.rig) throw new Error(`Missing pilot in ${id}`);
   const out: CockpitGeo = { rig: k.rig, parts: k.pb.build() as Map<string, THREE.BufferGeometry>, pilot: k.pp.build() as Map<string, THREE.BufferGeometry>, lamps: lampGeo(k.lampAt, k.lampN), lampCount: 3, breakParts: k.breaks, info };
-  cockpitCache.set(key, out);
   return out;
 }
 /** ids of all cockpit designs (tests, tools) */

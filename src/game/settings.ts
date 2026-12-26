@@ -58,6 +58,7 @@ export interface GfxSettings {
    *  are at hand (the last three with the next race) */
   airSteps?: number; shadowReach?: number; cloudShadows?: boolean; hqTextures?: boolean;
   batching?: boolean; // static track geometry as BatchedMesh (per-object culling, fewer draws)
+  podGeometry?: number; // part 3: detail of the pods 1..4 (Niedrig · Hoch · Ultra · Extrem), apart from the geometry of the world. With the next race.
 }
 
 export const PRESETS: Record<Preset, Omit<GfxSettings, 'preset' | 'fov' | 'showFps' | 'bloomStrength'>> = {
@@ -69,6 +70,9 @@ export const PRESETS: Record<Preset, Omit<GfxSettings, 'preset' | 'fov' | 'showF
   // Plan step 1O: for cards that have room left at „Ultra“. Only what the next engine brings is raised.
   extreme: { renderScale: 1.5, reflQuality: 2, shadows: 3, texRes: 2048, parallax: true, ao: true, contactShadows: true, ssgi: true, bloom: true, godRays: true, ssr: true, motionBlur: true, cinematic: true, particles: 1.5, detail: 1.6, geometry: 3, aa: 'smaa', drawDistance: 1.5, anisotropy: 16, shaderDetail: 2, bumpMapping: true, tessellation: 2, csm: true, lensFx: true, lodBias: 2, podDetail: 3, weatherFx: 2, volumetrics: 3, reflRes: 1, surfaceSim: 2, airSteps: 48, shadowReach: 1.35, cloudShadows: true, hqTextures: true },
 };
+
+// part 3: detail of the pods per preset
+for (const [k, v] of [['low', 1], ['medium', 2], ['high', 2], ['ultra', 3], ['extreme', 4]] as const) PRESETS[k].podGeometry = v;
 
 /** Revision of the saved graphics settings. 2 (2026-11-25, user: "Schatten- und Reflektions-Auflösung erhöhen"): the reflections of
  *  „Hoch" run at 100 % instead of 75 % – a profile saved before gets the same raise once (`sanitizeGfx`), a value chosen after it stays.
@@ -229,6 +233,7 @@ export function sanitizeGfx(g: Partial<GfxSettings> | undefined | null, d: GfxSe
     haze: clampNum(o.haze, 0.6, 1.4, d.haze ?? 1), shafts: clampNum(o.shafts, 0, 1.5, d.shafts ?? 1), mist: clampNum(o.mist, 0, 1.5, d.mist ?? 1), heatHaze: clampNum(o.heatHaze, 0, 1.5, d.heatHaze ?? 1), lensDrops: bool(o.lensDrops, d.lensDrops ?? true),
     // (a save from before GFX_REV 5 knew only the volumetrics slider: the steps it stood for stay)
     airSteps: oneOf(o.airSteps, [14, 22, 34, 48], [14, 14, 22, 34][clampInt(o.volumetrics, 0, 3, d.volumetrics ?? 2)]), shadowReach: clampNum(o.shadowReach, 0.6, 1.4, d.shadowReach ?? 1), cloudShadows: bool(o.cloudShadows, d.cloudShadows ?? true), hqTextures: bool(o.hqTextures, d.hqTextures ?? true),
+    podGeometry: clampInt(o.podGeometry, 1, 4, (PRESETS as Record<string, { podGeometry?: number } | undefined>)[String(o.preset)]?.podGeometry ?? clampInt(o.geometry, 1, 3, d.geometry)),
     renderScale: clampNum(o.renderScale, 0.5, 1.5, d.renderScale),
     shadows: clampInt(o.shadows, 0, 3, d.shadows),
     texRes: oneOf(o.texRes, [512, 1024, 2048], d.texRes),

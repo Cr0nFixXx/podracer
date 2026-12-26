@@ -7,6 +7,7 @@ import { driveTrain } from './podMechanics';
 import { cablePylon } from './podEngineKit';
 import { buildEngineFlapsForSpec } from './podFlaps';
 import { buildPodNozzle } from './podNozzles';
+import { forge, heatMask } from './forge';
 
 /** Parametric podracer engine. Geometry is merged per material and cached per spec. */
 export interface EngineSpec { L: number; R: number; style: EngineStyle; bands: number; blades: number; spike: boolean; fins: number; }
@@ -207,15 +208,20 @@ function placeHeat(eg: EngineGeo, L: number) {
   const hull = eg.parts.get('hull'); if (hull) heatAlong(hull, -L / 2, L);
   for (const bp of eg.breakParts) { const g = bp.parts.get('hull'); if (g) heatAlong(g, -L / 2, L); }
   for (const f of eg.flaps) heatAlong(f.geo, -L / 2, L, f.pivot.z);
+  // temper colours of the metals: hottest at the nozzle plane, gone after a third of the engine
+  for (const set of [eg.parts, ...eg.breakParts.map(b => b.parts)]) for (const [k, g] of set) if (k !== 'glow' && k !== 'glass') heatMask(g, -L / 2, L * 0.36);
   return eg;
 }
 
 export function engineGeo(spec: EngineSpec, seg: number): EngineGeo {
   const key = `${spec.L}|${spec.R}|${spec.style}|${spec.bands}|${spec.blades}|${spec.spike}|${spec.fins}|${seg}`;
   const hit = cache.get(key); if (hit) return hit;
+  const made = forge(seg, () => makeEngine(spec, seg)); cache.set(key, made); return made;
+}
+function makeEngine(spec: EngineSpec, seg: number): EngineGeo {
   const { L, R, style } = spec;
   const own = OWN_ENGINES[style]; // Session 20 styles have builders of their own (podEngines.ts)
-  if (own) { const made = placeHeat(refit(own(spec, seg), spec, seg), L); cache.set(key, made); return made; }
+  if (own) return placeHeat(refit(own(spec, seg), spec, seg), L);
   const pb = new PartBuilder();
   const Z = (t: number) => -L / 2 + t * L;
   const segS = Math.max(10, Math.round(seg * 0.5));
@@ -424,6 +430,5 @@ export function engineGeo(spec: EngineSpec, seg: number): EngineGeo {
       };
     })(),
   };
-  cache.set(key, placeHeat(refit(out, spec, seg), L));
-  return out;
+  return placeHeat(refit(out, spec, seg), L);
 }

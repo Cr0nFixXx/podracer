@@ -160,6 +160,9 @@ export function GfxPanels({ profile, update }: { profile: Profile; update: Upd }
           <Slider label="Detaildichte" cost={2} value={g.detail} min={0.2} max={1.6} step={0.1} onChange={v => set('detail', v)} fmt={pct} />
           <Slider label="Sichtweite" cost={2} value={g.drawDistance} min={0.5} max={1.5} step={0.1} onChange={v => set('drawDistance', v)} fmt={pct} />
         </Panel>
+        <Panel title="Pods">
+          <Slider label="Pod-Geometrie (ab nächstem Rennen)" cost={2} value={g.podGeometry ?? g.geometry} min={1} max={4} step={1} onChange={v => set('podGeometry', v)} fmt={v => ['Niedrig', 'Hoch', 'Ultra', 'Extrem'][v - 1]} />
+        </Panel>
         <Panel title="Entfernungen">
           <Slider label="LOD-Distanz (Landschaft)" cost={2} value={g.lodBias ?? 1} min={0.5} max={2} step={0.1} onChange={v => set('lodBias', v)} fmt={pct} />
           <Slider label="Gegner-Pod-Detail (Sichtweite)" cost={2} value={g.podDetail ?? 1} min={0.5} max={3} step={0.1} onChange={v => set('podDetail', v)} fmt={v => Math.round(48 * v) + ' m'} />
