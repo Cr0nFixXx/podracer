@@ -5,6 +5,8 @@ import type { Sample, TrackData } from './trackBuilder';
 import type { StaticBatcher } from './trackMesh';
 import { SURFACES } from './surfaces';
 import { impactSection } from './impacts';
+import { erode, EROSION, EROSION_N, EROSION_REV, layers as noiseLayers, packErosion, unpackErosion, type ErosionMap } from './terrainErosion';
+import { readBytes, texPut, textureFingerprint } from './texStore';
 
 /* ------------------------------------------------------------------------------------------------
  * Open terrain model:
@@ -50,6 +52,11 @@ export interface TerrainField {
   edgeDist: (x: number, z: number) => number;
   distToTrack: (x: number, z: number) => number;
   avgY: number;
+  /** what water and slides made of the land (plan step 2A), with its maps of water, silt and open sky; null: the land as the noises left it */
+  erosion: ErosionMap | null;
+  /** the same land for a coarse mesh far from the road: read from the erosion grid (with `splat`) instead of asking every stretch of road.
+   *  null: too near to the road or outside the grid, `heightAt` has to answer */
+  farAt: (x: number, z: number) => number | null;
 }
 export interface Extent { cx: number; cz: number; W: number; D: number }
 
@@ -87,7 +94,7 @@ export const terrainCell = (geoQ: number) => terrainLeaf(geoQ) / 16;
 
 /** `meshCell` = edge length of the terrain mesh along the track (`terrainCell`): the rock massif behind a canyon wall starts that far
  *  behind the wall, so that no terrain triangle can reach across the wall sheet or the road edge (2026-11-22). */
-export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7): TerrainField {
+export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7, eroded = true): TerrainField {
   // Ground-shaping samples skip elevated overpass bridges (`!s.bridge`) so terrain hugs the lower road cleanly beneath every viaduct!
   // `allGrid` still holds bridges too so `roadClear()` keeps trees, rocks & bridge piers completely off both upper & lower roadways.
   const coarse: Sample[] = [], allCoarse: Sample[] = [];
@@ -175,6 +182,7 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7): 
     }
   }
 
+  const bare = eroded; // the open land without its ranges
   const evalWithSample = (x: number, z: number, s: Sample, d: number, writeSplat: boolean) => {
     if (writeSplat) { splat.g = 0; splat.b = 0; splat.c = 0; }
     const latS = (x - s.x) * s.rx + (z - s.z) * s.rz, eb = emb.get(s) ?? 3.1;
@@ -184,7 +192,7 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7): 
       // Sculpted volcanic atolls: sandy shoals + rugged coastal islets + dramatic distant sea stacks
       const isleN = fbm(x * 0.0036, z * 0.0036, 5);
       const shoal = sstep(0.5, 0.72, isleN) * 34;
-      const stack = Math.pow(sstep(0.66, 0.84, ridged(x * 0.0028 + 2.1, z * 0.0028, 4)), 1.4) * 58;
+      const stack = bare ? 0 : Math.pow(sstep(0.66, 0.84, ridged(x * 0.0028 + 2.1, z * 0.0028, 4)), 1.4) * 58;
       const far = avgY - 31 + shoal + stack;
       const bs = s.hw + 8;
       let h = roadLow + (far - roadLow) * sstep(bs, bs + 115, d);
@@ -249,7 +257,7 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7): 
     open = Math.max(open, roadLow - Math.max(0, e) * 0.72);      // sculpted road embankment shoulder
 
     // Distant mountain ranges (multi-tiered mesas, alpine horns, karst towers, volcanic cordilleras)
-    const fr = sstep(R0, R1, e);
+    const fr = bare ? 0 : sstep(R0, R1, e); // (they grow in terrainErosion.ts now, this is the shape of before)
     if (fr > 0) {
       const nx = x * 0.0011, nz = z * 0.0011;
       let shape: number;
@@ -362,7 +370,18 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7): 
     return Math.min(h, ceil);
   };
   const evalMulti = (x: number, z: number, writeSplat: boolean) => underBridges(x, z, evalVote(x, z, writeSplat));
-  const heightAt = (x: number, z: number) => evalMulti(x, z, true);
+  // ---- Erosion (2026-12-26, terrainErosion.ts): worked out once per track on the finished land and added as a difference.
+  let ero: ErosionMap | null = null;
+  const heightAt = (x: number, z: number) => { const h = evalMulti(x, z, true); if (!ero) return h; moisten(ero, x, z); return h + ero.at(x, z); };
+  /** what water and silt do to the ground: gravel in the channels, fine sand on the fans */
+  const moisten = (e: ErosionMap, x: number, z: number) => {
+    const water = e.read(e.flow, x, z), silt = e.read(e.silt, x, z);
+    if (water > 0.02) {
+      if (T === 'jungle' || T === 'lava') splat.b = Math.max(splat.b, sstep(0.5, 0.86, water) * (T === 'lava' ? 0.95 : 0.8)); // mud in the valleys, on Mustafar the lava runs there
+      splat.g = Math.max(splat.g, sstep(0.22, 0.7, water) * 0.85 * (1 - splat.b));
+    }
+    if (silt > 0.02) { splat.g *= 1 - silt * 0.5; splat.c = Math.max(splat.c, silt * 0.7); }
+  };
   const edgeDist = (x: number, z: number) => { near2(x, z); if (!c0) { const n = nearest(x, z); return n.d - n.s.hw; } const e0 = cd0 - c0.hw; return c1 ? Math.min(e0, cd1 - (c1 as Sample).hw) : e0; };
   const sampleCover = (x: number, z: number, out: { y: number; edge: number; gx: number; gz: number }) => {
     const yM = evalMulti(x, z, false), s = wS, y0 = yM - wK; // (slope: taken on the winning stretch alone, without its handicap)
@@ -372,8 +391,57 @@ export function makeTerrainField(td: TrackData, theme: ThemeDef, meshCell = 7): 
     const dX = Math.hypot(s.x - (x + eps), s.z - z), dZ = Math.hypot(s.x - x, s.z - (z + eps));
     out.gx = (evalWithSample(x + eps, z, s, dX, false) - y0) / eps;
     out.gz = (evalWithSample(x, z + eps, s, dZ, false) - y0) / eps;
+    if (ero) { const e0 = ero.at(x, z); out.y += e0; out.gx += (ero.at(x + eps, z) - e0) / eps; out.gz += (ero.at(x, z + eps) - e0) / eps; }
   };
-  return { heightAt, sampleCover, nearest, roadClear, edgeDist, distToTrack, avgY, splat };
+  if (eroded) ero = erosionOf(td, theme, evalMulti, splat);
+  const farAt = (x: number, z: number) => {
+    const e = ero as Eroded | null; if (!e) return null; const i = Math.round((x - e.x0) / e.cell), j = Math.round((z - e.z0) / e.cell); if (i < 2 || j < 2 || i > e.nx - 3 || j > e.nz - 3 || e.free[j * e.nx + i] < 0.999) return null;
+    const k = ((j >> 1) + 1) * e.mx + (i >> 1) + 1; splat.g = e.ground[k * 3] / 255; splat.b = e.ground[k * 3 + 1] / 255; splat.c = e.ground[k * 3 + 2] / 255; moisten(e, x, z); return e.high(x, z);
+  };
+  return { heightAt, sampleCover, nearest, roadClear, edgeDist, distToTrack, avgY, splat, erosion: ero, farAt };
+}
+
+/** How far beyond the track the land is eroded, metres, and how wide its difference fades out towards that border. */
+const ERODED = 2600, ERODED_RIM = 240;
+/** The last tracks only: the checks build every one of them, the game one after the other. */
+/** `ground`: gravel, basin and crest of every second point (row length `mx`, one point of margin) */
+type Eroded = ErosionMap & { ground: Uint8Array; mx: number };
+const eroMemo = new Map<string, Eroded>();
+const eroId = (td: TrackData, theme: ThemeDef) => (td.def?.id ? `${td.def.id}|${theme.id}|${td.N}` : '');
+const eroKey = (td: TrackData, theme: ThemeDef) => `land|${eroId(td, theme)}|${textureFingerprint(JSON.stringify([EROSION_REV, EROSION_N, ERODED, EROSION[theme.id], PARAMS[theme.terrain], td.def, Object.values(td.bounds)]))}`;
+/** Before `makeTerrainField`: fetches the land of this track if the browser has kept it (it takes two or three seconds to work out). */
+export async function recallLand(td: TrackData, theme: ThemeDef): Promise<boolean> {
+  const id = eroId(td, theme); if (!id) return false; if (eroMemo.has(id)) return true;
+  const raw = await readBytes(eroKey(td, theme)), got = raw && unpackErosion(raw); if (!got) return false; const mx = Math.ceil(got.map.nx / 2) + 3; if (got.extra.length !== mx * (Math.ceil(got.map.nz / 2) + 3) * 3) return false;
+  eroMemo.set(id, { ...got.map, ground: got.extra, mx }); return true;
+}
+/** Afterwards: keeps it for the next start. Nothing waits for this. */
+export function keepLand(td: TrackData, theme: ThemeDef) { const id = eroId(td, theme), e = eroMemo.get(id); if (e) void texPut([[eroKey(td, theme), packErosion(e, e.ground)]]); }
+function erosionOf(td: TrackData, theme: ThemeDef, land: (x: number, z: number, splat: boolean) => number, splat: TerrainField['splat']): Eroded {
+  const id = eroId(td, theme), old = id ? eroMemo.get(id) : undefined; if (old) return old;
+  const b = td.bounds, W = b.maxX - b.minX + 2 * ERODED, D = b.maxZ - b.minZ + 2 * ERODED, cell = Math.max(W, D) / (EROSION_N - 1);
+  const nx = Math.ceil(W / cell) + 1, nz = Math.ceil(D / cell) + 1, x0 = b.minX - ERODED, z0 = b.minZ - ERODED, base = new Float32Array(nx * nz), free = new Float32Array(nx * nz).fill(1);
+  // Every second point is asked, the ones between are rounded in (Catmull-Rom): the land costs ten microseconds a point.
+  const mx = Math.ceil(nx / 2) + 3, mz = Math.ceil(nz / 2) + 3, half = new Float32Array(mx * mz), ground = new Uint8Array(mx * mz * 3);
+  for (let j = 0; j < mz; j++) for (let i = 0; i < mx; i++) { const k = j * mx + i; half[k] = land(x0 + (i - 1) * 2 * cell, z0 + (j - 1) * 2 * cell, true); ground[k * 3] = 255 * Math.min(1, splat.g); ground[k * 3 + 1] = 255 * Math.min(1, splat.b); ground[k * 3 + 2] = 255 * Math.min(1, splat.c); }
+  const row = new Float32Array(nx * mz), mid = (a: number, p: number, q: number, z: number) => (9 * (p + q) - a - z) / 16;
+  for (let j = 0; j < mz; j++) for (let i = 0; i < nx; i++) { const k = j * mx + (i >> 1) + 1; row[j * nx + i] = i & 1 ? mid(half[k - 1], half[k], half[k + 1], half[k + 2]) : half[k]; }
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const k = ((j >> 1) + 1) * nx + i; base[j * nx + i] = j & 1 ? mid(row[k - nx], row[k], row[k + nx], row[k + 2 * nx]) : row[k]; }
+  // Nothing changes at the road, behind its walls and under its lakes; from there on the land is set free over 75 m.
+  for (const p of td.paths) for (let i = 0; i < p.samples.length; i += 4) {
+    const s = p.samples[i], keep = s.hw + 12 + 1.6 * cell /* the reach of the spline */ + Math.max(s.hL, s.hR) * 0.95 + (s.lake ? Math.max(s.lakeL ?? 0, s.lakeR ?? 0) + 25 : 0) + (s.gap ? 45 : 0), out = keep + 75, a = Math.floor((s.x - out - x0) / cell), e = Math.ceil((s.x + out - x0) / cell), c = Math.floor((s.z - out - z0) / cell), f = Math.ceil((s.z + out - z0) / cell);
+    for (let j = Math.max(0, c); j <= Math.min(nz - 1, f); j++) for (let q = Math.max(0, a); q <= Math.min(nx - 1, e); q++) { const v = sstep(keep, out, Math.hypot(x0 + q * cell - s.x, z0 + j * cell - s.z)); const k = j * nx + q; if (v < free[k]) free[k] = v; }
+  }
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const rim = Math.min(i, j, nx - 1 - i, nz - 1 - j) * cell; if (rim < ERODED_RIM) free[j * nx + i] *= sstep(0, ERODED_RIM, rim); }
+  // The ranges begin where the far mountains of each kind of land always did (PARAMS): distance to the road on a coarse grid.
+  const [, R0, R1] = theme.terrain === 'ocean' ? [0, 260, 900] : PARAMS[theme.terrain] ?? PARAMS.canyon, cs = 4, qx = Math.ceil(nx / cs) + 2, qz = Math.ceil(nz / cs) + 2, away = new Float32Array(qx * qz), road: Sample[] = [];
+  for (const p of td.paths) for (let i = 0; i < p.samples.length; i += 24) road.push(p.samples[i]);
+  for (let j = 0; j < qz; j++) for (let i = 0; i < qx; i++) { const x = x0 + i * cs * cell, z = z0 + j * cs * cell; let d = 1e12; for (const s of road) { const v = (s.x - x) ** 2 + (s.z - z) ** 2; if (v < d) d = v; } away[j * qx + i] = Math.sqrt(d) - 18; }
+  const ranges = new Float32Array(nx * nz);
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = i / cs, b2 = j / cs, p = a | 0, q = b2 | 0, u = a - p, v = b2 - q, k = q * qx + p, x = x0 + i * cell, z = z0 + j * cell; ranges[j * nx + i] = sstep(R0 * 0.8, R1 * 0.72, (away[k] * (1 - u) + away[k + 1] * u) * (1 - v) + (away[k + qx] * (1 - u) + away[k + qx + 1] * u) * v + noiseLayers(x / 620, z / 620, 81, 3) * 330); } // (the foot of the ranges reaches out and draws back)
+  const made: Eroded = { ...erode({ base, free, ranges, nx, nz, cell, x0, z0, style: EROSION[theme.id] ?? EROSION.desert }), ground, mx };
+  if (id) { eroMemo.set(id, made); if (eroMemo.size > 2) eroMemo.delete(eroMemo.keys().next().value!); }
+  return made;
 }
 
 /** The terrain MESH near the track as a height function (2026-11-23): `buildTerrain` lays its finest leaves on a fixed grid (root
@@ -417,7 +485,7 @@ export function terrainLeafMaker(field: TerrainField, theme: ThemeDef): (x0: num
   return (x0, z0, sz) => {
     const c = sz / R, feather = Math.min(0.84, 4.8 / c);
     for (let j = 0; j < E; j++) for (let i = 0; i < E; i++) {
-      const k0 = j * E + i; hg[k0] = field.heightAt(x0 + (i - 1) * c, z0 + (j - 1) * c);
+      const k0 = j * E + i, px = x0 + (i - 1) * c, pz = z0 + (j - 1) * c; hg[k0] = (c > 11.5 ? field.farAt?.(px, pz) : null) ?? field.heightAt(px, pz);
       sg[k0] = field.splat.g; sb[k0] = field.splat.b; sc[k0] = field.splat.c;
     }
     const H = (i: number, j: number) => hg[(j + 1) * E + (i + 1)];
@@ -431,7 +499,8 @@ export function terrainLeafMaker(field: TerrainField, theme: ThemeDef): (x0: num
       uvs[k * 2] = x / 30; uvs[k * 2 + 1] = z / 30;
       // Macro Laplacian curvature AO: concave gullies & cliff feet darken softly, sunlit ridges lift gently
       const lap = (hc - (hl + hr + hd + hu) * 0.25) / Math.max(3, c);
-      const ao = Math.max(0.59, Math.min(1.14, 1 + lap * 0.84));
+      const open = field.erosion ? Math.max(0.6, Math.min(1.2, 0.5 + field.erosion.read(field.erosion.sky, x, z))) : 1; // valleys see less of the sky than ridges
+      const ao = Math.max(0.59, Math.min(1.14, 1 + lap * 0.84)) * open;
       const v = (0.71 + fbm(x * 0.004, z * 0.004, 3) * 0.466) * ao;
       const hue = (fbm(x * 0.0017 + 5, z * 0.0017, 2) - 0.5) * hueAmt * 2;
       col[k * 3] = v * (1 + hue); col[k * 3 + 1] = v; col[k * 3 + 2] = v * (1 - hue * 1.2);
@@ -476,12 +545,16 @@ export async function buildTerrain(field: TerrainField, theme: ThemeDef, gfx: Gf
   const S0 = Math.max(ext.W, ext.D);
   const rx0 = ext.cx - ext.W / 2, rx1 = ext.cx + ext.W / 2, rz0 = ext.cz - ext.D / 2, rz1 = ext.cz + ext.D / 2;
   const leaves: [number, number, number][] = [];
+  /** metres between the highest and the lowest of what the erosion map adds in a leaf */
+  const rough = (x0: number, z0: number, sz: number) => { const e = field.erosion; if (!e) return 0; let lo = 1e9, hi = -1e9; for (let j = 0; j <= 6; j++) for (let i = 0; i <= 6; i++) { const q = Math.round((x0 + sz * i / 6 - e.x0) / e.cell), p = Math.round((z0 + sz * j / 6 - e.z0) / e.cell); if (q < 0 || p < 0 || q >= e.nx || p >= e.nz) continue; const v = e.delta[p * e.nx + q]; if (v < lo) lo = v; if (v > hi) hi = v; } return hi - lo; };
   const stack: [number, number, number][] = [[ext.cx - S0 / 2, ext.cz - S0 / 2, S0]];
   while (stack.length) {
     const [x0, z0, sz] = stack.pop()!;
     if (x0 > rx1 || x0 + sz < rx0 || z0 > rz1 || z0 + sz < rz0) continue;
     const dT = field.distToTrack(x0 + sz / 2, z0 + sz / 2) - sz * 0.7072;
-    if (sz > minLeaf && (dT < sz * 1.55 || sz > maxLeaf)) { const hs = sz / 2; stack.push([x0, z0, hs], [x0 + hs, z0, hs], [x0, z0 + hs, hs], [x0 + hs, z0 + hs, hs]); }
+    // mountains need a finer mesh than a plain: their ridges are the outline of the picture
+    const steep = sz > minLeaf && sz <= 1200 && rough(x0, z0, sz) > 34 ? 2.4 : 1.55;
+    if (sz > minLeaf && (dT < sz * steep || sz > maxLeaf)) { const hs = sz / 2; stack.push([x0, z0, hs], [x0 + hs, z0, hs], [x0, z0 + hs, hs], [x0 + hs, z0 + hs, hs]); }
     else leaves.push([x0, z0, sz]);
   }
   const leafGeo = terrainLeafMaker(field, theme);
@@ -491,6 +564,34 @@ export async function buildTerrain(field: TerrainField, theme: ThemeDef, gfx: Gf
     if (li % 28 === 27) { progress(li / leaves.length, `Generiere Terrain (LOD ${li}/${leaves.length}) …`); await new Promise(r => setTimeout(r, 0)); }
   }
   return leaves.length;
+}
+
+/** The land beyond the edge of the terrain, up to the horizon (2026-12-26, plan step 2A): the ranges of this world once more, higher, as real
+ *  mountains with slopes that catch the light. Replaces the three painted rings of `addSkyline` in the next chain. The big valleys come from
+ *  the erosion grid, the broken ridges from a mesh that is finest across the view: their outline is what one sees at five kilometres.
+ *  `SkyPhotos.paintSkyline` gives it its colours. */
+export function addFarLand(theme: ThemeDef, group: THREE.Group, disp: { dispose: () => void }[], floorY: number, ext: Extent): boolean {
+  const near = EROSION[theme.id]; if (!near || near.lift === 'rims') return false;
+  const OUT = 2700, W = ext.W + 2 * OUT, D = ext.D + 2 * OUT, cell = Math.max(W, D) / 256, nx = Math.ceil(W / cell) + 1, nz = Math.ceil(D / cell) + 1, x0 = ext.cx - W / 2, z0 = ext.cz - D / 2, n = nx * nz, isles = near.lift === 'isles', rise = near.rise * (isles ? 1.6 : near.lift === 'chain' ? 1.35 : 1.9);
+  const beyond = (x: number, z: number) => Math.max(Math.abs(x - ext.cx) - ext.W / 2, Math.abs(z - ext.cz) - ext.D / 2), ranges = new Float32Array(n);
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = x0 + i * cell, z = z0 + j * cell; ranges[j * nx + i] = sstep(-120, 900, beyond(x, z) + noiseLayers(x / 1100, z / 1100, 83, 2) * 420); }
+  const m = erode({ base: new Float32Array(n), free: new Float32Array(n).fill(1), ranges, nx, nz, cell, x0, z0, style: { ...near, rise, size: near.size * 1.8, bands: [0, 0, 0], settle: 0.1, round: 0.05 }, plan: [[2, 58], [1, 14]] });
+  const A = 1600, R = 32, pos = new Float32Array((A + 1) * (R + 1) * 3), info = new Float32Array((A + 1) * (R + 1) * 2), idx: number[] = [], up = new Float32Array((A + 1) * (R + 1)), step = near.bands[0] * 1.9;
+  const crag = (x: number, z: number) => { let v = 0, a = 1, f = 1 / 560, w = 1; for (let o = 0; o < 4; o++) { const q = 1 - Math.min(1, Math.abs(noiseLayers(x * f, z * f, 120 + o, 1)) * 1.9); v += q * q * a * w; w = 0.35 + 0.65 * q; a *= 0.52; f *= 2.17; } return v / 1.9; };
+  for (let i = 0; i <= A; i++) {
+    const t = (i % A) / A * Math.PI * 2, c = Math.cos(t), s = Math.sin(t), edge = Math.min(ext.W / 2 / Math.max(1e-6, Math.abs(c)), ext.D / 2 / Math.max(1e-6, Math.abs(s)));
+    for (let j = 0; j <= R; j++) {
+      const k = i * (R + 1) + j, d = edge - 70 + 2700 * (j / R) ** 1.2, x = ext.cx + c * d, z = ext.cz + s * d; let h = Math.max(0, m.at(x, z));
+      const share = Math.min(1, h / (rise * 0.4)); h += (crag(x, z) - 0.42) * share * rise * (near.lift === 'cones' ? 0.2 : 0.42);
+      if (step) { const q = h / step, f = q - Math.floor(q); h = (Math.floor(q) + sstep(0.42, 0.68, f) * 0.86 + f * 0.14) * step; } // layers of hard rock: walls and ledges
+      up[k] = h; pos[k * 3] = x; pos[k * 3 + 1] = floorY + h - (j ? 0 : 40); pos[k * 3 + 2] = z; info[k * 2] = m.read(m.sky, x, z); info[k * 2 + 1] = share;
+      if (i && j) { const p = k - R - 1; if (isles && Math.max(h, up[k - 1], up[p], up[p - 1]) < 5) continue; idx.push(p - 1, k - 1, p, k - 1, k, p); } // (between islands lies the open sea)
+    }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aLand', new THREE.BufferAttribute(info, 2)); g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere();
+  { const v = g.attributes.normal as THREE.BufferAttribute; if (v.getY(20) < 0) { for (let i = 0; i < v.count; i++) v.setXYZ(i, -v.getX(i), -v.getY(i), -v.getZ(i)); } }
+  const mat = new THREE.MeshBasicMaterial({ color: theme.fogColor, fog: false, side: THREE.DoubleSide }), mesh = new THREE.Mesh(g, mat); mesh.name = 'farland'; mesh.renderOrder = -6; mesh.userData.snow = theme.id === 'ice'; group.add(mesh); disp.push(g, mat);
+  return true;
 }
 
 /** Three atmospheric silhouette rings beyond the terrain edge: terraced mesas, alpine horns, volcanoes, city megatowers or atolls. */

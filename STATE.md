@@ -143,20 +143,24 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2A
 
-**Status:** `IN_PROGRESS`
+**Status:** `PENDING_CHECKS`
 
-Teil 1 ist abgenommen ([Bericht](docs/verlauf/2026-12-26-abnahme-teil1.md)). 2A beginnt: Erosion auf dem Höhenfeld, Karten für Abfluss und Ablagerung, eigene Bergsilhouetten je Planet.
+2A: Gebirge, Erosion, Fernland und Zwischenspeicher sind gebaut und im Bild geprüft ([Bericht](docs/verlauf/2026-12-26-erosion.md)). Offen aus 2A: kameranahe Verfeinerung auf 0,5 m (Punkt 3).
 
 **Vorgabe des Auftraggebers (25.12.2026):** keine Bildproben auf der RTX 4090 mehr anfordern, Leistungsmessungen erst im Optimierungsteil. Starke Einbrüche meldet er selbst. Bildproben laufen auf der GPU-Sandbox ([Regeln](docs/regeln/tests.md)).
 
 ### NEXT STEP
 
-`src/game/terrainErosion.ts` (ohne Three.js) anlegen, Laufzeit je Strecke in Node messen, danach in `makeTerrainField` einhängen. Bildproben auf der GPU-Sandbox, Pflichtprüfungen auf der CPU-Sandbox (`/root/bin/gates.sh <SHA>`).
+`/root/bin/gates.sh <SHA>` auf der CPU-Sandbox für den Commit dieses Standes. Danach 2B, Punkt 2: Felsen ohne gestreckte Texturen (dreiseitige Projektion im Material `landRock` und `rockMat`, `world.ts`).
 
 ### LAST CHANGES
 
 #### FILES
 
+- `src/game/terrainErosion.ts`: Gebirge durch Hebung und Flüsse, Rutschungen, Ablagerung, Karten für Neigung, Wasser, Ablagerung und freien Himmel (2A).
+- `src/game/terrain.ts`: Differenz im Höhenfeld mit Sperrzone, feineres Netz in Bergen, `farAt` für ferne Geländeteile, `addFarLand` statt der gemalten Ringe in der neuen Kette, Zwischenspeicher (2A).
+- `src/game/terrainMaterial.ts` (`landMap`), `render/skyPhotos.ts`, `world.ts`, `texStore.ts` (`readBytes`): Geländekarte im Material, Licht und Dunst auf dem Fernland (2A).
+- `tools/ci/unit.ts`, `shaderlimits.ts`: vier Tests zur Erosion, Geländekarte in der Texturzählung.
 - `docs/regeln/grafik.md`, `umwelt.md`, `DESIGN.md`: neu gefasst nach Teil 1 (1P).
 - `docs/verlauf/2026-12-26-abnahme-teil1.md`: Abnahme, Punkte je Ansicht, Mängelliste für Teil 2.
 - `tools/harness/messbogen.mjs`: misst vorhandene Bilder gegen die Grenzen des Plans, ohne Browser.
@@ -275,6 +279,9 @@ Teil 1 ist abgenommen ([Bericht](docs/verlauf/2026-12-26-abnahme-teil1.md)). 2A 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-26T02:45Z | 2A | `THIS` | npm run check, harness:build, build:web, check:net, build (CPU-Sandbox) | PENDING | |
+| 2026-12-26T02:35Z | 2A | `THIS` | Weltaufbau boonta, „Hoch“, GPU-Sandbox: vorher, erster Start, aus dem Zwischenspeicher | PASS | 14,3 s, 17,7 s, 14,7 s. Grenzen 6 s und 1 s eingehalten. |
+| 2026-12-26T02:28Z | 2A | `THIS` | Bildproben auf zwölf Strecken, Ansichten `e`, `tempo`, `landschaft` (Radeon Pro VII) | PASS | 0 Shaderfehler, Bilder im [Bericht](docs/verlauf/2026-12-26-erosion.md). |
 | 2026-12-26T02:06Z | 1P | `bbf2931efea89be5615d4e4e12c78167d96effed` | npm run check, harness:build, build:web, check:net, build (CPU-Sandbox, zwei Läufe) | PASS | Alle Exit 0: 425 Modultests, 17 Strecken, HTTP 200. |
 | 2026-12-26T02:02Z | 1P | `bbf2931efea89be5615d4e4e12c78167d96effed` | Kontaktbogen: 17 Strecken, vier Ansichten, `engine=next&preset=high`, Bewertung und Messung je Ansicht | PASS | B1 bis B3 nirgends sichtbar, 0 Shaderfehler. 10 von 68 Ansichten erreichen 24 Punkte, die Mängel gehören zu Teil 2 und 3 ([Bericht](docs/verlauf/2026-12-26-abnahme-teil1.md)). |
 | 2026-12-26T01:44Z | 1P | `bbf2931efea89be5615d4e4e12c78167d96effed` | runde.mjs boonta, aquilaris, magma, WebGPU und WebGL2, neue Kette, „Hoch“ | PASS | Sechs Läufe ohne Fehler, 18 bis 27 Bilder je Sekunde auf der Radeon Pro VII. |
@@ -432,7 +439,8 @@ Teil 1 ist abgenommen ([Bericht](docs/verlauf/2026-12-26-abnahme-teil1.md)). 2A 
 
 ## COMMITS
 
-- **`THIS`:** 1P: Abnahme Teil 1, Regeln und Gestaltung neu gefasst.
+- **`THIS`:** 2A: Gebirge durch Hebung und Flüsse, Fernland, Karten im Material.
+- **`fd27798990370b31d394641144690b4cf8857baa`:** 1P: Abnahme Teil 1, Regeln und Gestaltung neu gefasst.
 - **`bbf2931efea89be5615d4e4e12c78167d96effed`:** 1P: Neue Kette ist Standard neuer Profile, Triebwerkslampen werfen am Tag keine Schatten.
 - **`b80657a87448977713348786092f79594d4093de`:** 1P: „Niedrig“ und „Mittel“ zeichnen die Szene einmal, Puffer gehen nur bei Änderung zur Karte.
 - **`0d55eb8133153fff48085e43acc5ce3f43828d15`:** 1O: Quittung. 1P: Messung je Stufe mit den echten Werten.

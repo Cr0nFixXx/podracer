@@ -49,6 +49,8 @@ async function readEntries<T>(keys: string[], accepts: (value: unknown, key: str
   return out;
 }
 
+/** One entry of plain bytes (the land of a track, terrain.ts). */
+export const readBytes = async (key: string) => (await readEntries([key], (v): v is Uint8Array => v instanceof Uint8Array)).get(key) ?? null;
 export const readTiles = (sizes: Map<string, number>) => readEntries([...sizes.keys()],
   (value, key): value is Uint8Array => isSurfaceTile(value, sizes.get(key)));
 export const texGet = (keys: string[]) => readEntries(keys, (value): value is TexBytes => {

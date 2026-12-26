@@ -26,7 +26,7 @@ import { TUNNEL_DECK } from './physics';
 import { addTrackDetail } from './trackDetail';
 import { GROUND_ORDER, registerScenery, StaticBatcher } from './trackMesh';
 import { boulderGeometry, fanPalmGeometry, hasFanPalms, outcropGeometry, pylonGeometry, cactusGeometry, crystalClusterGeometry, jungleTreeGeometry, mesaGeometry, pineGeometry, rockGeometry, snowPineGeometry, spireGeometry } from './decorGeo';
-import { addSkyline, buildTerrain, makeTerrainField, terrainCell, terrainMeshHeight } from './terrain';
+import { addFarLand, addSkyline, buildTerrain, keepLand, makeTerrainField, recallLand, terrainCell, terrainMeshHeight } from './terrain';
 import { clipOutside } from './meshClip';
 import { buildSnowDeck } from './snowDeck';
 import { buildSandDeck, type SandDeck } from './sandDeck';
@@ -35,7 +35,7 @@ import { buildLavaDeck, type LavaDeck, type LavaLook } from './lavaDeck';
 import { trackLife } from './groundTracks';
 import { buildSetPieces, type SetPieceFx } from './setPieces';
 import { addLandmarks } from './landmarks';
-import { DRIFT_GROUND, DRIFT_SNOW, lavaSeaMaterial, layersFor, LIQUIDS, STRATA, TERRAIN_GLINT, terrainMaterial, waterMaterial, type WaterFx } from './terrainMaterial';
+import { DRIFT_GROUND, DRIFT_SNOW, landMap, lavaSeaMaterial, layersFor, LIQUIDS, STRATA, TERRAIN_GLINT, terrainMaterial, waterMaterial, type WaterFx } from './terrainMaterial';
 import { hasPbr } from './pbrTex';
 import { buildGroundCover } from './groundCover';
 import { sectorView } from './sectorView';
@@ -133,7 +133,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const hasLake = trackSplashes(td.paths);
   const hasMelt = td.main.samples.some(q => surfaceOf(q.surf).liquid === 'lava');
   const tileJob = restoreSurfaceTiles(theme.id, hasLake || T === 'jungle' || T === 'ocean' || theme.id === 'ice', T === 'lava' || hasMelt);
-  const field = makeTerrainField(td, theme, terrainCell(gfx.geometry)); const { heightAt, nearest, avgY } = field;
+  const known = await recallLand(td, theme), field = makeTerrainField(td, theme, terrainCell(gfx.geometry)); const { heightAt, nearest, avgY } = field; if (!known) keepLand(td, theme);
   const campus = detentionLayout(td);
   if (campus.length) {
     const clear = field.roadClear;
@@ -256,9 +256,10 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     const hull = rockMat.clone(); hull.side = THREE.BackSide; hull.name = 'mineHull';
     caveRock.mine = { lit, vault, hull, top: rockMat, out, glow }; disposables.push(glow, out, lit, vault, hull);
   }
+  const land = field.erosion ? landMap(field.erosion) : undefined; if (land) disposables.push(land.tex);
   const grounds = stackSets([groundTex, gravelTex, basinTex, cliffTex]), [groundSet, gravelSet, basinSet, rockSet] = grounds.sets; disposables.push(grounds);
   const groundMat = terrainMaterial({
-    relief: core && plx ? ((gfx.shaderDetail ?? 1) >= 2 ? 2 : 1) : 0, calm: core, rain: theme.ambient === 'rain',
+    land, relief: core && plx ? ((gfx.shaderDetail ?? 1) >= 2 ? 2 : 1) : 0, calm: core, rain: theme.ambient === 'rain',
     themeId: theme.id, ground: groundSet, gravel: gravelSet, basin: basinSet, rock: rockSet, meanElevation: avgY,
     groundScale: !theme.emissiveGround && hasPbr(PHOTO_GROUND[theme.id]) ? 2.7 : 1, // photo ground: ~11 m tiles instead of 30 m
     layers: TL, strata: STRATA[theme.id], cloud: theme.clouds * 0.45, bump, waterY,
@@ -673,7 +674,8 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const tTer0 = performance.now();
   const { cx: cxm, cz: czm, W, D } = terrExt; // (the same extent `groundY` was built for)
   await buildTerrain(field, theme, gfx, groundMat, batcher, { cx: cxm, cz: czm, W, D }, (p, m) => progress(0.55 + 0.25 * p, m));
-  addSkyline(theme, group, disposables, avgY, { cx: cxm, cz: czm, W, D });
+  const farExt = { cx: cxm, cz: czm, W, D }, sea = T === 'ocean' || T === 'jungle' || theme.id === 'ice';
+  if (gfx.engine !== 'next' || !addFarLand(theme, group, disposables, sea ? waterY - 3 : avgY - 14, farExt)) addSkyline(theme, group, disposables, avgY, farExt);
   const terrainMs = Math.round(performance.now() - tTer0);
 
   // ---- TSL animated water / molten lava planes + architectural viaduct piers ----

@@ -4,6 +4,7 @@ import { detailKindForTheme, detailNormalTexture, heightSpan, lavaDetailTexture,
 import { deposits, patches, settleEdge } from './groundSampling';
 import { calmGloss, groundRelief, poolWaves, RELIEF, runoff, RUNOFF_TINT, soaked, WEATHER } from './render/surface';
 import { TUNE } from './render/tuning';
+import { SLOPE_MAX, type ErosionMap } from './terrainErosion';
 import type { WaveLook } from './waterDeck';
 import type { LavaLook } from './lavaDeck';
 import { WIND_DIR, type SeaState } from './seaState';
@@ -12,8 +13,8 @@ import { WIND_DIR, type SeaState } from './seaState';
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
 const {
-  abs, attribute, cameraPosition, clamp, color, cos, cross, dFdx, dFdy, dot, float, floor, fract, fwidth, int, length, max, mix, normalWorld, normalWorldGeometry, normalize, oneMinus, positionGeometry,
-  positionLocal, positionView, positionWorld, select, sin, smoothstep, step, texture, time, transformNormalToView, uniform, uv, vec2, vec3, vertexColor,
+  abs, attribute, cameraPosition, clamp, color, cos, cross, dFdx, dFdy, dot, float, floor, fract, fwidth, int, length, max, min, mix, normalWorld, normalWorldGeometry, normalize, oneMinus, positionGeometry,
+  positionLocal, positionView, positionWorld, select, sin, smoothstep, step, texture, time, transformNormalToView, uniform, uv, vec2, vec3, vec4, vertexColor,
 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
@@ -174,10 +175,18 @@ export interface TerrainMatOpts {
   drift?: string;
   /** next chain (plan step 1H): real depth of the loose ground up to 25 m from the eye. 1 = two looks, 2 = a march with the shadow it throws on itself */
   relief?: 0 | 1 | 2;
+  /** what water made of the land, see `landMap` */ land?: ReturnType<typeof landMap>;
   /** next chain: gloss that does not flicker where the relief is finer than a pixel, hollows that see less sky, water streaks on rock */ calm?: boolean;
   /** next chain, worlds with rain: the country gets as wet as the road (`WEATHER.wet`), with puddles where it is level */ rain?: boolean;
   /** how much of the ground's colour a full veil replaces (default `DRIFT_TINT`) */
   driftTint?: number;
+}
+
+/** The maps of the erosion for the material: slope x, slope z, water, open sky – one texture, a texel per cell. */
+export function landMap(e: ErosionMap): { tex: THREE.DataTexture; x0: number; z0: number; cell: number; nx: number; nz: number } {
+  const n = e.nx * e.nz, d = new Uint8Array(n * 4); for (let k = 0; k < n; k++) { d[k * 4] = e.slope[k * 2]; d[k * 4 + 1] = e.slope[k * 2 + 1]; d[k * 4 + 2] = e.flow[k]; d[k * 4 + 3] = e.sky[k]; }
+  const tex = new THREE.DataTexture(d, e.nx, e.nz, THREE.RGBAFormat); tex.name = 'Landkarte'; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.magFilter = THREE.LinearFilter; tex.generateMipmaps = true; tex.needsUpdate = true;
+  return { tex, x0: e.x0, z0: e.z0, cell: e.cell, nx: e.nx, nz: e.nz };
 }
 
 export function terrainMaterial(o: TerrainMatOpts) {
@@ -188,8 +197,15 @@ export function terrainMaterial(o: TerrainMatOpts) {
   const mat = new THREE.MeshStandardNodeMaterial(); mat.roughness = 1; mat.metalness = 0; mat.envMapIntensity = 0.78;
   // (the core asks the mesh how steep the ground is, never the finished normal: colour, gloss, occlusion and the normal itself share these
   //  weights, and three writes a name twice when one of them is worked out while the normal is still being made – WebGPU refuses that shader)
-  const wp = positionWorld, nW = normalize(o.calm ? normalWorldGeometry : normalWorld); const dist = length(positionView);
-  const sp = attribute('aSplat', 'vec4');
+  const wp = positionWorld, dist = length(positionView);
+  // Far away the mesh is too coarse for the valleys: there the slope comes from the erosion map, pixel by pixel (2026-12-26, plan step 2A).
+  let nW: N = normalize(o.calm || o.land ? normalWorldGeometry : normalWorld), sp: N = attribute('aSplat', 'vec4'), openSky: N = null;
+  if (o.land) {
+    const q = o.land, at = wp.xz.sub(vec2(q.x0, q.z0)).div(q.cell).add(0.5).div(vec2(q.nx, q.nz)), map = texture(q.tex, at), rim = min(min(at.x, at.y), min(oneMinus(at.x), oneMinus(at.y)));
+    const far = smoothstep(110, 430, dist).mul(smoothstep(0.0, 0.03, rim)), sl = map.xy.sub(128 / 255).mul(255 / 127 * SLOPE_MAX), water = map.z.mul(far);
+    nW = normalize(mix(nW, normalize(vec3(sl.x.negate(), 1, sl.y.negate())), far)); openSky = mix(float(1), clamp(map.w.mul(1.5).add(0.25), 0.55, 1.22), far.mul(0.8));
+    sp = vec4(max(sp.x, smoothstep(0.25, 0.75, water).mul(0.8)), o.themeId === 'lava' || o.themeId === 'jungle' ? max(sp.y, smoothstep(0.55, 0.9, water).mul(0.85)) : sp.y, sp.z, sp.w.mul(oneMinus(far.mul(0.6))));
+  }
   const uvG = uv().mul(o.groundScale ?? 1); const m = macroTexture();
   const mv = texture(m, uv().mul(0.0931)).r.mul(0.6).add(texture(m, uv().mul(0.0217).add(0.37)).g.mul(0.4));
   const kind = detailKindForTheme(o.themeId);
@@ -317,6 +333,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
     pool = smoothstep(0.55, 0.60, low.add((TUNE.puddles as unknown as N).sub(1).mul(0.11))).mul(smoothstep(0, 0.25, TUNE.puddles as unknown as N)).mul(smoothstep(0.965, 0.991, upright.y)).mul(rain).mul(ssInv(260.0, 120.0, dist));
     col = col.mul(soaked(rain, dry)).mul(mix(float(1), float(0.72), pool)).mul(mix(vec3(1, 1, 1), WEATHER.tint as unknown as N, clamp(rain.mul(0.35).add(pool.mul(0.5)), 0, 1)));
   }
+  if (openSky) col = col.mul(openSky);
   mat.colorNode = col; if (rain) mat.userData.wet = WEATHER.wet; // (for the harness: the same place dry)
   // Hollows see less of the sky, and three keeps reflections out of them with the same number.
   if (o.calm) {

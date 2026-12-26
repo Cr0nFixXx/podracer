@@ -61,3 +61,13 @@ Auf Aquilaris sind Wasserhöhe, Ufer, Außenhülle und Deck aufeinander abzustim
 [ambience.ts](../../src/game/ambience.ts) verteilt weltbezogene Gruppen. Ihre Freiflächen gelten für die gesamte Gruppe, nicht bloß ihren Mittelpunkt. Starttor, Flugverkehr und Streckendekor gehören in die vorhandenen Baugruppen. LOD-Wechsel dürfen weder Kollision noch Fahrspur verändern. Die Kurvenleittafel kündigt einen Richtungswechsel an, Pfeiltafeln und Flutlicht eine Abzweigung.
 
 Auf Oovo IV sind [Gefängnisblöcke](../../src/game/detention.ts), [Wachtürme](../../src/game/prison.ts) und [Mondanlagen](../../src/game/lunarWorks.ts) getrennte Systeme. Block 07 und Block 12 liegen in fest gewählten Streckenabschnitten. Bei Layoutänderungen die Lage erneut bestimmen. Abweichende Blickrichtungen, Außenansicht und Einführungsflug einbeziehen.
+
+## Gelände und Erosion
+
+[terrainErosion.ts](../../src/game/terrainErosion.ts) formt Berge und Täler, [terrain.ts](../../src/game/terrain.ts) hängt sie an das offene Land (26.12.2026, Schritt 2A).
+
+1. **Sperrzone nicht verkleinern.** `erosionOf` hält Fahrbahn, Wände, Seen und Schluchten frei. Der Test „erosion: the road …“ prüft alle 17 Strecken auf 2 cm.
+2. **Form einer Welt** nur über ihren Eintrag in `EROSION` ändern: Höhe, Schnitttiefe, Hangwinkel, Gesteinsschichten, Art der Hebung. Zwei Welten dürfen nicht gleich aussehen, auch das prüft ein Test.
+3. **Bei jeder Änderung am Verfahren `EROSION_REV` erhöhen.** Browser heben fertige Karten auf und zeigen sonst das alte Land.
+4. Neue Objekte fragen weiter `heightAt`. Die Karten für Wasser, Ablagerung und freien Himmel stehen in `field.erosion` und sind für Streu und Bewuchs gedacht.
+5. Reliefkarte ohne Browser: Höhenfeld in Node abtasten und als Schummerung ausgeben, dauert 3 s je Strecke.

@@ -1,5 +1,6 @@
 // Headless unit checks for pure game logic (part of `npm run check`). No framework: tiny test / expect helpers.
 // Env: ONLY=<substring> runs only the tests whose name contains it.
+import { EROSION, packErosion, unpackErosion, type ErosionMap } from '../../src/game/terrainErosion';
 import { FogPicker, fogBodies, frontAt, FRONT_NEAR, upwindEdge } from '../../src/game/render/localFog';
 import { Coat, COAT } from '../../src/game/render/coat';
 import { podPush } from '../../src/game/render/dustField';
@@ -3187,6 +3188,7 @@ test('terrain: split gravel and basin masks soften across adjacent leaves withou
     field.splat.c = 0;
     return 0.25 * z;
   };
+  field.farAt = () => null; // (coarse leaves would read the real land from the erosion grid)
   for (const size of [72, 112, 220]) {
     const leaf = terrainLeafMaker(field, THEMES.desert);
     const l = leaf(-size, 0, size), r = leaf(0, 0, size);
@@ -6995,6 +6997,45 @@ test('buffers: tracks and particles are sent to the card when they change, not w
   const at = mesh.geometry.attributes.position as GPU3.BufferAttribute, v = at.version; tracks.update(1); tracks.update(2); eq(at.version, v, 'nothing laid, nothing sent:'); made.forEach(d => d.dispose());
   const pools = Object.values(new Particles(1, 0, 1) as unknown as Record<string, unknown>).filter((o): o is { aPos: GPU3.BufferAttribute; aVel: GPU3.BufferAttribute; aMisc: GPU3.BufferAttribute } => !!o && typeof o === 'object' && 'aPos' in o);
   ok(pools.length > 0, 'no particle pool found'); for (const q of pools) for (const k of ['aPos', 'aVel', 'aMisc'] as const) eq(q[k].usage, GPU3.StaticDrawUsage, `particles, ${k}:`);
+});
+
+/** worked out once per track, some two seconds each */
+const LANDS = new Map<string, ErosionMap>();
+const landOf = (id: string) => { let e = LANDS.get(id); if (!e) { const td = trackOf(id); e = makeTerrainField(td, THEMES[td.def.theme], 7).erosion!; LANDS.set(id, e); } return e; };
+test('erosion: the road, its walls and its lakes keep the ground they had, on every track', () => {
+  for (const t of TRACKS) {
+    const td = trackOf(t.id), theme = THEMES[t.theme], f = makeTerrainField(td, theme, 7), plain = makeTerrainField(td, theme, 7, false), e = f.erosion!; ok(!!e, `${t.id}: no erosion`); LANDS.set(t.id, e);
+    for (const p of td.paths) for (let i = 0; i < p.samples.length; i += 9) {
+      const s = p.samples[i]; for (const lat of [0, -s.hw - 6, s.hw + 6]) { const x = s.x + s.rx * lat, z = s.z + s.rz * lat; const d = Math.abs(e.at(x, z)); ok(d < 0.02, `${t.id} path ${p.id} sample ${i}: ${d.toFixed(2)} m of erosion ${lat ? 'beside' : 'on'} the road`); if (i % 90 === 0 && !s.bridge) nearT(f.heightAt(x, z), plain.heightAt(x, z), /* (under a bridge the old far mountains are gone, its piers ask for the ground) */ `${t.id} sample ${i}: height at the road`, 0.02); }
+    }
+    // the land itself has changed, stays finite and is no steeper than its rock allows (walls of hard layers: 3.4 times that)
+    let most = 0, steep = 0; for (let j = 1; j < e.nz - 1; j += 3) for (let i = 1; i < e.nx - 1; i += 3) { const k = j * e.nx + i; ok(Number.isFinite(e.delta[k]), `${t.id}: no number at ${i}/${j}`); most = Math.max(most, e.delta[k]); if (e.free[k] > 0.999) steep = Math.max(steep, Math.abs(e.land[k + 1] - e.land[k]) / e.cell); }
+    ok(most > 40 && most < 620, `${t.id}: the highest range stands ${most.toFixed(0)} m above the plain`); ok(steep < EROSION[theme.id].talus * 3.6 + 0.9, `${t.id}: a slope of ${steep.toFixed(2)}`);
+  }
+});
+test('erosion: water runs downhill and gathers, every world has mountains of its own', () => {
+  const shape = new Map<string, number[]>();
+  for (const id of ['boonta', 'frost', 'magma', 'dunepass', 'jungle', 'aquilaris', 'oovo', 'crystal', 'malastare']) {
+    const theme = THEMES[TRACKS.find(t => t.id === id)!.theme], e = landOf(id), wet: number[] = [], dry: number[] = [];
+    const river = EROSION[theme.id].lift === 'isles' ? 60 : 150; // (an island has brooks)
+    for (let k = 0; k < e.flow.length; k += 5) if (e.free[k] > 0.999 && e.delta[k] > 8) (e.flow[k] > river ? wet : e.flow[k] < 20 ? dry : []).push(e.sky[k]);
+    const mean = (a: number[]) => a.reduce((s, v) => s + v, 0) / Math.max(1, a.length);
+    if (EROSION[theme.id].cut > 0) { ok(wet.length > (river < 100 ? 15 : 60), `${id}: only ${wet.length} points with a river`); ok(mean(wet) < mean(dry) - 4, `${id}: rivers lie at ${mean(wet).toFixed(0)}, dry land at ${mean(dry).toFixed(0)} – valleys have to be lower than ridges`); }
+    const h = [...e.delta].filter(v => v > 3).sort((a, b) => a - b), at = (q: number) => h[Math.floor(q * (h.length - 1))]; shape.set(id, [h.length / e.delta.length, at(0.5) / at(0.98), at(0.98) / 100]);
+  }
+  // (share of mountains, how full their shape is, how high they are: no two worlds alike)
+  const all = [...shape]; for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) { const d = Math.hypot(...all[i][1].map((v, k) => v - all[j][1][k])); ok(d > 0.03, `${all[i][0]} and ${all[j][0]} have the same mountains (${d.toFixed(3)})`); }
+});
+test('erosion: a coarse mesh far from the road reads the same land from the grid', () => {
+  const td = trackOf('boonta'), f = makeTerrainField(td, THEMES.desert, 7), b = td.bounds; let n = 0, off = 0;
+  for (let i = 0; i < 900; i++) { const x = b.minX - 2200 + ((i * 7919) % 1000) / 1000 * (b.maxX - b.minX + 4400), z = b.minZ - 2200 + ((i * 104729) % 1000) / 1000 * (b.maxZ - b.minZ + 4400), q = f.farAt(x, z); if (q === null) continue; n++; off += Math.abs(q - f.heightAt(x, z)); }
+  ok(n > 400, `only ${n} points answered`); ok(off / n < 1.6, `${(off / n).toFixed(2)} m apart on average`); eq(f.farAt(td.main.samples[50].x, td.main.samples[50].z), null, 'on the road:');
+});
+
+test('erosion: the land comes back from the cache of the browser as it went in, and a damaged entry is thrown away', () => {
+  const e = landOf('oovo'), extra = new Uint8Array(77).map((_, i) => i), raw = packErosion(e, extra), back = unpackErosion(raw)!; ok(raw.length < 5e6, `${raw.length} bytes`);
+  for (const [x, z] of [[300, 200], [-900, 1400], [2500, -700], [9e5, 0]]) { nearT(back.map.at(x, z), e.at(x, z), 'difference', 0.03); nearT(back.map.high(x, z), e.high(x, z), 'land', 0.03); eq(back.map.read(back.map.sky, x, z), e.read(e.sky, x, z), 'sky'); eq(back.map.read(back.map.flow, x, z), e.read(e.flow, x, z), 'water'); }
+  eq([...back.extra], [...extra], 'what travels along'); eq(unpackErosion(raw.subarray(0, raw.length - 3)), null, 'cut short:'); eq(unpackErosion(new Uint8Array(200)), null, 'something else:');
 });
 
 // (last: it draws every world with the real post chain on a device made of paper, see shaderlimits.ts)
