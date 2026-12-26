@@ -3,20 +3,28 @@
 Den Block in den Chat des zweiten Agenten kopieren und die drei Werte in spitzen Klammern ersetzen. **Nur im Chat ausfüllen, nicht in dieser Datei:** Das Repository ist öffentlich lesbar.
 
 ```text
-Aufgabe: Podracer Rennspiel, Teil 3 (Pods, Cockpits, Fahrer, Schaden).
+# Neue Aufgabe
+
+## TODO
+**Aufgabe:** Podracer Rennspiel, Teil 3 (Pods, Cockpits, Fahrer, Schaden).
 Ein anderer Agent arbeitet gleichzeitig an Teil 2 (Strecken).
 
 Repository: https://github.com/Cr0nFixXx/podracer.git
 Base-Branch: Claude_part3_base
+Erstelle deine eigene Branch: "01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_<DEINE-ERSTELLTE-ID>" 
 
-1. Prüfe zuerst: git ls-remote --heads origin 'Claude_part3_*'
-   Gibt es außer Claude_part3_base schon einen Branch, wurdest du unterbrochen:
+
+1. **VOR DEM KLONEN:** Überprüfe erst ob deine branch bereits online besteht.
+   Gibt es deine Branch, wurdest du unterbrochen:
    klone ihn, lies STATE.PART3.md und mach dort weiter.
 2. Sonst klone Claude_part3_base direkt ins Root-Verzeichnis und lege deinen
-   eigenen Branch Claude_part3_<NAME>_<HEX> an (Name und zwei Hexstellen wählst du).
+   eigenen Branch "01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_<DEINE-ERSTELLTE-ID>" an.
+   Arbeite NUR in dieser Branch mit deiner ID.
 3. Lies PART3.AGENT.HANDOFF.md und befolge es. Danach STATE.PART3.md.
 4. Beginne mit dem dort genannten nächsten Schritt.
 
+
+## SKILLS
 Immer benutzen:
 - .skills/arena-wa-state/SKILL.md
 - https://raw.githubusercontent.com/ayghri/i-have-adhd/refs/heads/main/skills/i-have-adhd/SKILL.md
