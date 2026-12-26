@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`
 
-**Last Successful Commit:** `b80657a87448977713348786092f79594d4093de`
+**Last Successful Commit:** `bbf2931efea89be5615d4e4e12c78167d96effed`
 
 **Remote:** `origin`
 
@@ -17,11 +17,11 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 12
+**Session Number:** 13
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
-**Scope and exclusions:** Sitzung 1 lieferte Plan, Ausgangsbilder und Demo. Sitzung 2 lieferte 1A. Sitzung 3 lieferte 1B, 4A und 1C. Sitzung 4 lieferte den Code von 1D und 1E. Sitzung 5 nahm 1E ab und lieferte 1F, 1G, 1M und 1N. Sitzung 6 behebt den durchsichtigen Boden der neuen Kette, holt die offenen Bildproben in der Sandbox nach und setzt mit 1H fort. Sitzung 7 fand und behob die Ursache des durchsichtigen Bodens. Sitzung 8 baut `npm run proben` und nimmt damit 1D, 1F und 1M in der Sandbox ab. Sitzung 9 nimmt 1G mit der Messung des Auftraggebers ab und setzt 1H auf der Render-Sandbox fort. Sitzung 10 richtet die neue Render-Sandbox ein, liefert 1I und setzt mit 1J fort. Sitzung 11 richtet die GPU-Sandbox ein und liefert 1L und 1O. Sitzung 12 nimmt 1O ab und führt 1P durch. Streckenverlauf, Kollisionsformen, Fahrwerte, IDs und Reihenfolgen bleiben in allen Teilen unverändert. Neue Bauten, Tiere und Fahrer sind eigene Entwürfe.
+**Scope and exclusions:** Sitzung 1 lieferte Plan, Ausgangsbilder und Demo. Sitzung 2 lieferte 1A. Sitzung 3 lieferte 1B, 4A und 1C. Sitzung 4 lieferte den Code von 1D und 1E. Sitzung 5 nahm 1E ab und lieferte 1F, 1G, 1M und 1N. Sitzung 6 behebt den durchsichtigen Boden der neuen Kette, holt die offenen Bildproben in der Sandbox nach und setzt mit 1H fort. Sitzung 7 fand und behob die Ursache des durchsichtigen Bodens. Sitzung 8 baut `npm run proben` und nimmt damit 1D, 1F und 1M in der Sandbox ab. Sitzung 9 nimmt 1G mit der Messung des Auftraggebers ab und setzt 1H auf der Render-Sandbox fort. Sitzung 10 richtet die neue Render-Sandbox ein, liefert 1I und setzt mit 1J fort. Sitzung 11 richtet die GPU-Sandbox ein und liefert 1L und 1O. Sitzung 12 nimmt 1O ab und führt 1P durch. Sitzung 13 schließt 1P und damit Teil 1 ab und beginnt mit 2A. Streckenverlauf, Kollisionsformen, Fahrwerte, IDs und Reihenfolgen bleiben in allen Teilen unverändert. Neue Bauten, Tiere und Fahrer sind eigene Entwürfe.
 
 **Acceptance criteria:** Jeder Schritt erfüllt die Abnahme in seiner Plandatei. Vergleichswerte der 17 Strecken in [PLAN.PART2.md](PLAN.PART2.md) bleiben gleich.
 
@@ -29,7 +29,7 @@ Part of the Skill: arena-wa-state
 
 ## TODO PROGRESS LIST
 
-1. [ ] *Teil 1: Grafikengine*
+1. [x] *Teil 1: Grafikengine*
    - [x] *1A: Messlatte und Vergleichswerkzeug*
    - [x] *1B: Three.js r188 und neues Render-Gerüst*
    - [x] *1C: Vorpass, Bewegungsvektoren, zeitliche Kantenglättung*
@@ -45,7 +45,7 @@ Part of the Skill: arena-wa-state
    - [x] *1M: Kamera, Wackeln, Bewegungsunschärfe*
    - [x] *1N: Farbe und Ausgabe*
    - [x] *1O: Grafikeinstellungen*
-   - [ ] *1P: Abnahme Teil 1*
+   - [x] *1P: Abnahme Teil 1*
 2. [ ] *Teil 2: Strecken und Welten*
    - [ ] *2A: Gelände-Unterbau und Erosion*
    - [ ] *2B: Felsbaukasten*
@@ -141,22 +141,25 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 1P
+**Step:** 2A
 
 **Status:** `IN_PROGRESS`
 
-1O ist abgenommen ([Bericht](docs/verlauf/2026-12-26-grafikmenue.md)). In 1P liegen Kontaktbogen und Rundenfahrten auf beiden Renderern vor. Die neue Kette ist auf „Niedrig“ und „Mittel“ jetzt so schnell wie die alte. Sie ist Standard neuer Profile, gespeicherte behalten ihre Wahl. Offen: Bewertung der Ansichten, Neufassung von `grafik.md`, `umwelt.md` und `DESIGN.md`.
+Teil 1 ist abgenommen ([Bericht](docs/verlauf/2026-12-26-abnahme-teil1.md)). 2A beginnt: Erosion auf dem Höhenfeld, Karten für Abfluss und Ablagerung, eigene Bergsilhouetten je Planet.
 
 **Vorgabe des Auftraggebers (25.12.2026):** keine Bildproben auf der RTX 4090 mehr anfordern, Leistungsmessungen erst im Optimierungsteil. Starke Einbrüche meldet er selbst. Bildproben laufen auf der GPU-Sandbox ([Regeln](docs/regeln/tests.md)).
 
 ### NEXT STEP
 
-Auf der GPU-Sandbox: `/root/bin/bogen.sh "engine=next&preset=high" /root/out/k2 <17 Strecken>`, Bilder nach dem Bewertungsbogen in `PLAN.PART1.md` benoten. Auf der CPU-Sandbox: `/root/bin/gates.sh <SHA>`. Danach `grafik.md`, `umwelt.md` und `DESIGN.md` neu fassen.
+`src/game/terrainErosion.ts` (ohne Three.js) anlegen, Laufzeit je Strecke in Node messen, danach in `makeTerrainField` einhängen. Bildproben auf der GPU-Sandbox, Pflichtprüfungen auf der CPU-Sandbox (`/root/bin/gates.sh <SHA>`).
 
 ### LAST CHANGES
 
 #### FILES
 
+- `docs/regeln/grafik.md`, `umwelt.md`, `DESIGN.md`: neu gefasst nach Teil 1 (1P).
+- `docs/verlauf/2026-12-26-abnahme-teil1.md`: Abnahme, Punkte je Ansicht, Mängelliste für Teil 2.
+- `tools/harness/messbogen.mjs`: misst vorhandene Bilder gegen die Grenzen des Plans, ohne Browser.
 - `src/game/settings.ts`: neue Profile starten mit `next`, gespeicherte behalten ihre Kette (`GFX_REV` 6). Der Schalter im Menü bleibt (1P).
 - `src/game/raceLights.ts`: Schattenkarten der zwei Triebwerkslampen nur bei Dunkelheit oder unter Dach, 1,5 ms Prozessorzeit je Bild (1P).
 - `src/game/render/pipeline.ts` (`needsPrepass`): Stufen ohne TRAA, Verdeckung, Spiegelung und Kontaktschatten zeichnen die Szene einmal statt zweimal (1P).
@@ -257,6 +260,7 @@ Auf der GPU-Sandbox: `/root/bin/bogen.sh "engine=next&preset=high" /root/out/k2 
 
 #### COMPLETED STEPS
 
+- **1P:** Abnahme Teil 1. Beleg: Prüfläufe, 68 Ansichten und sechs Rundenfahrten auf `bbf2931`.
 - **1O:** Stufe „Extrem“, 14 Regler, sechs Reiter. Beleg: Prüfläufe auf `c5b0d02`, Wirkung je Regler im Bild gemessen.
 - **1H:** Material-Kern für alle 25 Untergründe, Gelände, Fels und Höhlen. Beleg: Bilder aus Wüste, Eis und Regen mit 0 Fehlern, Prüfläufe auf `ecd6564`, keine Datei mit Fahrwerten geändert.
 - **1G:** Luftvolumen, Dunst in Himmelsfarbe. Beleg: 0,17 ms auf der RTX 4090, Stand `a1efca3`. Örtliche Nebelkörper laufen in 1L mit.
@@ -271,9 +275,9 @@ Auf der GPU-Sandbox: `/root/bin/bogen.sh "engine=next&preset=high" /root/out/k2 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-26T01:52Z | 1P | `THIS` | npm run check, harness:build, build:web, check:net, build (CPU-Sandbox) | PENDING | |
-| 2026-12-26T01:52Z | 1P | `THIS` | Kontaktbogen: 17 Strecken, vier Ansichten, `engine=next&preset=high`, Bewertung je Ansicht | PENDING | |
-| 2026-12-26T01:52Z | 1P | `THIS` | runde.mjs boonta, aquilaris, magma, WebGPU und WebGL2, neue Kette, „Hoch“ | PENDING | |
+| 2026-12-26T02:06Z | 1P | `bbf2931efea89be5615d4e4e12c78167d96effed` | npm run check, harness:build, build:web, check:net, build (CPU-Sandbox, zwei Läufe) | PASS | Alle Exit 0: 425 Modultests, 17 Strecken, HTTP 200. |
+| 2026-12-26T02:02Z | 1P | `bbf2931efea89be5615d4e4e12c78167d96effed` | Kontaktbogen: 17 Strecken, vier Ansichten, `engine=next&preset=high`, Bewertung und Messung je Ansicht | PASS | B1 bis B3 nirgends sichtbar, 0 Shaderfehler. 10 von 68 Ansichten erreichen 24 Punkte, die Mängel gehören zu Teil 2 und 3 ([Bericht](docs/verlauf/2026-12-26-abnahme-teil1.md)). |
+| 2026-12-26T01:44Z | 1P | `bbf2931efea89be5615d4e4e12c78167d96effed` | runde.mjs boonta, aquilaris, magma, WebGPU und WebGL2, neue Kette, „Hoch“ | PASS | Sechs Läufe ohne Fehler, 18 bis 27 Bilder je Sekunde auf der Radeon Pro VII. |
 | 2026-12-26T01:46Z | 1P | `b80657a87448977713348786092f79594d4093de` | runde.mjs boonta, 12 s, je Stufe (Radeon Pro VII, 1920 x 1080) | PASS | Bilder/s alt gegen neu: „Niedrig“ 60 und 60, „Mittel“ 57 und 50 (vorher 31), „Hoch“ 46 und 26. |
 | 2026-12-26T01:49Z | 1P | `b80657a87448977713348786092f79594d4093de` | npm run check, harness:build, build:web, check:net, build (CPU-Sandbox) | PASS | Alle Exit 0: 424 Modultests, 17 Strecken, HTTP 200. |
 | 2026-12-26T01:38Z | 1P | `b80657a87448977713348786092f79594d4093de` | Bildvergleich vorher und nachher, „Niedrig“, „Mittel“, „Hoch“, boonta, Verfolger | PASS | Gleiches Bild auf allen drei Stufen, auch ohne Vorpass. |
@@ -428,7 +432,8 @@ Auf der GPU-Sandbox: `/root/bin/bogen.sh "engine=next&preset=high" /root/out/k2 
 
 ## COMMITS
 
-- **`THIS`:** 1P: Neue Kette ist Standard neuer Profile, Triebwerkslampen werfen am Tag keine Schatten.
+- **`THIS`:** 1P: Abnahme Teil 1, Regeln und Gestaltung neu gefasst.
+- **`bbf2931efea89be5615d4e4e12c78167d96effed`:** 1P: Neue Kette ist Standard neuer Profile, Triebwerkslampen werfen am Tag keine Schatten.
 - **`b80657a87448977713348786092f79594d4093de`:** 1P: „Niedrig“ und „Mittel“ zeichnen die Szene einmal, Puffer gehen nur bei Änderung zur Karte.
 - **`0d55eb8133153fff48085e43acc5ce3f43828d15`:** 1O: Quittung. 1P: Messung je Stufe mit den echten Werten.
 - **`c5b0d020c3868c7d1a4d13c7edda1c140b21f65d`:** 1P: Fotofels ohne fremde Farbflecken auf blassen Welten, Rundenfahrt als Werkzeug.

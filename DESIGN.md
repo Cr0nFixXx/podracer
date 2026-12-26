@@ -1,5 +1,9 @@
 # Gestaltung von Hyperspeed Legends
 
+Stand 26.12.2026, neu gefasst mit Schritt 1P.
+
+**Zielbild:** fotografisch und schmutzig statt gezeichnet und sauber. Messlatte ist der [Demo-Racer](reference/pod-demo/README.md): Licht vom echten Himmel, Dinge stehen sichtbar auf dem Boden, jede Fläche trägt Gebrauch.
+
 Die Strecke soll auch bei Renntempo lesbar bleiben. Der Spieler erkennt zuerst die nächste Entscheidung, dann die Reaktion seines Pods und erst im Vorbeiflug die Details der Welt. Für die Bezeichnungen gilt das [Glossar](CONTEXT.md). Eingaben und Spielregeln stehen in der [Spielanleitung](README.md).
 
 ## Menü und Hangar
@@ -53,12 +57,26 @@ Bernsteinfarbene Kurvenleittafeln zeigen die Richtung. Pfeiltafel und Flutlicht 
 
 Wasser ist eine befahrbare Oberfläche. Die Ausweichlinie in einer Höhle muss nicht schneller sein als die Hauptröhre. Die Entwurfsziele für längere Nebenstrecken stehen in den [Streckenregeln](docs/regeln/strecken.md).
 
+## Welt und Material
+
+1. **Landschaft hat eine Geschichte.** Wasser, Wind oder Lava haben sie geformt. Rinnen laufen bergab, Schutt liegt am Hangfuß, Sand sammelt sich im Windschatten.
+2. **Jede Welt hat eigene Formen.** Gestein, Bergsilhouette, Startanlage und Requisiten eines Planeten kommen auf keinem anderen vor. Keine Form steht im selben Bild zweimal in gleicher Haltung.
+3. **Nichts ist neu.** Abrieb an Kanten, Schmutz in Vertiefungen, Laufspuren, Staub auf Oberseiten. Auch die Rückseite einer Tafel wird gesehen.
+4. **Texturen verzerren nicht.** Die Körnung bleibt auf Hang, Wand und Fels gleich groß.
+5. **Streu hat einen Grund.** Jedes Teil gehört zu einem Ereignis: Bruch, Rast, Unfall, Bau. Etwa alle 400 m steht ein Blickfang.
+6. **Der Maßstab stimmt.** Neben jedem neuen Bau steht in der Probe eine Figur von 1,80 m.
+7. **Eigene Entwürfe.** Bauten, Wracks, Tiere und Fahrer bekommen eigene Formen und Namen.
+
+Fahrbahnstriche und gelbe Mittellinien entfallen mit Schritt 2C. Die Fahrlinie zeigt sich an verdichtetem Boden, Spurrillen und losen Schultern.
+
 ## Licht, Bewegung und Ton
 
-Tageszeit und Wetter beeinflussen Himmel, Gelände, Sicht und Motorkühlung gemeinsam. Die Kamera kann noch unter dem Dach sein, während der Pod schon im Freien ist. Helligkeit weich anpassen, nicht das ganze Bild über mehrere Frames verwischen. In der Nacht müssen Fahrbahnränder und Gefahren lesbar bleiben.
+Tageszeit und Wetter beeinflussen Himmel, Gelände, Sicht und Motorkühlung gemeinsam. Die Farbe einer Szene kommt vom Himmel, nicht von eingefärbten Lichtern. Schatten haben Zeichnung, helle Flächen auch. In der Nacht bleiben Fahrbahnränder und Gefahren lesbar. Die Kamera kann noch unter dem Dach sein, während der Pod schon im Freien ist: Helligkeit weich anpassen.
 
-Glanz folgt der Oberfläche. Pfützen, Wasser und Eis dürfen spiegeln, ein trockener Felsen nicht wie Glas wirken. Partikel beginnen an den Austritten oder am überflogenen Untergrund. **Kein Filmkorn, keine überstrahlten Flächen, kein dominanter Bloom.** Bei knappen Ressourcen zuerst die Dichte und Entfernung von Details staffeln, nicht die erkennbaren Fahrsignale entfernen.
+Glanz folgt der Oberfläche. Pfützen, Wasser und Eis spiegeln, trockener Fels nicht. Partikel beginnen an den Austritten oder am überflogenen Untergrund und werden vom Licht am Ort beleuchtet. **Kein Filmkorn, keine überstrahlten Flächen, kein dominanter Bloom.** Bei knapper Leistung zuerst Dichte und Entfernung von Details staffeln, nie die Fahrsignale.
 
-Der eigene Antrieb bleibt hörbar, auch wenn sich das Feld verdichtet. Beim Überholen folgen Pegel und Richtung der Bewegung. Der Boostalarm muss sich vom Motor absetzen. Im Splitscreen liegen die persönlichen Signale auf unterschiedlichen Seiten, gemeinsame Ereignisse erklingen nur einmal.
+Bewegungsunschärfe trifft den Boden, nicht den eigenen Pod. Kamerawackeln hat eine Ursache und lässt sich abstellen.
+
+Der eigene Antrieb bleibt hörbar, auch wenn sich das Feld verdichtet. Beim Überholen folgen Pegel und Richtung der Bewegung. Der Boostalarm setzt sich vom Motor ab. Im Splitscreen liegen die persönlichen Signale auf verschiedenen Seiten, gemeinsame Ereignisse erklingen einmal.
 
 [Grafikregeln](docs/regeln/grafik.md) · [Umwelt und Audio](docs/regeln/umwelt.md) · [Frühere Entwürfe und Messnotizen](docs/verlauf/archiv/handbuch/gestaltung.md)
