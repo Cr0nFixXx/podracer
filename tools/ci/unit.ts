@@ -12,6 +12,7 @@ import { FogPicker, fogBodies, frontAt, FRONT_NEAR, upwindEdge } from '../../src
 import { Coat, COAT } from '../../src/game/render/coat';
 import { podPush } from '../../src/game/render/dustField';
 import { roomAt, SHOULDER } from '../../src/game/render/room';
+import { liquidVents, VENT_OFF, ventForce } from '../../src/game/liquidVents';
 import { podTests } from './unitPods';
 import { LIMIT, shaderLimits } from './shaderlimits';
 import { OCC_STEPS, SUN_STEPS, packGround, unpackGround } from '../../src/game/render/groundPack';
@@ -7139,6 +7140,22 @@ test('ocean: the map of depths follows the shore and asks for the drawn land onl
   let asked = 0; const land = (x: number, z: number) => { asked++; return -6 + Math.hypot(x, z) * 0.05 * (1 + 0.1 * Math.sin(z / 40)); }, d = seaDepth(land, 0, { cx: 0, cz: 0, W: 960, D: 720 }, (x, z) => -6 + Math.hypot(x, z) * 0.05), im = d.tex.image as unknown as { data: Uint8Array; width: number; height: number };
   let worst = 0; for (let j = 0; j < im.height; j += 3) for (let i = 0; i < im.width; i += 3) { const x = d.x0 + (i + 0.5) * d.sx / im.width, z = d.z0 + (j + 0.5) * d.sz / im.height, r = Math.hypot(x, z), depth = im.data[j * im.width + i] / 255 * 16 - 2, want = 6 - r * 0.05 * (1 + 0.1 * Math.sin(z / 40)); if (Math.abs(want) < 0.6) worst = Math.max(worst, Math.abs(depth - want)); }
   ok(worst < 0.12, `off by ${worst.toFixed(2)} m at the shore`); ok(asked < im.width * im.height * 0.4, `${asked} questions for ${im.width * im.height} points`);
+});
+
+test('liquid vents: fountains and flares stand in their lake, clear of the road, and rest between two bursts', () => {
+  let lava = 0, gas = 0;
+  for (const def of TRACKS) {
+    const td = buildTrack(def), S = td.main.samples, vents = liquidVents(td);
+    for (const v of vents) {
+      if (v.type === 'lava') lava++; else gas++;
+      // nearest sample of every road: the vent keeps its distance from all of them, also where the track comes back
+      let off = 1e9; for (const path of td.paths) for (const q of path.samples) { const d = Math.hypot(q.x - v.x, q.z - v.z) - q.hw; if (d < off) off = d; }
+      ok(off > VENT_OFF[0] - 1.5, `${def.id}: a vent ${off.toFixed(1)} m beside the road`);
+    }
+    eq(JSON.stringify(liquidVents(td)), JSON.stringify(vents), `${def.id}: the same places every time`); ok(!vents.length || S.some(q => q.lake), def.id);
+  }
+  ok(lava >= 4 && gas >= 4, `${lava} fountains, ${gas} flares`);
+  for (const type of ['lava', 'flare']) { let on = 0, top = 0; for (let t = 0; t < 400; t += 0.05) { const k = ventForce({ x: 12, z: -40, type }, t); ok(k >= 0 && k <= 1, `${type} ${k}`); if (k > 0) on++; top = Math.max(top, k); } ok(on / 8000 > 0.08 && on / 8000 < 0.5 && top > 0.8, `${type}: blows ${(on / 80).toFixed(0)} % of the time, at most ${top.toFixed(2)}`); }
 });
 
 podTests({ test, ok, eq, throws }); // part 3 keeps its own checks in unitPods.ts

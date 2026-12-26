@@ -10,7 +10,7 @@ import { galleryGuides, GUIDE_WIDTH, turnGuides } from './turnGuides';
 const TSL = TSLmod as any;
 const { clamp, hash, instanceIndex, max, positionGeometry, positionLocal, sin, time, vec3 } = TSL;
 
-export interface Emitter { x: number; y: number; z: number; type: 'smoke' | 'steam' | 'embers' | 'sparkle'; }
+export interface Emitter { x: number; y: number; z: number; type: 'smoke' | 'steam' | 'embers' | 'sparkle' | 'lava' | 'flare' | 'spray'; }
 type Disp = { dispose: () => void }[];
 
 function canvasTex(w: number, h: number, draw: (c: CanvasRenderingContext2D) => void, srgb = true) {

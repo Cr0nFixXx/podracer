@@ -2,6 +2,8 @@
 
 Stand 26.12.2026, neu gefasst mit Schritt 1P. [Grafikkette](grafik.md) · [Fahrphysik](physik-steuerung.md) · [frühere Licht- und Klangabstimmungen](../verlauf/archiv/handbuch/regeln/umwelt.md)
 
+**Fluide (2E):** `lavaCrust.ts` (Schollen, Blasen), `streams.ts` (Bäche aus der Erosionskarte), `liquidVents.ts` (Fontänen, Flammen), `waterfalls.ts` folgt der gezeichneten Wand über `faceOf`. Ändert sich die Wand, folgen die Fälle von selbst. In WGSL sind `pow` mit negativer Basis und `smoothstep` mit vertauschten Kanten undefiniert.
+
 ## Zeit, Klima und Wetter
 
 [environment.ts](../../src/game/environment.ts) ist die einzige Quelle für Auswahl, gültige Kombinationen, Beschriftung und Laufzeitwerte. Die Oberfläche fragt `timeOptionsFor` und `weatherOptionsFor` mit der **Themen-ID** ab. `sanitizeEnv` ersetzt Unpassendes durch „Standard der Welt“. Oovo IV hat weder Tagesverlauf noch Wetter.

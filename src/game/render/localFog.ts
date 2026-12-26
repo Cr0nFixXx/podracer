@@ -75,7 +75,7 @@ export function fogBodies(td: TrackData, world: string, falls: { x: number; y: n
       }
     }
   });
-  for (const f of falls) if (M.spray > 0) out.push({ kind: 'spray', x: f.x, y: f.y + 3.5, z: f.z, rx: 13, ry: 8, rz: 13, yaw: 0, thick: 1.8 * M.spray });
+  for (const f of falls) if (M.spray > 0) out.push({ kind: 'spray', x: f.x, y: f.y + 3.5, z: f.z, rx: 9, ry: 5, rz: 9, yaw: 0, thick: 0.62 * M.spray }); // (it hid the fall it belongs to)
   return out;
 }
 

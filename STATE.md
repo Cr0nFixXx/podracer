@@ -103,22 +103,24 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2E
 
-**Status:** `IN_PROGRESS`
+**Status:** `PENDING_CHECKS`
 
-Fertig: offenes Meer (Punkte 1 bis 3). Drei Wellenfelder aus einem JONSWAP-Spektrum, einmal beim Laden als nahtlose Schleife berechnet statt je Bild auf der Karte: Der Engpass ist der Prozessor, so kostet das Meer keinen Durchgang und sieht auf WebGL2 gleich aus. Eigenes Wassernetz bis zum Horizont, Tiefenkarte, Brechung, Lichtnetze, Brandung, Schaum aus der Faltung, Kielwasser der Pods bleibt. Offen: Lava und Methan (Punkt 5), Flüsse und Fälle (Punkt 4).
+Fertig: offenes Meer (Punkte 1 bis 3). Drei Wellenfelder aus einem JONSWAP-Spektrum, einmal beim Laden als nahtlose Schleife berechnet statt je Bild auf der Karte: Der Engpass ist der Prozessor, so kostet das Meer keinen Durchgang und sieht auf WebGL2 gleich aus. Eigenes Wassernetz bis zum Horizont, Tiefenkarte, Brechung, Lichtnetze, Brandung, Schaum aus der Faltung, Kielwasser der Pods bleibt. Dazu Lava mit treibenden Schollen, klares Methan, Bäche aus der Erosionskarte, Fälle an der gezeichneten Wand ([Bericht](docs/verlauf/2026-12-26-fluide.md)).
 
 **Vorgabe des Auftraggebers (25.12.2026):** keine Bildproben auf der RTX 4090 mehr anfordern, Leistungsmessungen erst im Optimierungsteil. Starke Einbrüche meldet er selbst. Bildproben laufen auf der GPU-Sandbox ([Regeln](docs/regeln/tests.md)).
 
 ### NEXT STEP
 
-Punkt 5 von 2E: Krustenplatten der Lava, klarere Oberfläche für Methan (in Arbeit, noch nicht veröffentlicht), dann Punkt 4 (Bäche, Fälle). Bildproben auf der GPU-Sandbox.
+`/root/bin/gates.sh <SHA dieses Standes>` auf der CPU-Sandbox. Danach 2F (Vegetation): Blattlicht von hinten, Wind mit Böen, Abwind der Pods, Wuchsformen je Klimazone.
 
-**Zweiter Agent:** baut seit 26.12.2026 Teil 3 auf `Claude_part3_<NAME>_<HEX>`, Ausgangspunkt `Claude_part3_base` = Commit dieses Standes. Grenze und Regeln: [PART3.AGENT.HANDOFF.md](PART3.AGENT.HANDOFF.md). Vor jedem Commit `node tools/ci/bereiche.mjs teil2`.
+**Zweiter Agent:** baut seit 26.12.2026 Teil 3 auf `Claude_part3_<NAME>_<HEX>`, Ausgangspunkt `Claude_part3_base` = `28373c48eb79f6791089c1ae90a50f04e4009075`. Grenze und Regeln: [PART3.AGENT.HANDOFF.md](PART3.AGENT.HANDOFF.md). Vor jedem Commit `node tools/ci/bereiche.mjs teil2`.
 
 ### LAST CHANGES
 
 #### FILES
 
+- `src/game/lavaCrust.ts`, `streams.ts`, `liquidVents.ts` (neu), `terrainMaterial.ts`, `particles.ts`, `props.ts`: Schollen und Blasen der Lava, klares Methan mit Reif, Bäche, Fontänen und Flammen (2E).
+- `src/game/waterfalls.ts`, `world.ts`, `render/localFog.ts`: Fälle folgen der gezeichneten Wand, dünnerer Sprühnebel (2E).
 - `tools/harness/gpuprobe.mjs`, `remote-setup.sh`: Einrichtung einer Render-Sandbox mit Grafikkarte im Repo statt nur auf der Maschine.
 - `PART3.START.md`, `PART3.AGENT.HANDOFF.md`, `STATE.PART3.md`: Startbefehl, Anweisung und Statusdatei für den zweiten Agenten.
 - `tools/ci/bereiche.mjs`: meldet Dateien, die dem anderen Teil gehören. `tools/ci/unitPods.ts`: eigene Testdatei für Teil 3. `tools/harness/gates.sh`: Pflichtprüfungen eines Commits auf jeder Maschine.
@@ -269,6 +271,9 @@ Punkt 5 von 2E: Krustenplatten der Lava, klarere Oberfläche für Methan (in Arb
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-26T15:16Z | 2E | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-26T15:14Z | 2E | `THIS` | Lava und Methan aus 60 m Höhe, WebGPU und WebGL2 (Radeon Pro VII) | PASS | Kein Kachelmuster, 0 Shaderfehler. |
+| 2026-12-26T15:10Z | 2E | `THIS` | 36 Fälle auf jungle, howler, magma, aquilaris aus Fahrersicht | PASS | Alle sichtbar, vorher steckten sie im Fels. |
 | 2026-12-26T14:53Z | 2E | `29cee5c9ee1ebb41141fd46bef02866f4892eb6d` | npm run check, harness:build, build:web, check:net, build | PASS | Alle Exit 0: 438 Modultests, 26 Modelle, 17 Strecken, Relay, HTTP 200. |
 | 2026-12-26T13:31Z | 2E | `2b5c3ca56e116ad6ed44e386aeafb358e55022ad` | gates.sh auf der CPU-Sandbox | PASS | Alle Exit 0, 437 Modultests. Offenes Meer abgenommen. |
 | 2026-12-26T14:42Z | 2E | `29cee5c9ee1ebb41141fd46bef02866f4892eb6d` | Merge-Versuch: beide Teile ändern Statusdatei, Übergabe, Tests, `Game.ts` | PASS | Ohne Vorbereitung vier Konflikte, mit ihr keiner. |
@@ -451,7 +456,8 @@ Punkt 5 von 2E: Krustenplatten der Lava, klarere Oberfläche für Methan (in Arb
 
 ## COMMITS
 
-- **`THIS`:** Quittung, Ausgangspunkt für Teil 3.
+- **`THIS`:** 2E: Lava mit treibenden Schollen, klares Methan, Bäche, Fälle an der gezeichneten Wand.
+- **`28373c48eb79f6791089c1ae90a50f04e4009075`:** Quittung, Ausgangspunkt für Teil 3 (`Claude_part3_base`).
 - **`29cee5c9ee1ebb41141fd46bef02866f4892eb6d`:** Teil 3 für einen zweiten Agenten vorbereitet: Grenze, Übergabe, eigene Status- und Testdatei.
 - **`2b5c3ca56e116ad6ed44e386aeafb358e55022ad`:** 2D: Quittung. 2E: Offenes Meer aus dem Wellenspektrum.
 - **`f4e01460c5f800424bbb51f1d8669ba366008830`:** 2D: Erzählorte und Streu nach Ursache.

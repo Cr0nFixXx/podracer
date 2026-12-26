@@ -8,6 +8,8 @@ import { SLOPE_MAX, type ErosionMap } from './terrainErosion';
 import { sheetPoint, sheetShown, type OceanLook, type SeaDepth } from './ocean';
 import type { WaveLook } from './waterDeck';
 import type { LavaLook } from './lavaDeck';
+import { bubbleAt, crust, meltLight, raftAt } from './lavaCrust';
+import { brook, STREAMS } from './streams';
 import { WIND_DIR, type SeaState } from './seaState';
 
 // TSL typings are stricter than the runtime → loosely typed on purpose (see CLAUDE.md)
@@ -178,6 +180,7 @@ export interface TerrainMatOpts {
   /** next chain (plan step 1H): real depth of the loose ground up to 25 m from the eye. 1 = two looks, 2 = a march with the shadow it throws on itself */
   relief?: 0 | 1 | 2;
   /** what water made of the land, see `landMap` */ land?: ReturnType<typeof landMap>;
+  /** next chain (plan step 2E): what runs in the valleys of that map, see streams.ts */ streams?: (typeof STREAMS)[string];
   /** next chain: gloss that does not flicker where the relief is finer than a pixel, hollows that see less sky, water streaks on rock */ calm?: boolean;
   /** next chain, worlds with rain: the country gets as wet as the road (`WEATHER.wet`), with puddles where it is level */ rain?: boolean;
   /** how much of the ground's colour a full veil replaces (default `DRIFT_TINT`) */
@@ -335,12 +338,20 @@ export function terrainMaterial(o: TerrainMatOpts) {
     pool = smoothstep(0.55, 0.60, low.add((TUNE.puddles as unknown as N).sub(1).mul(0.11))).mul(smoothstep(0, 0.25, TUNE.puddles as unknown as N)).mul(smoothstep(0.965, 0.991, upright.y)).mul(rain).mul(ssInv(260.0, 120.0, dist));
     col = col.mul(soaked(rain, dry)).mul(mix(float(1), float(0.72), pool)).mul(mix(vec3(1, 1, 1), WEATHER.tint as unknown as N, clamp(rain.mul(0.35).add(pool.mul(0.5)), 0, 1)));
   }
+  // Brooks: the map is bent by a few metres of noise, so that nobody sees its cells of a dozen metres.
+  let run: ReturnType<typeof brook> | null = null;
+  if (o.streams && o.land && o.bump) {
+    const q = o.land, bent = wp.xz.add(warp.mul(q.cell * 1.5)).add(rockWarp.mul(q.cell * 0.7)), map = texture(q.tex, bent.sub(vec2(q.x0, q.z0)).div(q.cell).add(0.5).div(vec2(q.nx, q.nz)));
+    run = brook({ look: o.streams, map, slopeMax: SLOPE_MAX, at: wp.xz, noise: m, relief: dTex, stone: mix(full(gT.a, o.ground), full(rT.a, o.gravel), wG), dist });
+    col = mix(col, run.colour.mul(cloudShade(o.cloud)), run.share);
+  }
   if (openSky) col = col.mul(openSky);
   mat.colorNode = col; if (rain) mat.userData.wet = WEATHER.wet; // (for the harness: the same place dry)
   // Hollows see less of the sky, and three keeps reflections out of them with the same number.
   if (o.calm) {
     const loose = mix(full(gT.a, o.ground), full(rT.a, o.gravel), wG), tall = mix(loose, full(kT.a, o.rock), wK), near = ssInv(140.0, 40.0, dist);
     mat.aoNode = mix(float(1), smoothstep(0, 0.55, tall).mul(0.42).add(0.58), pool ? near.mul(oneMinus(pool)) : near);
+    if (run) mat.aoNode = mix(mat.aoNode as N, float(1), run.share);
   }
 
   let tilt: N = null;
@@ -357,6 +368,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
       const foot = length(fwidth(wp.xz)), ring = rainSlopes(m, wp.xz.mul(0.93).add(warp.mul(0.7)), ssInv(48, 11, dist).mul(ssInv(0.28, 0.06, foot)));
       nxy = mix(nxy.mul(oneMinus(rain.mul(0.22))), ring.add(poolWaves(wp.xz, foot)), pool);
     }
+    if (run) nxy = mix(nxy, run.tilt, run.share);
     tilt = nxy; // (before the next line: what the ice of a basin smooths away is taken off the gloss below)
     if (o.layers.basinRough < 0.3) {
       // The steepness of the mesh, not `exposedBasin`: that one reads `normalWorld`, which is being made right here. three then declared a
@@ -378,7 +390,8 @@ export function terrainMaterial(o: TerrainMatOpts) {
   if (glint) rough = mix(rough, float(GLINT_ROUGH), glint.m);
   if (streak) rough = mix(rough, rough.mul(0.8), streak);
   if (rain) rough = mix(mix(rough, rough.mul(mix(float(0.5), float(0.78), dry)), rain), float(0.055), pool);
-  const gloss = clamp(rough, rain ? 0.05 : 0.14, 1.0);
+  if (run) rough = mix(rough, run.rough, run.share);
+  const gloss = clamp(rough, rain || run ? 0.05 : 0.14, 1.0);
   mat.roughnessNode = o.calm && tilt ? calmGloss(gloss, tilt, o.layers.basinRough < 0.3 ? oneMinus(exposedBasin.mul(0.942)) : float(1)) : gloss;
   if (o.layers.basinMetal > 0) mat.metalnessNode = exposedBasin.mul(o.layers.basinMetal);
 
@@ -394,16 +407,19 @@ export function terrainMaterial(o: TerrainMatOpts) {
     const le = color('#ff5a14').mul(lavaRim);
     em = em ? em.add(le) : le;
   }
+  if (run?.glow) em = em ? em.mul(oneMinus(run.share)).add(run.glow) : run.glow;
   if (em) mat.emissiveNode = em;
   return mat;
 }
 
 /** Flicker-free, derivative-free TSL water surface (ocean, jungle rivers, glacial meltwater). */
 /** Session 20: looks of the lakes the track crosses (the pod hovers directly over them): swamp with algae mats, bubbling methane, mirror lake. */
-export interface LiquidLook { deep: string; shallow: string; rough: number; calm: number; cap: number; metal?: number; scum?: string; glow?: string }
+export interface LiquidLook { deep: string; shallow: string; rough: number; calm: number; cap: number; metal?: number; scum?: string; glow?: string;
+  /** next chain (2E): a frozen bed seen through the liquid, `depth` metres down */ bed?: { color: string; depth: number };
+  /** next chain: ice and hoar the liquid grows along its shore */ rime?: string; /** next chain: gas comes up in it */ gas?: boolean }
 export const LIQUIDS: Record<string, LiquidLook> = {
   swamp: { deep: '#141f10', shallow: '#3a4a22', rough: 0.2, calm: 0.35, cap: 0, scum: '#6f8a34' },
-  methane: { deep: '#3f4a10', shallow: '#a8b62c', rough: 0.16, calm: 0.6, cap: 0.25, scum: '#e6ec8c', glow: '#5a6a10' },
+  methane: { deep: '#3f4a10', shallow: '#a8b62c', rough: 0.16, calm: 0.6, cap: 0.25, scum: '#e6ec8c', glow: '#5a6a10', bed: { color: '#a9b08a', depth: 2.1 }, rime: '#e4efe0', gas: true },
   mirror: { deep: '#1c1238', shallow: '#5a3f8e', rough: 0.05, calm: 0.12, cap: 0, metal: 0.55 },
 };
 const SWELL = { amp: uniform(0.7), travel: uniform(0), wind: uniform(0.15), rain: uniform(0), clock: uniform(0) };
@@ -522,6 +538,8 @@ export function waterMaterial(themeId: string, normTex: THREE.Texture, cloud: nu
     foam = max(foam,bubbly.mul(film));
   }
   foam = clamp(foam.mul(lace.mul(0.52).add(0.76)),0,1);
+  const gas = core && look?.gas ? bubbleAt(wp.mul(1.9).add(patch.rg.mul(3)), SWELL.clock).toVar() : null; // (domes of half a metre)
+  if (gas) foam = max(foam, gas.get('heat').mul(0.55).mul(detail));
   const shore = fx?.depth ? fx.depth.at(wp).toVar() : null; // metres of water under this point
   if (open) {
     // torn off the folding crests by the wind, and the surf: a rim that runs up and down the beach, a second line where the waves break
@@ -531,7 +549,7 @@ export function waterMaterial(themeId: string, normTex: THREE.Texture, cloud: nu
     if (shore) { const run = shore.sub(open.h.mul(0.8)).add(tear.sub(0.5).mul(0.5)), beat = sin(shore.mul(4.6).sub(SWELL.clock.mul(1.15)).add(patch.r.mul(9))); foam = max(foam, max(ssInv(0.62, 0.1, run).mul(0.9), smoothstep(0.55, 1, beat).mul(ssInv(2.1, 0.5, shore)).mul(0.62)).mul(tear.mul(0.8).add(0.36)).mul(smoothstep(-0.5, -0.05, shore))); }
     foam = clamp(foam, 0, 1);
   }
-  const tilt = grad.add(slope.mul(open ? choppy.mul(0.3) : choppy)).add(rainNormal).mul(oneMinus(foam.mul(0.59)));
+  const calmTilt = grad.add(slope.mul(open ? choppy.mul(0.3) : choppy)).add(rainNormal), tilt = (gas ? calmTilt.sub(gas.get('slope').mul(detail).mul(0.8)) : calmTilt).mul(oneMinus(foam.mul(0.59)));
   const waterNormal = normalize(vec3(tilt.x.negate(),1,tilt.y.negate()));
   mat.normalNode = transformNormalToView(waterNormal);
 
@@ -556,22 +574,36 @@ export function waterMaterial(themeId: string, normTex: THREE.Texture, cloud: nu
     const through = clamp(dot(view, TO_SUN.negate()).mul(0.5).add(0.5), 0, 1).pow(3).mul(smoothstep(0.02, 0.55, crest)).mul(TO_SUN.y.mul(0.6).add(0.4));
     col = sand.mul(left).add(body2.mul(thick)).mul(oneMinus(fresnel.mul(0.6))).add(vec3(0.012, 0.17, 0.14).mul(through));
   }
+  if (core && look?.bed) {
+    // Liquid gas is as clear as glass: the frozen bed shows through it, pushed aside by the look into it and by the ripples.
+    const down = max(view.y, 0.17), at = wp.sub(view.xz.div(down).mul(look.bed.depth * 0.72)).add(waterNormal.xz.mul(1.1)).toVar();
+    const slabs = texture(m, at.mul(1 / 11.3)), grit = texture(m, at.mul(1 / 2.7).add(0.43)), split = smoothstep(0.6, 0.84, slabs.b.mul(0.52).add(grit.b.mul(0.5)));
+    const left = exp(float(-0.42 * look.bed.depth).div(down.mul(0.72).add(0.28))).mul(oneMinus(fresnel)).mul(ssInv(210, 40, dist));
+    col = mix(col, color(look.bed.color).mul(slabs.r.mul(0.62).add(grit.g.mul(0.3)).add(0.22)).mul(oneMinus(split.mul(0.6))).mul(mix(vec3(1), shallow.mul(1.7), 0.55)), left);
+  }
   let scum: N = float(0);
   if (look?.scum) {
     const film = texture(m,windFrame(wp).mul(1/43).add(patch.rg.mul(0.48)).sub(drift.mul(0.011))).r;
-    scum = smoothstep(0.49,0.72,patch.r.mul(0.35).add(film.mul(0.48)).add(tear.mul(0.17))).mul(look.glow ? 0.42 : 0.8);
+    scum = smoothstep(0.49,0.72,patch.r.mul(0.35).add(film.mul(0.48)).add(tear.mul(0.17))).mul(look.glow ? (core && look.bed ? 0.2 : 0.42) : 0.8);
     col = mix(col,color(look.scum).mul(long.b.mul(0.34).add(0.65)),scum);
   }
   const air = look?.scum ? mix(color(look.scum),vec3(0.86,0.937,0.92),0.59) : vec3(0.794,0.897,0.94);
-  mat.colorNode = mix(col,air.mul(lace.mul(0.364).add(0.71)),foam).mul(cloudShade(cloud));
-  if (look?.glow) mat.emissiveNode = color(look.glow).mul(scum.mul(0.57).add(foam.mul(0.22)).add(0.12));
+  // a shelf of ice along the shore, broken into plates, with hoar on it
+  let rime: N = null;
+  if (core && look?.rime && fx?.displace) {
+    const plate = raftAt(wp.mul(2.6).add(patch.rg.mul(9)).add(short.rg.sub(0.5).mul(7)).add(fine.rg.sub(0.5).mul(2.4)), float(0)).toVar(), grown = ssInv(0.56, 0.2, attribute('aSwell', 'float').add(patch.g.sub(0.5).mul(0.42)).add(long.b.sub(0.5).mul(0.2)).add(plate.get('id').x.mul(0.16)));
+    rime = grown.mul(smoothstep(0.35, 0.75, plate.get('edge').add(grown.mul(0.5)))).toVar();
+    col = mix(col, color(look.rime).mul(plate.get('id').y.mul(0.2).add(0.52)).mul(fine.a.mul(0.3).add(0.8)), rime.mul(0.93));
+  }
+  mat.colorNode = mix(col,air.mul(lace.mul(0.364).add(0.71)),rime ? foam.mul(oneMinus(rime)) : foam).mul(cloudShade(cloud));
+  if (look?.glow) mat.emissiveNode = color(look.glow).mul(scum.mul(0.57).add(foam.mul(0.22)).add(0.12)).mul(core && look.bed ? 0.22 : 1); // (a clear liquid does not shine by itself)
   const rough = float(look?.rough ?? (themeId === 'ice' ? 0.114 : 0.083)).add(wind.mul(calm*0.05)).add(rain.mul(0.013))
     .add(oneMinus(resolved).mul(0.039));
   const base = mix(rough,float(look ? Math.max(look.rough,0.22) : 0.344),smoothstep(42,231,dist));
   // (waves too small to be seen make the far water rough instead: a mirror at the horizon would glitter)
   const gloss = mix(open ? open.lost.mul(2).add(float(0.075).pow(4)).pow(0.25) : base,float(0.629),max(scum,foam));
-  mat.roughnessNode = core ? calmGloss(gloss, tilt) : gloss;
-  mat.metalnessNode = oneMinus(foam).mul(look?.metal ?? 0.081);
+  mat.roughnessNode = core ? calmGloss(rime ? mix(gloss, float(0.58), rime) : gloss, tilt) : gloss;
+  mat.metalnessNode = oneMinus(rime ? max(foam, rime) : foam).mul(look?.metal ?? 0.081);
   mat.envMapIntensity = 1.08;
   if (hole) { // Session 17: no water where an underwater tunnel breaks through the surface (otherwise the plane would cut through its interior)
     const hv = texture(hole.tex, positionWorld.xz.sub(vec2(hole.x0, hole.z0)).div(vec2(hole.sx, hole.sz))).r;
@@ -662,15 +694,28 @@ export function lavaSeaMaterial(lava: TexSet, sim?: LavaLook, core = false) {
     const displacement = clamp(convection(p).height.add(ridges).add(sim!.lift(p)),-0.58,0.589).mul(attribute('aSwell', 'float'));
     mat.positionNode = positionLocal.add(vec3(0, displacement, 0));
   }
+  // next chain (plan step 2E): rafts that drift and part, bubbles in the melt between them. They travel with the slabs of the skin.
+  let rafts: ReturnType<typeof crust> | null = null;
+  if (core) {
+    const rim = sim ? attribute('aSwell', 'float') : float(1), lake = texture(m, wp.mul(1 / 230).sub(flow.mul(0.11))).g;
+    // (bent on three scales, tens of metres down to a hand: broken rock has no straight edge)
+    rafts = crust({ at: wp.sub(vec2(0.46, 0.24).mul(SWELL.clock)).add(warp.mul(16)).add(fold.rg.sub(0.5).mul(5.2)).add(sheet.rg.sub(0.5).mul(1.1)).add(fragment.rg.sub(0.5).mul(0.45)), clock: SWELL.clock, pixel: length(fwidth(wp)),
+      open: smoothstep(0.36, 0.7, lake.add(patch.sub(0.5).mul(0.12))).mul(smoothstep(0.12, 0.75, rim)), // (the shore cools first: a shelf of crust)
+      stir: clamp(vein.mul(0.62).add(fold.g.mul(0.36)).add(current.height.mul(0.5)), 0, 1), cracks: splits.mul(close),
+      scraps: mix(float(0.62), smoothstep(0.3, 0.5, fragment.a), close), lines: mix(float(0.16), smoothstep(0.35, 0.95, fragment.b), close),
+      torn: wake ? smoothstep(0.12, 0.62, wake.heat) : float(0) });
+    heat = wake ? mix(rafts.heat, max(heat, rafts.heat), smoothstep(0.05, 0.4, wake.heat)) : rafts.heat;
+    nxy = mix(nxy.mul(0.62), nxy, rafts.raft).add(rafts.slope);
+  }
   const hotCore = smoothstep(0.54,0.99,heat);
-  const basalt = mix(vec3(0.009,0.006,0.006),vec3(0.067,0.045,0.034),cooled);
-  mat.colorNode = mix(basalt.add(c1.rgb.mul(0.26)),vec3(0.28,0.055,0.012),heat);
+  const basalt = mix(vec3(0.009,0.006,0.006),vec3(0.067,0.045,0.034),rafts ? cooled.mul(0.55).add(rafts.tone.mul(0.5)) : cooled);
+  mat.colorNode = mix(basalt.add(c1.rgb.mul(rafts ? rafts.raft.mul(-0.17).add(0.26) : 0.26)),vec3(0.28,0.055,0.012),heat);
   mat.normalNode = transformNormalToView(normalize(vec3(nxy.x, float(1.0), nxy.y)));
   const gloss = mix(float(0.76), float(0.17), heat);
   mat.roughnessNode = core ? calmGloss(gloss, nxy) : gloss;
   mat.metalness = 0.04; mat.envMapIntensity = 0.84;
   const pulse = sin(SWELL.clock.mul(1.6).add(wp.x.mul(0.073)).add(wp.y.mul(0.092))).mul(0.071).add(0.92);
-  const radiance = mix(color('#cb2806'), color('#ffab33'), hotCore).mul(heat).mul(1.63);
-  mat.emissiveNode = radiance.add(color('#a72b06').mul(patch.mul(0.069).add(0.034))).mul(pulse);
+  const radiance = rafts ? (wake ? mix(rafts.light, meltLight(heat), smoothstep(0.05, 0.4, wake.heat)) : rafts.light) : mix(color('#cb2806'), color('#ffab33'), hotCore).mul(heat).mul(1.63);
+  mat.emissiveNode = radiance.add(color('#a72b06').mul(patch.mul(0.069).add(0.034)).mul(rafts ? 0.4 : 1)).mul(pulse);
   return mat;
 }

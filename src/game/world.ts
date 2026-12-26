@@ -49,6 +49,8 @@ import { sectorView } from './sectorView';
 import { buildSmoke, type SmokeSrc } from './smoke';
 import { buildLife, type LifeAudio, type PodPos } from './wildlife';
 import { addWaterfalls, type CascadeSpot } from './waterfalls';
+import { liquidVents } from './liquidVents';
+import { STREAMS } from './streams';
 import type { PodState } from './physics';
 
 // cheap 2D value noise
@@ -277,7 +279,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const land = field.erosion ? landMap(field.erosion) : undefined; if (land) disposables.push(land.tex);
   const grounds = stackSets([groundTex, gravelTex, basinTex, cliffTex]), [groundSet, gravelSet, basinSet, rockSet] = grounds.sets; disposables.push(grounds);
   const groundMat = terrainMaterial({
-    land, relief: core && plx ? ((gfx.shaderDetail ?? 1) >= 2 ? 2 : 1) : 0, calm: core, rain: theme.ambient === 'rain',
+    land, streams: core ? STREAMS[theme.id] : undefined, relief: core && plx ? ((gfx.shaderDetail ?? 1) >= 2 ? 2 : 1) : 0, calm: core, rain: theme.ambient === 'rain',
     themeId: theme.id, ground: groundSet, gravel: gravelSet, basin: basinSet, rock: rockSet, meanElevation: avgY,
     groundScale: !theme.emissiveGround && hasPbr(PHOTO_GROUND[theme.id]) ? 2.7 : 1, // photo ground: ~11 m tiles instead of 30 m
     layers: TL, strata: STRATA[theme.id], cloud: theme.clouds * 0.45, bump, waterY,
@@ -349,6 +351,8 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     const g = groundY(q.x + q.rx * lat, q.z + q.rz * lat) + 0.16; return Math.max(yP + (Math.min(g, yP) - yP) * k, d > 0.7 ? Math.min(g, yP + 1.1 * d) : -1e9);
   };
 
+  /** the drawn face of the canyon walls: per sample of the main road and side (left, right) its metres beyond the road edge and its height, foot to rim */
+  const wallFaces = new Map<Sample, (Float32Array | undefined)[]>();
   for (const path of td.paths) {
     const S = path.samples, n = S.length;
     const idxs: number[] = [0]; let last = 0;
@@ -561,6 +565,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
         // (what is built stands in folded panels of 5 m instead)
         const niche = (hasBuiltWall(theme) ? 0.95 * Math.abs(((sAcc / 9.6 + side * 0.2) % 1 + 1) % 1 * 2 - 1) : 2.9 * wander(sAcc / 2.6, side * 5 + 130)) * lowK;
         let latTop = 0.6, vLen = 0, pOff = 0, pHh = 0;
+        const face = okW && path.id === 0 && H > 14 ? new Float32Array(K * 2) : null; if (face) { const both = wallFaces.get(s) ?? [undefined, undefined]; both[side > 0 ? 1 : 0] = face; wallFaces.set(s, both); }
         for (let j = 0; j < K; j++) {
           const f = j / (K - 1); const pf = f * (cliffProf.length - 1);
           const pi = Math.min(cliffProf.length - 2, Math.floor(pf)); const pt = pf - pi;
@@ -572,7 +577,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
           const ribPush = -buttress * Math.sin(f * Math.PI) * Math.min(1, f * 4) * lowK; // protrudes slightly above driver height (keeps wall collision intact!)
           const fault = hasBuiltWall(theme) ? 0 : (fbm(sAcc * 0.17 + 26, hh * 13.4 - side * 2.3, 3) - 0.42) * 1.46 * Math.sin(f * Math.PI) * lowK;
           const lat = Math.max(0.55, 0.6 + off * (H / 25) + crag + ribPush + fault) + niche * Math.max(0, 1 - Math.max(0, hh * H - 1.15) / 2.3); // (gone at the height a pod flies at)
-          wp.push(ex + s.rx * side * lat, ey - 1.15 + hh * H, ez + s.rz * side * lat);
+          wp.push(ex + s.rx * side * lat, ey - 1.15 + hh * H, ez + s.rz * side * lat); if (face) { face[j * 2] = lat; face[j * 2 + 1] = ey - 1.15 + hh * H; }
           vLen += Math.hypot((off - pOff) * (H / 25), (hh - pHh) * H); pOff = off; pHh = hh;
           wu.push(sAcc / 18, vLen / 18);
           latTop = lat;
@@ -766,7 +771,10 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   });
   disposables.push(landRock);
   const smokes: SmokeSrc[] = [];
-  const cascades = addWaterfalls(td, theme, group, disposables, rng, smokes, landRock);
+  if (gfx.engine === 'next') props.emitters.push(...liquidVents(td)); // fountains of melt, burning gas
+  group.userData.land = field.erosion; // (for the harness: where the valleys carry water)
+  const cascades = addWaterfalls(td, theme, group, disposables, rng, smokes, landRock, core, (s, side) => wallFaces.get(s)?.[side > 0 ? 1 : 0]);
+  if (core) for (const c of cascades) if (!c.lava) props.emitters.push({ x: c.x, y: c.y - 1.6, z: c.z, type: 'spray' });
   const landmarks = addLandmarks(td, theme, group, disposables, field, rng, landRock, props.emitters, smokes);
   // flight decor (2026-11-25): craft in the sky of Tatooine, the mesas and Aquilaris, spectator boxes at the start, holo boards on every
   // world. Last of everything that stands: it keeps clear of what is there. (How high a landmark is, nobody says – 260 m is above all of them.)

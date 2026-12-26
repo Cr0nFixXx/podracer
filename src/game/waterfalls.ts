@@ -3,12 +3,13 @@ import * as TSLmod from 'three/tsl';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { ThemeDef } from './data';
 import type { SmokeSrc } from './smoke';
-import type { TrackData } from './trackBuilder';
+import type { Sample, TrackData } from './trackBuilder';
 import { macroTexture } from './textures';
+import { meltLight } from './lavaCrust';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { clamp, color, float, length, mix, oneMinus, sin, smoothstep, texture, time, uv, vec2, vec3 } = TSL;
+const { clamp, color, float, length, max, mix, oneMinus, sin, smoothstep, sqrt, texture, time, uv, vec2, vec3 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 const ssInv = (a: number, b: number, x: N) => oneMinus(smoothstep(b, a, x));
@@ -25,7 +26,8 @@ export interface CascadeSpot { x: number; y: number; z: number; lava: boolean }
 
 export function addWaterfalls(
   td: TrackData, theme: ThemeDef, group: THREE.Group, disp: Disp,
-  rng: () => number, smokes: SmokeSrc[], rockMat: THREE.Material,
+  rng: () => number, smokes: SmokeSrc[], rockMat: THREE.Material, /** next chain (plan step 2E): water that falls instead of sliding */ core = false,
+  /** the drawn face of a wall: metres beyond the road edge and height, foot to rim (world.ts) */ faceOf?: (s: Sample, side: number) => Float32Array | undefined,
 ): CascadeSpot[] {
   const id = theme.id;
   if (id !== 'jungle' && id !== 'lava' && id !== 'aquilaris' && id !== 'ice') return [];
@@ -61,6 +63,7 @@ export function addWaterfalls(
     if (!chosen || rng() > (isIce ? 0.5 : 0.72)) continue;
     lastIdx = i;
 
+    if (s.roof > 0) { for (let n = 0; n < 6; n++) rng(); continue; } // (in a tunnel only its mist was to be seen; the dice are thrown all the same, they place what follows)
     const width = (isLava ? 5.5 : 6.2) + rng() * (isLava ? 6.5 : 6.0);
     const fallH = H * (0.86 + rng() * 0.1);
     const ex = s.x + s.rx * chosen * s.hw, ez = s.z + s.rz * chosen * s.hw;
@@ -69,7 +72,12 @@ export function addWaterfalls(
     const botOff = 1.45;                  // lands safely outside the collision wall
 
     // Curved stepped cascade sheet (cols × rows) bowing outward over cliff ledges
-    const cols = 10, rows = 18;
+    const cols = 10, rows = core ? 30 : 18;
+    // 2026-12-26: the falls hung in front of a wall that has been leaning back since, and were buried in it but for their last metres. Now
+    // the water runs down the wall that is drawn: it leaves the rock at every lip, falls free and meets the next ledge. `reach` = how far
+    // out it is at a height: the least of everything above it, water does not find back under an overhang.
+    const faces = Array.from({ length: cols + 1 }, (_, c) => { const j = Math.round(((c / cols - 0.5) * width) / 2); for (const k of [0, 1, -1, 2, -2, 3, -3]) { const f = faceOf?.(S[(i + j + k + N) % N], chosen); if (f) return f; } return undefined; });
+    const reach = (f: Float32Array, y: number) => { let out = 1e9; for (let k = f.length / 2 - 1; k >= 0; k--) { const yk = f[k * 2 + 1]; if (yk >= y) out = Math.min(out, f[k * 2]); else { const up = Math.min(f.length / 2 - 1, k + 1), t = (y - yk) / Math.max(0.01, f[up * 2 + 1] - yk); out = Math.min(out, f[k * 2] + (f[up * 2] - f[k * 2]) * Math.min(1, t)); break; } } return Math.max(0.7, out - 0.42); };
     const pos: number[] = [], uvs: number[] = [], idx: number[] = [];
     for (let r = 0; r <= rows; r++) {
       const v = r / rows; // 0 = top crest, 1 = plunge pool
@@ -81,7 +89,7 @@ export function addWaterfalls(
       for (let c = 0; c <= cols; c++) {
         const u = c / cols; const across = (u - 0.5) * width * flare;
         const archOut = -Math.sin(u * Math.PI) * (0.55 + 0.35 * Math.sin(v * Math.PI)); // curves toward road
-        const lat = outCurve + shelfBounce + archOut;
+        const lat = faces[c] ? reach(faces[c]!, y) + archOut * 0.4 : outCurve + shelfBounce + archOut;
         pos.push(
           ex + s.rx * chosen * lat + s.tx * across,
           y,
@@ -101,7 +109,7 @@ export function addWaterfalls(
     ribbons.push(rg.toNonIndexed()); rg.dispose();
 
     // Semicircular foaming plunge pool / glowing molten basin hugging cliff foot
-    const px = ex + s.rx * chosen * (botOff + 0.2), pz = ez + s.rz * chosen * (botOff + 0.2);
+    const foot = faces[cols / 2] ? reach(faces[cols / 2]!, baseY + 0.2) : botOff, px = ex + s.rx * chosen * (foot + 0.2), pz = ez + s.rz * chosen * (foot + 0.2);
     const pr = width * 0.58;
     const pg = new THREE.CircleGeometry(pr, 22);
     pg.rotateX(-Math.PI / 2);
@@ -115,7 +123,8 @@ export function addWaterfalls(
     for (const sd of [-0.52, 0.52]) {
       const topR = new THREE.IcosahedronGeometry(1.5 + rng() * 1.1, 1);
       topR.scale(1.2, 0.8, 1.1);
-      topR.translate(ex + s.rx * chosen * (topOff - 0.3) + s.tx * (sd * width), baseY + fallH - 0.4, ez + s.rz * chosen * (topOff - 0.3) + s.tz * (sd * width));
+      const crest = faces[cols / 2] ? reach(faces[cols / 2]!, baseY + fallH - 0.2) + 0.6 : topOff;
+      topR.translate(ex + s.rx * chosen * (crest - 0.3) + s.tx * (sd * width), baseY + fallH - 0.4, ez + s.rz * chosen * (crest - 0.3) + s.tz * (sd * width));
       boulders.push(topR.index ? topR.toNonIndexed() : topR);
 
       const botR = new THREE.IcosahedronGeometry(1.1 + rng() * 0.9, 1);
@@ -163,6 +172,26 @@ export function addWaterfalls(
     fallMat.opacityNode = clamp(edgeFade.mul(float(0.42).add(foam.mul(0.52))), 0.0, 0.92);
   }
 
+  if (core) {
+    // A parcel of water keeps its pattern while it falls, so the pattern is laid out over the TIME since the lip, not over the way: it is
+    // stretched to strands as they speed up. Glass at the lip, then holes tear open and the rest turns white. Melt is too stiff for that:
+    // it creeps down at one speed, dark skin on it and light in every fold.
+    const down = u.y.mul(12), since = isLava ? down.div(1.5) : sqrt(down.mul(2 / 9.81).add(0.03)).toVar(), now = time.mul(isLava ? 1 : isIce ? 0.85 : 1);
+    const strand = (across: number, k: number, o: number): N => texture(m, vec2(u.x.mul(across).add(o), since.sub(now).mul(k)));
+    const s1 = strand(1.3, isLava ? 0.13 : 0.31, 0).toVar(), s2 = strand(3.9, isLava ? 0.21 : 0.52, 0.37).toVar(), s3 = strand(9.7, isLava ? 0.4 : 0.9, 0.71).toVar();
+    const rag = s2.r.sub(0.5).mul(0.16).add(s3.r.sub(0.5).mul(0.07)), rim = smoothstep(0.02, 0.13, u.x.add(rag)).mul(oneMinus(smoothstep(0.87, 0.98, u.x.add(rag))));
+    if (isLava) {
+      const heat = clamp(smoothstep(0.4, 0.68, s1.g.mul(0.5).add(s2.r.mul(0.34)).add(s3.b.mul(0.2))).mul(0.8).add(oneMinus(rim).mul(0.1)).add(0.08), 0, 1);
+      fallMat.colorNode = mix(vec3(0.03, 0.02, 0.017), vec3(0.24, 0.05, 0.012), heat); fallMat.emissiveNode = meltLight(heat); fallMat.opacityNode = rim.mul(0.98); fallMat.roughness = 0.6;
+    } else {
+      const torn = clamp(since.mul(0.62), 0, 1), white = smoothstep(0.4, 0.72, s1.r.mul(0.42).add(s2.g.mul(0.36)).add(s3.r.mul(0.24)).add(torn.mul(0.13))).toVar();
+      const body = color(isIce ? '#6fb4d6' : id === 'aquilaris' ? '#3f9fbd' : '#4d8f86'), froth = color(isIce ? '#eef6fd' : '#e6f2ef');
+      fallMat.colorNode = mix(body, froth, white.mul(torn.mul(0.5).add(0.5))); fallMat.emissiveNode = froth.mul(white).mul(0.035);
+      fallMat.opacityNode = clamp(rim.mul(mix(float(0.66), smoothstep(0.3, 0.6, s1.r.mul(0.4).add(s2.g.mul(0.38)).add(s3.b.mul(0.26))).mul(0.9).add(0.08), torn)), 0, 0.95);
+      fallMat.roughnessNode = mix(float(0.1), float(0.7), white);
+    }
+  }
+
   // Plunge-pool animated concentric ripple & foam / magma glow shader
   const poolMat = new THREE.MeshStandardNodeMaterial({
     transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2,
@@ -181,6 +210,13 @@ export function addWaterfalls(
     poolMat.colorNode = mix(color(id === 'jungle' ? '#2c786c' : '#42a8d0'), color('#f2faf8'), froth);
     poolMat.emissiveNode = color('#eaf6f6').mul(froth).mul(0.12);
     poolMat.opacityNode = clamp(radial.mul(float(0.38).add(froth.mul(0.5))), 0.0, 0.88);
+  }
+
+  if (core) { // churned water runs outwards and dies away, no rings from a compass
+    const way = pr.mul(1.4).sub(time.mul(isLava ? 0.12 : 0.62)), dir = pc.div(max(pr, 0.02));
+    const boil = texture(m, vec2(dir.x.mul(0.23).add(dir.y.mul(0.11)), way.mul(0.33))).toVar(), fleck = texture(m, pc.mul(0.31).sub(dir.mul(time.mul(isLava ? 0.02 : 0.11)))).toVar(), k = smoothstep(0.38, 0.7, boil.g.mul(0.5).add(fleck.r.mul(0.5)).add(oneMinus(pr).mul(0.32)));
+    if (isLava) { const heat = clamp(k.mul(0.75).add(oneMinus(pr).mul(0.3)), 0, 1); poolMat.colorNode = vec3(0.05, 0.02, 0.014); poolMat.emissiveNode = meltLight(heat); poolMat.opacityNode = clamp(radial.mul(1.4), 0, 0.96); }
+    else { poolMat.colorNode = mix(color(id === 'jungle' ? '#23625a' : '#2f89ac'), color('#eaf5f3'), k); poolMat.emissiveNode = color('#eaf6f6').mul(k).mul(0.03); poolMat.opacityNode = clamp(radial.mul(k.mul(0.6).add(0.4)), 0, 0.92); poolMat.roughnessNode = mix(float(0.08), float(0.7), k); }
   }
 
   const rGeo = mergeGeometries(ribbons)!; ribbons.forEach(g => g.dispose()); rGeo.computeBoundingSphere();
