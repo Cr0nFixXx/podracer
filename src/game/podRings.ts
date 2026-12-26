@@ -18,6 +18,9 @@ const THICK = 0.028, V = (x: number, y: number, z: number) => new THREE.Vector3(
 
 export const CINDER_RING: SegmentRing = { n: 12, moving: [1, 2, 4, 5], skin: [[1.113, 1.407], [1.29, 1.681], [1.311, 2.582], [1.211, 2.616]], z0: 1.5, z1: 2.572, floor: 0.94 };
 
+/** Tuning „Luftbremse“: a flap cannot outgrow its opening, so more panels of the ring move. The ones on the inner flank that open as well:
+ *  the outermost pair on tier 1, all of them on tier 2 (same numbers as `moving`, mirrored to the other flank). */
+export const innerMoving = (ring: SegmentRing, tier: number) => tier >= 2 ? ring.moving : tier === 1 ? [ring.moving[0], ring.moving[ring.moving.length - 1]] : [];
 /** Radius of the outside at station z. */
 export function skinAt(ring: SegmentRing, z: number) {
   const s = ring.skin; let i = 0; while (i < s.length - 2 && z > s[i + 1][1]) i++;

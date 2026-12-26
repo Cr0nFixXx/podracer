@@ -1129,6 +1129,9 @@ test('Treffermarken: each double brake has two independent radial hinge axes wit
     eq(flaps.length, n * 2, p.id);
     for (let i = 0; i < n; i++) {
       const inner = flaps[i], outer = flaps[i + n], phi = inner.phi ?? 0;
+      if (base[i].geo.userData.flapMeta?.ring) { // Segmentring: no second storey, the same panel opens on the inner flank as well
+        ok(Math.abs(outer.pivot.x + inner.pivot.x) < 1e-6 && Math.abs(outer.pivot.y - inner.pivot.y) < 1e-6 && Math.abs((outer.phi ?? 0) + phi) < 1e-9, `${p.id}: the further panel does not sit on the mirrored place`); continue;
+      }
       const nx = Math.sin(phi), ny = Math.cos(phi);
       const radialShift = (outer.pivot.x - inner.pivot.x) * nx + (outer.pivot.y - inner.pivot.y) * ny;
       const th = (base[i].geo.userData.flapMeta?.thick as number) ?? 0.046;

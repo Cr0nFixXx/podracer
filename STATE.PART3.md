@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ## TASK DESCRIPTION
 
-**Session Number:** 1
+**Session Number:** 2
 
 **Goal:** 26 Pods, ihre Cockpits, Fahrer und Schäden auf das Niveau des Demo-Racers heben.
 
@@ -75,18 +75,18 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### CURRENT PART/STEP
 
-**Step:** 3D
+**Step:** 3C
 
 **Status:** `PENDING_CHECKS`
 
-3A und 3B abgenommen (`5f49174`). 3C und 3D laufen zuerst am Cinder.
+3A und 3B abgenommen (`5f49174`). 3C und 3D am Cinder fielen durch einen Modultest (Tuning „Luftbremse“ zeigte am Segmentring nichts), behoben in `THIS`.
 
-- **3C, fertig am Cinder:** Segmentring (`podRings.ts`), bündig, 4 mm Fuge, Schacht, dreistufige Hydraulik, Rippen, Flattern. Filmbezug in den Klappenformen ersetzt. Offen: Schuppenfächer, Lamellenfeld, Spreizkiemen, Schwenkflügel (mit den Racern aus 3M), Versatz oben/unten beim Nicken.
+- **3C, fertig am Cinder:** Segmentring (`podRings.ts`), Tuning „Luftbremse“ öffnet zwei, dann vier weitere Felder auf der Innenflanke (`innerMoving`), bündig, 4 mm Fuge, Schacht, dreistufige Hydraulik, Rippen, Flattern. Filmbezug in den Klappenformen ersetzt. Offen: Schuppenfächer, Lamellenfeld, Spreizkiemen, Schwenkflügel (mit den Racern aus 3M), Versatz oben/unten beim Nicken.
 - **3D, fertig:** Abgasstrahl als Raymarching mit Kern, Mantel, Schockzellen (`render/exhaust.ts`, Spieler ab Ultra), geschlossene Verdichterschaufeln am Cinder, Glut der Düse nach Last. Offen: räumliches Hitzeflimmern, Schleier bei hoher Drehzahl, Binderlicht auf Rumpf und Boden, Strahl der Gegner.
 
 ### NEXT STEP
 
-Ergebnis der Pflichtprüfungen für `df3041c` (3C, CPU-Sandbox) und den Commit von 3D (GPU-Sandbox) lesen. Danach 3I am Cinder: Instrumente mit Fahrdaten.
+`cat /tmp/gates_<SHA>.txt` auf der CPU-Sandbox lesen. Danach 3I am Cinder: Instrumente mit Fahrdaten.
 
 ### BITTEN AN TEIL 2
 
@@ -112,9 +112,11 @@ Ergebnis der Pflichtprüfungen für `df3041c` (3C, CPU-Sandbox) und den Commit v
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 26.12. 20:53 | 3D | `THIS` | `bash tools/harness/gates.sh` | PENDING | läuft auf der GPU-Sandbox |
+| 26.12. 20:36 | 3C, 3D | `THIS` | `bash tools/harness/gates.sh` | PENDING | läuft auf der CPU-Sandbox |
+| 26.12. 20:35 | 3C | Arbeitsstand | `kit:`, `Segmentring`, `servos:`, `Treffermarken`, Pod-Audit Cinder | PASS | 6 statt 4 bzw. 8 Klappen, voll offen mindestens 5 cm vor der Mittelebene |
+| 26.12. 20:24 | 3D | `a377b8f` | `bash tools/harness/gates.sh` | FAIL | gleicher Test wie `df3041c`, die übrigen 446 grün |
 | 26.12. 20:50 | 3D | Arbeitsstand | Bildproben Halle und `boonta`, WebGPU und WebGL2, Bogen aller 26 Racer | PASS | keine Meldung, 0,01 % ausgebrannte Pixel im Verfolger |
-| 26.12. 20:36 | 3C | `df3041c` | `bash tools/harness/gates.sh` | PENDING | läuft auf der CPU-Sandbox |
+| 26.12. 20:16 | 3C | `df3041c` | `bash tools/harness/gates.sh` | FAIL | `kit:` am Cinder: `airbrake tier 1 shows nothing`, die übrigen vier Pflichtprüfungen grün |
 | 26.12. 20:33 | 3C | Arbeitsstand | Pod-Audit, `servos:`, `Segmentring:`, Bildprobe | PASS | Klappe höchstens 3 mm über, Fuge 4 mm, offen aus der Verfolgerkamera erkennbar |
 | 26.12. 20:30 | 3A, 3B | `5f49174` | `bash tools/harness/gates.sh` | PASS | alle fünf, 446 Modultests, alle Strecken, 704 s |
 | 26.12. 20:22 | 3B | `b204b56` | Bildprobe Gegner nah und fern | FAIL | nah rot, fern orange: Farbe zweimal multipliziert (alter Fehler), behoben |
@@ -131,7 +133,8 @@ Ergebnis der Pflichtprüfungen für `df3041c` (3C, CPU-Sandbox) und den Commit v
 
 ## COMMITS
 
-- `THIS` 3D: Abgasstrahl als Raymarching, geschlossene Verdichterschaufeln.
+- `THIS` 3C: Luftbremse-Tuning am Segmentring öffnet weitere Felder.
+- `a377b8f` 3D: Abgasstrahl als Raymarching, geschlossene Verdichterschaufeln.
 - `df3041c` 3C am Cinder: Segmentring mit Schacht und Hydraulik, eigene Klappenform statt Filmvorlage.
 - `5f49174` 3B: Gegnerfarbe nah wie fern.
 - `b204b56` 3A nachgebessert (Lackierzonen, Reglerwert, Kantenband), 3B: Lack, Metall, Alterung.

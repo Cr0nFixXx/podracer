@@ -7,7 +7,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { M4, PartBuilder, cyl, heatAlong, projUV, rbox, type MatKey } from './podKit';
 import type { EngineSpec, FlapGeo, HardPoints } from './podParts';
 import { forge, hingeParts } from './forge';
-import { CINDER_RING, hingeOf, ringFlap, ringPanel, skinAt, type SegmentRing } from './podRings';
+import { CINDER_RING, hingeOf, innerMoving, ringFlap, ringPanel, skinAt, type SegmentRing } from './podRings';
 
 export type ScoopShape =
   | 'segment'  // panel of a Segmentring, flush with the cowling (podRings.ts)
@@ -941,6 +941,7 @@ export function buildEngineFlapsForSpec(spec: EngineSpec, hard: HardPoints, seg:
 /**
  * Applies `Luftbremse` tuning (tier 1 = larger primary scoops, tier 2 = radial cascade double scoops
  * with an exact 12 mm closed gap along the outward normal `N = (sin phi, cos phi, 0)`).
+ * A Segmentring opens wider and gets further panels on its inner flank instead (`innerMoving`): every flap stays flush.
  */
 export function tuneAirbrakeFlaps(
   base: FlapGeo[],
@@ -948,6 +949,16 @@ export function tuneAirbrakeFlaps(
   pb?: PartBuilder
 ): FlapGeo[] {
   if (tier < 1) return base;
+  const ring = (base[0]?.geo.userData.flapMeta as FlapMeta | undefined)?.ring;
+  if (ring) {
+    const wider = (f: FlapGeo) => (f.gain ?? 0.9) * 1.06;
+    const own = base.map(f => { const geo = f.geo.clone(); geo.userData = { ...f.geo.userData }; return { ...f, geo, gain: wider(f) }; });
+    return [...own, ...innerMoving(ring, tier).map(i => { // the same panel, turned to the mirrored place on the ring
+      const f = base[ring.moving.indexOf(i)], phi = f.phi ?? 0, geo = f.geo.clone().applyMatrix4(M4.trs(0, 0, 0, 0, 0, 2 * phi));
+      geo.userData = { ...f.geo.userData, flapMeta: { ...(f.geo.userData.flapMeta as FlapMeta), phi: -phi } };
+      return { ...f, geo, phi: -phi, pivot: new THREE.Vector3(-f.pivot.x, f.pivot.y, f.pivot.z), gain: wider(f) };
+    })];
+  }
   const scaleInFrame = (f: FlapGeo, sw: number, st: number, sc: number) => {
     const phi = f.phi ?? 0;
     const g = f.geo.clone();
@@ -958,7 +969,6 @@ export function tuneAirbrakeFlaps(
   };
   const out: FlapGeo[] = base.map(f => {
     const meta = f.geo.userData.flapMeta as FlapMeta | undefined;
-    if (meta?.ring) { const geo = f.geo.clone(); geo.userData = { ...f.geo.userData }; return { ...f, geo, gain: (f.gain ?? 0.9) * 1.06 }; } // (a panel cannot outgrow its opening: it opens wider)
     const geo = scaleInFrame(f, 1.09, 1.0, 1.11);
     geo.userData = meta ? { ...f.geo.userData, flapMeta: { ...meta, w: meta.w * 1.09, chord: meta.chord * 1.11 } } : {};
     return { ...f, geo };
@@ -1164,7 +1174,7 @@ export function assembleBankFlaps(
       }
     });
     const cowlPb = new PartBuilder();
-    if (cfg.ring) { const ring = cfg.ring; forge(seg, () => { for (const i of ring.moving) for (const side of [1, -1]) ringPanel(cowlPb, ring, side * bankSide * i * 2 * PI / ring.n, side > 0, seg, eng.spec.L, eng.off); }); }
+    if (cfg.ring) { const ring = cfg.ring, inner = innerMoving(ring, airbrakeTier); forge(seg, () => { for (const i of ring.moving) for (const side of [1, -1]) ringPanel(cowlPb, ring, side * bankSide * i * 2 * PI / ring.n, side > 0 || inner.includes(i), seg, eng.spec.L, eng.off); }); }
     const rawFlaps: FlapGeo[] = [];
     for (const mount of mountsForSlot(cfg, slot)) {
       const { pivot, meta } = resolveMount(cfg, mount, bankSide, eng.hard);
@@ -1188,7 +1198,7 @@ export function assembleBankFlaps(
       bankEntries.push({ geo: f.geo, hinge, sign: f.sign, phi, dir, gain });
 
       if (isOpponent) return;
-      if (fi >= primaryCount) {
+      if (fi >= primaryCount && !cfg.ring) {
         const meta2 = f.geo.userData.flapMeta as FlapMeta | undefined;
         const pin2 = cyl(0.015, 0.015, (meta2?.w ?? 0.5) * 0.78, 6).rotateZ(Math.PI / 2);
         cowlPb.add('chrome', pin2, M4.trs(hinge.x, hinge.y, hinge.z, 0, 0, -phi));

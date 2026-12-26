@@ -9,6 +9,8 @@ import { defaultGfx, podGeometryOf, PRESETS, sanitizeGfx } from '../../src/game/
 import { MASK, bevelBox, boltParts, forge, forgeLevel, hingeParts, levelFor, plate, revolve, sheet, sweep, bend, turned } from '../../src/game/forge';
 import { cyl, extrude, lathe, prof, rbox } from '../../src/game/podKit';
 import { CINDER_RING, JOINT, ringFlap, hingeOf, skinAt } from '../../src/game/podRings';
+import { NO_KIT } from '../../src/game/podKitParts';
+import { FlapServos } from '../../src/game/rotor';
 
 export interface Bench {
   test(name: string, fn: () => void): void; ok(v: unknown, msg?: string): void; eq(a: unknown, b: unknown, msg?: string): void;
@@ -108,6 +110,24 @@ export function podTests({ test, ok, eq }: Bench) {
     for (const b of a.banks) for (const e of b.engines) { eq(e.flaps.length, ring.moving.length); for (const f of e.flaps) { // turned to 55° the trailing edge has to rise well above the cowling
       const p = f.geo.attributes.position, n = new THREE.Vector3(Math.sin(f.phi), Math.cos(f.phi), 0), axis = new THREE.Vector3(Math.cos(f.phi), -Math.sin(f.phi), 0), v = new THREE.Vector3(); let rise = 0;
       for (let i = 0; i < p.count; i++) rise = Math.max(rise, v.fromBufferAttribute(p, i).sub(f.hinge).applyAxisAngle(axis, f.sign * 0.96).dot(n)); ok(rise > 0.7, `opens ${rise.toFixed(2)} m`); ok(Math.sign(f.phi) === b.side, 'on the outer flank'); } }
+  });
+  test('Segmentring: the tuned air brake opens two, then four more panels on the inner flank, all flush and clear of the other engine', () => {
+    const def = PODS.find(p => p.id === 'cinder')!, head = PILOTS.find(p => p.id === def.pilotId)!.head, ring = CINDER_RING, h = hingeOf(ring), v = new THREE.Vector3(), servo = new FlapServos(); let full = 0;
+    for (let t = 0; t < 4; t += 1 / 60) { servo.step(t, 0, 1, 1, 0, 0); full = Math.max(full, servo.angle(1)); } // the widest the servo ever goes, overshoot included
+    for (const [tier, more] of [[1, 2], [2, 4]] as const) {
+      const a = assembleHero(def, 28, head, { ...NO_KIT, tune: { ...NO_KIT.tune, airbrake: tier } });
+      for (const b of a.banks) for (const e of b.engines) {
+        eq(e.flaps.length, ring.moving.length + more, `tier ${tier}:`); eq(e.flaps.filter(f => Math.sign(f.phi) !== b.side).length, more, `tier ${tier}, inner flank:`);
+        for (const f of e.flaps) {
+          const p = f.geo.attributes.position, axis = new THREE.Vector3(Math.cos(f.phi), -Math.sin(f.phi), 0), ox = f.hinge.x - Math.sin(f.phi) * h.r, oy = f.hinge.y - Math.cos(f.phi) * h.r, oz = f.hinge.z - h.z; let proud = -1, inward = 99;
+          for (let i = 0; i < p.count; i++) {
+            v.fromBufferAttribute(p, i); proud = Math.max(proud, Math.hypot(v.x - ox, v.y - oy) - skinAt(ring, v.z - oz));
+            v.sub(f.hinge).applyAxisAngle(axis, f.sign * (f.gain ?? 0.9) * full).add(f.hinge); inward = Math.min(inward, (v.x + b.pivot.x) * b.side); // distance to the middle plane between the engines
+          }
+          ok(proud < 0.003, `tier ${tier}: a closed flap stands ${(proud * 1000).toFixed(1)} mm proud`); ok(inward > 0.05, `tier ${tier}: an open flap comes within ${inward.toFixed(2)} m of the middle plane`);
+        }
+      }
+    }
   });
   test('settings: pod geometry follows the preset, an older save keeps its geometry step', () => {
     const d = defaultGfx(); eq((['low', 'medium', 'high', 'ultra', 'extreme'] as const).map(preset => podGeometryOf({ ...d, podGeometry: 1, ...PRESETS[preset], preset })), [1, 2, 2, 3, 4], 'a preset wins over an older slider value:');
