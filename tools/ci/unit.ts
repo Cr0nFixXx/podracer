@@ -6877,6 +6877,14 @@ test('ground buffer: occlusion and contact shadow survive the trip through one h
   for (const [o, s] of [[-1, 2], [2, -1], [1, 1], [0, 0], [0.999, 0.999], [0.5, 0.5]]) for (const d of [0, 0.5, 0.999]) { const [bo, bs] = unpackGround(packGround(o, s, d)); nearT(bo, Math.min(1, Math.max(0, o)), `occlusion ${o}`, 1.01 / OCC_STEPS); nearT(bs, Math.min(1, Math.max(0, s)), `shadow ${s}`, 1.01 / SUN_STEPS); }
 });
 
+test('photo sets: a colourful scan leaves no stains of its hue on a grey world, a colourful palette keeps the scan as it was', () => {
+  // orange stone with grey veins, light and dark
+  const n = 32, px = (f: (i: number) => number[]) => { const d = new Uint8ClampedArray(n * n * 4); for (let i = 0; i < n * n; i++) d.set([...f(i), 255], i * 4); return d; }, flat = px(() => [255, 128, 128]);
+  const stone = px(i => { const l = 0.6 + 0.4 * ((i * 7) % 11) / 10; return i % 3 ? [200 * l, 120 * l, 70 * l] : [130 * l, 128 * l, 126 * l]; });
+  const spread = (pal: string[]) => { const m = packPhoto(stone, flat, flat, null, n, pal).map; let most = 0, lo = 255, hi = 0; for (let i = 0; i < m.length; i += 4) { const a = Math.max(m[i], m[i + 1], m[i + 2]), b = Math.min(m[i], m[i + 1], m[i + 2]); most = Math.max(most, a > 4 ? (a - b) / a : 0); lo = Math.min(lo, a); hi = Math.max(hi, a); } return { most, range: hi / Math.max(1, lo) }; };
+  const grey = spread(['#34363c', '#55575f', '#7c7e86']), sand = spread(['#8a5a3a', '#b87a4e', '#dca878']);
+  ok(grey.most < 0.34, `hue on moon rock ${grey.most.toFixed(2)}`); ok(grey.range > 1.5, `light and dark ${grey.range.toFixed(2)}`); ok(sand.most > 0.5, `sandstone lost its colour: ${sand.most.toFixed(2)}`);
+});
 test('ground layers: sets of one size share an array, every layer holds the bytes of its set, a second user keeps the originals', () => {
   const make = (n: number, v: number) => { const t = (k: number) => { const d = new THREE.DataTexture(new Uint8Array(n * n * 4).fill(v + k), n, n); d.anisotropy = 4; return d; }; return { map: t(0), normalMap: t(1), rhMap: t(2) }; };
   const a = make(8, 10), b = make(4, 20), c = make(4, 30), d = make(8, 40), { sets, dispose } = stackSets([a, b, c, d]);

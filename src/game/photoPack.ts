@@ -19,8 +19,13 @@ export function packPhoto(c: Pixels, n: Pixels, p: Pixels, e: Pixels | null, siz
   const [d0, m0, l0] = [palette[0], palette[1], palette[2]].map(hex), lum = (r: number, g: number, b: number) => r * 0.3 + g * 0.59 + b * 0.11;
   const gain = (t: number, m: number) => 1 + (Math.max(0.2, Math.min(6, t / Math.max(4, m))) - 1) * gradeAmt;
   const gr = gain(m0[0], mr), gg = gain(m0[1], mg), gb = gain(m0[2], mb), mL = Math.max(8, lum(mr * gr, mg * gg, mb * gb));
+  // The gain only moves the mean. A photograph more colourful than the palette kept stains of its own hue on a grey world: rust on moon rock,
+  // yellow on ice (2026-12-26). Its hue is calmed by as much as the palette is paler; light and dark, and with them all structure, stay.
+  const vivid = (r: number, g: number, b: number) => { const hi = Math.max(r, g, b); return hi > 1 ? (hi - Math.min(r, g, b)) / hi : 0; };
+  const calm = Math.max(0, 1 - (vivid(m0[0], m0[1], m0[2]) + 0.03) / Math.max(0.03, vivid(mr, mg, mb))) * gradeAmt, tr = mr * gr / mL, tg = mg * gg / mL, tb = mb * gb / mL;
   for (let i = 0, j = 0; j < N; i += 4, j++) {
     let r = c[i] * gr, g = c[i + 1] * gg, b = c[i + 2] * gb;
+    if (calm > 0) { const l = lum(r, g, b); r += (l * tr - r) * calm; g += (l * tg - g) * calm; b += (l * tb - b) * calm; }
     const t = Math.max(-1, Math.min(1, (lum(r, g, b) / mL - 1) * 1.3)) * 0.42 * gradeAmt;
     if (t > 0) { r += (l0[0] - r) * t; g += (l0[1] - g) * t; b += (l0[2] - b) * t; } else { r += (d0[0] - r) * -t; g += (d0[1] - g) * -t; b += (d0[2] - b) * -t; }
     const ao = 0.6 + 0.4 * p[i] / 255;
