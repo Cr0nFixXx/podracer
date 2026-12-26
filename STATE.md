@@ -113,7 +113,7 @@ Fertig: offenes Meer (Punkte 1 bis 3). Drei Wellenfelder aus einem JONSWAP-Spekt
 
 `/root/bin/gates.sh <SHA dieses Standes>` auf der CPU-Sandbox. Danach 2F (Vegetation): Blattlicht von hinten, Wind mit Böen, Abwind der Pods, Wuchsformen je Klimazone.
 
-**Zweiter Agent:** baut seit 26.12.2026 Teil 3 auf `Claude_part3_<NAME>_<HEX>`, Ausgangspunkt `Claude_part3_base` = `28373c48eb79f6791089c1ae90a50f04e4009075`. Grenze und Regeln: [PART3.AGENT.HANDOFF.md](PART3.AGENT.HANDOFF.md). Vor jedem Commit `node tools/ci/bereiche.mjs teil2`.
+**Zweiter Agent:** baut seit 26.12.2026 Teil 3 auf `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_<ERSTELLTE-ID>`, Ausgangspunkt `Claude_part3_base` = `28373c48eb79f6791089c1ae90a50f04e4009075`. Grenze und Regeln: [PART3.AGENT.HANDOFF.md](PART3.AGENT.HANDOFF.md). Vor jedem Commit `node tools/ci/bereiche.mjs teil2`.
 
 ### LAST CHANGES
 
