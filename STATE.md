@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`
 
-**Last Successful Commit:** `ef543a92c22bde240d27451d27daca84fe3cbce6`
+**Last Successful Commit:** `754351989bae7d2a59375bb064c493fb2585f390`
 
 **Remote:** `origin`
 
@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 16
+**Session Number:** 17
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -49,7 +49,7 @@ Part of the Skill: arena-wa-state
 2. [ ] *Teil 2: Strecken und Welten*
    - [ ] *2A: Gelände-Unterbau und Erosion*
    - [x] *2B: Felsbaukasten*
-   - [ ] *2C: Übergänge und Streckenrelief*
+   - [x] *2C: Übergänge und Streckenrelief*
    - [ ] *2D: Streu und Erzählorte*
    - [ ] *2E: Fluide*
    - [ ] *2F: Vegetation*
@@ -141,22 +141,24 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2C
+**Step:** 2D
 
-**Status:** `PENDING_CHECKS`
+**Status:** `IN_PROGRESS`
 
-Alle Punkte von 2C sind gebaut und gemessen ([Bericht](docs/verlauf/2026-12-26-uebergaenge.md)): 170 von 170 Randstellen ohne gerade Materialkante über 6 m, Relief auf der Fahrbahn 24 cm. Offen sind nur die Pflichtprüfungen dieses Standes. Aus 2A offen: kameranahe Verfeinerung des Geländes auf 0,5 m (Punkt 3).
+Sitzung 16 endete ohne Commit. Ihr Zwischenstand lag nur auf der GPU-Sandbox und ist hier gesichert: `storySites.ts` plant Orte ohne Lücke über 400 m, `storyPlaces.ts` baut 16 Arten von Szenen, `game.ts` hat die Ansichten `ort_<n>` (aus Fahrersicht) und `nah_<art>` (von nahem). Zu prüfen: Aussehen der Szenen, Schutt nach Ursache (Punkt 1), Dichte in drei Ringen (Punkt 4), Modultests.
 
 **Vorgabe des Auftraggebers (25.12.2026):** keine Bildproben auf der RTX 4090 mehr anfordern, Leistungsmessungen erst im Optimierungsteil. Starke Einbrüche meldet er selbst. Bildproben laufen auf der GPU-Sandbox ([Regeln](docs/regeln/tests.md)).
 
 ### NEXT STEP
 
-`/root/bin/gates.sh <SHA>` auf der CPU-Sandbox für den Commit dieses Standes, dann 2C abhaken. Danach 2D: Ausgangswert ist gemessen, jede Strecke hat 5 bis 18 Abschnitte über 400 m ohne Blickfang (längster 1.306 m, Prismen-Ring).
+Bilder der Szenen auf der GPU-Sandbox ansehen (`/root/bin/nah.sh`, `/root/bin/orte.sh`), Mängel beheben, Modultest „kein Abschnitt über 400 m ohne Blickfang“ für alle 17 Strecken schreiben.
 
 ### LAST CHANGES
 
 #### FILES
 
+- `src/game/storySites.ts`, `storyPlaces.ts` (neu), `world.ts`: Erzählorte, Zwischenstand (2D).
+- `tools/harness/game.ts`: Ansichten `ort_<n>` und `nah_<art>`.
 - `src/game/roadBank.ts`: Zungen abwechselnd lang und kurz, höchstens 6,4 m, volle Länge auch auf hohen Decks, gewellte Außenkante (2C).
 - `src/game/texCore.ts`, `trackDetail.ts`: jeder Randstein mit eigener Länge und Lage, Schlitzreihe im Deck abschnittsweise zugesandet (2C).
 - `tools/harness/rand.ts`, `rand.mjs`: zweites Bild mit einer Farbe je Boden, Kanten innerhalb eines Bodens zählen nicht. Bricht ab, wenn das Bild nur einen Boden zeigt.
@@ -278,6 +280,7 @@ Alle Punkte von 2C sind gebaut und gemessen ([Bericht](docs/verlauf/2026-12-26-u
 
 #### COMPLETED STEPS
 
+- **2C:** Übergänge und Streckenrelief, 170 von 170 Randstellen ohne gerade Kante über 6 m. Beleg: Prüfläufe auf `7543519`, [Bericht](docs/verlauf/2026-12-26-uebergaenge.md).
 - **2B:** Felsbaukasten mit 24 Formen je Welt, Vielfalt-Regel. Beleg: Prüfläufe auf `ef543a9`, [Bericht](docs/verlauf/2026-12-26-felsen.md).
 - **1P:** Abnahme Teil 1. Beleg: Prüfläufe, 68 Ansichten und sechs Rundenfahrten auf `bbf2931`.
 - **1O:** Stufe „Extrem“, 14 Regler, sechs Reiter. Beleg: Prüfläufe auf `c5b0d02`, Wirkung je Regler im Bild gemessen.
@@ -294,9 +297,9 @@ Alle Punkte von 2C sind gebaut und gemessen ([Bericht](docs/verlauf/2026-12-26-u
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-26T12:32Z | 2C | `THIS` | npm run check, harness:build, build:web, check:net, build (CPU-Sandbox) | PENDING | |
-| 2026-12-26T12:30Z | 2C | `THIS` | rand.mjs, 17 Strecken, je 10 Stellen (GPU-Sandbox) | PASS | 170 von 170 unter 6 m, längste 5,6 m. Das Werkzeug zählt seit diesem Stand nur Kanten zwischen zwei Böden. |
-| 2026-12-26T12:12Z | 2C | `THIS` | Relief auf der Fahrbahn, `bedHeight` auf 17 Strecken | PASS | 18 cm Mulde bis 6 cm Buckel auf 30 bis 72 % der Strecke. |
+| 2026-12-26T12:26Z | 2C | `754351989bae7d2a59375bb064c493fb2585f390` | npm run check, harness:build, build:web, check:net, build (CPU-Sandbox) | PASS | Alle Exit 0: 432 Modultests, 17 Strecken, 26 Modelle, Relay, HTTP 200. |
+| 2026-12-26T12:30Z | 2C | `754351989bae7d2a59375bb064c493fb2585f390` | rand.mjs, 17 Strecken, je 10 Stellen (GPU-Sandbox) | PASS | 170 von 170 unter 6 m, längste 5,6 m. Das Werkzeug zählt seit diesem Stand nur Kanten zwischen zwei Böden. |
+| 2026-12-26T12:12Z | 2C | `754351989bae7d2a59375bb064c493fb2585f390` | Relief auf der Fahrbahn, `bedHeight` auf 17 Strecken | PASS | 18 cm Mulde bis 6 cm Buckel auf 30 bis 72 % der Strecke. |
 | 2026-12-26T05:06Z | 2C | `57a48997cb5403270c8bb7efba4b624072603bc9` | npm run check, harness:build, build:web, check:net, build (CPU-Sandbox) | FAIL | Nur `check`: „road banks“, Zungen bis 7,45 m statt höchstens 7,4 m. Übrige vier Exit 0. Ursache behoben, Grenze verschärft auf 6,4 m. |
 | 2026-12-26T04:56Z | 2C | `THIS` | Bildproben auf sechs Strecken, Ansichten `start`, `e`, `tempo` (Radeon Pro VII) | PASS | 0 Shaderfehler, keine Rückschritte im Bild. |
 | 2026-12-26T04:52Z | 2C | `THIS` | rand.mjs, 17 Strecken, je zehn Randstellen, Grenze 6 m | FAIL | 159 von 170 bestehen, längste Kante 11,8 m. Vor dem Umbau auf acht Strecken 26 von 80. |
@@ -465,7 +468,8 @@ Alle Punkte von 2C sind gebaut und gemessen ([Bericht](docs/verlauf/2026-12-26-u
 
 ## COMMITS
 
-- **`THIS`:** 2C: Ränder auf allen Strecken ohne gerade Kante, Messwerkzeug erkennt den Boden.
+- **`THIS`:** 2C: Quittung. 2D: Zwischenstand Erzählorte, noch nicht geprüft.
+- **`754351989bae7d2a59375bb064c493fb2585f390`:** 2C: Ränder auf allen Strecken ohne gerade Kante, Messwerkzeug erkennt den Boden.
 - **`57a48997cb5403270c8bb7efba4b624072603bc9`:** 2C: Fahrbahnränder, Regionswechsel, Startplätze, Messwerkzeug für Ränder.
 - **`634acb0ddf11766a10796bdee09e3d2930a804ac`:** 2B: Quittung, Sitzung 15 beginnt 2C.
 - **`ef543a92c22bde240d27451d27daca84fe3cbce6`:** 2B: Felsbaukasten mit 24 Formen je Welt, Vielfalt-Regel, ein Feld statt vieler Objekte.

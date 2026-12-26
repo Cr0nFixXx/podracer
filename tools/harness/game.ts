@@ -176,6 +176,15 @@ function driveFrame(game: Game, keys: Set<string>) {
     const sp = G.td.setPieces[Math.min(G.td.setPieces.length - 1, Number(view.slice(1)) || 0)]; const s = G.td.main.samples[sp.idx];
     G.world.setPieces.update(G.clock, 2.4, G.pods, 0.016, false);
     G.camera.position.set(sp.x - s.tx * 48 + s.rx * 6, sp.y + 8, sp.z - s.tz * 48 + s.rz * 6); G.camera.lookAt(sp.x, sp.y + 4, sp.z);
+  } else if (view.startsWith('nah_')) { // nah_<kind>[_<n>]: a story place from close by, from the side the light falls on
+    const [, kind, k] = view.split('_'), st = G.world.group.userData.stories?.sites.filter((q: { kind: string }) => q.kind === kind)[+(k ?? 0)]; if (!st) throw new Error('keine Szene ' + kind);
+    const d = st.r * 1.35 + 5, sx = G.sunDir.x, sz = G.sunDir.z, l = Math.hypot(sx, sz) || 1, a = Math.atan2(sx / l, sz / l) + 0.75; G.camera.position.set(st.x + Math.sin(a) * d, st.y + Math.min(9, st.top * 0.35) + 2.2, st.z + Math.cos(a) * d); G.camera.lookAt(st.x, st.y + st.top * 0.36, st.z); G.world.update(G.clock + 5, G.camera.position);
+    (window as unknown as Record<string, unknown>).coverInfo = `${st.kind} bei ${st.i}`;
+  } else if (view.startsWith('ort_')) { // ort_<n>[_<metres before it>]: a story place (plan step 2D) as the pilot sees it from the road
+    const [, k, back] = view.split('_'), st = G.world.group.userData.stories?.sites[+k]; if (!st) throw new Error('kein Ort ' + k);
+    const S = G.td.main.samples, N = S.length, s = S[((st.i - Math.round(+(back ?? 46) / 2)) % N + N) % N], over = st.kind === 'span' || st.kind === 'duct';
+    G.camera.position.set(s.x, s.y + 4.2, s.z); G.camera.lookAt(st.x, over ? st.y + (st.high ?? 10) * 0.7 : Math.max(st.y + st.top * 0.4, s.y + (st.top > 12 ? 4 : 0.5)), st.z);
+    (window as unknown as Record<string, unknown>).coverInfo = `${st.kind} bei ${st.i}`;
   } else if (view === 'm') { // relay tower close-up (mechProps)
     const tw = G.world.group.userData.mechTower as { x: number; y: number; z: number } | undefined;
     if (tw) { const a = G.td.main.samples[0]; void a; G.camera.position.set(tw.x + 17, tw.y + 9, tw.z + 14); G.camera.lookAt(tw.x, tw.y + 10, tw.z); }

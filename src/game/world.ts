@@ -38,6 +38,8 @@ import { buildLavaDeck, type LavaDeck, type LavaLook } from './lavaDeck';
 import { trackLife } from './groundTracks';
 import { buildSetPieces, type SetPieceFx } from './setPieces';
 import { addLandmarks } from './landmarks';
+import { bareStretches, eyeCatchers, storyClearing, storySites, type StorySite } from './storySites';
+import { addStoryPlaces } from './storyPlaces';
 import { DRIFT_GROUND, DRIFT_SNOW, landMap, lavaSeaMaterial, layersFor, LIQUIDS, STRATA, TERRAIN_GLINT, terrainMaterial, waterMaterial, type WaterFx } from './terrainMaterial';
 import { hasPbr } from './pbrTex';
 import { buildGroundCover } from './groundCover';
@@ -775,6 +777,16 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     addLunarWorks(sites,group,disposables,groundY);
     taken.push(...sites); tall.push(...sites);
   }
+  // plan step 2D: no 400 m of road without something to look at (storySites.ts says where, the places themselves are built below, once the
+  // ground they lie on has its material)
+  const marks = eyeCatchers(td, ambience.spots.sites, prison?.spots.towers ?? []);
+  const stories: StorySite[] = storySites(td, { land: heightAt, clear: (x, z, r, m) => field.roadClear(x, z, r, m), sea: td.seaY ?? -1e9 }, 7331 + td.N, marks, taken);
+  for (const s of stories) if (s.kind !== 'span' && s.kind !== 'duct') { taken.push({ x: s.x, z: s.z, r: s.r }); tall.push({ x: s.x, z: s.z, r: s.r, top: s.y + s.top }); }
+  // (what grows or lies loose on such a place and in front of it gives way: a glade, not a wreck behind forty trees)
+  { const free = storyClearing(td, stories), m = new THREE.Matrix4(), none = new THREE.Matrix4().makeScale(0, 0, 0);
+    if (stories.length) for (const c of decorCells) for (const im of [c.mesh, c.lod]) if (im) { let some = false; for (let k = 0; k < im.count; k++) { im.getMatrixAt(k, m); if (free(m.elements[12], m.elements[14])) { im.setMatrixAt(k, none.setPosition(m.elements[12], m.elements[13], m.elements[14])); some = true; } } if (some) im.instanceMatrix.needsUpdate = true; } }
+  // (a crash site is found by its smoke, a burst pipe by what still comes out of it – not on the moon, where nothing rises)
+  if (!isPrison) for (const s of stories) if (s.kind === 'crash' || s.kind === 'pipe') smokes.push({ x: s.x, y: s.y + 1.5, z: s.z, kind: s.kind === 'crash' ? 'dark' : theme.id === 'malastare' ? 'methane' : 'steam', scale: s.kind === 'crash' ? 0.55 : 0.3 });
   const flyers = addFlyers(td, theme, group, disposables, (x, z) => groundMin(x, z, 3), gfx.detail, 9173 + td.N, taken, tall);
   keepSpots = false; taken.length = 0; tall.length = 0;
   progress(0.92, 'Belebe Landschaft …'); await yield_();
@@ -809,10 +821,14 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   // plan step 2C: the land comes up over the rim of what is built (roadBank.ts), in the picture of the stony ground beside every road
   {
     const g = bankGeometry({ paths: td.paths, land: groundY, edgeDist: field.edgeDist, across, lift: 0.05 + roadDispOff, tile: 7.2 });
-    if (g) {
+    if (g || stories.length) {
       // (the moon and the snow lie beside the road as they are, everywhere else grit does: see `splat` in terrain.ts)
       let mat = surfBlend.get(T === 'prison' ? SURF.regolith : theme.id === 'ice' ? SURF.snow : -1); if (!mat) { mat = surfaceMaterial(gravelTex, { ...groundOptions(SURF.gravel, theme, { plx, layers, bump, sim: 0, core }), fade: 'soft' }); mat.name = 'groundBlend'; disposables.push(mat); }
-      batcher.addStrip(g, mat, 5400, false, GROUND_ORDER.OVER);
+      if (g) batcher.addStrip(g, mat, 5400, false, GROUND_ORDER.OVER);
+      const places = addStoryPlaces(stories, theme, group, disposables, { land: groundY, soil: mat, soilOrder: GROUND_ORDER.OVER, tile: 7.2, detail: gfx.detail });
+      // (drawn within sight only, like the other decor)
+      for (const { mesh, site } of places.meshes) decorCells.push({ mesh, x: site.x, z: site.z, view2: (mesh.castShadow ? 1100 : 420) ** 2, pad: mesh.castShadow ? site.r + 6 : 0 });
+      group.userData.stories = { ...places, bare: bareStretches(td, [...marks, ...stories.map(s => s.i)]) }; // (for the harness)
     }
   }
   const driftSurf = theme.id === 'ice' ? SURF.snow : theme.id === 'desert' || theme.id === 'mesa' ? SURF.sand : -1;
