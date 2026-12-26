@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`
 
-**Last Successful Commit:** `c5b0d020c3868c7d1a4d13c7edda1c140b21f65d`
+**Last Successful Commit:** `b80657a87448977713348786092f79594d4093de`
 
 **Remote:** `origin`
 
@@ -145,18 +145,20 @@ Part of the Skill: arena-wa-state
 
 **Status:** `IN_PROGRESS`
 
-1O ist abgenommen ([Bericht](docs/verlauf/2026-12-26-grafikmenue.md)). In 1P liegen Kontaktbogen und Rundenfahrten auf beiden Renderern vor. Die neue Kette ist auf „Niedrig“ und „Mittel“ jetzt so schnell wie die alte. Offen: Bewertung der Ansichten, neue Kette als Standard, Neufassung von `grafik.md`, `umwelt.md` und `DESIGN.md`.
+1O ist abgenommen ([Bericht](docs/verlauf/2026-12-26-grafikmenue.md)). In 1P liegen Kontaktbogen und Rundenfahrten auf beiden Renderern vor. Die neue Kette ist auf „Niedrig“ und „Mittel“ jetzt so schnell wie die alte. Sie ist Standard neuer Profile, gespeicherte behalten ihre Wahl. Offen: Bewertung der Ansichten, Neufassung von `grafik.md`, `umwelt.md` und `DESIGN.md`.
 
 **Vorgabe des Auftraggebers (25.12.2026):** keine Bildproben auf der RTX 4090 mehr anfordern, Leistungsmessungen erst im Optimierungsteil. Starke Einbrüche meldet er selbst. Bildproben laufen auf der GPU-Sandbox ([Regeln](docs/regeln/tests.md)).
 
 ### NEXT STEP
 
-`/root/bin/gates.sh <SHA dieses Standes>` auf der CPU-Sandbox, Ergebnis in `/root/gates.txt`. Danach die neue Kette als Standard setzen.
+Auf der GPU-Sandbox: `/root/bin/bogen.sh "engine=next&preset=high" /root/out/k2 <17 Strecken>`, Bilder nach dem Bewertungsbogen in `PLAN.PART1.md` benoten. Auf der CPU-Sandbox: `/root/bin/gates.sh <SHA>`. Danach `grafik.md`, `umwelt.md` und `DESIGN.md` neu fassen.
 
 ### LAST CHANGES
 
 #### FILES
 
+- `src/game/settings.ts`: neue Profile starten mit `next`, gespeicherte behalten ihre Kette (`GFX_REV` 6). Der Schalter im Menü bleibt (1P).
+- `src/game/raceLights.ts`: Schattenkarten der zwei Triebwerkslampen nur bei Dunkelheit oder unter Dach, 1,5 ms Prozessorzeit je Bild (1P).
 - `src/game/render/pipeline.ts` (`needsPrepass`): Stufen ohne TRAA, Verdeckung, Spiegelung und Kontaktschatten zeichnen die Szene einmal statt zweimal (1P).
 - `src/game/groundTracks.ts`, `particles.ts`, `softSkin.ts`, `pilotMotion.ts`: Three.js r188 schickte Puffer mit `DynamicDrawUsage` je Durchgang vollständig zur Karte, allein die Fahrspuren 3,9 MB je Bild. Jetzt nur die geänderten Bereiche, in beiden Ketten (1P).
 - `src/game/render/chain.ts` (`onePicture`): Matrizen der Szene einmal je Bild statt vor jedem Durchgang (1P).
@@ -269,9 +271,13 @@ Part of the Skill: arena-wa-state
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-26T01:42Z | 1P | `THIS` | npm run check, harness:build, build:web, check:net, build (CPU-Sandbox) | PENDING | |
-| 2026-12-26T01:38Z | 1P | `THIS` | Bildvergleich vorher und nachher, „Niedrig“, „Mittel“, „Hoch“, boonta, Verfolger | PASS | Gleiches Bild auf allen drei Stufen, auch ohne Vorpass. |
-| 2026-12-26T01:35Z | 1P | `THIS` | Prozessorzeit je Bild, live.mjs cpu, boonta, Verfolger (Radeon Pro VII) | PASS | Neue Kette: „Niedrig“ 14,9 auf 3,1 ms, „Mittel“ 18,6 auf 5,6 ms, „Hoch“ 27,8 auf 23,8 ms. Alte Kette: 5,8 auf 3,2, 9,5 auf 5,5, 14,8 auf 13,1 ms. |
+| 2026-12-26T01:52Z | 1P | `THIS` | npm run check, harness:build, build:web, check:net, build (CPU-Sandbox) | PENDING | |
+| 2026-12-26T01:52Z | 1P | `THIS` | Kontaktbogen: 17 Strecken, vier Ansichten, `engine=next&preset=high`, Bewertung je Ansicht | PENDING | |
+| 2026-12-26T01:52Z | 1P | `THIS` | runde.mjs boonta, aquilaris, magma, WebGPU und WebGL2, neue Kette, „Hoch“ | PENDING | |
+| 2026-12-26T01:46Z | 1P | `b80657a87448977713348786092f79594d4093de` | runde.mjs boonta, 12 s, je Stufe (Radeon Pro VII, 1920 x 1080) | PASS | Bilder/s alt gegen neu: „Niedrig“ 60 und 60, „Mittel“ 57 und 50 (vorher 31), „Hoch“ 46 und 26. |
+| 2026-12-26T01:49Z | 1P | `b80657a87448977713348786092f79594d4093de` | npm run check, harness:build, build:web, check:net, build (CPU-Sandbox) | PASS | Alle Exit 0: 424 Modultests, 17 Strecken, HTTP 200. |
+| 2026-12-26T01:38Z | 1P | `b80657a87448977713348786092f79594d4093de` | Bildvergleich vorher und nachher, „Niedrig“, „Mittel“, „Hoch“, boonta, Verfolger | PASS | Gleiches Bild auf allen drei Stufen, auch ohne Vorpass. |
+| 2026-12-26T01:35Z | 1P | `b80657a87448977713348786092f79594d4093de` | Prozessorzeit je Bild, live.mjs cpu, boonta, Verfolger (Radeon Pro VII) | PASS | Neue Kette: „Niedrig“ 14,9 auf 3,1 ms, „Mittel“ 18,6 auf 5,6 ms, „Hoch“ 27,8 auf 23,8 ms. Alte Kette: 5,8 auf 3,2, 9,5 auf 5,5, 14,8 auf 13,1 ms. |
 | 2026-12-26T01:05Z | 1P | `c5b0d020c3868c7d1a4d13c7edda1c140b21f65d` | runde.mjs mit „Niedrig“, „Mittel“, „Hoch“ (Lauf vom 00:48Z) | FAIL | Alle Stufen gleich schnell: Das Werkzeug übergab nur den Namen der Stufe, gemessen wurde dreimal „Hoch“. Behoben, Wiederholung läuft. |
 | 2026-12-26T00:48Z | 1O | `c5b0d020c3868c7d1a4d13c7edda1c140b21f65d` | npm run check, harness:build, build:web, check:net, build (CPU-Sandbox) | PASS | Alle Exit 0: 422 Modultests, 17 Strecken, HTTP 200, 372 s. |
 | 2026-12-26T00:43Z | 1P | `c5b0d020c3868c7d1a4d13c7edda1c140b21f65d` | runde.mjs boonta, aquilaris, magma, je 20 s, WebGPU und WebGL2, neue Kette, „Hoch“ (Radeon Pro VII) | PASS | Sechs Läufe ohne Shaderfehler. WebGL2 meldet nur einen Hinweis des Treibers. |
@@ -422,7 +428,8 @@ Part of the Skill: arena-wa-state
 
 ## COMMITS
 
-- **`THIS`:** 1P: „Niedrig“ und „Mittel“ zeichnen die Szene einmal, Puffer gehen nur bei Änderung zur Karte.
+- **`THIS`:** 1P: Neue Kette ist Standard neuer Profile, Triebwerkslampen werfen am Tag keine Schatten.
+- **`b80657a87448977713348786092f79594d4093de`:** 1P: „Niedrig“ und „Mittel“ zeichnen die Szene einmal, Puffer gehen nur bei Änderung zur Karte.
 - **`0d55eb8133153fff48085e43acc5ce3f43828d15`:** 1O: Quittung. 1P: Messung je Stufe mit den echten Werten.
 - **`c5b0d020c3868c7d1a4d13c7edda1c140b21f65d`:** 1P: Fotofels ohne fremde Farbflecken auf blassen Welten, Rundenfahrt als Werkzeug.
 - **`85739196adc4c567b7026a669391f3a55deb8050`:** 1O: Stufe „Extrem“, 14 neue Regler, Grafikmenü mit Reitern.

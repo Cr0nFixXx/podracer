@@ -3,6 +3,10 @@ import { boostThrust, type PodState } from './physics';
 
 interface Fixture { position: THREE.Vector3; color: THREE.Color }
 
+/** Darkness (0 day … 1 night) from which the glow of a nozzle casts shadows. In daylight nobody sees them, but each of the two maps is one
+ *  more walk through the scene: together 1.5 ms of the processor in every picture (2026-12-26). A lamp under a roof always casts them. */
+export const GLOW_SHADOW_DARK = 0.22;
+
 /** Two shadow maps, independent of field size. In tunnels the even and odd
  * ceiling fixtures hand off at zero brightness, not midway through a cone. */
 export class RaceLights {
@@ -60,8 +64,8 @@ export class RaceLights {
         const d = (lamp.position.x - p.pos.x)**2 + (lamp.position.z - p.pos.z)**2;
         if (d < best) { best = d; nearest = lamp; }
       }
-      const distance = Math.sqrt(best);
-      if (nearest && distance < 24) {
+      const distance = Math.sqrt(best), roof = !!nearest && distance < 24;
+      if (nearest && roof) {
         spot.position.copy(nearest.position); spot.position.y -= 0.24;
         spot.color.copy(nearest.color);
         spot.target.position.copy(spot.position);
@@ -83,7 +87,7 @@ export class RaceLights {
         const power = 2.3 + (9*p.input.throttle + 18*boostThrust(p))*load;
         spot.intensity = power * (0.57 + 0.43*dark) * THREE.MathUtils.smoothstep(distance,24,34);
       }
-      spot.shadow.autoUpdate = this.level >= 2 && spot.intensity > 0.02;
+      spot.shadow.autoUpdate = this.level >= 2 && spot.intensity > 0.02 && (roof || dark > GLOW_SHADOW_DARK);
     }
   }
 

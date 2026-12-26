@@ -74,11 +74,12 @@ export const PRESETS: Record<Preset, Omit<GfxSettings, 'preset' | 'fov' | 'showF
  *  „Hoch" run at 100 % instead of 75 % – a profile saved before gets the same raise once (`sanitizeGfx`), a value chosen after it stays.
  *  3 (2026-12-05): the volumetrics slider has a fourth step, the sun shafts – a profile saved as „Ultra" with the old maximum (2) gets it once.
  *  4 (2026-12-24): `engine`, the choice of the post chain – a profile saved before stays with the classic one.
- *  5 (2026-12-26): the settings of plan step 1O. A profile saved before gets the values that look as it did. */
-export const GFX_REV = 5;
+ *  5 (2026-12-26): the settings of plan step 1O. A profile saved before gets the values that look as it did.
+ *  6 (2026-12-26): the next chain is the standard of a new profile. One saved before keeps the chain it had, also when it never named one. */
+export const GFX_REV = 6;
 /** Pixels per cube face of the sky that pods, ice and water reflect (it was 256). */
 export const ENV_MAP_SIZE = 512;
-export const defaultGfx = (): GfxSettings => ({ preset: 'high', backend: 'auto', engine: 'classic', batching: true, fov: 75, showFps: true, bloomStrength: 0.5, tone: 'agx', brightness: 0, contrast: 1, saturation: 1, camShake: 1, camTilt: 1, blurAmount: 1, depthOfField: true, sharpness: 0.72, shadowSoft: 1, reliefDepth: 1, weathering: 1, puddles: 1, haze: 1, shafts: 1, mist: 1, heatHaze: 1, lensDrops: true, rev: GFX_REV, ...PRESETS.high });
+export const defaultGfx = (): GfxSettings => ({ preset: 'high', backend: 'auto', engine: 'next', batching: true, fov: 75, showFps: true, bloomStrength: 0.5, tone: 'agx', brightness: 0, contrast: 1, saturation: 1, camShake: 1, camTilt: 1, blurAmount: 1, depthOfField: true, sharpness: 0.72, shadowSoft: 1, reliefDepth: 1, weathering: 1, puddles: 1, haze: 1, shafts: 1, mist: 1, heatHaze: 1, lensDrops: true, rev: GFX_REV, ...PRESETS.high });
 
 /** What a running race takes over when the settings change in the pause menu: everything except the post chain. Sky, sun shadows and haze
  *  of a race are built for ONE chain; the menu may already hold the choice for the next race. (2026-12-25: the next change of a setting
@@ -259,7 +260,7 @@ export function sanitizeGfx(g: Partial<GfxSettings> | undefined | null, d: GfxSe
     drawDistance: clampNum(o.drawDistance, 0.5, 1.5, d.drawDistance),
     showFps: bool(o.showFps, d.showFps),
     backend: oneOf(o.backend, ['auto', 'webgl'] as const, d.backend ?? 'auto'),
-    engine: oneOf(o.engine, ['classic', 'next'] as const, d.engine ?? 'classic'),
+    engine: oneOf(o.engine, ['classic', 'next'] as const, Object.keys(o).length && !(typeof o.rev === 'number' && o.rev >= 6) ? 'classic' : d.engine ?? 'next'),
     batching: bool(o.batching, d.batching ?? true),
     rev: GFX_REV,
   };

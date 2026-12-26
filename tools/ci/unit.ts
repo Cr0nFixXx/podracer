@@ -1633,6 +1633,11 @@ test('profile: graphics values are forced into the ranges of the settings screen
   eq([g.geometry, g.shadows, g.texRes, g.aa, g.renderScale, g.fov, g.bloom, g.anisotropy, g.preset, g.backend, g.particles], [3, 0, d.texRes, d.aa, 1.5, d.fov, d.bloom, d.anisotropy, d.preset, 'auto', 0.2]);
   ok(!('bogus' in g), 'unknown field kept'); eq(p.volume, 0); eq(p.best, { boonta: 91.5 });
 });
+test('graphics: a new profile starts with the next chain, a saved one keeps the chain it had', () => {
+  const d = defaultProfile().gfx; eq(d.engine, 'next', 'new profile:'); eq(sanitizeGfx(undefined, d).engine, 'next', 'nothing saved:'); eq(sanitizeGfx({}, d).engine, 'next', 'an empty save:');
+  for (const rev of [undefined, 3, 5]) { eq(sanitizeGfx({ ...PRESETS.high, rev } as never, d).engine, 'classic', `saved without a choice (revision ${rev}):`); eq(sanitizeGfx({ engine: 'next', rev } as never, d).engine, 'next', `„next“ chosen (revision ${rev}):`); eq(sanitizeGfx({ engine: 'classic', rev } as never, d).engine, 'classic', `„classic“ (revision ${rev}):`); }
+  eq(sanitizeGfx({ engine: 'classic', rev: GFX_REV } as never, d).engine, 'classic', 'the old one chosen today:'); eq(sanitizeGfx({ engine: 'neon' as never, rev: GFX_REV }, d).engine, 'next', 'an unknown one:');
+});
 test('graphics: an old save keeps its look, „Extrem“ is „Ultra“ plus what the next engine adds, the two low presets cost what they did', () => {
   const d = defaultProfile().gfx;
   // before GFX_REV 5 the volumetrics slider alone decided the steps in the air; everything new starts as designed
@@ -4879,8 +4884,9 @@ test('shadow: sun filter survives CSM cloning, local pools follow actual nozzles
   pool.update(pilot, pilot, 0.5, 1, 0xff9933, 0xff9933);
   for (const [i, light] of pool.spots.entries()) {
     ok(light.position.x === outlets[i].x && light.position.y === 3.5 && light.intensity > 0, 'nozzle position');
-    ok(light.castShadow && light.shadow.mapSize.x >= 512, 'no local shadow');
+    ok(light.castShadow && light.shadow.mapSize.x >= 512, 'no local shadow'); ok(light.shadow.autoUpdate, 'the glow casts no shadow at night');
   }
+  pool.update(pilot, pilot, 0.5, 0, 0xff9933, 0xff9933); ok(pool.spots.every(l => l.intensity > 0 && !l.shadow.autoUpdate), 'by day the glow draws shadow maps nobody can see');
   racer.visual.drive.step(1/60, 0.55, 1, 1, 0, new SteerRig().step(0, 1, 0, 1, 1, 0, 0, 0, 0));
   pool.update(pilot, pilot, 0.55, 1, 0xff9933, 0xff9933);
   ok(pool.spots[1].intensity > pool.spots[0].intensity, 'outside bank gets more thrust light');
@@ -4890,6 +4896,7 @@ test('shadow: sun filter survives CSM cloning, local pools follow actual nozzles
   racer.pos.z = 60;
   pool.update(pilot, pilot, 0.7, 1, 0xff9933, 0xff9933);
   ok(pool.spots.every(l => l.position.y > 22 && l.intensity > 0 && l.target.position.y < 4), 'vault positions');
+  pool.update(pilot, pilot, 0.7, 0, 0xff9933, 0xff9933); ok(pool.spots.every(l => l.shadow.autoUpdate), 'a lamp under a roof casts shadows by day as well');
   pool.quality(0);
   ok(pool.spots.every(l => !l.castShadow), 'local shadows stayed on');
   pool.dispose(); rig.dispose();
