@@ -2,9 +2,10 @@ import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { detailKindForTheme, detailNormalTexture, heightSpan, lavaDetailTexture, macroTexture, type TexSet } from './textures';
 import { deposits, patches, settleEdge } from './groundSampling';
-import { calmGloss, groundRelief, poolWaves, RELIEF, runoff, RUNOFF_TINT, soaked, WEATHER } from './render/surface';
+import { calmGloss, groundRelief, poolWaves, RELIEF, runoff, RUNOFF_TINT, soaked, WEATHER, TO_SUN } from './render/surface';
 import { TUNE } from './render/tuning';
 import { SLOPE_MAX, type ErosionMap } from './terrainErosion';
+import { sheetPoint, sheetShown, type OceanLook, type SeaDepth } from './ocean';
 import type { WaveLook } from './waterDeck';
 import type { LavaLook } from './lavaDeck';
 import { WIND_DIR, type SeaState } from './seaState';
@@ -15,6 +16,7 @@ const TSL = TSLmod as any;
 const {
   abs, attribute, cameraPosition, clamp, color, cos, cross, dFdx, dFdy, dot, float, floor, fract, fwidth, int, length, max, min, mix, normalWorld, normalWorldGeometry, normalize, oneMinus, positionGeometry,
   positionLocal, positionView, positionWorld, select, sin, smoothstep, step, texture, time, transformNormalToView, uniform, uv, vec2, vec3, vec4, vertexColor,
+Fn, exp,
 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
@@ -460,7 +462,10 @@ export function rainSlopes(tile: THREE.Texture, coord: N, detail: N) {
  *  waves: it carries the vertex attribute `aSwell` (0 … 1: how much of the wave height a vertex takes – 0 at the rim of the sheet)
  *  and lies in world coordinates · `lift` (metres): the sheet lies over another water surface – it is raised by this much where
  *  `aSwell` is 1 and no trough reaches deeper, so the surface below never shows through. */
-export interface WaterFx { swell: number; sim?: WaveLook | null; displace?: boolean; lift?: number }
+export interface WaterFx { swell: number; sim?: WaveLook | null; displace?: boolean; lift?: number;
+  /** plan step 2E, next chain: the open sea (ocean.ts) instead of the eight swells · how deep the water is · the mesh is `oceanMesh` and finds its own place */ ocean?: OceanLook; depth?: SeaDepth; sheet?: boolean }
+/** what the open sea follows: time, height and wind of the water surface */
+export const seaMotion = () => ({ clock: SWELL.clock as unknown as N, amp: SWELL.amp as unknown as N, wind: SWELL.wind as unknown as N });
 export function waterMaterial(themeId: string, normTex: THREE.Texture, cloud: number, hole?: { tex: THREE.Texture; x0: number; z0: number; sx: number; sz: number }, look?: LiquidLook, fx?: WaterFx, core = false) { // (`core`: next chain, plan step 1H)
   const mat = new THREE.MeshStandardNodeMaterial({ polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
   const wp = positionWorld.xz; const dist = length(positionView); const m = macroTexture();
@@ -472,7 +477,7 @@ export function waterMaterial(themeId: string, normTex: THREE.Texture, cloud: nu
   const windFrame = (p: N) => vec2(dot(p,vec2(WIND_DIR[0],WIND_DIR[1])),dot(p,vec2(-WIND_DIR[1],WIND_DIR[0])));
   const pixels = length(fwidth(wp)), detail = ssInv(0.092,0.012,pixels).mul(ssInv(85,19,dist));
   const foot = dist.mul(dist).mul(SWELL_PIXEL).div(max(abs(cameraPosition.y.sub(positionWorld.y)),1.5));
-  const body = swellWaves(wp, fx?.swell ?? calm, foot);
+  const open = fx?.ocean?.waves(wp, pixels), body = open ? { h: open.h, grad: open.grad } : swellWaves(wp, fx?.swell ?? calm, foot);
   const wake = fx?.sim?.ripple(wp,dist);
   const grad = wake ? body.grad.add(wake.grad.mul(WAKE_SLOPE)) : body.grad;
   const crest = (wake ? body.h.add(wake.h.mul(1.3)) : body.h).mul(ssInv(300,54,dist));
@@ -517,7 +522,16 @@ export function waterMaterial(themeId: string, normTex: THREE.Texture, cloud: nu
     foam = max(foam,bubbly.mul(film));
   }
   foam = clamp(foam.mul(lace.mul(0.52).add(0.76)),0,1);
-  const tilt = grad.add(slope.mul(choppy)).add(rainNormal).mul(oneMinus(foam.mul(0.59)));
+  const shore = fx?.depth ? fx.depth.at(wp).toVar() : null; // metres of water under this point
+  if (open) {
+    // torn off the folding crests by the wind, and the surf: a rim that runs up and down the beach, a second line where the waves break
+    // (a crest leaves a net of bubbles, not a cloud: the amount moves the threshold at which the holes in it close)
+    const amount = min(open.foam, 1).mul(wind.mul(0.5).add(0.27)), net = short.b.mul(0.4).add(fine.b.mul(0.34)).add(eddies.r.mul(0.26)), torn = smoothstep(0, 0.4, amount.mul(1.42).sub(net)).mul(smoothstep(0.05, 0.2, amount));
+    foam = max(foam.mul(0.22), torn.mul(0.82));
+    if (shore) { const run = shore.sub(open.h.mul(0.8)).add(tear.sub(0.5).mul(0.5)), beat = sin(shore.mul(4.6).sub(SWELL.clock.mul(1.15)).add(patch.r.mul(9))); foam = max(foam, max(ssInv(0.62, 0.1, run).mul(0.9), smoothstep(0.55, 1, beat).mul(ssInv(2.1, 0.5, shore)).mul(0.62)).mul(tear.mul(0.8).add(0.36)).mul(smoothstep(-0.5, -0.05, shore))); }
+    foam = clamp(foam, 0, 1);
+  }
+  const tilt = grad.add(slope.mul(open ? choppy.mul(0.3) : choppy)).add(rainNormal).mul(oneMinus(foam.mul(0.59)));
   const waterNormal = normalize(vec3(tilt.x.negate(),1,tilt.y.negate()));
   mat.normalNode = transformNormalToView(waterNormal);
 
@@ -529,6 +543,19 @@ export function waterMaterial(themeId: string, normTex: THREE.Texture, cloud: nu
   let col = mix(deep,shallow,shoal).mul(oneMinus(fresnel.mul(0.33)));
   col = col.mul(clamp(crest.mul(CREST_TINT).add(1),0.64,1.48));
   if (ocean) col = col.add(vec3(0.016,0.19,0.123).mul(smoothstep(0.038,0.47,crest)).mul(long.b.add(0.35)));
+  if (open && shore) {
+    // The look into the sea: bent at the surface, down to the sand and back up, red lost first. `web` = light the waves have gathered on the
+    // ground: where two moving pictures of the surface agree. What does not reach the ground comes back blue-green from the water itself.
+    const down = max(view.y, 0.2), bend = waterNormal.xz.mul(clamp(shore, 0, 3.5)).mul(0.55), under = max(fx!.depth!.at(wp.add(bend)), 0).toVar(), way = under.mul(float(1).add(float(1).div(down.mul(0.75).add(0.25))));
+    const left = exp(way.mul(vec3(-0.34, -0.062, -0.05))), at = wp.add(bend.mul(1.6)).sub(view.xz.div(down).mul(under).mul(0.3));
+    const a = texture(normTex, windFrame(at).mul(1 / 5.3).add(vec2(SWELL.clock.mul(0.031), 0))).b, b = texture(normTex, windFrame(at).yx.mul(1 / 6.1).sub(vec2(0, SWELL.clock.mul(0.027)))).b;
+    const web = oneMinus(clamp(abs(a.sub(b)).mul(3.6), 0, 1)).pow(4).mul(smoothstep(0.1, 0.8, under)).mul(ssInv(6.5, 1.2, under)).mul(ssInv(95, 14, dist)).mul(patch.r.mul(0.9).add(0.35));
+    const sand = mix(vec3(0.3, 0.262, 0.19), vec3(0.43, 0.385, 0.29), patch.g).mul(web.mul(0.95).add(0.84)), thick = oneMinus(exp(way.mul(-0.085)));
+    const body2 = mix(vec3(0.012, 0.125, 0.13), vec3(0.003, 0.03, 0.055), smoothstep(3, 13, under)).mul(shoal.mul(0.4).add(0.8));
+    // light that comes through a crest from behind
+    const through = clamp(dot(view, TO_SUN.negate()).mul(0.5).add(0.5), 0, 1).pow(3).mul(smoothstep(0.02, 0.55, crest)).mul(TO_SUN.y.mul(0.6).add(0.4));
+    col = sand.mul(left).add(body2.mul(thick)).mul(oneMinus(fresnel.mul(0.6))).add(vec3(0.012, 0.17, 0.14).mul(through));
+  }
   let scum: N = float(0);
   if (look?.scum) {
     const film = texture(m,windFrame(wp).mul(1/43).add(patch.rg.mul(0.48)).sub(drift.mul(0.011))).r;
@@ -541,7 +568,8 @@ export function waterMaterial(themeId: string, normTex: THREE.Texture, cloud: nu
   const rough = float(look?.rough ?? (themeId === 'ice' ? 0.114 : 0.083)).add(wind.mul(calm*0.05)).add(rain.mul(0.013))
     .add(oneMinus(resolved).mul(0.039));
   const base = mix(rough,float(look ? Math.max(look.rough,0.22) : 0.344),smoothstep(42,231,dist));
-  const gloss = mix(base,float(0.629),max(scum,foam));
+  // (waves too small to be seen make the far water rough instead: a mirror at the horizon would glitter)
+  const gloss = mix(open ? open.lost.mul(2).add(float(0.075).pow(4)).pow(0.25) : base,float(0.629),max(scum,foam));
   mat.roughnessNode = core ? calmGloss(gloss, tilt) : gloss;
   mat.metalnessNode = oneMinus(foam).mul(look?.metal ?? 0.081);
   mat.envMapIntensity = 1.08;
@@ -549,7 +577,11 @@ export function waterMaterial(themeId: string, normTex: THREE.Texture, cloud: nu
     const hv = texture(hole.tex, positionWorld.xz.sub(vec2(hole.x0, hole.z0)).div(vec2(hole.sx, hole.sz))).r;
     mat.opacityNode = oneMinus(smoothstep(0.45, 0.55, hv)); mat.alphaTest = 0.5;
   }
-  if (fx?.displace) { // the sheet is lifted by the waves (it lies in world coordinates: the raw position is the world position)
+  if (fx?.sheet && fx.ocean) {
+    const { ocean: sea, sim, depth } = fx;
+    mat.positionNode = Fn(() => { const p = sheetPoint().toVar(); let y: N = sea.lift(p, positionGeometry.y); if (depth) y = y.mul(smoothstep(-0.2, 2.2, depth.at(p)).mul(0.8).add(0.2)); if (sim) y = y.add(sim.lift(p, length(vec3(p.x, 0, p.y).sub(vec3(cameraPosition.x, 0, cameraPosition.z))))); return vec3(p.x, y, p.y); })();
+    mat.maskNode = sheetShown(); mat.userData.world = true; // (corners stay in the world while the sheet follows the camera, see prepass.ts)
+  } else if (fx?.displace) { // the sheet is lifted by the waves (it lies in world coordinates: the raw position is the world position)
     const pw: N = positionGeometry.xz, d: N = length(positionGeometry.sub(cameraPosition)), lift = fx.lift ?? 0;
     let y: N = swellWaves(pw, fx.swell).h; if (fx.sim) y = y.add(fx.sim.lift(pw, d));
     y = clamp(y,-0.68,0.94).mul(ssInv(460.0, 180.0, d));

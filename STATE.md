@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`
 
-**Last Successful Commit:** `754351989bae7d2a59375bb064c493fb2585f390`
+**Last Successful Commit:** `f4e01460c5f800424bbb51f1d8669ba366008830`
 
 **Remote:** `origin`
 
@@ -50,7 +50,7 @@ Part of the Skill: arena-wa-state
    - [ ] *2A: Gelände-Unterbau und Erosion*
    - [x] *2B: Felsbaukasten*
    - [x] *2C: Übergänge und Streckenrelief*
-   - [ ] *2D: Streu und Erzählorte*
+   - [x] *2D: Streu und Erzählorte*
    - [ ] *2E: Fluide*
    - [ ] *2F: Vegetation*
    - [ ] *2G: Architekturbaukasten und Startanlagen*
@@ -141,22 +141,25 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2D
+**Step:** 2E
 
 **Status:** `PENDING_CHECKS`
 
-Gebaut: Erzählorte ohne Lücke über 400 m auf allen 17 Strecken (8 bis 21 je Strecke), Absturzstellen mit Schleifspur, Brandfleck, Splitterfächer und einem Triebwerk, das im Boden steckt, eigenes Lampenlicht je Ort, Streu nach vier Ursachen in drei Sichtringen. Offen: Pflichtprüfungen, Bilder aller Strecken.
+Fertig: offenes Meer (Punkte 1 bis 3). Drei Wellenfelder aus einem JONSWAP-Spektrum, einmal beim Laden als nahtlose Schleife berechnet statt je Bild auf der Karte: Der Engpass ist der Prozessor, so kostet das Meer keinen Durchgang und sieht auf WebGL2 gleich aus. Eigenes Wassernetz bis zum Horizont, Tiefenkarte, Brechung, Lichtnetze, Brandung, Schaum aus der Faltung, Kielwasser der Pods bleibt. Offen: Lava und Methan (Punkt 5), Flüsse und Fälle (Punkt 4).
 
 **Vorgabe des Auftraggebers (25.12.2026):** keine Bildproben auf der RTX 4090 mehr anfordern, Leistungsmessungen erst im Optimierungsteil. Starke Einbrüche meldet er selbst. Bildproben laufen auf der GPU-Sandbox ([Regeln](docs/regeln/tests.md)).
 
 ### NEXT STEP
 
-`/root/bin/gates.sh <SHA>` auf der CPU-Sandbox für den Commit dieses Standes, Bilder aller Strecken auf der GPU-Sandbox ansehen (`/root/bin/alle.sh`). Danach 2D abhaken und 2E beginnen.
+`/root/bin/gates.sh <SHA>` auf der CPU-Sandbox für den Commit dieses Standes. Danach Punkt 5 von 2E: Krustenplatten der Lava in `lavaSeaMaterial`, klarere Oberfläche für Methan, dann Punkt 4.
 
 ### LAST CHANGES
 
 #### FILES
 
+- `src/game/oceanBake.ts` (neu), `texWorker.ts`: Spektrum, Fourier-Transformation, zugespitzte Kämme, Schaum, Schleife ohne Naht (2E).
+- `src/game/ocean.ts` (neu), `terrainMaterial.ts`, `world.ts`: Wassernetz, Tiefenkarte, Farbe nach Tiefe, Lichtnetze, Brandung (2E).
+- `src/game/world.ts`: Bewuchs sperrt keinen Erzählort mehr (2D).
 - `src/game/storySites.ts`, `storyPlaces.ts` (neu), `world.ts`: Erzählorte, Brandfleck, in die Ecken gerechnetes Lampenlicht (2D).
 - `src/game/litter.ts` (neu): Geröll am Hangfuß, Treibgut an der Spülkante, Ersatzteile an Lagern und am Start, Splitter hinter engen Kurven, drei Sichtringe (2D).
 - `tools/ci/unit.ts`, `shaderlimits.ts`: zwei Tests für Orte und Streu, beide Materialien in der Shaderprüfung.
@@ -282,6 +285,7 @@ Gebaut: Erzählorte ohne Lücke über 400 m auf allen 17 Strecken (8 bis 21 je S
 
 #### COMPLETED STEPS
 
+- **2D:** Erzählorte und Streu nach Ursache, kein Abschnitt über 400 m ohne Blickfang. Beleg: Prüfläufe auf `f4e0146`, Lückenmessung im Spiel, [Bericht](docs/verlauf/2026-12-26-orte-und-meer.md).
 - **2C:** Übergänge und Streckenrelief, 170 von 170 Randstellen ohne gerade Kante über 6 m. Beleg: Prüfläufe auf `7543519`, [Bericht](docs/verlauf/2026-12-26-uebergaenge.md).
 - **2B:** Felsbaukasten mit 24 Formen je Welt, Vielfalt-Regel. Beleg: Prüfläufe auf `ef543a9`, [Bericht](docs/verlauf/2026-12-26-felsen.md).
 - **1P:** Abnahme Teil 1. Beleg: Prüfläufe, 68 Ansichten und sechs Rundenfahrten auf `bbf2931`.
@@ -299,9 +303,12 @@ Gebaut: Erzählorte ohne Lücke über 400 m auf allen 17 Strecken (8 bis 21 je S
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-26T13:05Z | 2D | `THIS` | npm run check, harness:build, build:web, check:net, build (CPU-Sandbox) | PENDING | |
-| 2026-12-26T13:05Z | 2D | `THIS` | Bilder aller Erzählorte, 17 Strecken (GPU-Sandbox) | PENDING | |
-| 2026-12-26T13:03Z | 2D | `THIS` | storyPlan, 17 Strecken | PASS | 0 Abschnitte über 400 m ohne Blickfang, vorher 3 bis 18 je Strecke. |
+| 2026-12-26T13:36Z | 2E | `THIS` | npm run check, harness:build, build:web, check:net, build (CPU-Sandbox) | PENDING | |
+| 2026-12-26T13:33Z | 2E | `THIS` | Meer aus 60 m Höhe, senkrecht, 2 m über dem Wasser, ruhig und Sturm, WebGPU und WebGL2 (Radeon Pro VII) | PASS | 0 Shaderfehler, kein Kachelmuster, beide Renderer gleich. |
+| 2026-12-26T13:30Z | 2D | `THIS` | Lückenmessung im Spiel: `jungle`, `canopy`, `aquilaris`, `howler` | PASS | 0 Abschnitte über 400 m. |
+| 2026-12-26T13:20Z | 2D | `f4e01460c5f800424bbb51f1d8669ba366008830` | npm run check, harness:build, build:web, check:net, build (CPU-Sandbox) | PASS | Alle Exit 0: 434 Modultests, 17 Strecken, 26 Modelle, Relay, HTTP 200. |
+| 2026-12-26T13:22Z | 2D | `f4e01460c5f800424bbb51f1d8669ba366008830` | Bilder aller Erzählorte und Lückenmessung im Spiel, 17 Strecken (GPU-Sandbox) | FAIL | 0 Shaderfehler. 16 Strecken ohne Lücke, `jungle` noch 750 m: Große Bäume sperrten den Platz. Behoben, `jungle`, `canopy`, `aquilaris`, `howler` im Spiel lückenlos. |
+| 2026-12-26T13:03Z | 2D | `f4e01460c5f800424bbb51f1d8669ba366008830` | storyPlan, 17 Strecken | PASS | 0 Abschnitte über 400 m ohne Blickfang, vorher 3 bis 18 je Strecke. |
 | 2026-12-26T12:26Z | 2C | `754351989bae7d2a59375bb064c493fb2585f390` | npm run check, harness:build, build:web, check:net, build (CPU-Sandbox) | PASS | Alle Exit 0: 432 Modultests, 17 Strecken, 26 Modelle, Relay, HTTP 200. |
 | 2026-12-26T12:30Z | 2C | `754351989bae7d2a59375bb064c493fb2585f390` | rand.mjs, 17 Strecken, je 10 Stellen (GPU-Sandbox) | PASS | 170 von 170 unter 6 m, längste 5,6 m. Das Werkzeug zählt seit diesem Stand nur Kanten zwischen zwei Böden. |
 | 2026-12-26T12:12Z | 2C | `754351989bae7d2a59375bb064c493fb2585f390` | Relief auf der Fahrbahn, `bedHeight` auf 17 Strecken | PASS | 18 cm Mulde bis 6 cm Buckel auf 30 bis 72 % der Strecke. |
@@ -473,7 +480,8 @@ Gebaut: Erzählorte ohne Lücke über 400 m auf allen 17 Strecken (8 bis 21 je S
 
 ## COMMITS
 
-- **`THIS`:** 2D: Erzählorte und Streu nach Ursache.
+- **`THIS`:** 2D: Quittung. 2E: Offenes Meer aus dem Wellenspektrum.
+- **`f4e01460c5f800424bbb51f1d8669ba366008830`:** 2D: Erzählorte und Streu nach Ursache.
 - **`55029eb32d44861a2713d1450385cad4e26c07c3`:** 2C: Quittung. 2D: Zwischenstand Erzählorte, noch nicht geprüft.
 - **`754351989bae7d2a59375bb064c493fb2585f390`:** 2C: Ränder auf allen Strecken ohne gerade Kante, Messwerkzeug erkennt den Boden.
 - **`57a48997cb5403270c8bb7efba4b624072603bc9`:** 2C: Fahrbahnränder, Regionswechsel, Startplätze, Messwerkzeug für Ränder.

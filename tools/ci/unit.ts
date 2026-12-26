@@ -1,5 +1,9 @@
+import { WIND_DIR } from '../../src/game/seaState';
+import { mulberry32 } from '../../src/game/trackBuilder';
 // Headless unit checks for pure game logic (part of `npm run check`). No framework: tiny test / expect helpers.
 // Env: ONLY=<substring> runs only the tests whose name contains it.
+import { BANDS, bakeOcean, fft2, packOcean, seaPower, unpackOcean } from '../../src/game/oceanBake';
+import { seaDepth } from '../../src/game/ocean';
 import { APART, bareStretches, CLEAR, eyeCatchers, STORIES, STORY_KINDS, storySites, TELLS } from '../../src/game/storySites';
 import { FOOT, hardBends, litterSpots, RING_FROM, steepAbove, WASH, type LitterStore } from '../../src/game/litter';
 import { REACH, bankGeometry, tongue } from '../../src/game/roadBank';
@@ -7107,6 +7111,33 @@ test('litter: every piece lies where it does for its reason, clear of the road, 
     const cells = new Map<string, number>(); for (const q of by('slope')) { const k = `${Math.floor(q.x / 60)},${Math.floor(q.z / 60)}`; cells.set(k, (cells.get(k) ?? 0) + 1); } const c = [...cells.values()].sort((a, b) => b - a), half = c.slice(0, c.length >> 1).reduce((a, b) => a + b, 0) / c.reduce((a, b) => a + b, 0); ok(half > 0.68, `${id}: the fuller half of the cells holds only ${(half * 100).toFixed(0)} %`);
     eq(litterSpots(td, g, 9241 + td.N, stores, 1.2, camps, ['bend']), by('bend'), `${id}, the splinters alone:`);
   }
+});
+
+// ---- plan step 2E: the open sea as a loop
+test('ocean: the transform adds up waves as the plain sum does, and turns back', () => {
+  const n = 16, re = new Float64Array(n * n), im = new Float64Array(n * n), R = mulberry32(5); const kr = Float64Array.from(re, () => R() - 0.5), ki = Float64Array.from(im, () => R() - 0.5); re.set(kr); im.set(ki); fft2(re, im, n);
+  for (const [x, y] of [[0, 0], [3, 5], [15, 1], [8, 8]]) { let a = 0, b = 0; for (let v = 0; v < n; v++) for (let u = 0; u < n; u++) { const w = 2 * Math.PI * (u * x + v * y) / n, p = v * n + u; a += kr[p] * Math.cos(w) - ki[p] * Math.sin(w); b += kr[p] * Math.sin(w) + ki[p] * Math.cos(w); } nearT(re[y * n + x], a, `real part at ${x}, ${y}`, 1e-9); nearT(im[y * n + x], b, `imaginary part at ${x}, ${y}`, 1e-9); }
+  fft2(re, im, n, -1); nearT(re[37] / (n * n), kr[37], 'there and back', 1e-9);
+});
+test('ocean: the loop has no seam in space or time, the waves are as high as asked, run with the wind and lean on their slopes', () => {
+  const n = 64, o = bakeOcean(n, 32), nn = n * n, k = BANDS.length, at = (b: number, f: number, p: number, c: number) => (o.bytes[((b * 32 + f) * nn + p) * 4 + c] - 128) / 127; eq(o.bytes.length, nn * 4 * 32 * k, 'bytes:');
+  BANDS.forEach((band, b) => {
+    const cell = band.size / n; let seam = 0, step = 0, e = 0, mean = 0, edge = 0, inner = 0, foam = 0, slip = 0;
+    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+      const p = j * n + i, h = at(b, 0, p, 0); seam += Math.abs(at(b, 31, p, 0) - h); step += Math.abs(at(b, 1, p, 0) - h); foam += o.bytes[((b * 32) * nn + p) * 4 + 3] / 255; for (const f of [0, 9, 19, 28]) { const q = at(b, f, p, 0) * o.high[b]; e += q * q / 4; mean += q / 4; }
+      if (i === 0) edge += Math.abs(at(b, 0, j * n + n - 1, 0) - h); if (i === n / 2) inner += Math.abs(at(b, 0, p - 1, 0) - h);
+      const want = (at(b, 0, j * n + (i + 1) % n, 0) - at(b, 0, j * n + (i + n - 1) % n, 0)) * o.high[b] / (2 * cell), has = at(b, 0, p, 1) * o.steep[b]; if (Math.abs(want) < o.steep[b] * 0.95) slip = Math.max(slip, Math.abs(want - has));
+    }
+    ok(seam < step * 1.35, `patch ${b}: the last picture jumps to the first (${(seam / nn).toFixed(3)} against ${(step / nn).toFixed(3)} from one to the next)`); ok(edge < inner * 1.9, `patch ${b}: a seam at the edge (${(edge / n).toFixed(3)} against ${(inner / n).toFixed(3)} inside)`);
+    nearT(Math.sqrt(e / nn), band.rms, `patch ${b}, mean height`, band.rms * 0.16); ok(Math.abs(mean / nn) < band.rms * 0.25, `patch ${b}: the sea stands ${(mean / nn).toFixed(3)} m too high`); ok(slip < o.steep[b] * 0.03 + o.high[b] / 127 / cell, `patch ${b}: slope and height disagree by ${slip.toFixed(3)}`);
+    ok(foam / nn > 0.005 && foam / nn < 0.2, `patch ${b}: ${(100 * foam / nn).toFixed(1)} % foam`);
+  });
+  ok(seaPower(0.14 * WIND_DIR[0], 0.14 * WIND_DIR[1]) > 8 * seaPower(-0.14 * WIND_DIR[1], 0.14 * WIND_DIR[0]), 'the big waves run with the wind'); const u = unpackOcean(packOcean(o))!; ok(u.n === n && u.bytes.length === o.bytes.length && u.bytes[12345] === o.bytes[12345] && Math.abs(u.high[1] - o.high[1]) < 1e-6, 'packed and unpacked'); eq(unpackOcean(new Uint8Array(500)), null, 'a broken entry of the store:');
+});
+test('ocean: the map of depths follows the shore and asks for the drawn land only there', () => {
+  let asked = 0; const land = (x: number, z: number) => { asked++; return -6 + Math.hypot(x, z) * 0.05 * (1 + 0.1 * Math.sin(z / 40)); }, d = seaDepth(land, 0, { cx: 0, cz: 0, W: 960, D: 720 }, (x, z) => -6 + Math.hypot(x, z) * 0.05), im = d.tex.image as unknown as { data: Uint8Array; width: number; height: number };
+  let worst = 0; for (let j = 0; j < im.height; j += 3) for (let i = 0; i < im.width; i += 3) { const x = d.x0 + (i + 0.5) * d.sx / im.width, z = d.z0 + (j + 0.5) * d.sz / im.height, r = Math.hypot(x, z), depth = im.data[j * im.width + i] / 255 * 16 - 2, want = 6 - r * 0.05 * (1 + 0.1 * Math.sin(z / 40)); if (Math.abs(want) < 0.6) worst = Math.max(worst, Math.abs(depth - want)); }
+  ok(worst < 0.12, `off by ${worst.toFixed(2)} m at the shore`); ok(asked < im.width * im.height * 0.4, `${asked} questions for ${im.width * im.height} points`);
 });
 
 // (last: it draws every world with the real post chain on a device made of paper, see shaderlimits.ts)

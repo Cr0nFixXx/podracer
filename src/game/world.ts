@@ -41,7 +41,8 @@ import { addLandmarks } from './landmarks';
 import { bareStretches, eyeCatchers, storyClearing, storySites, type StorySite } from './storySites';
 import { litterSpots, type LitterStore } from './litter';
 import { addLitter, addStoryPlaces } from './storyPlaces';
-import { DRIFT_GROUND, DRIFT_SNOW, landMap, lavaSeaMaterial, layersFor, LIQUIDS, STRATA, TERRAIN_GLINT, terrainMaterial, waterMaterial, type WaterFx } from './terrainMaterial';
+import { oceanLook, oceanLoop, oceanMesh, oceanTexture, seaDepth, type OceanLook, type SeaDepth } from './ocean';
+import { DRIFT_GROUND, DRIFT_SNOW, landMap, lavaSeaMaterial, layersFor, LIQUIDS, seaMotion, STRATA, TERRAIN_GLINT, terrainMaterial, waterMaterial, type WaterFx } from './terrainMaterial';
 import { hasPbr } from './pbrTex';
 import { buildGroundCover } from './groundCover';
 import { sectorView } from './sectorView';
@@ -62,7 +63,7 @@ function fbm(x: number, y: number, o = 5) { let s = 0, a = 0.5, f = 1; for (let 
 export function ridged(x: number, y: number, o = 5) { let s = 0, a = 0.5, f = 1; for (let i = 0; i < o; i++) { const n = 1 - Math.abs(vnoise(x * f, y * f) * 2 - 1); s += n * n * a; a *= 0.5; f *= 2.03; } return s; }
 export const sstep = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-export interface WorldTimings { texMs: number; trackMs: number; terrainMs: number; coverMs: number; /** how long the world waited for the shapes of its rocks */ rockWaitMs?: number; /** placing them, the arches and the rows */ rocksMs?: number; totalMs: number; coverCount: number; lifeCount: number }
+export interface WorldTimings { texMs: number; trackMs: number; terrainMs: number; /** depth map of the open sea */ seaMs: number; coverMs: number; /** how long the world waited for the shapes of its rocks */ rockWaitMs?: number; /** placing them, the arches and the rows */ rocksMs?: number; totalMs: number; coverCount: number; lifeCount: number }
 
 export interface World {
   /** the rocks of the land, one field per family (rockKit.ts) */ rocks: RockField[];
@@ -136,6 +137,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const TL = layersFor(theme.id);
   const specs = worldTextureSpecs(theme, gfx);
   const texJob = generateTextures(specs, aniso);
+  const openSea = theme.terrain === 'ocean' && gfx.engine === 'next' && surfaceCore() ? oceanLoop() : null;
   // (the shapes of the rocks are carved in further workers meanwhile, see rockKit.ts)
   const rockJob = prepareRocks(theme.id, ['shelf', ...(theme.decor.includes('spires') ? ['tower' as const] : []), ...(theme.decor.includes('mesas') ? ['table' as const] : []), 'stone'], geoQ);
   const T = theme.terrain;
@@ -151,8 +153,10 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   }
   // (2026-11-25) Whoever asks „is this spot clear of the road?" and hears yes, puts something there – rocks, trees, towers, decks.
   // The spots are kept, so that what is placed last (the holo boards and spectator boxes of flyers.ts) does not stand inside them.
-  const taken: { x: number; z: number; r: number }[] = [...campus]; let keepSpots = true; // (only while the world is built)
+  // (`soft`: what grows there – a story place has it cleared away, see `storyClearing`)
+  const taken: { x: number; z: number; r: number; soft?: boolean }[] = [...campus]; let keepSpots = true; // (only while the world is built)
   const roadClear = (x: number, z: number, r: number, margin?: number) => { const ok = field.roadClear(x, z, r, margin); if (ok && keepSpots && r >= 1.5) taken.push({ x, z, r }); return ok; };
+  const growClear: typeof roadClear = (x, z, r, margin) => { const n = taken.length, ok = roadClear(x, z, r, margin); for (let k = n; k < taken.length; k++) taken[k].soft = true; return ok; };
   const [[roadTex, wallTex, groundTex, gravelTex, basinTex, cliffT]] = await Promise.all([texJob, tileJob]);
   const cliffTex = cliffT ?? wallTex;
   const texMs = Math.round(performance.now() - tTex0);
@@ -697,7 +701,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   await buildTerrain(field, theme, gfx, groundMat, batcher, { cx: cxm, cz: czm, W, D }, (p, m) => progress(0.55 + 0.25 * p, m));
   const farExt = { cx: cxm, cz: czm, W, D }, sea = T === 'ocean' || T === 'jungle' || theme.id === 'ice';
   if (gfx.engine !== 'next' || !addFarLand(theme, group, disposables, sea ? waterY - 3 : avgY - 14, farExt)) addSkyline(theme, group, disposables, avgY, farExt);
-  const terrainMs = Math.round(performance.now() - tTer0);
+  const terrainMs = Math.round(performance.now() - tTer0); let seaMs = 0;
 
   // ---- TSL animated water / molten lava planes + architectural viaduct piers ----
   if (T === 'lava') {
@@ -706,9 +710,12 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     disposables.push(lm, lp.geometry);
   } else if (T === 'jungle' || theme.id === 'ice' || T === 'ocean') {
     // (fluid water: the swell everywhere; the wakes of the pods only where the track comes down to the water – the ocean world)
-    const wm = waterMaterial(theme.id, waterDetailTexture(), theme.clouds * 0.35, T === 'ocean' ? tunnelWaterMask(td, waterY, disposables) : undefined, undefined, sim > 0 ? { swell: 1, sim: T === 'ocean' ? waterDeck?.look : undefined } : undefined, core);
+    // plan step 2E: the open sea of the next chain, waves from their spectrum on a sheet of its own (ocean.ts)
+    let sea2: { ocean: OceanLook; depth: SeaDepth; sheet: true } | undefined;
+    if (openSea) { const loop = await openSea, tex = oceanTexture(loop), tDepth = performance.now(), ero = field.erosion, depth = seaDepth(heightAt, waterY, { cx: cxm, cz: czm, W, D }, ero ? (x, z) => ero.high(x, z) : heightAt); seaMs = Math.round(performance.now() - tDepth); disposables.push(tex, depth.tex); sea2 = { ocean: oceanLook(loop, tex, seaMotion()), depth, sheet: true }; }
+    const wm = waterMaterial(theme.id, waterDetailTexture(), theme.clouds * 0.35, T === 'ocean' ? tunnelWaterMask(td, waterY, disposables) : undefined, undefined, sim > 0 || sea2 ? { swell: 1, sim: T === 'ocean' ? waterDeck?.look : undefined, ...sea2 } : undefined, core);
     wm.userData.lake = T === 'ocean';
-    const wp = liquidPlane(W, D, wm); wp.position.set(cxm, waterY, czm); wp.receiveShadow = true; group.add(wp); glossy.push(wp);
+    const wp = sea2 ? oceanMesh(wm, waterY) : liquidPlane(W, D, wm); if (!sea2) wp.position.set(cxm, waterY, czm); wp.receiveShadow = true; group.add(wp); glossy.push(wp);
     disposables.push(wm, wp.geometry);
     if (T === 'ocean') addViaductPiers(td, group, abutmentMetal, disposables, 44, s => s.bridge || s.tun === 2 ? null : ({ bot: waterY - 8, top: s.y - 1.2, w: s.hw * 1.65, r: 1.9 }), roadClear);
   } else if (T === 'prison') {
@@ -723,7 +730,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const detention = addDetention(td,campus,group,disposables);
   const tRock0 = performance.now(); await rockJob; const rockWait = Math.round(performance.now() - tRock0);
   const kit: RockKit = { theme: theme.id, quality: geoQ, variety: new Variety(ROCK_VARIANTS), ground: groundY, spots: { stone: [], tower: [], table: [], shelf: [] } };
-  const decorCells = scatterDecor(theme, group, td, heightAt, distToTrack, gfx, disposables, rng, rockTex, roadClear, waterY, tall, kit);
+  const decorCells = scatterDecor(theme, group, td, heightAt, distToTrack, gfx, disposables, rng, rockTex, roadClear, waterY, tall, kit, growClear);
   decorCells.push(...shoulderScree(edgeStrips, edgeY, field.edgeDist, stoneMat, group, gfx, disposables));
   decorCells.push(...chips.build(group, disposables));
   addArches(td, group, kitMat, disposables, rng, roadClear, heightAt, waterY, T === 'prison', kit);
@@ -787,7 +794,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   // plan step 2D: no 400 m of road without something to look at (storySites.ts says where, the places themselves are built below, once the
   // ground they lie on has its material)
   const marks = eyeCatchers(td, ambience.spots.sites, prison?.spots.towers ?? []);
-  const stories: StorySite[] = storySites(td, { land: heightAt, clear: (x, z, r, m) => field.roadClear(x, z, r, m), sea: td.seaY ?? -1e9 }, 7331 + td.N, marks, taken);
+  const stories: StorySite[] = storySites(td, { land: heightAt, clear: (x, z, r, m) => field.roadClear(x, z, r, m), sea: td.seaY ?? -1e9 }, 7331 + td.N, marks, taken.filter(t => !t.soft));
   for (const s of stories) if (s.kind !== 'span' && s.kind !== 'duct') { taken.push({ x: s.x, z: s.z, r: s.r }); tall.push({ x: s.x, z: s.z, r: s.r, top: s.y + s.top }); }
   // (what grows or lies loose on such a place and in front of it gives way: a glade, not a wreck behind forty trees)
   { const free = storyClearing(td, stories), m = new THREE.Matrix4(), none = new THREE.Matrix4().makeScale(0, 0, 0);
@@ -850,7 +857,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   batcher.build(group, disposables);
 
   const timings: WorldTimings = {
-    texMs, trackMs, terrainMs, coverMs: cover.ms, rockWaitMs: rockWait, rocksMs,
+    texMs, trackMs, terrainMs, seaMs, coverMs: cover.ms, rockWaitMs: rockWait, rocksMs,
     totalMs: Math.round(performance.now() - tStart),
     coverCount: cover.count, lifeCount: life.count,
   };
@@ -1105,7 +1112,7 @@ function buildBasins(
     const sf = SURFACES[S[ra].surf], yL = S[ra].lakeY ?? S[ra].y, liquid = sf.liquid, plateau = sf.id === 'plateau';
     // Both dynamic levels deform the basin, not the kilometre-wide sea plane. On the ocean world the sea itself
     // is the lake – there the fine sheet lies on the sea plane and is raised by SEA_LIFT, so that no trough shows the plane below.
-    const sea = theme.terrain === 'ocean' && liquid === 'water';
+    const sea = theme.terrain === 'ocean' && liquid === 'water'; if (sea && core) continue; // (the open sea of the next chain is a sheet of its own, fine enough under the pods: ocean.ts)
     const fine = liquid === 'lava' ? !!water?.lava : !!water && !!liquid;
     const refine = fine && water?.level === 2;
     const inner = refine ? 42 : 22;
@@ -1866,6 +1873,7 @@ function scatterDecor(
   /** filled with what stands more than 30 m above the road next to it (table mountains, needles, pylons): the craft of flyers.ts fly round or above it */
   tall: TallSpot[] = [],
   kit?: RockKit,
+  /** `roadClear` for what grows (`place`): such a spot is given up again for a story place */ growClear = roadClear,
 ) {
   const det = gfx.detail; const gq = gfx.geometry; const dens = Math.min(2.6, Math.max(1, td.N / 3000) * 1.2);
   const rockMat = surfaceMaterial(wallTex, {
@@ -1917,7 +1925,7 @@ function scatterDecor(
       const x = s.x + Math.cos(ang) * (dist + s.hw), z = s.z + Math.sin(ang) * (dist + s.hw);
       const nn = near(x, z); const size = sMin + random() * (sMax - sMin);
       if (nn.d < nn.s.hw + dMin * 0.5) continue;
-      if (!opts.air && !roadClear(x, z, size * (opts.foot ?? 1.4), 2)) continue;
+      if (!opts.air && !growClear(x, z, size * (opts.foot ?? 1.4), 2)) continue;
       let gy = opts.air ? nn.s.y + opts.air * (0.5 + random()) : heightAt(x, z);
       if (!opts.air) { const fr = Math.min(16, size * (opts.foot ?? 1.4) * 0.55); gy = Math.min(gy, heightAt(x + fr, z), heightAt(x - fr, z), heightAt(x, z + fr), heightAt(x, z - fr)); } // seat on the lowest point of the footprint
       if (opts.keepDry && !opts.air && gy < waterY + 0.3) continue;

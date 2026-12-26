@@ -10,12 +10,14 @@
 //   npx esbuild tools/ci/shaderlimits.ts --bundle --platform=node --format=esm --outfile=tools/ci/out/shaderlimits.mjs --log-level=error
 //   THEME=lava node tools/ci/out/shaderlimits.mjs      (without THEME: every world; CORE=0|1: surface core off or on; LINES=1: the line of a doubled name)
 import * as THREE from 'three/webgpu';
-import { lavaSeaMaterial, layersFor, LIQUIDS, STRATA, terrainMaterial, waterMaterial, type TerrainMatOpts } from '../../src/game/terrainMaterial';
+import { seaMotion, lavaSeaMaterial, layersFor, LIQUIDS, STRATA, terrainMaterial, waterMaterial, type TerrainMatOpts } from '../../src/game/terrainMaterial';
 import { caveMaterial, surfaceMaterial } from '../../src/game/materials';
 import { setupPodCascades } from '../../src/game/render/cascades';
 import { NextPost } from '../../src/game/render/pipeline';
 import { RaceLights } from '../../src/game/raceLights';
 import { storyMaterials } from '../../src/game/storyPlaces';
+import { oceanLook, oceanTexture, seaDepth } from '../../src/game/ocean';
+import { BANDS, OCEAN_FRAMES } from '../../src/game/oceanBake';
 import { TunnelRoom } from '../../src/game/render/room';
 import { Particles, PUFF } from '../../src/game/particles';
 import { PRESETS } from '../../src/game/settings';
@@ -110,6 +112,8 @@ async function world(theme: string) {
       for (const fade of [undefined, 'soft'] as const) mats.push([`${s.id}${fade ? ' weich' : ''}`, surfaceMaterial(set(s.id, !!s.tex.emissive), { ...so, fade })]);
     });
     // … and the five liquids: the open water of the world, the three lakes with a look of their own, molten lava
+    const loop = { n: 4, frames: OCEAN_FRAMES, bytes: new Uint8Array(4 * 4 * 4 * OCEAN_FRAMES * BANDS.length).fill(128), high: [0.7, 0.2, 0.04], steep: [0.1, 0.2, 0.2], rough: [0.001, 0.003, 0.004] }, depth = { ...seaDepth(() => -3, 0, { cx: 0, cz: 0, W: 200, D: 200 }) };
+    mats.push(['sea', waterMaterial(theme, tex('Wellen'), 0.3, undefined, undefined, { swell: 1, ocean: oceanLook(loop, oceanTexture(loop), seaMotion()), depth, sheet: true }, core)]);
     mats.push(['water', waterMaterial(theme, tex('Wellen'), 0.3, undefined, undefined, { swell: 1 }, core)], ['lavalake', lavaSeaMaterial(set('Schmelze', true), undefined, core)]);
     for (const l in LIQUIDS) mats.push([l, waterMaterial(theme, tex('Wellen'), 0.3, undefined, LIQUIDS[l], { swell: 0.4 }, core)]);
   }
