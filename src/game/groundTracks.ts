@@ -18,7 +18,7 @@ import { macroTexture } from './textures';
 // TSL typings are stricter than the runtime → loosely typed on purpose (see CLAUDE.md)
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { abs, attribute, float, oneMinus, positionLocal, smoothstep, step, texture, uniform, varying, vec3 } = TSL;
+const { length, positionView, abs, attribute, float, oneMinus, positionLocal, smoothstep, step, texture, uniform, varying, vec3 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 
@@ -34,14 +34,20 @@ export const TRACK_FADE_IN = 0.04;
 const TRACK_MIN = 0.2;
 /** how long the wind needs to erase a track in sand (seconds) */
 export const TRACK_SAND_LIFE = 40;
+/** packed snow: heavier than sand, the wind needs longer (plan step 2I) */
+export const TRACK_SNOW_LIFE = 75;
+/** Seconds until a furrow is level again, world by world, in a light wind: ash falls all the time on Mustafar, on Ilum hardly a breath moves. */
+const FILL: Record<string, number> = { desert: 40, mesa: 56, lava: 26, aquilaris: 34, ice: 75, crystal: 100, malastare: 46, jungle: 60 };
+/** the same in the wind of the moment (0 … 1): a storm fills a furrow in a third of the time. `forever` = moon dust, nothing moves there */
+export function furrowLife(theme: string, wind: number, forever = false): number { return forever ? Infinity : (FILL[theme] ?? TRACK_SAND_LIFE) / (1 + 2.4 * Math.max(0, Math.min(1, wind) - 0.2)); }
 /** Pressure on loose grains. Full depth at 100 m/s, overdrive throws higher banks. */
 export function sandPressure(speed: number, lift: number, boost: number): number {
   return (0.42 + Math.min(1, Math.max(0, speed / 100)) * 0.58 + boost * 0.23) * Math.max(0, 1 - Math.max(0, lift) * 0.48);
 }
-const LIFE: Record<string, number> = { sand: TRACK_SAND_LIFE, dunes: TRACK_SAND_LIFE, beach: TRACK_SAND_LIFE, ash: TRACK_SAND_LIFE, regolith: Infinity };
+const LIFE: Record<string, number> = { sand: TRACK_SAND_LIFE, dunes: TRACK_SAND_LIFE, beach: TRACK_SAND_LIFE, ash: TRACK_SAND_LIFE, snow: TRACK_SNOW_LIFE, regolith: Infinity };
 /** how dark the stripe is, relative to sand: the dark grounds need more or a track does not show at all.
  *  (2026-11-25: sand became TRACK_BAND 0.165 instead of 0.115 – ash and moon dust keep what they had: 1.8 and 2.2 × 0.115.) */
-const STRENGTH: Record<string, number> = { ash: 1.25, regolith: 1.53 };
+const STRENGTH: Record<string, number> = { ash: 1.25, regolith: 1.53, snow: 0.42 };
 /** opacity of the pressed band and of the darker line along each edge, on sand. 2026-11-25, user: "etwas besser sichtbare Spuren
  *  im Sand" – they were 0.115 and 0.085. */
 export const TRACK_BAND = 0.165, TRACK_EDGE = 0.12;
@@ -151,7 +157,7 @@ export class TrackLayer {
 export interface GroundTracks { layer: TrackLayer; /** uploads what was laid since the last call and sets the clock of the fade */ update: (time: number) => void }
 
 /** The mesh that shows a `TrackLayer`: one draw call, drawn right after the ground. */
-export function buildGroundTracks(layer: TrackLayer, group: THREE.Object3D, disp: { dispose: () => void }[]): GroundTracks {
+export function buildGroundTracks(layer: TrackLayer, group: THREE.Object3D, disp: { dispose: () => void }[], relief = false): GroundTracks {
   const g = new THREE.BufferGeometry();
   const aPos = new THREE.BufferAttribute(layer.pos, 3), aInfo = new THREE.BufferAttribute(layer.info, 4);
   // (NOT `DynamicDrawUsage`: three r188 sends such a buffer to the card in full with every picture, version or not. These two hold 3.9 MB, which
@@ -170,7 +176,8 @@ export function buildGroundTracks(layer: TrackLayer, group: THREE.Object3D, disp
   const band: N = oneMinus(smoothstep(0.84, 1.0, d)), edge: N = smoothstep(0.6, 0.78, d).mul(oneMinus(smoothstep(0.86, 1.0, d)));
   const grainy: N = texture(macroTexture(), positionLocal.xz.mul(1 / 7)).r.mul(0.5).add(0.75); // (the mesh is built in world coordinates)
   mat.colorNode = vec3(0, 0, 0);
-  mat.opacityNode = band.mul(TRACK_BAND).add(edge.mul(TRACK_EDGE)).mul(fade).mul(grainy).mul(varying(info.w)).min(float(0.6));
+  mat.opacityNode = band.mul(TRACK_BAND).add(edge.mul(TRACK_EDGE)).mul(fade).mul(grainy).mul(varying(info.w)).min(float(0.6))
+    .mul(relief ? smoothstep(24.0, 80.0, length(positionView)).mul(0.86).add(0.14) : 1); // (near the eye the furrow itself is there – with its rim and its shadow – and needs no paint)
   mat.name = 'groundTracks';
   const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.renderOrder = -1; mesh.name = 'groundTracks'; group.add(mesh);
   layer.prime(); g.setDrawRange(0, layer.count * 6); layer.dirty = 0; // (never an empty draw: WebGPU warns about a draw call with an index count of 0)

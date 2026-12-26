@@ -103,9 +103,9 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2I
 
-**Status:** `IN_PROGRESS`
+**Status:** `PENDING_CHECKS`
 
-Furchen mit Relief, Randwulst und Schatten je Bodenart, Schnee als Untergrund mit Spur, Verfüllung je Welt und Wind. Der Zwischenstand lag nach einer Unterbrechung nur auf der GPU-Sandbox und ist übernommen.
+Alle Punkte von 2I sind gebaut ([Bericht](docs/verlauf/2026-12-26-spuren.md)). Offen sind nur die Pflichtprüfungen auf diesem Stand. Während sie laufen, entsteht 2A, Punkt 3.
 
 **Offen aus 2A:** Punkt 3, das Bodennetz mit 0,5 m Maschenweite um die Kamera. Er war bisher nur im [Bericht](docs/verlauf/2026-12-26-erosion.md) vermerkt, deshalb blieb 2A ohne Erklärung offen. Wird direkt nach 2I gebaut, weil beide Schritte dasselbe Netz nutzen.
 
@@ -113,7 +113,7 @@ Furchen mit Relief, Randwulst und Schatten je Bodenart, Schnee als Untergrund mi
 
 ### NEXT STEP
 
-2I abschließen: Bildproben auf der GPU-Sandbox (`/root/bin/furche.sh`), Prüfungen `snow:` und `sand:` grün, danach `gates.sh`. Dann 2A, Punkt 3.
+Ergebnis von `gates.sh` für 2I eintragen. Dann 2A, Punkt 3: feines Bodennetz um die Kamera.
 
 **Zweiter Agent:** baut seit 26.12.2026 Teil 3 auf `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_<ERSTELLTE-ID>`, Ausgangspunkt `Claude_part3_base` = `28373c48eb79f6791089c1ae90a50f04e4009075`. Grenze und Regeln: [PART3.AGENT.HANDOFF.md](PART3.AGENT.HANDOFF.md). Vor jedem Commit `node tools/ci/bereiche.mjs teil2`.
 
@@ -121,6 +121,7 @@ Furchen mit Relief, Randwulst und Schatten je Bodenart, Schnee als Untergrund mi
 
 #### FILES
 
+- `src/game/sandDeck.ts`, `groundOptions.ts`, `materials.ts`, `groundTracks.ts`, `Game.ts`: Furchen mit Blick in die Tiefe, Schatten, Verdeckung und Kante je Boden, Spur im Schnee, Verfüllung je Welt und Wind (2I).
 - `src/game/breakage/` (neu): `motion.ts` Bewegung, `shapes.ts` Formen, `skin.ts` Material, `index.ts` Verteilung und Ereignisse (2H).
 - `src/net/protocol.ts` (`TrackEvent`, `trackEvent`), `lobby.ts`, `Game.ts`, `setPieces.ts`, `trackBuilder.ts` (`SetPiece.cue`): Treffer, Wellen und Einstürze gehen an alle Rechner, online löst der Gastgeber Set-Pieces aus (2H).
 - `src/game/world.ts` (`addObstacles`), `trackDetail.ts` (`dropRail`): alte Hindernisse entfernt, Geländer lässt sich abschnittweise herausbrechen (2H).
@@ -291,6 +292,9 @@ Furchen mit Relief, Randwulst und Schatten je Bodenart, Schnee als Untergrund mi
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-26T22:05Z | 2I | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-26T22:04Z | 2I | `THIS` | alle2i.sh: Sand, Schnee, Asche, Mondstaub, Strand, je zwei Blickwinkel (Radeon Pro VII) | PASS | 0 Shaderfehler, Vergleich vorher und nachher im [Bericht](docs/verlauf/2026-12-26-spuren.md). |
+| 2026-12-26T21:55Z | 2I | `THIS` | ONLY='furrows:', 'tracks:', 'snow:', 'sand:', 'materials: no' npm run check:unit | PASS | 23 Tests. `snow:` und `sand:` unverändert. |
 | 2026-12-26T21:20Z | 2H | `caed6d816327fee6b41e9a38d3d4b4abbef74908` | gates.sh auf der CPU-Sandbox: npm run check, harness:build, build:web, check:net, build | PASS | Alle Exit 0: 450 Modultests, 17 Strecken, gleiche Trümmerlage auf zwei Rechnern, HTTP 200, 662 s. |
 | 2026-12-26T21:07Z | 2H | `caed6d816327fee6b41e9a38d3d4b4abbef74908` | Pod fliegt im laufenden Spiel durch eine Kiste (boonta, jungle) und streift ein Geländer (jungle), Radeon Pro VII | PASS | 105,5 auf 97,6 m/s, 9 Punkte Hüllenschaden, 16 Teile in Bewegung, Lücke im Geländer. 0 Fehler. |
 | 2026-12-26T21:06Z | 2H | `caed6d816327fee6b41e9a38d3d4b4abbef74908` | npm run check:net: zwei Rechner, Grafikstufe 1 und 3, 60 und 23 Bilder je Sekunde, gleichzeitiger Treffer, verspätete Nachrichten | PASS | Alle Teile auf beiden bis aufs letzte Bit gleich. |
@@ -493,7 +497,8 @@ Furchen mit Relief, Randwulst und Schatten je Bodenart, Schnee als Untergrund mi
 
 ## COMMITS
 
-- **`THIS`:** 2H: Quittung. 2A: Grund für den offenen Haken vermerkt.
+- **`THIS`:** 2I: Furchen als Gräben je Boden, Schnee merkt sich Spuren, Verfüllung je Welt und Wind.
+- **`ccccdef051eece0392557f67e7f5635de48e6ee5`:** 2H: Quittung. 2A: Grund für den offenen Haken vermerkt.
 - **`caed6d816327fee6b41e9a38d3d4b4abbef74908`:** 2H: Zerbrechliche Hindernisse und Geländer, gleiche Trümmerlage online. 2G: Quittung.
 - **`a8b40a4d690e8e73b0b062d8e3c54f8f1e602d54`:** 2G: Eigene Bausprache je Planet für Tore, Rotoren, Bögen, Portale und Pfeiler, erfundene Marken.
 - **`6b7e264b3a7e0a740cf3cb8b7932b4d4b98d695e`:** 2F: Quittung und Bericht. 2G: Baukasten und acht Startanlagen im Spiel.

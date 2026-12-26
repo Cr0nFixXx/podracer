@@ -101,7 +101,8 @@ import { bankPower, driveVoice, exhaustNote, panAt, closingSpeed, doppler, groun
 import { bankLoad, thrustShift } from '../../src/game/driveLoad';
 import { PadRepeater, nextFocus, orbitStick, readPadNav, stepRange, type NavRect, type PadSnapshot } from '../../src/ui/padNav';
 import { FLIGHT_BAND, FLIGHT_LOOK, FLIGHT_SPEED, buildIntroFlight, type FlightPose } from '../../src/game/introFlight';
-import { buildGroundTracks, TrackLayer, TRACK_FADE_IN, TRACK_SEG, trackLife } from '../../src/game/groundTracks';
+import { FURROW } from '../../src/game/groundOptions';
+import { buildGroundTracks, furrowLife, TrackLayer, TRACK_FADE_IN, TRACK_SEG, trackLife } from '../../src/game/groundTracks';
 import { SandField, SAND_DEPTH, SAND_RIM, SAND_SNAP, sandFromTracks, sandGrid, sandRim } from '../../src/game/sandField';
 import { LavaField, LAVA_HEIGHT } from '../../src/game/lavaField';
 import { bankPressure, SeaState } from '../../src/game/seaState';
@@ -3905,10 +3906,10 @@ function layTracks(layer: TrackLayer, td: TrackData, def: string, i0: number, me
   }
   return laid;
 }
-test('tracks: sand, dunes, beach and ash keep a track for 40 s, moon dust for the whole race – solid, frozen and liquid ground keeps none', () => {
+test('tracks: sand, dunes, beach and ash keep a track for 40 s, packed snow for 75 s, moon dust for the whole race – solid, frozen and liquid ground keeps none', () => {
   for (const id of ['sand', 'dunes', 'beach', 'ash'] as const) eq(trackLife(SURF[id]), 40, `${id}:`);
-  eq(trackLife(SURF.regolith), Infinity, 'moon dust:');
-  for (const sf of SURFACES) if (!['sand', 'dunes', 'beach', 'ash', 'regolith'].includes(sf.id)) eq(trackLife(SURFACES.indexOf(sf)), 0, `${sf.id} (${sf.name}):`);
+  eq(trackLife(SURF.regolith), Infinity, 'moon dust:'); eq(trackLife(SURF.snow), 75, 'packed snow:');
+  for (const sf of SURFACES) if (!['sand', 'dunes', 'beach', 'ash', 'regolith', 'snow'].includes(sf.id)) eq(trackLife(SURFACES.indexOf(sf)), 0, `${sf.id} (${sf.name}):`);
   eq(trackLife(undefined), 0, 'no surface:');
 });
 test('tracks: a pod lays two flat stripes behind it on sand, under its engine banks – none on rock, none while it is in the air', () => {
@@ -7246,6 +7247,17 @@ test('breakage: a rail section has the same number and place everywhere, and onl
 test('breakage: what a hit costs has not changed – 7 % speed, the hull damage of its size, one hit per crate', () => {
   const { td } = heapThings('boonta'), o = td.obstacles.find(q => q.breakable && q.path === 0)!, s = td.main.samples[o.idx], p = racer(PODS[0], td, o.idx, o.lat, o.y + 1.4), r0 = o.r; Object.assign(p, { yaw: Math.atan2(s.tx, s.tz), invuln: 0 }); p.pos.set(o.x - s.tx * (o.r + 1.5), o.y + 1.4, o.z - s.tz * (o.r + 1.5)); p.vel.set(s.tx * 100, 0, s.tz * 100); p.events.length = 0;
   for (let k = 0; k < 12 && !o.broken; k++) stepPod(p, td, 1 / 120, 5, 1, false); const e = p.events.filter((q: PodState['events'][number]) => q.type === 'break'); eq(e.length, 1, 'one hit:'); ok(e[0].ref === o && e[0].strength === r0, 'the event names the obstacle'); const v = Math.hypot(p.vel.x, p.vel.z); ok(v > 88 && v < 95, `speed after the hit ${v.toFixed(1)} m/s of 100`);
+});
+
+// ---- plan step 2I: furrows
+test('furrows: every world fills them at its own pace, a storm three times as fast, the moon never', () => {
+  const calm = ['desert', 'mesa', 'lava', 'aquilaris', 'ice', 'crystal'].map(t => furrowLife(t, 0.15)); eq(new Set(calm).size, 6, 'six worlds, six paces:'); ok(calm.every(v => v >= 20 && v <= 120), calm.join(' '));
+  ok(furrowLife('lava', 0.15) < furrowLife('desert', 0.15) && furrowLife('desert', 0.15) < furrowLife('ice', 0.15), 'ash falls fast, snow lies long');
+  for (const t of ['desert', 'ice', 'lava']) { const k = furrowLife(t, 0.15) / furrowLife(t, 1); ok(k > 2.6 && k < 3.2, `${t}: a storm is ${k.toFixed(1)} times as fast`); let last = Infinity; for (let w = 0; w <= 1.2; w += 0.1) { const v = furrowLife(t, w); ok(v <= last && v > 5, `${t}: ${v} at wind ${w}`); last = v; } }
+  eq(furrowLife('oovo', 1, true), Infinity, 'moon dust:');
+  // every ground that keeps a track has its own depth and colour
+  for (const s of SURFACES.filter(q => trackLife(SURFACES.indexOf(q)) > 0)) { const f = FURROW[s.id]; ok(f && f.deep >= 1 && f.fresh.every(v => v > 0.4 && v <= 1), `${s.id}: no furrow of its own`); const m = f.deep * SAND_DEPTH; ok(m > 0.2 && m <= 0.6, `${s.id}: ${m.toFixed(2)} m deep, plan: up to 60 cm`); }
+  ok(FURROW.snow.deep > FURROW.regolith.deep && FURROW.regolith.deep > FURROW.sand.deep, 'packed snow is cut deepest, dry sand slides back');
 });
 
 // (last: it draws every world with the real post chain on a device made of paper, see shaderlimits.ts)

@@ -14,7 +14,7 @@ import { RELIEF, TO_SUN } from './render/surface';
 import { TunnelRoom } from './render/room';
 import { FIELDS } from './render/dustField';
 import { makeHeatShields } from './heatShield';
-import { buildGroundTracks, trackLife, TrackLayer, TRACK_SAND_LIFE, type GroundTracks } from './groundTracks';
+import { buildGroundTracks, trackLife, TrackLayer, TRACK_SAND_LIFE, type GroundTracks, furrowLife } from './groundTracks';
 import { DRIFT, surfaceWeather, WIND_DIR } from './terrainMaterial';
 import { bankPressure, SeaState } from './seaState';
 import { DebrisPool } from './debris';
@@ -357,7 +357,7 @@ export class Game {
     // for the whole race: Oovo gets a larger ring.
     if (this.td.paths.some(pa => pa.samples.some(q => trackLife(q.surf) > 0))) {
       const forever = this.td.paths.some(pa => pa.samples.some(q => trackLife(q.surf) === Infinity));
-      this.tracks = buildGroundTracks(new TrackLayer(forever ? 72000 : 36000), this.scene, this.tracksDisp);
+      this.tracks = buildGroundTracks(new TrackLayer(forever ? 72000 : 36000), this.scene, this.tracksDisp, !!this.world.sand);
       this.sandLife = forever ? Infinity : TRACK_SAND_LIFE;
     }
 
@@ -772,7 +772,7 @@ export class Game {
       const sand = this.world.sand; // (splitscreen: no dynamic ground – Game.splitGfx)
       if (sand) sand.follow(this.camera, this.tracks?.layer ?? null, this.clock);
       if (this.tracks) { if (this.state === 'race' || this.state === 'post') this.tracks.layer.step(this.pods, this.td, this.clock, sand?.sink); this.tracks.update(this.clock); }
-      if (sand) sand.settle(dt, this.sandLife);
+      if (sand) sand.settle(dt, furrowLife(this.td.def.theme, this.env.wind, this.sandLife === Infinity)); // (plan step 2I: every world and every wind at its own pace)
     }
     this.world.lava?.update(this.camera, dt, this.td, this.state === 'race' || this.state === 'post' ? this.pods : null, this.sea.wind);
     STARTLIGHT.value = this.state === 'race' || this.state === 'post' ? 1 : 0; // (red until the race is on)

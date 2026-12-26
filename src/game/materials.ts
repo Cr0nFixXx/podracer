@@ -75,6 +75,9 @@ export interface SurfaceOpts {
   /** 2026-12-05 – dynamic ground: the relief of the furrows the engines press into this ground (sandDeck.ts). Lit like the ground
    *  itself: the slope of the relief tilts the normal, a trough is a little darker, a rim a little lighter. */
   sand?: SandLook;
+  /** plan step 2I: how much deeper than the field this ground gives way, what comes to light in a fresh furrow (factor on its colour), the clods
+   *  on its rim, and the metres of one repeat of its picture (the picture sinks with the ground) */
+  furrow?: { deep: number; edge: number; rim?: number; floor: number; fresh: [number, number, number]; clods: number; tile: number };
   /** next chain (plan step 1H): the relief throws its own shadow, the gloss does not flicker, hollows hide from the light of the sky, wet
    *  ground darkens by how porous it is, and water runs down steep rock. Without it the material is the one of the classic chain. */
   core?: boolean;
@@ -210,15 +213,20 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   const span = o.core ? heightSpan(set) : [0, 1] as [number, number]; // (what the height channel really uses)
   const core = !!o.core, shaded = core && plx > 0 && (o.layers ?? 10) >= 12;
   const looked = plx > 0 ? pomUV(set.map, warpedBase, plx, o.layers ?? 10, field, shaded ? Math.min(5, 1 / (span[1] - span[0])) : 0) : warpedBase, pUV = shaded ? looked.xy : looked;
-  if (shaded) mat.receivedShadowNode = ((light: N) => light.mul(looked.z)) as N;
-  const dist = length(positionView);
-  const sampleSet = field?.sample(set, plx ? pUV.sub(warpedBase) : undefined);
+  const dist = length(positionView), cut = o.furrow ?? { deep: 1, edge: 0 };
+  // the look into a furrow: the picture, the relief and the shadow are those of the point the eye really meets
+  const sunk: N = core && o.sand?.look && o.furrow ? o.sand.look(positionWorld.xz, dist, cut).toVar() : null;
+  const inward: N = plx ? pUV.sub(warpedBase) : null, shift: N = sunk ? (inward ? inward.add(sunk.div(o.furrow!.tile)) : sunk.div(o.furrow!.tile)) : inward;
+  const sampleSet = field?.sample(set, shift ?? undefined);
   const baseSample = sampleSet?.albedo ?? texture(set.map, pUV);
   const sampleN = sampleSet?.normal ?? texture(set.normalMap, pUV);
   const sampleH = baseSample.a;
 
   // ---- weather masks (world space, ripple-faded with distance so rain puddles never strobe!) ----
-  const wpos = positionWorld.xz; const wetAmt = o.wet ?? 0, snowAmt = o.snow ?? 0; const wetU = WEATHER.wet as unknown as N;
+  const wpos = sunk ? positionWorld.xz.add(sunk).toVar() : positionWorld.xz; const wetAmt = o.wet ?? 0, snowAmt = o.snow ?? 0; const wetU = WEATHER.wet as unknown as N;
+  // the sun reaches a ground through its own relief and out of the shadow of a furrow's rim (sandDeck.ts)
+  const trench: N = o.sand?.shade && core ? o.sand.shade(wpos, dist, cut) : null;
+  if (shaded || trench) mat.receivedShadowNode = ((light: N) => { let l = light; if (shaded) l = l.mul(looked.z); if (trench) l = l.mul(trench); return l; }) as N;
   let puddle: N = float(0), snowM: N = float(0), ripple: N = vec2(0, 0), glintM: N = null;
   if (wetAmt > 0) {
     const pv = texture(macro, wpos.mul(1 / 70)).b.mul(0.6).add(texture(macro, wpos.mul(1 / 19).add(0.37)).r.mul(0.4));
@@ -246,7 +254,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   const mixedAlbedo = baseSample.rgb;
   // ---- dynamic ground (2026-12-05): the relief of the engines' furrows. Where a trough is pressed the picture of the ground is
   //      gone – its ripples and stones are blown out: the albedo comes from a coarse mip level there, the normal map is flattened ----
-  const relief = o.sand ? o.sand.relief(wpos, dist) : null;
+  const relief = o.sand ? o.sand.relief(wpos, dist, cut) : null;
   const press: N = relief ? clamp(relief.h.negate(), 0.0, 1.0).mul(SAND_PRESS) : null;
   const albedo: N = press ? mix(mixedAlbedo, texture(set.map, baseUV).level(6.0).rgb, press) : mixedAlbedo;
   let col = albedo.mul(materialColor).mul(mix(float(1 - macroAmt), float(1 + macroAmt * 0.8), macroV))
@@ -337,8 +345,9 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   if (veil) col = mix(col, color(o.drift!.color), veil.mul(o.drift!.tint ?? DRIFT_TINT));
   if (relief) {
     // Freshly excavated grains stay visible on the lips, unlike the smoothed bed of the trench.
-    const deposits = (microT ? microT.a : macroV).sub(0.38).mul(relief.crest);
-    col = col.mul(relief.h.mul(SAND_SHADE).add(1.0)).mul(deposits.mul(0.53).add(1));
+    const deposits = (microT ? microT.a : macroV).sub(0.38).mul(relief.crest).mul(o.furrow ? 1 + o.furrow.clods : 1);
+    if (o.furrow) col = mix(col, col.mul(vec3(...o.furrow.fresh)), clamp(relief.h.negate(), 0.0, 1.0)); // (moist sand, blue snow, dark ash: what lay under the surface)
+    col = col.mul((o.furrow ? max(relief.h, 0.0) : relief.h).mul(SAND_SHADE).add(1.0)).mul(deposits.mul(0.53).add(1));
   }
   if (o.cloud) col = col.mul(cloudShade(o.cloud));
   mat.colorNode = col;
@@ -373,6 +382,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
     if (wetAmt > 0) n = normalize(mix(n, vec3(0,0,1), smoothstep(0.08,0.73,puddle)).add(vec3(core ? ripple.add(poolWaves(wpos, length(fwidth(wpos))).mul(puddle)) : ripple,0)));
     if (snowAmt > 0) n = mix(n, vec3(0, 0, 1), snowM.mul(0.78));
     if (veil) n = mix(n, vec3(0, 0, 1), veil.mul(0.55)); // (a veil is smooth: it hides the grain of the ground under it)
+    if (relief && o.furrow) n = vec3(n.xy.mul(relief.crest.mul(o.furrow.clods * 1.6).add(1)), n.z); // (what was thrown out lies on the rim in clods)
     if (press) n = mix(n, vec3(0, 0, 1), press);
     if ((o.glint ?? 0) > 0) {
       const g = glintGrains(wpos, dist);
@@ -398,7 +408,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   if (natural && !ice) rough = max(rough, float(rock ? 0.674 : 0.614).add(strata!.bed.mul(0.17)));
   if (gravel) rough = mix(rough,float(0.84),exposure.mul(gravel.a));
   if (ice) rough = mix(float(0.075), float(0.365), oneMinus(smoothstep(0.568, 0.918, sampleH)));
-  if (relief) rough = mix(rough, float(0.54), press).add(relief.crest.mul(0.13));
+  if (relief) rough = mix(rough, float(o.furrow?.floor ?? 0.54), press).add(relief.crest.mul(0.13));
   if (o.ledge && o.ledge.amount > 0) rough = mix(rough, float(o.ledge.rough ?? 0.8), ledgeM);
   if (wetAmt > 0) rough = mix(rough.mul(oneMinus(wetU.mul(0.5 * wetAmt))), float(0.055), puddle); // glossier wet road + crisp mirror puddles
   if (snowAmt > 0) rough = mix(rough, float(0.65), snowM);
@@ -409,7 +419,9 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   if (buried) rough = mix(rough, float(0.94), buried);
   mat.roughnessNode = tilt ? calmGloss(clamp(rough, 0.067, 1.0), tilt) : clamp(rough, 0.067, 1.0);
   // Hollows see less of the sky. three takes the same number to keep reflections out of them, so a crack does not shine like a mirror.
-  if (core) mat.aoNode = mix(float(1), smoothstep(span[0], span[0] + (span[1] - span[0]) * 0.55, sampleH).mul(0.42).add(0.58), oneMinus(puddle).mul(ssInv(140.0, 40.0, dist)));
+  // (a trench sees less of the sky, its walls least: this is what makes a furrow readable under a grey sky, where there is no shadow)
+  const trenchSky: N = relief && o.furrow ? oneMinus(clamp(clamp(relief.h.negate(), 0.0, 1.0).mul(0.3).add(clamp(length(relief.grad), 0.0, 1.2).mul(0.3)), 0.0, 0.58)) : float(1);
+  if (core) mat.aoNode = mix(float(1), smoothstep(span[0], span[0] + (span[1] - span[0]) * 0.55, sampleH).mul(0.42).add(0.58), oneMinus(puddle).mul(ssInv(140.0, 40.0, dist))).mul(trenchSky);
 
   // ---- emissive ----
   if (set.emissiveMap) mat.emissiveNode = (sampleSet?.emission ?? texture(set.emissiveMap, pUV).rgb).mul(color(o.emissive ?? '#ffffff')).mul(o.emissiveIntensity ?? 1.6);
@@ -438,7 +450,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   }
   if (o.sand?.lift && o.worldUV) {
     // The shoulder and road grids share positions. Limit the cut to less than their clearance over the terrain.
-    const lift = o.sand.lift(positionLocal.xz);
+    const lift = o.sand.lift(positionLocal.xz, cut);
     mat.positionNode = positionLocal.add(vec3(0, max(lift.mul(0.65), float(-0.044)), 0));
   }
   return mat;
