@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 17 (Wiederaufnahme, Branch-Stand `8be9bff` per shallow clone und `reset --hard` übernommen. Render-Sandbox weiter BLOCKED, siehe RENDER.STATE.md. Vorher Sitzung 16: Wiederaufnahme nach Unterbrechung, Branch-Stand `b026a5e` übernommen, Root-Verzeichnis per `reset --hard` auf den Branch gesetzt. Render-Sandbox weiter BLOCKED, in dieser Sitzung kein neuer Anmeldeversuch. Vorher Sitzung 15: Wiederaufnahme, Branch-Stand `7b4d2ce` übernommen. Vorher Sitzung 14: Wiederaufnahme nach Neustart, `.git` aus Branch wiederhergestellt; Render-Sandbox weiter BLOCKED, keine neuen Anmeldeversuche. Vorher Sitzung 13: Parallelbetrieb Teil 3, Sitzung 11 unterbrochen; Wiederaufnahme auf `01a29b76-…_Claude_B4`, Sitzung 6 war unterbrochen. Auftrag: Stand fortsetzen, Streckennamen unverändert)
+**Session Number:** 18 (Wiederaufnahme. Render-Sandbox auf 22811 und 22822 mit Vorgabe-Form erneut abgelehnt. 2A nicht begonnen, weil Teil 1 nicht abgenommen ist. Vorher Sitzung 17 (Wiederaufnahme, Branch-Stand `8be9bff` per shallow clone und `reset --hard` übernommen. Render-Sandbox weiter BLOCKED, siehe RENDER.STATE.md. Vorher Sitzung 16: Wiederaufnahme nach Unterbrechung, Branch-Stand `b026a5e` übernommen, Root-Verzeichnis per `reset --hard` auf den Branch gesetzt. Render-Sandbox weiter BLOCKED, in dieser Sitzung kein neuer Anmeldeversuch. Vorher Sitzung 15: Wiederaufnahme, Branch-Stand `7b4d2ce` übernommen. Vorher Sitzung 14: Wiederaufnahme nach Neustart, `.git` aus Branch wiederhergestellt; Render-Sandbox weiter BLOCKED, keine neuen Anmeldeversuche. Vorher Sitzung 13: Parallelbetrieb Teil 3, Sitzung 11 unterbrochen; Wiederaufnahme auf `01a29b76-…_Claude_B4`, Sitzung 6 war unterbrochen. Auftrag: Stand fortsetzen, Streckennamen unverändert)
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -34,6 +34,7 @@ Part of the Skill: arena-wa-state
 - **Abhängigkeit von Teil 1:** 3B braucht 1H (Material-Kern), Teil 1 ist noch offen. 3A, 3C, 3D und 3E sind startbar.
 - **Plan-Abweichung:** `PLAN.PART3.md` verlangt Start nach Abnahme von Teil 2. Der Auftraggeber hat den parallelen Start freigegeben. Der Merge ist kein Schritt, den der zweite Agent allein macht.
 - **Merge-Reihenfolge (Vorschlag):** Teil 2 zuerst in die Hauptlinie, dann Teil 3 mit Rebase. Konflikte erwartet in `data.ts` (nur die PODS-Abschnitte) und in den Sim-Baselines.
+- **2A:** nicht begonnen. Der Plan verlangt den Start erst nach Abnahme von Teil 1 (PLAN.PART2.md, Zeile 3). Teil 1 ist offen (1D, 1F, 1G, 1M warten auf GPU-Proben, 1H bis 1P nicht begonnen).
 - **Render-Sandboxes:** Dieser Agent nutzt `arena-sandbox-pve02-01` (CPU, Port 22811) und `arena-gpu-sandbox-pve02-01` (GPU, Port 22822), sobald die Anmeldung klappt. Der zweite Agent bekommt eigene Zugangsdaten vom Auftraggeber. Die Sandboxes werden nie geteilt.
 
 ## TODO PROGRESS LIST
@@ -225,6 +226,7 @@ Code von 1D, 1F, 1G und 1M ist fertig und besteht alle automatischen Prüfungen.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-26 (Sitzung 18) | Render-Sandbox | `5fce111` | paramiko Passwort-Login, je ein Versuch mit der Vorgabe-Form, CPU `22811` und GPU `22822`, Host-Key ignoriert | BLOCKED | `AuthenticationException` auf beiden Hosts. Kein Befehl auf dem Server ausgeführt. Keine weiteren Varianten. |
 | 2026-12-26 | 1D-Fix | `8be9bff` | npm run check nach Wiederherstellung (Sitzung 17, npm ci, sauberer Stand) | PASS | All tracks passed, Relay HTTP 200, Exit 0. |
 | 2026-12-26 (Sitzung 15) | Render-Sandbox | `7b4d2ce` | Anmeldung mit der Vorgabe-Form `Claude_B4_ab3429…` (Paramiko, Host-Key ignoriert, je ein Versuch) auf `22811` (CPU) und `22822` (GPU). Beide `AuthenticationException`. Keine weiteren Varianten. | BLOCKED | Auftraggeber prüft Passwort oder Schlüssel für beide Sandboxes. |
 | 2026-12-26 (Sitzung 14) | Render-Sandbox | `d7c87cb` | Repo-Wiederherstellung: `.git` aus Branch, `git reset --hard` auf HEAD (nur veraltete Dateien und Dateimodi). Keine Anmeldung auf 22811 oder 22822. | BLOCKED | Vorgabe-Passwörter in Sitzung 7 bis 12 abgelehnt. Auftraggeber muss Passwort oder Schlüssel bestätigen. |
@@ -311,7 +313,8 @@ Code von 1D, 1F, 1G und 1M ist fertig und besteht alle automatischen Prüfungen.
 ## COMMITS
 
 - **`8be9bffbcbf8df1e2a5c0162c9f3cc5f4c345750`:** STATE: Sitzung 16, Wiederaufnahme, Render-Sandbox weiter BLOCKED (kein neuer Anmeldeversuch).
-- **`THIS`:** STATE: Sitzung 17, Wiederaufnahme, npm run check auf `8be9bff` PASS, Render-Sandbox weiter BLOCKED (kein neuer Anmeldeversuch mit bekanntem Format).
+- **`THIS`:** STATE: Sitzung 18, Render-Sandbox erneut BLOCKED, 2A-Frage beantwortet (Gate: Teil 1 offen).
+- **`5fce111`:** STATE: Sitzung 17, Wiederaufnahme, npm run check PASS auf `8be9bff`, Render-Sandbox BLOCKED.
 - **`b026a5e`:** Sitzung 15: Wiederaufnahme auf Branch-Stand `7b4d2ce`, Render-Sandboxes erneut abgelehnt (BLOCKED). Teil 3 nicht berührt.
 - **`7b4d2ce`:** Sitzung 14: Wiederaufnahme, Repo wiederhergestellt, Render-Sandbox BLOCKED (keine neuen Versuche). Teil 3 nicht berührt.
 - **`d7c87cb`:** Sitzung 13: Parallelbetrieb Teil 3 dokumentiert. Base-Branch `Claude_part3-base` bei `e914bdb` angelegt, Handoff und Startbefehl dort committet. Render-Sandboxes weiterhin ohne Anmeldung (BLOCKED, kein neuer Versuch).

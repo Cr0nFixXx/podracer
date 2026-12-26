@@ -53,3 +53,8 @@ Zweiter Agent (Teil 3) bekommt eigene Zugangsdaten vom Auftraggeber. Die Sandbox
 - Immer nur ein schwerer Lauf gleichzeitig (10 Kerne, 24 GB RAM).
 - Performance-Tests und Optimierungen kommen erst in Teil 3 (Vorgabe des Auftraggebers).
 - Bildproben ablegen unter `User_Uploads/Bildproben/<Datum>/` und in der eigenen Branch committen.
+
+## Sitzung 18
+
+- Anmeldung mit der Vorgabe-Form (je ein Versuch, Host-Key ignoriert) auf `22811` und `22822`: `AuthenticationException` auf beiden. Nichts auf den Servern ausgeführt, `/root/RENDER.STATE.md` konnte nicht geprüft oder angelegt werden.
+- Nächste Aktion unverändert: Auftraggeber bestätigt das exakte Passwort oder stellt einen Schlüssel bereit. Dann zuerst prüfen, ob `/root/RENDER.STATE.md` existiert.
