@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 7 (Wiederaufnahme auf `01a29b76-…_Claude_B4`, Sitzung 6 war unterbrochen. Auftrag: Stand fortsetzen, Streckennamen unverändert)
+**Session Number:** 8 (Sitzung 7 unterbrochen; Wiederaufnahme auf `01a29b76-…_Claude_B4`, Sitzung 6 war unterbrochen. Auftrag: Stand fortsetzen, Streckennamen unverändert)
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -151,8 +151,6 @@ Code von 1D, 1F, 1G und 1M ist fertig und besteht alle automatischen Prüfungen.
 
 ### NEXT STEP
 
-### NEXT STEP
-
 0. Render-Sandbox: Anmeldung auf 22811 (CPU) und 22822 (GPU) klären, siehe `RENDER.STATE.md`. Bis dahin keine Render-Proben, keine neuen Schritte.
 1. Auftraggeber: Passwort der Render-Sandbox bestätigen oder Schlüssel bereitstellen. Die Anmeldung schlug mit `B4_…` und `Claude_B4_…` fehl. Danach Einrichtung nach [RENDER.STATE.md](RENDER.STATE.md).
 2. Auftraggeber: Entscheiden, wie die Linien zusammengeführt werden. Die 1H-Proben (`3a54a0d`, Branch `…_CLAUDE_9E`) gehören zu einer anderen Linie mit 27 Commits ab `84508b6`. Diese Branch (`…_Claude_B4`) hat 4 eigene Commits (1D-Fix). Ohne Freigabe nicht vermischen.
@@ -218,6 +216,7 @@ Code von 1D, 1F, 1G und 1M ist fertig und besteht alle automatischen Prüfungen.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-26 01:58 | Render-Sandbox | `9fa9716` | paramiko Passwort-Login, je ein Versuch, CPU `22811` und GPU `22822` | BLOCKED | `AuthenticationException` auf beiden Hosts. Kein Befehl auf dem Server ausgeführt. |
 | 2026-12-26 00:57 | Render-Sandbox | `221bd1a` | Erreichbarkeit beider Hosts ohne Passwort (`PreferredAuthentications=none`) | BLOCKED | Ports 22811 und 22822 erreichbar, Methoden `publickey,password`. Keine Anmeldung in diesem Lauf. Details in RENDER.STATE.md. |
 | 2026-12-25 | 1D-Fix | `e1fc51c` | npm run check, harness:build, build:web, check:net, build (Sitzung 7, sauberer Checkout von `e1fc51c`, npm ci) | PASS | Alle Exit 0. 17 Strecken, `All tracks passed`, Relay HTTP 200, `dist/index.html` 34,8 MB. |
 | 2026-12-25 | Sitzung 7 | `435032d` | Anmeldung externe Render-Sandbox (SSH, Port 22811, Benutzer root) | BLOCKED | Anmeldung mit zwei Passwortformen abgelehnt. Kein weiterer Versuch ohne bestätigtes Passwort. |
@@ -297,7 +296,8 @@ Code von 1D, 1F, 1G und 1M ist fertig und besteht alle automatischen Prüfungen.
 
 ## COMMITS
 
-- **`THIS`:** Sitzung 7 (vierter Lauf): Erreichbarkeit beider Sandboxes ohne Passwort geprüft, beide BLOCKED. Keine Anmeldung. RENDER.STATE.md ergänzt.
+- **`THIS`:** Sitzung 8: Anmeldung mit Passwort-Client auf beiden Sandboxes erneut abgelehnt, BLOCKED. RENDER.STATE.md ergänzt.
+- **`9fa9716`:** Sitzung 7 (vierter Lauf): Erreichbarkeit beider Sandboxes ohne Passwort geprüft, beide BLOCKED. Keine Anmeldung.
 - **`0aca536`:** Sitzung 7 (Wiederaufnahme): Sandbox weiter BLOCKED, `RENDER.STATE.md` angelegt, Linienkonflikt zu `…_CLAUDE_9E` dokumentiert, Nächste Aktion neu gesetzt.
 - **`1ccf2bc`:** Sitzung 7: Receipt zu externer Sandbox (BLOCKED, Anmeldung) und Verweis auf RTX-Proben in Branch `…_CLAUDE_9E`, nicht übernommen.
 - **`435032d`:** Sitzung 7: Receipt zu `e1fc51c`. Alle Freigabeprüfungen PASS, 1D-Fix automatisch verifiziert, Sichtprobe in voller Güte BLOCKED (Branch `01a29b76-…_Claude_B4`).
