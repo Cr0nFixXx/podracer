@@ -1,3 +1,7 @@
+import { plan as breakPlan, railId, railOf } from '../../src/game/breakage';
+import { breakShape } from '../../src/game/breakage/shapes';
+import { Pile, RESTING, Road, ROW } from '../../src/game/breakage/motion';
+import { trackEvent } from '../../src/net/protocol';
 import { buildArms, buildBoom, buildChute, buildColumn, buildGantry, buildGate, buildHoop, buildLeaf, buildMouth, buildPost, buildStump } from '../../src/game/buildings/pieces';
 import { buildStart } from '../../src/game/buildings/start';
 import { dice as startDice } from '../../src/game/buildings';
@@ -7192,6 +7196,56 @@ test('pieces along the road: every planet its own, every number finite, nothing 
     if (q > 0.5) prints.add(String(sum)); for (const p of Object.values(all)) { p.solid.dispose(); p.cloth?.dispose(); }
   }
   eq(prints.size, 8, 'different sets:');
+});
+
+// ---- plan step 2H: things that break
+const heapThings = (track: string) => { const td = buildTrack(TRACKS.find(t => t.id === track)!); return { td, list: breakPlan(td, td.def.theme) }; };
+test('breakage: every breakable obstacle has a thing in the dress of its world, light things stand clear of it and of the walls', () => {
+  for (const t of TRACKS) {
+    const { td, list } = heapThings(t.id), solid = list.filter(e => e.obstacle), light = list.filter(e => !e.obstacle);
+    eq(solid.length, td.obstacles.filter(o => o.kind < 3).length, `${t.id}: things for obstacles`); eq(new Set(list.map(e => e.id)).size, list.length, `${t.id}: numbers are unique`); ok(light.every(e => e.id >= 1000 && e.id < 10000), `${t.id}: numbers of light things`);
+    for (const e of solid) { eq(e.id, td.obstacles.indexOf(e.obstacle!), 'the number is the place in the list'); nearT(e.stand.scale * 2.3, e.obstacle!.r, 'as wide as the race thinks', 0.01); }
+    for (const e of light) { const o = solid.map(q => Math.hypot(q.stand.x - e.stand.x, q.stand.z - e.stand.z) - q.r).sort((a, b) => a - b)[0]; ok(o > 0.6, `${t.id}: a light thing stands ${o.toFixed(2)} m from an obstacle`); }
+  }
+});
+test('breakage: a thing is as large as its collision circle, falls into 12 … 32 pieces and stands on the ground', () => {
+  for (const kind of ['fracht', 'faesser', 'rohre', 'stamm', 'bojen', 'eisblock', 'kristall', 'fels'] as const) for (const q of [1, 3]) {
+    const s = breakShape(kind, 'desert', q), p = s.geometry.attributes.aRest.array as Float32Array; let wide = 0, low = 9, high = 0; for (let i = 0; i < p.length; i += 3) { if (p[i + 1] < 3) wide = Math.max(wide, Math.hypot(p[i], p[i + 2])); low = Math.min(low, p[i + 1]); high = Math.max(high, p[i + 1]); }
+    ok(s.bodies.length >= 12 && s.bodies.length <= 32, `${kind}: ${s.bodies.length} pieces`); ok(wide > 1.9 && wide < 2.95, `${kind}: ${wide.toFixed(2)} m wide, the race hits it at 2.3`); ok(low < 0.05 && low > -1, `${kind}: starts at ${low.toFixed(2)} m`); ok(high > 3 && high < 5.4, `${kind}: ${high.toFixed(2)} m high, a warning lamp has to stand out`);
+    ok(s.source < s.bodies.length && s.triangles < (q > 1 ? 26000 : 9000), `${kind}/${q}: ${s.triangles} triangles`); s.geometry.dispose();
+  }
+});
+test('breakage: the pieces of a hit come to rest on the road, inside its walls, within 9 s and 85 m (further down a slope)', () => {
+  for (const id of ['boonta', 'frost', 'jungle']) {
+    const { td, list } = heapThings(id); let n = 0;
+    for (const e of list.filter(q => q.obstacle?.breakable).slice(0, 5)) {
+      const P = td.paths[e.path], s = P.samples[e.idx], road = new Road(P.samples, P === td.main && td.main.closed), sh = breakShape(e.kind, td.def.theme, 1), pile = new Pile(sh.bodies, e.stand, e.seed, road, e.idx); sh.geometry.dispose();
+      pile.hit({ t: 0, by: 0, v: [s.tx * 140, 1, s.tz * 140], n: [-s.tx, -s.tz] }); pile.advance(9000, 1e6); ok(pile.awake <= 3, `${id}/${e.kind}: ${pile.awake} pieces still move after 9 s`); pile.advance(20000, 1e6); eq(pile.awake, 0, `${id}/${e.kind}: at rest`);
+      for (let k = 0; k < pile.bodies.length; k++) { const o = k * ROW; if (pile.s[o + 15] !== RESTING) continue; n++; road.at(pile.s[o], pile.s[o + 2], pile.s[o + 13]); const h = pile.s[o + 1] - road.y, far = Math.hypot(pile.s[o] - e.stand.x, pile.s[o + 2] - e.stand.z); ok(h > -0.35 && h < 3.2 * e.stand.scale, `${id}/${e.kind}: a piece lies at ${h.toFixed(2)} m`); ok(Math.abs(road.lat) < road.hw + 0.4, `${id}/${e.kind}: a piece lies beside the road`); const down = Math.max(0, e.stand.y - pile.s[o + 1]); ok(far < 85 + down * 2.5, `${id}/${e.kind}: ${far.toFixed(0)} m away, ${down.toFixed(0)} m further down`); }
+    }
+    ok(n > 50, `${id}: ${n} pieces looked at`);
+  }
+});
+test('breakage: the same heap whatever the frame rate, whenever the news arrive and in whatever order', () => {
+  const { td, list } = heapThings('boonta'), e = list.find(q => q.kind === 'faesser')!, P = td.paths[e.path], s = P.samples[e.idx], sh = breakShape(e.kind, 'desert', 1); sh.geometry.dispose();
+  const blow = { t: 5000, by: 1, v: [s.tx * 131.27, 0.4, s.tz * 131.27] as [number, number, number], n: [-s.tx, -s.tz] as [number, number] }, late = { ...blow, t: 5013, by: 0 }, at = (t: number, by: number, f: number) => ({ t, by, at: [e.stand.x + s.tx * f, e.stand.y + 1, e.stand.z + s.tz * f] as [number, number, number], d: [s.tx, s.tz] as [number, number], p: 11, r: 9 });
+  const w1 = at(6100, 0, 12), w2 = at(9000, 1, 25), w3 = at(9000, 0, 30), run = (f: (p: Pile) => void) => { const p = new Pile(sh.bodies, e.stand, e.seed, new Road(P.samples, true), e.idx); f(p); p.advance(40000, 1e6); eq(p.awake, 0, 'at rest:'); return p.print; };
+  const want = run(p => { p.hit(blow); p.push(w1); p.push(w2); p.push(w3); });
+  eq(run(p => { p.hit(blow); for (let t = 5000; t < 20000; t += 16.7) { if (t > 6100) p.push(w1); if (t > 9000) { p.push(w2); p.push(w3); } p.advance(t); } }), want, '60 pictures a second:');
+  eq(run(p => { p.hit(blow); for (let t = 5000; t < 20000; t += 71) { if (t > 6900) p.push(w1); if (t > 11000) { p.push(w3); p.push(w2); } p.advance(t); } }), want, '14 pictures a second, the waves come late and in another order:');
+  eq(run(p => { p.hit(late); p.advance(7000); p.hit(blow); p.push(w3); p.push(w1); p.advance(9900); p.push(w2); p.push(w1); p.hit(late); }), want, 'two machines hit it at once, the earlier hit counts:');
+  ok(run(p => p.hit(blow)) !== want, 'the waves do move something');
+});
+test('breakage: news about the track are checked – a broken message is dropped', () => {
+  const good = { k: 'brk', o: 12, t: 4000, v: [1, 2, 3], n: [0, 1] }; eq(trackEvent(good), good); eq(trackEvent({ ...good, extra: 1 }), good, 'nothing else gets through'); eq(trackEvent({ k: 'set', i: 2, t: 9 }), { k: 'set', i: 2, t: 9 });
+  for (const bad of [null, 5, {}, { ...good, o: 1.5 }, { ...good, t: NaN }, { ...good, v: [1, 2] }, { ...good, v: [1, 2, 1e9] }, { ...good, n: ['a', 0] }, { k: 'wav', t: 1, a: [0, 0, 0], d: [0, 1], p: 500, r: 5 }, { k: 'snap', t: 1 }]) eq(trackEvent(bad), null, JSON.stringify(bad));
+});
+test('breakage: a rail section has the same number and place everywhere, and only where a rail is drawn', () => {
+  for (const id of ['boonta', 'reef']) { const { td } = heapThings(id); let n = 0; td.paths.forEach((p, k) => { for (let i = 0; i + 2 < p.samples.length; i += 2) for (const side of [-1, 1]) { const r = railOf(td, railId(k, i, side)), a = p.samples[i]; if ((side > 0 ? a.hR : a.hL) > 0 || a.gap || a.lake) { eq(r, null, `${id}: no rail at ${k}/${i}`); continue; } if (!r) continue; n++; eq([r.path, r.i, r.side], [k, i, side], `${id}:`); } }); ok(n > 200, `${id}: ${n} sections`); }
+});
+test('breakage: what a hit costs has not changed – 7 % speed, the hull damage of its size, one hit per crate', () => {
+  const { td } = heapThings('boonta'), o = td.obstacles.find(q => q.breakable && q.path === 0)!, s = td.main.samples[o.idx], p = racer(PODS[0], td, o.idx, o.lat, o.y + 1.4), r0 = o.r; Object.assign(p, { yaw: Math.atan2(s.tx, s.tz), invuln: 0 }); p.pos.set(o.x - s.tx * (o.r + 1.5), o.y + 1.4, o.z - s.tz * (o.r + 1.5)); p.vel.set(s.tx * 100, 0, s.tz * 100); p.events.length = 0;
+  for (let k = 0; k < 12 && !o.broken; k++) stepPod(p, td, 1 / 120, 5, 1, false); const e = p.events.filter((q: PodState['events'][number]) => q.type === 'break'); eq(e.length, 1, 'one hit:'); ok(e[0].ref === o && e[0].strength === r0, 'the event names the obstacle'); const v = Math.hypot(p.vel.x, p.vel.z); ok(v > 88 && v < 95, `speed after the hit ${v.toFixed(1)} m/s of 100`);
 });
 
 // (last: it draws every world with the real post chain on a device made of paper, see shaderlimits.ts)

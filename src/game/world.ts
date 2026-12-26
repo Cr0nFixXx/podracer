@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Breakage } from './breakage';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { hasBuiltWall, THEMES, type ThemeDef } from './data';
 import type { GfxSettings } from './settings';
@@ -7,7 +8,7 @@ import { surfaceCore } from './render/surface';
 import { groundOptions, veilColor } from './groundOptions';
 import { caveMaterial, surfaceMaterial, type CaveOpts, type SurfaceOpts } from './materials';
 import { LAVA_TEX, SURF, SURFACES, surfaceOf, surfacePalette, trackSplashes } from './surfaces';
-import { TUNNEL_SHOULDER, mulberry32, tunnelArc, tunnelProfile, type Path, type Sample, type TrackData, type Obstacle } from './trackBuilder';
+import { TUNNEL_SHOULDER, mulberry32, tunnelArc, tunnelProfile, type Path, type Sample, type TrackData } from './trackBuilder';
 import { borderRocks, ROCK_VARIANTS } from './borderRocks';
 import { type BuildingSet, buildingSet, dice, pieceQuality, StartArea } from './buildings';
 import { buildColumn, buildMouth } from './buildings/pieces';
@@ -32,7 +33,7 @@ import { climbOver, weathered } from './flora/climb';
 import { TUNNEL_DECK } from './physics';
 import { addTrackDetail } from './trackDetail';
 import { GROUND_ORDER, registerScenery, StaticBatcher } from './trackMesh';
-import { boulderGeometry, pylonGeometry, cactusGeometry, crystalClusterGeometry, rockGeometry } from './decorGeo';
+import { pylonGeometry, cactusGeometry, crystalClusterGeometry, rockGeometry } from './decorGeo';
 import { addFarLand, addSkyline, buildTerrain, keepLand, makeTerrainField, recallLand, terrainCell, terrainMeshHeight } from './terrain';
 import { clipOutside } from './meshClip';
 import { buildSnowDeck } from './snowDeck';
@@ -74,7 +75,7 @@ export interface WorldTimings { texMs: number; trackMs: number; terrainMs: numbe
 export interface World {
   /** what grows (flora/); null on the moon */ plants: Plants | null;
   /** the rocks of the land, one field per family (rockKit.ts) */ rocks: RockField[];
-  breakObstacle: (o: Obstacle) => void; setLodBias: (v: number) => void;
+  /** what breaks on the road, and its pieces (breakage/) */ breakage: Breakage; setLodBias: (v: number) => void;
   /** how far away scenery still throws shadows, metres (the reach of the sun shadows: sunShadow.ts) */ setShadowReach: (m: number) => void;
   group: THREE.Group;
   heightAt: (x: number, z: number) => number;
@@ -88,7 +89,7 @@ export interface World {
   tvCams: THREE.Vector3[];
   glossy: THREE.Mesh[];
   emitters: Emitter[];
-  setPieces: { update: (t: number, raceTime: number, pods: PodState[], dt: number, frozen: boolean) => SetPieceFx[] };
+  setPieces: { update: (t: number, raceTime: number, pods: PodState[], dt: number, frozen: boolean, wait?: boolean) => SetPieceFx[] };
   /** 2026-12-05 – dynamic ground: the relief of the engines' furrows in loose ground (sandDeck.ts). null: the graphics setting is off
    *  or the track has no such ground. The game steps it. */
   sand: SandDeck | null;
@@ -749,9 +750,8 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   decorCells.push(...shoulderScree(edgeStrips, edgeY, field.edgeDist, stoneMat, group, gfx, disposables));
   decorCells.push(...chips.build(group, disposables));
   addArches(td, group, kitMat, disposables, rng, roadClear, heightAt, waterY, T === 'prison', kit);
-  // obstacle rocks on the track are the closest rocks of all → HQ boulder (wallMat has no uv repeat: 2.4 rock units per tile)
-  const obstRockH = gfx.geometry >= 2 ? heightSampler(rockTex) : undefined;
-  const obstFx = addObstacles(td, group, theme, stoneMat, disposables, gfx.geometry >= 2 ? boulderGeometry(gfx.geometry >= 3 ? 6 : 5, 9, 1.05, obstRockH, 2.4) : undefined);
+  addObstacles(td, group, stoneMat, disposables);
+  const breakage = new Breakage(td, theme, rockTex, geoQ); group.add(breakage.group); disposables.push(breakage); // (plan step 2H: what breaks when a pod goes through it)
   addBorderRocks(td, gfx, field.edgeDist, kit);
   // plan step 2D: scree at the foot of the slopes (litter.ts), stones of the same kit
   const litterGround = { land: groundY, clear: (x: number, z: number, r: number, m?: number) => field.roadClear(x, z, r, m), sea: waterY }, litterSeed = 9241 + td.N;
@@ -880,6 +880,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const driftSurf = theme.id === 'ice' ? SURF.snow : theme.id === 'desert' || theme.id === 'mesa' ? SURF.sand : -1;
   const drift = surfBlend.has(driftSurf) ? { mat: surfBlend.get(driftSurf)!, tile: SURFACES[driftSurf].tex!.tile, same: [driftSurf, theme.id === 'ice' ? SURF.powder : SURF.dunes] } : undefined;
   const detail = addTrackDetail(td, theme, group, disposables, rng, rockMat, { across, disp: roadDispOff, detail: gfx.detail, builds, geometry: geoQ, tvCams, batcher, groundTex, heightAt: (x, z) => groundMin(x, z, 1.8), drift });
+  breakage.dropRail = detail.dropRail;
   batcher.build(group, disposables);
 
   const timings: WorldTimings = {
@@ -907,6 +908,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     cover.update(cam); plants?.update(cam); for (const a of starts) a.update(cam);
     updateScenery(cam, lodB2, shReach);
     for (const f of rockFields) f.update(cam, lodB2, shReach);
+    breakage.show(cam);
   };
   const update = (t: number, cam?: THREE.Vector3, pods?: PodPos[]) => {
     smoke.update(t); life.update(t, pods); detention?.(t);
@@ -915,7 +917,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     props.update(t); detail.update(t); mech.update(t); flyers.update(t); prison?.update(t, cam, pods); snowDeck?.update();
   };
   return {
-    breakObstacle: obstFx.breakObstacle, setLodBias, setShadowReach, plants,
+    breakage, setLodBias, setShadowReach, plants,
     group, heightAt, update, view, flashField: detail.flashField, nearAudio: life.nearAudio, cascades, timings,
     rocks: rockFields, tvCams, glossy, emitters: props.emitters, setPieces, sand: sandDeck, water: waterDeck, lava: lavaDeck, prison,
     ambience,
@@ -1712,21 +1714,6 @@ function addStartArea(td: TrackData, group: THREE.Group, theme: ThemeDef, gfx: G
 function rockGeo(detail: number, seed: number, stretch = 1) { return rockGeometry(detail, seed, stretch); }
 /** Session 20: blurred height lookup (0..1, wraps) from the height channel (`map.a`) of a texture set – drives the CPU displacement of
  *  the HQ boulders, so the relief of a rock matches the picture on it. `res`² cells ≈ two vertices per cell on a boulder. */
-function heightSampler(set: { map: THREE.Texture }, res = 16): ((u: number, v: number) => number) | undefined {
-  const img = set.map.image as { data?: ArrayLike<number>; width?: number } | undefined, d = img?.data, W = img?.width ?? 0;
-  if (!d || W < res || d.length < W * W * 4) return undefined;
-  const cell = W / res, st = Math.max(1, Math.floor(cell / 8)), out = new Float32Array(res * res); let mn = 1e9, mx = -1e9;
-  for (let y = 0; y < res; y++) for (let x = 0; x < res; x++) {
-    let sum = 0, c = 0; for (let j = 0; j < cell; j += st) for (let i = 0; i < cell; i += st) { sum += d[(Math.floor(y * cell + j) * W + Math.floor(x * cell + i)) * 4 + 3]; c++; }
-    const h = sum / c; out[y * res + x] = h; mn = Math.min(mn, h); mx = Math.max(mx, h);
-  }
-  const k = mx - mn > 1 ? 1 / (mx - mn) : 0; for (let i = 0; i < out.length; i++) out[i] = k ? (out[i] - mn) * k : 0.5;
-  return (u, v) => {
-    const fx = (u - Math.floor(u)) * res - 0.5, fy = (v - Math.floor(v)) * res - 0.5, x0 = Math.floor(fx), y0 = Math.floor(fy), tx = fx - x0, ty = fy - y0;
-    const at = (x: number, y: number) => out[((y % res + res) % res) * res + ((x % res + res) % res)];
-    return (at(x0, y0) * (1 - tx) + at(x0 + 1, y0) * tx) * (1 - ty) + (at(x0, y0 + 1) * (1 - tx) + at(x0 + 1, y0 + 1) * tx) * ty;
-  };
-}
 
 /** A sector of instanced scenery: hidden beyond `view2`, far twin beyond `lod2` (squared distances from the sector centre); shadows
  *  only within the reach of the sun shadows + `pad` (`setShadowReach`). */
@@ -2022,82 +2009,17 @@ function addArches(
   const mesh = new THREE.Mesh(merged, mat); mesh.castShadow = true; mesh.receiveShadow = true; group.add(mesh); disp.push(merged);
 }
 
-function addObstacles(td: TrackData, group: THREE.Group, theme: ThemeDef, rockMat: THREE.Material, disp: { dispose: () => void }[], hqRock?: THREE.BufferGeometry) {
-  // High-contrast yellow/black hazard texture + luminous amber/red beacons so EVERY obstacle pops at 750 km/h!
-  const hzCv = document.createElement('canvas'); hzCv.width = hzCv.height = 128; const hc = hzCv.getContext('2d')!;
-  hc.fillStyle = '#f0b418'; hc.fillRect(0, 0, 128, 128); hc.fillStyle = '#141518';
-  for (let i = -128; i < 256; i += 32) { hc.beginPath(); hc.moveTo(i, 0); hc.lineTo(i + 16, 0); hc.lineTo(i + 16 - 128, 128); hc.lineTo(i - 128, 128); hc.fill(); }
-  const hzTex = new THREE.CanvasTexture(hzCv); hzTex.colorSpace = THREE.SRGBColorSpace; hzTex.wrapS = hzTex.wrapT = THREE.RepeatWrapping;
-  const hazMat = new THREE.MeshStandardMaterial({ map: hzTex, roughness: 0.44, metalness: 0.25, emissive: '#ff9a10', emissiveIntensity: 0.22 });
-  const warn = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff5418').multiplyScalar(1.45) });
-  const ringGlow = new THREE.MeshBasicMaterial({ color: new THREE.Color(theme.barrierColor).multiplyScalar(1.4) });
-  const mastMat = new THREE.MeshStandardMaterial({ color: '#2b2f36', metalness: 0.8, roughness: 0.4 });
-  disp.push(hzTex, hazMat, warn, ringGlow, mastMat);
-
-  const rocks: THREE.Matrix4[] = [], cols: THREE.Matrix4[] = [], rings: THREE.Matrix4[] = [];
-  const boxes: THREE.Matrix4[] = [], beacons: THREE.Matrix4[] = [], masts: THREE.Matrix4[] = [];
-  const q = new THREE.Quaternion(), e = new THREE.Euler(), I = new THREE.Quaternion();
-  const C = (x: number, y: number, z: number, qq: THREE.Quaternion, sx: number, sy: number, sz: number) => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), qq, new THREE.Vector3(sx, sy, sz));
-
-  // every instance remembers its obstacle so a smashed one can be removed from all instanced meshes
-  let cur: Obstacle | null = null; const refs = new Map<Obstacle, [THREE.Matrix4[], number][]>();
-  const add = (list: THREE.Matrix4[], m: THREE.Matrix4) => { let l = refs.get(cur!); if (!l) { l = []; refs.set(cur!, l); } l.push([list, list.length]); list.push(m); };
-  // Align ground warning rings & crates flush to the local 3D road slope + bank, and embed obstacle bases into the road slab!
-  const surfQ = (o: Obstacle) => {
-    const P = td.paths[o.path].samples, n = P.length, s = P[o.idx];
-    const sA = P[Math.max(0, o.idx - 2)], sB = P[Math.min(n - 1, o.idx + 2)];
-    const ds = Math.max(1, Math.hypot(sB.x - sA.x, sB.z - sA.z));
-    const sl = ((sB.y - o.lat * sB.bank) - (sA.y - o.lat * sA.bank)) / ds;
-    const fwd = new THREE.Vector3(s.tx, sl, s.tz).normalize();
-    const locX = new THREE.Vector3(-s.rx, s.bank, -s.rz).normalize();
-    const up = new THREE.Vector3().crossVectors(fwd, locX).normalize();
-    locX.crossVectors(up, fwd).normalize();
-    return new THREE.Quaternion().setFromRotationMatrix(new THREE.Matrix4().makeBasis(locX, up, fwd));
-  };
-  for (const o of td.obstacles) {
-    if (o.kind >= 3) continue;
-    cur = o;
-    const sq = surfQ(o);
-    add(rings, C(o.x, o.y + 0.1, o.z, sq, o.r * 1.18, 1.3, o.r * 1.18));
-    if (o.kind === 0) {
-      e.set((o.idx * 0.13) % 0.24 - 0.12, o.idx * 1.3, 0); q.setFromEuler(e);
-      const hRock = o.r * 1.55;
-      add(rocks, C(o.x, o.y + hRock * 0.28, o.z, q.clone(), o.r * 1.08, hRock, o.r * 1.08)); // deeply embedded base (never floats on slopes!)
-      add(masts, C(o.x, o.y + hRock * 0.9 + 1.0, o.z, I, 1, 2.4, 1));
-      add(beacons, C(o.x, o.y + hRock * 0.9 + 2.35, o.z, I, 1.15, 1.15, 1.15));
-    } else if (o.kind === 1) {
-      add(cols, C(o.x, o.y, o.z, I, o.r, 1, o.r));
-      for (const h of [2.0, 4.6, 7.2]) add(rings, C(o.x, o.y + h, o.z, I, o.r * 0.96, 1.1, o.r * 0.96));
-      add(beacons, C(o.x, o.y + 9.8, o.z, I, 1.25, 1.25, 1.25));
-    } else {
-      const rq = sq.clone().multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), o.idx));
-      const bh = o.r * 1.48;
-      add(boxes, C(o.x, o.y + bh * 0.42 - 0.12, o.z, rq, o.r * 1.42, bh, o.r * 1.42)); // tilted with road + embedded bottom
-      add(masts, C(o.x, o.y + bh * 0.92 + 0.8, o.z, I, 1, 1.8, 1));
-      add(beacons, C(o.x, o.y + bh * 0.92 + 1.85, o.z, I, 1.15, 1.15, 1.15));
-    }
-  }
-  const meshOf = new Map<THREE.Matrix4[], THREE.InstancedMesh>();
-  const inst = (geo: THREE.BufferGeometry, mat: THREE.Material, list: THREE.Matrix4[]) => {
-    if (!list.length) { geo.dispose(); return; }
-    const im = new THREE.InstancedMesh(geo, mat, list.length); list.forEach((m, i) => im.setMatrixAt(i, m));
-    im.castShadow = false; im.receiveShadow = true; im.computeBoundingSphere(); group.add(im); disp.push(geo); meshOf.set(list, im);
-  };
-  if (hqRock && !rocks.length) hqRock.dispose();
-  inst(hqRock && rocks.length ? hqRock : rockGeo(2, 9, 1.05), rockMat, rocks);
-  const colGeo = mergeGeometries([
+/** The rock pillars in the way. They do not break; their striped collar, and everything that does break, is drawn by breakage/. */
+function addObstacles(td: TrackData, group: THREE.Group, rockMat: THREE.Material, disp: { dispose: () => void }[]) {
+  const cols = td.obstacles.filter(o => o.kind === 1); if (!cols.length) return;
+  const geo = mergeGeometries([
     new THREE.CylinderGeometry(1.18, 1.32, 2.2, 12).translate(0, -1.05, 0), // buried plinth prevents slope under-gap
     new THREE.CylinderGeometry(1.02, 1.18, 1.4, 12).translate(0, 0.7, 0),
     new THREE.CylinderGeometry(0.84, 0.98, 7.6, 12).translate(0, 4.8, 0),
     new THREE.CylinderGeometry(1.05, 0.86, 1.0, 12).translate(0, 9.0, 0),
   ].map(x => x.toNonIndexed()))!;
-  inst(colGeo, rockMat, cols);
-  inst(new THREE.TorusGeometry(0.98, 0.13, 6, 24).rotateX(Math.PI / 2), ringGlow, rings);
-  inst(new THREE.BoxGeometry(1, 1, 1), hazMat, boxes);
-  inst(new THREE.CylinderGeometry(0.1, 0.14, 1, 6), mastMat, masts);
-  inst(new THREE.OctahedronGeometry(0.48, 1), warn, beacons);
-  const ZERO_M = new THREE.Matrix4().makeScale(0, 0, 0);
-  return { breakObstacle: (o: Obstacle) => { for (const [list, i] of refs.get(o) ?? []) { const im = meshOf.get(list); if (im) { im.setMatrixAt(i, ZERO_M); im.instanceMatrix.needsUpdate = true; } } } };
+  const im = new THREE.InstancedMesh(geo, rockMat, cols.length); cols.forEach((o, i) => im.setMatrixAt(i, new THREE.Matrix4().makeScale(o.r, 1, o.r).setPosition(o.x, o.y, o.z)));
+  im.castShadow = im.receiveShadow = true; im.computeBoundingSphere(); group.add(im); disp.push(geo);
 }
 
 function buildZeroGTubes(path: Path, group: THREE.Group, mat: THREE.Material, ribMat: THREE.Material, disp: { dispose: () => void }[], theme: ThemeDef) {

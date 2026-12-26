@@ -31,7 +31,6 @@ Offene Entwicklungsarbeit, nach Thema geordnet. Die [Messungen zu den Strecken](
 
 ## Mehrspieler und Betrieb
 
-- [ ] **Online-Synchronisation:** Zerstörte Hindernisse und Zustandswechsel der Set-Pieces zwischen Rechnern übertragen. Das [Pod-Paket](src/net/protocol.ts) übermittelt keine gemeinsamen Streckenereignisse.
 - [ ] **Stockender Host:** Die Gegner-Simulation gegen längere Renderpausen des Hosts absichern. `SnapBuffer` extrapoliert maximal 250 ms. [Netzmodell](docs/adr/0004-splitscreen-und-online.md)
 - [ ] **Splitscreen:** Doppelte Zeichenarbeit pro Ansicht reduzieren. Für Kaskaden und dynamische Oberflächen ist eine getrennte Zustandsverwaltung nötig, bevor die Sperren in `Game.splitGfx` entfallen können.
 - [ ] **Webbetrieb:** Für öffentliches Hosting die Bereitstellung des statischen Builds und eines TLS-gesicherten WebSocket-Endpunkts festlegen. [Relay](server/relay.mjs)

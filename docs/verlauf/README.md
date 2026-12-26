@@ -6,6 +6,7 @@
 
 | Datum | Änderung | Nachweis |
 |---|---|---|
+| 26.12. | [Zerbrechliches: Hindernisse, Geländer, Trümmer](2026-12-26-zerbrechliches.md) | Relay-Test mit zwei Rechnern auf verschiedenen Grafikstufen, Fahrt durch eine Kiste im laufenden Spiel, Bildproben auf sechs Welten |
 | 26.12. | [Bauten: acht Bausprachen, acht Startanlagen](2026-12-26-bauten.md) | Bildproben auf 17 Strecken, Test der Höhen und Längen je Planet |
 | 26.12. | [Vegetation: 19 Arten, Wind, Schneelast](2026-12-26-vegetation.md) | Pflanzen im Bild an sieben Orten auf Ultra gezählt, Bildproben auf vier Welten |
 | 26.12. | [Fluide: Meer, Lava, Methan, Bäche, Fälle](2026-12-26-fluide.md) | Bildproben auf neun Strecken, WebGPU und WebGL2, Blick aus 60 m |

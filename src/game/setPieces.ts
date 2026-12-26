@@ -57,6 +57,7 @@ interface AsteroidSkin { cliff: THREE.Texture; regolith: THREE.Texture; quality:
 export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Group, disp: Disp, rockMat: THREE.Material,
     heightAt: (x: number, z: number) => number, skins: BuildingSet, geometry: number, skin?: AsteroidSkin) {
   const S = td.main.samples, N = S.length; const fns: Fn[] = [];
+  let waits = false; // online, on a guest: arches come down when the host says so
   if (!td.setPieces.length && !td.zgRocks.length) return { update: (): SetPieceFx[] => [] };
   // Reuse the six silhouettes and one material. A separate bound per rock
   // keeps a second tube kilometres away out of camera and shadow passes.
@@ -321,10 +322,13 @@ export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Grou
       fns.push((_t, rt, pods, dt, frozen, fx) => {
         if (sp.state === 0) {
           if (frozen || rt < 1) return;
+          if (waits && sp.cue === undefined) return; // (online the host says when, otherwise the rocks would lie elsewhere on every machine)
           let lead: PodState | null = null; for (const p of pods) if (p.path === 0 && p.dead <= 0 && (!lead || p.prog > lead.prog)) lead = p;
-          if (!lead) return;
+          if (!lead && !waits) return;
+          if (lead && !waits) {
           let ahead = sp.idx - lead.idx; if (td.main.closed) { if (ahead < -N / 2) ahead += N; if (ahead > N / 2) ahead -= N; }
           if (!((td.main.closed ? lead.lap >= 1 : true) && ahead > 0 && ahead < 70)) return;
+          }
           sp.state = 1; fx.push({ type: iceBridge ? 'ice' : 'collapse', x: sp.x, y: sp.y + 20, z: sp.z, strength: 1 });
           const targets: [number, number][] = [[-0.45, -14], [0.38, 4], [-0.02, 22]];
           falling.forEach((m, i) => {
@@ -361,5 +365,5 @@ export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Grou
       });
     }
   }
-  return { update: (t: number, rt: number, pods: PodState[], dt: number, frozen: boolean) => { const fx: SetPieceFx[] = []; for (const f of fns) f(t, rt, pods, dt, frozen, fx); return fx; } };
+  return { update: (t: number, rt: number, pods: PodState[], dt: number, frozen: boolean, wait = false) => { waits = wait; const fx: SetPieceFx[] = []; for (const f of fns) f(t, rt, pods, dt, frozen, fx); return fx; } };
 }

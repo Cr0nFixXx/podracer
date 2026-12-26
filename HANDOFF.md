@@ -4,7 +4,7 @@
 
 ## Aktueller Auftrag
 
-Grafik, Strecken, Pods und HUD werden in 103 Schritten erneuert. **Teil 1 (Grafikengine) ist abgenommen**, dazu der Messstand 4A. Teil 2 läuft auf diesem Branch: 2A bis 2F sind geliefert, aktuell ist 2G (Architekturbaukasten und Startanlagen). Die Mängelliste, die Teil 2 abarbeitet, steht im [Abnahmebericht](docs/verlauf/2026-12-26-abnahme-teil1.md). Bildproben laufen auf der GPU-Sandbox, Pflichtprüfungen auf der CPU-Sandbox. Beide sind eingerichtet, Anleitung dort unter `/root/RENDER.STATE.md`.
+Grafik, Strecken, Pods und HUD werden in 103 Schritten erneuert. **Teil 1 (Grafikengine) ist abgenommen**, dazu der Messstand 4A. Teil 2 läuft auf diesem Branch: 2A bis 2G sind geliefert, aktuell ist 2H (zerstörbare Objekte). Die Mängelliste, die Teil 2 abarbeitet, steht im [Abnahmebericht](docs/verlauf/2026-12-26-abnahme-teil1.md). Bildproben laufen auf der GPU-Sandbox, Pflichtprüfungen auf der CPU-Sandbox. Beide sind eingerichtet, Anleitung dort unter `/root/RENDER.STATE.md`.
 
 | Datei | Inhalt |
 |---|---|

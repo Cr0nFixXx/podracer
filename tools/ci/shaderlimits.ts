@@ -129,6 +129,10 @@ async function world(theme: string) {
   const dust = new Particles(1.5, 0, 2, { shadows: shadow, compute: true }), at = new THREE.Vector3(0, 1, 0); dust.alpha.mat.name = 'dust'; dust.add.mat.name = 'glow'; scene.add(dust.group); // (one billow and one spark: what is not drawn is not counted)
   for (const pool of [dust.alpha, dust.add]) pool.spawn(at, at, 9, 1, 2, new THREE.Color(1, 1, 1), new THREE.Color(1, 1, 1), 0.5, 1, 0, PUFF);
   dust.update(0.016, camera.position, 0); dust.alpha.field!.pod(0, at, at); dust.alpha.field!.step(renderer, 0.016);
+  { // what breaks (breakage/): its pieces take their place from a texture in the vertex stage
+    const { breakShape } = await import('../../src/game/breakage/shapes'), { breakSkin, WIDE } = await import('../../src/game/breakage/skin'), g = breakShape('kristall', theme, 1).geometry, cells = new THREE.DataTexture(new Float32Array(WIDE * 4).fill(1), WIDE, 1, THREE.RGBAFormat, THREE.FloatType); cells.minFilter = cells.magFilter = THREE.NearestFilter; cells.needsUpdate = true;
+    g.setAttribute('aObj', new THREE.InstancedBufferAttribute(new Float32Array(1), 1)); g.instanceCount = 1; const mesh = new THREE.Mesh(g, breakSkin(theme, set('Bruch'), cells)); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh);
+  }
   const post = new NextPost(renderer, scene, camera, gfx, { world: theme, sun, sunShadow: shadow, flare: true, rain: 0 } as Any);
   for (let i = 0; i < 2; i++) { shadow.update(new THREE.Vector3(0, 1, 0), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)); post.render(1 / 60); }
   post.dispose(); lamps.dispose();

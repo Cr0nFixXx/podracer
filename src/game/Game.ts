@@ -59,7 +59,7 @@ import { applyAtmosphere, valleyHaze } from './atmosphere';
 import type { LifeAudio } from './wildlife';
 import { PlayerView, rearCamera, seatCamera } from './playerView';
 import { raceOver, soloSession, viewFov, viewRects, type Human, type NetRace, type RaceSession } from './session';
-import { GO_LEAD, INTERP_DELAY, LOAD_WAIT, SEND_HZ, SnapBuffer, packPod, unpackPod } from '../net/protocol';
+import { GO_LEAD, INTERP_DELAY, LOAD_WAIT, SEND_HZ, SnapBuffer, packPod, unpackPod, trackEvent, type TrackEvent } from '../net/protocol';
 import type { NetMsg } from '../net/lobby';
 import type { RelayMsg } from '../net/client';
 
@@ -382,7 +382,7 @@ export class Game {
     this.updateLights();
     this.particles.seedWarmup(this.camera.position);
     for (const p of this.pods) if (!p.isPlayer) p.visual?.setDistance(10, true); // expose both near & far LOD once for compilation
-    this.debris.warm(true); this.scrap.warm(true); this.wreckage.warm(true);
+    this.world.breakage.warm(true); this.debris.warm(true); this.scrap.warm(true); this.wreckage.warm(true);
     const restoreLakes = warmLakeSurfaces(this.world);
     try {
       for (const v of this.views) {
@@ -392,7 +392,7 @@ export class Game {
       }
     } finally { restoreLakes(); }
     r.setCanvasTarget(this.views[0].target);
-    this.debris.warm(false); this.scrap.warm(false); this.wreckage.warm(false);
+    this.world.breakage.warm(false); this.debris.warm(false); this.scrap.warm(false); this.wreckage.warm(false);
     this.particles.clear();
     for (const p of this.pods) if (!p.isPlayer) p.visual?.setDistance(p.pos.distanceTo(this.camera.position), false);
     if (this.disposed) return;
@@ -693,7 +693,7 @@ export class Game {
       }
     }
     // set pieces
-    for (const f of this.world.setPieces.update(this.clock, this.raceTime, this.pods, dt, frozen)) {
+    for (const f of this.world.setPieces.update(this.clock, this.raceTime, this.pods, dt, frozen, !!this.net && !this.net.host)) {
       let dMin = Infinity; // One world sound, one dust cloud, individual shake and messages.
       for (const v of this.views) this.withView(v, () => {
         const d = Math.hypot(f.x - this.player.pos.x, f.z - this.player.pos.z); dMin = Math.min(dMin, d);
@@ -707,6 +707,8 @@ export class Game {
       if (f.type === 'dust' && dMin < 340) this.particles.dust(this.tmpV.set(f.x, f.y, f.z), ZERO, this.dustCol, 18);
       else if (f.type === 'ice' && dMin < 380) this.particles.dust(this.tmpV.set(f.x, f.y, f.z), ZERO, C_ICE, 22);
     }
+    // what breaks on the road, on every machine alike (breakage/, plan step 2H)
+    this.tell(this.world.breakage.step(this.raceTime * 1000, dt, frozen ? [] : this.pods, this.net?.slot ?? 0)); if (this.net?.host) this.tell(this.world.breakage.cues(this.td));
     // deaths / finish
     for (const p of this.pods) {
       if (p.remote) continue; // (its own machine puts it back and sees it home)
@@ -763,7 +765,7 @@ export class Game {
     if (!frozen) this.td.snow?.settle(dt, this.env.wind);
     this.updateVisuals(dt);
     this.updateLights(); this.updateShields(dt);
-    this.world.plants?.falls(dt, this.particles); this.particles.update(dt, this.camera.position, this.clock); this.stirDust(dt); this.debris.update(dt); this.scrap.update(dt);
+    this.world.plants?.falls(dt, this.particles); this.world.breakage.look(this.particles, this.camera.position); this.particles.update(dt, this.camera.position, this.clock); this.stirDust(dt); this.debris.update(dt); this.scrap.update(dt);
     this.wreckage.update(dt, this.world.heightAt);
     for (const v of this.views) v.trackCam(dt);
     { // tracks in loose ground: the flat stripes (groundTracks.ts) and, with the dynamic ground, their relief around the camera (sandDeck.ts)
@@ -846,7 +848,10 @@ export class Game {
     } else if (d.k === 'go' && m.from === 0) this.goAt = d.at;
     else if (d.k === 'end' && m.from === 0 && !this.finishShown) { this.state = 'post'; this.finishShown = true; this.cb.onFinish(d.results); }
     else if (d.k === 'quit') this.dropHuman(m.from);
+    else { const e = trackEvent(d); if (e) this.world.breakage.take(e, m.from); }
   }
+  /** what happened to the track on this machine goes to the others */
+  private tell(news: (TrackEvent | null)[]) { if (this.net) for (const e of news) if (e) this.net.client.send(e satisfies NetMsg); }
   /** Pods computed elsewhere take their state of INTERP_DELAY s ago; one that just blew up blows up here too. */
   private netFollow(dt: number, frozen: boolean) {
     const t = this.net!.client.now() / 1000 - INTERP_DELAY, row = this.netRow;
@@ -1051,6 +1056,7 @@ export class Game {
         const e = p.events[ei];
         this.tmpV.set(e.x, e.y, e.z);
         if (e.type === 'wall' || e.type === 'obstacle' || e.type === 'pod') {
+          if (e.type === 'wall') this.tell([this.world.breakage.rail(p, e.strength, this.raceTime * 1000, this.net?.slot ?? 0)]);
           if (near) {
             this.particles.sparks(this.tmpV, this.tmpV2.set(e.nx, 0.3, e.nz), p.vel, 8 + e.strength * 0.8);
             if (e.type === 'wall') this.world.flashField(e.x, e.y + 0.6, e.z, e.strength);
@@ -1069,13 +1075,13 @@ export class Game {
             if (ov?.hitMark) { worldToBody(o, ov.body.position.z, this.tmpV2.set(wx, o.pos.y, wz)); ov.hitMark(this.tmpV2.x, this.tmpV2.y, this.tmpV2.z, e.strength); }
           }
         } else if (e.type === 'break') {
-          if (e.ref) this.world.breakObstacle(e.ref);
-          if (dist < 420) { this.tmpC.copy(this.dustBase).multiplyScalar(0.6); this.particles.debris(this.tmpV, p.vel, this.tmpC); this.debris.spawn(e.x, e.y, e.z, e.y, p.vel, this.tmpC, e.strength, 16); }
+          if (e.ref) this.tell([this.world.breakage.broke(e.ref, p.vel, e.nx, e.nz, this.raceTime * 1000, this.net?.slot ?? 0)]);
           if (p.isPlayer || dist < 130) this.audio.cues?.impact('break', 18 + 9 * e.strength, this.soundPan(e.x, e.z), p.isPlayer ? 0 : dist);
         } else if (e.type === 'land') {
           if (near) this.particles.dust(this.tmpV, p.vel, this.dustCol, 8);
           if (p.isPlayer) this.audio.cues?.impact('land', e.strength, 0, 0, surfaceOf(this.td.paths[p.path].samples[p.idx]?.surf).id);
         } else if (e.type === 'explode') {
+          if (!p.remote) this.tell(this.world.breakage.blast(e.x, e.y, e.z, 15, 24, this.raceTime * 1000, this.net?.slot ?? 0));
           if (dist < 480) { // the pod flies apart in its own colours
             this.particles.explosion(this.tmpV); const cols = this.colorsOf(p);
             damageModel(p.def.id).parts.forEach((_, index) => {

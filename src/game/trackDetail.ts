@@ -225,8 +225,8 @@ export function addTrackDetail(td: TrackData, theme: ThemeDef, group: THREE.Grou
     new THREE.BoxGeometry(0.1, 0.95, 0.12).rotateZ(0.42).translate(0.24, 0.44, 0),
     new THREE.BoxGeometry(0.26, 0.1, 0.28).translate(0, 1.38, 0),
   ].map(g => g.toNonIndexed()));
-  inst(postGeo, postMat, posts, false); // skip rendering 900 track-wide 18cm posts into the 3K shadow map
-  inst(new THREE.BoxGeometry(0.24, 0.1, 0.3), glowMat, caps, false);
+  const postMesh = inst(postGeo, postMat, posts, false); // skip rendering 900 track-wide 18cm posts into the 3K shadow map
+  const capMesh = inst(new THREE.BoxGeometry(0.24, 0.1, 0.3), glowMat, caps, false);
   inst(new THREE.BoxGeometry(0.32, 0.14, 0.6), studA, studsA, false);
   inst(new THREE.BoxGeometry(0.32, 0.14, 0.6), studB, studsB, false);
   inst(new THREE.BoxGeometry(0.16, 0.13, 1.45), glowMat, canyonLights, false);
@@ -541,5 +541,20 @@ export function addTrackDetail(td: TrackData, theme: ThemeDef, group: THREE.Grou
     if (ventRing.instanceColor) ventRing.instanceColor.needsUpdate = true;
     if (ventCore?.instanceColor) ventCore.instanceColor.needsUpdate = true;
   };
-  return { update, flashField };
+  /** Takes the rail away between two of its samples, 4 m around a point: its triangles are folded into nothing. The post there goes too. */
+  let railMeshes: THREE.Mesh[] | null = null;
+  const dropRail = (x: number, y: number, z: number, tx: number, tz: number) => {
+    railMeshes ??= (() => { const l: THREE.Mesh[] = []; group.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh && m.geometry.index && (m.material === railMat || m.material === glowMat) && !(m as THREE.InstancedMesh).isInstancedMesh) l.push(m); }); return l; })();
+    for (const m of railMeshes) {
+      const g = m.geometry, p = g.attributes.position, idx = g.index!; if (!g.boundingSphere) g.computeBoundingSphere(); if (g.boundingSphere!.center.distanceTo(new THREE.Vector3(x, y, z)) > g.boundingSphere!.radius + 4) continue; let hit = false;
+      for (let i = 0; i < idx.count; i += 3) {
+        const a = idx.getX(i), b = idx.getX(i + 1), c = idx.getX(i + 2); if (a === b) continue; const cx = (p.getX(a) + p.getX(b) + p.getX(c)) / 3 - x, cy = (p.getY(a) + p.getY(b) + p.getY(c)) / 3 - y, cz = (p.getZ(a) + p.getZ(b) + p.getZ(c)) / 3 - z, along = cx * tx + cz * tz, off = Math.abs(cx * tz - cz * tx);
+        if (Math.abs(along) < 1.99 && off < 0.6 && cy > -0.6 && cy < 2.1) { idx.setX(i + 1, a); idx.setX(i + 2, a); hit = true; }
+      }
+      if (hit) idx.needsUpdate = true;
+    }
+    const q = new THREE.Matrix4(), v = new THREE.Vector3(), none = new THREE.Matrix4().makeScale(0, 0, 0);
+    for (const im of [postMesh, capMesh]) if (im) { let hit = false; for (let i = 0; i < im.count; i++) { im.getMatrixAt(i, q); v.setFromMatrixPosition(q); if (Math.abs(v.x - x) < 2.4 && Math.abs(v.z - z) < 2.4 && Math.abs(v.y - y) < 3 && Math.abs((v.x - x) * tx + (v.z - z) * tz) < 2.05) { im.setMatrixAt(i, none); hit = true; } } if (hit) im.instanceMatrix.needsUpdate = true; }
+  };
+  return { update, flashField, dropRail };
 }
