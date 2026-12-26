@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 15 (Wiederaufnahme, Branch-Stand `7b4d2ce` übernommen. Vorher Sitzung 14: Wiederaufnahme nach Neustart, `.git` aus Branch wiederhergestellt; Render-Sandbox weiter BLOCKED, keine neuen Anmeldeversuche. Vorher Sitzung 13: Parallelbetrieb Teil 3, Sitzung 11 unterbrochen; Wiederaufnahme auf `01a29b76-…_Claude_B4`, Sitzung 6 war unterbrochen. Auftrag: Stand fortsetzen, Streckennamen unverändert)
+**Session Number:** 16 (Wiederaufnahme nach Unterbrechung, Branch-Stand `b026a5e` übernommen, Root-Verzeichnis per `reset --hard` auf den Branch gesetzt. Render-Sandbox weiter BLOCKED, in dieser Sitzung kein neuer Anmeldeversuch. Vorher Sitzung 15: Wiederaufnahme, Branch-Stand `7b4d2ce` übernommen. Vorher Sitzung 14: Wiederaufnahme nach Neustart, `.git` aus Branch wiederhergestellt; Render-Sandbox weiter BLOCKED, keine neuen Anmeldeversuche. Vorher Sitzung 13: Parallelbetrieb Teil 3, Sitzung 11 unterbrochen; Wiederaufnahme auf `01a29b76-…_Claude_B4`, Sitzung 6 war unterbrochen. Auftrag: Stand fortsetzen, Streckennamen unverändert)
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -309,7 +309,8 @@ Code von 1D, 1F, 1G und 1M ist fertig und besteht alle automatischen Prüfungen.
 
 ## COMMITS
 
-- **`THIS`:** Sitzung 15: Wiederaufnahme auf Branch-Stand `7b4d2ce`, Render-Sandboxes erneut abgelehnt (BLOCKED). Teil 3 nicht berührt.
+- **`THIS`:** STATE: Sitzung 16, Wiederaufnahme, Render-Sandbox weiter BLOCKED (kein neuer Anmeldeversuch).
+- **`b026a5e`:** Sitzung 15: Wiederaufnahme auf Branch-Stand `7b4d2ce`, Render-Sandboxes erneut abgelehnt (BLOCKED). Teil 3 nicht berührt.
 - **`7b4d2ce`:** Sitzung 14: Wiederaufnahme, Repo wiederhergestellt, Render-Sandbox BLOCKED (keine neuen Versuche). Teil 3 nicht berührt.
 - **`d7c87cb`:** Sitzung 13: Parallelbetrieb Teil 3 dokumentiert. Base-Branch `Claude_part3-base` bei `e914bdb` angelegt, Handoff und Startbefehl dort committet. Render-Sandboxes weiterhin ohne Anmeldung (BLOCKED, kein neuer Versuch).
 - **`8c3b47b`:** Sitzung 12: Wiederaufnahme. Render-Sandboxes auf 22811 und 22822 mit der Vorgabe `Claude_B4_ab3429…` erneut abgelehnt (je ein Versuch, Paramiko). BLOCKED. RENDER.STATE.md ergänzt.
