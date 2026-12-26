@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ## TASK DESCRIPTION
 
-**Session Number:** 2 (Sitzung 1 wurde nach 3A-2 unterbrochen, der Branch war online und wurde fortgesetzt)
+**Session Number:** 3 (Sitzung 1 wurde nach 3A-2 unterbrochen, Sitzung 2 lief bis 3A-3; in Sitzung 3 war der Branch wieder online und wird bei 3A-4 fortgesetzt)
 
 **Goal:** 26 Pods, ihre Cockpits, Fahrer und Schäden auf das Niveau des Demo-Racers heben.
 
