@@ -103,15 +103,15 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2F
 
-**Status:** `IN_PROGRESS`
+**Status:** `PENDING_CHECKS`
 
-Sitzung 18 wurde mitten in 2F unterbrochen, die Arbeit lag nur in `/root/work` auf beiden Render-Sandboxes. Sitzung 19 hat sie übernommen. Gebaut: 19 eigene Pflanzenarten für acht Welten aus einem Blattatlas, drei Detailstufen mit räumlichem Fernbild, Bodenwuchs um die Kamera, Wind mit Böen, Abwind der Pods, Kletterpflanzen auf Bauten, Schneelast mit Abrieseln (`src/game/flora/`). Offen: ein Modultest, Bildprobe je Welt, Zählung der sichtbaren Pflanzen, Zeitmessung, Bericht.
+Sitzung 18 wurde mitten in 2F unterbrochen, die Arbeit lag nur in `/root/work` auf beiden Render-Sandboxes. Sitzung 19 hat sie übernommen. Gebaut: 19 eigene Pflanzenarten für acht Welten aus einem Blattatlas, drei Detailstufen mit räumlichem Fernbild, Bodenwuchs um die Kamera, Wind mit Böen, Abwind der Pods, Kletterpflanzen auf Bauten, Schneelast mit Abrieseln (`src/game/flora/`). Behoben in Sitzung 19: Äste im Boden, fehlendes Blattbild auf Aquilaris, gleichförmiges Gras (jetzt Horste, Dichte je Welt), zu dunkle Flechten. Offen: Pflichtprüfungen, Zählung auf Ultra, Bericht.
 
 **Vorgabe des Auftraggebers (25.12.2026):** keine Bildproben auf der RTX 4090 mehr anfordern, Leistungsmessungen erst im Optimierungsteil. Starke Einbrüche meldet er selbst. Bildproben laufen auf der GPU-Sandbox ([Regeln](docs/regeln/tests.md)).
 
 ### NEXT STEP
 
-Frosttanne so formen, dass kein Zweig unter dem Stammfuß endet (`flora/species.ts`, `plant.ts`), `ONLY="plants" npm run check:unit`. Danach je Welt ein Bild auf der GPU-Sandbox.
+`/root/bin/gates.sh <SHA dieses Standes>` auf der CPU-Sandbox, Pflanzenzählung auf Ultra (`/root/bin/ultra.sh` auf der GPU-Sandbox), Bericht. Danach 2G: Baukasten `src/game/buildings/` und acht Startanlagen anstelle von `addStartArea` (`world.ts`).
 
 **Zweiter Agent:** baut seit 26.12.2026 Teil 3 auf `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_<ERSTELLTE-ID>`, Ausgangspunkt `Claude_part3_base` = `28373c48eb79f6791089c1ae90a50f04e4009075`. Grenze und Regeln: [PART3.AGENT.HANDOFF.md](PART3.AGENT.HANDOFF.md). Vor jedem Commit `node tools/ci/bereiche.mjs teil2`.
 
@@ -275,7 +275,11 @@ Frosttanne so formen, dass kein Zweig unter dem Stammfuß endet (`flora/species.
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-26T19:14Z | 2F | `THIS` | ONLY="plants" npm run check:unit | FAIL | `ice/frosttanne`: Zweige reichen 1,70 m unter den Stammfuß. |
+| 2026-12-26T19:15Z | 2F | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-26T19:14Z | 2F | `THIS` | Ladeprobe aller 17 Strecken auf der Radeon Pro VII, je drei Ansichten | PASS | 0 Fehler, 0 Shadermeldungen. |
+| 2026-12-26T19:12Z | 2F | `THIS` | ONLY="plants" und ONLY="meadow" npm run check:unit | PASS | Laub höchstens 0,45 m unter dem Stammfuß, Kletterpflanzen jeder Welt haben ihr Blattbild. |
+| 2026-12-26T19:07Z | 2F | `c9df5605a49894fa097fb2d0413c53dc201a38d2` | Bildprobe aquilaris | FAIL | „Blattkachel fehlt: strang“, beide Aquilaris-Strecken starteten nicht. Behoben. |
+| 2026-12-26T19:14Z | 2F | `c9df5605a49894fa097fb2d0413c53dc201a38d2` | ONLY="plants" npm run check:unit | FAIL | `ice/frosttanne`: Zweige reichen 1,70 m unter den Stammfuß. |
 | 2026-12-26T15:21Z | 2E | `ae7731c4f7ee1f9c369b815f26dd1056d1699b1b` | gates.sh auf der CPU-Sandbox | PASS | Alle Exit 0: 439 Modultests, 26 Modelle, 17 Strecken, Relay, HTTP 200. |
 | 2026-12-26T15:14Z | 2E | `ae7731c4f7ee1f9c369b815f26dd1056d1699b1b` | Lava und Methan aus 60 m Höhe, WebGPU und WebGL2 (Radeon Pro VII) | PASS | Kein Kachelmuster, 0 Shaderfehler. |
 | 2026-12-26T15:10Z | 2E | `ae7731c4f7ee1f9c369b815f26dd1056d1699b1b` | 36 Fälle auf jungle, howler, magma, aquilaris aus Fahrersicht | PASS | Alle sichtbar, vorher steckten sie im Fels. |
@@ -461,7 +465,8 @@ Frosttanne so formen, dass kein Zweig unter dem Stammfuß endet (`flora/species.
 
 ## COMMITS
 
-- **`THIS`:** 2E: Quittung. 2F: Zwischenstand Vegetation aus der Render-Sandbox übernommen, noch nicht geprüft.
+- **`THIS`:** 2F: Gras in Horsten, Äste liegen auf, Aquilaris startet wieder, Flechten heller.
+- **`c9df5605a49894fa097fb2d0413c53dc201a38d2`:** 2E: Quittung. 2F: Zwischenstand Vegetation aus der Render-Sandbox übernommen, noch nicht geprüft.
 - **`ae7731c4f7ee1f9c369b815f26dd1056d1699b1b`:** 2E: Lava mit treibenden Schollen, klares Methan, Bäche, Fälle an der gezeichneten Wand.
 - **`28373c48eb79f6791089c1ae90a50f04e4009075`:** Quittung, Ausgangspunkt für Teil 3 (`Claude_part3_base`).
 - **`29cee5c9ee1ebb41141fd46bef02866f4892eb6d`:** Teil 3 für einen zweiten Agenten vorbereitet: Grenze, Übergabe, eigene Status- und Testdatei.

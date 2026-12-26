@@ -31,6 +31,8 @@ export function growRoots(atlas: LeafAtlas, seed: number, fine: boolean): THREE.
 const smooth = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 export interface ClimbInput { meshes: THREE.Object3D[]; /** height of the drawn land */ land: (x: number, z: number) => number; detail: number; seed: number; /** a building of its own age: 0 new … 1 ruin, on top of what the place says */ age?: number }
 /** Sets climbers, roots and ferns on the outsides of buildings. Returns how many. */
+/** What `climbOver` plants. A world with ivy (`efeu` among its tiles) needs the leaf tiles of all of them. */
+export const CLIMBERS = ['kletterranke', 'wurzelhang', 'farnhorst'];
 export function climbOver(plants: Plants, theme: string, o: ClimbInput): number {
   const F = FLORA[theme]; if (!F || !F.tiles.includes('efeu')) return 0;
   const r = rand(o.seed), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), n = new THREE.Vector3(), u = new THREE.Vector3(), M = new THREE.Matrix4(), I = new THREE.Matrix4(), g = [0, 0, 0, 0], rich = 0.35 + F.cover.wet * 0.75, cap = Math.round(5200 * Math.min(1.6, o.detail)); let set = 0;

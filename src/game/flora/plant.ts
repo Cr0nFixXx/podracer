@@ -65,6 +65,10 @@ export interface Wood {
   tile: Tile; /** m */ leaf: number; wide?: number; cards: number; droop?: number; tint: [V3, V3]; flutter?: number; round?: number;
   flare?: { k: number; h: number; lobes: number }; stilts?: number; snow?: number; veil?: number; top?: number; /** clusters of leaves on the hull of the crown */ hull?: number; /** pushes the crown to one side, as a steady wind does */ blown?: number;
 }
+/** A branch that reaches the ground lies on it (m above the foot): the lowest boughs of a fir spread over the snow, they do not dive into it. */
+const REST = 0.12;
+/** `d` turned up as far as a card of `length` that hangs by `droop` needs, so that its tip comes to lie on the ground */
+const laid = (from: V3, d: V3, length: number, droop: number): V3 => { const s = Math.min(0.85, droop - (from[1] - REST * 0.3) / length); if (d[1] >= s) return d; const f = Math.sqrt(1 - s * s) / (Math.hypot(d[0], d[2]) || 1); return [d[0] * f, s, d[2] * f]; };
 const tintOf = (w: Wood, r: Rand, dark: number): V3 => mix3(w.tint[0], w.tint[1], Math.min(1, Math.max(0, r() * 0.75 + (1 - dark) * 0.25)));
 
 export function growWood(atlas: LeafAtlas, w: Wood, seed: number, fine: boolean): THREE.BufferGeometry {
@@ -81,24 +85,25 @@ export function growWood(atlas: LeafAtlas, w: Wood, seed: number, fine: boolean)
     const foliage = (p: V3, dir: V3, size: number, edge: number, k0: number) => {
       const count = fine ? k0 : Math.max(1, Math.round(k0 * 0.45)), big = fine ? 1 : 1.55, heart = crown(p[1] / w.h);
       for (let k = 0; k < count; k++) {
-        const a = r() * 6.283, s = ortho(dir), u = cross(dir, s), q = norm(add(add(dir, s, Math.cos(a) * 0.85), u, Math.sin(a) * 0.85)), L = size * (0.78 + r() * 0.44) * big, back = add(p, dir, -L * 0.3 * r()), ao = Math.min(1, Math.max(0.22, 0.3 + 0.7 * edge + (q[1] - 0.2) * 0.16));
-        g.card(w.tile, back, q, norm(add([0, 1, 0], [r() - 0.5, r() - 0.5, r() - 0.5], 0.9)), L, L * (w.wide ?? 0.92), { ao, heart, round: w.round ?? 0.78, flutter: w.flutter ?? 0.6, droop: w.droop ?? 0.22, tint: tintOf(w, r, 1 - edge), phase: r(), segs: 3 });
+        const a = r() * 6.283, s = ortho(dir), u = cross(dir, s), q = norm(add(add(dir, s, Math.cos(a) * 0.85), u, Math.sin(a) * 0.85)), L = size * (0.78 + r() * 0.44) * big, back = add(p, dir, -L * 0.3 * r()), hang = w.droop ?? 0.22, ao = Math.min(1, Math.max(0.22, 0.3 + 0.7 * edge + (q[1] - 0.2) * 0.16));
+        if (back[1] < REST) back[1] = REST;
+        g.card(w.tile, back, laid(back, q, L, hang), norm(add([0, 1, 0], [r() - 0.5, r() - 0.5, r() - 0.5], 0.9)), L, L * (w.wide ?? 0.92), { ao, heart, round: w.round ?? 0.78, flutter: w.flutter ?? 0.6, droop: hang, tint: tintOf(w, r, 1 - edge), phase: r(), segs: 3 });
       }
     };
     for (let k = 0; k < w.boughs; k++) {
       const t = (k + 0.5 + (r() - 0.5) * 0.5) / w.boughs, y = lowT + (w.to - lowT) * t, s = at(y), a = k * 2.399963 + r() * 0.7 + m * 1.3, L = w.h * w.reach * w.form(t) * (0.8 + r() * 0.4) * (w.blown ? 1 + 0.55 * w.blown * Math.cos(a) : 1); if (L < w.h * 0.02) continue;
-      const rise = w.rise + (t - 0.5) * 0.5, dir = norm([Math.cos(a) + (w.blown ?? 0) * 0.5, rise, Math.sin(a)]), segs = fine ? 5 : 3, pts: V3[] = [s.p]; let e = dir; for (let j = 1; j <= segs; j++) { e = norm([e[0] + (r() - 0.5) * w.gnarl * 1.3, e[1] - w.sag / segs + (r() - 0.5) * w.gnarl * 0.7, e[2] + (r() - 0.5) * w.gnarl * 1.3]); pts.push(add(pts[j - 1], e, L / segs)); }
+      const rise = w.rise + (t - 0.5) * 0.5, dir = norm([Math.cos(a) + (w.blown ?? 0) * 0.5, rise, Math.sin(a)]), segs = fine ? 5 : 3, pts: V3[] = [s.p]; let e = dir; for (let j = 1; j <= segs; j++) { e = norm([e[0] + (r() - 0.5) * w.gnarl * 1.3, e[1] - w.sag / segs + (r() - 0.5) * w.gnarl * 0.7, e[2] + (r() - 0.5) * w.gnarl * 1.3]); const next = add(pts[j - 1], e, L / segs); if (next[1] < REST && pts[j - 1][1] > REST * 0.5) { next[1] = REST; e = norm([e[0], 0.04, e[2]]); } pts.push(next); }
       const r0 = Math.max(0.012, Math.min(s.r * 0.62, L * 0.034 + 0.01)); g.stem(pts, pts.map((_, j) => r0 * (1 - 0.8 * (j / segs))), fine ? 6 : 4, w.bark, { ao: 0.55 + 0.35 * t, phase: r(), free: 0.12 });
       const point = (q: number): V3 => { const f = Math.min(segs - 1e-4, q * segs), j = Math.floor(f); return mix3(pts[j], pts[j + 1], f - j); };
       for (let j = 0; j < w.twigs; j++) {
-        const q = 0.34 + 0.66 * ((j + 0.6) / w.twigs), base = point(q), sd = j % 2 ? 1 : -1, b = a + sd * (0.55 + r() * 0.5), l2 = L * 0.4 * (1.1 - q * 0.5) * (0.75 + r() * 0.5), dr = norm([Math.cos(b), rise * 0.5 + 0.12 + (r() - 0.5) * 0.35 - w.sag * 0.4, Math.sin(b)]), tip = add(add(base, dr, l2), [0, -w.sag * l2 * 0.25, 0]);
+        const q = 0.34 + 0.66 * ((j + 0.6) / w.twigs), base = point(q), sd = j % 2 ? 1 : -1, b = a + sd * (0.55 + r() * 0.5), l2 = L * 0.4 * (1.1 - q * 0.5) * (0.75 + r() * 0.5), dr = norm([Math.cos(b), rise * 0.5 + 0.12 + (r() - 0.5) * 0.35 - w.sag * 0.4, Math.sin(b)]), tip = add(add(base, dr, l2), [0, -w.sag * l2 * 0.25, 0]); if (tip[1] < REST) tip[1] = REST;
         if (fine) g.stem([base, mix3(base, tip, 0.55), tip], [r0 * 0.42, r0 * 0.3, r0 * 0.12], 4, w.bark, { ao: 0.6, phase: r(), free: 0.25 });
         const edge = Math.min(1, 0.35 + 0.65 * q); foliage(tip, dr, w.leaf, edge, w.cards); if (fine) { foliage(mix3(base, tip, 0.5), dr, w.leaf * 0.9, edge * 0.75, w.cards - 1); if (l2 > w.leaf * 1.2) foliage(mix3(base, tip, 0.12), dr, w.leaf * 0.8, edge * 0.5, Math.max(1, w.cards - 2)); }
         if (w.snow && r() < 0.8) g.pillow(add(mix3(base, tip, 0.25), [0, w.leaf * 0.12, 0]), add(tip, dr, w.leaf * 0.4), w.leaf * 0.3 * w.snow, w.leaf * 0.24 * w.snow, r);
       }
       foliage(pts[segs], e, w.leaf, 1, w.cards + 1);
       if (w.snow) g.pillow(add(point(0.35), [0, r0, 0]), add(pts[segs], e, w.leaf * 0.35), w.leaf * 0.3 * w.snow, w.leaf * 0.28 * w.snow, r);
-      if (w.veil) for (let j = 0; j < (fine ? 5 : 3); j++) { const p = point(0.25 + r() * 0.75), l2 = w.h * w.veil * (0.5 + r() * 0.8); g.card('strang', p, [0.02, -1, 0.02], [Math.cos(r() * 6.28), 0, Math.sin(r() * 6.28)], l2 * (fine ? 1 : 1.15), l2 * 0.42 * (fine ? 1 : 1.5), { ao: 0.75, heart: crown(p[1] / w.h), round: 0.5, flutter: 1, droop: 0, tint: tintOf(w, r, 0.4), phase: r(), bend: 0.05, segs: 4 }); }
+      if (w.veil) for (let j = 0; j < (fine ? 5 : 3); j++) { const p = point(0.25 + r() * 0.75), l2 = Math.min(w.h * w.veil * (0.5 + r() * 0.8), (p[1] - 0.1) / 1.15); if (l2 < 0.25) continue; g.card('strang', p, [0.02, -1, 0.02], [Math.cos(r() * 6.28), 0, Math.sin(r() * 6.28)], l2 * (fine ? 1 : 1.15), l2 * 0.42 * (fine ? 1 : 1.5), { ao: 0.75, heart: crown(p[1] / w.h), round: 0.5, flutter: 1, droop: 0, tint: tintOf(w, r, 0.4), phase: r(), bend: 0.05, segs: 4 }); }
     }
     // (a crown is a mass of leaves, not a set of arms: clusters on its hull fill the gaps between the branches)
     for (let k = 0; k < (w.hull ?? 0) * (fine ? 1 : 0.6); k++) { const t = (k + 0.5) / (w.hull! * (fine ? 1 : 0.6)), y = lowT + (w.to - lowT) * (0.12 + 0.88 * t), s = at(y), a = k * 2.399963 + 1.1, R2 = w.h * w.reach * w.form(t) * (0.55 + 0.4 * r()) * (w.blown ? 1 + 0.55 * w.blown * Math.cos(a) : 1), q: V3 = [s.p[0] + Math.cos(a) * R2 + (w.blown ?? 0) * R2 * 0.4, s.p[1] + w.h * w.reach * (w.rise * 0.55 - w.sag * 0.18) * w.form(t) + (r() - 0.4) * w.leaf, s.p[2] + Math.sin(a) * R2]; foliage(q, norm([Math.cos(a), 0.35 + r() * 0.5, Math.sin(a)]), w.leaf * 1.15, 0.92, w.cards + 1); }

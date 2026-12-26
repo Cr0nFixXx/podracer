@@ -2,6 +2,7 @@ import { leafAtlas } from '../../src/game/flora/leafAtlas';
 import { plantMaterial } from '../../src/game/flora/material';
 import { cellHash, CoverWindow } from '../../src/game/flora/meadow';
 import { FLORA, growKind, kind, SPREAD } from '../../src/game/flora/species';
+import { CLIMBERS } from '../../src/game/flora/climb';
 import { Stand } from '../../src/game/flora/stand';
 import { WIND_DIR } from '../../src/game/seaState';
 import { mulberry32 } from '../../src/game/trackBuilder';
@@ -7125,10 +7126,13 @@ podTests({ test, ok, eq, throws }); // part 3 keeps its own checks in unitPods.t
 test('plants: every kind of every world grows, keeps its size and gets simpler with the distance', () => {
   for (const [world, f] of Object.entries(FLORA)) {
     const atlas = leafAtlas(f.tiles, 32, 5, f.hue);
+    // (Aquilaris had ivy but not the tile of the hanging roots: both its tracks died while loading)
+    if (f.tiles.includes('efeu')) for (const id of CLIMBERS) for (const g of growKind(id, 0, atlas)) ok(g.index!.count > 0, `${world}/${id}: nothing grows`);
     for (const id of [...f.trees, ...f.bushes, ...f.low, ...(SPREAD[world] ?? []).map(q => q.id)]) for (let v = 0; v < kind(id).variants; v++) {
       const [near, mid] = growKind(id, v, atlas), k = kind(id), b = near.boundingBox!, tri = near.index!.count / 3, tri2 = mid.index!.count / 3, at = `${world}/${id}/${v}`;
       for (const g of [near, mid]) for (const n of ['position', 'normal', 'uv']) ok((g.attributes[n].array as Float32Array).every(Number.isFinite), `${at}: ${n} has a hole`);
       ok(tri < 42000, `${at}: ${tri} triangles`); ok(tri2 < tri * 0.45, `${at}: middle stage ${tri2} of ${tri}`); ok(b.max.y > k.height * 0.5 && b.max.y < k.height * 1.75, `${at}: ${b.max.y.toFixed(1)} m high, ${k.height} expected`); ok(b.min.y < 0.05 && b.min.y > -1.6, `${at}: foot at ${b.min.y.toFixed(2)} m`);
+      { const y = near.attributes.position, a = near.attributes.aux; let low = 0; for (let i = 0; i < y.count; i++) if (a.getX(i) > 0.9) low = Math.min(low, y.getY(i)); ok(low > -0.45, `${at}: leaves reach ${(-low).toFixed(2)} m into the ground`); }
       const uv = near.attributes.uv, aux = near.attributes.aux, box = f.tiles.map(t => atlas.rect(t)); for (let i = 0; i < uv.count; i += 7) if (aux.getX(i) > 0.9) ok(box.some(([u, w, du, dw]) => uv.getX(i) >= u - 1e-4 && uv.getX(i) <= u + du + 1e-4 && uv.getY(i) >= w - 1e-4 && uv.getY(i) <= w + dw + 1e-4), `${at}: a leaf reads outside its tile`);
     }
   }

@@ -70,10 +70,11 @@ function place(field: Field, window: CoverWindow, share: N, steep = 1.15) {
   return { xz, a, b, G, grad, dist, size };
 }
 
-/** A tuft: `blades` of `segs` pieces. position = side, way up, number; blade = foot (x, z), direction, lean; form = height, width, hue */
-function tuft(blades: number, segs: number, seed: number) {
+/** A tuft: `blades` of `segs` pieces. position = side, way up, number; blade = foot (x, z), direction, lean; form = height, width, hue.
+ *  `bunch`: the blades of one plant, upright in the middle and falling outwards at the rim, instead of a piece of lawn */
+function tuft(blades: number, segs: number, seed: number, bunch = false) {
   const p: number[] = [], b: number[] = [], f: number[] = [], idx: number[] = []; let s = seed; const r = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-  for (let k = 0; k < blades; k++) { const a = k * 2.39996 + r(), d = Math.sqrt((k + 0.3) / blades), look = [Math.cos(a) * d, Math.sin(a) * d, a + (r() - 0.5) * 1.6, 0.35 + r() * 1.1], form = [0.55 + r() * 0.6, 0.7 + r() * 0.6, r()], v = p.length / 3; for (let j = 0; j <= segs; j++) for (const side of j === segs ? [0] : [-1, 1]) { p.push(side, j / segs, k); b.push(...look); f.push(...form); } for (let j = 0; j < segs; j++) { const q = v + j * 2; if (j === segs - 1) idx.push(q, q + 1, q + 2); else idx.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } }
+  for (let k = 0; k < blades; k++) { const a = k * 2.39996 + r(), d = Math.sqrt((k + 0.3) / blades), look = [Math.cos(a) * d, Math.sin(a) * d, a + (r() - 0.5) * (bunch ? 1.1 : 1.6), bunch ? (0.35 + r() * 0.75) * (0.25 + 1.35 * d) : 0.35 + r() * 1.1], form = [(0.55 + r() * 0.6) * (bunch ? 1.12 - 0.34 * d : 1), 0.7 + r() * 0.6, r()], v = p.length / 3; for (let j = 0; j <= segs; j++) for (const side of j === segs ? [0] : [-1, 1]) { p.push(side, j / segs, k); b.push(...look); f.push(...form); } for (let j = 0; j < segs; j++) { const q = v + j * 2; if (j === segs - 1) idx.push(q, q + 1, q + 2); else idx.push(q, q + 1, q + 2, q + 1, q + 3, q + 2); } }
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(p), 3)); g.setAttribute('blade', new THREE.BufferAttribute(new Float32Array(b), 4)); g.setAttribute('form', new THREE.BufferAttribute(new Float32Array(f), 3)); g.setIndex(idx); g.instanceCount = 0; return g;
 }
 
@@ -84,7 +85,7 @@ function grassMaterial(field: Field, window: CoverWindow, c: Cover, leaf: number
     const o = place(field, window, float(1)), t = positionGeometry.y, out = vec3(o.xz.x, o.G.x, o.xz.y).toVar();
     If(o.size.greaterThan(0), () => {
       const H = mix(float(c.h[0]), float(c.h[1]), o.b.y.mul(o.b.y).mul(0.65).add(o.G.z.mul(0.35))).mul(form.x).mul(o.size).mul(o.G.y.mul(0.45).add(0.62)).toVar(), yaw = blade.z.add(o.a.x.mul(6.283)), d = vec2(cos(yaw), sin(yaw)).toVar(), across = vec2(d.y, d.x.negate());
-      const foot = vec2(blade.x.mul(cos(o.a.y.mul(6.283))).sub(blade.y.mul(sin(o.a.y.mul(6.283)))), blade.x.mul(sin(o.a.y.mul(6.283))).add(blade.y.mul(cos(o.a.y.mul(6.283))))).mul(field.layer.tile / field.layer.side * 0.62).toVar(), g = gustAt(o.xz).toVar(), wash = washAt(vec3(o.xz.x, o.G.x, o.xz.y)).toVar();
+      const foot = vec2(blade.x.mul(cos(o.a.y.mul(6.283))).sub(blade.y.mul(sin(o.a.y.mul(6.283)))), blade.x.mul(sin(o.a.y.mul(6.283))).add(blade.y.mul(cos(o.a.y.mul(6.283))))).mul(c.clump ? o.b.y.mul(1.1).add(0.55).mul(c.clump) : float(field.layer.tile / field.layer.side * 0.62)).toVar(), g = gustAt(o.xz).toVar(), wash = washAt(vec3(o.xz.x, o.G.x, o.xz.y)).toVar();
       const swing = sin(WIND.time.mul(3.1).add(o.a.x.mul(6.283)).add(blade.z)).mul(0.34).add(0.62), push = d.mul(blade.w.mul(c.lean)).add(WIND.dir.mul(g.mul(swing).mul(0.85))).add(wash.xy.mul(1.15)).toVar(), bow = clamp(length(push), 0, 1.35).toVar(), k = t.mul(t);
       const w = max(float(c.w * thick).mul(form.y), o.dist.mul(0.00085)).mul(float(1).sub(t.mul(t).mul(0.92))), xz = o.xz.add(foot).add(push.mul(H).mul(k).mul(0.72)).add(across.mul(positionGeometry.x).mul(w)), rise = H.mul(t).mul(float(1).sub(bow.mul(bow).mul(k).mul(0.34))).mul(float(1).sub(clamp(wash.z, 0, 1).mul(t).mul(0.6)));
       out.assign(vec3(xz.x, o.G.x.add(dot(o.grad, foot)).add(rise).sub(0.015), xz.y));
@@ -120,14 +121,16 @@ export class Meadow {
   /** `detail` 0.3 … 1.6 as in the settings */
   constructor(readonly window: CoverWindow, private readonly cover: Cover, atlas: LeafAtlas, leaf: number, winter: boolean, detail: number) {
     this.group.name = 'Wiese'; const q = Math.min(1, Math.max(0.2, detail / 1.6)), far = 70 + 95 * q, dense = (n: number) => Math.max(5, Math.round(n * Math.sqrt(q)));
+    // tufts along one side of a tile; the layers further out are thinner and draw wider blades
+    const row = (tile: number, thin: number) => Math.max(4, Math.round(tile * Math.sqrt(cover.grass * q) * thin)), bunch = !!cover.clump;
     const add = (layer: Layer, geo: THREE.InstancedBufferGeometry, make: (f: Field) => THREE.Material, share: number) => {
       const field = new Field(layer, window), mesh = new THREE.Mesh(geo, make(field)); mesh.name = `Wiese ${layer.name}`; mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.castShadow = false; this.group.add(mesh); this.parts.push({ mesh, geo, field, share });
       mesh.onBeforeRender = (_r, _s, camera) => { field.look(camera, this.eye); geo.instanceCount = field.count * layer.side * layer.side; };
       return mesh;
     };
     if (cover.grass > 0) {
-      add({ name: 'Gras nah', tile: 5, side: dense(17), from: -1, to: 20 * (0.6 + 0.4 * q), salt: 11 }, tuft(7, 3, 5), f => grassMaterial(f, window, cover, leaf, 1), 1); const a = 20 * (0.6 + 0.4 * q), b = 58 * (0.6 + 0.4 * q);
-      add({ name: 'Gras mittel', tile: 9, side: dense(26), from: a, to: b, salt: 23 }, tuft(5, 2, 9), f => grassMaterial(f, window, cover, leaf, 1.35), 1); add({ name: 'Gras fern', tile: 14, side: dense(29), from: b, to: far, salt: 37 }, tuft(3, 1, 13), f => grassMaterial(f, window, cover, leaf, 2.3), 1);
+      add({ name: 'Gras nah', tile: 5, side: row(5, 1), from: -1, to: 20 * (0.6 + 0.4 * q), salt: 11 }, tuft(bunch ? 19 : 7, 3, 5, bunch), f => grassMaterial(f, window, cover, leaf, 1), 1); const a = 20 * (0.6 + 0.4 * q), b = 58 * (0.6 + 0.4 * q);
+      add({ name: 'Gras mittel', tile: 9, side: row(9, 0.85), from: a, to: b, salt: 23 }, tuft(bunch ? 11 : 5, 2, 9, bunch), f => grassMaterial(f, window, cover, leaf, 1.35), 1); add({ name: 'Gras fern', tile: 14, side: row(14, bunch ? 0.72 : 0.61), from: b, to: far, salt: 37 }, tuft(bunch ? 5 : 3, 1, 13, bunch), f => grassMaterial(f, window, cover, leaf, 2.3), 1);
     }
     if (cover.herbs > 0) {
       const g0 = growTuft(atlas, { tile: cover.herb, leaves: 7, len: cover.herbSize, wide: 0.8, stand: 1.1, droop: 0.25, tint: [[0.85, 0.85, 0.85], [1.15, 1.15, 1.15]], flutter: 0.5, round: 0.6 }, 77, false), geo = new THREE.InstancedBufferGeometry(); geo.setIndex(g0.index); for (const k of Object.keys(g0.attributes)) geo.setAttribute(k, g0.attributes[k]); geo.instanceCount = 0;
