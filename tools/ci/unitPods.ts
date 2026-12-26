@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import * as THREE from 'three';
 import { PILOTS, PODS } from '../../src/game/data';
 import { assembleHero, assembleRival, segFor } from '../../src/game/podAssembly';
-import { defaultGfx, PRESETS, sanitizeGfx } from '../../src/game/settings';
+import { defaultGfx, podGeometryOf, PRESETS, sanitizeGfx } from '../../src/game/settings';
 import { MASK, bevelBox, boltParts, forge, forgeLevel, hingeParts, levelFor, plate, revolve, sheet, sweep, bend, turned } from '../../src/game/forge';
 import { cyl, extrude, lathe, prof, rbox } from '../../src/game/podKit';
 
@@ -48,7 +48,7 @@ export function podTests({ test, ok, eq }: Bench) {
     ok(solid(arc).wrong < 1e-6 && solid(ring).wrong < 1e-6, 'surface looks inwards');
     const p = arc.attributes.position, n = arc.attributes.normal; let walls = 0; for (let i = 0; i < p.count; i++) if (Math.abs(n.getZ(i)) < 1e-6 && Math.abs(n.getX(i) * p.getX(i) + n.getY(i) * p.getY(i)) < 1e-4) walls++;
     ok(walls >= 8, `side walls: ${walls} vertices`);
-    const m = arc.attributes[MASK]; let worn = 0; for (let i = 0; i < m.count; i++) if (m.getX(i) > 0.9) worn++; ok(worn > 0 && worn < m.count * 0.6, `worn edge on ${worn} of ${m.count} vertices`);
+    const m = arc.attributes[MASK]; let worn = 0; for (let i = 0; i < m.count; i++) if (m.getX(i) > 0.9) worn++; ok(worn > 0 && worn < m.count * 0.6 && Array.from({ length: m.count }, (_, i) => m.getX(i)).some(v => v > 0.5 && v < 0.7), `worn edge on ${worn} of ${m.count} vertices`);
     ok(Math.max(...Array.from({ length: p.count }, (_, i) => Math.hypot(p.getX(i), p.getY(i)))) <= 1.1 + 1e-6, 'rounding must not reach past the drawn radius');
   });
   test('forge: fairing plate, ribs, pipe, bolt and hinge', () => {
@@ -56,7 +56,7 @@ export function podTests({ test, ok, eq }: Bench) {
     const r = (g: THREE.BufferGeometry) => { const p = g.attributes.position; return Array.from({ length: p.count }, (_, i) => Math.hypot(p.getX(i), p.getY(i))); };
     ok(near(Math.max(...r(skin)), 1.23, 0.002), `outside at ${Math.max(...r(skin))}`); ok(near(Math.min(...r(back!)), 1.2 - 0.016, 0.003), `ribs reach ${Math.min(...r(back!))}`); ok(solid(skin).wrong < 0.01, 'plate looks inwards');
     for (const g of [skin, back!, sweep(bend([new THREE.Vector3(), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0.6, 0, 1)], 0.1), 0.02, 9, { ribs: 40 }), ...boltParts(0.01, true), ...hingeParts(0.4, 0.012, 5, false)]) {
-      for (const k of ['position', 'normal', 'uv', 'aLiv', MASK]) ok(g.attributes[k]?.count === g.attributes.position.count, `attribute ${k}`);
+      for (const k of ['position', 'normal', 'uv', MASK]) ok(g.attributes[k]?.count === g.attributes.position.count, `attribute ${k}`);
       ok(Array.from(g.attributes.position.array).every(Number.isFinite) && Array.from(g.attributes.normal.array).every(Number.isFinite), 'NaN');
     }
   });
@@ -66,6 +66,20 @@ export function podTests({ test, ok, eq }: Bench) {
     const plain = parts(); eq(forge(28, parts), plain, 'Hoch:'); ok(forge(40, parts).every((n, i) => n > plain[i]), 'Ultra must be finer'); eq(forgeLevel(), 0, 'level after use:');
     let level = 0; try { forge(56, () => { level = forgeLevel(); throw new Error('x'); }); } catch { /* the level has to fall back all the same */ } eq([level, forgeLevel()], [2, 0]);
     for (const f of fs.readdirSync('src/game/forge')) ok(!/from 'three\/(webgpu|tsl)'|document\.|window\./.test(fs.readFileSync(`src/game/forge/${f}`, 'utf8')), `${f} uses browser code`);
+  });
+  test('forge: the paint of every racer stays where it was – share of each livery zone on Ultra as on Hoch', () => {
+    const zones = (g: THREE.BufferGeometry) => { // painted area per livery mode
+      const p = g.attributes.position, l = g.attributes.aLiv, ix = g.index!.array, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), sum = [0, 0, 0, 0, 0];
+      for (let i = 0; i < ix.length; i += 3) { a.fromBufferAttribute(p, ix[i]); b.fromBufferAttribute(p, ix[i + 1]).sub(a); c.fromBufferAttribute(p, ix[i + 2]).sub(a); sum[Math.round(l.getZ(ix[i]))] += b.cross(c).length() / 2; }
+      const all = sum.reduce((x, y) => x + y, 0); return sum.map(x => x / all);
+    };
+    for (const def of PODS) {
+      const head = PILOTS.find(p => p.id === def.pilotId)!.head, hoch = assembleHero(def, 28, head), ultra = assembleHero(def, 40, head);
+      for (const [name, x, y] of [['cockpit', hoch.cockpit, ultra.cockpit], ['engines', hoch.banks[0].buckets, ultra.banks[0].buckets]] as const) {
+        const p = zones(x.get('hull')!), q = zones(y.get('hull')!); p.forEach((v, i) => ok(Math.abs(v - q[i]) < 0.13, `${def.id} ${name}: zone ${i} covers ${(q[i] * 100).toFixed(0)} % on Ultra, ${(v * 100).toFixed(0)} % on Hoch`));
+      }
+      for (const a of [hoch, ultra]) a.owned.forEach(g => g.dispose());
+    }
   });
   test('pods: Gegner have a middle stage on Ultra and Extrem, with the same parts to lose', () => {
     for (const id of ['cinder', 'teemo', 'bomquad']) {
@@ -79,8 +93,8 @@ export function podTests({ test, ok, eq }: Bench) {
     ok(worn / all > 0.05 && worn / all < 0.7, `edge share ${(worn / all).toFixed(2)}`);
   });
   test('settings: pod geometry follows the preset, an older save keeps its geometry step', () => {
-    eq((['low', 'medium', 'high', 'ultra', 'extreme'] as const).map(k => PRESETS[k].podGeometry), [1, 2, 2, 3, 4]); const d = defaultGfx();
-    eq(sanitizeGfx({ preset: 'extreme' }, d).podGeometry, 4); eq(sanitizeGfx({ preset: 'custom', geometry: 3 }, d).podGeometry, 3); eq(sanitizeGfx({ preset: 'custom', podGeometry: 9 }, d).podGeometry, 4);
+    const d = defaultGfx(); eq((['low', 'medium', 'high', 'ultra', 'extreme'] as const).map(preset => podGeometryOf({ ...d, podGeometry: 1, ...PRESETS[preset], preset })), [1, 2, 2, 3, 4], 'a preset wins over an older slider value:');
+    eq(podGeometryOf(sanitizeGfx({ preset: 'extreme' }, d)), 4); eq(sanitizeGfx({ preset: 'custom', geometry: 3 }, d).podGeometry, 3); eq(sanitizeGfx({ preset: 'custom', podGeometry: 9 }, d).podGeometry, 4);
   });
   test('pods: the 26 racers keep their ids and their order', () => {
     eq(PODS.slice(0, ORDER.length).map(p => p.id), ORDER, 'ids:');

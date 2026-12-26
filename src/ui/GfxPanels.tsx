@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { PRESETS, type GfxSettings, type Preset, type Profile } from '../game/settings';
+import { podGeometryOf, PRESETS, type GfxSettings, type Preset, type Profile } from '../game/settings';
 import { Btn, Panel, Slider, Toggle } from './common';
 
 type Upd = (fn: (p: Profile) => Profile) => void;
@@ -161,7 +161,7 @@ export function GfxPanels({ profile, update }: { profile: Profile; update: Upd }
           <Slider label="Sichtweite" cost={2} value={g.drawDistance} min={0.5} max={1.5} step={0.1} onChange={v => set('drawDistance', v)} fmt={pct} />
         </Panel>
         <Panel title="Pods">
-          <Slider label="Pod-Geometrie (ab nächstem Rennen)" cost={2} value={g.podGeometry ?? g.geometry} min={1} max={4} step={1} onChange={v => set('podGeometry', v)} fmt={v => ['Niedrig', 'Hoch', 'Ultra', 'Extrem'][v - 1]} />
+          <Slider label="Pod-Geometrie (ab nächstem Rennen)" cost={2} value={podGeometryOf(g)} min={1} max={4} step={1} onChange={v => set('podGeometry', v)} fmt={v => ['Niedrig', 'Hoch', 'Ultra', 'Extrem'][v - 1]} />
         </Panel>
         <Panel title="Entfernungen">
           <Slider label="LOD-Distanz (Landschaft)" cost={2} value={g.lodBias ?? 1} min={0.5} max={2} step={0.1} onChange={v => set('lodBias', v)} fmt={pct} />

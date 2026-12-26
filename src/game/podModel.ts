@@ -133,7 +133,7 @@ export function setPodLodScale(v: number) { podLodScale = Math.max(0.3, Math.min
 let sharedOppGlow: THREE.MeshBasicMaterial | null = null;
 let sharedOppFarHull: THREE.MeshStandardMaterial | null = null;
 function getOppGlow() { return sharedOppGlow ?? (sharedOppGlow = new THREE.MeshBasicMaterial({ vertexColors: true })); }
-function getOppFarHull() { return sharedOppFarHull ?? (sharedOppFarHull = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.48, roughness: 0.34 })); }
+function getOppFarHull() { return sharedOppFarHull ?? (sharedOppFarHull = new THREE.MeshStandardMaterial({ vertexColors: true, metalness: 0.1, roughness: 0.46 })); }
 
 /** Cuts lost Bruchteile (or the pilot) out of one mesh without an extra draw: the index buffer of its geometry is rewritten from a
  *  pristine copy, leaving out the hidden runs. The geometry must be owned by this model (merged buckets are). */
@@ -221,6 +221,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     const lamps = lampSockets(def.id, A, seg, kit.intake, detail);
     const hiders: Hider[] = []; // meshes that carry Bruchteile
     const sootMeshes: { m: THREE.Mesh; where: 'cockpit' | number }[] = []; // hull meshes: soot per mesh (userData.scorch)
+    const hotMeshes: { m: THREE.Mesh; side: number }[] = [];               // metals that glow at the nozzle (userData.glow)
     const plumes: { m: THREE.Mesh; side: number }[] = [];                  // one merged plume mesh per engine side (userData.power)
     const addBuckets = (buckets: Map<string, THREE.BufferGeometry>, parent: THREE.Object3D, where: 'cockpit' | number, breaks = A.breaks) => {
       for (const [k, mg] of buckets) {
@@ -233,6 +234,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
         m.castShadow = cast; m.receiveShadow = !fx;
         if (cast) shadowMeshes.push(m);
         if (k === 'glass') m.renderOrder = 1;
+        m.userData.glow = 0; if (where !== 'cockpit' && k !== 'hull') hotMeshes.push({ m, side: A.banks[where].side });
         if (k === 'hull') { m.userData.scorch = 0; m.userData.flapAngle = 0; sootMeshes.push({ m, where }); }
         parent.add(m);
         const rg = rangesIn(breaks, where, k); if (rg.length) hiders.push(new Hider(m, rg));
@@ -277,7 +279,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     // Far LOD (> 48 m): 3 shared-material draws
     const farGrp = new THREE.Group(); farGrp.visible = false; body.add(farGrp);
     const fhM = new THREE.Mesh(A.far.hull, getOppFarHull()); fhM.receiveShadow = true; farGrp.add(fhM);
-    farGrp.add(new THREE.Mesh(A.far.dark, shared.dark));
+    const farDark = new THREE.Mesh(A.far.dark, shared.dark); farDark.userData.glow = 0; farGrp.add(farDark);
     const farLight = new THREE.Mesh(A.far.glow, distantExhaust());
     farLight.userData.power = 1; farLight.userData.lost = 0;
     farGrp.add(farLight);
@@ -321,6 +323,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
       farLight.userData.lost = engineOut.reduce((mask, lost, i) => lost ? mask | (1 << i) : mask, 0);
       if (detail.visible) { // damage look: soot per engine side, weaker and sputtering plumes below 35 % / 15 % health
         const hpMin = Math.min(dmgL, dmgR);
+        for (const h of hotMeshes) { const b = drive.bank(h.side); h.m.userData.glow = Math.min(1, 0.34 * b.throttle + 0.34 * b.boost + 0.5 * Math.max(0, heat - 0.35)); }
         for (let i = 0; i < sootMeshes.length; i++) { const s = sootMeshes[i]; s.m.userData.scorch = s.where === 'cockpit' ? Math.min(0.6, (1 - hpMin) * 0.6) : Math.min(1, (1 - (A.banks[s.where].side < 0 ? dmgL : dmgR)) * 1.1); }
         for (const link of binderMeshes) {
           link.userData.shift = sp.shift; link.userData.boost = oppBoost;
@@ -379,12 +382,14 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
   const matFor = (k: string, hull: THREE.Material) => (k === 'hull' ? hull : k === 'glow' ? glow : k === 'suit' ? suit : k === 'skin' ? skin : shared[k]);
 
   const hiders: Hider[] = []; // meshes that carry Bruchteile or the pilot
+  const hotMeshes: { m: THREE.Mesh; side: number }[] = []; // metals that glow at the nozzle (userData.glow)
   const addMeshes = (parts: Map<string, THREE.BufferGeometry>, parent: THREE.Object3D, hull: THREE.Material, where: 'cockpit' | number) => {
     const made: { k: string; m: THREE.Mesh }[] = [];
     for (const [k, g] of parts) {
       const mat = matFor(k, hull); if (!mat) continue;
       const m = new THREE.Mesh(g, mat); const fx = k === 'glow' || k === 'glass';
-      m.castShadow = !fx && SHADOW_KEYS.has(k); m.receiveShadow = !fx;
+      m.castShadow = !fx && SHADOW_KEYS.has(k); m.receiveShadow = !fx; m.userData.glow = 0;
+      if (where !== 'cockpit' && k !== 'hull') hotMeshes.push({ m, side: A.banks[where].side });
       if (k === 'glass') m.renderOrder = 1; parent.add(m); made.push({ k, m });
       const rg = rangesIn(A.breaks, where, k);
       if (where === 'cockpit') { const start = A.pilotStart.get(k); if (start !== undefined && g.index && start < g.index.count) rg.push({ id: PILOT, start, count: g.index.count - start }); } // the pilot's triangles are the last ones
@@ -585,6 +590,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     }
     // The hull glow lags the heat value (metal warms up slowly and stays hot for a while) – a readable overheating indicator
     glowH += (heat - glowH) * Math.min(1, dtF * (heat > glowH ? 1.5 : 0.55));
+    for (const h of hotMeshes) { const b = drive.bank(h.side); h.m.userData.glow = Math.min(1, 0.34 * b.throttle + 0.34 * b.boost + 0.5 * Math.max(0, glowH - 0.35)); }
     const uL = hullL.userData.u as HullU, uR = hullR.userData.u as HullU, uC = hullC.userData.u as HullU;
     uL.uScorch.value = Math.min(1, (1 - dmgL) * 1.1 + Math.max(0, heat - 0.75) * 0.8); uL.uHeat.value = glowH; uL.uWear.value = 0.28 + (1 - dmgL) * 0.35;
     uR.uScorch.value = Math.min(1, (1 - dmgR) * 1.1 + Math.max(0, heat - 0.75) * 0.8); uR.uHeat.value = glowH; uR.uWear.value = 0.28 + (1 - dmgR) * 0.35;

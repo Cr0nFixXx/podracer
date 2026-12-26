@@ -82,12 +82,21 @@ export function roundCorners(p: P2[], r: number, n: number): P2[] {
   return out;
 }
 
+/** The corners of a drawing moved `d` inwards. Null when the sheet is small, or so narrow that the inner outline would cross itself. */
+function innerCorners(c: P2[], d: number): P2[] | null {
+  const n = c.length, xs = c.map(p => p[0]), ys = c.map(p => p[1]); if (min(max(...xs) - min(...xs), max(...ys) - min(...ys)) < d * 6) return null;
+  const en = c.map((p, i): P2 => { const q = c[(i + 1) % n], l = hypot(q[0] - p[0], q[1] - p[1]) || 1; return [(q[1] - p[1]) / l, (p[0] - q[0]) / l]; });
+  const out = c.map((p, i): P2 => { const a = en[(i + n - 1) % n], b = en[i], x = a[0] + b[0], y = a[1] + b[1], l = hypot(x, y) || 1, k = d / max(0.45, Math.sqrt(max(0, (1 + a[0] * b[0] + a[1] * b[1]) / 2))); return [p[0] - x / l * k, p[1] - y / l * k]; });
+  return out.every((p, i) => { const j = (i + 1) % n; return (out[j][0] - p[0]) * (c[j][0] - c[i][0]) + (out[j][1] - p[1]) * (c[j][1] - c[i][1]) > 0; }) ? out : null;
+}
+
 /** Cut sheet: the outline in XY, `depth` along Z, with rounded corners and chamfered rims. Outer measures as ExtrudeGeometry with the
  *  same `bevel`: the lids lie on the drawn outline, the rim stands `bevel` further out and the lids `bevel` further apart. */
 export function sheet(pts: P2[], depth: number, bevel: number, fine = false) {
   const st = new Stock(); let area = 0;
   pts.forEach((p, i) => { const q = pts[(i + 1) % pts.length]; area += p[0] * q[1] - q[0] * p[1]; });
-  const own = min(0.003, depth * 0.2), c = roundCorners(area < 0 ? [...pts].reverse() : pts, min(0.018, max(0.004, bevel * 1.6)), fine ? 3 : 2), n = c.length;
+  const src = (area < 0 ? [...pts].reverse() : pts).filter((p, i, all) => { const q = all[(i + 1) % all.length]; return hypot(q[0] - p[0], q[1] - p[1]) > 1e-6; });
+  const steps = fine ? 3 : 2, own = min(0.003, depth * 0.2), c = roundCorners(src, min(0.018, max(0.004, bevel * 1.6)), steps), n = c.length;
   const lidZ = depth / 2 + max(0, bevel), rimZ = bevel > 0 ? depth / 2 : depth / 2 - own, lid = bevel > 0 ? 0 : -own, rim = max(0, bevel);
   const en = c.map((p, i): P2 => { const q = c[(i + 1) % n], l = hypot(q[0] - p[0], q[1] - p[1]) || 1; return [(q[1] - p[1]) / l, (p[0] - q[0]) / l]; });
   const joint = c.map((_, i) => { const a = en[(i + n - 1) % n], b = en[i], x = a[0] + b[0], y = a[1] + b[1], l = hypot(x, y), dot = a[0] * b[0] + a[1] * b[1]; const m: P2 = l > 1e-6 ? [x / l, y / l] : b; return { m, k: 1 / max(0.5, Math.sqrt(max(0, (1 + dot) / 2))), soft: dot > 0.77 }; });
@@ -101,8 +110,15 @@ export function sheet(pts: P2[], depth: number, bevel: number, fine = false) {
     st.quad(v(a, -lidZ, -1, run, 1), v(b, -lidZ, -1, to, 1), v(B, -rimZ, nb, to, 1), v(A, -rimZ, na, run, 1));
     run = to;
   }
-  const flat = c.map((_, i) => { const p = at(i, lid); return new THREE.Vector2(p[0], p[1]); }), faces = THREE.ShapeUtils.triangulateShape(flat, []);
+  // Larger sheets wear beyond the chamfer: a rim of 26 mm whose edge mask runs out to the inside.
+  const rimmed = innerCorners(src, 0.026), outer = c.map((_, i) => at(i, lid)), corner = (i: number) => Math.floor(i / (steps + 1));
+  const flat = (rimmed ?? outer).map(p => new THREE.Vector2(p[0], p[1])), faces = THREE.ShapeUtils.triangulateShape(flat, []);
   for (const s of [-1, 1]) {
+    if (rimmed) for (let i = 0; i < n; i++) {
+      const j = (i + 1) % n, put = (p: P2, e: number) => st.vert(p[0], p[1], s * lidZ, 0, 0, s, p[0], p[1], e), a = put(outer[i], 0.6), b = put(outer[j], 0.6), d = put(rimmed[corner(j)], 0);
+      if (s > 0) st.tri(a, b, d); else st.tri(a, d, b);
+      if (corner(i) !== corner(j)) { const e = put(rimmed[corner(i)], 0); if (s > 0) st.tri(a, d, e); else st.tri(a, e, d); }
+    }
     const base = st.count; for (const p of flat) st.vert(p.x, p.y, s * lidZ, 0, 0, s, p.x, p.y);
     for (const [i, j, k] of faces) { const p = flat[i], q = flat[j], r = flat[k], ccw = (q.x - p.x) * (r.y - p.y) - (q.y - p.y) * (r.x - p.x) > 0; if (ccw === s > 0) st.tri(base + i, base + j, base + k); else st.tri(base + i, base + k, base + j); }
   }

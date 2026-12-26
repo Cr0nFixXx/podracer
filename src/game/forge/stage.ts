@@ -40,11 +40,13 @@ export function heatMask(g: THREE.BufferGeometry, z0: number, reach: number) {
 /** Vertex and triangle store for parts that need split normals and masks of their own. */
 export class Stock {
   private p: number[] = []; private n: number[] = []; private t: number[] = []; private m: number[] = []; private l: number[] = []; private i: number[] = [];
-  /** livery tag of the next vertices (`aLiv`) */ liv: [number, number, number] = [0, 0, 0];
+  private tag: [number, number, number] = [0, 0, 0]; private tagged = false;
+  /** Livery tag of the next vertices (`aLiv`). Never set: the part comes without one and `PartBuilder.add` gives it the caller's. */
+  set liv(v: [number, number, number]) { this.tag = v; this.tagged = true; }
   get count() { return this.p.length / 3; }
   /** `u`, `v` in metres */
   vert(x: number, y: number, z: number, nx: number, ny: number, nz: number, u: number, v: number, edge = 0, hollow = 0) {
-    this.p.push(x, y, z); this.n.push(nx, ny, nz); this.t.push(u / TILE, v / TILE); this.m.push(edge * 255, hollow * 255, 0, 0); this.l.push(...this.liv);
+    this.p.push(x, y, z); this.n.push(nx, ny, nz); this.t.push(u / TILE, v / TILE); this.m.push(edge * 255, hollow * 255, 0, 0); this.l.push(...this.tag);
     return this.p.length / 3 - 1;
   }
   tri(a: number, b: number, c: number) { this.i.push(a, b, c); }
@@ -53,7 +55,7 @@ export class Stock {
   build() {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(this.p), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(this.n), 3));
-    g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(this.t), 2)); g.setAttribute('aLiv', new THREE.BufferAttribute(new Float32Array(this.l), 3));
+    g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(this.t), 2)); if (this.tagged) g.setAttribute('aLiv', new THREE.BufferAttribute(new Float32Array(this.l), 3));
     g.setAttribute(MASK, new THREE.BufferAttribute(Uint8Array.from(this.m, v => Math.max(0, Math.min(255, Math.round(v)))), 4, true));
     g.setIndex(new THREE.BufferAttribute(new Uint32Array(this.i), 1));
     return g;
@@ -73,7 +75,7 @@ export function weave(st: Stock, nu: number, nv: number, f: (i: number, j: numbe
     a = K[Math.min(nv, j + 1) * W + i]; b = K[Math.max(0, j - 1) * W + i];
     const vx = a.x - b.x, vy = a.y - b.y, vz = a.z - b.z;
     const nx = (uy * vz - uz * vy) * sg, ny = (uz * vx - ux * vz) * sg, nz = (ux * vy - uy * vx) * sg, d = Math.hypot(nx, ny, nz) || 1;
-    st.liv = [k.lx, k.ly, o.mode ?? 0]; st.vert(k.x, k.y, k.z, nx / d, ny / d, nz / d, k.s, k.t, k.edge, k.hollow);
+    if (o.mode !== undefined) st.liv = [k.lx, k.ly, o.mode]; st.vert(k.x, k.y, k.z, nx / d, ny / d, nz / d, k.s, k.t, k.edge, k.hollow);
   }
   for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) {
     const a = base + j * W + i, b = a + 1, d = a + W, c = d + 1;

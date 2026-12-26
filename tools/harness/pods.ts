@@ -86,6 +86,17 @@ win.show = async (idx: number, dmg = 1, quality = 3, o: ShowOpts = {}) => {
   return `${BACKEND} ${def.id}${o.rival ? ' (rival)' : ''} tris=${r.info.render.triangles} calls=${r.info.render.drawCalls ?? r.info.render.calls}${saved}`;
 };
 
+/** One full frame of a pod. Camera and target in body space (x right, y up, z forward). `await look(25, 4, [4, 1.5, 9], [3, 0, 5], { save: 'name' })` */
+win.look = async (idx: number, quality: number, from: [number, number, number], to: [number, number, number], o: ShowOpts & { fov?: number; health?: number } = {}) => {
+  if (pod) { scene.remove(pod.group); pod.dispose(); }
+  const hp = o.health ?? 1; pod = build(idx, quality, !!o.rival, !!o.far, o); scene.add(pod.group); pod.setParts(o.parts ?? partsDue(damageModel(PODS[idx].id), hp * 100, hp * 100));
+  settle(pod, 1.3, o.boost ? 1 : 0, o.airbrake ?? 0, hp, hp, o.heat ?? 0.03, o.steer); pod.group.updateMatrixWorld(true);
+  cam.fov = o.fov ?? 34; cam.near = 0.1; cam.aspect = W / H; cam.updateProjectionMatrix(); r.setScissorTest(false); r.setViewport(0, 0, W, H);
+  cam.position.copy(pod.body.localToWorld(new THREE.Vector3(...from))); cam.lookAt(pod.body.localToWorld(new THREE.Vector3(...to))); sky.mesh.position.copy(cam.position);
+  for (let i = 0; i < 2; i++) r.render(scene, cam);
+  const saved = await saveFrame(o.save); cam.fov = 40; return `${BACKEND} ${PODS[idx].id} q${quality} calls=${r.info.render.drawCalls} tris=${r.info.render.triangles}${saved}`;
+};
+
 /** One cell per pod. `view`: 'pod' whole pod ¾ · 'front' / 'rear' / 'side' cockpit close-ups · 'inside' from the pilot's eye ·
  *  'chase' the game's default camera behind the pod · 'profile' whole pod exactly from the side (cockpit height against the engines). */
 type SheetView = 'pod' | 'front' | 'rear' | 'side' | 'inside' | 'chase' | 'profile';

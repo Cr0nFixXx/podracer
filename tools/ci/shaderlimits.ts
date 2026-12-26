@@ -28,6 +28,7 @@ import { trackLife } from '../../src/game/groundTracks';
 import { surfaceCore } from '../../src/game/render/surface';
 import { buildSandDeck } from '../../src/game/sandDeck';
 import { SURFACES } from '../../src/game/surfaces';
+import { flameMaterial, hullMaterial, petalMaterial, sharedOpponentHullMaterial, sharedPodMaterials } from '../../src/game/podMaterials';
 
 const MAX = 16, FRAGMENT = 2;
 /* eslint-disable @typescript-eslint/no-explicit-any */
@@ -84,6 +85,20 @@ const tex = (name: string, srgb = false, n = 4) => { const t = new THREE.DataTex
 const set = (name: string, glow = false, n = 4): TexSet => ({ map: tex(`${name} Farbe`, true, n), normalMap: tex(`${name} Relief`, false, n), rhMap: tex(`${name} Höhe`, false, n), ...(glow ? { emissiveMap: tex(`${name} Glut`, true, n) } : {}) });
 const THEMES = Object.keys(STRATA), /** where every ground is drawn: with rain, and dry */ GROUNDS_IN = ['jungle', 'desert'];
 
+/** Part 3: the materials of the racers. Their atlases are painted on a canvas, here a blank one will do. */
+let racers: [string, THREE.Material][] | undefined;
+function podMats(): [string, THREE.Material][] {
+  if (racers) return racers;
+  const g = globalThis as Any, was = Object.getOwnPropertyDescriptor(g, 'document'), blank = (_x: number, _y: number, w = _x, h = _y) => ({ data: new Uint8ClampedArray(w * h * 4) });
+  const pen = new Proxy({} as Any, { get: (o, k) => (k in o ? o[k] : k === 'getImageData' || k === 'createImageData' ? blank : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => undefined) });
+  Object.defineProperty(g, 'document', { configurable: true, value: { createElement: () => ({ width: 1, height: 1, getContext: () => pen }) } });
+  try {
+    racers = [['podHull', hullMaterial('#d8482a', '#e8e2d6', '#ff9a3a', 0, 1024)], ['podHullGegner', sharedOpponentHullMaterial(1024)], ['podDuese', petalMaterial()], ['podStrahl', flameMaterial(new THREE.Color('#ff9a3a'), false)]];
+    for (const [k, m] of Object.entries(sharedPodMaterials(1024))) racers.push([`pod_${k}`, m as THREE.Material]);
+  } finally { if (was) Object.defineProperty(g, 'document', was); else delete g.document; }
+  return racers;
+}
+
 let broken: string[] = [];
 async function world(theme: string) {
   found.clear(); twice.clear();
@@ -118,10 +133,11 @@ async function world(theme: string) {
     for (const l in LIQUIDS) mats.push([l, waterMaterial(theme, tex('Wellen'), 0.3, undefined, LIQUIDS[l], { swell: 0.4 }, core)]);
   }
   storyMaterials(theme).forEach((m, i) => mats.push([i ? 'storySoot' : 'story', m])); // (plan step 2D)
+  if (GROUNDS_IN.includes(theme)) mats.push(...podMats()); // (part 3, step 3B)
   for (const [name, m] of mats) {
     m.name = name; const geo = new THREE.PlaneGeometry(20, 20, 2, 2); geo.rotateX(-Math.PI / 2); const n = geo.attributes.position.count;
     geo.setAttribute('aSeat', new THREE.BufferAttribute(new Float32Array(n * 4).fill(0.4), 4)); geo.setAttribute('aSplat', new THREE.BufferAttribute(new Float32Array(n * 4).fill(0.3), 4)); geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3).fill(1), 3)); geo.setAttribute('aFade', new THREE.BufferAttribute(new Float32Array(n).fill(0.5), 1)); geo.setAttribute('aMat', new THREE.BufferAttribute(new Float32Array(n * 4).fill(0.5), 4)); geo.setAttribute('aGlow', new THREE.BufferAttribute(new Float32Array(n).fill(0.5), 1));
-    const mesh = new THREE.Mesh(geo, m); mesh.receiveShadow = mesh.castShadow = true; mesh.frustumCulled = false; scene.add(mesh);
+    const mesh = new THREE.Mesh(geo, m); mesh.userData = { scorch: 0, glow: 0, flapAngle: 0, open: 0, heat: 0, gimbal: new THREE.Vector2(), glowCol: new THREE.Color() }; mesh.receiveShadow = mesh.castShadow = true; mesh.frustumCulled = false; scene.add(mesh);
   }
   const dust = new Particles(1.5, 0, 2, { shadows: shadow, compute: true }), at = new THREE.Vector3(0, 1, 0); dust.alpha.mat.name = 'dust'; dust.add.mat.name = 'glow'; scene.add(dust.group); // (one billow and one spark: what is not drawn is not counted)
   for (const pool of [dust.alpha, dust.add]) pool.spawn(at, at, 9, 1, 2, new THREE.Color(1, 1, 1), new THREE.Color(1, 1, 1), 0.5, 1, 0, PUFF);

@@ -100,7 +100,7 @@ function rrect(c: CanvasRenderingContext2D, x: number, y: number, w: number, h: 
 const gray = (v: number) => { const c = Math.max(0, Math.min(255, Math.round(v))); return `rgb(${c},${c},${c})`; };
 const sstep = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-const LABELS = ['RADON-ULZER 620C', 'NO STEP', 'COLLOR PONDRAT', 'HIGH VOLTAGE', 'PLUG-F MAMMOTH', '⚠ HOT', 'BOONTA EVE', 'MK-IV', 'SERVICE', 'IGNITION', 'FUEL 3', 'BINDER COIL', 'QUADRALUX', 'DO NOT OPEN', 'TURBINE 2', '▲ LIFT', 'XR-7', 'MOTO-P', 'VOLT', 'REPULSOR'];
+const LABELS = ['VENN AX-32', 'KORVA WERKE', 'NICHT BETRETEN', 'HOCHSPANNUNG', 'HEISS', 'HEBEPUNKT', 'WARTUNG B', 'ZÜNDUNG', 'TANK 3', 'FELDSPULE', 'DRUCKÖL 280 BAR', 'NICHT ÖFFNEN', 'TURBINE 2', '▲ ANHEBEN', 'SCHUB', 'ERDUNG', 'KÜHLUNG', 'LAGER 4', 'PRÜFSTAND 7', 'STARTER 24 V'];
 
 const hullCache = new Map<number, HullTex>();
 
@@ -115,7 +115,7 @@ export function hullTextures(size = 1024): HullTex {
   // ---- panel layout: recursive subdivision snapped to a 1/32 grid ----
   const grid = S / 32; const panels: { x: number; y: number; w: number; h: number }[] = [];
   const split = (x: number, y: number, w: number, h: number, d: number) => {
-    const stop = d >= 6 || (w <= grid * 3 && h <= grid * 3) || (d > 1 && rnd() < 0.18);
+    const stop = d >= 5 || (w <= grid * 5 && h <= grid * 5) || (d > 1 && rnd() < 0.24);
     if (stop) { panels.push({ x, y, w, h }); return; }
     const vert = w > h ? rnd() < 0.8 : rnd() < 0.2;
     const len = vert ? w : h; const cells = Math.round(len / grid); if (cells < 2) { panels.push({ x, y, w, h }); return; }
@@ -124,7 +124,7 @@ export function hullTextures(size = 1024): HullTex {
   };
   split(0, 0, S, S, 0);
 
-  const seam = Math.max(2, 2.6 * k);
+  const seam = Math.max(1.5, 1.8 * k);
   const rivet = (x: number, y: number, r: number) => {
     const g = H.createRadialGradient(x - r * 0.3, y - r * 0.3, r * 0.1, x, y, r);
     g.addColorStop(0, gray(250)); g.addColorStop(0.7, gray(205)); g.addColorStop(1, gray(150)); H.fillStyle = g; H.beginPath(); H.arc(x, y, r, 0, Math.PI * 2); H.fill();
@@ -142,19 +142,19 @@ export function hullTextures(size = 1024): HullTex {
     H.fillStyle = gray(base); rrect(H, x + 3 * k, y + 3 * k, w - 6 * k, h - 6 * k, 3 * k); H.fill();
     const big = w > 90 * k && h > 70 * k; const r = rnd();
     // rivet rows along the panel border
-    if (rnd() < 0.5) {
-      const ins = 7 * k, step = 13 * k, rr = 2.3 * k;
+    if (rnd() < 0.36) {
+      const ins = 7 * k, step = 17 * k, rr = 1.6 * k;
       for (let t = x + ins; t < x + w - ins; t += step) { rivet(t, y + ins, rr); rivet(t, y + h - ins, rr); }
       for (let t = y + ins + step; t < y + h - ins - step * 0.5; t += step) { rivet(x + ins, t, rr); rivet(x + w - ins, t, rr); }
     }
-    if (big && r < 0.22) {
+    if (big && r < 0.2) {
       // access hatch with screws + label
       const hx = x + w * 0.16, hy = y + h * 0.18, hw = w * 0.68, hh = h * 0.64;
       H.strokeStyle = gray(52); H.lineWidth = 2.4 * k; rrect(H, hx, hy, hw, hh, 6 * k); H.stroke();
       H.fillStyle = gray(base + 10); rrect(H, hx + 2 * k, hy + 2 * k, hw - 4 * k, hh - 4 * k, 5 * k); H.fill();
       for (const [sx, sy] of [[hx + 8 * k, hy + 8 * k], [hx + hw - 8 * k, hy + 8 * k], [hx + 8 * k, hy + hh - 8 * k], [hx + hw - 8 * k, hy + hh - 8 * k]]) screw(sx, sy, 2.6 * k);
       if (hw > 80 * k) { Dk.fillStyle = '#fff'; Dk.font = `bold ${Math.round(10 * k)}px monospace`; Dk.textBaseline = 'middle'; Dk.fillText(LABELS[Math.floor(rnd() * LABELS.length)], hx + 14 * k, hy + hh / 2, hw - 28 * k); }
-    } else if (big && r < 0.42) {
+    } else if (big && r < 0.29) {
       // louvre vents
       const vx = x + w * 0.12, vy = y + h * 0.15, vw = w * 0.76, vh = h * 0.7; const horiz = rnd() < 0.6; const n = Math.max(3, Math.floor((horiz ? vh : vw) / (9 * k)));
       H.fillStyle = gray(60); rrect(H, vx - 3 * k, vy - 3 * k, vw + 6 * k, vh + 6 * k, 4 * k); H.fill();
@@ -163,44 +163,35 @@ export function hullTextures(size = 1024): HullTex {
         if (horiz) { const yy = vy + t * vh; const g = H.createLinearGradient(0, yy, 0, yy + vh / n); g.addColorStop(0, gray(30)); g.addColorStop(0.55, gray(120)); g.addColorStop(1, gray(200)); H.fillStyle = g; H.fillRect(vx, yy + 1, vw, vh / n - 2 * k); }
         else { const xx = vx + t * vw; const g = H.createLinearGradient(xx, 0, xx + vw / n, 0); g.addColorStop(0, gray(30)); g.addColorStop(0.55, gray(120)); g.addColorStop(1, gray(200)); H.fillStyle = g; H.fillRect(xx + 1, vy, vw / n - 2 * k, vh); }
       }
-    } else if (big && r < 0.56) {
-      // hex grate
-      const gx0 = x + 8 * k, gy0 = y + 8 * k, gw = w - 16 * k, gh = h - 16 * k; const hr = 6 * k;
-      H.save(); rrect(H, gx0, gy0, gw, gh, 4 * k); H.clip(); H.fillStyle = gray(40); H.fillRect(gx0, gy0, gw, gh);
-      H.fillStyle = gray(170);
-      for (let yy = gy0; yy < gy0 + gh + hr; yy += hr * 1.5) for (let xx = gx0, c = 0; xx < gx0 + gw + hr; xx += hr * 1.732, c++) {
-        const oy = (c % 2) * hr * 0.75; H.beginPath(); for (let q = 0; q < 6; q++) { const a = q / 6 * Math.PI * 2 + Math.PI / 6; H.lineTo(xx + Math.cos(a) * hr * 0.78, yy + oy + Math.sin(a) * hr * 0.78); } H.closePath(); H.fill();
-      }
-      H.restore();
-    } else if (r < 0.66 && w > 40 * k && h > 40 * k) {
+    } else if (r < 0.39 && w > 40 * k && h > 40 * k) {
       // circular port / filler cap
       const cx = x + w / 2, cy = y + h / 2, R = Math.min(w, h) * 0.3;
       H.strokeStyle = gray(50); H.lineWidth = 3 * k; H.beginPath(); H.arc(cx, cy, R, 0, 7); H.stroke();
       const g = H.createRadialGradient(cx, cy, R * 0.1, cx, cy, R * 0.85); g.addColorStop(0, gray(215)); g.addColorStop(1, gray(165)); H.fillStyle = g; H.beginPath(); H.arc(cx, cy, R * 0.82, 0, 7); H.fill();
       for (let q = 0; q < 6; q++) { const a = q / 6 * Math.PI * 2; screw(cx + Math.cos(a) * R * 0.62, cy + Math.sin(a) * R * 0.62, 1.8 * k); }
       if (rnd() < 0.35) { Em.fillStyle = '#fff'; Em.beginPath(); Em.arc(cx, cy, R * 0.18, 0, 7); Em.fill(); }
-    } else if (r < 0.76 && w > 50 * k) {
+    } else if (r < 0.5 && w > 50 * k) {
       // raised doubler plate
       const dx = x + w * 0.1, dy = y + h * 0.1, dw = w * 0.8, dh = h * 0.8;
       H.fillStyle = gray(base + 26); rrect(H, dx, dy, dw, dh, 5 * k); H.fill();
       for (let t = dx + 6 * k; t < dx + dw - 4 * k; t += 11 * k) { rivet(t, dy + 5 * k, 1.9 * k); rivet(t, dy + dh - 5 * k, 1.9 * k); }
     }
     // stencilled labels / numbers
-    if (rnd() < 0.2 && w > 60 * k && h > 24 * k) {
+    if (rnd() < 0.13 && w > 60 * k && h > 24 * k) {
       Dk.fillStyle = '#fff'; Dk.font = `bold ${Math.round((8 + rnd() * 6) * k)}px monospace`; Dk.textBaseline = 'top';
       Dk.fillText(rnd() < 0.5 ? LABELS[Math.floor(rnd() * LABELS.length)] : `${Math.floor(rnd() * 90 + 10)}-${String.fromCharCode(65 + Math.floor(rnd() * 26))}`, x + 6 * k, y + h - 18 * k, w - 12 * k);
     }
     // hazard stripe strip
-    if (rnd() < 0.08 && w > 70 * k) {
+    if (rnd() < 0.035 && w > 70 * k) {
       const sh = 11 * k, sy = y + 4 * k;
       Hz.save(); Dk.save(); Hz.beginPath(); Hz.rect(x + 4 * k, sy, w - 8 * k, sh); Hz.clip(); Dk.beginPath(); Dk.rect(x + 4 * k, sy, w - 8 * k, sh); Dk.clip();
       for (let t = x - sh; t < x + w + sh; t += sh * 1.4) { Hz.fillStyle = '#fff'; Hz.beginPath(); Hz.moveTo(t, sy + sh); Hz.lineTo(t + sh * 0.7, sy + sh); Hz.lineTo(t + sh * 1.4, sy); Hz.lineTo(t + sh * 0.7, sy); Hz.fill(); Dk.fillStyle = '#fff'; Dk.beginPath(); Dk.moveTo(t + sh * 0.7, sy + sh); Dk.lineTo(t + sh * 1.4, sy + sh); Dk.lineTo(t + sh * 2.1, sy); Dk.lineTo(t + sh * 1.4, sy); Dk.fill(); }
       Hz.restore(); Dk.restore();
     }
     // status LEDs
-    if (rnd() < 0.12 && w > 40 * k) { const n = 2 + Math.floor(rnd() * 4); for (let i = 0; i < n; i++) { const lx = x + w - 10 * k - i * 8 * k, ly = y + 9 * k; H.fillStyle = gray(70); H.beginPath(); H.arc(lx, ly, 3 * k, 0, 7); H.fill(); Em.fillStyle = '#fff'; Em.beginPath(); Em.arc(lx, ly, 2.1 * k, 0, 7); Em.fill(); } }
+    if (rnd() < 0.05 && w > 40 * k) { const n = 2 + Math.floor(rnd() * 4); for (let i = 0; i < n; i++) { const lx = x + w - 10 * k - i * 8 * k, ly = y + 9 * k; H.fillStyle = gray(70); H.beginPath(); H.arc(lx, ly, 3 * k, 0, 7); H.fill(); Em.fillStyle = '#fff'; Em.beginPath(); Em.arc(lx, ly, 2.1 * k, 0, 7); Em.fill(); } }
     // glowing conduit groove
-    if (rnd() < 0.06 && w > 80 * k && h > 40 * k) {
+    if (rnd() < 0.025 && w > 80 * k && h > 40 * k) {
       const yy = y + h * (0.3 + rnd() * 0.4); H.strokeStyle = gray(40); H.lineWidth = 5 * k; H.lineJoin = 'round';
       const pts: [number, number][] = [[x + 8 * k, yy], [x + w * 0.4, yy], [x + w * 0.5, yy - 10 * k], [x + w - 8 * k, yy - 10 * k]];
       for (const c of [H, Em]) { c.beginPath(); pts.forEach(([a, b], i) => (i ? c.lineTo(a, b) : c.moveTo(a, b))); }
@@ -208,7 +199,7 @@ export function hullTextures(size = 1024): HullTex {
     }
   }
   // ---- service hardware drawn on top of the livery: inset covers, gaskets, latches, grommets, cable runs ----
-  for (let i = 0; i < 42; i++) {
+  for (let i = 0; i < 6; i++) {
     const w = (20 + rnd() * 64) * k, h = (12 + rnd() * 38) * k, x = rnd() * (S - w), y = rnd() * (S - h);
     H.save();
     H.fillStyle = gray(35 + rnd() * 18); rrect(H, x - 3 * k, y - 3 * k, w + 6 * k, h + 6 * k, 4 * k); H.fill();
@@ -227,12 +218,12 @@ export function hullTextures(size = 1024): HullTex {
     Wr.strokeRect(x + k, y + k, w - 2 * k, h - 2 * k);
     H.restore();
   }
-  for (let i = 0; i < 76; i++) {
+  for (let i = 0; i < 18; i++) {
     const x = rnd() * S, y = rnd() * S, r = (1.2 + rnd() * 2.5) * k;
     screw(x, y, r);
     Wr.fillStyle = `rgba(255,255,255,${0.1 + rnd() * 0.2})`; Wr.beginPath(); Wr.arc(x, y, r * 2, 0, 7); Wr.fill();
   }
-  for (let i = 0; i < 27; i++) {
+  for (let i = 0; i < 2; i++) {
     const w = (26 + rnd() * 54) * k, h = (12 + rnd() * 18) * k, x = rnd() * (S - w), y = rnd() * (S - h), n = 4 + Math.floor(h / (4 * k));
     H.fillStyle = gray(46); rrect(H, x - 2 * k, y - 2 * k, w + 4 * k, h + 4 * k, 3 * k); H.fill();
     for (let j = 0; j < n; j++) {
@@ -242,7 +233,7 @@ export function hullTextures(size = 1024): HullTex {
     }
     H.strokeStyle = gray(190); H.lineWidth = 1.1 * k; H.strokeRect(x - k, y - k, w + 2 * k, h + 2 * k);
   }
-  for (let i = 0; i < 16; i++) {
+  for (let i = 0; i < 1; i++) {
     const x0 = rnd() * S, y0 = rnd() * S, bend = (rnd() - 0.5) * 34 * k, len = (55 + rnd() * 170) * k;
     const draw = (c: CanvasRenderingContext2D, style: string, width: number) => {
       c.strokeStyle = style; c.lineWidth = width; c.lineCap = 'round';
@@ -256,22 +247,22 @@ export function hullTextures(size = 1024): HullTex {
     }
   }
   // Oil runs and rain-cut streaks start below fasteners and gaskets.
-  for (let i = 0; i < 34; i++) {
+  for (let i = 0; i < 20; i++) {
     const x = rnd() * S, y = rnd() * S, len = (12 + rnd() * 76) * k;
     const g = H.createLinearGradient(x, y, x + 2 * k, y + len); g.addColorStop(0, 'rgba(30,30,29,.62)'); g.addColorStop(1, 'rgba(30,30,29,0)');
     H.strokeStyle = g; H.lineWidth = (1.1 + rnd() * 3.2) * k; H.beginPath(); H.moveTo(x, y); H.quadraticCurveTo(x + 4 * k, y + len * 0.46, x + 1.5 * k, y + len); H.stroke();
   }
   // scratches (wear + slightly lower height), drawn wrap-around
-  for (let i = 0; i < 640; i++) {
+  for (let i = 0; i < 460; i++) {
     const x0 = rnd() * S, y0 = rnd() * S, a = rnd() * Math.PI * 2, l = (10 + rnd() * 50) * k;
     for (const ox of [-S, 0, S]) for (const oy of [-S, 0, S]) {
       if (x0 + ox < -l || x0 + ox > S + l || y0 + oy < -l || y0 + oy > S + l) continue;
-      Wr.strokeStyle = `rgba(255,255,255,${0.35 + rnd() * 0.5})`; Wr.lineWidth = (0.6 + rnd() * 1.1) * k;
+      Wr.strokeStyle = `rgba(255,255,255,${0.35 + rnd() * 0.5})`; Wr.lineWidth = (0.4 + rnd() * 0.7) * k;
       Wr.beginPath(); Wr.moveTo(x0 + ox, y0 + oy); Wr.quadraticCurveTo(x0 + ox + Math.cos(a) * l * 0.5 + (rnd() - 0.5) * 6 * k, y0 + oy + Math.sin(a) * l * 0.5, x0 + ox + Math.cos(a) * l, y0 + oy + Math.sin(a) * l); Wr.stroke();
     }
   }
   // Deeper gouges cut into the skin; they catch the next highlight along their lower lip.
-  for (let i = 0; i < 54; i++) {
+  for (let i = 0; i < 12; i++) {
     const x0 = rnd() * S, y0 = rnd() * S, a = rnd() * Math.PI * 2, l = (12 + rnd() * 44) * k;
     H.strokeStyle = gray(65 + rnd() * 34); H.lineWidth = (1.4 + rnd() * 1.7) * k; H.lineCap = 'round';
     H.beginPath(); H.moveTo(x0, y0); H.quadraticCurveTo(x0 + Math.cos(a) * l * 0.5 + 3 * k, y0 + Math.sin(a) * l * 0.5, x0 + Math.cos(a) * l, y0 + Math.sin(a) * l); H.stroke();
@@ -284,7 +275,7 @@ export function hullTextures(size = 1024): HullTex {
   const hRaw = read(H), dk = read(Dk), hz = read(Hz), em = read(Em), wr = read(Wr);
   for (let i = 0; i < n; i++) hRaw[i] -= wr[i] * 0.083;
   const hS = blur(hRaw, S, 1);
-  const hB = blur(blur(hRaw, S, Math.max(2, Math.round(6 * k))), S, Math.max(2, Math.round(6 * k)));
+  const hB = blur(blur(hRaw, S, Math.max(2, Math.round(4 * k))), S, Math.max(2, Math.round(4 * k)));
   const nrm = new Uint8Array(n * 4), mask = new Uint8Array(n * 4), dec = new Uint8Array(n * 4), heights = new Uint8Array(n);
   normalFromHeight(hS, S, 1.87 * Math.max(1, k * 0.8), nrm);
   // Rolled alloy: parallel machining lines broken by the seams. Bake into existing channels, including spare decal alpha.
@@ -296,16 +287,16 @@ export function hullTextures(size = 1024): HullTex {
     for (let x=0; x<S; x++) {
       const i = y * S + x; const u = x / S, v = y / S;
       const cav = Math.max(0, Math.min(1, 0.5 + (hRaw[i] - hB[i]) * 2.6));
-      const ao = 0.24 + 0.76 * Math.min(1, cav * 1.93);
+      const ao = 0.52 + 0.48 * Math.min(1, cav * 1.93);
       const xm = (x - 1 + S) % S, xp = (x + 1) % S, ym = ((y - 1 + S) % S) * S, yp = ((y + 1) % S) * S;
       const grad = Math.sqrt((hS[y * S + xp] - hS[y * S + xm])**2 + (hS[yp + x] - hS[ym + x])**2);
       const n1 = coarseRow[x], n2 = fineRow[x];
       const edge = Math.min(1, grad * 9) * (cav > 0.5 ? 1 : 0.25);
-      let wear = edge * (0.35 + 1.1 * n1) + wr[i] * 0.85 + Math.max(0, n2 - 0.7) * 2.2;
+      let wear = edge * (0.2 + 0.7 * n1) + wr[i] * 0.85 + Math.max(0, n2 - 0.7) * 2.2;
       wear = Math.max(0, Math.min(1, wear));
       const streak = crossRow[x] * streakRow[x];
       const flow = Math.max(0, N.n2(u + n1 * 0.014, v, 3, 92) - 0.43);
-      const grime = Math.max(0, Math.min(1, (1 - cav) * 1.12 + Math.max(0, streak - 0.31) * 1.05 + (n1 - 0.5) * 0.33 + flow * 0.72));
+      const grime = Math.max(0, Math.min(1, (1 - cav) * 0.7 + Math.max(0, streak - 0.31) * 1.05 + (n1 - 0.5) * 0.33 + flow * 0.72));
       const tool = brush[y] * (0.28 + 0.72 * n2) + (rnd() - 0.5) * 0.35;
       const pit = pitRow[x];
       const deep = sstep(0.735, 0.973, wear * 0.61 + wr[i] * 0.45 + Math.max(0, pit - 0.53) * 0.7);

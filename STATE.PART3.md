@@ -75,15 +75,15 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### CURRENT PART/STEP
 
-**Step:** 3A
+**Step:** 3B
 
 **Status:** `PENDING_CHECKS`
 
-Schmiede steht in `src/game/forge/`. Ab Ultra rufen die Bausteine in `podKit.ts` sie auf: Fasen, verrundete Kanten, Platten mit Seitenwänden, Maske `aMask` (Kante, Vertiefung, Hitze, Legierung). Bis „Hoch“ ist jede Zahl unverändert. Neu sind die Stufe Extrem (56 / 36 Segmente), eine mittlere Gegnerstufe (22 bis 60 m) und die Einstellung `podGeometry`. Offen: Pflichtprüfungen für den Commit, Bildprobe.
+3A nach zwei Fehlern nachgebessert, 3B umgesetzt, beide in denselben Pflichtprüfungen. 3B: Lack als Schichten (Lack, Grundierung, blankes Metall, Schmutz, Ruß) nach `aMask`, gleich für Spieler und Gegner; Metalle mit Anlassfarben, eigenen Legierungen, Glut nach Last und Weltstaub (`coated`); ruhigerer Atlas mit eigenen Beschriftungen. Offen: Ergebnis der Pflichtprüfungen.
 
 ### NEXT STEP
 
-Ergebnis von `bash tools/harness/gates.sh <Commit von 3A>` lesen (CPU-Sandbox, `/tmp/gates_<Commit>.txt`). Danach 3B: `aMask` in `hullMaterial` und den Metallen von `podMaterials.ts` auswerten.
+Ergebnis von `bash tools/harness/gates.sh <Commit von 3B>` lesen (CPU-Sandbox, `/tmp/gates_<Commit>.txt`). Danach 3C am Cinder: Segmentring aus der Verkleidung schneiden, Formnamen nach Filmvorlagen ersetzen.
 
 ### BITTEN AN TEIL 2
 
@@ -93,6 +93,7 @@ Ergebnis von `bash tools/harness/gates.sh <Commit von 3A>` lesen (CPU-Sandbox, `
 
 #### FILES
 
+- `podMaterials.ts` (`enamel`, Metalle), `podTextures.ts`, `podModel.ts` (`userData.glow`), `tools/ci/shaderlimits.ts` (Pod-Materialien), `tools/harness/pods.ts` (`look`): 3B.
 - `src/game/forge/`: Schmiede (Stufe und Masken, Körper, Drehflächen, Platten, Rohre, Schrauben, Scharniere).
 - `podKit.ts`, `podParts.ts`, `podKitParts.ts`, `podCockpits.ts`, `podAssembly.ts`: bauen in ihrer Schmiedestufe, Hitzemaske, mittlere Gegnerstufe.
 - `podModel.ts`: Gegner in drei Entfernungsstufen. `settings.ts`, `Game.ts`, `GfxPanels.tsx`: Einstellung „Pod-Geometrie“.
@@ -106,15 +107,20 @@ Ergebnis von `bash tools/harness/gates.sh <Commit von 3A>` lesen (CPU-Sandbox, `
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 26.12. 19:40 | 3A | `THIS` | `bash tools/harness/gates.sh` | PENDING | läuft auf der CPU-Sandbox |
+| 26.12. 20:19 | 3A, 3B | `THIS` | `bash tools/harness/gates.sh` | PENDING | läuft auf der CPU-Sandbox |
+| 26.12. 20:12 | 3B | Arbeitsstand | `shaderlimits.ts` (Wüste, Dschungel), Bildprobe WebGPU und WebGL2 | PASS | Pod-Materialien höchstens 13 von 16 Texturen, keine Shaderfehler |
+| 26.12. 19:55 | 3A | `13dcc59` | Bildprobe Cinder | FAIL | Zweitfarbe fehlte: geschmiedete Teile brachten ein leeres `aLiv` mit. Jetzt Test über alle 26 Racer |
+| 26.12. 19:50 | 3A | `13dcc59` | `bash tools/harness/gates.sh` | FAIL | `refit:` (gleiche Ursache) und `graphics:` (Pod-Stufe stand in `PRESETS`) |
 | 26.12. 19:22 | Basis | `614ec70` | `bash tools/harness/gates.sh` | PASS | alle fünf, 438 Modultests, 631 s |
 
 ## PROBLEMS/LIMITS
 
 - Grenzen im Audit: Spieler 500.000 (Ultra) und 1,2 Mio. (Extrem), Gegner nah 150.000 und 250.000, Mitte 40.000. Am nächsten dran ist `gasvaro` mit Anbauteilen: 495.954.
-- Das neue Material (3B) fehlt noch: Die Masken sind in der Geometrie, im Bild wirken bisher nur Form und Normalen.
+- Jedes Mesh mit einem geteilten Metall braucht `userData.glow` (0 kalt, 1 am Limit), sonst liest der Shader nichts.
+- Der volle Modultest braucht neben anderer Last fast 9 min, deshalb im Hintergrund starten.
 
 ## COMMITS
 
-- `THIS` 3A: Schmiede, Stufe Extrem, mittlere Gegnerstufe, neue Budgets.
+- `THIS` 3A nachgebessert (Lackierzonen, Reglerwert, Kantenband), 3B: Lack, Metall, Alterung.
+- `13dcc59` 3A: Schmiede, Stufe Extrem, mittlere Gegnerstufe, neue Budgets.
 - `614ec70` Planungsstand: Branch, Basis-Commit und Sitzung 1 eingetragen.
