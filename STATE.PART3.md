@@ -107,7 +107,8 @@ Ergebnis von `bash tools/harness/gates.sh <Commit von 3B>` lesen (CPU-Sandbox, `
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 26.12. 20:19 | 3A, 3B | `THIS` | `bash tools/harness/gates.sh` | PENDING | läuft auf der CPU-Sandbox |
+| 26.12. 20:24 | 3A, 3B | `THIS` | `bash tools/harness/gates.sh` | PENDING | läuft auf der CPU-Sandbox |
+| 26.12. 20:22 | 3B | `b204b56` | Bildprobe Gegner nah und fern | FAIL | nah rot, fern orange: Farbe zweimal multipliziert (alter Fehler), behoben |
 | 26.12. 20:12 | 3B | Arbeitsstand | `shaderlimits.ts` (Wüste, Dschungel), Bildprobe WebGPU und WebGL2 | PASS | Pod-Materialien höchstens 13 von 16 Texturen, keine Shaderfehler |
 | 26.12. 19:55 | 3A | `13dcc59` | Bildprobe Cinder | FAIL | Zweitfarbe fehlte: geschmiedete Teile brachten ein leeres `aLiv` mit. Jetzt Test über alle 26 Racer |
 | 26.12. 19:50 | 3A | `13dcc59` | `bash tools/harness/gates.sh` | FAIL | `refit:` (gleiche Ursache) und `graphics:` (Pod-Stufe stand in `PRESETS`) |
@@ -121,6 +122,7 @@ Ergebnis von `bash tools/harness/gates.sh <Commit von 3B>` lesen (CPU-Sandbox, `
 
 ## COMMITS
 
-- `THIS` 3A nachgebessert (Lackierzonen, Reglerwert, Kantenband), 3B: Lack, Metall, Alterung.
+- `THIS` 3B: Gegnerfarbe nah wie fern.
+- `b204b56` 3A nachgebessert (Lackierzonen, Reglerwert, Kantenband), 3B: Lack, Metall, Alterung.
 - `13dcc59` 3A: Schmiede, Stufe Extrem, mittlere Gegnerstufe, neue Budgets.
 - `614ec70` Planungsstand: Branch, Basis-Commit und Sitzung 1 eingetragen.

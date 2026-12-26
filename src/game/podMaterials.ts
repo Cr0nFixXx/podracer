@@ -176,7 +176,7 @@ export function sharedOpponentHullMaterial(texSize: number, relief = true) {
   const key = relief ? texSize : -texSize;
   const hit = oppHullCache.get(key); if (hit) return hit;
   const tex = hullTextures(texSize);
-  const mat = new THREE.MeshStandardNodeMaterial({ vertexColors: true });
+  const mat = new THREE.MeshStandardNodeMaterial(); // (no `vertexColors`: three would multiply the paint of `colorNode` by it once more, near Gegner were redder than far ones)
   mat.envMapIntensity = 0.92;
   // One shared draw rotates each radial scoop and its normal around its exact tangential
   // hinge axis `T = (cos phi, -sin phi, 0)` while preserving `floatingStack` vertical morphs.
