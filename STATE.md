@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 8 (Sitzung 7 unterbrochen; Wiederaufnahme auf `01a29b76-…_Claude_B4`, Sitzung 6 war unterbrochen. Auftrag: Stand fortsetzen, Streckennamen unverändert)
+**Session Number:** 9 (Sitzung 8 unterbrochen; Wiederaufnahme auf `01a29b76-…_Claude_B4`, Sitzung 6 war unterbrochen. Auftrag: Stand fortsetzen, Streckennamen unverändert)
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -151,7 +151,7 @@ Code von 1D, 1F, 1G und 1M ist fertig und besteht alle automatischen Prüfungen.
 
 ### NEXT STEP
 
-0. Render-Sandbox: Anmeldung auf 22811 (CPU) und 22822 (GPU) klären, siehe `RENDER.STATE.md`. Bis dahin keine Render-Proben, keine neuen Schritte.
+0. Render-Sandbox: Anmeldung auf 22811 (CPU) und 22822 (GPU) klären, siehe `RENDER.STATE.md`. Sitzung 9 hat erneut mit der Vorgabe-Form `Claude_B4_…` (Paramiko, je ein Versuch) keine Anmeldung erhalten. Bis dahin keine Render-Proben, keine neuen Schritte.
 1. Auftraggeber: Passwort der Render-Sandbox bestätigen oder Schlüssel bereitstellen. Die Anmeldung schlug mit `B4_…` und `Claude_B4_…` fehl. Danach Einrichtung nach [RENDER.STATE.md](RENDER.STATE.md).
 2. Auftraggeber: Entscheiden, wie die Linien zusammengeführt werden. Die 1H-Proben (`3a54a0d`, Branch `…_CLAUDE_9E`) gehören zu einer anderen Linie mit 27 Commits ab `84508b6`. Diese Branch (`…_Claude_B4`) hat 4 eigene Commits (1D-Fix). Ohne Freigabe nicht vermischen.
 3. Bis dahin ohne Render-Arbeit weitermachen ist nicht sinnvoll: 1I ändert Texturen, die auch 1H auf der anderen Linie ändert.
