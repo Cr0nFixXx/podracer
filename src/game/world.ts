@@ -27,13 +27,12 @@ import { addDetention, detentionLayout } from './detention';
 import { addLunarWorks, lunarSites } from './lunarWorks';
 import { addAmbience, type Ambience } from './ambience';
 import { addSciFi, oceanWindowMaterial } from './scifi';
-import { cactusMaterial } from './foliage';
 import { hasPlants, Plants } from './flora';
 import { climbOver, weathered } from './flora/climb';
 import { TUNNEL_DECK } from './physics';
 import { addTrackDetail } from './trackDetail';
 import { GROUND_ORDER, registerScenery, StaticBatcher } from './trackMesh';
-import { pylonGeometry, cactusGeometry, crystalClusterGeometry, rockGeometry } from './decorGeo';
+import { pylonGeometry, crystalClusterGeometry, rockGeometry } from './decorGeo';
 import { addFarLand, addSkyline, buildTerrain, keepLand, makeTerrainField, recallLand, terrainCell, terrainCorners, terrainMeshHeight } from './terrain';
 import { nearGround, type NearGround } from './nearGround';
 import { groundWithRelief } from './nearRelief';
@@ -1860,11 +1859,11 @@ function scatterDecor(
       }
     }
   };
-  const place = (geo: THREE.BufferGeometry, mat: THREE.Material, count: number, dMin: number, dMax: number, sMin: number, sMax: number, opts: { seed?: number; bank?: boolean; foot?: number; yOff?: number; tilt?: number; air?: number; shadow?: boolean; scaleY?: [number, number]; colors?: string[]; keepDry?: boolean; view?: number; lod?: { geo: THREE.BufferGeometry; dist: number }; /** plants instead of `geo`: the kinds that may stand here and their scale at size 1 */ grow?: [string, number][] } = {}) => {
+  const place = (geo: THREE.BufferGeometry, mat: THREE.Material, count: number, dMin: number, dMax: number, sMin: number, sMax: number, opts: { seed?: number; bank?: boolean; foot?: number; yOff?: number; tilt?: number; air?: number; shadow?: boolean; scaleY?: [number, number]; colors?: string[]; keepDry?: boolean; view?: number; lod?: { geo: THREE.BufferGeometry; dist: number }; /** plants instead of `geo`: the kinds that may stand here and their scale at size 1 */ grow?: [string, number][]; /** throws the dice and builds nothing */ nothing?: boolean } = {}) => {
     const random = opts.seed === undefined ? rng : mulberry32(opts.seed);
     count = Math.floor(count * det * dens); // Session 18: density follows the (longer) track + 20 % more decoration
     if (count <= 0) { geo.dispose(); opts.lod?.geo.dispose(); return; }
-    if (!opts.grow) geo.computeBoundingBox(); const geoTop = opts.grow ? 13 : geo.boundingBox!.max.y;
+    const built = !opts.grow && !opts.nothing; if (built) geo.computeBoundingBox(); const geoTop = built ? geo.boundingBox!.max.y : 13;
     const SEC = dMax > 900 ? 900 : 340;
     const sectors = new Map<string, { m: THREE.Matrix4[]; c: THREE.Color[]; cx: number; cz: number }>();
     const q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
@@ -1891,13 +1890,14 @@ function scatterDecor(
       const sxI = Math.floor(x / SEC), szI = Math.floor(z / SEC);
       const key = chunk ? `${sxI},${szI}` : 'all';
       let sec = sectors.get(key); if (!sec) { sec = { m: [], c: [], cx: (sxI + 0.5) * SEC, cz: (szI + 0.5) * SEC }; sectors.set(key, sec); }
+      if (opts.nothing) { random(); placed++; continue; }
       if (opts.grow) { const t = 0.86 + random() * 0.26, id = plants!.pick(opts.grow.map(g => g[0]), x, z); plants!.plant(id, x, y - 0.1, z, e.y, size * opts.grow.find(g => g[0] === id)![1], sy, [t * 1.03, t, t * 0.96]); }
       else sec.m.push(new THREE.Matrix4().compose(v.set(x, y, z), q, sc.set(size, size * sy, size)));
       if (opts.colors) sec.c.push(new THREE.Color(opts.colors[Math.floor(random() * opts.colors.length)]));
       if (!opts.air) { const top = y + geoTop * size * sy; if (top > nn.s.y + 30) tall.push({ x, z, r: size * (opts.foot ?? 1.4), top }); }
       placed++;
     }
-    if (opts.grow) return;
+    if (!built) return;
     const cast = opts.shadow ?? (dMin < 40 && sMax >= 2.2);
     const viewD = opts.view ?? (dMax > 900 ? 3400 : Math.min(1350, dMax * 2.1 + 380));
     const pad = SEC * 0.72;
@@ -1926,13 +1926,8 @@ function scatterDecor(
       case 'lavaRocks': rocksOf('stone', 480, 8, 420, 2, 12.5, { foot: 1.3, sink: 0.14, tilt: 0.34 }); break;
       case 'spires': rocksOf('tower', 160, 40, 920, 8, 22, { sink: 0.02, scaleY: [0.8, 1.35], rubble: 11 }); break;
       case 'mesas': rocksOf('table', 42, 300, 2200, 52, 165, { sink: 0.02, scaleY: [0.75, 1.4], rubble: 14 }); break;
-      case 'cacti': {
-        // Session 20: HQ skin (ribs shaded into the valleys, areoles with spines) wherever a canvas exists; node audits keep the plain green
-        let cm: THREE.Material;
-        if (typeof document !== 'undefined') cm = cactusMaterial(disp); else { cm = new THREE.MeshStandardMaterial({ color: '#4d7034', roughness: 0.8 }); disp.push(cm); }
-        for (let v = 0; v < 2; v++) place(cactusGeometry(2 + v * 3), cm, 140, 10, 300, 0.8, 1.65, { foot: 1.5, keepDry: true, colors: ['#ffffff', '#dfe8c8', '#c8dcb0'] });
-        break;
-      }
+      // Nothing grows on Tatooine (client, 26 Dec 2026). The dice that set 280 cacti here are still thrown: whatever is placed after them keeps its spot.
+      case 'bare': for (let v = 0; v < 2; v++) place(NONE, PLAIN, 140, 10, 300, 0.8, 1.65, { foot: 1.5, keepDry: true, nothing: true }); break;
       case 'iceSpikes': {
         // Faceted glacial shard clusters. Flicker-free standard material (avoids dual-BRDF clearcoat fireflies)
         const im = new THREE.MeshStandardMaterial({ color: '#a8dcff', roughness: 0.16, metalness: 0.12, emissive: '#2a6a9a', emissiveIntensity: 0.3, flatShading: true }); disp.push(im);

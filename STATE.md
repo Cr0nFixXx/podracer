@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`
 
-**Last Successful Commit:** `95822ee56594ad96abf2f62ca671916f3249ca93`
+**Last Successful Commit:** `e77f56b808dc744415be98c99a4d25f526a2efa9`
 
 **Remote:** `origin`
 
@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 22
+**Session Number:** 23
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -47,7 +47,7 @@ Part of the Skill: arena-wa-state
    - [x] *1O: Grafikeinstellungen*
    - [x] *1P: Abnahme Teil 1*
 2. [ ] *Teil 2: Strecken und Welten*
-   - [ ] *2A: Gelände-Unterbau und Erosion* (Punkte 1, 2, 4 und 5 abgenommen, offen ist nur Punkt 3: feines Bodennetz um die Kamera)
+   - [x] *2A: Gelände-Unterbau und Erosion*
    - [x] *2B: Felsbaukasten*
    - [x] *2C: Übergänge und Streckenrelief*
    - [x] *2D: Streu und Erzählorte*
@@ -101,17 +101,19 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2A
+**Step:** 2F
 
 **Status:** `PENDING_CHECKS`
 
-Punkt 3 ist gebaut: feiner Boden um die Kamera mit 0,5 m Maschenweite, ohne Risse ([Bericht](docs/verlauf/2026-12-26-erosion.md)). Damit sind alle fünf Punkte von 2A da. Offen sind nur die Pflichtprüfungen auf diesem Stand.
+2A ist abgenommen: alle fünf Prüfungen auf `e77f56b` bestanden, Streckenwerte gleich `95822ee`. 2F ist auf Wunsch des Auftraggebers nachgebessert: **Tatooine und Mustafar sind ohne Vegetation** ([Bericht](docs/verlauf/2026-12-26-vegetation.md)). 2J ist begonnen und liegt als nächster Commit bereit (eigene Tierarten in `fauna.ts`, aus der unterbrochenen Sitzung 22 geborgen).
 
 **Vorgabe des Auftraggebers (25.12.2026):** keine Bildproben auf der RTX 4090 mehr anfordern, Leistungsmessungen erst im Optimierungsteil. Starke Einbrüche meldet er selbst. Bildproben laufen auf der GPU-Sandbox ([Regeln](docs/regeln/tests.md)).
 
 ### NEXT STEP
 
-Ergebnis von `gates.sh` eintragen und 2A abhaken. Danach 2J (Leben).
+`/root/bin/gates.sh <SHA dieses Commits>` auf der CPU-Sandbox auswerten, danach 2J fortsetzen: Zuschauer, Verkehr am Himmel, Bildproben der Tiere.
+
+**Vor dem Übertragen auf eine Render-Sandbox:** erst `diff -rq` gegen den Commit. Dort lag am 26.12. nicht committete Arbeit, die ein `rsync --delete` fast gelöscht hätte.
 
 **Zweiter Agent:** baut seit 26.12.2026 Teil 3 auf `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_<ERSTELLTE-ID>`, Ausgangspunkt `Claude_part3_base` = `28373c48eb79f6791089c1ae90a50f04e4009075`. Grenze und Regeln: [PART3.AGENT.HANDOFF.md](PART3.AGENT.HANDOFF.md). Vor jedem Commit `node tools/ci/bereiche.mjs teil2`.
 
@@ -119,6 +121,8 @@ Ergebnis von `gates.sh` eintragen und 2A abhaken. Danach 2J (Leben).
 
 #### FILES
 
+- `src/game/flora/species.ts`, `leafAtlas.ts`, `world.ts`, `data.ts`, `decorGeo.ts`, `foliage.ts` (gelöscht): Tatooine und Mustafar kahl, vier Arten, Kakteen und das alte Pflanzenmodul entfernt, Würfe unverändert (2F).
+- `docs/regeln/umwelt.md`, `PLAN.PART2.md`, `PLAN.WORLDS.md`, `HANDOFF.md`, `tools/ci/unit.ts`: Vorgabe als Regel und Test (2F).
 - `src/game/nearRelief.ts`, `nearGround.ts`, `terrain.ts` (`terrainCorners`), `terrainMaterial.ts`, `world.ts`, `settings.ts`, `GfxPanels.tsx`: feiner Boden um die Kamera, Schalter in den Einstellungen (2A, Punkt 3).
 - `src/game/sandDeck.ts`, `groundOptions.ts`, `materials.ts`, `groundTracks.ts`, `Game.ts`: Furchen mit Blick in die Tiefe, Schatten, Verdeckung und Kante je Boden, Spur im Schnee, Verfüllung je Welt und Wind (2I).
 - `src/game/breakage/` (neu): `motion.ts` Bewegung, `shapes.ts` Formen, `skin.ts` Material, `index.ts` Verteilung und Ereignisse (2H).
@@ -292,10 +296,13 @@ Ergebnis von `gates.sh` eintragen und 2A abhaken. Danach 2J (Leben).
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-26T22:35Z | 2A | `THIS` | gates.sh auf der CPU-Sandbox, Werte der Simulation gegen `95822ee` | PENDING | |
-| 2026-12-26T22:33Z | 2A | `THIS` | lade.sh: boonta ohne und mit feinem Boden, je zwei Läufe (GPU-Sandbox) | PASS | 23,76 s und 24,00 s im Mittel. Ab dem zweiten Start mit Erosion rund +0,64 s, erlaubt 1 s. |
-| 2026-12-26T22:16Z | 2A | `THIS` | riss.sh: Boden gegen Magenta, 50 Ansichten auf vier Strecken | PASS | 0 Pixel, Gegenprobe 126.000 bis 230.000. 0,08 bis 0,17 ms je Bild. |
-| 2026-12-26T22:30Z | 2A | `THIS` | ONLY='near ground:', 'profile:', 'terrain', 'materials: no' npm run check:unit | PASS | 51 Tests, neues Material `terrainNear` innerhalb der Texturgrenze. |
+| 2026-12-26T23:58Z | 2F | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-26T23:53Z | 2F | `THIS` | kahl.sh auf der Radeon Pro VII: boonta, dunepass, magma vorher und nachher | PASS | 7.336, 7.493 und 1.629 Pflanzen vorher, 0 nachher. 164, 166 und 146 Objektgruppen unverändert, 0 Shaderfehler. |
+| 2026-12-26T23:45Z | 2F | `THIS` | ONLY='plants:', 'leaf atlas:', 'meadow:', 'materials: no' npm run check:unit | PASS | 5 Tests, neu: „nothing grows on Tatooine, Mustafar and the moon“. |
+| 2026-12-26T22:48Z | 2A | `e77f56b808dc744415be98c99a4d25f526a2efa9` | gates.sh auf der CPU-Sandbox, Werte der Simulation gegen `95822ee` | PASS | Alle fünf Exit 0: 455 Modultests, 17 Strecken, HTTP 200, 717 s. 164 Zeilen der Simulation gleich. |
+| 2026-12-26T22:33Z | 2A | `e77f56b808dc744415be98c99a4d25f526a2efa9` | lade.sh: boonta ohne und mit feinem Boden, je zwei Läufe (GPU-Sandbox) | PASS | 23,76 s und 24,00 s im Mittel. Ab dem zweiten Start mit Erosion rund +0,64 s, erlaubt 1 s. |
+| 2026-12-26T22:16Z | 2A | `e77f56b808dc744415be98c99a4d25f526a2efa9` | riss.sh: Boden gegen Magenta, 50 Ansichten auf vier Strecken | PASS | 0 Pixel, Gegenprobe 126.000 bis 230.000. 0,08 bis 0,17 ms je Bild. |
+| 2026-12-26T22:30Z | 2A | `e77f56b808dc744415be98c99a4d25f526a2efa9` | ONLY='near ground:', 'profile:', 'terrain', 'materials: no' npm run check:unit | PASS | 51 Tests, neues Material `terrainNear` innerhalb der Texturgrenze. |
 | 2026-12-26T22:15Z | 2I | `95822ee56594ad96abf2f62ca671916f3249ca93` | gates.sh auf der CPU-Sandbox: npm run check, harness:build, build:web, check:net, build | PASS | Alle Exit 0: 451 Modultests, 17 Strecken, HTTP 200, 658 s. |
 | 2026-12-26T22:04Z | 2I | `95822ee56594ad96abf2f62ca671916f3249ca93` | alle2i.sh: Sand, Schnee, Asche, Mondstaub, Strand, je zwei Blickwinkel (Radeon Pro VII) | PASS | 0 Shaderfehler, Vergleich vorher und nachher im [Bericht](docs/verlauf/2026-12-26-spuren.md). |
 | 2026-12-26T21:55Z | 2I | `95822ee56594ad96abf2f62ca671916f3249ca93` | ONLY='furrows:', 'tracks:', 'snow:', 'sand:', 'materials: no' npm run check:unit | PASS | 23 Tests. `snow:` und `sand:` unverändert. |
@@ -501,7 +508,8 @@ Ergebnis von `gates.sh` eintragen und 2A abhaken. Danach 2J (Leben).
 
 ## COMMITS
 
-- **`THIS`:** 2A: Feiner Boden um die Kamera, ohne Risse. 2I: Quittung.
+- **`THIS`:** 2F: Tatooine und Mustafar ohne Vegetation. 2A: Quittung.
+- **`e77f56b808dc744415be98c99a4d25f526a2efa9`:** 2A: Feiner Boden um die Kamera, ohne Risse. 2I: Quittung.
 - **`95822ee56594ad96abf2f62ca671916f3249ca93`:** 2I: Furchen als Gräben je Boden, Schnee merkt sich Spuren, Verfüllung je Welt und Wind.
 - **`ccccdef051eece0392557f67e7f5635de48e6ee5`:** 2H: Quittung. 2A: Grund für den offenen Haken vermerkt.
 - **`caed6d816327fee6b41e9a38d3d4b4abbef74908`:** 2H: Zerbrechliche Hindernisse und Geländer, gleiche Trümmerlage online. 2G: Quittung.

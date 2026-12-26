@@ -1,5 +1,5 @@
 // ===== Procedural decor geometry (Session 9): fractured boulders, stratified hoodoos, tiered mesas,
-// buttressed rainforest trees, layered snow pines, faceted crystal clusters, ribbed saguaros =====
+// buttressed rainforest trees, layered snow pines, faceted crystal clusters =====
 // All builders are deterministic (seeded), allocation-light and return ONE BufferGeometry (instanced by world.ts `place`).
 import * as THREE from 'three';
 import { mergeGeometries, mergeVertices } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -527,38 +527,6 @@ export function fanPalmGeometry(seed: number, lod = false) {
     }
   }
   return merge(parts);
-}
-
-/** Ribbed saguaro with rounded crown and curved, upturned arms. Height ≈ 4.6. */
-export function cactusGeometry(seed: number): THREE.BufferGeometry {
-  const r = rng(seed * 7 + 1); const parts: THREE.BufferGeometry[] = [];
-  const column = (pts: V3[], rad: number, ribs: number) => {
-    const n = pts.length; const radii = pts.map((_p, j) => { const t = j / (n - 1); return rad * (0.86 + 0.14 * Math.sin(Math.min(1, t * 1.6) * Math.PI * 0.5)) * (t > 0.86 ? Math.sqrt(Math.max(0.05, 1 - Math.pow((t - 0.86) / 0.15, 2))) : 1); });
-    const core = tube(pts, radii, ribs * 2, true); const p = core.attributes.position as THREE.BufferAttribute, cols = ribs * 2 + 1;
-    for (let j = 0; j < n; j++) for (let i = 0; i < cols; i++) if (i % 2 === 1) { // pinch every other column inward → ribs
-      const k = j * cols + i, c = pts[j]; p.setXYZ(k, lerp(c[0], p.getX(k), 0.8), lerp(c[1], p.getY(k), 0.8), lerp(c[2], p.getZ(k), 0.8));
-    }
-    core.computeVertexNormals();
-    // Session 20 – skin texture coordinates (foliage.ts → cactusMaterial): u = rib phase (integer on a rib crest, .5 in the valley),
-    // v = length along the column / 0.42 → the areoles sit on the crests at a fixed spacing whatever the size of the column
-    const uv = core.attributes.uv as THREE.BufferAttribute; let len = 0;
-    for (let j = 0; j < n; j++) {
-      if (j > 0) len += Math.hypot(pts[j][0] - pts[j - 1][0], pts[j][1] - pts[j - 1][1], pts[j][2] - pts[j - 1][2]);
-      for (let i = 0; i < cols; i++) uv.setXY(j * cols + i, i / 2, len / 0.42);
-    }
-    uv.setXY(n * cols, ribs / 2, (len + rad * 0.8) / 0.42); // tip cap
-    return smooth(core);
-  };
-  const H = 4.3 + r() * 0.5; const trunk: V3[] = []; for (let j = 0; j <= 8; j++) trunk.push([Math.sin(j * 0.5) * 0.04, j / 8 * H, 0]);
-  parts.push(column(trunk, 0.4, 8));
-  const arms = 2 + Math.floor(r() * 2);
-  for (let k = 0; k < arms; k++) {
-    const a = k * (TAU / arms) + r() * 0.9, y0 = 1.3 + r() * 1.3, out = 0.75 + r() * 0.35, up = 1.2 + r() * 1.3, cx = Math.cos(a), cz = Math.sin(a);
-    const pts: V3[] = [[cx * 0.2, y0, cz * 0.2], [cx * out * 0.75, y0 + 0.08, cz * out * 0.75], [cx * out, y0 + 0.38, cz * out], [cx * out, y0 + 0.38 + up * 0.5, cz * out], [cx * out * 0.98, y0 + 0.38 + up, cz * out * 0.98]];
-    parts.push(column(pts, 0.24, 6));
-  }
-  const out = merge(parts); out.name = 'cactus';
-  return out;
 }
 
 /** Energy pylon: splayed tripod legs with foot pads & cross braces, hex mast, ring platforms, pronged emitter head. Height ≈ 32. */

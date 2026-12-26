@@ -63,6 +63,13 @@ Boden, Hindernisse und Fahrbahnränder bleiben auch nachts, im Unwetter und auß
 4. **Neue Felsen als `RockSpot` in `kit.spots` legen**, keine eigenen Objekte anlegen. `seat` ist der Boden unter dem Stein als Ebene, daran richtet sich die Ablagerung.
 5. Das Material trägt `userData.world`: Ein Stein wechselt mit der Stufe seinen Platz im Puffer, steht aber fest in der Welt. Ohne die Kennung flackert die zeitliche Glättung.
 
+## Pflanzen (seit 26.12.2026, Schritt 2F)
+
+- `flora/species.ts` ist die einzige Liste: Eine Welt ohne Eintrag in `FLORA` und `SPREAD` ist kahl.
+- **Tatooine (`desert`, `mesa`) und Mustafar (`lava`) bleiben kahl**, Vorgabe des Auftraggebers. Keine Flechten, dürren Zweige oder Kakteen, auch nicht als Teil von Bauten, Streu oder Erzählorten. Oovo IV hat keine Luft.
+- Fällt ein Objekt weg, die Würfe behalten (`place` mit `nothing`). Sonst rückt alles, was danach gesetzt wird, an andere Stellen.
+- Jede Art muss in einer Welt vorkommen. Beides prüft `ONLY='plants:' npm run check:unit`.
+
 ## Bauten
 
 Stand 26.12.2026. Was an der Strecke gebaut ist, entsteht im Baukasten [buildings/](../../src/game/buildings/).

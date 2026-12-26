@@ -4,7 +4,7 @@
 import * as THREE from 'three/webgpu';
 
 /** `u` runs from the stalk to the tip, `v` across */
-export type Tile = 'laub' | 'fein' | 'gross' | 'wedel' | 'nadel' | 'pinsel' | 'band' | 'efeu' | 'strang' | 'trocken';
+export type Tile = 'laub' | 'fein' | 'gross' | 'wedel' | 'nadel' | 'pinsel' | 'efeu' | 'strang' | 'trocken';
 export interface LeafAtlas { color: THREE.DataTexture; relief: THREE.DataTexture; bark: THREE.DataTexture; /** [u0, v0, width, height] of a tile */ rect: (t: Tile) => [number, number, number, number]; dispose(): void }
 
 const rng = (a: number) => () => { a = (a + 0x6d2b79f5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
@@ -15,7 +15,7 @@ function hsl(h: number, s: number, l: number, out: Float32Array) { // degrees, 0
 }
 
 interface LeafLook { h: number; s: number; l: number; /** half width along the leaf, 0 … 1 -> 0 … 1 */ form: (t: number) => number; veins?: number; fold?: number; bow?: number; worn?: number; gloss?: number }
-const LANCE = (t: number) => Math.pow(Math.sin(Math.PI * Math.pow(t, 0.78)), 0.85) * (1 - t * 0.12), OVAL = (t: number) => Math.pow(Math.sin(Math.PI * Math.pow(t, 0.66)), 0.7), STRAP = (t: number) => Math.min(1, t * 9) * Math.pow(1 - t, 0.42), IVY = (t: number) => (t < 0.32 ? 0.55 + 0.45 * Math.sin((t / 0.32) * Math.PI * 0.5) : 1 - Math.pow((t - 0.32) / 0.68, 0.8)) * (0.8 + 0.2 * Math.abs(Math.sin(t * 8.4)));
+const LANCE = (t: number) => Math.pow(Math.sin(Math.PI * Math.pow(t, 0.78)), 0.85) * (1 - t * 0.12), OVAL = (t: number) => Math.pow(Math.sin(Math.PI * Math.pow(t, 0.66)), 0.7), IVY = (t: number) => (t < 0.32 ? 0.55 + 0.45 * Math.sin((t / 0.32) * Math.PI * 0.5) : 1 - Math.pow((t - 0.32) / 0.68, 0.8)) * (0.8 + 0.2 * Math.abs(Math.sin(t * 8.4)));
 
 /** One tile while it is painted: colour, cover, relief, light through it. */
 class Sheet {
@@ -90,7 +90,6 @@ const PAINT: Record<Tile, (s: Sheet, r: Rand) => void> = {
   pinsel: (s, r) => { // a tuft of long needles seen from the side, as a dwarf pine carries them
     for (let k = 0; k < 7; k++) { const x = 0.08 + k * 0.105, y = 0.5 + (r() - 0.5) * 0.24 * Math.min(1, k / 2), c = 58; s.line(0.02, 0.5, x, y, 0.011, 0.006, 24, 0.3, 0.17); for (let i = 0; i < c; i++) { const a = (i / c) * Math.PI * 2 + r() * 0.2, L = (0.15 + r() * 0.09) * (0.75 + 0.35 * Math.cos(a)); s.line(x, y, x + Math.cos(a) * L * 1.15, y + Math.sin(a) * L, 0.0031, 0.001, 96 + r() * 34, 0.3 + r() * 0.16, 0.15 + r() * 0.17, 0.5); } }
   },
-  band: (s, r) => { for (let k = 0; k < 3; k++) s.leaf(0.01, 0.5 + (k - 1) * 0.3, (r() - 0.5) * 0.05, 0.96 - r() * 0.12, 0.115, { h: 86 + r() * 22, s: 0.34 + r() * 0.12, l: 0.32 + r() * 0.08, form: STRAP, veins: 2, fold: 0.62, gloss: 0.42, worn: 0.1 }); },
   efeu: (s, r) => { // climbing leaves that overlap like tiles, all facing out
     for (let k = 0; k < 5; k++) { let x = 0.02 + r() * 0.1, y = 0.12 + k * 0.19; for (let i = 0; i < 7; i++) { const nx = x + 0.13, ny = Math.min(0.95, Math.max(0.05, y + (r() - 0.5) * 0.12)); s.line(x, y, nx, ny, 0.007, 0.005, 24, 0.3, 0.19); x = nx; y = ny; } }
     const spots: [number, number][] = []; for (let i = 0; i < 260 && spots.length < 46; i++) { const x = 0.06 + r() * 0.86, y = 0.08 + r() * 0.84; if (spots.every(p => Math.hypot(p[0] - x, p[1] - y) > 0.085)) spots.push([x, y]); }

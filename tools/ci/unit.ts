@@ -8,7 +8,8 @@ import { dice as startDice } from '../../src/game/buildings';
 import { leafAtlas } from '../../src/game/flora/leafAtlas';
 import { plantMaterial } from '../../src/game/flora/material';
 import { cellHash, CoverWindow } from '../../src/game/flora/meadow';
-import { FLORA, growKind, kind, SPREAD } from '../../src/game/flora/species';
+import { hasPlants } from '../../src/game/flora';
+import { FLORA, growKind, kind, KIND_IDS, SPREAD } from '../../src/game/flora/species';
 import { CLIMBERS } from '../../src/game/flora/climb';
 import { Stand } from '../../src/game/flora/stand';
 import { WIND_DIR } from '../../src/game/seaState';
@@ -7133,6 +7134,15 @@ test('liquid vents: fountains and flares stand in their lake, clear of the road,
 
 podTests({ test, ok, eq, throws }); // part 3 keeps its own checks in unitPods.ts
 
+test('plants: nothing grows on Tatooine, Mustafar and the moon', () => {
+  // (client, 26 Dec 2026: no vegetation on Tatooine and Mustafar. Every track of these worlds, by its theme and by the name of its planet)
+  const bare = ['desert', 'mesa', 'lava', 'oovo'];
+  for (const id of bare) { ok(!hasPlants(id), `${id} has plants`); ok(!(id in SPREAD), `${id} has shrubs beside the road`); ok(!THEMES[id].decor.some(d => ['trees', 'pines', 'ferns'].includes(d)), `${id}: decor ${THEMES[id].decor.join(', ')}`); }
+  const dry = TRACKS.filter(t => ['Tatooine', 'Mustafar'].includes(t.planet)); eq(dry.map(t => t.id).sort(), ['ashfall', 'boonta', 'dunepass', 'magma', 'mosespa'], 'tracks of the two planets:'); for (const t of dry) ok(bare.includes(t.theme), `${t.id} lies on a world with plants (${t.theme})`);
+  // … and every kind that is left is used by a world
+  const used = new Set(Object.values(FLORA).flatMap(f => [...f.trees, ...f.bushes, ...f.low]).concat(Object.values(SPREAD).flat().map(q => q.id), CLIMBERS)); for (const id of KIND_IDS) ok(used.has(id), `„${id}“ grows nowhere`);
+});
+
 test('plants: every kind of every world grows, keeps its size and gets simpler with the distance', () => {
   for (const [world, f] of Object.entries(FLORA)) {
     const atlas = leafAtlas(f.tiles, 32, 5, f.hue);
@@ -7152,7 +7162,7 @@ test('leaf atlas: a leaf keeps its area in every mip, no texel is empty, a world
   const tiles = ['laub', 'nadel', 'wedel'] as const, a = leafAtlas([...tiles], 128, 9), mips = a.color.mipmaps as unknown as { data: Uint8Array; width: number; height: number }[];
   const area = (l: number, q: number) => { const m = mips[l], t = 128 >> l, x0 = (q % 4) * t; let n = 0; for (let y = 0; y < t; y++) for (let x = 0; x < t; x++) if (m.data[(y * m.width + x0 + x) * 4 + 3] > 127) n++; return n / (t * t); };
   for (let q = 0; q < tiles.length; q++) for (let l = 1; l < 4; l++) nearT(area(l, q), area(0, q), `${tiles[q]}, mip ${l}`, 0.05);
-  const three = leafAtlas(['laub', 'fein', 'gross', 'wedel', 'nadel', 'pinsel', 'band', 'efeu', 'strang', 'trocken'], 32, 9).color.image as unknown as { data: Uint8Array; width: number }; let dark = 0; for (let i = 32 * 2 * three.width * 4; i < three.data.length; i += 4) if (three.data[i + 3] > 200 && three.data[i] + three.data[i + 1] + three.data[i + 2] < 12) dark++; eq(dark, 0, 'black leaves in the third row of tiles:');
+  const three = leafAtlas(['laub', 'fein', 'gross', 'wedel', 'nadel', 'pinsel', 'laub', 'efeu', 'strang', 'trocken'], 32, 9).color.image as unknown as { data: Uint8Array; width: number }; let dark = 0; for (let i = 32 * 2 * three.width * 4; i < three.data.length; i += 4) if (three.data[i + 3] > 200 && three.data[i] + three.data[i + 1] + three.data[i + 2] < 12) dark++; eq(dark, 0, 'black leaves in the third row of tiles:');
   const green = leafAtlas(['laub'], 32, 9).color.image as unknown as { data: Uint8Array }, violet = leafAtlas(['laub'], 32, 9, 162).color.image as unknown as { data: Uint8Array }, mean = (d: Uint8Array, k: number) => { let v = 0, n = 0; for (let i = 0; i < d.length; i += 4) if (d[i + 3] > 200) { v += d[i + k]; n++; } return v / n; }; ok(mean(green.data, 1) > mean(green.data, 2) * 1.5, 'green'); ok(mean(violet.data, 2) > mean(violet.data, 1) * 1.3, 'violet');
 });
 

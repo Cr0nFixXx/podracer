@@ -213,7 +213,7 @@ export const PODS: PodDef[] = [
 
 // ===================== THEMES =====================
 export type TexKind = 'sand' | 'rock' | 'road' | 'snow' | 'ice' | 'jungle' | 'basalt' | 'metal' | 'crystal' | 'lavaRoad' | 'cityRoad' | 'mud' | 'oovoRoad' | 'oovoWall' | 'gravel' | 'cracked';
-export type DecorKind = 'rocks' | 'spires' | 'mesas' | 'cacti' | 'iceSpikes' | 'pines' | 'trees' | 'ferns' | 'lavaRocks' | 'crystals' | 'wrecks' | 'flyers' | 'pylons' | 'asteroids' | 'cells' | 'satellites' | 'antennas' | 'debris';
+export type DecorKind = 'rocks' | 'spires' | 'mesas' | 'bare' | 'iceSpikes' | 'pines' | 'trees' | 'ferns' | 'lavaRocks' | 'crystals' | 'wrecks' | 'flyers' | 'pylons' | 'asteroids' | 'cells' | 'satellites' | 'antennas' | 'debris';
 
 export interface ThemeDef {
   id: string;
@@ -311,7 +311,7 @@ export const THEMES: Record<string, ThemeDef> = {
     fogColor: '#e0a070', fogDensity: 0.0006, sunIntensity: 3.8, hemiSky: '#b0c8ff', hemiGround: '#a05030', exposure: 1.0,
     road: 'road', wall: 'rock', ground: 'sand',
     palette: { road: ['#7a4a30', '#a06040', '#c08058'], wall: ['#6a2a18', '#a8482a', '#d87a4a'], ground: ['#a05a38', '#c87a50', '#e8a070'] },
-    decor: ['mesas', 'spires', 'rocks', 'cacti', 'flyers'], ambient: 'dust', terrain: 'canyon', barrierColor: '#ffa040',
+    decor: ['mesas', 'spires', 'rocks', 'bare', 'flyers'], ambient: 'dust', terrain: 'canyon', barrierColor: '#ffa040',
   },
 };
 

@@ -112,6 +112,8 @@ T = Tunnel, U = Unterführung, H = Höhle.
 
 **Ergebnis:** Pflanzen mit durchscheinenden Blättern, Wind und natürlicher Verteilung.
 
+**Vorgabe des Auftraggebers (26.12.2026):** Auf Tatooine und Mustafar wächst nichts, auch keine Flechten, dürren Zweige oder Kakteen. Gilt ebenso für 2K und 2N.
+
 1. Je Klimazone vier bis acht Arten mit Wuchsformen: Baum, Strauch, Farn, Moos, Ranke, Flechte.
 2. Blattlicht von hinten, Windzonen mit Böen aus `weather.ts`, Abwind der Pods biegt Halme.
 3. Räumliche Fernbilder statt flacher Karten, weicher Wechsel.
