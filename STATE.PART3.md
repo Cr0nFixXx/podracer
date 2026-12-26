@@ -77,13 +77,15 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Step:** 3A
 
-**Status:** `IN_PROGRESS`
+**Status:** `PENDING_CHECKS`
 
-Sitzung 1 gestartet (Planungs-Checkpoint). Branch angelegt und eingetragen. Noch keine Pod-Datei geändert. Teil 2 hat bis zum Ausgangspunkt keine Pod-Datei geändert.
+Checkpoint **3A-1** (Punkte 1 und 2 des Plans). `src/game/forge/` angelegt: `geo.ts` aus `reference/pod-demo/src/engine/geo.ts` übernommen (Klasse `MB`: Platten mit Fase, Radius-Ecken, Vertiefungen, Lamellen und Rückseitenrippen, dazu Rohre, Leitungen, Drehkörper, Tragflächen, Schrauben), gegen `three` statt `three/webgpu` gebaut. Metrische UVs (1 UV = 1 m) und die Masken je Vertex (Kante, Vertiefung, Hitze, Werkstoff) liefert `MB`. Neu: `hinge.ts` (Scharnier mit Rollen, Stift, Lappen und Schrauben, gibt einen `HingePoint` zurück) und `math.ts`. Sieben neue Modultests in `tools/ci/unitPods.ts`.
+
+Noch offen in 3A: Punkt 3 (`podKit.ts`, `podEngineKit.ts`, `podFoundry.ts` auf die Schmiede umstellen, `HardPoints` erhalten), Punkt 4 (vierte Detailstufe, mittlere Gegnerstufe), Punkt 5 (neue Budgets in `tools/ci/pods.ts`). Die Schmiede ist noch an kein Modell angeschlossen, deshalb ändert sich kein Audit-Wert.
 
 ### NEXT STEP
 
-`reference/pod-demo/src/engine/geo.ts` lesen und `src/game/forge/` mit Platten, Rohren, Scharnieren und Schrauben anlegen (3A, Punkte 1 und 2). Erster Prüfpunkt: `POD=cinder npm run check:pods`.
+Erste Prüfung, kein neues Feature: `bash tools/harness/gates.sh <SHA dieses Commits>` auf dem CPU-Render-Rechner (Arbeitsbaum mit `.git` per rsync dorthin, siehe `/root/RENDER.STATE.md`). Bei Erfolg Quittung als reiner STATE-Commit, danach Punkt 3.
 
 ### BITTEN AN TEIL 2
 
@@ -93,21 +95,34 @@ Sitzung 1 gestartet (Planungs-Checkpoint). Branch angelegt und eingetragen. Noch
 
 #### FILES
 
-- Keine.
+- `src/game/forge/geo.ts`: Baukasten `MB`, `MAT`, `KIND`, `fillet`, `bend3`, `curve` (aus der Demo, `three` statt `three/webgpu`, Kopfkommentar, `computeBoundingBox`).
+- `src/game/forge/math.ts`: `TAU`, `clamp`, `lerp`, `smooth` ohne Abhängigkeit.
+- `src/game/forge/hinge.ts`: Scharnier (`hinge`, `HingeOpts`, `HingePoint`).
+- `src/game/forge/index.ts`: Sammel-Export.
+- `tools/ci/unitPods.ts`: sieben Schmiede-Tests (Browser-Wächter, Box, Drehkörper/Torus, Platte mit UVs und Masken, Rohr/Leitung, Scharnier, Endlichkeit/Index/Reproduzierbarkeit).
+- `STATE.PART3.md`: dieser Stand.
 
 #### COMPLETED STEPS
 
-- Keine.
+- Keine. 3A ist erst nach den Punkten 1 bis 5 und grünen Pflichtprüfungen abgeschlossen.
 
 ### CHECKS
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-26 19:17 | 3A-1 | Arbeitsbaum vor Commit | `ONLY='pods:' npm run check:unit` | PASS | `All 8 unit checks passed.` Gegenprobe: mit `three/webgpu` in `index.ts` schlägt der Wächter an (`1 FAILED, 7 passed`), danach zurückgesetzt |
+| 2026-12-26 19:17 | 3A-1 | Arbeitsbaum vor Commit | `npx tsc --noEmit -p .` | PASS | Exit 0 |
+| 2026-12-26 19:17 | 3A-1 | Arbeitsbaum vor Commit | `POD=cinder npm run check:pods` | PASS | cinder `ok`: hero q3 49 / 130272, Hülle 0.00, stale 0.03 (unverändert, Schmiede noch nicht eingebunden) |
+| 2026-12-26 19:17 | 3A-1 | Arbeitsbaum vor Commit | `node tools/ci/bereiche.mjs teil3` | PASS | 0 fremde Dateien |
+| 2026-12-26 19:17 | 3A-1 | THIS | `bash tools/harness/gates.sh THIS` (CPU-Render-Rechner) | PENDING | npm run check, harness:build, build:web, check:net, build |
 
 ## PROBLEMS/LIMITS
 
-- Der Pod-Audit prüft heute höchstens 250.000 Dreiecke für den Spieler auf Stufe 3. 3A führt die neuen Budgets aus dem Plan ein.
+- Der Pod-Audit prüft heute höchstens 250.000 Dreiecke für den Spieler auf Stufe 3. 3A führt die neuen Budgets aus dem Plan ein (Punkt 5, noch offen).
+- 3A-1: Das Scharnier ist ein Baustein und an keinem Racer verbaut. Sein Einfluss auf Budget und Hülle ist erst mit Punkt 3 messbar.
+- Render-Rechner: `tools/harness/remote-setup.sh` bricht auf der GPU-Sandbox im apt-Schritt ab (Exit 100), weil dort Node schon manuell installiert ist und apt `nodejs` herabstufen will. Zusatzpakete wurden ohne `nodejs`/`npm` nachinstalliert, beide Rechner laufen. Details in `/root/RENDER.STATE.md` auf den Rechnern. Das Skript gehört nicht zu meinem Bereich und bleibt unverändert.
 
 ## COMMITS
 
-- `THIS` Sitzung 1: Branch und Base-SHA in `STATE.PART3.md` eingetragen (Planungs-Checkpoint, kein Code). Push zu verifizieren.
+- `THIS` 3A-1: Schmiede `src/game/forge/` (Platten, Rohre, Scharnier, Schrauben, metrische UVs, Masken) und sieben Modultests. Push zu verifizieren, Pflichtprüfungen ausstehend.
+- `f3526796adaa0217f33e8c431218591735c8c8f3` Sitzung 1: Branch und Base-SHA in `STATE.PART3.md` eingetragen (Planungs-Checkpoint, kein Code). Push verifiziert.
