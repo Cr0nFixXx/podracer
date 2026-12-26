@@ -1,6 +1,7 @@
 // Cinder CX-32: the CODEX viewer's axial engine, in native race coordinates.
 // The old forward axis was -X. Keep the station spacing, with z = -x - 2.89.
 import * as THREE from 'three';
+import { Stock, forgeLevel, weave } from './forge';
 import { PartBuilder, M4, cyl, foil, lathe, prof, radial, rbox, torus, tube } from './podKit';
 import { cablePylon, roundNozzle } from './podEngineKit';
 import type { EngineGeo, EngineExtent, EngineSpec } from './podParts';
@@ -12,6 +13,16 @@ const at = (a: number, r: number, z: number) => M4.trs(Math.sin(a)*r, Math.cos(a
 
 // Sample the original twisted airfoil more sparsely at distance, not fewer vanes.
 function compressorBlade(seg: number) {
+  const lv = forgeLevel();
+  if (lv) { // a solid airfoil from „Ultra“ on: round nose, thin tail, slimmer towards the tip
+    const st = new Stock(), nr = lv === 2 ? 14 : 9, nc = lv === 2 ? 8 : 5;
+    weave(st, 2*nc, nr, (i, j, k) => {
+      const u = j/nr, r = 0.215 + 0.79*u, v = i <= nc ? i/nc : 2 - i/nc, side = i < nc ? 1 : -1;
+      const a = 0.42*u*u + (0.27 - 0.075*u)*v + side*(0.011 - 0.006*u)*Math.pow(4*v*(1-v), 0.45)/r, z = 0.04*Math.sin(Math.PI*v) - 0.176*v - 0.088*u*u;
+      k.x = r*Math.sin(a); k.y = r*Math.cos(a); k.z = z; k.s = v*0.29; k.t = u*0.82; k.edge = v < 0.02 || v > 0.98 ? 1 : 0;
+    }, { wrap: true });
+    return st.build();
+  }
   const radialSteps = seg >= 40 ? 11 : seg >= 24 ? 5 : 2;
   const chordSteps = seg >= 40 ? 4 : 1;
   const xyz: number[] = [], uv: number[] = [], faces: number[] = [];

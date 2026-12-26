@@ -542,7 +542,7 @@ export function sharedPodMaterials(texSize: number) {
     mat.normalNode = safeHullNormal(texture(t.normal, uv()), uv(), bump);
     // black-body glow of the hot end under load
     const T = hot.mul(userDataN('glow', 'float')), body = mix(mix(vec3(0.5, 0.025, 0.0), vec3(1.0, 0.31, 0.05), smoothstep(0.3, 0.65, T)), vec3(1.0, 0.8, 0.46), smoothstep(0.68, 1.0, T));
-    mat.emissiveNode = body.mul(T.mul(T).mul(T)).mul(2.1);
+    mat.emissiveNode = body.mul(smoothstep(0.16, 0.95, T).pow(2)).mul(1.1 * temper);
     return mat;
   };
   const braid = braidNormal().clone(); braid.repeat.set(26, 6); braid.needsUpdate = true;

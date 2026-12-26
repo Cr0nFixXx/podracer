@@ -21,7 +21,7 @@
     "mid meshes",
     "mid tris"
   ],
-  "measured": "Part 3: pod forge (3A) from Ultra on; Segmentring of the Cinder (3C) on every level; the film-based scoop outline replaced (aurora, bomquad, gasvaro, manta, nautil).",
+  "measured": "Part 3: pod forge (3A) from Ultra on; Segmentring of the Cinder (3C) on every level, its compressor blades solid from Ultra on (3D); the film-based scoop outline replaced (aurora, bomquad, gasvaro, manta, nautil).",
   "rows": [
     ["aurora",48,29218,50,47234,50,177314,28,14864,32,44440,3,444,50,375954,32,89476,28,14864],
     ["brute",43,28222,45,46070,47,186886,26,16244,29,43276,3,492,47,392266,29,92896,26,16244],
@@ -48,7 +48,7 @@
     ["vortex",45,27898,47,45054,49,195568,25,13994,29,41852,3,640,49,343470,29,76994,25,13994],
     ["khepra",47,26606,49,41962,51,158746,25,13032,29,38576,3,424,51,282210,29,64428,25,13032],
     ["helix",46,31982,48,51542,50,210362,25,17004,28,47840,3,1030,50,369314,28,88252,25,17004],
-    ["cinder",47,40986,49,65106,51,317606,26,14236,29,56552,3,744,51,600222,29,173396,26,14236]
+    ["cinder",47,40986,49,65106,51,323494,26,14236,29,56552,3,744,51,623262,29,184276,26,14236]
   ],
   "budgetRef": { "note": "Session 19 numbers (before the pod overhaul, measured in the browser at commit d7b9c4b). Budget reference for the old pods: never edit.", "rows": [
     ["aurora",40,26132,40,39692,40,51068,31,22184,31,23824,3,544],

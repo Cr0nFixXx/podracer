@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Session Branch:** `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`
 
-**Last Successful Commit:** `none`
+**Last Successful Commit:** `5f49174` (3A und 3B)
 
 **Remote:** `origin`
 
@@ -30,8 +30,8 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 ## TODO PROGRESS LIST
 
 3. [ ] *Teil 3: Pods, Cockpits, Fahrer, Schaden*
-   - [ ] *3A: Pod-Schmiede*
-   - [ ] *3B: Lack, Metall, Alterung*
+   - [x] *3A: Pod-Schmiede*
+   - [x] *3B: Lack, Metall, Alterung*
    - [ ] *3C: Klappensystem*
    - [ ] *3D: Triebwerk, Düse, Abgas, Hitze*
    - [ ] *3E: Überlast und Funken*
@@ -75,15 +75,18 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### CURRENT PART/STEP
 
-**Step:** 3C
+**Step:** 3D
 
 **Status:** `PENDING_CHECKS`
 
-3A und 3B umgesetzt, Pflichtprüfungen für `5f49174` laufen. 3C begonnen, zuerst am Cinder: **Segmentring** (`podRings.ts`), vier von zwölf Platten am Einlassring sind Klappen, bündig, 4 mm Fuge, darunter ein Schacht mit Gehäuse, Holmen, Kapseln und Leitungen, dreistufige Hydraulik, Rippen, Flattern im Fahrtwind. Die Klappenform nach Filmvorlage ist durch `spaten` ersetzt, Aurora hat eine eigene Anordnung. Offen in 3C: Schuppenfächer, Lamellenfeld, Spreizkiemen, Schwenkflügel (kommen mit den Racern aus 3M) und der Versatz oben/unten beim Nicken.
+3A und 3B abgenommen (`5f49174`). 3C und 3D laufen zuerst am Cinder.
+
+- **3C, fertig am Cinder:** Segmentring (`podRings.ts`), bündig, 4 mm Fuge, Schacht, dreistufige Hydraulik, Rippen, Flattern. Filmbezug in den Klappenformen ersetzt. Offen: Schuppenfächer, Lamellenfeld, Spreizkiemen, Schwenkflügel (mit den Racern aus 3M), Versatz oben/unten beim Nicken.
+- **3D, fertig:** Abgasstrahl als Raymarching mit Kern, Mantel, Schockzellen (`render/exhaust.ts`, Spieler ab Ultra), geschlossene Verdichterschaufeln am Cinder, Glut der Düse nach Last. Offen: räumliches Hitzeflimmern, Schleier bei hoher Drehzahl, Binderlicht auf Rumpf und Boden, Strahl der Gegner.
 
 ### NEXT STEP
 
-Ergebnis der Pflichtprüfungen für `5f49174` und den Commit von 3C lesen (CPU-Sandbox, `/tmp/gates_<Commit>.txt`). Danach 3D am Cinder: Abgasstrahl als Raymarching.
+Ergebnis der Pflichtprüfungen für `df3041c` (3C, CPU-Sandbox) und den Commit von 3D (GPU-Sandbox) lesen. Danach 3I am Cinder: Instrumente mit Fahrdaten.
 
 ### BITTEN AN TEIL 2
 
@@ -93,6 +96,7 @@ Ergebnis der Pflichtprüfungen für `5f49174` und den Commit von 3C lesen (CPU-S
 
 #### FILES
 
+- `render/exhaust.ts`, `podModel.ts`, `cinder.ts` (Schaufeln): 3D.
 - `podRings.ts`, `podFlaps.ts`, `cinder.ts`, `rotor.ts`, `tools/ci/unit.ts` (nur Klappentests): 3C.
 - `podMaterials.ts` (`enamel`, Metalle), `podTextures.ts`, `podModel.ts` (`userData.glow`), `tools/ci/shaderlimits.ts` (Pod-Materialien), `tools/harness/pods.ts` (`look`): 3B.
 - `src/game/forge/`: Schmiede (Stufe und Masken, Körper, Drehflächen, Platten, Rohre, Schrauben, Scharniere).
@@ -102,15 +106,17 @@ Ergebnis der Pflichtprüfungen für `5f49174` und den Commit von 3C lesen (CPU-S
 
 #### COMPLETED STEPS
 
-- Keine.
+- 3A, 3B: `5f49174`, alle fünf Pflichtprüfungen, Bildproben auf WebGPU und WebGL2.
 
 ### CHECKS
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 26.12. 20:36 | 3C | `THIS` | `bash tools/harness/gates.sh` | PENDING | läuft auf der CPU-Sandbox |
+| 26.12. 20:53 | 3D | `THIS` | `bash tools/harness/gates.sh` | PENDING | läuft auf der GPU-Sandbox |
+| 26.12. 20:50 | 3D | Arbeitsstand | Bildproben Halle und `boonta`, WebGPU und WebGL2, Bogen aller 26 Racer | PASS | keine Meldung, 0,01 % ausgebrannte Pixel im Verfolger |
+| 26.12. 20:36 | 3C | `df3041c` | `bash tools/harness/gates.sh` | PENDING | läuft auf der CPU-Sandbox |
 | 26.12. 20:33 | 3C | Arbeitsstand | Pod-Audit, `servos:`, `Segmentring:`, Bildprobe | PASS | Klappe höchstens 3 mm über, Fuge 4 mm, offen aus der Verfolgerkamera erkennbar |
-| 26.12. 20:30 | 3A, 3B | `5f49174` | `bash tools/harness/gates.sh` | PENDING | läuft auf der CPU-Sandbox |
+| 26.12. 20:30 | 3A, 3B | `5f49174` | `bash tools/harness/gates.sh` | PASS | alle fünf, 446 Modultests, alle Strecken, 704 s |
 | 26.12. 20:22 | 3B | `b204b56` | Bildprobe Gegner nah und fern | FAIL | nah rot, fern orange: Farbe zweimal multipliziert (alter Fehler), behoben |
 | 26.12. 20:12 | 3B | Arbeitsstand | `shaderlimits.ts` (Wüste, Dschungel), Bildprobe WebGPU und WebGL2 | PASS | Pod-Materialien höchstens 13 von 16 Texturen, keine Shaderfehler |
 | 26.12. 19:55 | 3A | `13dcc59` | Bildprobe Cinder | FAIL | Zweitfarbe fehlte: geschmiedete Teile brachten ein leeres `aLiv` mit. Jetzt Test über alle 26 Racer |
@@ -125,7 +131,8 @@ Ergebnis der Pflichtprüfungen für `5f49174` und den Commit von 3C lesen (CPU-S
 
 ## COMMITS
 
-- `THIS` 3C am Cinder: Segmentring mit Schacht und Hydraulik, eigene Klappenform statt Filmvorlage.
+- `THIS` 3D: Abgasstrahl als Raymarching, geschlossene Verdichterschaufeln.
+- `df3041c` 3C am Cinder: Segmentring mit Schacht und Hydraulik, eigene Klappenform statt Filmvorlage.
 - `5f49174` 3B: Gegnerfarbe nah wie fern.
 - `b204b56` 3A nachgebessert (Lackierzonen, Reglerwert, Kantenband), 3B: Lack, Metall, Alterung.
 - `13dcc59` 3A: Schmiede, Stufe Extrem, mittlere Gegnerstufe, neue Budgets.

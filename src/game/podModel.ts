@@ -14,6 +14,7 @@ import { COCKPIT_SWAY } from './podDesigns';
 import { millFinish } from './podTextures';
 import { EngineSmoke } from './failure';
 import { lampSockets } from './lights';
+import { plumeBox, plumeMaterial } from './render/exhaust';
 import {
   binderMaterial, cableFlexMaterial, distantExhaust, flameMaterial, flapHardwareMaterial, flapRamMaterial, hullMaterial, podSharedTime,
   sharedOpponentBinderMaterial, sharedOpponentFlameMaterial, sharedOpponentHullMaterial,
@@ -370,8 +371,11 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
   const hullC = hullMaterial(colors[0], colors[1], colors[2], liv, texSize, fin, undefined, relief);
   const ckGrp = new THREE.Group(); // cockpit hangs on its cables and sways (setCockpitSway)
   const glow = new THREE.MeshBasicMaterial({ color: glowCol.clone().multiplyScalar(1.2) });
-  const flameL = flameMaterial(glowCol, false), coreL = flameMaterial(glowCol, true);
-  const flameR = flameMaterial(glowCol, false), coreR = flameMaterial(glowCol, true);
+  // Ultra and Extrem march through the jet (render/exhaust.ts): one box per nozzle instead of two cones. Slot nozzles keep their flat flame.
+  const nozzles = A.banks.flatMap(b => b.engines.map(e => e.geo)), jetGeo = seg >= 40 && !nozzles.some(e => e.hard.nozzle.slot) ? plumeBox(nozzles[0].flameOuter) : null;
+  const jet = jetGeo?.userData.jet as { r: number; len: number } | undefined; if (jetGeo) A.owned.push(jetGeo);
+  const plume = (core: boolean): THREE.Material => (jet ? plumeMaterial(glowCol, jet, seg >= 56 ? 22 : 14) : flameMaterial(glowCol, core));
+  const flameL = plume(false), flameR = plume(false), coreL = jet ? flameL : plume(true), coreR = jet ? flameR : plume(true);
   const cabMat = cableFlexMaterial();
   const cabLift = cabMat.userData.uLift as { value: THREE.Vector2 };
   const cabBankL = cabMat.userData.uBankL as { value: THREE.Matrix4 };
@@ -404,7 +408,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
   const ramMeshes: { m: THREE.Mesh; side: number }[] = [];
   const hwMeshes: { m: THREE.Mesh; side: number }[] = [];
   const petals: { m: THREE.Mesh; engine: number; side: number }[] = []; // (`m`: the hinge group of a flap)
-  const flames: { m: THREE.Mesh; side: number; engine: number; core: boolean; flat: boolean }[] = [];
+  const flames: { m: THREE.Mesh; side: number; engine: number; core: boolean; flat: boolean; /** size of this jet against the first one */ kr: number; kl: number }[] = [];
   /** engines that have flamed out (Bruchteile of the multi-engine racers) */
   const engineOut = A.layout.engines.map(() => false);
   const hc = new THREE.Color(), hot = new THREE.Color('#ff5a1a');
@@ -432,10 +436,11 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
         m.castShadow = false; m.receiveShadow = true; hinge.add(m); engGrp.add(hinge);
         flaps.push({ m: hinge, sign: f.sign, side, gain: f.gain ?? 1, axis });
       }
-      for (const core of [false, true]) {
-        const m = new THREE.Mesh(core ? eg.flameCore : eg.flameOuter, side < 0 ? (core ? coreL : flameL) : (core ? coreR : flameR));
+      const own = jet && plumeBox(eg.flameOuter), kr = own && jet ? own.userData.jet.r / jet.r : 1, kl = own && jet ? own.userData.jet.len / jet.len : 1; own?.dispose();
+      for (const core of jet ? [false] : [false, true]) {
+        const m = new THREE.Mesh(jetGeo ?? (core ? eg.flameCore : eg.flameOuter), side < 0 ? (core ? coreL : flameL) : (core ? coreR : flameR));
         m.position.set(off.x, off.y, off.z + eg.flameZ); m.renderOrder = 2; engGrp.add(m);
-        flames.push({ m, side, engine: index, core, flat: !!eg.hard.nozzle.slot });
+        flames.push({ m, side, engine: index, core, flat: !!eg.hard.nozzle.slot, kr, kl });
       }
       if (A.layout.floatingStack && index >= 2) {
         for (let i = firstChild; i < engGrp.children.length; i++) engGrp.children[i].userData.upperSide = side;
@@ -551,7 +556,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
       const sz = bank.length * (f.core ? 0.92 + 0.48 * bank.pinch : 1.0) * (0.93 + 0.09 * Math.sin(t * 53 + i * 2.1)) * sp;
       f.m.visible = !engineOut[f.engine];
       f.m.rotation.copy(drive.rotation);
-      f.m.scale.set(sx, sy, Math.max(0.05, sz));
+      f.m.scale.set(sx * f.kr, sy * f.kr, Math.max(0.05, sz * f.kl));
     }
     const thermal = Math.min(1, Math.max(0, heat - 0.6) * 2.5);
     hc.copy(glowCol).lerp(hot, thermal);
