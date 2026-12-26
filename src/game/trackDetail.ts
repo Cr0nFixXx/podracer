@@ -329,8 +329,10 @@ export function addTrackDetail(td: TrackData, theme: ThemeDef, group: THREE.Grou
         for (let k = i; k < j; k++) {
           const s = S[k]; if (k > i) along += 2;
           const taper = Math.min(1, (k - i) / 3, (j - 1 - k) / 3);
+          // every stone was set a little differently and has moved since: up to 1.3 m further out, up to 0.4 m askew
+          const stone = (k - i) / 3 | 0, inner = 3.6 - 1.3 * h2(stone + 23, i + 9) + ((k - i) % 3 - 1) * 0.4 * (h2(stone + 41, i + 13) - 0.5);
           for (let p = 0; p < PL; p++) {
-            const lat = side * (s.hw - 3.5 + (p / (PL - 1)) * 2.9);
+            const lat = side * (s.hw - inner + (p / (PL - 1)) * (inner - 0.6));
             kp.push(s.x + s.rx * lat, surf(s, lat) + 0.035 + dOff + prof[p] * taper, s.z + s.rz * lat); ku.push(p / (PL - 1), along / 6);
           }
           // (stones of 4 m with a gap after each, one in four broken out: no line runs along the inside of a corner any more)

@@ -7058,7 +7058,7 @@ test('road banks: single tongues, no bare rim longer than 6 m, never past their 
   for (const side of [-1, 1]) {
     let bare = 0, worst = 0, top = 0, low = 1e9;
     for (let s = 0; s < 6000; s += 0.5) { const r = tongue(s, side); eq(r, tongue(s, side), 'repeatable:'); top = Math.max(top, r); low = Math.min(low, r); bare = r < 0.9 ? bare + 0.5 : 0; worst = Math.max(worst, bare); }
-    ok(low >= 0.15 && top < REACH + 1, `from ${low.toFixed(2)} to ${top.toFixed(2)} m`); ok(top > 4.5, `longest tongue ${top.toFixed(1)} m`); ok(worst <= 6, `bare rim over ${worst} m`);
+    ok(low >= 0.15 && top <= REACH, `from ${low.toFixed(2)} to ${top.toFixed(2)} m`); ok(top > 4.5, `longest tongue ${top.toFixed(1)} m`); ok(worst <= 6, `bare rim over ${worst} m`);
   }
 });
 test('road banks: on land only, above the deck, thin at both ends, and no road is crossed', () => {

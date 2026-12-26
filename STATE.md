@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 15
+**Session Number:** 16
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -145,18 +145,21 @@ Part of the Skill: arena-wa-state
 
 **Status:** `PENDING_CHECKS`
 
-Punkte 1, 3 und 4 sind gebaut und gemessen ([Bericht](docs/verlauf/2026-12-26-uebergaenge.md)): 159 von 170 Randstellen ohne gerade Materialkante über 6 m. Die Abnahme verlangt alle, elf fehlen, die längste misst 11,8 m (Henker-Sprint, Startbereich). Punkt 5 (Physik) ist unberührt. Punkt 2 (Relief auf der Fahrbahn) besteht aus 1H, ist hier aber nicht gemessen. Aus 2A offen: kameranahe Verfeinerung des Geländes auf 0,5 m (Punkt 3).
+Alle Punkte von 2C sind gebaut und gemessen ([Bericht](docs/verlauf/2026-12-26-uebergaenge.md)): 170 von 170 Randstellen ohne gerade Materialkante über 6 m, Relief auf der Fahrbahn 24 cm. Offen sind nur die Pflichtprüfungen dieses Standes. Aus 2A offen: kameranahe Verfeinerung des Geländes auf 0,5 m (Punkt 3).
 
 **Vorgabe des Auftraggebers (25.12.2026):** keine Bildproben auf der RTX 4090 mehr anfordern, Leistungsmessungen erst im Optimierungsteil. Starke Einbrüche meldet er selbst. Bildproben laufen auf der GPU-Sandbox ([Regeln](docs/regeln/tests.md)).
 
 ### NEXT STEP
 
-`/root/bin/gates.sh <SHA>` auf der CPU-Sandbox für den Commit dieses Standes. Danach die sieben offenen Randstellen an Decks (Liste im Bericht), zuerst Henker-Sprint 27 rechts, und Punkt 2 messen. Dann 2C abhaken und weiter mit 2D.
+`/root/bin/gates.sh <SHA>` auf der CPU-Sandbox für den Commit dieses Standes, dann 2C abhaken. Danach 2D: Ausgangswert ist gemessen, jede Strecke hat 5 bis 18 Abschnitte über 400 m ohne Blickfang (längster 1.306 m, Prismen-Ring).
 
 ### LAST CHANGES
 
 #### FILES
 
+- `src/game/roadBank.ts`: Zungen abwechselnd lang und kurz, höchstens 6,4 m, volle Länge auch auf hohen Decks, gewellte Außenkante (2C).
+- `src/game/texCore.ts`, `trackDetail.ts`: jeder Randstein mit eigener Länge und Lage, Schlitzreihe im Deck abschnittsweise zugesandet (2C).
+- `tools/harness/rand.ts`, `rand.mjs`: zweites Bild mit einer Farbe je Boden, Kanten innerhalb eines Bodens zählen nicht. Bricht ab, wenn das Bild nur einen Boden zeigt.
 - `src/game/roadBank.ts` (neu), `world.ts`: Boden der Landschaft über dem Rand gebauter Straßen, Wandfuß mit Nischen, Regionswechsel über 40 bis 120 m in Inseln, dichtere Querreihen, Rampenpfeile als Leuchten (2C).
 - `src/game/texCore.ts`, `textures.ts`: Fahrbahntexturen ohne Linien, Farbblöcke und Leuchtbänder, ausgefranster Randstreifen, Fingerabdruck des Zwischenspeichers erweitert (2C).
 - `src/game/trackDetail.ts`: Startplätze als Einsätze im Boden, Randsteine aus dem Gestein der Welt mit Lücken, Sandwehen laufen nach außen aus (2C).
@@ -291,7 +294,10 @@ Punkte 1, 3 und 4 sind gebaut und gemessen ([Bericht](docs/verlauf/2026-12-26-ue
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-26T04:58Z | 2C | `THIS` | npm run check, harness:build, build:web, check:net, build (CPU-Sandbox) | PENDING | |
+| 2026-12-26T12:32Z | 2C | `THIS` | npm run check, harness:build, build:web, check:net, build (CPU-Sandbox) | PENDING | |
+| 2026-12-26T12:30Z | 2C | `THIS` | rand.mjs, 17 Strecken, je 10 Stellen (GPU-Sandbox) | PASS | 170 von 170 unter 6 m, längste 5,6 m. Das Werkzeug zählt seit diesem Stand nur Kanten zwischen zwei Böden. |
+| 2026-12-26T12:12Z | 2C | `THIS` | Relief auf der Fahrbahn, `bedHeight` auf 17 Strecken | PASS | 18 cm Mulde bis 6 cm Buckel auf 30 bis 72 % der Strecke. |
+| 2026-12-26T05:06Z | 2C | `57a48997cb5403270c8bb7efba4b624072603bc9` | npm run check, harness:build, build:web, check:net, build (CPU-Sandbox) | FAIL | Nur `check`: „road banks“, Zungen bis 7,45 m statt höchstens 7,4 m. Übrige vier Exit 0. Ursache behoben, Grenze verschärft auf 6,4 m. |
 | 2026-12-26T04:56Z | 2C | `THIS` | Bildproben auf sechs Strecken, Ansichten `start`, `e`, `tempo` (Radeon Pro VII) | PASS | 0 Shaderfehler, keine Rückschritte im Bild. |
 | 2026-12-26T04:52Z | 2C | `THIS` | rand.mjs, 17 Strecken, je zehn Randstellen, Grenze 6 m | FAIL | 159 von 170 bestehen, längste Kante 11,8 m. Vor dem Umbau auf acht Strecken 26 von 80. |
 | 2026-12-26T03:45Z | 2B | `ef543a92c22bde240d27451d27daca84fe3cbce6` | npm run check, harness:build, build:web, check:net, build (CPU-Sandbox) | PASS | Alle Exit 0: 430 Modultests, 17 Strecken, HTTP 200, 589 s. |
@@ -459,7 +465,8 @@ Punkte 1, 3 und 4 sind gebaut und gemessen ([Bericht](docs/verlauf/2026-12-26-ue
 
 ## COMMITS
 
-- **`THIS`:** 2C: Fahrbahnränder, Regionswechsel, Startplätze, Messwerkzeug für Ränder.
+- **`THIS`:** 2C: Ränder auf allen Strecken ohne gerade Kante, Messwerkzeug erkennt den Boden.
+- **`57a48997cb5403270c8bb7efba4b624072603bc9`:** 2C: Fahrbahnränder, Regionswechsel, Startplätze, Messwerkzeug für Ränder.
 - **`634acb0ddf11766a10796bdee09e3d2930a804ac`:** 2B: Quittung, Sitzung 15 beginnt 2C.
 - **`ef543a92c22bde240d27451d27daca84fe3cbce6`:** 2B: Felsbaukasten mit 24 Formen je Welt, Vielfalt-Regel, ein Feld statt vieler Objekte.
 - **`dc495f9c7199cf3e252c72af48a4511e86c82b32`:** 2B: Gewachsener Fels in Metern statt je Objekt, Bewuchs in Vertiefungen.

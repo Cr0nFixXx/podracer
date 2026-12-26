@@ -106,8 +106,9 @@ export function blur(src: Float32Array, size: number, r: number) {
 }
 
 
-/** The strip along the rim of a built road is worn away to a different depth every few metres (plan step 2C): it used to end in a ruler line. */
-export const frayed = (N: TileNoise, u: number, v: number) => Math.max(0.2, 2.5 * N.fbm(u < 0.5 ? 0.15 : 0.85, v, 14, 3) - 0.35 + 0.5 * (N.noise2(u < 0.5 ? 0.3 : 0.7, v, 8, 46) - 0.5)); // (no upper bound: a plateau would be a ruler line again)
+/** The strip along the rim of a built road is worn away to a different depth every few metres (plan step 2C): it used to end in a ruler line.
+ *  On top of that every stone of it (64 per tile, see `ridge`) is worn or broken to a length of its own. */
+export const frayed = (N: TileNoise, u: number, v: number) => Math.max(0.2, 2.5 * N.fbm(u < 0.5 ? 0.15 : 0.85, v, 14, 3) - 0.35 + 0.95 * (N.noise2(u < 0.5 ? 0.3 : 0.7, Math.floor(v * 64) / 64, 8, 64) - 0.5)); // (no upper bound: a plateau would be a ruler line again)
 
 export interface TexBytes { map: Uint8Array; nrm: Uint8Array; rh: Uint8Array; em?: Uint8Array }
 
@@ -292,7 +293,9 @@ export function computeTexture(kind: TexKind, palette: string[], size: number, s
             const along = v*count + start, gy = along % 1;
             const seam = Math.min(gx, 1-gx, gy, 1-gy);
             const pid = N.h(col, Math.floor(along) % count);
-            const drain = edge > 0.052 && edge < 0.072 && ((v * 64) % 1) < 0.45 ? 1 : 0;
+            // (the drain is silted up here and there: at most six slots in a row, never a ruled line along the whole road)
+            const bay = Math.floor(v * 32), silted = bay % 4 === 3 || N.h(bay, 77) < 0.15;
+            const drain = !silted && edge > 0.052 && edge < 0.072 && ((v * 64) % 1) < 0.45 ? 1 : 0;
             h = 0.54 + f*0.08 + sstep(0,0.018,seam)*0.082 - drain*0.22 + grain*0.026;
             t = 0.28 + f * 0.28 + pid * 0.16 - racing * 0.16 + streak * 0.1 - drain * 0.3;
             r = 0.4 + f * 0.22 - racing * 0.15 + drain * 0.35;

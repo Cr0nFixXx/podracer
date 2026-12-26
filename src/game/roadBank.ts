@@ -26,12 +26,17 @@ export function wander(x: number, seed: number): number { const i = Math.floor(x
 export function tongue(along: number, side: number): number {
   const seed = side > 0 ? 17 : 91, cell = Math.floor(along / EVERY); let far = 0;
   for (let c = cell - 1; c <= cell + 1; c++) {
-    const mid = (c + 0.15 + 0.7 * dice(c, seed)) * EVERY, half = 1.1 + 1.6 * dice(c, seed + 3), u = Math.abs(along - mid) / half;
-    if (u < 1) far = Math.max(far, (1.7 + (REACH - 2) * Math.pow(dice(c, seed + 7), 1.15)) * (1 - u * u) * (1 - 0.25 * u));
+    // Long and short take turns. With every length left to chance neighbours of like length grew together into a band whose front ran
+    // straight on for 10 m; a front that has to swing by 2 m and more every few metres cannot (measured: tools/harness/rand.mjs).
+    const long = (c & 1) === 0, mid = (c + 0.26 + 0.48 * dice(c, seed)) * EVERY, half = (long ? 1.25 : 0.9) + 0.75 * dice(c, seed + 3), u = Math.abs(along - mid) / half;
+    if (u < 1) far = Math.max(far, (long ? 3.9 + (REACH - 4.2) * dice(c, seed + 7) : 1.6 + 0.9 * dice(c, seed + 7)) * (1 - u * u) * (1 - 0.25 * u));
   }
-  return Math.max(0.15, 0.35 + far + 2.2 * (wander(along / 1.55, seed + 19) - 0.5)); // (and frayed in between)
+  const r = Math.max(0.15, 0.35 + far + 2.2 * (wander(along / 1.55, seed + 19) - 0.5)); // (and frayed in between)
+  // the longest ones bend towards `REACH` instead of being cut off there: a cut would be a straight tip of its own
+  return r < NEAR_END ? r : NEAR_END + (REACH - NEAR_END) * (1 - Math.exp(-(r - NEAR_END) / (REACH - NEAR_END)));
 }
-const EVERY = 4.2;
+const NEAR_END = REACH - 1.6;
+const EVERY = 3.8;
 
 export interface BankSite {
   paths: Path[];
@@ -67,19 +72,19 @@ export function bankGeometry({ paths, land, edgeDist, across, lift, tile }: Bank
         // (at the mouth of a branch the other road lies right beside the rim, a few metres on there is land between the two again)
         if (side > 0 ? s.openR : s.openL) { const [x, z] = point(1.8); if (edgeDist(x, z) < 1.2) { prev = -1; continue; } }
         // outwards: down the slope until the land is met, some more metres to thin out on it
-        let far = 2.6, high = false, slope: number = SLOPE[0];
+        let far = 2.4 + 2.2 * wander(along / 1.7, side + 70), high = false, slope: number = SLOPE[0];
         if (!wall) {
           // (the lower the land, the steeper the side: an embankment of loose ground instead of the bare wall under the deck)
           high = true; for (let v = 0; v < SLOPE.length && high; v++) { slope = SLOPE[v]; for (let d = 1; d <= FAR[v]; d += 0.75) { const [x, z] = point(d); if (top - slope * d <= land(x, z) + 0.05) { far = d + 1.6 + 3.4 * wander(along / 5.3, side + 40); high = false; break; } } }
-          if (high) far = 0.8; else while (far > 1.2) { const [x, z] = point(far); if (edgeDist(x, z) > far * 0.5) break; far *= 0.7; }
+          if (high) far = 0.5 + 1.1 * wander(along / 1.9, side + 90); else while (far > 1.2) { const [x, z] = point(far); if (edgeDist(x, z) > far * 0.5) break; far *= 0.7; }
         }
-        const base = pos.length / 3, ramp = 0.75 + 0.34 * reach, limit = high ? 0.6 : 1;
-        IN.forEach(d => { const [x, z] = point(-d), t = Math.min(1, Math.max(0, (reach * limit + 0.3 - d) / ramp + (d && d < 7 ? 0.3 * (wander(along / 2.3 + d * 5.7, side * 31 + 400) - 0.5) : 0)));
+        const base = pos.length / 3, ramp = 0.75 + 0.34 * reach;
+        IN.forEach(d => { const [x, z] = point(-d), t = Math.min(1, Math.max(0, (reach + 0.3 - d) / ramp + (d && d < 7 ? 0.3 * (wander(along / 2.3 + d * 5.7, side * 31 + 400) - 0.5) : 0)));
           pos.push(x, deck(side * (s.hw - d)) + lift + 0.03 + crest * ease * Math.pow(Math.max(0, 1 - d / (reach + 0.6)), 1.6), z); uv.push(x / tile, z / tile); fade.push(d >= 7 ? 0 : t * ease); });
         OUTW.forEach((k, c) => {
           const d = far * k, [x, z] = point(d);
           // against a wall the heap climbs, elsewhere it follows its slope down to the land
-          const y = wall ? top + lift + (0.12 + crest * 1.6) * k * ease : high ? top + lift - 0.5 * d : Math.max(top + lift - slope * d, land(x, z) + 0.1 + 0.08 * (1 - k));
+          const y = wall ? top + lift + (0.12 + crest * 1.6) * k * ease : high ? top + lift - 1.2 * d /* (it hangs down the side of the deck, not out into the air) */ : Math.max(top + lift - slope * d, land(x, z) + 0.1 + 0.08 * (1 - k));
           pos.push(x, y, z); uv.push(x / tile, z / tile); fade.push((wall ? 1 : high ? [0.8, 0.45, 0.15, 0][c] : OUT_FADE[c]) * ease);
         });
         if (prev >= 0) for (let c = 0; c < COLS - 1; c++) { const a = prev + c, b = base + c; if (side > 0) ind.push(a, a + 1, b, a + 1, b + 1, b); else ind.push(a, b, a + 1, a + 1, b, b + 1); }

@@ -3,6 +3,7 @@
 //   node tools/harness/build.mjs game
 //   LIVE_GPU=1 node tools/harness/rand.mjs [--out <folder>] [--count 10] [boonta oovo …]      every track without names, six side by side
 //
+// An edge is one between two grounds: a second picture shows every ground in a flat colour of its own, rows with the same ground on both sides do not count.
 // Writes <folder>/rand.json and one sheet of pictures per track (needs ImageMagick). Exit 1 if a place is above the limit.
 import { execFileSync, spawn } from 'node:child_process';
 import fs from 'node:fs';

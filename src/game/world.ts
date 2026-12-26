@@ -552,7 +552,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
         // one cross-section to the next: the bedding of the picture would wobble along the wall).
         // plan step 2C: niches along the foot. The wall only ever steps BACK from the road, so it never stands closer than its collision shape.
         // (what is built stands in folded panels of 5 m instead)
-        const niche = (hasBuiltWall(theme) ? 0.95 * Math.abs(((sAcc / 9.6 + side * 0.2) % 1 + 1) % 1 * 2 - 1) : 2.9 * wander(sAcc / 3.4, side * 5 + 130)) * lowK;
+        const niche = (hasBuiltWall(theme) ? 0.95 * Math.abs(((sAcc / 9.6 + side * 0.2) % 1 + 1) % 1 * 2 - 1) : 2.9 * wander(sAcc / 2.6, side * 5 + 130)) * lowK;
         let latTop = 0.6, vLen = 0, pOff = 0, pHh = 0;
         for (let j = 0; j < K; j++) {
           const f = j / (K - 1); const pf = f * (cliffProf.length - 1);
