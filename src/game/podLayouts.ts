@@ -147,7 +147,7 @@ const LAYOUTS: Record<string, (def: PodDef) => PodLayout> = {
       valves: [{ at: [3.32, 1.145, 0.62], out: [0.65, 0.76, -0.2] }],
       // every engine on its own spring: the lower four rise, the upper two sink, so the gaps between the barrels stay open
       ride: { 0: 0.055, 1: 0.055, 2: 0.055, 3: 0.055, 4: -0.055, 5: -0.055 },
-      struts: ([[3.9, true], [2.1, false]] as const).flatMap(([z, near]) => ([[1, 1.2, 1.67], [3, 3.8, 3.33]] as const).map(([a, x0, x1]) => ({ a, b: 5, near, from: [x0, 0.86, z - 0.12] as [number, number, number], to: [x1, 1.99, z + 0.12] as [number, number, number] }))),
+      struts: ([[5.5, true], [1.95, false]] as const).flatMap(([z, near]) => ([[1, 1.2, 1.67], [3, 3.8, 3.33]] as const).map(([a, x0, x1]) => ({ a, b: 5, near, from: [x0, 0.86, z - 0.12] as [number, number, number], to: [x1, 1.99, z + 0.12] as [number, number, number] }))),
       flameOut: { engCL: [4], engCR: [5], engBL: [2], engBR: [3] }, // first the upper engine of a side goes out, then the outer one
     };
   },
@@ -186,7 +186,7 @@ const LAYOUTS: Record<string, (def: PodDef) => PodLayout> = {
           // Session 20: twin feelers on every engine, landing skids underneath and a stripe band like the wasp body
           for (const a of SIDES) {
             pb.brk('feeler' + LR(sd), () => feeler(pb, sd * 1.7, a, hi)); // Bruchteil
-            pb.add('steel', tube([V(sd * 1.7 + a * 0.42, -0.86, 0.6), V(sd * 1.7 + a * 0.46, -1.0, 1.4), V(sd * 1.7 + a * 0.46, -1.0, 3.6), V(sd * 1.7 + a * 0.42, -0.86, 4.4)], 0.035, hi ? 10 : 5, 5));
+            pb.add('steel', tube([V(sd * 1.7 + a * 0.09, -0.84, 0.9), V(sd * 1.7 + a * 0.12, -0.98, 1.4), V(sd * 1.7 + a * 0.12, -0.98, 3.4), V(sd * 1.7 + a * 0.09, -0.78, 4.0)], 0.035, hi ? 10 : 5, 5));
           }
         }
       },
@@ -247,7 +247,8 @@ const LAYOUTS: Record<string, (def: PodDef) => PodLayout> = {
           // Session 20: three tail feathers fanned around each nozzle and a slim winglet like the cockpit's
           for (const a of [0, 2.1, -2.1]) pb.add('hull', plate([[0, 0], [0.95, 0], [0.1, 0.42], [-0.3, 0.4]], 0.03), M4.trs(sd * 2 + Math.sin(a) * 0.62, Math.cos(a) * 0.62, -0.9, 0, 0, -a), SEC);
           const w = foil([[0, 0], [0.5, 0.42], [0.54, 0.66], [0.34, 0.62], [0, 0.32]], 0.03, 0.01); w.rotateX(-Math.PI / 2);
-          const m = M4.trs(sd * 2.7, 0, 4.4, 0, 0, sd * 0.1); if (sd < 0) m.multiply(M4.mirrorX());
+          const m = M4.trs(sd * 2.7, 0, 5.75, 0, 0, sd * 0.1); // (in front of the primaries)
+          if (sd < 0) m.multiply(M4.mirrorX());
           pb.add('hull', w, m, SEC);
           if (hi) pb.add('chrome', torus(0.8, 0.02, 5, 22), M4.t(sd * 2, 0, 4.9));
         }

@@ -45,11 +45,11 @@ export class Cell {
 type Fn = (a: number) => number;
 const fn = (v: number | Fn): Fn => (typeof v === 'number' ? () => v : v);
 /** A field of the skin: middle, half width (rad), rear and front end (they may run along any line), `wide` = share of the width at a station. */
-export interface Field { at: number; half: number; z0: number | Fn; z1: number | Fn; wide?: Fn }
+export interface Field { at: number; half: number; z0: number | Fn; z1: number | Fn; wide?: Fn; /** the field winds round the engine: rad per metre, straight at station [1] */ twist?: [number, number] }
 /** Surface of a field over u -1..1 (round the engine) and v 0..1 (rear to front). */
 export function fieldSurf(C: Cell, f: Field): { S: Surf; place: (u: number, v: number) => [number, number] } {
   const a = fn(f.z0), b = fn(f.z1), w = f.wide ?? (() => 1);
-  const place = (u: number, v: number): [number, number] => { const p = f.at + f.half * u, z = mixN(a(p), b(p), v); return [f.at + f.half * u * w(z), z]; };
+  const place = (u: number, v: number): [number, number] => { const p = f.at + f.half * u, z = mixN(a(p), b(p), v); return [f.at + f.half * u * w(z) + (f.twist ? f.twist[0] * (z - f.twist[1]) : 0), z]; };
   return { place, S: (u, v, o) => { const [p, z] = place(u, v); C.surf(p, z, o); } };
 }
 
@@ -109,8 +109,8 @@ function lining(S: Surf, kind: Klappe['inside'], lift: number, depth: number, li
     return st.build();
   }
   const gx = kind === 'spant' ? max(2, round(Lx / 0.42)) : max(3, round(Lx / 0.19)), gy = kind === 'spant' ? max(3, round(Ly / 0.27)) : max(3, round(Ly / 0.21)), rw = kind === 'spant' ? 0.034 : 0.026, e2 = 0.008;
-  const lines = (L: number, c: number) => { const r: [number, number][] = []; for (let i = 0; i <= c; i++) { const m = i / c * L; if (i) r.push([m - rw / 2 - e2, 0], [m - rw / 2, 1]); if (i < c) r.push([m + rw / 2, 1], [m + rw / 2 + e2, 0]); } r[0] = [0, 1]; r[r.length - 1] = [L, 1]; return r; };
-  const X = lines(Lx, gx), Y = lines(Ly, gy);
+  const lines = (L: number, c: number, bent = false) => { const r: [number, number][] = [], n = bent && forgeLevel() ? Math.ceil(L / c / 0.24) : 1; for (let i = 0; i <= c; i++) { const m = i / c * L; for (let j = 1; i && j < n; j++) r.push([m - L / c * (1 - j / n), 0]); if (i) r.push([m - rw / 2 - e2, 0], [m - rw / 2, 1]); if (i < c) r.push([m + rw / 2, 1], [m + rw / 2 + e2, 0]); } r[0] = [0, 1]; r[r.length - 1] = [L, 1]; return r; };
+  const X = lines(Lx, gx, true), Y = lines(Ly, gy); // (across, the floor between two ribs follows the curve of the skin)
   weave(st, X.length - 1, Y.length - 1, (i, j, k) => { const rib = max(X[i][1], Y[j][1]), [u, v] = at(X[i][0], Y[j][0], lift - 0.004 - rib * (depth - 0.004)); k.x = p.x; k.y = p.y; k.z = p.z; k.s = X[i][0]; k.t = Y[j][0]; k.edge = rib * 0.6; k.hollow = (1 - rib) * 0.7; [k.lx, k.ly] = liv(u, v); }, { mode });
   return st.build();
 }
@@ -118,7 +118,7 @@ function lining(S: Surf, kind: Klappe['inside'], lift: number, depth: number, li
 /** The painted shell of a flap in the frame of its hinge. */
 export function flapShell(C: Cell, k: Klappe, phi: number, seg: number, L: number) {
   const f: Field = { ...k, at: phi }, h = flapHinge(C, k), lv = forgeLevel(), mirror = phi < 0 !== k.at < 0;
-  if (mirror) { const a = fn(k.z0), b = fn(k.z1); f.z0 = p => a(-p); f.z1 = p => b(-p); }
+  if (mirror) { const a = fn(k.z0), b = fn(k.z1); f.z0 = p => a(-p); f.z1 = p => b(-p); } // (`twist` is never mirrored: both engines of a pair are wound the same way)
   const { S: E, place } = fieldSurf(C, f), S = hinged(E, phi, h), liv = livOf(place, L), len = abs(fn(k.z1)(k.at) - fn(k.z0)(k.at)), depth = min(k.th * 0.72, 0.05);
   if (!lv) return setAlloy(slab(S, max(2, round(k.half * 2 * h.r / (seg < 20 ? 0.4 : 0.22))), max(1, round(len / (seg < 20 ? 0.9 : 0.4))), 0, k.th, k.paint, liv, true), ALLOY.polished);
   const { skin } = plate(S, -1, 1, 0, 1, { th: k.th, bev: min(0.009, k.th * 0.3), rad: 0.05, lift: -k.th, out: -1, feat: k.feat, liv, mode: k.paint[0], cell: lv === 2 ? 0.08 : 0.15 });
@@ -180,7 +180,7 @@ export function border(C: Cell, f: Field, gap: number, inset: number, lift = 0) 
 export function pipePath(pts: [number, number, number][], r: number) {
   const P: THREE.Vector3[] = [], lv = forgeLevel(), at = (a: number, q: number, z: number) => V(sin(a) * q, cos(a) * q, z);
   pts.forEach(([a, q, z], i) => { if (i) { const [a0, q0, z0] = pts[i - 1], n = max(1, Math.ceil(abs(a - a0) / (lv === 2 ? 0.14 : 0.24))); for (let k = 1; k < n; k++) P.push(at(mixN(a0, a, k / n), mixN(q0, q, k / n), mixN(z0, z, k / n))); } P.push(at(a, q, z)); });
-  return bend(P, r, lv === 2 ? 5 : lv ? 3 : 1);
+  return bend(P, r, lv === 2 ? 5 : lv ? 3 : 2);
 }
 export const pipeOn = (path: THREE.Vector3[], rad: number, n: number, o: { ribs?: number; amp?: number } = {}) => sweep(path, rad, n, o);
 

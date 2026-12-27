@@ -1229,7 +1229,7 @@ export function assembleBankFlaps(
           }
           if (ultra) { // fasteners along the border, copper coolers inside a shutter
             const back = new THREE.Matrix4().makeRotationZ(phi).multiply(M4.t(eng.off.x - hinge.x, eng.off.y - hinge.y, eng.off.z - hinge.z)), end = (v: Klappe['z0']): Klappe['z0'] => (typeof v === 'number' ? v : phi < 0 !== k.at < 0 ? p => v(-p) : v);
-            hwPieces.push(tagHardwarePiece(studs(border(C, { at: phi, half: k.half, z0: end(k.z0), z1: end(k.z1), wide: k.wide }, k.th > 0.05 ? 0.2 : 0.15, 0.045).map(m => m.premultiply(back)), k.th > 0.05 ? 0.018 : 0.0095, fine ? 8 : 6), hinge, phi, signedGain, 1));
+            hwPieces.push(tagHardwarePiece(studs(border(C, { at: phi, half: k.half, z0: end(k.z0), z1: end(k.z1), wide: k.wide, twist: k.twist }, k.th > 0.05 ? 0.2 : 0.15, 0.045).map(m => m.premultiply(back)), k.th > 0.05 ? 0.018 : 0.0095, fine ? 8 : 6), hinge, phi, signedGain, 1));
             if (k.inside === 'rohr') for (const z of [0.3, 0.55, 0.8]) hwPieces.push(tagHardwarePiece(sweep(Array.from({ length: 13 }, (_, i) => { const x = (i / 6 - 1) * w * 0.36; return new THREE.Vector3(x, y(x, dir * chord * z, k.th + 0.012), dir * chord * z); }), 0.015, 7), hinge, phi, signedGain, 3));
           }
         });
