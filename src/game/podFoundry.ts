@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { PartBuilder, M4, blade, boltRing, cyl, foil, lathe, prof, radial, rbox, torus, tube, type MatKey } from './podKit';
 import type { EngineExtent, EngineGeo, EngineSpec } from './podParts';
-import { cablePylon, couplers, flanges, roundNozzle } from './podEngineKit';
+import { cablePylon, couplers, flanges, hullTurns, roundNozzle } from './podEngineKit';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const pi = Math.PI, sides = [-1, 1];
@@ -41,10 +41,11 @@ function fairing(pb: PartBuilder, n: number, z: (s: number) => number) {
 }
 
 function cryofan({ R, L, blades }: EngineSpec, seg: number): EngineGeo {
-  const pb = new PartBuilder(), hi = seg >= 24, ultra = seg >= 40, fr = flanges(pb, seg);
+  const pb = new PartBuilder(), hi = seg >= 24, ultra = seg >= 40, fr = flanges(pb, seg), ht = hullTurns(pb, seg);
   const z = (station: number) => L/2 - station*L/5.93;
+  // 3A-5f: the five revolved hull parts below 24 are the old `lathe` calls, from 24 one forge part per material and paint mode (`done()` below)
   const turn = (key: MatKey, rows: [number, number][], mode = 0) => {
-    pb.add(key, lathe(rows.map(([s,r]) => ({ z:z(s),r })).reverse(), seg, mode));
+    ht.add(key, rows.map(([s,r]) => ({ z:z(s),r })).reverse(), seg, mode);
   };
   turn('dark', [[0.681,0],[0.681,0.982],[0.208,0.956],[0,1.04],[0.034,1.118],[0.63,1.176],[2.36,1.19],
     [2.64,1.031],[3.48,1.026],[3.94,1.051],[4.417,0.86],[5.376,0.76],[5.93,0.626]]);
@@ -94,7 +95,7 @@ function cryofan({ R, L, blades }: EngineSpec, seg: number): EngineGeo {
   const { pylon, py } = cablePylon(pb,0.989,z(4.137), seg);
   const flaps: EngineGeo['flaps'] = [];
   const jet = roundNozzle(pb,0.636,-L/2,L,seg,hi);
-  fr.done();
+  fr.done(); ht.done();
   return { parts: pb.build(), breakParts: pb.buildBreaks(), spinner, fan, fanZ: z(0.356), fanSpin: 0.86, openRotor: true,
     ...jet, binder, flaps, R,L,pylon,top:py,frontZ:z(-0.243),hard:{
       nozzle:{ z:-L/2, r0:0.654,r1:0.73,tipZ:-L*0.585,open:0.888 },

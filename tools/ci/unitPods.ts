@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { PILOTS, PODS } from '../../src/game/data';
 import { KIND, MAT, MB, hinge, type Surf } from '../../src/game/forge';
 import { M4, PartBuilder, TILE, cyl, lathe, prof, radial, rbox, sphere, torus, tube, withTess, type MatKey } from '../../src/game/podKit';
-import { RING_DEPTH, bellyStrip, cablePylon, couplers, flangeProfile, flanges, oldRing, roundNozzle } from '../../src/game/podEngineKit';
+import { HULL_FILLET, RING_DEPTH, bellyStrip, cablePylon, couplers, flangeProfile, flanges, hullProfile, hullTurns, oldRing, roundNozzle } from '../../src/game/podEngineKit';
 import { MID_SEG, assembleHero, assembleRival, podQuality, segFor } from '../../src/game/podAssembly';
 import { PRESETS, defaultGfx, sanitizeGfx } from '../../src/game/settings';
 
@@ -562,6 +562,86 @@ export function podTests({ test, ok, eq }: Bench) {
       eq(marked.length, ultra ? 6 : 4, `${tag}: rows with an edge mark:`);
       ok(onCyl.length >= 2 && onCyl.every(q => q.a >= -(z + w / 2) - 1e-9 && q.a <= -(z - w / 2) + 1e-9), `${tag}: the cylinder rows stay between the faces`);
       ok(p.every(q => q.r <= r + 1e-9 && q.r >= r - RING_DEPTH - 1e-9), `${tag}: no row outside radius r or below the lip`);
+    }
+  });
+
+  // ---- 3A-5f: the revolved hull parts of cryofan (GPT-01) on the forge ----------------------------------------------------------------------------------
+  test('pods: 3A-5f hullTurns by stage: old lathe calls below 24 in the same order, forge from 24 with rounded corners and wear / dirt marks (finer from 40), inside the old outer box, same ends and orientation, one forge part per material and paint mode', () => {
+    const tri = (g: THREE.BufferGeometry) => g.index!.count / 3;
+    const arr = (g: THREE.BufferGeometry) => Array.from(g.attributes.position.array as Float32Array);
+    // triangles with an area (the body starts on the axis, r = 0: its first strip has one degenerate triangle per column, normal 0, which says nothing about the winding)
+    const wrong = (g: THREE.BufferGeometry) => {
+      const p = g.attributes.position as THREE.BufferAttribute, n = g.attributes.normal as THREE.BufferAttribute, ix = g.index!;
+      const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), fn = new THREE.Vector3(), vn = new THREE.Vector3();
+      let bad = 0;
+      for (let t = 0; t < ix.count; t += 3) {
+        const i = [ix.getX(t), ix.getX(t + 1), ix.getX(t + 2)];
+        a.fromBufferAttribute(p, i[0]); b.fromBufferAttribute(p, i[1]); c.fromBufferAttribute(p, i[2]);
+        fn.crossVectors(b.clone().sub(a), c.clone().sub(a));
+        if (fn.lengthSq() < 1e-14) continue;
+        vn.set(0, 0, 0); for (const k of i) vn.add(new THREE.Vector3().fromBufferAttribute(n, k));
+        if (fn.dot(vn) <= 0) bad++;
+      }
+      return bad;
+    };
+    // the five revolved parts of `cryofan`, exactly as it builds them: stations s along the engine (L = 5.93, so z(s) = 2.965 - s), radius r, listed `.reverse()`d
+    const zs = (s: number) => 2.965 - s;
+    const mk = (rows: [number, number][]) => rows.map(([s, r]) => ({ z: zs(s), r })).reverse();
+    const cases: [string, MatKey, { z: number; r: number }[], number][] = [
+      ['body', 'dark', mk([[0.681,0],[0.681,0.982],[0.208,0.956],[0,1.04],[0.034,1.118],[0.63,1.176],[2.36,1.19],[2.64,1.031],[3.48,1.026],[3.94,1.051],[4.417,0.86],[5.376,0.76],[5.93,0.626]]), 0],
+      ['nose ring', 'chrome', mk([[0.143,0.969],[0.011,1.02],[-0.021,1.084],[0.081,1.142],[0.293,1.164]]), 0],
+      ['glow ring', 'glow', mk([[0.212,0.958],[0.177,0.937],[0.123,0.967]]), 0],
+      ['hull ring A', 'hull', mk([[3.241,1.052],[3.292,1.155],[3.756,1.151],[3.806,1.088]]), 3],
+      ['hull ring B', 'hull', mk([[3.786,1.078],[3.804,1.151],[4.049,1.1],[4.106,1.014]]), 1],
+    ];
+    for (const stage of [14, 23, 24, 28, 40, 64]) {
+      const hi = stage >= 24, ultra = stage >= 40, F = ultra ? HULL_FILLET.ultra : HULL_FILLET.hi;
+      for (const [name, key, rows, mode] of cases) {
+        const tag = `stage ${stage}, ${name} (${key}, mode ${mode})`;
+        const old = new PartBuilder(); old.add(key, lathe(rows, stage, mode));
+        const was = old.build().get(key)!;
+        const pb = new PartBuilder(), ht = hullTurns(pb, stage); ht.add(key, rows, stage, mode); ht.done(); ht.done();
+        const out = pb.build(), got = out.get(key)!;
+        eq([...out.keys()], [key], `${tag}: one bucket:`);
+        if (!hi) { eq(arr(got), arr(was), `${tag}: the old lathe call, bit for bit:`); eq(Object.keys(got.attributes).sort(), Object.keys(was.attributes).sort(), `${tag}: attributes:`); continue; }
+        const prof = hullProfile(rows, stage);
+        eq(tri(got), 2 * stage * (prof.length - 1), `${tag}: triangles 2 n (rows - 1), ${prof.length} rows:`);
+        ok(tri(got) > tri(was) && tri(got) <= (ultra ? 14 : 8) * tri(was), `${tag}: ${tri(got)} triangles against the old ${tri(was)}`);
+        eq(Object.keys(got.attributes).sort(), Object.keys(was.attributes).sort(), `${tag}: attributes:`);
+        // ends of the part unchanged: the forge list starts at the old last row and ends at the old first row (a = -z), the arcs stay inside the old rows' box
+        eq([prof[0].a, prof[0].r], [-rows[rows.length - 1].z, rows[rows.length - 1].r], `${tag}: first forge row = old last row:`);
+        eq([prof[prof.length - 1].a, prof[prof.length - 1].r], [-rows[0].z, rows[0].r], `${tag}: last forge row = old first row:`);
+        const amin = Math.min(...rows.map(q => -q.z)), amax = Math.max(...rows.map(q => -q.z)), rmin = Math.min(...rows.map(q => q.r)), rmax = Math.max(...rows.map(q => q.r));
+        ok(prof.every(q => q.a >= amin - 1e-9 && q.a <= amax + 1e-9 && q.r >= rmin - 1e-9 && q.r <= rmax + 1e-9), `${tag}: no profile row outside the old rows' box`);
+        // marks: a convex corner is worn (e), a concave one dirty (c); every arc has n + 1 rows
+        const marked = prof.filter(q => (q.e ?? 0) > 0 || (q.c ?? 0) > 0);
+        ok(marked.length > 0 && marked.length % (F.n + 1) === 0, `${tag}: ${marked.length} marked rows, a multiple of ${F.n + 1}`);
+        ok(prof.every(q => !((q.e ?? 0) > 0 && (q.c ?? 0) > 0)), `${tag}: no row is both worn and dirty`);
+        if (name === 'glow ring') eq(marked.length, F.n + 1, `${tag}: one corner, one arc:`);
+        // outer box: z inside the old extent and at most 6 mm shorter (a convex tip inside the list, like the nose of the body at s = 0, is rounded off; the ends of the part
+        // are the old ends, see the first and last row above), x / y within a polygon phase of the old, nowhere outside
+        const a = got.boundingBox!, b = was.boundingBox!, e = 0.014;
+        ok(a.min.z >= b.min.z - 1e-4 && a.max.z <= b.max.z + 1e-4 && a.min.z - b.min.z < 0.006 && b.max.z - a.max.z < 0.006, `${tag}: z extent ${a.min.z.toFixed(4)}..${a.max.z.toFixed(4)} against old ${b.min.z.toFixed(4)}..${b.max.z.toFixed(4)}`);
+        ok(Math.abs(a.min.x - b.min.x) < e && Math.abs(a.max.x - b.max.x) < e && Math.abs(a.min.y - b.min.y) < e && Math.abs(a.max.y - b.max.y) < e, `${tag}: x / y extent against the old`);
+        ok(a.max.x <= b.max.x + e && a.min.x >= b.min.x - e && a.max.y <= b.max.y + e && a.min.y >= b.min.y - e, `${tag}: not outside the old box`);
+        // orientation: the winding agrees with the normals, and the signed volume keeps its sign and about its size (a part turned inside out flips it)
+        eq(wrong(got), 0, `${tag}: triangles against their normals:`);
+        const ratio = volume(got) / volume(was);
+        ok(ratio > 0.9 && ratio < 1.06, `${tag}: signed volume ${volume(got).toFixed(4)} against old ${volume(was).toFixed(4)} (ratio ${ratio.toFixed(3)})`);
+      }
+    }
+    // below 24 the five parts of one engine keep the old order inside each bucket; from 24 the two hull rings (paint modes 3 and 1) share one bucket as two forge parts
+    for (const stage of [14, 23, 24, 40]) {
+      const old = new PartBuilder(); for (const [, k, rows, m] of cases) old.add(k, lathe(rows, stage, m));
+      const pb = new PartBuilder(), ht = hullTurns(pb, stage); for (const [, k, rows, m] of cases) ht.add(k, rows, stage, m); ht.done();
+      const x = pb.build(), y = old.build();
+      eq([...x.keys()].sort(), [...y.keys()].sort(), `stage ${stage}: buckets:`);
+      if (stage < 24) { for (const k of y.keys()) eq(arr(x.get(k)!), arr(y.get(k)!), `stage ${stage}: ${k} in the old order:`); continue; }
+      const hull = x.get('hull')!, one = cases.filter(c => c[1] === 'hull').map(c => 2 * stage * (hullProfile(c[2], stage).length - 1));
+      eq(tri(hull), one[0] + one[1], `stage ${stage}: the hull bucket holds both rings:`);
+      const liv = hull.attributes.aLiv as THREE.BufferAttribute | undefined;
+      ok(!!liv, `stage ${stage}: hull bucket carries aLiv`);
+      if (liv) { const modes = new Set<number>(); for (let i = 0; i < liv.count; i++) modes.add(liv.getZ(i)); eq([...modes].sort(), [1, 3], `stage ${stage}: paint modes 1 and 3 kept:`); }
     }
   });
 }

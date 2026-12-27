@@ -1,7 +1,7 @@
 // Shared animated exhausts, hinged brakes and attachment points in engine space.
 import * as THREE from 'three';
 import { PartBuilder, M4, cyl, flameGeo, lathe, prof, radial, rbox, sphere, torus, type MatKey } from './podKit';
-import { MAT, MB, v3, type Mat, type ProfPt } from './forge';
+import { MAT, MB, fillet, v3, type Mat, type P2, type ProfPt } from './forge';
 
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -52,6 +52,36 @@ export function flanges(pb: PartBuilder, stage: number) {
       mb.lathe(flangeProfile(r, z, w, ultra), n);
     },
     done() { for (const [key, mb] of acc) pb.addForge(key, mb.build()); acc.clear(); },
+  };
+}
+
+// ------------------------------------------------------------------ revolved hulls (3A-5f)
+/** Rounding of the forge hull turns: `hi` (24 to 39) 10 mm with 2 arc steps, `ultra` (from 40) 8 mm with 4. `fillet` keeps every arc inside the old corner (a convex corner
+ *  moves in by at most a quarter of the radius times the turn, a concave one fills by about the same, so the hull stays within 3 mm of the old outline) and marks
+ *  convex edges for wear (`e` 0.9) and concave ones for dirt (`c` 0.8). */
+export const HULL_FILLET = { hi: { r: 0.010, n: 2 }, ultra: { r: 0.008, n: 4 } } as const;
+/** Forge profile of a revolved hull: `rows` are listed exactly as the old `lathe(rows, n, mode)` took them (`{ z, r }`, running towards +z, the old call lists them
+ *  `.reverse()`d). The forge turns about a = -z and turns its faces to the other side for the same direction, so the list is reversed and mapped to `[-z, r]`;
+ *  the outside then lies left of the direction of travel, which is what `fillet` assumes when it tells convex from concave. */
+export function hullProfile(rows: { z: number; r: number }[], stage: number): ProfPt[] {
+  const f = stage >= 40 ? HULL_FILLET.ultra : HULL_FILLET.hi;
+  return fillet([...rows].reverse().map((q): P2 => [-q.z, q.r]), f.r, f.n);
+}
+/** Revolved hull parts of one engine, staged by the racer's `seg` like `flanges` (`hi` = 24, `ultra` = 40). Below 24 every `add` is the old
+ *  `pb.add(key, lathe(rows, n, mode))` at the same place in the same order, bit for bit. From 24 the parts of one material and one paint mode go into one forge part
+ *  (cast iron with a little cavity for `dark`, the bucket's material otherwise), written by `done()`: call it once before the engine's `pb.build()`.
+ *  The old call smoothed every row (no `hard` points), so its corners were blurred; the forge builds real arcs there. Outer size and ends as the old part. */
+export function hullTurns(pb: PartBuilder, stage: number) {
+  const hi = stage >= 24, acc = new Map<string, { key: MatKey; mode: number; mb: MB }>();
+  return {
+    add(key: MatKey, rows: { z: number; r: number }[], n: number, mode = 0) {
+      if (!hi) { pb.add(key, lathe(rows.map(q => ({ ...q })), n, mode)); return; }
+      const id = `${key}:${mode}`;
+      let e = acc.get(id);
+      if (!e) acc.set(id, e = { key, mode, mb: new MB(1, 2048).use(RING_MAT[key] ?? MAT.iron, 0, key === 'dark' ? 0.25 : 0) });
+      e.mb.lathe(hullProfile(rows, stage), n);
+    },
+    done() { for (const e of acc.values()) pb.addForge(e.key, e.mb.build(), undefined, e.mode); acc.clear(); },
   };
 }
 
