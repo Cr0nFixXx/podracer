@@ -42,6 +42,12 @@ Für die Innenansicht das Cockpit um den Augenpunkt skalieren, nicht die Nahgren
 5. Schrift wächst von selbst auf 15 Pixel (`LEAST_PX`), gemessen quer zur Blickrichtung auf einem 1080er-Bild. Die Tests `Instrumente:` prüfen alle 26 auf Vollständigkeit, Lesbarkeit, Nahgrenze und Eigenständigkeit.
 6. Bild vom Sitz: `await seat(25, 3, { kmh: 640, hpR: 0.2 })` in `pods.html`. `probe(x, y)` nennt danach das Bauteil unter einem Bildpunkt.
 
+**Licht und Projektion (27.12.2026, Wunsch des Auftraggebers: futuristisch):** Keine gedruckten Zifferblätter, kein blankes Blech, keine sichtbaren Schrauben an Anzeigen. `crt` und `can` machen ihre Rahmen selbst schwarz und schmal, Metall- und Kupferschlüssel werden dort ignoriert, nur `hull` bleibt.
+
+1. **Projektionen:** Paar, Größe und Farbe stehen in `HOLO` ([podHolo.ts](../../src/game/podHolo.ts)). `HOLO_FREE` hält die Mitte frei. Neuer Racer: eigenes Paar eintragen, der Test `Projektion:` verlangt es.
+2. **Helligkeit:** Vor hellem Himmel bleicht reines Aufaddieren aus. Die Flächen dunkeln deshalb den Hintergrund ab (`opacity`) und starten mit satter Farbe (`rich`).
+3. **Lichtkanten:** `strip_` im Pult, gezeichnet als `FACE.line` im Instrumenten-Mesh, kein zusätzlicher Aufruf.
+
 **Kabinenlicht:** `cabinMaterials` kopiert die geteilten Materialien für das eigene Cockpit und gibt ihnen eine Lampe. Kein Szenenlicht dafür anlegen. Die Scheibe (`weatherGlass`) liest `COAT`.
 
 **Fahrer (26.12.2026):** `rider` baut die Figur mit eigenem Helm aus [pilotForge.ts](../../src/game/pilotForge.ts) (Cinder), `pilot` ab Ultra denselben Körper mit dem Kopf des Volkes, darunter die einfache Figur. Beide benutzen dieselben acht Gelenke. Auf „Hoch“ gilt die leichte Ausführung, sonst reißt das Budget von 70.000 Dreiecken.

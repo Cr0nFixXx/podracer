@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Session Branch:** `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`
 
-**Last Successful Commit:** `21b7b48` (3A, 3B, 3E, 3I und 3J an allen 26 Racern, 3C und 3D am Cinder)
+**Last Successful Commit:** `a662c42` (3A, 3B, 3D, 3E, 3F, 3J an allen 26 Racern, 3C am Cinder, 3G Teil 1)
 
 **Remote:** `origin`
 
@@ -33,9 +33,9 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
    - [x] *3A: Pod-Schmiede*
    - [x] *3B: Lack, Metall, Alterung*
    - [ ] *3C: Klappensystem*
-   - [ ] *3D: Triebwerk, Düse, Abgas, Hitze*
+   - [x] *3D: Triebwerk, Düse, Abgas, Hitze*
    - [x] *3E: Überlast und Funken*
-   - [ ] *3F: Schwebephysik*
+   - [x] *3F: Schwebephysik*
    - [ ] *3G: Schadensmodell*
    - [ ] *3H: Crash und Explosion*
    - [ ] *3I: Cockpits und Armaturen*
@@ -75,22 +75,22 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### CURRENT PART/STEP
 
-**Step:** 3F, 3G
+**Step:** 3I
 
 **Status:** `PENDING_CHECKS`
-**Anmerkung vom User (27.12., in Arbeit, hat Vorrang):** Die cockpits sehen besser aus aber, viele wirken nicht futuristisch genug. Bitte verbessern.
+**Anmerkung vom User (27.12., umgesetzt, Freigabe offen):** Die cockpits sehen besser aus aber, viele wirken nicht futuristisch genug. Bitte verbessern. → [Bericht mit Bildern](docs/verlauf/teil3/2026-12-27-cockpits-licht.md)
 
-- **3D, alle Racer:** fertig im Bild (Hitzeflimmern, Schleier, Binderlicht am Boden, gerechneter Strahl der Gegner). Die erste Pflichtprüfung war rot: Dem Prüfaufbau in `shaderlimits.ts` fehlten die `userData`-Werte der neuen Materialien. Behoben, Wiederholung läuft mit 3F.
-- **3F, alle Racer:** vier Hubpunkte je Triebwerk, zwei am Cockpit (`podHover.ts`), Regler „Schwebeunruhe der Pods“. Nur Darstellung: `physics.ts` ist unverändert, Zeiten, KI und Online bleiben gleich.
+- **3I, alle 26 Racer, zweiter Durchgang:** zwei Projektionen je Racer (`podHolo.ts`, acht Arten), leuchtende Skalen statt Zifferblättern, Lichtkanten, schmale schwarze Rahmen, dunkler Innenraum.
+- **3F, abgenommen:** vier Hubpunkte je Triebwerk, zwei am Cockpit (`podHover.ts`), Regler „Schwebeunruhe der Pods“. Nur Darstellung: `physics.ts` ist unverändert, Zeiten, KI und Online bleiben gleich.
 - **3G, Teil 1:** Teile lösen sich ab 9 Punkten über ihrer Schwelle und flattern (Spieler, ab Ultra), Falten und blankes Metall in Dellen, Dampf, Rumpfbrand, Fehlzündung, Löschschaum. Offen: neue Reißkanten der Bruchteile, lose Teile bei Gegnern, Notklammern.
-- **Freigabe offen (3I, 3J):** Der Auftraggeber hat die 26 Cockpits noch nicht abgenommen ([Bericht](docs/verlauf/teil3/2026-12-27-cockpits.md)). Seine Anmerkung vom 26.12.: Cockpit wirkt „flach“, jeder Pod braucht ein eigenes. Beides ist umgesetzt.
+- **Freigabe offen (3I, 3J):** Der Auftraggeber hat Cockpits und Köpfe noch nicht abgenommen.
 - **3I, alle 26 Racer:** `podConsoles.ts` mit einem eigenen Pult je Racer aus tiefen Bausteinen (Dosen, versenkte Schirme, Hauben, Röhren, Seitenkonsolen). `gauges.ts` kann 17 Arten von Anzeigen, alle mit Fahrdaten. Mindestschrift 15 Pixel, aus dem Abstand zum Auge berechnet. Kabinenlicht aus Instrumenten und Warnungen, Scheibe mit Staub, Reif und Tropfen aus `COAT`.
 - **3J, alle 26 Racer ab Ultra:** Anzug mit Falten, Gurte, greifende Handschuhe und Hebel aus `pilotForge.ts`, Köpfe aus `pilotHeads.ts`: neun Kopftypen modelliert, Augen hinter Lidern, Fell, gefleckte Haut, sechs eigene Helme. Offen: Jubel, Porträts.
 - **3C, fertig am Cinder:** Segmentring (`podRings.ts`). Offen: Schuppenfächer, Lamellenfeld, Spreizkiemen, Schwenkflügel (mit den Racern aus 3M), Versatz oben/unten beim Nicken.
 
 ### NEXT STEP
 
-3I nach der Anmerkung vom 27.12.: Pulte futuristischer (Projektionen, Glasflächen, Lichtkanten), Bild vom Sitz aller 26 gegen den alten Bogen halten. Daneben `bash tools/harness/gates.sh stand` für `a662c42` auswerten. Danach den Branch von Teil 2 hier hinein mergen (Übergabe: „nach 3D“; Vorschau: Konflikte nur in `STATE.PART3.md` und `tools/ci/shaderlimits.ts`), alle Pflichtprüfungen und eine Rundenfahrt.
+`bash tools/harness/gates.sh stand` auf der CPU-Maschine für diesen Commit auswerten. Danach den Branch von Teil 2 hier hinein mergen (Übergabe: „nach 3D“; Vorschau: Konflikte nur in `STATE.PART3.md` und `tools/ci/shaderlimits.ts`), alle Pflichtprüfungen und eine Rundenfahrt.
 
 ### BITTEN AN TEIL 2
 
@@ -100,6 +100,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 #### FILES
 
+- `podHolo.ts` (neu), `gauges.ts` (`FACE.line`, `strand`), `gaugesMaterial.ts` (Karten, Zeiger, Trommeln, Lichtlinie), `podConsoles.ts` (Rahmen, Dosen, Lichtkanten), `podMaterials.ts` (Innenraum), `podModel.ts`, `pods-baseline.json` neu gemessen, `unitPods.ts` (`Projektion:`): 3I.
 - `podHover.ts` (neu), `rotor.ts` (`ckLift`, `ckPitch`), `podModel.ts` (`float`, `air`), `Game.ts` (`feedAir`, `setHoverLife`), `settings.ts` und `GfxPanels.tsx` (`hoverLife`), `unitPods.ts` (vier Tests): 3F.
 - `podLoose.ts` (neu), `softSkin.ts` (Falten, `aMask.x`), `render/heat.ts` (`woundSigns`, `wounds`), `podModel.ts` (`loose`), `particles.ts` (nur `export` für `whirlStyle`), `unitPods.ts` (drei Tests): 3G.
 - `podHaze.ts`, `podVeil.ts`, `podBinderLight.ts` (neu), `render/exhaust.ts` (`march`, `rivalPlume`, `jetRuns`), `podModel.ts`, `rotor.ts` (`speed`), `render/grade.ts` (Block heat), `Game.ts` (ein Aufruf statt 40 Zeilen), `shaderlimits.ts`, `unitPods.ts` (drei Tests): 3D.
@@ -127,7 +128,10 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 27.12. 02:00 | 3D, 3F, 3G | `a662c42` | `bash tools/harness/gates.sh stand` | PENDING | |
+| 27.12. 02:21 | 3I | `THIS` | `bash tools/harness/gates.sh stand` | PENDING | |
+| 27.12. 02:21 | 3I | Arbeitsstand | Pod-Audit nach `UPDATE=write`, Kollisionsformen verglichen | PASS | nur Dreiecke der Spielermodelle geändert, alle gleich oder weniger, `pods-shapes.json` unverändert |
+| 27.12. 02:21 | 3I | Arbeitsstand | Sitzbild aller 26 (WebGPU), sechs Rennen auf vier Welten, Tag, Nacht, Sturm, eines auf WebGL2 | PASS | keine Shadermeldung; im Cockpit 79.2 ms je Bild, ohne Instrumente 106.9 ms (Ultra, 1080p) |
+| 27.12. 02:00 | 3D, 3F, 3G | `a662c42` | `bash tools/harness/gates.sh stand` | PASS | alle fünf, 471 Modultests, alle Strecken, 716 s |
 | 27.12. 02:00 | 3G | Arbeitsstand | Rennen `boonta`, 300 km/h, Zustand 100 bis 8 % und Reparatur, WebGPU; `Schaden:`, `damage`, `Bruchteil`, `soft`, `crush` | PASS | keine Meldung, 2 bis 4 lose Teile am Cinder, Rauch grau bei 30 %, schwarz bei 10 % |
 | 27.12. 02:00 | 3F | Arbeitsstand | `Schweben`, `steering anim`, `graphics:`; Rennen `boonta` 489 km/h, WebGPU | PASS | leichter Pod 18 cm Hub, schwerer 8 cm, im Stand 1 cm; 30 und 120 Bilder je Sekunde höchstens 3 cm auseinander |
 | 27.12. 01:38 | 3D | `b232118` | `bash tools/harness/gates.sh stand` | FAIL | Absturz im Modultest der Shadergrenzen: Testobjekt ohne `userData` für die neuen Materialien. Die übrigen vier Pflichtprüfungen grün |
@@ -171,7 +175,8 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ## COMMITS
 
-- `THIS` Merge: Anmerkung des Auftraggebers zu den Cockpits (`670e7b9`) aufgenommen.
+- `THIS` 3I: Projektionen, leuchtende Instrumente, Lichtkanten.
+- `6b31224` Merge: Anmerkung des Auftraggebers zu den Cockpits (`670e7b9`) aufgenommen.
 - `a662c42` 3F: Hubpunkte. 3G: lose Teile, Falten, Schadenszustände.
 - `5942383` 3D: Prüfaufbau der Shadergrenzen, schlanke Schockzellen.
 - `b232118` 3D: Hitzeflimmern im Raum, Schaufelschleier, Binderlicht am Boden, gerechneter Strahl der Gegner.

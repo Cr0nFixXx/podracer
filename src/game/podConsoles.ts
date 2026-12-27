@@ -52,7 +52,8 @@ class Desk {
   on(m: M, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0): M { return m.clone().multiply(M4.trs(x, y, z, rx, ry, rz)); }
   alloy(a: number, make: () => void) { const was = this.pb.alloy; this.pb.alloy = a; make(); this.pb.alloy = was; }
 
-  box(key: MatKey, w: number, h: number, d: number, m: M, r = 0.006, liv?: P3) { this.pb.add(key, rbox(w, h, d, this.fine ? Math.min(r, w * 0.45, h * 0.45, d * 0.45) : 0), m, liv); }
+  /** (2026-12-27: large sheets of bare metal made the desks look old. They are dark composite now, metal is left for what moves) */
+  box(key: MatKey, w: number, h: number, d: number, m: M, r = 0.006, liv?: P3) { if (key === 'steel' && w > 0.24 && h > 0.05) key = 'carbon'; this.pb.add(key, rbox(w, h, d, this.fine ? Math.min(r, w * 0.45, h * 0.45, d * 0.45) : 0), m, liv); }
   rod(key: MatKey, m: M, pts: P3[], r: number, seg = 10) { this.pb.add(key, tube(pts.map(p => V(...p)), r, this.fine ? Math.round(seg * 2 * this.round) : Math.max(2, seg >> 2), this.fine ? Math.round(10 * this.round) : 4), m); }
   /** rod through places seen from the eye */
   beam(key: MatKey, pts: P3[], r: number, seg = 10) { this.pb.add(key, tube(pts.map(p => this.p(...p)), r * this.u, this.fine ? seg * 2 : Math.max(2, seg >> 1), this.fine ? 12 : 5)); }
@@ -63,35 +64,39 @@ class Desk {
   /** glare shield along a curve, with a padded or metal edge */
   brow(key: MatKey, m: M, pts: [number, number][], z0: number, z1: number, t = 0.012, edge?: [MatKey, number], drop = 0.006, liv?: P3) {
     const { g, edge: e } = ribbon(pts, z0, z1, t, this.fine ? 44 : 10, drop); this.pb.add(key, g, m, liv);
+    if (this.S) { const r = edge?.[1] ?? t / 2; this.strip_(m, e.map(q => V(q.x, q.y - r * 0.35, q.z + r * 0.96 + 0.0012)), 0.0066, V(0, 1, 0)); }
     if (edge) this.pb.add(edge[0], tube(e, edge[1], this.fine ? Math.round(56 * this.round) : 10, this.fine ? Math.round(12 * this.round) : 4), m);
   }
+  /** line of light in the frame `m` */
+  strip_(m: M, pts: THREE.Vector3[], w: number, up: THREE.Vector3, ring = false) { const c = V(0, 0, 0).applyMatrix4(m); this.S?.strand(pts.map(q => q.applyMatrix4(m)), w * this.u, ring ? c : up.transformDirection(m), ring); }
   /** Round housing: tube, flange, bezel, and an inner wall lit by the display. */
   can(m: M, r: number, o: { deep?: number; key?: MatKey; alloy?: number; rim?: number; lip?: number; bolts?: number } = {}) {
-    const { deep = 0.04, key = 'steel', rim = 0.011, lip = 0.007 } = o, seg = this.fine ? Math.round(48 * this.round) : 12;
-    this.alloy(o.alloy ?? 0, () => this.pb.add(key, lathe(prof(this.fine ? [[r + rim * 0.5, -deep - 0.014, 1], [r + rim * 0.5, -0.014, 1], [r + rim, -0.011, 1], [r + rim, lip * 0.35], [r + rim * 0.72, lip, 1], [r + rim * 0.2, lip * 0.75], [r, 0, 1], [r * 0.985, -deep, 1]]
+    const deep = o.deep ?? 0.04, rim = Math.min(0.009, o.rim ?? 0.009), lip = o.lip ?? 0.006, key: MatKey = o.key === 'hull' ? o.key : 'dark', seg = this.fine ? Math.round(48 * this.round) : 12;
+    this.alloy(o.alloy === ALLOY.brass ? ALLOY.anodised : o.alloy ?? 0, () => this.pb.add(key, lathe(prof(this.fine ? [[r + rim * 0.5, -deep - 0.014, 1], [r + rim * 0.5, -0.014, 1], [r + rim, -0.011, 1], [r + rim, lip * 0.35], [r + rim * 0.72, lip, 1], [r + rim * 0.2, lip * 0.75], [r, 0, 1], [r * 0.985, -deep, 1]]
       : [[r + rim, -deep, 1], [r + rim, lip, 1], [r, lip * 0.4, 1], [r * 0.985, -deep, 1]]), seg, 0), m));
     const n = this.fine ? 32 : 8; if (this.S) for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, b = (i + 1) / n * Math.PI * 2, i0 = r * 0.975, i1 = r * 0.992; this.S.spill(m, [Math.cos(b) * i0, Math.sin(b) * i0, -deep], [Math.cos(a) * i0, Math.sin(a) * i0, -deep], [Math.cos(a) * i1, Math.sin(a) * i1, -0.002], [Math.cos(b) * i1, Math.sin(b) * i1, -0.002]); }
-    if (o.bolts) this.bolts(this.on(m, 0, 0, lip * 0.9), Array.from({ length: o.bolts }, (_, i) => [Math.cos((i + 0.5) / o.bolts! * 6.283) * (r + rim * 0.52), Math.sin((i + 0.5) / o.bolts! * 6.283) * (r + rim * 0.52)]), rim * 0.24);
+    if (this.S) { const N = this.fine ? 40 : 16; this.strip_(m, Array.from({ length: N + 1 }, (_, i) => V(Math.cos(i / N * 6.28319) * (r + rim * 0.62), Math.sin(i / N * 6.28319) * (r + rim * 0.62), lip + 0.0016)), 0.0034, V(0, 0, 1), true); }
+    if (o.bolts && !this.S) this.bolts(this.on(m, 0, 0, lip * 0.9), Array.from({ length: o.bolts }, (_, i) => [Math.cos((i + 0.5) / o.bolts! * 6.283) * (r + rim * 0.52), Math.sin((i + 0.5) / o.bolts! * 6.283) * (r + rim * 0.52)]), rim * 0.24);
   }
   /** A can with a dark bottom; lit faces drawn next stand in it. */
   well(m: M, r: number, o: { deep?: number; key?: MatKey; alloy?: number; rim?: number; lip?: number; bolts?: number; side?: -1 | 0 | 1 } = {}) { const deep = o.deep ?? 0.03; this.can(m, r, { ...o, deep }); this.disc('carbon', r * 0.99, 0.004, this.on(m, 0, 0, -deep - 0.001), 28); return this.S?.plane(this.on(m, 0, 0, -deep + 0.0015), o.side ?? 0); }
   /** Pointer instrument: printed card at the bottom of a can, numerals, one or two needles above it. */
   dial(at: M, x: number, y: number, r: number, ch: Channel, o: DialOpts = {}) {
-    const m = this.on(at, x, y), deep = o.deep ?? 0.03, turn = o.turn ?? 4.3, ink = o.paper === 1 || o.paper === 3 ? 2 : 1, S = this.S; this.can(m, r, { ...o, deep }); if (!S) return;
+    const m = this.on(at, x, y), deep = o.deep ?? 0.03, turn = o.turn ?? 4.3, ink = o.paper === 1 || o.paper === 3 ? 3 : 4, S = this.S; this.can(m, r, { ...o, deep }); if (!S) return;
     S.plane(this.on(m, 0, 0, -deep + 0.0008), o.side ?? 0).card(ch, 0, 0, r * 0.985, turn, (o.ticks ?? 8) * (o.spin ? -1 : 1), { w: o.paper ?? 0 });
     const nh = Math.max(0.0128, r * 0.155); o.nums?.forEach((s, i, l) => { const a = (i / (l.length - 1) - 0.5) * turn; S.text(s, Math.sin(a) * r * 0.55, Math.cos(a) * r * 0.55 - nh / 2, nh, { at: 0.5, w: ink }); });
     if (o.unit) S.text(o.unit, 0, -r * 0.44 - 0.006, 0.0128, { at: 0.5, w: ink });
-    if (o.drum) S.drum(o.drum[0], wide(o.drum[1], 0, 0.02) / 2 * 0.76, -r * 0.74, 0.021, o.drum[1], o.drum[2] ?? 0, { w: ink === 2 ? 1 : 0 });
+    if (o.drum) S.drum(o.drum[0], wide(o.drum[1], 0, 0.02) / 2 * 0.76, -r * 0.74, 0.021, o.drum[1], o.drum[2] ?? 0, { w: ink === 3 ? 1 : 0 });
     if (o.second) S.needle(o.second, 0, 0, r * 0.9, turn, 'hair', { tone: 'accent', lift: 0.005 });
     if (o.spin) { this.box('hazard', r * 0.09, r * 0.34, 0.006, this.on(m, 0, r * 0.86, 0.004), 0.002); } else S.needle(ch, 0, 0, r * 0.95, turn, o.needle ?? 'taper', { tone: o.tone ?? 'red', lift: Math.min(0.012, deep * 0.4) });
   }
   /** Screen at the bottom of a frame: four beams, lit inner walls, a hood if wanted. Returns the plane of the glass. */
   crt(m: M, w: number, h: number, o: CrtOpts = {}) {
-    const { deep = 0.018, key = 'steel', frame = 0.013 } = o, f = frame, d = deep + 0.01;
+    const { deep = 0.018, frame = 0.013 } = o, key: MatKey = o.key === 'hull' ? o.key : 'dark', f = Math.min(frame, 0.0095), d = deep + 0.01;
     this.box(o.back ?? 'carbon', w + f * 2.6, h + f * 2.6, 0.03, this.on(m, 0, 0, -deep - 0.017), 0.01);
     for (const s of SIDES) { this.box(key, w + f * 2, f, d, this.on(m, 0, s * (h / 2 + f / 2), -d / 2 + 0.004), 0.0035, o.liv); this.box(key, f, h, d, this.on(m, s * (w / 2 + f / 2), 0, -d / 2 + 0.004), 0.0035, o.liv); }
+    if (this.S && f > 0.0085) { const X = w / 2 + f * 0.98, Y = h / 2 + f * 0.98, z = 0.0062; for (const k of SIDES) { this.strip_(m, [V(-X, k * Y, z), V(X, k * Y, z)], 0.0032, V(0, 1, 0)); this.strip_(m, [V(k * X, -Y, z), V(k * X, Y, z)], 0.0032, V(1, 0, 0)); } }
     if (o.hood) this.box(o.hood, w + f * 2 + 0.024, 0.013, o.hoodLen ?? 0.05, this.on(m, 0, h / 2 + f + 0.007, (o.hoodLen ?? 0.05) * 0.3, 0.1), 0.006);
-    this.corners(this.on(m, 0, 0, 0.004), w / 2 + f / 2, h / 2 + f / 2, f * 0.26);
     const S = this.S; if (S) { const x = w / 2, y = h / 2, z = -deep + 0.001; S.spill(m, [x, y, z], [-x, y, z], [-x, y, 0.003], [x, y, 0.003]).spill(m, [-x, -y, z], [x, -y, z], [x, -y, 0.003], [-x, -y, 0.003]).spill(m, [-x, y, z], [-x, -y, z], [-x, -y, 0.003], [-x, y, 0.003]).spill(m, [x, -y, z], [x, y, z], [x, y, 0.003], [x, -y, 0.003]); S.screen(this.on(m, 0, 0, -deep + 0.0005), w, h, o.side ?? 0, o.glass ?? 1.4); }
     return S;
   }
@@ -127,7 +132,7 @@ class Desk {
   toggles(m: M, n: number, gap = 0.027, vertical = false) { for (let i = 0; i < n; i++) { const a = (i - (n - 1) / 2) * gap, b = this.on(m, vertical ? 0 : a, vertical ? a : 0), up = (i * 7) % 3 !== 1; if (this.fine) { this.disc('steel', 0.0085, 0.006, this.on(b, 0, 0, 0.002), 6); this.pb.add('chrome', cyl(0.0042, 0.0026, 0.026, 8).rotateX(HALF), this.on(b, 0, up ? 0.0055 : -0.0055, 0.015, up ? -0.45 : 0.45)); } else this.box('chrome', 0.006, 0.02, 0.012, this.on(b, 0, 0, 0.006)); } }
   knob(m: M, r = 0.017, key: MatKey = 'dark') { this.disc(key, r, 0.02, this.on(m, 0, 0, 0.01), 20, r * 0.88); if (!this.fine) return; for (let i = 0; i < 14; i++) { const a = i / 14 * 6.283; this.pb.add(key, rbox(0.0032, 0.0032, 0.017, 0), this.on(m, Math.cos(a) * r, Math.sin(a) * r, 0.0095)); } this.box('chrome', 0.0034, r * 0.9, 0.003, this.on(m, 0, r * 0.42, 0.021), 0.001); }
   guard(m: M, w = 0.034) { this.box('hull', w, w * 1.1, 0.02, this.on(m, 0, 0, 0.013, -0.3), 0.005); if (this.fine) for (const s of SIDES) this.box('steel', 0.005, w * 1.3, 0.03, this.on(m, s * (w / 2 + 0.004), 0, 0.012), 0.0015); }
-  wheel(m: M, r: number, key: MatKey = 'hull', liv?: P3) { this.pb.add(key, torus(r, r * 0.15, this.fine ? 10 : 4, this.fine ? 32 : 10), m, liv); for (let i = 0; i < 2; i++) this.box('steel', r * 1.9, r * 0.17, r * 0.12, this.on(m, 0, 0, 0, 0, 0, i * HALF + 0.4), 0.002); this.disc('steel', r * 0.26, r * 0.4, m, 12); }
+  wheel(m: M, r: number, _key: MatKey = 'hull', _liv?: P3) { const key: MatKey = 'dark', liv = undefined; if (this.S) this.strip_(m, Array.from({ length: 25 }, (_, i) => V(Math.cos(i / 24 * 6.28319) * r, Math.sin(i / 24 * 6.28319) * r, r * 0.16 + 0.001)), 0.0036, V(0, 0, 1), true); this.pb.add(key, torus(r, r * 0.15, this.fine ? 10 : 4, this.fine ? 32 : 10), m, liv); for (let i = 0; i < 2; i++) this.box('steel', r * 1.9, r * 0.17, r * 0.12, this.on(m, 0, 0, 0, 0, 0, i * HALF + 0.4), 0.002); this.disc('steel', r * 0.26, r * 0.4, m, 12); }
   slats(key: MatKey, m: M, w: number, h: number, n: number, tip = 0.5) { for (let i = 0; i < n; i++) this.box(key, w, h / n * 0.62, 0.004, this.on(m, 0, (i - (n - 1) / 2) * h / n, 0, tip), 0.0012); }
   /** winding along x */
   coil(key: MatKey, m: M, len: number, r: number, wire: number, turns: number) { if (!this.fine) { this.pb.add(key, cyl(r + wire, r + wire, len, 9).rotateZ(HALF), m); return; } this.pb.add(key, tube(Array.from({ length: turns * 12 + 1 }, (_, i) => { const a = i / 12 * 6.283; return V((i / (turns * 12) - 0.5) * len, Math.cos(a) * r, Math.sin(a) * r); }), wire, turns * 14, 7), m); }
@@ -137,7 +142,7 @@ class Desk {
     const x = Math.min(x0, this.k.wall / this.u - 0.1); if (!(x > 0.36)) return;
     for (const s of SIDES) {
       const m = this.on(this.flat(s * x, y, 0.36), 0, 0, 0, 0, s * 0.05, s * 0.2), top = (dx: number, dz: number) => this.on(m, dx, 0.052, dz, -HALF);
-      this.box(key, 0.2, 0.1, 0.62, m, 0.02, liv); this.box('leather', 0.034, 0.026, 0.6, this.on(m, -s * 0.092, 0.05, 0), 0.012);
+      this.box(key, 0.2, 0.1, 0.62, m, 0.02, liv); this.box('leather', 0.034, 0.026, 0.6, this.on(m, -s * 0.092, 0.05, 0), 0.012); this.strip_(m, Array.from({ length: 4 }, (_, i) => V(-s * 0.1105, 0.05, -0.29 + i * 0.062)), 0.0048, V(-s * 0.5, 0.86, 0));
       if (kind === 'switches') { this.toggles(this.on(top(s * 0.02, -0.17), 0, 0), 5, 0.026); this.toggles(this.on(top(s * 0.02, -0.08), 0, 0), 5, 0.026); this.knob(top(s * 0.045, 0.02), 0.021); this.knob(top(-s * 0.02, 0.02), 0.015); }
       else if (kind === 'levers') for (const dz of [-0.14, -0.04]) { this.box('dark', 0.05, 0.01, 0.09, this.on(m, s * 0.02, 0.054, dz), 0.003); this.rod('steel', m, [[s * 0.02, 0.05, dz], [s * 0.02, 0.1, dz - 0.02], [s * 0.02, 0.135, dz - 0.03]], 0.0065, 4); this.ball('hull', 0.018, this.on(m, s * 0.02, 0.143, dz - 0.032)); }
       else if (kind === 'pipes') for (let i = 0; i < 3; i++) this.pipe((['copper', 'steel', 'rubber'] as const)[i], m, [[s * (i * 0.034 - 0.03), 0.062, -0.34], [s * (i * 0.034 - 0.03), 0.066, 0], [s * (i * 0.034 - 0.036), 0.06, 0.3]], 0.0125 - i * 0.002, 3);
@@ -169,7 +174,7 @@ const aurora: Console = { u: 0.94, main: [1, 0.84, 0.6], make: d => {
 /** Vrak Splitter-X: welded armour plate, an X brace, coarse dials whose cards turn under a fixed mark. */
 const brute: Console = { u: 1.02, up: 0.05, main: [1, 0.68, 0.3], make: d => {
   const c = d.at(0, -0.36, 0.68), iron = { alloy: ALLOY.iron, key: 'steel' as MatKey, spin: true, bolts: 8, rim: 0.02, lip: 0.016, deep: 0.034 };
-  d.alloy(ALLOY.iron, () => { d.box('steel', 0.62, 0.24, 0.05, d.on(c, 0, 0, -0.065), 0.016); for (const s of SIDES) { d.box('steel', 0.3, 0.29, 0.045, d.on(c, s * 0.38, -0.01, -0.078, 0, -s * 0.2, s * 0.05), 0.016); d.rod('steel', c, [[s * 0.5, 0.15, 0], [s * 0.2, 0.05, 0.006], [-s * 0.16, -0.13, 0.004]], 0.014, 6); } });
+  d.alloy(ALLOY.iron, () => { d.box('steel', 0.62, 0.24, 0.05, d.on(c, 0, 0, -0.065), 0.016); for (const s of SIDES) { d.box('steel', 0.3, 0.29, 0.045, d.on(c, s * 0.38, -0.01, -0.078, 0, -s * 0.2, s * 0.05), 0.016); } });
   d.box('hazard', 0.6, 0.026, 0.034, d.on(c, 0, 0.136, -0.045), 0.006); d.dial(c, 0, 0.004, 0.105, 'speed', { ...iron, ticks: 10 });
   for (const s of SIDES) { d.dial(c, s * 0.375, 0.012, 0.084, `rpm${bank(s)}`, { ...iron, ticks: 8, side: s }); d.dial(c, s * 0.225, -0.062, 0.05, s < 0 ? 'heat' : 'boost', { ...iron, rim: 0.014, bolts: 6, ticks: 5 }); d.tag(d.on(c, s * 0.225, 0.006, -0.012), s < 0 ? 'HITZE' : 'LADER', 0, 0); d.counter(d.on(c, s * 0.375, -0.114, 0.004), 0.024, `turns${bank(s)}`, 3, 2, { key: 'dark', side: s }); }
   d.counter(d.on(c, 0, -0.122, 0.012), 0.034, 'kmh', 4, 0, { key: 'dark' }); d.strip(d.at(0, -0.572, 0.64), 0.76, [hp(-1), flap(-1), HEAT, BOOST, LINK, HIGH, flap(1), hp(1)], 'num', { key: 'dark', frame: 0.016 });

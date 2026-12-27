@@ -18,6 +18,7 @@ import { seatCamera } from '../../src/game/playerView';
 import { heightAt, hotSpots, landing, Overload, signs, SIGNS, throwSpark, woundSigns } from '../../src/game/render/heat';
 import { LooseParts, looseness, LOOSE_FROM } from '../../src/game/podLoose';
 import { damageModel } from '../../src/game/podDamage';
+import { HOLO, HOLO_FREE, holoGeometry } from '../../src/game/podHolo';
 import { Chassis } from '../../src/game/softBody';
 import { softSkin } from '../../src/game/softSkin';
 import { podLayout } from '../../src/game/podLayouts';
@@ -174,7 +175,7 @@ export function podTests({ test, ok, eq }: Bench) {
       const c = seatOf(def.id, seg, detail), g = c.gauges!, eye = c.info.eye; ok(g, `${def.id} has instruments`); for (const ch of NEEDED) ok((g.userData.shown as string[]).includes(ch), `${def.id} does not show ${ch}`);
       const p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv, f = g.attributes.aFace, a = new THREE.Vector3(), b = new THREE.Vector3(), m = new THREE.Vector3(), rise = new THREE.Vector3(); let small = 99, wide = 0, low = 0, letters = 0;
       for (let i = 0; i < p.count; i += 4) {
-        const kind = f.getX(i); if (kind === FACE.spill) continue; // walls beside a display
+        const kind = f.getX(i); if (kind === FACE.spill || kind === FACE.line) continue; // walls beside a display, lines of light along edges: nothing to read there
         a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 2); m.addVectors(a, b).multiplyScalar(0.5); const see = eye.clone().sub(m), d = see.length(); see.divideScalar(d); ok(see.dot(rise.fromBufferAttribute(n, i)) > 0.8, `${def.id}: face of kind ${kind} turned away`);
         if (kind === FACE.glyph || kind === FACE.digit || kind === FACE.drum) { // height across the line of sight, as the camera sees it
           letters++; ok(u.getX(i) < u.getX(i + 1) && p.getX(i) > p.getX(i + 1), `${def.id}: lettering reads from left to right`); ok(b.y > a.y, 'upright'); rise.fromBufferAttribute(p, i + 3).sub(a); small = Math.min(small, rise.addScaledVector(see, -rise.dot(see)).length() / d * 1080 / 2 / Math.tan(79 / 360 * Math.PI));
@@ -193,6 +194,15 @@ export function podTests({ test, ok, eq }: Bench) {
       const A = assembleHero(PODS.find(p => p.id === id)!, segFor(q, false), PILOTS.find(p => p.id === PODS.find(d => d.id === id)!.pilotId)!.head), frame = new THREE.Group(), cam = new THREE.PerspectiveCamera(79, 16 / 9, 0.8, 9500), side = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }); frame.scale.setScalar(A.viewScale); frame.position.copy(A.eye).multiplyScalar(1 - A.viewScale);
       for (const [k, g] of A.cockpit) { if (k === 'glass') continue; g.setDrawRange(0, A.pilotStart.get(k) ?? Infinity); const m = new THREE.Mesh(g, side); m.name = k; frame.add(m); } frame.updateMatrixWorld(); seatCamera(cam, new THREE.Group(), A.eye); cam.updateMatrixWorld();
       A.exhaustLocal.forEach((at, i) => { const n = at.clone().project(cam), ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(n.x, n.y), cam); ray.near = cam.near / ray.ray.direction.dot(cam.getWorldDirection(new THREE.Vector3())); ray.far = A.eye.distanceTo(at); const hit = ray.intersectObject(frame, true)[0]; ok(!hit, `${id}, quality ${q}: engine ${i} hidden behind ${hit?.object.name}`); });
+    }
+  });
+  test('Projektion: every racer has a pair of his own, both panes float above the console, leave the road free and stay inside the picture', () => {
+    eq(Object.keys(HOLO).sort(), PODS.map(p => p.id).sort(), 'racers'); eq(new Set(Object.values(HOLO).map(h => h.slice(0, 2).join())).size > 20, true, 'pairs'); eq(new Set(Object.values(HOLO).map(h => h.join())).size, PODS.length, 'two alike'); eq(new Set(Object.values(HOLO).flatMap(h => h.slice(0, 2))).size, 8, 'kinds in use');
+    for (const def of PODS) {
+      ok(HOLO[def.id][0] !== HOLO[def.id][1], `${def.id}: the same picture twice`);
+      const A = assembleHero(def, segFor(3, false), PILOTS.find(p => p.id === def.pilotId)!.head), g = holoGeometry(def.id, A.gauges!, A.eye)!; ok(g, `${def.id}: none`); const p = g.attributes.position, l = g.attributes.aLayer, u = g.attributes.uv, s = g.attributes.aSide;
+      for (const v of g.userData.view as { lo: number; hi: number }[]) ok(v.lo >= -9 && v.hi < 19, `${def.id}: ${v.lo.toFixed(1)} to ${v.hi.toFixed(1)} degrees`);
+      for (let i = 0; i < p.count; i++) { const x = p.getX(i) - A.eye.x, z = p.getZ(i) - A.eye.z, a = Math.atan2(-x, z) * 180 / Math.PI; ok(z * A.viewScale > 0.8, `${def.id}: cut off by the camera (${(z * A.viewScale).toFixed(2)} m)`); ok(Math.sign(a) === s.getX(i) && Math.abs(a) > HOLO_FREE - 1 && Math.abs(a) < 36, `${def.id}: at ${a.toFixed(1)} degrees`); if (i && l.getX(i) === 0 && l.getX(i - 1) === 0 && u.getX(i) > u.getX(i - 1)) ok(p.getX(i) < p.getX(i - 1), `${def.id}: mirrored`); }
     }
   });
   test('Instrumente: no two racers share a console, and together they use every kind of display', () => {

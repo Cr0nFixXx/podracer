@@ -97,7 +97,7 @@ export function glyphAtlas() {
 /** What a face shows. BACK glass of a screen · GLYPH fixed letter · DIGIT one digit of a number · BAR grows along u · ARC sweeps clockwise ·
  *  CARD printed dial · NEEDLE its pointer · DRUM rolling digit · BALL attitude · CELL lights from a threshold on · MOON phase · SPIRAL band ·
  *  WAVE traces · TUBE column behind glass · GRID field of cells · BELT running marks · SPILL light of a display on its frame. */
-export const FACE = { back: 0, glyph: 1, digit: 2, bar: 3, arc: 4, card: 5, needle: 6, drum: 7, ball: 8, cell: 9, moon: 10, spiral: 11, wave: 12, tube: 13, grid: 14, belt: 15, spill: 16 } as const;
+export const FACE = { back: 0, glyph: 1, digit: 2, bar: 3, arc: 4, card: 5, needle: 6, drum: 7, ball: 8, cell: 9, moon: 10, spiral: 11, wave: 12, tube: 13, grid: 14, belt: 15, spill: 16, /** a line of light along an edge */ line: 17 } as const;
 /** card stock */
 export const PAPER = { black: 0, ivory: 1, enamel: 2, brass: 3 } as const;
 /** pointer: tapered · broad arrow · hairline */
@@ -187,6 +187,17 @@ export class GaugeSheet {
     const base = this.pos.length / 3, q = [p0, p1, p2, p3].map(a => new THREE.Vector3(a[0], a[1], a[2]).applyMatrix4(m)), n = q[1].clone().sub(q[0]).cross(q[3].clone().sub(q[0])).normalize();
     q.forEach((p, i) => { this.pos.push(p.x, p.y, p.z); this.nor.push(n.x, n.y, n.z); this.uv.push(i === 1 || i === 2 ? 1 : 0, i > 1 ? 1 : 0); this.face.push(FACE.spill, 0, 0, 0); this.ink.push(0, 0, -1, 0); this.scr.push(0, 0); });
     this.idx.push(base, base + 1, base + 2, base, base + 2, base + 3); return this;
+  }
+  /** A line of light along `pts` (space of the panel), `w` wide, lying across `up`. Its uv.x runs once along the whole line. */
+  strand(pts: THREE.Vector3[], w: number, up: THREE.Vector3, ring = false) { // (`ring`: `up` is the middle of a circle, the line lies in its plane)
+    let len = 0; const at = pts.map((p, i) => (len += i ? p.distanceTo(pts[i - 1]) : 0)), rise = up.clone(); const mid = up.clone(), h = new THREE.Vector3();
+    for (let i = 1; i < pts.length; i++) {
+      if (ring) up = rise.copy(pts[i - 1]).add(pts[i]).multiplyScalar(0.5).sub(mid).normalize(); h.copy(up).multiplyScalar(w / 2);
+      const base = this.pos.length / 3, a = pts[i - 1], b = pts[i], n = b.clone().sub(a).cross(up).normalize(); if (this.eye && n.dot(this.eye.clone().sub(a)) < 0) n.negate();
+      for (const [q, k, u] of [[a, -1, at[i - 1]], [b, -1, at[i]], [b, 1, at[i]], [a, 1, at[i - 1]]] as const) { this.pos.push(q.x + h.x * k, q.y + h.y * k, q.z + h.z * k); this.nor.push(n.x, n.y, n.z); this.uv.push(u / len, k > 0 ? 1 : 0); this.face.push(FACE.line, 0, len, 0); this.ink.push(1, 0, -1, 0); this.scr.push(0, 0); }
+      const flip = b.clone().sub(a).cross(up).dot(n) < 0; if (flip) this.idx.push(base, base + 2, base + 1, base, base + 3, base + 2); else this.idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
+    }
+    return this;
   }
   build() {
     const g = new THREE.BufferGeometry(), f = (name: string, a: number[], n: number) => g.setAttribute(name, new THREE.Float32BufferAttribute(a, n));

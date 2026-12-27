@@ -21,10 +21,13 @@ const hash = (p: N) => fract(sin(p.mul(127.1).add(3.7)).mul(43758.5453));
 const line = (d: N, half: N, aa: N) => oneMinus(smoothstep(half, aa.add(half), abs(d)));
 const ringed = (r: N, a: number, b: number, aa: N) => smoothstep(float(a).sub(aa), a, r).mul(oneMinus(smoothstep(b, aa.add(b), r)));
 
+/** light of a dial by its `paper`: 1 warm white, 2 teal, 3 amber (0 = the light of the panel) */
+const GLOW = [vec3(1), vec3(1, 0.87, 0.64), vec3(0.32, 1, 0.9), vec3(1, 0.62, 0.22)];
+
 /** `accent` = the racer's own colour (binder, marks). */
 export function gaugeMaterial(rig: GaugeRig, main: THREE.Color, accent: THREE.Color) {
   const mat = new THREE.MeshStandardNodeMaterial({ metalness: 0, roughness: 0.2, envMapIntensity: 0.55 });
-  const vals = uniformArray(rig.v as unknown as number[], 'float'), light = uniform(1.25), cMain = uniform(main.clone()), cAccent = uniform(accent.clone());
+  const vals = uniformArray(rig.v as unknown as number[], 'float'), light = uniform(1.45), cMain = uniform(main.clone()), cAccent = uniform(accent.clone());
   const F = varying(attribute('aFace', 'vec4')), I = varying(attribute('aInk', 'vec4')), S = varying(attribute('aScr', 'vec2')), at = (c: N) => vals.element(int(c)), ch = (c: number) => vals.element(int(c));
   const shade = Fn(() => {
     const kind = floor(F.x.add(0.5)).toVar(), is = (k: number) => step(abs(kind.sub(k)), 0.5), at4 = (k: number) => abs(kind.sub(k)).lessThan(0.5), tone = floor(I.x.add(0.5)), side = I.y, gate = floor(I.z.add(0.5)), style = I.w.toVar();
@@ -62,24 +65,27 @@ export function gaugeMaterial(rig: GaugeRig, main: THREE.Color, accent: THREE.Co
       // sweep: ring of segments, fine ticks inside, a bright leading edge
       const ang = atan(q.x, q.y).div(F.w).add(0.5), arcSeg = fract(clamp(ang, 0, 1).mul(seg)), inArc = step(0, ang).mul(step(ang, 1)), band = smoothstep(0.79, 0.81, r).mul(oneMinus(smoothstep(0.95, 0.97, r))).mul(step(0.1, arcSeg)).mul(step(arcSeg, 0.9));
       const tick = smoothstep(0.7, 0.715, r).mul(oneMinus(smoothstep(0.75, 0.765, r))).mul(step(abs(fract(ang.mul(seg.div(4)).add(0.5)).sub(0.5)), 0.05)), head = oneMinus(smoothstep(0, 0.03, abs(ang.sub(v)))).mul(band), arc = band.mul(mix(float(0.1), float(1), step(ang, v))).add(tick.mul(0.5)).mul(inArc).mul(is(FACE.arc));
-      const barCol = select(F.w.lessThan(0.5), own, select(F.w.lessThan(1.5), heatAt(here), stateCol)), arcCol = mix(own, vec3(1, 0.3, 0.1), smoothstep(0.78, 0.95, ang)), printed = step(0.5, style).mul(oneMinus(isBar)), ink = select(style.lessThan(1.5), vec3(0.82, 0.79, 0.7), vec3(0.03, 0.03, 0.035));
+      const barCol = select(F.w.lessThan(0.5), own, select(F.w.lessThan(1.5), heatAt(here), stateCol)), arcCol = mix(own, vec3(1, 0.3, 0.1), smoothstep(0.78, 0.95, ang)), glows = step(2.5, style).mul(oneMinus(isBar)), printed = step(0.5, style).mul(oneMinus(isBar)).mul(oneMinus(glows)), ink = select(style.lessThan(1.5), vec3(0.82, 0.84, 0.88), vec3(0.03, 0.03, 0.035));
+      own.assign(mix(own, select(style.lessThan(3.5), GLOW[1], cMain.mul(0.75).add(0.3)), glows)); // (lettering that stands in the glass of a dial)
       emi.assign(own.mul(stroke).add(barCol.mul(bar)).add(arcCol.mul(arc.add(head.mul(0.8)))).mul(on).add(cMain.mul(0.007)).mul(rows)); emi.assign(mix(emi, ink.mul(lamp), printed)); alb.assign(mix(alb, ink, printed)); rough.assign(mix(rough, float(0.6), printed));
       cover.assign(max(max(stroke, bar), arc)); // letters and scales keep what they draw, so faces may overlap
     }).ElseIf(at4(FACE.card), () => { // printed dial at the bottom of its can: rim lamps, the shadow of the pointer, stains
       const n = abs(F.w), spin = step(F.w, -0.5), a = atan(q.x, q.y).div(F.z).add(0.5).add(v.sub(0.5).mul(spin)).toVar(), inside = step(-0.002, a).mul(step(a, 1.002)), major = abs(fract(a.mul(n).add(0.5)).sub(0.5)).div(n).mul(F.z).mul(r), minor = abs(fract(a.mul(n).mul(5).add(0.5)).sub(0.5)).div(n.mul(5)).mul(F.z).mul(r);
-      const paper = select(style.lessThan(0.5), vec3(0.014, 0.015, 0.017), select(style.lessThan(1.5), vec3(0.64, 0.57, 0.42), select(style.lessThan(2.5), vec3(0.01, 0.046, 0.052), vec3(0.4, 0.28, 0.12)))), darkInk = step(abs(style.sub(1)), 0.5).add(step(2.5, style)), ink = mix(vec3(0.82, 0.79, 0.7), vec3(0.028, 0.027, 0.03), darkInk);
-      const marks = max(max(line(major, 0.015, aa).mul(ringed(r, 0.7, 0.9, aa)), line(minor, 0.006, aa).mul(ringed(r, 0.81, 0.9, aa))), ringed(r, 0.9, 0.915, aa)).mul(inside), red = step(0.82, a).mul(inside).mul(ringed(r, 0.915, 0.97, aa));
-      const stain = sin(q.x.mul(9).add(sin(q.y.mul(7)).mul(2))).mul(sin(q.y.mul(11).add(1.7))).mul(0.07).add(0.95), col = mix(mix(paper, ink, marks), vec3(0.75, 0.06, 0.03), red).mul(stain).toVar();
-      const na = v.sub(0.5).mul(F.z).mul(oneMinus(spin)), qs = q.sub(vec2(0.045, -0.06)), al = qs.x.mul(sin(na)).add(qs.y.mul(cos(na))), ac = qs.x.mul(cos(na)).sub(qs.y.mul(sin(na))), shadow = oneMinus(smoothstep(0.02, 0.085, abs(ac))).mul(smoothstep(-0.05, 0.05, al)).mul(oneMinus(smoothstep(0.74, 0.86, al))).mul(oneMinus(spin));
-      const pit = smoothstep(1.06, 0.7, r).mul(0.62).add(0.38).mul(oneMinus(smoothstep(0.1, 1, q.y).mul(0.42))).mul(oneMinus(shadow.mul(0.6)));
-      alb.assign(col.mul(pit)); emi.assign(col.mul(lamp).mul(smoothstep(0.1, 1, r).mul(0.8).add(0.35)).mul(oneMinus(shadow.mul(0.5)))); rough.assign(0.52); cover.assign(oneMinus(step(1, r)));
+      // black glass with the scale drawn in light: an arc of segments up to the value, ticks above it, two dashed rings that float deeper in the can
+      const tint = select(style.lessThan(0.5), cMain, select(style.lessThan(1.5), GLOW[1], select(style.lessThan(2.5), GLOW[2], GLOW[3]))).toVar(), way = look.xy.div(look.z), q2 = q.sub(way.mul(0.1)), q3 = q.sub(way.mul(0.2)), r2 = length(q2), r3 = length(q3), a2 = atan(q2.x, q2.y).div(Math.PI * 2), a3 = atan(q3.x, q3.y).div(Math.PI * 2);
+      // (a turning card has a fixed mark at the top: its ticks travel, the arc stands still and fills all the same)
+      const fixed = atan(q.x, q.y).div(F.z).add(0.5), here = step(0, fixed).mul(step(fixed, 1)), cells = n.mul(4), seg = fract(clamp(fixed, 0, 1).mul(cells)), cut = step(0.12, seg).mul(step(seg, 0.88)), arc = ringed(r, 0.73, 0.83, aa).mul(here), full = step(fixed, v), hot = mix(tint, vec3(1, 0.13, 0.04), smoothstep(0.76, 0.9, fixed));
+      const ticks = max(line(major, 0.012, aa).mul(ringed(r, 0.86, 0.97, aa)), line(minor, 0.005, aa).mul(ringed(r, 0.9, 0.955, aa))).mul(inside), haze = exp(r.sub(0.78).div(0.13).pow(2).negate()).mul(here).mul(full).mul(0.1), rim = ringed(r, 0.975, 0.995, aa).mul(0.5);
+      const deepRings = ringed(r2, 0.615, 0.632, aa).mul(step(0.35, fract(a2.mul(22).add(t.mul(0.05))))).mul(0.34).add(ringed(r3, 0.36, 0.374, aa).mul(step(0.55, fract(a3.mul(9).sub(t.mul(0.09))))).mul(0.26)), red = step(0.84, fixed).mul(here).mul(ringed(r, 0.845, 0.86, aa));
+      emi.assign(hot.mul(arc.mul(cut).mul(mix(float(0.09), float(1), full))).add(tint.mul(ticks.mul(0.7).add(rim).add(deepRings).add(haze))).add(vec3(1, 0.12, 0.04).mul(red)).add(tint.mul(smoothstep(1.1, 0.2, r).mul(0.012))).mul(rows)); alb.assign(vec3(0.005, 0.007, 0.01)); rough.assign(0.09); cover.assign(oneMinus(step(1, r)));
     }).ElseIf(at4(FACE.needle), () => {
-      const na = v.sub(0.5).mul(F.z), al = q.x.mul(sin(na)).add(q.y.mul(cos(na))).toVar(), ac = abs(q.x.mul(cos(na)).sub(q.y.mul(sin(na)))).toVar(), broad = step(abs(F.w.sub(1)), 0.5), hair = step(1.5, F.w), tip = mix(mix(float(0.84), float(0.62), broad), float(0.93), hair), wide = mix(mix(mix(float(0.052), float(0.012), al.div(0.84)), float(0.05), broad), float(0.011), hair);
-      const body = step(0, al).mul(step(al, tip)).mul(step(ac, wide)), arrow = broad.mul(step(0.5, al)).mul(step(ac, float(0.86).sub(al).mul(0.5))).mul(step(al, 0.86)), tail = step(-0.27, al).mul(step(al, 0)).mul(step(ac, 0.045)), hub = step(r, 0.12);
-      const ridge = select(ac.lessThan(wide.mul(0.35)), float(1), float(0.72)); alb.assign(mix(own.mul(ridge).mul(0.8), vec3(0.16, 0.15, 0.14).mul(oneMinus(smoothstep(0.06, 0.12, r)).add(0.35)), max(hub, tail))); emi.assign(own.mul(0.34).mul(oneMinus(max(hub, tail)))); rough.assign(0.35); cover.assign(max(max(body, arrow), max(tail, hub)));
+      // a bar of light in the air over the scale: it does not reach the middle, there a small lens throws it
+      const na = v.sub(0.5).mul(F.z), al = q.x.mul(sin(na)).add(q.y.mul(cos(na))).toVar(), ac = abs(q.x.mul(cos(na)).sub(q.y.mul(sin(na)))).toVar(), broad = step(abs(F.w.sub(1)), 0.5), hair = step(1.5, F.w), tip = mix(mix(float(0.9), float(0.7), broad), float(0.95), hair), from = mix(mix(float(0.3), float(0.24), broad), float(0.4), hair), wide = mix(mix(float(0.026), float(0.045), broad), float(0.011), hair);
+      const body = step(from, al).mul(step(al, tip)).mul(step(ac, wide.mul(smoothstep(from.sub(0.05), tip, al).mul(0.45).add(0.55)))), arrow = broad.mul(step(0.56, al)).mul(step(ac, float(0.9).sub(al).mul(0.42))).mul(step(al, 0.9)), lens = ringed(r, 0.07, 0.105, aa), dot_ = step(r, 0.03);
+      alb.assign(vec3(0.01)); emi.assign(mix(own, vec3(1, 0.94, 0.86), step(ac, wide.mul(0.3)).mul(0.7)).mul(max(body, arrow)).mul(1.5).add(own.mul(lens.mul(0.8).add(dot_)))); rough.assign(0.2); cover.assign(max(max(body, arrow), max(lens, dot_)));
     }).ElseIf(at4(FACE.drum), () => {
-      const bend = sqrt(max(oneMinus(q.y.mul(2).sub(1).pow(2).mul(0.94)), 0)), gap = step(0.03, q.x).mul(step(q.x, 0.97)), ink = select(style.greaterThan(0.5), vec3(0.03, 0.03, 0.035), vec3(0.84, 0.8, 0.7)), ground = select(style.greaterThan(0.5), vec3(0.6, 0.54, 0.41), vec3(0.016, 0.017, 0.019)), col = mix(ground, ink, stroke).mul(bend.mul(0.9).add(0.06)).mul(gap);
-      alb.assign(col); emi.assign(col.mul(lamp).mul(1.25)); rough.assign(0.45);
+      const bend = sqrt(max(oneMinus(q.y.mul(2).sub(1).pow(2).mul(0.94)), 0)), gap = step(0.03, q.x).mul(step(q.x, 0.97)), ink = select(style.greaterThan(0.5), GLOW[1], cMain.mul(0.75).add(0.3)), ground = vec3(0.008, 0.01, 0.013), lit = stroke.mul(bend.mul(0.85).add(0.15)).mul(gap);
+      alb.assign(ground); emi.assign(ink.mul(lit).mul(0.95).add(cMain.mul(bend.mul(0.02)).mul(gap))); rough.assign(0.14);
     }).ElseIf(at4(FACE.ball), () => { // attitude ball, or the same picture on a flat glass
       const flat = step(0.5, F.z), x = q.x.mul(F.w), z = mix(sqrt(max(oneMinus(r.mul(r)), 0)), float(1), flat).toVar(), ro = ch(CH.roll), pi = ch(CH.pitch), x1 = x.mul(cos(ro)).sub(q.y.mul(sin(ro))), y1 = x.mul(sin(ro)).add(q.y.mul(cos(ro))), y2 = y1.mul(cos(pi)).sub(z.mul(sin(pi))), z2 = y1.mul(sin(pi)).add(z.mul(cos(pi)));
       const lat = mix(asin(clamp(y2, -1, 1)), y1.mul(0.55).sub(pi), flat).toVar(), lon = mix(atan(x1, z2), x1.mul(0.55), flat).toVar(), soft = aa.mul(1.2), k = lat.div(0.1745), rung = line(abs(fract(k.add(0.5)).sub(0.5)).mul(0.1745), 0.006, soft).mul(step(abs(lon), select(abs(fract(k.mul(0.5).add(0.25)).sub(0.5)).lessThan(0.25), float(0.2), float(0.34)))), mer = line(abs(fract(lon.div(0.5236).add(0.5)).sub(0.5)).mul(0.5236).mul(cos(lat)), 0.005, soft).mul(oneMinus(flat)), rim = line(lat, 0.016, soft);
@@ -106,6 +112,9 @@ export function gaugeMaterial(rig: GaugeRig, main: THREE.Color, accent: THREE.Co
     }).ElseIf(at4(FACE.belt), () => {
       const u = fract(q.x.mul(F.z).add(abs(q.y.sub(0.5)).mul(0.9)).sub(ch(CH.run).mul(F.w))), mark = smoothstep(0.42, 0.47, u).mul(oneMinus(smoothstep(0.93, 0.98, u))), rail = smoothstep(0.42, 0.47, abs(q.y.sub(0.5)));
       emi.assign(own.mul(mark.mul(v.mul(0.95).add(0.05)).mul(step(abs(q.y.sub(0.5)), 0.36)).add(rail.mul(0.22))));
+    }).ElseIf(at4(FACE.line), () => { // edge of a hood, a frame or a side console: light runs along it, faster and brighter with the thrust
+      const s = q.x.mul(F.z), wave = fract(s.mul(1.6).sub(ch(CH.run).mul(0.8))), pulse = smoothstep(0.55, 0.98, wave).mul(oneMinus(smoothstep(0.985, 1, wave))), core = oneMinus(abs(q.y.mul(2).sub(1)).pow(2).mul(0.55)), warn = max(ch(CH.hot), ch(CH.hurt));
+      emi.assign(mix(mix(cMain, cAccent, 0.62), vec3(1, 0.1, 0.04), warn.mul(0.8)).mul(core).mul(ch(CH.boost).mul(0.5).add(0.85).add(pulse.mul(0.9)))); alb.assign(vec3(0.02)); rough.assign(0.3);
     }).Else(() => { emi.assign(cMain.mul(pow(oneMinus(q.y), 2).mul(0.085).add(0.004))); alb.assign(vec3(0.03, 0.031, 0.033)); rough.assign(0.55); });
 
     TSL.Discard(cover.lessThan(0.02));

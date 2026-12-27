@@ -22,6 +22,7 @@ import { LooseParts } from './podLoose';
 import { veilAmount, veilGeometry, veilMaterial } from './podVeil';
 import { CH, GaugeRig } from './gauges';
 import { gaugeMaterial } from './gaugesMaterial';
+import { HOLO, holoGeometry, holoMaterial } from './podHolo';
 import { consoleLight } from './podConsoles';
 import { hotSpots, type HotSpot } from './render/heat';
 import {
@@ -515,7 +516,9 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
   };
   // instruments: one mesh, its numbers are uniforms
   const gauges = A.gauges && new GaugeRig();
-  if (A.gauges && gauges) { const gm = gaugeMaterial(gauges, new THREE.Color(...consoleLight(A.layout.cockpit.design ?? def.id)), linkCol); own.push(gm); const m = new THREE.Mesh(A.gauges, gm); m.name = 'Instrumente'; m.castShadow = m.receiveShadow = false; ckView.add(m); }
+  if (A.gauges && gauges) { const gm = gaugeMaterial(gauges, new THREE.Color(...consoleLight(A.layout.cockpit.design ?? def.id)), linkCol); own.push(gm); const m = new THREE.Mesh(A.gauges, gm); m.name = 'Instrumente'; m.castShadow = m.receiveShadow = false; ckView.add(m);
+    const hg = HOLO[def.id] && holoGeometry(def.id, A.gauges, A.eye); if (hg) { A.owned.push(hg); const hm = holoMaterial(def.id, gauges, new THREE.Color(...consoleLight(A.layout.cockpit.design ?? def.id)), linkCol); own.push(hm); const h = new THREE.Mesh(hg, hm); h.name = 'Projektion'; h.renderOrder = 4; h.castShadow = h.receiveShadow = false; ckView.add(h); }
+  }
   const cabinTone = new THREE.Color(...consoleLight(A.layout.cockpit.design ?? def.id)), cabinRed = new THREE.Color(1, 0.09, 0.03);
   if (cabin && A.gauges) { const box = A.gauges.boundingBox ?? (A.gauges.computeBoundingBox(), A.gauges.boundingBox!); box.getCenter(cabin.at.value).lerp(A.eye, 0.34); (hullC.userData.u as HullU).uArc.value.set(cabin.at.value.x, cabin.at.value.y, cabin.at.value.z, 0.09); }
   const cabMesh = new THREE.Mesh(A.cables, cabMat); cabMesh.castShadow = false; cabMesh.receiveShadow = true; body.add(cabMesh);
