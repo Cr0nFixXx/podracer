@@ -1,6 +1,6 @@
 // Shared animated exhausts, hinged brakes and attachment points in engine space.
 import * as THREE from 'three';
-import { PartBuilder, M4, cyl, flameGeo, lathe, prof, radial, rbox, sphere, torus, tube, tubeCounts, type MatKey } from './podKit';
+import { PartBuilder, M4, cyl, flameGeo, foil, lathe, prof, radial, rbox, sphere, torus, tube, tubeCounts, type MatKey } from './podKit';
 import { MAT, MB, fillet, v3, type Mat, type P2, type ProfPt } from './forge';
 
 
@@ -279,4 +279,55 @@ export function lineTube(pb: PartBuilder, key: 'copper' | 'rubber' | 'steel' | '
   const path: THREE.Vector3[] = [];
   for (let i = 0; i <= n; i++) path.push(curve.getPointAt(i / n));
   pb.addForge(key, new MB(1, (n + 1) * (nr + 1)).use(MAT[key]).tube(path, r, nr, { cap: false }).build(), m);
+}
+
+// ------------------------------------------------------------------ boxes and fins (3A-5k-2b)
+/** What the old `rbox` makes of a box `w x h x d` with corner radius `r`: below 8.5 cm in the smallest side or with a radius under 1.4 cm a plain `BoxGeometry` (12 triangles),
+ *  otherwise a rounded box with ONE segment (a single chamfer, 108 triangles; the foundry engines never pass `seg`). `b` is that chamfer. One decision for `lineBox` and the test. */
+export const boxPlan = (w: number, h: number, d: number, r = 0.04): { plain: boolean; b: number } => {
+  const minDim = Math.min(w, h, d);
+  return minDim < 0.085 || r < 0.014 ? { plain: true, b: 0 } : { plain: false, b: Math.max(0.004, Math.min(r, minDim * 0.45)) };
+};
+
+/** A box of the foundry engines (`cryofan`, `triad`, `gyre`): the old `rbox` call. Below `seg` 24 it is that call bit for bit (`rx` = the old `.rotateX(rx)` on the geometry).
+ *  From 24 the same box goes through the forge (`MB.box`, `n` = 1 chamfer or the plain `n` = 0 box from 3A-5k-2a): **the same triangles on every stage** (108 or 12, measured in
+ *  session 15), the same size and volume, and the vertex contract (edge, cavity, heat, material) for 3B. `r` is the old corner radius (default of `rbox`, 0.04). */
+export function lineBox(pb: PartBuilder, key: MatKey, dim: [number, number, number], seg: number, m?: THREE.Matrix4, o: { r?: number; rx?: number } = {}) {
+  const [w, h, d] = dim, r = o.r ?? 0.04, rx = o.rx ?? 0;
+  if (seg < 24) { const g = rbox(w, h, d, r); if (rx) g.rotateX(rx); pb.add(key, g, m); return; }
+  const { plain, b } = boxPlan(w, h, d, r);
+  const geo = new MB(1, plain ? 32 : 128).use(RING_MAT[key] ?? MAT.iron).box(w, h, d, b, plain ? 0 : 1).build();
+  pb.addForge(key, geo, rx ? (m ? m.clone() : new THREE.Matrix4()).multiply(new THREE.Matrix4().makeRotationX(rx)) : m);
+}
+
+/** The bevel of the old fin (`foil(…, 0.012)`): `ExtrudeGeometry` pushes the walls 1.2 cm out from the outline and keeps the outline itself on the two faces. */
+export const FIN_BEVEL = 0.012;
+
+/** The outline `pts` pushed outwards by `d` (mitre at every corner, the mitre length capped at `limit * d` so a sharp tip does not grow a spike; `ExtrudeGeometry` caps its
+ *  bevel at the square root of two, and so does the default here: a right-angle corner keeps its full mitre, a tip under 90 degrees is cut back to that length). Either winding. */
+export function growPolygon(pts: [number, number][], d: number, limit = Math.SQRT2): [number, number][] {
+  const N = pts.length;
+  let ar = 0;
+  for (let i = 0; i < N; i++) { const p = pts[i], q = pts[(i + 1) % N]; ar += p[0] * q[1] - q[0] * p[1]; }
+  const s = ar >= 0 ? 1 : -1;
+  const nrm = (p: [number, number], q: [number, number]): [number, number] => { const dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy) || 1; return [s * dy / l, -s * dx / l]; };
+  return pts.map((q, i) => {
+    const a = pts[(i + N - 1) % N], b = pts[(i + 1) % N], n1 = nrm(a, q), n2 = nrm(q, b);
+    const k = Math.max(1e-6, 1 + n1[0] * n2[0] + n1[1] * n2[1]);
+    let vx = (n1[0] + n2[0]) / k, vy = (n1[1] + n2[1]) / k;
+    const len = Math.hypot(vx, vy);
+    if (len > limit) { vx *= limit / len; vy *= limit / len; }
+    return [q[0] + vx * d, q[1] + vy * d];
+  });
+}
+
+/** A thick fin of the foundry engines: the old `foil(points, depth, 0.012).rotateY(-pi / 2)`. Below `seg` 24 that call bit for bit (`mode` = the old fourth argument of `pb.add`, 3 for the
+ *  secondary paint channel). From 24, **only where the old foil is a plain extrusion** (`depth` over 0.32, or under 0.018: the thin tapered foil stays old), the forge extrusion
+ *  (`MB.extrude`): the outline pushed out by the old bevel (`growPolygon`) so walls and faces land where the old ones were, corners rounded, a chamfer of the same 1.2 cm on both faces,
+ *  and the vertex contract for 3B. It costs more than the old part (176 to 326 triangles against 28 to 52, measured in session 15). */
+export function lineFin(pb: PartBuilder, key: MatKey, pts: [number, number][], depth: number, seg: number, m?: THREE.Matrix4, mode = 0) {
+  if (seg < 24 || !(depth > 0.32 || depth < 0.018)) { pb.add(key, foil(pts, depth, FIN_BEVEL).rotateY(-HALF), m, mode ? [0, 0, mode] : undefined); return; }
+  const geo = new MB(1, 512).use(RING_MAT[key] ?? MAT.iron).extrude(growPolygon(pts, FIN_BEVEL), -depth / 2 - FIN_BEVEL, depth / 2 + FIN_BEVEL, FIN_BEVEL, FIN_BEVEL).build();
+  const rot = new THREE.Matrix4().makeRotationY(-HALF);
+  pb.addForge(key, geo, m ? m.clone().multiply(rot) : rot, mode);
 }

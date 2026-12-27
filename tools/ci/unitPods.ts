@@ -5,8 +5,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { PILOTS, PODS } from '../../src/game/data';
 import { KIND, MAT, MB, fillet, hinge, type Surf } from '../../src/game/forge';
-import { M4, PartBuilder, TILE, cyl, lathe, prof, radial, rbox, sphere, torus, tube, tubeCounts, withTess, type MatKey } from '../../src/game/podKit';
-import { HULL_FILLET, RING_DEPTH, bellyStrip, cablePylon, couplers, flangeProfile, flanges, hullPieces, hullProfile, hullTurns, lineTube, oldRing, roundNozzle } from '../../src/game/podEngineKit';
+import { M4, PartBuilder, TILE, cyl, foil, lathe, prof, radial, rbox, sphere, torus, tube, tubeCounts, withTess, type MatKey } from '../../src/game/podKit';
+import { FIN_BEVEL, HULL_FILLET, RING_DEPTH, bellyStrip, boxPlan, cablePylon, couplers, flangeProfile, flanges, growPolygon, hullPieces, hullProfile, hullTurns, lineBox, lineFin, lineTube, oldRing, roundNozzle } from '../../src/game/podEngineKit';
 import { MID_SEG, assembleHero, assembleRival, podQuality, segFor } from '../../src/game/podAssembly';
 import { gyreHullParts, gyreVane } from '../../src/game/podFoundry';
 import { PRESETS, defaultGfx, sanitizeGfx } from '../../src/game/settings';
@@ -1195,5 +1195,131 @@ export function podTests({ test, ok, eq }: Bench) {
     const g = m.build(); g.computeBoundingBox();
     const sz = g.boundingBox!.getSize(V3(0, 0, 0)), ct = g.boundingBox!.getCenter(V3(0, 0, 0));
     ok(Math.abs(sz.x - 0.5) < 1e-5 && Math.abs(sz.y - 0.2) < 1e-5 && Math.abs(sz.z - 0.1) < 1e-5 && ct.distanceTo(V3(1, 2, 3)) < 1e-5, `plain box follows the matrix (size ${sz.x.toFixed(3)} x ${sz.y.toFixed(3)} x ${sz.z.toFixed(3)} at ${ct.x.toFixed(2)}, ${ct.y.toFixed(2)}, ${ct.z.toFixed(2)})`);
+  });
+
+  // ---- 3A-5k-2b: the boxes and fins of `triad` (Silex) on the forge ------------------------------------------------------------------------------------------
+  test('pods: 3A-5k-2b lineBox and lineFin by stage: the old rbox / foil calls below 24 bit for bit, forge from 24 (boxes: exactly the old triangles, box and volume; fins: the outline pushed out by the old bevel, so the old box and volume, rounded with a chamfer, more triangles), outward normals, one bucket, matrix and paint channel applied; `growPolygon` mitres and caps', () => {
+    const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+    const tri = (g: THREE.BufferGeometry) => g.index!.count / 3;
+    const arr = (g: THREE.BufferGeometry) => Array.from(g.attributes.position.array as Float32Array);
+    const wrong = (g: THREE.BufferGeometry) => {
+      const p = g.attributes.position as THREE.BufferAttribute, n = g.attributes.normal as THREE.BufferAttribute, ix = g.index!;
+      const a = V3(0, 0, 0), b = V3(0, 0, 0), c = V3(0, 0, 0), fn = V3(0, 0, 0), vn = V3(0, 0, 0);
+      let bad = 0;
+      for (let t = 0; t < ix.count; t += 3) {
+        const i = [ix.getX(t), ix.getX(t + 1), ix.getX(t + 2)];
+        a.fromBufferAttribute(p, i[0]); b.fromBufferAttribute(p, i[1]); c.fromBufferAttribute(p, i[2]);
+        fn.crossVectors(b.clone().sub(a), c.clone().sub(a));
+        if (fn.lengthSq() < 1e-14) continue;
+        vn.set(0, 0, 0); for (const k of i) vn.add(V3(0, 0, 0).fromBufferAttribute(n, k));
+        if (fn.dot(vn) <= 0) bad++;
+      }
+      return bad;
+    };
+    /** Like `wrong`, but by area: at the sharpest tips of a fin (under 10 degrees) `MB.extrude` leaves a few slivers of 1 to 3 mm2 whose vertex normals cancel (found in session 15, not
+     *  visible). A reversed cap or wall would be square decimetres, so: no flipped triangle above 0.2 cm2, and the flipped area as a whole under 0.3 cm2. */
+    const flipped = (g: THREE.BufferGeometry) => {
+      const p = g.attributes.position as THREE.BufferAttribute, n = g.attributes.normal as THREE.BufferAttribute, ix = g.index!;
+      const a = V3(0, 0, 0), b = V3(0, 0, 0), c = V3(0, 0, 0), fn = V3(0, 0, 0), vn = V3(0, 0, 0);
+      let big = 0, area = 0;
+      for (let t = 0; t < ix.count; t += 3) {
+        const i = [ix.getX(t), ix.getX(t + 1), ix.getX(t + 2)];
+        a.fromBufferAttribute(p, i[0]); b.fromBufferAttribute(p, i[1]); c.fromBufferAttribute(p, i[2]);
+        fn.crossVectors(b.clone().sub(a), c.clone().sub(a));
+        if (fn.lengthSq() < 1e-14) continue;
+        vn.set(0, 0, 0); for (const k of i) vn.add(V3(0, 0, 0).fromBufferAttribute(n, k));
+        if (fn.dot(vn) <= 0) { const A = fn.length() / 2; area += A; if (A > 2e-5) big++; }
+      }
+      return { big, area };
+    };
+    const near = (a: THREE.Box3, b: THREE.Box3, e: number) => a.min.distanceTo(b.min) < e && a.max.distanceTo(b.max) < e;
+    const area = (g: THREE.BufferGeometry) => {
+      const p = g.attributes.position as THREE.BufferAttribute, ix = g.index!, a = V3(0, 0, 0), b = V3(0, 0, 0), c = V3(0, 0, 0);
+      let t = 0;
+      for (let i = 0; i < ix.count; i += 3) { a.fromBufferAttribute(p, ix.getX(i)); b.fromBufferAttribute(p, ix.getX(i + 1)); c.fromBufferAttribute(p, ix.getX(i + 2)); t += b.clone().sub(a).cross(c.clone().sub(a)).length() / 2; }
+      return t;
+    };
+    // ---- growPolygon: mitre corners, either winding, concave corners, capped tips
+    const r6 = (l: [number, number][]) => l.map((q) => q.map((v) => Math.round(v * 1e6) / 1e6));
+    const sq: [number, number][] = [[0, 0], [1, 0], [1, 1], [0, 1]];
+    eq(r6(growPolygon(sq, 0.1)), [[-0.1, -0.1], [1.1, -0.1], [1.1, 1.1], [-0.1, 1.1]], 'growPolygon: a counter-clockwise square grows by 0.1 on every side:');
+    eq(r6(growPolygon([...sq].reverse(), 0.1)), [[-0.1, 1.1], [1.1, 1.1], [1.1, -0.1], [-0.1, -0.1]], 'growPolygon: the same for the clockwise order:');
+    const el: [number, number][] = [[0, 0], [2, 0], [2, 1], [1, 1], [1, 2], [0, 2]];
+    eq(r6(growPolygon(el, 0.1))[3], [1.1, 1.1], 'growPolygon: the concave corner of an L moves into the notch:');
+    eq(r6(growPolygon([...el].reverse(), 0.1))[2], [1.1, 1.1], 'growPolygon: the same concave corner for the clockwise order:');
+    const spike = growPolygon([[0, 0], [10, 0.4], [0, 0.8]], 0.1), tip = Math.hypot(spike[1][0] - 10, spike[1][1] - 0.4);
+    ok(tip > 0.1 && tip <= 0.1 * Math.SQRT2 + 1e-9, `growPolygon: a sharp tip grows by at most sqrt(2) d like the old bevel (${tip.toFixed(4)}), no spike`);
+    // ---- boxes: the four real box sites of `triad` (podFoundry.ts L131, L144, L134 with rotateX(-0.42), L138 with the radius 0.009)
+    const boxes = [
+      { name: 'steel block (L131)', key: 'steel' as const, dim: [0.554, 0.119, 0.464] as [number, number, number], rb: 108 },
+      { name: 'glow bar (L144)', key: 'glow' as const, dim: [0.093, 0.147, 1.87] as [number, number, number], rb: 108 },
+      { name: 'clamp (L134, rx -0.42)', key: 'steel' as const, dim: [0.083, 0.27, 0.067] as [number, number, number], rx: -0.42, rb: 12 },
+      { name: 'plate (L138, r 0.009)', key: 'dark' as const, dim: [0.257, 0.061, 0.13] as [number, number, number], r: 0.009, rb: 12 },
+    ];
+    const turn = new THREE.Matrix4().makeRotationY(0.7).setPosition(0.3, -0.2, 1.1);
+    const mirror = new THREE.Matrix4().makeScale(-1, 1, 1).multiply(turn);
+    for (const stage of [14, 23, 24, 28, 39, 40, 64]) {
+      for (const s of boxes) for (const [mn, m] of [['turned', turn], ['mirrored', mirror], ['none', undefined]] as const) {
+        const tag = `stage ${stage} ${s.name} (${mn})`;
+        const old = new PartBuilder(); withTess(stage, () => { const g = rbox(s.dim[0], s.dim[1], s.dim[2], s.r ?? 0.04); if (s.rx) g.rotateX(s.rx); old.add(s.key, g, m); });
+        const was = old.build().get(s.key)!;
+        const pb = new PartBuilder(); withTess(stage, () => lineBox(pb, s.key, s.dim, stage, m, { r: s.r, rx: s.rx }));
+        const out = pb.build(), got = out.get(s.key)!;
+        eq([...out.keys()], [s.key], `${tag}: one bucket:`);
+        if (stage < 24) {
+          eq(arr(got), arr(was), `${tag}: below 24 the old rbox call, bit for bit:`);
+          eq(Array.from(got.index!.array), Array.from(was.index!.array), `${tag}: below 24 the old index:`);
+          continue;
+        }
+        eq(tri(was), s.rb, `${tag}: the old box has ${s.rb} triangles:`);
+        eq(tri(got), tri(was), `${tag}: same triangle count:`);
+        eq(boxPlan(s.dim[0], s.dim[1], s.dim[2], s.r ?? 0.04).plain, s.rb === 12, `${tag}: boxPlan = the plain / chamfered decision of rbox:`);
+        ok(near(got.boundingBox!, was.boundingBox!, 1e-4), `${tag}: same box as the old rbox`);
+        ok(Math.abs(volume(got) / volume(was) - 1) < 0.002, `${tag}: same volume (${(volume(got) / volume(was) - 1).toFixed(5)})`);
+        eq(wrong(got), 0, `${tag}: outward normals:`);
+      }
+    }
+    // ---- fins: the five real fins of `triad` (podFoundry.ts L126 to L130; SEC = paint channel 3) and one thin fin (gpt01, depth 0.097: the old tapered foil, stays old)
+    const fins = [
+      { name: 'dark', key: 'dark' as const, depth: 0.377, mode: 0, pts: [[-2.72, 0.7], [-1.06, 1.218], [2.72, 1.193], [4.313, 0.872], [1.601, 0.796], [1.337, 0.409], [-1.133, 0.464]] as [number, number][] },
+      { name: 'hull', key: 'hull' as const, depth: 0.404, mode: 0, pts: [[-2.892, 0.675], [-1.433, 1.304], [1.168, 1.508], [4.488, 0.909], [2.018, 0.975], [-0.696, 0.942]] as [number, number][] },
+      { name: 'hull SEC', key: 'hull' as const, depth: 0.435, mode: 3, pts: [[1.236, 1.497], [1.891, 1.382], [4.428, 0.913], [3.231, 1.012]] as [number, number][] },
+      { name: 'hull SEC (rear)', key: 'hull' as const, depth: 0.452, mode: 3, pts: [[-1.2, 0.919], [-0.99, 1.382], [-0.58, 1.402], [-0.832, 0.935]] as [number, number][] },
+      { name: 'glow', key: 'glow' as const, depth: 0.448, mode: 0, pts: [[1.28, 1.075], [4.111, 0.931], [2.254, 1.123], [1.321, 1.157]] as [number, number][] },
+    ];
+    const thin = { name: 'thin foil (depth 0.097)', key: 'hull' as const, depth: 0.097, mode: 3, pts: [[3.15, 1.043], [4.039, 1.641], [4.451, 1.641], [4.162, 0.914]] as [number, number][] };
+    const spin = -Math.PI / 2;
+    for (const stage of [14, 23, 24, 28, 39, 40, 64]) {
+      for (const s of [...fins, thin]) for (const [mn, m] of [['turned', turn], ['mirrored', mirror], ['none', undefined]] as const) {
+        const tag = `stage ${stage} fin ${s.name} (${mn})`;
+        const old = new PartBuilder(); withTess(stage, () => old.add(s.key, foil(s.pts, s.depth, 0.012).rotateY(spin), m, s.mode ? [0, 0, s.mode] : undefined));
+        const was = old.build().get(s.key)!;
+        const pb = new PartBuilder(); withTess(stage, () => lineFin(pb, s.key, s.pts, s.depth, stage, m, s.mode));
+        const out = pb.build(), got = out.get(s.key)!;
+        eq([...out.keys()], [s.key], `${tag}: one bucket:`);
+        if (stage < 24 || s === thin) {
+          eq(arr(got), arr(was), `${tag}: the old foil call, bit for bit (below 24, or a thin fin on every stage):`);
+          eq(Array.from(got.index!.array), Array.from(was.index!.array), `${tag}: the old index:`);
+          eq(Array.from(got.attributes.aLiv.array), Array.from(was.attributes.aLiv.array), `${tag}: the old paint channel:`);
+          continue;
+        }
+        ok(tri(got) >= 150 && tri(got) <= 360 && tri(got) > tri(was), `${tag}: forge extrusion with rounded corners, ${tri(was)} -> ${tri(got)} triangles`);
+        ok(near(got.boundingBox!, was.boundingBox!, 0.015), `${tag}: same box as the old fin (1.5 cm: the rounded tips sit a few mm inside; without the pushed-out outline it is 19 to 23 mm off)`);
+        const ar = area(got) / area(was) - 1, vr = volume(got) / volume(was) - 1;
+        ok(Math.abs(ar) < 0.05, `${tag}: same surface area as the old fin within 5 % (${ar.toFixed(4)})`);
+        // the volume of the long thin slivers (hull SEC, glow) differs more: the forge rounds their tips (measured +10.6 % and +6.8 %), the old bevel does not
+        ok(Math.abs(vr) < 0.12, `${tag}: same volume as the old fin within 12 % (${vr.toFixed(4)})`);
+        const fl = flipped(got);
+        ok(fl.big === 0 && fl.area < 3e-5, `${tag}: outward normals (flipped slivers ${(fl.area * 1e4).toFixed(3)} cm2, none above 0.2 cm2)`);
+        ok(volume(got) > 0, `${tag}: closed and outward (volume ${volume(got).toFixed(4)})`);
+        const li = got.attributes.aLiv as THREE.BufferAttribute;
+        let badLiv = 0; for (let i = 0; i < li.count; i++) if (li.getX(i) !== 0 || li.getY(i) !== 0 || li.getZ(i) !== s.mode) badLiv++;
+        eq(badLiv, 0, `${tag}: paint channel ${s.mode} on every vertex:`);
+        if (!m) {
+          const z = size(got);
+          ok(Math.abs(z.x - (s.depth + 2 * FIN_BEVEL)) < 1e-3, `${tag}: the thin axis is x and as thick as the old fin (${z.x.toFixed(4)} of ${(s.depth + 2 * FIN_BEVEL).toFixed(4)})`);
+        }
+      }
+    }
   });
 }
