@@ -19,7 +19,7 @@ import { heightAt, hotSpots, landing, Overload, signs, SIGNS, throwSpark, woundS
 import { LooseParts, looseness, LOOSE_FROM } from '../../src/game/podLoose';
 import { frayer, seams, woundGeometry, Wounds } from '../../src/game/podWounds';
 import { flatBed, launch, restingLane, Tumbler, WRECK_SPEED } from '../../src/game/crash';
-import { blazePower, FIRE_LIFE } from '../../src/game/crashBlast';
+import { blazeMaterial, blazePower, FIRE_LIFE, waveMaterial } from '../../src/game/crashBlast';
 import { CrashShow, FILM, HAND_BACK, MAX_WRECKS } from '../../src/game/crashShow';
 import { buildTrack } from '../../src/game/trackBuilder';
 import { TRACKS } from '../../src/game/data';
@@ -28,7 +28,8 @@ import { HOLO, HOLO_FREE, holoGeometry } from '../../src/game/podHolo';
 import { Chassis } from '../../src/game/softBody';
 import { softSkin } from '../../src/game/softSkin';
 import { podLayout } from '../../src/game/podLayouts';
-import { jetBoxes, jetRuns } from '../../src/game/render/exhaust';
+import { jetBoxes, jetRuns, plumeMaterial, rivalPlume } from '../../src/game/render/exhaust';
+import { floorLight } from '../../src/game/podBinderLight';
 import { bladeCover, veilAmount, veilGeometry } from '../../src/game/podVeil';
 import { HeatColumns } from '../../src/game/podHaze';
 import type { PodState } from '../../src/game/physics';
@@ -388,6 +389,16 @@ export function podTests({ test, ok, eq }: Bench) {
     ok(Math.abs(shot / 60 - FILM - HAND_BACK) < 0.12, `films for ${(shot / 60).toFixed(2)} s`); for (let i = 0; i < 540; i++) tick(); eq(show.resting, 3, 'at rest'); ok(sparks > 20 && flames > 60 && smoke > 60, `sparks ${sparks}, flames ${flames}, smoke ${smoke}`);
     const parts = show.group.children.filter(o => o.name !== 'Explosionen' && o.name !== 'Schleifspuren'); ok(parts.length === 3 && parts.every(o => Math.hypot(o.position.x - s.x, o.position.z - s.z) < 130 && o.position.y > s.y - 6), 'the wreck lies near the crash');
     me.dead = 0; ok(!show.shoot(cam, me, 1 / 60, ground), 'no film after the return'); for (let k = 0; k < 9; k++) { const o = pod(false); o.dead = 2.6; show.explode(o, make as never, path); for (let i = 0; i < 4; i++) tick(); } eq([show.count, gone], [MAX_WRECKS, 12], 'the oldest wrecks make room'); ok(parts[0].parent !== null, 'the last wreck of the player stays'); show.dispose(); eq(show.count, 0, 'left over');
+  });
+  test('Vorschau: a box that only adds light leaves the see-through picture of the menu see-through', () => { // (a black block round the pod, user 2026-12-27)
+    const jet = { r: 0.6, len: 3 }, list = { Strahl: plumeMaterial(new THREE.Color(1, 0.5, 0.2) as never, jet, 14), 'Strahl der Gegner': rivalPlume(0), Binderlicht: floorLight(), Druckwelle: waveMaterial(), Feuerschein: blazeMaterial() };
+    for (const [name, m] of Object.entries(list)) eq([m.blending, m.blendSrcAlpha, m.blendDstAlpha], [THREE.CustomBlending, THREE.OneFactor, THREE.OneMinusSrcAlphaFactor], name);
+    for (const f of ['podBinderLight.ts', 'crashBlast.ts', 'podVeil.ts', 'podHolo.ts', 'render/exhaust.ts']) ok(!/opacityNode = float\(1\)/.test(fs.readFileSync(`src/game/${f}`, 'utf8')), `${f}: full opacity on a box of light`);
+  });
+  test('Bruchteile: nothing hangs in the air before the split nose once its petals are gone', () => {
+    const def = PODS.find(p => p.id === 'brute')!, a = assembleHero(def, segFor(3, false), PILOTS.find(p => p.id === def.pilotId)!.head), left: string[] = [];
+    a.banks.forEach((b, i) => b.buckets.forEach((g, key) => { const gone = [...a.breaks.values()].flatMap(s => s.ranges.filter(r => r.where === i && r.key === key)), ix = g.index!, p = g.attributes.position; let n = 0; for (let k = 0; k < ix.count; k += 3) { if (gone.some(r => k >= r.start && k < r.start + r.count)) continue; const v = ix.getX(k); if (p.getZ(v) > 3.9 && Math.hypot(p.getX(v), p.getY(v)) > 1.3) n++; } if (n) left.push(`${i}/${key}: ${n} triangles`); }));
+    eq(left, [], 'left over');
   });
   test('Schaden: steam first, then fire and misfires, never all at once on a healthy side', () => {
     eq(woundSigns(100), { steam: 0, fire: 0, bang: 0 }, 'intact'); ok(woundSigns(55).steam > 0.9 && woundSigns(55).fire === 0, 'steam at 55 %'); const low = woundSigns(8); ok(low.steam === 0 && low.fire > 0.9 && low.bang > 0.9, 'burning at 8 %'); eq(woundSigns(0).bang, 0, 'a dead engine does not fire');

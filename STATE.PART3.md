@@ -85,6 +85,8 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 - **3J, offen:** Jubel (mit 3K), Porträts (mit 3N). Köpfe noch nicht ausdrücklich abgenommen.
 - **3C, fertig am Cinder:** Segmentring (`podRings.ts`). Offen: Schuppenfächer, Lamellenfeld, Spreizkiemen, Schwenkflügel (mit den Racern aus 3M), Versatz oben/unten beim Nicken.
 
+**Anmerkung vom User (27.12., behoben):** Grafik-BUG: wenn ich die aktuelle version teste kommt im hauptmenü ein schwarzer block um den pod (vorschau). → Ursache: Lichtkästen von Strahl und Binder (seit 3D) schrieben volle Deckkraft auf den durchsichtigen Grund der Vorschau. Jetzt `lightOnly` in `render/exhaust.ts`, nachgewiesen für WebGPU und WebGL2 (schwarz und deckend vorher 46 bis 55 %, jetzt unter 1 %).
+
 **Für später notiert (Auftraggeber, 27.12.):** Anzeigen in den Cockpits noch einmal überarbeiten, keine analogen. Erst nach den übrigen Schritten.
 
 ### NEXT STEP
@@ -129,7 +131,8 @@ Ergebnis der Pflichtprüfung lesen: `/root/g_3gh.log` auf der CPU-Maschine. Grü
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 27.12. 05:12 | 3G, 3H | `THIS` | `bash tools/harness/gates.sh stand` | PENDING | läuft, Ergebnis in `/root/g_3gh.log` auf der CPU-Maschine |
+| 27.12. 05:09 | 3D | Arbeitsstand | Vorschaubild von Cinder, Aurora, Voltspire vor und nach der Korrektur, WebGPU und WebGL2 | PASS | schwarz und deckend: 46,0 / 54,5 / 55,4 % vorher, 0,9 / 0,6 / 0,9 % jetzt |
+| 27.12. 05:12 | 3G, 3H | `42d642f` | `bash tools/harness/gates.sh stand` | PENDING | läuft, Ergebnis in `/root/g_3gh.log` auf der CPU-Maschine |
 | 27.12. 05:00 | 3G, 3H | Arbeitsstand | Pod-Audit aller 26 (CPU-Maschine) | PASS | Hüllen und Kollisionsform unverändert |
 | 27.12. 04:55 | 3H | Arbeitsstand | Ausfall auf `boonta`: eigener Racer (WebGPU, WebGL2) und Gegner, je sechs Augenblicke und das liegende Wrack | PASS | keine Shadermeldung. Vorher behoben: überstrahlter Feuerball, Seifenblase als Druckwelle, stehende Explosion |
 | 27.12. 04:29 | 3G | Arbeitsstand | Bruchstellen von sechs Racern, WebGPU | PASS | erster Versuch zu schwach (nur Halter), jetzt ganze Auflagefläche |
@@ -185,7 +188,8 @@ Ergebnis der Pflichtprüfung lesen: `/root/g_3gh.log` auf der CPU-Maschine. Grü
 
 ## COMMITS
 
-- `THIS` 3G: Bruchstellen, Notklammern, lose Teile bei Gegnern. 3H: Wrack, Explosion, Schadenskamera.
+- `THIS` Merge deiner Anmerkung (`d47da19`), schwarzer Block in der Menü-Vorschau behoben, Klotz-Kranz am Vrak hängt an den Klappen.
+- `42d642f` 3G: Bruchstellen, Notklammern, lose Teile bei Gegnern. 3H: Wrack, Explosion, Schadenskamera.
 - `5596fdf` Quittung: Stand der Prüfungen und Rundenfahrt.
 - `2edb888` 3I: Handabstand wird an den Anzeigen gemessen, nicht an den Lichtlinien.
 - `20ec91b` 3I: glimmendes Titan statt Kupfer, Lichtringe statt Ventilrädern, Projektionen nur in der Cockpitkamera.

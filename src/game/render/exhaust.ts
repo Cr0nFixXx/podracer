@@ -13,6 +13,13 @@ type N = any;
 /** The box reaches this far past the outlet radius and past the length of the plain flame. */
 const WIDE = 1.55, LONG = 1.3;
 
+/** A box that only adds light. It covers as much as it shines: with full opacity (what three adds up for `AdditiveBlending`) it turned the
+ *  see-through picture of the main menu into a black block round the pod (user, 2026-12-27). */
+export function lightOnly(mat: THREE.MeshBasicNodeMaterial, light: N) {
+  mat.blending = THREE.CustomBlending; mat.blendSrc = THREE.OneFactor; mat.blendDst = THREE.OneFactor; mat.blendSrcAlpha = THREE.OneFactor; mat.blendDstAlpha = THREE.OneMinusSrcAlphaFactor;
+  const l = light.toVar(); mat.colorNode = l; mat.opacityNode = clamp(max(l.x, max(l.y, l.z)), 0, 1); return mat;
+}
+
 /** Box round one jet in the frame of `flameGeo`: outlet at z = 0, flowing towards -z. Its size stays in `userData.jet`. */
 export function plumeBox(flame: THREE.BufferGeometry) {
   if (!flame.boundingBox) flame.computeBoundingBox();
@@ -56,8 +63,7 @@ function march(eye: N, hit: N, R: N, L: N, steps: number, u: { colour: N; time: 
 export function plumeMaterial(color: THREE.Color, jet: { r: number; len: number }, steps: number) {
   const mat = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.FrontSide });
   const u = { uColor: uniform(color.clone()), uTime: uniform(0), uPower: uniform(1), uPinch: uniform(0.2), uPhase: uniform(new THREE.Vector2()) };
-  mat.colorNode = Fn(() => march(modelWorldMatrixInverse.mul(vec4(cameraPosition, 1)).xyz.toVar(), positionLocal, float(jet.r), float(jet.len), steps, { colour: u.uColor, time: u.uTime, power: u.uPower, pinch: u.uPinch, phase: u.uPhase }))();
-  mat.opacityNode = float(1);
+  lightOnly(mat, Fn(() => march(modelWorldMatrixInverse.mul(vec4(cameraPosition, 1)).xyz.toVar(), positionLocal, float(jet.r), float(jet.len), steps, { colour: u.uColor, time: u.uTime, power: u.uPower, pinch: u.uPinch, phase: u.uPhase }))());
   mat.userData.u = u;
   return mat;
 }
@@ -92,11 +98,10 @@ export function rivalPlume(time: N) {
   const base = attribute('aBase', 'vec3'), size = varying(attribute('aSize', 'vec2')), local = attribute('aJet', 'vec3'), pinch = userData('pinch', 'float'), aim = userData('aim', 'vec3'), reach = userData('reach', 'float');
   const slim = mix(float(1.1), float(0.62), pinch);
   mat.positionNode = base.add(vec3(local.xy.mul(slim), 0)).sub(aim.mul(local.z).mul(reach));
-  mat.colorNode = Fn(() => {
+  lightOnly(mat, Fn(() => {
     // back into the frame of the nozzle: undo the turn, the length and the pinch, which are linear, so the ray stays straight
     const at = varying(base), jet = (p: N) => { const q = p.sub(at), s = q.z.div(min(aim.z.mul(reach), -0.02)); return vec3(q.xy.sub(aim.xy.mul(s).mul(reach)).div(slim), s.negate()); };
     return march(jet(modelWorldMatrixInverse.mul(vec4(cameraPosition, 1)).xyz).toVar(), jet(positionLocal), size.x, size.y, 9, { colour: varying(vertexColor().rgb), time, power: userData('power', 'float'), pinch, phase: userData('jetPhase', 'vec2') });
-  })();
-  mat.opacityNode = float(1); mat.userData.shared = true;
+  })()); mat.userData.shared = true;
   return rivals = mat;
 }

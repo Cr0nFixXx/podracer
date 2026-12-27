@@ -2,10 +2,11 @@
 // texture places. A box round the binder reads the finished depth instead and adds the light where the ground, a rock or a wall really is.
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
+import { lightOnly } from './render/exhaust';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { Fn, cameraFar, cameraNear, cameraWorldMatrix, clamp, dot, float, max, oneMinus, perspectiveDepthToViewZ, positionView, smoothstep, sqrt, userData, vec4, viewportDepthTexture } = TSL;
+const { Fn, cameraFar, cameraNear, cameraWorldMatrix, clamp, dot, max, oneMinus, perspectiveDepthToViewZ, positionView, smoothstep, sqrt, userData, vec4, viewportDepthTexture } = TSL;
 
 /** The light ends here (m). */
 const REACH = 7;
@@ -15,14 +16,14 @@ let cache: THREE.MeshBasicNodeMaterial | null = null, box: THREE.BoxGeometry | n
 export function floorLight() {
   if (cache) return cache;
   const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, side: THREE.BackSide, fog: false });
-  m.colorNode = Fn(() => {
+  lightOnly(m, Fn(() => {
     const lamp = userData('lamp', 'vec4'), z = perspectiveDepthToViewZ(viewportDepthTexture().r, cameraNear, cameraFar);
     const ground = cameraWorldMatrix.mul(vec4(positionView.xyz.mul(z.div(positionView.z)), 1)).xyz, way = lamp.xyz.sub(ground).toVar(), d2 = dot(way, way).toVar();
     // the hull has its own share of this light (`uArc`), so only what lies below the drive counts
     const below = smoothstep(0.55, 1.05, way.y), edge = oneMinus(clamp(d2.div(REACH * REACH), 0, 1)), facing = way.y.div(sqrt(max(d2, 0.01))).mul(0.8).add(0.2);
     return userData('tone', 'vec3').mul(lamp.w).mul(edge.mul(edge)).mul(facing.max(0)).mul(below).div(d2.add(0.6));
-  })();
-  m.opacityNode = float(1); m.userData.shared = true;
+  })());
+  m.userData.shared = true;
   return cache = m;
 }
 

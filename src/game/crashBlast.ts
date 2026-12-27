@@ -2,6 +2,7 @@
 // around. A short march through a box: no texture, no scene light. Four blasts at most, every value travels with its mesh.
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
+import { lightOnly } from './render/exhaust';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
@@ -54,17 +55,17 @@ export function fireMaterial(steps: number) {
 /** The pressure wave: a thin shell of squeezed air, bright only where one looks along it. */
 export function waveMaterial() {
   const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.FrontSide, fog: false }), t = clamp(userData('age', 'float').div(WAVE_LIFE), 0, 1), rim = oneMinus(abs(dot(normalize(positionView.negate()), normalView)));
-  m.colorNode = vec3(1, 0.88, 0.74).mul(pow(rim, 2.4)).mul(oneMinus(t).mul(oneMinus(t))).mul(smoothstep(0, 0.12, rim)).mul(oneMinus(smoothstep(0.86, 1, rim))).mul(0.13); m.opacityNode = float(1); return m;
+  return lightOnly(m, vec3(1, 0.88, 0.74).mul(pow(rim, 2.4)).mul(oneMinus(t).mul(oneMinus(t))).mul(smoothstep(0, 0.12, rim)).mul(oneMinus(smoothstep(0.86, 1, rim))).mul(0.13));
 }
 
 /** Light of the fire on ground, rock and walls, read from the finished depth like the one of the binder (podBinderLight.ts). */
 export function blazeMaterial() {
   const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, depthTest: false, blending: THREE.AdditiveBlending, side: THREE.BackSide, fog: false });
-  m.colorNode = Fn(() => {
+  return lightOnly(m, Fn(() => {
     const z = perspectiveDepthToViewZ(viewportDepthTexture().r, cameraNear, cameraFar), hit = cameraWorldMatrix.mul(vec4(positionView.mul(z.div(positionView.z)), 1)).xyz, way = userData('at', 'vec3').sub(hit).toVar(), d2 = dot(way, way).toVar(), reach = userData('reach', 'float');
     const edge = oneMinus(clamp(d2.div(reach.mul(reach)), 0, 1)), facing = way.y.div(sqrt(max(d2, 0.01))).mul(0.6).add(0.4).max(0), flicker = sin(userData('age', 'float').mul(47)).mul(cos(userData('age', 'float').mul(31))).mul(0.12).add(1);
     return vec3(1, 0.42, 0.13).mul(edge.mul(edge)).mul(facing).mul(flicker).mul(userData('power', 'float')).div(d2.mul(0.012).add(1));
-  })(); m.opacityNode = float(1); return m;
+  })());
 }
 
 interface Blast { ball: THREE.Mesh; wave: THREE.Mesh; blaze: THREE.Mesh; t: number; at: THREE.Vector3; vel: THREE.Vector3; size: number }

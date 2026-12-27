@@ -79,6 +79,8 @@ Die intakten Indexbereiche vor dem Ausblenden sichern. Verformungen über `softB
 
 **Überlast (26.12.2026):** [render/heat.ts](../../src/game/render/heat.ts) wirft Funken, Rauch und Flammen aus Lager, Binder, Düsenrand und Leitung (`hotSpots`, aus den Haltepunkten des Triebwerks). `signs` legt die Stufen fest. Abpraller sind zweite Partikel mit späterer Geburtszeit. Beim Cinder verdeckt die Gondel im Verfolger die Innenseite der Triebwerke, deshalb fliegen Funken bevorzugt nach außen und oben.
 
+**Lichtkästen (27.12.2026):** Alles, was in einem Kasten nur Licht addiert, bekommt sein Material über `lightOnly` ([render/exhaust.ts](../../src/game/render/exhaust.ts)). `AdditiveBlending` addiert auch die Deckkraft: Auf dem durchsichtigen Grund der Menü-Vorschau wurde daraus ein schwarzer Block.
+
 **Antrieb im Bild (27.12.2026):** Vier Bausteine, alle ab Ultra außer dem Flimmern:
 
 1. **Strahl:** `march` in [render/exhaust.ts](../../src/game/render/exhaust.ts) rechnet Spieler und nahe Gegner. Gegner haben einen Kasten je Düse in einem Mesh (`jetBoxes`), 36 Indizes je Düse in der Reihenfolge von `jetRuns`. Flache Schlitzdüsen behalten ihre Kegel.

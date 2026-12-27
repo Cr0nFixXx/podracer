@@ -125,9 +125,12 @@ function refit(eg: EngineGeo, spec: EngineSpec, seg: number) {
   }
   if (ultra && !mouth.slot) {
     const ri = mouth.ri;
-    pb.add('glow', torus(ri * 0.982, ri * 0.013, 5, seg), M4.t(0, 0, mouth.z - 0.019));
-    pb.add('dark', radial(() => rbox(ri * 0.063, ri * 0.087, 0.117).translate(0, ri * 1.014, mouth.z - 0.037), 12));
-    pb.add('chrome', boltRing(ri * 1.011, 12, 0.017, mouth.z + 0.021));
+    const lip = () => {
+      pb.add('glow', torus(ri * 0.982, ri * 0.013, 5, seg), M4.t(0, 0, mouth.z - 0.019));
+      pb.add('dark', radial(() => rbox(ri * 0.063, ri * 0.087, 0.117).translate(0, ri * 1.014, mouth.z - 0.037), 12));
+      pb.add('chrome', boltRing(ri * 1.011, 12, 0.017, mouth.z + 0.021));
+    };
+    if (eg.breakParts.some(b => b.id === 'petals')) pb.brk('petals', lip); else lip(); // (the lip of the split nose is made of its petals)
     pb.add('chrome', radial(() => cyl(0.024, 0.024, 0.349, 6).rotateX(1.73).translate(0, nozzle.r0, nozzle.z + 0.153), 14));
     pb.add('copper', torus(nozzle.r0, 0.027, 5, seg), M4.t(0, 0, nozzle.z + 0.028));
   }
