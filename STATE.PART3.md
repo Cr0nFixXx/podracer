@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Session Branch:** `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`
 
-**Last Successful Commit:** `e4322b4` (Pflichtprüfung am 27.12. bestanden, alle fünf Prüfungen)
+**Last Successful Commit:** `333c503` (Pflichtprüfung am 27.12. bestanden: 527 Modultests, alle fünf Prüfungen)
 
 **Remote:** `origin`
 
@@ -48,8 +48,8 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
    - [x] *3MC: Tenroc 6-Fach*
    - [x] *3MD: Quadra Lumber*
    - [x] *3ME: Hollo Needle*
-   - [ ] *3MF: Tyr Vespa*
-   - [ ] *3MG: Beerak Fireflare*
+   - [x] *3MF: Tyr Vespa*
+   - [x] *3MG: Beerak Fireflare*
    - [ ] *3MH: Pagali Ironclad*
    - [ ] *3MI: Mak Starling*
    - [ ] *3MJ: Mandrel Ram*
@@ -75,12 +75,13 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### CURRENT PART/STEP
 
-**Step:** 3MG
+**Step:** 3MH
 
-**Status:** `PENDING_CHECK`, Pflichtprüfung für THIS läuft
+**Status:** `PLANNED`, alles bis 3MG geprüft (`333c503`)
 
-- **3MG, Beerak Fireflare (Sitzung 9):** Lamellenfeld (`podSlats.ts`, `FLARE_RING`) über einem glühenden Radiator, Kühlschleifen bis zu den Feldern, Radiatorflügel aus angelaufenem Stahl, pochendes Licht (`pulse`). [Bericht](docs/verlauf/teil3/2026-12-27-fireflare.md)
-- **3MF, Tyr Vespa (Sitzung 9):** vier Schwenkflügel als Insektenflügel (`WASP_RING`), offen surren sie (`hum`), facettierte Schalen (`facetShells`), Fühler mit Sensorkopf (`feeler`). [Bericht](docs/verlauf/teil3/2026-12-27-vespa.md)
+- **Offen aus 3MG:** Aus der Verfolgerkamera sind die Lamellen der Fireflare schwächer zu erkennen als die Klappen der anderen Racer (Radiatorflügel und Kühlschleifen stehen davor). Vorschlag: Heckflügel kürzen oder `gain` erhöhen, danach ein Rennbild.
+- **3MG, abgenommen (`333c503`), Beerak Fireflare:** Lamellenfeld (`podSlats.ts`, `FLARE_RING`) über einem glühenden Radiator, Kühlschleifen bis zu den Feldern, Radiatorflügel aus angelaufenem Stahl, pochendes Licht (`pulse`). [Bericht](docs/verlauf/teil3/2026-12-27-fireflare.md)
+- **3MF, abgenommen (`333c503`), Tyr Vespa:** vier Schwenkflügel als Insektenflügel (`WASP_RING`), offen surren sie (`hum`), facettierte Schalen (`facetShells`), Fühler mit Sensorkopf (`feeler`). [Bericht](docs/verlauf/teil3/2026-12-27-vespa.md)
 - **3ME, abgenommen (`e4322b4`), Hollo Needle:** Schwenkflügel (`podWings.ts`, `NEEDLE_RING`), Druckkörper aus Titan, Canards auf Federn, Sonde mit Heizwicklung. [Bericht](docs/verlauf/teil3/2026-12-27-nadel.md)
 - **3MD, abgenommen (`fcd0d44`), Quadra Lumber:** Segmentring je Triebwerk (`QUADRA_RING`, acht Felder, drei öffnen), Spulenring aus acht Schalen mit Kupferwicklungen und Dreieckslenkern, Ausleger am Cockpit mit Ellbogen (`podCoils.ts`). [Bericht](docs/verlauf/teil3/2026-12-27-quadra.md)
 - **3MC, Einzelfederung (Sitzung 9):** neues Modul `podRide.ts`. Jedes der sechs Triebwerke schwingt an eigener Feder (bis 5,5 cm, nur zur Mitte hin), ein ausgefallenes hängt auf dem Anschlag. Vier Federbeine je Seite ersetzen die starren Bögen. `stackTargets` der Quadra Lumber ist darin aufgegangen, ihr Verhalten ist gleich.
@@ -107,8 +108,9 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### NEXT STEP
 
-1. Pflichtprüfung für THIS abwarten (`/root/g.log` auf der CPU-Maschine, dabei auf beiden Maschinen nichts anderes laufen lassen), 3MF und 3MG abhaken. Danach **3MH Pagali Ironclad**: dicke Spreizkiemen (Muster `BRUTE_RING`, vier Triebwerke, deshalb `lean: 2`), gegossene Platten, Nietreihen, Beulen, Rußnasen.
-2. Messläufe nur mit `/root/bin/reihe3.sh <SHA>` vergleichen und auf gleichen Zielpunkt achten.
+1. **Merge mit Teil 2** (fällig nach acht Racern, siehe Übergabe): `bfdcfac` in diesen Branch, 16 neue Commits, Probe am 27.12.: Konflikte in src/game/Game.ts tools/ci/shaderlimits.ts. Danach Pflichtprüfung und `runde.mjs boonta`. Dabei auf beiden Maschinen nichts anderes laufen lassen.
+2. **3MH Pagali Ironclad:** dicke Spreizkiemen (Muster `BRUTE_RING`, vier Triebwerke, deshalb `lean: 2`), gegossene Platten, Nietreihen, Beulen, Rußnasen.
+3. Messläufe nur mit `/root/bin/reihe3.sh <SHA>` vergleichen und auf gleichen Zielpunkt achten.
 
 ### BITTEN AN TEIL 2
 
@@ -150,6 +152,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 #### COMPLETED STEPS
 
+- 3MF, 3MG: `333c503`, alle fünf Pflichtprüfungen, WebGPU, WebGL2, Schaden und Rennen im Bild.
 - 3ME: `e4322b4`, alle fünf Pflichtprüfungen, WebGPU, WebGL2, Schaden und Rennen im Bild.
 - 3MD: `fcd0d44`, alle fünf Pflichtprüfungen, WebGPU, WebGL2, Schaden und Rennen im Bild.
 - 3MC: `06bf663`, alle fünf Pflichtprüfungen, Federbeine an Spieler und Gegner im Bild.
@@ -162,7 +165,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 27.12. 19:30 | 3MF, 3MG | THIS | `bash tools/harness/gates.sh stand` (CPU-Maschine), ohne Nebenlast | OFFEN | läuft |
+| 27.12. 19:37 | 3MF, 3MG | `333c503` | `bash tools/harness/gates.sh stand` (CPU-Maschine), ohne Nebenlast | PASS | alle fünf, 527 Modultests, alle Strecken, 357 s |
 | 27.12. 19:26 | 3MG | Arbeitsstand | Rennen `boonta` 254 km/h, Luftbremse, Hitze 25, 60 und 97 %, Tag und Nacht; Schaden 45, 30, 15 %; `wrecks()`; Gegner nah; volles Tuning; WebGL2 acht Ansichten | PASS | keine Meldung, 26 Wracks in Ordnung |
 | 27.12. 19:22 | 3MG | Arbeitsstand | Pod-Audit nach `HULL=write` und `UPDATE=write`, danach ohne Schalter; `Lamellenfeld`, `servos`, `Anbauteile`, `kit`, `Bruch`, `Treffermarken`, `cockpit sight`, `Fernstufe`, `Verform` | PASS | „Hoch“ 46.742 von 46.978, Ultra mit Anbauteilen 383.438. Zuvor FAIL: 2.300 Dreiecke zu viel, inneres Feld zu nah am Energiebinder |
 | 27.12. 19:20 | 3MF | `979d13c` | `bash tools/harness/gates.sh stand` (CPU-Maschine) | FAIL | nur eine Zeitmessung: `Schaden: … too slow to load`, Vrak 969 ms. Der Vrak ist unverändert, daneben lief ein Bildlauf auf der GPU-Maschine (gleicher Rechner). Übrige vier Prüfungen grün, Wiederholung ohne Nebenlast |
@@ -295,7 +298,8 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ## COMMITS
 
-- THIS 3MG: Beerak Fireflare mit Lamellenfeld über glühendem Radiator, Kühlschleifen, Radiatorflügeln, pulsierendem Licht.
+- THIS Quittung für 3MF und 3MG (`333c503`).
+- `333c503` 3MG: Beerak Fireflare mit Lamellenfeld über glühendem Radiator, Kühlschleifen, Radiatorflügeln, pulsierendem Licht.
 - `979d13c` 3MF: Tyr Vespa mit surrenden Schwenkflügeln, facettierten Schalen, Fühlern. 3MC: Federbeine und Ventildampf rücken mit den Triebwerken nach außen. Quittung für 3ME (`e4322b4`).
 - `e4322b4` 3ME: Hollo Needle mit Schwenkflügeln, Druckkörper aus Titan, federnden Canards, Sonde mit Eisschutz. Quittung für 3MD (`fcd0d44`).
 - `fcd0d44` 3MD: Quadra Lumber mit Segmentring, Spulenring, Auslegern mit Gelenken. Quittung für 3MC (`06bf663`).
