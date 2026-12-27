@@ -99,3 +99,9 @@ Zweiter Agent (Teil 3) bekommt eigene Zugangsdaten vom Auftraggeber. Die Sandbox
 - Nichts auf den Servern ausgeführt. `/root/RENDER.STATE.md` dort nicht geprüft oder angelegt (kein Zugang).
 - Nächste Aktion unverändert: exaktes Passwort oder Schlüssel vom Auftraggeber. Erst dann Stock-Prüfung, Einrichtung nach „Nächste Aktion“ oben.
 
+## Sitzung 25
+
+- Anmeldung je ein Versuch auf `22811` (CPU) und `22822` (GPU) mit der Vorgabe-Form, Paramiko, Host-Key ignoriert: `AuthenticationException` auf beiden Hosts. Keine weiteren Varianten.
+- Nichts auf den Servern ausgeführt. `/root/RENDER.STATE.md` dort nicht geprüft oder angelegt. Diese Datei ist weiterhin die einzige Kopie.
+- Nächste Aktion unverändert: exaktes Passwort oder Schlüssel vom Auftraggeber. Dann Stock-Prüfung, Einrichtung nach „Nächste Aktion“ oben.
+
