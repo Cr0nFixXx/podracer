@@ -79,6 +79,8 @@ Die intakten Indexbereiche vor dem Ausblenden sichern. Verformungen über `softB
 
 **Überlast (26.12.2026):** [render/heat.ts](../../src/game/render/heat.ts) wirft Funken, Rauch und Flammen aus Lager, Binder, Düsenrand und Leitung (`hotSpots`, aus den Haltepunkten des Triebwerks). `signs` legt die Stufen fest. Abpraller sind zweite Partikel mit späterer Geburtszeit. Beim Cinder verdeckt die Gondel im Verfolger die Innenseite der Triebwerke, deshalb fliegen Funken bevorzugt nach außen und oben.
 
+**Start und Ziel (27.12.2026):** [podStart.ts](../../src/game/podStart.ts) liefert je Bild einen Zustand `Wake`, das Modell übernimmt ihn mit `PodVisual.wake`. Alles ist Darstellung, `AWAKE` ist der Normalfall. Die Handschuhe haben die Gelenke 9 und 10 (`GLOVE`), die Hebel behalten 5 und 8: So kann eine Hand loslassen.
+
 **Lichtkästen (27.12.2026):** Alles, was in einem Kasten nur Licht addiert, bekommt sein Material über `lightOnly` ([render/exhaust.ts](../../src/game/render/exhaust.ts)). `AdditiveBlending` addiert auch die Deckkraft: Auf dem durchsichtigen Grund der Menü-Vorschau wurde daraus ein schwarzer Block.
 
 **Antrieb im Bild (27.12.2026):** Vier Bausteine, alle ab Ultra außer dem Flimmern:

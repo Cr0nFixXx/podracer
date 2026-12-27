@@ -39,7 +39,9 @@ export function pilotMotion(model: HeroAssembly | RivalAssembly, phase: number) 
     upper: shoulder.distanceTo(elbow), lower: elbow.distanceTo(hand),
   }));
   const draws = [...model.cockpit.values()].map(joints);
-  const bones = Array.from({ length: 9 }, () => new M());
+  const bones = Array.from({ length: 11 }, () => new M()), raised = new V();
+  // glass above the head: under a closed canopy the fist stays below it
+  const pane = model.cockpit.get('glass')?.attributes.position; let ceiling = Infinity; if (pane) for (let i = 0; i < pane.count; i++) if (Math.abs(pane.getX(i)) < 0.45 && Math.abs(pane.getZ(i) - neck.z) < 0.5 && pane.getY(i) > neck.y + 0.12) ceiling = Math.min(ceiling, pane.getY(i));
   const euler = new THREE.Euler(), move = new M(), quat = new THREE.Quaternion();
   const axis = new V(), pole = new V(), a = new V(), b = new V(), h = new V(), d0 = new V(), d1 = new V();
   function pivot(m: THREE.Matrix4, point: THREE.Vector3, x: number, y: number, z: number) {
@@ -50,7 +52,8 @@ export function pilotMotion(model: HeroAssembly | RivalAssembly, phase: number) 
     m.makeRotationFromQuaternion(quat).setPosition(start).multiply(move.makeTranslation(-from.x,-from.y,-from.z));
   }
   let last = -1, lean = 0, look = 0, push = 0, gPitch = 0, flinch = 0;
-  return (t: number, steer: number, throttle: number, boost: number, brake: number, roll: number, shock: number) => {
+  /** `cheer`: 0 = both hands on the levers … 1 = the right arm of the pilot (-X) up in the air */
+  return (t: number, steer: number, throttle: number, boost: number, brake: number, roll: number, shock: number, cheer = 0) => {
     const dt = last < 0 ? 0.016 : clamp(t-last, 0, 0.125); last = t;
     const scan = Math.sin(1.31*t+phase) * (1-throttle);
     const turn = clamp(steer + roll*0.21,-1,1);
@@ -69,13 +72,16 @@ export function pilotMotion(model: HeroAssembly | RivalAssembly, phase: number) 
       if (rig.yoke) pivot(bones[j+2], arm.pivot, -gPitch*0.18, turn*0.34, -turn*0.16);
       else pivot(bones[j+2], arm.pivot, push*0.92 + side*turn*0.235, 0, -turn*0.105);
       a.copy(arm.a).applyMatrix4(bones[1]); h.copy(arm.h).applyMatrix4(bones[j+2]);
+      const free = i === 0 ? cheer : 0;
+      if (free > 0.001) { const l = arm.upper + arm.lower, wave = Math.sin(t*7.4 + phase); raised.set(a.x + side*(0.2 + 0.11*wave)*l, Math.min(a.y + (0.9 - 0.03*wave*wave)*l, ceiling - 0.14), a.z + 0.16*l); h.lerp(raised, free); }
       axis.subVectors(h, a);
       const l = clamp(axis.length(), Math.abs(arm.upper-arm.lower)+1e-5, arm.upper+arm.lower-1e-5);
       axis.normalize();
       const reach = (l*l+arm.upper**2-arm.lower**2)/(2*l);
-      pole.set(side*0.09,-0.11,-0.02); pole.addScaledVector(axis,-pole.dot(axis)).normalize();
+      pole.set(side*(0.09 + 0.3*free),-0.11,-0.02); pole.addScaledVector(axis,-pole.dot(axis)).normalize();
       b.copy(a).addScaledVector(axis, reach).addScaledVector(pole,Math.sqrt(Math.max(0,arm.upper**2-reach**2)));
       aim(bones[j], arm.a, arm.b, a, b); aim(bones[j+1],arm.b,arm.h,b,h);
+      bones[9+i].copy(bones[free > 0.001 ? j+1 : j+2]);
     }
     for (const draw of draws) draw?.(bones);
   };

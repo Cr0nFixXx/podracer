@@ -21,6 +21,7 @@ import { bankPressure, SeaState } from './seaState';
 import { DebrisPool } from './debris';
 import { Wreckage } from './wreckage';
 import { CrashShow } from './crashShow';
+import { PodStart } from './podStart';
 import { roadClimb, roadSurfaceAt } from './trackBuilder';
 import { adaptLight, cameraShelter, clampChase } from './portalLight';
 import { CoursePipeline } from './courseView';
@@ -181,7 +182,7 @@ export class Game {
   private sandLife = TRACK_SAND_LIFE;
   loadMs: Record<string, number> = {};
   debris = new DebrisPool(); scrap = new DebrisPool('plate'); dustAmt = 1;
-  readonly wreckage = new Wreckage(); crash!: CrashShow;
+  readonly wreckage = new Wreckage(); crash!: CrashShow; readonly podStart = new PodStart();
   /** Session 14: weather-effects quality 0 / 0.5 / 1 (how far the viewer is under a roof: `PlayerView.cover`) */
   wxQ = 1; envDirty = false;
   private sunRight = new THREE.Vector3(); private sunUp = new THREE.Vector3();
@@ -530,13 +531,13 @@ export class Game {
 
   /** Intro flight (2026-11-23): the camera flies along the track in a loop, the pods wait on the grid, until `beginRace`. */
   startIntro() {
-    this.flight = buildIntroFlight(this.td); this.flightDist = 0; this.flightRoll = 0; this.state = 'intro';
+    this.flight = buildIntroFlight(this.td); this.flightDist = 0; this.flightRoll = 0; this.state = 'intro'; this.podStart.park();
     for (const v of this.views) v.audio?.setFlyover(true);
   }
   /** „Rennen starten": cut from the flight to the starting grid, countdown. Does nothing outside the intro (button, Enter, gamepad can all call it). */
   beginRace() {
     if (this.state !== 'intro' || this.paused) return;
-    this.state = 'countdown'; this.countdown = 4; this.lastBeep = -1;
+    this.state = 'countdown'; this.countdown = 4; this.lastBeep = -1; this.podStart.begin();
     if (this.split) this.resize(); // (splitscreen: the intro flight was full screen in view 1 – now the window is shared)
     for (const v of this.views) this.withView(v, () => {
       this.camInit = false; this.cover = 0;
@@ -990,8 +991,9 @@ export class Game {
       } else if (Math.random() < 0.2) this.particles.sparks(this.tmpV.set(hz.x, hz.y + 0.4, hz.z), UP, ZERO, 2);
     }
 
+    this.podStart.step(dt, this.pods, this.particles, this.dustCol, q => this.camDist(q));
     for (let pi = 0; pi < this.pods.length; pi++) {
-      const p = this.pods[pi];
+      const p = this.pods[pi]; p.visual?.wake(this.podStart.of(p));
       const dist = this.camDist(p.pos);
       const near = dist < 340;
       const pv = this.viewOf(p); // (a human's events go to its own view: sound, message, hit marks, ram display)
@@ -1779,7 +1781,7 @@ export class Game {
     this.raceLights?.dispose(); this.headlights?.dispose(); this.hot?.dispose();
     if (this.beams) { const m = this.beams.mesh; m.geometry.dispose(); m.material.dispose(); m.dispose(); }
     this.pods.forEach(p => p.visual?.dispose());
-    this.wreckage.dispose(); this.crash?.dispose();
+    this.wreckage.dispose(); this.crash?.dispose(); this.podStart.dispose();
     this.weather?.dispose(); this.world?.dispose(); this.particles?.dispose(); this.debris?.dispose(); this.scrap?.dispose(); for (const v of this.views) v.post?.dispose(); this.sunShadow?.dispose(); this.shields?.dispose(); this.tracksDisp.forEach(d => d.dispose());
     this.sky?.mesh.geometry.dispose(); (this.sky?.mesh.material as THREE.Material | undefined)?.dispose();
     (this.scene.environment as THREE.Texture | null)?.dispose(); this.endBake?.(); this.photos?.dispose();

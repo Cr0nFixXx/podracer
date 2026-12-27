@@ -103,9 +103,11 @@ export function forgeArm(body: PartBuilder, view: PartBuilder, shoulder: P3, elb
 /** where the sleeve ends: behind and outside of the lever */
 const wristOf = (elbow: P3, hand: P3, s: number, side: number) => hand.clone().add(V(side * 0.026 * s, -0.05 * s, -0.052 * s)).lerp(elbow, 0.1);
 
+/** Joint of the left glove, the right one follows. The levers keep joints 5 and 8, so a hand can let go of them (cheer, pilotMotion.ts). */
+export const GLOVE = 9;
 /** Right or left hand closed round the grip of a lever that stands upright through `hand` (its top end). */
 export function forgeGlove(pb: PartBuilder, elbow: P3, hand: P3, s: number, side: number, fine: boolean, joint: number) {
-  pb.joint = joint + 2; const at = (x: number, y: number, z: number) => V(hand.x + side * x * s, hand.y + y * s, hand.z + z * s), n = fine ? 14 : 6, wrist = wristOf(elbow, hand, s, side);
+  pb.joint = GLOVE + (joint - 3) / 3; const at = (x: number, y: number, z: number) => V(hand.x + side * x * s, hand.y + y * s, hand.z + z * s), n = fine ? 14 : 6, wrist = wristOf(elbow, hand, s, side);
   // back of the hand: broad at the knuckles, narrow at the wrist
   pb.add('suit', limb([wrist, at(0.036, -0.05, -0.026), at(0.044, -0.046, 0.004), at(0.04, -0.045, 0.026)], table([[0, 0.031 * s], [0.4, 0.035 * s], [0.75, 0.039 * s], [1, 0.03 * s]]), fine ? 22 : 8, fine ? 16 : 5, (t, a) => 0.0012 * Math.sin(a * 5 + t * 20)));
   for (let j = 0; j < 4; j++) { // fingers curl round the front to the inner side, the little finger tucks in

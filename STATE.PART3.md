@@ -75,14 +75,14 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### CURRENT PART/STEP
 
-**Step:** 3H
+**Step:** 3K
 
 **Status:** `PENDING_CHECKS`
 
-- **3G, fertig, Prüfung läuft:** Bruchstellen und Notklammern (`podWounds.ts`), lose Teile auch bei Gegnern, ausgefranste Bruchstücke, schwebende Halter an Vrak und Voltspire behoben. [Bericht](docs/verlauf/teil3/2026-12-27-schaden-und-crash.md)
-- **3H, fertig, Prüfung läuft:** Wrack aus drei Teilen, Explosion mit Volumen, Schleifspuren, brennende Wracks bis Rennende, Schadenskamera mit Schalter (`crash.ts`, `crashBlast.ts`, `crashShow.ts`).
+- **3G und 3H, fertig, Prüfung läuft:** Bruchstellen, Notklammern, lose Teile bei Gegnern, Wrack, Explosion, Schadenskamera. [Bericht](docs/verlauf/teil3/2026-12-27-schaden-und-crash.md)
+- **3K, fertig, Prüfung läuft:** Startablauf, Leerlauf, Klappen und Jubel im Ziel (`podStart.ts`). Offen: Absetzen, gehört in die Ergebnisansicht (3N). [Bericht](docs/verlauf/teil3/2026-12-27-start-und-ziel.md)
 - **3I, vom Auftraggeber angenommen („das passt erstmal“, 27.12.).**
-- **3J, offen:** Jubel (mit 3K), Porträts (mit 3N). Köpfe noch nicht ausdrücklich abgenommen.
+- **3J, offen:** Porträts (mit 3N). Köpfe noch nicht ausdrücklich abgenommen.
 - **3C, fertig am Cinder:** Segmentring (`podRings.ts`). Offen: Schuppenfächer, Lamellenfeld, Spreizkiemen, Schwenkflügel (mit den Racern aus 3M), Versatz oben/unten beim Nicken.
 
 **Anmerkung vom User (27.12., behoben):** Grafik-BUG: wenn ich die aktuelle version teste kommt im hauptmenü ein schwarzer block um den pod (vorschau). → Ursache: Lichtkästen von Strahl und Binder (seit 3D) schrieben volle Deckkraft auf den durchsichtigen Grund der Vorschau. Jetzt `lightOnly` in `render/exhaust.ts`, nachgewiesen für WebGPU und WebGL2 (schwarz und deckend vorher 46 bis 55 %, jetzt unter 1 %).
@@ -91,7 +91,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### NEXT STEP
 
-Ergebnis der Pflichtprüfung lesen: `/root/g_3gh.log` auf der CPU-Maschine. Grün: 3G und 3H abhaken, dann 3K (Startablauf, Leerlauf, Zieleinlauf).
+Ergebnis der Pflichtprüfung für den letzten Commit lesen: `/root/g_3k.log` auf der CPU-Maschine. Grün: 3G, 3H und 3K abhaken, dann 3L (Tuning- und Style-Teile).
 
 ### BITTEN AN TEIL 2
 
@@ -131,6 +131,8 @@ Ergebnis der Pflichtprüfung lesen: `/root/g_3gh.log` auf der CPU-Maschine. Grü
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 27.12. 05:20 | 3K | `THIS` | `bash tools/harness/gates.sh stand` | PENDING | Ergebnis in `/root/g_3k.log` auf der CPU-Maschine |
+| 27.12. 05:15 | 3K | Arbeitsstand | Startablauf in sechs Augenblicken und Jubel auf `boonta`, WebGPU | PASS | keine Meldung, wach bei Countdown 0,53 s |
 | 27.12. 05:09 | 3D | Arbeitsstand | Vorschaubild von Cinder, Aurora, Voltspire vor und nach der Korrektur, WebGPU und WebGL2 | PASS | schwarz und deckend: 46,0 / 54,5 / 55,4 % vorher, 0,9 / 0,6 / 0,9 % jetzt |
 | 27.12. 05:12 | 3G, 3H | `42d642f` | `bash tools/harness/gates.sh stand` | PENDING | läuft, Ergebnis in `/root/g_3gh.log` auf der CPU-Maschine |
 | 27.12. 05:00 | 3G, 3H | Arbeitsstand | Pod-Audit aller 26 (CPU-Maschine) | PASS | Hüllen und Kollisionsform unverändert |
@@ -188,7 +190,8 @@ Ergebnis der Pflichtprüfung lesen: `/root/g_3gh.log` auf der CPU-Maschine. Grü
 
 ## COMMITS
 
-- `THIS` Merge deiner Anmerkung (`d47da19`), schwarzer Block in der Menü-Vorschau behoben, Klotz-Kranz am Vrak hängt an den Klappen.
+- `THIS` 3K: Startablauf, Leerlauf, Ziel.
+- `18295ac` Merge deiner Anmerkung (`d47da19`), schwarzer Block in der Menü-Vorschau behoben, Klotz-Kranz am Vrak hängt an den Klappen.
 - `42d642f` 3G: Bruchstellen, Notklammern, lose Teile bei Gegnern. 3H: Wrack, Explosion, Schadenskamera.
 - `5596fdf` Quittung: Stand der Prüfungen und Rundenfahrt.
 - `2edb888` 3I: Handabstand wird an den Anzeigen gemessen, nicht an den Lichtlinien.

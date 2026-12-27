@@ -15,7 +15,7 @@ import type { PodLayout } from './podLayouts';
 import { ALLOY, forge } from './forge';
 import { GaugeSheet } from './gauges';
 import { buildConsole } from './podConsoles';
-import { forgeArm, forgeGlove, forgeHelmet, forgeLever, forgeTorso } from './pilotForge';
+import { GLOVE, forgeArm, forgeGlove, forgeHelmet, forgeLever, forgeTorso } from './pilotForge';
 import { forgeHead } from './pilotHeads';
 
 export type CockpitDetail = 0 | 1 | 2;
@@ -234,7 +234,7 @@ function pilot(k: Kit, hip: THREE.Vector3, lean = 0, reach?: [THREE.Vector3, THR
     pp.add('suit', tube([sh, sh.clone().lerp(el, 0.55), el], 0.055 * s, lite ? 3 : 8, lite ? 5 : 10));
     k.pb.add('suit', tube([el, el.clone().lerp(hd, 0.55), hd], 0.05 * s, lite ? 3 : 8, lite ? 5 : 10));
     if (k.hi) k.pb.add('dark', sphere(0.058*s, 8, 5), M4.t(el.x, el.y, el.z));
-    k.pb.joint = 5 + i*3;
+    k.pb.joint = GLOVE + i;
     k.pb.add('leather', sphere(0.062 * s, lite ? 6 : 12, lite ? 5 : 10), M4.trs(hd.x, hd.y, hd.z + 0.02 * s, 0, 0, 0, 1, 0.9, 1.2));
   });
   k.pb.joint = 0;

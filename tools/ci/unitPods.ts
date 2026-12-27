@@ -20,6 +20,8 @@ import { LooseParts, looseness, LOOSE_FROM } from '../../src/game/podLoose';
 import { frayer, seams, woundGeometry, Wounds } from '../../src/game/podWounds';
 import { flatBed, launch, restingLane, Tumbler, WRECK_SPEED } from '../../src/game/crash';
 import { blazeMaterial, blazePower, FIRE_LIFE, waveMaterial } from '../../src/game/crashBlast';
+import { AWAKE, CHEER_TIME, PARKED, PodStart, wakeAt, WAKE_SPREAD, WAKE_TIME, type Wake } from '../../src/game/podStart';
+import { pilotMotion } from '../../src/game/pilotMotion';
 import { CrashShow, FILM, HAND_BACK, MAX_WRECKS } from '../../src/game/crashShow';
 import { buildTrack } from '../../src/game/trackBuilder';
 import { TRACKS } from '../../src/game/data';
@@ -228,7 +230,7 @@ export function podTests({ test, ok, eq }: Bench) {
   test('Fahrerin am Cinder: helmet and pads are closed outwards, both hands hold their levers clear of the console, the joints of the animation are all there', () => {
     const def = PODS.find(p => p.id === 'cinder')!, head = PILOTS.find(p => p.id === def.pilotId)!.head, c = cockpitGeo(podLayout(def), 40, head, 2), at = c.info.head, v = new THREE.Vector3(), n = new THREE.Vector3(); let out = 0, all = 0;
     const visor = c.pilot.get('visor')!; for (let i = 0; i < visor.attributes.position.count; i++) { all++; if (v.fromBufferAttribute(visor.attributes.position, i).sub(at).dot(n.fromBufferAttribute(visor.attributes.normal, i)) > 0) out++; } ok(out / all > 0.75, `visor looks outwards: ${(out / all).toFixed(2)}`);
-    const joints = new Set<number>(); for (const set of [c.parts, c.pilot]) for (const g of set.values()) { const l = g.attributes.aLiv; for (let i = 0; i < l.count; i++) if (l.getZ(i) < 0) joints.add(-l.getZ(i)); } eq([...joints].sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8], 'joints:');
+    const joints = new Set<number>(); for (const set of [c.parts, c.pilot]) for (const g of set.values()) { const l = g.attributes.aLiv; for (let i = 0; i < l.count; i++) if (l.getZ(i) < 0) joints.add(-l.getZ(i)); } eq([...joints].sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], 'joints:');
     // (the displays alone: the lines of light along the side consoles run past the hands and hide nothing)
     let screens = Infinity; { const p = c.gauges!.attributes.position, f = c.gauges!.attributes.aFace; for (let i = 0; i < p.count; i++) if (f.getX(i) !== FACE.line) screens = Math.min(screens, p.getZ(i)); }
     for (const arm of c.rig.arms) { ok(arm.hand.z < screens - 0.1, `the hand rests in front of the screens (${(screens - arm.hand.z).toFixed(2)} m)`); ok(arm.pivot!.y < arm.hand.y - 0.4, 'the lever turns at the floor'); }
@@ -389,6 +391,21 @@ export function podTests({ test, ok, eq }: Bench) {
     ok(Math.abs(shot / 60 - FILM - HAND_BACK) < 0.12, `films for ${(shot / 60).toFixed(2)} s`); for (let i = 0; i < 540; i++) tick(); eq(show.resting, 3, 'at rest'); ok(sparks > 20 && flames > 60 && smoke > 60, `sparks ${sparks}, flames ${flames}, smoke ${smoke}`);
     const parts = show.group.children.filter(o => o.name !== 'Explosionen' && o.name !== 'Schleifspuren'); ok(parts.length === 3 && parts.every(o => Math.hypot(o.position.x - s.x, o.position.z - s.z) < 130 && o.position.y > s.y - 6), 'the wreck lies near the crash');
     me.dead = 0; ok(!show.shoot(cam, me, 1 / 60, ground), 'no film after the return'); for (let k = 0; k < 9; k++) { const o = pod(false); o.dead = 2.6; show.explode(o, make as never, path); for (let i = 0; i < 4; i++) tick(); } eq([show.count, gone], [MAX_WRECKS, 12], 'the oldest wrecks make room'); ok(parts[0].parent !== null, 'the last wreck of the player stays'); show.dispose(); eq(show.count, 0, 'left over');
+  });
+  test('Start: cables, binder, turbine and lift-off follow each other and are over before the countdown is; a restart skips them', () => {
+    eq([wakeAt(0), wakeAt(WAKE_TIME)], [PARKED, AWAKE], 'ends'); ok(WAKE_TIME + WAKE_SPREAD < 3.9, 'longer than the countdown'); const first = (k: keyof Wake, v: number) => { for (let t = 0; t < 4; t += 0.01) if (wakeAt(t)[k] > v) return t; return 9; };
+    const order = [first('cable', 0.5), first('binder', 0.3), first('spool', 0.2), first('lift', 0.2), first('seat', 0.2)]; ok(order.every((t, i) => !i || t > order[i - 1]), `order ${order.map(t => t.toFixed(2)).join(', ')}`); for (let t = 0; t < 4; t += 0.02) { const w = wakeAt(t); ok(w.lift >= 0 && w.lift < 1.1 && w.seat >= 0 && w.seat < 1.1 && w.spool <= 1, `at ${t.toFixed(2)}`); }
+    const pod = (finished = false, place = 1) => ({ finished, place, isPlayer: true, dead: 1, pos: new THREE.Vector3(), vel: new THREE.Vector3(), yaw: 0 }) as unknown as PodState, run = (s: PodStart, p: PodState, secs: number) => { for (let i = 0; i < secs * 60; i++) s.step(1 / 60, [p], undefined as never, new THREE.Color(), () => 0); return { ...s.of(p) }; };
+    const again = new PodStart(), a = pod(); again.begin(); eq(run(again, a, 1), AWAKE, 'a restart starts cold'); const s = new PodStart(), b = pod(); s.park(); eq(run(s, b, 5), PARKED, 'awake during the flight'); s.begin(); ok(run(s, b, 0.8).lift === 0 && s.busy, 'too early'); eq(run(s, b, 3), AWAKE, 'not awake'); ok(!s.busy, 'still busy');
+    const win = pod(true, 1), last = pod(true, 14), e = new PodStart(); const w = run(e, win, 1.4); ok(w.cheer > 0.9 && w.flap > 0.9, `winner ${JSON.stringify(w)}`); eq(run(new PodStart(), last, 1.4).cheer, 0, 'the last one cheers'); eq(run(e, win, CHEER_TIME), AWAKE, 'over');
+  });
+  test('Jubel: every pilot can take a hand off, near and far build, and the lever stays where it is', () => {
+    for (const def of PODS) for (const rival of [false, true]) {
+      const head = PILOTS.find(p => p.id === def.pilotId)!.head, m = rival ? assembleRival(def, segFor(3, true), head, def.colors as [string, string, string]) : assembleHero(def, segFor(3, false), head), move = pilotMotion(m, 0);
+      const top = (joint: number) => { let y = -99, n = 0; for (const g of m.cockpit.values()) { const l = g.attributes.aLiv, p = g.attributes.position; for (let i = 0; i < l.count; i++) if (l.getZ(i) === -joint) { y = Math.max(y, p.getY(i)); n++; } } return n ? y : NaN; };
+      for (let i = 0; i < 90; i++) move(i / 60, 0, 0, 0, 0, 0, 0, 0); const glove = top(9), lever = top(5), other = top(10); for (let i = 0; i < 30; i++) move(1.5 + i / 60, 0, 0, 0, 0, 0, 0, 1);
+      const up = top(9) - glove; /* (under the low dome of the Vespa it is 9 cm) */ ok(up > 0.07, `${def.id}${rival ? ' (Gegner)' : ''}: the hand rises ${up.toFixed(2)} m`); if (!Number.isNaN(lever)) ok(Math.abs(top(5) - lever) < 0.02, `${def.id}: the lever moves ${(top(5) - lever).toFixed(3)} m`); ok(Math.abs(top(10) - other) < 0.03, `${def.id}: the other hand moves`);
+    }
   });
   test('Vorschau: a box that only adds light leaves the see-through picture of the menu see-through', () => { // (a black block round the pod, user 2026-12-27)
     const jet = { r: 0.6, len: 3 }, list = { Strahl: plumeMaterial(new THREE.Color(1, 0.5, 0.2) as never, jet, 14), 'Strahl der Gegner': rivalPlume(0), Binderlicht: floorLight(), Druckwelle: waveMaterial(), Feuerschein: blazeMaterial() };
