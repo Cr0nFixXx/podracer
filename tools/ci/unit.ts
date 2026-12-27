@@ -1,3 +1,5 @@
+import { buildLife, LIFE } from '../../src/game/wildlife';
+import { blattgleiter, dromak, dunstfalter, firnhorn, glaslaeufer, glutfloh, kuestensegler, lastgleiter, moosruecken, reifmotte, roehrenkrabbe, schneelerche, segelrochen, thermiksegler, walzenmuehle } from '../../src/game/fauna';
 import { plan as breakPlan, railId, railOf } from '../../src/game/breakage';
 import { breakShape } from '../../src/game/breakage/shapes';
 import { Pile, RESTING, Road, ROW } from '../../src/game/breakage/motion';
@@ -7308,6 +7310,31 @@ test('near ground: the window keeps what stays, works out only what enters, and 
   ok(w.moveTo(0, 0), 'the first call is a jump'); w.fill(1e6); eq(asked, 1600, 'corners at the start:'); eq(all(), '', 'wrong corner');
   asked = 0; for (let k = 1; k <= 90; k++) { ok(!w.moveTo(k, -k), 'driving is no jump'); w.fill(1e6); } eq(asked, 90 * 79, 'corners over 90 cells:'); eq(all(), '', 'wrong corner after driving'); ok(w.moveTo(900, 900), 'a jump'); w.fill(100); ok(!w.ready, 'not there yet'); w.fill(1e6); eq(all(), '', 'wrong corner after a jump');
   const g = ringGeometry(); eq(g.index!.count / 3, 2 * (128 * 128 * 2 - 62 * 62), 'triangles of both rings:');
+});
+
+// ---- plan step 2J: life
+test('life: no animal and no machine ever comes onto a road or into the way of a pod, while the field passes and afterwards', () => {
+  for (const id of ['boonta', 'dunepass', 'frost', 'jungle', 'malastare', 'magma', 'prism', 'reef', 'oovo']) {
+    const td = trackOf(id), theme = THEMES[td.def.theme], field = makeTerrainField(td, theme, terrainCell(2)), avg = td.main.samples.reduce((a, s) => a + s.y, 0) / td.main.samples.length, water = theme.id === 'aquilaris' ? td.seaY ?? avg - 26 : -1e9, group = new GPU3.Group();
+    const life = buildLife(td, theme, field, water, mulberry32(4711), group, [], 1, []), m = new THREE.Matrix4(), S = td.main.samples, pod = { pos: new GPU3.Vector3(), dead: 0 }, cfg = LIFE[theme.id];
+    const want = [cfg.birds, cfg.herds, cfg.giants, cfg.swarm, cfg.chains, cfg.leap].filter(Boolean).map(c => c!.name), kinds = group.children.map(c => c.name).filter(Boolean); for (const w of want) ok(kinds.includes(w), `${id}: no ${w} found a place`);
+    let seen = 0; for (let k = 0; k < 700; k++) {
+      const s = S[(k * 11) % S.length]; pod.pos.set(s.x, s.y + 1.5, s.z); life.update(k * 0.1, [pod]); if (k % 9) continue;
+      for (const c of group.children as THREE.InstancedMesh[]) { if (!c.name) continue; for (let i = 0; i < c.count; i++) { c.getMatrixAt(i, m); const [x, y, z] = [m.elements[12], m.elements[13], m.elements[14]], e = field.edgeDist(x, z); seen++; if (!(Number.isFinite(x + y + z))) throw new Error(`${id}: ${c.name} ${i} is nowhere`); if (e < 2.5 && y < field.nearest(x, z).s.y + 16) throw new Error(`${id}: ${c.name} ${i} is ${e.toFixed(1)} m from the road edge, ${(y - field.nearest(x, z).s.y).toFixed(1)} m over the road, at ${(k * 0.1).toFixed(1)} s`); } }
+    }
+    ok(id === 'oovo' ? !want.length : seen > 2000, `${id}: only ${seen} looks`);
+  }
+});
+test('life: a swarm beside the road is away from it before the pods are there, and comes back later', () => {
+  const td = trackOf('boonta'), theme = THEMES.desert, field = makeTerrainField(td, theme, terrainCell(2)), group = new GPU3.Group(), life = buildLife(td, theme, field, -1e9, mulberry32(99), group, [], 1, []), mesh = group.children.find(c => c.name === LIFE.desert.swarm!.name) as THREE.InstancedMesh, m = new THREE.Matrix4(), dist = () => { let d = 0; for (let i = 0; i < mesh.count; i++) { mesh.getMatrixAt(i, m); d += field.edgeDist(m.elements[12], m.elements[14]); } return d / mesh.count; };
+  let t = 0; const run = (sec: number, pods: { pos: THREE.Vector3; dead: number }[]) => { for (let k = 0; k < sec * 30; k++) life.update((t += 1 / 30), pods as never); }; run(2, []); const calm = dist(); mesh.getMatrixAt(0, m);
+  const all = Array.from({ length: mesh.count }, (_, i) => { mesh.getMatrixAt(i, m); return { pos: new GPU3.Vector3(m.elements[12], m.elements[13], m.elements[14]), dead: 0 }; }); run(1.4, all as never); const gone = dist(); run(30, []); const back = dist();
+  ok(gone > calm + 7, `from ${calm.toFixed(1)} m to ${gone.toFixed(1)} m in 1.4 s`); ok(Math.abs(back - calm) < 0.6, `${back.toFixed(1)} m half a minute later, ${calm.toFixed(1)} m before`);
+});
+test('life: every animal and machine stands on the ground, looks ahead, carries colour and motion, and stays within its budget', () => {
+  const kinds: [string, () => THREE.BufferGeometry, number, number, number][] = [['Dromak', () => dromak(), 9000, 4.5, 6], ['Firnhorn', firnhorn, 9000, 2.6, 3.8], ['Moosrücken', moosruecken, 12000, 6.4, 9], ['Glasläufer', glaslaeufer, 1600, 0.1, 0.4], ['Röhrenkrabbe', roehrenkrabbe, 2600, 0.15, 0.5], ['Glutfloh', glutfloh, 1800, 0.3, 0.6], ['Walzenmühle', walzenmuehle, 6000, 20, 32], ['Lastgleiter', lastgleiter, 2600, 1.5, 3]];
+  for (const [name, f, most, lo, hi] of kinds) { const g = f(); g.computeBoundingBox(); const b = g.boundingBox!, n = g.attributes.position.count / 3; ok(n <= most, `${name}: ${n} triangles`); ok(b.min.y > -0.35 && b.min.y < 0.3, `${name}: its feet are at ${b.min.y.toFixed(2)} m`); ok(b.max.y >= lo && b.max.y <= hi, `${name}: ${b.max.y.toFixed(2)} m high`); for (const a of ['position', 'normal', 'color', 'aAnim']) ok(g.attributes[a] && [...g.attributes[a].array as Float32Array].every(Number.isFinite), `${name}: ${a}`); }
+  const wings = [schneelerche, () => thermiksegler('#333333', '#aa6633'), blattgleiter, kuestensegler, dunstfalter, reifmotte, segelrochen]; for (const f of wings) { const g = f(), a = [...g.attributes.aAnim.array as Float32Array]; ok(Math.max(...a) > 0.95 && Math.min(...a) < -0.95, 'both wings beat'); ok(g.attributes.position.count / 3 < 2200, `${g.attributes.position.count / 3} triangles for a flyer`); }
 });
 
 // (last: it draws every world with the real post chain on a device made of paper, see shaderlimits.ts)
