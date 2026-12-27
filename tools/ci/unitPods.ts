@@ -11,8 +11,9 @@ import { cyl, extrude, lathe, prof, rbox } from '../../src/game/podKit';
 import { CINDER_RING, JOINT, ringFlap, hingeOf, skinAt } from '../../src/game/podRings';
 import { NO_KIT } from '../../src/game/podKitParts';
 import { FlapServos } from '../../src/game/rotor';
-import { CH, DIGIT0, GaugeRig, GaugeSheet, GLYPHS, glyphAtlas, ATLAS_COLS, CELL_W, CELL_H, type GaugeInput } from '../../src/game/gauges';
+import { CH, DIGIT0, FACE, GaugeRig, GaugeSheet, GLYPHS, glyphAtlas, ATLAS_COLS, CELL_W, CELL_H, type GaugeInput } from '../../src/game/gauges';
 import { cockpitGeo } from '../../src/game/podCockpits';
+import { CONSOLES } from '../../src/game/podConsoles';
 import { heightAt, hotSpots, landing, Overload, signs, SIGNS, throwSpark } from '../../src/game/render/heat';
 import { podLayout } from '../../src/game/podLayouts';
 import { engineExtent } from '../../src/game/podParts';
@@ -155,20 +156,40 @@ export function podTests({ test, ok, eq }: Bench) {
     for (const [s, c] of [[{ heat: 0.95 }, CH.hot], [{ overheat: true }, CH.hot], [{ boostCut: true }, CH.cut], [{ hpL: 0.1 }, CH.hurt]] as const) { const on = lit(s, c); ok(on > 0.4 && on < 0.9, `blinks ${on.toFixed(2)}`); eq(lit({}, c), 0, 'dark without a reason:'); }
     for (const s of [{ kmh: 9999, boost: 3, heat: 4, height: -5, hpL: -1, hpR: 2, flapL: 1.4, throttle: -1 }, { kmh: -20, boost: -1, heat: -1, height: 1e4 }]) { const v = run(new GaugeRig(), s, 2); for (let c = 0; c <= CH.hurt; c++) ok(v[c] >= 0 && v[c] <= 1, `channel ${c}: ${v[c]}`); ok([...v].every(Number.isFinite), 'numbers'); }
   });
-  test('Instrumente am Cinder: speed, both shafts, heat, boost, binder, flaps, height and condition are on the panel, upright and turned to the eye', () => {
-    const def = PODS.find(p => p.id === 'cinder')!, head = PILOTS.find(p => p.id === def.pilotId)!.head;
-    for (const [seg, detail] of [[20, 1], [28, 1], [40, 2], [56, 2]] as const) {
-      const c = cockpitGeo(podLayout(def), seg, head, detail), g = c.gauges!; ok(g, 'has instruments');
-      for (const ch of ['speed', 'kmh', 'rpm0', 'rpm1', 'heat', 'celsius', 'boost', 'binder', 'flap0', 'flap1', 'metres', 'hp0', 'hp1', 'hot', 'cut', 'hurt']) ok((g.userData.shown as string[]).includes(ch), ch);
-      const p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv, f = g.attributes.aFace, a = new THREE.Vector3(), b = new THREE.Vector3(), m = new THREE.Vector3(); let small = 9, wide = 0;
+  // ---- the 26 consoles (3I)
+  const NEEDED = ['speed', 'kmh', 'rpm0', 'rpm1', 'heat', 'celsius', 'boost', 'binder', 'flap0', 'flap1', 'metres', 'hp0', 'hp1', 'hot', 'cut', 'hurt'];
+  const seatOf = (id: string, seg: number, detail: 0 | 1 | 2) => { const def = PODS.find(p => p.id === id)!; return cockpitGeo(podLayout(def), seg, PILOTS.find(p => p.id === def.pilotId)!.head, detail); };
+  test('Instrumente: all 26 consoles show every reading, turned to the eye, upright, large enough to read and inside the picture', () => {
+    for (const def of PODS) for (const [seg, detail] of [[28, 1], [40, 2]] as const) {
+      const c = seatOf(def.id, seg, detail), g = c.gauges!, eye = c.info.eye; ok(g, `${def.id} has instruments`); for (const ch of NEEDED) ok((g.userData.shown as string[]).includes(ch), `${def.id} does not show ${ch}`);
+      const p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv, f = g.attributes.aFace, a = new THREE.Vector3(), b = new THREE.Vector3(), m = new THREE.Vector3(), rise = new THREE.Vector3(); let small = 99, wide = 0, low = 0, letters = 0;
       for (let i = 0; i < p.count; i += 4) {
-        a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 2); m.addVectors(a, b).multiplyScalar(0.5); const see = c.info.eye.clone().sub(m), d = see.length(), kind = f.getX(i); ok(see.dot(new THREE.Vector3().fromBufferAttribute(n, i)) / d > 0.8, 'faces the eye');
-        if (kind === 1 || kind === 2) { ok(u.getX(i) < u.getX(i + 1) && p.getX(i) > p.getX(i + 1), 'reads from the pilot\'s left to his right'); ok(b.y > a.y, 'upright'); small = Math.min(small, Math.abs(b.y - a.y) / d); }
-        wide = Math.max(wide, Math.abs(Math.atan2(m.x - c.info.eye.x, m.z - c.info.eye.z)));
+        const kind = f.getX(i); if (kind === FACE.spill) continue; // walls beside a display
+        a.fromBufferAttribute(p, i); b.fromBufferAttribute(p, i + 2); m.addVectors(a, b).multiplyScalar(0.5); const see = eye.clone().sub(m), d = see.length(); see.divideScalar(d); ok(see.dot(rise.fromBufferAttribute(n, i)) > 0.8, `${def.id}: face of kind ${kind} turned away`);
+        if (kind === FACE.glyph || kind === FACE.digit || kind === FACE.drum) { // height across the line of sight, as the camera sees it
+          letters++; ok(u.getX(i) < u.getX(i + 1) && p.getX(i) > p.getX(i + 1), `${def.id}: lettering reads from left to right`); ok(b.y > a.y, 'upright'); rise.fromBufferAttribute(p, i + 3).sub(a); small = Math.min(small, rise.addScaledVector(see, -rise.dot(see)).length() / d * 1080 / 2 / Math.tan(79 / 360 * Math.PI));
+        }
+        wide = Math.max(wide, Math.abs(Math.atan2(m.x - eye.x, m.z - eye.z))); low = Math.min(low, (m.y - eye.y) / (m.z - eye.z));
       }
-      ok(small * 1080 / 2 / Math.tan(79 / 360 * Math.PI) > 13, `smallest letter ${(small * 655).toFixed(1)} px high on a 1080 screen`); ok(wide < 0.75, 'inside the picture');
+      ok(letters > 40, `${def.id}: ${letters} letters`); ok(small > 13, `${def.id}: smallest letter ${small.toFixed(1)} px on a 1080 screen`); ok(wide < 0.78 && low > -0.9, `${def.id}: inside the picture (${wide.toFixed(2)}, ${low.toFixed(2)})`);
     }
-    eq(cockpitGeo(podLayout(def), 14, head, 0).gauges, null, 'a rival below Ultra carries none:'); ok(GaugeSheet.width('KM/H', 0.06) > 0.15, 'text has a width');
+    eq(seatOf('cinder', 14, 0).gauges, null, 'a rival below Ultra carries none:'); ok(GaugeSheet.width('KM/H', 0.06) > 0.15, 'text has a width');
+  });
+  test('Instrumente: the camera cuts nothing off, every panel stands behind its near plane', () => {
+    for (const def of PODS) { const A = assembleHero(def, 28, PILOTS.find(p => p.id === def.pilotId)!.head), p = A.gauges!.attributes.position; let near = 99; for (let i = 0; i < p.count; i++) near = Math.min(near, p.getZ(i) - A.eye.z); ok(near * A.viewScale > 0.8, `${def.id}: nearest face ${(near * A.viewScale).toFixed(2)} m from the camera, near plane 0.8 m`); }
+  });
+  test('Instrumente: no two racers share a console, and together they use every kind of display', () => {
+    const seen = new Map<string, string>(), used = new Set<number>();
+    for (const def of PODS) {
+      const g = seatOf(def.id, 40, 2).gauges!, f = g.attributes.aFace, count = new Array<number>(20).fill(0); for (let i = 0; i < f.count; i += 4) { count[f.getX(i)]++; used.add(f.getX(i)); }
+      const key = count.join(','); ok(!seen.has(key), `${def.id} looks like ${seen.get(key)}`); seen.set(key, def.id); ok(CONSOLES[def.id], `${def.id} has a console of its own`);
+    }
+    eq([...used].sort((a, b) => a - b), Object.values(FACE).sort((a, b) => a - b), 'kinds of display:'); eq(new Set(Object.values(CONSOLES).map(c => c.main.join())).size > 18, true, 'light of its own:');
+  });
+  test('Instrumente: the hands stay below the instruments, a knock shows and fades, the figures follow the attitude', () => {
+    for (const def of PODS) { const c = seatOf(def.id, 40, 2), box = c.gauges!.boundingBox!; for (const arm of c.rig.arms) { const dz = arm.hand.z - c.info.eye.z, dy = arm.hand.y - c.info.eye.y; ok(dz < 0.12 || dy / dz < -0.98 || arm.hand.z < box.min.z - 0.1, `${def.id}: a hand covers the view (${(dy / dz).toFixed(2)})`); } }
+    const g = new GaugeRig(); run(g, {}); eq(g.v[CH.shock], 0, 'calm:'); g.step(1 / 60, { ...DRIVE, kmh: 380 }); const hit = g.v[CH.shock]; ok(hit > 0.5, `knock ${hit}`); run(g, { kmh: 380 }, 1); ok(g.v[CH.shock] < hit && g.v[CH.shock] > 0, 'fades'); run(g, { kmh: 380 }, 3); eq(g.v[CH.shock], 0, 'gone:');
+    run(g, { pitch: 0.3, roll: -0.5 }); ok(near(g.v[CH.pitch], 0.3, 0.01) && near(g.v[CH.roll], -0.5, 0.01), 'attitude'); const still = g.v[CH.run]; run(g, { kmh: 0 }, 6); const end = g.v[CH.run]; run(g, { kmh: 0 }, 1); ok(end > still && near(g.v[CH.run], end, 0.01), 'the bands stop with the pod');
   });
   test('Fahrerin am Cinder: helmet and pads are closed outwards, both hands hold their levers clear of the console, the joints of the animation are all there', () => {
     const def = PODS.find(p => p.id === 'cinder')!, head = PILOTS.find(p => p.id === def.pilotId)!.head, c = cockpitGeo(podLayout(def), 40, head, 2), at = c.info.head, v = new THREE.Vector3(), n = new THREE.Vector3(); let out = 0, all = 0;

@@ -1,6 +1,7 @@
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
-import { coated } from './render/coat';
+import { COAT, coated } from './render/coat';
+import { macroTexture } from './textures';
 import { braidNormal, carbonTexture, hazardTexture, hullTextures, interiorTextures, millFinish, type HullTex } from './podTextures';
 import type { MatKey } from './podKit';
 import type { styleChoices } from './styleChoices';
@@ -558,7 +559,8 @@ export function sharedPodMaterials(texSize: number) {
     castAlloy: alloy(steel, dark), trimAlloy: alloy(copper, chrome),
     rubber: new THREE.MeshStandardMaterial({ color: '#151517', metalness: 0.08, roughness: 0.65, normalMap: braid, normalScale: new THREE.Vector2(0.7, 0.7) }),
     carbon: new THREE.MeshStandardMaterial({ map: carbon, bumpMap: carbon, bumpScale: 0.034, metalness: 0.27, roughness: 0.39, envMapIntensity: 1.04 }),
-    interior: new THREE.MeshStandardMaterial({ map: it.map, normalMap: it.normal, normalScale: new THREE.Vector2(0.54, 0.54), emissiveMap: it.emissive, emissive: '#ffffff', emissiveIntensity: 0.85, roughness: 0.72, metalness: 0.1, side: THREE.DoubleSide }),
+    // brighter than its texture: the tubs used to be black holes round the instruments
+    interior: new THREE.MeshStandardMaterial({ color: new THREE.Color(2.3, 2.25, 2.2), map: it.map, normalMap: it.normal, normalScale: new THREE.Vector2(0.54, 0.54), emissiveMap: it.emissive, emissive: '#ffffff', emissiveIntensity: 0.85, roughness: 0.72, metalness: 0.1, side: THREE.DoubleSide }),
     leather: new THREE.MeshStandardMaterial({ color: '#53372b', roughness: 0.82, metalness: 0.0, bumpMap: t.finish, bumpScale: 0.018 }),
     visor: new THREE.MeshStandardMaterial({ color: '#0e1a24', metalness: 0.92, roughness: 0.14, envMapIntensity: 1.25 }),
     hazard: new THREE.MeshStandardMaterial({ map: hazard, roughnessMap: t.finish, roughness: 0.81, metalness: 0.22 }),
@@ -568,6 +570,19 @@ export function sharedPodMaterials(texSize: number) {
   return m;
 }
 
+/** Light in a cabin: the instruments and their warnings shine on everything round them. The player's cockpit gets copies of the shared
+ *  materials for it, so the scene needs no further lamp. `at` = where the light stands (body space), `glow` = its colour times strength. */
+export function cabinMaterials(shared: Record<string, THREE.Material>) {
+  const at = uniform(new THREE.Vector3()), glow = uniform(new THREE.Color(0, 0, 0)), to = at.sub(TSL.positionLocal), d = length(to).add(0.001).toVar(), face = max(dot(TSL.normalLocal, to.div(d)), 0).mul(0.82).add(0.18), light = glow.mul(face).div(d.mul(d).mul(7).add(1)).mul(oneMinus(smoothstep(0.45, 1.25, d)));
+  const mats: Record<string, THREE.Material> = {};
+  for (const key of ['leather', 'carbon', 'interior', 'rubber', 'steel', 'dark', 'chrome', 'copper', 'visor', 'hazard']) {
+    const src = shared[key]; if (!src) continue; let m = src as THREE.MeshStandardNodeMaterial;
+    if (m.isNodeMaterial) m = m.clone(); else { m = new THREE.MeshStandardNodeMaterial(); const to = m as unknown as Record<string, unknown>, from = src as unknown as Record<string, unknown>; for (const k of Object.keys(from)) if (!['uuid', 'id', 'version', 'type', 'userData', '_listeners'].includes(k) && !k.startsWith('is')) to[k] = from[k]; }
+    m.userData = {}; m.emissiveNode = ((m.emissiveNode as N) ?? TSL.materialEmissive).add(TSL.diffuseColor.rgb.add(TSL.specularColor.mul(0.8)).mul(light)); mats[key] = m;
+  }
+  return { mats, at: at as { value: THREE.Vector3 }, glow: glow as { value: THREE.Color } };
+}
+
 /** All canopy tints share the shader; only colour, opacity, metalness and roughness vary. */
 const CANOPY: [string, number, number, number][] & { length: typeof styleChoices.canopy.length } = [
   ['#9fd4ff', 0.28, 0.1, 0.12], ['#20262e', 0.62, 0.2, 0.16], ['#ffab3d', 0.42, 0.15, 0.12],
@@ -575,11 +590,22 @@ const CANOPY: [string, number, number, number][] & { length: typeof styleChoices
   ['#1eb999', 0.63, 0.37, 0.108], ['#bb1736', 0.71, 0.54, 0.104], ['#ffcb64', 0.78, 0.91, 0.069],
   ['#d86f46', 0.75, 0.82, 0.124], ['#12376c', 0.81, 0.48, 0.084], ['#b4f8de', 0.49, 0.56, 0.157],
 ];
+/** Glass that carries the weather of the world (`COAT`): dust in patches, frost from thin places, drops that sit and drops that run aft. */
+function weatherGlass(p: THREE.MeshStandardMaterialParameters) {
+  const m = new THREE.MeshStandardNodeMaterial(p as object), D = COAT.dust as unknown as N, F = COAT.frost as unknown as N, W = COAT.wet as unknown as N, P = TSL.positionLocal, q = vec2(P.x, P.y.sub(P.z.mul(0.55)));
+  const wide = texture(macroTexture(), q.mul(vec2(0.47, 0.39))), near = texture(macroTexture(), q.mul(vec2(2.9, 2.3)).add(0.37)), rnd = (c: N) => fract(sin(dot(c, vec2(12.9898, 78.233))).mul(43758.5453));
+  const dust = smoothstep(0.42, 0.86, wide.r.mul(0.62).add(near.g.mul(0.44))).mul(D), frost = smoothstep(0.5, 0.92, near.b.mul(0.62).add(wide.g.mul(0.5))).mul(F);
+  const drops = (cell: number, run: number) => { const g = vec2(q.x, q.y.add(TSL.time.mul(run))).mul(1 / cell), c = floorN(g), a = rnd(c), b = rnd(c.add(7.1)), o = fract(g).sub(0.5).sub(vec2(a.sub(0.5), b.sub(0.5)).mul(0.5)), r = b.mul(0.17).add(0.09), l = length(vec2(o.x, o.y.mul(run ? 0.45 : 1))).div(r); return { on: oneMinus(smoothstep(0.82, 1, l)).mul(step(float(1).sub(W.mul(run ? 0.34 : 0.7)), rnd(c.add(3.3)))), l, top: o.y.div(r) }; };
+  const still = drops(0.021, 0), going = drops(0.034, 0.42), wet = max(still.on, going.on), bright = clamp(select(going.on.greaterThan(still.on), going.top, still.top).mul(0.5).add(0.5), 0, 1);
+  m.colorNode = mix(mix(mix(materialColor.rgb, COAT.colour as unknown as N, clamp(dust.mul(1.5), 0, 1)), vec3(0.76, 0.84, 0.92), clamp(frost.mul(1.4), 0, 1)), mix(vec3(0.12, 0.14, 0.16), vec3(0.85, 0.9, 0.95), bright), wet.mul(0.75));
+  m.opacityNode = clamp(TSL.materialOpacity.add(dust.mul(0.3)).add(frost.mul(0.38)).add(wet.mul(0.3)), 0, 0.96); m.roughnessNode = mix(materialRoughness.add(dust.mul(0.5)).add(frost.mul(0.45)).min(1), float(0.06), wet);
+  return m;
+}
 const canopyCache: (THREE.MeshStandardMaterial | undefined)[] = [];
 export function canopyGlass(tint: number) {
   const i = Math.max(0, Math.min(CANOPY.length - 1, Math.round(tint) || 0));
   let m = canopyCache[i];
-  if (!m) { const [color, opacity, metalness, roughness] = CANOPY[i]; m = new THREE.MeshStandardMaterial({ color, metalness, roughness, transparent: true, opacity, envMapIntensity: i === 3 ? 1.6 : 1.2, side: THREE.DoubleSide, depthWrite: false }); m.userData.shared = true; canopyCache[i] = m; }
+  if (!m) { const [color, opacity, metalness, roughness] = CANOPY[i]; m = weatherGlass({ color, metalness, roughness, transparent: true, opacity, envMapIntensity: i === 3 ? 1.6 : 1.2, side: THREE.DoubleSide, depthWrite: false }) as unknown as THREE.MeshStandardMaterial; m.userData.shared = true; canopyCache[i] = m; }
   return m;
 }
 

@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ## TASK DESCRIPTION
 
-**Session Number:** 2
+**Session Number:** 3
 
 **Goal:** 26 Pods, ihre Cockpits, Fahrer und Schäden auf das Niveau des Demo-Racers heben.
 
@@ -75,24 +75,19 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### CURRENT PART/STEP
 
-**Step:** 3E
+**Step:** 3I
 
-**Status:** `VERIFIED`
-**Anmerkung vom User:** Das Cockpit wirkt noch etwas "flach" überarbeite es noch etwas. Mehr Varität: jeder pod muss ein etwas anderes angepasstes cockpit design haben. 
+**Status:** `PENDING_CHECKS`
+**Anmerkung vom User (26.12., umgesetzt, Freigabe offen):** Das Cockpit wirkt noch etwas "flach" überarbeite es noch etwas. Mehr Varität: jeder pod muss ein etwas anderes angepasstes cockpit design haben.
 
-3A und 3B abgenommen (`5f49174`), 3C und 3D am Cinder abgenommen (`7ea7ad9`). 3I und 3J am Cinder abgenommen (`b85aec4`), die übrigen 25 Racer haben noch das alte Pult und den alten Fahrer. 3E für alle Racer abgenommen (`8897c8b`), Binderlicht auf dem Lack ebenso (`6cf301e`).
-
-- **3E, alle Racer:** `render/heat.ts` mit Stufen (`signs`), Quellen je Triebwerk (`hotSpots`), Abprallern am Boden. Im Bild nur am Cinder auf `boonta` gesehen. Der dunkle Rauch ist gegen den Himmel schwach.
-
-- **3I am Cinder:** `gauges.ts` (Strichschrift, Anzeigeflächen, Fahrdaten, Ausfall), `gaugesMaterial.ts` (ein Material, ein Zeichenaufruf), Pult mit drei Bildschirmen, Warnzeile, Schaltern. +X liegt für den Piloten links. Offen: Kabinenlicht aus Warnlampen, Tropfen und Staub auf der Scheibe.
-- **3J am Cinder:** `pilotForge.ts` (Anzug mit Falten, Gurte, greifende Handschuhe, Hebel, eigener Helm), leichte Ausführung bis „Hoch“. Offen: Haut, Augen, Fell der übrigen Kopftypen, Jubel, Porträts.
-
-- **3C, fertig am Cinder:** Segmentring (`podRings.ts`), Tuning „Luftbremse“ öffnet zwei, dann vier weitere Felder auf der Innenflanke (`innerMoving`), bündig, 4 mm Fuge, Schacht, dreistufige Hydraulik, Rippen, Flattern. Filmbezug in den Klappenformen ersetzt. Offen: Schuppenfächer, Lamellenfeld, Spreizkiemen, Schwenkflügel (mit den Racern aus 3M), Versatz oben/unten beim Nicken.
-- **3D, fertig:** Abgasstrahl als Raymarching mit Kern, Mantel, Schockzellen (`render/exhaust.ts`, Spieler ab Ultra), geschlossene Verdichterschaufeln am Cinder, Glut der Düse nach Last. Offen: räumliches Hitzeflimmern, Schleier bei hoher Drehzahl, Binderlicht am Boden (auf dem Lack fertig, `uArc` in `hullMaterial`), Strahl der Gegner.
+- **3I, alle 26 Racer:** `podConsoles.ts` mit einem eigenen Pult je Racer aus tiefen Bausteinen (Dosen, versenkte Schirme, Hauben, Röhren, Seitenkonsolen). `gauges.ts` kann 17 Arten von Anzeigen, alle mit Fahrdaten. Mindestschrift 15 Pixel, aus dem Abstand zum Auge berechnet. Kabinenlicht aus Instrumenten und Warnungen, Scheibe mit Staub, Reif und Tropfen aus `COAT`.
+- **3J, alle 26 Racer ab Ultra:** Anzug mit Falten, Gurte, greifende Handschuhe und Hebel aus `pilotForge.ts`, jeder Fahrer behält seinen Kopf. Offen: Haut, Augen und Fell der acht übrigen Kopftypen, Jubel, Porträts.
+- **3C, fertig am Cinder:** Segmentring (`podRings.ts`). Offen: Schuppenfächer, Lamellenfeld, Spreizkiemen, Schwenkflügel (mit den Racern aus 3M), Versatz oben/unten beim Nicken.
+- **3D:** Abgasstrahl, Verdichterschaufeln, Glut und Binderlicht auf dem Lack fertig. Offen: räumliches Hitzeflimmern, Schleier bei hoher Drehzahl, Binderlicht am Boden, Strahl der Gegner.
 
 ### NEXT STEP
 
-Die Freigabe des Auftraggebers für das Musterstück einholen ([Bericht mit Bildern](docs/verlauf/teil3/2026-12-26-cinder-cockpit.md)). Bis dahin 3D zu Ende bringen: räumliches Hitzeflimmern, Schleier bei hoher Drehzahl, Binderlicht am Boden, Strahl der Gegner.
+`bash tools/harness/gates.sh stand` auf der CPU-Maschine auswerten. Danach die Freigabe des Auftraggebers für die 26 Cockpits einholen ([Bericht](docs/verlauf/teil3/2026-12-27-cockpits.md)) und mit 3J (Köpfe) oder dem Rest von 3D weitermachen.
 
 ### BITTEN AN TEIL 2
 
@@ -102,6 +97,7 @@ Die Freigabe des Auftraggebers für das Musterstück einholen ([Bericht mit Bild
 
 #### FILES
 
+- `podConsoles.ts` (neu), `gauges.ts`, `gaugesMaterial.ts`: 26 Pulte, neue Anzeigearten, 3I. `podCockpits.ts`: altes Einheitspult entfernt, neuer Körper für alle Fahrer, Spanten in den Wannen. `podModel.ts`, `podMaterials.ts` (`cabinMaterials`, `weatherGlass`): Kabinenlicht und Scheibenwetter. `podKit.ts`: einfache Unterlegscheiben in Schraubenkränzen, spart bis zu 40.000 Dreiecke. `unitPods.ts`: Instrumententests für alle 26, `pods-baseline.json` neu gemessen.
 - `podMaterials.ts` (`uArc`, `uArcCol`), `podModel.ts` (`arcs`): Binderlicht auf dem Lack, 3D.
 - `render/heat.ts` (neu), `podModel.ts` (`hotSpots`, Glut nahe dem Limit), `Game.ts` (ein Aufruf statt der alten Funkenzeile), `unitPods.ts`: 3E. `docs/regeln/pods.md`, `docs/verlauf/teil3/`: Regeln und Bericht.
 - `gauges.ts`, `gaugesMaterial.ts`, `pilotForge.ts` (neu), `podCockpits.ts` (Pult, Fahrerin, Wanne, Scheibenbeschläge aller Racer), `podAssembly.ts`, `podModel.ts`, `podMaterials.ts` (Anzugstoff, ruhigeres dunkles Metall), `shaderlimits.ts`, `unitPods.ts`, `tools/harness/pods.ts` (`seat`, `probe`), `pods-baseline.json`: 3I, 3J.
@@ -124,6 +120,10 @@ Die Freigabe des Auftraggebers für das Musterstück einholen ([Bericht mit Bild
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 27.12. 00:32 | 3I | `THIS` | `bash tools/harness/gates.sh stand` | PENDING | |
+| 27.12. 00:33 | 3I | Arbeitsstand | Rennen vom Sitz: vier Racer auf `boonta` (Tag, Nacht), Nautil im Regen auf `jungle`, Khepra auf WebGL2 | PASS | keine Meldung |
+| 27.12. 00:32 | 3I, 3J | Arbeitsstand | Pod-Audit aller 26 nach `UPDATE=write` | PASS | Hülle nicht neu gemessen: zwei Pulte (Vespa 40 cm, Voltspire 7 cm) ragten heraus und wurden angepasst. Tenroc mit Anbauteilen 492.698 von 500.000 |
+| 27.12. 00:32 | 3I | Arbeitsstand | Bild vom Sitz für alle 26, WebGPU, vier Durchgänge | PASS | keine Shadermeldung, alle 16 Pflichtwerte je Pult. Vorher gefunden und behoben: Vespa-Pult von der Nahgrenze abgeschnitten, jetzt Test für alle 26 |
 | 26.12. 21:39 | 3D | `6cf301e` | `bash tools/harness/gates.sh` | PASS | alle fünf, 456 Modultests, alle Strecken, 682 s |
 | 26.12. 21:26 | 3D | Arbeitsstand | Binderlicht: Halle auf WebGPU und WebGL2, Rennen bei Nacht | PASS | keine Shadermeldung, nichts ausgebrannt |
 | 26.12. 21:34 | 3E | `8897c8b` | `bash tools/harness/gates.sh` | PASS | alle fünf, 456 Modultests, alle Strecken, 698 s |
@@ -155,7 +155,8 @@ Die Freigabe des Auftraggebers für das Musterstück einholen ([Bericht mit Bild
 
 ## COMMITS
 
-- `THIS` Quittung für 3E und das Binderlicht.
+- `THIS` 3I: 26 eigene Pulte mit Tiefe, Kabinenlicht, Scheibenwetter. 3J: neuer Körper für alle Fahrer.
+- `1298676` Quittung für 3E und das Binderlicht.
 - `6cf301e` 3D: Binderlicht auf dem Lack.
 - `8897c8b` 3E: Überlast in Stufen, Funken mit Aufprall, Regeln und Bericht.
 - `b85aec4` 3I und 3J am Cinder: Instrumente mit Fahrdaten, Fahrerin, Scheibenbeschläge.

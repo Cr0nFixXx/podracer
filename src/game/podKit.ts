@@ -396,12 +396,20 @@ export function flameGeo(rn: number, len: number, seg: number) {
   return spun(prof(pts), seg, 0);
 }
 
+/** Plain washer for rings of bolts on Ultra: its chamfer would be smaller than a pixel and cost more than the bolt itself. */
+function washer(r: number) {
+  const n = 8, h = r * 0.28, pos: number[] = [], nor: number[] = [], uv: number[] = [], idx: number[] = [];
+  for (let i = 0; i <= n; i++) { const a = i / n * Math.PI * 2, x = Math.cos(a), z = Math.sin(a), R = r * 1.48; pos.push(x * R, 0, z * R, x * R, h, z * R, x * R, h, z * R); nor.push(x, 0, z, x, 0, z, 0, 1, 0); uv.push(a * R, 0, a * R, h, x * R, z * R); if (i < n) { const o = i * 3; idx.push(o, o + 1, o + 4, o, o + 4, o + 3); } }
+  const c = pos.length / 3; pos.push(0, h, 0); nor.push(0, 1, 0); uv.push(0, 0); for (let i = 0; i < n; i++) idx.push(c, i * 3 + 5, i * 3 + 2);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); return ensureMask(g);
+}
+
 /** Ring of bolt heads facing +Z (or outward when `radialOut`). */
 export function boltRing(R: number, count: number, r: number, z: number, radialOut = false) {
   const lv = forgeLevel();
   return radial(() => {
     if (lv) { // hexagon head on a washer, as tall as the plain one
-      const p = boltParts(r, lv === 2), b = mergeGeometries(p, false)!; p.forEach(x => x.dispose());
+      const p = boltParts(r, lv === 2); if (lv === 1) { p[0].dispose(); p[0] = washer(r); } const b = mergeGeometries(p, false)!; p.forEach(x => x.dispose());
       if (radialOut) b.translate(0, R - r * 0.35, z); else { b.rotateX(Math.PI / 2); b.translate(0, R, z - r * 0.33); }
       return b;
     }

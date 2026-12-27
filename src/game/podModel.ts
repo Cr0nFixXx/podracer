@@ -15,16 +15,17 @@ import { millFinish } from './podTextures';
 import { EngineSmoke } from './failure';
 import { lampSockets } from './lights';
 import { plumeBox, plumeMaterial } from './render/exhaust';
-import { GaugeRig } from './gauges';
+import { CH, GaugeRig } from './gauges';
 import { gaugeMaterial } from './gaugesMaterial';
+import { consoleLight } from './podConsoles';
 import { hotSpots, type HotSpot } from './render/heat';
 import {
   binderMaterial, cableFlexMaterial, distantExhaust, flameMaterial, flapHardwareMaterial, flapRamMaterial, hullMaterial, podSharedTime,
   sharedOpponentBinderMaterial, sharedOpponentFlameMaterial, sharedOpponentHullMaterial,
-  sharedPodMaterials, skinMaterial, suitMaterial, canopyGlass, type FxU, type HullU, petalMaterial, HIT_MARKS } from './podMaterials';
+  sharedPodMaterials, skinMaterial, suitMaterial, canopyGlass, cabinMaterials, type FxU, type HullU, petalMaterial, HIT_MARKS } from './podMaterials';
 
 interface Driver { input?: { brake: number }; steer: number; roll: number; rollCtl?: number; slideK?: number; shake: number; structure?: Chassis;
-  /** what the instruments show besides the arguments of `update` (all in `PodState`) */ vel?: { x: number; z: number }; pos?: { y: number }; groundY?: number; lap?: number; overheat?: boolean; boostFault?: boolean }
+  /** what the instruments show besides the arguments of `update` (all in `PodState`) */ vel?: { x: number; z: number }; pos?: { y: number }; groundY?: number; lap?: number; overheat?: boolean; boostFault?: boolean; pitch?: number }
 
 function pressureMotion(engines: THREE.Object3D[], drive: DriveRig) {
   const sliders: { weights: number[]; index: number; side: number }[] = [];
@@ -388,14 +389,16 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
   const cabFlex = cabMat.userData.uFlex as { value: THREE.Vector4 };
   const cabMount = cabMat.userData.mount as { value: THREE.Matrix4 };
   const own: THREE.Material[] = [hullL, hullR, hullC, glow, flameL, coreL, flameR, coreR, cabMat];
-  const matFor = (k: string, hull: THREE.Material) => (k === 'hull' ? hull : k === 'glow' ? glow : k === 'suit' ? suit : k === 'skin' ? skin : shared[k]);
+  // the player's cockpit is lit by its own instruments: copies of the shared materials with a lamp of their own
+  const cabin = A.gauges ? cabinMaterials(shared) : null; if (cabin) Object.values(cabin.mats).forEach(m => own.push(m));
+  const matFor = (k: string, hull: THREE.Material, inside = false) => (k === 'hull' ? hull : k === 'glow' ? glow : k === 'suit' ? suit : k === 'skin' ? skin : (inside && cabin?.mats[k]) || shared[k]);
 
   const hiders: Hider[] = []; // meshes that carry Bruchteile or the pilot
   const hotMeshes: { m: THREE.Mesh; side: number }[] = []; // metals that glow at the nozzle (userData.glow)
   const addMeshes = (parts: Map<string, THREE.BufferGeometry>, parent: THREE.Object3D, hull: THREE.Material, where: 'cockpit' | number) => {
     const made: { k: string; m: THREE.Mesh }[] = [];
     for (const [k, g] of parts) {
-      const mat = matFor(k, hull); if (!mat) continue;
+      const mat = matFor(k, hull, where === 'cockpit'); if (!mat) continue;
       const m = new THREE.Mesh(g, mat); const fx = k === 'glow' || k === 'glass';
       m.castShadow = !fx && SHADOW_KEYS.has(k); m.receiveShadow = !fx; m.userData.glow = 0;
       if (where !== 'cockpit' && k !== 'hull') hotMeshes.push({ m, side: A.banks[where].side });
@@ -478,7 +481,9 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
   };
   // instruments: one mesh, its numbers are uniforms
   const gauges = A.gauges && new GaugeRig();
-  if (A.gauges && gauges) { const gm = gaugeMaterial(gauges, new THREE.Color(1, 0.84, 0.62), linkCol); own.push(gm); const m = new THREE.Mesh(A.gauges, gm); m.name = 'Instrumente'; m.castShadow = m.receiveShadow = false; ckView.add(m); }
+  if (A.gauges && gauges) { const gm = gaugeMaterial(gauges, new THREE.Color(...consoleLight(A.layout.cockpit.design ?? def.id)), linkCol); own.push(gm); const m = new THREE.Mesh(A.gauges, gm); m.name = 'Instrumente'; m.castShadow = m.receiveShadow = false; ckView.add(m); }
+  const cabinTone = new THREE.Color(...consoleLight(A.layout.cockpit.design ?? def.id)), cabinRed = new THREE.Color(1, 0.09, 0.03);
+  if (cabin && A.gauges) { const box = A.gauges.boundingBox ?? (A.gauges.computeBoundingBox(), A.gauges.boundingBox!); box.getCenter(cabin.at.value).lerp(A.eye, 0.34); (hullC.userData.u as HullU).uArc.value.set(cabin.at.value.x, cabin.at.value.y, cabin.at.value.z, 0.09); }
   const cabMesh = new THREE.Mesh(A.cables, cabMat); cabMesh.castShadow = false; cabMesh.receiveShadow = true; body.add(cabMesh);
 
   let binderU: FxU | null = null;
@@ -624,7 +629,11 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     if (gauges) {
       const v = driver?.vel, limit = 1.05; // full travel of the servos, rad
       gauges.step(dtF, { kmh: v ? Math.hypot(v.x, v.z) * 3.6 : 0, throttle: thrK, boost: boostK, heat, hpL: dmgL, hpR: dmgR, flapL: servos.angle(-1) / limit, flapR: servos.angle(1) / limit,
-        height: driver?.pos ? driver.pos.y - (driver.groundY ?? 0) : 0, lap: driver?.lap ?? 0, overheat: !!driver?.overheat, boostCut: !!driver?.boostFault });
+        height: driver?.pos ? driver.pos.y - (driver.groundY ?? 0) : 0, lap: driver?.lap ?? 0, overheat: !!driver?.overheat, boostCut: !!driver?.boostFault, pitch: driver?.pitch ?? 0, roll: driver?.roll ?? 0 });
+      if (cabin) { // light of the panel, red with a warning, uneven when a side fails
+        const q = gauges.v, warn = Math.max(q[CH.hot], q[CH.hurt], q[CH.cut] * 0.6), sick = Math.max(q[CH.fault0], q[CH.fault1]), beat = 1 - sick * (Math.sin(t * 47) * Math.sin(t * 19) > 0.3 ? 0.7 : 0.1);
+        cabin.glow.value.copy(cabinTone).multiplyScalar(0.17 * beat); if (warn) cabin.glow.value.lerp(cabinRed, 0.3 * warn); (hullC.userData.u as HullU).uArcCol.value.copy(cabin.glow.value);
+      }
     }
     // dash lamps: boost (cyan while boosting) · heat (green → amber → red, blinks near the limit) · damage (worse engine side)
     const blink = Math.sin(t * 14) > 0 ? 1 : 0.25, hpMin = Math.min(dmgL, dmgR);

@@ -156,7 +156,7 @@ const LAYOUTS: Record<string, (def: PodDef) => PodLayout> = {
   rattis: () => {
     const s = spec(6, 0.85, 'blade', 4, 14);
     return {
-      engines: pair(s, 1.7, 0, 2.5), cockpit: { hw: 0.78, len: 2.6, ...raised(-0.1, 0.85), z: -3.2, pilot: 0.92, viewScale: 1.9 }, binders: MAIN, livery: 2,
+      engines: pair(s, 1.7, 0, 2.5), cockpit: { hw: 0.78, len: 2.6, ...raised(-0.1, 0.85), z: -3.2, pilot: 0.92, /* the comb stands 0.3 m before the eye: enlarged past the near plane */ viewScale: 2.95 }, binders: MAIN, livery: 2,
       engineExtras: (pb, _L, hi) => {
         for (const sd of SIDES) {
           // Session 20: twin feelers on every engine, landing skids underneath and a stripe band like the wasp body
