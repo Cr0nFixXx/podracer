@@ -10,7 +10,7 @@ import { detailNormalTexture, macroTexture } from '../textures';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { Fn, abs, attribute, clamp, float, max, mix, normalLocal, normalMap, normalWorldGeometry, normalize, oneMinus, positionLocal, positionWorld, sin, smoothstep, texture, time, uniform, uv, vec2, vec3, vec4 } = TSL;
+const { Fn, abs, attribute, clamp, float, floor, fract, fwidth, max, mix, normalLocal, normalMap, normalWorldGeometry, normalize, oneMinus, positionLocal, positionWorld, sin, smoothstep, texture, time, uniform, uv, vec2, vec3, vec4 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 
@@ -34,11 +34,16 @@ export function buildingSkin(theme: string, atlas: THREE.Texture): THREE.MeshSta
   const w = WEATHER[theme] ?? WEATHER.desert, mat = new THREE.MeshStandardNodeMaterial(); mat.name = 'building'; mat.envMapIntensity = 0.9;
   const tint = attribute('tint', 'vec4'), mask = attribute('mask', 'vec4'), p = uv(), kind = mask.w.mul(8), is = (k: number): N => float(abs(kind.sub(k)).lessThan(0.5));
   const m = macroTexture(), a = texture(m, p.mul(0.043)), b = texture(m, p.mul(0.29).add(0.37)), run = texture(m, vec2(p.x.mul(0.71), p.y.mul(0.05)).add(0.13)), fine = texture(detailNormalTexture('grit'), p.mul(0.39));
-  const up = normalize(normalWorldGeometry).y, wall = oneMinus(abs(up)), paint = is(0), metal = is(1), stone = is(2), light = is(4), sign = is(5), plain = oneMinus(max(light, sign));
+  const up = normalize(normalWorldGeometry).y, wall = oneMinus(abs(up)), paint = is(0), metal = is(1), plaster = is(6), stone = max(is(2), plaster), light = is(4), sign = is(5), plain = oneMinus(max(light, sign));
   let col: N = tint.rgb.mul(tint.rgb).mul(mix(0.74, 1.18, a.r.mul(0.55).add(b.g.mul(0.45)))).mul(mix(float(1), fine.a.mul(0.5).add(0.75), stone));
   const wear = smoothstep(0.5, 0.6, mask.x.mul(0.46).add(b.r.mul(0.44)).add(fine.a.sub(0.5).mul(0.22))).mul(paint);
   col = mix(col, vec3(...w.bare).mul(fine.a.mul(0.5).add(0.75)), wear);
-  const drip = smoothstep(0.44, 0.78, run.b.mul(0.62).add(run.r.mul(0.42))).mul(wall).mul(w.streak).mul(plain);
+  // mud plaster: laid on by hand, cracked, and off in patches – there the brick shows, courses of 28 cm (even runs of dirt made it look like planks)
+  const off = smoothstep(0.6, 0.65, b.r.mul(0.5).add(a.r.mul(0.33)).add(mask.x.mul(0.26)).add(fine.a.mul(0.09))).mul(plaster), seen = oneMinus(smoothstep(0.03, 0.16, fwidth(p.y).add(fwidth(p.x))));
+  const row = floor(p.y.div(0.28)), at = fract(vec2(p.x.div(0.54).add(row.mul(0.5)), p.y.div(0.28))), joint = max(smoothstep(0.42, 0.49, abs(at.x.sub(0.5))), smoothstep(0.38, 0.47, abs(at.y.sub(0.5)))).mul(seen);
+  col = mix(col, col.mul(vec3(0.52, 0.42, 0.34)).mul(joint.mul(0.55).oneMinus()).mul(fract(sin(row.mul(12.9).add(floor(p.x.div(0.54).add(row.mul(0.5))).mul(78.2))).mul(437.5)).mul(0.3).add(0.85)), off);
+  col = col.mul(smoothstep(0.8, 0.92, b.b).mul(plaster).mul(oneMinus(off)).mul(0.3).oneMinus());
+  const drip = smoothstep(0.44, 0.78, run.b.mul(0.62).add(run.r.mul(0.42))).mul(wall).mul(w.streak).mul(plain).mul(mix(float(1), b.g.mul(0.42), plaster));
   col = mix(col, col.mul(vec3(...w.run)), drip);
   col = col.mul(oneMinus(mask.y.mul(0.6)));
   const lie = smoothstep(0.4, 0.88, up.add(b.r.sub(0.5).mul(0.6)).add(mask.y.mul(0.3))).mul(w.cover).mul(plain);
@@ -47,7 +52,7 @@ export function buildingSkin(theme: string, atlas: THREE.Texture): THREE.MeshSta
   col = mix(col, vec3(0.02), light); // (a lamp shines, it is not painted white: red turned pink in the sun)
   mat.colorNode = vec4(col, 1);
   const metalness = clamp(max(metal, wear.mul(0.7)).mul(oneMinus(lie)).mul(oneMinus(drip.mul(0.55))), 0, 1); mat.metalnessNode = metalness;
-  const tilt = fine.xy.mul(2).sub(1).mul(mix(float(0.22), float(0.75), stone));
+  const tilt = fine.xy.mul(2).sub(1).mul(mix(float(0.22), float(0.75), stone)).add(vec2(joint.mul(off).mul(0.4), 0)).add(a.rg.sub(0.5).mul(plaster).mul(0.34));
   mat.roughnessNode = calmGloss(clamp(mix(tint.a.add(fine.a.sub(0.5).mul(0.3)).add(drip.mul(0.12)).sub(mask.x.mul(metal).mul(0.08)), float(w.soft), lie), 0.09, 1), tilt);
   mat.normalNode = normalMap(vec4(tilt.mul(plain).mul(0.5).add(0.5), 1, 1));
   mat.aoNode = oneMinus(mask.y.mul(0.5));

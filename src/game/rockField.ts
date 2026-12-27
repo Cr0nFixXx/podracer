@@ -276,6 +276,50 @@ export function windWall(theme: string, seed: number, long: number, high: number
   return { name: `${theme}/wall`, depth, body, full: (x, y, z) => body(x, y, z) + rel(x, y, z), box: [[-half - 0.4, -root - 0.1, -2.3], [half + 0.4, high * 1.12, 2.3]], holes };
 }
 
+/** A wall that leans out over the road (towards -z). In its middle a chute that rock comes down, under a roof of the same rock. `long` × `high` units, `root` = how deep it goes. */
+export function leanWall(theme: string, seed: number, long: number, high: number, root: number): Rock {
+  const w = ROCK_WORLDS[theme] ?? ROCK_WORLDS.desert, st: Stone = { ...w.stone, scree: 0 }, rel = relief(st, abs(seed) % 83), depth = reliefDepth(st) + 0.03, o = seed * 1.9, half = long / 2;
+  const body: Field = (x, y, z) => {
+    const t = max(0, y) / high, n = noise(x * 0.42 + o, y * 0.6, o), out = -2.1 * t * t - 0.9 * smax(0, t - 0.55, 0.2), end = max(0, abs(x) - half * 0.6) / (half * 0.4), thick = (1.35 - 0.35 * t + 0.3 * n) * (1 - 0.4 * end * end) * (y < 0 ? 1 + 0.25 * min(3, -y) : 1), top = high * (1 - 0.36 * end * end) * (0.93 + 0.12 * noise(x * 0.45 + o, 5, o)), roof = high * 0.6 + 0.5 * noise(x * 0.9, 6, o) - 0.42 * x * x;
+    const d = smax(smax(abs(z - out + 0.4 * noise(x * 0.3, 2, o)) - thick, y - top, 0.45), max(abs(x) - half, -y - root), 0.3), gully = 0.88 + 0.16 * t + 0.22 * noise(y * 1.3, 4, o) - abs(x + 0.35 * noise(y * 0.7, 9, o)); return smax(d, min(min(gully, y + 0.2), roof - y), 0.35);
+  };
+  return { name: `${theme}/lean`, depth, body, full: (x, y, z) => body(x, y, z) + rel(x, y, z), box: [[-half - 0.4, -root - 0.1, -5.6], [half + 0.4, high * 1.14, 2.6]] };
+}
+/** A crest of upturned beds: thin and notched on top, falling by the share `fall` towards +x. */
+export function ridgeWall(theme: string, seed: number, long: number, high: number, root: number, fall: number): Rock {
+  const w = ROCK_WORLDS[theme] ?? ROCK_WORLDS.desert, st: Stone = { ...w.stone, scree: 0 }, rel = relief(st, abs(seed) % 83), depth = reliefDepth(st) + 0.03, o = seed * 2.7, half = long / 2;
+  const top = (x: number) => high * (1 - fall * max(0, Math.min(1, (x + half) / long)) ** 1.25) * (0.78 + 0.34 * noise(x * 0.31 + o, 7, o) + 0.13 * noise(x * 0.83 + 1.7 * o, 3, o) + 0.05 * noise(x * 2.3 + o, 5, o));
+  const body: Field = (x, y, z) => {
+    const h = max(0.6, top(x)), t = Math.min(1, max(0, y) / h), n = noise(x * 0.5 + o, y * 0.4, o), end = max(0, abs(x) - half * 0.8) / (half * 0.2), thick = (1.5 * (1 - t) ** 0.8 + 0.2 + 0.25 * n) * (1 - 0.25 * end * end) * (y < 0 ? 1 + 0.3 * min(3, -y) : 1);
+    return smax(smax(abs(z - 0.55 * t - 0.35 * noise(x * 0.3, 1, o)) - thick, y - h, 0.3), max(abs(x) - half, -y - root), 0.3);
+  };
+  return { name: `${theme}/ridge`, depth, body, full: (x, y, z) => body(x, y, z) + rel(x, y, z), box: [[-half - 0.4, -root - 0.1, -3.2], [half + 0.4, high * 1.32, 3.6]] };
+}
+
+/** A fang of upturned slate: a thin blade, hooked over by the wind (towards +x), every other one bored through by a slit the wind has worked at longest. `holes`: x, y, half width;
+ *  `lee(t)`: x of its sheltered edge at the share `t` of its height – that is where snow is torn off it. */
+export function fangRock(theme: string, seed: number, high: number, root: number): Rock & { holes: P3[]; lee: (t: number) => number } {
+  const w = ROCK_WORLDS[theme] ?? ROCK_WORLDS.desert, st: Stone = { ...w.stone, scree: 0, grain: w.stone.grain * 0.8, shelf: w.stone.shelf * 0.8 }, rel = relief(st, abs(seed) % 83), depth = reliefDepth(st) + 0.03, r = dice(abs(seed) + 11), o = seed * 1.7, hook = 0.13 + 0.1 * r(), fat = 0.8 + 0.26 * r(), thin = 0.36 + 0.1 * r(), pierced = abs(seed) % 2 === 1;
+  const mid = (t: number) => hook * high * t ** 2.2 + 0.1 * sin(t * 7 + o), half = (t: number) => fat * (1 - t) ** 0.66 * (1 - 0.17 * sin(t * 8 + o)) + 0.06, holes: P3[] = pierced ? [[0.4 + 0.12 * r(), 0.2]].map(([t, q]): P3 => [mid(t) + 0.16 * half(t), t * high, q * (0.9 + 0.4 * r())]) : [];
+  const body: Field = (x, y, z) => {
+    const t = Math.min(1, max(0, y) / high), deep = y < 0 ? 1 + 0.3 * min(3, -y) : 1, b = (thin * (1 - t) ** 0.5 + 0.05) * deep, u = abs((x - mid(t) + 0.16 * noise(y * 0.7 + o, 3, o)) / (half(t) * deep)), v = abs((z + 0.2 * noise(x * 0.5, y * 0.4, o)) / b);
+    let d = smax(smax(((u ** 1.6 + v ** 1.6) ** (1 / 1.6) - 1) * b * 0.92, y - high * (0.985 + 0.05 * noise(x * 3, 1, o)), 0.08), -y - root, 0.3); for (const [a, c, q] of holes) d = smax(d, q - hypot((x - a - 0.12 * (y - c) + 0.07 * noise(y * 2.1, x, o)) * 1.12, (y - c) * 0.34), 0.1); return d;
+  };
+  return { name: `${theme}/fang`, depth, body, full: (x, y, z) => body(x, y, z) + rel(x, y, z) * 0.8, box: [[-1.9, -root - 0.1, -1.5], [mid(1) + 1.1, high * 1.06, 1.5]], holes, lee: t => mid(t) + half(t) };
+}
+
+/** Towers of glacier ice: blocks that broke off upright, lean, and are split by clefts. Some 2.4 units high. */
+export function seracRock(seed: number): Rock {
+  const r = dice(seed * 7 + 3), n = 3 + Math.floor(r() * 2.2), parts = Array.from({ length: n }, (_, i) => { const a = r() * 6.28, d = i ? 0.5 + 0.34 * r() : 0; return { x: Math.cos(a) * d, z: Math.sin(a) * d, h: i ? 0.8 + 1.15 * r() : 2.3, w: 0.42 + 0.2 * r(), c: Math.cos(a * 1.7), s: Math.sin(a * 1.7), lx: (r() - 0.5) * 0.3, lz: (r() - 0.5) * 0.3, cuts: Array.from({ length: 4 }, (): P3 => [r() * 6.28, 0.7 + 0.34 * r(), (r() - 0.5) * 0.4]) }; });
+  const body: Field = (x, y, z) => {
+    let d = 9; for (const p of parts) {
+      const u = x - p.x - p.lx * y, v = z - p.z - p.lz * y, a = u * p.c + v * p.s, b = v * p.c - u * p.s, w = p.w * (1 + 0.14 * noise(y * 1.1 + p.w * 9, 3, seed) + 0.07 * y / p.h);
+      let e = smax(abs(a) - w, abs(b) - w * 0.82, 0.07); for (const [q, o, k] of p.cuts) e = smax(e, Math.cos(q) * a + Math.sin(q) * b + k * (y - p.h * 0.5) - o * w, 0.05); d = smin(d, smax(e, y - p.h * (0.97 + 0.12 * a), 0.09), 0.07);
+    } return smax(d, -y - 0.7, 0.05);
+  };
+  return { name: 'ice/serac', depth: 0.16, body, full: (x, y, z) => { const bed = y * 3.1 + 0.8 * noise(x * 0.9, y * 0.5, z * 0.9), k = bed - Math.floor(bed) - 0.5; return body(x, y, z) + 0.05 * facets(x * 2.4 + seed, y * 1.5, z * 2.4) + 0.022 * facets(x * 6.5, y * 5.2, z * 6.5 + seed) + 0.035 * Math.exp(-k * k / 0.004); }, box: [[-2, -0.8, -2], [2, 2.75, 2]] };
+}
+
 export interface Carved { pos: Float32Array; nor: Float32Array; /** light that reaches the point past its own stone, 0 … 1 */ open: Float32Array; idx: Uint32Array }
 const CORNER = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0], [0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 1]], EDGE = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
 /** the corners of the six faces of a cell: −x +x −y +y −z +z */

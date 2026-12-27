@@ -1,3 +1,19 @@
+import { Kit as BuildKit } from '../../src/game/buildings/kit';
+import { HOOD_SIDE, underLid, wallLid } from '../../src/game/wallLid';
+import { PLANT_OFF, RefineryLand, refinerySites } from '../../src/game/refineryLand';
+import { carAt, foundrySites, FoundryLand, hoist, WORKS_APART, WORKS_OFF } from '../../src/game/foundryLand';
+import { MELT, meltColour } from '../../src/game/lavaCrust';
+import { HOLLOW, hollowAt, pipeworksLand, Rohrwerk } from '../../src/game/courses/pipeworks';
+import { blisterGeometry, gasColour } from '../../src/game/render/seep';
+import { dryTunnels } from '../../src/game/dryTunnels';
+import { carpet, CARPETS, cavernRun, FALLS, Gasspeicher, gorgeOf, HOMES, homesAt, lakesOf, MAIN, mainsOf, PUMP, swapsOf } from '../../src/game/courses/derby';
+import { abyssAt, CLOUDS, druse, DRUSES, edgesOf, fangsOf, Heulerschlucht, howlAt, howlerLand, mastsOf, seatOf, shaftOf, spotsOf } from '../../src/game/courses/howler';
+import { bridgeOf, bridgesOf, cloisterSite, Frostspalt } from '../../src/game/courses/frost';
+import { IceShards, STRAIN_FROM, STRAIN_TO, strainOf } from '../../src/game/iceBreak';
+import { duneAt, duneLand, Dunepass, dunepassSand, dunesOf, ridgeOf } from '../../src/game/courses/dunepass';
+import { WX as DUNE_WX, WZ as DUNE_WZ } from '../../src/game/duneSand';
+import { dryBed, MosEspa } from '../../src/game/courses/mosespa';
+import type { TerrainField } from '../../src/game/terrain';
 import { BoontaKessel, openAt, skylightsOf } from '../../src/game/courses/boonta';
 import { companion, HOT, HotLand, isHot } from '../../src/game/render/hotLand';
 import { devilAt, devilHomes, DEVIL_KEEP, DEVIL_ROAM, DEVILS } from '../../src/game/dustDevils';
@@ -25,7 +41,8 @@ import { mulberry32 } from '../../src/game/trackBuilder';
 // Env: ONLY=<substring> runs only the tests whose name contains it.
 import { BANDS, bakeOcean, fft2, packOcean, seaPower, unpackOcean } from '../../src/game/oceanBake';
 import { seaDepth } from '../../src/game/ocean';
-import { APART, bareStretches, CLEAR, eyeCatchers, STORIES, STORY_KINDS, storySites, TELLS } from '../../src/game/storySites';
+import { cupTexture } from '../../src/game/render/glacier';
+import { APART, bareStretches, CLEAR, eyeCatchers, MOST, STORIES, STORY_KINDS, storySites, TELLS } from '../../src/game/storySites';
 import { FOOT, hardBends, litterSpots, RING_FROM, steepAbove, WASH, type LitterStore } from '../../src/game/litter';
 import { REACH, bankGeometry, tongue } from '../../src/game/roadBank';
 import { EROSION, packErosion, unpackErosion, type ErosionMap } from '../../src/game/terrainErosion';
@@ -122,14 +139,14 @@ import { capillaryTile, crustTile } from '../../src/game/liquidDetail';
 import { buildWaterDeck, liquidPlane } from '../../src/game/waterDeck';
 import { sandPressure } from '../../src/game/groundTracks';
 import { WakeLayer, WaveField, FOAM_LIFE, WAVE_DEPTH, WAVE_RANGE, WAVE_RIM, WAVE_SPEED, foamAfter, waveRim } from '../../src/game/waterField';
-import { ambientCount, snowFlakes, SNOW_CAP, SNOW_SIZE, Particles, DISC, PUFF, STREAK, MINE_MOTES, MOON_DUST_ROOM, MOON_WAKE_REACH, WHIRL_K, WHIRL_R, WHIRL_W, dustShade, mineMotes, moonDustRoom, moonWakeFar, readStyle, smokeSpacing, whirlOffset, whirlStyle } from '../../src/game/particles';
+import { ambientCount, snowFlakes, SNOW_CAP, SNOW_SIZE, Particles, DISC, PUFF, STREAK, MINE_MOTES, MOON_DUST_ROOM, MOON_WAKE_REACH, WHIRL_K, WHIRL_R, WHIRL_W, dustShade, mineMotes, moonDustRoom, moonWakeFar, readStyle, smokeSpacing, whirlOffset, whirlStyle, wakeShade } from '../../src/game/particles';
 import { DRIFT_GROUND, DRIFT_SNOW, DRIFT_TINT, STRATA } from '../../src/game/terrainMaterial';
 import { surfaceMaterial } from '../../src/game/materials';
 import { flyerGeometry, flyerPlan, flyerTotal, FLYERS_BEFORE } from '../../src/game/flyerGeo';
 import { laneDistance, lanePose } from '../../src/game/flightLanes';
 import { addFlyers, flyerSpots } from '../../src/game/flyers';
 import * as GPU3 from 'three/webgpu';
-import { benchProfile, benchText, Dice, summarise, type BenchResult } from '../../src/game/bench';
+import { Bench, benchProfile, benchText, Dice, summarise, type BenchResult } from '../../src/game/bench';
 import { setupSunShadow, CSM_FAR, CSM_SPLIT, SH_BACK, SH_BOX } from '../../src/game/sunShadow';
 import { RING as SUN_BOX, RING_MAP, setupPodCascades, TWIN_HALF } from '../../src/game/render/cascades';
 import { RaceLights } from '../../src/game/raceLights';
@@ -6795,7 +6812,12 @@ test('moon dust: with shader detail 0 („Niedrig") the wake over regolith is th
   const amount = PRESETS.low.particles, P0 = new Particles(amount, moonDustRoom(true, 0), 0), Pt = new Particles(amount, 0, 0);
   eq(P0.alpha.max, Pt.alpha.max, 'size of the soft pool on „Niedrig":');
   const a = moonWake(P0, 300), b = dustRecords(Pt, () => { Pt.setFrameDt(1 / 60); for (let f = 0; f < 300; f++) { Pt.alpha.update(1 / 60); Pt.trail(DUST_P, DUST_V, DUST_C, 120, 0.42, 1); } });
-  ok(a.length > 200 && a.every(r => r.style === PUFF && r.s0 === 1.5 && Math.abs(r.a - 0.42) < 1e-6), `${a.length} particles; one of them is not the puff of the dust trail`);
+  // (measured on the dust trail itself: a number written down here went stale when the puffs became larger and torn, 2026-12-27)
+  const born = b.map(r => r.s0), small = Math.min(...born), large = Math.max(...born);
+  ok(b.every(r => r.style === PUFF) && large < small * 1.6, `the dust trail starts between ${small.toFixed(2)} and ${large.toFixed(2)} m`);
+  // (few puffs are wider and fainter, so that they run into each other instead of standing as dabs, `wakeThin`: between half and all of the 0.42 asked for)
+  const faint = b[0].a; ok(b.every(r => Math.abs(r.a - faint) < 1e-6) && faint <= 0.42 + 1e-6 && faint >= 0.21 - 1e-6, `the dust trail stands at ${faint.toFixed(3)}`);
+  ok(a.length > 200 && a.every(r => r.style === PUFF && r.s0 > small * 0.97 && r.s0 < large * 1.03 && Math.abs(r.a - faint) < 1e-6), `${a.length} particles; one of them is not the puff of the dust trail`);
   ok(Math.abs(a.length - b.length) < 0.15 * b.length, `${a.length} particles, the dust trail of before spawns ${b.length}`);
   // room for the fine dust: only where it flies
   eq([moonDustRoom(true, 1), moonDustRoom(true, 2), moonDustRoom(false, 2), moonDustRoom(true, 0)], [MOON_DUST_ROOM, MOON_DUST_ROOM, 0, 0], 'room [regolith, „Hoch" · regolith, „Ultra" · no regolith · „Niedrig"]:');
@@ -6862,7 +6884,7 @@ test('photographic skies: every world, hour and weather has one, and its sun sta
     }
   }
   // shadows of clouds only where the picture shows clouds and a sun
-  ok(SKIES.cumulus.clouds > 0.9, `cumulus: ${SKIES.cumulus.clouds}`); for (const n of ['dry_day', 'snow_day', 'haze', 'overcast', 'murk', 'night_clear'] as SkyName[]) eq(SKIES[n].clouds, 0, `${n}: clouds that throw shadows:`);
+  ok(SKIES.cumulus.clouds > 0.9, `cumulus: ${SKIES.cumulus.clouds}`); for (const n of ['dry_day', 'haze', 'overcast', 'murk', 'night_clear'] as SkyName[]) eq(SKIES[n].clouds, 0, `${n}: clouds that throw shadows:`);
   for (const n of Object.keys(SKIES)) { ok(used.has(n), `sky ${n} is never shown`); const m = SKIES[n as SkyName].mean; nearT(0.2126 * m[0] + 0.7152 * m[1] + 0.0722 * m[2], SKY_MEAN, `${n}: mean`, 0.01); }
 });
 
@@ -7423,17 +7445,231 @@ test('Boonta-Kessel: the passages have fallen in where a driver sees sky, never 
   } });
   eq(runs, 3, 'passages:'); for (const id of ['mosespa', 'frost']) { const t2 = buildTrack(TRACKS.find(t => t.id === id)!), k = t2.main.samples.findIndex(s => s.tun === 4 && s.roof > 0); if (k >= 0) eq(skylightsOf(t2, t2.main, k, k + 90), [], `${id}:`); }
 });
-test('Boonta-Kessel: nothing of its scenery reaches into the road, and no shape is torn', () => {
-  const td = buildTrack(TRACKS.find(t => t.id === 'boonta')!), S = td.main.samples, m = new GPU3.MeshBasicMaterial(), wall = Float32Array.from([0.6, 0, 1.2, 4, 3, 10, 6, 16, 9, 20]);
-  const face = (s: Sample) => { const f = wall.slice(); for (let k = 1; k < f.length; k += 2) f[k] += s.y + s.ramp - 1; return f; };
-  const own = new BoontaKessel({ td, heightAt: (x, z) => { let b = 0, d = 1e18; for (let j = 0; j < S.length; j += 4) { const e = (S[j].x - x) ** 2 + (S[j].z - z) ** 2; if (e < d) { d = e; b = j; } } return S[b].y - 2; }, edgeDist: () => 200, faceOf: face, skins: { solid: m, cloth: m } as never, stone: m, carved: m, sand: new GPU3.Color('#ccaa88'), geometry: 1, dust: false });
-  own.group.updateMatrixWorld(true); const v = new GPU3.Vector3(), seen = new Set<string>(); let points = 0;
-  own.group.traverse(o => { const mesh = o as THREE.Mesh; if (!mesh.isMesh) return; seen.add(mesh.name); const p = mesh.geometry.attributes.position; let hint = -1;
+/** every point of a course's own scenery is a number and none stands in the way of a pod (main road, and the roads in `more`) */
+function clearOfRoads(td: TrackData, group: THREE.Object3D, names: string[], more: Path[] = []) {
+  group.updateMatrixWorld(true); const v = new GPU3.Vector3(), seen = new Set<string>(); let points = 0;
+  group.traverse(o => { const mesh = o as THREE.Mesh; if (!mesh.isMesh || (mesh as THREE.InstancedMesh).isInstancedMesh) return; seen.add(mesh.name); const p = mesh.geometry.attributes.position, hint = new Map<Path, number>();
     for (let i = 0; i < p.count; i += 3) { v.fromBufferAttribute(p as never, i).applyMatrix4(mesh.matrixWorld); ok(Number.isFinite(v.x + v.y + v.z), `${mesh.name}: a point is not a number`); points++;
-      let b = hint, d = 1e18; const from = hint < 0 ? 0 : hint - 120, to = hint < 0 ? S.length : hint + 120; for (let j = from; j < to; j++) { const s = S[(j + S.length) % S.length], e = (s.x - v.x) ** 2 + (s.z - v.z) ** 2; if (e < d) { d = e; b = (j + S.length) % S.length; } } hint = b;
-      const s = S[b], lat = (v.x - s.x) * s.rx + (v.z - s.z) * s.rz, up = v.y - (s.y + s.ramp - lat * s.bank), high = s.roof > 0 ? tunnelCeiling(s, lat) - 2.6 : 15; if (Math.abs(lat) < s.hw && up > 0.4 && up < high) ok(false, `${mesh.name} stands ${(s.hw - Math.abs(lat)).toFixed(1)} m inside the road, ${up.toFixed(1)} m up, at ${b}`); }
+      for (const path of [td.main, ...more]) { const S = path.samples, h = hint.get(path) ?? -1; let b = Math.max(0, h), d = 1e18; const from = h < 0 ? 0 : h - 120, to = h < 0 ? S.length : h + 120; for (let j = from; j < to; j++) { const k = path.closed ? (j + S.length) % S.length : j; if (k < 0 || k >= S.length) continue; const s = S[k], e = (s.x - v.x) ** 2 + (s.z - v.z) ** 2; if (e < d) { d = e; b = k; } } hint.set(path, b);
+        const s = S[b], lat = (v.x - s.x) * s.rx + (v.z - s.z) * s.rz, up = v.y - (s.y + s.ramp - lat * s.bank), high = s.roof > 0 ? tunnelCeiling(s, lat) - 2.6 : 15; if (Math.abs((v.x - s.x) * s.tx + (v.z - s.z) * s.tz) < 3 && Math.abs(lat) < s.hw && up > 0.4 && up < high) ok(false, `${mesh.name} stands ${(s.hw - Math.abs(lat)).toFixed(1)} m inside road ${path.id}, ${up.toFixed(1)} m up, at ${b}`); } }
   });
-  for (const n of ['Verbau', 'Bruch', 'Windwand', 'Fangnetz', 'Bergsturz', 'Lastgleiter', 'Wasserrinne', 'Funkmast']) ok(seen.has(n), `${n} is missing`); ok(points > 20000, `${points} points`); own.dispose();
+  for (const n of names) ok(seen.has(n), `${n} is missing`); ok(points > 20000, `${points} points`);
+}
+/** a course set up without a world: land 2 m under the nearest road, one plain wall for every canyon */
+function courseInput(id: string) {
+  const td = buildTrack(TRACKS.find(t => t.id === id)!), S = td.main.samples, m = new GPU3.MeshBasicMaterial(), wall = Float32Array.from([0.6, 0, 1.2, 4, 3, 10, 6, 16, 9, 20]), roads = td.paths.flatMap(p => p.samples.filter((_, i) => i % 4 === 0));
+  const near = (x: number, z: number, list: Sample[]) => { let b = list[0], d = 1e18; for (const s of list) { const e = (s.x - x) ** 2 + (s.z - z) ** 2; if (e < d) { d = e; b = s; } } return b; };
+  return { td, input: { td, heightAt: (x: number, z: number) => near(x, z, S.filter((_, i) => i % 6 === 0)).y - 2, edgeDist: (x: number, z: number) => { const s = near(x, z, roads); return Math.hypot(s.x - x, s.z - z) - s.hw; }, faceOf: (s: Sample) => { const f = wall.slice(); for (let k = 1; k < f.length; k += 2) f[k] += s.y + s.ramp - 1; return f; }, skins: { solid: m, cloth: m } as never, stone: m, carved: m, crust: m, sand: new GPU3.Color('#ccaa88'), geometry: 1, dust: false } };
+}
+test('refinery: plants, pipes and fires of Malastare stand off every road, all four kinds, and gas burns only after a flash', () => {
+  for (const id of ['malastare', 'methane']) {
+    const { td, input } = courseInput(id), ground = { heightAt: input.heightAt, edgeDist: input.edgeDist }, plants = refinerySites(td, ground, () => true, 7703 + td.N); ok(plants.length >= 24, `${id}: ${plants.length} plants`); eq([...new Set(plants.map(p => p.kind))].sort(), [0, 1, 2, 3], `${id}: kinds of plant:`);
+    for (const [i, p] of plants.entries()) { ok(input.edgeDist(p.x, p.z) >= PLANT_OFF, `${id}: plant ${i} stands ${input.edgeDist(p.x, p.z).toFixed(0)} m beside a road`); for (const o of plants.slice(i + 1)) ok(Math.hypot(p.x - o.x, p.z - o.z) > 100, `${id}: two plants in one spot`); }
+    const land = new RefineryLand(plants, ground, input.skins, 0.32, 7703); ok(land.pipes.length >= 6, `${id}: ${land.pipes.length} runs of pipe`);
+    // no plant is so wide that it would reach the road it stands beside
+    land.group.traverse(o => { if (o.name !== 'Raffinerie') return; const g = (o as THREE.InstancedMesh).geometry, a = g.attributes.position; let wide = 0; for (let k = 0; k < a.count; k++) if (a.getY(k) > 0.4) wide = Math.max(wide, Math.hypot(a.getX(k), a.getZ(k))); ok(wide < 30, `a plant reaches ${wide.toFixed(1)} m`); const kind = plants.filter(p => wide * p.size > input.edgeDist(p.x, p.z) - 4); eq(kind.length, 0, `${id}: plants that reach a road:`); });
+    clearOfRoads(td, land.group, ['Rohrtrasse', 'Fackelflamme', 'Gasfahne'], []);
+    const flag = land.group.getObjectByName('Gasfahne')!; land.update(1, 0); ok(!flag.visible, 'gas burns without a flash'); land.strike(0.2); land.update(1.05, 0); ok(!flag.visible, 'a faint flash sets it alight'); land.strike(0.9); land.update(1.1, 0); ok(flag.visible, 'a flash does not set it alight'); for (let t = 1.2; t < 6; t += 0.1) land.update(t, 0); ok(!flag.visible, 'the gas never burns out'); land.dispose();
+  }
+});
+test('Malastare-100-Sprint: lock, collector, roof of pipes, mine, gorge, hood and burning hollow keep off every road', () => {
+  const { td, input } = courseInput('malastare'), own = new Rohrwerk(input), side = td.paths.filter(p => p.alt); eq(side.length, 3, 'side roads:');
+  clearOfRoads(td, own.group, ['Druckschleuse', 'Hauptsammler', 'Rohrportal', 'Rohrdach', 'Kolonne', 'Schwefelstollen', 'Sumpfklamm', 'Absaughaube', 'Laufrad', 'Leitungsbrücke'], side);
+  // lamps in the collector and the mine reach the walls beside them, and no corner is lit without measure
+  for (const name of ['Hauptsammler', 'Schwefelstollen', 'Leitungsbrücke']) { let top = 0, lit = 0, all = 0; own.group.traverse(o => { if (o.name !== name) return; const g = (o as THREE.Mesh).geometry.attributes.aGlow; if (!g) return; for (let i = 0; i < g.count; i++) { const k = Math.max(g.getX(i), g.getY(i), g.getZ(i), g.getW(i)); top = Math.max(top, k); all++; if (k > 0.04) lit++; } }); ok(all > 5000, `${name}: ${all} corners`); ok(lit / all > 0.4, `${name}: only ${((lit / all) * 100).toFixed(0)} % lit`); ok(top < 30, `${name}: ${top.toFixed(1)} times the light of its paint`); }
+  own.update(3, new GPU3.Vector3(0, 0, 0)); eq(own.group.getObjectByName('Methansog'), undefined, 'vapour in the classic chain:'); own.dispose();
+});
+test('Malastare-100-Sprint: what lies on the road is flat, ore runs on without a jump, steam starts where its pipe is', () => {
+  const { td, input } = courseInput('malastare'), own = new Rohrwerk({ ...input, dust: true }), flat: THREE.Mesh[] = []; own.group.updateMatrixWorld(true); own.group.traverse(o => { if (o.name === 'Lampenschein' || o.name === 'Methanlache') flat.push(o as THREE.Mesh); }); eq(flat.length, 3, 'flat things on the road:');
+  const roads = td.paths.map(p => p.samples); for (const o of flat) { const p = o.geometry.attributes.position; for (let k = 0; k < p.count; k += 7) { let d = 1e18, y = 0; for (const S of roads) S.forEach((s, i) => { const dx = p.getX(k) - s.x, dz = p.getZ(k) - s.z, e = dx * dx + dz * dz + (p.getY(k) - s.y) ** 2 * 9; if (e < d) { const a = S[Math.max(0, i - 1)], b = S[Math.min(S.length - 1, i + 1)]; d = e; y = s.y + s.ramp - (dx * s.rx + dz * s.rz) * s.bank + (dx * s.tx + dz * s.tz) * (b.y + b.ramp - a.y - a.ramp) / Math.max(2, Math.hypot(b.x - a.x, b.z - a.z)); } }); ok(Math.abs(p.getY(k) - y - 0.3) < 0.4, `${o.name} lies ${(p.getY(k) - y).toFixed(2)} m over the road`); } }
+  // every lump ends where the next one begins
+  const belt = own.group.getObjectByName('Fördergut') as THREE.InstancedMesh, from = belt.geometry.attributes.aFrom, next = belt.geometry.attributes.aNext; ok(belt.count > 1500, `${belt.count} lumps`); for (let i = 0; i + 1 < belt.count; i++) for (const c of [0, 1, 2]) nearT(from.getComponent(i, c) + next.getComponent(i, c), from.getComponent(i + 1, c), `lump ${i}`, 1e-3);
+  const names = new Set<string>(); own.group.traverse(o => { const m = o as THREE.Mesh; if (!m.isMesh || !m.geometry.attributes.aPuff) return; names.add(o.name); const b = m.geometry.boundingSphere!; ok(Number.isFinite(b.radius) && b.radius < 3000, `${o.name}: bounds of ${b.radius}`); }); eq([...names].sort(), ['Abluft', 'Brandfall', 'Kolonnendampf', 'Leckdampf', 'Methandunst', 'Ruß', 'Schwefelstaub', 'Ventildampf'].sort(), 'what blows:'); own.dispose();
+});
+test('Malastare-100-Sprint: the hollow is dug beside the road, never under it, and no other land moves', () => {
+  const { td } = courseInput('malastare'), s = hollowAt(td)!, edge = edgesOf(td), was = (x: number, z: number) => s.y - 11 + 2 * Math.sin(x * 0.02) * Math.cos(z * 0.02), field = { heightAt: was, edgeDist: edge } as unknown as TerrainField; pipeworksLand(td, field); let dug = 0;
+  for (let a = -150; a <= 150; a += 5) for (let l = -160; l <= 160; l += 4) { const x = s.x + s.tx * a + s.rx * l, z = s.z + s.tz * a + s.rz * l, h = field.heightAt(x, z), d = edge(x, z); ok(h <= was(x, z) + 1e-9, 'land was raised'); if (d < 5) nearT(h, was(x, z), `land ${d.toFixed(1)} m beside a road`, 1e-9); if (h < s.y + HOLLOW.level - 0.5) dug++; }
+  ok(dug > 250, `${dug} places under the liquid`); eq(field.heightAt(s.x + 900, s.z + 900), was(s.x + 900, s.z + 900), 'far land:'); const other = courseInput('methane'); eq(hollowAt(other.td), null, 'the hollow of the other course:');
+});
+test('Methan-Derby: cavern, mains, gorge, pump room, settlement and capsules keep off every road', () => {
+  const { td, input } = courseInput('methane'), own = new Gasspeicher(input), side = td.paths.filter(p => p !== td.main); eq(side.filter(p => p.alt).length, 3, 'side roads:');
+  // (what hangs over the gorge and the high road hangs high: the check allows it from 15 m on)
+  clearOfRoads(td, own.group, ['Leuchtblasen', 'Harz', 'Bohrkopf', 'Grubenleitung', 'Hauptleitung', 'Dampfventil', 'Leitungskreuz', 'Leitungseis', 'Kondensatfall', 'Leckrohr', 'Klammleitung', 'Zapfenvorhang', 'Kolbenpumpe', 'Kurbelwelle', 'Kolben', 'Pumpstollen', 'Stollenharz', 'Tonnenhaus', 'Steg und Wasserturm', 'Anzughaken', 'Reifrand', 'Druckkapsel', 'Kapselglas'], side);
+  const count = (name: string) => { let n = 0; own.group.traverse(o => { if (o.name === name) n++; }); return n; }; ok(count('Leuchtblasen') >= CARPETS.length - 2, `${count('Leuchtblasen')} carpets`); ok(count('Kondensatfall') >= FALLS - 2, `${count('Kondensatfall')} falls`); ok(count('Dampfventil') >= 12, `${count('Dampfventil')} valves`); ok(count('Zuschauer') >= 16, 'nobody sits in the capsules');
+  // lamps and blisters light what is built near them, and nothing without measure
+  for (const name of ['Bohrkopf', 'Pumpstollen', 'Kolbenpumpe']) { let top = 0, lit = 0, all = 0; own.group.traverse(o => { const g = o.name === name ? (o as THREE.Mesh).geometry.attributes.aGlow : undefined; if (!g) return; for (let i = 0; i < g.count; i++) { const k = Math.max(g.getX(i), g.getY(i), g.getZ(i), g.getW(i)); top = Math.max(top, k); all++; if (k > 0.04) lit++; } }); ok(all > 3000, `${name}: ${all} corners`); ok(lit / all > 0.35, `${name}: only ${((lit / all) * 100).toFixed(0)} % lit`); ok(top < 32, `${name}: ${top.toFixed(1)} times the light of its paint`); }
+  own.dispose();
+});
+test('Methan-Derby: blisters sit on the rock of the cave and shrink to their foot, colours stay between amber and sea green', () => {
+  const { td } = courseInput('methane'), run = cavernRun(td)!, S = td.main.samples; ok((run[1] - run[0]) * 2 > 1100, `the cave is ${(run[1] - run[0]) * 2} m long`);
+  for (const [n, [t, side, ang, size, tone]] of CARPETS.entries()) { const c = carpet(S, Math.round(run[0] + (run[1] - run[0]) * t), side, ang, size, tone, 2100 + n, 60); ok(c.list.length > 34, `carpet ${n}: ${c.list.length} blisters`); for (const b of c.list) { nearT(b.n.length(), 1, 'normal', 1e-6); ok(b.n.dot(c.out) > 0, `carpet ${n}: a blister grows into the rock`); ok(b.r > 0.05 && b.r < 2, `size ${b.r}`); ok(b.tone >= 0 && b.tone <= 1, 'tone'); } }
+  const g = blisterGeometry([{ p: new GPU3.Vector3(1, 2, 3), n: new GPU3.Vector3(0, 1, 0), r: 0.8, seed: 0.3, tone: 0.5 }], 12, 6), p = g.attributes.position, q = g.attributes.normal, f = g.attributes.aFoot, ix = g.index!; for (let i = 0; i < p.count; i++) { nearT(f.getX(i), 1, 'foot', 1e-6); ok(Math.hypot(p.getX(i) - 1, p.getY(i) - 2, p.getZ(i) - 3) < 1.2, 'a point far off its foot'); }
+  const a = new GPU3.Vector3(), b = new GPU3.Vector3(), c = new GPU3.Vector3(), m = new GPU3.Vector3(); for (let i = 0; i < ix.count; i += 3) { a.fromBufferAttribute(p as never, ix.getX(i)); b.fromBufferAttribute(p as never, ix.getX(i + 1)).sub(a); c.fromBufferAttribute(p as never, ix.getX(i + 2)).sub(a); m.fromBufferAttribute(q as never, ix.getX(i)); if (b.cross(c).lengthSq() > 1e-9) ok(b.dot(m) > 0, `triangle ${i / 3} looks inwards`); }
+  for (const t of [-1, 0, 0.5, 1, 3]) for (const v of gasColour(t)) ok(v >= 0.05 && v <= 1, `gas ${t}: ${v}`);
+});
+test('Methan-Derby: the mains leave room for every other road, valves blow one after another, plungers follow their cranks', () => {
+  const { td, input } = courseInput('methane'), D = td.paths.find(p => p.alt === 'deck')!.samples, swaps = swapsOf(td), runs = mainsOf(td, swaps); ok(swaps.length >= 1, 'the mains never cross'); ok(runs.length >= 3, `${runs.length} stretches`); for (const r of runs) for (const w of swaps) ok(r.b <= w - 7 || r.a >= w + 7, 'a main runs through its own crossing'); ok(runs.reduce((s, r) => s + r.b - r.a, 0) > D.length * 0.8, 'the mains are mostly gaps'); eq(MAIN.off > 2, true, 'off the road:');
+  const own = new Gasspeicher({ ...input, dust: true }), beats = new Set<string>(); own.group.traverse(o => { if (o.name !== 'Ventildampf') return; const b = (o as THREE.Mesh).geometry.attributes.aBeat; for (let i = 0; i < b.count; i += 4) beats.add(b.getY(i).toFixed(3)); }); ok(beats.size >= 6, `${beats.size} different beats`);
+  // the yoke of a plunger always holds its crank
+  const wheels: THREE.Object3D[] = []; own.group.traverse(o => { if (o.name === 'Kurbelwelle') wheels.push(o.parent!); }); ok(wheels.length >= 15, `${wheels.length} pumps`); for (const t of [0, 0.4, 1.7, 9.3]) { own.update(t); const w = wheels[3], rods = w.parent!.children.filter(o => o !== w && o.children.some(c => c.name === 'Kolben')); eq(rods.length, 3, 'plungers:'); rods.forEach((r, i) => nearT(r.position.y - PUMP.shaft, Math.sin(w.rotation.z + (i * 2 * Math.PI) / 3) * PUMP.throw, `plunger ${i} at ${t} s`, 1e-6)); }
+  own.update(3, new GPU3.Vector3(1e5, 0, 1e5)); ok(!wheels[0].visible, 'far pumps are drawn'); ok(gorgeOf(td)![1] - gorgeOf(td)![0] > 900, 'the gorge'); own.dispose();
+});
+test('Methan-Derby: the settlement stands in the lake behind the cavern, rime follows both shores, no liquid runs into the pump room', () => {
+  const { td, input } = courseInput('methane'), S = td.main.samples, h = homesAt(td)!, lakes = lakesOf(td); eq(lakes.length, 2, 'lakes:'); ok(h.lake.from > cavernRun(td)![1] && h.lake.from < cavernRun(td)![1] + 80, 'the lake is not behind the cavern'); ok((h.s.lakeL ?? 0) > HOMES.off + 30, `its shore is ${h.s.lakeL} m wide`); eq(homesAt(courseInput('malastare').td), null, 'settlement of the other course:');
+  const own = new Gasspeicher({ ...input, dust: true }), v = new GPU3.Vector3(); own.group.updateMatrixWorld(true); let homes = 0; own.group.traverse(o => { if (o.name !== 'Tonnenhaus') return; homes++; const p = (o as THREE.Mesh).geometry.attributes.position; let lo = 1e9, hi = -1e9; for (let i = 0; i < p.count; i += 5) { v.fromBufferAttribute(p as never, i).applyMatrix4(o.matrixWorld); lo = Math.min(lo, v.y); hi = Math.max(hi, v.y); } ok(lo < h.lake.level - 0.5 && hi > h.lake.level + 0.6, `a house from ${(lo - h.lake.level).toFixed(1)} to ${(hi - h.lake.level).toFixed(1)} m over the liquid`); }); ok(homes >= 16, `${homes} houses`);
+  let rims = 0; own.group.traverse(o => { if (o.name === 'Reifrand') rims++; }); eq(rims, 4, 'shores:'); own.dispose();
+  // a flat sheet over the pump room: what is left of it keeps out of the tunnel, the rest stays whole
+  const deep = lakes[1], way = td.paths.find(p => p.alt === 'mine')!.samples, near = way.filter(s => s.roof > 0 && s.y < deep.level), c = near[near.length >> 1]; ok(near.length > 100, 'the pump room lies under the level of the lake'); const pos: number[] = [], uvs: number[] = [], fade: number[] = [], lift: number[] = [], ind: number[] = [], n = 14, W = 180; for (let i = 0; i <= n; i++) for (let j = 0; j <= n; j++) { pos.push(c.x + (i / n - 0.5) * W, deep.level, c.z + (j / n - 0.5) * W); uvs.push(i, j); fade.push(1); lift.push(0); } for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { const a = i * (n + 1) + j; ind.push(a, a + 1, a + n + 1, a + 1, a + n + 2, a + n + 1); }
+  const area = () => { let s = 0; for (let i = 0; i < ind.length; i += 3) { const [a, b, d] = [ind[i] * 3, ind[i + 1] * 3, ind[i + 2] * 3]; s += Math.abs((pos[b] - pos[a]) * (pos[d + 2] - pos[a + 2]) - (pos[d] - pos[a]) * (pos[b + 2] - pos[a + 2])) / 2; } return s; }, whole = area(), cut = dryTunnels(td, deep.level, pos, uvs, fade, lift, ind); ok(cut > 200, `${cut} pieces cut`); eq(pos.length / 3, uvs.length / 2, 'corners and uv:'); eq(fade.length, lift.length, 'attributes:');
+  for (let i = 0; i < ind.length; i += 3) { const x = (pos[ind[i] * 3] + pos[ind[i + 1] * 3] + pos[ind[i + 2] * 3]) / 3, z = (pos[ind[i] * 3 + 2] + pos[ind[i + 1] * 3 + 2] + pos[ind[i + 2] * 3 + 2]) / 3; for (const s of near) ok(Math.hypot(x - s.x, z - s.z) > s.hw, 'liquid on the road of the pump room'); } const left = area(); ok(left > whole * 0.45 && left < whole * 0.9, `${((left / whole) * 100).toFixed(0)} % of the sheet left`); ok(S.length > 0, 'track');
+});
+test('Messlauf: how many dice the models throw while they are built does not change the race', () => {
+  const run = (n: number) => { const b = new Bench(1); b.deal(); const lines = [Math.random()]; for (let p = 0; p < 3; p++) { b.aside(() => { for (let i = 0; i < n * (p + 1); i++) Math.random(); }); lines.push(Math.random()); } b.dispose(); return lines; }; eq(run(0), run(57), 'lines of the rivals:');
+  const b = new Bench(1); b.deal(); let after = 0; try { b.aside(() => { throw new Error('torn'); }); } catch { after = Math.random(); } b.dispose(); eq(after, run(0)[0], 'a model that fails gives the dice back:');
+});
+test('foundries: the works of the lava world are few, large and of all four kinds, and nothing of them comes near a road', () => {
+  for (const id of ['magma', 'ashfall']) {
+    const { td, input } = courseInput(id), ground = { heightAt: input.heightAt, edgeDist: input.edgeDist }, plants = foundrySites(td, ground, () => true, 9203 + td.N); ok(plants.length >= 8 && plants.length <= 18, `${id}: ${plants.length} plants`); eq([...new Set(plants.map(p => p.kind))].sort(), [0, 1, 2, 3], `${id}: kinds of plant:`);
+    for (const [i, p] of plants.entries()) { ok(p.size >= 1.15, `${id}: plant ${i} has size ${p.size}`); ok(input.edgeDist(p.x, p.z) >= WORKS_OFF, `${id}: plant ${i} stands ${input.edgeDist(p.x, p.z).toFixed(0)} m beside a road`); for (const o of plants.slice(i + 1)) ok(Math.hypot(p.x - o.x, p.z - o.z) >= WORKS_APART, `${id}: two plants in one spot`); }
+    const land = new FoundryLand(plants, ground, input.skins, 0.32, 9203); ok(land.runs.length >= 3, `${id}: ${land.runs.length} rails`);
+    land.group.traverse(o => { if (o.name !== 'Automatenwerk') return; const im = o as THREE.InstancedMesh, a = im.geometry.attributes.position, m = new THREE.Matrix4(), v = new THREE.Vector3(); let wide = 0, high = 0; for (let k = 0; k < a.count; k++) if (a.getY(k) > 0.4) { wide = Math.max(wide, Math.hypot(a.getX(k), a.getZ(k))); high = Math.max(high, a.getY(k)); } ok(high > 13, `a plant is only ${high.toFixed(1)} m high`); for (let n = 0; n < im.count; n++) { im.getMatrixAt(n, m); v.setFromMatrixPosition(m); ok(wide * m.getMaxScaleOnAxis() < input.edgeDist(v.x, v.z) - 6, `${id}: a plant ${wide.toFixed(0)} m wide reaches a road`); } });
+    clearOfRoads(td, land.group, ['Greiferbahn'], []);
+    // the claw cars and their blocks: always on the rail or over the pit, whatever the time
+    const seen = new THREE.Vector3(), M = new THREE.Matrix4(), cars = land.group.getObjectByName('Greifer') as THREE.InstancedMesh; for (const t of [0, 7.3, 41, 600.5, 5000]) { land.update(t, 1); land.runs.forEach((r, i) => { cars.getMatrixAt(i, M); seen.setFromMatrixPosition(M); let d = 1e9; for (let k = 1; k < r.way.length; k++) d = Math.min(d, new THREE.Line3(r.way[k - 1] as never, r.way[k] as never).closestPointToPoint(seen, true, new THREE.Vector3()).distanceTo(seen)); ok(d < 1.3, `${id}: a car is ${d.toFixed(1)} m off its rail at ${t} s`); }); } land.dispose();
+  }
+  // a car goes out loaded and comes back empty without a jump, and the crane never drops a block in the air
+  let was = carAt(0, 300, 0.2); for (let t = 0.05; t < 70; t += 0.05) { const c = carAt(t, 300, 0.2); ok(Math.abs(c.s - was.s) * 300 < 1.2, `a car jumps ${(Math.abs(c.s - was.s) * 300).toFixed(1)} m at ${t.toFixed(1)} s`); was = c; }
+  let h = hoist(0, 0); for (let t = 0.05; t < 44; t += 0.05) { const n = hoist(t, 0); ok(Math.abs(n.x - h.x) < 0.05 && Math.abs(n.down - h.down) < 0.06, `the crane jumps at ${t.toFixed(1)} s`); if (n.loaded !== h.loaded) ok(n.down > 0.68, `a block ${n.loaded ? 'appears' : 'vanishes'} in the air (down ${n.down.toFixed(2)})`); h = n; }
+});
+test('lava world: melt grows dark before it grows red, rock and light carry no red, and the night is lit from below', () => {
+  // half as hot = under a quarter of the light, and its orange has to stay orange
+  const lum = (c: number[]) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2], at = (x: number) => meltColour(x); ok(lum(at(0.5)) < 0.25 * lum(at(1)), `half as hot is ${(lum(at(0.5)) / lum(at(1))).toFixed(2)} of the light`); for (const x of [0.5, 0.75, 1]) ok(at(x)[1] / at(x)[0] > 0.17, `at ${x} the melt is red: ${at(x).map(v => v.toFixed(2))}`); ok(MELT.length === 5, 'numbers of the melt');
+  const T = THEMES.lava, red = (h: string) => { const c = new GPU3.Color(h); return c.r / Math.max(1e-4, (c.g + c.b) / 2); }; for (const h of [...T.palette.wall, ...T.palette.ground, ...T.palette.road]) ok(red(h) < 1.35, `${h} is red rock (${red(h).toFixed(2)})`);
+  const night = resolveEnvironment(T, 'night', 'clear').theme, storm = resolveEnvironment(T, 'day', 'dust').theme; ok(red(night.hemiGround) > 1.5 * red(night.hemiSky), 'the ground gives no warm light at night'); ok((night.stars ?? 1) < 0.2, 'stars through the smoke'); ok(red(storm.fogColor) < 1.6, `an ash storm is brown: ${storm.fogColor}`);
+});
+test('Malastare: rock, ground and light carry no poison green, its liquids do', () => {
+  const t = THEMES.malastare, green = (h: string) => { const c = new GPU3.Color(h); return c.g > c.r * 1.05 && c.g > c.b * 1.05; }; for (const h of [...t.palette.wall, ...t.palette.ground, t.fogColor, t.hemiSky, t.hemiGround, t.barrierColor]) ok(!green(h), `${h} is green`);
+  const lum = (h: string) => { const c = new GPU3.Color(h); return [c.r, c.g, c.b]; }; lum(t.palette.wall[1]).forEach((v, i) => nearT(v, [0.09, 0.08, 0.065][i], 'oily rock', 0.02)); lum(t.palette.ground[1]).forEach((v, i) => nearT(v, [0.16, 0.14, 0.08][i], 'crusted ground', 0.02)); ok(METHANE.haze[2] > 0.65 && METHANE.haze[1] / METHANE.haze[0] < 1.15, `the haze of a storm is ${METHANE.haze}`);
+});
+test('Heulerschlucht: fangs, ropeway, mine and pass keep off every road, and no shape is torn', () => {
+  const { td, input } = courseInput('howler'), own = new Heulerschlucht(input), side = td.paths.filter(p => p.alt === 'mine' || p.alt === 'deck'); eq(side.length, 2, 'side roads:');
+  // (snow in the air is meant to cross the road: it is looked for, but not measured)
+  const air: THREE.Object3D[] = []; own.group.traverse(o => { if (o.name === 'Schneefahne' || o.name === 'Schneefegen') air.push(o); }); ok(air.length >= 8, `${air.length} sheets of blown snow`); for (const o of air) o.removeFromParent();
+  // (the light of the druses lies on the road: flat, and never higher than half a metre)
+  const pools: THREE.Mesh[] = []; own.group.traverse(o => { if (o.name === 'Pistenlicht') pools.push(o as THREE.Mesh); }); eq(pools.length, DRUSES.filter(d => d[2] < 1).length, 'pools of light on the road:'); const way = side.find(p => p.alt === 'mine')!.samples;
+  for (const o of pools) { const p = o.geometry.attributes.position; for (let k = 0; k < p.count; k += 3) { let d = 1e9, y = 0; for (const s of way) { const dx = p.getX(k) - s.x, dz = p.getZ(k) - s.z, e = Math.hypot(dx, dz); if (e < d) { d = e; y = s.y + s.ramp - (dx * s.rx + dz * s.rz) * s.bank; } } ok(Math.abs(p.getY(k) - y - 0.35) < 0.35, `light ${(p.getY(k) - y).toFixed(2)} m over the road`); } o.removeFromParent(); }
+  clearOfRoads(td, own.group, ['Heulzahn', 'Eiszunge', 'Seilbahnmast', 'Tragseil', 'Verzimmerung', 'Honigkristall', 'Kristallschein', 'Wolkenmeer', 'Wolkenkopf', 'Passfels', 'Schutzhütte', 'Windharfe', 'Förderturm', 'Randstangen'], side);
+  let cabins = 0, druses = 0; own.group.traverse(o => { if (o.name === 'Seilbahnkabine') cabins += (o as THREE.InstancedMesh).count; if (o.name === 'Honigkristall') druses++; }); ok(cabins >= 16, `${cabins} cabins`); eq(druses, DRUSES.length, 'druses:');
+  own.update(3, new GPU3.Vector3(0, 0, 0)); own.dispose();
+});
+test('Heulerschlucht: fangs stand where the wind crosses the road, masts carry the ropes over the deck', () => {
+  const { td, input } = courseInput('howler'), { at, list } = fangsOf(td), S = td.main.samples, edge = edgesOf(td); ok(at.length >= 4, `${at.length} places with fangs`); ok(list.length >= at.length * 4, `${list.length} fangs`);
+  for (const i of at) { const s = S[i]; ok(Math.abs(s.tx * 0.352 - s.tz * 0.936) > 0.68, `the wind runs along the road at ${i}`); ok(!s.canyon && !(s.roof > 0), `fangs in a gorge at ${i}`); }
+  const c = at.map(i => new GPU3.Vector3(S[i].x, S[i].y, S[i].z)); nearT(howlAt(c, c[0]), 1, 'the wind beside a fang', 1e-6); eq(howlAt(c, { x: -9000, z: -9000 }), 0, 'far away it is still:');
+  const { list: masts } = mastsOf(td, input.heightAt); ok(masts.length >= 12, `${masts.length} masts`); for (const m of masts) { ok(edge(m.x, m.z) > 4.5, `a mast ${edge(m.x, m.z).toFixed(1)} m beside a road`); nearT(m.top - m.s.y, 15.5, 'ropes over the deck', 1e-6); }
+  for (let n = 1; n < masts.length; n++) ok(Math.hypot(masts[n].x - masts[n - 1].x, masts[n].z - masts[n - 1].z) < 330, `a gap of ${Math.hypot(masts[n].x - masts[n - 1].x, masts[n].z - masts[n - 1].z).toFixed(0)} m between two masts`); const run = shaftOf(td)!; ok(run[1] - run[0] > 600, 'the mine is under rock');
+});
+test('Heulerschlucht: a druse grows out of the drawn wall towards the road, on a rough wall too', () => {
+  const td = buildTrack(TRACKS.find(t => t.id === 'howler')!), M = td.paths.find(p => p.alt === 'mine')!.samples, [a, b] = shaftOf(td)!, rough = (i: number, x: number, h: number) => Math.sin(i * 0.9 + x * 5) * 0.6 + h * 0.4;
+  DRUSES.forEach(([t, side, ang, size], n) => {
+    const i = Math.round(a + (b - a) * t), s = M[i], seat = seatOf(M, i, side, ang, 5 * size, rough), g = druse(seat, 40, 2, 3 * size, 0.95, n), p = g.attributes.position; nearT(seat.on(0, 0, 0).length(), 0, `root of druse ${n}`, 1e-6);
+    const home = new GPU3.Vector3(s.x, s.y + s.ramp + 5, s.z).sub(seat.root).normalize(); ok(seat.out.dot(home) > 0.25, `druse ${n} looks into the rock (${seat.out.dot(home).toFixed(2)})`); ok(seat.on(0, 0, 1).dot(seat.out) > 0.6, `druse ${n}: a metre out of the wall is not towards the road`);
+    let out = 0, deep = 0; for (let k = 0; k < p.count; k++) { const d = p.getX(k) * seat.out.x + p.getY(k) * seat.out.y + p.getZ(k) * seat.out.z; out = Math.max(out, d); deep = Math.min(deep, d); } ok(out > 1.1, `druse ${n} stands ${out.toFixed(2)} m out of the wall`); ok(deep > -3.2, `druse ${n} reaches ${deep.toFixed(2)} m behind its root`); g.dispose();
+  });
+});
+test('Heulerschlucht: the land gives way behind the finish and nowhere near a road, the clouds lie below it', () => {
+  const { td, input } = courseInput('howler'), e = td.main.samples[td.main.samples.length - 1], hill = { heightAt: () => e.y + 40, edgeDist: input.edgeDist } as never as TerrainField; howlerLand(td, hill); const h = (a: number, l: number) => hill.heightAt(e.x + e.tx * a + e.rx * l, e.z + e.tz * a + e.rz * l) - e.y;
+  for (const [a, l] of [[200, 0], [420, -200], [150, -320], [-150, -260]]) ok(h(a, l) < CLOUDS - 12, `${a}/${l}: land ${h(a, l).toFixed(0)} m, clouds ${CLOUDS} m`); for (const [a, l] of [[10, 0], [-100, 60], [200, 420], [-600, -200]]) nearT(h(a, l), 40, `land at ${a}/${l}`, 1e-6);
+  for (const p of td.paths) for (let i = 0; i < p.samples.length; i += 7) { const s = p.samples[i]; nearT(hill.heightAt(s.x, s.z), e.y + 40, `land under road ${p.id} at ${i}`, 1e-6); } ok(abyssAt(td, e.x + e.tx * 2600, e.z + e.tz * 2600) < 0.1, 'the far mountains stay');
+  const { hut, harp, tower } = spotsOf(td); for (const s of [hut, harp, tower!]) ok(input.edgeDist(s.x, s.z) > 9, `built ${input.edgeDist(s.x, s.z).toFixed(1)} m beside the road`);
+});
+test('Boonta-Kessel: nothing of its scenery reaches into the road, and no shape is torn', () => {
+  const { td, input } = courseInput('boonta'), own = new BoontaKessel({ ...input, edgeDist: () => 200 }); clearOfRoads(td, own.group, ['Verbau', 'Bruch', 'Windwand', 'Fangnetz', 'Bergsturz', 'Lastgleiter', 'Wasserrinne', 'Funkmast']); own.dispose();
+});
+test('Mos-Espa-Arena: nothing of its scenery reaches into the main road or the high road, and people sit in the half round', () => {
+  const { td, input } = courseInput('mosespa'), own = new MosEspa(input), high = td.paths.filter(p => p.id !== 0 && !p.samples.some(s => s.roof > 0));
+  clearOfRoads(td, own.group, ['Halbrund', 'Ränge', 'Rumpfschale', 'Schrotthaufen', 'Magnetkran', 'Tauturm', 'Förderband', 'Flussbett', 'Trockenschlamm', 'Anleger'], high); let people = 0; own.group.traverse(o => { if ((o as THREE.InstancedMesh).isInstancedMesh) people += (o as THREE.InstancedMesh).count; }); ok(people > 150, `${people} people`); own.dispose();
+});
+test('Mos-Espa-Arena: the dry river sinks into the land, but not within 9 m of any road', () => {
+  const { td, input } = courseInput('mosespa'), field = { heightAt: () => 0, edgeDist: input.edgeDist } as never as TerrainField; dryBed(td, field); const s = td.main.samples[td.setPieces.find(p => p.type === 'bridge')!.idx]; let deep = 0;
+  for (let u = -320; u <= 320; u += 8) for (let w = -60; w <= 60; w += 4) { const x = s.x + s.rx * u + s.tx * w, z = s.z + s.rz * u + s.tz * w, h = field.heightAt(x, z); deep = Math.min(deep, h); ok(h <= 0 && h >= -5.001, `depth ${h}`); if (input.edgeDist(x, z) < 9) eq(h, 0, `beside a road at ${u}/${w}:`); }
+  ok(deep < -3.5, `deepest ${deep}`); const other = { heightAt: () => 7, edgeDist: () => 99 } as never as TerrainField; dryBed(buildTrack(TRACKS.find(t => t.id === 'boonta')!), other); eq(other.heightAt(0, 0), 7, 'another course:');
+});
+
+const PI1 = Math.PI, DUNE_WIND = [DUNE_WX, DUNE_WZ];
+test('Dünenpass-Sprint: nothing of its scenery reaches into the road, the towers stand and no shape is torn', () => {
+  const { td, input } = courseInput('dunepass'), own = new Dunepass(input); clearOfRoads(td, own.group, ['Überhang', 'Bergsturz', 'Windfänger', 'Hof', 'Grat', 'Signalfeuer']);
+  let walls = 0, towers = 0; own.group.traverse(o => { if (o.name === 'Überhang') { walls++; const g = (o as THREE.Mesh).geometry; g.computeBoundingBox(); ok(g.boundingBox!.min.z < -13, `the wall leans out ${(-g.boundingBox!.min.z).toFixed(1)} m`); } if (o.name === 'Windfänger') towers++; }); eq(walls, 2, 'walls:'); ok(towers >= 3, `${towers} meshes of towers`); own.dispose();
+});
+test('Frostspalt-Ring: nothing of its scenery reaches into the road or the crevasse, and the bridges of ice hang clear', () => {
+  const { td, input } = courseInput('frost'), own = new Frostspalt(input), gorge = td.paths.filter(p => p.alt === 'gorge'); eq(gorge.length, 1, 'side gorges:');
+  // (light and water: they may cross the road)
+  const loose: THREE.Object3D[] = []; own.group.traverse(o => { if (['Tropfen', 'Lichtkegel', 'Dünneis', 'Schmelzwasser'].includes(o.name)) loose.push(o); }); ok(loose.length >= 9, `${loose.length} meshes of light and water`); loose.forEach(o => o.removeFromParent());
+  clearOfRoads(td, own.group, ['Kloster', 'Klangplatten', 'Klosterfels', 'Lawinengalerie', 'Hangfenster', 'Zurückgelassenes', 'Klareis', 'Eisbrücke', 'Tiefenlicht'], gorge); let bridges = 0, galleries = 0; own.group.traverse(o => { if (o.name === 'Eisbrücke') bridges++; if (o.name === 'Lawinengalerie') galleries++; });
+  eq(galleries, 3, 'galleries:'); ok(bridges >= 6, `${bridges} bridges`); for (const { s, i } of bridgesOf(td)) { const b = bridgeOf(s, i); ok(b.y <= Math.min(s.hL, s.hR) + 0.7, `bridge ${i} hangs ${b.y.toFixed(1)} m high, the rim is at ${Math.min(s.hL, s.hR).toFixed(1)} m`); } own.dispose();
+});
+test('Frostspalt-Ring: the cloister looks at the grid, stands far from every road and in sight of it', () => {
+  const { td } = courseInput('frost'), c = cloisterSite(td)!, g = td.main.samples[30]; ok(!!c, 'a place was found'); let edge = 1e9; for (const p of td.paths) for (const s of p.samples) edge = Math.min(edge, Math.hypot(s.x - c.x, s.z - c.z) - s.hw); ok(edge > 88, `${edge.toFixed(0)} m from the nearest road`);
+  const dx = c.x - g.x, dz = c.z - g.z, d = Math.hypot(dx, dz), ahead = (dx * g.tx + dz * g.tz) / d; ok(ahead > Math.cos(28 * Math.PI / 180) && d < 700, `${d.toFixed(0)} m away, ${(Math.acos(ahead) * 180 / Math.PI).toFixed(0)} degrees off the road`); nearT(Math.sin(c.yaw) * dx + Math.cos(c.yaw) * dz, -d, 'its front faces the grid', 0.01 * d); eq(cloisterSite(buildTrack(TRACKS.find(t => t.id === 'howler')!)), null, 'only on this course:');
+});
+test('ice fall: it cracks before it falls, only creaks on the first lap of a circuit, and what bursts comes to rest on the road', () => {
+  const pod = (idx: number, lap = 1, dead = 0) => [{ path: 0, dead, prog: idx + lap * 7000, idx, lap }], at = 711, N = 7509, k = (idx: number, lap = 1) => strainOf(at, pod(idx, lap), N, true);
+  eq([k(at - STRAIN_FROM - 5), k(at + 3)], [0, 0], 'far away and behind it:'); eq(k(at - STRAIN_TO), 1, 'at the moment it falls:'); let last = 0; for (let a = STRAIN_FROM; a >= STRAIN_TO; a -= 10) { const v = k(at - a); ok(v >= last, `strain fell to ${v} at ${a}`); last = v; }
+  ok(k(at - STRAIN_TO, 0) <= 0.4, 'first lap'); eq(strainOf(at, pod(at - 80, 1, 2), N, true), 0, 'a wreck does not count:'); ok(strainOf(40, pod(N - 60), N, true) > 0.8, 'across the line'); eq(strainOf(at, [], N, false), 0, 'nobody there:');
+  const ice = new IceShards(new GPU3.MeshBasicMaterial()); for (let n = 0; n < 5; n++) ice.burst(0, 1.2, 0, n); ice.crumb(3, 20, 1, 0, 5); ok(ice.alive > 100 && ice.alive <= 150, `${ice.alive} pieces`); const m = new GPU3.Matrix4(), v = new GPU3.Vector3(); let far = 0, low = 9;
+  for (let t = 0; t < 8; t += 1 / 60) { ice.update(1 / 60); for (let i = 0; i < ice.mesh.count; i++) { ice.mesh.getMatrixAt(i, m); v.setFromMatrixPosition(m); far = Math.max(far, Math.hypot(v.x, v.z)); low = Math.min(low, v.y); } } ok(low > -0.01, `lowest piece ${low}`); ok(far > 5 && far < 45, `furthest piece ${far.toFixed(0)} m`); eq([ice.alive, ice.mesh.visible], [0, false], 'after 8 s:'); ice.dispose();
+});
+test('Dünenpass-Sprint: dunes and the valley change the land, but not within 6 m of any road, and the sand map covers what the dunes cover', () => {
+  const { td, input } = courseInput('dunepass'), field = { heightAt: () => 0, edgeDist: input.edgeDist } as never as TerrainField, list = dunesOf(td); duneLand(td, field); ok(list.length > 40, `${list.length} dunes`); let high = 0;
+  for (const s of td.main.samples.filter((_, i) => i % 40 === 0)) for (const l of [-1, 1]) for (const d of [0.5, 3, 5.5]) { const x = s.x + s.rx * l * (s.hw + d), z = s.z + s.rz * l * (s.hw + d); if (input.edgeDist(x, z) <= 6) eq(field.heightAt(x, z), 0, `beside the road, ${d} m out:`); }
+  const sand = dunepassSand(td), px = sand.tex.image.data as Uint8Array, W = sand.tex.image.width as number, at = (x: number, z: number) => px[Math.floor((z - sand.z0) / 4) * W + Math.floor((x - sand.x0) / 4)];
+  for (const d of list) { const x = d.x - 0.35 * d.R * DUNE_WIND[0], z = d.z - 0.35 * d.R * DUNE_WIND[1], h = duneAt(d, x, z); high = Math.max(high, h); if (h > 3 && input.edgeDist(x, z) > 24) ok(at(x, z) > 200, `sand on a dune ${h.toFixed(1)} m high: ${at(x, z)}`); } ok(high > 14, `highest ${high.toFixed(1)} m`); eq(W % 4, 0, 'row length:'); sand.tex.dispose();
+});
+test('Dünenpass-Sprint: from the finish both suns stand free over the land, in the gap of the ridge', () => {
+  const { td } = courseInput('dunepass'), e = td.main.samples[td.main.samples.length - 1], hill = { heightAt: (x: number, z: number) => e.y + Math.min(90, 0.3 * Math.max(0, Math.hypot(x - e.x, z - e.z) - 160)), edgeDist: () => 200 } as never as TerrainField; duneLand(td, hill);
+  const rise = (az: number) => { let m = -9; for (let d = 80; d < 2500; d += 20) m = Math.max(m, Math.atan2(hill.heightAt(e.x + d * Math.sin(az), e.z + d * Math.cos(az)) - e.y - 4, d) * 180 / PI1); return m; }, sun = THEMES.mesa.sunAz * PI1 / 180;
+  ok(rise(sun) < 1.6 && rise(sun + 0.12) < 2.4, `horizon under the suns: ${rise(sun).toFixed(1)} and ${rise(sun + 0.12).toFixed(1)} degrees`); ok(rise(sun + 0.8) > 9, 'the hills beside them stay'); const near = (((sun - Math.atan2(e.tx, e.tz)) * 180 / PI1 + 540) % 360) - 180; ok(Math.abs(near) < 45, `${near.toFixed(0)} degrees beside the way of the pod`);
+  for (const [x, z] of ridgeOf(td)) { let a = Math.atan2(x - e.x - e.tx * 18, z - e.z - e.tz * 18) - sun; a = Math.abs(a - 2 * PI1 * Math.round(a / (2 * PI1))); ok(a > 0.5, `a piece of the ridge stands ${(a * 180 / PI1).toFixed(0)} degrees beside the suns`); }
+});
+
+test('wake: dust takes the light of its place, full by day, dim at night and under a roof', () => {
+  eq(wakeShade(1, false), 1, 'by day in the open:'); nearT(wakeShade(0.4, false), 0.16, 'at night in the open', 0.001); ok(wakeShade(0.4, true) > wakeShade(0.4, false), 'a tunnel has lamps at night'); ok(wakeShade(1, true) < 0.7, 'a tunnel is darker than the land by day');
+  for (let l = 0; l < 1; l += 0.05) for (const roof of [true, false]) ok(wakeShade(l + 0.05, roof) >= wakeShade(l, roof) && wakeShade(l, roof) > 0.1, `light ${l.toFixed(2)}`);
+});
+
+test('ice world: gondola, avalanche and niche stand on both tracks, each stays rare, and nothing blocks the road', () => {
+  for (const id of ['frost', 'howler']) {
+    const { td, f, taken, marks, sea } = storyWorld(id), sites = storySites(td, { land: f.heightAt, clear: f.roadClear, sea }, 7331 + td.N, marks, taken), n = (k: string) => sites.filter(s => s.kind === k).length;
+    for (const k of ['gondola', 'slide', 'niche'] as const) ok(n(k) >= 1 && n(k) <= MOST[k]!, `${id}: ${n(k)} x ${k}, wanted 1 to ${MOST[k]}`);
+    for (const s of sites) if (['gondola', 'slide', 'niche'].includes(s.kind)) { const q = td.main.samples[s.i], lat = Math.abs((s.x - q.x) * q.rx + (s.z - q.z) * q.rz); ok(lat > q.hw + s.r * 0.95, `${id}: ${s.kind} reaches into the road (${lat.toFixed(0)} m from the middle, road ${q.hw.toFixed(0)} m, place ${s.r} m)`); }
+  }
+});
+test('ice: the cups of a cave tile without a seam and every slope is a unit vector', () => {
+  const t = cupTexture(), { data, width: n } = t.image as unknown as { data: Uint8Array; width: number }, at = (x: number, y: number, c: number) => data[(((y + n) % n) * n + ((x + n) % n)) * 4 + c]; let inner = 0, seam = 0;
+  for (let k = 0; k < n; k++) { seam = Math.max(seam, Math.abs(at(0, k, 3) - at(-1, k, 3)), Math.abs(at(k, 0, 3) - at(k, -1, 3))); inner = Math.max(inner, Math.abs(at(101, k, 3) - at(100, k, 3)), Math.abs(at(k, 101, 3) - at(k, 100, 3))); }
+  ok(seam <= inner * 1.6 + 4, `step across the seam ${seam}, inside ${inner}`); ok(cupTexture() === t, 'made once');
+  for (let k = 0; k < n * n; k += 97) { const x = data[k * 4] / 127.5 - 1, y = data[k * 4 + 1] / 127.5 - 1; ok(x * x + y * y < 1.02, `slope at ${k}`); }
+});
+
+test('canyon walls: no wall lies on a road that runs over it (the wall leans back up to 24 m, seen on the high road of the Methan-Derby)', () => {
+  const prof = [[0, 0], [0.22, 0.08], [1.35, 0.22], [0.85, 0.36], [1.9, 0.5], [3.1, 0.57], [2.55, 0.68], [4.8, 0.77], [7.4, 0.84], [10.4, 0.92], [15, 1]]; let cut = 0; const bad: string[] = [], seen = new Set<string>();
+  for (const def of TRACKS) {
+    const td = trackOf(def.id), lids = wallLid(td); td.paths.forEach((p, k) => p.samples.forEach((s, i) => { if (i % 6 || s.gap || s.tun === 3) return; for (const side of [1, -1]) {
+      const H = side > 0 ? s.hR : s.hL; if (H <= 8 || (side > 0 ? s.rockR : s.rockL)) continue; const lid = lids(k, i, s); if (!lid) continue; let most = Infinity;
+      for (const [off, up] of prof) { const lat = s.hw + 0.6 + off * (H / 25), x = s.x + s.rx * side * lat, z = s.z + s.rz * side * lat, free = s.y + s.ramp - side * lat * s.bank - 1.15 + up * H; most = Math.min(most, lid(x, z)); const y = Math.min(free, most); if (y < free - 0.01) { cut++; seen.add(def.id); }
+        for (const [m, q] of td.paths.entries()) for (let j = 0; j < q.samples.length; j += 3) { const o = q.samples[j]; if (o.roof > 0 || o.gap || o.y + o.ramp < s.y + s.ramp + 8 || (m === k && Math.min(Math.abs(j - i), p.samples.length - Math.abs(j - i)) < 90)) continue; if ((o.x - x) ** 2 + (o.z - z) ** 2 < (o.hw + 1) ** 2 && y > o.y + o.ramp - Math.abs(o.bank) * o.hw - 1 && bad.length < 5) bad.push(`${def.id} ${k}/${i}: rock ${(y - o.y - o.ramp).toFixed(1)} m over road ${m}/${j}`); } }
+    } }));
+  }
+  // the hood over an underpass tilts with the road in it
+  for (const def of TRACKS) { const td = trackOf(def.id), lids = wallLid(td); let n = 0; td.paths.forEach((p, k) => p.samples.forEach((s, i) => { if (s.tun !== 4 || !(s.roof > 0) || i % 4) return; const cap = lids(k, i, s, HOOD_SIDE); if (!cap) return; n++; const dw = s.hw + 3.4 + 1.2, D = s.roof + 5, col = Array.from({ length: 25 }, (_, c) => { const lat = dw * (c / 12 - 1); return [lat, s.y + s.ramp - lat * s.bank + underLid(cap, s, lat, D)]; });
+    for (let c = 0; c < 24; c++) for (let f = 0; f < 1; f += 0.34) { const lat = col[c][0] + (col[c + 1][0] - col[c][0]) * f, y = col[c][1] + (col[c + 1][1] - col[c][1]) * f, x = s.x + s.rx * lat, z = s.z + s.rz * lat; for (const [m, q] of td.paths.entries()) for (let j = 0; j < q.samples.length; j += 3) { const o = q.samples[j]; if (o.roof > 0 || o.gap || o.y + o.ramp < s.y + s.ramp + 8 || (m === k && Math.min(Math.abs(j - i), p.samples.length - Math.abs(j - i)) < 90)) continue; if ((o.x - x) ** 2 + (o.z - z) ** 2 < o.hw ** 2 && y > o.y + o.ramp - Math.abs(o.bank) * o.hw - 0.3 && bad.length < 5) bad.push(`${def.id} ${k}/${i}: hood ${(y - o.y - o.ramp).toFixed(1)} m over road ${m}/${j}`); } } })); void n; }
+  eq(bad, [], 'walls on a road:'); ok(cut > 20 && seen.has('methane'), `only ${cut} places kept down (${[...seen].join(', ')})`);
+});
+test('building kit: the cap of a dome carries its picture flat over the pole, a rounded edge keeps its shape, mud keeps its courses', () => {
+  const dome = (m: { c: [number, number, number]; r: number; k: number }, up = false) => { const k = new BuildKit(1); k.use(m as never); if (up) k.push(new THREE.Matrix4().makeRotationX(-Math.PI / 2)); k.turn([[0, 0], [0.4, 1.4], [1.4, 2], [5, 2], [6, 1.4], [6.4, 0]], 40, 0.3); k.at(0, 0, 40); k.turn([[0, 0.3], [0.4, 1.4], [1.4, 2], [5, 2]], 40, 0.3, { t0: 0.9, t1: 5.4 }); k.pop(); const g = k.build(), u = g.attributes.uv, p = g.attributes.position, idx = g.index!; let worst = 0, n = 0; for (let t = 0; t < idx.count; t += 3) for (const [a, b] of [[0, 1], [1, 2], [2, 0]]) { const i = idx.getX(t + a), j = idx.getX(t + b), d = Math.hypot(p.getX(i) - p.getX(j), p.getY(i) - p.getY(j), p.getZ(i) - p.getZ(j)), r = Math.hypot(...(up ? [p.getX(i), p.getZ(i)] : [p.getX(i), p.getY(i)])); if (d < 0.02 || r > 1) continue; n++; worst = Math.max(worst, Math.hypot(u.getX(i) - u.getX(j), u.getY(i) - u.getY(j)) / d); } return { worst, n, g }; };
+  const paint = { c: [0.5, 0.5, 0.5] as [number, number, number], r: 0.6, k: 0 }, lying = dome(paint), stands = dome(paint, true), mud = dome({ ...paint, k: 6 });
+  ok(lying.n > 60 && lying.worst < 1.5, `picture on the cap runs ${lying.worst.toFixed(2)} times too fast`); ok(stands.worst < 1.5, `upright: ${stands.worst.toFixed(2)}`); ok(mud.worst > 2, 'mud was laid flat as well, its courses would run straight over the dome');
+  const N = lying.g.attributes.normal, P = lying.g.attributes.position; for (let i = 0; i < N.count; i++) { ok(Math.abs(Math.hypot(N.getX(i), N.getY(i), N.getZ(i)) - 1) < 1e-3, `normal ${i} has no length`); for (let j = Math.max(0, i - 90); j < i; j++) if (Math.hypot(P.getX(i) - P.getX(j), P.getY(i) - P.getY(j), P.getZ(i) - P.getZ(j)) < 1e-6) ok(N.getX(i) * N.getX(j) + N.getY(i) * N.getY(j) + N.getZ(i) * N.getZ(j) > 0.96, `crease of ${Math.acos(Math.min(1, N.getX(i) * N.getX(j) + N.getY(i) * N.getY(j) + N.getZ(i) * N.getZ(j))) * 57.3 | 0} degrees where cap and barrel meet`); }
 });
 
 // (last: it draws every world with the real post chain on a device made of paper, see shaderlimits.ts)

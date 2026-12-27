@@ -73,6 +73,9 @@ export class Bench {
   }
   /** The game is about to line up the field: how many numbers the loading took must not matter. */
   deal() { this.dice.deal(); }
+  /** Models throw dice while they are built. How many depends on their shape, the lines the rivals fly must not: `build` runs on the numbers of
+   *  the picture (a request of plan part 3 – a changed part made another race, and two runs could not be compared). */
+  aside<T>(build: () => T): T { this.dice.use('picture'); try { return build(); } finally { this.dice.use('race'); } }
   /** first picture after the loading */
   private attach(game: Game) {
     this.game = game; this.dice.deal(); game.countdown = 4; game.clock = 0;

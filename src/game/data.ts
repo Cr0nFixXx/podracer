@@ -259,14 +259,14 @@ export const THEMES: Record<string, ThemeDef> = {
     id: 'ice', name: 'Ando Prime', skyTop: '#5a7fa8', skyHorizon: '#dde8f2', sunColor: '#e8f2ff', sunElev: 14, sunAz: 120, clouds: 0.55,
     fogColor: '#c8d8e8', fogDensity: 0.0008, sunIntensity: 3.0, hemiSky: '#cfe2ff', hemiGround: '#8aa0b8', exposure: 1.0,
     road: 'ice', wall: 'snow', ground: 'snow',
-    palette: { road: ['#6f93b4', '#9fc2de', '#d8ecff'], wall: ['#7d8fa3', '#c5d4e3', '#ffffff'], ground: ['#a8bccf', '#dce7f2', '#ffffff'] },
+    palette: { road: ['#6f93b4', '#9fc2de', '#d8ecff'], wall: ['#2e3136', '#5d6167', '#94999f'], ground: ['#a8bccf', '#dce7f2', '#ffffff'] },
     decor: ['iceSpikes', 'pines', 'rocks', 'pylons'], ambient: 'snow', terrain: 'mountains', barrierColor: '#5ad8ff',
   },
   lava: {
-    id: 'lava', name: 'Mustafar', skyTop: '#1a0a08', skyHorizon: '#a03a14', sunColor: '#ff9a50', sunElev: 10, sunAz: 300, clouds: 0.7,
-    fogColor: '#4a1a0e', fogDensity: 0.0009, sunIntensity: 2.4, hemiSky: '#ff7a40', hemiGround: '#3a0a04', exposure: 1.15,
+    id: 'lava', name: 'Mustafar', skyTop: '#1c1918', skyHorizon: '#7a5a44', sunColor: '#ffc48c', sunElev: 10, sunAz: 300, clouds: 0.7,
+    fogColor: '#4a413b', fogDensity: 0.0009, sunIntensity: 2.4, hemiSky: '#b3a598', hemiGround: '#2e1c14', exposure: 1.15, // (2N: smoke and basalt; the melt brings the red, not the light)
     road: 'lavaRoad', wall: 'basalt', ground: 'basalt',
-    palette: { road: ['#1e1814', '#3a2c24', '#5a4434'], wall: ['#141010', '#2e2420', '#4a3a30'], ground: ['#100c0a', '#241a16', '#3a2a22'] },
+    palette: { road: ['#1a1918', '#33312f', '#524e4a'], wall: ['#131313', '#2a2928', '#474441'], ground: ['#0f0f0f', '#22201f', '#393634'] },
     decor: ['lavaRocks', 'spires', 'wrecks'], ambient: 'embers', terrain: 'lava', emissiveGround: '#ff4a10', barrierColor: '#ff6a1a',
   },
   jungle: {
@@ -301,14 +301,15 @@ export const THEMES: Record<string, ThemeDef> = {
   malastare: {
     // 2026-11-23 (user: "Setting etwas düsterer"): about 30 % less light than before – sun 3.4 → 2.4, sky, fill lights and haze 15 %
     // lower in sRGB (= 30 % less light). The exposure stays: it must not make up for it. (Before: #4f6b5a, #e2cf96, #a8a880, #d8e8c0, #4a4a2a.)
-    id: 'malastare', name: 'Malastare', skyTop: '#435b4d', skyHorizon: '#c0b080', sunColor: '#fff0c8', sunElev: 22, sunAz: 150, clouds: 0.55,
-    fogColor: '#8f8f6d', fogDensity: 0.0008, sunIntensity: 2.4, hemiSky: '#b8c5a3', hemiGround: '#3f3f24', exposure: 1.0,
+    id: 'malastare', name: 'Malastare', skyTop: '#4c5850', skyHorizon: '#bcaa7e', sunColor: '#fff0c8', sunElev: 22, sunAz: 150, clouds: 0.55,
+    fogColor: '#8d846a', fogDensity: 0.0008, sunIntensity: 2.4, hemiSky: '#bdb9a2', hemiGround: '#433c29', exposure: 1.0,
     road: 'cityRoad', wall: 'rock', ground: 'jungle', // Session 16: panelled metal race deck with light lines (methane refinery world)
-    palette: { road: ['#4a4436', '#665e4a', '#8a8064'], wall: ['#3e3a2e', '#625a46', '#8e8466'], ground: ['#3a4422', '#566230', '#7a8240'] },
-    decor: ['rocks', 'spires', 'wrecks', 'pylons'], ambient: 'spores', terrain: 'jungle', barrierColor: '#c8ff3a',
+    // (step 2M: oily rock 0.09 / 0.09 / 0.07, crusted ground 0.16 / 0.14 / 0.08, PLAN.WORLDS.md)
+    palette: { road: ['#4a4436', '#665e4a', '#8a8064'], wall: ['#312f27', '#545146', '#7e7966'], ground: ['#514a36', '#726b4f', '#9e9172'] },
+    decor: ['rocks', 'spires', 'wrecks', 'pylons'], ambient: 'spores', terrain: 'jungle', barrierColor: '#f2bd4c', // (step 2M: sodium light, it was poison green and coloured every cave)
   },
   mesa: {
-    id: 'mesa', name: 'Rote Tafelberge', skyTop: '#2a6ab0', skyHorizon: '#ffc890', sunColor: '#ffd8a0', sunElev: 12, sunAz: 270, clouds: 0.35,
+    id: 'mesa', name: 'Rote Tafelberge', skyTop: '#2a6ab0', skyHorizon: '#ffc890', sunColor: '#ffd8a0', sunElev: 12, sunAz: 135, clouds: 0.35,
     fogColor: '#d3ab8a', fogDensity: 0.0006, sunIntensity: 3.8, hemiSky: '#b0c8ff', hemiGround: '#8d6a55', exposure: 1.0,
     road: 'road', wall: 'rock', ground: 'sand',
     // (dark table rock 0.22/0.12/0.08 with veins of iron, sand a shade redder than in the basin)

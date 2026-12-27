@@ -12,6 +12,7 @@ import { Coat, COAT } from './render/coat';
 import { setHqTextures } from './pbrTex';
 import { applyTuning } from './render/tuning';
 import { RELIEF, TO_SUN } from './render/surface';
+import { DAYLIGHT } from './render/glacier';
 import { TunnelRoom } from './render/room';
 import { FIELDS } from './render/dustField';
 import { makeHeatShields } from './heatShield';
@@ -48,7 +49,7 @@ import { BOOST_TRIP, SMOKE_START } from './failure';
 import { Overload } from './render/heat';
 import { buildPodModel, setPodLodScale } from './podModel';
 import { feedAir, setHoverLife } from './podHover';
-import { Particles, dustShade, mineMotes, moonDustRoom, moonWakeFar, rivalTrailReach } from './particles';
+import { Particles, dustShade, mineMotes, moonDustRoom, moonWakeFar, rivalTrailReach, wakeShade } from './particles';
 import { createPost } from './render/pipeline';
 import { setupPodCascades } from './render/cascades';
 import { shaftsOn } from './render/volumetrics';
@@ -251,7 +252,7 @@ export class Game {
     if (hasTextureWorkers()) void generateTextures(worldTextureSpecs(theme, gfx), gfx.anisotropy ?? 8).catch(() => { /* buildWorld retries */ });
     this.cb.onLoading(0.01, 'Initialisiere Renderer …');
     const r = new THREE.WebGPURenderer({ antialias: false, powerPreference: 'high-performance', forceWebGL: gfx.backend === 'webgl' });
-    const [radiance, , , photos] = await Promise.all([radianceMap(theme.id), r.init(), restoreSkyTiles(), res.skies.length ? SkyPhotos.load(res.skies, gfx.texRes >= 1024 ? 4096 : 2048) : undefined]);
+    const [radiance, , , photos] = await Promise.all([radianceMap(theme.id), r.init(), restoreSkyTiles(), res.skies.length ? SkyPhotos.load(res.skies, gfx.texRes >= 1024 ? 4096 : 2048, theme.id) : undefined]);
     this.backend = (r.backend as unknown as { isWebGPUBackend?: boolean }).isWebGPUBackend ? 'WebGPU' : 'WebGL2';
     if (this.disposed) { radiance?.dispose(); photos?.dispose(); r.dispose(); return; }
     this.radiance = radiance; this.photos = photos;
@@ -477,7 +478,7 @@ export class Game {
       const geo = podGeometryOf(this.profile.gfx);
       // player: saved paint, Style-Teile and the Tuning-Teile of the tuning steps · Gegner: paint pattern and Style-Teile by grid slot (look only)
       const podOpts = e.human ? { pattern: custom?.pattern, finish: custom?.finish, kit: custom?.kit, tune: custom?.tuning, partColor: custom?.partColor } : { pattern: (g + 1) % 6, kit: rivalKit(g * 31 + e.def.id.length * 7 + e.def.id.charCodeAt(0)) };
-      const vis = buildPodModel(e.def, colors, geo, this.profile.gfx.texRes, !e.isPlayer, podOpts, this.profile.gfx.parallax); vis.sewSeams?.();
+      const model = () => buildPodModel(e.def, colors, geo, this.profile.gfx.texRes, !e.isPlayer, podOpts, this.profile.gfx.parallax), vis = this.bench ? this.bench.aside(model) : model(); vis.sewSeams?.();
       this.scene.add(vis.group);
       const eLat = Math.min(1, Math.abs(lat) / s.hw);
       const gY = s.y - lat * s.bank + (1 - eLat * eLat) * 0.2 + 0.08;
@@ -945,7 +946,7 @@ export class Game {
           if (w > rotorW) { rotorW = w; rotorPan = this.soundPan(sp.x, sp.z); rotorHz = sp.type === 'rotor' ? (Math.abs(sp.speed) * sp.arms) / (Math.PI * 2) * 2.2 : 1.4; }
         }
       }
-      this.world.nearAudio(pp, this.lifeAudio, right);
+      this.world.nearAudio(pp, this.lifeAudio, right); this.worldAudio.pipes = this.world.howl(pp);
     }
     const wa = world ? this.worldAudio : QUIET_WORLD;
     if (world) {
@@ -1258,7 +1259,7 @@ export class Game {
           this.tmpV.y += melt?.at(x,z) ?? 0;
           this.particles.ejecta(this.tmpV,this.tmpV2,sp,sg,near*(0.84+hot),hot);
           if (this.particles.chance(0.23+hot*0.23)) this.particles.smoke(this.tmpV,this.tmpV2,0.71,near);
-        } else this.particles.trail(this.tmpV, this.tmpV2, wkCol ?? this.tmpC, sp, aW, near, sg);
+        } else this.particles.trail(this.tmpV, this.tmpV2, wkCol ?? this.tmpC, sp, aW, near, sg, wakeShade(this.snowLight, !!smp && smp.roof > 0 && !p.upper));
         if (sfw.id === 'snow' || sfw.id === 'powder') this.particles.snowDust(this.tmpV, this.tmpV2, sp, (p.isPlayer ? 1 : 0.4) * near, this.snowLight); // ice crystals and powder haze
         if (wk === 'embers' && this.particles.chance(0.22)) this.particles.sparks(this.tmpV, UP, p.vel, 2);
       }
@@ -1406,7 +1407,7 @@ export class Game {
       this.wetTarget = b.rainRoad ? s.wet : 1;
       const k = Math.max(0, Math.min(1, (s.rain - 0.1) / 0.3));
       this.dustCol.copy(this.dustBase).lerp(this.tmpC.set('#c9d6e0'), k * 0.75).multiplyScalar(1 - 0.55 * s.dark);
-      this.snowLight = 1 - 0.6 * s.dark; // brightness of the (unlit) snow the pods plough up
+      this.snowLight = 1 - 0.6 * s.dark; DAYLIGHT.value = 1 - 0.95 * s.dark; // brightness of the (unlit) snow the pods plough up, and of the day behind ice
       this.particles?.setAmbientLight(this.snowLight); // … and of the flakes that fall
       this.lightLevel = Math.max(0, Math.min(1, (s.dark - 0.35) / 0.2));
       if (this.envInit && this.state === 'race' && this.messageT <= 0) {
@@ -1421,7 +1422,7 @@ export class Game {
     if (b.rainRoad) { if (snapWet) this.wet = this.wetTarget; else this.wet += Math.max(-0.02 * dt, Math.min(0.085 * dt, this.wetTarget - this.wet)); } // soaks in ~12 s, dries in ~50 s
     WEATHER.wet.value = b.rainRoad ? this.wet : 1;
     if (this.profile.gfx.engine === 'next' && this.wxQ > 0) this.coat.step(dt, { gust: e.gust, gustAmt: e.gustAmt, gustColor: e.gustColor, rain: e.rain, cover: this.cover }); else Coat.clear();
-    const f = this.weather ? this.weather.flash : 0;
+    const f = this.weather ? this.weather.flash : 0; if (f > 0) this.world.strike(f);
     this.sun.intensity = this.sunBaseI * (this.hot?.set({ dir: this.sunDir, colour: this.sun.color, power: this.sunBaseI, dark: e.dark, storm: e.gust === 'dust' ? e.gustAmt : 0, sky: this.hemi.color }) ?? 1); this.hemi.intensity = 0.58 + f * 3.0; this.scene.environmentIntensity = this.envI + f * 1.1; this.sky.uniforms.flash.value = f;
     // the haze and the clouds of dust light up with it (next chain, plan step 1L)
     { const c = this.sky.uniforms.flashCol.value as THREE.Color; this.particles.cloud?.flash.copy(c).multiplyScalar(f * 1.6); for (const v of this.views) if (v.post instanceof NextPost) v.post.volume?.flash.copy(c).multiplyScalar(f); }

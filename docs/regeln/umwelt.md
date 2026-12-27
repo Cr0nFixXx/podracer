@@ -93,3 +93,39 @@ Stand 26.12.2026. Was an der Strecke gebaut ist, entsteht im Baukasten [building
 - Höhe immer aus der gezeichneten Fläche (`drawn` in `world.ts`), nie aus `field.heightAt`. Mit `standing(["Dromak", …])` in der Prüfseite nachmessen.
 - Bewegung im Shader einer Instanz: `positionLocal` ist schon ein Ort in der Welt. Drehen und Höhenmaße aus `positionGeometry`.
 - Prüfseite `fauna.html?view=gross|klein|luft|maschinen|himmel|leute` zeigt die Modelle in 0,4 s. Im Spiel: `tier_<Name>_<n>`, `leute_<n>_<Meter>_<1 = Pod kommt>`, `flyer_porter|ferry|saddler`.
+
+## Dünen, Putz, Energiezaun (2KC)
+
+- **Loser Sand auf dem Gelände** kommt als Lage ins Geländematerial (`duneMap`, `duneLayer` in [duneSand.ts](../../src/game/duneSand.ts)), nie als Fläche darüber. Karte 4 m je Texel, eine Textur. Ab 35° Neigung bleibt der Fels frei.
+- **Höhen einer Strecke** ändert `courseLand` nach der Erosion. Immer mit `edgeDist` ausblenden, damit im Umkreis der Straßen nichts wechselt.
+- **Lehmputz:** `stuff(farbe, rauheit, 6)`. Für Holz und Stein bleibt 2.
+- **Durchscheinende Flächen am Rand** nie füllen: Sie färben den Boden dahinter und lesen sich als Streifen auf der Bahn.
+- `bash /root/bin/wer.sh <port> <strecke> <ansicht> <BxH+X+Y>` auf der GPU-Sandbox blendet jedes Bodenmaterial einmal aus und zeigt, welches eine Farbe verursacht.
+
+## Höhlenwände, Raffinerieland (2LB, 2M)
+
+- **An einer Höhlenwand** sitzt alles über `seatOf` in [howler.ts](../../src/game/courses/howler.ts): dieselben Eckpunkte und Beulen wie die gezeichnete Wand (`arc`, `swell`). Eine angenommene Rundung steht bis zu einem Meter daneben.
+- **Licht auf der Piste** folgt ihrer Wölbung, `(1 - e²) * 0,2 m` über der Ebene, sonst taucht es zur Mitte hin unter.
+- **Raffinerie-Anlagen** hält `PLANT_OFF` 41 m vom Fahrbahnrand fern, breiter als 30 m um ihre Mitte darf keine werden. Neue Anlagentypen in [refineryLand.ts](../../src/game/refineryLand.ts) ergänzen, der Test prüft beides.
+- **Giftgrün** auf Malastare nur in Methan, Regen und Blitz. Fels, Boden, Dunst und Lampen prüft der Test `Malastare: rock, ground and light`.
+
+## Dampf, Feuer, Lampenlicht, Fahrkorridor (2MA)
+
+- **Dampf, Rauch, Staub, fallendes Feuer:** `spoutGeometry` und `plumeSkin` in [plumes.ts](../../src/game/render/plumes.ts). Orte im Bezug des Bauabschnitts angeben, der Shader rechnet dessen Lage ein. Mit `beat` bläst eine Quelle im Takt eines Hindernisses (`RACE` läuft mit der Rennuhr).
+- **Lampen in Tunneln** über `bakeLamps` und `lampLit`, nie als echte Lichtquelle: Jede Lampe mit Schatten kostet jedes beleuchtete Material eine Textur. Lichtflecken auf der Straße macht `poolSkin`.
+- **Wandprofil einer Schlucht** (`faceOf`) kommt in Welthöhen. Für Höhen über der Straße `overRoad(o.faceOf)` nehmen.
+- **Fahrkorridor:** Bauteile stehen neben der Straße oder mindestens 15 m darüber, im Tunnel höchstens 2,6 m unter dem Gewölbe. Steigung und Querneigung unter breiten Bauteilen mitrechnen. `clearOfRoads` in `unit.ts` prüft alle Fahrwege, auch die Nebenstrecken.
+
+## Fels unter und neben Straßen
+
+- **Straßen übereinander:** Was Fels zwischen zwei Straßen baut, fragt [wallLid.ts](../../src/game/wallLid.ts), wie hoch er dort stehen darf. Schluchtwände lehnen sich mit der Höhe bis 24 m zurück, Hauben über Unterführungen kippen mit der Neigung der Straße.
+- **Flüssigkeit neben Tunneln:** Ein See liegt flach bis zum Ufer. Verläuft ein Tunnel tiefer im Fels daneben, schneidet `dryTunnels.ts` ihn aus.
+- **Drehkörper im Baukasten:** `turn` legt die Textur auf Kappen flach auf. Für Lehm nicht, dort laufen die Ziegelreihen um die Kuppel.
+- **Dampf unter Tage:** `plumeSkin` mit `inside`, sonst leuchtet er im Tageslicht.
+
+## Lavawelt (2N)
+
+- **Rot kommt nur aus Licht.** Fels, Asche, Kruste und die Schmelze selbst haben keine rote Eigenfarbe. Farbe der Schmelze: `MELT` in `lavaCrust.ts`, sie wird dunkel, bevor sie rot wird. Der Test `lava world` prüft Farbtabellen, Nacht und Sturm.
+- **Keine Leuchtlinien.** Lichtbänder entlang der Strecke auf dieser Welt mit `footLamps` (`render/lavaGround.ts`) in einzelne Lampen auflösen. Betroffen waren Leitplanken, Schluchtwände (`scifi.ts`), Tunneldecks und Brückenkanten.
+- **Automatenwerke** (`foundryLand.ts`): wenige, große, fensterlose Anlagen. Bewegung folgt allein aus der Weltzeit (`carAt`, `hoist`), nie aus gezählten Bildern.
+- **Helligkeit des Dunstes** je Welt über `hazeLevel` in `atmosphere.ts`. `SkyPhotos` nimmt denselben Wert für die Fernkulisse.

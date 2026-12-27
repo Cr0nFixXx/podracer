@@ -6,6 +6,15 @@
 
 | Datum | Änderung | Nachweis |
 |---|---|---|
+| 27.12. | [Mustafar: Weltsatz](2026-12-27-mustafar.md) | Schwarze Kruste statt roter Fläche, Automatenwerke mit Greiferbahn, Nacht im Licht der Schmelze, zwei Modultests |
+| 27.12. | [Methan-Derby: Orte der Strecke](2026-12-27-methan-derby.md) | Sechs Orte, freie Hochtrasse, Kuppeln ohne Sternmuster, sieben Tests, Bildzeit |
+| 27.12. | [Malastare-100-Sprint: Orte der Strecke](2026-12-27-malastare-100.md) | Druckschleuse, Hauptsammler, Rohrdach, Schwefelstollen, Sumpfklamm, Absaughaube, brennende Senke, vier Modultests |
+| 27.12. | [Malastare: Weltsatz](2026-12-27-malastare.md) | Raffinerieland mit 84 Anlagen, neue Piste, Gewitter mit brennendem Gas, zwei Modultests |
+| 27.12. | [Heulerschlucht-Sprint: Orte der Strecke](2026-12-27-heulerschlucht.md) | Felszähne mit Windton, Seilbahn, Kristallmine, Pass über den Wolken, vier Modultests |
+| 27.12. | [Frostspalt-Ring: Orte der Strecke](2026-12-27-frostspalt.md) | Kloster, Lawinengalerien, Vorwarnung am Eisfall, Höhle, Seitenspalte, drei Modultests |
+| 27.12. | [Ando Prime: Weltsatz](2026-12-27-ando-prime.md) | Bildproben in fünf Lichtstimmungen, Farben ohne Licht gemessen, drei Modultests |
+| 27.12. | [Dünenpass-Sprint: Orte der Strecke](2026-12-27-duenenpass.md) | Sicheldünen, Überhang, Windfänger, Grat mit Blick auf die Sonnen, drei Modultests |
+| 27.12. | [Mos-Espa-Arena: Orte der Strecke](2026-12-27-mosespa.md) | Felsenrund, Magnetkran, Rümpfe, Tautürme, Flussbett, zwei Modultests |
 | 27.12. | [Boonta-Kessel: Orte der Strecke](2026-12-27-boonta.md) | Karawanengänge, Felswand, Fangnetze, zwei Modultests |
 | 27.12. | [Tatooine: Weltsatz](2026-12-27-tatooine.md) | Bilder mit und ohne Nebensonne, drei Modultests, Texturzählung |
 | 27.12. | [Leben: Tiere, Leute, Verkehr am Himmel](2026-12-27-leben.md) | Acht Modultests auf 17 Strecken, Fußhöhe auf sieben, Bilder aus sieben Welten |

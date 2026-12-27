@@ -2,6 +2,8 @@ import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { detailKindForTheme, detailNormalTexture, heightSpan, lavaDetailTexture, macroTexture, type TexSet } from './textures';
 import { deposits, patches, settleEdge } from './groundSampling';
+import { OILED, oilFilm } from './render/refineryGround';
+import { lavaLand } from './render/lavaGround';
 import { calmGloss, groundRelief, poolWaves, RELIEF, runoff, RUNOFF_TINT, soaked, WEATHER, TO_SUN } from './render/surface';
 import { TUNE } from './render/tuning';
 import { SLOPE_MAX, type ErosionMap } from './terrainErosion';
@@ -11,6 +13,7 @@ import type { WaveLook } from './waterDeck';
 import type { LavaLook } from './lavaDeck';
 import { bubbleAt, crust, meltLight, raftAt } from './lavaCrust';
 import { brook, STREAMS } from './streams';
+import { duneLayer, type DuneMap } from './duneSand';
 import { WIND_DIR, type SeaState } from './seaState';
 
 // TSL typings are stricter than the runtime → loosely typed on purpose (see CLAUDE.md)
@@ -42,9 +45,9 @@ export const STRATA: Record<string, StrataDef> = {
   oovo: { band: 11.2, amount: 0.65, c: [[1.14, 1.18, 1.19], [0.69, 0.74, 0.84], [0.91, 0.92, 0.98], [0.73, 0.68, 0.64]] },
   desert: { band: 8.5, amount: 0.95, c: [[1.3, 1.22, 1.1], [1.02, 0.91, 0.79], [0.82, 0.65, 0.54], [0.68, 0.6, 0.57]] },
   mesa: { band: 6.5, amount: 1.0, vein: [0.66, 0.34, 0.24, 0.8], c: [[1.24, 1.14, 1.04], [1.0, 0.84, 0.74], [0.8, 0.61, 0.52], [0.6, 0.5, 0.47]] },
-  ice: { band: 6, amount: 0.74, c: [[1.08, 1.12, 1.16], [0.9, 0.95, 1.02], [0.74, 0.8, 0.88], [0.64, 0.7, 0.78]] },
-  lava: { band: 5, amount: 0.78, c: [[1.04, 0.92, 0.86], [0.82, 0.72, 0.68], [0.66, 0.58, 0.56], [1.16, 0.78, 0.66]] },
-  malastare: { band: 7.5, amount: 0.84, c: [[1.1, 1.08, 0.93], [0.94, 0.93, 0.8], [0.8, 0.82, 0.68], [0.68, 0.7, 0.58]] },
+  ice: { band: 6, amount: 0.74, c: [[1.12, 1.13, 1.15], [0.95, 0.96, 0.99], [0.8, 0.81, 0.84], [0.68, 0.69, 0.72]] },
+  lava: { band: 5, amount: 0.78, c: [[1.06, 1.02, 0.98], [0.82, 0.8, 0.78], [0.64, 0.635, 0.63], [1.12, 0.99, 0.9]] },
+  malastare: { band: 7.5, amount: 0.84, c: [[1.16, 1.1, 0.96], [0.96, 0.92, 0.82], [0.8, 0.76, 0.67], [0.66, 0.63, 0.57]] },
   jungle: { band: 9.5, amount: 0.68, c: [[1.04, 1.08, 0.96], [0.88, 0.93, 0.82], [0.76, 0.84, 0.7], [0.64, 0.72, 0.6]] },
   crystal: { band: 5.5, amount: 0.85, c: [[1.14, 1.02, 1.24], [0.92, 0.84, 1.08], [0.76, 0.68, 0.92], [0.64, 0.56, 0.82]] },
   aquilaris: { band: 7.5, amount: 0.68, c: [[1.08, 1.07, 1.02], [0.94, 0.92, 0.86], [0.82, 0.8, 0.75], [0.7, 0.72, 0.7]] },
@@ -58,10 +61,11 @@ const LAYERS: Record<string, TerrainLayers> = {
   oovo: { gravel: ['#3c3e44', '#5a5c64', '#7e8088'], basin: ['#2e3036', '#44464e', '#5c5e66'], basinRough: 0.92, basinMetal: 0, cliff: ['#34363c', '#55575f', '#7c7e86'], crestTint: [1.1, 1.1, 1.12], crestRough: 0.9 },
   desert: { gravel: ['#7c6853', '#9f8970', '#c1ab90'], basin: ['#b3ab9d', '#cec8bf', '#e6e1d8'], basinRough: 0.86, basinMetal: 0, crestTint: [1.12, 1.08, 1.0], crestRough: 0.88, ledgeColor: '#c9b696', ledgeAmt: 0.55 },
   mesa: { gravel: ['#6c5143', '#8d705f', '#b09280'], basin: ['#b09c8a', '#c9b8a6', '#e0d3c3'], basinRough: 0.86, basinMetal: 0, crestTint: [1.14, 1.06, 0.98], crestRough: 0.86, ledgeColor: '#b5957c', ledgeAmt: 0.52 },
-  ice: { gravel: ['#525e6a', '#748290', '#9aa8b6'], basin: ['#427496', '#76a6c8', '#bedef4'], basinRough: 0.16, basinMetal: 0.08, cliff: ['#384452', '#586878', '#8292a4'], crestTint: [1.06, 1.09, 1.14], crestRough: 0.58, ledgeColor: '#eef5fc', ledgeAmt: 0.85 },
+  ice: { gravel: ['#525e6a', '#748290', '#9aa8b6'], basin: ['#427496', '#76a6c8', '#bedef4'], basinRough: 0.16, basinMetal: 0.08, cliff: ['#2c2f35', '#565a61', '#8a8f96'], crestTint: [1.06, 1.09, 1.14], crestRough: 0.58, ledgeColor: '#eef5fc', ledgeAmt: 0.85 },
   jungle: { gravel: ['#463c2c', '#645642', '#86745e'], basin: ['#1f3316', '#314e26', '#4a6c36'], basinRough: 0.34, basinMetal: 0, crestTint: [1.08, 1.12, 0.94], crestRough: 0.76, ledgeColor: '#3b6824', ledgeAmt: 0.72 },
-  malastare: { gravel: ['#48483b', '#666654', '#888872'], basin: ['#141e18', '#213022', '#344630'], basinRough: 0.18, basinMetal: 0.04, crestTint: [1.1, 1.08, 0.92], crestRough: 0.78, ledgeColor: '#566430', ledgeAmt: 0.58 },
-  lava: { gravel: ['#14100f', '#261c18', '#3c2c24'], basin: ['#0b0806', '#160f0b', '#261812'], basinRough: 0.38, basinMetal: 0.04, basinEmissive: '#ff5210', crestTint: [1.16, 1.02, 0.94], crestRough: 0.9, ledgeColor: '#2a1e1a', ledgeAmt: 0.4 },
+  // (step 2M: no green on rock and ground. A dried crust, oily rock, sulphur on the ledges; the pools at the methane are black with oil)
+  malastare: { gravel: ['#453f33', '#655d4b', '#898069'], basin: ['#15130d', '#262116', '#3d3520'], basinRough: 0.18, basinMetal: 0.04, crestTint: [1.12, 1.07, 0.9], crestRough: 0.82, ledgeColor: '#a08a3c', ledgeAmt: 0.58 },
+  lava: { gravel: ['#141414', '#262524', '#3d3b39'], basin: ['#0a0909', '#151413', '#24211f'], basinRough: 0.38, basinMetal: 0.04, basinEmissive: '#ff5210', crestTint: [1.05, 1.02, 0.99], crestRough: 0.9, ledgeColor: '#6b6763', ledgeAmt: 0.62 },
   crystal: { gravel: ['#241c32', '#3b3052', '#5a4a74'], basin: ['#3a2c5a', '#5e4c90', '#927ecc'], basinRough: 0.18, basinMetal: 0.1, crestTint: [1.12, 1.04, 1.2], crestRough: 0.44, ledgeColor: '#9878cc', ledgeAmt: 0.5 },
   aquilaris: { gravel: ['#6a6256', '#8e8474', '#b4aa98'], basin: ['#7c6d56', '#988870', '#b4a690'], basinRough: 0.3, basinMetal: 0, cliff: ['#4e4a40', '#7a7464', '#a49c88'], crestTint: [1.1, 1.08, 1.02], crestRough: 0.8, ledgeColor: '#527848', ledgeAmt: 0.55 },
 };
@@ -185,8 +189,10 @@ export interface TerrainMatOpts {
   /** true inside the square those rings cover: the terrain mesh leaves it out */ hole?: N;
   /** what water made of the land, see `landMap` */ land?: ReturnType<typeof landMap>;
   /** next chain (plan step 2E): what runs in the valleys of that map, see streams.ts */ streams?: (typeof STREAMS)[string];
+  /** films of oil run down the rock (render/refineryGround.ts) */ oily?: boolean;
   /** next chain: gloss that does not flicker where the relief is finer than a pixel, hollows that see less sky, water streaks on rock */ calm?: boolean;
   /** next chain, worlds with rain: the country gets as wet as the road (`WEATHER.wet`), with puddles where it is level */ rain?: boolean;
+  /** the dunes of a course, soft sand over whatever lies there */ sand?: DuneMap;
   /** how much of the ground's colour a full veil replaces (default `DRIFT_TINT`) */
   driftTint?: number;
 }
@@ -210,11 +216,13 @@ export function terrainMaterial(o: TerrainMatOpts) {
   // Far away the mesh is too coarse for the valleys: there the slope comes from the erosion map, pixel by pixel (2026-12-26, plan step 2A).
   const G = o.near ?? { splat: attribute('aSplat', 'vec4'), uv: uv(), tint: vertexColor(), normal: normalWorldGeometry };
   if (o.near) { mat.positionNode = o.near.position; mat.userData.world = true; } else if (o.hole) mat.maskNode = o.hole.not();
-  let nW: N = normalize(o.calm || o.land ? G.normal : normalWorld), sp: N = G.splat, openSky: N = null;
+  let nW: N = normalize(o.calm || o.land ? G.normal : normalWorld), sp: N = G.splat, openSky: N = null, ridge: N = null;
   if (o.land) {
     const q = o.land, at = wp.xz.sub(vec2(q.x0, q.z0)).div(q.cell).add(0.5).div(vec2(q.nx, q.nz)), map = texture(q.tex, at), rim = min(min(at.x, at.y), min(oneMinus(at.x), oneMinus(at.y)));
     const far = smoothstep(110, 430, dist).mul(smoothstep(0.0, 0.03, rim)), sl = map.xy.sub(128 / 255).mul(255 / 127 * SLOPE_MAX), water = map.z.mul(far);
     nW = normalize(mix(nW, normalize(vec3(sl.x.negate(), 1, sl.y.negate())), far)); openSky = mix(float(1), clamp(map.w.mul(1.5).add(0.25), 0.55, 1.22), far.mul(0.8));
+    // (snow lies deep and bright in the gullies; what stands high in the wind is swept to the slate)
+    if (o.themeId === 'ice') { openSky = mix(float(1), clamp(map.w.mul(0.5).add(0.74), 0.86, 1.06), far.mul(0.8)); ridge = smoothstep(0.47, 0.62, map.w).mul(far); }
     sp = vec4(max(sp.x, smoothstep(0.25, 0.75, water).mul(0.8)), o.themeId === 'lava' || o.themeId === 'jungle' ? max(sp.y, smoothstep(0.55, 0.9, water).mul(0.85)) : sp.y, sp.z, sp.w.mul(oneMinus(far.mul(0.6))));
   }
   const uvG = G.uv.mul(o.groundScale ?? 1); const m = macroTexture();
@@ -224,6 +232,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
   const groundAt = uvG.add(warp.mul(0.146)), groundField = patches(groundAt, 0.426), perMetre = (o.groundScale ?? 1) / 30; // (mesh UVs: one tile every 30 m)
   // Loose ground and gravel have depth near the eye. The rock keeps its place: its projections run along the wall, not along the ground.
   const full = (h: N, set: TexSet): N => { const [lo, hi] = heightSpan(set); return clamp(h.sub(lo).div(hi - lo), 0, 1); };
+  const dune = o.sand ? duneLayer(o.sand, wp.xz, normalize(G.normal)) : null;
   let sunk: N = null;
   if (o.relief) {
     const gx = dFdx(groundAt), gy = dFdy(groundAt), sx = dFdx(wp.xz).div(7.2), sy = dFdy(wp.xz).div(7.2), stony = clamp(sp.x, 0, 1);
@@ -234,7 +243,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
     };
     // (none on a slope that is rock anyway. The normal of the mesh, not `normalWorld`: that one is made from this very relief, and asking
     //  for it here made three write half of the material twice – WebGPU refused the shader)
-    const level = smoothstep(0.62, 0.88, normalize(G.normal).y);
+    const level = smoothstep(0.62, 0.88, normalize(G.normal).y).mul(dune ? oneMinus(dune.share) : 1); // (no stones to look into under a dune)
     sunk = groundRelief({ height: tall, depth: mix(float(0.05), float(0.085), stony).mul(level), full: o.relief > 1 });
     mat.receivedShadowNode = ((light: N) => light.mul(sunk.sun)) as N; mat.userData.relief = RELIEF;
   }
@@ -274,11 +283,14 @@ export function terrainMaterial(o: TerrainMatOpts) {
 
   const slope = oneMinus(clamp(nW.y, 0.0, 1.0));
   const resolved = ssInv(2.4, 0.16, length(fwidth(wp.xz)));
+  const swept: N = ridge ? ridge.mul(smoothstep(0.075, 0.19, slope)).mul(smoothstep(0.34, 0.56, kT.a.mul(0.55).add(mv.mul(0.45)))) : null;
   let ledgeW: N = float(0);
   if (o.layers.ledgeColor && (o.layers.ledgeAmt ?? 0) > 0) {
     const snowline = o.themeId === 'ice' ? smoothstep(-25, 65, wp.y.sub(o.meanElevation ?? 0).add(mv.sub(0.5).mul(34))) : float(0);
     const crest = kT.a.add(mv.mul(0.2)).add(snowline.mul(0.29));
-    ledgeW = ssInv(0.49, 0.13, slope).mul(smoothstep(0.22, 0.81, crest)).mul(o.layers.ledgeAmt!);
+    // (high mountains: snow slides off what is steep and the wind takes it from the ridges, dark slate comes out)
+    const steepest = o.themeId === 'ice' ? 0.3 : 0.49;
+    ledgeW = ssInv(steepest, o.themeId === 'ice' ? 0.1 : 0.13, slope).mul(smoothstep(0.22, 0.81, crest)).mul(o.layers.ledgeAmt!).mul(swept ? oneMinus(swept.mul(0.9)) : 1);
     kC = mix(kC, color(o.layers.ledgeColor).mul(mix(float(0.85), float(1.1), mv)), ledgeW);
   }
   const gravelBias = rT.a.sub(gT.a).mul(1.56).add(dust.bed.sub(0.17).mul(0.65)).add(dust.drift.x.mul(1.9)); // (`drift`: the belt of grit along a road wanders instead of following it like a ruler, 2C)
@@ -290,11 +302,13 @@ export function terrainMaterial(o: TerrainMatOpts) {
   // corners, also where the vertex normal is flat (foot and rim of a low cliff) – read from the normal alone, such faces ran out
   // into sand: rock teeth along every low cliff (2026-11-23). The change to the other layers lies on the flat ground beside it.
   const stoneBias = kT.a.sub(mix(substrate, bT.a, wB)).mul(1.17).add(rockWarp.x.mul(0.72));
-  const wK = settleEdge(max(slope, sp.w).sub(0.095).div(0.255), stoneBias, resolved);
+  const steep = max(slope, sp.w).sub(0.095).div(0.255), wK = settleEdge(swept ? max(steep, swept) : steep, stoneBias, resolved);
   const exposedBasin = wB.mul(oneMinus(wK));
   if (o.themeId === 'ice') mat.userData.iceMask = step(0.5, exposedBasin);
 
   let col: N = mix(mix(mix(gC, rC, wG), bC, wB), kC, wK);
+  const oil: N = o.oily ? oilFilm().mul(wK).mul(oneMinus(ledgeW)).toVar() : null; if (oil) col = mix(col, col.mul(vec3(...OILED)), oil); // (Malastare, plan step 2M)
+  const crust = volcanic && o.calm ? lavaLand({ xz: wp.xz, y: wp.y, up: oneMinus(slope), rock: wK, low: exposedBasin, level: o.waterY ?? -1e9 }) : null; if (crust) col = mix(col, crust.col, crust.share); // (the lava world, plan step 2N)
   if (lunar) {
     const rim = smoothstep(0.18,0.91,sp.z);
     const ejecta = mix(vec3(0.84,0.89,1.04),vec3(1.34,1.29,1.21),rim);
@@ -325,6 +339,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
     const foamCol = o.themeId === 'ice' ? vec3(0.86, 0.93, 1.0) : o.themeId === 'jungle' ? vec3(0.72, 0.82, 0.72) : vec3(0.9, 0.94, 0.97);
     col = mix(col, foamCol, foam.mul(o.themeId === 'aquilaris' ? 0.72 : 0.42));
   }
+  if (dune) col = mix(col, dune.col, dune.share);
   // drifting sand (2026-12-05): over the loose ground only – not over rock, gravel, a basin or a wet shore
   const veil: N = o.drift ? driftVeil(wp.xz, dist, o.driftTint === DRIFT_SNOW).mul(oneMinus(wK)).mul(oneMinus(wG)).mul(oneMinus(wB)).mul(oneMinus(wetShore)) : null;
   if (veil) col = mix(col, color(o.drift!), veil.mul(o.driftTint ?? DRIFT_TINT));
@@ -368,6 +383,8 @@ export function terrainMaterial(o: TerrainMatOpts) {
     const midN = detMid.xy.mul(2).sub(1).mul(midF).mul(oneMinus(wB.mul(0.65))).mul(0.8);
     const fineN = detFine.xy.mul(2).sub(1).mul(microF).mul(0.85);
     let nxy: N = n.xy.mul(nFade).add(midN).add(fineN);
+    if (crust) nxy = mix(nxy, nxy.mul(0.4).add(crust.tilt), crust.share);
+    if (dune) nxy = mix(nxy, dune.tilt, dune.share);
     if (veil) nxy = nxy.mul(oneMinus(veil.mul(0.55))); // (a veil is smooth: it hides the grain of the ground under it)
     if (glint) nxy = mix(nxy, glint.tilt, glint.m);
     if (pool) { // rings of the drops and waves of the wind on the puddles, a film of water over the rest
@@ -391,24 +408,28 @@ export function terrainMaterial(o: TerrainMatOpts) {
   if (o.layers.crestRough !== undefined) rough = mix(rough, float(o.layers.crestRough), clamp(sp.z, 0.0, 1.0).mul(0.45));
   rough = max(rough, oneMinus(exposedBasin).mul(float(0.621).add(dust.bed.mul(0.163))));
   if (wy > -1e8 && o.themeId !== 'lava') rough = mix(rough, float(0.21), wetShore.mul(0.7));
+  if (oil) rough = mix(rough, float(0.27), oil.mul(0.85));
+  if (crust) rough = mix(rough, crust.rough, crust.share);
   // Distance specular anti-aliasing: glossy frozen lakes & swamps smoothly widen roughness with distance
   rough = mix(rough, max(rough, float(0.42)), smoothstep(45.0, 240.0, dist));
   if (glint) rough = mix(rough, float(GLINT_ROUGH), glint.m);
   if (streak) rough = mix(rough, rough.mul(0.8), streak);
   if (rain) rough = mix(mix(rough, rough.mul(mix(float(0.5), float(0.78), dry)), rain), float(0.055), pool);
   if (run) rough = mix(rough, run.rough, run.share);
+  if (dune) rough = mix(rough, dune.rough, dune.share);
   const gloss = clamp(rough, rain || run ? 0.05 : 0.14, 1.0);
   mat.roughnessNode = o.calm && tilt ? calmGloss(gloss, tilt, o.layers.basinRough < 0.3 ? oneMinus(exposedBasin.mul(0.942)) : float(1)) : gloss;
   if (o.layers.basinMetal > 0) mat.metalnessNode = exposedBasin.mul(o.layers.basinMetal);
 
   let em: N = null;
-  if (ground.emission) em = ground.emission.mul(color(o.emissive ?? '#ffffff')).mul(o.emissiveIntensity ?? 1.05).mul(oneMinus(wK));
-  if (o.layers.basinEmissive) {
+  if (crust) em = crust.glow.add(col.mul(crust.light));
+  else if (ground.emission) em = ground.emission.mul(color(o.emissive ?? '#ffffff')).mul(o.emissiveIntensity ?? 1.05).mul(oneMinus(wK));
+  if (o.layers.basinEmissive && !crust) {
     const pulse = sin(time.mul(1.4).add(wp.x.mul(0.04))).mul(0.1).add(0.92);
     const be = color(o.layers.basinEmissive).mul(ssInv(0.32, 0.1, bT.a)).mul(1.85).mul(pulse).mul(exposedBasin);
     em = em ? em.add(be) : be;
   }
-  if (wy > -1e8 && o.themeId === 'lava') {
+  if (wy > -1e8 && o.themeId === 'lava' && !crust) {
     const lavaRim = ssInv(3.2, 0.0, max(wp.y.sub(wy), 0.0)).mul(1.25);
     const le = color('#ff5a14').mul(lavaRim);
     em = em ? em.add(le) : le;
@@ -714,14 +735,16 @@ export function lavaSeaMaterial(lava: TexSet, sim?: LavaLook, core = false) {
     nxy = mix(nxy.mul(0.62), nxy, rafts.raft).add(rafts.slope);
   }
   const hotCore = smoothstep(0.54,0.99,heat);
-  const basalt = mix(vec3(0.009,0.006,0.006),vec3(0.067,0.045,0.034),rafts ? cooled.mul(0.55).add(rafts.tone.mul(0.5)) : cooled);
-  mat.colorNode = mix(basalt.add(c1.rgb.mul(rafts ? rafts.raft.mul(-0.17).add(0.26) : 0.26)),vec3(0.28,0.055,0.012),heat);
+  // (next chain, plan step 2N: crust is black and grey rock, and melt has hardly a colour of its own – it is seen by its light. A red albedo made
+  //  the whole lake a red field in the sun.)
+  const basalt = rafts ? mix(vec3(0.0115, 0.0112, 0.011), vec3(0.079, 0.0765, 0.073), cooled.mul(0.55).add(rafts.tone.mul(0.5))) : mix(vec3(0.009,0.006,0.006),vec3(0.067,0.045,0.034),cooled);
+  mat.colorNode = mix(basalt.add(rafts ? vec3(dot(c1.rgb, vec3(0.2126, 0.7152, 0.0722))).mul(rafts.raft.mul(-0.17).add(0.26)) : c1.rgb.mul(0.26)), rafts ? vec3(0.026, 0.013, 0.008) : vec3(0.28,0.055,0.012), heat);
   mat.normalNode = transformNormalToView(normalize(vec3(nxy.x, float(1.0), nxy.y)));
   const gloss = mix(float(0.76), float(0.17), heat);
   mat.roughnessNode = core ? calmGloss(gloss, nxy) : gloss;
   mat.metalness = 0.04; mat.envMapIntensity = 0.84;
   const pulse = sin(SWELL.clock.mul(1.6).add(wp.x.mul(0.073)).add(wp.y.mul(0.092))).mul(0.071).add(0.92);
   const radiance = rafts ? (wake ? mix(rafts.light, meltLight(heat), smoothstep(0.05, 0.4, wake.heat)) : rafts.light) : mix(color('#cb2806'), color('#ffab33'), hotCore).mul(heat).mul(1.63);
-  mat.emissiveNode = radiance.add(color('#a72b06').mul(patch.mul(0.069).add(0.034)).mul(rafts ? 0.4 : 1)).mul(pulse);
+  mat.emissiveNode = radiance.add(color('#a72b06').mul(patch.mul(0.069).add(0.034)).mul(rafts ? 0.12 : 1)).mul(pulse);
   return mat;
 }

@@ -311,6 +311,57 @@ function raft(p: Place) {
 }
 
 /** One piece of what lies about (litter.ts), at (x, z) of its cell. */
+// ---- the mountains of Ando Prime (plan step 2L) -----------------------------------------------------------------------------------------
+const ICE: Finish = [0, 0.13], SNOW: Finish = [0, 0.95];
+/** a broken block: ice, or snow that has set hard */
+function block(p: Place, x: number, y: number, z: number, r: number, flat: number, color: string, f: Finish) { const s = p.R() * 30, n = 5, cut = Array.from({ length: n }, () => V(p.R() - 0.5, p.R() - 0.35, p.R() - 0.5).normalize()); p.add(new THREE.IcosahedronGeometry(1, 4), p.at(x, y, z, p.R() * 0.7, p.R() * 6, p.R() * 0.7, r, r * flat, r * (0.75 + p.R() * 0.5)), color, f, v => { for (const c of cut) { const d = v.dot(c) - 0.62; if (d > 0) v.addScaledVector(c, -d); } v.multiplyScalar(1 + 0.09 * wave(v.x * 3 + s, v.y * 3, v.z * 3)); }); }
+
+/** a cable car the glacier has caught: it hangs no more, but somebody left the light on */
+function gondola(p: Place, earth: Earth) {
+  const { R } = p, c = p.pick(['#a5472b', '#b58a35', '#3f6277']), tip = 0.2 + R() * 0.1, m = p.at(0, 0.95, 0, -0.1, 0.35 * p.road, tip * p.road), M = (x: number, y: number, z: number, rx = 0, ry = 0, rz = 0) => m.clone().multiply(new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), V(1, 1, 1)));
+  p.box(2.5, 1.15, 4.7, M(0, -0.72, 0), c, PAINT, 0.24); p.box(2.5, 0.42, 4.7, M(0, 1.02, 0), c, PAINT, 0.2); p.box(2.2, 0.16, 4.2, M(0, 1.3, 0), '#8b9196', STEEL, 0.06); p.box(2.62, 0.16, 4.86, M(0, -1.2, 0), '#4d5257', STEEL, 0.05);
+  for (const x of [-1, 1]) for (let k = 0; k < 5; k++) { p.box(0.13, 1.1, 0.16, M(x * 1.17, 0.34, -2.16 + k * 1.08), c, PAINT, 0.04); if (k < 4) p.box(0.05, 0.92, 0.9, M(x * 1.13, 0.34, -1.62 + k * 1.08), x === p.road && k === 2 ? '#0c1114' : p.look.lamp, x === p.road && k === 2 ? [0.1, 0.2] : [0, 0.3, 0.42]); }
+  for (const z of [-1, 1]) p.box(2, 0.92, 0.05, M(0, 0.34, z * 2.16), p.look.lamp, [0, 0.3, 0.32]); p.box(0.06, 2, 1, M(p.road * 1.29, -0.16, 1.66, 0, 0.25 * p.road, 0), '#93999d', STEEL, 0.03); p.lamp(...V(0, 0.25, 0).applyMatrix4(m).toArray(), 0.12, false, 9);
+  // the arm it hung from, its wheels, and the rope that came down with it
+  const top = V(0, 4.3, 0).applyMatrix4(m), foot = V(0, 1.3, 0.5).applyMatrix4(m), foot2 = V(0, 1.3, -0.5).applyMatrix4(m); p.bar(foot, top, 0.09, '#5f656a'); p.bar(foot2, top, 0.09, '#5f656a'); p.box(0.24, 0.3, 2.1, M(0, 4.35, 0), '#5f656a', STEEL, 0.05); for (const z of [-0.8, -0.27, 0.27, 0.8]) p.drum(0.24, 0.24, 0.13, M(0.18, 4.6, z, 0, 0, Math.PI / 2), '#3e4347', STEEL, 20);
+  const x0 = -p.road * 6.2, h = 11.8, mid = p.lattice(x0, -4.6, h, 1.05, 0.5, 1.1, '#7f858a', 1.5), head = mid(1); p.box(0.4, 0.36, 5.4, p.at(head.x, head.y, head.z, 0, 0.3, 0.04, 1, 1, 1, false), '#7f858a', STEEL, 0.05); for (const s of [-2.3, 2.3]) for (let k = 0; k < 3; k++) p.drum(0.3, 0.3, 0.14, p.at(head.x + 0.24, head.y + 0.32, head.z + s + (k - 1) * 0.6, 0, 0.3, Math.PI / 2, 1, 1, 1, false), '#43484c', STEEL, 20);
+  p.line([V(head.x, head.y + 0.6, head.z + 2.3), V((head.x + top.x) / 2, (head.y + top.y) / 2 - 1.7, (head.z + top.z) / 2 + 0.7), top.clone().add(V(0, 0.55, 0)), V(top.x + p.road * 3, top.y - 1.6, top.z + 1.5), V(p.road * 6.4, p.ground(p.road * 6.4, 3.4) + 0.1, 3.4), V(p.road * 8, p.ground(p.road * 8, 3.7) + 0.06, 3.7)], 0.05, '#4a4c4e', STEEL, 60);
+  // ice has grown round it and hangs from the roof
+  for (let k = 0; k < 11; k++) { const a = k / 11 * Math.PI * 2 + R() * 0.3, d = 1.7 + R() * 1.6; block(p, Math.cos(a) * d * 0.95, 0.15 + R() * 0.3, Math.sin(a) * d * 1.35, 0.75 + R() * 0.85, 0.75, p.pick(['#8db8cb', '#a9cbd8', '#7aaabf']), ICE); }
+  for (let k = 0; k < 26; k++) { const side = k % 2 ? 1 : -1, l = 0.35 + R() * 1.05, w = V(side * 1.22, 1.24, (R() - 0.5) * 4.4).applyMatrix4(m); p.add(new THREE.ConeGeometry(0.045 + R() * 0.05, l, 6), p.at(w.x, w.y - l / 2, w.z, Math.PI, 0, 0, 1, 1, 1, false), '#b4d3df', ICE); }
+  earth(-7, 7, -8, 8, 0.8, (x, z) => { const y = 1.1 * Math.exp(-((x + p.road * 1.6) ** 2 * 0.13 + z * z * 0.045)) * (0.85 + 0.3 * wave(x, z, 3)); return [y, Math.min(1, y * 1.8)]; });
+}
+
+/** the end of an avalanche, and the engine of somebody who did not get away; the poles are from those who came to look */
+function slide(p: Place, earth: Earth) {
+  const { R } = p, k0 = R() * 9, c = p.paint, tall = (x: number, z: number) => { const a = Math.atan2(z, x), d = Math.hypot(x * 0.92, z) / (8.6 + 1.5 * Math.sin(a * 3 + k0) + 0.9 * Math.sin(a * 7 - k0)); return Math.max(0, 1 - d) ** 0.8 * 4.3 * (0.86 + 0.24 * wave(x * 0.6 + k0, z * 0.6, 2)); };
+  earth(-12, 12, -12, 12, 0.8, (x, z) => { const y = tall(x, z); return [y, Math.min(1, y * 2.4)]; });
+  for (let k = 0; k < 34; k++) { const a = R() * 6.28, d = 2.5 + 7.6 * Math.sqrt(R()), x = Math.cos(a) * d, z = Math.sin(a) * d, r = (0.3 + 1.05 * R() ** 2) * (d > 7 ? 1.15 : 0.9); block(p, x, tall(x, z) + r * 0.12, z, r, 0.72, p.pick(['#e3eaf1', '#d3dee8', '#c0d2de']), SNOW); }
+  // the engine, nose down in the snow
+  const y = tall(p.road * 2.6, 0.8), m = p.at(p.road * 2.6, y + 1.5, 0.8, -0.95, p.road * 0.9, 0.18), M = (x: number, h: number, z: number, rx = 0, ry = 0, rz = 0) => m.clone().multiply(new THREE.Matrix4().compose(V(x, h, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), V(1, 1, 1))), prof = [[0.92, -3.1], [1.14, -2.7], [1.2, -1.6], [1.12, 0.2], [0.96, 1.5], [0.74, 2.5], [0.66, 2.7], [0.58, 2.62], [0.62, 1.6]].map(([q, h]) => new THREE.Vector2(q, h));
+  p.add(new THREE.LatheGeometry(new THREE.SplineCurve(prof).getPoints(50), 44), M(0, 0, 0), c, PAINT); for (const [h, q] of [[-1.5, 1.24], [0.1, 1.17], [1.5, 1.0]]) p.add(new THREE.TorusGeometry(q, 0.06, 8, 44), M(0, h, 0, Math.PI / 2), '#565b5f', STEEL); p.drum(0.62, 0.5, 0.3, M(0, 2.35, 0), '#17191b', [0.4, 0.5], 32);
+  for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2; p.box(0.05, 0.62, 0.17, M(Math.cos(a) * 0.66, 2.86, Math.sin(a) * 0.66, 0, -a, 0).multiply(new THREE.Matrix4().makeRotationZ(-0.24 - 0.2 * R())), '#6d5a4c', STEEL, 0.02); } for (let k = 0; k < 4; k++) { const a = k * 1.571 + 0.5; p.line([V(Math.cos(a) * 1.16, -1, Math.sin(a) * 1.16), V(Math.cos(a) * 1.3, 0.2, Math.sin(a) * 1.3), V(Math.cos(a) * 1.08, 1.5, Math.sin(a) * 1.08)].map(v => v.applyMatrix4(m)), 0.06, '#8a5e3c', STEEL, 14); }
+  for (const s of [-1, 1]) { const a = V(0, 0.4, s * 1.1).applyMatrix4(m); p.bar(a, a.clone().add(V(-p.road * (1.5 + R()), 1.3 + R(), s * 1.2)), 0.11, '#62676b', STEEL, 8); } p.lamp(...V(0, 2.5, 0).applyMatrix4(m).toArray(), 0.1, false, 5);
+  for (let k = 0; k < 7; k++) { const x = p.road * (5.6 - k * 1.5), z = 4.4 + Math.sin(k) * 1.2, h = tall(x, z); p.bar(V(x, p.ground(x, z) + h - 0.4, z), V(x + 0.1 * (R() - 0.5), p.ground(x, z) + h + 2.6, z), 0.035, '#c2632f', PAINT, 6); if (k % 2 === 0) p.cloth(0.62, 0.42, p.at(x + 0.33, h + 2.3, z, 0, 0.2, 0), p.look.cloth[0], 0.05); }
+  for (let k = 0; k < 3; k++) { const x = -p.road * (3 + k * 2), z = (R() - 0.5) * 8, h = tall(x, z); p.bar(V(x - 1.6, p.ground(x, z) + h - 0.5, z - 1), V(x + 1.2, p.ground(x, z) + h + 1.3 + R(), z + 0.9), 0.14, '#4f4238', DULL, 8); }
+}
+
+/** a place to sit out of the wind: a niche of old stone, dug free this morning. The figure in it has no face, only folded hands round a ring */
+function niche(p: Place, earth: Earth) {
+  const { R } = p, st = p.look.stone, yaw = p.road > 0 ? Math.PI / 2 : -Math.PI / 2, T = (x: number, y: number, z: number, rx = 0, ry = 0, rz = 0) => p.at(0, 0, 0, 0, yaw, 0).multiply(new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), V(1, 1, 1))), rough = (w: number, h: number, d: number, m: THREE.Matrix4, tone = st) => { const s = R() * 20; p.add(new THREE.BoxGeometry(w, h, d, 6, 6, 4), m, tone, DULL, v => { const q = 0.05 * wave(v.x * 2.3 + s, v.y * 2.3, v.z * 2.3); v.x += q; v.y += q * 0.6; v.z += q; }); };
+  for (let k = 0; k < 3; k++) rough(6.4 - k * 1.1, 0.42, 4.6 - k * 0.9, T(0, 0.1 + k * 0.4, 0.5 - k * 0.35)); // (z = towards the road)
+  rough(5.4, 5.6, 0.9, T(0, 3.6, -1.7), '#5a5e64'); for (const x of [-1, 1]) for (let k = 0; k < 6; k++) rough(0.95 + (k % 2) * 0.22, 0.62, 1.7, T(x * 1.95, 1.55 + k * 0.62, -0.7, 0, 0, (R() - 0.5) * 0.02), k % 2 ? st : '#6c747d');
+  for (let k = 0; k < 9; k++) { const a = Math.PI * (k + 0.5) / 9, q = 1.96; rough(0.98, 0.7, 1.75, T(Math.cos(a) * q, 5.2 + Math.sin(a) * q * 0.86, -0.7, 0, 0, a), k === 4 ? '#8d6a45' : k % 2 ? st : '#6c747d'); }
+  rough(6.6, 0.4, 3, T(0, 7.45, -0.5, 0.03)); rough(5.4, 0.34, 2.5, T(0, 7.85, -0.55, 0.03), '#5a5e64');
+  // the figure: a robe in long folds, a head bowed under a hood
+  const robe = [[1.12, 0], [1.16, 0.16], [1.02, 0.55], [0.86, 1.2], [0.74, 1.75], [0.6, 2.15], [0.34, 2.38], [0, 2.42]].map(([q, h]) => new THREE.Vector2(q, h)); p.add(new THREE.LatheGeometry(new THREE.SplineCurve(robe).getPoints(40), 56), T(0, 1.22, -0.72), '#8e969e', DULL, v => { const a = Math.atan2(v.z, v.x), t = Math.min(1, v.y / 2.2); v.x *= 1 + 0.05 * Math.sin(a * 15) * (1 - t); v.z *= (1 + 0.05 * Math.sin(a * 15) * (1 - t)) * 0.8; if (v.z > 0) v.z += 0.22 * Math.exp(-((v.y - 0.5) ** 2) * 5); });
+  p.add(new THREE.SphereGeometry(0.46, 28, 20), T(0, 3.82, -0.58, 0.3), '#8e969e', DULL, v => { v.y *= 1.16; if (v.z > 0.24) v.z = 0.24 - (v.z - 0.24) * 0.9; }); p.add(new THREE.TorusGeometry(0.4, 0.07, 10, 34), T(0, 2.5, 0.12, 0.25), '#a8743f', STEEL); for (const x of [-1, 1]) p.add(new THREE.SphereGeometry(0.2, 14, 10), T(x * 0.34, 2.32, 0.1, 0, 0, x * 0.5), '#8e969e', DULL, v => { v.y *= 1.5; });
+  // a bowl of fire, plates on a rope that chime, the broom of whoever keeps the place
+  p.drum(0.24, 0.5, 0.36, T(1.5, 1.42, 1.1), '#5a4634', STEEL, 22, true); const fire = V(1.5, 1.62, 1.1).applyMatrix4(T(0, 0, 0)); p.lamp(fire.x, fire.y, fire.z, 0.24, false, 8);
+  const rope = Array.from({ length: 9 }, (_, k) => V(-3.4 + k * 0.85, 6.7 - 1.15 * Math.sin((k / 8) * Math.PI), 0.95)); p.line(rope.map(v => v.clone().applyMatrix4(T(0, 0, 0))), 0.03, '#55493c', CLOTH, 40); rope.forEach((v, k) => { if (k && k < 8) p.box(0.24, 0.46, 0.02, T(v.x, v.y - 0.32, v.z, 0, (R() - 0.5) * 1.2, 0), k % 2 ? '#a8743f' : '#93999d', STEEL, 0.008); }); p.bar(V(-2.5, 1.35, 0.6).applyMatrix4(T(0, 0, 0)), V(-2.75, 4.1, -0.2).applyMatrix4(T(0, 0, 0)), 0.035, '#6e5a42', DULL, 6); p.add(new THREE.ConeGeometry(0.24, 0.7, 14), T(-2.47, 1.2, 0.68, 0.2), '#a08a5c', CLOTH);
+  earth(-7, 7, -7, 7, 0.75, (x, z) => { const a = x * p.road, y = 1.9 * Math.exp(-((a + 2.6) ** 2 * 0.1 + z * z * 0.05)) + 1.25 * (Math.exp(-((a - 1.8) ** 2 * 0.3 + (z - 4.3) ** 2 * 0.42)) + Math.exp(-((a - 1.8) ** 2 * 0.3 + (z + 4.3) ** 2 * 0.42))), free = a > -0.6 && a < 5 && Math.abs(z) < 2.4 ? 0 : 1; return [y * free, Math.min(1, y * 1.8) * free]; });
+}
+
 function piece(p: Place, q: LitterSpot, x: number, z: number) {
   const { R, look } = p, L = q.size, wood = look.wood ?? '#8a7b66', dx = Math.sin(q.yaw), dz = Math.cos(q.yaw);
   /** lying on the land from end to end; `lift` = how far its middle line stays above it */
@@ -369,6 +420,7 @@ export function addStoryPlaces(sites: StorySite[], theme: ThemeDef, group: THREE
     };
     switch (s.kind) {
       case 'crash': crash(p, earth); break; case 'hull': hull(p, earth); break; case 'drill': drill(p, earth); break; case 'mast': case 'relay': mast(p); break; case 'dump': dump(p); break; case 'pipe': pipe(p, earth); break;
+      case 'gondola': gondola(p, earth); break; case 'slide': slide(p, earth); break; case 'niche': niche(p, earth); break;
       case 'crawler': crawler(p, theme.id === 'oovo'); break; case 'cairn': cairn(p); break; case 'tents': tents(p, earth); break; case 'boat': boat(p, earth); break; case 'capsule': capsule(p, earth); break; case 'ruin': ruin(p, earth); break; case 'span': span(p); break; case 'duct': duct(p); break; case 'raft': raft(p); break;
     }
     const m = p.build(mat); group.add(m); disp.push(m.geometry); out.meshes.push({ mesh: m, site: s }); out.triangles += m.geometry.index!.count / 3;

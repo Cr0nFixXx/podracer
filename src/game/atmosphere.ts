@@ -10,10 +10,12 @@ const TSL = TSLmod as any;
 const { abs, cameraPosition, clamp, dot, exp, fog, max, min, mix, normalize, oneMinus, positionView, positionWorld, pow, smoothstep, step, texture, time, uniform, vec2, vec3 } = TSL;
 
 /** Valley-haze strength per theme (0 = none, e.g. space) */
-const HEIGHT_FOG: Record<string, number> = { desert: 0.32, mesa: 0.32, ice: 0.55, jungle: 0.65, malastare: 0.75, lava: 0.55, crystal: 0.5, aquilaris: 0.45, oovo: 0 };
+const HEIGHT_FOG: Record<string, number> = { desert: 0.32, mesa: 0.32, ice: 0.55, jungle: 0.65, malastare: 0.75, lava: 0.4, crystal: 0.5, aquilaris: 0.45, oovo: 0 };
 
 /** Brightness of the haze against the sky at the horizon (next chain). */
 export const HAZE_LEVEL = 0.74;
+/** (smoke over the lava world takes light away instead of adding it, plan step 2N) */
+export const hazeLevel = (themeId?: string): number => (themeId === 'lava' ? 0.47 : HAZE_LEVEL);
 /** Haze per metre on the valley floor (what the height fog below integrates), for the lit air of the next chain. */
 export const valleyHaze = (world: string, volFog: number) => (volFog * 2 + 1) * 0.00145 * (HEIGHT_FOG[world] ?? 0.4);
 
@@ -21,7 +23,7 @@ export const valleyHaze = (world: string, volFog: number) => (volFog * 2 + 1) * 
 const AEROSOL: Record<string, [number, number, number]> = {
   desert: [1.19,0.94,0.75], mesa: [1.28,0.89,0.68], ice: [0.84,1.04,1.2],
   jungle: [0.78,1.14,1.02], aquilaris: [0.74,1.07,1.24], malastare: [1.13,1.18,0.64],
-  lava: [1.39,0.71,0.48], crystal: [1.12,0.84,1.35],
+  lava: [0.97,0.93,0.89], crystal: [1.12,0.84,1.35],
 };
 
 /**
@@ -44,7 +46,7 @@ export function applyAtmosphere(scene: THREE.Scene, theme: ThemeDef, density: nu
   const fd = oneMinus(exp(dens.mul(dist).pow(2).negate()));
   // The next chain knows the sky: the distance fades into the colour it has in that direction, warm towards the sun and blue away from it.
   // (A little darker than the sky behind it: a ridge must stand out from the air above it, also under the sun.)
-  const far = air ? mix(fogCol, air.haze(rd), 0.82).mul(HAZE_LEVEL) : vec3(fogCol);
+  const far = air ? mix(fogCol, air.haze(rd), 0.82).mul(hazeLevel(theme.id)) : vec3(fogCol);
   let haze = far;
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   let factor: any = fd, fh: any = null, patches: any = null;

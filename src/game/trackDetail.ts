@@ -1,3 +1,4 @@
+import { footLamps } from './render/lavaGround';
 import * as THREE from 'three/webgpu';
 import { type BuildingSet, dice, pieceQuality } from './buildings';
 import { buildGantry } from './buildings/pieces';
@@ -12,7 +13,7 @@ import { insideDetention } from './detention';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { abs, clamp, color, float, length, max, mix, oneMinus, positionView, positionWorld, sin, smoothstep, time, uniform, uv } = TSL;
+const { fwidth, abs, clamp, color, float, length, max, mix, oneMinus, positionView, positionWorld, sin, smoothstep, time, uniform, uv } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 const ssInv = (a: number, b: number, x: N) => oneMinus(smoothstep(b, a, x));
@@ -27,7 +28,7 @@ const ssInv = (a: number, b: number, x: N) => oneMinus(smoothstep(b, a, x));
  *  - TV camera towers, angled space-truss sponsor gantries, and mineral-crater geyser/lava vents
  */
 type Disp = { dispose: () => void }[];
-export interface DetailOpts { /** materials of what is built in this world, and how finely */ builds?: BuildingSet; geometry?: number;
+export interface DetailOpts { /** the next chain draws this world */ core?: boolean; /** materials of what is built in this world, and how finely */ builds?: BuildingSet; geometry?: number;
   across: number; disp: number; detail: number; tvCams: THREE.Vector3[]; batcher: StaticBatcher; groundTex?: TexSet; heightAt?: (x: number, z: number) => number;
   /** 2026-11-23: the wind-blown drifts are strips of the world's loose ground (sand, snow): `mat` = its alpha-blended surface material
    *  (world-space UVs with `tile` metres per repeat, vertex attribute `aFade`), `same` = the surfaces that are this ground themselves
@@ -108,10 +109,11 @@ export function addTrackDetail(td: TrackData, theme: ThemeDef, group: THREE.Grou
     const fu = uv(); const pw = positionWorld; const dCam = length(positionView);
     // Smooth band-limited barrier shimmer (zero grazing-angle scanline moiré) + vivid expanding impact shockwaves
     const distFade = ssInv(135.0, 22.0, dCam);
-    const bottomGlow = ssInv(0.42, 0.0, fu.y).mul(0.11);
-    const topRim = ssInv(0.12, 0.0, oneMinus(fu.y)).mul(0.08);
-    const pulse = sin(fu.x.mul(0.18).sub(time.mul(3.2))).mul(0.02).add(0.03);
-    const idle = bottomGlow.add(topRim).add(pulse.mul(ssInv(0.85, 0.0, fu.y))).mul(distFade);
+    // At rest three beams between the posts, with beads of light that travel along them. (Before: a filled sheet. The ground behind it took on its
+    // colour and it read as a stripe painted beside the road, plan step 2KC.) A beam finer than a pixel gets fainter instead of flickering.
+    const px = fwidth(fu.y), W = 0.02, thin = clamp(float(W).div(max(px, float(W))), 0.0, 1.0), beam = (h: number): N => oneMinus(smoothstep(0.0, max(px.mul(1.3), float(W)), abs(fu.y.sub(h))));
+    const bead = smoothstep(0.72, 1.0, sin(fu.x.mul(0.21).sub(time.mul(2.6)))).mul(1.4).add(0.6);
+    const idle = beam(0.14).add(beam(0.5).mul(0.75)).add(beam(0.86)).mul(thin).mul(bead).mul(0.34).add(0.008).mul(distFade);
 
     let flare: N = float(0);
     for (let k = 0; k < 4; k++) {
@@ -216,7 +218,8 @@ export function addTrackDetail(td: TrackData, theme: ThemeDef, group: THREE.Grou
     }
   }
   addStrip(rp, ru, ri, railMat, false, 5600);
-  addStrip(gp, gu, gi, glowMat, false, 5600);
+  const railGlow = theme.id === 'lava' && o.core ? footLamps(barrier, 'x') : glowMat; if (railGlow !== glowMat) disp.push(railGlow); // (2N: no lines of light on the lava world)
+  addStrip(gp, gu, gi, railGlow, false, 5600);
   addStrip(fp, fuA, fi, fieldMat, false, 4200); // chunked + frustum-culled so distant energy barriers never draw!
   // Compound H-beam guard-rail post with angled outer brace, base flange & plasma-projector mast tip
   const postGeo = mergeGeometries([
@@ -544,7 +547,7 @@ export function addTrackDetail(td: TrackData, theme: ThemeDef, group: THREE.Grou
   /** Takes the rail away between two of its samples, 4 m around a point: its triangles are folded into nothing. The post there goes too. */
   let railMeshes: THREE.Mesh[] | null = null;
   const dropRail = (x: number, y: number, z: number, tx: number, tz: number) => {
-    railMeshes ??= (() => { const l: THREE.Mesh[] = []; group.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh && m.geometry.index && (m.material === railMat || m.material === glowMat) && !(m as THREE.InstancedMesh).isInstancedMesh) l.push(m); }); return l; })();
+    railMeshes ??= (() => { const l: THREE.Mesh[] = []; group.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh && m.geometry.index && (m.material === railMat || m.material === railGlow) && !(m as THREE.InstancedMesh).isInstancedMesh) l.push(m); }); return l; })();
     for (const m of railMeshes) {
       const g = m.geometry, p = g.attributes.position, idx = g.index!; if (!g.boundingSphere) g.computeBoundingSphere(); if (g.boundingSphere!.center.distanceTo(new THREE.Vector3(x, y, z)) > g.boundingSphere!.radius + 4) continue; let hit = false;
       for (let i = 0; i < idx.count; i += 3) {

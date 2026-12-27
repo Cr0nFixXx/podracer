@@ -1,3 +1,6 @@
+import { glacierSkin } from './render/glacier';
+import { archRock, carve } from './rockField';
+import { rockGeometryOf } from './rockKit';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { emergentTree } from './decorGeo';
@@ -61,7 +64,7 @@ export function addLandmarks(td: TrackData, theme: ThemeDef, group: THREE.Group,
   const M = {
     rock, bone: std('#dfd2b6', 0.84, 0), adobe: std('#cfb48a', 0.92, 0), adobeDark: std('#8e7250', 0.94, 0),
     metal: std('#5d626a', 0.48, 0.78), dark: std('#272b32', 0.55, 0.72), rust: std('#7c4a30', 0.72, 0.48),
-    red: std('#a83226', 0.55, 0.2), ice: std('#bfe4ff', 0.2, 0.08, '#3a7aa8', 0.16),
+    red: std('#a83226', 0.55, 0.2), ice: glacierSkin(),
     crystal: std('#c8a0ff', 0.16, 0.12, '#7a3aff', 0.68), tree: std('#ffffff', 0.88, 0),
     stone: std('#867e6c', 0.88, 0), moss: std('#3b5c28', 0.88, 0), white: std('#e6ebf0', 0.36, 0.22),
     glow: (() => { const m = new THREE.MeshBasicMaterial({ color: new THREE.Color('#ff7a20').multiplyScalar(1.3) }); disp.push(m); return m; })(),
@@ -93,7 +96,11 @@ export function addLandmarks(td: TrackData, theme: ThemeDef, group: THREE.Group,
       const bxL = p.x - Math.cos(p.yaw) * (span * 0.5), bzL = p.z + Math.sin(p.yaw) * (span * 0.5), yL = hMin(bxL, bzL);
       const bxR = p.x + Math.cos(p.yaw) * (span * 0.5), bzR = p.z - Math.sin(p.yaw) * (span * 0.5), yR = hMin(bxR, bzR);
       const archY = Math.max(yL, yR) - th * 0.45;
-      const g = deform(new THREE.TorusGeometry(span / 2, th, 20, 60, Math.PI), th * 0.36, 0.045, rng() * 9); g.scale(1, 1.32, 1.55);
+      const wave = rng() * 9;
+      if (mat === M.ice) { // a gate the glacier left standing, carved like the rock arches of the land (plan step 2L; a ribbed blue ring stood here)
+        rng(); rng(); const low = Math.min(yL, yR), rock = archRock('ice', 40 + Math.round(wave * 11), span / 2, 1.18, th * 0.78, Math.max(14, archY - low + 24)), c = rockGeometryOf(carve(rock, 0.24), 'iceArch'); c.scale(rock.unit, rock.unit, rock.unit); put(mat, c, TRS(p.x, archY, p.z, p.yaw)); return;
+      }
+      const g = deform(new THREE.TorusGeometry(span / 2, th, 20, 60, Math.PI), th * 0.36, 0.045, wave); g.scale(1, 1.32, 1.55);
       put(mat, g, TRS(p.x, archY, p.z, p.yaw));
       // Continuous vertical pillar columns + flared talus skirts anchoring BOTH arch feet deep below uneven terrain (never floats!)
       for (const [sd, bx, bz, fy] of [[-1, bxL, bzL, yL], [1, bxR, bzR, yR]] as const) {

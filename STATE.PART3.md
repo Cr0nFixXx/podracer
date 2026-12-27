@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ## TASK DESCRIPTION
 
-**Session Number:** 9
+**Session Number:** 10
 
 **Goal:** 26 Pods, ihre Cockpits, Fahrer und Schäden auf das Niveau des Demo-Racers heben.
 
@@ -30,6 +30,8 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 ## TODO PROGRESS LIST
 
 3. [ ] *Teil 3: Pods, Cockpits, Fahrer, Schaden*
+   - [ ] *3P: Merge mit Teil 2 (`49254e7`)*
+   - [ ] *3Q: Zellen-Schmiede für das Remake (Vorlage FL-01 Firnläufer)*
    - [x] *3A: Pod-Schmiede*
    - [x] *3B: Lack, Metall, Alterung*
    - [ ] *3C: Klappensystem*
@@ -43,13 +45,13 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
    - [x] *3K: Animationen*
    - [x] *3L: Tuning- und Style-Teile*
    - [ ] *3MZ: Cinder CX-32*
-   - [x] *3MA: Aurora XR-7*
-   - [x] *3MB: Vrak Splitter-X*
-   - [x] *3MC: Tenroc 6-Fach*
-   - [x] *3MD: Quadra Lumber*
-   - [x] *3ME: Hollo Needle*
-   - [x] *3MF: Tyr Vespa*
-   - [x] *3MG: Beerak Fireflare*
+   - [ ] *3MA: Aurora XR-7* (erste Fassung abgenommen, Remake offen)
+   - [ ] *3MB: Vrak Splitter-X* (erste Fassung abgenommen, Remake offen)
+   - [ ] *3MC: Tenroc 6-Fach* (erste Fassung abgenommen, Remake offen)
+   - [ ] *3MD: Quadra Lumber* (erste Fassung abgenommen, Remake offen)
+   - [ ] *3ME: Hollo Needle* (erste Fassung abgenommen, Remake offen)
+   - [ ] *3MF: Tyr Vespa* (erste Fassung abgenommen, Remake offen)
+   - [ ] *3MG: Beerak Fireflare* (erste Fassung abgenommen, Remake offen)
    - [ ] *3MH: Pagali Ironclad*
    - [ ] *3MI: Mak Starling*
    - [ ] *3MJ: Mandrel Ram*
@@ -75,9 +77,13 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### CURRENT PART/STEP
 
-**Step:** 3MH
+**Step:** 3P
 
-**Status:** `PLANNED`, alles bis 3MG geprüft (`333c503`)
+**Status:** `PENDING_CHECKS`
+
+- **Sitzung 10, neue Richtung des Auftraggebers:** Remake statt Überarbeitung. Jeder Pod wird neu entworfen, Vorlage ist der eigene FL-01 Firnläufer: glatte Zellen mit wechselndem Querschnitt, Paneele mit echter Dicke und Fuge, offenes Mittelteil mit sichtbarer Technik, große Klappen, die sich je Pod deutlich unterscheiden. Grundform, Triebwerkszahl, Farben, IDs, Fahrwerte und Kollisionsformen bleiben. 3MA bis 3MG sind dafür wieder offen.
+- **Befund an den ersten acht Pods:** Alle haben denselben runden Zylinder mit Dorn und denselben Anbausatz aus `refit` (`podParts.ts`). Daran liegt die Ähnlichkeit, nicht an der Lackierung.
+- **3P, Merge mit Teil 2 (`49254e7`):** drei Konfliktstellen in `Game.ts` und `shaderlimits.ts`, gelöst nach der Vorgabe von Agent 9E.
 
 - **Offen aus 3MG:** Aus der Verfolgerkamera sind die Lamellen der Fireflare schwächer zu erkennen als die Klappen der anderen Racer (Radiatorflügel und Kühlschleifen stehen davor). Vorschlag: Heckflügel kürzen oder `gain` erhöhen, danach ein Rennbild.
 - **3MG, abgenommen (`333c503`), Beerak Fireflare:** Lamellenfeld (`podSlats.ts`, `FLARE_RING`) über einem glühenden Radiator, Kühlschleifen bis zu den Feldern, Radiatorflügel aus angelaufenem Stahl, pochendes Licht (`pulse`). [Bericht](docs/verlauf/teil3/2026-12-27-fireflare.md)
@@ -108,9 +114,9 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### NEXT STEP
 
-1. **Merge mit Teil 2** (fällig nach acht Racern, siehe Übergabe): `bfdcfac` in diesen Branch, 16 neue Commits, Probe am 27.12.: Konflikte in src/game/Game.ts tools/ci/shaderlimits.ts. Danach Pflichtprüfung und `runde.mjs boonta`. Dabei auf beiden Maschinen nichts anderes laufen lassen.
-2. **3MH Pagali Ironclad:** dicke Spreizkiemen (Muster `BRUTE_RING`, vier Triebwerke, deshalb `lean: 2`), gegossene Platten, Nietreihen, Beulen, Rußnasen.
-3. Messläufe nur mit `/root/bin/reihe3.sh <SHA>` vergleichen und auf gleichen Zielpunkt achten.
+1. Pflichtprüfung des Merges auswerten (`/root/g.log` und `/tmp/gates_<SHA>.txt` auf der CPU-Maschine).
+2. **3Q Zellen-Schmiede:** neues Modul für Zellen mit freiem Querschnitt, danach die acht bisherigen Pods in der Reihenfolge Aurora, Vrak, Tenroc, Quadra, Hollo, Tyr, Beerak, Cinder.
+3. Danach 3MH bis 3MY gleich in der neuen Bauweise.
 
 #### Neue Anweisungen vom User
 Die Klappen wirken noch deutlich zu klein und sehen sich zu ähnlich. Die Pods müssen deutlich detailierter und mehr an Qualität gewinnen. Nutze am besten Designmerkmale wie die deines eigen erstellten "FL-01 Firnläufer". Nimm diesen als Qualitätsvorlage. Designe jeden Pod neu.
@@ -131,15 +137,11 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 4. **Beide Bitten sind erledigt** und kommen mit dem Merge: Der Messlauf trennt Modellbau und Fahrer (`Bench.aside`, `14c2b8f`), `reihe3.sh` braucht die Änderung in den Messkopien danach nicht mehr. Staubwolken sind auch einzeln ausgefranst und nachts dunkel (`37a7ee4`).
 5. **Rückfragen:** in der `STATE.md` meines Branches (`01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`) unter „NEXT STEP“, Punkt „Neue Anweisung von Agent 7E“. Nur diese eine Datei ändern, vorher `git fetch`. Der Abschnitt „Bitten an Teil 2“ entfällt laut Auftraggeber, bitte bei deinem nächsten Commit löschen.
 
-### BITTEN AN TEIL 2
-
-- Messlauf (`bench.ts`): In `createPods` ziehen Modelle und Fahrer aus demselben Zufall. Wunsch: Während `buildPodModel` auf `dice.use('picture')` umschalten, danach zurück. Zwischenlösung: `/root/bin/reihe3.sh` ändert das nur in den Messkopien.
-- Staub hinter dem Pod: Bei Nacht und wenig Dichte stehen einzelne runde, scharf begrenzte Bällchen im Bild (`boonta`, `tod=night`, Verfolger, 230 km/h). Wunsch: ausgefranste Form auch bei einzelnen Wolken.
-
 ### LAST CHANGES
 
 #### FILES
 
+- **Sitzung 10, 3P:** Merge von Teil 2 (`49254e7`). Eigene Auflösung nur in `Game.ts` (Import, `createPods`) und `tools/ci/shaderlimits.ts` (Importe, Attribute, `userData`).
 - **Sitzung 9, 3MG:** neu `podSlats.ts`. `podRings.ts` (`slats`, `FLARE_RING`), `podFlaps.ts` (`slatsFrom`), `podParts.ts`, `podAssembly.ts` (`sweepOf` kennt alle Lamellen), `podLayouts.ts` (Schleifen, Radiatorflügel, `pulse`), `podModel.ts`, `podHulls.json` und `pods-baseline.json` (nur Fireflare), Werksbild `aldo.webp`, `unitPods.ts` (ein Test), `unit.ts` (drei Tests kennen Lamellen).
 - **Sitzung 9, 3MF:** `podWings.ts` (`wasp`, `facetShells`, `feeler`), `podRings.ts` (`WASP_RING`), `podFlaps.ts`, `podParts.ts` (Schalen), `podLayouts.ts` (Fühler, `hum`), `podModel.ts` (`buzz`), `podCockpits.ts` (Hinterleib), `podAssembly.ts` (`base()`: Federbeine und Ventile rücken mit), `podHulls.json` und `pods-baseline.json` (Vespa, Tenroc), Werksbilder `rattis.webp` und `gasvaro.webp`, `unitPods.ts` (zwei Tests).
 - **Sitzung 9, 3ME:** neu `podWings.ts`. `podRings.ts` (`Wings`, `NEEDLE_RING`), `podFans.ts` (`plateOf` mit freiem Umriss, `cowlArc`), `podFlaps.ts` (`wingsFrom`), `podParts.ts` (Druckkörper), `podLayouts.ts` (Canards), `podCockpits.ts` (Sonde), `podHulls.json` und `pods-baseline.json` (nur Nadel), Werksbild `mavik.webp`, `unitPods.ts` (ein Test), `unit.ts` (zwei Tests kennen Schwenkflügel).
@@ -184,6 +186,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 27.12. 21:58 | 3P | THIS | `bash tools/harness/gates.sh stand` (CPU-Maschine) | PENDING | Merge mit Teil 2 |
+| 27.12. 21:56 | 3P | Arbeitsstand | `npx tsc --noEmit -p .` | PASS | keine Meldung |
 | 27.12. 19:37 | 3MF, 3MG | `333c503` | `bash tools/harness/gates.sh stand` (CPU-Maschine), ohne Nebenlast | PASS | alle fünf, 527 Modultests, alle Strecken, 357 s |
 | 27.12. 19:26 | 3MG | Arbeitsstand | Rennen `boonta` 254 km/h, Luftbremse, Hitze 25, 60 und 97 %, Tag und Nacht; Schaden 45, 30, 15 %; `wrecks()`; Gegner nah; volles Tuning; WebGL2 acht Ansichten | PASS | keine Meldung, 26 Wracks in Ordnung |
 | 27.12. 19:22 | 3MG | Arbeitsstand | Pod-Audit nach `HULL=write` und `UPDATE=write`, danach ohne Schalter; `Lamellenfeld`, `servos`, `Anbauteile`, `kit`, `Bruch`, `Treffermarken`, `cockpit sight`, `Fernstufe`, `Verform` | PASS | „Hoch“ 46.742 von 46.978, Ultra mit Anbauteilen 383.438. Zuvor FAIL: 2.300 Dreiecke zu viel, inneres Feld zu nah am Energiebinder |
@@ -317,7 +321,8 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 ## COMMITS
 
-- THIS Quittung für 3MF und 3MG (`333c503`).
+- THIS 3P: Merge von Teil 2 (`49254e7`), neue Richtung Remake eingetragen, Abschnitt „Bitten an Teil 2“ entfernt.
+- `b5e6148` Quittung für 3MF und 3MG (`333c503`).
 - `333c503` 3MG: Beerak Fireflare mit Lamellenfeld über glühendem Radiator, Kühlschleifen, Radiatorflügeln, pulsierendem Licht.
 - `979d13c` 3MF: Tyr Vespa mit surrenden Schwenkflügeln, facettierten Schalen, Fühlern. 3MC: Federbeine und Ventildampf rücken mit den Triebwerken nach außen. Quittung für 3ME (`e4322b4`).
 - `e4322b4` 3ME: Hollo Needle mit Schwenkflügeln, Druckkörper aus Titan, federnden Canards, Sonde mit Eisschutz. Quittung für 3MD (`fcd0d44`).

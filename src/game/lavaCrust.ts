@@ -52,8 +52,12 @@ export const bubbleAt: N = Fn(([p, clock]: N[]) => {
   return Bubble(r.div(max(grown, 0.05)).mul(inside).mul(0.95), ring.add(bell(d.sub(grown), 0.07).mul(whole).mul(0.45)), inside);
 });
 
-/** Light of melt at `heat` 0 … 1 (about 700 … 1,250 °C): dark red, orange, yellow. The hottest melt is brighter, not whiter. */
-export const meltLight = (heat: N): N => { const h = clamp(heat, 0.001, 1); return vec3(h.pow(1.5), h.pow(3.3).mul(0.37), h.pow(7).mul(0.05)).mul(h.mul(h).mul(1.05).add(0.5)); };
+/** Light of melt at `heat` 0 … 1 (about 700 … 1,250 °C): a red that is nearly dark, orange, yellow. The hottest melt is brighter, not whiter.
+ *  (Red falls off fast: at half heat it kept so much of it that whole lakes were one red field by day, plan step 2N.) */
+export const MELT = [2.05, 3.1, 0.4, 6.4, 0.055] as const;
+export const meltLight = (heat: N): N => { const h = clamp(heat, 0.001, 1); return vec3(h.pow(MELT[0]), h.pow(MELT[1]).mul(MELT[2]), h.pow(MELT[3]).mul(MELT[4])).mul(h.mul(h).mul(1.2).add(0.42)); };
+/** the same sum in plain numbers, for tests and lamps */
+export const meltColour = (h: number): [number, number, number] => { const k = 1.2 * h * h + 0.42; return [h ** MELT[0] * k, h ** MELT[1] * MELT[2] * k, h ** MELT[3] * MELT[4] * k]; };
 
 export interface CrustInput {
   /** place on the lake, already carried along with the melt (m) */ at: N; clock: N;
@@ -76,8 +80,8 @@ export function crust(c: CrustInput): { /** light of the crust and the melt, wit
   const seen = fall(RAFT * 0.1, RAFT * 0.5, c.pixel).toVar();
   // melt grows a dark film within seconds, fresh light only comes up in streaks and where a bubble has torn it
   const live = max(gape, c.open), bare = smoothstep(0.34, 0.66, c.stir), melt = clamp(mix(bare.mul(0.5).add(0.26), float(0.05), c.scraps.mul(oneMinus(bare.mul(0.55)))).add(c.lines.mul(bare.mul(0.4).add(0.34))).add(live.mul(0.06)).add(pop.get('heat').mul(0.55)).sub(pop.get('skin').mul(0.3)), 0, 1);
-  const warmth = exp(max(rim, 0).negate().div(id.z.mul(0.8).add(0.3))).mul(live.mul(0.4).add(0.2)), veins = c.cracks.mul(exp(max(rim, 0).mul(-0.5))).mul(id.y.mul(0.5).add(0.14));
-  const heat = mix(melt, clamp(max(warmth, veins), 0, 0.7), raft).toVar(), light = mix(vec3(0.3, 0.082, 0.009).mul(c.open.mul(0.55).add(0.12)), meltLight(heat), seen);
+  const warmth = exp(max(rim, 0).negate().div(id.z.mul(0.8).add(0.3))).mul(live.mul(0.4).add(0.2)), veins = c.cracks.mul(exp(max(rim, 0).mul(-0.8))).mul(id.y.mul(0.5).add(0.14));
+  const heat = mix(melt, clamp(max(warmth, veins), 0, 0.7), raft).toVar(), light = mix(vec3(0.25, 0.079, 0.009).mul(c.open.mul(c.open).mul(0.6).add(0.045)), meltLight(heat), seen);
   // the lip of a raft is pushed up where it rubs against the next one
   const lip = bell(rim.sub(0.34), 0.26).mul(raft).mul(rim.sub(0.34)).mul(5.2);
   const slope = away.mul(lip).add(id.xy.sub(0.5).mul(0.085).mul(raft)).add(pop.get('slope').mul(oneMinus(raft))).mul(seen);

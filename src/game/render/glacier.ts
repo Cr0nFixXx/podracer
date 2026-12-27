@@ -1,0 +1,110 @@
+// ===== Glacier ice (plan step 2L) =====
+// Ice one can look into: cracks just under the surface, veils of air and columns of bubbles further down, each drawn where the bent look meets
+// its depth. Wind has laid a crust of snow over part of it. `glacierIce` is for ground, `glacierSkin` for towers and arches of ice.
+// Costs no texture of its own, everything is read from the noise every ground binds anyway.
+import * as THREE from 'three/webgpu';
+import * as TSLmod from 'three/tsl';
+import { WX, WZ } from '../duneSand';
+import { detailNormalTexture, macroTexture } from '../textures';
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const TSL = TSLmod as any;
+const { abs, attribute, cameraPosition, cameraViewMatrix, clamp, dot, float, floor, fract, fwidth, length, max, min, mix, normalMap, normalView, normalWorldGeometry, normalize, oneMinus, positionView, positionWorld, pow, sin, smoothstep, sqrt, texture, uniform, uv, vec2, vec3, vec4, vertexColor } = TSL;
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+type N = any;
+type RGB = [number, number, number];
+
+/** Daylight that comes through thin ice and through the openings of a roof: 1 by day, 0.05 at night. The game sets it. */
+export const DAYLIGHT: { value: number } & N = uniform(1);
+
+export interface GlacierLook { /** clear ice, and ice full of air (linear) */ deep: RGB; body: RGB; /** 0 … 1: how much of it the wind has crusted over */ crust: number; /** 0 … 1: how much of its inside shows */ clear: number }
+export const GLACIER: Record<'road' | 'field' | 'lake', GlacierLook> = {
+  // (glacier ice is 0.35 / 0.52 / 0.62, PLAN.WORLDS.md, measured without light on the road; the lake is black ice over deep water)
+  road: { deep: [0.15, 0.29, 0.38], body: [0.36, 0.53, 0.63], crust: 0.52, clear: 0.7 },
+  field: { deep: [0.16, 0.3, 0.39], body: [0.38, 0.55, 0.65], crust: 0.42, clear: 0.8 },
+  lake: { deep: [0.012, 0.04, 0.056], body: [0.07, 0.14, 0.175], crust: 0.3, clear: 1 },
+};
+const CRUST: [RGB, RGB] = [[0.6, 0.67, 0.75], [0.84, 0.87, 0.9]];
+
+/** `P` = place on the ground (x, z) in metres */
+export function glacierIce(look: GlacierLook, P: N): { col: N; tilt: N; rough: N; crust: N } {
+  const mac = macroTexture(), v = normalize(cameraPosition.sub(positionWorld)).xz, into = v.negate().div(sqrt(float(1.716).sub(dot(v, v)))); // (the look is bent as it enters: metres sideways per metre of depth)
+  const foot = max(fwidth(P.x), fwidth(P.y)), at = (d: number, k: number, o: number): N => texture(mac, P.add(into.mul(d)).mul(1 / k).add(o));
+  const wide = texture(mac, P.mul(1 / 61)), mid = texture(mac, P.mul(1 / 17).add(0.21)), small = texture(mac, P.mul(1 / 2.9).add(0.55)), near = oneMinus(smoothstep(0.02, 0.12, foot));
+  let col: N = mix(vec3(...look.deep), vec3(...look.body), smoothstep(0.3, 0.72, wide.r.mul(0.62).add(mid.g.mul(0.38))));
+  // veils of air: the same sheet met at three depths reads as a curtain that hangs down into the ice
+  const veil = smoothstep(0.62, 0.86, at(0.14, 11, 0.13).b).mul(0.44).add(smoothstep(0.64, 0.88, at(0.5, 11, 0.13).b).mul(0.3)).add(smoothstep(0.66, 0.9, at(1.05, 11, 0.13).b).mul(0.2)); col = mix(col, vec3(0.47, 0.6, 0.66), veil.mul(look.clear * 0.8));
+  // grit the glacier has picked up, deep inside
+  col = col.mul(oneMinus(smoothstep(0.66, 0.8, at(0.8, 5.7, 0.77).r).mul(0.5 * look.clear)));
+  // cracks: a wide net and a fine one just under the surface
+  const web = smoothstep(0.83, 0.945, at(0.04, 4.3, 0.4).b), hair = smoothstep(0.86, 0.96, at(0.02, 1.27, 0.7).b).mul(near); col = mix(col, vec3(0.7, 0.8, 0.85), max(web.mul(0.62), hair.mul(0.42)));
+  // bubbles froze one above the other: one place, three depths
+  const CELL = 0.58; let foam: N = float(0); for (const [d, w] of [[0.12, 0.5], [0.24, 0.32], [0.38, 0.2]]) { const q = P.add(into.mul(d)).div(CELL), id = floor(q), f = fract(q).sub(0.5), h = fract(sin(vec3(dot(id, vec2(127.1, 311.7)), dot(id, vec2(269.5, 183.3)), dot(id, vec2(419.2, 371.9)))).mul(43758.5453)), r = h.z.mul(h.z).mul(0.2).add(0.03), l = length(f.sub(h.xy.sub(0.5).mul(0.5))); foam = foam.add(oneMinus(smoothstep(r.mul(0.82), r, l)).mul(smoothstep(r.mul(0.35), r, l).mul(0.55).add(0.45)).mul(smoothstep(0.55, 0.6, h.x.add(h.z).mul(0.5))).mul(w)); }
+  col = mix(col, vec3(0.66, 0.77, 0.82), foam.mul(oneMinus(smoothstep(0.012, 0.055, foot))).mul(look.clear));
+  // the crust: long tongues along the wind, a clear rim
+  const a = P.x.mul(WX).add(P.y.mul(WZ)), b = P.y.mul(WX).sub(P.x.mul(WZ)), pile = texture(mac, vec2(a.mul(1 / 47), b.mul(1 / 12.5))).r.mul(0.56).add(mid.r.mul(0.22)).add(small.g.mul(0.22)), rim = 0.66 - 0.32 * look.crust, crust = smoothstep(rim, float(rim + 0.035).add(clamp(foot.mul(0.3), 0, 0.1)), pile).toVar();
+  const ripple = texture(detailNormalTexture('sastrugi'), P.mul(1 / 3.4)), snow = mix(vec3(...CRUST[0]), vec3(...CRUST[1]), smoothstep(0.2, 0.75, pile.sub(rim).mul(2.2).add(ripple.a.mul(0.4)))); col = mix(col, snow, crust);
+  // scoured ice is dull, clear ice is not
+  const dull = smoothstep(0.42, 0.72, mid.g.mul(0.6).add(small.r.mul(0.4))), rough = mix(dull.mul(0.24).add(0.085).add(web.mul(0.16)), float(0.68), crust);
+  const swell = wide.rg.sub(0.5).mul(0.03).add(mid.rb.sub(0.5).mul(0.045)), tilt = mix(swell.add(vec2(web.sub(hair), hair).mul(0.05)), ripple.xy.mul(2).sub(1).mul(near.mul(0.42).add(0.1)), crust);
+  return { col, tilt, rough, crust };
+}
+
+/** Skin for things made of ice: blue where the light goes deep, white where weather has broken the surface, old snow on every ledge. */
+export function glacierSkin(): THREE.MeshStandardNodeMaterial {
+  const m = new THREE.MeshStandardNodeMaterial({ metalness: 0 }); m.name = 'Gletschereis'; m.envMapIntensity = 0.95;
+  const mac = macroTexture(), p = positionWorld, n = normalize(normalWorldGeometry), side = vec2(p.x.add(p.z.mul(0.71)), p.y.mul(1.07).add(p.x.mul(0.13)).sub(p.z.mul(0.09)));
+  const big = texture(mac, side.mul(1 / 19)), mid = texture(mac, side.mul(1 / 5.3).add(0.37)), fine = texture(detailNormalTexture('sastrugi'), uv().mul(0.9)), beds = texture(mac, vec2(p.y.mul(0.21).add(big.r.mul(0.35)), 0.37)).r, open = vertexColor().r;
+  let col: N = mix(vec3(0.075, 0.2, 0.275), vec3(0.36, 0.5, 0.575), smoothstep(0.25, 0.7, big.g.mul(0.45).add(mid.r.mul(0.3)).add(beds.mul(0.25)))); col = mix(col, vec3(0.6, 0.7, 0.755), smoothstep(0.5, 0.78, mid.g.mul(0.55).add(fine.a.mul(0.45))).mul(0.75)); // (weathered faces)
+  col = mix(vec3(0.02, 0.105, 0.17), col, smoothstep(0.42, 0.86, open)); col = mix(col, vec3(0.7, 0.8, 0.85), smoothstep(0.86, 0.95, mid.b).mul(0.4));
+  // cracks that open while the ice is under strain (`userData.strain` of the mesh, see iceBreak.ts): dark where they gape, white where the edge breaks
+  // They follow the lines on which two noises cross their mean: long, never closed, and they spread from place to place as the strain grows.
+  const strain = uniform(0).onObjectUpdate(({ object }: N) => object?.userData.strain ?? 0), way = min(abs(texture(mac, side.mul(1 / 27).add(0.61)).r.sub(0.5)), abs(texture(mac, side.mul(1 / 15).add(0.17)).g.sub(0.5))), here = smoothstep(0, 0.22, strain.mul(1.35).sub(mid.g)), lip = oneMinus(smoothstep(strain.mul(0.012), strain.mul(0.05).add(0.002), way)).mul(here), gape = oneMinus(smoothstep(strain.mul(0.006), strain.mul(0.021).add(0.001), way)).mul(here);
+  col = mix(mix(col, vec3(0.86, 0.92, 0.95), lip.mul(0.7)), vec3(0.006, 0.03, 0.055), gape);
+  const cap = smoothstep(0.34, 0.6, n.y.add(mid.r.sub(0.5).mul(0.5)).add(fine.a.sub(0.5).mul(0.2))).toVar(); col = mix(col, vec3(0.82, 0.855, 0.89).mul(fine.a.mul(0.16).add(0.9)), cap.mul(oneMinus(gape.mul(0.9)))); m.colorNode = vec4(col, 1);
+  m.roughnessNode = mix(mid.g.mul(0.34).add(0.2), float(0.8), cap); m.normalNode = normalMap(vec4(fine.xy.sub(0.5).mul(mix(float(0.75), float(0.4), cap)).add(0.5), 1, 1)); m.aoNode = smoothstep(0.3, 0.95, open).mul(0.6).add(0.4); void abs; return m;
+}
+
+// ---------------------------------------------------------------- ice on walls and in caves (2026-12-27)
+/** Cups the draught of a cave melts into its ice: hollow in the middle, a sharp rim where two meet. rg = slope, b = rim, a = height. */
+let cups: THREE.DataTexture | null = null;
+export function cupTexture(): THREE.DataTexture {
+  if (cups) return cups; const S = 256, n = 30, px: number[] = [], pz: number[] = []; let seed = 20261227; const r = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+  for (let i = 0; i < n; i++) { // (spread evenly: of eight throws the one furthest from all others counts)
+    let best = -1, bx = 0, bz = 0; for (let k = 0; k < 8; k++) { const x = r(), z = r(); let near = 9; for (let j = 0; j < i; j++) { const dx = Math.abs(x - px[j]), dz = Math.abs(z - pz[j]); near = Math.min(near, Math.hypot(Math.min(dx, 1 - dx), Math.min(dz, 1 - dz))); } if (near > best) { best = near; bx = x; bz = z; } } px.push(bx); pz.push(bz);
+  }
+  const h = new Float32Array(S * S), rim = new Float32Array(S * S);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { let a = 9, b = 9; for (let i = 0; i < n; i++) { let dx = Math.abs((x + 0.5) / S - px[i]), dz = Math.abs((y + 0.5) / S - pz[i]); dx = Math.min(dx, 1 - dx); dz = Math.min(dz, 1 - dz); const d = Math.hypot(dx, dz * 1.35); if (d < a) { b = a; a = d; } else if (d < b) b = d; } h[y * S + x] = Math.min(1, (a / 0.15) ** 1.7); rim[y * S + x] = Math.max(0, 1 - (b - a) / 0.035); }
+  const data = new Uint8Array(S * S * 4), at = (x: number, y: number) => h[((y + S) % S) * S + ((x + S) % S)];
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const k = (y * S + x) * 4, sx = (at(x - 1, y) - at(x + 1, y)) * 9, sy = (at(x, y - 1) - at(x, y + 1)) * 9, l = Math.hypot(sx, sy, 1); data[k] = (sx / l * 0.5 + 0.5) * 255; data[k + 1] = (sy / l * 0.5 + 0.5) * 255; data[k + 2] = rim[y * S + x] * 255; data[k + 3] = at(x, y) * 255; }
+  cups = new THREE.DataTexture(data, S, S, THREE.RGBAFormat); cups.name = 'Schmelzmulden'; cups.wrapS = cups.wrapT = THREE.RepeatWrapping; cups.generateMipmaps = true; cups.minFilter = THREE.LinearMipmapLinearFilter; cups.magFilter = THREE.LinearFilter; cups.anisotropy = 4; cups.needsUpdate = true; return cups;
+}
+
+/** Water that froze while it ran over a cliff: curtains of ice in some stretches of a wall, bare rock between them. `m` = how much of a point is
+ *  ice, `lean` = the relief of its strands as a tilt in the world. Read along the wall from both sides of the compass, so no stretch is smeared. */
+export function iceSheet(): { m: N; col: N; rough: N; lean: N } {
+  const mac = macroTexture(), p = positionWorld, n = normalize(normalWorldGeometry), xx = n.x.mul(n.x), zz = n.z.mul(n.z), w = smoothstep(0.3, 0.7, xx.div(xx.add(zz).add(1e-4))).toVar();
+  const both = (u: number, v: number, o: number): N => mix(texture(mac, vec2(p.x.mul(1 / u).add(o), p.y.mul(1 / v))), texture(mac, vec2(p.z.mul(1 / u).add(o), p.y.mul(1 / v))), w);
+  const land = texture(mac, p.xz.mul(1 / 210).add(0.31)).g, wide = both(31, 170, 0.1), run = both(5.3, 74, 0.6), grain = detailNormalTexture('sastrugi'), sx = texture(grain, vec2(p.x.mul(1 / 3.1), p.y.mul(1 / 24))).x.sub(0.5), sz = texture(grain, vec2(p.z.mul(1 / 3.1), p.y.mul(1 / 24))).x.sub(0.5);
+  const fall = wide.r.mul(0.66).add(run.g.mul(0.15)).add(land.sub(0.5).mul(1.1)).add(0.095), m = smoothstep(0.46, 0.6, fall).mul(oneMinus(smoothstep(0.5, 0.74, n.y))).toVar();
+  const thick = smoothstep(0.5, 0.82, fall), strand = run.b.mul(0.6).add(run.r.mul(0.4)); let col: N = mix(vec3(0.44, 0.57, 0.64), vec3(0.13, 0.31, 0.4), thick); col = mix(col, vec3(0.7, 0.78, 0.83), smoothstep(0.52, 0.86, strand).mul(0.72));
+  return { m, col, rough: strand.mul(0.26).add(0.12), lean: vec3(sx.mul(oneMinus(w)), 0, sz.mul(w)).mul(1.7).mul(m) };
+}
+
+/** The inside of a glacier: cups of the draught on its surface, cracks, veils of air and grit at three depths behind it. `lamp` = light of the lamps
+ *  in the tunnel, worked into the corners as `aLit` (without `level`); ice carries it on, so the glow reaches further than on rock. */
+export function glacierVault(o: { lamp: THREE.Color; level?: number }): THREE.MeshStandardNodeMaterial {
+  const m = new THREE.MeshStandardNodeMaterial({ metalness: 0, side: THREE.DoubleSide }); m.name = 'Gletscherhoehle'; m.envMapIntensity = 0.42;
+  const mac = macroTexture(), cup = cupTexture(), p = positionWorld, bw = pow(abs(normalWorldGeometry), vec3(4)), w = bw.div(bw.x.add(bw.y).add(bw.z).add(1e-5)).toVar(), look = normalize(p.sub(cameraPosition)).toVar(), far = length(positionView);
+  const tri = (t: THREE.Texture, at: N, k: number, off = 0): N => texture(t, at.zy.mul(k).add(off)).mul(w.x).add(texture(t, at.xz.mul(k).add(off)).mul(w.y)).add(texture(t, at.xy.mul(k).add(off)).mul(w.z)), deep = (d: number): N => p.add(look.mul(d));
+  const wide = tri(mac, p, 1 / 23).toVar(), mid = tri(mac, p, 1 / 6.1, 0.37).toVar(), veil = tri(mac, deep(0.45), 1 / 12.5, 0.13).b.mul(0.6).add(tri(mac, deep(1.5), 1 / 12.5, 0.13).b.mul(0.4)), crack = tri(mac, deep(0.16), 1 / 7.7, 0.71).b, grit = tri(mac, deep(0.9), 1 / 4.3, 0.55).r;
+  const clear = smoothstep(0.3, 0.72, wide.r.mul(0.6).add(mid.g.mul(0.4))); let col: N = mix(vec3(0.022, 0.1, 0.19), vec3(0.19, 0.37, 0.5), clear);
+  col = mix(col, vec3(0.5, 0.65, 0.71), smoothstep(0.56, 0.84, veil).mul(0.62)); col = mix(col, vec3(0.74, 0.83, 0.87), smoothstep(0.84, 0.95, crack).mul(0.66));
+  // summers of dust: thin dark layers that lie level through the whole glacier
+  const year = fract(p.y.mul(0.31).add(wide.g.mul(1.5)).add(mid.r.mul(0.35))), layer = smoothstep(0.0, 0.05, year).mul(oneMinus(smoothstep(0.05, 0.17, year))); col = col.mul(oneMinus(layer.mul(0.5).mul(smoothstep(0.3, 0.6, grit)))).mul(oneMinus(smoothstep(0.62, 0.82, grit).mul(0.34)));
+  const slope = (uvp: N): N => { const bent = uvp.add(wide.rg.sub(0.5).mul(7)), a = texture(cup, bent.mul(vec2(1 / 13, 1 / 10))), b = texture(cup, bent.mul(1 / 4.1).add(0.4)); return vec3(a.xy.sub(0.5).mul(1.9).add(b.xy.sub(0.5).mul(0.7)), a.z.mul(0.6).add(b.z.mul(0.25))); }, X = slope(p.zy), Y = slope(p.xz), Z = slope(p.xy), rim = X.z.mul(w.x).add(Y.z.mul(w.y)).add(Z.z.mul(w.z)), hold = oneMinus(smoothstep(60, 240, far));
+  col = mix(col, vec3(0.6, 0.74, 0.8), rim.mul(0.14).mul(hold)); m.colorNode = vec4(col, 1);
+  const tilt = vec3(0, X.y, X.x).mul(w.x).add(vec3(Y.x, 0, Y.y).mul(w.y)).add(vec3(Z.x, Z.y, 0).mul(w.z)).mul(hold).toVar(); m.normalNode = normalize(normalize(normalView).add(cameraViewMatrix.mul(vec4(tilt, 0)).xyz)); m.roughnessNode = mid.r.mul(0.2).add(0.11).add(layer.mul(0.2)).add(smoothstep(40, 200, far).mul(0.2));
+  const amount: N = o.level === undefined ? attribute('aLit', 'float') : float(o.level), lamp = vec3(o.lamp.r, o.lamp.g, o.lamp.b); // (lamps shine on the ice, and a part of their light runs on inside it and comes out blue)
+  m.emissiveNode = col.mul(lamp).mul(amount).mul(clamp(tilt.y.mul(0.8).add(1), 0.3, 1.8)).mul(1.7).add(vec3(0.03, 0.17, 0.3).mul(lamp).mul(amount.max(1e-4).sqrt()).mul(clear.mul(0.75).add(0.25)).mul(0.8)); return m;
+}

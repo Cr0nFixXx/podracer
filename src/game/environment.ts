@@ -87,8 +87,8 @@ export interface EnvBuild { rainRoad: boolean; maxRain: number; bolt: boolean; f
  *  the light of a flash in the clouds, the flame trails of a boost. The haze comes from `HAZE` (a tint of the sky's own brightness). */
 export const METHANE = {
   rain: '#a8f03c', flame: '#7dff3a',
-  lens: [0.62, 1, 0.38] as RGB, wet: [0.72, 1, 0.5] as RGB, bolt: [0.6, 1, 0.45] as RGB, flash: [0.5, 0.85, 0.4] as RGB,
-  /** green-yellow haze: tint of zenith / horizon / fog in methane rain */ haze: [0.92, 1.1, 0.46] as RGB,
+  lens: [0.74, 1, 0.52] as RGB, wet: [0.84, 0.97, 0.66] as RGB, bolt: [0.6, 1, 0.45] as RGB, flash: [0.5, 0.85, 0.4] as RGB,
+  /** green-yellow haze: tint of zenith / horizon / fog in methane rain */ haze: [0.93, 1.04, 0.72] as RGB, // (step 2M: dark green-grey, 0.46 in blue painted rock and sky in poison green)
   /** boost heat in methane rain against clear weather (water rain: 0.9) – the rain burns */ heat: 1.12,
 };
 
@@ -145,6 +145,11 @@ function resolveOne(base: ThemeDef, tod: Tod, key: WxKey, photo = false): EnvSta
     th.skyTop = mixHex(base.skyTop, '#01030c', 0.9); th.skyHorizon = mixHex(base.skyHorizon, '#0d1a36', 0.85);
     th.fogColor = mixHex(base.fogColor, '#0a1226', 0.85); th.hemiSky = mixHex(base.hemiSky, '#4a5f9a', 0.75);
     th.hemiGround = mixHex(base.hemiGround, '#0c1018', 0.8); th.exposure = base.exposure * 1.15; th.clouds = base.clouds * 0.6; th.stars = 1;
+    // the lava world (plan step 2N): smoke keeps moon and stars away, what lights the land from below is the melt
+    if (base.id === 'lava') {
+      th.sunIntensity = 0.86; th.sunColor = '#b9b0ab'; th.skyTop = '#0b0a0a'; th.skyHorizon = '#2e2420'; th.fogColor = '#201b19';
+      th.hemiSky = '#6b6562'; th.hemiGround = '#8c5636'; th.stars = 0.08; th.exposure = base.exposure * 1.58;
+    }
   }
 
   const [wx, k]: [Wx, number] = !clim ? ['clear', 1] : key === 'auto' ? clim.auto : key;
@@ -163,7 +168,7 @@ function resolveOne(base: ThemeDef, tod: Tod, key: WxKey, photo = false): EnvSta
     case 'storm':
       th.clouds = 1; th.fogDensity *= 1 + 1.25 * k; th.sunIntensity *= 1 - 0.74 * k;
       th.skyTop = overcast(th.skyTop, 0.85 * k, methane ? H : [0.85, 0.95, 1.15], 0.42); th.skyHorizon = overcast(th.skyHorizon, 0.75 * k, methane ? H : [0.9, 1, 1.1], 0.55);
-      th.fogColor = overcast(th.fogColor, methane ? 0.85 * k : 0.7 * k, methane ? H : [0.9, 1, 1.1], 0.6); th.hemiSky = overcast(th.hemiSky, 0.55 * k, methane ? [0.95, 1.06, 0.7] : [0.9, 1, 1.12], 0.75); th.ambient = 'rain';
+      th.fogColor = overcast(th.fogColor, methane ? 0.85 * k : 0.7 * k, methane ? H : [0.9, 1, 1.1], 0.6); th.hemiSky = overcast(th.hemiSky, 0.55 * k, methane ? [0.96, 1.03, 0.82] : [0.9, 1, 1.12], 0.75); th.ambient = 'rain';
       fx.rain = 0.55 + 0.45 * k; fx.lightning = k; fx.gust = 'mist'; fx.gustColor = th.fogColor; fx.gustAmt = k; fx.wind = Math.min(1, 1.05 * k); fx.grip = 1 - 0.1 * k; fx.flare = 0; fx.volFog = 0.72; fx.amb = fx.rain; break;
     case 'snow':
       th.clouds = Math.max(th.clouds, 0.55 + 0.35 * k); th.fogDensity *= 1 + 1.35 * k; th.sunIntensity *= 1 - 0.45 * k;
@@ -172,10 +177,10 @@ function resolveOne(base: ThemeDef, tod: Tod, key: WxKey, photo = false): EnvSta
       fx.gust = 'snow'; fx.gustColor = mixHex(th.fogColor, '#ffffff', night ? 0.15 : 0.6); fx.gustAmt = k; fx.wind = 0.92 * k; fx.grip = 1 - 0.1 * k; fx.flare = 0.2; fx.volFog = 0.65; fx.amb = 0.45 + 0.55 * k; break;
     case 'dust': {
       const ash = base.id === 'lava'; // volcano: dark ash fall with dry volcanic lightning instead of a sand storm
-      th.clouds *= 1 - 0.4 * k; th.fogDensity *= 1 + 1.8 * k; th.sunIntensity *= 1 - 0.25 * k; th.sunColor = mixHex(th.sunColor, ash ? '#ff7a40' : '#ffc890', 0.4 * k);
-      th.fogColor = mixHex(th.fogColor, ash ? '#2a1c18' : mixHex(base.palette.ground[1], th.fogColor, night ? 0.8 : 0.25), 0.6 * k);
+      th.clouds *= 1 - 0.4 * k; th.fogDensity *= 1 + 1.8 * k; th.sunIntensity *= 1 - 0.25 * k; th.sunColor = mixHex(th.sunColor, ash ? '#b9aea4' : '#ffc890', (ash ? 0.75 : 0.4) * k); // (2N: ash is dark grey, not brown)
+      th.fogColor = mixHex(th.fogColor, ash ? '#2b2927' : mixHex(base.palette.ground[1], th.fogColor, night ? 0.8 : 0.25), 0.6 * k);
       th.skyTop = mixHex(th.skyTop, th.fogColor, 0.45 * k); th.skyHorizon = mixHex(th.skyHorizon, th.fogColor, 0.6 * k); th.ambient = ash ? 'embers' : 'dust';
-      fx.gust = 'dust'; fx.gustColor = ash ? '#3a302c' : mixHex(base.palette.ground[2], th.fogColor, night ? 0.75 : 0.3); fx.gustAmt = k; fx.wind = Math.min(1, 1.0 * k); fx.flare = 0.5; fx.volFog = 0.5 + 0.35 * k;
+      fx.gust = 'dust'; fx.gustColor = ash ? '#383532' : mixHex(base.palette.ground[2], th.fogColor, night ? 0.75 : 0.3); fx.gustAmt = k; fx.wind = Math.min(1, 1.0 * k); fx.flare = 0.5; fx.volFog = 0.5 + 0.35 * k;
       fx.amb = 0.4 + 0.6 * k; if (ash) { fx.lightning = 0.6 * k; th.clouds = Math.max(th.clouds, 0.8); } break;
     }
     case 'fog':

@@ -11,6 +11,9 @@ const {
   normalLocal, normalView, normalViewGeometry, normalWorldGeometry, normalize, positionLocal, positionView, positionWorld, pow,
   oneMinus, select, smoothstep, texture, uniform, uv, vec2, vec3, vertexColor, min,
 } = TSL;
+import { glacierIce, iceSheet, type GlacierLook } from './render/glacier';
+import { OILED, oilFilm, refineryPan } from './render/refineryGround';
+import { basaltColumns, crustPan } from './render/lavaGround';
 import { heightSpan, aggregateTexture, detailNormalTexture, macroTexture, type DetailKind, type TexSet } from './textures';
 import { rainSlopes, DRIFT_SNOW, DRIFT_TINT, GLINT_ROUGH, cloudShade, driftVeil, glintGrains, strataTint, type StrataDef } from './terrainMaterial';
 import type { SandLook } from './sandDeck';
@@ -69,6 +72,11 @@ export interface SurfaceOpts {
   fade?: boolean | 'soft';
   /** UVs are world-space (x / tile, z / tile): no edge-based effects (edge snow, edge-locked displacement) */
   worldUV?: boolean;
+  /** ice one can look into instead of the picture of ice (render/glacier.ts, plan step 2L) */ glacier?: GlacierLook;
+  /** frozen falls hang over stretches of this rock (render/glacier.ts) */ icefall?: boolean;
+  /** the crusted floor of a refinery (render/refineryGround.ts, plan step 2M) or slabs of cooled lava (`'crust'`, render/lavaGround.ts, 2N) instead of the lane picture */ pan?: boolean | 'crust';
+  /** columns of basalt in this rock (render/lavaGround.ts, 2N) */ columns?: boolean;
+  /** films of oil run down this rock */ oily?: boolean;
   /** 2026-12-05: glint grains (0 = none … 1) – sand, snow, ice, moon dust sparkle in the sun (terrainMaterial.ts → `glintGrains`).
    *  `glintOn: 'snow'`: only where the material's own snow lies (the road of the ice world). */
   glint?: number; glintOn?: 'snow';
@@ -307,6 +315,12 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   if (microT) col = col.mul(mix(float(1), microT.a.mul(0.66).add(0.67), microF));
   if (o.vertexColors) col = col.mul(vertexColor());
 
+  // (kerbs and their paint lie at the edges of a built road, they stay)
+  const lengths = o.microScale ?? [12, 24], pan: { col: N; tilt: N; rough: N; metal: N; glow?: N } | null = o.pan && core ? (o.pan === 'crust' ? crustPan : refineryPan)(wpos, o.worldUV ? float(0) : uv().x.sub(0.5).mul(2), lengths[0] * 0.85, uv().y.mul(lengths[1] * 1.7)) : null; // (microScale = metres / 1.7 across and along)
+  // (the grain of the ground close to the eye: noise of the land alone is soft at arm's length)
+  if (pan && microT) { const grit = microF.mul(oneMinus(pan.metal.mul(0.75))); pan.col = pan.col.mul(mix(float(1), microT.a.mul(1.05).add(0.47), grit)); pan.tilt = pan.tilt.add(microT.xy.mul(2).sub(1).mul(grit).mul(0.75)); }
+  const frozen: { col: N; tilt: N; rough: N } | null = o.glacier && core ? glacierIce(o.glacier, wpos) : pan, lane2: N = o.worldUV ? float(1) : smoothstep(0.028, 0.046, min(uv().x, oneMinus(uv().x)));
+  if (frozen) col = mix(col, frozen.col, lane2);
   let triBlend = float(0), ledgeM: N = float(0);
   const nw = normalWorldGeometry; const pw = positionWorld;
   if (o.triplanar) {
@@ -334,8 +348,11 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
     buried = oneMinus(smoothstep(0.12, 0.95, above.add(drift.x.sub(0.5).mul(1.5)).add(grainS.sub(0.5).mul(0.55)).sub(max(normalize(normalWorldGeometry).y, 0).mul(0.5)))).mul(smoothstep(0.0, 0.05, seat.w)).toVar();
     col = mix(col, color(o.seat.color).mul(drift.y.mul(0.34).add(0.83)).mul(grainS.mul(0.3).add(0.85)), buried.mul(0.93));
   }
+  const sheet = o.icefall && core && rock ? iceSheet() : null; if (sheet) col = mix(col, sheet.col, sheet.m);
+  const oil: N = o.oily && core && rock ? oilFilm().mul(oneMinus(ledgeM)).toVar() : null; if (oil) col = mix(col, col.mul(vec3(...OILED)), oil);
+  const pillars = o.columns && core && rock ? basaltColumns() : null; if (pillars) col = mix(col, col.mul(pillars.tone), pillars.m.mul(oneMinus(ledgeM)));
   let streak: N = null;
-  if (core && rock) { streak = runoff(macro, positionWorld, nw.y, nw.xz, mWarp.r, oneMinus(sampleH)); col = mix(col, col.mul(vec3(...RUNOFF_TINT)), streak.mul(0.72)); }
+  if (core && rock && !sheet) { streak = runoff(macro, positionWorld, nw.y, nw.xz, mWarp.r, oneMinus(sampleH)); col = mix(col, col.mul(vec3(...RUNOFF_TINT)), streak.mul(0.72)); }
   if (wetAmt > 0) col = core ? col.mul(soaked(wetU.mul(wetAmt), sampleN.a)).mul(mix(float(1), float(0.8), puddle))
     : col.mul(oneMinus(wetU.mul(0.36 * wetAmt))).mul(mix(float(1), float(0.74), puddle));
   if (wetAmt > 0) col = col.mul(mix(vec3(1.0, 1.0, 1.0), WEATHER.tint as unknown as N, clamp(wetU.mul(0.85 * wetAmt).add(puddle.mul(0.5)), 0.0, 1.0))); // (white while the rain is water)
@@ -379,6 +396,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
     }
     if (o.ledge && o.ledge.amount > 0) n = mix(n, vec3(n.x.mul(stone ? 0.8 : 0.35), n.y.mul(stone ? 0.8 : 0.35), 1.0), ledgeM.mul(0.65));
     if (ice) n = mix(vec3(0, 0, 1), n, float(0.038).add(oneMinus(smoothstep(0.4, 0.85, sampleH)).mul(0.278)));
+    if (frozen) n = mix(n, normalize(vec3(frozen.tilt, 1)), lane2);
     if (wetAmt > 0) n = normalize(mix(n, vec3(0,0,1), smoothstep(0.08,0.73,puddle)).add(vec3(core ? ripple.add(poolWaves(wpos, length(fwidth(wpos))).mul(puddle)) : ripple,0)));
     if (snowAmt > 0) n = mix(n, vec3(0, 0, 1), snowM.mul(0.78));
     if (veil) n = mix(n, vec3(0, 0, 1), veil.mul(0.55)); // (a veil is smooth: it hides the grain of the ground under it)
@@ -394,7 +412,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
     // (a stone knows its directions in the world, no need to work them out from the UVs of neighbouring pixels)
     const lean = stone ? n.xy.div(max(n.z, float(0.35))).mul(ssInv(520.0, 130.0, dist)).mul(buried ? oneMinus(buried.mul(0.62)) : 1) : null;
     const roadNormal = stone ? normalize(normalize(normalView).add(cameraViewMatrix.mul(vec4(stone.T.mul(lean.x).add(stone.B.mul(lean.y)), 0.0)).xyz)) : safePerturbNormal(normalize(n), baseUV, dist);
-    mat.normalNode = roadNormal;
+    mat.normalNode = sheet ? normalize(mix(roadNormal, normalize(normalView), sheet.m.mul(0.72)).add(cameraViewMatrix.mul(vec4(sheet.lean, 0.0)).xyz)) : roadNormal;
     if (gravel) {
       const slope = gravel.rg.sub(128/255).mul(exposure).mul(2.42);
       mat.normalNode = normalize(roadNormal.add(cameraViewMatrix.mul(vec4(slope.x,0,slope.y,0)).xyz));
@@ -408,6 +426,9 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   if (natural && !ice) rough = max(rough, float(rock ? 0.674 : 0.614).add(strata!.bed.mul(0.17)));
   if (gravel) rough = mix(rough,float(0.84),exposure.mul(gravel.a));
   if (ice) rough = mix(float(0.075), float(0.365), oneMinus(smoothstep(0.568, 0.918, sampleH)));
+  if (frozen) rough = mix(rough, frozen.rough, lane2);
+  if (oil) rough = mix(rough, float(0.27), oil.mul(0.85));
+  if (pan) mat.metalnessNode = pan.metal.mul(lane2);
   if (relief) rough = mix(rough, float(o.furrow?.floor ?? 0.54), press).add(relief.crest.mul(0.13));
   if (o.ledge && o.ledge.amount > 0) rough = mix(rough, float(o.ledge.rough ?? 0.8), ledgeM);
   if (wetAmt > 0) rough = mix(rough.mul(oneMinus(wetU.mul(0.5 * wetAmt))), float(0.055), puddle); // glossier wet road + crisp mirror puddles
@@ -416,6 +437,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   if (glintM) rough = mix(rough, float(GLINT_ROUGH), glintM);
   if (microT && !ice) rough = rough.add(microT.a.sub(0.5).mul(microF).mul(0.09).mul(oneMinus(puddle)));
   if (streak) rough = mix(rough, rough.mul(0.8), streak);
+  if (sheet) rough = mix(rough, sheet.rough, sheet.m);
   if (buried) rough = mix(rough, float(0.94), buried);
   mat.roughnessNode = tilt ? calmGloss(clamp(rough, 0.067, 1.0), tilt) : clamp(rough, 0.067, 1.0);
   // Hollows see less of the sky. three takes the same number to keep reflections out of them, so a crack does not shine like a mirror.
@@ -424,7 +446,8 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   if (core) mat.aoNode = mix(float(1), smoothstep(span[0], span[0] + (span[1] - span[0]) * 0.55, sampleH).mul(0.42).add(0.58), oneMinus(puddle).mul(ssInv(140.0, 40.0, dist))).mul(trenchSky);
 
   // ---- emissive ----
-  if (set.emissiveMap) mat.emissiveNode = (sampleSet?.emission ?? texture(set.emissiveMap, pUV).rgb).mul(color(o.emissive ?? '#ffffff')).mul(o.emissiveIntensity ?? 1.6);
+  if (pan?.glow) mat.emissiveNode = pan.glow.mul(lane2);
+  else if (set.emissiveMap && !(core && o.columns)) mat.emissiveNode = (sampleSet?.emission ?? texture(set.emissiveMap, pUV).rgb).mul(color(o.emissive ?? '#ffffff')).mul(o.emissiveIntensity ?? 1.6);
 
   // ---- edge-tapered road micro-relief (0 at uv.x=0/1 so road-to-skirt & kerb seams never crack open) ----
   if (o.fade === 'soft') {
@@ -457,6 +480,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
 }
 
 export interface CaveOpts {
+  /** no water seeps through this rock (a lava tube): no smooth patches in which the lamps shine */ dry?: boolean;
   /** next chain (plan step 1H): gloss that does not flicker, hollows that see less light */ core?: boolean;
   /** metres per repeat of the photo set */
   tile: number;
@@ -493,7 +517,7 @@ export function caveMaterial(set: TexSet, o: CaveOpts) {
   let col: N = stone.rgb.mul(mix(float(1 - macroAmt), float(1 + macroAmt * 0.8), macroV));
   if (o.strata) col = col.mul(strataTint(o.strata));
   // Cool seepage in recesses and a warmer crust across projecting ledges.
-  const seep = smoothstep(0.48, 0.746, texture(macro, pw.xz.mul(0.042).add(pw.y.mul(0.008))).r.add(bend.x.mul(0.21)));
+  const seep = o.dry ? float(0) : smoothstep(0.48, 0.746, texture(macro, pw.xz.mul(0.042).add(pw.y.mul(0.008))).r.add(bend.x.mul(0.21)));
   mat.colorNode = col.mul(mix(vec3(1.024, 0.992, 0.969), vec3(0.639, 0.721, 0.784), seep));
 
   // Relief: per projection the slope along (u, v) of the normal map, plus a finer copy of it close to the camera; z carries the roughness.

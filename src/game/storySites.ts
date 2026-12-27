@@ -5,18 +5,20 @@
 import { DS, mulberry32, type Sample, type TrackData } from './trackBuilder';
 
 /** Every kind is a design of this game. `span` hangs over a canyon, `duct` under the ceiling of a tunnel, `raft` lies on a lake. */
-export type StoryKind = 'crash' | 'hull' | 'drill' | 'mast' | 'dump' | 'pipe' | 'crawler' | 'cairn' | 'tents' | 'boat' | 'capsule' | 'ruin' | 'span' | 'duct' | 'raft' | 'relay';
+export type StoryKind = 'crash' | 'hull' | 'drill' | 'mast' | 'dump' | 'pipe' | 'crawler' | 'cairn' | 'tents' | 'boat' | 'capsule' | 'ruin' | 'span' | 'duct' | 'raft' | 'relay' | 'gondola' | 'slide' | 'niche';
 /** How large each kind is built (1 = the measures in storyPlaces.ts). The roads are 60 to 110 m wide and the pods do 110 m/s: what stands beside
  *  them has to be of the size of a machine hall to be more than a dot. */
-export const STORY_SCALE: Partial<Record<StoryKind, number>> = { hull: 1.9, dump: 1.6, pipe: 1.7, crawler: 2, cairn: 1.8, tents: 1.6, boat: 1.9, capsule: 1.9, ruin: 1.9, raft: 1.8, duct: 1.3, crash: 1.15 };
+export const STORY_SCALE: Partial<Record<StoryKind, number>> = { hull: 1.9, dump: 1.6, pipe: 1.7, crawler: 2, cairn: 1.8, tents: 1.6, boat: 1.9, capsule: 1.9, ruin: 1.9, raft: 1.8, duct: 1.3, crash: 1.15, gondola: 1.9, slide: 1.7, niche: 1.9 };
 /** Footprint (radius, m) and height of the tallest part (m). */
 export const STORY_SIZE: Record<StoryKind, { r: number; top: number }> = {
   crash: { r: 14, top: 7.5 }, hull: { r: 21, top: 13.5 }, drill: { r: 10, top: 30 }, mast: { r: 6, top: 25 }, dump: { r: 11, top: 6 }, pipe: { r: 20, top: 7.4 }, crawler: { r: 15, top: 12 },
-  cairn: { r: 8, top: 9.5 }, tents: { r: 14, top: 7.6 }, boat: { r: 14, top: 8.6 }, capsule: { r: 14, top: 8.6 }, ruin: { r: 19, top: 15 }, span: { r: 4, top: 0 }, duct: { r: 4, top: 0 }, raft: { r: 10, top: 10 }, relay: { r: 5, top: 30 },
+  cairn: { r: 8, top: 9.5 }, tents: { r: 14, top: 7.6 }, boat: { r: 14, top: 8.6 }, capsule: { r: 14, top: 8.6 }, ruin: { r: 19, top: 15 }, span: { r: 4, top: 0 }, duct: { r: 4, top: 0 }, raft: { r: 10, top: 10 }, relay: { r: 5, top: 30 }, gondola: { r: 16, top: 24 }, slide: { r: 19, top: 10 }, niche: { r: 13, top: 11.5 },
 };
 /** What tells a story by itself; the rest only keeps the eye awake. Every track gets at least `STORIES` of them. */
-export const TELLS: StoryKind[] = ['crash', 'hull', 'drill', 'dump', 'pipe', 'crawler', 'cairn', 'tents', 'boat', 'capsule', 'ruin', 'raft'];
+export const TELLS: StoryKind[] = ['crash', 'hull', 'drill', 'dump', 'pipe', 'crawler', 'cairn', 'tents', 'boat', 'capsule', 'ruin', 'raft', 'gondola', 'slide', 'niche'];
 export const STORIES = 5;
+/** What stays a surprise only if it is rare: no more of them on one track. */
+export const MOST: Partial<Record<StoryKind, number>> = { gondola: 2, slide: 2, niche: 1 };
 /** These grow with the depth of the land under the road, up to so many metres: many roads run 10 to 45 m above it. */
 const GROWS: Partial<Record<StoryKind, number>> = { mast: 38, drill: 44, relay: 72 };
 /** Smallest picture of a place that counts, height by breadth in radians (0.01 = 5° by 7°, some 60 by 80 pixels of a small screen). */
@@ -26,7 +28,7 @@ const SMALL = 9.5;
 /** What each world has, in the order it is dealt out: neighbours always differ. The first five are the big ones. */
 export const STORY_KINDS: Record<string, StoryKind[]> = {
   desert: ['crash', 'hull', 'drill', 'dump', 'cairn', 'capsule', 'pipe', 'mast'], mesa: ['hull', 'crash', 'cairn', 'drill', 'capsule', 'dump', 'mast', 'pipe'],
-  ice: ['crash', 'tents', 'mast', 'capsule', 'ruin', 'dump'], malastare: ['pipe', 'crawler', 'crash', 'hull', 'dump', 'mast', 'capsule'], lava: ['crawler', 'crash', 'drill', 'pipe', 'capsule', 'mast'],
+  ice: ['gondola', 'slide', 'niche', 'mast', 'crash', 'tents', 'capsule', 'ruin', 'dump'], malastare: ['pipe', 'crawler', 'crash', 'hull', 'dump', 'mast', 'capsule'], lava: ['crawler', 'crash', 'drill', 'pipe', 'capsule', 'mast'],
   jungle: ['ruin', 'crash', 'dump', 'hull', 'mast', 'capsule', 'cairn'], aquilaris: ['boat', 'crash', 'dump', 'hull', 'mast', 'capsule'],
   oovo: ['hull', 'crawler', 'crash', 'capsule', 'mast', 'dump'], crystal: ['tents', 'hull', 'ruin', 'crash', 'mast', 'capsule', 'cairn'],
 };
@@ -105,8 +107,8 @@ export function storySites(td: TrackData, g: StoryGround, seed: number, marks: n
   /** no second one of its kind within this distance along the road (m) */ const again = (k: StoryKind, i: number) => out.some(o => o.kind === k && apart(o.i, i) < APART);
   /** The best place of the samples `at`: what shows most, and rather what this track has little of. */
   const story = (at: number[], offs = OFF, of: StoryKind[] = kinds): { hit: StorySite; where: number } | null => {
-    const fewest = Math.min(...of.map(count)); let best: { hit: StorySite; where: number } | null = null, top = 0;
-    for (const kind of of) {
+    const free = of.filter(k => count(k) < (MOST[k] ?? 99)), fewest = Math.min(...free.map(count)); let best: { hit: StorySite; where: number } | null = null, top = 0;
+    for (const kind of free) {
       const rare = 1 / (1 + 1.5 * (count(kind) - fewest)) * (TELLS.includes(kind) ? 1 : 0.4);
       for (const i of at) if (!again(kind, i)) for (const side of [-1, 1]) { const b = beside(i, kind, side, offs); if (b && Math.min(0.09, b.view) * rare > top) { top = Math.min(0.09, b.view) * rare; best = { hit: b.hit, where: i }; } }
     }

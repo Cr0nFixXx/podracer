@@ -55,14 +55,14 @@ export const SURFACES: SurfaceDef[] = [
   S({ id: 'ice', name: 'Eis', grip: 0.45, vmax: 1, slip: 0.6, heat: 0.9, wake: 'none', tex: { set: 'ice', glint: 0.4, drift: 0.85, driftColor: '#f2f7fc', kind: 'ice', tile: 12, pal: ['#4f7da0', '#86b4d2', '#cfe8f8'], rough: 0.42, env: 1.5 } }),
   S({ id: 'icelake', name: 'Eissee', grip: 0.45, vmax: 1, slip: 0.6, heat: 0.9, flat: true, wake: 'none', tex: { set: 'ice', glint: 0.45, drift: 0.9, driftColor: '#f2f7fc', kind: 'ice', tile: 22, pal: ['#2c5878', '#5c8eb0', '#a8d0e8'], rough: 0.26, env: 1.6, normal: 0.7 } }),
   // --- volcano world ---
-  S({ id: 'basalt', name: 'Basalt', grip: 1, vmax: 1, heat: 1.1, wake: 'dust', tex: { set: 'rock', kind: 'basalt', tile: 12, pal: ['#16110f', '#2c221e', '#463830'], normal: 1.3 } }),
+  S({ id: 'basalt', name: 'Basalt', grip: 1, vmax: 1, heat: 1.1, wake: 'dust', tex: { set: 'rock', kind: 'basalt', tile: 12, pal: ['#141313', '#292726', '#443f3c'], normal: 1.3 } }),
   // (2026-11-23: the crust is the generated columnar basalt – dark plates, glowing joints – and no longer the flowing-lava photo:
   //  that one is the liquid, `LAVA_TEX` below. `set: ''` = no photo.)
-  S({ id: 'crust', name: 'Lavakruste', grip: 0.97, vmax: 1, heat: 1.3, wake: 'embers', tex: { set: '', kind: 'basalt', tile: 16, pal: ['#0c0807', '#1c1310', '#30221c'], emissive: '#ffb45a', glow: 2.8, normal: 1.2 } }),
+  S({ id: 'crust', name: 'Lavakruste', grip: 0.97, vmax: 1, heat: 1.3, wake: 'embers', tex: { set: '', kind: 'basalt', tile: 16, pal: ['#0b0a0a', '#1a1817', '#2e2a28'], emissive: '#ffb45a', glow: 2.8, normal: 1.2 } }),
   // (2026-11-23, user request: over lava only an extremely short boost – heat 4.5: a cold engine reaches its limit in 0.6 … 1.0 s
   //  instead of 2.6 … 4.5 s, and it hardly cools while the pod is over the lake)
   S({ id: 'lavalake', name: 'Lavasee', grip: 0.95, vmax: 1, heat: 4.5, flat: true, liquid: 'lava', wake: 'embers' }),
-  S({ id: 'ash', name: 'Aschefeld', grip: 0.9, vmax: 0.95, heat: 1.1, wake: 'dust', wakeColor: '#4a4440', tex: { set: 'ash', glint: 0.3, drift: 0.8, kind: 'basalt', tile: 10, pal: ['#1c1816', '#34302c', '#4e4842'] } }),
+  S({ id: 'ash', name: 'Aschefeld', grip: 0.9, vmax: 0.95, heat: 1.1, wake: 'dust', wakeColor: '#4a4440', tex: { set: 'ash', glint: 0.3, drift: 0.8, kind: 'basalt', tile: 10, pal: ['#1e1d1c', '#383634', '#53504c'] } }),
   // --- jungle moon / Malastare ---
   S({ id: 'soil', name: 'Waldboden', grip: 0.98, vmax: 1, heat: 1, wake: 'dust', tex: { set: 'soil', kind: 'jungle', tile: 7, pal: ['#3a3220', '#5a4c30', '#7c6a44'] } }),
   S({ id: 'mud', name: 'Schlamm', grip: 0.8, vmax: 0.88, heat: 1, wake: 'spray', wakeColor: '#6a5a44', tex: { set: 'mud', kind: 'mud', tile: 8, pal: ['#33261a', '#4e3c28', '#6c563a'], wet: 0.6, rough: 0.8 } }),
@@ -120,7 +120,7 @@ export const THEME_SURFACES: Record<string, ThemeSurfaces> = {
   ice: { general: ['snow', 'ice'], open: ['icelake', 'powder'], cave: 'ice' },
   lava: { general: ['basalt', 'crust'], open: ['lavalake', 'ash'], cave: 'basalt' },
   jungle: { general: ['soil', 'mud'], open: ['swamp', 'gravel'], cave: 'gravel', pal: { gravel: ['#3e4434', '#5e6650', '#868e74'] } },
-  malastare: { general: ['road', 'gravel'], open: ['methane', 'swamp'], pal: { gravel: ['#4c483a', '#6c6652', '#908a70'] } },
+  malastare: { general: ['road', 'gravel'], open: ['methane', 'swamp'], pal: { gravel: ['#463f32', '#675e4b', '#8d8269'] } },
   aquilaris: { general: ['road', 'beach', 'reef'], open: ['water', 'water'] },
   oovo: { general: ['regolith', 'deck', 'regolith'], open: ['regolith', 'deck'] }, // ~55 % moon surface, the rest station decks, tunnels and zero-G tubes
   crystal: { general: ['rock', 'crystal'], open: ['mirror', 'crystal'], cave: 'crystal', pal: { rock: ['#32243e', '#54426a', '#7a6894'] } },

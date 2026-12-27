@@ -2,6 +2,7 @@ import { AudioKit, glide, harmonics, nyq, ping, safePan, stereo } from './audioK
 import { doppler, exhaustNote, groundVoice, unit, type DriveVoice } from './soundDesign';
 
 export interface WorldAudioState {
+  /** wind that howls in bored rock beside the road, 0 … 1 */ pipes?: number;
   themeId: string;
   geyser: number; rotor: number; rotorHz: number;
   crawler: number; bird: number; herd: number;
@@ -98,6 +99,8 @@ export function makeWorld(kit: AudioKit, out: AudioNode) {
   const windA = kit.wash(out, 360, 2.9, -0.35, 'pink');
   const windB = kit.wash(out, 510, 3.4, 0.35, 'pink');
   const gust = kit.wash(out, 155, 0.52, 0, 'brown');
+  // … and the notes the wind blows on bored rock: two narrow resonances that slide against each other (Heulerschlucht, plan step 2LB)
+  const pipeA = kit.wash(out, 610, 19, -0.5, 'pink'), pipeB = kit.wash(out, 905, 24, 0.5, 'pink');
 
   const ventPan = stereo(ctx, out), rotorPan = stereo(ctx, out), crawlerPan = stereo(ctx, out);
   const vent = kit.wash(ventPan, 410, 0.62, 0, 'pink');
@@ -128,6 +131,9 @@ export function makeWorld(kit: AudioKit, out: AudioNode) {
     glide(windB.hz, nyq(ctx, 312 + 410 * howl + Math.cos(t * 0.43 + 1.2) * 76), t, 0.26);
     glide(windB.level, howl * howl * 0.052, t, 0.34);
     glide(gust.level, howl * (0.125 + Math.sin(t * 1.25) * 0.042), t, 0.34);
+    const pipes = (world?.pipes ?? 0) * (0.45 + 0.55 * Math.max(howl, 0.35)), blow = 0.5 + 0.32 * Math.sin(t * 0.71) + 0.18 * Math.sin(t * 1.9 + 0.6);
+    glide(pipeA.hz, nyq(ctx, 520 + 190 * blow + 60 * howl), t, 0.3); glide(pipeA.level, pipes * blow * 0.2, t, 0.35);
+    glide(pipeB.hz, nyq(ctx, 830 + 240 * (1 - blow)), t, 0.42); glide(pipeB.level, pipes * (1 - blow) * 0.12, t, 0.4);
 
     // The prison grid resonates on steel decks and under the ceiling, not on open regolith.
     const grid = world?.themeId === 'oovo' ? Math.max(enc, surface === 'deck' ? 0.76 : 0) : 0;
