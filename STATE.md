@@ -329,9 +329,10 @@ Part of the Skill: arena-wa-state
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-27T14:52Z | 2LB | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
-| 2026-12-27T14:48Z | 2LB | `THIS` | Bildproben howler, zehn Orte, Tag und Nacht, WebGPU auf der Radeon Pro VII, `sh=3&tex=1024&aa=smaa` | PASS | 0 Meldungen. Bildzeit an drei Orten nicht höher als vorher. [Bericht](docs/verlauf/2026-12-27-heulerschlucht.md) |
-| 2026-12-27T14:46Z | 2L | `THIS` | Staub bei Nacht, boonta, 64 m/s (Bitte von Agent 1) | PASS | Ausgefranste, matte Schwaden, keine runden Bällchen. |
+| 2026-12-27T15:02Z | 2LB | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-27T14:57Z | 2LB | `a40ed55b8accf107062b77622303f4b24d0b2473` | gates.sh auf der CPU-Sandbox | FAIL | Test „moon dust: with shader detail 0“ verlangte feste Deckkraft 0,42, einzelne Staubwolken sind jetzt absichtlich blasser. Er misst nun an der Staubspur selbst. Übrige vier Exit 0. |
+| 2026-12-27T14:48Z | 2LB | `a40ed55b8accf107062b77622303f4b24d0b2473` | Bildproben howler, zehn Orte, Tag und Nacht, WebGPU auf der Radeon Pro VII, `sh=3&tex=1024&aa=smaa` | PASS | 0 Meldungen. Bildzeit an drei Orten nicht höher als vorher. [Bericht](docs/verlauf/2026-12-27-heulerschlucht.md) |
+| 2026-12-27T14:46Z | 2L | `a40ed55b8accf107062b77622303f4b24d0b2473` | Staub bei Nacht, boonta, 64 m/s (Bitte von Agent 1) | PASS | Ausgefranste, matte Schwaden, keine runden Bällchen. |
 | 2026-12-27T05:30Z | 2L, 2LA | `e58e4f4c2dafe52cf68b3cdd2715bb50c039afc0` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 477 Modultests, 17 Strecken, Relay, HTTP 200. |
 | 2026-12-27T06:00Z | 2LA | `e58e4f4c2dafe52cf68b3cdd2715bb50c039afc0` | Bildproben frost, Tag, Schneefall, Nacht, WebGPU auf der Radeon Pro VII, `sh=3&tex=1024&aa=smaa` | PASS | 0 Meldungen. Kloster, Galerien, Höhle, Seitenspalte, Eisfall in drei Stufen. [Bericht](docs/verlauf/2026-12-27-frostspalt.md) |
 | 2026-12-27T05:02Z | 2L | `03ef0d7f1da2d3d0e3e75d62b536b89262e58569` | gates.sh auf der CPU-Sandbox | FAIL | Himmelsbild `snow_day` wird nie gezeigt. Entfernt mit 2LA. Übrige vier Pflichtprüfungen bestanden. |
@@ -564,7 +565,8 @@ Part of the Skill: arena-wa-state
 
 ## COMMITS
 
-- **`THIS`:** 2LB: Felszähne, Seilbahn, Kristallmine, Pass über den Wolken.
+- **`THIS`:** 2LB: Test des Mondstaubs misst an der Staubspur selbst.
+- **`a40ed55b8accf107062b77622303f4b24d0b2473`:** 2LB: Felszähne, Seilbahn, Kristallmine, Pass über den Wolken.
 - **`bd19ecfd1b1b42b2d5ed2b6b0349635b63985326`:** 2L, 2LA: Quittung. 2LB: Zwischenstand aus der GPU-Sandbox gesichert, noch nicht geprüft.
 - **`e58e4f4c2dafe52cf68b3cdd2715bb50c039afc0`:** 2LA: Kloster, Lawinengalerien, Vorwarnung am Eisfall, Höhle, Seitenspalte.
 - **`03ef0d7f1da2d3d0e3e75d62b536b89262e58569`:** 2L: Test der Staubspur misst an der Spur selbst.

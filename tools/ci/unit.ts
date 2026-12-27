@@ -6795,7 +6795,9 @@ test('moon dust: with shader detail 0 („Niedrig") the wake over regolith is th
   // (measured on the dust trail itself: a number written down here went stale when the puffs became larger and torn, 2026-12-27)
   const born = b.map(r => r.s0), small = Math.min(...born), large = Math.max(...born);
   ok(b.every(r => r.style === PUFF) && large < small * 1.6, `the dust trail starts between ${small.toFixed(2)} and ${large.toFixed(2)} m`);
-  ok(a.length > 200 && a.every(r => r.style === PUFF && r.s0 > small * 0.97 && r.s0 < large * 1.03 && Math.abs(r.a - 0.42) < 1e-6), `${a.length} particles; one of them is not the puff of the dust trail`);
+  // (few puffs are wider and fainter, so that they run into each other instead of standing as dabs, `wakeThin`: between half and all of the 0.42 asked for)
+  const faint = b[0].a; ok(b.every(r => Math.abs(r.a - faint) < 1e-6) && faint <= 0.42 + 1e-6 && faint >= 0.21 - 1e-6, `the dust trail stands at ${faint.toFixed(3)}`);
+  ok(a.length > 200 && a.every(r => r.style === PUFF && r.s0 > small * 0.97 && r.s0 < large * 1.03 && Math.abs(r.a - faint) < 1e-6), `${a.length} particles; one of them is not the puff of the dust trail`);
   ok(Math.abs(a.length - b.length) < 0.15 * b.length, `${a.length} particles, the dust trail of before spawns ${b.length}`);
   // room for the fine dust: only where it flies
   eq([moonDustRoom(true, 1), moonDustRoom(true, 2), moonDustRoom(false, 2), moonDustRoom(true, 0)], [MOON_DUST_ROOM, MOON_DUST_ROOM, 0, 0], 'room [regolith, „Hoch" · regolith, „Ultra" · no regolith · „Niedrig"]:');
