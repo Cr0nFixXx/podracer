@@ -27,6 +27,7 @@ Diese Datei enthält keine Zugangsdaten. Passwörter nie hier ablegen.
 | 2026-12-26 (Sitzung 12) | Je ein Versuch mit `Claude_B4_ab3429…` auf `22811` und `22822`, Paramiko, Host-Key ignoriert. Keine weiteren Varianten. | `Authentication failed` auf beiden Hosts. Blockiert. |
 | 2026-12-26 (Sitzung 11) | Keine neuen Versuche. Alle Formen (`B4_`, `Claude_B4_`, `CLAUDE_B4_`, `ab3429…`) sind bereits abgelehnt. Eine weitere Variante würde nur raten. | Nicht geprüft, BLOCKED |
 | 2026-12-26 00:57 (Sitzung 7, vierter Lauf) | Erreichbarkeit ohne Passwort: `ssh -o PreferredAuthentications=none` auf `22811` und `22822` | Beide Hosts erreichbar, bieten `publickey,password`. Kein Passwort gesendet, da alle bisherigen Formen (`B4_`, `Claude_B4_`, `CLAUDE_B4_`) abgelehnt wurden. |
+| 2026-12-27 (Sitzung 26) | Je ein Versuch mit `B4_ab3429…` auf `22811` und `22822`, Paramiko, Host-Key ignoriert. | `Authentication failed` auf beiden Hosts. Blockiert. |
 | 2026-12-26 (Sitzung 13) | Kein Anmeldeversuch. Vorgabe-Passwörter sind seit Sitzung 7 bis 12 abgelehnt. Neue Sandbox-Namen notiert: `arena-sandbox-pve02-01` (CPU, 22811) und `arena-gpu-sandbox-pve02-01` (GPU, 22822). | BLOCKED |
 | 2026-12-26 (Sitzung 15) | Je ein Versuch mit `Claude_B4_…` auf `22811` (CPU, `arena-sandbox-pve02-01`) und `22822` (GPU, `arena-gpu-sandbox-pve02-01`), Paramiko, Host-Key ignoriert | `AuthenticationException` auf beiden Hosts. Blockiert. Keine weiteren Varianten. |
 | 2026-12-26 (Sitzung 16) | Kein Anmeldeversuch. Branch auf `b026a5e` wiederhergestellt, Vorgabe-Passwörter seit Sitzung 7 bis 15 abgelehnt. | BLOCKED |
@@ -98,6 +99,12 @@ Zweiter Agent (Teil 3) bekommt eigene Zugangsdaten vom Auftraggeber. Die Sandbox
 - Neue Sandbox-Namen wie vorgegeben. Anmeldeversuche ohne Passwortausgabe: `22811` mit `B4_`, `Claude_B4_`, `ClaudeB4_`, `b4_`, `Claude_b4_`, `claude_B4_` und der wörtlichen Vorgabe; `22822` mit der wörtlichen Vorgabe, `B4_` und `Claude_B4_`. Alle `Authentication failed` bzw. `AuthenticationException`.
 - Nichts auf den Servern ausgeführt. `/root/RENDER.STATE.md` dort nicht geprüft oder angelegt (kein Zugang).
 - Nächste Aktion unverändert: exaktes Passwort oder Schlüssel vom Auftraggeber. Erst dann Stock-Prüfung, Einrichtung nach „Nächste Aktion“ oben.
+
+## Sitzung 26
+
+- Wiederaufnahme nach Unterbrechung. Anmeldung je ein Versuch auf `22811` (CPU) und `22822` (GPU) mit der Vorgabe-Form `B4_…` (Hex-ID `B4` für `<DEINE-HEX-ID>`), Paramiko, Host-Key ignoriert: `Authentication failed` auf beiden Hosts. Keine weiteren Varianten, da alle Formen seit Sitzung 7 abgelehnt wurden.
+- Nichts auf den Servern ausgeführt. `/root/RENDER.STATE.md` dort weiterhin nicht geprüft oder angelegt. Diese Datei ist die einzige Kopie.
+- Nächste Aktion unverändert: exaktes Passwort oder Schlüssel vom Auftraggeber.
 
 ## Sitzung 25
 
