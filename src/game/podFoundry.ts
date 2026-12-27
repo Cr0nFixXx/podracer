@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { PartBuilder, M4, blade, boltRing, cyl, foil, lathe, prof, radial, torus, type MatKey } from './podKit';
 import type { EngineExtent, EngineGeo, EngineSpec } from './podParts';
-import { cablePylon, couplers, flanges, hullTurns, lineBox, lineFin, lineFoil, lineTube, roundNozzle } from './podEngineKit';
+import { cablePylon, couplers, flanges, hullTurns, lineBox, lineCyl, lineFin, lineFoil, lineTube, roundNozzle } from './podEngineKit';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const pi = Math.PI, sides = [-1, 1];
@@ -19,7 +19,7 @@ function fairing(pb: PartBuilder, ht: ReturnType<typeof hullTurns>, n: number, z
     // 3A-5g: the eight plates are partial turns of `ht` (below 24 the old `lathe(prof(...), m, 0, a, pi/4-0.016)` call; the arcs below stay flat two-row strips on the old call)
     ht.add('hull', [{ z: z(2.41), r: 1.18 }, { z: z(2.37), r: 1.27 }, { z: z(0.969), r: 1.27 }, { z: z(0.91), r: 1.18 }], m, 0, a, pi/4-0.016);
     if (n >= 24) {
-      for (const s of [1.05, 2.27]) pb.add('steel', cyl(0.022, 0.027, 0.042, 6), socket(a+0.057, 1.26, z(s)));
+      for (const s of [1.05, 2.27]) lineCyl(pb, 'steel', 0.022, 0.027, 0.042, 6, n, socket(a+0.057, 1.26, z(s)), 'y');
       lineBox(pb, 'dark', [0.062, 0.051, 0.2], n, socket(a, 1.269, z(2.139)));
     }
   }
@@ -66,10 +66,10 @@ function cryofan({ R, L, blades }: EngineSpec, seg: number): EngineGeo {
   if (hi) for (let i=0;i<8;i++) fr.add('steel',1.099,z(2.63+i*0.068),0.026,seg);
   for (let i=0;i<(hi ? 16 : 8);i++) {
     const a = i*pi/(hi ? 8 : 4);
-    pb.add('steel',cyl(0.091,0.095,0.762,7).rotateX(pi/2),socket(a,0.875,z(4.678)));
+    lineCyl(pb,'steel',0.091,0.095,0.762,7,seg,socket(a,0.875,z(4.678)));
     lineBox(pb,'dark',[0.146,0.121,0.583],seg,socket(a,1.107,z(2.864)),{ r: 0.008 });
     if (hi) {
-      pb.add('copper',cyl(0.104,0.104,0.114,7).rotateX(pi/2),socket(a,0.875,z(4.624)));
+      lineCyl(pb,'copper',0.104,0.104,0.114,7,seg,socket(a,0.875,z(4.624)));
       lineBox(pb,'chrome',[0.051,0.041,0.17],seg,socket(a,1.164,z(0.46)));
       lineBox(pb,'glow',[0.045,0.017,0.319],seg,socket(a,1.167,z(2.862)));
     }
@@ -79,7 +79,7 @@ function cryofan({ R, L, blades }: EngineSpec, seg: number): EngineGeo {
     for (const y of [1,-1]) {
       lineTube(pb,'copper',[V(s*0.922,0.73*y,z(2.352)), V(s*1.071,0.741*y,z(2.731)),
         V(s*1.035,0.684*y,z(4.127)),V(s*1.016,0.417*y,z(4.476)),V(s*0.84,0.129*y,z(4.821))],0.072,hi?24:7,hi?8:5,seg);
-      if (hi) for (const t of [2.853,3.221,3.867]) pb.add('steel',cyl(0.093,0.093,0.075,8).rotateX(pi/2),M4.t(s*1.07,0.721*y,z(t)));
+      if (hi) for (const t of [2.853,3.221,3.867]) lineCyl(pb,'steel',0.093,0.093,0.075,8,seg,M4.t(s*1.07,0.721*y,z(t)));
     }
     const tail = M4.trs(s*0.208,0,0,0,0,-s*0.094);
     lineFoil(pb,'hull',[[z(3.15),1.043],[z(4.039),1.641],[z(4.451),1.641],[z(4.162),0.914]],0.097,seg,tail,SEC[2]);

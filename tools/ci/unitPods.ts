@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { PILOTS, PODS } from '../../src/game/data';
 import { KIND, MAT, MB, fillet, hinge, type Surf } from '../../src/game/forge';
 import { M4, PartBuilder, TILE, cyl, foil, lathe, prof, radial, rbox, sphere, torus, tube, tubeCounts, withTess, type MatKey } from '../../src/game/podKit';
-import { FIN_BEVEL, FOIL_TAPER, HULL_FILLET, RING_DEPTH, bellyStrip, boxPlan, cablePylon, couplers, flangeProfile, flanges, foilPlan, foilSpan, growPolygon, hullPieces, hullProfile, hullTurns, lineBox, lineFin, lineFoil, lineTube, oldRing, roundNozzle } from '../../src/game/podEngineKit';
+import { FIN_BEVEL, FOIL_TAPER, HULL_FILLET, RING_DEPTH, bellyStrip, boxPlan, cablePylon, couplers, flangeProfile, flanges, foilPlan, foilSpan, growPolygon, hullPieces, hullProfile, hullTurns, lineBox, lineCyl, lineFin, lineFoil, lineTube, oldRing, roundNozzle } from '../../src/game/podEngineKit';
 import { MID_SEG, assembleHero, assembleRival, podQuality, segFor } from '../../src/game/podAssembly';
 import { gyreHullParts, gyreVane } from '../../src/game/podFoundry';
 import { PRESETS, defaultGfx, sanitizeGfx } from '../../src/game/settings';
@@ -1490,5 +1490,102 @@ export function podTests({ test, ok, eq }: Bench) {
     // ---- 4. source guard: `fin(` is only left in gyre (Nautil keeps the old foils, its reserve of 642 triangles on Hoch does not carry them)
     eq((src.match(/[^a-zA-Z.]fin\(/g) || []).length, 4, 'four `fin(` calls are left in podFoundry.ts (all in gyre):');
     eq((src.match(/lineFoil\(pb,'hull',\[\[z\(/g) || []).length, 3, 'all three lineFoil calls are in cryofan (outline in station units):');
+  });
+
+  test('pods: 3A-5k-3b MB.rod and lineCyl by stage: the plain forge cylinder is closed, outward, 4 n triangles and the exact volume of the polygonal frustum; below 24 the old cyl call bit for bit; from 24 the same polygon as the old cyl (every old corner is a corner of the new one), 4 triangles more; the four cylinders of cryofan are wired', () => {
+    const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+    const tri = (g: THREE.BufferGeometry) => g.index!.count / 3;
+    const arr = (g: THREE.BufferGeometry) => Array.from(g.attributes.position.array as Float32Array);
+    const near = (a: THREE.Box3, b: THREE.Box3, e: number) => a.min.distanceTo(b.min) < e && a.max.distanceTo(b.max) < e;
+    const corners = (g: THREE.BufferGeometry, fn: (a: THREE.Vector3, b: THREE.Vector3, c: THREE.Vector3, k: number) => void) => {
+      const P = g.attributes.position as THREE.BufferAttribute, I = g.index!, A = V3(0, 0, 0), B = V3(0, 0, 0), C = V3(0, 0, 0);
+      for (let t = 0; t < I.count; t += 3) { A.fromBufferAttribute(P, I.getX(t)); B.fromBufferAttribute(P, I.getX(t + 1)); C.fromBufferAttribute(P, I.getX(t + 2)); fn(A, B, C, t / 3); }
+    };
+    const volume = (g: THREE.BufferGeometry) => { let v = 0; corners(g, (a, b, c) => { v += a.dot(b.clone().cross(c)) / 6; }); return v; };
+    const area = (g: THREE.BufferGeometry) => { let t = 0; corners(g, (a, b, c) => { t += b.clone().sub(a).cross(c.clone().sub(a)).length() / 2; }); return t; };
+    const closure = (g: THREE.BufferGeometry) => { const S = V3(0, 0, 0); corners(g, (a, b, c) => { S.add(b.clone().sub(a).cross(c.clone().sub(a)).multiplyScalar(0.5)); }); return S.length(); };
+    /** Area of the triangles whose face normal disagrees with the sum of their vertex normals (a reversed cap or wall is square centimetres). */
+    const flipped = (g: THREE.BufferGeometry) => {
+      const N = g.attributes.normal as THREE.BufferAttribute, I = g.index!, vn = V3(0, 0, 0);
+      let ar = 0;
+      corners(g, (a, b, c, k) => {
+        const fn = b.clone().sub(a).cross(c.clone().sub(a));
+        vn.set(0, 0, 0); for (let j = 0; j < 3; j++) vn.add(V3(0, 0, 0).fromBufferAttribute(N, I.getX(k * 3 + j)));
+        if (fn.dot(vn) <= 0) ar += fn.length() / 2;
+      });
+      return ar;
+    };
+
+    // ---- 1. MB.rod: n sides, the frustum of two similar regular polygons (circumradius r, area n / 2 sin(2 pi / n) r^2), exact volume h / 3 (A1 + sqrt(A1 A2) + A2)
+    for (const [rt, rb, h, n, ph] of [[0.05, 0.05, 0.2, 7, 0], [0.022, 0.027, 0.042, 6, -Math.PI / 2], [0.104, 0.104, 0.114, 12, 0.3], [0.2, 0.09, 0.5, 9, 1.1], [0.09, 0.2, 0.5, 8, 0]] as const) {
+      const g = new MB(1, 64).use(MAT.iron).rod(rt, rb, h, n, ph).build(), tag = `rod ${rt}/${rb} h ${h} n ${n}`;
+      eq(tri(g), 4 * n, `${tag}: 4 n triangles:`);
+      ok(closure(g) < 1e-9, `${tag}: a closed surface (${closure(g).toExponential(1)} m2)`);
+      ok(flipped(g) < 1e-9, `${tag}: outward normals (flipped ${(flipped(g) * 1e4).toFixed(4)} cm2)`);
+      const af = (n / 2) * Math.sin((2 * Math.PI) / n), A1 = af * rt * rt, A2 = af * rb * rb, want = (h / 3) * (A1 + Math.sqrt(A1 * A2) + A2);
+      ok(Math.abs(volume(g) / want - 1) < 1e-5, `${tag}: the volume is that of the polygonal frustum (${(volume(g) / want).toFixed(6)})`);
+      g.computeBoundingBox();
+      ok(Math.abs(g.boundingBox!.max.z - h / 2) < 1e-6 && Math.abs(g.boundingBox!.min.z + h / 2) < 1e-6, `${tag}: from z = -h/2 to +h/2 (the top, rTop, towards +z)`);
+      const P = g.attributes.position as THREE.BufferAttribute, N = g.attributes.normal as THREE.BufferAttribute, W = n + 1;
+      let slope = 0, capz = 0;
+      for (let i = 0; i <= n; i++) {
+        const top = V3(0, 0, 0).fromBufferAttribute(P, i), bot = V3(0, 0, 0).fromBufferAttribute(P, W + i), nn = V3(0, 0, 0).fromBufferAttribute(N, i);
+        slope = Math.max(slope, Math.abs(nn.dot(bot.sub(top).normalize())));
+        capz = Math.max(capz, Math.abs(N.getZ(2 * W + i) - 1), Math.abs(N.getZ(3 * W + i) + 1));
+      }
+      ok(slope < 1e-5, `${tag}: the side normal is perpendicular to the generator line (${slope.toExponential(1)})`);
+      ok(capz < 1e-6, `${tag}: the cap rings have their own flat normals (hard edge, ${capz.toExponential(1)})`);
+    }
+
+    // ---- 2. the four cylinders of cryofan, read from the source (podFoundry.ts, fairing L22, cryofan L69, L72, L82): size, side count, stage (`n` inside fairing, `seg` in cryofan), axis
+    const src = readFileSync('src/game/podFoundry.ts', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+    const calls = src.match(/lineCyl\([^;]*;/g) || [];
+    eq(calls.length, 4, 'four lineCyl calls (one in fairing, three in cryofan):');
+    const cyls = calls.map((c) => {
+      const m = /^lineCyl\(pb,\s*'(\w+)',\s*([0-9.]+),\s*([0-9.]+),\s*([0-9.]+),\s*(\d+),\s*(n|seg),/.exec(c);
+      ok(m, `lineCyl passes size, sides and the stage: ${c.slice(0, 80)}`);
+      return { key: m![1] as MatKey, rt: Number(m![2]), rb: Number(m![3]), h: Number(m![4]), n: Number(m![5]), along: /,\s*'y'\);$/.test(c) ? ('y' as const) : ('z' as const) };
+    });
+    eq(cyls.map((c) => c.along), ['y', 'z', 'z', 'z'], 'the axes (the socket pin of fairing along +y, the three others along +z):');
+    eq(cyls.map((c) => c.n), [6, 7, 7, 8], 'the side counts of the four cylinders:');
+
+    const turn = new THREE.Matrix4().makeRotationY(0.7).setPosition(0.3, -0.2, 1.1);
+    const mirror = new THREE.Matrix4().makeScale(-1, 1, 1).multiply(turn);
+    const key = (x: number, y: number, z: number) => `${Math.round(x * 1e5)},${Math.round(y * 1e5)},${Math.round(z * 1e5)}`;
+    for (const stage of [14, 23, 24, 28, 39, 40, 64]) {
+      for (const c of cyls) for (const [mn, m] of [['turned', turn], ['mirrored', mirror], ['none', undefined]] as const) {
+        const tag = `stage ${stage} cylinder ${c.rt}/${c.rb} n ${c.n} along ${c.along} (${mn})`;
+        const old = new PartBuilder(); withTess(stage, () => { const g = cyl(c.rt, c.rb, c.h, c.n); if (c.along === 'z') g.rotateX(Math.PI / 2); old.add(c.key, g, m); });
+        const was = old.build().get(c.key)!;
+        const pb = new PartBuilder(); withTess(stage, () => lineCyl(pb, c.key, c.rt, c.rb, c.h, c.n, stage, m, c.along));
+        const out = pb.build(), got = out.get(c.key)!;
+        eq([...out.keys()], [c.key], `${tag}: one bucket:`);
+        if (stage < 24) {
+          eq(arr(got), arr(was), `${tag}: below 24 the old cyl call, bit for bit:`);
+          eq(Array.from(got.index!.array), Array.from(was.index!.array), `${tag}: below 24 the old index:`);
+          eq(Array.from(got.attributes.aLiv.array), Array.from(was.attributes.aLiv.array), `${tag}: below 24 the old paint channel:`);
+          continue;
+        }
+        eq(tri(got) - tri(was), 4, `${tag}: 4 triangles more than the old cyl (${tri(was)} -> ${tri(got)}):`);
+        ok(near(got.boundingBox!, was.boundingBox!, 2e-5), `${tag}: the same box as the old cyl`);
+        ok(Math.abs(volume(got) / volume(was) - 1) < 1e-4, `${tag}: the same volume (${(volume(got) / volume(was)).toFixed(6)})`);
+        ok(Math.abs(area(got) / area(was) - 1) < 1e-4, `${tag}: the same surface area (${(area(got) / area(was)).toFixed(6)})`);
+        ok(closure(got) < 1e-9 && flipped(got) < 1e-9, `${tag}: closed and outward`);
+        // the same polygon: every corner of the old cylinder is a corner of the new one (a wrong phase, axis or side count leaves corners behind)
+        const have = new Set<string>(); const pg = got.attributes.position as THREE.BufferAttribute;
+        for (let i = 0; i < pg.count; i++) have.add(key(pg.getX(i), pg.getY(i), pg.getZ(i)));
+        const po = was.attributes.position as THREE.BufferAttribute; let missing = 0;
+        for (let i = 0; i < po.count; i++) if (!have.has(key(po.getX(i), po.getY(i), po.getZ(i)))) missing++;
+        eq(missing, 0, `${tag}: every corner of the old cylinder is a corner of the new one:`);
+        const li = got.attributes.aLiv as THREE.BufferAttribute;
+        let badLiv = 0; for (let i = 0; i < li.count; i++) if (li.getX(i) !== 0 || li.getY(i) !== 0 || li.getZ(i) !== 0) badLiv++;
+        eq(badLiv, 0, `${tag}: paint channel 0 on every vertex:`);
+      }
+    }
+
+    // ---- 3. source guard: the old `cyl(` is only left in triad and gyre (11 calls); fairing and cryofan have none
+    const head = src.slice(src.indexOf('function fairing'), src.indexOf('function triad'));
+    eq((head.match(/[^a-zA-Z.]cyl\(/g) || []).length, 0, 'no cyl( call is left in fairing and cryofan:');
+    eq((src.match(/[^a-zA-Z.]cyl\(/g) || []).length, 11, 'eleven cyl( calls are left in podFoundry.ts (triad and gyre):');
   });
 }

@@ -188,6 +188,8 @@ export function tube(points: THREE.Vector3[], r: number, segs = 24, radial = 8) 
 /** 3A-5k: the counts the old `tube` builds a hose of radius `r` with (path steps `n`, ring segments `nr`) at the current `withTess` stage. The forge hose
  *  (`lineTube` in `podEngineKit.ts`) takes exactly these, so a switch to the forge never changes a triangle count. */
 export const tubeCounts = (r: number, segs: number, radial: number) => ({ n: trPath(segs, r), nr: tr(radial, r) });
+/** The side count `cyl` uses under `withTess` (3A-5k-3b): the forge cylinder `lineCyl` must build the same polygon. */
+export const cylCount = (n: number, r: number) => tr(n, r);
 export function extrude(pts: [number, number][], depth: number, bevel = 0.02) {
   const s = new THREE.Shape(pts.map(([x, y]) => new THREE.Vector2(x, y)));
   const g = new THREE.ExtrudeGeometry(s, { depth, bevelEnabled: bevel > 0, bevelThickness: bevel, bevelSize: bevel, bevelSegments: 1, curveSegments: 4 });

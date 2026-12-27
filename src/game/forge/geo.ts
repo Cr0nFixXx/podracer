@@ -350,6 +350,33 @@ export class MB {
     return this;
   }
 
+  /** Schlichter Zylinder (3A-5k-3b) um die lokale Z-Achse von z = -h/2 (Radius `rBot`) bis z = +h/2 (`rTop`), `n` Seiten, erste Ecke bei dem Winkel `ph`: Mantel mit glatter Radialnormale (geneigt wie der Kegel),
+   *  beide Deckel als Faecher auf **eigenen** Ringen (harte Kante ohne doppelte Profilzeilen, wie sie `lathe` braeuchte), `4 n` Dreiecke (der alte `cyl` hat `4 n - 4`). Die Ringe der Kante tragen die
+   *  Abnutzungsmarke `e`. Gleiche Form wie `cyl(rTop, rBot, h, n)` aus `podKit.ts` nach `rotateX(pi / 2)`, wenn `ph` = -pi / 2 ist. */
+  rod(rTop: number, rBot: number, h: number, n: number, ph = 0, e = 0.8) {
+    const W = n + 1, sl = Math.hypot(h, rBot - rTop), nr = h / sl, nz = (rBot - rTop) / sl, rm = (rTop + rBot) / 2, em = Math.max(this.edge, e);
+    const base = this.nv;
+    this.grow(4 * W + 2, 12 * n);
+    for (let j = 0; j < 2; j++) {
+      const z = j ? -h / 2 : h / 2, r = j ? rBot : rTop;
+      for (let i = 0; i < W; i++) { const a = ph + (TAU * i) / n, c = Math.cos(a), s = Math.sin(a); this.put(r * c, r * s, z, nr * c, nr * s, nz, a * rm, j ? h : 0, em, this.cav, this.heat); }
+    }
+    for (let j = 0; j < 2; j++) {
+      const z = j ? -h / 2 : h / 2, r = j ? rBot : rTop, sg = j ? -1 : 1;
+      for (let i = 0; i < W; i++) { const a = ph + (TAU * i) / n; this.put(r * Math.cos(a), r * Math.sin(a), z, 0, 0, sg, r * Math.cos(a), r * Math.sin(a), em, this.cav, this.heat); }
+    }
+    const ct = base + 4 * W, cb = ct + 1;
+    this.put(0, 0, h / 2, 0, 0, 1, 0, 0, this.edge, this.cav, this.heat);
+    this.put(0, 0, -h / 2, 0, 0, -1, 0, 0, this.edge, this.cav, this.heat);
+    for (let i = 0; i < n; i++) {
+      const A = base + i, B = A + 1, D = base + W + i, C = D + 1; // Mantel: A, B oben, D, C unten
+      this.tri(A, D, C); this.tri(A, C, B);
+      this.tri(ct, base + 2 * W + i, base + 2 * W + i + 1);
+      this.tri(cb, base + 3 * W + i + 1, base + 3 * W + i);
+    }
+    return this;
+  }
+
   /** Extrudiertes Profil (Polygon in XY, Tiefe entlang +Z) mit Fase. */
   /** `taper` (3A-5k-3a): the thickness shrinks along +Y like the old `foil`: every point moves to `z * (1 - k * clamp((y - y0) / len, 0, 1))` (`y0` the root, `len` the span,
    *  `k` the share lost at the free edge). The wall normals follow from the grid itself, the two caps get the exact normal of their tilted plane (`(0, sg * z * k / len, sg)`).

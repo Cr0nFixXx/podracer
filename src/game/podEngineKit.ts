@@ -1,6 +1,6 @@
 // Shared animated exhausts, hinged brakes and attachment points in engine space.
 import * as THREE from 'three';
-import { PartBuilder, M4, cyl, flameGeo, foil, lathe, prof, radial, rbox, sphere, torus, tube, tubeCounts, type MatKey } from './podKit';
+import { PartBuilder, M4, cyl, cylCount, flameGeo, foil, lathe, prof, radial, rbox, sphere, torus, tube, tubeCounts, type MatKey } from './podKit';
 import { MAT, MB, fillet, v3, type Mat, type P2, type ProfPt } from './forge';
 
 
@@ -371,4 +371,14 @@ export function lineFoil(pb: PartBuilder, key: MatKey, pts: [number, number][], 
   const geo = new MB(1, 512).use(RING_MAT[key] ?? MAT.iron).extrude(ccw ? pts : [...pts].reverse(), -thin / 2 - bevel, thin / 2 + bevel, bevel, 0, { ...span, k: FOIL_TAPER }).build();
   const rot = new THREE.Matrix4().makeRotationY(-HALF);
   pb.addForge(key, geo, m ? m.clone().multiply(rot) : rot, mode);
+}
+
+/** A plain cylinder of the foundry engines: the old `cyl(rTop, rBot, h, n)` (axis +Y, `along` = 'y') or the old `cyl(...).rotateX(pi / 2)` (axis +Z, the top towards +Z, `along` = 'z'). Below `seg` 24 that
+ *  call bit for bit. From 24 the forge cylinder `MB.rod` on the **same polygon** (`cylCount` = the side count `cyl` uses under `withTess`, the phase of the first corner as in `cyl`), smooth side normals,
+ *  hard cap edges with the wear mark, the vertex contract for 3B. It costs 4 triangles more than the old one (`4 n` against `4 n - 4`). */
+export function lineCyl(pb: PartBuilder, key: MatKey, rTop: number, rBot: number, h: number, n: number, seg: number, m?: THREE.Matrix4, along: 'y' | 'z' = 'z') {
+  if (seg < 24) { const g = cyl(rTop, rBot, h, n); if (along === 'z') g.rotateX(HALF); pb.add(key, g, m); return; }
+  const geo = new MB(1, 8 * cylCount(n, Math.max(rTop, rBot)) + 2).use(RING_MAT[key] ?? MAT.iron).rod(rTop, rBot, h, cylCount(n, Math.max(rTop, rBot)), -HALF).build();
+  const rot = along === 'y' ? new THREE.Matrix4().makeRotationX(-HALF) : null;
+  pb.addForge(key, geo, rot ? (m ? m.clone().multiply(rot) : rot) : m);
 }
