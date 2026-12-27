@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`
 
-**Last Successful Commit:** `9ab011e685c17f05cd698c175405b45eb44ac743`
+**Last Successful Commit:** `e9532c74e46c2efaa533c4e601f96654eb3a7515`
 
 **Remote:** `origin`
 
@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 26
+**Session Number:** 27
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -59,7 +59,7 @@ Part of the Skill: arena-wa-state
    - [x] *2J: Leben*
    - [x] *2K: Tatooine: Weltsatz*
    - [x] *2KA: Boonta-Kessel*
-   - [ ] *2KB: Mos-Espa-Arena*
+   - [x] *2KB: Mos-Espa-Arena*
    - [ ] *2KC: Dünenpass-Sprint*
    - [ ] *2L: Ando Prime: Weltsatz*
    - [ ] *2LA: Frostspalt-Ring*
@@ -101,17 +101,17 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2KB
+**Step:** 2KC
 
-**Status:** `PENDING_CHECKS`
+**Status:** `IN_PROGRESS`
 
-2KA ist abgenommen. 2KB ist gebaut und angesehen ([Bericht](docs/verlauf/2026-12-27-mosespa.md)). Es fehlen die Pflichtprüfungen auf dem veröffentlichten Stand.
+2KB ist abgenommen. 2KC liegt als Zwischenstand in `src/game/courses/dunepass.ts`: Sicheldünen im Gelände mit Sandfahnen, überhängende Wände an beiden Rollfelsen, drei Windfänger-Türme mit Hof am Rotor, Grat und Signalfeuer hinter dem Ziel. Typprüfung bestanden, noch keine Bildprobe, noch keine Tests.
 
 **Vorgabe des Auftraggebers (25.12.2026):** keine Bildproben auf der RTX 4090 mehr anfordern, Leistungsmessungen erst im Optimierungsteil. Starke Einbrüche meldet er selbst. Bildproben laufen auf der GPU-Sandbox ([Regeln](docs/regeln/tests.md)).
 
 ### NEXT STEP
 
-`/root/gates.txt` auf der CPU-Sandbox für den Commit dieses Standes auswerten, 2KB abhaken, dann **2KC (Dünenpass-Sprint)** in `src/game/courses/dunepass.ts`: Sicheldünen, überhängende Wände an den Rollfelsen, Windfänger-Türme am Rotor, Felsgrat hinter dem Ziel.
+2KC auf der GPU-Sandbox ansehen (`/root/bin/vielewelt.sh` mit `dunepass`, Ansichten `zu_Düne`, `zu_Überhang`, `zu_Windfänger`, `zu_Grat`), Mängel beheben, Modultests für Fahrkorridor und Dünen ergänzen, dann Pflichtprüfungen.
 
 **Vor dem Übertragen auf eine Render-Sandbox:** erst `diff -rq` gegen den Commit. Dort lag am 26.12. nicht committete Arbeit, die ein `rsync --delete` fast gelöscht hätte.
 
@@ -121,6 +121,7 @@ Part of the Skill: arena-wa-state
 
 #### FILES
 
+- `src/game/courses/dunepass.ts` (neu), `shared.ts`, `index.ts`, `world.ts`: Orte des Dünenpass-Sprints, Zwischenstand (2KC).
 - `src/game/courses/mosespa.ts`, `shared.ts`, `index.ts` (neu), `boonta.ts`, `world.ts`: Orte der Mos-Espa-Arena, gemeinsame Helfer für alle Strecken (2KB).
 - `tools/ci/unit.ts` (`clearOfRoads`, `courseInput`), `tools/harness/game.ts` (Ansicht `zu_`): Prüfung des Fahrkorridors je Strecke (2KB).
 - `src/game/courses/boonta.ts` (neu), `rockField.ts` (`windWall`), `buildings/pieces.ts` (`done`), `world.ts` (`buildTunnel`), `render/localFog.ts`: Orte des Boonta-Kessels (2KA).
@@ -309,8 +310,8 @@ Part of the Skill: arena-wa-state
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-27T02:35Z | 2KB | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
-| 2026-12-27T02:33Z | 2KB | `THIS` | Bildproben aller Orte, WebGPU auf der Radeon Pro VII, `sh=3&tex=1024&aa=smaa` | PASS | 0 Fehler, 0 Warnungen. [Bilder](docs/verlauf/2026-12-27-mosespa/orte.jpg) |
+| 2026-12-27T02:27Z | 2KB | `e9532c74e46c2efaa533c4e601f96654eb3a7515` | gates.sh auf der CPU-Sandbox | PASS | parallel.mjs 268 s, 17 Strecken, Relay, HTTP 200, alle Exit 0, 0 geänderte Dateien. |
+| 2026-12-27T02:33Z | 2KB | `e9532c74e46c2efaa533c4e601f96654eb3a7515` | Bildproben aller Orte, WebGPU auf der Radeon Pro VII, `sh=3&tex=1024&aa=smaa` | PASS | 0 Fehler, 0 Warnungen. [Bilder](docs/verlauf/2026-12-27-mosespa/orte.jpg) |
 | 2026-12-27T02:14Z | 2KA | `9ab011e685c17f05cd698c175405b45eb44ac743` | gates.sh auf der CPU-Sandbox | PASS | 466 Modultests, 17 Strecken, Relay, HTTP 200, alle Exit 0. |
 | 2026-12-27T02:08Z | 2KA | `9ab011e685c17f05cd698c175405b45eb44ac743` | Bildproben aller fünf Orte, WebGPU auf der Radeon Pro VII, `sh=3&tex=1024&aa=smaa` | PASS | 0 Fehler, 0 Warnungen. [Bilder](docs/verlauf/2026-12-27-boonta/orte.jpg) |
 | 2026-12-27T01:21Z | 2K | `27ede01394ffaee6e506d8dcc5bf10e4624e2961` | gates.sh auf der CPU-Sandbox | PASS | 464 Modultests, 17 Strecken, Relay, HTTP 200, alle Exit 0, 0 geänderte Dateien. |
@@ -533,7 +534,8 @@ Part of the Skill: arena-wa-state
 
 ## COMMITS
 
-- **`THIS`:** 2KA: Quittung. 2KB: Felsenrund, Magnetkran, Rümpfe auf der Salzpfanne, Tautürme, trockenes Flussbett.
+- **`THIS`:** 2KB: Quittung. 2KC: Zwischenstand aus der GPU-Sandbox gesichert.
+- **`e9532c74e46c2efaa533c4e601f96654eb3a7515`:** 2KA: Quittung. 2KB: Felsenrund, Magnetkran, Rümpfe auf der Salzpfanne, Tautürme, trockenes Flussbett.
 - **`9ab011e685c17f05cd698c175405b45eb44ac743`:** 2KA: Karawanengänge mit Einbrüchen, durchbohrte Felswand, Fangnetze mit Lastgleiter, Wasserrinne.
 - **`66bc6f7e85cb59acd145c77a7c1ee931f3e54c8e`:** 2K: Quittung. 2KA: Zwischenstand aus der GPU-Sandbox gesichert.
 - **`27ede01394ffaee6e506d8dcc5bf10e4624e2961`:** 2K: Weltsatz Tatooine mit zwei Sonnen, Luftspiegelung, Staubteufeln und gedämpften Farben. Prüfungen auf alle Kerne verteilt.
