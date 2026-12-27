@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Session Branch:** `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`
 
-**Last Successful Commit:** `74bfaf4` (Pflichtprüfung am 27.12. bestanden: 515 Modultests, alle fünf Prüfungen)
+**Last Successful Commit:** `092e1cc` (Pflichtprüfung am 27.12. bestanden: 516 Modultests, alle fünf Prüfungen)
 
 **Remote:** `origin`
 
@@ -43,7 +43,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
    - [x] *3K: Animationen*
    - [x] *3L: Tuning- und Style-Teile*
    - [ ] *3MZ: Cinder CX-32*
-   - [ ] *3MA: Aurora XR-7*
+   - [x] *3MA: Aurora XR-7*
    - [ ] *3MB: Vrak Splitter-X*
    - [ ] *3MC: Tenroc 6-Fach*
    - [ ] *3MD: Quadra Lumber*
@@ -77,7 +77,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Step:** 3MA
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
 - **3MA, Aurora:** Segmentring (zehn Felder, 1, 2 und 4 beweglich, Feld 3 trägt die Flügelplatte), polierte Einlasslippe (`ALLOY.polished`), Flügelplatten in Schichten, Kreisel in zwei Kardanringen. [Bericht](docs/verlauf/teil3/2026-12-27-aurora.md)
 - **3L, „Aussetzer“ war ein Messfehler:** Die Fahrer ziehen ihre Fahrlinie aus demselben Zufall, den die Modelle beim Bau verbrauchen. Jede Änderung an der Geometrie ergab ein anderes Rennen. Im selben Rennen gemessen kostet 3L nichts.
@@ -96,14 +96,13 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### NEXT STEP
 
-1. `bash tools/harness/gates.sh stand` auf der CPU-Maschine, Ergebnis eintragen, 3MA abhaken.
-2. **3MB Vrak Splitter-X** beginnen, erster Teilschritt: Spreizkiemen als neue Bauweise neben `podRings.ts`. Gemessen am Triebwerk (L 8 m, R 1,5 m):
+1. **3MB Vrak Splitter-X** beginnen, erster Teilschritt: Spreizkiemen als neue Bauweise neben `podRings.ts`. Gemessen am Triebwerk (L 8 m, R 1,5 m):
    - Frei über der Haut ist die Flanke von 60° bis 150° nur zwischen z 1,5 und 2,0 m. Die Einlassblätter beginnen bei z 2,4 m, ihre Lagerböcke bei z 2,0 m (45°, 135°).
    - Dahinter stehen Binder-Spule (75° bis 90°, z 0,5 bis 1,5 m) und Panzerplatte (60° bis 120°, bis z 1,0 m) im Weg.
    - Heutige Klappen: 64° bei z 1,68 m und 124° bei z 1,54 m, beide nach hinten, 2,7 und 2,5 m lang.
    - Dreiecke: „Niedrig“ 28.498 von 32.165, „Hoch“ 46.162 von 47.866.
    - Danach glühende Kühllamellen (`slats`, Hitzemaske), Schweißnähte, Finne aus Stahl.
-3. Messläufe nur mit `/root/bin/reihe3.sh <SHA>` vergleichen und auf gleichen Zielpunkt achten.
+2. Messläufe nur mit `/root/bin/reihe3.sh <SHA>` vergleichen und auf gleichen Zielpunkt achten.
 
 ### BITTEN AN TEIL 2
 
@@ -138,6 +137,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 #### COMPLETED STEPS
 
+- 3MA: `092e1cc`, alle fünf Pflichtprüfungen, Bildproben auf WebGPU und WebGL2, zwei Messläufe im selben Rennen.
 - 3A, 3B: `5f49174`, alle fünf Pflichtprüfungen, Bildproben auf WebGPU und WebGL2.
 - 3E: `8897c8b`, alle fünf Pflichtprüfungen, sechs Zustände im Bild am Cinder.
 - Am Cinder: 3C und 3D `7ea7ad9`, 3I und 3J `b85aec4`, Binderlicht `6cf301e`. Die Schritte bleiben offen, bis alle Racer folgen.
@@ -146,7 +146,8 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 27.12. 15:39 | 3MA | `THIS` | `bash tools/harness/gates.sh stand` | PENDING | |
+| 27.12. 15:46 | 3MA | `092e1cc` | Messlauf im selben Rennen, zweite Fahrt | PASS | Pod-Zeit 1,37 ms (erste Fahrt 1,35), längstes Bild 133 ms (erste Fahrt 117), wie vor 3L |
+| 27.12. 15:44 | 3MA | `092e1cc` | `bash tools/harness/gates.sh stand` (CPU-Maschine) | PASS | alle fünf, 516 Modultests, alle Strecken, 344 s |
 | 27.12. 15:36 | 3MA | Arbeitsstand | Nah- und Fernstufe nebeneinander, Aurora, Vrak, Cinder, Nautil, WebGPU | PASS | Farben stimmen überein. Erste Fassung mit Mittelwerten verworfen: Cinder wurde rosa |
 | 27.12. 15:35 | 3MA | Arbeitsstand | Anteil der Zweitfarbe nah gegen fern, 26 Racer, 6 Muster | PASS | mittlere Abweichung 0,12 statt 0,32, größte 0,39 statt 0,82, neuer Test `Fernstufe:` |
 | 27.12. 15:29 | 3MA | `74bfaf4` | Fernstufe, Cockpit, Verfolger bei offenen Klappen, WebGPU | OFFEN | Sicht frei, Klappen erkennbar. Fernstufe läuft nach vorn in Weiß aus, aus der Nähe überwiegt Blau (alter Fehler) |
@@ -242,7 +243,8 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ## COMMITS
 
-- `THIS` 3MA: Fernstufe in den Farben der Nahstufe, Werksbilder von Aurora und Cinder.
+- `THIS` Quittung für 3MA (`092e1cc`).
+- `092e1cc` 3MA: Fernstufe in den Farben der Nahstufe, Werksbilder von Aurora und Cinder.
 - `d219827` Quittung für 3MA (`74bfaf4`).
 - `74bfaf4` 3MA: Einlass, Flügelplatten, Kreisel der Aurora. Pilotenbewegung ausgeschrieben.
 - `3d09ade` 3MA: Segmentring der Aurora. 3L: Verformung nach Treffern verteilt und halbiert. Cinder: Spule hinter den Ring.
