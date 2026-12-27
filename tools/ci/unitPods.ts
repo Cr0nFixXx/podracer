@@ -128,6 +128,20 @@ export function podTests({ test, ok, eq }: Bench) {
   /** every racer whose flaps are cut from a Segmentring */
   const RINGED = PODS.flatMap(def => { const ring = flapConfigFor(def.id).ring; return ring ? [{ def, ring, head: PILOTS.find(p => p.id === def.pilotId)!.head }] : []; });
   const middle = (r: SegmentRing) => (r.z0 + r.z1) / 2;
+  test('Fernstufe: a Gegner keeps the colour of its engines when the far stage takes over, front and rear, all 26 racers', () => {
+    const v = [0, 1, 2].map(() => new THREE.Vector3()), a = new THREE.Vector3(), b = new THREE.Vector3(), off: string[] = [];
+    // A face of the far stage takes one colour or the other, and an engine has 27 of them: the share is met roughly. Before, it was off by up to 0.82.
+    /** share of the second colour by area (first one black, second one white) between two stations */
+    const share = (list: [THREE.BufferGeometry, number][], z0: number, z1: number) => { let all = 0, second = 0; for (const [g, dz] of list) { const p = g.attributes.position, c = g.attributes.color, idx = g.index!; for (let i = 0; i < idx.count; i += 3) {
+      const k = [0, 1, 2].map(j => idx.getX(i + j)); k.forEach((q, j) => v[j].fromBufferAttribute(p, q)); const z = (v[0].z + v[1].z + v[2].z) / 3 + dz; if (z < z0 || z > z1) continue;
+      const area = a.subVectors(v[1], v[0]).cross(b.subVectors(v[2], v[0])).length(); all += area; second += area * (c.getX(k[0]) + c.getX(k[1]) + c.getX(k[2])) / 3; } } return all ? second / all : 0; };
+    for (const def of PODS) for (const pattern of [0, 1, 4]) {
+      const r = assembleRival(def, segFor(2, true), PILOTS.find(p => p.id === def.pilotId)!.head, ['#000000', '#ffffff', '#888888'], pattern), mid = r.layout.engines[0].z, behind = r.layout.cockpit.z + 2.2;
+      const near = r.banks.map((q): [THREE.BufferGeometry, number] => [q.buckets.get('hull')!, q.pivot.z]), far: [THREE.BufferGeometry, number][] = [[r.far.hull, 0]];
+      for (const [z0, z1] of [[mid, 99], [behind, mid]]) { const d = Math.abs(share(near, z0, z1) - share(far, z0, z1)); if (d > 0.4) off.push(`${def.id}, pattern ${pattern}: ${d.toFixed(2)}`); }
+    }
+    eq(off, [], 'racers that change their colour');
+  });
   test('Verformung: spread over several pictures a hit ends in the same dents, and what is not hit keeps its normals', () => {
     const def = PODS[0], head = PILOTS.find(p => p.id === def.pilotId)!.head, make = () => assembleRival(def, segFor(2, true), head, def.colors), a = make(), b = make(), body = new Chassis(def), whole = softSkin(a), sliced = softSkin(b, 0), straight = make();
     whole(body); sliced(body); body.strike(-1, 'side', 32, 0); for (let i = 0; i < 40; i++) { body.advance(1 / 30, false); whole(body); sliced(body); }

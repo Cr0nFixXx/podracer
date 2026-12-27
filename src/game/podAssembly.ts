@@ -220,6 +220,46 @@ export function bakeSolidColor(g: THREE.BufferGeometry, col: THREE.Color) {
 
 
 
+/** Gives the engines of the far stage the paint of the near one. Every face gets one of the two colours, never a mixture (red and white would be
+ *  pink): the faces where the near hull shows most of the second colour take it, until both stages show the same share of it. Read off the livery
+ *  pattern alone, a corner that lies in a stripe coloured three metres of hull, and armour plates and flaps, painted for themselves, never showed. */
+function paintFarLikeNear(far: THREE.BufferGeometry, banks: readonly { buckets: Map<string, THREE.BufferGeometry>; pivot: THREE.Vector3 }[], engines: PodLayout['engines'], c1Hex: string, c2Hex: string) {
+  const NZ = 12, NU = 18, bins = engines.map(() => new Float64Array(NZ * NU * 4)), own = (x: number, y: number) => { let best = 0, d = Infinity; engines.forEach((e, i) => { const q = Math.hypot(x - e.x, y - e.y) / e.spec.R; if (q < d) { d = q; best = i; } }); return best; };
+  const cell = (i: number, x: number, y: number, z: number): [number, number] => { const e = engines[i]; return [(z - e.z) / e.spec.L + 0.5, Math.atan2(x - e.x, y - e.y) / (2 * Math.PI) + 0.5]; };
+  for (const b of banks) {
+    const g = b.buckets.get('hull'), p = g?.attributes.position, c = g?.attributes.color, idx = g?.index; if (!p || !c || !idx) continue;
+    for (let t = 0; t < idx.count; t += 3) {
+      const i = idx.getX(t), j = idx.getX(t + 1), k = idx.getX(t + 2), ux = p.getX(j) - p.getX(i), uy = p.getY(j) - p.getY(i), uz = p.getZ(j) - p.getZ(i), vx = p.getX(k) - p.getX(i), vy = p.getY(k) - p.getY(i), vz = p.getZ(k) - p.getZ(i);
+      const area = Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx), x = (p.getX(i) + p.getX(j) + p.getX(k)) / 3 + b.pivot.x, y = (p.getY(i) + p.getY(j) + p.getY(k)) / 3 + b.pivot.y, e = own(x, y);
+      const [a, u] = cell(e, x, y, (p.getZ(i) + p.getZ(j) + p.getZ(k)) / 3 + b.pivot.z); if (a < 0 || a > 1) continue;
+      const q = (Math.min(NZ - 1, Math.floor(a * NZ)) * NU + Math.min(NU - 1, Math.floor(u * NU))) * 4, m = bins[e];
+      m[q] += area * (c.getX(i) + c.getX(j) + c.getX(k)) / 3; m[q + 1] += area * (c.getY(i) + c.getY(j) + c.getY(k)) / 3; m[q + 2] += area * (c.getZ(i) + c.getZ(j) + c.getZ(k)) / 3; m[q + 3] += area;
+    }
+  }
+  const c1 = new THREE.Color(c1Hex), c2 = new THREE.Color(c2Hex), dr = c2.r - c1.r, dg = c2.g - c1.g, db = c2.b - c1.b, len = dr * dr + dg * dg + db * db; if (len < 1e-5) return far;
+  const flat = far.toNonIndexed(), P = flat.attributes.position, C = flat.attributes.color, liv = flat.attributes.aLiv; far.dispose();
+  flat.setIndex(Array.from({ length: P.count }, (_, i) => i));
+  type Face = { e: number; area: number; z0: number; z1: number; u: number; at: number[]; share: number };
+  const faces = new Map<string, Face>(), p = [0, 1, 2].map(() => new THREE.Vector3()), n = new THREE.Vector3(), q = new THREE.Vector3();
+  for (let i = 0; i < P.count; i += 3) {
+    if ([0, 1, 2].some(k => liv.getZ(i + k) < 0.5 || liv.getZ(i + k) > 1.5)) continue; // rings and fins keep the second colour, the cockpit its own
+    p.forEach((v, k) => v.fromBufferAttribute(P, i + k)); n.subVectors(p[1], p[0]).cross(q.subVectors(p[2], p[0])); const area = n.length(); if (area < 1e-9) continue; n.divideScalar(area);
+    const x = (p[0].x + p[1].x + p[2].x) / 3, y = (p[0].y + p[1].y + p[2].y) / 3, z = (p[0].z + p[1].z + p[2].z) / 3, e = own(x, y), [along] = cell(e, x, y, z); if (along < 0 || along > 1 || Math.hypot(n.x, n.y) < 0.3) continue;
+    if (n.x * (x - engines[e].x) + n.y * (y - engines[e].y) < 0) n.negate();
+    const z0 = Math.min(p[0].z, p[1].z, p[2].z), z1 = Math.max(p[0].z, p[1].z, p[2].z), key = [e, n.x * 8 + 0.013, n.y * 8 + 0.013, z0 * 4 + 0.013, z1 * 4 + 0.013].map(Math.round).join('|'), f = faces.get(key);
+    if (f) { f.area += area; f.at.push(i); } else faces.set(key, { e, area, z0, z1, u: Math.atan2(n.x, n.y) / (2 * Math.PI) + 0.5, at: [i], share: 0 });
+  }
+  engines.forEach((engine, e) => {
+    const own = [...faces.values()].filter(f => f.e === e), m = bins[e], row = (z: number) => Math.max(0, Math.min(NZ - 1, Math.floor(((z - engine.z) / engine.spec.L + 0.5) * NZ))); let due = 0, done = 0;
+    for (const f of own) {
+      const sum = [0, 0, 0, 0], mid = Math.floor(f.u * NU); for (let z = row(f.z0); z <= row(f.z1); z++) for (let d = -1; d <= 1; d++) { const k = (z * NU + ((mid + d) % NU + NU) % NU) * 4; for (let j = 0; j < 4; j++) sum[j] += m[k + j]; }
+      if (sum[3] > 1e-6) f.share = Math.max(0, Math.min(1, ((sum[0] / sum[3] - c1.r) * dr + (sum[1] / sum[3] - c1.g) * dg + (sum[2] / sum[3] - c1.b) * db) / len)); due += f.share * f.area;
+    }
+    for (const f of own.sort((g, h) => h.share - g.share)) { const second = done + f.area / 2 <= due; if (second) done += f.area; const c = second ? c2 : c1; for (const i of f.at) for (let k = 0; k < 3; k++) C.setXYZ(i + k, c.r, c.g, c.b); }
+  });
+  return flat;
+}
+
 const oppFarCache = new Map<string, { hull: THREE.BufferGeometry; dark: THREE.BufferGeometry; glow: THREE.BufferGeometry }>();
 function buildOpponentFarGeo(def: PodDef, L: PodLayout) {
   const hit = oppFarCache.get(def.id); if (hit) return hit;
@@ -893,7 +933,7 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
 
   // Far LOD (> 48 m): 3 shared-material draws
   const far0 = buildOpponentFarGeo(def, L);
-  const hull = bakeHullVertexColors(far0.hull.clone(), colors[0], colors[1], liv); owned.push(hull);
+  const hull = paintFarLikeNear(bakeHullVertexColors(far0.hull.clone(), colors[0], colors[1], liv), banks, L.engines, colors[0], colors[1]); owned.push(hull);
   const glow = bakeSolidColor(far0.glow.clone(), glowBoost); owned.push(glow);
   if (def.binder) {
     const c = glow.attributes.color;

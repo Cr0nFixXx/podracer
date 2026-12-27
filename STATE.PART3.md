@@ -82,6 +82,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 - **3MA, Aurora:** Segmentring (zehn Felder, 1, 2 und 4 beweglich, Feld 3 trägt die Flügelplatte), polierte Einlasslippe (`ALLOY.polished`), Flügelplatten in Schichten, Kreisel in zwei Kardanringen. [Bericht](docs/verlauf/teil3/2026-12-27-aurora.md)
 - **3L, „Aussetzer“ war ein Messfehler:** Die Fahrer ziehen ihre Fahrlinie aus demselben Zufall, den die Modelle beim Bau verbrauchen. Jede Änderung an der Geometrie ergab ein anderes Rennen. Im selben Rennen gemessen kostet 3L nichts.
 - **Dabei gefunden und behoben:** Verformung nach Treffern (`softSkin.ts`) verteilt, 110 statt 274 ms je Fahrt. Pilotenbewegung (`pilotMotion.ts`) ausgeschrieben, `Vector3.toArray` wurde dort durch einen fremden Aufruf 40-mal langsamer.
+- **Fernstufe aller 26 Gegner:** Sie wechselten ab rund 50 m die Farbe. `paintFarLikeNear` in `podAssembly.ts` übernimmt den Anteil der Zweitfarbe aus dem Nahmodell. Mittelwerte je Punkt waren falsch (Rot und Weiß wurden Rosa), jetzt reine Farben je Fläche.
 - **Cinder:** Binder-Spule 24 cm nach hinten gerückt, sie verdeckte die Ecke einer Klappe.
 - **3L, abgenommen (`8a52f61`):** Tuning- und Style-Teile auf der Werkbank `podKitForge.ts`, Teile brechen mit ihrem Blech, weichen den Klappen aus. [Bericht](docs/verlauf/teil3/2026-12-27-anbauteile.md)
 - **3G, 3H, 3K, abgenommen:** Pflichtprüfung `b83c270` grün. Offen aus 3K: Absetzen im Ziel, gehört in die Ergebnisansicht (3N).
@@ -95,8 +96,13 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### NEXT STEP
 
-1. Farbe der Fernstufe an die Nahstufe angleichen (`podAssembly.ts`), neue Werksbilder von Aurora und Cinder ablegen, Pflichtprüfung, 3MA abhaken.
-2. **3MB Vrak Splitter-X** beginnen: Spreizkiemen im X-Spalt (neue Bauweise neben `podRings.ts`), glühende Kühllamellen im Spalt, Schweißnähte, Haifinne aus Stahl.
+1. `bash tools/harness/gates.sh stand` auf der CPU-Maschine, Ergebnis eintragen, 3MA abhaken.
+2. **3MB Vrak Splitter-X** beginnen, erster Teilschritt: Spreizkiemen als neue Bauweise neben `podRings.ts`. Gemessen am Triebwerk (L 8 m, R 1,5 m):
+   - Frei über der Haut ist die Flanke von 60° bis 150° nur zwischen z 1,5 und 2,0 m. Die Einlassblätter beginnen bei z 2,4 m, ihre Lagerböcke bei z 2,0 m (45°, 135°).
+   - Dahinter stehen Binder-Spule (75° bis 90°, z 0,5 bis 1,5 m) und Panzerplatte (60° bis 120°, bis z 1,0 m) im Weg.
+   - Heutige Klappen: 64° bei z 1,68 m und 124° bei z 1,54 m, beide nach hinten, 2,7 und 2,5 m lang.
+   - Dreiecke: „Niedrig“ 28.498 von 32.165, „Hoch“ 46.162 von 47.866.
+   - Danach glühende Kühllamellen (`slats`, Hitzemaske), Schweißnähte, Finne aus Stahl.
 3. Messläufe nur mit `/root/bin/reihe3.sh <SHA>` vergleichen und auf gleichen Zielpunkt achten.
 
 ### BITTEN AN TEIL 2
@@ -108,7 +114,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 #### FILES
 
-- **Sitzung 7, 3MA:** `pilotMotion.ts` (Schleife ausgeschrieben), `podCockpits.ts` (Kreisel), `podMaterials.ts` und `forge/stage.ts` (`polished`), `docs/regeln/pods.md`, `podRings.ts` (`AURORA_RING`, `ringFixed`, `onCowling`, `leanFlap`, `vent`, `lean`, `paint`), `podFlaps.ts` (`cutFrom`), `podParts.ts` (Verkleidung geteilt, Rahmen, Rohrenden), `podLayouts.ts` (Strebe), `cinder.ts` (`COUPLER`), `softSkin.ts` (Aussetzer), `podModel.ts` (5 ms je Bild), `podHulls.json` und `pods-baseline.json` neu gemessen, `unitPods.ts` (Ringtests für alle Ringe, zwei neue Tests).
+- **Sitzung 7, 3MA:** `podAssembly.ts` (`paintFarLikeNear`), `src/assets/lineup/aurora.webp` und `cinder.webp`, `pilotMotion.ts` (Schleife ausgeschrieben), `podCockpits.ts` (Kreisel), `podMaterials.ts` und `forge/stage.ts` (`polished`), `docs/regeln/pods.md`, `podRings.ts` (`AURORA_RING`, `ringFixed`, `onCowling`, `leanFlap`, `vent`, `lean`, `paint`), `podFlaps.ts` (`cutFrom`), `podParts.ts` (Verkleidung geteilt, Rahmen, Rohrenden), `podLayouts.ts` (Strebe), `cinder.ts` (`COUPLER`), `softSkin.ts` (Aussetzer), `podModel.ts` (5 ms je Bild), `podHulls.json` und `pods-baseline.json` neu gemessen, `unitPods.ts` (Ringtests für alle Ringe, zwei neue Tests).
 - **Sitzung 6, 3L:** neu `podKitForge.ts` (Bausteine), `podStyleParts.ts` (33 Style-Teile), `podKeepOut.ts` (Schwenkbereich der Klappen). Neu geschrieben `podKitParts.ts`. `podAssembly.ts` (`kitHome`, `addKit`, `kitFooting`), `podHulls.json` neu gemessen, `tools/ci/pods.ts` (`WHERE=1`), `unitPods.ts` (vier Tests).
 - **Sitzung 5:** neu `podWounds.ts` (Bruchstellen, Klammern), `crash.ts` (Wrack-Rechnung), `crashBlast.ts` (Feuer, Welle, Schein), `crashShow.ts` (Ablauf, Kamera). Geändert: `podModel.ts`, `podLoose.ts`, `softSkin.ts`, `wreckage.ts`, `podMechanics.ts`, `podParts.ts`, `podAssembly.ts`. Geteilt, nur Aufrufe und eigene Zeilen: `Game.ts`, `particles.ts` (`explosion`), `settings.ts`, `GfxPanels.tsx` (`crashCam`), `shaderlimits.ts`.
 
@@ -140,6 +146,9 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 27.12. 15:39 | 3MA | `THIS` | `bash tools/harness/gates.sh stand` | PENDING | |
+| 27.12. 15:36 | 3MA | Arbeitsstand | Nah- und Fernstufe nebeneinander, Aurora, Vrak, Cinder, Nautil, WebGPU | PASS | Farben stimmen überein. Erste Fassung mit Mittelwerten verworfen: Cinder wurde rosa |
+| 27.12. 15:35 | 3MA | Arbeitsstand | Anteil der Zweitfarbe nah gegen fern, 26 Racer, 6 Muster | PASS | mittlere Abweichung 0,12 statt 0,32, größte 0,39 statt 0,82, neuer Test `Fernstufe:` |
 | 27.12. 15:29 | 3MA | `74bfaf4` | Fernstufe, Cockpit, Verfolger bei offenen Klappen, WebGPU | OFFEN | Sicht frei, Klappen erkennbar. Fernstufe läuft nach vorn in Weiß aus, aus der Nähe überwiegt Blau (alter Fehler) |
 | 27.12. 15:28 | 3MA | `74bfaf4` | `bash tools/harness/gates.sh stand` (CPU-Maschine) | PASS | alle fünf, 515 Modultests, alle Strecken, 334 s |
 | 27.12. 15:23 | 3MA | `74bfaf4` | Schaden bei 100, 45, 30, 15 % an Aurora und Cinder, `wrecks()` | PASS | Flügelplatte reißt mit ihrer Naht, 26 Wracks in Ordnung |
@@ -233,7 +242,8 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ## COMMITS
 
-- `THIS` Quittung für 3MA (`74bfaf4`).
+- `THIS` 3MA: Fernstufe in den Farben der Nahstufe, Werksbilder von Aurora und Cinder.
+- `d219827` Quittung für 3MA (`74bfaf4`).
 - `74bfaf4` 3MA: Einlass, Flügelplatten, Kreisel der Aurora. Pilotenbewegung ausgeschrieben.
 - `3d09ade` 3MA: Segmentring der Aurora. 3L: Verformung nach Treffern verteilt und halbiert. Cinder: Spule hinter den Ring.
 - `30c13f9` Quittung für 3L.
