@@ -103,7 +103,7 @@ export const SNOW_SIZE: [number, number] = [0.024, 0.133], SNOW_NEAR_SHARE = 0.6
  *  most are on the shaded side. */
 const SNOW_SHADE = new THREE.Color(0.35, 0.43, 0.59), SNOW_LIT = new THREE.Color(1, 1, 1);
 /** … and flakes of ash (plan step 2NB): dark ones show against the sky, pale ones against black rock */
-const ASH_SHADE = new THREE.Color(0.062, 0.059, 0.056), ASH_LIT = new THREE.Color(0.36, 0.342, 0.324);
+const ASH_SHADE = new THREE.Color(0.062, 0.059, 0.056), ASH_LIT = new THREE.Color(0.6, 0.572, 0.545), /** broad thin flakes, larger than those of snow */ ASH_BIG = 1.8;
 /** a flake that moves across the view is drawn as a short stroke: the way it travels in this many seconds, at most SNOW_STROKE
  *  times its width (longer and it reads as rain) */
 const SNOW_SHUTTER = 0.0036, SNOW_STROKE = 3.8;
@@ -867,7 +867,7 @@ export class Particles {
       wrapped = wrapped.add(vec3(
         sin(wrapped.z.mul(0.071).add(t.mul(0.9))), sin(wrapped.x.mul(0.053).add(t.mul(0.7))).mul(0.35), cos(wrapped.x.mul(0.067).sub(t.mul(0.8)))).mul(swirl));
       const h4 = hash(id.add(1237));
-      flake = { sz: h3.mul(h3).mul(SNOW_SIZE[1] - SNOW_SIZE[0]).add(SNOW_SIZE[0]).mul(oneMinus(inner.mul(0.38))), h2, tone: h4.mul(h4) };
+      flake = { sz: h3.mul(h3).mul(SNOW_SIZE[1] - SNOW_SIZE[0]).add(SNOW_SIZE[0]).mul(oneMinus(inner.mul(0.38))).mul(ash ? ASH_BIG : 1), h2, tone: ash ? h4 : h4.mul(h4) };
     }
     // Swirls move whole pockets of air rather than jittering each particle.
     const eddy = sin(wrapped.z.mul(0.182).sub(t.mul(1.42))).add(cos(wrapped.x.mul(0.216).add(t.mul(0.977))));

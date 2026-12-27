@@ -47,7 +47,7 @@ export function ashfallLand(td: TrackData, field: TerrainField): TerrainField {
 
 // ---------------------------------------------------------------- the works on the horizon
 /** Middle, direction and size of the three belts: ahead of the start, ahead of the wide middle part, and across the valley of the lake of melt. */
-export const SITES: [number, number, number, number][] = [[1260, 285, 1.42, 1.45], [2396, 1023, 0.64, 1.55], [2473, 243, 1.42, 1.55]];
+export const SITES: [number, number, number, number][] = [[1260, 285, 1.42, 1.45], [2396, 1023, 0.64, 1.55], [2623, 493, 0.72, 1.55]]; // (the third stood across the side road first: tools/ci/unit.ts measures all of them against every road)
 export function sitesOf(td: TrackData, heightAt: Input['heightAt']): BeltSite[] {
   return td.def.id !== 'ashfall' ? [] : SITES.map(([x, z, yaw, size]) => { const c = Math.cos(yaw) * size, s = Math.sin(yaw) * size; let y = 0; for (const u of [-99, -50, 0, 50, 102]) y += heightAt(x + c * u, z - s * u) / 5; return { x, y: y + 2, z, yaw, size }; });
 }
@@ -64,6 +64,10 @@ const shut = (s: Sample, side: number) => !(side > 0 ? s.openR : s.openL);
 export function fallsOf(S: Sample[], [a, b]: [number, number], n: number): Fall[] {
   const r = dice(7301), out: Fall[] = []; for (let c = 0; c < n * 6 && out.length < n; c++) { const mid = Math.round(a + 18 + (b - a - 36) * ((c * 0.61803 + 0.07 * r()) % 1)), side = c % 2 ? 1 : -1; let whole = true; for (let i = mid - 18; i <= mid + 18; i++) if (!S[i] || !shut(S[i], side)) whole = false; if (!whole || out.some(o => o.side === side && Math.abs(o.mid - mid) < 23)) continue; out.push({ mid, side, wide: 2.4 + 3.3 * r(), top: 0.66 + 0.6 * r(), seed: r() }); } return out;
 }
+/** Only the falls behind whose wall no side road runs: the rock between two roads is thin in places. */
+export function apart(td: TrackData, falls: Fall[], swell: Input['swell']): Fall[] {
+  const S = td.main.samples, more = td.paths.slice(1).flatMap(p => p.samples); return falls.filter(f => [-1, 0, 1].every(x => [0.02, f.top * 0.5, f.top].every(ang => { const p = vaultAt(S, f.mid, f.side, x * f.wide, ang, 0.4, swell); return more.every(s => (s.x - p.x) ** 2 + (s.z - p.z) ** 2 > (s.hw + 1.5) ** 2); })));
+}
 const mesh = (pos: number[], uvs: number[], seed: number[], idx: number[]) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); g.setAttribute('aSeed', new THREE.Float32BufferAttribute(seed, 1)); g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere(); return g; };
 const weave = (idx: number[], from: number, rows: number, cols: number) => { for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) { const p = from + i * (cols + 1) + j, q = p + cols + 1; idx.push(p, p + 1, q, p + 1, q + 1, q); } };
 /** Sheets that lie on the drawn wall, `grow` times as wide as the falls, `off` m in front of it. uv.x across, uv.y metres down. */
@@ -79,8 +83,13 @@ export function gutters(S: Sample[], falls: Fall[]): THREE.BufferGeometry {
 }
 /** Running melt with a ragged edge, clots of crust are carried along. */
 export function meltfallSkin(): THREE.MeshBasicNodeMaterial {
-  const m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide }), mac = macroTexture(), sd = attribute('aSeed', 'float'), u = uv(), x = abs(u.x.sub(0.5).mul(2)), run = u.y.sub(time.mul(mix(float(3.3), float(1.7), x))), a = texture(mac, vec2(u.x.mul(0.16).add(sd.mul(5)), run.mul(0.037))).r, b = texture(mac, vec2(u.x.mul(0.62).add(sd.mul(9)), run.mul(0.135))).g, c = texture(mac, vec2(u.x.mul(1.5).add(sd), run.mul(0.31))).b, rag = x.add(b.sub(0.5).mul(0.62)).add(a.sub(0.5).mul(0.3)); m.name = 'Schmelzfall'; m.maskNode = rag.lessThan(0.86);
-  m.colorNode = meltLight(clamp(a.mul(0.52).add(b.mul(0.24)).add(0.33).sub(smoothstep(0.3, 0.86, rag).mul(0.46)).sub(smoothstep(0.56, 0.74, c).mul(0.24)), 0, 1)).mul(1.4); return m;
+  const m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide }), mac = macroTexture(), sd = attribute('aSeed', 'float'), u = uv(), x = abs(u.x.sub(0.5).mul(2)); m.name = 'Schmelzfall';
+  // metres across and metres down. It is thick and slow, the middle runs ahead of the edges (at 3 m/s the smoothing over time drew every detail into fibres)
+  const X = u.x.mul(7), Y = u.y.sub(time.mul(mix(float(1.3), float(0.55), x))), bend = texture(mac, vec2(X.mul(0.05).add(sd.mul(5)), Y.mul(0.031))).rg.sub(0.5), p = vec2(X.add(bend.x.mul(2.8)), Y.mul(0.82).add(bend.y.mul(3.2)));
+  const big = texture(mac, p.mul(0.085).add(sd.mul(7))).r, fine = texture(mac, p.mul(0.23).add(sd.mul(3))).g, net = texture(mac, p.mul(0.14).add(sd.mul(2.3))).b, rag = x.add(fine.sub(0.5).mul(0.62)).add(bend.y.mul(0.6)); m.maskNode = rag.lessThan(0.92);
+  // plates of crust ride on it, dark, with glowing cracks; between them the open melt. More of them towards the rim, and the lower it gets the cooler it is
+  const skin = smoothstep(0.41, 0.56, big.mul(0.6).add(fine.mul(0.4)).add(x.mul(0.2)).sub(0.045)), crack = smoothstep(0.6, 0.86, net), melt = fine.sub(0.5).mul(0.5).add(0.66), plate = crack.mul(0.4).add(fine.sub(0.5).mul(0.16)).add(0.2);
+  m.colorNode = meltLight(clamp(mix(melt, plate, skin.mul(0.92)).sub(smoothstep(0.5, 0.92, rag).mul(0.24)).sub(u.y.mul(0.007)), 0.05, 0.9)).mul(1.3); return m;
 }
 /** What a fall throws on the rock beside it. */
 export function meltfallGlow(): THREE.MeshBasicNodeMaterial {
@@ -108,7 +117,7 @@ export function holeMeshes(S: Sample[], holes: Hole[], swell: Input['swell']): {
 /** The day over the hole, its broken edge, the shaft of light with ash in it, and the patch where it lands. */
 export function holeSkin(what: 'sky' | 'beam' | 'spot'): THREE.MeshBasicNodeMaterial {
   const add = what !== 'sky', m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, ...(add ? { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false } : {}) }), u = uv(), mac = macroTexture(), sd = attribute('aSeed', 'float'); m.name = { sky: 'Himmelsloch', beam: 'Ascheschacht', spot: 'Lichtfleck' }[what];
-  if (what === 'beam') { const fall = texture(mac, vec2(u.x.mul(2).add(sd), u.y.mul(0.5).add(time.mul(0.045)))).g, thread = texture(mac, vec2(u.x.mul(6).add(sd.mul(3)), u.y.mul(0.21).add(time.mul(0.02)))).r, rim = pow(abs(dot(normalView, positionViewDirection)), 2.3); m.colorNode = vec4(vec3(0.72, 0.62, 0.52).mul(smoothstep(0.36, 0.8, fall.mul(0.6).add(thread.mul(0.5)))).mul(u.y.mul(0.8).add(0.2)).mul(rim).mul(DAYLIGHT).mul(0.21), 1); return m; }
+  if (what === 'beam') { const fall = texture(mac, vec2(u.x.mul(2).add(sd), u.y.mul(0.5).add(time.mul(0.045)))).g, thread = texture(mac, vec2(u.x.mul(6).add(sd.mul(3)), u.y.mul(0.21).add(time.mul(0.02)))).r, rim = pow(abs(dot(normalView, positionViewDirection)), 2.3); m.colorNode = vec4(vec3(0.72, 0.62, 0.52).mul(smoothstep(0.36, 0.8, fall.mul(0.6).add(thread.mul(0.5)))).mul(u.y.mul(0.8).add(0.2)).mul(rim).mul(DAYLIGHT.mul(DAYLIGHT)).mul(0.21), 1); return m; }
   const p = u.sub(0.5).mul(2), r = p.length().add(texture(mac, p.mul(0.33).add(sd.mul(7))).r.sub(0.5).mul(0.62)).add(texture(mac, p.mul(1.1).add(sd)).b.sub(0.5).mul(0.2));
   if (what === 'spot') { m.colorNode = vec4(vec3(0.34, 0.3, 0.262).mul(oneMinus(smoothstep(0.25, 0.98, r))).mul(texture(mac, positionWorld.xz.mul(1 / 3)).g.mul(0.7).add(0.5)).mul(DAYLIGHT).mul(0.62), 1); return m; }
   const cloud = texture(mac, p.mul(0.21).add(sd).add(time.mul(0.003))).r, day = mix(vec3(0.62, 0.5, 0.39), vec3(1, 0.93, 0.85), cloud).mul(DAYLIGHT).add(vec3(0.014, 0.008, 0.005)); m.maskNode = r.lessThan(0.93); m.colorNode = mix(day, vec3(0.032, 0.029, 0.027).mul(DAYLIGHT.mul(2.4).add(0.25)), smoothstep(0.56, 0.72, r)); return m;
@@ -129,8 +138,8 @@ export function coldStretch(S: Sample[], from: number, to: number, q: number): S
     PIPES.forEach(([up, R, off], n) => { const p = way(s => e * (s.hw + off), () => up); k.line(p, R, n === 1 ? LEAD : HOAR, R * 2, 6); rime(p, R, n === 0 ? 0.85 : 0.6); });
     for (let i = from + 2; i < to; i += 5) { const h = S[i].hw; k.use(STRAP); k.beam(P(i, e * (h + 2.25), 0.4), P(i, e * (h + 2.05), 6.6), 0.24, 0.34); for (const [up, R] of PIPES) k.beam(P(i, e * (h + 2.2), up - R - 0.12), P(i, e * (h + 0.95), up - R - 0.12), 0.18, 0.22); }
     for (let i = from + (e > 0 ? 4 : 9); i < to; i += 11) { const s = S[i], p = P(i, e * (s.hw + 1.25), 7.2), yaw = Math.atan2(-s.rx * e, -s.rz * e); k.lamp(p.x, p.y, p.z, 0.62, COOL, DARK, yaw); lamps.push({ p: P(i, e * (s.hw + 0.6), 7.1), c: [0.5, 0.76, 1], k: 21 }); if (r() < 0.62) leaks.push({ at: P(i + 3, e * (s.hw + 1.1), PIPES[1][0]), way: P(i + 3 + Math.round(3 * r()), e * (s.hw - 3.4), 0.5).sub(P(i + 3, e * (s.hw + 1.1), PIPES[1][0])), from: 0.24, to: 2.3, n: 9, life: 2.6 + r(), seed: r(), thick: 0.42, wild: 0.5 }); }
-    // the duct under the roof: its lowest point stays within the 2.6 m that belong to the roof
-    const R = 0.84, d = way(() => e * 8.4, s => tunnelCeiling(s, 8.4) - 1.62); k.line(d, R, LEAD, R * 2, 5); rime(d, R, 0.5); k.use(IRON); for (let i = from + 2; i < to; i += 5) { const y = tunnelCeiling(S[i], 8.4); k.beam(P(i, e * 8.4, y - 0.8), P(i, e * 8.4, y + 0.9), 0.24, 0.24); }
+    // the duct under the roof: its lowest point, rime and all, stays within the 2.6 m that belong to the roof
+    const R = 0.84, d = way(() => e * 8.4, s => tunnelCeiling(s, 8.4) - 1.1); k.line(d, R, LEAD, R * 2, 5); rime(d, R, 0.5); k.use(IRON); for (let i = from + 2; i < to; i += 5) { const y = tunnelCeiling(S[i], 8.4); k.beam(P(i, e * 8.4, y - 0.8), P(i, e * 8.4, y + 0.9), 0.24, 0.24); }
   } return { piece: done(k), home, lamps, leaks };
 }
 
@@ -140,7 +149,7 @@ export class Aschegrund extends CourseSet {
     super(o, 'Aschegrund'); const { td, swell } = o, S = td.main.samples, fine = this.q > 0.5, add = (g: THREE.BufferGeometry, m: THREE.Material, name: string, order = 0) => { const x = new THREE.Mesh(this.keep(g), this.keep(m)); x.name = name; x.renderOrder = order; this.group.add(x); return x; };
     this.belts = this.keep(new BeltWorks(sitesOf(td, o.heightAt), o.skins, this.q)); this.group.add(this.belts.group);
     const run = tubeOf(S); if (run) {
-      const falls = fallsOf(S, run, fine ? 17 : 10); add(fallSheets(S, falls, 1, 0.36, swell, fine), meltfallSkin(), 'Schmelzfall'); add(gutters(S, falls), meltfallSkin(), 'Schmelzrinne'); add(fallSheets(S, falls, 2.9, 0.12, swell, fine), meltfallGlow(), 'Schmelzschein', 4);
+      const falls = apart(td, fallsOf(S, run, fine ? 17 : 10), swell); add(fallSheets(S, falls, 1, 0.36, swell, fine), meltfallSkin(), 'Schmelzfall'); add(gutters(S, falls), meltfallSkin(), 'Schmelzrinne'); add(fallSheets(S, falls, 2.9, 0.12, swell, fine), meltfallGlow(), 'Schmelzschein', 4);
       const foot = (f: Fall) => vaultAt(S, f.mid, f.side, 0, 0.02, 0.6, swell), glow = falls.map(f => ({ p: [foot(f), vaultAt(S, f.mid, f.side, 0, f.top * 0.5, 0.6, swell)], across: [], wide: [0.5 + 0.2 * f.wide], way: [], seed: f.seed })); if (o.dust) add(lightSheet(S, run, glow, fine), tubeLight(o.floor, { steady: true }), 'Röhrenlicht', 2);
       add(spoutGeometry(falls.map((f): Spout => ({ at: foot(f).add(v3(0, 0.3, 0)), way: v3(0, 9 + 4 * f.seed, 0), from: 1, to: 4.6, n: 7, life: 4.4, seed: f.seed, thick: 0.3, wild: 1.2 }))), plumeSkin({ tint: [0.2, 0.19, 0.18], glow: [0.5, 0.13, 0.02], root: 3, inside: 0.05 }, 'Schmelzdunst'), 'Schmelzdunst', 6);
       const h = holeMeshes(S, holesOf(S, run, 4), swell); add(h.sky, holeSkin('sky'), 'Himmelsloch'); add(h.beam, holeSkin('beam'), 'Ascheschacht', 5); add(h.spot, holeSkin('spot'), 'Lichtfleck', 3);

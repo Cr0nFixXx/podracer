@@ -103,15 +103,15 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2NB
 
-**Status:** `IN_PROGRESS`
+**Status:** `PENDING_CHECKS`
 
-2NA ist abgenommen ([Bericht](docs/verlauf/2026-12-27-magma-inferno.md)). 2NB (Aschefall-Sprint) ist im Bau: Förderbandwerke (`beltWorks.ts`), Ascheregen (`ashRain.ts`), Obsidian (`render/obsidian.ts`), Orte der Strecke (`courses/ashfall.ts`). Dieser Stand kam aus der GPU-Sandbox, er ist noch nicht geprüft.
+2NB ist gebaut und angesehen ([Bericht](docs/verlauf/2026-12-27-aschefall-sprint.md)), es fehlen die Pflichtprüfungen auf dem veröffentlichten Stand. Danach 2O (Baroonda, Weltsatz).
 
 **Vorgabe des Auftraggebers (25.12.2026):** keine Bildproben auf der RTX 4090 mehr anfordern, Leistungsmessungen erst im Optimierungsteil. Starke Einbrüche meldet er selbst. Bildproben laufen auf der GPU-Sandbox ([Regeln](docs/regeln/tests.md)).
 
 ### NEXT STEP
 
-2NB nach PLAN.PART2.md fertig bauen: `courses/ashfall.ts` gegen die Vorgaben der Strecke abgleichen, Modultests dazu, Bildproben Tag und Nacht auf der GPU-Sandbox, Bericht, Pflichtprüfungen.
+`/root/gates.txt` auf der CPU-Sandbox für den Commit dieses Standes auswerten, 2NB abhaken, dann **2O (Baroonda, Weltsatz)** nach PLAN.PART2.md und PLAN.WORLDS.md.
 
 **Vor dem Übertragen auf eine Render-Sandbox:** erst `diff -rq` gegen den Commit. Dort lag am 26.12. nicht committete Arbeit, die ein `rsync --delete` fast gelöscht hätte.
 
@@ -134,6 +134,12 @@ Part of the Skill: arena-wa-state
 
 #### FILES
 
+- `src/game/courses/ashfall.ts`, `ashRain.ts`, `beltWorks.ts`, `render/obsidian.ts`: Orte des Aschefall-Sprints (2NB).
+- `src/game/render/lavaGround.ts` (`ASHEN`, `ashRoad`, `ashTop`), `materials.ts`, `world.ts`: Aschedecke auf Land, Piste und Fels, nur auf dieser Strecke (2NB).
+- `src/game/render/lavaGround.ts` (`tubeLining`): Höhlenwand spiegelt den Himmel nicht mehr, gilt auch für Magma-Inferno.
+- `src/game/smoke.ts`: Rauchsäulen folgen dem Tageslicht, auf Mustafar Glut von unten. Gilt für alle Strecken.
+- `src/game/render/skyPhotos.ts` (`thick`), `Game.ts`: Fernkulisse steht im Dunst der Aschewellen.
+- `tools/ci/unit.ts`, `shaderlimits.ts`: vier Tests für den Aschefall-Sprint, Asche auf allen Belägen in der Texturprüfung.
 - `src/game/courses/magma.ts`, `courses/index.ts`, `courses/shared.ts`: Orte von Magma-Inferno (2NA).
 - `src/game/render/lavaGround.ts` (`tubeLining`), `world.ts`: Basalt der Röhre, Basaltsäulen als Hindernisse der Lavawelt, Beben für die Kamera (2NA).
 - `src/game/setPieces.ts`: Warnlicht der Tore als Licht im Staub statt als Fläche, alle Strecken (2NA).
@@ -368,6 +374,9 @@ Part of the Skill: arena-wa-state
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-28T00:00Z | 2NB | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-27T23:55Z | 2NB | Arbeitsbaum | Bildproben ashfall: Tag, Nacht, Aschesturm (WebGPU, Radeon Pro VII), Tag auf WebGL2 | PASS | 0 Meldungen. [Bericht](docs/verlauf/2026-12-27-aschefall-sprint.md) |
+| 2026-12-27T23:55Z | 2NB | Arbeitsbaum | Modultests „Aschefall-Sprint“, shaderlimits `lava` | PASS | 4 Tests, höchstens 13 von 16 Texturen. |
 | 2026-12-27T21:58Z | 2NA | `91471bbc12965e2753f6912d6ef62a038d701f2c` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 498 Modultests, alle Strecken, Relay, HTTP 200, Arbeitsbaum unverändert. |
 | 2026-12-27T21:46Z | 2NA | Arbeitsbaum | Bildproben magma, Tag und Nacht, WebGPU auf der Radeon Pro VII, dazu drei Ansichten auf WebGL2 | PASS | 0 Meldungen. [Bericht](docs/verlauf/2026-12-27-magma-inferno.md) |
 | 2026-12-27T21:48Z | 2NA | Arbeitsbaum | Modultests „Magma-Inferno“, shaderlimits `lava` | PASS | 3 Tests, höchstens 13 von 16 Texturen. |
@@ -620,7 +629,8 @@ Part of the Skill: arena-wa-state
 
 ## COMMITS
 
-- **`THIS`:** 2NA: Quittung. 2NB: Zwischenstand aus der GPU-Sandbox gesichert.
+- **`THIS`:** 2NB: Aschedecke, Aschewellen, Herd, Kältestrang, Bandwerk, Obsidianbogen, Krater mit Lavasee.
+- **`953639e3d208fa4af2672a8c33b6f1c75048cf3a`:** 2NA: Quittung. 2NB: Zwischenstand aus der GPU-Sandbox gesichert.
 - **`91471bbc12965e2753f6912d6ef62a038d701f2c`:** 2NA: Nachrichtenpunkte in STATE.md in die Vorlage des Auftraggebers übernommen.
 - **`9823465`:** 2NA: Lavaröhre im Licht der Adern, Lavaterrasse, Basaltsäulen, Torlicht im Staub.
 - **`d2c1d1d89678ff53b83204b177cdfaa816989edb`:** Auftraggeber: Nachrichtenpunkte unter NEXT STEP angelegt.

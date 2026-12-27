@@ -3,6 +3,10 @@ import { HOOD_SIDE, underLid, wallLid } from '../../src/game/wallLid';
 import { PLANT_OFF, RefineryLand, refinerySites } from '../../src/game/refineryLand';
 import { carAt, foundrySites, FoundryLand, hoist, WORKS_APART, WORKS_OFF } from '../../src/game/foundryLand';
 import { MELT, meltColour } from '../../src/game/lavaCrust';
+import { ASH_THICK, ashHaze, ashWave, WAVE_EVERY, WAVE_FIRST } from '../../src/game/ashRain';
+import { armAt, LONG, ramAt, STROKE } from '../../src/game/beltWorks';
+import { Aschegrund, ashfallLand, BOWL, bowlAt, fallsOf, holesOf, meltOf, sitesOf } from '../../src/game/courses/ashfall';
+import { ASHEN } from '../../src/game/render/lavaGround';
 import { cracksOf, dripAt, dripsOf, magmaPlaces, QUAKE_EVERY, QUAKE_FIRST, quakeAt, Schmelzgrund, tonguesOf, tubeOf, tubesOf, veinsOf } from '../../src/game/courses/magma';
 import { HOLLOW, hollowAt, pipeworksLand, Rohrwerk } from '../../src/game/courses/pipeworks';
 import { blisterGeometry, gasColour } from '../../src/game/render/seep';
@@ -7530,6 +7534,35 @@ test('foundries: the works of the lava world are few, large and of all four kind
   // a car goes out loaded and comes back empty without a jump, and the crane never drops a block in the air
   let was = carAt(0, 300, 0.2); for (let t = 0.05; t < 70; t += 0.05) { const c = carAt(t, 300, 0.2); ok(Math.abs(c.s - was.s) * 300 < 1.2, `a car jumps ${(Math.abs(c.s - was.s) * 300).toFixed(1)} m at ${t.toFixed(1)} s`); was = c; }
   let h = hoist(0, 0); for (let t = 0.05; t < 44; t += 0.05) { const n = hoist(t, 0); ok(Math.abs(n.x - h.x) < 0.05 && Math.abs(n.down - h.down) < 0.06, `the crane jumps at ${t.toFixed(1)} s`); if (n.loaded !== h.loaded) ok(n.down > 0.68, `a block ${n.loaded ? 'appears' : 'vanishes'} in the air (down ${n.down.toFixed(2)})`); h = n; }
+});
+test('Aschefall-Sprint: ash falls in waves without a jump, with quiet between them, never thins the haze, and the pods turn grey', () => {
+  let was = ashWave(0), top = 0, quiet = 0, n = 0; eq(was, 0, 'at the start:'); for (let t = 0; t < WAVE_FIRST + 6 * WAVE_EVERY; t += 0.05) { const w = ashWave(t); ok(w >= 0 && w <= 1, `${w} at ${t.toFixed(1)} s`); ok(Math.abs(w - was) < 0.02, `a jump at ${t.toFixed(2)} s`); top = Math.max(top, w); if (w < 0.05) quiet++; n++; was = w; }
+  ok(top > 0.9, `the highest wave reaches ${top.toFixed(2)}`); ok(quiet / n > 0.35, `only ${Math.round((quiet / n) * 100)} % of the race are clear`);
+  for (const own of [0.0004, 0.0009, 0.003, 0.006]) for (const w of [0, 0.5, 1]) { const h = ashHaze(own, w); ok(h >= own, `a wave thins the haze ${own}`); ok(h <= Math.max(own, ASH_THICK) + 1e-12, `haze ${h}`); }
+  // (they start in their colours; the coat only ever grows, and no other course gets one)
+  const coat = new Coat(), air = { gust: '', gustAmt: 0, gustColor: '#ffffff', rain: 0, cover: 0 }; Coat.clear(); coat.step(0.02, { ...air, ash: 1 }); const first = COAT.dust.value; ok(first < 0.3, `${first} at the start`); let last = first; for (let k = 0; k < 60; k++) { coat.step(1, { ...air, ash: 1 }); ok(COAT.dust.value >= last, 'the coat shrinks'); last = COAT.dust.value; } ok(last > 0.65, `after a minute ${last.toFixed(2)}`);
+  const bare = new Coat(); Coat.clear(); bare.step(0.02, air); eq(COAT.dust.value, 0, 'without ash:'); Coat.clear(); eq(ASHEN.value, 0, 'ash on the ground of other courses:');
+});
+test('Aschefall-Sprint: the crater holds a lake below the level of the melt, has a rim, and moves no land near a road or beyond it', () => {
+  const { td, input } = courseInput('ashfall'), c = bowlAt(td)!, S = td.main.samples, avgY = S.reduce((a, s) => a + s.y, 0) / S.length, flat = S[S.length - 24].y - 2, made = () => ({ avgY, edgeDist: input.edgeDist, heightAt: () => flat, farAt: () => flat }) as unknown as TerrainField, land = ashfallLand(td, made()), melt = meltOf(td, avgY); let lake = 0, rim = -1e9, near = 0;
+  for (let x = -BOWL.R * 2.2; x <= BOWL.R * 2.2; x += 31) for (let z = -BOWL.R * 2.2; z <= BOWL.R * 2.2; z += 31) { const X = c.x + x, Z = c.z + z, d = Math.hypot(x, z), h = land.heightAt(X, Z), e = input.edgeDist(X, Z); if (e < BOWL.shore) { near++; eq(h, flat, `land ${e.toFixed(0)} m beside a road:`); } if (d > BOWL.R * 1.96) eq(h, flat, 'land beyond the rim:'); if (h < melt) { lake++; ok(e >= BOWL.shore && d < BOWL.R, `a lake ${e.toFixed(0)} m beside a road`); } rim = Math.max(rim, h - flat); }
+  ok(near > 12, `${near} points beside the road`); ok(lake > 60, `${lake} points of the lake`); ok(rim > 30 && rim < BOWL.crest * 1.7, `the rim stands ${rim.toFixed(0)} m high`);
+  const other = courseInput('magma'), field = made(); ok(ashfallLand(other.td, field) === field && field.heightAt(c.x, c.z) === flat, 'the land of another course');
+});
+test('Aschefall-Sprint: melt, pipes and holes keep off every road, the works stand far away from it', () => {
+  const { td, input } = courseInput('ashfall'), own = new Aschegrund({ ...input, geometry: 3, dust: true }), S = td.main.samples, gone: THREE.Object3D[] = []; own.group.traverse(o => { if (/Röhrenlicht|Kühllicht|Ascheschacht|Lichtfleck|Aschefahne/.test(o.name)) gone.push(o); }); eq([...new Set(gone.map(o => o.name))].sort(), ['Aschefahne', 'Ascheschacht', 'Kühllicht', 'Lichtfleck', 'Röhrenlicht'], 'light and veils:'); for (const o of gone) o.removeFromParent();
+  clearOfRoads(td, own.group, ['Schmelzfall', 'Schmelzrinne', 'Schmelzschein', 'Himmelsloch', 'Kühlstrang'], td.paths.slice(1));
+  for (const s of sitesOf(td, input.heightAt)) for (let u = -LONG * s.size; u <= LONG * s.size; u += 16) { const e = input.edgeDist(s.x + Math.cos(s.yaw) * u, s.z - Math.sin(s.yaw) * u); ok(e > 26 * s.size, `the works stand ${e.toFixed(0)} m beside a road`); }
+  // whatever moves in the works (arms, trolleys, loads, blocks, ram) hangs beside every road or far over it, at any moment
+  const M = new GPU3.Matrix4(), v = new GPU3.Vector3(), works = own.group.getObjectByName('Bandwerk')!, parts: THREE.InstancedMesh[] = []; works.traverse(o => { if ((o as THREE.InstancedMesh).isInstancedMesh) parts.push(o as THREE.InstancedMesh); }); ok(parts.length >= 4, `${parts.length} moving parts`); const roads = td.paths.flatMap(p => p.samples.filter((_, i) => i % 3 === 0));
+  for (let t = 0; t < 125; t += 5) { own.update(t); own.group.updateMatrixWorld(true); for (const m of parts) { m.geometry.computeBoundingBox(); const box = m.geometry.boundingBox!; for (let i = 0; i < m.count; i++) { m.getMatrixAt(i, M as never); for (let c = 0; c < 8; c++) { v.set(c & 1 ? box.max.x : box.min.x, c & 2 ? box.max.y : box.min.y, c & 4 ? box.max.z : box.min.z).applyMatrix4(M).applyMatrix4(m.matrixWorld as never); ok(Number.isFinite(v.x + v.y + v.z), 'a part is nowhere'); for (const s of roads) if ((s.x - v.x) ** 2 + (s.z - v.z) ** 2 < (s.hw + 3) ** 2) ok(v.y > s.y + s.ramp + 24, `${m.name || 'a part'} ${i} hangs ${(v.y - s.y).toFixed(0)} m over the road at ${t} s`); } } } }
+  // the falls: only where there is a wall, never two on top of each other; the holes: one in each part of the cave, over the road
+  const run = tubeOf(S)!, falls = fallsOf(S, run, 17), holes = holesOf(S, run, 4); ok(falls.length >= 10, `${falls.length} falls`); for (const f of falls) { for (let i = f.mid - 18; i <= f.mid + 18; i++) ok(!(f.side > 0 ? S[i].openR : S[i].openL), `a fall hangs in an opening at ${i}`); for (const g of falls) if (g !== f && g.side === f.side) ok(Math.abs(g.mid - f.mid) >= 23, 'two falls in one place'); }
+  eq(holes.length, 4, 'holes:'); holes.forEach((h, n) => { ok(S[h.mid].roof > 0 && Math.abs(h.lat) < S[h.mid].hw, 'a hole outside the road'); if (n) ok(h.mid - holes[n - 1].mid > 40, 'two holes in one place'); }); own.dispose();
+});
+test('Aschefall-Sprint: cranes swing without a jump, the press strikes once in every stroke', () => {
+  let a = armAt(0, 0.3); for (let t = 0; t < 130; t += 0.05) { const b = armAt(t, 0.3); ok(Math.abs(b.yaw - a.yaw) < 0.02 && Math.abs(b.out - a.out) < 0.2 && Math.abs(b.drop - a.drop) < 0.2, `a crane jumps at ${t.toFixed(2)} s`); ok(b.out > 14 && b.drop > 6, `arm ${b.out.toFixed(0)} m, rope ${b.drop.toFixed(0)} m`); a = b; }
+  let hits = 0, down = false; for (let t = 0; t < STROKE * 10; t += 0.01) { const { up, hit } = ramAt(t); ok(up >= 0 && up <= 1 && hit >= 0 && hit <= 1, `press ${up}/${hit}`); if (up < 0.02 && !down) { hits++; down = true; } if (up > 0.5) down = false; } eq(hits, 10, 'strokes in ten beats:');
 });
 test('Magma-Inferno: smelter, tube, cracks and drops keep off every road, and the shaft stays within the head of the rotor', () => {
   const { td, input } = courseInput('magma'), own = new Schmelzgrund({ ...input, geometry: 3 }), S = td.main.samples, rotor = td.setPieces.find(p => p.type === 'rotor')!, gate = td.setPieces.find(p => p.type === 'gate')!, ball = td.setPieces.find(p => p.type === 'boulder')!;

@@ -6,6 +6,7 @@
 
 | Datum | Änderung | Nachweis |
 |---|---|---|
+| 27.12. | [Aschefall-Sprint: Orte der Strecke](2026-12-27-aschefall-sprint.md) | Aschedecke, Wellen, Herd, Kältestrang, Bandwerk, Krater, vier Modultests |
 | 27.12. | [Magma-Inferno: Orte der Strecke](2026-12-27-magma-inferno.md) | Schmelzwerk, Lavaröhre, Lavaterrasse, Bombe, Erdstöße, drei Modultests |
 | 27.12. | [Mustafar: Weltsatz](2026-12-27-mustafar.md) | Schwarze Kruste statt roter Fläche, Automatenwerke mit Greiferbahn, Nacht im Licht der Schmelze, zwei Modultests |
 | 27.12. | [Methan-Derby: Orte der Strecke](2026-12-27-methan-derby.md) | Sechs Orte, freie Hochtrasse, Kuppeln ohne Sternmuster, sieben Tests, Bildzeit |

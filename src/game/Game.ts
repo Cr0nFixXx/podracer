@@ -1413,7 +1413,7 @@ export class Game {
       this.sevPrev = s.sev; this.darkPrev = s.dark;
       if (!this.envInit) { this.wet = this.wetTarget; this.envInit = true; }
     }
-    if (this.ashen) { const g = this.profile.gfx, k = (g.engine === 'next' ? g.haze ?? 1 : 1) / g.drawDistance, w = ashWave(this.clock) * Math.min(1, this.wxQ * 2); this.fog.density.value = ashHaze(tl.cur.dens * k, w, k); this.particles?.setAmbientAmount((0.55 + 0.45 * w) * this.wxQ); }
+    if (this.ashen) { const g = this.profile.gfx, k = (g.engine === 'next' ? g.haze ?? 1 : 1) / g.drawDistance, w = ashWave(this.clock) * Math.min(1, this.wxQ * 2); this.fog.density.value = ashHaze(tl.cur.dens * k, w, k); this.particles?.setAmbientAmount((0.7 + 0.3 * w) * this.wxQ); if (this.photos) this.photos.thick.value = 1 - Math.exp(-this.fog.density.value * 1700); }
     if (b.rainRoad) { if (snapWet) this.wet = this.wetTarget; else this.wet += Math.max(-0.02 * dt, Math.min(0.085 * dt, this.wetTarget - this.wet)); } // soaks in ~12 s, dries in ~50 s
     WEATHER.wet.value = b.rainRoad ? this.wet : 1;
     if (this.profile.gfx.engine === 'next' && this.wxQ > 0) this.coat.step(dt, { gust: e.gust, gustAmt: e.gustAmt, gustColor: e.gustColor, rain: e.rain, cover: this.cover, ash: this.ashen ? 1 : 0 }); else Coat.clear();

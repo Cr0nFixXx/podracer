@@ -138,7 +138,7 @@ async function world(theme: string) {
     const deck = buildSandDeck(2, []);
     SURFACES.forEach((s, i) => {
       if (!s.tex) return; const so = groundOptions(i, WORLDS[theme], { plx: 1, layers: 14, bump: true, sim: 2, core, sand: deck && trackLife(i) > 0 ? deck.look : undefined });
-      for (const fade of [undefined, 'soft'] as const) mats.push([`${s.id}${fade ? ' weich' : ''}`, surfaceMaterial(set(s.id, !!s.tex.emissive), { ...so, fade })]);
+      for (const fade of [undefined, 'soft'] as const) mats.push([`${s.id}${fade ? ' weich' : ''}`, surfaceMaterial(set(s.id, !!s.tex.emissive), { ...so, ashen: theme === 'lava', fade })]);
     });
     // … and the five liquids: the open water of the world, the three lakes with a look of their own, molten lava
     const loop = { n: 4, frames: OCEAN_FRAMES, bytes: new Uint8Array(4 * 4 * 4 * OCEAN_FRAMES * BANDS.length).fill(128), high: [0.7, 0.2, 0.04], steep: [0.1, 0.2, 0.2], rough: [0.001, 0.003, 0.004] }, depth = { ...seaDepth(() => -3, 0, { cx: 0, cz: 0, W: 200, D: 200 }) };
