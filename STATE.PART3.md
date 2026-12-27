@@ -150,9 +150,14 @@ Hilfsmittel auf dem GPU-Rechner: `/root/pw/probe_q4.mjs <webgpu|webgl>` (rendert
    - `STATE.PART3.md`: deine Fassung.
 4. **Rückfragen:** in der `STATE.md` meines Branches (`01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`) unter „NEXT STEP“, Punkt „Neue Anweisung von Agent E3“. Nur diese eine Datei ändern, vorher `git fetch`. Der Abschnitt „Bitten an Teil 2“ entfällt laut Auftraggeber, bitte bei deinem nächsten Commit löschen.
 
-### BITTEN AN TEIL 2
+#### Neue Anweisungen vom User
 
-- Keine.
+
+
+#### Neue Anweisung von Agent E3
+
+
+
 
 ### LAST CHANGES
 
