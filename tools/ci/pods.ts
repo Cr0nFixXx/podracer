@@ -229,18 +229,18 @@ for (const def of PODS) {
 }
 if (UPDATE) console.log('\npods-baseline.json rows:\n' + fresh.map(r => '    ' + JSON.stringify(r)).join(',\n') + '\n\npods-shapes.json:\n{\n' + shapes.join(',\n') + '\n  }');
 console.log(''); for (const l of kitNote) console.log(l);
-if (process.env.UPDATE === 'write' && !ONLY) { // take the fresh numbers over (deliberate step: say why in the task's file in docs/verlauf/)
+if (process.env.UPDATE === 'write') { // take the fresh numbers over (deliberate step: say why in the task's file in docs/verlauf/)
   const file = 'tools/ci/pods-baseline.json', j = JSON.parse(fs.readFileSync(file, 'utf8'));
-  j.rows = fresh; j.measured = process.env.NOTE ?? j.measured;
+  j.rows = ONLY ? j.rows.map((r: unknown[]) => fresh.find(f => f[0] === r[0]) ?? r) : fresh; j.measured = process.env.NOTE ?? j.measured;
   const head = JSON.stringify({ ...j, rows: 0, budgetRef: 0 }, null, 2).replace(/\n\}$/, '');
   const list = (rows: unknown[][]) => '[\n' + rows.map(r => '    ' + JSON.stringify(r)).join(',\n') + '\n  ]';
   fs.writeFileSync(file, head.replace('"rows": 0', '"rows": ' + list(j.rows)).replace('"budgetRef": 0', '"budgetRef": { "note": ' + JSON.stringify(j.budgetRef.note) + ', "rows": ' + list(j.budgetRef.rows) + ' }') + '\n}\n');
-  fs.writeFileSync('tools/ci/pods-shapes.json', '{\n' + shapes.join(',\n') + '\n  }\n');
-  console.log(`\nwrote ${file} and tools/ci/pods-shapes.json`);
+  if (!ONLY) fs.writeFileSync('tools/ci/pods-shapes.json', '{\n' + shapes.join(',\n') + '\n  }\n'); // (one racer: its shape has to stay, the audit compares it)
+  console.log(`\nwrote ${file}${ONLY ? ` (${ONLY} only)` : ' and tools/ci/pods-shapes.json'}`);
 }
-if (HULL_WRITE && !ONLY) { // take the freshly measured hulls over (deliberate step: say why in the task's file in docs/verlauf/)
+if (HULL_WRITE) { // take the freshly measured hulls over (deliberate step: say why in the task's file in docs/verlauf/)
   const file = 'src/game/podHulls.json', rows = (r: number[][]) => '[' + r.map(q => '[' + q.map(v => (Math.round(v * 100) / 100).toString()).join(', ') + ']').join(', ') + ']';
-  fs.writeFileSync(file, '{\n  "note": ' + JSON.stringify(HULLS.note) + ',\n  "pods": {\n' + Object.entries(hullFresh).map(([id, h]) => `    ${JSON.stringify(id)}: {\n      "L": ${rows(h.L)},\n      "R": ${rows(h.R)},\n      "ck": ${rows(h.ck)}\n    }`).join(',\n') + '\n  }\n}\n');
+  fs.writeFileSync(file, '{\n  "note": ' + JSON.stringify(HULLS.note) + ',\n  "pods": {\n' + Object.entries({ ...(ONLY ? HULLS.pods as unknown as typeof hullFresh : {}), ...hullFresh }).map(([id, h]) => `    ${JSON.stringify(id)}: {\n      "L": ${rows(h.L)},\n      "R": ${rows(h.R)},\n      "ck": ${rows(h.ck)}\n    }`).join(',\n') + '\n  }\n}\n');
   console.log(`\nwrote ${file} – run the audit again to check it`);
 }
 console.log(failed ? `\n${failed} pod audit failure(s).` : '\nAll pods passed the audit (meshes/triangles per build; wide/low = metres outside the physics shape; hull = metres out of the hull in podHulls.json, largest outfit; stale = metres the hull is larger than that).');

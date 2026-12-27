@@ -32,6 +32,7 @@ import { CrashShow, FILM, HAND_BACK, MAX_WRECKS } from '../../src/game/crashShow
 import { buildTrack } from '../../src/game/trackBuilder';
 import { TRACKS } from '../../src/game/data';
 import { damageModel } from '../../src/game/podDamage';
+import { Ride } from '../../src/game/podRide';
 import { HOLO, HOLO_FREE, holoGeometry } from '../../src/game/podHolo';
 import { Chassis } from '../../src/game/softBody';
 import { softSkin } from '../../src/game/softSkin';
@@ -636,6 +637,38 @@ export function podTests({ test, ok, eq }: Bench) {
     const flap = { geo: new THREE.BoxGeometry(0.6, 0.05, 1).translate(0, 1.1, 0), hinge: new THREE.Vector3(0, 1.1, 0.5), sign: 1, phi: 0 }, sweep = flapSweep('test|box', [flap], new THREE.Vector3(), false, 1);
     ok(!sweep.free(0, 0.1, -0.3, 0.3, 1.2) && sweep.free(2, 0.1, -0.3, 0.3, 1.2) && sweep.free(0, 0.1, -0.3, 0.3, 1), 'the strip under the flap is taken, the far side and the skin below it are free');
     const r = findRoom(sweep, [0], 0.1, -0.3, 0.3, 1.2, -3, 0.35); ok(!!r && r.dz < -0.5 && r.dz >= -2.7, `moved to ${r?.dz}`); eq(findRoom(sweep, [0], 0.1, -0.3, 0.3, 1.2, -0.35, 0.35), null, 'no room inside the limits:'); eq(findRoom(undefined, [0.4, 1], 0.1, 0, 1, 2), { u: 0.4, dz: 0 }, 'without flaps the first choice:');
+  });
+  test('Federung: every engine of the Tenroc moves as one piece, struts and pipes share the way, the gaps between the barrels stay open', () => {
+    const p = PODS.find(q => q.id === 'gasvaro')!, L = podLayout(p);
+    for (const a of [assembleHero(p, 28, headOf(p)), assembleRival(p, 14, headOf(p), p.colors), assembleRival(p, 28, headOf(p), p.colors)]) {
+      let coils = 0;
+      for (const b of a.banks) for (const [k, g] of b.buckets) {
+        const on = g.userData.suspension as number[]; eq(on.map(e => Math.sign(L.engines[e].x)), [b.side, b.side, b.side], `${k}: engines of the bank`); let i = 0;
+        for (const r of b.runs.get(k)!) { if (r.who && typeof r.who === 'object') coils++; for (const end = i + r.n; i < end; i++) {
+          const way = on.map((e, n) => g.morphAttributes.position![n].getY(i) / L.ride![e]);
+          if (typeof r.who === 'number') on.forEach((e, n) => { if (Math.abs(way[n] - (e === r.who ? 1 : 0)) > 1e-5) ok(false, `${k}: vertex ${i} of engine ${r.who} moves with ${e} by ${way[n]}`); });
+          else if (Math.abs(way[0] + way[1] + way[2] - 1) > 1e-4) ok(false, `${k}: vertex ${i} between the engines gets ${way.map(v => v.toFixed(2))}`);
+        } }
+        eq(i, g.attributes.position.count, `${k}: vertices with a carrier`);
+      }
+      eq(coils, 'rotors' in a.banks[0] ? 4 : 8, 'coils on both sides:'); a.owned.forEach(g => g.dispose());
+    }
+    for (const side of [-1, 1]) { const on = L.engines.map((e, i) => ({ e, i })).filter(q => Math.sign(q.e.x) === side);
+      for (const a of on) for (const b of on) if (a.i < b.i) for (const u of [0, 1]) for (const v of [0, 1]) {
+        const gap = Math.hypot(a.e.x - b.e.x, a.e.y + u * L.ride![a.i] - b.e.y - v * L.ride![b.i]) - a.e.spec.R - b.e.spec.R; ok(gap > 0.06, `engines ${a.i} and ${b.i}: ${(gap * 100).toFixed(1)} cm apart at worst`);
+      } }
+  });
+  test('Federung: a bank that jumps leaves its engines behind, each swings back on its own, a dead one hangs on its stop', () => {
+    const L = podLayout(PODS.find(q => q.id === 'gasvaro')!), run = (fps: number, dead = -1) => {
+      const jump = new Ride(L), calm = new Ride(L), out: number[][] = []; jump.out = L.engines.map((_, i) => i === dead);
+      for (let i = 0; i <= 3 * fps; i++) { const t = 10 + i / fps, y = 0.16 * Math.min(1, Math.max(0, (t - 10.5) / 0.25)); jump.step(t, y, y); calm.step(t, 0, 0); out.push(L.engines.map((_, e) => jump.lift(e, t) - calm.lift(e, t))); for (const e of L.engines.keys()) { const s = jump.at(e, t); ok(s >= 0 && s <= 1, `engine ${e} leaves its way: ${s}`); } }
+      return { out, jump };
+    };
+    const { out } = run(60), at = (s: number) => out[Math.round(s * 60)];
+    for (const e of L.engines.keys()) { const low = Math.min(...out.slice(30, 60).map(r => r[e])), high = Math.max(...out.slice(30, 90).map(r => r[e])); ok(low < -0.008 && high > 0.004, `engine ${e}: ${(low * 100).toFixed(1)} cm behind, swings ${(high * 100).toFixed(1)} cm past`); ok(Math.abs(at(3)[e]) < 0.003, `engine ${e} still swings after 2.5 s: ${at(3)[e]}`); }
+    ok(out.slice(36, 90).some(r => Math.max(r[1], r[3], r[5]) - Math.min(r[1], r[3], r[5]) > 0.012), 'the three engines of a side move together');
+    const slow = run(30).out, quick = run(120).out; for (let i = 0; i < slow.length; i++) for (const e of L.engines.keys()) ok(Math.abs(slow[i][e] - quick[4 * i][e]) < 0.012, `30 and 120 pictures a second differ by ${Math.abs(slow[i][e] - quick[4 * i][e])}`);
+    ok(Math.abs(run(60, 4).jump.lift(4, 13) - 0.97 * L.ride![4]) < 0.003 && Math.abs(run(60, 2).jump.lift(2, 13) - 0.03 * L.ride![2]) < 0.003, 'a dead engine does not hang down');
   });
   test('settings: pod geometry follows the preset, an older save keeps its geometry step', () => {
     const d = defaultGfx(); eq((['low', 'medium', 'high', 'ultra', 'extreme'] as const).map(preset => podGeometryOf({ ...d, podGeometry: 1, ...PRESETS[preset], preset })), [1, 2, 2, 3, 4], 'a preset wins over an older slider value:');

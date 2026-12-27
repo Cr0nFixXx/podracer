@@ -1129,8 +1129,10 @@ export interface BankFlapBuild {
   hardware: THREE.BufferGeometry | null;
   /** One merged GPU-telescoping hydraulic piston mesh per hero bank (null on rivals). */
   rams: THREE.BufferGeometry | null;
-  /** Per-engine static cowl-side hinge clevis brackets and piston foot mounts (preserves floatingStack count/2 split). */
+  /** Per-engine static cowl-side hinge clevis brackets and piston foot mounts. */
   perEngineCowl: Map<MatKey, THREE.BufferGeometry>[];
+  /** vertices of each engine inside `hardware` and `rams`, in the order of the engines (podRide.ts) */
+  runs: { hardware: number[]; rams: number[] };
 }
 
 /**
@@ -1151,6 +1153,7 @@ export function assembleBankFlaps(
   const perEngineCowl: Map<MatKey, THREE.BufferGeometry>[] = [];
   const hwPieces: THREE.BufferGeometry[] = [];
   const ramPieces: THREE.BufferGeometry[] = [];
+  const runs: BankFlapBuild['runs'] = { hardware: [], rams: [] };
   const toBank = (hinge: THREE.Vector3, phi: number, lx: number, ly: number, lz: number) => {
     const c = Math.cos(phi), s = Math.sin(phi);
     return new THREE.Vector3(hinge.x + lx * c + ly * s, hinge.y - lx * s + ly * c, hinge.z + lz);
@@ -1339,6 +1342,7 @@ export function assembleBankFlaps(
     });
     perEngine.push(bankEntries);
     perEngineCowl.push(cowlPb.build());
+    for (const [list, to] of [[hwPieces, runs.hardware], [ramPieces, runs.rams]] as const) to.push(list.reduce((n, g) => n + g.attributes.position.count, 0) - to.reduce((n, v) => n + v, 0));
   });
 
   const finish = (list: THREE.BufferGeometry[], pad: number) => {
@@ -1355,5 +1359,6 @@ export function assembleBankFlaps(
     hardware: finish(hwPieces, 2.1),
     rams: finish(ramPieces, 1.4),
     perEngineCowl,
+    runs,
   };
 }

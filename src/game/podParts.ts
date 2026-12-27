@@ -292,7 +292,7 @@ function makeEngine(spec: EngineSpec, seg: number): EngineGeo {
   const spinner = lathe(prof(spec.spike
     ? [[0.22 * R, faceZ, 1], [0.2 * R, faceZ + L * 0.03], [0.12 * R, Z(1.0)], [0.015 * R, Z(1.0) + L * 0.26]]
     : [[0.22 * R, faceZ, 1], [0.21 * R, faceZ + L * 0.035], [0.14 * R, faceZ + L * 0.07], [0.0, faceZ + L * 0.085]]), segS, 0);
-  const detailHi = seg >= 24, bolts = style === 'quad' ? 0.3 : 0.45; // (six small engines: fewer bolts round each)
+  const detailHi = seg >= 24, bolts = style === 'quad' ? 0.2 : 0.45; // (six small engines: fewer bolts round each)
   if (!split && !polished && detailHi) pb.add('chrome', boltRing(rf * 0.985 * R, Math.round(seg * (bolts + 0.05)), 0.02 * R, Z(1.0) - 0.01));
   if (style === 'heavy') pb.add('hazard', torus(rf * 1.005 * R, 0.022 * R, 5, seg), M4.t(0, 0, Z(0.965)));
 

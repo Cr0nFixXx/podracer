@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ## TASK DESCRIPTION
 
-**Session Number:** 8
+**Session Number:** 9
 
 **Goal:** 26 Pods, ihre Cockpits, Fahrer und Schäden auf das Niveau des Demo-Racers heben.
 
@@ -77,11 +77,11 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Step:** 3MC
 
-**Status:** `IN_PROGRESS`, geprüft bis `e8cc0c6`, ein Punkt offen (Einzelfederung)
+**Status:** `PENDING_CHECK`, Pflichtprüfung für THIS läuft
 
+- **3MC, Einzelfederung (Sitzung 9):** neues Modul `podRide.ts`. Jedes der sechs Triebwerke schwingt an eigener Feder (bis 5,5 cm, nur zur Mitte hin), ein ausgefallenes hängt auf dem Anschlag. Vier Federbeine je Seite ersetzen die starren Bögen. `stackTargets` der Quadra Lumber ist darin aufgegangen, ihr Verhalten ist gleich.
 - **3MC, Tenroc:** Schuppenfächer (`podFans.ts`, `GASVARO_RING`): je Triebwerk fünf Schuppen in die Richtung, in der es Platz hat (innen nach unten, außen nach außen, oben nach oben außen). Die mittlere ist die lackierte Klappe, die anderen liegen im Mechanik-Mesh und öffnen nach außen hin weniger. Sechs statt zehn Klappen, zwei bis vier Meshes weniger.
 - Verteilerrohr mit Überdruckventil: bläst alle drei Sekunden abwechselnd links und rechts Dampf ab (`PodLayout.valves`, `heat.ts`). Geordneter Kabelbaum aus drei Leitungen je unterem Triebwerk.
-- **Offen aus dem Plan:** „Einzeln federnd“. Die drei Triebwerke einer Seite bewegen sich weiter gemeinsam, einzeln federn kann bisher nur die Quadra Lumber (`floatingStack`).
 - **3MB, abgenommen (`61963a5`).** [Bericht](docs/verlauf/teil3/2026-12-27-vrak.md)
 - **3MB, Vrak:** Spreizkiemen (`podGills.ts`, `BRUTE_RING`): zwei bündige Panzerdeckel je Flanke bei 45° und 135°, darunter je drei Stahlkämme an derselben Achse, die zu 75, 50 und 25 % öffnen. Am Boden des Schachts glühende Lamellen. Kein zusätzlicher Zeichenaufruf: Kämme liegen im Mechanik-Mesh der Bank, beim Gegner in der Hülle.
 - Kühler am Rücken in zwei Hälften mit offenem Spalt, Haifinne und Stummelfinne aus blankem Stahl mit lackierten Wangen, Schweißraupen, zwei Flicken.
@@ -103,7 +103,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### NEXT STEP
 
-1. **3MC, Rest: Triebwerke einzeln federn lassen.** Heute bewegt sich jede Seite als Ganzes. Vorbild ist `stackTargets` in `podAssembly.ts` (Quadra Lumber), dort gilt aber fest „ab Triebwerk 2 = oberes“. Danach 3MC abhaken und **3MD Quadra Lumber** beginnen: Segmentring an vier freien Ringen (Muster `AURORA_RING`), sichtbare Spulen, Ausleger mit Gelenken.
+1. Pflichtprüfung für THIS abwarten (`/root/g.log` auf der CPU-Maschine), 3MC abhaken. Danach **3MD Quadra Lumber**: Segmentring an vier freien Ringen (Muster `AURORA_RING`), sichtbare Spulen, Ausleger mit Gelenken.
 2. Messläufe nur mit `/root/bin/reihe3.sh <SHA>` vergleichen und auf gleichen Zielpunkt achten.
 
 ### BITTEN AN TEIL 2
@@ -115,6 +115,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 #### FILES
 
+- **Sitzung 9, 3MC:** neu `podRide.ts` (Bewegung, Morph-Ziele, Federbeine). `podLayouts.ts` (`ride`, `struts`), `podAssembly.ts` (`Tagged.who`, `floatTargets`, `addStruts`), `podFlaps.ts` (`runs`), `podModel.ts` (`floatingEngines`), `podMechanics.ts`, `wreckage.ts`, `podParts.ts` (weniger Schrauben je kleinem Triebwerk), `tools/ci/pods.ts` (ein Racer einzeln neu messbar), `podHulls.json` und `pods-baseline.json` (nur Tenroc), `unitPods.ts` (zwei Tests), `unit.ts` (Import).
 - **Sitzung 8, 3MC:** neu `podFans.ts`. `podRings.ts` (`GASVARO_RING`, `Fan`), `podFlaps.ts` (`fanFrom`, Schuppen in Mechanik und Gegnerhülle), `podParts.ts` (Schacht, weniger Schrauben je kleinem Triebwerk, Mast und Dose vor dem Fächer), `podLayouts.ts` (`valves`, Ventil, Kabelbaum), `render/heat.ts` (`valve`, `blowOff`), `podHulls.json` und `pods-baseline.json` neu gemessen, `unitPods.ts` (zwei Tests), `unit.ts` (drei vorhandene Klappentests kennen den Fächer).
 - **Sitzung 8, 3MB:** neu `podGills.ts` (Kämme, Schacht, Rückenkühler, Schweißraupe, Stahlfinne). `podRings.ts` (`BRUTE_RING`, `Gills`, `thick`, `innerGain`, `liveryTag`), `podFlaps.ts` (Kämme in Mechanik und Gegnerhülle), `podParts.ts` (`front`, `overBay`, Rohre und Zierleiste enden vor dem Schacht), `podMechanics.ts`, `podLayouts.ts` (Finnen, Kufe schmaler), `forge/plate.ts` (Abrieb bleibt auf groben Netzen an der Kante), `podHulls.json` und `pods-baseline.json` neu gemessen, `unitPods.ts` (zwei Tests).
 - **Sitzung 7, 3MA:** `podAssembly.ts` (`paintFarLikeNear`), `src/assets/lineup/aurora.webp` und `cinder.webp`, `pilotMotion.ts` (Schleife ausgeschrieben), `podCockpits.ts` (Kreisel), `podMaterials.ts` und `forge/stage.ts` (`polished`), `docs/regeln/pods.md`, `podRings.ts` (`AURORA_RING`, `ringFixed`, `onCowling`, `leanFlap`, `vent`, `lean`, `paint`), `podFlaps.ts` (`cutFrom`), `podParts.ts` (Verkleidung geteilt, Rahmen, Rohrenden), `podLayouts.ts` (Strebe), `cinder.ts` (`COUPLER`), `softSkin.ts` (Aussetzer), `podModel.ts` (5 ms je Bild), `podHulls.json` und `pods-baseline.json` neu gemessen, `unitPods.ts` (Ringtests für alle Ringe, zwei neue Tests).
@@ -150,6 +151,9 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 27.12. 18:35 | 3MC | THIS | `bash tools/harness/gates.sh stand` (CPU-Maschine) | OFFEN | läuft |
+| 27.12. 18:31 | 3MC | Arbeitsstand | Pod-Audit Tenroc nach `HULL=write` und `UPDATE=write`, danach ohne Schalter; `Federung`, `Quadra`, `rival finish`, `servos`, `Anbauteile`, `Bruch`, `exhaust`, `Strahl` | PASS | „Niedrig“ 57.242 von 59.419, „Hoch“ 98.462 von 100.066, Ultra mit Anbauteilen 498.540 von 500.000, Gegner 39.272 von 39.328 |
+| 27.12. 18:17 | 3MC | Arbeitsstand | Bildprobe Spieler und Gegner, sechs Ansichten, WebGPU | PASS | keine Meldung. Erste Fassung verschwand im Spalt zwischen den Rohren, danach auf Ausleger gesetzt |
 | 27.12. 17:42 | 3MC | `e8cc0c6` | `bash tools/harness/gates.sh stand` (CPU-Maschine) | PASS | alle fünf, 520 Modultests, alle Strecken |
 | 27.12. 17:35 | 3MC | Arbeitsstand | Dampf im Rennen, drei Augenblicke | PASS | dichte Wolke beim Stoß, nichts bei ruhendem Ventil |
 | 27.12. 17:33 | 3E | `f08f2d0` | `Überlast` 40-mal am alten Stand | FAIL | 2 von 40 Läufen: Der Test verglich zufällige Funkenmengen. Jetzt feste Zufallsfolgen (`withDice`), Mittel aus fünf |
@@ -265,6 +269,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ## COMMITS
 
+- THIS 3MC: Triebwerke des Tenroc federn einzeln, Federbeine, Audit je Racer neu messbar.
 - `THIS` Quittung für 3MC (`e8cc0c6`).
 - `e8cc0c6` 3MC: Dampfstrahl unabhängig von der Bildrate. `Überlast`-Test mit festen Zufallsfolgen.
 - `44f1636` 3MC: Ventil neben dem Abgasstrahl, Werksbild, Regeln, Bericht.

@@ -9,6 +9,7 @@ import { engineExtent, engineGeo, type BreakPart, type EngineGeo } from './podPa
 import { assembleBankFlaps } from './podFlaps';
 import { buildBinder3D } from './podBinder';
 import { pressureTargets, serviceCover } from './podMechanics';
+import { addTargets, binderTargets, Ride, rideTargets, springStruts, type Carrier, type Run } from './podRide';
 import { engineKit, isWerk, kitGrade, NO_KIT, type EngineKit, type KitSet, type KitSpec } from './podKitParts';
 import { cockpitGeo, type PilotRig, type CockpitDetail } from './podCockpits';
 import { podLayout, type Extras, type PodLayout } from './podLayouts';
@@ -55,25 +56,20 @@ export function socketFrame(cockpit: THREE.Object3D, view: THREE.Object3D, out: 
   return out.multiplyMatrices(cockpit.matrix, view.matrix).multiplyScalar(1 / view.scale.x);
 }
 
-// The upper pair can move inward without extending the measured hull. Relative
-// morphs preserve the shared damage bank and cost no per-frame mesh uploads.
-export const STACK_TRAVEL = 0.158;
-export const stackPhase = (side: number, t: number) => 0.5 + 0.34*Math.sin(t*(2.48 + side*0.28) + side) + 0.16*Math.sin(t*5.1 - side*1.7);
-
 /** Bind once in bank coordinates. The far model is rigid, so never sample its
  * hidden near banks. A positive trail offset goes aft along the nozzle axis. */
 export function bindExhaust(model: HeroAssembly | RivalAssembly, body: THREE.Object3D, engines: THREE.Object3D[], near?: THREE.Object3D, aim?: THREE.Vector3) {
   const aft = new THREE.Vector3(0, 0, -1);
-  const sockets = model.exhaustLocal.map((exit, i) => {
+  const sockets = model.exhaustLocal.map(exit => {
     const side = sideOf(exit.x), bank = model.banks.findIndex(b => b.side === side);
     const offset = exit.clone().sub(model.banks[bank].pivot);
-    return { exit, offset, side, bank: engines[bank], upper: model.layout.floatingStack && i >= 2 };
+    return { exit, offset, bank: engines[bank] };
   });
   return (i: number, time: number, point: THREE.Vector3, axis?: THREE.Vector3, trail = 0) => {
     const s = sockets[i], articulated = near?.visible !== false;
     const frame = articulated ? s.bank : body;
     point.copy(articulated ? s.offset : s.exit);
-    if (articulated && s.upper) point.y -= STACK_TRAVEL * stackPhase(s.side, time);
+    if (articulated && model.ride) point.y += model.ride.lift(i, time);
     const direction = articulated && aim ? aim : aft;
     point.addScaledVector(direction, trail);
     frame.localToWorld(point);
@@ -81,33 +77,22 @@ export function bindExhaust(model: HeroAssembly | RivalAssembly, body: THREE.Obj
   };
 }
 
-function suspensionTarget(g: THREE.BufferGeometry, side: number, weight: (i: number) => number) {
-  const n = g.attributes.position.count, delta = new Float32Array(3*n);
-  for (let i = 0; i < n; i++) delta[3*i+1] = -STACK_TRAVEL * weight(i);
-  g.morphTargetsRelative = true;
-  (g.morphAttributes.position ??= []).push(new THREE.BufferAttribute(delta, 3));
-  (g.userData.suspension ??= []).push(side);
-}
-
-function stackTargets(a: HeroAssembly | RivalAssembly) {
-  // Both identical engines use the same kit. Damage only hides indices.
+/** Every engine that floats on its own (podRide.ts) takes its parts along: banks, plumes, flap mechanics, binder and cables. Damage only
+ *  hides indices, the vertices stay in place. */
+function floatTargets(a: HeroAssembly | RivalAssembly) {
+  const L = a.layout, runsOf = (engines: number[], n: number[]): Run[] => engines.map((who, k) => ({ who, n: n[k] }));
   for (const b of a.banks) {
-    const parts = [...b.buckets.values()];
-    if ('rotors' in b) { if (b.petals) parts.push(b.petals); if (b.flames) parts.push(b.flames); }
-    else { if (b.rams) parts.push(b.rams); if (b.flapHardware) parts.push(b.flapHardware); }
-    for (const geo of parts) {
-      const start = geo.attributes.position.count / 2;
-      suspensionTarget(geo, b.side, i => i >= start ? 1 : 0);
-    }
+    const engines = L.engines.map((_, i) => i).filter(i => sideOf(L.engines[i].x) === b.side), at = (i: number) => new THREE.Vector3(L.engines[i].x, L.engines[i].y, L.engines[i].z).sub(b.pivot);
+    for (const [k, g] of b.buckets) rideTargets(g, b.runs.get(k)!, L, engines, at);
+    const even = (g: THREE.BufferGeometry) => rideTargets(g, runsOf(engines, engines.map(() => g.attributes.position.count / engines.length)), L, engines, at);
+    if ('rotors' in b) { if (b.petals) even(b.petals); if (b.flames) even(b.flames); }
+    else { if (b.rams) rideTargets(b.rams, runsOf(engines, b.flapRuns.rams), L, engines, at); if (b.flapHardware) rideTargets(b.flapHardware, runsOf(engines, b.flapRuns.hardware), L, engines, at); }
   }
-  a.binders.forEach((link, j) => {
-    const geo = 'geo' in link ? link.geo : link;
-    suspensionTarget(geo, j === 0 ? 1 : -1, i => j === 0 ? geo.attributes.uv.getX(i) : 1 - geo.attributes.uv.getX(i));
-  });
+  const groups = binderGroups(L); // (one coupling per mesh on every racer with moving engines)
+  a.binders.forEach((link, j) => binderTargets('geo' in link ? link.geo : link, L, groups[j][0].a, groups[j][0].b));
   if ('cables' in a) {
-    const tags = a.cables.attributes.aLiv;
-    for (const side of [-1,1]) suspensionTarget(a.cables, side,
-      i => i >= tags.count/2 && tags.getX(i) === (side + 1)/2 ? tags.getY(i) : 0);
+    const tags = a.cables.attributes.aLiv, n = tags.count, each = n / L.engines.length, movers = L.engines.map((_, i) => i).filter(i => L.ride![i]);
+    addTargets(a.cables, movers, movers.map(e => { const d = new Float32Array(3 * n); for (let i = e * each; i < (e + 1) * each; i++) d[3*i+1] = L.ride![e] * tags.getY(i); return d; }));
   }
 }
 
@@ -392,6 +377,7 @@ export function visibleIndices(full: Uint16Array | Uint32Array, ranges: readonly
  *  must be pushed through here, in the order it is merged. */
 class Tagged {
   lists: Lists = new Map(); tags: (PartRange & { key: string; finish?: string })[] = []; private at = new Map<string, number>();
+  /** who carries what is pushed next (podRide.ts), and the runs of vertices per bucket */ who: Carrier = null; readonly runs = new Map<string, Run[]>();
   constructor(private readonly bankAlloys = false) {}
   push(k: string, g: THREE.BufferGeometry, id?: string, kit = false) {
     const original = k; ensureMask(g);
@@ -410,6 +396,7 @@ class Tagged {
     const a = this.at.get(k) ?? 0, n = g.index ? g.index.count : g.attributes.position.count;
     if (id) { if (!g.index) throw new Error(`pod assembly: Bruchteil "${id}" has geometry without an index (bucket "${k}")`); this.tags.push({ key: k, finish: original, id, start: a, count: n, ...(kit ? { kit } : {}) }); }
     this.at.set(k, a + n); push(this.lists, k, g);
+    let r = this.runs.get(k); if (!r) this.runs.set(k, r = []); r.push({ n: g.attributes.position.count, who: this.who });
   }
   count(k: string) { return this.at.get(k) ?? 0; }
 }
@@ -595,6 +582,15 @@ function addSideExtras(T: Tagged, extras: ExtraSet, side: -1 | 1, piv: THREE.Vec
     if (part) br.at(part.id, bp.center.x + side*extras.spread, bp.center.y, bp.center.z);
   }
 }
+/** spring struts between the engines of a side: every piece rides with the engine it is bolted to */
+function addStruts(T: Tagged, L: PodLayout, side: -1 | 1, piv: THREE.Vector3, seg: number, fine: 0 | 1 | 2, span: [number, number]) {
+  const shift = M4.t(-piv.x, -piv.y, -piv.z);
+  for (const { who, parts } of springStruts(L, side, seg, fine)) {
+    T.who = who && typeof who === 'object' ? { ...who, from: who.from.clone().sub(piv) } : who;
+    for (const [k, g] of parts) { if (k === 'hull') heatAlong(g, span[0], span[1]); T.push(k, g.applyMatrix4(shift)); }
+  }
+  T.who = null;
+}
 function disposeExtras(e: ExtraSet) { for (const g of e.parts.values()) g.dispose(); for (const bp of e.breaks) for (const g of bp.parts.values()) g.dispose(); }
 /** Binders grouped by the engine pair they couple: parallel arcs between the same two engines become one mesh (one draw). */
 function binderGroups(L: PodLayout) {
@@ -651,8 +647,9 @@ export function skinPoint(geo: THREE.BufferGeometry, ax: number, ay: number, dx:
   out.set(P[bi], P[bi + 1], P[bi + 2]); return true;
 }
 export interface EnginePart { /** index into layout.engines */ index: number; /** position relative to the bank pivot */ off: THREE.Vector3; geo: EngineGeo; /** air-brake flaps with the kit applied (larger / doubled by the Luftbremse tuning) */ flaps: HeroFlap[] }
-export interface HeroBank { side: -1 | 1; /** 3D centroid of this side's engines (body space) */ pivot: THREE.Vector3; engines: EnginePart[]; /** merged static parts of all engines of this side (+ engine-mounted extras), relative to the pivot */ buckets: Map<string, THREE.BufferGeometry>; /** merged GPU-hinged multi-material scoop ribs, hinge pins, cavities and louvers */ flapHardware: THREE.BufferGeometry | null; /** merged GPU-telescoping twin hydraulic actuator rams for this bank's primary scoops */ rams: THREE.BufferGeometry | null }
+export interface HeroBank { /** whose vertices the buckets, the flap mechanics and the rams hold, in order */ runs: Map<string, Run[]>; flapRuns: { hardware: number[]; rams: number[] }; side: -1 | 1; /** 3D centroid of this side's engines (body space) */ pivot: THREE.Vector3; engines: EnginePart[]; /** merged static parts of all engines of this side (+ engine-mounted extras), relative to the pivot */ buckets: Map<string, THREE.BufferGeometry>; /** merged GPU-hinged multi-material scoop ribs, hinge pins, cavities and louvers */ flapHardware: THREE.BufferGeometry | null; /** merged GPU-telescoping twin hydraulic actuator rams for this bank's primary scoops */ rams: THREE.BufferGeometry | null }
 export interface HeroAssembly extends Base {
+  /** engines that float on their own (podRide.ts) */ ride: Ride | null;
   /** left bank first, then right */
   banks: HeroBank[];
   /** cockpit + pilot (body space). The pilot's triangles are the LAST ones of each bucket:
@@ -711,7 +708,7 @@ export function assembleHero(def: PodDef, seg: number, head: PilotHead, kit: Kit
     if (flapBuild.rams) owned.push(flapBuild.rams);
     const skins = isWerk(kit) ? null : bankSkins(bankSlots, side, seg, wanted, model, engineExtras, piv, flapBuild.perEngineCowl);
     mounts.forEach(({ em, index }, slot) => {
-      const { off, eg } = bankSlots[slot]; const emM = M4.t(off.x, off.y, off.z);
+      const { off, eg } = bankSlots[slot]; const emM = M4.t(off.x, off.y, off.z); T.who = index;
       addShroud(T, eg, side, seg, emM, model);
       for (const [k, g] of eg.parts) { const gc = g.clone(); gc.applyMatrix4(emM); T.push(k, gc, k === 'glow' ? outOf.get(index) : undefined); } // (the lights of an engine that can flame out go with it)
       for (const bp of eg.breakParts) { // Bruchteile of the engine itself (slats, shroud, ring arcs …)
@@ -725,10 +722,10 @@ export function assembleHero(def: PodDef, seg: number, head: PilotHead, kit: Kit
       for (const f of flaps) owned.push(f.geo);
       engines.push({ index, off, geo: eg, flaps });
     });
-    skins?.free();
-    addSideExtras(T, engineExtras, side, piv, model, br, bankSpan(mounts));
+    skins?.free(); T.who = null;
+    addSideExtras(T, engineExtras, side, piv, model, br, bankSpan(mounts)); addStruts(T, L, side, piv, seg, seg >= 40 ? 2 : seg >= 24 ? 1 : 0, bankSpan(mounts));
     br.tags(T, banks.length);
-    banks.push({ side, pivot: piv, engines, buckets: mergeAll(T.lists, owned, `${def.id} engine bank ${side}`), flapHardware: flapBuild.hardware, rams: flapBuild.rams });
+    banks.push({ side, pivot: piv, engines, buckets: mergeAll(T.lists, owned, `${def.id} engine bank ${side}`), flapHardware: flapBuild.hardware, rams: flapBuild.rams, runs: T.runs, flapRuns: flapBuild.runs });
   }
   disposeExtras(engineExtras);
   // Cockpit
@@ -762,8 +759,8 @@ export function assembleHero(def: PodDef, seg: number, head: PilotHead, kit: Kit
     binders.push(g); owned.push(g);
   }
   layoutBreaks(L, wanted, br, arcAt);
-  const assembly = { ...b, banks, cockpit, pilotStart, lamps, lampCount: ck.lampCount, gauges, viewScale, cables, cableAnchors, binders, breaks: br.map, owned };
-  if (L.floatingStack) stackTargets(assembly);
+  const assembly = { ...b, banks, cockpit, pilotStart, lamps, lampCount: ck.lampCount, gauges, viewScale, cables, cableAnchors, binders, ride: L.ride ? new Ride(L) : null, breaks: br.map, owned };
+  if (L.ride) floatTargets(assembly);
   for (const bank of banks) pressureTargets(bank.buckets);
   return assembly;
 }
@@ -776,8 +773,10 @@ export interface RivalBank {
   /** Merged engines; the hull's aFlap holds pivot X/Z and signed hinge gain. */ buckets: Map<string, THREE.BufferGeometry>;
   petals: THREE.BufferGeometry | null; flames: THREE.BufferGeometry | null;
   /** Near rivals also spin the hub and blades as one unit. */ rotors: RivalRotor[];
+  /** whose vertices the buckets hold, in order */ runs: Map<string, Run[]>;
 }
 export interface RivalAssembly extends Base {
+  /** engines that float on their own (podRide.ts) */ ride: Ride | null;
   /** always two entries: left, right */
   banks: RivalBank[];
   /** cockpit + all extras + cables (body space) */
@@ -795,8 +794,8 @@ export interface RivalAssembly extends Base {
 }
 
 /** `pattern`: livery pattern 0..5; undefined / negative = the pod's factory pattern. */
-export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors: [string, string, string], pattern?: number, kit: KitSpec = NO_KIT): RivalAssembly {
-  const { b, ck, engineExtras, model, wanted } = base(def, seg, head, true); const L = b.layout; const owned: THREE.BufferGeometry[] = [];
+export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors: [string, string, string], pattern?: number, kit: KitSpec = NO_KIT, /** the near stage hands its own to the middle one */ shared?: Ride | null): RivalAssembly {
+  const { b, ck, engineExtras, model, wanted } = base(def, seg, head, true); const L = b.layout; const owned: THREE.BufferGeometry[] = [], ride = shared ?? (L.ride ? new Ride(L) : null);
   const liv = pattern !== undefined && pattern >= 0 ? pattern : L.livery;
   const glowCol = new THREE.Color(colors[2]), glowBoost = glowCol.clone().multiplyScalar(1.2);
   const linkCol = new THREE.Color(binderTint(def, colors[2]));
@@ -829,7 +828,7 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
     const skins = isWerk(kit) ? null : bankSkins(bankSlots, side, seg, wanted, model, engineExtras, piv, flapBuild.perEngineCowl);
     sideMs.forEach(({ em, index }, slot) => {
       const { off, eg } = bankSlots[slot], ox = off.x, oy = off.y, oz = off.z;
-      const emM = M4.t(ox, oy, oz);
+      const emM = M4.t(ox, oy, oz); T.who = index;
       addShroud(T, eg, side, seg, emM, model);
       for (const [k, g] of eg.parts) pushC(T, k, g, emM, k === 'glow' ? outOf.get(index) : undefined);
       for (const bp of eg.breakParts) {
@@ -852,8 +851,8 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
       flameAt.set(index, { bank: banks.length, start: flameN, count: fo.index!.count }); flameN += fo.index!.count;
       pts.push(eg.petals.clone().translate(ox, oy, oz));
     });
-    skins?.free();
-    addSideExtras(T, engineExtras, side, piv, model, br, bankSpan(sideMs)); // Session 20: Gegner extras heave with their engines too (wings, struts)
+    skins?.free(); T.who = null;
+    addSideExtras(T, engineExtras, side, piv, model, br, bankSpan(sideMs)); addStruts(T, L, side, piv, seg, 0, bankSpan(sideMs)); // Session 20: Gegner extras heave with their engines too (wings, struts)
     br.tags(T, banks.length);
     const buckets = mergeAll(T.lists, owned, `${def.id} rival bank ${side}`, bake);
     // Bind the original index runs once, before damage ever hides a range.
@@ -867,7 +866,7 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
     let petals: THREE.BufferGeometry | null = null, flames: THREE.BufferGeometry | null = null;
     if (pts.length) { petals = mergeGeometries(pts, false)!; pts.forEach(x => x.dispose()); owned.push(petals); }
     if (fls.length) { flames = mergeGeometries(fls, false)!; fls.forEach(x => x.dispose()); bakeSolidColor(flames, glowCol); flames.computeBoundingSphere(); owned.push(flames); }
-    banks.push({ side, pivot: piv, buckets, petals, flames, rotors });
+    banks.push({ side, pivot: piv, buckets, petals, flames, rotors, runs: T.runs });
   }
   disposeExtras(engineExtras);
   // Cockpit + cables + extras
@@ -901,12 +900,11 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
   const pos = cockpit.get('dark')!.getAttribute('position') as THREE.BufferAttribute;
   const first = pos.count - cableRest.length / 4, mounted = new THREE.Vector3();
   const moveCables = (left: THREE.Matrix4, right: THREE.Matrix4, t: number) => {
-    const dropL = L.floatingStack ? STACK_TRAVEL * stackPhase(-1, t) : 0;
-    const dropR = L.floatingStack ? STACK_TRAVEL * stackPhase(1, t) : 0;
+    const each = cableRest.length / L.engines.length; let up = 0;
     for (let j = 0; j < cableRest.length; j += 4) {
       const x = cableRest[j], y = cableRest[j+1], z = cableRest[j+2], w = cableRest[j+3], aw = Math.abs(w);
-      const drop = j >= cableRest.length / 2 ? (w < 0 ? dropL : dropR) : 0;
-      mounted.set(x, y - drop, z).applyMatrix4(w < 0 ? left : right);
+      if (ride && j % each === 0) up = ride.lift(j / each, t);
+      mounted.set(x, y + up, z).applyMatrix4(w < 0 ? left : right);
       pos.setXYZ(first + j / 4, x + (mounted.x - x) * aw, y + (mounted.y - y) * aw, z + (mounted.z - z) * aw);
     }
     pos.clearUpdateRanges(); pos.addUpdateRange(3 * first, (pos.count - first) * 3); pos.needsUpdate = true;
@@ -939,9 +937,9 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
     const c = glow.attributes.color;
     for (let i=far0.glow.userData.linkStart; i<c.count; i++) c.setXYZ(i,linkCol.r*1.2,linkCol.g*1.2,linkCol.b*1.2);
   }
-  const mid = seg > MID_SEG * 1.5 ? assembleRival(def, MID_SEG, head, colors, pattern, kit) : undefined; if (mid) owned.push(...mid.owned);
-  const assembly: RivalAssembly = { ...b, banks, cockpit, pilotRuns, moveCables, binders, mid, far: { hull, dark: far0.dark, glow }, breaks: br.map, owned };
-  if (L.floatingStack) stackTargets(assembly);
+  const mid = seg > MID_SEG * 1.5 ? assembleRival(def, MID_SEG, head, colors, pattern, kit, ride) : undefined; if (mid) owned.push(...mid.owned);
+  const assembly: RivalAssembly = { ...b, banks, cockpit, pilotRuns, moveCables, binders, mid, ride, far: { hull, dark: far0.dark, glow }, breaks: br.map, owned };
+  if (L.ride) floatTargets(assembly);
   for (const bank of banks) pressureTargets(bank.buckets);
   return assembly;
 }

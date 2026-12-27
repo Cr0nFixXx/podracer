@@ -79,13 +79,13 @@ export function pressureTargets(buckets: Map<string, THREE.BufferGeometry>) {
     // Only these vertices move. Adding the largest stroke to the bounding
     // box of the entire steel bucket would move fixed fins and pipes too.
     g.computeBoundingBox();
-    const pt = new THREE.Vector3(), stacked = g.morphAttributes.position?.[0];
+    const pt = new THREE.Vector3(), afloat = [...(g.morphAttributes.position ?? [])];
     for (let i=0; i<tag.count; i++) {
       if (!delta[i*3] && !delta[i*3+1] && !delta[i*3+2]) continue;
       pt.fromBufferAttribute(g.attributes.position, i);
       pt.x += delta[i*3]; pt.y += delta[i*3+1]; pt.z += delta[i*3+2];
       g.boundingBox!.expandByPoint(pt);
-      if (stacked) { pt.y += stacked.getY(i); g.boundingBox!.expandByPoint(pt); }
+      for (const m of afloat) { pt.y += m.getY(i); g.boundingBox!.expandByPoint(pt); }
     }
     g.boundingBox!.getBoundingSphere(g.boundingSphere ??= new THREE.Sphere());
     g.morphTargetsRelative = true;

@@ -129,7 +129,15 @@ Einen Ring an einem weiteren Racer:
 1. Nur die mittlere Schuppe ist eine Klappe und kostet einen Zeichenaufruf. Ihre Nachbarn liegen im Mechanik-Mesh, beim Gegner in der Hülle, jede mit eigenem Gelenk.
 2. Zuerst den Test `Schuppenfächer:` laufen lassen. Er prüft den Abstand zu jedem anderen Triebwerk, zum Boden und zu allem, was auf dem Rohr steht.
 3. Außen dunkel, innen hell: Beim Bremsen sieht man von hinten die Innenseite.
-4. Der Tenroc hat keinen Spielraum mehr (Ultra mit Anbauteilen 499.932 von 500.000, Gegner 39.216 von 39.328). Neues dort nur im Tausch gegen Altes.
+4. Der Tenroc hat keinen Spielraum mehr (Ultra mit Anbauteilen 498.540 von 500.000, Gegner 39.272 von 39.328). Neues dort nur im Tausch gegen Altes.
+
+**Einzeln schwebende Triebwerke (27.12.2026, Tenroc und Quadra Lumber):** [podRide.ts](../../src/game/podRide.ts) verschiebt jedes Triebwerk im gemeinsamen Mesh über ein Morph-Ziel.
+
+1. Im Layout `ride: { <Triebwerk>: <Weg in m, + nach oben> }` eintragen. Der Weg führt immer **zur Mitte des Pods**, dann bleiben Hülle und Kollisionsform gültig. Ohne `floatingStack` hängt jedes Triebwerk an einer eigenen Feder.
+2. `Tagged.who` sagt, wem die nächsten Teile gehören: einem Triebwerk, einem Federbein oder `null` (Rohre dazwischen biegen sich mit). Eigene Meshes bekommen `userData.rides`.
+3. `struts` beschreibt Federbeine der rechten Seite, die linke entsteht gespiegelt. `near: true` baut sie nur am eigenen Racer.
+4. Position eines Austritts immer über `bindExhaust` holen, sie enthält den Federweg.
+5. Hülle und Vergleichswerte **eines** Racers neu messen: `POD=<id> HULL=write UPDATE=write npm run check:pods`, danach ohne Schalter prüfen.
 5. Dampf ohne Schaden: `valves` im Layout, geworfen von `blowOff` in [render/heat.ts](../../src/game/render/heat.ts). `wounds` läuft erst unter 76 % Zustand. Ein Ventil nie in einen Abgasstrahl setzen, dort sieht man den Dampf nicht.
 
 **Polierte Flächen:** `pb.alloy = ALLOY.polished`, danach zurück auf `ALLOY.own`. Ohne sie zeigt Chrom auf „Ultra“ Oxidflecken und wirkt wie Elfenbein.

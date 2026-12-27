@@ -5,7 +5,7 @@ import { bedHeight } from './roadBed';
 import { surfaceOf } from './surfaces';
 import { damageModel } from './podDamage';
 import { COCKPIT_SWAY } from './podDesigns';
-import { stackPhase, type HeroAssembly, type RivalAssembly } from './podAssembly';
+import type { HeroAssembly, RivalAssembly } from './podAssembly';
 
 const metal: Record<string, number> = { dark: 0x232936, carbon: 0x36373b, copper: 0xcc7941, chrome: 0xc3ccd3, steel: 0x686d78 };
 export const MAX_WRECKAGE = 96;
@@ -37,8 +37,8 @@ export function fragmentSource(model: HeroAssembly | RivalAssembly, id: string, 
         if (slot === undefined) {
           slot = remap.size; remap.set(i, slot);
           q.fromBufferAttribute(g.attributes.position, i); fray?.(index, where, q);
-          if (bank && model.layout.floatingStack && g.morphAttributes.position?.length) {
-            q.y += g.morphAttributes.position[0].getY(i) * stackPhase(bank.side, clock);
+          if (bank && model.ride && g.userData.suspension) {
+            (g.userData.suspension as number[]).forEach((e, k) => { q.y += g.morphAttributes.position![k].getY(i) * model.ride!.at(e, clock); });
           } else if (!bank && p.isPlayer) q.applyEuler(sway);
           q.add(off); pos.push(q.x, q.y, q.z);
           rgb.set(key === 'hull' ? paint[g.attributes.aLiv?.getZ(i) > 2.5 ? 1 : 0] : metal[key] ?? 0x626a70);

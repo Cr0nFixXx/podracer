@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { binderTint, PILOTS, type PodDef } from './data';
-import { assembleHero, assembleRival, bakeHullVertexColors, bindExhaust, segFor, skinPoint, socketFrame, stackPhase, STACK_TRAVEL, visibleIndices, type BreakShow, type PartRange } from './podAssembly';
+import { assembleHero, assembleRival, bakeHullVertexColors, bindExhaust, segFor, skinPoint, socketFrame, visibleIndices, type BreakShow, type PartRange } from './podAssembly';
+import type { Ride } from './podRide';
 import { damageModel } from './podDamage';
 import { tuneTiers, type KitSpec } from './podKitParts';
 import type { StatKey } from './data';
@@ -67,19 +68,18 @@ function bankFrames(engines: THREE.Object3D[], pivots: THREE.Vector3[], pose: St
   return { apply, left: matrices[0], right: matrices[1] ?? matrices[0] };
 }
 
-function floatingEngines(root: THREE.Group) {
-  const morphs: { values: number[]; sides: number[] }[] = [];
-  const movers: { obj: THREE.Object3D; rest: number; side: number }[] = [];
+/** Engines that float on their own (podRide.ts): merged parts through their morph targets, separate meshes (`userData.rides` = engine) as a whole. */
+function floatingEngines(root: THREE.Object3D, ride: Ride) {
+  const morphs: { values: number[]; engines: number[] }[] = [], movers: { obj: THREE.Object3D; rest: number; engine: number }[] = [];
   root.traverse(obj => {
-    if (obj instanceof THREE.Mesh && obj.geometry.userData.suspension) {
-      morphs.push({ values: obj.morphTargetInfluences!, sides: obj.geometry.userData.suspension });
-    }
-    if (obj.userData.upperSide) movers.push({ obj, rest: obj.position.y, side: obj.userData.upperSide });
+    if (obj instanceof THREE.Mesh && obj.geometry.userData.suspension) morphs.push({ values: obj.morphTargetInfluences!, engines: obj.geometry.userData.suspension });
+    if (obj.userData.rides !== undefined) movers.push({ obj, rest: obj.position.y, engine: obj.userData.rides });
   });
-  return (t: number) => {
-    const l = stackPhase(-1, t), r = stackPhase(1, t);
-    for (const m of morphs) for (let i = 0; i < m.sides.length; i++) m.values[i] = m.sides[i] < 0 ? l : r;
-    for (const m of movers) m.obj.position.y = m.rest - (m.side < 0 ? l : r) * STACK_TRAVEL;
+  /** `left` / `right`: how high the banks stand */
+  return (t: number, left: number, right: number) => {
+    ride.step(t, left, right);
+    for (const m of morphs) for (let i = 0; i < m.engines.length; i++) m.values[i] = ride.at(m.engines[i], t);
+    for (const m of movers) m.obj.position.y = m.rest + ride.lift(m.engine, t);
   };
 }
 
@@ -365,7 +365,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     addBuckets(A.cockpit, nearGrp, 'cockpit'); if (M) addBuckets(M.cockpit, midGrp, 'cockpit', M.breaks);
     const frames = bankFrames(engines, oppPivots, steerRig.pose);
     const actuate = pressureMotion(engines, drive);
-    if (A.layout.floatingStack) for (const r of oppRotors) if (r.engine >= 2) r.m.userData.upperSide = r.engine === 2 ? -1 : 1;
+    if (A.ride) for (const r of oppRotors) r.m.userData.rides = r.engine;
     const binderMeshes = [...A.binders.map(b => [b.geo, nearGrp] as const), ...(M?.binders ?? []).map(b => [b.geo, midGrp] as const)].map(([geo, parent]) => {
       const bm = new THREE.Mesh(geo, oppBinder);
       bm.userData = { bankL: frames.left, bankR: frames.right, shift: 0, boost: 0, instability: 0, field: drive.field };
@@ -391,7 +391,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
       if (detail.visible) for (let i = 0; i < shadowMeshes.length; i++) shadowMeshes[i].castShadow = wantSh;
       else fhM.castShadow = wantSh;
     };
-    const floatStack = A.layout.floatingStack ? floatingEngines(detail) : undefined;
+    const floatStack = A.ride ? floatingEngines(detail, A.ride) : undefined;
     let left = 0, right = 0, basePL = 0, basePR = 0, baseRB = 0, wake: Readonly<Wake> = AWAKE; const drop = sinks(Math.min(lowest(A.cockpit), ...A.banks.map(b => lowest(b.buckets, b.pivot.y))));
     const applyOppBanks = () => { frames.apply(left, right, basePL, basePR, baseRB); midEngines.forEach((e, i) => { e.position.copy(engines[i].position); e.rotation.copy(engines[i].rotation); }); };
     const setEngineMotion = (yL: number, yR: number, pitchL: number, pitchR: number, rollBank: number) => {
@@ -410,7 +410,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
         for (const { m, where } of sootMeshes) {
           if (where !== 'cockpit') m.userData.flapAngle = servos.angle(A.banks[where].side);
         }
-        if (nearGrp.visible) A.moveCables(frames.left, frames.right, t); if (midGrp.visible) M?.moveCables(frames.left, frames.right, t); floatStack?.(t);
+        floatStack?.(t, left + sp.liftL, right + sp.liftR); if (nearGrp.visible) A.moveCables(frames.left, frames.right, t); if (midGrp.visible) M?.moveCables(frames.left, frames.right, t)
       }
       podSharedTime.value = t;
       oppThr += (Math.max(0, throttle) - oppThr) * Math.min(1, dtR * (throttle > oppThr ? 7 : 4.5));
@@ -447,7 +447,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
       if (detail.visible) for (const r of oppRotors) if (!engineOut[r.engine]) r.m.rotation.z += shaftAdvance(angle,r.spin,A.layout.engines[r.engine].spec.blades);
     };
     // Bruchteile: geometry is cut out of the shared-material meshes (no extra draws, no extra pipelines); a rotor swaps to its damaged twin
-    const engineOut = A.layout.engines.map(() => false);
+    const engineOut = A.layout.engines.map(() => false); if (A.ride) A.ride.out = engineOut;
     // loose panels, torn edges and clamps: on Ultra and Extrem, on the near stage only
     const model = damageModel(def.id), axis = axisFinder(A.layout, w => (w === 'cockpit' ? undefined : A.banks[w].pivot)); let gone = 0;
     const loose = quality >= 3 ? new LooseParts(model.parts, A.breaks, (where, key) => { const m = oppAt.get(`${where}/${key}`), h = m && nearHiders.find(q => q.is(m)); return m && h ? { m, full: h.whole } : undefined; }, (id, off) => { for (const h of nearHiders) if (h.set(id, off)) h.apply(); }, axis.body, 2) : null;
@@ -527,7 +527,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
   const petals: { m: THREE.Mesh; engine: number; side: number }[] = []; // (`m`: the hinge group of a flap)
   const flames: { m: THREE.Mesh; side: number; engine: number; core: boolean; flat: boolean; /** size of this jet against the first one */ kr: number; kl: number }[] = [];
   /** engines that have flamed out (Bruchteile of the multi-engine racers) */
-  const engineOut = A.layout.engines.map(() => false);
+  const engineOut = A.layout.engines.map(() => false); if (A.ride) A.ride.out = engineOut;
   const hc = new THREE.Color(), hot = new THREE.Color('#ff5a1a');
 
   const heroPivots: THREE.Vector3[] = [];
@@ -564,9 +564,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
         m.position.set(off.x, off.y, off.z + eg.flameZ); m.renderOrder = 2; engGrp.add(m);
         flames.push({ m, side, engine: index, core, flat: !!eg.hard.nozzle.slot, kr, kl });
       }
-      if (A.layout.floatingStack && index >= 2) {
-        for (let i = firstChild; i < engGrp.children.length; i++) engGrp.children[i].userData.upperSide = side;
-      }
+      if (A.ride) for (let i = firstChild; i < engGrp.children.length; i++) engGrp.children[i].userData.rides = index;
     }
     if (bank.flapHardware) {
       const hw = new THREE.Mesh(bank.flapHardware, flapHardwareMaterial());
@@ -658,7 +656,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     applyHeroBanks();
   };
 
-  const floatStack = A.layout.floatingStack ? floatingEngines(body) : undefined;
+  const floatStack = A.ride ? floatingEngines(body, A.ride) : undefined;
   let thrK = 0, boostK = 0, glowH = 0, wake: Readonly<Wake> = AWAKE; const dropE = sinks(Math.min(...A.banks.map(b => lowest(b.buckets, b.pivot.y)))), dropC = sinks(lowest(A.cockpit));
   const qFlap = new THREE.Quaternion(), qDroop = new THREE.Quaternion(), zAxis = new THREE.Vector3(0, 0, 1);
   /** flame material: time, colour (`hc`) and power – called per frame, so no array is built for the four of them */
@@ -671,13 +669,13 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
   const update = (t: number, throttle: number, boost: number, airbrake: number, dmgL: number, dmgR: number, heat: number, driver?: Driver) => {
     podSharedTime.value = t; airbrake = Math.max(airbrake, wake.flap);
     animate(t, throttle, boost, airbrake, driver, wake.cheer);
-    floatStack?.(t);
     const dtF = servos.step(t, driver?.steer ?? 0, driver?.input?.brake ?? 0, airbrake, Math.max(0, throttle), boost);
     thrK += (Math.max(0, throttle) - thrK) * Math.min(1, dtF * (throttle > thrK ? 7 : 4.5));
     boostK += (boost - boostK) * Math.min(1, dtF * (boost > boostK ? 9 : 4.5));
     const stPose = steerRig.step(t, driver?.steer ?? 0, driver?.rollCtl ?? 0, throttle, boostK, driver?.input?.brake ?? 0, airbrake, hYL, hYR, driver?.slideK ?? 0);
     float(t, driver, thrK, boostK, dmgL, dmgR, hYL, hYR);
     if (wake.lift !== 1 || wake.seat !== 1) { stPose.liftL -= dropE * (1 - wake.lift); stPose.liftR -= dropE * (1 - wake.lift); stPose.ckLift = (driver?.pos ? stPose.ckLift : 0) - dropC * (1 - wake.seat); }
+    floatStack?.(t, hYL + stPose.liftL, hYR + stPose.liftR);
     // idling: play in the bearings, the lines tremble
     const idle = (1 - Math.min(1, thrK * 3)) * wake.spool * (driver?.vel && driver.vel.x ** 2 + driver.vel.z ** 2 < 9 ? 1 : 0); if (idle > 0.01) { stPose.pitchL += idle * 0.0024 * Math.sin(t * 43); stPose.pitchR += idle * 0.0024 * Math.sin(t * 47 + 1); stPose.rollL += idle * 0.003 * Math.sin(t * 39 + 2); stPose.rollR += idle * 0.003 * Math.sin(t * 41); }
     loose?.step(t, dmgL * 100, dmgR * 100, gone, driver?.vel ? Math.hypot(driver.vel.x, driver.vel.z) : 0);

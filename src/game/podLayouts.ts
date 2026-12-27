@@ -6,6 +6,7 @@ import type { EngineSpec } from './podParts';
 import { CAGE_ARC_STEP } from './podEngines';
 import { forgeLevel } from './forge';
 import { steelFin } from './podGills';
+import { STACK_TRAVEL } from './podRide';
 import { type PartBuilder, M4, cyl, extrude, foil, lathe, prof, rbox, sphere, torus, tube } from './podKit';
 
 export interface EngineMount { spec: EngineSpec; x: number; y: number; z: number; }
@@ -35,8 +36,13 @@ export interface PodLayout {
   binders: BinderLink[];
   /** relief valves that blow off steam now and then, on the right side of the pod (the left one mirrors them): place and way out, body space */
   valves?: { at: [number, number, number]; out: [number, number, number] }[];
-  /** Two matching pairs, ordered lower left/right then upper left/right. */
+  /** Two matching pairs, ordered lower left/right then upper left/right: the storeys drift apart and together. */
   floatingStack?: boolean;
+  /** Engines that move on their own inside their bank (podRide.ts): index into `engines` → how far at most, m, + up. Towards the middle of
+   *  the pod only, the measured hull stays. Without `floatingStack` each one hangs on its own spring. */
+  ride?: Record<number, number>;
+  /** spring struts between two engines of a side, described for the right one: lower end on engine `a`, upper end on `b` (body space) */
+  struts?: { a: number; b: number; from: [number, number, number]; to: [number, number, number]; /** on the own racer only */ near?: boolean }[];
   livery: number;
   /** extra parts that ride with the engine banks (split by side: keep every part on one side of x = 0) */
   engineExtras?: Extras;
@@ -139,10 +145,7 @@ const LAYOUTS: Record<string, (def: PodDef) => PodLayout> = {
       engines: [...pair(s, 1.6, 0, 3), ...pair(s, 3.4, 0, 3), ...pair(s, 2.5, 1.55, 4)], cockpit: { hw: 0.75, len: 3.6, ...raised(0, 0.8), z: -7, pilot: 0.95 }, binders: MAIN, livery: 1,
       engineExtras: (pb, _L, hi) => {
         for (const sd of SIDES) {
-          pb.add('steel', tube([V(sd * 1.6, 0.7, 3.4), V(sd * 2.05, 1.3, 3.7), V(sd * 2.5, 2.1, 4)], 0.07, 12, 8));
-          pb.add('steel', tube([V(sd * 3.4, 0.7, 3.4), V(sd * 2.95, 1.3, 3.7), V(sd * 2.5, 2.1, 4)], 0.07, 12, 8));
-          // Session 20: a rear truss, a copper fuel manifold feeding all three engines and a spreader bar between the lower pair
-          pb.add('steel', tube([V(sd * 1.6, 0.7, 1.2), V(sd * 2.5, 1.0, 1.7), V(sd * 3.4, 0.7, 1.2)], 0.06, hi ? 10 : 5, 6));
+          // Session 20: a copper fuel manifold feeding all three engines and a spreader bar between the lower pair
           pb.brk('manifold' + LR(sd), () => { // Bruchteil
             pb.add('copper', tube([V(sd * 1.6, 0.86, 0.5), V(sd * 2.5, 1.26, 0.9), V(sd * 2.5, 2.3, 1.5)], 0.05, hi ? 12 : 6, 6));
             pb.add('copper', tube([V(sd * 3.4, 0.86, 0.5), V(sd * 2.9, 1.1, 0.75), V(sd * 2.5, 1.26, 0.9)], 0.05, hi ? 8 : 4, 6));
@@ -161,6 +164,9 @@ const LAYOUTS: Record<string, (def: PodDef) => PodLayout> = {
         }
       },
       valves: [{ at: [3.32, 1.145, 0.62], out: [0.65, 0.76, -0.2] }],
+      // every engine on its own spring: the lower four rise, the upper two sink, so the gaps between the barrels stay open
+      ride: { 0: 0.055, 1: 0.055, 2: 0.055, 3: 0.055, 4: -0.055, 5: -0.055 },
+      struts: ([[3.9, true], [2.1, false]] as const).flatMap(([z, near]) => ([[1, 1.2, 1.67], [3, 3.8, 3.33]] as const).map(([a, x0, x1]) => ({ a, b: 5, near, from: [x0, 0.86, z - 0.12] as [number, number, number], to: [x1, 1.99, z + 0.12] as [number, number, number] }))),
       flameOut: { engCL: [4], engCR: [5], engBL: [2], engBR: [3] }, // first the upper engine of a side goes out, then the outer one
     };
   },
@@ -170,7 +176,7 @@ const LAYOUTS: Record<string, (def: PodDef) => PodLayout> = {
     return {
       engines: [{ spec: s, x: -2.3, y: -0.35, z: 3 }, { spec: s, x: 2.3, y: -0.35, z: 3 }, { spec: s, x: -2.3, y: 2.05, z: 3 }, { spec: s, x: 2.3, y: 2.05, z: 3 }],
       cockpit: { hw: 1.0, len: 2.4, ...raised(0.2, 0.65), z: -6, pilot: 0.95, far: 'disc' }, binders: [{ a: 0, b: 3 }, { a: 2, b: 1 }], arcLoss: { arcL: [0], arcR: [1] }, livery: 3,
-      floatingStack: true,
+      floatingStack: true, ride: { 2: -STACK_TRAVEL, 3: -STACK_TRAVEL },
     };
   },
   mavik: () => {
