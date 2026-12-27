@@ -103,15 +103,15 @@ Part of the Skill: arena-wa-state
 
 **Step:** 2N
 
-**Status:** `IN_PROGRESS`
+**Status:** `PENDING_CHECKS`
 
-Aus der GPU-Sandbox gesichert, noch nicht abgenommen: Krustenplatten statt roter Strichlinien, Asche und Glas auf dem Land, Basaltsäulen im Fels (`render/lavaGround.ts`), Rauch vor dem Himmelsfoto (`skyPhotos.ts`), graue statt rote Farbtabellen. Offen in 2N: Farbe der Lavadecke, Nacht nur im Licht der Schmelze, Vulkankulisse, Erzählorte, Tests, Bericht. Beide Bitten von Agent 1 sind erledigt (Staub in 2L, Messlauf in 2MA).
+2N ist gebaut und angesehen ([Bericht](docs/verlauf/2026-12-27-mustafar.md)), es fehlen die Pflichtprüfungen auf dem veröffentlichten Stand. Danach 2NA (Magma-Inferno). Beide Bitten von Agent 1 sind erledigt (Staub in 2L, Messlauf in 2MA), er sieht sie nach dem nächsten Merge von Teil 2. Agent 2 hat keine.
 
 **Vorgabe des Auftraggebers (25.12.2026):** keine Bildproben auf der RTX 4090 mehr anfordern, Leistungsmessungen erst im Optimierungsteil. Starke Einbrüche meldet er selbst. Bildproben laufen auf der GPU-Sandbox ([Regeln](docs/regeln/tests.md)).
 
 ### NEXT STEP
 
-**2N (Weltsatz Mustafar)** nach PLAN.PART2.md und PLAN.WORLDS.md fertigstellen. Muster: 2M (`refineryLand.ts`, `render/refineryGround.ts`). Kontrollbogen auf der GPU-Sandbox: `bash /root/bin/lavawelt.sh <kuerzel>`, danach `bash /root/bin/lavabogen.sh <kuerzel>`.
+`/root/gates.txt` auf der CPU-Sandbox für den Commit dieses Standes auswerten, 2N abhaken, dann **2NA (Magma-Inferno)** nach PLAN.PART2.md: eigenes Modul `courses/magma.ts` nach dem Muster von `courses/derby.ts`. Zeitfunktionen für Rotor, Tor und Rollfels stehen in `trackBuilder.ts` (`rotorAngle`, `gateDrop`, `boulderState`).
 
 **Vor dem Übertragen auf eine Render-Sandbox:** erst `diff -rq` gegen den Commit. Dort lag am 26.12. nicht committete Arbeit, die ein `rsync --delete` fast gelöscht hätte.
 
@@ -121,6 +121,11 @@ Aus der GPU-Sandbox gesichert, noch nicht abgenommen: Krustenplatten statt roter
 
 #### FILES
 
+- `src/game/foundryLand.ts` (neu), `world.ts`: Automatenwerke mit Greiferbahn auf beiden Strecken der Lavawelt (2N).
+- `src/game/render/lavaGround.ts` (neu), `terrainMaterial.ts`, `materials.ts`, `groundOptions.ts`, `lavaCrust.ts`, `surfaces.ts`, `data.ts`: Krustenplatten, Basalt, Asche, Säulen, Licht der Schmelze, graue Farbtabellen, trockene Höhlen (2N).
+- `src/game/render/skyPhotos.ts`, `atmosphere.ts`, `environment.ts`, `Game.ts`: Rauch vor dem Himmel, dunkler Dunst, Nacht und Aschesturm (2N).
+- `src/game/trackDetail.ts`, `scifi.ts`, `world.ts`: einzelne Lampen statt Leuchtlinien (2N).
+- `tools/ci/unit.ts`, `shaderlimits.ts`: zwei Tests, fünf Materialien in der Texturprüfung (2N).
 - `src/game/wallLid.ts` (neu), `world.ts`: Hauben und Schluchtwände bleiben auf allen Strecken unter jeder höheren Straße (2MB).
 - `src/game/buildings/kit.ts`: Kappen von Drehkörpern mit flacher Textur und einer Normale am Pol (2MB).
 - `src/game/render/plumes.ts` (`inside`), `seep.ts`: Dampf unter Tage im Lampenlicht, Kondensat als Schleier (2MB).
@@ -344,6 +349,9 @@ Aus der GPU-Sandbox gesichert, noch nicht abgenommen: Krustenplatten statt roter
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 2026-12-27T20:12Z | 2N | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-27T20:10Z | 2N | Arbeitsbaum | Bildproben magma und ashfall, je vier Lichter und vier Stellen, dazu alle Anlagen bei Tag und Nacht, WebGPU auf der Radeon Pro VII, `sh=2&tex=1024&aa=smaa&vol=2` | PASS | 0 Meldungen. [Bericht](docs/verlauf/2026-12-27-mustafar.md) |
+| 2026-12-27T20:00Z | 2N | Arbeitsbaum | Modultests „foundries“, „lava world“, „materials“, „night“, „cave“, „tunnel“, „rail“, „sky“, „haze“, „Mustafar“, „start areas“ | PASS | Zuerst schlug „foundries“ an: Das Förderband reichte 41 m weit und kam einer Straße zu nah. Anlage neu zentriert, Abstand vergrößert. |
 | 2026-12-27T18:34Z | 2MB | `e9ba7cfb295fa672f51febc148bbb92fc77a130b` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 493 Modultests, 17 Strecken, Relay, HTTP 200, 0 geänderte Dateien. |
 | 2026-12-27T18:30Z | 2MB | `e9ba7cfb295fa672f51febc148bbb92fc77a130b` | Bildproben methane, Tag, Nacht, Gewitter, WebGPU auf der Radeon Pro VII, `sh=2&tex=1024&aa=smaa&vol=2` | PASS | 0 Meldungen. Hochtrasse 41 bis 42 ms, vorher 39 bis 41. [Bericht](docs/verlauf/2026-12-27-methan-derby.md) |
 | 2026-12-27T18:28Z | 2MB | Arbeitsbaum | Modultests „canyon walls“, „building kit: the cap“, „Methan-Derby“, „tunnel“, „Malastare“, „materials“, „start areas“ | PASS | Zuerst schlugen Haube (zwei Stützpunkte auf 70 m), Kuppelnormalen (16°) und Dreieckszahl an, alle an der Ursache behoben. |
@@ -589,7 +597,8 @@ Aus der GPU-Sandbox gesichert, noch nicht abgenommen: Krustenplatten statt roter
 
 ## COMMITS
 
-- **`THIS`:** 2MB: Quittung. 2N: Zwischenstand aus der GPU-Sandbox gesichert.
+- **`THIS`:** 2N: Automatenwerke mit Greiferbahn, schwarze Kruste, dunkler Dunst, Nacht im Licht der Schmelze, Lampen statt Leuchtlinien.
+- **`bfdcfac1e0ad17125a916bff2ec6acd15b2c5f90`:** 2MB: Quittung. 2N: Zwischenstand aus der GPU-Sandbox gesichert.
 - **`e9ba7cfb295fa672f51febc148bbb92fc77a130b`:** 2MB: Gaskaverne, Hochtrasse, Klamm, Pumpstollen, Siedlung, Druckkapseln. Kein Fels mehr über höheren Straßen, Kuppeln ohne Sternmuster.
 - **`d8ded6c79c1db033ef5d49ad8bb860796139bd2e`:** 2MA: Quittung. 2MB: Zwischenstand aus der GPU-Sandbox gesichert.
 - **`14c2b8fc3d60e8ca682eb9cbee93f40bf51acca6`:** 2M: Quittung. 2MA: Druckschleuse, Hauptsammler, Rohrdach, Schwefelstollen, Sumpfklamm, Absaughaube, brennende Senke. Messlauf unabhängig vom Modellbau.

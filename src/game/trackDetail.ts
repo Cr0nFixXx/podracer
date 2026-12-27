@@ -1,3 +1,4 @@
+import { footLamps } from './render/lavaGround';
 import * as THREE from 'three/webgpu';
 import { type BuildingSet, dice, pieceQuality } from './buildings';
 import { buildGantry } from './buildings/pieces';
@@ -27,7 +28,7 @@ const ssInv = (a: number, b: number, x: N) => oneMinus(smoothstep(b, a, x));
  *  - TV camera towers, angled space-truss sponsor gantries, and mineral-crater geyser/lava vents
  */
 type Disp = { dispose: () => void }[];
-export interface DetailOpts { /** materials of what is built in this world, and how finely */ builds?: BuildingSet; geometry?: number;
+export interface DetailOpts { /** the next chain draws this world */ core?: boolean; /** materials of what is built in this world, and how finely */ builds?: BuildingSet; geometry?: number;
   across: number; disp: number; detail: number; tvCams: THREE.Vector3[]; batcher: StaticBatcher; groundTex?: TexSet; heightAt?: (x: number, z: number) => number;
   /** 2026-11-23: the wind-blown drifts are strips of the world's loose ground (sand, snow): `mat` = its alpha-blended surface material
    *  (world-space UVs with `tile` metres per repeat, vertex attribute `aFade`), `same` = the surfaces that are this ground themselves
@@ -217,7 +218,8 @@ export function addTrackDetail(td: TrackData, theme: ThemeDef, group: THREE.Grou
     }
   }
   addStrip(rp, ru, ri, railMat, false, 5600);
-  addStrip(gp, gu, gi, glowMat, false, 5600);
+  const railGlow = theme.id === 'lava' && o.core ? footLamps(barrier, 'x') : glowMat; if (railGlow !== glowMat) disp.push(railGlow); // (2N: no lines of light on the lava world)
+  addStrip(gp, gu, gi, railGlow, false, 5600);
   addStrip(fp, fuA, fi, fieldMat, false, 4200); // chunked + frustum-culled so distant energy barriers never draw!
   // Compound H-beam guard-rail post with angled outer brace, base flange & plasma-projector mast tip
   const postGeo = mergeGeometries([
@@ -545,7 +547,7 @@ export function addTrackDetail(td: TrackData, theme: ThemeDef, group: THREE.Grou
   /** Takes the rail away between two of its samples, 4 m around a point: its triangles are folded into nothing. The post there goes too. */
   let railMeshes: THREE.Mesh[] | null = null;
   const dropRail = (x: number, y: number, z: number, tx: number, tz: number) => {
-    railMeshes ??= (() => { const l: THREE.Mesh[] = []; group.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh && m.geometry.index && (m.material === railMat || m.material === glowMat) && !(m as THREE.InstancedMesh).isInstancedMesh) l.push(m); }); return l; })();
+    railMeshes ??= (() => { const l: THREE.Mesh[] = []; group.traverse(o => { const m = o as THREE.Mesh; if (m.isMesh && m.geometry.index && (m.material === railMat || m.material === railGlow) && !(m as THREE.InstancedMesh).isInstancedMesh) l.push(m); }); return l; })();
     for (const m of railMeshes) {
       const g = m.geometry, p = g.attributes.position, idx = g.index!; if (!g.boundingSphere) g.computeBoundingSphere(); if (g.boundingSphere!.center.distanceTo(new THREE.Vector3(x, y, z)) > g.boundingSphere!.radius + 4) continue; let hit = false;
       for (let i = 0; i < idx.count; i += 3) {

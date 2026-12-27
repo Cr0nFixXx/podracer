@@ -58,6 +58,8 @@ import { buildSmoke, type SmokeSrc } from './smoke';
 import { buildLife, type LifeAudio, type PodPos } from './wildlife';
 import { devilHomes, DustDevils } from './dustDevils';
 import { RefineryLand, refinerySites } from './refineryLand';
+import { FoundryLand, foundrySites } from './foundryLand';
+import { footCracks, footLamps } from './render/lavaGround';
 import { HOOD_SIDE, underLid, wallLid } from './wallLid';
 import { buildCourse, courseLand, coursePlaces, courseSand } from './courses';
 import { lanternsOf, openAt, skylightsOf, timbered } from './courses/boonta';
@@ -260,7 +262,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   // `lit` reads the baked light per vertex (vault, shelves, end walls), `flat` has a fixed amount (instanced stalactites).
   // A BUILT wall keeps the vault's own UVs instead (panels follow the tube; projected in world space their seams would cross it at
   // any angle) – that is the wall material, double-sided, as before 2026-11-23.
-  const caveOpts: CaveOpts = { core, tile: 15, strata: STRATA[theme.id], normalScale: 1.5, emissive: wallOpts.emissive, emissiveIntensity: wallOpts.emissiveIntensity };
+  const caveOpts: CaveOpts = { core, dry: theme.id === 'lava', tile: 15, strata: STRATA[theme.id], normalScale: 1.5, emissive: wallOpts.emissive, emissiveIntensity: wallOpts.emissiveIntensity };
   // How much of it depends on the world. In a dark one (lava, moon, crystal) the lamps are all the light a tunnel has: CAVE_LIGHT[0].
   // In a bright one the fill light of the sky already lights the rock, the lamps only add a little: CAVE_LIGHT[1] – with the dark
   // amount the jungle cave glowed lime green, three to five times brighter than the land outside. Measure = the luminance of the
@@ -272,7 +274,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const gLum = lumOf((THEMES[theme.id] ?? theme).hemiGround), gNow = lumOf(theme.hemiGround);
   const gT = Math.min(1, gLum / 0.08), dayGain = CAVE_LIGHT[0] + (CAVE_LIGHT[1] - CAVE_LIGHT[0]) * gT * gT * (3 - 2 * gT);
   const caveGain = Math.min(CAVE_LIGHT[0], dayGain * (1 + 2 * Math.max(0, 1 - gNow / Math.max(1e-4, gLum))));
-  const lampLight = new THREE.Color(theme.barrierColor).lerp(new THREE.Color('#ffffff'), 0.5).multiplyScalar(caveGain);
+  const tube = theme.id === 'lava' && core, lampLight = (tube ? new THREE.Color('#ffd9bd').multiplyScalar(0.42) : new THREE.Color(theme.barrierColor).lerp(new THREE.Color('#ffffff'), 0.5)).multiplyScalar(caveGain); // (2N: black rock in lamp light, not pink rock)
   const tubeWall: THREE.Material | null = builtWall ? wallMat.clone() : null;
   if (tubeWall) { tubeWall.side = THREE.DoubleSide; tubeWall.name = 'tunnelWall'; disposables.push(tubeWall); }
   const caveRock: CaveRock = tubeWall ? { lit: tubeWall, flatMat: tubeWall, flat: () => tubeWall }
@@ -882,6 +884,9 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   // plan step 2M: the refinery that has outgrown its land
   const plantGround = { heightAt: drawn.heightAt, edgeDist: field.edgeDist, wet: drawn.wet }, works = gfx.engine === 'next' && theme.id === 'malastare' ? new RefineryLand(refinerySites(td, plantGround, (x, z, r) => roadClear(x, z, r) && stands.every(p => Math.hypot(p.x - x, p.z - z) > p.r + r), 7703 + td.N), plantGround, builds, geoQ >= 3 ? 0.6 : geoQ === 2 ? 0.45 : 0.32, 7703) : null;
   let ambienceLight = 1; if (works) { group.add(works.group); disposables.push(works); group.userData.works = works; }
+  // plan step 2N: works that run by themselves, few and large
+  const foundry = gfx.engine === 'next' && theme.id === 'lava' ? new FoundryLand(foundrySites(td, plantGround, (x, z, r) => roadClear(x, z, r) && stands.every(p => Math.hypot(p.x - x, p.z - z) > p.r + r), 9203 + td.N), plantGround, builds, geoQ >= 3 ? 0.6 : geoQ === 2 ? 0.45 : 0.32, 9203) : null;
+  if (foundry) { group.add(foundry.group); disposables.push(foundry); group.userData.foundry = foundry; }
   group.add(people.group, eyes.group); group.userData.onlookers = people.spots; group.userData.eyes = eyes.ways;
 
   // ---- Session 20: Oovo IV orbits a banded gas giant – lit by the real sun (phase), always at the same place in the sky ----
@@ -935,7 +940,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   }
   const driftSurf = theme.id === 'ice' ? SURF.snow : theme.id === 'desert' || theme.id === 'mesa' ? SURF.sand : -1;
   const drift = surfBlend.has(driftSurf) ? { mat: surfBlend.get(driftSurf)!, tile: SURFACES[driftSurf].tex!.tile, same: [driftSurf, theme.id === 'ice' ? SURF.powder : SURF.dunes] } : undefined;
-  const detail = addTrackDetail(td, theme, group, disposables, rng, rockMat, { across, disp: roadDispOff, detail: gfx.detail, builds, geometry: geoQ, tvCams, batcher, groundTex, heightAt: (x, z) => groundMin(x, z, 1.8), drift });
+  const detail = addTrackDetail(td, theme, group, disposables, rng, rockMat, { core, across, disp: roadDispOff, detail: gfx.detail, builds, geometry: geoQ, tvCams, batcher, groundTex, heightAt: (x, z) => groundMin(x, z, 1.8), drift });
   breakage.dropRail = detail.dropRail;
   batcher.build(group, disposables);
 
@@ -968,7 +973,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     breakage.show(cam);
   };
   const update = (t: number, cam?: THREE.Vector3, pods?: PodPos[]) => {
-    smoke.update(t); life.update(t, pods); people.update(t, cam, pods); eyes.update(t, pods); devils?.update(t); works?.update(t, 1 - ambienceLight); course?.update(t, cam, pods); for (const a of starts) a.react(t, pods); detention?.(t);
+    smoke.update(t); life.update(t, pods); people.update(t, cam, pods); eyes.update(t, pods); devils?.update(t); works?.update(t, 1 - ambienceLight); foundry?.update(t, 1 - ambienceLight); course?.update(t, cam, pods); for (const a of starts) a.react(t, pods); detention?.(t);
     if (cam && plants) plants.step(cam, (pods as (PodPos & { vel?: THREE.Vector3; input?: { throttle: number } })[] | undefined ?? []).filter(p => !(p.dead > 0)).map(p => ({ x: p.pos.x, y: p.pos.y, z: p.pos.z, vx: p.vel?.x ?? 0, vz: p.vel?.z ?? 0, load: p.input?.throttle ?? 0.4 })));
     if (cam) view(cam);
     props.update(t); detail.update(t); mech.update(t); flyers.update(t); prison?.update(t, cam, pods); snowDeck?.update();
@@ -1121,7 +1126,7 @@ function buildBridges(
       // Glowing futuristic navigation strips along both outer bridge fascias (highly readable from the underpass below!)
       const gr = lPos.length / 3;
       for (const [lat, py] of [[-(hw + 0.94), eL - 0.72], [-(hw + 0.94), eL - 1.02], [hw + 0.94, eR - 0.72], [hw + 0.94, eR - 1.02]]) {
-        lPos.push(s.x + s.rx * lat, py, s.z + s.rz * lat); lUv.push(0, 0);
+        lPos.push(s.x + s.rx * lat, py, s.z + s.rz * lat); lUv.push(0, s.s);
       }
       if (pGlow >= 0) for (const k of [0, 2]) lInd.push(pGlow + k, gr + k, pGlow + k + 1, pGlow + k + 1, gr + k, gr + k + 1);
       pGlow = gr;
@@ -1170,7 +1175,7 @@ function buildBridges(
     const m = new THREE.Mesh(g, sm); m.castShadow = true; m.receiveShadow = true; group.add(m); disp.push(g);
   }
   if (lInd.length) {
-    const lm = new THREE.MeshBasicMaterial({ color: new THREE.Color(theme.barrierColor).multiplyScalar(1.45), side: THREE.DoubleSide });
+    const lm = theme.id === 'lava' ? footLamps(new THREE.Color(theme.barrierColor)) : new THREE.MeshBasicMaterial({ color: new THREE.Color(theme.barrierColor).multiplyScalar(1.45), side: THREE.DoubleSide });
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(lPos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(lUv, 2)); g.setIndex(lInd);
     group.add(new THREE.Mesh(g, lm)); disp.push(g, lm);
   }
@@ -1590,7 +1595,7 @@ function buildTunnel(
         const addVein = (sd: number, open: boolean, prev: number) => {
           if (open) return -1;
           const rv = veinB.pos.length / 3, vl = sd * (s.hw + 0.75 + Math.sin(i * 0.17 + sd) * 0.3);
-          put(veinB, s, vl - 0.2, 0.5, 0, 0); put(veinB, s, vl + 0.2, 0.5, 1, 0);
+          const vw = theme.id === 'lava' ? 0.42 : 0.2; put(veinB, s, vl - vw, 0.5, 0, s.s); put(veinB, s, vl + vw, 0.5, 1, s.s);
           if (prev >= 0) veinB.ind.push(prev, prev + 1, rv, prev + 1, rv + 1, rv);
           return rv;
         };
@@ -1633,7 +1638,7 @@ function buildTunnel(
         }
         pBerm = rb2;
         const rg2 = glowB.pos.length / 3;
-        for (const sd of [-1, 1]) { put(glowB, s, sd * (s.hw - 0.9), D + 0.08, 0, 0); put(glowB, s, sd * (s.hw - 0.5), D + 0.08, 1, 0); }
+        for (const sd of [-1, 1]) { put(glowB, s, sd * (s.hw - 0.9), D + 0.08, 0, s.s); put(glowB, s, sd * (s.hw - 0.5), D + 0.08, 1, s.s); }
         if (pGlow >= 0) for (const a of [0, 2]) glowB.ind.push(pGlow + a, pGlow + a + 1, rg2 + a, pGlow + a + 1, rg2 + a + 1, rg2 + a); pGlow = rg2;
       } else if (underP) { // sleek protective rock/concrete hood over bridge-underpass tunnel (stays well below bridge soffit!)
         const dw = Wd + 1.2, fw = dw + 10 + D * 0.4, r = berm.pos.length / 3;
@@ -1740,8 +1745,9 @@ function buildTunnel(
   if (caveBerm.ind.length) add(geo(caveBerm), m2, true);
   if (steel.ind.length) { const sm = (ribMat as THREE.MeshStandardMaterial).clone(); sm.side = THREE.DoubleSide; disp.push(sm); add(geo(steel), sm, true); }
   const lm = new THREE.MeshBasicMaterial({ color: new THREE.Color(theme.barrierColor).multiplyScalar(1.5), side: THREE.DoubleSide }); disp.push(lm);
-  if (glowB.ind.length) add(geo(glowB), lm);
-  if (veinB.ind.length) add(geo(veinB), mine?.glow ?? lm);
+  const foot = theme.id === 'lava' && builds ? footLamps(new THREE.Color(theme.barrierColor)) : lm; if (foot !== lm) disp.push(foot);
+  if (glowB.ind.length) add(geo(glowB), foot);
+  if (veinB.ind.length) { const seam = theme.id === 'lava' ? footCracks() : null; if (seam) disp.push(seam); add(geo(veinB), seam ?? mine?.glow ?? lm); }
   if (ribs.length) { const rg = mergeGeometries(ribs)!; ribs.forEach(x => x.dispose()); const rm = new THREE.Mesh(rg, ribMat); rm.receiveShadow = true; group.add(rm); disp.push(rg); }
   const lg = new THREE.BoxGeometry(1.3, 0.28, 3.4); disp.push(lg);
   if (lamps.length && path.alt === 'mine' && rock.tired) {

@@ -480,6 +480,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
 }
 
 export interface CaveOpts {
+  /** no water seeps through this rock (a lava tube): no smooth patches in which the lamps shine */ dry?: boolean;
   /** next chain (plan step 1H): gloss that does not flicker, hollows that see less light */ core?: boolean;
   /** metres per repeat of the photo set */
   tile: number;
@@ -516,7 +517,7 @@ export function caveMaterial(set: TexSet, o: CaveOpts) {
   let col: N = stone.rgb.mul(mix(float(1 - macroAmt), float(1 + macroAmt * 0.8), macroV));
   if (o.strata) col = col.mul(strataTint(o.strata));
   // Cool seepage in recesses and a warmer crust across projecting ledges.
-  const seep = smoothstep(0.48, 0.746, texture(macro, pw.xz.mul(0.042).add(pw.y.mul(0.008))).r.add(bend.x.mul(0.21)));
+  const seep = o.dry ? float(0) : smoothstep(0.48, 0.746, texture(macro, pw.xz.mul(0.042).add(pw.y.mul(0.008))).r.add(bend.x.mul(0.21)));
   mat.colorNode = col.mul(mix(vec3(1.024, 0.992, 0.969), vec3(0.639, 0.721, 0.784), seep));
 
   // Relief: per projection the slope along (u, v) of the normal map, plus a finer copy of it close to the camera; z carries the roughness.

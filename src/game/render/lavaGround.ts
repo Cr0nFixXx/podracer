@@ -3,19 +3,20 @@
 // full of ash. Only over hot stretches one looks down into a gap and sees the glow, brighter the wider it is – no net of lines any more.
 // The land: ash on what is level, bare basalt where the wind takes it off, sheets of glass, glowing cracks only low down near the melt.
 // The rock: columns, as basalt cools. Nothing here loads a picture of its own, the ground needs its room for textures.
+import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { meltLight, RAFT, raftAt } from '../lavaCrust';
 import { macroTexture } from '../textures';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { abs, clamp, dot, exp, float, floor, fract, fwidth, max, min, mix, normalWorldGeometry, oneMinus, positionWorld, select, sin, smoothstep, step, texture, time, vec2, vec3 } = TSL;
+const { abs, clamp, dot, exp, float, floor, fract, fwidth, max, min, mix, normalWorldGeometry, oneMinus, positionWorld, select, sin, smoothstep, step, texture, time, uv, vec2, vec3 } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 
 /** Mean size of a slab (m), half width of a gap between two of them from … to (m). Few gaps are wide: the share goes with the third power. */
 export const SLAB = 5.6, GAP: [number, number] = [0.018, 0.2];
-export const ASH: [number, number, number] = [0.172, 0.166, 0.159], GLASS: [number, number, number] = [0.0115, 0.012, 0.0135];
+export const ASH: [number, number, number] = [0.128, 0.1245, 0.12], GLASS: [number, number, number] = [0.0115, 0.012, 0.0135];
 const hash = (x: N): N => fract(sin(x.mul(91.3458)).mul(47453.5453));
 
 /** `P` = metres in the world, `across` = −1 … 1 from edge to edge, `half` = half the width of the road, `along` = metres along it. */
@@ -47,9 +48,9 @@ export function crustPan(P: N, across: N, half: number, along: N): { col: N; til
  *  what the melt throws on it from below: the only lamp of this world at night, gone some 40 m above it. */
 export function lavaLand(p: { xz: N; y: N; up: N; rock: N; low: N; level: number }): { col: N; share: N; rough: N; tilt: N; glow: N; light: N } {
   const P = p.xz, mac = macroTexture(), foot = max(fwidth(P.x), fwidth(P.y)), near = oneMinus(smoothstep(0.05, 0.4, foot)), wide = texture(mac, P.mul(1 / 171)), mid = texture(mac, P.mul(1 / 37).add(0.41)), small = texture(mac, P.mul(1 / 8.7).add(0.17)), fine = texture(mac, P.mul(1 / 2.3).add(0.67)), above = p.y.sub(p.level).max(0);
-  const soil = oneMinus(p.rock), ash = smoothstep(0.4, 0.66, wide.r.mul(0.36).add(mid.g.mul(0.32)).add(small.r.mul(0.2)).add(p.up.sub(0.93).mul(2.4)).add(0.06)).mul(oneMinus(p.low.mul(0.6)));
+  const soil = oneMinus(p.rock), ash = smoothstep(0.47, 0.64, wide.r.mul(0.44).add(mid.g.mul(0.34)).add(small.r.mul(0.2)).add(p.up.sub(0.93).mul(1.7)).sub(0.01)).mul(oneMinus(p.low.mul(0.6))).mul(0.93);
   const glass = smoothstep(0.66, 0.74, mid.r.mul(0.6).add(small.b.mul(0.42))).mul(oneMinus(ash)).mul(smoothstep(0.75, 0.95, p.up)), ropes = sin(dot(P, vec2(0.83, 0.56)).mul(4.1).add(mid.r.mul(34)).add(small.g.mul(6)));
-  let col: N = mix(vec3(0.03, 0.0295, 0.0295), vec3(0.074, 0.071, 0.068), clamp(mid.b.mul(0.5).add(small.r.mul(0.35)).add(fine.g.mul(0.3)).sub(0.1), 0, 1)).mul(ropes.mul(near).mul(0.13).add(1)); col = mix(col, vec3(...ASH).mul(fine.r.mul(0.24).add(small.g.mul(0.24)).add(0.66)), ash); col = mix(col, vec3(...GLASS), glass);
+  let col: N = mix(vec3(0.021, 0.0208, 0.021), vec3(0.058, 0.0565, 0.055), clamp(mid.b.mul(0.5).add(small.r.mul(0.35)).add(fine.g.mul(0.3)).sub(0.1), 0, 1)).mul(ropes.mul(near).mul(0.13).add(1)); col = mix(col, vec3(...ASH).mul(fine.r.mul(0.24).add(small.g.mul(0.24)).add(0.66)), ash); col = mix(col, vec3(...GLASS), glass);
   const rough = mix(mix(float(0.86).sub(fine.g.mul(0.12)), float(0.97), ash), fine.r.mul(0.14).add(0.1), glass), tilt = small.rg.sub(0.5).mul(0.3).add(fine.rg.sub(0.5).mul(near).mul(0.42)).add(vec2(0.83, 0.56).mul(ropes).mul(near).mul(0.12).mul(oneMinus(ash))).mul(oneMinus(ash.mul(0.55)));
   // cracks: a net of noise, seen into only close to the melt and over a few hot fields
   const melt = p.level > -1e8, close = melt ? exp(above.mul(-1 / 13)) : float(0), field = smoothstep(0.6, 0.78, wide.b.mul(0.6).add(mid.b.mul(0.42))), hot = clamp(close.mul(0.9).add(field.mul(0.55)), 0, 1).mul(soil).mul(oneMinus(ash.mul(0.85))), net = mix(mid.b, small.b, 0.55), crack = smoothstep(0.735, 0.84, net), core = smoothstep(0.79, 0.93, net);
@@ -65,4 +66,19 @@ export function basaltColumns(): { m: N; tone: N } {
   const side = min(f, oneMinus(f)).sub(own.mul(0.05)), joint = oneMinus(smoothstep(0.02, max(foot.mul(1.4), 0.085), side)), v = p.y.div(own.mul(1.5).add(1.7)).add(hash(id.add(31.1)).mul(9)), q = fract(v), cross = oneMinus(smoothstep(0.012, max(fwidth(v).mul(1.4), 0.05), min(q, oneMinus(q)))).mul(0.6), block = hash(id.mul(3.1).add(floor(v)).add(0.5));
   const m = smoothstep(0.42, 0.56, texture(mac, vec2(run.mul(1 / 97), p.y.mul(1 / 260)).add(0.19)).r.mul(0.62).add(bend.b.mul(0.4))).mul(oneMinus(smoothstep(0.3, 0.62, abs(n.y)))).mul(oneMinus(smoothstep(0.16, 0.5, foot)));
   return { m, tone: own.mul(0.42).add(block.mul(0.22)).add(0.72).mul(f.sub(0.5).mul(0.26).add(1)).mul(oneMinus(max(joint, cross).mul(0.72))) };
+}
+
+/** Single lamps instead of one line of light, on the foot of a tunnel and on top of the rails: a plate of glass behind a ceramic hood every nine
+ *  metres. `along` = the axis of the UVs that counts metres of road. */
+export function footLamps(tint: THREE.Color, along: 'x' | 'y' = 'y'): THREE.MeshBasicNodeMaterial {
+  const m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide }), at = fract((along === 'x' ? uv().x : uv().y).div(9)).mul(9), lit = smoothstep(0.12, 0.3, at).mul(oneMinus(smoothstep(1.35, 1.55, at))), rim = smoothstep(0, 0.12, at).mul(oneMinus(smoothstep(1.55, 1.7, at)));
+  m.name = 'Fusslampe'; m.colorNode = mix(vec3(0.012, 0.0115, 0.011), mix(vec3(0.05, 0.047, 0.043), vec3(tint.r, tint.g, tint.b).mul(1.5), lit), rim); return m;
+}
+
+/** The foot of a lava tube has torn away from its floor: cracks that wander, open and close, with melt deep in them. uv.x = across, uv.y = metres along. */
+export function footCracks(): THREE.MeshBasicNodeMaterial {
+  const m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide }), mac = macroTexture(), P = positionWorld.xz, a = texture(mac, P.mul(1 / 19)), b = texture(mac, P.mul(1 / 4.3).add(0.37)), c = texture(mac, P.mul(1 / 57).add(0.11));
+  const off = uv().x.sub(0.5).sub(a.r.sub(0.5).mul(0.62)).sub(b.g.sub(0.5).mul(0.34)).abs(), open = smoothstep(0.5, 0.72, c.g.mul(0.6).add(a.b.mul(0.42))).mul(b.r.mul(0.6).add(0.5)).mul(0.2), core = oneMinus(smoothstep(open.mul(0.35), open.max(0.004), off)).mul(step(0.012, open));
+  const beat = texture(mac, vec2(c.r.mul(5).add(time.mul(0.013)), 0.27)).r.mul(0.6).add(0.6); m.name = 'Fussriss'; m.maskNode = core.greaterThan(0.02);
+  m.colorNode = meltLight(clamp(core.mul(open.mul(2.4).add(0.42)).mul(beat), 0, 1)).mul(1.35); return m;
 }

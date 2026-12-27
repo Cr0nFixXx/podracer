@@ -735,14 +735,16 @@ export function lavaSeaMaterial(lava: TexSet, sim?: LavaLook, core = false) {
     nxy = mix(nxy.mul(0.62), nxy, rafts.raft).add(rafts.slope);
   }
   const hotCore = smoothstep(0.54,0.99,heat);
-  const basalt = mix(vec3(0.009,0.006,0.006),vec3(0.067,0.045,0.034),rafts ? cooled.mul(0.55).add(rafts.tone.mul(0.5)) : cooled);
-  mat.colorNode = mix(basalt.add(c1.rgb.mul(rafts ? rafts.raft.mul(-0.17).add(0.26) : 0.26)),vec3(0.28,0.055,0.012),heat);
+  // (next chain, plan step 2N: crust is black and grey rock, and melt has hardly a colour of its own – it is seen by its light. A red albedo made
+  //  the whole lake a red field in the sun.)
+  const basalt = rafts ? mix(vec3(0.0115, 0.0112, 0.011), vec3(0.079, 0.0765, 0.073), cooled.mul(0.55).add(rafts.tone.mul(0.5))) : mix(vec3(0.009,0.006,0.006),vec3(0.067,0.045,0.034),cooled);
+  mat.colorNode = mix(basalt.add(rafts ? vec3(dot(c1.rgb, vec3(0.2126, 0.7152, 0.0722))).mul(rafts.raft.mul(-0.17).add(0.26)) : c1.rgb.mul(0.26)), rafts ? vec3(0.026, 0.013, 0.008) : vec3(0.28,0.055,0.012), heat);
   mat.normalNode = transformNormalToView(normalize(vec3(nxy.x, float(1.0), nxy.y)));
   const gloss = mix(float(0.76), float(0.17), heat);
   mat.roughnessNode = core ? calmGloss(gloss, nxy) : gloss;
   mat.metalness = 0.04; mat.envMapIntensity = 0.84;
   const pulse = sin(SWELL.clock.mul(1.6).add(wp.x.mul(0.073)).add(wp.y.mul(0.092))).mul(0.071).add(0.92);
   const radiance = rafts ? (wake ? mix(rafts.light, meltLight(heat), smoothstep(0.05, 0.4, wake.heat)) : rafts.light) : mix(color('#cb2806'), color('#ffab33'), hotCore).mul(heat).mul(1.63);
-  mat.emissiveNode = radiance.add(color('#a72b06').mul(patch.mul(0.069).add(0.034)).mul(rafts ? 0.4 : 1)).mul(pulse);
+  mat.emissiveNode = radiance.add(color('#a72b06').mul(patch.mul(0.069).add(0.034)).mul(rafts ? 0.12 : 1)).mul(pulse);
   return mat;
 }

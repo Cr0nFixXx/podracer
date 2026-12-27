@@ -1,6 +1,7 @@
 // ===== Session 16+: sci-fi track dressing =====
 //  - flush road-conforming running edge light strips (sci-fi worlds, bridges & every tunnel/cave)
 //  - grounded holographic info panels on projector masts, cantilevered hover beacons, energy conduits
+import { footLamps } from './render/lavaGround';
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -50,9 +51,9 @@ export function addSciFi(td: TrackData, theme: ThemeDef, group: THREE.Group, dis
     }
     if (ind.length) {
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); g.setIndex(ind); g.computeVertexNormals();
-      const m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide });
-      const run = fract(uv().y.mul(1 / 28).sub(time.mul(1.5)));
-      m.colorNode = vec3(glowC.r, glowC.g, glowC.b).mul(pow(run, 5.0).mul(2.4).add(0.55));
+      // (plan step 2N: single lamps on the lava world, a running line of light everywhere else)
+      const m = theme.id === 'lava' ? footLamps(glowC) : new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide });
+      if (theme.id !== 'lava') { const run = fract(uv().y.mul(1 / 28).sub(time.mul(1.5))); m.name = 'Lauflicht'; m.colorNode = vec3(glowC.r, glowC.g, glowC.b).mul(pow(run, 5.0).mul(2.4).add(0.55)); }
       const mesh = new THREE.Mesh(g, m); mesh.frustumCulled = false; group.add(mesh); disp.push(g, m);
     }
   }

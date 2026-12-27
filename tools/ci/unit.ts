@@ -1,6 +1,8 @@
 import { Kit as BuildKit } from '../../src/game/buildings/kit';
 import { HOOD_SIDE, underLid, wallLid } from '../../src/game/wallLid';
 import { PLANT_OFF, RefineryLand, refinerySites } from '../../src/game/refineryLand';
+import { carAt, foundrySites, FoundryLand, hoist, WORKS_APART, WORKS_OFF } from '../../src/game/foundryLand';
+import { MELT, meltColour } from '../../src/game/lavaCrust';
 import { HOLLOW, hollowAt, pipeworksLand, Rohrwerk } from '../../src/game/courses/pipeworks';
 import { blisterGeometry, gasColour } from '../../src/game/render/seep';
 import { dryTunnels } from '../../src/game/dryTunnels';
@@ -7513,6 +7515,26 @@ test('Methan-Derby: the settlement stands in the lake behind the cavern, rime fo
 test('Messlauf: how many dice the models throw while they are built does not change the race', () => {
   const run = (n: number) => { const b = new Bench(1); b.deal(); const lines = [Math.random()]; for (let p = 0; p < 3; p++) { b.aside(() => { for (let i = 0; i < n * (p + 1); i++) Math.random(); }); lines.push(Math.random()); } b.dispose(); return lines; }; eq(run(0), run(57), 'lines of the rivals:');
   const b = new Bench(1); b.deal(); let after = 0; try { b.aside(() => { throw new Error('torn'); }); } catch { after = Math.random(); } b.dispose(); eq(after, run(0)[0], 'a model that fails gives the dice back:');
+});
+test('foundries: the works of the lava world are few, large and of all four kinds, and nothing of them comes near a road', () => {
+  for (const id of ['magma', 'ashfall']) {
+    const { td, input } = courseInput(id), ground = { heightAt: input.heightAt, edgeDist: input.edgeDist }, plants = foundrySites(td, ground, () => true, 9203 + td.N); ok(plants.length >= 8 && plants.length <= 18, `${id}: ${plants.length} plants`); eq([...new Set(plants.map(p => p.kind))].sort(), [0, 1, 2, 3], `${id}: kinds of plant:`);
+    for (const [i, p] of plants.entries()) { ok(p.size >= 1.15, `${id}: plant ${i} has size ${p.size}`); ok(input.edgeDist(p.x, p.z) >= WORKS_OFF, `${id}: plant ${i} stands ${input.edgeDist(p.x, p.z).toFixed(0)} m beside a road`); for (const o of plants.slice(i + 1)) ok(Math.hypot(p.x - o.x, p.z - o.z) >= WORKS_APART, `${id}: two plants in one spot`); }
+    const land = new FoundryLand(plants, ground, input.skins, 0.32, 9203); ok(land.runs.length >= 3, `${id}: ${land.runs.length} rails`);
+    land.group.traverse(o => { if (o.name !== 'Automatenwerk') return; const im = o as THREE.InstancedMesh, a = im.geometry.attributes.position, m = new THREE.Matrix4(), v = new THREE.Vector3(); let wide = 0, high = 0; for (let k = 0; k < a.count; k++) if (a.getY(k) > 0.4) { wide = Math.max(wide, Math.hypot(a.getX(k), a.getZ(k))); high = Math.max(high, a.getY(k)); } ok(high > 13, `a plant is only ${high.toFixed(1)} m high`); for (let n = 0; n < im.count; n++) { im.getMatrixAt(n, m); v.setFromMatrixPosition(m); ok(wide * m.getMaxScaleOnAxis() < input.edgeDist(v.x, v.z) - 6, `${id}: a plant ${wide.toFixed(0)} m wide reaches a road`); } });
+    clearOfRoads(td, land.group, ['Greiferbahn'], []);
+    // the claw cars and their blocks: always on the rail or over the pit, whatever the time
+    const seen = new THREE.Vector3(), M = new THREE.Matrix4(), cars = land.group.getObjectByName('Greifer') as THREE.InstancedMesh; for (const t of [0, 7.3, 41, 600.5, 5000]) { land.update(t, 1); land.runs.forEach((r, i) => { cars.getMatrixAt(i, M); seen.setFromMatrixPosition(M); let d = 1e9; for (let k = 1; k < r.way.length; k++) d = Math.min(d, new THREE.Line3(r.way[k - 1] as never, r.way[k] as never).closestPointToPoint(seen, true, new THREE.Vector3()).distanceTo(seen)); ok(d < 1.3, `${id}: a car is ${d.toFixed(1)} m off its rail at ${t} s`); }); } land.dispose();
+  }
+  // a car goes out loaded and comes back empty without a jump, and the crane never drops a block in the air
+  let was = carAt(0, 300, 0.2); for (let t = 0.05; t < 70; t += 0.05) { const c = carAt(t, 300, 0.2); ok(Math.abs(c.s - was.s) * 300 < 1.2, `a car jumps ${(Math.abs(c.s - was.s) * 300).toFixed(1)} m at ${t.toFixed(1)} s`); was = c; }
+  let h = hoist(0, 0); for (let t = 0.05; t < 44; t += 0.05) { const n = hoist(t, 0); ok(Math.abs(n.x - h.x) < 0.05 && Math.abs(n.down - h.down) < 0.06, `the crane jumps at ${t.toFixed(1)} s`); if (n.loaded !== h.loaded) ok(n.down > 0.68, `a block ${n.loaded ? 'appears' : 'vanishes'} in the air (down ${n.down.toFixed(2)})`); h = n; }
+});
+test('lava world: melt grows dark before it grows red, rock and light carry no red, and the night is lit from below', () => {
+  // half as hot = under a quarter of the light, and its orange has to stay orange
+  const lum = (c: number[]) => 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2], at = (x: number) => meltColour(x); ok(lum(at(0.5)) < 0.25 * lum(at(1)), `half as hot is ${(lum(at(0.5)) / lum(at(1))).toFixed(2)} of the light`); for (const x of [0.5, 0.75, 1]) ok(at(x)[1] / at(x)[0] > 0.17, `at ${x} the melt is red: ${at(x).map(v => v.toFixed(2))}`); ok(MELT.length === 5, 'numbers of the melt');
+  const T = THEMES.lava, red = (h: string) => { const c = new GPU3.Color(h); return c.r / Math.max(1e-4, (c.g + c.b) / 2); }; for (const h of [...T.palette.wall, ...T.palette.ground, ...T.palette.road]) ok(red(h) < 1.35, `${h} is red rock (${red(h).toFixed(2)})`);
+  const night = resolveEnvironment(T, 'night', 'clear').theme, storm = resolveEnvironment(T, 'day', 'dust').theme; ok(red(night.hemiGround) > 1.5 * red(night.hemiSky), 'the ground gives no warm light at night'); ok((night.stars ?? 1) < 0.2, 'stars through the smoke'); ok(red(storm.fogColor) < 1.6, `an ash storm is brown: ${storm.fogColor}`);
 });
 test('Malastare: rock, ground and light carry no poison green, its liquids do', () => {
   const t = THEMES.malastare, green = (h: string) => { const c = new GPU3.Color(h); return c.g > c.r * 1.05 && c.g > c.b * 1.05; }; for (const h of [...t.palette.wall, ...t.palette.ground, t.fogColor, t.hemiSky, t.hemiGround, t.barrierColor]) ok(!green(h), `${h} is green`);

@@ -3,7 +3,7 @@
 // light comes from. Stored as b = x / (x + 4) with the sRGB curve: the GPU undoes the curve, `decode` the rest (0 … 262).
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
-import { HAZE_LEVEL } from '../atmosphere';
+import { hazeLevel } from '../atmosphere';
 import { SKIES, SKY_CROP, type SkyName, type SkyPart } from '../skies';
 import { TO_SUN } from './surface';
 import amber from '../../assets/sky/amber.webp';
@@ -52,6 +52,8 @@ const SWAP = 2.5;
 export interface Smoke { grey: [number, number, number]; least: number }
 export const SMOKE: Record<string, Smoke | undefined> = { lava: { grey: [0.6, 0.545, 0.49], least: 0.34 } };
 const COOL = 1.7, MOST = 0.94;
+/** What the melt throws on the underside of the smoke: lost by day, by night the brightest part of the sky, low over the land. */
+export const EMBER: [number, number, number] = [0.0235, 0.0098, 0.0036];
 /** linear light in, linear light out; the same sum as in `colour` */
 export function smoked([r, g, b]: [number, number, number], s?: Smoke): [number, number, number] { if (!s) return [r, g, b]; const l = 0.2126 * r + 0.7152 * g + 0.0722 * b, k = Math.min(MOST, Math.max(0, ((b - r) / Math.max(l, 1e-4)) * COOL + s.least)); return [r + (l * s.grey[0] - r) * k, g + (l * s.grey[1] - g) * k, b + (l * s.grey[2] - b) * k]; }
 
@@ -84,14 +86,16 @@ export class SkyPhotos {
   /** radiance of the ground seen from above: what metal and water mirror below the horizon */ readonly ground = uniform(new THREE.Color(0.2, 0.17, 0.13));
   /** brightest value a reflection takes from the picture; the acceptance probe lifts it to see where a reflection puts the sun itself */ readonly cap = uniform(ENV_CAP * 0.55);
   /** colour of the air at the horizon, for the haze */ readonly horizon = new THREE.Color();
+  /** brightness of the haze against the sky, see `hazeLevel` */ private readonly level: number;
   /** rises with every visible change: the reflections are baked again */ version = 0;
-  private constructor(photos: Map<SkyName, { map: THREE.Texture; series: Float32Array }>, private readonly smoke?: Smoke) {
+  private constructor(photos: Map<SkyName, { map: THREE.Texture; series: Float32Array }>, private readonly smoke?: Smoke, theme = '') {
+    this.level = hazeLevel(theme);
     for (const [n, p] of photos) { this.maps.set(n, p.map); this.series.set(n, p.series); } const first = this.maps.values().next().value!;
     this.slots = [0, 1].map(() => ({ node: texture(first), gain: uniform(new THREE.Vector3(1, 1, 1)), turn: uniform(0), hor: uniform(new THREE.Vector3()), name: null }));
   }
   /** Loads every picture a race can reach. A broken file leaves the procedural sky in place. */
   static async load(names: SkyName[], width: number, theme = ''): Promise<SkyPhotos | undefined> {
-    try { const smoke = SMOKE[theme]; return new SkyPhotos(new Map(await Promise.all([...new Set(names)].map(async n => [n, await photo(n, width, smoke)] as const))), smoke); }
+    try { const smoke = SMOKE[theme]; return new SkyPhotos(new Map(await Promise.all([...new Set(names)].map(async n => [n, await photo(n, width, smoke)] as const))), smoke, theme); }
     catch (error) { console.warn('Racer: using the procedural sky', error); return undefined; }
   }
 
@@ -127,7 +131,7 @@ export class SkyPhotos {
   haze(d: N): N {
     const r = max(length(d.xz), 1e-3), c1 = d.x.div(r).negate(), s1 = d.z.div(r).negate(), W = this.waves as N[]; let c = c1, s = s1, sum: N = vec3(W[0]);
     for (let w = 1; w <= WAVES; w++) { sum = sum.add(vec3(W[w * 2 - 1]).mul(c)).add(vec3(W[w * 2]).mul(s)); const n = c.mul(c1).sub(s.mul(s1)); s = s.mul(c1).add(c.mul(s1)); c = n; }
-    return max(sum, vec3(W[0]).mul(0.25));
+    const air = max(sum, vec3(W[0]).mul(0.25)); return this.smoke ? air.add(vec3(...EMBER).mul(0.85)) : air;
   }
   /** Sum of everything a bake depends on: compare two of them to see whether the reflections are out of date. */
   state(): number[] { const [a, b] = this.slots, f = this.fade.value as number; return [this.version, f * 4, this.cap.value as number, ...[a, b].flatMap((s, i) => { const k = i ? f : 1 - f; return [s.gain.value.x * k, s.gain.value.y * k, s.gain.value.z * k]; }), this.ground.value.r, this.ground.value.g]; }
@@ -139,7 +143,7 @@ export class SkyPhotos {
       const b = s.node.sample(vec2(az.add(s.turn), clamp(v, 0.001, 0.94))).level(level).rgb, clean = b.mul(4).div(max(b.oneMinus(), 0.0152)), l = dot(clean, vec3(0.2126, 0.7152, 0.0722)), q = this.smoke, x: N = q ? mix(clean, vec3(...q.grey).mul(l), clamp(clean.z.sub(clean.x).div(max(l, 1e-4)).mul(COOL).add(q.least), 0, MOST)) : clean;
       return (env ? x.mul(clamp(float(this.cap).div(max(dot(x, vec3(0.2126, 0.7152, 0.0722)), 1e-3)), 0, 1)) : x).mul(s.gain);
     };
-    const sky = mix(one(this.slots[0]), one(this.slots[1]), this.fade);
+    const photos = mix(one(this.slots[0]), one(this.slots[1]), this.fade), sky = this.smoke ? photos.add(vec3(...EMBER).mul(exp(max(d.y, 0).mul(-4.4)))) : photos;
     return env ? mix(vec3(this.ground), sky, smoothstep(-0.05, 0.015, d.y)) : sky;
   }
   /** The rings of far mountains (terrain.ts, `addSkyline`) carry the colours of the painted sky. Here they stand in the haze of the photograph:
@@ -151,11 +155,11 @@ export class SkyPhotos {
       // Real mountains (terrain.ts, `addFarLand`): ground in the light of the sun, valleys darker than ridges, and with every kilometre more air.
       const m = new THREE.MeshBasicNodeMaterial({ fog: false, side: THREE.DoubleSide }), snow = !!far.userData.snow, to = positionWorld.sub(cameraPosition), away = length(to), n = normalize(normalWorldGeometry), sky = attribute('aLand', 'vec2'), sun = max(dot(n, TO_SUN), 0); m.name = 'Fernland';
       const steep = smoothstep(snow ? 0.62 : 0.5, snow ? 0.8 : 0.88, n.y).oneMinus(), body = vec3(this.ground).mul(mix(float(snow ? 1.7 : 1), float(snow ? 0.55 : 0.66), steep)).mul(sun.mul(1.3).add(0.32)).mul(clamp(sky.x.mul(1.9).add(0.05), 0.35, 1.35)); // (snow does not hold on a wall)
-      m.colorNode = mix(body, this.haze(to.div(away)).mul(HAZE_LEVEL), clamp(exp(away.mul(-1 / 7600)).oneMinus(), 0.25, 0.85)); far.material = m; this.painted.push(m);
+      m.colorNode = mix(body, this.haze(to.div(away)).mul(this.level), clamp(exp(away.mul(-1 / 7600)).oneMinus(), 0.25, 0.85)); far.material = m; this.painted.push(m);
     });
     world.traverse(o => {
       const mesh = o as THREE.Mesh; if (mesh.name !== 'skyline') return; const li = mesh.userData.layer as number, m = new THREE.MeshBasicNodeMaterial({ side: THREE.DoubleSide, fog: false }); m.name = 'Fernkulisse';
-      const fold = clamp(dot(attribute('color', 'vec3'), vec3(0.2126, 0.7152, 0.0722)).div(level), 0.4, 1.3), air = this.haze(normalize(positionWorld.sub(cameraPosition))).mul(HAZE_LEVEL);
+      const fold = clamp(dot(attribute('color', 'vec3'), vec3(0.2126, 0.7152, 0.0722)).div(level), 0.4, 1.3), air = this.haze(normalize(positionWorld.sub(cameraPosition))).mul(this.level);
       m.colorNode = mix(vec3(this.ground).mul(0.5), air, [0.62, 0.78, 0.9][li] ?? 0.9).mul(fold); mesh.material = m; this.painted.push(m);
     });
   }

@@ -122,3 +122,10 @@ Stand 26.12.2026. Was an der Strecke gebaut ist, entsteht im Baukasten [building
 - **Flüssigkeit neben Tunneln:** Ein See liegt flach bis zum Ufer. Verläuft ein Tunnel tiefer im Fels daneben, schneidet `dryTunnels.ts` ihn aus.
 - **Drehkörper im Baukasten:** `turn` legt die Textur auf Kappen flach auf. Für Lehm nicht, dort laufen die Ziegelreihen um die Kuppel.
 - **Dampf unter Tage:** `plumeSkin` mit `inside`, sonst leuchtet er im Tageslicht.
+
+## Lavawelt (2N)
+
+- **Rot kommt nur aus Licht.** Fels, Asche, Kruste und die Schmelze selbst haben keine rote Eigenfarbe. Farbe der Schmelze: `MELT` in `lavaCrust.ts`, sie wird dunkel, bevor sie rot wird. Der Test `lava world` prüft Farbtabellen, Nacht und Sturm.
+- **Keine Leuchtlinien.** Lichtbänder entlang der Strecke auf dieser Welt mit `footLamps` (`render/lavaGround.ts`) in einzelne Lampen auflösen. Betroffen waren Leitplanken, Schluchtwände (`scifi.ts`), Tunneldecks und Brückenkanten.
+- **Automatenwerke** (`foundryLand.ts`): wenige, große, fensterlose Anlagen. Bewegung folgt allein aus der Weltzeit (`carAt`, `hoist`), nie aus gezählten Bildern.
+- **Helligkeit des Dunstes** je Welt über `hazeLevel` in `atmosphere.ts`. `SkyPhotos` nimmt denselben Wert für die Fernkulisse.
