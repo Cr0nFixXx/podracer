@@ -1,3 +1,4 @@
+import { glassArch, glassStand, obsidianSkin, shift } from './render/obsidian';
 import { IceShards, strainOf } from './iceBreak';
 import { glacierSkin } from './render/glacier';
 import * as THREE from 'three';
@@ -306,7 +307,7 @@ export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Grou
       });
     } else {
       // Collapsing rock arch ('arch') OR fracturing glacier ice-bridge ('icefall') with deep terrain-anchored abutments!
-      const iceBridge = sp.type === 'icefall';
+      const iceBridge = sp.type === 'icefall', glass = !iceBridge && td.def.id === 'ashfall', glassMat = glass ? obsidianSkin() : null, splitMat = glass ? obsidianSkin(false) : null; if (glassMat && splitMat) disp.push(glassMat, splitMat); // (volcanic glass on the Aschefall-Sprint, plan step 2NB)
       const root = new THREE.Group(); root.position.set(s.x, s.y - 3, s.z); root.rotation.y = yaw; group.add(root);
       const Ra = sp.hw + 8, tube = (iceBridge ? 4.0 : 4.5) + h2(sp.idx, 3) * 1.5, segs = 9; const pieces: THREE.Mesh[] = [];
       (td.overheads ??= []).push({ idx: sp.idx, y0: 0, y1: 0, half: tube * 1.5, arch: { R: Ra, sy: 1.18, inner: tube * 1.3, yOff: -3, thick: tube * 2.5, sp: td.setPieces.indexOf(sp) } });
@@ -316,11 +317,12 @@ export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Grou
         const wSide = -sd;
         const yBot = footDrop(s, wSide, Ra, heightAt, isPrison) + 3; // relative to root at s.y - 3
         const pH = Math.max(8, 2.5 - yBot);
-        abutParts.push(cragRock(new THREE.CylinderGeometry(tube * 1.12, tube * 1.65, pH, iceBridge ? 7 : 11), 0.24, sp.idx + sd * 9).scale(1, 1, 1.45).translate(sd * Ra, yBot + pH * 0.5, 0));
+        abutParts.push(glass ? shift(glassStand(geometry >= 2 ? 13 : 9, 6.3, yBot - 1, 10 + 5 * h2(sp.idx, sd + 4), sp.idx + sd * 9), new THREE.Vector3(sd * (Ra + 0.6), 0, 0)) : cragRock(new THREE.CylinderGeometry(tube * 1.12, tube * 1.65, pH, iceBridge ? 7 : 11), 0.24, sp.idx + sd * 9).scale(1, 1, 1.45).translate(sd * Ra, yBot + pH * 0.5, 0));
       }
-      const abutG = merged(abutParts); disp.push(abutG); root.add(mesh(abutG, iceBridge ? iceMat : rockMat));
+      const abutG = merged(abutParts); disp.push(abutG); { const foot = mesh(abutG, iceBridge ? iceMat : glassMat ?? rockMat); if (glass) foot.name = 'Glasfuß'; root.add(foot); }
 
       for (let k = 0; k < segs; k++) {
+        if (glassMat) { const g = glassArch(k, segs, Ra, tube, sp.idx, geometry >= 2); g.computeBoundingBox(); const c = g.boundingBox!.getCenter(new THREE.Vector3()); shift(g, c.clone().negate()); disp.push(g); const m = mesh(g, glassMat); m.name = 'Glasbogen'; m.position.copy(c); root.add(m); pieces.push(m); continue; }
         const rs = iceBridge ? 18 : 10, arc = Math.PI / segs;
         const tg = new THREE.TorusGeometry(Ra, tube, rs, iceBridge ? 13 : 8, arc);
         const cap = (ang: number, dir: number) => { const cg = new THREE.CircleGeometry(tube, rs); cg.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(-Math.sin(ang) * dir, Math.cos(ang) * dir, 0))); cg.translate(Math.cos(ang) * Ra, Math.sin(ang) * Ra, 0); return cg; };
@@ -339,7 +341,7 @@ export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Grou
       }
       root.updateMatrixWorld(true);
       const falling = [3, 4, 5].map(k => pieces[k]);
-      const shards = iceBridge ? new IceShards(iceMat) : null; let strain = 0, crumbs = 0; if (shards) { group.add(shards.mesh); disp.push(shards); }
+      const shards = iceBridge ? new IceShards(iceMat) : splitMat ? new IceShards(splitMat) : null; let strain = 0, crumbs = 0; if (shards) { group.add(shards.mesh); disp.push(shards); }
       const fades: { o: Obstacle; m: THREE.Mesh; t: number; done: boolean }[] = [];
       fns.push((_t, rt, pods, dt, frozen, fx) => {
         if (shards) { // (looks only: the ice says that it will give way, see iceBreak.ts)

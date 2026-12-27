@@ -59,7 +59,7 @@ import { buildLife, type LifeAudio, type PodPos } from './wildlife';
 import { devilHomes, DustDevils } from './dustDevils';
 import { RefineryLand, refinerySites } from './refineryLand';
 import { FoundryLand, foundrySites } from './foundryLand';
-import { footCracks, footLamps, tubeLining } from './render/lavaGround';
+import { footCracks, footLamps, rimedLining, tubeLining } from './render/lavaGround';
 import { HOOD_SIDE, underLid, wallLid } from './wallLid';
 import { buildCourse, courseLand, coursePlaces, courseSand } from './courses';
 import { lanternsOf, openAt, skylightsOf, timbered } from './courses/boonta';
@@ -289,11 +289,13 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   if (core && td.def.id === 'malastare') { const dim = caveMaterial(wallTex, { ...caveOpts, envMapIntensity: 0.16, light: { color: new THREE.Color('#ffdcb4').multiplyScalar(caveGain * 0.3) } }); dim.name = 'Schwefelrock'; caveRock.gallery = dim; caveRock.tired = true; disposables.push(dim); }
   // the gas store of the Methan-Derby: rock black with oil, the blisters on it do the lighting; the pump room has lamps of its own (plan step 2MB)
   if (core && td.def.id === 'methane') { const soot = (name: string, k: number, dark: number) => { const m = caveMaterial(wallTex, { ...caveOpts, envMapIntensity: 0.2, light: { color: new THREE.Color('#ffdcb0').multiplyScalar(caveGain * k) } }); m.colorNode = m.colorNode!.mul(dark); m.name = name; return m; }; caveRock.lit.dispose(); caveRock.lit = soot('caveRock', 0.45, 0.5); caveRock.gallery = soot('Pumpenfels', 0.22, 0.42); caveRock.tired = true; disposables.push(caveRock.gallery); }
-  // the tube of Magma-Inferno: basalt that melt has lined, its veins and a few lamps light it (plan step 2NA)
-  if (core && td.def.id === 'magma') {
+  // the tube of Magma-Inferno and the hearth of the Aschefall-Sprint: basalt that melt has lined, what glows in it and a few lamps light it (plan steps 2NA, 2NB)
+  if (core && (td.def.id === 'magma' || td.def.id === 'ashfall')) {
     const made = (level?: number) => tubeLining(caveMaterial(wallTex, { ...caveOpts, strata: undefined, tile: 12.5, normalScale: 1.9, envMapIntensity: 0.2, light: { color: new THREE.Color('#ffe3cb').multiplyScalar(caveGain * 0.4), level } }), level === undefined);
     caveRock.lit.dispose(); caveRock.lit = made(); caveRock.flat = function () { if (!this.flatMat) { this.flatMat = made(0.8); this.flatMat.name = 'caveRockFlat'; disposables.push(this.flatMat); } return this.flatMat; };
   }
+  // the built tunnels of the Aschefall-Sprint carry the cold main of the works: rimed rock in a cold light (plan step 2NB)
+  if (core && td.def.id === 'ashfall') { const cold = rimedLining(caveMaterial(wallTex, { ...caveOpts, strata: undefined, normalScale: 1.7, envMapIntensity: 0.22, light: { color: new THREE.Color('#b9d6ff').multiplyScalar(caveGain * 0.62) } })); cold.name = 'Kühlstollen'; caveRock.built = cold; disposables.push(cold); }
   if (!tubeWall) { caveRock.lit.name = 'caveRock'; disposables.push(caveRock.lit); }
   if (theme.id === 'mesa' && td.paths.some(p => p.alt === 'mine')) {
     // The open desert's strong diffuse fill made a shaded tunnel look like
@@ -818,7 +820,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const mech = addMechProps(td, theme, group, disposables, (x, z) => groundMin(x, z, 2.8), roadClear, waterY, gfx.detail);
   const setPieces = buildSetPieces(td, theme, group, disposables, stoneMat, (x, z) => groundMin(x, z, 2.5), builds, geoQ,
     td.zgRocks.length ? { cliff: rockTex.map, regolith: groundTex.map, quality: geoQ } : undefined);
-  const course = buildCourse({ td, swell: caveSwell, arc: TUN_ARC, heightAt: (x, z) => groundMin(x, z, 1.2), edgeDist: field.edgeDist, faceOf: (s, side) => wallFaces.get(s)?.[side > 0 ? 1 : 0], skins: builds, stone: stoneMat, carved: kitMat, sand: new THREE.Color(theme.palette.ground[1]), crust: surfBlend.get(SURF.plateau), geometry: geoQ, dust: gfx.engine === 'next', floor: td.def.id === 'magma' ? surfSets[usedSurf.indexOf(9)]?.map : undefined }); // (plan steps 2KA to 2RB)
+  const course = buildCourse({ td, swell: caveSwell, arc: TUN_ARC, heightAt: (x, z) => groundMin(x, z, 1.2), edgeDist: field.edgeDist, faceOf: (s, side) => wallFaces.get(s)?.[side > 0 ? 1 : 0], skins: builds, stone: stoneMat, carved: kitMat, sand: new THREE.Color(theme.palette.ground[1]), crust: surfBlend.get(SURF.plateau), geometry: geoQ, dust: gfx.engine === 'next', floor: td.def.id === 'magma' || td.def.id === 'ashfall' ? surfSets[usedSurf.indexOf(9)]?.map : undefined }); // (plan steps 2KA to 2RB)
   if (course) { group.add(course.group); disposables.push(course); }
   const landRock = surfaceMaterial(rockTex, {
     formation: 'rock', metres: 7.5, core, oily: theme.id === 'malastare', columns: theme.id === 'lava', detailKind: detailKindForTheme(theme.id),
@@ -1404,7 +1406,7 @@ const CAVE_LIGHT = [1.5, 0.12];
 const MINE_LAMP = '#ffb060';
 interface CaveRock {
   lit: THREE.Material; flatMat: THREE.Material | null; flat(): THREE.Material;
-  gallery?: THREE.Material; /** its lamps are old and burn low */ tired?: boolean;
+  gallery?: THREE.Material; /** its lamps are old and burn low */ tired?: boolean; /** the rock of built tunnels where it differs from that of the caves */ built?: THREE.Material;
   /** 2026-12-05 – Oovo IV: a cave (the ore cavern of the main road, the gallery of a Nebenstrecke) is a MINE in the moon's rock, not a
    *  station tube. `lit` = its rock inside (lit by its work lamps like the caves of the other worlds; double-sided: floors, end walls),
    *  `vault` = the same for the vault, seen from INSIDE only, `hull` = the back of the vault: the moon's unlit rock, seen from outside
@@ -1738,7 +1740,7 @@ function buildTunnel(
   const geo = (b: Buf, ind = b.ind) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(b.pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(b.uv, 2)); if (b.lit) g.setAttribute('aLit', new THREE.Float32BufferAttribute(b.lit, 1)); g.setIndex(ind); g.computeVertexNormals(); disp.push(g); return g; };
   const add = (g: THREE.BufferGeometry, m: THREE.Material, cast = false) => { const o = new THREE.Mesh(g, m); o.castShadow = cast; o.receiveShadow = true; group.add(o); return o; };
   const m2 = (mat as THREE.MeshStandardMaterial).clone(); m2.side = THREE.DoubleSide; disp.push(m2); // rock seen from OUTSIDE (berms, headwalls)
-  const sg = geo(shell); if (shell.ind.length || winInd.length) add(sg, rock.lit, true);
+  const sg = geo(shell); if (shell.ind.length || winInd.length) add(sg, rock.built ?? rock.lit, true);
   const inRock = mine?.lit ?? (path.alt === 'mine' ? rock.gallery : undefined) ?? rock.lit;
   if (caveShell.ind.length) { const g = geo(caveShell); add(g, mine?.vault ?? inRock, true); if (mine) add(g, mine.hull); }
   if (caveEnd.ind.length) add(geo(caveEnd), inRock, true);

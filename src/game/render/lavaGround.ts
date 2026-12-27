@@ -83,6 +83,12 @@ export function footCracks(): THREE.MeshBasicNodeMaterial {
   m.colorNode = meltLight(clamp(core.mul(open.mul(2.4).add(0.42)).mul(beat), 0, 1)).mul(1.35); return m;
 }
 
+/** Rock that a cold main has chilled for decades, on top of a cave material: dark, hoar frost on it in patches. */
+export function rimedLining(m: THREE.MeshStandardNodeMaterial): THREE.MeshStandardNodeMaterial {
+  const P = positionWorld, mac = macroTexture(), n = texture(mac, P.xz.add(P.y.mul(0.63)).mul(1 / 13.1)), f = texture(mac, P.xy.add(P.z.mul(0.41)).mul(1 / 1.9)), g = texture(mac, P.yz.add(P.x.mul(0.37)).mul(1 / 0.63)).b, rime = smoothstep(0.5, 0.62, n.r.mul(0.5).add(f.g.mul(0.3)).add(g.mul(0.22))).mul(g.mul(0.5).add(0.36)).toVar(); // (fine needles, not clouds)
+  m.colorNode = mix((m.colorNode as N).mul(vec3(0.44, 0.48, 0.53)), vec3(0.36, 0.42, 0.47), rime); if (m.emissiveNode) m.emissiveNode = (m.emissiveNode as N).mul(mix(float(0.5), float(3.1), rime)); m.roughnessNode = mix(m.roughnessNode as N, float(0.9), rime); return m;
+}
+
 /** The lining of a lava tube, on top of a cave material: dark basalt that ran down in sheets and froze, glassy where it froze last. `marks` = the
  *  levels the melt once stood at, drawn along the tube (needs the uv of a vault: u along it, v round it, 15 m each). */
 export function tubeLining(m: THREE.MeshStandardNodeMaterial, marks: boolean): THREE.MeshStandardNodeMaterial {

@@ -159,11 +159,11 @@ export function glassFloor(): THREE.MeshStandardNodeMaterial {
 /** Light over the road of a tube. The road is lit by the sky everywhere, also under rock: this sheet takes most of that away (its alpha is what stays) and
  *  adds what lamps and veins throw down, the same by day and by night. `aLit`: x = lamps, y = veins, z = how deep under the rock (0 at the mouth), `aWay`
  *  as on the veins. */
-export function tubeLight(floor?: THREE.Texture): THREE.MeshBasicNodeMaterial {
+export function tubeLight(floor?: THREE.Texture, look: { /** melt that lies open all the time, no wave of light */ steady?: boolean; /** colour of its lamps */ lamp?: [number, number, number]; /** how much of the light that is there already stays, deep under the rock */ keep?: number } = {}): THREE.MeshBasicNodeMaterial {
   const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), lit = attribute('aLit', 'vec3'), mac = macroTexture(), P = positionWorld.xz; m.name = 'Röhrenlicht';
   // (`floor` = the colour map of the road there, at the same place and scale: light needs something to fall on)
-  const broad = texture(mac, P.mul(1 / 31)).r.mul(0.7).add(0.62), stone = (floor ? texture(floor, P.mul(1 / 12)).rgb.mul(1.15) : vec3(texture(mac, P.mul(1 / 5)).r.mul(0.05).add(0.012))).mul(broad), lamps = vec3(0.6, 0.46, 0.36).mul(lit.x.add(0.13)), veins = vec3(3.6, 0.95, 0.17).mul(lit.y).mul(wave().mul(0.95).add(0.09));
-  m.colorNode = vec4(stone.mul(lamps.add(veins)).mul(lit.z), mix(float(1), float(0.3), lit.z)); return m;
+  const broad = texture(mac, P.mul(1 / 31)).r.mul(0.7).add(0.62), stone = (floor ? texture(floor, P.mul(1 / 12)).rgb.mul(1.15) : vec3(texture(mac, P.mul(1 / 5)).r.mul(0.05).add(0.012))).mul(broad), lamps = vec3(...(look.lamp ?? [0.6, 0.46, 0.36])).mul(lit.x.add(0.13)), veins = vec3(3.6, 0.95, 0.17).mul(lit.y).mul(look.steady ? texture(mac, vec2(time.mul(0.19).add(lit.y.mul(0.3)), 0.43)).g.mul(0.34).add(0.42) : wave().mul(0.95).add(0.09));
+  m.colorNode = vec4(stone.mul(lamps.add(veins)).mul(lit.z), mix(float(1), float(look.keep ?? 0.3), lit.z)); return m;
 }
 /** That sheet: along samples `a` … `b`, from edge to edge. Lamps hang over the middle every 24 m, `veins` as `veinsOf` made them. Where a side road lies on
  *  the main one (`main`) its sheet ends: two of them on one spot would darken it twice. */

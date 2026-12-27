@@ -102,6 +102,8 @@ export const SNOW_SIZE: [number, number] = [0.024, 0.133], SNOW_NEAR_SHARE = 0.6
  *  flake has its own tone between a shaded blue-grey (it shows against sky and snow) and white (it shows against trees, rock and ice);
  *  most are on the shaded side. */
 const SNOW_SHADE = new THREE.Color(0.35, 0.43, 0.59), SNOW_LIT = new THREE.Color(1, 1, 1);
+/** … and flakes of ash (plan step 2NB): dark ones show against the sky, pale ones against black rock */
+const ASH_SHADE = new THREE.Color(0.062, 0.059, 0.056), ASH_LIT = new THREE.Color(0.36, 0.342, 0.324);
 /** a flake that moves across the view is drawn as a short stroke: the way it travels in this many seconds, at most SNOW_STROKE
  *  times its width (longer and it reads as rain) */
 const SNOW_SHUTTER = 0.0036, SNOW_STROKE = 3.8;
@@ -831,13 +833,13 @@ export class Particles {
   /** `wind` (0..1) slants rain/snow/dust and speeds them up, `dense` scales the count (storms, gusts). */
   /** `tint`: colour of the drops instead of the type's own (methane rain) */
   initAmbient(type: string, wind = 0, dense = 1, tint?: string) {
-    const snow = type === 'snow', n = ambientCount(type, this.amount, dense); // Session 16: far denser weather
-    const colors: Record<string, string> = { dust: '#e8c8a0', snow: '#ffffff', embers: '#ff7020', spores: '#d8ff9a', rain: '#cfdcee', sparkle: '#e0b0ff' };
-    const vel: Record<string, [number, number, number]> = { dust: [8 + wind * 26, 0.5, 3 + wind * 10], snow: [2 + wind * 18, -4 - wind * 2, 1 + wind * 8], embers: [1 + wind * 6, 3, 0.5], spores: [0.5 + wind * 3, 0.4, 0.3], rain: [1 + wind * 16, -40, 0.5 + wind * 7], sparkle: [0.3, 0.6, 0.2] };
+    const ash = type === 'ash', snow = type === 'snow' || ash, n = ambientCount(snow ? 'snow' : type, this.amount, dense); // Session 16: far denser weather
+    const colors: Record<string, string> = { dust: '#e8c8a0', snow: '#ffffff', embers: '#ff7020', spores: '#d8ff9a', rain: '#cfdcee', sparkle: '#e0b0ff', ash: '#a09a93' };
+    const vel: Record<string, [number, number, number]> = { dust: [8 + wind * 26, 0.5, 3 + wind * 10], snow: [2 + wind * 18, -4 - wind * 2, 1 + wind * 8], embers: [1 + wind * 6, 3, 0.5], spores: [0.5 + wind * 3, 0.4, 0.3], rain: [1 + wind * 16, -40, 0.5 + wind * 7], sparkle: [0.3, 0.6, 0.2], ash: [1.6 + wind * 13, -2.1 - wind * 1.5, 0.9 + wind * 6] };
     const add = type === 'embers' || type === 'sparkle' || type === 'spores';
     const v = vel[type] ?? [2, -2, 1];
     // Rain needs density near the camera (thin streaks vanish beyond ~40 m) → smaller wrap volume; wind-driven snow likewise
-    const id = instanceIndex; const span = float(type === 'rain' ? 64.0 : type === 'snow' && wind > 0.3 ? 96.0 : 150.0);
+    const id = instanceIndex; const span = float(type === 'rain' ? 64.0 : ash || (type === 'snow' && wind > 0.3) ? 96.0 : 150.0);
     const seedPos = vec3(hash(id), hash(id.add(1999)), hash(id.add(4099))).mul(span);
     const ph = hash(id.add(7919)).mul(6.2832);
     const t = this.ambTime, rain = type === 'rain';
@@ -923,7 +925,7 @@ export class Particles {
       const tumble = varying(cos(t.mul(2.2).add(ph)).mul(0.13).add(0.87));
       const cap = rV.mul(tumble);
       mat.opacityNode = oneMinus(smoothstep(cap.mul(0.32), cap, dCap)).mul(lightV).mul(gustOpacity).mul(smoothstep(2.5, 6.2, vz)).mul(this.ambFade);
-      mat.colorNode = mix(color(SNOW_SHADE), color(tint ? new THREE.Color(tint) : SNOW_LIT), varying(flake.tone)).mul(this.ambLight).mul(this.cloud ? varying(this.cloud.drop(wrapped, normalize(wrapped.sub(this.ambCam))).mul(0.55)).add(1) : float(1));
+      mat.colorNode = mix(color(ash ? ASH_SHADE : SNOW_SHADE), color(ash ? ASH_LIT : tint ? new THREE.Color(tint) : SNOW_LIT), varying(flake.tone)).mul(this.ambLight).mul(this.cloud ? varying(this.cloud.drop(wrapped, normalize(wrapped.sub(this.ambCam))).mul(0.55)).add(1) : float(1));
     } else mat.opacityNode = softDisc().mul(type === 'dust' ? 0.32 : 0.8).mul(gustOpacity).mul(smoothstep(2.5, 7.0, vz)).mul(this.ambFade);
     const sp = new THREE.Sprite(mat); sp.count = n; sp.frustumCulled = false;
     this.ambient = sp; this.ambN = n;

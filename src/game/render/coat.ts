@@ -3,6 +3,7 @@
 // a film with rivulets. One coat for the whole field: every pod of a race stands in the same weather. Looks only, no pod gets heavier.
 import * as THREE from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
+import { ASH_GREY } from '../ashRain';
 import { macroTexture } from '../textures';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -34,13 +35,13 @@ export function coated({ colour, rough, metal, hollow, noise }: { colour: N; rou
 /** How much lies on the pods now. Dust and frost need about half a minute to settle, a wet hull dries in ten seconds. */
 export class Coat {
   private set = false;
-  step(dt: number, w: { gust: string; gustAmt: number; gustColor: string; rain: number; cover: number }) {
-    const to = { dust: w.gust === 'dust' ? Math.min(1, w.gustAmt * 1.05) : 0, frost: w.gust === 'snow' ? Math.min(1, w.gustAmt * 1.1) : 0, wet: Math.min(1, w.rain * 1.4) * (1 - w.cover) };
-    if (w.gust === 'dust') COAT.colour.value.set(w.gustColor);
+  step(dt: number, w: { gust: string; gustAmt: number; gustColor: string; rain: number; cover: number; /** ash falls on this course all the time, 0 … 1 (plan step 2NB) */ ash?: number }) {
+    const ash = w.ash ?? 0, to = { dust: Math.max(ash * 0.96, w.gust === 'dust' ? Math.min(1, w.gustAmt * 1.05) : 0), frost: w.gust === 'snow' ? Math.min(1, w.gustAmt * 1.1) : 0, wet: Math.min(1, w.rain * 1.4) * (1 - w.cover) };
+    if (ash > 0) COAT.colour.value.set(ASH_GREY); else if (w.gust === 'dust') COAT.colour.value.set(w.gustColor);
     // (the field has been standing in this weather on the grid: a race begins with most of it on the hull)
-    if (!this.set) { this.set = true; COAT.dust.value = to.dust * 0.7; COAT.frost.value = to.frost * 0.7; COAT.wet.value = to.wet; return; }
+    if (!this.set) { this.set = true; COAT.dust.value = ash > 0 ? 0.24 : to.dust * 0.7; /* (they start in their colours and come down grey) */ COAT.frost.value = to.frost * 0.7; COAT.wet.value = to.wet; return; }
     const go = (u: Num, v: number, up: number, down: number) => { u.value += (v - u.value) * (1 - Math.exp(-dt / (v > u.value ? up : down))); };
-    go(COAT.dust, to.dust, 32, to.wet > 0.2 ? 6 : 60); go(COAT.frost, to.frost, 34, 26); go(COAT.wet, to.wet, 2.5, 9);
+    go(COAT.dust, to.dust, ash > 0 ? 50 : 32, to.wet > 0.2 ? 6 : 60); go(COAT.frost, to.frost, 34, 26); go(COAT.wet, to.wet, 2.5, 9);
   }
   static clear() { COAT.dust.value = COAT.frost.value = COAT.wet.value = 0; }
 }
