@@ -74,7 +74,7 @@ Die intakten Indexbereiche vor dem Ausblenden sichern. Verformungen über `softB
 
 1. `kill()` setzt das Tempo auf null, bevor das Bild den Ausfall sieht. `CrashShow.track` merkt es sich, `physics.ts` bleibt ohne Bezug zur Darstellung.
 2. Das Wrack entsteht aus dem lebenden Modell (`PodVisual.wreck`), eine Seite je Bild. Es kopiert nur Ecken, Normalen, Maske und Index. Geteilte Attribute vor `dispose` abhängen, sonst verliert der Racer seine Puffer.
-3. Der Pilot ist nicht im Wrack (`PILOT`, `pilotRuns`).
+3. Der Pilot ist nicht im Wrack (`PILOT`, `pilotRuns`). `trimCockpit` entfernt auch seine Unterarme und alles, was am fernen Ende der Kabel hängt. Nach Änderungen an Cockpits: `await wrecks()` in `pods.html`, das zerlegt alle 26 und nennt jeden Fehler.
 4. Feuer vor hellem Himmel nie rein additiv zeichnen: Es wäscht aus. `fireMaterial` deckt ab und leuchtet zugleich.
 
 **Überlast (26.12.2026):** [render/heat.ts](../../src/game/render/heat.ts) wirft Funken, Rauch und Flammen aus Lager, Binder, Düsenrand und Leitung (`hotSpots`, aus den Haltepunkten des Triebwerks). `signs` legt die Stufen fest. Abpraller sind zweite Partikel mit späterer Geburtszeit. Beim Cinder verdeckt die Gondel im Verfolger die Innenseite der Triebwerke, deshalb fliegen Funken bevorzugt nach außen und oben.

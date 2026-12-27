@@ -116,6 +116,26 @@ win.wounds = async (idx: number, o: ShowOpts & { held?: boolean } = {}) => {
   r.setScissorTest(false); r.setViewport(0, 0, W, H); const saved = await saveFrame(o.save); cam.fov = 40; return `${BACKEND} ${def.id} ${parts.map(q => q.id).join(' · ')}${saved}`;
 };
 
+/** All racers blown up: the three pieces of each wreck lie side by side, 26 cells. Returns what is wrong with them.
+ *  `await wrecks({ rival?, far?, save: 'name' })` (`far` = the middle stage of a Gegner) */
+win.wrecks = async (o: ShowOpts = {}) => {
+  if (pod) { scene.remove(pod.group); pod.dispose(); pod = null; } const bad: string[] = [], N = 7, cw = W / N, ch = H / 4; let most = '', top = 0; r.setScissorTest(true); cam.near = 0.1; cam.fov = 36; cam.aspect = cw / ch; cam.updateProjectionMatrix();
+  for (let i = 0; i < PODS.length; i++) {
+    const id = PODS[i].id, p = build(i, o.quality ?? 3, !!o.rival, false, o); if (o.rival && o.far) p.setDistance(40); scene.add(p.group); settle(p, 1.3, 0, 0, 0.6, 0.6, 0.03); p.setParts((1 << damageModel(id).parts.length) - 1); settle(p, 6, 0, 0, 0.6, 0.6, 0.03); p.group.updateMatrixWorld(true);
+    const list = ([-1, 0, 1] as const).flatMap(s => p.wreck(s)); scene.remove(p.group); if (list.map(q => q.side).join() !== '-1,0,1') bad.push(`${id}: Teile ${list.map(q => q.side).join()}`); let tris = 0;
+    for (const q of list) {
+      const n = q.group.children.reduce((s, m) => s + (m as THREE.Mesh).geometry.index!.count / 3, 0), h = q.half, name = `${id} ${q.side < 0 ? 'links' : q.side ? 'rechts' : 'Cockpit'}`; tris += n;
+      if (n < 60 || !q.group.children.length) bad.push(`${name}: nur ${n} Dreiecke`); if (Math.min(h.x, h.y, h.z) < 0.3 || Math.max(h.x, h.y, h.z) > 6) bad.push(`${name}: Maße ${h.toArray().map(v => v.toFixed(1)).join(' x ')}`); if (![...q.group.position, ...h].every(Number.isFinite)) bad.push(`${name}: kaputte Zahlen`);
+      { const far = new THREE.Vector3(), v = new THREE.Vector3(); let d = 0; for (const o of q.group.children) { const m = o as THREE.Mesh, ix = m.geometry.index!, p = m.geometry.attributes.position; for (let k = 0; k < ix.count; k += 9) { v.fromBufferAttribute(p, ix.getX(k)).applyMatrix4(m.matrix); const e = Math.max(Math.abs(v.x) - h.x / 0.86, Math.abs(v.y) - h.y / 0.86, Math.abs(v.z) - h.z / 0.86); if (e > d) { d = e; far.copy(v); } } } if (d > (q.side ? 2.6 : 0.95)) bad.push(`${name}: etwas hängt ${d.toFixed(1)} m neben dem Wrack (${far.toArray().map(x => x.toFixed(1)).join('/')})`); }
+      if (q.group.position.length() > 14) bad.push(`${name}: ${q.group.position.length().toFixed(1)} m vom Pod entfernt`);
+      q.group.position.set(q.side * 2.7 - 0.4, -1.9 + (q.side ? Math.min(h.x, h.y) : h.y * 0.9), q.side ? 1.2 : -4.4); q.group.rotation.set(q.side ? 0.05 : 0.2, q.side * 0.5 + 0.3, q.side ? q.side * 1.9 : 2.7); for (const m of q.hot) m.userData.glow = 0.25; scene.add(q.group);
+    }
+    if (tris > top) { top = tris; most = id; } cam.position.set(7.5, 4.4, -13.5); cam.lookAt(-0.2, -1.1, -0.6); sky.mesh.position.copy(cam.position); const x = (i % N) * cw, y = Math.floor(i / N) * ch; r.setViewport(x, y, cw, ch); r.setScissor(x, y, cw, ch); r.render(scene, cam); r.render(scene, cam);
+    for (const q of list) { q.group.removeFromParent(); q.dispose(); } p.dispose();
+  }
+  r.setScissorTest(false); r.setViewport(0, 0, W, H); const saved = await saveFrame(o.save); cam.fov = 40; return `${BACKEND} ${PODS.length} Wracks, größtes ${most} ${Math.round(top)} Dreiecke, ${bad.length ? 'FEHLER: ' + bad.join(' · ') : 'alle in Ordnung'}${saved}`;
+};
+
 /** The pilot's view as one full frame: the game's cockpit camera (79°, 0.8 m near plane). The drive data are what the instruments show.
  *  `await seat(25, 3, { kmh: 640, throttle: 1, heat: 0.4, hpL: 0.9, hpR: 0.4, alt: 1.6, save: 'name' })`; `zoom` narrows the picture, `down` tilts it. */
 win.seat = async (idx: number, quality = 3, o: ShowOpts & { kmh?: number; throttle?: number; hpL?: number; hpR?: number; alt?: number; zoom?: number; down?: number; t?: number } = {}) => {

@@ -108,6 +108,13 @@ function wholeBuckets(buckets: Map<string, THREE.BufferGeometry>, hiderOf: (key:
 /** What is left of a pod when it blows up: one engine bank or the cockpit, copied as it looked in that moment, centred on its own middle and placed in the world. */
 export interface WreckPiece { side: -1 | 0 | 1; group: THREE.Group; /** half its size, m */ half: THREE.Vector3; /** metals that still glow (`userData.glow`, 0 … 1) */ hot: THREE.Mesh[]; dispose(): void }
 /** a mesh in its new dress, null = it does not survive */ type Dress = (m: THREE.Mesh) => { mat: THREE.Material; data: Record<string, unknown>; paint?: (g: THREE.BufferGeometry, src: THREE.BufferGeometry) => string[]; hull?: boolean } | null;
+/** joints that are no part of the pilot: the two levers (pilotForge.ts) */ const LEVERS = new Set([0, 5, 8]);
+/** The cockpit of a wreck: without the pilot's arms, and without what hangs at the far end of the cables, metres away from it. `to` = into the space of `box`. */
+function trimCockpit(g: THREE.BufferGeometry, to: THREE.Matrix4, box: THREE.Box3) {
+  const ix = g.index!.array, out = new Uint32Array(ix.length), p = g.attributes.position, tag = g.attributes.aLiv, v = new THREE.Vector3(); let n = 0;
+  for (let i = 0; i < ix.length; i += 3) { const a = ix[i]; if (tag && tag.getZ(a) < 0 && !LEVERS.has(-tag.getZ(a))) continue; if (!box.containsPoint(v.fromBufferAttribute(p, a).applyMatrix4(to))) continue; out[n++] = a; out[n++] = ix[i + 1]; out[n++] = ix[i + 2]; }
+  g.setIndex(new THREE.BufferAttribute(out.slice(0, n), 1)); return n;
+}
 /** `flat`: only the meshes that hang directly on `root` */
 function wreckPieces(roots: { side: -1 | 0 | 1; root: THREE.Object3D; flat?: boolean }[], dress: Dress): WreckPiece[] {
   return roots.map(({ side, root, flat }) => {
@@ -121,7 +128,8 @@ function wreckPieces(roots: { side: -1 | 0 | 1; root: THREE.Object3D; flat?: boo
       if (d.hull) { g.computeBoundingBox(); box.union(g.boundingBox!.clone().applyMatrix4(c.matrix)); }
     });
     const mid = box.isEmpty() ? new THREE.Vector3() : box.getCenter(new THREE.Vector3()), half = box.isEmpty() ? new THREE.Vector3(1, 1, 2) : box.getSize(new THREE.Vector3()).multiplyScalar(0.43), away = new THREE.Matrix4().makeTranslation(-mid.x, -mid.y, -mid.z);
-    for (const c of all) { c.matrix.premultiply(away); group.add(c); } root.matrixWorld.decompose(new THREE.Vector3(), group.quaternion, new THREE.Vector3()); group.position.copy(mid).applyMatrix4(root.matrixWorld); group.name = 'Wrackteil';
+    const room = side === 0 && !box.isEmpty() ? box.clone().expandByScalar(0.75) : null;
+    for (const c of all) { if (room && !trimCockpit(c.geometry, c.matrix, room)) continue; c.matrix.premultiply(away); group.add(c); } root.matrixWorld.decompose(new THREE.Vector3(), group.quaternion, new THREE.Vector3()); group.position.copy(mid).applyMatrix4(root.matrixWorld); group.name = 'Wrackteil';
     return { side, group, half: half.max(new THREE.Vector3(0.4, 0.4, 0.6)), hot, dispose: () => { for (const [g, lent] of shared) { for (const k of lent) g.deleteAttribute(k); g.dispose(); } } };
   });
 }

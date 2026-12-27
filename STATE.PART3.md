@@ -91,7 +91,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### NEXT STEP
 
-Ergebnis der Pflichtprüfung für den letzten Commit lesen: `/root/g_3k.log` auf der CPU-Maschine. Grün: 3G, 3H und 3K abhaken, dann 3L (Tuning- und Style-Teile).
+Ergebnis der Pflichtprüfung für den letzten Commit lesen: `/root/g_5.log` auf der GPU-Maschine. Grün: 3G, 3H und 3K abhaken. Dann `/root/bin/vergleich.sh` auf der GPU-Maschine ohne weitere Last wiederholen, danach 3L (Tuning- und Style-Teile).
 
 ### BITTEN AN TEIL 2
 
@@ -131,7 +131,10 @@ Ergebnis der Pflichtprüfung für den letzten Commit lesen: `/root/g_3k.log` auf
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 27.12. 05:30 | 3G, 3H, 3K | `THIS` | `bash tools/harness/gates.sh stand` | PENDING | Ergebnis in `/root/g_3k.log` auf der CPU-Maschine |
+| 27.12. 05:41 | 3G, 3H, 3K | `THIS` | `bash tools/harness/gates.sh stand` | PENDING | Ergebnis in `/root/g_5.log` auf der GPU-Maschine |
+| 27.12. 05:38 | 3H | `THIS` | `wrecks()` in `pods.html`: alle 26 Racer zerlegt, Spieler, Gegner nah und mittel | PASS | je drei Teile, nichts hängt abseits. Vorher schwebten Kabelanschlüsse und Unterarme des Piloten neben dem Cockpit |
+| 27.12. 05:35 | 3G, 3H, 3K | `03c8b3b` | `vergleich.sh` gegen `b69ef44`, `boonta`, Hoch, je 20 s | OFFEN | längstes Bild 117 bis 167 statt 550 bis 567 ms, langsamste 1 % 8,8 bis 9,5 statt 6,1 bis 6,4 Bilder/s. Mittel 18,0 und 15,9 statt 19,0 und 19,5: neben einer Pflichtprüfung gemessen, ohne Last wiederholen |
+| 27.12. 05:30 | 3G, 3H, 3K | `03c8b3b` | `bash tools/harness/gates.sh stand` | PENDING | Ergebnis in `/root/g_3k.log` auf der CPU-Maschine |
 | 27.12. 05:21 | 3G, 3H, 3K | `71bcf57` | `runde.mjs boonta` (WebGPU, Hoch, volles Feld) | PASS | keine Meldungen |
 | 27.12. 05:18 | 3D | `71bcf57` | Hauptmenü und Hangar des gebauten Spiels, WebGPU und WebGL2 | PASS | kein schwarzer Block, keine Meldung |
 | 27.12. 05:15 | 3K | Arbeitsstand | Startablauf in sechs Augenblicken und Jubel auf `boonta`, WebGPU | PASS | keine Meldung, wach bei Countdown 0,53 s |
@@ -192,7 +195,8 @@ Ergebnis der Pflichtprüfung für den letzten Commit lesen: `/root/g_3k.log` auf
 
 ## COMMITS
 
-- `THIS` Prüfaufbau: Werte der Explosion, Gelenke der Handschuhe.
+- `THIS` 3H: Cockpit-Wrack ohne Kabelanschlüsse und Unterarme, Prüfung `wrecks()` für alle 26 Racer.
+- `03c8b3b` Prüfaufbau: Werte der Explosion, Gelenke der Handschuhe.
 - `71bcf57` 3K: Startablauf, Leerlauf, Ziel.
 - `18295ac` Merge deiner Anmerkung (`d47da19`), schwarzer Block in der Menü-Vorschau behoben, Klotz-Kranz am Vrak hängt an den Klappen.
 - `42d642f` 3G: Bruchstellen, Notklammern, lose Teile bei Gegnern. 3H: Wrack, Explosion, Schadenskamera.
