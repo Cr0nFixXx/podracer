@@ -100,6 +100,13 @@ Zweiter Agent (Teil 3) bekommt eigene Zugangsdaten vom Auftraggeber. Die Sandbox
 - Nichts auf den Servern ausgeführt. `/root/RENDER.STATE.md` dort nicht geprüft oder angelegt (kein Zugang).
 - Nächste Aktion unverändert: exaktes Passwort oder Schlüssel vom Auftraggeber. Erst dann Stock-Prüfung, Einrichtung nach „Nächste Aktion“ oben.
 
+## Sitzung 27
+
+- Wiederaufnahme. Neue Vorgabe-Form mit Hex-ID `B4` (`B4_ab3429…`) je ein Versuch auf `22811` (CPU, `arena-sandbox-pve02-01`) und `22822` (GPU, `arena-gpu-sandbox-pve02-01`), Paramiko, Host-Key ignoriert: `Authentication failed` auf beiden Hosts.
+- Nichts auf den Servern ausgeführt. `/root/RENDER.STATE.md` dort weiterhin nicht geprüft oder angelegt. Diese Datei im Repo ist die einzige Kopie.
+- Pflichtprüfung `npm run check` auf `25f44ac` PASS.
+- Nächste Aktion unverändert: exaktes Passwort oder Schlüssel vom Auftraggeber.
+
 ## Sitzung 26
 
 - Wiederaufnahme nach Unterbrechung. Anmeldung je ein Versuch auf `22811` (CPU) und `22822` (GPU) mit der Vorgabe-Form `B4_…` (Hex-ID `B4` für `<DEINE-HEX-ID>`), Paramiko, Host-Key ignoriert: `Authentication failed` auf beiden Hosts. Keine weiteren Varianten, da alle Formen seit Sitzung 7 abgelehnt wurden.
