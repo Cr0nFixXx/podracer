@@ -41,10 +41,11 @@ function march(eye: N, hit: N, R: N, L: N, steps: number, u: { colour: N; time: 
     // shock cells: they stand still in the jet and draw together under thrust
     const cell = z.div(mix(float(0.25), float(0.175), pinch)).mul(6.28318).add(u.phase.y.mul(0.12)), beat = cos(cell).mul(0.5).add(0.5);
     // (a diamond: wide and bright where the waves meet, pinched to a thread between two cells)
-    const shock = pow(beat, 5).mul(exp(q.div(beat.mul(0.3).add(0.12)).pow(2).mul(-2.2))).mul(exp(z.mul(-2.1))).mul(smoothstep(0.12, 0.62, pinch));
+    // (long and slender, running into the next one: short round cells looked like balls strung on the jet, 2026-12-27)
+    const shock = pow(beat, 2.4).mul(exp(q.div(beat.mul(0.17).add(0.1)).pow(2).mul(-2.2))).mul(exp(z.mul(-3))).mul(smoothstep(0.12, 0.62, pinch));
     const ends = smoothstep(0, 0.02, z).mul(oneMinus(smoothstep(0.85, LONG, z))).mul(oneMinus(smoothstep(1.15, WIDE - 0.05, max(abs(x), abs(y)))));
     const cool = mix(u.colour, vec3(1, 0.33, 0.09), smoothstep(0.18, 0.95, z).mul(0.55));
-    light.addAssign(cool.mul(wrap).mul(1.05).add(mix(u.colour, vec3(1, 0.94, 0.86), 0.6).mul(core).mul(mix(float(1.5), float(0.62), smoothstep(0.2, 0.7, pinch)))).add(vec3(1, 0.93, 0.84).mul(shock).mul(4.6)).mul(ends).mul(dt.div(R)));
+    light.addAssign(cool.mul(wrap).mul(1.05).add(mix(u.colour, vec3(1, 0.94, 0.86), 0.6).mul(core).mul(mix(float(1.5), float(0.62), smoothstep(0.2, 0.7, pinch)))).add(vec3(1, 0.93, 0.84).mul(shock).mul(4.2)).mul(ends).mul(dt.div(R)));
   });
   // looking straight into the jet the way through it is long: let it saturate, not burn out
   const lum = dot(light, vec3(0.3, 0.59, 0.11)), power = clamp(u.power, 0, 1.6);
