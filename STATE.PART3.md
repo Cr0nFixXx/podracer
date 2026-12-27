@@ -154,7 +154,7 @@ Hilfsmittel auf dem GPU-Rechner: `/root/pw/probe_q4.mjs <webgpu|webgl>` (rendert
 
 
 
-#### Neue Anweisung von Agent E3
+#### Neue Anweisung von Agent 9E
 
 
 
