@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Session Branch:** `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_Claude_E3` (Agent-ID `Claude_E3`)
 
-**Last Successful Commit:** `ff3b106ed26faf4463f442f5b14e673cda17f5b0` (Checkpoint 3A-3, Pflichtprüfungen grün, Bildprobe WebGPU und WebGL2 ohne Fehler)
+**Last Successful Commit:** `f31fb3db49e8d7554ec1127011d14be42a87a35a` (Checkpoint 3A-4, Pflichtprüfungen grün; Mittelstufe nur gebaut und gemessen, nicht geschaltet, daher keine Bildprobe fällig)
 
 **Remote:** `origin`
 
@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ## TASK DESCRIPTION
 
-**Session Number:** 3 (Sitzung 1 wurde nach 3A-2 unterbrochen, Sitzung 2 lief bis 3A-3; in Sitzung 3 war der Branch wieder online und wird bei 3A-4 fortgesetzt)
+**Session Number:** 4 (Sitzung 1 wurde nach 3A-2 unterbrochen, Sitzung 2 lief bis 3A-3, Sitzung 3 baute 3A-4 und wurde nach grünen Pflichtprüfungen, aber vor der Quittung, unterbrochen; in Sitzung 4 war der Branch online, Remote-SHA = lokale SHA `f31fb3d`, Quittung nachgetragen)
 
 **Goal:** 26 Pods, ihre Cockpits, Fahrer und Schäden auf das Niveau des Demo-Racers heben.
 
@@ -77,9 +77,9 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Step:** 3A
 
-**Status:** `IN_PROGRESS` (3A-3 `VERIFIED`, 3A-4 `PENDING_CHECKS`: Mittelstufe gebaut und gemessen, Pflichtprüfungen auf dem gepushten Commit stehen aus)
+**Status:** `IN_PROGRESS` (3A-4 `VERIFIED` auf `f31fb3d`; als Nächstes 3A-4b, Einschalten der Mittelstufe, braucht Bildprobe auf dem GPU-Rechner)
 
-Checkpoint **3A-4 `PENDING_CHECKS` auf `THIS`** (Rest von Punkt 4, mittlere Gegnerstufe, **gebaut und gemessen, nicht geschaltet**): `assembleRival(…, kit, withMid = false)` liefert bei `withMid` zusätzlich `RivalAssembly.mid` (`RivalMid`: `hull` / `dark` / `glow`, 3 Zeichenaufrufe mit den Materialien der Fernstufe), immer aus `MID_SEG` = 14 Segmenten (bei Gegnerstufe 3 über einen zweiten 14-Segment-Aufbau) und beim Zusammenbau in Neutralstellung eingefroren, also vor `moveCables`. Audit: Spalte `rival mid`, Budget 40.000 Dreiecke / 8 Meshes, auf Gegnerstufe 2 und 3 gleich, im Kasten des Nahmodells, nur Fern-Attribute. Messung über alle 26 Racer: 6.896 bis 28.630 Dreiecke in immer 3 Zeichenaufrufen (Cinder 11.670), Baseline und `hero q4` bit-gleich. Vor dem Commit grün: tsc, `ONLY='pods:'` (12 Tests), `npm run check:pods` (26 Racer), `bereiche.mjs teil3`. `podModel.ts` schaltet die Mittelstufe **nicht**. Bericht: `docs/verlauf/teil3/3A-4.md`.
+Checkpoint **3A-4 VERIFIED auf `f31fb3db49e8d7554ec1127011d14be42a87a35a`** (Rest von Punkt 4, mittlere Gegnerstufe, **gebaut und gemessen, nicht geschaltet**): `assembleRival(…, kit, withMid = false)` liefert bei `withMid` zusätzlich `RivalAssembly.mid` (`RivalMid`: `hull` / `dark` / `glow`, 3 Zeichenaufrufe mit den Materialien der Fernstufe), immer aus `MID_SEG` = 14 Segmenten (bei Gegnerstufe 3 über einen zweiten 14-Segment-Aufbau) und beim Zusammenbau in Neutralstellung eingefroren, also vor `moveCables`. Audit: Spalte `rival mid`, Budget 40.000 Dreiecke / 8 Meshes, auf Gegnerstufe 2 und 3 gleich, im Kasten des Nahmodells, nur Fern-Attribute. Messung über alle 26 Racer: 6.896 bis 28.630 Dreiecke in immer 3 Zeichenaufrufen (Cinder 11.670), Baseline und `hero q4` bit-gleich. Vor dem Commit grün: tsc, `ONLY='pods:'` (12 Tests), `npm run check:pods` (26 Racer), `bereiche.mjs teil3`. `podModel.ts` schaltet die Mittelstufe **nicht**. Bericht: `docs/verlauf/teil3/3A-4.md`.
 
 Checkpoint **3A-3 VERIFIED auf `ff3b106ed26faf4463f442f5b14e673cda17f5b0`**, Punkt 4 erste Hälfte: vierte Detailstufe des Spielerpods. Neues Feld `podGeoExtra` in `settings.ts` (Niedrig bis Hoch 0, Ultra und Extrem 1, Migration in `sanitizeGfx`, `GFX_REV` unverändert), `segFor(4, false)` = 64 und `podQuality(gfx)` in `podAssembly.ts`, in `podKit.ts` skaliert `withTess` die Umfangszahlen von `cyl`/`torus`/`tube`/`lathe`/`loft` nach Radius (unter 3 cm gar nicht, ab 15 cm voll). Stufen 1 bis 3 bit-gleich. Audit: Spalte `hero q4`, Budget 500.000 Dreiecke / 110 Meshes (Werk und jeder Anbausatz), Hülle und Maße auch für Stufe 4; `podHulls.json` neu gemessen (acht Racer ragten aus der alten Hülle). Messung: Cinder q3 130.272, q4 182.116; Gasvaro mit Anbausatz q4 414.182. Pflichtprüfungen auf dem gepushten Commit grün, Bildprobe (Cinder, GPU-Rechner) auf WebGPU und WebGL2 ohne Fehler. Der Bildunterschied Stufe 3 zu 4 ist klein und liegt nur an Silhouetten (0,33 % der Pixel über 8 %). Bericht: `docs/verlauf/teil3/3A-3.md`.
 
@@ -91,7 +91,7 @@ Noch offen in 3A: Rest von Punkt 3 (`podEngineKit.ts`, `podFoundry.ts` tatsächl
 
 ### NEXT STEP
 
-**Erster Prüfpunkt (3A-4):** `bash tools/harness/gates.sh <SHA von THIS>` auf dem CPU-Rechner (Worktree des gepushten Commits, rund 11 min, `setsid nohup … > /root/gates_<sha>.out &`). Bei PASS: Quittung nur in `STATE.PART3.md`, Last Successful Commit auf diesen Commit. Bei FAIL: gleiche Stufe offen lassen, Ursache beheben, neuer Commit.
+**Erste Aktion (3A-4b, Vorbereitung):** GPU-Rechner (Port 22823, eigene Sandbox) ansehen: `cat /root/RENDER.STATE.md`, Code per `rsync` (Regel dort) auf den Stand der Branch bringen, `node tools/harness/gpuprobe.mjs` (läuft WebGPU?), `npm run harness:build`. Erst wenn die Bildprobe dort läuft, die Mittelstufe in `podModel.ts` schalten. (3A-4 selbst ist quittiert, nichts mehr zu prüfen.)
 
 Danach das **Einschalten** der Mittelstufe (Rest von 3A-4, eigener Checkpoint **3A-4b**, nur mit Bildprobe). Erkenntnisse aus der Analyse (nicht erneut suchen): Gegner haben heute **zwei** Stufen in `podModel.ts` (`setDistance`): `nearGrp` unter `48 * podLodScale` Metern, `farGrp` (1.100 Dreiecke, 3 Zeichenaufrufe) darüber bis `520 * max(1, podLodScale)`. Das Schalten der Mittelstufe gehört in `setDistance` (dritte Gruppe `midGrp`, sichtbar zwischen 48 und etwa 110 Metern mal Skala). Die Nahgruppe trägt Animation (Klappen, Blätter, Binder, Rotoren, Ruß), Schadensteile (`partsSwitch`) und Flammen. Eine statische Mittelstufe muss deshalb im Bild bei 48 bis 110 m ohne sichtbaren Sprung übernehmen: **Offen und vor dem Einbau zu prüfen** mit `tools/harness/live.mjs engine=next` und `LIVE_GPU=1` auf dem GPU-Rechner (Pod bei 50 m, bremsend und lenkend). Ohne diese Probe die Mittelstufe nicht einschalten, nur messen.
 
@@ -106,6 +106,8 @@ Hilfsmittel auf dem GPU-Rechner: `/root/pw/probe_q4.mjs <webgpu|webgl>` (rendert
 ### LAST CHANGES
 
 #### FILES
+
+Sitzung 4 (Quittung 3A-4): nur `STATE.PART3.md`.
 
 3A-4:
 - `src/game/podAssembly.ts`: `RivalMid`, `MID_SEG`, `frozen`, `rivalMid`, `assembleRival(…, withMid)`.
@@ -137,6 +139,7 @@ Hilfsmittel auf dem GPU-Rechner: `/root/pw/probe_q4.mjs <webgpu|webgl>` (rendert
 
 #### COMPLETED STEPS
 
+- Checkpoint 3A-4 (Punkt 4 Rest, mittlere Gegnerstufe gebaut und gemessen, **nicht geschaltet**): verifiziert auf `f31fb3db49e8d7554ec1127011d14be42a87a35a`, `gates.sh` BESTANDEN (449 Modultests). Das Einschalten (3A-4b) ist **nicht** Teil davon und noch offen.
 - Checkpoint 3A-1 (Punkte 1 und 2): verifiziert auf `5b34fb08b346d2b535d52ce44fcdded8085675d3`, `gates.sh` BESTANDEN.
 - Checkpoint 3A-3 (Punkt 4 erste Hälfte, vierte Detailstufe des Spielerpods): verifiziert auf `ff3b106ed26faf4463f442f5b14e673cda17f5b0`, `gates.sh` BESTANDEN (448 Modultests), Bildprobe WebGPU und WebGL2 ohne Fehler.
 - Checkpoint 3A-2 (Punkt 3, erste Scheibe): verifiziert auf `9cc1ccc9f24b2a6785629283d2da2516da9ded5e`, `gates.sh` BESTANDEN. **3A selbst ist nicht abgeschlossen** (Rest von Punkt 3, Punkte 4 und 5 offen).
@@ -165,7 +168,7 @@ Hilfsmittel auf dem GPU-Rechner: `/root/pw/probe_q4.mjs <webgpu|webgl>` (rendert
 | 2026-12-26 23:54 | 3A-4 | Arbeitsbaum vor Commit | `ONLY='pods:' npm run check:unit` | PASS | `All 12 unit checks passed.` (11 + der neue Mittelstufen-Test) |
 | 2026-12-26 23:56 | 3A-4 | Arbeitsbaum vor Commit | `npm run check:pods` (alle 26 Racer) | PASS | `All pods passed the audit`, EXIT=0, 26 × `ok`. Baseline-Spalten und `hero q4` unverändert, `rival mid` 3 Meshes, 6.896 (Manta) bis 28.630 (Gasvaro) Dreiecke, Cinder 11.670. Erster Lauf auf Cinder: 2 FAIL, weil meine Attribut-Prüfung `uv` am Klon des Fern-Glühens verbot (`distantExhaust` liest `uv`). Prüfung auf die Attribute des Fern-Glühens gestellt, danach grün |
 | 2026-12-26 23:59 | 3A-4 | Arbeitsbaum vor Commit | `node tools/ci/bereiche.mjs teil3` | PASS | 0 fremde Dateien |
-| – | 3A-4 | `THIS` | `bash tools/harness/gates.sh <SHA von THIS>` (CPU-Render-Rechner, Worktree des gepushten Commits) | PENDING | steht aus |
+| 2026-12-27 00:10 | 3A-4 | `f31fb3db49e8d7554ec1127011d14be42a87a35a` | `bash tools/harness/gates.sh f31fb3d` (CPU-Render-Rechner, Worktree des gepushten Commits, Ergebnis in `/root/gates_f31fb3d.out`, in Sitzung 4 nachgelesen) | PASS | `BESTANDEN f31fb3db`: check exit 0 in 658 s (`All 449 unit checks passed`, `All tracks passed`, Net check passed), harness:build 0, build:web 0 (11 s), check:net 0 (HTTP 200), build 0 (16 s). Worktree sauber (`git status --short` leer), Remote-SHA per `ls-remote` = `f31fb3db49e8d7554ec1127011d14be42a87a35a` |
 
 ## PROBLEMS/LIMITS
 
@@ -182,7 +185,8 @@ Hilfsmittel auf dem GPU-Rechner: `/root/pw/probe_q4.mjs <webgpu|webgl>` (rendert
 
 ## COMMITS
 
-- `THIS` 3A-4: mittlere Gegnerstufe gebaut und gemessen (`RivalAssembly.mid`, `MID_SEG`, `withMid`), Audit-Spalte `rival mid` mit Budget 40.000 / 8, ein Modultest, Doku und Bericht. **Nicht geschaltet.** Push noch nicht verifiziert, Pflichtprüfungen PENDING.
+- `THIS` 3A-4: Quittung, Pflichtprüfungen grün auf `f31fb3d`, Sitzung 4 (nur `STATE.PART3.md`). Push noch nicht verifiziert.
+- `f31fb3db49e8d7554ec1127011d14be42a87a35a` 3A-4: mittlere Gegnerstufe gebaut und gemessen (`RivalAssembly.mid`, `MID_SEG`, `withMid`), Audit-Spalte `rival mid` mit Budget 40.000 / 8, ein Modultest, Doku und Bericht. **Nicht geschaltet.** Push verifiziert (`ls-remote` = lokal), Pflichtprüfungen PASS.
 - `c9e3377fd4686706a88dab7f199889a09d14ec3a` Sitzung 3: Session-Nummer in `STATE.PART3.md` (Planungs-Checkpoint, kein Code). Push verifiziert.
 - `edbc31176b57337eea8223b90749b4cc4ae6465a` 3A-3: Quittung, Pflichtprüfungen und Bildprobe grün auf ff3b106 (nur `STATE.PART3.md`).
 - `ff3b106ed26faf4463f442f5b14e673cda17f5b0` 3A-3: vierte Detailstufe des Spielerpods (`podGeoExtra`, `segFor(4)` = 64, `withTess` radiusgewichtet), Audit-Spalte `hero q4` mit Budget 500.000, Hülle neu gemessen, zwei Modultests, Doku. Push verifiziert, Pflichtprüfungen PASS, Bildprobe PASS.
