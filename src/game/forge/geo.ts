@@ -69,12 +69,12 @@ export type Surf = (u: number, v: number, o: THREE.Vector3) => void;
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
 export class MB {
-  P = new Float32Array(3 * 20000);
-  N = new Float32Array(3 * 20000);
-  U = new Float32Array(2 * 20000);
-  C = new Uint8Array(4 * 20000);
-  M = new Uint8Array(4 * 20000);
-  I = new Uint32Array(100000);
+  P: Float32Array;
+  N: Float32Array;
+  U: Float32Array;
+  C: Uint8Array;
+  M: Uint8Array;
+  I: Uint32Array;
   nv = 0;
   ni = 0;
   m = new THREE.Matrix4();
@@ -84,7 +84,16 @@ export class MB {
   edge = 0; cav = 0; heat = 0;
   private flipDet = false;
   private g: GP = { x: 0, y: 0, z: 0, s: 0, t: 0, e: 0, c: 0, h: 0 };
-  constructor(public q = 1) {}
+  /** `cap`: Startgröße der Puffer in Eckpunkten (3A-5a). Sie wachsen bei Bedarf (`grow`), das Ergebnis hängt nicht davon ab. Der Standard 20000
+   *  gilt für große Bauteile; kleine (Platten, Schrauben, Leuchtlinsen) übergeben wenig, damit das Laden von 26 Gegnern keine Megabytes Zwischenpuffer anlegt. */
+  constructor(public q = 1, cap = 20000) {
+    this.P = new Float32Array(3 * cap);
+    this.N = new Float32Array(3 * cap);
+    this.U = new Float32Array(2 * cap);
+    this.C = new Uint8Array(4 * cap);
+    this.M = new Uint8Array(4 * cap);
+    this.I = new Uint32Array(5 * cap);
+  }
 
   /** Segmentzahl nach Geometriestufe. */
   seg(n: number, min = 6) { return Math.max(min, Math.round(n * this.q)); }

@@ -78,7 +78,7 @@ function rotorEngine(spec: EngineSpec, seg: number): EngineGeo {
     pb.add('copper', tube(pp, 0.034 * R, Math.max(12, Math.round(seg * 0.55)), 6));
     if (hi) for (let k = 1; k < 8; k += 2) pb.add('dark', torus(0.05 * R, 0.016 * R, 5, 10), M4.t(pp[k].x, pp[k].y, pp[k].z)); }
 
-  bellyStrip(pb, 0.36 * R, 0.44 * L, -R, Z(0.34));
+  bellyStrip(pb, 0.36 * R, 0.44 * L, -R, Z(0.34), seg);
   const { py, pylon } = cablePylon(pb, R, Z(0.42));
   pb.add('dark', cyl(0.025, 0.025, 0.5, 6), M4.trs(-0.2 * R, R * 0.98 + 0.22, Z(0.6), 0.25, 0, 0));
   pb.add('glow', sphere(0.045, 8, 6), M4.t(-0.2 * R, R * 0.98 + 0.47, Z(0.6) + 0.06));
@@ -181,7 +181,7 @@ function hoopEngine(spec: EngineSpec, seg: number): EngineGeo {
   { const pp: THREE.Vector3[] = [];
     for (let k = 0; k <= 6; k++) { const tt = 0.08 + 0.3 * (k / 6), rr = bodyR(tt) * R * (1 + 0.08 * Math.sin((k / 6) * Math.PI)) + 0.04; pp.push(V(Math.sin(0.7) * rr, Math.cos(0.7) * rr, Z(tt))); }
     pb.add('copper', tube(pp, 0.022, Math.max(10, Math.round(seg * 0.4)), 5)); }
-  bellyStrip(pb, 0.3 * R + 0.06, 0.3 * L, -R, Z(0.24));
+  bellyStrip(pb, 0.3 * R + 0.06, 0.3 * L, -R, Z(0.24), seg);
   const { py, pylon } = cablePylon(pb, R, Z(0.34));
   pb.add('dark', cyl(0.02, 0.02, 0.4, 6), M4.trs(0.1, R + 0.17, Z(0.8), 0.25, 0, 0));
   pb.add('glow', sphere(0.035, 8, 6), M4.t(0.1, R + 0.37, Z(0.8) + 0.05));
@@ -366,7 +366,7 @@ function cageEngine(spec: EngineSpec, seg: number): EngineGeo {
   // spine and belly covers over the window (secondary paint) carry the cable pylon and the repulsor strip
   { const r0 = Rc + 0.005, r1 = Rc + 0.05, cover = prof([[r1, Z(tA - 0.035), 1], [r1, Z(tB + 0.035), 1], [r0, Z(tB + 0.035), 1], [r0, Z(tA - 0.035), 1], [r1, Z(tA - 0.035)]]);
     for (const c of [0, Math.PI]) pb.add('hull', lathe(cover, Math.max(4, Math.round(seg * 0.14)), 3, c - 0.35, 0.7)); }
-  bellyStrip(pb, 0.34 * R, 0.38 * L, -(Rc + 0.05), Z(0.5));
+  bellyStrip(pb, 0.34 * R, 0.38 * L, -(Rc + 0.05), Z(0.5), seg);
   const { py, pylon } = cablePylon(pb, Rc + 0.05, Z(0.56));
 
   // arc electrodes on both flanks: insulator stack, copper ring, glowing tip (the energy binder jumps between the tips)
@@ -565,7 +565,7 @@ function talonEngine(spec: EngineSpec, seg: number): EngineGeo {
   const { py, pylon } = cablePylon(pb, R * 1.158, Z(0.467));
   const flaps: EngineGeo['flaps'] = [];
   const nz = roundNozzle(pb, 0.616, Z(0), L, seg, hi);
-  bellyStrip(pb, 0.426, L * 0.23, -R, Z(0.296));
+  bellyStrip(pb, 0.426, L * 0.23, -R, Z(0.296), seg);
   return {
     parts: pb.build(), fan: rot.build().get('chrome')!, spinner, fanZ: z, fanMat: 'chrome', fanSpin: 0.37, openRotor: true,
     ...nz, flaps, pylon, R, L, top: py, binder, frontZ: Z(1.112), breakParts: pb.buildBreaks(),

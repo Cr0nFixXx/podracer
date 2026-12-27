@@ -5,7 +5,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { PILOTS, PODS } from '../../src/game/data';
 import { KIND, MAT, MB, hinge, type Surf } from '../../src/game/forge';
-import { PartBuilder, TILE, cyl, lathe, prof, tube, withTess } from '../../src/game/podKit';
+import { M4, PartBuilder, TILE, cyl, lathe, prof, rbox, tube, withTess } from '../../src/game/podKit';
+import { bellyStrip } from '../../src/game/podEngineKit';
 import { MID_SEG, assembleHero, assembleRival, podQuality, segFor } from '../../src/game/podAssembly';
 import { PRESETS, defaultGfx, sanitizeGfx } from '../../src/game/settings';
 
@@ -254,5 +255,54 @@ export function podTests({ test, ok, eq }: Bench) {
     const reach = Math.max(...near.banks.map(b => Math.abs(b.pivot.x))), box = m.hull.boundingBox!;
     ok(reach > 0.5 && box.max.x > reach - 0.3 && box.min.x < 0.3 - reach, `hull box x ${box.min.x.toFixed(2)} .. ${box.max.x.toFixed(2)} against the engine pivots at ±${reach.toFixed(2)}`);
     for (const a of [plain, near, fine]) a.owned.forEach(g => g.dispose());
+  });
+
+  // ---- 3A-5a: the first engine part on the forge -------------------------------------------------------------------------------------------------------
+  test('pods: 3A-5a bellyStrip by stage: old pair below 24, forge from 24, bolts from 40, same outer box in every stage, `cap` changes no part', () => {
+    const w = 0.3, len = 1.2, y = -0.5, z = 0.2, under = y - 0.08;
+    const near = (a: number, b: number, tol = 0.001) => Math.abs(a - b) <= tol, tri = (g: THREE.BufferGeometry) => g.index!.count / 3;
+    const build = (seg?: number) => { const pb = new PartBuilder(); bellyStrip(pb, w, len, y, z, seg); return pb.build(); };
+    const arr = (g: THREE.BufferGeometry) => Array.from(g.attributes.position.array as Float32Array);
+    // below 24: the old rbox pair, bit for bit (hero stage 1 and the rivals stay as the baseline has them)
+    const old = new PartBuilder();
+    old.add('dark', rbox(w, 0.1, len, 0.03), M4.t(0, y - 0.03, z));
+    old.add('glow', rbox(w * 0.6, 0.035, len * 0.88, 0.01), M4.t(0, y - 0.09, z));
+    const was = old.build();
+    for (const seg of [14, 20, 23]) { const cur = build(seg); for (const k of ['dark', 'glow'] as const) eq(arr(cur.get(k)!), arr(was.get(k)!), `seg ${seg}, ${k} is the old part:`); }
+    // from 24: the forge, with the outer box of the old pair (lens exactly, plate sides and top)
+    for (const seg of [24, 28, 40, 64]) {
+      const out = build(seg), dark = out.get('dark'), glow = out.get('glow');
+      ok(dark && glow, `seg ${seg}: both buckets exist`);
+      for (const g of [dark!, glow!]) eq(Object.keys(g.attributes).sort(), ['aLiv', 'normal', 'position', 'uv'], `seg ${seg}, attributes of a bucket:`);
+      const gb = glow!.boundingBox!, db = dark!.boundingBox!;
+      ok(near(gb.min.x, -0.3 * w) && near(gb.max.x, 0.3 * w) && near(gb.min.y, y - 0.09 - 0.0175) && near(gb.max.y, y - 0.09 + 0.0175) && near(gb.min.z, z - 0.44 * len) && near(gb.max.z, z + 0.44 * len), `seg ${seg}, lens box ${gb.min.toArray()} .. ${gb.max.toArray()}`);
+      ok(near(db.min.x, -w / 2) && near(db.max.x, w / 2) && near(db.max.y, y + 0.02) && near(db.min.z, z - len / 2) && near(db.max.z, z + len / 2), `seg ${seg}, plate box ${db.min.toArray()} .. ${db.max.toArray()}`);
+      // a closed solid with outward faces: the volume is that of the box minus the chamfer
+      const lensV = volume(glow!), boxV = 0.6 * w * 0.035 * 0.88 * len;
+      ok(lensV > boxV * 0.94 && lensV <= boxV * 1.0001, `seg ${seg}, lens volume ${lensV} against box ${boxV}`);
+      if (seg < 40) {
+        ok(near(db.min.y, under), `seg ${seg}: no bolts, the underside is where it was (${db.min.y})`);
+        ok(tri(dark!) <= 120 && tri(glow!) <= 120, `seg ${seg}: chamfered stage costs about the old pair: ${tri(dark!)} / ${tri(glow!)}`);
+        continue;
+      }
+      // from 40: bolt heads reach below the old underside (at most 1.2 cm, hull tolerance 2 cm), only in the margins beside the strip (0.3 w .. 0.5 w), never under the lens
+      ok(db.min.y < under - 0.004 && db.min.y > under - 0.012, `seg ${seg}, bolt heads below the underside: ${((under - db.min.y) * 100).toFixed(2)} cm`);
+      const p = dark!.attributes.position as THREE.BufferAttribute;
+      let heads = 0;
+      for (let i = 0; i < p.count; i++) if (p.getY(i) < under - 1e-4) { heads++; const ax = Math.abs(p.getX(i)); if (!(ax > 0.3 * w && ax < 0.5 * w)) throw new Error('bolt head vertex outside the margin, x = ' + p.getX(i)); }
+      ok(heads > 100, `seg ${seg}, bolt head vertices: ${heads}`);
+      ok(tri(dark!) > 108 + 200 && tri(dark!) < 4000 && tri(glow!) > 12 && tri(glow!) < 600, `seg ${seg}, triangles ${tri(dark!)} / ${tri(glow!)}`);
+    }
+    // reproducible
+    eq(arr(build(40).get('dark')!), arr(build(40).get('dark')!), 'positions are reproducible:');
+    // the start size of the buffers is a pure speed knob: 16 vertices (grows many times) and 20000 give the same part, attribute by attribute
+    const mk = (cap: number) => {
+      const m = new MB(1, cap).use(MAT.iron).box(0.3, 0.1, 1.2, 0.012, 2).use(MAT.steel);
+      for (let i = 0; i < 6; i++) m.bolt(new THREE.Vector3(0.1 * i - 0.25, -0.05, 0.1), new THREE.Vector3(0, -1, 0), 0.01);
+      return m.build();
+    };
+    const a = mk(16), b = mk(20000);
+    for (const name of ['position', 'normal', 'uv', 'tint', 'mask']) eq(Array.from(a.attributes[name].array as Float32Array), Array.from(b.attributes[name].array as Float32Array), `${name} does not depend on cap:`);
+    eq(Array.from(a.index!.array), Array.from(b.index!.array), 'indices do not depend on cap:');
   });
 }

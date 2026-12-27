@@ -1,6 +1,7 @@
 // Shared animated exhausts, hinged brakes and attachment points in engine space.
 import * as THREE from 'three';
 import { PartBuilder, M4, cyl, flameGeo, lathe, prof, radial, rbox, sphere, torus } from './podKit';
+import { MAT, MB, v3 } from './forge';
 
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -54,8 +55,25 @@ export function couplers(pb: PartBuilder, x: number, y: number, z: number, s: nu
   }
 }
 
-/** Belly repulsor: dark plate with a glow strip. */
-export function bellyStrip(pb: PartBuilder, w: number, len: number, y: number, z: number) {
-  pb.add('dark', rbox(w, 0.1, len, 0.03), M4.t(0, y - 0.03, z));
-  pb.add('glow', rbox(w * 0.6, 0.035, len * 0.88, 0.01), M4.t(0, y - 0.09, z));
+/** Belly repulsor: dark plate with a glow strip. Stage by `seg`, as in the engine builders (`hi` = 24, `ultra` = 40). Below 24 the old `rbox` pair stays, bit for bit.
+ *  From 24 the forge builds it (3A-5a, the first engine part moved over): a chamfered cast plate and a chamfered repulsor lens, nearly as many triangles as before.
+ *  From 40 with a finer bevel and two bolt rows in the margins beside the strip. The outer sizes are those of the old pair in every stage, so the hull stays
+ *  (the bolt heads reach 1 cm below the underside, the hull tolerance is 2 cm). `seg` defaults to the finest stage. */
+export function bellyStrip(pb: PartBuilder, w: number, len: number, y: number, z: number, seg = 40) {
+  if (seg < 24) {
+    pb.add('dark', rbox(w, 0.1, len, 0.03), M4.t(0, y - 0.03, z));
+    pb.add('glow', rbox(w * 0.6, 0.035, len * 0.88, 0.01), M4.t(0, y - 0.09, z));
+    return;
+  }
+  const ultra = seg >= 40, nb = ultra ? 2 : 1;
+  const plate = new MB(1, ultra ? 2048 : 256).use(MAT.iron, 0, 0.25).box(w, 0.1, len, 0.012, nb);
+  if (ultra) {
+    // the strip is 0.6 w wide, so each margin is 0.2 w: the bolts sit in its middle, heads down (the plate's underside is y = -0.05 in part space)
+    const r = Math.min(0.011, Math.max(0.006, w * 0.044)), n = Math.min(7, Math.max(2, Math.round(len / 0.22)));
+    plate.use(MAT.steel);
+    for (const s of [-1, 1]) for (let i = 0; i < n; i++) plate.bolt(v3(s * w * 0.4, -0.05, ((i + 0.5) / n - 0.5) * len * 0.92), v3(0, -1, 0), r);
+  }
+  pb.addForge('dark', plate.build(), M4.t(0, y - 0.03, z));
+  const lens = new MB(1, 512).use(MAT.repulsor).box(w * 0.6, 0.035, len * 0.88, 0.008, nb);
+  pb.addForge('glow', lens.build(), M4.t(0, y - 0.09, z));
 }

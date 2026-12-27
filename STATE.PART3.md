@@ -77,7 +77,9 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Step:** 3A
 
-**Status:** `IN_PROGRESS` (3A-4 und 3A-4b `VERIFIED`; 3A-5 `IN_PROGRESS`: Analyse fertig, Umbau noch nicht begonnen)
+**Status:** `PENDING_CHECKS` (3A-5a gebaut, Vorab-Prüfungen grün; auf dem gepushten Commit stehen `gates.sh` und die Bildprobe noch aus; 3A-4 und 3A-4b `VERIFIED`)
+
+Checkpoint **3A-5a `PENDING_CHECKS`** (Punkt 3 Rest, erster Triebwerksteil auf der Schmiede): `bellyStrip(pb, w, len, y, z, seg = 40)` in `podEngineKit.ts` baut nach Stufe: unter `seg` 24 das alte `rbox`-Paar **bit-gleich**, ab 24 Schmiede mit einer Fase (etwa gleich viele Dreiecke), ab 40 feine Fase und zwei Schraubenreihen (`MAT.iron` / `steel` / `repulsor`). Die vier Aufrufer in `podEngines.ts` geben `seg` weiter. `MB(q, cap = 20000)` in `forge/geo.ts`: Startgröße der Puffer als Parameter (Ergebnis unabhängig davon, Modultest). Ein neuer Modultest (13 insgesamt). `pods-baseline.json`: 4 Zeilen, 12 Zahlen (Cyclone, Halo, Volt, Vanta; Spieler q2 +192, q3 +4.488, Gegner q3 nah +192; Spieler q1 und Gegner q2 unverändert; die übrigen 22 Racer bit-gleich), Hülle 0,00. **Verworfener erster Versuch:** alle Stufen mit Schrauben, Gegner q2 +36 %. Bericht: `docs/verlauf/teil3/3A-5a.md`. Vorab grün: tsc, `ONLY='pods:'` (13), `check:pods` (26), `bereiche.mjs teil3`.
 
 Checkpoint **3A-4b VERIFIED auf `be507a48a36f413a69b05aa3450edf259736374e`** (Mittelstufe der Gegner **geschaltet**, 48 bis 80 m mal `podLodScale`): Die Arbeit lag ungesichert nur auf dem GPU-Rechner (Sitzung 3, nie committet) und wurde in Sitzung 4 als Patch gesichert (`/home/user/gpu_rescue/` auf dem Agentenrechner, nicht im Repo), auf den Branch gebracht und neu gemessen. `podModel.ts`: `assembleRival(…, true)`, dritte Gruppe `midGrp` hinter der Fernstufe (`body.children[2]`), `setDistance` nah / Mittelstufe / fern, `midLight` wie `farLight`. `podAssembly.ts`: `frozen` übernimmt `uv` und `aLiv` (die geteilten Fernmaterialien lesen sie). Audit und Modultest verlangen genau die Attribute der Fern-Geometrien. Neu `lodView` in `tools/harness/pods.ts`. **Messung Cinder, Radeon Pro VII:** 19 bis 24 % weniger vom Nahmodell abweichende Pixel als die Fernstufe (52 m: 24 %, 80 m: 19 bis 21 %, WebGPU und WebGL2 gleich); Bauzeit für 26 Gegner 225 → 289 ms (Stufe 2) und 549 → 835 ms (Stufe 3). **Im Bild gesehen und nicht behoben:** bremsende und lenkende Klappen verschwinden bei 48 m, Farbsprung (Mittelstufe heller). Bericht: `docs/verlauf/teil3/3A-4b.md`. Auf dem gepushten Commit: `gates.sh` BESTANDEN (449 Modultests); Lauf im **echten Spiel** (Boonta, WebGPU, Radeon Pro VII, `live.mjs`) ohne Konsolenfehler, je Abstand genau eine Stufe sichtbar, Gegner bei 35 m (Mittelstufe) und 60 m (Fernstufe) ohne Darstellungsfehler.
 
@@ -93,9 +95,9 @@ Noch offen in 3A: Rest von Punkt 3 (`podEngineKit.ts`, `podFoundry.ts` tatsächl
 
 ### NEXT STEP
 
-**Erste Aktion (3A-5a), Analyse in Sitzung 4 erledigt, Umbau noch nicht begonnen:** Kleinster erster Schnitt ist `bellyStrip` in `src/game/podEngineKit.ts` (zwei `pb.add`, keine Rückgabewerte, keine `HardPoints`): von `rbox` auf die Schmiede umstellen, also `MB` (`src/game/forge/geo.ts:71`, `use(mat)`, `box(w, h, d, bevel, n)`) und `pb.addForge(key, geometrie, matrix, modus)` (`src/game/podKit.ts:95`). **Nicht gelesen:** wie man aus `MB` die fertige Geometrie holt (in `geo.ts` zwischen Zeile 105 und 142 nachsehen, ebenso der Brückentest aus 3A-2 in `tools/ci/unitPods.ts`) und welche `MAT`-Werkstoffe (`geo.ts:24`) zu den Eimern `dark` und `glow` passen.
+**Erste Aktion (Sitzung 5, 3A-5a wartet auf Prüfung):** `bash tools/harness/gates.sh <sha>` auf dem gepushten Commit von 3A-5a (CPU-Rechner, `setsid nohup … > /root/gates_<sha>.out &`, rund 11 min) und die Bildprobe der Unterseite eines Racers mit `bellyStrip` auf dem GPU-Rechner (Cyclone, Halo, Volt oder Vanta, **nicht** Cinder, der benutzt `bellyStrip` nicht). Erst danach die Quittung (nur `STATE.PART3.md`). Dann 3A-5b.
 
-Danach je **ein Checkpoint** in dieser Reihenfolge: `couplers`, `cablePylon` (Rückgabe `py` und `pylon` erhalten), `roundNozzle` (Rückgabe `petals`, `flameOuter`, `flameCore`, `flameZ`, `exhaustZ` erhalten), dann in `src/game/podFoundry.ts` die drei Triebwerke `cryofan`, `triad`, `gyre`. `foundryExtents` und `EngineExtent` unverändert lassen. `HardPoints` (aus `podParts`) lesen `podFlaps.ts` und `podNozzles.ts`; wie sie aus den Triebwerken entstehen, ist **nicht geprüft**.
+Danach je **ein Checkpoint** (3A-5b …) in dieser Reihenfolge: `couplers`, `cablePylon` (Rückgabe `py` und `pylon` erhalten), `roundNozzle` (Rückgabe `petals`, `flameOuter`, `flameCore`, `flameZ`, `exhaustZ` erhalten), dann in `src/game/podFoundry.ts` die drei Triebwerke `cryofan`, `triad`, `gyre`. `foundryExtents` und `EngineExtent` unverändert lassen. `HardPoints` (aus `podParts`) lesen `podFlaps.ts` und `podNozzles.ts`; wie sie aus den Triebwerken entstehen, ist **nicht geprüft**.
 
 Abnahme je Schritt: `POD=cinder npm run check:pods`, dann alle 26, `ONLY='pods:' npm run check:unit`, Hülle höchstens 2 cm, Budgets, `node tools/ci/bereiche.mjs teil3`, Bild vorher/nachher (GPU-Rechner, `/root/pw/probe_q4.mjs`), danach `gates.sh` auf dem gepushten Commit. Ein Umbau ändert Dreiecks- und Zeichenaufrufzahlen: das ist erwartet. `tools/ci/pods-baseline.json` (`UPDATE=1`) nur mit Begründung im Bericht ändern.
 
@@ -112,6 +114,15 @@ Hilfsmittel auf dem GPU-Rechner: `/root/pw/probe_q4.mjs <webgpu|webgl>` (rendert
 ### LAST CHANGES
 
 #### FILES
+
+3A-5a:
+- `src/game/podEngineKit.ts`: `bellyStrip` nach Stufe (`seg`), Import `MAT`, `MB`, `v3` aus `./forge`.
+- `src/game/podEngines.ts`: vier Aufrufe von `bellyStrip` geben `seg` weiter (nur dieses Argument).
+- `src/game/forge/geo.ts`: `MB(q, cap = 20000)`, Puffer im Konstruktor angelegt.
+- `tools/ci/unitPods.ts`: Test „3A-5a bellyStrip by stage“ (13 insgesamt), Import von `bellyStrip`, `M4`, `rbox`.
+- `tools/ci/pods-baseline.json`: 4 Zeilen (Cyclone, Halo, Volt, Vanta), mit `UPDATE=write`.
+- `docs/regeln/pods.md` (Absatz „Schmiede im Triebwerksbau“), `docs/verlauf/teil3/3A-5a.md` (neu).
+- `STATE.PART3.md`: dieser Stand (Sitzung 5).
 
 Quittung 3A-4b (Sitzung 4): nur `STATE.PART3.md`.
 
@@ -194,9 +205,19 @@ Sitzung 4 (Quittung 3A-4): nur `STATE.PART3.md`.
 | 2026-12-27 00:24 | 3A-4b | Arbeitsbaum vor Commit | Bauzeit `assembleRival` für 26 Gegner mit und ohne `withMid`, Node, Median aus 5 Läufen (CPU-Rechner, Skript in `tools/ci/out/`, nicht im Repo) | Messwert, kein Test | Stufe 2: 225 → 289 ms, Stufe 3: 549 → 835 ms |
 | 2026-12-27 00:37 | 3A-4b | `be507a48a36f413a69b05aa3450edf259736374e` | `bash tools/harness/gates.sh be507a4` (CPU-Render-Rechner, Worktree des gepushten Commits, `/root/gates_be507a4.out`) | PASS | `BESTANDEN be507a48`: check exit 0 in 670 s (`All 449 unit checks passed`, `All tracks passed`, Net check passed), harness:build 0, build:web 0 (12 s), check:net 0 (HTTP 200), build 0 (17 s). Worktree vorher sauber, HEAD = Remote-SHA |
 | 2026-12-27 00:28 | 3A-4b | `be507a48a36f413a69b05aa3450edf259736374e` | Lauf im echten Spiel: `/root/live_check.sh` (GPU-Rechner): `build.mjs game`, `LIVE_GPU=1 live.mjs start "engine=next&fast&tex=256" 960x540`, `shot boonta start`, Gegner per `eval` auf 35 / 60 / 100 m, Sichtbarkeit von `body.children[0..2]`, `log` | PASS mit Grenzen | WebGPU auf der Radeon Pro VII, Strecke in 21 s geladen, 3 Pods (2 Gegner), `hasMid` wahr. Je Abstand genau eine Stufe sichtbar: 35 m nur `mid`, 60 m und 100 m nur `far`. Konsolenprotokoll: nur zwei Info-Zeilen (`[load]`, `[post]`), keine Warnungen oder Fehler. Bilder bei 35 und 60 m ohne Darstellungsfehler. **Grenzen:** Gegner nur etwa 50 px groß (Feindetails nicht beurteilbar); Mittelstufe schon bei 35 m, weil `podDetail` im Preset `fast` die Entfernungen verkürzt (Schwelle liegt zwischen 0,44 und 0,73 mal Standard, nicht direkt ausgelesen); Gegner per `eval` platziert, kein fahrendes Rennen, kein Bremsen im Spiel |
+| 2026-12-27 01:32 | 3A-5a | Arbeitsbaum vor Commit | `npx tsc --noEmit -p .` (CPU-Rechner, Baum per rsync von hier) | PASS | Exit 0 |
+| 2026-12-27 01:32 | 3A-5a | Arbeitsbaum vor Commit | `ONLY='pods:' npm run check:unit` | PASS | `All 13 unit checks passed.` (12 + der neue Stufen-Test) |
+| 2026-12-27 01:32 | 3A-5a | Arbeitsbaum vor Commit | `npm run check:pods` (alle 26 Racer), Baseline noch alt | FAIL, erwartet | 12 Abweichungen (Cyclone, Halo, Volt, Vanta je Spieler q2, q3, Gegner q3 nah), alle anderen 22 Racer `ok`, Hülle 0,00. Erster Versuch davor (alle Stufen mit Schrauben): 20 Abweichungen, Gegner q2 +36 %, verworfen und nach `seg` gestaffelt |
+| 2026-12-27 01:36 | 3A-5a | Arbeitsbaum vor Commit | `UPDATE=write npm run check:pods`, danach `npm run check:pods` | PASS | `All pods passed the audit`, Exit 0. `git diff` von `pods-baseline.json`: 4 Zeilen, 12 Zahlen, sonst nichts |
+| 2026-12-27 01:40 | 3A-5a | Arbeitsbaum vor Commit | `node tools/ci/bereiche.mjs teil3` | PASS | teil3 gegen origin/Claude_part3_base (e9873cb): 24 Dateien, 22 eigene, 2 geteilte, 0 fremde
+| | 3A-5a | `THIS` | `bash tools/harness/gates.sh <sha>` (CPU-Rechner, Worktree des gepushten Commits) | PENDING | |
+| | 3A-5a | `THIS` | Bildprobe der Unterseite (GPU-Rechner, WebGPU und WebGL2), Racer mit `bellyStrip` | PENDING | |
 
 ## PROBLEMS/LIMITS
 
+- 3A-5a: Bis hierher nur Zahlen, Hülle und Modultests; **kein Bild** und **keine Pflichtprüfungen** auf dem gepushten Commit (siehe CHECKS, `PENDING`). Die Schrauben sitzen an der Unterseite und sind von oben nie, von der Seite kaum zu sehen; der Gewinn zeigt sich im Hangar und bei niedrigen Kameras. Der Cinder (Musterstück 3MZ) benutzt `bellyStrip` nicht, seine Zahlen sind unverändert.
+- 3A-5a: `tint` und `mask` der Schmiede wirken erst mit 3B (Brücke wirft sie weg, ADR 0030). `MAT.iron` / `steel` / `repulsor` sind für Stufe 2 des Vertex-Vertrags gewählt, heute ohne Wirkung im Bild.
+- 3A-5a (Verlauf, behoben): Erster Versuch mit Schrauben in jeder Stufe sprengte die Dreieckszahl kleiner Gegner (+36 %), verworfen, nach `seg` gestaffelt. Kein Test lief je auf dem verworfenen Stand im Remote.
 - 3A-4b: Die Mittelstufe ist **eingeschaltet** (48 bis 80 m). Sie ist statisch: Klappen, Blätter, Binder, Ruß, Schadensteile (`partsSwitch`), Flammen, Düsenblätter und Lampen fehlen, die Farben von Stahl, Kupfer, Chrom, Karbon, Anzug und Haut sind geschätzte Flachfarben. **Im Bild gesehen (Cinder, `lodView`):** ausgefahrene Bremsklappen und Lenkausschläge verschwinden bei 48 m, die Mittelstufe ist heller als das Nahmodell. Der Sprung ist kleiner als der zur Fernstufe (19 bis 24 % weniger abweichende Pixel), aber nicht weg. Behebung: Hüllenmaterial in 3B, Klappen nur mit einer animierten Mittelstufe (nicht geplant). Bei 105 m flimmert die Mittelstufe, deshalb endet sie bei 80 m.
 - 3A-4b: **Nur Cinder ist im Bild geprüft**, die 25 anderen Racer nur per Audit. Der Spiel-Lauf ist **gelaufen** (siehe CHECKS), aber mit per `eval` platziertem Gegner und kleinem Bild, nicht als fahrendes Rennen. Die Bauzeit der Gegner steigt beim Laden (26 Gegner: +64 ms auf Stufe 2, +286 ms auf Stufe 3, nur Geometrie in Node gemessen, ohne Materialien und Meshes im Browser). Im Spiel ist die Ladezeit der Strecke (Boonta, GPU-Rechner) 21 s gesamt, davon Pods 1.021 ms; ein Vorher-Wert ohne Mittelstufe wurde nicht gemessen.
 - 3A-4b-Herkunft: Der Code lag nur auf dem GPU-Rechner. Künftig Arbeit auf den Rechnern **immer** vor Sitzungsende committen und pushen (die Rechner haben keinen Zugang zum Remote, der Agentenrechner holt per `ssh … 'git diff'` zurück).
@@ -213,7 +234,8 @@ Sitzung 4 (Quittung 3A-4): nur `STATE.PART3.md`.
 
 ## COMMITS
 
-- `THIS` Sitzung 5: Session-Nummer, SHA nachgetragen, Render-Rechner geprüft (nur `STATE.PART3.md`, kein Code, Planungs-Checkpoint). Push noch nicht verifiziert.
+- `THIS` 3A-5a: `bellyStrip` auf der Schmiede (nach `seg` gestaffelt, Schrauben ab 40), `MB(q, cap)`, vier Aufrufer, `pods-baseline.json` (4 Zeilen), ein Modultest, Doku und Bericht. Push noch nicht verifiziert, Pflichtprüfungen und Bildprobe `PENDING`.
+- `ef00ba26c6fa5a87efdae03dc45ae9e44046437d` Sitzung 5: Session-Nummer, SHA nachgetragen, Render-Rechner geprüft (nur `STATE.PART3.md`, Planungs-Checkpoint). Push verifiziert (`ls-remote` = lokal).
 - `91141c64d235e267dd48449e6338dc6f6e23f84b` 3A-5: Analyse und Planung des ersten Schnitts (nur `STATE.PART3.md`, kein Code). Push verifiziert (`ls-remote` = lokal, Sitzung 5).
 - `7d6f019d2aba3efc5b267d286721d5a7c4acd879` 3A-4b: Quittung, Pflichtprüfungen und Spiel-Lauf grün auf `be507a4` (nur `STATE.PART3.md`). Push verifiziert (`ls-remote` = lokal).
 - `be507a48a36f413a69b05aa3450edf259736374e` 3A-4b: Mittelstufe der Gegner geschaltet (`midGrp`, 48 bis 80 m), `uv`/`aLiv` in `frozen`, Audit und Modultest auf die Attribute der Fernstufe, `lodView`, Doku und Bericht. Aus dem ungesicherten Stand des GPU-Rechners gerettet. Push verifiziert (`ls-remote` = lokal), Pflichtprüfungen PASS, Spiel-Lauf PASS.
