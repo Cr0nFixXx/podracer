@@ -127,7 +127,7 @@ function compressor({ R, L, blades }: EngineSpec, seg: number): EngineGeo {
     pb.add('glow', sphere(0.046, 7, 5), around(1.67, s*1.867, z(4.765)));
   }
   const binder = V(1.421, 0.381, z(0.57));
-  couplers(pb, 1.224, binder.y, binder.z, 1.48);
+  couplers(pb, 1.224, binder.y, binder.z, 1.48, seg);
   const { pylon, py } = cablePylon(pb, 0.915, z(4.07));
   const flaps: EngineGeo['flaps'] = [];
   const jet = roundNozzle(pb, 0.563, -nose, L, seg, hi);
@@ -193,7 +193,7 @@ function scythe({ R, L, blades }: EngineSpec, seg: number): EngineGeo {
   const binder = V(1.041, -0.027, 0.922);
   for (const z of [binder.z, binder.z - 2.31]) {
     pb.add('steel', cyl(0.128, 0.128, 1.91, 8).rotateZ(HALF), M4.t(0, binder.y, z));
-    couplers(pb, 0.928, binder.y, z, 1.05);
+    couplers(pb, 0.928, binder.y, z, 1.05, seg);
   }
   const { pylon, py } = cablePylon(pb, 0.765, -2.32);
   const jet = roundNozzle(pb, 0.472, a, L, seg, hi);
@@ -267,7 +267,7 @@ function stack({ R, L, blades }: EngineSpec, seg: number): EngineGeo {
     }
     pb.add('glow', sphere(0.094, 8, 5), M4.t(0.886*s, 0.103, b + 0.035));
   }
-  couplers(pb, 1.203, -0.15, 0.167, 1.519);
+  couplers(pb, 1.203, -0.15, 0.167, 1.519, seg);
   const { pylon, py } = cablePylon(pb, 1.161, -1.49);
   const flaps: EngineGeo['flaps'] = [];
   const jet = roundNozzle(pb, 0.793, a, L, seg, hi);

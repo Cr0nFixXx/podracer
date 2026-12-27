@@ -5,8 +5,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { PILOTS, PODS } from '../../src/game/data';
 import { KIND, MAT, MB, hinge, type Surf } from '../../src/game/forge';
-import { M4, PartBuilder, TILE, cyl, lathe, prof, rbox, tube, withTess } from '../../src/game/podKit';
-import { bellyStrip } from '../../src/game/podEngineKit';
+import { M4, PartBuilder, TILE, cyl, lathe, prof, rbox, sphere, torus, tube, withTess } from '../../src/game/podKit';
+import { bellyStrip, couplers } from '../../src/game/podEngineKit';
 import { MID_SEG, assembleHero, assembleRival, podQuality, segFor } from '../../src/game/podAssembly';
 import { PRESETS, defaultGfx, sanitizeGfx } from '../../src/game/settings';
 
@@ -304,5 +304,69 @@ export function podTests({ test, ok, eq }: Bench) {
     const a = mk(16), b = mk(20000);
     for (const name of ['position', 'normal', 'uv', 'tint', 'mask']) eq(Array.from(a.attributes[name].array as Float32Array), Array.from(b.attributes[name].array as Float32Array), `${name} does not depend on cap:`);
     eq(Array.from(a.index!.array), Array.from(b.index!.array), 'indices do not depend on cap:');
+  });
+
+  // ---- 3A-5b: the binder couplers on the forge ------------------------------------------------------------------------------------------------------
+  test('pods: 3A-5b couplers by stage: old primitives below 24, forge from 24, six bolts per flank from 40, inside the old outer shape, both flanks alike', () => {
+    const x = 1.2, y = 0.1, z = 0.3, H = Math.PI / 2;
+    const tri = (g: THREE.BufferGeometry) => g.index!.count / 3;
+    const arr = (g: THREE.BufferGeometry) => Array.from(g.attributes.position.array as Float32Array);
+    for (const s of [0.55, 1.67]) {
+      const build = (seg?: number) => { const pb = new PartBuilder(); couplers(pb, x, y, z, s, seg); return pb.build(); };
+      // below 24: the old three primitives per flank, bit for bit (hero stage 1 and the rivals' stage 2 stay as the baseline has them)
+      const old = new PartBuilder();
+      for (const sd of [-1, 1]) {
+        old.add('dark', cyl(0.15 * s, 0.19 * s, 0.1 * s, 10), M4.trs(sd * (x + 0.02 * s), y, z, 0, 0, sd * -H));
+        old.add('copper', torus(0.13 * s, 0.024 * s, 5, 12), M4.trs(sd * (x + 0.06 * s), y, z, 0, H, 0));
+        old.add('glow', sphere(0.075 * s, 8, 6), M4.t(sd * (x + 0.075 * s), y, z));
+      }
+      const was = old.build();
+      for (const seg of [14, 20, 23]) { const cur = build(seg); for (const k of ['dark', 'copper', 'glow'] as const) eq(arr(cur.get(k)!), arr(was.get(k)!), `s ${s}, seg ${seg}, ${k} is the old part:`); }
+      // the shape along the flank axis a = |px| - x (outward) and radially around (y, z)
+      const stat = (g: THREE.BufferGeometry, a0 = -1, a1 = 1) => {
+        const p = g.attributes.position as THREE.BufferAttribute;
+        let aMin = 9, aMax = -9, rMax = 0, bolts = 0, boltTop = 0;
+        for (let i = 0; i < p.count; i++) {
+          const a = Math.abs(p.getX(i)) - x, r = Math.hypot(p.getY(i) - y, p.getZ(i) - z);
+          aMin = Math.min(aMin, a); aMax = Math.max(aMax, a); rMax = Math.max(rMax, r);
+          if (a > a0 * s && a < a1 * s && r > 0.1535 * s) { bolts++; boltTop = Math.max(boltTop, a); }
+        }
+        return { aMin, aMax, rMax, bolts, boltTop };
+      };
+      const t = 1e-4;
+      const ref = { house: 2 * Math.PI * 0.1 * s / 3 * (0.19 ** 2 + 0.19 * 0.15 + 0.15 ** 2) * s * s, ring: 2 * 2 * Math.PI ** 2 * 0.13 * 0.024 ** 2 * s ** 3, lens: 2 * Math.PI * (0.08 * s) ** 2 * (3 * 0.075 * s - 0.08 * s) / 3 };
+      for (const seg of [24, 28, 40, 64]) {
+        const ultra = seg >= 40, out = build(seg), dark = out.get('dark'), cu = out.get('copper'), glow = out.get('glow');
+        const tag = `s ${s}, seg ${seg}`;
+        ok(dark && cu && glow, `${tag}: all three buckets exist`);
+        for (const g of [dark!, cu!, glow!]) {
+          eq(Object.keys(g.attributes).sort(), ['aLiv', 'normal', 'position', 'uv'], `${tag}, attributes of a bucket:`);
+          ok(Math.abs(g.boundingBox!.min.x + g.boundingBox!.max.x - 2 * 0) < t, `${tag}: both flanks are mirror images (x ${g.boundingBox!.min.x} .. ${g.boundingBox!.max.x})`);
+        }
+        // housing: from the hull side (-0.03 s) to the top (0.07 s), inside the old cone (0.19 s), bolts and all
+        const d = stat(dark!, 0.0005, 0.012), c = stat(cu!), l = stat(glow!);
+        ok(Math.abs(d.aMin + 0.03 * s) < t && Math.abs(d.aMax - 0.07 * s) < t, `${tag}, housing a ${d.aMin / s} .. ${d.aMax / s} (in s)`);
+        ok(d.rMax <= 0.19 * s + t && d.rMax > 0.17 * s, `${tag}, housing radius ${d.rMax / s} s`);
+        // ring: tube 0.024 s around a = 0.06 s, centre line 0.13 s: nothing outside the old torus
+        ok(c.aMin >= 0.036 * s - t && c.aMax <= 0.084 * s + t && c.aMax > 0.078 * s && c.rMax <= 0.154 * s + t && c.rMax > 0.14 * s, `${tag}, ring a ${c.aMin / s} .. ${c.aMax / s}, radius ${c.rMax / s}`);
+        // glow dome: from the housing top to the apex of the old sphere (centre 0.075 s, radius 0.075 s)
+        ok(l.aMin >= 0.07 * s - t && Math.abs(l.aMax - 0.15 * s) < t && l.rMax <= 0.075 * s + t && l.rMax > 0.07 * s, `${tag}, dome a ${l.aMin / s} .. ${l.aMax / s}, radius ${l.rMax / s}`);
+        // closed solids with outward faces: the volume is positive and a good part of the analytic one (flanks added)
+        const vh = volume(dark!), vr = volume(cu!), vl = volume(glow!);
+        ok(vh > ref.house * 0.7 && vh <= ref.house * 1.0001, `${tag}, housing volume ${vh / ref.house} of the frustum`);
+        ok(vr > ref.ring * (ultra ? 0.8 : 0.5) && vr <= ref.ring * 1.0001, `${tag}, ring volume ${vr / ref.ring} of the torus`);
+        ok(vl > ref.lens * (ultra ? 0.8 : 0.55) && vl <= ref.lens * 1.0001, `${tag}, dome volume ${vl / ref.lens} of the cap`);
+        if (!ultra) {
+          // chamfered stage: about the old counts (80 / 240 / 160 triangles for both flanks; the forge torus has at least 6 tube segments, so the ring is 288), no bolts
+          ok(tri(dark!) <= 200 && tri(cu!) <= 300 && tri(glow!) <= 220 && tri(dark!) > 100 && tri(cu!) > 200, `${tag}: triangles ${tri(dark!)} / ${tri(cu!)} / ${tri(glow!)}`);
+          eq(d.bolts, 0, `${tag}: no bolts below 40:`);
+          continue;
+        }
+        // from 40: six bolt heads per flank on the step face at a = 0, standing at most 1.2 % of s out of it, only between neck and chamfer
+        ok(d.bolts > 2 * 6 * 40 && d.boltTop < 0.012 * s, `${tag}, bolt head vertices ${d.bolts}, top at ${d.boltTop / s} s`);
+        ok(tri(dark!) > 1200 && tri(dark!) < 8000 && tri(cu!) > 600 && tri(cu!) < 1200 && tri(glow!) > 300 && tri(glow!) < 800, `${tag}: triangles ${tri(dark!)} / ${tri(cu!)} / ${tri(glow!)}`);
+      }
+      eq(arr(build(40).get('dark')!), arr(build(40).get('dark')!), `s ${s}: positions are reproducible:`);
+    }
   });
 }

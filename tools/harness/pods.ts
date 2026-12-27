@@ -34,7 +34,7 @@ const cam = new THREE.PerspectiveCamera(40, (W / 2) / (H / 2), 0.1, 3000);
 const win = window as unknown as Record<string, unknown>;
 let pod: PodVisual | null = null;
 
-interface ShowOpts { rival?: boolean; save?: string; boost?: boolean; /** `show` only (3A-5a): the four views come from below, at the belly of the first engine (parts on the underside) */ under?: boolean; quality?: number; /** rival only: show the far LOD (> 48 m) */ far?: boolean; /** Style-Teile { fins, intake, nozzle, canopy } and tuning steps (number = all values) */ kit?: PodLook['kit']; tune?: number | PodLook['tune'];
+interface ShowOpts { rival?: boolean; save?: string; boost?: boolean; /** `show` only (3A-5a): the four views come from below, at the belly of the first engine (parts on the underside) */ under?: boolean; /** `show` only (3A-5b): the four views look straight at the inner flank of the first engine (the binder couplers), at 20 / 40 / 60 / 80 % of its length */ flank?: boolean; quality?: number; /** rival only: show the far LOD (> 48 m) */ far?: boolean; /** Style-Teile { fins, intake, nozzle, canopy } and tuning steps (number = all values) */ kit?: PodLook['kit']; tune?: number | PodLook['tune'];
   steer?: number;
   /** damage on both engine sides (default: `show` damages the left side only) · explicit mask of lost Bruchteile */ both?: boolean; parts?: number;
   /** engine heat 0..1 (hull glow, fully settled); default 0.03 = a cold engine · air brake 0..1 (`show` only; default 0.6) */ heat?: number; airbrake?: number;
@@ -90,6 +90,11 @@ win.show = async (idx: number, dmg = 1, quality = 3, o: ShowOpts = {}) => {
       [new THREE.Vector3(m.x + sx * 2.2, m.y - 0.9, m.z + 0.4), m],
       [new THREE.Vector3(m.x, m.y - 1.0, eBox.max.z + 2.6), m],
     );
+  }
+  if (o.flank) { // 3A-5b: from the pod's centre line at the inner flank of the first engine (where the couplers sit), 1.2 m away, four points along the engine
+    const cx = (eBox.min.x + eBox.max.x) / 2, sx = Math.sign(cx - c.x) || 1, xIn = sx > 0 ? eBox.min.x : eBox.max.x, len = eBox.max.z - eBox.min.z;
+    views.length = 0;
+    for (const f of [0.2, 0.4, 0.6, 0.8]) { const z = eBox.min.z + len * f; views.push([new THREE.Vector3(xIn - sx * 1.2, ex.y + 0.3, z + 0.35), new THREE.Vector3(xIn, ex.y, z)]); }
   }
   cam.aspect = (W / 2) / (H / 2); cam.updateProjectionMatrix(); r.setScissorTest(true);
   for (let i = 0; i < views.length; i++) { const [p, t] = views[i]; const x = (i % 2) * W / 2, y = Math.floor(i / 2) * H / 2; r.setViewport(x, y, W / 2, H / 2); r.setScissor(x, y, W / 2, H / 2); cam.position.copy(p); cam.lookAt(t); sky.mesh.position.copy(p); await r.renderAsync(scene, cam); }

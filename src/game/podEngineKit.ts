@@ -1,7 +1,7 @@
 // Shared animated exhausts, hinged brakes and attachment points in engine space.
 import * as THREE from 'three';
 import { PartBuilder, M4, cyl, flameGeo, lathe, prof, radial, rbox, sphere, torus } from './podKit';
-import { MAT, MB, v3 } from './forge';
+import { MAT, MB, v3, type ProfPt } from './forge';
 
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
@@ -46,13 +46,48 @@ export function cablePylon(pb: PartBuilder, topR: number, z: number) {
   pb.add('dark', cyl(0.109, 0.079, 0.214, 9).rotateX(HALF), M4.t(0, y, z - 0.283));
   return { py: y + 0.157, pylon: V(0, y, z - 0.264) };
 }
-/** Induction couplers of the energy binder on both flanks (the bolt anchors at the one that faces the partner engine). */
-export function couplers(pb: PartBuilder, x: number, y: number, z: number, s: number) {
-  for (const sd of [-1, 1]) {
-    pb.add('dark', cyl(0.15 * s, 0.19 * s, 0.1 * s, 10), M4.trs(sd * (x + 0.02 * s), y, z, 0, 0, sd * -HALF));
-    pb.add('copper', torus(0.13 * s, 0.024 * s, 5, 12), M4.trs(sd * (x + 0.06 * s), y, z, 0, HALF, 0));
-    pb.add('glow', sphere(0.075 * s, 8, 6), M4.t(sd * (x + 0.075 * s), y, z));
+/** Induction couplers of the energy binder on both flanks (the bolt anchors at the one that faces the partner engine).
+ *  Staged by `seg` like `bellyStrip` (`hi` = 24, `ultra` = 40). Below 24 the old primitives stay, bit for bit.
+ *  From 24 the forge builds all three parts of a flank (3A-5b): a chamfered cast housing, the copper ring and a glow dome, about as many triangles as before.
+ *  From 40 with a stepped housing (flange, chamfers, a flat step face with six bolts) and finer ring and dome. Every stage stays inside the old
+ *  outer shape (the cone `r(a) = 0.19 s - 0.4 (a + 0.03 s)` along the flank axis `a`, ring to `a` = 0.084 s, dome apex at 0.15 s), so the hull stays.
+ *  The forge axis points outward on both flanks (a pure turn by -sd * 90 degrees about Y, no mirror). `seg` defaults to the finest stage. */
+export function couplers(pb: PartBuilder, x: number, y: number, z: number, s: number, seg = 40) {
+  if (seg < 24) {
+    for (const sd of [-1, 1]) {
+      pb.add('dark', cyl(0.15 * s, 0.19 * s, 0.1 * s, 10), M4.trs(sd * (x + 0.02 * s), y, z, 0, 0, sd * -HALF));
+      pb.add('copper', torus(0.13 * s, 0.024 * s, 5, 12), M4.trs(sd * (x + 0.06 * s), y, z, 0, HALF, 0));
+      pb.add('glow', sphere(0.075 * s, 8, 6), M4.t(sd * (x + 0.075 * s), y, z));
+    }
+    return;
   }
+  const ultra = seg >= 40, k = (v: number) => v * s, ch = k(0.012);
+  const house = new MB(1, ultra ? 4096 : 512).use(MAT.iron, 0, 0.25);
+  const ring = new MB(1, ultra ? 1024 : 256).use(MAT.copper);
+  const lens = new MB(1, ultra ? 1024 : 256).use(MAT.lampTeal);
+  // housing profile along the flank axis a (outward), radius r: the same ten-sided frustum, 0.19 s at the hull down to 0.15 s at a = 0.07 s
+  const body: ProfPt[] = ultra
+    ? [{ a: k(-0.03), r: 0 }, { a: k(-0.03), r: k(0.19) }, { a: k(-0.008), r: k(0.1812) }, { a: 0, r: k(0.172), e: 0.6 }, { a: 0, r: k(0.153) }, { a: k(0.062), r: k(0.1505) }, { a: k(0.07), r: k(0.1425), e: 0.6 }, { a: k(0.07), r: 0 }]
+    : [{ a: k(-0.03), r: 0 }, { a: k(-0.03), r: k(0.19) }, { a: k(0.07) - ch, r: k(0.15) + 0.4 * ch, e: 0.6 }, { a: k(0.07), r: k(0.15) - ch, e: 0.6 }, { a: k(0.07), r: 0 }];
+  // glow dome: the part of the old sphere (centre a = 0.075 s, radius 0.075 s) that stands out of the housing top at a = 0.07 s
+  const f0 = Math.asin(-0.005 / 0.075), steps = ultra ? 8 : 4, dome: ProfPt[] = [{ a: k(0.07), r: 0 }];
+  for (let i = 0; i <= steps; i++) { const f = f0 + ((Math.PI / 2 - f0) * i) / steps; dome.push({ a: k(0.075 + 0.075 * Math.sin(f)), r: i === steps ? 0 : k(0.075 * Math.cos(f)) }); }
+  for (const sd of [-1, 1]) {
+    for (const m of [house, ring, lens]) m.at(sd * x, y, z, 0, -sd * HALF, 0);
+    house.lathe(body, ultra ? 20 : 10);
+    ring.torus(k(0.13), k(0.024), k(0.06), ultra ? 28 : 12, ultra ? 8 : 5);
+    lens.lathe(dome, ultra ? 16 : 8);
+    if (ultra) {
+      // six bolt heads on the flat step face (a = 0, between the neck at 0.153 s and the chamfer at 0.172 s), heads pointing outward
+      house.use(MAT.steel);
+      for (let i = 0; i < 6; i++) { const t = (i / 6) * Math.PI * 2 + 0.26; house.bolt(v3(Math.cos(t) * k(0.1625), Math.sin(t) * k(0.1625), 0), v3(0, 0, -1), k(0.0055)); }
+      house.use(MAT.iron, 0, 0.25);
+    }
+    for (const m of [house, ring, lens]) m.pop();
+  }
+  pb.addForge('dark', house.build());
+  pb.addForge('copper', ring.build());
+  pb.addForge('glow', lens.build());
 }
 
 /** Belly repulsor: dark plate with a glow strip. Stage by `seg`, as in the engine builders (`hi` = 24, `ultra` = 40). Below 24 the old `rbox` pair stays, bit for bit.

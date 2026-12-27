@@ -93,7 +93,7 @@ function cryofan({ R, L, blades }: EngineSpec, seg: number): EngineGeo {
     });
   }
   const binder = V(1.451,0.014,z(1.35));
-  couplers(pb,1.237,binder.y,binder.z,1.55);
+  couplers(pb,1.237,binder.y,binder.z,1.55, seg);
   const { pylon, py } = cablePylon(pb,0.989,z(4.137));
   const flaps: EngineGeo['flaps'] = [];
   const jet = roundNozzle(pb,0.636,-L/2,L,seg,hi);
@@ -143,7 +143,7 @@ function triad({ L, R, blades }: EngineSpec, seg: number): EngineGeo {
     pb.add('chrome',cyl(0.044,0.067,1.087,7).rotateX(pi/2),point(0.794,-3.356));
   }
   const binder = V(1.053,0,1.938);
-  couplers(pb,0.878,0,binder.z,1.15);
+  couplers(pb,0.878,0,binder.z,1.15, seg);
   const {py,pylon} = cablePylon(pb,0.801,-3.295);
   const fan = radial(() => blade(0.174,0.708,0.307,0.052,1.17,0.413,hi?3:1),blades);
   const spinner = lathe(prof([[0.202,2.208],[0.237,2.436],[0.111,2.751],[0.05,3.051],[0,3.119]]),seg,0);
@@ -230,7 +230,7 @@ function gyre({ L, R, blades }: EngineSpec, seg: number): EngineGeo {
     pb.add('glow',rbox(0.058,0.029,0.554),M4.t(s*0.615,-1.539,-1.778));
   }
   const binder = V(1.148,0.064,2.036);
-  couplers(pb,1.027,0.064,2.036,0.94);
+  couplers(pb,1.027,0.064,2.036,0.94, seg);
   const { pylon, py } = cablePylon(pb,0.878,-2.347);
   const flaps: EngineGeo['flaps'] = [];
   const fan = radial(() => blade(0.178,0.745,0.341,0.034,1.05,0.56,hi?3:1),blades);

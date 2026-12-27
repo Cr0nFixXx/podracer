@@ -82,7 +82,7 @@ function rotorEngine(spec: EngineSpec, seg: number): EngineGeo {
   const { py, pylon } = cablePylon(pb, R, Z(0.42));
   pb.add('dark', cyl(0.025, 0.025, 0.5, 6), M4.trs(-0.2 * R, R * 0.98 + 0.22, Z(0.6), 0.25, 0, 0));
   pb.add('glow', sphere(0.045, 8, 6), M4.t(-0.2 * R, R * 0.98 + 0.47, Z(0.6) + 0.06));
-  couplers(pb, R * 0.985, 0.2 * R, Z(0.45), R * 0.8);
+  couplers(pb, R * 0.985, 0.2 * R, Z(0.45), R * 0.8, seg);
   if (hi) {
     pb.add('chrome', boltRing(rHub * 0.86, 10, 0.02 * R, zR - 0.09));                                             // hub bolts
     pb.add('chrome', boltRing(Rh + th * 1.1 + 0.004, Math.round(seg * 0.9), 0.014 * R, zb + 0.36, true));        // hoop rivets
@@ -186,7 +186,7 @@ function hoopEngine(spec: EngineSpec, seg: number): EngineGeo {
   pb.add('dark', cyl(0.02, 0.02, 0.4, 6), M4.trs(0.1, R + 0.17, Z(0.8), 0.25, 0, 0));
   pb.add('glow', sphere(0.035, 8, 6), M4.t(0.1, R + 0.37, Z(0.8) + 0.05));
   const zB = zc + 0.18 * c;
-  couplers(pb, Rw + 0.03, 0, zB, 0.55);
+  couplers(pb, Rw + 0.03, 0, zB, 0.55, seg);
   if (hi) {
     pb.add('chrome', boltRing(rf * 0.985 * R, Math.round(seg * 0.5), 0.02 * R, Z(1.0) - 0.01));
     for (const tb of [0.3, 0.74]) pb.add('chrome', boltRing(bodyR(tb) * R + 0.03, Math.round(seg * 0.45), 0.012, Z(tb), true));
@@ -276,7 +276,7 @@ function slabEngine(spec: EngineSpec, seg: number): EngineGeo {
   }
   // belly: two repulsor strips; binder couplers on both edges
   for (const sd of [-1, 1]) { pb.add('dark', rbox(0.5, 0.09, 0.46 * L, 0.03), M4.t(sd * 0.5 * W, -R * 0.9 - 0.02, Z(0.42))); pb.add('glow', rbox(0.3, 0.035, 0.4 * L, 0.01), M4.t(sd * 0.5 * W, -R * 0.9 - 0.075, Z(0.42))); }
-  couplers(pb, W * 0.985, 0, Z(0.6), 0.62);
+  couplers(pb, W * 0.985, 0, Z(0.6), 0.62, seg);
   if (hi) {
     for (const sd of [-1, 1]) for (let i = 0; i < 12; i++) pb.add('chrome', cyl(0.012, 0.012, 0.012, 6), M4.t(sd * 0.84 * W, R * 0.985, Z(0.2 + i * 0.045)));   // rivet rows
     // heat pipes from the cooling grilles to the injector bar, panel seams, filler caps, intake fences, vents ahead of the fins
@@ -493,7 +493,7 @@ function sunburstEngine(spec: EngineSpec, seg: number): EngineGeo {
     }
   }
   const binder = V(1.087 * R, 0.165 * R, Z(0.699));
-  couplers(pb, 0.991 * R, binder.y, binder.z, 1.11);
+  couplers(pb, 0.991 * R, binder.y, binder.z, 1.11, seg);
   const flaps: EngineGeo['flaps'] = [];
   const nozzle = roundNozzle(pb, R * 0.68, Z(0), L, seg, hi);
   return {
@@ -561,7 +561,7 @@ function talonEngine(spec: EngineSpec, seg: number): EngineGeo {
   }
   for (const t of [0.613, 0.697]) pb.add('copper', torus(0.693, 0.038, 5, seg), M4.t(0, 0, Z(t)));
   const binder = V(R + 0.218, 0.023, Z(0.532));
-  for (const off of [0, -1.63]) couplers(pb, R + 0.117, binder.y, binder.z + off, 0.99);
+  for (const off of [0, -1.63]) couplers(pb, R + 0.117, binder.y, binder.z + off, 0.99, seg);
   const { py, pylon } = cablePylon(pb, R * 1.158, Z(0.467));
   const flaps: EngineGeo['flaps'] = [];
   const nz = roundNozzle(pb, 0.616, Z(0), L, seg, hi);

@@ -95,7 +95,7 @@ function carapace({ L,R,blades }: EngineSpec, seg: number): EngineGeo {
     for (let i=0;i<14;i++) pb.add('chrome',box(0.052,0.073,0.27),at(TAU*i/14,0.851,2.005));
   }
   const binder=V(1.688,-0.06,0.639);
-  couplers(pb,1.451,binder.y,binder.z,1.61);
+  couplers(pb,1.451,binder.y,binder.z,1.61, seg);
   const {py,pylon}=cablePylon(pb,1.179,-1.96);
   const spinner=lathe(prof([[0.434,1.935],[0.427,2.272],[0.371,2.368,1],[0.258,2.453],[0.126,2.503],[0,2.503]]),n,0);
   const fan=radial(()=>blade(0.321,0.856,0.338,0.069,0.92,0.318,hi?3:1),blades);
