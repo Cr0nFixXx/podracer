@@ -665,9 +665,9 @@ export interface RivalAssembly extends Base {
 
 /** The mid stage of a Gegner (3A-4), between the near model (animated: flaps, blades, binder, soot, damage) and the far stage (1.100 triangles).
  *  Static and merged into the three draws of the far stage, so it shares the far stage's materials: `hull` (vertex colours, MeshStandard),
- *  `dark` and `glow` (the plumes and binder links of the far stage). Attributes: hull `position normal color`, dark `position normal`,
- *  glow = a clone of the far glow (`position color aLiv uv`, what `distantExhaust` reads). Always built from `MID_SEG` segments, whatever stage
- *  the near model is on, so it costs the same on every setting. */
+ *  `dark` and `glow` (the plumes and binder links of the far stage). Attributes: the same as the far geometries, because their shared materials
+ *  read them: hull `position normal uv aLiv color`, dark `position normal uv aLiv`, glow = a clone of the far glow. Always built from `MID_SEG`
+ *  segments, whatever stage the near model is on, so it costs the same on every setting. */
 export interface RivalMid { hull: THREE.BufferGeometry; dark: THREE.BufferGeometry; glow: THREE.BufferGeometry }
 export const MID_SEG = 14;
 /** Which of the three draws a near bucket goes to. Everything missing here (flames, petals, lamps, the glow bucket) is not part of the mid stage. */
@@ -686,6 +686,8 @@ function frozen(g: THREE.BufferGeometry, at: THREE.Vector3, tint?: number): THRE
   }
   const out = new THREE.BufferGeometry();
   out.setAttribute('position', new THREE.BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  // `uv` and `aLiv` are what the shared far materials read besides the colour (the far geometries carry them, too; a part without them fails the merge loudly)
+  for (const name of ['uv', 'aLiv']) { const at = g.attributes[name] as THREE.BufferAttribute | undefined; if (at) out.setAttribute(name, new THREE.BufferAttribute((at.array as Float32Array).slice(), at.itemSize)); }
   const col = g.attributes.color as THREE.BufferAttribute | undefined;
   if (tint !== undefined) { if (col && col.itemSize === 3) out.setAttribute('color', new THREE.BufferAttribute((col.array as Float32Array).slice(), 3)); else bakeSolidColor(out, new THREE.Color(tint)); }
   if (g.index) out.setIndex(new THREE.BufferAttribute((g.index.array as Uint16Array | Uint32Array).slice(), 1));

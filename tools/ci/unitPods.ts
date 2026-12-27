@@ -235,9 +235,10 @@ export function podTests({ test, ok, eq }: Bench) {
     ok(!!near.mid && !!fine.mid, 'asked for: there, on stage 2 and on stage 3');
     eq(sig(near), sig(plain), 'asking for the mid stage leaves the near model as it was:');
     const m = near.mid!, f = fine.mid!;
-    eq(Object.keys(m.hull.attributes).sort(), ['color', 'normal', 'position'], 'hull attributes (what the far hull material reads):');
-    eq(Object.keys(m.dark.attributes).sort(), ['normal', 'position'], 'dark attributes:');
-    ok(!!m.glow.attributes.position && !!m.glow.attributes.color, 'glow keeps what the far glow material reads');
+    // the same attributes as the far geometries: the far materials are shared with them, and a missing `uv` only shows up as a warning in the browser
+    for (const k of ['hull', 'dark', 'glow'] as const) eq(Object.keys(m[k].attributes).sort(), Object.keys(near.far[k].attributes).sort(), `${k} attributes:`);
+    eq(Object.keys(m.hull.attributes).sort(), ['aLiv', 'color', 'normal', 'position', 'uv'], 'hull attributes:');
+    eq(Object.keys(m.dark.attributes).sort(), ['aLiv', 'normal', 'position', 'uv'], 'dark attributes:');
     // the same on every stage: stage 3 builds it from MID_SEG segments, not from its own 28
     eq([tris(f.hull), tris(f.dark), tris(f.glow)], [tris(m.hull), tris(m.dark), tris(m.glow)], 'triangles from stage 3 and stage 2:');
     ok(same(f.hull.attributes.position.array, m.hull.attributes.position.array) && same(f.dark.attributes.position.array, m.dark.attributes.position.array), 'identical vertices from stage 3 and stage 2');

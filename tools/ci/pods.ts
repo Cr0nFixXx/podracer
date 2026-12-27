@@ -120,9 +120,12 @@ function rival(def: PodDef, quality: number, kit: KitSpec = NO_KIT, withMid = fa
   let mid: { meshes: number; tris: number; box: THREE.Box3 } | null = null;
   if (a.mid) {
     const m = new Tally();
-    m.add(a.mid.hull, `${w} mid hull`, ['position', 'normal', 'color']); m.add(a.mid.dark, `${w} mid dark`, ['position', 'normal']); m.add(a.mid.glow, `${w} mid glow`, ['position', 'color'], undefined, false);
-    const allowed = { hull: ['position', 'normal', 'color'], dark: ['position', 'normal'], glow: Object.keys(a.far.glow.attributes) }; // glow = a clone of the far glow (distantExhaust reads aLiv and uv)
-    for (const k of ['hull', 'dark', 'glow'] as const) for (const name of Object.keys(a.mid[k].attributes)) if (!allowed[k].includes(name)) fail(`${w}: mid ${k} carries the attribute "${name}" (only what the far materials read belongs there)`);
+    m.add(a.mid.hull, `${w} mid hull`, ['position', 'normal', 'uv', 'aLiv', 'color']); m.add(a.mid.dark, `${w} mid dark`, ['position', 'normal', 'uv', 'aLiv']); m.add(a.mid.glow, `${w} mid glow`, ['position', 'color'], undefined, false);
+    // exactly the attributes of the far geometries: their shared materials read them (a missing `uv` is only a warning in the browser, nothing here would see it)
+    for (const k of ['hull', 'dark', 'glow'] as const) {
+      const have = Object.keys(a.mid[k].attributes).sort().join(), want = Object.keys(a.far[k].attributes).sort().join();
+      if (have !== want) fail(`${w}: mid ${k} carries "${have}", the far geometry "${want}" – the shared far materials read the latter`);
+    }
     mid = { meshes: m.meshes, tris: Math.round(m.tris), box: m.box };
   } else if (withMid) fail(`${w}: asked for the mid stage, none built`);
   const box = near.box.clone();

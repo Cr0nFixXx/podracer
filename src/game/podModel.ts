@@ -205,7 +205,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
 
   // ==================== SHARED-PIPELINE, ARTICULATED 2-LOD OPPONENT POD ====================
   if (isOpponent) {
-    const A = assembleRival(def, seg, pilot.head, colors, opts?.pattern, kit);
+    const A = assembleRival(def, seg, pilot.head, colors, opts?.pattern, kit, true); // true: also the mid stage (3A-4)
     const animate = rig(A, pilot.skill*27);
     body.position.z = A.bodyZ;
     const oppHull = sharedOpponentHullMaterial(1024, relief);
@@ -280,13 +280,26 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     farLight.userData.power = 1; farLight.userData.lost = 0;
     farGrp.add(farLight);
 
+    // Mid LOD (3A-4, 48 .. 80 m): the near model frozen in its neutral pose, 3 draws with the far stage's materials. It is added AFTER the far
+    // group on purpose: `win.stats` of tools/harness/pods.ts counts `body.children[0]` (near) and `[1]` (far).
+    const midGrp = new THREE.Group(); midGrp.visible = false; body.add(midGrp);
+    const mhM = new THREE.Mesh(A.mid!.hull, getOppFarHull()); mhM.receiveShadow = true; midGrp.add(mhM);
+    midGrp.add(new THREE.Mesh(A.mid!.dark, shared.dark));
+    const midLight = new THREE.Mesh(A.mid!.glow, distantExhaust());
+    midLight.userData.power = 1; midLight.userData.lost = 0;
+    midGrp.add(midLight);
+
+    // The mid stage ends at 80 m: the probe of 3A-4 (docs/verlauf/teil3/3A-4.md) shows it calm there and shimmering at 105 m, where the far stage is cleaner.
+    const MID_END = 80;
     const setDistance = (d: number, forceAll = false) => {
-      if (forceAll) { nearGrp.visible = true; farGrp.visible = true; return; }
-      const useNear = d < 48 * podLodScale;
+      if (forceAll) { nearGrp.visible = true; midGrp.visible = true; farGrp.visible = true; return; }
+      const useNear = d < 48 * podLodScale, useMid = !useNear && d < MID_END * podLodScale;
       nearGrp.visible = useNear;
-      farGrp.visible = !useNear && d < 520 * Math.max(1, podLodScale);
+      midGrp.visible = useMid;
+      farGrp.visible = !useNear && !useMid && d < 520 * Math.max(1, podLodScale);
       const wantSh = d < 78 * Math.min(2, podLodScale);
       if (useNear) for (let i = 0; i < shadowMeshes.length; i++) shadowMeshes[i].castShadow = wantSh;
+      else if (useMid) mhM.castShadow = wantSh;
       else fhM.castShadow = wantSh;
     };
     const floatStack = A.layout.floatingStack ? floatingEngines(nearGrp) : undefined;
@@ -313,8 +326,8 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
       oppBoost += (boost - oppBoost) * Math.min(1, dtR * (boost > oppBoost ? 9 : 4.5));
       drive.step(dtR, t, oppThr, oppBoost, heat, sp);
       if (nearGrp.visible) actuate(Math.max(airbrake, driver?.input?.brake ?? 0));
-      farLight.userData.power = 0.61 + 0.27*throttle + 0.29*oppBoost;
-      farLight.userData.lost = engineOut.reduce((mask, lost, i) => lost ? mask | (1 << i) : mask, 0);
+      farLight.userData.power = midLight.userData.power = 0.61 + 0.27*throttle + 0.29*oppBoost;
+      farLight.userData.lost = midLight.userData.lost = engineOut.reduce((mask, lost, i) => lost ? mask | (1 << i) : mask, 0);
       if (nearGrp.visible) { // damage look: soot per engine side, weaker and sputtering plumes below 35 % / 15 % health
         const hpMin = Math.min(dmgL, dmgR);
         for (let i = 0; i < sootMeshes.length; i++) { const s = sootMeshes[i]; s.m.userData.scorch = s.where === 'cockpit' ? Math.min(0.6, (1 - hpMin) * 0.6) : Math.min(1, (1 - (A.banks[s.where].side < 0 ? dmgL : dmgR)) * 1.1); }

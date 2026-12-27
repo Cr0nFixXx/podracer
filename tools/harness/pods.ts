@@ -128,6 +128,29 @@ async function sheet(view: SheetView, o: ShowOpts & { health?: number } = {}) {
 win.grid = (o: ShowOpts = {}) => sheet('pod', o);
 win.sheet = sheet;
 
+/** 3A-4: one Gegner at a real distance (metres) from a game-like camera (75°), drawn as the near, the mid or the far stage. The same pose, camera
+ *  and light for all three, so that two calls can be compared pixel by pixel. The near model is posed first (`steer`, `airbrake`, `boost`, `heat`
+ *  as in `show`), the stage is switched afterwards: the mid and far stages are neutral, which is what the picture has to show.
+ *  `angle` = degrees from straight behind (towards the pod's right), `save` as in `show`. */
+win.lodView = async (idx: number, lod: 'near' | 'mid' | 'far', dist: number, o: ShowOpts & { angle?: number } = {}) => {
+  if (pod) { scene.remove(pod.group); pod.dispose(); }
+  const def = PODS[idx];
+  pod = buildPodModel(def, def.colors, o.quality ?? 2, 1024, true, { pattern: (idx + 1) % 6, kit: o.kit });
+  scene.add(pod.group); pod.setDistance(10);
+  settle(pod, 2, o.boost ? 1 : 0, o.airbrake ?? 0, 1, 1, o.heat ?? 0.03, o.steer);
+  pod.setDistance(lod === 'near' ? 10 : lod === 'mid' ? 70 : 300); // (the stage by the distances podModel switches at, whatever the camera distance)
+  pod.group.updateMatrixWorld(true);
+  const a = THREE.MathUtils.degToRad(o.angle ?? 30);
+  cam.fov = 75; cam.near = 0.5; cam.aspect = W / H; cam.updateProjectionMatrix();
+  cam.position.set(Math.sin(a) * dist, 2.4 + dist * 0.03, -Math.cos(a) * dist); cam.lookAt(0, 1.3, 0);
+  sky.mesh.position.copy(cam.position);
+  r.setScissorTest(false); r.setViewport(0, 0, W, H);
+  await r.renderAsync(scene, cam);
+  const saved = await saveFrame(o.save);
+  cam.fov = 40; cam.near = 0.1; cam.updateProjectionMatrix();
+  return `${BACKEND} ${def.id} ${lod} @ ${dist} m tris=${r.info.render.triangles} calls=${r.info.render.drawCalls ?? r.info.render.calls}${saved}`;
+};
+
 // ---- golden numbers: meshes + triangles of the real model (no rendering) ----
 function count(root: THREE.Object3D) {
   let meshes = 0, tris = 0; const mats = new Set<string>();
@@ -136,7 +159,7 @@ function count(root: THREE.Object3D) {
 }
 win.stats = (idx: number, quality = 2, rival = false) => {
   const def = PODS[idx]; const p = buildPodModel(def, def.colors, quality, 1024, rival, rival ? { pattern: 1 } : undefined);
-  const out = rival ? { id: def.id, near: count(p.body.children[0]), far: count(p.body.children[1]) } : { id: def.id, hero: count(p.group) };
+  const out = rival ? { id: def.id, near: count(p.body.children[0]), far: count(p.body.children[1]), mid: count(p.body.children[2]) } : { id: def.id, hero: count(p.group) }; // (the mid stage was added behind the far one)
   p.dispose(); return out;
 };
 /** One row per pod: [id, heroQ1 meshes, tris, heroQ2 meshes, tris, heroQ3 meshes, tris, rivalQ2 near meshes, tris, rivalQ3 near meshes, tris, far meshes, tris] */
