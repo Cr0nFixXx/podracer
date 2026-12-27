@@ -17,6 +17,8 @@ export interface SegmentRing {
   /** Spreizkiemen: steel combs under every flap, on the same hinge (podGills.ts) */ gills?: Gills;
   /** Schuppenfächer: one fan per engine instead of panels all round (podFans.ts) */ fan?: Fan;
   /** Schwenkflügel: slender blades in trays instead of panels (podWings.ts) */ wings?: Wings;
+  /** Lamellenfeld: shutters over a radiator instead of panels (podSlats.ts). `at` = middle of each field · `half` = half its width (rad) · `n` = slats · `gain` = how far they open */
+  slats?: { at: number[]; half: number; n: number; gain: number[] };
   /** how far the flaps of the inner flank open compared with the outer ones (tuned air brake), so they stay clear of the other engine */ innerGain?: number;
   /** livery modes of a flap, outside and inside (default: second colour outside, first one inside). Seen from behind a braking racer shows the inside */ paint?: [number, number];
 }
@@ -43,6 +45,9 @@ export const QUADRA_RING: SegmentRing = { n: 8, moving: [1, 2, 3], skin: [[0.607
 
 /** Hollo Needle: four blades in the tapering bow, open they stand in an X. The radii follow the needle outline of the engine. */
 export const NEEDLE_RING: SegmentRing = { n: 4, moving: [], skin: [[0.5327, 2.12], [0.519, 2.5], [0.5039, 2.9], [0.4873, 3.32]], z0: 2.15, z1: 3.29, floor: 0.38, vent: [0.5, 2.7], lean: true, paint: [3, 0], thick: 0.03, wings: { at: [Math.PI / 4, 3 * Math.PI / 4, -Math.PI / 4, -3 * Math.PI / 4], half: 0.32, gain: [1.2, 1.12, 1.2, 1.12] } };
+
+/** Beerak Fireflare: a field of four slats on each shoulder, in the cylindrical part before the last band. */
+export const FLARE_RING: SegmentRing = { n: 4, moving: [], skin: [[1, 2.46], [1, 2.9], [1, 3.3], [1, 3.74]], z0: 2.49, z1: 3.71, floor: 0.79, vent: [0.98, 3.1], lean: true, paint: [3, 0], thick: 0.026, slats: { at: [0.86, -0.86], half: 0.36, n: 4, gain: [1.12, 1.12] } };
 
 /** Tyr Vespa: four short, broad wings before the last band, above and below the big blade wing. */
 export const WASP_RING: SegmentRing = { n: 4, moving: [], skin: [[0.8075, 1.46], [0.8075, 1.8], [0.8075, 2.15], [0.8075, 2.5]], z0: 1.49, z1: 2.47, floor: 0.68, vent: [0.79, 2], lean: true, paint: [3, 0], thick: 0.026, wings: { at: [Math.PI / 4, 3 * Math.PI / 4, -Math.PI / 4, -3 * Math.PI / 4], half: 0.27, gain: [1.16, 1.06, 1.16, 1.06], form: 'wasp' } };

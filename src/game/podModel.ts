@@ -530,7 +530,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
   const flames: { m: THREE.Mesh; side: number; engine: number; core: boolean; flat: boolean; /** size of this jet against the first one */ kr: number; kl: number }[] = [];
   /** engines that have flamed out (Bruchteile of the multi-engine racers) */
   const engineOut = A.layout.engines.map(() => false); if (A.ride) A.ride.out = engineOut;
-  const hc = new THREE.Color(), hot = new THREE.Color('#ff5a1a');
+  const hc = new THREE.Color(), hot = new THREE.Color('#ff5a1a'); let pulseAt = 0;
 
   const heroPivots: THREE.Vector3[] = [];
   /** per bank: the geometry drawn with the hull material (Treffermarken are put on its skin) */
@@ -703,7 +703,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     hc.copy(glowCol).lerp(hot, thermal);
     setFx(flameL, t, drive.left, spL); setFx(coreL, t, drive.left, spL);
     setFx(flameR, t, drive.right, spR); setFx(coreR, t, drive.right, spR);
-    glow.color.copy(hc).multiplyScalar((1.1 + boost * 0.3) * (0.15 + 0.85 * wake.binder));
+    glow.color.copy(hc).multiplyScalar((1.1 + boost * 0.3) * (0.15 + 0.85 * wake.binder) * (1 + (A.layout.pulse ?? 0) * Math.sin(pulseAt += dtF * (3.4 + 7 * heat))));
     const angle = shaft.step(t, throttle, boost) * wake.spool;
     for (const fan of fans) if (!engineOut[fan.userData.engine]) fan.rotation.z += shaftAdvance(angle, fan.userData.spin, A.layout.engines[fan.userData.engine].spec.blades);
     for (const v of veils) { const e = v.userData.engine as number; v.visible = (v.userData.veil = engineOut[e] ? 0 : veilAmount(shaft.speed * wake.spool, v.userData.spin, A.layout.engines[e].spec.blades)) > 0.02; }

@@ -130,7 +130,7 @@ export function podTests({ test, ok, eq }: Bench) {
     ok(worn / all > 0.05 && worn / all < 0.7, `edge share ${(worn / all).toFixed(2)}`);
   });
   /** every racer whose flaps are cut from a Segmentring */
-  const RINGED = PODS.flatMap(def => { const ring = flapConfigFor(def.id).ring; return ring && !ring.fan && !ring.wings ? [{ def, ring, head: PILOTS.find(p => p.id === def.pilotId)!.head }] : []; });
+  const RINGED = PODS.flatMap(def => { const ring = flapConfigFor(def.id).ring; return ring && !ring.fan && !ring.wings && !ring.slats ? [{ def, ring, head: PILOTS.find(p => p.id === def.pilotId)!.head }] : []; });
   const middle = (r: SegmentRing) => (r.z0 + r.z1) / 2;
   test('Fernstufe: a Gegner keeps the colour of its engines when the far stage takes over, front and rear, all 26 racers', () => {
     const v = [0, 1, 2].map(() => new THREE.Vector3()), a = new THREE.Vector3(), b = new THREE.Vector3(), off: string[] = [];
@@ -720,6 +720,22 @@ export function podTests({ test, ok, eq }: Bench) {
     }
     for (let i = 1; i < reach.length; i++) ok(reach[i][1] > reach[i - 1][0] - 0.12, 'a gap between two shells');
     eq(PODS.filter(p => podLayout(p).hum).map(p => p.id), ['rattis'], 'racers with buzzing flaps:'); ok(podLayout(PODS.find(p => p.id === 'rattis')!).hum! < 0.06, 'the tremble would look broken');
+  });
+  test('Lamellenfeld: shut the slats lie flush without a gap, open every one tips up on its own hinge and clears its neighbour', () => {
+    const servo = new FlapServos(); let full = 0; for (let t = 0; t < 4; t += 1 / 60) { servo.step(t, 0, 1, 1, 0, 0); full = Math.max(full, servo.angle(1)); }
+    const LOUVRED = PODS.flatMap(def => { const ring = flapConfigFor(def.id).ring; return ring?.slats ? [{ def, ring, S: ring.slats }] : []; }), v = new THREE.Vector3(); ok(LOUVRED.length >= 1, 'no racer has them');
+    for (const { def, ring, S } of LOUVRED) for (const seg of [14, 28, 40]) {
+      const rival = seg < 20, a = rival ? null : assembleHero(def, seg, headOf(def)), r = rival ? assembleRival(def, seg, headOf(def), def.colors) : null, em = podLayout(def).engines[0], eg = engineGeo(em.spec, seg);
+      const slots = [{ off: new THREE.Vector3(), spec: em.spec, hard: eg.hard }], flaps = assembleBankFlaps(def.id, slots, 1, seg, 0, true).perEngine[0]; eq(flaps.length, S.at.length * S.n, `${def.id}, ${seg}: slats of a Gegner`);
+      const fields = S.at.map(p => flaps.filter(f => Math.abs(f.phi - p) < 1e-6).sort((x, y) => y.hinge.z - x.hinge.z));
+      for (const field of fields) { let front = ring.z1;
+        for (const f of field) { const p = f.geo.attributes.position; let lo = 9, hi = -9, proud = -1, rise = 0, ahead = -9; const axis = new THREE.Vector3(Math.cos(f.phi), -Math.sin(f.phi), 0);
+          for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); lo = Math.min(lo, v.z); hi = Math.max(hi, v.z); proud = Math.max(proud, Math.hypot(v.x, v.y) - skinAt(ring, v.z)); v.sub(f.hinge).applyAxisAngle(axis, f.sign * (f.gain ?? 1) * full).add(f.hinge); rise = Math.max(rise, Math.hypot(v.x, v.y) - skinAt(ring, ring.z1)); ahead = Math.max(ahead, v.z); }
+          const name = `${def.id}, ${seg}, slat at ${f.hinge.z.toFixed(2)}`; ok(proud < 0.003, `${name}: stands ${(proud * 1000).toFixed(1)} mm proud`); ok(Math.abs(front - hi) < 0.006, `${name}: a gap of ${((front - hi) * 1000).toFixed(1)} mm before it`); ok(rise > 0.2, `${name}: rises only ${(rise * 100).toFixed(0)} cm`); ok(ahead < f.hinge.z + 0.06, `${name}: swings ${((ahead - f.hinge.z) * 100).toFixed(1)} cm into the slat before it`); front = lo; }
+        ok(Math.abs(front - ring.z0) < 0.006, `${def.id}, ${seg}: the field ends ${((front - ring.z0) * 1000).toFixed(1)} mm early`); }
+      const glow = eg.parts.get('glow')!.attributes.position; let core = 0; for (let i = 0; i < glow.count; i++) { const z = glow.getZ(i), q = Math.hypot(glow.getX(i), glow.getY(i)); if (z > ring.z0 && z < ring.z1 && q > ring.floor - 0.03 && q < ring.floor + 0.06) core++; } ok(core >= 16, `${def.id}, ${seg}: nothing glows behind the slats`);
+      a?.owned.forEach(g => g.dispose()); r?.owned.forEach(g => g.dispose());
+    }
   });
   test('settings: pod geometry follows the preset, an older save keeps its geometry step', () => {
     const d = defaultGfx(); eq((['low', 'medium', 'high', 'ultra', 'extreme'] as const).map(preset => podGeometryOf({ ...d, podGeometry: 1, ...PRESETS[preset], preset })), [1, 2, 2, 3, 4], 'a preset wins over an older slider value:');

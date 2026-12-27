@@ -135,6 +135,8 @@ Einen Ring an einem weiteren Racer:
 
 `wings.form: 'wasp'` macht aus der Klinge einen Insektenflügel (Muster `WASP_RING`). `hum` im Layout lässt offene Klappen zittern.
 
+**Lamellenfeld (27.12.2026, Beerak Fireflare):** Lamellen über einem Radiator ([podSlats.ts](../../src/game/podSlats.ts)). Im Segmentring `slats: { at, half, n, gain }` ergänzen (Muster `FLARE_RING`). Felder mehr als 0,7 rad vom Energiebinder (innen, 90 Grad) entfernt halten. Der Test `Lamellenfeld:` prüft Fugen, Hub und den Abstand zur Nachbarlamelle. `pulse` im Layout lässt die Lichter des eigenen Racers pochen.
+
 **Teile, die mit dem Bremsdruck federn:** Stahl, Kupfer oder Dunkel mit `aLiv` = (dx, dy, 9) je Eckpunkt. `podMechanics.ts` macht daraus ein Morph-Ziel, Beispiel `springCanard`.
 
 **Spulen und Gelenke (27.12.2026, Quadra Lumber):** [podCoils.ts](../../src/game/podCoils.ts) liefert `winding` (Wicklung um eine Achse), `coilRing` (Schalenring mit Lenkern) und `jointArm` (Ausleger mit Ellbogen). Für einen Gegner `winding` mit einem Schlüssel aufrufen, den sein Cockpit schon hat, sonst kommt ein Zeichenaufruf dazu. Bei vier und mehr Triebwerken im Segmentring `lean: 2` setzen.

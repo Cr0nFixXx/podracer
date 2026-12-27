@@ -9,8 +9,9 @@ import type { EngineSpec, FlapGeo, HardPoints } from './podParts';
 import { forge, hingeParts } from './forge';
 import { combs, rivalCombs } from './podGills';
 import { fanCowl, middleScale, pairsOf, rivalScales, scalePin, sideScales } from './podFans';
-import { AURORA_RING, BRUTE_RING, CINDER_RING, GASVARO_RING, hingeOf, innerMoving, isLean, ringFlap, ringPanel, skinAt, type SegmentRing, NEEDLE_RING, QUADRA_RING, WASP_RING } from './podRings';
+import { AURORA_RING, BRUTE_RING, CINDER_RING, GASVARO_RING, hingeOf, innerMoving, isLean, ringFlap, ringPanel, skinAt, type SegmentRing, NEEDLE_RING, QUADRA_RING, FLARE_RING, WASP_RING } from './podRings';
 import { wingBlade, wingPin } from './podWings';
+import { bareSlats, firstSlat, rivalSlats, slatHinge, slatPin } from './podSlats';
 
 export type ScoopShape =
   | 'segment'  // panel of a Segmentring, flush with the cowling (podRings.ts)
@@ -184,6 +185,10 @@ const cutFrom = (ring: SegmentRing, flare: number[]): PodFlapConfig => {
   };
 };
 /** One fan of scales per engine: its middle scale is the flap. */
+const slatsFrom = (ring: SegmentRing): PodFlapConfig => {
+  const h = hingeOf(ring), S = ring.slats!;
+  return { shape: 'segment', dir: -1, thick: 0.026, stripe: 0, trim: 'none', hwStyle: 'sleek', rams: 'single', ring, mounts: S.at.map((alpha, k) => ({ alpha, r: h.r, z: h.z, w: 2 * S.half * skinAt(ring, ring.z1), chord: ring.z1 - ring.z0, flare: S.gain[k] })) };
+};
 const wingsFrom = (ring: SegmentRing): PodFlapConfig => {
   const h = hingeOf(ring), W = ring.wings!;
   return { shape: 'segment', dir: -1, thick: 0.03, stripe: 0, trim: 'none', hwStyle: 'sleek', rams: 'single', ring, mounts: W.at.map((alpha, k) => ({ alpha, r: h.r, z: h.z, w: 2 * W.half * skinAt(ring, ring.z1), chord: ring.z1 - ring.z0, flare: W.gain[k] })) };
@@ -227,15 +232,8 @@ export const POD_FLAPS: Record<string, PodFlapConfig> = {
       { alpha: D(154), r: 1.280, z: 2.02, w: 0.60, chord: 2.06, flare: 0.80, accent: false, inset: 0.15, tipCurl: -0.02, rams: 'single' },
     ],
   },
-  // 5. Beerak Fireflare (Aldo) — two long lances (mouthZ 4.50, spikeZ 6.84).
-  // Unique massive twin-jaw scoop layout overhanging +1.75 m past the intake rim!
-  aldo: {
-    shape: 'lance', dir: 1, thick: 0.048, stripe: 0.24, trim: 'tip', hwStyle: 'joch', rams: 'twin',
-    mounts: [
-      { alpha: D(58),  r: 1.045, z: 3.12, w: 0.84, chord: 3.13, flare: 0.96, accent: true,  inset: 0.15, winglets: true, compact: true },
-      { alpha: D(126), r: 1.045, z: 3.04, w: 0.80, chord: 2.94, flare: 0.86, accent: false, inset: 0.15, winglets: true, compact: true },
-    ],
-  },
+  // 5. Beerak Fireflare — Lamellenfeld: a shutter of four slats over a radiator on each shoulder.
+  aldo: slatsFrom(FLARE_RING),
   // 6. Hollo Needle — Schwenkflügel: four blades in trays round the bow, open they stand in an X.
   mavik: wingsFrom(NEEDLE_RING),
   // 7. Elana Mak — 4-FEATHER AFT GULL-WING ECHELON (mouthZ 4.25, dir -1).
@@ -731,7 +729,7 @@ function warpGeo(g: THREE.BufferGeometry, m: FlapMeta, w = m.w, c = m.chord) {
 /** Builds a single scoop's `hull` geometry in hinge-centered flap-local space (lx = tangent, ly = radial out, lz = dir * axial). */
 function buildScoopHullLocal(m: FlapMeta, seg: number): { geo: THREE.BufferGeometry; outThick: number } {
   const { w, chord: c, thick, dir, shape, trim } = m;
-  if (m.ring) { const ring = m.ring; return { geo: forge(seg, () => (ring.wings ? wingBlade(ring, seg) : ring.fan ? middleScale(ring, seg) : ringFlap(ring, seg))), outThick: thick }; }
+  if (m.ring) { const ring = m.ring; return { geo: forge(seg, () => (ring.slats ? firstSlat(ring, seg) : ring.wings ? wingBlade(ring, seg) : ring.fan ? middleScale(ring, seg) : ringFlap(ring, seg))), outThick: thick }; }
   const lite = seg < 20, hi = seg >= 28, ultra = seg >= 40;
   const bevel = ultra ? Math.min(0.014, thick * 0.30) : 0;
   const coreDepth = Math.max(0.018, thick - bevel * 2);
@@ -925,9 +923,9 @@ export function tuneAirbrakeFlaps(
   if (tier < 1) return base;
   const ring = (base[0]?.geo.userData.flapMeta as FlapMeta | undefined)?.ring;
   if (ring) {
-    const wider = (f: FlapGeo) => (f.gain ?? 0.9) * (ring.wings ? 1 + 0.055 * tier : 1.06);
+    const wider = (f: FlapGeo) => (f.gain ?? 0.9) * (ring.wings || ring.slats ? 1 + 0.055 * tier : 1.06);
     const own = base.map(f => { const geo = f.geo.clone(); geo.userData = { ...f.geo.userData }; return { ...f, geo, gain: wider(f) }; });
-    if (ring.fan || ring.wings) return own; // (the further scales of a fan belong to the mechanics; blades just open wider)
+    if (ring.fan || ring.wings || ring.slats) return own; // (the further scales of a fan belong to the mechanics; blades just open wider)
     return [...own, ...innerMoving(ring, tier).map(i => { // the same panel, turned to the mirrored place on the ring
       const f = base[ring.moving.indexOf(i)], phi = f.phi ?? 0, geo = f.geo.clone().applyMatrix4(M4.trs(0, 0, 0, 0, 0, 2 * phi));
       geo.userData = { ...f.geo.userData, flapMeta: { ...(f.geo.userData.flapMeta as FlapMeta), phi: -phi } };
@@ -1154,7 +1152,7 @@ export function assembleBankFlaps(
     });
     const cowlPb = new PartBuilder();
     if (cfg.ring?.fan) { const ring = cfg.ring; forge(seg, () => fanCowl(cowlPb, ring, bankSide * ring.fan!.at[slot], pairsOf(ring, slot, airbrakeTier), seg, eng.spec.L, eng.off)); }
-    else if (cfg.ring && !cfg.ring.wings) { const ring = cfg.ring, inner = innerMoving(ring, airbrakeTier); forge(seg, () => { for (const i of ring.moving) for (const side of [1, -1]) ringPanel(cowlPb, ring, side * bankSide * i * 2 * PI / ring.n, side > 0 || inner.includes(i), seg, eng.spec.L, eng.off); }); }
+    else if (cfg.ring && !cfg.ring.wings && !cfg.ring.slats) { const ring = cfg.ring, inner = innerMoving(ring, airbrakeTier); forge(seg, () => { for (const i of ring.moving) for (const side of [1, -1]) ringPanel(cowlPb, ring, side * bankSide * i * 2 * PI / ring.n, side > 0 || inner.includes(i), seg, eng.spec.L, eng.off); }); }
     const rawFlaps: FlapGeo[] = [];
     for (const mount of mountsForSlot(cfg, slot)) {
       const { pivot, meta } = resolveMount(cfg, mount, bankSide, eng.hard);
@@ -1183,6 +1181,9 @@ export function assembleBankFlaps(
         if (cfg.ring?.fan) for (const c of rivalScales(cfg.ring, pairsOf(cfg.ring, slot, airbrakeTier), airbrakeTier, seg)) {
           const { a, at } = beside(cfg.ring, c.k); heatAlong(c.geo, -eng.spec.L / 2, eng.spec.L, f.pivot.z); c.geo.applyMatrix4(M4.trs(at.x, at.y, at.z, 0, 0, -a)); bankEntries.push({ geo: c.geo, hinge: at, sign: f.sign, phi: a, dir, gain: gain * c.share });
         }
+        if (cfg.ring?.slats) for (const c of rivalSlats(cfg.ring, seg)) {
+          const at = slatHinge(cfg.ring, c.i, phi, eng.off); heatAlong(c.geo, -eng.spec.L / 2, eng.spec.L, at.z - eng.off.z); c.geo.applyMatrix4(M4.trs(at.x, at.y, at.z, 0, 0, -phi)); bankEntries.push({ geo: c.geo, hinge: at, sign: f.sign, phi, dir, gain: gain * c.share });
+        }
         if (cfg.ring?.gills) for (const c of rivalCombs(cfg.ring, seg)) { // (painted slats in the hull, each on its own hinge there)
           heatAlong(c.geo, -eng.spec.L / 2, eng.spec.L, f.pivot.z); c.geo.applyMatrix4(M4.trs(hinge.x, hinge.y, hinge.z, 0, 0, -phi)); bankEntries.push({ geo: c.geo, hinge, sign: f.sign, phi, dir, gain: gain * c.share });
         }
@@ -1198,6 +1199,12 @@ export function assembleBankFlaps(
       if (!meta) return;
       const { w, chord, inset, compact, hwStyle, shape, mountZ } = meta;
       const signedGain = f.sign * gain;
+      if (meta.ring?.slats) { // a ram under the first slat, the others hang on their own pins
+        const ring = meta.ring, h = hingeOf(ring), r = skinAt(ring, ring.z1) - h.r, from = toBank(hinge, phi, 0, ring.floor + 0.1 - h.r, dir * 0.02), to = toBank(hinge, phi, 0, r - 0.044, dir * 0.17);
+        for (const [k, q] of [[0, 0.02], [1, 0.02], ...(ultra ? [[2, 0.02]] : [])] as [0 | 1 | 2, number][]) ramPieces.push(makeRadialRamTube(from, to, hinge, phi, signedGain, q, k, ultra ? 10 : 6));
+        forge(seg, () => { hwPieces.push(tagHardwarePiece(slatPin(ring), hinge, phi, signedGain, 2)); for (const c of bareSlats(ring)) { const at = slatHinge(ring, c.i, phi, eng.off), g = signedGain * c.share; for (const [geo2, metal] of c.parts) hwPieces.push(tagHardwarePiece(geo2, at, phi, g, metal)); if (ultra) hwPieces.push(tagHardwarePiece(slatPin(ring), at, phi, g, 2)); } });
+        return;
+      }
       if (meta.ring?.wings) { // one slim ram and the pin
         const ring = meta.ring, h = hingeOf(ring), z = 0.6, from = toBank(hinge, phi, 0, skinAt(ring, h.z - 0.24) - h.r - 0.05, dir * 0.24), to = toBank(hinge, phi, 0, skinAt(ring, h.z - z) - h.r - 0.034, dir * z);
         for (const [k, r] of [[0, 0.021], [1, 0.021], ...(ultra ? [[2, 0.021]] : [])] as [0 | 1 | 2, number][]) ramPieces.push(makeRadialRamTube(from, to, hinge, phi, signedGain, r, k, ultra ? 10 : 6));

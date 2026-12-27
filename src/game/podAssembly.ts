@@ -6,9 +6,10 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { binderTint, type PilotHead, type PodDef } from './data';
 import { M4, PartBuilder, cyl, heatAlong, lathe, prof, rbox, tube, torus, type MatKey } from './podKit';
 import { engineExtent, engineGeo, type BreakPart, type EngineGeo } from './podParts';
-import { assembleBankFlaps } from './podFlaps';
+import { flapConfigFor, assembleBankFlaps } from './podFlaps';
 import { buildBinder3D } from './podBinder';
 import { pressureTargets, serviceCover } from './podMechanics';
+import { slatSwing } from './podSlats';
 import { addTargets, binderTargets, Ride, rideTargets, springStruts, type Carrier, type Run } from './podRide';
 import { engineKit, isWerk, kitGrade, NO_KIT, type EngineKit, type KitSet, type KitSpec } from './podKitParts';
 import { cockpitGeo, type PilotRig, type CockpitDetail } from './podCockpits';
@@ -494,7 +495,7 @@ export function kitHome(st: KitSet, skins: readonly Skin[], off: { x: number; y:
   return undefined;
 }
 /** Where the flaps of one engine swing: its add-on parts stay out of there. */
-const sweepOf = (def: PodDef, side: -1 | 1, slot: number, seg: number, kit: KitSpec, flaps: HeroFlap[], off: THREE.Vector3, eg: EngineGeo, x: number, alone: boolean) => flapSweep(`${def.id}|${side}|${slot}|${seg}|${kit.tune.airbrake ?? 0}`, flaps, off, !!eg.hard.body.slot, side, alone ? Math.abs(x) - 0.3 : 0);
+const sweepOf = (def: PodDef, side: -1 | 1, slot: number, seg: number, kit: KitSpec, flaps: HeroFlap[], off: THREE.Vector3, eg: EngineGeo, x: number, alone: boolean) => { const ring = flapConfigFor(def.id).ring; if (ring?.slats && flaps.length === ring.slats.at.length) flaps = [...flaps, ...slatSwing(ring, flaps, off) as unknown as HeroFlap[]]; return flapSweep(`${def.id}|${side}|${slot}|${seg}|${kit.tune.airbrake ?? 0}`, flaps, off, !!eg.hard.body.slot, side, alone ? Math.abs(x) - 0.3 : 0); };
 /** How the add-on parts of a player pod are fastened, per outfit and part: what its feet stand on and what it breaks off with (checks only). */
 export function kitFooting(def: PodDef, seg: number, head: PilotHead, kits: KitSpec[]) {
   const { b, engineExtras, model, wanted } = base(def, seg, head, false), L = b.layout, out: { kit: number; side: -1 | 1; set: KitSet; feet: (string | null)[]; home?: string }[] = [];

@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import type { PodDef } from './data';
 import type { EngineSpec } from './podParts';
 import { CAGE_ARC_STEP } from './podEngines';
-import { forgeLevel } from './forge';
+import { ALLOY, forgeLevel } from './forge';
 import { steelFin } from './podGills';
 import { STACK_TRAVEL } from './podRide';
 import { feeler, springCanard } from './podWings';
@@ -40,6 +40,7 @@ export interface PodLayout {
   /** Two matching pairs, ordered lower left/right then upper left/right: the storeys drift apart and together. */
   floatingStack?: boolean;
   /** open flaps buzz like the wings of an insect: swing in rad */ hum?: number;
+  /** the lights of the own racer throb like coolant in a pipe, faster when it is hot: share of their brightness */ pulse?: number;
   /** Engines that move on their own inside their bank (podRide.ts): index into `engines` → how far at most, m, + up. Towards the middle of
    *  the pod only, the measured hull stays. Without `floatingStack` each one hangs on its own spring. */
   ride?: Record<number, number>;
@@ -217,18 +218,25 @@ const LAYOUTS: Record<string, (def: PodDef) => PodLayout> = {
   aldo: () => {
     const s = spec(9, 1.0, 'long', 7, 16, true, 6);
     return {
-      engines: pair(s, 2.3, 0, 3.5), cockpit: { hw: 0.85, len: 3.2, ...raised(0, 0.9), z: -6, pilot: 1 }, binders: MAIN, livery: 0,
+      engines: pair(s, 2.3, 0, 3.5), cockpit: { hw: 0.85, len: 3.2, ...raised(0, 0.9), z: -6, pilot: 1 }, binders: MAIN, livery: 0, pulse: 0.3,
       engineExtras: (pb, _L, hi) => {
         for (const sd of SIDES) {
           // Session 20: an external cooling loop over each engine, a coolant tank underneath and two radiator vanes at the rear
           const x = sd * 2.3;
           pb.brk('loop' + LR(sd), () => { // Bruchteil
             pb.add('copper', tube([V(x, 1.02, 0.4), V(x + 0.34, 1.4, 1.1), V(x, 1.5, 1.9), V(x - 0.34, 1.4, 2.7), V(x, 1.5, 3.5), V(x + 0.34, 1.4, 4.3), V(x, 1.02, 5.0)], 0.055, hi ? 26 : 10, 6));
-            if (hi) for (const z of [1.1, 2.7, 4.3]) pb.add('dark', torus(0.075, 0.02, 5, 10), M4.trs(x + (z === 2.7 ? -0.34 : 0.34), 1.4, z, 0, 0, 0));
+            if (hi) for (const z of [1.1, 2.7, 4.3]) pb.add('dark', torus(0.075, 0.02, forgeLevel() ? 5 : 4, forgeLevel() ? 10 : 7), M4.trs(x + (z === 2.7 ? -0.34 : 0.34), 1.4, z, 0, 0, 0));
+            // (plan 3MG) the loop runs on to the radiators on both shoulders; sight glasses show the coolant, their light throbs
+            for (const a of SIDES) pb.add('copper', tube([V(x + a * 0.05, 1.04, 4.9), V(x + a * 0.42, 1.06, 5.3), V(x + a * 0.72, 0.9, 5.62), V(x + a * 0.8, 0.7, 5.98)], 0.042, forgeLevel() ? 12 : hi ? 8 : 5, forgeLevel() ? 7 : 4));
+            if (hi) for (const [gx, gy, gz] of [[0, 1.5, 1.9], [0, 1.5, 3.5]]) { pb.add('glow', torus(0.05, 0.018, forgeLevel() ? 6 : 4, forgeLevel() ? 12 : 8), M4.t(x + gx, gy, gz)); if (forgeLevel()) for (const e of [-0.05, 0.05]) pb.add('chrome', torus(0.06, 0.012, 5, 12), M4.t(x + gx, gy, gz + e)); }
           });
           pb.add('steel', cyl(0.17, 0.17, 2.2, hi ? 12 : 6).rotateX(Math.PI / 2), M4.t(x, -1.0, 3.2));
           for (const z of [2.2, 4.2]) pb.add('dark', sphere(0.17, hi ? 10 : 6, hi ? 6 : 3), M4.t(x, -1.0, z));
-          pb.brk('vane' + LR(sd), () => { for (const a of SIDES) pb.add('hull', plate([[0, 0], [1.4, 0], [1.2, 0.5], [0.1, 0.42]], 0.035), M4.trs(x + a * 0.72, 0.72, -0.9, 0, 0, a * -0.75), SEC); }); // Bruchteil
+          pb.brk('vane' + LR(sd), () => { for (const a of SIDES) { // Bruchteil: radiator wings of burnt steel with cooling ribs, fed by a copper pipe along the root
+            const m = M4.trs(x + a * 0.72, 0.72, -0.9, 0, 0, a * -0.75); pb.alloy = ALLOY.burnt; pb.add('steel', plate([[0, 0], [1.4, 0], [1.2, 0.5], [0.1, 0.42]], 0.03), m); pb.alloy = ALLOY.own;
+            for (let i = 0; i < (forgeLevel() ? 8 : 3); i++) { const z = 0.2 + i * (forgeLevel() ? 0.135 : 0.38); pb.add('steel', rbox(0.085, 0.36, 0.012, 0.003), m.clone().multiply(M4.t(0, 0.22, z))); }
+            pb.add('copper', cyl(0.028, 0.028, 1.34, hi ? 8 : 5).rotateX(Math.PI / 2), m.clone().multiply(M4.t(0, 0.025, 0.69)));
+          } });
           if (hi) pb.add('glow', rbox(0.03, 0.03, 1.8, 0.008), M4.t(x, -1.18, 3.2));
         }
       },

@@ -11,6 +11,7 @@ import { gillBay, patches, spineCooler, weldRound } from './podGills';
 import { isLean, onCowling, ringBay, ringFixed } from './podRings';
 import { coilRing } from './podCoils';
 import { facetShells, wingBay } from './podWings';
+import { slatBay } from './podSlats';
 import { buildPodNozzle } from './podNozzles';
 import { ALLOY, forge, heatMask } from './forge';
 
@@ -286,7 +287,7 @@ function makeEngine(spec: EngineSpec, seg: number): EngineGeo {
     }
     cowl([[rB - 0.045, zB, 1], [rB, zB, 1], ...pts.filter(p => p[1] > zB + 0.001)]);
     pb.add('dark', lathe(prof([[rA - 0.02, zA, 1], [ring.floor, zA + 0.03, 1], [ring.floor, zB - 0.03, 1], [rB - 0.02, zB, 1]]), seg, 0));
-    if (ring.wings) wingBay(pb, ring, seg, L); else if (ring.fan) fanBay(pb, ring, seg); else { ringFixed(pb, ring, seg, L); if (ring.gills) gillBay(pb, ring, seg); else ringBay(pb, ring, seg); }
+    if (ring.slats) slatBay(pb, ring, seg, L); else if (ring.wings) wingBay(pb, ring, seg, L); else if (ring.fan) fanBay(pb, ring, seg); else { ringFixed(pb, ring, seg, L); if (ring.gills) gillBay(pb, ring, seg); else ringBay(pb, ring, seg); }
     // machined rims round the opening, bolted to the cowling
     if (seg >= 20 || !ring.fan) for (const [r, z, d] of [[rA, zA, -1], [rB, zB, 1]]) {
       const rim: [number, number, (0 | 1)?][] = [[r - 0.02, z - d * 0.004, 1], [r + 0.01, z - d * 0.002], [r + 0.01, z + d * 0.014], [r - 0.02, z + d * 0.02, 1]]; if (lean || ring.fan) rim.shift();
@@ -389,7 +390,7 @@ function makeEngine(spec: EngineSpec, seg: number): EngineGeo {
   pb.add('glow', rbox(0.2 * R, 0.03 * R, 0.44 * L, 0.01), M4.t(0, -bellyR - 0.07 * R, Z(0.5)));
   const topR = bodyR(0.58) * R;
   const { pylon, py } = cablePylon(pb, topR, Z(0.58));
-  const mastZ = ring?.fan || ring?.wings ? ring.skin[0][1] - 0.2 : Z(0.85); // (a fan opens up there)
+  const mastZ = ring?.fan || ring?.wings || ring?.slats ? ring.skin[0][1] - 0.2 : Z(0.85); // (a fan opens up there)
   pb.add('dark', cyl(0.025, 0.025, 0.5, 6), M4.trs(0.18 * R, bodyR(0.85) * R + 0.22, mastZ, 0.25, 0, 0));
   pb.add('glow', sphere(0.045, 8, 6), M4.t(0.18 * R, bodyR(0.85) * R + 0.47, mastZ + 0.06));
   // Lateral plasma-binder induction coupler rings + copper field coils on both flanks (around Z = +0.12·L where the energy bolt anchors!)
@@ -405,7 +406,7 @@ function makeEngine(spec: EngineSpec, seg: number): EngineGeo {
     // injector ring: copper nozzles feeding the afterburner
     pb.add('copper', radial(() => cyl(0.014 * R, 0.022 * R, 0.07 * R, 6).rotateX(Math.PI / 2).translate(0, 0.705 * R, Z(0.085)), 12));
     // junction boxes on the spine with a status light, linked by a conduit to the cable pylon
-    for (const tt of [0.3, ring?.fan || ring?.wings ? 0.7 : 0.76]) { const r = bodyR(tt) * R; pb.add('steel', rbox(0.2 * R, 0.07 * R, 0.16 * R + 0.06, 0.012), M4.t(0, r + 0.03 * R, Z(tt))); pb.add('glow', sphere(0.018 * R + 0.008, 6, 4), M4.t(0.06 * R, r + 0.075 * R, Z(tt))); }
+    for (const tt of [0.3, ring?.fan || ring?.wings || ring?.slats ? 0.7 : 0.76]) { const r = bodyR(tt) * R; pb.add('steel', rbox(0.2 * R, 0.07 * R, 0.16 * R + 0.06, 0.012), M4.t(0, r + 0.03 * R, Z(tt))); pb.add('glow', sphere(0.018 * R + 0.008, 6, 4), M4.t(0.06 * R, r + 0.075 * R, Z(tt))); }
     pb.add('dark', tube([new THREE.Vector3(0, bodyR(0.3) * R + 0.05 * R, Z(0.3)), new THREE.Vector3(0.06 * R, bodyR(0.45) * R + 0.07 * R, Z(0.45)), new THREE.Vector3(0, topR + 0.06, Z(0.56))], 0.014 * R + 0.006, 8, 5));
     // strakes along the lower flanks (secondary paint) and grab handles for the pit crew
     for (const sd of [-1, 1]) {
