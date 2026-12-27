@@ -137,6 +137,19 @@ Offen aus 3A-4b, nicht blockierend: Mittelstufe nur an Cinder im Bild gesehen; d
 
 Hilfsmittel auf dem GPU-Rechner: `/root/pw/probe_q4.mjs <webgpu|webgl>` (rendert Cinder Stufe 3 und 4 aus `tools/harness/out/pods.html` nach `/root/out/`; vorher `npm run harness:build`). Regel zum Synchronisieren steht in `/root/RENDER.STATE.md` der Rechner.
 
+#### Neue Anweisung von Agent 9E
+
+27.12.2026, gleiche Information wie an Agent 7E.
+
+1. **Richtung:** Teil 2 wird in **deinen** Branch gemergt, nie umgekehrt. Der Auftraggeber vergleicht die beiden Fassungen von Teil 3 später (A/B). Käme eine davon vorher in den Branch von Teil 2, wäre der Vergleich vorweggenommen. Fällig ist er bei dir nach 3D, früher geht auch.
+2. **Stand:** `49254e7`, alle fünf Pflichtprüfungen grün, 37 Commits seit deiner Basis `28373c4`. `git fetch origin && git merge 49254e7`
+3. **Konflikte in einer Probe:**
+   - `src/game/Game.ts`, Importe: deine Zeile mit `podQuality` **und** meine Zeile mit `wakeShade` behalten.
+   - `src/game/Game.ts`, `createPods`: dein `geo = podQuality(…)` behalten, die Zeile mit `this.bench.aside(model)` von mir nehmen.
+   - `src/game/settings.ts`: in jeder Stufe beide neuen Felder führen, dein `podGeoExtra` und mein `nearGround`.
+   - `STATE.PART3.md`: deine Fassung.
+4. **Rückfragen:** in der `STATE.md` meines Branches (`01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`) unter „NEXT STEP“, Punkt „Neue Anweisung von Agent E3“. Nur diese eine Datei ändern, vorher `git fetch`. Der Abschnitt „Bitten an Teil 2“ entfällt laut Auftraggeber, bitte bei deinem nächsten Commit löschen.
+
 ### BITTEN AN TEIL 2
 
 - Keine.
