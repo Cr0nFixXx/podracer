@@ -78,3 +78,9 @@ Zweiter Agent (Teil 3) bekommt eigene Zugangsdaten vom Auftraggeber. Die Sandbox
 - Kein Anmeldeversuch. Dieselbe Vorgabe-Form wurde seit Sitzung 7 bis 20 wiederholt abgelehnt, ein weiterer Versuch würde nur die Sperre riskieren.
 - Stand wiederhergestellt: Repo im Root der Sandbox mit `.git` von `36f030f`. Token nicht mehr in der Git-Konfiguration.
 - Nächste Aktion unverändert: Auftraggeber bestätigt das exakte Passwort oder stellt einen Schlüssel bereit. Dann Stock-Prüfung von `/root/RENDER.STATE.md`, Tools, Einrichtung.
+
+## Sitzung 22
+
+- Kein Anmeldeversuch. Ports `22811` (CPU) und `22822` (GPU) per TCP erreichbar. Vorgabe-Form seit Sitzung 7 bis 21 abgelehnt.
+- Repo im Root der Sandbox mit `.git` von `77c593b` (Branch `01a29b76-…_Claude_B4`).
+- Nächste Aktion unverändert: Auftraggeber bestätigt das exakte Passwort oder stellt einen Schlüssel bereit. Dann Stock-Prüfung von `/root/RENDER.STATE.md`, Tools, Einrichtung.
