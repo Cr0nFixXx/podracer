@@ -1415,7 +1415,7 @@ export class Game {
     if (b.rainRoad) { if (snapWet) this.wet = this.wetTarget; else this.wet += Math.max(-0.02 * dt, Math.min(0.085 * dt, this.wetTarget - this.wet)); } // soaks in ~12 s, dries in ~50 s
     WEATHER.wet.value = b.rainRoad ? this.wet : 1;
     if (this.profile.gfx.engine === 'next' && this.wxQ > 0) this.coat.step(dt, { gust: e.gust, gustAmt: e.gustAmt, gustColor: e.gustColor, rain: e.rain, cover: this.cover }); else Coat.clear();
-    const f = this.weather ? this.weather.flash : 0;
+    const f = this.weather ? this.weather.flash : 0; if (f > 0) this.world.strike(f);
     this.sun.intensity = this.sunBaseI * (this.hot?.set({ dir: this.sunDir, colour: this.sun.color, power: this.sunBaseI, dark: e.dark, storm: e.gust === 'dust' ? e.gustAmt : 0, sky: this.hemi.color }) ?? 1); this.hemi.intensity = 0.58 + f * 3.0; this.scene.environmentIntensity = this.envI + f * 1.1; this.sky.uniforms.flash.value = f;
     // the haze and the clouds of dust light up with it (next chain, plan step 1L)
     { const c = this.sky.uniforms.flashCol.value as THREE.Color; this.particles.cloud?.flash.copy(c).multiplyScalar(f * 1.6); for (const v of this.views) if (v.post instanceof NextPost) v.post.volume?.flash.copy(c).multiplyScalar(f); }

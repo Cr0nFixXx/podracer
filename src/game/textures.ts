@@ -327,7 +327,8 @@ export function detailKindForTheme(themeId: string): DetailKind {
     case 'oovo': return 'regolith';
     case 'desert': case 'mesa': return 'dunes';
     case 'ice': return 'sastrugi';
-    case 'jungle': case 'malastare': return 'humus';
+    case 'jungle': return 'humus';
+    case 'malastare': return 'grit'; // (step 2M: a dry crust, no forest floor)
     case 'lava': return 'lava';
     case 'crystal': return 'crystal';
     case 'aquilaris': return 'beach';

@@ -101,3 +101,10 @@ Stand 26.12.2026. Was an der Strecke gebaut ist, entsteht im Baukasten [building
 - **Lehmputz:** `stuff(farbe, rauheit, 6)`. Für Holz und Stein bleibt 2.
 - **Durchscheinende Flächen am Rand** nie füllen: Sie färben den Boden dahinter und lesen sich als Streifen auf der Bahn.
 - `bash /root/bin/wer.sh <port> <strecke> <ansicht> <BxH+X+Y>` auf der GPU-Sandbox blendet jedes Bodenmaterial einmal aus und zeigt, welches eine Farbe verursacht.
+
+## Höhlenwände, Raffinerieland (2LB, 2M)
+
+- **An einer Höhlenwand** sitzt alles über `seatOf` in [howler.ts](../../src/game/courses/howler.ts): dieselben Eckpunkte und Beulen wie die gezeichnete Wand (`arc`, `swell`). Eine angenommene Rundung steht bis zu einem Meter daneben.
+- **Licht auf der Piste** folgt ihrer Wölbung, `(1 - e²) * 0,2 m` über der Ebene, sonst taucht es zur Mitte hin unter.
+- **Raffinerie-Anlagen** hält `PLANT_OFF` 41 m vom Fahrbahnrand fern, breiter als 30 m um ihre Mitte darf keine werden. Neue Anlagentypen in [refineryLand.ts](../../src/game/refineryLand.ts) ergänzen, der Test prüft beides.
+- **Giftgrün** auf Malastare nur in Methan, Regen und Blitz. Fels, Boden, Dunst und Lampen prüft der Test `Malastare: rock, ground and light`.

@@ -56,6 +56,7 @@ import { sectorView } from './sectorView';
 import { buildSmoke, type SmokeSrc } from './smoke';
 import { buildLife, type LifeAudio, type PodPos } from './wildlife';
 import { devilHomes, DustDevils } from './dustDevils';
+import { RefineryLand, refinerySites } from './refineryLand';
 import { buildCourse, courseLand, coursePlaces, courseSand } from './courses';
 import { lanternsOf, openAt, skylightsOf, timbered } from './courses/boonta';
 import { HOT, isHot } from './render/hotLand';
@@ -92,6 +93,7 @@ export interface World {
   view: (cam: THREE.Vector3) => void;
   flashField: (x: number, y: number, z: number, strength?: number) => void;
   nearAudio: (pos: THREE.Vector3, out: LifeAudio, right?: THREE.Vector3) => void;
+  /** a flash of lightning, 0 … 1 (Malastare: gas catches fire) */ strike: (flash: number) => void;
   /** how loud the wind howls in the rock beside a place, 0 … 1 */ howl: (pos: { x: number; z: number }) => number;
   cascades: CascadeSpot[];
   timings: WorldTimings;
@@ -123,7 +125,7 @@ const yield_ = () => new Promise(r => setTimeout(r, 0));
 /** The large texture sets a world needs – exported so Game can start synthesising them before the renderer is even initialised. */
 /** Session 20: which real photo set (pbrTex.ts) replaces a procedural texture – graded to the palette of the world. */
 const PHOTO_WALL: Record<string, string> = { rock: 'cliff', basalt: 'cliff', snow: 'cliff' };
-const PHOTO_GROUND: Record<string, string> = { desert: 'wash', mesa: 'wash', ice: 'snow', jungle: 'soil', malastare: 'soil', aquilaris: 'sand', oovo: 'regolith', crystal: 'rock' };
+const PHOTO_GROUND: Record<string, string> = { desert: 'wash', mesa: 'wash', ice: 'snow', jungle: 'soil', malastare: 'cracked', aquilaris: 'sand', oovo: 'regolith', crystal: 'rock' };
 const PHOTO_BASIN: Record<string, string> = { desert: 'cracked', mesa: 'cracked', ice: 'ice', jungle: 'mud', malastare: 'mud', aquilaris: 'sand', oovo: 'regolith' };
 const OOVO_GROUND = ['#4a4c52', '#6e7078', '#96989e'];
 export function worldTextureSpecs(theme: ThemeDef, gfx: GfxSettings): TexSpec[] {
@@ -190,7 +192,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const wallLedge = TL.ledgeColor && TL.ledgeAmt ? { color: TL.ledgeColor, amount: TL.ledgeAmt, rough: theme.id === 'ice' ? 0.66 : 0.86 } : undefined;
   const core = gfx.engine === 'next' && surfaceCore();
   const roadOpts: SurfaceOpts = {
-    core,
+    core, pan: theme.id === 'malastare',
     formation: theme.road === 'ice' ? 'ice' : theme.road === 'mud' ? 'sediment' : 'deck', detailKind: T === 'prison' ? 'grit' : detailKindForTheme(theme.id),
     aggregate: theme.road === 'mud' ? 0.91 : theme.road === 'road' || theme.road === 'lavaRoad' ? 0.68 : 0,
     cloud: theme.clouds * 0.4, parallax: plx * (theme.road === 'mud' || theme.road === 'road' ? 0.057 : 0.032), layers,
@@ -231,7 +233,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   });
   // Note: displace=0 on wallMat keeps road-to-skirt joints, cliffs, tunnels, arches & pillars 100% seam-free!
   const wallOpts: SurfaceOpts = {
-    core, icefall: theme.id === 'ice',
+    core, icefall: theme.id === 'ice', oily: theme.id === 'malastare',
     formation: hasBuiltWall(theme) ? 'deck' : 'rock',
     strata: hasBuiltWall(theme) ? undefined : STRATA[theme.id], ledge: wallLedge, detailKind: T === 'prison' ? 'grit' : detailKindForTheme(theme.id),
     cloud: theme.clouds * 0.4, parallax: plx * 0.058, layers, normalScale: 1.5,
@@ -310,7 +312,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const corners = fineGround ? terrainCorners(field, theme, terrExt, geoQ, { edge: field.edgeDist, water: waterY, calm }) : null, near = corners ? nearGround(theme.id, corners, disposables) : null;
   const groundY = corners && near ? groundWithRelief(corners, near.tile, { base: baseY, edge: field.edgeDist }) : baseY;
   const groundLook: Parameters<typeof terrainMaterial>[0] = {
-    land, streams: core ? STREAMS[theme.id] : undefined, relief: core && plx ? ((gfx.shaderDetail ?? 1) >= 2 ? 2 : 1) : 0, calm: core, rain: theme.ambient === 'rain',
+    oily: core && theme.id === 'malastare', land, streams: core ? STREAMS[theme.id] : undefined, relief: core && plx ? ((gfx.shaderDetail ?? 1) >= 2 ? 2 : 1) : 0, calm: core, rain: theme.ambient === 'rain',
     themeId: theme.id, ground: groundSet, gravel: gravelSet, basin: basinSet, rock: rockSet, meanElevation: avgY,
     groundScale: !theme.emissiveGround && hasPbr(PHOTO_GROUND[theme.id]) ? 2.7 : 1, // photo ground: ~11 m tiles instead of 30 m
     layers: TL, strata: STRATA[theme.id], cloud: theme.clouds * 0.45, bump, waterY,
@@ -802,7 +804,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const course = buildCourse({ td, swell: caveSwell, arc: TUN_ARC, heightAt: (x, z) => groundMin(x, z, 1.2), edgeDist: field.edgeDist, faceOf: (s, side) => wallFaces.get(s)?.[side > 0 ? 1 : 0], skins: builds, stone: stoneMat, carved: kitMat, sand: new THREE.Color(theme.palette.ground[1]), crust: surfBlend.get(SURF.plateau), geometry: geoQ, dust: gfx.engine === 'next' }); // (plan steps 2KA to 2RB)
   if (course) { group.add(course.group); disposables.push(course); }
   const landRock = surfaceMaterial(rockTex, {
-    formation: 'rock', metres: 7.5, core, detailKind: detailKindForTheme(theme.id),
+    formation: 'rock', metres: 7.5, core, oily: theme.id === 'malastare', detailKind: detailKindForTheme(theme.id),
     strata: STRATA[theme.id], ledge: wallLedge, cloud: theme.clouds * 0.4,
     macro: 0.35, detail: 0.3, normalScale: 1.35, bump,
     emissive: theme.id === 'lava' ? '#ff5a10' : '#c87aff',
@@ -868,6 +870,9 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   // plan step 2K: columns of dust over the open land of the two hot worlds
   const devils = gfx.engine === 'next' && isHot(theme.id) ? new DustDevils(devilHomes(td.main.samples, field, 4409 + td.N, stands), new THREE.Color(theme.palette.ground[1]), baseY) : null;
   if (devils) { group.add(devils.group); disposables.push(devils); group.userData.devils = devils; group.userData.hot = HOT; }
+  // plan step 2M: the refinery that has outgrown its land
+  const plantGround = { heightAt: drawn.heightAt, edgeDist: field.edgeDist, wet: drawn.wet }, works = gfx.engine === 'next' && theme.id === 'malastare' ? new RefineryLand(refinerySites(td, plantGround, (x, z, r) => roadClear(x, z, r) && stands.every(p => Math.hypot(p.x - x, p.z - z) > p.r + r), 7703 + td.N), plantGround, builds, geoQ >= 3 ? 0.6 : geoQ === 2 ? 0.45 : 0.32, 7703) : null;
+  let ambienceLight = 1; if (works) { group.add(works.group); disposables.push(works); group.userData.works = works; }
   group.add(people.group, eyes.group); group.userData.onlookers = people.spots; group.userData.eyes = eyes.ways;
 
   // ---- Session 20: Oovo IV orbits a banded gas giant – lit by the real sun (phase), always at the same place in the sky ----
@@ -954,7 +959,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     breakage.show(cam);
   };
   const update = (t: number, cam?: THREE.Vector3, pods?: PodPos[]) => {
-    smoke.update(t); life.update(t, pods); people.update(t, cam, pods); eyes.update(t, pods); devils?.update(t); course?.update(t, cam, pods); for (const a of starts) a.react(t, pods); detention?.(t);
+    smoke.update(t); life.update(t, pods); people.update(t, cam, pods); eyes.update(t, pods); devils?.update(t); works?.update(t, 1 - ambienceLight); course?.update(t, cam, pods); for (const a of starts) a.react(t, pods); detention?.(t);
     if (cam && plants) plants.step(cam, (pods as (PodPos & { vel?: THREE.Vector3; input?: { throttle: number } })[] | undefined ?? []).filter(p => !(p.dead > 0)).map(p => ({ x: p.pos.x, y: p.pos.y, z: p.pos.z, vx: p.vel?.x ?? 0, vz: p.vel?.z ?? 0, load: p.input?.throttle ?? 0.4 })));
     if (cam) view(cam);
     props.update(t); detail.update(t); mech.update(t); flyers.update(t); prison?.update(t, cam, pods); snowDeck?.update();
@@ -964,7 +969,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     group, heightAt, update, view, flashField: detail.flashField, nearAudio: life.nearAudio, howl: p => (course && 'howl' in course ? course.howl(p) : 0), cascades, timings,
     rocks: rockFields, tvCams, glossy, emitters: props.emitters, setPieces, sand: sandDeck, near, water: waterDeck, lava: lavaDeck, prison,
     ambience,
-    setLight: (k: number) => { if (!isPrison) prison?.setLight(k); ambience.setLight(k); },
+    setLight: (k: number) => { if (!isPrison) prison?.setLight(k); ambience.setLight(k); ambienceLight = k; }, strike: (k: number) => works?.strike(k),
     dispose: () => disposables.forEach(d => d.dispose()),
   };
 }

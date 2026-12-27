@@ -120,7 +120,7 @@ export const THEME_SURFACES: Record<string, ThemeSurfaces> = {
   ice: { general: ['snow', 'ice'], open: ['icelake', 'powder'], cave: 'ice' },
   lava: { general: ['basalt', 'crust'], open: ['lavalake', 'ash'], cave: 'basalt' },
   jungle: { general: ['soil', 'mud'], open: ['swamp', 'gravel'], cave: 'gravel', pal: { gravel: ['#3e4434', '#5e6650', '#868e74'] } },
-  malastare: { general: ['road', 'gravel'], open: ['methane', 'swamp'], pal: { gravel: ['#4c483a', '#6c6652', '#908a70'] } },
+  malastare: { general: ['road', 'gravel'], open: ['methane', 'swamp'], pal: { gravel: ['#463f32', '#675e4b', '#8d8269'] } },
   aquilaris: { general: ['road', 'beach', 'reef'], open: ['water', 'water'] },
   oovo: { general: ['regolith', 'deck', 'regolith'], open: ['regolith', 'deck'] }, // ~55 % moon surface, the rest station decks, tunnels and zero-G tubes
   crystal: { general: ['rock', 'crystal'], open: ['mirror', 'crystal'], cave: 'crystal', pal: { rock: ['#32243e', '#54426a', '#7a6894'] } },

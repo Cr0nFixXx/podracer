@@ -87,8 +87,8 @@ export interface EnvBuild { rainRoad: boolean; maxRain: number; bolt: boolean; f
  *  the light of a flash in the clouds, the flame trails of a boost. The haze comes from `HAZE` (a tint of the sky's own brightness). */
 export const METHANE = {
   rain: '#a8f03c', flame: '#7dff3a',
-  lens: [0.62, 1, 0.38] as RGB, wet: [0.72, 1, 0.5] as RGB, bolt: [0.6, 1, 0.45] as RGB, flash: [0.5, 0.85, 0.4] as RGB,
-  /** green-yellow haze: tint of zenith / horizon / fog in methane rain */ haze: [0.92, 1.1, 0.46] as RGB,
+  lens: [0.74, 1, 0.52] as RGB, wet: [0.84, 0.97, 0.66] as RGB, bolt: [0.6, 1, 0.45] as RGB, flash: [0.5, 0.85, 0.4] as RGB,
+  /** green-yellow haze: tint of zenith / horizon / fog in methane rain */ haze: [0.93, 1.04, 0.72] as RGB, // (step 2M: dark green-grey, 0.46 in blue painted rock and sky in poison green)
   /** boost heat in methane rain against clear weather (water rain: 0.9) – the rain burns */ heat: 1.12,
 };
 
@@ -163,7 +163,7 @@ function resolveOne(base: ThemeDef, tod: Tod, key: WxKey, photo = false): EnvSta
     case 'storm':
       th.clouds = 1; th.fogDensity *= 1 + 1.25 * k; th.sunIntensity *= 1 - 0.74 * k;
       th.skyTop = overcast(th.skyTop, 0.85 * k, methane ? H : [0.85, 0.95, 1.15], 0.42); th.skyHorizon = overcast(th.skyHorizon, 0.75 * k, methane ? H : [0.9, 1, 1.1], 0.55);
-      th.fogColor = overcast(th.fogColor, methane ? 0.85 * k : 0.7 * k, methane ? H : [0.9, 1, 1.1], 0.6); th.hemiSky = overcast(th.hemiSky, 0.55 * k, methane ? [0.95, 1.06, 0.7] : [0.9, 1, 1.12], 0.75); th.ambient = 'rain';
+      th.fogColor = overcast(th.fogColor, methane ? 0.85 * k : 0.7 * k, methane ? H : [0.9, 1, 1.1], 0.6); th.hemiSky = overcast(th.hemiSky, 0.55 * k, methane ? [0.96, 1.03, 0.82] : [0.9, 1, 1.12], 0.75); th.ambient = 'rain';
       fx.rain = 0.55 + 0.45 * k; fx.lightning = k; fx.gust = 'mist'; fx.gustColor = th.fogColor; fx.gustAmt = k; fx.wind = Math.min(1, 1.05 * k); fx.grip = 1 - 0.1 * k; fx.flare = 0; fx.volFog = 0.72; fx.amb = fx.rain; break;
     case 'snow':
       th.clouds = Math.max(th.clouds, 0.55 + 0.35 * k); th.fogDensity *= 1 + 1.35 * k; th.sunIntensity *= 1 - 0.45 * k;

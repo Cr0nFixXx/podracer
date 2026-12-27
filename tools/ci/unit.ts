@@ -1,3 +1,4 @@
+import { PLANT_OFF, RefineryLand, refinerySites } from '../../src/game/refineryLand';
 import { abyssAt, CLOUDS, druse, DRUSES, edgesOf, fangsOf, Heulerschlucht, howlAt, howlerLand, mastsOf, seatOf, shaftOf, spotsOf } from '../../src/game/courses/howler';
 import { bridgeOf, bridgesOf, cloisterSite, Frostspalt } from '../../src/game/courses/frost';
 import { IceShards, STRAIN_FROM, STRAIN_TO, strainOf } from '../../src/game/iceBreak';
@@ -7441,6 +7442,21 @@ function courseInput(id: string) {
   const near = (x: number, z: number, list: Sample[]) => { let b = list[0], d = 1e18; for (const s of list) { const e = (s.x - x) ** 2 + (s.z - z) ** 2; if (e < d) { d = e; b = s; } } return b; };
   return { td, input: { td, heightAt: (x: number, z: number) => near(x, z, S.filter((_, i) => i % 6 === 0)).y - 2, edgeDist: (x: number, z: number) => { const s = near(x, z, roads); return Math.hypot(s.x - x, s.z - z) - s.hw; }, faceOf: (s: Sample) => { const f = wall.slice(); for (let k = 1; k < f.length; k += 2) f[k] += s.y + s.ramp - 1; return f; }, skins: { solid: m, cloth: m } as never, stone: m, carved: m, crust: m, sand: new GPU3.Color('#ccaa88'), geometry: 1, dust: false } };
 }
+test('refinery: plants, pipes and fires of Malastare stand off every road, all four kinds, and gas burns only after a flash', () => {
+  for (const id of ['malastare', 'methane']) {
+    const { td, input } = courseInput(id), ground = { heightAt: input.heightAt, edgeDist: input.edgeDist }, plants = refinerySites(td, ground, () => true, 7703 + td.N); ok(plants.length >= 24, `${id}: ${plants.length} plants`); eq([...new Set(plants.map(p => p.kind))].sort(), [0, 1, 2, 3], `${id}: kinds of plant:`);
+    for (const [i, p] of plants.entries()) { ok(input.edgeDist(p.x, p.z) >= PLANT_OFF, `${id}: plant ${i} stands ${input.edgeDist(p.x, p.z).toFixed(0)} m beside a road`); for (const o of plants.slice(i + 1)) ok(Math.hypot(p.x - o.x, p.z - o.z) > 100, `${id}: two plants in one spot`); }
+    const land = new RefineryLand(plants, ground, input.skins, 0.32, 7703); ok(land.pipes.length >= 6, `${id}: ${land.pipes.length} runs of pipe`);
+    // no plant is so wide that it would reach the road it stands beside
+    land.group.traverse(o => { if (o.name !== 'Raffinerie') return; const g = (o as THREE.InstancedMesh).geometry, a = g.attributes.position; let wide = 0; for (let k = 0; k < a.count; k++) if (a.getY(k) > 0.4) wide = Math.max(wide, Math.hypot(a.getX(k), a.getZ(k))); ok(wide < 30, `a plant reaches ${wide.toFixed(1)} m`); const kind = plants.filter(p => wide * p.size > input.edgeDist(p.x, p.z) - 4); eq(kind.length, 0, `${id}: plants that reach a road:`); });
+    clearOfRoads(td, land.group, ['Rohrtrasse', 'Fackelflamme', 'Gasfahne'], []);
+    const flag = land.group.getObjectByName('Gasfahne')!; land.update(1, 0); ok(!flag.visible, 'gas burns without a flash'); land.strike(0.2); land.update(1.05, 0); ok(!flag.visible, 'a faint flash sets it alight'); land.strike(0.9); land.update(1.1, 0); ok(flag.visible, 'a flash does not set it alight'); for (let t = 1.2; t < 6; t += 0.1) land.update(t, 0); ok(!flag.visible, 'the gas never burns out'); land.dispose();
+  }
+});
+test('Malastare: rock, ground and light carry no poison green, its liquids do', () => {
+  const t = THEMES.malastare, green = (h: string) => { const c = new GPU3.Color(h); return c.g > c.r * 1.05 && c.g > c.b * 1.05; }; for (const h of [...t.palette.wall, ...t.palette.ground, t.fogColor, t.hemiSky, t.hemiGround, t.barrierColor]) ok(!green(h), `${h} is green`);
+  const lum = (h: string) => { const c = new GPU3.Color(h); return [c.r, c.g, c.b]; }; lum(t.palette.wall[1]).forEach((v, i) => nearT(v, [0.09, 0.08, 0.065][i], 'oily rock', 0.02)); lum(t.palette.ground[1]).forEach((v, i) => nearT(v, [0.16, 0.14, 0.08][i], 'crusted ground', 0.02)); ok(METHANE.haze[2] > 0.65 && METHANE.haze[1] / METHANE.haze[0] < 1.15, `the haze of a storm is ${METHANE.haze}`);
+});
 test('Heulerschlucht: fangs, ropeway, mine and pass keep off every road, and no shape is torn', () => {
   const { td, input } = courseInput('howler'), own = new Heulerschlucht(input), side = td.paths.filter(p => p.alt === 'mine' || p.alt === 'deck'); eq(side.length, 2, 'side roads:');
   // (snow in the air is meant to cross the road: it is looked for, but not measured)
