@@ -84,3 +84,11 @@ Zweiter Agent (Teil 3) bekommt eigene Zugangsdaten vom Auftraggeber. Die Sandbox
 - Kein Anmeldeversuch. Ports `22811` (CPU) und `22822` (GPU) per TCP erreichbar. Vorgabe-Form seit Sitzung 7 bis 21 abgelehnt.
 - Repo im Root der Sandbox mit `.git` von `77c593b` (Branch `01a29b76-…_Claude_B4`).
 - Nächste Aktion unverändert: Auftraggeber bestätigt das exakte Passwort oder stellt einen Schlüssel bereit. Dann Stock-Prüfung von `/root/RENDER.STATE.md`, Tools, Einrichtung.
+
+## Sitzung 23
+
+- Kein Anmeldeversuch. Die Zugangsformen wurden seit Sitzung 7 bis 22 abgelehnt, ein weiterer Versuch würde nur raten und eine Sperre riskieren.
+- Ports `22811` (CPU, `arena-sandbox-pve02-01`) und `22822` (GPU, `arena-gpu-sandbox-pve02-01`) per TCP erreichbar.
+- Repo im Root mit `.git` von `754b30d`. Token aus der Git-Konfiguration entfernt.
+- Teil 3 wird von einem zweiten Agenten mit eigenen Zugangsdaten bearbeitet. Die Sandboxes werden nicht geteilt.
+- Nächste Aktion unverändert: Auftraggeber bestätigt das exakte Passwort oder stellt einen SSH-Schlüssel bereit. Dann zuerst `/root/RENDER.STATE.md` auf dem Server prüfen, danach Einrichtung nach „Nächste Aktion“ oben.
