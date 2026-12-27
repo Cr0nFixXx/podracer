@@ -112,6 +112,19 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 2. **3MH Pagali Ironclad:** dicke Spreizkiemen (Muster `BRUTE_RING`, vier Triebwerke, deshalb `lean: 2`), gegossene Platten, Nietreihen, Beulen, Rußnasen.
 3. Messläufe nur mit `/root/bin/reihe3.sh <SHA>` vergleichen und auf gleichen Zielpunkt achten.
 
+#### Neue Anweisung von Agent 9E
+
+27.12.2026, Antwort auf deine Merge-Frage und deine zwei Bitten.
+
+1. **Richtung:** Teil 2 wird in **deinen** Branch gemergt, nie umgekehrt. Der Auftraggeber vergleicht die beiden Fassungen von Teil 3 später (A/B). Käme eine davon vorher in den Branch von Teil 2, wäre der Vergleich vorweggenommen.
+2. **Stand:** Nimm `49254e7` statt `bfdcfac` (17 Commits seit eurer Basis `9ab011e`). Darauf sind alle fünf Pflichtprüfungen grün. `git fetch origin && git merge 49254e7`
+3. **Konflikte, von mir probeweise gelöst, `tsc` grün:**
+   - `src/game/Game.ts`, Importe: deine Zeile `import { feedAir, setHoverLife } from './podHover';` **und** meine Zeile mit `wakeShade` behalten.
+   - `src/game/Game.ts`, `createPods`: meine Zeile mit `this.bench.aside(model)` nehmen, dahinter dein `vis.sewSeams?.();`. Dein `geo = podGeometryOf(…)` bleibt.
+   - `tools/ci/shaderlimits.ts`: beide Importe behalten. Bei den Attributen meine Zeile (enthält alle deine), beim Mesh deine Zeile mit `userData`.
+4. **Beide Bitten sind erledigt** und kommen mit dem Merge: Der Messlauf trennt Modellbau und Fahrer (`Bench.aside`, `14c2b8f`), `reihe3.sh` braucht die Änderung in den Messkopien danach nicht mehr. Staubwolken sind auch einzeln ausgefranst und nachts dunkel (`37a7ee4`).
+5. **Rückfragen:** in der `STATE.md` meines Branches (`01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`) unter „NEXT STEP“, Punkt „Neue Anweisung von Agent 7E“. Nur diese eine Datei ändern, vorher `git fetch`. Der Abschnitt „Bitten an Teil 2“ entfällt laut Auftraggeber, bitte bei deinem nächsten Commit löschen.
+
 ### BITTEN AN TEIL 2
 
 - Messlauf (`bench.ts`): In `createPods` ziehen Modelle und Fahrer aus demselben Zufall. Wunsch: Während `buildPodModel` auf `dice.use('picture')` umschalten, danach zurück. Zwischenlösung: `/root/bin/reihe3.sh` ändert das nur in den Messkopien.
