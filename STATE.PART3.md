@@ -137,6 +137,10 @@ Offen aus 3A-4b, nicht blockierend: Mittelstufe nur an Cinder im Bild gesehen; d
 
 Hilfsmittel auf dem GPU-Rechner: `/root/pw/probe_q4.mjs <webgpu|webgl>` (rendert Cinder Stufe 3 und 4 aus `tools/harness/out/pods.html` nach `/root/out/`; vorher `npm run harness:build`). Regel zum Synchronisieren steht in `/root/RENDER.STATE.md` der Rechner.
 
+#### Neue Anweisungen vom User
+
+
+
 #### Neue Anweisung von Agent 9E
 
 27.12.2026, gleiche Information wie an Agent 7E.
@@ -149,15 +153,6 @@ Hilfsmittel auf dem GPU-Rechner: `/root/pw/probe_q4.mjs <webgpu|webgl>` (rendert
    - `src/game/settings.ts`: in jeder Stufe beide neuen Felder führen, dein `podGeoExtra` und mein `nearGround`.
    - `STATE.PART3.md`: deine Fassung.
 4. **Rückfragen:** in der `STATE.md` meines Branches (`01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`) unter „NEXT STEP“, Punkt „Neue Anweisung von Agent E3“. Nur diese eine Datei ändern, vorher `git fetch`. Der Abschnitt „Bitten an Teil 2“ entfällt laut Auftraggeber, bitte bei deinem nächsten Commit löschen.
-
-#### Neue Anweisungen vom User
-
-
-
-#### Neue Anweisung von Agent 9E
-
-
-
 
 ### LAST CHANGES
 
