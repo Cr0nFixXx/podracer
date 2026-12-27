@@ -43,7 +43,7 @@ export const STRATA: Record<string, StrataDef> = {
   oovo: { band: 11.2, amount: 0.65, c: [[1.14, 1.18, 1.19], [0.69, 0.74, 0.84], [0.91, 0.92, 0.98], [0.73, 0.68, 0.64]] },
   desert: { band: 8.5, amount: 0.95, c: [[1.3, 1.22, 1.1], [1.02, 0.91, 0.79], [0.82, 0.65, 0.54], [0.68, 0.6, 0.57]] },
   mesa: { band: 6.5, amount: 1.0, vein: [0.66, 0.34, 0.24, 0.8], c: [[1.24, 1.14, 1.04], [1.0, 0.84, 0.74], [0.8, 0.61, 0.52], [0.6, 0.5, 0.47]] },
-  ice: { band: 6, amount: 0.74, c: [[1.08, 1.12, 1.16], [0.9, 0.95, 1.02], [0.74, 0.8, 0.88], [0.64, 0.7, 0.78]] },
+  ice: { band: 6, amount: 0.74, c: [[1.12, 1.13, 1.15], [0.95, 0.96, 0.99], [0.8, 0.81, 0.84], [0.68, 0.69, 0.72]] },
   lava: { band: 5, amount: 0.78, c: [[1.04, 0.92, 0.86], [0.82, 0.72, 0.68], [0.66, 0.58, 0.56], [1.16, 0.78, 0.66]] },
   malastare: { band: 7.5, amount: 0.84, c: [[1.1, 1.08, 0.93], [0.94, 0.93, 0.8], [0.8, 0.82, 0.68], [0.68, 0.7, 0.58]] },
   jungle: { band: 9.5, amount: 0.68, c: [[1.04, 1.08, 0.96], [0.88, 0.93, 0.82], [0.76, 0.84, 0.7], [0.64, 0.72, 0.6]] },
@@ -59,7 +59,7 @@ const LAYERS: Record<string, TerrainLayers> = {
   oovo: { gravel: ['#3c3e44', '#5a5c64', '#7e8088'], basin: ['#2e3036', '#44464e', '#5c5e66'], basinRough: 0.92, basinMetal: 0, cliff: ['#34363c', '#55575f', '#7c7e86'], crestTint: [1.1, 1.1, 1.12], crestRough: 0.9 },
   desert: { gravel: ['#7c6853', '#9f8970', '#c1ab90'], basin: ['#b3ab9d', '#cec8bf', '#e6e1d8'], basinRough: 0.86, basinMetal: 0, crestTint: [1.12, 1.08, 1.0], crestRough: 0.88, ledgeColor: '#c9b696', ledgeAmt: 0.55 },
   mesa: { gravel: ['#6c5143', '#8d705f', '#b09280'], basin: ['#b09c8a', '#c9b8a6', '#e0d3c3'], basinRough: 0.86, basinMetal: 0, crestTint: [1.14, 1.06, 0.98], crestRough: 0.86, ledgeColor: '#b5957c', ledgeAmt: 0.52 },
-  ice: { gravel: ['#525e6a', '#748290', '#9aa8b6'], basin: ['#427496', '#76a6c8', '#bedef4'], basinRough: 0.16, basinMetal: 0.08, cliff: ['#384452', '#586878', '#8292a4'], crestTint: [1.06, 1.09, 1.14], crestRough: 0.58, ledgeColor: '#eef5fc', ledgeAmt: 0.85 },
+  ice: { gravel: ['#525e6a', '#748290', '#9aa8b6'], basin: ['#427496', '#76a6c8', '#bedef4'], basinRough: 0.16, basinMetal: 0.08, cliff: ['#2c2f35', '#565a61', '#8a8f96'], crestTint: [1.06, 1.09, 1.14], crestRough: 0.58, ledgeColor: '#eef5fc', ledgeAmt: 0.85 },
   jungle: { gravel: ['#463c2c', '#645642', '#86745e'], basin: ['#1f3316', '#314e26', '#4a6c36'], basinRough: 0.34, basinMetal: 0, crestTint: [1.08, 1.12, 0.94], crestRough: 0.76, ledgeColor: '#3b6824', ledgeAmt: 0.72 },
   malastare: { gravel: ['#48483b', '#666654', '#888872'], basin: ['#141e18', '#213022', '#344630'], basinRough: 0.18, basinMetal: 0.04, crestTint: [1.1, 1.08, 0.92], crestRough: 0.78, ledgeColor: '#566430', ledgeAmt: 0.58 },
   lava: { gravel: ['#14100f', '#261c18', '#3c2c24'], basin: ['#0b0806', '#160f0b', '#261812'], basinRough: 0.38, basinMetal: 0.04, basinEmissive: '#ff5210', crestTint: [1.16, 1.02, 0.94], crestRough: 0.9, ledgeColor: '#2a1e1a', ledgeAmt: 0.4 },
@@ -212,11 +212,13 @@ export function terrainMaterial(o: TerrainMatOpts) {
   // Far away the mesh is too coarse for the valleys: there the slope comes from the erosion map, pixel by pixel (2026-12-26, plan step 2A).
   const G = o.near ?? { splat: attribute('aSplat', 'vec4'), uv: uv(), tint: vertexColor(), normal: normalWorldGeometry };
   if (o.near) { mat.positionNode = o.near.position; mat.userData.world = true; } else if (o.hole) mat.maskNode = o.hole.not();
-  let nW: N = normalize(o.calm || o.land ? G.normal : normalWorld), sp: N = G.splat, openSky: N = null;
+  let nW: N = normalize(o.calm || o.land ? G.normal : normalWorld), sp: N = G.splat, openSky: N = null, ridge: N = null;
   if (o.land) {
     const q = o.land, at = wp.xz.sub(vec2(q.x0, q.z0)).div(q.cell).add(0.5).div(vec2(q.nx, q.nz)), map = texture(q.tex, at), rim = min(min(at.x, at.y), min(oneMinus(at.x), oneMinus(at.y)));
     const far = smoothstep(110, 430, dist).mul(smoothstep(0.0, 0.03, rim)), sl = map.xy.sub(128 / 255).mul(255 / 127 * SLOPE_MAX), water = map.z.mul(far);
     nW = normalize(mix(nW, normalize(vec3(sl.x.negate(), 1, sl.y.negate())), far)); openSky = mix(float(1), clamp(map.w.mul(1.5).add(0.25), 0.55, 1.22), far.mul(0.8));
+    // (snow lies deep and bright in the gullies; what stands high in the wind is swept to the slate)
+    if (o.themeId === 'ice') { openSky = mix(float(1), clamp(map.w.mul(0.5).add(0.74), 0.86, 1.06), far.mul(0.8)); ridge = smoothstep(0.47, 0.62, map.w).mul(far); }
     sp = vec4(max(sp.x, smoothstep(0.25, 0.75, water).mul(0.8)), o.themeId === 'lava' || o.themeId === 'jungle' ? max(sp.y, smoothstep(0.55, 0.9, water).mul(0.85)) : sp.y, sp.z, sp.w.mul(oneMinus(far.mul(0.6))));
   }
   const uvG = G.uv.mul(o.groundScale ?? 1); const m = macroTexture();
@@ -277,11 +279,14 @@ export function terrainMaterial(o: TerrainMatOpts) {
 
   const slope = oneMinus(clamp(nW.y, 0.0, 1.0));
   const resolved = ssInv(2.4, 0.16, length(fwidth(wp.xz)));
+  const swept: N = ridge ? ridge.mul(smoothstep(0.075, 0.19, slope)).mul(smoothstep(0.34, 0.56, kT.a.mul(0.55).add(mv.mul(0.45)))) : null;
   let ledgeW: N = float(0);
   if (o.layers.ledgeColor && (o.layers.ledgeAmt ?? 0) > 0) {
     const snowline = o.themeId === 'ice' ? smoothstep(-25, 65, wp.y.sub(o.meanElevation ?? 0).add(mv.sub(0.5).mul(34))) : float(0);
     const crest = kT.a.add(mv.mul(0.2)).add(snowline.mul(0.29));
-    ledgeW = ssInv(0.49, 0.13, slope).mul(smoothstep(0.22, 0.81, crest)).mul(o.layers.ledgeAmt!);
+    // (high mountains: snow slides off what is steep and the wind takes it from the ridges, dark slate comes out)
+    const steepest = o.themeId === 'ice' ? 0.3 : 0.49;
+    ledgeW = ssInv(steepest, o.themeId === 'ice' ? 0.1 : 0.13, slope).mul(smoothstep(0.22, 0.81, crest)).mul(o.layers.ledgeAmt!).mul(swept ? oneMinus(swept.mul(0.9)) : 1);
     kC = mix(kC, color(o.layers.ledgeColor).mul(mix(float(0.85), float(1.1), mv)), ledgeW);
   }
   const gravelBias = rT.a.sub(gT.a).mul(1.56).add(dust.bed.sub(0.17).mul(0.65)).add(dust.drift.x.mul(1.9)); // (`drift`: the belt of grit along a road wanders instead of following it like a ruler, 2C)
@@ -293,7 +298,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
   // corners, also where the vertex normal is flat (foot and rim of a low cliff) – read from the normal alone, such faces ran out
   // into sand: rock teeth along every low cliff (2026-11-23). The change to the other layers lies on the flat ground beside it.
   const stoneBias = kT.a.sub(mix(substrate, bT.a, wB)).mul(1.17).add(rockWarp.x.mul(0.72));
-  const wK = settleEdge(max(slope, sp.w).sub(0.095).div(0.255), stoneBias, resolved);
+  const steep = max(slope, sp.w).sub(0.095).div(0.255), wK = settleEdge(swept ? max(steep, swept) : steep, stoneBias, resolved);
   const exposedBasin = wB.mul(oneMinus(wK));
   if (o.themeId === 'ice') mat.userData.iceMask = step(0.5, exposedBasin);
 

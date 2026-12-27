@@ -40,6 +40,9 @@ export const whirlStyle = (turn: number, billow: boolean, radius: number) => 2 +
 // in eighth-metres in the unused multiples of four, without a new attribute.
 const SPACING_STEPS = 8;
 export const smokeSpacing = (style: number) => Math.floor(Math.max(0, style - 2) / 4) / SPACING_STEPS;
+/** How bright dust stands in the air, as a factor on its colour by day (2026-12-27). A cloud without sun kept its full daylight colour, a wake
+ *  at night was a row of glowing balls. `light` = `snowLight` of the game: 1 by day, 0.4 at night. The glow of the nozzles comes on top. */
+export const wakeShade = (light: number, roofed: boolean): number => { const dark = Math.min(1, Math.max(0, (1 - light) / 0.6)); return roofed ? 0.6 - 0.3 * dark : 1 - 0.84 * dark; };
 /** What a style value says (the shader reads the same): a whirl or not, which way, how much of a billow, a streak, how wide. */
 export const readStyle = (style: number) => {
   if (style < 1.5) return { whirl: false, turn: 0, billow: Math.min(1, Math.max(0, style)), streak: style < -0.5, radius: 0 };
@@ -231,14 +234,19 @@ class Pool {
       // The growing outer folds of a smoke plume turn at a different speed to its core.
       const folded = additive ? eddy : eddy.add(curl.gb.sub(0.5).mul(vK.y.mul(0.21).add(0.05)));
       const n2: N = texture(mt, folded).g;
+      // Dust and smoke: no two outlines alike (2026-12-27). The place in the cloud is pushed about by slow noise and drawn out along the way it
+      // travels, so that one puff alone is a torn wisp and not a ball – where the wake is thin they stand one by one.
+      const lane: N = vec2(vD.y.negate(), vD.x), slim: N = mix(float(1.06), float(1.52), fract(vR.z.mul(3.7)));
+      const drawn: N = additive ? q : mix(q, vD.mul(dot(q, vD).mul(0.84)).add(lane.mul(dot(q, lane).mul(slim))), vK.x).add(vec2(curl.g, curl.r).sub(0.5).mul(vK.y.mul(0.34).add(0.62)).mul(vK.x));
       const density = !additive && fx.detail >= 2
         ? n1.mul(0.48).add(n2.mul(0.34)).add(texture(mt, folded.mul(2.94).sub(vK.y.mul(0.32))).r.mul(0.18))
         : n1.mul(0.6).add(n2.mul(0.4));
       // (a bell without a core, and the noise decides more than the radius: overlapping billows run into one cloud instead of
       //  standing side by side as balls)
       // (a glowing billow is a flame: ragged from the first moment – as a full bell it is an orange ball)
-      const body: N = oneMinus(smoothstep(0.0, 1.0, r)), erode: N = additive ? mix(float(0.3), float(0.72), vK.y) : mix(float(0.1), float(0.6), vK.y);
-      const billow: N = clamp(body.mul(density.mul(additive ? 1.8 : 1.74).add(additive ? 0.2 : 0.17)).sub(erode).div(oneMinus(erode)), 0.0, 1.0);
+      const body: N = additive ? oneMinus(smoothstep(0.0, 1.0, r)) : oneMinus(smoothstep(0.0, 0.94, length(drawn).mul(2.0))).mul(oneMinus(smoothstep(0.7, 1.0, r)));
+      const erode: N = additive ? mix(float(0.3), float(0.72), vK.y) : mix(float(0.21), float(0.64), vK.y);
+      const full: N = clamp(body.mul(density.mul(additive ? 1.8 : 1.82).add(additive ? 0.2 : 0.17)).sub(erode).div(oneMinus(erode)), 0.0, 1.0), billow: N = additive ? full : full.mul(full.mul(0.55).add(0.45)); // (the last bit thins out slowly: no cut edge)
       const along: N = dot(q, vD), across: N = dot(q, vec2(vD.y.negate(), vD.x));
       const line: N = pow(tslMax(oneMinus(across.abs().mul(3.4).mul(vK.w)), 0.0), 1.7).mul(oneMinus(smoothstep(0.2, 0.5, along.abs())));
       const shape: N = mix(mix(disc, billow, vK.x), line, vK.z);
@@ -246,7 +254,7 @@ class Pool {
       else {
         // shaded like a ball in the sun (never brighter than the colour it was given – unlit sprites already over-expose on bright
         // worlds): half-Lambert on a noise-roughened sphere normal; looking towards the sun the thin rim lets the light through
-        const nrm: N = normalize(vec3(q.mul(1.3).add(vec2(n1, n2).sub(0.5).mul(1.6)), sqrt(tslMax(oneMinus(r.mul(r)), 0.0)).mul(0.6).add(0.5)));
+        const nrm: N = normalize(vec3(drawn.mul(0.85).add(vec2(n1, n2).sub(0.5).mul(2.2)), sqrt(tslMax(oneMinus(r.mul(r)), 0.0)).mul(0.6).add(0.5)));
         const lit: N = dot(nrm, vS.xyz).mul(0.5).add(0.5);
         const through: N = pow(tslMax(vS.z.negate(), 0.0), 2.0).mul(oneMinus(billow)).mul(0.45);
         const optical = billow.mul(density).mul(0.24);
@@ -395,7 +403,8 @@ export class Particles {
   /** Shattered obstacle: dust burst + sparks (the solid chunks come from DebrisPool). */
   debris(p: THREE.Vector3, vel: THREE.Vector3, col: THREE.Color) { this.dust(p, vel, col, 10); this.sparks(p, UP_V, vel, 10); }
   /** Session 15 – dust trail dragged behind a pod: low, widening puffs; denser, longer and larger with speed. */
-  trail(p: THREE.Vector3, vel: THREE.Vector3, col: THREE.Color, speed: number, alpha: number, veil = 1, side = 1) {
+  trail(p: THREE.Vector3, vel: THREE.Vector3, tone: THREE.Color, speed: number, alpha: number, veil = 1, side = 1, shade = 1) {
+    const col = _c4.copy(tone).multiplyScalar(shade); // (`shade`: `wakeShade` of the place)
     const back = this.rateScale / 60, turbulence = Math.min(1, speed / 105);
     // The puffs are dragged along in the pod's slipstream (80 % of its velocity, strong drag): they stay between engines and cockpit for
     // the first ~0.3 s – where they are visible – and only then fall behind. (With 20 % they were left behind before they had faded in.)
@@ -406,7 +415,7 @@ export class Particles {
       _p.set(p.x + (Math.random() - 0.5) * 1.6, p.y, p.z + (Math.random() - 0.5) * 1.6);
       if (this.fine) _p.addScaledVector(vel, -Math.random() * back);
       const style = this.fine && i % 2 === 0 ? whirlStyle(side, true, turbulence * (0.47 + 0.42 * Math.random())) : PUFF;
-      this.alpha.spawn(_p, _v, 0.8 + Math.random() * 0.7, 1.5, 4.6 + speed * 0.035 + Math.random() * 2.6, col, col, style === PUFF ? alpha : alpha * 0.78, 3.2, -0.5, style);
+      this.alpha.spawn(_p, _v, 0.8 + Math.random() * 0.7, 2.1 + Math.random() * 0.8, 5.4 + speed * 0.035 + Math.random() * 3, col, col, style === PUFF ? alpha : alpha * 0.78, 3.2, -0.5, style);
     }
     if (!this.fine) return;
     // 2026-12-05 – two fine layers in the billows. Grains: small specks thrown up and outwards that fall back in short arcs – they

@@ -15,7 +15,7 @@ type Hour = 'auto' | 'dawn' | 'day' | 'dusk' | 'night'; type Wx = 'clear' | 'rai
 const PLAN: Record<string, Record<Hour, SkyName> & Partial<Record<Wx, SkyName>>> = {
   desert: { auto: 'dry_day', dawn: 'dry_dawn', day: 'dry_day', dusk: 'dry_dusk', night: 'night_clear', dust: 'haze' },
   mesa: { auto: 'gold', dawn: 'dry_dawn', day: 'dry_day', dusk: 'violet', night: 'night_clear', dust: 'haze' },
-  ice: { auto: 'snow_day', dawn: 'snow_dawn', day: 'snow_day', dusk: 'snow_dusk', night: 'night_moon', snow: 'overcast', fog: 'overcast' },
+  ice: { auto: 'dry_day', dawn: 'snow_dawn', day: 'dry_day', /* (the photo snow_day is veiled in cloud; the plan asks for clear mountain air) */ dusk: 'snow_dusk', night: 'night_moon', snow: 'overcast', fog: 'overcast' },
   malastare: { auto: 'soil', dawn: 'sulphur', day: 'soil', dusk: 'sulphur', night: 'night_blue', rain: 'murk', storm: 'murk' },
   lava: { auto: 'ash_day', dawn: 'ash_dusk', day: 'ash_day', dusk: 'ash_dusk', night: 'night_ash', dust: 'soil' },
   jungle: { auto: 'cumulus', dawn: 'mist', day: 'cumulus', dusk: 'amber', night: 'night_rise', rain: 'murk', storm: 'murk', fog: 'mist' },

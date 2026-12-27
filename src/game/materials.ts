@@ -11,7 +11,7 @@ const {
   normalLocal, normalView, normalViewGeometry, normalWorldGeometry, normalize, positionLocal, positionView, positionWorld, pow,
   oneMinus, select, smoothstep, texture, uniform, uv, vec2, vec3, vertexColor, min,
 } = TSL;
-import { glacierIce, type GlacierLook } from './render/glacier';
+import { glacierIce, iceSheet, type GlacierLook } from './render/glacier';
 import { heightSpan, aggregateTexture, detailNormalTexture, macroTexture, type DetailKind, type TexSet } from './textures';
 import { rainSlopes, DRIFT_SNOW, DRIFT_TINT, GLINT_ROUGH, cloudShade, driftVeil, glintGrains, strataTint, type StrataDef } from './terrainMaterial';
 import type { SandLook } from './sandDeck';
@@ -71,6 +71,7 @@ export interface SurfaceOpts {
   /** UVs are world-space (x / tile, z / tile): no edge-based effects (edge snow, edge-locked displacement) */
   worldUV?: boolean;
   /** ice one can look into instead of the picture of ice (render/glacier.ts, plan step 2L) */ glacier?: GlacierLook;
+  /** frozen falls hang over stretches of this rock (render/glacier.ts) */ icefall?: boolean;
   /** 2026-12-05: glint grains (0 = none … 1) – sand, snow, ice, moon dust sparkle in the sun (terrainMaterial.ts → `glintGrains`).
    *  `glintOn: 'snow'`: only where the material's own snow lies (the road of the ice world). */
   glint?: number; glintOn?: 'snow';
@@ -339,8 +340,9 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
     buried = oneMinus(smoothstep(0.12, 0.95, above.add(drift.x.sub(0.5).mul(1.5)).add(grainS.sub(0.5).mul(0.55)).sub(max(normalize(normalWorldGeometry).y, 0).mul(0.5)))).mul(smoothstep(0.0, 0.05, seat.w)).toVar();
     col = mix(col, color(o.seat.color).mul(drift.y.mul(0.34).add(0.83)).mul(grainS.mul(0.3).add(0.85)), buried.mul(0.93));
   }
+  const sheet = o.icefall && core && rock ? iceSheet() : null; if (sheet) col = mix(col, sheet.col, sheet.m);
   let streak: N = null;
-  if (core && rock) { streak = runoff(macro, positionWorld, nw.y, nw.xz, mWarp.r, oneMinus(sampleH)); col = mix(col, col.mul(vec3(...RUNOFF_TINT)), streak.mul(0.72)); }
+  if (core && rock && !sheet) { streak = runoff(macro, positionWorld, nw.y, nw.xz, mWarp.r, oneMinus(sampleH)); col = mix(col, col.mul(vec3(...RUNOFF_TINT)), streak.mul(0.72)); }
   if (wetAmt > 0) col = core ? col.mul(soaked(wetU.mul(wetAmt), sampleN.a)).mul(mix(float(1), float(0.8), puddle))
     : col.mul(oneMinus(wetU.mul(0.36 * wetAmt))).mul(mix(float(1), float(0.74), puddle));
   if (wetAmt > 0) col = col.mul(mix(vec3(1.0, 1.0, 1.0), WEATHER.tint as unknown as N, clamp(wetU.mul(0.85 * wetAmt).add(puddle.mul(0.5)), 0.0, 1.0))); // (white while the rain is water)
@@ -400,7 +402,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
     // (a stone knows its directions in the world, no need to work them out from the UVs of neighbouring pixels)
     const lean = stone ? n.xy.div(max(n.z, float(0.35))).mul(ssInv(520.0, 130.0, dist)).mul(buried ? oneMinus(buried.mul(0.62)) : 1) : null;
     const roadNormal = stone ? normalize(normalize(normalView).add(cameraViewMatrix.mul(vec4(stone.T.mul(lean.x).add(stone.B.mul(lean.y)), 0.0)).xyz)) : safePerturbNormal(normalize(n), baseUV, dist);
-    mat.normalNode = roadNormal;
+    mat.normalNode = sheet ? normalize(mix(roadNormal, normalize(normalView), sheet.m.mul(0.72)).add(cameraViewMatrix.mul(vec4(sheet.lean, 0.0)).xyz)) : roadNormal;
     if (gravel) {
       const slope = gravel.rg.sub(128/255).mul(exposure).mul(2.42);
       mat.normalNode = normalize(roadNormal.add(cameraViewMatrix.mul(vec4(slope.x,0,slope.y,0)).xyz));
@@ -423,6 +425,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   if (glintM) rough = mix(rough, float(GLINT_ROUGH), glintM);
   if (microT && !ice) rough = rough.add(microT.a.sub(0.5).mul(microF).mul(0.09).mul(oneMinus(puddle)));
   if (streak) rough = mix(rough, rough.mul(0.8), streak);
+  if (sheet) rough = mix(rough, sheet.rough, sheet.m);
   if (buried) rough = mix(rough, float(0.94), buried);
   mat.roughnessNode = tilt ? calmGloss(clamp(rough, 0.067, 1.0), tilt) : clamp(rough, 0.067, 1.0);
   // Hollows see less of the sky. three takes the same number to keep reflections out of them, so a crack does not shine like a mirror.

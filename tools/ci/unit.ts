@@ -124,7 +124,7 @@ import { capillaryTile, crustTile } from '../../src/game/liquidDetail';
 import { buildWaterDeck, liquidPlane } from '../../src/game/waterDeck';
 import { sandPressure } from '../../src/game/groundTracks';
 import { WakeLayer, WaveField, FOAM_LIFE, WAVE_DEPTH, WAVE_RANGE, WAVE_RIM, WAVE_SPEED, foamAfter, waveRim } from '../../src/game/waterField';
-import { ambientCount, snowFlakes, SNOW_CAP, SNOW_SIZE, Particles, DISC, PUFF, STREAK, MINE_MOTES, MOON_DUST_ROOM, MOON_WAKE_REACH, WHIRL_K, WHIRL_R, WHIRL_W, dustShade, mineMotes, moonDustRoom, moonWakeFar, readStyle, smokeSpacing, whirlOffset, whirlStyle } from '../../src/game/particles';
+import { ambientCount, snowFlakes, SNOW_CAP, SNOW_SIZE, Particles, DISC, PUFF, STREAK, MINE_MOTES, MOON_DUST_ROOM, MOON_WAKE_REACH, WHIRL_K, WHIRL_R, WHIRL_W, dustShade, mineMotes, moonDustRoom, moonWakeFar, readStyle, smokeSpacing, whirlOffset, whirlStyle, wakeShade } from '../../src/game/particles';
 import { DRIFT_GROUND, DRIFT_SNOW, DRIFT_TINT, STRATA } from '../../src/game/terrainMaterial';
 import { surfaceMaterial } from '../../src/game/materials';
 import { flyerGeometry, flyerPlan, flyerTotal, FLYERS_BEFORE } from '../../src/game/flyerGeo';
@@ -7461,6 +7461,11 @@ test('Dünenpass-Sprint: from the finish both suns stand free over the land, in 
   const rise = (az: number) => { let m = -9; for (let d = 80; d < 2500; d += 20) m = Math.max(m, Math.atan2(hill.heightAt(e.x + d * Math.sin(az), e.z + d * Math.cos(az)) - e.y - 4, d) * 180 / PI1); return m; }, sun = THEMES.mesa.sunAz * PI1 / 180;
   ok(rise(sun) < 1.6 && rise(sun + 0.12) < 2.4, `horizon under the suns: ${rise(sun).toFixed(1)} and ${rise(sun + 0.12).toFixed(1)} degrees`); ok(rise(sun + 0.8) > 9, 'the hills beside them stay'); const near = (((sun - Math.atan2(e.tx, e.tz)) * 180 / PI1 + 540) % 360) - 180; ok(Math.abs(near) < 45, `${near.toFixed(0)} degrees beside the way of the pod`);
   for (const [x, z] of ridgeOf(td)) { let a = Math.atan2(x - e.x - e.tx * 18, z - e.z - e.tz * 18) - sun; a = Math.abs(a - 2 * PI1 * Math.round(a / (2 * PI1))); ok(a > 0.5, `a piece of the ridge stands ${(a * 180 / PI1).toFixed(0)} degrees beside the suns`); }
+});
+
+test('wake: dust takes the light of its place, full by day, dim at night and under a roof', () => {
+  eq(wakeShade(1, false), 1, 'by day in the open:'); nearT(wakeShade(0.4, false), 0.16, 'at night in the open', 0.001); ok(wakeShade(0.4, true) > wakeShade(0.4, false), 'a tunnel has lamps at night'); ok(wakeShade(1, true) < 0.7, 'a tunnel is darker than the land by day');
+  for (let l = 0; l < 1; l += 0.05) for (const roof of [true, false]) ok(wakeShade(l + 0.05, roof) >= wakeShade(l, roof) && wakeShade(l, roof) > 0.1, `light ${l.toFixed(2)}`);
 });
 
 // (last: it draws every world with the real post chain on a device made of paper, see shaderlimits.ts)

@@ -1,3 +1,4 @@
+import { glacierSkin } from './render/glacier';
 import * as THREE from 'three';
 import { type BuildingSet, dice, pieceQuality } from './buildings';
 import { buildArms, buildBoom, buildChute, buildGate, buildLeaf, buildPost, buildStump, type Piece } from './buildings/pieces';
@@ -43,6 +44,20 @@ function cragRock(g: THREE.BufferGeometry, amp: number, seed: number) {
 const mesh = (g: THREE.BufferGeometry, m: THREE.Material, cast = true) => { const o = new THREE.Mesh(g, m); o.castShadow = cast; o.receiveShadow = true; return o; };
 const merged = (list: THREE.BufferGeometry[]) => { const g = mergeGeometries(list.map(x => (x.index ? x.toNonIndexed() : x))); list.forEach(x => x.dispose()); return g!; };
 
+/** A length of the ice bridge as a glacier leaves it: blocks with broken faces, old snow above, icicles below (plan step 2L; it was a ribbed ring of
+ *  blue plastic). Bent by the place alone, so neighbours fit without a gap. `y` gets the height of the arch (× 1.18), as the hit test expects it. */
+function brokenIce(g: THREE.BufferGeometry, k: number, segs: number, Ra: number, tube: number, seed: number): THREE.BufferGeometry {
+  const p = g.attributes.position as THREE.BufferAttribute, q = seed * 0.37, step = (v: number, n: number) => { const a = v * n, b = Math.floor(a), f = a - b; return (b + Math.min(1, Math.max(0, (f - 0.38) / 0.24))) / n; };
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(y, x), r = Math.hypot(x, y), out = r - Ra, big = Math.sin(a * 9.7 + q) * 0.55 + Math.sin(a * 17.3 + z * 0.42 + q * 2) * 0.45, fine = Math.sin(a * 41 + z * 1.3 + q) * Math.cos(out * 1.9 - z * 0.8 + q), block = step(big * 0.5 + 0.5, 4) - 0.5;
+    const grow = 1 + block * 0.42 + fine * 0.1, r1 = Ra + (out + (out > 0 ? tube * 0.08 : 0)) * grow; p.setXYZ(i, Math.cos(a) * r1, Math.sin(a) * r1 * 1.18, z * (1.45 + 0.5 * step(Math.sin(a * 13.1 + q * 3) * 0.5 + 0.5, 3)) * (1 + fine * 0.08));
+  }
+  const parts = [g.toNonIndexed()]; g.dispose();
+  for (let j = 0; j < 5; j++) { // icicles along the lower edge of both faces, the longest in the middle of the arch
+    const a = ((k + (j + 0.5) / 5) * Math.PI) / segs, u = h2(k * 7 + j, seed), v = h2(j * 3 + 1, seed + k), long = tube * (0.35 + 1.15 * u) * Math.max(0.25, Math.sin(a)), w = tube * (0.09 + 0.08 * v), c = new THREE.ConeGeometry(w, long, 6, 3); c.rotateX(Math.PI); c.translate(Math.cos(a) * (Ra - tube * 0.8), Math.sin(a) * (Ra - tube * 0.8) * 1.18 - long * 0.42, (v - 0.5) * tube * 2.1); parts.push(c.toNonIndexed()); c.dispose();
+  }
+  const out = mergeGeometries(parts)!; for (const x of parts) x.dispose(); return out;
+}
 /** Safe foundation drop in local `s.y`-relative coordinates so side towers/arches never float above banked slopes or valleys. */
 function footDrop(s: Sample, worldSide: number, off: number, heightAt: (x: number, z: number) => number, isPrison: boolean) {
   const edgeY = s.y - worldSide * Math.min(s.hw, off) * s.bank;
@@ -129,7 +144,7 @@ export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Grou
   const id = theme.id, fineness = pieceQuality(geometry), put = (to: THREE.Object3D, p: Piece) => { for (const [g, m] of [[p.solid, skins.solid], [p.cloth, skins.cloth]] as const) if (g) { disp.push(g); to.add(mesh(g, m)); } };
   const dark = new THREE.MeshStandardMaterial({ color: '#242932', metalness: 0.78, roughness: 0.44 });
   const glow = new THREE.MeshBasicMaterial({ color: new THREE.Color(theme.barrierColor).multiplyScalar(1.3) });
-  const iceMat = new THREE.MeshStandardMaterial({ color: '#b4e4ff', roughness: 0.18, metalness: 0.1, emissive: '#2c78b4', emissiveIntensity: 0.32 });
+  const iceMat = theme.id === 'ice' || theme.id === 'crystal' ? glacierSkin() : new THREE.MeshStandardMaterial({ color: '#b4e4ff', roughness: 0.18, metalness: 0.1 });
   disp.push(dark, glow, iceMat);
   const RED = new THREE.Color('#ff2e1c').multiplyScalar(1.4), AMBER = new THREE.Color('#ffae1e').multiplyScalar(1.35), OPEN = new THREE.Color(theme.barrierColor).lerp(new THREE.Color('#34ff9a'), 0.55).multiplyScalar(1.2), OFF = new THREE.Color('#1c1410');
 
@@ -301,16 +316,17 @@ export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Grou
       const abutG = merged(abutParts); disp.push(abutG); root.add(mesh(abutG, iceBridge ? iceMat : rockMat));
 
       for (let k = 0; k < segs; k++) {
-        const rs = iceBridge ? 6 : 10, arc = Math.PI / segs;
-        const tg = new THREE.TorusGeometry(Ra, tube, rs, 8, arc);
+        const rs = iceBridge ? 18 : 10, arc = Math.PI / segs;
+        const tg = new THREE.TorusGeometry(Ra, tube, rs, iceBridge ? 13 : 8, arc);
         const cap = (ang: number, dir: number) => { const cg = new THREE.CircleGeometry(tube, rs); cg.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(-Math.sin(ang) * dir, Math.cos(ang) * dir, 0))); cg.translate(Math.cos(ang) * Ra, Math.sin(ang) * Ra, 0); return cg; };
         const c0 = cap(0, -1), c1 = cap(arc, 1);
-        const g = mergeGeometries([tg, c0, c1])!; tg.dispose(); c0.dispose(); c1.dispose(); g.rotateZ((k * Math.PI) / segs);
+        let g = mergeGeometries([tg, c0, c1])!; tg.dispose(); c0.dispose(); c1.dispose(); g.rotateZ((k * Math.PI) / segs);
+        if (iceBridge) g = brokenIce(g, k, segs, Ra, tube, sp.idx);
         const p = g.attributes.position as THREE.BufferAttribute;
-        for (let i = 0; i < p.count; i++) {
+        if (!iceBridge) for (let i = 0; i < p.count; i++) {
           const x = p.getX(i), y = p.getY(i), z = p.getZ(i);
           const nn = 0.85 + h2(Math.round(x * 0.7 + k), Math.round(y * 0.7 + z)) * 0.3;
-          p.setXYZ(i, x, y * 1.18 + (nn - 1) * 2, z * nn * (iceBridge ? 1.65 : 1.45));
+          p.setXYZ(i, x, y * 1.18 + (nn - 1) * 2, z * nn * 1.45);
         }
         g.computeBoundingBox(); const c = g.boundingBox!.getCenter(new THREE.Vector3()); g.translate(-c.x, -c.y, -c.z); g.computeVertexNormals();
         disp.push(g);

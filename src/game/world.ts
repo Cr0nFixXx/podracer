@@ -34,7 +34,7 @@ import { addTrackDetail } from './trackDetail';
 import { GROUND_ORDER, registerScenery, StaticBatcher } from './trackMesh';
 import { pylonGeometry, crystalClusterGeometry, rockGeometry } from './decorGeo';
 import { addFarLand, addSkyline, buildTerrain, keepLand, makeTerrainField, recallLand, terrainCell, terrainCorners, terrainMeshHeight } from './terrain';
-import { GLACIER, glacierSkin } from './render/glacier';
+import { GLACIER, glacierSkin, glacierVault } from './render/glacier';
 import { nearGround, type NearGround } from './nearGround';
 import { groundWithRelief } from './nearRelief';
 import { clipOutside } from './meshClip';
@@ -230,7 +230,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   });
   // Note: displace=0 on wallMat keeps road-to-skirt joints, cliffs, tunnels, arches & pillars 100% seam-free!
   const wallOpts: SurfaceOpts = {
-    core,
+    core, icefall: theme.id === 'ice',
     formation: hasBuiltWall(theme) ? 'deck' : 'rock',
     strata: hasBuiltWall(theme) ? undefined : STRATA[theme.id], ledge: wallLedge, detailKind: T === 'prison' ? 'grit' : detailKindForTheme(theme.id),
     cloud: theme.clouds * 0.4, parallax: plx * 0.058, layers, normalScale: 1.5,
@@ -272,6 +272,9 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   if (tubeWall) { tubeWall.side = THREE.DoubleSide; tubeWall.name = 'tunnelWall'; disposables.push(tubeWall); }
   const caveRock: CaveRock = tubeWall ? { lit: tubeWall, flatMat: tubeWall, flat: () => tubeWall }
     : { lit: caveMaterial(wallTex, { ...caveOpts, light: { color: lampLight } }), flatMat: null, flat() { if (!this.flatMat) { this.flatMat = caveMaterial(wallTex, { ...caveOpts, light: { color: lampLight, level: 0.6 } }); this.flatMat.name = 'caveRockFlat'; disposables.push(this.flatMat); } return this.flatMat; } };
+  if (theme.id === 'ice' && core) { // the caves of Ando Prime run through the glacier itself (plan step 2L); lamps with a warm light, the blue is the ice's own
+    const lamp = new THREE.Color('#ffe9cc').multiplyScalar(caveGain * 1.25); caveRock.lit.dispose(); caveRock.lit = glacierVault({ lamp }); caveRock.flat = function () { if (!this.flatMat) { this.flatMat = glacierVault({ lamp, level: 0.6 }); this.flatMat.name = 'caveRockFlat'; disposables.push(this.flatMat); } return this.flatMat; };
+  }
   if (!tubeWall) { caveRock.lit.name = 'caveRock'; disposables.push(caveRock.lit); }
   if (theme.id === 'mesa' && td.paths.some(p => p.alt === 'mine')) {
     // The open desert's strong diffuse fill made a shaded tunnel look like
@@ -1999,7 +2002,7 @@ function scatterDecor(
       }
       case 'flyers': break; // the craft that fly here: flyers.ts (2026-11-25; until then 40 airships stood in the sky)
       case 'pylons': {
-        const pm = new THREE.MeshStandardMaterial({ color: '#606878', metalness: 0.9, roughness: 0.28, emissive: theme.barrierColor, emissiveIntensity: 0.035 }); if (theme.id === 'ice') { pm.color.set('#8d969d'); pm.roughness = 0.6; pm.metalness = 0.55; } // (they glowed all over in the colour of the barriers) disp.push(pm);
+        const pm = new THREE.MeshStandardMaterial({ color: '#606878', metalness: 0.9, roughness: 0.28, emissive: theme.barrierColor, emissiveIntensity: 0.035 }); if (theme.id === 'ice') { pm.color.set('#8d969d'); pm.roughness = 0.6; pm.metalness = 0.55; } disp.push(pm); // (they glowed all over in the colour of the barriers)
         place(pylonGeometry(), pm, 90, 30, 900, 1, 2, { foot: 3.2 }); break;
       }
     }

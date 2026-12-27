@@ -44,7 +44,7 @@ import { NextPost } from './render/pipeline';
 import { retainedWater } from './visor';
 import { BOOST_TRIP, SMOKE_START } from './failure';
 import { buildPodModel, setPodLodScale } from './podModel';
-import { Particles, dustShade, mineMotes, moonDustRoom, moonWakeFar, rivalTrailReach } from './particles';
+import { Particles, dustShade, mineMotes, moonDustRoom, moonWakeFar, rivalTrailReach, wakeShade } from './particles';
 import { createPost } from './render/pipeline';
 import { setupPodCascades } from './render/cascades';
 import { shaftsOn } from './render/volumetrics';
@@ -1251,7 +1251,7 @@ export class Game {
           this.tmpV.y += melt?.at(x,z) ?? 0;
           this.particles.ejecta(this.tmpV,this.tmpV2,sp,sg,near*(0.84+hot),hot);
           if (this.particles.chance(0.23+hot*0.23)) this.particles.smoke(this.tmpV,this.tmpV2,0.71,near);
-        } else this.particles.trail(this.tmpV, this.tmpV2, wkCol ?? this.tmpC, sp, aW, near, sg);
+        } else this.particles.trail(this.tmpV, this.tmpV2, wkCol ?? this.tmpC, sp, aW, near, sg, wakeShade(this.snowLight, !!smp && smp.roof > 0 && !p.upper));
         if (sfw.id === 'snow' || sfw.id === 'powder') this.particles.snowDust(this.tmpV, this.tmpV2, sp, (p.isPlayer ? 1 : 0.4) * near, this.snowLight); // ice crystals and powder haze
         if (wk === 'embers' && this.particles.chance(0.22)) this.particles.sparks(this.tmpV, UP, p.vel, 2);
       }
