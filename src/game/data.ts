@@ -263,10 +263,10 @@ export const THEMES: Record<string, ThemeDef> = {
     decor: ['iceSpikes', 'pines', 'rocks', 'pylons'], ambient: 'snow', terrain: 'mountains', barrierColor: '#5ad8ff',
   },
   lava: {
-    id: 'lava', name: 'Mustafar', skyTop: '#1a0a08', skyHorizon: '#a03a14', sunColor: '#ff9a50', sunElev: 10, sunAz: 300, clouds: 0.7,
-    fogColor: '#4a1a0e', fogDensity: 0.0009, sunIntensity: 2.4, hemiSky: '#ff7a40', hemiGround: '#3a0a04', exposure: 1.15,
+    id: 'lava', name: 'Mustafar', skyTop: '#1c1918', skyHorizon: '#7a5a44', sunColor: '#ffc48c', sunElev: 10, sunAz: 300, clouds: 0.7,
+    fogColor: '#4a413b', fogDensity: 0.0009, sunIntensity: 2.4, hemiSky: '#b3a598', hemiGround: '#2e1c14', exposure: 1.15, // (2N: smoke and basalt; the melt brings the red, not the light)
     road: 'lavaRoad', wall: 'basalt', ground: 'basalt',
-    palette: { road: ['#1e1814', '#3a2c24', '#5a4434'], wall: ['#141010', '#2e2420', '#4a3a30'], ground: ['#100c0a', '#241a16', '#3a2a22'] },
+    palette: { road: ['#1a1918', '#33312f', '#524e4a'], wall: ['#131313', '#2a2928', '#474441'], ground: ['#0f0f0f', '#22201f', '#393634'] },
     decor: ['lavaRocks', 'spires', 'wrecks'], ambient: 'embers', terrain: 'lava', emissiveGround: '#ff4a10', barrierColor: '#ff6a1a',
   },
   jungle: {

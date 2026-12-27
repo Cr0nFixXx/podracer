@@ -194,7 +194,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const wallLedge = TL.ledgeColor && TL.ledgeAmt ? { color: TL.ledgeColor, amount: TL.ledgeAmt, rough: theme.id === 'ice' ? 0.66 : 0.86 } : undefined;
   const core = gfx.engine === 'next' && surfaceCore();
   const roadOpts: SurfaceOpts = {
-    core, pan: theme.id === 'malastare',
+    core, pan: theme.id === 'malastare' ? true : theme.id === 'lava' ? 'crust' : undefined,
     formation: theme.road === 'ice' ? 'ice' : theme.road === 'mud' ? 'sediment' : 'deck', detailKind: T === 'prison' ? 'grit' : detailKindForTheme(theme.id),
     aggregate: theme.road === 'mud' ? 0.91 : theme.road === 'road' || theme.road === 'lavaRoad' ? 0.68 : 0,
     cloud: theme.clouds * 0.4, parallax: plx * (theme.road === 'mud' || theme.road === 'road' ? 0.057 : 0.032), layers,
@@ -235,7 +235,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   });
   // Note: displace=0 on wallMat keeps road-to-skirt joints, cliffs, tunnels, arches & pillars 100% seam-free!
   const wallOpts: SurfaceOpts = {
-    core, icefall: theme.id === 'ice', oily: theme.id === 'malastare',
+    core, icefall: theme.id === 'ice', oily: theme.id === 'malastare', columns: theme.id === 'lava',
     formation: hasBuiltWall(theme) ? 'deck' : 'rock',
     strata: hasBuiltWall(theme) ? undefined : STRATA[theme.id], ledge: wallLedge, detailKind: T === 'prison' ? 'grit' : detailKindForTheme(theme.id),
     cloud: theme.clouds * 0.4, parallax: plx * 0.058, layers, normalScale: 1.5,
@@ -813,7 +813,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const course = buildCourse({ td, swell: caveSwell, arc: TUN_ARC, heightAt: (x, z) => groundMin(x, z, 1.2), edgeDist: field.edgeDist, faceOf: (s, side) => wallFaces.get(s)?.[side > 0 ? 1 : 0], skins: builds, stone: stoneMat, carved: kitMat, sand: new THREE.Color(theme.palette.ground[1]), crust: surfBlend.get(SURF.plateau), geometry: geoQ, dust: gfx.engine === 'next' }); // (plan steps 2KA to 2RB)
   if (course) { group.add(course.group); disposables.push(course); }
   const landRock = surfaceMaterial(rockTex, {
-    formation: 'rock', metres: 7.5, core, oily: theme.id === 'malastare', detailKind: detailKindForTheme(theme.id),
+    formation: 'rock', metres: 7.5, core, oily: theme.id === 'malastare', columns: theme.id === 'lava', detailKind: detailKindForTheme(theme.id),
     strata: STRATA[theme.id], ledge: wallLedge, cloud: theme.clouds * 0.4,
     macro: 0.35, detail: 0.3, normalScale: 1.35, bump,
     emissive: theme.id === 'lava' ? '#ff5a10' : '#c87aff',

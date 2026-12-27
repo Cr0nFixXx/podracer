@@ -4,7 +4,7 @@
 
 ## Aktueller Auftrag
 
-Grafik, Strecken, Pods und HUD werden in 103 Schritten erneuert. **Teil 1 (Grafikengine) ist abgenommen**, dazu der Messstand 4A. Teil 2 läuft auf diesem Branch: 2A bis 2M sind geliefert, aktuell ist 2MA (Malastare-100-Sprint). Die Mängelliste, die Teil 2 abarbeitet, steht im [Abnahmebericht](docs/verlauf/2026-12-26-abnahme-teil1.md). Bildproben laufen auf der GPU-Sandbox, Pflichtprüfungen auf der CPU-Sandbox. Beide sind eingerichtet, Anleitung dort unter `/root/RENDER.STATE.md`.
+Grafik, Strecken, Pods und HUD werden in 103 Schritten erneuert. **Teil 1 (Grafikengine) ist abgenommen**, dazu der Messstand 4A. Teil 2 läuft auf diesem Branch: 2A bis 2MB sind geliefert, aktuell ist 2N (Weltsatz Mustafar). Die Mängelliste, die Teil 2 abarbeitet, steht im [Abnahmebericht](docs/verlauf/2026-12-26-abnahme-teil1.md). Bildproben laufen auf der GPU-Sandbox, Pflichtprüfungen auf der CPU-Sandbox. Beide sind eingerichtet, Anleitung dort unter `/root/RENDER.STATE.md`.
 
 | Datei | Inhalt |
 |---|---|

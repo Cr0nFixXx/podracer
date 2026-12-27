@@ -26,7 +26,7 @@ export const veilColor = (hex: string) => '#' + new THREE.Color(hex).lerp(new TH
 export function groundOptions(i: number, theme: ThemeDef, l: GroundLevel): SurfaceOpts {
   const t = SURFACES[i].tex!, rain = theme.ambient === 'rain';
   return {
-    core: l.core,
+    core: l.core, pan: l.core && SURFACES[i].id === 'crust' ? 'crust' : undefined,
     formation: t.kind === 'ice' ? 'ice' : t.kind === 'oovoRoad' ? 'deck' : 'sediment',
     aggregate: SURFACES[i].flat || t.kind === 'ice' || t.kind === 'snow' || i === SURF.deck ? 0 :
       i === SURF.gravel || i === SURF.rock || i === SURF.basalt ? 1 : i === SURF.dunes ? 0.39 : 0.86,

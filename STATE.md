@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`
 
-**Last Successful Commit:** `14c2b8fc3d60e8ca682eb9cbee93f40bf51acca6`
+**Last Successful Commit:** `e9ba7cfb295fa672f51febc148bbb92fc77a130b`
 
 **Remote:** `origin`
 
@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 32
+**Session Number:** 33
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -66,7 +66,7 @@ Part of the Skill: arena-wa-state
    - [x] *2LB: Heulerschlucht-Sprint*
    - [x] *2M: Malastare: Weltsatz*
    - [x] *2MA: Malastare-100-Sprint*
-   - [ ] *2MB: Methan-Derby*
+   - [x] *2MB: Methan-Derby*
    - [ ] *2N: Mustafar: Weltsatz*
    - [ ] *2NA: Magma-Inferno*
    - [ ] *2NB: Aschefall-Sprint*
@@ -101,17 +101,17 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2MB
+**Step:** 2N
 
-**Status:** `PENDING_CHECKS`
+**Status:** `IN_PROGRESS`
 
-2MB ist gebaut und angesehen ([Bericht](docs/verlauf/2026-12-27-methan-derby.md)), es fehlen die Pflichtprüfungen auf dem veröffentlichten Stand. Danach 2N (Weltsatz Mustafar). Beide Bitten von Agent 1 sind erledigt (Staub in 2L, Messlauf in 2MA), Agent 2 hat keine.
+Aus der GPU-Sandbox gesichert, noch nicht abgenommen: Krustenplatten statt roter Strichlinien, Asche und Glas auf dem Land, Basaltsäulen im Fels (`render/lavaGround.ts`), Rauch vor dem Himmelsfoto (`skyPhotos.ts`), graue statt rote Farbtabellen. Offen in 2N: Farbe der Lavadecke, Nacht nur im Licht der Schmelze, Vulkankulisse, Erzählorte, Tests, Bericht. Beide Bitten von Agent 1 sind erledigt (Staub in 2L, Messlauf in 2MA).
 
 **Vorgabe des Auftraggebers (25.12.2026):** keine Bildproben auf der RTX 4090 mehr anfordern, Leistungsmessungen erst im Optimierungsteil. Starke Einbrüche meldet er selbst. Bildproben laufen auf der GPU-Sandbox ([Regeln](docs/regeln/tests.md)).
 
 ### NEXT STEP
 
-`/root/gates.txt` auf der CPU-Sandbox für den Commit dieses Standes auswerten, 2MB abhaken, dann **2N (Weltsatz Mustafar)** nach PLAN.PART2.md und PLAN.WORLDS.md. Muster: 2M (`refineryLand.ts`, `render/refineryGround.ts`).
+**2N (Weltsatz Mustafar)** nach PLAN.PART2.md und PLAN.WORLDS.md fertigstellen. Muster: 2M (`refineryLand.ts`, `render/refineryGround.ts`). Kontrollbogen auf der GPU-Sandbox: `bash /root/bin/lavawelt.sh <kuerzel>`, danach `bash /root/bin/lavabogen.sh <kuerzel>`.
 
 **Vor dem Übertragen auf eine Render-Sandbox:** erst `diff -rq` gegen den Commit. Dort lag am 26.12. nicht committete Arbeit, die ein `rsync --delete` fast gelöscht hätte.
 
@@ -315,6 +315,7 @@ Part of the Skill: arena-wa-state
 
 #### COMPLETED STEPS
 
+- **2MB:** Orte des Methan-Derbys, kein Fels über höheren Straßen. Beleg: Prüfläufe auf `e9ba7cfb295fa672f51febc148bbb92fc77a130b`, [Bericht](docs/verlauf/2026-12-27-methan-derby.md).
 - **2MA:** Orte des Malastare-100-Sprints. Beleg: Prüfläufe auf `14c2b8fc3d60e8ca682eb9cbee93f40bf51acca6`, [Bericht](docs/verlauf/2026-12-27-malastare-100.md).
 - **2M:** Weltsatz Malastare. Beleg: Prüfläufe auf `eebb3f130d08207192b6b4a80789e9dcfdb15b47`, [Bericht](docs/verlauf/2026-12-27-malastare.md).
 - **2LB:** Orte des Heulerschlucht-Sprints. Beleg: Prüfläufe auf `7d4c1fbd17a975bd8510092b18d0a13c557d2b06`, [Bericht](docs/verlauf/2026-12-27-heulerschlucht.md).
@@ -343,8 +344,8 @@ Part of the Skill: arena-wa-state
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-27T18:32Z | 2MB | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
-| 2026-12-27T18:30Z | 2MB | `THIS` | Bildproben methane, Tag, Nacht, Gewitter, WebGPU auf der Radeon Pro VII, `sh=2&tex=1024&aa=smaa&vol=2` | PASS | 0 Meldungen. Hochtrasse 41 bis 42 ms, vorher 39 bis 41. [Bericht](docs/verlauf/2026-12-27-methan-derby.md) |
+| 2026-12-27T18:34Z | 2MB | `e9ba7cfb295fa672f51febc148bbb92fc77a130b` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 493 Modultests, 17 Strecken, Relay, HTTP 200, 0 geänderte Dateien. |
+| 2026-12-27T18:30Z | 2MB | `e9ba7cfb295fa672f51febc148bbb92fc77a130b` | Bildproben methane, Tag, Nacht, Gewitter, WebGPU auf der Radeon Pro VII, `sh=2&tex=1024&aa=smaa&vol=2` | PASS | 0 Meldungen. Hochtrasse 41 bis 42 ms, vorher 39 bis 41. [Bericht](docs/verlauf/2026-12-27-methan-derby.md) |
 | 2026-12-27T18:28Z | 2MB | Arbeitsbaum | Modultests „canyon walls“, „building kit: the cap“, „Methan-Derby“, „tunnel“, „Malastare“, „materials“, „start areas“ | PASS | Zuerst schlugen Haube (zwei Stützpunkte auf 70 m), Kuppelnormalen (16°) und Dreieckszahl an, alle an der Ursache behoben. |
 | 2026-12-27T16:09Z | 2MA | `14c2b8fc3d60e8ca682eb9cbee93f40bf51acca6` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 487 Modultests, 17 Strecken, Relay, HTTP 200. |
 | 2026-12-27T16:03Z | 2MA | `14c2b8fc3d60e8ca682eb9cbee93f40bf51acca6` | Bildproben malastare, Tag, Abend, Nacht, Gewitter, WebGPU auf der Radeon Pro VII, `sh=2&tex=1024&aa=smaa&vol=2` | PASS | 0 Meldungen, Bildzeit an fünf Stellen wie vorher. [Bericht](docs/verlauf/2026-12-27-malastare-100.md) |
@@ -588,7 +589,8 @@ Part of the Skill: arena-wa-state
 
 ## COMMITS
 
-- **`THIS`:** 2MB: Gaskaverne, Hochtrasse, Klamm, Pumpstollen, Siedlung, Druckkapseln. Kein Fels mehr über höheren Straßen, Kuppeln ohne Sternmuster.
+- **`THIS`:** 2MB: Quittung. 2N: Zwischenstand aus der GPU-Sandbox gesichert.
+- **`e9ba7cfb295fa672f51febc148bbb92fc77a130b`:** 2MB: Gaskaverne, Hochtrasse, Klamm, Pumpstollen, Siedlung, Druckkapseln. Kein Fels mehr über höheren Straßen, Kuppeln ohne Sternmuster.
 - **`d8ded6c79c1db033ef5d49ad8bb860796139bd2e`:** 2MA: Quittung. 2MB: Zwischenstand aus der GPU-Sandbox gesichert.
 - **`14c2b8fc3d60e8ca682eb9cbee93f40bf51acca6`:** 2M: Quittung. 2MA: Druckschleuse, Hauptsammler, Rohrdach, Schwefelstollen, Sumpfklamm, Absaughaube, brennende Senke. Messlauf unabhängig vom Modellbau.
 - **`eebb3f130d08207192b6b4a80789e9dcfdb15b47`:** 2LB: Quittung. 2M: Raffinerieland, Industriepiste, öliger Fels, brennendes Gas im Gewitter.

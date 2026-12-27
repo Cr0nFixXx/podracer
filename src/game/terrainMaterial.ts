@@ -3,6 +3,7 @@ import * as TSLmod from 'three/tsl';
 import { detailKindForTheme, detailNormalTexture, heightSpan, lavaDetailTexture, macroTexture, type TexSet } from './textures';
 import { deposits, patches, settleEdge } from './groundSampling';
 import { OILED, oilFilm } from './render/refineryGround';
+import { lavaLand } from './render/lavaGround';
 import { calmGloss, groundRelief, poolWaves, RELIEF, runoff, RUNOFF_TINT, soaked, WEATHER, TO_SUN } from './render/surface';
 import { TUNE } from './render/tuning';
 import { SLOPE_MAX, type ErosionMap } from './terrainErosion';
@@ -45,7 +46,7 @@ export const STRATA: Record<string, StrataDef> = {
   desert: { band: 8.5, amount: 0.95, c: [[1.3, 1.22, 1.1], [1.02, 0.91, 0.79], [0.82, 0.65, 0.54], [0.68, 0.6, 0.57]] },
   mesa: { band: 6.5, amount: 1.0, vein: [0.66, 0.34, 0.24, 0.8], c: [[1.24, 1.14, 1.04], [1.0, 0.84, 0.74], [0.8, 0.61, 0.52], [0.6, 0.5, 0.47]] },
   ice: { band: 6, amount: 0.74, c: [[1.12, 1.13, 1.15], [0.95, 0.96, 0.99], [0.8, 0.81, 0.84], [0.68, 0.69, 0.72]] },
-  lava: { band: 5, amount: 0.78, c: [[1.04, 0.92, 0.86], [0.82, 0.72, 0.68], [0.66, 0.58, 0.56], [1.16, 0.78, 0.66]] },
+  lava: { band: 5, amount: 0.78, c: [[1.06, 1.02, 0.98], [0.82, 0.8, 0.78], [0.64, 0.635, 0.63], [1.12, 0.99, 0.9]] },
   malastare: { band: 7.5, amount: 0.84, c: [[1.16, 1.1, 0.96], [0.96, 0.92, 0.82], [0.8, 0.76, 0.67], [0.66, 0.63, 0.57]] },
   jungle: { band: 9.5, amount: 0.68, c: [[1.04, 1.08, 0.96], [0.88, 0.93, 0.82], [0.76, 0.84, 0.7], [0.64, 0.72, 0.6]] },
   crystal: { band: 5.5, amount: 0.85, c: [[1.14, 1.02, 1.24], [0.92, 0.84, 1.08], [0.76, 0.68, 0.92], [0.64, 0.56, 0.82]] },
@@ -64,7 +65,7 @@ const LAYERS: Record<string, TerrainLayers> = {
   jungle: { gravel: ['#463c2c', '#645642', '#86745e'], basin: ['#1f3316', '#314e26', '#4a6c36'], basinRough: 0.34, basinMetal: 0, crestTint: [1.08, 1.12, 0.94], crestRough: 0.76, ledgeColor: '#3b6824', ledgeAmt: 0.72 },
   // (step 2M: no green on rock and ground. A dried crust, oily rock, sulphur on the ledges; the pools at the methane are black with oil)
   malastare: { gravel: ['#453f33', '#655d4b', '#898069'], basin: ['#15130d', '#262116', '#3d3520'], basinRough: 0.18, basinMetal: 0.04, crestTint: [1.12, 1.07, 0.9], crestRough: 0.82, ledgeColor: '#a08a3c', ledgeAmt: 0.58 },
-  lava: { gravel: ['#14100f', '#261c18', '#3c2c24'], basin: ['#0b0806', '#160f0b', '#261812'], basinRough: 0.38, basinMetal: 0.04, basinEmissive: '#ff5210', crestTint: [1.16, 1.02, 0.94], crestRough: 0.9, ledgeColor: '#2a1e1a', ledgeAmt: 0.4 },
+  lava: { gravel: ['#141414', '#262524', '#3d3b39'], basin: ['#0a0909', '#151413', '#24211f'], basinRough: 0.38, basinMetal: 0.04, basinEmissive: '#ff5210', crestTint: [1.05, 1.02, 0.99], crestRough: 0.9, ledgeColor: '#6b6763', ledgeAmt: 0.62 },
   crystal: { gravel: ['#241c32', '#3b3052', '#5a4a74'], basin: ['#3a2c5a', '#5e4c90', '#927ecc'], basinRough: 0.18, basinMetal: 0.1, crestTint: [1.12, 1.04, 1.2], crestRough: 0.44, ledgeColor: '#9878cc', ledgeAmt: 0.5 },
   aquilaris: { gravel: ['#6a6256', '#8e8474', '#b4aa98'], basin: ['#7c6d56', '#988870', '#b4a690'], basinRough: 0.3, basinMetal: 0, cliff: ['#4e4a40', '#7a7464', '#a49c88'], crestTint: [1.1, 1.08, 1.02], crestRough: 0.8, ledgeColor: '#527848', ledgeAmt: 0.55 },
 };
@@ -307,6 +308,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
 
   let col: N = mix(mix(mix(gC, rC, wG), bC, wB), kC, wK);
   const oil: N = o.oily ? oilFilm().mul(wK).mul(oneMinus(ledgeW)).toVar() : null; if (oil) col = mix(col, col.mul(vec3(...OILED)), oil); // (Malastare, plan step 2M)
+  const crust = volcanic && o.calm ? lavaLand({ xz: wp.xz, y: wp.y, up: oneMinus(slope), rock: wK, low: exposedBasin, level: o.waterY ?? -1e9 }) : null; if (crust) col = mix(col, crust.col, crust.share); // (the lava world, plan step 2N)
   if (lunar) {
     const rim = smoothstep(0.18,0.91,sp.z);
     const ejecta = mix(vec3(0.84,0.89,1.04),vec3(1.34,1.29,1.21),rim);
@@ -381,6 +383,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
     const midN = detMid.xy.mul(2).sub(1).mul(midF).mul(oneMinus(wB.mul(0.65))).mul(0.8);
     const fineN = detFine.xy.mul(2).sub(1).mul(microF).mul(0.85);
     let nxy: N = n.xy.mul(nFade).add(midN).add(fineN);
+    if (crust) nxy = mix(nxy, nxy.mul(0.4).add(crust.tilt), crust.share);
     if (dune) nxy = mix(nxy, dune.tilt, dune.share);
     if (veil) nxy = nxy.mul(oneMinus(veil.mul(0.55))); // (a veil is smooth: it hides the grain of the ground under it)
     if (glint) nxy = mix(nxy, glint.tilt, glint.m);
@@ -406,6 +409,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
   rough = max(rough, oneMinus(exposedBasin).mul(float(0.621).add(dust.bed.mul(0.163))));
   if (wy > -1e8 && o.themeId !== 'lava') rough = mix(rough, float(0.21), wetShore.mul(0.7));
   if (oil) rough = mix(rough, float(0.27), oil.mul(0.85));
+  if (crust) rough = mix(rough, crust.rough, crust.share);
   // Distance specular anti-aliasing: glossy frozen lakes & swamps smoothly widen roughness with distance
   rough = mix(rough, max(rough, float(0.42)), smoothstep(45.0, 240.0, dist));
   if (glint) rough = mix(rough, float(GLINT_ROUGH), glint.m);
@@ -418,13 +422,14 @@ export function terrainMaterial(o: TerrainMatOpts) {
   if (o.layers.basinMetal > 0) mat.metalnessNode = exposedBasin.mul(o.layers.basinMetal);
 
   let em: N = null;
-  if (ground.emission) em = ground.emission.mul(color(o.emissive ?? '#ffffff')).mul(o.emissiveIntensity ?? 1.05).mul(oneMinus(wK));
-  if (o.layers.basinEmissive) {
+  if (crust) em = crust.glow.add(col.mul(crust.light));
+  else if (ground.emission) em = ground.emission.mul(color(o.emissive ?? '#ffffff')).mul(o.emissiveIntensity ?? 1.05).mul(oneMinus(wK));
+  if (o.layers.basinEmissive && !crust) {
     const pulse = sin(time.mul(1.4).add(wp.x.mul(0.04))).mul(0.1).add(0.92);
     const be = color(o.layers.basinEmissive).mul(ssInv(0.32, 0.1, bT.a)).mul(1.85).mul(pulse).mul(exposedBasin);
     em = em ? em.add(be) : be;
   }
-  if (wy > -1e8 && o.themeId === 'lava') {
+  if (wy > -1e8 && o.themeId === 'lava' && !crust) {
     const lavaRim = ssInv(3.2, 0.0, max(wp.y.sub(wy), 0.0)).mul(1.25);
     const le = color('#ff5a14').mul(lavaRim);
     em = em ? em.add(le) : le;

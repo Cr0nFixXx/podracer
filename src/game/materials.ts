@@ -13,6 +13,7 @@ const {
 } = TSL;
 import { glacierIce, iceSheet, type GlacierLook } from './render/glacier';
 import { OILED, oilFilm, refineryPan } from './render/refineryGround';
+import { basaltColumns, crustPan } from './render/lavaGround';
 import { heightSpan, aggregateTexture, detailNormalTexture, macroTexture, type DetailKind, type TexSet } from './textures';
 import { rainSlopes, DRIFT_SNOW, DRIFT_TINT, GLINT_ROUGH, cloudShade, driftVeil, glintGrains, strataTint, type StrataDef } from './terrainMaterial';
 import type { SandLook } from './sandDeck';
@@ -73,7 +74,8 @@ export interface SurfaceOpts {
   worldUV?: boolean;
   /** ice one can look into instead of the picture of ice (render/glacier.ts, plan step 2L) */ glacier?: GlacierLook;
   /** frozen falls hang over stretches of this rock (render/glacier.ts) */ icefall?: boolean;
-  /** the crusted floor of a refinery instead of the lane picture (render/refineryGround.ts, plan step 2M) */ pan?: boolean;
+  /** the crusted floor of a refinery (render/refineryGround.ts, plan step 2M) or slabs of cooled lava (`'crust'`, render/lavaGround.ts, 2N) instead of the lane picture */ pan?: boolean | 'crust';
+  /** columns of basalt in this rock (render/lavaGround.ts, 2N) */ columns?: boolean;
   /** films of oil run down this rock */ oily?: boolean;
   /** 2026-12-05: glint grains (0 = none … 1) – sand, snow, ice, moon dust sparkle in the sun (terrainMaterial.ts → `glintGrains`).
    *  `glintOn: 'snow'`: only where the material's own snow lies (the road of the ice world). */
@@ -314,7 +316,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   if (o.vertexColors) col = col.mul(vertexColor());
 
   // (kerbs and their paint lie at the edges of a built road, they stay)
-  const lengths = o.microScale ?? [12, 24], pan = o.pan && core ? refineryPan(wpos, uv().x.sub(0.5).mul(2), lengths[0] * 0.85, uv().y.mul(lengths[1] * 1.7)) : null; // (microScale = metres / 1.7 across and along)
+  const lengths = o.microScale ?? [12, 24], pan: { col: N; tilt: N; rough: N; metal: N; glow?: N } | null = o.pan && core ? (o.pan === 'crust' ? crustPan : refineryPan)(wpos, o.worldUV ? float(0) : uv().x.sub(0.5).mul(2), lengths[0] * 0.85, uv().y.mul(lengths[1] * 1.7)) : null; // (microScale = metres / 1.7 across and along)
   // (the grain of the ground close to the eye: noise of the land alone is soft at arm's length)
   if (pan && microT) { const grit = microF.mul(oneMinus(pan.metal.mul(0.75))); pan.col = pan.col.mul(mix(float(1), microT.a.mul(1.05).add(0.47), grit)); pan.tilt = pan.tilt.add(microT.xy.mul(2).sub(1).mul(grit).mul(0.75)); }
   const frozen: { col: N; tilt: N; rough: N } | null = o.glacier && core ? glacierIce(o.glacier, wpos) : pan, lane2: N = o.worldUV ? float(1) : smoothstep(0.028, 0.046, min(uv().x, oneMinus(uv().x)));
@@ -348,6 +350,7 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   }
   const sheet = o.icefall && core && rock ? iceSheet() : null; if (sheet) col = mix(col, sheet.col, sheet.m);
   const oil: N = o.oily && core && rock ? oilFilm().mul(oneMinus(ledgeM)).toVar() : null; if (oil) col = mix(col, col.mul(vec3(...OILED)), oil);
+  const pillars = o.columns && core && rock ? basaltColumns() : null; if (pillars) col = mix(col, col.mul(pillars.tone), pillars.m.mul(oneMinus(ledgeM)));
   let streak: N = null;
   if (core && rock && !sheet) { streak = runoff(macro, positionWorld, nw.y, nw.xz, mWarp.r, oneMinus(sampleH)); col = mix(col, col.mul(vec3(...RUNOFF_TINT)), streak.mul(0.72)); }
   if (wetAmt > 0) col = core ? col.mul(soaked(wetU.mul(wetAmt), sampleN.a)).mul(mix(float(1), float(0.8), puddle))
@@ -443,7 +446,8 @@ export function surfaceMaterial(set: TexSet, o: SurfaceOpts = {}) {
   if (core) mat.aoNode = mix(float(1), smoothstep(span[0], span[0] + (span[1] - span[0]) * 0.55, sampleH).mul(0.42).add(0.58), oneMinus(puddle).mul(ssInv(140.0, 40.0, dist))).mul(trenchSky);
 
   // ---- emissive ----
-  if (set.emissiveMap) mat.emissiveNode = (sampleSet?.emission ?? texture(set.emissiveMap, pUV).rgb).mul(color(o.emissive ?? '#ffffff')).mul(o.emissiveIntensity ?? 1.6);
+  if (pan?.glow) mat.emissiveNode = pan.glow.mul(lane2);
+  else if (set.emissiveMap && !(core && o.columns)) mat.emissiveNode = (sampleSet?.emission ?? texture(set.emissiveMap, pUV).rgb).mul(color(o.emissive ?? '#ffffff')).mul(o.emissiveIntensity ?? 1.6);
 
   // ---- edge-tapered road micro-relief (0 at uv.x=0/1 so road-to-skirt & kerb seams never crack open) ----
   if (o.fade === 'soft') {

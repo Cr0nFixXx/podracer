@@ -48,23 +48,31 @@ const ENV_CAP = 5;
 /** Seconds a picture takes to appear when a third one replaces it in the middle of a fade. */
 const SWAP = 2.5;
 
-async function photo(name: SkyName, width: number): Promise<{ map: THREE.Texture; series: Float32Array }> {
+/** Smoke in front of a photograph (plan step 2N): what is blue in it turns to this grey, what is warm stays. `least` = how much of it lies over everything. */
+export interface Smoke { grey: [number, number, number]; least: number }
+export const SMOKE: Record<string, Smoke | undefined> = { lava: { grey: [0.6, 0.545, 0.49], least: 0.34 } };
+const COOL = 1.7, MOST = 0.94;
+/** linear light in, linear light out; the same sum as in `colour` */
+export function smoked([r, g, b]: [number, number, number], s?: Smoke): [number, number, number] { if (!s) return [r, g, b]; const l = 0.2126 * r + 0.7152 * g + 0.0722 * b, k = Math.min(MOST, Math.max(0, ((b - r) / Math.max(l, 1e-4)) * COOL + s.least)); return [r + (l * s.grey[0] - r) * k, g + (l * s.grey[1] - g) * k, b + (l * s.grey[2] - b) * k]; }
+
+async function photo(name: SkyName, width: number, smoke?: Smoke): Promise<{ map: THREE.Texture; series: Float32Array }> {
   const image = new Image(); image.src = URLS[name]; await image.decode();
   let src: HTMLImageElement | HTMLCanvasElement = image;
   if (width < image.naturalWidth) { const c = document.createElement('canvas'); c.width = width; c.height = Math.round(image.naturalHeight * width / image.naturalWidth); const x = c.getContext('2d')!; x.imageSmoothingQuality = 'high'; x.drawImage(image, 0, 0, c.width, c.height); src = c; }
   const t = new THREE.Texture(src); t.name = `sky:${name}`; t.colorSpace = THREE.SRGBColorSpace; t.flipY = false;
   t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true;
-  return { map: t, series: horizonSeries(image) };
+  return { map: t, series: horizonSeries(image, smoke) };
 }
 /** The air above the horizon (0 … 7°) as a Fourier series over the azimuth: mean, then cosine and sine of one, two and three waves. The haze
  *  of the distance takes its colour from it – warm under the sun, blue behind the back – without one more texture in every material. */
 const WAVES = 3;
-function horizonSeries(image: HTMLImageElement): Float32Array {
+function horizonSeries(image: HTMLImageElement, smoke?: Smoke): Float32Array {
   const n = 96, c = document.createElement('canvas'); c.width = n; c.height = 4; const x = c.getContext('2d', { willReadFrequently: true })!, h = image.naturalHeight, full = h / SKY_CROP; x.imageSmoothingQuality = 'high';
   x.drawImage(image, 0, full * (0.5 - 7 / 180), image.naturalWidth, full * 7 / 180, 0, 0, n, 4);
   const d = x.getImageData(0, 0, n, 4).data, out = new Float32Array((1 + WAVES * 2) * 3), lin = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+  const air = Array.from({ length: n }, (_, i) => smoked([0, 1, 2].map(k => { let v = 0; for (let y = 0; y < 4; y++) { const b = lin(d[(y * n + i) * 4 + k] / 255); v += Math.min(4 * b / Math.max(0.0152, 1 - b), 3) / 4; } return v; }) as [number, number, number], smoke));
   for (let i = 0; i < n; i++) for (let k = 0; k < 3; k++) {
-    let v = 0; for (let y = 0; y < 4; y++) { const b = lin(d[(y * n + i) * 4 + k] / 255); v += Math.min(4 * b / Math.max(0.0152, 1 - b), 3) / 4; }
+    const v = air[i][k];
     const a = (i + 0.5) / n * 2 * Math.PI; out[k] += v / n; for (let w = 1; w <= WAVES; w++) { out[(w * 2 - 1) * 3 + k] += v * Math.cos(w * a) * 2 / n; out[w * 6 + k] += v * Math.sin(w * a) * 2 / n; }
   }
   return out;
@@ -77,20 +85,20 @@ export class SkyPhotos {
   /** brightest value a reflection takes from the picture; the acceptance probe lifts it to see where a reflection puts the sun itself */ readonly cap = uniform(ENV_CAP * 0.55);
   /** colour of the air at the horizon, for the haze */ readonly horizon = new THREE.Color();
   /** rises with every visible change: the reflections are baked again */ version = 0;
-  private constructor(photos: Map<SkyName, { map: THREE.Texture; series: Float32Array }>) {
+  private constructor(photos: Map<SkyName, { map: THREE.Texture; series: Float32Array }>, private readonly smoke?: Smoke) {
     for (const [n, p] of photos) { this.maps.set(n, p.map); this.series.set(n, p.series); } const first = this.maps.values().next().value!;
     this.slots = [0, 1].map(() => ({ node: texture(first), gain: uniform(new THREE.Vector3(1, 1, 1)), turn: uniform(0), hor: uniform(new THREE.Vector3()), name: null }));
   }
   /** Loads every picture a race can reach. A broken file leaves the procedural sky in place. */
-  static async load(names: SkyName[], width: number): Promise<SkyPhotos | undefined> {
-    try { return new SkyPhotos(new Map(await Promise.all([...new Set(names)].map(async n => [n, await photo(n, width)] as const)))); }
+  static async load(names: SkyName[], width: number, theme = ''): Promise<SkyPhotos | undefined> {
+    try { const smoke = SMOKE[theme]; return new SkyPhotos(new Map(await Promise.all([...new Set(names)].map(async n => [n, await photo(n, width, smoke)] as const))), smoke); }
     catch (error) { console.warn('Racer: using the procedural sky', error); return undefined; }
   }
 
   private set(slot: Slot, p: SkyPart) {
-    const s = SKIES[p.name];
+    const s = SKIES[p.name], hor = smoked(s.hor as [number, number, number], this.smoke);
     if (slot.name !== p.name) { slot.name = p.name; slot.node.value = this.maps.get(p.name)!; this.version++; }
-    slot.gain.value.set(p.gain[0], p.gain[1], p.gain[2]); slot.hor.value.set(s.hor[0] * p.gain[0], s.hor[1] * p.gain[1], s.hor[2] * p.gain[2]);
+    slot.gain.value.set(p.gain[0], p.gain[1], p.gain[2]); slot.hor.value.set(hor[0] * p.gain[0], hor[1] * p.gain[1], hor[2] * p.gain[2]);
     // (azimuth of the light in the plane x/z: 90° - az; a picture without a sun keeps its own north)
     slot.turn.value = ((s.sun?.[0] ?? 0) - 90 + p.az) / 360;
   }
@@ -128,7 +136,7 @@ export class SkyPhotos {
   colour(d: N, env = false, level: N = float(env ? 2 : 0)): N {
     const az = atan(d.z, d.x).div(2 * Math.PI).add(0.5), v = float(0.5).sub(asin(clamp(d.y, -1, 1)).div(Math.PI)).div(SKY_CROP);
     const one = (s: Slot) => {
-      const b = s.node.sample(vec2(az.add(s.turn), clamp(v, 0.001, 0.94))).level(level).rgb, x = b.mul(4).div(max(b.oneMinus(), 0.0152));
+      const b = s.node.sample(vec2(az.add(s.turn), clamp(v, 0.001, 0.94))).level(level).rgb, clean = b.mul(4).div(max(b.oneMinus(), 0.0152)), l = dot(clean, vec3(0.2126, 0.7152, 0.0722)), q = this.smoke, x: N = q ? mix(clean, vec3(...q.grey).mul(l), clamp(clean.z.sub(clean.x).div(max(l, 1e-4)).mul(COOL).add(q.least), 0, MOST)) : clean;
       return (env ? x.mul(clamp(float(this.cap).div(max(dot(x, vec3(0.2126, 0.7152, 0.0722)), 1e-3)), 0, 1)) : x).mul(s.gain);
     };
     const sky = mix(one(this.slots[0]), one(this.slots[1]), this.fade);
