@@ -136,13 +136,13 @@ function triad({ L, R, blades }: EngineSpec, seg: number): EngineGeo {
       if (ultra) for (let j=0;j<8;j++) {
         const z = 1.553 + 0.268*j, y = 1.498 - (z-1.237)*0.184;
         lineBox(pb,'dark',[0.257,0.061,0.13],seg,point(y,z),{ r: 0.009 });
-        pb.add('chrome',cyl(0.018,0.033,0.038,6),point(y+0.039,z));
+        lineCyl(pb,'chrome',0.018,0.033,0.038,6,seg,point(y+0.039,z),'y');
       }
     });
     const coupler = point(0.53,0.44);
-    pb.add('steel',cyl(0.119,0.103,2.229,hi?11:6).rotateX(pi/2),coupler);
+    lineCyl(pb,'steel',0.119,0.103,2.229,hi?11:6,seg,coupler);
     lineBox(pb,'glow',[0.093,0.147,1.87],seg,point(0.548,0.44,0.096));
-    pb.add('chrome',cyl(0.044,0.067,1.087,7).rotateX(pi/2),point(0.794,-3.356));
+    lineCyl(pb,'chrome',0.044,0.067,1.087,7,seg,point(0.794,-3.356));
   }
   const binder = V(1.053,0,1.938);
   couplers(pb,0.878,0,binder.z,1.15, seg);

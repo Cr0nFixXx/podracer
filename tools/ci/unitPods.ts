@@ -1492,7 +1492,7 @@ export function podTests({ test, ok, eq }: Bench) {
     eq((src.match(/lineFoil\(pb,'hull',\[\[z\(/g) || []).length, 3, 'all three lineFoil calls are in cryofan (outline in station units):');
   });
 
-  test('pods: 3A-5k-3b MB.rod and lineCyl by stage: the plain forge cylinder is closed, outward, 4 n triangles and the exact volume of the polygonal frustum; below 24 the old cyl call bit for bit; from 24 the same polygon as the old cyl (every old corner is a corner of the new one), 4 triangles more; the four cylinders of cryofan are wired', () => {
+  test('pods: 3A-5k-3b MB.rod and lineCyl by stage: the plain forge cylinder is closed, outward, 4 n triangles and the exact volume of the polygonal frustum; below 24 the old cyl call bit for bit; from 24 the same polygon as the old cyl (every old corner is a corner of the new one), 4 triangles more; the seven cylinders of fairing, cryofan and triad are wired (3A-5k-3c adds the three of triad)', () => {
     const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
     const tri = (g: THREE.BufferGeometry) => g.index!.count / 3;
     const arr = (g: THREE.BufferGeometry) => Array.from(g.attributes.position.array as Float32Array);
@@ -1537,23 +1537,27 @@ export function podTests({ test, ok, eq }: Bench) {
       ok(capz < 1e-6, `${tag}: the cap rings have their own flat normals (hard edge, ${capz.toExponential(1)})`);
     }
 
-    // ---- 2. the four cylinders of cryofan, read from the source (podFoundry.ts, fairing L22, cryofan L69, L72, L82): size, side count, stage (`n` inside fairing, `seg` in cryofan), axis
+    // ---- 2. the seven cylinders of fairing (L22), cryofan (L69, L72, L82) and triad (L139, L143, L145), read from the source (podFoundry.ts): size, side count, stage (`n` inside fairing, `seg` elsewhere), axis
     const src = readFileSync('src/game/podFoundry.ts', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
     const calls = src.match(/lineCyl\([^;]*;/g) || [];
-    eq(calls.length, 4, 'four lineCyl calls (one in fairing, three in cryofan):');
+    eq(calls.length, 7, 'seven lineCyl calls (one in fairing, three in cryofan, three in triad):');
     const cyls = calls.map((c) => {
-      const m = /^lineCyl\(pb,\s*'(\w+)',\s*([0-9.]+),\s*([0-9.]+),\s*([0-9.]+),\s*(\d+),\s*(n|seg),/.exec(c);
+      const m = /^lineCyl\(pb,\s*'(\w+)',\s*([0-9.]+),\s*([0-9.]+),\s*([0-9.]+),\s*(\d+|hi\?\d+:\d+),\s*(n|seg),/.exec(c);
       ok(m, `lineCyl passes size, sides and the stage: ${c.slice(0, 80)}`);
-      return { key: m![1] as MatKey, rt: Number(m![2]), rb: Number(m![3]), h: Number(m![4]), n: Number(m![5]), along: /,\s*'y'\);$/.test(c) ? ('y' as const) : ('z' as const) };
+      // `hi?A:B` is the side count of the coupler rod of triad: A from stage 24 (`hi`), B below
+      const q = /^hi\?(\d+):(\d+)$/.exec(m![5]);
+      const sides = (stage: number) => (q ? Number(q[stage >= 24 ? 1 : 2]) : Number(m![5]));
+      return { key: m![1] as MatKey, rt: Number(m![2]), rb: Number(m![3]), h: Number(m![4]), expr: m![5], sides, along: /,\s*'y'\);$/.test(c) ? ('y' as const) : ('z' as const) };
     });
-    eq(cyls.map((c) => c.along), ['y', 'z', 'z', 'z'], 'the axes (the socket pin of fairing along +y, the three others along +z):');
-    eq(cyls.map((c) => c.n), [6, 7, 7, 8], 'the side counts of the four cylinders:');
+    eq(cyls.map((c) => c.along), ['y', 'z', 'z', 'z', 'y', 'z', 'z'], 'the axes (the socket pin of fairing and the crest bolt of triad along +y, the five others along +z):');
+    eq(cyls.map((c) => c.expr), ['6', '7', '7', '8', '6', 'hi?11:6', '7'], 'the side counts of the seven cylinders (the coupler rod of triad is 11 from stage 24, 6 below):');
 
     const turn = new THREE.Matrix4().makeRotationY(0.7).setPosition(0.3, -0.2, 1.1);
     const mirror = new THREE.Matrix4().makeScale(-1, 1, 1).multiply(turn);
     const key = (x: number, y: number, z: number) => `${Math.round(x * 1e5)},${Math.round(y * 1e5)},${Math.round(z * 1e5)}`;
     for (const stage of [14, 23, 24, 28, 39, 40, 64]) {
-      for (const c of cyls) for (const [mn, m] of [['turned', turn], ['mirrored', mirror], ['none', undefined]] as const) {
+      for (const c0 of cyls) for (const [mn, m] of [['turned', turn], ['mirrored', mirror], ['none', undefined]] as const) {
+        const c = { ...c0, n: c0.sides(stage) };
         const tag = `stage ${stage} cylinder ${c.rt}/${c.rb} n ${c.n} along ${c.along} (${mn})`;
         const old = new PartBuilder(); withTess(stage, () => { const g = cyl(c.rt, c.rb, c.h, c.n); if (c.along === 'z') g.rotateX(Math.PI / 2); old.add(c.key, g, m); });
         const was = old.build().get(c.key)!;
@@ -1583,9 +1587,10 @@ export function podTests({ test, ok, eq }: Bench) {
       }
     }
 
-    // ---- 3. source guard: the old `cyl(` is only left in triad and gyre (11 calls); fairing and cryofan have none
-    const head = src.slice(src.indexOf('function fairing'), src.indexOf('function triad'));
-    eq((head.match(/[^a-zA-Z.]cyl\(/g) || []).length, 0, 'no cyl( call is left in fairing and cryofan:');
-    eq((src.match(/[^a-zA-Z.]cyl\(/g) || []).length, 11, 'eleven cyl( calls are left in podFoundry.ts (triad and gyre):');
+    // ---- 3. source guard: the old `cyl(` is only left in gyre (8 calls: the `shaft` helper, 4 at the cooler joints, 2 on Hoch, 1 on Ultra; Nautil has 642 triangles of reserve on Hoch and 232 cylinders would cost +928);
+    //         fairing, cryofan and triad have none
+    const head = src.slice(src.indexOf('function fairing'), src.indexOf('function gyre'));
+    eq((head.match(/[^a-zA-Z.]cyl\(/g) || []).length, 0, 'no cyl( call is left in fairing, cryofan and triad:');
+    eq((src.match(/[^a-zA-Z.]cyl\(/g) || []).length, 8, 'eight cyl( calls are left in podFoundry.ts (all in gyre):');
   });
 }
