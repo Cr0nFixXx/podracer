@@ -64,3 +64,10 @@ Zweiter Agent (Teil 3) bekommt eigene Zugangsdaten vom Auftraggeber. Die Sandbox
 - Kein Anmeldeversuch in dieser Sitzung. Die Vorgabe-Passwörter wurden in den Sitzungen 7 bis 18 wiederholt abgelehnt.
 - Stand unverändert: nichts auf den Servern eingerichtet, `/root/RENDER.STATE.md` nicht geprüft (Benutzer `user` hat keinen Zugriff auf `/root`).
 - Nächste Aktion: Auftraggeber bestätigt das exakte Passwort oder stellt einen Schlüssel bereit. Dann zuerst `/root/RENDER.STATE.md` prüfen und die Einrichtung nach dem Abschnitt „Nächste Aktion“ oben ausführen.
+
+## Sitzung 20
+
+- Neue Sandbox-Namen übernommen: `arena-sandbox-pve02-01` (CPU, Port `22811`, 24 GB RAM) und `arena-gpu-sandbox-pve02-01` (GPU, Port `22822`, 16 GB RAM, AMD Radeon Pro VII 16 GB). Beide Host-Keys ignoriert.
+- Ein Anmeldeversuch je Host mit der wörtlichen Vorgabe (Platzhalter `<DEINE-HEX-ID>` durch `B4` ersetzt), Paramiko: `AuthenticationException` auf `22811` und `22822`.
+- Nichts auf den Servern ausgeführt, `/root/RENDER.STATE.md` auf den Servern nicht geprüft oder angelegt. Die Datei in diesem Repository ist die einzige Kopie.
+- Nächste Aktion unverändert: Auftraggeber bestätigt das exakte Passwort oder stellt einen Schlüssel bereit. Erst dann Stock-Prüfung: `/root/RENDER.STATE.md`, Tools, dann Einrichtung.
