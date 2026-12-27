@@ -7,7 +7,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { M4, PartBuilder, cyl, heatAlong, projUV, rbox, type MatKey } from './podKit';
 import type { EngineSpec, FlapGeo, HardPoints } from './podParts';
 import { forge, hingeParts } from './forge';
-import { AURORA_RING, CINDER_RING, hingeOf, innerMoving, isLean, ringFlap, ringPanel, skinAt, type SegmentRing } from './podRings';
+import { combs, rivalCombs } from './podGills';
+import { AURORA_RING, BRUTE_RING, CINDER_RING, hingeOf, innerMoving, isLean, ringFlap, ringPanel, skinAt, type SegmentRing } from './podRings';
 
 export type ScoopShape =
   | 'segment'  // panel of a Segmentring, flush with the cowling (podRings.ts)
@@ -245,14 +246,8 @@ export const POD_FLAPS: Record<string, PodFlapConfig> = {
       { alpha: D(158), r: 0.775, z: 2.42, w: 0.42, chord: 1.96, flare: 0.78, accent: false, inset: 0.12, compact: true },
     ],
   },
-  // 8. Vrak Splitter-X (Brute) — 2 COLOSSAL PERFORATED ARMORED BLAST DOORS (dir -1, triple pistons!).
-  brute: {
-    shape: 'aegis', dir: -1, thick: 0.068, stripe: 0.28, trim: 'band', hwStyle: 'heavy', rams: 'triple',
-    mounts: [
-      { alpha: D(64),  r: 1.565, z: 1.68, w: 1.24, chord: 2.72, flare: 0.96, accent: true,  inset: 0.20, perforate: 3, winglets: true },
-      { alpha: D(124), r: 1.565, z: 1.54, w: 1.16, chord: 2.54, flare: 0.84, accent: false, inset: 0.20, perforate: 3, winglets: true },
-    ],
-  },
+  // 8. Vrak Splitter-X — Spreizkiemen: two armoured covers per flank with three steel combs each, open they stand in an X.
+  brute: cutFrom(BRUTE_RING, [0.96, 0.8]),
   // 9. Mandrel Ram (Odo) — 3 BRUTAL OVERHANGING RAM-COWL PADDLES (mouthZ 3.50, +0.93 m overhang!).
   // Hooked inward slightly like a spiked battering jaw framing the front ram hoop, triple pistons on Ultra.
   odo: {
@@ -958,7 +953,7 @@ export function tuneAirbrakeFlaps(
     return [...own, ...innerMoving(ring, tier).map(i => { // the same panel, turned to the mirrored place on the ring
       const f = base[ring.moving.indexOf(i)], phi = f.phi ?? 0, geo = f.geo.clone().applyMatrix4(M4.trs(0, 0, 0, 0, 0, 2 * phi));
       geo.userData = { ...f.geo.userData, flapMeta: { ...(f.geo.userData.flapMeta as FlapMeta), phi: -phi } };
-      return { ...f, geo, phi: -phi, pivot: new THREE.Vector3(-f.pivot.x, f.pivot.y, f.pivot.z), gain: wider(f) };
+      return { ...f, geo, phi: -phi, pivot: new THREE.Vector3(-f.pivot.x, f.pivot.y, f.pivot.z), gain: wider(f) * (ring.innerGain ?? 1) };
     })];
   }
   const scaleInFrame = (f: FlapGeo, sw: number, st: number, sc: number) => {
@@ -1166,14 +1161,15 @@ export function assembleBankFlaps(
   engines.forEach((eng, slot) => {
     /** hinges, three-stage rams and their feet on the floor of the bay */
     const mechanics = (ring: SegmentRing, hinge: THREE.Vector3, phi: number, signedGain: number, dir: 1 | -1) => forge(seg, () => {
-      const h = hingeOf(ring), fine = seg >= 56, y = (x: number, z: number, under: number) => Math.sqrt(Math.max(0, (skinAt(ring, h.z + z) - under) ** 2 - x * x)) - h.r;
-      for (const x of [-0.17, 0.17]) {
+      const h = hingeOf(ring), G = ring.gills, near = G ? G.foot : 0.2, far = G ? G.lug : 0.66, thick = G ? 0.046 : 0.031, fine = seg >= 56, y = (x: number, z: number, under: number) => Math.sqrt(Math.max(0, (skinAt(ring, h.z + z) - under) ** 2 - x * x)) - h.r;
+      for (const x of G ? [-G.ram, G.ram] : [-0.17, 0.17]) {
         for (const g of isLean(ring) ? [cyl(0.013, 0.013, 0.15, 6).rotateZ(PI / 2)] : hingeParts(0.15, 0.013, hi ? 3 : 1, fine)) hwPieces.push(tagHardwarePiece(g.translate(x, y(x, -0.01, 0.042), -0.012), hinge, phi, signedGain, 1));
-        const foot = Math.sqrt(ring.floor ** 2 - x * x) - h.r + 0.05, from = toBank(hinge, phi, x, foot, dir * 0.2), to = toBank(hinge, phi, x, y(x, dir * 0.66, 0.05), dir * 0.66), n = ultra ? 12 : 7;
-        for (const [k, r] of [[0, 0.031], ...(isLean(ring) ? [] : [[3, 0.031]]), [1, 0.031], ...(ultra ? [[2, 0.031]] : [])] as [0 | 1 | 2 | 3, number][]) ramPieces.push(makeRadialRamTube(from, to, hinge, phi, signedGain, r, k, n));
-        const pad = toBank(hinge, phi, x, foot - 0.02, dir * 0.2); cowlPb.add('dark', rbox(0.1, 0.05, 0.12, 0.008), M4.trs(pad.x, pad.y, pad.z, 0, 0, -phi));
-        const lug = new THREE.BoxGeometry(0.05, 0.04, 0.09).translate(x, y(x, dir * 0.66, 0.045), dir * 0.66); hwPieces.push(tagHardwarePiece(lug, hinge, phi, signedGain, 0));
+        const foot = Math.sqrt(ring.floor ** 2 - x * x) - h.r + 0.05, from = toBank(hinge, phi, x, foot, dir * near), to = toBank(hinge, phi, x, y(x, dir * far, G ? 0.09 : 0.05), dir * far), n = ultra ? 12 : 7;
+        for (const [k, r] of [[0, thick], ...(isLean(ring) ? [] : [[3, thick]]), [1, thick], ...(ultra ? [[2, thick]] : [])] as [0 | 1 | 2 | 3, number][]) ramPieces.push(makeRadialRamTube(from, to, hinge, phi, signedGain, r, k, n));
+        const pad = toBank(hinge, phi, x, foot - 0.02, dir * near); cowlPb.add('dark', rbox(0.1, 0.05, 0.12, 0.008), M4.trs(pad.x, pad.y, pad.z, 0, 0, -phi));
+        const lug = new THREE.BoxGeometry(0.05, 0.04, 0.09).translate(x, y(x, dir * far, G ? 0.066 : 0.045), dir * far); hwPieces.push(tagHardwarePiece(lug, hinge, phi, signedGain, 0));
       }
+      if (G) for (const c of combs(ring)) for (const [g, metal] of c.parts) hwPieces.push(tagHardwarePiece(g, hinge, phi, signedGain * c.share, metal));
     });
     const cowlPb = new PartBuilder();
     if (cfg.ring) { const ring = cfg.ring, inner = innerMoving(ring, airbrakeTier); forge(seg, () => { for (const i of ring.moving) for (const side of [1, -1]) ringPanel(cowlPb, ring, side * bankSide * i * 2 * PI / ring.n, side > 0 || inner.includes(i), seg, eng.spec.L, eng.off); }); }
@@ -1199,7 +1195,12 @@ export function assembleBankFlaps(
       f.geo.translate(hinge.x, hinge.y, hinge.z);
       bankEntries.push({ geo: f.geo, hinge, sign: f.sign, phi, dir, gain });
 
-      if (isOpponent) return;
+      if (isOpponent) {
+        if (cfg.ring?.gills) for (const c of rivalCombs(cfg.ring, seg)) { // (painted slats in the hull, each on its own hinge there)
+          heatAlong(c.geo, -eng.spec.L / 2, eng.spec.L, f.pivot.z); c.geo.applyMatrix4(M4.trs(hinge.x, hinge.y, hinge.z, 0, 0, -phi)); bankEntries.push({ geo: c.geo, hinge, sign: f.sign, phi, dir, gain: gain * c.share });
+        }
+        return;
+      }
       if (fi >= primaryCount && !cfg.ring) {
         const meta2 = f.geo.userData.flapMeta as FlapMeta | undefined;
         const pin2 = cyl(0.015, 0.015, (meta2?.w ?? 0.5) * 0.78, 6).rotateZ(Math.PI / 2);

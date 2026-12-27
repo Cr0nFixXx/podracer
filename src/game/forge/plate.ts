@@ -31,6 +31,7 @@ export function plate(S: Surf, u0: number, u1: number, v0: number, v1: number, o
     const rim = [0, bev * 0.4, bev, bev * 2.4, rad * 0.5, rad], all = [...rim, ...rim.map(x => L - x)];
     for (const f of F) {
       const p = across ? f.x0 : f.y0, q = across ? f.x1 : f.y1, w = f.w ?? 0.008; all.push(p - sl, p, q, q + sl);
+      if (f.k === 'raise' && cell > 0.1) all.push(p + 0.022, q - 0.022); // (on a coarse mesh the wear of the edge would run across the whole face)
       if (f.k === 'groove') all.push(p + w, p + w + sl, q - w, q - w - sl);
       if (f.k === 'louver' && !across) for (let i = 0, n = f.n ?? 6; i < n; i++) { const h = (q - p) / n, y = p + i * h; all.push(y, y + h * 0.12, y + h * 0.22, y + h * 0.96); }
     }

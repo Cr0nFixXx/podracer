@@ -5,6 +5,7 @@ import type { PodDef } from './data';
 import type { EngineSpec } from './podParts';
 import { CAGE_ARC_STEP } from './podEngines';
 import { forgeLevel } from './forge';
+import { steelFin } from './podGills';
 import { type PartBuilder, M4, cyl, extrude, foil, lathe, prof, rbox, sphere, torus, tube } from './podKit';
 
 export interface EngineMount { spec: EngineSpec; x: number; y: number; z: number; }
@@ -117,15 +118,16 @@ const LAYOUTS: Record<string, (def: PodDef) => PodLayout> = {
       engines: pair(s, 2.4, 0, 2), cockpit: { hw: 1.1, len: 3.0, ...raised(0.25, 1.0), z: -9, pilot: 1.05, far: 'cage' }, binders: MAIN, livery: 2,
       engineExtras: (pb, _L, hi) => {
         // the big shark fin stays on the left engine only (Vrak's trademark)
-        const fin = foil([[0, 0], [2.2, 0], [2.7, 2.7], [1.6, 2.7]], 0.12, 0.03); fin.rotateY(Math.PI / 2);
-        pb.brk('fin', () => { pb.add('hull', fin, M4.t(-2.4, 1.45, 1.2), SEC); pb.add('steel', rbox(0.3, 0.4, 1.6, 0.05), M4.t(-2.4, 1.6, 0.2)); }); // Bruchteil
+        // bare steel with a saw-cut trailing edge, painted cheeks and a ground cutting edge
+        const saw: [number, number][] = forgeLevel() ? [[2.27, 0.5], [2.09, 0.66], [2.38, 1.16], [2.2, 1.33], [2.51, 1.86], [2.33, 2.04]] : [];
+        pb.brk('fin', () => { steelFin(pb, M4.t(-2.4, 1.45, 1.2), [[0, 0], [2.2, 0], ...saw, [2.7, 2.7], [1.6, 2.7]], [[0.3, 0.12], [1.94, 0.12], [2.0, 0.98], [1.0, 1.44]], [[0, 0], [1.6, 2.7]], SEC); pb.add('steel', rbox(0.3, 0.4, 1.6, 0.05), M4.t(-2.4, 1.6, 0.2)); }); // Bruchteil
         for (const sd of SIDES) {
           // Session 20: four intake guard spikes and an armoured skid plate per engine, a stub fin on the right one
           for (const [ax, ay] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) pb.add('chrome', lathe(prof([[0.085, 0], [0.05, 0.35], [0, 0.9]]), hi ? 8 : 5, 0), M4.trs(sd * 2.4 + ax * 1.0, ay * 1.0, 5.25, ay * -0.16, ax * 0.16, 0));
-          pb.add('dark', rbox(1.5, 0.07, 3.0, 0.025), M4.t(sd * 2.4, -1.6, 1.6));
-          if (hi) for (const z of [0.4, 2.8]) pb.add('steel', rbox(1.56, 0.1, 0.12, 0.02), M4.t(sd * 2.4, -1.61, z));
+          pb.add('dark', rbox(1.36, 0.07, 3.0, 0.025), M4.t(sd * 2.4, -1.6, 1.6)); // (narrow enough for the lower gills to swing past)
+          if (hi) for (const z of [0.4, 2.8]) pb.add('steel', rbox(1.42, 0.1, 0.12, 0.02), M4.t(sd * 2.4, -1.61, z));
         }
-        pb.brk('stub', () => pb.add('hull', plate([[0, 0], [1.3, 0], [0.5, 0.8], [0.1, 0.84]], 0.08), M4.t(2.4, 1.46, 0.2), SEC)); // Bruchteil
+        pb.brk('stub', () => steelFin(pb, M4.t(2.4, 1.46, 0.2), [[0, 0], [1.3, 0], [0.5, 0.8], [0.1, 0.84]], [[0.12, 0.08], [0.98, 0.08], [0.46, 0.5], [0.16, 0.54]], [[0, 0], [0.1, 0.84]], SEC)); // Bruchteil
       },
     };
   },

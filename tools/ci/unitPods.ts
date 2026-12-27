@@ -8,7 +8,8 @@ import { assembleHero, assembleRival, kitFooting, segFor } from '../../src/game/
 import { defaultGfx, podGeometryOf, PRESETS, sanitizeGfx } from '../../src/game/settings';
 import { MASK, bevelBox, boltParts, forge, forgeLevel, hingeParts, levelFor, plate, revolve, sheet, sweep, bend, turned } from '../../src/game/forge';
 import { cyl, extrude, lathe, prof, rbox } from '../../src/game/podKit';
-import { innerMoving, JOINT, ringFlap, hingeOf, skinAt, type SegmentRing } from '../../src/game/podRings';
+import { innerMoving, JOINT, ringFlap, hingeOf, skinAt, thickOf, type SegmentRing } from '../../src/game/podRings';
+import { bead, combs } from '../../src/game/podGills';
 import { engineKit, kitGrade, NO_KIT, tuneTiers, type KitSpec } from '../../src/game/podKitParts';
 import { airfoil, chordAt } from '../../src/game/podKitForge';
 import { findRoom, flapSweep } from '../../src/game/podKeepOut';
@@ -153,6 +154,36 @@ export function podTests({ test, ok, eq }: Bench) {
         if (d < 5e-5) { kept++; if (Math.hypot(n.getX(i) - m.getX(i), n.getY(i) - m.getY(i), n.getZ(i) - m.getZ(i)) > 1e-3) turned++; }
       } } });
     ok(dent > 0.05, `a dent of ${(dent * 100).toFixed(1)} cm`); ok(off < 1e-5, `the sliced one is ${(off * 1000).toFixed(3)} mm off`); ok(kept > 500 && !turned, `${turned} of ${kept} straight corners lost their normal`);
+  });
+  test('Spreizkiemen: the combs lie stacked under their cover, fan out one after the other and never cut what is next to them', () => {
+    const GILLED = RINGED.filter(r => r.ring.gills), v = new THREE.Vector3(), servo = new FlapServos(); let full = 0; ok(GILLED.length >= 1, 'racers with gills');
+    for (let t = 0; t < 4; t += 1 / 60) { servo.step(t, 0, 1, 1, 0, 0); full = Math.max(full, servo.angle(1)); }
+    for (const { def, ring, head } of GILLED) {
+      const G = ring.gills!, h = hingeOf(ring), wide = full * 1.06 * Math.max(...flapConfigFor(def.id).mounts.map(m => m.flare ?? 0.9));
+      for (const seg of [28, 40, 56]) {
+        const list = forge(seg, () => combs(ring)); eq(list.length, G.combs); let share = 1, under = skinAt(ring, (ring.z0 + ring.z1) / 2) - thickOf(ring);
+        for (const c of list) {
+          ok(c.share > 0 && c.share < share, `${def.id}: the combs open in steps`); let low = 99, cut = -1, side = 0;
+          for (const [g] of c.parts) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) {
+            v.fromBufferAttribute(p, i); side = Math.max(side, Math.abs(v.x)); if (v.z > -0.24) continue; // (its arms run up to the pin)
+            low = Math.min(low, Math.hypot(v.x, v.y + h.r));
+            for (const open of [0, 0.25, 0.5, 1]) { const a = wide * open * (share - c.share); cut = Math.max(cut, Math.hypot(v.x, v.y * Math.cos(a) + v.z * Math.sin(a) + h.r) - under); } // seen from the layer above, a comb only ever sinks
+          } }
+          ok(cut < 0.001, `${def.id}, seg ${seg}: a comb stands ${(cut * 1000).toFixed(1)} mm in the layer above it`); ok(low > ring.floor + 0.11, `${def.id}, seg ${seg}: a comb touches the fins on the floor`);
+          ok(side < G.ram - 0.055, `${def.id}, seg ${seg}: a comb reaches ${(side * 100).toFixed(0)} cm out, into the rams`); share = c.share; under = low;
+        }
+      }
+      // every comb has a hinge of its own: in the merged mechanics of the player pod and in the hull of a Gegner
+      const angles = (g: THREE.BufferGeometry) => { const a = g.attributes.aFlap, set = new Set<string>(); for (let i = 0; i < a.count; i++) if (a.getW(i)) set.add(`${a.getX(i).toFixed(2)} ${a.getY(i).toFixed(2)} ${a.getW(i).toFixed(3)}`); return set.size; };
+      const a = assembleHero(def, 40, head), r = assembleRival(def, segFor(2, true), head, def.colors as [string, string, string]), n = ring.moving.length * (1 + G.combs);
+      for (const b of a.banks) eq(angles(b.flapHardware!), n, `${def.id}: hinges of the player pod`); for (const b of r.banks) eq(angles(b.buckets.get('hull')!), n, `${def.id}: hinges of a Gegner`);
+    }
+  });
+  test('Schweißnaht: a bead lies on its line and looks outwards everywhere', () => {
+    const round = Array.from({ length: 13 }, (_, i) => new THREE.Vector3(Math.sin(i / 12 * 0.74), Math.cos(i / 12 * 0.74), i * 0.02)), g = bead(round, q => new THREE.Vector3(q.x, q.y, 0), 0.013, 0.05), p = g.attributes.position, n = g.attributes.normal, idx = g.index!, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), m = new THREE.Vector3(); let wrong = 0;
+    for (let i = 0; i < p.count; i++) { const r = Math.hypot(p.getX(i), p.getY(i)); ok(r > 0.995 && r < 1.014, `height of the bead ${r.toFixed(3)}`); ok((n.getX(i) * p.getX(i) + n.getY(i) * p.getY(i)) / r > -0.05, 'a normal looks into the metal'); }
+    for (let i = 0; i < idx.count; i += 3) { a.fromBufferAttribute(p, idx.getX(i)); b.fromBufferAttribute(p, idx.getX(i + 1)).sub(a); c.fromBufferAttribute(p, idx.getX(i + 2)).sub(a); m.fromBufferAttribute(n, idx.getX(i)); if (b.cross(c).dot(m) < 0) wrong++; }
+    eq(wrong, 0, 'faces that look inwards');
   });
   test('Segmentring: a closed flap lies flush, its joint is 4 mm wide and the open one shows from behind', () => {
     ok(RINGED.length >= 2, 'racers with a Segmentring'); for (const { def, ring, head } of RINGED) { const h = hingeOf(ring);

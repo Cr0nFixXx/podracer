@@ -12,7 +12,7 @@ export function serviceCover(eg: EngineGeo, side: number, seg: number) {
   const { body } = eg.hard, pb = new PartBuilder();
   const width = THREE.MathUtils.clamp(body.r * 0.71, 0.48, 0.98);
   const span = THREE.MathUtils.clamp((body.zB - body.zA) * 0.8, 1.2, 2.36);
-  const z0 = (body.zA + body.zB) * 0.5;
+  const z0 = Math.min((body.zA + body.zB) * 0.5, (body.front ?? Infinity) - span * 0.5);
   const phi = body.slot ? 0 : 1.14 * side, radius = body.slot ? 2.9 : body.r + 0.077;
   const seat = body.slot ? M4.t(side * body.slot[0] * 0.57, body.slot[1] + 0.04, z0)
     : M4.trs(Math.sin(phi)*radius, Math.cos(phi)*radius, z0, 0, 0, -phi);
@@ -100,7 +100,7 @@ export function pressureTargets(buckets: Map<string, THREE.BufferGeometry>) {
 export function driveTrain(pb: PartBuilder, eg: EngineGeo, seg: number) {
   const { body, nozzle, mouth, bottomMax } = eg.hard;
   const s = Math.min(1.09, body.r), span = body.zB - body.zA;
-  const len = Math.min(2.48, Math.max(0.54, span * 0.83)), z = body.zA + span * 0.48;
+  const len = Math.min(2.48, Math.max(0.54, span * 0.83)), z = Math.min(body.zA + span * 0.48, (body.front ?? Infinity) - len * 0.5);
   const ultra = seg >= 40;
   for (const side of sides) {
     const phi = side * 0.43;

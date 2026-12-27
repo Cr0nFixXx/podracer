@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ## TASK DESCRIPTION
 
-**Session Number:** 7
+**Session Number:** 8
 
 **Goal:** 26 Pods, ihre Cockpits, Fahrer und Schäden auf das Niveau des Demo-Racers heben.
 
@@ -75,10 +75,13 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### CURRENT PART/STEP
 
-**Step:** 3MA
+**Step:** 3MB
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
 
+- **3MB, Vrak:** Spreizkiemen (`podGills.ts`, `BRUTE_RING`): zwei bündige Panzerdeckel je Flanke bei 45° und 135°, darunter je drei Stahlkämme an derselben Achse, die zu 75, 50 und 25 % öffnen. Am Boden des Schachts glühende Lamellen. Kein zusätzlicher Zeichenaufruf: Kämme liegen im Mechanik-Mesh der Bank, beim Gegner in der Hülle.
+- Kühler am Rücken in zwei Hälften mit offenem Spalt, Haifinne und Stummelfinne aus blankem Stahl mit lackierten Wangen, Schweißraupen, zwei Flicken.
+- `HardPoints.body.front` neu: So weit nach vorn darf Angeschraubtes reichen (Stellzylinder, Wartungsklappe).
 - **3MA, Aurora:** Segmentring (zehn Felder, 1, 2 und 4 beweglich, Feld 3 trägt die Flügelplatte), polierte Einlasslippe (`ALLOY.polished`), Flügelplatten in Schichten, Kreisel in zwei Kardanringen. [Bericht](docs/verlauf/teil3/2026-12-27-aurora.md)
 - **3L, „Aussetzer“ war ein Messfehler:** Die Fahrer ziehen ihre Fahrlinie aus demselben Zufall, den die Modelle beim Bau verbrauchen. Jede Änderung an der Geometrie ergab ein anderes Rennen. Im selben Rennen gemessen kostet 3L nichts.
 - **Dabei gefunden und behoben:** Verformung nach Treffern (`softSkin.ts`) verteilt, 110 statt 274 ms je Fahrt. Pilotenbewegung (`pilotMotion.ts`) ausgeschrieben, `Vector3.toArray` wurde dort durch einen fremden Aufruf 40-mal langsamer.
@@ -96,12 +99,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### NEXT STEP
 
-1. **3MB Vrak Splitter-X** beginnen, erster Teilschritt: Spreizkiemen als neue Bauweise neben `podRings.ts`. Gemessen am Triebwerk (L 8 m, R 1,5 m):
-   - Frei über der Haut ist die Flanke von 60° bis 150° nur zwischen z 1,5 und 2,0 m. Die Einlassblätter beginnen bei z 2,4 m, ihre Lagerböcke bei z 2,0 m (45°, 135°).
-   - Dahinter stehen Binder-Spule (75° bis 90°, z 0,5 bis 1,5 m) und Panzerplatte (60° bis 120°, bis z 1,0 m) im Weg.
-   - Heutige Klappen: 64° bei z 1,68 m und 124° bei z 1,54 m, beide nach hinten, 2,7 und 2,5 m lang.
-   - Dreiecke: „Niedrig“ 28.498 von 32.165, „Hoch“ 46.162 von 47.866.
-   - Danach glühende Kühllamellen (`slats`, Hitzemaske), Schweißnähte, Finne aus Stahl.
+1. Pflichtprüfung für diesen Commit auswerten (CPU-Maschine, `/root/g.log`), dann Bildproben: WebGL2, Gegner nah und fern, Schaden bei 45, 30, 15 %, `wrecks()`, Rennen beim Bremsen. Danach Werksbild (`node /root/bin/werksbild.mjs brute`), Bericht und Regeln.
 2. Messläufe nur mit `/root/bin/reihe3.sh <SHA>` vergleichen und auf gleichen Zielpunkt achten.
 
 ### BITTEN AN TEIL 2
@@ -113,6 +111,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 #### FILES
 
+- **Sitzung 8, 3MB:** neu `podGills.ts` (Kämme, Schacht, Rückenkühler, Schweißraupe, Stahlfinne). `podRings.ts` (`BRUTE_RING`, `Gills`, `thick`, `innerGain`, `liveryTag`), `podFlaps.ts` (Kämme in Mechanik und Gegnerhülle), `podParts.ts` (`front`, `overBay`, Rohre und Zierleiste enden vor dem Schacht), `podMechanics.ts`, `podLayouts.ts` (Finnen, Kufe schmaler), `forge/plate.ts` (Abrieb bleibt auf groben Netzen an der Kante), `podHulls.json` und `pods-baseline.json` neu gemessen, `unitPods.ts` (zwei Tests).
 - **Sitzung 7, 3MA:** `podAssembly.ts` (`paintFarLikeNear`), `src/assets/lineup/aurora.webp` und `cinder.webp`, `pilotMotion.ts` (Schleife ausgeschrieben), `podCockpits.ts` (Kreisel), `podMaterials.ts` und `forge/stage.ts` (`polished`), `docs/regeln/pods.md`, `podRings.ts` (`AURORA_RING`, `ringFixed`, `onCowling`, `leanFlap`, `vent`, `lean`, `paint`), `podFlaps.ts` (`cutFrom`), `podParts.ts` (Verkleidung geteilt, Rahmen, Rohrenden), `podLayouts.ts` (Strebe), `cinder.ts` (`COUPLER`), `softSkin.ts` (Aussetzer), `podModel.ts` (5 ms je Bild), `podHulls.json` und `pods-baseline.json` neu gemessen, `unitPods.ts` (Ringtests für alle Ringe, zwei neue Tests).
 - **Sitzung 6, 3L:** neu `podKitForge.ts` (Bausteine), `podStyleParts.ts` (33 Style-Teile), `podKeepOut.ts` (Schwenkbereich der Klappen). Neu geschrieben `podKitParts.ts`. `podAssembly.ts` (`kitHome`, `addKit`, `kitFooting`), `podHulls.json` neu gemessen, `tools/ci/pods.ts` (`WHERE=1`), `unitPods.ts` (vier Tests).
 - **Sitzung 5:** neu `podWounds.ts` (Bruchstellen, Klammern), `crash.ts` (Wrack-Rechnung), `crashBlast.ts` (Feuer, Welle, Schein), `crashShow.ts` (Ablauf, Kamera). Geändert: `podModel.ts`, `podLoose.ts`, `softSkin.ts`, `wreckage.ts`, `podMechanics.ts`, `podParts.ts`, `podAssembly.ts`. Geteilt, nur Aufrufe und eigene Zeilen: `Game.ts`, `particles.ts` (`explosion`), `settings.ts`, `GfxPanels.tsx` (`crashCam`), `shaderlimits.ts`.
@@ -146,6 +145,11 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 27.12. 16:39 | 3MB | `THIS` | `bash tools/harness/gates.sh stand` (CPU-Maschine) | PENDING | |
+| 27.12. 16:36 | 3MB | Arbeitsstand | Pod-Audit aller 26 nach `HULL=write` und `UPDATE=write`, danach ohne Schalter | PASS | nur `brute` geändert: „Niedrig“ 29.066 von 32.165, „Hoch“ 44.738 von 47.866, Ultra 298.532, Hülle 1 cm höher, gleich breit, Kollisionsformen gleich |
+| 27.12. 16:33 | 3MB | Arbeitsstand | `Spreizkiemen`, `Schweißnaht` | FAIL | zwei echte Fehler: Raupen nach innen gedreht (unsichtbar), Querholm stach 38 mm in den Deckel. Behoben, danach PASS |
+| 27.12. 16:28 | 3MB | Arbeitsstand | `Segmentring`, `kit`, `Anbauteile`, `refit`, `Bruch`, `Schaden`, `servos`, `Treffermarken`, `soft`, `Verform`, `Fernstufe` | PASS | `Segmentring` zuerst FAIL: Rohre, Stellzylinder, Wartungsklappe und Zierleiste standen im Schwenkbereich |
+| 27.12. 16:33 | 3MB | Arbeitsstand | Bildprobe acht Ansichten, zu und offen, „Hoch“, volles Tuning, WebGPU | PASS | keine Meldung |
 | 27.12. 15:46 | 3MA | `092e1cc` | Messlauf im selben Rennen, zweite Fahrt | PASS | Pod-Zeit 1,37 ms (erste Fahrt 1,35), längstes Bild 133 ms (erste Fahrt 117), wie vor 3L |
 | 27.12. 15:44 | 3MA | `092e1cc` | `bash tools/harness/gates.sh stand` (CPU-Maschine) | PASS | alle fünf, 516 Modultests, alle Strecken, 344 s |
 | 27.12. 15:36 | 3MA | Arbeitsstand | Nah- und Fernstufe nebeneinander, Aurora, Vrak, Cinder, Nautil, WebGPU | PASS | Farben stimmen überein. Erste Fassung mit Mittelwerten verworfen: Cinder wurde rosa |
@@ -243,7 +247,8 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ## COMMITS
 
-- `THIS` Quittung für 3MA (`092e1cc`).
+- `THIS` 3MB: Spreizkiemen am Vrak, geteilter Rückenkühler, Stahlfinnen, Schweißnähte.
+- `f08f2d0` Quittung für 3MA (`092e1cc`).
 - `092e1cc` 3MA: Fernstufe in den Farben der Nahstufe, Werksbilder von Aurora und Cinder.
 - `d219827` Quittung für 3MA (`74bfaf4`).
 - `74bfaf4` 3MA: Einlass, Flügelplatten, Kreisel der Aurora. Pilotenbewegung ausgeschrieben.

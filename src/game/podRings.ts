@@ -13,20 +13,28 @@ export interface SegmentRing {
   /** radius of the floor of the bay */ floor: number;
   /** cooling grille on the panels of the inner flank: [radius, z] */ vent: [number, number];
   /** below „Ultra“ the flaps are plain slabs and the bay holds only the big pieces: for racers whose triangle budget dates from before the ring */ lean?: boolean;
+  /** thickness of the flaps (default 28 mm) */ thick?: number;
+  /** Spreizkiemen: steel combs under every flap, on the same hinge (podGills.ts) */ gills?: Gills;
+  /** how far the flaps of the inner flank open compared with the outer ones (tuned air brake), so they stay clear of the other engine */ innerGain?: number;
   /** livery modes of a flap, outside and inside (default: second colour outside, first one inside). Seen from behind a braking racer shows the inside */ paint?: [number, number];
 }
-const paintOf = (ring: SegmentRing) => ring.paint ?? [3, 0];
+/** `half` = half width of a comb · `ram` = place of the rams beside the combs · `foot`, `lug` = where a ram stands on the floor and grips the flap, metres behind the hinge */
+export interface Gills { combs: number; half: number; ram: number; foot: number; lug: number }
+export const paintOf = (ring: SegmentRing) => ring.paint ?? [3, 0];
 /** joint between two panels (metres) */
 export const JOINT = 0.004;
-const THICK = 0.028, V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 
 export const CINDER_RING: SegmentRing = { n: 12, moving: [1, 2, 4, 5], skin: [[1.113, 1.407], [1.29, 1.681], [1.311, 2.582], [1.211, 2.616]], z0: 1.5, z1: 2.572, floor: 0.94, vent: [1.293, 1.969] };
 /** Aurora XR-7: ten panels in the cylindrical part of the cowling. The third one (108°) stays shut on both flanks, the wing plate runs through it. */
 export const AURORA_RING: SegmentRing = { n: 10, moving: [1, 2, 4], skin: [[1.15, 2.37], [1.15, 2.7], [1.15, 3.1], [1.15, 3.43]], z0: 2.4, z1: 3.4, floor: 0.86, vent: [1.137, 2.9], lean: true, paint: [0, 3] };
 
+/** Vrak Splitter-X: two gills on each flank, on the lines of the X that its intake is split along. The panels on top, below and beside them stay shut. */
+export const BRUTE_RING: SegmentRing = { n: 8, moving: [1, 3], skin: [[1.5, 0.12], [1.5, 1.0], [1.5, 1.5], [1.5, 1.93]], z0: 0.15, z1: 1.9, floor: 1.16, vent: [1.487, 1.05], lean: true, paint: [3, 0], thick: 0.042, innerGain: 0.68, gills: { combs: 3, half: 0.4, ram: 0.47, foot: 0.34, lug: 0.98 } };
+
 /** Tuning „Luftbremse“: a flap cannot outgrow its opening, so more panels of the ring move. The ones on the inner flank that open as well:
- *  the outermost pair on tier 1, all of them on tier 2 (same numbers as `moving`, mirrored to the other flank). */
-export const innerMoving = (ring: SegmentRing, tier: number) => tier >= 2 ? ring.moving : tier === 1 ? [ring.moving[0], ring.moving[ring.moving.length - 1]] : [];
+ *  the outermost pair on tier 1 (one of two on a ring with only two), all of them on tier 2 (same numbers as `moving`, mirrored to the other flank). */
+export const innerMoving = (ring: SegmentRing, tier: number) => tier >= 2 ? ring.moving : tier !== 1 ? [] : ring.moving.length < 3 ? [ring.moving[0]] : [ring.moving[0], ring.moving[ring.moving.length - 1]];
 /** Radius of the outside at station z. */
 export function skinAt(ring: SegmentRing, z: number) {
   const s = ring.skin; let i = 0; while (i < s.length - 2 && z > s[i + 1][1]) i++;
@@ -37,11 +45,13 @@ export const hingeOf = (ring: SegmentRing) => ({ r: skinAt(ring, ring.z1) - 0.00
 /** The sparing build of a `lean` ring, on „Niedrig“ to „Hoch“. */
 export const isLean = (ring: SegmentRing) => !!ring.lean && !forgeLevel();
 /** Does panel `i` open on one of the flanks? */
-const opens = (ring: SegmentRing, i: number) => { const k = (i + ring.n) % ring.n; return ring.moving.includes(k) || ring.moving.includes(ring.n - k); };
+export const opens = (ring: SegmentRing, i: number) => { const k = (i + ring.n) % ring.n; return ring.moving.includes(k) || ring.moving.includes(ring.n - k); };
+export const thickOf = (ring: SegmentRing) => ring.thick ?? 0.028;
 const halfOf = (ring: SegmentRing) => Math.PI / ring.n - JOINT / 2 / skinAt(ring, (ring.z0 + ring.z1) / 2);
 
 /** Player flap of a `lean` ring: the slab with closed flanks, two ribs inside and the signal band. Around 130 triangles instead of 1,400. */
 function leanFlap(ring: SegmentRing, half: number, a: number, b: number, h: { r: number; z: number }) {
+  const THICK = thickOf(ring);
   const [outside, inside] = paintOf(ring), steps = 6, zs = [a, ring.skin[1][1], b], out: [THREE.BufferGeometry, number][] = [], place = (g: THREE.BufferGeometry) => g.translate(0, -h.r, -h.z);
   out.push([place(lathe(prof(zs.map((z): [number, number, 1] => [skinAt(ring, z), z, 1])), steps, 3, -half, half * 2)), outside]);
   out.push([place(lathe(prof([[skinAt(ring, b), b, 1], ...[...zs].reverse().map((z): [number, number, 1] => [skinAt(ring, z) - THICK, z, 1]), [skinAt(ring, a), a, 1]]), steps, 3, -half, half * 2)), inside]);
@@ -56,11 +66,14 @@ function leanFlap(ring: SegmentRing, half: number, a: number, b: number, h: { r:
   return out;
 }
 
+/** Gives a painted part its wear mask and the livery mode `mode`. */
+export function liveryTag(g: THREE.BufferGeometry, mode: number) {
+  ensureMask(g); const n = g.attributes.position.count, l = new Float32Array(n * 3); for (let i = 0; i < n; i++) { l[i * 3] = 0.25; l[i * 3 + 1] = 0.7; l[i * 3 + 2] = mode; } g.setAttribute('aLiv', new THREE.BufferAttribute(l, 3)); return g;
+}
+
 /** The flap in the space of its hinge (x tangential, y outwards, z forward), painted as `paint` says. */
 export function ringFlap(ring: SegmentRing, seg: number): THREE.BufferGeometry {
-  const [outside, inside] = paintOf(ring), h = hingeOf(ring), half = halfOf(ring), a = ring.z0 + JOINT / 2, b = ring.z1 - JOINT / 2, tag = (g: THREE.BufferGeometry, mode: number) => {
-    ensureMask(g); const n = g.attributes.position.count, l = new Float32Array(n * 3); for (let i = 0; i < n; i++) { l[i * 3] = 0.25; l[i * 3 + 1] = 0.7; l[i * 3 + 2] = mode; } g.setAttribute('aLiv', new THREE.BufferAttribute(l, 3)); return g;
-  };
+  const [outside, inside] = paintOf(ring), h = hingeOf(ring), half = halfOf(ring), a = ring.z0 + JOINT / 2, b = ring.z1 - JOINT / 2, tag = liveryTag, THICK = thickOf(ring);
   const tagged = (list: [THREE.BufferGeometry, number][]) => { const g = mergeGeometries(list.map(([p, mode]) => tag(p, mode)), false)!; list.forEach(([p]) => p.dispose()); return g; };
   const S: Surf = (u, v, o) => { const r = skinAt(ring, v); o.set(Math.sin(u) * r, Math.cos(u) * r - h.r, v - h.z); };
   if (seg >= 20 && isLean(ring)) return tagged(leanFlap(ring, half, a, b, h));
@@ -69,10 +82,13 @@ export function ringFlap(ring: SegmentRing, seg: number): THREE.BufferGeometry {
     const g = lathe(prof(rows), 3, 3, -half, half * 2).translate(0, -h.r, -h.z), at = g.attributes.position; tag(g, outside);
     for (let i = 0; i < at.count; i++) if (Math.hypot(at.getX(i), at.getY(i) + h.r) < skinAt(ring, at.getZ(i) + h.z) - THICK / 2) g.attributes.aLiv.setZ(i, inside); return g;
   }
-  const lv = forgeLevel(), fine = lv === 2, feat: Feat[] = lv
+  const lv = forgeLevel(), fine = lv === 2, feat: Feat[] = lv && ring.gills
+    // armour in three slabs with a pair of grips, a rough joint between them
+    ? [...[[0.05, 0.31], [0.36, 0.66], [0.71, 0.95]].map(([y0, y1]): Feat => ({ k: 'raise', x0: 0.06, x1: 0.94, y0, y1, d: 0.0025 })), ...[0.17, 0.71].map((x0): Feat => ({ k: 'sink', x0, x1: x0 + 0.12, y0: 0.45, y1: 0.57, d: 0.009 }))]
+    : lv
     ? [{ k: 'groove', x0: 0.07, x1: 0.93, y0: 0.06, y1: 0.94, d: 0.003, w: 0.006 }, { k: 'louver', x0: 0.3, x1: 0.7, y0: 0.3, y1: 0.62, d: 0.013, n: 6 }, { k: 'sink', x0: 0.14, x1: 0.24, y0: 0.7, y1: 0.88, d: 0.005 }, { k: 'raise', x0: 0.76, x1: 0.86, y0: 0.7, y1: 0.88, d: 0.0025 }]
     : [{ k: 'louver', x0: 0.3, x1: 0.7, y0: 0.3, y1: 0.62, d: 0.013, n: 4 }];
-  const { skin, back } = plate(S, -half, half, a, b, { th: THICK, bev: 0.005, rad: 0.024, lift: -THICK, out: -1, back: true, feat, cell: fine ? 0.045 : lv ? 0.08 : 0.24 });
+  const { skin, back } = plate(S, -half, half, a, b, { th: THICK, bev: 0.005, rad: 0.024, lift: -THICK, out: -1, back: true, feat, cell: ring.gills ? (fine ? 0.08 : 0.16) : fine ? 0.045 : lv ? 0.08 : 0.24 });
   const parts = [tag(skin, outside), tag(back!, inside)];
   if (lv) { // signal band at the trailing edge, 1.5 mm of enamel
     parts.push(tag(plate(S, -half * 0.86, half * 0.86, a + 0.035, a + 0.115, { th: 0.0015, bev: 0.0004, rad: 0.008, out: -1, cell: 0.08 }).skin, inside));
@@ -116,7 +132,7 @@ export function ringFixed(pb: PartBuilder, ring: SegmentRing, seg: number, L: nu
 
 /** The bay under the ring, the same on both flanks: casing with ribs, a rail under every joint, one burner capsule per panel with its lines. */
 export function ringBay(pb: PartBuilder, ring: SegmentRing, seg: number) {
-  const { n, floor: f, z0, z1 } = ring, hi = seg >= 24, lv = forgeLevel(), mid = (z0 + z1) / 2, len = z1 - z0 - 0.03, step = Math.PI * 2 / n, top = Math.min(skinAt(ring, z0), skinAt(ring, mid)) - THICK - 0.02;
+  const THICK = thickOf(ring), { n, floor: f, z0, z1 } = ring, hi = seg >= 24, lv = forgeLevel(), mid = (z0 + z1) / 2, len = z1 - z0 - 0.03, step = Math.PI * 2 / n, top = Math.min(skinAt(ring, z0), skinAt(ring, mid)) - THICK - 0.02;
   if (!hi) return;
   const lean = isLean(ring), at = (a: number, r: number, z: number) => M4.trs(Math.sin(a) * r, Math.cos(a) * r, z, 0, 0, -a), round = lv ? 48 : seg;
   pb.alloy = ALLOY.titan; if (!lean) pb.add('steel', lathe(prof([[f, z0 + 0.02], [f + 0.018, z0 + 0.05], [f + 0.018, z1 - 0.05], [f, z1 - 0.02]]), round, 0));
