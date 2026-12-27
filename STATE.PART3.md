@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Session Branch:** `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_Claude_E3` (Agent-ID `Claude_E3`)
 
-**Last Successful Commit:** `f31fb3db49e8d7554ec1127011d14be42a87a35a` (Checkpoint 3A-4, Pflichtprüfungen grün; Mittelstufe nur gebaut und gemessen, nicht geschaltet, daher keine Bildprobe fällig)
+**Last Successful Commit:** `be507a48a36f413a69b05aa3450edf259736374e` (Checkpoint 3A-4b, Pflichtprüfungen grün, Lauf im echten Spiel ohne Fehler; Mittelstufe der Gegner geschaltet)
 
 **Remote:** `origin`
 
@@ -77,9 +77,9 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Step:** 3A
 
-**Status:** `IN_PROGRESS` (3A-4 `VERIFIED` auf `f31fb3d`; 3A-4b `PENDING_CHECKS`: Mittelstufe geschaltet und im Bild gemessen, Pflichtprüfungen und Lauf im echten Spiel auf dem gepushten Commit stehen aus)
+**Status:** `IN_PROGRESS` (3A-4 und 3A-4b `VERIFIED`; als Nächstes 3A-5, Rest von Punkt 3)
 
-Checkpoint **3A-4b `PENDING_CHECKS` auf `THIS`** (Mittelstufe der Gegner **geschaltet**, 48 bis 80 m mal `podLodScale`): Die Arbeit lag ungesichert nur auf dem GPU-Rechner (Sitzung 3, nie committet) und wurde in Sitzung 4 als Patch gesichert (`/home/user/gpu_rescue/` auf dem Agentenrechner, nicht im Repo), auf den Branch gebracht und neu gemessen. `podModel.ts`: `assembleRival(…, true)`, dritte Gruppe `midGrp` hinter der Fernstufe (`body.children[2]`), `setDistance` nah / Mittelstufe / fern, `midLight` wie `farLight`. `podAssembly.ts`: `frozen` übernimmt `uv` und `aLiv` (die geteilten Fernmaterialien lesen sie). Audit und Modultest verlangen genau die Attribute der Fern-Geometrien. Neu `lodView` in `tools/harness/pods.ts`. **Messung Cinder, Radeon Pro VII:** 19 bis 24 % weniger vom Nahmodell abweichende Pixel als die Fernstufe (52 m: 24 %, 80 m: 19 bis 21 %, WebGPU und WebGL2 gleich); Bauzeit für 26 Gegner 225 → 289 ms (Stufe 2) und 549 → 835 ms (Stufe 3). **Im Bild gesehen und nicht behoben:** bremsende und lenkende Klappen verschwinden bei 48 m, Farbsprung (Mittelstufe heller). Bericht: `docs/verlauf/teil3/3A-4b.md`.
+Checkpoint **3A-4b VERIFIED auf `be507a48a36f413a69b05aa3450edf259736374e`** (Mittelstufe der Gegner **geschaltet**, 48 bis 80 m mal `podLodScale`): Die Arbeit lag ungesichert nur auf dem GPU-Rechner (Sitzung 3, nie committet) und wurde in Sitzung 4 als Patch gesichert (`/home/user/gpu_rescue/` auf dem Agentenrechner, nicht im Repo), auf den Branch gebracht und neu gemessen. `podModel.ts`: `assembleRival(…, true)`, dritte Gruppe `midGrp` hinter der Fernstufe (`body.children[2]`), `setDistance` nah / Mittelstufe / fern, `midLight` wie `farLight`. `podAssembly.ts`: `frozen` übernimmt `uv` und `aLiv` (die geteilten Fernmaterialien lesen sie). Audit und Modultest verlangen genau die Attribute der Fern-Geometrien. Neu `lodView` in `tools/harness/pods.ts`. **Messung Cinder, Radeon Pro VII:** 19 bis 24 % weniger vom Nahmodell abweichende Pixel als die Fernstufe (52 m: 24 %, 80 m: 19 bis 21 %, WebGPU und WebGL2 gleich); Bauzeit für 26 Gegner 225 → 289 ms (Stufe 2) und 549 → 835 ms (Stufe 3). **Im Bild gesehen und nicht behoben:** bremsende und lenkende Klappen verschwinden bei 48 m, Farbsprung (Mittelstufe heller). Bericht: `docs/verlauf/teil3/3A-4b.md`. Auf dem gepushten Commit: `gates.sh` BESTANDEN (449 Modultests); Lauf im **echten Spiel** (Boonta, WebGPU, Radeon Pro VII, `live.mjs`) ohne Konsolenfehler, je Abstand genau eine Stufe sichtbar, Gegner bei 35 m (Mittelstufe) und 60 m (Fernstufe) ohne Darstellungsfehler.
 
 Checkpoint **3A-4 VERIFIED auf `f31fb3db49e8d7554ec1127011d14be42a87a35a`** (Rest von Punkt 4, mittlere Gegnerstufe, **gebaut und gemessen, nicht geschaltet**): `assembleRival(…, kit, withMid = false)` liefert bei `withMid` zusätzlich `RivalAssembly.mid` (`RivalMid`: `hull` / `dark` / `glow`, 3 Zeichenaufrufe mit den Materialien der Fernstufe), immer aus `MID_SEG` = 14 Segmenten (bei Gegnerstufe 3 über einen zweiten 14-Segment-Aufbau) und beim Zusammenbau in Neutralstellung eingefroren, also vor `moveCables`. Audit: Spalte `rival mid`, Budget 40.000 Dreiecke / 8 Meshes, auf Gegnerstufe 2 und 3 gleich, im Kasten des Nahmodells, nur Fern-Attribute. Messung über alle 26 Racer: 6.896 bis 28.630 Dreiecke in immer 3 Zeichenaufrufen (Cinder 11.670), Baseline und `hero q4` bit-gleich. Vor dem Commit grün: tsc, `ONLY='pods:'` (12 Tests), `npm run check:pods` (26 Racer), `bereiche.mjs teil3`. `podModel.ts` schaltet die Mittelstufe **nicht**. Bericht: `docs/verlauf/teil3/3A-4.md`.
 
@@ -89,16 +89,15 @@ Checkpoint **3A-1** (Punkte 1 und 2, Schmiede `src/game/forge/`) ist **VERIFIED*
 
 Checkpoint **3A-2 VERIFIED** auf `9cc1ccc` (Punkt 3, erste Scheibe, rein additiv): Brücke von der Schmiede in den bestehenden `PartBuilder`. `forge/bridge.ts` (`legacyAttrs`: entfernt `tint`/`mask`, rechnet UVs von Metern auf `TILE` um) und `PartBuilder.addForge(key, geometry, matrix?, modus)` in `podKit.ts`. Funktioniert auch innerhalb von `brk(id, …)`. ADR 0030 hält fest: Vertex-Vertrag in zwei Stufen (Masken erst mit 3B im Rumpfshader), die vierte Detailstufe kommt als **neues** Feld in `settings.ts`. Kein vorhandenes Modell ändert sich, das Audit ist bit-gleich (Cinder Ultra 55 Meshes / 151696).
 
-Noch offen in 3A: Rest von Punkt 3 (`podEngineKit.ts`, `podFoundry.ts` tatsächlich auf Schmiedeteile umstellen, `HardPoints` erhalten), Punkt 4 zweite Hälfte (mittlere Gegnerstufe, Gegner auf Stufe 4 bleiben bewusst bei 28 Segmenten), Punkt 5 Rest (Budgets „Neu, Extrem“ 1,2 Mio. und „Gegner mittel“ 40.000/60.000).
+Noch offen in 3A: Rest von Punkt 3 (`podEngineKit.ts`, `podFoundry.ts` tatsächlich auf Schmiedeteile umstellen, `HardPoints` erhalten), Punkt 5 Rest (Budgets „Neu, Extrem“ 1,2 Mio. und „Gegner mittel“ 40.000/60.000; „Gegner mittel“ 40.000 / 8 steht seit 3A-4 im Audit). Punkt 4 ist mit 3A-3 (vierte Stufe des Spielerpods), 3A-4 (Mittelstufe gebaut) und 3A-4b (Mittelstufe geschaltet) erledigt; Gegner auf Stufe 4 bleiben bewusst bei 28 Segmenten.
 
 ### NEXT STEP
 
-**Erster Prüfpunkt (3A-4b):** zwei Prüfungen auf dem gepushten Commit (`THIS`), beide aus einem frischen `rsync` des Standes:
-1. CPU-Rechner (Port 22812): `setsid nohup bash tools/harness/gates.sh <SHA von THIS> > /root/gates_<sha>.out &` (rund 11 min).
-2. GPU-Rechner (Port 22823): Lauf **im echten Spiel** mit `node tools/harness/build.mjs game`, dann `LIVE_GPU=1 PLAYWRIGHT_DIR=/root/pw node tools/harness/live.mjs start "engine=next&fast&tex=256" 960x540`, Rennen starten, `log` auf Fehler und Warnungen (`uv`, Texturgrenze, Shader) lesen, ein Bild mit Gegnern bei 48 bis 80 m. Das ist die im Auftrag genannte Probe, `lodView` ersetzt sie nur zum Teil.
-Bei PASS: Quittung nur in `STATE.PART3.md`. Bei FAIL: gleiche Stufe offen lassen, neuer Fix-Commit. Wird der Spiel-Lauf nicht möglich, ist das `BLOCKED` für diesen Punkt und kein PASS, dann die Mittelstufe wieder ausschalten (`withMid` auf `false` in `podModel.ts`), bevor weitergearbeitet wird.
+**Erste Aktion (3A-5):** In `PLAN.PART3.md` den Abschnitt „3A Pod-Schmiede“ (Zeilen 31 bis 42), Punkt 3, lesen. Danach `src/game/podEngineKit.ts` und `src/game/podFoundry.ts` ansehen und **ein einziges** Bauteil am Cinder auf die Schmiede (`src/game/forge/`, `PartBuilder.addForge`) umstellen. Abnahme je Bauteil: `POD=cinder npm run check:pods` (Hülle, `HardPoints`, Dreiecks- und Zeichenaufruf-Budget) und `ONLY='pods:' npm run check:unit` grün, Bild vorher/nachher auf dem GPU-Rechner. Ein Bauteil je Checkpoint, damit ein Abbruch nichts Halbfertiges hinterlässt.
 
-Danach **3A-5**: Rest von Punkt 3 (`podEngineKit.ts`, `podFoundry.ts` auf Schmiedeteile, `HardPoints` erhalten).
+**Vor jedem Sitzungsende:** `git status --short` auf **beiden** Rechnern (Port 22812 und 22823) ansehen und Ungesichertes per `git diff` zurückholen, committen, pushen (Sitzung 4 fand so 3A-4b, siehe PROBLEMS/LIMITS).
+
+Offen aus 3A-4b, nicht blockierend: Mittelstufe nur an Cinder im Bild gesehen; die Sprünge bei 48 m (Klappen, Farbe) beheben erst 3B (Hüllenmaterial).
 
 Hilfsmittel auf dem GPU-Rechner: `/root/pw/probe_q4.mjs <webgpu|webgl>` (rendert Cinder Stufe 3 und 4 aus `tools/harness/out/pods.html` nach `/root/out/`; vorher `npm run harness:build`). Regel zum Synchronisieren steht in `/root/RENDER.STATE.md` der Rechner.
 
@@ -109,6 +108,8 @@ Hilfsmittel auf dem GPU-Rechner: `/root/pw/probe_q4.mjs <webgpu|webgl>` (rendert
 ### LAST CHANGES
 
 #### FILES
+
+Quittung 3A-4b (Sitzung 4): nur `STATE.PART3.md`.
 
 3A-4b:
 - `src/game/podModel.ts`: `midGrp`, `MID_END` = 80, `setDistance` mit drei Stufen, `midLight`, `assembleRival(…, true)`.
@@ -150,6 +151,7 @@ Sitzung 4 (Quittung 3A-4): nur `STATE.PART3.md`.
 
 #### COMPLETED STEPS
 
+- Checkpoint 3A-4b (Punkt 4 Rest, Mittelstufe der Gegner geschaltet, 48 bis 80 m): verifiziert auf `be507a48a36f413a69b05aa3450edf259736374e`, `gates.sh` BESTANDEN (449 Modultests), Lauf im echten Spiel ohne Fehler, Bildprobe Cinder WebGPU und WebGL2 (19 bis 24 % weniger abweichende Pixel als die Fernstufe). Punkt 4 damit erledigt, 3A insgesamt **nicht** (Rest von Punkt 3 und Punkt 5).
 - Checkpoint 3A-4 (Punkt 4 Rest, mittlere Gegnerstufe gebaut und gemessen, **nicht geschaltet**): verifiziert auf `f31fb3db49e8d7554ec1127011d14be42a87a35a`, `gates.sh` BESTANDEN (449 Modultests). Das Einschalten (3A-4b) ist **nicht** Teil davon und noch offen.
 - Checkpoint 3A-1 (Punkte 1 und 2): verifiziert auf `5b34fb08b346d2b535d52ce44fcdded8085675d3`, `gates.sh` BESTANDEN.
 - Checkpoint 3A-3 (Punkt 4 erste Hälfte, vierte Detailstufe des Spielerpods): verifiziert auf `ff3b106ed26faf4463f442f5b14e673cda17f5b0`, `gates.sh` BESTANDEN (448 Modultests), Bildprobe WebGPU und WebGL2 ohne Fehler.
@@ -186,13 +188,13 @@ Sitzung 4 (Quittung 3A-4): nur `STATE.PART3.md`.
 | 2026-12-27 00:24 | 3A-4b | Arbeitsbaum vor Commit | `node tools/ci/bereiche.mjs teil3` | PASS | 20 Dateien, 18 eigene, 2 geteilte, 0 fremde |
 | 2026-12-27 00:23 | 3A-4b | Arbeitsbaum vor Commit (HEAD `d00e832` + 6 geänderte Dateien, byte-gleich zum GPU-Rechner) | Bildprobe Cinder mit `lodView`, `/root/pw/probe_mid80.mjs webgpu\|webgl` und `probe_mid.mjs webgpu`, AMD Radeon Pro VII, Chromium Vulkan, 1280 × 720 (GPU-Rechner) | PASS mit Grenzen | Keine Seiten- und keine Konsolenfehler (nur `renderAsync() has been deprecated`). Mittelstufe 19 bis 24 % weniger abweichende Pixel als die Fernstufe, WebGPU und WebGL2 gleich. Im Bild: Klappen verschwinden und Farbsprung bei 48 m, Flimmern bei 105 m (siehe PROBLEMS/LIMITS). Nur Cinder |
 | 2026-12-27 00:24 | 3A-4b | Arbeitsbaum vor Commit | Bauzeit `assembleRival` für 26 Gegner mit und ohne `withMid`, Node, Median aus 5 Läufen (CPU-Rechner, Skript in `tools/ci/out/`, nicht im Repo) | Messwert, kein Test | Stufe 2: 225 → 289 ms, Stufe 3: 549 → 835 ms |
-| – | 3A-4b | `THIS` | `bash tools/harness/gates.sh <SHA von THIS>` (CPU-Rechner, Worktree des gepushten Commits) | PENDING | steht aus |
-| – | 3A-4b | `THIS` | Lauf im echten Spiel: `live.mjs start "engine=next&fast&tex=256"` mit `LIVE_GPU=1` auf dem GPU-Rechner, Rennen, `log` auf Fehler und Warnungen, Bild mit Gegnern bei 48 bis 80 m | PENDING | steht aus |
+| 2026-12-27 00:37 | 3A-4b | `be507a48a36f413a69b05aa3450edf259736374e` | `bash tools/harness/gates.sh be507a4` (CPU-Render-Rechner, Worktree des gepushten Commits, `/root/gates_be507a4.out`) | PASS | `BESTANDEN be507a48`: check exit 0 in 670 s (`All 449 unit checks passed`, `All tracks passed`, Net check passed), harness:build 0, build:web 0 (12 s), check:net 0 (HTTP 200), build 0 (17 s). Worktree vorher sauber, HEAD = Remote-SHA |
+| 2026-12-27 00:28 | 3A-4b | `be507a48a36f413a69b05aa3450edf259736374e` | Lauf im echten Spiel: `/root/live_check.sh` (GPU-Rechner): `build.mjs game`, `LIVE_GPU=1 live.mjs start "engine=next&fast&tex=256" 960x540`, `shot boonta start`, Gegner per `eval` auf 35 / 60 / 100 m, Sichtbarkeit von `body.children[0..2]`, `log` | PASS mit Grenzen | WebGPU auf der Radeon Pro VII, Strecke in 21 s geladen, 3 Pods (2 Gegner), `hasMid` wahr. Je Abstand genau eine Stufe sichtbar: 35 m nur `mid`, 60 m und 100 m nur `far`. Konsolenprotokoll: nur zwei Info-Zeilen (`[load]`, `[post]`), keine Warnungen oder Fehler. Bilder bei 35 und 60 m ohne Darstellungsfehler. **Grenzen:** Gegner nur etwa 50 px groß (Feindetails nicht beurteilbar); Mittelstufe schon bei 35 m, weil `podDetail` im Preset `fast` die Entfernungen verkürzt (Schwelle liegt zwischen 0,44 und 0,73 mal Standard, nicht direkt ausgelesen); Gegner per `eval` platziert, kein fahrendes Rennen, kein Bremsen im Spiel |
 
 ## PROBLEMS/LIMITS
 
 - 3A-4b: Die Mittelstufe ist **eingeschaltet** (48 bis 80 m). Sie ist statisch: Klappen, Blätter, Binder, Ruß, Schadensteile (`partsSwitch`), Flammen, Düsenblätter und Lampen fehlen, die Farben von Stahl, Kupfer, Chrom, Karbon, Anzug und Haut sind geschätzte Flachfarben. **Im Bild gesehen (Cinder, `lodView`):** ausgefahrene Bremsklappen und Lenkausschläge verschwinden bei 48 m, die Mittelstufe ist heller als das Nahmodell. Der Sprung ist kleiner als der zur Fernstufe (19 bis 24 % weniger abweichende Pixel), aber nicht weg. Behebung: Hüllenmaterial in 3B, Klappen nur mit einer animierten Mittelstufe (nicht geplant). Bei 105 m flimmert die Mittelstufe, deshalb endet sie bei 80 m.
-- 3A-4b: **Nur Cinder ist im Bild geprüft**, die 25 anderen Racer nur per Audit. Der Spiel-Lauf (`live.mjs`) steht aus (siehe NEXT STEP). Die Bauzeit der Gegner steigt beim Laden (26 Gegner: +64 ms auf Stufe 2, +286 ms auf Stufe 3, nur Geometrie in Node gemessen, ohne Materialien und Meshes im Browser).
+- 3A-4b: **Nur Cinder ist im Bild geprüft**, die 25 anderen Racer nur per Audit. Der Spiel-Lauf ist **gelaufen** (siehe CHECKS), aber mit per `eval` platziertem Gegner und kleinem Bild, nicht als fahrendes Rennen. Die Bauzeit der Gegner steigt beim Laden (26 Gegner: +64 ms auf Stufe 2, +286 ms auf Stufe 3, nur Geometrie in Node gemessen, ohne Materialien und Meshes im Browser). Im Spiel ist die Ladezeit der Strecke (Boonta, GPU-Rechner) 21 s gesamt, davon Pods 1.021 ms; ein Vorher-Wert ohne Mittelstufe wurde nicht gemessen.
 - 3A-4b-Herkunft: Der Code lag nur auf dem GPU-Rechner. Künftig Arbeit auf den Rechnern **immer** vor Sitzungsende committen und pushen (die Rechner haben keinen Zugang zum Remote, der Agentenrechner holt per `ssh … 'git diff'` zurück).
 - 3A-4 (Verlauf): Die Mittelstufe wurde in 3A-4 nur gebaut und gemessen. Der Audit prüft Zahlen, Attribute und den Kasten, nicht das Bild.
 - 3A-4: Mit `withMid` auf Gegnerstufe 3 baut `assembleRival` einen zweiten 14-Segment-Aufbau (Bauzeit etwa verdoppelt). Heute ruft niemand so auf, nur Audit und Modultest. Wer die Mittelstufe einschaltet, misst die Bauzeit beim Laden des Starterfelds.
@@ -207,7 +209,8 @@ Sitzung 4 (Quittung 3A-4): nur `STATE.PART3.md`.
 
 ## COMMITS
 
-- `THIS` 3A-4b: Mittelstufe der Gegner geschaltet (`midGrp`, 48 bis 80 m), `uv`/`aLiv` in `frozen`, Audit und Modultest auf die Attribute der Fernstufe, `lodView`, Doku und Bericht. Aus dem ungesicherten Stand des GPU-Rechners gerettet. Push noch nicht verifiziert, Pflichtprüfungen und Spiel-Lauf PENDING.
+- `THIS` 3A-4b: Quittung, Pflichtprüfungen und Spiel-Lauf grün auf `be507a4` (nur `STATE.PART3.md`). Push noch nicht verifiziert.
+- `be507a48a36f413a69b05aa3450edf259736374e` 3A-4b: Mittelstufe der Gegner geschaltet (`midGrp`, 48 bis 80 m), `uv`/`aLiv` in `frozen`, Audit und Modultest auf die Attribute der Fernstufe, `lodView`, Doku und Bericht. Aus dem ungesicherten Stand des GPU-Rechners gerettet. Push verifiziert (`ls-remote` = lokal), Pflichtprüfungen PASS, Spiel-Lauf PASS.
 - `d00e832a8217cf25fe0dd7aac2e7a22bd5c70e08` 3A-4: Quittung, Pflichtprüfungen grün auf `f31fb3d`, Sitzung 4 (nur `STATE.PART3.md`). Push verifiziert (`ls-remote` = lokal).
 - `f31fb3db49e8d7554ec1127011d14be42a87a35a` 3A-4: mittlere Gegnerstufe gebaut und gemessen (`RivalAssembly.mid`, `MID_SEG`, `withMid`), Audit-Spalte `rival mid` mit Budget 40.000 / 8, ein Modultest, Doku und Bericht. **Nicht geschaltet.** Push verifiziert (`ls-remote` = lokal), Pflichtprüfungen PASS.
 - `c9e3377fd4686706a88dab7f199889a09d14ec3a` Sitzung 3: Session-Nummer in `STATE.PART3.md` (Planungs-Checkpoint, kein Code). Push verifiziert.
