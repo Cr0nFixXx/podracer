@@ -1322,4 +1322,23 @@ export function podTests({ test, ok, eq }: Bench) {
       }
     }
   });
+
+  // ---- 3A-5k-2c: every box of the three foundry engines goes through `lineBox`; a source guard (the triangle counts stay equal, so `check:pods` cannot see a forgotten stage) ------
+  test('pods: 3A-5k-2c podFoundry boxes and fins: no raw rbox( call is left, every lineBox / lineFin call passes the stage (seg, or n inside fairing), and every box but the two chamfered blocks of triad is a plain 12-triangle box (no budget change)', () => {
+    const src = readFileSync('src/game/podFoundry.ts', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+    eq((src.match(/\brbox\(/g) || []).length, 0, 'no raw rbox( call in podFoundry.ts:');
+    const boxes = src.match(/lineBox\([^;]*;/g) || [];
+    eq(boxes.length, 17, 'seventeen lineBox calls (triad 4, cryofan 8 with the fairing, gyre 5):');
+    let chamfered = 0, plain = 0;
+    for (const c of boxes) {
+      ok(/^lineBox\(pb,\s*'[a-z]+',\s*\[[^\]]+\],\s*(seg|n),/.test(c), `lineBox passes the stage: ${c.slice(0, 70)}`);
+      const d = /\[([^\]]+)\]/.exec(c)![1].split(',').map(Number), r = /\{ r: ([0-9.]+)/.exec(c);
+      eq(d.length === 3 && d.every(Number.isFinite), true, `three numbers: ${c.slice(0, 50)}`);
+      if (boxPlan(d[0], d[1], d[2], r ? Number(r[1]) : 0.04).plain) plain++; else chamfered++;
+    }
+    eq([chamfered, plain], [2, 15], 'exactly the two 108-triangle blocks of triad (L131, L144) are chamfered, the other fifteen are plain 12-triangle boxes:');
+    const fins = src.match(/lineFin\([^;]*;/g) || [];
+    eq(fins.length, 5, 'five lineFin calls (the five fins of triad):');
+    for (const c of fins) ok(/\],[0-9.]+,seg,mount/.test(c), `lineFin passes the stage: ${c.slice(0, 70)}`);
+  });
 }

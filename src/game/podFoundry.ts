@@ -1,6 +1,6 @@
 // Engine-space stations run from the intake towards the exhaust; the game looks down +Z.
 import * as THREE from 'three';
-import { PartBuilder, M4, blade, boltRing, cyl, foil, lathe, prof, radial, rbox, torus, type MatKey } from './podKit';
+import { PartBuilder, M4, blade, boltRing, cyl, foil, lathe, prof, radial, torus, type MatKey } from './podKit';
 import type { EngineExtent, EngineGeo, EngineSpec } from './podParts';
 import { cablePylon, couplers, flanges, hullTurns, lineBox, lineFin, lineTube, roundNozzle } from './podEngineKit';
 
@@ -20,7 +20,7 @@ function fairing(pb: PartBuilder, ht: ReturnType<typeof hullTurns>, n: number, z
     ht.add('hull', [{ z: z(2.41), r: 1.18 }, { z: z(2.37), r: 1.27 }, { z: z(0.969), r: 1.27 }, { z: z(0.91), r: 1.18 }], m, 0, a, pi/4-0.016);
     if (n >= 24) {
       for (const s of [1.05, 2.27]) pb.add('steel', cyl(0.022, 0.027, 0.042, 6), socket(a+0.057, 1.26, z(s)));
-      pb.add('dark', rbox(0.062, 0.051, 0.2), socket(a, 1.269, z(2.139)));
+      lineBox(pb, 'dark', [0.062, 0.051, 0.2], n, socket(a, 1.269, z(2.139)));
     }
   }
   for (const side of sides) {
@@ -34,9 +34,9 @@ function fairing(pb: PartBuilder, ht: ReturnType<typeof hullTurns>, n: number, z
     arc(1.598, 0.102, 0.917, 0.49); arc(1.529, 0.069, 0.963, 0.071);
     for (const [s,w] of [[1.12,0.161],[1.376,0.058]]) arc(s,w,1.78,0.47);
     arc(1.142, 0.79, 0.121, 0.107);
-    pb.add('dark', rbox(0.329, 0.07, 0.358), socket(side*1.18, 1.256, z(side > 0 ? 2.06 : 1.995)));
+    lineBox(pb, 'dark', [0.329, 0.07, 0.358], n, socket(side*1.18, 1.256, z(side > 0 ? 2.06 : 1.995)));
     if (n >= 24) for (let i = -3; i <= 3; i++) {
-      pb.add('steel', rbox(0.286,0.029,0.017), socket(side*1.18,1.29,z((side > 0 ? 2.06 : 1.995) + i*0.041)));
+      lineBox(pb, 'steel', [0.286,0.029,0.017], n, socket(side*1.18,1.29,z((side > 0 ? 2.06 : 1.995) + i*0.041)));
     }
   }
 }
@@ -67,11 +67,11 @@ function cryofan({ R, L, blades }: EngineSpec, seg: number): EngineGeo {
   for (let i=0;i<(hi ? 16 : 8);i++) {
     const a = i*pi/(hi ? 8 : 4);
     pb.add('steel',cyl(0.091,0.095,0.762,7).rotateX(pi/2),socket(a,0.875,z(4.678)));
-    pb.add('dark',rbox(0.146,0.121,0.583,0.008),socket(a,1.107,z(2.864)));
+    lineBox(pb,'dark',[0.146,0.121,0.583],seg,socket(a,1.107,z(2.864)),{ r: 0.008 });
     if (hi) {
       pb.add('copper',cyl(0.104,0.104,0.114,7).rotateX(pi/2),socket(a,0.875,z(4.624)));
-      pb.add('chrome',rbox(0.051,0.041,0.17),socket(a,1.164,z(0.46)));
-      pb.add('glow',rbox(0.045,0.017,0.319),socket(a,1.167,z(2.862)));
+      lineBox(pb,'chrome',[0.051,0.041,0.17],seg,socket(a,1.164,z(0.46)));
+      lineBox(pb,'glow',[0.045,0.017,0.319],seg,socket(a,1.167,z(2.862)));
     }
   }
   for (const s of sides) {
@@ -86,9 +86,9 @@ function cryofan({ R, L, blades }: EngineSpec, seg: number): EngineGeo {
     pb.add('hull',fin([[z(3.938),1.539],[z(4.068),1.64],[z(4.442),1.64],[z(4.372),1.539]],0.12),tail);
     pb.brk(s < 0 ? 'foil-' : 'foil+', () => {
       const mount = M4.trs(s*1.23,-0.255,0,0,0,-pi/2*s);
-      pb.add('steel',rbox(0.19,0.296,0.644,0.013), mount.clone().multiply(M4.t(0,0.067,z(2.061))));
+      lineBox(pb,'steel',[0.19,0.296,0.644],seg,mount.clone().multiply(M4.t(0,0.067,z(2.061))),{ r: 0.013 });
       pb.add('hull',fin([[z(1.81),0.094],[z(2.558),0.441],[z(2.88),0.438],[z(2.431),0.081]],0.106),mount,SEC);
-      pb.add('dark',rbox(0.08,0.062,0.33),M4.t(s*1.661,-0.259,z(2.719)));
+      lineBox(pb,'dark',[0.08,0.062,0.33],seg,M4.t(s*1.661,-0.259,z(2.719)));
     });
   }
   const binder = V(1.451,0.014,z(1.35));
@@ -205,9 +205,9 @@ function gyre({ L, R, blades }: EngineSpec, seg: number): EngineGeo {
     const { a, span, parts } = gyreVane(i);
     for (const q of parts) ht.add('hull', q.rows, hi?12:6, q.mode, a, span, true);
     const seam = a+span+0.087;
-    pb.add('steel',rbox(0.107,0.123,1.13,0.01),socket(seam,0.994,2.554));
-    pb.add('glow',rbox(0.045,0.023,0.659),socket(seam,1.062,2.716));
-    if (hi) for (let k=0;k<5;k++) pb.add('dark',rbox(0.142,0.061,0.276,0.006),socket(a+0.315+k*0.198,1.031,2.269));
+    lineBox(pb,'steel',[0.107,0.123,1.13],seg,socket(seam,0.994,2.554),{ r: 0.01 });
+    lineBox(pb,'glow',[0.045,0.023,0.659],seg,socket(seam,1.062,2.716));
+    if (hi) for (let k=0;k<5;k++) lineBox(pb,'dark',[0.142,0.061,0.276],seg,socket(a+0.315+k*0.198,1.031,2.269),{ r: 0.006 });
   }
   pb.add('chrome',lathe(prof([[0.975,3.116],[0.97,3.226],[0.859,3.391],[0.774,3.388],[0.748,3.282]]),seg,0));
   pb.add('glow',torus(0.756,0.026,5,seg),M4.t(0,0,3.213));
@@ -234,7 +234,7 @@ function gyre({ L, R, blades }: EngineSpec, seg: number): EngineGeo {
       }
     }
     pb.brk(s < 0 ? 'cooler-' : 'cooler+', () => {
-      pb.add('steel',rbox(0.56,0.142,2.69,0.011),M4.t(s*0.746,-0.46,0));
+      lineBox(pb,'steel',[0.56,0.142,2.69],seg,M4.t(s*0.746,-0.46,0),{ r: 0.011 });
       for (let j=0;j<4;j++) {
         const z = -0.983 + 0.634*j;
         const joint = (h: number) => M4.trs(s*(0.805+0.29*h),h,z,0,0,-s*0.282);
@@ -254,7 +254,7 @@ function gyre({ L, R, blades }: EngineSpec, seg: number): EngineGeo {
     pb.add('hull',fin([[-3.421,1.037],[-2.891,1.028],[-1.361,0.386],[-2.95,0.223]],0.082),M4.trs(s*0.591,0,0,0,0,-s*0.392),SEC);
     pb.add('dark',fin([[-2.341,-0.324],[-1.382,-0.397],[1.681,-0.539],[1.307,-1.018],[-1.472,-1.617],[-2.044,-1.617]],0.12),M4.trs(s*0.391,0,0,0,0,s*0.141));
     pb.add('hull',fin([[-2.06,-1.228],[1.289,-0.82],[0.94,-1.079],[-1.517,-1.636],[-2.071,-1.639]],0.15),M4.trs(s*0.391,0,0,0,0,s*0.141));
-    pb.add('glow',rbox(0.058,0.029,0.554),M4.t(s*0.615,-1.539,-1.778));
+    lineBox(pb,'glow',[0.058,0.029,0.554],seg,M4.t(s*0.615,-1.539,-1.778));
   }
   const binder = V(1.148,0.064,2.036);
   couplers(pb,1.027,0.064,2.036,0.94, seg);
