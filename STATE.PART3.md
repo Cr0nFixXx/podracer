@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Session Branch:** `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`
 
-**Last Successful Commit:** `7542cf4` (Pflichtprüfung am 27.12. bestanden: 513 Modultests, alle fünf Prüfungen)
+**Last Successful Commit:** `df6da20` (Pflichtprüfung am 27.12. bestanden: 513 Modultests, alle fünf Prüfungen)
 
 **Remote:** `origin`
 
@@ -41,7 +41,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
    - [x] *3I: Cockpits und Armaturen*
    - [ ] *3J: Fahrer*
    - [x] *3K: Animationen*
-   - [ ] *3L: Tuning- und Style-Teile*
+   - [x] *3L: Tuning- und Style-Teile*
    - [ ] *3MZ: Cinder CX-32*
    - [ ] *3MA: Aurora XR-7*
    - [ ] *3MB: Vrak Splitter-X*
@@ -77,9 +77,9 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Step:** 3L
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-- **3L, fertig, Prüfung läuft:** Tuning- und Style-Teile auf der Werkbank `podKitForge.ts`, Teile brechen mit ihrem Blech, weichen den Klappen aus. [Bericht](docs/verlauf/teil3/2026-12-27-anbauteile.md)
+- **3L, abgenommen (`df6da20`):** Tuning- und Style-Teile auf der Werkbank `podKitForge.ts`, Teile brechen mit ihrem Blech, weichen den Klappen aus. [Bericht](docs/verlauf/teil3/2026-12-27-anbauteile.md)
 - **3G, 3H, 3K, abgenommen:** Pflichtprüfung `b83c270` grün. Offen aus 3K: Absetzen im Ziel, gehört in die Ergebnisansicht (3N).
 - **3I, vom Auftraggeber angenommen („das passt erstmal“, 27.12.).**
 - **3J, offen:** Porträts (mit 3N). Köpfe noch nicht ausdrücklich abgenommen.
@@ -91,7 +91,13 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### NEXT STEP
 
-Ergebnis der Pflichtprüfung für den letzten Commit lesen: `/root/g_3l2.log` auf der CPU-Maschine. Grün: 3L abhaken. Danach die übrigen Racer aus 3M (3MA Aurora zuerst) mit den Klappenbauweisen aus 3C.
+**3MA Aurora XR-7** beginnen, erster Teilschritt: Segmentring am Einlass (`podRings.ts`, Muster `CINDER_RING`).
+
+1. Ring ausschneiden bei z 2,35 bis 3,42 m, Haut 1,15 m, Boden 0,98 m. Dafür in `makeEngine` (`podParts.ts`) die Verkleidung in zwei Drehflächen teilen.
+2. Die beiden Rohrpaare (0,62 und 0,85 rad) laufen heute bis z 3,24 m durch diesen Bereich: vor dem Ring enden lassen. Bänder und Schrauben dort ebenso.
+3. Modell in `podFlaps.ts` wie beim Cinder eintragen (`ring`, `mounts`). Feste Felder und Schacht über `ringPanel` und `ringBay`.
+4. Danach Anbauteile prüfen: Test `Anbauteile:` und `HULL=write`, weil sich der Schwenkbereich ändert.
+5. Dann Kreiselstabilisator, polierter Einlass und geschichtete Flügelplatten aus der Tabelle 3M.
 
 ### BITTEN AN TEIL 2
 
@@ -132,8 +138,10 @@ Ergebnis der Pflichtprüfung für den letzten Commit lesen: `/root/g_3l2.log` au
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 27.12. 10:52 | 3L | `THIS` | `bash tools/harness/gates.sh stand` | PENDING | Ergebnis in `/root/g_3l2.log` auf der CPU-Maschine |
-| 27.12. 10:52 | 3L | Arbeitsstand | 104 Aufbauten (26 Racer, vier Ausrüstungen) gegen `7542cf4`: Dreiecke, Punkte, Bruchteile | PASS | keine Abweichung. Teilewechsel nach dem ersten Aufbau 180 bis 260 ms statt 330 bis 540 ms |
+| 27.12. 11:05 | 3L | `df6da20` | `vergleich.sh` gegen `b83c270` ohne Last, je 20 s, zweimal | PASS | Mittel 22,4 und 23,0 statt 23,1 und 22,4 Bilder/s. Auffällig: längstes Bild 167 statt 117 ms, Pods 2,7 statt 1,9 ms: Naht der Bruchstellen bei Gegnern |
+| 27.12. 10:58 | 3L | `df6da20` | Hangar des gebauten Spiels, 18 Klicks auf Style-Teile, WebGPU | PASS | keine Meldung. Klick bis Bild 473 ms im Mittel statt 431 ms (`b69ef44`), erster Klick je Racer 855 statt 439 ms |
+| 27.12. 11:08 | 3L | `df6da20` | `bash tools/harness/gates.sh stand` | PASS | alle fünf, 513 Modultests, alle Strecken, 330 s |
+| 27.12. 10:52 | 3L | `df6da20` | 104 Aufbauten (26 Racer, vier Ausrüstungen) gegen `7542cf4`: Dreiecke, Punkte, Bruchteile | PASS | keine Abweichung. Teilewechsel nach dem ersten Aufbau 180 bis 260 ms statt 330 bis 540 ms |
 | 27.12. 10:55 | 3L | `7542cf4` | `bash tools/harness/gates.sh stand` | PASS | alle fünf, 513 Modultests, alle Strecken, 331 s |
 | 27.12. 10:47 | 3L | `7542cf4` | Schaden bei 100, 45, 30, 15 % an Aurora und Cinder; `wrecks()` | PASS | Verdichter, Kühler und Deckel gehen mit ihrem Bruchteil, 26 Wracks in Ordnung |
 | 27.12. 10:45 | 3L | `7542cf4` | acht Racer mit vollem Tuning auf WebGL2; `runde.mjs boonta 20` (WebGPU, Hoch) | PASS | keine Meldung. Bildrate neben einer Pflichtprüfung gemessen, ohne Last wiederholen |
@@ -204,7 +212,8 @@ Ergebnis der Pflichtprüfung für den letzten Commit lesen: `/root/g_3l2.log` au
 
 ## COMMITS
 
-- `THIS` 3L: Teile je Platz zwischengespeichert, Bodenprüfung und Klappenbereich schneller, Ergebnis unverändert.
+- `THIS` Quittung für 3L, Vorarbeit für 3MA.
+- `df6da20` 3L: Teile je Platz zwischengespeichert, Bodenprüfung und Klappenbereich schneller, Ergebnis unverändert.
 - `7542cf4` 3L: Tuning- und Style-Teile neu, Bruch mit dem Blech, Abstand zu den Klappen. Quittung für 3G, 3H, 3K.
 - `b83c270` 3H: Cockpit-Wrack ohne Kabelanschlüsse und Unterarme, Prüfung `wrecks()` für alle 26 Racer.
 - `03c8b3b` Prüfaufbau: Werte der Explosion, Gelenke der Handschuhe.
