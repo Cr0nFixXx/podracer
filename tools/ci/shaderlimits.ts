@@ -10,6 +10,7 @@
 //   npx esbuild tools/ci/shaderlimits.ts --bundle --platform=node --format=esm --outfile=tools/ci/out/shaderlimits.mjs --log-level=error
 //   THEME=lava node tools/ci/out/shaderlimits.mjs      (without THEME: every world; CORE=0|1: surface core off or on; LINES=1: the line of a doubled name)
 import * as THREE from 'three/webgpu';
+import { uniform } from 'three/tsl';
 import { seaMotion, lavaSeaMaterial, layersFor, LIQUIDS, STRATA, terrainMaterial, waterMaterial, type TerrainMatOpts } from '../../src/game/terrainMaterial';
 import { caveMaterial, surfaceMaterial } from '../../src/game/materials';
 import { setupPodCascades } from '../../src/game/render/cascades';
@@ -29,7 +30,9 @@ import { surfaceCore } from '../../src/game/render/surface';
 import { buildSandDeck } from '../../src/game/sandDeck';
 import { SURFACES } from '../../src/game/surfaces';
 import { flameMaterial, hullMaterial, petalMaterial, sharedOpponentHullMaterial, sharedPodMaterials } from '../../src/game/podMaterials';
-import { plumeMaterial } from '../../src/game/render/exhaust';
+import { plumeMaterial, rivalPlume } from '../../src/game/render/exhaust';
+import { floorLight } from '../../src/game/podBinderLight';
+import { veilMaterial } from '../../src/game/podVeil';
 import { gaugeMaterial } from '../../src/game/gaugesMaterial';
 import { GaugeRig } from '../../src/game/gauges';
 
@@ -96,7 +99,7 @@ function podMats(): [string, THREE.Material][] {
   const pen = new Proxy({} as Any, { get: (o, k) => (k in o ? o[k] : k === 'getImageData' || k === 'createImageData' ? blank : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => undefined) });
   Object.defineProperty(g, 'document', { configurable: true, value: { createElement: () => ({ width: 1, height: 1, getContext: () => pen }) } });
   try {
-    racers = [['podInstrumente', gaugeMaterial(new GaugeRig(), new THREE.Color(1, 0.84, 0.62), new THREE.Color('#ad67ff'))], ['podHull', hullMaterial('#d8482a', '#e8e2d6', '#ff9a3a', 0, 1024)], ['podHullGegner', sharedOpponentHullMaterial(1024)], ['podDuese', petalMaterial()], ['podStrahl', flameMaterial(new THREE.Color('#ff9a3a'), false)], ['podStrahlRaum', plumeMaterial(new THREE.Color('#ff9a3a'), { r: 0.7, len: 5 }, 14)]];
+    racers = [['podInstrumente', gaugeMaterial(new GaugeRig(), new THREE.Color(1, 0.84, 0.62), new THREE.Color('#ad67ff'))], ['podHull', hullMaterial('#d8482a', '#e8e2d6', '#ff9a3a', 0, 1024)], ['podHullGegner', sharedOpponentHullMaterial(1024)], ['podDuese', petalMaterial()], ['podStrahl', flameMaterial(new THREE.Color('#ff9a3a'), false)], ['podStrahlRaum', plumeMaterial(new THREE.Color('#ff9a3a'), { r: 0.7, len: 5 }, 14)], ['podStrahlGegner', rivalPlume(uniform(0))], ['podSchleier', veilMaterial()], ['podBinderlicht', floorLight()]];
     for (const [k, m] of Object.entries(sharedPodMaterials(1024))) racers.push([`pod_${k}`, m as THREE.Material]);
   } finally { if (was) Object.defineProperty(g, 'document', was); else delete g.document; }
   return racers;

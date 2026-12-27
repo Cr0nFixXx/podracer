@@ -7,6 +7,7 @@ import type { GfxSettings } from '../settings';
 import type { SunShadow } from '../sunShadow';
 import { VISOR_FIELD, visorTile } from '../visor';
 import { macroTexture } from '../textures';
+import { HeatColumns } from '../podHaze';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
@@ -23,8 +24,8 @@ export type CineUniforms = { uniforms: { time: { value: number }; speed: { value
 export type GodRays = { uniforms: { sunPos: { value: THREE.Vector2 }; intensity: { value: number } } };
 /** Session 11 lens effects: sun glare/flare strength, viewport aspect, rain droplets on the lens (0..1), sun colour */
 export type Lens = { flare: { value: number }; aspect: { value: number }; rain: { value: number }; sunColor: { value: THREE.Color } | null; /** colour of the drops (white = water; Malastare: methane green) */ rainTint: { value: THREE.Color }; /** ice that grows from the rim of the lens, 0 … 1 (null: this world has no frost) */ frost: { value: number } | null };
-/** Projected tail segments: six player nozzles and one per bank for two rivals. */
-export type Heat = { plumes: { value: THREE.Vector4 }[]; tails: { value: THREE.Vector2 }[]; strength: { value: number } };
+/** columns of hot air behind the nozzles, bent in space (podHaze.ts) */
+export type Heat = HeatColumns;
 
 export class Grade {
   readonly cine: CineUniforms; readonly godRays: GodRays | null = null; readonly lens: Lens; readonly heat: Heat | null = null;
@@ -40,16 +41,15 @@ export class Grade {
       this.godRays = { uniforms: { sunPos: uniform(new THREE.Vector2(0.5, 0.5)), intensity: uniform(0) } };
     }
     this.lens = { flare: uniform(0), aspect: uniform(camera.aspect), rain: uniform(env.rain ?? 0), sunColor, rainTint: uniform(new THREE.Color(1, 1, 1)), frost: this.lensOn && (gfx.lensDrops ?? true) && env.ice && gfx.engine === 'next' ? uniform(0) : null };
-    if (this.lensOn) this.heat = { plumes: Array.from({ length: 10 }, () => uniform(new THREE.Vector4(-2, -2, 25, 0))), tails: Array.from({ length: 10 }, () => uniform(new THREE.Vector2())), strength: uniform(0) };
+    if (this.lensOn) this.heat = new HeatColumns();
   }
 
   /** Single-pass cinematic grading + speed blur + god rays (ZERO film grain). `src` = the finished HDR picture as a texture, `solar` =
    *  how much of the sun's disc is visible (volumetrics.ts). */
   build(src: N, depthTex: THREE.Texture | N | null, solar: N): N {
-    const { gfx, lensOn, flareOn, rainOn } = this, u = this.cine.uniforms as N;
+    const { gfx, flareOn, rainOn } = this, u = this.cine.uniforms as N;
     const sunPosU: N = this.godRays?.uniforms.sunPos ?? null, sunIntU: N = this.godRays?.uniforms.intensity ?? null, sunColU: N = this.lens.sunColor;
     const flareU: N = this.lens.flare, aspectU: N = this.lens.aspect, rainU: N = this.lens.rain, rainTintU: N = this.lens.rainTint;
-    const heatP: N[] = this.heat?.plumes ?? [], tails: N[] = this.heat?.tails ?? [], heatS: N = this.heat?.strength ?? null;
     const motion = gfx.motionBlur, cineOn = gfx.cinematic, vignette = gfx.cinematic ? 0.82 : 0.26;
     const hasRays = !!(gfx.godRays && depthTex);
     return Fn(() => {
@@ -107,36 +107,8 @@ export class Grade {
         ice.assign(smoothstep(0.6, 0.86, rimward.mul(F.mul(0.5).add(0.16)).add(needles.mul(0.62)).add(wide.b.mul(0.14)).sub(0.06)).mul(smoothstep(0, 0.2, rimward)).mul(smoothstep(0, 0.12, F)));
         uvS = clamp(uvS.sub(thin.rg.sub(0.5).mul(ice).mul(0.026)), vec2(0.001), vec2(0.999));
       }
-      // Exhaust refraction uses the existing scene sample. Only pixels inside a projected plume need the distortion.
-      if (lensOn) {
-        const asp2 = vec2(aspectU, 1.0);
-        // Distance to a finite exhaust axis. A rear view collapses the
-        // projected segment to a stable radial field without a divide by zero.
-        const weight = float(0).toVar();
-        heatP.forEach((hp, i) => {
-          // Ten slots cover the six-engine racer plus two rivals. Most frames
-          // have only two active slots; an unused slot contributes exactly zero.
-          If(hp.w.greaterThan(0), () => {
-            const ray = tails[i].mul(asp2), point = uvv.sub(hp.xy).mul(asp2);
-            const along = clamp(dot(point,ray).div(max(0.000001,dot(ray,ray))),0,1);
-            const delta = point.sub(ray.mul(along)).mul(hp.z).mul(oneMinus(along.mul(0.32)));
-            const spread = oneMinus(smoothstep(0.04, 2.55, dot(delta,delta)));
-            weight.addAssign(spread.mul(hp.w).mul(oneMinus(along.mul(0.53))));
-          });
-        });
-        const amt = clamp(weight, 0, 1.18).mul(heatS);
-        const plume = uvv.mul(asp2);
-        const curl = sin(plume.x.mul(137).add(plume.y.mul(73)).sub(u.time.mul(13)));
-        const rise = plume.y.mul(186).add(u.time.mul(19)).add(curl.mul(2.6));
-        const wob = vec2(sin(rise).add(sin(rise.mul(0.41).add(plume.x.mul(92))).mul(0.56)),
-          sin(plume.x.mul(191).add(curl).sub(u.time.mul(12))).mul(0.83));
-        const roll = sin(plume.y.mul(82).sub(plume.x.mul(91)).add(u.time.mul(10)).add(curl.mul(1.62)));
-        const refracted = vec2(uvS).toVar();
-        If(amt.greaterThan(0), () => {
-          refracted.addAssign(wob.add(vec2(roll,roll.mul(0.32)).mul(0.51)).div(asp2).mul(amt).mul(0.0018));
-        });
-        uvS = clamp(refracted, vec2(0.001), vec2(0.999));
-      }
+      // Exhaust refraction uses the existing scene sample. Only rays that cross a column of hot air need the distortion.
+      if (this.heat) uvS = clamp(uvS.add(this.heat.bend(uvv, depthTex)), vec2(0.001), vec2(0.999));
       const base = vec3(src.sample(uvS).level(0).rgb).toVar();
       if (ice) base.assign(mix(base, vec3(0.86, 0.95, 1.06).mul(luminance(base).mul(0.7).add(0.09)).mul(needles.mul(1.5).add(0.42)), ice.mul(0.66)));
       if (motion) {

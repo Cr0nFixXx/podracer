@@ -14,7 +14,9 @@ import { COCKPIT_SWAY } from './podDesigns';
 import { millFinish } from './podTextures';
 import { EngineSmoke } from './failure';
 import { lampSockets } from './lights';
-import { plumeBox, plumeMaterial } from './render/exhaust';
+import { jetBoxes, jetRuns, plumeBox, plumeMaterial, rivalPlume } from './render/exhaust';
+import { BinderLight } from './podBinderLight';
+import { veilAmount, veilGeometry, veilMaterial } from './podVeil';
 import { CH, GaugeRig } from './gauges';
 import { gaugeMaterial } from './gaugesMaterial';
 import { consoleLight } from './podConsoles';
@@ -180,6 +182,12 @@ function partsSwitch(podId: string, breaks: Map<string, BreakShow>, hiders: Hide
 
 /** Geometry comes from podAssembly.ts (material-free, audited in CI); this file adds materials, meshes and animation. */
 /** Look options of a pod model: paint pattern / finish, Style-Teile (`kit`, 0 = Werk per slot) and the tuning steps whose parts show (`tune`). */
+/** middle of all binders of a racer in body space: there its light on the ground comes from */
+function binderMiddle(geos: THREE.BufferGeometry[]) {
+  const all = new THREE.Box3(); for (const g of geos) { if (!g.boundingBox) g.computeBoundingBox(); all.union(g.boundingBox!); }
+  return all.getCenter(new THREE.Vector3());
+}
+
 export interface PodLook { pattern?: number; finish?: number; kit?: { fins?: number; intake?: number; nozzle?: number; canopy?: number; spinner?: number; /** paint of the add-on parts: 0 Werk · 1 first colour · 2 second colour · 3 `partColor` */ paint?: number }; tune?: Partial<Record<StatKey, number>>; /** the own colour of the add-on parts, '#rrggbb' */ partColor?: string }
 export function buildPodModel(def: PodDef, colors: [string, string, string], quality = 2, texRes = 1024, isOpponent = false, opts?: PodLook, relief = true): PodVisual {
   const seg = segFor(quality, isOpponent);
@@ -264,11 +272,13 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
         oppPetals.push({ m: pm, side: bank.side, engines: bank.rotors.map(r => r.engine) });
       }
       if (bank.flames) {
-        const fm = new THREE.Mesh(bank.flames, oppFlame);
+        // near Gegner on Ultra and Extrem get the marched jet of the player; flat slot nozzles and the middle stage keep their cones
+        const runs = S === A && quality >= 3 ? jetRuns(bank.flames) : [], boxed = runs.length > 0 && runs.every(j => !j.flat), jets = boxed ? jetBoxes(runs, glowCol) : bank.flames; if (boxed) A.owned.push(jets);
+        const fm = new THREE.Mesh(jets, boxed ? rivalPlume(podSharedTime) : oppFlame);
         fm.renderOrder = 2;
         fm.userData = { power: 1, pinch: 0.2, jetPhase: drive.bank(bank.side).phase, aim: drive.aim, reach: 1 };
         grp.add(fm); plumes.push({ m: fm, side: bank.side });
-        const rg: PartRange[] = []; for (const [id, sh] of S.breaks) for (const f of sh.flames) if (f.bank === bi) rg.push({ id, start: f.start, count: f.count }); // plumes of engines that can flame out
+        const rg: PartRange[] = []; for (const [id, sh] of S.breaks) for (const f of sh.flames) if (f.bank === bi) { const k = boxed ? runs.findIndex(j => j.start === f.start) : -1; rg.push(k < 0 ? { id, start: f.start, count: f.count } : { id, start: 36 * k, count: 36 }); } // plumes of engines that can flame out
         if (rg.length) hiders.push(new Hider(fm, rg));
       }
     });
@@ -282,6 +292,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
       bm.userData = { bankL: frames.left, bankR: frames.right, shift: 0, boost: 0, instability: 0, field: drive.field };
       bm.renderOrder = 3; parent.add(bm); return bm;
     });
+    const lamp = quality >= 3 && A.binders.length ? new BinderLight(nearGrp, binderMiddle(A.binders.map(b => b.geo))) : null;
 
     // Far LOD (> 48 m): 3 shared-material draws
     const farGrp = new THREE.Group(); farGrp.visible = false; body.add(farGrp);
@@ -336,6 +347,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
           link.userData.shift = sp.shift; link.userData.boost = oppBoost;
           link.userData.instability = Math.max(0, 0.55 - hpMin) / 0.55;
         }
+        if (nearGrp.visible) lamp?.set((0.62 + 0.34 * oppThr + 0.52 * oppBoost) * (1.05 + 0.2 * Math.sin(t * 37 + A.layout.engines[0].x) * Math.sin(t * 13.3)), linkCol);
         for (let i = 0; i < plumes.length; i++) {
           const { side, m } = plumes[i], bank = drive.bank(side), hp = side < 0 ? dmgL : dmgR;
           const sputter = hp < 0.15 ? 0.35 + 0.55 * Math.abs(Math.sin(t * (41 + i * 6))) : 1;
@@ -411,6 +423,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
   };
 
   const engines: THREE.Object3D[] = [];
+  const veils: THREE.Mesh[] = []; // the smear of each wheel at full speed (podVeil.ts)
   const fans: THREE.Mesh[] = []; const fanGeo: { fan: THREE.BufferGeometry; lost?: THREE.BufferGeometry }[] = [];
   const flaps: { m: THREE.Object3D; sign: number; side: number; gain: number; axis: THREE.Vector3 }[] = [];
   const ramMeshes: { m: THREE.Mesh; side: number }[] = [];
@@ -433,6 +446,11 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
       const firstChild = engGrp.children.length;
       const fan = new THREE.Mesh(coat(eg.fan,A.owned), shaftMat); fan.name = `Rotor-${index}`; fan.rotation.z = index*0.7; fan.position.set(off.x, off.y, off.z + eg.fanZ);
       fan.castShadow = !!eg.openRotor; fan.receiveShadow = !!eg.openRotor; fan.userData.spin = eg.fanSpin ?? 1; fan.userData.engine = index; engGrp.add(fan); fans.push(fan); fanGeo[index] = { fan: fan.geometry, lost: eg.fanLost && coat(eg.fanLost,A.owned) }; // a big open rotor throws a shadow, an enclosed fan does not
+      if (seg >= 40) {
+        if (!eg.spinner.boundingBox) eg.spinner.computeBoundingBox();
+        const disc = veilGeometry(eg.fan, eg.spinner.boundingBox!.max.x, !!eg.openRotor);
+        if (disc) { A.owned.push(disc); const vm = new THREE.Mesh(disc, veilMaterial()); vm.name = `Schleier-${index}`; vm.position.copy(fan.position); vm.renderOrder = 1; vm.castShadow = false; vm.visible = false; vm.userData = { veil: 0, engine: index, spin: eg.fanSpin ?? 1 }; engGrp.add(vm); veils.push(vm); }
+      }
       {
         const pm = new THREE.Mesh(eg.petals, petalMaterial());
         pm.position.copy(off); pm.userData.open = nozzleAperture(0, 0); pm.userData.heat = 0; pm.userData.gimbal = new THREE.Vector2(0, 0); pm.userData.glowCol = glowCol.clone();
@@ -496,6 +514,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
   const frames = bankFrames(engines, heroPivots, steerRig.pose);
   // light of the binder on the paint of both banks, thrown from the place where it is coupled in
   const arcs = A.binders.length ? A.banks.map(b => { const e = b.engines[0], u = (b.side < 0 ? hullL : hullR).userData.u as HullU; u.uArc.value.set(e.off.x - b.side * Math.abs(e.geo.binder.x), e.off.y + e.geo.binder.y, e.off.z + e.geo.binder.z, 0); return u; }) : [];
+  const lamp = seg >= 40 && A.binders.length ? new BinderLight(body, binderMiddle(A.binders)) : null;
   const actuate = pressureMotion(engines, drive);
   let inside = false, ckBX = 0, ckBY = 0, ckBZ = 0;
   let hYL = 0, hYR = 0, hPL = 0, hPR = 0, hRB = 0;
@@ -580,6 +599,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     glow.color.copy(hc).multiplyScalar(1.1 + boost * 0.3);
     const angle = shaft.step(t, throttle, boost);
     for (const fan of fans) if (!engineOut[fan.userData.engine]) fan.rotation.z += shaftAdvance(angle, fan.userData.spin, A.layout.engines[fan.userData.engine].spec.blades);
+    for (const v of veils) { const e = v.userData.engine as number; v.visible = (v.userData.veil = engineOut[e] ? 0 : veilAmount(shaft.speed, v.userData.spin, A.layout.engines[e].spec.blades)) > 0.02; }
     // Session 13: on a badly damaged pod the air-brake flaps rattle loose in the airstream
     // (dmgL / dmgR are HEALTH fractions: 1 = intact – the first version read them as damage and rattled on every healthy pod)
     // Per-engine battle damage: below 55 % HP on an engine, THAT engine's cowling flaps bend ajar, twist & shudder in the airstream!
@@ -625,6 +645,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
       binderU.uField?.value.copy(drive.field);
       if (binderU.uInstability) binderU.uInstability.value = instab;
       const flash = binderU.uPower.value * (1.05 + 0.2 * Math.sin(t * 37) * Math.sin(t * 13.3) + 0.35 * instab * Math.sin(t * 61)); for (const u of arcs) { u.uArc.value.w = Math.max(0, flash); u.uArcCol.value.copy(binderU.uColor.value); }
+      lamp?.set(flash, binderU.uColor.value);
     }
     if (gauges) {
       const v = driver?.vel, limit = 1.05; // full travel of the servos, rad

@@ -398,6 +398,7 @@ export class DriveRig {
 export class RotorClock {
   private last = -1;
   private rate = 6;
+  /** how fast the shafts turn, rad/s */ get speed() { return this.rate; }
   step(time: number, throttle: number, boost: number) {
     const dt = this.last < 0 ? 0 : Math.min(0.12, Math.max(0, time - this.last));
     this.last = time;

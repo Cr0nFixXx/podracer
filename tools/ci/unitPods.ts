@@ -17,6 +17,10 @@ import { CONSOLES } from '../../src/game/podConsoles';
 import { seatCamera } from '../../src/game/playerView';
 import { heightAt, hotSpots, landing, Overload, signs, SIGNS, throwSpark } from '../../src/game/render/heat';
 import { podLayout } from '../../src/game/podLayouts';
+import { jetBoxes, jetRuns } from '../../src/game/render/exhaust';
+import { bladeCover, veilAmount, veilGeometry } from '../../src/game/podVeil';
+import { HeatColumns } from '../../src/game/podHaze';
+import type { PodState } from '../../src/game/physics';
 import { engineExtent } from '../../src/game/podParts';
 
 export interface Bench {
@@ -216,6 +220,42 @@ export function podTests({ test, ok, eq }: Bench) {
   });
   type Rec = { p: THREE.Vector3; v: THREE.Vector3; life: number; s0: number; born: number; style: number };
   const recorder = () => { const list: Rec[] = [], add = { time: 5, spawn: (p: THREE.Vector3, v: THREE.Vector3, life: number, s0: number, _s1: number, _a: unknown, _b: unknown, _o: number, _k: number, _g: number, style = 0, born = 5) => { list.push({ p: p.clone(), v: v.clone(), life, s0, born, style }); } }; return { list, fx: { add, alpha: { spawn: () => undefined }, amount: 1 } as unknown as Parameters<Overload['step']>[4] }; };
+  test('Strahl der Gegner: every nozzle of all 26 racers keeps its own jet, and a dying engine still finds its run', () => {
+    for (const def of PODS) {
+      const a = assembleRival(def, segFor(3, true), PILOTS.find(p => p.id === def.pilotId)!.head, ['#888888', '#444444', '#ff9a3a']), jets = a.banks.map(b => (b.flames ? jetRuns(b.flames) : []));
+      eq(jets.flat().length, a.layout.engines.length, `${def.id}: jets`);
+      a.banks.forEach((b, bi) => {
+        if (!b.flames) return; const runs = jets[bi]; eq(runs.reduce((n, j) => n + j.count, 0), b.flames.index!.count, `${def.id}: a corner belongs to no jet`);
+        for (const j of runs) ok(j.r > 0.05 && j.len > 0.5 && a.exhaustLocal.some(e => Math.hypot(e.x - b.pivot.x - j.at.x, e.y - b.pivot.y - j.at.y) < 0.05), `${def.id}: jet beside its nozzle`);
+        const box = jetBoxes(runs, new THREE.Color(1, 0.5, 0.2)); eq(box.index!.count, 36 * runs.length, `${def.id}: boxes`); box.dispose();
+      });
+      for (const [id, sh] of a.breaks) for (const f of sh.flames) ok(jets[f.bank].some(j => j.start === f.start && j.count === f.count), `${def.id} ${id}: its jet does not go out`);
+    }
+  });
+  test('Schleier: the disc covers the blades of every racer and nothing else, single blades stay sharp when they are slow', () => {
+    let discs = 0;
+    for (const def of PODS) {
+      const a = assembleHero(def, segFor(3, false), PILOTS.find(p => p.id === def.pilotId)!.head), eg = a.banks[0].engines[0].geo;
+      eg.spinner.computeBoundingBox(); eg.fan.computeBoundingBox(); const hub = eg.spinner.boundingBox!.max.x, tip = Math.max(eg.fan.boundingBox!.max.x, eg.fan.boundingBox!.max.y), g = veilGeometry(eg.fan, hub, !!eg.openRotor); if (!g) continue; discs++;
+      const p = g.attributes.position, c = g.attributes.aCover; let front = -Infinity;
+      for (let i = 0; i < p.count; i++) { ok(Math.hypot(p.getX(i), p.getY(i)) <= tip + 1e-3, `${def.id}: disc wider than the wheel`); ok(c.getX(i) >= 0 && c.getX(i) <= 1, `${def.id}: cover`); front = Math.max(front, p.getZ(i)); }
+      ok(front <= eg.fan.boundingBox!.max.z + 0.02, `${def.id}: disc floats before the wheel`); ok(bladeCover(eg.fan, hub, tip, 1).some(q => q.cover > 0.05), `${def.id}: empty disc`); g.dispose();
+    }
+    ok(discs >= 20, `only ${discs} racers show the smear`);
+    ok(veilAmount(5.8, 0.76, 32) < 0.05 && veilAmount(31.3, 0.76, 32) > 0.95, 'Cinder: sharp when idling, smeared under thrust'); ok(veilAmount(42, 0.36, 5) < 0.05, 'five big blades never blur');
+  });
+  test('Hitzeflimmern: own nozzles first, then the two nearest living Gegner, all in the space of the camera, and nothing left over', () => {
+    const cam = new THREE.PerspectiveCamera(75, 16 / 9, 0.8, 5000); cam.position.set(0, 3, -12); cam.lookAt(0, 2, 10); cam.updateMatrixWorld(true);
+    const make = (z: number, jets: number, over: Partial<PodState> = {}) => ({ dead: 0, heat: 0.4, boosting: true, boostSpool: 1, pos: new THREE.Vector3(0, 2, z), input: { throttle: 1 }, visual: {
+      exhaustLocal: Array.from({ length: jets }, (_, i) => new THREE.Vector3(i % 2 ? 2 : -2, 0, 0)), engineOut: Array.from({ length: jets }, () => false), drive: { bank: () => ({ load: 1 }) },
+      exhaustWorld: (i: number, _t: number, out: THREE.Vector3, _v: unknown, back: number) => out.set(i % 2 ? 2 : -2, 2, z - back) }, ...over }) as unknown as PodState;
+    const me = make(0, 4), far = make(60, 2), near = make(18, 6), dead = make(8, 2, { dead: 1 }), mid = make(30, 2), h = new HeatColumns(), used = () => h.to.map(v => v.value.w > 0);
+    for (let i = 0; i < 90; i++) h.feed(cam as never, me, [far, me, dead, mid, near], i / 60, 1, 1 / 60);
+    eq(used(), [true, true, true, true, false, false, true, true, true, true], 'slots'); ok(h.strength.value > 0.95, 'full strength');
+    const at = (k: number) => h.from[k].value.z; ok(Math.abs(at(6) + 30) < 1 && Math.abs(at(8) + 42) < 1, `nearest first, in view space (${at(6).toFixed(1)}, ${at(8).toFixed(1)})`);
+    for (let k = 0; k < 4; k++) ok(h.to[k].value.z > h.from[k].value.z, 'the column flows towards the camera behind the pod');
+    me.dead = 1; for (let i = 0; i < 240; i++) h.feed(cam as never, me, [me], i / 60, 1, 1 / 60); eq(used().filter(Boolean).length, 0, 'a wreck shimmers'); ok(h.strength.value < 0.01, 'fades out');
+  });
   test('Überlast: the signs come one after another, a cool healthy drive shows none', () => {
     const at = (h: number, over = 0, shut = false, hp = 100) => signs(h, over, shut, hp); ok(SIGNS.shimmer < SIGNS.glow && SIGNS.glow < SIGNS.spit && SIGNS.spit < SIGNS.rain, 'order');
     for (const h of [0, 0.3, 0.6]) eq(Object.values(at(h)), [0, 0, 0, 0], `heat ${h}:`); ok(at(0.8).spit > 0.3 && at(0.8).rain === 0, 'single sparks first'); ok(at(0.95).rain > 0.2 && at(0.95).flame === 0, 'then the rain'); ok(at(1).flame > 0.3 && at(1, 3).flame > at(1).flame, 'flames at the limit, more with the overdrive');

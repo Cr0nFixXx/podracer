@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Session Branch:** `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`
 
-**Last Successful Commit:** `6cf301e` (3A, 3B, 3E, dazu 3C, 3D, 3I und 3J am Cinder)
+**Last Successful Commit:** `21b7b48` (3A, 3B, 3E, 3I und 3J an allen 26 Racern, 3C und 3D am Cinder)
 
 **Remote:** `origin`
 
@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ## TASK DESCRIPTION
 
-**Session Number:** 3
+**Session Number:** 4
 
 **Goal:** 26 Pods, ihre Cockpits, Fahrer und Schäden auf das Niveau des Demo-Racers heben.
 
@@ -75,28 +75,29 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### CURRENT PART/STEP
 
-**Step:** 3I
+**Step:** 3D
 
 **Status:** `PENDING_CHECKS`
-**Anmerkung vom User (26.12., umgesetzt, Freigabe offen):** Das Cockpit wirkt noch etwas "flach" überarbeite es noch etwas. Mehr Varität: jeder pod muss ein etwas anderes angepasstes cockpit design haben.
 
+- **3D, alle Racer:** räumliches Hitzeflimmern, Schleier vor schnellen Verdichtern, Binderlicht auf Boden und Fels, gerechneter Strahl auch bei nahen Gegnern (ab Ultra). Abnahme im Bild erfüllt, höchstens 0,17 % ausgebrannte Pixel im Verfolger.
+- **Freigabe offen (3I, 3J):** Der Auftraggeber hat die 26 Cockpits noch nicht abgenommen ([Bericht](docs/verlauf/teil3/2026-12-27-cockpits.md)). Seine Anmerkung vom 26.12.: Cockpit wirkt „flach“, jeder Pod braucht ein eigenes. Beides ist umgesetzt.
 - **3I, alle 26 Racer:** `podConsoles.ts` mit einem eigenen Pult je Racer aus tiefen Bausteinen (Dosen, versenkte Schirme, Hauben, Röhren, Seitenkonsolen). `gauges.ts` kann 17 Arten von Anzeigen, alle mit Fahrdaten. Mindestschrift 15 Pixel, aus dem Abstand zum Auge berechnet. Kabinenlicht aus Instrumenten und Warnungen, Scheibe mit Staub, Reif und Tropfen aus `COAT`.
 - **3J, alle 26 Racer ab Ultra:** Anzug mit Falten, Gurte, greifende Handschuhe und Hebel aus `pilotForge.ts`, Köpfe aus `pilotHeads.ts`: neun Kopftypen modelliert, Augen hinter Lidern, Fell, gefleckte Haut, sechs eigene Helme. Offen: Jubel, Porträts.
 - **3C, fertig am Cinder:** Segmentring (`podRings.ts`). Offen: Schuppenfächer, Lamellenfeld, Spreizkiemen, Schwenkflügel (mit den Racern aus 3M), Versatz oben/unten beim Nicken.
-- **3D:** Abgasstrahl, Verdichterschaufeln, Glut und Binderlicht auf dem Lack fertig. Offen: räumliches Hitzeflimmern, Schleier bei hoher Drehzahl, Binderlicht am Boden, Strahl der Gegner.
 
 ### NEXT STEP
 
-`bash tools/harness/gates.sh stand` auf der CPU-Maschine auswerten. Danach die Freigabe des Auftraggebers für die 26 Cockpits einholen ([Bericht](docs/verlauf/teil3/2026-12-27-cockpits.md)) und mit 3J (Köpfe) oder dem Rest von 3D weitermachen.
+`bash tools/harness/gates.sh stand` auf der CPU-Maschine für diesen Commit auswerten. Danach den Branch von Teil 2 hier hinein mergen (Übergabe: „nach 3D“), wieder alle Pflichtprüfungen, dann 3F.
 
 ### BITTEN AN TEIL 2
 
-- Keine.
+- Staub hinter dem Pod: Bei Nacht und wenig Dichte stehen einzelne runde, scharf begrenzte Bällchen im Bild (`boonta`, `tod=night`, Verfolger, 230 km/h). Wunsch: ausgefranste Form auch bei einzelnen Wolken.
 
 ### LAST CHANGES
 
 #### FILES
 
+- `podHaze.ts`, `podVeil.ts`, `podBinderLight.ts` (neu), `render/exhaust.ts` (`march`, `rivalPlume`, `jetRuns`), `podModel.ts`, `rotor.ts` (`speed`), `render/grade.ts` (Block heat), `Game.ts` (ein Aufruf statt 40 Zeilen), `shaderlimits.ts`, `unitPods.ts` (drei Tests): 3D.
 - `pilotHeads.ts` (neu), `pilotForge.ts`: Köpfe, 3J.
 - `podConsoles.ts` (neu), `gauges.ts`, `gaugesMaterial.ts`: 26 Pulte, neue Anzeigearten, 3I. `podCockpits.ts`: altes Einheitspult entfernt, neuer Körper für alle Fahrer, Spanten in den Wannen. `podModel.ts`, `podMaterials.ts` (`cabinMaterials`, `weatherGlass`): Kabinenlicht und Scheibenwetter. `podKit.ts`: einfache Unterlegscheiben in Schraubenkränzen, spart bis zu 40.000 Dreiecke. `unitPods.ts`: Instrumententests für alle 26, `pods-baseline.json` neu gemessen.
 - `podMaterials.ts` (`uArc`, `uArcCol`), `podModel.ts` (`arcs`): Binderlicht auf dem Lack, 3D.
@@ -121,7 +122,10 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 27.12. 00:57 | 3I, 3J | `THIS` | `bash tools/harness/gates.sh stand` | PENDING | |
+| 27.12. 01:38 | 3D | `THIS` | `bash tools/harness/gates.sh stand` | PENDING | |
+| 27.12. 01:38 | 3D | Arbeitsstand | Halle: Cinder, Cyclone, drei Gegner, WebGPU und WebGL2. Rennen `boonta` Tag und Nacht, 380 km/h mit Boost | PASS | keine Shadermeldung, Flimmern im Differenzbild nur hinter der heißen Luft, ausgebrannt 0,17 % (Tag) und 0,10 % (Nacht) |
+| 27.12. 01:38 | 3D | Arbeitsstand | `Strahl der Gegner`, `Schleier`, `Hitzeflimmern`, `exhaust:` | PASS | alle 26 Racer |
+| 27.12. 01:10 | 3I, 3J | `21b7b48` | `bash tools/harness/gates.sh stand` | PASS | alle fünf, 461 Modultests, alle Strecken, 717 s |
 | 27.12. 00:57 | 3I, 3J | Arbeitsstand | Sichtlinien aller 26 gegen `f1b1e92`, `cockpit sight`, `Instrumente`, `Fahrer`, Pod-Audit | PASS | acht Racer mit freier Sicht statt sieben, keiner schlechter. Tenroc mit Anbauteilen unter 500.000 |
 | 27.12. 00:57 | 3I | `89e5d29` | `cockpit sight` | FAIL | Der Commit behauptete einen grünen Test, er war rot: committet ohne das Ergebnis abzuwarten. Pflichtprüfungen dafür abgebrochen |
 | 27.12. 00:32 | 3I | `c431b8b` | `bash tools/harness/gates.sh stand` | FAIL | `cockpit sight` am Nautil: Instrumente verdecken den Blick auf Triebwerke und Winden. Der Test prüft nur den Nautil, eine Messung über alle 26 fand zusätzlich den Manta |
@@ -159,7 +163,8 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ## COMMITS
 
-- `THIS` 3I: freie Sicht bei Nautil und Manta, Test für acht Racer. 3J: modellierte Köpfe für alle Kopftypen.
+- `THIS` 3D: Hitzeflimmern im Raum, Schaufelschleier, Binderlicht am Boden, gerechneter Strahl der Gegner.
+- `21b7b48` 3I: freie Sicht bei Nautil und Manta, Test für acht Racer. 3J: modellierte Köpfe für alle Kopftypen.
 - `89e5d29` 3I: erster Versuch am Nautil, unzureichend.
 - `c431b8b` 3I: 26 eigene Pulte mit Tiefe, Kabinenlicht, Scheibenwetter. 3J: neuer Körper für alle Fahrer.
 - `1298676` Quittung für 3E und das Binderlicht.

@@ -1,6 +1,6 @@
 # Racer: Aufbau, Teile und Schaden
 
-Stand 26.12.2026. Pfade ohne Ordner liegen in [src/game](../../src/game/). [Begriffe](../../CONTEXT.md) · [Design](../../DESIGN.md) · [ältere Konstruktionsnotizen](../verlauf/archiv/handbuch/regeln/pods.md)
+Stand 27.12.2026. Pfade ohne Ordner liegen in [src/game](../../src/game/). [Begriffe](../../CONTEXT.md) · [Design](../../DESIGN.md) · [ältere Konstruktionsnotizen](../verlauf/archiv/handbuch/regeln/pods.md)
 
 ## Einen Racer ergänzen
 
@@ -59,6 +59,13 @@ Für die Innenansicht das Cockpit um den Augenpunkt skalieren, nicht die Nahgren
 Die intakten Indexbereiche vor dem Ausblenden sichern. Verformungen über `softBody.ts` und `softSkin.ts` auf die Baugruppe übertragen. `wreckage.ts` braucht die tatsächlich gelöste Form und den ursprünglichen Werkstoff. Für Treffermarken die Pose des aktuellen Simulationsschritts (`worldToBody` / `bodyToWorld`) nutzen, nicht die noch veraltete Weltmatrix. Der Binder ist kein abwerfbares Triebwerksteil. `dmgL` und `dmgR` der Darstellung sind Zustandsanteile: 1 bedeutet intakt.
 
 **Überlast (26.12.2026):** [render/heat.ts](../../src/game/render/heat.ts) wirft Funken, Rauch und Flammen aus Lager, Binder, Düsenrand und Leitung (`hotSpots`, aus den Haltepunkten des Triebwerks). `signs` legt die Stufen fest. Abpraller sind zweite Partikel mit späterer Geburtszeit. Beim Cinder verdeckt die Gondel im Verfolger die Innenseite der Triebwerke, deshalb fliegen Funken bevorzugt nach außen und oben.
+
+**Antrieb im Bild (27.12.2026):** Vier Bausteine, alle ab Ultra außer dem Flimmern:
+
+1. **Strahl:** `march` in [render/exhaust.ts](../../src/game/render/exhaust.ts) rechnet Spieler und nahe Gegner. Gegner haben einen Kasten je Düse in einem Mesh (`jetBoxes`), 36 Indizes je Düse in der Reihenfolge von `jetRuns`. Flache Schlitzdüsen behalten ihre Kegel.
+2. **Hitzeflimmern:** `HeatColumns` ([podHaze.ts](../../src/game/podHaze.ts)) beugt Sehstrahlen an Gassäulen im Raum. Zehn Plätze: sechs eigene Düsen, je zwei für zwei Gegner. Was vor dem Gas steht, bleibt ruhig.
+3. **Schleier:** [podVeil.ts](../../src/game/podVeil.ts) misst die Deckung an den echten Schaufeln. `veilAmount` rechnet mit 60 Bildern je Sekunde, damit jeder Rechner dasselbe zeigt.
+4. **Binderlicht am Boden:** [podBinderLight.ts](../../src/game/podBinderLight.ts) liest die Szenentiefe. Kein Szenenlicht dafür: Es kostet jedes Material der Welt Texturplätze.
 
 **Segmentring:** Eine Klappe kann nicht größer werden als ihre Öffnung. Tuning „Luftbremse“ öffnet deshalb weitere Felder der Innenflanke (`innerMoving` in [podRings.ts](../../src/game/podRings.ts)).
 
