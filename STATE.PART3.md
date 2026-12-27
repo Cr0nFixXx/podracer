@@ -80,6 +80,8 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 **Status:** `PENDING_CHECKS`
 **Anmerkung vom User (27.12., umgesetzt, Freigabe offen):** Die cockpits sehen besser aus aber, viele wirken nicht futuristisch genug. Bitte verbessern. → [Bericht mit Bildern](docs/verlauf/teil3/2026-12-27-cockpits-licht.md)
 
+**Neue Anmerkung vom User:** das passt erstmal. später eventuell noch einmal die anzeigen überarbeiten (keine analogen). arbeite aber erst einmal an den restlichen schritten weiter und notiere dir dies für später. 
+
 - **3I, alle 26 Racer, zweiter Durchgang:** zwei Projektionen je Racer (`podHolo.ts`, acht Arten), leuchtende Skalen statt Zifferblättern, Lichtkanten, schmale schwarze Rahmen, dunkler Innenraum.
 - **3F, abgenommen:** vier Hubpunkte je Triebwerk, zwei am Cockpit (`podHover.ts`), Regler „Schwebeunruhe der Pods“. Nur Darstellung: `physics.ts` ist unverändert, Zeiten, KI und Online bleiben gleich.
 - **3G, Teil 1:** Teile lösen sich ab 9 Punkten über ihrer Schwelle und flattern (Spieler, ab Ultra), Falten und blankes Metall in Dellen, Dampf, Rumpfbrand, Fehlzündung, Löschschaum. Offen: neue Reißkanten der Bruchteile, lose Teile bei Gegnern, Notklammern.
