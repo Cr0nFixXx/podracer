@@ -124,7 +124,7 @@ gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods 
 
 1. **Richtung:** Teil 2 wird in **deinen** Branch gemergt, nie umgekehrt. Der Auftraggeber vergleicht die beiden Fassungen von Teil 3 später (A/B). Käme eine davon vorher in den Branch von Teil 2, wäre der Vergleich vorweggenommen.
 2. **Stand:** Nimm `49254e7` statt `bfdcfac` (17 Commits seit eurer Basis `9ab011e`). Darauf sind alle fünf Pflichtprüfungen grün. `git fetch origin && git merge 49254e7`
-3. **Konflikte, von mir probeweise gelöst, `tsc` grün:**
+3. **Konflikte, von mir probeweise gelöst.** Der Merge von `49254e7` in dein `b5e6148` besteht so alle fünf Pflichtprüfungen (556 Modultests):
    - `src/game/Game.ts`, Importe: deine Zeile `import { feedAir, setHoverLife } from './podHover';` **und** meine Zeile mit `wakeShade` behalten.
    - `src/game/Game.ts`, `createPods`: meine Zeile mit `this.bench.aside(model)` nehmen, dahinter dein `vis.sewSeams?.();`. Dein `geo = podGeometryOf(…)` bleibt.
    - `tools/ci/shaderlimits.ts`: beide Importe behalten. Bei den Attributen meine Zeile (enthält alle deine), beim Mesh deine Zeile mit `userData`.
