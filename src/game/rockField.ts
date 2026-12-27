@@ -296,6 +296,18 @@ export function ridgeWall(theme: string, seed: number, long: number, high: numbe
   return { name: `${theme}/ridge`, depth, body, full: (x, y, z) => body(x, y, z) + rel(x, y, z), box: [[-half - 0.4, -root - 0.1, -3.2], [half + 0.4, high * 1.32, 3.6]] };
 }
 
+/** A fang of upturned slate: a thin blade, hooked over by the wind (towards +x), every other one bored through by a slit the wind has worked at longest. `holes`: x, y, half width;
+ *  `lee(t)`: x of its sheltered edge at the share `t` of its height – that is where snow is torn off it. */
+export function fangRock(theme: string, seed: number, high: number, root: number): Rock & { holes: P3[]; lee: (t: number) => number } {
+  const w = ROCK_WORLDS[theme] ?? ROCK_WORLDS.desert, st: Stone = { ...w.stone, scree: 0, grain: w.stone.grain * 0.8, shelf: w.stone.shelf * 0.8 }, rel = relief(st, abs(seed) % 83), depth = reliefDepth(st) + 0.03, r = dice(abs(seed) + 11), o = seed * 1.7, hook = 0.13 + 0.1 * r(), fat = 0.8 + 0.26 * r(), thin = 0.36 + 0.1 * r(), pierced = abs(seed) % 2 === 1;
+  const mid = (t: number) => hook * high * t ** 2.2 + 0.1 * sin(t * 7 + o), half = (t: number) => fat * (1 - t) ** 0.66 * (1 - 0.17 * sin(t * 8 + o)) + 0.06, holes: P3[] = pierced ? [[0.4 + 0.12 * r(), 0.2]].map(([t, q]): P3 => [mid(t) + 0.16 * half(t), t * high, q * (0.9 + 0.4 * r())]) : [];
+  const body: Field = (x, y, z) => {
+    const t = Math.min(1, max(0, y) / high), deep = y < 0 ? 1 + 0.3 * min(3, -y) : 1, b = (thin * (1 - t) ** 0.5 + 0.05) * deep, u = abs((x - mid(t) + 0.16 * noise(y * 0.7 + o, 3, o)) / (half(t) * deep)), v = abs((z + 0.2 * noise(x * 0.5, y * 0.4, o)) / b);
+    let d = smax(smax(((u ** 1.6 + v ** 1.6) ** (1 / 1.6) - 1) * b * 0.92, y - high * (0.985 + 0.05 * noise(x * 3, 1, o)), 0.08), -y - root, 0.3); for (const [a, c, q] of holes) d = smax(d, q - hypot((x - a - 0.12 * (y - c) + 0.07 * noise(y * 2.1, x, o)) * 1.12, (y - c) * 0.34), 0.1); return d;
+  };
+  return { name: `${theme}/fang`, depth, body, full: (x, y, z) => body(x, y, z) + rel(x, y, z) * 0.8, box: [[-1.9, -root - 0.1, -1.5], [mid(1) + 1.1, high * 1.06, 1.5]], holes, lee: t => mid(t) + half(t) };
+}
+
 /** Towers of glacier ice: blocks that broke off upright, lean, and are split by clefts. Some 2.4 units high. */
 export function seracRock(seed: number): Rock {
   const r = dice(seed * 7 + 3), n = 3 + Math.floor(r() * 2.2), parts = Array.from({ length: n }, (_, i) => { const a = r() * 6.28, d = i ? 0.5 + 0.34 * r() : 0; return { x: Math.cos(a) * d, z: Math.sin(a) * d, h: i ? 0.8 + 1.15 * r() : 2.3, w: 0.42 + 0.2 * r(), c: Math.cos(a * 1.7), s: Math.sin(a * 1.7), lx: (r() - 0.5) * 0.3, lz: (r() - 0.5) * 0.3, cuts: Array.from({ length: 4 }, (): P3 => [r() * 6.28, 0.7 + 0.34 * r(), (r() - 0.5) * 0.4]) }; });

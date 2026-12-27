@@ -941,7 +941,7 @@ export class Game {
           if (w > rotorW) { rotorW = w; rotorPan = this.soundPan(sp.x, sp.z); rotorHz = sp.type === 'rotor' ? (Math.abs(sp.speed) * sp.arms) / (Math.PI * 2) * 2.2 : 1.4; }
         }
       }
-      this.world.nearAudio(pp, this.lifeAudio, right);
+      this.world.nearAudio(pp, this.lifeAudio, right); this.worldAudio.pipes = this.world.howl(pp);
     }
     const wa = world ? this.worldAudio : QUIET_WORLD;
     if (world) {

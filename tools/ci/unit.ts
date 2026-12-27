@@ -1,3 +1,4 @@
+import { abyssAt, CLOUDS, DRUSES, edgesOf, fangsOf, Heulerschlucht, howlAt, howlerLand, mastsOf, shaftOf, spotsOf } from '../../src/game/courses/howler';
 import { bridgeOf, bridgesOf, cloisterSite, Frostspalt } from '../../src/game/courses/frost';
 import { IceShards, STRAIN_FROM, STRAIN_TO, strainOf } from '../../src/game/iceBreak';
 import { duneAt, duneLand, Dunepass, dunepassSand, dunesOf, ridgeOf } from '../../src/game/courses/dunepass';
@@ -7438,6 +7439,27 @@ function courseInput(id: string) {
   const near = (x: number, z: number, list: Sample[]) => { let b = list[0], d = 1e18; for (const s of list) { const e = (s.x - x) ** 2 + (s.z - z) ** 2; if (e < d) { d = e; b = s; } } return b; };
   return { td, input: { td, heightAt: (x: number, z: number) => near(x, z, S.filter((_, i) => i % 6 === 0)).y - 2, edgeDist: (x: number, z: number) => { const s = near(x, z, roads); return Math.hypot(s.x - x, s.z - z) - s.hw; }, faceOf: (s: Sample) => { const f = wall.slice(); for (let k = 1; k < f.length; k += 2) f[k] += s.y + s.ramp - 1; return f; }, skins: { solid: m, cloth: m } as never, stone: m, carved: m, crust: m, sand: new GPU3.Color('#ccaa88'), geometry: 1, dust: false } };
 }
+test('Heulerschlucht: fangs, ropeway, mine and pass keep off every road, and no shape is torn', () => {
+  const { td, input } = courseInput('howler'), own = new Heulerschlucht(input), side = td.paths.filter(p => p.alt === 'mine' || p.alt === 'deck'); eq(side.length, 2, 'side roads:');
+  // (snow in the air is meant to cross the road: it is looked for, but not measured)
+  const air: THREE.Object3D[] = []; own.group.traverse(o => { if (o.name === 'Schneefahne' || o.name === 'Schneefegen') air.push(o); }); ok(air.length >= 8, `${air.length} sheets of blown snow`); for (const o of air) o.removeFromParent();
+  clearOfRoads(td, own.group, ['Heulzahn', 'Eiszunge', 'Seilbahnmast', 'Tragseil', 'Verzimmerung', 'Honigkristall', 'Kristallschein', 'Wolkenmeer', 'Wolkenkopf', 'Passfels', 'Schutzhütte', 'Windharfe', 'Förderturm', 'Randstangen'], side);
+  let cabins = 0, druses = 0; own.group.traverse(o => { if (o.name === 'Seilbahnkabine') cabins += (o as THREE.InstancedMesh).count; if (o.name === 'Honigkristall') druses++; }); ok(cabins >= 16, `${cabins} cabins`); eq(druses, DRUSES.length, 'druses:');
+  own.update(3, new GPU3.Vector3(0, 0, 0)); own.dispose();
+});
+test('Heulerschlucht: fangs stand where the wind crosses the road, masts carry the ropes over the deck', () => {
+  const { td, input } = courseInput('howler'), { at, list } = fangsOf(td), S = td.main.samples, edge = edgesOf(td); ok(at.length >= 4, `${at.length} places with fangs`); ok(list.length >= at.length * 4, `${list.length} fangs`);
+  for (const i of at) { const s = S[i]; ok(Math.abs(s.tx * 0.352 - s.tz * 0.936) > 0.68, `the wind runs along the road at ${i}`); ok(!s.canyon && !(s.roof > 0), `fangs in a gorge at ${i}`); }
+  const c = at.map(i => new GPU3.Vector3(S[i].x, S[i].y, S[i].z)); nearT(howlAt(c, c[0]), 1, 'the wind beside a fang', 1e-6); eq(howlAt(c, { x: -9000, z: -9000 }), 0, 'far away it is still:');
+  const { list: masts } = mastsOf(td, input.heightAt); ok(masts.length >= 12, `${masts.length} masts`); for (const m of masts) { ok(edge(m.x, m.z) > 4.5, `a mast ${edge(m.x, m.z).toFixed(1)} m beside a road`); nearT(m.top - m.s.y, 15.5, 'ropes over the deck', 1e-6); }
+  for (let n = 1; n < masts.length; n++) ok(Math.hypot(masts[n].x - masts[n - 1].x, masts[n].z - masts[n - 1].z) < 330, `a gap of ${Math.hypot(masts[n].x - masts[n - 1].x, masts[n].z - masts[n - 1].z).toFixed(0)} m between two masts`); const run = shaftOf(td)!; ok(run[1] - run[0] > 600, 'the mine is under rock');
+});
+test('Heulerschlucht: the land gives way behind the finish and nowhere near a road, the clouds lie below it', () => {
+  const { td, input } = courseInput('howler'), e = td.main.samples[td.main.samples.length - 1], hill = { heightAt: () => e.y + 40, edgeDist: input.edgeDist } as never as TerrainField; howlerLand(td, hill); const h = (a: number, l: number) => hill.heightAt(e.x + e.tx * a + e.rx * l, e.z + e.tz * a + e.rz * l) - e.y;
+  for (const [a, l] of [[200, 0], [420, -200], [150, -320], [-150, -260]]) ok(h(a, l) < CLOUDS - 12, `${a}/${l}: land ${h(a, l).toFixed(0)} m, clouds ${CLOUDS} m`); for (const [a, l] of [[10, 0], [-100, 60], [200, 420], [-600, -200]]) nearT(h(a, l), 40, `land at ${a}/${l}`, 1e-6);
+  for (const p of td.paths) for (let i = 0; i < p.samples.length; i += 7) { const s = p.samples[i]; nearT(hill.heightAt(s.x, s.z), e.y + 40, `land under road ${p.id} at ${i}`, 1e-6); } ok(abyssAt(td, e.x + e.tx * 2600, e.z + e.tz * 2600) < 0.1, 'the far mountains stay');
+  const { hut, harp, tower } = spotsOf(td); for (const s of [hut, harp, tower!]) ok(input.edgeDist(s.x, s.z) > 9, `built ${input.edgeDist(s.x, s.z).toFixed(1)} m beside the road`);
+});
 test('Boonta-Kessel: nothing of its scenery reaches into the road, and no shape is torn', () => {
   const { td, input } = courseInput('boonta'), own = new BoontaKessel({ ...input, edgeDist: () => 200 }); clearOfRoads(td, own.group, ['Verbau', 'Bruch', 'Windwand', 'Fangnetz', 'Bergsturz', 'Lastgleiter', 'Wasserrinne', 'Funkmast']); own.dispose();
 });

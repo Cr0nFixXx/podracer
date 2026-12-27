@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`
 
-**Last Successful Commit:** `b3a6894a86ff384fd920150c8a2fa01dc8bfd6a6`
+**Last Successful Commit:** `e58e4f4c2dafe52cf68b3cdd2715bb50c039afc0`
 
 **Remote:** `origin`
 
@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 29
+**Session Number:** 30
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -61,8 +61,8 @@ Part of the Skill: arena-wa-state
    - [x] *2KA: Boonta-Kessel*
    - [x] *2KB: Mos-Espa-Arena*
    - [x] *2KC: Dünenpass-Sprint*
-   - [ ] *2L: Ando Prime: Weltsatz*
-   - [ ] *2LA: Frostspalt-Ring*
+   - [x] *2L: Ando Prime: Weltsatz*
+   - [x] *2LA: Frostspalt-Ring*
    - [ ] *2LB: Heulerschlucht-Sprint*
    - [ ] *2M: Malastare: Weltsatz*
    - [ ] *2MA: Malastare-100-Sprint*
@@ -101,26 +101,28 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2LA
+**Step:** 2LB
 
-**Status:** `PENDING_CHECKS`
+**Status:** `IN_PROGRESS`
 
-2L und 2LA sind gebaut und angesehen ([2L](docs/verlauf/2026-12-27-ando-prime.md), [2LA](docs/verlauf/2026-12-27-frostspalt.md)). Es fehlen die Pflichtprüfungen auf dem veröffentlichten Stand. Danach 2LB (Heulerschlucht-Sprint).
+2L und 2LA sind abgenommen ([2L](docs/verlauf/2026-12-27-ando-prime.md), [2LA](docs/verlauf/2026-12-27-frostspalt.md)). 2LB ist gebaut, aber noch nicht fertig: Felszähne mit Schneefahnen und Windton, Seilbahn, Kristallmine, Ziel am Pass (`src/game/courses/howler.ts`). Der Stand lag nach einer Unterbrechung nur auf der GPU-Sandbox (`/root/work`) und ist hiermit gesichert.
 
 **Vorgabe des Auftraggebers (25.12.2026):** keine Bildproben auf der RTX 4090 mehr anfordern, Leistungsmessungen erst im Optimierungsteil. Starke Einbrüche meldet er selbst. Bildproben laufen auf der GPU-Sandbox ([Regeln](docs/regeln/tests.md)).
 
 ### NEXT STEP
 
-`/root/gates.txt` auf der CPU-Sandbox für den Commit dieses Standes auswerten, 2L und 2LA abhaken, dann **2LB (Heulerschlucht-Sprint)** nach PLAN.PART2.md: Felszähne mit Schneefahnen, Seilbahntrasse an der Hochbahn, Kristallmine, Ziel am Pass über dem Wolkenmeer.
+2LB fertigstellen: Drusen der Kristallmine sitzen als flache dunkle Flecken auf der Wand (Bilder `/root/out/lb6`, `lb7`), sie brauchen eine Mulde im Eis. Danach Bildproben aller Orte, Pflichtprüfungen, Bericht. Dann 2M (Malastare).
 
 **Vor dem Übertragen auf eine Render-Sandbox:** erst `diff -rq` gegen den Commit. Dort lag am 26.12. nicht committete Arbeit, die ein `rsync --delete` fast gelöscht hätte.
 
-**Zweiter Agent:** baut seit 26.12.2026 Teil 3 auf `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_<ERSTELLTE-ID>`, Ausgangspunkt `Claude_part3_base` = `28373c48eb79f6791089c1ae90a50f04e4009075`. Grenze und Regeln: [PART3.AGENT.HANDOFF.md](PART3.AGENT.HANDOFF.md). Vor jedem Commit `node tools/ci/bereiche.mjs teil2`.
+**Teil 3 läuft zweimal, als späterer A/B-Vergleich des Auftraggebers.** Agent 1: `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`. Agent 2: `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_Claude_E3`. Beide nur lesen, nicht mischen, nichts dorthin pushen. Gemeinsamer Ausgangspunkt: `Claude_part3_base`. Bitten an Teil 2 stehen in der `STATE.PART3.md` des jeweiligen Branches. Grenze und Regeln: [PART3.AGENT.HANDOFF.md](PART3.AGENT.HANDOFF.md). Vor jedem Commit `node tools/ci/bereiche.mjs teil2`.
 
 ### LAST CHANGES
 
 #### FILES
 
+- `src/game/courses/howler.ts` (neu), `courses/index.ts`, `shared.ts` (`howl`), `ambientAudio.ts` (`pipes`), `Game.ts`, `rockField.ts` (`fangRock`), `world.ts`: Orte der Heulerschlucht und der Windton, in Arbeit (2LB).
+- `src/game/particles.ts` (`wakeThin`): dünne Staubspur aus breiteren, blasseren Wolken (Bitte von Agent 1).
 - `src/game/courses/frost.ts`, `courses/index.ts`: Orte des Frostspalt-Rings: Kloster, Lawinengalerien, Schneerechen, Höhle, Seitenspalte (2LA).
 - `src/game/iceBreak.ts`, `setPieces.ts`, `render/glacier.ts`: Vorrisse, Krümel und Splitter am Eisfall, Tageslicht hinter Eis (`DAYLIGHT`), eine Zeile in `Game.ts` (2LA).
 - `src/game/world.ts`: Wände der Seitenspalte sind für die Orte lesbar, auf Ando Prime keine Schluchtwand mehr in gebauten Tunneln (2LA).
@@ -300,6 +302,7 @@ Part of the Skill: arena-wa-state
 
 #### COMPLETED STEPS
 
+- **2L, 2LA:** Weltsatz Ando Prime und Orte des Frostspalt-Rings. Beleg: Prüfläufe auf `e58e4f4c2dafe52cf68b3cdd2715bb50c039afc0`, [Bericht 2L](docs/verlauf/2026-12-27-ando-prime.md), [Bericht 2LA](docs/verlauf/2026-12-27-frostspalt.md).
 - **2F, Nachbesserung:** Tatooine und Mustafar ohne Vegetation. Beleg: Prüfläufe auf `04f68eba00420d3a15eb9e7e4eaf0dbef60fc46e`.
 - **2I:** Furchen als Gräben je Boden, Spur im Schnee, Verfüllung je Welt. Beleg: Prüfläufe auf `95822ee56594ad96abf2f62ca671916f3249ca93`, [Bericht](docs/verlauf/2026-12-26-spuren.md).
 - **2H:** Zerbrechliche Objekte, Geländer, Druckwelle, gleiche Trümmerlage online. Beleg: Prüfläufe auf `caed6d816327fee6b41e9a38d3d4b4abbef74908`, [Bericht](docs/verlauf/2026-12-26-zerbrechliches.md).
@@ -324,8 +327,8 @@ Part of the Skill: arena-wa-state
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-27T06:05Z | 2LA | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
-| 2026-12-27T06:00Z | 2LA | `THIS` | Bildproben frost, Tag, Schneefall, Nacht, WebGPU auf der Radeon Pro VII, `sh=3&tex=1024&aa=smaa` | PASS | 0 Meldungen. Kloster, Galerien, Höhle, Seitenspalte, Eisfall in drei Stufen. [Bericht](docs/verlauf/2026-12-27-frostspalt.md) |
+| 2026-12-27T05:30Z | 2L, 2LA | `e58e4f4c2dafe52cf68b3cdd2715bb50c039afc0` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 477 Modultests, 17 Strecken, Relay, HTTP 200. |
+| 2026-12-27T06:00Z | 2LA | `e58e4f4c2dafe52cf68b3cdd2715bb50c039afc0` | Bildproben frost, Tag, Schneefall, Nacht, WebGPU auf der Radeon Pro VII, `sh=3&tex=1024&aa=smaa` | PASS | 0 Meldungen. Kloster, Galerien, Höhle, Seitenspalte, Eisfall in drei Stufen. [Bericht](docs/verlauf/2026-12-27-frostspalt.md) |
 | 2026-12-27T05:02Z | 2L | `03ef0d7f1da2d3d0e3e75d62b536b89262e58569` | gates.sh auf der CPU-Sandbox | FAIL | Himmelsbild `snow_day` wird nie gezeigt. Entfernt mit 2LA. Übrige vier Pflichtprüfungen bestanden. |
 | 2026-12-27T04:50Z | 2L | `b3c8183c2f9291af8ee67ffd31a749d7ac2d5876` | gates.sh auf der CPU-Sandbox | FAIL | Test der Staubspur (feste Startgröße 1,5) und `snow_day`. Der erste ist mit `03ef0d7` behoben. |
 | 2026-12-27T04:45Z | 2L | `37a7ee43d17cec2d2a4393e14c539f399712bf24` | Bildproben frost und howler, Tag, Morgen, Abend, Nacht, Schnee, WebGPU auf der Radeon Pro VII, `sh=3&tex=1024&aa=smaa` | PASS | 0 Fehler, 0 Warnungen. [Bilder](docs/verlauf/2026-12-27-ando-prime/orte.jpg) |
@@ -556,7 +559,8 @@ Part of the Skill: arena-wa-state
 
 ## COMMITS
 
-- **`THIS`:** 2LA: Kloster, Lawinengalerien, Vorwarnung am Eisfall, Höhle, Seitenspalte.
+- **`THIS`:** 2L, 2LA: Quittung. 2LB: Zwischenstand aus der GPU-Sandbox gesichert, noch nicht geprüft.
+- **`e58e4f4c2dafe52cf68b3cdd2715bb50c039afc0`:** 2LA: Kloster, Lawinengalerien, Vorwarnung am Eisfall, Höhle, Seitenspalte.
 - **`03ef0d7f1da2d3d0e3e75d62b536b89262e58569`:** 2L: Test der Staubspur misst an der Spur selbst.
 - **`b3c8183c2f9291af8ee67ffd31a749d7ac2d5876`:** 2L: Pisteneis nach Tabelle, Tests, Bericht.
 - **`37a7ee43d17cec2d2a4393e14c539f399712bf24`:** 2L: Schiefer mit gefrorenen Wasserfällen, Eishöhlen, Eisfall, Gondel, Lawine, Nische, klarer Himmel. Staub ausgefranst und nachts dunkel.

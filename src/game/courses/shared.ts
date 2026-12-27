@@ -52,7 +52,7 @@ export type FaceOf = (s: Sample, side: number) => Float32Array | undefined;
 /** The world keeps the wall in heights of the world; here they are metres above the road, banked as the road is. */
 export const overRoad = (of: FaceOf): FaceOf => { const seen = new Map<Sample, Float32Array | undefined>(); return (s, side) => { if (!seen.has(s)) { const f = of(s, side), out = f && f.slice(); if (out) for (let k = 0; k < out.length; k += 2) out[k + 1] -= s.y + s.ramp - side * (s.hw + out[k]) * s.bank; seen.set(s, out); } return seen.get(s); }; };
 export interface Place { x: number; z: number; r: number }
-export interface Input { td: TrackData; heightAt: (x: number, z: number) => number; /** metres to the nearest edge of a road */ edgeDist: (x: number, z: number) => number; /** the drawn canyon wall, see `reach` */ faceOf: FaceOf; skins: BuildingSet; /** masonry of the land, and the skin of carved rock */ stone: THREE.Material; carved: THREE.Material; sand: THREE.Color; /** cracked mud that thins out by the attribute `aFade`, where the course has a salt pan */ crust?: THREE.Material; /** loose rippled sand, thinned out the same way */ /** geometry setting 1 … 3 */ geometry: number; /** the next chain lights dust and sand */ dust: boolean }
+export interface Input { td: TrackData; heightAt: (x: number, z: number) => number; /** metres to the nearest edge of a road */ edgeDist: (x: number, z: number) => number; /** the drawn canyon wall, see `reach` */ faceOf: FaceOf; skins: BuildingSet; /** masonry of the land, and the skin of carved rock */ stone: THREE.Material; carved: THREE.Material; sand: THREE.Color; /** cracked mud that thins out by the attribute `aFade`, where the course has a salt pan */ crust?: THREE.Material; /** loose rippled sand, thinned out the same way */ /** metres the wall of a cave is pushed out at sample `i` of its road, at the point (x, h) of the unit arc */ swell?: (i: number, x: number, h: number) => number; /** geometry setting 1 … 3 */ geometry: number; /** the next chain lights dust and sand */ dust: boolean }
 export const LEFT = -1, RIGHT = 1;
 export const beside = (s: Sample, lat: number, along = 0) => ({ x: s.x + s.rx * lat + s.tx * along, z: s.z + s.rz * lat + s.tz * along });
 /** how far the wall at the arch and the channel reach before they would meet another road */
@@ -70,6 +70,8 @@ export class CourseSet {
   put(p: Piece, to: THREE.Object3D, name: string) { const out = [this.solid(p.solid, this.o.skins.solid, to, name)]; if (p.cloth) out.push(this.solid(p.cloth, this.o.skins.cloth, to, name)); return out; }
   /** height of the land over the road at a point in the frame of a sample */
   land(s: Sample) { return (x: number, z: number) => { const p = beside(s, -x, z); return Math.max(-30, this.o.heightAt(p.x, p.z) - s.y - s.ramp); }; }
+  /** how loud the wind howls at a place, 0 … 1 (only where a course has something for it to howl in) */
+  howl(p: { x: number; z: number }): number { void p; return 0; }
   people(seats: Seat[], to: THREE.Object3D, share: number, seed: number) { const c = this.keep(new Crowd(seats, to, share, seed, this.o.td.def.theme)); this.crowds.push(c); return c; }
   update(t: number, eye?: THREE.Vector3, pods?: { pos: THREE.Vector3; dead: number }[]) { for (const c of this.crowds) c.update(t, eye, pods); }
   dispose() { for (const d of this.gone) d.dispose(); this.group.removeFromParent(); }

@@ -40,6 +40,8 @@ export const whirlStyle = (turn: number, billow: boolean, radius: number) => 2 +
 // in eighth-metres in the unused multiples of four, without a new attribute.
 const SPACING_STEPS = 8;
 export const smokeSpacing = (style: number) => Math.floor(Math.max(0, style - 2) / 4) / SPACING_STEPS;
+/** How thin a wake is, 0 = a closed cloud … 1 = single puffs (2026-12-27, a wish of the second agent: alone they stood as dabs in the air). `want` = puffs per frame at 60 fps. */
+export const wakeThin = (want: number): number => Math.min(1, Math.max(0, (2.6 - want) / 2));
 /** How bright dust stands in the air, as a factor on its colour by day (2026-12-27). A cloud without sun kept its full daylight colour, a wake
  *  at night was a row of glowing balls. `light` = `snowLight` of the game: 1 by day, 0.4 at night. The glow of the nozzles comes on top. */
 export const wakeShade = (light: number, roofed: boolean): number => { const dark = Math.min(1, Math.max(0, (1 - light) / 0.6)); return roofed ? 0.6 - 0.3 * dark : 1 - 0.84 * dark; };
@@ -409,13 +411,13 @@ export class Particles {
     // The puffs are dragged along in the pod's slipstream (80 % of its velocity, strong drag): they stay between engines and cockpit for
     // the first ~0.3 s – where they are visible – and only then fall behind. (With 20 % they were left behind before they had faded in.)
     const want = Math.min(3, 0.6 + speed * 0.02) * this.amount * this.rateScale;
-    const n = Math.floor(want) + (Math.random() < (want % 1) ? 1 : 0);
+    const n = Math.floor(want) + (Math.random() < (want % 1) ? 1 : 0), lone = wakeThin(want / Math.max(this.rateScale, 1e-3)); // (few puffs: wider and fainter ones that run into each other, not dabs)
     for (let i = 0; i < n; i++) {
       _v.set((Math.random() - 0.5) * 6, 1.2 + Math.random() * 2.6, (Math.random() - 0.5) * 6).addScaledVector(vel, 0.8);
       _p.set(p.x + (Math.random() - 0.5) * 1.6, p.y, p.z + (Math.random() - 0.5) * 1.6);
       if (this.fine) _p.addScaledVector(vel, -Math.random() * back);
       const style = this.fine && i % 2 === 0 ? whirlStyle(side, true, turbulence * (0.47 + 0.42 * Math.random())) : PUFF;
-      this.alpha.spawn(_p, _v, 0.8 + Math.random() * 0.7, 2.1 + Math.random() * 0.8, 5.4 + speed * 0.035 + Math.random() * 3, col, col, style === PUFF ? alpha : alpha * 0.78, 3.2, -0.5, style);
+      this.alpha.spawn(_p, _v, (0.8 + Math.random() * 0.7) * (1 + 0.35 * lone), (2.1 + Math.random() * 0.8) * (1 + 0.8 * lone), (5.4 + speed * 0.035 + Math.random() * 3) * (1 + 0.6 * lone), col, col, (style === PUFF ? alpha : alpha * 0.78) * (1 - 0.5 * lone), 3.2, -0.5, style);
     }
     if (!this.fine) return;
     // 2026-12-05 – two fine layers in the billows. Grains: small specks thrown up and outwards that fall back in short arcs – they
