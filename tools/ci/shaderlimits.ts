@@ -39,6 +39,7 @@ import { SURFACES } from '../../src/game/surfaces';
 import { flameMaterial, hullMaterial, petalMaterial, sharedOpponentHullMaterial, sharedPodMaterials } from '../../src/game/podMaterials';
 import { plumeMaterial, rivalPlume } from '../../src/game/render/exhaust';
 import { floorLight } from '../../src/game/podBinderLight';
+import { blazeMaterial, fireMaterial, waveMaterial } from '../../src/game/crashBlast';
 import { veilMaterial } from '../../src/game/podVeil';
 import { holoMaterial } from '../../src/game/podHolo';
 import { gaugeMaterial } from '../../src/game/gaugesMaterial';
@@ -107,7 +108,7 @@ function podMats(): [string, THREE.Material][] {
   const pen = new Proxy({} as Any, { get: (o, k) => (k in o ? o[k] : k === 'getImageData' || k === 'createImageData' ? blank : k === 'createLinearGradient' || k === 'createRadialGradient' ? () => ({ addColorStop() {} }) : () => undefined) });
   Object.defineProperty(g, 'document', { configurable: true, value: { createElement: () => ({ width: 1, height: 1, getContext: () => pen }) } });
   try {
-    racers = [['podInstrumente', gaugeMaterial(new GaugeRig(), new THREE.Color(1, 0.84, 0.62), new THREE.Color('#ad67ff'))], ['podHull', hullMaterial('#d8482a', '#e8e2d6', '#ff9a3a', 0, 1024)], ['podHullGegner', sharedOpponentHullMaterial(1024)], ['podDuese', petalMaterial()], ['podStrahl', flameMaterial(new THREE.Color('#ff9a3a'), false)], ['podStrahlRaum', plumeMaterial(new THREE.Color('#ff9a3a'), { r: 0.7, len: 5 }, 14)], ['podStrahlGegner', rivalPlume(uniform(0))], ['podSchleier', veilMaterial()], ['podBinderlicht', floorLight()], ['podProjektion', holoMaterial('cinder', new GaugeRig(), new THREE.Color(1, 0.84, 0.62), new THREE.Color('#ad67ff'))]];
+    racers = [['crashFeuer', fireMaterial(22)], ['crashWelle', waveMaterial()], ['crashSchein', blazeMaterial()], ['podInstrumente', gaugeMaterial(new GaugeRig(), new THREE.Color(1, 0.84, 0.62), new THREE.Color('#ad67ff'))], ['podHull', hullMaterial('#d8482a', '#e8e2d6', '#ff9a3a', 0, 1024)], ['podHullGegner', sharedOpponentHullMaterial(1024)], ['podDuese', petalMaterial()], ['podStrahl', flameMaterial(new THREE.Color('#ff9a3a'), false)], ['podStrahlRaum', plumeMaterial(new THREE.Color('#ff9a3a'), { r: 0.7, len: 5 }, 14)], ['podStrahlGegner', rivalPlume(uniform(0))], ['podSchleier', veilMaterial()], ['podBinderlicht', floorLight()], ['podProjektion', holoMaterial('cinder', new GaugeRig(), new THREE.Color(1, 0.84, 0.62), new THREE.Color('#ad67ff'))]];
     for (const [k, m] of Object.entries(sharedPodMaterials(1024))) racers.push([`pod_${k}`, m as THREE.Material]);
   } finally { if (was) Object.defineProperty(g, 'document', was); else delete g.document; }
   return racers;

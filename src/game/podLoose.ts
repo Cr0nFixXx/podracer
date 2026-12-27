@@ -27,18 +27,21 @@ function cutOut(m: THREE.Mesh, full: ArrayLike<number>, start: number, count: nu
 }
 
 export class LooseParts {
-  private readonly on = new Map<string, Flap>(); private readonly q = new THREE.Quaternion();
+  private readonly on = new Map<string, Flap>(); private readonly q = new THREE.Quaternion(); private wasL = 100; private wasR = 100;
+  /** bit i = part i came loose and was patched up in flight: clamps hold it (podWounds.ts) until it goes, comes loose again or the pod is replaced */ held = 0;
   /** `mesh(where, key)` = the merged mesh of a bucket and its untouched index, `hide` cuts a part out of it, `middle` = axis of the engine or cockpit next to a point */
   constructor(private readonly parts: readonly Bruchteil[], private readonly breaks: Map<string, BreakShow>, private readonly mesh: (where: 'cockpit' | number, key: string) => { m: THREE.Mesh; full: ArrayLike<number> } | undefined,
-    private readonly hide: (id: string, off: boolean) => void, private readonly middle: (at: THREE.Vector3) => THREE.Vector3) {}
+    private readonly hide: (id: string, off: boolean) => void, private readonly middle: (at: THREE.Vector3) => THREE.Vector3, /** so many at a time (each one costs draws) */ private readonly most = 99) {}
   get active() { return this.on.size; }
 
   /** `hpL`, `hpR` in 0..100, `mask` = parts already gone, `speed` in m/s */
   step(t: number, hpL: number, hpR: number, mask: number, speed: number) {
+    if (hpL - this.wasL > 25 || hpR - this.wasR > 25) this.held = 0; this.wasL = hpL; this.wasR = hpR; // (a repair is slow, only a new pod is whole at once)
+    this.held &= ~mask;
     for (let i = 0; i < this.parts.length; i++) {
       const part = this.parts[i], lost = !!((mask >> i) & 1), hp = part.side < 0 ? hpL : part.side > 0 ? hpR : Math.min(hpL, hpR), k = looseness(hp, part.step, lost); let f = this.on.get(part.id);
-      if (k < 0.03) { if (f) this.tighten(part.id, lost); continue; }
-      if (!f) { const made = this.loosen(part.id); if (!made) continue; f = made; }
+      if (k < 0.03) { if (f) { this.tighten(part.id, lost); if (!lost && hp < 99) this.held |= 1 << i; } continue; }
+      if (!f) { if (this.on.size >= this.most) continue; const made = this.loosen(part.id); if (!made) continue; f = made; this.held &= ~(1 << i); }
       const wind = Math.min(1, speed / 90), ph = i * 2.1, beat = Math.sin(t * 13.7 + ph) * Math.sin(t * 7.9 + ph * 1.7), jolt = Math.sin(t * 41 + ph) * 0.18;
       const angle = k * (0.03 + wind * (0.075 + 0.07 * beat + 0.03 * jolt)); this.q.setFromAxisAngle(f.axis, angle);
       for (const { g, home } of f.groups) { g.quaternion.copy(this.q); g.position.copy(home).addScaledVector(f.out, k * (0.012 + 0.02 * wind + 0.006 * jolt)); }

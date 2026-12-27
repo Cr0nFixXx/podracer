@@ -97,6 +97,25 @@ win.look = async (idx: number, quality: number, from: [number, number, number], 
   const saved = await saveFrame(o.save); cam.fov = 40; return `${BACKEND} ${PODS[idx].id} q${quality} calls=${r.info.render.drawCalls} tris=${r.info.render.triangles}${saved}`;
 };
 
+/** Every place where a Bruchteil of this racer sat, close up (up to six cells). `held: true` = the parts came loose and were patched up: clamps.
+ *  `await wounds(25, { rival?, held?, save: 'name' })` */
+win.wounds = async (idx: number, o: ShowOpts & { held?: boolean } = {}) => {
+  if (pod) { scene.remove(pod.group); pod.dispose(); } const def = PODS[idx], parts = damageModel(def.id).parts; pod = build(idx, o.quality ?? 3, !!o.rival, false, o); scene.add(pod.group); const p = pod;
+  if (o.held) for (const step of [50, 35, 20]) for (let h = step + 1; h < step + 14; h += 2) settle(p, 1.3 + h, 0, 0, h / 100, h / 100, 0.03); else { p.setParts((1 << parts.length) - 1); settle(p, 1.3, 0, 0, 0.6, 0.6, 0.03); for (let i = 0; i < 8; i++) p.update(9 + i * 0.1, 0.4, 0, 0, 0.6, 0.6, 0.03, { steer: 0, roll: 0, shake: 0 }); }
+  p.group.updateMatrixWorld(true); r.setScissorTest(true); cam.near = 0.1; cam.fov = 38; cam.aspect = (W / 3) / (H / 2); cam.updateProjectionMatrix(); const at = new THREE.Vector3(), L = podLayout(def), axes = [...L.engines.map(e => new THREE.Vector3(e.x, e.y, e.z)), new THREE.Vector3(0, L.cockpit.y, L.cockpit.z)];
+  const wound = (i: number) => { // middle of what this part alone leaves behind
+    const box = new THREE.Box3(), v = new THREE.Vector3(); if (!o.held) { p.setParts(1 << i); p.update(11 + i, 0.4, 0, 0, 0.6, 0.6, 0.03, { steer: 0, roll: 0, shake: 0 }); }
+    p.group.traverse(q => { const m = q as THREE.Mesh; if (!m.isMesh || !m.name.startsWith('Risse') || !m.visible || o.held) return; const ix = m.geometry.index!, n = m.geometry.drawRange.count; for (let k = 0; k < n; k += 5) box.expandByPoint(p.body.worldToLocal(m.localToWorld(v.fromBufferAttribute(m.geometry.attributes.position, ix.getX(k))))); });
+    if (!o.held) { p.setParts((1 << parts.length) - 1); p.update(12 + i, 0.4, 0, 0, 0.6, 0.6, 0.03, { steer: 0, roll: 0, shake: 0 }); } if (box.isEmpty()) { p.partBody(i, at); return 1; } box.getCenter(at); return Math.max(0.6, box.getSize(v).length() * 0.62);
+  };
+  for (let i = 0; i < Math.min(6, parts.length); i++) {
+    const far = wound(i), near = axes.reduce((b, q) => (Math.hypot(q.x - at.x, q.y - at.y, (q.z - at.z) * 0.4) < Math.hypot(b.x - at.x, b.y - at.y, (b.z - at.z) * 0.4) ? q : b)), out = new THREE.Vector3(at.x - near.x, at.y - near.y, 0); if (out.length() < 0.1) out.set(0, 1, 0); out.normalize();
+    const eye = at.clone().addScaledVector(out, 1.5 * far + 0.5).add(new THREE.Vector3(0, 0.5 * far, -1.1 * far)); cam.position.copy(p.body.localToWorld(eye)); cam.lookAt(p.body.localToWorld(at.clone().addScaledVector(out, -0.25))); sky.mesh.position.copy(cam.position);
+    const x = (i % 3) * W / 3, y = Math.floor(i / 3) * H / 2; r.setViewport(x, y, W / 3, H / 2); r.setScissor(x, y, W / 3, H / 2); await r.renderAsync(scene, cam);
+  }
+  r.setScissorTest(false); r.setViewport(0, 0, W, H); const saved = await saveFrame(o.save); cam.fov = 40; return `${BACKEND} ${def.id} ${parts.map(q => q.id).join(' · ')}${saved}`;
+};
+
 /** The pilot's view as one full frame: the game's cockpit camera (79°, 0.8 m near plane). The drive data are what the instruments show.
  *  `await seat(25, 3, { kmh: 640, throttle: 1, heat: 0.4, hpL: 0.9, hpR: 0.4, alt: 1.6, save: 'name' })`; `zoom` narrows the picture, `down` tilts it. */
 win.seat = async (idx: number, quality = 3, o: ShowOpts & { kmh?: number; throttle?: number; hpL?: number; hpR?: number; alt?: number; zoom?: number; down?: number; t?: number } = {}) => {

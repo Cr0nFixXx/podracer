@@ -8,13 +8,19 @@ const crease = (x: number, y: number, z: number) => {
   return (1 - 2*Math.abs(a))*0.62 + (1 - 2*Math.abs(b))*0.38;
 };
 
+const factory = new WeakMap<THREE.BufferGeometry, Float32Array>();
+/** Corners of a bucket as they left the works, also when its hull is dented by now. */
+export const restPositions = (g: THREE.BufferGeometry) => factory.get(g) ?? (g.attributes.position.array as ArrayLike<number>);
+/** `view` shares the corners of `g`: it shares what they were as well */
+export const restAs = (view: THREE.BufferGeometry, g: THREE.BufferGeometry) => { const r = factory.get(g); if (r) factory.set(view, r); };
+
 /** Interpolate four adjacent lattice nodes on each panel. Each build owns
  * its buckets, so a hit never edits the cached factory geometry of a rival. */
-function attach(g: THREE.BufferGeometry, cage: CrushCage, pivot: THREE.Vector3) {
+function attach(g: THREE.BufferGeometry, cage: CrushCage, pivot: THREE.Vector3, ownNormals = false) {
   const attr = g.getAttribute('position') as THREE.BufferAttribute;
   const normals = g.getAttribute('normal') as THREE.BufferAttribute;
   const originalNormals = new Float32Array(normals.array);
-  const rest = new Float32Array(attr.array), { box } = cage;
+  const rest = new Float32Array(attr.array), { box } = cage; factory.set(g, rest);
   const binding = new Float32Array(attr.count*5);
   for (let i = 0; i < attr.count; i++) {
     const x = (rest[i*3] + pivot.x - box.x)/box.rx;
@@ -54,7 +60,7 @@ function attach(g: THREE.BufferGeometry, cage: CrushCage, pivot: THREE.Vector3) 
       }
       if (mask8) mask8.needsUpdate = true;
     }
-    attr.needsUpdate = true;
+    attr.needsUpdate = true; if (ownNormals) return; // (torn edges draw a part of their triangles only: the others would lose their shading)
     // Keep factory split normals when the damage is reset. Only rebuild
     // lighting on the damaged parts, not all 22 racers every frame.
     if (!c || c.strain < 0.003) {
@@ -68,9 +74,9 @@ function attach(g: THREE.BufferGeometry, cage: CrushCage, pivot: THREE.Vector3) 
 
 export function softSkin(model: HeroAssembly | RivalAssembly) {
   const parts = [...model.banks, { buckets: model.cockpit, pivot: new THREE.Vector3() }];
-  const bindings = parts.map(() => ({ version: 0, draws: [] as ReturnType<typeof attach>[] }));
+  const bindings = parts.map(() => ({ version: 0, draws: [] as ReturnType<typeof attach>[], late: [] as THREE.BufferGeometry[] }));
   let previous: Chassis | undefined;
-  return (frame?: Chassis) => {
+  const deform = (frame?: Chassis) => {
     if (!frame && !previous) return;
     for (let i = 0; i < parts.length; i++) {
       const link = bindings[i], cage = frame?.cages[i];
@@ -85,9 +91,13 @@ export function softSkin(model: HeroAssembly | RivalAssembly) {
           for (const leaf of engine.flaps) link.draws.push(attach(leaf.geo, cage, bank.pivot));
         }
       }
+      if (cage?.version && link.late.length) for (const g of link.late.splice(0)) link.draws.push(attach(g, cage, parts[i].pivot, true));
       for (const write of link.draws) write(cage);
       link.version = cage?.version ?? 0;
     }
     previous = frame;
   };
+  /** torn edges and clamps (podWounds.ts) bend with the hull they sit on */
+  const add = (where: 'cockpit' | number, g: THREE.BufferGeometry) => { const link = bindings[where === 'cockpit' ? parts.length - 1 : where]; if (link) { link.late.push(g); link.version = -1; } };
+  return Object.assign(deform, { add });
 }

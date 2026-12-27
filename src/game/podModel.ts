@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { binderTint, PILOTS, type PodDef } from './data';
-import { assembleHero, assembleRival, bindExhaust, segFor, skinPoint, socketFrame, stackPhase, STACK_TRAVEL, visibleIndices, type BreakShow, type PartRange } from './podAssembly';
+import { assembleHero, assembleRival, bakeHullVertexColors, bindExhaust, segFor, skinPoint, socketFrame, stackPhase, STACK_TRAVEL, visibleIndices, type BreakShow, type PartRange } from './podAssembly';
 import { damageModel } from './podDamage';
 import { tuneTiers, type KitSpec } from './podKitParts';
 import type { StatKey } from './data';
 import { LAMP_VERTS } from './podCockpits';
-import { softSkin } from './softSkin';
+import { restAs, softSkin } from './softSkin';
 import { fragmentSource } from './wreckage';
 import { pilotMotion } from './pilotMotion';
 import type { Chassis } from './softBody';
@@ -17,8 +17,10 @@ import { lampSockets } from './lights';
 import { jetBoxes, jetRuns, plumeBox, plumeMaterial, rivalPlume } from './render/exhaust';
 import { BinderLight } from './podBinderLight';
 import { HoverPads, stillAir, type Air, type Flyer } from './podHover';
-import { podLayout } from './podLayouts';
+import { podLayout, type PodLayout } from './podLayouts';
 import { LooseParts } from './podLoose';
+import { Scars, type Where } from './podWounds';
+import { MASK } from './forge';
 import { veilAmount, veilGeometry, veilMaterial } from './podVeil';
 import { CH, GaugeRig } from './gauges';
 import { gaugeMaterial } from './gaugesMaterial';
@@ -81,13 +83,55 @@ function floatingEngines(root: THREE.Group) {
 
 function rig(model: ReturnType<typeof assembleHero> | ReturnType<typeof assembleRival>, phase: number) {
   const pose = pilotMotion(model, phase), deform = softSkin(model);
-  return (t: number, throttle: number, boost: number, brake: number, driver?: Driver) => {
+  return Object.assign((t: number, throttle: number, boost: number, brake: number, driver?: Driver) => {
     pose(t, driver?.steer ?? 0, throttle, boost, brake, driver?.roll ?? 0, driver?.shake ?? 0);
     deform(driver?.structure);
-  };
+  }, { bend: deform.add });
 }
 
+/** The axis of the engine or cockpit next to a point: from there a loose part lifts off and a torn edge points away. */
+function axisFinder(L: PodLayout, pivot: (where: Where) => THREE.Vector3 | undefined) {
+  const axes = [...L.engines.map(e => new THREE.Vector3(e.x, e.y, e.z)), new THREE.Vector3(0, L.cockpit.y, L.cockpit.z)], far = (q: THREE.Vector3, at: THREE.Vector3) => Math.hypot(q.x - at.x, q.y - at.y, (q.z - at.z) * 0.4);
+  const body = (at: THREE.Vector3) => axes.reduce((best, q) => (far(q, at) < far(best, at) ? q : best));
+  return { body, /** the same in the space of a bank */ local: (where: Where, at: THREE.Vector3) => { const p = pivot(where); return p ? body(at.clone().add(p)).clone().sub(p) : body(at); } };
+}
+/** Buckets with every triangle they were built with, whatever `Hider` has cut out by now. */
+function wholeBuckets(buckets: Map<string, THREE.BufferGeometry>, hiderOf: (key: string) => Hider | undefined) {
+  return new Map([...buckets].map(([k, g]) => { const h = hiderOf(k); if (!h) return [k, g] as const; const q = new THREE.BufferGeometry(); q.setAttribute('position', g.attributes.position); q.setAttribute('normal', g.attributes.normal); q.setIndex(new THREE.BufferAttribute(h.whole, 1)); restAs(q, g); return [k, q] as const; }));
+}
+
+/** What is left of a pod when it blows up: one engine bank or the cockpit, copied as it looked in that moment, centred on its own middle and placed in the world. */
+export interface WreckPiece { side: -1 | 0 | 1; group: THREE.Group; /** half its size, m */ half: THREE.Vector3; /** metals that still glow (`userData.glow`, 0 … 1) */ hot: THREE.Mesh[]; dispose(): void }
+/** a mesh in its new dress, null = it does not survive */ type Dress = (m: THREE.Mesh) => { mat: THREE.Material; data: Record<string, unknown>; paint?: (g: THREE.BufferGeometry, src: THREE.BufferGeometry) => string[]; hull?: boolean } | null;
+/** `flat`: only the meshes that hang directly on `root` */
+function wreckPieces(roots: { side: -1 | 0 | 1; root: THREE.Object3D; flat?: boolean }[], dress: Dress): WreckPiece[] {
+  return roots.map(({ side, root, flat }) => {
+    root.updateWorldMatrix(true, true); const inv = root.matrixWorld.clone().invert(), group = new THREE.Group(), box = new THREE.Box3(), all: THREE.Mesh[] = [], hot: THREE.Mesh[] = [], shared: [THREE.BufferGeometry, string[]][] = [];
+    root.traverseVisible(o => {
+      const m = o as THREE.Mesh, d = m.isMesh && (!flat || m.parent === root) ? dress(m) : null; if (!d || !m.geometry.index) return;
+      // dents and lost parts change these buffers when the pod is whole again, so the wreck keeps copies. The rest is shared
+      const src = m.geometry, g = new THREE.BufferGeometry(), lent: string[] = []; for (const [k, at] of Object.entries(src.attributes)) { const own = k === 'position' || k === 'normal' || k === MASK; g.setAttribute(k, own ? (at as THREE.BufferAttribute).clone() : at); if (!own) lent.push(k); }
+      g.setIndex(new THREE.BufferAttribute(src.index!.array.slice(0, Math.min(src.index!.count, src.drawRange.count)), 1)); if (d.paint) lent.push(...d.paint(g, src)); shared.push([g, lent]);
+      const c = new THREE.Mesh(g, d.mat); c.userData = d.data; c.castShadow = !!d.hull; c.receiveShadow = true; c.matrix.multiplyMatrices(inv, m.matrixWorld); c.matrixAutoUpdate = false; all.push(c); if (d.data.glow !== undefined && !d.hull) hot.push(c);
+      if (d.hull) { g.computeBoundingBox(); box.union(g.boundingBox!.clone().applyMatrix4(c.matrix)); }
+    });
+    const mid = box.isEmpty() ? new THREE.Vector3() : box.getCenter(new THREE.Vector3()), half = box.isEmpty() ? new THREE.Vector3(1, 1, 2) : box.getSize(new THREE.Vector3()).multiplyScalar(0.43), away = new THREE.Matrix4().makeTranslation(-mid.x, -mid.y, -mid.z);
+    for (const c of all) { c.matrix.premultiply(away); group.add(c); } root.matrixWorld.decompose(new THREE.Vector3(), group.quaternion, new THREE.Vector3()); group.position.copy(mid).applyMatrix4(root.matrixWorld); group.name = 'Wrackteil';
+    return { side, group, half: half.max(new THREE.Vector3(0.4, 0.4, 0.6)), hot, dispose: () => { for (const [g, lent] of shared) { for (const k of lent) g.deleteAttribute(k); g.dispose(); } } };
+  });
+}
+/** the hull of the player in the paint of the Gegner: that shader knows soot, and it is compiled already */
+function burntHull(c1: string, c2: string, livery: number) {
+  const done = new WeakMap<THREE.BufferGeometry, THREE.BufferAttribute>(); let still4: THREE.BufferAttribute | null = null, still2: THREE.BufferAttribute | null = null;
+  const colour = (src: THREE.BufferGeometry) => { let c = done.get(src); if (!c) { const g = new THREE.BufferGeometry(); for (const [k, a] of Object.entries(src.attributes)) if (k !== 'color') g.setAttribute(k, a); bakeHullVertexColors(g, c1, c2, livery); done.set(src, c = g.attributes.color as THREE.BufferAttribute); } return c; };
+  return { /** while the race loads: a hull of 200,000 corners takes its time */ ready(list: THREE.BufferGeometry[]) { const n = Math.max(1, ...list.map(g => g.attributes.position.count)); for (const g of list) colour(g); if (!still4 || still4.count < n) { still4 = new THREE.BufferAttribute(new Float32Array(n * 4), 4); still2 = new THREE.BufferAttribute(new Float32Array(n * 2), 2); } },
+    paint(g: THREE.BufferGeometry, src: THREE.BufferGeometry) { this.ready([src]); g.setAttribute('color', colour(src)); g.setAttribute('aFlap', still4!); g.setAttribute('aFlapPhi', still2!); return ['color', 'aFlap', 'aFlapPhi']; } };
+}
+const SOOT = 0.94;
+
 export interface PodVisual {
+  /** the pieces of a pod that has just blown up (crashShow.ts takes them over) */
+  wreck: (side: -1 | 0 | 1) => WreckPiece[];
   group: THREE.Group;
   body: THREE.Group;
   /** Left [0] & right [1] articulated engine assemblies (dynamically heave & pitch when steering!) */
@@ -127,6 +171,8 @@ export interface PodVisual {
   hitMark?: (x: number, y: number, z: number, strength: number) => void;
   /** hero pod: wipes all Treffermarken (respawn) */
   clearMarks?: () => void;
+  /** hero pod: works out all torn edges now (0.1 to 0.5 s), so that none is due in the race */
+  sewSeams?: () => void;
   dispose: () => void;
 }
 
@@ -250,7 +296,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     const M = A.mid, detail = new THREE.Group(), nearGrp = new THREE.Group(), midGrp = new THREE.Group(); body.add(detail); detail.add(nearGrp); if (M) { midGrp.visible = false; detail.add(midGrp); }
     const animateMid = M && rig(M, pilot.skill*27), midEngines: THREE.Object3D[] = [];
     const lamps = lampSockets(def.id, A, seg, kit.intake, detail);
-    const hiders: Hider[] = []; // meshes that carry Bruchteile
+    const hiders: Hider[] = [], nearHiders: Hider[] = [], oppAt = new Map<string, THREE.Mesh>(); // meshes that carry Bruchteile; those of the near stage by bucket
     const sootMeshes: { m: THREE.Mesh; where: 'cockpit' | number }[] = []; // hull meshes: soot per mesh (userData.scorch)
     const hotMeshes: { m: THREE.Mesh; side: number }[] = [];               // metals that glow at the nozzle (userData.glow)
     const plumes: { m: THREE.Mesh; side: number }[] = [];                  // one merged plume mesh per engine side (userData.power)
@@ -268,7 +314,9 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
         m.userData.glow = 0; if (where !== 'cockpit' && k !== 'hull') hotMeshes.push({ m, side: A.banks[where].side });
         if (k === 'hull') { m.userData.scorch = 0; m.userData.flapAngle = 0; sootMeshes.push({ m, where }); }
         parent.add(m);
-        const rg = rangesIn(breaks, where, k); if (rg.length) hiders.push(new Hider(m, rg));
+        const rg = rangesIn(breaks, where, k), run = where === 'cockpit' && (breaks === A.breaks ? A : A.mid)?.pilotRuns.get(k); if (run && run.count) rg.push({ id: PILOT, ...run });
+        const h = rg.length ? new Hider(m, rg) : null; if (h) hiders.push(h);
+        if (breaks === A.breaks) { oppAt.set(`${where}/${k}`, m); if (h) nearHiders.push(h); }
       }
     };
 
@@ -341,7 +389,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
       const sp = steerRig.step(t, driver?.steer ?? 0, driver?.rollCtl ?? 0, throttle, boost, driver?.input?.brake ?? 0, airbrake, left, right, driver?.slideK ?? 0, 0.78);
       if (detail.visible) {
         float(t, driver, throttle, boost, dmgL, dmgR, left, right); applyOppBanks();
-        if (nearGrp.visible) animate(t, throttle, boost, airbrake, driver);
+        if (nearGrp.visible) { battle(t, dtR, dmgL * 100, dmgR * 100, driver); animate(t, throttle, boost, airbrake, driver); }
         if (midGrp.visible) animateMid?.(t, throttle, boost, airbrake, driver);
         for (const { m, where } of sootMeshes) {
           if (where !== 'cockpit') m.userData.flapAngle = servos.angle(A.banks[where].side);
@@ -384,20 +432,35 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     };
     // Bruchteile: geometry is cut out of the shared-material meshes (no extra draws, no extra pipelines); a rotor swaps to its damaged twin
     const engineOut = A.layout.engines.map(() => false);
-    const setParts = partsSwitch(def.id, A.breaks, hiders, (_id, lost, sh) => {
+    // loose panels, torn edges and clamps: on Ultra and Extrem, on the near stage only
+    const model = damageModel(def.id), axis = axisFinder(A.layout, w => (w === 'cockpit' ? undefined : A.banks[w].pivot)); let gone = 0;
+    const loose = quality >= 3 ? new LooseParts(model.parts, A.breaks, (where, key) => { const m = oppAt.get(`${where}/${key}`), h = m && nearHiders.find(q => q.is(m)); return m && h ? { m, full: h.whole } : undefined; }, (id, off) => { for (const h of nearHiders) if (h.set(id, off)) h.apply(); }, axis.body, 2) : null;
+    const scars = quality >= 3 ? new Scars({ id: def.id, parts: model.parts, breaks: A.breaks, banks: A.banks.length, middle: axis.local, fine: false, material: shared.steel, parent: w => (w === 'cockpit' ? nearGrp : engines[w]), keep: g => A.owned.push(g), bend: animate.bend,
+      intact: w => wholeBuckets(w === 'cockpit' ? A.cockpit : A.banks[w].buckets, k => { const m = oppAt.get(`${w}/${k}`); return m && nearHiders.find(q => q.is(m)); }) }) : null;
+    const battle = (t: number, dt: number, hpL: number, hpR: number, driver?: Driver) => { if (!loose || !scars) return; loose.step(t, hpL, hpR, gone, driver?.vel ? Math.hypot(driver.vel.x, driver.vel.z) : 0); scars.step(dt, gone, loose.held); };
+    const switchParts = partsSwitch(def.id, A.breaks, hiders, (_id, lost, sh) => {
       for (const e of sh.engines) engineOut[e] = lost;
       for (const e of sh.fans) for (const r of oppRotors) if (r.engine === e && r.lost) r.m.geometry = lost ? r.lost : r.geo;
     });
+    const setParts = (mask: number) => { gone = mask; switchParts(mask); };
     const partBody = (i: number, out: THREE.Vector3) => { const sh = A.breaks.get(damageModel(def.id).parts[i]?.id ?? ''); return sh ? out.copy(sh.center) : out.set(0, 0, 0); };
-    const dispose = () => { A.owned.forEach(g => g.dispose()); };
+    const dispose = () => { loose?.dispose(); A.owned.forEach(g => g.dispose()); };
+    const metals = new Set<THREE.Material>([shared.castAlloy, shared.trimAlloy, shared.steel, shared.dark, shared.copper, shared.chrome, shared.carbon]);
+    const wreck = (side: -1 | 0 | 1) => {
+      const close = nearGrp.visible || !M, E = close ? engines : midEngines, empty = (on: boolean) => { for (const h of hiders) if (h.set(PILOT, on)) h.apply(); }; empty(true); applyOppBanks();
+      const out = wreckPieces([...A.banks.map((b, i) => ({ side: b.side, root: E[i] })), { side: 0 as const, root: close ? nearGrp : midGrp, flat: true }].filter(q => q.side === side), m => (m.material === oppHull ? { mat: oppHull, data: { scorch: SOOT, flapAngle: m.userData.flapAngle ?? 0, glow: 0 }, hull: true }
+        : metals.has(m.material as THREE.Material) || m.material === shaftMat ? { mat: m.material as THREE.Material, data: { glow: 1 } } : oppPetals.some(p => p.m === m) ? { mat: m.material as THREE.Material, data: { ...m.userData, heat: 1, glow: 1 } } : null));
+      empty(false); return out;
+    };
     const exhaustWorld = bindExhaust(A, body, engines, detail, drive.aim);
-    return { group, body, engines, drive, lamps, smoke: engineOut.map(() => new EngineSmoke()), exhaustLocal: A.exhaustLocal, exhaustWorld, eye: A.eye, hood: A.hood, hotSpots: hotSpots(A.layout, A.banks, seg), air, update, setEngineMotion, setDistance, setParts, engineOut, partBody, fragments: fragmentSource(A, def.id, colors), dispose };
+    return { wreck, group, body, engines, drive, lamps, smoke: engineOut.map(() => new EngineSmoke()), exhaustLocal: A.exhaustLocal, exhaustWorld, eye: A.eye, hood: A.hood, hotSpots: hotSpots(A.layout, A.banks, seg), air, update, setEngineMotion, setDistance, setParts, engineOut, partBody, fragments: fragmentSource(A, def.id, colors), dispose };
   }
 
   // ==================== FULL HERO PLAYER / HANGAR POD ====================
   const A = assembleHero(def, seg, pilot.head, kit);
   const lamps = lampSockets(def.id, A, seg, kit.intake);
   const animate = rig(A, pilot.skill*27);
+  const axis = axisFinder(A.layout, w => (w === 'cockpit' ? undefined : A.banks[w].pivot));
   body.position.z = A.bodyZ;
   const liv = opts?.pattern !== undefined && opts.pattern >= 0 ? opts.pattern : A.layout.livery;
   const hullL = hullMaterial(colors[0], colors[1], colors[2], liv, texSize, fin, opts?.partColor, relief);
@@ -521,6 +584,8 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
   }
   const cabinTone = new THREE.Color(...consoleLight(A.layout.cockpit.design ?? def.id)), cabinRed = new THREE.Color(1, 0.09, 0.03);
   if (cabin && A.gauges) { const box = A.gauges.boundingBox ?? (A.gauges.computeBoundingBox(), A.gauges.boundingBox!); box.getCenter(cabin.at.value).lerp(A.eye, 0.34); (hullC.userData.u as HullU).uArc.value.set(cabin.at.value.x, cabin.at.value.y, cabin.at.value.z, 0.09); }
+  const scars = seg >= 28 ? new Scars({ id: def.id, parts: damageModel(def.id).parts, breaks: A.breaks, banks: A.banks.length, middle: axis.local, fine: seg >= 40, material: shared.steel, parent: w => (w === 'cockpit' ? ckView : engines[w]), keep: g => A.owned.push(g), bend: animate.bend,
+    intact: w => wholeBuckets(w === 'cockpit' ? A.cockpit : A.banks[w].buckets, k => { const m = meshAt.get(`${w}/${k}`); return m && hiders.find(q => q.is(m)); }) }) : null;
   const cabMesh = new THREE.Mesh(A.cables, cabMat); cabMesh.castShadow = false; cabMesh.receiveShadow = true; body.add(cabMesh);
 
   let binderU: FxU | null = null;
@@ -597,6 +662,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
     const stPose = steerRig.step(t, driver?.steer ?? 0, driver?.rollCtl ?? 0, throttle, boostK, driver?.input?.brake ?? 0, airbrake, hYL, hYR, driver?.slideK ?? 0);
     float(t, driver, thrK, boostK, dmgL, dmgR, hYL, hYR);
     loose?.step(t, dmgL * 100, dmgR * 100, gone, driver?.vel ? Math.hypot(driver.vel.x, driver.vel.z) : 0);
+    scars?.step(dtF, gone, loose?.held ?? 0);
     applyHeroBanks();
     applyCockpitPose();
     cabFlex.value.set(stPose.cableSag, stPose.cableWhip, t, boostK);
@@ -687,9 +753,7 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
   // Bruchteile: geometry is cut out of its meshes (no extra draws), engines flame out, a rotor swaps to its damaged twin; the energy link stays live
   let gone = 0;
   const hideOne = (id: string, off: boolean) => { for (const h of hiders) if (h.set(id, off)) h.apply(); };
-  const axes = [...A.layout.engines.map(e => new THREE.Vector3(e.x, e.y, e.z)), new THREE.Vector3(0, A.layout.cockpit.y, A.layout.cockpit.z)];
-  const loose = seg >= 40 ? new LooseParts(damageModel(def.id).parts, A.breaks, (where, key) => { const m = meshAt.get(`${where}/${key}`), h = m && hiders.find(q => q.is(m)); return m && h ? { m, full: h.whole } : undefined; }, hideOne,
-    at => axes.reduce((best, q) => (Math.hypot(q.x - at.x, q.y - at.y, (q.z - at.z) * 0.4) < Math.hypot(best.x - at.x, best.y - at.y, (best.z - at.z) * 0.4) ? q : best))) : null;
+  const loose = seg >= 40 ? new LooseParts(damageModel(def.id).parts, A.breaks, (where, key) => { const m = meshAt.get(`${where}/${key}`), h = m && hiders.find(q => q.is(m)); return m && h ? { m, full: h.whole } : undefined; }, hideOne, axis.body) : null;
   const switchParts = partsSwitch(def.id, A.breaks, hiders, (_id, lost, sh) => {
     for (const e of sh.engines) engineOut[e] = lost;
     for (const e of sh.fans) { const fg = fanGeo[e], fm = fans.find(f => f.userData.engine === e); if (fg?.lost && fm) fm.geometry = lost ? fg.lost : fg.fan; }
@@ -720,6 +784,16 @@ export function buildPodModel(def: PodDef, colors: [string, string, string], qua
   };
   const clearMarks = () => { for (const h of hulls) for (const u of h) u.value.set(0, 0, 0, 0); };
   const dispose = () => { loose?.dispose(); own.forEach(m => m.dispose()); A.owned.forEach(g => g.dispose()); };
+  const burnt = burntHull(colors[0], colors[1], liv);
+  const wreck = (side: -1 | 0 | 1) => {
+    const was = inside, dark = sharedOpponentHullMaterial(1024, relief), paint = (g: THREE.BufferGeometry, src: THREE.BufferGeometry) => burnt.paint(g, src), keyOf = (m: THREE.Material) => (m === hullL || m === hullR || m === hullC ? 'hull' : Object.keys(shared).find(k => shared[k] === m || cabin?.mats[k] === m));
+    setCockpitView(false); for (const h of hiders) if (h.set(PILOT, true)) h.apply();
+    const out = wreckPieces([...A.banks.map((b, i) => ({ side: b.side, root: engines[i] })), { side: 0 as const, root: ckGrp }].filter(q => q.side === side), m => {
+      const k = keyOf(m.material as THREE.Material); if (petals.some(p => p.m === m)) return { mat: m.material as THREE.Material, data: { ...m.userData, heat: 1, glow: 1 } }; if (m.material === shaftMat) return { mat: shaftMat, data: { glow: 1 } };
+      return !k || k === 'glass' || flaps.some(f => f.m === m.parent) ? null : k === 'hull' ? { mat: dark, data: { scorch: SOOT, flapAngle: 0, glow: 0 }, paint, hull: true } : { mat: shared[k], data: { glow: 1 } };
+    });
+    for (const h of hiders) if (h.set(PILOT, false)) h.apply(); setCockpitView(was); return out;
+  };
   const exhaustWorld = bindExhaust(A, body, engines, undefined, drive.aim);
-  return { group, body, engines, drive, lamps, smoke: engineOut.map(() => new EngineSmoke()), exhaustLocal: A.exhaustLocal, exhaustWorld, eye: A.eye, cockpitFrame: ckGrp, hood: A.hood, hotSpots: hotSpots(A.layout, A.banks, seg), air, update, setEngineMotion, setDistance: () => {}, setCockpitSway, setCockpitView, setParts, engineOut, partBody, fragments: fragmentSource(A, def.id, colors), hitMark, clearMarks, dispose };
+  return { wreck, group, body, engines, drive, lamps, smoke: engineOut.map(() => new EngineSmoke()), exhaustLocal: A.exhaustLocal, exhaustWorld, eye: A.eye, cockpitFrame: ckGrp, hood: A.hood, hotSpots: hotSpots(A.layout, A.banks, seg), air, update, setEngineMotion, setDistance: () => {}, setCockpitSway, setCockpitView, setParts, engineOut, partBody, fragments: fragmentSource(A, def.id, colors, scars?.fray), sewSeams: () => { scars?.all(); burnt.ready([...A.banks.map(b => b.buckets), A.cockpit].flatMap(b => b.get('hull') ?? [])); }, hitMark, clearMarks, dispose };
 }

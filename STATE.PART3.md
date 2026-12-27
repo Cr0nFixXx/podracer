@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Session Branch:** `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`
 
-**Last Successful Commit:** `a662c42` (3A, 3B, 3D, 3E, 3F, 3J an allen 26 Racern, 3C am Cinder, 3G Teil 1)
+**Last Successful Commit:** `2edb888` (Pflichtprüfung am 27.12. bestanden: 500 Modultests, alle fünf Prüfungen)
 
 **Remote:** `origin`
 
@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ## TASK DESCRIPTION
 
-**Session Number:** 4
+**Session Number:** 5
 
 **Goal:** 26 Pods, ihre Cockpits, Fahrer und Schäden auf das Niveau des Demo-Racers heben.
 
@@ -38,7 +38,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
    - [x] *3F: Schwebephysik*
    - [ ] *3G: Schadensmodell*
    - [ ] *3H: Crash und Explosion*
-   - [ ] *3I: Cockpits und Armaturen*
+   - [x] *3I: Cockpits und Armaturen*
    - [ ] *3J: Fahrer*
    - [ ] *3K: Animationen*
    - [ ] *3L: Tuning- und Style-Teile*
@@ -75,24 +75,21 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### CURRENT PART/STEP
 
-**Step:** 3I
+**Step:** 3H
 
 **Status:** `PENDING_CHECKS`
-**Anmerkung vom User (27.12., umgesetzt, Freigabe offen):** Die cockpits sehen besser aus aber, viele wirken nicht futuristisch genug. Bitte verbessern. → [Bericht mit Bildern](docs/verlauf/teil3/2026-12-27-cockpits-licht.md)
 
-**Neue Anmerkung vom User:** das passt erstmal. später eventuell noch einmal die anzeigen überarbeiten (keine analogen). arbeite aber erst einmal an den restlichen schritten weiter und notiere dir dies für später. 
-
-- **3I, alle 26 Racer, zweiter Durchgang:** zwei Projektionen je Racer (`podHolo.ts`, acht Arten), leuchtende Skalen statt Zifferblättern, Lichtkanten, schmale schwarze Rahmen, dunkler Innenraum.
-- **3F, abgenommen:** vier Hubpunkte je Triebwerk, zwei am Cockpit (`podHover.ts`), Regler „Schwebeunruhe der Pods“. Nur Darstellung: `physics.ts` ist unverändert, Zeiten, KI und Online bleiben gleich.
-- **3G, Teil 1:** Teile lösen sich ab 9 Punkten über ihrer Schwelle und flattern (Spieler, ab Ultra), Falten und blankes Metall in Dellen, Dampf, Rumpfbrand, Fehlzündung, Löschschaum. Offen: neue Reißkanten der Bruchteile, lose Teile bei Gegnern, Notklammern.
-- **Freigabe offen (3I, 3J):** Der Auftraggeber hat Cockpits und Köpfe noch nicht abgenommen.
-- **3I, alle 26 Racer:** `podConsoles.ts` mit einem eigenen Pult je Racer aus tiefen Bausteinen (Dosen, versenkte Schirme, Hauben, Röhren, Seitenkonsolen). `gauges.ts` kann 17 Arten von Anzeigen, alle mit Fahrdaten. Mindestschrift 15 Pixel, aus dem Abstand zum Auge berechnet. Kabinenlicht aus Instrumenten und Warnungen, Scheibe mit Staub, Reif und Tropfen aus `COAT`.
-- **3J, alle 26 Racer ab Ultra:** Anzug mit Falten, Gurte, greifende Handschuhe und Hebel aus `pilotForge.ts`, Köpfe aus `pilotHeads.ts`: neun Kopftypen modelliert, Augen hinter Lidern, Fell, gefleckte Haut, sechs eigene Helme. Offen: Jubel, Porträts.
+- **3G, fertig, Prüfung läuft:** Bruchstellen und Notklammern (`podWounds.ts`), lose Teile auch bei Gegnern, ausgefranste Bruchstücke, schwebende Halter an Vrak und Voltspire behoben. [Bericht](docs/verlauf/teil3/2026-12-27-schaden-und-crash.md)
+- **3H, fertig, Prüfung läuft:** Wrack aus drei Teilen, Explosion mit Volumen, Schleifspuren, brennende Wracks bis Rennende, Schadenskamera mit Schalter (`crash.ts`, `crashBlast.ts`, `crashShow.ts`).
+- **3I, vom Auftraggeber angenommen („das passt erstmal“, 27.12.).**
+- **3J, offen:** Jubel (mit 3K), Porträts (mit 3N). Köpfe noch nicht ausdrücklich abgenommen.
 - **3C, fertig am Cinder:** Segmentring (`podRings.ts`). Offen: Schuppenfächer, Lamellenfeld, Spreizkiemen, Schwenkflügel (mit den Racern aus 3M), Versatz oben/unten beim Nicken.
+
+**Für später notiert (Auftraggeber, 27.12.):** Anzeigen in den Cockpits noch einmal überarbeiten, keine analogen. Erst nach den übrigen Schritten.
 
 ### NEXT STEP
 
-Zuerst `/root/g_final.log` auf der CPU-Maschine lesen: Ergebnis der Pflichtprüfung für `2edb888` (Modultests aller Pod-Gruppen sind grün). Danach Freigabe für Cockpits und Köpfe einholen, 3G fertigstellen (Reißkanten, lose Teile bei Gegnern, Notklammern), 3H beginnen.
+Ergebnis der Pflichtprüfung lesen: `/root/g_3gh.log` auf der CPU-Maschine. Grün: 3G und 3H abhaken, dann 3K (Startablauf, Leerlauf, Zieleinlauf).
 
 ### BITTEN AN TEIL 2
 
@@ -101,6 +98,8 @@ Zuerst `/root/g_final.log` auf der CPU-Maschine lesen: Ergebnis der Pflichtprüf
 ### LAST CHANGES
 
 #### FILES
+
+- **Sitzung 5:** neu `podWounds.ts` (Bruchstellen, Klammern), `crash.ts` (Wrack-Rechnung), `crashBlast.ts` (Feuer, Welle, Schein), `crashShow.ts` (Ablauf, Kamera). Geändert: `podModel.ts`, `podLoose.ts`, `softSkin.ts`, `wreckage.ts`, `podMechanics.ts`, `podParts.ts`, `podAssembly.ts`. Geteilt, nur Aufrufe und eigene Zeilen: `Game.ts`, `particles.ts` (`explosion`), `settings.ts`, `GfxPanels.tsx` (`crashCam`), `shaderlimits.ts`.
 
 - `podHolo.ts` (neu), `gauges.ts` (`FACE.line`, `strand`), `gaugesMaterial.ts` (Karten, Zeiger, Trommeln, Lichtlinie), `podConsoles.ts` (Rahmen, Dosen, Lichtkanten), `podMaterials.ts` (Innenraum), `podModel.ts`, `pods-baseline.json` neu gemessen, `unitPods.ts` (`Projektion:`): 3I.
 - `podHover.ts` (neu), `rotor.ts` (`ckLift`, `ckPitch`), `podModel.ts` (`float`, `air`), `Game.ts` (`feedAir`, `setHoverLife`), `settings.ts` und `GfxPanels.tsx` (`hoverLife`), `unitPods.ts` (vier Tests): 3F.
@@ -130,7 +129,11 @@ Zuerst `/root/g_final.log` auf der CPU-Maschine lesen: Ergebnis der Pflichtprüf
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 27.12. 02:48 | 3I, Merge | `2edb888` | `bash tools/harness/gates.sh stand` | PENDING | lief beim Ende der Sitzung noch, Ergebnis in `/root/g_final.log` auf der CPU-Maschine |
+| 27.12. 05:12 | 3G, 3H | `THIS` | `bash tools/harness/gates.sh stand` | PENDING | läuft, Ergebnis in `/root/g_3gh.log` auf der CPU-Maschine |
+| 27.12. 05:00 | 3G, 3H | Arbeitsstand | Pod-Audit aller 26 (CPU-Maschine) | PASS | Hüllen und Kollisionsform unverändert |
+| 27.12. 04:55 | 3H | Arbeitsstand | Ausfall auf `boonta`: eigener Racer (WebGPU, WebGL2) und Gegner, je sechs Augenblicke und das liegende Wrack | PASS | keine Shadermeldung. Vorher behoben: überstrahlter Feuerball, Seifenblase als Druckwelle, stehende Explosion |
+| 27.12. 04:29 | 3G | Arbeitsstand | Bruchstellen von sechs Racern, WebGPU | PASS | erster Versuch zu schwach (nur Halter), jetzt ganze Auflagefläche |
+| 27.12. 02:48 | 3I, Merge | `2edb888` | `bash tools/harness/gates.sh stand` | PASS | alle fünf, 500 Modultests, alle Strecken, 963 s |
 | 27.12. 02:43 | Merge | `20ec91b` | Rundenfahrt `runde.mjs boonta 40`, „Hoch“, WebGPU, 1080p, Radeon Pro VII | PASS | keine Meldung, 24,7 Bilder/s im Mittel, kein Vergleichslauf ohne Teil 3 |
 | 27.12. 02:32 | 3I | `20ec91b` | `bash tools/harness/gates.sh` | abgebrochen | wäre am selben Test gescheitert wie `1515a48` |
 | 27.12. 02:32 | 3I | Arbeitsstand | Pod-Audit nach `UPDATE=write`, Sitzbild aller 26, `Instrumente`, `Projektion`, `cockpit sight` | PASS | Kupfer, Ventilräder und Nieten ersetzt, Kollisionsformen unverändert |
@@ -182,7 +185,8 @@ Zuerst `/root/g_final.log` auf der CPU-Maschine lesen: Ergebnis der Pflichtprüf
 
 ## COMMITS
 
-- `THIS` Quittung: Stand der Prüfungen und Rundenfahrt.
+- `THIS` 3G: Bruchstellen, Notklammern, lose Teile bei Gegnern. 3H: Wrack, Explosion, Schadenskamera.
+- `5596fdf` Quittung: Stand der Prüfungen und Rundenfahrt.
 - `2edb888` 3I: Handabstand wird an den Anzeigen gemessen, nicht an den Lichtlinien.
 - `20ec91b` 3I: glimmendes Titan statt Kupfer, Lichtringe statt Ventilrädern, Projektionen nur in der Cockpitkamera.
 - `865804c` Merge von Teil 2 (`9ab011e`) in diesen Branch, Konflikte in `STATE.PART3.md` (eigene Fassung) und `shaderlimits.ts` (beide Listen).

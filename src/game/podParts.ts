@@ -159,7 +159,8 @@ function refit(eg: EngineGeo, spec: EngineSpec, seg: number) {
       pb.add('glow', rbox(0.13 * s, 0.02 * s, 0.022), M4.t(0, topY * 0.94 + 0.069 * s, zr + 0.225 * s));
     }
     // hinged cooling cassettes on both flanks: base, shutter, hinge pins and a safety latch
-    for (const sd of [-1, 1]) {
+    // (an open cage has no skin to carry them: there they hang on the service cover and leave with it)
+    for (const sd of [-1, 1]) { const cassette = () => {
       const a = flat ? sd * 0.764 : sd * 1.02;
       const anchor = flat ? M4.t(sd * body.slot![0] * 0.86, 0.03, zm) : at(a, body.r * 0.985, zm);
       pb.add('dark', flat ? rbox(0.055 * s, 0.22 * s, 0.57 * s, 0.025) : rbox(0.27 * s, 0.096 * s, 0.58 * s, 0.022), anchor);
@@ -169,7 +170,7 @@ function refit(eg: EngineGeo, spec: EngineSpec, seg: number) {
       for (const e of [-1, 1]) pb.add('chrome', cyl(0.018 * s, 0.018 * s, 0.15 * s, 7).rotateX(HALF), local(anchor, flat ? 0.055 * s : 0.14 * s, flat ? 0.13 * s : 0.03 * s, e * 0.27 * s).multiply(M4.trs(0, 0, e * 0.04)));
       pb.add('glow', rbox(0.07 * s, 0.016 * s, 0.019 * s), local(anchor, flat ? 0.032 * s : 0.02 * s, flat ? 0.13 * s : 0.096 * s, 0));
       pb.add('hazard', rbox(flat ? 0.06 * s : 0.17 * s, 0.006, 0.055 * s), local(face, 0, flat ? 0.08 : 0.037 * s, 0.205 * s));
-    }
+    }; if (spec.style === 'cage') pb.brk(sd < 0 ? 'vent-' : 'vent+', cassette); else cassette(); }
     // underbody radiator stack: protected frame, six heat-exchange blades and a drain bolt
     const under = at(Math.PI, body.r * 0.87, zm);
     pb.add('dark', rbox(0.34 * s, 0.07 * s, 0.48 * s, 0.02), under);

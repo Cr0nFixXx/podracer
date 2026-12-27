@@ -793,9 +793,10 @@ export class Particles {
     else { _v.set((Math.random() - 0.5) * 3, (Math.random() - 0.5) * 3, (Math.random() - 0.5) * 3); _p.set(p.x + (Math.random() - 0.5) * 6, p.y + (Math.random() - 0.5) * 6, p.z + (Math.random() - 0.5) * 6); this.add.spawn(_p, _v, 1.3, 0.42, 0.1, C_VSPK0, C_VSPK1, 0.8, 1, 0); }
   }
 
-  explosion(p: THREE.Vector3) {
-    const n = Math.min(120, Math.ceil(95 * this.amount));
-    for (let i = 0; i < n; i++) {
+  /** `k` < 1: a ball of fire with volume burns in the middle (crashBlast.ts), the sprites are only what flies out of it */
+  explosion(p: THREE.Vector3, k = 1) {
+    const n = Math.min(120, Math.ceil(95 * this.amount * k));
+    if (k >= 1) for (let i = 0; i < n; i++) { // (next to the ball with volume they are round lights in the air)
       _v.set(Math.random() - 0.5, Math.random() - 0.3, Math.random() - 0.5).normalize().multiplyScalar(10 + Math.random() * 28);
       this.add.spawn(p, _v, 0.42 + Math.random() * 0.6, 2.2 + Math.random() * 2.2, 0.8, C_EXP0, C_EXP1, 0.9, 2.5, 3, 0.85);
     }
@@ -811,7 +812,7 @@ export class Particles {
       }
       for (let i = Math.ceil(14 * Math.min(1.5, this.amount)); i > 0; i--) {
         _v.set(Math.random() - 0.5, Math.random() * 0.9 + 0.1, Math.random() - 0.5).normalize().multiplyScalar(16 + Math.random() * 30);
-        this.add.spawn(p, _v, 0.9 + Math.random() * 0.9, 0.5, 0.16, C_EXP0, C_EXP1, 0.95, 0.5, 26, STREAK);
+        this.add.spawn(p, _v, 0.9 + Math.random() * 0.9, k < 1 ? 0.13 : 0.5, k < 1 ? 0.05 : 0.16, C_EXP0, C_EXP1, 0.95, 0.5, 26, STREAK); // (beside a camera that flies along a wide streak is a disc)
       }
     }
     this.sparks(p, UP_V, ZERO_V, 36);

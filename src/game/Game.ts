@@ -20,6 +20,7 @@ import { DRIFT, surfaceWeather, WIND_DIR } from './terrainMaterial';
 import { bankPressure, SeaState } from './seaState';
 import { DebrisPool } from './debris';
 import { Wreckage } from './wreckage';
+import { CrashShow } from './crashShow';
 import { roadClimb, roadSurfaceAt } from './trackBuilder';
 import { adaptLight, cameraShelter, clampChase } from './portalLight';
 import { CoursePipeline } from './courseView';
@@ -180,7 +181,7 @@ export class Game {
   private sandLife = TRACK_SAND_LIFE;
   loadMs: Record<string, number> = {};
   debris = new DebrisPool(); scrap = new DebrisPool('plate'); dustAmt = 1;
-  readonly wreckage = new Wreckage();
+  readonly wreckage = new Wreckage(); crash!: CrashShow;
   /** Session 14: weather-effects quality 0 / 0.5 / 1 (how far the viewer is under a roof: `PlayerView.cover`) */
   wxQ = 1; envDirty = false;
   private sunRight = new THREE.Vector3(); private sunUp = new THREE.Vector3();
@@ -339,7 +340,7 @@ export class Game {
     this.windAz = theme.sunAz * Math.PI / 180 + 1.1;
     this.weather = new WeatherFx(fx, this.particles, this.scene, this.windAz, build.bolt, build.methane); this.weather.quality = this.wxQ;
     this.scene.add(this.particles.group); this.scene.add(this.debris.mesh); this.scene.add(this.scrap.mesh);
-    this.scene.add(this.wreckage.group);
+    this.scene.add(this.wreckage.group); this.crash = new CrashShow(gfx.shaderDetail > 0 ? podGeometryOf(gfx) - 1 : 0); this.scene.add(this.crash.group);
 
     // pods (player = full hero detail; opponents = merged whole-pod + automatic 2-tier distance LOD!)
     this.loadMs.world = Math.round(performance.now() - tL0) - this.loadMs.init;
@@ -386,7 +387,7 @@ export class Game {
     this.updateLights();
     this.particles.seedWarmup(this.camera.position);
     for (const p of this.pods) if (!p.isPlayer) p.visual?.setDistance(10, true); // expose both near & far LOD once for compilation
-    this.world.breakage.warm(true); this.debris.warm(true); this.scrap.warm(true); this.wreckage.warm(true);
+    this.world.breakage.warm(true); this.debris.warm(true); this.scrap.warm(true); this.wreckage.warm(true); this.crash.warm(true);
     const restoreLakes = warmLakeSurfaces(this.world);
     try {
       for (const v of this.views) {
@@ -396,7 +397,7 @@ export class Game {
       }
     } finally { restoreLakes(); }
     r.setCanvasTarget(this.views[0].target);
-    this.world.breakage.warm(false); this.debris.warm(false); this.scrap.warm(false); this.wreckage.warm(false);
+    this.world.breakage.warm(false); this.debris.warm(false); this.scrap.warm(false); this.wreckage.warm(false); this.crash.warm(false);
     this.particles.clear();
     for (const p of this.pods) if (!p.isPlayer) p.visual?.setDistance(p.pos.distanceTo(this.camera.position), false);
     if (this.disposed) return;
@@ -475,7 +476,7 @@ export class Game {
       const geo = podGeometryOf(this.profile.gfx);
       // player: saved paint, Style-Teile and the Tuning-Teile of the tuning steps · Gegner: paint pattern and Style-Teile by grid slot (look only)
       const podOpts = e.human ? { pattern: custom?.pattern, finish: custom?.finish, kit: custom?.kit, tune: custom?.tuning, partColor: custom?.partColor } : { pattern: (g + 1) % 6, kit: rivalKit(g * 31 + e.def.id.length * 7 + e.def.id.charCodeAt(0)) };
-      const vis = buildPodModel(e.def, colors, geo, this.profile.gfx.texRes, !e.isPlayer, podOpts, this.profile.gfx.parallax);
+      const vis = buildPodModel(e.def, colors, geo, this.profile.gfx.texRes, !e.isPlayer, podOpts, this.profile.gfx.parallax); vis.sewSeams?.();
       this.scene.add(vis.group);
       const eLat = Math.min(1, Math.abs(lat) / s.hw);
       const gY = s.y - lat * s.bank + (1 - eLat * eLat) * 0.2 + 0.08;
@@ -770,7 +771,7 @@ export class Game {
     this.updateVisuals(dt);
     this.updateLights(); this.updateShields(dt);
     this.world.plants?.falls(dt, this.particles); this.world.breakage.look(this.particles, this.camera.position); this.particles.update(dt, this.camera.position, this.clock); this.stirDust(dt); this.debris.update(dt); this.scrap.update(dt);
-    this.wreckage.update(dt, this.world.heightAt);
+    this.wreckage.update(dt, this.world.heightAt); this.crash.slow = !this.net && !this.split; this.crash.update(dt, this.world.heightAt, this.particles, this.dustCol, this.views.map(v => v.camera.position));
     for (const v of this.views) v.trackCam(dt);
     { // tracks in loose ground: the flat stripes (groundTracks.ts) and, with the dynamic ground, their relief around the camera (sandDeck.ts)
       const sand = this.world.sand; // (splitscreen: no dynamic ground – Game.splitGfx)
@@ -1088,13 +1089,14 @@ export class Game {
         } else if (e.type === 'explode') {
           if (!p.remote) this.tell(this.world.breakage.blast(e.x, e.y, e.z, 15, 24, this.raceTime * 1000, this.net?.slot ?? 0));
           if (dist < 480) { // the pod flies apart in its own colours
-            this.particles.explosion(this.tmpV); const cols = this.colorsOf(p);
+            this.particles.explosion(this.tmpV, this.profile.gfx.shaderDetail > 0 && podGeometryOf(this.profile.gfx) > 1 ? 0.3 : 1); const cols = this.colorsOf(p);
             damageModel(p.def.id).parts.forEach((_, index) => {
-              if (!((p.parts ?? 0) & (1 << index))) this.wreckage.emit(p, v.body.position.z, this.td.paths[p.path], v.fragments(index, p, this.clock));
+              if (!((p.parts ?? 0) & (1 << index))) this.crash.later(() => this.wreckage.emit(p, v.body.position.z, this.td.paths[p.path], v.fragments(index, p, this.clock)));
             });
+            v.setParts((1 << damageModel(p.def.id).parts.length) - 1); this.crash.explode(p, v.wreck, this.td.paths[p.path]);
             this.scrap.spawn(e.x, e.y, e.z, p.groundY, p.vel, this.tmpC.set(cols[0]), 2.6, 9); this.scrap.spawn(e.x, e.y, e.z, p.groundY, p.vel, this.tmpC.set(cols[1]), 2.6, 7);
           }
-          if (p.isPlayer) { this.audio.cues?.boom(); this.flash = 0.8; this.showMsg('TRIEBWERK ZERSTÖRT!', 2.5); }
+          if (p.isPlayer) { this.audio.cues?.boom(); this.flash = 0.12; this.showMsg('TRIEBWERK ZERSTÖRT!', 2.5); }
           else if (near) this.audio.cues?.boom(this.soundPan(e.x, e.z), dist);
         }
         else if (e.type === 'field') {
@@ -1123,8 +1125,8 @@ export class Game {
   private podLook(p: PodState, dist: number, dt: number) {
       const v = p.visual!;
       const alive = p.dead <= 0 && !(p.invuln > 0 && Math.floor(this.clock * 12) % 2 === 0);
-      v.group.visible = alive && (p.isPlayer || dist < 520);
-      if (!v.group.visible) return;
+      v.group.visible = (alive || this.crash.holds(p)) && (p.isPlayer || dist < 520); if (p.dead <= 0) this.crash.track(p);
+      if (!v.group.visible || p.dead > 0) return;
       if (!p.isPlayer) v.setDistance(dist);
       v.group.position.copy(p.pos);
       v.group.rotation.set(0, p.yaw, 0);
@@ -1599,6 +1601,7 @@ export class Game {
     // through the player's engine intakes on the way into or out of rear view.
     if (!view.rearView) cam.fov += (this.fovFor(fov) - cam.fov) * (view.cameraCut ? 1 : Math.min(1, dt * 4));
     if (view.cameraCut) { this.hudTimer = 0.09; view.cameraCut = false; this.post.cut(); }
+    if (p.dead > 0 && (gfx.crashCam ?? true) && this.crash.shoot(cam, p, dt, this.world.heightAt)) cam.fov += (this.fovFor(58) - cam.fov) * Math.min(1, dt * 6);
     cam.updateProjectionMatrix();
     this.sky.mesh.position.copy(cam.position);
     this.placeShadow(p.pos.x, p.pos.y, p.pos.z, fx, fz);
@@ -1776,7 +1779,7 @@ export class Game {
     this.raceLights?.dispose(); this.headlights?.dispose(); this.hot?.dispose();
     if (this.beams) { const m = this.beams.mesh; m.geometry.dispose(); m.material.dispose(); m.dispose(); }
     this.pods.forEach(p => p.visual?.dispose());
-    this.wreckage.dispose();
+    this.wreckage.dispose(); this.crash?.dispose();
     this.weather?.dispose(); this.world?.dispose(); this.particles?.dispose(); this.debris?.dispose(); this.scrap?.dispose(); for (const v of this.views) v.post?.dispose(); this.sunShadow?.dispose(); this.shields?.dispose(); this.tracksDisp.forEach(d => d.dispose());
     this.sky?.mesh.geometry.dispose(); (this.sky?.mesh.material as THREE.Material | undefined)?.dispose();
     (this.scene.environment as THREE.Texture | null)?.dispose(); this.endBake?.(); this.photos?.dispose();

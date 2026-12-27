@@ -17,6 +17,12 @@ import { CONSOLES } from '../../src/game/podConsoles';
 import { seatCamera } from '../../src/game/playerView';
 import { heightAt, hotSpots, landing, Overload, signs, SIGNS, throwSpark, woundSigns } from '../../src/game/render/heat';
 import { LooseParts, looseness, LOOSE_FROM } from '../../src/game/podLoose';
+import { frayer, seams, woundGeometry, Wounds } from '../../src/game/podWounds';
+import { flatBed, launch, restingLane, Tumbler, WRECK_SPEED } from '../../src/game/crash';
+import { blazePower, FIRE_LIFE } from '../../src/game/crashBlast';
+import { CrashShow, FILM, HAND_BACK, MAX_WRECKS } from '../../src/game/crashShow';
+import { buildTrack } from '../../src/game/trackBuilder';
+import { TRACKS } from '../../src/game/data';
 import { damageModel } from '../../src/game/podDamage';
 import { HOLO, HOLO_FREE, holoGeometry } from '../../src/game/podHolo';
 import { Chassis } from '../../src/game/softBody';
@@ -321,6 +327,67 @@ export function podTests({ test, ok, eq }: Bench) {
       loose.step(1.3, 100, 100, mask & 1, 90); eq([loose.active, root.children.length], [0, count], `${def.id}: left over`);
       for (const p of show) for (const q of a.breaks.get(p.id)!.ranges) { if (p === parts[0] || q.key === 'glow' || q.key === 'glass') continue; /* (the first one is lost: it stays cut out) */ const m = at.get(`${q.where}/${q.key}`)!, v = m.geometry.index!.getX(q.start), n = m.geometry.attributes.normal, w = was.get(`${q.where}/${q.key}`)!; ok(Math.hypot(n.getX(v) - w[v * 3], n.getY(v) - w[v * 3 + 1], n.getZ(v) - w[v * 3 + 2]) < 1e-6, `${def.id} ${p.id}: lost its shading`); }
     }
+  });
+  test('Schaden: every part tears along a seam on the hull, all 26 racers, and leaves less behind than it takes away', () => {
+    const slow: string[] = [];
+    for (const def of PODS) {
+      const a = assembleHero(def, segFor(3, false), PILOTS.find(p => p.id === def.pilotId)!.head), parts = damageModel(def.id).parts, L = a.layout, t0 = performance.now();
+      const mid = (w: 'cockpit' | number, at: THREE.Vector3) => { const p = w === 'cockpit' ? new THREE.Vector3() : a.banks[w].pivot, q = [...L.engines, L.cockpit as unknown as { x?: number; y: number; z: number }].map(e => new THREE.Vector3(e.x ?? 0, e.y, e.z).sub(p)); return q.reduce((b, c) => (c.distanceTo(at) < b.distanceTo(at) ? c : b)); };
+      const list = seams(a.banks.map(b => b.buckets), a.cockpit, a.breaks, parts, mid), geos = woundGeometry(def.id, list, true), ms = performance.now() - t0; if (ms > 900) slow.push(`${def.id} ${ms.toFixed(0)} ms`);
+      const show = parts.map((p, i) => ({ i, id: p.id, tris: (a.breaks.get(p.id)?.ranges ?? []).filter(q => q.key !== 'glow' && q.key !== 'glass').reduce((s, q) => s + q.count / 3, 0) })).filter(p => p.tris > 12);
+      for (const p of show) {
+        const mine = list.filter(s => s.part === p.i); ok(mine.length && mine.every(s => s.joints.length >= 3), `${def.id} ${p.id}: no seam`);
+        const runs = geos.flatMap(g => g.runs.filter(r => r.part === p.i)), torn = runs.filter(r => r.kind === 'torn').reduce((s, r) => s + r.count / 3, 0); ok(runs.some(r => r.kind === 'clamp' && r.count > 0), `${def.id} ${p.id}: no clamps`); ok(torn > 0 && torn < Math.max(2600, p.tris * 1.1), `${def.id} ${p.id}: ${torn} triangles for a part of ${p.tris}`);
+      }
+      for (const g of geos) {
+        const pos = g.geo.attributes.position, seam = list.filter(s => s.where === g.where).flatMap(s => s.joints.map(j => j.p)), v = new THREE.Vector3(); eq(g.runs.reduce((s, r) => s + r.count, 0), g.geo.index!.count, `${def.id}: runs`);
+        for (let i = 0; i < pos.count; i += 7) { v.fromBufferAttribute(pos, i); ok(Number.isFinite(v.x + v.y + v.z), `${def.id}: broken corner`); let d = 9; for (const q of seam) d = Math.min(d, q.distanceTo(v)); ok(d < 0.52, `${def.id} ${g.where}: a stump hangs ${d.toFixed(2)} m from its seam`); }
+      }
+    }
+    eq(slow, [], 'too slow to load:');
+  });
+  test('Schaden: torn edges and clamps are drawn only where they belong, a fresh edge glows and cools, clamps go with a new pod', () => {
+    const def = PODS[25], a = assembleHero(def, segFor(3, false), PILOTS.find(p => p.id === def.pilotId)!.head), parts = damageModel(def.id).parts, zero = () => new THREE.Vector3(), root = new THREE.Group();
+    const list = seams(a.banks.map(b => b.buckets), a.cockpit, a.breaks, parts, zero), geos = woundGeometry(def.id, list, true), w = new Wounds(() => root, new THREE.MeshBasicMaterial()); w.add(geos);
+    const sum = (part: number, kind: string) => geos.flatMap(g => g.runs).filter(r => r.part === part && r.kind === kind).reduce((s, r) => s + r.count / 3, 0), glow = () => Math.max(...root.children.map(m => m.userData.glow as number));
+    eq([w.drawn, root.children.filter(m => m.visible).length], [0, 0], 'intact'); w.show(1, 0); eq(w.drawn, sum(0, 'torn'), 'first part'); w.step(0.01); ok(glow() > 0.9, 'a fresh edge is hot'); for (let i = 0; i < 400; i++) w.step(0.01); eq(glow(), 0, 'cooled');
+    w.show(1, 2); eq(w.drawn, sum(0, 'torn') + sum(1, 'clamp'), 'clamps'); w.show(3, 2); eq(w.drawn, sum(0, 'torn') + sum(1, 'torn'), 'no clamps on a part that is gone'); w.show(0, 0); eq(w.drawn, 0, 'as new');
+    const at = new Map<string, THREE.Mesh>(), body = new THREE.Group(); a.banks.forEach((b, i) => b.buckets.forEach((g, k) => { const m = new THREE.Mesh(g); body.add(m); at.set(`${i}/${k}`, m); })); a.cockpit.forEach((g, k) => { const m = new THREE.Mesh(g); body.add(m); at.set(`cockpit/${k}`, m); });
+    const make = (most?: number) => new LooseParts(parts, a.breaks, (q, k) => { const m = at.get(`${q}/${k}`); return m && { m: m as never, full: m.geometry.index!.array }; }, () => undefined, zero as never, most), l = make(), step = (hp: number, mask = 0) => l.step(hp, hp, hp, mask, 60), bits = parts.reduce((s, p, i) => s | (p.step === 50 ? 1 << i : 0), 0);
+    step(100); step(52); eq(l.held, 0, 'loose is not patched'); for (let hp = 52; hp < 70; hp += 2) step(hp); eq(l.held & bits, bits, 'patched up'); step(53); eq(l.held & bits, 0, 'the clamps gave way'); for (let hp = 53; hp < 70; hp += 2) step(hp); step(49, 1); eq(l.held & 1, 0, 'a lost part has no clamps'); step(66, 1); step(100); eq(l.held, 0, 'new pod'); l.dispose();
+    const few = make(2); few.step(1, 1, 1, 0, 60); eq(few.active, 2, 'limit for Gegner'); few.dispose();
+    const fray = frayer(list), s = list[0], q = new THREE.Vector3(), j = s.joints[0].p; let moved = 0; for (let i = 0; i < 60; i++) { q.copy(j).addScaledVector(s.joints[0].c, i * 0.0007); const p = q.clone(); fray(s.part, s.where, q); moved = Math.max(moved, p.distanceTo(q)); } ok(moved > 0.01 && moved < 0.25, `frayed by ${moved.toFixed(3)} m`); q.set(40, 0, 0); fray(s.part, s.where, q); eq(q.x, 40, 'only at the seam');
+  });
+  test('Crash: a wreck slides, tumbles and comes to rest on the ground within seconds, whatever the frame rate', () => {
+    for (const [name, half, side] of [['engine', new THREE.Vector3(1, 1, 3.4), 1], ['cockpit', new THREE.Vector3(0.9, 0.7, 2), 0], ['slab', new THREE.Vector3(1.6, 0.45, 3), -1]] as [string, THREE.Vector3, -1 | 0 | 1][]) for (const hard of [true, false]) {
+      const ends: number[] = [];
+      for (const fps of [30, 60, 144]) {
+        let a = 7; const rnd = () => { a = (a * 16807) % 2147483647; return a / 2147483647; }, b = new Tumbler(half.clone(), side !== 0), bed = { ...flatBed(0), hard }; b.p.set(0, 2, 0); launch(b, side, new THREE.Vector3(0, 0, 140), 0, 1, rnd); ok(Math.hypot(b.v.x, b.v.z) < WRECK_SPEED, `${name}: keeps ${b.v.length().toFixed(0)} m/s`);
+        const low = () => { let y = 9; const v = new THREE.Vector3(); for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) y = Math.min(y, v.set(sx * half.x * (side ? 0.707 : 1), sy * half.y * (side ? 0.707 : 1), sz * half.z).applyQuaternion(b.q).add(b.p).y); return y; };
+        for (let i = 0; i < fps * 9.5 && !b.resting; i++) { b.step(1 / fps, bed); ok([...b.p, b.q.w, ...b.v].every(Number.isFinite), `${name}: broken numbers`); ok(low() > -0.5, `${name} at ${fps}: sinks to ${low().toFixed(2)} m`); }
+        ok(b.resting, `${name} at ${fps}: never rests`); ok(low() > -0.12 && low() < 0.35, `${name} at ${fps}: rests at ${low().toFixed(2)} m`); ends.push(b.p.z); ok(b.p.z > 12 && b.p.z < 190, `${name} at ${fps}: ${b.p.z.toFixed(0)} m away`);
+      }
+      ok(Math.max(...ends) < Math.min(...ends) * 1.7 + 12, `${name}: ends depend on the frame rate (${ends.map(e => e.toFixed(0)).join(', ')})`);
+    }
+  });
+  test('Crash: the bad engine pulls away, the cockpit goes over its nose, and all of it ends beside the road', () => {
+    const vel = new THREE.Vector3(0, 0, 120), of = (side: -1 | 0 | 1, failed: -1 | 1) => { const b = new Tumbler(new THREE.Vector3(1, 1, 3), side !== 0); launch(b, side, vel, 0, failed, () => 0.5); return b; };
+    ok(of(1, 1).v.x > 2 * of(1, -1).v.x && of(-1, -1).v.x < 2 * of(-1, 1).v.x, 'outwards'); ok(of(1, 1).v.y > of(1, -1).v.y, 'thrown up'); ok(of(0, 1).w.x > 4, 'over the nose'); ok(of(0, 1).v.z < of(1, -1).v.z, 'the cockpit falls behind the good engine');
+    eq([restingLane(3, 12, true, 1), restingLane(-3, 12, true, 1), restingLane(0, 12, true, -1), restingLane(5, 12, false, 1)], [14.2, -14.2, -14.2, 10.1], 'lane'); const b = new Tumbler(new THREE.Vector3(1, 1, 3), true), gap = { ...flatBed(0), none: true }; for (let i = 0; i < 60; i++) b.step(1 / 60, gap); ok(b.p.y < -8 && !b.resting, 'falls into a gap');
+    eq([blazePower(-1), blazePower(FIRE_LIFE + 0.1)], [0, 0], 'dark before and after'); ok(blazePower(0) > 2.8 && blazePower(0.3) < 1.3 && blazePower(1) > 0.05, 'a flash, then a fire');
+    ok(!/crash/.test(fs.readFileSync('src/game/physics.ts', 'utf8').replace(/crash(es|ed|ing)?\b(?!Show|Blast)/gi, '')), 'physics.ts must not know the picture');
+  });
+  test('Crash: from the blow to the burning wreck on a real track, one piece per picture, never more than six wrecks', () => {
+    const path = buildTrack(TRACKS[0]).main, s = path.samples[60], yaw = Math.atan2(s.tx, s.tz), up = new THREE.Vector3(0, 1, 0), built: number[] = []; let gone = 0, sparks = 0, flames = 0, smoke = 0;
+    const make = (side: -1 | 0 | 1) => { const group = new THREE.Group(); group.position.set(s.x + s.rx * side * 2.6, s.y + 2.2, s.z + s.rz * side * 2.6); group.quaternion.setFromAxisAngle(up, yaw); built.push(side); return [{ side, group, half: new THREE.Vector3(1, 1, side ? 3 : 2), hot: [], dispose() { gone++; } }]; };
+    const pod = (isPlayer: boolean) => ({ def: PODS[25], isPlayer, pos: new THREE.Vector3(s.x, s.y + 2.2, s.z), vel: new THREE.Vector3(s.tx * 120, 0, s.tz * 120), yaw, hpL: 0, hpR: 40, dead: 0, groundY: s.y, idx: 60 }) as unknown as PodState;
+    const fx = { add: { spawn: () => { flames++; } }, alpha: { spawn: () => { smoke++; } }, sparks: () => { sparks++; }, dust: () => undefined, chance: () => true } as never, ground = () => s.y, show = new CrashShow(0), me = pod(true), eye = [new THREE.Vector3(s.x, s.y + 6, s.z - 14)], tick = (dt = 1 / 60) => show.update(dt, ground, fx, new THREE.Color(), eye);
+    show.track(me); me.vel.set(0, 0, 0); me.dead = 2.6; show.track(me); let late = 0; for (let i = 0; i < 2; i++) show.later(() => { late++; }); show.explode(me, make as never, path); ok(show.holds(me), 'the pod is gone before its wreck stands');
+    tick(); eq([built.length, late], [1, 1], 'one piece and one job per picture'); tick(); tick(); eq([built, show.holds(me)], [[-1, 0, 1], false], 'the bad engine first');
+    const cam = new THREE.PerspectiveCamera(75, 1.78, 0.8, 3000); cam.position.set(s.x - s.tx * 14, s.y + 5, s.z - s.tz * 14); let shot = 0; for (let i = 0; i < 150; i++) { tick(); const was = cam.position.clone(); if (show.shoot(cam, me, 1 / 60, ground)) { shot++; ok(cam.position.y > s.y + 1.3 && [...cam.position].every(Number.isFinite), 'the camera dives into the ground'); ok(cam.position.distanceTo(was) < 4, `the camera jumps ${cam.position.distanceTo(was).toFixed(1)} m`); } }
+    ok(Math.abs(shot / 60 - FILM - HAND_BACK) < 0.12, `films for ${(shot / 60).toFixed(2)} s`); for (let i = 0; i < 540; i++) tick(); eq(show.resting, 3, 'at rest'); ok(sparks > 20 && flames > 60 && smoke > 60, `sparks ${sparks}, flames ${flames}, smoke ${smoke}`);
+    const parts = show.group.children.filter(o => o.name !== 'Explosionen' && o.name !== 'Schleifspuren'); ok(parts.length === 3 && parts.every(o => Math.hypot(o.position.x - s.x, o.position.z - s.z) < 130 && o.position.y > s.y - 6), 'the wreck lies near the crash');
+    me.dead = 0; ok(!show.shoot(cam, me, 1 / 60, ground), 'no film after the return'); for (let k = 0; k < 9; k++) { const o = pod(false); o.dead = 2.6; show.explode(o, make as never, path); for (let i = 0; i < 4; i++) tick(); } eq([show.count, gone], [MAX_WRECKS, 12], 'the oldest wrecks make room'); ok(parts[0].parent !== null, 'the last wreck of the player stays'); show.dispose(); eq(show.count, 0, 'left over');
   });
   test('Schaden: steam first, then fire and misfires, never all at once on a healthy side', () => {
     eq(woundSigns(100), { steam: 0, fire: 0, bang: 0 }, 'intact'); ok(woundSigns(55).steam > 0.9 && woundSigns(55).fire === 0, 'steam at 55 %'); const low = woundSigns(8); ok(low.steam === 0 && low.fire > 0.9 && low.bang > 0.9, 'burning at 8 %'); eq(woundSigns(0).bang, 0, 'a dead engine does not fire');

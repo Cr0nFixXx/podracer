@@ -61,6 +61,7 @@ export interface GfxSettings {
   airSteps?: number; shadowReach?: number; cloudShadows?: boolean; hqTextures?: boolean;
   batching?: boolean; // static track geometry as BatchedMesh (per-object culling, fewer draws)
   hoverLife?: number; // part 3: „Schwebeunruhe“ 0..2, how lively the pods ride on their air cushion. Looks only, the race is calculated without it. Live.
+  crashCam?: boolean; // part 3: „Schadenskamera“, 1.6 s from outside when the own pod blows up. The race goes on meanwhile. Live.
   podGeometry?: number; // part 3: detail of the pods 1..4 (Niedrig · Hoch · Ultra · Extrem), apart from the geometry of the world. With the next race.
 }
 
@@ -87,7 +88,7 @@ export const podGeometryOf = (g: Pick<GfxSettings, 'preset' | 'geometry' | 'podG
 export const GFX_REV = 6;
 /** Pixels per cube face of the sky that pods, ice and water reflect (it was 256). */
 export const ENV_MAP_SIZE = 512;
-export const defaultGfx = (): GfxSettings => ({ preset: 'high', backend: 'auto', engine: 'next', batching: true, fov: 75, showFps: true, bloomStrength: 0.5, tone: 'agx', brightness: 0, contrast: 1, saturation: 1, camShake: 1, camTilt: 1, hoverLife: 1, blurAmount: 1, depthOfField: true, sharpness: 0.72, shadowSoft: 1, reliefDepth: 1, weathering: 1, puddles: 1, haze: 1, shafts: 1, mist: 1, heatHaze: 1, lensDrops: true, podGeometry: 2, rev: GFX_REV, ...PRESETS.high });
+export const defaultGfx = (): GfxSettings => ({ preset: 'high', backend: 'auto', engine: 'next', batching: true, fov: 75, showFps: true, bloomStrength: 0.5, tone: 'agx', brightness: 0, contrast: 1, saturation: 1, camShake: 1, camTilt: 1, crashCam: true, hoverLife: 1, blurAmount: 1, depthOfField: true, sharpness: 0.72, shadowSoft: 1, reliefDepth: 1, weathering: 1, puddles: 1, haze: 1, shafts: 1, mist: 1, heatHaze: 1, lensDrops: true, podGeometry: 2, rev: GFX_REV, ...PRESETS.high });
 
 /** What a running race takes over when the settings change in the pause menu: everything except the post chain. Sky, sun shadows and haze
  *  of a race are built for ONE chain; the menu may already hold the choice for the next race. (2026-12-25: the next change of a setting
@@ -238,6 +239,7 @@ export function sanitizeGfx(g: Partial<GfxSettings> | undefined | null, d: GfxSe
     // (a save from before GFX_REV 5 knew only the volumetrics slider: the steps it stood for stay)
     airSteps: oneOf(o.airSteps, [14, 22, 34, 48], [14, 14, 22, 34][clampInt(o.volumetrics, 0, 3, d.volumetrics ?? 2)]), shadowReach: clampNum(o.shadowReach, 0.6, 1.4, d.shadowReach ?? 1), cloudShadows: bool(o.cloudShadows, d.cloudShadows ?? true), hqTextures: bool(o.hqTextures, d.hqTextures ?? true),
     hoverLife: clampNum(o.hoverLife, 0, 2, d.hoverLife ?? 1),
+    crashCam: bool(o.crashCam, d.crashCam ?? true),
     podGeometry: o.podGeometry === undefined ? clampInt(o.geometry, 1, 3, d.geometry) : clampInt(o.podGeometry, 1, 4, d.podGeometry ?? 2),
     renderScale: clampNum(o.renderScale, 0.5, 1.5, d.renderScale),
     shadows: clampInt(o.shadows, 0, 3, d.shadows),

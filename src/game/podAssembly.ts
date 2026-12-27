@@ -651,6 +651,7 @@ export interface RivalAssembly extends Base {
   banks: RivalBank[];
   /** cockpit + all extras + cables (body space) */
   cockpit: Map<string, THREE.BufferGeometry>;
+  /** the pilot's runs in the buckets of the cockpit: a wreck is empty (crashShow.ts) */ pilotRuns: Map<string, { start: number; count: number }>;
   moveCables: (left: THREE.Matrix4, right: THREE.Matrix4, t: number) => void;
   binders: { geo: THREE.BufferGeometry }[];
   /** middle stage (Ultra and Extrem): the same pod with `MID_SEG` segments, same banks, same Bruchteile. Its geometry is in `owned` as well. */
@@ -746,7 +747,7 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
     for (const [k, g] of bp.parts) pushC(T, k, g, ckM, id);
     if (id) br.at(id, bp.center.x, L.cockpit.y + bp.center.y, L.cockpit.z + bp.center.z);
   }
-  for (const [k, g] of ck.pilot) pushC(T, k, g, ckM);
+  const pilotRuns: RivalAssembly['pilotRuns'] = new Map(); for (const [k, g] of ck.pilot) { const start = T.count(k); pushC(T, k, g, ckM); pilotRuns.set(k, { start, count: T.count(k) - start }); }
   const cp = new THREE.Vector3(0, L.cockpit.y, L.cockpit.z);
   const cabPB = new PartBuilder();
   const cableRest: number[] = [];
@@ -807,7 +808,7 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
     for (let i=far0.glow.userData.linkStart; i<c.count; i++) c.setXYZ(i,linkCol.r*1.2,linkCol.g*1.2,linkCol.b*1.2);
   }
   const mid = seg > MID_SEG * 1.5 ? assembleRival(def, MID_SEG, head, colors, pattern, kit) : undefined; if (mid) owned.push(...mid.owned);
-  const assembly: RivalAssembly = { ...b, banks, cockpit, moveCables, binders, mid, far: { hull, dark: far0.dark, glow }, breaks: br.map, owned };
+  const assembly: RivalAssembly = { ...b, banks, cockpit, pilotRuns, moveCables, binders, mid, far: { hull, dark: far0.dark, glow }, breaks: br.map, owned };
   if (L.floatingStack) stackTargets(assembly);
   for (const bank of banks) pressureTargets(bank.buckets);
   return assembly;

@@ -168,7 +168,8 @@ export function driveTrain(pb: PartBuilder, eg: EngineGeo, seg: number) {
   if (!ultra) return;
   // Break up the outer rim with eight locking segments, or two banks of
   // machined clamps on vertically stacked and rectangular air intakes.
-  for (let i = 0; i < 8; i++) {
+  // (on the split nose they sit on the intake petals and leave with them: they hung in the air once those had torn off, 2026-12-27)
+  const rim = () => { for (let i = 0; i < 8; i++) {
     const f = i < 4 ? 1 : -1, a = (i + 0.5) * Math.PI * 0.25;
     const r = mouth.r * 0.963;
     const m = mouth.slot ? M4.trs(((i % 4) - 1.5)*mouth.slot[0]*0.475, f*mouth.slot[1], mouth.z, 0, 0, f < 0 ? Math.PI : 0)
@@ -176,7 +177,8 @@ export function driveTrain(pb: PartBuilder, eg: EngineGeo, seg: number) {
     pb.add('dark', rbox(0.145*s, 0.067*s, 0.188*s), m.clone().multiply(M4.t(0, 0, -0.063*s)));
     pb.add('steel', rbox(0.08*s, 0.057*s, 0.137*s), m.clone().multiply(M4.t(0, 0.031*s, -0.027*s)));
     pb.add('copper', cyl(0.026*s, 0.025*s, 0.04*s, 6), m.clone().multiply(M4.t(0, 0.064*s, -0.013*s)));
-  }
+  } };
+  if (eg.breakParts.some(b => b.id === 'petals')) pb.brk('petals', rim); else rim();
 }
 
 /** Steering-cable reels: metal cheeks and a return line attached to the

@@ -64,6 +64,19 @@ Für die Innenansicht das Cockpit um den Augenpunkt skalieren, nicht die Nahgren
 
 Die intakten Indexbereiche vor dem Ausblenden sichern. Verformungen über `softBody.ts` und `softSkin.ts` auf die Baugruppe übertragen. `wreckage.ts` braucht die tatsächlich gelöste Form und den ursprünglichen Werkstoff. Für Treffermarken die Pose des aktuellen Simulationsschritts (`worldToBody` / `bodyToWorld`) nutzen, nicht die noch veraltete Weltmatrix. Der Binder ist kein abwerfbares Triebwerksteil. `dmgL` und `dmgR` der Darstellung sind Zustandsanteile: 1 bedeutet intakt.
 
+**Bruchstellen (27.12.2026):** [podWounds.ts](../../src/game/podWounds.ts) sucht die Naht zwischen Bruchteil und Rumpf selbst (Rumpf näher als 15 cm) und baut Narbe, Blechzungen, Stümpfe und Notklammern in ein Mesh je Seite. Neue Bruchteile brauchen nichts weiter als ihre ID.
+
+1. Nähte kosten 0,05 bis 0,5 s je Racer. Das Rennen ruft `sewSeams` beim Laden, Hangar und Gegner rechnen erst bei Bedarf.
+2. Alles, was auf einem Bruchteil sitzt, mit `pb.brk(id, …)` an dieses Bruchteil hängen. Sonst schwebt es nach dem Abriss (Vrak, Voltspire).
+3. Bildprobe: `await wounds(25)` und `await wounds(25, { held: true })` in `pods.html`.
+
+**Ausfall (27.12.2026):** `crash.ts` rechnet die Wrackteile (ohne Browser), `crashBlast.ts` zeichnet Feuer, Druckwelle und Lichtschein, `crashShow.ts` führt den Ablauf und die Schadenskamera.
+
+1. `kill()` setzt das Tempo auf null, bevor das Bild den Ausfall sieht. `CrashShow.track` merkt es sich, `physics.ts` bleibt ohne Bezug zur Darstellung.
+2. Das Wrack entsteht aus dem lebenden Modell (`PodVisual.wreck`), eine Seite je Bild. Es kopiert nur Ecken, Normalen, Maske und Index. Geteilte Attribute vor `dispose` abhängen, sonst verliert der Racer seine Puffer.
+3. Der Pilot ist nicht im Wrack (`PILOT`, `pilotRuns`).
+4. Feuer vor hellem Himmel nie rein additiv zeichnen: Es wäscht aus. `fireMaterial` deckt ab und leuchtet zugleich.
+
 **Überlast (26.12.2026):** [render/heat.ts](../../src/game/render/heat.ts) wirft Funken, Rauch und Flammen aus Lager, Binder, Düsenrand und Leitung (`hotSpots`, aus den Haltepunkten des Triebwerks). `signs` legt die Stufen fest. Abpraller sind zweite Partikel mit späterer Geburtszeit. Beim Cinder verdeckt die Gondel im Verfolger die Innenseite der Triebwerke, deshalb fliegen Funken bevorzugt nach außen und oben.
 
 **Antrieb im Bild (27.12.2026):** Vier Bausteine, alle ab Ultra außer dem Flimmern:

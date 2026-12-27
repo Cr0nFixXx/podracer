@@ -12,7 +12,7 @@ export const MAX_WRECKAGE = 96;
 
 /** Copy just the original index runs before Hider compacts a damaged mesh.
  * Position data is sampled later, at separation, including the actual dent. */
-export function fragmentSource(model: HeroAssembly | RivalAssembly, id: string, paint: string[]) {
+export function fragmentSource(model: HeroAssembly | RivalAssembly, id: string, paint: string[], /** tears the seam of a piece (podWounds.ts) */ fray?: (part: number, where: 'cockpit' | number, q: THREE.Vector3) => void) {
   const source = damageModel(id).parts.map(part => {
     const ranges = model.breaks.get(part.id)?.ranges ?? [];
     return ranges.flatMap(({ key, finish, where, start, count }) => {
@@ -20,12 +20,12 @@ export function fragmentSource(model: HeroAssembly | RivalAssembly, id: string, 
       const bank = where === 'cockpit' ? null : model.banks[where];
       const g = (bank?.buckets ?? model.cockpit).get(key);
       if (!g?.index || !count) return [];
-      return [{ key: finish ?? key, bank, g, indices: g.index.array.slice(start, start + count) }];
+      return [{ key: finish ?? key, where, bank, g, indices: g.index.array.slice(start, start + count) }];
     });
   });
   return (index: number, p: PodState, clock: number) => {
     const pieces: THREE.BufferGeometry[] = [];
-    for (const { g, indices, bank, key } of source[index] ?? []) {
+    for (const { g, indices, bank, key, where } of source[index] ?? []) {
       const pos: number[] = [], tint: number[] = [], faces: number[] = [];
       const remap = new Map<number, number>();
       const q = new THREE.Vector3(), rgb = new THREE.Color();
@@ -36,7 +36,7 @@ export function fragmentSource(model: HeroAssembly | RivalAssembly, id: string, 
         let slot = remap.get(i);
         if (slot === undefined) {
           slot = remap.size; remap.set(i, slot);
-          q.fromBufferAttribute(g.attributes.position, i);
+          q.fromBufferAttribute(g.attributes.position, i); fray?.(index, where, q);
           if (bank && model.layout.floatingStack && g.morphAttributes.position?.length) {
             q.y += g.morphAttributes.position[0].getY(i) * stackPhase(bank.side, clock);
           } else if (!bank && p.isPlayer) q.applyEuler(sway);
