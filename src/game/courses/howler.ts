@@ -158,7 +158,7 @@ export function shaftOf(td: TrackData): [number, number] | null { const S = mine
 /** where crystal grows: share of the way, side, angle on the vault (0 = foot, PI/2 = crown), size */
 export const DRUSES: [number, number, number, number][] = [[0.045, 1, 0.31, 1.1], [0.11, -1, 0.1, 0.8], [0.17, -1, 0.34, 1.35], [0.24, 1, 0.1, 0.9], [0.31, 1, 1.35, 1.1], [0.38, -1, 0.3, 1.4], [0.45, -1, 0.1, 0.8], [0.52, 1, 0.35, 1.5], [0.59, 1, 0.1, 0.8], [0.66, -1, 1.3, 1.1], [0.73, -1, 0.12, 0.9], [0.8, 1, 0.33, 1.4], [0.87, -1, 0.29, 1.15], [0.95, 1, 0.1, 0.9]];
 /** A point of the drawn vault: `u` metres along the road from sample `mid`, `ang` on the arc, `off` metres out of the ice towards the road. */
-function vaultAt(S: Sample[], mid: number, side: number, u: number, ang: number, off: number, swell?: Input['swell']): V {
+export function vaultAt(S: Sample[], mid: number, side: number, u: number, ang: number, off: number, swell?: Input['swell']): V {
   const f = Math.max(0, Math.min(S.length - 1.001, mid + u / 2)), i = Math.floor(f), [x, h] = tunnelArc(Math.max(0.005, Math.min(PI - 0.005, ang))), one = (n: number) => { const s = S[n], nz = (swell?.(n, side * x, h) ?? 0) - off, lat = side * x * (s.hw + TUNNEL_SHOULDER + (s.caveW ?? 0) + nz); return v3(s.x + s.rx * lat, s.y + s.ramp - lat * s.bank + h * (s.roof - 1.5 + nz) + 1.5, s.z + s.rz * lat); };
   return one(i).lerp(one(i + 1), f - i);
 }
@@ -195,7 +195,7 @@ export function honeyLight(): THREE.MeshBasicNodeMaterial {
 }
 /** The light of a druse on the vault, `R` metres round it, and on the road below. On the vault it has the very corners of the drawn wall, a hand's breadth nearer:
  *  with a grid of its own the rough ice came through it in dark splinters. */
-function glowPatch(S: Sample[], mid: number, side: number, ang: number, R: number, seed: number, { swell, arc }: Pick<Input, 'swell' | 'arc'>, floor = false): THREE.BufferGeometry {
+export function glowPatch(S: Sample[], mid: number, side: number, ang: number, R: number, seed: number, { swell, arc }: Pick<Input, 'swell' | 'arc'>, floor = false): THREE.BufferGeometry {
   const pos: number[] = [], uvs: number[] = [], sds: number[] = [], idx: number[] = [], sheet = (A: number, B: number, f: (i: number, j: number) => [V, number, number], flip = false) => { const from = pos.length / 3; for (let i = 0; i <= A; i++) for (let j = 0; j <= B; j++) { const [p, u, v] = f(i, j); pos.push(p.x, p.y, p.z); uvs.push(u, v); sds.push(seed); } for (let i = 0; i < A; i++) for (let j = 0; j < B; j++) { const a = from + i * (B + 1) + j, b = a + B + 1; if (flip) idx.push(a, a + 1, b + 1, a, b + 1, b); else idx.push(a, a + 1, b, a + 1, b + 1, b); } };
   const n = Math.min(Math.ceil(R / 2), mid, S.length - 1 - mid), ring = arc ?? Array.from({ length: 29 }, (_, k) => tunnelArc((PI * k) / 28)), s0 = S[mid], [x0, h0] = tunnelArc(ang), at = (s: Sample, i: number, k: number, off: number) => { const [ax, ay] = ring[k], nz = (swell?.(i, ax, ay) ?? 0) - off, lat = ax * (s.hw + TUNNEL_SHOULDER + (s.caveW ?? 0) + nz); return v3(s.x + s.rx * lat, s.y + s.ramp - lat * s.bank + ay * (s.roof - 1.5 + nz) + (k === 0 || k === ring.length - 1 ? -2.2 : 1.5), s.z + s.rz * lat); };
   // (metres along the wall from the root to every corner of the ring)

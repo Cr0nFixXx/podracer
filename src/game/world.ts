@@ -18,6 +18,7 @@ import { bankGeometry, wander } from './roadBank';
 import { bedHeight, canScatter, forkSoil } from './roadBed';
 import { roadChips } from './roadChips';
 import { galleryGuides } from './turnGuides';
+import { dryTunnels } from './dryTunnels';
 import { MIRROR_LAYER } from './lakeMirror';
 import { addProps, type Emitter } from './props';
 import { addMechProps } from './mechProps';
@@ -282,6 +283,8 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   if (theme.id === 'ice' && core && td.def.id === 'howler') { const dim = glacierVault({ lamp: new THREE.Color('#ffb26a').multiplyScalar(caveGain * 0.5) }); dim.colorNode = dim.colorNode!.mul(0.42); dim.envMapIntensity = 0.12; dim.name = 'Stolleneis'; caveRock.gallery = dim; caveRock.tired = true; disposables.push(dim); }
   // the sulphur mine of the Malastare-100-Sprint: dark rock, sodium lamps low on the wall do the lighting (plan step 2MA)
   if (core && td.def.id === 'malastare') { const dim = caveMaterial(wallTex, { ...caveOpts, envMapIntensity: 0.16, light: { color: new THREE.Color('#ffdcb4').multiplyScalar(caveGain * 0.3) } }); dim.name = 'Schwefelrock'; caveRock.gallery = dim; caveRock.tired = true; disposables.push(dim); }
+  // the gas store of the Methan-Derby: rock black with oil, the blisters on it do the lighting; the pump room has lamps of its own (plan step 2MB)
+  if (core && td.def.id === 'methane') { const soot = (name: string, k: number, dark: number) => { const m = caveMaterial(wallTex, { ...caveOpts, envMapIntensity: 0.2, light: { color: new THREE.Color('#ffdcb0').multiplyScalar(caveGain * k) } }); m.colorNode = m.colorNode!.mul(dark); m.name = name; return m; }; caveRock.lit.dispose(); caveRock.lit = soot('caveRock', 0.45, 0.5); caveRock.gallery = soot('Pumpenfels', 0.22, 0.42); caveRock.tired = true; disposables.push(caveRock.gallery); }
   if (!tubeWall) { caveRock.lit.name = 'caveRock'; disposables.push(caveRock.lit); }
   if (theme.id === 'mesa' && td.paths.some(p => p.alt === 'mine')) {
     // The open desert's strong diffuse fill made a shaded tunnel look like
@@ -1261,6 +1264,7 @@ function buildBasins(
       }
       rows++;
     }
+    if (liquid) dryTunnels(td, y, pos, uv, fade, fine ? lift : null, ind);
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
     { const nr = new Float32Array(pos.length); for (let k = 1; k < nr.length; k += 3) nr[k] = 1; g.setAttribute('normal', new THREE.Float32BufferAttribute(nr, 3)); }

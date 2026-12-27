@@ -22,21 +22,21 @@ import { beside, CourseSet, h2, overRoad, PI, reach, v3, type FaceOf, type Input
 const TSL = TSLmod as any;
 const { attribute, cos, float, floor, fract, instanceIndex, mix, normalGeometry, positionGeometry, sin, time, transformNormalToView, vec3, vec4 } = TSL;
 type V = THREE.Vector3;
-const smooth = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+export const smooth = (a: number, b: number, x: number) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
-const OLIVE = stuff(0x74745a, 0.56, 0), MOSS = stuff(0x67684c, 0.6, 0), DRAB = stuff(0x86846b, 0.55, 0), CREAM = stuff(0xbdb596, 0.5, 0), RUST = stuff(0x8c6750, 0.74, 0), RUST2 = stuff(0x6b4f3f, 0.8, 0), PIPE = stuff(0x9c9a8c, 0.42, 1), YELLOW = stuff(0xc79f3a, 0.55, 0), BLACK = stuff(0x26261f, 0.7, 0), STONE = stuff(0x6b675a, 0.9, 2);
-const SULPHUR = stuff(0xb99a34, 0.88, 2), SULPHUR2 = stuff(0xd0b559, 0.8, 2), PALE = stuff(0xf2ead0, 0.72, 3), PALE2 = stuff(0xdcc995, 0.78, 3), SLIME = stuff(0x9a8534, 0.3, 2), SODIUM = stuff(0xffa94a, 0.5, 4, 0), ZINC = stuff(0x77766c, 0.55, 1), ZINC2 = stuff(0x605f56, 0.6, 1), WOOD = stuff(0x5e4c39, 0.86, 2), LINING = [ZINC, MOSS, ZINC2, OLIVE, ZINC, ZINC2, MOSS, RUST2];
+export const OLIVE = stuff(0x74745a, 0.56, 0), MOSS = stuff(0x67684c, 0.6, 0), DRAB = stuff(0x86846b, 0.55, 0), CREAM = stuff(0xbdb596, 0.5, 0), RUST = stuff(0x8c6750, 0.74, 0), RUST2 = stuff(0x6b4f3f, 0.8, 0), PIPE = stuff(0x9c9a8c, 0.42, 1), YELLOW = stuff(0xc79f3a, 0.55, 0), BLACK = stuff(0x26261f, 0.7, 0), STONE = stuff(0x6b675a, 0.9, 2);
+export const SULPHUR = stuff(0xb99a34, 0.88, 2), SULPHUR2 = stuff(0xd0b559, 0.8, 2), PALE = stuff(0xf2ead0, 0.72, 3), PALE2 = stuff(0xdcc995, 0.78, 3), SLIME = stuff(0x9a8534, 0.3, 2), SODIUM = stuff(0xffa94a, 0.5, 4, 0), ZINC = stuff(0x77766c, 0.55, 1), ZINC2 = stuff(0x605f56, 0.6, 1), WOOD = stuff(0x5e4c39, 0.86, 2), LINING = [ZINC, MOSS, ZINC2, OLIVE, ZINC, ZINC2, MOSS, RUST2];
 
 /** local frame of a sample (+z along the road, +x to its left) seen from another frame */
-const into = (home: THREE.Matrix4, s: Sample) => home.clone().invert().multiply(new THREE.Matrix4().makeRotationY(Math.atan2(s.tx, s.tz)).setPosition(s.x, s.y + s.ramp, s.z));
+export const into = (home: THREE.Matrix4, s: Sample) => home.clone().invert().multiply(new THREE.Matrix4().makeRotationY(Math.atan2(s.tx, s.tz)).setPosition(s.x, s.y + s.ramp, s.z));
 /** a point of the cross-section at sample `i`: x metres left of the middle, y above the road there */
-const section = (home: THREE.Matrix4, S: Sample[], i: number) => { const s = S[Math.max(0, Math.min(S.length - 1, i))], m = into(home, s); return (x: number, y: number) => v3(x, y + x * s.bank, 0).applyMatrix4(m); };
+export const section = (home: THREE.Matrix4, S: Sample[], i: number) => { const s = S[Math.max(0, Math.min(S.length - 1, i))], m = into(home, s); return (x: number, y: number) => v3(x, y + x * s.bank, 0).applyMatrix4(m); };
 /** puts the kit on a panel: x along `a`, z out of it towards `eye` */
 function onPanel(k: Works, a: V, b: V, c: V, eye: V, lift = 0) { const X = b.clone().sub(a).normalize(), n = X.clone().cross(c.clone().sub(a)).normalize(), mid = b.clone().add(c).multiplyScalar(0.5); if (n.dot(eye.clone().sub(mid)) < 0) n.negate(); const Y = n.clone().cross(X); return k.push(new THREE.Matrix4().makeBasis(X, Y, n).setPosition(mid.addScaledVector(n, lift))); }
-const collar = (k: Works, p: V, dir: V, r: number, m: Mat, wide = 0.12) => { k.aim(p, dir); k.use(m); k.turn([[-wide, r * 0.97], [-wide, r * 1.18], [wide, r * 1.18], [wide, r * 0.97]], k.fine ? 18 : 10, 0.02); k.pop(); };
-const wheel = (k: Works, p: V, n: V, r: number) => { k.aim(p, n); k.use(RUST); k.torus(r, r * 0.1, 0, 22, 6); for (let i = 0; i < 4; i++) { const a = (i * PI) / 2; k.bar(v3(), v3(Math.cos(a) * r, Math.sin(a) * r, 0), r * 0.06, 5); } k.use(PIPE); k.bar(v3(0, 0, -r * 0.7), v3(0, 0, r * 0.12), r * 0.14, 7); k.pop(); };
-const pathOf = (td: TrackData, alt: string) => td.paths.find(p => p.alt === alt)?.samples ?? [];
-const pieceOf = (td: TrackData, type: string): SetPiece | undefined => td.setPieces.find(p => p.type === type);
+export const collar = (k: Works, p: V, dir: V, r: number, m: Mat, wide = 0.12) => { k.aim(p, dir); k.use(m); k.turn([[-wide, r * 0.97], [-wide, r * 1.18], [wide, r * 1.18], [wide, r * 0.97]], k.fine ? 18 : 10, 0.02); k.pop(); };
+export const wheel = (k: Works, p: V, n: V, r: number) => { k.aim(p, n); k.use(RUST); k.torus(r, r * 0.1, 0, 22, 6); for (let i = 0; i < 4; i++) { const a = (i * PI) / 2; k.bar(v3(), v3(Math.cos(a) * r, Math.sin(a) * r, 0), r * 0.06, 5); } k.use(PIPE); k.bar(v3(0, 0, -r * 0.7), v3(0, 0, r * 0.12), r * 0.14, 7); k.pop(); };
+export const pathOf = (td: TrackData, alt: string) => td.paths.find(p => p.alt === alt)?.samples ?? [];
+export const pieceOf = (td: TrackData, type: string): SetPiece | undefined => td.setPieces.find(p => p.type === type);
 /** first and last sample under a roof, from sample `from` on */
 export function roofedRun(S: Sample[], from = 0): [number, number] | null { let a = from; while (a < S.length && !(S[a].roof > 0)) a++; let b = a; while (b < S.length && S[b].roof > 0) b++; return b > a + 40 ? [a, b - 1] : null; }
 
@@ -85,7 +85,7 @@ export const LEAKS: [number, number][] = [[0.09, 1], [0.24, -1], [0.38, 1], [0.5
 const RING = ((): [number, number][] => { const n = 400, p = Array.from({ length: n + 1 }, (_, i) => tunnelArc((PI * i) / n)), len = [0]; for (let i = 1; i <= n; i++) len.push(len[i - 1] + Math.hypot((p[i][0] - p[i - 1][0]) * 34, (p[i][1] - p[i - 1][1]) * 27)); const K = 24; return Array.from({ length: K + 1 }, (_, k) => { let i = 0; while (i < n && len[i] < (len[n] * k) / K) i++; return p[i]; }); })();
 /** pipes on a wall: metres off the road edge, height, radius, colour */
 const BUNDLE: Record<number, [number, number, number, Mat][]> = { 1: [[1.52, 1.15, 0.88, CREAM], [1.98, 2.86, 0.52, RUST], [2.12, 4.1, 0.36, PIPE], [1.94, 5.32, 0.56, OLIVE], [2.2, 6.5, 0.24, YELLOW], [2.2, 7.1, 0.24, PIPE]], [-1]: [[1.62, 0.98, 0.72, OLIVE], [1.62, 2.62, 0.72, RUST], [2.16, 4.0, 0.3, PIPE], [2.1, 4.95, 0.4, CREAM], [2.24, 5.95, 0.2, YELLOW], [2.24, 6.5, 0.2, RUST], [2.24, 7.05, 0.2, PIPE]] };
-interface Light { i: number; x: number; y: number; c: [number, number, number]; k: number; beat: boolean }
+export interface Light { i: number; x: number; y: number; c: [number, number, number]; k: number; beat: boolean }
 function collectorLights(S: Sample[], [a, b]: [number, number]): Light[] {
   const out: Light[] = []; for (let i = a + 6, n = 0; i < b - 3; i += 9, n++) { const s = S[i], e = n % 2 ? 1 : -1; out.push({ i, x: e * (s.hw + 1.9), y: 8.9, c: [1, 0.74, 0.46], k: 17, beat: false }); if (n % 3 === 1) out.push({ i: i + 4, x: -e * (s.hw + 1.7), y: 10.4, c: [1, 0.05, 0.02], k: 30, beat: true }); if (n % 2) out.push({ i: i + 2, x: 0, y: s.roof - 2.4, c: [1, 0.9, 0.72], k: 66, beat: false }); } return out;
 }
@@ -121,7 +121,7 @@ function collector(S: Sample[], run: [number, number], from: number, to: number,
   return { piece: done(k), spouts };
 }
 /** Pools of light on the road: flat, a hand above it, bent as the road is. */
-function pools(S: Sample[], list: { i: number; x: number; r: number; c: [number, number, number]; beat: boolean }[]): THREE.BufferGeometry {
+export function pools(S: Sample[], list: { i: number; x: number; r: number; c: [number, number, number]; beat: boolean }[]): THREE.BufferGeometry {
   const pos: number[] = [], uvs: number[] = [], tint: number[] = [], idx: number[] = [], A = 7; for (const l of list) { const from = pos.length / 3; for (let i = 0; i <= A; i++) for (let j = 0; j <= A; j++) { const u = (i / A) * 2 - 1, v = (j / A) * 2 - 1, s = S[Math.max(0, Math.min(S.length - 1, l.i + Math.round((u * l.r) / 2)))], lat = -Math.max(-s.hw - 0.3, Math.min(s.hw + 0.3, l.x + v * l.r)), e = Math.min(1, Math.abs(lat) / s.hw); pos.push(s.x + s.rx * lat, s.y + s.ramp - lat * s.bank + (1 - e * e) * 0.2 + 0.24, s.z + s.rz * lat); uvs.push(u, (-lat - l.x) / l.r); tint.push(...l.c, l.beat ? 1 : 0); } for (let i = 0; i < A; i++) for (let j = 0; j < A; j++) { const a = from + i * (A + 1) + j, b = a + A + 1; idx.push(a, a + 1, b, a + 1, b + 1, b); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); g.setAttribute('aTint', new THREE.Float32BufferAttribute(tint, 4)); g.setIndex(idx); g.computeBoundingSphere(); return g;
 }

@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`
 
-**Last Successful Commit:** `eebb3f130d08207192b6b4a80789e9dcfdb15b47`
+**Last Successful Commit:** `14c2b8fc3d60e8ca682eb9cbee93f40bf51acca6`
 
 **Remote:** `origin`
 
@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 31
+**Session Number:** 32
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -65,7 +65,7 @@ Part of the Skill: arena-wa-state
    - [x] *2LA: Frostspalt-Ring*
    - [x] *2LB: Heulerschlucht-Sprint*
    - [x] *2M: Malastare: Weltsatz*
-   - [ ] *2MA: Malastare-100-Sprint*
+   - [x] *2MA: Malastare-100-Sprint*
    - [ ] *2MB: Methan-Derby*
    - [ ] *2N: Mustafar: Weltsatz*
    - [ ] *2NA: Magma-Inferno*
@@ -101,17 +101,17 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2MA
+**Step:** 2MB
 
-**Status:** `PENDING_CHECKS`
+**Status:** `IN_PROGRESS`
 
-2M ist abgenommen ([Bericht](docs/verlauf/2026-12-27-malastare.md)). 2MA ist gebaut und angesehen ([Bericht](docs/verlauf/2026-12-27-malastare-100.md)), es fehlen die Pflichtprüfungen auf dem veröffentlichten Stand. Danach 2MB (Methan-Derby). Beide Bitten von Agent 1 sind erledigt: Staub ausgefranst (2L), Messlauf unabhängig vom Modellbau (`Bench.aside`).
+2MA ist abgenommen ([Bericht](docs/verlauf/2026-12-27-malastare-100.md)). 2MB: Zwischenstand aus beiden Render-Sandboxes gesichert, alle Orte gebaut. Offen: verzerrte Textur auf den Kappen der Druckkapseln, zu heller Dampf im Dunkeln, 10 ms mehr Bildzeit an der Hochtrasse, Bericht. Beide Bitten von Agent 1 sind erledigt (Staub in 2L, Messlauf in 2MA), Agent 2 hat keine.
 
 **Vorgabe des Auftraggebers (25.12.2026):** keine Bildproben auf der RTX 4090 mehr anfordern, Leistungsmessungen erst im Optimierungsteil. Starke Einbrüche meldet er selbst. Bildproben laufen auf der GPU-Sandbox ([Regeln](docs/regeln/tests.md)).
 
 ### NEXT STEP
 
-`/root/gates.txt` auf der CPU-Sandbox für den Commit dieses Standes auswerten, 2MA abhaken, dann **2MB (Methan-Derby)** nach PLAN.PART2.md. Muster: `src/game/courses/pipeworks.ts`, Dampf, Feuer und Lampenlicht aus `render/plumes.ts`.
+Die drei offenen Punkte von 2MB beheben, Bildproben mit `/root/bin/alle.sh` und Kosten mit `/root/bin/kosten2mb.sh` auf der GPU-Sandbox, Bericht, dann Pflichtprüfungen (`/root/bin/gates.sh <SHA>` auf der CPU-Sandbox). Danach **2N (Mustafar)**.
 
 **Vor dem Übertragen auf eine Render-Sandbox:** erst `diff -rq` gegen den Commit. Dort lag am 26.12. nicht committete Arbeit, die ein `rsync --delete` fast gelöscht hätte.
 
@@ -121,6 +121,8 @@ Part of the Skill: arena-wa-state
 
 #### FILES
 
+- `src/game/courses/derby.ts`, `render/seep.ts`, `dryTunnels.ts` (neu), `courses/index.ts`, `howler.ts`, `pipeworks.ts`, `world.ts`: Orte des Methan-Derbys: Gaskaverne, Hochtrasse zwischen Hauptleitungen, Klamm mit Kondensat, Pumpstollen, versunkene Siedlung, Druckkapseln. Kein Methan mehr im Pumpstollen (2MB).
+- `tools/ci/unit.ts`, `shaderlimits.ts`: Tests und Materialien zu 2MB.
 - `src/game/courses/pipeworks.ts`, `render/plumes.ts` (neu), `courses/index.ts`, `refineryLand.ts` (`sheets` öffentlich), `world.ts`: sieben Orte des Malastare-100-Sprints, Senken neben der Brücke, keine Schluchtwand in den Tunneln von Malastare, dunkler Fels im Stollen (2MA).
 - `src/game/bench.ts` (`aside`), `Game.ts`: Modelle ziehen beim Bau nicht mehr aus dem Zufall des Rennens (Bitte von Agent 1).
 - `tools/ci/unit.ts`, `shaderlimits.ts`: vier Tests, zehn Materialien in der Texturprüfung (2MA).
@@ -310,6 +312,7 @@ Part of the Skill: arena-wa-state
 
 #### COMPLETED STEPS
 
+- **2MA:** Orte des Malastare-100-Sprints. Beleg: Prüfläufe auf `14c2b8fc3d60e8ca682eb9cbee93f40bf51acca6`, [Bericht](docs/verlauf/2026-12-27-malastare-100.md).
 - **2M:** Weltsatz Malastare. Beleg: Prüfläufe auf `eebb3f130d08207192b6b4a80789e9dcfdb15b47`, [Bericht](docs/verlauf/2026-12-27-malastare.md).
 - **2LB:** Orte des Heulerschlucht-Sprints. Beleg: Prüfläufe auf `7d4c1fbd17a975bd8510092b18d0a13c557d2b06`, [Bericht](docs/verlauf/2026-12-27-heulerschlucht.md).
 - **2L, 2LA:** Weltsatz Ando Prime und Orte des Frostspalt-Rings. Beleg: Prüfläufe auf `e58e4f4c2dafe52cf68b3cdd2715bb50c039afc0`, [Bericht 2L](docs/verlauf/2026-12-27-ando-prime.md), [Bericht 2LA](docs/verlauf/2026-12-27-frostspalt.md).
@@ -337,8 +340,8 @@ Part of the Skill: arena-wa-state
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-27T16:06Z | 2MA | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
-| 2026-12-27T16:03Z | 2MA | `THIS` | Bildproben malastare, Tag, Abend, Nacht, Gewitter, WebGPU auf der Radeon Pro VII, `sh=2&tex=1024&aa=smaa&vol=2` | PASS | 0 Meldungen, Bildzeit an fünf Stellen wie vorher. [Bericht](docs/verlauf/2026-12-27-malastare-100.md) |
+| 2026-12-27T16:09Z | 2MA | `14c2b8fc3d60e8ca682eb9cbee93f40bf51acca6` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 487 Modultests, 17 Strecken, Relay, HTTP 200. |
+| 2026-12-27T16:03Z | 2MA | `14c2b8fc3d60e8ca682eb9cbee93f40bf51acca6` | Bildproben malastare, Tag, Abend, Nacht, Gewitter, WebGPU auf der Radeon Pro VII, `sh=2&tex=1024&aa=smaa&vol=2` | PASS | 0 Meldungen, Bildzeit an fünf Stellen wie vorher. [Bericht](docs/verlauf/2026-12-27-malastare-100.md) |
 | 2026-12-27T16:00Z | 2MA | Arbeitsbaum | ONLY="Malastare-100" npm run check:unit, shaderlimits | PASS | Drei Tests nach acht gefundenen Verstößen gegen den Fahrkorridor, Gelände 14 von 16 Texturen. |
 | 2026-12-27T15:17Z | 2M | `eebb3f130d08207192b6b4a80789e9dcfdb15b47` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 483 Modultests, 17 Strecken, Relay, HTTP 200. |
 | 2026-12-27T15:15Z | 2M | `eebb3f130d08207192b6b4a80789e9dcfdb15b47` | Bildproben malastare und methane, Tag, Abend, Nacht, Gewitter, WebGPU auf der Radeon Pro VII, `sh=3&tex=1024&aa=smaa` | PASS | 0 Meldungen, Bildzeit nicht höher als vorher. [Bericht](docs/verlauf/2026-12-27-malastare.md) |
@@ -402,7 +405,7 @@ Part of the Skill: arena-wa-state
 | 2026-12-26T14:42Z | 2E | `29cee5c9ee1ebb41141fd46bef02866f4892eb6d` | Merge-Versuch: beide Teile ändern Statusdatei, Übergabe, Tests, `Game.ts` | PASS | Ohne Vorbereitung vier Konflikte, mit ihr keiner. |
 | 2026-12-26T13:36Z | 2E | `2b5c3ca56e116ad6ed44e386aeafb358e55022ad` | npm run check, harness:build, build:web, check:net, build (CPU-Sandbox) | PENDING | |
 | 2026-12-26T13:33Z | 2E | `2b5c3ca56e116ad6ed44e386aeafb358e55022ad` | Meer aus 60 m Höhe, senkrecht, 2 m über dem Wasser, ruhig und Sturm, WebGPU und WebGL2 (Radeon Pro VII) | PASS | 0 Shaderfehler, kein Kachelmuster, beide Renderer gleich. |
-| 2026-12-26T13:30Z | 2D | `THIS` | Lückenmessung im Spiel: `jungle`, `canopy`, `aquilaris`, `howler` | PASS | 0 Abschnitte über 400 m. |
+| 2026-12-26T13:30Z | 2D | `14c2b8fc3d60e8ca682eb9cbee93f40bf51acca6` | Lückenmessung im Spiel: `jungle`, `canopy`, `aquilaris`, `howler` | PASS | 0 Abschnitte über 400 m. |
 | 2026-12-26T13:20Z | 2D | `f4e01460c5f800424bbb51f1d8669ba366008830` | npm run check, harness:build, build:web, check:net, build (CPU-Sandbox) | PASS | Alle Exit 0: 434 Modultests, 17 Strecken, 26 Modelle, Relay, HTTP 200. |
 | 2026-12-26T13:22Z | 2D | `f4e01460c5f800424bbb51f1d8669ba366008830` | Bilder aller Erzählorte und Lückenmessung im Spiel, 17 Strecken (GPU-Sandbox) | FAIL | 0 Shaderfehler. 16 Strecken ohne Lücke, `jungle` noch 750 m: Große Bäume sperrten den Platz. Behoben, `jungle`, `canopy`, `aquilaris`, `howler` im Spiel lückenlos. |
 | 2026-12-26T13:03Z | 2D | `f4e01460c5f800424bbb51f1d8669ba366008830` | storyPlan, 17 Strecken | PASS | 0 Abschnitte über 400 m ohne Blickfang, vorher 3 bis 18 je Strecke. |
@@ -410,8 +413,8 @@ Part of the Skill: arena-wa-state
 | 2026-12-26T12:30Z | 2C | `754351989bae7d2a59375bb064c493fb2585f390` | rand.mjs, 17 Strecken, je 10 Stellen (GPU-Sandbox) | PASS | 170 von 170 unter 6 m, längste 5,6 m. Das Werkzeug zählt seit diesem Stand nur Kanten zwischen zwei Böden. |
 | 2026-12-26T12:12Z | 2C | `754351989bae7d2a59375bb064c493fb2585f390` | Relief auf der Fahrbahn, `bedHeight` auf 17 Strecken | PASS | 18 cm Mulde bis 6 cm Buckel auf 30 bis 72 % der Strecke. |
 | 2026-12-26T05:06Z | 2C | `57a48997cb5403270c8bb7efba4b624072603bc9` | npm run check, harness:build, build:web, check:net, build (CPU-Sandbox) | FAIL | Nur `check`: „road banks“, Zungen bis 7,45 m statt höchstens 7,4 m. Übrige vier Exit 0. Ursache behoben, Grenze verschärft auf 6,4 m. |
-| 2026-12-26T04:56Z | 2C | `THIS` | Bildproben auf sechs Strecken, Ansichten `start`, `e`, `tempo` (Radeon Pro VII) | PASS | 0 Shaderfehler, keine Rückschritte im Bild. |
-| 2026-12-26T04:52Z | 2C | `THIS` | rand.mjs, 17 Strecken, je zehn Randstellen, Grenze 6 m | FAIL | 159 von 170 bestehen, längste Kante 11,8 m. Vor dem Umbau auf acht Strecken 26 von 80. |
+| 2026-12-26T04:56Z | 2C | `14c2b8fc3d60e8ca682eb9cbee93f40bf51acca6` | Bildproben auf sechs Strecken, Ansichten `start`, `e`, `tempo` (Radeon Pro VII) | PASS | 0 Shaderfehler, keine Rückschritte im Bild. |
+| 2026-12-26T04:52Z | 2C | `14c2b8fc3d60e8ca682eb9cbee93f40bf51acca6` | rand.mjs, 17 Strecken, je zehn Randstellen, Grenze 6 m | FAIL | 159 von 170 bestehen, längste Kante 11,8 m. Vor dem Umbau auf acht Strecken 26 von 80. |
 | 2026-12-26T03:45Z | 2B | `ef543a92c22bde240d27451d27daca84fe3cbce6` | npm run check, harness:build, build:web, check:net, build (CPU-Sandbox) | PASS | Alle Exit 0: 430 Modultests, 17 Strecken, HTTP 200, 589 s. |
 | 2026-12-26T03:40Z | 2B | `ef543a92c22bde240d27451d27daca84fe3cbce6` | Bildproben auf neun Strecken, Ansichten `landschaft`, `e`, `tempo` (Radeon Pro VII) | PASS | 0 Shaderfehler, Bilder im [Bericht](docs/verlauf/2026-12-26-felsen.md). |
 | 2026-12-26T03:36Z | 2B | `ef543a92c22bde240d27451d27daca84fe3cbce6` | laden3.sh boonta, „Hoch“, 1920 x 1080: Prozessorzeit je Bild, alter Stand gegen neuen | PASS | 24,3 auf 23,1 ms trotz 24 statt 8 Formen. Die Welt wartet 0 ms auf die Formen. |
@@ -579,7 +582,8 @@ Part of the Skill: arena-wa-state
 
 ## COMMITS
 
-- **`THIS`:** 2M: Quittung. 2MA: Druckschleuse, Hauptsammler, Rohrdach, Schwefelstollen, Sumpfklamm, Absaughaube, brennende Senke. Messlauf unabhängig vom Modellbau.
+- **`THIS`:** 2MA: Quittung. 2MB: Zwischenstand aus der GPU-Sandbox gesichert.
+- **`14c2b8fc3d60e8ca682eb9cbee93f40bf51acca6`:** 2M: Quittung. 2MA: Druckschleuse, Hauptsammler, Rohrdach, Schwefelstollen, Sumpfklamm, Absaughaube, brennende Senke. Messlauf unabhängig vom Modellbau.
 - **`eebb3f130d08207192b6b4a80789e9dcfdb15b47`:** 2LB: Quittung. 2M: Raffinerieland, Industriepiste, öliger Fels, brennendes Gas im Gewitter.
 - **`7d4c1fbd17a975bd8510092b18d0a13c557d2b06`:** 2LB: Test des Mondstaubs misst an der Staubspur selbst.
 - **`a40ed55b8accf107062b77622303f4b24d0b2473`:** 2LB: Felszähne, Seilbahn, Kristallmine, Pass über den Wolken.
@@ -632,7 +636,7 @@ Part of the Skill: arena-wa-state
 - **`c290d3d647234f84e9a9a64a95435a36d3ab7458`:** 1I: HQ-Verzeichnis wird auch gefunden, wenn der Weltaufbau den Hauptthread blockiert.
 - **`982b0149b52d29656120fad713f2626af1e257a1`:** 1I: Fotosätze in zwei Güteklassen, Basis als AVIF, HQ in 2K.
 - **`3a54a0dab8c94287e441634c0c689b14da8d058f`:** Bildproben des Auftraggebers zu 1H.
-- **`THIS`:** 1H: Quittung der Abnahme, Probe erkennt verfälschte Zeiten.
+- **`14c2b8fc3d60e8ca682eb9cbee93f40bf51acca6`:** 1H: Quittung der Abnahme, Probe erkennt verfälschte Zeiten.
 - **`ecd656415b1ee98ca2319458d006bc5854afd1d6`:** 1H: Pfützen auf einem Fünftel der ebenen Flächen, Bildbeleg trocken und nass.
 - **`3fed5421ccb6391828a18e6b27493c2ecbe4ef7e`:** 1H: Probe für die Kosten des Material-Kerns, Bericht und Regeln.
 - **`bb6026790aa286ec9bfbc4cf257c623c864a7afb`:** 1H: Material-Kern eingeschaltet, auch für Flüssigkeiten und Höhlenfels.
