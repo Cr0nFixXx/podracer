@@ -56,6 +56,13 @@ Für die Innenansicht das Cockpit um den Augenpunkt skalieren, nicht die Nahgren
 
 `styleChoices.ts` ist eine gespeicherte und übertragene Reihenfolge: nur hinten ergänzen. Die vier Plätze haben je zwölf Ausführungen. `tuneTiers` bildet Schritte 0/1, 2/3 und 4/5 auf die drei sichtbaren Stufen ab. Reine Farbwechsel dürfen die Geometrie nicht verändern. Für Bau- und Vorschau-Caches alle geometriewirksamen Varianten berücksichtigen.
 
+**Anbauteile bauen (27.12.2026, 3L):** Tuning-Teile stehen in [podKitParts.ts](../../src/game/podKitParts.ts), Style-Teile in [podStyleParts.ts](../../src/game/podStyleParts.ts), beide aus den Bausteinen der `Bench` in [podKitForge.ts](../../src/game/podKitForge.ts) (`foot`, `line`, `ram`, `bottle`, `core`, `scoop`, `snail`, `fin`).
+
+1. **Jedes Teil ist ein `set`** mit seinen Füßen (`seats`: Punkt auf der Haut und Richtung). `kitHome` in `podAssembly.ts` schaut nach, worauf es steht: Auf einem Bruchteil fliegt es mit ihm ab. `flank` und `step` lassen es außen mit dem nächsten Bruchteil dieser Stufe abreißen.
+2. **Platz suchen:** `room` findet eine Stelle, durch die keine Klappe schwingt ([podKeepOut.ts](../../src/game/podKeepOut.ts)). `fits` hält das Teil in der Breite, `over` setzt ein Teil vom Kamm an eine andere Stelle. `null` heißt: kein Platz, Teil dort weglassen.
+3. **Budget:** `kitGrade` legt die Feinheit je Racer fest (2 alles, 1 ohne Kleinteile, 0 schlichte Gehäuse). `rich` und `ul` fragen sie ab. Unter Ultra bleiben die Dreiecke der Style-Teile wie bisher.
+4. **Prüfen:** Tests `Anbauteile:` (Klappen, Einlass, Düse, Füße, Bruch). Ragt ein Teil aus der Hülle, nennt `WHERE=1 POD=cinder npm run check:pods` die Stelle. Bild: `look(25, 3, [-7,2.6,7.4], [-2.7,0.3,2.6], { tune: 5, kit: { fins: 5, intake: 10, nozzle: 4, canopy: 0 }, airbrake: 1 })` in `pods.html`.
+
 `pickRivals` in [roster.ts](../../src/game/roster.ts) zieht unterschiedliche Gegner ohne die von Menschen gewählten IDs. Menschen dürfen denselben Racer wählen. `rivalKit` bestimmt den Stil aus einem Startplatz-Seed. Bei Online-Rennen bestimmt der Host das Feld.
 
 ## Schaden

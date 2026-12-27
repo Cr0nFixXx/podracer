@@ -4,12 +4,16 @@
 import fs from 'node:fs';
 import * as THREE from 'three';
 import { PILOTS, PODS } from '../../src/game/data';
-import { assembleHero, assembleRival, segFor } from '../../src/game/podAssembly';
+import { assembleHero, assembleRival, kitFooting, segFor } from '../../src/game/podAssembly';
 import { defaultGfx, podGeometryOf, PRESETS, sanitizeGfx } from '../../src/game/settings';
 import { MASK, bevelBox, boltParts, forge, forgeLevel, hingeParts, levelFor, plate, revolve, sheet, sweep, bend, turned } from '../../src/game/forge';
 import { cyl, extrude, lathe, prof, rbox } from '../../src/game/podKit';
 import { CINDER_RING, JOINT, ringFlap, hingeOf, skinAt } from '../../src/game/podRings';
-import { NO_KIT } from '../../src/game/podKitParts';
+import { engineKit, kitGrade, NO_KIT, tuneTiers, type KitSpec } from '../../src/game/podKitParts';
+import { airfoil, chordAt } from '../../src/game/podKitForge';
+import { findRoom, flapSweep } from '../../src/game/podKeepOut';
+import { assembleBankFlaps } from '../../src/game/podFlaps';
+import { STAT_KEYS } from '../../src/game/data';
 import { FlapServos } from '../../src/game/rotor';
 import { CH, DIGIT0, FACE, GaugeRig, GaugeSheet, GLYPHS, glyphAtlas, ATLAS_COLS, CELL_W, CELL_H, type GaugeInput } from '../../src/game/gauges';
 import { cockpitGeo } from '../../src/game/podCockpits';
@@ -36,7 +40,7 @@ import { bladeCover, veilAmount, veilGeometry } from '../../src/game/podVeil';
 import { HeatColumns } from '../../src/game/podHaze';
 import type { PodState } from '../../src/game/physics';
 import { feedAir, HOVER_LIMIT, HoverPads, setHoverLife, stillAir, unevenness, type Air, type Flyer } from '../../src/game/podHover';
-import { engineExtent } from '../../src/game/podParts';
+import { engineExtent, engineGeo } from '../../src/game/podParts';
 
 export interface Bench {
   test(name: string, fn: () => void): void; ok(v: unknown, msg?: string): void; eq(a: unknown, b: unknown, msg?: string): void;
@@ -446,6 +450,70 @@ export function podTests({ test, ok, eq }: Bench) {
     const def = PODS.find(p => p.id === 'cinder')!, a = assembleRival(def, 14, 'goggles', ['#888888', '#666666', '#ff8800']), model = { hotSpots: hotSpots(podLayout(def), a.banks, 14), engines: a.banks.map(() => new THREE.Object3D()), engineOut: [false, false] };
     const count = (fps: number, heat: number) => { const r = recorder(), o = new Overload(); for (let i = 0; i < fps * 3; i++) o.step({ vel: new THREE.Vector3(0, 0, 100), heat, overheat: false, hpL: 100, hpR: 100, groundY: -2, isPlayer: true, input: { throttle: 1 } }, model, 1 / fps, 1, r.fx); return r.list.filter(s => s.born === 5 && s.style === -1).length; };
     const slow = count(30, 1), fast = count(120, 1); ok(slow > 350 && Math.abs(slow - fast) < 0.25 * slow, `${slow} against ${fast}`); eq(count(60, 0.5), 0, 'below the first sign:'); ok(count(60, 0.8) > 5 && count(60, 0.8) < slow / 3, 'single sparks are few');
+  });
+  // ------------------------------------------------------------------ 3L: Tuning-Teile and Style-Teile
+  const FULL = tuneTiers(Object.fromEntries(STAT_KEYS.map(k => [k, 5])));
+  /** the outfits of the pod audit: everything on tier 2 and one choice for all three slots */
+  const OUTFITS: KitSpec[] = Array.from({ length: 11 }, (_, i) => ({ fins: i + 1, intake: i + 1, nozzle: i + 1, tune: FULL }));
+  const headOf = (p: (typeof PODS)[number]) => (PILOTS.find(q => q.id === p.pilotId) ?? PILOTS[0]).head;
+  /** calls `each` for points on the surface, no more than `step` apart */
+  const dots = (g: THREE.BufferGeometry, step: number, each: (x: number, y: number, z: number) => void) => {
+    const p = g.attributes.position.array, idx = g.index!.array;
+    for (let k = 0; k < idx.length; k += 3) {
+      const a = idx[k] * 3, b = idx[k + 1] * 3, c = idx[k + 2] * 3, far = (i: number, j: number) => Math.hypot(p[i] - p[j], p[i + 1] - p[j + 1], p[i + 2] - p[j + 2]), n = Math.max(1, Math.ceil(Math.max(far(a, b), far(a, c), far(b, c)) / step));
+      for (let u = 0; u <= n; u++) for (let v = 0; v <= n - u; v++) { const s = u / n, t = v / n, r = 1 - s - t; each(p[a] * r + p[b] * s + p[c] * t, p[a + 1] * r + p[b + 1] * s + p[c + 1] * t, p[a + 2] * r + p[b + 2] * s + p[c + 2] * t); }
+    }
+  };
+  test('Anbauteile: eleven outfits of every racer stay clear of intake, moving flaps and nozzle petals', () => {
+    const C = 0.025, key = (x: number, y: number, z: number) => ((Math.floor(x / C) + 2048) * 4096 + Math.floor(y / C) + 2048) * 4096 + Math.floor(z / C) + 2048;
+    for (const p of PODS) {
+      const L = podLayout(p), em = L.engines.find(e => e.x > 0)!, h = engineGeo(em.spec, 28).hard, n = h.nozzle, cells = new Set<number>(), q = new THREE.Quaternion(), axis = new THREE.Vector3(), v = new THREE.Vector3();
+      const flaps = assembleBankFlaps(p.id, [{ off: new THREE.Vector3(), spec: em.spec, hard: h }], 1, 28, 2, false).perEngine[0], sweep = flapSweep(`${p.id}|test`, flaps, new THREE.Vector3(), !!h.body.slot, 1, L.engines.length === 2 ? Math.abs(em.x) : 0);
+      for (const f of flaps) { axis.set(Math.cos(f.phi), -Math.sin(f.phi), 0); for (const open of [0, 0.5, 1]) { q.setFromAxisAngle(axis, f.sign * (f.gain ?? 1) * 1.05 * open); dots(f.geo, C * 0.9, (x, y, z) => { v.set(x, y, z).sub(f.hinge).applyQuaternion(q).add(f.hinge); cells.add(key(v.x, v.y, v.z)); }); } }
+      OUTFITS.forEach((kit, i) => {
+        const hit = new Set<number>(); let mouth = 0, petals = 0;
+        for (const [who, k] of [['tune', { ...NO_KIT, tune: kit.tune }], ['style', { ...kit, tune: NO_KIT.tune }]] as const) for (const g of engineKit(em.spec, 28, k, kitGrade(p.id, L.engines.length), sweep).parts.values()) dots(g, C * 0.9, (x, y, z) => {
+          const c = key(x, y, z), r = Math.hypot(x, y); if (cells.has(c)) hit.add(c);
+          if (who === 'tune' && z > h.mouth.z && (h.mouth.slot ? Math.abs(x) < h.mouth.slot[0] * 0.95 && Math.abs(y) < h.mouth.slot[1] * 0.95 : r < h.mouth.ri * 0.97)) mouth++;
+          if (z < n.z - 0.06 && z > n.tipZ && (n.slot ? Math.abs(x) < n.slot[0] && Math.abs(y) < n.open - 0.015 : r < n.r0 + (n.open - n.r0) * (n.z - z) / (n.z - n.tipZ) - 0.015)) petals++;
+        });
+        // 0.15 m² of touching surface (before 3L: up to 2.6 m²). The Nautil's brake flaps reach over its nozzle rim: nothing can sit there and miss them
+        const limit = p.id === 'nautil' ? 520 : 240;
+        ok(hit.size <= limit, `${p.id} outfit ${i + 1}: ${hit.size} cells of ${C * 100} cm lie in the way of a flap (limit ${limit})`); eq(mouth, 0, `${p.id} outfit ${i + 1}: tuning parts in the intake:`); eq(petals, 0, `${p.id} outfit ${i + 1}: parts between the petals:`);
+      });
+    }
+  });
+  test('Anbauteile: they stand on a sheet, leave with it, and on the inner flank only with what they stand on', () => {
+    let all = 0, floating = 0, gone = 0;
+    for (const p of PODS) {
+      const model = damageModel(p.id), rows = kitFooting(p, 28, headOf(p), [{ ...NO_KIT, tune: FULL }, { fins: 3, intake: 5, nozzle: 4, tune: NO_KIT.tune }]);
+      for (const r of rows) {
+        all++; if (r.feet.every(f => f === null)) floating++; if (!r.home) continue; gone++;
+        ok(model.parts.some(q => q.id === r.home && (!q.side || q.side === r.side)), `${p.id}: a part on side ${r.side} breaks off with „${r.home}“`);
+        ok(r.feet.filter(f => f === r.home).length * 2 > r.feet.length || r.set.flank === r.side, `${p.id}: an inner part leaves with „${r.home}“ without standing on it`);
+      }
+      ok(rows.some(r => r.side < 0 && r.home) && rows.some(r => r.side > 0 && r.home), `${p.id}: no add-on part of one bank ever breaks off`);
+    }
+    ok(floating < all * 0.06, `${floating} of ${all} parts have nothing under their feet`); ok(gone > all * 0.08, `only ${gone} of ${all} parts can break off`);
+  });
+  test('Anbauteile: a lost Bruchteil takes the parts on it out of the picture, on the player pod and on a Gegner', () => {
+    const count = (b: Map<string, { ranges: { count: number }[] }>) => [...b.values()].reduce((n, s) => n + s.ranges.reduce((m, r) => m + r.count, 0), 0) / 3;
+    for (const id of ['aurora', 'cinder', 'teemo', 'gasvaro', 'manta']) {
+      const p = PODS.find(q => q.id === id)!, kit = { fins: 3, intake: 1, nozzle: 1, tune: FULL }, werk = assembleHero(p, 28, headOf(p)), a = assembleHero(p, 28, headOf(p), kit); ok(count(a.breaks) > count(werk.breaks) + 200, `${id}: ${count(a.breaks)} triangles can break off with a full kit, ${count(werk.breaks)} without`);
+      const r0 = assembleRival(p, 28, headOf(p), p.colors), r1 = assembleRival(p, 28, headOf(p), p.colors, undefined, kit); ok(count(r1.breaks) > count(r0.breaks), `${id} (Gegner): nothing of the kit breaks off`);
+      for (const x of [werk, a, r0, r1]) x.owned.forEach(g => g.dispose());
+    }
+  });
+  test('Anbauteile: wing sections are closed, face outwards and follow their outline; the search for room keeps to its limits', () => {
+    const pts: [number, number][] = [[0, 0], [-1, 0], [-0.8, 0.6], [-0.4, 0.6]]; eq(chordAt(pts, 0).map(v => +v.toFixed(3)), [-1, 0]); eq(chordAt(pts, 0.3).map(v => +v.toFixed(3)), [-0.9, -0.2]);
+    for (const [from, to] of [[0, 1], [0, 0.7], [0.71, 1]] as const) {
+      const g = forge(40, () => airfoil(pts, 0.06, from, to, true)), at = g.attributes.position, nor = g.attributes.normal; g.computeBoundingBox(); const b = g.boundingBox!; let out = 0, all = 0;
+      ok(b.max.z < 0.001 && b.min.z > -1.001 && b.max.y <= 0.6001 && b.min.y > -0.001 && b.max.x < 0.031 && b.min.x > -0.031, `section ${from}..${to} leaves its outline`);
+      for (let i = 0; i < at.count; i++) if (Math.abs(at.getX(i)) > 0.004) { all++; if (nor.getX(i) * at.getX(i) > 0) out++; } ok(out === all && all > 10, `section ${from}..${to}: ${out} of ${all} normals face outwards`);
+    }
+    const flap = { geo: new THREE.BoxGeometry(0.6, 0.05, 1).translate(0, 1.1, 0), hinge: new THREE.Vector3(0, 1.1, 0.5), sign: 1, phi: 0 }, sweep = flapSweep('test|box', [flap], new THREE.Vector3(), false, 1);
+    ok(!sweep.free(0, 0.1, -0.3, 0.3, 1.2) && sweep.free(2, 0.1, -0.3, 0.3, 1.2) && sweep.free(0, 0.1, -0.3, 0.3, 1), 'the strip under the flap is taken, the far side and the skin below it are free');
+    const r = findRoom(sweep, [0], 0.1, -0.3, 0.3, 1.2, -3, 0.35); ok(!!r && r.dz < -0.5 && r.dz >= -2.7, `moved to ${r?.dz}`); eq(findRoom(sweep, [0], 0.1, -0.3, 0.3, 1.2, -0.35, 0.35), null, 'no room inside the limits:'); eq(findRoom(undefined, [0.4, 1], 0.1, 0, 1, 2), { u: 0.4, dz: 0 }, 'without flaps the first choice:');
   });
   test('settings: pod geometry follows the preset, an older save keeps its geometry step', () => {
     const d = defaultGfx(); eq((['low', 'medium', 'high', 'ultra', 'extreme'] as const).map(preset => podGeometryOf({ ...d, podGeometry: 1, ...PRESETS[preset], preset })), [1, 2, 2, 3, 4], 'a preset wins over an older slider value:');

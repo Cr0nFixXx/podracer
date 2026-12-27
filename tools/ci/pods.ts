@@ -204,9 +204,11 @@ for (const def of PODS) {
     const exact = new Map(clouds[part].build(0).map(sl => [slabKey(sl.x0, sl.x1), sl] as const)); // the true outline (nothing thinned, nothing added)
     for (const col of clouds[part].columns()) {
       const key = slabKey(col.x0, col.x1), sl = have.get(key);
-      if (!sl) { hullOut = 99; continue; } // (a part of the model where the hull has no slab)
+      const note = (why: string) => { if (process.env.WHERE) console.log(`    ${def.id} ${part} x ${col.x0.toFixed(2)}..${col.x1.toFixed(2)}: ${why}`); };
+      if (!sl) { hullOut = 99; note(`no slab, z ${col.cols[0]?.[0].toFixed(2)}..${col.cols[col.cols.length - 1]?.[0].toFixed(2)}, y ${col.y0.toFixed(2)}..${Math.max(...col.cols.map(c => c[1])).toFixed(2)}`); continue; } // (a part of the model where the hull has no slab)
       let out = Math.max(sl.x0 - col.x0, col.x1 - sl.x1, sl.y0 - col.y0);
       for (const [z, y] of col.cols) out = Math.max(out, y - Math.min(outlineAt(sl.top, z), outlineAt(sl.top, z + 0.01)));
+      if (out > TOL.hull) { const [z] = col.cols.reduce((a, b) => (b[1] - outlineAt(sl.top, b[0]) > a[1] - outlineAt(sl.top, a[0]) ? b : a)); note(`${out.toFixed(2)} m out, worst at z ${z.toFixed(2)}`); }
       hullOut = Math.max(hullOut, out);
     }
     for (const [key, sl] of have) {

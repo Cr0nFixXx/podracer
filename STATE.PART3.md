@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Session Branch:** `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`
 
-**Last Successful Commit:** `2edb888` (Pflichtprüfung am 27.12. bestanden: 500 Modultests, alle fünf Prüfungen)
+**Last Successful Commit:** `b83c270` (Pflichtprüfung am 27.12. bestanden: 509 Modultests, alle fünf Prüfungen)
 
 **Remote:** `origin`
 
@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ## TASK DESCRIPTION
 
-**Session Number:** 5
+**Session Number:** 6
 
 **Goal:** 26 Pods, ihre Cockpits, Fahrer und Schäden auf das Niveau des Demo-Racers heben.
 
@@ -36,11 +36,11 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
    - [x] *3D: Triebwerk, Düse, Abgas, Hitze*
    - [x] *3E: Überlast und Funken*
    - [x] *3F: Schwebephysik*
-   - [ ] *3G: Schadensmodell*
-   - [ ] *3H: Crash und Explosion*
+   - [x] *3G: Schadensmodell*
+   - [x] *3H: Crash und Explosion*
    - [x] *3I: Cockpits und Armaturen*
    - [ ] *3J: Fahrer*
-   - [ ] *3K: Animationen*
+   - [x] *3K: Animationen*
    - [ ] *3L: Tuning- und Style-Teile*
    - [ ] *3MZ: Cinder CX-32*
    - [ ] *3MA: Aurora XR-7*
@@ -75,12 +75,12 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### CURRENT PART/STEP
 
-**Step:** 3K
+**Step:** 3L
 
 **Status:** `PENDING_CHECKS`
 
-- **3G und 3H, fertig, Prüfung läuft:** Bruchstellen, Notklammern, lose Teile bei Gegnern, Wrack, Explosion, Schadenskamera. [Bericht](docs/verlauf/teil3/2026-12-27-schaden-und-crash.md)
-- **3K, fertig, Prüfung läuft:** Startablauf, Leerlauf, Klappen und Jubel im Ziel (`podStart.ts`). Offen: Absetzen, gehört in die Ergebnisansicht (3N). [Bericht](docs/verlauf/teil3/2026-12-27-start-und-ziel.md)
+- **3L, fertig, Prüfung läuft:** Tuning- und Style-Teile auf der Werkbank `podKitForge.ts`, Teile brechen mit ihrem Blech, weichen den Klappen aus. [Bericht](docs/verlauf/teil3/2026-12-27-anbauteile.md)
+- **3G, 3H, 3K, abgenommen:** Pflichtprüfung `b83c270` grün. Offen aus 3K: Absetzen im Ziel, gehört in die Ergebnisansicht (3N).
 - **3I, vom Auftraggeber angenommen („das passt erstmal“, 27.12.).**
 - **3J, offen:** Porträts (mit 3N). Köpfe noch nicht ausdrücklich abgenommen.
 - **3C, fertig am Cinder:** Segmentring (`podRings.ts`). Offen: Schuppenfächer, Lamellenfeld, Spreizkiemen, Schwenkflügel (mit den Racern aus 3M), Versatz oben/unten beim Nicken.
@@ -91,7 +91,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### NEXT STEP
 
-Ergebnis der Pflichtprüfung für den letzten Commit lesen: `/root/g_5.log` auf der GPU-Maschine. Grün: 3G, 3H und 3K abhaken. Dann `/root/bin/vergleich.sh` auf der GPU-Maschine ohne weitere Last wiederholen, danach 3L (Tuning- und Style-Teile).
+Ergebnis der Pflichtprüfung für den letzten Commit lesen: `/root/g_3l.log` auf der CPU-Maschine. Grün: 3L abhaken. Danach die übrigen Racer aus 3M (3MA Aurora zuerst) mit den Klappenbauweisen aus 3C.
 
 ### BITTEN AN TEIL 2
 
@@ -101,6 +101,7 @@ Ergebnis der Pflichtprüfung für den letzten Commit lesen: `/root/g_5.log` auf 
 
 #### FILES
 
+- **Sitzung 6, 3L:** neu `podKitForge.ts` (Bausteine), `podStyleParts.ts` (33 Style-Teile), `podKeepOut.ts` (Schwenkbereich der Klappen). Neu geschrieben `podKitParts.ts`. `podAssembly.ts` (`kitHome`, `addKit`, `kitFooting`), `podHulls.json` neu gemessen, `tools/ci/pods.ts` (`WHERE=1`), `unitPods.ts` (vier Tests).
 - **Sitzung 5:** neu `podWounds.ts` (Bruchstellen, Klammern), `crash.ts` (Wrack-Rechnung), `crashBlast.ts` (Feuer, Welle, Schein), `crashShow.ts` (Ablauf, Kamera). Geändert: `podModel.ts`, `podLoose.ts`, `softSkin.ts`, `wreckage.ts`, `podMechanics.ts`, `podParts.ts`, `podAssembly.ts`. Geteilt, nur Aufrufe und eigene Zeilen: `Game.ts`, `particles.ts` (`explosion`), `settings.ts`, `GfxPanels.tsx` (`crashCam`), `shaderlimits.ts`.
 
 - `podHolo.ts` (neu), `gauges.ts` (`FACE.line`, `strand`), `gaugesMaterial.ts` (Karten, Zeiger, Trommeln, Lichtlinie), `podConsoles.ts` (Rahmen, Dosen, Lichtkanten), `podMaterials.ts` (Innenraum), `podModel.ts`, `pods-baseline.json` neu gemessen, `unitPods.ts` (`Projektion:`): 3I.
@@ -131,10 +132,14 @@ Ergebnis der Pflichtprüfung für den letzten Commit lesen: `/root/g_5.log` auf 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 27.12. 05:41 | 3G, 3H, 3K | `THIS` | `bash tools/harness/gates.sh stand` | PENDING | Ergebnis in `/root/g_5.log` auf der GPU-Maschine |
-| 27.12. 05:38 | 3H | `THIS` | `wrecks()` in `pods.html`: alle 26 Racer zerlegt, Spieler, Gegner nah und mittel | PASS | je drei Teile, nichts hängt abseits. Vorher schwebten Kabelanschlüsse und Unterarme des Piloten neben dem Cockpit |
+| 27.12. 10:40 | 3L | `THIS` | `bash tools/harness/gates.sh stand` | PENDING | Ergebnis in `/root/g_3l.log` auf der CPU-Maschine |
+| 27.12. 10:40 | 3L | Arbeitsstand | 39 Teile × 26 Racer gegen Klappen (zu, halb, offen), Einlass, Düse | PASS | 204 Fälle vorher, 22 jetzt, größte Berührung unter 0,15 m². Ein erster Messlauf war falsch (Schlüssel der Zellen kollidierten) und ist verworfen |
+| 27.12. 10:40 | 3L | Arbeitsstand | Pod-Audit aller 26 nach `HULL=write`, `Anbauteile`, `kit`, `Bruchteil`, `refit` | PASS | alle Budgets eingehalten, Hülle nirgends höher oder breiter |
+| 27.12. 10:40 | 3L | Arbeitsstand | Bildprobe von elf Racern mit vollem Tuning, WebGPU, vier Durchgänge | PASS | keine Shadermeldung |
+| 27.12. 09:52 | 3G, 3H, 3K | `b83c270` | `vergleich.sh` gegen `b69ef44`, ohne Last, je 20 s, zweimal | PASS | Mittel 21,6 und 22,4 statt 22,4 und 23,1 Bilder/s (3 % weniger), langsamste 1 % 9,9 und 10,0 statt 6,6 und 7,1, längstes Bild 133 statt 533 bis 600 ms |
+| 27.12. 05:55 | 3G, 3H, 3K | `b83c270` | `bash tools/harness/gates.sh stand` (GPU-Maschine) | PASS | alle fünf, 509 Modultests, alle Strecken, 1036 s. Auch `03c8b3b` auf der CPU-Maschine grün (1072 s) |
+| 27.12. 05:38 | 3H | `b83c270` | `wrecks()` in `pods.html`: alle 26 Racer zerlegt, Spieler, Gegner nah und mittel | PASS | je drei Teile, nichts hängt abseits. Vorher schwebten Kabelanschlüsse und Unterarme des Piloten neben dem Cockpit |
 | 27.12. 05:35 | 3G, 3H, 3K | `03c8b3b` | `vergleich.sh` gegen `b69ef44`, `boonta`, Hoch, je 20 s | OFFEN | längstes Bild 117 bis 167 statt 550 bis 567 ms, langsamste 1 % 8,8 bis 9,5 statt 6,1 bis 6,4 Bilder/s. Mittel 18,0 und 15,9 statt 19,0 und 19,5: neben einer Pflichtprüfung gemessen, ohne Last wiederholen |
-| 27.12. 05:30 | 3G, 3H, 3K | `03c8b3b` | `bash tools/harness/gates.sh stand` | PENDING | Ergebnis in `/root/g_3k.log` auf der CPU-Maschine |
 | 27.12. 05:21 | 3G, 3H, 3K | `71bcf57` | `runde.mjs boonta` (WebGPU, Hoch, volles Feld) | PASS | keine Meldungen |
 | 27.12. 05:18 | 3D | `71bcf57` | Hauptmenü und Hangar des gebauten Spiels, WebGPU und WebGL2 | PASS | kein schwarzer Block, keine Meldung |
 | 27.12. 05:15 | 3K | Arbeitsstand | Startablauf in sechs Augenblicken und Jubel auf `boonta`, WebGPU | PASS | keine Meldung, wach bei Countdown 0,53 s |
@@ -187,7 +192,7 @@ Ergebnis der Pflichtprüfung für den letzten Commit lesen: `/root/g_5.log` auf 
 
 ## PROBLEMS/LIMITS
 
-- Grenzen im Audit: Spieler 500.000 (Ultra) und 1,2 Mio. (Extrem), Gegner nah 150.000 und 250.000, Mitte 40.000. Am nächsten dran ist `gasvaro` mit Anbauteilen: 495.954.
+- Grenzen im Audit: Spieler 500.000 (Ultra) und 1,2 Mio. (Extrem), Gegner nah 150.000 und 250.000, Mitte 40.000. Am nächsten dran sind mit Anbauteilen `cinder` und `gasvaro` (rund 499.000).
 - Jedes Mesh mit einem geteilten Metall braucht `userData.glow` (0 kalt, 1 am Limit), sonst liest der Shader nichts.
 - Der volle Pod-Audit braucht rund 75 s je Lauf auf der CPU-Sandbox und bricht lokal am Zeitlimit ab: dort im Hintergrund starten.
 - Offen, nur in der Prüfhalle gesehen: ein heller senkrechter Strich vor „LINKS“, „RECHTS“ und „RUNDE“. Im Rennen fehlt er, Ursache unbekannt.
@@ -195,7 +200,8 @@ Ergebnis der Pflichtprüfung für den letzten Commit lesen: `/root/g_5.log` auf 
 
 ## COMMITS
 
-- `THIS` 3H: Cockpit-Wrack ohne Kabelanschlüsse und Unterarme, Prüfung `wrecks()` für alle 26 Racer.
+- `THIS` 3L: Tuning- und Style-Teile neu, Bruch mit dem Blech, Abstand zu den Klappen. Quittung für 3G, 3H, 3K.
+- `b83c270` 3H: Cockpit-Wrack ohne Kabelanschlüsse und Unterarme, Prüfung `wrecks()` für alle 26 Racer.
 - `03c8b3b` Prüfaufbau: Werte der Explosion, Gelenke der Handschuhe.
 - `71bcf57` 3K: Startablauf, Leerlauf, Ziel.
 - `18295ac` Merge deiner Anmerkung (`d47da19`), schwarzer Block in der Menü-Vorschau behoben, Klotz-Kranz am Vrak hängt an den Klappen.

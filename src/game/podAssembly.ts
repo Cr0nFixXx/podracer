@@ -9,10 +9,11 @@ import { engineExtent, engineGeo, type BreakPart, type EngineGeo } from './podPa
 import { assembleBankFlaps } from './podFlaps';
 import { buildBinder3D } from './podBinder';
 import { pressureTargets, serviceCover } from './podMechanics';
-import { engineKit, NO_KIT, type KitSpec } from './podKitParts';
+import { engineKit, isWerk, kitGrade, NO_KIT, type EngineKit, type KitSet, type KitSpec } from './podKitParts';
 import { cockpitGeo, type PilotRig, type CockpitDetail } from './podCockpits';
 import { podLayout, type Extras, type PodLayout } from './podLayouts';
 import { damageModel, type DamageModel } from './podDamage';
+import { flapSweep } from './podKeepOut';
 import { ensureMask, forge } from './forge';
 
 
@@ -398,6 +399,80 @@ function addShroud(bucket: Tagged, eg: EngineGeo, side: -1 | 1, seg: number, off
   for (const [key, g] of forge(seg, () => serviceCover(eg, side, seg))) bucket.push(key, g.applyMatrix4(offset), id);
 }
 
+// ------------------------------------------------------------------ what an add-on part stands on (plan step 3L)
+/** A sheet of one engine bank (bank space = geometry + x, y, z) and the Bruchteil it belongs to. */
+interface Skin { g: THREE.BufferGeometry; x: number; y: number; z: number; id?: string }
+function bankSkins(slots: { off: THREE.Vector3; eg: EngineGeo }[], side: -1 | 1, seg: number, wanted: ReadonlySet<string>, model: DamageModel, extras: ExtraSet, piv: THREE.Vector3, /** fixed panels of a Segmentring, already in bank space */ cowls: Iterable<Iterable<[string, THREE.BufferGeometry]>>) {
+  const list: Skin[] = [], made: THREE.BufferGeometry[] = [], dead = new Set(['glow', 'glass']), ex = { x: side * extras.spread - piv.x, y: -piv.y, z: -piv.z };
+  const put = (parts: Iterable<[string, THREE.BufferGeometry]>, at: { x: number; y: number; z: number }, id?: string) => { for (const [k, g] of parts) if (!dead.has(k) && g.index) list.push({ g, x: at.x, y: at.y, z: at.z, id }); };
+  const cover = model.parts.find(p => p.step === 35 && (!p.side || p.side === side))?.id;
+  for (const { off, eg } of slots) {
+    put(eg.parts, off); for (const bp of eg.breakParts) put(bp.parts, off, engineBreakId(bp.id, side, wanted, model));
+    const c = [...forge(seg, () => serviceCover(eg, side, seg))]; made.push(...c.map(([, g]) => g)); put(c, off, cover);
+  }
+  for (const c of cowls) put(c, { x: 0, y: 0, z: 0 });
+  put(extras.parts, ex); for (const bp of extras.breaks) { const part = model.parts.find(p => p.id === bp.id); put(bp.parts, ex, part && (!part.side || part.side === side) ? part.id : undefined); }
+  return { list, free: () => made.forEach(g => g.dispose()) };
+}
+/** Distance to the first triangle along a short ray (`far` = none). Triangles outside the box of the ray are skipped first: a bank has half a million. */
+function rayHit(g: THREE.BufferGeometry, ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, far: number) {
+  const p = g.attributes.position.array, idx = g.index!.array, ex = ox + dx * far, ey = oy + dy * far, ez = oz + dz * far;
+  const x0 = Math.min(ox, ex), x1 = Math.max(ox, ex), y0 = Math.min(oy, ey), y1 = Math.max(oy, ey), z0 = Math.min(oz, ez), z1 = Math.max(oz, ez); let best = far;
+  if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox!; if (b.min.x > x1 || b.max.x < x0 || b.min.y > y1 || b.max.y < y0 || b.min.z > z1 || b.max.z < z0) return best;
+  for (let i = 0; i < idx.length; i += 3) {
+    const a = idx[i] * 3, c = idx[i + 1] * 3, e = idx[i + 2] * 3, az = p[a + 2], cz = p[c + 2], fz = p[e + 2]; if ((az > z1 && cz > z1 && fz > z1) || (az < z0 && cz < z0 && fz < z0)) continue;
+    const ax = p[a], cx = p[c], fx = p[e]; if ((ax > x1 && cx > x1 && fx > x1) || (ax < x0 && cx < x0 && fx < x0)) continue;
+    const ay = p[a + 1], ux = cx - ax, uy = p[c + 1] - ay, uz = cz - az, vx = fx - ax, vy = p[e + 1] - ay, vz = fz - az;
+    const hx = dy * vz - dz * vy, hy = dz * vx - dx * vz, hz = dx * vy - dy * vx, det = ux * hx + uy * hy + uz * hz; if (Math.abs(det) < 1e-12) continue;
+    const k = 1 / det, sx = ox - ax, sy = oy - ay, sz = oz - az, u = (sx * hx + sy * hy + sz * hz) * k; if (u < 0 || u > 1) continue;
+    const qx = sy * uz - sz * uy, qy = sz * ux - sx * uz, qz = sx * uy - sy * ux, v = (dx * qx + dy * qy + dz * qz) * k; if (v < 0 || u + v > 1) continue;
+    const t = (vx * qx + vy * qy + vz * qz) * k; if (t > 0 && t < best) best = t;
+  }
+  return best;
+}
+/** What is under each foot of an add-on part: null nothing within 20 cm of the skin, '' the hull, else the Bruchteil it stands on. */
+export function underFeet(st: KitSet, skins: readonly Skin[], off: { x: number; y: number; z: number }) {
+  const LIFT = 0.09;
+  return st.seats.map(({ p, n }) => {
+    const x = p.x + off.x + n.x * LIFT, y = p.y + off.y + n.y * LIFT, z = p.z + off.z + n.z * LIFT; let best = 0.3, id: string | null = null;
+    for (const k of skins) { const t = rayHit(k.g, x - k.x, y - k.y, z - k.z, -n.x, -n.y, -n.z, best); if (t < best) { best = t; id = k.id ?? ''; } }
+    return id;
+  });
+}
+/** The Bruchteil an add-on part leaves with: the one most of its feet stand on, or on the pod's outer flank the one of its damage step, if that sits
+ *  within a metre. None: it stands on the hull, stays and dents with it. */
+export function kitHome(st: KitSet, skins: readonly Skin[], off: { x: number; y: number; z: number }, side: -1 | 1, model: DamageModel): string | undefined {
+  const votes = new Map<string, number>(); for (const id of underFeet(st, skins, off)) if (id) votes.set(id, (votes.get(id) ?? 0) + 1);
+  for (const [id, n] of votes) if (n * 2 > st.seats.length) return id;
+  if (!st.step || st.flank !== side) return undefined;
+  const id = model.parts.find(q => q.step === st.step && (!q.side || q.side === side))?.id; if (!id) return undefined;
+  for (const k of skins) if (k.id === id) {
+    const a = k.g.attributes.position; for (let i = 0; i < a.count; i += 3) for (const { p } of st.seats) if (Math.hypot(a.getX(i) + k.x - p.x - off.x, a.getY(i) + k.y - p.y - off.y, a.getZ(i) + k.z - p.z - off.z) < 1) return id;
+  }
+  return undefined;
+}
+/** Where the flaps of one engine swing: its add-on parts stay out of there. */
+const sweepOf = (def: PodDef, side: -1 | 1, slot: number, seg: number, kit: KitSpec, flaps: HeroFlap[], off: THREE.Vector3, eg: EngineGeo, x: number, alone: boolean) => flapSweep(`${def.id}|${side}|${slot}|${seg}|${kit.tune.airbrake ?? 0}`, flaps, off, !!eg.hard.body.slot, side, alone ? Math.abs(x) - 0.3 : 0);
+/** How the add-on parts of a player pod are fastened, per outfit and part: what its feet stand on and what it breaks off with (checks only). */
+export function kitFooting(def: PodDef, seg: number, head: PilotHead, kits: KitSpec[]) {
+  const { b, engineExtras, model, wanted } = base(def, seg, head, false), L = b.layout, out: { kit: number; side: -1 | 1; set: KitSet; feet: (string | null)[]; home?: string }[] = [];
+  for (const side of [-1, 1] as const) {
+    const mounts = L.engines.filter(em => sideOf(em.x) === side); if (!mounts.length) continue;
+    const piv = new THREE.Vector3(); for (const em of mounts) piv.add(new THREE.Vector3(em.x, em.y, em.z)); piv.divideScalar(mounts.length);
+    const slots = mounts.map(em => { const eg = engineGeo(em.spec, seg); return { em, eg, spec: em.spec, hard: eg.hard, off: new THREE.Vector3(em.x, em.y, em.z).sub(piv) }; });
+    const built = [0, 1, 2].map(tier => assembleBankFlaps(def.id, slots, side, seg, tier, false)), swing = built.map(f => f.perEngine), skins = bankSkins(slots, side, seg, wanted, model, engineExtras, piv, built[0].perEngineCowl);
+    for (const f of built) { f.hardware?.dispose(); f.rams?.dispose(); }
+    slots.forEach(({ em, off, eg }, n) => kits.forEach((kit, i) => { for (const set of engineKit(em.spec, seg, kit, kitGrade(def.id, L.engines.length), sweepOf(def, side, n, seg, kit, swing[kit.tune.airbrake ?? 0][n], off, eg, em.x, slots.length === 1)).sets) out.push({ kit: i, side, set, feet: underFeet(set, skins.list, off), home: kitHome(set, skins.list, off, side, model) }); }));
+    skins.free();
+  }
+  disposeExtras(engineExtras); return out;
+}
+/** Adds the kit of one engine. Its lights go with whatever happens first: the engine flames out (`dead`) or the part breaks off. */
+function addKit(T: Tagged, kit: EngineKit, home: (st: KitSet) => string | undefined, m: THREE.Matrix4, model: DamageModel, dead?: string) {
+  const step = (id?: string) => model.parts.find(p => p.id === id)?.step ?? 0;
+  for (const st of kit.sets) { const id = home(st); for (const [k, g] of st.parts) T.push(k, g.clone().applyMatrix4(m), k === 'glow' && step(dead) >= step(id) ? dead : id); }
+}
+
 // ------------------------------------------------------------------ shared base
 interface Base {
   pilotRig: PilotRig;
@@ -579,6 +654,7 @@ export function assembleHero(def: PodDef, seg: number, head: PilotHead, kit: Kit
     const flapBuild = assembleBankFlaps(def.id, bankSlots, side, seg, kit.tune.airbrake ?? 0, false);
     if (flapBuild.hardware) owned.push(flapBuild.hardware);
     if (flapBuild.rams) owned.push(flapBuild.rams);
+    const skins = isWerk(kit) ? null : bankSkins(bankSlots, side, seg, wanted, model, engineExtras, piv, flapBuild.perEngineCowl);
     mounts.forEach(({ em, index }, slot) => {
       const { off, eg } = bankSlots[slot]; const emM = M4.t(off.x, off.y, off.z);
       addShroud(T, eg, side, seg, emM, model);
@@ -588,13 +664,13 @@ export function assembleHero(def: PodDef, seg: number, head: PilotHead, kit: Kit
         for (const [k, g] of bp.parts) { const gc = g.clone(); gc.applyMatrix4(emM); T.push(k, gc, id); }
         if (id) br.at(id, em.x + bp.center.x, em.y + bp.center.y, em.z + bp.center.z);
       }
-      const ek = engineKit(em.spec, seg, kit);
-      for (const [k, g] of ek.parts) { const gc = g.clone(); gc.applyMatrix4(emM); T.push(k, gc, k === 'glow' ? outOf.get(index) : undefined); } // (kit lights go out with their engine as well)
+      if (skins) addKit(T, engineKit(em.spec, seg, kit, kitGrade(def.id, L.engines.length), sweepOf(def, side, slot, seg, kit, flapBuild.perEngine[slot], off, eg, em.x, bankSlots.length === 1)), st => kitHome(st, skins.list, off, side, model), emM, model, outOf.get(index));
       for (const [k, g] of flapBuild.perEngineCowl[slot]) T.push(k, g);
       const flaps = flapBuild.perEngine[slot];
       for (const f of flaps) owned.push(f.geo);
       engines.push({ index, off, geo: eg, flaps });
     });
+    skins?.free();
     addSideExtras(T, engineExtras, side, piv, model, br, bankSpan(mounts));
     br.tags(T, banks.length);
     banks.push({ side, pivot: piv, engines, buckets: mergeAll(T.lists, owned, `${def.id} engine bank ${side}`), flapHardware: flapBuild.hardware, rams: flapBuild.rams });
@@ -695,6 +771,7 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
       return { off: new THREE.Vector3(em.x - piv.x, em.y - piv.y, em.z - piv.z), spec: em.spec, hard: eg.hard, eg };
     });
     const flapBuild = assembleBankFlaps(def.id, bankSlots, side, seg, kit.tune.airbrake ?? 0, true);
+    const skins = isWerk(kit) ? null : bankSkins(bankSlots, side, seg, wanted, model, engineExtras, piv, flapBuild.perEngineCowl);
     sideMs.forEach(({ em, index }, slot) => {
       const { off, eg } = bankSlots[slot], ox = off.x, oy = off.y, oz = off.z;
       const emM = M4.t(ox, oy, oz);
@@ -705,8 +782,7 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
         for (const [k, g] of bp.parts) pushC(T, k, g, emM, id);
         if (id) br.at(id, em.x + bp.center.x, em.y + bp.center.y, em.z + bp.center.z);
       }
-      const ek = engineKit(em.spec, seg, kit);
-      for (const [k, g] of ek.parts) pushC(T, k, g, emM, k === 'glow' ? outOf.get(index) : undefined);
+      if (skins) addKit(T, engineKit(em.spec, seg, kit, kitGrade(def.id, L.engines.length), sweepOf(def, side, slot, seg, kit, flapBuild.perEngine[slot], off, eg, em.x, bankSlots.length === 1)), st => kitHome(st, skins.list, off, side, model), emM, model, outOf.get(index));
       rotors.push({ geo: eg.fan, pos: new THREE.Vector3(ox, oy, oz + eg.fanZ), mat: eg.fanMat ?? 'dark', spin: eg.fanSpin ?? 1, engine: index, lost: eg.fanLost });
       for (const f of flapBuild.perEngine[slot]) {
         const first = T.count('hull');
@@ -721,6 +797,7 @@ export function assembleRival(def: PodDef, seg: number, head: PilotHead, colors:
       flameAt.set(index, { bank: banks.length, start: flameN, count: fo.index!.count }); flameN += fo.index!.count;
       pts.push(eg.petals.clone().translate(ox, oy, oz));
     });
+    skins?.free();
     addSideExtras(T, engineExtras, side, piv, model, br, bankSpan(sideMs)); // Session 20: Gegner extras heave with their engines too (wings, struts)
     br.tags(T, banks.length);
     const buckets = mergeAll(T.lists, owned, `${def.id} rival bank ${side}`, bake);
