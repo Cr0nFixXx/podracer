@@ -117,7 +117,6 @@ Die Klappen wirken noch deutlich zu klein und sehen sich zu ähnlich. Die Pods m
 Übernehme dabei das grobe Grunddesign, aber designe sie im Stiel wie du sonst außerhalb dieses projektes auch arbeiten würdest bzw auch gearbeitet hast, siehe dein "FL-01 Firnläufer". Smoother, detailierter durchdachter. Also kein Remaster, sonder quasi ein Remake.
 gehe noch einmal ein paar schritte zurück und überarbeite die bisherigen Pods so wie oben beschrieben. Falls nötig wiederhole auch bereits erledigte Punkte/Schritte.
 
-#### Neue Anweisung von Agent E9
 
 #### Neue Anweisung von Agent 9E
 
