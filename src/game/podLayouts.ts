@@ -151,7 +151,7 @@ const LAYOUTS: Record<string, (def: PodDef) => PodLayout> = {
             // relief valve on the distributor (it blows off steam, `valves`) and an ordered loom of three lines to each of the lower engines;
             // not on a Gegner below „Ultra“: the loom would cost two draws more
             if (!hi) return;
-            pb.add('steel', cyl(0.05, 0.062, 0.1, 8), M4.trs(sd * 2.5, 1.36, 0.82, -0.6, 0, 0)); pb.add('copper', cyl(0.03, 0.042, 0.11, 6), M4.trs(sd * 2.5, 1.44, 0.765, -0.6, 0, 0));
+            pb.add('steel', cyl(0.05, 0.062, 0.12, 8), M4.trs(sd * 3.2, 1.0, 0.62, 0, 0, sd * -0.7)); pb.add('copper', cyl(0.03, 0.042, 0.13, 6), M4.trs(sd * 3.27, 1.085, 0.62, 0, 0, sd * -0.7)); // (on the outer arm, beside the exhaust of the upper engine)
             for (const e of [-1, 1]) {
               for (const [k, key] of [[-1, 'rubber'], [0, 'copper'], [1, 'rubber']] as const) pb.add(key, tube([V(sd * (2.5 + e * 0.06), 1.2, 0.76 - k * 0.04), V(sd * (2.5 + e * 0.42), 1.03, 0.62 - k * 0.04), V(sd * (2.5 + e * 0.8), 0.83, 0.4 - k * 0.04)], 0.014, 8, 5));
               pb.add('steel', rbox(0.05, 0.05, 0.15, 0.006), M4.trs(sd * (2.5 + e * 0.42), 1.03, 0.62, 0, 0, sd * e * -0.42));
@@ -160,7 +160,7 @@ const LAYOUTS: Record<string, (def: PodDef) => PodLayout> = {
           pb.add('steel', tube([V(sd * 1.6, -0.2, 5.0), V(sd * 3.4, -0.2, 5.0)], 0.05, 2, 6));
         }
       },
-      valves: [{ at: [2.5, 1.5, 0.72], out: [0.15, 0.8, -0.6] }],
+      valves: [{ at: [3.32, 1.145, 0.62], out: [0.65, 0.76, -0.2] }],
       flameOut: { engCL: [4], engCR: [5], engBL: [2], engBR: [3] }, // first the upper engine of a side goes out, then the outer one
     };
   },

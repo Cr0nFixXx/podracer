@@ -139,8 +139,8 @@ export class Overload {
   }
   /** A relief valve: half a second of steam every three, the two sides in turn. Part of a healthy drive. */
   private blowOff(s: HotSpot, bank: THREE.Object3D, p: PodLike, amount: number, fx: Pick<Particles, 'alpha'>) {
-    if ((fx.alpha.time / 3 + (s.side > 0 ? 0.5 : 0)) % 1 > 0.17 || Math.random() > 46 * amount) return;
-    this.place(s, bank); _v.copy(p.vel).multiplyScalar(0.975).addScaledVector(_d, 5 + Math.random() * 2); fx.alpha.spawn(_p, _v, 0.24 + Math.random() * 0.22, 0.09, 0.62 + 0.5 * Math.min(1, p.vel.length() / 90), STEAM, STEAM_THIN, 0.42, 0.9, -0.5, frayed());
+    if ((fx.alpha.time / 3 + (s.side > 0 ? 0.5 : 0)) % 1 > 0.17 || Math.random() > 130 * amount) return;
+    this.place(s, bank); _v.copy(p.vel).multiplyScalar(0.975).addScaledVector(_d, 6 + Math.random() * 2.5); fx.alpha.spawn(_p, _v, 0.26 + Math.random() * 0.24, 0.1, 0.7 + 0.5 * Math.min(1, p.vel.length() / 90), STEAM, STEAM_THIN, 0.55, 0.9, -0.5, frayed());
   }
   /** a point of the source in the world (`_p`) and the way out of it (`_d`) */
   private place(s: HotSpot, bank: THREE.Object3D) {

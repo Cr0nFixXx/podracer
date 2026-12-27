@@ -124,6 +124,14 @@ Einen Ring an einem weiteren Racer:
 4. Glühende Teile: `hot()` setzt die Hitze je Punkt. Sichtbar wird sie erst bei Boost oder nahe am Limit (`userData.glow`). Den Rand bei 0,45 bis 0,55 halten: kalt läuft er blau an, nahe am Limit glüht er dunkelrot. Darunter glüht er nie, darüber wirkt er im Stand wie Holz.
 5. Eigene Flächen (`Stock`) immer auf Umlaufsinn testen, nicht nur auf Normalen. Eine nach innen gedrehte Fläche fehlt im Bild ohne jede Meldung.
 
+**Schuppenfächer (27.12.2026, Tenroc):** Ein Fächer je Triebwerk statt Feldern rundum ([podFans.ts](../../src/game/podFans.ts)). Im Segmentring `fan: { pairs, step, at, gain }` ergänzen (Muster `GASVARO_RING`). `at` ist die Richtung je Triebwerk einer Bank: dorthin, wo es Platz hat.
+
+1. Nur die mittlere Schuppe ist eine Klappe und kostet einen Zeichenaufruf. Ihre Nachbarn liegen im Mechanik-Mesh, beim Gegner in der Hülle, jede mit eigenem Gelenk.
+2. Zuerst den Test `Schuppenfächer:` laufen lassen. Er prüft den Abstand zu jedem anderen Triebwerk, zum Boden und zu allem, was auf dem Rohr steht.
+3. Außen dunkel, innen hell: Beim Bremsen sieht man von hinten die Innenseite.
+4. Der Tenroc hat keinen Spielraum mehr (Ultra mit Anbauteilen 499.932 von 500.000, Gegner 39.216 von 39.328). Neues dort nur im Tausch gegen Altes.
+5. Dampf ohne Schaden: `valves` im Layout, geworfen von `blowOff` in [render/heat.ts](../../src/game/render/heat.ts). `wounds` läuft erst unter 76 % Zustand. Ein Ventil nie in einen Abgasstrahl setzen, dort sieht man den Dampf nicht.
+
 **Polierte Flächen:** `pb.alloy = ALLOY.polished`, danach zurück auf `ALLOY.own`. Ohne sie zeigt Chrom auf „Ultra“ Oxidflecken und wirkt wie Elfenbein.
 
 ## Audit und Grenzen

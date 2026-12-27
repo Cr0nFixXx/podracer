@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Session Branch:** `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`
 
-**Last Successful Commit:** `61963a5` (Pflichtprüfung am 27.12. bestanden: 518 Modultests, alle fünf Prüfungen)
+**Last Successful Commit:** `2692b7e` (Pflichtprüfung am 27.12. bestanden: 520 Modultests, alle fünf Prüfungen)
 
 **Remote:** `origin`
 
@@ -103,8 +103,8 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### NEXT STEP
 
-1. Pflichtprüfung für diesen Commit auswerten (CPU-Maschine, `/root/g.log`), dann Werksbild, Regeln und Bericht für 3MC.
-2. **3MD Quadra Lumber** beginnen: Segmentring an vier freien Ringen, sichtbare Spulen, Ausleger mit Gelenken. Muster `AURORA_RING`.
+1. Pflichtprüfung für diesen Commit auswerten (CPU-Maschine, `/root/g.log`).
+2. **3MC, Rest: Triebwerke einzeln federn lassen.** Heute bewegt sich jede Seite als Ganzes. Vorbild ist `stackTargets` in `podAssembly.ts` (Quadra Lumber), dort gilt aber fest „ab Triebwerk 2 = oberes“. Danach 3MC abhaken und **3MD Quadra Lumber** beginnen: Segmentring an vier freien Ringen (Muster `AURORA_RING`), sichtbare Spulen, Ausleger mit Gelenken.
 3. Messläufe nur mit `/root/bin/reihe3.sh <SHA>` vergleichen und auf gleichen Zielpunkt achten.
 
 ### BITTEN AN TEIL 2
@@ -151,7 +151,9 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 27.12. 17:18 | 3MC | `THIS` | `bash tools/harness/gates.sh stand` (CPU-Maschine) | PENDING | |
+| 27.12. 17:26 | 3MC | `THIS` | `bash tools/harness/gates.sh stand` (CPU-Maschine) | PENDING | neu gegenüber `2692b7e`: Ventil versetzt, Dampf dichter, Werksbild, Regeln, Bericht |
+| 27.12. 17:22 | 3MC | Arbeitsstand | Dampf im Rennen, drei Augenblicke, Zustand 100 % | PASS | erste Fassung FAIL: Ventil stand im Abgasstrahl, Dampf unsichtbar. Danach Stoß links sichtbar, bei ruhendem Ventil nichts |
+| 27.12. 17:19 | 3MC | `2692b7e` | `bash tools/harness/gates.sh stand` (CPU-Maschine) | PASS | alle fünf, 520 Modultests, alle Strecken, 347 s |
 | 27.12. 17:15 | 3MC | Arbeitsstand | Pod-Audit aller 26 nach `HULL=write`, danach auf allen Kernen | PASS | keine Abweichung. Tenroc „Hoch“ 97.014 von 100.065, Ultra mit Anbauteilen 499.932 von 500.000, Gegner 39.216 von 39.328: kein Spielraum mehr |
 | 27.12. 17:12 | 3MC | Arbeitsstand | Halle auf WebGPU und WebGL2, Schaden 45, 30, 15 %, `wrecks()`, Rennen `boonta` 267 km/h Tag und Nacht | PASS | keine Meldung, 26 Wracks in Ordnung |
 | 27.12. 17:05 | 3MC | Arbeitsstand | 20 Testgruppen | FAIL | `servos`, `Treffermarken`, `Überlast` erwarteten die alte Bauweise, angepasst, danach PASS. Dabei gefunden: Ventildampf hing an der Schadensschleife |
@@ -260,7 +262,8 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ## COMMITS
 
-- `THIS` 3MC: Schuppenfächer am Tenroc, Verteiler mit Überdruckventil, Kabelbaum.
+- `THIS` 3MC: Ventil neben dem Abgasstrahl, Werksbild, Regeln, Bericht.
+- `2692b7e` 3MC: Schuppenfächer am Tenroc, Verteiler mit Überdruckventil, Kabelbaum.
 - `61963a5` 3MB: Anlauffarben der Lamellen, Werksbild, Regeln, Bericht.
 - `4680a50` 3MB: Spreizkiemen am Vrak, geteilter Rückenkühler, Stahlfinnen, Schweißnähte.
 - `f08f2d0` Quittung für 3MA (`092e1cc`).

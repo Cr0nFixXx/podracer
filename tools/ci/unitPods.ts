@@ -555,7 +555,8 @@ export function podTests({ test, ok, eq }: Bench) {
     const out = L.engines.map(() => false), model = { hotSpots: hotSpots(L, a.banks, 14), engines, engineOut: out }, p = { heat: 0.2, overheat: false, hpL: 100, hpR: 100, repairing: false, vel: new THREE.Vector3(0, 0, 60), pos: new THREE.Vector3() };
     let t = 0, sparks = 0, puffs: [number, number][] = []; const fx = { amount: 1, add: { get time() { return t; }, spawn: () => { sparks++; } }, alpha: { get time() { return t; }, spawn: (q: THREE.Vector3) => { puffs.push([Math.floor(t * 5), Math.sign(q.x)]); } } };
     const run = () => { puffs = []; const o = new Overload(); for (let i = 0; i < 1440; i++) { t += 1 / 120; o.step(p as never, model as never, 1 / 120, 1, fx as never); } }; run();
-    ok(puffs.length > 40 && puffs.length < 260, `${puffs.length} puffs in 12 s`); ok(puffs.some(q => q[1] < 0) && puffs.some(q => q[1] > 0), 'both sides'); eq(sparks, 0, 'sparks:');
+    for (const s of model.hotSpots) if (s.kind === 'valve') { const q = s.at.clone().add(a.banks[s.bank].pivot); L.engines.forEach((em, n) => { const nozzle = engineGeo(em.spec, 28).hard.nozzle; if (q.z < em.z + nozzle.z + 0.1) ok(Math.hypot(q.x - em.x, q.y - em.y) > nozzle.r0 + 0.15, `the valve stands in the exhaust of engine ${n}`); }); }
+    ok(puffs.length > 200 && puffs.length < 640, `${puffs.length} puffs in 12 s`); ok(puffs.some(q => q[1] < 0) && puffs.some(q => q[1] > 0), 'both sides'); eq(sparks, 0, 'sparks:');
     const side = new Map<number, number>(); for (const [k, s] of puffs) { ok((side.get(k) ?? s) === s, 'both sides at once'); side.set(k, s); }
     out.fill(true); run(); eq(puffs.length, 0, 'steam from an engine that is out:');
   });
