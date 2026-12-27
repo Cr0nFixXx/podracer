@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { PartBuilder, M4, blade, boltRing, cyl, foil, lathe, prof, radial, torus, type MatKey } from './podKit';
 import type { EngineExtent, EngineGeo, EngineSpec } from './podParts';
-import { cablePylon, couplers, flanges, hullTurns, lineBox, lineFin, lineTube, roundNozzle } from './podEngineKit';
+import { cablePylon, couplers, flanges, hullTurns, lineBox, lineFin, lineFoil, lineTube, roundNozzle } from './podEngineKit';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const pi = Math.PI, sides = [-1, 1];
@@ -82,12 +82,12 @@ function cryofan({ R, L, blades }: EngineSpec, seg: number): EngineGeo {
       if (hi) for (const t of [2.853,3.221,3.867]) pb.add('steel',cyl(0.093,0.093,0.075,8).rotateX(pi/2),M4.t(s*1.07,0.721*y,z(t)));
     }
     const tail = M4.trs(s*0.208,0,0,0,0,-s*0.094);
-    pb.add('hull',fin([[z(3.15),1.043],[z(4.039),1.641],[z(4.451),1.641],[z(4.162),0.914]],0.097),tail,SEC);
-    pb.add('hull',fin([[z(3.938),1.539],[z(4.068),1.64],[z(4.442),1.64],[z(4.372),1.539]],0.12),tail);
+    lineFoil(pb,'hull',[[z(3.15),1.043],[z(4.039),1.641],[z(4.451),1.641],[z(4.162),0.914]],0.097,seg,tail,SEC[2]);
+    lineFoil(pb,'hull',[[z(3.938),1.539],[z(4.068),1.64],[z(4.442),1.64],[z(4.372),1.539]],0.12,seg,tail);
     pb.brk(s < 0 ? 'foil-' : 'foil+', () => {
       const mount = M4.trs(s*1.23,-0.255,0,0,0,-pi/2*s);
       lineBox(pb,'steel',[0.19,0.296,0.644],seg,mount.clone().multiply(M4.t(0,0.067,z(2.061))),{ r: 0.013 });
-      pb.add('hull',fin([[z(1.81),0.094],[z(2.558),0.441],[z(2.88),0.438],[z(2.431),0.081]],0.106),mount,SEC);
+      lineFoil(pb,'hull',[[z(1.81),0.094],[z(2.558),0.441],[z(2.88),0.438],[z(2.431),0.081]],0.106,seg,mount,SEC[2]);
       lineBox(pb,'dark',[0.08,0.062,0.33],seg,M4.t(s*1.661,-0.259,z(2.719)));
     });
   }

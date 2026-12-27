@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { PILOTS, PODS } from '../../src/game/data';
 import { KIND, MAT, MB, fillet, hinge, type Surf } from '../../src/game/forge';
 import { M4, PartBuilder, TILE, cyl, foil, lathe, prof, radial, rbox, sphere, torus, tube, tubeCounts, withTess, type MatKey } from '../../src/game/podKit';
-import { FIN_BEVEL, HULL_FILLET, RING_DEPTH, bellyStrip, boxPlan, cablePylon, couplers, flangeProfile, flanges, growPolygon, hullPieces, hullProfile, hullTurns, lineBox, lineFin, lineTube, oldRing, roundNozzle } from '../../src/game/podEngineKit';
+import { FIN_BEVEL, FOIL_TAPER, HULL_FILLET, RING_DEPTH, bellyStrip, boxPlan, cablePylon, couplers, flangeProfile, flanges, foilPlan, foilSpan, growPolygon, hullPieces, hullProfile, hullTurns, lineBox, lineFin, lineFoil, lineTube, oldRing, roundNozzle } from '../../src/game/podEngineKit';
 import { MID_SEG, assembleHero, assembleRival, podQuality, segFor } from '../../src/game/podAssembly';
 import { gyreHullParts, gyreVane } from '../../src/game/podFoundry';
 import { PRESETS, defaultGfx, sanitizeGfx } from '../../src/game/settings';
@@ -1340,5 +1340,155 @@ export function podTests({ test, ok, eq }: Bench) {
     const fins = src.match(/lineFin\([^;]*;/g) || [];
     eq(fins.length, 5, 'five lineFin calls (the five fins of triad):');
     for (const c of fins) ok(/\],[0-9.]+,seg,mount/.test(c), `lineFin passes the stage: ${c.slice(0, 70)}`);
+  });
+
+  // ---- 3A-5k-3a: the thin tapered fins of `cryofan` (GPT-01) on the forge ---------------------------------------------------------------------------------------------
+  test('pods: 3A-5k-3a MB.extrude taper and lineFoil by stage: taper 0 = no taper bit for bit; the old foil call below 24 bit for bit; from 24 the forge extrusion on the thickness law of the old foil (faces at (thin / 2 + bevel) * (1 - 0.46 t) along the span, nothing beyond, within 2 mm of the old law), exact cap normals, a closed surface, outward walls, old box, area and volume, one bucket, paint channel and matrix applied; the three fins of cryofan (read from the source) pass the stage', () => {
+    const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+    const tri = (g: THREE.BufferGeometry) => g.index!.count / 3;
+    const arr = (g: THREE.BufferGeometry) => Array.from(g.attributes.position.array as Float32Array);
+    const near = (a: THREE.Box3, b: THREE.Box3, e: number) => a.min.distanceTo(b.min) < e && a.max.distanceTo(b.max) < e;
+    const c01 = (v: number) => Math.min(1, Math.max(0, v));
+    /** The length of the sum of all area vectors: zero for a closed surface, however it is tilted (a crack or a gap along a tilted cap leaves a remainder). */
+    const closure = (g: THREE.BufferGeometry) => {
+      const Pg = g.attributes.position as THREE.BufferAttribute, Ig = g.index!, A = V3(0, 0, 0), B = V3(0, 0, 0), C = V3(0, 0, 0), S = V3(0, 0, 0);
+      for (let t = 0; t < Ig.count; t += 3) {
+        A.fromBufferAttribute(Pg, Ig.getX(t)); B.fromBufferAttribute(Pg, Ig.getX(t + 1)); C.fromBufferAttribute(Pg, Ig.getX(t + 2));
+        S.add(B.clone().sub(A).cross(C.clone().sub(A)).multiplyScalar(0.5));
+      }
+      return S.length();
+    };
+    const area = (g: THREE.BufferGeometry) => {
+      const p = g.attributes.position as THREE.BufferAttribute, ix = g.index!, a = V3(0, 0, 0), b = V3(0, 0, 0), c = V3(0, 0, 0);
+      let t = 0;
+      for (let i = 0; i < ix.count; i += 3) { a.fromBufferAttribute(p, ix.getX(i)); b.fromBufferAttribute(p, ix.getX(i + 1)); c.fromBufferAttribute(p, ix.getX(i + 2)); t += b.clone().sub(a).cross(c.clone().sub(a)).length() / 2; }
+      return t;
+    };
+    /** Triangles whose face normal disagrees with the sum of their vertex normals, by area as in 3A-5k-2b (a reversed cap or wall would be square decimetres, tip slivers are mm2). */
+    const flipped = (g: THREE.BufferGeometry) => {
+      const p = g.attributes.position as THREE.BufferAttribute, n = g.attributes.normal as THREE.BufferAttribute, ix = g.index!;
+      const a = V3(0, 0, 0), b = V3(0, 0, 0), c = V3(0, 0, 0), fn = V3(0, 0, 0), vn = V3(0, 0, 0);
+      let big = 0, ar = 0;
+      for (let t = 0; t < ix.count; t += 3) {
+        const i = [ix.getX(t), ix.getX(t + 1), ix.getX(t + 2)];
+        a.fromBufferAttribute(p, i[0]); b.fromBufferAttribute(p, i[1]); c.fromBufferAttribute(p, i[2]);
+        fn.crossVectors(b.clone().sub(a), c.clone().sub(a));
+        if (fn.lengthSq() < 1e-14) continue;
+        vn.set(0, 0, 0); for (const k of i) vn.add(V3(0, 0, 0).fromBufferAttribute(n, k));
+        if (fn.dot(vn) <= 0) { const A = fn.length() / 2; ar += A; if (A > 2e-5) big++; }
+      }
+      return { big, area: ar };
+    };
+
+    // ---- 1. MB.extrude with a taper: `poly` is the outline of the two faces, the walls stand `b` outside it with circular corners; the plain path (no taper) is untouched (`check:pods`
+    //         keeps the 25 other racers and the fins of Silex bit-identical). The tapered body is closed, outward, and loses about 0.77 of its volume at k = 0.46
+    const poly: [number, number][] = [[0, 0], [1.2, 0.3], [0.9, 1.1], [0.1, 0.8]], b1 = 0.005;
+    const mk = (k: number) => new MB(1, 512).use(MAT.iron).extrude(poly, -0.03, 0.03, b1, 0, { y0: -b1, len: 1.1 + 2 * b1, k }).build();
+    const k0 = mk(0), k46 = mk(0.46);
+    for (const [name, g] of [['k 0', k0], ['k 0.46', k46]] as const) {
+      ok(closure(g) < 1e-9, `taper ${name}: a closed surface (${closure(g).toExponential(1)} m2)`);
+      const fl = flipped(g);
+      ok(fl.big === 0 && fl.area < 3e-5, `taper ${name}: outward normals (flipped ${(fl.area * 1e4).toFixed(3)} cm2)`);
+      ok(volume(g) > 0, `taper ${name}: outward (volume ${volume(g).toFixed(5)})`);
+    }
+    k0.computeBoundingBox();
+    ok(k0.boundingBox!.min.x > -b1 - 1e-6 && k0.boundingBox!.min.x < -0.9 * b1 && k0.boundingBox!.max.x > 1.2 + 0.9 * b1 && k0.boundingBox!.max.x < 1.2 + b1 + 1e-6, 'taper k 0: the wall stands b outside the face outline (x)');
+    ok(Math.abs(k0.boundingBox!.max.z - 0.03) < 1e-6 && Math.abs(k0.boundingBox!.min.z + 0.03) < 1e-6, 'taper k 0: the faces at z = +-0.03');
+    ok(volume(k46) / volume(k0) > 0.74 && volume(k46) / volume(k0) < 0.8, `taper k 0.46: the volume falls to about 0.77 (${(volume(k46) / volume(k0)).toFixed(3)})`);
+
+    // ---- 2. the real fins of cryofan, read from the source (podFoundry.ts, L85, L86, L90): outline, depth, paint channel; z(s) at L = 5.93 (one metre per station)
+    const src = readFileSync('src/game/podFoundry.ts', 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+    const calls = src.match(/lineFoil\([^;]*;/g) || [];
+    eq(calls.length, 3, 'three lineFoil calls (the three fins of cryofan, mirrored by the loop over the sides):');
+    const z = (s: number) => 5.93 / 2 - s;
+    const foils = calls.map((c) => {
+      const m = /^lineFoil\(pb,\s*'(\w+)',\s*(\[\[[^;]*?\]\]),\s*([0-9.]+),\s*seg,\s*(tail|mount)(,\s*SEC\[2\])?\);$/.exec(c);
+      ok(m, `lineFoil passes the stage and a matrix: ${c.slice(0, 80)}`);
+      return { key: m![1] as MatKey, pts: new Function('z', `return ${m![2]};`)(z) as [number, number][], depth: Number(m![3]), mode: m![5] ? 3 : 0 };
+    });
+    eq(foils.map((f) => f.depth), [0.097, 0.12, 0.106], 'the three depths of cryofan (all thin: 0.018 to 0.32):');
+    for (const f of foils) ok(f.pts.length === 4 && f.pts.every((q) => Number.isFinite(q[0]) && Number.isFinite(q[1])), `four finite outline points for the fin of depth ${f.depth}`);
+
+    const turn = new THREE.Matrix4().makeRotationY(0.7).setPosition(0.3, -0.2, 1.1);
+    const mirror = new THREE.Matrix4().makeScale(-1, 1, 1).multiply(turn);
+    const spin = -Math.PI / 2;
+    for (const stage of [14, 23, 24, 28, 39, 40, 64]) {
+      for (const f of foils) for (const [mn, m] of [['turned', turn], ['mirrored', mirror], ['none', undefined]] as const) {
+        const tag = `stage ${stage} foil ${f.depth} (${mn})`;
+        const old = new PartBuilder(); withTess(stage, () => old.add(f.key, foil(f.pts, f.depth, 0.012).rotateY(spin), m, f.mode ? [0, 0, f.mode] : undefined));
+        const was = old.build().get(f.key)!;
+        const pb = new PartBuilder(); withTess(stage, () => lineFoil(pb, f.key, f.pts, f.depth, stage, m, f.mode));
+        const out = pb.build(), got = out.get(f.key)!;
+        eq([...out.keys()], [f.key], `${tag}: one bucket:`);
+        if (stage < 24) {
+          eq(arr(got), arr(was), `${tag}: below 24 the old foil call, bit for bit:`);
+          eq(Array.from(got.index!.array), Array.from(was.index!.array), `${tag}: below 24 the old index:`);
+          eq(Array.from(got.attributes.aLiv.array), Array.from(was.attributes.aLiv.array), `${tag}: below 24 the old paint channel:`);
+          continue;
+        }
+        ok(tri(got) >= 150 && tri(got) <= 400 && tri(got) > tri(was), `${tag}: forge extrusion with rounded corners, ${tri(was)} -> ${tri(got)} triangles`);
+        eq(tri(got), 192, `${tag}: exactly 192 triangles (4 corners x 4 arc points = 16 contour points: 5 wall strips x 16 x 2, plus two caps as fans of 16; earcut would give 188, so a cap that fell back to it shows here):`);
+        ok(near(got.boundingBox!, was.boundingBox!, 0.015), `${tag}: same box as the old foil (1.5 cm: the rounded tips sit a few mm inside)`);
+        const ar = area(got) / area(was) - 1, vr = volume(got) / volume(was) - 1;
+        ok(Math.abs(ar) < 0.05, `${tag}: same surface area as the old foil within 5 % (${ar.toFixed(4)})`);
+        // a crack along a tilted cap shows up in the signed volume, not in the thickness (the rays of the first measurement matched the old fin to 0.3 % while the signed volume was
+        // 19 % off: the taper span ended inside the cap, the surface kinked there, and earcut had dropped contour points that the wall ring keeps)
+        ok(Math.abs(vr) < 0.06, `${tag}: same volume as the old foil within 6 % (${vr.toFixed(4)}; the forge bevel bulges (second ring at 0.7 b) and fills the corners of the small 0.12 fin 5 % fuller than the straight old chamfer)`);
+        ok(closure(got) < 1e-6, `${tag}: the area vectors sum to zero, a closed surface (${closure(got).toExponential(1)} m2)`);
+        const fl = flipped(got);
+        ok(fl.big === 0 && fl.area < 3e-5, `${tag}: outward normals (flipped slivers ${(fl.area * 1e4).toFixed(3)} cm2, none above 0.2 cm2)`);
+        ok(volume(got) > 0, `${tag}: closed and outward (volume ${volume(got).toFixed(4)})`);
+        const li = got.attributes.aLiv as THREE.BufferAttribute;
+        let badLiv = 0; for (let i = 0; i < li.count; i++) if (li.getX(i) !== 0 || li.getY(i) !== 0 || li.getZ(i) !== f.mode) badLiv++;
+        eq(badLiv, 0, `${tag}: paint channel ${f.mode} on every vertex:`);
+        if (m) continue;
+
+        // ---- 3. the thickness law, without a matrix (after rotateY(-pi / 2) the thickness axis is x and the span is y). The old foil puts its faces on |x| = (thin / 2 + bevel) *
+        //         (1 - 0.46 t), t = the position along the span from the lowest to the highest point of the outline, clamped; the forge fin on the same law over `foilSpan` (the grown
+        //         outline, no clamping). Nothing may stick out beyond either, and the two laws differ by a millimetre or two at the edges
+        const { thin, bevel } = foilPlan(f.depth);
+        const ys = f.pts.map((q) => q[1]), y0 = Math.min(...ys), len = Math.max(...ys) - y0, h = thin / 2 + bevel, span = foilSpan(f.pts, bevel);
+        const lawAt = (y: number, a0: number, l: number) => h * (1 - FOIL_TAPER * c01((y - a0) / l));
+        const law = (g: THREE.BufferGeometry, a0: number, l: number) => {
+          const p = g.attributes.position as THREE.BufferAttribute;
+          let over = 0, outer = 0, root = 0, tip = 0, apart = 0;
+          for (let i = 0; i < p.count; i++) {
+            const t = c01((p.getY(i) - a0) / l), want = lawAt(p.getY(i), a0, l), ax = Math.abs(p.getX(i));
+            over = Math.max(over, ax - want);
+            if (ax > want - 1e-5) { outer++; apart = Math.max(apart, Math.abs(ax - lawAt(p.getY(i), y0, len))); }
+            if (t <= 0.1) root = Math.max(root, ax);
+            if (t >= 0.9) tip = Math.max(tip, ax);
+          }
+          return { over, share: outer / p.count, ratio: tip / root, apart };
+        };
+        const lw = law(was, y0, len), lg = law(got, span.y0, span.len);
+        ok(lw.over < 1e-5, `${tag}: the old foil follows its law (largest excess ${lw.over.toExponential(1)})`);
+        ok(lg.over < 1e-5, `${tag}: the forge fin follows its law, nothing beyond it (largest excess ${lg.over.toExponential(1)})`);
+        ok(lg.share > 0.3, `${tag}: a good share of the vertices lies on the faces of the law (${lg.share.toFixed(2)})`);
+        ok(lg.ratio > 0.5 && lg.ratio < 0.64, `${tag}: the free edge is about 0.54 to 0.6 as thick as the root (${lg.ratio.toFixed(3)}; old ${lw.ratio.toFixed(3)})`);
+        ok(lg.apart < 2e-3, `${tag}: the faces of the forge fin are within 2 mm of the faces of the old law (${(lg.apart * 1000).toFixed(2)} mm)`);
+        // the caps are planes tilted by the taper: the vertex normal must be that plane's normal, not the straight (0, 0, 1) of an untapered slab (1.2 degrees off at depth 0.097)
+        const P = got.attributes.position as THREE.BufferAttribute, N = got.attributes.normal as THREE.BufferAttribute, ix = got.index!;
+        let capTris = 0, worst = 1;
+        const a = V3(0, 0, 0), b = V3(0, 0, 0), c = V3(0, 0, 0), fn = V3(0, 0, 0), vn = V3(0, 0, 0);
+        for (let k = 0; k < ix.count; k += 3) {
+          const id = [ix.getX(k), ix.getX(k + 1), ix.getX(k + 2)];
+          // every contour point lies inside the span, so the whole cap is one tilted plane
+          const onCap = id.every((v) => Math.abs(P.getX(v)) > lawAt(P.getY(v), span.y0, span.len) - 1e-5);
+          if (!onCap) continue;
+          a.fromBufferAttribute(P, id[0]); b.fromBufferAttribute(P, id[1]); c.fromBufferAttribute(P, id[2]);
+          fn.crossVectors(b.clone().sub(a), c.clone().sub(a));
+          if (fn.lengthSq() < 1e-14) continue;
+          fn.normalize(); capTris++;
+          for (const v of id) { vn.fromBufferAttribute(N, v).normalize(); worst = Math.min(worst, Math.abs(fn.dot(vn))); }
+        }
+        ok(capTris >= 4, `${tag}: cap triangles found (${capTris})`);
+        ok(worst > Math.cos(0.15 * Math.PI / 180), `${tag}: cap vertex normals = the normal of the tilted cap plane (worst angle ${(Math.acos(Math.min(1, worst)) * 180 / Math.PI).toFixed(3)} degrees, limit 0.15)`);
+      }
+    }
+
+    // ---- 4. source guard: `fin(` is only left in gyre (Nautil keeps the old foils, its reserve of 642 triangles on Hoch does not carry them)
+    eq((src.match(/[^a-zA-Z.]fin\(/g) || []).length, 4, 'four `fin(` calls are left in podFoundry.ts (all in gyre):');
+    eq((src.match(/lineFoil\(pb,'hull',\[\[z\(/g) || []).length, 3, 'all three lineFoil calls are in cryofan (outline in station units):');
   });
 }

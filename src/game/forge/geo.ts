@@ -68,6 +68,24 @@ export type Surf = (u: number, v: number, o: THREE.Vector3) => void;
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 
+/** The rim of a fin as the exact parallel curve (3A-5k-3a): the wall stands `b` outside the outline `poly` (counter-clockwise, **convex**), every corner is a circular arc of radius `b` around the
+ *  corner point (`m` steps), so a ring at distance `d` from the faces is `P + d * u` with the unit directions `u` returned as `nrm`. The face contour (`d` = 0) is the outline itself, with
+ *  `m` + 1 copies of every corner point. This replaces `round2` plus an inset along averaged normals, which on a small fin is no offset curve (it folded: points of a rounded tip came
+ *  out in zigzag within 1.5 mm, earcut covered 0.1 % too much area and the cap no longer closed against the wall). */
+function finRim(poly: P2[], b: number, m: number) {
+  const n = poly.length, s: P2[] = [], nrm: number[][] = [];
+  const edgeN = (p: P2, q: P2) => { const dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy) || 1; return [dy / l, -dx / l]; };
+  for (let i = 0; i < n; i++) {
+    const q = poly[i], a = edgeN(poly[(i + n - 1) % n], q), c = edgeN(q, poly[(i + 1) % n]);
+    const a0 = Math.atan2(a[1], a[0]);
+    let da = Math.atan2(c[1], c[0]) - a0;
+    while (da < 0) da += TAU;
+    if (da > Math.PI) da -= TAU;
+    for (let k = 0; k <= m; k++) { const t = a0 + (da * k) / m, u = [Math.cos(t), Math.sin(t)]; s.push([q[0] + b * u[0], q[1] + b * u[1]]); nrm.push(u); }
+  }
+  return { s, nrm };
+}
+
 export class MB {
   P: Float32Array;
   N: Float32Array;
@@ -333,25 +351,49 @@ export class MB {
   }
 
   /** Extrudiertes Profil (Polygon in XY, Tiefe entlang +Z) mit Fase. */
-  extrude(poly: P2[], z0: number, z1: number, b = 0.004, rad = 0.006) {
+  /** `taper` (3A-5k-3a): the thickness shrinks along +Y like the old `foil`: every point moves to `z * (1 - k * clamp((y - y0) / len, 0, 1))` (`y0` the root, `len` the span,
+   *  `k` the share lost at the free edge). The wall normals follow from the grid itself, the two caps get the exact normal of their tilted plane (`(0, sg * z * k / len, sg)`).
+   *  **With a taper `poly` means something else:** the outline of the two faces (counter-clockwise, convex), the walls stand `b` outside it with circular corners (`finRim`), `rad` is
+   *  not used, and each cap is a fan from the centre of its contour: every point and every edge once, so the cap closes against the wall by construction. Choose the span so that
+   *  every point lies inside it (beyond it the taper clamps and the cap kinks). The first version took `round2` and an inset, earcut dropped contour points, and a small fin
+   *  came out with a signed volume 19 to 27 % high: a flat cap hides that (top and bottom cancel), a tilted one does not.
+   *  Without `taper` nothing changes, bit for bit. */
+  extrude(poly: P2[], z0: number, z1: number, b = 0.004, rad = 0.006, taper?: { y0: number; len: number; k: number }) {
     let ar = 0;
     for (let i = 0; i < poly.length; i++) { const p = poly[i], q = poly[(i + 1) % poly.length]; ar += p[0] * q[1] - q[0] * p[1]; }
     const src = ar < 0 ? [...poly].reverse() : poly;
-    const s = round2(src, rad, 3), n = s.length;
-    const nrm = s.map((_, i) => { const p = s[(i + n - 1) % n], q = s[(i + 1) % n], dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy) || 1; return [dy / l, -dx / l]; });
+    const rim = taper ? finRim(src, b, 3) : null;
+    const s = rim ? rim.s : round2(src, rad, 3), n = s.length;
+    const nrm = rim ? rim.nrm : s.map((_, i) => { const p = s[(i + n - 1) % n], q = s[(i + 1) % n], dx = q[0] - p[0], dy = q[1] - p[1], l = Math.hypot(dx, dy) || 1; return [dy / l, -dx / l]; });
     const rings: [number, number, number][] = [[z0, b, 0.8], [z0 + b * 0.3, b * 0.3, 1], [z0 + b, 0, 0.7], [z1 - b, 0, 0.7], [z1 - b * 0.3, b * 0.3, 1], [z1, b, 0.8]];
     const L = [0];
     for (let i = 1; i <= n; i++) L.push(L[i - 1] + Math.hypot(s[i % n][0] - s[i - 1][0], s[i % n][1] - s[i - 1][1]));
+    const lose = (y: number) => (taper ? 1 - taper.k * clamp((y - taper.y0) / taper.len) : 1);
     this.grid(n, 5, (_u, _v, g, i, j) => {
       const k = i % n, [z, ins, e] = rings[j];
-      g.x = s[k][0] - nrm[k][0] * ins; g.y = s[k][1] - nrm[k][1] * ins; g.z = z; g.s = L[i]; g.t = z; g.e = Math.max(this.edge, e);
+      g.x = s[k][0] - nrm[k][0] * ins; g.y = s[k][1] - nrm[k][1] * ins; g.z = taper ? z * lose(g.y) : z; g.s = L[i]; g.t = z; g.e = Math.max(this.edge, e);
     }, { wrap: true });
     const ct = s.map((p, i) => new THREE.Vector2(p[0] - nrm[i][0] * b, p[1] - nrm[i][1] * b));
-    const tris = THREE.ShapeUtils.triangulateShape(ct, []);
+    // The cap of the taper path is a fan from the centre of the contour when the contour is star-shaped (the outline of every fin is): every contour point and every contour edge is used
+    // exactly once, so the cap closes against the wall ring by construction. earcut covers 0.1 % more area than the contour on a small fin (13 triangles for 16 points), which a flat cap
+    // hides (top and bottom cancel) and a tilted one does not (the signed volume of the 0.12 fin came out 19 to 27 % high). A contour that is not star-shaped goes to earcut as before.
+    let fan = false, cx = 0, cy = 0;
+    if (taper) {
+      for (const p of ct) { cx += p.x / n; cy += p.y / n; }
+      fan = ct.every((p, i) => { const q = ct[(i + 1) % n]; return (p.x - cx) * (q.y - cy) - (p.y - cy) * (q.x - cx) >= -1e-12; });
+    }
+    const tris = fan ? ct.map((_, i) => [n, i, (i + 1) % n]) : THREE.ShapeUtils.triangulateShape(ct, []);
     for (const [z, sg] of [[z0, -1], [z1, 1]] as const) {
       const base = this.nv;
-      this.grow(n, tris.length * 3);
-      ct.forEach((p) => this.put(p.x, p.y, z, 0, 0, sg, p.x, p.y, this.edge, this.cav, this.heat));
+      this.grow(n + 1, tris.length * 3);
+      const cap = (x: number, y: number) => {
+        if (!taper) { this.put(x, y, z, 0, 0, sg, x, y, this.edge, this.cav, this.heat); return; }
+        // the span of the taper covers the whole contour (see `lineFoil`), so the cap is one tilted plane and its normal is that plane's: (0, sg * z * k / len, sg)
+        const t = (y - taper.y0) / taper.len, inside = t > -1e-6 && t < 1 + 1e-6;
+        this.put(x, y, z * lose(y), 0, inside ? sg * z * taper.k / taper.len : 0, sg, x, y, this.edge, this.cav, this.heat);
+      };
+      ct.forEach((p) => cap(p.x, p.y));
+      if (fan) cap(cx, cy);
       for (const t of tris) if (sg > 0) this.tri(base + t[0], base + t[1], base + t[2]); else this.tri(base + t[0], base + t[2], base + t[1]);
     }
     return this;

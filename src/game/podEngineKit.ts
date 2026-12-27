@@ -331,3 +331,44 @@ export function lineFin(pb: PartBuilder, key: MatKey, pts: [number, number][], d
   const rot = new THREE.Matrix4().makeRotationY(-HALF);
   pb.addForge(key, geo, m ? m.clone().multiply(rot) : rot, mode);
 }
+
+/** The share of its thickness the old `foil` takes away at the free edge of a thin fin (`1 - 0.46 t` along the span). */
+export const FOIL_TAPER = 0.46;
+
+/** What the old `foil` (podKit.ts) builds for a depth between 0.018 and 0.32: a slab `thin` thick (0.4 of `depth` above 0.16, else 0.54) with a bevel of `bevel` (at most 1.2 cm and
+ *  0.13 of `thin`) on both faces. Beyond those depths `foil` is a plain extrusion, which `lineFin` covers. */
+export function foilPlan(depth: number) {
+  const thin = depth * (depth > 0.16 ? 0.4 : 0.54);
+  return { thin, bevel: Math.min(FIN_BEVEL, thin * 0.13) };
+}
+
+/** The span the thickness taper runs over: the outline widened by the bevel on both sides, so that every point of the forge foil lies inside it (the old foil measures the plain
+ *  outline and clamps, `lineFoil` must not: see `MB.extrude`). The thickness then differs from the old law by at most a millimetre or two at the edges (measured). */
+export function foilSpan(pts: [number, number][], bevel: number) {
+  const ys = pts.map((q) => q[1]), y0 = Math.min(...ys) - bevel;
+  return { y0, len: Math.max(0.01, Math.max(...ys) + bevel - y0) };
+}
+
+/** Whether the outline is convex (counter-clockwise or clockwise): the forge foil rounds every corner with an arc, which is only right for convex corners. */
+export function isConvex(pts: [number, number][]) {
+  let sign = 0;
+  for (let i = 0; i < pts.length; i++) {
+    const a = pts[i], b = pts[(i + 1) % pts.length], c = pts[(i + 2) % pts.length], cr = (b[0] - a[0]) * (c[1] - b[1]) - (b[1] - a[1]) * (c[0] - b[0]);
+    if (Math.abs(cr) < 1e-12) continue;
+    if (sign === 0) sign = Math.sign(cr); else if (Math.sign(cr) !== sign) return false;
+  }
+  return true;
+}
+
+/** A thin, tapered fin of the foundry engines: the old `foil(points, depth, 0.012).rotateY(-pi / 2)` for a `depth` between 0.018 and 0.32 (`cryofan`, GPT-01). Below `seg` 24, for
+ *  every `depth` outside that range (`lineFin` owns those) and for a concave outline, that call bit for bit (`mode` as in `lineFin`). From 24 the forge extrusion (`MB.extrude`) with the thickness taper of the old
+ *  foil (`FOIL_TAPER` along +Y over `foilSpan`, the outline widened by the bevel): the outline pushed out by the old bevel (`growPolygon`), corners rounded, a chamfer of that bevel on both
+ *  faces, the vertex contract for 3B. It costs more than the old part (measured in session 15: 184 to 280 triangles against 28 to 44). */
+export function lineFoil(pb: PartBuilder, key: MatKey, pts: [number, number][], depth: number, seg: number, m?: THREE.Matrix4, mode = 0) {
+  if (seg < 24 || depth > 0.32 || depth < 0.018 || !isConvex(pts)) { pb.add(key, foil(pts, depth, FIN_BEVEL).rotateY(-HALF), m, mode ? [0, 0, mode] : undefined); return; }
+  const { thin, bevel } = foilPlan(depth), span = foilSpan(pts, bevel);
+  const ccw = pts.reduce((a, p, i) => a + p[0] * pts[(i + 1) % pts.length][1] - pts[(i + 1) % pts.length][0] * p[1], 0) > 0;
+  const geo = new MB(1, 512).use(RING_MAT[key] ?? MAT.iron).extrude(ccw ? pts : [...pts].reverse(), -thin / 2 - bevel, thin / 2 + bevel, bevel, 0, { ...span, k: FOIL_TAPER }).build();
+  const rot = new THREE.Matrix4().makeRotationY(-HALF);
+  pb.addForge(key, geo, m ? m.clone().multiply(rot) : rot, mode);
+}
