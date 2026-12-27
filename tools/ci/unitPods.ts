@@ -5,8 +5,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { PILOTS, PODS } from '../../src/game/data';
 import { KIND, MAT, MB, hinge, type Surf } from '../../src/game/forge';
-import { M4, PartBuilder, TILE, cyl, lathe, prof, rbox, sphere, torus, tube, withTess } from '../../src/game/podKit';
-import { bellyStrip, cablePylon, couplers } from '../../src/game/podEngineKit';
+import { M4, PartBuilder, TILE, cyl, lathe, prof, radial, rbox, sphere, torus, tube, withTess } from '../../src/game/podKit';
+import { bellyStrip, cablePylon, couplers, roundNozzle } from '../../src/game/podEngineKit';
 import { MID_SEG, assembleHero, assembleRival, podQuality, segFor } from '../../src/game/podAssembly';
 import { PRESETS, defaultGfx, sanitizeGfx } from '../../src/game/settings';
 
@@ -436,5 +436,58 @@ export function podTests({ test, ok, eq }: Bench) {
       }
     }
     eq(arr(build(40).out.get('dark')!), arr(build(40).out.get('dark')!), 'positions are reproducible:');
+  });
+
+  // ---- 3A-5d: the round nozzle on the forge -----------------------------------------------------------------------------------------------------------
+  test('pods: 3A-5d roundNozzle by stage: old primitives below 24, forge from 24 with exactly the old triangle count in every bucket, same orientation, outer box and attributes, return values unchanged', () => {
+    const rN = 0.66, z0 = -1.2, L = 2.4, H = Math.PI / 2, zi = z0 + 0.07 * L;
+    const tri = (g: THREE.BufferGeometry) => g.index!.count / 3;
+    const arr = (g: THREE.BufferGeometry) => Array.from(g.attributes.position.array as Float32Array);
+    // area weighted mean of the stored normal z: tells a throat that faces the other way
+    const meanNz = (g: THREE.BufferGeometry) => {
+      const p = g.attributes.position as THREE.BufferAttribute, n = g.attributes.normal as THREE.BufferAttribute, ix = g.index!;
+      const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), fn = new THREE.Vector3();
+      let area = 0, nz = 0;
+      for (let t = 0; t < ix.count; t += 3) {
+        a.fromBufferAttribute(p, ix.getX(t)); b.fromBufferAttribute(p, ix.getX(t + 1)); c.fromBufferAttribute(p, ix.getX(t + 2));
+        const ar = fn.crossVectors(b.clone().sub(a), c.clone().sub(a)).length() / 2;
+        area += ar; nz += ar * n.getZ(ix.getX(t));
+      }
+      return nz / area;
+    };
+    // the old nozzle, as the primitives stood before 3A-5d
+    const oldBuild = (seg: number, hi: boolean) => {
+      const o = new PartBuilder();
+      o.add('dark', lathe(prof([[0, zi], [rN * 0.78, zi, 1], [rN * 0.81, zi - 0.01 * L], [rN * 0.89, z0, 1], [rN, z0]]), seg, 0));
+      o.add('glow', new THREE.CircleGeometry(rN * 0.68, seg).rotateY(Math.PI).translate(0, 0, zi - 0.01));
+      o.add('glow', torus(rN * 0.81, rN * 0.024, 6, seg), M4.t(0, 0, z0 + 0.035 * L));
+      o.add('steel', torus(rN * 1.01, rN * 0.04, 6, seg), M4.t(0, 0, z0 + 0.005 * L));
+      if (hi) {
+        o.add('copper', torus(rN * 1.04, rN * 0.03, 6, seg), M4.t(0, 0, z0 + 0.055 * L));
+        o.add('copper', radial(() => cyl(rN * 0.02, rN * 0.03, rN * 0.1, 6).rotateX(H).translate(0, rN * 0.95, z0 + 0.085 * L), 12));
+      }
+      return o.build();
+    };
+    for (const hi of [false, true]) for (const seg of [14, 20, 23, 24, 28, 40, 64]) {
+      const tag = `seg ${seg}${hi ? ' hi' : ''}`;
+      const was = oldBuild(seg, hi), pb = new PartBuilder(), r = roundNozzle(pb, rN, z0, L, seg, hi), out = pb.build();
+      eq(Object.keys(r).sort(), ['exhaustZ', 'flameCore', 'flameOuter', 'flameZ', 'petals'], `${tag}: return keys:`);
+      eq([r.flameZ, r.exhaustZ], [zi - 0.02, z0 - 0.12 * L], `${tag}: flameZ and exhaustZ are the old values:`);
+      eq([...out.keys()].sort(), [...was.keys()].sort(), `${tag}: buckets:`);
+      for (const k of was.keys()) {
+        const g = out.get(k)!, w = was.get(k)!;
+        if (seg < 24) { eq(arr(g), arr(w), `${tag}, ${k} is the old part:`); continue; }
+        // exactly the old triangle count: Gasvaro (six nozzles) has 664 triangles left on Ultra with every kit, Aurora 416 on Hoch, nothing may grow
+        eq(tri(g), tri(w), `${tag}, ${k} triangles:`);
+        eq(Object.keys(g.attributes).sort(), Object.keys(w.attributes).sort(), `${tag}, attributes of ${k}:`);
+        const a = g.boundingBox!, b = w.boundingBox!, e = 0.01;
+        ok(a.min.distanceTo(b.min) <= e * 1.8 && a.max.distanceTo(b.max) <= e * 1.8 && Math.abs(a.min.x - b.min.x) <= e && Math.abs(a.max.x - b.max.x) <= e && Math.abs(a.min.z - b.min.z) <= e && Math.abs(a.max.z - b.max.z) <= e,
+          `${tag}, ${k} box ${a.min.toArray().map(v => v.toFixed(3))} .. ${a.max.toArray().map(v => v.toFixed(3))} against old ${b.min.toArray().map(v => v.toFixed(3))} .. ${b.max.toArray().map(v => v.toFixed(3))}`);
+        // orientation: the signed volume keeps its sign and size (a throat built the other way round flips it), and the mean normal z of the open throat keeps its side
+        const ratio = volume(g) / volume(w);
+        ok(ratio > 0.85 && ratio < 1.15, `${tag}, ${k} signed volume ${volume(g).toFixed(4)} against old ${volume(w).toFixed(4)} (ratio ${ratio.toFixed(3)})`);
+        if (k === 'dark') ok(Math.abs(meanNz(g) - meanNz(w)) < 0.1, `${tag}, throat mean normal z ${meanNz(g).toFixed(3)} against old ${meanNz(w).toFixed(3)}`);
+      }
+    }
   });
 }

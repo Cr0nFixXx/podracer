@@ -16,17 +16,38 @@ export function petalsFrom(pos: number[], pet: number[], idx: number[]) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aPet', new THREE.Float32BufferAttribute(pet, 3)); g.setIndex(idx); g.computeVertexNormals();
   const out = g.toNonIndexed(); g.dispose(); return out;
 }
-/** Round exhaust nozzle base: dark throat, glowing core, steel rim, flames (bespoke petals built in `podNozzles.ts`). */
+/** Round exhaust nozzle base: dark throat, glowing core, steel rim, flames (bespoke petals built in `podNozzles.ts`).
+ *  Staged by `seg` like `bellyStrip`, `couplers` and `cablePylon` (`hi` = 24). Below 24 the old primitives stay, bit for bit.
+ *  From 24 the forge builds the throat (`dark`), the glow ring (`glow`), the rim (`steel`) and, with `hi`, the copper ring (3A-5d) with **exactly the old triangle count**:
+ *  Gasvaro carries six nozzles and has 664 triangles left on Ultra with every kit (about 110 per nozzle on Hoch), Aurora 416 on Hoch, so nothing may grow.
+ *  The throat is three lathes (flat disc, smooth cone with the soft junction at 0.81, flat step) instead of one with two duplicated crease rows: the same four strips,
+ *  the creases stay creases. The glow disc and the injector ring stay the old plain parts (the forge cylinder is filleted, about four times the triangles).
+ *  Outer sizes and the return values are those of the old part in every stage. */
 export function roundNozzle(pb: PartBuilder, rN: number, z0: number, L: number, seg: number, hi: boolean) {
   const zi = z0 + 0.07 * L; // throat plane
-  pb.add('dark', lathe(prof([[0, zi], [rN * 0.78, zi, 1], [rN * 0.81, zi - 0.01 * L], [rN * 0.89, z0, 1], [rN, z0]]), seg, 0));
-  pb.add('glow', new THREE.CircleGeometry(rN * 0.68, seg).rotateY(Math.PI).translate(0, 0, zi - 0.01));
-  pb.add('glow', torus(rN * 0.81, rN * 0.024, 6, seg), M4.t(0, 0, z0 + 0.035 * L));
-  pb.add('steel', torus(rN * 1.01, rN * 0.04, 6, seg), M4.t(0, 0, z0 + 0.005 * L));
-  if (hi) {
-    pb.add('copper', torus(rN * 1.04, rN * 0.03, 6, seg), M4.t(0, 0, z0 + 0.055 * L));
-    pb.add('copper', radial(() => cyl(rN * 0.02, rN * 0.03, rN * 0.1, 6).rotateX(HALF).translate(0, rN * 0.95, z0 + 0.085 * L), 12)); // injector ring
+  if (seg < 24) {
+    pb.add('dark', lathe(prof([[0, zi], [rN * 0.78, zi, 1], [rN * 0.81, zi - 0.01 * L], [rN * 0.89, z0, 1], [rN, z0]]), seg, 0));
+    pb.add('glow', new THREE.CircleGeometry(rN * 0.68, seg).rotateY(Math.PI).translate(0, 0, zi - 0.01));
+    pb.add('glow', torus(rN * 0.81, rN * 0.024, 6, seg), M4.t(0, 0, z0 + 0.035 * L));
+    pb.add('steel', torus(rN * 1.01, rN * 0.04, 6, seg), M4.t(0, 0, z0 + 0.005 * L));
+    if (hi) pb.add('copper', torus(rN * 1.04, rN * 0.03, 6, seg), M4.t(0, 0, z0 + 0.055 * L));
+  } else {
+    // lathe axis a = -z (see `couplers`); a ring in the xy plane at height z has `a` = -z
+    const throat = new MB(1, 1024).use(MAT.burnt, 0, 0.25), glow = new MB(1, 512).use(MAT.heat), rim = new MB(1, 512).use(MAT.steel), cu = new MB(1, 512).use(MAT.copper);
+    const a0 = -zi, a1 = -(zi - 0.01 * L), a2 = -z0;
+    // listed from the rim inwards: the forge turns the faces to the other side than `podKit.lathe` for the same direction (measured: signed volume and mean normal flip otherwise)
+    throat.lathe([{ a: a0, r: rN * 0.78, e: 0.6 }, { a: a0, r: 0 }], seg);
+    throat.lathe([{ a: a2, r: rN * 0.89, e: 0.6 }, { a: a1, r: rN * 0.81 }, { a: a0, r: rN * 0.78, e: 0.6 }], seg);
+    throat.lathe([{ a: a2, r: rN, e: 0.6 }, { a: a2, r: rN * 0.89 }], seg);
+    glow.torus(rN * 0.81, rN * 0.024, -(z0 + 0.035 * L), seg, 6);
+    rim.torus(rN * 1.01, rN * 0.04, -(z0 + 0.005 * L), seg, 6);
+    pb.addForge('dark', throat.build());
+    pb.add('glow', new THREE.CircleGeometry(rN * 0.68, seg).rotateY(Math.PI).translate(0, 0, zi - 0.01));
+    pb.addForge('glow', glow.build());
+    pb.addForge('steel', rim.build());
+    if (hi) { cu.torus(rN * 1.04, rN * 0.03, -(z0 + 0.055 * L), seg, 6); pb.addForge('copper', cu.build()); }
   }
+  if (hi) pb.add('copper', radial(() => cyl(rN * 0.02, rN * 0.03, rN * 0.1, 6).rotateX(HALF).translate(0, rN * 0.95, z0 + 0.085 * L), 12)); // injector ring
   const rn = rN * 0.68;
   return {
     petals: new THREE.BufferGeometry(),

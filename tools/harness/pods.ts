@@ -34,7 +34,7 @@ const cam = new THREE.PerspectiveCamera(40, (W / 2) / (H / 2), 0.1, 3000);
 const win = window as unknown as Record<string, unknown>;
 let pod: PodVisual | null = null;
 
-interface ShowOpts { rival?: boolean; save?: string; boost?: boolean; /** `show` only (3A-5a): the four views come from below, at the belly of the first engine (parts on the underside) */ under?: boolean; /** `show` only (3A-5b): the four views look straight at the inner flank of the first engine (the binder couplers), at 20 / 40 / 60 / 80 % of its length */ flank?: boolean; /** `show` only (3A-5c): the four views look down at the top of the first engine (cable pylon) from behind, at 25 / 45 / 65 / 85 % of its length */ pylon?: boolean; quality?: number; /** rival only: show the far LOD (> 48 m) */ far?: boolean; /** Style-Teile { fins, intake, nozzle, canopy } and tuning steps (number = all values) */ kit?: PodLook['kit']; tune?: number | PodLook['tune'];
+interface ShowOpts { rival?: boolean; save?: string; boost?: boolean; /** `show` only (3A-5a): the four views come from below, at the belly of the first engine (parts on the underside) */ under?: boolean; /** `show` only (3A-5b): the four views look straight at the inner flank of the first engine (the binder couplers), at 20 / 40 / 60 / 80 % of its length */ flank?: boolean; /** `show` only (3A-5c): the four views look down at the top of the first engine (cable pylon) from behind, at 25 / 45 / 65 / 85 % of its length */ pylon?: boolean; /** `show` only (3A-5d): the four views look at the exhaust nozzle of the first engine from behind (straight on, from both sides, from above) */ nozzle?: boolean; quality?: number; /** rival only: show the far LOD (> 48 m) */ far?: boolean; /** Style-Teile { fins, intake, nozzle, canopy } and tuning steps (number = all values) */ kit?: PodLook['kit']; tune?: number | PodLook['tune'];
   steer?: number;
   /** damage on both engine sides (default: `show` damages the left side only) · explicit mask of lost Bruchteile */ both?: boolean; parts?: number;
   /** engine heat 0..1 (hull glow, fully settled); default 0.03 = a cold engine · air brake 0..1 (`show` only; default 0.6) */ heat?: number; airbrake?: number;
@@ -100,6 +100,11 @@ win.show = async (idx: number, dmg = 1, quality = 3, o: ShowOpts = {}) => {
     const cx = (eBox.min.x + eBox.max.x) / 2, len = eBox.max.z - eBox.min.z;
     views.length = 0;
     for (const f of [0.25, 0.45, 0.65, 0.85]) { const z = eBox.min.z + len * f; views.push([new THREE.Vector3(cx + 0.6, eBox.max.y + 0.9, z + 1.5), new THREE.Vector3(cx, eBox.max.y - 0.25, z)]); }
+  }
+  if (o.nozzle) { // 3A-5d: the round nozzle sits at the aft end (min z) of the first engine: from behind, 2.2 to 2.6 m away, straight on, left, right, above
+    const cx = (eBox.min.x + eBox.max.x) / 2, cy = (eBox.min.y + eBox.max.y) / 2;
+    views.length = 0;
+    for (const [dx, dy, d] of [[0, 0, 2.4], [0.9, 0.5, 2.2], [-0.9, 0.5, 2.2], [0, 1.2, 2.6]]) views.push([new THREE.Vector3(cx + dx, cy + dy, eBox.min.z - d), new THREE.Vector3(cx, cy, eBox.min.z + 0.15)]);
   }
   cam.aspect = (W / 2) / (H / 2); cam.updateProjectionMatrix(); r.setScissorTest(true);
   for (let i = 0; i < views.length; i++) { const [p, t] = views[i]; const x = (i % 2) * W / 2, y = Math.floor(i / 2) * H / 2; r.setViewport(x, y, W / 2, H / 2); r.setScissor(x, y, W / 2, H / 2); cam.position.copy(p); cam.lookAt(t); sky.mesh.position.copy(p); await r.renderAsync(scene, cam); }
