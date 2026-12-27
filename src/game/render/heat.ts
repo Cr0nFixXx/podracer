@@ -91,7 +91,7 @@ export class Overload {
   /** `near` = 1 for the player's own pod, falling to 0 with the distance of a rival */
   step(p: PodLike, model: ModelLike, dt: number, near: number, fx: Pick<Particles, 'add' | 'alpha' | 'amount'>) {
     if (dt > 0 && near > 0.02) for (const e of model.engines) e.updateWorldMatrix(true, false); // (this picture's place: the last one is 1.4 m behind at 300 km/h)
-    if (dt > 0 && near > 0.02) for (const s of model.hotSpots) if (s.kind === 'valve' && !model.engineOut[s.engine]) this.blowOff(s, model.engines[s.bank], p, dt * near * Math.min(1.6, fx.amount), fx);
+    if (dt > 0 && near > 0.02) for (const s of model.hotSpots) if (s.kind === 'valve' && !model.engineOut[s.engine]) this.blowOff(s, model.engines[s.bank], p, dt, near, fx);
     if (dt > 0 && near > 0.02 && (p.repairing || Math.min(p.hpL, p.hpR) < 76)) this.wounds(p, model, dt, near, fx);
     if (dt <= 0 || near <= 0.02 || (p.heat < SIGNS.spit && Math.min(p.hpL, p.hpR) > 35 && !p.overheat)) return;
     const L = signs(p.heat, p.overT ?? 0, p.overheat, p.hpL), R = signs(p.heat, p.overT ?? 0, p.overheat, p.hpR), scale = near * Math.min(1.6, fx.amount) * Math.sqrt(8 / Math.max(8, model.hotSpots.length));
@@ -138,9 +138,12 @@ export class Overload {
     }
   }
   /** A relief valve: half a second of steam every three, the two sides in turn. Part of a healthy drive. */
-  private blowOff(s: HotSpot, bank: THREE.Object3D, p: PodLike, amount: number, fx: Pick<Particles, 'alpha'>) {
-    if ((fx.alpha.time / 3 + (s.side > 0 ? 0.5 : 0)) % 1 > 0.17 || Math.random() > 130 * amount) return;
-    this.place(s, bank); _v.copy(p.vel).multiplyScalar(0.975).addScaledVector(_d, 6 + Math.random() * 2.5); fx.alpha.spawn(_p, _v, 0.26 + Math.random() * 0.24, 0.1, 0.7 + 0.5 * Math.min(1, p.vel.length() / 90), STEAM, STEAM_THIN, 0.55, 0.9, -0.5, frayed());
+  private blowOff(s: HotSpot, bank: THREE.Object3D, p: PodLike, dt: number, near: number, fx: Pick<Particles, 'alpha' | 'amount'>) {
+    if ((fx.alpha.time / 3 + (s.side > 0 ? 0.5 : 0)) % 1 > 0.17) return;
+    for (let n = 130 * dt * near * Math.min(1.6, fx.amount); Math.random() < n; n--) { // several in one picture, spread over its time: a jet, not a row of balls
+      this.place(s, bank); const fast = 6 + Math.random() * 2.5; _p.addScaledVector(_d, fast * dt * Math.random()); _v.copy(p.vel).multiplyScalar(0.975).addScaledVector(_d, fast);
+      fx.alpha.spawn(_p, _v, 0.26 + Math.random() * 0.24, 0.1, 0.7 + 0.5 * Math.min(1, p.vel.length() / 90), STEAM, STEAM_THIN, 0.55, 0.9, -0.5, frayed());
+    }
   }
   /** a point of the source in the world (`_p`) and the way out of it (`_d`) */
   private place(s: HotSpot, bank: THREE.Object3D) {

@@ -151,7 +151,9 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 27.12. 17:26 | 3MC | `THIS` | `bash tools/harness/gates.sh stand` (CPU-Maschine) | PENDING | neu gegenüber `2692b7e`: Ventil versetzt, Dampf dichter, Werksbild, Regeln, Bericht |
+| 27.12. 17:36 | 3MC | `THIS` | `bash tools/harness/gates.sh stand` (CPU-Maschine) | PENDING | |
+| 27.12. 17:33 | 3E | `f08f2d0` | `Überlast` 40-mal am alten Stand | FAIL | 2 von 40 Läufen: Der Test verglich zufällige Funkenmengen. Jetzt feste Zufallsfolgen (`withDice`), Mittel aus fünf |
+| 27.12. 17:32 | 3MC | `44f1636` | `bash tools/harness/gates.sh stand` (CPU-Maschine) | FAIL | nur `Überlast`, siehe Zeile darüber, übrige vier Prüfungen grün. Dabei gefunden: Ventil warf höchstens ein Wölkchen je Bild, Menge hing an der Bildrate |
 | 27.12. 17:22 | 3MC | Arbeitsstand | Dampf im Rennen, drei Augenblicke, Zustand 100 % | PASS | erste Fassung FAIL: Ventil stand im Abgasstrahl, Dampf unsichtbar. Danach Stoß links sichtbar, bei ruhendem Ventil nichts |
 | 27.12. 17:19 | 3MC | `2692b7e` | `bash tools/harness/gates.sh stand` (CPU-Maschine) | PASS | alle fünf, 520 Modultests, alle Strecken, 347 s |
 | 27.12. 17:15 | 3MC | Arbeitsstand | Pod-Audit aller 26 nach `HULL=write`, danach auf allen Kernen | PASS | keine Abweichung. Tenroc „Hoch“ 97.014 von 100.065, Ultra mit Anbauteilen 499.932 von 500.000, Gegner 39.216 von 39.328: kein Spielraum mehr |
@@ -253,6 +255,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 ## PROBLEMS/LIMITS
 
 - **Erledigt:** „Aussetzer seit 3L“ (167 statt 117 ms) war ein Vergleich verschiedener Rennen, siehe CURRENT STEP. Messwerte vor dem 27.12. 15:00 vergleichen Stände mit unterschiedlicher Geometrie nicht verlässlich.
+- Tests, die Mengen zufälliger Partikel vergleichen, immer mit `withDice` (`unitPods.ts`) schreiben. Ohne feste Folge fällt die Pflichtprüfung grundlos durch.
 - Der Testfilter `ONLY=Wrack` trifft keinen Test. Wracks prüft `wrecks()` in `pods.html`.
 - Grenzen im Audit: Spieler 500.000 (Ultra) und 1,2 Mio. (Extrem), Gegner nah 150.000 und 250.000, Mitte 40.000. Am nächsten dran sind mit Anbauteilen `cinder` und `gasvaro` (rund 499.000).
 - Jedes Mesh mit einem geteilten Metall braucht `userData.glow` (0 kalt, 1 am Limit), sonst liest der Shader nichts.
@@ -262,7 +265,8 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ## COMMITS
 
-- `THIS` 3MC: Ventil neben dem Abgasstrahl, Werksbild, Regeln, Bericht.
+- `THIS` 3MC: Dampfstrahl unabhängig von der Bildrate. `Überlast`-Test mit festen Zufallsfolgen.
+- `44f1636` 3MC: Ventil neben dem Abgasstrahl, Werksbild, Regeln, Bericht.
 - `2692b7e` 3MC: Schuppenfächer am Tenroc, Verteiler mit Überdruckventil, Kabelbaum.
 - `61963a5` 3MB: Anlauffarben der Lamellen, Werksbild, Regeln, Bericht.
 - `4680a50` 3MB: Spreizkiemen am Vrak, geteilter Rückenkühler, Stahlfinnen, Schweißnähte.

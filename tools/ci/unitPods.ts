@@ -550,11 +550,14 @@ export function podTests({ test, ok, eq }: Bench) {
     for (let i = 0; i < r.list.length; i++) { const s = r.list[i], n = r.list[i + 1]; ok(s.style === -1 && s.s0 < 0.11, 'fine streaks'); if (s.born > 5) { bounced++; continue; } for (let t = 0; t <= s.life; t += 0.02) ok(heightAt(s.p.y, s.v.y, t) > -0.01, 'above the ground'); if (n && n.born > 5) { ok(near(n.born, 5 + s.life, 1e-6) && near(heightAt(s.p.y, s.v.y, s.life), n.p.y, 0.02), 'starts where the first ended'); ok(n.v.y > 0, 'goes up again'); } }
     ok(bounced > 100, `${bounced} of 300 bounced`);
   });
+  /** Runs `make` with a fixed row of random numbers: a check of amounts gives the same answer every time (2026-12-27: the one below failed in 2 of 40 runs). */
+  const withDice = <T,>(seed: number, make: () => T): T => { const was = Math.random; let a = seed >>> 0; Math.random = () => { a = (Math.imul(a, 1664525) + 1013904223) >>> 0; return a / 4294967296; }; try { return make(); } finally { Math.random = was; } };
   test('Überdruckventil: the Tenroc blows off steam with nothing broken, its two sides in turn, and throws no spark', () => {
     const def = PODS.find(p => p.id === 'gasvaro')!, L = podLayout(def), a = assembleRival(def, 14, 'goggles', ['#888888', '#666666', '#ff8800']), engines = a.banks.map(b => { const g = new THREE.Group(); g.position.copy(b.pivot); return g; });
     const out = L.engines.map(() => false), model = { hotSpots: hotSpots(L, a.banks, 14), engines, engineOut: out }, p = { heat: 0.2, overheat: false, hpL: 100, hpR: 100, repairing: false, vel: new THREE.Vector3(0, 0, 60), pos: new THREE.Vector3() };
     let t = 0, sparks = 0, puffs: [number, number][] = []; const fx = { amount: 1, add: { get time() { return t; }, spawn: () => { sparks++; } }, alpha: { get time() { return t; }, spawn: (q: THREE.Vector3) => { puffs.push([Math.floor(t * 5), Math.sign(q.x)]); } } };
-    const run = () => { puffs = []; const o = new Overload(); for (let i = 0; i < 1440; i++) { t += 1 / 120; o.step(p as never, model as never, 1 / 120, 1, fx as never); } }; run();
+    const run = (fps = 120) => withDice(4711, () => { puffs = []; t = 0; const o = new Overload(); for (let i = 0; i < 12 * fps; i++) { t += 1 / fps; o.step(p as never, model as never, 1 / fps, 1, fx as never); } }); run(30); const slow = puffs.length; run();
+    ok(Math.abs(slow - puffs.length) < 0.2 * slow, `${slow} puffs at 30, ${puffs.length} at 120 pictures a second`);
     for (const s of model.hotSpots) if (s.kind === 'valve') { const q = s.at.clone().add(a.banks[s.bank].pivot); L.engines.forEach((em, n) => { const nozzle = engineGeo(em.spec, 28).hard.nozzle; if (q.z < em.z + nozzle.z + 0.1) ok(Math.hypot(q.x - em.x, q.y - em.y) > nozzle.r0 + 0.15, `the valve stands in the exhaust of engine ${n}`); }); }
     ok(puffs.length > 200 && puffs.length < 640, `${puffs.length} puffs in 12 s`); ok(puffs.some(q => q[1] < 0) && puffs.some(q => q[1] > 0), 'both sides'); eq(sparks, 0, 'sparks:');
     const side = new Map<number, number>(); for (const [k, s] of puffs) { ok((side.get(k) ?? s) === s, 'both sides at once'); side.set(k, s); }
@@ -566,7 +569,8 @@ export function podTests({ test, ok, eq }: Bench) {
       for (const s of spots) { if (s.kind === 'valve') continue; const em = L.engines[s.engine], q = s.at.clone().add(a.banks[s.bank].pivot).sub(new THREE.Vector3(em.x, em.y, em.z)); const ex = engineExtent(em.spec); ok(Math.abs(q.z) < em.spec.L * 0.75 && Math.hypot(q.x, q.y) + s.r < Math.max(em.spec.R, ex.top, ex.side) * 1.35, `${def.id} ${s.kind} lies off its engine: ${Math.hypot(q.x, q.y).toFixed(2)} + ${s.r.toFixed(2)} m, z ${q.z.toFixed(2)}`); }
     }
     const def = PODS.find(p => p.id === 'cinder')!, a = assembleRival(def, 14, 'goggles', ['#888888', '#666666', '#ff8800']), model = { hotSpots: hotSpots(podLayout(def), a.banks, 14), engines: a.banks.map(() => new THREE.Object3D()), engineOut: [false, false] };
-    const count = (fps: number, heat: number) => { const r = recorder(), o = new Overload(); for (let i = 0; i < fps * 3; i++) o.step({ vel: new THREE.Vector3(0, 0, 100), heat, overheat: false, hpL: 100, hpR: 100, groundY: -2, isPlayer: true, input: { throttle: 1 } }, model, 1 / fps, 1, r.fx); return r.list.filter(s => s.born === 5 && s.style === -1).length; };
+    const count = (fps: number, heat: number) => [1, 2, 3, 4, 5].reduce((sum, k) => sum + withDice(k * 7919, () => once(fps, heat)), 0) / 5;
+    const once = (fps: number, heat: number) => { const r = recorder(), o = new Overload(); for (let i = 0; i < fps * 3; i++) o.step({ vel: new THREE.Vector3(0, 0, 100), heat, overheat: false, hpL: 100, hpR: 100, groundY: -2, isPlayer: true, input: { throttle: 1 } }, model, 1 / fps, 1, r.fx); return r.list.filter(s => s.born === 5 && s.style === -1).length; };
     const slow = count(30, 1), fast = count(120, 1); ok(slow > 350 && Math.abs(slow - fast) < 0.25 * slow, `${slow} against ${fast}`); eq(count(60, 0.5), 0, 'below the first sign:'); ok(count(60, 0.8) > 5 && count(60, 0.8) < slow / 3, 'single sparks are few');
   });
   // ------------------------------------------------------------------ 3L: Tuning-Teile and Style-Teile
