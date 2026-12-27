@@ -12,7 +12,7 @@ const clamp = (v: number, a = 0, b = 1) => (v < a ? a : v > b ? b : v), ease = (
 const table = (rows: [number, number][]) => (t: number) => { let i = 0; while (i < rows.length - 2 && t > rows[i + 1][0]) i++; const [a, p] = rows[i], [b, q] = rows[i + 1]; return p + (q - p) * ease(a, b, t); };
 
 /** Closed skin from rings: `at(u, v)` with u round the body (0 … 1) and v along it. Normals run through the seam. */
-function skin(nu: number, nv: number, at: (u: number, v: number, o: P3) => void) {
+export function skin(nu: number, nv: number, at: (u: number, v: number, o: P3) => void) {
   const w = nu + 1, pos = new Float32Array(w * (nv + 1) * 3), uv = new Float32Array(w * (nv + 1) * 2), idx: number[] = [], p = V(0, 0, 0), last = V(0, 0, 0); let run = 0;
   for (let j = 0; j <= nv; j++) {
     let round = 0;
@@ -28,7 +28,7 @@ function skin(nu: number, nv: number, at: (u: number, v: number, o: P3) => void)
   return g;
 }
 /** Sleeve, finger or strap: a round body along a smooth line, with its own radius everywhere and closed ends. `fold` moves the skin out or in. */
-function limb(pts: P3[], r: (t: number) => number, nu: number, nv: number, fold?: (t: number, a: number) => number) {
+export function limb(pts: P3[], r: (t: number) => number, nu: number, nv: number, fold?: (t: number, a: number) => number) {
   const c = new THREE.CatmullRomCurve3(pts, false, 'centripetal'), f = c.computeFrenetFrames(nv, false), q = V(0, 0, 0);
   // one frame carried along, so the skin never twists
   let side = f.normals[0].clone(); const N: P3[] = [], B: P3[] = [];
@@ -40,7 +40,7 @@ function limb(pts: P3[], r: (t: number) => number, nu: number, nv: number, fold?
 }
 
 /** Open piece of a surface without thickness: the plain stages use it instead of a forged plate. `lift` moves it away from the middle. */
-function patch(S: Surf, u0: number, u1: number, v0: number, v1: number, nu: number, nv: number, lift: number) {
+export function patch(S: Surf, u0: number, u1: number, v0: number, v1: number, nu: number, nv: number, lift: number) {
   const w = nu + 1, pos: number[] = [], uv: number[] = [], idx: number[] = [], p = V(0, 0, 0);
   for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { S(u0 + (u1 - u0) * i / nu, v0 + (v1 - v0) * j / nv, p); p.multiplyScalar(1 + lift / Math.max(0.02, p.length())); pos.push(p.x, p.y, p.z); uv.push(i / nu * 0.1, j / nv * 0.1); if (i < nu && j < nv) { const k = j * w + i; idx.push(k, k + 1, k + w + 1, k, k + w + 1, k + w); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.computeVertexNormals(); return g;

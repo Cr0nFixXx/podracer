@@ -623,7 +623,11 @@ export function suitMaterial(color: string) {
 const skinCache = new Map<string, THREE.MeshStandardMaterial>();
 export function skinMaterial(color: string) {
   let m = skinCache.get(color);
-  if (!m) { m = new THREE.MeshStandardMaterial({ color, roughness: 0.64 }); m.userData.shared = true; skinCache.set(color, m); }
+  if (!m) { // blotches and pores in the colour, blood shining through where the light grazes, a moist sheen on raised places
+    const n = new THREE.MeshStandardNodeMaterial({ color, roughness: 0.58, metalness: 0 }), p = positionLocal.mul(1), s = (f: number, o: number) => sin(p.x.mul(f).add(sin(p.y.mul(f * 0.83).add(o)).mul(1.7))).mul(sin(p.y.mul(f * 1.13).add(sin(p.z.mul(f * 0.91)).mul(1.4)).add(o))), big = s(23, 0.4), small = s(71, 2.1), pores = s(640, 1.3), graze = pow(oneMinus(clamp(abs(normalViewGeometry.z), 0, 1)), 2.4);
+    const spots = smoothstep(0.34, 0.62, big.mul(0.62).add(small.mul(0.42))); n.colorNode = materialColor.rgb.mul(big.mul(0.09).add(small.mul(0.06)).add(pores.mul(0.05)).add(1)).mul(mix(vec3(1), vec3(0.66, 0.6, 0.62), spots.mul(0.75)));
+    n.roughnessNode = clamp(float(0.56).add(pores.mul(0.09)).sub(small.mul(0.1)), 0.3, 0.8); n.emissiveNode = materialColor.rgb.mul(vec3(0.95, 0.34, 0.22)).mul(graze.mul(0.05)); m = n as unknown as THREE.MeshStandardMaterial; m.userData.shared = true; skinCache.set(color, m);
+  }
   return m;
 }
 

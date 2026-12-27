@@ -14,6 +14,7 @@ import { FlapServos } from '../../src/game/rotor';
 import { CH, DIGIT0, FACE, GaugeRig, GaugeSheet, GLYPHS, glyphAtlas, ATLAS_COLS, CELL_W, CELL_H, type GaugeInput } from '../../src/game/gauges';
 import { cockpitGeo } from '../../src/game/podCockpits';
 import { CONSOLES } from '../../src/game/podConsoles';
+import { seatCamera } from '../../src/game/playerView';
 import { heightAt, hotSpots, landing, Overload, signs, SIGNS, throwSpark } from '../../src/game/render/heat';
 import { podLayout } from '../../src/game/podLayouts';
 import { engineExtent } from '../../src/game/podParts';
@@ -178,6 +179,13 @@ export function podTests({ test, ok, eq }: Bench) {
   test('Instrumente: the camera cuts nothing off, every panel stands behind its near plane', () => {
     for (const def of PODS) { const A = assembleHero(def, 28, PILOTS.find(p => p.id === def.pilotId)!.head), p = A.gauges!.attributes.position; let near = 99; for (let i = 0; i < p.count; i++) near = Math.min(near, p.getZ(i) - A.eye.z); ok(near * A.viewScale > 0.8, `${def.id}: nearest face ${(near * A.viewScale).toFixed(2)} m from the camera, near plane 0.8 m`); }
   });
+  test('Instrumente: where the pilot sees his engines over the nose, no part of the console stands before them', () => {
+    for (const id of ['mavik', 'rattis', 'elana', 'halo', 'manta', 'volt', 'codex', 'nautil']) for (const q of [1, 2, 3]) {
+      const A = assembleHero(PODS.find(p => p.id === id)!, segFor(q, false), PILOTS.find(p => p.id === PODS.find(d => d.id === id)!.pilotId)!.head), frame = new THREE.Group(), cam = new THREE.PerspectiveCamera(79, 16 / 9, 0.8, 9500), side = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide }); frame.scale.setScalar(A.viewScale); frame.position.copy(A.eye).multiplyScalar(1 - A.viewScale);
+      for (const [k, g] of A.cockpit) { if (k === 'glass') continue; g.setDrawRange(0, A.pilotStart.get(k) ?? Infinity); const m = new THREE.Mesh(g, side); m.name = k; frame.add(m); } frame.updateMatrixWorld(); seatCamera(cam, new THREE.Group(), A.eye); cam.updateMatrixWorld();
+      A.exhaustLocal.forEach((at, i) => { const n = at.clone().project(cam), ray = new THREE.Raycaster(); ray.setFromCamera(new THREE.Vector2(n.x, n.y), cam); ray.near = cam.near / ray.ray.direction.dot(cam.getWorldDirection(new THREE.Vector3())); ray.far = A.eye.distanceTo(at); const hit = ray.intersectObject(frame, true)[0]; ok(!hit, `${id}, quality ${q}: engine ${i} hidden behind ${hit?.object.name}`); });
+    }
+  });
   test('Instrumente: no two racers share a console, and together they use every kind of display', () => {
     const seen = new Map<string, string>(), used = new Set<number>();
     for (const def of PODS) {
@@ -196,6 +204,15 @@ export function podTests({ test, ok, eq }: Bench) {
     const visor = c.pilot.get('visor')!; for (let i = 0; i < visor.attributes.position.count; i++) { all++; if (v.fromBufferAttribute(visor.attributes.position, i).sub(at).dot(n.fromBufferAttribute(visor.attributes.normal, i)) > 0) out++; } ok(out / all > 0.75, `visor looks outwards: ${(out / all).toFixed(2)}`);
     const joints = new Set<number>(); for (const set of [c.parts, c.pilot]) for (const g of set.values()) { const l = g.attributes.aLiv; for (let i = 0; i < l.count; i++) if (l.getZ(i) < 0) joints.add(-l.getZ(i)); } eq([...joints].sort((a, b) => a - b), [1, 2, 3, 4, 5, 6, 7, 8], 'joints:');
     for (const arm of c.rig.arms) { ok(arm.hand.z < c.gauges!.boundingBox!.min.z - 0.1, 'the hand rests in front of the screens'); ok(arm.pivot!.y < arm.hand.y - 0.4, 'the lever turns at the floor'); }
+  });
+  test('Fahrer: all 26 heads are whole, look outwards, turn with their joint and differ from kind to kind', () => {
+    const v = new THREE.Vector3(), n = new THREE.Vector3(), shapes = new Map<string, string>();
+    for (const def of PODS) {
+      const kind = PILOTS.find(p => p.id === def.pilotId)!.head, c = seatOf(def.id, 40, 2), box = new THREE.Box3(); let count = 0, out = 0, all = 0;
+      for (const g of c.pilot.values()) { const p = g.attributes.position, q = g.attributes.normal, l = g.attributes.aLiv; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); n.fromBufferAttribute(q, i); ok(Number.isFinite(v.x + v.y + v.z + n.x + n.y + n.z), `${def.id}: broken corner`); if (l.getZ(i) !== -2) continue; count++; box.expandByPoint(v); if (v.distanceTo(c.info.head) > 0.05) { all++; if (v.sub(c.info.head).dot(n) > -0.004) out++; } } }
+      const s = box.getSize(new THREE.Vector3()); ok(count > 3000, `${def.id}: ${count} corners`); ok(s.x > 0.18 && s.x < 0.75 && s.y > 0.24 && s.y < 0.75 && s.z < 0.75, `${def.id}: head ${s.toArray().map(x => x.toFixed(2))}`); ok(out / all > 0.72, `${def.id}: ${(out / all).toFixed(2)} of the head looks outwards`);
+      const key = `${s.x.toFixed(2)} ${s.y.toFixed(2)}`, other = shapes.get(key); ok(!other || other === kind, `${kind} and ${other} have the same outline`); shapes.set(key, kind);
+    }
   });
   type Rec = { p: THREE.Vector3; v: THREE.Vector3; life: number; s0: number; born: number; style: number };
   const recorder = () => { const list: Rec[] = [], add = { time: 5, spawn: (p: THREE.Vector3, v: THREE.Vector3, life: number, s0: number, _s1: number, _a: unknown, _b: unknown, _o: number, _k: number, _g: number, style = 0, born = 5) => { list.push({ p: p.clone(), v: v.clone(), life, s0, born, style }); } }; return { list, fx: { add, alpha: { spawn: () => undefined }, amount: 1 } as unknown as Parameters<Overload['step']>[4] }; };
