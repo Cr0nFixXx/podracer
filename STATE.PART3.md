@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Session Branch:** `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`
 
-**Last Successful Commit:** `2692b7e` (Pflichtprüfung am 27.12. bestanden: 520 Modultests, alle fünf Prüfungen)
+**Last Successful Commit:** `e8cc0c6` (Pflichtprüfung am 27.12. bestanden: 520 Modultests, alle fünf Prüfungen)
 
 **Remote:** `origin`
 
@@ -77,7 +77,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Step:** 3MC
 
-**Status:** `PENDING_CHECKS`
+**Status:** `IN_PROGRESS`, geprüft bis `e8cc0c6`, ein Punkt offen (Einzelfederung)
 
 - **3MC, Tenroc:** Schuppenfächer (`podFans.ts`, `GASVARO_RING`): je Triebwerk fünf Schuppen in die Richtung, in der es Platz hat (innen nach unten, außen nach außen, oben nach oben außen). Die mittlere ist die lackierte Klappe, die anderen liegen im Mechanik-Mesh und öffnen nach außen hin weniger. Sechs statt zehn Klappen, zwei bis vier Meshes weniger.
 - Verteilerrohr mit Überdruckventil: bläst alle drei Sekunden abwechselnd links und rechts Dampf ab (`PodLayout.valves`, `heat.ts`). Geordneter Kabelbaum aus drei Leitungen je unterem Triebwerk.
@@ -103,9 +103,8 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### NEXT STEP
 
-1. Pflichtprüfung für diesen Commit auswerten (CPU-Maschine, `/root/g.log`).
-2. **3MC, Rest: Triebwerke einzeln federn lassen.** Heute bewegt sich jede Seite als Ganzes. Vorbild ist `stackTargets` in `podAssembly.ts` (Quadra Lumber), dort gilt aber fest „ab Triebwerk 2 = oberes“. Danach 3MC abhaken und **3MD Quadra Lumber** beginnen: Segmentring an vier freien Ringen (Muster `AURORA_RING`), sichtbare Spulen, Ausleger mit Gelenken.
-3. Messläufe nur mit `/root/bin/reihe3.sh <SHA>` vergleichen und auf gleichen Zielpunkt achten.
+1. **3MC, Rest: Triebwerke einzeln federn lassen.** Heute bewegt sich jede Seite als Ganzes. Vorbild ist `stackTargets` in `podAssembly.ts` (Quadra Lumber), dort gilt aber fest „ab Triebwerk 2 = oberes“. Danach 3MC abhaken und **3MD Quadra Lumber** beginnen: Segmentring an vier freien Ringen (Muster `AURORA_RING`), sichtbare Spulen, Ausleger mit Gelenken.
+2. Messläufe nur mit `/root/bin/reihe3.sh <SHA>` vergleichen und auf gleichen Zielpunkt achten.
 
 ### BITTEN AN TEIL 2
 
@@ -151,7 +150,8 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 27.12. 17:36 | 3MC | `THIS` | `bash tools/harness/gates.sh stand` (CPU-Maschine) | PENDING | |
+| 27.12. 17:42 | 3MC | `e8cc0c6` | `bash tools/harness/gates.sh stand` (CPU-Maschine) | PASS | alle fünf, 520 Modultests, alle Strecken |
+| 27.12. 17:35 | 3MC | Arbeitsstand | Dampf im Rennen, drei Augenblicke | PASS | dichte Wolke beim Stoß, nichts bei ruhendem Ventil |
 | 27.12. 17:33 | 3E | `f08f2d0` | `Überlast` 40-mal am alten Stand | FAIL | 2 von 40 Läufen: Der Test verglich zufällige Funkenmengen. Jetzt feste Zufallsfolgen (`withDice`), Mittel aus fünf |
 | 27.12. 17:32 | 3MC | `44f1636` | `bash tools/harness/gates.sh stand` (CPU-Maschine) | FAIL | nur `Überlast`, siehe Zeile darüber, übrige vier Prüfungen grün. Dabei gefunden: Ventil warf höchstens ein Wölkchen je Bild, Menge hing an der Bildrate |
 | 27.12. 17:22 | 3MC | Arbeitsstand | Dampf im Rennen, drei Augenblicke, Zustand 100 % | PASS | erste Fassung FAIL: Ventil stand im Abgasstrahl, Dampf unsichtbar. Danach Stoß links sichtbar, bei ruhendem Ventil nichts |
@@ -265,7 +265,8 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ## COMMITS
 
-- `THIS` 3MC: Dampfstrahl unabhängig von der Bildrate. `Überlast`-Test mit festen Zufallsfolgen.
+- `THIS` Quittung für 3MC (`e8cc0c6`).
+- `e8cc0c6` 3MC: Dampfstrahl unabhängig von der Bildrate. `Überlast`-Test mit festen Zufallsfolgen.
 - `44f1636` 3MC: Ventil neben dem Abgasstrahl, Werksbild, Regeln, Bericht.
 - `2692b7e` 3MC: Schuppenfächer am Tenroc, Verteiler mit Überdruckventil, Kabelbaum.
 - `61963a5` 3MB: Anlauffarben der Lamellen, Werksbild, Regeln, Bericht.
