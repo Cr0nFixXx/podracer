@@ -1,6 +1,6 @@
 // Shared animated exhausts, hinged brakes and attachment points in engine space.
 import * as THREE from 'three';
-import { PartBuilder, M4, cyl, flameGeo, lathe, prof, radial, rbox, sphere, torus, type MatKey } from './podKit';
+import { PartBuilder, M4, cyl, flameGeo, lathe, prof, radial, rbox, sphere, torus, tube, tubeCounts, type MatKey } from './podKit';
 import { MAT, MB, fillet, v3, type Mat, type P2, type ProfPt } from './forge';
 
 
@@ -263,4 +263,20 @@ export function bellyStrip(pb: PartBuilder, w: number, len: number, y: number, z
   pb.addForge('dark', plate.build(), M4.t(0, y - 0.03, z));
   const lens = new MB(1, 512).use(MAT.repulsor).box(w * 0.6, 0.035, len * 0.88, 0.008, nb);
   pb.addForge('glow', lens.build(), M4.t(0, y - 0.09, z));
+}
+
+// ------------------------------------------------------------------ open lines (3A-5k)
+/** The hoses and pipes of the foundry engines (`cryofan`, `triad`, `gyre`): a smooth `CatmullRomCurve3` through a few points, open at both ends (the ends sit
+ *  inside sockets or couplers). Below `seg` 24 it is the old `tube` call, bit for bit. From 24 the same path goes through the forge (`MB.tube`, no caps):
+ *  the path steps `n` and ring segments `nr` come from `tubeCounts`, the samples are the very points `TubeGeometry` takes (`getPointAt(i / n)`), so
+ *  the triangle count is the old one on every stage, the surface area differs by less than 0.2 % and the hose carries the vertex contract (edge, cavity,
+ *  heat, material) for 3B. Caps would cost 64 to 120 triangles a line (measured in session 14) and are not wanted: nobody sees the ends.
+ *  The texture runs around the hose in `u` now (the old tube ran it along), a change of pattern only. */
+export function lineTube(pb: PartBuilder, key: 'copper' | 'rubber' | 'steel' | 'chrome', pts: THREE.Vector3[], r: number, segs: number, radial: number, seg: number, m?: THREE.Matrix4) {
+  if (seg < 24) { pb.add(key, tube(pts, r, segs, radial), m); return; }
+  const { n, nr } = tubeCounts(r, segs, radial);
+  const curve = new THREE.CatmullRomCurve3(pts, false, 'centripetal');
+  const path: THREE.Vector3[] = [];
+  for (let i = 0; i <= n; i++) path.push(curve.getPointAt(i / n));
+  pb.addForge(key, new MB(1, (n + 1) * (nr + 1)).use(MAT[key]).tube(path, r, nr, { cap: false }).build(), m);
 }

@@ -1,8 +1,8 @@
 // Engine-space stations run from the intake towards the exhaust; the game looks down +Z.
 import * as THREE from 'three';
-import { PartBuilder, M4, blade, boltRing, cyl, foil, lathe, prof, radial, rbox, torus, tube, type MatKey } from './podKit';
+import { PartBuilder, M4, blade, boltRing, cyl, foil, lathe, prof, radial, rbox, torus, type MatKey } from './podKit';
 import type { EngineExtent, EngineGeo, EngineSpec } from './podParts';
-import { cablePylon, couplers, flanges, hullTurns, roundNozzle } from './podEngineKit';
+import { cablePylon, couplers, flanges, hullTurns, lineTube, roundNozzle } from './podEngineKit';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const pi = Math.PI, sides = [-1, 1];
@@ -77,8 +77,8 @@ function cryofan({ R, L, blades }: EngineSpec, seg: number): EngineGeo {
   for (const s of sides) {
     // Paired copper return pipes tuck behind the taper of the aft cowling.
     for (const y of [1,-1]) {
-      pb.add('copper',tube([V(s*0.922,0.73*y,z(2.352)), V(s*1.071,0.741*y,z(2.731)),
-        V(s*1.035,0.684*y,z(4.127)),V(s*1.016,0.417*y,z(4.476)),V(s*0.84,0.129*y,z(4.821))],0.072,hi?24:7,hi?8:5));
+      lineTube(pb,'copper',[V(s*0.922,0.73*y,z(2.352)), V(s*1.071,0.741*y,z(2.731)),
+        V(s*1.035,0.684*y,z(4.127)),V(s*1.016,0.417*y,z(4.476)),V(s*0.84,0.129*y,z(4.821))],0.072,hi?24:7,hi?8:5,seg);
       if (hi) for (const t of [2.853,3.221,3.867]) pb.add('steel',cyl(0.093,0.093,0.075,8).rotateX(pi/2),M4.t(s*1.07,0.721*y,z(t)));
     }
     const tail = M4.trs(s*0.208,0,0,0,0,-s*0.094);
@@ -130,7 +130,7 @@ function triad({ L, R, blades }: EngineSpec, seg: number): EngineGeo {
       pb.add('glow',fin([[1.28,1.075],[4.111,0.931],[2.254,1.123],[1.321,1.157]],0.448),mount);
       pb.add('steel',rbox(0.554,0.119,0.464),point(1.326,-0.792));
       for (const s of sides) {
-        pb.add('copper',tube([V(0.15*s,0.648,-2.77),V(0.258*s,1.052,-1.138),V(0.236*s,1.001,0.596),V(0.167*s,0.81,1.94)],0.051,hi?22:6,6),mount);
+        lineTube(pb,'copper',[V(0.15*s,0.648,-2.77),V(0.258*s,1.052,-1.138),V(0.236*s,1.001,0.596),V(0.167*s,0.81,1.94)],0.051,hi?22:6,6,seg,mount);
         if (hi) for (let j=0;j<6;j++) pb.add('steel',rbox(0.083,0.27,0.067).rotateX(-0.42),point(1.18+j*0.026,-0.42+j*0.2,s*0.201));
       }
       if (ultra) for (let j=0;j<8;j++) {
@@ -224,10 +224,10 @@ function gyre({ L, R, blades }: EngineSpec, seg: number): EngineGeo {
       pb.add('steel',shaft(0.118,3.58),at(-0.047));
       pb.add('copper',shaft(0.129,1.723),at(-0.131));
       for (const z of [-1.227,0.943]) pb.add('chrome',shaft(0.157,0.124),at(z));
-      pb.add('rubber',tube([V(s*0.71,v*0.417,1.876),V(s*1.119,v*0.471,1.428),
-        V(s*1.289,v*0.413,0.584),V(s*1.127,v*0.406,-0.412),V(s*1.294,v*0.289,-1.15),V(s*0.742,v*0.3,-1.92)],0.082,ultra?32:hi?20:9,n));
-      pb.add('copper',tube([V(s*0.483,v*0.539,-2.571),V(s*0.721,v*0.661,-1.379),
-        V(s*0.565,v*0.866,-0.392),V(s*0.472,v*0.706,1.098),V(s*0.41,v*0.721,1.895)],0.054,hi?20:8,hi?8:5));
+      lineTube(pb,'rubber',[V(s*0.71,v*0.417,1.876),V(s*1.119,v*0.471,1.428),
+        V(s*1.289,v*0.413,0.584),V(s*1.127,v*0.406,-0.412),V(s*1.294,v*0.289,-1.15),V(s*0.742,v*0.3,-1.92)],0.082,ultra?32:hi?20:9,n,seg);
+      lineTube(pb,'copper',[V(s*0.483,v*0.539,-2.571),V(s*0.721,v*0.661,-1.379),
+        V(s*0.565,v*0.866,-0.392),V(s*0.472,v*0.706,1.098),V(s*0.41,v*0.721,1.895)],0.054,hi?20:8,hi?8:5,seg);
       if (hi) for (const z of [-1.17,0.54,1.382]) {
         const x = z<1 ? 1.27 : 1.132;
         pb.add('chrome',shaft(0.104,0.117),M4.t(s*x,v*(z<0 ? 0.291 : z>1 ? 0.477 : 0.412),z));
@@ -245,7 +245,7 @@ function gyre({ L, R, blades }: EngineSpec, seg: number): EngineGeo {
         if (hi) {
           for (let k=0;k<6;k++) pb.add(k===4?'copper':'steel',cyl(0.241,0.245,0.036,n),joint(-0.372+k*0.101));
           pb.add('chrome',cyl(0.09,0.121,0.081,n),joint(0.776));
-          pb.add('rubber',tube([V(s*1.023,0.774,z),V(s*0.86,0.919,z+0.092),V(s*0.49,0.613,z+0.106)],0.041,8,6));
+          lineTube(pb,'rubber',[V(s*1.023,0.774,z),V(s*0.86,0.919,z+0.092),V(s*0.49,0.613,z+0.106)],0.041,8,6,seg);
         }
         if (ultra) for (let k=0;k<6;k++) pb.add('chrome',cyl(0.014,0.02,0.035,6),joint(0.621).multiply(M4.t(0.182*Math.cos(k*pi/3),0,0.182*Math.sin(k*pi/3))));
       }

@@ -5,8 +5,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { PILOTS, PODS } from '../../src/game/data';
 import { KIND, MAT, MB, fillet, hinge, type Surf } from '../../src/game/forge';
-import { M4, PartBuilder, TILE, cyl, lathe, prof, radial, rbox, sphere, torus, tube, withTess, type MatKey } from '../../src/game/podKit';
-import { HULL_FILLET, RING_DEPTH, bellyStrip, cablePylon, couplers, flangeProfile, flanges, hullPieces, hullProfile, hullTurns, oldRing, roundNozzle } from '../../src/game/podEngineKit';
+import { M4, PartBuilder, TILE, cyl, lathe, prof, radial, rbox, sphere, torus, tube, tubeCounts, withTess, type MatKey } from '../../src/game/podKit';
+import { HULL_FILLET, RING_DEPTH, bellyStrip, cablePylon, couplers, flangeProfile, flanges, hullPieces, hullProfile, hullTurns, lineTube, oldRing, roundNozzle } from '../../src/game/podEngineKit';
 import { MID_SEG, assembleHero, assembleRival, podQuality, segFor } from '../../src/game/podAssembly';
 import { gyreHullParts, gyreVane } from '../../src/game/podFoundry';
 import { PRESETS, defaultGfx, sanitizeGfx } from '../../src/game/settings';
@@ -1054,5 +1054,95 @@ export function podTests({ test, ok, eq }: Bench) {
     eq([withG.length, lean.length], [2 + 2 * (3 + 2), 2 + 2 * 3], 'fillet: 2 + 2 x (3 arc rows + 2 guards), without guards 2 + 2 x 3:');
     eq(lean.filter(q => (q.e ?? 0) > 0 || (q.c ?? 0) > 0).length, 6, 'fillet without guards: all six arc rows keep their marks:');
     eq(lean, withG.filter(q => (q.e ?? 0) > 0 || (q.c ?? 0) > 0 || q === withG[0] || q === withG[withG.length - 1]), 'fillet without guards = the same rows minus the unmarked inner ones:');
+  });
+
+  // ---- 3A-5k: the open lines (hoses and pipes) of the foundry engines on the forge; the old counts, no caps -------------------------------------------------
+  test('pods: 3A-5k lineTube by stage: the old tube call below 24 (same positions), forge from 24 with the old path and ring counts (same triangles, ends, area), inside the old box, outward normals, one bucket, matrix applied', () => {
+    const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+    const tri = (g: THREE.BufferGeometry) => g.index!.count / 3;
+    const arr = (g: THREE.BufferGeometry) => Array.from(g.attributes.position.array as Float32Array);
+    const area = (g: THREE.BufferGeometry) => {
+      const p = g.attributes.position as THREE.BufferAttribute, ix = g.index!, a = V3(0, 0, 0), b = V3(0, 0, 0), c = V3(0, 0, 0);
+      let t = 0;
+      for (let i = 0; i < ix.count; i += 3) { a.fromBufferAttribute(p, ix.getX(i)); b.fromBufferAttribute(p, ix.getX(i + 1)); c.fromBufferAttribute(p, ix.getX(i + 2)); t += b.clone().sub(a).cross(c.clone().sub(a)).length() / 2; }
+      return t;
+    };
+    const wrong = (g: THREE.BufferGeometry) => {
+      const p = g.attributes.position as THREE.BufferAttribute, n = g.attributes.normal as THREE.BufferAttribute, ix = g.index!;
+      const a = V3(0, 0, 0), b = V3(0, 0, 0), c = V3(0, 0, 0), fn = V3(0, 0, 0), vn = V3(0, 0, 0);
+      let bad = 0;
+      for (let t = 0; t < ix.count; t += 3) {
+        const i = [ix.getX(t), ix.getX(t + 1), ix.getX(t + 2)];
+        a.fromBufferAttribute(p, i[0]); b.fromBufferAttribute(p, i[1]); c.fromBufferAttribute(p, i[2]);
+        fn.crossVectors(b.clone().sub(a), c.clone().sub(a));
+        if (fn.lengthSq() < 1e-14) continue;
+        vn.set(0, 0, 0); for (const k of i) vn.add(V3(0, 0, 0).fromBufferAttribute(n, k));
+        if (fn.dot(vn) <= 0) bad++;
+      }
+      return bad;
+    };
+    /** vertices of the closing ring at a line end: all within `r` (plus a hair) of the end point */
+    const ring = (g: THREE.BufferGeometry, e: THREE.Vector3, r: number) => {
+      const p = g.attributes.position as THREE.BufferAttribute, q = V3(0, 0, 0);
+      let k = 0;
+      for (let i = 0; i < p.count; i++) if (q.fromBufferAttribute(p, i).distanceTo(e) < r * 1.002) k++;
+      return k;
+    };
+    // the real parameters of the five line calls of `cryofan` (GPT-01), `triad` (Silex) and `gyre` (Nautil) in podFoundry.ts, mirror side s = 1
+    const sites = [
+      { name: 'cryofan copper', key: 'copper' as const, r: 0.072, segs: (h: boolean) => h ? 24 : 7, rad: (h: boolean) => h ? 8 : 5,
+        pts: [V3(0.922, 0.73, 2.352), V3(1.071, 0.741, 2.731), V3(1.035, 0.684, 4.127), V3(1.016, 0.417, 4.476), V3(0.84, 0.129, 4.821)] },
+      { name: 'triad copper', key: 'copper' as const, r: 0.051, segs: (h: boolean) => h ? 22 : 6, rad: () => 6,
+        pts: [V3(0.15, 0.648, -2.77), V3(0.258, 1.052, -1.138), V3(0.236, 1.001, 0.596), V3(0.167, 0.81, 1.94)] },
+      { name: 'gyre rubber (long)', key: 'rubber' as const, r: 0.082, segs: (h: boolean, u: boolean) => u ? 32 : h ? 20 : 9, rad: (h: boolean) => h ? 12 : 7,
+        pts: [V3(0.71, 0.417, 1.876), V3(1.119, 0.471, 1.428), V3(1.289, 0.413, 0.584), V3(1.127, 0.406, -0.412), V3(1.294, 0.289, -1.15), V3(0.742, 0.3, -1.92)] },
+      { name: 'gyre copper', key: 'copper' as const, r: 0.054, segs: (h: boolean) => h ? 20 : 8, rad: (h: boolean) => h ? 8 : 5,
+        pts: [V3(0.483, 0.539, -2.571), V3(0.721, 0.661, -1.379), V3(0.565, 0.866, -0.392), V3(0.472, 0.706, 1.098), V3(0.41, 0.721, 1.895)] },
+      { name: 'gyre rubber (short)', key: 'rubber' as const, r: 0.041, segs: () => 8, rad: () => 6,
+        pts: [V3(1.023, 0.774, -1.17), V3(0.86, 0.919, -1.078), V3(0.49, 0.613, -1.064)] },
+    ];
+    const turn = new THREE.Matrix4().makeRotationY(0.7).setPosition(0.3, -0.2, 1.1);
+    const mirror = new THREE.Matrix4().makeScale(-1, 1, 1).multiply(turn);
+    for (const stage of [14, 23, 24, 28, 39, 40, 64]) {
+      const hi = stage >= 24, ultra = stage >= 40;
+      for (const s of sites) for (const [mn, m] of [['turned', turn], ['mirrored', mirror], ['none', undefined]] as const) {
+        const tag = `stage ${stage} ${s.name} (${mn})`, segs = s.segs(hi, ultra), rad = s.rad(hi);
+        const old = new PartBuilder(); withTess(stage, () => old.add(s.key, tube(s.pts, s.r, segs, rad), m));
+        const was = old.build().get(s.key)!;
+        const pb = new PartBuilder(); withTess(stage, () => lineTube(pb, s.key, s.pts, s.r, segs, rad, stage, m));
+        const out = pb.build(), got = out.get(s.key)!;
+        eq([...out.keys()], [s.key], `${tag}: one bucket:`);
+        if (stage < 24) {
+          eq(arr(got), arr(was), `${tag}: below 24 the old tube call, bit for bit:`);
+          eq(Array.from(got.index!.array), Array.from(was.index!.array), `${tag}: below 24 the old index:`);
+          continue;
+        }
+        // the counts of the forge hose are the old ones: `tubeCounts` against the parameters of a real `TubeGeometry`
+        const par = (withTess(stage, () => tube(s.pts, s.r, segs, rad)) as any).parameters;
+        eq(withTess(stage, () => tubeCounts(s.r, segs, rad)), { n: par.tubularSegments, nr: par.radialSegments }, `${tag}: tubeCounts = the counts of the old tube:`);
+        eq(tri(got), tri(was), `${tag}: same triangle count (no caps):`);
+        ok(Math.abs(area(got) / area(was) - 1) < 0.002, `${tag}: surface area within 0.2 % (${(area(got) / area(was) - 1).toFixed(5)})`);
+        const a = got.boundingBox!, b = was.boundingBox!, e = 0.01;
+        ok(a.min.distanceTo(b.min) < e * 1.8 && a.max.distanceTo(b.max) < e * 1.8, `${tag}: inside the old box (1 cm)`);
+        eq(wrong(got), 0, `${tag}: outward normals:`);
+        for (const [end, name] of [[s.pts[0], 'start'], [s.pts[s.pts.length - 1], 'end']] as const) {
+          const E = m ? end.clone().applyMatrix4(m) : end.clone();
+          eq(ring(got, E, s.r), ring(was, E, s.r), `${tag}: ${name} ring (vertices at the end point):`);
+          ok(ring(got, E, s.r) >= par.radialSegments, `${tag}: ${name} ring exists`);
+        }
+        // the texture runs along the line from the start to the end: `v` of the end ring is larger by about the length in tiles (a reversed path would flip it)
+        const vAt = (g: THREE.BufferGeometry, e: THREE.Vector3) => {
+          const p = g.attributes.position as THREE.BufferAttribute, t = g.attributes.uv as THREE.BufferAttribute, q = V3(0, 0, 0);
+          let k = 0, sum = 0; for (let i = 0; i < p.count; i++) if (q.fromBufferAttribute(p, i).distanceTo(e) < s.r * 1.002) { k++; sum += t.getY(i); }
+          return sum / Math.max(1, k);
+        };
+        const E0 = m ? s.pts[0].clone().applyMatrix4(m) : s.pts[0].clone(), E1 = m ? s.pts[s.pts.length - 1].clone().applyMatrix4(m) : s.pts[s.pts.length - 1].clone();
+        const lenTiles = new THREE.CatmullRomCurve3(s.pts, false, 'centripetal').getLength() / TILE;
+        ok(vAt(got, E1) - vAt(got, E0) > 0.7 * lenTiles, `${tag}: v grows from the start ring to the end ring (${(vAt(got, E1) - vAt(got, E0)).toFixed(3)} of ${lenTiles.toFixed(3)} tiles)`);
+        const nm = got.attributes.normal as THREE.BufferAttribute;
+        let worst = 0; for (let i = 0; i < nm.count; i++) worst = Math.max(worst, Math.abs(Math.hypot(nm.getX(i), nm.getY(i), nm.getZ(i)) - 1));
+        ok(worst < 1e-3 && !arr(got).some(v => !Number.isFinite(v)), `${tag}: finite positions, unit normals (${worst.toExponential(1)})`);
+      }
+    }
   });
 }
