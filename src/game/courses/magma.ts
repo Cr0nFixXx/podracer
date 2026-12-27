@@ -37,6 +37,7 @@ const GAPE = uniform(0);
 
 // ---------------------------------------------------------------- places
 /** samples of the long cave of the main road */
+export function tubesOf(S: Sample[]): [number, number][] { const out: [number, number][] = []; let a = -1; for (let i = 0; i <= S.length; i++) { const on = i < S.length && S[i].roof > 0 && S[i].tun === 3; if (on && a < 0) a = i; if (!on && a >= 0) { if (i - a > 8) out.push([a, i - 1]); a = -1; } } return out; }
 export function tubeOf(S: Sample[]): [number, number] | null { let best: [number, number] | null = null, a = -1; for (let i = 0; i <= S.length; i++) { const on = i < S.length && S[i].roof > 0 && S[i].tun === 3; if (on && a < 0) a = i; if (!on && a >= 0) { if (!best || i - a > best[1] - best[0]) best = [a, i - 1]; a = -1; } } return best; }
 export interface Crack { pts: [number, number][]; wide: number; seed: number }
 /** Cracks in the open land, 9 … 24 m beside the road and clear of every other one: points in the plan (x, z). */
@@ -79,7 +80,7 @@ function hoistHouse(q: number, sp: Span, half: number) {
 function weight(q: number) { const k = new Works(q, dice(8112)); k.use(SCORCH); k.block(0, -5.2, 0, 1.7, 4.6, 2.6, 0.12); k.use(FIRED); for (let i = 0; i < 3; i++) k.block(0, -5 + i * 1.5, 0, 1.86, 1.2, 2.76, 0.1); k.use(IRON); for (const e of [-1, 1]) k.beam(v3(0, -5.4, e * 1.45), v3(0, 0, e * 0.2), 0.24, 0.3); return done(k); }
 /** A channel of fired clay on the bridge; the melt in it is a mesh of its own. */
 function channel(q: number, sp: Span) {
-  const k = new Works(q, dice(8121)), y = sp.y + 2, a = sp.l.lat + 9, b = -(sp.r.lat + 9), L = a - b; bridge(k, sp, 2.6); k.use(FADED); k.block((a + b) / 2, y - 0.5, 0, L, 0.7, 4.6, 0.1); const n = Math.round(L / 4); for (let i = 0; i < n; i++) for (const e of [-1, 1]) { k.use(h2(i, e) < 0.5 ? FIRED : h2(i, e) < 0.85 ? FADED : SCORCH); k.block(b + (i + 0.5) * (L / n), y, e * 2.05, L / n - 0.12, 1.7 + 0.2 * h2(e, i), 0.55, 0.06); } k.use(GAP); return done(k);
+  const k = new Works(q, dice(8121)), y = sp.y + 2, a = sp.l.lat + 9, b = -(sp.r.lat + 9), L = a - b; bridge(k, sp, 2.6); k.use(FADED); k.block((a + b) / 2, y - 0.5, 0, L, 0.7, 4.6, 0.1); const n = Math.round(L / 4); for (let i = 0; i < n; i++) for (const e of [-1, 1]) { if (h2(i * 3 + e, 17) < 0.24) continue; /* (here a tile has come off, the melt shows) */ k.use(h2(i, e) < 0.5 ? FIRED : h2(i, e) < 0.85 ? FADED : SCORCH); k.block(b + (i + 0.5) * (L / n), y, e * 2.05, L / n - 0.12, 1.7 + 0.2 * h2(e, i), 0.55, 0.06); } k.use(GAP); return done(k);
 }
 
 // ---------------------------------------------------------------- ribbons on walls and land
@@ -95,6 +96,33 @@ export function veinsOf(S: Sample[], [a, b]: [number, number], n: number, swell:
     const spot = (x: number, w: number) => vaultAt(S, mid, side, x, Math.max(0.02, Math.min(1.22, w)), 0.07, swell); for (let i = 0; i < len; i++) { const q = spot(u, ang), e = spot(u, ang + 0.05).sub(spot(u, ang - 0.05)).normalize(), f = spot(u + 0.8, ang).sub(spot(u - 0.8, ang)).normalize(); p.push(q); across.push(e.multiplyScalar(0.72).addScaledVector(f, -0.5 * Math.sign(dir)).normalize()); wide.push(size * (0.1 + 0.34 * Math.sin((PI * (i + 0.4)) / len) * (0.6 + 0.8 * r()))); way.push(S[Math.max(0, Math.min(S.length - 1, mid + Math.round(u / 2)))].s); u += size * (0.8 + 0.9 * r()); dir = dir * 0.62 + (r() - 0.44) * 0.075; ang += dir; if (ang > 1.18) dir = -0.05; if (ang < 0.04) dir = 0.05; }
     out.push({ p, across, wide, way, seed: r() });
   } return out;
+}
+
+// ---------------------------------------------------------------- the terrace beside the start
+/** A tongue of a flow that came to rest: `long` × `wide` m from its middle, `high` m thick at the front, `hot` 0 … 1 = how much still glows in its toe. */
+export interface Tongue { x: number; z: number; yaw: number; long: number; wide: number; high: number; /** m it lies over the land, on older ones */ lift: number; seed: number; hot: number }
+/** Tongues that ran over each other on both sides of the start, which is a bridge some thirty metres over the land here. They pile up towards it, step by step.
+ *  None reaches a road. */
+export function tonguesOf(td: TrackData, edgeDist: Input['edgeDist'], n: number): Tongue[] {
+  const S = td.main.samples, N = S.length, r = dice(6600), out: Tongue[] = []; for (let t = 0; t < n * 5 && out.length < n; t++) {
+    const s = S[(Math.round(-105 + 260 * r()) + N) % N], side = r() < 0.5 ? -1 : 1, far = r() ** 1.5, long = 17 + 23 * r(), wide = long * (0.44 + 0.24 * r()), lat = side * (s.hw + 9 + long + 105 * far), p = beside(s, lat, (r() - 0.5) * 5), o: Tongue = { ...p, yaw: Math.atan2(side * s.rx, side * s.rz) + (r() - 0.5) * 1.2, long, wide, high: 2.4 + 3.4 * r(), lift: (1 - far) ** 2 * 9 * r(), seed: r(), hot: Math.max(0, r() * 1.5 - 0.55) }; if (edgeDist(p.x, p.z) < long * 1.25 + 5) continue; out.push(o);
+  } return out;
+}
+/** All tongues in one mesh, draped over the land: level on top, steep and round at the rim, the front swollen. uv: x = 0 middle … 1 rim, y = metres down the flow. */
+export function tongueGeometry(list: Tongue[], heightAt: Input['heightAt'], fine: boolean): THREE.BufferGeometry {
+  const pos: number[] = [], uvs: number[] = [], sd: number[] = [], hot: number[] = [], idx: number[] = [], A = fine ? 48 : 24, R = fine ? [0, 0.3, 0.55, 0.74, 0.86, 0.93, 0.97, 1, 1.035] : [0, 0.45, 0.8, 0.96, 1.03];
+  for (const o of list) { const from = pos.length / 3, c = Math.cos(o.yaw), s = Math.sin(o.yaw), mid = heightAt(o.x, o.z); R.forEach((q, j) => { for (let i = 0; i <= A; i++) {
+    const w = (i / A) * PI * 2, ahead = Math.cos(w), out = 1 + 0.13 * Math.sin(w * 3 + o.seed * 40) + 0.08 * Math.sin(w * 5 + o.seed * 90) + 0.05 * Math.sin(w * 9 + o.seed * 23), along = ahead * o.long * q * out, across = Math.sin(w) * o.wide * q * out * (0.82 + 0.3 * (ahead + 1) / 2), x = o.x + s * along + c * across, z = o.z + c * along - s * across, land = heightAt(x, z), thick = o.high * (0.62 + 0.38 * Math.max(0, ahead) * q) * Math.sqrt(Math.max(0, 1 - Math.min(1, q) ** 5));
+    pos.push(x, j === R.length - 1 ? land - 1.4 : land * 0.55 + Math.max(land, mid - 2) * 0.45 + thick + o.lift * (q < 0.95 ? 1 : 0.86), z); uvs.push(q, along); sd.push(o.seed); hot.push(o.hot * Math.max(0, ahead)); if (j && i) { const k = from + j * (A + 1) + i, l = k - A - 1; idx.push(l - 1, l, k - 1, l, k, k - 1); } } }); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); g.setAttribute('aSeed', new THREE.Float32BufferAttribute(sd, 1)); g.setAttribute('aHot', new THREE.Float32BufferAttribute(hot, 1)); g.setIndex(idx); g.computeVertexNormals(); if (g.attributes.normal.getY((A + 1) * 2 + 3) < 0) { /* (not the middle: its triangles have no area and no normal) */ for (let i = 0; i < idx.length; i += 3) [idx[i + 1], idx[i + 2]] = [idx[i + 2], idx[i + 1]]; g.setIndex(idx); g.computeVertexNormals(); } g.computeBoundingSphere(); return g;
+}
+/** Frozen flow: folds like ropes that bow down the slope, a skin of glass on some, ash in the hollows, embers in the toe. */
+export function tongueSkin(): THREE.MeshStandardNodeMaterial {
+  const m = new THREE.MeshStandardNodeMaterial({ metalness: 0 }), mac = macroTexture(), P = positionWorld.xz.add(vec2(positionWorld.y.mul(0.79), positionWorld.y.mul(-0.61))) /* (slanted: on the steep front a plan would be drawn out into stripes) */, q = uv(), sd = attribute('aSeed', 'float'), hot = attribute('aHot', 'float'), n = texture(mac, P.mul(1 / 17)), f = texture(mac, P.mul(1 / 3.3)), far = oneMinus(smoothstep(35, 130, positionWorld.sub(TSL.cameraPosition).length())); m.name = 'Lavazunge';
+  const fold = q.y.sub(q.x.mul(q.x).mul(2.6)).mul(5.1).add(n.r.mul(13)).add(f.g.mul(3.4)), rope = TSL.sin(fold), slope = TSL.cos(fold).mul(far).mul(smoothstep(0.35, 0.62, n.g)), top = smoothstep(0.55, 0.9, TSL.normalWorldGeometry.y), ash = smoothstep(0.5, 0.72, n.b.mul(0.6).add(f.r.mul(0.42)).sub(rope.mul(0.1))).mul(top), glass = smoothstep(0.66, 0.74, fract(sd.mul(7.7)).mul(0.6).add(n.g.mul(0.5)));
+  m.colorNode = mix(mix(vec3(0.021, 0.0205, 0.0205), vec3(0.068, 0.065, 0.062), f.b.mul(0.7).add(rope.mul(0.14)).add(0.1)), vec3(0.12, 0.117, 0.113), ash.mul(0.5)); m.roughnessNode = mix(mix(float(0.78), float(0.3), glass), float(0.95), ash);
+  m.normalNode = TSL.normalize(TSL.normalView.add(cameraViewMatrix.mul(vec4(vec3(slope.mul(0.3).add(f.r.sub(0.5).mul(0.5)), 0, slope.mul(0.22).add(f.g.sub(0.5).mul(0.5))), 0)).xyz));
+  const crack = smoothstep(0.5, 0.66, f.b.mul(0.55).add(n.r.mul(0.5))).mul(smoothstep(0.7, 0.93, q.x)).mul(clamp(hot.mul(1.3), 0, 1)); m.emissiveNode = meltLight(clamp(crack.mul(0.8), 0, 1)).mul(crack).mul(1.5); return m;
 }
 
 // ---------------------------------------------------------------- what glows
@@ -126,7 +154,28 @@ export function crackSkin(): THREE.MeshBasicNodeMaterial {
 /** Glass on the floor of the tube: black, smooth, its rim eaten by ash. uv −1 … 1. */
 export function glassFloor(): THREE.MeshStandardNodeMaterial {
   const m = new THREE.MeshStandardNodeMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), mac = macroTexture(), P = positionWorld.xz, n = texture(mac, P.mul(1 / 9)), f = texture(mac, P.mul(1 / 2.7)), r = uv().length(); m.name = 'Glasboden';
-  m.colorNode = vec4(mix(vec3(...GLASS), vec3(0.05, 0.048, 0.046), smoothstep(0.62, 0.8, f.b).mul(0.6)), smoothstep(0, 0.16, oneMinus(r).add(n.r.sub(0.5).mul(0.7)).add(f.g.sub(0.5).mul(0.25))).mul(0.94)); m.roughnessNode = f.r.mul(0.1).add(0.045); m.metalnessNode = float(0); m.envMapIntensity = 0.13; return m; // (under a roof there is no sky to mirror, only the lamps)
+  m.colorNode = vec4(mix(vec3(...GLASS), vec3(0.05, 0.048, 0.046), smoothstep(0.62, 0.8, f.b).mul(0.6)), smoothstep(0, 0.16, oneMinus(r).add(n.r.sub(0.5).mul(0.7)).add(f.g.sub(0.5).mul(0.25))).mul(0.94)); m.roughnessNode = f.r.mul(0.1).add(0.045); m.metalnessNode = float(0); m.envMapIntensity = 0.022; return m; // (under a roof there is no sky to mirror, only the lamps)
+}
+/** Light over the road of a tube. The road is lit by the sky everywhere, also under rock: this sheet takes most of that away (its alpha is what stays) and
+ *  adds what lamps and veins throw down, the same by day and by night. `aLit`: x = lamps, y = veins, z = how deep under the rock (0 at the mouth), `aWay`
+ *  as on the veins. */
+export function tubeLight(floor?: THREE.Texture): THREE.MeshBasicNodeMaterial {
+  const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, fog: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.SrcAlphaFactor, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), lit = attribute('aLit', 'vec3'), mac = macroTexture(), P = positionWorld.xz; m.name = 'Röhrenlicht';
+  // (`floor` = the colour map of the road there, at the same place and scale: light needs something to fall on)
+  const broad = texture(mac, P.mul(1 / 31)).r.mul(0.7).add(0.62), stone = (floor ? texture(floor, P.mul(1 / 12)).rgb.mul(1.15) : vec3(texture(mac, P.mul(1 / 5)).r.mul(0.05).add(0.012))).mul(broad), lamps = vec3(0.6, 0.46, 0.36).mul(lit.x.add(0.13)), veins = vec3(3.6, 0.95, 0.17).mul(lit.y).mul(wave().mul(0.95).add(0.09));
+  m.colorNode = vec4(stone.mul(lamps.add(veins)).mul(lit.z), mix(float(1), float(0.3), lit.z)); return m;
+}
+/** That sheet: along samples `a` … `b`, from edge to edge. Lamps hang over the middle every 24 m, `veins` as `veinsOf` made them. Where a side road lies on
+ *  the main one (`main`) its sheet ends: two of them on one spot would darken it twice. */
+export function lightSheet(S: Sample[], [a, b]: [number, number], veins: Ribbon[], fine: boolean, main?: Sample[]): THREE.BufferGeometry {
+  const over = main && main.filter((m, i) => i % 2 === 0 && m.roof > 0), free = (x: number, z: number) => { if (!over) return 1; let best = 1e9, lat = 0, hw = 0; for (const m of over) { const dx = x - m.x, dz = z - m.z, d = dx * dx + dz * dz; if (d < best) { best = d; lat = Math.abs(dx * m.rx + dz * m.rz); hw = m.hw; } } return best > 70 ** 2 ? 1 : Math.min(1, Math.max(0, (lat - hw - 0.2) / 2)); };
+  const pos: number[] = [], lit: number[] = [], way: number[] = [], idx: number[] = [], A = fine ? 16 : 8, step = fine ? 2 : 4, spots = veins.map(v => { const low = v.p.reduce((m, p) => (p.y < m.y ? p : m), v.p[0]), mid = v.p[v.p.length >> 1]; return { list: [low, mid], k: Math.max(...v.wide) / 0.5 }; }); let rows = 0;
+  for (let i = a; ; i = Math.min(b, i + step)) {
+    const s = S[i], deep = Math.min(1, Math.max(0, Math.min(i - a, b - i) * 2 - 3) / 30), d = deep * deep * (3 - 2 * deep), lampAt = (((i - a) % 12) - 6) * 2, near = spots.filter(o => o.list.some(q => (q.x - s.x) ** 2 + (q.z - s.z) ** 2 < 58 ** 2));
+    for (let j = 0; j <= A; j++) { const lat = ((j / A) * 2 - 1) * (s.hw + 0.25), e = Math.min(1, Math.abs(lat) / s.hw), x = s.x + s.rx * lat, y = s.y + s.ramp - lat * s.bank + (1 - e * e) * 0.2 + 0.31, z = s.z + s.rz * lat; pos.push(x, y, z); let v = 0; for (const o of near) for (const q of o.list) v += (o.k * 0.5) / (1 + ((q.x - x) ** 2 + (q.y - y) ** 2 + (q.z - z) ** 2) / 46); lit.push(Math.exp(-(lat * lat + (12 - Math.abs(lampAt)) ** 2) / 190), Math.min(1.4, v), d * free(x, z)); way.push(s.s); }
+    if (rows++) for (let j = 0; j < A; j++) { const c = rows * (A + 1) - (A + 1) + j, p = c - A - 1; idx.push(p, p + 1, c, p + 1, c + 1, c); } if (i >= b) break;
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('aLit', new THREE.Float32BufferAttribute(lit, 3)); g.setAttribute('aWay', new THREE.Float32BufferAttribute(way, 1)); g.setIndex(idx); g.computeVertexNormals(); g.computeBoundingSphere(); return g;
 }
 /** Cracks in the shell of the bomb: the block is cold outside and white hot within. */
 export function bombSkin(): THREE.MeshBasicNodeMaterial {
@@ -162,7 +211,7 @@ export class Schmelzgrund extends CourseSet {
       const s = S[gate.idx], f = this.frame(s), sp = span(s, 5.5); this.put(hoistHouse(this.q, sp, gate.hw), f, 'Hebewerk'); f.updateMatrixWorld(true); const x = [s.hw + 2.7, s.hw + 2.7, -(s.hw + 2.7)], w = weight(this.q), one = (geo: THREE.BufferGeometry, name: string) => { const im = new THREE.InstancedMesh(this.keep(geo), o.skins.solid, 3); im.name = name; im.castShadow = im.receiveShadow = true; im.frustumCulled = false; this.keep(im); this.group.add(im); return im; };
       w.cloth?.dispose(); this.weights = one(w.solid, 'Gegengewicht'); const k = new Works(this.q, dice(8113)); k.use(IRON); k.block(0, 0, 0, 0.2, 1, 0.34, 0.03); const c = done(k); c.cloth?.dispose(); this.chains = one(c.solid, 'Zugkette'); this.gate = { sp: gate, at: f.matrixWorld.clone(), x, top: sp.y - 2 };
     }
-    if (rotor && gate) { const s = S[Math.round(rotor.idx * 0.45 + gate.idx * 0.55)], sp = span(s, 4), f = this.frame(s); this.put(channel(this.q, sp), f, 'Schmelzrinne'); const a = sp.l.lat + 9, b = -(sp.r.lat + 9), y = sp.y + 3, n = 24, p = Array.from({ length: n + 1 }, (_, i) => v3(a + ((b - a) * i) / n, y, 0)); const m = new THREE.Mesh(this.keep(ribbons([{ p, across: p.map(() => v3(0, 0, 1)), wide: p.map(() => 1.75), way: p.map(() => 0), seed: 0.3 }])), this.keep(flowSkin())); m.name = 'Schmelzstrom'; f.add(m); }
+    if (rotor && gate) { const s = S[Math.round(rotor.idx * 0.45 + gate.idx * 0.55)], sp = span(s, 4), f = this.frame(s); this.put(channel(this.q, sp), f, 'Schmelzrinne'); const a = sp.l.lat + 9, b = -(sp.r.lat + 9), y = sp.y + 3, n = 24, p = Array.from({ length: n + 1 }, (_, i) => v3(a + ((b - a) * i) / n, y, 0)); const face = (z: number, dy: number, up: V, w: number): Ribbon => ({ p: p.map(q => v3(q.x, q.y + dy, z)), across: p.map(() => up.clone()), wide: p.map(() => w), way: p.map(() => 0), seed: 0.3 }); const m = new THREE.Mesh(this.keep(ribbons([face(0, 0, v3(0, 0, 1), 1.75), face(1.76, -0.55, v3(0, 1, 0), 0.6), face(-1.76, -0.55, v3(0, 1, 0), 0.6)])), this.keep(flowSkin())); m.name = 'Schmelzstrom'; f.add(m); }
     // the bomb
     const ball = pieceOf(td, 'boulder'); if (ball) {
       const shell = new THREE.Mesh(this.keep(boulderShape(ball.armLen)), this.keep(bombSkin())); shell.name = 'Bombenriss'; shell.scale.setScalar(1.006); this.group.add(shell); const n = PUFFS * 4, uvs = new Float32Array(n * 2), sd = new Float32Array(n), idx: number[] = []; for (let i = 0; i < PUFFS; i++) { for (let c = 0; c < 4; c++) { uvs.set([c & 1, c >> 1], (i * 4 + c) * 2); sd[i * 4 + c] = h2(i, 5); } idx.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4 + 1, i * 4 + 3, i * 4 + 2); }
@@ -171,12 +220,15 @@ export class Schmelzgrund extends CourseSet {
     }
     // the tube
     const run = tubeOf(S), mine = pathOf(td, 'mine'), low = mine.length ? tubeOf(mine) : null, veins = [...(run ? veinsOf(S, run, fine ? 34 : 18, o.swell) : []), ...(low ? veinsOf(mine, low, fine ? 30 : 14, undefined, 0.55) : [])];
+    const shade = (T: Sample[], r: [number, number], main?: Sample[]) => { const m = new THREE.Mesh(this.keep(lightSheet(T, r, veins, fine, main)), this.keep(tubeLight(o.floor))); m.name = 'Röhrenlicht'; m.renderOrder = 2; this.group.add(m); }; if (o.dust) for (const path of td.paths) for (const r of tubesOf(path.samples)) shade(path.samples, r, path.samples === S ? undefined : S);
     if (veins.length) { const a = new THREE.Mesh(this.keep(ribbons(veins)), this.keep(veinSkin())), b = new THREE.Mesh(this.keep(ribbons(veins, 5.5)), this.keep(veinGlow())); a.name = 'Glutader'; b.name = 'Aderschein'; b.renderOrder = 4; this.group.add(a, b); }
     if (run) {
       this.drips = dripsOf(S, run, fine ? 40 : 20, o.swell); const ball = new THREE.SphereGeometry(1, 9, 7); ball.scale(1, 1.5, 1); this.drops = new THREE.InstancedMesh(this.keep(ball), this.keep(dropSkin()), this.drips.length * 2); this.drops.name = 'Schmelztropfen'; this.drops.frustumCulled = false; this.keep(this.drops); this.group.add(this.drops);
       const pos: number[] = [], uvs: number[] = [], idx: number[] = [], r = dice(6200), A = 10; for (let c = 0; c < (fine ? 17 : 10); c++) { const mid = Math.round(run[0] + 16 + (run[1] - run[0] - 32) * ((c + r()) / 17)), R = 5 + 6 * r(), lat0 = (r() - 0.5) * 1.5 * (S[mid].hw - 4), from = pos.length / 3; for (let i = 0; i <= A; i++) for (let j = 0; j <= A; j++) { const u = (i / A) * 2 - 1, v = (j / A) * 2 - 1, s = S[Math.max(0, Math.min(S.length - 1, mid + Math.round((u * R * 1.5) / 2)))], lat = Math.max(-s.hw + 0.3, Math.min(s.hw - 0.3, lat0 + v * R)), e = Math.abs(lat) / s.hw; pos.push(s.x + s.rx * lat, s.y + s.ramp - lat * s.bank + (1 - e * e) * 0.2 + 0.28, s.z + s.rz * lat); uvs.push(u, v); if (i && j) { const k = from + i * (A + 1) + j; idx.push(k - A - 2, k - A - 1, k - 1, k - A - 1, k, k - 1); } } }
-      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); g.setIndex(idx); g.computeVertexNormals(); const n = g.attributes.normal; if (n.getY(0) < 0) { for (let i = 0; i < idx.length; i += 3) [idx[i + 1], idx[i + 2]] = [idx[i + 2], idx[i + 1]]; g.setIndex(idx); g.computeVertexNormals(); } const m = new THREE.Mesh(this.keep(g), this.keep(glassFloor())); m.name = 'Glasboden'; m.receiveShadow = true; m.renderOrder = 2; this.group.add(m);
+      const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2)); g.setIndex(idx); g.computeVertexNormals(); const n = g.attributes.normal; if (n.getY(0) < 0) { for (let i = 0; i < idx.length; i += 3) [idx[i + 1], idx[i + 2]] = [idx[i + 2], idx[i + 1]]; g.setIndex(idx); g.computeVertexNormals(); } const m = new THREE.Mesh(this.keep(g), this.keep(glassFloor())); m.name = 'Glasboden'; m.receiveShadow = true; m.renderOrder = 1; this.group.add(m); // (under the sheet of light: it takes the sky out of the mirror too)
     }
+    // the terrace beside the start
+    if (o.dust) { const m = new THREE.Mesh(this.keep(tongueGeometry(tonguesOf(td, o.edgeDist, fine ? 58 : 34), o.heightAt, fine)), this.keep(tongueSkin())); m.name = 'Lavazunge'; m.receiveShadow = true; this.group.add(m); }
     // the cracks
     const cracks = cracksOf(td).map((c): Ribbon => { const p = c.pts.map(([x, z]) => v3(x, o.heightAt(x, z) + 0.12, z)); return { p, across: p.map((q, i) => { const a = p[Math.max(0, i - 1)], b = p[Math.min(p.length - 1, i + 1)], d = v3(-(b.z - a.z), 0, b.x - a.x).normalize(); d.y = (o.heightAt(q.x + d.x, q.z + d.z) - o.heightAt(q.x - d.x, q.z - d.z)) / 2; return d; }), wide: p.map((_, i) => c.wide * Math.sin((PI * (i + 0.35)) / p.length) ** 0.7), way: p.map(() => 0), seed: c.seed }; }); if (cracks.length) { const m = new THREE.Mesh(this.keep(ribbons(cracks)), this.keep(crackSkin())); m.name = 'Erdspalte'; this.group.add(m); }
     this.update(0); this.ride(0);

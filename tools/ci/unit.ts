@@ -3,7 +3,7 @@ import { HOOD_SIDE, underLid, wallLid } from '../../src/game/wallLid';
 import { PLANT_OFF, RefineryLand, refinerySites } from '../../src/game/refineryLand';
 import { carAt, foundrySites, FoundryLand, hoist, WORKS_APART, WORKS_OFF } from '../../src/game/foundryLand';
 import { MELT, meltColour } from '../../src/game/lavaCrust';
-import { cracksOf, dripAt, dripsOf, magmaPlaces, QUAKE_EVERY, QUAKE_FIRST, quakeAt, Schmelzgrund, tubeOf, veinsOf } from '../../src/game/courses/magma';
+import { cracksOf, dripAt, dripsOf, magmaPlaces, QUAKE_EVERY, QUAKE_FIRST, quakeAt, Schmelzgrund, tonguesOf, tubeOf, tubesOf, veinsOf } from '../../src/game/courses/magma';
 import { HOLLOW, hollowAt, pipeworksLand, Rohrwerk } from '../../src/game/courses/pipeworks';
 import { blisterGeometry, gasColour } from '../../src/game/render/seep';
 import { dryTunnels } from '../../src/game/dryTunnels';
@@ -7546,6 +7546,15 @@ test('Magma-Inferno: smelter, tube, cracks and drops keep off every road, and th
   // melt drips beside the road, never on it
   const run = tubeOf(S)!; ok(run[1] - run[0] > 400, `tube ${run}`); const drips = dripsOf(S, run, 40, undefined); ok(drips.length >= 20, `${drips.length} drips`); for (const d of drips) { let best = 1e9, lat = 0, hw = 0; for (let i = run[0]; i <= run[1]; i++) { const q = S[i], dx = d.p.x - q.x, dz = d.p.z - q.z, e = dx * dx + dz * dz; if (e < best) { best = e; lat = Math.abs(dx * q.rx + dz * q.rz); hw = q.hw; } } ok(lat > hw + 0.6, `melt drips ${(lat - hw).toFixed(1)} m from the edge`); let y = 2; for (let t = 0; t < d.every; t += 0.05) { const q = dripAt({ ...d, phase: 0 }, t); ok(q.y <= y + 1e-9 && q.y >= 0, 'a drop rises'); y = q.y; } }
   ok(veinsOf(S, run, 34, undefined).every(r => r.p.length === r.wide.length && r.p.length === r.way.length && r.wide.every(x => x > 0 && x < 0.8)), 'veins');
+});
+test('Magma-Inferno: the light of a tube lies on the road and fades at its mouths, the terrace keeps off every road and over the land', () => {
+  const { td, input } = courseInput('magma'), own = new Schmelzgrund({ ...input, geometry: 3, dust: true }), sheets: THREE.Mesh[] = [], tongue: THREE.Mesh[] = []; own.group.traverse(o => { if (o.name === 'Röhrenlicht') sheets.push(o as THREE.Mesh); if (o.name === 'Lavazunge') tongue.push(o as THREE.Mesh); });
+  const runs = td.paths.flatMap(p => tubesOf(p.samples).map(r => ({ S: p.samples, r }))); eq(sheets.length, runs.length, 'sheets of light:'); ok(runs.length >= 2, `${runs.length} tubes`);
+  sheets.forEach((m, n) => { const p = m.geometry.attributes.position, lit = m.geometry.attributes.aLit, { S: R, r: [a, b] } = runs[n], row = 17; for (let i = 0; i < p.count; i += 5) { const s = R[Math.min(b, a + 2 * Math.floor(i / row))], up = p.getY(i) - s.y - s.ramp + ((p.getX(i) - s.x) * s.rx + (p.getZ(i) - s.z) * s.rz) * s.bank; ok(up > 0.25 && up < 0.55, `light ${up.toFixed(2)} m over the road`); }
+    for (const e of [0, p.count - row]) for (let j = 0; j < row; j++) eq(lit.getZ(e + j), 0, 'light at the mouth of a tube:'); });
+  { const lit = sheets[0].geometry.attributes.aLit; let deep = 0, vein = 0; for (let i = 0; i < lit.count; i++) { deep = Math.max(deep, lit.getZ(i)); vein = Math.max(vein, lit.getY(i)); ok(lit.getX(i) >= 0 && lit.getX(i) <= 1 && lit.getY(i) <= 1.4, 'brightness'); } eq(deep, 1, 'deep in the tube:'); ok(vein > 0.4, `the veins give ${vein.toFixed(2)}`); }
+  const list = tonguesOf(td, input.edgeDist, 58); ok(list.length > 40, `${list.length} tongues`); eq(tongue.length, 1, 'terrace:'); const P = tongue[0].geometry.attributes.position, N = tongue[0].geometry.attributes.normal; let level = 0; for (let i = 0; i < P.count; i += 3) { const x = P.getX(i), z = P.getZ(i); for (const path of td.paths) for (let k = 0; k < path.samples.length; k += 4) { const s = path.samples[k]; ok(Math.hypot(s.x - x, s.z - z) > s.hw + 1.5, 'a tongue runs onto a road'); } if (N.getY(i) > 0.3) level++; } ok(level > P.count / 3 / 2.6, 'the terrace is turned inside out');
+  own.dispose();
 });
 test('Magma-Inferno: the ground is quiet most of the time, trembles without a jump, and the cracks close again', () => {
   let shaken = 0, was = quakeAt(0), top = 0; eq(was, { shake: 0, open: 0 }, 'at the start:'); for (let t = 0; t < QUAKE_FIRST + 3 * QUAKE_EVERY; t += 0.02) { const q = quakeAt(t); ok(q.shake >= 0 && q.shake <= 1 && q.open >= 0 && q.open <= 1, `at ${t.toFixed(1)} s: ${JSON.stringify(q)}`); ok(Math.abs(q.shake - was.shake) < 0.08 && Math.abs(q.open - was.open) < 0.06, `a jump at ${t.toFixed(2)} s`); if (q.shake > 0.03) shaken += 0.02; top = Math.max(top, q.shake); was = q; } ok(top > 0.9, `strongest ${top.toFixed(2)}`); ok(shaken < 16, `${shaken.toFixed(0)} s of tremor in three rounds`); ok(quakeAt(QUAKE_FIRST + QUAKE_EVERY - 0.1).open < 0.01, 'a crack stays open');

@@ -6,6 +6,7 @@
 
 | Datum | Änderung | Nachweis |
 |---|---|---|
+| 27.12. | [Magma-Inferno: Orte der Strecke](2026-12-27-magma-inferno.md) | Schmelzwerk, Lavaröhre, Lavaterrasse, Bombe, Erdstöße, drei Modultests |
 | 27.12. | [Mustafar: Weltsatz](2026-12-27-mustafar.md) | Schwarze Kruste statt roter Fläche, Automatenwerke mit Greiferbahn, Nacht im Licht der Schmelze, zwei Modultests |
 | 27.12. | [Methan-Derby: Orte der Strecke](2026-12-27-methan-derby.md) | Sechs Orte, freie Hochtrasse, Kuppeln ohne Sternmuster, sieben Tests, Bildzeit |
 | 27.12. | [Malastare-100-Sprint: Orte der Strecke](2026-12-27-malastare-100.md) | Druckschleuse, Hauptsammler, Rohrdach, Schwefelstollen, Sumpfklamm, Absaughaube, brennende Senke, vier Modultests |

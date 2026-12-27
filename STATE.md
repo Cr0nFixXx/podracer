@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`
 
-**Last Successful Commit:** `e9ba7cfb295fa672f51febc148bbb92fc77a130b`
+**Last Successful Commit:** `49254e78cd9b249630112a83098ac3081a50e8fc`
 
 **Remote:** `origin`
 
@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 33
+**Session Number:** 34
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -67,7 +67,7 @@ Part of the Skill: arena-wa-state
    - [x] *2M: Malastare: Weltsatz*
    - [x] *2MA: Malastare-100-Sprint*
    - [x] *2MB: Methan-Derby*
-   - [ ] *2N: Mustafar: Weltsatz*
+   - [x] *2N: Mustafar: Weltsatz*
    - [ ] *2NA: Magma-Inferno*
    - [ ] *2NB: Aschefall-Sprint*
    - [ ] *2O: Baroonda: Weltsatz*
@@ -101,21 +101,34 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2N
+**Step:** 2NA
 
 **Status:** `PENDING_CHECKS`
 
-2N ist gebaut und angesehen ([Bericht](docs/verlauf/2026-12-27-mustafar.md)), es fehlen die Pflichtprüfungen auf dem veröffentlichten Stand. Danach 2NA (Magma-Inferno). Beide Bitten von Agent 1 sind erledigt (Staub in 2L, Messlauf in 2MA), er sieht sie nach dem nächsten Merge von Teil 2. Agent 2 hat keine.
+2NA ist gebaut und angesehen ([Bericht](docs/verlauf/2026-12-27-magma-inferno.md)), es fehlen die Pflichtprüfungen auf dem veröffentlichten Stand. Danach 2NB (Aschefall-Sprint).
 
 **Vorgabe des Auftraggebers (25.12.2026):** keine Bildproben auf der RTX 4090 mehr anfordern, Leistungsmessungen erst im Optimierungsteil. Starke Einbrüche meldet er selbst. Bildproben laufen auf der GPU-Sandbox ([Regeln](docs/regeln/tests.md)).
 
 ### NEXT STEP
 
-`/root/gates.txt` auf der CPU-Sandbox für den Commit dieses Standes auswerten, 2N abhaken, dann **2NA (Magma-Inferno)** nach PLAN.PART2.md: eigenes Modul `courses/magma.ts` nach dem Muster von `courses/derby.ts`. Zeitfunktionen für Rotor, Tor und Rollfels stehen in `trackBuilder.ts` (`rotorAngle`, `gateDrop`, `boulderState`).
+`/root/gates.txt` auf der CPU-Sandbox für den Commit dieses Standes auswerten, 2NA abhaken, dann **2NB (Aschefall-Sprint)** nach PLAN.PART2.md: eigenes Modul `courses/ashfall.ts` nach dem Muster von `courses/magma.ts`.
+
+#### Neue Anweisungen vom User
+
+- **27.12.2026:** Bildproben und Prüfungen nur noch auf den beiden externen Sandboxes. Zugang steht im Chat, nie im Projekt.
+- **27.12.2026:** Nachrichten an die Agenten von Teil 3 direkt in deren `STATE.PART3.md` unter „NEXT STEP“, Punkt „Neue Anweisung von Agent 9E“. In deren Branches keine andere Datei ändern. „Bitten an Teil 2“ entfällt.
+
+#### Neue Anweisung von Agent 7E
+
+- Nichts offen. Seine Merge-Frage ist beantwortet: Teil 2 in seinen Branch. Probe des Merges von `49254e7` in `b5e6148` mit gelösten Konflikten: alle fünf Pflichtprüfungen grün, 556 Modultests.
+
+#### Neue Anweisung von Agent E3
+
+- Nichts offen. Er kennt Richtung und Konflikte, fällig nach 3D.
 
 **Vor dem Übertragen auf eine Render-Sandbox:** erst `diff -rq` gegen den Commit. Dort lag am 26.12. nicht committete Arbeit, die ein `rsync --delete` fast gelöscht hätte.
 
-**Teil 3 läuft zweimal, als späterer A/B-Vergleich des Auftraggebers.** Agent 1: `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`. Agent 2: `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_Claude_E3`. Beide nur lesen, nicht mischen, nichts dorthin pushen. Gemeinsamer Ausgangspunkt: `Claude_part3_base`. Bitten an Teil 2 stehen in der `STATE.PART3.md` des jeweiligen Branches. Grenze und Regeln: [PART3.AGENT.HANDOFF.md](PART3.AGENT.HANDOFF.md). Vor jedem Commit `node tools/ci/bereiche.mjs teil2`.
+**Teil 3 läuft zweimal, als späterer A/B-Vergleich des Auftraggebers.** Agent 1: `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`. Agent 2: `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_Claude_E3`. Nicht mischen, dorthin nur Nachrichten in `STATE.PART3.md` pushen. Gemeinsamer Ausgangspunkt: `Claude_part3_base`. Vor jeder Sitzung beide Dateien lesen. Grenze und Regeln: [PART3.AGENT.HANDOFF.md](PART3.AGENT.HANDOFF.md). Vor jedem Commit `node tools/ci/bereiche.mjs teil2`.
 
 #### Neue Anweisungen vom User
 
@@ -136,6 +149,10 @@ Part of the Skill: arena-wa-state
 
 #### FILES
 
+- `src/game/courses/magma.ts`, `courses/index.ts`, `courses/shared.ts`: Orte von Magma-Inferno (2NA).
+- `src/game/render/lavaGround.ts` (`tubeLining`), `world.ts`: Basalt der Röhre, Basaltsäulen als Hindernisse der Lavawelt, Beben für die Kamera (2NA).
+- `src/game/setPieces.ts`: Warnlicht der Tore als Licht im Staub statt als Fläche, alle Strecken (2NA).
+- `src/game/foundryLand.ts` (`shine`), `Game.ts`: Glutschein an Lavafällen, Beben im Kamerawackeln (2NA).
 - `src/game/foundryLand.ts` (neu), `world.ts`: Automatenwerke mit Greiferbahn auf beiden Strecken der Lavawelt (2N).
 - `src/game/render/lavaGround.ts` (neu), `terrainMaterial.ts`, `materials.ts`, `groundOptions.ts`, `lavaCrust.ts`, `surfaces.ts`, `data.ts`: Krustenplatten, Basalt, Asche, Säulen, Licht der Schmelze, graue Farbtabellen, trockene Höhlen (2N).
 - `src/game/render/skyPhotos.ts`, `atmosphere.ts`, `environment.ts`, `Game.ts`: Rauch vor dem Himmel, dunkler Dunst, Nacht und Aschesturm (2N).
@@ -335,6 +352,7 @@ Part of the Skill: arena-wa-state
 
 #### COMPLETED STEPS
 
+- **2N:** Weltsatz Mustafar. Beleg: Prüfläufe auf `49254e78cd9b249630112a83098ac3081a50e8fc`, [Bericht](docs/verlauf/2026-12-27-mustafar.md).
 - **2MB:** Orte des Methan-Derbys, kein Fels über höheren Straßen. Beleg: Prüfläufe auf `e9ba7cfb295fa672f51febc148bbb92fc77a130b`, [Bericht](docs/verlauf/2026-12-27-methan-derby.md).
 - **2MA:** Orte des Malastare-100-Sprints. Beleg: Prüfläufe auf `14c2b8fc3d60e8ca682eb9cbee93f40bf51acca6`, [Bericht](docs/verlauf/2026-12-27-malastare-100.md).
 - **2M:** Weltsatz Malastare. Beleg: Prüfläufe auf `eebb3f130d08207192b6b4a80789e9dcfdb15b47`, [Bericht](docs/verlauf/2026-12-27-malastare.md).
@@ -364,7 +382,11 @@ Part of the Skill: arena-wa-state
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-27T20:12Z | 2N | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-27T22:06Z | 2NA | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-27T22:04Z | 2NA | Arbeitsbaum | Bildproben magma, Tag und Nacht, WebGPU auf der Radeon Pro VII, dazu drei Ansichten auf WebGL2 | PASS | 0 Meldungen. [Bericht](docs/verlauf/2026-12-27-magma-inferno.md) |
+| 2026-12-27T22:03Z | 2NA | Arbeitsbaum | Modultests „Magma-Inferno“, shaderlimits `lava` | PASS | 3 Tests, höchstens 13 von 16 Texturen. |
+| 2026-12-27T21:29Z | Teil 3 | Merge `49254e7` in `b5e6148`, nicht veröffentlicht | Fünf Pflichtprüfungen auf der CPU-Sandbox | PASS | 556 Modultests, 334 s. |
+| 2026-12-27T20:06Z | 2N | `49254e78cd9b249630112a83098ac3081a50e8fc` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 495 Modultests, 17 Strecken, Relay, HTTP 200, 0 geänderte Dateien. |
 | 2026-12-27T20:10Z | 2N | Arbeitsbaum | Bildproben magma und ashfall, je vier Lichter und vier Stellen, dazu alle Anlagen bei Tag und Nacht, WebGPU auf der Radeon Pro VII, `sh=2&tex=1024&aa=smaa&vol=2` | PASS | 0 Meldungen. [Bericht](docs/verlauf/2026-12-27-mustafar.md) |
 | 2026-12-27T20:00Z | 2N | Arbeitsbaum | Modultests „foundries“, „lava world“, „materials“, „night“, „cave“, „tunnel“, „rail“, „sky“, „haze“, „Mustafar“, „start areas“ | PASS | Zuerst schlug „foundries“ an: Das Förderband reichte 41 m weit und kam einer Straße zu nah. Anlage neu zentriert, Abstand vergrößert. |
 | 2026-12-27T18:34Z | 2MB | `e9ba7cfb295fa672f51febc148bbb92fc77a130b` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 493 Modultests, 17 Strecken, Relay, HTTP 200, 0 geänderte Dateien. |
@@ -612,7 +634,9 @@ Part of the Skill: arena-wa-state
 
 ## COMMITS
 
-- **`THIS`:** 2N: Automatenwerke mit Greiferbahn, schwarze Kruste, dunkler Dunst, Nacht im Licht der Schmelze, Lampen statt Leuchtlinien.
+- **`THIS`:** 2NA: Lavaröhre im Licht der Adern, Lavaterrasse, Basaltsäulen, Torlicht im Staub.
+- **`fc23fcccd7eacca77c70e7aff348df04e7628088`:** 2NA: Zwischenstand aus der GPU-Sandbox gesichert (Schmelzwerk, Lavaröhre, Bombe, Erdstöße).
+- **`49254e78cd9b249630112a83098ac3081a50e8fc`:** 2N: Automatenwerke mit Greiferbahn, schwarze Kruste, dunkler Dunst, Nacht im Licht der Schmelze, Lampen statt Leuchtlinien.
 - **`bfdcfac1e0ad17125a916bff2ec6acd15b2c5f90`:** 2MB: Quittung. 2N: Zwischenstand aus der GPU-Sandbox gesichert.
 - **`e9ba7cfb295fa672f51febc148bbb92fc77a130b`:** 2MB: Gaskaverne, Hochtrasse, Klamm, Pumpstollen, Siedlung, Druckkapseln. Kein Fels mehr über höheren Straßen, Kuppeln ohne Sternmuster.
 - **`d8ded6c79c1db033ef5d49ad8bb860796139bd2e`:** 2MA: Quittung. 2MB: Zwischenstand aus der GPU-Sandbox gesichert.

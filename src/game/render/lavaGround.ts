@@ -82,3 +82,12 @@ export function footCracks(): THREE.MeshBasicNodeMaterial {
   const beat = texture(mac, vec2(c.r.mul(5).add(time.mul(0.013)), 0.27)).r.mul(0.6).add(0.6); m.name = 'Fussriss'; m.maskNode = core.greaterThan(0.02);
   m.colorNode = meltLight(clamp(core.mul(open.mul(2.4).add(0.42)).mul(beat), 0, 1)).mul(1.35); return m;
 }
+
+/** The lining of a lava tube, on top of a cave material: dark basalt that ran down in sheets and froze, glassy where it froze last. `marks` = the
+ *  levels the melt once stood at, drawn along the tube (needs the uv of a vault: u along it, v round it, 15 m each). */
+export function tubeLining(m: THREE.MeshStandardNodeMaterial, marks: boolean): THREE.MeshStandardNodeMaterial {
+  const P = positionWorld, mac = macroTexture(), side = P.x.add(P.z), run = texture(mac, vec2(side.mul(1 / 11.3), P.y.mul(1 / 71))).r, thin = texture(mac, vec2(P.x.sub(P.z).mul(1 / 2.9), P.y.mul(1 / 29))).g, wide = texture(mac, P.xz.mul(1 / 43)).b;
+  const sheet = smoothstep(0.42, 0.68, run.mul(0.62).add(thin.mul(0.42))), glaze = sheet.mul(smoothstep(0.3, 0.6, wide)).toVar(); let k: N = mix(float(0.36), float(0.74), sheet);
+  if (marks) { const v = uv().y.mul(15).add(run.mul(1.1)), line = abs(fract(v.mul(1 / 2.6)).sub(0.5)).mul(2.6), low = oneMinus(smoothstep(0.2, 1.5, uv().y)); k = k.mul(oneMinus(oneMinus(smoothstep(0.05, 0.32, line)).mul(low).mul(0.5))); }
+  m.colorNode = (m.colorNode as N).mul(k).mul(vec3(0.97, 0.99, 1.03)); m.roughnessNode = mix(m.roughnessNode as N, float(0.26), glaze.mul(0.8)); return m;
+}

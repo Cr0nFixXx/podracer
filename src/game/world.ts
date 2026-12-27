@@ -59,7 +59,7 @@ import { buildLife, type LifeAudio, type PodPos } from './wildlife';
 import { devilHomes, DustDevils } from './dustDevils';
 import { RefineryLand, refinerySites } from './refineryLand';
 import { FoundryLand, foundrySites } from './foundryLand';
-import { footCracks, footLamps } from './render/lavaGround';
+import { footCracks, footLamps, tubeLining } from './render/lavaGround';
 import { HOOD_SIDE, underLid, wallLid } from './wallLid';
 import { buildCourse, courseLand, coursePlaces, courseSand } from './courses';
 import { lanternsOf, openAt, skylightsOf, timbered } from './courses/boonta';
@@ -289,6 +289,11 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   if (core && td.def.id === 'malastare') { const dim = caveMaterial(wallTex, { ...caveOpts, envMapIntensity: 0.16, light: { color: new THREE.Color('#ffdcb4').multiplyScalar(caveGain * 0.3) } }); dim.name = 'Schwefelrock'; caveRock.gallery = dim; caveRock.tired = true; disposables.push(dim); }
   // the gas store of the Methan-Derby: rock black with oil, the blisters on it do the lighting; the pump room has lamps of its own (plan step 2MB)
   if (core && td.def.id === 'methane') { const soot = (name: string, k: number, dark: number) => { const m = caveMaterial(wallTex, { ...caveOpts, envMapIntensity: 0.2, light: { color: new THREE.Color('#ffdcb0').multiplyScalar(caveGain * k) } }); m.colorNode = m.colorNode!.mul(dark); m.name = name; return m; }; caveRock.lit.dispose(); caveRock.lit = soot('caveRock', 0.45, 0.5); caveRock.gallery = soot('Pumpenfels', 0.22, 0.42); caveRock.tired = true; disposables.push(caveRock.gallery); }
+  // the tube of Magma-Inferno: basalt that melt has lined, its veins and a few lamps light it (plan step 2NA)
+  if (core && td.def.id === 'magma') {
+    const made = (level?: number) => tubeLining(caveMaterial(wallTex, { ...caveOpts, strata: undefined, tile: 12.5, normalScale: 1.9, envMapIntensity: 0.2, light: { color: new THREE.Color('#ffe3cb').multiplyScalar(caveGain * 0.4), level } }), level === undefined);
+    caveRock.lit.dispose(); caveRock.lit = made(); caveRock.flat = function () { if (!this.flatMat) { this.flatMat = made(0.8); this.flatMat.name = 'caveRockFlat'; disposables.push(this.flatMat); } return this.flatMat; };
+  }
   if (!tubeWall) { caveRock.lit.name = 'caveRock'; disposables.push(caveRock.lit); }
   if (theme.id === 'mesa' && td.paths.some(p => p.alt === 'mine')) {
     // The open desert's strong diffuse fill made a shaded tunnel look like
@@ -791,7 +796,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   decorCells.push(...shoulderScree(edgeStrips, edgeY, field.edgeDist, stoneMat, group, gfx, disposables));
   decorCells.push(...chips.build(group, disposables));
   addArches(td, group, kitMat, disposables, rng, roadClear, heightAt, waterY, T === 'prison', kit);
-  addObstacles(td, group, stoneMat, disposables);
+  addObstacles(td, group, stoneMat, disposables, core && theme.id === 'lava' ? () => caveRock.flat() : undefined);
   const breakage = new Breakage(td, theme, rockTex, geoQ); group.add(breakage.group); disposables.push(breakage); // (plan step 2H: what breaks when a pod goes through it)
   addBorderRocks(td, gfx, field.edgeDist, kit);
   // plan step 2D: scree at the foot of the slopes (litter.ts), stones of the same kit
@@ -813,7 +818,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const mech = addMechProps(td, theme, group, disposables, (x, z) => groundMin(x, z, 2.8), roadClear, waterY, gfx.detail);
   const setPieces = buildSetPieces(td, theme, group, disposables, stoneMat, (x, z) => groundMin(x, z, 2.5), builds, geoQ,
     td.zgRocks.length ? { cliff: rockTex.map, regolith: groundTex.map, quality: geoQ } : undefined);
-  const course = buildCourse({ td, swell: caveSwell, arc: TUN_ARC, heightAt: (x, z) => groundMin(x, z, 1.2), edgeDist: field.edgeDist, faceOf: (s, side) => wallFaces.get(s)?.[side > 0 ? 1 : 0], skins: builds, stone: stoneMat, carved: kitMat, sand: new THREE.Color(theme.palette.ground[1]), crust: surfBlend.get(SURF.plateau), geometry: geoQ, dust: gfx.engine === 'next' }); // (plan steps 2KA to 2RB)
+  const course = buildCourse({ td, swell: caveSwell, arc: TUN_ARC, heightAt: (x, z) => groundMin(x, z, 1.2), edgeDist: field.edgeDist, faceOf: (s, side) => wallFaces.get(s)?.[side > 0 ? 1 : 0], skins: builds, stone: stoneMat, carved: kitMat, sand: new THREE.Color(theme.palette.ground[1]), crust: surfBlend.get(SURF.plateau), geometry: geoQ, dust: gfx.engine === 'next', floor: td.def.id === 'magma' ? surfSets[usedSurf.indexOf(9)]?.map : undefined }); // (plan steps 2KA to 2RB)
   if (course) { group.add(course.group); disposables.push(course); }
   const landRock = surfaceMaterial(rockTex, {
     formation: 'rock', metres: 7.5, core, oily: theme.id === 'malastare', columns: theme.id === 'lava', detailKind: detailKindForTheme(theme.id),
@@ -2093,16 +2098,27 @@ function addArches(
 }
 
 /** The rock pillars in the way. They do not break; their striped collar, and everything that does break, is drawn by breakage/. */
-function addObstacles(td: TrackData, group: THREE.Group, rockMat: THREE.Material, disp: { dispose: () => void }[]) {
+/** Seven columns of basalt as they stand in a flow that cooled slowly: six-sided, jointed, broken off at different heights. Fits the old cylinder. */
+function basaltBundle(): THREE.BufferGeometry {
+  const pos: number[] = [], uv: number[] = [], h = (a: number, b: number) => { const s = Math.sin(a * 127.1 + b * 311.7) * 43758.5453; return s - Math.floor(s); };
+  const tri = (...c: [number, number, number, number, number][]) => { for (const [x, y, z, u, v] of c) { pos.push(x, y, z); uv.push(u, v); } };
+  for (let c = 0; c < 7; c++) {
+    const a = (c / 6) * Math.PI * 2 + 0.3, X = c === 6 ? 0 : Math.cos(a) * 0.63, Z = c === 6 ? 0 : Math.sin(a) * 0.63, top = c === 6 ? 9.5 : 7.4 + 1.9 * h(c, 1), R = 0.355, turn = 0.3 + 0.1 * h(c, 2), tx = (h(c, 3) - 0.5) * 0.9, tz = (h(c, 4) - 0.5) * 0.9, at = (k: number, y: number, r: number) => { const w = turn + (k / 6) * Math.PI * 2; return [X + Math.cos(w) * r, y, Z + Math.sin(w) * r] as const; };
+    let y = -2.1, j = 0; while (y < top - 0.05) { const to = Math.min(top, y + 0.85 + 0.8 * h(c * 9 + j, 5)), r = R * (0.955 + 0.075 * h(c * 7 + j, 6)), last = to >= top; for (let k = 0; k < 6; k++) { const p = at(k, y, r), q = at(k + 1, y, r), cut = (o: readonly [number, number, number]) => (last ? to + (o[0] - X) * tx + (o[2] - Z) * tz : to), P = at(k, 0, r), Q = at(k + 1, 0, r), pu = (k * r) / 1.6, qu = ((k + 1) * r) / 1.6, py = cut(P), qy = cut(Q); tri([...p, pu, y / 1.6], [P[0], py, P[2], pu, py / 1.6], [...q, qu, y / 1.6]); tri([...q, qu, y / 1.6], [P[0], py, P[2], pu, py / 1.6], [Q[0], qy, Q[2], qu, qy / 1.6]); tri([X, to, Z, 0.5, 0.5], [Q[0], qy, Q[2], Q[0], Q[2]], [P[0], py, P[2], P[0], P[2]]); } y = to; j++; }
+  }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.computeVertexNormals(); return g;
+}
+function addObstacles(td: TrackData, group: THREE.Group, rockMat: THREE.Material, disp: { dispose: () => void }[], columns?: () => THREE.Material) {
   const cols = td.obstacles.filter(o => o.kind === 1); if (!cols.length) return;
-  const geo = mergeGeometries([
+  const geo = columns ? basaltBundle() : mergeGeometries([
     new THREE.CylinderGeometry(1.18, 1.32, 2.2, 12).translate(0, -1.05, 0), // buried plinth prevents slope under-gap
     new THREE.CylinderGeometry(1.02, 1.18, 1.4, 12).translate(0, 0.7, 0),
     new THREE.CylinderGeometry(0.84, 0.98, 7.6, 12).translate(0, 4.8, 0),
     new THREE.CylinderGeometry(1.05, 0.86, 1.0, 12).translate(0, 9.0, 0),
   ].map(x => x.toNonIndexed()))!;
-  const im = new THREE.InstancedMesh(geo, rockMat, cols.length); cols.forEach((o, i) => im.setMatrixAt(i, new THREE.Matrix4().makeScale(o.r, 1, o.r).setPosition(o.x, o.y, o.z)));
-  im.castShadow = im.receiveShadow = true; im.computeBoundingSphere(); group.add(im); disp.push(geo);
+  // (columns under a roof stand in the light of its lamps, the sky does not reach them)
+  const under = (o: (typeof cols)[number]) => !!columns && (td.paths[o.path]?.samples[o.idx]?.roof ?? 0) > 0; disp.push(geo);
+  for (const inside of [false, true]) { const list = cols.filter(o => under(o) === inside); if (!list.length) continue; const im = new THREE.InstancedMesh(geo, inside ? columns!() : rockMat, list.length); list.forEach((o, i) => im.setMatrixAt(i, new THREE.Matrix4().makeRotationY(columns ? o.idx * 1.7 : 0).scale(new THREE.Vector3(o.r, 1, o.r)).setPosition(o.x, o.y, o.z))); im.name = columns ? 'Basaltsäulen' : ''; im.castShadow = im.receiveShadow = true; im.computeBoundingSphere(); group.add(im); disp.push(im); }
 }
 
 function buildZeroGTubes(path: Path, group: THREE.Group, mat: THREE.Material, ribMat: THREE.Material, disp: { dispose: () => void }[], theme: ThemeDef) {

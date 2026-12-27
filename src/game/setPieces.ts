@@ -4,11 +4,12 @@ import * as THREE from 'three';
 import { type BuildingSet, dice, pieceQuality } from './buildings';
 import { buildArms, buildBoom, buildChute, buildGate, buildLeaf, buildPost, buildStump, type Piece } from './buildings/pieces';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { MeshStandardNodeMaterial } from 'three/webgpu';
+import { MeshBasicNodeMaterial, MeshStandardNodeMaterial } from 'three/webgpu';
 import * as TSLmod from 'three/tsl';
 import type { ThemeDef } from './data';
 import type { PodState } from './physics';
 import { asteroidGeometry } from './decorGeo';
+import { macroTexture } from './textures';
 import { boulderState, bridgeSwing, bridgeWarn, gateDrop, gateWarn, nearestOnPath, rotorAngle, zgRockAt, type Obstacle, type Sample, type TrackData } from './trackBuilder';
 
 // TSL typings are stricter than the runtime → loosely typed on purpose (see CLAUDE.md)
@@ -70,6 +71,9 @@ function footDrop(s: Sample, worldSide: number, off: number, heightAt: (x: numbe
 
 interface AsteroidSkin { cliff: THREE.Texture; regolith: THREE.Texture; quality: number }
 
+/** Warning light of a gate: strong under the lamps of the header, drawn out by the dust, gone well above the road. (It was an even sheet of
+ *  colour over the whole bay until 2026-12-27, a pink or yellow rectangle in the picture.) */
+const warnLight = () => { const { materialOpacity, oneMinus, pow, smoothstep, texture, time, uv, vec2 } = TSL, u = uv(), dust = texture(macroTexture(), vec2(u.x.mul(0.83).add(time.mul(0.012)), u.y.mul(0.31).add(time.mul(0.021)))).r; return materialOpacity.mul(pow(u.y.max(1e-3), 2.7)).mul(dust.mul(1.5).add(0.3)).mul(smoothstep(0, 0.1, u.x)).mul(oneMinus(smoothstep(0.9, 1, u.x))).mul(2.6); };
 /** The block that rolls over the road, `r` m large. (The lava world puts a glowing shell of the same shape over it, courses/magma.ts.) */
 export function boulderShape(r: number): THREE.BufferGeometry {
   const g = new THREE.IcosahedronGeometry(r, 3), p = g.attributes.position as THREE.BufferAttribute;
@@ -205,7 +209,7 @@ export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Grou
 
         // Status light material (shared by overhead bay indicator bar & blast-door plasma lock seam)
         const lm = new THREE.MeshBasicMaterial({ color: OPEN.clone() });
-        const fm = new THREE.MeshBasicMaterial({ color: RED.clone(), transparent: true, opacity: 0.0, side: THREE.DoubleSide, depthWrite: false });
+        const fm = new MeshBasicNodeMaterial({ color: RED.clone(), transparent: true, opacity: 0.0, side: THREE.DoubleSide, depthWrite: false }) as unknown as THREE.MeshBasicMaterial; (fm as unknown as { opacityNode: unknown }).opacityNode = warnLight();
         disp.push(lm, fm);
 
         // Luminous plasma seal along bottom lip + center telemetry bar on both sides of the blast door
@@ -215,7 +219,7 @@ export function buildSetPieces(td: TrackData, theme: ThemeDef, group: THREE.Grou
         ]);
         disp.push(doorGlow); dGrp.add(mesh(doorGlow, lm, false));
 
-        // Subtle force-field warning curtain stretching across the bay just before & during airlock lock-down
+        // The light of the header stands in the dust of the bay just before and while its door is down
         const fg = new THREE.PlaneGeometry(pw, H_HEADER - 1.2); disp.push(fg);
         const fMesh = new THREE.Mesh(fg, fm); fMesh.position.set(lx, baseY + (H_HEADER - 1.2) * 0.5, 0); root.add(fMesh);
 
