@@ -1,7 +1,7 @@
 // ===== What the courses share when they put up scenery of their own (plan steps 2KA to 2RB) =====
 // Frames, broken rock, the drawn canyon wall, a crowd. Everything built with it is looks only and keeps off the road.
 import * as THREE from 'three/webgpu';
-import { uniform } from 'three/tsl';
+import * as TSLmod from 'three/tsl';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { COATS, dice, type BuildingSet } from '../buildings';
 import { stuff } from '../buildings/kit';
@@ -11,8 +11,24 @@ import { crowdSkin } from '../buildings/skin';
 import { person } from '../buildings/start';
 import type { Sample, TrackData } from '../trackBuilder';
 
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const TSL = TSLmod as any;
+const { abs, max, mix, oneMinus, pow, sin, smoothstep, time, uniform, uv, vec3, vec4 } = TSL;
+
 export const PI = Math.PI, v3 = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), h2 = (x: number, y: number) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
-export const WOOD = stuff(0x6b4b33, 0.86, 2), WOOD2 = stuff(0x7d6047, 0.88, 2), CLAY = stuff(0xa98a68, 0.93, 2), PLASTER = stuff(0xcdb896, 0.92, 2), RUST = stuff(0x7d5540, 0.74, 0), TIN = stuff(0x95908a, 0.5, 1), OCHRE = stuff(0xb48d54, 0.62, 0), TEAL = stuff(0x5b7f79, 0.62, 0), CLOTH = stuff(0x9a7a58, 0.9, 3), JAR = stuff(0x9c6f50, 0.82, 2);
+export const WOOD = stuff(0x6b4b33, 0.86, 2), WOOD2 = stuff(0x7d6047, 0.88, 2), CLAY = stuff(0xa98a68, 0.93, 6), PLASTER = stuff(0xc6ae8b, 0.92, 6), RUST = stuff(0x7d5540, 0.74, 0), TIN = stuff(0x95908a, 0.5, 1), OCHRE = stuff(0xb48d54, 0.62, 0), TEAL = stuff(0x5b7f79, 0.62, 0), CLOTH = stuff(0x9a7a58, 0.9, 3), JAR = stuff(0x9c6f50, 0.82, 2);
+
+/** cross-section of something built of mud by hand: a square with round corners, never quite straight (`mod` of `Kit.turn`) */
+export const loam = (seed: number, n = 7) => (th: number, a: number, r: number) => r * (Math.abs(Math.cos(th)) ** n + Math.abs(Math.sin(th)) ** n) ** (-1 / n) * (1 + 0.011 * Math.sin(a * 1.3 + seed) + 0.009 * Math.sin(3 * th + a * 0.7 + seed * 2));
+
+/** An open fire: two crossed sheets, the tongue is drawn in the shader. `userData.seed` of the mesh sets its beat. */
+export function flameSkin() {
+  const m = new THREE.MeshBasicNodeMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }), u = uv(); m.name = 'Flamme';
+  const seed = uniform(0).onObjectUpdate(({ object }: { object: THREE.Object3D }) => object?.userData.seed ?? 0), t = time.mul(3.1).add(seed), sway = sin(u.y.mul(4.6).sub(t.mul(1.6))).mul(0.22).add(sin(u.y.mul(10.4).sub(t.mul(2.7)).add(1.3)).mul(0.11)).mul(u.y);
+  const half = pow(max(oneMinus(u.y), 1e-3), 0.72).mul(0.62).mul(sin(t.mul(2.2).add(u.y.mul(6.5))).mul(0.14).add(0.86)), d = abs(u.x.sub(0.5).mul(2).sub(sway)).div(max(half, 1e-3));
+  const body = oneMinus(smoothstep(0.45, 1, d)).mul(smoothstep(0, 0.06, u.y)), core = oneMinus(smoothstep(0, 0.62, d)).mul(oneMinus(u.y)); m.colorNode = vec4(mix(vec3(1.5, 0.3, 0.035), vec3(1.9, 1.15, 0.34), core), body.mul(mix(0.45, 0.95, core))); return m;
+}
+export function flameGeometry(w: number, h: number) { const a = new THREE.PlaneGeometry(w, h).translate(0, h / 2, 0), b = a.clone().rotateY(PI / 2), g = mergeGeometries([a, b])!; a.dispose(); b.dispose(); return g; }
 
 // ---------------------------------------------------------------- broken rock
 /** One broken block. Flat faces and hard edges, not a pebble. */
@@ -36,7 +52,7 @@ export type FaceOf = (s: Sample, side: number) => Float32Array | undefined;
 /** The world keeps the wall in heights of the world; here they are metres above the road, banked as the road is. */
 export const overRoad = (of: FaceOf): FaceOf => { const seen = new Map<Sample, Float32Array | undefined>(); return (s, side) => { if (!seen.has(s)) { const f = of(s, side), out = f && f.slice(); if (out) for (let k = 0; k < out.length; k += 2) out[k + 1] -= s.y + s.ramp - side * (s.hw + out[k]) * s.bank; seen.set(s, out); } return seen.get(s); }; };
 export interface Place { x: number; z: number; r: number }
-export interface Input { td: TrackData; heightAt: (x: number, z: number) => number; /** metres to the nearest edge of a road */ edgeDist: (x: number, z: number) => number; /** the drawn canyon wall, see `reach` */ faceOf: FaceOf; skins: BuildingSet; /** masonry of the land, and the skin of carved rock */ stone: THREE.Material; carved: THREE.Material; sand: THREE.Color; /** cracked mud that thins out by the attribute `aFade`, where the course has a salt pan */ crust?: THREE.Material; /** loose rippled sand, thinned out the same way */ loose?: THREE.Material; /** geometry setting 1 … 3 */ geometry: number; /** the next chain lights dust and sand */ dust: boolean }
+export interface Input { td: TrackData; heightAt: (x: number, z: number) => number; /** metres to the nearest edge of a road */ edgeDist: (x: number, z: number) => number; /** the drawn canyon wall, see `reach` */ faceOf: FaceOf; skins: BuildingSet; /** masonry of the land, and the skin of carved rock */ stone: THREE.Material; carved: THREE.Material; sand: THREE.Color; /** cracked mud that thins out by the attribute `aFade`, where the course has a salt pan */ crust?: THREE.Material; /** loose rippled sand, thinned out the same way */ /** geometry setting 1 … 3 */ geometry: number; /** the next chain lights dust and sand */ dust: boolean }
 export const LEFT = -1, RIGHT = 1;
 export const beside = (s: Sample, lat: number, along = 0) => ({ x: s.x + s.rx * lat + s.tx * along, z: s.z + s.rz * lat + s.tz * along });
 /** how far the wall at the arch and the channel reach before they would meet another road */

@@ -276,14 +276,24 @@ export function windWall(theme: string, seed: number, long: number, high: number
   return { name: `${theme}/wall`, depth, body, full: (x, y, z) => body(x, y, z) + rel(x, y, z), box: [[-half - 0.4, -root - 0.1, -2.3], [half + 0.4, high * 1.12, 2.3]], holes };
 }
 
-/** A wall that leans out over the road (towards -z), split in the middle by a gully that rock comes down. `long` × `high` units, `root` = how deep it goes. */
+/** A wall that leans out over the road (towards -z). In its middle a chute that rock comes down, under a roof of the same rock. `long` × `high` units, `root` = how deep it goes. */
 export function leanWall(theme: string, seed: number, long: number, high: number, root: number): Rock {
   const w = ROCK_WORLDS[theme] ?? ROCK_WORLDS.desert, st: Stone = { ...w.stone, scree: 0 }, rel = relief(st, abs(seed) % 83), depth = reliefDepth(st) + 0.03, o = seed * 1.9, half = long / 2;
   const body: Field = (x, y, z) => {
-    const t = max(0, y) / high, n = noise(x * 0.42 + o, y * 0.6, o), out = -1.5 * t * t - 0.5 * smax(0, t - 0.55, 0.2), end = max(0, abs(x) - half * 0.6) / (half * 0.4), thick = (1.35 - 0.35 * t + 0.3 * n) * (1 - 0.4 * end * end) * (y < 0 ? 1 + 0.25 * min(3, -y) : 1), top = high * (1 - 0.4 * end * end) * (0.9 + 0.2 * noise(x * 0.7 + o, 5, o));
-    const d = smax(smax(abs(z - out + 0.4 * noise(x * 0.3, 2, o)) - thick, y - top, 0.45), max(abs(x) - half, -y - root), 0.3), gully = 0.95 + 0.55 * t + 0.25 * noise(y * 1.3, 4, o) - abs(x + 0.35 * noise(y * 0.7, 9, o)); return smax(d, min(gully, y + 0.2), 0.35);
+    const t = max(0, y) / high, n = noise(x * 0.42 + o, y * 0.6, o), out = -2.1 * t * t - 0.9 * smax(0, t - 0.55, 0.2), end = max(0, abs(x) - half * 0.6) / (half * 0.4), thick = (1.35 - 0.35 * t + 0.3 * n) * (1 - 0.4 * end * end) * (y < 0 ? 1 + 0.25 * min(3, -y) : 1), top = high * (1 - 0.36 * end * end) * (0.93 + 0.12 * noise(x * 0.45 + o, 5, o)), roof = high * 0.6 + 0.5 * noise(x * 0.9, 6, o) - 0.42 * x * x;
+    const d = smax(smax(abs(z - out + 0.4 * noise(x * 0.3, 2, o)) - thick, y - top, 0.45), max(abs(x) - half, -y - root), 0.3), gully = 0.88 + 0.16 * t + 0.22 * noise(y * 1.3, 4, o) - abs(x + 0.35 * noise(y * 0.7, 9, o)); return smax(d, min(min(gully, y + 0.2), roof - y), 0.35);
   };
-  return { name: `${theme}/lean`, depth, body, full: (x, y, z) => body(x, y, z) + rel(x, y, z), box: [[-half - 0.4, -root - 0.1, -4.4], [half + 0.4, high * 1.14, 2.6]] };
+  return { name: `${theme}/lean`, depth, body, full: (x, y, z) => body(x, y, z) + rel(x, y, z), box: [[-half - 0.4, -root - 0.1, -5.6], [half + 0.4, high * 1.14, 2.6]] };
+}
+/** A crest of upturned beds: thin and notched on top, falling by the share `fall` towards +x. */
+export function ridgeWall(theme: string, seed: number, long: number, high: number, root: number, fall: number): Rock {
+  const w = ROCK_WORLDS[theme] ?? ROCK_WORLDS.desert, st: Stone = { ...w.stone, scree: 0 }, rel = relief(st, abs(seed) % 83), depth = reliefDepth(st) + 0.03, o = seed * 2.7, half = long / 2;
+  const top = (x: number) => high * (1 - fall * max(0, Math.min(1, (x + half) / long)) ** 1.25) * (0.78 + 0.34 * noise(x * 0.31 + o, 7, o) + 0.13 * noise(x * 0.83 + 1.7 * o, 3, o) + 0.05 * noise(x * 2.3 + o, 5, o));
+  const body: Field = (x, y, z) => {
+    const h = max(0.6, top(x)), t = Math.min(1, max(0, y) / h), n = noise(x * 0.5 + o, y * 0.4, o), end = max(0, abs(x) - half * 0.8) / (half * 0.2), thick = (1.5 * (1 - t) ** 0.8 + 0.2 + 0.25 * n) * (1 - 0.25 * end * end) * (y < 0 ? 1 + 0.3 * min(3, -y) : 1);
+    return smax(smax(abs(z - 0.55 * t - 0.35 * noise(x * 0.3, 1, o)) - thick, y - h, 0.3), max(abs(x) - half, -y - root), 0.3);
+  };
+  return { name: `${theme}/ridge`, depth, body, full: (x, y, z) => body(x, y, z) + rel(x, y, z), box: [[-half - 0.4, -root - 0.1, -3.2], [half + 0.4, high * 1.32, 3.6]] };
 }
 
 export interface Carved { pos: Float32Array; nor: Float32Array; /** light that reaches the point past its own stone, 0 … 1 */ open: Float32Array; idx: Uint32Array }

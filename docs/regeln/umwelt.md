@@ -93,3 +93,11 @@ Stand 26.12.2026. Was an der Strecke gebaut ist, entsteht im Baukasten [building
 - Höhe immer aus der gezeichneten Fläche (`drawn` in `world.ts`), nie aus `field.heightAt`. Mit `standing(["Dromak", …])` in der Prüfseite nachmessen.
 - Bewegung im Shader einer Instanz: `positionLocal` ist schon ein Ort in der Welt. Drehen und Höhenmaße aus `positionGeometry`.
 - Prüfseite `fauna.html?view=gross|klein|luft|maschinen|himmel|leute` zeigt die Modelle in 0,4 s. Im Spiel: `tier_<Name>_<n>`, `leute_<n>_<Meter>_<1 = Pod kommt>`, `flyer_porter|ferry|saddler`.
+
+## Dünen, Putz, Energiezaun (2KC)
+
+- **Loser Sand auf dem Gelände** kommt als Lage ins Geländematerial (`duneMap`, `duneLayer` in [duneSand.ts](../../src/game/duneSand.ts)), nie als Fläche darüber. Karte 4 m je Texel, eine Textur. Ab 35° Neigung bleibt der Fels frei.
+- **Höhen einer Strecke** ändert `courseLand` nach der Erosion. Immer mit `edgeDist` ausblenden, damit im Umkreis der Straßen nichts wechselt.
+- **Lehmputz:** `stuff(farbe, rauheit, 6)`. Für Holz und Stein bleibt 2.
+- **Durchscheinende Flächen am Rand** nie füllen: Sie färben den Boden dahinter und lesen sich als Streifen auf der Bahn.
+- `bash /root/bin/wer.sh <port> <strecke> <ansicht> <BxH+X+Y>` auf der GPU-Sandbox blendet jedes Bodenmaterial einmal aus und zeigt, welches eine Farbe verursacht.

@@ -6,6 +6,7 @@
 
 | Datum | Änderung | Nachweis |
 |---|---|---|
+| 27.12. | [Dünenpass-Sprint: Orte der Strecke](2026-12-27-duenenpass.md) | Sicheldünen, Überhang, Windfänger, Grat mit Blick auf die Sonnen, drei Modultests |
 | 27.12. | [Mos-Espa-Arena: Orte der Strecke](2026-12-27-mosespa.md) | Felsenrund, Magnetkran, Rümpfe, Tautürme, Flussbett, zwei Modultests |
 | 27.12. | [Boonta-Kessel: Orte der Strecke](2026-12-27-boonta.md) | Karawanengänge, Felswand, Fangnetze, zwei Modultests |
 | 27.12. | [Tatooine: Weltsatz](2026-12-27-tatooine.md) | Bilder mit und ohne Nebensonne, drei Modultests, Texturzählung |

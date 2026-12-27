@@ -1,3 +1,5 @@
+import { duneAt, duneLand, Dunepass, dunepassSand, dunesOf, ridgeOf } from '../../src/game/courses/dunepass';
+import { WX as DUNE_WX, WZ as DUNE_WZ } from '../../src/game/duneSand';
 import { dryBed, MosEspa } from '../../src/game/courses/mosespa';
 import type { TerrainField } from '../../src/game/terrain';
 import { BoontaKessel, openAt, skylightsOf } from '../../src/game/courses/boonta';
@@ -7441,6 +7443,24 @@ test('Mos-Espa-Arena: the dry river sinks into the land, but not within 9 m of a
   const { td, input } = courseInput('mosespa'), field = { heightAt: () => 0, edgeDist: input.edgeDist } as never as TerrainField; dryBed(td, field); const s = td.main.samples[td.setPieces.find(p => p.type === 'bridge')!.idx]; let deep = 0;
   for (let u = -320; u <= 320; u += 8) for (let w = -60; w <= 60; w += 4) { const x = s.x + s.rx * u + s.tx * w, z = s.z + s.rz * u + s.tz * w, h = field.heightAt(x, z); deep = Math.min(deep, h); ok(h <= 0 && h >= -5.001, `depth ${h}`); if (input.edgeDist(x, z) < 9) eq(h, 0, `beside a road at ${u}/${w}:`); }
   ok(deep < -3.5, `deepest ${deep}`); const other = { heightAt: () => 7, edgeDist: () => 99 } as never as TerrainField; dryBed(buildTrack(TRACKS.find(t => t.id === 'boonta')!), other); eq(other.heightAt(0, 0), 7, 'another course:');
+});
+
+const PI1 = Math.PI, DUNE_WIND = [DUNE_WX, DUNE_WZ];
+test('Dünenpass-Sprint: nothing of its scenery reaches into the road, the towers stand and no shape is torn', () => {
+  const { td, input } = courseInput('dunepass'), own = new Dunepass(input); clearOfRoads(td, own.group, ['Überhang', 'Bergsturz', 'Windfänger', 'Hof', 'Grat', 'Signalfeuer']);
+  let walls = 0, towers = 0; own.group.traverse(o => { if (o.name === 'Überhang') { walls++; const g = (o as THREE.Mesh).geometry; g.computeBoundingBox(); ok(g.boundingBox!.min.z < -13, `the wall leans out ${(-g.boundingBox!.min.z).toFixed(1)} m`); } if (o.name === 'Windfänger') towers++; }); eq(walls, 2, 'walls:'); ok(towers >= 3, `${towers} meshes of towers`); own.dispose();
+});
+test('Dünenpass-Sprint: dunes and the valley change the land, but not within 6 m of any road, and the sand map covers what the dunes cover', () => {
+  const { td, input } = courseInput('dunepass'), field = { heightAt: () => 0, edgeDist: input.edgeDist } as never as TerrainField, list = dunesOf(td); duneLand(td, field); ok(list.length > 40, `${list.length} dunes`); let high = 0;
+  for (const s of td.main.samples.filter((_, i) => i % 40 === 0)) for (const l of [-1, 1]) for (const d of [0.5, 3, 5.5]) { const x = s.x + s.rx * l * (s.hw + d), z = s.z + s.rz * l * (s.hw + d); if (input.edgeDist(x, z) <= 6) eq(field.heightAt(x, z), 0, `beside the road, ${d} m out:`); }
+  const sand = dunepassSand(td), px = sand.tex.image.data as Uint8Array, W = sand.tex.image.width as number, at = (x: number, z: number) => px[Math.floor((z - sand.z0) / 4) * W + Math.floor((x - sand.x0) / 4)];
+  for (const d of list) { const x = d.x - 0.35 * d.R * DUNE_WIND[0], z = d.z - 0.35 * d.R * DUNE_WIND[1], h = duneAt(d, x, z); high = Math.max(high, h); if (h > 3 && input.edgeDist(x, z) > 24) ok(at(x, z) > 200, `sand on a dune ${h.toFixed(1)} m high: ${at(x, z)}`); } ok(high > 14, `highest ${high.toFixed(1)} m`); eq(W % 4, 0, 'row length:'); sand.tex.dispose();
+});
+test('Dünenpass-Sprint: from the finish both suns stand free over the land, in the gap of the ridge', () => {
+  const { td } = courseInput('dunepass'), e = td.main.samples[td.main.samples.length - 1], hill = { heightAt: (x: number, z: number) => e.y + Math.min(90, 0.3 * Math.max(0, Math.hypot(x - e.x, z - e.z) - 160)), edgeDist: () => 200 } as never as TerrainField; duneLand(td, hill);
+  const rise = (az: number) => { let m = -9; for (let d = 80; d < 2500; d += 20) m = Math.max(m, Math.atan2(hill.heightAt(e.x + d * Math.sin(az), e.z + d * Math.cos(az)) - e.y - 4, d) * 180 / PI1); return m; }, sun = THEMES.mesa.sunAz * PI1 / 180;
+  ok(rise(sun) < 1.6 && rise(sun + 0.12) < 2.4, `horizon under the suns: ${rise(sun).toFixed(1)} and ${rise(sun + 0.12).toFixed(1)} degrees`); ok(rise(sun + 0.8) > 9, 'the hills beside them stay'); const near = (((sun - Math.atan2(e.tx, e.tz)) * 180 / PI1 + 540) % 360) - 180; ok(Math.abs(near) < 45, `${near.toFixed(0)} degrees beside the way of the pod`);
+  for (const [x, z] of ridgeOf(td)) { let a = Math.atan2(x - e.x - e.tx * 18, z - e.z - e.tz * 18) - sun; a = Math.abs(a - 2 * PI1 * Math.round(a / (2 * PI1))); ok(a > 0.5, `a piece of the ridge stands ${(a * 180 / PI1).toFixed(0)} degrees beside the suns`); }
 });
 
 // (last: it draws every world with the real post chain on a device made of paper, see shaderlimits.ts)

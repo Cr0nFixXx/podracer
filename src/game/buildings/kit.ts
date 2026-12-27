@@ -17,7 +17,8 @@ export interface Mat {
   ch?: number;
 }
 const hex = (h: number): [number, number, number] => [((h >> 16) & 255) / 255, ((h >> 8) & 255) / 255, (h & 255) / 255];
-/** `k`: paint 0, metal 1, stone, clay, wood and ice 2, cloth and rubber 3, light 4 (`ch`: steady 0, start light 1, warning 2, fire 3), sign 5 */
+/** `k`: paint 0, metal 1, stone, clay, wood and ice 2, cloth and rubber 3, light 4 (`ch`: steady 0, start light 1, warning 2, fire 3), sign 5,
+ *  mud plaster over sun-dried brick 6 */
 export const stuff = (colour: number, r: number, k: number, ch?: number): Mat => ({ c: hex(colour), r, k, ch });
 
 export type P2 = [number, number];

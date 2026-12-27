@@ -308,7 +308,7 @@ export const THEMES: Record<string, ThemeDef> = {
     decor: ['rocks', 'spires', 'wrecks', 'pylons'], ambient: 'spores', terrain: 'jungle', barrierColor: '#c8ff3a',
   },
   mesa: {
-    id: 'mesa', name: 'Rote Tafelberge', skyTop: '#2a6ab0', skyHorizon: '#ffc890', sunColor: '#ffd8a0', sunElev: 12, sunAz: 270, clouds: 0.35,
+    id: 'mesa', name: 'Rote Tafelberge', skyTop: '#2a6ab0', skyHorizon: '#ffc890', sunColor: '#ffd8a0', sunElev: 12, sunAz: 135, clouds: 0.35,
     fogColor: '#d3ab8a', fogDensity: 0.0006, sunIntensity: 3.8, hemiSky: '#b0c8ff', hemiGround: '#8d6a55', exposure: 1.0,
     road: 'road', wall: 'rock', ground: 'sand',
     // (dark table rock 0.22/0.12/0.08 with veins of iron, sand a shade redder than in the basin)

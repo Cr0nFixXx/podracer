@@ -2,7 +2,8 @@
 import type { TerrainField } from '../terrain';
 import type { TrackData } from '../trackBuilder';
 import { BoontaKessel, boontaPlaces } from './boonta';
-import { Dunepass, dunepassPlaces, duneLand } from './dunepass';
+import type { DuneMap } from '../duneSand';
+import { Dunepass, dunepassPlaces, duneLand, dunepassSand } from './dunepass';
 import { dryBed, MosEspa, mosespaPlaces } from './mosespa';
 import type { CourseSet, Input, Place } from './shared';
 
@@ -11,3 +12,5 @@ export function coursePlaces(td: TrackData): Place[] { return td.def.id === 'boo
 /** what the course does to the land itself, never close to a road */
 export function courseLand(td: TrackData, field: TerrainField): TerrainField { return td.def.id === 'mosespa' ? dryBed(td, field) : td.def.id === 'dunepass' ? duneLand(td, field) : field; }
 export function buildCourse(o: Input): BoontaKessel | CourseSet | null { const id = o.td.def.id; return id === 'boonta' ? new BoontaKessel(o) : id === 'mosespa' ? new MosEspa(o) : id === 'dunepass' ? new Dunepass(o) : null; }
+/** soft sand on the ground of a course, for the terrain material */
+export function courseSand(td: TrackData): DuneMap | undefined { return td.def.id === 'dunepass' ? dunepassSand(td) : undefined; }

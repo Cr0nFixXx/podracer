@@ -12,7 +12,7 @@ import { insideDetention } from './detention';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
-const { abs, clamp, color, float, length, max, mix, oneMinus, positionView, positionWorld, sin, smoothstep, time, uniform, uv } = TSL;
+const { fwidth, abs, clamp, color, float, length, max, mix, oneMinus, positionView, positionWorld, sin, smoothstep, time, uniform, uv } = TSL;
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 type N = any;
 const ssInv = (a: number, b: number, x: N) => oneMinus(smoothstep(b, a, x));
@@ -108,10 +108,11 @@ export function addTrackDetail(td: TrackData, theme: ThemeDef, group: THREE.Grou
     const fu = uv(); const pw = positionWorld; const dCam = length(positionView);
     // Smooth band-limited barrier shimmer (zero grazing-angle scanline moiré) + vivid expanding impact shockwaves
     const distFade = ssInv(135.0, 22.0, dCam);
-    const bottomGlow = ssInv(0.42, 0.0, fu.y).mul(0.11);
-    const topRim = ssInv(0.12, 0.0, oneMinus(fu.y)).mul(0.08);
-    const pulse = sin(fu.x.mul(0.18).sub(time.mul(3.2))).mul(0.02).add(0.03);
-    const idle = bottomGlow.add(topRim).add(pulse.mul(ssInv(0.85, 0.0, fu.y))).mul(distFade);
+    // At rest three beams between the posts, with beads of light that travel along them. (Before: a filled sheet. The ground behind it took on its
+    // colour and it read as a stripe painted beside the road, plan step 2KC.) A beam finer than a pixel gets fainter instead of flickering.
+    const px = fwidth(fu.y), W = 0.02, thin = clamp(float(W).div(max(px, float(W))), 0.0, 1.0), beam = (h: number): N => oneMinus(smoothstep(0.0, max(px.mul(1.3), float(W)), abs(fu.y.sub(h))));
+    const bead = smoothstep(0.72, 1.0, sin(fu.x.mul(0.21).sub(time.mul(2.6)))).mul(1.4).add(0.6);
+    const idle = beam(0.14).add(beam(0.5).mul(0.75)).add(beam(0.86)).mul(thin).mul(bead).mul(0.34).add(0.008).mul(distFade);
 
     let flare: N = float(0);
     for (let k = 0; k < 4; k++) {

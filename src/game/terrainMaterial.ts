@@ -11,6 +11,7 @@ import type { WaveLook } from './waterDeck';
 import type { LavaLook } from './lavaDeck';
 import { bubbleAt, crust, meltLight, raftAt } from './lavaCrust';
 import { brook, STREAMS } from './streams';
+import { duneLayer, type DuneMap } from './duneSand';
 import { WIND_DIR, type SeaState } from './seaState';
 
 // TSL typings are stricter than the runtime → loosely typed on purpose (see CLAUDE.md)
@@ -187,6 +188,7 @@ export interface TerrainMatOpts {
   /** next chain (plan step 2E): what runs in the valleys of that map, see streams.ts */ streams?: (typeof STREAMS)[string];
   /** next chain: gloss that does not flicker where the relief is finer than a pixel, hollows that see less sky, water streaks on rock */ calm?: boolean;
   /** next chain, worlds with rain: the country gets as wet as the road (`WEATHER.wet`), with puddles where it is level */ rain?: boolean;
+  /** the dunes of a course, soft sand over whatever lies there */ sand?: DuneMap;
   /** how much of the ground's colour a full veil replaces (default `DRIFT_TINT`) */
   driftTint?: number;
 }
@@ -224,6 +226,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
   const groundAt = uvG.add(warp.mul(0.146)), groundField = patches(groundAt, 0.426), perMetre = (o.groundScale ?? 1) / 30; // (mesh UVs: one tile every 30 m)
   // Loose ground and gravel have depth near the eye. The rock keeps its place: its projections run along the wall, not along the ground.
   const full = (h: N, set: TexSet): N => { const [lo, hi] = heightSpan(set); return clamp(h.sub(lo).div(hi - lo), 0, 1); };
+  const dune = o.sand ? duneLayer(o.sand, wp.xz, normalize(G.normal)) : null;
   let sunk: N = null;
   if (o.relief) {
     const gx = dFdx(groundAt), gy = dFdy(groundAt), sx = dFdx(wp.xz).div(7.2), sy = dFdy(wp.xz).div(7.2), stony = clamp(sp.x, 0, 1);
@@ -234,7 +237,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
     };
     // (none on a slope that is rock anyway. The normal of the mesh, not `normalWorld`: that one is made from this very relief, and asking
     //  for it here made three write half of the material twice – WebGPU refused the shader)
-    const level = smoothstep(0.62, 0.88, normalize(G.normal).y);
+    const level = smoothstep(0.62, 0.88, normalize(G.normal).y).mul(dune ? oneMinus(dune.share) : 1); // (no stones to look into under a dune)
     sunk = groundRelief({ height: tall, depth: mix(float(0.05), float(0.085), stony).mul(level), full: o.relief > 1 });
     mat.receivedShadowNode = ((light: N) => light.mul(sunk.sun)) as N; mat.userData.relief = RELIEF;
   }
@@ -325,6 +328,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
     const foamCol = o.themeId === 'ice' ? vec3(0.86, 0.93, 1.0) : o.themeId === 'jungle' ? vec3(0.72, 0.82, 0.72) : vec3(0.9, 0.94, 0.97);
     col = mix(col, foamCol, foam.mul(o.themeId === 'aquilaris' ? 0.72 : 0.42));
   }
+  if (dune) col = mix(col, dune.col, dune.share);
   // drifting sand (2026-12-05): over the loose ground only – not over rock, gravel, a basin or a wet shore
   const veil: N = o.drift ? driftVeil(wp.xz, dist, o.driftTint === DRIFT_SNOW).mul(oneMinus(wK)).mul(oneMinus(wG)).mul(oneMinus(wB)).mul(oneMinus(wetShore)) : null;
   if (veil) col = mix(col, color(o.drift!), veil.mul(o.driftTint ?? DRIFT_TINT));
@@ -368,6 +372,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
     const midN = detMid.xy.mul(2).sub(1).mul(midF).mul(oneMinus(wB.mul(0.65))).mul(0.8);
     const fineN = detFine.xy.mul(2).sub(1).mul(microF).mul(0.85);
     let nxy: N = n.xy.mul(nFade).add(midN).add(fineN);
+    if (dune) nxy = mix(nxy, dune.tilt, dune.share);
     if (veil) nxy = nxy.mul(oneMinus(veil.mul(0.55))); // (a veil is smooth: it hides the grain of the ground under it)
     if (glint) nxy = mix(nxy, glint.tilt, glint.m);
     if (pool) { // rings of the drops and waves of the wind on the puddles, a film of water over the rest
@@ -397,6 +402,7 @@ export function terrainMaterial(o: TerrainMatOpts) {
   if (streak) rough = mix(rough, rough.mul(0.8), streak);
   if (rain) rough = mix(mix(rough, rough.mul(mix(float(0.5), float(0.78), dry)), rain), float(0.055), pool);
   if (run) rough = mix(rough, run.rough, run.share);
+  if (dune) rough = mix(rough, dune.rough, dune.share);
   const gloss = clamp(rough, rain || run ? 0.05 : 0.14, 1.0);
   mat.roughnessNode = o.calm && tilt ? calmGloss(gloss, tilt, o.layers.basinRough < 0.3 ? oneMinus(exposedBasin.mul(0.942)) : float(1)) : gloss;
   if (o.layers.basinMetal > 0) mat.metalnessNode = exposedBasin.mul(o.layers.basinMetal);
