@@ -131,6 +131,10 @@ Einen Ring an einem weiteren Racer:
 3. Außen dunkel, innen hell: Beim Bremsen sieht man von hinten die Innenseite.
 4. Der Tenroc hat keinen Spielraum mehr (Ultra mit Anbauteilen 498.540 von 500.000, Gegner 39.272 von 39.328). Neues dort nur im Tausch gegen Altes.
 
+**Schwenkflügel (27.12.2026, Hollo Needle):** Klingen in Schalen statt Feldern rundum ([podWings.ts](../../src/game/podWings.ts)). Im Segmentring `wings: { at, half, gain }` ergänzen (Muster `NEEDLE_RING`), `moving` bleibt leer. `skin` muss der Rumpfkontur folgen, `floor` rund 10 cm darunter liegen. Zuerst den Test `Schwenkflügel:` laufen lassen, er nennt den kleinsten Abstand zu festen Teilen.
+
+**Teile, die mit dem Bremsdruck federn:** Stahl, Kupfer oder Dunkel mit `aLiv` = (dx, dy, 9) je Eckpunkt. `podMechanics.ts` macht daraus ein Morph-Ziel, Beispiel `springCanard`.
+
 **Spulen und Gelenke (27.12.2026, Quadra Lumber):** [podCoils.ts](../../src/game/podCoils.ts) liefert `winding` (Wicklung um eine Achse), `coilRing` (Schalenring mit Lenkern) und `jointArm` (Ausleger mit Ellbogen). Für einen Gegner `winding` mit einem Schlüssel aufrufen, den sein Cockpit schon hat, sonst kommt ein Zeichenaufruf dazu. Bei vier und mehr Triebwerken im Segmentring `lean: 2` setzen.
 
 **Einzeln schwebende Triebwerke (27.12.2026, Tenroc und Quadra Lumber):** [podRide.ts](../../src/game/podRide.ts) verschiebt jedes Triebwerk im gemeinsamen Mesh über ein Morph-Ziel.

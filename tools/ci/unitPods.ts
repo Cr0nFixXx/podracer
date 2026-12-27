@@ -129,7 +129,7 @@ export function podTests({ test, ok, eq }: Bench) {
     ok(worn / all > 0.05 && worn / all < 0.7, `edge share ${(worn / all).toFixed(2)}`);
   });
   /** every racer whose flaps are cut from a Segmentring */
-  const RINGED = PODS.flatMap(def => { const ring = flapConfigFor(def.id).ring; return ring && !ring.fan ? [{ def, ring, head: PILOTS.find(p => p.id === def.pilotId)!.head }] : []; });
+  const RINGED = PODS.flatMap(def => { const ring = flapConfigFor(def.id).ring; return ring && !ring.fan && !ring.wings ? [{ def, ring, head: PILOTS.find(p => p.id === def.pilotId)!.head }] : []; });
   const middle = (r: SegmentRing) => (r.z0 + r.z1) / 2;
   test('Fernstufe: a Gegner keeps the colour of its engines when the far stage takes over, front and rear, all 26 racers', () => {
     const v = [0, 1, 2].map(() => new THREE.Vector3()), a = new THREE.Vector3(), b = new THREE.Vector3(), off: string[] = [];
@@ -681,6 +681,28 @@ export function podTests({ test, ok, eq }: Bench) {
     }
     const cab = (id: string) => { const q = PODS.find(x => x.id === id)!, a = assembleRival(q, 14, headOf(q), q.colors), keys = [...a.cockpit.keys()].sort(); a.owned.forEach(g => g.dispose()); return keys; };
     ok(!cab('bomquad').includes('copper'), 'the outriggers of a Gegner cost a draw of their own');
+  });
+  test('Schwenkflügel: shut they lie flush in their trays, open they stand in an X, clear of canards, probes and the other engine', () => {
+    const servo = new FlapServos(); let full = 0; for (let t = 0; t < 4; t += 1 / 60) { servo.step(t, 0, 1, 1, 0, 0); full = Math.max(full, servo.angle(1)); }
+    const WINGED = PODS.flatMap(def => { const ring = flapConfigFor(def.id).ring; return ring?.wings ? [{ def, ring, W: ring.wings }] : []; }), v = new THREE.Vector3(), q = new THREE.Vector3(); ok(WINGED.length >= 1, 'no racer has them');
+    for (const { def, ring, W } of WINGED) for (const airbrake of [0, 2]) for (const seg of [28, 40]) {
+      const a = assembleHero(def, seg, headOf(def), { ...NO_KIT, tune: { ...NO_KIT.tune, airbrake } }), h = hingeOf(ring), name = `${def.id}, tuning ${airbrake}, ${seg}`;
+      for (const b of a.banks) for (const e of b.engines) {
+        eq(e.flaps.length, W.at.length, `${name}: blades`); const O = e.flaps[0].hinge.clone().sub(new THREE.Vector3(Math.sin(e.flaps[0].phi) * h.r, Math.cos(e.flaps[0].phi) * h.r, h.z)), solid: THREE.Vector3[] = [];
+        for (const [k, g] of b.buckets) if (k !== 'glow') for (let i = 0; i < g.attributes.position.count; i++) { v.fromBufferAttribute(g.attributes.position, i).sub(O); const r = Math.hypot(v.x, v.y); if (v.z > ring.z0 - 0.1 && v.z < ring.z1 + 1.2 && r > skinAt(ring, v.z) + 0.05) solid.push(v.clone()); }
+        for (const f of e.flaps) {
+          const p = f.geo.attributes.position, axis = new THREE.Vector3(Math.cos(f.phi), -Math.sin(f.phi), 0), hinge = f.hinge.clone().sub(O); let proud = -1, wide = 0, rise = 0, inward = 9, hit = 9;
+          for (let i = 0; i < p.count; i++) {
+            v.fromBufferAttribute(p, i).sub(O); proud = Math.max(proud, Math.hypot(v.x, v.y) - skinAt(ring, v.z)); let u = Math.atan2(v.x, v.y) - f.phi; u = Math.atan2(Math.sin(u), Math.cos(u)); wide = Math.max(wide, Math.abs(u));
+            for (const s of [0.25, 0.5, 0.75, 1]) { q.copy(v).sub(hinge).applyAxisAngle(axis, f.sign * (f.gain ?? 1) * full * s).add(hinge); if (s === 1) { rise = Math.max(rise, Math.hypot(q.x, q.y) - ring.skin[0][0]); inward = Math.min(inward, (q.x + O.x + b.pivot.x) * b.side); } for (const o of solid) hit = Math.min(hit, q.distanceTo(o)); }
+          }
+          ok(proud < 0.003, `${name}: stands ${(proud * 1000).toFixed(1)} mm proud`); ok(wide <= W.half, `${name}: wider than its tray`); ok(rise > 0.75, `${name}: reaches only ${rise.toFixed(2)} m out`); ok(inward > 0.05, `${name}: comes within ${inward.toFixed(2)} m of the middle plane`); ok(hit > 0.03, `${name}: passes ${(hit * 100).toFixed(1)} cm from a fixed part`);
+        }
+      }
+      a.owned.forEach(g => g.dispose());
+    }
+    const steel = assembleHero(PODS.find(p => p.id === 'mavik')!, 28, headOf(PODS.find(p => p.id === 'mavik')!)), g = steel.banks[1].buckets.get('steel')!, m = g.morphAttributes.position?.[g.userData.stroke as number]; let bend = 0; const at = g.attributes.position; if (m) for (let i = 0; i < m.count; i++) if (Math.abs(at.getZ(i) - 1.6) < 0.26 && Math.hypot(at.getX(i), at.getY(i)) > 0.7) bend = Math.max(bend, Math.hypot(m.getX(i), m.getY(i)));
+    ok(bend > 0.04 && bend < 0.08, `the canards bend ${(bend * 100).toFixed(1)} cm at full pressure`); steel.owned.forEach(x => x.dispose());
   });
   test('settings: pod geometry follows the preset, an older save keeps its geometry step', () => {
     const d = defaultGfx(); eq((['low', 'medium', 'high', 'ultra', 'extreme'] as const).map(preset => podGeometryOf({ ...d, podGeometry: 1, ...PRESETS[preset], preset })), [1, 2, 2, 3, 4], 'a preset wins over an older slider value:');

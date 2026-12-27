@@ -637,6 +637,7 @@ function kitSize(spec: Parameters<typeof engineKit>[0], kit: Parameters<typeof e
   n += Math.max(0, k.flaps.length - base.length) * 5000;
   k.flaps.forEach((f, i) => { if (base[i]) { f.geo.computeBoundingBox(); base[i].geo.computeBoundingBox(); const kb = f.geo.boundingBox!, bb = base[i].geo.boundingBox!; if (kb.min.z < bb.min.z - 0.01 || kb.max.z > bb.max.z + 0.01) n += 1000; } });
   const ring = flapConfigFor(podIdForSpec(spec)).ring, tier = kit.tune.airbrake ?? 0; // (a Schuppenfächer gains scales beside the painted one, they belong to the mechanics)
+  if (ring?.wings) k.flaps.forEach((f, i) => { n += Math.round(((f.gain ?? 0.9) - (base[i]?.gain ?? 0.9)) * 2e4); }); // (blades open wider)
   if (ring?.fan) n += (pairsOf(ring, 1, tier) - pairsOf(ring, 1, 0)) * 2000 + Math.round((shareOf(1, tier) - shareOf(1, 0)) * 10000);
   return n;
 }
@@ -1161,7 +1162,7 @@ test('Treffermarken: each double brake has two independent radial hinge axes wit
   const kit = { ...NO_KIT, tune: { ...NO_KIT.tune, airbrake: 2 } };
   for (const p of PODS) for (const { spec } of podLayout(p).engines) {
     const { flaps } = engineKit(spec, 28, kit), base = engineGeo(spec, 28).flaps, n = base.length;
-    if (flapConfigFor(p.id).ring?.fan) { eq(flaps.length, n, `${p.id}: a fan has one painted scale, the further ones belong to the mechanics`); continue; }
+    if (flapConfigFor(p.id).ring?.fan || flapConfigFor(p.id).ring?.wings) { eq(flaps.length, n, `${p.id}: a fan has one painted scale, the further ones belong to the mechanics; blades open wider instead`); continue; }
     eq(flaps.length, n * 2, p.id);
     for (let i = 0; i < n; i++) {
       const inner = flaps[i], outer = flaps[i + n], phi = inner.phi ?? 0;

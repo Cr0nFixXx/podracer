@@ -9,7 +9,8 @@ import type { EngineSpec, FlapGeo, HardPoints } from './podParts';
 import { forge, hingeParts } from './forge';
 import { combs, rivalCombs } from './podGills';
 import { fanCowl, middleScale, pairsOf, rivalScales, scalePin, sideScales } from './podFans';
-import { AURORA_RING, BRUTE_RING, CINDER_RING, GASVARO_RING, hingeOf, innerMoving, isLean, ringFlap, ringPanel, skinAt, type SegmentRing, QUADRA_RING } from './podRings';
+import { AURORA_RING, BRUTE_RING, CINDER_RING, GASVARO_RING, hingeOf, innerMoving, isLean, ringFlap, ringPanel, skinAt, type SegmentRing, NEEDLE_RING, QUADRA_RING } from './podRings';
+import { wingBlade, wingPin } from './podWings';
 
 export type ScoopShape =
   | 'segment'  // panel of a Segmentring, flush with the cowling (podRings.ts)
@@ -183,6 +184,10 @@ const cutFrom = (ring: SegmentRing, flare: number[]): PodFlapConfig => {
   };
 };
 /** One fan of scales per engine: its middle scale is the flap. */
+const wingsFrom = (ring: SegmentRing): PodFlapConfig => {
+  const h = hingeOf(ring), W = ring.wings!;
+  return { shape: 'segment', dir: -1, thick: 0.03, stripe: 0, trim: 'none', hwStyle: 'sleek', rams: 'single', ring, mounts: W.at.map((alpha, k) => ({ alpha, r: h.r, z: h.z, w: 2 * W.half * skinAt(ring, ring.z1), chord: ring.z1 - ring.z0, flare: W.gain[k] })) };
+};
 const fanFrom = (ring: SegmentRing): PodFlapConfig => {
   const h = hingeOf(ring), F = ring.fan!;
   return { shape: 'segment', dir: -1, thick: 0.024, stripe: 0, trim: 'none', hwStyle: 'sleek', rams: 'single', ring, mounts: F.at.map((alpha, slot) => ({ slot, alpha, r: h.r, z: h.z, w: F.step * skinAt(ring, ring.z1), chord: ring.z1 - ring.z0, flare: F.gain[slot] })) };
@@ -231,17 +236,8 @@ export const POD_FLAPS: Record<string, PodFlapConfig> = {
       { alpha: D(126), r: 1.045, z: 3.04, w: 0.80, chord: 2.94, flare: 0.86, accent: false, inset: 0.15, winglets: true, compact: true },
     ],
   },
-  // 6. Mavik Hollo — 4-BLADE NEEDLE SPIRAL (mouthZ 4.00, spikeZ 6.08).
-  // 4 ultra-slim staggered `lance` scoops overhanging +1.50 m!
-  mavik: {
-    shape: 'lance', dir: 1, thick: 0.038, stripe: 0.20, trim: 'stripe', hwStyle: 'sleek', rams: 'single',
-    mounts: [
-      { alpha: D(42),  r: 0.615, z: 2.48, w: 0.36, chord: 2.52, flare: 0.84, accent: false, inset: 0.11, tipCurl: -0.02, compact: true },
-      { alpha: D(78),  r: 0.620, z: 2.74, w: 0.42, chord: 2.76, flare: 0.98, accent: true,  inset: 0.11, tipCurl: -0.02, compact: true },
-      { alpha: D(114), r: 0.620, z: 2.60, w: 0.40, chord: 2.62, flare: 0.90, accent: false, inset: 0.11, tipCurl: -0.02, compact: true },
-      { alpha: D(152), r: 0.615, z: 2.38, w: 0.35, chord: 2.38, flare: 0.78, accent: false, inset: 0.11, tipCurl: -0.02, compact: true },
-    ],
-  },
+  // 6. Hollo Needle — Schwenkflügel: four blades in trays round the bow, open they stand in an X.
+  mavik: wingsFrom(NEEDLE_RING),
   // 7. Elana Mak — 4-FEATHER AFT GULL-WING ECHELON (mouthZ 4.25, dir -1).
   elana: {
     shape: 'falcon', dir: -1, thick: 0.040, stripe: 0.21, trim: 'frame', hwStyle: 'sleek', rams: 'single',
@@ -742,7 +738,7 @@ function warpGeo(g: THREE.BufferGeometry, m: FlapMeta, w = m.w, c = m.chord) {
 /** Builds a single scoop's `hull` geometry in hinge-centered flap-local space (lx = tangent, ly = radial out, lz = dir * axial). */
 function buildScoopHullLocal(m: FlapMeta, seg: number): { geo: THREE.BufferGeometry; outThick: number } {
   const { w, chord: c, thick, dir, shape, trim } = m;
-  if (m.ring) { const ring = m.ring; return { geo: forge(seg, () => (ring.fan ? middleScale(ring, seg) : ringFlap(ring, seg))), outThick: thick }; }
+  if (m.ring) { const ring = m.ring; return { geo: forge(seg, () => (ring.wings ? wingBlade(ring, seg) : ring.fan ? middleScale(ring, seg) : ringFlap(ring, seg))), outThick: thick }; }
   const lite = seg < 20, hi = seg >= 28, ultra = seg >= 40;
   const bevel = ultra ? Math.min(0.014, thick * 0.30) : 0;
   const coreDepth = Math.max(0.018, thick - bevel * 2);
@@ -936,9 +932,9 @@ export function tuneAirbrakeFlaps(
   if (tier < 1) return base;
   const ring = (base[0]?.geo.userData.flapMeta as FlapMeta | undefined)?.ring;
   if (ring) {
-    const wider = (f: FlapGeo) => (f.gain ?? 0.9) * 1.06;
+    const wider = (f: FlapGeo) => (f.gain ?? 0.9) * (ring.wings ? 1 + 0.055 * tier : 1.06);
     const own = base.map(f => { const geo = f.geo.clone(); geo.userData = { ...f.geo.userData }; return { ...f, geo, gain: wider(f) }; });
-    if (ring.fan) return own; // (its further scales belong to the mechanics)
+    if (ring.fan || ring.wings) return own; // (the further scales of a fan belong to the mechanics; blades just open wider)
     return [...own, ...innerMoving(ring, tier).map(i => { // the same panel, turned to the mirrored place on the ring
       const f = base[ring.moving.indexOf(i)], phi = f.phi ?? 0, geo = f.geo.clone().applyMatrix4(M4.trs(0, 0, 0, 0, 0, 2 * phi));
       geo.userData = { ...f.geo.userData, flapMeta: { ...(f.geo.userData.flapMeta as FlapMeta), phi: -phi } };
@@ -1165,7 +1161,7 @@ export function assembleBankFlaps(
     });
     const cowlPb = new PartBuilder();
     if (cfg.ring?.fan) { const ring = cfg.ring; forge(seg, () => fanCowl(cowlPb, ring, bankSide * ring.fan!.at[slot], pairsOf(ring, slot, airbrakeTier), seg, eng.spec.L, eng.off)); }
-    else if (cfg.ring) { const ring = cfg.ring, inner = innerMoving(ring, airbrakeTier); forge(seg, () => { for (const i of ring.moving) for (const side of [1, -1]) ringPanel(cowlPb, ring, side * bankSide * i * 2 * PI / ring.n, side > 0 || inner.includes(i), seg, eng.spec.L, eng.off); }); }
+    else if (cfg.ring && !cfg.ring.wings) { const ring = cfg.ring, inner = innerMoving(ring, airbrakeTier); forge(seg, () => { for (const i of ring.moving) for (const side of [1, -1]) ringPanel(cowlPb, ring, side * bankSide * i * 2 * PI / ring.n, side > 0 || inner.includes(i), seg, eng.spec.L, eng.off); }); }
     const rawFlaps: FlapGeo[] = [];
     for (const mount of mountsForSlot(cfg, slot)) {
       const { pivot, meta } = resolveMount(cfg, mount, bankSide, eng.hard);
@@ -1209,6 +1205,11 @@ export function assembleBankFlaps(
       if (!meta) return;
       const { w, chord, inset, compact, hwStyle, shape, mountZ } = meta;
       const signedGain = f.sign * gain;
+      if (meta.ring?.wings) { // one slim ram and the pin
+        const ring = meta.ring, h = hingeOf(ring), z = 0.6, from = toBank(hinge, phi, 0, skinAt(ring, h.z - 0.24) - h.r - 0.05, dir * 0.24), to = toBank(hinge, phi, 0, skinAt(ring, h.z - z) - h.r - 0.034, dir * z);
+        for (const [k, r] of [[0, 0.021], [1, 0.021], ...(ultra ? [[2, 0.021]] : [])] as [0 | 1 | 2, number][]) ramPieces.push(makeRadialRamTube(from, to, hinge, phi, signedGain, r, k, ultra ? 10 : 6));
+        hwPieces.push(tagHardwarePiece(wingPin(ring), hinge, phi, signedGain, 1)); return;
+      }
       if (meta.ring?.fan) { // the scales beside the painted one, and a ram under each that opens far
         const ring = meta.ring, h = hingeOf(ring), under = skinAt(ring, ring.z1) - h.r; forge(seg, () => {
           const ram = (at: THREE.Vector3, a: number, g: number, r: number) => {

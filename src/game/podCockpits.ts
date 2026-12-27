@@ -6,7 +6,7 @@
 //   `detail`: 0 = lite (Gegner below Ultra: silhouette + simple pilot) · 1 = full · 2 = ultra extras.
 //   The pilot's head, torso and upper arms go into `pilot` (the cockpit camera hides them); forearms and hands stay in `parts`.
 import * as THREE from 'three';
-import { jointArm } from './podCoils';
+import { jointArm, winding } from './podCoils';
 import { cableWinches } from './podMechanics';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { PilotHead } from './data';
@@ -383,11 +383,15 @@ const mavik: Design = (k) => {
   seat(k, hip, lean); const P = pilot(k, hip, lean, [V(-0.2 * k.s, hip.y + 0.26, hip.z + 0.62), V(0.2 * k.s, hip.y + 0.26, hip.z + 0.62)]); levers(k, P.hands, T.floorY);
   dash(k, V(0, T.rimY - 0.05, T.zB - 0.12), Math.min(T.wMax * 1.2, 1.0), -0.75);
   windscreen(k, 'bubble', V(0, T.rimY - 0.04, (T.zA + T.zB) * 0.5 - 0.02), T.wMax * 0.8, 0.5, (T.zB - T.zA) * 0.56); // narrow canopy over the reclined pilot
-  // long nose probe (Bruchteil) with sensor collar
+  // long nose probe (Bruchteil) that must not ice up: heater coils round the tube, three shields against hail and spray before the collar
   part(k, 'probe', V(0, 0, len * 0.5 + 0.5), g => {
-    g.add('chrome', lathe(prof([[0.05, 0], [0.032, 0.25], [0.02, 0.9], [0, 1.15]]), k.hi ? 12 : 6, 0), M4.t(0, 0, len * 0.5 - 0.04));
-    g.add('dark', torus(0.05, 0.016, 5, k.hi ? 12 : 6), M4.t(0, 0, len * 0.5 + 0.2));
-    g.add('glow', sphere(0.022, 6, 4), M4.t(0, 0, len * 0.5 + 1.1));
+    const n = k.hi ? 14 : 6, at = (z: number) => M4.t(0, 0, len * 0.5 - 0.04 + z), along = (z: number) => at(z).multiply(M4.trs(0, 0, 0, 0, HALF, 0));
+    g.add('dark', lathe(prof([[0.07, 0], [0.064, 0.1, 1], [0.05, 0.13, 1], [0.03, 0.14]]), n, 0), at(0));
+    g.add('chrome', lathe(prof([[0.034, 0.1], [0.03, 0.42], [0.021, 0.86], [0.012, 1.06], [0, 1.15]]), n, 0), at(0));
+    winding((key, geo, m) => g.add(key, geo, m), 0.046, 0.17, along(0.25), k.hi ? 'copper' : 'dark');
+    for (const [z, r] of k.hi ? [[0.44, 0.088], [0.52, 0.076], [0.6, 0.064]] : [[0.5, 0.08]]) g.add('hull', lathe(prof([[r, -0.045, 1], [r, -0.036, 1], [0.026, 0.012, 1], [0.024, -0.004, 1], [r * 0.94, -0.045, 1]]), n, 3), at(z));
+    if (k.hi) { winding((key, geo, m) => g.add(key, geo, m), 0.03, 0.08, along(0.8)); g.add('glow', torus(0.034, 0.005, 4, n), at(0.69)); for (const s of [-1, 1]) g.add('steel', rbox(0.008, 0.012, 0.42, 0.002), at(0.35).multiply(M4.t(s * 0.038, 0.012, 0))); }
+    g.add('glow', sphere(0.022, 6, 4), at(1.14));
   });
   // one tall swept dorsal fin (Bruchteil)
   part(k, 'fin', V(0, T.rimY + 0.5, -len * 0.3), g => {

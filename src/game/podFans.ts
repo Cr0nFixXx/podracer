@@ -13,9 +13,9 @@ const { PI, sin, cos, sqrt, max, hypot } = Math;
 const taper = (s: number) => (s < 0.45 ? 1 : sqrt(1 - ((s - 0.45) / 0.55) ** 2 * 0.92));
 
 /** Curved plate between the angles `u0` and `u1` with a rounded tip, in the space of its hinge. `drop` = its outside under the skin, `t` = thickness. */
-function plateOf(ring: SegmentRing, u0: number, u1: number, drop: number, t: number, rows: number, cols: number) {
+export function plateOf(ring: SegmentRing, u0: number, u1: number, drop: number, t: number, rows: number, cols: number, /** another outline (middle and half width at `s`) and a thickness that changes (`q` = -1 … 1 across) */ o: { form?: (s: number) => [number, number]; thick?: (s: number, q: number) => number } = {}) {
   const h = hingeOf(ring), a = ring.z0 + JOINT / 2, b = ring.z1 - JOINT / 2, uc = (u0 + u1) / 2, hu = (u1 - u0) / 2, top = new Stock(), under = new Stock();
-  const at = (i: number, j: number, d: number) => { const s = i / rows, z = b - s * (b - a), u = uc + (2 * j / cols - 1) * hu * taper(s), r = skinAt(ring, z) - drop - d; return { x: sin(u) * r, y: cos(u) * r - h.r, z: z - h.z, u, r, s }; };
+  const at = (i: number, j: number, d: number) => { const s = i / rows, z = b - s * (b - a), q = 2 * j / cols - 1, [mid, wide] = o.form ? o.form(s) : [0, taper(s)], u = uc + (mid + q * wide) * hu, r = skinAt(ring, z) - drop - (d && o.thick ? o.thick(s, q) : d); return { x: sin(u) * r, y: cos(u) * r - h.r, z: z - h.z, u, r, s }; };
   for (const [st, d, sign] of [[top, 0, 1], [under, t, -1]] as [Stock, number, 1 | -1][]) {
     for (let i = 0; i <= rows; i++) for (let j = 0; j <= cols; j++) { const p = at(i, j, d); st.vert(p.x, p.y, p.z, sin(p.u) * sign, cos(p.u) * sign, 0, p.u * p.r, p.z, cols > 2 && (i === 0 || i === rows || j === 0 || j === cols) ? 0.6 : 0, sign < 0 ? 0.4 : 0); } // (on a coarse plate the wear of the rim would run across all of it)
     for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) { const k = i * (cols + 1) + j, m = k + cols + 1; if (sign > 0) st.quad(k, k + 1, m + 1, m); else st.quad(k, m, m + 1, k + 1); }
@@ -63,13 +63,17 @@ export function rivalScales(ring: SegmentRing, pairs: number, tier: number, seg:
   return out;
 }
 
-/** The shut part of the cowling round the fan, painted like the rest of the engine. `mid` = middle of the fan on this engine, `off` = its place in the bank. */
-export function fanCowl(pb: PartBuilder, ring: SegmentRing, mid: number, pairs: number, seg: number, L: number, off: THREE.Vector3) {
-  const wide = (pairs + 0.5) * ring.fan!.step, rows = prof([ring.skin[0], ring.skin[ring.skin.length - 1]].map(([r, z]): [number, number] => [r, z])), turn = 2 * PI; let a = mid + wide; const b = mid - wide + turn;
+/** Cowling from angle `a` to `b` over the length of the ring, painted like the rest of the engine. */
+export function cowlArc(pb: PartBuilder, ring: SegmentRing, a: number, b: number, seg: number, L: number, off: THREE.Vector3) {
+  const rows = prof([ring.skin[0], ring.skin[ring.skin.length - 1]].map(([r, z]): [number, number] => [r, z])), turn = 2 * PI;
   while (a < b - 1e-6) { // the livery tag jumps from 1 to 0 on top: a piece ends there
     const base = Math.floor(a / turn + 1e-9) * turn, end = Math.min(b, base + turn), steps = max(2, Math.round((end - a) / turn * seg));
     pb.add('hull', onCowling(lathe(rows, steps, 1, a - base, end - a), L, Math.abs(end - base - turn) < 1e-6), M4.t(off.x, off.y, off.z)); a = end;
   }
+}
+/** The shut part of the cowling round the fan. `mid` = middle of the fan on this engine, `off` = its place in the bank. */
+export function fanCowl(pb: PartBuilder, ring: SegmentRing, mid: number, pairs: number, seg: number, L: number, off: THREE.Vector3) {
+  const wide = (pairs + 0.5) * ring.fan!.step; cowlArc(pb, ring, mid + wide, mid - wide + 2 * PI, seg, L, off);
 }
 
 /** What the open fan shows: a ribbed casing and the ring main that feeds the burners. */

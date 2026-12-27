@@ -7,6 +7,7 @@ import { CAGE_ARC_STEP } from './podEngines';
 import { forgeLevel } from './forge';
 import { steelFin } from './podGills';
 import { STACK_TRAVEL } from './podRide';
+import { springCanard } from './podWings';
 import { type PartBuilder, M4, cyl, extrude, foil, lathe, prof, rbox, sphere, torus, tube } from './podKit';
 
 export interface EngineMount { spec: EngineSpec; x: number; y: number; z: number; }
@@ -186,7 +187,8 @@ const LAYOUTS: Record<string, (def: PodDef) => PodLayout> = {
       engineExtras: (pb, _L, hi) => {
         for (const sd of SIDES) {
           // Session 20: swept canards behind each intake, a long outboard pitot and a ventral keel
-          pb.brk('canard' + LR(sd), () => { for (const a of [1.05, -1.05]) pb.add('hull', plate([[0, 0], [0.9, 0], [0.1, 0.5], [-0.12, 0.5]], 0.035), M4.trs(sd * 1.7 + Math.sin(a) * 0.56, Math.cos(a) * 0.56, 5.3, 0, 0, -a), SEC); }); // Bruchteil
+          // (plan 3ME) titanium canards on leaf springs behind the blades of the bow, they bend while the racer brakes
+          pb.brk('canard' + LR(sd), () => { for (const a of [1.2, -1.2]) springCanard(pb, M4.trs(sd * 1.7 + Math.sin(a) * 0.572, Math.cos(a) * 0.572, 4.6, 0, 0, -a), -Math.sign(a), hi); }); // Bruchteil
           pb.add('chrome', tube([V(sd * 2.34, 0.06, 4.6), V(sd * 2.36, 0.06, 8.2)], 0.018, 2, 5));
           pb.add('dark', cyl(0.04, 0.04, 0.2, 6), M4.trs(sd * 2.3, 0.06, 4.7, 0, 0, Math.PI / 2));
           pb.add('hull', plate([[0, 0], [1.7, 0], [1.3, -0.16], [0.2, -0.16]], 0.03), M4.t(sd * 1.7, -0.6, 0.6), SEC);
