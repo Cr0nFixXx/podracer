@@ -78,7 +78,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 **Step:** 3D
 
 **Status:** `PENDING_CHECKS`
-
+**Anmerkung vom User:** Die cockpits sehen besser aus aber, viele wirken nicht futuristisch genug. Bitte verbessern.
 - **3D, alle Racer:** räumliches Hitzeflimmern, Schleier vor schnellen Verdichtern, Binderlicht auf Boden und Fels, gerechneter Strahl auch bei nahen Gegnern (ab Ultra). Abnahme im Bild erfüllt, höchstens 0,17 % ausgebrannte Pixel im Verfolger.
 - **Freigabe offen (3I, 3J):** Der Auftraggeber hat die 26 Cockpits noch nicht abgenommen ([Bericht](docs/verlauf/teil3/2026-12-27-cockpits.md)). Seine Anmerkung vom 26.12.: Cockpit wirkt „flach“, jeder Pod braucht ein eigenes. Beides ist umgesetzt.
 - **3I, alle 26 Racer:** `podConsoles.ts` mit einem eigenen Pult je Racer aus tiefen Bausteinen (Dosen, versenkte Schirme, Hauben, Röhren, Seitenkonsolen). `gauges.ts` kann 17 Arten von Anzeigen, alle mit Fahrdaten. Mindestschrift 15 Pixel, aus dem Abstand zum Auge berechnet. Kabinenlicht aus Instrumenten und Warnungen, Scheibe mit Staub, Reif und Tropfen aus `COAT`.
