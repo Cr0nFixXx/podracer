@@ -67,6 +67,15 @@ Die intakten Indexbereiche vor dem Ausblenden sichern. Verformungen über `softB
 3. **Schleier:** [podVeil.ts](../../src/game/podVeil.ts) misst die Deckung an den echten Schaufeln. `veilAmount` rechnet mit 60 Bildern je Sekunde, damit jeder Rechner dasselbe zeigt.
 4. **Binderlicht am Boden:** [podBinderLight.ts](../../src/game/podBinderLight.ts) liest die Szenentiefe. Kein Szenenlicht dafür: Es kostet jedes Material der Welt Texturplätze.
 
+**Schweben (27.12.2026):** [podHover.ts](../../src/game/podHover.ts) bewegt nur das Bild. `physics.ts` darf es nicht kennen (Test). Jeder Hubpunkt sitzt auf seinem Fleck Boden (`unevenness`, fest am Ort), die Nase hebt sich deshalb vor dem Heck. Wege stehen in `HOVER_LIMIT`, deutlich unter den 0,68 m Bodenluft der Physik. Neue Einflüsse über `Air`, nicht über den `PodState`.
+
+**Schaden im Bild (27.12.2026):**
+
+1. **Lose Teile:** [podLoose.ts](../../src/game/podLoose.ts) zeichnet den Indexbereich eines Bruchteils als eigenes Mesh mit geteilten Vertices. Eigene Normalen behalten: Eine Delle rechnet sie nur aus gezeichneten Dreiecken neu.
+2. **Dellen:** `softSkin` legt Falten in die Haut und schreibt `aMask.x`, daran platzt der Lack.
+3. **Zustände je Bank:** `woundSigns` in `render/heat.ts`. Partikel erst nach `updateWorldMatrix` auswerfen, sonst sitzen sie bei 300 km/h 1,4 m zu weit hinten.
+4. **Bildproben mit Partikeln:** je Schritt `g.update` **und** `g.render` aufrufen. Ohne Zeichnen bleiben die Matrizen stehen.
+
 **Segmentring:** Eine Klappe kann nicht größer werden als ihre Öffnung. Tuning „Luftbremse“ öffnet deshalb weitere Felder der Innenflanke (`innerMoving` in [podRings.ts](../../src/game/podRings.ts)).
 
 ## Audit und Grenzen

@@ -4,7 +4,7 @@ import { Btn, Panel, Slider, Toggle } from './common';
 
 type Upd = (fn: (p: Profile) => Profile) => void;
 /** Changing one of these keeps the selected preset; everything else switches it to "Benutzerdefiniert". */
-const KEEP: (keyof GfxSettings)[] = ['fov', 'showFps', 'bloomStrength', 'backend', 'engine', 'brightness', 'contrast', 'saturation', 'tone', 'camShake', 'camTilt'];
+const KEEP: (keyof GfxSettings)[] = ['fov', 'showFps', 'bloomStrength', 'backend', 'engine', 'brightness', 'contrast', 'saturation', 'tone', 'camShake', 'camTilt', 'hoverLife'];
 const NAMES: Record<Preset, string> = { low: 'Niedrig', medium: 'Mittel', high: 'Hoch', ultra: 'Ultra', extreme: 'Extrem' };
 const TABS = [['bild', 'Bild'], ['licht', 'Licht'], ['flaeche', 'Oberfläche'], ['luft', 'Luft & Effekte'], ['kamera', 'Kamera'], ['welt', 'Welt & System']] as const;
 type Tab = (typeof TABS)[number][0];
@@ -146,6 +146,7 @@ export function GfxPanels({ profile, update }: { profile: Profile; update: Upd }
         <Panel title="Bewegung">
           <Slider label="Kamerawackeln" value={g.camShake ?? 1} min={0} max={1.5} step={0.05} onChange={v => set('camShake', v)} fmt={off} />
           <Slider label="Kameraneigung" value={g.camTilt ?? 1} min={0} max={1.5} step={0.05} onChange={v => set('camTilt', v)} fmt={off} />
+          <Slider label="Schwebeunruhe der Pods" value={g.hoverLife ?? 1} min={0} max={2} step={0.05} onChange={v => set('hoverLife', v)} fmt={off} />
         </Panel>
         <Panel title="Unschärfe" className="col-span-2">
           <Toggle label={next ? 'Bewegungsunschärfe' : 'Geschwindigkeits-Unschärfe'} cost={1} value={g.motionBlur} onChange={v => set('motionBlur', v)} />

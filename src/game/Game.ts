@@ -43,6 +43,7 @@ import { retainedWater } from './visor';
 import { BOOST_TRIP, SMOKE_START } from './failure';
 import { Overload } from './render/heat';
 import { buildPodModel, setPodLodScale } from './podModel';
+import { feedAir, setHoverLife } from './podHover';
 import { Particles, dustShade, mineMotes, moonDustRoom, moonWakeFar, rivalTrailReach } from './particles';
 import { createPost } from './render/pipeline';
 import { setupPodCascades } from './render/cascades';
@@ -331,7 +332,7 @@ export class Game {
     // 2026-11-23 (user): on Malastare it rains methane – green drops, wetness, spray, lightning and lens drops; the boost sets it alight
     if (build.methane) { this.methaneSpray = new THREE.Color(0.5, 0.72, 0.3); this.methaneFlame = new THREE.Color(METHANE.flame).multiplyScalar(1.25); this.sky.uniforms.flashCol.value.setRGB(...METHANE.flash); }
     WEATHER.tint.value.setRGB(...(build.methane ? METHANE.wet : [1, 1, 1] as [number, number, number])); // (a global of all ground materials: set for every race)
-    this.wxQ = [0, 0.5, 1][gfx.weatherFx ?? 2] ?? 1; setPodLodScale(gfx.podDetail ?? 1);
+    this.wxQ = [0, 0.5, 1][gfx.weatherFx ?? 2] ?? 1; setPodLodScale(gfx.podDetail ?? 1); setHoverLife(gfx.hoverLife ?? 1);
     this.windAz = theme.sunAz * Math.PI / 180 + 1.1;
     this.weather = new WeatherFx(fx, this.particles, this.scene, this.windAz, build.bolt, build.methane); this.weather.quality = this.wxQ;
     this.scene.add(this.particles.group); this.scene.add(this.debris.mesh); this.scene.add(this.scrap.mesh);
@@ -803,6 +804,7 @@ export class Game {
       const wet = sample?.lake && !sample.roof && splashes(surfaceOf(sample.surf));
       water.settle(dt, wet ? this.sea : undefined);
     }
+    feedAir(this.pods, q => surfaceOf(this.td.paths[q.path]?.samples[q.idx]?.surf).grip, this.weather.gust * Math.min(1, this.env.wind * 0.6 + this.env.gustAmt) * (1 - this.cover));
     for (const v of this.views) this.withView(v, () => {
       if (this.env.wind > 0.6 && this.cover < 0.5 && this.state === 'race') this.player.shake = Math.max(this.player.shake, this.weather.gust * (this.env.wind - 0.5) * 0.22); // storm gusts buffet the pod
       this.updateLens(dt); this.watchStuck(dt);
@@ -1270,7 +1272,7 @@ export class Game {
     if (g.renderScale !== prev.renderScale) this.resize();
     for (const v of this.views) if (v.post instanceof NextPost) v.post.tune(g);
     applyTuning(g); RELIEF.value = g.reliefDepth ?? 1;
-    this.world.setLodBias(g.lodBias ?? 1); setPodLodScale(g.podDetail ?? 1);
+    this.world.setLodBias(g.lodBias ?? 1); setPodLodScale(g.podDetail ?? 1); setHoverLife(g.hoverLife ?? 1);
     this.wxQ = [0, 0.5, 1][g.weatherFx ?? 2] ?? 1; this.weather.quality = this.wxQ; this.envDirty = true; // also re-applies fog density (draw distance)
     if (g.particles !== prev.particles) this.particles.amount = g.particles;
     { const vq = g.volumetrics ?? 2; this.fog.hOn.value = vq > 0 ? 1 : 0; this.fog.bankOn.value = vq >= 2 ? 1 : 0; // fog layers + light cones

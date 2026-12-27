@@ -232,6 +232,7 @@ export interface SteerPose {
   gimbalX: number; gimbalY: number;
   ckYaw: number; ckRollAdd: number;
   cableSag: number; cableWhip: number;
+  /** cockpit on its own air cushion (podHover.ts) */ ckLift: number; ckPitch: number;
 }
 
 /** Small visual motion on top of the physical suspension, never a new floor. */
@@ -264,7 +265,7 @@ export class SteerRig {
     liftL: 0, liftR: 0, shift: 0,
     rollL: 0, rollR: 0, yawL: 0, yawR: 0, pitchL: 0, pitchR: 0,
     dzL: 0, dzR: 0, gimbalX: 0, gimbalY: 0, ckYaw: 0, ckRollAdd: 0,
-    cableSag: 0.14, cableWhip: 0,
+    cableSag: 0.14, cableWhip: 0, ckLift: 0, ckPitch: 0,
   };
 
   step(

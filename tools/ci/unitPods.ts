@@ -15,12 +15,17 @@ import { CH, DIGIT0, FACE, GaugeRig, GaugeSheet, GLYPHS, glyphAtlas, ATLAS_COLS,
 import { cockpitGeo } from '../../src/game/podCockpits';
 import { CONSOLES } from '../../src/game/podConsoles';
 import { seatCamera } from '../../src/game/playerView';
-import { heightAt, hotSpots, landing, Overload, signs, SIGNS, throwSpark } from '../../src/game/render/heat';
+import { heightAt, hotSpots, landing, Overload, signs, SIGNS, throwSpark, woundSigns } from '../../src/game/render/heat';
+import { LooseParts, looseness, LOOSE_FROM } from '../../src/game/podLoose';
+import { damageModel } from '../../src/game/podDamage';
+import { Chassis } from '../../src/game/softBody';
+import { softSkin } from '../../src/game/softSkin';
 import { podLayout } from '../../src/game/podLayouts';
 import { jetBoxes, jetRuns } from '../../src/game/render/exhaust';
 import { bladeCover, veilAmount, veilGeometry } from '../../src/game/podVeil';
 import { HeatColumns } from '../../src/game/podHaze';
 import type { PodState } from '../../src/game/physics';
+import { feedAir, HOVER_LIMIT, HoverPads, setHoverLife, stillAir, unevenness, type Air, type Flyer } from '../../src/game/podHover';
 import { engineExtent } from '../../src/game/podParts';
 
 export interface Bench {
@@ -255,6 +260,65 @@ export function podTests({ test, ok, eq }: Bench) {
     const at = (k: number) => h.from[k].value.z; ok(Math.abs(at(6) + 30) < 1 && Math.abs(at(8) + 42) < 1, `nearest first, in view space (${at(6).toFixed(1)}, ${at(8).toFixed(1)})`);
     for (let k = 0; k < 4; k++) ok(h.to[k].value.z > h.from[k].value.z, 'the column flows towards the camera behind the pod');
     me.dead = 1; for (let i = 0; i < 240; i++) h.feed(cam as never, me, [me], i / 60, 1, 1 / 60); eq(used().filter(Boolean).length, 0, 'a wreck shimmers'); ok(h.strength.value < 0.01, 'fades out');
+  });
+  {
+    // a pod on a straight, `speed` m/s for `secs` seconds; returns every pose
+    const fly = (o: { speed?: number; traction?: number; air?: Partial<Air>; hpL?: number; hpR?: number; fps?: number; secs?: number; drop?: number; grounded?: boolean } = {}) => {
+      const pads = new HoverPads([[-2.6, 3], [2.6, 3], [0, -3]], o.traction ?? 0.6, 1.3), me: Flyer = { pos: { x: 40, y: 5, z: 0 }, vel: { x: 0, y: 0, z: o.speed ?? 110 }, yaw: 0, grounded: o.grounded ?? true }, fps = o.fps ?? 60, out: { t: number; yL: number; yR: number; pitchL: number; rollL: number; ckY: number }[] = [];
+      for (let i = 0; i <= (o.secs ?? 8) * fps; i++) { const t = i / fps; me.pos.z = me.vel.z * t; me.vel.y = o.drop && t > 1 && t < 1.12 ? o.drop : 0; const p = pads.step(t, me, { ...stillAir(), ...o.air }, 1, 0, o.hpL ?? 1, o.hpR ?? 1); out.push({ t, yL: p.yL, yR: p.yR, pitchL: p.pitchL, rollL: p.rollL, ckY: p.ckY }); }
+      return out;
+    };
+    const span = (a: number[]) => Math.max(...a) - Math.min(...a), rms = (a: number[]) => Math.sqrt(a.reduce((n, v) => n + v * v, 0) / a.length);
+    test('Schweben: the pod lives at speed, lies still when it stands, and never leaves its travel whatever happens to it', () => {
+      const run = fly(), rest = fly({ speed: 0 });
+      ok(span(run.map(p => p.yL)) > 0.05 && span(run.map(p => p.pitchL)) > 0.008, `too calm: ${span(run.map(p => p.yL)).toFixed(3)} m`); ok(span(rest.map(p => p.yL)) < 0.012, 'trembles on the grid');
+      ok(rms(run.map(p => p.yL - p.yR)) > 0.008, 'both engines move as one'); ok(rms(run.map(p => p.ckY - (p.yL + p.yR) / 2)) > 0.006, 'the cockpit is bolted to the engines');
+      const worst = fly({ speed: 250, traction: 0.2, air: { gust: 1, wake: 1, rough: 1 }, hpL: 0.02, hpR: 0.02, drop: -38, secs: 20 });
+      for (const p of worst) ok(Math.abs(p.yL) <= HOVER_LIMIT.y + 0.02 && Math.abs(p.pitchL) <= HOVER_LIMIT.pitch + 1e-9 && Math.abs(p.rollL) <= HOVER_LIMIT.roll + 1e-9 && Math.abs(p.ckY) <= HOVER_LIMIT.ckY + 1e-9 && Number.isFinite(p.yR), `past its travel at ${p.t.toFixed(2)} s`);
+    });
+    test('Schweben: light pods are nervous, heavy ones calm; gusts, dirty air, loose ground and a dying engine each show', () => {
+      const y = (o: Parameters<typeof fly>[0]) => rms(fly({ secs: 14, ...o }).map(p => p.yL)); const calm = y({});
+      ok(y({ traction: 0.4 }) > 1.25 * y({ traction: 0.9 }), 'traction makes no difference'); ok(y({ air: { rough: 0.8 } }) > 1.4 * calm, 'loose ground'); ok(y({ air: { gust: 1 } }) > 1.1 * calm, 'gust'); ok(y({ air: { wake: 1 } }) > 1.1 * calm, 'wake');
+      const ill = fly({ hpL: 0.05, secs: 14 }); ok(Math.min(...ill.map(p => p.yL)) < Math.min(...ill.map(p => p.yR)) - 0.03, 'the failing engine does not drop');
+    });
+    test('Schweben: a bump lifts the nose first, a landing sinks and swings back, and the frame rate changes nothing', () => {
+      ok([0, 10, 20, 30].every(x => Math.abs(unevenness(x, x * 2)) <= 1.1), 'ground out of range');
+      const land = fly({ speed: 0, drop: -14, secs: 5 }), after = land.filter(p => p.t > 1.02); ok(span(after.map(p => p.yL)) > 0.05, 'the landing does not show'); ok(Math.abs(land[land.length - 1].yL) < 0.012, 'still swinging after four seconds');
+      const slow = fly({ fps: 30 }), fast = fly({ fps: 120 }); let off = 0; for (const p of slow.filter(q => q.t > 1)) off = Math.max(off, Math.abs(p.yL - fast[Math.round(p.t * 120)].yL)); ok(off < 0.03, `30 and 120 pictures a second differ by ${off.toFixed(3)} m`);
+    });
+    test('Schweben: the slider scales the picture, the air reaches only the pod behind, and nobody writes to the race', () => {
+      setHoverLife(0); const still = fly({ secs: 3 }); setHoverLife(2); const wild = fly({ secs: 3 }); setHoverLife(1); eq(Math.max(...still.map(p => Math.abs(p.yL))), 0, 'slider at 0'); ok(span(wild.map(p => p.yL)) > 1.7 * span(fly({ secs: 3 }).map(p => p.yL)), 'slider at 2');
+      const pod = (x: number, z: number, dead = 0) => ({ pos: { x, y: 3, z }, vel: { x: 0, y: 0, z: 100 }, yaw: 0, dead, visual: { air: stillAir() } }), lead = pod(0, 14), me = pod(0.5, 0), aside = pod(20, 0), wreck = pod(30, 40, 1), behind = pod(30, 28), all = [lead, me, aside, wreck, behind], before = JSON.stringify(all.map(({ visual: _v, ...p }) => p));
+      feedAir(all, () => 0.6, 0.5); ok(me.visual.air.wake > 0.35, 'no wake'); eq([lead, aside, behind].map(p => p.visual.air.wake), [0, 0, 0], 'wake where there is none'); eq(+me.visual.air.rough.toFixed(3), 0.4, 'ground'); eq(JSON.stringify(all.map(({ visual: _v, ...p }) => p)), before, 'the race was touched');
+      ok(!/podHover/.test(fs.readFileSync('src/game/physics.ts', 'utf8')), 'physics.ts must not know the picture');
+    });
+  }
+  test('Schaden: a part comes loose just above its step, all 26 racers, and goes back into the hull as it was', () => {
+    eq([looseness(50 + LOOSE_FROM, 50, false), looseness(50, 50, false), looseness(20, 50, true)], [0, 1, 0], 'when');
+    for (const def of PODS) {
+      const a = assembleHero(def, segFor(3, false), PILOTS.find(p => p.id === def.pilotId)!.head), root = new THREE.Group(), at = new Map<string, THREE.Mesh>(), hidden = new Set<string>(), parts = damageModel(def.id).parts;
+      a.banks.forEach((b, i) => b.buckets.forEach((g, k) => { const m = new THREE.Mesh(g); root.add(m); at.set(`${i}/${k}`, m); })); a.cockpit.forEach((g, k) => { const m = new THREE.Mesh(g); root.add(m); at.set(`cockpit/${k}`, m); });
+      const was = new Map([...at].map(([k, m]) => [k, Float32Array.from(m.geometry.attributes.normal.array)])), count = root.children.length;
+      const loose = new LooseParts(parts, a.breaks, (w, k) => { const m = at.get(`${w}/${k}`); return m && { m: m as never, full: m.geometry.index!.array }; }, (id, off) => { if (off) hidden.add(id); else hidden.delete(id); }, () => new THREE.Vector3() as never);
+      const show = parts.filter(p => a.breaks.get(p.id)?.ranges.some(q => q.key !== 'glow' && q.key !== 'glass'));
+      loose.step(1, 100, 100, 0, 90); eq(loose.active, 0, `${def.id}: loose when intact`);
+      loose.step(1.1, 1, 1, 0, 90); eq(loose.active, show.length, `${def.id}: parts that come loose`); eq(hidden.size, show.length, `${def.id}: cut out of the hull`);
+      for (const g of root.children.slice(count)) ok(g.position.length() < 12 && Math.abs(g.quaternion.w) > 0.98, `${def.id}: ${g.name} tears itself off`);
+      const mask = (1 << parts.length) - 1; loose.step(1.2, 1, 1, mask & 1, 90); if (show.includes(parts[0])) ok(hidden.has(parts[0].id), `${def.id}: a lost part comes back`);
+      for (const m of at.values()) { const n = m.geometry.attributes.normal as THREE.BufferAttribute; n.array.fill(0); } // (a dent recalculated them without the loose panels)
+      loose.step(1.3, 100, 100, mask & 1, 90); eq([loose.active, root.children.length], [0, count], `${def.id}: left over`);
+      for (const p of show) for (const q of a.breaks.get(p.id)!.ranges) { if (p === parts[0] || q.key === 'glow' || q.key === 'glass') continue; /* (the first one is lost: it stays cut out) */ const m = at.get(`${q.where}/${q.key}`)!, v = m.geometry.index!.getX(q.start), n = m.geometry.attributes.normal, w = was.get(`${q.where}/${q.key}`)!; ok(Math.hypot(n.getX(v) - w[v * 3], n.getY(v) - w[v * 3 + 1], n.getZ(v) - w[v * 3 + 2]) < 1e-6, `${def.id} ${p.id}: lost its shading`); }
+    }
+  });
+  test('Schaden: steam first, then fire and misfires, never all at once on a healthy side', () => {
+    eq(woundSigns(100), { steam: 0, fire: 0, bang: 0 }, 'intact'); ok(woundSigns(55).steam > 0.9 && woundSigns(55).fire === 0, 'steam at 55 %'); const low = woundSigns(8); ok(low.steam === 0 && low.fire > 0.9 && low.bang > 0.9, 'burning at 8 %'); eq(woundSigns(0).bang, 0, 'a dead engine does not fire');
+  });
+  test('Schaden: a crushed barrel folds and loses its paint there, the far side and a repaired hull keep theirs', () => {
+    const def = PODS[25], a = assembleHero(def, segFor(3, false), PILOTS.find(p => p.id === def.pilotId)!.head), hull = a.banks[1].buckets.get('hull')!, pos = hull.attributes.position, mask = hull.attributes.aMask, p0 = Float32Array.from(pos.array), m0 = Uint8Array.from(mask.array as Uint8Array), skin = softSkin(a), c = new Chassis(def);
+    c.strike(1, 'side', 0, 30); for (let i = 0; i < 90; i++) c.advance(1 / 60, false); skin(c);
+    let bare = 0, deep = 0, far = 0; for (let i = 0; i < pos.count; i++) { const d = Math.hypot(pos.getX(i) - p0[i * 3], pos.getY(i) - p0[i * 3 + 1], pos.getZ(i) - p0[i * 3 + 2]), w = (mask.array as Uint8Array)[i * 4]; deep = Math.max(deep, d); if (w > m0[i * 4] + 60) bare++; if (d < 0.0119 && w !== m0[i * 4]) far++; ok((mask.array as Uint8Array)[i * 4 + 1] === m0[i * 4 + 1], 'only the wear channel'); }
+    ok(deep > 0.08 && deep < 0.55, `dent ${deep.toFixed(2)} m`); ok(bare > pos.count * 0.02, 'no bare metal'); eq(far, 0, 'paint lost where nothing is bent');
+    skin(undefined); ok(p0.every((v, i) => v === pos.array[i]) && m0.every((v, i) => v === (mask.array as Uint8Array)[i]), 'not as new after the reset');
   });
   test('Überlast: the signs come one after another, a cool healthy drive shows none', () => {
     const at = (h: number, over = 0, shut = false, hp = 100) => signs(h, over, shut, hp); ok(SIGNS.shimmer < SIGNS.glow && SIGNS.glow < SIGNS.spit && SIGNS.spit < SIGNS.rain, 'order');

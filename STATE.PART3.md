@@ -75,11 +75,13 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### CURRENT PART/STEP
 
-**Step:** 3D
+**Step:** 3F, 3G
 
 **Status:** `PENDING_CHECKS`
 
-- **3D, alle Racer:** räumliches Hitzeflimmern, Schleier vor schnellen Verdichtern, Binderlicht auf Boden und Fels, gerechneter Strahl auch bei nahen Gegnern (ab Ultra). Abnahme im Bild erfüllt, höchstens 0,17 % ausgebrannte Pixel im Verfolger.
+- **3D, alle Racer:** fertig im Bild (Hitzeflimmern, Schleier, Binderlicht am Boden, gerechneter Strahl der Gegner). Die erste Pflichtprüfung war rot: Dem Prüfaufbau in `shaderlimits.ts` fehlten die `userData`-Werte der neuen Materialien. Behoben, Wiederholung läuft mit 3F.
+- **3F, alle Racer:** vier Hubpunkte je Triebwerk, zwei am Cockpit (`podHover.ts`), Regler „Schwebeunruhe der Pods“. Nur Darstellung: `physics.ts` ist unverändert, Zeiten, KI und Online bleiben gleich.
+- **3G, Teil 1:** Teile lösen sich ab 9 Punkten über ihrer Schwelle und flattern (Spieler, ab Ultra), Falten und blankes Metall in Dellen, Dampf, Rumpfbrand, Fehlzündung, Löschschaum. Offen: neue Reißkanten der Bruchteile, lose Teile bei Gegnern, Notklammern.
 - **Freigabe offen (3I, 3J):** Der Auftraggeber hat die 26 Cockpits noch nicht abgenommen ([Bericht](docs/verlauf/teil3/2026-12-27-cockpits.md)). Seine Anmerkung vom 26.12.: Cockpit wirkt „flach“, jeder Pod braucht ein eigenes. Beides ist umgesetzt.
 - **3I, alle 26 Racer:** `podConsoles.ts` mit einem eigenen Pult je Racer aus tiefen Bausteinen (Dosen, versenkte Schirme, Hauben, Röhren, Seitenkonsolen). `gauges.ts` kann 17 Arten von Anzeigen, alle mit Fahrdaten. Mindestschrift 15 Pixel, aus dem Abstand zum Auge berechnet. Kabinenlicht aus Instrumenten und Warnungen, Scheibe mit Staub, Reif und Tropfen aus `COAT`.
 - **3J, alle 26 Racer ab Ultra:** Anzug mit Falten, Gurte, greifende Handschuhe und Hebel aus `pilotForge.ts`, Köpfe aus `pilotHeads.ts`: neun Kopftypen modelliert, Augen hinter Lidern, Fell, gefleckte Haut, sechs eigene Helme. Offen: Jubel, Porträts.
@@ -87,7 +89,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### NEXT STEP
 
-`bash tools/harness/gates.sh stand` auf der CPU-Maschine für diesen Commit auswerten. Danach den Branch von Teil 2 hier hinein mergen (Übergabe: „nach 3D“), wieder alle Pflichtprüfungen, dann 3F.
+`bash tools/harness/gates.sh stand` auf der CPU-Maschine für diesen Commit auswerten. Danach den Branch von Teil 2 hier hinein mergen (Übergabe: „nach 3D“; Vorschau zeigt Konflikte nur in `STATE.PART3.md` und `tools/ci/shaderlimits.ts`), wieder alle Pflichtprüfungen und eine Rundenfahrt.
 
 ### BITTEN AN TEIL 2
 
@@ -97,6 +99,8 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 #### FILES
 
+- `podHover.ts` (neu), `rotor.ts` (`ckLift`, `ckPitch`), `podModel.ts` (`float`, `air`), `Game.ts` (`feedAir`, `setHoverLife`), `settings.ts` und `GfxPanels.tsx` (`hoverLife`), `unitPods.ts` (vier Tests): 3F.
+- `podLoose.ts` (neu), `softSkin.ts` (Falten, `aMask.x`), `render/heat.ts` (`woundSigns`, `wounds`), `podModel.ts` (`loose`), `particles.ts` (nur `export` für `whirlStyle`), `unitPods.ts` (drei Tests): 3G.
 - `podHaze.ts`, `podVeil.ts`, `podBinderLight.ts` (neu), `render/exhaust.ts` (`march`, `rivalPlume`, `jetRuns`), `podModel.ts`, `rotor.ts` (`speed`), `render/grade.ts` (Block heat), `Game.ts` (ein Aufruf statt 40 Zeilen), `shaderlimits.ts`, `unitPods.ts` (drei Tests): 3D.
 - `pilotHeads.ts` (neu), `pilotForge.ts`: Köpfe, 3J.
 - `podConsoles.ts` (neu), `gauges.ts`, `gaugesMaterial.ts`: 26 Pulte, neue Anzeigearten, 3I. `podCockpits.ts`: altes Einheitspult entfernt, neuer Körper für alle Fahrer, Spanten in den Wannen. `podModel.ts`, `podMaterials.ts` (`cabinMaterials`, `weatherGlass`): Kabinenlicht und Scheibenwetter. `podKit.ts`: einfache Unterlegscheiben in Schraubenkränzen, spart bis zu 40.000 Dreiecke. `unitPods.ts`: Instrumententests für alle 26, `pods-baseline.json` neu gemessen.
@@ -122,7 +126,10 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 27.12. 01:38 | 3D | `THIS` | `bash tools/harness/gates.sh stand` | PENDING | |
+| 27.12. 02:00 | 3D, 3F, 3G | `THIS` | `bash tools/harness/gates.sh stand` | PENDING | |
+| 27.12. 02:00 | 3G | Arbeitsstand | Rennen `boonta`, 300 km/h, Zustand 100 bis 8 % und Reparatur, WebGPU; `Schaden:`, `damage`, `Bruchteil`, `soft`, `crush` | PASS | keine Meldung, 2 bis 4 lose Teile am Cinder, Rauch grau bei 30 %, schwarz bei 10 % |
+| 27.12. 02:00 | 3F | Arbeitsstand | `Schweben`, `steering anim`, `graphics:`; Rennen `boonta` 489 km/h, WebGPU | PASS | leichter Pod 18 cm Hub, schwerer 8 cm, im Stand 1 cm; 30 und 120 Bilder je Sekunde höchstens 3 cm auseinander |
+| 27.12. 01:38 | 3D | `b232118` | `bash tools/harness/gates.sh stand` | FAIL | Absturz im Modultest der Shadergrenzen: Testobjekt ohne `userData` für die neuen Materialien. Die übrigen vier Pflichtprüfungen grün |
 | 27.12. 01:38 | 3D | Arbeitsstand | Halle: Cinder, Cyclone, drei Gegner, WebGPU und WebGL2. Rennen `boonta` Tag und Nacht, 380 km/h mit Boost | PASS | keine Shadermeldung, Flimmern im Differenzbild nur hinter der heißen Luft, ausgebrannt 0,17 % (Tag) und 0,10 % (Nacht) |
 | 27.12. 01:38 | 3D | Arbeitsstand | `Strahl der Gegner`, `Schleier`, `Hitzeflimmern`, `exhaust:` | PASS | alle 26 Racer |
 | 27.12. 01:10 | 3I, 3J | `21b7b48` | `bash tools/harness/gates.sh stand` | PASS | alle fünf, 461 Modultests, alle Strecken, 717 s |
@@ -163,7 +170,9 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ## COMMITS
 
-- `THIS` 3D: Hitzeflimmern im Raum, Schaufelschleier, Binderlicht am Boden, gerechneter Strahl der Gegner.
+- `THIS` 3F: Hubpunkte. 3G: lose Teile, Falten, Schadenszustände.
+- davor 3D: Prüfaufbau der Shadergrenzen, schlanke Schockzellen.
+- `b232118` 3D: Hitzeflimmern im Raum, Schaufelschleier, Binderlicht am Boden, gerechneter Strahl der Gegner.
 - `21b7b48` 3I: freie Sicht bei Nautil und Manta, Test für acht Racer. 3J: modellierte Köpfe für alle Kopftypen.
 - `89e5d29` 3I: erster Versuch am Nautil, unzureichend.
 - `c431b8b` 3I: 26 eigene Pulte mit Tiefe, Kabinenlicht, Scheibenwetter. 3J: neuer Körper für alle Fahrer.
