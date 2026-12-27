@@ -116,6 +116,14 @@ Einen Ring an einem weiteren Racer:
 4. `paint` festlegen. Von hinten sieht man beim Bremsen die Innenseite, sie muss sich vom Rumpf abheben.
 5. Der Test „nothing else of the racer stands in the way“ prüft jeden Ring ohne weiteres Zutun. Danach `HULL=write UPDATE=write npm run check:pods` ohne `POD`, einzeln schreibt die Prüfung nichts.
 
+**Spreizkiemen (27.12.2026, Vrak):** Eine Kieme ist ein Feld im Segmentring mit Stahlkämmen an derselben Achse ([podGills.ts](../../src/game/podGills.ts)). Deckel und Kämme öffnen verschieden weit und fächern sich auf.
+
+1. Ring wie oben beschreiben und `gills: { combs, half, ram, foot, lug }` ergänzen (Muster `BRUTE_RING`). `thick` macht den Deckel dicker, `innerGain` hält getunte Innenklappen vom anderen Triebwerk fern.
+2. Kämme kosten keinen Zeichenaufruf: beim Spieler liegen sie im Mechanik-Mesh der Bank, beim Gegner als eigene Gelenke in der Hülle.
+3. Angeschraubtes endet bei `HardPoints.body.front`. Neue Teile am Rumpf müssen das lesen, sonst stehen sie im Schwenkbereich.
+4. Glühende Teile: `hot()` setzt die Hitze je Punkt. Sichtbar wird sie erst bei Boost oder nahe am Limit (`userData.glow`). Den Rand bei 0,45 bis 0,55 halten: kalt läuft er blau an, nahe am Limit glüht er dunkelrot. Darunter glüht er nie, darüber wirkt er im Stand wie Holz.
+5. Eigene Flächen (`Stock`) immer auf Umlaufsinn testen, nicht nur auf Normalen. Eine nach innen gedrehte Fläche fehlt im Bild ohne jede Meldung.
+
 **Polierte Flächen:** `pb.alloy = ALLOY.polished`, danach zurück auf `ALLOY.own`. Ohne sie zeigt Chrom auf „Ultra“ Oxidflecken und wirkt wie Elfenbein.
 
 ## Audit und Grenzen

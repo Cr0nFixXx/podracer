@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Session Branch:** `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`
 
-**Last Successful Commit:** `092e1cc` (Pflichtprüfung am 27.12. bestanden: 516 Modultests, alle fünf Prüfungen)
+**Last Successful Commit:** `4680a50` (Pflichtprüfung am 27.12. bestanden: 518 Modultests, alle fünf Prüfungen)
 
 **Remote:** `origin`
 
@@ -99,8 +99,9 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### NEXT STEP
 
-1. Pflichtprüfung für diesen Commit auswerten (CPU-Maschine, `/root/g.log`), dann Bildproben: WebGL2, Gegner nah und fern, Schaden bei 45, 30, 15 %, `wrecks()`, Rennen beim Bremsen. Danach Werksbild (`node /root/bin/werksbild.mjs brute`), Bericht und Regeln.
-2. Messläufe nur mit `/root/bin/reihe3.sh <SHA>` vergleichen und auf gleichen Zielpunkt achten.
+1. Pflichtprüfung für diesen Commit auswerten (CPU-Maschine, `/root/g.log`), dann 3MB abhaken.
+2. **3MC Tenroc 6-Fach** beginnen: Schuppenfächer als dritte Bauweise. Ein lackiertes Mittelstück je Triebwerk als Klappe, die Nachbarschuppen im Mechanik-Mesh mit eigenem Winkel und kleinerem Öffnungsgrad (Muster: Kämme in `podGills.ts`). Budget ist knapp: „Hoch“ 99.410 von 100.065, Ultra mit Anbauteilen rund 499.000 von 500.000.
+3. Messläufe nur mit `/root/bin/reihe3.sh <SHA>` vergleichen und auf gleichen Zielpunkt achten.
 
 ### BITTEN AN TEIL 2
 
@@ -145,7 +146,10 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 27.12. 16:39 | 3MB | `THIS` | `bash tools/harness/gates.sh stand` (CPU-Maschine) | PENDING | |
+| 27.12. 16:52 | 3MB | `THIS` | `bash tools/harness/gates.sh stand` (CPU-Maschine) | PENDING | nur Hitzewerte der Lamellen, Werksbild, Regeln und Bericht neu gegenüber `4680a50` |
+| 27.12. 16:48 | 3MB | Arbeitsstand | Rennen `boonta`, 277 km/h, Luftbremse, Hitze 25, 60 und 97 %, Tag und Nacht, WebGPU | PASS | keine Meldung, Kiemen im Verfolger erkennbar, Lamellen glühen am Limit |
+| 27.12. 16:42 | 3MB | `4680a50` | `bash tools/harness/gates.sh stand` (CPU-Maschine) | PASS | alle fünf, 518 Modultests, alle Strecken, 361 s |
+| 27.12. 16:38 | 3MB | `4680a50` | Gegner nah (Hoch, Ultra), Schaden 45, 30, 15 %, `wrecks()`, WebGL2 acht Ansichten | PASS | keine Meldung, 26 Wracks in Ordnung |
 | 27.12. 16:36 | 3MB | Arbeitsstand | Pod-Audit aller 26 nach `HULL=write` und `UPDATE=write`, danach ohne Schalter | PASS | nur `brute` geändert: „Niedrig“ 29.066 von 32.165, „Hoch“ 44.738 von 47.866, Ultra 298.532, Hülle 1 cm höher, gleich breit, Kollisionsformen gleich |
 | 27.12. 16:33 | 3MB | Arbeitsstand | `Spreizkiemen`, `Schweißnaht` | FAIL | zwei echte Fehler: Raupen nach innen gedreht (unsichtbar), Querholm stach 38 mm in den Deckel. Behoben, danach PASS |
 | 27.12. 16:28 | 3MB | Arbeitsstand | `Segmentring`, `kit`, `Anbauteile`, `refit`, `Bruch`, `Schaden`, `servos`, `Treffermarken`, `soft`, `Verform`, `Fernstufe` | PASS | `Segmentring` zuerst FAIL: Rohre, Stellzylinder, Wartungsklappe und Zierleiste standen im Schwenkbereich |
@@ -247,7 +251,8 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ## COMMITS
 
-- `THIS` 3MB: Spreizkiemen am Vrak, geteilter Rückenkühler, Stahlfinnen, Schweißnähte.
+- `THIS` 3MB: Anlauffarben der Lamellen, Werksbild, Regeln, Bericht.
+- `4680a50` 3MB: Spreizkiemen am Vrak, geteilter Rückenkühler, Stahlfinnen, Schweißnähte.
 - `f08f2d0` Quittung für 3MA (`092e1cc`).
 - `092e1cc` 3MA: Fernstufe in den Farben der Nahstufe, Werksbilder von Aurora und Cinder.
 - `d219827` Quittung für 3MA (`74bfaf4`).

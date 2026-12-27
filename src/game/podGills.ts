@@ -67,7 +67,7 @@ export function gillBay(pb: PartBuilder, ring: SegmentRing, seg: number) {
     pb.alloy = ALLOY.titan;
     for (let k = 0; k < count; k++) {
       const z = z0 + 0.12 + (len - 0.22) * k / (count - 1);
-      pb.add('steel', hot(lathe(prof([[f - 0.004, z - 0.013, 1], [f + high, z - 0.008, 1], [f + high, z + 0.008, 1], [f - 0.004, z + 0.013, 1]]), lv === 2 ? 8 : lv ? 5 : 2, 0, a - w, 2 * w), (x, y) => 1 - 0.4 * (hypot(x, y) - f) / high));
+      pb.add('steel', hot(lathe(prof([[f - 0.004, z - 0.013, 1], [f + high, z - 0.008, 1], [f + high, z + 0.008, 1], [f - 0.004, z + 0.013, 1]]), lv === 2 ? 8 : lv ? 5 : 2, 0, a - w, 2 * w), (x, y) => 1 - 0.45 * (hypot(x, y) - f) / high));
     }
     pb.alloy = ALLOY.own;
     if (lv) for (const s of [-1, 1]) pb.add('copper', cyl(0.017, 0.017, len * 0.96, 8).rotateX(PI / 2), at(a + s * (w + 0.022), f + 0.02, mid)); // feed and return of the fins
@@ -93,7 +93,7 @@ export function spineCooler(pb: PartBuilder, R: number, zA: number, zB: number, 
     const z = zA + (zB - zA) * k / (n - 1), xo = outer(z), xi = inner(z), peak = xo - 0.09, y0 = notch + (crest - notch) * (xi - R * 0.067) / (peak - R * 0.067);
     for (const s of [-1, 1]) {
       const pts: P2[] = [[s * xi, low(xi)], [s * xo, low(xo)], [s * xo, crest - 0.08], [s * peak, crest], [s * xi, y0]];
-      const g = hot(lv ? sheet(pts, 0.018, 0.003, lv === 2) : prism(pts, 0.03), (x, y) => (1 - 0.62 * (Math.abs(x) - xi) / (xo - xi)) * (1 - 0.3 * (y - low(xo)) / (crest - low(xo))));
+      const g = hot(lv ? sheet(pts, 0.018, 0.003, lv === 2) : prism(pts, 0.03), (x, y) => (1 - 0.5 * (Math.abs(x) - xi) / (xo - xi)) * (1 - 0.12 * (y - low(xo)) / (crest - low(xo)))); // (blue at the rim when cold, dull red there near the limit)
       pb.add('steel', g.translate(0, -R, 0).rotateX(-0.3), M4.t(0, R, z));
     }
   }
