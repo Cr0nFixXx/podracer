@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`
 
-**Last Successful Commit:** `e9532c74e46c2efaa533c4e601f96654eb3a7515`
+**Last Successful Commit:** `b3a6894a86ff384fd920150c8a2fa01dc8bfd6a6`
 
 **Remote:** `origin`
 
@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 27
+**Session Number:** 28
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -60,7 +60,7 @@ Part of the Skill: arena-wa-state
    - [x] *2K: Tatooine: Weltsatz*
    - [x] *2KA: Boonta-Kessel*
    - [x] *2KB: Mos-Espa-Arena*
-   - [ ] *2KC: Dünenpass-Sprint*
+   - [x] *2KC: Dünenpass-Sprint*
    - [ ] *2L: Ando Prime: Weltsatz*
    - [ ] *2LA: Frostspalt-Ring*
    - [ ] *2LB: Heulerschlucht-Sprint*
@@ -101,17 +101,17 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2KC
+**Step:** 2L
 
-**Status:** `PENDING_CHECKS`
+**Status:** `IN_PROGRESS`
 
-2KC ist gebaut und angesehen ([Bericht](docs/verlauf/2026-12-27-duenenpass.md)). Es fehlen die Pflichtprüfungen auf dem veröffentlichten Stand.
+2KC ist abgenommen. 2L ist begonnen: Gletschereis mit sichtbarem Inneren (`render/glacier.ts`) auf See, Eisfeld und Eisbögen, geschnitzte Eisbögen statt blauer Ringe. Dieser Zwischenstand stammt von der GPU-Sandbox und ist noch nicht geprüft. Offen: Eis der Piste, Albedo-Probe, Hängegletscher, Eistürme, Schneewechten, Lawinenkegel, vier Erzählorte, Heizmatten und Feuerkörbe am Start.
 
 **Vorgabe des Auftraggebers (25.12.2026):** keine Bildproben auf der RTX 4090 mehr anfordern, Leistungsmessungen erst im Optimierungsteil. Starke Einbrüche meldet er selbst. Bildproben laufen auf der GPU-Sandbox ([Regeln](docs/regeln/tests.md)).
 
 ### NEXT STEP
 
-`/root/gates.txt` auf der CPU-Sandbox für den Commit dieses Standes auswerten, 2KC abhaken, dann **2L (Ando Prime: Weltsatz)** nach PLAN.PART2.md und PLAN.WORLDS.md.
+2L fertigstellen: Bögen `frost` und `howler` auf der GPU-Sandbox ansehen (`/root/bin/eis1.sh`), Mängel beheben, Albedo-Probe nach PLAN.WORLDS.md, dann `gates.sh`.
 
 **Vor dem Übertragen auf eine Render-Sandbox:** erst `diff -rq` gegen den Commit. Dort lag am 26.12. nicht committete Arbeit, die ein `rsync --delete` fast gelöscht hätte.
 
@@ -121,6 +121,7 @@ Part of the Skill: arena-wa-state
 
 #### FILES
 
+- `src/game/render/glacier.ts` (neu), `groundOptions.ts`, `materials.ts`, `landmarks.ts`, `rockField.ts`, `world.ts`: Gletschereis und geschnitzte Eisbögen, Zwischenstand (2L).
 - `src/game/courses/dunepass.ts`, `duneSand.ts` (neu), `shared.ts`, `index.ts`, `world.ts`, `terrainMaterial.ts`, `rockField.ts`, `data.ts`: Orte des Dünenpass-Sprints, Dünensand im Gelände, Überhang, Grat, Sonnenstand 135° (2KC).
 - `src/game/trackDetail.ts`: Energiezaun aus drei Strahlen statt gefüllter Fläche (alle Strecken).
 - `src/game/buildings/skin.ts`, `kit.ts`: Lehmputz als eigene Materialart.
@@ -313,8 +314,8 @@ Part of the Skill: arena-wa-state
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-27T03:42Z | 2KC | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
-| 2026-12-27T03:38Z | 2KC | `THIS` | Bildproben aller Orte, dazu boonta, mosespa, frost, WebGPU auf der Radeon Pro VII, `sh=3&tex=1024&aa=smaa` | PASS | 0 Fehler, 0 Warnungen. [Bilder](docs/verlauf/2026-12-27-duenenpass/orte.jpg) |
+| 2026-12-27T03:50Z | 2KC | `b3a6894a86ff384fd920150c8a2fa01dc8bfd6a6` | gates.sh auf der CPU-Sandbox | PASS | parallel.mjs 260 s, 471 Modultests, 17 Strecken, Relay, HTTP 200, alle Exit 0, 0 geänderte Dateien. |
+| 2026-12-27T03:38Z | 2KC | `b3a6894a86ff384fd920150c8a2fa01dc8bfd6a6` | Bildproben aller Orte, dazu boonta, mosespa, frost, WebGPU auf der Radeon Pro VII, `sh=3&tex=1024&aa=smaa` | PASS | 0 Fehler, 0 Warnungen. [Bilder](docs/verlauf/2026-12-27-duenenpass/orte.jpg) |
 | 2026-12-27T02:27Z | 2KB | `e9532c74e46c2efaa533c4e601f96654eb3a7515` | gates.sh auf der CPU-Sandbox | PASS | parallel.mjs 268 s, 17 Strecken, Relay, HTTP 200, alle Exit 0, 0 geänderte Dateien. |
 | 2026-12-27T02:33Z | 2KB | `e9532c74e46c2efaa533c4e601f96654eb3a7515` | Bildproben aller Orte, WebGPU auf der Radeon Pro VII, `sh=3&tex=1024&aa=smaa` | PASS | 0 Fehler, 0 Warnungen. [Bilder](docs/verlauf/2026-12-27-mosespa/orte.jpg) |
 | 2026-12-27T02:14Z | 2KA | `9ab011e685c17f05cd698c175405b45eb44ac743` | gates.sh auf der CPU-Sandbox | PASS | 466 Modultests, 17 Strecken, Relay, HTTP 200, alle Exit 0. |
@@ -539,7 +540,8 @@ Part of the Skill: arena-wa-state
 
 ## COMMITS
 
-- **`THIS`:** 2KC: Sicheldünen, Überhang, Windfänger, Grat vor beiden Sonnen. Energiezaun ohne Farbstreifen, Lehmputz.
+- **`THIS`:** 2KC: Quittung. 2L: Zwischenstand aus der GPU-Sandbox gesichert, noch nicht geprüft.
+- **`b3a6894a86ff384fd920150c8a2fa01dc8bfd6a6`:** 2KC: Sicheldünen, Überhang, Windfänger, Grat vor beiden Sonnen. Energiezaun ohne Farbstreifen, Lehmputz.
 - **`475afa5e9e98fc199b5cea7ced21456b8d18ce09`:** 2KB: Quittung. 2KC: Zwischenstand aus der GPU-Sandbox gesichert.
 - **`e9532c74e46c2efaa533c4e601f96654eb3a7515`:** 2KA: Quittung. 2KB: Felsenrund, Magnetkran, Rümpfe auf der Salzpfanne, Tautürme, trockenes Flussbett.
 - **`9ab011e685c17f05cd698c175405b45eb44ac743`:** 2KA: Karawanengänge mit Einbrüchen, durchbohrte Felswand, Fangnetze mit Lastgleiter, Wasserrinne.

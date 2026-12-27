@@ -12,7 +12,7 @@ import { TUNNEL_SHOULDER, mulberry32, tunnelArc, tunnelProfile, type Path, type 
 import { borderRocks, ROCK_VARIANTS } from './borderRocks';
 import { type BuildingSet, buildingSet, dice, pieceQuality, StartArea } from './buildings';
 import { buildColumn, buildMouth } from './buildings/pieces';
-import { archRock, carve, Variety, type Family } from './rockField';
+import { archRock, carve, Variety, type Family, seracRock } from './rockField';
 import { prepareRocks, REACH_DIRS, RockField, rockForms, rockGeometryOf, type RockForm, type RockSpot } from './rockKit';
 import { bankGeometry, wander } from './roadBank';
 import { bedHeight, canScatter, forkSoil } from './roadBed';
@@ -34,6 +34,7 @@ import { addTrackDetail } from './trackDetail';
 import { GROUND_ORDER, registerScenery, StaticBatcher } from './trackMesh';
 import { pylonGeometry, crystalClusterGeometry, rockGeometry } from './decorGeo';
 import { addFarLand, addSkyline, buildTerrain, keepLand, makeTerrainField, recallLand, terrainCell, terrainCorners, terrainMeshHeight } from './terrain';
+import { GLACIER, glacierSkin } from './render/glacier';
 import { nearGround, type NearGround } from './nearGround';
 import { groundWithRelief } from './nearRelief';
 import { clipOutside } from './meshClip';
@@ -196,6 +197,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     puddles: theme.ambient === 'rain' ? 0.38 : 0.24, rain: theme.ambient === 'rain',
     snow: theme.id === 'ice' ? 1 : theme.ambient === 'snow' ? 0.7 : 0, macro: 0.14, detail: 0.42, bump, displace: disp,
     micro: 0.92, microScale: [(2 * hwAvg) / 1.7, Math.max(24, hwAvg * 1.4) / 1.7],
+    glacier: theme.road === 'ice' && core ? GLACIER.road : undefined,
     envMapIntensity: theme.road === 'ice' ? 1.6 : 0.65, emissive: theme.barrierColor, emissiveIntensity: 1.2,
     // glint grains (2026-12-05) in the snow that lies on the built road of a snow world
     glint: theme.id === 'ice' || theme.ambient === 'snow' ? 0.8 : 0, glintOn: 'snow',
@@ -1956,9 +1958,10 @@ function scatterDecor(
       // Nothing grows on Tatooine (client, 26 Dec 2026). The dice that set 280 cacti here are still thrown: whatever is placed after them keeps its spot.
       case 'bare': for (let v = 0; v < 2; v++) place(NONE, PLAIN, 140, 10, 300, 0.8, 1.65, { foot: 1.5, keepDry: true, nothing: true }); break;
       case 'iceSpikes': {
-        // Faceted glacial shard clusters. Flicker-free standard material (avoids dual-BRDF clearcoat fireflies)
-        const im = new THREE.MeshStandardMaterial({ color: '#a8dcff', roughness: 0.16, metalness: 0.12, emissive: '#2a6a9a', emissiveIntensity: 0.3, flatShading: true }); disp.push(im);
-        for (let v = 0; v < 2; v++) place(crystalClusterGeometry(3 + v * 4, gq >= 2 ? 7 : 5, 1.0, 0.3, 2.3, 0.55), im, 190, 8, 500, 2, 8, { foot: 1.3, scaleY: [2, 6], tilt: 0.35, colors: ['#ffffff', '#d8f0ff', '#c0e4ff'] });
+        // Towers of glacier ice, broken off upright and leaning, with old snow on their heads (plan step 2L). The dice are thrown as for the
+        // spikes of blue plastic that stood here, so everything placed after them keeps its spot.
+        const im = glacierSkin(); disp.push(im); const cell = gq >= 3 ? 0.13 : gq === 2 ? 0.16 : 0.22;
+        for (let v = 0; v < 2; v++) place(rockGeometryOf(carve(seracRock(3 + v * 4), cell), `serac${v}`), im, 190, 8, 500, 2, 8, { foot: 1.3, scaleY: [0.95, 1.5], tilt: 0.1, colors: ['#ffffff', '#f1f7fa', '#e4eef4'] });
         break;
       }
       case 'pines': {
@@ -1996,7 +1999,7 @@ function scatterDecor(
       }
       case 'flyers': break; // the craft that fly here: flyers.ts (2026-11-25; until then 40 airships stood in the sky)
       case 'pylons': {
-        const pm = new THREE.MeshStandardMaterial({ color: '#606878', metalness: 0.9, roughness: 0.28, emissive: theme.barrierColor, emissiveIntensity: 0.38 }); disp.push(pm);
+        const pm = new THREE.MeshStandardMaterial({ color: '#606878', metalness: 0.9, roughness: 0.28, emissive: theme.barrierColor, emissiveIntensity: 0.035 }); if (theme.id === 'ice') { pm.color.set('#8d969d'); pm.roughness = 0.6; pm.metalness = 0.55; } // (they glowed all over in the colour of the barriers) disp.push(pm);
         place(pylonGeometry(), pm, 90, 30, 900, 1, 2, { foot: 3.2 }); break;
       }
     }

@@ -1,5 +1,6 @@
 // Options of the material of each ground surface. The world builds its grounds with them, and the shader check
 // (tools/ci/shaderlimits.ts) draws the very same materials: a ground WebGPU would refuse has to fail there, not in a race.
+import { GLACIER } from './render/glacier';
 import * as THREE from 'three/webgpu';
 import type { ThemeDef } from './data';
 import type { SandLook } from './sandDeck';
@@ -33,7 +34,7 @@ export function groundOptions(i: number, theme: ThemeDef, l: GroundLevel): Surfa
     layers: l.layers, macro: 0.2, detail: 0.36, detailScale: 3.7, bump: l.bump,
     normalScale: t.normal ?? 1, roughness: t.rough ?? 1, metalness: t.metal ?? 0, micro: 0.5, microScale: [5, 5], detailKind: i === SURF.deck ? 'grit' : detailKindForTheme(theme.id),
     envMapIntensity: t.env ?? 0.7, wet: t.wet ?? (rain ? 0.4 : 0), rain, puddles: 0.34, emissive: t.emissive, emissiveIntensity: t.glow ?? 1.5,
-    glint: t.glint ?? 0,
+    glint: t.glint ?? 0, glacier: l.core && i === SURF.icelake ? GLACIER.lake : l.core && i === SURF.ice ? GLACIER.field : undefined,
     sand: l.sand, furrow: l.sand && FURROW[SURFACES[i].id] ? { ...FURROW[SURFACES[i].id], tile: t.tile } : undefined,
     // (spindrift: the veils over snow, powder and ice are snow)
     drift: l.sim > 0 && t.drift ? { color: t.driftColor ?? veilColor(surfacePalette(theme.id, SURFACES[i])[2]), amount: t.drift, tint: t.kind === 'snow' || t.driftColor ? DRIFT_SNOW : undefined } : undefined,

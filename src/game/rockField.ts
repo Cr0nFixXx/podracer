@@ -296,6 +296,18 @@ export function ridgeWall(theme: string, seed: number, long: number, high: numbe
   return { name: `${theme}/ridge`, depth, body, full: (x, y, z) => body(x, y, z) + rel(x, y, z), box: [[-half - 0.4, -root - 0.1, -3.2], [half + 0.4, high * 1.32, 3.6]] };
 }
 
+/** Towers of glacier ice: blocks that broke off upright, lean, and are split by clefts. Some 2.4 units high. */
+export function seracRock(seed: number): Rock {
+  const r = dice(seed * 7 + 3), n = 3 + Math.floor(r() * 2.2), parts = Array.from({ length: n }, (_, i) => { const a = r() * 6.28, d = i ? 0.5 + 0.34 * r() : 0; return { x: Math.cos(a) * d, z: Math.sin(a) * d, h: i ? 0.8 + 1.15 * r() : 2.3, w: 0.42 + 0.2 * r(), c: Math.cos(a * 1.7), s: Math.sin(a * 1.7), lx: (r() - 0.5) * 0.3, lz: (r() - 0.5) * 0.3, cuts: Array.from({ length: 4 }, (): P3 => [r() * 6.28, 0.7 + 0.34 * r(), (r() - 0.5) * 0.4]) }; });
+  const body: Field = (x, y, z) => {
+    let d = 9; for (const p of parts) {
+      const u = x - p.x - p.lx * y, v = z - p.z - p.lz * y, a = u * p.c + v * p.s, b = v * p.c - u * p.s, w = p.w * (1 + 0.14 * noise(y * 1.1 + p.w * 9, 3, seed) + 0.07 * y / p.h);
+      let e = smax(abs(a) - w, abs(b) - w * 0.82, 0.07); for (const [q, o, k] of p.cuts) e = smax(e, Math.cos(q) * a + Math.sin(q) * b + k * (y - p.h * 0.5) - o * w, 0.05); d = smin(d, smax(e, y - p.h * (0.97 + 0.12 * a), 0.09), 0.07);
+    } return smax(d, -y - 0.7, 0.05);
+  };
+  return { name: 'ice/serac', depth: 0.16, body, full: (x, y, z) => { const bed = y * 3.1 + 0.8 * noise(x * 0.9, y * 0.5, z * 0.9), k = bed - Math.floor(bed) - 0.5; return body(x, y, z) + 0.05 * facets(x * 2.4 + seed, y * 1.5, z * 2.4) + 0.022 * facets(x * 6.5, y * 5.2, z * 6.5 + seed) + 0.035 * Math.exp(-k * k / 0.004); }, box: [[-2, -0.8, -2], [2, 2.75, 2]] };
+}
+
 export interface Carved { pos: Float32Array; nor: Float32Array; /** light that reaches the point past its own stone, 0 … 1 */ open: Float32Array; idx: Uint32Array }
 const CORNER = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0], [0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 1]], EDGE = [[0, 1], [2, 3], [4, 5], [6, 7], [0, 2], [1, 3], [4, 6], [5, 7], [0, 4], [1, 5], [2, 6], [3, 7]];
 /** the corners of the six faces of a cell: −x +x −y +y −z +z */
