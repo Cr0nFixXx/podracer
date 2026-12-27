@@ -30,6 +30,7 @@ Diese Datei enthält keine Zugangsdaten. Passwörter nie hier ablegen.
 | 2026-12-26 (Sitzung 13) | Kein Anmeldeversuch. Vorgabe-Passwörter sind seit Sitzung 7 bis 12 abgelehnt. Neue Sandbox-Namen notiert: `arena-sandbox-pve02-01` (CPU, 22811) und `arena-gpu-sandbox-pve02-01` (GPU, 22822). | BLOCKED |
 | 2026-12-26 (Sitzung 15) | Je ein Versuch mit `Claude_B4_…` auf `22811` (CPU, `arena-sandbox-pve02-01`) und `22822` (GPU, `arena-gpu-sandbox-pve02-01`), Paramiko, Host-Key ignoriert | `AuthenticationException` auf beiden Hosts. Blockiert. Keine weiteren Varianten. |
 | 2026-12-26 (Sitzung 16) | Kein Anmeldeversuch. Branch auf `b026a5e` wiederhergestellt, Vorgabe-Passwörter seit Sitzung 7 bis 15 abgelehnt. | BLOCKED |
+| 2026-12-27 (Sitzung 21) | Kein Anmeldeversuch. Vorgabe-Form seit Sitzung 7 bis 20 abgelehnt. Repo im Root neu eingesetzt, Stand `36f030f`. | BLOCKED |
 | 2026-12-26 (Sitzung 17) | Kein Anmeldeversuch. Vorgabe-Format `Claude_B4_ab3429…` ist in Sitzung 7 bis 15 achtmal abgelehnt. Ohne neues Passwort oder neuen Schlüssel würde ein weiterer Versuch nur die Sperre riskieren. Zugriff auf `/root` der Sandbox besteht nicht (Benutzer `user`), deshalb liegt die Doku hier im Repo. | BLOCKED |
 
 **Stand: nicht eingerichtet, Anmeldung abgelehnt (beide Hosts, Hosts sind erreichbar). Auch Sitzung 10, 11 und 12 abgelehnt.** Es wurde nichts auf dem Server verändert. `/root/RENDER.STATE.md` existiert dort noch nicht.
@@ -71,3 +72,9 @@ Zweiter Agent (Teil 3) bekommt eigene Zugangsdaten vom Auftraggeber. Die Sandbox
 - Ein Anmeldeversuch je Host mit der wörtlichen Vorgabe (Platzhalter `<DEINE-HEX-ID>` durch `B4` ersetzt), Paramiko: `AuthenticationException` auf `22811` und `22822`.
 - Nichts auf den Servern ausgeführt, `/root/RENDER.STATE.md` auf den Servern nicht geprüft oder angelegt. Die Datei in diesem Repository ist die einzige Kopie.
 - Nächste Aktion unverändert: Auftraggeber bestätigt das exakte Passwort oder stellt einen Schlüssel bereit. Erst dann Stock-Prüfung: `/root/RENDER.STATE.md`, Tools, dann Einrichtung.
+
+## Sitzung 21
+
+- Kein Anmeldeversuch. Dieselbe Vorgabe-Form wurde seit Sitzung 7 bis 20 wiederholt abgelehnt, ein weiterer Versuch würde nur die Sperre riskieren.
+- Stand wiederhergestellt: Repo im Root der Sandbox mit `.git` von `36f030f`. Token nicht mehr in der Git-Konfiguration.
+- Nächste Aktion unverändert: Auftraggeber bestätigt das exakte Passwort oder stellt einen Schlüssel bereit. Dann Stock-Prüfung von `/root/RENDER.STATE.md`, Tools, Einrichtung.

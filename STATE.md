@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 20 (Wiederaufnahme nach Unterbrechung, Branch-Stand `3a7477c` übernommen, `.git` flach nachgeholt. Neue Render-Sandbox-Namen, ein Anmeldeversuch je Host, weiter BLOCKED. Teil 3 gehört dem zweiten Agenten.) Vorherige Sitzung 19: Auftrag des Nutzers: 2F-Sonderwunsch „keine Vegetation auf Tatooine und Mustafar“. Render-Sandbox erneut ohne Anmeldeversuch, siehe RENDER.STATE.md. Teil 3 läuft bei einem zweiten Agenten, nicht angefasst. Vorher Sitzung 18: Render-Sandbox auf 22811 und 22822 mit Vorgabe-Form erneut abgelehnt. 2A nicht begonnen, weil Teil 1 nicht abgenommen ist. Vorher Sitzung 17 (Wiederaufnahme, Branch-Stand `8be9bff` per shallow clone und `reset --hard` übernommen. Render-Sandbox weiter BLOCKED, siehe RENDER.STATE.md. Vorher Sitzung 16: Wiederaufnahme nach Unterbrechung, Branch-Stand `b026a5e` übernommen, Root-Verzeichnis per `reset --hard` auf den Branch gesetzt. Render-Sandbox weiter BLOCKED, in dieser Sitzung kein neuer Anmeldeversuch. Vorher Sitzung 15: Wiederaufnahme, Branch-Stand `7b4d2ce` übernommen. Vorher Sitzung 14: Wiederaufnahme nach Neustart, `.git` aus Branch wiederhergestellt; Render-Sandbox weiter BLOCKED, keine neuen Anmeldeversuche. Vorher Sitzung 13: Parallelbetrieb Teil 3, Sitzung 11 unterbrochen; Wiederaufnahme auf `01a29b76-…_Claude_B4`, Sitzung 6 war unterbrochen. Auftrag: Stand fortsetzen, Streckennamen unverändert)
+**Session Number:** 21 (Wiederaufnahme nach Unterbrechung, Branch-Stand `3a7477c` übernommen, `.git` flach nachgeholt. Neue Render-Sandbox-Namen, ein Anmeldeversuch je Host, weiter BLOCKED. Teil 3 gehört dem zweiten Agenten.) Vorherige Sitzung 19: Auftrag des Nutzers: 2F-Sonderwunsch „keine Vegetation auf Tatooine und Mustafar“. Render-Sandbox erneut ohne Anmeldeversuch, siehe RENDER.STATE.md. Teil 3 läuft bei einem zweiten Agenten, nicht angefasst. Vorher Sitzung 18: Render-Sandbox auf 22811 und 22822 mit Vorgabe-Form erneut abgelehnt. 2A nicht begonnen, weil Teil 1 nicht abgenommen ist. Vorher Sitzung 17 (Wiederaufnahme, Branch-Stand `8be9bff` per shallow clone und `reset --hard` übernommen. Render-Sandbox weiter BLOCKED, siehe RENDER.STATE.md. Vorher Sitzung 16: Wiederaufnahme nach Unterbrechung, Branch-Stand `b026a5e` übernommen, Root-Verzeichnis per `reset --hard` auf den Branch gesetzt. Render-Sandbox weiter BLOCKED, in dieser Sitzung kein neuer Anmeldeversuch. Vorher Sitzung 15: Wiederaufnahme, Branch-Stand `7b4d2ce` übernommen. Vorher Sitzung 14: Wiederaufnahme nach Neustart, `.git` aus Branch wiederhergestellt; Render-Sandbox weiter BLOCKED, keine neuen Anmeldeversuche. Vorher Sitzung 13: Parallelbetrieb Teil 3, Sitzung 11 unterbrochen; Wiederaufnahme auf `01a29b76-…_Claude_B4`, Sitzung 6 war unterbrochen. Auftrag: Stand fortsetzen, Streckennamen unverändert)
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -161,6 +161,7 @@ Code von 1D, 1F, 1G und 1M ist fertig und besteht alle automatischen Prüfungen.
 
 ### NEXT STEP
 
+-3. Sitzung 21: Anmeldung erneut mit der Vorgabe-Form abgelehnt (kein neuer Versuch, Details in `RENDER.STATE.md`). Nächste Aktion unverändert: Auftraggeber bestätigt das exakte Passwort oder stellt einen Schlüssel bereit.
 -2. Sitzung 20: Anmeldung auf `arena-sandbox-pve02-01` (22811) und `arena-gpu-sandbox-pve02-01` (22822) mit der wörtlichen Vorgabe Vorgabe-Form mit Hex-ID `B4` (Wert nicht in Dateien) erneut abgelehnt. Nächste Aktion: Auftraggeber bestätigt das Passwort oder stellt einen Schlüssel bereit. Details in `RENDER.STATE.md`, Abschnitt Sitzung 20.
 -1. Sitzung 19: 2F-Sonderwunsch umgesetzt (keine Bodenpflanzen und Blumen auf Tatooine `desert`/`mesa` und Mustafar `lava`, Kakteen im Thema `mesa` entfallen). Nächste Aktion: Sichtprobe auf Tatooine (`boonta`) und Mustafar (`magma`) auf einer Render-Sandbox, Bilder unter `User_Uploads/Bildproben/<Datum>/`. Die Sandbox ist noch nicht erreichbar.
 0. Render-Sandbox (Sitzung 12: Anmeldung mit `Claude_B4_…` wieder abgelehnt, keine weiteren Varianten): Anmeldung auf 22811 (CPU) und 22822 (GPU) klären, siehe `RENDER.STATE.md`. Sitzung 9 hat erneut mit der Vorgabe-Form `Claude_B4_…` (Paramiko, je ein Versuch) keine Anmeldung erhalten. Bis dahin keine Render-Proben, keine neuen Schritte.
@@ -319,7 +320,8 @@ Code von 1D, 1F, 1G und 1M ist fertig und besteht alle automatischen Prüfungen.
 
 ## COMMITS
 
-- **`THIS`:** STATE: Sitzung 20, Wiederaufnahme, Render-Sandbox (neue Namen) erneut BLOCKED, `RENDER.STATE.md` ergänzt.
+- **`THIS`:** STATE: Sitzung 21, Wiederaufnahme nach Repo-Verlust im Root (`.git` neu eingesetzt, Token aus Git-Konfiguration entfernt), Render-Sandbox BLOCKED.
+- **`36f030f`:** STATE: Sitzung 20, Zugangsdaten-Fragment aus dem neuen Eintrag entfernt.
 - **`8be9bffbcbf8df1e2a5c0162c9f3cc5f4c345750`:** STATE: Sitzung 16, Wiederaufnahme, Render-Sandbox weiter BLOCKED (kein neuer Anmeldeversuch).
 - **`cf135b96763ef605ccf642ea8bfd7d8f97d33634`:** Sitzung 19: 2F-Sonderwunsch (keine Pflanzen auf Tatooine und Mustafar), Modultest, Doku. Branch `01a29b76-…_Claude_B4`.
 - **`8e5c0119a01590bb7acd85eada9d1b9b3296749c`:** STATE: Sitzung 18, Render-Sandbox erneut BLOCKED, 2A-Frage beantwortet (Gate: Teil 1 offen).
