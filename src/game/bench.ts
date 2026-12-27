@@ -47,6 +47,8 @@ export class Dice {
   }
   /** both sequences from their beginning */ deal() { this.at[0] = this.seed; this.at[1] = this.seed ^ 0x5bd1e995; this.stream = 0; }
   use(stream: 'race' | 'picture') { this.stream = stream === 'race' ? 0 : 1; }
+  /** runs f on the picture stream and puts the previous stream back (building a model must not move the field) */
+  picture<T>(f: () => T): T { const prev = this.stream; this.stream = 1; try { return f(); } finally { this.stream = prev; } }
   restore() { Math.random = this.real; }
 }
 
@@ -73,6 +75,8 @@ export class Bench {
   }
   /** The game is about to line up the field: how many numbers the loading took must not matter. */
   deal() { this.dice.deal(); }
+  /** model building draws from the picture stream, so the grid of the race stays the same between runs */
+  picture<T>(f: () => T): T { return this.dice.picture(f); }
   /** first picture after the loading */
   private attach(game: Game) {
     this.game = game; this.dice.deal(); game.countdown = 4; game.clock = 0;

@@ -454,7 +454,8 @@ export class Game {
       const geo = this.profile.gfx.geometry;
       // player: saved paint, Style-Teile and the Tuning-Teile of the tuning steps · Gegner: paint pattern and Style-Teile by grid slot (look only)
       const podOpts = e.human ? { pattern: custom?.pattern, finish: custom?.finish, kit: custom?.kit, tune: custom?.tuning, partColor: custom?.partColor } : { pattern: (g + 1) % 6, kit: rivalKit(g * 31 + e.def.id.length * 7 + e.def.id.charCodeAt(0)) };
-      const vis = buildPodModel(e.def, colors, geo, this.profile.gfx.texRes, !e.isPlayer, podOpts, this.profile.gfx.parallax);
+      const build = () => buildPodModel(e.def, colors, geo, this.profile.gfx.texRes, !e.isPlayer, podOpts, this.profile.gfx.parallax);
+      const vis = this.bench ? this.bench.picture(build) : build(); // (Messlauf: Modelle ziehen nicht aus dem Rennstrom)
       this.scene.add(vis.group);
       const eLat = Math.min(1, Math.abs(lat) / s.hw);
       const gY = s.y - lat * s.bank + (1 - eLat * eLat) * 0.2 + 0.08;

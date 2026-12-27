@@ -100,6 +100,10 @@ Zweiter Agent (Teil 3) bekommt eigene Zugangsdaten vom Auftraggeber. Die Sandbox
 - Nichts auf den Servern ausgeführt. `/root/RENDER.STATE.md` dort nicht geprüft oder angelegt (kein Zugang).
 - Nächste Aktion unverändert: exaktes Passwort oder Schlüssel vom Auftraggeber. Erst dann Stock-Prüfung, Einrichtung nach „Nächste Aktion“ oben.
 
+## Sitzung 28
+
+Anmeldung auf `22811` (CPU) und `22822` (GPU) mit der Vorgabe-Form und Hex-ID `Claude_B4` (ein Versuch je Host, Paramiko, Host-Key ignoriert): `AuthenticationException` auf beiden. Nichts auf den Servern ausgeführt. Die Ports sind erreichbar. Die Einrichtung ist deshalb nicht begonnen. Nächste Aktion unverändert: gültige Zugangsdaten vom Auftraggeber.
+
 ## Sitzung 27
 
 - Wiederaufnahme. Neue Vorgabe-Form mit Hex-ID `B4` (`B4_ab3429…`) je ein Versuch auf `22811` (CPU, `arena-sandbox-pve02-01`) und `22822` (GPU, `arena-gpu-sandbox-pve02-01`), Paramiko, Host-Key ignoriert: `Authentication failed` auf beiden Hosts.
