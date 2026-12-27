@@ -56,6 +56,8 @@ export const wingPts = (cr: number, ct: number, span: number, sweep: number): P2
 function temper(g: THREE.BufferGeometry, z0: number, reach: number) { heatMask(g, z0, reach); const m = g.attributes[MASK]; for (let i = 0; i < m.count; i++) m.setZ(i, m.getZ(i) * 0.5); }
 
 const cache = new Map<string, EngineKit>();
+/** A player can cycle through hundreds of outfits. Assemblies own their merged geometry, not these templates. */
+function keep(key: string, made: EngineKit) { if (cache.size >= 160) cache.delete(cache.keys().next().value!); cache.set(key, made); }
 
 /** Detail of the parts from „Ultra“ on: 2 everything · 1 without bolts and small hardware · 0 plain housings. A pod has one triangle budget: six engines, or
  *  the finest factory model (Cinder), leave less of it for add-on parts. */
@@ -65,9 +67,13 @@ export const kitGrade = (id: string, engines: number): KitGrade => (engines > 4 
 export function engineKit(spec: EngineSpec, seg: number, kit: KitSpec, grade: KitGrade = 2, sweep?: Sweep): EngineKit {
   const eg = engineGeo(spec, seg);
   if (isWerk(kit)) return new Kit([], eg.flaps);
-  const key = `${spec.L}|${spec.R}|${spec.style}|${spec.bands}|${spec.blades}|${spec.spike}|${spec.fins}|${seg}|${grade}|${sweep?.key ?? ''}|${kitKey(kit)}`;
+  const base = `${spec.L}|${spec.R}|${spec.style}|${spec.bands}|${spec.blades}|${spec.spike}|${spec.fins}|${seg}|${grade}|${sweep?.key ?? ''}`, key = `${base}|${kitKey(kit)}`;
   const hit = cache.get(key); if (hit) return hit;
-  const made = forge(seg, () => makeKit(eg, spec, seg, kit, grade, sweep)); cache.set(key, made); return made;
+  // tuning and every Style-Teil are kept by themselves: a click in the hangar builds the part that changes, not the whole outfit
+  const pieces: KitSpec[] = [{ ...NO_KIT, tune: kit.tune, paint: kit.paint }, ...(['fins', 'intake', 'nozzle'] as const).filter(k => kit[k]).map(k => ({ ...NO_KIT, [k]: kit[k], paint: kit.paint }))];
+  if (pieces.length === 1 || (pieces.length === 2 && isWerk(pieces[0]))) { const made = forge(seg, () => makeKit(eg, spec, seg, kit, grade, sweep)); keep(key, made); return made; }
+  const parts = pieces.filter(k => !isWerk(k)).map(k => engineKit(spec, seg, k, grade, sweep)), made = new Kit(parts.flatMap(p => p.sets), parts.find(p => p.flaps !== eg.flaps)?.flaps ?? eg.flaps);
+  keep(key, made); return made;
 }
 function makeKit(eg: ReturnType<typeof engineGeo>, spec: EngineSpec, seg: number, kit: KitSpec, grade: KitGrade, sweep?: Sweep): EngineKit {
   const hp = eg.hard, bd = hp.body, hi = seg >= 24, ul = forgeLevel() > 0 && grade > 0, rich = ul && grade === 2;
@@ -102,8 +108,6 @@ function makeKit(eg: ReturnType<typeof engineGeo>, spec: EngineSpec, seg: number
   // kit plates and fins glow by their place along the engine, bare metal tempers near the nozzle like the engine's own
   for (const { parts } of sets) for (const [k, g] of parts) { if (k === 'hull') heatAlong(g, -spec.L / 2, spec.L); if (forgeLevel() && k !== 'glow') temper(g, -spec.L / 2, spec.L * 0.36); }
   if (flaps !== eg.flaps) for (const q of flaps) heatAlong(q.geo, -spec.L / 2, spec.L, q.pivot.z);
-  // A player can cycle through hundreds of outfits. Assemblies own their merged geometry, not these templates.
-  if (cache.size >= 80) cache.delete(cache.keys().next().value!);
   return new Kit(sets, flaps);
 }
 

@@ -23,20 +23,22 @@ export function flapSweep(key: string, flaps: readonly Swing[], off: THREE.Vecto
   const hit = cache.get(key); if (hit) return hit;
   const low = new Float32Array(NU * NZ).fill(99), across = slab ? new Float32Array(NU * NZ).fill(99) : low;
   const turnBin = (u: number) => Math.floor((u + Math.PI) / (2 * Math.PI) * NU), wideBin = (x: number) => Math.floor((x + HALF_SPAN) / (2 * HALF_SPAN) * NU);
-  const q = new THREE.Quaternion(), axis = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), p = new THREE.Vector3();
+  const q = new THREE.Quaternion(), axis = new THREE.Vector3(), v = new THREE.Vector3(), STEP = 0.045;
+  const mark = (x: number, y: number, pz: number) => {
+    const z = Math.floor((pz - Z0) / DZ); if (z < 0 || z >= NZ) return;
+    const k = ((turnBin(Math.atan2(x, y)) % NU) + NU) % NU * NZ + z, h = Math.hypot(x, y); if (h < low[k]) low[k] = h;
+    if (slab && y > 0) { const w = wideBin(x), i = w * NZ + z; if (w >= 0 && w < NU && y < across[i]) across[i] = y; }
+  };
   for (const f of flaps) {
     const at = f.geo.attributes.position, idx = f.geo.index; if (!idx) continue; axis.set(Math.cos(f.phi), -Math.sin(f.phi), 0);
+    // every corner once per angle, and only triangles wider than a step are filled in between
+    const n = at.count, P = new Float32Array(n * 3), wide: [number, number, number, number][] = [], d2 = (i: number, j: number) => (at.getX(i) - at.getX(j)) ** 2 + (at.getY(i) - at.getY(j)) ** 2 + (at.getZ(i) - at.getZ(j)) ** 2;
+    for (let i = 0; i < idx.count; i += 3) { const a = idx.getX(i), b = idx.getX(i + 1), c = idx.getX(i + 2), m = Math.max(1, Math.ceil(Math.sqrt(Math.max(d2(a, b), d2(a, c), d2(b, c))) / STEP)); if (m > 1) wide.push([a * 3, b * 3, c * 3, m]); }
     for (const open of [0, 0.25, 0.5, 0.75, 1]) {
       q.setFromAxisAngle(axis, f.sign * (f.gain ?? 1) * OPEN * open);
-      const turn = (v: THREE.Vector3, i: number) => v.fromBufferAttribute(at, idx.getX(i)).sub(f.hinge).applyQuaternion(q).add(f.hinge).sub(off);
-      for (let i = 0; i < idx.count; i += 3) {
-        turn(a, i); turn(b, i + 1); turn(c, i + 2);
-        const n = Math.max(1, Math.ceil(Math.max(a.distanceTo(b), a.distanceTo(c), b.distanceTo(c)) / 0.045));
-        for (let s = 0; s <= n; s++) for (let t = 0; t <= n - s; t++) {
-          p.copy(a).multiplyScalar((n - s - t) / n).addScaledVector(b, s / n).addScaledVector(c, t / n); const z = Math.floor((p.z - Z0) / DZ); if (z < 0 || z >= NZ) continue;
-          const k = ((turnBin(Math.atan2(p.x, p.y)) % NU) + NU) % NU * NZ + z, h = Math.hypot(p.x, p.y); if (h < low[k]) low[k] = h;
-          if (slab && p.y > 0) { const x = wideBin(p.x), i = x * NZ + z; if (x >= 0 && x < NU && p.y < across[i]) across[i] = p.y; }
-        }
+      for (let i = 0; i < n; i++) { v.fromBufferAttribute(at, i).sub(f.hinge).applyQuaternion(q).add(f.hinge).sub(off); P[i * 3] = v.x; P[i * 3 + 1] = v.y; P[i * 3 + 2] = v.z; mark(v.x, v.y, v.z); }
+      for (const [a, b, c, m] of wide) for (let s = 0; s <= m; s++) for (let t = 0; t <= m - s; t++) {
+        const e = s / m, g = t / m, r = 1 - e - g; mark(P[a] * r + P[b] * e + P[c] * g, P[a + 1] * r + P[b + 1] * e + P[c + 1] * g, P[a + 2] * r + P[b + 2] * e + P[c + 2] * g);
       }
     }
   }

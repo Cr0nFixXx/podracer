@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Session Branch:** `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`
 
-**Last Successful Commit:** `b83c270` (Pflichtprüfung am 27.12. bestanden: 509 Modultests, alle fünf Prüfungen)
+**Last Successful Commit:** `7542cf4` (Pflichtprüfung am 27.12. bestanden: 513 Modultests, alle fünf Prüfungen)
 
 **Remote:** `origin`
 
@@ -91,7 +91,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### NEXT STEP
 
-Ergebnis der Pflichtprüfung für den letzten Commit lesen: `/root/g_3l.log` auf der CPU-Maschine. Grün: 3L abhaken. Danach die übrigen Racer aus 3M (3MA Aurora zuerst) mit den Klappenbauweisen aus 3C.
+Ergebnis der Pflichtprüfung für den letzten Commit lesen: `/root/g_3l2.log` auf der CPU-Maschine. Grün: 3L abhaken. Danach die übrigen Racer aus 3M (3MA Aurora zuerst) mit den Klappenbauweisen aus 3C.
 
 ### BITTEN AN TEIL 2
 
@@ -132,7 +132,11 @@ Ergebnis der Pflichtprüfung für den letzten Commit lesen: `/root/g_3l.log` auf
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 27.12. 10:40 | 3L | `THIS` | `bash tools/harness/gates.sh stand` | PENDING | Ergebnis in `/root/g_3l.log` auf der CPU-Maschine |
+| 27.12. 10:52 | 3L | `THIS` | `bash tools/harness/gates.sh stand` | PENDING | Ergebnis in `/root/g_3l2.log` auf der CPU-Maschine |
+| 27.12. 10:52 | 3L | Arbeitsstand | 104 Aufbauten (26 Racer, vier Ausrüstungen) gegen `7542cf4`: Dreiecke, Punkte, Bruchteile | PASS | keine Abweichung. Teilewechsel nach dem ersten Aufbau 180 bis 260 ms statt 330 bis 540 ms |
+| 27.12. 10:55 | 3L | `7542cf4` | `bash tools/harness/gates.sh stand` | PASS | alle fünf, 513 Modultests, alle Strecken, 331 s |
+| 27.12. 10:47 | 3L | `7542cf4` | Schaden bei 100, 45, 30, 15 % an Aurora und Cinder; `wrecks()` | PASS | Verdichter, Kühler und Deckel gehen mit ihrem Bruchteil, 26 Wracks in Ordnung |
+| 27.12. 10:45 | 3L | `7542cf4` | acht Racer mit vollem Tuning auf WebGL2; `runde.mjs boonta 20` (WebGPU, Hoch) | PASS | keine Meldung. Bildrate neben einer Pflichtprüfung gemessen, ohne Last wiederholen |
 | 27.12. 10:40 | 3L | Arbeitsstand | 39 Teile × 26 Racer gegen Klappen (zu, halb, offen), Einlass, Düse | PASS | 204 Fälle vorher, 22 jetzt, größte Berührung unter 0,15 m². Ein erster Messlauf war falsch (Schlüssel der Zellen kollidierten) und ist verworfen |
 | 27.12. 10:40 | 3L | Arbeitsstand | Pod-Audit aller 26 nach `HULL=write`, `Anbauteile`, `kit`, `Bruchteil`, `refit` | PASS | alle Budgets eingehalten, Hülle nirgends höher oder breiter |
 | 27.12. 10:40 | 3L | Arbeitsstand | Bildprobe von elf Racern mit vollem Tuning, WebGPU, vier Durchgänge | PASS | keine Shadermeldung |
@@ -200,7 +204,8 @@ Ergebnis der Pflichtprüfung für den letzten Commit lesen: `/root/g_3l.log` auf
 
 ## COMMITS
 
-- `THIS` 3L: Tuning- und Style-Teile neu, Bruch mit dem Blech, Abstand zu den Klappen. Quittung für 3G, 3H, 3K.
+- `THIS` 3L: Teile je Platz zwischengespeichert, Bodenprüfung und Klappenbereich schneller, Ergebnis unverändert.
+- `7542cf4` 3L: Tuning- und Style-Teile neu, Bruch mit dem Blech, Abstand zu den Klappen. Quittung für 3G, 3H, 3K.
 - `b83c270` 3H: Cockpit-Wrack ohne Kabelanschlüsse und Unterarme, Prüfung `wrecks()` für alle 26 Racer.
 - `03c8b3b` Prüfaufbau: Werte der Explosion, Gelenke der Handschuhe.
 - `71bcf57` 3K: Startablauf, Leerlauf, Ziel.

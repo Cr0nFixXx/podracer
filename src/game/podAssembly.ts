@@ -414,12 +414,27 @@ function bankSkins(slots: { off: THREE.Vector3; eg: EngineGeo }[], side: -1 | 1,
   put(extras.parts, ex); for (const bp of extras.breaks) { const part = model.parts.find(p => p.id === bp.id); put(bp.parts, ex, part && (!part.side || part.side === side) ? part.id : undefined); }
   return { list, free: () => made.forEach(g => g.dispose()) };
 }
-/** Distance to the first triangle along a short ray (`far` = none). Triangles outside the box of the ray are skipped first: a bank has half a million. */
+/** The triangles of a sheet by their place along the engine, 20 cm to a shelf. Engine geometry is cached, so a racer is sorted once and not at every change of a part. */
+const SHELF = 0.2, shelves = new WeakMap<THREE.BufferGeometry, { z0: number; list: Uint32Array[] }>();
+function shelf(g: THREE.BufferGeometry) {
+  const hit = shelves.get(g); if (hit) return hit;
+  const p = g.attributes.position.array, idx = g.index!.array; let z0 = Infinity, z1 = -Infinity; for (let i = 2; i < p.length; i += 3) { if (p[i] < z0) z0 = p[i]; if (p[i] > z1) z1 = p[i]; }
+  const n = Math.max(1, Math.floor((z1 - z0) / SHELF) + 1), count = new Uint32Array(n), low = new Uint16Array(idx.length / 3), high = new Uint16Array(idx.length / 3);
+  for (let i = 0, t = 0; i < idx.length; i += 3, t++) {
+    const a = p[idx[i] * 3 + 2], b = p[idx[i + 1] * 3 + 2], c = p[idx[i + 2] * 3 + 2]; low[t] = Math.floor((Math.min(a, b, c) - z0) / SHELF); high[t] = Math.floor((Math.max(a, b, c) - z0) / SHELF);
+    for (let k = low[t]; k <= high[t]; k++) count[k]++;
+  }
+  const list = Array.from(count, c => new Uint32Array(c)); count.fill(0);
+  for (let t = 0; t < low.length; t++) for (let k = low[t]; k <= high[t]; k++) list[k][count[k]++] = t * 3;
+  const made = { z0, list }; shelves.set(g, made); return made;
+}
+/** Distance to the first triangle along a short ray (`far` = none). */
 function rayHit(g: THREE.BufferGeometry, ox: number, oy: number, oz: number, dx: number, dy: number, dz: number, far: number) {
   const p = g.attributes.position.array, idx = g.index!.array, ex = ox + dx * far, ey = oy + dy * far, ez = oz + dz * far;
   const x0 = Math.min(ox, ex), x1 = Math.max(ox, ex), y0 = Math.min(oy, ey), y1 = Math.max(oy, ey), z0 = Math.min(oz, ez), z1 = Math.max(oz, ez); let best = far;
   if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox!; if (b.min.x > x1 || b.max.x < x0 || b.min.y > y1 || b.max.y < y0 || b.min.z > z1 || b.max.z < z0) return best;
-  for (let i = 0; i < idx.length; i += 3) {
+  const s = shelf(g), k1 = Math.min(s.list.length - 1, Math.floor((z1 - s.z0) / SHELF));
+  for (let q = Math.max(0, Math.floor((z0 - s.z0) / SHELF)); q <= k1; q++) for (const i of s.list[q]) {
     const a = idx[i] * 3, c = idx[i + 1] * 3, e = idx[i + 2] * 3, az = p[a + 2], cz = p[c + 2], fz = p[e + 2]; if ((az > z1 && cz > z1 && fz > z1) || (az < z0 && cz < z0 && fz < z0)) continue;
     const ax = p[a], cx = p[c], fx = p[e]; if ((ax > x1 && cx > x1 && fx > x1) || (ax < x0 && cx < x0 && fx < x0)) continue;
     const ay = p[a + 1], ux = cx - ax, uy = p[c + 1] - ay, uz = cz - az, vx = fx - ax, vy = p[e + 1] - ay, vz = fz - az;
