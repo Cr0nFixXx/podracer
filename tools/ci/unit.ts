@@ -1314,7 +1314,7 @@ test('structure: steering moves both hands and the head of every pilot, but neve
       ok(pos.every(Number.isFinite), `finite pose: ${def.id}`);
       for (let k = 0; k < pos.length; k++) if (Math.abs(pos[k]-neutral[j][k]) > 0.00001) changed.add(-g.attributes.aLiv.getZ(Math.floor(k/3)));
     });
-    ok(!changed.has(0) && changed.has(2) && changed.has(5) && changed.has(8), `${def.id}: ${[...changed]}`);
+    ok(!changed.has(0) && changed.has(2) && changed.has(9) && changed.has(10), `${def.id}: ${[...changed]}`); // (the gloves have joints of their own since 3K, the levers keep 5 and 8)
     a.owned.forEach(g => g.dispose());
   }
 });

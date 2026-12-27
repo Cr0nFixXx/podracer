@@ -131,10 +131,12 @@ Ergebnis der Pflichtprüfung für den letzten Commit lesen: `/root/g_3k.log` auf
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 27.12. 05:20 | 3K | `THIS` | `bash tools/harness/gates.sh stand` | PENDING | Ergebnis in `/root/g_3k.log` auf der CPU-Maschine |
+| 27.12. 05:30 | 3G, 3H, 3K | `THIS` | `bash tools/harness/gates.sh stand` | PENDING | Ergebnis in `/root/g_3k.log` auf der CPU-Maschine |
+| 27.12. 05:21 | 3G, 3H, 3K | `71bcf57` | `runde.mjs boonta` (WebGPU, Hoch, volles Feld) | PASS | keine Meldungen |
+| 27.12. 05:18 | 3D | `71bcf57` | Hauptmenü und Hangar des gebauten Spiels, WebGPU und WebGL2 | PASS | kein schwarzer Block, keine Meldung |
 | 27.12. 05:15 | 3K | Arbeitsstand | Startablauf in sechs Augenblicken und Jubel auf `boonta`, WebGPU | PASS | keine Meldung, wach bei Countdown 0,53 s |
 | 27.12. 05:09 | 3D | Arbeitsstand | Vorschaubild von Cinder, Aurora, Voltspire vor und nach der Korrektur, WebGPU und WebGL2 | PASS | schwarz und deckend: 46,0 / 54,5 / 55,4 % vorher, 0,9 / 0,6 / 0,9 % jetzt |
-| 27.12. 05:12 | 3G, 3H | `42d642f` | `bash tools/harness/gates.sh stand` | PENDING | läuft, Ergebnis in `/root/g_3gh.log` auf der CPU-Maschine |
+| 27.12. 05:12 | 3G, 3H | `42d642f` | `bash tools/harness/gates.sh stand` | FAIL | Prüfaufbau der Shadergrenzen kannte die Werte der Explosion nicht (`at`, `age`, `size`, `seed`), die übrigen vier Prüfungen grün |
 | 27.12. 05:00 | 3G, 3H | Arbeitsstand | Pod-Audit aller 26 (CPU-Maschine) | PASS | Hüllen und Kollisionsform unverändert |
 | 27.12. 04:55 | 3H | Arbeitsstand | Ausfall auf `boonta`: eigener Racer (WebGPU, WebGL2) und Gegner, je sechs Augenblicke und das liegende Wrack | PASS | keine Shadermeldung. Vorher behoben: überstrahlter Feuerball, Seifenblase als Druckwelle, stehende Explosion |
 | 27.12. 04:29 | 3G | Arbeitsstand | Bruchstellen von sechs Racern, WebGPU | PASS | erster Versuch zu schwach (nur Halter), jetzt ganze Auflagefläche |
@@ -190,7 +192,8 @@ Ergebnis der Pflichtprüfung für den letzten Commit lesen: `/root/g_3k.log` auf
 
 ## COMMITS
 
-- `THIS` 3K: Startablauf, Leerlauf, Ziel.
+- `THIS` Prüfaufbau: Werte der Explosion, Gelenke der Handschuhe.
+- `71bcf57` 3K: Startablauf, Leerlauf, Ziel.
 - `18295ac` Merge deiner Anmerkung (`d47da19`), schwarzer Block in der Menü-Vorschau behoben, Klotz-Kranz am Vrak hängt an den Klappen.
 - `42d642f` 3G: Bruchstellen, Notklammern, lose Teile bei Gegnern. 3H: Wrack, Explosion, Schadenskamera.
 - `5596fdf` Quittung: Stand der Prüfungen und Rundenfahrt.
