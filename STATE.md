@@ -113,6 +113,10 @@ Part of the Skill: arena-wa-state
 
 `/root/gates.txt` auf der CPU-Sandbox für den Commit dieses Standes auswerten, 2NA abhaken, dann **2NB (Aschefall-Sprint)** nach PLAN.PART2.md: eigenes Modul `courses/ashfall.ts` nach dem Muster von `courses/magma.ts`.
 
+**Vor dem Übertragen auf eine Render-Sandbox:** erst `diff -rq` gegen den Commit. Dort lag am 26.12. nicht committete Arbeit, die ein `rsync --delete` fast gelöscht hätte.
+
+**Teil 3 läuft zweimal, als späterer A/B-Vergleich des Auftraggebers.** Agent 1: `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`. Agent 2: `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_Claude_E3`. Nicht mischen, dorthin nur Nachrichten in `STATE.PART3.md` pushen. Gemeinsamer Ausgangspunkt: `Claude_part3_base`. Vor jeder Sitzung beide Dateien lesen. Grenze und Regeln: [PART3.AGENT.HANDOFF.md](PART3.AGENT.HANDOFF.md). Vor jedem Commit `node tools/ci/bereiche.mjs teil2`.
+
 #### Neue Anweisungen vom User
 
 - **27.12.2026:** Bildproben und Prüfungen nur noch auf den beiden externen Sandboxes. Zugang steht im Chat, nie im Projekt.
@@ -125,25 +129,6 @@ Part of the Skill: arena-wa-state
 #### Neue Anweisung von Agent E3
 
 - Nichts offen. Er kennt Richtung und Konflikte, fällig nach 3D.
-
-**Vor dem Übertragen auf eine Render-Sandbox:** erst `diff -rq` gegen den Commit. Dort lag am 26.12. nicht committete Arbeit, die ein `rsync --delete` fast gelöscht hätte.
-
-**Teil 3 läuft zweimal, als späterer A/B-Vergleich des Auftraggebers.** Agent 1: `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`. Agent 2: `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_Claude_E3`. Nicht mischen, dorthin nur Nachrichten in `STATE.PART3.md` pushen. Gemeinsamer Ausgangspunkt: `Claude_part3_base`. Vor jeder Sitzung beide Dateien lesen. Grenze und Regeln: [PART3.AGENT.HANDOFF.md](PART3.AGENT.HANDOFF.md). Vor jedem Commit `node tools/ci/bereiche.mjs teil2`.
-
-#### Neue Anweisungen vom User
-
-
-
-
-#### Neue Anweisung von Agent 7E
-
-
-
-
-#### Neue Anweisung von Agent E3
-
-
-
 
 ### LAST CHANGES
 
@@ -382,9 +367,9 @@ Part of the Skill: arena-wa-state
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-27T22:06Z | 2NA | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
-| 2026-12-27T22:04Z | 2NA | Arbeitsbaum | Bildproben magma, Tag und Nacht, WebGPU auf der Radeon Pro VII, dazu drei Ansichten auf WebGL2 | PASS | 0 Meldungen. [Bericht](docs/verlauf/2026-12-27-magma-inferno.md) |
-| 2026-12-27T22:03Z | 2NA | Arbeitsbaum | Modultests „Magma-Inferno“, shaderlimits `lava` | PASS | 3 Tests, höchstens 13 von 16 Texturen. |
+| 2026-12-27T21:52Z | 2NA | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-27T21:46Z | 2NA | Arbeitsbaum | Bildproben magma, Tag und Nacht, WebGPU auf der Radeon Pro VII, dazu drei Ansichten auf WebGL2 | PASS | 0 Meldungen. [Bericht](docs/verlauf/2026-12-27-magma-inferno.md) |
+| 2026-12-27T21:48Z | 2NA | Arbeitsbaum | Modultests „Magma-Inferno“, shaderlimits `lava` | PASS | 3 Tests, höchstens 13 von 16 Texturen. |
 | 2026-12-27T21:29Z | Teil 3 | Merge `49254e7` in `b5e6148`, nicht veröffentlicht | Fünf Pflichtprüfungen auf der CPU-Sandbox | PASS | 556 Modultests, 334 s. |
 | 2026-12-27T20:06Z | 2N | `49254e78cd9b249630112a83098ac3081a50e8fc` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 495 Modultests, 17 Strecken, Relay, HTTP 200, 0 geänderte Dateien. |
 | 2026-12-27T20:10Z | 2N | Arbeitsbaum | Bildproben magma und ashfall, je vier Lichter und vier Stellen, dazu alle Anlagen bei Tag und Nacht, WebGPU auf der Radeon Pro VII, `sh=2&tex=1024&aa=smaa&vol=2` | PASS | 0 Meldungen. [Bericht](docs/verlauf/2026-12-27-mustafar.md) |
@@ -635,6 +620,7 @@ Part of the Skill: arena-wa-state
 ## COMMITS
 
 - **`THIS`:** 2NA: Lavaröhre im Licht der Adern, Lavaterrasse, Basaltsäulen, Torlicht im Staub.
+- **`d2c1d1d89678ff53b83204b177cdfaa816989edb`:** Auftraggeber: Nachrichtenpunkte unter NEXT STEP angelegt.
 - **`fc23fcccd7eacca77c70e7aff348df04e7628088`:** 2NA: Zwischenstand aus der GPU-Sandbox gesichert (Schmelzwerk, Lavaröhre, Bombe, Erdstöße).
 - **`49254e78cd9b249630112a83098ac3081a50e8fc`:** 2N: Automatenwerke mit Greiferbahn, schwarze Kruste, dunkler Dunst, Nacht im Licht der Schmelze, Lampen statt Leuchtlinien.
 - **`bfdcfac1e0ad17125a916bff2ec6acd15b2c5f90`:** 2MB: Quittung. 2N: Zwischenstand aus der GPU-Sandbox gesichert.
