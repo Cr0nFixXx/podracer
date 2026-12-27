@@ -174,6 +174,17 @@ export const gyreHullParts = (L: number): { key: MatKey; rows: ReturnType<typeof
   ];
 };
 
+/** 3A-5j: one of the four swept vanes of `gyre` (Nautil), `i` = 0..3: the start angle `a` and `span` of its partial turn (`phi` from +y towards +x), and its two parts in the order
+ *  `gyre` adds them (the swept shell, then the short inner band), each with the rows as the old `lathe(prof(...))` took them and the paint mode (0 and 3 alternate with the vane).
+ *  One definition for `gyre` and for the unit test. */
+export const gyreVane = (i: number): { a: number; span: number; parts: { rows: ReturnType<typeof prof>; mode: number }[] } => ({
+  a: i * Math.PI / 2 - 0.698, span: 1.396,
+  parts: [
+    { rows: prof([[0.703,1.497],[1.033,2.068],[1.092,2.947],[1.048,3.106],[0.963,3.153]]), mode: i % 2 ? 0 : 3 },
+    { rows: prof([[1.063,2.511],[1.082,2.669]]), mode: i % 2 ? 3 : 0 },
+  ],
+});
+
 // Twin tidal drives. The intake, narrow pressure shaft and exhaust bell stay
 // axial. A detachable bank of heat exchangers hangs beside the exposed shaft.
 function gyre({ L, R, blades }: EngineSpec, seg: number): EngineGeo {
@@ -181,17 +192,18 @@ function gyre({ L, R, blades }: EngineSpec, seg: number): EngineGeo {
   const rear = -L / 2, nose = L / 2, n = hi ? 12 : 7;
   const shaft = (r: number, len: number) => cyl(r,r,len,n).rotateX(pi/2);
   // 3A-5i: the two hull parts on the forge. Below 24 the old `lathe` calls at the same place (`dark` mode 0, `hull` mode 1 = the default of `lathe`; both from `gyreHullParts`),
-  // from 24 rounded corners with the lip crease kept sharp (`hullPieces`). The four vanes below stay the old partial lathes (their Hoch budget does not fit, see the report).
+  // from 24 rounded corners with the lip crease kept sharp (`hullPieces`). The four vanes below followed in 3A-5j (lean rounding on Hoch, their full rounding did not fit the budget).
   for (const q of gyreHullParts(L)) ht.add(q.key, q.rows, seg, q.mode);
   for (const z of [-3.053,-2.843,-1.487,1.422,1.522,1.758,2.061,3.174]) {
     const r = z < -3 ? 0.81 : z < 0 ? 0.898 : z < 1.6 ? 0.741 : z < 2 ? 0.901 : 0.989;
     fr.add(z === 1.522 ? 'copper' : 'steel',r,z,0.089,seg);
   }
   // Four swept vanes around the axial fan, each cut back to show the stator.
+  // 3A-5j: the vanes on the forge too, from `gyreVane` (below 24 the old partial lathe calls at the same place in the same order, from 24 the lean rounding: one chamfer step, no guard rows,
+  // because the full rounding would put Nautil over its Hoch budget; from 40 the full one). Paint modes 0 and 3 give the buckets `hull:0` and `hull:3`.
   for (let i=0; i<4; i++) {
-    const a = i*pi/2 - 0.698, span = 1.396;
-    pb.add('hull',lathe(prof([[0.703,1.497],[1.033,2.068],[1.092,2.947],[1.048,3.106],[0.963,3.153]]),hi?12:6,i%2?0:3,a,span));
-    pb.add('hull',lathe(prof([[1.063,2.511],[1.082,2.669]]),hi?12:6,i%2?3:0,a,span));
+    const { a, span, parts } = gyreVane(i);
+    for (const q of parts) ht.add('hull', q.rows, hi?12:6, q.mode, a, span, true);
     const seam = a+span+0.087;
     pb.add('steel',rbox(0.107,0.123,1.13,0.01),socket(seam,0.994,2.554));
     pb.add('glow',rbox(0.045,0.023,0.659),socket(seam,1.062,2.716));

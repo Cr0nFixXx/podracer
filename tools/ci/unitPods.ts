@@ -4,11 +4,11 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { PILOTS, PODS } from '../../src/game/data';
-import { KIND, MAT, MB, hinge, type Surf } from '../../src/game/forge';
+import { KIND, MAT, MB, fillet, hinge, type Surf } from '../../src/game/forge';
 import { M4, PartBuilder, TILE, cyl, lathe, prof, radial, rbox, sphere, torus, tube, withTess, type MatKey } from '../../src/game/podKit';
 import { HULL_FILLET, RING_DEPTH, bellyStrip, cablePylon, couplers, flangeProfile, flanges, hullPieces, hullProfile, hullTurns, oldRing, roundNozzle } from '../../src/game/podEngineKit';
 import { MID_SEG, assembleHero, assembleRival, podQuality, segFor } from '../../src/game/podAssembly';
-import { gyreHullParts } from '../../src/game/podFoundry';
+import { gyreHullParts, gyreVane } from '../../src/game/podFoundry';
 import { PRESETS, defaultGfx, sanitizeGfx } from '../../src/game/settings';
 
 export interface Bench {
@@ -938,5 +938,121 @@ export function podTests({ test, ok, eq }: Bench) {
         if (liv) { const modes = new Set<number>(); for (let i = 0; i < liv.count; i++) modes.add(liv.getZ(i)); eq([...modes], [c.mode], `stage ${stage}: ${c.key} paint mode ${c.mode} kept:`); }
       }
     }
+  });
+
+  // ---- 3A-5j: the four swept vanes of gyre (Nautil) as partial turns on the forge; on Hoch with the lean rounding (one chamfer step, no guard rows) ------------
+  test('pods: 3A-5j gyre vanes by stage: old partial lathe calls below 24 in the same order, forge from 24 (lean rounding on Hoch: 8 + 2 rows per vane, the full rounding from 40), same arcs and ends, inside the old box, outward normals, paint modes 0 and 3 in one bucket; `fillet` keeps its guard rows by default; every parameter comes from the one definition `gyreVane`', () => {
+    const tri = (g: THREE.BufferGeometry) => g.index!.count / 3;
+    const arr = (g: THREE.BufferGeometry) => Array.from(g.attributes.position.array as Float32Array);
+    const wrong = (g: THREE.BufferGeometry) => {
+      const p = g.attributes.position as THREE.BufferAttribute, n = g.attributes.normal as THREE.BufferAttribute, ix = g.index!;
+      const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), fn = new THREE.Vector3(), vn = new THREE.Vector3();
+      let bad = 0;
+      for (let t = 0; t < ix.count; t += 3) {
+        const i = [ix.getX(t), ix.getX(t + 1), ix.getX(t + 2)];
+        a.fromBufferAttribute(p, i[0]); b.fromBufferAttribute(p, i[1]); c.fromBufferAttribute(p, i[2]);
+        fn.crossVectors(b.clone().sub(a), c.clone().sub(a));
+        if (fn.lengthSq() < 1e-14) continue;
+        vn.set(0, 0, 0); for (const k of i) vn.add(new THREE.Vector3().fromBufferAttribute(n, k));
+        if (fn.dot(vn) <= 0) bad++;
+      }
+      return bad;
+    };
+    const radialMean = (g: THREE.BufferGeometry) => {
+      const p = g.attributes.position as THREE.BufferAttribute, n = g.attributes.normal as THREE.BufferAttribute;
+      let s = 0;
+      for (let i = 0; i < p.count; i++) { const l = Math.hypot(p.getX(i), p.getY(i)) || 1; s += (n.getX(i) * p.getX(i) + n.getY(i) * p.getY(i)) / l; }
+      return s / p.count;
+    };
+    const TAU = Math.PI * 2, phi = (x: number, y: number) => ((Math.atan2(x, y) % TAU) + TAU) % TAU;
+    /** angle of a vertex inside a window that starts at `a`, in (-pi, pi]: 0 = start of the window, `span` = its end */
+    const into = (x: number, y: number, a: number) => { let d = (phi(x, y) - a) % TAU; if (d < 0) d += TAU; return d > TAU - 1e-5 ? d - TAU : d; };
+    const vanes = [0, 1, 2, 3].map(gyreVane);
+    // the definition itself (data, not machinery): four vanes a quarter turn apart, each a shell of 5 rows and a band of 2 rows, the paint modes 0 and 3 alternating from vane to vane
+    eq(vanes.map(v => v.parts.map(q => `${q.rows.length}:${q.mode}`)), [['5:3', '2:0'], ['5:0', '2:3'], ['5:3', '2:0'], ['5:0', '2:3']], 'two parts per vane, their rows and paint modes:');
+    eq(vanes.map(v => v.span), [1.396, 1.396, 1.396, 1.396], 'span of every vane:');
+    ok(vanes.every((v, i) => Math.abs(v.a - (i * Math.PI / 2 - 0.698)) < 1e-12), 'start angles i pi/2 - 0.698');
+    ok(vanes.every(v => v.parts.every(q => q.rows.every(r => !r.hard))), 'no crease row on a vane');
+    for (const stage of [14, 23, 24, 28, 39, 40, 64]) {
+      const hi = stage >= 24, ultra = stage >= 40, m = hi ? 12 : 6, tag = `stage ${stage} (m ${m})`;
+      const old = new PartBuilder();
+      for (const v of vanes) for (const q of v.parts) old.add('hull', lathe(q.rows, m, q.mode, v.a, v.span));
+      const was = old.build().get('hull')!;
+      const pb = new PartBuilder(), ht = hullTurns(pb, stage);
+      for (const v of vanes) for (const q of v.parts) ht.add('hull', q.rows, m, q.mode, v.a, v.span, true);
+      ht.done();
+      const out = pb.build(), got = out.get('hull')!;
+      eq([...out.keys()], ['hull'], `${tag}: one bucket:`);
+      eq(Object.keys(got.attributes).sort(), Object.keys(was.attributes).sort(), `${tag}: attributes:`);
+      if (!hi) { eq(arr(got), arr(was), `${tag}: the old partial lathe calls, bit for bit:`); eq(tri(got), 480 / 2 * 1, `${tag}: 240 triangles (6 columns):`); continue; }
+      // rows of the two parts: lean below 40 (corners get 2 rows, no guard rows), the full rounding from 40 (`lean` does not change it)
+      const shell = hullProfile(vanes[0].parts[0].rows, stage, true), band = hullProfile(vanes[0].parts[1].rows, stage, true);
+      const full = hullProfile(vanes[0].parts[0].rows, stage);
+      if (!ultra) {
+        eq([shell.length, band.length], [8, 2], `${tag}: lean rows 2 ends + 3 corners x 2, band 2:`);
+        ok(shell.slice(1, -1).every(q => (q.e ?? 0) > 0 || (q.c ?? 0) > 0), `${tag}: every inner row of the shell is a marked arc row (no guard row)`);
+        ok(full.length > shell.length, `${tag}: the full rounding would have ${full.length} rows`);
+        eq(tri(got), 4 * 2 * m * (shell.length - 1 + band.length - 1), `${tag}: triangles 4 x 2 m (rows - 1):`);
+        eq(tri(got), 768, `${tag}: 768 triangles against the old 480 (measured in session 12):`);
+      } else {
+        eq(hullProfile(vanes[0].parts[0].rows, stage, true), full, `${tag}: lean changes nothing from 40:`);
+        ok(shell.some((q, i) => i > 0 && i < shell.length - 1 && !(q.e ?? 0) && !(q.c ?? 0)), `${tag}: the full rounding keeps its guard rows`);
+        eq(tri(got), 4 * 2 * m * (shell.length - 1 + band.length - 1), `${tag}: triangles 4 x 2 m (rows - 1):`);
+      }
+      eq(tri(was), 480, `${tag}: the old part has 480 triangles:`);
+      // arcs: every vertex lies in exactly one vane's window [a, a + span]; every vane's arc reaches both ends; the modes of a window
+      const p = got.attributes.position as THREE.BufferAttribute, liv = got.attributes.aLiv as THREE.BufferAttribute | undefined;
+      ok(!!liv, `${tag}: aLiv`);
+      let inWin = 0;
+      vanes.forEach((v, i) => {
+        let lo = 1e9, up = -1e9, n = 0, c0 = 0, c3 = 0;
+        for (let k = 0; k < p.count; k++) {
+          const d = into(p.getX(k), p.getY(k), v.a);
+          if (d >= -1e-5 && d <= v.span + 1e-5) { n++; lo = Math.min(lo, d); up = Math.max(up, d); if (liv) { const z = liv.getZ(k); if (z === 0) c0++; else if (z === 3) c3++; } }
+        }
+        ok(Math.abs(lo) < 1e-4 && Math.abs(up - v.span) < 1e-4, `${tag}, vane ${i}: arc ${lo.toFixed(5)}..${up.toFixed(5)} against 0..${v.span}`);
+        ok(c0 + c3 === n, `${tag}, vane ${i}: only the paint modes 0 and 3`);
+        // the shell (5 rows, more vertices) takes mode 3 on even vanes and mode 0 on odd ones, the band the other
+        ok(i % 2 ? c0 > c3 && c3 > 0 : c3 > c0 && c0 > 0, `${tag}, vane ${i}: modes 0 / 3 = ${c0} / ${c3}`);
+        inWin += n;
+      });
+      eq(inWin, p.count, `${tag}: every vertex lies in one vane's window:`);
+      // size: the ends are the old ends, nothing outside the old rows' box (a convex corner may round off by a few millimetres)
+      const rows = vanes[0].parts.flatMap(q => q.rows), rmin = Math.min(...rows.map(q => q.r)), rmax = Math.max(...rows.map(q => q.r));
+      let gmin = 1e9, gmax = -1e9; for (let k = 0; k < p.count; k++) { const r = Math.hypot(p.getX(k), p.getY(k)); gmin = Math.min(gmin, r); gmax = Math.max(gmax, r); }
+      ok(gmin >= rmin - 1e-5 && gmax <= rmax + 1e-5 && Math.abs(gmin - rmin) < 1e-4 && rmax - gmax < 4e-3, `${tag}: radius ${gmin.toFixed(4)}..${gmax.toFixed(4)} inside ${rmin}..${rmax}`);
+      const a = got.boundingBox!, b = was.boundingBox!;
+      ok(Math.abs(a.min.z - b.min.z) < 1e-4 && Math.abs(a.max.z - b.max.z) < 1e-4, `${tag}: z extent ${a.min.z.toFixed(4)}..${a.max.z.toFixed(4)} = old ${b.min.z.toFixed(4)}..${b.max.z.toFixed(4)}`);
+      eq(wrong(got), 0, `${tag}: triangles against their normals:`);
+      const rg = radialMean(got), rw = radialMean(was);
+      ok(rg > 0.5 && Math.abs(rg - rw) < 0.2, `${tag}: mean radial normal ${rg.toFixed(3)} against old ${rw.toFixed(3)}`);
+    }
+    // the eight vane parts are symmetric as a set (a mirrored turn maps vane 1 onto 3 with the same modes): one asymmetric arc, 0.3 .. 0.8 from +y towards +x, with the lean rounding
+    for (const stage of [24, 39, 40]) {
+      const rows = vanes[0].parts[0].rows;
+      const pb = new PartBuilder(), ht = hullTurns(pb, stage); ht.add('hull', rows, 4, 0, 0.3, 0.5, true); ht.done();
+      const old = new PartBuilder(); old.add('hull', lathe(rows, 4, 0, 0.3, 0.5));
+      const g = pb.build().get('hull')!, w = old.build().get('hull')!, p = g.attributes.position as THREE.BufferAttribute;
+      let lo = 1e9, up = -1e9;
+      for (let k = 0; k < p.count; k++) { const f = phi(p.getX(k), p.getY(k)); lo = Math.min(lo, f); up = Math.max(up, f); }
+      ok(Math.abs(lo - 0.3) < 1e-4 && Math.abs(up - 0.8) < 1e-4, `stage ${stage}: single arc ${lo.toFixed(5)}..${up.toFixed(5)} against 0.3..0.8`);
+      const a = g.boundingBox!, b = w.boundingBox!, e = 1e-3;
+      ok(Math.abs(a.min.x - b.min.x) < e && Math.abs(a.max.x - b.max.x) < e && Math.abs(a.min.y - b.min.y) < e && Math.abs(a.max.y - b.max.y) < e, `stage ${stage}: single arc x / y extent against the old`);
+    }
+    // `lean` is off by default: every earlier caller (3A-5f .. 3A-5i) keeps the full rounding, with guard rows, on Hoch and Ultra
+    for (const stage of [24, 28, 39, 40, 64]) {
+      const rows = vanes[0].parts[0].rows;
+      eq(hullPieces(rows, stage), hullPieces(rows, stage, false), `stage ${stage}: hullPieces without \`lean\` = with false:`);
+      eq(hullProfile(rows, stage), hullProfile(rows, stage, false), `stage ${stage}: hullProfile without \`lean\` = with false:`);
+      const pb = new PartBuilder(), ht = hullTurns(pb, stage); ht.add('hull', rows, 6, 0, 0.3, 0.5); ht.done();
+      eq(tri(pb.build().get('hull')!), 2 * 6 * (hullProfile(rows, stage).length - 1), `stage ${stage}: \`add\` without \`lean\` builds the full profile:`);
+    }
+    // `fillet` itself: the guard rows stay the default, `false` drops exactly two per corner and keeps the arcs and their marks
+    const sq: [number, number][] = [[0, 0], [1, 0], [1, 1], [0, 1]];
+    const withG = fillet(sq, 0.01, 2), explicit = fillet(sq, 0.01, 2, true), lean = fillet(sq, 0.01, 2, false);
+    eq(withG, explicit, 'fillet: guards are the default:');
+    eq([withG.length, lean.length], [2 + 2 * (3 + 2), 2 + 2 * 3], 'fillet: 2 + 2 x (3 arc rows + 2 guards), without guards 2 + 2 x 3:');
+    eq(lean.filter(q => (q.e ?? 0) > 0 || (q.c ?? 0) > 0).length, 6, 'fillet without guards: all six arc rows keep their marks:');
+    eq(lean, withG.filter(q => (q.e ?? 0) > 0 || (q.c ?? 0) > 0 || q === withG[0] || q === withG[withG.length - 1]), 'fillet without guards = the same rows minus the unmarked inner ones:');
   });
 }

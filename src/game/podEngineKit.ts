@@ -63,20 +63,25 @@ export const HULL_FILLET = { hi: { r: 0.010, n: 2 }, ultra: { r: 0.008, n: 4 } }
 /** Forge profile of a revolved hull: `rows` are listed exactly as the old `lathe(rows, n, mode)` took them (`{ z, r }`, running towards +z, the old call lists them
  *  `.reverse()`d). The forge turns about a = -z and turns its faces to the other side for the same direction, so the list is reversed and mapped to `[-z, r]`;
  *  the outside then lies left of the direction of travel, which is what `fillet` assumes when it tells convex from concave. */
-export function hullProfile(rows: { z: number; r: number }[], stage: number): ProfPt[] {
+export function hullProfile(rows: { z: number; r: number }[], stage: number, lean = false): ProfPt[] {
+  const pts = [...rows].reverse().map((q): P2 => [-q.z, q.r]);
+  // 3A-5j: the lean mode (Hoch only, 24 to 39) is one chamfer step per corner without guard rows, 2 rows per corner instead of 5; from 40 it changes nothing
+  if (lean && stage < 40) return fillet(pts, HULL_LEAN.r, HULL_LEAN.n, false);
   const f = stage >= 40 ? HULL_FILLET.ultra : HULL_FILLET.hi;
-  return fillet([...rows].reverse().map((q): P2 => [-q.z, q.r]), f.r, f.n);
+  return fillet(pts, f.r, f.n);
 }
+/** The lean rounding of 3A-5j for long thin parts that would not fit the Hoch budget with the full one (the four vanes of `gyre`): 10 mm, one arc step (a chamfer), no guard rows. */
+export const HULL_LEAN = { r: 0.010, n: 1 } as const;
 /** A profile row as the old `lathe` took it; `hard` (3A-5h) is a crease: the old call doubled the row with two normals (see `prof(..., 1)`). */
 export type HullRow = { z: number; r: number; hard?: boolean };
 /** Forge pieces of a revolved hull (3A-5h): the profile is cut at every `hard` row (not at the two ends) and each piece is rounded on its own, so the crease stays a crease
  *  (the forge takes the normal of a row from its neighbours, an end row has one side only) while every other corner becomes an arc. Without `hard` rows this is
  *  exactly `[hullProfile(rows, stage)]`. The pieces share the crease row, so the surface stays closed. */
-export function hullPieces(rows: HullRow[], stage: number): ProfPt[][] {
+export function hullPieces(rows: HullRow[], stage: number, lean = false): ProfPt[][] {
   const cuts: HullRow[][] = []; let cur: HullRow[] = [];
   rows.forEach((q, i) => { cur.push(q); if (q.hard && i > 0 && i < rows.length - 1) { cuts.push(cur); cur = [q]; } });
   cuts.push(cur);
-  return cuts.map(c => hullProfile(c, stage));
+  return cuts.map(c => hullProfile(c, stage, lean));
 }
 /** Revolved hull parts of one engine, staged by the racer's `seg` like `flanges` (`hi` = 24, `ultra` = 40). Below 24 every `add` is the old
  *  `pb.add(key, lathe(rows, n, mode))` at the same place in the same order, bit for bit. From 24 the parts of one material and one paint mode go into one forge part
@@ -87,13 +92,13 @@ export function hullTurns(pb: PartBuilder, stage: number) {
   return {
     /** `phi0` / `len` (3A-5g): a part of the circle, as the old `lathe(rows, n, mode, phiStart, phiLen)` took it (`phi` from +y towards +x). Without them a full turn.
      *  The forge turns about a = -z from +x towards +y, so the same arc is `th` = pi/2 - phi: `t0` = pi/2 - phi0 - len, `t1` = pi/2 - phi0. `n` columns exactly (`minSeg` 2). */
-    add(key: MatKey, rows: HullRow[], n: number, mode = 0, phi0?: number, len?: number) {
+    add(key: MatKey, rows: HullRow[], n: number, mode = 0, phi0?: number, len?: number, lean = false) {
       if (!hi) { pb.add(key, lathe(rows.map(q => ({ ...q, hard: !!q.hard })), n, mode, phi0, len)); return; }
       const id = `${key}:${mode}`;
       let e = acc.get(id);
       if (!e) acc.set(id, e = { key, mode, mb: new MB(1, 2048).use(RING_MAT[key] ?? MAT.iron, 0, key === 'dark' ? 0.25 : 0) });
       // 3A-5h: `hard` rows cut the profile into pieces (a crease stays sharp); without them one piece, as in 3A-5f / 3A-5g
-      for (const piece of hullPieces(rows, stage)) {
+      for (const piece of hullPieces(rows, stage, lean)) {
         if (phi0 === undefined) e.mb.lathe(piece, n);
         else e.mb.lathe(piece, n, { t0: HALF - phi0 - (len ?? 0), t1: HALF - phi0, minSeg: 2 });
       }

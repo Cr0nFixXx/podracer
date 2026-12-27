@@ -497,7 +497,9 @@ export class MB {
 }
 
 /** Verrundet Profilkanten und markiert konvexe Kanten (Abnutzung) bzw. konkave (Schmutz). */
-export function fillet(pts: P2[], r: number, n = 3): ProfPt[] {
+export function fillet(pts: P2[], r: number, n = 3, guards = true): ProfPt[] {
+  // `guards` (3A-5j): the unmarked guard rows beside each arc keep wear and dirt on the edge itself; `false` leaves them out (the lean hull mode of `podEngineKit`,
+  // two rows less per corner). The default keeps every earlier caller bit for bit.
   const o: ProfPt[] = [];
   pts.forEach((p, i) => {
     if (i === 0 || i === pts.length - 1) { o.push({ a: p[0], r: p[1] }); return; }
@@ -507,7 +509,7 @@ export function fillet(pts: P2[], r: number, n = 3): ProfPt[] {
     if (Math.abs(cr) < 0.12) { o.push({ a: p[0], r: p[1] }); return; }
     const d = Math.min(r, l1 * 0.46, l2 * 0.46), e = cr < 0, g = Math.max(d * 2.4, 0.006);
     // Schutzpunkte begrenzen Abnutzung und Schmutz auf die unmittelbare Kante
-    if (l1 > g * 2.2) o.push({ a: p[0] - (d1[0] / l1) * g, r: p[1] - (d1[1] / l1) * g });
+    if (guards && l1 > g * 2.2) o.push({ a: p[0] - (d1[0] / l1) * g, r: p[1] - (d1[1] / l1) * g });
     for (let k = 0; k <= n; k++) {
       const t = k / n, A = (1 - t) * (1 - t), B = 2 * t * (1 - t), C = t * t;
       o.push({
@@ -516,7 +518,7 @@ export function fillet(pts: P2[], r: number, n = 3): ProfPt[] {
         e: e ? 0.9 : 0, c: e ? 0 : 0.8,
       });
     }
-    if (l2 > g * 2.2) o.push({ a: p[0] + (d2[0] / l2) * g, r: p[1] + (d2[1] / l2) * g });
+    if (guards && l2 > g * 2.2) o.push({ a: p[0] + (d2[0] / l2) * g, r: p[1] + (d2[1] / l2) * g });
   });
   return o;
 }
