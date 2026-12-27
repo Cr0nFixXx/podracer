@@ -123,3 +123,8 @@ Anmeldung auf `22811` (CPU) und `22822` (GPU) mit der Vorgabe-Form und Hex-ID `C
 - Nichts auf den Servern ausgeführt. `/root/RENDER.STATE.md` dort nicht geprüft oder angelegt. Diese Datei ist weiterhin die einzige Kopie.
 - Nächste Aktion unverändert: exaktes Passwort oder Schlüssel vom Auftraggeber. Dann Stock-Prüfung, Einrichtung nach „Nächste Aktion“ oben.
 
+## Sitzung 30
+
+- Zwei Anmeldeversuche mit der Vorgabe-Form (Platzhalter durch `Claude_B4` ersetzt, Paramiko, Host-Key ignoriert), je einer auf `22811` (CPU) und `22822` (GPU): `AuthenticationException` auf beiden. Keine weiteren Varianten.
+- Nichts auf den Servern ausgeführt. `/root/RENDER.STATE.md` dort nicht geprüft oder angelegt.
+- Ohne Zugang keine Render-Proben. Nächste Aktion unverändert: gültiges Passwort oder SSH-Schlüssel vom Auftraggeber.
