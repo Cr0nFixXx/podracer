@@ -78,7 +78,7 @@ const LAYOUTS: Record<string, (def: PodDef) => PodLayout> = {
             pb.add('glow', sphere(0.05, 6, 4), M4.t(tip, -0.34, 8.47));
             if (hi) {
               for (let i = 0; i < 5; i++) pb.add('steel', rbox(0.016, 0.07, 0.2, 0.004), M4.trs(cx, -0.25, 1.4 + i * 1.3, 0, s2 * 0.3, s2 * -0.12));
-              for (const z of [1.6, 6.4]) pb.add('steel', tube([V(sd * 2.5 + s2 * 0.86, -0.72, z), V(cx, -0.38, z)], 0.035, 2, 5));
+              for (const z of [1.6, 5.9]) pb.add('steel', tube([V(sd * 2.5 + s2 * 0.86, -0.72, z), V(cx, -0.38, z)], 0.035, 2, 5)); // (behind the Segmentring, the lowest flap opens there)
             }
           });
         }

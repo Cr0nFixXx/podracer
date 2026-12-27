@@ -84,7 +84,7 @@ function floatingEngines(root: THREE.Group) {
 }
 
 function rig(model: ReturnType<typeof assembleHero> | ReturnType<typeof assembleRival>, phase: number) {
-  const pose = pilotMotion(model, phase), deform = softSkin(model);
+  const pose = pilotMotion(model, phase), deform = softSkin(model, 5); // ms per picture after a hit
   return Object.assign((t: number, throttle: number, boost: number, brake: number, driver?: Driver, cheer = 0) => {
     pose(t, driver?.steer ?? 0, throttle, boost, brake, driver?.roll ?? 0, driver?.shake ?? 0, cheer);
     deform(driver?.structure);

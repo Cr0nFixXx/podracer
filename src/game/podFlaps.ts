@@ -7,7 +7,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { M4, PartBuilder, cyl, heatAlong, projUV, rbox, type MatKey } from './podKit';
 import type { EngineSpec, FlapGeo, HardPoints } from './podParts';
 import { forge, hingeParts } from './forge';
-import { CINDER_RING, hingeOf, innerMoving, ringFlap, ringPanel, skinAt, type SegmentRing } from './podRings';
+import { AURORA_RING, CINDER_RING, hingeOf, innerMoving, isLean, ringFlap, ringPanel, skinAt, type SegmentRing } from './podRings';
 
 export type ScoopShape =
   | 'segment'  // panel of a Segmentring, flush with the cowling (podRings.ts)
@@ -172,12 +172,17 @@ function crown3(
  *   contrasted with flush-cowl, mid-body, aft-swept, and opposing butterfly clamshell layouts.
  * - Every mount stays clear of the inner Energy Binder quadrant (alpha = -90°).
  */
+/** Flaps cut out of a Segmentring: one per moving panel, hinged at its front joint. `flare` = how far each of them opens. */
+const cutFrom = (ring: SegmentRing, flare: number[]): PodFlapConfig => {
+  const h = hingeOf(ring), step = 2 * PI / ring.n;
+  return {
+    shape: 'segment', dir: -1, thick: 0.028, stripe: 0, trim: 'none', hwStyle: 'sleek', rams: 'twin', ring,
+    mounts: ring.moving.map((i, k) => ({ alpha: i * step, r: h.r, z: h.z, w: step * skinAt(ring, (ring.z0 + ring.z1) / 2), chord: ring.z1 - ring.z0, flare: flare[k] })),
+  };
+};
 export const POD_FLAPS: Record<string, PodFlapConfig> = {
-  // 1. Aurora XR-7 — three blades round the shoulder of the barrel, opening backwards. (Its Segmentring at the intake comes with 3MA.)
-  aurora: {
-    shape: 'spaten', dir: -1, thick: 0.050, stripe: 0.24, trim: 'band', hwStyle: 'joch', rams: 'twin',
-    mounts: [34, 82, 130].map((deg, i) => ({ alpha: D(deg), r: 1.2, z: 3.36 - 0.1 * (i % 2), w: 0.72, chord: 1.92, flare: 0.86 + 0.05 * (i % 2), accent: i % 2 === 1, inset: 0.16, compact: true })),
-  },
+  // 1. Aurora XR-7 — Segmentring behind the intake lip: three of the ten panels, above and below the wing plate.
+  aurora: cutFrom(AURORA_RING, [0.97, 0.9, 0.94]),
   // 2. VORTEX-09 (mouthZ 2.90, spikeZ 3.10).
   // 3 bold staggered `gemini` intake scoops overhanging +1.35 m past the intake lip.
   vortex: {
@@ -418,10 +423,7 @@ export const POD_FLAPS: Record<string, PodFlapConfig> = {
     ],
   },
   // 26. Cinder CX-32 — Segmentring: four of the twelve panels behind the intake lip, between the fixed fences.
-  cinder: {
-    shape: 'segment', dir: -1, thick: 0.028, stripe: 0, trim: 'none', hwStyle: 'sleek', rams: 'twin', ring: CINDER_RING,
-    mounts: CINDER_RING.moving.map((i, k) => ({ alpha: i * 2 * PI / CINDER_RING.n, r: hingeOf(CINDER_RING).r, z: hingeOf(CINDER_RING).z, w: 2 * PI / CINDER_RING.n * skinAt(CINDER_RING, 2), chord: CINDER_RING.z1 - CINDER_RING.z0, flare: [0.98, 0.93, 0.88, 0.84][k] })),
-  },
+  cinder: cutFrom(CINDER_RING, [0.98, 0.93, 0.88, 0.84]),
 };
 
 /** Maps an EngineSpec (from engineGeo/engineKit without podId) to its canonical pod flap config. */
@@ -1166,9 +1168,9 @@ export function assembleBankFlaps(
     const mechanics = (ring: SegmentRing, hinge: THREE.Vector3, phi: number, signedGain: number, dir: 1 | -1) => forge(seg, () => {
       const h = hingeOf(ring), fine = seg >= 56, y = (x: number, z: number, under: number) => Math.sqrt(Math.max(0, (skinAt(ring, h.z + z) - under) ** 2 - x * x)) - h.r;
       for (const x of [-0.17, 0.17]) {
-        for (const g of hingeParts(0.15, 0.013, hi ? 3 : 1, fine)) hwPieces.push(tagHardwarePiece(g.translate(x, y(x, -0.01, 0.042), -0.012), hinge, phi, signedGain, 1));
+        for (const g of isLean(ring) ? [cyl(0.013, 0.013, 0.15, 6).rotateZ(PI / 2)] : hingeParts(0.15, 0.013, hi ? 3 : 1, fine)) hwPieces.push(tagHardwarePiece(g.translate(x, y(x, -0.01, 0.042), -0.012), hinge, phi, signedGain, 1));
         const foot = Math.sqrt(ring.floor ** 2 - x * x) - h.r + 0.05, from = toBank(hinge, phi, x, foot, dir * 0.2), to = toBank(hinge, phi, x, y(x, dir * 0.66, 0.05), dir * 0.66), n = ultra ? 12 : 7;
-        for (const [k, r] of [[0, 0.031], [3, 0.031], [1, 0.031], ...(ultra ? [[2, 0.031]] : [])] as [0 | 1 | 2 | 3, number][]) ramPieces.push(makeRadialRamTube(from, to, hinge, phi, signedGain, r, k, n));
+        for (const [k, r] of [[0, 0.031], ...(isLean(ring) ? [] : [[3, 0.031]]), [1, 0.031], ...(ultra ? [[2, 0.031]] : [])] as [0 | 1 | 2 | 3, number][]) ramPieces.push(makeRadialRamTube(from, to, hinge, phi, signedGain, r, k, n));
         const pad = toBank(hinge, phi, x, foot - 0.02, dir * 0.2); cowlPb.add('dark', rbox(0.1, 0.05, 0.12, 0.008), M4.trs(pad.x, pad.y, pad.z, 0, 0, -phi));
         const lug = new THREE.BoxGeometry(0.05, 0.04, 0.09).translate(x, y(x, dir * 0.66, 0.045), dir * 0.66); hwPieces.push(tagHardwarePiece(lug, hinge, phi, signedGain, 0));
       }

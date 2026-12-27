@@ -5,7 +5,8 @@ import { OWN_ENGINES, OWN_EXTENTS } from './podEngines';
 import { fitSpinner } from './rotor';
 import { driveTrain } from './podMechanics';
 import { cablePylon } from './podEngineKit';
-import { buildEngineFlapsForSpec } from './podFlaps';
+import { buildEngineFlapsForSpec, flapConfigFor, podIdForSpec } from './podFlaps';
+import { isLean, onCowling, ringBay, ringFixed } from './podRings';
 import { buildPodNozzle } from './podNozzles';
 import { forge, heatMask } from './forge';
 
@@ -259,7 +260,19 @@ function makeEngine(spec: EngineSpec, seg: number): EngineGeo {
   const rf = bodyR(0.93);
   if (!split) { P(0.92, rf); P(0.955, rf * 1.035); P(0.985, rf * 1.02); P(1.0, rf * 0.95, true); }
   else { P(bodyEnd - 0.02, rf, true); P(bodyEnd, rf * 0.97, true); }
-  pb.add('hull', lathe(prof(pts), seg, 1));
+  /** Segmentring: the cowling ends behind it and goes on in front of it, the bay of the flaps lies between */
+  const ring = flapConfigFor(podIdForSpec(spec)).ring, lean = !!ring && isLean(ring);
+  if (ring) {
+    const [rA, zA] = ring.skin[0], [rB, zB] = ring.skin[ring.skin.length - 1], cowl = (p: typeof pts) => pb.add('hull', onCowling(lathe(prof(p), seg, 1), L));
+    cowl([...pts.filter(p => p[1] < zA - 0.001), [rA, zA, 1], [rA - 0.045, zA, 1]]); cowl([[rB - 0.045, zB, 1], [rB, zB, 1], ...pts.filter(p => p[1] > zB + 0.001)]);
+    pb.add('dark', lathe(prof([[rA - 0.02, zA, 1], [ring.floor, zA + 0.03, 1], [ring.floor, zB - 0.03, 1], [rB - 0.02, zB, 1]]), seg, 0));
+    ringFixed(pb, ring, seg, L); ringBay(pb, ring, seg);
+    // machined rims round the opening, bolted to the cowling
+    for (const [r, z, d] of [[rA, zA, -1], [rB, zB, 1]]) {
+      const rim: [number, number, (0 | 1)?][] = [[r - 0.02, z - d * 0.004, 1], [r + 0.01, z - d * 0.002], [r + 0.01, z + d * 0.014], [r - 0.02, z + d * 0.02, 1]]; if (lean) rim.shift();
+      pb.add('steel', lathe(prof(d > 0 ? rim : rim.reverse()), seg, 0)); if (seg >= 40) pb.add('chrome', boltRing(r + 0.004, Math.round(seg * 0.5), 0.012, z + d * 0.045, true));
+    }
+  } else pb.add('hull', lathe(prof(pts), seg, 1));
 
   // ---------------- intake: throat, fan face, spinner ----------------
   const thr = rf * 0.95 * R, faceZ = Z(0.915);
@@ -298,7 +311,7 @@ function makeEngine(spec: EngineSpec, seg: number): EngineGeo {
   bandTs.forEach((tb, i) => {
     if (tb > bodyEnd - 0.04) return;
     const rb = bodyR(tb) * 0.955 * R;
-    pb.add(style === 'heavy' ? 'dark' : 'steel', torus(rb + 0.012 * R, (style === 'heavy' ? 0.045 : 0.032) * R, 6, seg), M4.t(0, 0, Z(tb)));
+    pb.add(style === 'heavy' ? 'dark' : 'steel', torus(rb + 0.012 * R, (style === 'heavy' ? 0.045 : 0.032) * R, lean ? 5 : 6, seg), M4.t(0, 0, Z(tb)));
     if (detailHi && i % 2 === 0) pb.add('chrome', boltRing(rb + 0.035 * R, Math.round(seg * 0.45), 0.018 * R, Z(tb), true));
   });
 
@@ -318,7 +331,7 @@ function makeEngine(spec: EngineSpec, seg: number): EngineGeo {
   const pipeSides = style === 'needle' ? [1] : [-1, 1];
   const pipeSeg = Math.max(12, Math.round(seg * 0.55));
   for (const sd of pipeSides) for (const [ang, mat, rad] of [[0.62, 'copper', 0.036], [0.85, 'steel', 0.028]] as [number, MatKey, number][]) {
-    const pp: THREE.Vector3[] = []; const tA = 0.16, tB = split ? 0.74 : 0.86;
+    const pp: THREE.Vector3[] = []; const tA = 0.16, tB = split ? 0.74 : ring ? (ring.skin[0][1] - 0.11) / L + 0.5 : 0.86;
     for (let k = 0; k <= 8; k++) {
       const tt = tA + (tB - tA) * (k / 8); const lift = Math.sin((k / 8) * Math.PI);
       const rr = bodyR(tt) * R * (0.985 + 0.1 * lift) + rad * R * 1.2;
@@ -326,7 +339,11 @@ function makeEngine(spec: EngineSpec, seg: number): EngineGeo {
       pp.push(new THREE.Vector3(Math.sin(a) * rr, Math.cos(a) * rr, Z(tt)));
     }
     pb.add(mat, tube(pp, rad * R, pipeSeg, 6));
-    if (detailHi) for (let k = 1; k < 8; k += 2) { const p = pp[k]; pb.add('dark', torus(rad * R * 1.5, rad * R * 0.45, 5, 10), M4.t(p.x, p.y, p.z)); }
+    if (detailHi) for (let k = 1; k < 8; k += 2) { const p = pp[k]; pb.add('dark', torus(rad * R * 1.5, rad * R * 0.45, lean ? 4 : 5, lean ? 7 : 10), M4.t(p.x, p.y, p.z)); }
+    if (ring) { // the line ends in a terminal block behind the ring, its feeds go on inside the bay
+      const e = pp[8], a = sd * ang, block = rad * R * 3.1; pb.add('dark', rbox(block, 0.085, 0.1, 0.012), M4.trs(Math.sin(a) * (R + 0.03), Math.cos(a) * (R + 0.03), e.z + 0.05, 0, 0, -a));
+      if (detailHi && !lean) pb.add('chrome', cyl(rad * R * 1.4, rad * R * 1.4, 0.05, 10).rotateX(Math.PI / 2), M4.t(e.x, e.y, e.z - 0.01));
+    }
   }
 
   // ---------------- louvre vents on the flanks ----------------

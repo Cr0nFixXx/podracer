@@ -35,67 +35,105 @@ function attach(g: THREE.BufferGeometry, cage: CrushCage, pivot: THREE.Vector3, 
     binding[k+4] = Math.min(1, r*r*1.24);
   }
   // (no `DynamicDrawUsage`, see groundTracks.ts: it is sent when `needsUpdate` says so, not with every pass)
-  let lastShape = 0;
+  let lastShape = 0, dented = false;
+  // The folds hang on the place on the hull alone: worked out once per corner, when a dent first gets there. They were half of the time
+  // of a hit, and a hit is worked out for every picture until the sheet has come to rest.
+  const folds = new Float32Array(attr.count * 2).fill(NaN), live = new Uint8Array(RINGS * SPOKES), bent = new Uint8Array(attr.count);
+  const foldAt = (i: number, fine: 0 | 1) => { const k = i*2 + fine, f = fine ? 1.7 : 1, v = folds[k]; return v === v ? v : (folds[k] = crease(rest[i*3]*f, rest[i*3+1]*f, rest[i*3+2]*f)); };
+  /** New light for the bent corners. What is still straight keeps the normals it left the works with, hard edges included. */
+  const relight = () => {
+    const idx = g.index?.array, n = normals.array, p = attr.array; if (!idx) { g.computeVertexNormals(); return; }
+    for (let i = 0; i < bent.length; i++) { const k = i*3; if (bent[i]) n[k] = n[k+1] = n[k+2] = 0; else { n[k] = originalNormals[k]; n[k+1] = originalNormals[k+1]; n[k+2] = originalNormals[k+2]; } }
+    for (let t = 0; t + 2 < idx.length; t += 3) {
+      const i = idx[t], j = idx[t+1], k = idx[t+2]; if (!bent[i] && !bent[j] && !bent[k]) continue;
+      const a = i*3, b = j*3, c = k*3, ux = p[c]-p[b], uy = p[c+1]-p[b+1], uz = p[c+2]-p[b+2], vx = p[a]-p[b], vy = p[a+1]-p[b+1], vz = p[a+2]-p[b+2];
+      const nx = uy*vz - uz*vy, ny = uz*vx - ux*vz, nz = ux*vy - uy*vx;
+      if (bent[i]) { n[a] += nx; n[a+1] += ny; n[a+2] += nz; } if (bent[j]) { n[b] += nx; n[b+1] += ny; n[b+2] += nz; } if (bent[k]) { n[c] += nx; n[c+1] += ny; n[c+2] += nz; }
+    }
+    for (let i = 0; i < bent.length; i++) if (bent[i]) {
+      const k = i*3, l = Math.sqrt(n[k]*n[k] + n[k+1]*n[k+1] + n[k+2]*n[k+2]);
+      if (l > 1e-12) { n[k] /= l; n[k+1] /= l; n[k+2] /= l; } else { n[k] = originalNormals[k]; n[k+1] = originalNormals[k+1]; n[k+2] = originalNormals[k+2]; } // (its triangles are cut out of the picture)
+    }
+    normals.needsUpdate = true;
+  };
   // wear mask of the forge (`aMask.x`): where the skin is folded the paint springs off
   const mask8 = g.getAttribute('aMask') as THREE.BufferAttribute | undefined, worn = mask8 && new Uint8Array(attr.count); if (mask8 && worn) for (let i = 0; i < attr.count; i++) worn[i] = (mask8.array as Uint8Array)[i*4];
   return (c?: CrushCage) => {
     const p = attr.array;
     if (!c) { p.set(rest); if (mask8 && worn) { for (let i = 0; i < attr.count; i++) (mask8.array as Uint8Array)[i*4] = worn[i]; mask8.needsUpdate = true; } }
     else {
-      const d = c.delta, stride = SPOKES*3;
+      const d = c.delta, stride = SPOKES*3; let moved = false;
+      for (let n = 0, q = 0; n < live.length; n++, q += 3) live[n] = Math.abs(d[q]) + Math.abs(d[q+1]) + Math.abs(d[q+2]) > 1e-5 ? 1 : 0;
       for (let i = 0, k = 0; i < attr.count; i++, k+=5) {
-        const a = binding[k], b = binding[k+1], u = binding[k+2], v = binding[k+3], mask = binding[k+4];
+        const a = binding[k], b = binding[k+1], u = binding[k+2], v = binding[k+3], mask = binding[k+4], na = a/3, nb = b/3;
+        if (!live[na] && !live[nb] && !live[na+SPOKES] && !live[nb+SPOKES]) { // nothing has given way round here
+          if (dented) { p[i*3] = rest[i*3]; p[i*3+1] = rest[i*3+1]; p[i*3+2] = rest[i*3+2]; bent[i] = 0; if (mask8 && worn) (mask8.array as Uint8Array)[i*4] = worn[i]; }
+          continue;
+        }
+        moved = true;
         for (let j = 0; j < 3; j++) {
           const t = a+j, s = b+j;
           const lower = (1-u)*d[t] + u*d[s], upper = (1-u)*d[t+stride] + u*d[s+stride];
           p[i*3+j] = rest[i*3+j] + mask*(lower + (upper-lower)*v);
         }
         // the cage is coarse. Sheet metal gives way in folds much finer than its hoops: they run round the barrel where it is crushed
-        const j = i*3, dx = p[j]-rest[j], dy = p[j+1]-rest[j+1], dz = p[j+2]-rest[j+2], deep = Math.sqrt(dx*dx + dy*dy + dz*dz);
+        const j = i*3, dx = p[j]-rest[j], dy = p[j+1]-rest[j+1], dz = p[j+2]-rest[j+2], deep = Math.sqrt(dx*dx + dy*dy + dz*dz); bent[i] = deep > 1e-4 ? 1 : 0;
         if (deep > 0.02) {
-          const fold = crease(rest[j], rest[j+1], rest[j+2]) * Math.min(0.034, (deep-0.02)*0.3), r = Math.hypot(rest[j]+pivot.x-box.x, rest[j+1]+pivot.y-box.y) || 1;
+          const fold = foldAt(i, 0) * Math.min(0.034, (deep-0.02)*0.3), r = Math.hypot(rest[j]+pivot.x-box.x, rest[j+1]+pivot.y-box.y) || 1;
           p[j] += fold*(rest[j]+pivot.x-box.x)/r; p[j+1] += fold*(rest[j+1]+pivot.y-box.y)/r;
         }
-        if (mask8 && worn) (mask8.array as Uint8Array)[i*4] = Math.max(worn[i], Math.min(235, (deep-0.012)*4200*(0.62 + 0.38*crease(rest[j]*1.7, rest[j+1]*1.7, rest[j+2]*1.7))));
+        if (mask8 && worn) (mask8.array as Uint8Array)[i*4] = deep > 0.012 ? Math.max(worn[i], Math.min(235, (deep-0.012)*4200*(0.62 + 0.38*foldAt(i, 1)))) : worn[i];
       }
-      if (mask8) mask8.needsUpdate = true;
+      if (!moved && !dented) return; // this part of the pod is as it left the works: nothing to send to the card, no light to work out
+      dented = moved; if (mask8) mask8.needsUpdate = true;
     }
+    if (!c) { dented = false; bent.fill(0); }
     attr.needsUpdate = true; if (ownNormals) return; // (torn edges draw a part of their triangles only: the others would lose their shading)
     // Keep factory split normals when the damage is reset. Only rebuild
     // lighting on the damaged parts, not all 22 racers every frame.
     if (!c || c.strain < 0.003) {
       if (lastShape) { normals.array.set(originalNormals); normals.needsUpdate = true; lastShape = 0; }
     } else if (Math.abs(lastShape - c.strain) > 0.035 || (!lastShape && c.strain > 0.003)) {
-      g.computeVertexNormals();
+      relight();
       lastShape = c.strain;
     }
   };
 }
 
-export function softSkin(model: HeroAssembly | RivalAssembly) {
+/** Bends the meshes of a racer after its cages (softBody.ts). A hit is worked out for every picture until the sheet has come to rest, and one
+ *  hit reaches every mesh of a bank: with `slice` (ms) the work is spread over the next pictures, one mesh after the other in turn, so no
+ *  picture waits for all of them. Without it a call finishes everything. */
+export function softSkin(model: HeroAssembly | RivalAssembly, slice = Infinity) {
   const parts = [...model.banks, { buckets: model.cockpit, pivot: new THREE.Vector3() }];
-  const bindings = parts.map(() => ({ version: 0, draws: [] as ReturnType<typeof attach>[], late: [] as THREE.BufferGeometry[] }));
-  let previous: Chassis | undefined;
+  type Draw = { g: THREE.BufferGeometry; late: boolean; write?: ReturnType<typeof attach> };
+  /** `next` = whose turn it is · `left` = how many meshes do not show the newest state of the cage yet */
+  const bindings = parts.map(() => ({ version: 0, draws: [] as Draw[], late: [] as THREE.BufferGeometry[], next: 0, left: 0 }));
+  let previous: Chassis | undefined, turn = 0;
   const deform = (frame?: Chassis) => {
     if (!frame && !previous) return;
+    const other = frame !== previous, until = other || slice === Infinity ? Infinity : performance.now() + slice; let open = 0;
     for (let i = 0; i < parts.length; i++) {
       const link = bindings[i], cage = frame?.cages[i];
-      if (frame === previous && link.version === (cage?.version ?? 0)) continue;
-      if (cage?.version && !link.draws.length) {
-        for (const [key, g] of parts[i].buckets) {
-          if (i === 2 && !['hull','carbon','steel','copper'].includes(key)) continue;
-          link.draws.push(attach(g, cage, parts[i].pivot));
+      if (other || link.version !== (cage?.version ?? 0)) {
+        if (cage?.version && !link.draws.length) {
+          for (const [key, g] of parts[i].buckets) if (i !== 2 || ['hull','carbon','steel','copper'].includes(key)) link.draws.push({ g, late: false });
+          const bank = model.banks[i];
+          if (bank && 'engines' in bank) for (const engine of bank.engines) for (const leaf of engine.flaps) link.draws.push({ g: leaf.geo, late: false });
         }
-        const bank = model.banks[i];
-        if (bank && 'engines' in bank) for (const engine of bank.engines) {
-          for (const leaf of engine.flaps) link.draws.push(attach(leaf.geo, cage, bank.pivot));
-        }
+        if (cage?.version && link.late.length) for (const g of link.late.splice(0)) link.draws.push({ g, late: true });
+        link.left = link.draws.length; link.version = cage?.version ?? 0;
       }
-      if (cage?.version && link.late.length) for (const g of link.late.splice(0)) link.draws.push(attach(g, cage, parts[i].pivot, true));
-      for (const write of link.draws) write(cage);
-      link.version = cage?.version ?? 0;
+      open += link.left;
     }
     previous = frame;
+    // one step = measuring one mesh against its cage (once), or bending it. At least one step a picture, and the parts take turns
+    while (open > 0) {
+      const link = bindings[turn = (turn + 1) % parts.length], cage = frame?.cages[turn]; if (!link.left) continue;
+      const d = link.draws[link.next %= link.draws.length];
+      if (cage?.version && !d.write) { d.write = attach(d.g, cage, parts[turn].pivot, d.late); turn += parts.length - 1; }
+      else { d.write?.(cage); link.next++; link.left--; open--; }
+      if (performance.now() > until) return;
+    }
   };
   /** torn edges and clamps (podWounds.ts) bend with the hull they sit on */
   const add = (where: 'cockpit' | number, g: THREE.BufferGeometry) => { const link = bindings[where === 'cockpit' ? parts.length - 1 : where]; if (link) { link.late.push(g); link.version = -1; } };

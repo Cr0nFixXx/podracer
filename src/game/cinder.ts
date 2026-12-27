@@ -81,6 +81,8 @@ function intake(pb: PartBuilder, seg: number) {
   }
 }
 
+/** station of the binder coils on both flanks; their housing reaches 0.434 m further forward */
+const COUPLER = CINDER_RING.z0 - 0.45;
 function gearbox(pb: PartBuilder, seg: number) {
   const hi = seg >= 24, ultra = seg >= 40, n = ultra ? 64 : seg;
   pb.add('dark',lathe(prof([[0.916,-1.5],[0.84,-0.783],[0.865,0.96],[1.082,1.14],[1.17,1.463]]),n,0));
@@ -119,7 +121,7 @@ function gearbox(pb: PartBuilder, seg: number) {
       pb.add('copper',tube([V(0,1.04,1.292),V(0.252,1.276,0.9),V(0.19,1.223,-0.08),V(0,0.955,-0.411)],
         0.036,ultra?22:6,hi?7:4),frame);
     });
-    const axis = M4.trs(s*1.033,0.2,1.29,0,s*HALF);
+    const axis = M4.trs(s*1.033,0.2,COUPLER,0,s*HALF); // it ends behind the Segmentring: the flap above it swings free
     pb.add('steel',lathe(prof([[0.39,0],[0.434,0.157],[0.351,0.25],[0.225,0.428]]),n,0),axis);
     pb.add('glow',lathe(prof([[0.287,0.275],[0.197,0.465],[0,0.468]]),n,0),axis);
     if (hi) for (let i=0; i<3; i++) pb.add('copper',torus(0.224+i*0.041,0.023,4,n),
@@ -178,7 +180,7 @@ export function axial({ L, R, blades }: EngineSpec, seg: number): EngineGeo {
   return {
     ...roundNozzle(pb,0.704,rear,L,seg,seg>=24), parts:pb.build(), breakParts:pb.buildBreaks(),
     spinner,fan,fanZ:3.026,fanMat:'steel',fanSpin:0.76,openRotor:true,flaps:[],
-    binder:V(1.501,0.2,1.29), pylon,top:py,R,L,frontZ:3.6,
+    binder:V(1.501,0.2,COUPLER), pylon,top:py,R,L,frontZ:3.6,
     hard:{ nozzle:{z:rear,r0:0.742,r1:0.812,tipZ:rear-0.554,open:1.042}, mouth:{z:3.19,r:1.214,ri:1.008},
       spikeZ:3.367,body:{zA:-0.374,zB:1.26,r:1.085},spine:{zA:1.47,zB:2.652,y:1.328},
       tail:{z:-1.005,y:1.167},sideMax:1.492,bottomMax:1.779 },

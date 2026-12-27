@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ## TASK DESCRIPTION
 
-**Session Number:** 6
+**Session Number:** 7
 
 **Goal:** 26 Pods, ihre Cockpits, Fahrer und Schäden auf das Niveau des Demo-Racers heben.
 
@@ -75,10 +75,13 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### CURRENT PART/STEP
 
-**Step:** 3L
+**Step:** 3MA
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
 
+- **3MA, erster Teilschritt:** Segmentring der Aurora (`AURORA_RING`): zehn Felder, beweglich sind 1, 2 und 4. Feld 3 bleibt fest, durch es läuft die Flügelplatte (104°). Außen Rumpffarbe, innen Zweitfarbe, damit die Klappen beim Bremsen von hinten auffallen. Unter „Ultra“ sparsame Bauweise (`lean`), sonst reicht das Budget nicht.
+- **3L, Aussetzer eingegrenzt:** Ursache ist die Verformung nach einem Treffer (`softSkin.ts`). Seit 3L werden die Style-Teile mitverformt. Faltenwurf jetzt gemerkt, Arbeit auf mehrere Bilder verteilt, unbeschädigte Teile bleiben unberührt. Wirkung im Messlauf noch zu belegen.
+- **Cinder:** Binder-Spule 24 cm nach hinten gerückt, sie verdeckte die Ecke einer Klappe. Gefunden vom neuen Test „nothing else of the racer stands in the way“.
 - **3L, abgenommen (`8a52f61`):** Tuning- und Style-Teile auf der Werkbank `podKitForge.ts`, Teile brechen mit ihrem Blech, weichen den Klappen aus. [Bericht](docs/verlauf/teil3/2026-12-27-anbauteile.md)
 - **3G, 3H, 3K, abgenommen:** Pflichtprüfung `b83c270` grün. Offen aus 3K: Absetzen im Ziel, gehört in die Ergebnisansicht (3N).
 - **3I, vom Auftraggeber angenommen („das passt erstmal“, 27.12.).**
@@ -91,15 +94,9 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### NEXT STEP
 
-Zuerst den Aussetzer aus PROBLEMS/LIMITS eingrenzen (Messlauf mit alter Hülle, dann mit Gegnern ohne Style-Teile).
-
-**3MA Aurora XR-7** beginnen, erster Teilschritt: Segmentring am Einlass (`podRings.ts`, Muster `CINDER_RING`).
-
-1. Ring ausschneiden bei z 2,35 bis 3,42 m, Haut 1,15 m, Boden 0,98 m. Dafür in `makeEngine` (`podParts.ts`) die Verkleidung in zwei Drehflächen teilen.
-2. Die beiden Rohrpaare (0,62 und 0,85 rad) laufen heute bis z 3,24 m durch diesen Bereich: vor dem Ring enden lassen. Bänder und Schrauben dort ebenso.
-3. Modell in `podFlaps.ts` wie beim Cinder eintragen (`ring`, `mounts`). Feste Felder und Schacht über `ringPanel` und `ringBay`.
-4. Danach Anbauteile prüfen: Test `Anbauteile:` und `HULL=write`, weil sich der Schwenkbereich ändert.
-5. Dann Kreiselstabilisator, polierter Einlass und geschichtete Flügelplatten aus der Tabelle 3M.
+1. Messlauf auf der GPU-Maschine (`/root/bin/reihe2.sh`): längstes Bild gegen 167 ms, Zeit der Pods gegen 2,7 ms.
+2. `bash tools/harness/gates.sh stand` auf der CPU-Maschine, erst wenn der Messlauf fertig ist (gemeinsamer Rechner).
+3. Dann 3MA, zweiter Teilschritt: Kreiselstabilisator am Heck (`podCockpits.ts`, `gyro`), polierter Einlass (`makeEngine`), Flügelplatten in Schichten (`podLayouts.ts`). Auf „Hoch“ sind nur 300 Dreiecke frei (47.326 von 47.630).
 
 ### BITTEN AN TEIL 2
 
@@ -109,6 +106,7 @@ Zuerst den Aussetzer aus PROBLEMS/LIMITS eingrenzen (Messlauf mit alter Hülle, 
 
 #### FILES
 
+- **Sitzung 7, 3MA:** `podRings.ts` (`AURORA_RING`, `ringFixed`, `onCowling`, `leanFlap`, `vent`, `lean`, `paint`), `podFlaps.ts` (`cutFrom`), `podParts.ts` (Verkleidung geteilt, Rahmen, Rohrenden), `podLayouts.ts` (Strebe), `cinder.ts` (`COUPLER`), `softSkin.ts` (Aussetzer), `podModel.ts` (5 ms je Bild), `podHulls.json` und `pods-baseline.json` neu gemessen, `unitPods.ts` (Ringtests für alle Ringe, zwei neue Tests).
 - **Sitzung 6, 3L:** neu `podKitForge.ts` (Bausteine), `podStyleParts.ts` (33 Style-Teile), `podKeepOut.ts` (Schwenkbereich der Klappen). Neu geschrieben `podKitParts.ts`. `podAssembly.ts` (`kitHome`, `addKit`, `kitFooting`), `podHulls.json` neu gemessen, `tools/ci/pods.ts` (`WHERE=1`), `unitPods.ts` (vier Tests).
 - **Sitzung 5:** neu `podWounds.ts` (Bruchstellen, Klammern), `crash.ts` (Wrack-Rechnung), `crashBlast.ts` (Feuer, Welle, Schein), `crashShow.ts` (Ablauf, Kamera). Geändert: `podModel.ts`, `podLoose.ts`, `softSkin.ts`, `wreckage.ts`, `podMechanics.ts`, `podParts.ts`, `podAssembly.ts`. Geteilt, nur Aufrufe und eigene Zeilen: `Game.ts`, `particles.ts` (`explosion`), `settings.ts`, `GfxPanels.tsx` (`crashCam`), `shaderlimits.ts`.
 
@@ -140,6 +138,13 @@ Zuerst den Aussetzer aus PROBLEMS/LIMITS eingrenzen (Messlauf mit alter Hülle, 
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 27.12. 14:53 | 3MA | `THIS` | `bash tools/harness/gates.sh stand` | PENDING | |
+| 27.12. 14:53 | 3L | `THIS` | Messlauf `boonta` 20 s, zweimal | PENDING | Vergleichswerte 167 ms und 2,7 ms |
+| 27.12. 14:52 | 3MA | Arbeitsstand | Pod-Audit aller 26 nach `HULL=write` und `UPDATE=write`, `Segmentring`, `Verformung`, `servos`, `Anbauteile`, `Bruch`, `Schaden`, `soft` | PASS | Aurora „Niedrig“ 30.094 von 31.358, „Hoch“ 47.326 von 47.630. Kollisionsformen unverändert |
+| 27.12. 14:46 | 3MA | Arbeitsstand | Bildprobe Aurora und Cinder, zu und offen, WebGPU | PASS | keine Meldung. Klappen von hinten blau auf blau, danach Farben getauscht |
+| 27.12. 14:40 | 3L | Arbeitsstand | Verformung alt gegen neu, 26 Racer, 2.340 Bilder | PASS | Rechenzeit halbiert, größte Abweichung 0,0002 mm |
+| 27.12. 14:38 | 3L | `30c13f9` | Messlauf mit CPU-Profiler gegen `b83c270` | FAIL | 78 statt 31 Aufrufe über 12 ms, 1.308 statt 477 ms, fast alles in `softSkin` |
+| 27.12. 14:33 | 3L | `30c13f9` | Messreihe mit vier Ständen, je zweimal | FAIL | alt 117/117 ms, neu 167/167, alte Hülle 183/167, Gegner ohne Style-Teile 133/150. Hülle ist nicht die Ursache |
 | 27.12. 11:19 | 3L | `8a52f61` | `bash tools/harness/gates.sh stand` | PASS | alle fünf, 513 Modultests, alle Strecken, 331 s. Lose Bleche mit Anbauteilen an Aurora (52 %) und Cinder (37 %) im Bild in Ordnung |
 | 27.12. 11:13 | 3L | Arbeitsstand | `runde.mjs boonta 20` nach der Änderung an losen Blechen und Nähten | FAIL | Mittel 23,0 Bilder/s, aber längstes Bild weiter 167 ms, Pods 2,7 ms: Vermutung widerlegt |
 | 27.12. 11:13 | 3L | Arbeitsstand | Tests `Anbauteile`, `Bruch`, `Schaden`, `lose` | PASS | 50 Tests |
@@ -209,7 +214,7 @@ Zuerst den Aussetzer aus PROBLEMS/LIMITS eingrenzen (Messlauf mit alter Hülle, 
 
 ## PROBLEMS/LIMITS
 
-- **Offen seit 3L:** Längstes Bild im Messlauf (`boonta`, Hoch) 167 statt 117 ms, Rechenzeit der Pods 2,7 statt 1,9 ms, in allen drei Läufen gleich. Mittel unverändert. Nicht die Ursache: Bruchnähte und lose Bleche der Gegner. Noch zu prüfen: Aufbau der mittleren Gegnerstufe, anderer Rennverlauf durch die neue Hülle (`podHulls.json`). Nächster Schritt: Messlauf mit alter Hülle, danach mit Gegnern ohne Style-Teile.
+- **Offen seit 3L, Ursache gefunden:** Längstes Bild im Messlauf 167 statt 117 ms. Nach einem Treffer verformt `softSkin.ts` mehrere Bilder lang alle Teile einer Seite, seit 3L auch die Style-Teile. Behoben in Sitzung 7, Messlauf steht aus. Das längste Bild enthält mehr als diese Rechnung (34 ms im Profil): bleibt es über 117 ms, mit `WAS=frame` in `/root/bin/profil.mjs` weitersuchen.
 - Der Testfilter `ONLY=Wrack` trifft keinen Test. Wracks prüft `wrecks()` in `pods.html`.
 - Grenzen im Audit: Spieler 500.000 (Ultra) und 1,2 Mio. (Extrem), Gegner nah 150.000 und 250.000, Mitte 40.000. Am nächsten dran sind mit Anbauteilen `cinder` und `gasvaro` (rund 499.000).
 - Jedes Mesh mit einem geteilten Metall braucht `userData.glow` (0 kalt, 1 am Limit), sonst liest der Shader nichts.
@@ -219,7 +224,8 @@ Zuerst den Aussetzer aus PROBLEMS/LIMITS eingrenzen (Messlauf mit alter Hülle, 
 
 ## COMMITS
 
-- `THIS` Quittung für 3L.
+- `THIS` 3MA: Segmentring der Aurora. 3L: Verformung nach Treffern verteilt und halbiert. Cinder: Spule hinter den Ring.
+- `30c13f9` Quittung für 3L.
 - `8a52f61` 3L: Loses Blech mit Anbauteilen in einem Mesh je Material, Bruchnaht ohne Anbauteile.
 - `c598b04` Quittung für 3L, Vorarbeit für 3MA.
 - `df6da20` 3L: Teile je Platz zwischengespeichert, Bodenprüfung und Klappenbereich schneller, Ergebnis unverändert.

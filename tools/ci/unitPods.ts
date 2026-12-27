@@ -8,11 +8,11 @@ import { assembleHero, assembleRival, kitFooting, segFor } from '../../src/game/
 import { defaultGfx, podGeometryOf, PRESETS, sanitizeGfx } from '../../src/game/settings';
 import { MASK, bevelBox, boltParts, forge, forgeLevel, hingeParts, levelFor, plate, revolve, sheet, sweep, bend, turned } from '../../src/game/forge';
 import { cyl, extrude, lathe, prof, rbox } from '../../src/game/podKit';
-import { CINDER_RING, JOINT, ringFlap, hingeOf, skinAt } from '../../src/game/podRings';
+import { innerMoving, JOINT, ringFlap, hingeOf, skinAt, type SegmentRing } from '../../src/game/podRings';
 import { engineKit, kitGrade, NO_KIT, tuneTiers, type KitSpec } from '../../src/game/podKitParts';
 import { airfoil, chordAt } from '../../src/game/podKitForge';
 import { findRoom, flapSweep } from '../../src/game/podKeepOut';
-import { assembleBankFlaps } from '../../src/game/podFlaps';
+import { assembleBankFlaps, flapConfigFor } from '../../src/game/podFlaps';
 import { STAT_KEYS } from '../../src/game/data';
 import { FlapServos } from '../../src/game/rotor';
 import { CH, DIGIT0, FACE, GaugeRig, GaugeSheet, GLYPHS, glyphAtlas, ATLAS_COLS, CELL_W, CELL_H, type GaugeInput } from '../../src/game/gauges';
@@ -125,37 +125,73 @@ export function podTests({ test, ok, eq }: Bench) {
     for (const b of a.banks) for (const [k, g] of b.buckets) { const m = g.attributes[MASK], p = g.attributes.position; ok(m, k); for (let i = 0; i < m.count; i++) { all++; if (m.getX(i) > 0.5) worn++; if (k === 'steel' && p.getZ(i) > 1) ok(m.getZ(i) < 0.01, 'heat at the intake'); } }
     ok(worn / all > 0.05 && worn / all < 0.7, `edge share ${(worn / all).toFixed(2)}`);
   });
+  /** every racer whose flaps are cut from a Segmentring */
+  const RINGED = PODS.flatMap(def => { const ring = flapConfigFor(def.id).ring; return ring ? [{ def, ring, head: PILOTS.find(p => p.id === def.pilotId)!.head }] : []; });
+  const middle = (r: SegmentRing) => (r.z0 + r.z1) / 2;
+  test('Verformung: spread over several pictures a hit ends in the same dents, and what is not hit keeps its normals', () => {
+    const def = PODS[0], head = PILOTS.find(p => p.id === def.pilotId)!.head, make = () => assembleRival(def, segFor(2, true), head, def.colors), a = make(), b = make(), body = new Chassis(def), whole = softSkin(a), sliced = softSkin(b, 0), straight = make();
+    whole(body); sliced(body); body.strike(-1, 'side', 32, 0); for (let i = 0; i < 40; i++) { body.advance(1 / 30, false); whole(body); sliced(body); }
+    for (let i = 0; i < 60; i++) sliced(body); let dent = 0, off = 0, kept = 0, turned = 0;
+    a.banks.forEach((bank, w) => { for (const [key, g] of bank.buckets) {
+      const h = b.banks[w].buckets.get(key)!, s = straight.banks[w].buckets.get(key)!, p = g.attributes.position, q = h.attributes.position, r = s.attributes.position, n = g.attributes.normal, m = s.attributes.normal;
+      for (let i = 0; i < p.count; i++) {
+        off = Math.max(off, Math.hypot(p.getX(i) - q.getX(i), p.getY(i) - q.getY(i), p.getZ(i) - q.getZ(i))); const d = Math.hypot(p.getX(i) - r.getX(i), p.getY(i) - r.getY(i), p.getZ(i) - r.getZ(i)); dent = Math.max(dent, d);
+        if (d < 5e-5) { kept++; if (Math.hypot(n.getX(i) - m.getX(i), n.getY(i) - m.getY(i), n.getZ(i) - m.getZ(i)) > 1e-3) turned++; }
+      } } });
+    ok(dent > 0.05, `a dent of ${(dent * 100).toFixed(1)} cm`); ok(off < 1e-5, `the sliced one is ${(off * 1000).toFixed(3)} mm off`); ok(kept > 500 && !turned, `${turned} of ${kept} straight corners lost their normal`);
+  });
   test('Segmentring: a closed flap lies flush, its joint is 4 mm wide and the open one shows from behind', () => {
-    const ring = CINDER_RING, h = hingeOf(ring);
+    ok(RINGED.length >= 2, 'racers with a Segmentring'); for (const { def, ring, head } of RINGED) { const h = hingeOf(ring);
     for (const seg of [14, 28, 40, 56]) {
       const g = forge(seg, () => ringFlap(ring, seg)), p = g.attributes.position; let proud = -1, wide = 0, back = 9, front = -9;
       for (let i = 0; i < p.count; i++) {
         const x = p.getX(i), y = p.getY(i) + h.r, z = p.getZ(i) + h.z, r = Math.hypot(x, y);
-        proud = Math.max(proud, r - skinAt(ring, z)); wide = Math.max(wide, Math.abs(Math.atan2(x, y)) * skinAt(ring, 2)); back = Math.min(back, z); front = Math.max(front, z);
+        proud = Math.max(proud, r - skinAt(ring, z)); wide = Math.max(wide, Math.abs(Math.atan2(x, y)) * skinAt(ring, middle(ring))); back = Math.min(back, z); front = Math.max(front, z);
       }
-      ok(proud < 0.003, `seg ${seg}: stands ${(proud * 1000).toFixed(1)} mm proud`); const joint = 2 * (Math.PI / ring.n * skinAt(ring, 2) - wide);
-      ok(near(joint, JOINT, 0.0015), `seg ${seg}: joint ${(joint * 1000).toFixed(1)} mm`); ok(near(back - ring.z0, JOINT / 2, 0.003) && near(ring.z1 - front, JOINT / 2, 0.001), `seg ${seg}: joints at the ends`); // (behind, the 5 mm chamfer lies on a slope of 33°)
+      ok(proud < 0.003, `${def.id}, seg ${seg}: stands ${(proud * 1000).toFixed(1)} mm proud`); const joint = 2 * (Math.PI / ring.n * skinAt(ring, middle(ring)) - wide);
+      ok(near(joint, JOINT, 0.0015), `${def.id}, seg ${seg}: joint ${(joint * 1000).toFixed(1)} mm`); ok(near(back - ring.z0, JOINT / 2, 0.003) && near(ring.z1 - front, JOINT / 2, 0.001), `${def.id}, seg ${seg}: joints at the ends`); // (behind, the 5 mm chamfer lies on a slope of 33°)
     }
-    const def = PODS.find(p => p.id === 'cinder')!, head = PILOTS.find(p => p.id === def.pilotId)!.head, a = assembleHero(def, 28, head);
+    const a = assembleHero(def, 28, head);
     for (const b of a.banks) for (const e of b.engines) { eq(e.flaps.length, ring.moving.length); for (const f of e.flaps) { // turned to 55° the trailing edge has to rise well above the cowling
       const p = f.geo.attributes.position, n = new THREE.Vector3(Math.sin(f.phi), Math.cos(f.phi), 0), axis = new THREE.Vector3(Math.cos(f.phi), -Math.sin(f.phi), 0), v = new THREE.Vector3(); let rise = 0;
-      for (let i = 0; i < p.count; i++) rise = Math.max(rise, v.fromBufferAttribute(p, i).sub(f.hinge).applyAxisAngle(axis, f.sign * 0.96).dot(n)); ok(rise > 0.7, `opens ${rise.toFixed(2)} m`); ok(Math.sign(f.phi) === b.side, 'on the outer flank'); } }
+      for (let i = 0; i < p.count; i++) rise = Math.max(rise, v.fromBufferAttribute(p, i).sub(f.hinge).applyAxisAngle(axis, f.sign * 0.96).dot(n)); ok(rise > 0.7, `${def.id}: opens ${rise.toFixed(2)} m`); ok(Math.sign(f.phi) === b.side, 'on the outer flank'); } } }
   });
-  test('Segmentring: the tuned air brake opens two, then four more panels on the inner flank, all flush and clear of the other engine', () => {
-    const def = PODS.find(p => p.id === 'cinder')!, head = PILOTS.find(p => p.id === def.pilotId)!.head, ring = CINDER_RING, h = hingeOf(ring), v = new THREE.Vector3(), servo = new FlapServos(); let full = 0;
+  test('Segmentring: the tuned air brake opens further panels on the inner flank, all flush and clear of the other engine', () => {
+    const v = new THREE.Vector3(), servo = new FlapServos(); let full = 0;
     for (let t = 0; t < 4; t += 1 / 60) { servo.step(t, 0, 1, 1, 0, 0); full = Math.max(full, servo.angle(1)); } // the widest the servo ever goes, overshoot included
-    for (const [tier, more] of [[1, 2], [2, 4]] as const) {
+    for (const { def, ring, head } of RINGED) for (const tier of [1, 2]) { const h = hingeOf(ring), more = innerMoving(ring, tier).length;
       const a = assembleHero(def, 28, head, { ...NO_KIT, tune: { ...NO_KIT.tune, airbrake: tier } });
       for (const b of a.banks) for (const e of b.engines) {
-        eq(e.flaps.length, ring.moving.length + more, `tier ${tier}:`); eq(e.flaps.filter(f => Math.sign(f.phi) !== b.side).length, more, `tier ${tier}, inner flank:`);
+        eq(e.flaps.length, ring.moving.length + more, `${def.id}, tier ${tier}:`); eq(e.flaps.filter(f => Math.sign(f.phi) !== b.side).length, more, `${def.id}, tier ${tier}, inner flank:`);
         for (const f of e.flaps) {
           const p = f.geo.attributes.position, axis = new THREE.Vector3(Math.cos(f.phi), -Math.sin(f.phi), 0), ox = f.hinge.x - Math.sin(f.phi) * h.r, oy = f.hinge.y - Math.cos(f.phi) * h.r, oz = f.hinge.z - h.z; let proud = -1, inward = 99;
           for (let i = 0; i < p.count; i++) {
             v.fromBufferAttribute(p, i); proud = Math.max(proud, Math.hypot(v.x - ox, v.y - oy) - skinAt(ring, v.z - oz));
             v.sub(f.hinge).applyAxisAngle(axis, f.sign * (f.gain ?? 0.9) * full).add(f.hinge); inward = Math.min(inward, (v.x + b.pivot.x) * b.side); // distance to the middle plane between the engines
           }
-          ok(proud < 0.003, `tier ${tier}: a closed flap stands ${(proud * 1000).toFixed(1)} mm proud`); ok(inward > 0.05, `tier ${tier}: an open flap comes within ${inward.toFixed(2)} m of the middle plane`);
+          ok(proud < 0.003, `${def.id}, tier ${tier}: a closed flap stands ${(proud * 1000).toFixed(1)} mm proud`); ok(inward > 0.05, `${def.id}, tier ${tier}: an open flap comes within ${inward.toFixed(2)} m of the middle plane`);
         }
+      }
+    }
+  });
+  test('Segmentring: nothing else of the racer stands in the way of an opening flap', () => {
+    const v = [0, 1, 2].map(() => new THREE.Vector3()), p = new THREE.Vector3();
+    for (const { def, ring, head } of RINGED) for (const airbrake of [0, 2]) {
+      const a = assembleHero(def, 28, head, { ...NO_KIT, tune: { ...NO_KIT.tune, airbrake } }), half = Math.PI / ring.n - 0.07;
+      for (const b of a.banks) for (const e of b.engines) {
+        const h = hingeOf(ring), f0 = e.flaps[0], off = new THREE.Vector3(f0.hinge.x - Math.sin(f0.phi) * h.r, f0.hinge.y - Math.cos(f0.phi) * h.r, f0.hinge.z - h.z), sweep = flapSweep(`${def.id}|${b.side}|${airbrake}|ring`, e.flaps, off, false); let hits = 0, worst = '';
+        for (const [key, g] of b.buckets) { const at = g.attributes.position, idx = g.index; const count = idx ? idx.count : at.count;
+          for (let i = 0; i < count; i += 3) {
+            for (let k = 0; k < 3; k++) v[k].fromBufferAttribute(at, idx ? idx.getX(i + k) : i + k).sub(off);
+            const steps = Math.min(200, Math.max(1, Math.ceil(Math.max(v[0].distanceTo(v[1]), v[1].distanceTo(v[2]), v[2].distanceTo(v[0])) / 0.05)));
+            for (let s = 0; s <= steps; s++) for (let t = 0; t <= steps - s; t++) {
+              p.set(0, 0, 0).addScaledVector(v[0], 1 - (s + t) / steps).addScaledVector(v[1], s / steps).addScaledVector(v[2], t / steps);
+              const r = Math.hypot(p.x, p.y), u = Math.atan2(p.x, p.y); if (p.z < ring.z0 + 0.06 || p.z > ring.z1 - 0.06 || r < skinAt(ring, p.z) - 0.02 || r > 2.4) continue;
+              if (!e.flaps.some(f => Math.abs(Math.atan2(Math.sin(u - f.phi), Math.cos(u - f.phi))) < half)) continue;
+              if (!sweep.around(u, 0, p.z, p.z, r - 0.02)) { hits++; worst = `${key} at ${(u * 180 / Math.PI).toFixed(0)}°, r ${r.toFixed(2)}, z ${p.z.toFixed(2)}`; }
+            }
+          } }
+        ok(!hits, `${def.id}, tier ${airbrake}, side ${b.side}: ${hits} points in the swing of a flap, last ${worst}`);
       }
     }
   });
