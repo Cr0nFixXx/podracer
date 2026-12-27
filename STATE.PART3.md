@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Session Branch:** `01a29e8b-7e1a-7703-97d1-4b155e417722_Part3_CLAUDE_7E`
 
-**Last Successful Commit:** `df6da20` (Pflichtprüfung am 27.12. bestanden: 513 Modultests, alle fünf Prüfungen)
+**Last Successful Commit:** `8a52f61` (Pflichtprüfung am 27.12. bestanden: 513 Modultests, alle fünf Prüfungen)
 
 **Remote:** `origin`
 
@@ -77,9 +77,9 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Step:** 3L
 
-**Status:** `PENDING_CHECKS`
+**Status:** `VERIFIED`
 
-- **3L, abgenommen (`df6da20`):** Tuning- und Style-Teile auf der Werkbank `podKitForge.ts`, Teile brechen mit ihrem Blech, weichen den Klappen aus. [Bericht](docs/verlauf/teil3/2026-12-27-anbauteile.md)
+- **3L, abgenommen (`8a52f61`):** Tuning- und Style-Teile auf der Werkbank `podKitForge.ts`, Teile brechen mit ihrem Blech, weichen den Klappen aus. [Bericht](docs/verlauf/teil3/2026-12-27-anbauteile.md)
 - **3G, 3H, 3K, abgenommen:** Pflichtprüfung `b83c270` grün. Offen aus 3K: Absetzen im Ziel, gehört in die Ergebnisansicht (3N).
 - **3I, vom Auftraggeber angenommen („das passt erstmal“, 27.12.).**
 - **3J, offen:** Porträts (mit 3N). Köpfe noch nicht ausdrücklich abgenommen.
@@ -91,7 +91,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### NEXT STEP
 
-Zuerst: Ergebnis der Pflichtprüfung für den letzten Commit lesen (`/root/g_3l3.log`, CPU-Maschine), dann den Aussetzer aus PROBLEMS/LIMITS eingrenzen.
+Zuerst den Aussetzer aus PROBLEMS/LIMITS eingrenzen (Messlauf mit alter Hülle, dann mit Gegnern ohne Style-Teile).
 
 **3MA Aurora XR-7** beginnen, erster Teilschritt: Segmentring am Einlass (`podRings.ts`, Muster `CINDER_RING`).
 
@@ -140,7 +140,7 @@ Zuerst: Ergebnis der Pflichtprüfung für den letzten Commit lesen (`/root/g_3l3
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 27.12. 11:13 | 3L | `THIS` | `bash tools/harness/gates.sh stand` | PENDING | Ergebnis in `/root/g_3l3.log` auf der CPU-Maschine |
+| 27.12. 11:19 | 3L | `8a52f61` | `bash tools/harness/gates.sh stand` | PASS | alle fünf, 513 Modultests, alle Strecken, 331 s. Lose Bleche mit Anbauteilen an Aurora (52 %) und Cinder (37 %) im Bild in Ordnung |
 | 27.12. 11:13 | 3L | Arbeitsstand | `runde.mjs boonta 20` nach der Änderung an losen Blechen und Nähten | FAIL | Mittel 23,0 Bilder/s, aber längstes Bild weiter 167 ms, Pods 2,7 ms: Vermutung widerlegt |
 | 27.12. 11:13 | 3L | Arbeitsstand | Tests `Anbauteile`, `Bruch`, `Schaden`, `lose` | PASS | 50 Tests |
 | 27.12. 11:05 | 3L | `df6da20` | `vergleich.sh` gegen `b83c270` ohne Last, je 20 s, zweimal | PASS | Mittel 22,4 und 23,0 statt 23,1 und 22,4 Bilder/s. Auffällig: längstes Bild 167 statt 117 ms, Pods 2,7 statt 1,9 ms: Naht der Bruchstellen bei Gegnern |
@@ -219,7 +219,8 @@ Zuerst: Ergebnis der Pflichtprüfung für den letzten Commit lesen (`/root/g_3l3
 
 ## COMMITS
 
-- `THIS` 3L: Loses Blech mit Anbauteilen in einem Mesh je Material, Bruchnaht ohne Anbauteile.
+- `THIS` Quittung für 3L.
+- `8a52f61` 3L: Loses Blech mit Anbauteilen in einem Mesh je Material, Bruchnaht ohne Anbauteile.
 - `c598b04` Quittung für 3L, Vorarbeit für 3MA.
 - `df6da20` 3L: Teile je Platz zwischengespeichert, Bodenprüfung und Klappenbereich schneller, Ergebnis unverändert.
 - `7542cf4` 3L: Tuning- und Style-Teile neu, Bruch mit dem Blech, Abstand zu den Klappen. Quittung für 3G, 3H, 3K.
