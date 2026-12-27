@@ -124,7 +124,8 @@ export function seams(banks: Buckets[], cockpit: Buckets, breaks: Map<string, Br
   const out: Seam[] = [];
   parts.forEach((part, index) => {
     if (only >= 0 && index !== only) return; const show = breaks.get(part.id); if (!show) return; const byPlace = new Map<Where, BreakShow['ranges']>();
-    for (const r of show.ranges) if (!NOT_SHEET.has(r.key)) { const l = byPlace.get(r.where); if (l) l.push(r); else byPlace.set(r.where, [r]); }
+    for (const r of show.ranges) if (!NOT_SHEET.has(r.key) && !r.kit) { // (an add-on part is bolted on: the sheet tears, not its feet. With them the search would cover the whole engine)
+      const l = byPlace.get(r.where); if (l) l.push(r); else byPlace.set(r.where, [r]); }
     for (const [where, ranges] of byPlace) {
       const S = samples(of(where), ranges); if (S.length < 4) continue; const box = new THREE.Box3().setFromPoints(S), dim = box.getSize(V()), size = max(dim.x, dim.y, dim.z), mid = middle(where, box.getCenter(V()));
       const hull = new Hull(of(where), cuts.get(where)!, box.clone().expandByScalar(REACH)), seen = new Set<number>(), touch: { p: THREE.Vector3; n: THREE.Vector3 }[] = [], at = V(), n = V(), away = V();

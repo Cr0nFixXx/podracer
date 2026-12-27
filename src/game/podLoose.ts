@@ -11,12 +11,12 @@ export const looseness = (hp: number, step: number, lost: boolean) => (lost ? 0 
 
 interface Flap { groups: { g: THREE.Group; home: THREE.Vector3 }[]; axis: THREE.Vector3; out: THREE.Vector3; undo: (() => void)[] }
 
-/** Index run `start … start + count` of a merged mesh as a mesh of its own. It shares the vertices, so dents of the hull show on it too. */
-function cutOut(m: THREE.Mesh, full: ArrayLike<number>, start: number, count: number) {
+/** Index runs [start, count] of a merged mesh as one mesh of its own. It shares the vertices, so dents of the hull show on it too. */
+function cutOut(m: THREE.Mesh, full: ArrayLike<number>, runs: readonly [number, number][]) {
   const g = new THREE.BufferGeometry(), src = m.geometry;
   for (const [k, a] of Object.entries(src.attributes)) g.setAttribute(k, a);
   if (src.morphAttributes.position) { g.morphAttributes = src.morphAttributes; g.morphTargetsRelative = src.morphTargetsRelative; }
-  const idx = new Uint32Array(count), used = new Set<number>(); for (let i = 0; i < count; i++) used.add(idx[i] = full[start + i]);
+  const idx = new Uint32Array(runs.reduce((n, r) => n + r[1], 0)), used = new Set<number>(); let w = 0; for (const [start, count] of runs) for (let i = 0; i < count; i++) used.add(idx[w++] = full[start + i]);
   g.setIndex(new THREE.BufferAttribute(idx, 1));
   // (a dent recalculates the normals from the triangles that are drawn. Those of the panel are missing then, so it keeps its own)
   const n = src.attributes.normal as THREE.BufferAttribute, own = n.clone(); g.setAttribute('normal', own);
@@ -50,8 +50,11 @@ export class LooseParts {
 
   private loosen(id: string) {
     const show = this.breaks.get(id); if (!show?.ranges.length) return null;
-    const cuts = show.ranges.flatMap(r => { const at = r.key === 'glow' || r.key === 'glass' ? undefined : this.mesh(r.where, r.key); return at && at.m.parent ? [{ ...cutOut(at.m, at.full, r.start, r.count), parent: at.m.parent }] : []; }); if (!cuts.length) return null;
-    const box = new THREE.Box3(); for (const c of cuts) box.union(c.box);
+    // one mesh per material for the sheet and one for the add-on parts on it: every mesh costs a draw and a copy of the normals
+    const sheets = new Map<string, { where: 'cockpit' | number; key: string; kit: boolean; runs: [number, number][] }>();
+    for (const r of show.ranges) if (r.key !== 'glow' && r.key !== 'glass') { const k = `${r.where}|${r.key}|${r.kit ? 1 : 0}`, s = sheets.get(k); if (s) s.runs.push([r.start, r.count]); else sheets.set(k, { where: r.where, key: r.key, kit: !!r.kit, runs: [[r.start, r.count]] }); }
+    const cuts = [...sheets.values()].flatMap(s => { const at = this.mesh(s.where, s.key); return at && at.m.parent ? [{ ...cutOut(at.m, at.full, s.runs), parent: at.m.parent, kit: s.kit }] : []; }); if (!cuts.length) return null;
+    const box = new THREE.Box3(), own = cuts.filter(c => !c.kit); for (const c of own.length ? own : cuts) box.union(c.box); // (the sheet turns about its own front edge, whatever is bolted to it)
     // hinge: middle of its front edge; the airstream gets under the rear one
     const mid = this.middle(show.center), out = new THREE.Vector3(show.center.x - mid.x, show.center.y - mid.y, 0); if (out.length() < 0.05) out.set(0, 1, 0); out.normalize();
     const hinge = box.getCenter(new THREE.Vector3()).setZ(box.max.z), groups = new Map<THREE.Object3D, THREE.Group>();

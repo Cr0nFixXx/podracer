@@ -77,7 +77,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Step:** 3L
 
-**Status:** `VERIFIED`
+**Status:** `PENDING_CHECKS`
 
 - **3L, abgenommen (`df6da20`):** Tuning- und Style-Teile auf der Werkbank `podKitForge.ts`, Teile brechen mit ihrem Blech, weichen den Klappen aus. [Bericht](docs/verlauf/teil3/2026-12-27-anbauteile.md)
 - **3G, 3H, 3K, abgenommen:** Pflichtprüfung `b83c270` grün. Offen aus 3K: Absetzen im Ziel, gehört in die Ergebnisansicht (3N).
@@ -90,6 +90,8 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 **Für später notiert (Auftraggeber, 27.12.):** Anzeigen in den Cockpits noch einmal überarbeiten, keine analogen. Erst nach den übrigen Schritten.
 
 ### NEXT STEP
+
+Zuerst: Ergebnis der Pflichtprüfung für den letzten Commit lesen (`/root/g_3l3.log`, CPU-Maschine), dann den Aussetzer aus PROBLEMS/LIMITS eingrenzen.
 
 **3MA Aurora XR-7** beginnen, erster Teilschritt: Segmentring am Einlass (`podRings.ts`, Muster `CINDER_RING`).
 
@@ -138,6 +140,9 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
+| 27.12. 11:13 | 3L | `THIS` | `bash tools/harness/gates.sh stand` | PENDING | Ergebnis in `/root/g_3l3.log` auf der CPU-Maschine |
+| 27.12. 11:13 | 3L | Arbeitsstand | `runde.mjs boonta 20` nach der Änderung an losen Blechen und Nähten | FAIL | Mittel 23,0 Bilder/s, aber längstes Bild weiter 167 ms, Pods 2,7 ms: Vermutung widerlegt |
+| 27.12. 11:13 | 3L | Arbeitsstand | Tests `Anbauteile`, `Bruch`, `Schaden`, `lose` | PASS | 50 Tests |
 | 27.12. 11:05 | 3L | `df6da20` | `vergleich.sh` gegen `b83c270` ohne Last, je 20 s, zweimal | PASS | Mittel 22,4 und 23,0 statt 23,1 und 22,4 Bilder/s. Auffällig: längstes Bild 167 statt 117 ms, Pods 2,7 statt 1,9 ms: Naht der Bruchstellen bei Gegnern |
 | 27.12. 10:58 | 3L | `df6da20` | Hangar des gebauten Spiels, 18 Klicks auf Style-Teile, WebGPU | PASS | keine Meldung. Klick bis Bild 473 ms im Mittel statt 431 ms (`b69ef44`), erster Klick je Racer 855 statt 439 ms |
 | 27.12. 11:08 | 3L | `df6da20` | `bash tools/harness/gates.sh stand` | PASS | alle fünf, 513 Modultests, alle Strecken, 330 s |
@@ -204,6 +209,8 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ## PROBLEMS/LIMITS
 
+- **Offen seit 3L:** Längstes Bild im Messlauf (`boonta`, Hoch) 167 statt 117 ms, Rechenzeit der Pods 2,7 statt 1,9 ms, in allen drei Läufen gleich. Mittel unverändert. Nicht die Ursache: Bruchnähte und lose Bleche der Gegner. Noch zu prüfen: Aufbau der mittleren Gegnerstufe, anderer Rennverlauf durch die neue Hülle (`podHulls.json`). Nächster Schritt: Messlauf mit alter Hülle, danach mit Gegnern ohne Style-Teile.
+- Der Testfilter `ONLY=Wrack` trifft keinen Test. Wracks prüft `wrecks()` in `pods.html`.
 - Grenzen im Audit: Spieler 500.000 (Ultra) und 1,2 Mio. (Extrem), Gegner nah 150.000 und 250.000, Mitte 40.000. Am nächsten dran sind mit Anbauteilen `cinder` und `gasvaro` (rund 499.000).
 - Jedes Mesh mit einem geteilten Metall braucht `userData.glow` (0 kalt, 1 am Limit), sonst liest der Shader nichts.
 - Der volle Pod-Audit braucht rund 75 s je Lauf auf der CPU-Sandbox und bricht lokal am Zeitlimit ab: dort im Hintergrund starten.
@@ -212,7 +219,8 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ## COMMITS
 
-- `THIS` Quittung für 3L, Vorarbeit für 3MA.
+- `THIS` 3L: Loses Blech mit Anbauteilen in einem Mesh je Material, Bruchnaht ohne Anbauteile.
+- `c598b04` Quittung für 3L, Vorarbeit für 3MA.
 - `df6da20` 3L: Teile je Platz zwischengespeichert, Bodenprüfung und Klappenbereich schneller, Ergebnis unverändert.
 - `7542cf4` 3L: Tuning- und Style-Teile neu, Bruch mit dem Blech, Abstand zu den Klappen. Quittung für 3G, 3H, 3K.
 - `b83c270` 3H: Cockpit-Wrack ohne Kabelanschlüsse und Unterarme, Prüfung `wrecks()` für alle 26 Racer.

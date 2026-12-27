@@ -322,12 +322,12 @@ function buildOpponentFarGeo(def: PodDef, L: PodLayout) {
 
 // ------------------------------------------------------------------ Bruchteile on the model
 /** A tagged run of triangles inside a merged bucket (a Bruchteil): indices `start … start + count` of its index buffer. */
-export interface PartRange { id: string; start: number; count: number }
+export interface PartRange { id: string; start: number; count: number; /** an add-on part: it leaves with the Bruchteil but is not part of its sheet */ kit?: boolean }
 /** How one Bruchteil of the racer's Schadensmodell (podDamage.ts) shows on a model. No extra meshes: lost geometry is cut out of the
  *  index buffer of its bucket (`visibleIndices`), the rest are switches for podModel.ts. */
 export interface BreakShow {
   /** triangles to hide: index ranges in a bucket of the cockpit ('cockpit') or of an engine bank (index into `banks`) */
-  ranges: { where: 'cockpit' | number; key: string; finish?: string; start: number; count: number }[];
+  ranges: { where: 'cockpit' | number; key: string; finish?: string; start: number; count: number; kit?: boolean }[];
   /** engines that flame out (indices into layout.engines) */
   engines: number[];
   /** engines whose fan loses a blade (`EngineGeo.fanLost`) */
@@ -353,7 +353,7 @@ export function visibleIndices(full: Uint16Array | Uint32Array, ranges: readonly
 class Tagged {
   lists: Lists = new Map(); tags: (PartRange & { key: string; finish?: string })[] = []; private at = new Map<string, number>();
   constructor(private readonly bankAlloys = false) {}
-  push(k: string, g: THREE.BufferGeometry, id?: string) {
+  push(k: string, g: THREE.BufferGeometry, id?: string, kit = false) {
     const original = k; ensureMask(g);
     // Pack before tagging so fracture offsets and the upper-engine half of a
     // stacked bank still refer to the final index and vertex order. Never mix
@@ -368,7 +368,7 @@ class Tagged {
       }
     }
     const a = this.at.get(k) ?? 0, n = g.index ? g.index.count : g.attributes.position.count;
-    if (id) { if (!g.index) throw new Error(`pod assembly: Bruchteil "${id}" has geometry without an index (bucket "${k}")`); this.tags.push({ key: k, finish: original, id, start: a, count: n }); }
+    if (id) { if (!g.index) throw new Error(`pod assembly: Bruchteil "${id}" has geometry without an index (bucket "${k}")`); this.tags.push({ key: k, finish: original, id, start: a, count: n, ...(kit ? { kit } : {}) }); }
     this.at.set(k, a + n); push(this.lists, k, g);
   }
   count(k: string) { return this.at.get(k) ?? 0; }
@@ -379,7 +379,7 @@ class Breaks {
   get(id: string) { let s = this.map.get(id); if (!s) { s = { ranges: [], engines: [], fans: [], arcs: [], flames: [], center: new THREE.Vector3() }; this.map.set(id, s); } return s; }
   /** one more place where this Bruchteil sits (the centre is their mean) */
   at(id: string, x: number, y: number, z: number) { const s = this.get(id), k = this.n.get(id) ?? 0; s.center.multiplyScalar(k).add(new THREE.Vector3(x, y, z)).divideScalar(k + 1); this.n.set(id, k + 1); }
-  tags(T: Tagged, where: 'cockpit' | number) { for (const t of T.tags) this.get(t.id).ranges.push({ where, key: t.key, finish: t.finish, start: t.start, count: t.count }); }
+  tags(T: Tagged, where: 'cockpit' | number) { for (const t of T.tags) this.get(t.id).ranges.push({ where, key: t.key, finish: t.finish, start: t.start, count: t.count, ...(t.kit ? { kit: true } : {}) }); }
 }
 /** Which Bruchteil a break part of an engine builder is on the bank of `side` (undefined = plain geometry there): flank parts
  *  ('…-' / '…+') count only on the pod's outer flank; the id gets the side's suffix. */
@@ -485,7 +485,7 @@ export function kitFooting(def: PodDef, seg: number, head: PilotHead, kits: KitS
 /** Adds the kit of one engine. Its lights go with whatever happens first: the engine flames out (`dead`) or the part breaks off. */
 function addKit(T: Tagged, kit: EngineKit, home: (st: KitSet) => string | undefined, m: THREE.Matrix4, model: DamageModel, dead?: string) {
   const step = (id?: string) => model.parts.find(p => p.id === id)?.step ?? 0;
-  for (const st of kit.sets) { const id = home(st); for (const [k, g] of st.parts) T.push(k, g.clone().applyMatrix4(m), k === 'glow' && step(dead) >= step(id) ? dead : id); }
+  for (const st of kit.sets) { const id = home(st); for (const [k, g] of st.parts) T.push(k, g.clone().applyMatrix4(m), k === 'glow' && step(dead) >= step(id) ? dead : id, true); }
 }
 
 // ------------------------------------------------------------------ shared base
