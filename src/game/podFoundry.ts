@@ -109,10 +109,12 @@ function cryofan({ R, L, blades }: EngineSpec, seg: number): EngineGeo {
 // Silex: separated induction rails in a triangular cage. The central rotor can
 // be seen from both ends of the vanes; their folded feet support the gearbox.
 function triad({ L, R, blades }: EngineSpec, seg: number): EngineGeo {
-  const pb = new PartBuilder(), hi = seg >= 24, ultra = seg >= 40, rear = -L/2, fr = flanges(pb, seg);
+  const pb = new PartBuilder(), hi = seg >= 24, ultra = seg >= 40, rear = -L/2, fr = flanges(pb, seg), ht = hullTurns(pb, seg);
   const rim = 2.49;
-  pb.add('hull', lathe(prof([[0.589,rear],[0.794,-3.68],[0.812,-2.88],[0.674,-2.393],[0.638,-1.16]]),seg));
-  pb.add('dark', lathe(prof([[0.64,-1.525],[0.67,-0.908],[0.414,-0.687],[0.417,1.402],[0.842,1.804],[0.874,2.431],[0.805,rim],[0.72,rim,1],[0.681,2.05],[0,2.034]]),seg,0));
+  // 3A-5h: the two revolved hull parts. Below 24 the old `lathe` calls (default paint mode 1 for the hull, 0 for the rotor housing), from 24 forge turns with
+  // rounded corners; the housing's lip edge (the `hard` row at the rim) stays a sharp crease (`hullPieces` cuts the profile there).
+  ht.add('hull', prof([[0.589,rear],[0.794,-3.68],[0.812,-2.88],[0.674,-2.393],[0.638,-1.16]]), seg, 1);
+  ht.add('dark', prof([[0.64,-1.525],[0.67,-0.908],[0.414,-0.687],[0.417,1.402],[0.842,1.804],[0.874,2.431],[0.805,rim],[0.72,rim,1],[0.681,2.05],[0,2.034]]), seg, 0);
   fr.add('hull',0.89,2.109,0.51,seg);
   pb.add('glow',torus(0.712,0.032,6,seg),M4.t(0,0,2.387));
   for (const s of [-3.58,-2.987,-2.38,-1.34,1.87,2.36]) fr.add('chrome',s < -2.5 ? 0.818 : s < 0 ? 0.697 : 0.89,s,0.061,seg);
@@ -149,7 +151,7 @@ function triad({ L, R, blades }: EngineSpec, seg: number): EngineGeo {
   const spinner = lathe(prof([[0.202,2.208],[0.237,2.436],[0.111,2.751],[0.05,3.051],[0,3.119]]),seg,0);
   const flaps: EngineGeo['flaps'] = [];
   const jet = roundNozzle(pb,0.584,rear,L,seg,hi);
-  fr.done();
+  fr.done(); ht.done();
   return { parts:pb.build(),breakParts:pb.buildBreaks(),fan,spinner,fanZ:2.244,fanSpin:0.52,fanMat:'copper',openRotor:true,
     ...jet, binder, flaps, R,L,pylon,top:py,frontZ:4.5,hard:{
       nozzle:{ z:rear,r0:0.615,r1:0.686,tipZ:-L*0.585,open:0.822 },
