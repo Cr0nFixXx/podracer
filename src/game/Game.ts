@@ -6,6 +6,7 @@ import { warmLakeSurfaces } from './lakeMirror';
 import { beginTextureEpoch, generateTextures, hasTextureWorkers, restoreSkyTiles, setTextureAnisotropy, textureStats } from './textures';
 import { Headlights, makeBeams } from './lights';
 import { RaceLights } from './raceLights';
+import { HotLand, isHot } from './render/hotLand';
 import { FogPicker, fogBodies, frontAt, MIST_LEVEL, mistTint, upwindEdge } from './render/localFog';
 import { Coat, COAT } from './render/coat';
 import { setHqTextures } from './pbrTex';
@@ -158,7 +159,7 @@ export class Game {
   private sprayTrack: boolean | null = null;
   env!: EnvFx; weather!: WeatherFx; hemi!: THREE.HemisphereLight;
   private readonly sea = new SeaState();
-  private raceLights?: RaceLights; private room?: TunnelRoom;
+  private raceLights?: RaceLights; private hot: HotLand | null = null; private room?: TunnelRoom;
   keymap: KeyMap = normalizeKeys(null); envLabel = '';
   private blurred = false;
   fog!: ReturnType<typeof applyAtmosphere>;
@@ -306,7 +307,8 @@ export class Game {
     this.scene.add(sun); this.scene.add(sun.target); this.sun = sun;
     // range, depth and soft ends of the sun shadows – one map or two cascades (`gfx.csm`): sunShadow.ts
     // The next chain has three boxes round the pod instead (render/cascades.ts); splitscreen keeps the single map, one box cannot follow two pods.
-    this.sunShadow = gfx.engine === 'next' && !this.split ? setupPodCascades(sun, this.scene, gfx.shadows, gfx.aa === 'smaa', gfx.shadowReach ?? 1) : setupSunShadow(sun, gfx.shadows, !!gfx.csm);
+    this.hot = gfx.engine === 'next' && isHot(theme.id) ? new HotLand(this.scene, gfx.shadows > 0 && !this.split) : null; // (the second sun of the desert worlds)
+    this.sunShadow = gfx.engine === 'next' && !this.split ? setupPodCascades(sun, this.scene, gfx.shadows, gfx.aa === 'smaa', gfx.shadowReach ?? 1, this.hot) : setupSunShadow(sun, gfx.shadows, !!gfx.csm);
 
     // track & world
     this.loadMs.init = Math.round(performance.now() - tL0);
@@ -1286,7 +1288,7 @@ export class Game {
     if ((g.anisotropy ?? 8) !== (prev.anisotropy ?? 8)) setTextureAnisotropy(g.anisotropy ?? 8);
     if (g.shadows !== prev.shadows && !this.sunShadow.csm) { // sun shadows on/off + resolution and range (cascaded shadows stay as built)
       const on = g.shadows > 0;
-      this.renderer.shadowMap.enabled = on; this.sun.castShadow = on;
+      this.renderer.shadowMap.enabled = on; this.sun.castShadow = on; if (this.hot && !this.split) this.hot.light.castShadow = on;
       this.raceLights?.quality(g.shadows);
       if (on) { this.sunShadow.setQuality(g.shadows); this.sun.shadow.map?.dispose(); (this.sun.shadow as unknown as { map: unknown }).map = null; this.world.setShadowReach(this.sunShadow.reach); }
     }
@@ -1413,7 +1415,7 @@ export class Game {
     WEATHER.wet.value = b.rainRoad ? this.wet : 1;
     if (this.profile.gfx.engine === 'next' && this.wxQ > 0) this.coat.step(dt, { gust: e.gust, gustAmt: e.gustAmt, gustColor: e.gustColor, rain: e.rain, cover: this.cover }); else Coat.clear();
     const f = this.weather ? this.weather.flash : 0;
-    this.sun.intensity = this.sunBaseI; this.hemi.intensity = 0.58 + f * 3.0; this.scene.environmentIntensity = this.envI + f * 1.1; this.sky.uniforms.flash.value = f;
+    this.sun.intensity = this.sunBaseI * (this.hot?.set({ dir: this.sunDir, colour: this.sun.color, power: this.sunBaseI, dark: e.dark, storm: e.gust === 'dust' ? e.gustAmt : 0, sky: this.hemi.color }) ?? 1); this.hemi.intensity = 0.58 + f * 3.0; this.scene.environmentIntensity = this.envI + f * 1.1; this.sky.uniforms.flash.value = f;
     // the haze and the clouds of dust light up with it (next chain, plan step 1L)
     { const c = this.sky.uniforms.flashCol.value as THREE.Color; this.particles.cloud?.flash.copy(c).multiplyScalar(f * 1.6); for (const v of this.views) if (v.post instanceof NextPost) v.post.volume?.flash.copy(c).multiplyScalar(f); }
   }
@@ -1613,7 +1615,7 @@ export class Game {
       this.tmpV.set(0, 0, 0).addScaledVector(this.sunRight, su).addScaledVector(this.sunUp, sv).addScaledVector(this.sunDir, w);
     }
     this.sun.target.position.copy(this.tmpV);
-    this.sun.position.copy(this.tmpV).addScaledVector(this.sunDir, SH_BACK);
+    this.sun.position.copy(this.tmpV).addScaledVector(this.sunDir, SH_BACK); this.hot?.place(this.tmpV);
     rig.update(this.tmpV, this.sunRight, this.sunUp, this.shadowWay.set(fx, 0, fz));
   }
 
@@ -1809,7 +1811,7 @@ export class Game {
     window.removeEventListener('blur', this.onBlur); window.removeEventListener('focus', this.onFocus);
     this.ro?.disconnect();
     for (const v of this.views) v.audio?.dispose();
-    this.raceLights?.dispose(); this.headlights?.dispose();
+    this.raceLights?.dispose(); this.headlights?.dispose(); this.hot?.dispose();
     if (this.beams) { const m = this.beams.mesh; m.geometry.dispose(); m.material.dispose(); m.dispose(); }
     this.pods.forEach(p => p.visual?.dispose());
     this.wreckage.dispose();

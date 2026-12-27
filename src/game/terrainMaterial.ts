@@ -37,11 +37,11 @@ function xzNormalToView(nW: N, nxy: N, nz: N) {
   return transformNormalToView(normalize(T.mul(nxy.x).add(B.mul(nxy.y)).add(Nn.mul(nz))));
 }
 
-export interface StrataDef { c: [number, number, number][]; band: number; amount: number }
+export interface StrataDef { c: [number, number, number][]; band: number; amount: number; /** ore in the joints: colour (multiplier) and how much of it */ vein?: [number, number, number, number] }
 export const STRATA: Record<string, StrataDef> = {
   oovo: { band: 11.2, amount: 0.65, c: [[1.14, 1.18, 1.19], [0.69, 0.74, 0.84], [0.91, 0.92, 0.98], [0.73, 0.68, 0.64]] },
-  desert: { band: 8.5, amount: 0.92, c: [[1.15, 1.05, 0.92], [1.02, 0.84, 0.7], [0.86, 0.65, 0.54], [0.72, 0.54, 0.46]] },
-  mesa: { band: 6.5, amount: 1.0, c: [[1.18, 1.06, 0.95], [1.04, 0.78, 0.63], [0.84, 0.56, 0.45], [0.68, 0.44, 0.38]] },
+  desert: { band: 8.5, amount: 0.95, c: [[1.3, 1.22, 1.1], [1.02, 0.91, 0.79], [0.82, 0.65, 0.54], [0.68, 0.6, 0.57]] },
+  mesa: { band: 6.5, amount: 1.0, vein: [0.66, 0.34, 0.24, 0.8], c: [[1.24, 1.14, 1.04], [1.0, 0.84, 0.74], [0.8, 0.61, 0.52], [0.6, 0.5, 0.47]] },
   ice: { band: 6, amount: 0.74, c: [[1.08, 1.12, 1.16], [0.9, 0.95, 1.02], [0.74, 0.8, 0.88], [0.64, 0.7, 0.78]] },
   lava: { band: 5, amount: 0.78, c: [[1.04, 0.92, 0.86], [0.82, 0.72, 0.68], [0.66, 0.58, 0.56], [1.16, 0.78, 0.66]] },
   malastare: { band: 7.5, amount: 0.84, c: [[1.1, 1.08, 0.93], [0.94, 0.93, 0.8], [0.8, 0.82, 0.68], [0.68, 0.7, 0.58]] },
@@ -56,8 +56,8 @@ export interface TerrainLayers {
 }
 const LAYERS: Record<string, TerrainLayers> = {
   oovo: { gravel: ['#3c3e44', '#5a5c64', '#7e8088'], basin: ['#2e3036', '#44464e', '#5c5e66'], basinRough: 0.92, basinMetal: 0, cliff: ['#34363c', '#55575f', '#7c7e86'], crestTint: [1.1, 1.1, 1.12], crestRough: 0.9 },
-  desert: { gravel: ['#8a694e', '#ab8768', '#cca884'], basin: ['#cfc0a6', '#e6dcc8', '#f8f2e6'], basinRough: 0.86, basinMetal: 0, crestTint: [1.12, 1.08, 1.0], crestRough: 0.88, ledgeColor: '#dfc096', ledgeAmt: 0.55 },
-  mesa: { gravel: ['#84523a', '#a86e56', '#ca9476'], basin: ['#d2ba9e', '#e6d4be', '#f6eadc'], basinRough: 0.86, basinMetal: 0, crestTint: [1.14, 1.06, 0.98], crestRough: 0.86, ledgeColor: '#dba078', ledgeAmt: 0.52 },
+  desert: { gravel: ['#7c6853', '#9f8970', '#c1ab90'], basin: ['#b3ab9d', '#cec8bf', '#e6e1d8'], basinRough: 0.86, basinMetal: 0, crestTint: [1.12, 1.08, 1.0], crestRough: 0.88, ledgeColor: '#c9b696', ledgeAmt: 0.55 },
+  mesa: { gravel: ['#6c5143', '#8d705f', '#b09280'], basin: ['#b09c8a', '#c9b8a6', '#e0d3c3'], basinRough: 0.86, basinMetal: 0, crestTint: [1.14, 1.06, 0.98], crestRough: 0.86, ledgeColor: '#b5957c', ledgeAmt: 0.52 },
   ice: { gravel: ['#525e6a', '#748290', '#9aa8b6'], basin: ['#427496', '#76a6c8', '#bedef4'], basinRough: 0.16, basinMetal: 0.08, cliff: ['#384452', '#586878', '#8292a4'], crestTint: [1.06, 1.09, 1.14], crestRough: 0.58, ledgeColor: '#eef5fc', ledgeAmt: 0.85 },
   jungle: { gravel: ['#463c2c', '#645642', '#86745e'], basin: ['#1f3316', '#314e26', '#4a6c36'], basinRough: 0.34, basinMetal: 0, crestTint: [1.08, 1.12, 0.94], crestRough: 0.76, ledgeColor: '#3b6824', ledgeAmt: 0.72 },
   malastare: { gravel: ['#48483b', '#666654', '#888872'], basin: ['#141e18', '#213022', '#344630'], basinRough: 0.18, basinMetal: 0.04, crestTint: [1.1, 1.08, 0.92], crestRough: 0.78, ledgeColor: '#566430', ledgeAmt: 0.58 },
@@ -98,6 +98,7 @@ export function strataTint(def: StrataDef | null | undefined): N {
   const lip = ssInv(0.024, 0.003, abs(fracture.sub(0.034))).mul(breakUp).mul(visible);
   t = t.mul(oneMinus(max(seam1, seam2).mul(visible))).mul(oneMinus(crumb))
     .mul(oneMinus(split.mul(0.37))).add(cols[0].mul(lip.mul(0.156)));
+  if (def.vein) t = mix(t, vec3(def.vein[0], def.vein[1], def.vein[2]), ssInv(0.075, 0.012, abs(fracture.add(0.12).add(fault.b.sub(0.5).mul(0.05)))).mul(breakUp).mul(visible).mul(def.vein[3]));
   const average = cols.reduce((acc, c) => acc.add(c)).div(cols.length);
   t = mix(t, average, smoothstep(0.092, 0.4, footprint));
   return mix(vec3(1), t, float(def.amount).mul(ridge.g.mul(0.552).add(0.619)));

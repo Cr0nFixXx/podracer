@@ -249,9 +249,10 @@ export const hasBuiltWall = (t: ThemeDef) => t.wall === 'metal' || t.wall === 'o
 export const THEMES: Record<string, ThemeDef> = {
   desert: {
     id: 'desert', name: 'Tatooine', skyTop: '#3d7fd0', skyHorizon: '#f2d6a8', sunColor: '#fff1d0', sunElev: 28, sunAz: 40, clouds: 0.25,
-    fogColor: '#e8c9a0', fogDensity: 0.00055, sunIntensity: 4.2, hemiSky: '#bcd5ff', hemiGround: '#b08050', exposure: 0.95,
+    fogColor: '#e0ccaf', fogDensity: 0.00055, sunIntensity: 4.2, hemiSky: '#bcd5ff', hemiGround: '#a08a6e', exposure: 0.95,
     road: 'road', wall: 'rock', ground: 'sand',
-    palette: { road: ['#8a6a48', '#b08d64', '#cfae80'], wall: ['#7a4a2c', '#b8743f', '#e0a86a'], ground: ['#b88a58', '#d8ae78', '#efcf9a'] },
+    // (step 2K: dune sand 0.42/0.33/0.22, banded sandstone 0.38/0.25/0.16 as linear albedo – the rock used to be plain orange)
+    palette: { road: ['#7d6a54', '#a38c70', '#c4af90'], wall: ['#705846', '#ad9073', '#d5bf9f'], ground: ['#8f7a5e', '#b39d7d', '#d2bf9f'] },
     decor: ['rocks', 'spires', 'mesas', 'wrecks', 'flyers'], ambient: 'dust', terrain: 'canyon', barrierColor: '#ffb040',
   },
   ice: {
@@ -308,9 +309,10 @@ export const THEMES: Record<string, ThemeDef> = {
   },
   mesa: {
     id: 'mesa', name: 'Rote Tafelberge', skyTop: '#2a6ab0', skyHorizon: '#ffc890', sunColor: '#ffd8a0', sunElev: 12, sunAz: 270, clouds: 0.35,
-    fogColor: '#e0a070', fogDensity: 0.0006, sunIntensity: 3.8, hemiSky: '#b0c8ff', hemiGround: '#a05030', exposure: 1.0,
+    fogColor: '#d3ab8a', fogDensity: 0.0006, sunIntensity: 3.8, hemiSky: '#b0c8ff', hemiGround: '#8d6a55', exposure: 1.0,
     road: 'road', wall: 'rock', ground: 'sand',
-    palette: { road: ['#7a4a30', '#a06040', '#c08058'], wall: ['#6a2a18', '#a8482a', '#d87a4a'], ground: ['#a05a38', '#c87a50', '#e8a070'] },
+    // (dark table rock 0.22/0.12/0.08 with veins of iron, sand a shade redder than in the basin)
+    palette: { road: ['#6a5346', '#8f7362', '#b09480'], wall: ['#513a30', '#876a5a', '#b3937c'], ground: ['#7d6350', '#a2866e', '#c6aa8e'] },
     decor: ['mesas', 'spires', 'rocks', 'bare', 'flyers'], ambient: 'dust', terrain: 'canyon', barrierColor: '#ffa040',
   },
 };

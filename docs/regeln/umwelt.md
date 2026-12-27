@@ -32,6 +32,13 @@ Stand 26.12.2026, neu gefasst mit Schritt 1P. [Grafikkette](grafik.md) · [Fahrp
 - **Seegang** ([SeaState](../../src/game/seaState.ts)): Wind, Regen und Böen einmal je Simulationsbild. Dünung, Schaum und Spritzwasser folgen derselben Richtung.
 - Prüfansichten: `nebel_<dip|canyon|mouth|lake|spray>_<nr>_<abstand>_<höhe>` und `front_<höhe>`. Regen steht in der angehaltenen Prüfseite am Weltursprung, bis `g.particles.update(…)` ihn zur Kamera holt.
 
+## Zwei Sonnen (2K, nur `desert` und `mesa`)
+
+- Alles, was nur diese Welten haben, speist [hotLand.ts](../../src/game/render/hotLand.ts): Nebensonne, Scheibe am Himmel, Luftspiegelung, Licht auf den Staubteufeln. `isHot(theme)` fragt die Welt ab, `HOT` ist auf allen anderen null.
+- Der zweite Schatten ist die **vierte Lage** der Sonnenschatten-Textur. Weitere Schatten ebenso anlegen, nie als eigene Karte.
+- Farben auf Tatooine: linearer Albedo nach [PLAN.WORLDS.md](../../PLAN.WORLDS.md). `STRATA` multipliziert auf die Felsfarbe, beide zusammen ergeben den Zielwert. Kein sattes Orange.
+- [Staubteufel](../../src/game/dustDevils.ts) halten 55 m Abstand zu jeder Fahrbahn, ein Test prüft es.
+
 ## Lesbarkeit
 
 Boden, Hindernisse und Fahrbahnränder bleiben auch nachts, im Unwetter und außerhalb der Lichtkegel erkennbar. Nacht und Unwetter dunkeln nicht doppelt ab. Weiße Welten brauchen Zeichnung: Auf Ando Prime lag die Spanne der Tempoansicht am 26.12. bei 0,9 Blendenstufen, Ziel sind 1,5.

@@ -9,7 +9,7 @@ Part of the Skill: arena-wa-state
 
 **Session Branch:** `01a29b76-1fcd-799d-9dec-027c28272358_CLAUDE_9E`
 
-**Last Successful Commit:** `04f68eba00420d3a15eb9e7e4eaf0dbef60fc46e`
+**Last Successful Commit:** `bed17d81db29ac73fea76d95cf1ba898c605e265`
 
 **Remote:** `origin`
 
@@ -17,7 +17,7 @@ Part of the Skill: arena-wa-state
 
 ## TASK DESCRIPTION
 
-**Session Number:** 24
+**Session Number:** 25
 
 **Goal:** Grafik, Strecken, Pods und HUD in 103 Schritten auf das Niveau des Demo-Racers heben.
 
@@ -56,7 +56,7 @@ Part of the Skill: arena-wa-state
    - [x] *2G: Architekturbaukasten und Startanlagen*
    - [x] *2H: Zerstörbare Objekte*
    - [x] *2I: Spuren und Ablagerung*
-   - [ ] *2J: Leben*
+   - [x] *2J: Leben*
    - [ ] *2K: Tatooine: Weltsatz*
    - [ ] *2KA: Boonta-Kessel*
    - [ ] *2KB: Mos-Espa-Arena*
@@ -101,17 +101,17 @@ Part of the Skill: arena-wa-state
 
 ### CURRENT PART/STEP
 
-**Step:** 2J
+**Step:** 2K
 
 **Status:** `PENDING_CHECKS`
 
-2J ist fertig gebaut und in sieben Welten angesehen: Tiere, Leute am Rand, Himmelsverkehr in drei Schichten, Kamerasonden ([Bericht](docs/verlauf/2026-12-27-leben.md)). Es fehlt der Durchlauf der fünf Pflichtprüfungen.
+2K ist gebaut und angesehen: gedämpfte Farben nach PLAN.WORLDS.md, zweite Sonne mit Schatten, Luftspiegelung, Staubteufel ([Bericht](docs/verlauf/2026-12-27-tatooine.md)). Es fehlen die Pflichtprüfungen auf dem veröffentlichten Stand.
 
 **Vorgabe des Auftraggebers (25.12.2026):** keine Bildproben auf der RTX 4090 mehr anfordern, Leistungsmessungen erst im Optimierungsteil. Starke Einbrüche meldet er selbst. Bildproben laufen auf der GPU-Sandbox ([Regeln](docs/regeln/tests.md)).
 
 ### NEXT STEP
 
-`/root/bin/gates.sh <SHA dieses Commits>` auf der CPU-Sandbox auswerten, 2J abhaken, danach **2K (Weltsatz Tatooine)** nach PLAN.PART2.md und PLAN.WORLDS.md.
+`/root/bin/gates.sh <SHA dieses Commits>` auf der CPU-Sandbox auswerten (rund 5 min, läuft jetzt auf allen Kernen), 2K abhaken, danach **2KA (Boonta-Kessel)** nach PLAN.PART2.md.
 
 **Vor dem Übertragen auf eine Render-Sandbox:** erst `diff -rq` gegen den Commit. Dort lag am 26.12. nicht committete Arbeit, die ein `rsync --delete` fast gelöscht hätte.
 
@@ -121,6 +121,11 @@ Part of the Skill: arena-wa-state
 
 #### FILES
 
+- `src/game/render/hotLand.ts`, `cascades.ts`, `sky.ts`, `atmosphere.ts`, `Game.ts`: zweite Sonne der Wüstenwelten mit Licht, Scheibe und Schatten als vierte Lage der Schattentextur, Luftspiegelung im Dunst (2K).
+- `src/game/dustDevils.ts`, `world.ts`: Staubteufel über offenem Land (2K).
+- `src/game/data.ts`, `surfaces.ts`, `terrainMaterial.ts`, `storyPlaces.ts`: Farben von Fels, Sand, Piste und Salz nach Vorgabe, Eisenadern im Tafelberg (2K).
+- `tools/ci/parallel.mjs`, `unit.ts` (`SHARD`), `tools/harness/gates.sh`: dieselben Prüfungen auf alle Kerne verteilt, 258 s statt über 16 min.
+- `tools/ci/unit.ts`, `shaderlimits.ts`, `tools/harness/game.ts`: drei Tests, Texturzählung mit Nebensonne, Ansichten `teufel_`, `zwei_`, `weit`.
 - `src/game/onlookers.ts`, `raceEyes.ts`, `wornSkin.ts` (neu), `flyerGeo.ts`, `flyers.ts`, `world.ts`, `buildings/index.ts`, `skin.ts`: Leute am Rand, Kamerasonden, eigene Fluggeräte in drei Schichten, Haut und Alterung, Welle auf den Tribünen (2J).
 - `tools/harness/game.ts` (`tier_`, `leute_`, `standing`), `fauna.ts`, `tools/ci/shaderlimits.ts`, `unit.ts`: Ansichten, Fußhöhenmessung, acht neue Materialien in der Texturprüfung, fünf Tests (2J).
 - `src/game/fauna.ts` (neu), `wildlife.ts`, `tools/harness/fauna.ts` (neu), `build.mjs`, `tools/ci/unit.ts`: 17 eigene Tiere und Maschinen, Flucht vor dem Feld, Bildprüfseite, drei Tests (2J).
@@ -300,9 +305,13 @@ Part of the Skill: arena-wa-state
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 2026-12-27T00:42Z | 2J | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
-| 2026-12-27T00:40Z | 2J | `THIS` | steht.sh auf der GPU-Sandbox: Fußhöhe auf sieben Strecken | PASS | Leute 3 cm, Herden bis 22 cm. Firnhörner weitab der Strecke bis 0,7 m. |
-| 2026-12-27T00:34Z | 2J | `THIS` | viele.sh: 26 Ansichten in sieben Welten, `engine=next&sh=2&tex=1024&rs=1&aa=smaa`, Radeon Pro VII | PASS | 0 Shaderfehler, 48 bis 58 s je Welt. |
+| 2026-12-27T01:20Z | 2K | `THIS` | gates.sh auf der CPU-Sandbox | PENDING | |
+| 2026-12-27T01:13Z | 2K | `THIS` | vielewelt.sh: drei Strecken mittags, dazu Abend, Nacht, Sandsturm, WebGL2, `sh=2&tex=1024&rs=1&aa=smaa`, Radeon Pro VII | PASS | 0 Shader- und Konsolenfehler. |
+| 2026-12-27T01:08Z | 2K | `THIS` | anaus.sh: Pod auf boonta mit und ohne Nebensonne | PASS | Zweiter Schatten sichtbar. Nebensonne 1,54 gegen Hauptsonne 3,87, Winkel 9°. |
+| 2026-12-27T00:58Z | 2J | `bed17d81db29ac73fea76d95cf1ba898c605e265` | parallel.mjs auf dem Baum dieses Commits (dazu nur die Prüfskripte), harness:build, build:web, check:net, build | PASS | 461 Modultests, 26 Modelle, 17 Strecken, HTTP 200, 258 s. |
+| 2026-12-27T00:52Z | 2J | `bed17d81db29ac73fea76d95cf1ba898c605e265` | npm run check auf der CPU-Sandbox | SKIP | Nach 644 s abgebrochen, ein eigenes Diagnosesignal traf die umhüllende Shell. Kein Testfehler, Ersatz siehe Zeile darüber. |
+| 2026-12-27T00:40Z | 2J | `bed17d81db29ac73fea76d95cf1ba898c605e265` | steht.sh auf der GPU-Sandbox: Fußhöhe auf sieben Strecken | PASS | Leute 3 cm, Herden bis 22 cm. Firnhörner weitab der Strecke bis 0,7 m. |
+| 2026-12-27T00:34Z | 2J | `bed17d81db29ac73fea76d95cf1ba898c605e265` | viele.sh: 26 Ansichten in sieben Welten, `engine=next&sh=2&tex=1024&rs=1&aa=smaa`, Radeon Pro VII | PASS | 0 Shaderfehler, 48 bis 58 s je Welt. |
 | 2026-12-27T00:14Z | 2J | `7a2cdb2bb7fcefef09788b758bc0eceee5187bd5` | ONLY='life:' npm run check:unit auf der CPU-Sandbox | PASS | 3 Tests, 55 s: neun Strecken ohne Tier auf der Straße. |
 | 2026-12-27T00:04Z | 2F | `04f68eba00420d3a15eb9e7e4eaf0dbef60fc46e` | gates.sh auf der CPU-Sandbox | PASS | Alle fünf Exit 0: 456 Modultests, 17 Strecken, HTTP 200, 718 s. |
 | 2026-12-26T23:53Z | 2F | `04f68eba00420d3a15eb9e7e4eaf0dbef60fc46e` | kahl.sh auf der Radeon Pro VII: boonta, dunepass, magma vorher und nachher | PASS | 7.336, 7.493 und 1.629 Pflanzen vorher, 0 nachher. 164, 166 und 146 Objektgruppen unverändert, 0 Shaderfehler. |
@@ -516,7 +525,8 @@ Part of the Skill: arena-wa-state
 
 ## COMMITS
 
-- **`THIS`:** 2J: Leute am Rand, Himmelsverkehr in eigenen Formen, Kamerasonden, Haut und Alterung.
+- **`THIS`:** 2K: Weltsatz Tatooine mit zwei Sonnen, Luftspiegelung, Staubteufeln und gedämpften Farben. Prüfungen auf alle Kerne verteilt.
+- **`bed17d81db29ac73fea76d95cf1ba898c605e265`:** 2J: Leute am Rand, Himmelsverkehr in eigenen Formen, Kamerasonden, Haut und Alterung.
 - **`7a2cdb2bb7fcefef09788b758bc0eceee5187bd5`:** 2J: Eigene Tiere und Maschinen je Welt, Flucht vor dem Feld. 2F: Quittung.
 - **`04f68eba00420d3a15eb9e7e4eaf0dbef60fc46e`:** 2F: Tatooine und Mustafar ohne Vegetation. 2A: Quittung.
 - **`e77f56b808dc744415be98c99a4d25f526a2efa9`:** 2A: Feiner Boden um die Kamera, ohne Risse. 2I: Quittung.

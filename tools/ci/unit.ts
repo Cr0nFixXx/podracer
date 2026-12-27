@@ -1,3 +1,5 @@
+import { companion, HOT, HotLand, isHot } from '../../src/game/render/hotLand';
+import { devilAt, devilHomes, DEVIL_KEEP, DEVIL_ROAM, DEVILS } from '../../src/game/dustDevils';
 import { figure, KEEP, Onlookers, onlookerSpots } from '../../src/game/onlookers';
 import { EYE_GROUND, EYE_KEEP, EYE_UP, eyeWays, RaceEyes } from '../../src/game/raceEyes';
 import { buildLife, LIFE } from '../../src/game/wildlife';
@@ -126,7 +128,7 @@ import { addFlyers, flyerSpots } from '../../src/game/flyers';
 import * as GPU3 from 'three/webgpu';
 import { benchProfile, benchText, Dice, summarise, type BenchResult } from '../../src/game/bench';
 import { setupSunShadow, CSM_FAR, CSM_SPLIT, SH_BACK, SH_BOX } from '../../src/game/sunShadow';
-import { RING as SUN_BOX, RING_MAP, setupPodCascades } from '../../src/game/render/cascades';
+import { RING as SUN_BOX, RING_MAP, setupPodCascades, TWIN_HALF } from '../../src/game/render/cascades';
 import { RaceLights } from '../../src/game/raceLights';
 import { visorTile, retainedWater, VISOR_FIELD } from '../../src/game/visor';
 import { BOOST_RECOVERY, boostFault, EngineSmoke } from '../../src/game/failure';
@@ -134,8 +136,12 @@ import { radianceValue, SKY_GRADE } from '../../src/game/radiance';
 
 let failed = 0, passed = 0;
 const ONLY = process.env.ONLY;
+// SHARD=k/n runs every n-th test only, for tools/ci/parallel.mjs
+const [PART, PARTS] = (process.env.SHARD ?? '0/1').split('/').map(Number); let dealt = 0;
+const mine = () => dealt % PARTS === PART;
 function test(name: string, fn: () => void) {
   if (ONLY && !name.includes(ONLY)) return;
+  const own = mine(); dealt++; if (!own) return;
   try { fn(); passed++; } catch (e) { failed++; console.log(`  FAIL ${name}\n       ${(e as Error).message}`); }
 }
 function ok(v: unknown, msg = 'expected a truthy value') { if (!v) throw new Error(msg); }
@@ -7364,10 +7370,41 @@ test('life: camera probes keep clear of road, ground and obstacles, run along wi
   }
 });
 
+test('two suns: the companion stands 9 degrees beside the sun at any hour, sets with it, and only the desert worlds have it', () => {
+  eq(Object.keys(THEMES).filter(isHot).sort(), ['desert', 'mesa'], 'worlds with two suns:');
+  const scene = new GPU3.Scene(), hot = new HotLand(scene, true), colour = new GPU3.Color(1, 0.9, 0.7), sky = new GPU3.Color(0.6, 0.7, 1), d = new GPU3.Vector3(), out = new GPU3.Vector3();
+  const at = (elev: number, az = 40) => { const e = elev * Math.PI / 180, a = az * Math.PI / 180; return d.set(Math.cos(e) * Math.sin(a), Math.sin(e), Math.cos(e) * Math.cos(a)).clone(); };
+  for (const elev of [1, 6, 18, 40, 70, 89.9]) for (const az of [0, 40, 170, 300]) { nearT(companion(at(elev, az), out).angleTo(at(elev, az)) * 180 / Math.PI, 9, `angle at ${elev} / ${az} degrees`, 1e-3); ok(out.y < Math.sin((elev + 0.2) * Math.PI / 180), 'it stands no higher than the sun'); }
+  const day = hot.set({ dir: at(28), colour, power: 4, dark: 0, storm: 0, sky }); nearT(hot.light.intensity / 4, 0.35, 'share of the light at noon', 1e-6); ok(day < 1 && day > 0.8, `the main sun keeps ${day}`); ok(HOT.mirage.value > 0.99 && HOT.columns.value > 0.99, 'noon: mirage and columns of dust');
+  ok(hot.light.color.r > hot.light.color.g && hot.light.color.g > hot.light.color.b, 'its light is redder');
+  eq(hot.set({ dir: at(2), colour, power: 4, dark: 0, storm: 0, sky }) > 0.99, true, 'the sun alone is up:'); ok(hot.light.intensity < 0.02, `below the horizon it gives ${hot.light.intensity}`); ok(HOT.mirage.value === 0, 'no mirage in the evening');
+  hot.set({ dir: at(35), colour, power: 4, dark: 1, storm: 0, sky }); ok(hot.light.intensity === 0 && HOT.columns.value === 0, 'the moon has no companion');
+  hot.set({ dir: at(35), colour, power: 4, dark: 0, storm: 1, sky }); ok(hot.light.intensity < 0.4 && HOT.mirage.value < 0.16, 'a sandstorm hides it');
+  hot.dispose(); eq([HOT.mirage.value, HOT.columns.value, HOT.disc.value.r, scene.children.length], [0, 0, 0, 0], 'the next world finds nothing of it:');
+});
+
+test('two suns: the second shadow is one more layer of the shadow texture, near the pod only', () => {
+  const scene = new GPU3.Scene(), sun = new GPU3.DirectionalLight(), hot = new HotLand(scene, true), rig = setupPodCascades(sun, scene, 2, true, 1, hot), plain = setupPodCascades(new GPU3.DirectionalLight(), new GPU3.Scene(), 2);
+  eq([rig.rings.length, plain.rings.length], [3, 3], 'boxes of the main sun:'); ok(!!(hot.light.shadow as unknown as { shadowNode: unknown }).shadowNode, 'the companion has a shadow of its own');
+  const boxes = () => scene.children.filter(o => /^Sonne /.test(o.name)); eq(boxes().length, 4, 'boxes with a companion:');
+  hot.set({ dir: new GPU3.Vector3(0.4, 0.5, 0.6).normalize(), colour: new GPU3.Color(1, 1, 1), power: 4, dark: 0, storm: 0, sky: new GPU3.Color(1, 1, 1) });
+  rig.update(new GPU3.Vector3(120, 5, -40), new GPU3.Vector3(1, 0, 0), new GPU3.Vector3(0, 0, 1), new GPU3.Vector3(0, 0, 1));
+  const box = boxes()[3] as unknown as { position: GPU3.Vector3; target: GPU3.Object3D }, to = box.position.clone().sub(box.target.position).normalize(); nearT(to.dot(hot.dir), 1, 'its box looks along its own light', 1e-6);
+  ok(Math.hypot(box.target.position.x - 120, box.target.position.z + 40) < TWIN_HALF, 'the box stays at the pod'); rig.dispose(); eq(boxes().length, 0, 'boxes left behind:');
+});
+
+test('columns of dust: on every desert course they stand on open ground and never come near a road', () => {
+  for (const tr of TRACKS.filter(t => isHot(t.theme))) {
+    const td = trackOf(tr.id), field = makeTerrainField(td, THEMES[tr.theme], 7), homes = devilHomes(td.main.samples, field, 4409 + td.N);
+    ok(homes.length >= 3 && homes.length <= DEVILS, `${tr.id}: ${homes.length} columns`);
+    for (const h of homes) for (let t = 0; t < 400; t += 7) { const [x, z] = devilAt(h, t), e = field.edgeDist(x, z); ok(Math.hypot(x - h.x, z - h.z) <= DEVIL_ROAM + 0.01, `${tr.id}: strayed ${Math.hypot(x - h.x, z - h.z).toFixed(0)} m`); ok(e >= DEVIL_KEEP, `${tr.id}: ${e.toFixed(0)} m from the edge of a road`); }
+  }
+});
+
 // (last: it draws every world with the real post chain on a device made of paper, see shaderlimits.ts)
 const LIMITS = 'materials: no material of any world binds more than 16 textures or samplers per stage';
 if (!ONLY || LIMITS.includes(ONLY)) {
-  const rows = await shaderLimits();
+  const rows = mine() ? await shaderLimits() : []; // (another part of a parallel run draws them)
   test(LIMITS, () => {
     eq(rows.length, 9, 'worlds counted:');
     for (const { theme, materials, ground, broken } of rows) {
@@ -7378,5 +7415,6 @@ if (!ONLY || LIMITS.includes(ONLY)) {
   });
 }
 
+if (process.env.SHARD) console.log(`SHARD ran ${passed + failed} of ${dealt}`);
 console.log(failed ? `\n${failed} unit check(s) FAILED, ${passed} passed.` : `All ${passed} unit checks passed.`);
 process.exit(failed ? 1 : 0);

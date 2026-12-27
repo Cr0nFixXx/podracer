@@ -19,6 +19,7 @@ import { seaMotion, lavaSeaMaterial, layersFor, LIQUIDS, STRATA, terrainMaterial
 import { caveMaterial, surfaceMaterial } from '../../src/game/materials';
 import { setupPodCascades } from '../../src/game/render/cascades';
 import { NextPost } from '../../src/game/render/pipeline';
+import { HotLand, isHot } from '../../src/game/render/hotLand';
 import { RaceLights } from '../../src/game/raceLights';
 import { storyMaterials } from '../../src/game/storyPlaces';
 import { oceanLook, oceanTexture, seaDepth } from '../../src/game/ocean';
@@ -98,7 +99,8 @@ async function world(theme: string) {
   const room = tex('Umgebung'); room.mapping = THREE.EquirectangularReflectionMapping; scene.environment = room;
   const tube = new TunnelRoom(room, { wall: new THREE.Color('#665544'), floor: new THREE.Color('#444444'), lamp: { 1: new THREE.Color('#b8ddff') }, sea: new THREE.Color('#1c6f8c') }); scene.environmentNode = tube.node; // (as in Game.ts)
   const sun = new THREE.DirectionalLight(0xffffff, 3); sun.castShadow = true; sun.position.set(40, 60, 20); scene.add(sun, sun.target, new THREE.HemisphereLight(0xffffff, 0x444444, 0.6));
-  const shadow = setupPodCascades(sun, scene, gfx.shadows, true);
+  const hot = isHot(theme) ? new HotLand(scene, true) : null; // (the second sun of the desert worlds is one more light in every material)
+  const shadow = setupPodCascades(sun, scene, gfx.shadows, true, 1, hot);
   const lamps = new RaceLights(scene); lamps.quality(gfx.shadows);
   const glow = theme === 'lava', layers = layersFor(theme);
   // (as in world.ts: gravel and basin never exceed 1024, ground and rock follow the setting – two sizes at 2K and 4K, the dearer case)
@@ -143,7 +145,7 @@ async function world(theme: string) {
     g.setAttribute('aObj', new THREE.InstancedBufferAttribute(new Float32Array(1), 1)); g.instanceCount = 1; const mesh = new THREE.Mesh(g, breakSkin(theme, set('Bruch'), cells)); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh);
   }
   const post = new NextPost(renderer, scene, camera, gfx, { world: theme, sun, sunShadow: shadow, flare: true, rain: 0 } as Any);
-  for (let i = 0; i < 2; i++) { shadow.update(new THREE.Vector3(0, 1, 0), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)); post.render(1 / 60); }
+  for (let i = 0; i < 2; i++) { hot?.set({ dir: new THREE.Vector3(0.4, 0.5, 0.6).normalize(), colour: new THREE.Color(1, 0.9, 0.8), power: 4, dark: 0, storm: 0, sky: new THREE.Color(0.7, 0.8, 1) }); hot?.place(new THREE.Vector3()); shadow.update(new THREE.Vector3(0, 1, 0), new THREE.Vector3(1, 0, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1)); post.render(1 / 60); }
   post.dispose(); lamps.dispose();
   broken = [...twice]; return new Map(found);
 }

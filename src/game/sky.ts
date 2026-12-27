@@ -4,6 +4,7 @@ import type { ThemeDef } from './data';
 import { SKY_GRADE } from './radiance';
 import { cloudAtlas, macroTexture } from './textures';
 import type { SkyPhotos } from './render/skyPhotos';
+import { companionDisc, isHot } from './render/hotLand';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const TSL = TSLmod as any;
@@ -88,6 +89,7 @@ export function makeSky(theme: ThemeDef, forEnv = false, radiance?: THREE.Textur
 
   // The next chain: a photograph instead of gradient, haze, clouds and sun disc. Stars, aurora, moon and lightning stay on top of it.
   if (photos) col = photos.colour(d, forEnv);
+  if (photos && !forEnv && isHot(theme.id)) col = col.add(companionDisc(d)); // (the pictures show one sun, this land has two)
   // Night sky is attenuated by the cloud decks and the horizon below.
   const nightMix = isPrison ? float(1) : uniforms.stars;
   const [light, sky] = SKY_GRADE[theme.id] ?? [1, 0];

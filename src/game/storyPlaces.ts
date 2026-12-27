@@ -21,8 +21,8 @@ type Land = (x: number, z: number) => number;
 
 interface Look { /** what gathers on it: colour, how much on top, how high at the foot (m) */ cover: string; top: number; foot: number; rust: number; paint: string[]; cloth: string[]; stone: string; lamp: string; /** what a burst pipe has left behind */ stain: string; /** timber the water has carried */ wood?: string }
 const LOOKS: Record<string, Look> = {
-  desert: { cover: '#c49f74', top: 0.62, foot: 0.8, rust: 0.75, paint: ['#8f8374', '#7a5b45', '#5c676c', '#a08a60'], cloth: ['#9c5232', '#c2ae88', '#5b6d76'], stone: '#a07c57', lamp: '#ffc27a', stain: '#6d5b44' },
-  mesa: { cover: '#ad7c57', top: 0.6, foot: 0.8, rust: 0.8, paint: ['#8a7f72', '#74523d', '#606a6b', '#9c8258'], cloth: ['#8f4a30', '#bca782', '#4f6570'], stone: '#a0694a', lamp: '#ffc27a', stain: '#5e4a3a' },
+  desert: { cover: '#b39d7d', top: 0.62, foot: 0.8, rust: 0.75, paint: ['#8f8374', '#7a5b45', '#5c676c', '#a08a60'], cloth: ['#9c5232', '#c2ae88', '#5b6d76'], stone: '#9c8770', lamp: '#ffc27a', stain: '#6d5b44' },
+  mesa: { cover: '#a2866e', top: 0.6, foot: 0.8, rust: 0.8, paint: ['#8a7f72', '#74523d', '#606a6b', '#9c8258'], cloth: ['#8f4a30', '#bca782', '#4f6570'], stone: '#80685a', lamp: '#ffc27a', stain: '#5e4a3a' },
   ice: { cover: '#e6edf4', top: 1, foot: 1.1, rust: 0.25, paint: ['#a84f2d', '#8c969d', '#4e5a62', '#b8963e'], cloth: ['#a8472a', '#cfcbbf', '#3f5a6e'], stone: '#7b8793', lamp: '#ffd9a0', stain: '#bcd3e2' },
   malastare: { cover: '#4f5a35', top: 0.6, foot: 0.75, rust: 0.95, paint: ['#7a8450', '#6b5a40', '#565e5c', '#93803e'], cloth: ['#8b7f3d', '#a39a80', '#4f5c4d'], stone: '#6e6d5c', lamp: '#d9ff8a', stain: '#a8a23c' },
   lava: { cover: '#2e2926', top: 0.8, foot: 0.7, rust: 0.55, paint: ['#6b6864', '#80552d', '#414448', '#8a7a68'], cloth: ['#6e3a26', '#7d7468', '#3c3f45'], stone: '#3a3431', lamp: '#ff9a4a', stain: '#8a7c3a' },
