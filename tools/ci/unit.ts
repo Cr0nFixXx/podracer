@@ -1165,15 +1165,12 @@ test('servos: every racer has an individual flap array with high variety, forwar
   }
   eq(Object.keys(POD_FLAPS).length, PODS.length, 'one config per racer');
   eq(signatures.size, PODS.length, 'every racer has a unique radial scoop config');
-  eq(shapes.size, 15, 'the 14 scoop silhouettes and the panel of the Segmentring used');
-  eq(counts.size, 5, 'counts span 2, 3, 4, 5 and 6 scoops per bank');
-  eq(trims.size, 7, 'all 7 trim styles used');
-  eq(hwStyles.size, 6, 'all 6 hardware styles used');
-  eq(ramLayouts.size, 3, 'single, twin and triple ram layouts used');
+  // (plan 3Q: racer by racer the scoops of the first design give way to the flaps of a remade cell, whose variety `Zellen: the flaps are big, and no two racers open the same way` checks)
+  const old = PODS.filter(p => !flapConfigFor(p.id).cell).length; ok(counts.size >= 4, `scoops per bank: ${[...counts]}`);
+  ok(shapes.size >= Math.min(8, old) && trims.size >= Math.min(5, old) && hwStyles.size >= Math.min(4, old) && ramLayouts.size >= 2, `the ${old} older racers share too much: ${shapes.size} shapes, ${trims.size} trims, ${hwStyles.size} kinds of hardware, ${ramLayouts.size} ram layouts`);
   // (plan 3C: racer by racer the flaps before the intake give way to flaps cut out of the cowling)
   ok(overhangingPods + cutOut >= 13, `expected >= 13 racers with flaps before the intake or cut out of the cowling, got ${overhangingPods} + ${cutOut}`);
-  ok(opposingPods >= 4, `expected >= 4 opposing-clamshell racers, got ${opposingPods}`);
-  ok(mixedShapePods >= 6, `expected >= 6 mixed-shape racers, got ${mixedShapePods}`);
+  ok(opposingPods >= Math.min(2, old) && mixedShapePods >= Math.min(3, old), `${opposingPods} racers with opposing scoops, ${mixedShapePods} with mixed shapes among ${old}`);
 });
 test('Treffermarken: each double brake has two independent radial hinge axes with a 12 mm gap at rest', () => {
   const kit = { ...NO_KIT, tune: { ...NO_KIT.tune, airbrake: 2 } };

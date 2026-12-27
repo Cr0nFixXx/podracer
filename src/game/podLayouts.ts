@@ -228,8 +228,8 @@ const LAYOUTS: Record<string, (def: PodDef) => PodLayout> = {
           pb.add('hazard', rbox(0.32, 0.06, 1.2, 0.02), M4.trs(sd * 2.3, 0.73, 3.0, -0.31, 0, 0));
           // Session 20: armour skirts outboard of the lower engines, a second girder and bumper horns on the upper ones
           pb.brk('skirt' + LR(sd), () => { // Bruchteil
-            pb.add('steel', rbox(0.07, 1.5, 3.4, 0.025), M4.trs(sd * 3.6, -0.5, 0, 0, 0, sd * 0.08));
-            if (hi) for (let i = 0; i < 5; i++) pb.add('chrome', cyl(0.035, 0.035, 0.03, 6), M4.trs(sd * 3.645, -0.1, -1.4 + i * 0.7, 0, 0, Math.PI / 2));
+            pb.add('steel', rbox(0.07, 1.4, 1.0, 0.025), M4.trs(sd * 3.64, -0.5, 1.88, 0, 0, sd * 0.08)); // (beside the nose: behind it the door of the boiler opens)
+            if (hi) for (let i = 0; i < 5; i++) pb.add('chrome', cyl(0.035, 0.035, 0.03, 6), M4.trs(sd * 3.685, -0.1 - (i % 2) * 0.7, 1.5 + i * 0.19, 0, 0, Math.PI / 2));
           });
           pb.add('dark', rbox(0.22, 0.22, 3.2, 0.05), M4.trs(sd * 2.3 + sd * 0.7, 0.2, 2.6, -0.31, 0, 0));
           for (const a of SIDES) pb.add('chrome', lathe(prof([[0.09, 0], [0.05, 0.3], [0, 0.7]]), hi ? 8 : 5, 0), M4.t(sd * 2.3 + a * 0.8, 1.45 + 0.8, 8.3));
@@ -266,8 +266,7 @@ const LAYOUTS: Record<string, (def: PodDef) => PodLayout> = {
             pb.add('steel', torus(0.86, 0.07, 6, hi ? 20 : 10), M4.t(x, 0, 7.0));
             for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.5; pb.add('steel', tube([V(x + Math.sin(a) * 1.22, Math.cos(a) * 1.22, 6.3), V(x + Math.sin(a) * 0.86, Math.cos(a) * 0.86, 7.0)], 0.045, 2, 5)); }
           });
-          pb.add('hazard', torus(1.32, 0.05, 5, hi ? 24 : 12), M4.t(x, 0, 5.2));
-          pb.brk('skid' + LR(sd), () => pb.add('dark', rbox(1.2, 0.08, 2.6, 0.03), M4.t(x, -1.5, 2.4))); // Bruchteil
+          pb.brk('skid' + LR(sd), () => pb.add('dark', rbox(1.1, 0.08, 2.3, 0.03), M4.t(x, -1.42, 1.75))); // Bruchteil
         }
       },
     };

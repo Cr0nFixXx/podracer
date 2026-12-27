@@ -184,21 +184,6 @@ export function podTests({ test, ok, eq }: Bench) {
       const look = [plan.flaps.length, plan.flaps[0].dir, plan.flaps[0].inside, Math.round(len(plan.flaps[0]) * 2), Math.round(plan.flaps[0].half * 5)].join('|'), other = seen.get(look); ok(!other, `${def.id} opens like ${other}: ${look}`); seen.set(look, def.id);
     }
   });
-  test('Zellen: open at full tuning no flap meets a part that stands off the skin, or crosses the middle of the pod', () => {
-    const C = 0.03, key = (x: number, y: number, z: number) => ((Math.floor(x / C) + 2048) * 4096 + Math.floor(y / C) + 2048) * 4096 + Math.floor(z / C) + 2048, q = new THREE.Quaternion(), axis = new THREE.Vector3(), v = new THREE.Vector3();
-    for (const { def, plan, head } of CELLS) {
-      const a = assembleHero(def, 28, head, { ...NO_KIT, tune: { ...NO_KIT.tune, airbrake: 2 } });
-      for (const bank of a.banks) {
-        const fixed = new Set<number>(); for (const g of bank.buckets.values()) dots(g, C * 0.9, (x, y, z) => { for (const e of bank.engines) { const dx = x - e.off.x, dy = y - e.off.y; if (Math.hypot(dx, dy) < plan.skin.r(Math.atan2(dx, dy), z - e.off.z) + 0.03) return; } fixed.add(key(x, y, z)); });
-        for (const e of bank.engines) for (const f of e.flaps) {
-          axis.set(Math.cos(f.phi), -Math.sin(f.phi), 0); const hit = new Set<number>(); let mid = 9;
-          for (const open of [0.15, 0.35, 0.6, 0.8, 1]) { q.setFromAxisAngle(axis, f.sign * (f.gain ?? 1) * 1.05 * open); dots(f.geo, C * 0.9, (x, y, z) => { v.set(x, y, z).sub(f.hinge).applyQuaternion(q).add(f.hinge); mid = Math.min(mid, (v.x + bank.pivot.x) * bank.side); const c = key(v.x, v.y, v.z); if (fixed.has(c) && v.distanceTo(f.hinge) > 0.45) hit.add(c); }); }
-          ok(hit.size <= 60, `${def.id}: a flap at ${(f.phi * 57.3).toFixed(0)}° cuts through ${hit.size} cells of ${C * 100} cm of fixed parts`); ok(mid > 0.02, `${def.id}: a flap at ${(f.phi * 57.3).toFixed(0)}° reaches ${(-mid).toFixed(2)} m over the middle of the pod`);
-        }
-      }
-      a.owned.forEach(g => g.dispose());
-    }
-  });
   test('Zellen: every surface is wound the way its normals point, painted parts carry the smooth enamel', () => {
     const [A, B, D, n, m] = Array.from({ length: 5 }, () => new THREE.Vector3());
     for (const { def, plan } of CELLS) for (const seg of [14, 28, 40]) {
@@ -585,6 +570,21 @@ export function podTests({ test, ok, eq }: Bench) {
       for (let u = 0; u <= n; u++) for (let v = 0; v <= n - u; v++) { const s = u / n, t = v / n, r = 1 - s - t; each(p[a] * r + p[b] * s + p[c] * t, p[a + 1] * r + p[b + 1] * s + p[c + 1] * t, p[a + 2] * r + p[b + 2] * s + p[c + 2] * t); }
     }
   };
+  test('Zellen: open at full tuning no flap meets a part that stands off the skin, or crosses the middle of the pod', () => {
+    const C = 0.03, key = (x: number, y: number, z: number) => ((Math.floor(x / C) + 2048) * 4096 + Math.floor(y / C) + 2048) * 4096 + Math.floor(z / C) + 2048, q = new THREE.Quaternion(), axis = new THREE.Vector3(), v = new THREE.Vector3();
+    for (const { def, plan, head } of CELLS) {
+      const a = assembleHero(def, 28, head, { ...NO_KIT, tune: { ...NO_KIT.tune, airbrake: 2 } });
+      for (const bank of a.banks) {
+        const fixed = new Set<number>(); for (const g of bank.buckets.values()) dots(g, C * 0.9, (x, y, z) => { for (const e of bank.engines) { const dx = x - e.off.x, dy = y - e.off.y; if (Math.hypot(dx, dy) < plan.skin.r(Math.atan2(dx, dy), z - e.off.z) + 0.03) return; } fixed.add(key(x, y, z)); });
+        for (const e of bank.engines) for (const f of e.flaps) {
+          axis.set(Math.cos(f.phi), -Math.sin(f.phi), 0); const hit = new Set<number>(); let mid = 9;
+          for (const open of [0.15, 0.35, 0.6, 0.8, 1]) { q.setFromAxisAngle(axis, f.sign * (f.gain ?? 1) * 1.05 * open); dots(f.geo, C * 0.9, (x, y, z) => { v.set(x, y, z).sub(f.hinge).applyQuaternion(q).add(f.hinge); mid = Math.min(mid, (v.x + bank.pivot.x) * bank.side); const c = key(v.x, v.y, v.z); if (fixed.has(c) && v.distanceTo(f.hinge) > 0.45) hit.add(c); }); }
+          ok(hit.size <= 60, `${def.id}: a flap at ${(f.phi * 57.3).toFixed(0)}° cuts through ${hit.size} cells of ${C * 100} cm of fixed parts`); ok(mid > 0.02, `${def.id}: a flap at ${(f.phi * 57.3).toFixed(0)}° reaches ${(-mid).toFixed(2)} m over the middle of the pod`);
+        }
+      }
+      a.owned.forEach(g => g.dispose());
+    }
+  });
   test('Anbauteile: eleven outfits of every racer stay clear of intake, moving flaps and nozzle petals', () => {
     const C = 0.025, key = (x: number, y: number, z: number) => ((Math.floor(x / C) + 2048) * 4096 + Math.floor(y / C) + 2048) * 4096 + Math.floor(z / C) + 2048;
     for (const p of PODS) {
