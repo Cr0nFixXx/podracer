@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import type { PodDef } from './data';
 import type { EngineSpec } from './podParts';
 import { CAGE_ARC_STEP } from './podEngines';
-import { type PartBuilder, M4, cyl, foil, lathe, prof, rbox, sphere, torus, tube } from './podKit';
+import { forgeLevel } from './forge';
+import { type PartBuilder, M4, cyl, extrude, foil, lathe, prof, rbox, sphere, torus, tube } from './podKit';
 
 export interface EngineMount { spec: EngineSpec; x: number; y: number; z: number; }
 /** Energy binder between two engines (indices into `engines`). `zOff` shifts both ends along the engines (m): several arcs on one pair. */
@@ -62,6 +63,28 @@ const LR = (sd: number) => (sd < 0 ? 'L' : 'R');
 /** thin plate in the YZ plane (points [z, y]), `t` thick */
 const plate = (pts: [number, number][], t: number) => { const g = foil(pts, t, Math.min(0.012, t * 0.3)); g.rotateY(-Math.PI / 2); return g; };
 
+/** Wing plate of the Aurora, 0.95 × 8.2 m: a dark core, one sheet underneath and three cover sheets on top that overlap from front to back
+ *  like scales. `m` = its middle, `s` = the side its tip points to. */
+function wingPlate(pb: PartBuilder, m: THREE.Matrix4, s: number, hi: boolean) {
+  const at = (x: number, y: number, z: number) => m.clone().multiply(M4.t(s * x, y, z)), fine = hi && forgeLevel() > 0;
+  pb.add('dark', rbox(0.91, 0.03, 8.06, 0.008), at(0, -0.006, 0)); pb.add('hull', rbox(0.88, 0.016, 7.9, 0.005), at(-0.01, -0.03, 0), SEC);
+  const sheets: [[number, number][], number][] = [ // outline [out, forward], livery mode
+    [[[-0.475, -4.1], [0.14, -4.1], [0.475, -3.5], [0.475, -1.2], [-0.475, -1.2]], 3],
+    [[[-0.475, -1.5], [0.475, -1.5], [0.475, 1.5], [-0.475, 1.5]], 0],
+    [[[-0.475, 1.2], [0.475, 1.2], [0.475, 3.3], [0.12, 4.1], [-0.475, 4.1]], 3]];
+  for (const [pts, mode] of sheets) {
+    const zs = pts.map(p => p[1]), z0 = Math.min(...zs), z1 = Math.max(...zs), mid = (z0 + z1) / 2, reach = (z1 - z0) / 2 - 0.09;
+    // each sheet lies low at its front end and stands 5 cm higher at its rear one: an open edge over the next sheet
+    const own = m.clone().multiply(M4.trs(0, 0.042, mid, 0.018, 0, 0)), on = (x: number, y: number, z: number) => own.clone().multiply(M4.t(s * x, y, z));
+    const outline = pts.map(([x, z]): [number, number] => [s * x, z - mid]); if (s < 0) outline.reverse();
+    pb.add('hull', extrude(outline, 0.012, 0.004).rotateX(Math.PI / 2), own, [0, 0, mode]);
+    if (!fine) continue;
+    for (const z of [-reach, reach]) for (let i = 0; i < 5; i++) { const x = -0.4 + i * 0.2; if (Math.abs(z + mid) > 3.9 && x > 0.05) continue; pb.add('chrome', cyl(0.013, 0.015, 0.009, 6), on(x, 0.013, z)); }
+    pb.add('dark', rbox(0.16, 0.004, 0.42, 0.002), on(0.2, 0.011, 0)); pb.add('steel', rbox(0.13, 0.006, 0.38, 0.002), on(0.2, 0.013, 0)); // service hatch
+    for (let i = 0; i < 4; i++) pb.add('steel', rbox(0.03, 0.03, 0.05, 0.004), on(-0.36 + i * 0.24, -0.02, -reach - 0.03)); // the brackets that hold the open edge up
+  }
+}
+
 const LAYOUTS: Record<string, (def: PodDef) => PodLayout> = {
   aurora: () => {
     const s = spec(9, 1.15, 'turbine', 6, 18);
@@ -71,13 +94,13 @@ const LAYOUTS: Record<string, (def: PodDef) => PodLayout> = {
         for (const sd of SIDES) for (const s2 of SIDES) {
           const cx = sd * 2.5 + s2 * 1.5, tip = sd * 2.5 + s2 * 1.97;
           pb.brk((s2 === sd ? 'wing' : 'inner') + LR(sd), () => { // Bruchteile: the outer wing plate of an engine goes first, the inner one last
-            pb.add('hull', rbox(0.95, 0.08, 8.2, 0.03), M4.trs(cx, -0.32, 4, 0, 0, s2 * -0.12), SEC);
-            pb.add('steel', rbox(0.06, 0.12, 8.3, 0.02), M4.trs(tip, -0.38, 4, 0, 0, s2 * -0.12));
+            wingPlate(pb, M4.trs(cx, -0.32, 4, 0, 0, s2 * -0.12), s2, hi);
+            pb.add('steel', rbox(0.06, 0.12, 6.9, 0.02), M4.trs(tip, -0.38, 3.9, 0, 0, s2 * -0.12));
             // Session 20: tip pods with nav light, a row of vortex generators and two wing struts
-            pb.add('dark', lathe(prof([[0, -0.5], [0.07, -0.3], [0.08, 0.3], [0, 0.56]]), hi ? 10 : 6, 0), M4.t(tip, -0.34, 7.9));
-            pb.add('glow', sphere(0.05, 6, 4), M4.t(tip, -0.34, 8.47));
+            pb.add('dark', lathe(prof([[0, -0.5], [0.07, -0.3], [0.08, 0.3], [0, 0.56]]), hi ? 10 : 6, 0), M4.t(tip, -0.37, 7.42));
+            pb.add('glow', sphere(0.05, 6, 4), M4.t(tip, -0.37, 7.99));
             if (hi) {
-              for (let i = 0; i < 5; i++) pb.add('steel', rbox(0.016, 0.07, 0.2, 0.004), M4.trs(cx, -0.25, 1.4 + i * 1.3, 0, s2 * 0.3, s2 * -0.12));
+              for (let i = 0; i < 5; i++) pb.add('steel', rbox(0.016, 0.07, 0.2, 0.004), M4.trs(cx, -0.225, 1.4 + i * 1.3, 0, s2 * 0.3, s2 * -0.12));
               for (const z of [1.6, 5.9]) pb.add('steel', tube([V(sd * 2.5 + s2 * 0.86, -0.72, z), V(cx, -0.38, z)], 0.035, 2, 5)); // (behind the Segmentring, the lowest flap opens there)
             }
           });

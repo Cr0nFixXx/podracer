@@ -47,7 +47,7 @@ function leanFlap(ring: SegmentRing, half: number, a: number, b: number, h: { r:
   out.push([place(lathe(prof([[skinAt(ring, b), b, 1], ...[...zs].reverse().map((z): [number, number, 1] => [skinAt(ring, z) - THICK, z, 1]), [skinAt(ring, a), a, 1]]), steps, 3, -half, half * 2)), inside]);
   for (const s of [-1, 1]) { // the flanks
     const at = (z: number, d: number) => V(Math.sin(s * half) * (skinAt(ring, z) - d), Math.cos(half) * (skinAt(ring, z) - d), z), n = V(s * Math.cos(half), -Math.sin(half), 0), P: number[] = [], N: number[] = [], T: number[] = [], I: number[] = [];
-    zs.forEach(z => { for (const d of [0, THICK]) { P.push(...at(z, d).toArray()); N.push(...n.toArray()); T.push(z, d); } });
+    zs.forEach(z => { for (const d of [0, THICK]) { const p = at(z, d); P.push(p.x, p.y, p.z); N.push(n.x, n.y, n.z); T.push(z, d); } });
     for (let i = 0; i < zs.length - 1; i++) { const k = i * 2; I.push(...(s > 0 ? [k, k + 1, k + 2, k + 1, k + 3, k + 2] : [k, k + 2, k + 1, k + 1, k + 2, k + 3])); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(T, 2)); g.setIndex(I); out.push([place(g), outside]);
   }

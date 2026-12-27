@@ -533,19 +533,19 @@ export function sharedPodMaterials(texSize: number) {
     const G = attribute('aMask', 'vec4'), rim = G.x, pit = G.y, hot = G.z, kind = G.w.mul(8.0);
     // One packed sample for all four properties. Oxidation clouds dull the
     // recesses without turning the entire cylinder into a uniform grey tube.
-    const f = texture(t.finish, uv());
+    const f = texture(t.finish, uv()), mirror = step(abs(kind.sub(6.0)), 0.5), clean = mix(f.a, float(1.0), mirror.mul(0.88)); // `clean`: oxide clouds, next to none on a mirror finish
     let own: N = tint; // alloys of single parts inside the shared draw (`ALLOY` in forge/stage.ts)
-    for (const [id, r, g, b] of [[1, 0.6, 0.57, 0.53], [2, 0.8, 0.61, 0.3], [3, 0.3, 0.25, 0.225], [4, 0.27, 0.265, 0.26], [5, 0.12, 0.25, 0.36]]) own = mix(own, vec3(r, g, b), step(abs(kind.sub(id)), 0.5));
+    for (const [id, r, g, b] of [[1, 0.6, 0.57, 0.53], [2, 0.8, 0.61, 0.3], [3, 0.3, 0.25, 0.225], [4, 0.27, 0.265, 0.26], [5, 0.12, 0.25, 0.36], [6, 0.79, 0.81, 0.84]]) own = mix(own, vec3(r, g, b), step(abs(kind.sub(id)), 0.5));
     // temper colours, from straw over bronze and violet to blue, scaled grey at the nozzle itself
     const q = hot.add(f.a.sub(0.6).mul(0.34)).mul(smoothstep(0.04, 0.18, hot)).mul(temper);
     let heat: N = mix(vec3(1), vec3(1.04, 0.85, 0.55), smoothstep(0.1, 0.28, q)); heat = mix(heat, vec3(0.76, 0.46, 0.46), smoothstep(0.28, 0.42, q)); heat = mix(heat, vec3(0.32, 0.42, 0.78), smoothstep(0.42, 0.58, q));
     heat = mix(heat, vec3(0.56, 0.62, 0.66), smoothstep(0.58, 0.74, q)); heat = mix(heat, vec3(0.36, 0.31, 0.28), smoothstep(0.74, 0.96, q));
-    const dirt = clamp(pit.mul(0.85).add(oneMinus(f.a).mul(0.12)), 0.0, 1.0);
-    const c = mix(own.mul(mix(vec3(0.46,0.39,0.35), vec3(1.07,1.08,1.09), f.a)).mul(heat).mul(rim.mul(0.45).add(1)), vec3(0.05, 0.043, 0.036), dirt.mul(0.72));
-    const w = coated({ colour: c, rough: clamp(rough.mul(f.g).add(oneMinus(f.a).mul(0.097)).sub(rim.mul(0.12)).add(dirt.mul(0.34)), 0.13, 0.97), metal: metal.mul(f.b).mul(oneMinus(dirt.mul(0.55))), hollow: pit, noise: f.a });
+    const dirt = clamp(pit.mul(0.85).add(oneMinus(clean).mul(0.12)), 0.0, 1.0);
+    const c = mix(own.mul(mix(vec3(0.46,0.39,0.35), vec3(1.07,1.08,1.09), clean)).mul(heat).mul(rim.mul(0.45).add(1)), vec3(0.05, 0.043, 0.036), dirt.mul(0.72));
+    const w = coated({ colour: c, rough: mix(clamp(rough.mul(f.g).add(oneMinus(clean).mul(0.097)).sub(rim.mul(0.12)).add(dirt.mul(0.34)), 0.13, 0.97), dirt.mul(0.3).add(0.085), mirror), metal: metal.mul(f.b).mul(oneMinus(dirt.mul(0.55))), hollow: pit, noise: f.a });
     mat.colorNode = w.colour; mat.roughnessNode = w.rough; mat.metalnessNode = w.metal;
     mat.aoNode = f.r.mul(oneMinus(pit.mul(0.4)));
-    mat.normalNode = safeHullNormal(texture(t.normal, uv()), uv(), bump);
+    mat.normalNode = safeHullNormal(texture(t.normal, uv()), uv(), float(bump).mul(oneMinus(mirror.mul(0.9))));
     // black-body glow of the hot end under load
     const T = hot.mul(userDataN('glow', 'float')), body = mix(mix(vec3(0.5, 0.025, 0.0), vec3(1.0, 0.31, 0.05), smoothstep(0.3, 0.65, T)), vec3(1.0, 0.8, 0.46), smoothstep(0.68, 1.0, T));
     mat.emissiveNode = body.mul(smoothstep(0.16, 0.95, T).pow(2)).mul(1.1 * temper);

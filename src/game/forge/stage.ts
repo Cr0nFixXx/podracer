@@ -20,7 +20,7 @@ export function forge<T>(seg: number, make: () => T): T {
 /** Wear mask, four bytes per vertex: x worn edge · y hollow (dirt gathers) · z heat (0 cold … 1 at the nozzle) · w alloy / 8. */
 export const MASK = 'aMask';
 /** Alloys a part may have inside a shared bucket: more metals without more draws. 0 = what the bucket stands for. */
-export const ALLOY = { own: 0, titan: 1, brass: 2, burnt: 3, iron: 4, anodised: 5 } as const;
+export const ALLOY = { own: 0, titan: 1, brass: 2, burnt: 3, iron: 4, anodised: 5, /** mirror finish: hardly any oxide, no grain */ polished: 6 } as const;
 
 export function ensureMask(g: THREE.BufferGeometry) {
   if (!g.attributes[MASK]) g.setAttribute(MASK, new THREE.BufferAttribute(new Uint8Array(g.attributes.position.count * 4), 4, true));

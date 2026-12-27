@@ -13,14 +13,17 @@ function joints(g: THREE.BufferGeometry) {
   if (!end) return;
   const position = g.attributes.position as THREE.BufferAttribute, normal = g.attributes.normal as THREE.BufferAttribute;
   const rest = position.array.slice(3*first, 3*end), direction = normal.array.slice(3*first, 3*end);
-  const tmp = new V();
   // (no `DynamicDrawUsage`, see groundTracks.ts: only the ranges below are sent)
   return (bones: THREE.Matrix4[]) => {
+    // Written out on purpose. This runs for every corner of every pilot in every picture, and `Vector3.toArray` got forty times slower here
+    // as soon as some other module called it with a plain list instead of a Float32Array (measured in the test run, 27.12.2026).
+    const P = position.array, N = normal.array;
     for (let i = first; i < end; i++) {
       const j = -tag.getZ(i); if (j <= 0) continue;
-      const off = 3*(i-first), m = bones[j];
-      tmp.fromArray(rest, off).applyMatrix4(m).toArray(position.array, 3*i);
-      tmp.fromArray(direction, off).transformDirection(m).toArray(normal.array, 3*i);
+      const off = 3*(i-first), k = 3*i, m = bones[j].elements, x = rest[off], y = rest[off+1], z = rest[off+2], u = direction[off], v = direction[off+1], w = direction[off+2];
+      P[k] = m[0]*x + m[4]*y + m[8]*z + m[12]; P[k+1] = m[1]*x + m[5]*y + m[9]*z + m[13]; P[k+2] = m[2]*x + m[6]*y + m[10]*z + m[14];
+      const a = m[0]*u + m[4]*v + m[8]*w, b = m[1]*u + m[5]*v + m[9]*w, c = m[2]*u + m[6]*v + m[10]*w, l = Math.sqrt(a*a + b*b + c*c) || 1;
+      N[k] = a/l; N[k+1] = b/l; N[k+2] = c/l;
     }
     for (const a of [position, normal]) {
       a.clearUpdateRanges(); a.addUpdateRange(3*first, 3*(end-first)); a.needsUpdate = true;

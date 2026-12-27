@@ -8,7 +8,7 @@ import { cablePylon } from './podEngineKit';
 import { buildEngineFlapsForSpec, flapConfigFor, podIdForSpec } from './podFlaps';
 import { isLean, onCowling, ringBay, ringFixed } from './podRings';
 import { buildPodNozzle } from './podNozzles';
-import { forge, heatMask } from './forge';
+import { ALLOY, forge, heatMask } from './forge';
 
 /** Parametric podracer engine. Geometry is merged per material and cached per spec. */
 export interface EngineSpec { L: number; R: number; style: EngineStyle; bands: number; blades: number; spike: boolean; fins: number; }
@@ -126,7 +126,10 @@ function refit(eg: EngineGeo, spec: EngineSpec, seg: number) {
   }
   if (ultra && !mouth.slot) {
     const ri = mouth.ri;
-    const lip = () => {
+    const lip = spec.style === 'turbine' ? () => { // blank lip: a thin light and the slots of the de-icing deep in the throat, nothing on the rim
+      pb.add('glow', torus(ri * 0.994, ri * 0.007, 5, seg), M4.t(0, 0, mouth.z - 0.47));
+      pb.add('dark', radial(() => rbox(ri * 0.075, 0.012, 0.022, 0.003).translate(0, ri * 0.996, mouth.z - 0.4), 28));
+    } : () => {
       pb.add('glow', torus(ri * 0.982, ri * 0.013, 5, seg), M4.t(0, 0, mouth.z - 0.019));
       pb.add('dark', radial(() => rbox(ri * 0.063, ri * 0.087, 0.117).translate(0, ri * 1.014, mouth.z - 0.037), 12));
       pb.add('chrome', boltRing(ri * 1.011, 12, 0.017, mouth.z + 0.021));
@@ -258,7 +261,10 @@ function makeEngine(spec: EngineSpec, seg: number): EngineGeo {
   }
   for (let s = t0 + 0.05; s < bodyEnd - 0.07; s += 0.05) P(s, bodyR(s));
   const rf = bodyR(0.93);
-  if (!split) { P(0.92, rf); P(0.955, rf * 1.035); P(0.985, rf * 1.02); P(1.0, rf * 0.95, true); }
+  /** Aurora (plan 3MA): the paint ends at a joint, in front of it sits a blank domed lip without bolts */
+  const polished = style === 'turbine';
+  if (polished) { P(0.92, rf); P(0.944, rf * 1.022, true); P(0.944, rf * 0.98, true); }
+  else if (!split) { P(0.92, rf); P(0.955, rf * 1.035); P(0.985, rf * 1.02); P(1.0, rf * 0.95, true); }
   else { P(bodyEnd - 0.02, rf, true); P(bodyEnd, rf * 0.97, true); }
   /** Segmentring: the cowling ends behind it and goes on in front of it, the bay of the flaps lies between */
   const ring = flapConfigFor(podIdForSpec(spec)).ring, lean = !!ring && isLean(ring);
@@ -276,14 +282,17 @@ function makeEngine(spec: EngineSpec, seg: number): EngineGeo {
 
   // ---------------- intake: throat, fan face, spinner ----------------
   const thr = rf * 0.95 * R, faceZ = Z(0.915);
-  pb.add('steel', lathe(prof([[split ? rf * 0.97 * R : thr, split ? Z(bodyEnd) : Z(1.0)], [rf * 0.885 * R, split ? Z(bodyEnd - 0.01) : Z(0.992)], [rf * 0.86 * R, split ? Z(bodyEnd - 0.03) : Z(0.97)], [rf * 0.86 * R, faceZ, 1], [rf * 0.6 * R, faceZ]]), seg, 0));
+  if (polished) {
+    pb.alloy = ALLOY.polished; pb.add('chrome', lathe(prof([[rf * 0.98 * R, Z(0.945), 1], [rf * 1.026 * R, Z(0.947)], [rf * 1.035 * R, Z(0.965)], [rf * 1.026 * R, Z(0.984)], [rf * 0.996 * R, Z(0.996)], [rf * 0.95 * R, Z(1.0)], [rf * 0.904 * R, Z(0.994)], [rf * 0.872 * R, Z(0.979)], [rf * 0.86 * R, Z(0.958)]]), seg, 0)); pb.alloy = ALLOY.own;
+    pb.add('steel', lathe(prof([[rf * 0.86 * R, Z(0.958)], [rf * 0.86 * R, faceZ, 1], [rf * 0.6 * R, faceZ]]), seg, 0));
+  } else pb.add('steel', lathe(prof([[split ? rf * 0.97 * R : thr, split ? Z(bodyEnd) : Z(1.0)], [rf * 0.885 * R, split ? Z(bodyEnd - 0.01) : Z(0.992)], [rf * 0.86 * R, split ? Z(bodyEnd - 0.03) : Z(0.97)], [rf * 0.86 * R, faceZ, 1], [rf * 0.6 * R, faceZ]]), seg, 0));
   pb.add('dark', lathe(prof([[rf * 0.6 * R, faceZ], [0.2 * R, faceZ]]), seg, 0));
   const spinner = lathe(prof(spec.spike
     ? [[0.22 * R, faceZ, 1], [0.2 * R, faceZ + L * 0.03], [0.12 * R, Z(1.0)], [0.015 * R, Z(1.0) + L * 0.26]]
     : [[0.22 * R, faceZ, 1], [0.21 * R, faceZ + L * 0.035], [0.14 * R, faceZ + L * 0.07], [0.0, faceZ + L * 0.085]]), segS, 0);
   const detailHi = seg >= 24;
-  if (!split && detailHi) pb.add('chrome', boltRing(rf * 0.985 * R, Math.round(seg * 0.5), 0.02 * R, Z(1.0) - 0.01));
-  if (style === 'heavy' || style === 'turbine') pb.add('hazard', torus(rf * 1.005 * R, 0.022 * R, 5, seg), M4.t(0, 0, Z(0.965)));
+  if (!split && !polished && detailHi) pb.add('chrome', boltRing(rf * 0.985 * R, Math.round(seg * 0.5), 0.02 * R, Z(1.0) - 0.01));
+  if (style === 'heavy') pb.add('hazard', torus(rf * 1.005 * R, 0.022 * R, 5, seg), M4.t(0, 0, Z(0.965)));
 
   // fan (rotating) – twisted blades
   const nb = detailHi ? spec.blades : Math.max(8, Math.round(spec.blades * 0.65)); const rMid = 0.52 * R;
@@ -299,7 +308,7 @@ function makeEngine(spec: EngineSpec, seg: number): EngineGeo {
   pb.add('steel', torus(0.75 * R, 0.03 * R, 6, seg), M4.t(0, 0, Z(0.005)));
   // Upgraded intake stator vanes + glowing inner intake telemetry ring + copper afterburner fuel manifold
   if (detailHi) {
-    pb.add('glow', torus(rf * 0.895 * R, 0.012 * R, 5, seg), M4.t(0, 0, Z(split ? bodyEnd - 0.02 : 0.975)));
+    if (!polished) pb.add('glow', torus(rf * 0.895 * R, 0.012 * R, 5, seg), M4.t(0, 0, Z(split ? bodyEnd - 0.02 : 0.975)));
     pb.add('copper', torus(0.77 * R, 0.022 * R, 6, seg), M4.t(0, 0, Z(0.055)));
     for (let k = 0; k < 4; k++) {
       const a = k * Math.PI * 0.5 + 0.38, rm = rf * 0.53 * R;

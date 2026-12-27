@@ -108,6 +108,16 @@ Die intakten Indexbereiche vor dem Ausblenden sichern. Verformungen über `softB
 
 **Segmentring:** Eine Klappe kann nicht größer werden als ihre Öffnung. Tuning „Luftbremse“ öffnet deshalb weitere Felder der Innenflanke (`innerMoving` in [podRings.ts](../../src/game/podRings.ts)).
 
+Einen Ring an einem weiteren Racer:
+
+1. Ring in `podRings.ts` beschreiben (Muster `AURORA_RING`), in `podFlaps.ts` mit `cutFrom(ring, [...])` eintragen. Racer aus `makeEngine` bekommen Schacht, Rahmen und feste Felder von selbst.
+2. Vorher prüfen, was durch den Ring läuft. Eine Flügelwurzel braucht ein festes Feld, Rohre enden davor.
+3. `lean: true`, wenn der Racer in `budgetRef` steht. Unter „Ultra“ baut der Ring dann sparsam.
+4. `paint` festlegen. Von hinten sieht man beim Bremsen die Innenseite, sie muss sich vom Rumpf abheben.
+5. Der Test „nothing else of the racer stands in the way“ prüft jeden Ring ohne weiteres Zutun. Danach `HULL=write UPDATE=write npm run check:pods` ohne `POD`, einzeln schreibt die Prüfung nichts.
+
+**Polierte Flächen:** `pb.alloy = ALLOY.polished`, danach zurück auf `ALLOY.own`. Ohne sie zeigt Chrom auf „Ultra“ Oxidflecken und wirkt wie Elfenbein.
+
 ## Audit und Grenzen
 
 Maßgeblich ist [tools/ci/pods.ts](../../tools/ci/pods.ts). Die Vergleichsdaten in [pods-baseline.json](../../tools/ci/pods-baseline.json) sind keine Zielwerte zum Auffüllen. `budgetRef` bleibt unverändert. Die Kollisionskreise und Bodengrenzen bestehender Racer in [pods-shapes.json](../../tools/ci/pods-shapes.json) nicht mit einer optischen Änderung verschieben.

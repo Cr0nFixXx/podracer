@@ -12,7 +12,7 @@ import type { PilotHead } from './data';
 import { PartBuilder, M4, boltRing, cyl, foil, lathe, loft, loftRim, prof, rbox, sphere, torus, tube, type MatKey, type Section } from './podKit';
 import type { BreakPart } from './podParts';
 import type { PodLayout } from './podLayouts';
-import { ALLOY, forge } from './forge';
+import { ALLOY, forge, forgeLevel } from './forge';
 import { GaugeSheet } from './gauges';
 import { buildConsole } from './podConsoles';
 import { GLOVE, forgeArm, forgeGlove, forgeHelmet, forgeLever, forgeTorso } from './pilotForge';
@@ -349,14 +349,24 @@ const aurora: Design = (k) => {
     pb.add('hull', rbox(hw * 0.75, 0.04, 0.5, 0.015), M4.trs(sd * hw * 0.92, -0.04, len * 0.3, 0, sd * -0.32, sd * -0.1), SEC);
     if (k.hi) pb.add('steel', rbox(hw * 0.78, 0.05, 0.04, 0.01), M4.trs(sd * hw * 0.96, -0.04, len * 0.3 + 0.27, 0, sd * -0.32, sd * -0.1));
   }
-  // gyro stabiliser on a short tail boom (Bruchteil: its loss costs turn)
-  const gz = -len * 0.5 - 0.42;
-  pb.add('steel', tube([V(0, 0.1, -len * 0.5 + 0.2), V(0, 0.16, gz + 0.2)], 0.045, 4, 6));
-  part(k, 'gyro', V(0, 0.16, gz), g => {
-    g.add('chrome', torus(0.26, 0.022, 6, k.hi ? 22 : 10), M4.t(0, 0.16, gz));
-    g.add('chrome', torus(0.2, 0.02, 6, k.hi ? 20 : 10), M4.trs(0, 0.16, gz, 0, HALF, 0));
-    g.add('dark', sphere(0.11, k.hi ? 12 : 6, k.hi ? 8 : 4), M4.t(0, 0.16, gz));
-    g.add('glow', torus(0.115, 0.012, 5, k.hi ? 16 : 8), M4.trs(0, 0.16, gz, HALF, 0, 0));
+  // Gyro stabiliser: a flywheel in two gimbal rings, carried by a fork behind the tail (Bruchteil: its loss costs turn, the fork stays)
+  const gy = 0.16, gz = -len * 0.5 - 0.4, lean = 0.42, round = k.hi ? 22 : 10, fine = k.hi && forgeLevel() > 0;
+  pb.add('steel', tube([V(0, 0.08, -len * 0.5 + 0.22), V(0, 0.12, gz + 0.3)], 0.05, 3, k.hi ? 8 : 5));
+  for (const sd of [-1, 1]) pb.add('steel', tube([V(0, 0.12, gz + 0.31), V(sd * 0.21, 0.14, gz + 0.25), V(sd * 0.335, gy, gz + 0.04)], 0.024, k.hi ? 6 : 3, k.hi ? 6 : 4));
+  part(k, 'gyro', V(0, gy, gz), g => {
+    const inner = M4.trs(0, gy, gz, lean, 0, 0), on = (x: number, y: number, z: number) => inner.clone().multiply(M4.t(x, y, z));
+    g.add('chrome', lathe(prof([[0.3, -0.03, 1], [0.328, -0.022], [0.328, 0.022], [0.3, 0.03, 1], [0.3, -0.03, 1]]), round, 0), M4.t(0, gy, gz)); // outer ring, faces backwards
+    g.alloy = ALLOY.brass; g.add('copper', torus(0.255, 0.015, k.hi ? 5 : 4, round), inner); g.alloy = 0; // inner ring, tilted
+    // heavy rim, thin web, hub: closed on both sides
+    g.add('steel', lathe(prof([[0, 0.045], [0.045, 0.045, 1], [0.05, 0.012], [0.165, 0.01], [0.172, 0.03, 1], [0.222, 0.026, 1], [0.222, -0.026, 1], [0.172, -0.03, 1], [0.165, -0.01], [0.05, -0.012], [0.045, -0.045, 1], [0, -0.045]].reverse() as [number, number, (0 | 1)?][]), round, 0), inner);
+    g.add('glow', torus(0.158, 0.007, 4, round), on(0, 0, -0.016));
+    for (const sd of [-1, 1]) { g.add('dark', cyl(0.024, 0.024, 0.075, k.hi ? 8 : 5).rotateZ(HALF), M4.t(sd * 0.29, gy, gz)); if (k.hi) g.add('dark', rbox(0.07, 0.07, 0.05, 0.01), M4.t(sd * 0.335, gy, gz)); }
+    g.add('chrome', cyl(0.012, 0.012, 0.53, 6), inner);
+    if (!fine) return;
+    for (let i = 0; i < 6; i++) { const u = i * Math.PI / 3; for (const z of [-0.012, 0.012]) g.add('dark', cyl(0.024, 0.024, 0.004, 14).rotateX(HALF), on(Math.sin(u) * 0.108, Math.cos(u) * 0.108, z)); } // holes in the web
+    for (const sd of [-1, 1]) g.add('dark', cyl(0.03, 0.036, 0.05, 14), on(0, sd * 0.255, 0)); // bearings of the shaft
+    g.add('chrome', boltRing(0.314, 12, 0.009, -0.024).rotateY(Math.PI), M4.t(0, gy, gz));
+    g.add('rubber', tube([V(0.335, gy - 0.03, gz + 0.02), V(0.3, 0.05, gz + 0.16), V(0.12, 0.04, gz + 0.3), V(0.03, 0.08, gz + 0.36)], 0.011, 12, 7));
   });
   belly(k, T.wMax * 1.05, len * 0.5, -T.hBm - 0.03, 0);
   if (k.hi) for (const sd of [-1, 1]) pb.add('glow', sphere(0.04, 8, 6), M4.t(sd * hw * 0.5, 0, -len * 0.47));
