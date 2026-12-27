@@ -1,12 +1,59 @@
 // Shared animated exhausts, hinged brakes and attachment points in engine space.
 import * as THREE from 'three';
-import { PartBuilder, M4, cyl, flameGeo, lathe, prof, radial, rbox, sphere, torus } from './podKit';
-import { MAT, MB, v3, type ProfPt } from './forge';
+import { PartBuilder, M4, cyl, flameGeo, lathe, prof, radial, rbox, sphere, torus, type MatKey } from './podKit';
+import { MAT, MB, v3, type Mat, type ProfPt } from './forge';
 
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const HALF = Math.PI / 2;
 
+
+// ------------------------------------------------------------------ flange rings (3A-5e)
+/** Radial depth of a flange ring (the open lip below the outer cylinder). */
+export const RING_DEPTH = 0.065;
+/** The old flange ring of the foundry engines (`cryofan`, `triad`, `gyre`): an open U-shaped strip, two flat faces and the outer cylinder, 6 n triangles.
+ *  It stays the part below stage 24, bit for bit. */
+export const oldRing = (r: number, z: number, w: number, n: number, mode = 0) => lathe(prof([
+  [r - RING_DEPTH, z - w / 2], [r, z - w / 2, 1], [r, z + w / 2, 1], [r - RING_DEPTH, z + w / 2],
+]), n, mode);
+/** Profile rows of the forge ring along its axis a = -z, listed from the +z face to the -z face (the old list reversed: the forge turns the faces to the other
+ *  side than `podKit.lathe` for the same direction). Both outer edges get one chamfer (`c` = 0.3 w, at most 12 mm) with edge marks.
+ *  `hi` (24 to 39) stays lean: 6 rows, 10 n triangles against the old 6 n. Budget: Nautil carries 40 of these rings and stood at 71.470 of 70.000 on Hoch with the
+ *  richer first draft, the later steps (hulls, lines, fins) need the reserve. `ultra` (from 40) adds short guard rows (4 mm) that keep the flat face and the cylinder flat,
+ *  because the forge takes its normals from the neighbouring rows, and turns the chamfer into a quarter circle: up to 12 rows, 22 n triangles.
+ *  Outer size as the old ring: radius r, faces at z +- w/2, lip down to r - 0.065. */
+export function flangeProfile(r: number, z: number, w: number, ultra: boolean): ProfPt[] {
+  const D = RING_DEPTH, c = Math.min(0.012, w * 0.3), g = 0.004;
+  // one corner: the face plane at a = af, the cylinder at radius r; s = +1 walks from the +z face into the ring, -1 from the -z face
+  const corner = (af: number, s: 1 | -1): ProfPt[] => {
+    const o: ProfPt[] = [];
+    if (ultra && D - c > 0.02) o.push({ a: af, r: r - c - g });
+    o.push({ a: af, r: r - c, e: 0.6 });
+    if (ultra) o.push({ a: af + s * 0.2929 * c, r: r - 0.2929 * c, e: 0.6 });
+    o.push({ a: af + s * c, r, e: 0.6 });
+    if (ultra && w - 2 * c > 0.03) o.push({ a: af + s * (c + g), r });
+    return o;
+  };
+  const top = -(z + w / 2), bot = -(z - w / 2);
+  return [{ a: top, r: r - D }, ...corner(top, 1), ...corner(bot, -1).reverse(), { a: bot, r: r - D }];
+}
+const RING_MAT: Partial<Record<MatKey, Mat>> = { hull: MAT.ivory, steel: MAT.steel, chrome: MAT.chrome, copper: MAT.copper, glow: MAT.heat, dark: MAT.iron };
+/** Flange rings of one engine, staged by the racer's `seg` like `couplers` (`hi` = 24, `ultra` = 40). Below 24 every `add` is the old `pb.add(key, ring(...))` at the
+ *  same place in the same order, bit for bit. From 24 the rings of one material go into one forge part (one bucket, one `addForge`), written by `done()`:
+ *  call it once before the engine's `pb.build()`. `n` is the circumferential count of the ring (the racer's `seg`, or the fixed 12 / 16 / 20 of `gyre`),
+ *  `stage` only picks the stage. */
+export function flanges(pb: PartBuilder, stage: number) {
+  const hi = stage >= 24, ultra = stage >= 40, acc = new Map<MatKey, MB>();
+  return {
+    add(key: MatKey, r: number, z: number, w: number, n: number) {
+      if (!hi) { pb.add(key, oldRing(r, z, w, n)); return; }
+      let mb = acc.get(key);
+      if (!mb) acc.set(key, mb = new MB(1, 1024).use(RING_MAT[key] ?? MAT.iron));
+      mb.lathe(flangeProfile(r, z, w, ultra), n);
+    },
+    done() { for (const [key, mb] of acc) pb.addForge(key, mb.build()); acc.clear(); },
+  };
+}
 
 // ------------------------------------------------------------------ shared pieces
 /** Animated nozzle petals (petalMaterial): every vertex carries its petal's outward direction (aPet.xy) and how far it moves when

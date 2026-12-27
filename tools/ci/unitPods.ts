@@ -5,8 +5,8 @@ import { readdirSync, readFileSync } from 'node:fs';
 import * as THREE from 'three';
 import { PILOTS, PODS } from '../../src/game/data';
 import { KIND, MAT, MB, hinge, type Surf } from '../../src/game/forge';
-import { M4, PartBuilder, TILE, cyl, lathe, prof, radial, rbox, sphere, torus, tube, withTess } from '../../src/game/podKit';
-import { bellyStrip, cablePylon, couplers, roundNozzle } from '../../src/game/podEngineKit';
+import { M4, PartBuilder, TILE, cyl, lathe, prof, radial, rbox, sphere, torus, tube, withTess, type MatKey } from '../../src/game/podKit';
+import { RING_DEPTH, bellyStrip, cablePylon, couplers, flangeProfile, flanges, oldRing, roundNozzle } from '../../src/game/podEngineKit';
 import { MID_SEG, assembleHero, assembleRival, podQuality, segFor } from '../../src/game/podAssembly';
 import { PRESETS, defaultGfx, sanitizeGfx } from '../../src/game/settings';
 
@@ -488,6 +488,80 @@ export function podTests({ test, ok, eq }: Bench) {
         ok(ratio > 0.85 && ratio < 1.15, `${tag}, ${k} signed volume ${volume(g).toFixed(4)} against old ${volume(w).toFixed(4)} (ratio ${ratio.toFixed(3)})`);
         if (k === 'dark') ok(Math.abs(meanNz(g) - meanNz(w)) < 0.1, `${tag}, throat mean normal z ${meanNz(g).toFixed(3)} against old ${meanNz(w).toFixed(3)}`);
       }
+    }
+  });
+
+  // ---- 3A-5e: the flange rings of the foundry engines on the forge ---------------------------------------------------------------------------------------
+  test('pods: 3A-5e flanges by stage: old rings below 24 in the same order, forge from 24 with chamfers and guard rows (quarter circle from 40), inside the old outer box, same orientation, profile with edge marks', () => {
+    const tri = (g: THREE.BufferGeometry) => g.index!.count / 3;
+    const arr = (g: THREE.BufferGeometry) => Array.from(g.attributes.position.array as Float32Array);
+    // every triangle's winding agrees with its stored vertex normals: counts the ones that do not
+    const wrong = (g: THREE.BufferGeometry) => {
+      const p = g.attributes.position as THREE.BufferAttribute, n = g.attributes.normal as THREE.BufferAttribute, ix = g.index!;
+      const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), fn = new THREE.Vector3(), vn = new THREE.Vector3();
+      let bad = 0;
+      for (let t = 0; t < ix.count; t += 3) {
+        const i = [ix.getX(t), ix.getX(t + 1), ix.getX(t + 2)];
+        a.fromBufferAttribute(p, i[0]); b.fromBufferAttribute(p, i[1]); c.fromBufferAttribute(p, i[2]);
+        fn.crossVectors(b.clone().sub(a), c.clone().sub(a));
+        vn.set(0, 0, 0); for (const k of i) vn.add(new THREE.Vector3().fromBufferAttribute(n, k));
+        if (fn.dot(vn) <= 0) bad++;
+      }
+      return bad;
+    };
+    // [material, radius, z, width, circumferential count]: the widths and radii the three engines use (narrow fins to the 0.51 wide flange)
+    const cases: [MatKey, number, number, number, number][] = [
+      ['steel', 1.099, 0.3, 0.026, 40], ['chrome', 0.818, -3.5, 0.061, 24], ['hull', 0.89, 2.109, 0.51, 28],
+      ['glow', 0.488, 0.0, 0.031, 16], ['copper', 0.586, -1.2, 0.093, 20], ['steel', 1.219, 0.1, 0.207, 64], ['glow', 0.493, -0.4, 0.116, 12],
+    ];
+    for (const stage of [14, 23, 24, 28, 40, 64]) {
+      const hi = stage >= 24, ultra = stage >= 40;
+      for (const [key, r, z, w, n] of cases) {
+        const tag = `stage ${stage}, ${key} r ${r} w ${w} n ${n}`;
+        const old = new PartBuilder(); old.add(key, oldRing(r, z, w, n));
+        const was = old.build().get(key)!;
+        const pb = new PartBuilder(), fr = flanges(pb, stage); fr.add(key, r, z, w, n); fr.done(); fr.done();
+        const out = pb.build(), got = out.get(key)!;
+        eq([...out.keys()], [key], `${tag}: one bucket:`);
+        if (!hi) { eq(arr(got), arr(was), `${tag}: the old ring, bit for bit:`); continue; }
+        // rows of the profile: hi = 2 lip rows and per corner 2 chamfer rows (6); ultra = per corner a face guard, 3 chamfer rows (quarter circle) and, if the cylinder is wider
+        // than 0.03 + 2 chamfers, a guard on the cylinder (10 or 12)
+        const c = Math.min(0.012, w * 0.3), rows = ultra ? 2 + 2 * (1 + 3) + (w - 2 * c > 0.03 ? 2 : 0) : 2 + 2 * 2;
+        eq(flangeProfile(r, z, w, ultra).length, rows, `${tag}: profile rows:`);
+        eq(tri(got), 2 * n * (rows - 1), `${tag}: triangles 2 n (rows - 1):`);
+        // hi: 10 n against 6 n (the Hoch budget of Nautil, 40 rings), ultra: at most 12 rows = 22 n
+        ok(tri(got) > tri(was) && tri(got) <= (ultra ? 3.7 : 1.7) * tri(was), `${tag}: ${tri(got)} triangles against the old ${tri(was)}`);
+        eq(Object.keys(got.attributes).sort(), Object.keys(was.attributes).sort(), `${tag}: attributes:`);
+        // outer box: z exactly the faces of the old ring, x and y within a polygon phase of the old, nowhere outside
+        const a = got.boundingBox!, b = was.boundingBox!, e = 0.012;
+        ok(Math.abs(a.min.z - b.min.z) < 1e-4 && Math.abs(a.max.z - b.max.z) < 1e-4, `${tag}: z extent ${a.min.z.toFixed(4)}..${a.max.z.toFixed(4)} against old ${b.min.z.toFixed(4)}..${b.max.z.toFixed(4)}`);
+        ok(Math.abs(a.min.x - b.min.x) < e && Math.abs(a.max.x - b.max.x) < e && Math.abs(a.min.y - b.min.y) < e && Math.abs(a.max.y - b.max.y) < e, `${tag}: x/y extent against the old`);
+        ok(a.max.x <= b.max.x + 1e-4 || Math.abs(a.max.x - b.max.x) < e, `${tag}: not outside the old box`);
+        // orientation: the winding agrees with the normals, and the open strip keeps the sign and about the size of its signed volume (a ring turned inside out flips it)
+        eq(wrong(got), 0, `${tag}: triangles against their normals:`);
+        const ratio = volume(got) / volume(was);
+        ok(ratio > 0.9 && ratio < 1.05, `${tag}: signed volume ${volume(got).toFixed(4)} against old ${volume(was).toFixed(4)} (ratio ${ratio.toFixed(3)})`);
+      }
+    }
+    // below 24 several materials in one engine keep the old order inside each bucket
+    for (const stage of [14, 23]) {
+      const seq: [MatKey, number, number, number, number][] = [['steel', 1.1, 0, 0.1, 12], ['chrome', 0.9, 0.4, 0.06, 12], ['steel', 1.0, 0.8, 0.09, 12], ['glow', 0.5, 1.2, 0.03, 16]];
+      const old = new PartBuilder(); for (const [k, r, z, w, n] of seq) old.add(k, oldRing(r, z, w, n));
+      const pb = new PartBuilder(), fr = flanges(pb, stage); for (const [k, r, z, w, n] of seq) fr.add(k, r, z, w, n); fr.done();
+      const x = pb.build(), y = old.build();
+      eq([...x.keys()].sort(), [...y.keys()].sort(), `stage ${stage}: buckets:`);
+      for (const k of y.keys()) eq(arr(x.get(k)!), arr(y.get(k)!), `stage ${stage}: ${k} in the old order:`);
+    }
+    // the profile itself: runs from the +z face to the -z face (a never goes back), the lip rows carry no mark, the chamfer rows do, the cylinder keeps its radius and its two corners
+    for (const ultra of [false, true]) for (const [, r, z, w] of cases) {
+      const p = flangeProfile(r, z, w, ultra), tag = `profile ${ultra ? 'ultra' : 'hi'} r ${r} w ${w}`;
+      for (let i = 1; i < p.length; i++) ok(p[i].a >= p[i - 1].a - 1e-9, `${tag}: a must not go back at row ${i}`);
+      eq([p[0].a, p[0].r, p[0].e ?? 0], [-(z + w / 2), r - RING_DEPTH, 0], `${tag}: first row (lip, no mark):`);
+      eq([p[p.length - 1].a, p[p.length - 1].r, p[p.length - 1].e ?? 0], [-(z - w / 2), r - RING_DEPTH, 0], `${tag}: last row (lip, no mark):`);
+      const marked = p.filter(q => (q.e ?? 0) > 0), onCyl = p.filter(q => Math.abs(q.r - r) < 1e-9);
+      eq(marked.length, ultra ? 6 : 4, `${tag}: rows with an edge mark:`);
+      ok(onCyl.length >= 2 && onCyl.every(q => q.a >= -(z + w / 2) - 1e-9 && q.a <= -(z - w / 2) + 1e-9), `${tag}: the cylinder rows stay between the faces`);
+      ok(p.every(q => q.r <= r + 1e-9 && q.r >= r - RING_DEPTH - 1e-9), `${tag}: no row outside radius r or below the lip`);
     }
   });
 }

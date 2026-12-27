@@ -2,14 +2,11 @@
 import * as THREE from 'three';
 import { PartBuilder, M4, blade, boltRing, cyl, foil, lathe, prof, radial, rbox, torus, tube, type MatKey } from './podKit';
 import type { EngineExtent, EngineGeo, EngineSpec } from './podParts';
-import { cablePylon, couplers, roundNozzle } from './podEngineKit';
+import { cablePylon, couplers, flanges, roundNozzle } from './podEngineKit';
 
 const V = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
 const pi = Math.PI, sides = [-1, 1];
 const SEC: [number, number, number] = [0, 0, 3];
-const ring = (r: number, z: number, w: number, seg: number, mode = 0) => lathe(prof([
-  [r - 0.065, z - w/2], [r, z - w/2, 1], [r, z + w/2, 1], [r - 0.065, z + w/2],
-]), seg, mode);
 const fin = (points: [number, number][], depth: number) => foil(points, depth, 0.012).rotateY(-pi/2);
 const socket = (a: number, r: number, z: number) => M4.trs(r*Math.sin(a), r*Math.cos(a), z, 0, 0, -a);
 
@@ -44,7 +41,7 @@ function fairing(pb: PartBuilder, n: number, z: (s: number) => number) {
 }
 
 function cryofan({ R, L, blades }: EngineSpec, seg: number): EngineGeo {
-  const pb = new PartBuilder(), hi = seg >= 24, ultra = seg >= 40;
+  const pb = new PartBuilder(), hi = seg >= 24, ultra = seg >= 40, fr = flanges(pb, seg);
   const z = (station: number) => L/2 - station*L/5.93;
   const turn = (key: MatKey, rows: [number, number][], mode = 0) => {
     pb.add(key, lathe(rows.map(([s,r]) => ({ z:z(s),r })).reverse(), seg, mode));
@@ -58,13 +55,13 @@ function cryofan({ R, L, blades }: EngineSpec, seg: number): EngineGeo {
   const fan = radial(() => blade(0.227,0.967,0.312,0.027,1.017,0.63,hi ? 3 : 1),blades);
   for (const [s,r,w] of [[0.359,1.176,0.053],[0.661,1.219,0.207],[0.885,1.225,0.039],[2.489,1.218,0.091],
     [3.201,1.18,0.073],[4.104,1.069,0.107],[5.105,0.864,0.073],[5.396,0.821,0.16]]) {
-    pb.add(w < 0.08 ? 'chrome' : 'steel',ring(r,z(s),w,seg));
+    fr.add(w < 0.08 ? 'chrome' : 'steel',r,z(s),w,seg);
     if (ultra && w > 0.08) pb.add('chrome',boltRing(r,18,0.023,z(s),true));
   }
   fairing(pb,seg,z);
   turn('hull', [[3.241,1.052],[3.292,1.155],[3.756,1.151],[3.806,1.088]],3);
   turn('hull', [[3.786,1.078],[3.804,1.151],[4.049,1.1],[4.106,1.014]],1);
-  if (hi) for (let i=0;i<8;i++) pb.add('steel',ring(1.099,z(2.63+i*0.068),0.026,seg));
+  if (hi) for (let i=0;i<8;i++) fr.add('steel',1.099,z(2.63+i*0.068),0.026,seg);
   for (let i=0;i<(hi ? 16 : 8);i++) {
     const a = i*pi/(hi ? 8 : 4);
     pb.add('steel',cyl(0.091,0.095,0.762,7).rotateX(pi/2),socket(a,0.875,z(4.678)));
@@ -97,6 +94,7 @@ function cryofan({ R, L, blades }: EngineSpec, seg: number): EngineGeo {
   const { pylon, py } = cablePylon(pb,0.989,z(4.137), seg);
   const flaps: EngineGeo['flaps'] = [];
   const jet = roundNozzle(pb,0.636,-L/2,L,seg,hi);
+  fr.done();
   return { parts: pb.build(), breakParts: pb.buildBreaks(), spinner, fan, fanZ: z(0.356), fanSpin: 0.86, openRotor: true,
     ...jet, binder, flaps, R,L,pylon,top:py,frontZ:z(-0.243),hard:{
       nozzle:{ z:-L/2, r0:0.654,r1:0.73,tipZ:-L*0.585,open:0.888 },
@@ -109,14 +107,14 @@ function cryofan({ R, L, blades }: EngineSpec, seg: number): EngineGeo {
 // Silex: separated induction rails in a triangular cage. The central rotor can
 // be seen from both ends of the vanes; their folded feet support the gearbox.
 function triad({ L, R, blades }: EngineSpec, seg: number): EngineGeo {
-  const pb = new PartBuilder(), hi = seg >= 24, ultra = seg >= 40, rear = -L/2;
+  const pb = new PartBuilder(), hi = seg >= 24, ultra = seg >= 40, rear = -L/2, fr = flanges(pb, seg);
   const rim = 2.49;
   pb.add('hull', lathe(prof([[0.589,rear],[0.794,-3.68],[0.812,-2.88],[0.674,-2.393],[0.638,-1.16]]),seg));
   pb.add('dark', lathe(prof([[0.64,-1.525],[0.67,-0.908],[0.414,-0.687],[0.417,1.402],[0.842,1.804],[0.874,2.431],[0.805,rim],[0.72,rim,1],[0.681,2.05],[0,2.034]]),seg,0));
-  pb.add('hull',ring(0.89,2.109,0.51,seg));
+  fr.add('hull',0.89,2.109,0.51,seg);
   pb.add('glow',torus(0.712,0.032,6,seg),M4.t(0,0,2.387));
-  for (const s of [-3.58,-2.987,-2.38,-1.34,1.87,2.36]) pb.add('chrome',ring(s < -2.5 ? 0.818 : s < 0 ? 0.697 : 0.89,s,0.061,seg));
-  for (let i=0;i<7;i++) pb.add(i%2 ? 'glow':'copper',ring(0.493,-0.4+i*0.263,0.116,seg));
+  for (const s of [-3.58,-2.987,-2.38,-1.34,1.87,2.36]) fr.add('chrome',s < -2.5 ? 0.818 : s < 0 ? 0.697 : 0.89,s,0.061,seg);
+  for (let i=0;i<7;i++) fr.add(i%2 ? 'glow':'copper',0.493,-0.4+i*0.263,0.116,seg);
   for (let i=0;i<3;i++) {
     const a = i*2*pi/3, mount = socket(a,0,0);
     const point = (r: number,z: number,x = 0) => mount.clone().multiply(M4.t(x,r,z));
@@ -149,6 +147,7 @@ function triad({ L, R, blades }: EngineSpec, seg: number): EngineGeo {
   const spinner = lathe(prof([[0.202,2.208],[0.237,2.436],[0.111,2.751],[0.05,3.051],[0,3.119]]),seg,0);
   const flaps: EngineGeo['flaps'] = [];
   const jet = roundNozzle(pb,0.584,rear,L,seg,hi);
+  fr.done();
   return { parts:pb.build(),breakParts:pb.buildBreaks(),fan,spinner,fanZ:2.244,fanSpin:0.52,fanMat:'copper',openRotor:true,
     ...jet, binder, flaps, R,L,pylon,top:py,frontZ:4.5,hard:{
       nozzle:{ z:rear,r0:0.615,r1:0.686,tipZ:-L*0.585,open:0.822 },
@@ -161,7 +160,7 @@ function triad({ L, R, blades }: EngineSpec, seg: number): EngineGeo {
 // Twin tidal drives. The intake, narrow pressure shaft and exhaust bell stay
 // axial. A detachable bank of heat exchangers hangs beside the exposed shaft.
 function gyre({ L, R, blades }: EngineSpec, seg: number): EngineGeo {
-  const pb = new PartBuilder(), hi = seg >= 24, ultra = seg >= 40;
+  const pb = new PartBuilder(), hi = seg >= 24, ultra = seg >= 40, fr = flanges(pb, seg);
   const rear = -L / 2, nose = L / 2, n = hi ? 12 : 7;
   const shaft = (r: number, len: number) => cyl(r,r,len,n).rotateX(pi/2);
   pb.add('dark',lathe(prof([[0.64,rear],[0.77,-3.02],[0.85,-2.71],[0.83,-1.56],
@@ -170,7 +169,7 @@ function gyre({ L, R, blades }: EngineSpec, seg: number): EngineGeo {
   pb.add('hull',lathe(prof([[0.681,-3.255],[0.902,-2.676],[0.883,-1.536],[0.752,-1.44]]),seg));
   for (const z of [-3.053,-2.843,-1.487,1.422,1.522,1.758,2.061,3.174]) {
     const r = z < -3 ? 0.81 : z < 0 ? 0.898 : z < 1.6 ? 0.741 : z < 2 ? 0.901 : 0.989;
-    pb.add(z === 1.522 ? 'copper' : 'steel',ring(r,z,0.089,seg));
+    fr.add(z === 1.522 ? 'copper' : 'steel',r,z,0.089,seg);
   }
   // Four swept vanes around the axial fan, each cut back to show the stator.
   for (let i=0; i<4; i++) {
@@ -187,8 +186,8 @@ function gyre({ L, R, blades }: EngineSpec, seg: number): EngineGeo {
   if (hi) pb.add('steel',boltRing(0.84,18,0.024,0.015),M4.t(0,0,3.396));
   for (let j = 0; j < 10; j++) {
     const z = -1.25 + j*0.276;
-    pb.add(j%3===1?'copper':'steel',ring(0.586,z,0.093,hi?20:12));
-    if (hi) pb.add('glow',ring(0.488,z+0.087,0.031,16));
+    fr.add(j%3===1?'copper':'steel',0.586,z,0.093,hi?20:12);
+    if (hi) fr.add('glow',0.488,z+0.087,0.031,16);
   }
   for (const s of sides) {
     // Longeron, suspended pressure canisters and the flexible cooling circuit.
@@ -236,6 +235,7 @@ function gyre({ L, R, blades }: EngineSpec, seg: number): EngineGeo {
   const fan = radial(() => blade(0.178,0.745,0.341,0.034,1.05,0.56,hi?3:1),blades);
   const spinner = lathe(prof([[0.181,2.781],[0.234,3.082],[0.212,3.228],[0.097,3.401],[0,3.412]]),seg,0);
   const jet = roundNozzle(pb,0.647,rear,L,seg,hi);
+  fr.done();
   return { parts:pb.build(), breakParts:pb.buildBreaks(), fan, spinner, fanZ:2.943, fanSpin:0.72, openRotor:true,
     ...jet, binder, flaps, R, L, pylon, top:py, frontZ:3.412, hard:{
       nozzle:{z:rear,r0:0.669,r1:0.762,tipZ:-L*0.585,open:0.895}, mouth:{z:nose,r:0.937,ri:0.796}, spikeZ:3.412,
