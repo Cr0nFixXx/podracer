@@ -654,7 +654,7 @@ function kitSize(spec: Parameters<typeof engineKit>[0], kit: Parameters<typeof e
   n += Math.max(0, k.flaps.length - base.length) * 5000;
   k.flaps.forEach((f, i) => { if (base[i]) { f.geo.computeBoundingBox(); base[i].geo.computeBoundingBox(); const kb = f.geo.boundingBox!, bb = base[i].geo.boundingBox!; if (kb.min.z < bb.min.z - 0.01 || kb.max.z > bb.max.z + 0.01) n += 1000; } });
   const ring = flapConfigFor(podIdForSpec(spec)).ring, tier = kit.tune.airbrake ?? 0; // (a Schuppenfächer gains scales beside the painted one, they belong to the mechanics)
-  if (ring?.wings || ring?.slats) k.flaps.forEach((f, i) => { n += Math.round(((f.gain ?? 0.9) - (base[i]?.gain ?? 0.9)) * 2e4); }); // (blades open wider)
+  if (ring?.wings || ring?.slats || flapConfigFor(podIdForSpec(spec)).cell) k.flaps.forEach((f, i) => { n += Math.round(((f.gain ?? 0.9) - (base[i]?.gain ?? 0.9)) * 2e4); }); // (blades open wider)
   if (ring?.fan) n += (pairsOf(ring, 1, tier) - pairsOf(ring, 1, 0)) * 2000 + Math.round((shareOf(1, tier) - shareOf(1, 0)) * 10000);
   return n;
 }
@@ -1143,13 +1143,13 @@ test('servos: every racer has an individual flap array with high variety, forwar
       ok(cowlZ >= eg.hard.nozzle.z + 0.15 && cowlZ <= eg.hard.mouth.z - 0.15, `${pod.id}: piston foot ${cowlZ.toFixed(2)} off solid cowl`);
       ok(flapOff > cowlOff + 0.25 && flapOff <= m.chord * 0.75, `${pod.id}: invalid ram stroke`);
     }
-    if (maxOverhang >= 0.75) overhangingPods++; if (cfg.ring) cutOut++;
+    if (maxOverhang >= 0.75) overhangingPods++; if (cfg.ring || cfg.cell) cutOut++;
     if (podDirs.size === 2) opposingPods++;
     if (podShapes.size >= 2) mixedShapePods++;
     const hero = assembleHero(pod, 28, headOf(pod));
     const leftFlaps = hero.banks[0].engines.flatMap(e => e.flaps);
     const rightFlaps = hero.banks[1].engines.flatMap(e => e.flaps);
-    const flapsOf = (n: number) => (cfg.ring && !cfg.ring.fan ? cfg.mounts.length * n : cfg.mounts.length); // (a Segmentring gives every engine of the bank its full set)
+    const flapsOf = (n: number) => cfg.cell ? cfg.mounts.length * (cfg.mounts.some(m => m.slot !== undefined) ? 1 : n) : (cfg.ring && !cfg.ring.fan ? cfg.mounts.length * n : cfg.mounts.length); // (a Segmentring gives every engine of the bank its full set)
     eq(leftFlaps.length, flapsOf(hero.banks[0].engines.length), `${pod.id} left bank flap count`);
     eq(rightFlaps.length, flapsOf(hero.banks[1].engines.length), `${pod.id} right bank flap count`);
     for (let i = 0; i < leftFlaps.length; i++) {
@@ -1158,7 +1158,7 @@ test('servos: every racer has an individual flap array with high variety, forwar
       eq(fl.sign, -fl.dir, `${pod.id}: sign matches dir`);
       const bounds = new THREE.Box3().setFromBufferAttribute(fl.geo.attributes.position as THREE.BufferAttribute);
       const size = bounds.getSize(new THREE.Vector3());
-      ok(size.z > (cfg.ring?.slats ? 0.27 : cfg.ring ? 0.95 : 1.30) && bounds.distanceToPoint(fl.hinge) < 0.06, `${pod.id}: flap ${i} misses hinge or too short`);
+      ok(size.z > (cfg.cell ? 0.7 : cfg.ring?.slats ? 0.27 : cfg.ring ? 0.95 : 1.30) && bounds.distanceToPoint(fl.hinge) < 0.06, `${pod.id}: flap ${i} misses hinge or too short`);
     }
     signatures.add(JSON.stringify(cfg));
     hero.owned.forEach(g => g.dispose());
@@ -1179,7 +1179,7 @@ test('Treffermarken: each double brake has two independent radial hinge axes wit
   const kit = { ...NO_KIT, tune: { ...NO_KIT.tune, airbrake: 2 } };
   for (const p of PODS) for (const { spec } of podLayout(p).engines) {
     const { flaps } = engineKit(spec, 28, kit), base = engineGeo(spec, 28).flaps, n = base.length;
-    if (flapConfigFor(p.id).ring?.fan || flapConfigFor(p.id).ring?.wings || flapConfigFor(p.id).ring?.slats) { eq(flaps.length, n, `${p.id}: a fan has one painted scale, the further ones belong to the mechanics; blades open wider instead`); continue; }
+    if (flapConfigFor(p.id).cell || flapConfigFor(p.id).ring?.fan || flapConfigFor(p.id).ring?.wings || flapConfigFor(p.id).ring?.slats) { eq(flaps.length, n, `${p.id}: a fan has one painted scale, the further ones belong to the mechanics; blades open wider instead`); continue; }
     eq(flaps.length, n * 2, p.id);
     for (let i = 0; i < n; i++) {
       const inner = flaps[i], outer = flaps[i + n], phi = inner.phi ?? 0;
@@ -1434,7 +1434,7 @@ test('servos: near rivals rotate all radial scoops outward around their exact ta
           moving++;
         }
       }
-      ok(moving > 0 && (secondary > 0 || !!flapConfigFor(id).ring) && tagged < hf.count, `${id}: only scoop vertices must move`); // (a ring or a fan opens side by side, it has no second storey)
+      ok(moving > 0 && (secondary > 0 || !!flapConfigFor(id).ring || !!flapConfigFor(id).cell) && tagged < hf.count, `${id}: only scoop vertices must move`); // (a ring or a fan opens side by side, it has no second storey)
     }
     const cabin = a.cockpit.get('hull')!.getAttribute('aFlap');
     ok(cabin && cabin.array.every(n => n === 0), `${id}: moving cockpit`);

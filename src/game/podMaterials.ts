@@ -47,7 +47,7 @@ function panelUV(height: THREE.Texture, enabled: boolean, near: boolean): N {
 export const podSharedTime = uniform(0);
 
 /** Pre-scaled derivative TBN for pod hulls (128× scale prevents float32 underflow; guards caps & silhouette edges). */
-function safeHullNormal(sample: N, tuv: N, scale: number) {
+function safeHullNormal(sample: N, tuv: N, scale: number | N) {
   const tsN = sample.xyz.mul(2).sub(1);
   const p = positionView, Nn = normalize(normalView);
   const dp1 = dFdx(p).mul(128.0), dp2 = dFdy(p).mul(128.0);
@@ -75,24 +75,26 @@ export const HIT_MARKS = 4;
  *  real edges, hollows and hot ends of the geometry; the atlas adds only what is too small to be modelled. */
 function enamel(tex: HullTex, tuv: N, paint: N, o: { wear: N; grime: N; rough: N; metal: N }) {
   const G = attribute('aMask', 'vec4'), rim = G.x, pit = G.y, hot = G.z;
+  /** 1 on the remade cells (`ALLOY.polished` on a painted part): their joints and hatches are real, so the paint is smooth and draws none of its own */
+  const even = step(0.6, G.w), rough0 = oneMinus(even), own = (k: number) => mix(float(1), float(k), even);
   const mask = texture(tex.mask, tuv), dec = texture(tex.decal, tuv), relief = texture(tex.normal, tuv);
   const cloud = texture(tex.mask, uv().mul(0.217).add(vec2(0.31, 0.17))); // the same map almost five times as large: where wear and dirt gather
   const streak = texture(tex.mask, uv().mul(vec2(1.63, 0.105)).add(vec2(0.13, 0.4))).a;                   // … and drawn out along the airflow
   const grain = dec.a.sub(0.5).mul(2);
-  const use = rim.mul(o.wear.mul(0.85).add(0.6)).add(mask.b.mul(0.4)).add(cloud.g.sub(0.4).mul(0.75)).add(grain.mul(0.15)).sub(pit.mul(0.3)), at = float(0.7).sub(o.wear.mul(0.2));
+  const use = rim.mul(o.wear.mul(0.85).add(0.6)).add(mask.b.mul(own(0.12).mul(0.4))).add(cloud.g.sub(0.4).mul(own(0.7).mul(0.75))).add(grain.mul(own(0.5).mul(0.15))).sub(pit.mul(0.3)), at = float(0.7).sub(o.wear.mul(0.2));
   const primer = smoothstep(at, at.add(0.06), use), bare = smoothstep(at.add(0.11), at.add(0.2), use);
-  const dirt = clamp(mask.a.mul(o.grime).mul(0.75).add(pit.mul(0.9)).add(smoothstep(0.22, 0.62, cloud.a).mul(0.24)).add(smoothstep(0.2, 0.6, streak).mul(0.34)).add(rim.mul(0.1)), 0.0, 1.0);
+  const dirt = clamp(mask.a.mul(o.grime).mul(own(0.16).mul(0.75)).add(pit.mul(0.9)).add(smoothstep(0.22, 0.62, cloud.a).mul(own(0.55).mul(0.24))).add(smoothstep(0.2, 0.6, streak).mul(own(0.2).mul(0.34))).add(rim.mul(0.1)), 0.0, 1.0);
   const soot = smoothstep(0.4, 1.1, hot.add(cloud.a.sub(0.35).mul(0.55))).mul(0.78);
   // enamel: uneven in tone, bleached where the sun stands on it
-  const faded = paint.mul(mix(float(0.82), float(1.08), cloud.g)), grey = dot(faded, vec3(0.3, 0.59, 0.11));
+  const faded = paint.mul(mix(mix(float(0.82), float(0.94), even), mix(float(1.08), float(1.03), even), cloud.g)), grey = dot(faded, vec3(0.3, 0.59, 0.11));
   let c: N = mix(faded, vec3(grey).mul(1.12), clamp(normalWorldGeometry.y.mul(0.08).add(cloud.g.mul(0.12)).add(0.03), 0.0, 0.25));
-  c = mix(c, vec3(0.024), dec.r.mul(0.74)); c = mix(c, vec3(0.78, 0.56, 0.07), dec.g.mul(0.9));
+  c = mix(c, vec3(0.024), dec.r.mul(rough0).mul(0.74)); c = mix(c, vec3(0.78, 0.56, 0.07), dec.g.mul(rough0).mul(0.9));
   c = mix(c, mix(vec3(0.115, 0.108, 0.1), vec3(0.27, 0.255, 0.235), grain.mul(0.4).add(0.5)), primer);
   c = mix(c, vec3(0.57, 0.575, 0.58), bare);
   c = c.mul(mix(vec3(1), vec3(0.36, 0.31, 0.26), dirt.mul(0.86))); c = mix(c, vec3(0.03, 0.027, 0.025), soot);
-  const rough = mix(mix(o.rough.mul(mask.g.mul(0.55).add(0.7)), float(0.6), primer), float(0.33).add(grain.mul(0.06)), bare).add(dirt.mul(0.28)).add(soot.mul(0.35));
+  const rough = mix(mix(o.rough.mul(mix(mask.g.mul(0.55).add(0.7), mask.g.mul(0.14).add(0.66), even)), float(0.6), primer), float(0.33).add(grain.mul(0.06)), bare).add(dirt.mul(0.28)).add(soot.mul(0.35));
   const metal = mix(mix(o.metal, float(0.05), primer), float(0.95), bare).mul(oneMinus(dirt.mul(0.35))).mul(oneMinus(soot.mul(0.8)));
-  return { colour: c, rough, metal, /** 1 = enamel with its gloss */ clean: oneMinus(primer).mul(oneMinus(dirt.mul(0.65))).mul(oneMinus(soot)), ao: mask.r.mul(oneMinus(pit.mul(0.45))), hollow: clamp(dirt.mul(0.6).add(pit.mul(0.6)), 0.0, 1.0), mask, dec, relief };
+  return { colour: c, rough, metal, /** 1 = enamel with its gloss */ clean: oneMinus(primer).mul(oneMinus(dirt.mul(0.65))).mul(oneMinus(soot)), ao: mix(mask.r, float(1), even.mul(0.85)).mul(oneMinus(pit.mul(0.45))), hollow: clamp(dirt.mul(0.6).add(pit.mul(0.6)), 0.0, 1.0), mask, dec, relief, /** 1 = drawn relief and lamps, 0 = smooth */ drawn: rough0 };
 }
 
 /** Full hero hull material (player pod & Hangar showcase): 6 racing livery patterns, 3 paint finishes, chipped metal, scorch, heat glow & LEDs. */
@@ -156,7 +158,7 @@ export function hullMaterial(c1: string, c2: string, glow: string, livery: numbe
   mat.clearcoatNode = float(baseCoat).mul(P.clean).mul(oneMinus(hScorch)).mul(oneMinus(hBare));
   mat.clearcoatRoughnessNode = clamp(hDec.a.sub(0.5).mul(0.2).add(mat.clearcoatRoughness).add(P.hollow.mul(0.2)), 0.085, 0.8);
   // The panel relief lies in the enamel, the clear coat flows over it.
-  const panelNormal = safeHullNormal(P.relief, tuv, 0.82);
+  const panelNormal = safeHullNormal(P.relief, tuv, P.drawn.mul(0.74).add(0.08));
   mat.normalNode = panelNormal;
   mat.clearcoatNormalNode = normalize(mix(normalViewGeometry, panelNormal, 0.4));
   // Session 17 – heat glow as the overheating indicator: it starts dull red at the nozzle (a = 0) and creeps forward along the engine as
@@ -164,11 +166,11 @@ export function hullMaterial(c1: string, c2: string, glow: string, livery: numbe
   // binder mount faintly at the limit.
   const hT = clamp(u.uHeat.mul(1.3).sub(a.mul(1.45)), 0.0, 1.3);
   const hCol = mix(mix(vec3(0.5, 0.03, 0.0), vec3(1.0, 0.3, 0.04), smoothstep(0.1, 0.5, hT)), vec3(1.0, 0.88, 0.4), smoothstep(0.55, 1.05, hT));
-  const hGlow = hCol.mul(smoothstep(0.0, 0.35, hT).mul(0.85).add(pow(hT, 3.0).mul(1.5))).mul(hMask.a.mul(0.35).add(0.65));
+  const hGlow = hCol.mul(smoothstep(0.0, 0.35, hT).mul(0.85).add(pow(hT, 3.0).mul(1.5))).mul(hMask.a.mul(0.35).add(0.65)).mul(P.drawn.mul(0.72).add(0.28)); // (a remade cell glows at its bare turbine casing, its paint only warms up)
   // the binder lights the flank it is fixed to: its colour on the colour of the paint, falling off with the square of the distance
   const toArc = u.uArc.xyz.sub(TSL.positionLocal), farArc = TSL.length(toArc), faceArc = clamp(TSL.dot(TSL.normalGeometry, toArc.div(max(farArc, 0.05))), 0.0, 1.0);
   const arcLight = u.uArcCol.mul(painted.xyz.mul(0.85).add(0.05)).mul(faceArc.mul(0.9).add(0.1)).mul(u.uArc.w).div(farArc.mul(farArc).mul(2.1).add(0.16));
-  mat.emissiveNode = u.uGlowCol.mul(hDec.b.mul(1.3)).add(hGlow).add(arcLight);
+  mat.emissiveNode = u.uGlowCol.mul(hDec.b.mul(P.drawn).mul(1.3)).add(hGlow).add(arcLight);
   return mat;
 }
 
@@ -214,8 +216,8 @@ export function sharedOpponentHullMaterial(texSize: number, relief = true) {
   const w = coated({ colour: mix(P.colour, vec3(0.02, 0.018, 0.016), hScorch), rough: clamp(P.rough.add(hScorch.mul(0.35)), 0.14, 1.0), metal: P.metal.mul(oneMinus(hScorch.mul(0.7))), hollow: P.hollow, noise: hMask.b });
   mat.colorNode = w.colour; mat.roughnessNode = w.rough; mat.metalnessNode = w.metal;
   mat.aoNode = P.ao;
-  mat.normalNode = safeHullNormal(P.relief, tuv, 0.7);
-  mat.emissiveNode = vec3(1.0, 0.68, 0.28).mul(hDec.b.mul(0.9));
+  mat.normalNode = safeHullNormal(P.relief, tuv, P.drawn.mul(0.63).add(0.07));
+  mat.emissiveNode = vec3(1.0, 0.68, 0.28).mul(hDec.b.mul(P.drawn).mul(0.9));
   mat.userData.shared = true;
   oppHullCache.set(key, mat);
   return mat;

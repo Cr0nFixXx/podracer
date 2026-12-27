@@ -3,3 +3,4 @@ export * from './stage';
 export * from './solids';
 export * from './revolve';
 export * from './plate';
+export * from './cell';

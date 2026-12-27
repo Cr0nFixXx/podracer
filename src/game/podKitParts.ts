@@ -6,6 +6,7 @@
 // stands on flanges with bolts and comes as a set of its own with its feet, so the assembly can let it break off with the sheet it stands on.
 // Geometry only – no materials, no three/webgpu, no DOM (this file is bundled into the node CI).
 import * as THREE from 'three';
+import { isCell } from './podCells';
 import { STAT_KEYS, type StatKey } from './data';
 import { PartBuilder, M4, cyl, extrude, heatAlong, lathe, loft, prof, radial, rbox, sphere, torus, tube, type MatKey, type Section } from './podKit';
 import { engineGeo, type EngineSpec, type FlapGeo } from './podParts';
@@ -62,7 +63,8 @@ function keep(key: string, made: EngineKit) { if (cache.size >= 160) cache.delet
 /** Detail of the parts from „Ultra“ on: 2 everything · 1 without bolts and small hardware · 0 plain housings. A pod has one triangle budget: six engines, or
  *  the finest factory model (Cinder), leave less of it for add-on parts. */
 export type KitGrade = 0 | 1 | 2;
-export const kitGrade = (id: string, engines: number): KitGrade => (engines > 4 ? 0 : engines > 2 || id === 'cinder' ? 1 : 2);
+/** (a remade cell brings its own detail, so its add-on parts are one step plainer) */
+export const kitGrade = (id: string, engines: number): KitGrade => (isCell(id) ? (engines > 2 ? 0 : 1) : engines > 4 ? 0 : engines > 2 || id === 'cinder' ? 1 : 2);
 /** `sweep`: where the flaps of this very engine swing. Without it every part stands at its first choice. */
 export function engineKit(spec: EngineSpec, seg: number, kit: KitSpec, grade: KitGrade = 2, sweep?: Sweep): EngineKit {
   const eg = engineGeo(spec, seg);

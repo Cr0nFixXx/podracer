@@ -14,6 +14,7 @@ import { facetShells, wingBay } from './podWings';
 import { slatBay } from './podSlats';
 import { buildPodNozzle } from './podNozzles';
 import { ALLOY, forge, heatMask } from './forge';
+import { buildCell, isCell } from './podCells';
 
 /** Parametric podracer engine. Geometry is merged per material and cached per spec. */
 export interface EngineSpec { L: number; R: number; style: EngineStyle; bands: number; blades: number; spike: boolean; fins: number; }
@@ -58,6 +59,7 @@ export interface EngineGeo {
   breakParts: BreakPart[];
   /** where Tuning-Teile and Style-Teile attach */
   hard: HardPoints;
+  /** remade cell (podCells.ts): it brings its own service covers and mechanics */ cell?: boolean;
 }
 export interface BreakPart { id: string; parts: Map<MatKey, THREE.BufferGeometry>; center: THREE.Vector3 }
 
@@ -232,7 +234,11 @@ export function engineGeo(spec: EngineSpec, seg: number): EngineGeo {
   const made = forge(seg, () => makeEngine(spec, seg)); cache.set(key, made); return made;
 }
 function makeEngine(spec: EngineSpec, seg: number): EngineGeo {
-  const { L, R, style } = spec;
+  const { L, R, style } = spec, id = podIdForSpec(spec);
+  if (isCell(id)) { // the remake: a body of its own, none of the shared outfit of `refit`
+    const pb = new PartBuilder(), made = buildCell(id, spec, seg, pb), eg = { ...made, R, L, cell: true, parts: new Map(), breakParts: [], flaps: buildEngineFlapsForSpec(spec, made.hard, seg, 1) } as EngineGeo;
+    fitSpinner(eg, spec); eg.petals.dispose(); eg.petals = buildPodNozzle(spec, eg.hard, seg, seg < 20 ? undefined : pb); eg.parts = pb.build(); eg.breakParts = pb.buildBreaks(); return placeHeat(eg, L);
+  }
   const own = OWN_ENGINES[style]; // Session 20 styles have builders of their own (podEngines.ts)
   if (own) return placeHeat(refit(own(spec, seg), spec, seg), L);
   const pb = new PartBuilder();

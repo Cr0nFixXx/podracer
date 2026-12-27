@@ -4,11 +4,10 @@ import * as THREE from 'three';
 import type { PodDef } from './data';
 import type { EngineSpec } from './podParts';
 import { CAGE_ARC_STEP } from './podEngines';
-import { ALLOY, forgeLevel } from './forge';
-import { steelFin } from './podGills';
+import { ALLOY, bend, forgeLevel, sweep, wing } from './forge';
 import { STACK_TRAVEL } from './podRide';
 import { feeler, springCanard } from './podWings';
-import { type PartBuilder, M4, cyl, extrude, foil, lathe, prof, rbox, sphere, torus, tube } from './podKit';
+import { type PartBuilder, M4, cyl, foil, lathe, prof, rbox, sphere, torus, tube } from './podKit';
 
 export interface EngineMount { spec: EngineSpec; x: number; y: number; z: number; }
 /** Energy binder between two engines (indices into `engines`). `zOff` shifts both ends along the engines (m): several arcs on one pair. */
@@ -75,48 +74,26 @@ const LR = (sd: number) => (sd < 0 ? 'L' : 'R');
 /** thin plate in the YZ plane (points [z, y]), `t` thick */
 const plate = (pts: [number, number][], t: number) => { const g = foil(pts, t, Math.min(0.012, t * 0.3)); g.rotateY(-Math.PI / 2); return g; };
 
-/** Wing plate of the Aurora, 0.95 × 8.2 m: a dark core, one sheet underneath and three cover sheets on top that overlap from front to back
- *  like scales. `m` = its middle, `s` = the side its tip points to. */
-function wingPlate(pb: PartBuilder, m: THREE.Matrix4, s: number, hi: boolean) {
-  const at = (x: number, y: number, z: number) => m.clone().multiply(M4.t(s * x, y, z)), fine = hi && forgeLevel() > 0;
-  pb.add('dark', rbox(0.91, 0.03, 8.06, 0.008), at(0, -0.006, 0)); pb.add('hull', rbox(0.88, 0.016, 7.9, 0.005), at(-0.01, -0.03, 0), SEC);
-  const sheets: [[number, number][], number][] = [ // outline [out, forward], livery mode
-    [[[-0.475, -4.1], [0.14, -4.1], [0.475, -3.5], [0.475, -1.2], [-0.475, -1.2]], 3],
-    [[[-0.475, -1.5], [0.475, -1.5], [0.475, 1.5], [-0.475, 1.5]], 0],
-    [[[-0.475, 1.2], [0.475, 1.2], [0.475, 3.3], [0.12, 4.1], [-0.475, 4.1]], 3]];
-  for (const [pts, mode] of sheets) {
-    const zs = pts.map(p => p[1]), z0 = Math.min(...zs), z1 = Math.max(...zs), mid = (z0 + z1) / 2, reach = (z1 - z0) / 2 - 0.09;
-    // each sheet lies low at its front end and stands 5 cm higher at its rear one: an open edge over the next sheet
-    const own = m.clone().multiply(M4.trs(0, 0.042, mid, 0.018, 0, 0)), on = (x: number, y: number, z: number) => own.clone().multiply(M4.t(s * x, y, z));
-    const outline = pts.map(([x, z]): [number, number] => [s * x, z - mid]); if (s < 0) outline.reverse();
-    pb.add('hull', extrude(outline, 0.012, 0.004).rotateX(Math.PI / 2), own, [0, 0, mode]);
-    if (!fine) continue;
-    for (const z of [-reach, reach]) for (let i = 0; i < 5; i++) { const x = -0.4 + i * 0.2; if (Math.abs(z + mid) > 3.9 && x > 0.05) continue; pb.add('chrome', cyl(0.013, 0.015, 0.009, 6), on(x, 0.013, z)); }
-    pb.add('dark', rbox(0.16, 0.004, 0.42, 0.002), on(0.2, 0.011, 0)); pb.add('steel', rbox(0.13, 0.006, 0.38, 0.002), on(0.2, 0.013, 0)); // service hatch
-    for (let i = 0; i < 4; i++) pb.add('steel', rbox(0.03, 0.03, 0.05, 0.004), on(-0.36 + i * 0.24, -0.02, -reach - 0.03)); // the brackets that hold the open edge up
-  }
+/** Lifting blade of the Aurora (remake): a slim aerofoil that grows out of the flank, with a slotted trailing edge, a tip pod and a cooler under the root. `s` = the side it points to. */
+function liftBlade(pb: PartBuilder, m: THREE.Matrix4, s: number, hi: boolean) {
+  const own = m.clone().multiply(M4.trs(0, 0, 0, 0, 0, 0, s, 1, 1)), lv = forgeLevel(), ns = lv ? 14 : hi ? 6 : 3, nc = lv ? 9 : hi ? 5 : 3;
+  const rows: [number, number, number, number][] = [[0.98, 3.25, 6.1, 0.24], [1.18, 2.85, 5.4, 0.17], [1.5, 1.95, 4.15, 0.11], [1.8, 1.05, 3.0, 0.075], [1.95, 0.55, 2.35, 0.055]];
+  pb.add('hull', wing(rows.map(([x, z, c, t]) => [x, z, c * 0.74, t]), ns, nc, { mode: 3 }), own); pb.add('hull', wing(rows.map(([x, z, c, t]) => [x, z - c * 0.755, c * 0.245, t * 0.62, -0.006]), ns, nc, { mode: 0 }), own);
+  pb.add('dark', lathe(prof([[0, -2.0], [0.035, -1.7], [0.062, -0.9], [0.066, 0.1], [0.045, 0.62], [0, 0.82]]), lv ? 16 : 6, 0), own.clone().multiply(M4.t(1.97, 0, 0))); pb.add('glow', sphere(0.034, 7, 5), own.clone().multiply(M4.t(1.97, 0, 0.8)));
+  if (!lv) return;
+  for (let i = 0; i < 6; i++) { const x = 1.2 + i * 0.13, z = 2.55 - i * 0.36; pb.add('steel', rbox(0.012, 0.045, 0.16, 0.003), own.clone().multiply(M4.trs(x, 0.075 - i * 0.008, z, 0, 0.3, 0))); } // vortex generators along the leading edge
+  for (const t of [0.12, 0.5, 0.88]) { const [x, z, c] = [1.18 + (1.8 - 1.18) * t, 2.85 - 1.8 * t, 5.4 - 2.4 * t]; pb.add('steel', rbox(0.035, 0.05, 0.3, 0.01), own.clone().multiply(M4.t(x, -0.045, z - c * 0.75))); pb.add('chrome', cyl(0.014, 0.014, 0.07, 7).rotateZ(Math.PI / 2), own.clone().multiply(M4.t(x, -0.05, z - c * 0.75))); }
 }
+/** Upright aerofoil: its span runs up from `m`, the chord along z. */
+const upright = (pb: PartBuilder, key: 'hull' | 'steel' | 'chrome', m: THREE.Matrix4, rows: number[][], mode = 3) => pb.add(key, wing(rows, forgeLevel() ? 14 : 4, forgeLevel() ? 9 : 3, key === 'hull' ? { mode } : {}), m.clone().multiply(M4.trs(0, 0, 0, 0, 0, Math.PI / 2)));
 
 const LAYOUTS: Record<string, (def: PodDef) => PodLayout> = {
   aurora: () => {
     const s = spec(9, 1.15, 'turbine', 6, 18);
     return {
       engines: pair(s, 2.5, 0, 4), cockpit: { hw: 0.95, len: 3.4, ...raised(0.1, 0.9), z: -6, pilot: 1 }, binders: MAIN, livery: 0,
-      engineExtras: (pb, _L, hi) => {
-        for (const sd of SIDES) for (const s2 of SIDES) {
-          const cx = sd * 2.5 + s2 * 1.5, tip = sd * 2.5 + s2 * 1.97;
-          pb.brk((s2 === sd ? 'wing' : 'inner') + LR(sd), () => { // Bruchteile: the outer wing plate of an engine goes first, the inner one last
-            wingPlate(pb, M4.trs(cx, -0.32, 4, 0, 0, s2 * -0.12), s2, hi);
-            pb.add('steel', rbox(0.06, 0.12, 6.9, 0.02), M4.trs(tip, -0.38, 3.9, 0, 0, s2 * -0.12));
-            // Session 20: tip pods with nav light, a row of vortex generators and two wing struts
-            pb.add('dark', lathe(prof([[0, -0.5], [0.07, -0.3], [0.08, 0.3], [0, 0.56]]), hi ? 10 : 6, 0), M4.t(tip, -0.37, 7.42));
-            pb.add('glow', sphere(0.05, 6, 4), M4.t(tip, -0.37, 7.99));
-            if (hi) {
-              for (let i = 0; i < 5; i++) pb.add('steel', rbox(0.016, 0.07, 0.2, 0.004), M4.trs(cx, -0.225, 1.4 + i * 1.3, 0, s2 * 0.3, s2 * -0.12));
-              for (const z of [1.6, 5.9]) pb.add('steel', tube([V(sd * 2.5 + s2 * 0.86, -0.72, z), V(cx, -0.38, z)], 0.035, 2, 5)); // (behind the Segmentring, the lowest flap opens there)
-            }
-          });
-        }
+      engineExtras: (pb, _L, hi) => { // Bruchteile: the outer blade of an engine goes first, the inner one last
+        for (const sd of SIDES) for (const s2 of SIDES) pb.brk((s2 === sd ? 'wing' : 'inner') + LR(sd), () => liftBlade(pb, M4.trs(sd * 2.5, -0.05, 4, 0, 0, s2 * -0.055), s2, hi));
       },
       // the wing plates reach further out and lower than the turbines
       extraCircles: SIDES.flatMap(sd => [2.5, -2.5].map(f => ({ x: sd * 4.0, z: 4 + f, r: 0.6, side: sd }))),
@@ -128,17 +105,18 @@ const LAYOUTS: Record<string, (def: PodDef) => PodLayout> = {
     return {
       engines: pair(s, 2.4, 0, 2), cockpit: { hw: 1.1, len: 3.0, ...raised(0.25, 1.0), z: -9, pilot: 1.05, far: 'cage' }, binders: MAIN, livery: 2,
       engineExtras: (pb, _L, hi) => {
-        // the big shark fin stays on the left engine only (Vrak's trademark)
-        // bare steel with a saw-cut trailing edge, painted cheeks and a ground cutting edge
-        const saw: [number, number][] = forgeLevel() ? [[2.27, 0.5], [2.09, 0.66], [2.38, 1.16], [2.2, 1.33], [2.51, 1.86], [2.33, 2.04]] : [];
-        pb.brk('fin', () => { steelFin(pb, M4.t(-2.4, 1.45, 1.2), [[0, 0], [2.2, 0], ...saw, [2.7, 2.7], [1.6, 2.7]], [[0.3, 0.12], [1.94, 0.12], [2.0, 0.98], [1.0, 1.44]], [[0, 0], [1.6, 2.7]], SEC); pb.add('steel', rbox(0.3, 0.4, 1.6, 0.05), M4.t(-2.4, 1.6, 0.2)); }); // Bruchteil
+        // the shark fin stands on the left engine only (Vrak's trademark): raw iron with a ground edge and torn teeth behind, a painted collar round its foot
+        const shark = (id: string, m: THREE.Matrix4, h: number, teeth: number) => pb.brk(id, () => {
+          pb.alloy = ALLOY.iron; upright(pb, 'steel', m, [[-0.06, 1.25, 2.3, 0.22], [0.3 * h, 0.86, 1.98, 0.16], [0.68 * h, 0.05, 1.46, 0.1], [h, -0.86, 0.92, 0.05]]); pb.alloy = ALLOY.own;
+          upright(pb, 'hull', m, [[-0.05, 1.06, 1.72, 0.27], [0.2 * h, 0.86, 1.5, 0.215], [0.4 * h, 0.52, 1.12, 0.15]]);
+          for (let i = 0; i < teeth; i++) { const t = 0.3 + 0.55 * i / Math.max(1, teeth - 1), z = -1.1 - (t - 0.3) * 0.92; /* on its trailing edge */ pb.alloy = ALLOY.iron; pb.add('steel', plate([[0.16, 0], [-0.24, 0.05], [0.12, 0.24]], 0.035), m.clone().multiply(M4.t(0, t * h - 0.1, z))); pb.alloy = ALLOY.own; }
+          if (!hi) return; for (let i = 0; i < 5; i++) for (const s of SIDES) pb.add('chrome', cyl(0.02, 0.022, 0.03, 6).rotateZ(Math.PI / 2), m.clone().multiply(M4.t(s * 0.115, 0.07 + (i % 2) * 0.16, 0.78 - i * 0.32)));
+        });
+        shark('fin', M4.t(-2.4, 1.47, 2.0), 2.55, 4); shark('stub', M4.trs(2.4, 1.47, 2.0, 0, 0, 0, 1, 1, 0.74), 0.86, 2);
         for (const sd of SIDES) {
           // Session 20: four intake guard spikes and an armoured skid plate per engine, a stub fin on the right one
-          for (const [ax, ay] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) pb.add('chrome', lathe(prof([[0.085, 0], [0.05, 0.35], [0, 0.9]]), hi ? 8 : 5, 0), M4.trs(sd * 2.4 + ax * 1.0, ay * 1.0, 5.25, ay * -0.16, ax * 0.16, 0));
-          pb.add('dark', rbox(1.36, 0.07, 3.0, 0.025), M4.t(sd * 2.4, -1.6, 1.6)); // (narrow enough for the lower gills to swing past)
-          if (hi) for (const z of [0.4, 2.8]) pb.add('steel', rbox(1.42, 0.1, 0.12, 0.02), M4.t(sd * 2.4, -1.61, z));
+          pb.add('steel', rbox(0.5, 0.05, 2.9, 0.02), M4.t(sd * 2.4, -1.55, 1.9)); // skid plate on the ridge under the belly
         }
-        pb.brk('stub', () => steelFin(pb, M4.t(2.4, 1.46, 0.2), [[0, 0], [1.3, 0], [0.5, 0.8], [0.1, 0.84]], [[0.12, 0.08], [0.98, 0.08], [0.46, 0.5], [0.16, 0.54]], [[0, 0], [0.1, 0.84]], SEC)); // Bruchteil
       },
     };
   },
@@ -210,7 +188,6 @@ const LAYOUTS: Record<string, (def: PodDef) => PodLayout> = {
             pb.brk('feeler' + LR(sd), () => feeler(pb, sd * 1.7, a, hi)); // Bruchteil
             pb.add('steel', tube([V(sd * 1.7 + a * 0.42, -0.86, 0.6), V(sd * 1.7 + a * 0.46, -1.0, 1.4), V(sd * 1.7 + a * 0.46, -1.0, 3.6), V(sd * 1.7 + a * 0.42, -0.86, 4.4)], 0.035, hi ? 10 : 5, 5));
           }
-          if (hi) for (const z of [0.9, 1.4]) pb.add('hazard', torus(0.86, 0.035, 5, 20), M4.t(sd * 1.7, 0, z));
         }
       },
     };
@@ -223,17 +200,15 @@ const LAYOUTS: Record<string, (def: PodDef) => PodLayout> = {
         for (const sd of SIDES) {
           // Session 20: an external cooling loop over each engine, a coolant tank underneath and two radiator vanes at the rear
           const x = sd * 2.3;
-          pb.brk('loop' + LR(sd), () => { // Bruchteil
-            pb.add('copper', tube([V(x, 1.02, 0.4), V(x + 0.34, 1.4, 1.1), V(x, 1.5, 1.9), V(x - 0.34, 1.4, 2.7), V(x, 1.5, 3.5), V(x + 0.34, 1.4, 4.3), V(x, 1.02, 5.0)], 0.055, hi ? 26 : 10, 6));
-            if (hi) for (const z of [1.1, 2.7, 4.3]) pb.add('dark', torus(0.075, 0.02, forgeLevel() ? 5 : 4, forgeLevel() ? 10 : 7), M4.trs(x + (z === 2.7 ? -0.34 : 0.34), 1.4, z, 0, 0, 0));
-            // (plan 3MG) the loop runs on to the radiators on both shoulders; sight glasses show the coolant, their light throbs
-            for (const a of SIDES) pb.add('copper', tube([V(x + a * 0.05, 1.04, 4.9), V(x + a * 0.42, 1.06, 5.3), V(x + a * 0.72, 0.9, 5.62), V(x + a * 0.8, 0.7, 5.98)], 0.042, forgeLevel() ? 12 : hi ? 8 : 5, forgeLevel() ? 7 : 4));
-            if (hi) for (const [gx, gy, gz] of [[0, 1.5, 1.9], [0, 1.5, 3.5]]) { pb.add('glow', torus(0.05, 0.018, forgeLevel() ? 6 : 4, forgeLevel() ? 12 : 8), M4.t(x + gx, gy, gz)); if (forgeLevel()) for (const e of [-0.05, 0.05]) pb.add('chrome', torus(0.06, 0.012, 5, 12), M4.t(x + gx, gy, gz + e)); }
+          pb.brk('loop' + LR(sd), () => { // Bruchteil: twin coolant mains along the spine, bent like real pipes, with a header tank between them
+            const n = forgeLevel() ? 9 : 5, up = (a: number, z: number, y: number) => V(x + a, y, z), run = (a: number) => bend([up(a, 6.5, 0.93), up(a, 6.3, 1.24), up(a, 4.7, 1.3), up(a, 1.5, 1.3), up(a, 0.6, 1.22), up(a, 0.45, 0.9)], 0.2, forgeLevel() ? 5 : 2);
+            for (const a of [-0.13, 0.13]) pb.add('copper', sweep(run(a), 0.045, n));
+            pb.add('copper', lathe(prof([[0, 2.5], [0.09, 2.52], [0.125, 2.6], [0.125, 3.5], [0.09, 3.58], [0, 3.6]]), hi ? 16 : 7, 0), M4.t(x, 1.42, 0)); if (hi) { for (const z of [2.72, 3.05, 3.38]) pb.add('glow', torus(0.127, 0.014, 5, forgeLevel() ? 20 : 10), M4.t(x, 1.42, z)); for (const z of [1.7, 2.45, 3.65, 4.5, 5.5]) { pb.add('steel', rbox(0.42, 0.05, 0.07, 0.012), M4.t(x, 1.24, z)); pb.add('dark', rbox(0.05, 0.28, 0.06, 0.01), M4.t(x, 1.1, z)); } }
           });
           pb.add('steel', cyl(0.17, 0.17, 2.2, hi ? 12 : 6).rotateX(Math.PI / 2), M4.t(x, -1.0, 3.2));
           for (const z of [2.2, 4.2]) pb.add('dark', sphere(0.17, hi ? 10 : 6, hi ? 6 : 3), M4.t(x, -1.0, z));
           pb.brk('vane' + LR(sd), () => { for (const a of SIDES) { // Bruchteil: radiator wings of burnt steel with cooling ribs, fed by a copper pipe along the root
-            const m = M4.trs(x + a * 0.72, 0.72, -0.9, 0, 0, a * -0.75); pb.alloy = ALLOY.burnt; pb.add('steel', plate([[0, 0], [1.4, 0], [1.2, 0.5], [0.1, 0.42]], 0.03), m); pb.alloy = ALLOY.own;
+            const m = M4.trs(x + a * 0.72, 0.72, -0.9, 0, 0, a * -0.75); pb.alloy = ALLOY.burnt; upright(pb, 'steel', m, [[0, 1.42, 1.42, 0.09], [0.28, 1.2, 1.12, 0.06], [0.52, 0.92, 0.8, 0.03]]); pb.alloy = ALLOY.own;
             for (let i = 0; i < (forgeLevel() ? 8 : 3); i++) { const z = 0.2 + i * (forgeLevel() ? 0.135 : 0.38); pb.add('steel', rbox(0.085, 0.36, 0.012, 0.003), m.clone().multiply(M4.t(0, 0.22, z))); }
             pb.add('copper', cyl(0.028, 0.028, 1.34, hi ? 8 : 5).rotateX(Math.PI / 2), m.clone().multiply(M4.t(0, 0.025, 0.69)));
           } });

@@ -8,13 +8,14 @@ import { assembleHero, assembleRival, kitFooting, segFor } from '../../src/game/
 import { defaultGfx, podGeometryOf, PRESETS, sanitizeGfx } from '../../src/game/settings';
 import { MASK, bevelBox, boltParts, forge, forgeLevel, hingeParts, levelFor, plate, revolve, sheet, sweep, bend, turned } from '../../src/game/forge';
 import { cyl, extrude, lathe, prof, rbox } from '../../src/game/podKit';
-import { innerMoving, JOINT, ringFlap, hingeOf, skinAt, thickOf, type SegmentRing } from '../../src/game/podRings';
-import { bead, combs } from '../../src/game/podGills';
-import { middleScale, pairsOf, shareOf, sideScales } from '../../src/game/podFans';
+import { innerMoving, JOINT, ringFlap, hingeOf, skinAt, type SegmentRing } from '../../src/game/podRings';
+import { bead } from '../../src/game/podGills';
 import { engineKit, kitGrade, NO_KIT, tuneTiers, type KitSpec } from '../../src/game/podKitParts';
 import { airfoil, chordAt } from '../../src/game/podKitForge';
 import { findRoom, flapSweep } from '../../src/game/podKeepOut';
 import { assembleBankFlaps, flapConfigFor } from '../../src/game/podFlaps';
+import { cellOf, flapHinge } from '../../src/game/podCells';
+import { flapShell } from '../../src/game/forge';
 import { STAT_KEYS } from '../../src/game/data';
 import { FlapServos } from '../../src/game/rotor';
 import { CH, DIGIT0, FACE, GaugeRig, GaugeSheet, GLYPHS, glyphAtlas, ATLAS_COLS, CELL_W, CELL_H, type GaugeInput } from '../../src/game/gauges';
@@ -158,64 +159,60 @@ export function podTests({ test, ok, eq }: Bench) {
       } } });
     ok(dent > 0.05, `a dent of ${(dent * 100).toFixed(1)} cm`); ok(off < 1e-5, `the sliced one is ${(off * 1000).toFixed(3)} mm off`); ok(kept > 500 && !turned, `${turned} of ${kept} straight corners lost their normal`);
   });
-  test('Spreizkiemen: the combs lie stacked under their cover, fan out one after the other and never cut what is next to them', () => {
-    const GILLED = RINGED.filter(r => r.ring.gills), v = new THREE.Vector3(), servo = new FlapServos(); let full = 0; ok(GILLED.length >= 1, 'racers with gills');
-    for (let t = 0; t < 4; t += 1 / 60) { servo.step(t, 0, 1, 1, 0, 0); full = Math.max(full, servo.angle(1)); }
-    for (const { def, ring, head } of GILLED) {
-      const G = ring.gills!, h = hingeOf(ring), wide = full * 1.06 * Math.max(...flapConfigFor(def.id).mounts.map(m => m.flare ?? 0.9));
-      for (const seg of [28, 40, 56]) {
-        const list = forge(seg, () => combs(ring)); eq(list.length, G.combs); let share = 1, under = skinAt(ring, (ring.z0 + ring.z1) / 2) - thickOf(ring);
-        for (const c of list) {
-          ok(c.share > 0 && c.share < share, `${def.id}: the combs open in steps`); let low = 99, cut = -1, side = 0;
-          for (const [g] of c.parts) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) {
-            v.fromBufferAttribute(p, i); side = Math.max(side, Math.abs(v.x)); if (v.z > -0.24) continue; // (its arms run up to the pin)
-            low = Math.min(low, Math.hypot(v.x, v.y + h.r));
-            for (const open of [0, 0.25, 0.5, 1]) { const a = wide * open * (share - c.share); cut = Math.max(cut, Math.hypot(v.x, v.y * Math.cos(a) + v.z * Math.sin(a) + h.r) - under); } // seen from the layer above, a comb only ever sinks
-          } }
-          ok(cut < 0.001, `${def.id}, seg ${seg}: a comb stands ${(cut * 1000).toFixed(1)} mm in the layer above it`); ok(low > ring.floor + 0.11, `${def.id}, seg ${seg}: a comb touches the fins on the floor`);
-          ok(side < G.ram - 0.055, `${def.id}, seg ${seg}: a comb reaches ${(side * 100).toFixed(0)} cm out, into the rams`); share = c.share; under = low;
-        }
-      }
-      // every comb has a hinge of its own: in the merged mechanics of the player pod and in the hull of a Gegner
-      const angles = (g: THREE.BufferGeometry) => { const a = g.attributes.aFlap, set = new Set<string>(); for (let i = 0; i < a.count; i++) if (a.getW(i)) set.add(`${a.getX(i).toFixed(2)} ${a.getY(i).toFixed(2)} ${a.getW(i).toFixed(3)}`); return set.size; };
-      const a = assembleHero(def, 40, head), r = assembleRival(def, segFor(2, true), head, def.colors as [string, string, string]), n = ring.moving.length * (1 + G.combs);
-      for (const b of a.banks) eq(angles(b.flapHardware!), n, `${def.id}: hinges of the player pod`); for (const b of r.banks) eq(angles(b.buckets.get('hull')!), n, `${def.id}: hinges of a Gegner`);
-    }
-  });
-  test('Schuppenfächer: shut the scales lie flush and in layers, open they clear the other engines, the ground and everything on their own', () => {
-    const FANNED = PODS.flatMap(def => { const ring = flapConfigFor(def.id).ring; return ring?.fan ? [{ def, ring, head: PILOTS.find(p => p.id === def.pilotId)!.head }] : []; }), v = new THREE.Vector3(), w = [0, 1, 2].map(() => new THREE.Vector3()), servo = new FlapServos(); let full = 0; ok(FANNED.length >= 1, 'racers with a fan');
-    for (let t = 0; t < 4; t += 1 / 60) { servo.step(t, 0, 1, 1, 0, 0); full = Math.max(full, servo.angle(1)); }
-    for (const { def, ring, head } of FANNED) for (const tier of [0, 1, 2]) {
-      const F = ring.fan!, h = hingeOf(ring), L = podLayout(def), a = assembleHero(def, 28, head, { ...NO_KIT, tune: { ...NO_KIT.tune, airbrake: tier } }), r = assembleRival(def, segFor(2, true), head, def.colors as [string, string, string], undefined, { ...NO_KIT, tune: { ...NO_KIT.tune, airbrake: tier } });
-      for (const seg of [28, 40, 56]) forge(seg, () => { let last = 1; for (const c of [{ k: 0, share: 1, parts: [[middleScale(ring, seg), 0]] as [THREE.BufferGeometry, number][] }, ...sideScales(ring, F.pairs + 1, tier)]) {
-        ok(c.share <= last + 1e-9 && c.share > 0.2, `${def.id}: scale ${c.k} opens ${c.share.toFixed(2)}`); last = c.share;
-        for (const [g] of c.parts) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i) + h.r, q = Math.hypot(x, y), u = Math.abs(Math.atan2(x, y)); ok(q < skinAt(ring, p.getZ(i) + h.z) + 0.003, `${def.id}, seg ${seg}: scale ${c.k} stands proud`); if (u > F.step / 2 + 0.002) ok(q < skinAt(ring, p.getZ(i) + h.z) - thickOf(ring) - 0.004, `${def.id}: the tongue of scale ${c.k} cuts its neighbour`); } }
-      } });
-      for (const b of a.banks) b.engines.forEach((e, slot) => {
-        const pairs = pairsOf(ring, slot, tier), mid = b.side * F.at[slot], gain = F.gain[slot] * (tier ? 1.06 : 1) * full, me = L.engines[e.index]; eq(e.flaps.length, 1, `${def.id}: painted scales per engine`);
-        for (const c of forge(28, () => sideScales(ring, pairs, tier)).concat([{ k: 0, share: 1, parts: [[middleScale(ring, 28), 0]] }])) for (const [g] of c.parts) { const p = g.attributes.position, u = mid + c.k * F.step;
-          for (const open of [0.5, 1]) for (let i = 0; i < p.count; i++) { const t = gain * c.share * open, y = p.getY(i) * Math.cos(t) - p.getZ(i) * Math.sin(t) + h.r, z = p.getY(i) * Math.sin(t) + p.getZ(i) * Math.cos(t) + h.z; v.set(me.x + p.getX(i) * Math.cos(u) + y * Math.sin(u), me.y - p.getX(i) * Math.sin(u) + y * Math.cos(u), me.z + z);
-            ok(v.y > -1.72, `${def.id}, tier ${tier}: a scale reaches ${v.y.toFixed(2)} m down`); ok(v.x * b.side > 0.05, 'over the middle plane');
-            L.engines.forEach((o, n) => { if (n !== e.index) { const d = Math.hypot(v.x - o.x, v.y - o.y); ok(d > o.spec.R + 0.03, `${def.id}, tier ${tier}: scale ${c.k} of engine ${e.index} comes within ${(d - o.spec.R).toFixed(2)} m of engine ${n}`); } }); } }
-        let hits = 0, worst = ''; // what stands on the barrel where the fan opens
-        for (const [key, g] of b.buckets) { const at = g.attributes.position, idx = g.index!; for (let i = 0; i < idx.count; i += 3) { for (let k = 0; k < 3; k++) w[k].fromBufferAttribute(at, idx.getX(i + k)).sub(e.off);
-          const steps = Math.min(60, Math.max(1, Math.ceil(Math.max(w[0].distanceTo(w[1]), w[1].distanceTo(w[2]), w[2].distanceTo(w[0])) / 0.05))); for (let s = 0; s <= steps; s++) for (let t = 0; t <= steps - s; t++) { v.set(0, 0, 0).addScaledVector(w[0], 1 - (s + t) / steps).addScaledVector(w[1], s / steps).addScaledVector(w[2], t / steps);
-            const q = Math.hypot(v.x, v.y), u = Math.atan2(v.x, v.y) - mid; if (v.z < ring.z0 + 0.04 || v.z > ring.z1 - 0.04 || q < skinAt(ring, v.z) - 0.01 || q > 1 || Math.abs(Math.atan2(Math.sin(u), Math.cos(u))) > (pairs + 0.5) * F.step - 0.06) continue; hits++; worst = `${key} at ${(Math.atan2(v.x, v.y) * 180 / Math.PI).toFixed(0)}°, r ${q.toFixed(2)}, z ${v.z.toFixed(2)}`; } } }
-        eq(hits, 0, `${def.id}, tier ${tier}, engine ${e.index}: in the way of the fan, last ${worst};`);
-      });
-      const n = F.at.reduce((s, _, slot) => s + 1 + 2 * pairsOf(ring, slot, tier), 0), count = (g: THREE.BufferGeometry) => { const q = g.attributes.aFlap, set = new Set<string>(); for (let i = 0; i < q.count; i++) if (q.getW(i)) set.add(`${q.getX(i).toFixed(2)} ${q.getY(i).toFixed(2)}`); return set.size; };
-      for (const b of a.banks) eq(count(b.flapHardware!), n, `${def.id}, tier ${tier}: hinges of the player pod`); for (const b of r.banks) eq(count(b.buckets.get('hull')!), n, `${def.id}, tier ${tier}: hinges of a Gegner`);
-    }
-    ok(shareOf(2, 2) > shareOf(2, 0), 'the second stage of the tuning fills the fan');
-  });
   test('Schweißnaht: a bead lies on its line and looks outwards everywhere', () => {
     const round = Array.from({ length: 13 }, (_, i) => new THREE.Vector3(Math.sin(i / 12 * 0.74), Math.cos(i / 12 * 0.74), i * 0.02)), g = bead(round, q => new THREE.Vector3(q.x, q.y, 0), 0.013, 0.05), p = g.attributes.position, n = g.attributes.normal, idx = g.index!, a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), m = new THREE.Vector3(); let wrong = 0;
     for (let i = 0; i < p.count; i++) { const r = Math.hypot(p.getX(i), p.getY(i)); ok(r > 0.995 && r < 1.014, `height of the bead ${r.toFixed(3)}`); ok((n.getX(i) * p.getX(i) + n.getY(i) * p.getY(i)) / r > -0.05, 'a normal looks into the metal'); }
     for (let i = 0; i < idx.count; i += 3) { a.fromBufferAttribute(p, idx.getX(i)); b.fromBufferAttribute(p, idx.getX(i + 1)).sub(a); c.fromBufferAttribute(p, idx.getX(i + 2)).sub(a); m.fromBufferAttribute(n, idx.getX(i)); if (b.cross(c).dot(m) < 0) wrong++; }
     eq(wrong, 0, 'faces that look inwards');
   });
+  // ------------------------------------------------------------------ remade cells (podCells.ts, plan step 3Q)
+  const CELLS = PODS.flatMap(def => { const plan = cellOf(def.id); return plan ? [{ def, plan, head: PILOTS.find(p => p.id === def.pilotId)!.head }] : []; });
+  test('Zellen: a shut flap lies in the skin, its joint to the fixed panels stays narrow', () => {
+    const v = new THREE.Vector3(); ok(CELLS.length >= 7, `${CELLS.length} remade racers`);
+    for (const { def, plan } of CELLS) for (const k of plan.flaps) for (const side of [1, -1]) {
+      const h = flapHinge(plan.skin, k), g = forge(40, () => flapShell(plan.skin, k, side * k.at, 40, 8)), p = g.attributes.position, c = Math.cos(side * k.at), s = Math.sin(side * k.at); let out = 0, sunk = 0, n = 0;
+      for (let i = 0; i < p.count; i++) { v.set(p.getX(i), p.getY(i) + h.r, p.getZ(i) + h.z); const x = v.x * c + v.y * s, y = -v.x * s + v.y * c, r = Math.hypot(x, y) - plan.skin.r(Math.atan2(x, y), v.z); out = Math.max(out, r); if (r > -0.004) n++; sunk = Math.min(sunk, r); }
+      const relief = Math.max(0.003, ...(k.feat ?? []).filter(f => f.k === 'raise').map(f => f.d + 0.001)); ok(out <= relief, `${def.id}: a shut flap stands ${(out * 1000).toFixed(1)} mm proud (${(relief * 1000).toFixed(0)} allowed)`); ok(n > 60 && sunk > -k.th - 0.03, `${def.id}: flap ${n} points on the skin, ${(-sunk * 1000).toFixed(0)} mm deep`); g.dispose();
+    }
+  });
+  test('Zellen: the flaps are big, and no two racers open the same way', () => {
+    const seen = new Map<string, string>();
+    for (const { def, plan } of CELLS) {
+      const len = (k: typeof plan.flaps[number]) => { const e = (q: typeof k.z0) => (typeof q === 'number' ? q : q(k.at)); return e(k.z1) - e(k.z0); }, slots = new Set(plan.flaps.map(k => k.slot)).size;
+      const area = plan.flaps.reduce((a, k) => a + len(k) * 2 * k.half * plan.skin.r(k.at, (k.dir < 0 ? 0.3 : -0.3)), 0) / slots, body = 2 * Math.PI * plan.skin.r(1, 0) * -2 * plan.skin.rows[0][0];
+      ok(area / body > (slots > 1 ? 0.09 : 0.14), `${def.id}: the flaps of an engine cover ${(area / body * 100).toFixed(0)} % of it (${area.toFixed(1)} m²)`);
+      const look = [plan.flaps.length, plan.flaps[0].dir, plan.flaps[0].inside, Math.round(len(plan.flaps[0]) * 2), Math.round(plan.flaps[0].half * 5)].join('|'), other = seen.get(look); ok(!other, `${def.id} opens like ${other}: ${look}`); seen.set(look, def.id);
+    }
+  });
+  test('Zellen: open at full tuning no flap meets a part that stands off the skin, or crosses the middle of the pod', () => {
+    const C = 0.03, key = (x: number, y: number, z: number) => ((Math.floor(x / C) + 2048) * 4096 + Math.floor(y / C) + 2048) * 4096 + Math.floor(z / C) + 2048, q = new THREE.Quaternion(), axis = new THREE.Vector3(), v = new THREE.Vector3();
+    for (const { def, plan, head } of CELLS) {
+      const a = assembleHero(def, 28, head, { ...NO_KIT, tune: { ...NO_KIT.tune, airbrake: 2 } });
+      for (const bank of a.banks) {
+        const fixed = new Set<number>(); for (const g of bank.buckets.values()) dots(g, C * 0.9, (x, y, z) => { for (const e of bank.engines) { const dx = x - e.off.x, dy = y - e.off.y; if (Math.hypot(dx, dy) < plan.skin.r(Math.atan2(dx, dy), z - e.off.z) + 0.03) return; } fixed.add(key(x, y, z)); });
+        for (const e of bank.engines) for (const f of e.flaps) {
+          axis.set(Math.cos(f.phi), -Math.sin(f.phi), 0); const hit = new Set<number>(); let mid = 9;
+          for (const open of [0.15, 0.35, 0.6, 0.8, 1]) { q.setFromAxisAngle(axis, f.sign * (f.gain ?? 1) * 1.05 * open); dots(f.geo, C * 0.9, (x, y, z) => { v.set(x, y, z).sub(f.hinge).applyQuaternion(q).add(f.hinge); mid = Math.min(mid, (v.x + bank.pivot.x) * bank.side); const c = key(v.x, v.y, v.z); if (fixed.has(c) && v.distanceTo(f.hinge) > 0.45) hit.add(c); }); }
+          ok(hit.size <= 60, `${def.id}: a flap at ${(f.phi * 57.3).toFixed(0)}° cuts through ${hit.size} cells of ${C * 100} cm of fixed parts`); ok(mid > 0.02, `${def.id}: a flap at ${(f.phi * 57.3).toFixed(0)}° reaches ${(-mid).toFixed(2)} m over the middle of the pod`);
+        }
+      }
+      a.owned.forEach(g => g.dispose());
+    }
+  });
+  test('Zellen: every surface is wound the way its normals point, painted parts carry the smooth enamel', () => {
+    const [A, B, D, n, m] = Array.from({ length: 5 }, () => new THREE.Vector3());
+    for (const { def, plan } of CELLS) for (const seg of [14, 28, 40]) {
+      const eg = engineGeo(podLayout(def).engines[0].spec, seg);
+      for (const [k, g] of [...eg.parts, ...eg.breakParts.flatMap(b => [...b.parts]), ...eg.flaps.map((f): ['hull', THREE.BufferGeometry] => ['hull', f.geo])]) {
+        const p = g.attributes.position, N = g.attributes.normal, ix = g.index!; let bad = 0, all = 0;
+        for (let i = 0; i < ix.count; i += 3) { const [a, b, c] = [ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)]; A.fromBufferAttribute(p, a); B.fromBufferAttribute(p, b); D.fromBufferAttribute(p, c); n.copy(B).sub(A).cross(D.sub(A)); if (n.lengthSq() < 1e-13) continue; m.fromBufferAttribute(N, a).add(A.fromBufferAttribute(N, b)).add(A.fromBufferAttribute(N, c)); all++; if (n.dot(m) < 0) bad++; }
+        ok(bad <= all * 0.004, `${def.id} seg ${seg} ${k}: ${bad} of ${all} triangles face against their normals`); if (k === 'hull') { const w = g.attributes[MASK]; let flat = 0; for (let i = 0; i < w.count; i++) if (w.getW(i) > 0.7) flat++; eq(flat, w.count, `${def.id}: paint without the smooth enamel`); }
+      }
+      void plan;
+    }
+  });
   test('Segmentring: a closed flap lies flush, its joint is 4 mm wide and the open one shows from behind', () => {
-    ok(RINGED.length >= 2, 'racers with a Segmentring'); for (const { def, ring, head } of RINGED) { const h = hingeOf(ring);
+    ok(RINGED.length >= 1, 'racers with a Segmentring'); for (const { def, ring, head } of RINGED) { const h = hingeOf(ring);
     for (const seg of [14, 28, 40, 56]) {
       const g = forge(seg, () => ringFlap(ring, seg)), p = g.attributes.position; let proud = -1, wide = 0, back = 9, front = -9;
       for (let i = 0; i < p.count; i++) {
@@ -689,28 +686,6 @@ export function podTests({ test, ok, eq }: Bench) {
     const cab = (id: string) => { const q = PODS.find(x => x.id === id)!, a = assembleRival(q, 14, headOf(q), q.colors), keys = [...a.cockpit.keys()].sort(); a.owned.forEach(g => g.dispose()); return keys; };
     ok(!cab('bomquad').includes('copper'), 'the outriggers of a Gegner cost a draw of their own');
   });
-  test('Schwenkflügel: shut they lie flush in their trays, open they stand in an X, clear of canards, probes and the other engine', () => {
-    const servo = new FlapServos(); let full = 0; for (let t = 0; t < 4; t += 1 / 60) { servo.step(t, 0, 1, 1, 0, 0); full = Math.max(full, servo.angle(1)); }
-    const WINGED = PODS.flatMap(def => { const ring = flapConfigFor(def.id).ring; return ring?.wings ? [{ def, ring, W: ring.wings }] : []; }), v = new THREE.Vector3(), q = new THREE.Vector3(); ok(WINGED.length >= 1, 'no racer has them');
-    for (const { def, ring, W } of WINGED) for (const airbrake of [0, 2]) for (const seg of [28, 40]) {
-      const a = assembleHero(def, seg, headOf(def), { ...NO_KIT, tune: { ...NO_KIT.tune, airbrake } }), h = hingeOf(ring), name = `${def.id}, tuning ${airbrake}, ${seg}`;
-      for (const b of a.banks) for (const e of b.engines) {
-        eq(e.flaps.length, W.at.length, `${name}: blades`); const O = e.flaps[0].hinge.clone().sub(new THREE.Vector3(Math.sin(e.flaps[0].phi) * h.r, Math.cos(e.flaps[0].phi) * h.r, h.z)), solid: THREE.Vector3[] = [];
-        for (const [k, g] of b.buckets) if (k !== 'glow') for (let i = 0; i < g.attributes.position.count; i++) { v.fromBufferAttribute(g.attributes.position, i).sub(O); const r = Math.hypot(v.x, v.y); if (v.z > ring.z0 - 0.1 && v.z < ring.z1 + 1.2 && r > skinAt(ring, v.z) + 0.05) solid.push(v.clone()); }
-        for (const f of e.flaps) {
-          const p = f.geo.attributes.position, axis = new THREE.Vector3(Math.cos(f.phi), -Math.sin(f.phi), 0), hinge = f.hinge.clone().sub(O); let proud = -1, wide = 0, rise = 0, inward = 9, hit = 9;
-          for (let i = 0; i < p.count; i++) {
-            v.fromBufferAttribute(p, i).sub(O); proud = Math.max(proud, Math.hypot(v.x, v.y) - skinAt(ring, v.z)); let u = Math.atan2(v.x, v.y) - f.phi; u = Math.atan2(Math.sin(u), Math.cos(u)); wide = Math.max(wide, Math.abs(u));
-            for (const s of [0.25, 0.5, 0.75, 1]) { q.copy(v).sub(hinge).applyAxisAngle(axis, f.sign * (f.gain ?? 1) * full * s).add(hinge); if (s === 1) { rise = Math.max(rise, Math.hypot(q.x, q.y) - ring.skin[0][0]); inward = Math.min(inward, (q.x + O.x + b.pivot.x) * b.side); } for (const o of solid) hit = Math.min(hit, q.distanceTo(o)); }
-          }
-          ok(proud < 0.003, `${name}: stands ${(proud * 1000).toFixed(1)} mm proud`); ok(wide <= W.half, `${name}: wider than its tray`); ok(rise > 0.75, `${name}: reaches only ${rise.toFixed(2)} m out`); ok(inward > 0.05, `${name}: comes within ${inward.toFixed(2)} m of the middle plane`); ok(hit > 0.03, `${name}: passes ${(hit * 100).toFixed(1)} cm from a fixed part`);
-        }
-      }
-      a.owned.forEach(g => g.dispose());
-    }
-    const steel = assembleHero(PODS.find(p => p.id === 'mavik')!, 28, headOf(PODS.find(p => p.id === 'mavik')!)), g = steel.banks[1].buckets.get('steel')!, m = g.morphAttributes.position?.[g.userData.stroke as number]; let bend = 0; const at = g.attributes.position; if (m) for (let i = 0; i < m.count; i++) if (Math.abs(at.getZ(i) - 1.6) < 0.26 && Math.hypot(at.getX(i), at.getY(i)) > 0.7) bend = Math.max(bend, Math.hypot(m.getX(i), m.getY(i)));
-    ok(bend > 0.04 && bend < 0.08, `the canards bend ${(bend * 100).toFixed(1)} cm at full pressure`); steel.owned.forEach(x => x.dispose());
-  });
   test('Schalen und Surren: the shells of the Vespa have flat facets and overlap, its open flaps tremble, shut ones lie still', () => {
     const z0 = -2.2, z1 = 0.36, list = facetShells(z0, z1, 0.8, 4, 12), v = [0, 1, 2].map(() => new THREE.Vector3()), n = new THREE.Vector3(), e = new THREE.Vector3(); eq(list.length, 8, 'four shells with a lip each:'); const reach: [number, number][] = [];
     for (const { g, lip } of list) {
@@ -720,22 +695,6 @@ export function podTests({ test, ok, eq }: Bench) {
     }
     for (let i = 1; i < reach.length; i++) ok(reach[i][1] > reach[i - 1][0] - 0.12, 'a gap between two shells');
     eq(PODS.filter(p => podLayout(p).hum).map(p => p.id), ['rattis'], 'racers with buzzing flaps:'); ok(podLayout(PODS.find(p => p.id === 'rattis')!).hum! < 0.06, 'the tremble would look broken');
-  });
-  test('Lamellenfeld: shut the slats lie flush without a gap, open every one tips up on its own hinge and clears its neighbour', () => {
-    const servo = new FlapServos(); let full = 0; for (let t = 0; t < 4; t += 1 / 60) { servo.step(t, 0, 1, 1, 0, 0); full = Math.max(full, servo.angle(1)); }
-    const LOUVRED = PODS.flatMap(def => { const ring = flapConfigFor(def.id).ring; return ring?.slats ? [{ def, ring, S: ring.slats }] : []; }), v = new THREE.Vector3(); ok(LOUVRED.length >= 1, 'no racer has them');
-    for (const { def, ring, S } of LOUVRED) for (const seg of [14, 28, 40]) {
-      const rival = seg < 20, a = rival ? null : assembleHero(def, seg, headOf(def)), r = rival ? assembleRival(def, seg, headOf(def), def.colors) : null, em = podLayout(def).engines[0], eg = engineGeo(em.spec, seg);
-      const slots = [{ off: new THREE.Vector3(), spec: em.spec, hard: eg.hard }], flaps = assembleBankFlaps(def.id, slots, 1, seg, 0, true).perEngine[0]; eq(flaps.length, S.at.length * S.n, `${def.id}, ${seg}: slats of a Gegner`);
-      const fields = S.at.map(p => flaps.filter(f => Math.abs(f.phi - p) < 1e-6).sort((x, y) => y.hinge.z - x.hinge.z));
-      for (const field of fields) { let front = ring.z1;
-        for (const f of field) { const p = f.geo.attributes.position; let lo = 9, hi = -9, proud = -1, rise = 0, ahead = -9; const axis = new THREE.Vector3(Math.cos(f.phi), -Math.sin(f.phi), 0);
-          for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); lo = Math.min(lo, v.z); hi = Math.max(hi, v.z); proud = Math.max(proud, Math.hypot(v.x, v.y) - skinAt(ring, v.z)); v.sub(f.hinge).applyAxisAngle(axis, f.sign * (f.gain ?? 1) * full).add(f.hinge); rise = Math.max(rise, Math.hypot(v.x, v.y) - skinAt(ring, ring.z1)); ahead = Math.max(ahead, v.z); }
-          const name = `${def.id}, ${seg}, slat at ${f.hinge.z.toFixed(2)}`; ok(proud < 0.003, `${name}: stands ${(proud * 1000).toFixed(1)} mm proud`); ok(Math.abs(front - hi) < 0.006, `${name}: a gap of ${((front - hi) * 1000).toFixed(1)} mm before it`); ok(rise > 0.2, `${name}: rises only ${(rise * 100).toFixed(0)} cm`); ok(ahead < f.hinge.z + 0.06, `${name}: swings ${((ahead - f.hinge.z) * 100).toFixed(1)} cm into the slat before it`); front = lo; }
-        ok(Math.abs(front - ring.z0) < 0.006, `${def.id}, ${seg}: the field ends ${((front - ring.z0) * 1000).toFixed(1)} mm early`); }
-      const glow = eg.parts.get('glow')!.attributes.position; let core = 0; for (let i = 0; i < glow.count; i++) { const z = glow.getZ(i), q = Math.hypot(glow.getX(i), glow.getY(i)); if (z > ring.z0 && z < ring.z1 && q > ring.floor - 0.03 && q < ring.floor + 0.06) core++; } ok(core >= 16, `${def.id}, ${seg}: nothing glows behind the slats`);
-      a?.owned.forEach(g => g.dispose()); r?.owned.forEach(g => g.dispose());
-    }
   });
   test('settings: pod geometry follows the preset, an older save keeps its geometry step', () => {
     const d = defaultGfx(); eq((['low', 'medium', 'high', 'ultra', 'extreme'] as const).map(preset => podGeometryOf({ ...d, podGeometry: 1, ...PRESETS[preset], preset })), [1, 2, 2, 3, 4], 'a preset wins over an older slider value:');

@@ -16,7 +16,8 @@ import { cockpitGeo, type PilotRig, type CockpitDetail } from './podCockpits';
 import { podLayout, type Extras, type PodLayout } from './podLayouts';
 import { damageModel, type DamageModel } from './podDamage';
 import { flapSweep } from './podKeepOut';
-import { ensureMask, forge } from './forge';
+import { ensureMask, forge, ALLOY, setAlloy } from './forge';
+import { isCell } from './podCells';
 
 
 
@@ -423,6 +424,7 @@ function engineBreakId(bpId: string, side: -1 | 1, wanted: ReadonlySet<string>, 
 // Use the current side's second fracture bit so multiplayer snapshots, cockpit
 // lamps and the hangar damage preview always shed the very same whole panel.
 function addShroud(bucket: Tagged, eg: EngineGeo, side: -1 | 1, seg: number, offset: THREE.Matrix4, model: DamageModel) {
+  if (eg.cell) return; // (its own covers are Bruchteile `vent-` and `vent+`)
   const id = model.parts.find(p => p.step === 35 && (!p.side || p.side === side))!.id;
   for (const [key, g] of forge(seg, () => serviceCover(eg, side, seg))) bucket.push(key, g.applyMatrix4(offset), id);
 }
@@ -549,11 +551,14 @@ function base(def: PodDef, seg: number, head: PilotHead, isOpponent: boolean) {
     frontZ = Math.max(frontZ, em.z + eg.frontZ); topY = Math.max(topY, em.y + eg.R); sumY += em.y;
   }
   const ck = cockpitGeo(L, seg, head, detailFor(seg, isOpponent));
+  /** a remade racer is painted smooth all over (`enamel` in podMaterials.ts) */
+  const even = (sets: Iterable<Map<string, THREE.BufferGeometry>>) => { if (isCell(def.id)) for (const s of sets) { const g = s.get('hull'); if (g) setAlloy(g, ALLOY.polished); } };
+  even([ck.parts, ...ck.breakParts.map(p => p.parts)] as Map<string, THREE.BufferGeometry>[]);
   const eye = new THREE.Vector3(0, L.cockpit.y, L.cockpit.z).add(ck.info.eye);
   const hood = new THREE.Vector3(0, sumY / Math.max(1, L.engines.length) + topY * 0.35 + 0.35, frontZ - 1.2);
   // pod extras: built fresh per model (the callers merge or dispose them); their Bruchteile (`pb.brk`) come as sets of their own
   const hi = seg >= 24; // full detail: player pod, Gegner on Ultra
-  const build = (fn?: Extras): ExtraSet => { const pb = new PartBuilder(); forge(seg, () => fn?.(pb, podLayout(def), hi)); return { parts: pb.build() as Map<string, THREE.BufferGeometry>, breaks: pb.buildBreaks(), spread }; };
+  const build = (fn?: Extras): ExtraSet => { const pb = new PartBuilder(); forge(seg, () => fn?.(pb, podLayout(def), hi)); const parts = pb.build() as Map<string, THREE.BufferGeometry>, breaks = pb.buildBreaks(); even([parts, ...breaks.map(p => p.parts as Map<string, THREE.BufferGeometry>)]); return { parts, breaks, spread }; };
   const b: Base = { pilotRig: ck.rig, layout: L, bodyZ: -L.cockpit.z * 0.25, exhaustLocal, eye, hood };
   const model = damageModel(def.id);
   return { b, ck, engineExtras: build(L.engineExtras), model, wanted: new Set(model.parts.map(p => p.id)) as ReadonlySet<string> };
