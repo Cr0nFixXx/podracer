@@ -82,6 +82,8 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 **Neue Anmerkung vom User:** das passt erstmal. später eventuell noch einmal die anzeigen überarbeiten (keine analogen). arbeite aber erst einmal an den restlichen schritten weiter und notiere dir dies für später. 
 
+*Nachtrag:* Grafik-BUG: wenn ich die aktuelle version teste kommt im hauptmenü ein schwarzer block um den pod (vorschau).
+
 - **3I, alle 26 Racer, zweiter Durchgang:** zwei Projektionen je Racer (`podHolo.ts`, acht Arten), leuchtende Skalen statt Zifferblättern, Lichtkanten, schmale schwarze Rahmen, dunkler Innenraum.
 - **3F, abgenommen:** vier Hubpunkte je Triebwerk, zwei am Cockpit (`podHover.ts`), Regler „Schwebeunruhe der Pods“. Nur Darstellung: `physics.ts` ist unverändert, Zeiten, KI und Online bleiben gleich.
 - **3G, Teil 1:** Teile lösen sich ab 9 Punkten über ihrer Schwelle und flattern (Spieler, ab Ultra), Falten und blankes Metall in Dellen, Dampf, Rumpfbrand, Fehlzündung, Löschschaum. Offen: neue Reißkanten der Bruchteile, lose Teile bei Gegnern, Notklammern.
