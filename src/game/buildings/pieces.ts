@@ -145,7 +145,7 @@ const crystal = ((): Tongue => {
 const TONGUES: Record<string, Tongue> = { desert, mesa: desert, ice, malastare, lava, jungle, aquilaris, oovo, crystal };
 export const tongue = (theme: string): Tongue => TONGUES[theme] ?? desert;
 export interface Piece { solid: THREE.BufferGeometry; cloth: THREE.BufferGeometry | null }
-const done = (k: Works): Piece => ({ solid: k.build(), cloth: k.cloth.tris ? k.cloth.build() : null });
+export const done = (k: Works): Piece => ({ solid: k.build(), cloth: k.cloth.tris ? k.cloth.build() : null });
 
 /** A sign over a straight. `y0` = lowest point the race allows, `y1` = highest, `ground` = land under the left (+x) and right pier. */
 export function buildGantry(o: { theme: string; span: number; y0: number; y1: number; ground: [number, number]; brand: number; dice: Dice; q: number }): Piece {

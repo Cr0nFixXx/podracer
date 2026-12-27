@@ -55,6 +55,7 @@ import { sectorView } from './sectorView';
 import { buildSmoke, type SmokeSrc } from './smoke';
 import { buildLife, type LifeAudio, type PodPos } from './wildlife';
 import { devilHomes, DustDevils } from './dustDevils';
+import { BoontaKessel, boontaPlaces, openAt, skylightsOf } from './courses/boonta';
 import { HOT, isHot } from './render/hotLand';
 import { Onlookers, onlookerSpots } from './onlookers';
 import { eyeWays, RaceEyes } from './raceEyes';
@@ -718,7 +719,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
 
   // ---- upgraded start / finish arena (grounded foundations + road-conforming finish line) ----
   const starts = addStartArea(td, group, theme, gfx, builds, disposables, rng, roadDispOff, heightAt);
-  { const clear = field.roadClear; field.roadClear = (x, z, r, margin) => clear(x, z, r, margin) && !starts.some(a => a.covers(x, z, r)); } // (nothing else is built between pits and stands)
+  { const clear = field.roadClear, own = boontaPlaces(td); field.roadClear = (x, z, r, margin) => clear(x, z, r, margin) && !starts.some(a => a.covers(x, z, r)) && !own.some(p => (p.x - x) ** 2 + (p.z - z) ** 2 < (p.r + r) ** 2); } // (nothing else is built between pits and stands)
   const trackMs = Math.round(performance.now() - tTrack0);
 
   progress(0.55, 'Generiere Terrain (LOD) …'); await yield_();
@@ -785,6 +786,8 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
   const mech = addMechProps(td, theme, group, disposables, (x, z) => groundMin(x, z, 2.8), roadClear, waterY, gfx.detail);
   const setPieces = buildSetPieces(td, theme, group, disposables, stoneMat, (x, z) => groundMin(x, z, 2.5), builds, geoQ,
     td.zgRocks.length ? { cliff: rockTex.map, regolith: groundTex.map, quality: geoQ } : undefined);
+  const course = td.def.id === 'boonta' ? new BoontaKessel({ td, heightAt: (x, z) => groundMin(x, z, 1.2), edgeDist: field.edgeDist, skins: builds, stone: stoneMat, carved: kitMat, sand: new THREE.Color(theme.palette.ground[1]), geometry: geoQ, dust: gfx.engine === 'next' }) : null; // (plan step 2KA)
+  if (course) { group.add(course.group); disposables.push(course); }
   const landRock = surfaceMaterial(rockTex, {
     formation: 'rock', metres: 7.5, core, detailKind: detailKindForTheme(theme.id),
     strata: STRATA[theme.id], ledge: wallLedge, cloud: theme.clouds * 0.4,
@@ -938,7 +941,7 @@ export async function buildWorld(td: TrackData, theme: ThemeDef, gfx: GfxSetting
     breakage.show(cam);
   };
   const update = (t: number, cam?: THREE.Vector3, pods?: PodPos[]) => {
-    smoke.update(t); life.update(t, pods); people.update(t, cam, pods); eyes.update(t, pods); devils?.update(t); for (const a of starts) a.react(t, pods); detention?.(t);
+    smoke.update(t); life.update(t, pods); people.update(t, cam, pods); eyes.update(t, pods); devils?.update(t); course?.update(); for (const a of starts) a.react(t, pods); detention?.(t);
     if (cam && plants) plants.step(cam, (pods as (PodPos & { vel?: THREE.Vector3; input?: { throttle: number } })[] | undefined ?? []).filter(p => !(p.dead > 0)).map(p => ({ x: p.pos.x, y: p.pos.y, z: p.pos.z, vx: p.vel?.x ?? 0, vz: p.vel?.z ?? 0, load: p.input?.throttle ?? 0.4 })));
     if (cam) view(cam);
     props.update(t); detail.update(t); mech.update(t); flyers.update(t); prison?.update(t, cam, pods); snowDeck?.update();
@@ -1474,6 +1477,7 @@ function buildTunnel(
       for (let k = w.length - 2; k >= 0; k--) w[k] = Math.min(w[k], w[k + 1] + 2);
       ridgeW.push(w);
     }
+    const holes = underP ? skylightsOf(td, path, ra, rb) : [], hood = holes.length ? 24 : 1; let from = ra; // (Boonta-Kessel: where a passage has fallen in)
     let pRing = -1, pDeck = -1, pBerm = -1, pSteel = -1, pGlow = -1, pUnder = false, pDome = false;
     let pFloorL = -1, pFloorR = -1, pVeinL = -1, pVeinR = -1, vAcc = 0, last = ra;
     for (let i = ra; i <= rb; i = i === rb ? rb + 1 : Math.min(rb, i + step)) {
@@ -1495,7 +1499,9 @@ function buildTunnel(
         const yBase = a === 0 || a === segA ? -2.2 : 1.5; // tuck shell base 2.2 m below road edge so walls never gap on hills!
         put(sh, s, ax * (Wd + nz), ay * (H + nz) + yBase, s.s / 15, a / segA * vPer, litAt(i, ax * (Wd + nz), ay * (H + nz) + yBase));
       }
+      const before = from; from = i;
       if (pRing >= 0) for (let a = 0; a < segA; a++) {
+        if (holes.length && openAt(holes, before, i, (TUN_ARC[a][0] + TUN_ARC[a + 1][0]) / 2 * Wd)) continue;
         const p0 = pRing + a, p1 = ring + a;
         (pUnder && under && (winSeg[a] || (pDome && dome && domeSeg[a])) ? winInd : sh.ind).push(p0, p0 + 1, p1, p1, p0 + 1, p1 + 1);
       }
@@ -1591,8 +1597,9 @@ function buildTunnel(
       } else if (underP) { // sleek protective rock/concrete hood over bridge-underpass tunnel (stays well below bridge soffit!)
         const dw = Wd + 1.2, fw = dw + 10 + D * 0.4, r = berm.pos.length / 3;
         const yFL = bermFootUp(s, -fw), yFR = bermFootUp(s, fw);
-        put(berm, s, -fw, yFL, s.s / 18, 0); put(berm, s, -dw, D, s.s / 18, 1.2); put(berm, s, dw, D, s.s / 18, 2.4); put(berm, s, fw, yFR, s.s / 18, 3.6);
-        if (pBerm >= 0) strip(berm, pBerm, r, 3); pBerm = r;
+        put(berm, s, -fw, yFL, s.s / 18, 0); for (let c = 0; c <= hood; c++) put(berm, s, dw * (2 * c / hood - 1), D, s.s / 18, 1.2 + 1.2 * c / hood); put(berm, s, fw, yFR, s.s / 18, 3.6);
+        if (pBerm >= 0) for (let c = 0; c < hood + 2; c++) { if (holes.length && c > 0 && c <= hood && openAt(holes, before, i, dw * ((2 * c - 1) / hood - 1))) continue; const a = pBerm + c, b = r + c; berm.ind.push(a, a + 1, b, a + 1, b + 1, b); }
+        pBerm = r;
       }
 
       const every = sea ? 6 : 12;
