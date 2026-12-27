@@ -161,7 +161,7 @@ Code von 1D, 1F, 1G und 1M ist fertig und besteht alle automatischen Prüfungen.
 
 ### NEXT STEP
 
--2. Sitzung 20: Anmeldung auf `arena-sandbox-pve02-01` (22811) und `arena-gpu-sandbox-pve02-01` (22822) mit der wörtlichen Vorgabe `B4_ab3429…` erneut abgelehnt. Nächste Aktion: Auftraggeber bestätigt das Passwort oder stellt einen Schlüssel bereit. Details in `RENDER.STATE.md`, Abschnitt Sitzung 20.
+-2. Sitzung 20: Anmeldung auf `arena-sandbox-pve02-01` (22811) und `arena-gpu-sandbox-pve02-01` (22822) mit der wörtlichen Vorgabe Vorgabe-Form mit Hex-ID `B4` (Wert nicht in Dateien) erneut abgelehnt. Nächste Aktion: Auftraggeber bestätigt das Passwort oder stellt einen Schlüssel bereit. Details in `RENDER.STATE.md`, Abschnitt Sitzung 20.
 -1. Sitzung 19: 2F-Sonderwunsch umgesetzt (keine Bodenpflanzen und Blumen auf Tatooine `desert`/`mesa` und Mustafar `lava`, Kakteen im Thema `mesa` entfallen). Nächste Aktion: Sichtprobe auf Tatooine (`boonta`) und Mustafar (`magma`) auf einer Render-Sandbox, Bilder unter `User_Uploads/Bildproben/<Datum>/`. Die Sandbox ist noch nicht erreichbar.
 0. Render-Sandbox (Sitzung 12: Anmeldung mit `Claude_B4_…` wieder abgelehnt, keine weiteren Varianten): Anmeldung auf 22811 (CPU) und 22822 (GPU) klären, siehe `RENDER.STATE.md`. Sitzung 9 hat erneut mit der Vorgabe-Form `Claude_B4_…` (Paramiko, je ein Versuch) keine Anmeldung erhalten. Bis dahin keine Render-Proben, keine neuen Schritte.
 1. Auftraggeber: Passwort der Render-Sandbox bestätigen oder Schlüssel bereitstellen. Die Anmeldung schlug mit `B4_…` und `Claude_B4_…` fehl. Danach Einrichtung nach [RENDER.STATE.md](RENDER.STATE.md).
