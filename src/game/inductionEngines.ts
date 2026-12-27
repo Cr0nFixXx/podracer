@@ -96,7 +96,7 @@ function carapace({ L,R,blades }: EngineSpec, seg: number): EngineGeo {
   }
   const binder=V(1.688,-0.06,0.639);
   couplers(pb,1.451,binder.y,binder.z,1.61, seg);
-  const {py,pylon}=cablePylon(pb,1.179,-1.96);
+  const {py,pylon}=cablePylon(pb,1.179,-1.96, seg);
   const spinner=lathe(prof([[0.434,1.935],[0.427,2.272],[0.371,2.368,1],[0.258,2.453],[0.126,2.503],[0,2.503]]),n,0);
   const fan=radial(()=>blade(0.321,0.856,0.338,0.069,0.92,0.318,hi?3:1),blades);
   return {...roundNozzle(pb,0.79,aft,L,seg,hi), parts:pb.build(),breakParts:pb.buildBreaks(),
@@ -188,7 +188,7 @@ function induction({L,R,blades}:EngineSpec, seg:number): EngineGeo {
     pb.add('steel',box(0.12,0.051,0.552).rotateX(-0.37),at(a,0.631,-4.016));
     if (ultra) for(let k=0;k<4;k++) pb.add('chrome',box(0.212,0.052,0.022),at(a+0.518,0.871-0.016*k,3.279+0.098*k));
   }
-  const {py,pylon}=cablePylon(pb,0.886,-3.054);
+  const {py,pylon}=cablePylon(pb,0.886,-3.054, seg);
   const binder=V(1.147,0,2.974);
   const spinner=lathe(prof([[0.193,3.557],[0.242,3.792,1],[0.177,4.072],[0.105,4.239,1],[0.047,4.298],[0.017,4.714],[0,4.716]]),n,0);
   const fan=radial(()=>blade(0.151,0.577,0.242,0.029,1.134,0.294,hi?3:1),blades);

@@ -132,7 +132,7 @@ export function vortex({ L, R, blades }: EngineSpec, seg: number): EngineGeo {
   }
   const binder=V(1.532,-0.259,1.379);
   couplers(pb,1.289,binder.y,binder.z,1.67, seg);
-  const {py,pylon}=cablePylon(pb,1.04,-1.895);
+  const {py,pylon}=cablePylon(pb,1.04,-1.895, seg);
   const fan = radial(()=>vane(seg),blades);
   const spinner=lathe(prof([[0.31,2.224],[0.387,2.324,1],[0.376,2.484,1],[0.308,2.548,1],
     [0.299,2.68],[0.179,2.92],[0.051,3.096],[0,3.102]]),round,0);

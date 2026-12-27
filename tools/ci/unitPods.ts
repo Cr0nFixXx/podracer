@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { PILOTS, PODS } from '../../src/game/data';
 import { KIND, MAT, MB, hinge, type Surf } from '../../src/game/forge';
 import { M4, PartBuilder, TILE, cyl, lathe, prof, rbox, sphere, torus, tube, withTess } from '../../src/game/podKit';
-import { bellyStrip, couplers } from '../../src/game/podEngineKit';
+import { bellyStrip, cablePylon, couplers } from '../../src/game/podEngineKit';
 import { MID_SEG, assembleHero, assembleRival, podQuality, segFor } from '../../src/game/podAssembly';
 import { PRESETS, defaultGfx, sanitizeGfx } from '../../src/game/settings';
 
@@ -368,5 +368,73 @@ export function podTests({ test, ok, eq }: Bench) {
       }
       eq(arr(build(40).get('dark')!), arr(build(40).get('dark')!), `s ${s}: positions are reproducible:`);
     }
+  });
+
+  // ---- 3A-5c: the cable pylon on the forge ------------------------------------------------------------------------------------------------------------
+  test('pods: 3A-5c cablePylon by stage: old primitives below 24, forge from 24 with about the old triangle count, round parts twice as fine from 40, no bolts, return values and outer box of the old part in every stage', () => {
+    const topR = 1.0, z = -0.5, H = Math.PI / 2, y = topR + 0.176, socketTop = topR + 0.107;
+    const tri = (g: THREE.BufferGeometry) => g.index!.count / 3;
+    const arr = (g: THREE.BufferGeometry) => Array.from(g.attributes.position.array as Float32Array);
+    const build = (seg?: number) => { const pb = new PartBuilder(); const r = cablePylon(pb, topR, z, seg); return { out: pb.build(), r }; };
+    // the old part, as the primitives stood before 3A-5c
+    const old = new PartBuilder();
+    old.add('dark', rbox(0.53, 0.162, 0.798, 0.025), M4.t(0, topR + 0.026, z + 0.06));
+    for (const s of [-1, 1]) {
+      old.add('steel', rbox(0.107, 0.184, 0.655, 0.01), M4.trs(0.164 * s, topR + 0.12, z + 0.049, -0.085, 0, 0.24 * s));
+      old.add('chrome', cyl(0.045, 0.045, 0.061, 6), M4.t(0.186 * s, topR + 0.193, z + 0.202));
+    }
+    old.add('steel', cyl(0.156, 0.124, 0.46, 10).rotateX(H), M4.t(0, y, z));
+    old.add('chrome', torus(0.128, 0.026, 5, 10), M4.t(0, y, z - 0.179));
+    old.add('dark', cyl(0.109, 0.079, 0.214, 9).rotateX(H), M4.t(0, y, z - 0.283));
+    const was = old.build(), keys = ['dark', 'steel', 'chrome'] as const;
+    const oldTris = keys.reduce((n, k) => n + tri(was.get(k)!), 0), oldVol = Object.fromEntries(keys.map(k => [k, volume(was.get(k)!)]));
+    for (const seg of [14, 20, 23, 24, 28, 40, 64, undefined]) {
+      const { out, r } = build(seg);
+      eq([r.py, r.pylon.x, r.pylon.y, r.pylon.z], [y + 0.157, 0, y, z - 0.264], `seg ${seg}: py and pylon are the old values:`);
+      if (seg !== undefined && seg < 24) { for (const k of keys) eq(arr(out.get(k)!), arr(was.get(k)!), `seg ${seg}, ${k} is the old part:`); continue; }
+      const tag = `seg ${seg ?? 'default'}`, ultra = (seg ?? 40) >= 40;
+      let tot = 0;
+      for (const k of keys) {
+        const g = out.get(k);
+        ok(g, `${tag}: bucket ${k} exists`);
+        eq(Object.keys(g!.attributes).sort(), ['aLiv', 'normal', 'position', 'uv'], `${tag}, attributes of ${k}:`);
+        // inside the old box by 1 cm (polygon phase and chamfers), and not much smaller
+        const a = g!.boundingBox!, b = was.get(k)!.boundingBox!, e = 0.01;
+        ok(a.min.x >= b.min.x - e && a.min.y >= b.min.y - e && a.min.z >= b.min.z - e && a.max.x <= b.max.x + e && a.max.y <= b.max.y + e && a.max.z <= b.max.z + e, `${tag}, ${k} box ${a.min.toArray().map(v => v.toFixed(3))} .. ${a.max.toArray().map(v => v.toFixed(3))} against old ${b.min.toArray().map(v => v.toFixed(3))} .. ${b.max.toArray().map(v => v.toFixed(3))}`);
+        const sz = a.getSize(new THREE.Vector3()), sb = b.getSize(new THREE.Vector3());
+        ok(sz.x > sb.x - 0.03 && sz.y > sb.y - 0.03 && sz.z > sb.z - 0.03, `${tag}, ${k} is not smaller than the old part by more than 3 cm`);
+        // closed solids with outward faces: positive volume, a good part of the old one
+        const v = volume(g!), ratio = v / oldVol[k];
+        // (finer polygons approach the true volume: the old 5-sided tube of the collar holds 0.76 of its circle, the 8-sided one 0.90, so the chrome part grows by up to ~25 %)
+        ok(ratio > 0.6 && ratio < 1.4, `${tag}, ${k} volume ${ratio.toFixed(3)} of the old part`);
+        tot += tri(g!);
+      }
+      // the budgets leave about 190 (Hoch) and 400 (Ultra with kit 8) triangles per pylon on Gasvaro, which carries six of them
+      ok(tot >= oldTris && tot <= oldTris + (ultra ? 330 : 130), `${tag}: triangles ${tot} against old ${oldTris}`);
+      // no bolts in any stage: nothing of the dark bucket above the socket top outside the tail (|x| > 0.2)
+      const p = out.get('dark')!.attributes.position as THREE.BufferAttribute;
+      let heads = 0;
+      for (let i = 0; i < p.count; i++) if (Math.abs(p.getX(i)) > 0.2 && p.getY(i) > socketTop + 1e-4) heads++;
+      eq(heads, 0, `${tag}: no bolt heads:`);
+      // taper direction: gland and tail are symmetric inside their boxes, so the box checks above cannot see a swapped taper (radii 0.156 / 0.124 or 0.109 / 0.079 on the
+      // wrong ends). The radius at the two end rings does: the highest point above the part axis within 2 cm of each end plane, against the old part (the old cylinder has
+      // vertices only on its two end rings; a swapped taper differs by 2 to 3 cm there, polygon phase and chamfer by under 1 cm). Note: `at(…, rz = ±HALF)` only turns the
+      // polygon about the axis (z), it does not flip the part, so it is no useful mutation.
+      const endTop = (g: THREE.BufferGeometry, yMin: number, zEnd: number) => {
+        const pp = g.attributes.position as THREE.BufferAttribute;
+        let top = -1;
+        for (let i = 0; i < pp.count; i++) if (pp.getY(i) > yMin && Math.abs(pp.getZ(i) - zEnd) <= 0.02) top = Math.max(top, pp.getY(i) - y);
+        return top;
+      };
+      const parts: [string, 'steel' | 'dark', number, number, number][] = [['gland', 'steel', y + 0.09, z - 0.23, z + 0.23], ['tail', 'dark', topR + 0.16, z - 0.39, z - 0.176]];
+      for (const [name, key, yMin, z0, z1] of parts) {
+        for (const zEnd of [z0, z1]) {
+          const a = endTop(out.get(key)!, yMin, zEnd), b = endTop(was.get(key)!, yMin, zEnd);
+          ok(b > 0.06, `${tag}, ${name}: the old part has points at the end z ${zEnd.toFixed(3)}: ${b.toFixed(3)}`);
+          ok(Math.abs(a - b) <= 0.014, `${tag}, ${name}: radius at the end z ${zEnd.toFixed(3)} is ${a.toFixed(3)} against old ${b.toFixed(3)} (taper direction)`);
+        }
+      }
+    }
+    eq(arr(build(40).out.get('dark')!), arr(build(40).out.get('dark')!), 'positions are reproducible:');
   });
 }

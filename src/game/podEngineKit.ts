@@ -33,18 +33,50 @@ export function roundNozzle(pb: PartBuilder, rN: number, z0: number, L: number, 
     flameOuter: flameGeo(rn, L * 0.75, Math.max(12, Math.round(seg * 0.5))), flameCore: flameGeo(rn * 0.42, L * 0.38, 12), flameZ: zi - 0.02, exhaustZ: z0 - 0.12 * L,
   };
 }
-/** Recessed tow socket with a load-spreading saddle, tapered gland and compression collar. */
-export function cablePylon(pb: PartBuilder, topR: number, z: number) {
+/** Recessed tow socket with a load-spreading saddle, tapered gland and compression collar.
+ *  Staged by `seg` like `bellyStrip` and `couplers` (`hi` = 24, `ultra` = 40). Below 24 the old primitives stay, bit for bit.
+ *  From 24 the forge builds the socket (`dark`), the gland (`steel`), the compression collar (`chrome`) and the tail (`dark`) with chamfers (3A-5c); the two cheeks
+ *  (12 triangles each) and the two pins stay the old plain boxes and hexagon cylinders in every stage. From 40 the round parts have twice the sides.
+ *  Why so lean: the budgets (`Hoch` = 1.2 x the models before part 3, `Ultra` 250.000 with every kit) leave Gasvaro, which carries six of these, about 190
+ *  triangles per pylon on `Hoch` and about 400 on `Ultra` with kit 8. The forge cheeks (108 each), eight-sided pins and four bolts did not fit and were dropped.
+ *  Outer sizes and the return values (`py`, `pylon`) are those of the old part in every stage. `seg` defaults to the finest stage. */
+export function cablePylon(pb: PartBuilder, topR: number, z: number, seg = 40) {
   const y = topR + 0.176;
-  pb.add('dark', rbox(0.53, 0.162, 0.798, 0.025), M4.t(0, topR + 0.026, z + 0.06));
-  for (const s of [-1, 1]) {
-    pb.add('steel', rbox(0.107, 0.184, 0.655, 0.01), M4.trs(0.164*s, topR + 0.12, z + 0.049, -0.085, 0, 0.24*s));
-    pb.add('chrome', cyl(0.045, 0.045, 0.061, 6), M4.t(0.186*s, topR + 0.193, z + 0.202));
+  const ret = { py: y + 0.157, pylon: V(0, y, z - 0.264) };
+  const cheeks = () => {
+    for (const s of [-1, 1]) {
+      pb.add('steel', rbox(0.107, 0.184, 0.655, 0.01), M4.trs(0.164*s, topR + 0.12, z + 0.049, -0.085, 0, 0.24*s));
+      pb.add('chrome', cyl(0.045, 0.045, 0.061, 6), M4.t(0.186*s, topR + 0.193, z + 0.202));
+    }
+  };
+  if (seg < 24) {
+    pb.add('dark', rbox(0.53, 0.162, 0.798, 0.025), M4.t(0, topR + 0.026, z + 0.06));
+    cheeks();
+    pb.add('steel', cyl(0.156, 0.124, 0.46, 10).rotateX(HALF), M4.t(0, y, z));
+    pb.add('chrome', torus(0.128, 0.026, 5, 10), M4.t(0, y, z - 0.179));
+    pb.add('dark', cyl(0.109, 0.079, 0.214, 9).rotateX(HALF), M4.t(0, y, z - 0.283));
+    return ret;
   }
-  pb.add('steel', cyl(0.156, 0.124, 0.46, 10).rotateX(HALF), M4.t(0, y, z));
-  pb.add('chrome', torus(0.128, 0.026, 5, 10), M4.t(0, y, z - 0.179));
-  pb.add('dark', cyl(0.109, 0.079, 0.214, 9).rotateX(HALF), M4.t(0, y, z - 0.283));
-  return { py: y + 0.157, pylon: V(0, y, z - 0.264) };
+  const ultra = seg >= 40, c = ultra ? 0.008 : 0.012;
+  const cast = new MB(1, 512).use(MAT.iron, 0, 0.25), steel = new MB(1, 512).use(MAT.steel), chrome = new MB(1, 512).use(MAT.chrome);
+  // socket: the old rounded box (0.53 x 0.162 x 0.798) with one chamfer segment
+  cast.at(0, topR + 0.026, z + 0.06); cast.box(0.53, 0.162, 0.798, ultra ? 0.014 : 0.025, 1); cast.pop();
+  cheeks();
+  // gland (tapered, 0.156 at +z to 0.124 at -z, 0.46 long) and tail (0.109 to 0.079, 0.214 long): lathe axis a = -z measured from the part origin,
+  // the first corner on -y like the old cylinders. The gland is chamfered at the front end only (the back end sits behind the collar), the tail has no cap at the
+  // end inside the gland.
+  const g0 = -0.23, g1 = 0.23, ra = 0.156, rb = 0.124, kg = (rb - ra) / (g1 - g0);
+  const gland: ProfPt[] = [{ a: g0, r: 0 }, { a: g0, r: ra - c }, { a: g0 + c, r: ra + kg * c, e: 0.6 }, { a: g1, r: rb }, { a: g1, r: 0 }];
+  const t0 = 0.176, t1 = 0.39, r0 = 0.109, r1 = 0.079, kt = (r1 - r0) / (t1 - t0);
+  const tail: ProfPt[] = [{ a: t0, r: r0 }, { a: t1 - c, r: r1 - kt * c }, { a: t1, r: r1 - c, e: 0.6 }, { a: t1, r: 0 }];
+  steel.at(0, y, z, 0, 0, -HALF); steel.lathe(gland, ultra ? 20 : 10); steel.pop();
+  cast.at(0, y, z, 0, 0, -HALF); cast.lathe(tail, ultra ? 18 : 9); cast.pop();
+  // compression collar behind the gland (ring in the xy plane, centre 0.179 behind the part plane); `MB.torus` has at least 6 tube segments
+  chrome.at(0, y, z); chrome.torus(0.128, 0.026, 0.179, ultra ? 16 : 10, 6); chrome.pop();
+  pb.addForge('dark', cast.build());
+  pb.addForge('steel', steel.build());
+  pb.addForge('chrome', chrome.build());
+  return ret;
 }
 /** Induction couplers of the energy binder on both flanks (the bolt anchors at the one that faces the partner engine).
  *  Staged by `seg` like `bellyStrip` (`hi` = 24, `ultra` = 40). Below 24 the old primitives stay, bit for bit.

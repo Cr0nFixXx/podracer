@@ -161,7 +161,7 @@ function tail(pb: PartBuilder, seg: number, rear: number) {
 export function axial({ L, R, blades }: EngineSpec, seg: number): EngineGeo {
   const pb = new PartBuilder(), rear = -L/2;
   intake(pb,seg); gearbox(pb,seg); tail(pb,seg,rear);
-  const { py,pylon } = cablePylon(pb,1.16,-1.37);
+  const { py,pylon } = cablePylon(pb,1.16,-1.37, seg);
   const fan = radial(()=>compressorBlade(seg),blades);
   const spinner = lathe(prof([[0.322,2.87],[0.355,3.025],[0.331,3.065,1],[0.272,3.124,1],
     [0.215,3.206],[0.113,3.33],[0.053,3.363],[0,3.367]]),seg>=40?72:seg,0);

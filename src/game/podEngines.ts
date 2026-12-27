@@ -79,7 +79,7 @@ function rotorEngine(spec: EngineSpec, seg: number): EngineGeo {
     if (hi) for (let k = 1; k < 8; k += 2) pb.add('dark', torus(0.05 * R, 0.016 * R, 5, 10), M4.t(pp[k].x, pp[k].y, pp[k].z)); }
 
   bellyStrip(pb, 0.36 * R, 0.44 * L, -R, Z(0.34), seg);
-  const { py, pylon } = cablePylon(pb, R, Z(0.42));
+  const { py, pylon } = cablePylon(pb, R, Z(0.42), seg);
   pb.add('dark', cyl(0.025, 0.025, 0.5, 6), M4.trs(-0.2 * R, R * 0.98 + 0.22, Z(0.6), 0.25, 0, 0));
   pb.add('glow', sphere(0.045, 8, 6), M4.t(-0.2 * R, R * 0.98 + 0.47, Z(0.6) + 0.06));
   couplers(pb, R * 0.985, 0.2 * R, Z(0.45), R * 0.8, seg);
@@ -182,7 +182,7 @@ function hoopEngine(spec: EngineSpec, seg: number): EngineGeo {
     for (let k = 0; k <= 6; k++) { const tt = 0.08 + 0.3 * (k / 6), rr = bodyR(tt) * R * (1 + 0.08 * Math.sin((k / 6) * Math.PI)) + 0.04; pp.push(V(Math.sin(0.7) * rr, Math.cos(0.7) * rr, Z(tt))); }
     pb.add('copper', tube(pp, 0.022, Math.max(10, Math.round(seg * 0.4)), 5)); }
   bellyStrip(pb, 0.3 * R + 0.06, 0.3 * L, -R, Z(0.24), seg);
-  const { py, pylon } = cablePylon(pb, R, Z(0.34));
+  const { py, pylon } = cablePylon(pb, R, Z(0.34), seg);
   pb.add('dark', cyl(0.02, 0.02, 0.4, 6), M4.trs(0.1, R + 0.17, Z(0.8), 0.25, 0, 0));
   pb.add('glow', sphere(0.035, 8, 6), M4.t(0.1, R + 0.37, Z(0.8) + 0.05));
   const zB = zc + 0.18 * c;
@@ -253,7 +253,7 @@ function slabEngine(spec: EngineSpec, seg: number): EngineGeo {
 
   // spine fairing (secondary paint) with the cable pylon, cooling grilles left and right of it
   pb.add('hull', loft([{ z: Z(0.1), w: 0.05, hT: 0.02, hB: 0.01 }, { z: Z(0.24), w: 0.3, hT: 0.2, hB: 0.02 }, { z: Z(0.6), w: 0.34, hT: 0.24, hB: 0.02 }, { z: Z(0.84), w: 0.2, hT: 0.1, hB: 0.02 }, { z: Z(0.93), w: 0.04, hT: 0.02, hB: 0.01 }], hi ? 12 : 8, 3), M4.t(0, R * 0.96, 0));
-  const { py, pylon } = cablePylon(pb, R * 0.96 + 0.22, Z(0.5));
+  const { py, pylon } = cablePylon(pb, R * 0.96 + 0.22, Z(0.5), seg);
   for (const sd of [-1, 1]) for (let i = 0; i < (hi ? 8 : 4); i++) pb.add('dark', rbox(0.56 * W - 0.3, 0.03, 0.05, 0.008), M4.t(sd * (0.3 + (0.56 * W - 0.3) / 2 + 0.1), R + 0.004, Z(0.3 + i * (hi ? 0.035 : 0.07))));
   pb.add('dark', cyl(0.022, 0.022, 0.44, 6), M4.trs(-0.5 * W, R * 0.95 + 0.2, Z(0.8), 0.25, 0, 0));
   pb.add('glow', sphere(0.04, 8, 6), M4.t(-0.5 * W, R * 0.95 + 0.42, Z(0.8) + 0.055));
@@ -367,7 +367,7 @@ function cageEngine(spec: EngineSpec, seg: number): EngineGeo {
   { const r0 = Rc + 0.005, r1 = Rc + 0.05, cover = prof([[r1, Z(tA - 0.035), 1], [r1, Z(tB + 0.035), 1], [r0, Z(tB + 0.035), 1], [r0, Z(tA - 0.035), 1], [r1, Z(tA - 0.035)]]);
     for (const c of [0, Math.PI]) pb.add('hull', lathe(cover, Math.max(4, Math.round(seg * 0.14)), 3, c - 0.35, 0.7)); }
   bellyStrip(pb, 0.34 * R, 0.38 * L, -(Rc + 0.05), Z(0.5), seg);
-  const { py, pylon } = cablePylon(pb, Rc + 0.05, Z(0.56));
+  const { py, pylon } = cablePylon(pb, Rc + 0.05, Z(0.56), seg);
 
   // arc electrodes on both flanks: insulator stack, copper ring, glowing tip (the energy binder jumps between the tips)
   const zB = -0.3;
@@ -481,7 +481,7 @@ function sunburstEngine(spec: EngineSpec, seg: number): EngineGeo {
       for (let k = 0; k < 7; k++) pb.add('steel', rbox(0.342, 0.085, 0.055), radialAt(a, R * 1.119, 0.69 + k * 0.017).multiply(new THREE.Matrix4().makeRotationX(-0.42)));
     });
   }
-  const { py, pylon } = cablePylon(pb, 0.93 * R, Z(0.152));
+  const { py, pylon } = cablePylon(pb, 0.93 * R, Z(0.152), seg);
   pb.add('dark', rbox(0.397, 0.18, 0.509, 0.055), M4.t(0, 0.952 * R, Z(0.152)));
   for (const s of [-1, 1]) {
     pb.add('steel', tube([V(0.032 * s, py - 0.058, Z(0.152)), V(0.35 * s, R * 0.848, Z(0.213))], 0.036, 2, 6));
@@ -562,7 +562,7 @@ function talonEngine(spec: EngineSpec, seg: number): EngineGeo {
   for (const t of [0.613, 0.697]) pb.add('copper', torus(0.693, 0.038, 5, seg), M4.t(0, 0, Z(t)));
   const binder = V(R + 0.218, 0.023, Z(0.532));
   for (const off of [0, -1.63]) couplers(pb, R + 0.117, binder.y, binder.z + off, 0.99, seg);
-  const { py, pylon } = cablePylon(pb, R * 1.158, Z(0.467));
+  const { py, pylon } = cablePylon(pb, R * 1.158, Z(0.467), seg);
   const flaps: EngineGeo['flaps'] = [];
   const nz = roundNozzle(pb, 0.616, Z(0), L, seg, hi);
   bellyStrip(pb, 0.426, L * 0.23, -R, Z(0.296), seg);
