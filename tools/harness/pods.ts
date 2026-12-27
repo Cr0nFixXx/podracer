@@ -2,6 +2,7 @@
 //   await show(idx, health = 1, quality = 3, { rival?, save? })   4 views of one pod (¾, front, engine close-up, behind the pilot);
 //                                                                 `health` (0..1) = left engine side, `{ both: true }` = both sides.
 //                                                                 Bruchteile below their step are gone (or `{ parts: mask }`)
+//                                                                 `{ under: true }`: the four views come from below, at the belly of the first engine
 //   await grid({ rival?, boost?, quality?, save? })               all pods on one sheet (auto layout for any roster size)
 //   await sheet(view, { rival?, quality?, health?, save? })       one cell per pod: 'pod' | 'front' | 'rear' | 'side' | 'inside' | 'chase' | 'profile'
 //   stats(idx, quality = 2, rival = false) / statsAll()           mesh + triangle counts of the real model (golden numbers for tools/ci/pods.ts)
@@ -33,7 +34,7 @@ const cam = new THREE.PerspectiveCamera(40, (W / 2) / (H / 2), 0.1, 3000);
 const win = window as unknown as Record<string, unknown>;
 let pod: PodVisual | null = null;
 
-interface ShowOpts { rival?: boolean; save?: string; boost?: boolean; quality?: number; /** rival only: show the far LOD (> 48 m) */ far?: boolean; /** Style-Teile { fins, intake, nozzle, canopy } and tuning steps (number = all values) */ kit?: PodLook['kit']; tune?: number | PodLook['tune'];
+interface ShowOpts { rival?: boolean; save?: string; boost?: boolean; /** `show` only (3A-5a): the four views come from below, at the belly of the first engine (parts on the underside) */ under?: boolean; quality?: number; /** rival only: show the far LOD (> 48 m) */ far?: boolean; /** Style-Teile { fins, intake, nozzle, canopy } and tuning steps (number = all values) */ kit?: PodLook['kit']; tune?: number | PodLook['tune'];
   steer?: number;
   /** damage on both engine sides (default: `show` damages the left side only) · explicit mask of lost Bruchteile */ both?: boolean; parts?: number;
   /** engine heat 0..1 (hull glow, fully settled); default 0.03 = a cold engine · air brake 0..1 (`show` only; default 0.6) */ heat?: number; airbrake?: number;
@@ -80,6 +81,16 @@ win.show = async (idx: number, dmg = 1, quality = 3, o: ShowOpts = {}) => {
     [new THREE.Vector3(ex.x - 3.2, ex.y + 1.2, eBox.max.z + 3.4), new THREE.Vector3(ex.x, ex.y, eBox.max.z - eLen * 0.15)],
     [pod.body.localToWorld(pod.eye.clone().add(new THREE.Vector3(2.0, 1.1, -2.6))), pod.body.localToWorld(pod.eye.clone().add(new THREE.Vector3(0, -0.5, 0.3)))],
   ];
+  if (o.under) { // 3A-5a: below the floor (a single-sided plane, it does not hide anything from underneath): belly of the first engine from the inside, straight below, from outside, from behind
+    const m = new THREE.Vector3(ex.x, eBox.min.y, (eBox.min.z + eBox.max.z) / 2), sx = Math.sign(ex.x) || 1;
+    views.length = 0;
+    views.push(
+      [new THREE.Vector3(m.x - sx * 1.2, m.y - 1.0, eBox.max.z + 1.3), m],
+      [new THREE.Vector3(m.x, m.y - 2.0, m.z + 0.35), m],
+      [new THREE.Vector3(m.x + sx * 2.2, m.y - 0.9, m.z + 0.4), m],
+      [new THREE.Vector3(m.x, m.y - 1.0, eBox.max.z + 2.6), m],
+    );
+  }
   cam.aspect = (W / 2) / (H / 2); cam.updateProjectionMatrix(); r.setScissorTest(true);
   for (let i = 0; i < views.length; i++) { const [p, t] = views[i]; const x = (i % 2) * W / 2, y = Math.floor(i / 2) * H / 2; r.setViewport(x, y, W / 2, H / 2); r.setScissor(x, y, W / 2, H / 2); cam.position.copy(p); cam.lookAt(t); sky.mesh.position.copy(p); await r.renderAsync(scene, cam); }
   const saved = await saveFrame(o.save);
