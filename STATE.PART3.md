@@ -90,7 +90,7 @@ Part of the Skill: arena-wa-state. Statusdatei des zweiten Agenten. `STATE.md` g
 
 ### NEXT STEP
 
-Pflichtprüfungen auswerten: `1515a48` auf der CPU-Maschine (`/root/g_3i2.log`), der Merge auf der GPU-Maschine (`/root/g_merge.log`). Danach eine Rundenfahrt auf dem Merge (`tools/harness/runde.mjs boonta`), dann 3G fertigstellen (Reißkanten, lose Teile bei Gegnern) und 3H.
+Pflichtprüfungen auswerten: letzter Stand auf der CPU-Maschine (`/root/g_final.log`), der Merge auf der GPU-Maschine (`/root/g_merge.log`). Rundenfahrt mit `tools/harness/runde.mjs boonta`. Danach die Freigabe für Cockpits und Köpfe einholen, 3G fertigstellen (Reißkanten, lose Teile bei Gegnern) und 3H beginnen.
 
 ### BITTEN AN TEIL 2
 
@@ -128,7 +128,9 @@ Pflichtprüfungen auswerten: `1515a48` auf der CPU-Maschine (`/root/g_3i2.log`),
 
 | UTC | Step | Commit | Command or procedure | Result | Evidence |
 |---|---|---|---|---|---|
-| 27.12. 02:23 | Merge Teil 2 | `THIS` | `bash tools/harness/gates.sh stand` | PENDING | läuft auf der GPU-Maschine |
+| 27.12. 02:32 | 3I | `THIS` | `bash tools/harness/gates.sh stand` | PENDING | startet auf der CPU-Maschine nach `1515a48`, Ergebnis in `/root/g_final.log` |
+| 27.12. 02:32 | 3I | Arbeitsstand | Pod-Audit nach `UPDATE=write`, Sitzbild aller 26, `Instrumente`, `Projektion`, `cockpit sight` | PASS | Kupfer, Ventilräder und Nieten ersetzt, Kollisionsformen unverändert |
+| 27.12. 02:23 | Merge Teil 2 | `865804c` | `bash tools/harness/gates.sh stand` | PENDING | läuft auf der GPU-Maschine |
 | 27.12. 02:21 | 3I | `1515a48` | `bash tools/harness/gates.sh stand` | PENDING | läuft auf der CPU-Maschine |
 | 27.12. 02:21 | 3I | Arbeitsstand | Pod-Audit nach `UPDATE=write`, Kollisionsformen verglichen | PASS | nur Dreiecke der Spielermodelle geändert, alle gleich oder weniger, `pods-shapes.json` unverändert |
 | 27.12. 02:21 | 3I | Arbeitsstand | Sitzbild aller 26 (WebGPU), sechs Rennen auf vier Welten, Tag, Nacht, Sturm, eines auf WebGL2 | PASS | keine Shadermeldung; Bildzeit im Cockpit 51,4 ms, ohne Projektion 51,2 ms, ohne beides 51,3 ms (Ultra, 1080p, acht Runden im Wechsel). Die erste Messung (79/107 ms) war Schwankung und ist verworfen |
@@ -176,7 +178,8 @@ Pflichtprüfungen auswerten: `1515a48` auf der CPU-Maschine (`/root/g_3i2.log`),
 
 ## COMMITS
 
-- `THIS` Merge von Teil 2 (`9ab011e`) in diesen Branch, Konflikte in `STATE.PART3.md` (eigene Fassung) und `shaderlimits.ts` (beide Listen).
+- `THIS` 3I: glimmendes Titan statt Kupfer, Lichtringe statt Ventilrädern, Projektionen nur in der Cockpitkamera.
+- `865804c` Merge von Teil 2 (`9ab011e`) in diesen Branch, Konflikte in `STATE.PART3.md` (eigene Fassung) und `shaderlimits.ts` (beide Listen).
 - `1515a48` 3I: Projektionen, leuchtende Instrumente, Lichtkanten.
 - `6b31224` Merge: Anmerkung des Auftraggebers zu den Cockpits (`670e7b9`) aufgenommen.
 - `a662c42` 3F: Hubpunkte. 3G: lose Teile, Falten, Schadenszustände.

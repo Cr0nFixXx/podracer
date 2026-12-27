@@ -579,7 +579,8 @@ export function cabinMaterials(shared: Record<string, THREE.Material>) {
     const src = shared[key]; if (!src) continue; let m = src as THREE.MeshStandardNodeMaterial;
     if (m.isNodeMaterial) m = m.clone(); else { m = new THREE.MeshStandardNodeMaterial(); const to = m as unknown as Record<string, unknown>, from = src as unknown as Record<string, unknown>; for (const k of Object.keys(from)) if (!['uuid', 'id', 'version', 'type', 'userData', '_listeners'].includes(k) && !k.startsWith('is')) to[k] = from[k]; }
     if (key === 'leather') { m.color = new THREE.Color('#1b1e23'); m.roughness = 0.58; m.metalness = 0.12; } // (the player's cabin: woven composite, the brown hide looked like a car of the past)
-    m.userData = {}; m.emissiveNode = ((m.emissiveNode as N) ?? TSL.materialEmissive).add(TSL.diffuseColor.rgb.add(TSL.specularColor.mul(0.8)).mul(light)); mats[key] = m;
+    if (key === 'copper') { m.color = new THREE.Color('#2a2f37'); m.roughness = 0.3; m.metalness = 0.92; } // (pipes and windings of bare copper looked like a steam engine: dark titanium that carries light)
+    m.userData = {}; m.emissiveNode = ((m.emissiveNode as N) ?? TSL.materialEmissive).add(TSL.diffuseColor.rgb.add(TSL.specularColor.mul(0.8)).mul(light)); if (key === 'copper') m.emissiveNode = (m.emissiveNode as N).add(glow.mul(1.5)); mats[key] = m;
   }
   return { mats, at: at as { value: THREE.Vector3 }, glow: glow as { value: THREE.Color } };
 }
